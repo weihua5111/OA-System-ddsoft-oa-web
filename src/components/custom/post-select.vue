@@ -1,9 +1,10 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { ref, useAttrs, watch } from 'vue';
 import type { SelectProps } from 'naive-ui';
-
 import { useLoading } from '@sa/hooks';
 import { fetchGetPostSelect } from '@/service/api/system';
+
+const props = defineProps<Props>();
 
 defineOptions({
   name: 'PostSelect'
@@ -13,8 +14,6 @@ interface Props {
   deptId?: CommonType.IdType | null;
   [key: string]: any;
 }
-
-const props = defineProps<Props>();
 
 const value = defineModel<CommonType.IdType[] | null>('value', { required: false });
 

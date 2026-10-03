@@ -1,14 +1,14 @@
-﻿/**
+/**
  * 页面配置模块 API
  * @description 提供页面配置和组件模板的 CRUD 功能
  */
 import { request } from '@/service/request';
 import type {
-  PageConfig,
-  PageConfigQuery,
-  PageConfigPageResult,
+  ComponentTree,
   PageComponentTemplate,
-  ComponentTree
+  PageConfig,
+  PageConfigPageResult,
+  PageConfigQuery
 } from './page-config-types';
 
 // ============================================================

@@ -1,8 +1,8 @@
 import type { Router } from 'vue-router';
 import type { LastLevelRouteKey, RouteKey, RouteMap } from '@elegant-router/types';
+import { DUAL_MODE_ROUTE_NAMES } from '@/constants/dual-mode-routes';
 import { $t } from '@/locales';
 import { getRoutePath } from '@/router/elegant/transform';
-import { DUAL_MODE_ROUTE_NAMES } from '@/constants/dual-mode-routes';
 
 /**
  * Get all tabs
@@ -127,7 +127,7 @@ export function getDefaultHomeTab(router: Router, homeRouteName: LastLevelRouteK
   // 20260819-修复：当 homeRouteName 是路径时，从路由表按 path 查找 RouteRecord，
   // 获取其 i18nKey 实现中文标签，避免 tab 显示路径（如 '/wecom/workbench'）
   const routes = router.getRoutes();
-  let homeRoute = isPath
+  const homeRoute = isPath
     ? routes.find(route => route.path === homeRouteName)
     : routes.find(route => route.name === homeRouteName);
 
@@ -144,7 +144,7 @@ export function getDefaultHomeTab(router: Router, homeRouteName: LastLevelRouteK
   // fallback: 找不到路由时以路径或名称作为标签
   const i18nLabel = isPath ? '' : $t(`route.${homeRouteName}`);
 
-  let homeTab: App.Global.Tab = {
+  const homeTab: App.Global.Tab = {
     id: homeRoutePath || homeRouteName,
     label: i18nLabel || homeRouteName,
     routeKey: homeRouteName,

@@ -1,15 +1,29 @@
 <script setup lang="ts">
-import { ref, reactive, onMounted, computed } from 'vue';
-import { NCard, NSpace, NButton, NGrid, NGi, NIcon, NInput, NPopconfirm, NEmpty, NSpin, NModal, NForm, NFormItem, NSwitch } from 'naive-ui';
-
-import type { DesktopConfig, ShortcutItem, DesktopConfigSaveDTO } from '@/types/api/desktop';
-import { DEFAULT_SHORTCUTS } from '@/types/api/desktop';
+import { computed, onMounted, reactive, ref } from 'vue';
 import {
-  fetchDesktopConfigList,
+  NButton,
+  NCard,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSpace,
+  NSpin,
+  NSwitch
+} from 'naive-ui';
+import {
+  deleteDesktopConfig,
   fetchDefaultConfig,
-  saveDesktopConfig,
-  deleteDesktopConfig
+  fetchDesktopConfigList,
+  saveDesktopConfig
 } from '@/service/api/desktop';
+import type { DesktopConfig, DesktopConfigSaveDTO, ShortcutItem } from '@/types/api/desktop';
+import { DEFAULT_SHORTCUTS } from '@/types/api/desktop';
 
 const loading = ref(false);
 const shortcuts = ref<ShortcutItem[]>([]);
@@ -108,11 +122,7 @@ function getIconClass(icon?: string) {
           <NEmpty v-if="shortcuts.length === 0" description="暂无快捷方式" />
           <NGrid v-else :cols="4" :x-gap="16" :y-gap="16">
             <NGi v-for="item in shortcuts" :key="item.id || item.name">
-              <NCard
-                hoverable
-                size="small"
-                class="shortcut-card"
-              >
+              <NCard hoverable size="small" class="shortcut-card">
                 <NSpace vertical align="center" :size="8">
                   <NIcon size="32" :depth="2" aria-hidden="true">
                     <span :class="getIconClass(item.icon)" />
@@ -126,13 +136,7 @@ function getIconClass(icon?: string) {
       </NSpace>
     </NCard>
 
-    <NModal
-      v-model:show="editVisible"
-      preset="card"
-      title="编辑快捷方式"
-      style="width: 600px"
-      :mask-closable="false"
-    >
+    <NModal v-model:show="editVisible" preset="card" title="编辑快捷方式" style="width: 600px" :mask-closable="false">
       <NForm label-placement="left" label-width="80">
         <NFormItem label="配置名称">
           <NInput v-model:value="formData.name" placeholder="请输入配置名称" />
@@ -149,33 +153,14 @@ function getIconClass(icon?: string) {
         </NSpace>
 
         <NSpace vertical :size="8">
-          <NCard
-            v-for="(item, index) in configData"
-            :key="index"
-            size="small"
-          >
+          <NCard v-for="(item, index) in configData" :key="index" size="small">
             <NSpace align="center">
               <NIcon size="24" aria-hidden="true">
                 <span :class="getIconClass(item.icon)" />
               </NIcon>
-              <NInput
-                v-model:value="item.name"
-                placeholder="名称"
-                style="width: 150px"
-                size="small"
-              />
-              <NInput
-                v-model:value="item.icon"
-                placeholder="图标类名"
-                style="width: 180px"
-                size="small"
-              />
-              <NInput
-                v-model:value="item.url"
-                placeholder="链接地址"
-                style="width: 150px"
-                size="small"
-              />
+              <NInput v-model:value="item.name" placeholder="名称" style="width: 150px" size="small" />
+              <NInput v-model:value="item.icon" placeholder="图标类名" style="width: 180px" size="small" />
+              <NInput v-model:value="item.url" placeholder="链接地址" style="width: 150px" size="small" />
               <NPopconfirm @positive-click="removeShortcut(index)">
                 <template #trigger>
                   <NButton size="small" type="error" quaternary>删除</NButton>
@@ -205,7 +190,13 @@ function getIconClass(icon?: string) {
 .shortcut-card {
   text-align: center;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .shortcut-card:hover {

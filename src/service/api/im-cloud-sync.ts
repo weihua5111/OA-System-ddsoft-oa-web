@@ -1,4 +1,4 @@
-﻿/**
+/**
  * FlowEngine IM 云同步与加密 API
  * @author chenweihua
  * @version 1.0.0
@@ -77,7 +77,7 @@ export async function uploadPublicKey(publicKey: string, userId: string) {
   return request<PublicKeyInfo>({
     url: '/fe/im/cloudSync/publicKey',
     method: 'post',
-    data: { userId, publicKey, status: 1, isActive: true },
+    data: { userId, publicKey, status: 1, isActive: true }
   });
 }
 
@@ -91,7 +91,7 @@ export async function getPublicKey(userId: string) {
     return await request<PublicKeyInfo>({
       url: '/fe/im/cloudSync/publicKey',
       method: 'get',
-      params: { userId },
+      params: { userId }
     });
   } catch {
     return null;
@@ -107,7 +107,7 @@ export async function getPublicKeys(userIds: string[]) {
     return await request<PublicKeyInfo[]>({
       url: '/fe/im/cloudSync/publicKeys',
       method: 'post',
-      data: userIds,
+      data: userIds
     });
   } catch {
     return [];
@@ -124,7 +124,7 @@ export async function syncMessages(data: SyncRequest) {
   return request<SyncResponse>({
     url: '/fe/im/cloudSync/sync',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -138,7 +138,7 @@ export async function getSyncSessions(userId: string) {
     return await request<SyncSession[]>({
       url: '/fe/im/cloudSync/sessions',
       method: 'get',
-      params: { userId },
+      params: { userId }
     });
   } catch {
     return [];
@@ -153,6 +153,6 @@ export async function deleteSyncDevice(deviceId: string) {
   return request<void>({
     url: '/fe/im/cloudSync/delete',
     method: 'delete',
-    params: { deviceId },
+    params: { deviceId }
   });
 }

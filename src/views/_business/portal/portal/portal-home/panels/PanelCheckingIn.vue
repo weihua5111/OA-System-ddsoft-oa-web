@@ -3,31 +3,25 @@
  * 打卡面板组件
  * 上下班打卡、定位、打卡记录
  * j前端参考: checkingIn.vue
- * 
+ *
  * 功能说明：
  * 1. 显示当前时间（实时时钟）
  * 2. 上班打卡/下班打卡功能
  * 3. 显示打卡状态（正常/迟到/早退/缺勤）
  * 4. 显示打卡设备信息（PC/手机）
  * 5. 显示打卡地址信息
- * 
+ *
  * 性能优化：
  * - 使用 shallowRef 优化大数据响应式
  * - 定时器清理防止内存泄漏
  * - 防重复提交（按钮级）
  * - 骨架屏加载状态
  */
-import { ref, computed, onMounted, onBeforeUnmount, shallowRef } from 'vue';
-import { NButton, NIcon, NTag, NEmpty, NSpin, NResult } from 'naive-ui';
-
-import {
-  CheckmarkCircleOutline,
-  TimeOutline,
-  LocationOutline
-} from '@vicons/ionicons5';;;
-import PanelContainer from '../../components/PanelContainer.vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
+import { NButton, NEmpty, NIcon, NResult, NSpin, NTag } from 'naive-ui';
+import { CheckmarkCircleOutline, LocationOutline, TimeOutline } from '@vicons/ionicons5';
 import type { CheckInLocation, CheckInRecord } from '@/types/api/portal-panel-enhanced';
-
+import PanelContainer from '../../components/PanelContainer.vue';
 // ========== Props & Emits ==========
 
 interface Props {
@@ -193,7 +187,7 @@ async function loadTodayCheckInRecord() {
     const res = await fetchTodayCheckInRecord();
     if (res.code === 0 || res.code === '0') {
       checkInRecord.value = res.data;
-      
+
       // 如果已打卡，更新显示时间为打卡时间
       if (res.data?.checkInTime) {
         currentTime.value = new Date();
@@ -213,13 +207,13 @@ async function loadTodayCheckInRecord() {
 async function handleCheck(type: 1 | 2) {
   // 防重复提交检查
   if (submitting.value) return;
-  
+
   // 已打卡检查
   if (type === 1 && hasCheckedIn.value) return;
   if (type === 2 && hasCheckedOut.value) return;
 
   submitting.value = true;
-  
+
   try {
     const params = {
       device: 1, // PC打卡
@@ -231,13 +225,13 @@ async function handleCheck(type: 1 | 2) {
     };
 
     const res = await submitCheckIn(params);
-    
+
     if (res.code === 0 || res.code === '0') {
       window.$message?.success(type === 1 ? '上班打卡成功' : '下班打卡成功');
-      
+
       // 重新加载打卡记录
       await loadTodayCheckInRecord();
-      
+
       // 触发成功事件
       if (checkInRecord.value) {
         emit('checkInSuccess', checkInRecord.value);
@@ -271,10 +265,7 @@ async function handleCheckOut() {
  * 刷新数据
  */
 async function handleRefresh() {
-  await Promise.all([
-    loadLocationInfo(),
-    loadTodayCheckInRecord()
-  ]);
+  await Promise.all([loadLocationInfo(), loadTodayCheckInRecord()]);
   emit('refresh');
 }
 
@@ -309,12 +300,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <PanelContainer 
-    title="考勤打卡" 
-    icon="i-carbon-checkmark" 
-    :loading="loading" 
-    @refresh="handleRefresh"
-  >
+  <PanelContainer title="考勤打卡" icon="i-carbon-checkmark" :loading="loading" @refresh="handleRefresh">
     <div class="checking-in-panel">
       <!-- 加载状态 -->
       <div v-if="loading && !checkInRecord" class="loading-container">
@@ -327,11 +313,11 @@ onBeforeUnmount(() => {
         <div class="check-buttons">
           <div class="check-button-wrapper">
             <!-- 上班打卡按钮 -->
-            <button 
-              :class="checkInButtonClass" 
-              @click="handleCheckIn" 
+            <button
+              :class="checkInButtonClass"
               :disabled="hasCheckedIn || submitting"
               :title="hasCheckedIn ? '已完成上班打卡' : '点击上班打卡'"
+              @click="handleCheckIn"
             >
               <!-- 打卡中状态 -->
               <NSpin v-if="submitting && !hasCheckedIn" :size="20" color="#fff" />
@@ -340,7 +326,7 @@ onBeforeUnmount(() => {
                 <div class="check-label">上班打卡</div>
               </template>
             </button>
-            
+
             <!-- 已打卡标记 -->
             <div v-if="hasCheckedIn" class="check-badge">
               <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
@@ -349,11 +335,11 @@ onBeforeUnmount(() => {
 
           <div class="check-button-wrapper">
             <!-- 下班打卡按钮 -->
-            <button 
-              :class="checkOutButtonClass" 
-              @click="handleCheckOut" 
+            <button
+              :class="checkOutButtonClass"
               :disabled="hasCheckedOut || !hasCheckedIn || submitting"
               :title="!hasCheckedIn ? '请先上班打卡' : hasCheckedOut ? '已完成下班打卡' : '点击下班打卡'"
+              @click="handleCheckOut"
             >
               <!-- 打卡中状态 -->
               <NSpin v-if="submitting && hasCheckedIn && !hasCheckedOut" :size="20" color="#fff" />
@@ -362,7 +348,7 @@ onBeforeUnmount(() => {
                 <div class="check-label">下班打卡</div>
               </template>
             </button>
-            
+
             <!-- 已打卡标记 -->
             <div v-if="hasCheckedOut" class="check-badge out-badge">
               <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
@@ -376,18 +362,18 @@ onBeforeUnmount(() => {
             <NIcon aria-hidden="true"><TimeOutline /></NIcon>
             <span>打卡记录</span>
           </div>
-          
+
           <!-- 上班打卡记录 -->
           <div class="record-item" :class="{ 'record-completed': hasCheckedIn }">
             <div class="record-header">
               <span class="record-type">上班打卡</span>
               <span class="record-time">{{ checkInRecord?.checkInTime || '--:--:--' }}</span>
-              <NTag 
-                v-if="hasCheckedIn" 
-                size="small" 
-                :color="{ 
-                  color: getStatusColor(checkInRecord?.checkInStatus) + '20', 
-                  textColor: getStatusColor(checkInRecord?.checkInStatus) 
+              <NTag
+                v-if="hasCheckedIn"
+                size="small"
+                :color="{
+                  color: getStatusColor(checkInRecord?.checkInStatus) + '20',
+                  textColor: getStatusColor(checkInRecord?.checkInStatus)
                 }"
               >
                 {{ getStatusText(checkInRecord?.checkInStatus) }}
@@ -411,12 +397,12 @@ onBeforeUnmount(() => {
             <div class="record-header">
               <span class="record-type">下班打卡</span>
               <span class="record-time">{{ checkInRecord?.checkOutTime || '--:--:--' }}</span>
-              <NTag 
-                v-if="hasCheckedOut" 
-                size="small" 
-                :color="{ 
-                  color: getStatusColor(checkInRecord?.checkOutStatus) + '20', 
-                  textColor: getStatusColor(checkInRecord?.checkOutStatus) 
+              <NTag
+                v-if="hasCheckedOut"
+                size="small"
+                :color="{
+                  color: getStatusColor(checkInRecord?.checkOutStatus) + '20',
+                  textColor: getStatusColor(checkInRecord?.checkOutStatus)
                 }"
               >
                 {{ getStatusText(checkInRecord?.checkOutStatus) }}
@@ -496,7 +482,13 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   border: none;
   cursor: pointer;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
   background: #eff6fe;
   color: #96a8c7;
   display: flex;
@@ -576,7 +568,13 @@ onBeforeUnmount(() => {
   background: var(--hover-bg-color);
   border-radius: 8px;
   margin-bottom: 8px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .record-item:last-child {
@@ -644,13 +642,13 @@ onBeforeUnmount(() => {
     flex-direction: column;
     gap: 16px;
   }
-  
+
   .check-buttons {
     flex-direction: row;
     justify-content: center;
     min-width: unset;
   }
-  
+
   .check-records {
     padding-left: 0;
     border-left: none;

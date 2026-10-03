@@ -4,8 +4,7 @@
  * 【对齐旧tr 旧tr/src/components/File/DocumentPage/DeleteProgressModal.vue:批量删除进度】
  */
 import { computed } from 'vue';
-import { NProgress, NButton, NResult } from 'naive-ui';
-
+import { NButton, NProgress, NResult } from 'naive-ui';
 
 interface Props {
   visible: boolean;
@@ -56,7 +55,7 @@ function handleClose() {
 </script>
 
 <template>
-  <n-modal
+  <NModal
     :show="visible"
     preset="card"
     title="删除进度"
@@ -65,7 +64,7 @@ function handleClose() {
     :closable="isCompleted"
     @close="handleClose"
   >
-    <n-space vertical :size="24">
+    <NSpace vertical :size="24">
       <div class="progress-info">
         <div class="info-row">
           <span class="label">总数量：</span>
@@ -75,13 +74,13 @@ function handleClose() {
           <span class="label">已删除：</span>
           <span class="value success">{{ deletedCount }} 个</span>
         </div>
-        <div class="info-row" v-if="failedCount > 0">
+        <div v-if="failedCount > 0" class="info-row">
           <span class="label">失败：</span>
           <span class="value error">{{ failedCount }} 个</span>
         </div>
       </div>
 
-      <n-progress
+      <NProgress
         v-if="!isCompleted"
         type="line"
         :percentage="progressPercent"
@@ -91,22 +90,20 @@ function handleClose() {
         :height="20"
       />
 
-      <n-result
+      <NResult
         v-if="isCompleted"
         :status="hasError ? 'warning' : 'success'"
         :title="statusText"
         :description="`成功删除 ${deletedCount} 个文件${failedCount > 0 ? `，${failedCount} 个文件删除失败` : ''}`"
       />
-    </n-space>
+    </NSpace>
 
     <template #footer>
-      <n-space justify="end">
-        <n-button v-if="isCompleted" type="primary" @click="handleClose">
-          关闭
-        </n-button>
-      </n-space>
+      <NSpace justify="end">
+        <NButton v-if="isCompleted" type="primary" @click="handleClose">关闭</NButton>
+      </NSpace>
     </template>
-  </n-modal>
+  </NModal>
 </template>
 
 <style scoped lang="scss">

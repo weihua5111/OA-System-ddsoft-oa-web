@@ -3,14 +3,32 @@
  * 权限管理组件
  * 管理文件/文件夹的访问权限
  */
-import { ref, computed, onMounted, h } from 'vue';
-import { NCard, NDataTable, NButton, NSpace, NTag, NIcon, NEmpty, NText, NCheckbox, NCheckboxGroup, useMessage, useDialog } from 'naive-ui';
+import { computed, h, onMounted, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NDataTable,
+  NEmpty,
+  NIcon,
+  NSpace,
+  NTag,
+  NText,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-import { Icon } from '@iconify/vue';;
+import { Icon } from '@iconify/vue';
 import { fetchGetFileAuthUsers, fetchSetFileAuth } from '@/service/api/file';
-import type { FileItem, AuthUserItem } from '@/types/api/file';
+import type { AuthUserItem, FileItem } from '@/types/api/file';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'success'): void;
+}>();
 
 defineOptions({
   name: 'AuthorityCpn'
@@ -22,13 +40,6 @@ interface Props {
   /** 是否显示 */
   visible: boolean;
 }
-
-const props = defineProps<Props>();
-
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  (e: 'success'): void;
-}>();
 
 const message = useMessage();
 const dialog = useDialog();
@@ -56,7 +67,7 @@ function renderRole(row: AuthUserItem) {
       size: 'small',
       type: row.role === 'admin' ? 'error' : 'info'
     },
-    () => row.role === 'admin' ? '管理员' : '普通用户'
+    () => (row.role === 'admin' ? '管理员' : '普通用户')
   );
 }
 
@@ -68,21 +79,24 @@ function renderPermissions(row: AuthUserItem) {
       value: row.permissions || [],
       'onUpdate:value': (val: string[]) => handlePermissionChange(row.id, val)
     },
-    () => h(NSpace, { size: 'small' }, () =>
-      permissionOptions.map(opt =>
-        h(NCheckbox, { key: opt.value, value: opt.value }, () => opt.label)
+    () =>
+      h(NSpace, { size: 'small' }, () =>
+        permissionOptions.map(opt => h(NCheckbox, { key: opt.value, value: opt.value }, () => opt.label))
       )
-    )
   );
 }
 
 // 渲染操作按钮
 function renderActions(row: AuthUserItem) {
-  return h(NButton, {
-    size: 'small',
-    type: 'error',
-    onClick: () => handleRemove(row.id)
-  }, () => '移除');
+  return h(
+    NButton,
+    {
+      size: 'small',
+      type: 'error',
+      onClick: () => handleRemove(row.id)
+    },
+    () => '移除'
+  );
 }
 
 // 表格列定义
@@ -207,15 +221,18 @@ function handleClose() {
 }
 
 // 监听显示状态
-watch(() => props.visible, (visible) => {
-  if (visible) {
-    loadAuthUsers();
+watch(
+  () => props.visible,
+  visible => {
+    if (visible) {
+      loadAuthUsers();
+    }
   }
-});
+);
 </script>
 
 <template>
-  <n-modal
+  <NModal
     :show="props.visible"
     preset="card"
     title="权限管理"
@@ -232,12 +249,7 @@ watch(() => props.visible, (visible) => {
           </template>
           添加用户
         </NButton>
-        <NButton
-          size="small"
-          type="success"
-          :loading="saving"
-          @click="handleSave"
-        >
+        <NButton size="small" type="success" :loading="saving" @click="handleSave">
           <template #icon>
             <Icon icon="ion:-save" aria-hidden="true" />
           </template>
@@ -247,24 +259,24 @@ watch(() => props.visible, (visible) => {
     </div>
 
     <!-- 权限列表 -->
-    <n-data-table
+    <NDataTable
       v-if="authUsers.length > 0"
+      v-model:selected-row-keys="selectedRowKeys"
       :columns="columns"
       :data="authUsers"
       :loading="loading"
       :row-key="(row: AuthUserItem) => row.id"
-      v-model:selected-row-keys="selectedRowKeys"
     />
 
     <!-- 空状态 -->
-    <n-empty v-if="!loading && authUsers.length === 0" description="暂无权限设置" />
+    <NEmpty v-if="!loading && authUsers.length === 0" description="暂无权限设置" />
 
     <template #footer>
       <NSpace justify="end">
         <NButton @click="handleClose">关闭</NButton>
       </NSpace>
     </template>
-  </n-modal>
+  </NModal>
 </template>
 
 <style scoped lang="scss">

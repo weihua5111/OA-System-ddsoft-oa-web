@@ -4,13 +4,13 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ref, reactive } from 'vue';
+import { reactive, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/monitor/online', () => ({
   fetchOnlineList: vi.fn(),
   fetchForceLogout: vi.fn(),
-  fetchBatchForceLogout: vi.fn(),
+  fetchBatchForceLogout: vi.fn()
 }));
 
 describe('Monitor Online - 页面加载测试', () => {
@@ -113,8 +113,8 @@ describe('Monitor Online - IP地址测试', () => {
       { ipaddr: '192.168.2.100', userName: '李四' }
     ]);
 
-    const filtered = onlineList.value.filter(u =>
-      !searchParams.value.ipaddr || u.ipaddr.includes(searchParams.value.ipaddr)
+    const filtered = onlineList.value.filter(
+      u => !searchParams.value.ipaddr || u.ipaddr.includes(searchParams.value.ipaddr)
     );
 
     expect(filtered).toHaveLength(1);
@@ -129,8 +129,8 @@ describe('Monitor Online - 用户名搜索测试', () => {
       { userName: '李四', ipaddr: '192.168.1.2' }
     ]);
 
-    const filtered = onlineList.value.filter(u =>
-      !searchParams.value.userName || u.userName.includes(searchParams.value.userName)
+    const filtered = onlineList.value.filter(
+      u => !searchParams.value.userName || u.userName.includes(searchParams.value.userName)
     );
 
     expect(filtered).toHaveLength(1);
@@ -144,11 +144,7 @@ describe('Monitor Online - 会话信息测试', () => {
   });
 
   it('应正确获取会话数量', () => {
-    const onlineList = ref([
-      { tokenId: '1' },
-      { tokenId: '2' },
-      { tokenId: '3' }
-    ]);
+    const onlineList = ref([{ tokenId: '1' }, { tokenId: '2' }, { tokenId: '3' }]);
 
     expect(onlineList.value).toHaveLength(3);
   });
@@ -158,10 +154,10 @@ describe('Monitor Online - 设备信息测试', () => {
   it('应正确显示登录类型', () => {
     const getLoginTypeLabel = (type: string) => {
       const typeMap: Record<string, string> = {
-        'web': 'Web',
-        'app': 'App',
-        'pc': 'PC客户端',
-        'mobile': '移动端'
+        web: 'Web',
+        app: 'App',
+        pc: 'PC客户端',
+        mobile: '移动端'
       };
       return typeMap[type] || '未知';
     };
@@ -175,8 +171,8 @@ describe('Monitor Online - 状态显示测试', () => {
   it('应正确显示在线状态', () => {
     const getStatusTag = (status: string) => {
       const statusMap: Record<string, { label: string; type: string }> = {
-        'online': { label: '在线', type: 'success' },
-        'away': { label: '离开', type: 'warning' }
+        online: { label: '在线', type: 'success' },
+        away: { label: '离开', type: 'warning' }
       };
       return statusMap[status] || { label: '离线', type: 'default' };
     };

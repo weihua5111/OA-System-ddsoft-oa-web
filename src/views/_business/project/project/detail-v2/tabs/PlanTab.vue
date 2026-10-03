@@ -3,33 +3,31 @@
  * 项目计划标签页
  * 项目计划/WBS管理页面
  */
-import { ref, computed, h } from 'vue';
-import { NCard, NButton, NDataTable, NTag, NProgress, NSpace, NIcon, useMessage } from 'naive-ui';
+import { computed, h, ref } from 'vue';
+import { NButton, NCard, NDataTable, NIcon, NProgress, NSpace, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns, DataTableInst } from 'naive-ui';
-
-
 import {
-  DownloadOutline,
-  ListOutline,
-  BarChartOutline,
-  GridOutline,
   AddOutline,
-  CreateOutline,
-  TrashOutline,
-  PeopleOutline,
-  SwapVerticalOutline,
-  StarOutline,
-  FlagOutline,
+  AlertCircleOutline,
+  BarChartOutline,
   CalendarOutline,
-  TimeOutline,
   CashOutline,
-  TrendingUpOutline,
-  AlertCircleOutline
+  CreateOutline,
+  DownloadOutline,
+  FlagOutline,
+  GridOutline,
+  ListOutline,
+  PeopleOutline,
+  StarOutline,
+  SwapVerticalOutline,
+  TimeOutline,
+  TrashOutline,
+  TrendingUpOutline
 } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 
 // Mock数据
-import { wbsList, progressStats } from '../mock';
+import { progressStats, wbsList } from '../mock';
 
 const message = useMessage();
 const dataTableRef = ref<DataTableInst | null>(null);
@@ -157,20 +155,20 @@ const wbsTreeData = ref<WbsNode[]>(buildWbsTree(wbsList));
 
 /** 状态标签类型映射 */
 const statusTagType: Record<string, 'success' | 'info' | 'warning' | 'error' | 'default'> = {
-  '正常': 'success',
-  '已完成': 'success',
-  '进行中': 'info',
-  '未开始': 'default',
-  '延期': 'error'
+  正常: 'success',
+  已完成: 'success',
+  进行中: 'info',
+  未开始: 'default',
+  延期: 'error'
 };
 
 /** 状态标签颜色映射 */
 const statusTagColor: Record<string, string> = {
-  '正常': 'success',
-  '已完成': 'success',
-  '进行中': 'info',
-  '未开始': 'default',
-  '延期': 'error'
+  正常: 'success',
+  已完成: 'success',
+  进行中: 'info',
+  未开始: 'default',
+  延期: 'error'
 };
 
 /** 序号生成器 */
@@ -192,126 +190,101 @@ const columns = ref<DataTableColumns>([
     key: 'name',
     width: 220,
     ellipsis: { tooltip: true },
-    render: (row) => h(
-      'span',
-      {
-        style: {
-          fontWeight: row.level === 1 ? '600' : '400',
-          color: row.level === 1 ? '#1f2937' : '#374151',
-          fontSize: '13px'
-        }
-      },
-      row.name
-    )
+    render: row =>
+      h(
+        'span',
+        {
+          style: {
+            fontWeight: row.level === 1 ? '600' : '400',
+            color: row.level === 1 ? '#1f2937' : '#374151',
+            fontSize: '13px'
+          }
+        },
+        row.name
+      )
   },
   {
     title: '状态',
     key: 'status',
     width: 80,
     align: 'center',
-    render: (row) => h(
-      NTag,
-      {
-        size: 'small',
-        type: statusTagType[row.status] || 'default',
-        round: true,
-        bordered: false
-      },
-      { default: () => row.status }
-    )
+    render: row =>
+      h(
+        NTag,
+        {
+          size: 'small',
+          type: statusTagType[row.status] || 'default',
+          round: true,
+          bordered: false
+        },
+        { default: () => row.status }
+      )
   },
   {
     title: '成果',
     key: 'deliverable',
     width: 80,
     align: 'center',
-    render: (row) => h(
-      'span',
-      { style: 'color: #6b7280; font-size: 12px;' },
-      row.deliverable
-    )
+    render: row => h('span', { style: 'color: #6b7280; font-size: 12px;' }, row.deliverable)
   },
   {
     title: '权重',
     key: 'weight',
     width: 70,
     align: 'center',
-    render: (row) => h(
-      'span',
-      { style: 'color: #374151; font-size: 12px;' },
-      row.weight || '-'
-    )
+    render: row => h('span', { style: 'color: #374151; font-size: 12px;' }, row.weight || '-')
   },
   {
     title: '计划开始日期',
     key: 'planStart',
     width: 110,
     align: 'center',
-    render: (row) => h(
-      'span',
-      { style: 'color: #6b7280; font-size: 12px;' },
-      row.planStart
-    )
+    render: row => h('span', { style: 'color: #6b7280; font-size: 12px;' }, row.planStart)
   },
   {
     title: '计划结束日期',
     key: 'planEnd',
     width: 110,
     align: 'center',
-    render: (row) => h(
-      'span',
-      { style: 'color: #6b7280; font-size: 12px;' },
-      row.planEnd
-    )
+    render: row => h('span', { style: 'color: #6b7280; font-size: 12px;' }, row.planEnd)
   },
   {
     title: '实际开始日期',
     key: 'actualStart',
     width: 110,
     align: 'center',
-    render: (row) => h(
-      'span',
-      { style: 'color: #6b7280; font-size: 12px;' },
-      row.actualStart || '-'
-    )
+    render: row => h('span', { style: 'color: #6b7280; font-size: 12px;' }, row.actualStart || '-')
   },
   {
     title: '实际结束日期',
     key: 'actualEnd',
     width: 110,
     align: 'center',
-    render: (row) => h(
-      'span',
-      { style: 'color: #6b7280; font-size: 12px;' },
-      row.actualEnd || '-'
-    )
+    render: row => h('span', { style: 'color: #6b7280; font-size: 12px;' }, row.actualEnd || '-')
   },
   {
     title: '预警工时',
     key: 'warningHours',
     width: 80,
     align: 'center',
-    render: (row) => h(
-      'span',
-      {
-        style: {
-          color: row.actualHours > row.warningHours ? '#f5222d' : '#6b7280',
-          fontSize: '12px'
-        }
-      },
-      `${row.warningHours}h`
-    )
+    render: row =>
+      h(
+        'span',
+        {
+          style: {
+            color: row.actualHours > row.warningHours ? '#f5222d' : '#6b7280',
+            fontSize: '12px'
+          }
+        },
+        `${row.warningHours}h`
+      )
   },
   {
     title: '实际工时',
     key: 'actualHours',
     width: 80,
     align: 'center',
-    render: (row) => h(
-      'span',
-      { style: 'color: #374151; font-size: 12px;' },
-      `${row.actualHours}h`
-    )
+    render: row => h('span', { style: 'color: #374151; font-size: 12px;' }, `${row.actualHours}h`)
   },
   {
     title: '负责人',
@@ -319,20 +292,14 @@ const columns = ref<DataTableColumns>([
     width: 90,
     align: 'center',
     ellipsis: { tooltip: true },
-    render: (row) => h(
-      'span',
-      { style: 'color: #374151; font-size: 12px;' },
-      row.assignee || '-'
-    )
+    render: row => h('span', { style: 'color: #374151; font-size: 12px;' }, row.assignee || '-')
   },
   {
     title: '进度',
     key: 'progress',
     width: 140,
-    render: (row) => h(
-      'div',
-      { style: 'display: flex; align-items: center; gap: 8px;' },
-      [
+    render: row =>
+      h('div', { style: 'display: flex; align-items: center; gap: 8px;' }, [
         h(NProgress, {
           percentage: row.progress,
           'show-indicator': false,
@@ -352,33 +319,31 @@ const columns = ref<DataTableColumns>([
           },
           `${row.progress}%`
         )
-      ]
-    )
+      ])
   },
   {
     title: '关键节点',
     key: 'keyNode',
     width: 80,
     align: 'center',
-    render: (row) => h(
-      NTag,
-      {
-        size: 'small',
-        type: row.keyNode === '关键' ? 'warning' : 'default',
-        round: true,
-        bordered: false
-      },
-      { default: () => row.keyNode }
-    )
+    render: row =>
+      h(
+        NTag,
+        {
+          size: 'small',
+          type: row.keyNode === '关键' ? 'warning' : 'default',
+          round: true,
+          bordered: false
+        },
+        { default: () => row.keyNode }
+      )
   },
   {
     title: '实际进度',
     key: 'actualProgress',
     width: 140,
-    render: (row) => h(
-      'div',
-      { style: 'display: flex; align-items: center; gap: 8px;' },
-      [
+    render: row =>
+      h('div', { style: 'display: flex; align-items: center; gap: 8px;' }, [
         h(NProgress, {
           percentage: row.actualProgress,
           'show-indicator': false,
@@ -398,8 +363,7 @@ const columns = ref<DataTableColumns>([
           },
           `${row.actualProgress}%`
         )
-      ]
-    )
+      ])
   }
 ]);
 
@@ -546,17 +510,11 @@ function handleAction(action: string) {
               负责人变更
             </NButton>
 
-            <NButton size="small" @click="handleAction('member')">
-              成员调整
-            </NButton>
+            <NButton size="small" @click="handleAction('member')">成员调整</NButton>
 
-            <NButton size="small" @click="handleAction('level')">
-              增减层级
-            </NButton>
+            <NButton size="small" @click="handleAction('level')">增减层级</NButton>
 
-            <NButton size="small" @click="handleAction('order')">
-              调整顺序
-            </NButton>
+            <NButton size="small" @click="handleAction('order')">调整顺序</NButton>
 
             <NButton size="small" @click="handleAction('keyTask')">
               <template #icon>
@@ -565,9 +523,7 @@ function handleAction(action: string) {
               关键任务设置
             </NButton>
 
-            <NButton size="small" @click="handleAction('sort')">
-              全局排序
-            </NButton>
+            <NButton size="small" @click="handleAction('sort')">全局排序</NButton>
           </NSpace>
         </div>
       </div>
@@ -586,9 +542,9 @@ function handleAction(action: string) {
         :striped="true"
         :default-expand-all="true"
         :checked-row-keys="selectedRowKeys"
-        @update:checked-row-keys="(keys) => selectedRowKeys = keys as number[]"
         class="wbs-table"
         size="small"
+        @update:checked-row-keys="keys => (selectedRowKeys = keys as number[])"
       />
     </NCard>
   </div>

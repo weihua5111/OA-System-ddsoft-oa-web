@@ -1,35 +1,3 @@
-<template>
-  <div class="course">
-    <div class="course-box">
-      <div class="course-title">
-        <span class="icon-kecheng"></span>
-        <span class="title-text">精品课程</span>
-      </div>
-      <div class="course-list">
-        <div
-          v-for="(item, i) in courseList"
-          :key="i"
-          class="course-item"
-          @click="goCourse(item.id)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <div class="item-cover">
-            <img :src="getImageUrl(item.cover)" :alt="item.title" />
-            <span class="tag" v-if="item.tag">{{ item.tag }}</span>
-          </div>
-          <div class="item-info">
-            <div class="item-title">{{ item.title }}</div>
-            <div class="item-meta">
-              <span class="author">{{ item.author }}</span>
-              <span class="price" v-if="item.price > 0">¥{{ item.price }}</span>
-              <span class="free" v-else>免费</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 interface CourseItem {
   id: string;
@@ -55,6 +23,42 @@ const goCourse = (id: string) => {
   window.open(`/course/detail/${id}`, '_blank');
 };
 </script>
+
+<template>
+  <div class="course">
+    <div class="course-box">
+      <div class="course-title">
+        <span class="icon-kecheng"></span>
+        <span class="title-text">精品课程</span>
+      </div>
+      <div class="course-list">
+        <div
+          v-for="(item, i) in courseList"
+          :key="i"
+          class="course-item"
+          role="button"
+          tabindex="0"
+          @click="goCourse(item.id)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <div class="item-cover">
+            <img :src="getImageUrl(item.cover)" :alt="item.title" />
+            <span v-if="item.tag" class="tag">{{ item.tag }}</span>
+          </div>
+          <div class="item-info">
+            <div class="item-title">{{ item.title }}</div>
+            <div class="item-meta">
+              <span class="author">{{ item.author }}</span>
+              <span v-if="item.price > 0" class="price">¥{{ item.price }}</span>
+              <span v-else class="free">免费</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .course {
@@ -100,7 +104,9 @@ const goCourse = (id: string) => {
   cursor: pointer;
   border-radius: 8px;
   overflow: hidden;
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
 }
 
 .course-item:hover {

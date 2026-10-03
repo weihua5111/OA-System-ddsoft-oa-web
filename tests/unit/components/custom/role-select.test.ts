@@ -2,17 +2,21 @@
  * RoleSelect 角色选择下拉组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import RoleSelect from '@/components/custom/role-select.vue';
 
 vi.mock('@/service/api/system', () => ({
-  fetchGetRoleSelect: vi.fn(() => Promise.resolve({
-    error: null,
-    data: [
-      { roleId: 1, roleName: '管理员' },
-      { roleId: 2, roleName: '普通用户' }
-    ]
-  }))
+  fetchGetRoleSelect: vi.fn(() =>
+    Promise.resolve({
+      error: null,
+      data: [
+        { roleId: 1, roleName: '管理员' },
+        { roleId: 2, roleName: '普通用户' }
+      ]
+    })
+  )
 }));
 
 vi.mock('@sa/hooks', () => ({
@@ -27,8 +31,6 @@ vi.mock('naive-ui', () => ({
   }
 }));
 
-import RoleSelect from '@/components/custom/role-select.vue';
-
 describe('RoleSelect', () => {
   let wrapper: VueWrapper<any>;
 
@@ -39,7 +41,9 @@ describe('RoleSelect', () => {
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   describe('组件挂载', () => {
     it('应该正确挂载', () => {

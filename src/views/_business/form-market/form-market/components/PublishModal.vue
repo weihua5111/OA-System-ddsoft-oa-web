@@ -1,54 +1,6 @@
-<template>
-  <n-modal v-model:show="showModal" preset="card" title="发布表单到市场" style="width: 500px" @confirm="handleConfirm">
-    <n-form ref="formRef" :model="formData" label-placement="top">
-      <n-form-item label="选择表单" path="formId">
-        <n-select
-          v-model:value="formData.formId"
-          :options="formOptions"
-          placeholder="请选择要发布的表单"
-          filterable
-          @update:value="handleFormSelect"
-        />
-      </n-form-item>
-
-      <n-form-item label="定价设置" path="price">
-        <n-input-number
-          v-model:value="formData.price"
-          :min="0"
-          :precision="2"
-          placeholder="0表示免费"
-          style="width: 100%"
-        >
-          <template #suffix>元</template>
-        </n-input-number>
-      </n-form-item>
-
-      <n-form-item label="标签设置">
-        <n-space>
-          <n-checkbox v-model:checked="formData.recommend">推荐</n-checkbox>
-          <n-checkbox v-model:checked="formData.boutique">精品</n-checkbox>
-          <n-checkbox v-model:checked="formData.selected">精选</n-checkbox>
-        </n-space>
-      </n-form-item>
-
-      <n-form-item label="简介" path="description">
-        <n-input
-          v-model:value="formData.description"
-          type="textarea"
-          placeholder="请输入表单简介"
-          :rows="3"
-          :maxlength="500"
-          show-count
-        />
-      </n-form-item>
-    </n-form>
-  </n-modal>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, watch } from 'vue';
+import { reactive, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
-
 import { fetchApplicationList } from '@/service/api/onlineform/application';
 import { publishFormToMarket } from '@/service/api/onlineform/formMarket';
 import type { FormApplication } from '@/service/api/onlineform/application-types';
@@ -83,7 +35,7 @@ const formData = reactive<FormMarketPublishParams>({
 
 watch(
   () => props.visible,
-  (val) => {
+  val => {
     showModal.value = val;
     if (val) {
       loadFormOptions();
@@ -91,24 +43,25 @@ watch(
   }
 );
 
-watch(showModal, (val) => {
+watch(showModal, val => {
   emit('update:visible', val);
 });
 
 async function loadFormOptions() {
   try {
     const res = await fetchApplicationList({ pageSize: 100 });
-    formOptions.value = res.data?.map((item: FormApplication) => ({
-      label: item.appName || '',
-      value: item.id || ''
-    })) || [];
+    formOptions.value =
+      res.data?.map((item: FormApplication) => ({
+        label: item.appName || '',
+        value: item.id || ''
+      })) || [];
   } catch {
     message.error('加载表单列表失败');
   }
 }
 
 function handleFormSelect(formId: string) {
-  const form = formOptions.value.find((f) => f.value === formId);
+  const form = formOptions.value.find(f => f.value === formId);
   if (form) {
     selectedForm.value = { id: formId, appName: form.label } as FormApplication;
   }
@@ -147,3 +100,50 @@ function resetForm() {
   formData.description = '';
 }
 </script>
+
+<template>
+  <NModal v-model:show="showModal" preset="card" title="发布表单到市场" style="width: 500px" @confirm="handleConfirm">
+    <NForm ref="formRef" :model="formData" label-placement="top">
+      <NFormItem label="选择表单" path="formId">
+        <NSelect
+          v-model:value="formData.formId"
+          :options="formOptions"
+          placeholder="请选择要发布的表单"
+          filterable
+          @update:value="handleFormSelect"
+        />
+      </NFormItem>
+
+      <NFormItem label="定价设置" path="price">
+        <NInputNumber
+          v-model:value="formData.price"
+          :min="0"
+          :precision="2"
+          placeholder="0表示免费"
+          style="width: 100%"
+        >
+          <template #suffix>元</template>
+        </NInputNumber>
+      </NFormItem>
+
+      <NFormItem label="标签设置">
+        <NSpace>
+          <NCheckbox v-model:checked="formData.recommend">推荐</NCheckbox>
+          <NCheckbox v-model:checked="formData.boutique">精品</NCheckbox>
+          <NCheckbox v-model:checked="formData.selected">精选</NCheckbox>
+        </NSpace>
+      </NFormItem>
+
+      <NFormItem label="简介" path="description">
+        <NInput
+          v-model:value="formData.description"
+          type="textarea"
+          placeholder="请输入表单简介"
+          :rows="3"
+          :maxlength="500"
+          show-count
+        />
+      </NFormItem>
+    </NForm>
+  </NModal>
+</template>

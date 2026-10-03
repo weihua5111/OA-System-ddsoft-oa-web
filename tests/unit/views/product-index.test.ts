@@ -4,12 +4,12 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/product', name: 'product', component: { template: '<div>Product</div>' } },
+  { path: '/product', name: 'product', component: { template: '<div>Product</div>' } }
 ];
 
 describe('Product - 页面加载测试', () => {
@@ -31,7 +31,7 @@ describe('Product - Tab配置测试', () => {
     const tabs = [
       { name: 'product', label: '产品管理', icon: 'product-icon' },
       { name: 'item', label: '产品项管理', icon: 'item-icon' },
-      { name: 'category', label: '产品分类', icon: 'category-icon' },
+      { name: 'category', label: '产品分类', icon: 'category-icon' }
     ];
 
     expect(tabs).toHaveLength(3);
@@ -66,7 +66,7 @@ describe('Product - 快捷入口测试', () => {
     const menuOptions = [
       { label: '员工档案', key: 'archives', icon: 'idcard-icon', path: '/personnel/archives' },
       { label: '工资管理', key: 'wages', icon: 'wallet-icon', path: '/personnel/wages' },
-      { label: '合同管理', key: 'contract', icon: 'file-icon', path: '/personnel/contract' },
+      { label: '合同管理', key: 'contract', icon: 'file-icon', path: '/personnel/contract' }
     ];
 
     expect(menuOptions).toHaveLength(3);

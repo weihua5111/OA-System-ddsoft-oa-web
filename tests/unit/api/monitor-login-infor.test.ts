@@ -2,15 +2,14 @@
  * 登录日志 API 测试
  * @description 测试 modules/monitor/login-infor.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchGetLoginInforList,
   fetchBatchDeleteLoginInfor,
-  fetchUnlockLoginInfor,
   fetchCleanLoginInfor,
+  fetchGetLoginInforList,
+  fetchUnlockLoginInfor
 } from '@/service/api/monitor/login-infor';
 
 const BASE_URL = '/api';

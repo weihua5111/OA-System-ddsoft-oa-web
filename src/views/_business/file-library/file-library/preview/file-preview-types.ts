@@ -48,12 +48,12 @@ export interface FileAuth {
 
 /** 预览类型枚举 */
 export type PreviewType =
-  | 'image'      // 图片预览
-  | 'pdf'        // PDF 预览
-  | 'docx'       // Word 文档预览
-  | 'xlsx'       // Excel 预览
-  | 'pptx'       // PPT 预览
-  | 'iframe'     // iframe 通用预览
+  | 'image' // 图片预览
+  | 'pdf' // PDF 预览
+  | 'docx' // Word 文档预览
+  | 'xlsx' // Excel 预览
+  | 'pptx' // PPT 预览
+  | 'iframe' // iframe 通用预览
   | 'openoffice' // OpenOffice 在线编辑
   | 'unsupported'; // 不支持的格式
 
@@ -300,5 +300,5 @@ export function formatFileSize(bytes: number | undefined): string {
   const k = 1024;
   const sizes = ['B', 'KB', 'MB', 'GB'];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+  return `${Number.parseFloat((bytes / k ** i).toFixed(1))} ${sizes[i]}`;
 }

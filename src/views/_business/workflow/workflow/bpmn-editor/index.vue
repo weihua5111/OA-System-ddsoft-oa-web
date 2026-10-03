@@ -14,28 +14,27 @@
  * - 保存: 编辑器 -> BPMN XML -> bpmnXmlToFlowableJson -> Flowable JSON
  */
 import { defineOptions } from 'vue';
+import { h, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ref, onMounted, h, watch, onBeforeUnmount } from 'vue';
-import { NCard, NButton, NSpace, NAlert, NSpin, useMessage, useDialog } from 'naive-ui';
-
-import Icon from '@/components/common/Icon.vue';
-import BpmnEditor from '@/components/workflow/BpmnEditor.vue';
-import { getLocale } from '@/utils/format';
-import { $t } from '@/locales';
+import { NAlert, NButton, NCard, NSpace, NSpin, useDialog, useMessage } from 'naive-ui';
 import {
-  fetchModelDetail,
+  type FlowableEditorJson,
   fetchDeployModel,
-  fetchModelXml,
+  fetchModelDetail,
   fetchModelEditorJson,
-  fetchSaveModelEditorJson,
+  fetchModelXml,
   fetchSaveModelBpmnXml,
-  fetchSaveModelSteps,
-  type FlowableEditorJson
+  fetchSaveModelEditorJson,
+  fetchSaveModelSteps
 } from '@/service/api/workflow/model';
 import { fetchLatestDeployedVersion } from '@/service/api/workflow';
-import { flowableJsonToBpmnXml, bpmnXmlToFlowableJson } from '@/components/workflow/utils';
 import { useAuthStore } from '@/store/modules/auth';
-import { loadDraft, saveDraft, clearDraft } from '@/composables/use-draft-cache';
+import { clearDraft, loadDraft, saveDraft } from '@/composables/use-draft-cache';
+import { getLocale } from '@/utils/format';
+import Icon from '@/components/common/Icon.vue';
+import BpmnEditor from '@/components/workflow/BpmnEditor.vue';
+import { $t } from '@/locales';
+import { bpmnXmlToFlowableJson, flowableJsonToBpmnXml } from '@/components/workflow/utils';
 
 defineOptions({ name: 'BpmnEditorPage' });
 
@@ -48,10 +47,10 @@ const authStore = useAuthStore();
 // ==================== 状态 ====================
 
 /** 流程定义ID（也作为模型ID使用） */
-const definitionId = ref(route.query.definitionId as string || '');
+const definitionId = ref((route.query.definitionId as string) || '');
 
 /** 流程名称 */
-const processName = ref(route.query.name as string || '新流程');
+const processName = ref((route.query.name as string) || '新流程');
 
 /** 加载状态 */
 const loading = ref(false);
@@ -109,7 +108,7 @@ async function xmlHash(xml: string): Promise<string> {
       const buf = new TextEncoder().encode(normalized);
       const digest = await crypto.subtle.digest('SHA-256', buf);
       return Array.from(new Uint8Array(digest))
-        .map((b) => b.toString(16).padStart(2, '0'))
+        .map(b => b.toString(16).padStart(2, '0'))
         .join('');
     }
   } catch {
@@ -188,14 +187,13 @@ async function refreshCollabHint() {
     if ((detail as any).procVersion != null) {
       latestProcVersion.value = Number((detail as any).procVersion) || 0;
     }
-    const myId = authStore.userInfo?.user?.userId
-      ?? authStore.userInfo?.userName;
+    const myId = authStore.userInfo?.user?.userId ?? authStore.userInfo?.userName;
     const isMine = updaterId != null && String(updaterId) === String(myId);
     const relativeTime = formatRelativeTime(updateTime);
-    collaborationHint.value = `${relativeTime}由 ${isMine ? '您' : ((detail as any).createByName || '其他用户')}修改`;
+    collaborationHint.value = `${relativeTime}由 ${isMine ? '您' : (detail as any).createByName || '其他用户'}修改`;
     // 5 分钟内 + 非本人 → 高亮"可能并发"
     const t = new Date(updateTime).getTime();
-    isConcurrentEdit.value = !isMine && (Date.now() - t) < 5 * 60 * 1000;
+    isConcurrentEdit.value = !isMine && Date.now() - t < 5 * 60 * 1000;
   } catch {
     /* 拉失败忽略，避免打扰用户 */
   }
@@ -322,8 +320,7 @@ async function tryRestoreLocalDraft(serverDetail: any) {
   const when = new Date(draft.savedAt).toLocaleString(getLocale());
   const revHint = draft.rev != null ? `（基于 rev${draft.rev}）` : '';
   message.warning(
-    `您有 ${when}${revHint} 未提交的本地草稿。\n` +
-      '选择"恢复"可继续上次编辑；选择"丢弃"会清掉本地缓存。',
+    `您有 ${when}${revHint} 未提交的本地草稿。\n` + '选择"恢复"可继续上次编辑；选择"丢弃"会清掉本地缓存。',
     { duration: 0 }
   );
   dialog.warning({
@@ -370,11 +367,7 @@ function isBpmnXmlString(value: unknown): value is string {
   const trimmed = value.trim();
   if (!trimmed) return false;
   // BPMN XML 必含 definitions / bpmn:definitions 根节点，或 <?xml 声明
-  return (
-    trimmed.startsWith('<?xml') ||
-    trimmed.startsWith('<definitions') ||
-    trimmed.startsWith('<bpmn:definitions')
-  );
+  return trimmed.startsWith('<?xml') || trimmed.startsWith('<definitions') || trimmed.startsWith('<bpmn:definitions');
 }
 
 /**
@@ -500,9 +493,7 @@ async function handleSave(_xmlFromEditor?: string): Promise<boolean> {
     //   - 透传 currentRev（来自 fetchModelDetail 或上次保存成功后的自增）
     //   - 后端 WHERE rev=? 校验：0 rows → 409 Conflict
     //   - 成功：后端返回新的 rev（本实现通过 http resp 或下一次 onload 拿到）
-    const userId = authStore.userInfo?.user?.userId
-      ?? authStore.userInfo?.userName
-      ?? '';
+    const userId = authStore.userInfo?.user?.userId ?? authStore.userInfo?.userName ?? '';
     const xmlSaveRes = await fetchSaveModelBpmnXml(
       definitionId.value,
       xml,
@@ -531,7 +522,7 @@ async function handleSave(_xmlFromEditor?: string): Promise<boolean> {
     // 后端没回写新 rev 也不影响下次保存：服务端会用自己当前 rev 校验。
     // 但保险起见，本地推进一次：
     if (currentRev.value != null) {
-      currentRev.value = currentRev.value + 1;
+      currentRev.value += 1;
     }
     // 20260730-best practice：记录"已保存"的哈希 → 部署前用来判断"未保存改动"
     lastSavedHash.value = await xmlHash(xml);
@@ -559,7 +550,7 @@ async function handleSave(_xmlFromEditor?: string): Promise<boolean> {
 
     // 3. 同步保存流程步骤缓存（供 ProcessDefSet 直接读取，避免重复解析 XML）
     try {
-      const steps = await editorRef.value?.getSteps?.() || [];
+      const steps = (await editorRef.value?.getSteps?.()) || [];
       if (steps.length > 0) {
         await fetchSaveModelSteps(definitionId.value, steps);
       }
@@ -577,8 +568,10 @@ async function handleSave(_xmlFromEditor?: string): Promise<boolean> {
       // catch 拿不到 try 里的局部 xml，从编辑器再取一次
       let xmlOnCatch = '';
       try {
-        xmlOnCatch = await editorRef.value?.getXml?.() || '';
-      } catch { /* ignore */ }
+        xmlOnCatch = (await editorRef.value?.getXml?.()) || '';
+      } catch {
+        /* ignore */
+      }
       await handle409Conflict(msg, xmlOnCatch);
       return false;
     }
@@ -627,9 +620,10 @@ async function handle409Conflict(serverMsg: string, latestXmlLocal: string) {
   const myRev = myMatch ? Number(myMatch[1]) : currentRev.value;
   const serverRev = curMatch ? Number(curMatch[1]) : null;
 
-  const reason = serverRev != null
-    ? `BPMN 已被他人修改（您的版本=rev${myRev}，服务端=rev${serverRev}）。请选择处理方式：`
-    : `BPMN 已被他人修改。请选择处理方式：`;
+  const reason =
+    serverRev != null
+      ? `BPMN 已被他人修改（您的版本=rev${myRev}，服务端=rev${serverRev}）。请选择处理方式：`
+      : `BPMN 已被他人修改。请选择处理方式：`;
 
   // 工业级 3 选项：用 dialog.warning 主按钮 = "覆盖我的版本"，副按钮 = "加载最新版本"，ESC/右上角 X = 放弃
   // 但 naive-ui dialog 只有两按钮槽。要做 3 选项，最稳的做法是拆两个 dialog 或用 message action。
@@ -699,7 +693,7 @@ async function loadLatestFromServer() {
  */
 async function forceSave(xml: string) {
   // 1) 二次确认弹窗（防误触：forceSave 会丢掉其他人的修改）
-  const ok = await new Promise<boolean>((resolve) => {
+  const ok = await new Promise<boolean>(resolve => {
     dialog.warning({
       title: '二次确认：强制覆盖',
       content:
@@ -743,9 +737,7 @@ async function forceSave(xml: string) {
     const fresh = await fetchModelDetail(definitionId.value);
     if (fresh) {
       currentRev.value = fresh.rev ?? (currentRev.value != null ? currentRev.value + 1 : null);
-    } else {
-      if (currentRev.value != null) currentRev.value = currentRev.value + 1;
-    }
+    } else if (currentRev.value != null) currentRev.value += 1;
     message.success('已强制覆盖保存');
   } catch (e: any) {
     console.error('[forceSave] 失败:', e);
@@ -773,9 +765,7 @@ async function confirmAndDeploy() {
     // 历史代码里"res?.data ?? res"是为了兼容老版本（axios 直接返回 {code,data,msg}），
     // 但 @sa/axios 的 flat request 已经把 data 提到外层，再 .data 会拿到 undefined。
     // 因此：先尝试 res?.procVersion，没有再降级 res?.data?.procVersion。
-    const model = res?.procVersion != null
-      ? res
-      : (res?.data?.procVersion != null ? res.data : res);
+    const model = res?.procVersion != null ? res : res?.data?.procVersion != null ? res.data : res;
     currentVersion = Number(model?.procVersion ?? model?.version ?? 0) || 0;
     currentHash = model?.bpmnXmlHash ?? '';
     // 缓存到 ref（用于顶部协作指示器 / 下次部署判断，避免每次都重查）
@@ -791,13 +781,15 @@ async function confirmAndDeploy() {
     content: () =>
       h('div', {}, [
         h('p', { style: { marginBottom: '8px' } }, `即将为流程「${processName.value}」创建新版本：`),
-        h('p', {
-          style: { marginLeft: '16px', color: '#999', fontSize: '14px' },
-          'data-cursor-element-id': 'deploy-version-line'
-        },
-          `v${currentVersion} → v${newVersion}`),
-        h('p', { style: { marginTop: '12px', color: '#e6a23c' } },
-          '发布后，旧版本流程实例不受影响。')
+        h(
+          'p',
+          {
+            style: { marginLeft: '16px', color: '#999', fontSize: '14px' },
+            'data-cursor-element-id': 'deploy-version-line'
+          },
+          `v${currentVersion} → v${newVersion}`
+        ),
+        h('p', { style: { marginTop: '12px', color: '#e6a23c' } }, '发布后，旧版本流程实例不受影响。')
       ]),
     positiveText: '确认部署',
     negativeText: '取消',
@@ -823,7 +815,7 @@ async function handleDeploy(knownHash?: string) {
     //    解决：比对 lastSavedHash 与当前编辑器 XML 哈希，不一致就强制走 handleSave
     let currentXml = '';
     try {
-      currentXml = await editorRef.value?.getXml?.() || '';
+      currentXml = (await editorRef.value?.getXml?.()) || '';
     } catch {
       /* ignore */
     }
@@ -898,14 +890,12 @@ function handleDownload() {
  * 若 BpmnEditor 不 emit，debounce 5s 后定期拉一次 setXml 也能达到目的。
  */
 let draftDebounceTimer: ReturnType<typeof setTimeout> | null = null;
-watch(bpmnXml, (v) => {
+watch(bpmnXml, v => {
   if (!v || !definitionId.value) return;
   if (draftDebounceTimer) clearTimeout(draftDebounceTimer);
   draftDebounceTimer = setTimeout(() => {
-    const userId = authStore.userInfo?.user?.userId
-      ?? authStore.userInfo?.userName;
-    saveDraft(definitionId.value, v, currentRev.value,
-      userId != null ? String(userId) : undefined);
+    const userId = authStore.userInfo?.user?.userId ?? authStore.userInfo?.userName;
+    saveDraft(definitionId.value, v, currentRev.value, userId != null ? String(userId) : undefined);
   }, 5000);
 });
 
@@ -939,21 +929,21 @@ onBeforeUnmount(() => {
         <div class="header-left">
           <span class="header-title">BPMN编辑器</span>
           <span v-if="processName" class="process-name">{{ processName }}</span>
-          <!-- 20260730-best practice：当前已部署版本号
+          <!--
+ 20260730-best practice：当前已部署版本号
                - 顶部常驻显示，让用户对"要部署的是哪个版本"有直观预期
-               - 部署后会自动 +1（refreshCollabHint 轮询时更新） -->
+               - 部署后会自动 +1（refreshCollabHint 轮询时更新） 
+-->
           <span class="version-tag" data-cursor-element-id="header-version-tag">
             <Icon icon="material-symbols:numbers" :size="14" aria-hidden="true" />
             当前版本 v{{ latestProcVersion }}
           </span>
-          <!-- 20260730-best practice：协作状态指示器
+          <!--
+ 20260730-best practice：协作状态指示器
                - 显示"X 分钟前由 Y 修改过"，让用户对"可能有人正在编辑"有预期
-               - 检测到最近 N 分钟内有他人修改 → 红色文字提示"可能有人在并发编辑" -->
-          <span
-            v-if="collaborationHint"
-            class="collab-hint"
-            :class="{ 'collab-warning': isConcurrentEdit }"
-          >
+               - 检测到最近 N 分钟内有他人修改 → 红色文字提示"可能有人在并发编辑" 
+-->
+          <span v-if="collaborationHint" class="collab-hint" :class="{ 'collab-warning': isConcurrentEdit }">
             <Icon icon="material-symbols:group" :size="14" aria-hidden="true" />
             {{ collaborationHint }}
           </span>
@@ -965,11 +955,7 @@ onBeforeUnmount(() => {
             </template>
             下载XML
           </NButton>
-          <NButton
-            :loading="saving"
-            :disabled="!editorRef?.isReady"
-            @click="editorRef?.save()"
-          >
+          <NButton :loading="saving" :disabled="!editorRef?.isReady" @click="editorRef?.save()">
             <template #icon>
               <Icon icon="material-symbols:save" aria-hidden="true" />
             </template>
@@ -1006,9 +992,7 @@ onBeforeUnmount(() => {
         <Icon icon="material-symbols:warning" :size="48" class="empty-icon" aria-hidden="true" />
         <p class="empty-text">缺少流程定义ID</p>
         <p class="empty-tip">请从流程定义列表进入编辑器</p>
-        <NButton type="primary" @click="handleBack">
-          返回流程定义列表
-        </NButton>
+        <NButton type="primary" @click="handleBack">返回流程定义列表</NButton>
       </div>
     </div>
   </div>
@@ -1056,8 +1040,13 @@ onBeforeUnmount(() => {
   animation: pulse 2s ease-in-out infinite;
 }
 @keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.6; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
 }
 
 /* 20260730-best practice：顶部版本号标签 */

@@ -3,13 +3,13 @@
  * 首页数据占比展示组件
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const mockPieData = [
   { name: '学习', value: 20 },
   { name: '娱乐', value: 10 },
   { name: '工作', value: 40 },
-  { name: '休息', value: 30 },
+  { name: '休息', value: 30 }
 ];
 
 const mockColors = ['#5da8ff', '#8e9dff', '#fedc69', '#26deca'];
@@ -71,7 +71,7 @@ describe('饼图 - 饼图配置', () => {
   it('应配置环形饼图', () => {
     const innerRadius = '45%';
     const outerRadius = '75%';
-    expect(parseInt(innerRadius)).toBeLessThan(parseInt(outerRadius));
+    expect(Number.parseInt(innerRadius)).toBeLessThan(Number.parseInt(outerRadius));
   });
 });
 

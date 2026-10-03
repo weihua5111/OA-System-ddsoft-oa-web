@@ -16,11 +16,14 @@
  * - GET /process/getInstTypeDealList → 获取流程各步骤处理状态
  */
 import { defineOptions } from 'vue';
-import { ref, onMounted } from 'vue';
-import { NModal, NCard, NSteps, NStep, NSpin, NButton, NSpace, NIcon, NTag, useMessage } from 'naive-ui';
-
-import Icon from '@/components/common/Icon.vue';
+import { onMounted, ref } from 'vue';
+import { NButton, NCard, NIcon, NModal, NSpace, NSpin, NStep, NSteps, NTag, useMessage } from 'naive-ui';
 import { fetchInstTypeDealList } from '@/service/api/workflow';
+import Icon from '@/components/common/Icon.vue';
+
+const props = withDefaults(defineProps<Props>(), {});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'StepProgressBar' });
 
@@ -36,9 +39,6 @@ interface Props {
 interface Emits {
   (e: 'close'): void;
 }
-
-const props = withDefaults(defineProps<Props>(), {});
-const emit = defineEmits<Emits>();
 
 // ==================== 状态 ====================
 
@@ -203,18 +203,16 @@ onMounted(() => {
             <Icon
               v-if="step.status === 2"
               icon="ant-design:check-circle-filled"
-              class="text-green-500" aria-hidden="true"
+              class="text-green-500"
+              aria-hidden="true"
             />
             <Icon
               v-else-if="step.status === 1"
               icon="ant-design:loading-3-quarters-outlined"
-              class="text-yellow-500 animate-spin" aria-hidden="true"
+              class="animate-spin text-yellow-500"
+              aria-hidden="true"
             />
-            <Icon
-              v-else
-              icon="ant-design:clock-circle-outlined"
-              class="text-gray-400" aria-hidden="true"
-            />
+            <Icon v-else icon="ant-design:clock-circle-outlined" class="text-gray-400" aria-hidden="true" />
           </template>
 
           <template #footer>
@@ -235,9 +233,7 @@ onMounted(() => {
       </NSteps>
 
       <!-- 无数据 -->
-      <div v-if="!loading && stepList.length === 0" class="empty-tip">
-        暂无步骤数据
-      </div>
+      <div v-if="!loading && stepList.length === 0" class="empty-tip">暂无步骤数据</div>
     </NSpin>
 
     <template #footer>
@@ -248,9 +244,7 @@ onMounted(() => {
           </template>
           刷新
         </NButton>
-        <NButton type="primary" @click="handleClose">
-          确定
-        </NButton>
+        <NButton type="primary" @click="handleClose">确定</NButton>
       </NSpace>
     </template>
   </NModal>
@@ -310,7 +304,11 @@ onMounted(() => {
 }
 
 @keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 </style>

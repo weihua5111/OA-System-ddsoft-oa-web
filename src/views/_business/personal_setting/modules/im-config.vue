@@ -4,46 +4,63 @@
  * 功能对齐j前端 ImConfig.vue
  * 8个子功能模块全部实现
  */
-import { ref, reactive, onMounted, h } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NButton, NSpace, NInput, NInputNumber, NSelect, NSwitch, NUpload, NImage, NImageGroup, NModal, NTag, NIcon, NCollapse, NCollapseItem, NDivider, NText, NP, NPopconfirm, useMessage } from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
-
-
+import { h, onMounted, reactive, ref } from 'vue';
 import {
-  AddCircleOutline,
-  RemoveCircleOutline,
-  TrashOutline,
-  EyeOutline
-} from '@vicons/ionicons5';;;
+  NButton,
+  NCard,
+  NCollapse,
+  NCollapseItem,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NImageGroup,
+  NInput,
+  NInputNumber,
+  NModal,
+  NP,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTag,
+  NText,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+import { AddCircleOutline, EyeOutline, RemoveCircleOutline, TrashOutline } from '@vicons/ionicons5';
+import {
+  fetchDeleteCustomList,
+  fetchDeleteForbiddenSet,
+  fetchDeleteImMsgSetting,
+  fetchDeleteJinyanSet,
+  fetchDeleteLeftCorner,
+  fetchDeleteMonitoringSet,
+  fetchDeleteMsgSaveTime,
+  fetchDeleteRecallSet,
+  fetchGetImMsgSettingAll,
+  fetchGetSimple,
+  fetchSaveCustomList,
+  fetchSaveForbiddenSet,
+  fetchSaveImMsgSetting,
+  fetchSaveImSize,
+  fetchSaveJinyanSet,
+  fetchSaveLeftCorner,
+  fetchSaveMonitoringSet,
+  fetchSaveMsgSaveTime,
+  fetchSaveRecallSet,
+  getFindIndexSetting,
+  saveIndexSetting
+} from '@/service/api/system/personal-setting';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
 import RoleSelectorModal from '@/components/RoleSelectorModal.vue';
 import AppSelector from '@/views/_business/workflow/workflow/components/Selector/AppSelector.vue';
 import MenuSelectorModal from '@/components/MenuSelectorModal.vue';
-import {
-  fetchGetImMsgSettingAll,
-  fetchSaveImMsgSetting,
-  fetchSaveMsgSaveTime,
-  fetchSaveRecallSet,
-  fetchSaveMonitoringSet,
-  fetchSaveJinyanSet,
-  fetchSaveForbiddenSet,
-  fetchSaveCustomList,
-  fetchSaveLeftCorner,
-  fetchSaveImSize,
-  fetchGetSimple,
-  fetchDeleteImMsgSetting,
-  fetchDeleteMsgSaveTime,
-  fetchDeleteRecallSet,
-  fetchDeleteMonitoringSet,
-  fetchDeleteJinyanSet,
-  fetchDeleteForbiddenSet,
-  fetchDeleteCustomList,
-  fetchDeleteLeftCorner,
-  getFindIndexSetting,
-  saveIndexSetting
-} from '@/service/api/system/personal-setting';
-
 defineOptions({ name: 'ImConfig' });
 
 const message = useMessage();
@@ -55,142 +72,170 @@ const saving = ref(false);
 
 // 上传配置
 const uploadHeaders = {
-  Authorization: 'Bearer ' + localStorage.getItem('token') || ''
+  Authorization: `Bearer ${localStorage.getItem('token')}` || ''
 };
 
 // 8.1 窗体右边显示配置（与旧版旧tr对齐：部门用title/key，角色用roleName/cloumId）
-const imMsgSetting = ref<Array<{
-  id?: string | number;
-  xianshi: string;
-  authorityManagement: {
-    userList: Array<{ id?: string | number; userId?: string | number; name: string; photo?: string }>;
-    deptList: Array<{ title: string; key: string | number }>;
-    roleList: Array<{ roleName: string; cloumId: string | number }>;
-  };
-}>>([{
-  xianshi: 'userInfo',
-  authorityManagement: {
-    userList: [],
-    deptList: [],
-    roleList: []
+const imMsgSetting = ref<
+  Array<{
+    id?: string | number;
+    xianshi: string;
+    authorityManagement: {
+      userList: Array<{ id?: string | number; userId?: string | number; name: string; photo?: string }>;
+      deptList: Array<{ title: string; key: string | number }>;
+      roleList: Array<{ roleName: string; cloumId: string | number }>;
+    };
+  }>
+>([
+  {
+    xianshi: 'userInfo',
+    authorityManagement: {
+      userList: [],
+      deptList: [],
+      roleList: []
+    }
   }
-}]);
+]);
 
 // 8.2 消息存储时长配置（与旧版旧tr对齐：包含msgSaveId用于删除操作）
-const msgSaveTime = ref<Array<{
-  id?: string | number;
-  msgSaveId?: string | number;
-  msgSaveType: number;
-  msgSaveTypeId: string;
-  msgSaveTypeName: string;
-  msgSaveLongTime: string;
-  msgSaveUnit: number;
-}>>([{
-  msgSaveType: 1,
-  msgSaveTypeId: '',
-  msgSaveTypeName: '',
-  msgSaveLongTime: '',
-  msgSaveUnit: 1
-}]);
+const msgSaveTime = ref<
+  Array<{
+    id?: string | number;
+    msgSaveId?: string | number;
+    msgSaveType: number;
+    msgSaveTypeId: string;
+    msgSaveTypeName: string;
+    msgSaveLongTime: string;
+    msgSaveUnit: number;
+  }>
+>([
+  {
+    msgSaveType: 1,
+    msgSaveTypeId: '',
+    msgSaveTypeName: '',
+    msgSaveLongTime: '',
+    msgSaveUnit: 1
+  }
+]);
 
 // 8.3 可撤回设置（与旧版旧tr对齐：使用msgRecallId用于删除操作）
-const recallSet = ref<Array<{
-  id?: string | number;
-  msgRecallId?: string | number;
-  msgRecallType: number;
-  msgRecallTypeId: string;
-  msgRecallTypeName: string;
-  msgRecallLongTime: string;
-  msgRecallIfTrace: string;
-}>>([{
-  msgRecallType: 2,
-  msgRecallTypeId: '',
-  msgRecallTypeName: '',
-  msgRecallLongTime: '',
-  msgRecallIfTrace: '1'
-}]);
+const recallSet = ref<
+  Array<{
+    id?: string | number;
+    msgRecallId?: string | number;
+    msgRecallType: number;
+    msgRecallTypeId: string;
+    msgRecallTypeName: string;
+    msgRecallLongTime: string;
+    msgRecallIfTrace: string;
+  }>
+>([
+  {
+    msgRecallType: 2,
+    msgRecallTypeId: '',
+    msgRecallTypeName: '',
+    msgRecallLongTime: '',
+    msgRecallIfTrace: '1'
+  }
+]);
 
 // 8.4 聊天监控用户配置（与旧版旧tr对齐：msgMonitoringIsDalete使用数字0/1类型）
-const monitoringSet = ref<Array<{
-  id?: string | number;
-  msgMonitoringId?: string | number;
-  msgMonitoringType: number;
-  msgMonitoringTypeId: string;
-  msgMonitoringTypeName: string;
-  msgQuiltMonitoringType: number;
-  msgQuiltMonitoringTypeId: string;
-  msgQuiltMonitoringTypeName: string;
-  msgMonitoringIsDalete: number | string;
-}>>([{
-  msgMonitoringType: 2,
-  msgMonitoringTypeId: '',
-  msgMonitoringTypeName: '',
-  msgQuiltMonitoringType: 2,
-  msgQuiltMonitoringTypeId: '',
-  msgQuiltMonitoringTypeName: '',
-  msgMonitoringIsDalete: 0
-}]);
+const monitoringSet = ref<
+  Array<{
+    id?: string | number;
+    msgMonitoringId?: string | number;
+    msgMonitoringType: number;
+    msgMonitoringTypeId: string;
+    msgMonitoringTypeName: string;
+    msgQuiltMonitoringType: number;
+    msgQuiltMonitoringTypeId: string;
+    msgQuiltMonitoringTypeName: string;
+    msgMonitoringIsDalete: number | string;
+  }>
+>([
+  {
+    msgMonitoringType: 2,
+    msgMonitoringTypeId: '',
+    msgMonitoringTypeName: '',
+    msgQuiltMonitoringType: 2,
+    msgQuiltMonitoringTypeId: '',
+    msgQuiltMonitoringTypeName: '',
+    msgMonitoringIsDalete: 0
+  }
+]);
 
 // 8.5 全局禁言配置
-const msgjinYanSet = ref<Array<{
-  id?: string | number;
-  msgJinyanId?: string | number;
-  msgJinyanType: number;
-  msgJinyanTypeId: string;
-  msgJinyanTypeName: string;
-}>>([{
-  msgJinyanType: 2,
-  msgJinyanTypeId: '',
-  msgJinyanTypeName: ''
-}]);
+const msgjinYanSet = ref<
+  Array<{
+    id?: string | number;
+    msgJinyanId?: string | number;
+    msgJinyanType: number;
+    msgJinyanTypeId: string;
+    msgJinyanTypeName: string;
+  }>
+>([
+  {
+    msgJinyanType: 2,
+    msgJinyanTypeId: '',
+    msgJinyanTypeName: ''
+  }
+]);
 
 // 8.6 禁用IM配置
-const forbiddenSet = ref<Array<{
-  id?: string | number;
-  msgForbiddenId?: string | number;
-  msgForbiddenType: number;
-  msgForbiddenTypeId: string;
-  msgForbiddenTypeName: string;
-}>>([{
-  msgForbiddenType: 2,
-  msgForbiddenTypeId: '',
-  msgForbiddenTypeName: ''
-}]);
+const forbiddenSet = ref<
+  Array<{
+    id?: string | number;
+    msgForbiddenId?: string | number;
+    msgForbiddenType: number;
+    msgForbiddenTypeId: string;
+    msgForbiddenTypeName: string;
+  }>
+>([
+  {
+    msgForbiddenType: 2,
+    msgForbiddenTypeId: '',
+    msgForbiddenTypeName: ''
+  }
+]);
 
 // 8.7 列表自定义配置（与旧版旧tr对齐：部门用title/key，角色用roleName/cloumId）
-const imCustomList = ref<Array<{
-  id?: string | number;
-  customListId?: string | number;
-  listName: string;
-  photo: string;
-  customListUrl: string;
-  urlType: number;
-  urlName: string;
-  urlContent: any;
-  authorityManagement: {
-    userList: Array<{ id?: string | number; userId?: string | number; name: string; photo?: string }>;
-    deptList: Array<{ title: string; key: string | number }>;
-    roleList: Array<{ roleName: string; cloumId: string | number }>;
-  };
-}>>([]);
+const imCustomList = ref<
+  Array<{
+    id?: string | number;
+    customListId?: string | number;
+    listName: string;
+    photo: string;
+    customListUrl: string;
+    urlType: number;
+    urlName: string;
+    urlContent: any;
+    authorityManagement: {
+      userList: Array<{ id?: string | number; userId?: string | number; name: string; photo?: string }>;
+      deptList: Array<{ title: string; key: string | number }>;
+      roleList: Array<{ roleName: string; cloumId: string | number }>;
+    };
+  }>
+>([]);
 
 // 8.8 左上角自定义配置（与旧版旧tr对齐：部门用title/key，角色用roleName/cloumId）
-const imTopLeftList = ref<Array<{
-  id?: string | number;
-  leftCornerId?: string | number;
-  photo: string;
-  leftCornerUrl: string;
-  urlType: number;
-  urlName: string;
-  urlContent: any;
-  leftCornerLeftCorner: string;
-  overallArrangement: string;
-  authorityManagement: {
-    userList: Array<{ id?: string | number; userId?: string | number; name: string; photo?: string }>;
-    deptList: Array<{ title: string; key: string | number }>;
-    roleList: Array<{ roleName: string; cloumId: string | number }>;
-  };
-}>>([]);
+const imTopLeftList = ref<
+  Array<{
+    id?: string | number;
+    leftCornerId?: string | number;
+    photo: string;
+    leftCornerUrl: string;
+    urlType: number;
+    urlName: string;
+    urlContent: any;
+    leftCornerLeftCorner: string;
+    overallArrangement: string;
+    authorityManagement: {
+      userList: Array<{ id?: string | number; userId?: string | number; name: string; photo?: string }>;
+      deptList: Array<{ title: string; key: string | number }>;
+      roleList: Array<{ roleName: string; cloumId: string | number }>;
+    };
+  }>
+>([]);
 
 // 8.9 IM默认尺寸
 const imSize = reactive({
@@ -207,7 +252,9 @@ const previewImage = ref('');
 
 // 选择器相关状态
 const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
-const userSelectorData = ref<Array<{ id?: string | number; userId?: string | number; name: string; photo?: string }>>([]);
+const userSelectorData = ref<Array<{ id?: string | number; userId?: string | number; name: string; photo?: string }>>(
+  []
+);
 const deptSelectorVisible = ref(false);
 const deptSelectorData = ref<Array<{ title: string; key: string | number }>>([]);
 const roleSelectorVisible = ref(false);
@@ -266,7 +313,7 @@ const layoutOptions = [
 function getImageUrl(path: string) {
   if (!path) return '';
   if (path.startsWith('http')) return path;
-  return '/api' + path;
+  return `/api${path}`;
 }
 
 // 打开图片预览
@@ -342,7 +389,9 @@ function openUserSelector(type: string, index: number) {
 }
 
 // 用户选择确认
-function handleUserSelected(users: Array<{ id?: string | number; userId?: string | number; name: string; photo?: string }>) {
+function handleUserSelected(
+  users: Array<{ id?: string | number; userId?: string | number; name: string; photo?: string }>
+) {
   const mappedUsers = users.map(u => ({
     ...u,
     userId: u.id || u.userId,
@@ -362,10 +411,14 @@ function handleUserSelected(users: Array<{ id?: string | number; userId?: string
     recallSet.value[currentSelectIndex.value].msgRecallTypeId = mappedUsers.map(u => u.id || u.userId).join(',');
     recallSet.value[currentSelectIndex.value].msgRecallTypeName = mappedUsers.map(u => u.name).join('、');
   } else if (currentSelectType.value === 'monitoring') {
-    monitoringSet.value[currentSelectIndex.value].msgMonitoringTypeId = mappedUsers.map(u => u.id || u.userId).join(',');
+    monitoringSet.value[currentSelectIndex.value].msgMonitoringTypeId = mappedUsers
+      .map(u => u.id || u.userId)
+      .join(',');
     monitoringSet.value[currentSelectIndex.value].msgMonitoringTypeName = mappedUsers.map(u => u.name).join('、');
   } else if (currentSelectType.value === 'monitoringQuilt') {
-    monitoringSet.value[currentSelectIndex.value].msgQuiltMonitoringTypeId = mappedUsers.map(u => u.id || u.userId).join(',');
+    monitoringSet.value[currentSelectIndex.value].msgQuiltMonitoringTypeId = mappedUsers
+      .map(u => u.id || u.userId)
+      .join(',');
     monitoringSet.value[currentSelectIndex.value].msgQuiltMonitoringTypeName = mappedUsers.map(u => u.name).join('、');
   } else if (currentSelectType.value === 'jinyan') {
     msgjinYanSet.value[currentSelectIndex.value].msgJinyanTypeId = mappedUsers.map(u => u.id || u.userId).join(',');
@@ -732,28 +785,48 @@ function renderSelectedTags(type: string, index: number) {
     const item = msgSaveTime.value[index];
     if (item.msgSaveType === 2 && item.msgSaveTypeName) {
       return item.msgSaveTypeName.split('、').map((name, i) =>
-        h(NTag, { key: i, size: 'small', type: 'info', closable: true, onClose: () => {
-          const names = item.msgSaveTypeName.split('、');
-          const ids = item.msgSaveTypeId.split(',');
-          names.splice(i, 1);
-          ids.splice(i, 1);
-          item.msgSaveTypeName = names.join('、');
-          item.msgSaveTypeId = ids.join(',');
-        }}, { default: () => name })
+        h(
+          NTag,
+          {
+            key: i,
+            size: 'small',
+            type: 'info',
+            closable: true,
+            onClose: () => {
+              const names = item.msgSaveTypeName.split('、');
+              const ids = item.msgSaveTypeId.split(',');
+              names.splice(i, 1);
+              ids.splice(i, 1);
+              item.msgSaveTypeName = names.join('、');
+              item.msgSaveTypeId = ids.join(',');
+            }
+          },
+          { default: () => name }
+        )
       );
     }
   } else if (type === 'recall') {
     const item = recallSet.value[index];
     if (item.msgRecallType === 2 && item.msgRecallTypeName) {
       return item.msgRecallTypeName.split('、').map((name, i) =>
-        h(NTag, { key: i, size: 'small', type: 'info', closable: true, onClose: () => {
-          const names = item.msgRecallTypeName.split('、');
-          const ids = item.msgRecallTypeId.split(',');
-          names.splice(i, 1);
-          ids.splice(i, 1);
-          item.msgRecallTypeName = names.join('、');
-          item.msgRecallTypeId = ids.join(',');
-        }}, { default: () => name })
+        h(
+          NTag,
+          {
+            key: i,
+            size: 'small',
+            type: 'info',
+            closable: true,
+            onClose: () => {
+              const names = item.msgRecallTypeName.split('、');
+              const ids = item.msgRecallTypeId.split(',');
+              names.splice(i, 1);
+              ids.splice(i, 1);
+              item.msgRecallTypeName = names.join('、');
+              item.msgRecallTypeId = ids.join(',');
+            }
+          },
+          { default: () => name }
+        )
       );
     }
   }
@@ -947,9 +1020,8 @@ async function loadAllData() {
       indexSettingId.value = indexRes.data[0].id;
       // 解析并设置IM尺寸（与旧版旧tr对齐：无try-catch，直接解析）
       if (indexRes.data[0].imSize) {
-        const sizeObj = typeof indexRes.data[0].imSize === 'string' 
-          ? JSON.parse(indexRes.data[0].imSize) 
-          : indexRes.data[0].imSize;
+        const sizeObj =
+          typeof indexRes.data[0].imSize === 'string' ? JSON.parse(indexRes.data[0].imSize) : indexRes.data[0].imSize;
         imSize.width = sizeObj.width || '';
         imSize.height = sizeObj.height || '';
       }
@@ -1015,7 +1087,7 @@ async function loadAllData() {
             ...item,
             urlContent: parsedUrlContent,
             authorityManagement: parsedAuth,
-            urlName: urlName
+            urlName
           };
         });
       }
@@ -1042,7 +1114,7 @@ async function loadAllData() {
             ...item,
             urlContent: parsedUrlContent,
             authorityManagement: parsedAuth,
-            urlName: urlName
+            urlName
           };
         });
       }
@@ -1065,7 +1137,10 @@ onMounted(() => {
 <template>
   <NCard title="IM配置" :bordered="false" class="im-config-card">
     <NSpin :show="loading">
-      <NCollapse default-expanded-names="['msgRight', 'msgSave', 'recall', 'monitor', 'jinyan', 'forbidden', 'custom', 'leftCorner', 'imSize']" accordion>
+      <NCollapse
+        default-expanded-names="['msgRight', 'msgSave', 'recall', 'monitor', 'jinyan', 'forbidden', 'custom', 'leftCorner', 'imSize']"
+        accordion
+      >
         <!-- 8.1 窗体右边显示 -->
         <NCollapseItem title="8.1 窗体右边显示" name="msgRight">
           <div class="section-content">
@@ -1097,16 +1172,17 @@ onMounted(() => {
               <NSpace>
                 <NButton type="primary" size="small" :loading="saving" @click="onSaveImMsgSetting(index)">保存</NButton>
                 <NButton type="default" size="small" @click="addConfig('imMsgSetting')">
-                  <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
+                  <template #icon>
+                    <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
+                  </template>
                   新增
                 </NButton>
-                <NPopconfirm
-                  v-if="imMsgSetting.length > 1"
-                  @positive-click="deleteConfig('imMsgSetting', index)"
-                >
+                <NPopconfirm v-if="imMsgSetting.length > 1" @positive-click="deleteConfig('imMsgSetting', index)">
                   <template #trigger>
                     <NButton type="error" size="small">
-                      <template #icon><NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon></template>
+                      <template #icon>
+                        <NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon>
+                      </template>
                       删除
                     </NButton>
                   </template>
@@ -1129,7 +1205,7 @@ onMounted(() => {
                       v-model:value="item.msgSaveType"
                       :options="personTypeOptions"
                       style="width: 120px"
-                      @update:value="(val) => handlePersonTypeChange(val, index, 'msgSaveTime')"
+                      @update:value="val => handlePersonTypeChange(val, index, 'msgSaveTime')"
                     />
                   </NFormItem>
                 </NGi>
@@ -1169,7 +1245,11 @@ onMounted(() => {
                 <NGi>
                   <NFormItem label="存储时长">
                     <NInputNumber v-model:value="item.msgSaveLongTime" :min="0" style="width: 100px" />
-                    <NSelect v-model:value="item.msgSaveUnit" :options="saveUnitOptions" style="width: 80px; margin-left: 8px" />
+                    <NSelect
+                      v-model:value="item.msgSaveUnit"
+                      :options="saveUnitOptions"
+                      style="width: 80px; margin-left: 8px"
+                    />
                   </NFormItem>
                 </NGi>
               </NGrid>
@@ -1178,16 +1258,17 @@ onMounted(() => {
               <NSpace>
                 <NButton type="primary" size="small" :loading="saving" @click="onSaveMsgSaveTime(index)">保存</NButton>
                 <NButton type="default" size="small" @click="addConfig('msgSaveTime')">
-                  <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
+                  <template #icon>
+                    <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
+                  </template>
                   新增
                 </NButton>
-                <NPopconfirm
-                  v-if="msgSaveTime.length > 1"
-                  @positive-click="deleteConfig('msgSaveTime', index)"
-                >
+                <NPopconfirm v-if="msgSaveTime.length > 1" @positive-click="deleteConfig('msgSaveTime', index)">
                   <template #trigger>
                     <NButton type="error" size="small">
-                      <template #icon><NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon></template>
+                      <template #icon>
+                        <NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon>
+                      </template>
                       删除
                     </NButton>
                   </template>
@@ -1210,7 +1291,7 @@ onMounted(() => {
                       v-model:value="item.msgRecallType"
                       :options="personTypeOptions.filter(opt => opt.value !== 1)"
                       style="width: 120px"
-                      @update:value="(val) => handlePersonTypeChange(val, index, 'recall')"
+                      @update:value="val => handlePersonTypeChange(val, index, 'recall')"
                     />
                   </NFormItem>
                 </NGi>
@@ -1263,16 +1344,17 @@ onMounted(() => {
               <NSpace>
                 <NButton type="primary" size="small" :loading="saving" @click="onSaveRecall(index)">保存</NButton>
                 <NButton type="default" size="small" @click="addConfig('recall')">
-                  <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
+                  <template #icon>
+                    <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
+                  </template>
                   新增
                 </NButton>
-                <NPopconfirm
-                  v-if="recallSet.length > 1"
-                  @positive-click="deleteConfig('recall', index)"
-                >
+                <NPopconfirm v-if="recallSet.length > 1" @positive-click="deleteConfig('recall', index)">
                   <template #trigger>
                     <NButton type="error" size="small">
-                      <template #icon><NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon></template>
+                      <template #icon>
+                        <NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon>
+                      </template>
                       删除
                     </NButton>
                   </template>
@@ -1295,7 +1377,7 @@ onMounted(() => {
                       v-model:value="item.msgMonitoringType"
                       :options="personTypeOptions.filter(opt => opt.value !== 1)"
                       style="width: 120px"
-                      @update:value="(val) => handlePersonTypeChange(val, index, 'monitoring')"
+                      @update:value="val => handlePersonTypeChange(val, index, 'monitoring')"
                     />
                   </NFormItem>
                 </NGi>
@@ -1338,7 +1420,7 @@ onMounted(() => {
                       v-model:value="item.msgQuiltMonitoringType"
                       :options="personTypeOptions.filter(opt => opt.value !== 1)"
                       style="width: 120px"
-                      @update:value="(val) => handlePersonTypeChange(val, index, 'monitoringQuilt')"
+                      @update:value="val => handlePersonTypeChange(val, index, 'monitoringQuilt')"
                     />
                   </NFormItem>
                 </NGi>
@@ -1385,16 +1467,17 @@ onMounted(() => {
               <NSpace>
                 <NButton type="primary" size="small" :loading="saving" @click="onSaveMonitoring(index)">保存</NButton>
                 <NButton type="default" size="small" @click="addConfig('monitoring')">
-                  <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
+                  <template #icon>
+                    <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
+                  </template>
                   新增
                 </NButton>
-                <NPopconfirm
-                  v-if="monitoringSet.length > 1"
-                  @positive-click="deleteConfig('monitoring', index)"
-                >
+                <NPopconfirm v-if="monitoringSet.length > 1" @positive-click="deleteConfig('monitoring', index)">
                   <template #trigger>
                     <NButton type="error" size="small">
-                      <template #icon><NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon></template>
+                      <template #icon>
+                        <NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon>
+                      </template>
                       删除
                     </NButton>
                   </template>
@@ -1417,7 +1500,7 @@ onMounted(() => {
                       v-model:value="item.msgJinyanType"
                       :options="personTypeOptions.filter(opt => opt.value !== 1)"
                       style="width: 120px"
-                      @update:value="(val) => handlePersonTypeChange(val, index, 'jinyan')"
+                      @update:value="val => handlePersonTypeChange(val, index, 'jinyan')"
                     />
                   </NFormItem>
                 </NGi>
@@ -1459,16 +1542,17 @@ onMounted(() => {
               <NSpace>
                 <NButton type="primary" size="small" :loading="saving" @click="onSaveJinyan(index)">保存</NButton>
                 <NButton type="default" size="small" @click="addConfig('jinyan')">
-                  <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
+                  <template #icon>
+                    <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
+                  </template>
                   新增
                 </NButton>
-                <NPopconfirm
-                  v-if="msgjinYanSet.length > 1"
-                  @positive-click="deleteConfig('jinyan', index)"
-                >
+                <NPopconfirm v-if="msgjinYanSet.length > 1" @positive-click="deleteConfig('jinyan', index)">
                   <template #trigger>
                     <NButton type="error" size="small">
-                      <template #icon><NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon></template>
+                      <template #icon>
+                        <NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon>
+                      </template>
                       删除
                     </NButton>
                   </template>
@@ -1491,7 +1575,7 @@ onMounted(() => {
                       v-model:value="item.msgForbiddenType"
                       :options="personTypeOptions.filter(opt => opt.value !== 1)"
                       style="width: 120px"
-                      @update:value="(val) => handlePersonTypeChange(val, index, 'forbidden')"
+                      @update:value="val => handlePersonTypeChange(val, index, 'forbidden')"
                     />
                   </NFormItem>
                 </NGi>
@@ -1533,16 +1617,17 @@ onMounted(() => {
               <NSpace>
                 <NButton type="primary" size="small" :loading="saving" @click="onSaveForbidden(index)">保存</NButton>
                 <NButton type="default" size="small" @click="addConfig('forbidden')">
-                  <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
+                  <template #icon>
+                    <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
+                  </template>
                   新增
                 </NButton>
-                <NPopconfirm
-                  v-if="forbiddenSet.length > 1"
-                  @positive-click="deleteConfig('forbidden', index)"
-                >
+                <NPopconfirm v-if="forbiddenSet.length > 1" @positive-click="deleteConfig('forbidden', index)">
                   <template #trigger>
                     <NButton type="error" size="small">
-                      <template #icon><NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon></template>
+                      <template #icon>
+                        <NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon>
+                      </template>
                       删除
                     </NButton>
                   </template>
@@ -1603,7 +1688,7 @@ onMounted(() => {
                       v-model:value="item.urlType"
                       :options="urlTypeOptions"
                       style="width: 120px"
-                      @update:value="(val) => handleUrlTypeChange(val, index, 'custom')"
+                      @update:value="val => handleUrlTypeChange(val, index, 'custom')"
                     />
                   </NFormItem>
                 </NGi>
@@ -1648,16 +1733,17 @@ onMounted(() => {
               <NSpace>
                 <NButton type="primary" size="small" :loading="saving" @click="onSaveCustomList(index)">保存</NButton>
                 <NButton type="default" size="small" @click="addConfig('custom')">
-                  <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
+                  <template #icon>
+                    <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
+                  </template>
                   新增
                 </NButton>
-                <NPopconfirm
-                  v-if="imCustomList.length > 0"
-                  @positive-click="deleteConfig('custom', index)"
-                >
+                <NPopconfirm v-if="imCustomList.length > 0" @positive-click="deleteConfig('custom', index)">
                   <template #trigger>
                     <NButton type="error" size="small">
-                      <template #icon><NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon></template>
+                      <template #icon>
+                        <NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon>
+                      </template>
                       删除
                     </NButton>
                   </template>
@@ -1670,7 +1756,9 @@ onMounted(() => {
               <NText depth="3">暂无配置，点击下方按钮添加</NText>
               <div style="margin-top: 12px">
                 <NButton type="primary" @click="addConfig('custom')">
-                  <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
+                  <template #icon>
+                    <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
+                  </template>
                   添加配置
                 </NButton>
               </div>
@@ -1722,7 +1810,7 @@ onMounted(() => {
                       v-model:value="item.urlType"
                       :options="urlTypeOptions"
                       style="width: 120px"
-                      @update:value="(val) => handleUrlTypeChange(val, index, 'leftCorner')"
+                      @update:value="val => handleUrlTypeChange(val, index, 'leftCorner')"
                     />
                   </NFormItem>
                 </NGi>
@@ -1764,11 +1852,7 @@ onMounted(() => {
                 </NGi>
                 <NGi>
                   <NFormItem label="布局结构">
-                    <NSelect
-                      v-model:value="item.overallArrangement"
-                      :options="layoutOptions"
-                      style="width: 120px"
-                    />
+                    <NSelect v-model:value="item.overallArrangement" :options="layoutOptions" style="width: 120px" />
                   </NFormItem>
                 </NGi>
                 <NGi :span="3">
@@ -1785,16 +1869,17 @@ onMounted(() => {
               <NSpace>
                 <NButton type="primary" size="small" :loading="saving" @click="onSaveLeftCorner(index)">保存</NButton>
                 <NButton type="default" size="small" @click="addConfig('leftCorner')">
-                  <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
+                  <template #icon>
+                    <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
+                  </template>
                   新增
                 </NButton>
-                <NPopconfirm
-                  v-if="imTopLeftList.length > 0"
-                  @positive-click="deleteConfig('leftCorner', index)"
-                >
+                <NPopconfirm v-if="imTopLeftList.length > 0" @positive-click="deleteConfig('leftCorner', index)">
                   <template #trigger>
                     <NButton type="error" size="small">
-                      <template #icon><NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon></template>
+                      <template #icon>
+                        <NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon>
+                      </template>
                       删除
                     </NButton>
                   </template>
@@ -1807,7 +1892,9 @@ onMounted(() => {
               <NText depth="3">暂无配置，点击下方按钮添加</NText>
               <div style="margin-top: 12px">
                 <NButton type="primary" @click="addConfig('leftCorner')">
-                  <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
+                  <template #icon>
+                    <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
+                  </template>
                   添加配置
                 </NButton>
               </div>
@@ -1832,7 +1919,7 @@ onMounted(() => {
                 </NFormItem>
               </NGi>
               <NGi>
-                <NButton type="primary" :loading="saving" @click="onSaveImSize" style="margin-top: 24px">保存</NButton>
+                <NButton type="primary" :loading="saving" style="margin-top: 24px" @click="onSaveImSize">保存</NButton>
               </NGi>
             </NGrid>
           </div>
@@ -1841,7 +1928,7 @@ onMounted(() => {
     </NSpin>
 
     <!-- 图片预览 -->
-    <NModal v-model:show="previewVisible" preset="card" title="图片预览" style="max-width: 600px; width: 90vw;">
+    <NModal v-model:show="previewVisible" preset="card" title="图片预览" style="max-width: 600px; width: 90vw">
       <NImageGroup>
         <NImage :src="previewImage" width="100%" />
       </NImageGroup>
@@ -1870,7 +1957,7 @@ onMounted(() => {
     <AppSelector
       :visible="appSelectorVisible"
       :limit="1"
-      @update:visible="(val: boolean) => appSelectorVisible = val"
+      @update:visible="(val: boolean) => (appSelectorVisible = val)"
       @confirm="onAppConfirm"
     />
 

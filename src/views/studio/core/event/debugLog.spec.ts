@@ -3,13 +3,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import {
-  clearEventLog,
-  listEventLog,
-  pushEventLog,
-  resetEventLogForTest,
-  snapshotVariables
-} from './debugLog';
+import { clearEventLog, listEventLog, pushEventLog, resetEventLogForTest, snapshotVariables } from './debugLog';
 
 describe('event/debugLog', () => {
   it('序号单调递增；满容量丢最早', () => {

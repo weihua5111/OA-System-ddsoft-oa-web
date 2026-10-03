@@ -2,9 +2,11 @@
  * StatusSwitch 组件单元测试
  * @description 状态开关组件测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { ref, nextTick } from 'vue';
+import { nextTick, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import StatusSwitch from '@/components/custom/status-switch.vue';
 
 vi.mock('@sa/hooks', () => ({
   useBoolean: () => ({
@@ -17,8 +19,6 @@ vi.mock('@sa/hooks', () => ({
 vi.mock('@/constants/business', () => ({
   enableStatusRecord: { 0: '启用', 1: '禁用' }
 }));
-
-import StatusSwitch from '@/components/custom/status-switch.vue';
 
 describe('StatusSwitch 组件测试', () => {
   let wrapper: VueWrapper<any>;
@@ -33,7 +33,10 @@ describe('StatusSwitch 组件测试', () => {
       },
       global: {
         stubs: {
-          'n-switch': { template: '<input type="checkbox" class="n-switch" />', props: ['value', 'disabled', 'loading', 'checked-value', 'unchecked-value'] }
+          'n-switch': {
+            template: '<input type="checkbox" class="n-switch" />',
+            props: ['value', 'disabled', 'loading', 'checked-value', 'unchecked-value']
+          }
         }
       }
     });

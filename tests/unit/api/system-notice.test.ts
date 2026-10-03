@@ -2,15 +2,14 @@
  * 通知公告 API 测试
  * @description 测试 modules/system/notice.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchGetNoticeList,
-  fetchCreateNotice,
-  fetchUpdateNotice,
   fetchBatchDeleteNotice,
+  fetchCreateNotice,
+  fetchGetNoticeList,
+  fetchUpdateNotice
 } from '@/service/api/system/notice';
 
 const BASE_URL = '/api';
@@ -25,7 +24,7 @@ describe('fetchGetNoticeList - 获取通知公告列表', () => {
   it('should return notice list', async () => {
     const mockData = {
       rows: [{ id: 1, noticeTitle: '系统公告', noticeType: '1' }],
-      total: 10,
+      total: 10
     };
     mock.onGet(`${BASE_URL}/system/notice/list`).reply(200, mockData);
 

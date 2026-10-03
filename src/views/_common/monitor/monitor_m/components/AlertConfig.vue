@@ -9,27 +9,38 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI
  */
-import { defineOptions, ref, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NStatistic, NTag, NButton, NSpace, NAlert, NSpin, NSwitch, NDescriptions, NDescriptionsItem, useMessage } from 'naive-ui';
-
+import { defineOptions, onMounted, ref } from 'vue';
 import {
-  RefreshOutline
-} from '@vicons/ionicons5';;;
+  NAlert,
+  NButton,
+  NCard,
+  NDescriptions,
+  NDescriptionsItem,
+  NGi,
+  NGrid,
+  NSpace,
+  NSpin,
+  NStatistic,
+  NSwitch,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import { RefreshOutline } from '@vicons/ionicons5';
 import type { ProjectType } from '@/service/api/monitor';
 import type { AlertConfig } from '@/service/api/monitor/alert';
 import { fetchAlertConfig } from '@/service/api/monitor/alert';
-
-defineOptions({ name: 'AlertConfig' });
-
-export interface AlertConfigProps {
-  currentProject?: ProjectType;
-}
 
 const props = defineProps<AlertConfigProps>();
 
 const emit = defineEmits<{
   change: [config: AlertConfig];
 }>();
+
+defineOptions({ name: 'AlertConfig' });
+
+export interface AlertConfigProps {
+  currentProject?: ProjectType;
+}
 
 const message = useMessage();
 
@@ -110,7 +121,7 @@ const formatRound = (value: number) => {
 <template>
   <NCard title="告警配置" size="small">
     <template #header-extra>
-      <NButton size="tiny" @click="handleRefresh" :loading="loading">
+      <NButton size="tiny" :loading="loading" @click="handleRefresh">
         <template #icon>
           <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
         </template>
@@ -169,10 +180,7 @@ const formatRound = (value: number) => {
           <NGi>
             <div class="stat-item">
               <div class="stat-label">线程增长</div>
-              <div
-                class="stat-value"
-                :style="{ color: isWarning() ? '#f5222d' : '#52c41a' }"
-              >
+              <div class="stat-value" :style="{ color: isWarning() ? '#f5222d' : '#52c41a' }">
                 +{{ alertConfig.threadGrowth }}
               </div>
             </div>
@@ -180,14 +188,11 @@ const formatRound = (value: number) => {
         </NGrid>
 
         <!-- 告警 -->
-        <NAlert
-          v-if="isWarning()"
-          type="error"
-          class="mt-4"
-          closable
-        >
+        <NAlert v-if="isWarning()" type="error" class="mt-4" closable>
           <template #header>线程增长告警</template>
-          当前线程增长数已达到基线的{{ formatRound((alertConfig.threadGrowth / alertConfig.threadGrowthThreshold) * 100) }}%，超过阈值
+          当前线程增长数已达到基线的{{
+            formatRound((alertConfig.threadGrowth / alertConfig.threadGrowthThreshold) * 100)
+          }}%，超过阈值
         </NAlert>
       </NCard>
 
@@ -195,20 +200,14 @@ const formatRound = (value: number) => {
       <NCard title="自动清理状态" size="small">
         <NDescriptions :column="1" size="small">
           <NDescriptionsItem label="自动清理开关">
-            <NSwitch
-              :value="alertConfig.autoCleanupEnabled"
-              disabled
-            />
+            <NSwitch :value="alertConfig.autoCleanupEnabled" disabled />
             <NTag :type="getAutoCleanupType()" size="small" class="ml-2">
               {{ alertConfig.autoCleanupEnabled ? '已启用' : '已禁用' }}
             </NTag>
           </NDescriptionsItem>
           <NDescriptionsItem label="状态">
             <NSpace align="center">
-              <NIcon
-                :color="alertConfig.autoCleanupEnabled ? '#52c41a' : '#f5222d'"
-                size="16"
-               aria-hidden="true">
+              <NIcon :color="alertConfig.autoCleanupEnabled ? '#52c41a' : '#f5222d'" size="16" aria-hidden="true">
                 <component :is="alertConfig.autoCleanupEnabled ? CheckmarkCircleOutline : AlertCircleOutline" />
               </NIcon>
               <span>{{ alertConfig.autoCleanupEnabled ? '自动清理已启用' : '自动清理已禁用' }}</span>
@@ -240,10 +239,22 @@ const formatRound = (value: number) => {
         <NAlert type="info" class="mt-4">
           <template #header>配置说明</template>
           <ul class="config-info">
-            <li><strong>检测间隔</strong>：系统定时检测线程数量的时间间隔</li>
-            <li><strong>线程增长阈值</strong>：超过基线数量的百分比阈值</li>
-            <li><strong>清理阈值</strong>：超过此阈值时自动执行清理</li>
-            <li><strong>冷却时间</strong>：告警触发后的冷却时间，防止重复告警</li>
+            <li>
+              <strong>检测间隔</strong>
+              ：系统定时检测线程数量的时间间隔
+            </li>
+            <li>
+              <strong>线程增长阈值</strong>
+              ：超过基线数量的百分比阈值
+            </li>
+            <li>
+              <strong>清理阈值</strong>
+              ：超过此阈值时自动执行清理
+            </li>
+            <li>
+              <strong>冷却时间</strong>
+              ：告警触发后的冷却时间，防止重复告警
+            </li>
           </ul>
         </NAlert>
       </NCard>

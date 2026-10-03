@@ -1,7 +1,6 @@
-﻿<script setup lang="tsx">
+<script setup lang="tsx">
 import { ref } from 'vue';
 import { NDivider } from 'naive-ui';
-
 import {
   fetchBatchDeleteTenantPackage,
   fetchGetTenantPackageList,
@@ -169,7 +168,7 @@ function handleExport() {
   );
 }
 
-/** 处理状态切换*/
+/** 处理状态切换 */
 async function handleStatusChange(
   row: Api.System.TenantPackage,
   value: Api.Common.EnableStatus,

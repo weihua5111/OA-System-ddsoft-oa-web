@@ -1,19 +1,19 @@
-﻿<!-- setup 无法设置组件名称，组件名和 KeepAlive 必须 -->
-<script lang="ts">
-export default {
-  name: "Page404",
-};
-</script>
+<!-- setup 无法设置组件名称，组件名和 KeepAlive 必须 -->
 
 <script setup lang="ts">
+defineOptions({
+  name: 'Page404'
+});
+
 function message() {
-  return "The webmaster said that you can not enter this page...";
+  return 'The webmaster said that you can not enter this page...';
 }
 </script>
 
 <template>
   <div class="wscn-http404-container">
-    <!-- <div class="wscn-http404">
+    <!--
+ <div class="wscn-http404">
       <div class="pic-404">
         <img class="pic-404__parent" src="@/assets/images/404.png" alt="404" />
         <img
@@ -50,7 +50,8 @@ function message() {
         </div>
         <a href="" class="bullshit__return-home">Back to home</a>
       </div>
-    </div> -->
+    </div> 
+-->
   </div>
 </template>
 

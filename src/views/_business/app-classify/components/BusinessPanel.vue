@@ -1,10 +1,45 @@
 <script setup lang="ts">
-import { ref, reactive, onMounted, watch, h } from 'vue';
-import { NCard, NTabs, NTabPane, NDataTable, NTag, NAvatar, NButton, NSpace, NPopover, NEmpty, NSpin, useMessage } from 'naive-ui';
+import { h, onMounted, reactive, ref, watch } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NPopover,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 
+const props = withDefaults(
+  defineProps<{
+    range?: string | number;
+    groupId?: string;
+    agencyWork?: string;
+    workDone?: string;
+    minHeight?: string;
+    pageSize?: number;
+  }>(),
+  {
+    range: '1',
+    groupId: '',
+    agencyWork: '待办工作',
+    workDone: '已办工作',
+    minHeight: '446px',
+    pageSize: 5
+  }
+);
 
-;;;
+const emit = defineEmits<{
+  (e: 'goToBusiness'): void;
+  (e: 'update:doNum', value: number): void;
+  (e: 'update:dealNum', value: number): void;
+}>();
 
 defineOptions({
   name: 'BusinessPanel'
@@ -28,28 +63,6 @@ interface TaskItem {
   consumeTime?: string;
 }
 
-const props = withDefaults(defineProps<{
-  range?: string | number;
-  groupId?: string;
-  agencyWork?: string;
-  workDone?: string;
-  minHeight?: string;
-  pageSize?: number;
-}>(), {
-  range: '1',
-  groupId: '',
-  agencyWork: '待办工作',
-  workDone: '已办工作',
-  minHeight: '446px',
-  pageSize: 5
-});
-
-const emit = defineEmits<{
-  (e: 'goToBusiness'): void;
-  (e: 'update:doNum', value: number): void;
-  (e: 'update:dealNum', value: number): void;
-}>();
-
 const message = useMessage();
 
 const loading = ref(false);
@@ -72,10 +85,14 @@ const columns: DataTableColumns<TaskItem> = [
     key: 'name',
     ellipsis: { tooltip: true },
     render(row) {
-      return h('span', {
-        class: 'text-primary cursor-pointer',
-        onClick: () => handleOpenTask(row)
-      }, row.name);
+      return h(
+        'span',
+        {
+          class: 'text-primary cursor-pointer',
+          onClick: () => handleOpenTask(row)
+        },
+        row.name
+      );
     }
   },
   {
@@ -83,17 +100,22 @@ const columns: DataTableColumns<TaskItem> = [
     key: 'userPhoto',
     width: 140,
     render(row) {
-      return h(NPopover, { trigger: 'hover', placement: 'right' }, {
-        trigger: () => h(NSpace, { size: 'small' }, () => [
-          h(NAvatar, {
-            size: 'small',
-            src: row.userPhoto ? `/api${row.userPhoto}` : undefined,
-            fallbackSrc: 'https://placeholder.com/20'
-          }),
-          h('span', {}, row.userName || '')
-        ]),
-        default: () => row.userName || ''
-      });
+      return h(
+        NPopover,
+        { trigger: 'hover', placement: 'right' },
+        {
+          trigger: () =>
+            h(NSpace, { size: 'small' }, () => [
+              h(NAvatar, {
+                size: 'small',
+                src: row.userPhoto ? `/api${row.userPhoto}` : undefined,
+                fallbackSrc: 'https://placeholder.com/20'
+              }),
+              h('span', {}, row.userName || '')
+            ]),
+          default: () => row.userName || ''
+        }
+      );
     }
   },
   {
@@ -241,11 +263,15 @@ function goToBusiness() {
   emit('goToBusiness');
 }
 
-watch(() => props.groupId, () => {
-  fetchTaskList();
-  fetchTaskCounts();
-  fetchDoAndDealNum();
-}, { immediate: true });
+watch(
+  () => props.groupId,
+  () => {
+    fetchTaskList();
+    fetchTaskCounts();
+    fetchDoAndDealNum();
+  },
+  { immediate: true }
+);
 
 onMounted(() => {
   fetchTaskList();
@@ -264,34 +290,36 @@ onMounted(() => {
     <div class="business-panel">
       <!-- 顶部标签栏 -->
       <div class="panel-header">
-        <NTabs
-          :value="activeTab"
-          type="line"
-          @update:value="handleTabChange"
-        >
+        <NTabs :value="activeTab" type="line" @update:value="handleTabChange">
           <NTabPane
             name="1"
-            :tab="() => h('span', { class: 'tab-label' }, [
-              agencyWork,
-              stats.doNum > 0 ? h('span', { class: 'bage', style: { color: 'rgb(247, 127, 0)' } }, stats.doNum) : null
-            ])"
+            :tab="
+              () =>
+                h('span', { class: 'tab-label' }, [
+                  agencyWork,
+                  stats.doNum > 0
+                    ? h('span', { class: 'bage', style: { color: 'rgb(247, 127, 0)' } }, stats.doNum)
+                    : null
+                ])
+            "
           />
           <NTabPane
             name="2"
-            :tab="() => h('span', { class: 'tab-label' }, [
-              workDone,
-              stats.dealNum > 0 ? h('span', { class: 'bage', style: { color: 'rgb(0, 191, 42)' } }, stats.dealNum) : null
-            ])"
+            :tab="
+              () =>
+                h('span', { class: 'tab-label' }, [
+                  workDone,
+                  stats.dealNum > 0
+                    ? h('span', { class: 'bage', style: { color: 'rgb(0, 191, 42)' } }, stats.dealNum)
+                    : null
+                ])
+            "
           />
         </NTabs>
 
         <!-- 右侧筛选 -->
         <div class="header-right">
-          <NTabs
-            :value="activeScreen"
-            type="line"
-            @update:value="handleScreenChange"
-          >
+          <NTabs :value="activeScreen" type="line" @update:value="handleScreenChange">
             <NTabPane name="全部" tab="全部" />
             <NTabPane name="紧急" tab="紧急" />
             <NTabPane name="一般" tab="一般" />
@@ -299,7 +327,14 @@ onMounted(() => {
           </NTabs>
         </div>
 
-        <div class="more-btn" @click="goToBusiness" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="more-btn"
+          role="button"
+          tabindex="0"
+          @click="goToBusiness"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <span class="i-ant-design-ellipsis-outlined text-20px text-[var(--n-text-color-3)]" />
         </div>
       </div>

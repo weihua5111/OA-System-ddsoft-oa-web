@@ -1,73 +1,24 @@
-<template>
-  <div class="navbar">
-    <div class="navbar-content">
-      <!-- Logo区域 -->
-      <div class="navbar-logo" @click="goHome" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <img src="@/assets/logo.png" alt="logo" class="logo-img" v-if="logo" />
-        <div class="logo-text" v-else>
-          <n-icon size="28" color="#667eea" aria-hidden="true"><Icon icon="ion:-briefcase-outline" aria-hidden="true" /></n-icon>
-        </div>
-        <span class="logo-title">{{ title }}</span>
-      </div>
-
-      <!-- 主导航 -->
-      <div class="navbar-menu">
-        <div
-          v-for="item in menuItems"
-          :key="item.key"
-          :class="['menu-item', { active: currentMenu === item.key }]"
-          @click="handleMenuClick(item)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <n-icon size="18" :color="currentMenu === item.key ? '#667eea' : '#666'" aria-hidden="true">
-            <component :is="item.icon" />
-          </n-icon>
-          <span>{{ item.name }}</span>
-        </div>
-      </div>
-
-      <!-- 右侧区域 -->
-      <div class="navbar-right">
-        <!-- 消息通知 -->
-        <n-badge :value="messageCount" :max="99" :show="messageCount > 0">
-          <n-button quaternary circle @click="goToMessages" :aria-label="$t('common.ariaLabel.notification')">
-            <template #icon>
-              <n-icon size="20" aria-hidden="true"><Icon icon="ion:-notifications-outline" aria-hidden="true" /></n-icon>
-            </template>
-          </n-button>
-        </n-badge>
-
-        <!-- 用户信息 -->
-        <div class="user-info" v-if="isLoggedIn">
-          <n-dropdown :options="userMenuOptions" @select="handleUserMenuSelect">
-            <div class="user-trigger">
-              <n-avatar :src="userAvatar" size="small" round>
-                {{ userName ? userName.substring(0, 1) : 'U' }}
-              </n-avatar>
-              <span class="user-name">{{ userName || '用户' }}</span>
-              <n-icon size="14" aria-hidden="true"><NIcon aria-hidden="true"><ChevronDownOutline /></NIcon></n-icon>
-            </div>
-          </n-dropdown>
-        </div>
-        <n-button type="primary" @click="goToLogin" v-else>
-          登录 / 注册
-        </n-button>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { NIcon, NButton, NAvatar, NBadge, NDropdown } from 'naive-ui';
+import { computed, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { NAvatar, NBadge, NButton, NDropdown, NIcon } from 'naive-ui';
 import type { DropdownOption } from 'naive-ui';
+import { ChevronDownOutline } from '@vicons/ionicons5';
 
-
-
-import {
-  ChevronDownOutline
-} from '@vicons/ionicons5';;;
-
+const props = withDefaults(defineProps<Props>(), {
+  title: '招标信息平台',
+  logo: '',
+  messageCount: 0,
+  userName: '',
+  userAvatar: '',
+  isLoggedIn: false
+});
+// Emits
+const emit = defineEmits<{
+  (e: 'menu-click', menu: MenuItem): void;
+  (e: 'logout'): void;
+  (e: 'go-messages'): void;
+}>();
 const router = useRouter();
 const route = useRoute();
 
@@ -80,22 +31,6 @@ interface Props {
   userAvatar?: string;
   isLoggedIn?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  title: '招标信息平台',
-  logo: '',
-  messageCount: 0,
-  userName: '',
-  userAvatar: '',
-  isLoggedIn: false
-});
-
-// Emits
-const emit = defineEmits<{
-  (e: 'menu-click', menu: MenuItem): void;
-  (e: 'logout'): void;
-  (e: 'go-messages'): void;
-}>();
 
 // 类型
 interface MenuItem {
@@ -171,6 +106,78 @@ const handleUserMenuSelect = (key: string) => {
 };
 </script>
 
+<template>
+  <div class="navbar">
+    <div class="navbar-content">
+      <!-- Logo区域 -->
+      <div
+        class="navbar-logo"
+        role="button"
+        tabindex="0"
+        @click="goHome"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        <img v-if="logo" src="@/assets/logo.png" alt="logo" class="logo-img" />
+        <div v-else class="logo-text">
+          <NIcon size="28" color="#667eea" aria-hidden="true">
+            <Icon icon="ion:-briefcase-outline" aria-hidden="true" />
+          </NIcon>
+        </div>
+        <span class="logo-title">{{ title }}</span>
+      </div>
+
+      <!-- 主导航 -->
+      <div class="navbar-menu">
+        <div
+          v-for="item in menuItems"
+          :key="item.key"
+          class="menu-item"
+          :class="[{ active: currentMenu === item.key }]"
+          role="button"
+          tabindex="0"
+          @click="handleMenuClick(item)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <NIcon size="18" :color="currentMenu === item.key ? '#667eea' : '#666'" aria-hidden="true">
+            <component :is="item.icon" />
+          </NIcon>
+          <span>{{ item.name }}</span>
+        </div>
+      </div>
+
+      <!-- 右侧区域 -->
+      <div class="navbar-right">
+        <!-- 消息通知 -->
+        <NBadge :value="messageCount" :max="99" :show="messageCount > 0">
+          <NButton quaternary circle :aria-label="$t('common.ariaLabel.notification')" @click="goToMessages">
+            <template #icon>
+              <NIcon size="20" aria-hidden="true"><Icon icon="ion:-notifications-outline" aria-hidden="true" /></NIcon>
+            </template>
+          </NButton>
+        </NBadge>
+
+        <!-- 用户信息 -->
+        <div v-if="isLoggedIn" class="user-info">
+          <NDropdown :options="userMenuOptions" @select="handleUserMenuSelect">
+            <div class="user-trigger">
+              <NAvatar :src="userAvatar" size="small" round>
+                {{ userName ? userName.substring(0, 1) : 'U' }}
+              </NAvatar>
+              <span class="user-name">{{ userName || '用户' }}</span>
+              <NIcon size="14" aria-hidden="true">
+                <NIcon aria-hidden="true"><ChevronDownOutline /></NIcon>
+              </NIcon>
+            </div>
+          </NDropdown>
+        </div>
+        <NButton v-else type="primary" @click="goToLogin">登录 / 注册</NButton>
+      </div>
+    </div>
+  </div>
+</template>
+
 <style scoped>
 .navbar {
   position: sticky;
@@ -232,7 +239,13 @@ const handleUserMenuSelect = (key: string) => {
   padding: 8px 16px;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   font-size: 15px;
   color: #666;
 }

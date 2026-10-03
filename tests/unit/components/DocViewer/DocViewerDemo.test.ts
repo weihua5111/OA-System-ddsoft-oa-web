@@ -2,9 +2,10 @@
  * DocViewerDemo 组件单元测试
  * @description 文档预览组件示例测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
 import { ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
   NButton: {
@@ -65,13 +66,31 @@ describe('DocViewerDemo 组件测试', () => {
         const excelUrl = ref('https://example.com/data.xlsx');
         const textUrl = ref('https://example.com/readme.md');
 
-        function handleLoad(info: any) { console.log('load', info); }
-        function handleError(error: Error) { console.error('error', error); }
-        function handlePageChange(page: number) { console.log('page', page); }
-        function loadDocument() { }
-        function downloadDocument() { }
+        function handleLoad(info: any) {
+          console.log('load', info);
+        }
+        function handleError(error: Error) {
+          console.error('error', error);
+        }
+        function handlePageChange(page: number) {
+          console.log('page', page);
+        }
+        function loadDocument() {}
+        function downloadDocument() {}
 
-        return { basicUrl, specificTypeUrl, pdfUrl, wordUrl, excelUrl, textUrl, handleLoad, handleError, handlePageChange, loadDocument, downloadDocument };
+        return {
+          basicUrl,
+          specificTypeUrl,
+          pdfUrl,
+          wordUrl,
+          excelUrl,
+          textUrl,
+          handleLoad,
+          handleError,
+          handlePageChange,
+          loadDocument,
+          downloadDocument
+        };
       },
       template: `<div class="demo-container">
         <div class="demo-section">
@@ -110,8 +129,12 @@ describe('DocViewerDemo 组件测试', () => {
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
-  afterEach(() => { wrapper?.unmount(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+  afterEach(() => {
+    wrapper?.unmount();
+  });
 
   describe('渲染测试', () => {
     it('组件正常挂载', () => {

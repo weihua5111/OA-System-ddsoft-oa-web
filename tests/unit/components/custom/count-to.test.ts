@@ -2,8 +2,10 @@
  * CountTo 数字滚动动画组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import CountTo from '@/components/custom/count-to.vue';
 
 vi.mock('@vueuse/core', () => ({
   useTransition: vi.fn((source, options) => ({
@@ -13,8 +15,6 @@ vi.mock('@vueuse/core', () => ({
     linear: vi.fn()
   }
 }));
-
-import CountTo from '@/components/custom/count-to.vue';
 
 describe('CountTo', () => {
   let wrapper: VueWrapper<any>;
@@ -39,7 +39,9 @@ describe('CountTo', () => {
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   describe('组件挂载', () => {
     it('应该正确挂载', () => {

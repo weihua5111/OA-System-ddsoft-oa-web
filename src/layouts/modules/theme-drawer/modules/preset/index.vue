@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import ThemePreset from './modules/theme-preset.vue';
 
 defineOptions({

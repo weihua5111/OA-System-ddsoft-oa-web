@@ -4,19 +4,19 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
   fetchMyInitiateList: vi.fn(),
   fetchInitiateDetail: vi.fn(),
   fetchCancelProcess: vi.fn(),
-  fetchCopyProcess: vi.fn(),
+  fetchCopyProcess: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/workflow/myInitiate', name: 'myInitiate', component: { template: '<div>My Initiate</div>' } },
+  { path: '/workflow/myInitiate', name: 'myInitiate', component: { template: '<div>My Initiate</div>' } }
 ];
 
 const mockInitiateList = {
@@ -31,7 +31,7 @@ const mockInitiateList = {
         currentStepName: '部门审批',
         status: 'running',
         createTime: '2024-01-15 09:00:00',
-        createBy: '张三',
+        createBy: '张三'
       },
       {
         id: 'init-2',
@@ -41,11 +41,11 @@ const mockInitiateList = {
         currentStepName: '已完成',
         status: 'completed',
         createTime: '2024-01-14 14:00:00',
-        createBy: '张三',
-      },
+        createBy: '张三'
+      }
     ],
-    total: 2,
-  },
+    total: 2
+  }
 };
 
 describe('My Initiate - 页面加载测试', () => {
@@ -69,7 +69,7 @@ describe('My Initiate - 页面加载测试', () => {
     const { fetchMyInitiateList } = await import('@/service/api/workflow');
     (fetchMyInitiateList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [], total: 0 },
+      data: { list: [], total: 0 }
     });
 
     const result = await fetchMyInitiateList({});
@@ -111,7 +111,7 @@ describe('My Initiate - 流程操作测试', () => {
     const { fetchInitiateDetail } = await import('@/service/api/workflow');
     (fetchInitiateDetail as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { id: 'init-1', title: '请假申请' },
+      data: { id: 'init-1', title: '请假申请' }
     });
 
     const result = await fetchInitiateDetail('init-1');
@@ -140,7 +140,7 @@ describe('My Initiate - 状态筛选测试', () => {
     const processes = [
       { id: '1', status: 'pending' },
       { id: '2', status: 'approved' },
-      { id: '3', status: 'pending' },
+      { id: '3', status: 'pending' }
     ];
 
     const pending = processes.filter(p => p.status === 'pending');
@@ -150,7 +150,7 @@ describe('My Initiate - 状态筛选测试', () => {
   it('应正确筛选已通过流程', () => {
     const processes = [
       { id: '1', status: 'pending' },
-      { id: '2', status: 'approved' },
+      { id: '2', status: 'approved' }
     ];
 
     const approved = processes.filter(p => p.status === 'approved');
@@ -160,7 +160,7 @@ describe('My Initiate - 状态筛选测试', () => {
   it('应正确筛选已驳回流程', () => {
     const processes = [
       { id: '1', status: 'pending' },
-      { id: '2', status: 'rejected' },
+      { id: '2', status: 'rejected' }
     ];
 
     const rejected = processes.filter(p => p.status === 'rejected');
@@ -175,7 +175,7 @@ describe('My Initiate - 数据格式化测试', () => {
         pending: '待审批',
         approved: '已通过',
         rejected: '已驳回',
-        cancelled: '已撤回',
+        cancelled: '已撤回'
       };
       return map[status] || '未知';
     };
@@ -190,7 +190,7 @@ describe('My Initiate - 数据格式化测试', () => {
         pending: 'warning',
         approved: 'success',
         rejected: 'error',
-        cancelled: 'info',
+        cancelled: 'info'
       };
       return map[status] || 'default';
     };
@@ -214,21 +214,14 @@ describe('My Initiate - 数据格式化测试', () => {
 
 describe('My Initiate - 搜索功能测试', () => {
   it('应正确按流程标题搜索', () => {
-    const processes = [
-      { title: '请假申请' },
-      { title: '采购申请' },
-      { title: '请假流程' },
-    ];
+    const processes = [{ title: '请假申请' }, { title: '采购申请' }, { title: '请假流程' }];
 
     const filtered = processes.filter(p => p.title.includes('请假'));
     expect(filtered).toHaveLength(2);
   });
 
   it('应正确按流程类型搜索', () => {
-    const processes = [
-      { definitionName: '请假申请' },
-      { definitionName: '采购申请' },
-    ];
+    const processes = [{ definitionName: '请假申请' }, { definitionName: '采购申请' }];
 
     const filtered = processes.filter(p => p.definitionName.includes('请假'));
     expect(filtered).toHaveLength(1);

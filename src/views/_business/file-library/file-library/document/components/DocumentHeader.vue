@@ -3,12 +3,34 @@
  * 文档头部组件
  * 包含工具栏、上传按钮、视图切换、搜索等功能
  */
-import { ref, computed, onMounted, h } from 'vue';
-import { NSpace, NButton, NIcon, NInput, NSelect, NDropdown, NTooltip, useMessage, NBadge } from 'naive-ui';
+import { computed, h, onMounted, ref } from 'vue';
+import { NBadge, NButton, NDropdown, NIcon, NInput, NSelect, NSpace, NTooltip, useMessage } from 'naive-ui';
 import type { DropdownOption } from 'naive-ui';
+import { Icon } from '@iconify/vue';
 
+const props = withDefaults(defineProps<Props>(), {
+  viewType: 'box',
+  sortKey: 'date',
+  sortOrder: 'descend',
+  showUpload: true,
+  showNewFolder: true,
+  showRecycleBin: true,
+  showShare: false,
+  hasUnreadShare: false
+});
 
-import { Icon } from '@iconify/vue';;
+const emit = defineEmits<{
+  (e: 'update:viewType', value: ViewType): void;
+  (e: 'update:sortKey', value: SortType): void;
+  (e: 'update:sortOrder', value: 'ascend' | 'descend'): void;
+  (e: 'upload'): void;
+  (e: 'newFolder'): void;
+  (e: 'refresh'): void;
+  (e: 'openRecycleBin'): void;
+  (e: 'openShare'): void;
+  (e: 'search', keyword: string): void;
+  (e: 'sort', key: SortType, order: 'ascend' | 'descend'): void;
+}>();
 
 defineOptions({
   name: 'DocumentHeader'
@@ -37,30 +59,6 @@ interface Props {
   /** 是否有未读分享 */
   hasUnreadShare?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  viewType: 'box',
-  sortKey: 'date',
-  sortOrder: 'descend',
-  showUpload: true,
-  showNewFolder: true,
-  showRecycleBin: true,
-  showShare: false,
-  hasUnreadShare: false
-});
-
-const emit = defineEmits<{
-  (e: 'update:viewType', value: ViewType): void;
-  (e: 'update:sortKey', value: SortType): void;
-  (e: 'update:sortOrder', value: 'ascend' | 'descend'): void;
-  (e: 'upload'): void;
-  (e: 'newFolder'): void;
-  (e: 'refresh'): void;
-  (e: 'openRecycleBin'): void;
-  (e: 'openShare'): void;
-  (e: 'search', keyword: string): void;
-  (e: 'sort', key: SortType, order: 'ascend' | 'descend'): void;
-}>();
 
 const message = useMessage();
 
@@ -158,11 +156,7 @@ function renderSortIcon() {
     <div class="header-left">
       <NSpace align="center" :size="12">
         <!-- 上传按钮 -->
-        <NButton
-          v-if="props.showUpload"
-          type="primary"
-          @click="handleUpload"
-        >
+        <NButton v-if="props.showUpload" type="primary" @click="handleUpload">
           <template #icon>
             <Icon icon="ion:-cloud-upload" aria-hidden="true" />
           </template>
@@ -170,10 +164,7 @@ function renderSortIcon() {
         </NButton>
 
         <!-- 新建文件夹 -->
-        <NButton
-          v-if="props.showNewFolder"
-          @click="handleNewFolder"
-        >
+        <NButton v-if="props.showNewFolder" @click="handleNewFolder">
           <template #icon>
             <Icon icon="ion:-folder-add" aria-hidden="true" />
           </template>
@@ -219,8 +210,8 @@ function renderSortIcon() {
           v-model:value="searchKeyword"
           placeholder="搜索文件..."
           clearable
-          @keydown="handleSearchKeydown"
           style="width: 180px"
+          @keydown="handleSearchKeydown"
         >
           <template #prefix>
             <Icon icon="ion:-search" aria-hidden="true" />
@@ -237,16 +228,13 @@ function renderSortIcon() {
           :options="sortOptions"
           size="small"
           style="width: 120px"
-          @update:value="(val) => emit('update:sortKey', val as SortType)"
+          @update:value="val => emit('update:sortKey', val as SortType)"
         />
 
         <!-- 排序方向 -->
         <NTooltip>
           <template #trigger>
-            <NButton
-              size="small"
-              @click="handleSortChange(props.sortKey)"
-            >
+            <NButton size="small" @click="handleSortChange(props.sortKey)">
               <template #icon>
                 <NIcon :component="renderSortIcon()" aria-hidden="true" />
               </template>
@@ -293,10 +281,7 @@ function renderSortIcon() {
         </NTooltip>
 
         <!-- 更多操作 -->
-        <NDropdown
-          :options="moreOptions"
-          @select="handleMoreSelect"
-        >
+        <NDropdown :options="moreOptions" @select="handleMoreSelect">
           <NButton size="small">
             <template #icon>
               <Icon icon="ion:-more-vertical" aria-hidden="true" />

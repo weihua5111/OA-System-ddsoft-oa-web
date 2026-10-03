@@ -180,10 +180,7 @@ export function rotateSafeAreaToLandscape(insets: SafeAreaInsets): SafeAreaInset
 }
 
 /** 解析画板应显示的安全区；无 safeArea 回 null */
-export function resolveSafeAreaInsets(
-  preset: FrameSizePreset,
-  landscape: boolean
-): SafeAreaInsets | null {
+export function resolveSafeAreaInsets(preset: FrameSizePreset, landscape: boolean): SafeAreaInsets | null {
   const base = preset.safeArea;
   if (!base) return null;
   if (base.top === 0 && base.right === 0 && base.bottom === 0 && base.left === 0) return null;
@@ -191,10 +188,7 @@ export function resolveSafeAreaInsets(
 }
 
 /** 交换宽高（横竖屏切换） */
-export function swapFrameOrientation(
-  width: number,
-  height: number
-): { width: number; height: number } {
+export function swapFrameOrientation(width: number, height: number): { width: number; height: number } {
   return { width: clampFrameSide(height), height: clampFrameSide(width) };
 }
 
@@ -225,9 +219,7 @@ export function isFramePresetTarget(type: string): boolean {
  * 下拉框回显值：全员同尺寸且命中预设（含横屏）→ preset.id；否则 `custom`。
  * 多选尺寸不一致时必须回「自定义」。20260922-chenweihua
  */
-export function resolveFramePresetSelectValue(
-  sizes: ReadonlyArray<{ width: number; height: number }>
-): string {
+export function resolveFramePresetSelectValue(sizes: ReadonlyArray<{ width: number; height: number }>): string {
   if (sizes.length === 0) return 'custom';
   const w = Math.round(sizes[0].width);
   const h = Math.round(sizes[0].height);

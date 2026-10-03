@@ -1,113 +1,13 @@
-<template>
-  <div class="app-group-container">
-    <n-card :bordered="false" class="search-card">
-      <n-form ref="searchFormRef" :model="searchParams" label-placement="left" :show-feedback="false" inline>
-        <n-form-item label="分组名称">
-          <n-input v-model:value="searchParams.groupName" placeholder="请输入分组名称" clearable />
-        </n-form-item>
-        <n-form-item label="来源">
-          <n-select v-model:value="searchParams.source" :options="sourceOptions" placeholder="请选择来源" clearable style="width: 150px" />
-        </n-form-item>
-        <n-form-item>
-          <n-space>
-            <n-button type="primary" @click="handleSearch">
-              <template #icon>
-                <n-icon aria-hidden="true"><search /></n-icon>
-              </template>
-              查询
-            </n-button>
-            <n-button @click="handleReset">
-              <template #icon>
-                <n-icon aria-hidden="true"><refresh /></n-icon>
-              </template>
-              重置
-            </n-button>
-          </n-space>
-        </n-form-item>
-      </n-form>
-    </n-card>
-
-    <n-card :bordered="false" class="table-card">
-      <template #header>
-        <n-space justify="space-between">
-          <n-text strong>应用分组列表</n-text>
-          <n-space>
-            <n-button type="primary" size="small" @click="handleAdd(null)">
-              <template #icon>
-                <n-icon aria-hidden="true"><add /></n-icon>
-              </template>
-              新建分组
-            </n-button>
-          </n-space>
-        </n-space>
-      </template>
-      <n-tree
-        block-line
-        :data="treeData"
-        :render-label="renderLabel"
-        :expand-on-click="false"
-        default-expand-all
-        :selected-keys="selectedKeys"
-        @update:selected-keys="handleSelect"
-      />
-    </n-card>
-
-    <!-- 新建/编辑弹窗 -->
-    <n-modal v-model:show="showModal" preset="card" :title="modalTitle" style="width: 500px; max-width: 90vw" :bordered="false">
-      <n-form ref="formRef" :model="formData" label-placement="left" label-width="100">
-        <n-form-item label="分组名称" path="groupName" required>
-          <n-input v-model:value="formData.groupName" placeholder="请输入分组名称" />
-        </n-form-item>
-        <n-form-item label="上级分组">
-          <n-tree-select
-            v-model:value="formData.parentId"
-            :options="groupOptions"
-            placeholder="请选择上级分组（不选则为顶级）"
-            clearable
-            filterable
-          />
-        </n-form-item>
-        <n-form-item label="分组编码" path="groupCode">
-          <n-input v-model:value="formData.groupCode" placeholder="请输入分组编码" />
-        </n-form-item>
-        <n-form-item label="分组图标" path="icon">
-          <n-input v-model:value="formData.icon" placeholder="请输入分组图标" />
-        </n-form-item>
-        <n-form-item label="分组描述" path="description">
-          <n-input v-model:value="formData.description" type="textarea" placeholder="请输入分组描述" :rows="3" />
-        </n-form-item>
-        <n-form-item label="状态" path="typeStatus">
-          <n-radio-group v-model:value="formData.typeStatus">
-            <n-radio value="1">启用</n-radio>
-            <n-radio value="0">停用</n-radio>
-          </n-radio-group>
-        </n-form-item>
-        <n-form-item label="排序号" path="sortNo">
-          <n-input-number v-model:value="formData.sortNo" :min="0" :max="9999" placeholder="请输入排序号" />
-        </n-form-item>
-      </n-form>
-      <template #footer>
-        <n-space justify="end">
-          <n-button @click="showModal = false">取消</n-button>
-          <n-button type="primary" :loading="submitLoading" @click="handleSubmit">确定</n-button>
-        </n-space>
-      </template>
-    </n-modal>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, onMounted, h } from 'vue';
-import { useMessage, useDialog } from 'naive-ui';
+import { h, onMounted, reactive, ref } from 'vue';
+import { useDialog, useMessage } from 'naive-ui';
 import type { FormInstance } from 'naive-ui';
-
-
 import {
-  fetchApplicationGroupTree,
-  fetchApplicationGroupDetail,
   createApplicationGroup,
-  updateApplicationGroup,
-  deleteApplicationGroup
+  deleteApplicationGroup,
+  fetchApplicationGroupDetail,
+  fetchApplicationGroupTree,
+  updateApplicationGroup
 } from '@/service/api/onlineform/application';
 import type { FormApplicationGroup, FormApplicationGroupTreeNode } from '@/service/api/onlineform/application-types';
 
@@ -147,7 +47,7 @@ const sourceOptions = [
   { label: '流程', value: 'flow' }
 ];
 
-const modalTitle = computed(() => isEdit.value ? '编辑分组' : '新建分组');
+const modalTitle = computed(() => (isEdit.value ? '编辑分组' : '新建分组'));
 
 function renderLabel({ option }: { option: FormApplicationGroupTreeNode }) {
   return h('div', { class: 'tree-node-label' }, [
@@ -216,7 +116,7 @@ function buildSelectOptions(tree: FormApplicationGroupTreeNode[], prefix = ''): 
   for (const node of tree) {
     result.push({ label: prefix + node.groupName, key: node.id });
     if (node.children && node.children.length > 0) {
-      result.push(...buildSelectOptions(node.children, prefix + '　'));
+      result.push(...buildSelectOptions(node.children, `${prefix}　`));
     }
   }
   return result;
@@ -304,6 +204,116 @@ onMounted(() => {
   loadGroupTree();
 });
 </script>
+
+<template>
+  <div class="app-group-container">
+    <NCard :bordered="false" class="search-card">
+      <NForm ref="searchFormRef" :model="searchParams" label-placement="left" :show-feedback="false" inline>
+        <NFormItem label="分组名称">
+          <NInput v-model:value="searchParams.groupName" placeholder="请输入分组名称" clearable />
+        </NFormItem>
+        <NFormItem label="来源">
+          <NSelect
+            v-model:value="searchParams.source"
+            :options="sourceOptions"
+            placeholder="请选择来源"
+            clearable
+            style="width: 150px"
+          />
+        </NFormItem>
+        <NFormItem>
+          <NSpace>
+            <NButton type="primary" @click="handleSearch">
+              <template #icon>
+                <NIcon aria-hidden="true"><Search /></NIcon>
+              </template>
+              查询
+            </NButton>
+            <NButton @click="handleReset">
+              <template #icon>
+                <NIcon aria-hidden="true"><Refresh /></NIcon>
+              </template>
+              重置
+            </NButton>
+          </NSpace>
+        </NFormItem>
+      </NForm>
+    </NCard>
+
+    <NCard :bordered="false" class="table-card">
+      <template #header>
+        <NSpace justify="space-between">
+          <NText strong>应用分组列表</NText>
+          <NSpace>
+            <NButton type="primary" size="small" @click="handleAdd(null)">
+              <template #icon>
+                <NIcon aria-hidden="true"><Add /></NIcon>
+              </template>
+              新建分组
+            </NButton>
+          </NSpace>
+        </NSpace>
+      </template>
+      <NTree
+        block-line
+        :data="treeData"
+        :render-label="renderLabel"
+        :expand-on-click="false"
+        default-expand-all
+        :selected-keys="selectedKeys"
+        @update:selected-keys="handleSelect"
+      />
+    </NCard>
+
+    <!-- 新建/编辑弹窗 -->
+    <NModal
+      v-model:show="showModal"
+      preset="card"
+      :title="modalTitle"
+      style="width: 500px; max-width: 90vw"
+      :bordered="false"
+    >
+      <NForm ref="formRef" :model="formData" label-placement="left" label-width="100">
+        <NFormItem label="分组名称" path="groupName" required>
+          <NInput v-model:value="formData.groupName" placeholder="请输入分组名称" />
+        </NFormItem>
+        <NFormItem label="上级分组">
+          <NTreeSelect
+            v-model:value="formData.parentId"
+            :options="groupOptions"
+            placeholder="请选择上级分组（不选则为顶级）"
+            clearable
+            filterable
+          />
+        </NFormItem>
+        <NFormItem label="分组编码" path="groupCode">
+          <NInput v-model:value="formData.groupCode" placeholder="请输入分组编码" />
+        </NFormItem>
+        <NFormItem label="分组图标" path="icon">
+          <NInput v-model:value="formData.icon" placeholder="请输入分组图标" />
+        </NFormItem>
+        <NFormItem label="分组描述" path="description">
+          <NInput v-model:value="formData.description" type="textarea" placeholder="请输入分组描述" :rows="3" />
+        </NFormItem>
+        <NFormItem label="状态" path="typeStatus">
+          <NRadioGroup v-model:value="formData.typeStatus">
+            <NRadio value="1">启用</NRadio>
+            <NRadio value="0">停用</NRadio>
+          </NRadioGroup>
+        </NFormItem>
+        <NFormItem label="排序号" path="sortNo">
+          <NInputNumber v-model:value="formData.sortNo" :min="0" :max="9999" placeholder="请输入排序号" />
+        </NFormItem>
+      </NForm>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="showModal = false">取消</NButton>
+          <NButton type="primary" :loading="submitLoading" @click="handleSubmit">确定</NButton>
+        </NSpace>
+      </template>
+    </NModal>
+  </div>
+</template>
 
 <style scoped>
 .app-group-container {

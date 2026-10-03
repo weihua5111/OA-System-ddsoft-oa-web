@@ -4,16 +4,11 @@
  * @description 展示快捷应用的详细信息和包含的应用列表
  */
 import { defineOptions } from 'vue';
-import { ref, onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NCard, NSpin, NEmpty, NCarousel, NGrid, NGi, NAvatar, NBadge, useMessage } from 'naive-ui';
-
+import { NAvatar, NBadge, NCard, NCarousel, NEmpty, NGi, NGrid, NSpin, useMessage } from 'naive-ui';
+import { type Application, type QuickApp, fetchQuickAppDetail } from '@/service/api/freeflow';
 import { $t } from '@/locales';
-import {
-  fetchQuickAppDetail,
-  type QuickApp,
-  type Application
-} from '@/service/api/freeflow';
 
 defineOptions({ name: 'FreeFlowQuickAppDetail' });
 
@@ -60,9 +55,9 @@ async function loadData() {
   try {
     const res = await fetchQuickAppDetail(id);
     const data = res.data as QuickAppDetailResponse;
-    
+
     appInfo.value = data;
-    
+
     // 解析应用列表（JSON字符串）
     const appListStr = data.appList;
     if (appListStr) {
@@ -72,7 +67,7 @@ async function loadData() {
         appList.value = [];
       }
     }
-    
+
     // 处理轮播图片
     const imgStr = data.img;
     if (imgStr) {
@@ -90,7 +85,7 @@ async function loadData() {
  */
 function openApp(app: Application) {
   if (!app.id) return;
-  
+
   switch (app.linkType) {
     case 'url':
       if (app.linkUrl) {
@@ -136,21 +131,23 @@ onMounted(() => {
 
       <NCard :bordered="false">
         <!-- 标题 -->
-        <div v-if="appInfo.title" class="text-xl font-bold mb-4">
+        <div v-if="appInfo.title" class="mb-4 text-xl font-bold">
           {{ appInfo.title }}
         </div>
 
         <!-- 应用列表 -->
         <NGrid v-if="appList.length > 0" :cols="5" :x-gap="16" :y-gap="16">
           <NGi v-for="app in appList" :key="app.id">
-            <div class="app-card" @click="openApp(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div
+              class="app-card"
+              role="button"
+              tabindex="0"
+              @click="openApp(app)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <NBadge :value="app.num || 0" :max="99" :show="!!app.num">
-                <NAvatar
-                  :src="getAppIconUrl(app.webIcon)"
-                  :size="54"
-                  round
-                  fallback-src="/placeholder.png"
-                />
+                <NAvatar :src="getAppIconUrl(app.webIcon)" :size="54" round fallback-src="/placeholder.png" />
               </NBadge>
               <div class="app-info">
                 <div class="app-name">{{ app.appName || app.name }}</div>
@@ -160,7 +157,7 @@ onMounted(() => {
           </NGi>
         </NGrid>
 
-        <NEmpty v-else :description="'暂无应用数据'" />
+        <NEmpty v-else description="暂无应用数据" />
       </NCard>
     </NSpin>
   </div>
@@ -188,7 +185,13 @@ onMounted(() => {
   border-radius: 12px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   cursor: pointer;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .app-card:hover {

@@ -2,9 +2,10 @@
  * 图书馆 E2E 测试
  * @description 测试图书列表、借阅管理、图书搜索全链路 E2E 测试
  */
-import { test, expect, Page } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS } from './utils/test-helpers';
-import { waitForLoadingSpinner, waitForModalOpen, waitForModalClose } from './utils/wait-helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
+import { waitForLoadingSpinner, waitForModalClose, waitForModalOpen } from './utils/wait-helpers';
 
 /** 图书馆页面对象 */
 class LibraryPage {
@@ -17,11 +18,15 @@ class LibraryPage {
   }
 
   async waitForReady() {
-    await this.page.waitForSelector('.n-card, [class*="library"], [class*="header"]', { timeout: 10000 }).catch(() => {});
+    await this.page
+      .waitForSelector('.n-card, [class*="library"], [class*="header"]', { timeout: 10000 })
+      .catch(() => {});
   }
 
   async clickAddBook() {
-    const addBtn = this.page.locator('button:has-text("添加图书"), button:has-text("新建"), button:has-text("新增"), button:has-text("添加")').first();
+    const addBtn = this.page
+      .locator('button:has-text("添加图书"), button:has-text("新建"), button:has-text("新增"), button:has-text("添加")')
+      .first();
     if (await addBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
       await addBtn.click();
       await waitForLoadingSpinner(this.page);
@@ -29,7 +34,9 @@ class LibraryPage {
   }
 
   async searchLibrary(keyword: string) {
-    const searchInput = this.page.locator('input[placeholder*="搜索"], input[placeholder*="书名"], input[placeholder*="作者"], .n-input input').first();
+    const searchInput = this.page
+      .locator('input[placeholder*="搜索"], input[placeholder*="书名"], input[placeholder*="作者"], .n-input input')
+      .first();
     if (await searchInput.isVisible({ timeout: 3000 }).catch(() => false)) {
       await searchInput.fill(keyword);
       const searchBtn = this.page.locator('button:has-text("搜索"), button:has-text("查询")').first();
@@ -170,7 +177,7 @@ test.describe('图书搜索与筛选', () => {
     const categories = page.locator('[class*="category-item"]');
     const count = await categories.count();
     if (count > 1) {
-      await libraryPage.switchCategory(await categories.nth(1).textContent() || '');
+      await libraryPage.switchCategory((await categories.nth(1).textContent()) || '');
     }
   });
 

@@ -4,9 +4,22 @@
  *
  * 支持选择分享人员，设置分享类型（聊天/系统消息/短信）
  */
-import { ref, computed, onMounted } from 'vue';
-import { NModal, NCard, NForm, NFormItem, NInput, NButton, NSpace, NSelect, NAvatar, NTag, NCheckbox, NCheckboxGroup, useMessage } from 'naive-ui';
-
+import { computed, onMounted, ref } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NForm,
+  NFormItem,
+  NInput,
+  NModal,
+  NSelect,
+  NSpace,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { UserInfo } from '@/types';
 import { shareMeeting } from '../api';
 
@@ -39,15 +52,15 @@ const shareTypeOptions = [
 
 /** 获取分享类型选中状态 */
 function getShareTypeChecked(val: string): boolean {
-  return shareType.value.indexOf(val) !== -1;
+  return shareType.value.includes(val);
 }
 
 /** 设置分享类型 */
 function setShareType(val: string) {
   let type = shareType.value;
 
-  if (type.indexOf(val) < 0) {
-    type = type + ',' + val;
+  if (!type.includes(val)) {
+    type = `${type},${val}`;
   } else {
     type = type.replace(val, '');
   }
@@ -110,13 +123,7 @@ async function handleSubmit() {
 </script>
 
 <template>
-  <NModal
-    :show="visible"
-    preset="card"
-    title="会议分享"
-    style="width: 500px;"
-    @close="handleClose"
-  >
+  <NModal :show="visible" preset="card" title="会议分享" style="width: 500px" @close="handleClose">
     <NSpace vertical :size="20">
       <!-- 分享链接 -->
       <div class="share-link-section">
@@ -125,7 +132,7 @@ async function handleSubmit() {
           <NInput
             :value="`${window.location.origin}/meeting/meetingDetails?id=${meetingId}`"
             readonly
-            style="flex: 1;"
+            style="flex: 1"
           />
           <NButton type="primary" @click="handleCopyLink">复制链接</NButton>
         </NSpace>
@@ -135,19 +142,10 @@ async function handleSubmit() {
       <div class="user-select-section">
         <div class="section-label">分享人员</div>
         <div class="user-list">
-          <div
-            v-for="(user, index) in userList"
-            :key="user.id"
-            class="user-item"
-          >
+          <div v-for="(user, index) in userList" :key="user.id" class="user-item">
             <NAvatar :size="32" round>{{ user.name?.charAt(0) || 'U' }}</NAvatar>
             <span class="user-name">{{ user.name }}</span>
-            <NButton
-              quaternary
-              circle
-              size="small"
-              @click="handleRemoveUser(index)"
-            >
+            <NButton quaternary circle size="small" @click="handleRemoveUser(index)">
               <template #icon>
                 <NIcon :component="CloseOutline" aria-hidden="true" />
               </template>
@@ -181,9 +179,7 @@ async function handleSubmit() {
     <template #footer>
       <NSpace justify="end">
         <NButton @click="handleClose">取消</NButton>
-        <NButton type="primary" :loading="loading" @click="handleSubmit">
-          分享
-        </NButton>
+        <NButton type="primary" :loading="loading" @click="handleSubmit">分享</NButton>
       </NSpace>
     </template>
   </NModal>

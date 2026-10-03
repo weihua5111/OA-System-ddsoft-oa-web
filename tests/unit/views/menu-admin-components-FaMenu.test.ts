@@ -4,8 +4,8 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('FaMenu - 组件状态测试', () => {
   beforeEach(() => {

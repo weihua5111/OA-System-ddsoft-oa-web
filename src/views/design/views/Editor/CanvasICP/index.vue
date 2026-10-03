@@ -1,12 +1,10 @@
-﻿<template>
-  <div class="absolute bottom-[5px] text-[12px] icp">
+<script lang="ts" setup></script>
+
+<template>
+  <div class="icp absolute bottom-[5px] text-[12px]">
     <!-- ICP信息已移除 -->
   </div>
 </template>
-
-<script lang="ts" setup>
-
-</script>
 
 <style lang="scss" scoped>
 .icp {

@@ -2,22 +2,21 @@
  * 右键菜单 API 测试
  * @description 测试 system/context-menu.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchGetContextMenuList,
-  fetchGetContextMenuDetail,
-  fetchCreateContextMenu,
-  fetchUpdateContextMenu,
-  fetchDeleteContextMenu,
   fetchBatchDeleteContextMenu,
-  fetchGetContextMenuItems,
+  fetchCreateContextMenu,
   fetchCreateContextMenuItem,
-  fetchUpdateContextMenuItem,
+  fetchDeleteContextMenu,
   fetchDeleteContextMenuItem,
-  fetchUpdateContextMenuItemOrder,
+  fetchGetContextMenuDetail,
+  fetchGetContextMenuItems,
+  fetchGetContextMenuList,
+  fetchUpdateContextMenu,
+  fetchUpdateContextMenuItem,
+  fetchUpdateContextMenuItemOrder
 } from '@/service/api/system/context-menu';
 
 const BASE_URL = '/api';

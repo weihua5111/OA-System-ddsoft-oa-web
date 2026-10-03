@@ -4,19 +4,19 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/modules/service', () => ({
   saveService: vi.fn(),
   updateService: vi.fn(),
   fetchServiceSpecialById: vi.fn(),
   fetchColumnList: vi.fn(),
-  fetchClassifyList: vi.fn(),
+  fetchClassifyList: vi.fn()
 }));
 
 describe('AddService - 表单验证测试', () => {
   it('应正确验证专题名称必填', () => {
-    const validateName = (name: string) => !!name.trim();
+    const validateName = (name: string) => Boolean(name.trim());
     expect(validateName('')).toBe(false);
     expect(validateName('专题名称')).toBe(true);
   });
@@ -32,7 +32,7 @@ describe('AddService - CRUD操作测试', () => {
     const formData = {
       comprehensiveName: '新专题',
       comprehensiveColumnId: '1',
-      comprehensiveType: '1',
+      comprehensiveType: '1'
     };
 
     const result = await saveService(formData);
@@ -52,7 +52,10 @@ describe('AddService - 选项加载测试', () => {
   it('应正确加载栏目列表', async () => {
     const { fetchColumnList } = await import('@/service/api/modules/service');
     (fetchColumnList as ReturnType<typeof vi.fn>).mockResolvedValue({
-      data: [{ id: '1', name: '栏目1' }, { id: '2', name: '栏目2' }],
+      data: [
+        { id: '1', name: '栏目1' },
+        { id: '2', name: '栏目2' }
+      ]
     });
 
     const result = await fetchColumnList(13);
@@ -62,7 +65,7 @@ describe('AddService - 选项加载测试', () => {
   it('应正确加载分类列表', async () => {
     const { fetchClassifyList } = await import('@/service/api/modules/service');
     (fetchClassifyList as ReturnType<typeof vi.fn>).mockResolvedValue({
-      data: [{ id: '1', name: '分类1' }],
+      data: [{ id: '1', name: '分类1' }]
     });
 
     const result = await fetchClassifyList('1');
@@ -88,7 +91,7 @@ describe('AddService - 表单数据初始化测试', () => {
       backgroundType: '0',
       gradient: '',
       headBackgroundType: '0',
-      headGradient: '',
+      headGradient: ''
     });
 
     const form = initAddForm();
@@ -102,11 +105,13 @@ describe('AddService - JSON配置序列化测试', () => {
   it('应正确序列化头部配置', () => {
     const headTypeList = [
       { type: '1', title: '标题1', icon: '', position: 'leftTop' },
-      { type: '2', title: '标题2', icon: '', position: 'rightTop' },
+      { type: '2', title: '标题2', icon: '', position: 'rightTop' }
     ];
 
     const serialized = JSON.stringify(headTypeList);
-    expect(serialized).toBe('[{"type":"1","title":"标题1","icon":"","position":"leftTop"},{"type":"2","title":"标题2","icon":"","position":"rightTop"}]');
+    expect(serialized).toBe(
+      '[{"type":"1","title":"标题1","icon":"","position":"leftTop"},{"type":"2","title":"标题2","icon":"","position":"rightTop"}]'
+    );
   });
 
   it('应正确解析JSON配置', () => {
@@ -125,7 +130,7 @@ describe('AddService - 头部项管理测试', () => {
         type: '1',
         title: '',
         icon: '',
-        position: '',
+        position: ''
       });
     };
 
@@ -136,7 +141,7 @@ describe('AddService - 头部项管理测试', () => {
   it('应正确删除头部项', () => {
     const headTypeList = [
       { type: '1', title: '项1' },
-      { type: '2', title: '项2' },
+      { type: '2', title: '项2' }
     ];
 
     headTypeList.splice(0, 1);
@@ -150,7 +155,7 @@ describe('AddService - Tab项管理测试', () => {
     const addTabItem = () => {
       tabTypeList.push({
         tabName: '',
-        tabList: [{ title: '', appList: [] }],
+        tabList: [{ title: '', appList: [] }]
       });
     };
 
@@ -166,7 +171,7 @@ describe('AddService - 右区项管理测试', () => {
     const addRightItem = () => {
       rightTypeList.push({
         title: '',
-        btnList: [],
+        btnList: []
       });
     };
 
@@ -192,9 +197,18 @@ describe('AddService - 背景类型测试', () => {
 describe('AddService - 颜色预设测试', () => {
   it('应正确定义颜色预设', () => {
     const colorPresets = [
-      '#ff4500', '#ff8c00', '#ffd700', '#90ee90', '#1e90ff', '#c71585',
-      'rgba(255,69,0,0.68)', 'rgb(255,120,0)', 'hsv(51,100,98)',
-      'hsva(120,40,94,0.5)', 'hsl(181,100%,37%)', 'hsla(209,100%,56%,0.73)',
+      '#ff4500',
+      '#ff8c00',
+      '#ffd700',
+      '#90ee90',
+      '#1e90ff',
+      '#c71585',
+      'rgba(255,69,0,0.68)',
+      'rgb(255,120,0)',
+      'hsv(51,100,98)',
+      'hsva(120,40,94,0.5)',
+      'hsl(181,100%,37%)',
+      'hsla(209,100%,56%,0.73)'
     ];
 
     expect(colorPresets).toHaveLength(12);
@@ -210,7 +224,7 @@ describe('AddService - 位置选项测试', () => {
       { label: '右上角', value: 'rightTop' },
       { label: '左下角', value: 'leftBottom' },
       { label: '底部中', value: 'bottomCenter' },
-      { label: '右下角', value: 'rightBottom' },
+      { label: '右下角', value: 'rightBottom' }
     ];
 
     expect(positionOptions).toHaveLength(6);

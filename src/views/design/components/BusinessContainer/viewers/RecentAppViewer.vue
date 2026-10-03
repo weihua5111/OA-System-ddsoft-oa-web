@@ -1,69 +1,38 @@
-<template>
-  <div class="recent-app-viewer">
-    <!-- 20260428-支持动态标题配置：showBuiltinTitle 为 true 或 undefined(默认)时显示 -->
-    <div v-if="showBuiltinTitle !== false" class="panel-header">
-      <span class="title">{{ builtinTitle || '最近使用' }}</span>
-      <el-button
-        v-if="builtinMore?.enabled !== false"
-        type="primary"
-        text
-        size="small"
-        @click="handleBuiltinMore"
-      >{{ builtinMore?.text || '更多' }}<i class="el-icon-arrow-right"></i></el-button>
-    </div>
-    <div class="panel-content">
-      <el-empty v-if="recentApps.length === 0" description="暂无最近使用的应用" />
-      <div v-else class="app-list">
-        <div v-for="app in recentApps" :key="app.id" class="app-item" @click="handleClick(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <div class="app-icon" :style="{ background: app.bgColor }">
-            <el-icon :size="20"><component :is="app.icon" /></el-icon>
-          </div>
-          <div class="app-info">
-            <div class="app-name">{{ app.name }}</div>
-            <div class="app-meta">
-              <span class="app-time">{{ app.useTime }}</span>
-              <span class="app-count">使用{{ app.useCount }}次</span>
-            </div>
-          </div>
-          <el-tag :type="getStatusType(app.status)" size="small">{{ getStatusText(app.status) }}</el-tag>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref } from 'vue'
-import { Document, Calendar, Mail, Folder, ChatDotRound, Wallet } from '@element-plus/icons-vue'
+import { ref } from 'vue';
+import { Calendar, ChatDotRound, Document, Folder, Mail, Wallet } from '@element-plus/icons-vue';
 
 // 20260428-支持动态标题配置
-withDefaults(defineProps<{
-  showBuiltinTitle?: boolean
-  builtinTitle?: string
-  builtinMore?: {
-    enabled?: boolean
-    text?: string
-    url?: string
-    openMode?: 'modal' | 'newWindow'
-    modalSize?: {
-      sizeMode?: 'default' | 'custom'
-      width?: number
-      height?: number
-    }
+withDefaults(
+  defineProps<{
+    showBuiltinTitle?: boolean;
+    builtinTitle?: string;
+    builtinMore?: {
+      enabled?: boolean;
+      text?: string;
+      url?: string;
+      openMode?: 'modal' | 'newWindow';
+      modalSize?: {
+        sizeMode?: 'default' | 'custom';
+        width?: number;
+        height?: number;
+      };
+    };
+  }>(),
+  {
+    showBuiltinTitle: true,
+    builtinMore: () => ({ enabled: true })
   }
-}>(), {
-  showBuiltinTitle: true,
-  builtinMore: () => ({ enabled: true })
-})
+);
 
 interface RecentApp {
-  id: number
-  name: string
-  icon: string
-  bgColor: string
-  useTime: string
-  useCount: number
-  status: number
+  id: number;
+  name: string;
+  icon: string;
+  bgColor: string;
+  useTime: string;
+  useCount: number;
+  status: number;
 }
 
 const recentApps = ref<RecentApp[]>([
@@ -73,42 +42,82 @@ const recentApps = ref<RecentApp[]>([
   { id: 4, name: '邮件收发', icon: 'Mail', bgColor: '#eb2f96', useTime: '2小时前', useCount: 234, status: 1 },
   { id: 5, name: '文件管理', icon: 'Folder', bgColor: '#722ed1', useTime: '3小时前', useCount: 45, status: 1 },
   { id: 6, name: '在线沟通', icon: 'ChatDotRound', bgColor: '#13c2c2', useTime: '5小时前', useCount: 512, status: 1 }
-])
+]);
 
 const getStatusType = (status: number) => {
-  const types = ['', 'success', 'warning', 'info']
-  return types[status] || 'info'
-}
+  const types = ['', 'success', 'warning', 'info'];
+  return types[status] || 'info';
+};
 
 const getStatusText = (status: number) => {
-  const texts = ['', '进行中', '已暂停', '已归档']
-  return texts[status] || '未知'
-}
+  const texts = ['', '进行中', '已暂停', '已归档'];
+  return texts[status] || '未知';
+};
 
 const handleClick = (app: RecentApp) => {
-  console.log('打开应用:', app.name)
-}
+  console.log('打开应用:', app.name);
+};
 
 // 20260429-更多按钮点击处理
 const handleBuiltinMore = () => {
   if (builtinMore?.url) {
     if (builtinMore?.openMode === 'newWindow') {
-      window.open(builtinMore.url, '_blank')
+      window.open(builtinMore.url, '_blank');
     } else {
-      console.log('跳转至:', builtinMore.url)
+      console.log('跳转至:', builtinMore.url);
     }
   } else {
-    console.log('更多按钮点击')
+    console.log('更多按钮点击');
   }
-}
+};
 </script>
+
+<template>
+  <div class="recent-app-viewer">
+    <!-- 20260428-支持动态标题配置：showBuiltinTitle 为 true 或 undefined(默认)时显示 -->
+    <div v-if="showBuiltinTitle !== false" class="panel-header">
+      <span class="title">{{ builtinTitle || '最近使用' }}</span>
+      <ElButton v-if="builtinMore?.enabled !== false" type="primary" text size="small" @click="handleBuiltinMore">
+        {{ builtinMore?.text || '更多' }}
+        <i class="el-icon-arrow-right"></i>
+      </ElButton>
+    </div>
+    <div class="panel-content">
+      <ElEmpty v-if="recentApps.length === 0" description="暂无最近使用的应用" />
+      <div v-else class="app-list">
+        <div
+          v-for="app in recentApps"
+          :key="app.id"
+          class="app-item"
+          role="button"
+          tabindex="0"
+          @click="handleClick(app)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <div class="app-icon" :style="{ background: app.bgColor }">
+            <ElIcon :size="20"><component :is="app.icon" /></ElIcon>
+          </div>
+          <div class="app-info">
+            <div class="app-name">{{ app.name }}</div>
+            <div class="app-meta">
+              <span class="app-time">{{ app.useTime }}</span>
+              <span class="app-count">使用{{ app.useCount }}次</span>
+            </div>
+          </div>
+          <ElTag :type="getStatusType(app.status)" size="small">{{ getStatusText(app.status) }}</ElTag>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 .recent-app-viewer {
   width: 100%;

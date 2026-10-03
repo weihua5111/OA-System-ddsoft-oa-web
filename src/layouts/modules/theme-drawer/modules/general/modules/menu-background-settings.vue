@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import type { UploadFileInfo } from 'naive-ui';
+import { uploadFile } from '@/service/api/system/personal-setting';
 import { useThemeStore } from '@/store/modules/theme';
 import { $t } from '@/locales';
-import { uploadFile } from '@/service/api/system/personal-setting';
-import type { UploadFileInfo } from 'naive-ui';
-
 import SettingItem from '../../../components/setting-item.vue';
 import GradientEditor from '../../../components/gradient-editor.vue';
 
@@ -79,11 +78,7 @@ async function handleMenuBgUpload({ file }: { file: UploadFileInfo }) {
     <!-- 纯色背景 -->
     <template v-if="themeStore.menuBackground.type === 'color'">
       <SettingItem :label="$t('theme.general.menuBackground.color')">
-        <NColorPicker
-          v-model:value="themeStore.menuBackground.color"
-          size="small"
-          style="width: 120px"
-        />
+        <NColorPicker v-model:value="themeStore.menuBackground.color" size="small" style="width: 120px" />
       </SettingItem>
     </template>
 
@@ -105,12 +100,7 @@ async function handleMenuBgUpload({ file }: { file: UploadFileInfo }) {
       </SettingItem>
       <!-- 20260831-陈伟华-菜单背景图本地上传 -->
       <SettingItem :label="$t('theme.general.menuBackground.upload')">
-        <NUpload
-          v-model:file-list="menuBgFileList"
-          :max="1"
-          :custom-request="handleMenuBgUpload"
-          accept="image/*"
-        >
+        <NUpload v-model:file-list="menuBgFileList" :max="1" :custom-request="handleMenuBgUpload" accept="image/*">
           <NButton size="small" type="primary">{{ $t('theme.general.menuBackground.uploadBtn') }}</NButton>
         </NUpload>
       </SettingItem>
@@ -123,12 +113,7 @@ async function handleMenuBgUpload({ file }: { file: UploadFileInfo }) {
         />
       </SettingItem>
       <SettingItem :label="$t('theme.general.menuBackground.size')">
-        <NSelect
-          v-model:value="themeStore.menuBackground.size"
-          :options="sizeOptions"
-          size="small"
-          class="w-140px"
-        />
+        <NSelect v-model:value="themeStore.menuBackground.size" :options="sizeOptions" size="small" class="w-140px" />
       </SettingItem>
     </template>
   </div>

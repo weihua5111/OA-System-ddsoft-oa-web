@@ -1,7 +1,7 @@
 /**
  * 打卡模块 API 服务
  * j前端参考: trunk/src/api/checkin.js
- * 
+ *
  * 创建时间：2026-04-28
  */
 import { request } from '@/service/request';
@@ -26,11 +26,7 @@ export function fetchClockIn(params: { clockInDate: string }) {
  * 上班打卡
  * @param data 打卡数据
  */
-export function clockIn(data: {
-  type: string;
-  clockInDate: string;
-  addressId: string;
-}) {
+export function clockIn(data: { type: string; clockInDate: string; addressId: string }) {
   return request({
     url: '/oa/checkin/clockIn',
     method: 'post',
@@ -42,11 +38,7 @@ export function clockIn(data: {
  * 下班打卡
  * @param data 打卡数据
  */
-export function clockOut(data: {
-  type: string;
-  clockInDate: string;
-  addressId: string;
-}) {
+export function clockOut(data: { type: string; clockInDate: string; addressId: string }) {
   return request({
     url: '/oa/checkin/clockOut',
     method: 'post',
@@ -105,12 +97,7 @@ export function fetchClockInList(params?: { clockInDate?: string }) {
  * 获取周纪实
  * @param params 查询参数
  */
-export function fetchFindZhou(params: {
-  clockDate?: string;
-  year?: string;
-  moth?: string;
-  zhou?: number;
-}) {
+export function fetchFindZhou(params: { clockDate?: string; year?: string; moth?: string; zhou?: number }) {
   return request({
     url: '/oa/checkin/findZhou',
     method: 'get',
@@ -122,12 +109,7 @@ export function fetchFindZhou(params: {
  * 更新周纪实
  * @param data 周纪实数据
  */
-export function fetchUpdateZhou(data: {
-  id?: string | null;
-  content: string;
-  zhou?: number;
-  clockDate?: string;
-}) {
+export function fetchUpdateZhou(data: { id?: string | null; content: string; zhou?: number; clockDate?: string }) {
   return request({
     url: '/oa/checkin/updateZhou',
     method: 'post',
@@ -181,19 +163,23 @@ export const mockCheckInData = {
 
 /** Mock 获取打卡数据 */
 export function mockFetchClockIn(params: { clockInDate: string }) {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve({
-        startTime: JSON.stringify([{
-          startTime: '09:00',
-          Address: '公司总部',
-          ip: '192.168.1.100'
-        }]),
-        endTime: JSON.stringify([{
-          endTime: '18:05',
-          Address: '公司总部',
-          ip: '192.168.1.100'
-        }]),
+        startTime: JSON.stringify([
+          {
+            startTime: '09:00',
+            Address: '公司总部',
+            ip: '192.168.1.100'
+          }
+        ]),
+        endTime: JSON.stringify([
+          {
+            endTime: '18:05',
+            Address: '公司总部',
+            ip: '192.168.1.100'
+          }
+        ]),
         typeName: '正常',
         endTypeName: '正常'
       });
@@ -203,7 +189,7 @@ export function mockFetchClockIn(params: { clockInDate: string }) {
 
 /** Mock 获取打卡记录列表 */
 export function mockFetchCheckInRecord() {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       const dates = [];
       const today = new Date();
@@ -223,7 +209,7 @@ export function mockFetchCheckInRecord() {
 
 /** Mock 打卡 */
 export function mockClockIn(data: { type: string; clockInDate: string; addressId: string }) {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve({ code: 0, message: '打卡成功' });
     }, 500);
@@ -232,7 +218,7 @@ export function mockClockIn(data: { type: string; clockInDate: string; addressId
 
 /** Mock 获取打卡地点 */
 export function mockFetchAddress() {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve(mockCheckInData.addresses);
     }, 200);
@@ -241,7 +227,7 @@ export function mockFetchAddress() {
 
 /** Mock 获取打卡类型 */
 export function mockFetchCheckinType() {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve(mockCheckInData.checkinTypes);
     }, 200);

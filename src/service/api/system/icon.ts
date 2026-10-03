@@ -34,11 +34,11 @@ export interface SysIcon {
   url?: string;
   /** 图标URL（后端实体/表字段 image，统一上传返回的 fileHref） */
   image?: string;
-  /** 创建人*/
+  /** 创建人 */
   createBy?: string;
   /** 创建时间 */
   createTime?: string;
-  /** 更新人*/
+  /** 更新人 */
   updateBy?: string;
   /** 更新时间 */
   updateTime?: string;
@@ -68,7 +68,7 @@ export interface IconQuery {
   type?: string;
   /** 图标分类 */
   category?: string;
-  /** 关键字*/
+  /** 关键字 */
   keyword?: string;
 }
 
@@ -197,7 +197,7 @@ export async function fetchIconCategories() {
         }
         return null;
       })
-      .filter((item): item is { label: string; value: string } => !!item);
+      .filter((item): item is { label: string; value: string } => Boolean(item));
   }
   return [] as { label: string; value: string }[];
 }

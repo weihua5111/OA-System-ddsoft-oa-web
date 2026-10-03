@@ -2,16 +2,15 @@
 /**
  * 甘特图组件
  * 基于 gantt-elastic 库实现
- * 
+ *
  * 功能说明：
  * 1. 树形任务展示
  * 2. 时间轴视图
  * 3. 状态颜色区分
  * 4. 任务进度显示
  */
-import { ref, watch, onMounted } from 'vue';
-import { NSpin, NEmpty, useMessage } from 'naive-ui';
-
+import { onMounted, ref, watch } from 'vue';
+import { NEmpty, NSpin, useMessage } from 'naive-ui';
 import type { GanttNode, GanttOptions } from '../types';
 import { fetchGanttTreeData } from '../api';
 
@@ -153,7 +152,7 @@ function handleData(data: GanttNode[]) {
   }
 
   const processedTasks: GanttNode[] = [];
-  
+
   function processNode(node: GanttNode) {
     const statusStyle = statusStyles[node.status || '0'] || statusStyles['0'];
     const task = {
@@ -166,18 +165,18 @@ function handleData(data: GanttNode[]) {
       duration: calculateDuration(node.startDate, node.endDate),
       percent: 50,
       statusText: getStatusText(node.status),
-      type: node.parentId === '0' || !node.parentId ? 'project' : (node.children?.length ? 'milestone' : 'task'),
+      type: node.parentId === '0' || !node.parentId ? 'project' : node.children?.length ? 'milestone' : 'task',
       style: statusStyle
     };
     processedTasks.push(task);
-    
+
     if (node.children && node.children.length > 0) {
       node.children.forEach(child => processNode(child));
     }
   }
 
   data.forEach(node => processNode(node));
-  
+
   tasks.value = processedTasks;
   showGantt.value = processedTasks.length > 0;
 }
@@ -231,9 +230,13 @@ function styleUpdate(style: Record<string, unknown>) {
 }
 
 /** 监听 modelId 变化 */
-watch(() => props.modelId, () => {
-  loadGanttData();
-}, { immediate: true });
+watch(
+  () => props.modelId,
+  () => {
+    loadGanttData();
+  },
+  { immediate: true }
+);
 
 /** 组件挂载时加载数据 */
 onMounted(() => {
@@ -254,11 +257,11 @@ defineExpose({
       <div v-if="!modelId" class="gantt-empty">
         <NEmpty description="暂无项目ID，请先选择项目" />
       </div>
-      
+
       <div v-else-if="!showGantt && !loading" class="gantt-empty">
         <NEmpty description="暂无甘特图数据" />
       </div>
-      
+
       <div v-else class="gantt-wrapper">
         <!-- 这里使用 gantt-elastic 库来渲染甘特图 -->
         <!-- 由于 gantt-elastic 可能未安装，暂时使用占位符 -->
@@ -271,16 +274,17 @@ defineExpose({
             <div class="placeholder-body">
               <div v-for="task in tasks.slice(0, 10)" :key="task.id" class="task-row">
                 <div class="task-name">{{ task.label }}</div>
-                <div class="task-bar" :style="{ 
-                  background: statusStyles[task.status || '0']?.base?.fill || '#909399',
-                  width: '60%'
-                }">
+                <div
+                  class="task-bar"
+                  :style="{
+                    background: statusStyles[task.status || '0']?.base?.fill || '#909399',
+                    width: '60%'
+                  }"
+                >
                   <span class="task-percent">{{ task.percent }}%</span>
                 </div>
               </div>
-              <div v-if="tasks.length > 10" class="more-tasks">
-                还有 {{ tasks.length - 10 }} 个任务...
-              </div>
+              <div v-if="tasks.length > 10" class="more-tasks">还有 {{ tasks.length - 10 }} 个任务...</div>
             </div>
           </div>
           <div class="install-tip">

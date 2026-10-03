@@ -1,174 +1,37 @@
-<template>
-  <div class="answer-container">
-    <div class="answer-main-layout">
-      <!-- 搜索区域 -->
-      <div class="answer-header">
-        <div class="search-bar">
-          <n-input
-            v-model:value="searchKeyword"
-            placeholder="搜索问题、标签..."
-            size="large"
-            clearable
-            @keyup.enter="handleSearch"
-          >
-            <template #prefix>
-              <n-icon aria-hidden="true"><SearchIcon /></n-icon>
-            </template>
-          </n-input>
-          <n-button type="primary" size="large" @click="handleSearch">搜索</n-button>
-        </div>
-        <div class="header-actions">
-          <n-tag v-if="pointsAccount" :bordered="false" type="info" size="medium">
-            积分 {{ pointsAccount.availablePoints || 0 }}
-          </n-tag>
-          <n-button secondary size="large" @click="goToAuthor">
-            <template #icon>
-              <n-icon aria-hidden="true"><PersonIcon /></n-icon>
-            </template>
-            我的积分
-          </n-button>
-          <n-button type="primary" size="large" @click="goToPublish">
-            <template #icon>
-              <n-icon aria-hidden="true"><AddIcon /></n-icon>
-            </template>
-            发布问题
-          </n-button>
-        </div>
-      </div>
-
-      <n-grid :cols="4" :x-gap="20" :y-gap="20" responsive="screen" item-responsive>
-        <!-- 左侧分类 -->
-        <n-gi span="1 s:4 m:1 l:1">
-          <n-card class="sidebar-card" title="问题分类">
-            <div class="category-list">
-              <div
-                v-for="item in categoryList"
-                :key="item.id"
-                :class="['category-item', { active: activeCategory === item.id }]"
-                @click="handleCategoryChange(item.id)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <n-icon aria-hidden="true"><FolderIcon /></n-icon>
-                <span>{{ item.name }}</span>
-              </div>
-            </div>
-          </n-card>
-
-          <!-- 热门标签 -->
-          <n-card class="sidebar-card" title="热门标签" style="margin-top: 16px;">
-            <div class="tag-list">
-              <n-tag
-                v-for="tag in hotTags"
-                :key="tag"
-                :bordered="false"
-                class="hot-tag"
-                @click="handleTagSearch(tag)"
-              >
-                {{ tag }}
-              </n-tag>
-            </div>
-          </n-card>
-        </n-gi>
-
-        <!-- 右侧内容 -->
-        <n-gi span="3 s:4 m:3 l:3" class="answer-content-col">
-          <!-- 标签页 -->
-          <n-tabs v-model:value="activeTab" type="line" class="content-tabs" @update:value="handleTabChange">
-            <n-tab-pane name="square" tab="问答广场" />
-            <n-tab-pane name="reward" tab="悬赏问答" />
-            <n-tab-pane name="my" tab="我的提问" />
-          </n-tabs>
-
-          <!-- 问题列表 -->
-          <div class="question-list" v-loading="loading">
-            <n-empty v-if="!loading && questionList.length === 0" description="暂无问题" />
-            <div v-else class="list-container">
-              <n-card
-                v-for="item in questionList"
-                :key="item.id"
-                class="question-card"
-                hoverable
-                @click="goToDetail(item.id)"
-              >
-                <div class="question-header">
-                  <n-avatar :src="item.userAvatar" size="medium" />
-                  <div class="question-user">
-                    <span class="username">{{ item.userName }}</span>
-                    <span class="time">{{ formatDate(item.createTime) }}</span>
-                  </div>
-                  <n-tag v-if="item.rewardPoints > 0" type="warning" size="small">
-                    悬赏 {{ item.rewardPoints }} 积分
-                  </n-tag>
-                </div>
-                <h3 class="question-title">{{ item.title }}</h3>
-                <div class="question-content">{{ item.content }}</div>
-                <div class="question-tags">
-                  <n-tag v-if="item.category" size="small" type="info">{{ item.category }}</n-tag>
-                  <n-tag
-                    v-for="tag in normalizeTags(item.tagList)"
-                    :key="tag"
-                    size="small"
-                    :bordered="false"
-                  >
-                    {{ tag }}
-                  </n-tag>
-                </div>
-                <div class="question-stats">
-                  <span><n-icon aria-hidden="true"><ChatboxIcon /></n-icon> {{ item.answerCount || 0 }} 回答</span>
-                  <span><n-icon aria-hidden="true"><EyeIcon /></n-icon> {{ item.viewCount || 0 }} 浏览</span>
-                  <span><n-icon aria-hidden="true"><HeartIcon /></n-icon> {{ item.likeCount || 0 }} 点赞</span>
-                  <n-tag v-if="item.hasAccepted === '1'" type="success" size="small">已采纳</n-tag>
-                </div>
-              </n-card>
-            </div>
-          </div>
-
-          <!-- 分页 -->
-          <div class="pagination" v-if="totalCount > 0">
-            <n-pagination
-              v-model:page="pageNo"
-              :page-count="totalPages"
-              :page-slot="7"
-              show-quick-jumper
-              @update:page="handlePageChange"
-            />
-          </div>
-        </n-gi>
-      </n-grid>
-    </div>
-
-    <!-- 发布问题弹窗 -->
-    <n-modal
-      v-model:show="showPublishModal"
-      preset="card"
-      title="发布问题"
-      style="width: 900px; max-width: 95vw;"
-      :mask-closable="false"
-    >
-      <PublishQuestion @success="handlePublishSuccess" />
-    </n-modal>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NInput, NButton, NIcon, NGrid, NGi, NCard, NTabs, NTabPane, NAvatar, NTag, NPagination, NEmpty, NModal, useMessage } from 'naive-ui';
-
 import {
-  SearchOutline as SearchIcon,
+  NAvatar,
+  NButton,
+  NCard,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NPagination,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import {
   AddOutline as AddIcon,
-  FolderOutline as FolderIcon,
   ChatboxOutline as ChatboxIcon,
   EyeOutline as EyeIcon,
+  FolderOutline as FolderIcon,
   HeartOutline as HeartIcon,
-  PersonOutline as PersonIcon
+  PersonOutline as PersonIcon,
+  SearchOutline as SearchIcon
 } from '@vicons/ionicons5';
 import {
-  fetchQuestionList,
+  type PointsAccountVO,
+  type QuestionVO,
   fetchMyQuestions,
   fetchPointsAccount,
-  type QuestionVO,
-  type PointsAccountVO
+  fetchQuestionList
 } from '@/service/api/community/answer';
 import PublishQuestion from '../market/market/answer/PublishQuestion.vue';
 
@@ -206,7 +69,10 @@ function normalizeTags(tags: unknown): string[] {
     return tags.map(tag => String(tag).trim()).filter(Boolean);
   }
   if (typeof tags === 'string') {
-    return tags.split(',').map(tag => tag.trim()).filter(Boolean);
+    return tags
+      .split(',')
+      .map(tag => tag.trim())
+      .filter(Boolean);
   }
   return [];
 }
@@ -225,9 +91,7 @@ async function loadQuestionList() {
       pageSize: pageSize.value
     };
 
-    const res = activeTab.value === 'my'
-      ? await fetchMyQuestions(params)
-      : await fetchQuestionList(params);
+    const res = activeTab.value === 'my' ? await fetchMyQuestions(params) : await fetchQuestionList(params);
 
     let records = res?.records || [];
     // 悬赏问答 tab 只显示有悬赏的问题
@@ -305,6 +169,160 @@ const handlePublishSuccess = () => {
   loadPointsAccount();
 };
 </script>
+
+<template>
+  <div class="answer-container">
+    <div class="answer-main-layout">
+      <!-- 搜索区域 -->
+      <div class="answer-header">
+        <div class="search-bar">
+          <NInput
+            v-model:value="searchKeyword"
+            placeholder="搜索问题、标签..."
+            size="large"
+            clearable
+            @keyup.enter="handleSearch"
+          >
+            <template #prefix>
+              <NIcon aria-hidden="true"><SearchIcon /></NIcon>
+            </template>
+          </NInput>
+          <NButton type="primary" size="large" @click="handleSearch">搜索</NButton>
+        </div>
+        <div class="header-actions">
+          <NTag v-if="pointsAccount" :bordered="false" type="info" size="medium">
+            积分 {{ pointsAccount.availablePoints || 0 }}
+          </NTag>
+          <NButton secondary size="large" @click="goToAuthor">
+            <template #icon>
+              <NIcon aria-hidden="true"><PersonIcon /></NIcon>
+            </template>
+            我的积分
+          </NButton>
+          <NButton type="primary" size="large" @click="goToPublish">
+            <template #icon>
+              <NIcon aria-hidden="true"><AddIcon /></NIcon>
+            </template>
+            发布问题
+          </NButton>
+        </div>
+      </div>
+
+      <NGrid :cols="4" :x-gap="20" :y-gap="20" responsive="screen" item-responsive>
+        <!-- 左侧分类 -->
+        <NGi span="1 s:4 m:1 l:1">
+          <NCard class="sidebar-card" title="问题分类">
+            <div class="category-list">
+              <div
+                v-for="item in categoryList"
+                :key="item.id"
+                class="category-item"
+                :class="[{ active: activeCategory === item.id }]"
+                role="button"
+                tabindex="0"
+                @click="handleCategoryChange(item.id)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <NIcon aria-hidden="true"><FolderIcon /></NIcon>
+                <span>{{ item.name }}</span>
+              </div>
+            </div>
+          </NCard>
+
+          <!-- 热门标签 -->
+          <NCard class="sidebar-card" title="热门标签" style="margin-top: 16px">
+            <div class="tag-list">
+              <NTag v-for="tag in hotTags" :key="tag" :bordered="false" class="hot-tag" @click="handleTagSearch(tag)">
+                {{ tag }}
+              </NTag>
+            </div>
+          </NCard>
+        </NGi>
+
+        <!-- 右侧内容 -->
+        <NGi span="3 s:4 m:3 l:3" class="answer-content-col">
+          <!-- 标签页 -->
+          <NTabs v-model:value="activeTab" type="line" class="content-tabs" @update:value="handleTabChange">
+            <NTabPane name="square" tab="问答广场" />
+            <NTabPane name="reward" tab="悬赏问答" />
+            <NTabPane name="my" tab="我的提问" />
+          </NTabs>
+
+          <!-- 问题列表 -->
+          <div v-loading="loading" class="question-list">
+            <NEmpty v-if="!loading && questionList.length === 0" description="暂无问题" />
+            <div v-else class="list-container">
+              <NCard
+                v-for="item in questionList"
+                :key="item.id"
+                class="question-card"
+                hoverable
+                @click="goToDetail(item.id)"
+              >
+                <div class="question-header">
+                  <NAvatar :src="item.userAvatar" size="medium" />
+                  <div class="question-user">
+                    <span class="username">{{ item.userName }}</span>
+                    <span class="time">{{ formatDate(item.createTime) }}</span>
+                  </div>
+                  <NTag v-if="item.rewardPoints > 0" type="warning" size="small">
+                    悬赏 {{ item.rewardPoints }} 积分
+                  </NTag>
+                </div>
+                <h3 class="question-title">{{ item.title }}</h3>
+                <div class="question-content">{{ item.content }}</div>
+                <div class="question-tags">
+                  <NTag v-if="item.category" size="small" type="info">{{ item.category }}</NTag>
+                  <NTag v-for="tag in normalizeTags(item.tagList)" :key="tag" size="small" :bordered="false">
+                    {{ tag }}
+                  </NTag>
+                </div>
+                <div class="question-stats">
+                  <span>
+                    <NIcon aria-hidden="true"><ChatboxIcon /></NIcon>
+                    {{ item.answerCount || 0 }} 回答
+                  </span>
+                  <span>
+                    <NIcon aria-hidden="true"><EyeIcon /></NIcon>
+                    {{ item.viewCount || 0 }} 浏览
+                  </span>
+                  <span>
+                    <NIcon aria-hidden="true"><HeartIcon /></NIcon>
+                    {{ item.likeCount || 0 }} 点赞
+                  </span>
+                  <NTag v-if="item.hasAccepted === '1'" type="success" size="small">已采纳</NTag>
+                </div>
+              </NCard>
+            </div>
+          </div>
+
+          <!-- 分页 -->
+          <div v-if="totalCount > 0" class="pagination">
+            <NPagination
+              v-model:page="pageNo"
+              :page-count="totalPages"
+              :page-slot="7"
+              show-quick-jumper
+              @update:page="handlePageChange"
+            />
+          </div>
+        </NGi>
+      </NGrid>
+    </div>
+
+    <!-- 发布问题弹窗 -->
+    <NModal
+      v-model:show="showPublishModal"
+      preset="card"
+      title="发布问题"
+      style="width: 900px; max-width: 95vw"
+      :mask-closable="false"
+    >
+      <PublishQuestion @success="handlePublishSuccess" />
+    </NModal>
+  </div>
+</template>
 
 <style scoped>
 .answer-container {
@@ -406,7 +424,13 @@ const handlePublishSuccess = () => {
   padding: 10px 12px;
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   color: #666;
 }
 
@@ -448,7 +472,13 @@ const handlePublishSuccess = () => {
 
 .question-card {
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   border-radius: 8px;
 }
 

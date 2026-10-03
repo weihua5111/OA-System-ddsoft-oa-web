@@ -2,9 +2,9 @@
  * 路由守卫测试
  * @description 测试路由守卫的权限验证逻辑
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { NavigationGuardNext, RouteLocationNormalized } from 'vue-router';
-import { setupAllMocks, mockAuthStore, mockRouteStore, mockRouter, mockPush, mockReplace } from './mocks';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mockAuthStore, mockPush, mockReplace, mockRouteStore, mockRouter, setupAllMocks } from './mocks';
 
 setupAllMocks();
 

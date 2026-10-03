@@ -4,19 +4,19 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/product', () => ({
   fetchProductList: vi.fn(),
   createProduct: vi.fn(),
   updateProduct: vi.fn(),
-  deleteProduct: vi.fn(),
+  deleteProduct: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/product/list', name: 'productlist', component: { template: '<div>Product List</div>' } },
+  { path: '/product/list', name: 'productlist', component: { template: '<div>Product List</div>' } }
 ];
 
 const mockProductList = {
@@ -30,7 +30,7 @@ const mockProductList = {
         price: 2999,
         status: 'active',
         stock: 100,
-        sales: 500,
+        sales: 500
       },
       {
         id: '2',
@@ -39,11 +39,11 @@ const mockProductList = {
         price: 99,
         status: 'inactive',
         stock: 50,
-        sales: 200,
-      },
+        sales: 200
+      }
     ],
-    total: 2,
-  },
+    total: 2
+  }
 };
 
 describe('Product List - 页面加载测试', () => {
@@ -67,7 +67,7 @@ describe('Product List - 页面加载测试', () => {
     const { fetchProductList } = await import('@/service/api/product');
     (fetchProductList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [], total: 0 },
+      data: { list: [], total: 0 }
     });
 
     const result = await fetchProductList({});
@@ -128,7 +128,7 @@ describe('Product List - 状态筛选测试', () => {
   it('应正确筛选已上架产品', () => {
     const products = [
       { id: '1', status: 'active' },
-      { id: '2', status: 'inactive' },
+      { id: '2', status: 'inactive' }
     ];
     const active = products.filter(p => p.status === 'active');
     expect(active).toHaveLength(1);
@@ -155,11 +155,7 @@ describe('Product List - 数据格式化测试', () => {
 
 describe('Product List - 搜索功能测试', () => {
   it('应正确按产品名称搜索', () => {
-    const products = [
-      { name: '手机' },
-      { name: '电脑' },
-      { name: '手机壳' },
-    ];
+    const products = [{ name: '手机' }, { name: '电脑' }, { name: '手机壳' }];
     const filtered = products.filter(p => p.name.includes('手机'));
     expect(filtered).toHaveLength(2);
   });

@@ -2,8 +2,8 @@
  * 专题管理页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/oa', () => ({
@@ -11,31 +11,34 @@ vi.mock('@/service/api/oa', () => ({
   fetchTopicDetail: vi.fn(),
   fetchTopicCreate: vi.fn(),
   fetchTopicUpdate: vi.fn(),
-  fetchTopicDelete: vi.fn(),
+  fetchTopicDelete: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/oa/topic', name: 'topic', component: { template: '<div>Topic</div>' } },
+  { path: '/oa/topic', name: 'topic', component: { template: '<div>Topic</div>' } }
 ];
 
-const mockTopicList = createPaginatedResponse([
-  { id: '1', title: '专题A', type: 'application', status: 'published', viewCount: 100, createTime: '2024-01-01' },
-  { id: '2', title: '专题B', type: 'work', status: 'draft', viewCount: 50, createTime: '2024-01-02' },
-  { id: '3', title: '专题C', type: 'service', status: 'published', viewCount: 200, createTime: '2024-01-03' },
-], 3);
+const mockTopicList = createPaginatedResponse(
+  [
+    { id: '1', title: '专题A', type: 'application', status: 'published', viewCount: 100, createTime: '2024-01-01' },
+    { id: '2', title: '专题B', type: 'work', status: 'draft', viewCount: 50, createTime: '2024-01-02' },
+    { id: '3', title: '专题C', type: 'service', status: 'published', viewCount: 200, createTime: '2024-01-03' }
+  ],
+  3
+);
 
 const typeOptions = [
   { label: '全部', value: undefined },
   { label: '应用专题', value: 'application' },
   { label: '办事专题', value: 'work' },
-  { label: '服务专题', value: 'service' },
+  { label: '服务专题', value: 'service' }
 ];
 
 const statusMap = {
   draft: { label: '草稿', color: 'default' },
   published: { label: '已发布', color: 'success' },
-  archived: { label: '已归档', color: 'info' },
+  archived: { label: '已归档', color: 'info' }
 };
 
 describe('专题管理 - 页面加载', () => {
@@ -122,7 +125,7 @@ describe('专题管理 - 数据显示', () => {
       const map: Record<string, string> = {
         application: '应用专题',
         work: '办事专题',
-        service: '服务专题',
+        service: '服务专题'
       };
       return map[type] || '未知';
     };

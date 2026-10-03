@@ -4,11 +4,17 @@
  * @author chenweihua
  * @date 2026-04-24
  */
-import { ref, onMounted, onBeforeUnmount } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 import * as echarts from 'echarts/core';
 import { LineChart } from 'echarts/charts';
 import { GridComponent, TooltipComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
+
+const props = withDefaults(defineProps<Props>(), {
+  label: '',
+  loading: false,
+  height: 80
+});
 
 echarts.use([LineChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
@@ -23,12 +29,6 @@ interface Props {
   loading?: boolean;
   height?: number;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  label: '',
-  loading: false,
-  height: 80
-});
 
 defineOptions({ name: 'MiniTrendChart' });
 
@@ -92,8 +92,8 @@ function updateChart() {
       },
       areaStyle: {
         color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-          { offset: 0, color: (s.color || '#3b82f6') + '40' },
-          { offset: 1, color: (s.color || '#3b82f6') + '00' }
+          { offset: 0, color: `${s.color || '#3b82f6'}40` },
+          { offset: 1, color: `${s.color || '#3b82f6'}00` }
         ])
       }
     }))
@@ -116,9 +116,9 @@ onBeforeUnmount(() => {
 
 <template>
   <div :style="{ height: height + 'px' }" class="relative">
-    <div v-if="loading" class="absolute inset-0 flex items-center justify-center bg-gray-50 dark:bg-gray-800 rounded">
-      <n-spin size="small" />
+    <div v-if="loading" class="absolute inset-0 flex items-center justify-center rounded bg-gray-50 dark:bg-gray-800">
+      <NSpin size="small" />
     </div>
-    <div ref="chartRef" class="h-full w-full" :class="{ 'invisible': loading }"></div>
+    <div ref="chartRef" class="h-full w-full" :class="{ invisible: loading }"></div>
   </div>
 </template>

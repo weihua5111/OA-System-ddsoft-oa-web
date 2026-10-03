@@ -3,19 +3,24 @@
  * 月工作纪实组件
  * j前端参考: 旧tr/src/views/adAndDocSum/components/Month.vue
  */
-import { ref, reactive, onMounted, h } from 'vue';
-import { NCard, NDataTable, NButton, NIcon, NSpace, NInput, NDatePicker, NSelect, NTag, NEmpty, NSpin, useMessage } from 'naive-ui';
+import { h, onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NEmpty,
+  NIcon,
+  NInput,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-import {
-  SearchOutline
-} from '@vicons/ionicons5';;;
-import {
-  getMonthAdAndDocSumList,
-  type DocSumQuery,
-  type DocSumItem
-} from '@/service/api/adAndDocSum';
+import { SearchOutline } from '@vicons/ionicons5';
+import { type DocSumItem, type DocSumQuery, getMonthAdAndDocSumList } from '@/service/api/adAndDocSum';
 
 const message = useMessage();
 
@@ -59,7 +64,7 @@ const columns: DataTableColumns<DocSumItem> = [
     key: 'year',
     width: 100,
     align: 'center',
-    render: (row) => {
+    render: row => {
       if (!row.year) return '-';
       return h('span', {}, `${row.year}年`);
     }
@@ -69,7 +74,7 @@ const columns: DataTableColumns<DocSumItem> = [
     key: 'moth',
     width: 100,
     align: 'center',
-    render: (row) => {
+    render: row => {
       if (!row.moth) return '-';
       return h(NTag, { size: 'small', type: 'warning' }, { default: () => `${row.moth}月` });
     }
@@ -79,7 +84,7 @@ const columns: DataTableColumns<DocSumItem> = [
     key: 'content',
     minWidth: 300,
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       if (!row.content) return h('span', { style: { color: '#999' } }, '暂无内容');
       const text = row.content.replace(/\n/g, '<br />');
       return h('div', {

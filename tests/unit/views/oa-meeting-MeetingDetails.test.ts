@@ -4,8 +4,8 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ref, reactive } from 'vue';
+import { reactive, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('MeetingDetails - 会议详情测试', () => {
   beforeEach(() => {
@@ -43,7 +43,7 @@ describe('MeetingAdd - 新建会议测试', () => {
   });
 
   it('应正确验证必填字段', () => {
-    const validateRequired = (value: any) => !!value;
+    const validateRequired = (value: any) => Boolean(value);
     expect(validateRequired('会议标题')).toBe(true);
     expect(validateRequired('')).toBe(false);
   });
@@ -129,9 +129,7 @@ describe('MeetingRoomInfo - 会议室信息测试', () => {
 
 describe('MeetingRoomOccupy - 会议室占用测试', () => {
   it('应正确显示占用情况', () => {
-    const occupies = ref([
-      { date: '2024-01-15', timeRange: '09:00-11:00', booker: '张三' }
-    ]);
+    const occupies = ref([{ date: '2024-01-15', timeRange: '09:00-11:00', booker: '张三' }]);
 
     expect(occupies.value).toHaveLength(1);
   });

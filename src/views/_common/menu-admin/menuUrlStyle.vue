@@ -1,15 +1,10 @@
-﻿/**
- * URL样式配置页面
- * 用于配置菜单的URL样式预览和参数设置
- * 参考前端菜单Admin/menuUrlStyle.vue 实现
- */
+/** * URL样式配置页面 * 用于配置菜单的URL样式预览和参数设置 * 参考前端菜单Admin/menuUrlStyle.vue 实现 */
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { NSpin } from 'naive-ui';
-
+import { fetchGetMenuByMenuType, fetchGetMenuTypeList } from '@/service/api/system/menu-admin';
 import MenuStyle from './components/menuStyle.vue';
-import { fetchGetMenuTypeList, fetchGetMenuByMenuType } from '@/service/api/system/menu-admin';
 
 defineOptions({
   name: 'MenuUrlStylePage'
@@ -27,7 +22,7 @@ const menuConfig = ref<any>({});
 const menuList = ref<any[]>([]);
 
 // 样式CSS
-const styleCss = computed(() => route.query.style as string || '');
+const styleCss = computed(() => (route.query.style as string) || '');
 
 // 内部组件销毁优化标记
 const _isDestroyed = ref(false);
@@ -38,13 +33,13 @@ const _isDestroyed = ref(false);
  */
 function getIconUrl(iconPath: string): string {
   if (!iconPath) return '';
-  
+
   // 如果已经是完整URL，直接返回
   if (iconPath.startsWith('http')) return iconPath;
-  
+
   // 确保路径以/开头
-  let normalizedPath = iconPath.startsWith('/') ? iconPath : `/${iconPath}`;
-  
+  const normalizedPath = iconPath.startsWith('/') ? iconPath : `/${iconPath}`;
+
   // 特殊处理：去除/api 前缀
   if (normalizedPath.startsWith('/api/upload/')) {
     return normalizedPath.replace('/api', '');
@@ -52,7 +47,7 @@ function getIconUrl(iconPath: string): string {
   if (normalizedPath.startsWith('/api/userfiles/')) {
     return normalizedPath.replace('/api', '');
   }
-  
+
   return normalizedPath;
 }
 
@@ -62,16 +57,16 @@ function getIconUrl(iconPath: string): string {
  */
 function optimizedRefactorMenuList(data: any[]): any[] {
   if (!Array.isArray(data) || data.length === 0) return [];
-  
+
   const result: any[] = [];
   const len = data.length;
-  
+
   for (let i = 0; i < len; i++) {
     const item = data[i];
-    
+
     // 只处理可见菜单项
     if (!['1', null, undefined].includes(item.isShow)) continue;
-    
+
     // 只提取必要字段，避免复制整个对象
     const menuItem: any = {
       key: item.id,
@@ -87,15 +82,15 @@ function optimizedRefactorMenuList(data: any[]): any[] {
       subNameOne: item.subNameOne,
       children: []
     };
-    
+
     // 递归处理子菜单
     if (item.children && item.children.length > 0) {
       menuItem.children = optimizedRefactorMenuList(item.children);
     }
-    
+
     result.push(menuItem);
   }
-  
+
   return result;
 }
 
@@ -110,10 +105,7 @@ async function loadMenuData() {
   }
 
   try {
-    const [configRes, menuRes] = await Promise.all([
-      fetchGetMenuTypeList(),
-      fetchGetMenuByMenuType(menuId as string)
-    ]);
+    const [configRes, menuRes] = await Promise.all([fetchGetMenuTypeList(), fetchGetMenuByMenuType(menuId as string)]);
 
     // 处理配置数据
     if (configRes.data && configRes.data.length > 0) {

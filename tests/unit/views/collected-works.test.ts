@@ -2,8 +2,8 @@
  * 文集作品集首页测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ref, reactive } from 'vue';
+import { reactive, ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock naive-ui 组件
 vi.mock('naive-ui', () => ({
@@ -82,9 +82,7 @@ vi.mock('@/service/api/community', () => ({
     total: 100
   }),
   fetchWorkMyList: vi.fn().mockResolvedValue({
-    list: [
-      { id: 3, title: '我的作品1', category: '诗歌' }
-    ],
+    list: [{ id: 3, title: '我的作品1', category: '诗歌' }],
     total: 10
   }),
   fetchWorkFavorite: vi.fn().mockResolvedValue({ favorited: true, collectCount: 6 }),

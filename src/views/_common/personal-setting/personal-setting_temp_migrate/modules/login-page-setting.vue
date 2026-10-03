@@ -1,9 +1,25 @@
-﻿<script setup lang="ts">
-import { reactive, ref, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NSwitch, NButton, NSpace, NSpin, NTabs, NTabPane, NImage, NImageGroup, NAlert, NColorPicker } from 'naive-ui';
-
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NColorPicker,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NImage,
+  NImageGroup,
+  NInput,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTabPane,
+  NTabs
+} from 'naive-ui';
+import { fetchGetSystemConfig, fetchSaveAppLogo, fetchSaveBrowserTitle } from '@/service/api/system/personal-setting';
 import { $t } from '@/locales';
-import { fetchGetSystemConfig, fetchSaveBrowserTitle, fetchSaveAppLogo } from '@/service/api/system/personal-setting';
 
 defineOptions({
   name: 'LoginPageSetting'
@@ -67,7 +83,8 @@ async function loadData() {
       if (data.loginSubtitle) loginStyleData.loginSubtitle = data.loginSubtitle;
       if (data.loginFooterText) loginStyleData.loginFooterText = data.loginFooterText;
       if (data.enableRegister !== undefined) loginStyleData.enableRegister = data.enableRegister === '1';
-      if (data.enableForgotPassword !== undefined) loginStyleData.enableForgotPassword = data.enableForgotPassword === '1';
+      if (data.enableForgotPassword !== undefined)
+        loginStyleData.enableForgotPassword = data.enableForgotPassword === '1';
       if (data.enableSocialLogin !== undefined) loginStyleData.enableSocialLogin = data.enableSocialLogin === '1';
       if (data.loginPageSkin) loginStyleData.loginPageSkin = data.loginPageSkin;
       if (data.customSkinBgColor) loginStyleData.customSkinBgColor = data.customSkinBgColor;
@@ -157,7 +174,10 @@ onMounted(() => {
           <NGrid :cols="3" :x-gap="24" :y-gap="16">
             <NGi>
               <NFormItem :label="$t('page.personalSetting.login.backgroundColor')">
-                <NColorPicker v-model:value="loginStyleData.loginBackgroundColor" :swatches="['#ffffff', '#f0f2f5', '#001529', '#1890ff']" />
+                <NColorPicker
+                  v-model:value="loginStyleData.loginBackgroundColor"
+                  :swatches="['#ffffff', '#f0f2f5', '#001529', '#1890ff']"
+                />
               </NFormItem>
             </NGi>
             <NGi>
@@ -200,33 +220,49 @@ onMounted(() => {
             </NGi>
             <NGi>
               <NFormItem :label="$t('page.personalSetting.login.title')">
-                <NInput v-model:value="loginStyleData.loginTitle" :placeholder="$t('page.personalSetting.login.titlePlaceholder')" class="w-200px" />
+                <NInput
+                  v-model:value="loginStyleData.loginTitle"
+                  :placeholder="$t('page.personalSetting.login.titlePlaceholder')"
+                  class="w-200px"
+                />
               </NFormItem>
             </NGi>
             <NGi>
               <NFormItem :label="$t('page.personalSetting.login.subtitle')">
-                <NInput v-model:value="loginStyleData.loginSubtitle" :placeholder="$t('page.personalSetting.login.subtitlePlaceholder')" class="w-200px" />
+                <NInput
+                  v-model:value="loginStyleData.loginSubtitle"
+                  :placeholder="$t('page.personalSetting.login.subtitlePlaceholder')"
+                  class="w-200px"
+                />
               </NFormItem>
             </NGi>
             <NGi>
               <NFormItem :label="$t('page.personalSetting.login.footerText')">
-                <NInput v-model:value="loginStyleData.loginFooterText" :placeholder="$t('page.personalSetting.login.footerPlaceholder')" class="w-200px" />
+                <NInput
+                  v-model:value="loginStyleData.loginFooterText"
+                  :placeholder="$t('page.personalSetting.login.footerPlaceholder')"
+                  class="w-200px"
+                />
               </NFormItem>
             </NGi>
             <NGi>
               <NFormItem :label="$t('page.personalSetting.login.logo')">
-                <NInput v-model:value="loginStyleData.loginLogo" :placeholder="$t('page.personalSetting.login.logoPlaceholder')" class="w-200px" />
+                <NInput
+                  v-model:value="loginStyleData.loginLogo"
+                  :placeholder="$t('page.personalSetting.login.logoPlaceholder')"
+                  class="w-200px"
+                />
                 <NImage
                   v-if="loginStyleData.loginLogoPreview"
                   :src="loginStyleData.loginLogoPreview"
                   width="40"
                   height="40"
-                  class="ml-8px border border-radius-4px"
+                  class="border-radius-4px ml-8px border"
                 />
               </NFormItem>
             </NGi>
             <NGi>
-              <NButton type="primary" @click="handleSaveLoginStyle" :loading="saving">
+              <NButton type="primary" :loading="saving" @click="handleSaveLoginStyle">
                 {{ $t('common.save') }}
               </NButton>
             </NGi>
@@ -238,13 +274,17 @@ onMounted(() => {
         <NCard :bordered="false" size="small">
           <NForm :label-width="140" :y-gap="16">
             <NFormItem :label="$t('page.personalSetting.login.bgImage')">
-              <NInput v-model:value="loginBgData.backgroundImage" :placeholder="$t('page.personalSetting.login.bgImagePlaceholder')" class="w-400px" />
+              <NInput
+                v-model:value="loginBgData.backgroundImage"
+                :placeholder="$t('page.personalSetting.login.bgImagePlaceholder')"
+                class="w-400px"
+              />
               <NImage
                 v-if="loginBgData.backgroundImagePreview"
                 :src="loginBgData.backgroundImagePreview"
                 width="60"
                 height="40"
-                class="ml-8px border border-radius-4px"
+                class="border-radius-4px ml-8px border"
               />
             </NFormItem>
             <NFormItem :label="$t('page.personalSetting.login.bgRepeat')">
@@ -271,7 +311,7 @@ onMounted(() => {
               />
             </NFormItem>
             <NFormItem>
-              <NButton type="primary" @click="handleSaveLoginStyle" :loading="saving">
+              <NButton type="primary" :loading="saving" @click="handleSaveLoginStyle">
                 {{ $t('common.save') }}
               </NButton>
             </NFormItem>
@@ -292,7 +332,7 @@ onMounted(() => {
                 :src="companyData.companyLogoPreview"
                 width="40"
                 height="40"
-                class="ml-8px border border-radius-4px"
+                class="border-radius-4px ml-8px border"
               />
             </NFormItem>
             <NFormItem :label="$t('page.personalSetting.login.companyWebsite')">
@@ -302,7 +342,7 @@ onMounted(() => {
               <NInput v-model:value="companyData.companyDesc" type="textarea" :rows="3" class="w-400px" />
             </NFormItem>
             <NFormItem>
-              <NButton type="primary" @click="handleSaveCompany" :loading="saving">
+              <NButton type="primary" :loading="saving" @click="handleSaveCompany">
                 {{ $t('common.save') }}
               </NButton>
             </NFormItem>

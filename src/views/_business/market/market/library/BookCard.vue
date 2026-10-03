@@ -1,50 +1,5 @@
-<template>
-  <div :class="['book-card', { compact }]" @click="$emit('click')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-    <div class="card-cover">
-      <img :src="book.coverImage || '/placeholder-book.png'" :alt="book.bookName" />
-      <div class="cover-overlay">
-        <n-button type="primary" size="small" @click.stop="$emit('read', book)">
-          立即阅读
-        </n-button>
-      </div>
-      <div class="cover-badge" v-if="book.isNew">新书</div>
-      <div class="cover-rank" v-if="rank">{{ rank }}</div>
-    </div>
-    <div class="card-info">
-      <h3 class="book-title">{{ book.bookName }}</h3>
-      <p class="book-author">{{ book.author || '未知作者' }}</p>
-      <div class="book-rating" v-if="!compact">
-        <n-rate :value="book.rating || 0" readonly size="small" />
-        <span class="rating-value">{{ formatRating(book.rating) }}</span>
-      </div>
-      <div class="book-stats" v-if="!compact">
-        <span class="stat-item">
-          <n-icon aria-hidden="true"><EyeIcon /></n-icon>
-          {{ formatCount(book.readCount) }}
-        </span>
-        <span class="stat-item">
-          <n-icon aria-hidden="true"><HeartIcon /></n-icon>
-          {{ formatCount(book.favoriteCount) }}
-        </span>
-      </div>
-      <div class="book-tags" v-if="!compact && book.categoryName">
-        <n-tag size="small" type="info">{{ book.categoryName }}</n-tag>
-      </div>
-    </div>
-    <div class="card-actions" v-if="showActions">
-      <n-button size="small" @click.stop="$emit('read', book)">阅读</n-button>
-      <n-button size="small" type="primary" ghost @click.stop="$emit('favorite', book)">
-        <template #icon>
-          <n-icon aria-hidden="true"><HeartOutlineIcon /></n-icon>
-        </template>
-      </n-button>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { NIcon, NButton, NRate, NTag } from 'naive-ui';
-
+import { NButton, NIcon, NRate, NTag } from 'naive-ui';
 
 interface Book {
   id: string | number;
@@ -77,8 +32,8 @@ defineEmits(['click', 'read', 'favorite']);
 
 const formatCount = (count?: number) => {
   if (!count) return '0';
-  if (count >= 10000) return (count / 10000).toFixed(1) + 'w';
-  if (count >= 1000) return (count / 1000).toFixed(1) + 'k';
+  if (count >= 10000) return `${(count / 10000).toFixed(1)}w`;
+  if (count >= 1000) return `${(count / 1000).toFixed(1)}k`;
   return count.toString();
 };
 
@@ -87,13 +42,69 @@ const formatRating = (rating?: number) => {
 };
 </script>
 
+<template>
+  <div
+    class="book-card"
+    :class="[{ compact }]"
+    role="button"
+    tabindex="0"
+    @click="$emit('click')"
+    @keydown.enter.prevent="$event.currentTarget?.click()"
+    @keydown.space.prevent="$event.currentTarget?.click()"
+  >
+    <div class="card-cover">
+      <img :src="book.coverImage || '/placeholder-book.png'" :alt="book.bookName" />
+      <div class="cover-overlay">
+        <NButton type="primary" size="small" @click.stop="$emit('read', book)">立即阅读</NButton>
+      </div>
+      <div v-if="book.isNew" class="cover-badge">新书</div>
+      <div v-if="rank" class="cover-rank">{{ rank }}</div>
+    </div>
+    <div class="card-info">
+      <h3 class="book-title">{{ book.bookName }}</h3>
+      <p class="book-author">{{ book.author || '未知作者' }}</p>
+      <div v-if="!compact" class="book-rating">
+        <NRate :value="book.rating || 0" readonly size="small" />
+        <span class="rating-value">{{ formatRating(book.rating) }}</span>
+      </div>
+      <div v-if="!compact" class="book-stats">
+        <span class="stat-item">
+          <NIcon aria-hidden="true"><EyeIcon /></NIcon>
+          {{ formatCount(book.readCount) }}
+        </span>
+        <span class="stat-item">
+          <NIcon aria-hidden="true"><HeartIcon /></NIcon>
+          {{ formatCount(book.favoriteCount) }}
+        </span>
+      </div>
+      <div v-if="!compact && book.categoryName" class="book-tags">
+        <NTag size="small" type="info">{{ book.categoryName }}</NTag>
+      </div>
+    </div>
+    <div v-if="showActions" class="card-actions">
+      <NButton size="small" @click.stop="$emit('read', book)">阅读</NButton>
+      <NButton size="small" type="primary" ghost @click.stop="$emit('favorite', book)">
+        <template #icon>
+          <NIcon aria-hidden="true"><HeartOutlineIcon /></NIcon>
+        </template>
+      </NButton>
+    </div>
+  </div>
+</template>
+
 <style scoped>
 .book-card {
   background: rgb(var(--container-bg-color));
   border-radius: 12px;
   overflow: hidden;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .book-card:hover {

@@ -1,7 +1,6 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import type { SelectOption } from 'naive-ui';
-
 import { useLoading } from '@sa/hooks';
 import { fetchTenantList } from '@/service/api';
 import { fetchChangeTenant, fetchClearTenant } from '@/service/api/system/tenant';
@@ -10,15 +9,15 @@ import { useTabStore } from '@/store/modules/tab';
 import { useAuthStore } from '@/store/modules/auth';
 import { useRouterPush } from '@/hooks/common/router';
 
+withDefaults(defineProps<Props>(), {
+  clearable: false
+});
+
 defineOptions({ name: 'TenantSelect' });
 
 interface Props {
   clearable?: boolean;
 }
-
-withDefaults(defineProps<Props>(), {
-  clearable: false
-});
 
 const appStore = useAppStore();
 const { userInfo } = useAuthStore();

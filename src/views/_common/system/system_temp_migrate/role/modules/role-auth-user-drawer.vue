@@ -1,19 +1,18 @@
-﻿<script setup lang="ts">
-import { computed, ref, toRaw, watch, h } from 'vue';
+<script setup lang="ts">
+import { computed, h, ref, toRaw, watch } from 'vue';
 import { NDatePicker } from 'naive-ui';
-
 import { jsonClone } from '@sa/utils';
-import {
-  
-  fetchGetUserList,
-  
-  } from '@/service/api/system';
+import { fetchGetUserList } from '@/service/api/system';
 import { useAppStore } from '@/store/modules/app';
 import { useDict } from '@/hooks/business/dict';
 import { defaultTransform, useNaivePaginatedTable, useTableOperate } from '@/hooks/common/table';
 import { arraysEqualSet } from '@/utils/common';
 import { $t } from '@/locales';
 import DictTag from '@/components/custom/dict-tag.vue';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'RoleAuthUserDrawer'
@@ -24,13 +23,9 @@ interface Props {
   rowData?: Api.System.Role | null;
 }
 
-const props = defineProps<Props>();
-
 interface Emits {
   (e: 'submitted'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const visible = defineModel<boolean>('visible', {
   default: false
@@ -234,13 +229,21 @@ function reset() {
               <NSpace class="w-full" justify="end">
                 <NButton @click="reset">
                   <template #icon>
-                    <n-icon aria-hidden="true"><i class="i-ic-round-refresh" /></n-icon>
+                    <NIcon aria-hidden="true"><i class="i-ic-round-refresh" /></NIcon>
                   </template>
                   {{ $t('common.reset') }}
                 </NButton>
-                <NButton type="primary" ghost @click="() => { getDataByPage() }">
+                <NButton
+                  type="primary"
+                  ghost
+                  @click="
+                    () => {
+                      getDataByPage();
+                    }
+                  "
+                >
                   <template #icon>
-                    <n-icon aria-hidden="true"><i class="i-ic-round-search" /></n-icon>
+                    <NIcon aria-hidden="true"><i class="i-ic-round-search" /></NIcon>
                   </template>
                   {{ $t('common.search') }}
                 </NButton>

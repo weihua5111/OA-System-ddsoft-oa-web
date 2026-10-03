@@ -4,9 +4,8 @@
  *
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ==================== Mock API ====================
 vi.mock('@/service/api/workflow', () => ({
@@ -262,10 +261,10 @@ describe('Workflow Settings DefinitionConfig - 流程分类测试', () => {
   it('应正确获取流程分类', () => {
     const getCategoryLabel = (category: string) => {
       const map: Record<string, string> = {
-        '行政类': '行政流程',
-        '财务类': '财务流程',
-        '人事类': '人事流程',
-        '业务类': '业务流程'
+        行政类: '行政流程',
+        财务类: '财务流程',
+        人事类: '人事流程',
+        业务类: '业务流程'
       };
       return map[category] || category;
     };

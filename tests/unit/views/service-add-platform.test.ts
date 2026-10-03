@@ -4,19 +4,19 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/modules/service', () => ({
   saveWorkSpecial: vi.fn(),
   updateWorkSpecial: vi.fn(),
   fetchWorkSpecialById: vi.fn(),
   fetchColumnList: vi.fn(),
-  fetchClassifyList: vi.fn(),
+  fetchClassifyList: vi.fn()
 }));
 
 describe('AddPlatform - 表单验证测试', () => {
   it('应正确验证专题名称必填', () => {
-    const validateName = (name: string) => !!name.trim();
+    const validateName = (name: string) => Boolean(name.trim());
     expect(validateName('')).toBe(false);
     expect(validateName('专题名称')).toBe(true);
   });
@@ -32,7 +32,7 @@ describe('AddPlatform - CRUD操作测试', () => {
     const formData = {
       columnName: '新专题',
       columnId: '1',
-      type: '1',
+      type: '1'
     };
 
     const result = await saveWorkSpecial(formData);
@@ -67,7 +67,7 @@ describe('AddPlatform - 表单数据初始化测试', () => {
       gradient: '',
       headBackgroundType: '0',
       headGradient: '',
-      roleButton: '[]',
+      roleButton: '[]'
     });
 
     const form = initAddForm();
@@ -84,7 +84,7 @@ describe('AddPlatform - 角色按钮管理测试', () => {
         type: '1',
         title: '',
         icon: '',
-        position: '',
+        position: ''
       });
     };
 
@@ -95,7 +95,7 @@ describe('AddPlatform - 角色按钮管理测试', () => {
   it('应正确删除角色按钮', () => {
     const roleButtonList = [
       { type: '1', title: '按钮1' },
-      { type: '2', title: '按钮2' },
+      { type: '2', title: '按钮2' }
     ];
 
     roleButtonList.splice(0, 1);
@@ -105,9 +105,7 @@ describe('AddPlatform - 角色按钮管理测试', () => {
 
 describe('AddPlatform - JSON配置序列化测试', () => {
   it('应正确序列化角色按钮配置', () => {
-    const roleButtonList = [
-      { type: '1', title: '按钮1', icon: '', position: 'leftTop' },
-    ];
+    const roleButtonList = [{ type: '1', title: '按钮1', icon: '', position: 'leftTop' }];
 
     const serialized = JSON.stringify(roleButtonList);
     expect(serialized).toContain('按钮1');
@@ -142,7 +140,7 @@ describe('AddPlatform - 头部项管理测试', () => {
       type: '1',
       title: '',
       icon: '',
-      position: '',
+      position: ''
     });
     expect(headTypeList).toHaveLength(1);
   });
@@ -153,7 +151,7 @@ describe('AddPlatform - Tab项管理测试', () => {
     const tabTypeList = [] as any[];
     tabTypeList.push({
       tabName: '新Tab',
-      tabList: [{ title: '', appList: [] }],
+      tabList: [{ title: '', appList: [] }]
     });
     expect(tabTypeList).toHaveLength(1);
     expect(tabTypeList[0].tabName).toBe('新Tab');
@@ -165,7 +163,7 @@ describe('AddPlatform - 右区项管理测试', () => {
     const rightTypeList = [] as any[];
     rightTypeList.push({
       title: '右区标题',
-      btnList: [],
+      btnList: []
     });
     expect(rightTypeList).toHaveLength(1);
     expect(rightTypeList[0].title).toBe('右区标题');
@@ -193,7 +191,7 @@ describe('AddPlatform - 提交数据构建测试', () => {
       headType: [],
       tabType: [],
       rightType: [],
-      roleButton: [],
+      roleButton: []
     };
 
     const submitData = {
@@ -201,7 +199,7 @@ describe('AddPlatform - 提交数据构建测试', () => {
       headType: JSON.stringify(formData.headType),
       tabType: JSON.stringify(formData.tabType),
       rightType: JSON.stringify(formData.rightType),
-      roleButton: JSON.stringify(formData.roleButton),
+      roleButton: JSON.stringify(formData.roleButton)
     };
 
     expect(submitData.headType).toBe('[]');
@@ -213,7 +211,7 @@ describe('AddPlatform - 选项配置测试', () => {
   it('应正确定义应用类型选项', () => {
     const appTypeOptions = [
       { label: '按钮', value: '1' },
-      { label: '应用', value: '2' },
+      { label: '应用', value: '2' }
     ];
 
     expect(appTypeOptions).toHaveLength(2);
@@ -224,7 +222,7 @@ describe('AddPlatform - 选项配置测试', () => {
     const getTypeLabel = (value: string) => {
       const options: Record<string, string> = {
         '1': '按钮',
-        '2': '应用',
+        '2': '应用'
       };
       return options[value] || '';
     };

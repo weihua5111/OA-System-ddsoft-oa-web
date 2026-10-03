@@ -2,17 +2,16 @@
 /**
  * 打卡签到视图
  * j前端参考: checkingIn.vue
- * 
+ *
  * 功能说明：
  * 1. 上班/下班打卡
  * 2. 打卡记录查询
  */
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
-import { NCard, NButton, NIcon, NTag, NSteps, NStep, useMessage } from 'naive-ui';
-
-import { fetchCheckInList, addCheckIn } from '@/service/api/project';
-import type { CheckInRecord } from '@/types/api/project';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { NButton, NCard, NIcon, NStep, NSteps, NTag, useMessage } from 'naive-ui';
+import { addCheckIn, fetchCheckInList } from '@/service/api/project';
 import { getLocale } from '@/utils/format';
+import type { CheckInRecord } from '@/types/api/project';
 
 const message = useMessage();
 const currentTime = ref(new Date());
@@ -57,7 +56,7 @@ async function handleCheckIn() {
     message.warning('今日已上班打卡');
     return;
   }
-  
+
   try {
     await addCheckIn({ type: '1' });
     message.success('上班打卡成功');
@@ -72,7 +71,7 @@ async function handleCheckOut() {
     message.warning('今日已下班打卡');
     return;
   }
-  
+
   try {
     await addCheckIn({ type: '2' });
     message.success('下班打卡成功');
@@ -103,32 +102,42 @@ onBeforeUnmount(() => {
       <p>{{ new Date().toLocaleDateString(getLocale()) }}</p>
     </div>
 
-    <NCard :bordered="false" style="border-radius: 12px; margin-top: 16px;">
+    <NCard :bordered="false" style="border-radius: 12px; margin-top: 16px">
       <div class="checkin-content">
         <div class="clock-section">
           <div class="clock-display">{{ attendanceTime }}</div>
-          
+
           <div class="checkin-buttons">
-            <div 
-              :class="['checkin-btn', { active: checkInFlag === 1 }]"
+            <div
+              class="checkin-btn"
+              :class="[{ active: checkInFlag === 1 }]"
+              role="button"
+              tabindex="0"
               @click="handleCheckIn"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="btn-icon">
                 <NIcon :component="CheckmarkOutline" :size="32" aria-hidden="true" />
               </div>
               <div class="btn-text">上班打卡</div>
-              <div class="btn-time" v-if="checkInTime">{{ checkInTime }}</div>
+              <div v-if="checkInTime" class="btn-time">{{ checkInTime }}</div>
             </div>
-            
-            <div 
-              :class="['checkin-btn', 'closing', { active: checkOutFlag === 1 }]"
+
+            <div
+              class="checkin-btn closing"
+              :class="[{ active: checkOutFlag === 1 }]"
+              role="button"
+              tabindex="0"
               @click="handleCheckOut"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="btn-icon">
                 <NIcon :component="CheckmarkOutline" :size="32" aria-hidden="true" />
               </div>
               <div class="btn-text">下班打卡</div>
-              <div class="btn-time" v-if="checkOutTime">{{ checkOutTime }}</div>
+              <div v-if="checkOutTime" class="btn-time">{{ checkOutTime }}</div>
             </div>
           </div>
         </div>
@@ -208,7 +217,13 @@ onBeforeUnmount(() => {
   background: var(--hover-bg-color);
   border-radius: 16px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   text-align: center;
 }
 

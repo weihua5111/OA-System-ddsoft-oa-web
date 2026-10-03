@@ -293,13 +293,7 @@ function onToastMsg(eventIndex: number, actionIndex: number, event: Event) {
 }
 
 /** params 字符串字段（如 setVariableMode.modeId）。20260923-chenweihua */
-function onParamStr(
-  eventIndex: number,
-  actionIndex: number,
-  key: string,
-  event: Event,
-  label: string
-) {
+function onParamStr(eventIndex: number, actionIndex: number, key: string, event: Event, label: string) {
   const value = (event.target as HTMLInputElement).value.trim();
   const next = cloneEvents();
   const act = next[eventIndex]?.actions[actionIndex];

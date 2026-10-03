@@ -11,12 +11,38 @@
  * 步骤列表从父组件传入（而不是内部 mock），与 LedgerConfig.vue 保持一致
  */
 import { defineOptions } from 'vue';
-import { ref, computed, watch } from 'vue';
-import { NCard, NModal, NForm, NFormItem, NInput, NButton, NSelect, NTag, NSpace, NGrid, NGi, NAlert, NEmpty, useMessage } from 'naive-ui';
-
+import { computed, ref, watch } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NModal,
+  NSelect,
+  NSpace,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import { fetchFormFieldList, fetchStepFormList } from '@/service/api/workflow';
 import Icon from '@/components/common/Icon.vue';
-import type { AttachTag, TagType, StepInfo } from '../types';
-import { fetchStepFormList, fetchFormFieldList } from '@/service/api/workflow';
+import type { AttachTag, StepInfo, TagType } from '../types';
+
+const props = withDefaults(defineProps<Props>(), {
+  procDefId: '',
+  stepId: '',
+  modelId: '',
+  stepList: () => [],
+  attachStorageConfig: () => ({})
+});
+
+const emit = defineEmits<{
+  (e: 'update:attachStorageConfig', value: any): void;
+}>();
 
 defineOptions({ name: 'AttachStorageConfig' });
 
@@ -35,18 +61,6 @@ interface Props {
     chooseTag?: { name?: string; config?: AttachTag[] };
   };
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  procDefId: '',
-  stepId: '',
-  modelId: '',
-  stepList: () => [],
-  attachStorageConfig: () => ({})
-});
-
-const emit = defineEmits<{
-  (e: 'update:attachStorageConfig', value: any): void;
-}>();
 
 const message = useMessage();
 
@@ -128,7 +142,7 @@ const currentTagList = computed(() => {
 
 watch(
   () => props.attachStorageConfig,
-  (newVal) => {
+  newVal => {
     if (newVal) {
       storageTagList.value = newVal.storageTag?.config || [];
       chooseTagList.value = newVal.chooseTag?.config || [];
@@ -140,7 +154,7 @@ watch(
 /** 步骤列表监听 */
 watch(
   () => props.stepList,
-  (newList) => {
+  newList => {
     if (newList && newList.length > 0) {
       curFlowStepList.value = [...newList];
     }
@@ -373,7 +387,12 @@ function handleSave() {
                 v-for="(tag, index) in storageTagList"
                 :key="tag.key + index"
                 closable
-                @close="() => { storageTagList.splice(index, 1); syncToParent(); }"
+                @close="
+                  () => {
+                    storageTagList.splice(index, 1);
+                    syncToParent();
+                  }
+                "
               >
                 {{ tag.key === 'fixedVal' ? tag.value : `[${tag.value}]` }}
               </NTag>
@@ -400,7 +419,12 @@ function handleSave() {
                 v-for="(tag, index) in chooseTagList"
                 :key="tag.key + index"
                 closable
-                @close="() => { chooseTagList.splice(index, 1); syncToParent(); }"
+                @close="
+                  () => {
+                    chooseTagList.splice(index, 1);
+                    syncToParent();
+                  }
+                "
               >
                 {{ tag.key === 'fixedVal' ? tag.value : `[${tag.value}]` }}
               </NTag>
@@ -432,20 +456,12 @@ function handleSave() {
       <NForm label-placement="left" :label-width="100">
         <!-- 标签类型 -->
         <NFormItem label="标签类型">
-          <NSelect
-            v-model:value="valType"
-            :options="tagTypeOptions"
-            style="width: 200px"
-          />
+          <NSelect v-model:value="valType" :options="tagTypeOptions" style="width: 200px" />
         </NFormItem>
 
         <!-- 固定值 -->
         <NFormItem v-if="valType === 'fixedVal'" label="固定值">
-          <NInput
-            v-model:value="fixedVal"
-            placeholder="输入固定值标签"
-            style="width: 300px"
-          />
+          <NInput v-model:value="fixedVal" placeholder="输入固定值标签" style="width: 300px" />
         </NFormItem>
 
         <!-- 组件标签 -->
@@ -500,12 +516,7 @@ function handleSave() {
         <NFormItem label="已有标签">
           <div class="modal-tag-list">
             <div v-if="currentTagList.length > 0" class="tag-list">
-              <NTag
-                v-for="(tag, index) in currentTagList"
-                :key="tag.key + index"
-                closable
-                @close="deleteTag(index)"
-              >
+              <NTag v-for="(tag, index) in currentTagList" :key="tag.key + index" closable @close="deleteTag(index)">
                 {{ tag.key === 'fixedVal' ? tag.value : `[${tag.value}]` }}
               </NTag>
             </div>

@@ -4,10 +4,10 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
-  fetchCreateGroup: vi.fn(),
+  fetchCreateGroup: vi.fn()
 }));
 
 describe('CreateGroup - 组件初始化测试', () => {
@@ -19,7 +19,7 @@ describe('CreateGroup - 组件初始化测试', () => {
     const groupData = {
       name: '',
       description: '',
-      members: [] as string[],
+      members: [] as string[]
     };
     expect(groupData.members).toHaveLength(0);
   });

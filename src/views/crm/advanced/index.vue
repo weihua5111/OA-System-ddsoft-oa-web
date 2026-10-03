@@ -5,12 +5,27 @@
  * @date 2026-04-22
  */
 import { defineOptions } from 'vue';
-import { ref, computed } from 'vue';
-import { NCard, NGrid, NGridItem, NStatistic, NProgress, NTag, NEmpty, NScrollbar, NIcon, NButton, NSpace, NDataTable, NCollapse, NCollapseItem, NInputNumber, useMessage } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
+import { computed, ref } from 'vue';
 import { h } from 'vue';
+import {
+  NButton,
+  NCard,
+  NCollapse,
+  NCollapseItem,
+  NDataTable,
+  NEmpty,
+  NGrid,
+  NGridItem,
+  NIcon,
+  NInputNumber,
+  NProgress,
+  NScrollbar,
+  NSpace,
+  NStatistic,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
 import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CrmAdvanced' });
@@ -130,12 +145,12 @@ const rfmSegments = ref<RfmSegment[]>([
 ]);
 
 const rfmSegmentColors: Record<string, { bg: string; text: string; border: string }> = {
-  '重要价值客户': { bg: '#fef3c7', text: '#d97706', border: '#fbbf24' },
-  '重要保持客户': { bg: '#dbeafe', text: '#2563eb', border: '#3b82f6' },
-  '重要发展客户': { bg: '#dcfce7', text: '#16a34a', border: '#22c55e' },
-  '重要挽留客户': { bg: '#fee2e2', text: '#dc2626', border: '#ef4444' },
-  '一般价值客户': { bg: '#f3e8ff', text: '#9333ea', border: '#a855f7' },
-  '一般客户': { bg: '#f1f5f9', text: '#64748b', border: '#94a3b8' }
+  重要价值客户: { bg: '#fef3c7', text: '#d97706', border: '#fbbf24' },
+  重要保持客户: { bg: '#dbeafe', text: '#2563eb', border: '#3b82f6' },
+  重要发展客户: { bg: '#dcfce7', text: '#16a34a', border: '#22c55e' },
+  重要挽留客户: { bg: '#fee2e2', text: '#dc2626', border: '#ef4444' },
+  一般价值客户: { bg: '#f3e8ff', text: '#9333ea', border: '#a855f7' },
+  一般客户: { bg: '#f1f5f9', text: '#64748b', border: '#94a3b8' }
 };
 
 const rfmColumns: DataTableColumns<RfmSegment> = [
@@ -143,50 +158,54 @@ const rfmColumns: DataTableColumns<RfmSegment> = [
     title: '客户分群',
     key: 'segmentName',
     width: 140,
-    render: (row) => {
+    render: row => {
       const colors = rfmSegmentColors[row.segmentName] || rfmSegmentColors['一般客户'];
-      return h(NTag, {
-        size: 'small',
-        bordered: false,
-        style: {
-          backgroundColor: colors.bg,
-          color: colors.text,
-          borderWidth: '1px',
-          borderStyle: 'solid',
-          borderColor: colors.border
-        }
-      }, { default: () => row.segmentName });
+      return h(
+        NTag,
+        {
+          size: 'small',
+          bordered: false,
+          style: {
+            backgroundColor: colors.bg,
+            color: colors.text,
+            borderWidth: '1px',
+            borderStyle: 'solid',
+            borderColor: colors.border
+          }
+        },
+        { default: () => row.segmentName }
+      );
     }
   },
   {
     title: '客户数',
     key: 'customerCount',
     width: 100,
-    render: (row) => h('span', { style: { fontWeight: 600 } }, row.customerCount + '人')
+    render: row => h('span', { style: { fontWeight: 600 } }, `${row.customerCount}人`)
   },
   {
     title: '占比',
     key: 'percentage',
     width: 100,
-    render: (row) => h('span', { style: { color: '#6b7280' } }, row.percentage + '%')
+    render: row => h('span', { style: { color: '#6b7280' } }, `${row.percentage}%`)
   },
   {
     title: '最近购买(天)',
     key: 'avgR',
     width: 120,
-    render: (row) => h('span', {}, row.avgR.toFixed(1))
+    render: row => h('span', {}, row.avgR.toFixed(1))
   },
   {
     title: '购买频次',
     key: 'avgF',
     width: 100,
-    render: (row) => h('span', {}, row.avgF.toFixed(1))
+    render: row => h('span', {}, row.avgF.toFixed(1))
   },
   {
     title: '平均消费(元)',
     key: 'avgM',
     width: 120,
-    render: (row) => h('span', { style: { color: '#f59e0b', fontWeight: 500 } }, formatMoney(row.avgM))
+    render: row => h('span', { style: { color: '#f59e0b', fontWeight: 500 } }, formatMoney(row.avgM))
   },
   {
     title: '特征描述',
@@ -246,8 +265,8 @@ const customerSegments = ref([
 // ==================== 工具函数 ====================
 
 function formatMoney(amount: number): string {
-  if (amount >= 100000000) return (amount / 100000000).toFixed(1) + '亿';
-  if (amount >= 10000) return (amount / 10000).toFixed(1) + '万';
+  if (amount >= 100000000) return `${(amount / 100000000).toFixed(1)}亿`;
+  if (amount >= 10000) return `${(amount / 10000).toFixed(1)}万`;
   return amount.toLocaleString(getLocale());
 }
 
@@ -259,7 +278,7 @@ function getTrendBarHeight(value: number): string {
 function getFunnelWidth(index: number, total: number): string {
   const minWidth = 25;
   const maxWidth = 100;
-  const width = maxWidth - (index * (maxWidth - minWidth) / (total - 1 || 1));
+  const width = maxWidth - (index * (maxWidth - minWidth)) / (total - 1 || 1);
   return `${Math.max(width, minWidth)}%`;
 }
 
@@ -278,11 +297,11 @@ function getFunnelColor(index: number): string {
 
 <template>
   <div class="advanced-container">
-    <div class="!p-0 min-h-screen bg-gray-50">
+    <div class="min-h-screen bg-gray-50 !p-0">
       <!-- 页面标题 -->
       <div class="mb-6">
-        <h1 class="text-2xl font-bold text-gray-800">高级能力</h1>
-        <p class="text-sm text-gray-500 mt-1">CRM智能分析高级功能，数据驱动业务增长</p>
+        <h1 class="text-2xl text-gray-800 font-bold">高级能力</h1>
+        <p class="mt-1 text-sm text-gray-500">CRM智能分析高级功能，数据驱动业务增长</p>
       </div>
 
       <NGrid :cols="1" :x-gap="0" :y-gap="6">
@@ -300,40 +319,40 @@ function getFunnelColor(index: number): string {
                   :width="80"
                   color="#22c55e"
                 />
-                <span class="text-sm font-medium text-green-600">{{ salesForecast.confidenceLevel }}%</span>
+                <span class="text-sm text-green-600 font-medium">{{ salesForecast.confidenceLevel }}%</span>
               </div>
             </template>
 
             <!-- 预测金额统计卡片 -->
-            <div class="grid grid-cols-3 gap-4 mb-6">
-              <div class="bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl p-5 text-white shadow-lg">
+            <div class="grid grid-cols-3 mb-6 gap-4">
+              <div class="rounded-xl from-blue-500 to-indigo-600 bg-gradient-to-br p-5 text-white shadow-lg">
                 <p class="text-sm text-blue-100 font-medium">本月预测</p>
-                <p class="text-2xl font-bold mt-2">{{ formatMoney(salesForecast.thisMonth) }}</p>
-                <p class="text-xs text-blue-200 mt-1">同比 +15.3%</p>
+                <p class="mt-2 text-2xl font-bold">{{ formatMoney(salesForecast.thisMonth) }}</p>
+                <p class="mt-1 text-xs text-blue-200">同比 +15.3%</p>
               </div>
-              <div class="bg-gradient-to-br from-purple-500 to-pink-600 rounded-xl p-5 text-white shadow-lg">
+              <div class="rounded-xl from-purple-500 to-pink-600 bg-gradient-to-br p-5 text-white shadow-lg">
                 <p class="text-sm text-purple-100 font-medium">本季度预测</p>
-                <p class="text-2xl font-bold mt-2">{{ formatMoney(salesForecast.thisQuarter) }}</p>
-                <p class="text-xs text-purple-200 mt-1">同比 +22.8%</p>
+                <p class="mt-2 text-2xl font-bold">{{ formatMoney(salesForecast.thisQuarter) }}</p>
+                <p class="mt-1 text-xs text-purple-200">同比 +22.8%</p>
               </div>
-              <div class="bg-gradient-to-br from-amber-500 to-orange-600 rounded-xl p-5 text-white shadow-lg">
+              <div class="rounded-xl from-amber-500 to-orange-600 bg-gradient-to-br p-5 text-white shadow-lg">
                 <p class="text-sm text-amber-100 font-medium">本年预测</p>
-                <p class="text-2xl font-bold mt-2">{{ formatMoney(salesForecast.thisYear) }}</p>
-                <p class="text-xs text-amber-200 mt-1">同比 +18.6%</p>
+                <p class="mt-2 text-2xl font-bold">{{ formatMoney(salesForecast.thisYear) }}</p>
+                <p class="mt-1 text-xs text-amber-200">同比 +18.6%</p>
               </div>
             </div>
 
             <!-- 趋势图区域 -->
-            <div class="bg-gray-50 rounded-xl p-4">
-              <p class="text-sm font-medium text-gray-700 mb-4">月度成交额趋势（万元）</p>
-              <div class="flex items-end justify-between gap-2 h-40 px-2">
+            <div class="rounded-xl bg-gray-50 p-4">
+              <p class="mb-4 text-sm text-gray-700 font-medium">月度成交额趋势（万元）</p>
+              <div class="h-40 flex items-end justify-between gap-2 px-2">
                 <div
                   v-for="(item, index) in salesForecast.trend"
                   :key="index"
-                  class="flex-1 flex flex-col items-center"
+                  class="flex flex-col flex-1 items-center"
                 >
                   <div
-                    class="w-full bg-gradient-to-t rounded-t transition-all duration-300 hover:opacity-80"
+                    class="w-full rounded-t bg-gradient-to-t transition-all duration-300 hover:opacity-80"
                     :class="[
                       index === salesForecast.trend.length - 1
                         ? 'from-orange-500 to-amber-400'
@@ -341,7 +360,7 @@ function getFunnelColor(index: number): string {
                     ]"
                     :style="{ height: getTrendBarHeight(item.value) }"
                   ></div>
-                  <span class="text-xs text-gray-500 mt-2">{{ item.month }}</span>
+                  <span class="mt-2 text-xs text-gray-500">{{ item.month }}</span>
                 </div>
               </div>
             </div>
@@ -355,14 +374,10 @@ function getFunnelColor(index: number): string {
             <NGridItem>
               <NCard title="漏斗诊断" :bordered="false" size="small">
                 <div class="space-y-3">
-                  <div
-                    v-for="(item, index) in funnelDiagnosis"
-                    :key="item.stage"
-                    class="relative"
-                  >
+                  <div v-for="(item, index) in funnelDiagnosis" :key="item.stage" class="relative">
                     <!-- 阶段信息 -->
-                    <div class="flex items-center gap-3 mb-1">
-                      <span class="text-sm font-medium text-gray-700 w-20">{{ item.stageName }}</span>
+                    <div class="mb-1 flex items-center gap-3">
+                      <span class="w-20 text-sm text-gray-700 font-medium">{{ item.stageName }}</span>
                       <span class="text-sm text-gray-500">{{ item.count }}个</span>
                       <span v-if="item.amount > 0" class="text-sm text-orange-500 font-medium">
                         {{ formatMoney(item.amount) }}
@@ -378,10 +393,7 @@ function getFunnelColor(index: number): string {
                       ></div>
 
                       <!-- 转化率标签 -->
-                      <div
-                        v-if="index > 0"
-                        class="absolute -top-6 right-0 flex items-center gap-1 text-xs"
-                      >
+                      <div v-if="index > 0" class="absolute right-0 flex items-center gap-1 text-xs -top-6">
                         <span class="text-green-600 font-medium">↓{{ item.conversionRate }}%</span>
                         <span class="text-gray-400">转化</span>
                       </div>
@@ -389,11 +401,16 @@ function getFunnelColor(index: number): string {
                   </div>
 
                   <!-- 总体转化率 -->
-                  <div class="mt-6 pt-4 border-t border-gray-100">
-                    <div class="flex justify-between items-center">
+                  <div class="mt-6 border-t border-gray-100 pt-4">
+                    <div class="flex items-center justify-between">
                       <span class="text-sm text-gray-600">总体转化率</span>
-                      <span class="text-lg font-bold text-green-600">
-                        {{ formatConversionRate(funnelDiagnosis[funnelDiagnosis.length - 1].count, funnelDiagnosis[0].count) }}%
+                      <span class="text-lg text-green-600 font-bold">
+                        {{
+                          formatConversionRate(
+                            funnelDiagnosis[funnelDiagnosis.length - 1].count,
+                            funnelDiagnosis[0].count
+                          )
+                        }}%
                       </span>
                     </div>
                     <NProgress
@@ -413,19 +430,15 @@ function getFunnelColor(index: number): string {
             <NGridItem>
               <NCard title="客户分群" :bordered="false" size="small">
                 <div class="space-y-4">
-                  <div
-                    v-for="segment in customerSegments"
-                    :key="segment.name"
-                    class="relative"
-                  >
-                    <div class="flex justify-between items-center mb-1">
-                      <span class="text-sm font-medium text-gray-700">{{ segment.name }}</span>
+                  <div v-for="segment in customerSegments" :key="segment.name" class="relative">
+                    <div class="mb-1 flex items-center justify-between">
+                      <span class="text-sm text-gray-700 font-medium">{{ segment.name }}</span>
                       <span class="text-sm font-bold" :style="{ color: segment.color }">
                         {{ segment.count }}人
-                        <span class="text-xs font-normal text-gray-400 ml-1">({{ segment.percentage }}%)</span>
+                        <span class="ml-1 text-xs text-gray-400 font-normal">({{ segment.percentage }}%)</span>
                       </span>
                     </div>
-                    <div class="h-6 rounded-full bg-gray-100 overflow-hidden">
+                    <div class="h-6 overflow-hidden rounded-full bg-gray-100">
                       <div
                         class="h-full rounded-full bg-gradient-to-r transition-all duration-500"
                         :class="segment.gradient"
@@ -435,10 +448,10 @@ function getFunnelColor(index: number): string {
                   </div>
 
                   <!-- 汇总信息 -->
-                  <div class="mt-6 pt-4 border-t border-gray-100">
-                    <div class="flex justify-between items-center">
+                  <div class="mt-6 border-t border-gray-100 pt-4">
+                    <div class="flex items-center justify-between">
                       <span class="text-sm text-gray-600">客户总量</span>
-                      <span class="text-lg font-bold text-gray-800">
+                      <span class="text-lg text-gray-800 font-bold">
                         {{ customerSegments.reduce((sum, s) => sum + s.count, 0) }}人
                       </span>
                     </div>
@@ -454,9 +467,18 @@ function getFunnelColor(index: number): string {
           <NCard title="RFM分析" :bordered="false" size="small">
             <template #header-extra>
               <div class="flex items-center gap-4 text-xs text-gray-500">
-                <span><span class="font-medium text-gray-700">R</span> = 最近购买天数</span>
-                <span><span class="font-medium text-gray-700">F</span> = 购买频次</span>
-                <span><span class="font-medium text-gray-700">M</span> = 累计消费</span>
+                <span>
+                  <span class="text-gray-700 font-medium">R</span>
+                  = 最近购买天数
+                </span>
+                <span>
+                  <span class="text-gray-700 font-medium">F</span>
+                  = 购买频次
+                </span>
+                <span>
+                  <span class="text-gray-700 font-medium">M</span>
+                  = 累计消费
+                </span>
               </div>
             </template>
 
@@ -470,17 +492,20 @@ function getFunnelColor(index: number): string {
             />
 
             <!-- RFM说明 -->
-            <div class="mt-4 p-4 bg-blue-50 rounded-lg">
-              <p class="text-sm font-medium text-blue-800 mb-2">RFM模型说明</p>
+            <div class="mt-4 rounded-lg bg-blue-50 p-4">
+              <p class="mb-2 text-sm text-blue-800 font-medium">RFM模型说明</p>
               <div class="grid grid-cols-3 gap-4 text-xs text-blue-700">
                 <div>
-                  <span class="font-medium">R (Recency)</span>：最近一次消费距离现在的天数，越小越有价值
+                  <span class="font-medium">R (Recency)</span>
+                  ：最近一次消费距离现在的天数，越小越有价值
                 </div>
                 <div>
-                  <span class="font-medium">F (Frequency)</span>：消费频率，周期内消费次数越多越有价值
+                  <span class="font-medium">F (Frequency)</span>
+                  ：消费频率，周期内消费次数越多越有价值
                 </div>
                 <div>
-                  <span class="font-medium">M (Monetary)</span>：累计消费金额，总消费金额越高越有价值
+                  <span class="font-medium">M (Monetary)</span>
+                  ：累计消费金额，总消费金额越高越有价值
                 </div>
               </div>
             </div>
@@ -492,14 +517,7 @@ function getFunnelColor(index: number): string {
           <NCard title="公海规则配置" :bordered="false" size="small">
             <template #header-extra>
               <NSpace>
-                <NButton
-                  v-if="!isEditingRules"
-                  type="primary"
-                  size="small"
-                  @click="handleEditRules"
-                >
-                  编辑规则
-                </NButton>
+                <NButton v-if="!isEditingRules" type="primary" size="small" @click="handleEditRules">编辑规则</NButton>
                 <template v-else>
                   <NButton size="small" @click="handleCancelRules">取消</NButton>
                   <NButton type="primary" size="small" @click="handleSaveRules">保存</NButton>
@@ -508,46 +526,50 @@ function getFunnelColor(index: number): string {
             </template>
 
             <div class="grid grid-cols-4 gap-6">
-              <div class="bg-gray-50 rounded-xl p-4">
-                <div class="flex items-center gap-2 mb-3">
-                  <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
-                    <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              <div class="rounded-xl bg-gray-50 p-4">
+                <div class="mb-3 flex items-center gap-2">
+                  <div class="h-10 w-10 flex items-center justify-center rounded-full bg-blue-100">
+                    <svg class="h-5 w-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                      />
                     </svg>
                   </div>
                   <div>
-                    <p class="text-sm font-medium text-gray-700">自动回收时间</p>
+                    <p class="text-sm text-gray-700 font-medium">自动回收时间</p>
                     <p class="text-xs text-gray-400">超过天数自动释放</p>
                   </div>
                 </div>
-                <div v-if="!isEditingRules" class="text-2xl font-bold text-gray-800">
+                <div v-if="!isEditingRules" class="text-2xl text-gray-800 font-bold">
                   {{ publicPoolRules.autoRecycleDays }}
-                  <span class="text-sm font-normal text-gray-500">天</span>
+                  <span class="text-sm text-gray-500 font-normal">天</span>
                 </div>
-                <NInputNumber
-                  v-else
-                  v-model:value="publicPoolRules.autoRecycleDays"
-                  :min="1"
-                  :max="365"
-                  size="small"
-                />
+                <NInputNumber v-else v-model:value="publicPoolRules.autoRecycleDays" :min="1" :max="365" size="small" />
               </div>
 
-              <div class="bg-gray-50 rounded-xl p-4">
-                <div class="flex items-center gap-2 mb-3">
-                  <div class="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center">
-                    <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+              <div class="rounded-xl bg-gray-50 p-4">
+                <div class="mb-3 flex items-center gap-2">
+                  <div class="h-10 w-10 flex items-center justify-center rounded-full bg-purple-100">
+                    <svg class="h-5 w-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+                      />
                     </svg>
                   </div>
                   <div>
-                    <p class="text-sm font-medium text-gray-700">最大持有客户数</p>
+                    <p class="text-sm text-gray-700 font-medium">最大持有客户数</p>
                     <p class="text-xs text-gray-400">每人持有上限</p>
                   </div>
                 </div>
-                <div v-if="!isEditingRules" class="text-2xl font-bold text-gray-800">
+                <div v-if="!isEditingRules" class="text-2xl text-gray-800 font-bold">
                   {{ publicPoolRules.maxCustomerCount }}
-                  <span class="text-sm font-normal text-gray-500">个</span>
+                  <span class="text-sm text-gray-500 font-normal">个</span>
                 </div>
                 <NInputNumber
                   v-else
@@ -558,46 +580,50 @@ function getFunnelColor(index: number): string {
                 />
               </div>
 
-              <div class="bg-gray-50 rounded-xl p-4">
-                <div class="flex items-center gap-2 mb-3">
-                  <div class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center">
-                    <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              <div class="rounded-xl bg-gray-50 p-4">
+                <div class="mb-3 flex items-center gap-2">
+                  <div class="h-10 w-10 flex items-center justify-center rounded-full bg-green-100">
+                    <svg class="h-5 w-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                      />
                     </svg>
                   </div>
                   <div>
-                    <p class="text-sm font-medium text-gray-700">首次跟进时限</p>
+                    <p class="text-sm text-gray-700 font-medium">首次跟进时限</p>
                     <p class="text-xs text-gray-400">领取后需在限期内跟进</p>
                   </div>
                 </div>
-                <div v-if="!isEditingRules" class="text-2xl font-bold text-gray-800">
+                <div v-if="!isEditingRules" class="text-2xl text-gray-800 font-bold">
                   {{ publicPoolRules.firstFollowDays }}
-                  <span class="text-sm font-normal text-gray-500">天</span>
+                  <span class="text-sm text-gray-500 font-normal">天</span>
                 </div>
-                <NInputNumber
-                  v-else
-                  v-model:value="publicPoolRules.firstFollowDays"
-                  :min="1"
-                  :max="30"
-                  size="small"
-                />
+                <NInputNumber v-else v-model:value="publicPoolRules.firstFollowDays" :min="1" :max="30" size="small" />
               </div>
 
-              <div class="bg-gray-50 rounded-xl p-4">
-                <div class="flex items-center gap-2 mb-3">
-                  <div class="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center">
-                    <svg class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              <div class="rounded-xl bg-gray-50 p-4">
+                <div class="mb-3 flex items-center gap-2">
+                  <div class="h-10 w-10 flex items-center justify-center rounded-full bg-red-100">
+                    <svg class="h-5 w-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+                      />
                     </svg>
                   </div>
                   <div>
-                    <p class="text-sm font-medium text-gray-700">未跟进回收时限</p>
+                    <p class="text-sm text-gray-700 font-medium">未跟进回收时限</p>
                     <p class="text-xs text-gray-400">超过期限未跟进自动回收</p>
                   </div>
                 </div>
-                <div v-if="!isEditingRules" class="text-2xl font-bold text-gray-800">
+                <div v-if="!isEditingRules" class="text-2xl text-gray-800 font-bold">
                   {{ publicPoolRules.noFollowRecycleDays }}
-                  <span class="text-sm font-normal text-gray-500">天</span>
+                  <span class="text-sm text-gray-500 font-normal">天</span>
                 </div>
                 <NInputNumber
                   v-else
@@ -610,8 +636,8 @@ function getFunnelColor(index: number): string {
             </div>
 
             <!-- 规则说明 -->
-            <div class="mt-6 p-4 bg-amber-50 rounded-lg">
-              <p class="text-sm font-medium text-amber-800 mb-2">规则说明</p>
+            <div class="mt-6 rounded-lg bg-amber-50 p-4">
+              <p class="mb-2 text-sm text-amber-800 font-medium">规则说明</p>
               <ul class="text-xs text-amber-700 space-y-1">
                 <li>• 自动回收：销售持有客户超过设定天数未产生跟进记录，客户自动释放到公海</li>
                 <li>• 持有上限：每个销售人员最多持有的客户数量上限，超出后无法领取新客户</li>

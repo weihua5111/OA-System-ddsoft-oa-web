@@ -86,11 +86,11 @@ export function analyzeFormJson(
 
     if (_value !== undefined && _value !== null && _value !== '') {
       if (dataJsonElements.includes(`,${cType},`)) {
-        if ((cType === 'cascader' || cType === 'checkbox') && String(_value).indexOf('[') < 0) {
+        if ((cType === 'cascader' || cType === 'checkbox') && !String(_value).includes('[')) {
           _value = `[${_value}]`;
         }
         try {
-          if (String(_value).indexOf('[') < 0) {
+          if (!String(_value).includes('[')) {
             column.valueDefault = _value;
             column.value = _value;
           } else {
@@ -111,7 +111,7 @@ export function analyzeFormJson(
             _valueStr += ',';
           }
           if (isNumber(_valueArr[v])) {
-            _valueStr += parseInt(_valueArr[v]);
+            _valueStr += Number.parseInt(_valueArr[v]);
           } else {
             _valueStr += _valueArr[v];
           }
@@ -241,11 +241,11 @@ function setFlowRule(curColumn: FormColumn, _flowRuleJson: FlowRuleJson): FormCo
 export function hideUploadButton(_column: FormColumn): void {
   setTimeout(() => {
     const inputs = document.querySelectorAll('.el-upload__input');
-    inputs.forEach(el => (el as HTMLElement).style.display = 'none');
+    inputs.forEach(el => ((el as HTMLElement).style.display = 'none'));
 
     if (_column.readonly) {
       const uploads = document.querySelectorAll('.el-upload');
-      uploads.forEach(el => (el as HTMLElement).style.display = 'none');
+      uploads.forEach(el => ((el as HTMLElement).style.display = 'none'));
     }
   }, 200);
 }
@@ -300,20 +300,18 @@ export function setColumnWidgetModels(
     } else {
       _widgetModels[prop!] = valueDefault;
     }
+  } else if (cType === 'userSelector' && _column.currentUser && _userInfo) {
+    _column.selectData = [{ id: _userInfo.id, name: _userInfo.name, photo: _userInfo.photo }];
+    _widgetModels[prop!] = _userInfo.name;
+  } else if (cType === 'deptSelector' && _column.currentDept && _userInfo) {
+    _column.selectData = [{ id: _userInfo.office?.id, name: _userInfo.office?.name }];
+    _widgetModels[prop!] = _userInfo.office?.name;
+  } else if (['dynamic', 'opinion'].includes(cType || '')) {
+    _widgetModels[prop!] = [];
+  } else if (['map'].includes(cType || '')) {
+    _widgetModels[prop!] = {};
   } else {
-    if (cType === 'userSelector' && _column.currentUser && _userInfo) {
-      _column.selectData = [{ id: _userInfo.id, name: _userInfo.name, photo: _userInfo.photo }];
-      _widgetModels[prop!] = _userInfo.name;
-    } else if (cType === 'deptSelector' && _column.currentDept && _userInfo) {
-      _column.selectData = [{ id: _userInfo.office?.id, name: _userInfo.office?.name }];
-      _widgetModels[prop!] = _userInfo.office?.name;
-    } else if (['dynamic', 'opinion'].includes(cType || '')) {
-      _widgetModels[prop!] = [];
-    } else if (['map'].includes(cType || '')) {
-      _widgetModels[prop!] = {};
-    } else {
-      _widgetModels[prop!] = null;
-    }
+    _widgetModels[prop!] = null;
   }
 }
 
@@ -337,7 +335,9 @@ export function getFormColumnList(_dataJson: FormDataJson): FormColumn[] {
   if (_dataJson.column && _dataJson.column.length > 0) {
     if (_dataJson.formType === 'tabs') {
       _dataJson.column.forEach(tab => {
-        const tabOption = tab as FormColumn & { option?: { group?: Array<{ column?: FormColumn[] }>; column?: FormColumn[] } };
+        const tabOption = tab as FormColumn & {
+          option?: { group?: Array<{ column?: FormColumn[] }>; column?: FormColumn[] };
+        };
         if (tabOption.option?.group && tabOption.option.group.length > 0) {
           tabOption.option.group.forEach(g => {
             if (g.column) {
@@ -393,9 +393,9 @@ function transferDynamicAttrValue(dynamicObj: FormColumn): void {
         for (const j in valueJson) {
           const type = columns[j];
           if (type === 'checkbox') {
-            let val = valueJson[j];
+            const val = valueJson[j];
             if (val !== undefined && val !== null && val !== '') {
-              if (String(val).indexOf('[') >= 0) {
+              if (String(val).includes('[')) {
                 const newVal: string[] = [];
                 const arr = JSON.parse(String(val));
                 for (const k in arr) {
@@ -405,8 +405,8 @@ function transferDynamicAttrValue(dynamicObj: FormColumn): void {
               }
             }
           } else if (type === 'upload') {
-            let val = valueJson[j];
-            if (String(val).indexOf('[') >= 0) {
+            const val = valueJson[j];
+            if (String(val).includes('[')) {
               valueJson[j] = JSON.parse(String(val));
             }
           } else if (integerValueElements.includes(`,${type},`)) {
@@ -459,10 +459,10 @@ export function getValueDefault(componentType: string, _value: unknown): unknown
   if (dataJsonElements.includes(`,${componentType},`)) {
     try {
       let val = String(_value);
-      if ((componentType === 'cascader' || componentType === 'checkbox') && val.indexOf('[') < 0) {
+      if ((componentType === 'cascader' || componentType === 'checkbox') && !val.includes('[')) {
         val = `[${val}]`;
       }
-      if (val.indexOf('[') < 0) {
+      if (!val.includes('[')) {
         newValue = val;
       } else {
         newValue = JSON.parse(val);

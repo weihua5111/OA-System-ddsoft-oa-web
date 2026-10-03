@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { useLoading } from '@sa/hooks';
 import { fetchGetMonitorCacheInfo } from '@/service/api/monitor/cache';
@@ -653,7 +653,13 @@ onUnmounted(() => {
 .card-wrapper {
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
   border-radius: 8px;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .card-wrapper:hover {

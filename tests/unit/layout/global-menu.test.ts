@@ -2,7 +2,7 @@
  * GlobalMenu 组件测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/store/modules/app', () => ({
   useAppStore: vi.fn(() => ({
@@ -50,14 +50,14 @@ describe('GlobalMenu - 菜单组件映射测试', () => {
       'top-hybrid-sidebar-first': 'TopHybridSidebarFirst',
       'top-hybrid-header-first': 'TopHybridHeaderFirst'
     };
-    expect(menuMap['vertical']).toBe('VerticalMenu');
+    expect(menuMap.vertical).toBe('VerticalMenu');
   });
 
   it('应正确映射horizontal模式', () => {
     const menuMap = {
       horizontal: 'HorizontalMenu'
     };
-    expect(menuMap['horizontal']).toBe('HorizontalMenu');
+    expect(menuMap.horizontal).toBe('HorizontalMenu');
   });
 
   it('应正确映射top-hybrid-sidebar-first模式', () => {

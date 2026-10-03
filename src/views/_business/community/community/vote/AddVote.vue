@@ -1,202 +1,14 @@
-<template>
-  <div class="add-vote-container">
-    <n-form
-      ref="formRef"
-      :model="formData"
-      :rules="rules"
-      label-placement="top"
-      require-mark-placement="right-hanging"
-    >
-      <!-- 投票基本信息 -->
-      <n-card title="投票设置" size="small" class="mb-16">
-        <n-form-item label="投票标题" path="title">
-          <n-input
-            v-model:value="formData.title"
-            placeholder="请输入投票标题"
-            maxlength="100"
-            show-count
-          />
-        </n-form-item>
-
-        <n-form-item label="投票说明" path="explainText">
-          <n-input
-            v-model:value="formData.explainText"
-            type="textarea"
-            placeholder="请输入投票说明"
-            :rows="3"
-            maxlength="500"
-            show-count
-          />
-        </n-form-item>
-
-        <n-grid :cols="2" :x-gap="16">
-          <n-gi>
-            <n-form-item label="开始时间" path="startTime">
-              <n-date-picker
-                v-model:value="formData.startTime"
-                type="datetime"
-                placeholder="请选择开始时间"
-                style="width: 100%"
-              />
-            </n-form-item>
-          </n-gi>
-          <n-gi>
-            <n-form-item label="结束时间" path="endTime">
-              <n-date-picker
-                v-model:value="formData.endTime"
-                type="datetime"
-                placeholder="请选择结束时间"
-                style="width: 100%"
-              />
-            </n-form-item>
-          </n-gi>
-        </n-grid>
-
-        <n-grid :cols="2" :x-gap="16">
-          <n-gi>
-            <n-form-item label="是否所有人可投票" path="authAllUser">
-              <n-switch v-model:value="formData.authAllUser" />
-            </n-form-item>
-          </n-gi>
-          <n-gi>
-            <n-form-item label="每日最大投票数" path="everydayMaxNum">
-              <n-input-number
-                v-model:value="formData.everydayMaxNum"
-                :min="0"
-                :max="100"
-                placeholder="0为不限制"
-                style="width: 100%"
-              />
-            </n-form-item>
-          </n-gi>
-        </n-grid>
-
-        <n-form-item label="背景图片" path="backgroundPhoto">
-          <n-upload
-            :action="uploadUrl"
-            :headers="uploadHeaders"
-            :data="{ type: 'vote_bg' }"
-            :on-success="handleUploadSuccess"
-            :on-error="handleUploadError"
-            :max="1"
-            accept="image/*"
-            list-type="image-card"
-          >
-            <n-button size="small">
-              <template #icon>
-                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CloudUploadOutline /></NIcon></n-icon>
-              </template>
-              上传背景图
-            </n-button>
-          </n-upload>
-          <div class="upload-tip">推荐尺寸1200x220，JPG/GIF/PNG，3M以内</div>
-        </n-form-item>
-      </n-card>
-
-      <!-- 投票选项 -->
-      <n-card title="投票选项" size="small" class="mb-16">
-        <template #header-extra>
-          <n-space>
-            <n-button size="small" @click="handleAddQuestion(1)">添加单选题</n-button>
-            <n-button size="small" @click="handleAddQuestion(2)">添加多选题</n-button>
-          </n-space>
-        </template>
-
-        <div v-if="formData.items.length === 0" class="empty-tip">
-          请从上方添加投票题型
-        </div>
-
-        <div v-else>
-          <div
-            v-for="(item, index) in formData.items"
-            :key="index"
-            class="question-item"
-          >
-            <div class="question-header">
-              <span class="question-number">{{ index + 1 }}</span>
-              <span class="question-type">
-                {{ item.choiceType === 'radio' ? '单选题' : '多选题' }}
-              </span>
-              <n-space style="margin-left: auto">
-                <n-button size="tiny" @click="handleCopyQuestion(index)">复制</n-button>
-                <n-button size="tiny" type="error" @click="handleDeleteQuestion(index)">
-                  删除
-                </n-button>
-              </n-space>
-            </div>
-
-            <n-form-item label="选项标题" :path="`items.${index}.itemName`">
-              <n-input
-                v-model:value="item.itemName"
-                placeholder="请输入选项标题"
-                maxlength="200"
-              />
-            </n-form-item>
-
-            <n-form-item label="选项描述">
-              <n-input
-                v-model:value="item.itemContent"
-                type="textarea"
-                placeholder="请输入选项描述（可选）"
-                :rows="2"
-              />
-            </n-form-item>
-
-            <n-grid v-if="item.choiceType === 'checkbox'" :cols="2" :x-gap="16">
-              <n-gi>
-                <n-form-item label="最少选择数">
-                  <n-input-number
-                    v-model:value="item.minChoiceNum"
-                    :min="1"
-                    :max="item.maxChoiceNum || 99"
-                    style="width: 100%"
-                  />
-                </n-form-item>
-              </n-gi>
-              <n-gi>
-                <n-form-item label="最多选择数">
-                  <n-input-number
-                    v-model:value="item.maxChoiceNum"
-                    :min="item.minChoiceNum || 1"
-                    :max="99"
-                    style="width: 100%"
-                  />
-                </n-form-item>
-              </n-gi>
-            </n-grid>
-          </div>
-        </div>
-      </n-card>
-
-      <!-- 提交按钮 -->
-      <n-space justify="end">
-        <n-button @click="handleCancel">取消</n-button>
-        <n-button @click="handlePreview">预览</n-button>
-        <n-button type="primary" @click="handleSave(false)">保存</n-button>
-        <n-button type="primary" @click="handleSave(true)">保存并发布</n-button>
-      </n-space>
-    </n-form>
-
-    <!-- 预览弹窗 -->
-    <preview-modal ref="previewModalRef" />
-  </div>
-</template>
-
 <script setup lang="ts">
 /**
  * 新增/编辑投票页面
  * @author chenweihua
  */
-import { ref, reactive, computed, watch } from 'vue';
-import { useMessage, useDialog } from 'naive-ui';
+import { computed, reactive, ref, watch } from 'vue';
+import { useDialog, useMessage } from 'naive-ui';
 import type { FormInst, FormRules } from 'naive-ui';
-
-
-import {
-  CloudUploadOutline
-} from '@vicons/ionicons5';;;
+import { CloudUploadOutline } from '@vicons/ionicons5';
 import type { CommunityVote, CommunityVoteItem, CommunityVoteItemDTO } from '@/service/api/community/types';
-import { fetchVoteCreate, fetchVoteUpdate, fetchVotePublish } from '@/service/api/community';
+import { fetchVoteCreate, fetchVotePublish, fetchVoteUpdate } from '@/service/api/community';
 
 const props = defineProps<{
   editData?: CommunityVote | null;
@@ -212,7 +24,7 @@ const message = useMessage();
 const dialog = useDialog();
 const formRef = ref<FormInst | null>(null);
 
-const isEdit = computed(() => !!props.editData);
+const isEdit = computed(() => Boolean(props.editData));
 const uploadUrl = '/api/community/vote/upload';
 const uploadHeaders = {
   Authorization: `Bearer ${localStorage.getItem('token') || ''}`
@@ -257,7 +69,7 @@ const previewModalRef = ref<{ show: (id: number) => void } | null>(null);
 // 监听编辑数据变化
 watch(
   () => props.editData,
-  (newVal) => {
+  newVal => {
     if (newVal) {
       formData.id = newVal.id as number;
       formData.title = newVal.title;
@@ -268,7 +80,7 @@ watch(
       formData.everydayMaxNum = newVal.everydayMaxNum || 0;
       formData.backgroundPhoto = newVal.backgroundPhoto || '';
       formData.activityId = newVal.activityId as number | null;
-      formData.items = (newVal.items || []).map((item) => ({
+      formData.items = (newVal.items || []).map(item => ({
         id: item.id,
         itemName: item.itemName,
         itemContent: item.itemContent,
@@ -297,7 +109,7 @@ function handleCopyQuestion(index: number) {
   const item = formData.items[index];
   formData.items.push({
     ...item,
-    itemName: item.itemName + '（副本）'
+    itemName: `${item.itemName}（副本）`
   });
 }
 
@@ -336,7 +148,7 @@ function handleUploadError() {
 
 // 预览
 function handlePreview() {
-  formRef.value?.validate((errors) => {
+  formRef.value?.validate(errors => {
     if (errors) return;
     // 保存草稿后预览
     handleSave(false, true);
@@ -362,7 +174,7 @@ async function handleSave(isPublish: boolean, isPreview = false) {
     everydayMaxNum: formData.everydayMaxNum || 0,
     backgroundPhoto: formData.backgroundPhoto,
     activityId: formData.activityId,
-    items: formData.items.filter((item) => item.itemName.trim())
+    items: formData.items.filter(item => item.itemName.trim())
   };
 
   if (data.items.length === 0) {
@@ -402,6 +214,164 @@ function handleCancel() {
   emit('success');
 }
 </script>
+
+<template>
+  <div class="add-vote-container">
+    <NForm ref="formRef" :model="formData" :rules="rules" label-placement="top" require-mark-placement="right-hanging">
+      <!-- 投票基本信息 -->
+      <NCard title="投票设置" size="small" class="mb-16">
+        <NFormItem label="投票标题" path="title">
+          <NInput v-model:value="formData.title" placeholder="请输入投票标题" maxlength="100" show-count />
+        </NFormItem>
+
+        <NFormItem label="投票说明" path="explainText">
+          <NInput
+            v-model:value="formData.explainText"
+            type="textarea"
+            placeholder="请输入投票说明"
+            :rows="3"
+            maxlength="500"
+            show-count
+          />
+        </NFormItem>
+
+        <NGrid :cols="2" :x-gap="16">
+          <NGi>
+            <NFormItem label="开始时间" path="startTime">
+              <NDatePicker
+                v-model:value="formData.startTime"
+                type="datetime"
+                placeholder="请选择开始时间"
+                style="width: 100%"
+              />
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="结束时间" path="endTime">
+              <NDatePicker
+                v-model:value="formData.endTime"
+                type="datetime"
+                placeholder="请选择结束时间"
+                style="width: 100%"
+              />
+            </NFormItem>
+          </NGi>
+        </NGrid>
+
+        <NGrid :cols="2" :x-gap="16">
+          <NGi>
+            <NFormItem label="是否所有人可投票" path="authAllUser">
+              <NSwitch v-model:value="formData.authAllUser" />
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="每日最大投票数" path="everydayMaxNum">
+              <NInputNumber
+                v-model:value="formData.everydayMaxNum"
+                :min="0"
+                :max="100"
+                placeholder="0为不限制"
+                style="width: 100%"
+              />
+            </NFormItem>
+          </NGi>
+        </NGrid>
+
+        <NFormItem label="背景图片" path="backgroundPhoto">
+          <NUpload
+            :action="uploadUrl"
+            :headers="uploadHeaders"
+            :data="{ type: 'vote_bg' }"
+            :on-success="handleUploadSuccess"
+            :on-error="handleUploadError"
+            :max="1"
+            accept="image/*"
+            list-type="image-card"
+          >
+            <NButton size="small">
+              <template #icon>
+                <NIcon aria-hidden="true">
+                  <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
+                </NIcon>
+              </template>
+              上传背景图
+            </NButton>
+          </NUpload>
+          <div class="upload-tip">推荐尺寸1200x220，JPG/GIF/PNG，3M以内</div>
+        </NFormItem>
+      </NCard>
+
+      <!-- 投票选项 -->
+      <NCard title="投票选项" size="small" class="mb-16">
+        <template #header-extra>
+          <NSpace>
+            <NButton size="small" @click="handleAddQuestion(1)">添加单选题</NButton>
+            <NButton size="small" @click="handleAddQuestion(2)">添加多选题</NButton>
+          </NSpace>
+        </template>
+
+        <div v-if="formData.items.length === 0" class="empty-tip">请从上方添加投票题型</div>
+
+        <div v-else>
+          <div v-for="(item, index) in formData.items" :key="index" class="question-item">
+            <div class="question-header">
+              <span class="question-number">{{ index + 1 }}</span>
+              <span class="question-type">
+                {{ item.choiceType === 'radio' ? '单选题' : '多选题' }}
+              </span>
+              <NSpace style="margin-left: auto">
+                <NButton size="tiny" @click="handleCopyQuestion(index)">复制</NButton>
+                <NButton size="tiny" type="error" @click="handleDeleteQuestion(index)">删除</NButton>
+              </NSpace>
+            </div>
+
+            <NFormItem label="选项标题" :path="`items.${index}.itemName`">
+              <NInput v-model:value="item.itemName" placeholder="请输入选项标题" maxlength="200" />
+            </NFormItem>
+
+            <NFormItem label="选项描述">
+              <NInput v-model:value="item.itemContent" type="textarea" placeholder="请输入选项描述（可选）" :rows="2" />
+            </NFormItem>
+
+            <NGrid v-if="item.choiceType === 'checkbox'" :cols="2" :x-gap="16">
+              <NGi>
+                <NFormItem label="最少选择数">
+                  <NInputNumber
+                    v-model:value="item.minChoiceNum"
+                    :min="1"
+                    :max="item.maxChoiceNum || 99"
+                    style="width: 100%"
+                  />
+                </NFormItem>
+              </NGi>
+              <NGi>
+                <NFormItem label="最多选择数">
+                  <NInputNumber
+                    v-model:value="item.maxChoiceNum"
+                    :min="item.minChoiceNum || 1"
+                    :max="99"
+                    style="width: 100%"
+                  />
+                </NFormItem>
+              </NGi>
+            </NGrid>
+          </div>
+        </div>
+      </NCard>
+
+      <!-- 提交按钮 -->
+      <NSpace justify="end">
+        <NButton @click="handleCancel">取消</NButton>
+        <NButton @click="handlePreview">预览</NButton>
+        <NButton type="primary" @click="handleSave(false)">保存</NButton>
+        <NButton type="primary" @click="handleSave(true)">保存并发布</NButton>
+      </NSpace>
+    </NForm>
+
+    <!-- 预览弹窗 -->
+    <PreviewModal ref="previewModalRef" />
+  </div>
+</template>
 
 <style scoped>
 .add-vote-container {

@@ -1,12 +1,27 @@
-﻿<script setup lang="ts">
-import { reactive, ref, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NSelect, NSwitch, NButton, NSpace, NSpin, NAlert, NDataTable, NTag, NPopconfirm, NInputNumber } from 'naive-ui';
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTag
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-import { $t } from '@/locales';
 import { request } from '@/service/request';
-import UserSelector from '@/views/design/components/UserSelector/index.vue';
+import { $t } from '@/locales';
+import type UserSelector from '@/views/design/components/UserSelector/index.vue';
 
 defineOptions({
   name: 'AppConfigSetting'
@@ -42,22 +57,41 @@ const appPageList = ref<AppPageConfig[]>([]);
 const appPageColumns: DataTableColumns<AppPageConfig> = [
   { title: 'ID', key: 'id', align: 'center', width: 80 },
   { title: $t('page.personalSetting.appPage.pageTitle'), key: 'titleName', align: 'center' },
-  { title: $t('page.personalSetting.appPage.userInfo'), key: 'userinfoSwitch', align: 'center', render: (r) => r.userinfoSwitch === '1' ? '✓' : '✗' },
-  { title: $t('page.personalSetting.appPage.carousel'), key: 'carouselSwitch', align: 'center', render: (r) => r.carouselSwitch === '1' ? '✓' : '✗' },
-  { title: $t('page.personalSetting.appPage.search'), key: 'searchSwitch', align: 'center', render: (r) => r.searchSwitch === '1' ? '✓' : '✗' },
+  {
+    title: $t('page.personalSetting.appPage.userInfo'),
+    key: 'userinfoSwitch',
+    align: 'center',
+    render: r => (r.userinfoSwitch === '1' ? '✓' : '✗')
+  },
+  {
+    title: $t('page.personalSetting.appPage.carousel'),
+    key: 'carouselSwitch',
+    align: 'center',
+    render: r => (r.carouselSwitch === '1' ? '✓' : '✗')
+  },
+  {
+    title: $t('page.personalSetting.appPage.search'),
+    key: 'searchSwitch',
+    align: 'center',
+    render: r => (r.searchSwitch === '1' ? '✓' : '✗')
+  },
   {
     title: $t('common.operate'),
     key: 'actions',
     align: 'center',
     width: 120,
-    render: (row) =>
+    render: row =>
       h(NSpace, { size: 'small' }, () => [
-        h(NPopconfirm, {
-          onPositiveClick: () => deleteAppPage(row)
-        }, {
-          trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
-          default: () => $t('common.confirmDelete')
-        })
+        h(
+          NPopconfirm,
+          {
+            onPositiveClick: () => deleteAppPage(row)
+          },
+          {
+            trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
+            default: () => $t('common.confirmDelete')
+          }
+        )
       ])
   }
 ];
@@ -67,8 +101,8 @@ async function loadData() {
   try {
     const res = await request<any>({ url: '/system/appPage/list', method: 'get' });
     if (res.data) appPageList.value = res.data;
-  } catch {}
-  finally {
+  } catch {
+  } finally {
     loading.value = false;
   }
 }

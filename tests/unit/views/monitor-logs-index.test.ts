@@ -4,18 +4,18 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/monitor', () => ({
   fetchLogs: vi.fn(),
   exportLogs: vi.fn(),
-  deleteLogs: vi.fn(),
+  deleteLogs: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/monitor/logs', name: 'monitorlogs', component: { template: '<div>Logs</div>' } },
+  { path: '/monitor/logs', name: 'monitorlogs', component: { template: '<div>Logs</div>' } }
 ];
 
 const mockLogs = {
@@ -29,7 +29,7 @@ const mockLogs = {
         content: '用户张三成功登录系统',
         operator: '张三',
         ip: '192.168.1.100',
-        createTime: '2024-01-15 10:00:00',
+        createTime: '2024-01-15 10:00:00'
       },
       {
         id: '2',
@@ -38,11 +38,11 @@ const mockLogs = {
         content: '订单接口调用失败',
         operator: '系统',
         ip: '127.0.0.1',
-        createTime: '2024-01-15 09:00:00',
-      },
+        createTime: '2024-01-15 09:00:00'
+      }
     ],
-    total: 2,
-  },
+    total: 2
+  }
 };
 
 describe('Monitor Logs - 页面加载测试', () => {
@@ -66,7 +66,7 @@ describe('Monitor Logs - 页面加载测试', () => {
     const { fetchLogs } = await import('@/service/api/monitor');
     (fetchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [], total: 0 },
+      data: { list: [], total: 0 }
     });
 
     const result = await fetchLogs({});
@@ -114,7 +114,7 @@ describe('Monitor Logs - 数据格式化测试', () => {
       const map: Record<string, string> = {
         info: '信息',
         warning: '警告',
-        error: '错误',
+        error: '错误'
       };
       return map[type] || '未知';
     };
@@ -127,7 +127,7 @@ describe('Monitor Logs - 数据格式化测试', () => {
       const map: Record<string, string> = {
         info: '#409EFF',
         warning: '#E6A23C',
-        error: '#F56C6C',
+        error: '#F56C6C'
       };
       return map[type] || '#909399';
     };
@@ -138,21 +138,13 @@ describe('Monitor Logs - 数据格式化测试', () => {
 
 describe('Monitor Logs - 筛选功能测试', () => {
   it('应正确筛选错误日志', () => {
-    const logs = [
-      { type: 'info' },
-      { type: 'error' },
-      { type: 'error' },
-    ];
+    const logs = [{ type: 'info' }, { type: 'error' }, { type: 'error' }];
     const filtered = logs.filter(l => l.type === 'error');
     expect(filtered).toHaveLength(2);
   });
 
   it('应正确按时间范围筛选', () => {
-    const logs = [
-      { createTime: '2024-01-10' },
-      { createTime: '2024-01-15' },
-      { createTime: '2024-01-20' },
-    ];
+    const logs = [{ createTime: '2024-01-10' }, { createTime: '2024-01-15' }, { createTime: '2024-01-20' }];
     const startDate = new Date('2024-01-14');
     const endDate = new Date('2024-01-16');
     const filtered = logs.filter(l => {
@@ -165,11 +157,7 @@ describe('Monitor Logs - 筛选功能测试', () => {
 
 describe('Monitor Logs - 搜索功能测试', () => {
   it('应正确按关键词搜索', () => {
-    const logs = [
-      { content: '用户登录成功' },
-      { content: '订单创建失败' },
-      { content: '用户登出' },
-    ];
+    const logs = [{ content: '用户登录成功' }, { content: '订单创建失败' }, { content: '用户登出' }];
     const filtered = logs.filter(l => l.content.includes('用户'));
     expect(filtered).toHaveLength(2);
   });

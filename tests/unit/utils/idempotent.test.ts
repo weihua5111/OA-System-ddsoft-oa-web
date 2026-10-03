@@ -2,14 +2,10 @@
  * Idempotent 幂等拦截器测试
  * 测试 src/utils/idempotent.ts 中所有导出函数
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { createIdempotentInterceptor, type IdempotentConfig } from '@/utils/idempotent';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { type IdempotentConfig, createIdempotentInterceptor } from '@/utils/idempotent';
 
-function createMockConfig(
-  method: string = 'POST',
-  url: string = '/api/test',
-  data: unknown = { value: 'test' }
-) {
+function createMockConfig(method: string = 'POST', url: string = '/api/test', data: unknown = { value: 'test' }) {
   const headersMap = new Map<string, string>();
   return {
     method,

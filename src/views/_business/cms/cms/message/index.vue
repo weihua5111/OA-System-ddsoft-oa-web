@@ -1,9 +1,26 @@
 <script setup lang="ts">
 import { h, reactive, ref } from 'vue';
-import { NButton, NCard, NDataTable, NForm, NFormItem, NGrid, NInput, NModal, NPagination, NPopconfirm, NSelect, NSpace, NTag, NText, NTooltip, NEmpty, NAlert, NDivider } from 'naive-ui';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NDivider,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGrid,
+  NInput,
+  NModal,
+  NPagination,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NTag,
+  NText,
+  NTooltip
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import { useBoolean, useLoading } from '@sa/hooks';
 import {
   fetchAuditMessage,
@@ -103,10 +120,8 @@ const columns: DataTableColumns<Api.Cms.Message> = [
     width: 90,
     align: 'center',
     render: row =>
-      h(
-        NTag,
-        { type: row.replyContent ? 'success' : 'default', size: 'small' },
-        () => (row.replyContent ? '已回复' : '未回复')
+      h(NTag, { type: row.replyContent ? 'success' : 'default', size: 'small' }, () =>
+        row.replyContent ? '已回复' : '未回复'
       )
   },
   {
@@ -124,50 +139,70 @@ const columns: DataTableColumns<Api.Cms.Message> = [
       const actions = [];
       if (hasAuth('cms:message:view')) {
         actions.push(
-          h(NTooltip, null, {
-            default: () => '查看详情'
-          }, h(ButtonIcon, {
-            text: true,
-            type: 'info',
-            icon: 'material-symbols:visibility-outline',
-            onClick: () => handleView(row)
-          }))
+          h(
+            NTooltip,
+            null,
+            {
+              default: () => '查看详情'
+            },
+            h(ButtonIcon, {
+              text: true,
+              type: 'info',
+              icon: 'material-symbols:visibility-outline',
+              onClick: () => handleView(row)
+            })
+          )
         );
       }
       if (hasAuth('cms:message:reply')) {
         actions.push(
-          h(NTooltip, null, {
-            default: () => '回复'
-          }, h(ButtonIcon, {
-            text: true,
-            type: 'primary',
-            icon: 'material-symbols:chat-add-on',
-            onClick: () => handleReply(row)
-          }))
+          h(
+            NTooltip,
+            null,
+            {
+              default: () => '回复'
+            },
+            h(ButtonIcon, {
+              text: true,
+              type: 'primary',
+              icon: 'material-symbols:chat-add-on',
+              onClick: () => handleReply(row)
+            })
+          )
         );
       }
       if (hasAuth('cms:message:audit')) {
         if (row.auditStatus === '0') {
-          actions.push(
-            h(NTooltip, null, {
-              default: () => '通过'
-            }, h(ButtonIcon, {
-              text: true,
-              type: 'success',
-              icon: 'material-symbols:check-circle-outline',
-              onClick: () => handleAudit(row.id!, '1')
-            }))
+          (actions.push(
+            h(
+              NTooltip,
+              null,
+              {
+                default: () => '通过'
+              },
+              h(ButtonIcon, {
+                text: true,
+                type: 'success',
+                icon: 'material-symbols:check-circle-outline',
+                onClick: () => handleAudit(row.id!, '1')
+              })
+            )
           ),
             actions.push(
-              h(NTooltip, null, {
-                default: () => '驳回'
-              }, h(ButtonIcon, {
-                text: true,
-                type: 'error',
-                icon: 'material-symbols:cancel-outline',
-                onClick: () => handleAudit(row.id!, '2')
-              }))
-            );
+              h(
+                NTooltip,
+                null,
+                {
+                  default: () => '驳回'
+                },
+                h(ButtonIcon, {
+                  text: true,
+                  type: 'error',
+                  icon: 'material-symbols:cancel-outline',
+                  onClick: () => handleAudit(row.id!, '2')
+                })
+              )
+            ));
         }
       }
       if (hasAuth('cms:message:remove')) {
@@ -177,9 +212,14 @@ const columns: DataTableColumns<Api.Cms.Message> = [
             { onPositiveClick: () => handleDelete(row.id!) },
             {
               trigger: () =>
-                h(NTooltip, null, {
-                  default: () => $t('common.delete')
-                }, h(ButtonIcon, { text: true, type: 'error', icon: 'material-symbols:delete-outline' })),
+                h(
+                  NTooltip,
+                  null,
+                  {
+                    default: () => $t('common.delete')
+                  },
+                  h(ButtonIcon, { text: true, type: 'error', icon: 'material-symbols:delete-outline' })
+                ),
               default: () => $t('common.confirmDelete')
             }
           )
@@ -340,7 +380,7 @@ fetchData();
       </NForm>
     </NCard>
 
-    <NCard :bordered="false" size="small" class="card-wrapper flex-1 overflow-auto">
+    <NCard :bordered="false" size="small" class="flex-1 overflow-auto card-wrapper">
       <template #header>
         <NSpace align="center">
           <span>{{ $t('page.cms.message.title') || '留言列表' }}</span>
@@ -365,7 +405,7 @@ fetchData();
         :loading="loading"
         :columns="columns"
         :data="tableData"
-        :row-key="(row) => row.id"
+        :row-key="row => row.id"
         :scroll-x="1400"
       />
 
@@ -383,49 +423,54 @@ fetchData();
       </div>
     </NCard>
 
-    <NModal v-model:show="detailModalVisible" preset="card" :title="currentMessage?.title || '留言详情'" style="width: 700px">
+    <NModal
+      v-model:show="detailModalVisible"
+      preset="card"
+      :title="currentMessage?.title || '留言详情'"
+      style="width: 700px"
+    >
       <template v-if="!currentMessage">
         <NEmpty description="暂无数据" />
       </template>
       <template v-else>
-      <div>
-        <NAlert type="info" :show-icon="false" class="mb-16px">
-          <NSpace vertical>
-            <NSpace>
-              <NText strong>留言类型：</NText>
-              <NTag size="small">
-                {{ { '1': '建议', '2': '咨询', '3': '投诉', '4': '其他' }[currentMessage.messageType] || '其他' }}
-              </NTag>
+        <div>
+          <NAlert type="info" :show-icon="false" class="mb-16px">
+            <NSpace vertical>
+              <NSpace>
+                <NText strong>留言类型：</NText>
+                <NTag size="small">
+                  {{ { '1': '建议', '2': '咨询', '3': '投诉', '4': '其他' }[currentMessage.messageType] || '其他' }}
+                </NTag>
+              </NSpace>
+              <NSpace>
+                <NText strong>留言人：</NText>
+                <NText>{{ currentMessage.name }}</NText>
+                <NText depth="3">({{ currentMessage.email || currentMessage.phone || '无联系方式' }})</NText>
+              </NSpace>
+              <NSpace>
+                <NText strong>留言时间：</NText>
+                <NText depth="3">{{ currentMessage.createTime }}</NText>
+              </NSpace>
+              <NSpace>
+                <NText strong>IP地址：</NText>
+                <NText depth="3">{{ currentMessage.ip }}</NText>
+              </NSpace>
             </NSpace>
-            <NSpace>
-              <NText strong>留言人：</NText>
-              <NText>{{ currentMessage.name }}</NText>
-              <NText depth="3"> ({{ currentMessage.email || currentMessage.phone || '无联系方式' }})</NText>
-            </NSpace>
-            <NSpace>
-              <NText strong>留言时间：</NText>
-              <NText depth="3">{{ currentMessage.createTime }}</NText>
-            </NSpace>
-            <NSpace>
-              <NText strong>IP地址：</NText>
-              <NText depth="3">{{ currentMessage.ip }}</NText>
-            </NSpace>
-          </NSpace>
-        </NAlert>
+          </NAlert>
 
-        <NDivider>留言内容</NDivider>
-        <div class="message-content p-16px bg-gray-100 rounded">{{ currentMessage.content }}</div>
+          <NDivider>留言内容</NDivider>
+          <div class="message-content rounded bg-gray-100 p-16px">{{ currentMessage.content }}</div>
 
-        <NDivider>回复内容</NDivider>
-        <NInput
-          v-model:value="replyContent"
-          type="textarea"
-          :rows="4"
-          placeholder="请输入回复内容..."
-          :maxlength="500"
-          show-count
-        />
-      </div>
+          <NDivider>回复内容</NDivider>
+          <NInput
+            v-model:value="replyContent"
+            type="textarea"
+            :rows="4"
+            placeholder="请输入回复内容..."
+            :maxlength="500"
+            show-count
+          />
+        </div>
       </template>
 
       <template #footer>

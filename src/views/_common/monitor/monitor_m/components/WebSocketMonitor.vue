@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * WebSocket连接监控组件 - WebSocket Monitor
  *
@@ -11,23 +11,24 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + ECharts
  */
-import { defineOptions, ref, computed, onMounted, onUnmounted } from 'vue';
-import { NCard, NGrid, NGi, NStatistic, NTag, NButton, NSpace, NAlert, useMessage, useDialog, useNotification } from 'naive-ui';
-
+import { computed, defineOptions, onMounted, onUnmounted, ref } from 'vue';
 import {
-  RefreshOutline,
-  TrashOutline,
-  ChatbubblesOutline,
-  LinkOutline
-} from '@vicons/ionicons5';;;
+  NAlert,
+  NButton,
+  NCard,
+  NGi,
+  NGrid,
+  NSpace,
+  NStatistic,
+  NTag,
+  useDialog,
+  useMessage,
+  useNotification
+} from 'naive-ui';
+import { ChatbubblesOutline, LinkOutline, RefreshOutline, TrashOutline } from '@vicons/ionicons5';
 import type { ProjectType } from '@/service/api/monitor';
-import type { WebSocketStats, WebSocketCleanupResult } from '@/service/api/monitor/alert';
-import {
-  fetchWebSocketStats,
-  cleanupWebSocketConnections
-} from '@/service/api/monitor/alert';
-
-defineOptions({ name: 'WebSocketMonitor' });
+import type { WebSocketCleanupResult, WebSocketStats } from '@/service/api/monitor/alert';
+import { cleanupWebSocketConnections, fetchWebSocketStats } from '@/service/api/monitor/alert';
 
 const props = defineProps<{
   currentProject?: ProjectType;
@@ -37,6 +38,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   refresh: [];
 }>();
+
+defineOptions({ name: 'WebSocketMonitor' });
 
 const message = useMessage();
 const dialog = useDialog();
@@ -53,13 +56,15 @@ const wsStats = ref<WebSocketStats>({
 });
 
 // 连接历史记录
-const connectionHistory = ref<Array<{
-  timestamp: number;
-  imChat: number;
-  notification: number;
-  proxy: number;
-  total: number;
-}>>([]);
+const connectionHistory = ref<
+  Array<{
+    timestamp: number;
+    imChat: number;
+    notification: number;
+    proxy: number;
+    total: number;
+  }>
+>([]);
 
 // 图表引用
 const chartRef = ref<HTMLDivElement | null>(null);
@@ -144,9 +149,7 @@ function useMockData() {
     totalCount: 0
   };
   wsStats.value.totalCount =
-    wsStats.value.imChatCount +
-    wsStats.value.messageNotificationCount +
-    wsStats.value.proxyCount;
+    wsStats.value.imChatCount + wsStats.value.messageNotificationCount + wsStats.value.proxyCount;
   recordConnectionHistory();
   updateChart();
 }
@@ -343,13 +346,13 @@ defineExpose({
   <NCard title="WebSocket连接监控" size="small">
     <template #header-extra>
       <NSpace>
-        <NButton size="tiny" @click="handleRefresh" :loading="loading">
+        <NButton size="tiny" :loading="loading" @click="handleRefresh">
           <template #icon>
             <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
           </template>
           刷新
         </NButton>
-        <NButton size="tiny" type="error" @click="handleCleanup" :loading="cleanupLoading">
+        <NButton size="tiny" type="error" :loading="cleanupLoading" @click="handleCleanup">
           <template #icon>
             <NIcon aria-hidden="true"><TrashOutline /></NIcon>
           </template>
@@ -425,7 +428,7 @@ defineExpose({
 
     <!-- 连接趋势图 -->
     <NCard title="连接趋势（最近一小时）" size="small">
-      <div ref="chartRef" style="width: 100%; height: 250px;"></div>
+      <div ref="chartRef" style="width: 100%; height: 250px"></div>
     </NCard>
 
     <!-- 预警提示 -->

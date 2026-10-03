@@ -1,14 +1,27 @@
-/**
- * 字段摘要配置组件
- * @author chenweihua
- * 功能：配置业务/表单字段摘要，设置哪些字段需要在列表、详情等位置显示摘要
- */
+/** * 字段摘要配置组件 * @author chenweihua * 功能：配置业务/表单字段摘要，设置哪些字段需要在列表、详情等位置显示摘要 */
 <script setup lang="ts">
-import { ref, watch, computed, h } from 'vue';
-import { NModal, NCard, NDataTable, NButton, NIcon, NSpace, NText, NTag, NSwitch, NInput, NGrid, NGi, NDivider, NAlert, NEmpty, NCheckbox, NCheckboxGroup, useMessage } from 'naive-ui';
+import { computed, h, ref, watch } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NDataTable,
+  NDivider,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NSpace,
+  NSwitch,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 
 interface Props {
   visible: boolean;
@@ -46,10 +59,13 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void;
-  (e: 'confirm', data: {
-    summaryFields: string[];
-    fieldSettings: Record<string, FieldItem>;
-  }): void;
+  (
+    e: 'confirm',
+    data: {
+      summaryFields: string[];
+      fieldSettings: Record<string, FieldItem>;
+    }
+  ): void;
   (e: 'cancel'): void;
 }>();
 
@@ -99,19 +115,20 @@ const columns: DataTableColumns<FieldItem> = [
     title: '选择',
     key: 'selected',
     width: 60,
-    render: (row) => h(NSwitch, {
-      value: selectedSummaryFields.value.includes(row.id),
-      'onUpdate:value': (val: boolean) => {
-        if (val) {
-          if (!selectedSummaryFields.value.includes(row.id)) {
-            selectedSummaryFields.value.push(row.id);
+    render: row =>
+      h(NSwitch, {
+        value: selectedSummaryFields.value.includes(row.id),
+        'onUpdate:value': (val: boolean) => {
+          if (val) {
+            if (!selectedSummaryFields.value.includes(row.id)) {
+              selectedSummaryFields.value.push(row.id);
+            }
+          } else {
+            selectedSummaryFields.value = selectedSummaryFields.value.filter(id => id !== row.id);
           }
-        } else {
-          selectedSummaryFields.value = selectedSummaryFields.value.filter(id => id !== row.id);
+          updateFieldSettings(row.id);
         }
-        updateFieldSettings(row.id);
-      }
-    })
+      })
   },
   {
     title: '字段名称',
@@ -127,7 +144,7 @@ const columns: DataTableColumns<FieldItem> = [
     title: '类型',
     key: 'fieldType',
     width: 100,
-    render: (row) => {
+    render: row => {
       const type = fieldTypeMap[row.fieldType] || { label: row.fieldType, color: 'default' };
       return h(NTag, { type: type.color as any, size: 'small' }, { default: () => type.label });
     }
@@ -136,24 +153,30 @@ const columns: DataTableColumns<FieldItem> = [
     title: '摘要顺序',
     key: 'summaryOrder',
     width: 120,
-    render: (row) => {
+    render: row => {
       if (!selectedSummaryFields.value.includes(row.id)) {
         return h(NText, { depth: 3 }, { default: () => '-' });
       }
-      return h('span', {
-        style: { fontWeight: 600, color: '#667eea' }
-      }, selectedSummaryFields.value.indexOf(row.id) + 1);
+      return h(
+        'span',
+        {
+          style: { fontWeight: 600, color: '#667eea' }
+        },
+        selectedSummaryFields.value.indexOf(row.id) + 1
+      );
     }
   },
   {
     title: '显示宽度',
     key: 'summaryWidth',
     width: 120,
-    render: (row) => {
+    render: row => {
       if (!selectedSummaryFields.value.includes(row.id)) {
         return h(NText, { depth: 3 }, { default: () => '-' });
       }
-      return h('span', { style: { fontSize: '12px', color: '#86909c' } },
+      return h(
+        'span',
+        { style: { fontSize: '12px', color: '#86909c' } },
         `${fieldSettings.value[row.id]?.summaryWidth || 100}px`
       );
     }
@@ -162,26 +185,38 @@ const columns: DataTableColumns<FieldItem> = [
     title: '操作',
     key: 'actions',
     width: 120,
-    render: (row) => {
+    render: row => {
       if (!selectedSummaryFields.value.includes(row.id)) {
         return h(NText, { depth: 3 }, { default: () => '-' });
       }
-      return h(NSpace, { size: 4 }, {
-        default: () => [
-          h(NButton, {
-            size: 'tiny',
-            text: true,
-            disabled: selectedSummaryFields.value.indexOf(row.id) === 0,
-            onClick: () => moveField(row.id, -1)
-          }, { default: () => '上移' }),
-          h(NButton, {
-            size: 'tiny',
-            text: true,
-            disabled: selectedSummaryFields.value.indexOf(row.id) === selectedSummaryFields.value.length - 1,
-            onClick: () => moveField(row.id, 1)
-          }, { default: () => '下移' })
-        ]
-      });
+      return h(
+        NSpace,
+        { size: 4 },
+        {
+          default: () => [
+            h(
+              NButton,
+              {
+                size: 'tiny',
+                text: true,
+                disabled: selectedSummaryFields.value.indexOf(row.id) === 0,
+                onClick: () => moveField(row.id, -1)
+              },
+              { default: () => '上移' }
+            ),
+            h(
+              NButton,
+              {
+                size: 'tiny',
+                text: true,
+                disabled: selectedSummaryFields.value.indexOf(row.id) === selectedSummaryFields.value.length - 1,
+                onClick: () => moveField(row.id, 1)
+              },
+              { default: () => '下移' }
+            )
+          ]
+        }
+      );
     }
   }
 ];
@@ -262,25 +297,28 @@ function handleClose() {
 }
 
 // 监听visible变化，重置/加载数据
-watch(() => props.visible, (val) => {
-  if (val) {
-    // 加载字段列表
-    fieldData.value = props.fieldList.length > 0 ? props.fieldList : mockFieldList;
-    
-    // 加载已选摘要字段
-    selectedSummaryFields.value = [...props.summaryFields];
-    
-    // 初始化字段设置
-    fieldSettings.value = {};
-    fieldData.value.forEach(f => {
-      fieldSettings.value[f.id] = {
-        ...f,
-        summaryOrder: selectedSummaryFields.value.indexOf(f.id) + 1,
-        summaryWidth: 100
-      };
-    });
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      // 加载字段列表
+      fieldData.value = props.fieldList.length > 0 ? props.fieldList : mockFieldList;
+
+      // 加载已选摘要字段
+      selectedSummaryFields.value = [...props.summaryFields];
+
+      // 初始化字段设置
+      fieldSettings.value = {};
+      fieldData.value.forEach(f => {
+        fieldSettings.value[f.id] = {
+          ...f,
+          summaryOrder: selectedSummaryFields.value.indexOf(f.id) + 1,
+          summaryWidth: 100
+        };
+      });
+    }
   }
-});
+);
 
 // 摘要预览
 const summaryPreview = computed(() => {
@@ -299,7 +337,7 @@ const summaryPreview = computed(() => {
     :style="{ width: '900px' }"
     :bordered="false"
     :segmented="{ content: true, footer: true }"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="val => emit('update:visible', val)"
   >
     <template #header-extra>
       <NTag type="info">配置列表和详情页显示字段</NTag>
@@ -310,9 +348,11 @@ const summaryPreview = computed(() => {
       <NGi>
         <NAlert type="info" :show-icon="false">
           <template #header>字段摘要说明</template>
-          <div style="font-size: 12px;">
-            <NText depth="3">1. 勾选的字段将在业务列表、详情页等位置显示为摘要信息</NText><br/>
-            <NText depth="3">2. 可以拖拽调整显示顺序，序号越小显示越靠前</NText><br/>
+          <div style="font-size: 12px">
+            <NText depth="3">1. 勾选的字段将在业务列表、详情页等位置显示为摘要信息</NText>
+            <br />
+            <NText depth="3">2. 可以拖拽调整显示顺序，序号越小显示越靠前</NText>
+            <br />
             <NText depth="3">3. 建议选择3-5个关键字段作为摘要显示</NText>
           </div>
         </NAlert>
@@ -364,9 +404,7 @@ const summaryPreview = computed(() => {
         </NSpace>
         <NSpace>
           <NButton @click="handleClose">取消</NButton>
-          <NButton type="primary" :loading="loading" @click="handleConfirm">
-            保存配置
-          </NButton>
+          <NButton type="primary" :loading="loading" @click="handleConfirm">保存配置</NButton>
         </NSpace>
       </NSpace>
     </template>

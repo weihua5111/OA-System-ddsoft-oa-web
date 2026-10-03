@@ -9,9 +9,8 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + ECharts
  */
-import { defineOptions, ref, watch, onMounted, onUnmounted, computed } from 'vue';
-import { NCard, NSpin, NTag, NSpace, NGrid, NGi, NStatistic } from 'naive-ui';
-
+import { computed, defineOptions, onMounted, onUnmounted, ref, watch } from 'vue';
+import { NCard, NGi, NGrid, NSpace, NSpin, NStatistic, NTag } from 'naive-ui';
 import * as echarts from 'echarts';
 
 export interface TrendMetrics {
@@ -28,14 +27,14 @@ export interface TrendData {
   title?: string;
 }
 
-defineOptions({ name: 'TrendChart' });
-
 const props = defineProps<{
   data?: TrendData;
   loading?: boolean;
   height?: string;
   showLegend?: boolean;
 }>();
+
+defineOptions({ name: 'TrendChart' });
 
 // 默认图表高度
 const chartHeight = computed(() => props.height || '280px');
@@ -51,7 +50,7 @@ const defaultColors = [
   '#faad14', // 橙色 - CPU
   '#722ed1', // 紫色 - 连接
   '#f5222d', // 红色 - 错误
-  '#13c2c2'  // 青色 - 其他
+  '#13c2c2' // 青色 - 其他
 ];
 
 // 时间标签
@@ -148,7 +147,7 @@ function renderChart(metrics: TrendMetrics[]) {
         type: 'cross'
       },
       formatter: (params: any) => {
-        let result = params[0].name + '<br/>';
+        let result = `${params[0].name}<br/>`;
         params.forEach((item: any) => {
           const metric = metrics.find(m => m.label === item.seriesName);
           const unit = metric?.unit || '';
@@ -196,14 +195,18 @@ function getDefaultData(): TrendMetrics[] {
       value: 120,
       unit: '',
       color: '#1890ff',
-      history: Array(24).fill(0).map(() => Math.floor(Math.random() * 50) + 100)
+      history: Array(24)
+        .fill(0)
+        .map(() => Math.floor(Math.random() * 50) + 100)
     },
     {
       label: '内存(MB)',
       value: 2048,
       unit: 'MB',
       color: '#52c41a',
-      history: Array(24).fill(0).map(() => Math.floor(Math.random() * 512) + 1792)
+      history: Array(24)
+        .fill(0)
+        .map(() => Math.floor(Math.random() * 512) + 1792)
     }
   ];
 }
@@ -216,9 +219,13 @@ function handleResize() {
 }
 
 // 监听数据变化
-watch(() => props.data, () => {
-  updateChart();
-}, { deep: true });
+watch(
+  () => props.data,
+  () => {
+    updateChart();
+  },
+  { deep: true }
+);
 
 // 生命周期
 onMounted(() => {
@@ -239,13 +246,7 @@ onUnmounted(() => {
   <NCard title="资源趋势图" size="small">
     <template #header-extra>
       <NSpace :size="12">
-        <NTag
-          v-for="(metric, index) in (data?.metrics || [])"
-          :key="index"
-          type="default"
-          size="small"
-          :bordered="false"
-        >
+        <NTag v-for="(metric, index) in data?.metrics || []" :key="index" type="default" size="small" :bordered="false">
           <span :style="{ color: metric.color || defaultColors[index % defaultColors.length] }">
             {{ metric.label }}: {{ metric.value }}{{ metric.unit || '' }}
           </span>
@@ -259,5 +260,4 @@ onUnmounted(() => {
   </NCard>
 </template>
 
-<style scoped>
-</style>
+<style scoped></style>

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 性能测试模块导出
  *
  * @module performance/index
@@ -17,7 +17,7 @@ export {
   formatPerformanceReport,
   useComponentPerformanceMonitor,
   DEFAULT_THRESHOLDS,
-  DEFAULT_CONFIG,
+  DEFAULT_CONFIG
 } from './performance-monitor';
 
 // 基准测试配置导出
@@ -32,7 +32,7 @@ export {
   createBenchmark,
   runBenchmarks,
   compareBenchmarkResults,
-  formatBenchmarkComparison,
+  formatBenchmarkComparison
 } from './benchmark';
 
 // 类型重导出
@@ -49,5 +49,5 @@ export type {
   PagePerformanceResult,
   ApiPerformanceResult,
   BenchmarkConfig,
-  BenchmarkResult,
+  BenchmarkResult
 } from './types';

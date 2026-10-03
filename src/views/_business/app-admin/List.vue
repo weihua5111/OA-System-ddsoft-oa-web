@@ -1,14 +1,31 @@
 <script setup lang="ts">
-import { ref, reactive, h } from 'vue';
-import { NCard, NDataTable, NButton, NSpace, NTag, NInput, NForm, NFormItem, NPopconfirm, NModal, NAlert, NCheckbox, useMessage } from 'naive-ui';
-import type { DataTableColumns, PaginationProps } from 'naive-ui';
-
-
+import { h, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { fetchGetAppSystemList, fetchDeleteAppSystem, fetchBatchDeleteAppSystems, fetchExportAppSystemConfig } from '@/service/api/app-admin';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NCheckbox,
+  NDataTable,
+  NForm,
+  NFormItem,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSpace,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, PaginationProps } from 'naive-ui';
+import {
+  fetchBatchDeleteAppSystems,
+  fetchDeleteAppSystem,
+  fetchExportAppSystemConfig,
+  fetchGetAppSystemList
+} from '@/service/api/app-admin';
 import { $t } from '@/locales';
-import AppSystemModal from './AppSystemModal.vue';
 import SvgIcon from '@/components/custom/svg-icon.vue';
+import AppSystemModal from './AppSystemModal.vue';
 
 defineOptions({
   name: 'AppSystemList'
@@ -289,12 +306,7 @@ fetchData();
     <NCard :title="$t('page.appAdmin.systemList')" :bordered="false" size="small">
       <template #header-extra>
         <NSpace>
-          <NButton
-            v-if="batchSelectedRows.length > 0"
-            type="error"
-            size="small"
-            @click="openBatchDeleteModal"
-          >
+          <NButton v-if="batchSelectedRows.length > 0" type="error" size="small" @click="openBatchDeleteModal">
             <template #icon>
               <SvgIcon icon="material-symbols:delete-outline" />
             </template>
@@ -337,10 +349,7 @@ fetchData();
         <NAlert type="info" :show-icon="false">
           <template #header>
             <NSpace>
-              <NCheckbox
-                :checked="true"
-                @update:checked="clearBatchSelection"
-              />
+              <NCheckbox :checked="true" @update:checked="clearBatchSelection" />
               <span>{{ $t('page.appAdmin.selectedCount', { count: batchSelectedRows.length }) }}</span>
               <NButton text type="primary" size="small" @click="clearBatchSelection">
                 {{ $t('common.clear') }}
@@ -358,16 +367,12 @@ fetchData();
         :pagination="pagination"
         :row-key="(row: AppSystem) => row.id"
         :scroll-x="1100"
-        :row-class-name="() => batchSelectedRows.some(r => r.id === row?.id) ? 'selected-row' : ''"
+        :row-class-name="() => (batchSelectedRows.some(r => r.id === row?.id) ? 'selected-row' : '')"
         class="sm:h-full"
-        @update:checked-row-keys="(keys: any) => batchSelectedRows = data.filter(d => keys.includes(d.id))"
+        @update:checked-row-keys="(keys: any) => (batchSelectedRows = data.filter(d => keys.includes(d.id)))"
       />
 
-      <AppSystemModal
-        v-model:visible="modalVisible"
-        :row-data="editingData"
-        @submitted="handleModalSubmitted"
-      />
+      <AppSystemModal v-model:visible="modalVisible" :row-data="editingData" @submitted="handleModalSubmitted" />
 
       <!-- 批量删除确认弹窗 -->
       <NModal
@@ -384,13 +389,7 @@ fetchData();
           <strong>{{ $t('page.appAdmin.willDeleteSystems') }}:</strong>
         </div>
         <div class="max-h-200px overflow-auto">
-          <NTag
-            v-for="row in batchSelectedRows"
-            :key="row.id"
-            type="error"
-            size="small"
-            class="mr-8px mb-8px"
-          >
+          <NTag v-for="row in batchSelectedRows" :key="row.id" type="error" size="small" class="mb-8px mr-8px">
             {{ row.systemName }}
           </NTag>
         </div>

@@ -2,19 +2,19 @@
  * 在线表格实时协作类型测试
  * @description 测试 onlineform/collaboration-types.ts 中的类型定义
  */
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type {
-  CollaborationMessageType,
-  ChangeType,
-  OnlineUser,
   CellUpdateData,
-  CursorPosition,
-  CollaborationMessage,
-  LockInfo,
   ChangeHistory,
+  ChangeType,
+  CollaborationMessage,
+  CollaborationMessageType,
   CollaborationOptions,
   CollaborationStats,
-  RemoteCursor,
+  CursorPosition,
+  LockInfo,
+  OnlineUser,
+  RemoteCursor
 } from '@/service/api/onlineform/collaboration-types';
 
 describe('CollaborationMessageType - 协作消息类型', () => {
@@ -93,7 +93,7 @@ describe('OnlineUser - 在线用户信息', () => {
       lastActiveTime: '2024-01-01 10:00:00',
       status: 'online',
       formId: 'form-1',
-      clientIp: '192.168.1.1',
+      clientIp: '192.168.1.1'
     };
 
     expect(user.userId).toBe('user-1');
@@ -105,7 +105,7 @@ describe('OnlineUser - 在线用户信息', () => {
     const user: OnlineUser = {
       userId: 'user-1',
       userName: '李四',
-      color: '#00FF00',
+      color: '#00FF00'
     };
 
     expect(user.userId).toBe('user-1');
@@ -123,7 +123,7 @@ describe('CellUpdateData - 单元格更新数据', () => {
       color: '#FFFF00',
       sheetName: 'Sheet1',
       userId: 'user-1',
-      userName: '张三',
+      userName: '张三'
     };
 
     expect(data.row).toBe(1);
@@ -133,7 +133,7 @@ describe('CellUpdateData - 单元格更新数据', () => {
   it('should work with minimal data', () => {
     const data: CellUpdateData = {
       row: 0,
-      column: 0,
+      column: 0
     };
 
     expect(data.row).toBe(0);
@@ -150,7 +150,7 @@ describe('CursorPosition - 光标位置', () => {
       columnFocus: 15,
       color: '#FF0000',
       sheetName: 'Sheet1',
-      selectionRange: 'A1:C5',
+      selectionRange: 'A1:C5'
     };
 
     expect(position.row).toBe(5);
@@ -166,7 +166,7 @@ describe('CollaborationMessage - 协作消息', () => {
       userId: 'user-1',
       userName: '张三',
       timestamp: Date.now(),
-      data: { test: 'data' },
+      data: { test: 'data' }
     };
 
     expect(message.type).toBe('join');
@@ -179,8 +179,8 @@ describe('CollaborationMessage - 协作消息', () => {
       cellUpdate: {
         row: 1,
         column: 1,
-        newValue: 'test',
-      },
+        newValue: 'test'
+      }
     };
 
     expect(message.cellUpdate?.row).toBe(1);
@@ -191,8 +191,8 @@ describe('CollaborationMessage - 协作消息', () => {
       type: 'cursorMove',
       cursor: {
         row: 5,
-        column: 10,
-      },
+        column: 10
+      }
     };
 
     expect(message.cursor?.row).toBe(5);
@@ -203,8 +203,8 @@ describe('CollaborationMessage - 协作消息', () => {
       type: 'onlineUsers',
       onlineUsers: [
         { userId: '1', userName: '张三', color: '#FF0000' },
-        { userId: '2', userName: '李四', color: '#00FF00' },
-      ],
+        { userId: '2', userName: '李四', color: '#00FF00' }
+      ]
     };
 
     expect(message.onlineUsers).toHaveLength(2);
@@ -214,7 +214,7 @@ describe('CollaborationMessage - 协作消息', () => {
     const message: CollaborationMessage = {
       type: 'error',
       error: 'Permission denied',
-      success: false,
+      success: false
     };
 
     expect(message.error).toBe('Permission denied');
@@ -229,7 +229,7 @@ describe('LockInfo - 单元格锁信息', () => {
       column: 10,
       userId: 'user-1',
       userName: '张三',
-      color: '#FF0000',
+      color: '#FF0000'
     };
 
     expect(lock.row).toBe(5);
@@ -251,7 +251,7 @@ describe('ChangeHistory - 变更历史记录', () => {
       oldValue: '旧值',
       newValue: '新值',
       changeTime: '2024-01-01 10:00:00',
-      isConflict: false,
+      isConflict: false
     };
 
     expect(history.changeType).toBe('cellUpdate');
@@ -268,7 +268,7 @@ describe('ChangeHistory - 变更历史记录', () => {
       changeData: '{}',
       changeTime: '2024-01-01 10:00:00',
       isConflict: true,
-      conflictDesc: '数据已被其他人修改',
+      conflictDesc: '数据已被其他人修改'
     };
 
     expect(history.isConflict).toBe(true);
@@ -284,7 +284,7 @@ describe('CollaborationOptions - 协作配置选项', () => {
       heartbeatInterval: 30000,
       reconnectInterval: 5000,
       maxReconnectAttempts: 5,
-      autoConnect: true,
+      autoConnect: true
     };
 
     expect(options.formId).toBe('form-1');
@@ -294,7 +294,7 @@ describe('CollaborationOptions - 协作配置选项', () => {
 
   it('should work with minimal options', () => {
     const options: CollaborationOptions = {
-      formId: 'form-1',
+      formId: 'form-1'
     };
 
     expect(options.formId).toBe('form-1');
@@ -307,7 +307,7 @@ describe('CollaborationStats - 协作统计信息', () => {
     const stats: CollaborationStats = {
       onlineCount: 10,
       activeUserCount: 5,
-      recentChangeCount: 50,
+      recentChangeCount: 50
     };
 
     expect(stats.onlineCount).toBe(10);
@@ -325,7 +325,7 @@ describe('RemoteCursor - 远程用户光标信息', () => {
       rowFocus: 5,
       columnFocus: 15,
       color: '#FF0000',
-      sheetName: 'Sheet1',
+      sheetName: 'Sheet1'
     };
 
     expect(cursor.userId).toBe('user-1');

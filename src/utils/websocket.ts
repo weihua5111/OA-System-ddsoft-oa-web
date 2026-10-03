@@ -1,8 +1,8 @@
 import { useWebSocket } from '@vueuse/core';
-import useNoticeStore from '@/store/modules/notice';
-import { localStg } from './storage';
 import { router } from '@/router';
+import useNoticeStore from '@/store/modules/notice';
 import { getLocale } from '@/utils/format';
+import { localStg } from './storage';
 
 const IM_SOCKET_DEBUG = import.meta.env.DEV && localStorage.getItem('imSocketDebug') === '1';
 
@@ -61,7 +61,7 @@ function clearReconnectTimer() {
 function getReconnectDelay() {
   // 快速失败检测：前 3 次快速重连（1s, 2s, 4s）
   if (reconnectAttempts <= 3) {
-    return 1000 * Math.pow(2, reconnectAttempts - 1) + Math.floor(Math.random() * 500);
+    return 1000 * 2 ** (reconnectAttempts - 1) + Math.floor(Math.random() * 500);
   }
   // 后续指数退避，最大 30 秒
   const baseDelay = Math.min(30000, 1000 * 2 ** Math.min(reconnectAttempts - 3, 5));
@@ -153,7 +153,7 @@ export const initWebSocket = (url: string) => {
 
         // 抄送 / 待办 / 转交 / 加签 统一定义为"业务通知"，走同一份处理逻辑（标题文案由后端统一好）。
         const WORKFLOW_NOTICE_TYPES = new Set([
-          'workflow_todo',    // 兼容后端旧的硬编码 type（仍是 WORKFLOW_TODO 来的）
+          'workflow_todo', // 兼容后端旧的硬编码 type（仍是 WORKFLOW_TODO 来的）
           'WORKFLOW_TODO',
           'CARBON_COPY',
           'TRANSFER',
@@ -176,7 +176,8 @@ export const initWebSocket = (url: string) => {
             const text = raw.trim();
             if (!text) return fallback;
             const firstChar = text[0];
-            const looksLikeJson = (firstChar === '{' || firstChar === '[') && (text.endsWith('}') || text.endsWith(']'));
+            const looksLikeJson =
+              (firstChar === '{' || firstChar === '[') && (text.endsWith('}') || text.endsWith(']'));
             if (looksLikeJson) {
               try {
                 const inner = JSON.parse(text);
@@ -185,7 +186,11 @@ export const initWebSocket = (url: string) => {
                   if (typeof candidate === 'string' && candidate.trim() && !candidate.trim().startsWith('{')) {
                     return candidate;
                   }
-                  if (inner.type && (inner.content || inner.message) && typeof (inner.content || inner.message) === 'string') {
+                  if (
+                    inner.type &&
+                    (inner.content || inner.message) &&
+                    typeof (inner.content || inner.message) === 'string'
+                  ) {
                     // user_login / user_logout 等状态消息的友好提示
                     const stateText = (inner.content || inner.message) as string;
                     if (inner.type === 'user_login') return `用户 ${inner.userid ?? ''} 上线`;
@@ -219,15 +224,22 @@ export const initWebSocket = (url: string) => {
             STATUS_CHANGE: 'info',
             SUBSCRIPTION: 'info'
           };
-          const level = parsed.level && LEVEL_MAP[parsed.level] ? LEVEL_MAP[parsed.level] : TYPE_DEFAULT[parsed.type] || 'success';
+          const level =
+            parsed.level && LEVEL_MAP[parsed.level] ? LEVEL_MAP[parsed.level] : TYPE_DEFAULT[parsed.type] || 'success';
           const fallbackTitle =
-            parsed.type === 'CARBON_COPY' ? '流程抄送通知'
-              : parsed.type === 'URGE' ? '催办提醒'
-              : parsed.type === 'TRANSFER' ? '任务被转交给您'
-              : parsed.type === 'ADD_SIGN' ? '加签通知'
-              : parsed.type === 'STATUS_CHANGE' ? '流程状态变更'
-              : parsed.type === 'SUBSCRIPTION' ? '订阅通知'
-              : '您有一条待办';
+            parsed.type === 'CARBON_COPY'
+              ? '流程抄送通知'
+              : parsed.type === 'URGE'
+                ? '催办提醒'
+                : parsed.type === 'TRANSFER'
+                  ? '任务被转交给您'
+                  : parsed.type === 'ADD_SIGN'
+                    ? '加签通知'
+                    : parsed.type === 'STATUS_CHANGE'
+                      ? '流程状态变更'
+                      : parsed.type === 'SUBSCRIPTION'
+                        ? '订阅通知'
+                        : '您有一条待办';
           const title = parsed.title || fallbackTitle;
 
           useNoticeStore().addNotice({
@@ -249,7 +261,7 @@ export const initWebSocket = (url: string) => {
               try {
                 if (router && typeof router.push === 'function') {
                   const path = target.startsWith('/') ? target : `/${target}`;
-                  router.push(path).catch((err) => {
+                  router.push(path).catch(err => {
                     console.warn('[workflow notice] router.push failed, fallback to location.href:', err);
                     window.location.href = target;
                   });
@@ -345,10 +357,11 @@ export const initWebSocket = (url: string) => {
           console.debug('[websocket] 静默忽略 IM 状态消息:', parsedFallback);
           return;
         }
-        const fallbackText = parsedFallback?.content
-          || parsedFallback?.message
-          || parsedFallback?.msg
-          || (typeof e.data === 'string' && e.data.length <= 200 ? e.data : '您有一条新消息');
+        const fallbackText =
+          parsedFallback?.content ||
+          parsedFallback?.message ||
+          parsedFallback?.msg ||
+          (typeof e.data === 'string' && e.data.length <= 200 ? e.data : '您有一条新消息');
         useNoticeStore().addNotice({
           message: fallbackText,
           read: false,

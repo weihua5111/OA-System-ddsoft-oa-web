@@ -2,33 +2,32 @@
  * 招聘管理 API 测试
  * @description 测试 recruit.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchRecruitList,
-  fetchRecruitDetail,
-  fetchCreateRecruit,
-  fetchUpdateRecruit,
-  fetchDeleteRecruit,
-  fetchUpdateRecruitStatus,
-  fetchPublicRecruitList,
-  fetchPublicRecruitDetail,
-  fetchHotRecruitList,
-  fetchResumeList,
-  fetchResumeDetail,
-  fetchSubmitResume,
-  fetchUpdateResume,
-  fetchDeleteResume,
   fetchAuditResume,
-  fetchMyResumeList,
   fetchCancelApply,
-  fetchResumeStatistics,
-  fetchPostTypeList,
+  fetchCreateRecruit,
+  fetchDeleteRecruit,
+  fetchDeleteResume,
   fetchEducationList,
-  fetchWorkYearsList,
+  fetchHotRecruitList,
+  fetchMyResumeList,
+  fetchPostTypeList,
+  fetchPublicRecruitDetail,
+  fetchPublicRecruitList,
+  fetchRecruitDetail,
+  fetchRecruitList,
+  fetchResumeDetail,
+  fetchResumeList,
+  fetchResumeStatistics,
   fetchSalaryUnitList,
+  fetchSubmitResume,
+  fetchUpdateRecruit,
+  fetchUpdateRecruitStatus,
+  fetchUpdateResume,
+  fetchWorkYearsList
 } from '@/service/api/recruit';
 
 const BASE_URL = '/api';
@@ -271,7 +270,9 @@ describe('fetchResumeStatistics - 获取简历统计', () => {
   });
 
   it('应处理空数据', async () => {
-    mock.onGet(`${BASE_URL}/oa/recruit/resume/statistics`).reply(200, { code: 200, data: { total: 0, pending: 0, passed: 0, rejected: 0, todayApply: 0 } });
+    mock
+      .onGet(`${BASE_URL}/oa/recruit/resume/statistics`)
+      .reply(200, { code: 200, data: { total: 0, pending: 0, passed: 0, rejected: 0, todayApply: 0 } });
     const result = await fetchResumeStatistics();
     expect(result.data?.data?.total).toBe(0);
   });
@@ -279,7 +280,13 @@ describe('fetchResumeStatistics - 获取简历统计', () => {
 
 describe('fetchPostTypeList - 获取职位类型列表', () => {
   it('应正确返回职位类型列表', async () => {
-    const mockData = { code: 200, data: [{ value: 'fulltime', label: '全职' }, { value: 'parttime', label: '兼职' }] };
+    const mockData = {
+      code: 200,
+      data: [
+        { value: 'fulltime', label: '全职' },
+        { value: 'parttime', label: '兼职' }
+      ]
+    };
     mock.onGet(`${BASE_URL}/system/dict/data/type/recruit_post_type`).reply(200, mockData);
     const result = await fetchPostTypeList();
     expect(result.data?.data).toHaveLength(2);
@@ -306,7 +313,13 @@ describe('fetchWorkYearsList - 获取工作年限列表', () => {
 
 describe('fetchSalaryUnitList - 获取薪资单位列表', () => {
   it('应正确返回薪资单位列表', async () => {
-    const mockData = { code: 200, data: [{ value: 'monthly', label: '月薪' }, { value: 'yearly', label: '年薪' }] };
+    const mockData = {
+      code: 200,
+      data: [
+        { value: 'monthly', label: '月薪' },
+        { value: 'yearly', label: '年薪' }
+      ]
+    };
     mock.onGet(`${BASE_URL}/system/dict/data/type/salary_unit`).reply(200, mockData);
     const result = await fetchSalaryUnitList();
     expect(result.data?.data).toHaveLength(2);

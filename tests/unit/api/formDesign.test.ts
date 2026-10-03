@@ -2,25 +2,24 @@
  * 表单设计 API 测试
  * @description 测试 formDesign.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
+  fetchCopyForm,
+  fetchDeleteForm,
+  fetchGetFormContent,
   fetchGetFormDesignPage,
   fetchGetFormDetails,
-  fetchGetFormContent,
-  fetchSaveForm,
-  fetchUpdateForm,
-  fetchDeleteForm,
-  fetchSaveFormContent,
-  fetchPublishForm,
-  fetchUndeployForm,
-  fetchGetFormVersions,
   fetchGetFormFields,
-  fetchCopyForm,
+  fetchGetFormVersions,
   fetchGetSubclassListValue,
   fetchInstallForm,
+  fetchPublishForm,
+  fetchSaveForm,
+  fetchSaveFormContent,
+  fetchUndeployForm,
+  fetchUpdateForm
 } from '@/service/api/formDesign';
 
 const BASE_URL = '/api';
@@ -169,7 +168,15 @@ describe('fetchUndeployForm - 下线表单', () => {
 
 describe('fetchGetFormVersions - 获取表单版本历史', () => {
   it('应正确返回版本列表', async () => {
-    const mockData = { records: [{ id: 'f1', version: 2 }, { id: 'f1', version: 1 }], total: 2, pageNo: 1, pageSize: 10 };
+    const mockData = {
+      records: [
+        { id: 'f1', version: 2 },
+        { id: 'f1', version: 1 }
+      ],
+      total: 2,
+      pageNo: 1,
+      pageSize: 10
+    };
     mock.onGet(`${BASE_URL}/formdesign/f1/versions`).reply(200, mockData);
     const result = await fetchGetFormVersions({ id: 'f1' });
     expect(result.data?.data?.records).toHaveLength(2);
@@ -185,7 +192,10 @@ describe('fetchGetFormVersions - 获取表单版本历史', () => {
 
 describe('fetchGetFormFields - 获取表单字段', () => {
   it('应正确返回表单字段', async () => {
-    const mockData = [{ name: 'field1', type: 'input' }, { name: 'field2', type: 'select' }];
+    const mockData = [
+      { name: 'field1', type: 'input' },
+      { name: 'field2', type: 'select' }
+    ];
     mock.onGet(`${BASE_URL}/formdesign/f1/fields`).reply(200, mockData);
     const result = await fetchGetFormFields({ id: 'f1' });
     expect(result.data?.data).toHaveLength(2);
@@ -209,7 +219,10 @@ describe('fetchCopyForm - 复制表单', () => {
 
 describe('fetchGetSubclassListValue - 获取字典子项列表', () => {
   it('应正确返回字典子项', async () => {
-    const mockData = [{ label: '选项A', value: 'a' }, { label: '选项B', value: 'b' }];
+    const mockData = [
+      { label: '选项A', value: 'a' },
+      { label: '选项B', value: 'b' }
+    ];
     mock.onGet(`${BASE_URL}/system/dict/data`).reply(200, mockData);
     const result = await fetchGetSubclassListValue({ value: 'status_type' });
     expect(result).toBeDefined();

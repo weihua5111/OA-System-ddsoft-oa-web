@@ -3,11 +3,10 @@
  * InitiateProcess - 发起流程页面
  * @description 工作流发起流程页面，获取流程信息后跳转到表单填写页面
  */
-import { ref, onMounted } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { NSpin, NResult, NButton, NSpace } from 'naive-ui';
-
-import { fetchStartProcess, fetchDefinitionDetail } from '@/service/api/workflow';
+import { onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { NButton, NResult, NSpace, NSpin } from 'naive-ui';
+import { fetchDefinitionDetail, fetchStartProcess } from '@/service/api/workflow';
 // FlowEngine 流程模块样式 - 与j前端 100% 对齐
 import '../styles/flow-module.scss';
 
@@ -27,7 +26,7 @@ const errorInfo = ref<{ status: 'success' | 'error' | 'warning'; title: string; 
  */
 async function startProcess() {
   const procId = route.query.procId as string;
-  
+
   if (!procId) {
     errorInfo.value = {
       status: 'warning',
@@ -40,18 +39,18 @@ async function startProcess() {
 
   try {
     loading.value = true;
-    
+
     // 1. 启动流程
     const startRes = await fetchStartProcess({ procId });
-    
+
     if (startRes.code === 0) {
       // 2. 获取流程定义详情（包含步骤信息）
       const detailRes = await fetchDefinitionDetail(procId);
-      
+
       if (detailRes.code === 0) {
         const detail = detailRes.data;
         const startData = startRes.data;
-        
+
         // 跳转到表单页面
         router.push({
           name: 'StepForm',

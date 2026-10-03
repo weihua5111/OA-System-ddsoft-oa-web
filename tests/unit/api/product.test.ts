@@ -2,42 +2,41 @@
  * 商品管理 API 测试
  * @description 测试 modules/product.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchProductList,
-  fetchProductDetail,
-  saveProduct,
-  deleteProduct,
-  copyProduct,
-  fetchProductStatistics,
-  fetchPriceList,
-  fetchPriceDetail,
-  savePrice,
-  deletePrice,
+  addToCart,
+  approveRefund,
   copyPrice,
-  updatePriceState,
+  copyProduct,
+  deleteOrder,
+  deletePrice,
+  deleteProduct,
+  deleteProductCategory,
   fetchOrderList,
   fetchOrderStatistics,
-  deleteOrder,
-  addToCart,
-  settlementPay,
-  payOrder,
-  writeOffOrder,
-  refundOrder,
-  approveRefund,
-  updateOrderPrice,
+  fetchPriceDetail,
+  fetchPriceList,
   fetchPriceLog,
-  fetchTradeList,
-  fetchPurchaseRecords,
-  fetchProductCategoryTree,
-  fetchProductCategoryList,
   fetchProductCategoryDetail,
+  fetchProductCategoryList,
+  fetchProductCategoryTree,
+  fetchProductDetail,
+  fetchProductList,
+  fetchProductStatistics,
+  fetchPurchaseRecords,
+  fetchTradeList,
+  payOrder,
+  refundOrder,
+  savePrice,
+  saveProduct,
   saveProductCategory,
+  settlementPay,
+  updateOrderPrice,
+  updatePriceState,
   updateProductCategory,
-  deleteProductCategory,
+  writeOffOrder
 } from '@/service/api/modules/product';
 
 const BASE_URL = '/api';
@@ -168,7 +167,7 @@ describe('fetchOrderList - 获取订单列表', () => {
   it('should return order list', async () => {
     const mockData = {
       data: [{ id: 'order-1', totalAmount: 2999 }],
-      totalCount: 1,
+      totalCount: 1
     };
     mock.onPost(`${BASE_URL}/community/oa/order/list`).reply(200, mockData);
 
@@ -263,9 +262,7 @@ describe('updateOrderPrice - 修改订单价格', () => {
 
 describe('fetchPriceLog - 获取价格修改日志', () => {
   it('should return price log', async () => {
-    const mockData = [
-      { oldPrice: 2999, newPrice: 2499, time: '2024-01-01' },
-    ];
+    const mockData = [{ oldPrice: 2999, newPrice: 2499, time: '2024-01-01' }];
     mock.onGet(`${BASE_URL}/market/product/order/price-log`).reply(200, mockData);
 
     const result = await fetchPriceLog('order-1');
@@ -295,9 +292,7 @@ describe('fetchPurchaseRecords - 获取购买成功记录', () => {
 
 describe('fetchProductCategoryTree - 获取产品分类树', () => {
   it('should return category tree', async () => {
-    const mockData = [
-      { id: 1, name: '电子产品', children: [{ id: 2, name: '手机' }] },
-    ];
+    const mockData = [{ id: 1, name: '电子产品', children: [{ id: 2, name: '手机' }] }];
     mock.onGet(`${BASE_URL}/market/product/category/tree`).reply(200, mockData);
 
     const result = await fetchProductCategoryTree();

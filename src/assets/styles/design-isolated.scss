@@ -34,8 +34,8 @@
 }
 
 /* 防止设计器内的 Tailwind 样式泄露到主应用 */
-.design-root [class*="tw-"],
-.design-root [class*="tailwind-"] {
+.design-root [class*='tw-'],
+.design-root [class*='tailwind-'] {
   /* 设计器内部 Tailwind 样式正常生效 */
 }
 

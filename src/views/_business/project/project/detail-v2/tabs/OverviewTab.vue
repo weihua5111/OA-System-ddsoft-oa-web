@@ -3,31 +3,46 @@
  * 项目概况标签页
  * 展示项目基本信息、统计卡片、项目进度、团队成员等
  */
-import { ref, computed } from 'vue';
-import { NCard, NDescriptions, NDescriptionsItem, NProgress, NAvatar, NTag, NButton, NGrid, NGi, NSpace, NIcon, NTimeline, NTimelineItem, NDivider, useMessage } from 'naive-ui';
-
+import { computed, ref } from 'vue';
 import {
-  FlagOutline,
-  CheckmarkCircleOutline,
-  PeopleOutline,
-  DocumentTextOutline,
+  NAvatar,
+  NButton,
+  NCard,
+  NDescriptions,
+  NDescriptionsItem,
+  NDivider,
+  NGi,
+  NGrid,
+  NIcon,
+  NProgress,
+  NSpace,
+  NTag,
+  NTimeline,
+  NTimelineItem,
+  useMessage
+} from 'naive-ui';
+import {
   AlertCircleOutline,
-  WarningOutline,
   AttachOutline,
-  EyeOutline,
-  DownloadOutline,
-  CreateOutline,
-  ChatboxOutline,
-  MailOutline,
-  CalendarOutline,
   BusinessOutline,
+  CalendarOutline,
+  ChatboxOutline,
+  CheckmarkCircleOutline,
+  CreateOutline,
+  DocumentTextOutline,
+  DownloadOutline,
+  EyeOutline,
+  FlagOutline,
+  LocationOutline,
+  MailOutline,
+  PeopleOutline,
   PersonOutline,
   TimeOutline,
-  LocationOutline
+  WarningOutline
 } from '@vicons/ionicons5';
 
 // Mock数据
-import { projectInfo, statCards, memberList, wbsList, documentList } from '../mock';
+import { documentList, memberList, projectInfo, statCards, wbsList } from '../mock';
 
 const message = useMessage();
 
@@ -42,12 +57,14 @@ const members = ref(memberList);
 
 /** WBS里程碑数据 */
 const milestones = computed(() => {
-  return wbsList.filter(item => item.level === 1).map(item => ({
-    title: item.name,
-    time: item.planEnd,
-    status: item.status,
-    progress: item.progress
-  }));
+  return wbsList
+    .filter(item => item.level === 1)
+    .map(item => ({
+      title: item.name,
+      time: item.planEnd,
+      status: item.status,
+      progress: item.progress
+    }));
 });
 
 /** 项目附件 */
@@ -72,11 +89,11 @@ const quickActions = [
 
 /** 状态标签类型映射 */
 const statusTagType: Record<string, 'success' | 'info' | 'warning' | 'error' | 'default'> = {
-  '进行中': 'info',
-  '已完成': 'success',
-  '正常': 'success',
-  '未开始': 'default',
-  '延期': 'warning'
+  进行中: 'info',
+  已完成: 'success',
+  正常: 'success',
+  未开始: 'default',
+  延期: 'warning'
 };
 
 /** 统计卡片图标映射 */
@@ -273,22 +290,18 @@ function getAvatarColor(index: number): string {
                 class="avatar-item"
                 :title="member.name + ' - ' + member.role"
               >
-                <NAvatar
-                  :size="36"
-                  round
-                  :style="{ background: getAvatarColor(index) }"
-                >
+                <NAvatar :size="36" round :style="{ background: getAvatarColor(index) }">
                   {{ getInitial(member.name) }}
                 </NAvatar>
               </div>
               <div v-if="members.length > 8" class="avatar-item more">
-                <NAvatar size="36" round style="background: #f0f0f0; color: #6b7280;">
-                  +{{ members.length - 8 }}
-                </NAvatar>
+                <NAvatar size="36" round style="background: #f0f0f0; color: #6b7280">+{{ members.length - 8 }}</NAvatar>
               </div>
             </div>
             <div class="team-count">
-              共 <span class="count-num">{{ members.length }}</span> 位成员
+              共
+              <span class="count-num">{{ members.length }}</span>
+              位成员
             </div>
           </div>
         </NCard>
@@ -313,21 +326,22 @@ function getAvatarColor(index: number): string {
             </div>
           </template>
           <div class="attachment-list">
-            <div
-              v-for="item in attachments"
-              :key="item.id"
-              class="attachment-item"
-            >
+            <div v-for="item in attachments" :key="item.id" class="attachment-item">
               <div class="attachment-icon">
                 <NIcon :size="20" :component="AttachOutline" aria-hidden="true" />
               </div>
               <div class="attachment-info">
-                <div class="attachment-name" @click="viewAttachment(item.name)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                <div
+                  class="attachment-name"
+                  role="button"
+                  tabindex="0"
+                  @click="viewAttachment(item.name)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   {{ item.name }}
                 </div>
-                <div class="attachment-meta">
-                  {{ item.size }} · {{ item.uploader }} · {{ item.uploadTime }}
-                </div>
+                <div class="attachment-meta">{{ item.size }} · {{ item.uploader }} · {{ item.uploadTime }}</div>
               </div>
               <div class="attachment-actions">
                 <NButton quaternary size="tiny" @click="viewAttachment(item.name)">
@@ -355,8 +369,12 @@ function getAvatarColor(index: number): string {
               <div
                 class="quick-action-item"
                 :style="{ '--action-color': action.color }"
+                role="button"
+                tabindex="0"
                 @click="handleQuickAction(action.key)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <div class="action-icon">
                   <NIcon :size="22" :component="action.icon" aria-hidden="true" />
                 </div>
@@ -424,7 +442,13 @@ function getAvatarColor(index: number): string {
   gap: 12px;
   border-top: 3px solid #1890ff;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .stat-card:hover {
@@ -671,7 +695,13 @@ function getAvatarColor(index: number): string {
   padding: 12px 4px;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   background: #f9fafb;
 }
 

@@ -110,14 +110,14 @@ body,
 :root {
   --surface-bg-color: rgb(255, 255, 255);
   --hover-bg-color: rgba(0, 0, 0, 0.04);
-  --active-bg-color: rgba(0, 122, 255, 0.10);
+  --active-bg-color: rgba(0, 122, 255, 0.1);
   --disabled-bg-color: rgba(0, 0, 0, 0.02);
 }
 
 html.dark {
   --surface-bg-color: rgb(44, 44, 46);
   --hover-bg-color: rgba(255, 255, 255, 0.06);
-  --active-bg-color: rgba(10, 132, 255, 0.20);
+  --active-bg-color: rgba(10, 132, 255, 0.2);
   --disabled-bg-color: rgba(255, 255, 255, 0.04);
 }
 
@@ -367,35 +367,36 @@ html.has-custom-bg .page-root:not(.n-card) {
    这里显式枚举这些页面的根类，统一让位给系统背景；
    注意：只针对"页面根"，不动 .n-card / .sider-layout-card / .n-dialog（白卡与弹框保留）。
    --container-bg-color 不能全局覆盖，因为它同时被白卡/侧栏/对话框复用。 */
-html.has-custom-bg :where(
-  .ai-project-page,
-  .questionnaire-fill-page,
-  .word-preview-container,
-  .iframe-preview-container,
-  .office-preview-container,
-  .openoffice-edit-container,
-  .ppt-preview-container,
-  .file-page,
-  .im-layout,
-  .im,
-  .doc-ranking,
-  .answer-card,
-  .hot-question,
-  .question-card,
-  .course-card,
-  .category-bar,
-  .hot-book,
-  .new-book,
-  .rank-book,
-  .read-stat,
-  .role-list-container,
-  .ledger-data-view,
-  .settings-app,
-  .commerce-menu-container,
-  .menu-commerce-container,
-  .commerce-menu,
-  .menu-url-style
-) {
+html.has-custom-bg
+  :where(
+    .ai-project-page,
+    .questionnaire-fill-page,
+    .word-preview-container,
+    .iframe-preview-container,
+    .office-preview-container,
+    .openoffice-edit-container,
+    .ppt-preview-container,
+    .file-page,
+    .im-layout,
+    .im,
+    .doc-ranking,
+    .answer-card,
+    .hot-question,
+    .question-card,
+    .course-card,
+    .category-bar,
+    .hot-book,
+    .new-book,
+    .rank-book,
+    .read-stat,
+    .role-list-container,
+    .ledger-data-view,
+    .settings-app,
+    .commerce-menu-container,
+    .menu-commerce-container,
+    .commerce-menu,
+    .menu-url-style
+  ) {
   background-color: transparent !important;
   background-image: none !important;
 }
@@ -487,30 +488,25 @@ html.has-custom-bg .n-tabs:not(.standalone-visual *) {
          需要特殊形状（胶囊搜索框 / 圆形头像 / 标签）的元素用 :not() 排除。
    注意：用 :where() 降特异性为 0，业务页面需要时可覆盖。
 --------------------------------------------------------------------------- */
-:where(.search-page .result-group,
-       .search-page .empty-view,
-       .result-group,
-       .empty-view,
-       .tab-content,
-       .panel-toolbar,
-       .toolbar-card) {
+:where(
+  .search-page .result-group,
+  .search-page .empty-view,
+  .result-group,
+  .empty-view,
+  .tab-content,
+  .panel-toolbar,
+  .toolbar-card
+) {
   border-radius: var(--app-radius, var(--n-border-radius, 8px));
 }
 
 /* 排除常见需要保持特殊形状的元素 */
-:where(.search-box,
-       .avatar,
-       .avatar-img,
-       .tag-pill,
-       .badge-dot,
-       .n-tag,
-       .n-badge-sup) {
+:where(.search-box, .avatar, .avatar-img, .tag-pill, .badge-dot, .n-tag, .n-badge-sup) {
   border-radius: revert;
 }
 
 /* 工具栏/卡片底部"按钮组" 圆角跟随 */
-:where(.toolbar-actions button,
-       .toolbar .n-button) {
+:where(.toolbar-actions button, .toolbar .n-button) {
   border-radius: var(--app-radius, var(--n-border-radius, 8px));
 }
 

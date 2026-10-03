@@ -1,9 +1,9 @@
-﻿/**
+/**
  * 表单分组 API
  * @author chenweihua
  */
-import type { FormGroup, FormGroupTreeNode, FormGroupPageResult } from './types';
 import { request } from '@/service/request';
+import type { FormGroup, FormGroupPageResult, FormGroupTreeNode } from './types';
 
 export enum ApiCode {
   SUCCESS = 0
@@ -29,11 +29,7 @@ export function fetchFormGroupList(params: {
 /**
  * 获取分组树形结构
  */
-export function fetchFormGroupTree(params?: {
-  groupName?: string;
-  source?: string;
-  typeStatus?: string;
-}) {
+export function fetchFormGroupTree(params?: { groupName?: string; source?: string; typeStatus?: string }) {
   return request<{ data: FormGroupTreeNode[] }>({
     url: '/onlineform/formGroup/treeData',
     method: 'get',

@@ -5,17 +5,12 @@
  * 功能：轮播图入口页面，展示轮播图管理功能
  */
 import { defineOptions } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { ref, onMounted, computed } from 'vue';
-import { NCard, NGrid, NGi, NStatistic, NSpin, NButton, NTag, NIcon, useMessage, NEmpty } from 'naive-ui';
-
-import {
-  fetchAllCarousels,
-  fetchActiveCarousels,
-  getCarouselShareUrl
-} from '@/service/api/carousel';
-import type { HomeCarousel } from '@/types/api/carousel';
+import { NButton, NCard, NEmpty, NGi, NGrid, NIcon, NSpin, NStatistic, NTag, useMessage } from 'naive-ui';
+import { fetchActiveCarousels, fetchAllCarousels, getCarouselShareUrl } from '@/service/api/carousel';
 import { getLocale } from '@/utils/format';
+import type { HomeCarousel } from '@/types/api/carousel';
 
 defineOptions({ name: 'CarouselIndex' });
 
@@ -42,10 +37,7 @@ const hasData = computed(() => stats.value.total > 0);
 async function loadStats() {
   loading.value = true;
   try {
-    const [allRes, activeRes] = await Promise.all([
-      fetchAllCarousels(),
-      fetchActiveCarousels()
-    ]);
+    const [allRes, activeRes] = await Promise.all([fetchAllCarousels(), fetchActiveCarousels()]);
 
     const allList = allRes || [];
     const activeList = activeRes || [];
@@ -57,9 +49,7 @@ async function loadStats() {
     };
 
     // 按排序值排序后取前5个用于预览
-    previewList.value = [...allList]
-      .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0))
-      .slice(0, 5);
+    previewList.value = [...allList].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0)).slice(0, 5);
   } catch (error) {
     console.error('加载统计数据失败:', error);
     message.error('加载统计数据失败');
@@ -200,19 +190,23 @@ onMounted(() => {
             <NTag type="info" size="small">{{ stats.total }} 个</NTag>
           </template>
 
-          <div class="preview-list" v-if="hasData">
+          <div v-if="hasData" class="preview-list">
             <div
               v-for="item in previewList"
               :key="item.id"
               class="preview-item"
+              role="button"
+              tabindex="0"
               @click="goToEdit(item)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="preview-image-wrapper">
                 <img
                   :src="item.imageUrl"
                   :alt="item.title"
                   class="preview-image"
-                  @error="(e) => (e.target as HTMLImageElement).src = '/placeholder.png'"
+                  @error="e => ((e.target as HTMLImageElement).src = '/placeholder.png')"
                 />
                 <div class="preview-overlay">
                   <NTag :type="item.status === 1 ? 'success' : 'default'" size="tiny">
@@ -228,7 +222,7 @@ onMounted(() => {
                 </div>
               </div>
               <div class="preview-actions">
-                <NButton size="tiny" quaternary @click.stop="goToEdit(item)" :aria-label="$t('common.ariaLabel.edit')">
+                <NButton size="tiny" quaternary :aria-label="$t('common.ariaLabel.edit')" @click.stop="goToEdit(item)">
                   <template #icon>
                     <i class="i-ant-design-edit-outlined" />
                   </template>
@@ -248,7 +242,7 @@ onMounted(() => {
             </template>
           </NEmpty>
 
-          <template #action v-if="hasData">
+          <template v-if="hasData" #action>
             <div class="card-actions">
               <NButton type="primary" block @click="goToList">管理列表</NButton>
             </div>
@@ -260,7 +254,14 @@ onMounted(() => {
       <NGi>
         <NCard title="快捷操作" class="action-card">
           <div class="quick-actions">
-            <div class="action-item" @click="goToCreate" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div
+              class="action-item"
+              role="button"
+              tabindex="0"
+              @click="goToCreate"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="action-icon bg-primary">
                 <NIcon size="28" color="#fff" aria-hidden="true">
                   <i class="i-ant-design-plus-outlined" />
@@ -270,7 +271,14 @@ onMounted(() => {
               <span class="action-desc">创建新的轮播图</span>
             </div>
 
-            <div class="action-item" @click="goToList" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div
+              class="action-item"
+              role="button"
+              tabindex="0"
+              @click="goToList"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="action-icon bg-success">
                 <NIcon size="28" color="#fff" aria-hidden="true">
                   <i class="i-ant-design-ordered-list-outlined" />
@@ -280,7 +288,14 @@ onMounted(() => {
               <span class="action-desc">管理所有轮播图</span>
             </div>
 
-            <div class="action-item" @click="() => { router.push('/system/oss') }">
+            <div
+              class="action-item"
+              @click="
+                () => {
+                  router.push('/system/oss');
+                }
+              "
+            >
               <div class="action-icon bg-warning">
                 <NIcon size="28" color="#fff" aria-hidden="true">
                   <i class="i-ant-design-cloud-upload-outlined" />
@@ -290,7 +305,14 @@ onMounted(() => {
               <span class="action-desc">上传和管理图片</span>
             </div>
 
-            <div class="action-item" @click="() => { router.push('/portal/portal-home') }">
+            <div
+              class="action-item"
+              @click="
+                () => {
+                  router.push('/portal/portal-home');
+                }
+              "
+            >
               <div class="action-icon bg-info">
                 <NIcon size="28" color="#fff" aria-hidden="true">
                   <i class="i-ant-design-home-outlined" />
@@ -382,7 +404,13 @@ onMounted(() => {
 
 .stat-card {
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   border-radius: 12px;
   overflow: hidden;
 }
@@ -456,7 +484,13 @@ onMounted(() => {
   padding: 12px;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   background: var(--surface-bg-color);
 }
 
@@ -572,7 +606,13 @@ onMounted(() => {
   border-radius: 12px;
   background: var(--surface-bg-color);
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .action-item:hover {

@@ -13,10 +13,7 @@ import {
   planSelectSiblings
 } from './selectionOps';
 
-function node(
-  id: string,
-  partial: Partial<ComponentSchema> = {}
-): ComponentSchema {
+function node(id: string, partial: Partial<ComponentSchema> = {}): ComponentSchema {
   return {
     id,
     type: 'frame',

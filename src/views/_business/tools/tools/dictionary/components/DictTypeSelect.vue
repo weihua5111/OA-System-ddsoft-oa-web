@@ -2,6 +2,12 @@
 import { onMounted, ref } from 'vue';
 import { fetchDictionaryTypes } from '../api';
 
+const props = withDefaults(defineProps<Props>(), {
+  placeholder: '请选择字典类型'
+});
+
+const emit = defineEmits<Emits>();
+
 defineOptions({
   name: 'DictTypeSelect'
 });
@@ -11,15 +17,9 @@ interface Props {
   placeholder?: string;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  placeholder: '请选择字典类型'
-});
-
 interface Emits {
   (e: 'update:modelValue', value: string): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const options = ref<{ label: string; value: string }[]>([]);
 const loading = ref(false);

@@ -12,11 +12,31 @@
  * 与j前端 ProcessDefSet.vue 中的公共附件权限设置 100%对齐
  */
 import { defineOptions } from 'vue';
-import { ref, computed, watch } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NSwitch, NCheckbox, NCheckboxGroup, NSelect, NButton, NAlert, useMessage } from 'naive-ui';
-
+import { computed, ref, watch } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NSelect,
+  NSwitch,
+  useMessage
+} from 'naive-ui';
 import Icon from '@/components/common/Icon.vue';
 import type { PublicAttAuthority } from '../types';
+
+const props = withDefaults(defineProps<Props>(), {
+  steps: () => []
+});
+
+const emit = defineEmits<{
+  (e: 'update:publicAttAuthority', value: PublicAttAuthority): void;
+}>();
 
 defineOptions({ name: 'PublicAttAuthorityPanel' });
 
@@ -26,14 +46,6 @@ interface Props {
   /** 步骤列表 */
   steps?: Array<{ key: string; label: string }>;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  steps: () => []
-});
-
-const emit = defineEmits<{
-  (e: 'update:publicAttAuthority', value: PublicAttAuthority): void;
-}>();
 
 const message = useMessage();
 
@@ -106,10 +118,7 @@ function handleAuthorityStepChange(values: string[]) {
         <NCard title="基本设置" size="small">
           <NForm label-placement="left" label-width="120">
             <NFormItem label="允许上传公共附件">
-              <NSwitch
-                :value="publicAttAuthority.enabled"
-                @update:value="val => updateConfig('enabled', val)"
-              />
+              <NSwitch :value="publicAttAuthority.enabled" @update:value="val => updateConfig('enabled', val)" />
             </NFormItem>
           </NForm>
         </NCard>
@@ -237,12 +246,30 @@ function handleAuthorityStepChange(values: string[]) {
         <span>公共附件权限说明</span>
       </template>
       <ul class="tips-list">
-        <li><strong>公共附件：</strong>流程中所有步骤都可以访问的附件</li>
-        <li><strong>上传权限：</strong>控制哪些人可以上传公共附件</li>
-        <li><strong>可见性权限：</strong>控制哪些人可以查看公共附件</li>
-        <li><strong>下载权限：</strong>控制哪些人可以下载公共附件</li>
-        <li><strong>删除权限：</strong>控制哪些人可以删除公共附件</li>
-        <li><strong>指定步骤：</strong>设置只有特定步骤的人员才具有相应权限</li>
+        <li>
+          <strong>公共附件：</strong>
+          流程中所有步骤都可以访问的附件
+        </li>
+        <li>
+          <strong>上传权限：</strong>
+          控制哪些人可以上传公共附件
+        </li>
+        <li>
+          <strong>可见性权限：</strong>
+          控制哪些人可以查看公共附件
+        </li>
+        <li>
+          <strong>下载权限：</strong>
+          控制哪些人可以下载公共附件
+        </li>
+        <li>
+          <strong>删除权限：</strong>
+          控制哪些人可以删除公共附件
+        </li>
+        <li>
+          <strong>指定步骤：</strong>
+          设置只有特定步骤的人员才具有相应权限
+        </li>
       </ul>
     </NAlert>
   </div>

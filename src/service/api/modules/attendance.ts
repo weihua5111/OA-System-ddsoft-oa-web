@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 考勤打卡模块 API
  * @author chenweihua
  * @version 1.0.0
@@ -159,7 +159,7 @@ export function fetchDeleteLocation(id: number) {
   });
 }
 
-/** 获取考勤组列表*/
+/** 获取考勤组列表 */
 export function fetchGroupList() {
   return request<AttendanceGroup[]>({
     url: '/attendance/admin/groups',
@@ -167,7 +167,7 @@ export function fetchGroupList() {
   });
 }
 
-/** 获取考勤组详情*/
+/** 获取考勤组详情 */
 export function fetchGroupDetail(id: number) {
   return request<AttendanceGroup>({
     url: `/attendance/admin/group/${id}`,
@@ -175,7 +175,7 @@ export function fetchGroupDetail(id: number) {
   });
 }
 
-/** 创建考勤组*/
+/** 创建考勤组 */
 export function fetchCreateGroup(data: {
   groupName: string;
   uuid: string;
@@ -190,7 +190,7 @@ export function fetchCreateGroup(data: {
   });
 }
 
-/** 更新考勤组*/
+/** 更新考勤组 */
 export function fetchUpdateGroup(data: {
   id?: number;
   groupName: string;
@@ -206,7 +206,7 @@ export function fetchUpdateGroup(data: {
   });
 }
 
-/** 删除考勤组*/
+/** 删除考勤组 */
 export function fetchDeleteGroup(id: number) {
   return request<void>({
     url: `/attendance/admin/group/${id}`,
@@ -214,7 +214,7 @@ export function fetchDeleteGroup(id: number) {
   });
 }
 
-/** 获取用户考勤组*/
+/** 获取用户考勤组 */
 export function fetchUserGroups(userId: number) {
   return request<AttendanceGroup[]>({
     url: `/attendance/admin/userGroups/${userId}`,
@@ -283,7 +283,7 @@ export function fetchDeleteRule(id: number) {
   });
 }
 
-/** 获取考勤组下的规则*/
+/** 获取考勤组下的规则 */
 export function fetchGroupRules(groupId: number) {
   return request<AttendanceRule[]>({
     url: `/attendance/admin/group/${groupId}/rules`,
@@ -380,7 +380,7 @@ export interface AttendanceLocation {
   remark: string;
 }
 
-/** 考勤组*/
+/** 考勤组 */
 export interface AttendanceGroup {
   id: number;
   groupName: string;

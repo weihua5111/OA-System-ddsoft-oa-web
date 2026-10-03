@@ -2,8 +2,8 @@
  * 文件列表测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/file', () => ({
@@ -11,35 +11,48 @@ vi.mock('@/service/api/file', () => ({
   fetchFileDetail: vi.fn(),
   fetchFileDelete: vi.fn(),
   fetchFileBatchDelete: vi.fn(),
-  fetchFileMove: vi.fn(),
+  fetchFileMove: vi.fn()
 }));
 
 vi.mock('@/service/api/folder', () => ({
   fetchFolderList: vi.fn(),
   fetchFolderDetail: vi.fn(),
   fetchCreateFolder: vi.fn(),
-  fetchDeleteFolder: vi.fn(),
+  fetchDeleteFolder: vi.fn()
 }));
 
 const routes = [
   { path: '/file-library/list', name: 'file-library-list', component: { template: '<div>File List</div>' } },
-  { path: '/file-library/list/:folderId', name: 'file-library-folder', component: { template: '<div>Folder</div>' } },
+  { path: '/file-library/list/:folderId', name: 'file-library-folder', component: { template: '<div>Folder</div>' } }
 ];
 
 // ==================== 测试数据 ====================
-const mockFiles = createPaginatedResponse([
-  { id: '1', name: '文档1.pdf', type: 'pdf', size: 1024 * 100, folderId: 'folder1', createTime: '2024-01-15 10:00' },
-  { id: '2', name: '文档2.docx', type: 'docx', size: 1024 * 200, folderId: 'folder1', createTime: '2024-01-15 11:00' },
-  { id: '3', name: '图片1.jpg', type: 'jpg', size: 1024 * 300, folderId: 'folder1', createTime: '2024-01-15 12:00' },
-  { id: '4', name: '图片2.png', type: 'png', size: 1024 * 400, folderId: 'folder1', createTime: '2024-01-15 13:00' },
-  { id: '5', name: '表格1.xlsx', type: 'xlsx', size: 1024 * 150, folderId: 'folder1', createTime: '2024-01-15 14:00' },
-], 5);
+const mockFiles = createPaginatedResponse(
+  [
+    { id: '1', name: '文档1.pdf', type: 'pdf', size: 1024 * 100, folderId: 'folder1', createTime: '2024-01-15 10:00' },
+    {
+      id: '2',
+      name: '文档2.docx',
+      type: 'docx',
+      size: 1024 * 200,
+      folderId: 'folder1',
+      createTime: '2024-01-15 11:00'
+    },
+    { id: '3', name: '图片1.jpg', type: 'jpg', size: 1024 * 300, folderId: 'folder1', createTime: '2024-01-15 12:00' },
+    { id: '4', name: '图片2.png', type: 'png', size: 1024 * 400, folderId: 'folder1', createTime: '2024-01-15 13:00' },
+    { id: '5', name: '表格1.xlsx', type: 'xlsx', size: 1024 * 150, folderId: 'folder1', createTime: '2024-01-15 14:00' }
+  ],
+  5
+);
 
-const mockFolders = createPaginatedResponse([
-  { id: 'folder1', name: '工作文档', parentId: null, fileCount: 10, createTime: '2024-01-01' },
-  { id: 'folder2', name: '个人资料', parentId: null, fileCount: 5, createTime: '2024-01-02' },
-  { id: 'folder3', name: '子文件夹', parentId: 'folder1', fileCount: 3, createTime: '2024-01-03' },
-], 3);
+const mockFolders = createPaginatedResponse(
+  [
+    { id: 'folder1', name: '工作文档', parentId: null, fileCount: 10, createTime: '2024-01-01' },
+    { id: 'folder2', name: '个人资料', parentId: null, fileCount: 5, createTime: '2024-01-02' },
+    { id: 'folder3', name: '子文件夹', parentId: 'folder1', fileCount: 3, createTime: '2024-01-03' }
+  ],
+  3
+);
 
 // ==================== 测试用例 ====================
 describe('文件列表 - 页面加载测试', () => {
@@ -48,7 +61,7 @@ describe('文件列表 - 页面加载测试', () => {
   beforeEach(() => {
     router = createRouter({
       history: createWebHistory(),
-      routes,
+      routes
     });
     vi.clearAllMocks();
   });
@@ -83,9 +96,9 @@ describe('文件列表 - 文件显示测试', () => {
 
   it('应正确渲染文件大小', () => {
     const formatSize = (bytes: number) => {
-      if (bytes < 1024) return bytes + ' B';
-      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
     };
 
     const file = mockFiles.data.list[0];
@@ -100,7 +113,7 @@ describe('文件列表 - 文件显示测试', () => {
         docx: 'word-icon',
         xlsx: 'excel-icon',
         jpg: 'image-icon',
-        png: 'image-icon',
+        png: 'image-icon'
       };
       return iconMap[type] || 'file-icon';
     };
@@ -166,7 +179,9 @@ describe('文件列表 - 删除操作测试', () => {
 
   it('应正确批量删除文件', async () => {
     const { fetchFileBatchDelete } = await import('@/service/api/file');
-    (fetchFileBatchDelete as ReturnType<typeof vi.fn>).mockResolvedValue(createMockResponse({ success: true, count: 3 }));
+    (fetchFileBatchDelete as ReturnType<typeof vi.fn>).mockResolvedValue(
+      createMockResponse({ success: true, count: 3 })
+    );
 
     const fileIds = ['1', '2', '3'];
     const result = await fetchFileBatchDelete(fileIds);

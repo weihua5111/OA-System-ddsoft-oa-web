@@ -1,9 +1,19 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
-import { NForm, NFormItem, NGrid, NInput, NInputNumber, NSelect, NSwitch, NScrollbar, NSpace, NUpload, NImage } from 'naive-ui';
+import {
+  NForm,
+  NFormItem,
+  NGrid,
+  NImage,
+  NInput,
+  NInputNumber,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NUpload
+} from 'naive-ui';
 import type { FormRule, UploadFileInfo } from 'naive-ui';
-
-
 import { useBoolean } from '@sa/hooks';
 import { fetchCreateFriendshipLink, fetchUpdateFriendshipLink } from '@/service/api/cms';
 import { $t } from '@/locales';

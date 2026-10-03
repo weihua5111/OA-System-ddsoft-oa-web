@@ -2,9 +2,11 @@
  * FormFieldAttriLink 组件单元测试
  * @description 工作流表单字段属性链接配置组件
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { h, ref, nextTick } from 'vue';
+import { h, nextTick, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import FormFieldAttriLink from '@/views/workflow/settings/FormFieldAttriLink.vue';
 
 // Mock naive-ui 组件
 vi.mock('naive-ui', async () => {
@@ -70,8 +72,6 @@ vi.mock('./components/FlowSelectModal.vue', () => ({
     template: '<div class="flow-select-modal">FlowSelectModal</div>'
   }
 }));
-
-import FormFieldAttriLink from '@/views/workflow/settings/FormFieldAttriLink.vue';
 
 describe('FormFieldAttriLink 组件测试', () => {
   let wrapper: VueWrapper<any>;

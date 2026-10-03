@@ -1,23 +1,36 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 项目甘特图页面
  * @author chenweihua
  * @description 展示项目任务的甘特图视图，支持日/周/月视图切换，任务进度显示
  */
-import { ref, computed, onMounted, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NButton, NIcon, NSpace, NGrid, NGi, NTag, NProgress, NEmpty, NSpin, NDropdown, useMessage, NPopover } from 'naive-ui';
-
 import {
-  ChevronForwardOutline,
-  ChevronBackOutline,
+  NButton,
+  NCard,
+  NDropdown,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NPopover,
+  NProgress,
+  NSpace,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import {
   AlertCircleOutline,
   CheckmarkCircleOutline,
+  ChevronBackOutline,
+  ChevronForwardOutline,
   TimerOutline
-} from '@vicons/ionicons5';;;
+} from '@vicons/ionicons5';
 import { fetchGanttTreeData } from '@/service/api/modules/project';
-import type { GanttNode } from '@/types/api/project';
 import { getLocale } from '@/utils/format';
+import type { GanttNode } from '@/types/api/project';
 
 defineOptions({
   name: 'ProjectGantt'
@@ -68,11 +81,12 @@ const timeAxis = computed(() => {
   while (current <= end) {
     axis.push({
       date: new Date(current),
-      label: viewMode.value === 'day'
-        ? `${current.getMonth() + 1}/${current.getDate()}`
-        : viewMode.value === 'week'
-          ? `W${getWeekNumber(current)}`
-          : `${current.getFullYear()}-${current.getMonth() + 1}`,
+      label:
+        viewMode.value === 'day'
+          ? `${current.getMonth() + 1}/${current.getDate()}`
+          : viewMode.value === 'week'
+            ? `W${getWeekNumber(current)}`
+            : `${current.getFullYear()}-${current.getMonth() + 1}`,
       isWeekend: current.getDay() === 0 || current.getDay() === 6
     });
     if (viewMode.value === 'day') {
@@ -138,7 +152,11 @@ function prevRange() {
   } else if (viewMode.value === 'week') {
     timeRange.value.startDate = new Date(timeRange.value.startDate.getTime() - 60 * 24 * 60 * 60 * 1000);
   } else {
-    timeRange.value.startDate = new Date(timeRange.value.startDate.getFullYear(), timeRange.value.startDate.getMonth() - 6, 1);
+    timeRange.value.startDate = new Date(
+      timeRange.value.startDate.getFullYear(),
+      timeRange.value.startDate.getMonth() - 6,
+      1
+    );
   }
   timeRange.value.endDate = new Date(timeRange.value.startDate.getTime() + duration);
 }
@@ -151,7 +169,11 @@ function nextRange() {
   } else if (viewMode.value === 'week') {
     timeRange.value.startDate = new Date(timeRange.value.startDate.getTime() + 60 * 24 * 60 * 60 * 1000);
   } else {
-    timeRange.value.startDate = new Date(timeRange.value.startDate.getFullYear(), timeRange.value.startDate.getMonth() + 6, 1);
+    timeRange.value.startDate = new Date(
+      timeRange.value.startDate.getFullYear(),
+      timeRange.value.startDate.getMonth() + 6,
+      1
+    );
   }
   timeRange.value.endDate = new Date(timeRange.value.startDate.getTime() + duration);
 }
@@ -176,9 +198,10 @@ const stats = computed(() => ({
   inProgress: tasks.value.filter(t => t.status === '1').length,
   overdue: tasks.value.filter(t => t.status === '2').length,
   completed: tasks.value.filter(t => t.status === '3').length,
-  avgProgress: tasks.value.length > 0
-    ? Math.round(tasks.value.reduce((sum, t) => sum + (Number(t.progress) || 0), 0) / tasks.value.length)
-    : 0
+  avgProgress:
+    tasks.value.length > 0
+      ? Math.round(tasks.value.reduce((sum, t) => sum + (Number(t.progress) || 0), 0) / tasks.value.length)
+      : 0
 }));
 
 /** 加载甘特图数据 */
@@ -273,109 +296,123 @@ onMounted(() => {
     <!-- 页面标题 -->
     <div class="page-header">
       <div class="header-left">
-        <n-icon size="28" color="#67c23a" aria-hidden="true">
+        <NIcon size="28" color="#67c23a" aria-hidden="true">
           <NIcon aria-hidden="true"><TimerOutline /></NIcon>
-        </n-icon>
+        </NIcon>
         <h2 class="page-title">甘特图视图</h2>
       </div>
       <div class="header-right">
-        <n-space>
-          <n-button @click="prevRange">
+        <NSpace>
+          <NButton @click="prevRange">
             <template #icon>
-              <n-icon aria-hidden="true"><NIcon aria-hidden="true"><ChevronBackOutline /></NIcon></n-icon>
+              <NIcon aria-hidden="true">
+                <NIcon aria-hidden="true"><ChevronBackOutline /></NIcon>
+              </NIcon>
             </template>
-          </n-button>
-          <n-button @click="goToToday">今天</n-button>
-          <n-button @click="nextRange">
+          </NButton>
+          <NButton @click="goToToday">今天</NButton>
+          <NButton @click="nextRange">
             <template #icon>
-              <n-icon aria-hidden="true"><NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon></n-icon>
+              <NIcon aria-hidden="true">
+                <NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon>
+              </NIcon>
             </template>
-          </n-button>
-          <n-dropdown
+          </NButton>
+          <NDropdown
             :options="viewModeOptions"
             @select="(key: string) => switchViewMode(key as 'day' | 'week' | 'month')"
           >
-            <n-button>
+            <NButton>
               {{ viewModeOptions.find(o => o.value === viewMode)?.label }}
-              <n-icon aria-hidden="true"><NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon></n-icon>
-            </n-button>
-          </n-dropdown>
-        </n-space>
+              <NIcon aria-hidden="true">
+                <NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon>
+              </NIcon>
+            </NButton>
+          </NDropdown>
+        </NSpace>
       </div>
     </div>
 
     <!-- 统计卡片 -->
-    <n-grid :cols="5" :x-gap="16" class="stat-cards">
-      <n-gi>
-        <n-card class="stat-card" hoverable>
+    <NGrid :cols="5" :x-gap="16" class="stat-cards">
+      <NGi>
+        <NCard class="stat-card" hoverable>
           <div class="stat-content">
-            <n-icon size="28" color="#333" aria-hidden="true"><NIcon aria-hidden="true"><TimerOutline /></NIcon></n-icon>
+            <NIcon size="28" color="#333" aria-hidden="true">
+              <NIcon aria-hidden="true"><TimerOutline /></NIcon>
+            </NIcon>
             <div class="stat-info">
               <div class="stat-value">{{ stats.total }}</div>
               <div class="stat-label">全部任务</div>
             </div>
           </div>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card class="stat-card" hoverable>
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard class="stat-card" hoverable>
           <div class="stat-content">
-            <n-icon size="28" color="#909399" aria-hidden="true">
+            <NIcon size="28" color="#909399" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="currentColor">
-                <circle cx="12" cy="12" r="10"/>
+                <circle cx="12" cy="12" r="10" />
               </svg>
-            </n-icon>
+            </NIcon>
             <div class="stat-info">
               <div class="stat-value">{{ stats.notStarted }}</div>
               <div class="stat-label">未开始</div>
             </div>
           </div>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card class="stat-card" hoverable>
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard class="stat-card" hoverable>
           <div class="stat-content">
-            <n-icon size="28" color="#0088fe" aria-hidden="true">
+            <NIcon size="28" color="#0088fe" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                <path
+                  d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"
+                />
               </svg>
-            </n-icon>
+            </NIcon>
             <div class="stat-info">
               <div class="stat-value">{{ stats.inProgress }}</div>
               <div class="stat-label">进行中</div>
             </div>
           </div>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card class="stat-card" hoverable>
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard class="stat-card" hoverable>
           <div class="stat-content">
-            <n-icon size="28" color="#f56c6c" aria-hidden="true"><NIcon aria-hidden="true"><AlertCircleOutline /></NIcon></n-icon>
+            <NIcon size="28" color="#f56c6c" aria-hidden="true">
+              <NIcon aria-hidden="true"><AlertCircleOutline /></NIcon>
+            </NIcon>
             <div class="stat-info">
               <div class="stat-value">{{ stats.overdue }}</div>
               <div class="stat-label">已逾期</div>
             </div>
           </div>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card class="stat-card" hoverable>
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard class="stat-card" hoverable>
           <div class="stat-content">
-            <n-icon size="28" color="#67c23a" aria-hidden="true"><NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon></n-icon>
+            <NIcon size="28" color="#67c23a" aria-hidden="true">
+              <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
+            </NIcon>
             <div class="stat-info">
               <div class="stat-value">{{ stats.completed }}</div>
               <div class="stat-label">已完成</div>
             </div>
           </div>
-        </n-card>
-      </n-gi>
-    </n-grid>
+        </NCard>
+      </NGi>
+    </NGrid>
 
     <!-- 进度概览 -->
-    <n-card class="progress-overview" v-if="tasks.length > 0">
+    <NCard v-if="tasks.length > 0" class="progress-overview">
       <div class="overview-content">
         <span class="overview-label">整体进度</span>
-        <n-progress
+        <NProgress
           type="line"
           :percentage="stats.avgProgress"
           :height="20"
@@ -385,19 +422,19 @@ onMounted(() => {
         />
         <span class="overview-value">{{ stats.avgProgress }}%</span>
       </div>
-    </n-card>
+    </NCard>
 
     <!-- 甘特图主体 -->
-    <n-card class="gantt-main-card">
+    <NCard class="gantt-main-card">
       <template #header>
         <div class="gantt-header">
           <span class="gantt-title">任务甘特图</span>
-          <n-tag type="info" size="small">{{ tasks.length }} 个任务</n-tag>
+          <NTag type="info" size="small">{{ tasks.length }} 个任务</NTag>
         </div>
       </template>
 
-      <n-spin :show="loading">
-        <div class="gantt-wrapper" v-if="tasks.length > 0">
+      <NSpin :show="loading">
+        <div v-if="tasks.length > 0" class="gantt-wrapper">
           <!-- 任务列表表头 -->
           <div class="gantt-table">
             <div class="table-header">
@@ -415,28 +452,29 @@ onMounted(() => {
                 :key="task.id"
                 class="table-row"
                 :class="{ 'is-parent': !task.parentId, 'is-child': task.parentId }"
+                role="button"
+                tabindex="0"
                 @click="viewTaskDetail(task)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <div class="row-cell task-name-col">
-                  <span
-                    class="task-indent"
-                    :style="{ paddingLeft: task.parentId ? '24px' : '0' }"
-                  ></span>
+                  <span class="task-indent" :style="{ paddingLeft: task.parentId ? '24px' : '0' }"></span>
                   <span class="task-name" :class="{ 'is-parent': !task.parentId }">
                     {{ task.name }}
                   </span>
                 </div>
                 <div class="row-cell status-col">
-                  <n-tag
+                  <NTag
                     :color="statusConfig[task.status || '0']?.bgColor"
                     :style="{ color: statusConfig[task.status || '0']?.color }"
                     size="small"
                   >
                     {{ statusConfig[task.status || '0']?.label }}
-                  </n-tag>
+                  </NTag>
                 </div>
                 <div class="row-cell progress-col">
-                  <n-progress
+                  <NProgress
                     type="line"
                     :percentage="Number(task.progress) || 0"
                     :show-indicator="false"
@@ -473,12 +511,7 @@ onMounted(() => {
 
             <!-- 任务甘特条 -->
             <div class="chart-body">
-              <div
-                v-for="task in tasks"
-                :key="task.id"
-                class="chart-row"
-                :class="{ 'is-parent': !task.parentId }"
-              >
+              <div v-for="task in tasks" :key="task.id" class="chart-row" :class="{ 'is-parent': !task.parentId }">
                 <div class="row-bars">
                   <div
                     class="task-bar"
@@ -488,7 +521,7 @@ onMounted(() => {
                       height: !task.parentId ? '28px' : '22px'
                     }"
                   >
-                    <span class="bar-label" v-if="parseFloat(calculateTaskBar(task).width) > 10">
+                    <span v-if="parseFloat(calculateTaskBar(task).width) > 10" class="bar-label">
                       {{ task.progress || 0 }}%
                     </span>
                   </div>
@@ -498,22 +531,22 @@ onMounted(() => {
           </div>
         </div>
 
-        <n-empty v-else description="暂无任务数据" style="padding: 60px;" />
-      </n-spin>
-    </n-card>
+        <NEmpty v-else description="暂无任务数据" style="padding: 60px" />
+      </NSpin>
+    </NCard>
 
     <!-- 图例说明 -->
-    <n-card class="legend-card">
+    <NCard class="legend-card">
       <div class="legend-content">
         <span class="legend-title">状态图例：</span>
         <div class="legend-items">
-          <div class="legend-item" v-for="(config, key) in statusConfig" :key="key">
+          <div v-for="(config, key) in statusConfig" :key="key" class="legend-item">
             <div class="legend-color" :style="{ background: config.color }"></div>
             <span class="legend-label">{{ config.label }}</span>
           </div>
         </div>
       </div>
-    </n-card>
+    </NCard>
   </div>
 </template>
 
@@ -754,7 +787,13 @@ onMounted(() => {
   font-size: 11px;
   font-weight: 500;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .task-bar:hover {

@@ -3,8 +3,8 @@
  * 企业微信 - 应用页面
  * 展示所有业务应用，支持分类切换和搜索
  */
-import { ref, computed } from 'vue';
-import { workbenchCategories, type WorkbenchCategory } from '../data';
+import { computed, ref } from 'vue';
+import { type WorkbenchCategory, workbenchCategories } from '../data';
 import WecomIcon from './WecomIcon.vue';
 
 const emit = defineEmits<{
@@ -25,17 +25,13 @@ const filteredCategories = computed(() => {
     .map(cat => ({
       ...cat,
       apps: cat.apps.filter(
-        app =>
-          app.name.toLowerCase().includes(q) ||
-          (app.desc && app.desc.toLowerCase().includes(q))
+        app => app.name.toLowerCase().includes(q) || (app.desc && app.desc.toLowerCase().includes(q))
       )
     }))
     .filter(cat => cat.apps.length > 0);
 });
 
-const allAppCount = computed(() =>
-  workbenchCategories.reduce((sum, c) => sum + c.apps.length, 0)
-);
+const allAppCount = computed(() => workbenchCategories.reduce((sum, c) => sum + c.apps.length, 0));
 
 function selectCategory(id: number | null) {
   activeCategoryId.value = activeCategoryId.value === id ? null : id;
@@ -59,23 +55,14 @@ function openApp(app: { id: number; name: string }) {
       </div>
       <div class="apps-search">
         <WecomIcon name="search" :size="14" color="#bbb" />
-        <input
-          v-model="searchQuery"
-          type="text"
-          placeholder="搜索应用名称..."
-          class="search-input"
-        />
+        <input v-model="searchQuery" type="text" placeholder="搜索应用名称..." class="search-input" />
         <button v-if="searchQuery" class="search-clear" @click="searchQuery = ''">✕</button>
       </div>
     </div>
 
     <!-- 分类标签 -->
     <div class="apps-categories">
-      <button
-        class="cat-pill"
-        :class="{ active: activeCategoryId === null }"
-        @click="selectCategory(null)"
-      >
+      <button class="cat-pill" :class="{ active: activeCategoryId === null }" @click="selectCategory(null)">
         全部
       </button>
       <button
@@ -104,10 +91,14 @@ function openApp(app: { id: number; name: string }) {
               v-for="app in cat.apps"
               :key="app.id"
               class="app-tile"
+              role="button"
+              tabindex="0"
               @click="openApp(app)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="app-tile-icon" :style="{ backgroundColor: app.color }">
-                <WecomIcon :name="app.iconName || 'grid'" :size="22" :color="'#fff'" />
+                <WecomIcon :name="app.iconName || 'grid'" :size="22" color="#fff" />
                 <span v-if="app.isNew" class="app-tile-new">NEW</span>
                 <span v-if="app.badge" class="app-tile-badge" :class="{ 'is-text': isNaN(Number(app.badge)) }">
                   {{ app.badge }}
@@ -126,7 +117,15 @@ function openApp(app: { id: number; name: string }) {
       <div v-if="filteredCategories.length === 0" class="apps-empty">
         <WecomIcon name="search" :size="40" color="#ddd" />
         <p>未找到匹配的应用</p>
-        <button class="empty-btn" @click="searchQuery = ''; activeCategoryId = null">清除搜索</button>
+        <button
+          class="empty-btn"
+          @click="
+            searchQuery = '';
+            activeCategoryId = null;
+          "
+        >
+          清除搜索
+        </button>
       </div>
     </div>
   </div>
@@ -182,7 +181,13 @@ function openApp(app: { id: number; name: string }) {
   padding: 6px 12px;
   width: 260px;
   flex-shrink: 0;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .apps-search:focus-within {
@@ -228,7 +233,9 @@ function openApp(app: { id: number; name: string }) {
   flex-shrink: 0;
 }
 
-.apps-categories::-webkit-scrollbar { display: none; }
+.apps-categories::-webkit-scrollbar {
+  display: none;
+}
 
 .cat-pill {
   display: flex;
@@ -242,7 +249,13 @@ function openApp(app: { id: number; name: string }) {
   font-size: 13px;
   color: var(--text-2);
   white-space: nowrap;
-  transition: transform 0.25s ease, opacity 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+  transition:
+    transform 0.25s ease,
+    opacity 0.25s ease,
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease,
+    box-shadow 0.25s ease;
   font-weight: 500;
 }
 
@@ -268,8 +281,13 @@ function openApp(app: { id: number; name: string }) {
   padding: 16px 20px;
 }
 
-.apps-body::-webkit-scrollbar { width: 5px; }
-.apps-body::-webkit-scrollbar-thumb { background: var(--fill-3); border-radius: 4px; }
+.apps-body::-webkit-scrollbar {
+  width: 5px;
+}
+.apps-body::-webkit-scrollbar-thumb {
+  background: var(--fill-3);
+  border-radius: 4px;
+}
 
 .apps-section {
   margin-bottom: 24px;
@@ -311,11 +329,17 @@ function openApp(app: { id: number; name: string }) {
   align-items: center;
   gap: 14px;
   padding: 14px 16px;
-  background:rgb(var(--container-bg-color));
+  background: rgb(var(--container-bg-color));
   border: 1px solid var(--line-color);
   border-radius: 14px;
   cursor: pointer;
-  transition: transform 0.25s ease, opacity 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+  transition:
+    transform 0.25s ease,
+    opacity 0.25s ease,
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease,
+    box-shadow 0.25s ease;
   position: relative;
   min-height: 76px;
   box-shadow: 2px 0px 10px rgba(0, 0, 0, 0.06);
@@ -431,7 +455,13 @@ function openApp(app: { id: number; name: string }) {
   cursor: pointer;
   font-size: 13px;
   font-weight: 500;
-  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .empty-btn:hover {

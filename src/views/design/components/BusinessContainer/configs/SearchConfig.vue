@@ -1,192 +1,105 @@
-﻿<template>
-  <div class="search-config">
-    <!-- 样式选择 -->
-    <div class="config-section">
-      <div class="section-header">
-        <span class="config-label">选择样式：</span>
-        <div class="style-group">
-          <div class="config-row-inline">
-             <span>搜索颜色：</span>
-             <el-color-picker 
-               :model-value="localBgColor" 
-               @update:model-value="updateBgColor" 
-               size="small" 
-             />
-          </div>
-        </div>
-      </div>
-      
-      <div class="style-list">
-        <div 
-          v-for="(style, idx) in styleList" 
-          :key="style.id"
-          class="style-item"
-          :class="{ active: localStyleId === style.id }"
-          @click="updateStyle(style.id)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <div class="style-preview" v-html="styledSvgList[idx]"></div>
-          <div class="selected-icon" v-if="localStyleId === style.id">
-            <el-icon><Check /></el-icon>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 提示与按钮 -->
-    <div class="config-section">
-      <div class="config-form">
-        <div class="form-item">
-          <span class="label">搜索提示：</span>
-          <el-input 
-            :model-value="localPlaceholder" 
-            @update:model-value="updatePlaceholder" 
-            size="small" 
-            placeholder="请输入提示文字"
-          />
-        </div>
-        
-        <div class="form-item" v-if="localStyleId === '1' || localStyleId === '2'">
-          <span class="label">按钮文字：</span>
-          <el-input 
-            :model-value="localButtonText" 
-            @update:model-value="updateButtonText" 
-            size="small" 
-            placeholder="请输入"
-          />
-        </div>
-      </div>
-    </div>
-
-    <!-- 搜索类型 -->
-    <div class="config-section">
-      <div class="config-row">
-        <span class="label">搜索类型：</span>
-        <el-radio-group 
-          :model-value="localSearchType" 
-          @update:model-value="updateSearchType" 
-          size="small"
-        >
-          <el-radio value="precise">精确搜索</el-radio>
-          <el-radio value="fuzzy">模糊搜索</el-radio>
-        </el-radio-group>
-      </div>
-    </div>
-
-    <!-- 推荐关键字 -->
-    <div class="config-section">
-      <div class="config-label">推荐关键字：</div>
-      <div class="keyword-grid">
-        <el-input 
-          v-for="(kw, index) in localKeywords" 
-          :key="index"
-          v-model="localKeywords[index]"
-          size="small"
-          placeholder=""
-          @blur="updateKeywords"
-        />
-      </div>
-    </div>
-  </div>
-</template>
-
 <script lang="ts" setup>
-import { ref, watch, onMounted } from 'vue'
-import { SearchConfig } from '@/views/design/types/businessContainer'
-import { Check } from '@element-plus/icons-vue'
+import { onMounted, ref, watch } from 'vue';
+import { Check } from '@element-plus/icons-vue';
+import type { SearchConfig } from '@/views/design/types/businessContainer';
 
 const props = defineProps<{
-  modelValue: SearchConfig
-}>()
+  modelValue: SearchConfig;
+}>();
 
 const emit = defineEmits<{
-  (e: 'update:modelValue', value: SearchConfig): void
-}>()
+  (e: 'update:modelValue', value: SearchConfig): void;
+}>();
 
 // 本地状态 - 避免直接修改 props
-const localStyleId = ref(props.modelValue.styleId || '1')
-const localBgColor = ref(props.modelValue.backgroundColor || '#d0021b')
-const localPlaceholder = ref(props.modelValue.placeholder || '')
-const localButtonText = ref(props.modelValue.buttonText || '')
-const localSearchType = ref(props.modelValue.searchType || 'precise')
-const localKeywords = ref<string[]>(Array(10).fill(''))
+const localStyleId = ref(props.modelValue.styleId || '1');
+const localBgColor = ref(props.modelValue.backgroundColor || '#d0021b');
+const localPlaceholder = ref(props.modelValue.placeholder || '');
+const localButtonText = ref(props.modelValue.buttonText || '');
+const localSearchType = ref(props.modelValue.searchType || 'precise');
+const localKeywords = ref<string[]>(Array(10).fill(''));
 
 // 初始化
 onMounted(() => {
-  const list = props.modelValue.recommendKeywords || []
+  const list = props.modelValue.recommendKeywords || [];
   for (let i = 0; i < 10; i++) {
-    localKeywords.value[i] = list[i] || ''
+    localKeywords.value[i] = list[i] || '';
   }
-})
+});
 
 // 同步 props 到本地（当外部数据变化时）
-watch(() => props.modelValue, (newVal) => {
-  if (newVal.styleId !== localStyleId.value) localStyleId.value = newVal.styleId || '1'
-  if (newVal.backgroundColor !== localBgColor.value) localBgColor.value = newVal.backgroundColor || '#d0021b'
-  if (newVal.placeholder !== localPlaceholder.value) localPlaceholder.value = newVal.placeholder || ''
-  if (newVal.buttonText !== localButtonText.value) localButtonText.value = newVal.buttonText || ''
-  if (newVal.searchType !== localSearchType.value) localSearchType.value = newVal.searchType || 'precise'
-}, { deep: true })
+watch(
+  () => props.modelValue,
+  newVal => {
+    if (newVal.styleId !== localStyleId.value) localStyleId.value = newVal.styleId || '1';
+    if (newVal.backgroundColor !== localBgColor.value) localBgColor.value = newVal.backgroundColor || '#d0021b';
+    if (newVal.placeholder !== localPlaceholder.value) localPlaceholder.value = newVal.placeholder || '';
+    if (newVal.buttonText !== localButtonText.value) localButtonText.value = newVal.buttonText || '';
+    if (newVal.searchType !== localSearchType.value) localSearchType.value = newVal.searchType || 'precise';
+  },
+  { deep: true }
+);
 
 // 通知父组件保持
 const notifyChange = () => {
-  emit('update:modelValue', { ...props.modelValue })
-}
+  emit('update:modelValue', { ...props.modelValue });
+};
 
 // 更新函数 - 修改 props.modelValue 并通知父组件
 const updateStyle = (id: string) => {
-  localStyleId.value = id
-  props.modelValue.styleId = id
-  notifyChange()
-}
+  localStyleId.value = id;
+  props.modelValue.styleId = id;
+  notifyChange();
+};
 
 const updateBgColor = (color: string | null) => {
   if (color) {
-    localBgColor.value = color
-    props.modelValue.backgroundColor = color
-    notifyChange()
+    localBgColor.value = color;
+    props.modelValue.backgroundColor = color;
+    notifyChange();
   }
-}
+};
 
 const updatePlaceholder = (val: string) => {
-  localPlaceholder.value = val
-  props.modelValue.placeholder = val
-  notifyChange()
-}
+  localPlaceholder.value = val;
+  props.modelValue.placeholder = val;
+  notifyChange();
+};
 
 const updateButtonText = (val: string) => {
-  localButtonText.value = val
-  props.modelValue.buttonText = val
-  notifyChange()
-}
+  localButtonText.value = val;
+  props.modelValue.buttonText = val;
+  notifyChange();
+};
 
 const updateSearchType = (val: string | number | boolean | undefined) => {
   if (typeof val === 'string' && (val === 'precise' || val === 'fuzzy')) {
-    localSearchType.value = val
-    props.modelValue.searchType = val
-    notifyChange()
+    localSearchType.value = val;
+    props.modelValue.searchType = val;
+    notifyChange();
   }
-}
+};
 
 const updateKeywords = () => {
-  props.modelValue.recommendKeywords = localKeywords.value.filter(k => k)
-  notifyChange()
-}
+  props.modelValue.recommendKeywords = localKeywords.value.filter(k => k);
+  notifyChange();
+};
 
 // 预计算的 SVG 列表（只在颜色变化时更新）
-const styledSvgList = ref<string[]>([])
+const styledSvgList = ref<string[]>([]);
 
 const updateStyledSvgs = () => {
-  const color = localBgColor.value
-  styledSvgList.value = styleList.map(s => s.svg.replace(/#d0021b/g, color))
-}
+  const color = localBgColor.value;
+  styledSvgList.value = styleList.map(s => s.svg.replace(/#d0021b/g, color));
+};
 
 // 初始化和颜色变化时更新 SVG
-onMounted(() => updateStyledSvgs())
-watch(localBgColor, () => updateStyledSvgs())
+onMounted(() => updateStyledSvgs());
+watch(localBgColor, () => updateStyledSvgs());
 
 // 样式列表 SVG
 const styleList = [
-// ... (保持 SVG 不变，但注意 #d0021b 将会被替换)
+  // ... (保持 SVG 不变，但注意 #d0021b 将会被替换)
 
   {
     id: '1',
@@ -235,8 +148,95 @@ const styleList = [
       <line x1="133" y1="43" x2="137" y2="47" stroke="#d0021b" stroke-width="1.5"/>
     </svg>`
   }
-]
+];
 </script>
+
+<template>
+  <div class="search-config">
+    <!-- 样式选择 -->
+    <div class="config-section">
+      <div class="section-header">
+        <span class="config-label">选择样式：</span>
+        <div class="style-group">
+          <div class="config-row-inline">
+            <span>搜索颜色：</span>
+            <ElColorPicker :model-value="localBgColor" size="small" @update:model-value="updateBgColor" />
+          </div>
+        </div>
+      </div>
+
+      <div class="style-list">
+        <div
+          v-for="(style, idx) in styleList"
+          :key="style.id"
+          class="style-item"
+          :class="{ active: localStyleId === style.id }"
+          role="button"
+          tabindex="0"
+          @click="updateStyle(style.id)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <div class="style-preview" v-html="styledSvgList[idx]"></div>
+          <div v-if="localStyleId === style.id" class="selected-icon">
+            <ElIcon><Check /></ElIcon>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 提示与按钮 -->
+    <div class="config-section">
+      <div class="config-form">
+        <div class="form-item">
+          <span class="label">搜索提示：</span>
+          <ElInput
+            :model-value="localPlaceholder"
+            size="small"
+            placeholder="请输入提示文字"
+            @update:model-value="updatePlaceholder"
+          />
+        </div>
+
+        <div v-if="localStyleId === '1' || localStyleId === '2'" class="form-item">
+          <span class="label">按钮文字：</span>
+          <ElInput
+            :model-value="localButtonText"
+            size="small"
+            placeholder="请输入"
+            @update:model-value="updateButtonText"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- 搜索类型 -->
+    <div class="config-section">
+      <div class="config-row">
+        <span class="label">搜索类型：</span>
+        <ElRadioGroup :model-value="localSearchType" size="small" @update:model-value="updateSearchType">
+          <ElRadio value="precise">精确搜索</ElRadio>
+          <ElRadio value="fuzzy">模糊搜索</ElRadio>
+        </ElRadioGroup>
+      </div>
+    </div>
+
+    <!-- 推荐关键字 -->
+    <div class="config-section">
+      <div class="config-label">推荐关键字：</div>
+      <div class="keyword-grid">
+        <ElInput
+          v-for="(kw, index) in localKeywords"
+          :key="index"
+          v-model="localKeywords[index]"
+          size="small"
+          placeholder=""
+          @blur="updateKeywords"
+        />
+      </div>
+    </div>
+  </div>
+</template>
 
 <style lang="scss" scoped>
 .search-config {
@@ -273,16 +273,16 @@ const styleList = [
   padding: 4px;
   height: 80px;
   transition: all 0.2s;
-  
+
   &:hover {
     border-color: #409eff;
   }
-  
+
   &.active {
     border-color: #409eff;
     box-shadow: 0 0 0 1px #409eff;
   }
-  
+
   .selected-icon {
     position: absolute;
     right: 0;
@@ -311,13 +311,13 @@ const styleList = [
   display: flex;
   align-items: center;
   gap: 20px;
-  
+
   .form-item {
     display: flex;
     align-items: center;
     gap: 8px;
     flex: 1;
-    
+
     .label {
       white-space: nowrap;
       font-size: 14px;
@@ -330,7 +330,7 @@ const styleList = [
   display: flex;
   align-items: center;
   gap: 8px;
-  
+
   .label {
     font-size: 14px;
     color: #606266;

@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * RelatedDataSelector - 关联数据选择器组件
  *
@@ -14,11 +14,43 @@
  * - 缓存搜索结果
  */
 import { defineOptions } from 'vue';
-import { ref, computed, watch } from 'vue';
-import { NCard, NInput, NButton, NSpace, NCheckbox, NCheckboxGroup, NRadio, NRadioGroup, NEmpty, NSpin, NScrollbar, NTag, NModal, NGrid, NGi, useMessage } from 'naive-ui';
-
-import { $t } from '@/locales';
+import { computed, ref, watch } from 'vue';
+import {
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NEmpty,
+  NGi,
+  NGrid,
+  NInput,
+  NModal,
+  NRadio,
+  NRadioGroup,
+  NScrollbar,
+  NSpace,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { FlowRelatedData, FlowRelatedDataType } from '@/service/api/workflow/types';
+import { $t } from '@/locales';
+
+const props = withDefaults(defineProps<Props>(), {
+  instId: '',
+  dataType: '',
+  readonly: false,
+  multiple: true,
+  modelValue: () => [],
+  searchPlaceholder: '搜索关联数据'
+});
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: string[]): void;
+  (e: 'select', data: FlowRelatedData | null): void;
+  (e: 'confirm', dataList: FlowRelatedData[]): void;
+  (e: 'search', keyword: string): void;
+}>();
 
 defineOptions({ name: 'RelatedDataSelector' });
 
@@ -36,22 +68,6 @@ interface Props {
   /** 搜索占位符 */
   searchPlaceholder?: string;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  instId: '',
-  dataType: '',
-  readonly: false,
-  multiple: true,
-  modelValue: () => [],
-  searchPlaceholder: '搜索关联数据'
-});
-
-const emit = defineEmits<{
-  (e: 'update:modelValue', value: string[]): void;
-  (e: 'select', data: FlowRelatedData | null): void;
-  (e: 'confirm', dataList: FlowRelatedData[]): void;
-  (e: 'search', keyword: string): void;
-}>();
 
 const message = useMessage();
 
@@ -121,9 +137,8 @@ async function loadData() {
 
     // 过滤搜索结果
     if (searchKeyword.value) {
-      dataList.value = mockData.filter(item =>
-        item.title.includes(searchKeyword.value) ||
-        item.no.includes(searchKeyword.value)
+      dataList.value = mockData.filter(
+        item => item.title.includes(searchKeyword.value) || item.no.includes(searchKeyword.value)
       );
     } else {
       dataList.value = mockData;
@@ -188,9 +203,12 @@ function handleRefresh() {
 
 // ==================== 监听器 ====================
 
-watch(() => props.modelValue, (val) => {
-  selectedIds.value = [...val];
-});
+watch(
+  () => props.modelValue,
+  val => {
+    selectedIds.value = [...val];
+  }
+);
 
 watch(searchKeyword, () => {
   handleSearch();
@@ -212,20 +230,10 @@ defineExpose({
 
 <template>
   <div class="related-data-selector">
-    <NCard
-      title="关联数据选择"
-      :bordered="true"
-      size="small"
-      class="selector-card"
-    >
+    <NCard title="关联数据选择" :bordered="true" size="small" class="selector-card">
       <!-- 搜索栏 -->
       <div class="search-bar">
-        <NInput
-          v-model:value="searchKeyword"
-          :placeholder="searchPlaceholder"
-          clearable
-          @keyup.enter="handleSearch"
-        >
+        <NInput v-model:value="searchKeyword" :placeholder="searchPlaceholder" clearable @keyup.enter="handleSearch">
           <template #prefix>
             <Icon icon="material-symbols:search" aria-hidden="true" />
           </template>
@@ -243,23 +251,10 @@ defineExpose({
       <div v-if="selectedIds.length > 0" class="selected-area">
         <div class="selected-header">
           <span class="selected-title">已选({{ selectedIds.length }})</span>
-          <NButton
-            v-if="!readonly"
-            text
-            size="tiny"
-            type="error"
-            @click="handleClear"
-          >
-            清空
-          </NButton>
+          <NButton v-if="!readonly" text size="tiny" type="error" @click="handleClear">清空</NButton>
         </div>
         <div class="selected-tags">
-          <NTag
-            v-for="item in selectedDataList"
-            :key="item.id"
-            closable
-            @close="handleRemove(item.id)"
-          >
+          <NTag v-for="item in selectedDataList" :key="item.id" closable @close="handleRemove(item.id)">
             {{ item.title || item.no }}
           </NTag>
         </div>
@@ -281,18 +276,18 @@ defineExpose({
             </div>
 
             <!-- 单选模式 -->
-            <NRadioGroup
-              v-if="!multiple && !readonly"
-              :value="selectedIds[0] || ''"
-              @update:value="handleRadioSelect"
-            >
+            <NRadioGroup v-if="!multiple && !readonly" :value="selectedIds[0] || ''" @update:value="handleRadioSelect">
               <div
                 v-for="item in dataList"
                 :key="item.id"
                 class="data-item"
                 :class="{ 'data-item--selected': selectedIds.includes(item.id) }"
+                role="button"
+                tabindex="0"
                 @click="handleRadioSelect(item.id)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <NRadio :value="item.id" />
                 <div class="data-content">
                   <span class="data-title">{{ item.title }}</span>
@@ -303,11 +298,7 @@ defineExpose({
             </NRadioGroup>
 
             <!-- 多选模式 -->
-            <NCheckboxGroup
-              v-else-if="multiple"
-              :value="selectedIds"
-              @update:value="handleCheckboxChange"
-            >
+            <NCheckboxGroup v-else-if="multiple" :value="selectedIds" @update:value="handleCheckboxChange">
               <div
                 v-for="item in dataList"
                 :key="item.id"
@@ -340,11 +331,7 @@ defineExpose({
             </div>
           </div>
 
-          <NEmpty
-            v-else
-            description="暂无数据"
-            class="data-empty"
-          >
+          <NEmpty v-else description="暂无数据" class="data-empty">
             <template #icon>
               <Icon icon="material-symbols:search-off" aria-hidden="true" />
             </template>
@@ -356,9 +343,7 @@ defineExpose({
       <div v-if="!readonly" class="action-bar">
         <NSpace justify="end">
           <NButton @click="handleClear">取消</NButton>
-          <NButton type="primary" @click="handleConfirm">
-            确定 ({{ selectedIds.length }})
-          </NButton>
+          <NButton type="primary" @click="handleConfirm">确定 ({{ selectedIds.length }})</NButton>
         </NSpace>
       </div>
     </NCard>
@@ -427,7 +412,13 @@ defineExpose({
   padding: 12px;
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
   border: 1px solid transparent;
 }
 

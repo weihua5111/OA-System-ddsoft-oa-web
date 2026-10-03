@@ -3,23 +3,20 @@
  * 工作专题(平台)详情页面 - PlatformDetail.vue
  * @author chenweihua
  */
-import { ref, onMounted, computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { NButton, NCard, NEmpty, NGrid, NGi, NSpace } from 'naive-ui';
-
-import {
-  fetchWorkDetail,
-  fetchWorkSpecialById
-} from '@/service/api/modules/service';
+import { NButton, NCard, NEmpty, NGi, NGrid, NSpace } from 'naive-ui';
+import { fetchWorkDetail, fetchWorkSpecialById } from '@/service/api/modules/service';
 import TopHeader from './components/TopHeader.vue';
 import LeftNav from './components/LeftNav.vue';
 import CarouselBanner from './components/CarouselBanner.vue';
-import type {
-  WorkSpecialDTO,
-  HeadSettingItem,
-  TabSettingItem,
-  RightSettingItem
-} from './types';
+import type { HeadSettingItem, RightSettingItem, TabSettingItem, WorkSpecialDTO } from './types';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  close: [];
+}>();
 
 defineOptions({
   name: 'PlatformDetail'
@@ -28,12 +25,6 @@ defineOptions({
 interface Props {
   id?: string | number;
 }
-
-const props = defineProps<Props>();
-
-const emit = defineEmits<{
-  close: [];
-}>();
 
 const route = useRoute();
 const loading = ref(false);
@@ -82,11 +73,8 @@ const backgroundStyle = computed(() => {
       }
     }
     return '';
-  } else {
-    return detailData.value.backgroundImage
-      ? `url(${detailData.value.backgroundImage})`
-      : '';
   }
+  return detailData.value.backgroundImage ? `url(${detailData.value.backgroundImage})` : '';
 });
 
 // 头部背景样式
@@ -102,17 +90,14 @@ const headBackgroundStyle = computed(() => {
       }
     }
     return '';
-  } else {
-    return detailData.value.headImage
-      ? `url(${detailData.value.headImage})`
-      : '';
   }
+  return detailData.value.headImage ? `url(${detailData.value.headImage})` : '';
 });
 
 // 右区按钮列表（用于轮播）
 const rightBtnList = computed(() => {
   const btns: HeadSettingItem[] = [];
-  rightSetting.value.forEach((item) => {
+  rightSetting.value.forEach(item => {
     item.btnList?.forEach((btn: HeadSettingItem) => {
       btns.push(btn);
     });
@@ -178,11 +163,7 @@ onMounted(() => {
       <NGrid :cols="detailData?.showRight === '1' ? 3 : 4" :x-gap="16">
         <!-- 左侧Tab区域 -->
         <NGi :span="detailData?.showRight === '1' ? 16 : 24">
-          <LeftNav
-            v-if="tabSetting.length > 0"
-            :tab-setting="tabSetting"
-            @app-click="handleAppClick"
-          />
+          <LeftNav v-if="tabSetting.length > 0" :tab-setting="tabSetting" @app-click="handleAppClick" />
           <NEmpty v-else description="暂无内容" />
         </NGi>
 

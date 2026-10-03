@@ -10,22 +10,35 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI
  */
-import { defineOptions } from 'vue';
-import { ref, computed, onMounted } from 'vue';
-import dayjs from 'dayjs';
-import { NCard, NGrid, NGi, NButton, NSpace, NSpin, NTag, NInput, NInputGroup, NDataTable, NEmpty, NIcon, NUpload, useMessage } from 'naive-ui';
-import type { DataTableColumns, UploadFileInfo } from 'naive-ui';
-
-
-;;;
+import { computed, defineOptions, h, onMounted, ref } from 'vue';
 import {
-  RefreshOutline,
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NSpace,
+  NSpin,
+  NTag,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, UploadFileInfo } from 'naive-ui';
+import dayjs from 'dayjs';
+import {
+  CheckmarkCircleOutline,
   CloudUploadOutline,
   DownloadOutline,
-  CheckmarkCircleOutline,
+  RefreshOutline,
   RocketOutline
-} from '@vicons/ionicons5';;;
+} from '@vicons/ionicons5';
+</script>
 
+<script lang="ts">
 defineOptions({ name: 'WorkflowModelDebug' });
 
 const message = useMessage();
@@ -71,7 +84,7 @@ const versionColumns: DataTableColumns<ModelVersion> = [
     title: '状态',
     key: 'status',
     width: 100,
-    render: (row) => {
+    render: row => {
       const typeMap: Record<string, 'success' | 'warning' | 'error'> = {
         active: 'success',
         inactive: 'default',
@@ -269,6 +282,15 @@ function handleActivateVersion(version: ModelVersion) {
 onMounted(() => {
   loadData();
 });
+
+function getStatusType(status: string): 'success' | 'warning' | 'error' | 'default' {
+  const map: Record<string, 'success' | 'warning' | 'error' | 'default'> = {
+    active: 'success',
+    inactive: 'default',
+    deprecated: 'error'
+  };
+  return map[status] || 'default';
+}
 </script>
 
 <template>
@@ -310,7 +332,7 @@ onMounted(() => {
         </NCard>
 
         <!-- 模型信息 -->
-        <NCard title="模型信息" size="small" class="mb-4" v-if="modelInfo">
+        <NCard v-if="modelInfo" title="模型信息" size="small" class="mb-4">
           <NGrid :cols="4" :x-gap="16" :y-gap="16">
             <NGi>
               <div class="info-item">
@@ -354,31 +376,19 @@ onMounted(() => {
         <!-- 操作按钮 -->
         <NCard title="调试操作" size="small" class="mb-4">
           <NSpace>
-            <NButton
-              type="primary"
-              :loading="deployLoading"
-              :disabled="!modelId"
-              @click="handleDeploy"
-            >
+            <NButton type="primary" :loading="deployLoading" :disabled="!modelId" @click="handleDeploy">
               <template #icon>
                 <NIcon aria-hidden="true"><RocketOutline /></NIcon>
               </template>
               部署
             </NButton>
-            <NButton
-              :loading="verifyLoading"
-              :disabled="!modelId"
-              @click="handleVerify"
-            >
+            <NButton :loading="verifyLoading" :disabled="!modelId" @click="handleVerify">
               <template #icon>
                 <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
               </template>
               验证
             </NButton>
-            <NButton
-              :disabled="!modelId"
-              @click="handleExport"
-            >
+            <NButton :disabled="!modelId" @click="handleExport">
               <template #icon>
                 <NIcon aria-hidden="true"><DownloadOutline /></NIcon>
               </template>
@@ -400,10 +410,12 @@ onMounted(() => {
             :single-line="false"
             size="small"
             :row-key="(row: ModelVersion) => row.id"
-            :row-props="(row: ModelVersion) => ({
-              style: 'cursor: pointer',
-              onClick: () => handleVersionSelect(row)
-            })"
+            :row-props="
+              (row: ModelVersion) => ({
+                style: 'cursor: pointer',
+                onClick: () => handleVersionSelect(row)
+              })
+            "
           />
           <NEmpty v-else description="暂无版本历史" />
           <div v-if="selectedVersion" class="version-actions mt-4">
@@ -416,9 +428,7 @@ onMounted(() => {
               >
                 激活此版本
               </NButton>
-              <NButton size="small" @click="handleExport">
-                导出此版本
-              </NButton>
+              <NButton size="small" @click="handleExport">导出此版本</NButton>
             </NSpace>
           </div>
         </NCard>
@@ -441,9 +451,7 @@ onMounted(() => {
               </NButton>
             </NUpload>
             <div class="import-tip">
-              <span class="text-gray-500 text-sm">
-                支持 .bpmn, .xml, .zip 格式，单个文件不超过 50MB
-              </span>
+              <span class="text-sm text-gray-500">支持 .bpmn, .xml, .zip 格式，单个文件不超过 50MB</span>
             </div>
           </div>
         </NCard>
@@ -451,19 +459,6 @@ onMounted(() => {
     </NCard>
   </div>
 </template>
-
-<script lang="ts">
-import { h } from 'vue';
-
-function getStatusType(status: string): 'success' | 'warning' | 'error' | 'default' {
-  const map: Record<string, 'success' | 'warning' | 'error' | 'default'> = {
-    active: 'success',
-    inactive: 'default',
-    deprecated: 'error'
-  };
-  return map[status] || 'default';
-}
-</script>
 
 <style scoped>
 .model-debug {

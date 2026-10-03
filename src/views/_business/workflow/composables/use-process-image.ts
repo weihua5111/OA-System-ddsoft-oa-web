@@ -44,8 +44,7 @@ export function useProcessImage() {
   async function loadViaXhr(id: string | number, onEmpty?: () => void) {
     try {
       const apiPrefix = (import.meta.env.VITE_APP_BASE_API as string) || '/dev-api';
-      const url =
-        `${window.location.origin}${apiPrefix}/workflow/model/image/modelImage?id=${encodeURIComponent(String(id))}`;
+      const url = `${window.location.origin}${apiPrefix}/workflow/model/image/modelImage?id=${encodeURIComponent(String(id))}`;
 
       const arrayBuffer = await new Promise<ArrayBuffer>((resolve, reject) => {
         const xhr = new XMLHttpRequest();
@@ -74,12 +73,7 @@ export function useProcessImage() {
       }
 
       const u8 = new Uint8Array(arrayBuffer);
-      const isPngMagic =
-        u8.length >= 4 &&
-        u8[0] === 0x89 &&
-        u8[1] === 0x50 &&
-        u8[2] === 0x4e &&
-        u8[3] === 0x47;
+      const isPngMagic = u8.length >= 4 && u8[0] === 0x89 && u8[1] === 0x50 && u8[2] === 0x4e && u8[3] === 0x47;
 
       if (!isPngMagic) {
         const text = new TextDecoder().decode(arrayBuffer);

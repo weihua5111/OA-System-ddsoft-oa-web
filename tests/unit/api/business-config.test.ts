@@ -2,23 +2,22 @@
  * 业务配置 API 测试
  * @description 测试 modules/businessConfig.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchBusinessConfigList,
-  fetchBusinessConfig,
-  saveBusinessConfig,
   deleteBusinessConfig,
-  fetchBusinessInterfaceList,
-  saveBusinessInterface,
   deleteBusinessInterface,
-  testBusinessInterface,
-  saveBusinessConfigExtend,
+  fetchBusinessConfig,
   fetchBusinessConfigExtend,
+  fetchBusinessConfigList,
   fetchBusinessFormList,
+  fetchBusinessInterfaceList,
   fetchFormFields,
+  saveBusinessConfig,
+  saveBusinessConfigExtend,
+  saveBusinessInterface,
+  testBusinessInterface
 } from '@/service/api/modules/businessConfig';
 
 const BASE_URL = '/api';
@@ -34,9 +33,9 @@ describe('fetchBusinessConfigList - 获取业务配置列表', () => {
     const mockData = {
       data: [
         { id: 'config-1', name: '配置1' },
-        { id: 'config-2', name: '配置2' },
+        { id: 'config-2', name: '配置2' }
       ],
-      totalCount: 2,
+      totalCount: 2
     };
     mock.onPost(`${BASE_URL}/business/config/list`).reply(200, mockData);
 
@@ -95,7 +94,7 @@ describe('saveBusinessConfig - 保存业务配置', () => {
       name: '完整配置',
       mainTable: 'main',
       subTable: 'sub',
-      authType: 'dept',
+      authType: 'dept'
     });
     expect(mock.history.post[0].data).toBeDefined();
   });
@@ -119,7 +118,7 @@ describe('fetchBusinessInterfaceList - 获取业务接口列表', () => {
   it('should return interface list', async () => {
     const mockData = [
       { id: 'int-1', interfaceName: '接口1', interfaceUrl: '/api/1' },
-      { id: 'int-2', interfaceName: '接口2', interfaceUrl: '/api/2' },
+      { id: 'int-2', interfaceName: '接口2', interfaceUrl: '/api/2' }
     ];
     mock.onGet(`${BASE_URL}/business/config/config-1/interface/list`).reply(200, mockData);
 
@@ -139,11 +138,13 @@ describe('saveBusinessInterface - 保存业务接口', () => {
   it('should save interface successfully', async () => {
     mock.onPost(`${BASE_URL}/business/config/interface`).reply(200);
 
-    await expect(saveBusinessInterface({
-      businessId: 'config-1',
-      interfaceName: '新接口',
-      interfaceUrl: '/api/new',
-    })).resolves.toBeDefined();
+    await expect(
+      saveBusinessInterface({
+        businessId: 'config-1',
+        interfaceName: '新接口',
+        interfaceUrl: '/api/new'
+      })
+    ).resolves.toBeDefined();
   });
 
   it('should handle SQL interface', async () => {
@@ -152,7 +153,7 @@ describe('saveBusinessInterface - 保存业务接口', () => {
     await saveBusinessInterface({
       interfaceName: 'SQL查询',
       interfaceType: 'sql',
-      sqlContent: 'SELECT * FROM users',
+      sqlContent: 'SELECT * FROM users'
     });
     expect(mock.history.post[0].data).toBeDefined();
   });
@@ -188,13 +189,15 @@ describe('saveBusinessConfigExtend - 保存业务配置扩展', () => {
   it('should save extend config successfully', async () => {
     mock.onPost(`${BASE_URL}/business/config/extend`).reply(200);
 
-    await expect(saveBusinessConfigExtend({
-      id: 'config-1',
-      autoBeginNumber: 1,
-      autoNumberLength: 6,
-      enableBusinessAudit: true,
-      auditType: 'workflow',
-    })).resolves.toBeDefined();
+    await expect(
+      saveBusinessConfigExtend({
+        id: 'config-1',
+        autoBeginNumber: 1,
+        autoNumberLength: 6,
+        enableBusinessAudit: true,
+        auditType: 'workflow'
+      })
+    ).resolves.toBeDefined();
   });
 
   it('should include auth config', async () => {
@@ -203,7 +206,7 @@ describe('saveBusinessConfigExtend - 保存业务配置扩展', () => {
     await saveBusinessConfigExtend({
       id: 'config-1',
       authUsers: [{ id: 'user-1', name: '张三' }],
-      authDepts: [{ id: 'dept-1', name: '技术部' }],
+      authDepts: [{ id: 'dept-1', name: '技术部' }]
     });
     expect(mock.history.post[0].data).toBeDefined();
   });
@@ -216,7 +219,7 @@ describe('fetchBusinessConfigExtend - 获取业务配置扩展', () => {
       authUsers: [{ id: 'user-1', name: '张三' }],
       authDepts: [{ id: 'dept-1', name: '技术部' }],
       autoBeginNumber: 1000,
-      enableBusinessAudit: true,
+      enableBusinessAudit: true
     };
     mock.onGet(`${BASE_URL}/business/config/config-1/extend`).reply(200, mockData);
 
@@ -230,7 +233,7 @@ describe('fetchBusinessConfigExtend - 获取业务配置扩展', () => {
       enableBusinessAudit: true,
       auditType: 'workflow',
       workflowId: 'wf-1',
-      workflowName: '审批流程',
+      workflowName: '审批流程'
     };
     mock.onGet(`${BASE_URL}/business/config/config-1/extend`).reply(200, mockData);
 
@@ -243,7 +246,7 @@ describe('fetchBusinessFormList - 获取业务表单列表', () => {
   it('should return form list', async () => {
     const mockData = [
       { formId: 'form-1', formName: '请假单', version: 1 },
-      { formId: 'form-2', formName: '报销单', version: 2 },
+      { formId: 'form-2', formName: '报销单', version: 2 }
     ];
     mock.onGet(`${BASE_URL}/business/form/list`).reply(200, mockData);
 
@@ -256,7 +259,7 @@ describe('fetchFormFields - 获取表单字段列表', () => {
   it('should return field list', async () => {
     const mockData = [
       { fieldId: 'f1', fieldName: 'userName', fieldType: 'input' },
-      { fieldId: 'f2', fieldName: 'amount', fieldType: 'number' },
+      { fieldId: 'f2', fieldName: 'amount', fieldType: 'number' }
     ];
     mock.onGet(`${BASE_URL}/business/form/form-1/fields`).reply(200, mockData);
 

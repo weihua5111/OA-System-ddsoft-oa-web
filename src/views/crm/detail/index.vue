@@ -5,30 +5,49 @@
  * @date 2026-04-22
  */
 import { defineOptions } from 'vue';
-import { ref, computed, h } from 'vue';
+import { computed, h, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NCard, NButton, NTabs, NTabPane, NTag, NAvatar, NIcon, NSpace, NGrid, NGi, NProgress, NEmpty, NSpin, NPopover, useMessage, NDivider, NDataTable, NScrollbar, NDescriptions, NDescriptionsItem } from 'naive-ui';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NDataTable,
+  NDescriptions,
+  NDescriptionsItem,
+  NDivider,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NPopover,
+  NProgress,
+  NScrollbar,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import { getLocale } from '@/utils/format';
 import { fetchCustomerDetail } from '../api';
-import CrmContractTab from './components/CrmContractTab.vue';
 import {
-  CrmCustomerLevelLabels,
-  CrmCustomerLevelColors,
-  CrmCustomerStatusLabels,
-  CrmCustomerStatusColors,
-  CrmFollowStatusLabels,
-  CrmContractStatusLabels,
-  CrmContractStatusColors,
   CrmContactStatusOptions,
+  CrmContractStatusColors,
+  CrmContractStatusLabels,
+  type CrmCustomerFull,
+  CrmCustomerLevelColors,
+  CrmCustomerLevelLabels,
+  CrmCustomerStatusColors,
+  CrmCustomerStatusLabels,
   CrmDecisionInfluenceOptions,
-  CrmPublicPoolStatusLabels,
+  CrmFollowStatusLabels,
   CrmPublicPoolStatusColors,
-  CrmScaleLabels,
-  type CrmCustomerFull
+  CrmPublicPoolStatusLabels,
+  CrmScaleLabels
 } from '../types';
+import CrmContractTab from './components/CrmContractTab.vue';
 
 defineOptions({ name: 'CrmCustomerDetailPage' });
 
@@ -73,11 +92,11 @@ const stats = computed(() => {
 /** 获取状态类型 */
 function getStatusType(status?: string): 'default' | 'info' | 'success' | 'warning' | 'error' {
   const map: Record<string, 'default' | 'info' | 'success' | 'warning' | 'error'> = {
-    'potential': 'default',
-    'developing': 'info',
-    'active': 'success',
-    'inactive': 'warning',
-    'churned': 'error'
+    potential: 'default',
+    developing: 'info',
+    active: 'success',
+    inactive: 'warning',
+    churned: 'error'
   };
   return map[status || 'potential'] || 'default';
 }
@@ -95,10 +114,10 @@ function getFollowStatusText(status?: string): string {
 /** 获取跟进状态类型 */
 function getFollowStatusType(status?: string): 'default' | 'info' | 'success' | 'warning' | 'error' {
   const map: Record<string, 'default' | 'info' | 'success' | 'warning' | 'error'> = {
-    'pending': 'warning',
-    'in_progress': 'info',
-    'completed': 'success',
-    'cancelled': 'default'
+    pending: 'warning',
+    in_progress: 'info',
+    completed: 'success',
+    cancelled: 'default'
   };
   return map[status || 'pending'] || 'default';
 }
@@ -106,8 +125,8 @@ function getFollowStatusType(status?: string): 'default' | 'info' | 'success' | 
 /** 格式化金额 */
 function formatMoney(amount: number): string {
   if (!amount) return '0';
-  if (amount >= 100000000) return (amount / 100000000).toFixed(1) + '亿';
-  if (amount >= 10000) return (amount / 10000).toFixed(1) + '万';
+  if (amount >= 100000000) return `${(amount / 100000000).toFixed(1)}亿`;
+  if (amount >= 10000) return `${(amount / 10000).toFixed(1)}万`;
   return amount.toLocaleString(getLocale());
 }
 
@@ -164,39 +183,54 @@ const contactColumns: DataTableColumns<any> = [
     title: '决策影响',
     key: 'decisionInfluence',
     width: 100,
-    render: (row) => getDecisionInfluenceText(row.decisionInfluence)
+    render: row => getDecisionInfluenceText(row.decisionInfluence)
   },
   {
     title: '状态',
     key: 'contactStatus',
     width: 80,
-    render: (row) => getContactStatusText(row.contactStatus)
+    render: row => getContactStatusText(row.contactStatus)
   },
   {
     title: '默认',
     key: 'isDefault',
     width: 70,
-    render: (row) => row.isDefault ? h(NTag, { type: 'success', size: 'small' }, () => '是') : null,
-  },
+    render: row => (row.isDefault ? h(NTag, { type: 'success', size: 'small' }, () => '是') : null)
+  }
 ];
 
 // 合同表格列配置
 const contractColumns: DataTableColumns<any> = [
   { title: '合同编号', key: 'contractNo', width: 160 },
   { title: '合同名称', key: 'contractName', width: 180 },
-  { title: '合同金额', key: 'contractAmount', width: 120, render: (r) => '¥' + r.contractAmount.toLocaleString(getLocale()) },
+  {
+    title: '合同金额',
+    key: 'contractAmount',
+    width: 120,
+    render: r => `¥${r.contractAmount.toLocaleString(getLocale())}`
+  },
   { title: '签订日期', key: 'signedDate', width: 120 },
   { title: '到期日期', key: 'expireDate', width: 120 },
   {
     title: '状态',
     key: 'contractStatus',
     width: 100,
-    render: (row) => h(NTag, {
-      type: CrmContractStatusColors[row.contractStatus as keyof typeof CrmContractStatusColors] as any,
-      size: 'small'
-    }, () => CrmContractStatusLabels[row.contractStatus as keyof typeof CrmContractStatusLabels])
+    render: row =>
+      h(
+        NTag,
+        {
+          type: CrmContractStatusColors[row.contractStatus as keyof typeof CrmContractStatusColors] as any,
+          size: 'small'
+        },
+        () => CrmContractStatusLabels[row.contractStatus as keyof typeof CrmContractStatusLabels]
+      )
   },
-  { title: '已回款', key: 'receivedAmount', width: 120, render: (r) => '¥' + r.receivedAmount.toLocaleString(getLocale()) },
+  {
+    title: '已回款',
+    key: 'receivedAmount',
+    width: 120,
+    render: r => `¥${r.receivedAmount.toLocaleString(getLocale())}`
+  }
 ];
 
 // 跟进记录表格列配置
@@ -206,15 +240,15 @@ const followupColumns: DataTableColumns<any> = [
     title: '跟进方式',
     key: 'followMethod',
     width: 100,
-    render: (row) => {
+    render: row => {
       const methodMap: Record<string, string> = {
-        'phone': '电话',
-        'visit': '拜访',
-        'email': '邮件',
-        'wechat': '微信',
-        'meeting': '会议',
-        'exhibition': '展会',
-        'other': '其他'
+        phone: '电话',
+        visit: '拜访',
+        email: '邮件',
+        wechat: '微信',
+        meeting: '会议',
+        exhibition: '展会',
+        other: '其他'
       };
       return methodMap[row.followMethod] || row.followMethod;
     }
@@ -225,21 +259,31 @@ const followupColumns: DataTableColumns<any> = [
     title: '状态',
     key: 'followStatus',
     width: 100,
-    render: (row) => h(NTag, {
-      type: getFollowStatusType(row.followStatus) as any,
-      size: 'small'
-    }, () => getFollowStatusText(row.followStatus))
-  },
+    render: row =>
+      h(
+        NTag,
+        {
+          type: getFollowStatusType(row.followStatus) as any,
+          size: 'small'
+        },
+        () => getFollowStatusText(row.followStatus)
+      )
+  }
 ];
 
 // 商机表格列配置
 const opportunityColumns: DataTableColumns<any> = [
   { title: '商机名称', key: 'opportunityName', ellipsis: { tooltip: true } },
   { title: '客户名称', key: 'customerName', width: 150 },
-  { title: '预计金额', key: 'estimatedAmount', width: 120, render: (r) => '¥' + r.estimatedAmount.toLocaleString(getLocale()) },
-  { title: '赢单概率', key: 'probability', width: 100, render: (r) => r.probability + '%' },
+  {
+    title: '预计金额',
+    key: 'estimatedAmount',
+    width: 120,
+    render: r => `¥${r.estimatedAmount.toLocaleString(getLocale())}`
+  },
+  { title: '赢单概率', key: 'probability', width: 100, render: r => `${r.probability}%` },
   { title: '预计成交日期', key: 'expectedCloseDate', width: 130 },
-  { title: '负责人', key: 'ownerName', width: 100 },
+  { title: '负责人', key: 'ownerName', width: 100 }
 ];
 
 // 加载数据
@@ -252,9 +296,7 @@ loadCustomerDetail();
       <div v-if="!customerId" class="no-customer">
         <NEmpty description="缺少客户ID，请从客户列表进入">
           <template #extra>
-            <NButton type="primary" @click="router.push('/crm/list')">
-              返回客户列表
-            </NButton>
+            <NButton type="primary" @click="router.push('/crm/list')">返回客户列表</NButton>
           </template>
         </NEmpty>
       </div>
@@ -262,9 +304,7 @@ loadCustomerDetail();
       <div v-else-if="!customerDetail && !loading" class="no-customer">
         <NEmpty description="未找到客户信息">
           <template #extra>
-            <NButton type="primary" @click="handleRefresh">
-              刷新
-            </NButton>
+            <NButton type="primary" @click="handleRefresh">刷新</NButton>
           </template>
         </NEmpty>
       </div>
@@ -279,7 +319,9 @@ loadCustomerDetail();
                 {{ getStatusText(customerDetail?.customerStatus) }}
               </NTag>
               <NTag
-                :type="CrmCustomerLevelColors[customerDetail?.customerLevel as keyof typeof CrmCustomerLevelColors] as any"
+                :type="
+                  CrmCustomerLevelColors[customerDetail?.customerLevel as keyof typeof CrmCustomerLevelColors] as any
+                "
                 size="small"
                 round
               >
@@ -317,22 +359,29 @@ loadCustomerDetail();
           <!-- 左侧：客户信息 -->
           <NGi :span="2">
             <NCard title="客户信息" :bordered="false">
-              <div class="customer-header" :style="{ borderLeftColor: CrmCustomerLevelColors[customerDetail?.customerLevel as keyof typeof CrmCustomerLevelColors] || '#0088fe' }">
+              <div
+                class="customer-header"
+                :style="{
+                  borderLeftColor:
+                    CrmCustomerLevelColors[customerDetail?.customerLevel as keyof typeof CrmCustomerLevelColors] ||
+                    '#0088fe'
+                }"
+              >
                 <h2 class="customer-title">
                   {{ customerDetail?.customerName || '-' }}
                 </h2>
               </div>
 
               <div class="customer-meta">
-                <div class="meta-item" v-if="customerDetail?.industry">
+                <div v-if="customerDetail?.industry" class="meta-item">
                   <NIcon :component="BusinessOutline" aria-hidden="true" />
                   <span>行业：{{ customerDetail.industry }}</span>
                 </div>
-                <div class="meta-item" v-if="customerDetail?.region">
+                <div v-if="customerDetail?.region" class="meta-item">
                   <NIcon :component="PersonOutline" aria-hidden="true" />
                   <span>地区：{{ customerDetail.region }}</span>
                 </div>
-                <div class="meta-item" v-if="customerDetail?.city">
+                <div v-if="customerDetail?.city" class="meta-item">
                   <NIcon :component="PersonOutline" aria-hidden="true" />
                   <span>城市：{{ customerDetail.city }}</span>
                 </div>
@@ -346,35 +395,48 @@ loadCustomerDetail();
                   <span class="info-label">客户类型</span>
                   <span class="info-value">{{ customerDetail?.customerType || '-' }}</span>
                 </div>
-                <div class="info-item" v-if="customerDetail?.publicPoolStatus">
+                <div v-if="customerDetail?.publicPoolStatus" class="info-item">
                   <span class="info-label">公海状态</span>
-                  <NTag :type="CrmPublicPoolStatusColors[customerDetail.publicPoolStatus as keyof typeof CrmPublicPoolStatusColors] as any" size="small">
-                    {{ CrmPublicPoolStatusLabels[customerDetail.publicPoolStatus as keyof typeof CrmPublicPoolStatusLabels] }}
+                  <NTag
+                    :type="
+                      CrmPublicPoolStatusColors[
+                        customerDetail.publicPoolStatus as keyof typeof CrmPublicPoolStatusColors
+                      ] as any
+                    "
+                    size="small"
+                  >
+                    {{
+                      CrmPublicPoolStatusLabels[
+                        customerDetail.publicPoolStatus as keyof typeof CrmPublicPoolStatusLabels
+                      ]
+                    }}
                   </NTag>
                 </div>
-                <div class="info-item" v-if="customerDetail?.scale">
+                <div v-if="customerDetail?.scale" class="info-item">
                   <span class="info-label">企业规模</span>
-                  <span class="info-value">{{ CrmScaleLabels[customerDetail.scale as keyof typeof CrmScaleLabels] }}</span>
+                  <span class="info-value">
+                    {{ CrmScaleLabels[customerDetail.scale as keyof typeof CrmScaleLabels] }}
+                  </span>
                 </div>
-                <div class="info-item" v-if="customerDetail?.employeeScale">
+                <div v-if="customerDetail?.employeeScale" class="info-item">
                   <span class="info-label">员工规模</span>
                   <span class="info-value">{{ customerDetail.employeeScale }}</span>
                 </div>
-                <div class="info-item" v-if="customerDetail?.annualRevenue">
+                <div v-if="customerDetail?.annualRevenue" class="info-item">
                   <span class="info-label">年营收</span>
                   <span class="info-value">¥{{ formatMoney(customerDetail.annualRevenue) }}</span>
                 </div>
-                <div class="info-item" v-if="customerDetail?.website">
+                <div v-if="customerDetail?.website" class="info-item">
                   <span class="info-label">官网</span>
                   <span class="info-value">{{ customerDetail.website }}</span>
                 </div>
-                <div class="info-item" v-if="customerDetail?.tags?.length">
+                <div v-if="customerDetail?.tags?.length" class="info-item">
                   <span class="info-label">客户标签</span>
                   <NSpace>
                     <NTag v-for="tag in customerDetail.tags" :key="tag" size="small" type="info">{{ tag }}</NTag>
                   </NSpace>
                 </div>
-                <div class="info-item info-item-full" v-if="customerDetail?.address">
+                <div v-if="customerDetail?.address" class="info-item info-item-full">
                   <span class="info-label">地址</span>
                   <span class="info-value">{{ customerDetail.address }}</span>
                 </div>
@@ -384,11 +446,11 @@ loadCustomerDetail();
               <NDivider>跟进信息</NDivider>
 
               <div class="info-grid">
-                <div class="info-item" v-if="customerDetail?.ownerName">
+                <div v-if="customerDetail?.ownerName" class="info-item">
                   <span class="info-label">负责人</span>
                   <span class="info-value">{{ customerDetail.ownerName }}</span>
                 </div>
-                <div class="info-item" v-if="customerDetail?.teamName">
+                <div v-if="customerDetail?.teamName" class="info-item">
                   <span class="info-label">所属团队</span>
                   <span class="info-value">{{ customerDetail.teamName }}</span>
                 </div>
@@ -402,11 +464,11 @@ loadCustomerDetail();
                   <span class="info-label">跟进次数</span>
                   <span class="info-value">{{ customerDetail?.followCount || 0 }} 次</span>
                 </div>
-                <div class="info-item" v-if="customerDetail?.lastFollowTime">
+                <div v-if="customerDetail?.lastFollowTime" class="info-item">
                   <span class="info-label">最近跟进</span>
                   <span class="info-value">{{ customerDetail.lastFollowTime }}</span>
                 </div>
-                <div class="info-item" v-if="customerDetail?.nextFollowTime">
+                <div v-if="customerDetail?.nextFollowTime" class="info-item">
                   <span class="info-label">下次跟进</span>
                   <span class="info-value">{{ customerDetail.nextFollowTime }}</span>
                 </div>
@@ -415,7 +477,7 @@ loadCustomerDetail();
               <!-- 商机信息 -->
               <NDivider v-if="customerDetail?.dealCount">商机信息</NDivider>
 
-              <div class="info-grid" v-if="customerDetail?.dealCount">
+              <div v-if="customerDetail?.dealCount" class="info-grid">
                 <div class="info-item">
                   <span class="info-label">成交次数</span>
                   <span class="info-value">{{ customerDetail?.dealCount || 0 }} 次</span>
@@ -436,8 +498,8 @@ loadCustomerDetail();
             </NCard>
 
             <!-- Tab切换区域 -->
-            <NCard title="相关信息" :bordered="false" style="margin-top: 16px;">
-              <NTabs type="line" v-model:value="currentTab">
+            <NCard title="相关信息" :bordered="false" style="margin-top: 16px">
+              <NTabs v-model:value="currentTab" type="line">
                 <NTabPane name="contacts" tab="联系人">
                   <NDataTable
                     :columns="contactColumns"
@@ -446,7 +508,11 @@ loadCustomerDetail();
                     :pagination="false"
                     :row-key="(row: any) => row.id"
                   />
-                  <NEmpty v-if="!customerDetail?.contactList?.length" description="暂无联系人" style="margin-top: 16px;" />
+                  <NEmpty
+                    v-if="!customerDetail?.contactList?.length"
+                    description="暂无联系人"
+                    style="margin-top: 16px"
+                  />
                 </NTabPane>
 
                 <NTabPane name="contracts" tab="关联合同">
@@ -465,7 +531,11 @@ loadCustomerDetail();
                     :pagination="{ pageSize: 10 }"
                     :row-key="(row: any) => row.id"
                   />
-                  <NEmpty v-if="!customerDetail?.followupList?.length" description="暂无跟进记录" style="margin-top: 16px;" />
+                  <NEmpty
+                    v-if="!customerDetail?.followupList?.length"
+                    description="暂无跟进记录"
+                    style="margin-top: 16px"
+                  />
                 </NTabPane>
 
                 <NTabPane name="opportunities" tab="商机">
@@ -527,7 +597,7 @@ loadCustomerDetail();
             </NCard>
 
             <!-- 快捷操作 -->
-            <NCard title="快捷操作" :bordered="false" style="margin-top: 16px;">
+            <NCard title="快捷操作" :bordered="false" style="margin-top: 16px">
               <div class="quick-actions">
                 <div class="quick-action-item">
                   <NIcon :component="AddOutline" size="20" aria-hidden="true" />
@@ -549,14 +619,12 @@ loadCustomerDetail();
             </NCard>
 
             <!-- 最近跟进 -->
-            <NCard title="最近跟进" :bordered="false" style="margin-top: 16px;">
+            <NCard title="最近跟进" :bordered="false" style="margin-top: 16px">
               <template #extra>
                 <NButton text type="primary" size="tiny">查看全部</NButton>
               </template>
               <div class="recent-followups">
-                <div v-if="!customerDetail?.followupList?.length" class="empty-followup">
-                  暂无跟进记录
-                </div>
+                <div v-if="!customerDetail?.followupList?.length" class="empty-followup">暂无跟进记录</div>
                 <div
                   v-for="(item, index) in (customerDetail?.followupList || []).slice(0, 3)"
                   :key="index"
@@ -785,7 +853,13 @@ loadCustomerDetail();
   background: #f8fafc;
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   color: #666;
 }
 

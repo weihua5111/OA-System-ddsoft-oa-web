@@ -1,4 +1,4 @@
-﻿<script setup lang="ts" generic="T extends Record<string, unknown>, K = never">
+<script setup lang="ts" generic="T extends Record<string, unknown>, K = never">
 import draggable from 'vuedraggable';
 import { $t } from '@/locales';
 
@@ -16,19 +16,25 @@ const columns = defineModel<NaiveUI.TableColumnCheck[]>('columns', {
     <template #trigger>
       <NButton size="small">
         <template #icon>
-          <n-icon aria-hidden="true"><i class="i-ant-design-setting-outlined" /></n-icon>
+          <NIcon aria-hidden="true"><i class="i-ant-design-setting-outlined" /></NIcon>
         </template>
         {{ $t('common.columnSetting') }}
       </NButton>
     </template>
-    <draggable v-model="columns" :animation="150" filter=".none_draggable" item-key="key" class="table-column-setting-list">
+    <Draggable
+      v-model="columns"
+      :animation="150"
+      filter=".none_draggable"
+      item-key="key"
+      class="table-column-setting-list"
+    >
       <div
         v-for="item in columns"
         :key="item.key"
         class="h-36px flex-y-center rd-4px hover:(bg-primary bg-opacity-20)"
         :class="{ hidden: !item.visible }"
       >
-        <n-icon aria-hidden="true"><i class="i-mdi-drag" /></n-icon>
+        <NIcon aria-hidden="true"><i class="i-mdi-drag" /></NIcon>
         <NCheckbox v-model:checked="item.checked" class="none_draggable flex-1">
           <template v-if="typeof item.title === 'function'">
             <component :is="item.title" />
@@ -36,7 +42,7 @@ const columns = defineModel<NaiveUI.TableColumnCheck[]>('columns', {
           <template v-else>{{ item.title }}</template>
         </NCheckbox>
       </div>
-    </draggable>
+    </Draggable>
   </NPopover>
 </template>
 

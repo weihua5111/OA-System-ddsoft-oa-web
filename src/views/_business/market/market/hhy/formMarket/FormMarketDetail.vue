@@ -1,133 +1,20 @@
-<template>
-  <div class="form-detail-container">
-    <!-- 返回按钮 -->
-    <n-button quaternary @click="goBack" class="back-btn">
-      <template #icon><n-icon aria-hidden="true"><arrow-back-icon /></n-icon></template>
-      返回
-    </n-button>
-
-    <!-- 表单信息 -->
-    <n-card class="info-card" :bordered="false">
-      <div class="form-header">
-        <div class="form-icon-large">{{ currentForm.icon }}</div>
-        <div class="form-info">
-          <h2 class="form-name">{{ currentForm.name }}</h2>
-          <div class="form-tags">
-            <n-tag type="info" size="small">{{ currentForm.category }}</n-tag>
-            <n-tag type="success" size="small">已发布</n-tag>
-          </div>
-          <div class="form-stats">
-            <span class="stat-item">
-              <n-icon aria-hidden="true"><list-icon /></n-icon>
-              {{ currentForm.fieldCount }} 字段
-            </span>
-            <span class="stat-item">
-              <n-icon aria-hidden="true"><people-icon /></n-icon>
-              {{ currentForm.usageCount }} 次使用
-            </span>
-          </div>
-        </div>
-        <div class="form-actions">
-          <n-button type="primary" size="large" @click="handleUse">
-            <template #icon><n-icon aria-hidden="true"><play-icon /></n-icon></template>
-            立即使用
-          </n-button>
-          <n-button size="large" @click="handleFavorite">
-            <template #icon><n-icon aria-hidden="true"><heart-icon /></n-icon></template>
-            收藏
-          </n-button>
-        </div>
-      </div>
-    </n-card>
-
-    <div class="content-layout">
-      <!-- 表单预览 -->
-      <n-card class="preview-card" :bordered="false">
-        <template #header>表单预览</template>
-        <div class="form-preview">
-          <div class="preview-header">
-            <h3>{{ currentForm.name }}</h3>
-            <p class="preview-desc">{{ currentForm.description }}</p>
-          </div>
-          <div class="preview-fields">
-            <div v-for="field in formFields" :key="field.id" class="field-item">
-              <div class="field-label">
-                {{ field.label }}
-                <span class="required" v-if="field.required">*</span>
-              </div>
-              <div class="field-control">
-                <template v-if="field.type === 'input'">
-                  <n-input :placeholder="field.placeholder" disabled />
-                </template>
-                <template v-else-if="field.type === 'select'">
-                  <n-select :placeholder="field.placeholder" disabled />
-                </template>
-                <template v-else-if="field.type === 'date'">
-                  <n-date-picker disabled style="width: 100%" />
-                </template>
-                <template v-else-if="field.type === 'textarea'">
-                  <n-input type="textarea" :rows="2" disabled />
-                </template>
-              </div>
-            </div>
-          </div>
-        </div>
-      </n-card>
-
-      <!-- 字段说明 -->
-      <n-card class="fields-card" :bordered="false">
-        <template #header>字段说明</template>
-        <n-table :columns="columns" :data="formFields" :bordered="false" size="small">
-          <template #required="{ row }">
-            <n-tag :type="row.required ? 'error' : 'default'" size="small">
-              {{ row.required ? '必填' : '选填' }}
-            </n-tag>
-          </template>
-          <template #type="{ row }">
-            <n-tag size="small">{{ getFieldTypeText(row.type) }}</n-tag>
-          </template>
-        </n-table>
-      </n-card>
-    </div>
-
-    <!-- 使用说明 -->
-    <n-card class="guide-card" :bordered="false">
-      <template #header>使用说明</template>
-      <n-list hoverable>
-        <n-list-item>
-          <n-space>
-            <n-tag circle>1</n-tag>
-            <span>选择需要的表单模板，点击「立即使用」</span>
-          </n-space>
-        </n-list-item>
-        <n-list-item>
-          <n-space>
-            <n-tag circle>2</n-tag>
-            <span>填写表单内容，必填项请完整填写</span>
-          </n-space>
-        </n-list-item>
-        <n-list-item>
-          <n-space>
-            <n-tag circle>3</n-tag>
-            <span>提交表单后，系统将自动处理数据</span>
-          </n-space>
-        </n-list-item>
-        <n-list-item>
-          <n-space>
-            <n-tag circle>4</n-tag>
-            <span>可在「我的表单」中查看提交记录</span>
-          </n-space>
-        </n-list-item>
-      </n-list>
-    </n-card>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { NCard, NButton, NIcon, NTag, NList, NListItem, NSpace, NTable, NInput, NSelect, NDatePicker, useMessage } from 'naive-ui';
-
+import { onMounted, reactive, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import {
+  NButton,
+  NCard,
+  NDatePicker,
+  NIcon,
+  NInput,
+  NList,
+  NListItem,
+  NSelect,
+  NSpace,
+  NTable,
+  NTag,
+  useMessage
+} from 'naive-ui';
 
 const router = useRouter();
 const route = useRoute();
@@ -151,7 +38,7 @@ const formFields = ref([
   { id: 'f5', label: '所属行业', type: 'select', placeholder: '请选择行业', required: true },
   { id: 'f6', label: '客户来源', type: 'select', placeholder: '请选择来源', required: false },
   { id: 'f7', label: '合作意向', type: 'textarea', placeholder: '请描述合作意向', required: false },
-  { id: 'f8', label: '预约日期', type: 'date', placeholder: '请选择日期', required: false },
+  { id: 'f8', label: '预约日期', type: 'date', placeholder: '请选择日期', required: false }
 ]);
 
 const columns = [
@@ -190,6 +77,137 @@ onMounted(() => {
   }
 });
 </script>
+
+<template>
+  <div class="form-detail-container">
+    <!-- 返回按钮 -->
+    <NButton quaternary class="back-btn" @click="goBack">
+      <template #icon>
+        <NIcon aria-hidden="true"><ArrowBackIcon /></NIcon>
+      </template>
+      返回
+    </NButton>
+
+    <!-- 表单信息 -->
+    <NCard class="info-card" :bordered="false">
+      <div class="form-header">
+        <div class="form-icon-large">{{ currentForm.icon }}</div>
+        <div class="form-info">
+          <h2 class="form-name">{{ currentForm.name }}</h2>
+          <div class="form-tags">
+            <NTag type="info" size="small">{{ currentForm.category }}</NTag>
+            <NTag type="success" size="small">已发布</NTag>
+          </div>
+          <div class="form-stats">
+            <span class="stat-item">
+              <NIcon aria-hidden="true"><ListIcon /></NIcon>
+              {{ currentForm.fieldCount }} 字段
+            </span>
+            <span class="stat-item">
+              <NIcon aria-hidden="true"><PeopleIcon /></NIcon>
+              {{ currentForm.usageCount }} 次使用
+            </span>
+          </div>
+        </div>
+        <div class="form-actions">
+          <NButton type="primary" size="large" @click="handleUse">
+            <template #icon>
+              <NIcon aria-hidden="true"><PlayIcon /></NIcon>
+            </template>
+            立即使用
+          </NButton>
+          <NButton size="large" @click="handleFavorite">
+            <template #icon>
+              <NIcon aria-hidden="true"><HeartIcon /></NIcon>
+            </template>
+            收藏
+          </NButton>
+        </div>
+      </div>
+    </NCard>
+
+    <div class="content-layout">
+      <!-- 表单预览 -->
+      <NCard class="preview-card" :bordered="false">
+        <template #header>表单预览</template>
+        <div class="form-preview">
+          <div class="preview-header">
+            <h3>{{ currentForm.name }}</h3>
+            <p class="preview-desc">{{ currentForm.description }}</p>
+          </div>
+          <div class="preview-fields">
+            <div v-for="field in formFields" :key="field.id" class="field-item">
+              <div class="field-label">
+                {{ field.label }}
+                <span v-if="field.required" class="required">*</span>
+              </div>
+              <div class="field-control">
+                <template v-if="field.type === 'input'">
+                  <NInput :placeholder="field.placeholder" disabled />
+                </template>
+                <template v-else-if="field.type === 'select'">
+                  <NSelect :placeholder="field.placeholder" disabled />
+                </template>
+                <template v-else-if="field.type === 'date'">
+                  <NDatePicker disabled style="width: 100%" />
+                </template>
+                <template v-else-if="field.type === 'textarea'">
+                  <NInput type="textarea" :rows="2" disabled />
+                </template>
+              </div>
+            </div>
+          </div>
+        </div>
+      </NCard>
+
+      <!-- 字段说明 -->
+      <NCard class="fields-card" :bordered="false">
+        <template #header>字段说明</template>
+        <NTable :columns="columns" :data="formFields" :bordered="false" size="small">
+          <template #required="{ row }">
+            <NTag :type="row.required ? 'error' : 'default'" size="small">
+              {{ row.required ? '必填' : '选填' }}
+            </NTag>
+          </template>
+          <template #type="{ row }">
+            <NTag size="small">{{ getFieldTypeText(row.type) }}</NTag>
+          </template>
+        </NTable>
+      </NCard>
+    </div>
+
+    <!-- 使用说明 -->
+    <NCard class="guide-card" :bordered="false">
+      <template #header>使用说明</template>
+      <NList hoverable>
+        <NListItem>
+          <NSpace>
+            <NTag circle>1</NTag>
+            <span>选择需要的表单模板，点击「立即使用」</span>
+          </NSpace>
+        </NListItem>
+        <NListItem>
+          <NSpace>
+            <NTag circle>2</NTag>
+            <span>填写表单内容，必填项请完整填写</span>
+          </NSpace>
+        </NListItem>
+        <NListItem>
+          <NSpace>
+            <NTag circle>3</NTag>
+            <span>提交表单后，系统将自动处理数据</span>
+          </NSpace>
+        </NListItem>
+        <NListItem>
+          <NSpace>
+            <NTag circle>4</NTag>
+            <span>可在「我的表单」中查看提交记录</span>
+          </NSpace>
+        </NListItem>
+      </NList>
+    </NCard>
+  </div>
+</template>
 
 <style scoped>
 .form-detail-container {

@@ -3,13 +3,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import {
-  clearThumbnailCache,
-  componentThumbnailDataUrl,
-  findMainNode,
-  thumbnailCacheSizeForTest
-} from './thumbnail';
 import type { ComponentSchema } from '../../types/schema';
+import { clearThumbnailCache, componentThumbnailDataUrl, findMainNode, thumbnailCacheSizeForTest } from './thumbnail';
 
 function makeNode(partial: Partial<ComponentSchema> & { id: string }): ComponentSchema {
   return {

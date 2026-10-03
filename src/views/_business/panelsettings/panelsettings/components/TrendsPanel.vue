@@ -4,8 +4,7 @@
  * j前端参考: 旧tr/src/views/panelSettings/trendsPanel.vue
  */
 import { ref } from 'vue';
-import { NCard, NIcon, NStatistic, NEmpty, useMessage } from 'naive-ui';
-
+import { NCard, NEmpty, NIcon, NStatistic, useMessage } from 'naive-ui';
 import { TrendItem } from '@/service/api/panelSettings';
 
 export interface TrendsData {
@@ -55,8 +54,12 @@ function handleClick(data: TrendsData) {
             backgroundColor: item.backgroundColor || '#f5f5f5',
             borderRadius: `${item.radius || 8}px`
           }"
+          role="button"
+          tabindex="0"
           @click="handleClick(item)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="trend-header">
             <span
               class="trend-name"
@@ -120,7 +123,9 @@ function handleClick(data: TrendsData) {
 .trend-item {
   padding: 16px;
   cursor: pointer;
-  transition: transform 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    box-shadow 0.3s;
   text-align: center;
 }
 

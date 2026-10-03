@@ -5,12 +5,26 @@
  * 展示合同基本信息、数据卡片、详细信息网格布局
  * 参考 ProjectDetails.vue 风格设计
  */
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NGrid, NGi, NTag, NDivider, NIcon, NAvatar, NPopover, NButton, NCollapse, NCollapseItem, NEmpty, useMessage, NTooltip, NSpin } from 'naive-ui';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NCollapse,
+  NCollapseItem,
+  NDivider,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NPopover,
+  NSpin,
+  NTag,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import { getLocale } from '@/utils/format';
 import type {
   ContractDetail,
@@ -20,12 +34,7 @@ import type {
   ContractType,
   PaymentType
 } from '../../types';
-import {
-  CONTRACT_STATUS_MAP,
-  CONTRACT_TYPE_MAP,
-  PAYMENT_TYPE_MAP,
-  CONTRACT_MEMBER_TYPE_MAP
-} from '../../types';
+import { CONTRACT_MEMBER_TYPE_MAP, CONTRACT_STATUS_MAP, CONTRACT_TYPE_MAP, PAYMENT_TYPE_MAP } from '../../types';
 
 interface Props {
   /** 合同详情数据 */
@@ -219,12 +228,12 @@ function goToSubContract(contractId: string | number | undefined) {
 
 /** 是否显示甲方联系人信息 */
 const hasPartyAContact = computed(() => {
-  return !!(props.data.partyAContact || props.data.partyAPhone);
+  return Boolean(props.data.partyAContact || props.data.partyAPhone);
 });
 
 /** 是否显示乙方联系人信息 */
 const hasPartyBContact = computed(() => {
-  return !!(props.data.partyBContact || props.data.partyBPhone);
+  return Boolean(props.data.partyBContact || props.data.partyBPhone);
 });
 </script>
 
@@ -242,17 +251,12 @@ const hasPartyBContact = computed(() => {
                 <span class="contract-no-value">{{ data.no || data.contractNo || '-' }}</span>
                 <NTooltip>
                   <template #trigger>
-                    <NButton
-                      quaternary
-                      circle
-                      size="tiny"
-                      @click="handleCopyContractNo"
-                      class="copy-btn"
-                    >
+                    <NButton quaternary circle size="tiny" class="copy-btn" @click="handleCopyContractNo">
                       <template #icon>
                         <NIcon
                           :component="copySuccess ? CheckmarkCircleOutline : CopyOutline"
-                          :class="{ 'copy-success': copySuccess }" aria-hidden="true"
+                          :class="{ 'copy-success': copySuccess }"
+                          aria-hidden="true"
                         />
                       </template>
                     </NButton>
@@ -300,11 +304,13 @@ const hasPartyBContact = computed(() => {
                     {{ data.paymentType === '2' ? '待收金额' : '待付金额' }}
                   </div>
                   <div class="stat-value warning">
-                    ￥{{ formatMoney(
-                      data.paymentType === '2'
-                        ? (data.contractMoney || data.amount || 0) - (data.gathering || 0)
-                        : (data.contractMoney || data.amount || 0) - (data.payment || 0)
-                    ) }}
+                    ￥{{
+                      formatMoney(
+                        data.paymentType === '2'
+                          ? (data.contractMoney || data.amount || 0) - (data.gathering || 0)
+                          : (data.contractMoney || data.amount || 0) - (data.payment || 0)
+                      )
+                    }}
                   </div>
                 </div>
               </div>
@@ -359,11 +365,7 @@ const hasPartyBContact = computed(() => {
             <div class="principal-section">
               <div v-if="principals.length > 0" class="principal-list">
                 <div v-for="principal in principals" :key="principal.userId" class="principal-item">
-                  <NAvatar
-                    :size="40"
-                    round
-                    :src="getAvatarUrl(principal)"
-                  />
+                  <NAvatar :size="40" round :src="getAvatarUrl(principal)" />
                   <div class="principal-info">
                     <div class="principal-name">{{ principal.userName || principal.name || '-' }}</div>
                     <div class="principal-dept">{{ data.deptName || '-' }}</div>
@@ -390,26 +392,15 @@ const hasPartyBContact = computed(() => {
               <div class="members-section">
                 <div class="member-group">
                   <div class="member-avatars">
-                      <NPopover
-                        v-for="member in participants"
-                        :key="member.userId"
-                        trigger="hover"
-                        placement="bottom"
-                      >
-                        <NAvatar
-                          :size="32"
-                          round
-                          :src="getAvatarUrl(member)"
-                        />
-                        <div class="user-popover">
+                    <NPopover v-for="member in participants" :key="member.userId" trigger="hover" placement="bottom">
+                      <NAvatar :size="32" round :src="getAvatarUrl(member)" />
+                      <div class="user-popover">
                         <div class="user-name">{{ member.userName || member.name }}</div>
                         <div class="user-role">{{ getMemberTypeConfig(member.type).label }}</div>
                       </div>
                     </NPopover>
                   </div>
-                  <span class="member-count" v-if="participants.length > 5">
-                    +{{ participants.length - 5 }}
-                  </span>
+                  <span v-if="participants.length > 5" class="member-count">+{{ participants.length - 5 }}</span>
                 </div>
               </div>
             </template>
@@ -420,18 +411,9 @@ const hasPartyBContact = computed(() => {
               <div class="members-section">
                 <div class="member-group">
                   <div class="member-avatars">
-                      <NPopover
-                        v-for="member in ccPersonnel"
-                        :key="member.userId"
-                        trigger="hover"
-                        placement="bottom"
-                      >
-                        <NAvatar
-                          :size="32"
-                          round
-                          :src="getAvatarUrl(member)"
-                        />
-                        <div class="user-popover">
+                    <NPopover v-for="member in ccPersonnel" :key="member.userId" trigger="hover" placement="bottom">
+                      <NAvatar :size="32" round :src="getAvatarUrl(member)" />
+                      <div class="user-popover">
                         <div class="user-name">{{ member.userName || member.name }}</div>
                         <div class="user-role">抄送人</div>
                       </div>
@@ -519,7 +501,7 @@ const hasPartyBContact = computed(() => {
           </NCard>
 
           <!-- 合同内容卡片 -->
-          <NCard title="合同内容" :bordered="false" class="info-card" style="margin-top: 16px;">
+          <NCard title="合同内容" :bordered="false" class="info-card" style="margin-top: 16px">
             <template #header-extra>
               <NTag v-if="data.content" size="small" type="info">详细内容</NTag>
             </template>
@@ -554,7 +536,7 @@ const hasPartyBContact = computed(() => {
           </NCard>
 
           <!-- 关联信息卡片 -->
-          <NCard title="关联信息" :bordered="false" class="info-card" style="margin-top: 16px;">
+          <NCard title="关联信息" :bordered="false" class="info-card" style="margin-top: 16px">
             <div class="relation-section">
               <!-- 关联项目 -->
               <div class="relation-item">
@@ -566,8 +548,12 @@ const hasPartyBContact = computed(() => {
                   <template v-if="data.belongProject || data.projectId">
                     <span
                       class="relation-link"
+                      role="button"
+                      tabindex="0"
                       @click="goToProject(data.belongProject || data.projectId)"
-                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                      @keydown.enter.prevent="$event.currentTarget?.click()"
+                      @keydown.space.prevent="$event.currentTarget?.click()"
+                    >
                       {{ data.projectName || '查看项目' }}
                       <NIcon :component="ArrowForwardOutline" aria-hidden="true" />
                     </span>
@@ -591,8 +577,12 @@ const hasPartyBContact = computed(() => {
                         v-for="sub in data.subclassList"
                         :key="sub.contractId"
                         class="relation-link"
+                        role="button"
+                        tabindex="0"
                         @click="goToSubContract(sub.contractId)"
-                       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                        @keydown.enter.prevent="$event.currentTarget?.click()"
+                        @keydown.space.prevent="$event.currentTarget?.click()"
+                      >
                         {{ sub.contractName || sub.contractId }}
                         <NIcon :component="ArrowForwardOutline" aria-hidden="true" />
                       </span>
@@ -605,7 +595,7 @@ const hasPartyBContact = computed(() => {
           </NCard>
 
           <!-- 元数据信息 -->
-          <NCard title="元数据" :bordered="false" class="info-card meta-card" style="margin-top: 16px;">
+          <NCard title="元数据" :bordered="false" class="info-card meta-card" style="margin-top: 16px">
             <div class="meta-grid">
               <div class="meta-item">
                 <span class="meta-label">创建人：</span>
@@ -1011,7 +1001,13 @@ const hasPartyBContact = computed(() => {
   border-radius: 4px;
   font-size: 13px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   margin-bottom: 4px;
 }
 

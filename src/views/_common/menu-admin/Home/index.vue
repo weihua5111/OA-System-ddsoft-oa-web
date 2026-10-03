@@ -3,21 +3,21 @@
  * 菜单管理主页
 
  */
-import { ref, onMounted, h, computed } from 'vue';
-import { NCard, NButton, NDataTable, NModal, NInput, NSpace, NPopconfirm, useMessage, NIcon, NRadio } from 'naive-ui';
+import { computed, h, onMounted, ref } from 'vue';
+import { NButton, NCard, NDataTable, NIcon, NInput, NModal, NPopconfirm, NRadio, NSpace, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
+import { AddOutline } from '@vicons/ionicons5';
 import {
-  AddOutline
-} from '@vicons/ionicons5';;;
+  fetchCopyMenuType,
+  fetchDeleteMenuType,
+  fetchGetMenuTypeList,
+  fetchSetDefaultMenuType
+} from '@/service/api/system/menu-admin';
+import type { MenuType } from '@/service/api/system/menu-admin';
+import { getLocale } from '@/utils/format';
 import AddStair from '../components/addStair.vue';
 import AddChild from '../components/addChild.vue';
 import NodeTable from '../components/nodeTable.vue';
-import { fetchGetMenuTypeList, fetchDeleteMenuType, fetchCopyMenuType, fetchSetDefaultMenuType } from '@/service/api/system/menu-admin';
-import type { MenuType } from '@/service/api/system/menu-admin';
-import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'MenuAdminHome' });
 
@@ -264,7 +264,7 @@ const columns: DataTableColumns<MenuType> = [
     width: 100,
     align: 'center',
     // 20260527-陈伟华-使用onChange而非onClick，避免重复触发
-    render: (row) => {
+    render: row => {
       const isDefault = row.choose === 1 || row.choose === '1' || row.choose === true;
       return h(NRadio, {
         checked: isDefault,
@@ -284,39 +284,64 @@ const columns: DataTableColumns<MenuType> = [
     width: 220,
     align: 'center',
     fixed: 'right',
-    render: (row) => {
-      return h(NSpace, { size: 'small', justify: 'center' }, {
-        default: () => [
-          h(NButton, {
-            size: 'tiny',
-            quaternary: true,
-            type: 'default',
-            onClick: () => openCopy(row.idStr || row.id || row.menuTypeId || '')
-          }, { default: () => '复制' }),
-          h(NButton, {
-            size: 'tiny',
-            quaternary: true,
-            type: 'primary',
-            onClick: () => openEditStair(row)
-          }, { default: () => '编辑' }),
-          h(NButton, {
-            size: 'tiny',
-            quaternary: true,
-            type: 'info',
-            onClick: () => openNodeMenu(row)
-          }, { default: () => '节点菜单' }),
-          h(NPopconfirm, {
-            onPositiveClick: () => openDeletePsd(row.idStr || row.id || row.menuTypeId || '')
-          }, {
-            trigger: () => h(NButton, {
-              size: 'tiny',
-              quaternary: true,
-              type: 'error'
-            }, { default: () => '删除' }),
-            default: () => '确定要删除此菜单类型吗？'
-          })
-        ]
-      });
+    render: row => {
+      return h(
+        NSpace,
+        { size: 'small', justify: 'center' },
+        {
+          default: () => [
+            h(
+              NButton,
+              {
+                size: 'tiny',
+                quaternary: true,
+                type: 'default',
+                onClick: () => openCopy(row.idStr || row.id || row.menuTypeId || '')
+              },
+              { default: () => '复制' }
+            ),
+            h(
+              NButton,
+              {
+                size: 'tiny',
+                quaternary: true,
+                type: 'primary',
+                onClick: () => openEditStair(row)
+              },
+              { default: () => '编辑' }
+            ),
+            h(
+              NButton,
+              {
+                size: 'tiny',
+                quaternary: true,
+                type: 'info',
+                onClick: () => openNodeMenu(row)
+              },
+              { default: () => '节点菜单' }
+            ),
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => openDeletePsd(row.idStr || row.id || row.menuTypeId || '')
+              },
+              {
+                trigger: () =>
+                  h(
+                    NButton,
+                    {
+                      size: 'tiny',
+                      quaternary: true,
+                      type: 'error'
+                    },
+                    { default: () => '删除' }
+                  ),
+                default: () => '确定要删除此菜单类型吗？'
+              }
+            )
+          ]
+        }
+      );
     }
   }
 ];
@@ -391,12 +416,7 @@ onMounted(() => {
     <!-- 顶部按钮 -->
     <div class="top-bar">
       <NSpace align="center" :size="12">
-        <NInput
-          v-model:value="keyword"
-          clearable
-          placeholder="搜索菜单名称/副名称"
-          style="width: 260px"
-        />
+        <NInput v-model:value="keyword" clearable placeholder="搜索菜单名称/副名称" style="width: 260px" />
         <NButton type="primary" @click="openAddStair">
           <template #icon>
             <NIcon aria-hidden="true"><AddOutline /></NIcon>
@@ -416,7 +436,7 @@ onMounted(() => {
         :single-line="false"
         size="small"
         striped
-        :row-key="(row) => String(row.id || row.menuTypeId)"
+        :row-key="row => String(row.id || row.menuTypeId)"
       />
     </NCard>
 
@@ -429,11 +449,7 @@ onMounted(() => {
       :mask-closable="false"
     >
       <div class="modal-body">
-        <AddStair
-          :menu-type-id="editingStairId"
-          :stair-detail-data="stairDetailData"
-          @success="handleStairSuccess"
-        />
+        <AddStair :menu-type-id="editingStairId" :stair-detail-data="stairDetailData" @success="handleStairSuccess" />
       </div>
     </NModal>
 
@@ -488,36 +504,17 @@ onMounted(() => {
     </NModal>
 
     <!-- 删除密码验证弹窗 -->
-    <NModal
-      v-model:show="psdVisible"
-      preset="card"
-      title="删除确认"
-      :style="{ width: '300px' }"
-    >
+    <NModal v-model:show="psdVisible" preset="card" title="删除确认" :style="{ width: '300px' }">
       <NSpace vertical>
-        <NInput
-          v-model:value="psdValue"
-          type="password"
-          placeholder="请输入密码"
-          @keyup.enter="confirmDelete"
-        />
+        <NInput v-model:value="psdValue" type="password" placeholder="请输入密码" @keyup.enter="confirmDelete" />
         <NButton type="error" block @click="confirmDelete">确认删除</NButton>
       </NSpace>
     </NModal>
 
     <!-- 复制菜单弹窗 -->
-    <NModal
-      v-model:show="copyVisible"
-      preset="card"
-      title="复制菜单"
-      :style="{ width: '300px' }"
-    >
+    <NModal v-model:show="copyVisible" preset="card" title="复制菜单" :style="{ width: '300px' }">
       <NSpace vertical>
-        <NInput
-          v-model:value="copyName"
-          placeholder="请输入菜单名称"
-          @keyup.enter="confirmCopy"
-        />
+        <NInput v-model:value="copyName" placeholder="请输入菜单名称" @keyup.enter="confirmCopy" />
         <NButton type="primary" block @click="confirmCopy">确认复制</NButton>
       </NSpace>
     </NModal>

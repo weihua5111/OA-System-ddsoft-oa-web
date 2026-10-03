@@ -5,6 +5,12 @@
  */
 import { defineOptions } from 'vue';
 
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  click: [id: string];
+}>();
+
 defineOptions({ name: 'ShareChannel' });
 
 interface Props {
@@ -14,18 +20,20 @@ interface Props {
   color: string;
 }
 
-const props = defineProps<Props>();
-const emit = defineEmits<{
-  click: [id: string];
-}>();
-
 function handleClick() {
   emit('click', props.id);
 }
 </script>
 
 <template>
-  <div class="share-channel" @click="handleClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+  <div
+    class="share-channel"
+    role="button"
+    tabindex="0"
+    @click="handleClick"
+    @keydown.enter.prevent="$event.currentTarget?.click()"
+    @keydown.space.prevent="$event.currentTarget?.click()"
+  >
     <div class="share-icon" :style="{ backgroundColor: color }">
       <img v-if="icon.startsWith('/')" :src="icon" :alt="name" />
       <span v-else class="icon-text">{{ name.charAt(0) }}</span>

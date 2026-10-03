@@ -1,4 +1,6 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
+defineProps<Props>();
+
 defineOptions({
   name: 'SettingItem'
 });
@@ -7,8 +9,6 @@ interface Props {
   /** Label */
   label: string;
 }
-
-defineProps<Props>();
 </script>
 
 <template>

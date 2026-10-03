@@ -3,10 +3,10 @@
  * 测试 src/store/modules/tab/index.ts 中的 useTabStore
  * 侧重测试 store 本身逻辑，减少对 shared 工具函数的 mock 依赖
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { setActivePinia, createPinia } from 'pinia';
-import { useTabStore } from '@/store/modules/tab';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RouteKey } from '@elegant-router/types';
+import { useTabStore } from '@/store/modules/tab';
 
 vi.mock('vue-router', () => ({
   useRouter: () => ({
@@ -19,42 +19,42 @@ vi.mock('vue-router', () => ({
         meta: { title: '首页' },
         params: {},
         query: {},
-        matched: [],
-      },
-    },
-  }),
+        matched: []
+      }
+    }
+  })
 }));
 
 vi.mock('@vueuse/core', () => ({
-  useEventListener: vi.fn(() => vi.fn()),
+  useEventListener: vi.fn(() => vi.fn())
 }));
 
 vi.mock('@/store/modules/route', () => ({
   useRouteStore: vi.fn(() => ({
     routeHome: 'home',
-    resetRouteCache: vi.fn(),
-  })),
+    resetRouteCache: vi.fn()
+  }))
 }));
 
 vi.mock('@/store/modules/theme', () => ({
   useThemeStore: vi.fn(() => ({
-    tab: { cache: true },
-  })),
+    tab: { cache: true }
+  }))
 }));
 
 vi.mock('@/hooks/common/router', () => ({
   useRouterPush: vi.fn(() => ({
     routerPush: vi.fn().mockResolvedValue(false),
-    routerPushByKey: vi.fn().mockResolvedValue(false),
-  })),
+    routerPushByKey: vi.fn().mockResolvedValue(false)
+  }))
 }));
 
 vi.mock('@/utils/storage', () => ({
   localStg: {
     get: vi.fn(() => null),
     set: vi.fn(),
-    remove: vi.fn(),
-  },
+    remove: vi.fn()
+  }
 }));
 
 describe('useTabStore', () => {
@@ -104,7 +104,7 @@ describe('useTabStore', () => {
         name: 'test',
         path: '/test',
         fullPath: '/test',
-        meta: { title: '测试页面' },
+        meta: { title: '测试页面' }
       } as any;
       store.addTab(route);
       expect(store.activeTabId.value).toBe('/test');
@@ -117,7 +117,7 @@ describe('useTabStore', () => {
         name: 'home',
         path: '/',
         fullPath: '/',
-        meta: { title: '首页' },
+        meta: { title: '首页' }
       } as any;
       store.addTab(route);
       expect(store.tabs.value.length).toBeLessThanOrEqual(1);
@@ -130,7 +130,7 @@ describe('useTabStore', () => {
         name: 'new',
         path: '/new',
         fullPath: '/new',
-        meta: { title: '新页面' },
+        meta: { title: '新页面' }
       } as any;
       store.addTab(route, false);
       expect(store.activeTabId.value).not.toBe('/new');
@@ -181,7 +181,7 @@ describe('useTabStore', () => {
         name: 'fixable',
         path: '/fixable',
         fullPath: '/fixable',
-        meta: { title: '可固定' },
+        meta: { title: '可固定' }
       } as any;
       store.addTab(route);
       expect(typeof store.fixTab).toBe('function');
@@ -241,7 +241,7 @@ describe('useTabStore', () => {
         name: 'label-test',
         path: '/label-test',
         fullPath: '/label-test',
-        meta: { title: '标签测试' },
+        meta: { title: '标签测试' }
       } as any;
       store.addTab(route);
       store.setTabLabel('新标签', '/label-test');

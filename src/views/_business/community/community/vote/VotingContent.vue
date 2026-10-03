@@ -1,92 +1,10 @@
-<template>
-  <div class="voting-content">
-    <!-- 投票头部信息 -->
-    <div
-      class="vote-header"
-      :style="{
-        backgroundImage: voteData?.backgroundPhoto ? `url(${voteData.backgroundPhoto})` : undefined
-      }"
-    >
-      <div class="vote-title">{{ voteData?.title || '投票标题' }}</div>
-      <div class="vote-desc">{{ voteData?.explainText || '暂无说明' }}</div>
-      <div class="vote-info">
-        <span>发起人：{{ voteData?.createUserName || '-' }}</span>
-        <span class="divider">|</span>
-        <span>参与人数：{{ voteData?.voteCount || 0 }}</span>
-        <span class="divider">|</span>
-        <span>{{ voteData?.startTime }} ~ {{ voteData?.endTime }}</span>
-      </div>
-    </div>
-
-    <!-- 投票选项 -->
-    <div class="vote-options">
-      <n-empty v-if="!voteData?.items || voteData.items.length === 0" description="暂无投票选项" />
-      
-      <div v-else>
-        <div
-          v-for="(item, index) in voteData.items"
-          :key="item.id"
-          class="vote-option-item"
-          :class="{ selected: isItemSelected(item.id) }"
-          @click="handleSelectItem(item)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <div class="option-selector">
-            <n-icon v-if="isRadioType" :size="20" aria-hidden="true">
-              <CircleOutline v-if="!isItemSelected(item.id)" />
-              <CheckmarkCircle v-else />
-            </n-icon>
-            <n-icon v-else :size="20" aria-hidden="true">
-              <SquareOutline v-if="!isItemSelected(item.id)" />
-              <Checkbox v-else />
-            </n-icon>
-          </div>
-          <div class="option-content">
-            <div class="option-name">{{ item.itemName }}</div>
-            <div v-if="item.itemContent" class="option-desc">{{ item.itemContent }}</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 投票按钮 -->
-    <div class="vote-actions">
-      <n-button type="primary" size="large" block :loading="submitting" @click="handleSubmit">
-        提交投票
-      </n-button>
-    </div>
-
-    <!-- 结果展示 -->
-    <div v-if="showResult" class="vote-result">
-      <n-divider>投票结果</n-divider>
-      <div
-        v-for="(item, index) in voteData?.items"
-        :key="item.id"
-        class="result-item"
-      >
-        <div class="result-header">
-          <span>{{ item.itemName }}</span>
-          <span>{{ getItemPercent(item.id) }}% ({{ item.voteCount || 0 }}票)</span>
-        </div>
-        <n-progress
-          type="line"
-          :percentage="getItemPercent(item.id)"
-          :color="isItemSelected(item.id) ? '#18a058' : '#2080f0'"
-          :show-indicator="false"
-          :height="20"
-        />
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 /**
  * 投票内容组件 - 用户投票表单
  * @author chenweihua
  */
-import { ref, computed, onMounted } from 'vue';
-import { NIcon, NButton, NProgress, NDivider, NEmpty, useMessage } from 'naive-ui';
-
+import { computed, onMounted, ref } from 'vue';
+import { NButton, NDivider, NEmpty, NIcon, NProgress, useMessage } from 'naive-ui';
 import type { CommunityVote, CommunityVoteItem } from '@/service/api/community/types';
 import { fetchVoteDetail, fetchVoteSubmit, fetchVoteUserSummary } from '@/service/api/community';
 
@@ -111,7 +29,7 @@ const localVoteData = ref<CommunityVote | null>(null);
 
 const isRadioType = computed(() => {
   const items = localVoteData.value?.items || props.voteData?.items || [];
-  return items.every((item) => item.choiceType === 'radio' || !item.choiceType);
+  return items.every(item => item.choiceType === 'radio' || !item.choiceType);
 });
 
 const voteData = computed(() => localVoteData.value || props.voteData);
@@ -136,7 +54,7 @@ function handleSelectItem(item: CommunityVoteItem) {
 
 function getItemPercent(itemId: string | number) {
   const items = voteData.value?.items || [];
-  const item = items.find((i) => i.id === itemId);
+  const item = items.find(i => i.id === itemId);
   const totalVotes = items.reduce((sum, i) => sum + (i.voteCount || 0), 0);
   if (!item || totalVotes === 0) return 0;
   return Math.round(((item.voteCount || 0) / totalVotes) * 100);
@@ -162,7 +80,7 @@ async function handleSubmit() {
     showResult.value = true;
     message.success('投票成功');
     emit('success');
-    
+
     // 重新加载数据获取最新结果
     await loadVoteData();
   } catch {
@@ -188,9 +106,7 @@ async function checkUserVoted() {
     try {
       const result = await fetchVoteUserSummary(props.voteId);
       if (result && result.itemStats) {
-        selectedItems.value = result.itemStats
-          .filter((item) => item.voted)
-          .map((item) => item.id);
+        selectedItems.value = result.itemStats.filter(item => item.voted).map(item => item.id);
         if (selectedItems.value.length > 0) {
           showResult.value = true;
         }
@@ -208,6 +124,85 @@ onMounted(async () => {
   }
 });
 </script>
+
+<template>
+  <div class="voting-content">
+    <!-- 投票头部信息 -->
+    <div
+      class="vote-header"
+      :style="{
+        backgroundImage: voteData?.backgroundPhoto ? `url(${voteData.backgroundPhoto})` : undefined
+      }"
+    >
+      <div class="vote-title">{{ voteData?.title || '投票标题' }}</div>
+      <div class="vote-desc">{{ voteData?.explainText || '暂无说明' }}</div>
+      <div class="vote-info">
+        <span>发起人：{{ voteData?.createUserName || '-' }}</span>
+        <span class="divider">|</span>
+        <span>参与人数：{{ voteData?.voteCount || 0 }}</span>
+        <span class="divider">|</span>
+        <span>{{ voteData?.startTime }} ~ {{ voteData?.endTime }}</span>
+      </div>
+    </div>
+
+    <!-- 投票选项 -->
+    <div class="vote-options">
+      <NEmpty v-if="!voteData?.items || voteData.items.length === 0" description="暂无投票选项" />
+
+      <div v-else>
+        <div
+          v-for="(item, index) in voteData.items"
+          :key="item.id"
+          class="vote-option-item"
+          :class="{ selected: isItemSelected(item.id) }"
+          role="button"
+          tabindex="0"
+          @click="handleSelectItem(item)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <div class="option-selector">
+            <NIcon v-if="isRadioType" :size="20" aria-hidden="true">
+              <CircleOutline v-if="!isItemSelected(item.id)" />
+              <CheckmarkCircle v-else />
+            </NIcon>
+            <NIcon v-else :size="20" aria-hidden="true">
+              <SquareOutline v-if="!isItemSelected(item.id)" />
+              <Checkbox v-else />
+            </NIcon>
+          </div>
+          <div class="option-content">
+            <div class="option-name">{{ item.itemName }}</div>
+            <div v-if="item.itemContent" class="option-desc">{{ item.itemContent }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 投票按钮 -->
+    <div class="vote-actions">
+      <NButton type="primary" size="large" block :loading="submitting" @click="handleSubmit">提交投票</NButton>
+    </div>
+
+    <!-- 结果展示 -->
+    <div v-if="showResult" class="vote-result">
+      <NDivider>投票结果</NDivider>
+      <div v-for="(item, index) in voteData?.items" :key="item.id" class="result-item">
+        <div class="result-header">
+          <span>{{ item.itemName }}</span>
+          <span>{{ getItemPercent(item.id) }}% ({{ item.voteCount || 0 }}票)</span>
+        </div>
+        <NProgress
+          type="line"
+          :percentage="getItemPercent(item.id)"
+          :color="isItemSelected(item.id) ? '#18a058' : '#2080f0'"
+          :show-indicator="false"
+          :height="20"
+        />
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .voting-content {
@@ -261,7 +256,13 @@ onMounted(async () => {
   border-radius: 8px;
   margin-bottom: 12px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .vote-option-item:hover {

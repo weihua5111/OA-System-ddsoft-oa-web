@@ -1,100 +1,61 @@
-﻿<template>
-  <div class="layout-pool">
-    <el-row class="layout-search">
-      <el-input></el-input>
-    </el-row>
-    <div class="code-content">
-      <div class="title">{{ t('message.codeStyle') }}:</div>
-      <el-carousel type="card" height="135px" :autoplay="false" trigger="click" indicator-position="none">
-        <el-carousel-item v-for="item in QRCodeStyleLibs" :key="item">
-          <div justify="center" @click="createElement(item.name as QRCodeType)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <img v-if="item.name !== 'C2'" :src="`data:image/svg+xml;base64,` + getC2QRcode(item.name)" :alt="item.name">
-            <img v-else :src="c2QRURL" alt="">
-          </div>
-        </el-carousel-item>
-      </el-carousel>
-      <div class="title">{{ t('message.codeContent') }}:</div>
-      <div class="row">
-        <el-input v-model="codeContent" @change="updateCodeContent"></el-input>
-      </div>
-      <div class="title">{{ t('message.codeMargin') }}:</div>
-      <div class="row">
-        <el-radio-group class="full-ratio" v-model="codeSpace" @change="updateCodeSpace">
-          <el-radio-button :value="true">{{ t('message.nonMargin') }}</el-radio-button>
-          <el-radio-button :value="false">{{ t('message.standardMargin') }}</el-radio-button>
-        </el-radio-group>
-      </div>
-      <div class="title">{{ t('message.errorRate') }}:</div>
-      <div class="row">
-        <el-radio-group class="full-ratio" v-model="codeError" @change="updateCodeError">
-          <el-radio-button :value="0">7%</el-radio-button>
-          <el-radio-button :value="1">15%</el-radio-button>
-          <el-radio-button :value="2">25%</el-radio-button>
-          <el-radio-button :value="3">30%</el-radio-button>
-        </el-radio-group>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script lang="ts" setup>
-import { ref } from 'vue'
-import { QRCodeType } from '@/views/design/types/canvas'
-import { QRCodeStyleLibs } from '@/views/design/configs/codeStyles'
-import { 
+import { ref } from 'vue';
+import {
   encodeData,
   renderer25D,
-  rendererRect,
-  rendererRound,
-  rendererRandRound,
-  rendererDSJ,
-  rendererRandRect,
-  rendererImage,
   rendererCircle,
-  rendererLine,
-  rendererLine2,
+  rendererDSJ,
   rendererFuncA,
   rendererFuncB,
-} from 'beautify-qrcode'
-import useHandleCreate from '@/views/design/hooks/useHandleCreate'
-import useI18n from '@/views/design/hooks/useI18n'
+  rendererImage,
+  rendererLine,
+  rendererLine2,
+  rendererRandRect,
+  rendererRandRound,
+  rendererRect,
+  rendererRound
+} from 'beautify-qrcode';
+import type { QRCodeType } from '@/views/design/types/canvas';
+import { QRCodeStyleLibs } from '@/views/design/configs/codeStyles';
+import useHandleCreate from '@/views/design/hooks/useHandleCreate';
+import useI18n from '@/views/design/hooks/useI18n';
 
-const { t } = useI18n()
-const { createQRCodeElement } = useHandleCreate()
-const codeContent = ref<string>(window.location.href)
-const codeSpace = ref<boolean>(true)
-const codeError = ref<number>(0)
-const c2QRURL = ref<string>('')
+const { t } = useI18n();
+const { createQRCodeElement } = useHandleCreate();
+const codeContent = ref<string>(window.location.href);
+const codeSpace = ref<boolean>(true);
+const codeError = ref<number>(0);
+const c2QRURL = ref<string>('');
 
 const generateQRCodeMap = {
-  'A1': rendererRect,
-  'A2': rendererRound,
-  'A3': rendererRandRound,
-  'SP1': rendererDSJ,
-  'SP2': rendererRandRect,
-  'SP3': rendererCircle,
-  'B1': renderer25D,
-  'C1': rendererImage,
-  'A_a1': rendererLine,
-  'A_a2': rendererLine2,
-  'A_b1': rendererFuncA,
-  'A_b2': rendererFuncB,
-}
+  A1: rendererRect,
+  A2: rendererRound,
+  A3: rendererRandRound,
+  SP1: rendererDSJ,
+  SP2: rendererRandRect,
+  SP3: rendererCircle,
+  B1: renderer25D,
+  C1: rendererImage,
+  A_a1: rendererLine,
+  A_a2: rendererLine2,
+  A_b1: rendererFuncA,
+  A_b2: rendererFuncB
+};
 
 // 输入二位码内容
 const updateCodeContent = () => {
-  getEncodeData()
-}
+  getEncodeData();
+};
 
 // 修改码边距
 const updateCodeSpace = () => {
-  getEncodeData()
-}
+  getEncodeData();
+};
 
 // 修改容错率
 const updateCodeError = () => {
-  getEncodeData()
-}
+  getEncodeData();
+};
 
 // 获取qrcode
 const getEncodeData = (width = 135, height = 135) => {
@@ -104,24 +65,74 @@ const getEncodeData = (width = 135, height = 135) => {
     height,
     correctLevel: codeError.value,
     isSpace: codeSpace.value
-  }
-  return encodeData(codeOption)
-}
+  };
+  return encodeData(codeOption);
+};
 
 const getC2QRcode = (name: string) => {
-  return btoa(generateQRCodeMap[name as QRCodeType](getEncodeData()))
-}
+  return btoa(generateQRCodeMap[name as QRCodeType](getEncodeData()));
+};
 
 const createElement = (style: QRCodeType) => {
-  const src = `data:image/svg+xml;base64,` + btoa(generateQRCodeMap[style](getEncodeData(50, 50)))
+  const src = `data:image/svg+xml;base64,${btoa(generateQRCodeMap[style](getEncodeData(50, 50)))}`;
   const codeOption = {
     codeStyle: style,
     codeSpace: codeSpace.value,
-    codeError: codeError.value,
-  }
-  createQRCodeElement(src, codeOption, codeContent.value)
-}
+    codeError: codeError.value
+  };
+  createQRCodeElement(src, codeOption, codeContent.value);
+};
 </script>
+
+<template>
+  <div class="layout-pool">
+    <ElRow class="layout-search">
+      <ElInput></ElInput>
+    </ElRow>
+    <div class="code-content">
+      <div class="title">{{ t('message.codeStyle') }}:</div>
+      <ElCarousel type="card" height="135px" :autoplay="false" trigger="click" indicator-position="none">
+        <ElCarouselItem v-for="item in QRCodeStyleLibs" :key="item">
+          <div
+            justify="center"
+            role="button"
+            tabindex="0"
+            @click="createElement(item.name as QRCodeType)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <img
+              v-if="item.name !== 'C2'"
+              :src="`data:image/svg+xml;base64,` + getC2QRcode(item.name)"
+              :alt="item.name"
+            />
+            <img v-else :src="c2QRURL" alt="" />
+          </div>
+        </ElCarouselItem>
+      </ElCarousel>
+      <div class="title">{{ t('message.codeContent') }}:</div>
+      <div class="row">
+        <ElInput v-model="codeContent" @change="updateCodeContent"></ElInput>
+      </div>
+      <div class="title">{{ t('message.codeMargin') }}:</div>
+      <div class="row">
+        <ElRadioGroup v-model="codeSpace" class="full-ratio" @change="updateCodeSpace">
+          <ElRadioButton :value="true">{{ t('message.nonMargin') }}</ElRadioButton>
+          <ElRadioButton :value="false">{{ t('message.standardMargin') }}</ElRadioButton>
+        </ElRadioGroup>
+      </div>
+      <div class="title">{{ t('message.errorRate') }}:</div>
+      <div class="row">
+        <ElRadioGroup v-model="codeError" class="full-ratio" @change="updateCodeError">
+          <ElRadioButton :value="0">7%</ElRadioButton>
+          <ElRadioButton :value="1">15%</ElRadioButton>
+          <ElRadioButton :value="2">25%</ElRadioButton>
+          <ElRadioButton :value="3">30%</ElRadioButton>
+        </ElRadioGroup>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style lang="scss" scoped>
 .layout-search {
@@ -163,7 +174,7 @@ const createElement = (style: QRCodeType) => {
     outline: 0;
   }
   .el-radio-button__inner {
-    width: 100%
+    width: 100%;
   }
 }
 .layout-templates {
@@ -185,6 +196,7 @@ const createElement = (style: QRCodeType) => {
   }
 }
 </style>
+
 <style scoped>
 :deep(.full-ratio .el-radio-button__inner) {
   width: 100%;
@@ -194,7 +206,7 @@ const createElement = (style: QRCodeType) => {
   display: inline-flex;
   outline: 0;
   flex: 1;
-  width: 25%
+  width: 25%;
 }
 .el-carousel__item {
   border-radius: 10px;

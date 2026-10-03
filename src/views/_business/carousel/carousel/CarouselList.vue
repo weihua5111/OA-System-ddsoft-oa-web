@@ -5,19 +5,34 @@
  * 功能：轮播图列表展示，支持搜索、排序、启用/禁用、删除等操作
  */
 import { defineOptions } from 'vue';
-import { ref, reactive, onMounted, h, computed } from 'vue';
+import { computed, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NForm, NFormItem, NInput, NSelect, NButton, NDataTable, NTag, NPopconfirm, NSpace, NImage, NImageGroup, NModal, NIcon, NSwitch, useMessage, useDialog } from 'naive-ui';
-import type { DataTableColumns, PaginationProps } from 'naive-ui';
-
-
-;;;
 import {
-  fetchCarouselList,
-  deleteCarousel,
-  toggleCarouselStatus,
+  NButton,
+  NCard,
+  NDataTable,
+  NForm,
+  NFormItem,
+  NIcon,
+  NImage,
+  NImageGroup,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, PaginationProps } from 'naive-ui';
+import {
   batchUpdateSortOrder,
-  fetchAllCarousels
+  deleteCarousel,
+  fetchAllCarousels,
+  fetchCarouselList,
+  toggleCarouselStatus
 } from '@/service/api/carousel';
 import type { HomeCarousel } from '@/types/api/carousel';
 import { STATUS_OPTIONS, TARGET_OPTIONS } from '@/types/api/carousel';
@@ -75,20 +90,20 @@ const columns: DataTableColumns<HomeCarousel> = [
     key: 'sortOrder',
     width: 80,
     sortable: true,
-    render: (row) => row.sortOrder ?? 0
+    render: row => row.sortOrder ?? 0
   },
   {
     title: '标题',
     key: 'title',
     width: 180,
     ellipsis: { tooltip: true },
-    render: (row) => row.title || '无标题'
+    render: row => row.title || '无标题'
   },
   {
     title: '图片预览',
     key: 'imageUrl',
     width: 140,
-    render: (row) => {
+    render: row => {
       if (row.imageUrl) {
         return h(
           NImageGroup,
@@ -119,13 +134,13 @@ const columns: DataTableColumns<HomeCarousel> = [
     key: 'linkUrl',
     width: 200,
     ellipsis: { tooltip: true },
-    render: (row) => row.linkUrl || '-'
+    render: row => row.linkUrl || '-'
   },
   {
     title: '跳转方式',
     key: 'target',
     width: 100,
-    render: (row) => {
+    render: row => {
       const targetMap: Record<string, string> = {
         _self: '当前窗口',
         _blank: '新窗口'
@@ -137,7 +152,7 @@ const columns: DataTableColumns<HomeCarousel> = [
     title: '状态',
     key: 'status',
     width: 100,
-    render: (row) => {
+    render: row => {
       return h(NSwitch, {
         value: row.status === 1,
         size: 'small',
@@ -149,50 +164,71 @@ const columns: DataTableColumns<HomeCarousel> = [
     title: '创建时间',
     key: 'createTime',
     width: 170,
-    render: (row) => row.createTime || '-'
+    render: row => row.createTime || '-'
   },
   {
     title: '操作',
     key: 'actions',
     width: 200,
     fixed: 'right',
-    render: (row) => {
-      return h(NSpace, { size: 'small' }, {
-        default: () => [
-          h(NButton, {
-            size: 'small',
-            type: 'primary',
-            quaternary: true,
-            onClick: () => handleEdit(row)
-          }, {
-            default: () => '编辑',
-            icon: () => h(NIcon, null, { default: () => h('i', { class: 'i-ant-design-edit-outlined' }) })
-          }),
-          h(NButton, {
-            size: 'small',
-            type: 'info',
-            quaternary: true,
-            onClick: () => handlePreview(row)
-          }, {
-            default: () => '预览',
-            icon: () => h(NIcon, null, { default: () => h('i', { class: 'i-ant-design-eye-outlined' }) })
-          }),
-          h(NPopconfirm, {
-            onPositiveClick: () => handleDelete(row)
-          }, {
-            trigger: () => h(NButton, {
-              size: 'small',
-              type: 'error',
-              quaternary: true
-            }, {
-              default: () => '删除',
-              icon: () => h(NIcon, null, { default: () => h('i', { class: 'i-ant-design-delete-outlined' }) })
-            }),
-            positiveText: '确定',
-            negativeText: '取消'
-          })
-        ]
-      });
+    render: row => {
+      return h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => [
+            h(
+              NButton,
+              {
+                size: 'small',
+                type: 'primary',
+                quaternary: true,
+                onClick: () => handleEdit(row)
+              },
+              {
+                default: () => '编辑',
+                icon: () => h(NIcon, null, { default: () => h('i', { class: 'i-ant-design-edit-outlined' }) })
+              }
+            ),
+            h(
+              NButton,
+              {
+                size: 'small',
+                type: 'info',
+                quaternary: true,
+                onClick: () => handlePreview(row)
+              },
+              {
+                default: () => '预览',
+                icon: () => h(NIcon, null, { default: () => h('i', { class: 'i-ant-design-eye-outlined' }) })
+              }
+            ),
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => handleDelete(row)
+              },
+              {
+                trigger: () =>
+                  h(
+                    NButton,
+                    {
+                      size: 'small',
+                      type: 'error',
+                      quaternary: true
+                    },
+                    {
+                      default: () => '删除',
+                      icon: () => h(NIcon, null, { default: () => h('i', { class: 'i-ant-design-delete-outlined' }) })
+                    }
+                  ),
+                positiveText: '确定',
+                negativeText: '取消'
+              }
+            )
+          ]
+        }
+      );
     }
   }
 ];
@@ -382,10 +418,7 @@ function handleSelectionChange(rowKeys: (number | string)[]) {
 }
 
 // 状态选项
-const statusOptions = [
-  { label: '全部', value: null },
-  ...STATUS_OPTIONS
-];
+const statusOptions = [{ label: '全部', value: null }, ...STATUS_OPTIONS];
 
 onMounted(() => {
   loadData();
@@ -449,7 +482,7 @@ onMounted(() => {
       </NForm>
 
       <!-- 批量操作 -->
-      <div class="batch-actions" v-if="selectedRowKeys.length > 0">
+      <div v-if="selectedRowKeys.length > 0" class="batch-actions">
         <NSpace>
           <span class="selected-info">已选择 {{ selectedRowKeys.length }} 项</span>
           <NButton size="small" type="error" @click="handleBatchDelete">
@@ -463,6 +496,7 @@ onMounted(() => {
 
       <!-- 数据表格 -->
       <NDataTable
+        v-model:selected-row-keys="selectedRowKeys"
         :columns="columns"
         :data="tableData"
         :loading="loading"
@@ -471,7 +505,6 @@ onMounted(() => {
         :scroll-x="1200"
         :row-class-name="() => 'carousel-row'"
         :draggable="!dragging"
-        v-model:selected-row-keys="selectedRowKeys"
         @update:page="handlePageChange"
         @update:page-size="handlePageSizeChange"
         @update:selected-row-keys="handleSelectionChange"
@@ -491,12 +524,7 @@ onMounted(() => {
     </NCard>
 
     <!-- 图片预览模态框 -->
-    <NModal
-      v-model:show="previewVisible"
-      preset="card"
-      title="图片预览"
-      :style="{ width: '800px' }"
-    >
+    <NModal v-model:show="previewVisible" preset="card" title="图片预览" :style="{ width: '800px' }">
       <div class="preview-modal">
         <NImage :src="previewUrl" object-fit="contain" style="max-width: 100%" />
       </div>

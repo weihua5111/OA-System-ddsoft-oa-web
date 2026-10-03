@@ -2,8 +2,8 @@
  * 面板选择器 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
 import PanelSelector from '@/views/portal/components/PanelSelector.vue';
 
 describe('PanelSelector - 页面加载', () => {

@@ -1,4 +1,4 @@
-﻿import { request } from '@/service/request';
+import { request } from '@/service/request';
 import type { ApiResult, PageResult } from '#/global';
 
 /** 获取流程模型列表 */

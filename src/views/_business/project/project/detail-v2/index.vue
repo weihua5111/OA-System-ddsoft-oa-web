@@ -3,18 +3,35 @@
  * 项目详情页面 V2
  * 全功能模块：概况、成员、商机、设计、投标、合同、计划、进度、预算、材料、采购、分包、任务、人力、工时、收款、付款、费用、结算、文档、售后、绩效、问题、风险、异常、统计
  */
-import { ref, computed, onMounted, markRaw } from 'vue';
+import { computed, markRaw, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NCard, NButton, NIcon, NTag, NTabs, NTabPane, NSpace, NDropdown, NBadge, NAvatar, useMessage, NScrollbar, NGrid, NGi, NDescriptions, NDescriptionsItem, NProgress } from 'naive-ui';
-
 import {
-  ChevronDownOutline,
+  NAvatar,
+  NBadge,
+  NButton,
+  NCard,
+  NDescriptions,
+  NDescriptionsItem,
+  NDropdown,
+  NGi,
+  NGrid,
+  NIcon,
+  NProgress,
+  NScrollbar,
+  NSpace,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import {
+  AlertCircleOutline,
   ArrowBackOutline,
+  ChevronDownOutline,
   EllipsisHorizontalOutline,
   SettingsOutline,
   ShareOutline,
-  StarOutline,
-  AlertCircleOutline
+  StarOutline
 } from '@vicons/ionicons5';
 
 // 标签页组件
@@ -151,7 +168,7 @@ onMounted(() => {
     <!-- 顶部项目信息栏 -->
     <div class="project-header">
       <div class="header-left">
-        <NButton quaternary size="small" @click="goBack" class="back-btn">
+        <NButton quaternary size="small" class="back-btn" @click="goBack">
           <template #icon>
             <NIcon :component="ArrowBackOutline" aria-hidden="true" />
           </template>
@@ -216,9 +233,14 @@ onMounted(() => {
           <div
             v-for="tab in tabs"
             :key="tab.key"
-            :class="['tab-item', { active: activeTab === tab.key }]"
+            class="tab-item"
+            :class="[{ active: activeTab === tab.key }]"
+            role="button"
+            tabindex="0"
             @click="activeTab = tab.key"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             {{ tab.label }}
           </div>
         </div>
@@ -389,7 +411,13 @@ onMounted(() => {
   color: #6b7280;
   cursor: pointer;
   white-space: nowrap;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .tab-item:hover {

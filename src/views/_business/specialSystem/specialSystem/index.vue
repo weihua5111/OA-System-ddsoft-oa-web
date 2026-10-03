@@ -5,17 +5,31 @@
  * 功能：专题列表展示、分类筛选、轮播图、相关专题推荐
  */
 import { defineOptions } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { ref, onMounted, computed } from 'vue';
-import { NCard, NCarousel, NCarouselItem, NTabs, NTabPane, NGrid, NGi, NSpin, NEmpty, NImage, NIcon, NButton, NTag, useMessage } from 'naive-ui';
-
 import {
-  getServiceSpecialList,
+  NButton,
+  NCard,
+  NCarousel,
+  NCarouselItem,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import {
   filterSpecialsByPermission,
   getEnabledClassifyList,
-  getIndexBanners
+  getIndexBanners,
+  getServiceSpecialList
 } from '@/service/api/specialSystem';
-import type { Special, SpecialClassify, SpecialBanner } from '@/service/api/specialSystem';
+import type { Special, SpecialBanner, SpecialClassify } from '@/service/api/specialSystem';
 
 defineOptions({ name: 'SpecialSystemIndex' });
 
@@ -158,15 +172,16 @@ onMounted(() => {
   <div class="special-system-container">
     <!-- 轮播图区域 -->
     <NCard :bordered="false" class="banner-card">
-      <NCarousel
-        class="banner-carousel"
-        effect="card"
-        :interval="5000"
-        autoplay
-        :show-arrow="true"
-      >
+      <NCarousel class="banner-carousel" effect="card" :interval="5000" autoplay :show-arrow="true">
         <NCarouselItem v-for="banner in bannerList" :key="banner.id">
-          <div class="banner-item" @click="goToDetail({ id: banner.specialId || banner.id, type: banner.specialType || 'service' } as Special)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <div
+            class="banner-item"
+            role="button"
+            tabindex="0"
+            @click="goToDetail({ id: banner.specialId || banner.id, type: banner.specialType || 'service' } as Special)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <NImage
               :src="banner.imageUrl || banner.coverImage"
               :alt="banner.title"
@@ -200,9 +215,16 @@ onMounted(() => {
         <NTabs v-model:value="activeTab" type="line" class="special-tabs">
           <!-- 全部 -->
           <NTabPane name="all" tab="全部">
-            <NGrid :cols="4" :x-gap="16" :y-gap="16" v-if="allSpecials.length > 0">
+            <NGrid v-if="allSpecials.length > 0" :cols="4" :x-gap="16" :y-gap="16">
               <NGi v-for="item in allSpecials" :key="item.id">
-                <div class="special-card" @click="goToDetail(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                <div
+                  class="special-card"
+                  role="button"
+                  tabindex="0"
+                  @click="goToDetail(item)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <div class="cover-wrapper">
                     <NImage
                       v-if="item.coverImage || item.cover"
@@ -218,19 +240,14 @@ onMounted(() => {
                       </NIcon>
                     </div>
                     <template v-if="getTypeTag(item.type)">
-                      <NTag
-                        class="type-tag"
-                        :type="getTypeTag(item.type)!.type"
-                        size="small"
-                        round
-                      >
+                      <NTag class="type-tag" :type="getTypeTag(item.type)!.type" size="small" round>
                         {{ getTypeTag(item.type)!.label }}
                       </NTag>
                     </template>
                   </div>
                   <div class="special-info">
                     <div class="special-name" :title="item.name">{{ item.name }}</div>
-                    <div class="special-labels" v-if="getLabels(item).length > 0">
+                    <div v-if="getLabels(item).length > 0" class="special-labels">
                       <NTag
                         v-for="(label, idx) in getLabels(item).slice(0, 2)"
                         :key="idx"
@@ -256,15 +273,17 @@ onMounted(() => {
           </NTabPane>
 
           <!-- 分类Tab -->
-          <NTabPane
-            v-for="tab in tabList"
-            :key="tab.value"
-            :name="tab.value"
-            :tab="tab.label"
-          >
-            <NGrid :cols="4" :x-gap="16" :y-gap="16" v-if="filterByType(tab.value).length > 0">
+          <NTabPane v-for="tab in tabList" :key="tab.value" :name="tab.value" :tab="tab.label">
+            <NGrid v-if="filterByType(tab.value).length > 0" :cols="4" :x-gap="16" :y-gap="16">
               <NGi v-for="item in filterByType(tab.value)" :key="item.id">
-                <div class="special-card" @click="goToDetail(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                <div
+                  class="special-card"
+                  role="button"
+                  tabindex="0"
+                  @click="goToDetail(item)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <div class="cover-wrapper">
                     <NImage
                       v-if="item.coverImage || item.cover"
@@ -280,19 +299,14 @@ onMounted(() => {
                       </NIcon>
                     </div>
                     <template v-if="getTypeTag(item.classifyCode)">
-                      <NTag
-                        class="type-tag"
-                        :type="getTypeTag(item.classifyCode)!.type"
-                        size="small"
-                        round
-                      >
+                      <NTag class="type-tag" :type="getTypeTag(item.classifyCode)!.type" size="small" round>
                         {{ getTypeTag(item.classifyCode)!.label }}
                       </NTag>
                     </template>
                   </div>
                   <div class="special-info">
                     <div class="special-name" :title="item.name">{{ item.name }}</div>
-                    <div class="special-labels" v-if="getLabels(item).length > 0">
+                    <div v-if="getLabels(item).length > 0" class="special-labels">
                       <NTag
                         v-for="(label, idx) in getLabels(item).slice(0, 2)"
                         :key="idx"
@@ -394,7 +408,9 @@ onMounted(() => {
   border-radius: 8px;
   overflow: hidden;
   cursor: pointer;
-  transition: transform 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    box-shadow 0.3s;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
   height: 100%;
 }

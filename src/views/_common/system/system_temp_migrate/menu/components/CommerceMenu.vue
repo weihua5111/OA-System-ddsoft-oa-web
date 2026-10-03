@@ -1,8 +1,15 @@
-﻿<script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue';
-import { NLayout, NLayoutSider, NLayoutContent, NCarousel, NEmpty } from 'naive-ui';
-
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue';
+import { NCarousel, NEmpty, NLayout, NLayoutContent, NLayoutSider } from 'naive-ui';
 import { useLoading } from '@sa/hooks';
+
+const props = withDefaults(defineProps<Props>(), {
+  menuData: () => [],
+  menuConfig: () => ({}),
+  loading: false
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'CommerceMenu'
@@ -37,18 +44,10 @@ interface Props {
   loading?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  menuData: () => [],
-  menuConfig: () => ({}),
-  loading: false
-});
-
 interface Emits {
   (e: 'menuClick', item: MenuItem): void;
   (e: 'categoryClick', item: MenuItem): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const collapsed = ref(false);
 const menuKey = ref<string | number>(0);
@@ -79,7 +78,7 @@ function getIconUrl(iconPath?: string): string {
 
   if (iconPath.startsWith('http')) return iconPath;
 
-  let normalizedPath = iconPath.startsWith('/') ? iconPath : `/${iconPath}`;
+  const normalizedPath = iconPath.startsWith('/') ? iconPath : `/${iconPath}`;
 
   if (normalizedPath.startsWith('/api/upload/')) {
     return normalizedPath.replace('/api', '');
@@ -117,11 +116,22 @@ onMounted(() => {
       </div>
     </NCarousel>
 
-    <div v-if="imageList.length > 0 && menuConfig.name" class="banner-text" :style="{ top: imageList.length > 0 ? '65px' : '20px', left: '80px' }">
-      <div class="banner-title" :style="{ fontSize: `${menuConfig.fontSize || 24}px`, color: menuConfig.color || '#333' }">
+    <div
+      v-if="imageList.length > 0 && menuConfig.name"
+      class="banner-text"
+      :style="{ top: imageList.length > 0 ? '65px' : '20px', left: '80px' }"
+    >
+      <div
+        class="banner-title"
+        :style="{ fontSize: `${menuConfig.fontSize || 24}px`, color: menuConfig.color || '#333' }"
+      >
         {{ menuConfig.name }}
       </div>
-      <div v-if="menuConfig.subNameOne" class="banner-subtitle" :style="{ color: menuConfig.subNameOneColor || '#666' }">
+      <div
+        v-if="menuConfig.subNameOne"
+        class="banner-subtitle"
+        :style="{ color: menuConfig.subNameOneColor || '#666' }"
+      >
         {{ menuConfig.subNameOne }}
       </div>
     </div>
@@ -129,26 +139,26 @@ onMounted(() => {
     <!-- Main Layout -->
     <NLayout class="commerce-layout">
       <NLayoutSider
-        :width="siderWidth"
-        :class="['layout-theme', navTheme, 'sider']"
-        :collapsible="collapsible"
         v-model:collapsed="collapsed"
+        :width="siderWidth"
+        :class="[navTheme]"
+        :collapsible="collapsible"
         :trigger="null"
-        class="sider-content"
+        class="sider-content layout-theme sider"
       >
         <div class="menu-list">
           <div
             v-for="item in menuData"
             :key="item.id"
-            :class="['menu-item', { activeMenu: menuKey === item.id }]"
+            class="menu-item"
+            :class="[{ activeMenu: menuKey === item.id }]"
+            role="button"
+            tabindex="0"
             @click="handleClick(item)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <img
-              v-if="item.structureValue"
-              :src="getIconUrl(item.structureValue)"
-              :alt="item.name"
-              class="menu-icon"
-            />
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <img v-if="item.structureValue" :src="getIconUrl(item.structureValue)" :alt="item.name" class="menu-icon" />
             <div class="menu-content">
               <span class="menu-title">{{ item.name || item.menuName || item.title }}</span>
               <div v-if="item.subNameOne" class="menu-subtitle">{{ item.subNameOne }}</div>
@@ -161,7 +171,14 @@ onMounted(() => {
         <template v-if="childrenData.length > 0">
           <div class="children-grid">
             <div v-for="item in childrenData" :key="item.id" class="child-item">
-              <div class="child-header" @click="handleMenu(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              <div
+                class="child-header"
+                role="button"
+                tabindex="0"
+                @click="handleMenu(item)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <img
                   v-if="item.structureValue"
                   :src="getIconUrl(item.structureValue)"
@@ -176,8 +193,12 @@ onMounted(() => {
                   v-for="(child, idx) in item.children"
                   :key="child.id"
                   class="child-link"
+                  role="button"
+                  tabindex="0"
                   @click="handleMenu(child)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <img
                     v-if="child.structureValue"
                     :src="getIconUrl(child.structureValue)"

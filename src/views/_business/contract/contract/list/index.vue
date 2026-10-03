@@ -8,27 +8,33 @@
  * 3. 分页展示
  * 4. 导入导出功能
  */
-import { ref, onMounted, computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NPagination,
+  NProgress,
+  NSpace,
+  NSpin,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, RowKey } from 'naive-ui';
+import { getLocale } from '@/utils/format';
+import type { ContractDetail, ContractQuery, ContractStatusItem } from '../types';
+import { batchDeleteContract, deleteContract, fetchContractList, fetchContractStatusList } from '../api';
+import { mapBackendToContractDetail } from '../types';
+import { BatchActions, ContractTable, SearchFilters } from './components';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import { NCard, NButton, NIcon, NSpace, NPagination, NProgress, NGrid, NGi, NSpin, NEmpty, useMessage, NDataTable } from 'naive-ui';
-import type { RowKey, DataTableColumns } from 'naive-ui';
-
-
-import { getLocale } from '@/utils/format';
-import { SearchFilters, ContractTable, BatchActions } from './components';
-import type { ContractDetail, ContractQuery, ContractStatusItem } from '../types';
-import {
-  fetchContractList,
-  fetchContractStatusList,
-  deleteContract,
-  batchDeleteContract
-} from '../api';
-import { mapBackendToContractDetail } from '../types';
 
 const router = useRouter();
 const message = useMessage();
@@ -74,16 +80,13 @@ async function loadContractList() {
     const res = await fetchContractList(queryParams.value);
     if (res?.code === '0' || res?.code === 0) {
       // 新后端 /system/contract 返回分页格式 { rows: [], total: number }
-      const data = res.data as unknown as { rows?: Record<string, unknown>[]; total?: number } | Record<string, unknown>[];
+      const data = res.data as unknown as
+        { rows?: Record<string, unknown>[]; total?: number } | Record<string, unknown>[];
       if (Array.isArray(data)) {
-        contractList.value = (data as Record<string, unknown>[]).map(row =>
-          mapBackendToContractDetail(row)
-        );
+        contractList.value = (data as Record<string, unknown>[]).map(row => mapBackendToContractDetail(row));
         total.value = contractList.value.length;
       } else if (data && 'rows' in data) {
-        contractList.value = (data.rows || []).map((row: Record<string, unknown>) =>
-          mapBackendToContractDetail(row)
-        );
+        contractList.value = (data.rows || []).map((row: Record<string, unknown>) => mapBackendToContractDetail(row));
         total.value = data.total || 0;
       } else {
         contractList.value = [];
@@ -240,14 +243,18 @@ onMounted(async () => {
             <div
               class="status-item"
               :style="{ borderColor: statusColors[item.id - 1] || '#00a744' }"
+              role="button"
+              tabindex="0"
               @click="handleStatusCardClick(String(item.id))"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="status-left">
                 <NProgress
                   type="circle"
                   :percentage="item.percent"
                   :color="statusColors[item.id - 1] || '#00a744'"
-                  :rail-color="'#f0f0f0'"
+                  rail-color="#f0f0f0"
                   :stroke-width="10"
                   :size="60"
                 />
@@ -299,11 +306,7 @@ onMounted(async () => {
       </NCard>
 
       <!-- 搜索筛选 -->
-      <SearchFilters
-        :query-params="queryParams"
-        @search="handleSearch"
-        @reset="handleReset"
-      />
+      <SearchFilters :query-params="queryParams" @search="handleSearch" @reset="handleReset" />
 
       <!-- 批量操作栏 -->
       <BatchActions
@@ -365,7 +368,13 @@ onMounted(async () => {
   border: 1px solid;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .status-item:hover {

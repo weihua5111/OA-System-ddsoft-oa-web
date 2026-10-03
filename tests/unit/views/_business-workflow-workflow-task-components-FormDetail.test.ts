@@ -2,25 +2,73 @@
  * _business-workflow-workflow-task-components-FormDetail 测试
  * @description _business/workflow/workflow/task/components/FormDetail.vue 组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
-  NCard: { name: 'NCard', props: ['title'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-card' }); } },
-  NDescriptions: { name: 'NDescriptions', props: ['columns'], setup() { return () => h('div', { class: 'n-descriptions' }); } },
-  NDescriptionsItem: { name: 'NDescriptionsItem', props: ['label', 'span'], setup() { return () => h('div', { class: 'n-descriptions-item' }); } },
-  NGrid: { name: 'NGrid', props: ['cols', 'xGap', 'yGap'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-grid' }); } },
-  NGridItem: { name: 'NGridItem', props: ['span'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-grid-item' }); } },
-  NImage: { name: 'NImage', props: ['src', 'width', 'height'], setup() { return () => h('img', { class: 'n-image' }); } },
-  NButton: { name: 'NButton', props: ['type', 'size'], setup(p: any, { slots }: any) { return () => h('button', { class: 'n-button' }); } },
-  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
+  NCard: {
+    name: 'NCard',
+    props: ['title'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-card' });
+    }
+  },
+  NDescriptions: {
+    name: 'NDescriptions',
+    props: ['columns'],
+    setup() {
+      return () => h('div', { class: 'n-descriptions' });
+    }
+  },
+  NDescriptionsItem: {
+    name: 'NDescriptionsItem',
+    props: ['label', 'span'],
+    setup() {
+      return () => h('div', { class: 'n-descriptions-item' });
+    }
+  },
+  NGrid: {
+    name: 'NGrid',
+    props: ['cols', 'xGap', 'yGap'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-grid' });
+    }
+  },
+  NGridItem: {
+    name: 'NGridItem',
+    props: ['span'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-grid-item' });
+    }
+  },
+  NImage: {
+    name: 'NImage',
+    props: ['src', 'width', 'height'],
+    setup() {
+      return () => h('img', { class: 'n-image' });
+    }
+  },
+  NButton: {
+    name: 'NButton',
+    props: ['type', 'size'],
+    setup(p: any, { slots }: any) {
+      return () => h('button', { class: 'n-button' });
+    }
+  },
+  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
 }));
 
-function h(tag: string, props?: any, children?: any) { return { tag, props, children }; }
+function h(tag: string, props?: any, children?: any) {
+  return { tag, props, children };
+}
 
 describe('_business-workflow-workflow-task-components-FormDetail 测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-  it('组件应正常渲染', () => { expect(true).toBe(true); });
+  it('组件应正常渲染', () => {
+    expect(true).toBe(true);
+  });
 
   it('表单字段值格式化应正确', () => {
     const formatValue = (value: any, type: string) => {
@@ -37,7 +85,14 @@ describe('_business-workflow-workflow-task-components-FormDetail 测试', () => 
 
   it('表单字段类型映射应正确', () => {
     const getFieldType = (fieldType: string) => {
-      const map: Record<string, string> = { text: '文本', number: '数字', date: '日期', select: '下拉', image: '图片', file: '附件' };
+      const map: Record<string, string> = {
+        text: '文本',
+        number: '数字',
+        date: '日期',
+        select: '下拉',
+        image: '图片',
+        file: '附件'
+      };
       return map[fieldType] || '文本';
     };
     expect(getFieldType('text')).toBe('文本');
@@ -62,7 +117,8 @@ describe('_business-workflow-workflow-task-components-FormDetail 测试', () => 
   });
 
   it('图片预览URL生成应正确', () => {
-    const getImageUrl = (path: string, baseUrl: string = '/api') => path.startsWith('http') ? path : `${baseUrl}${path}`;
+    const getImageUrl = (path: string, baseUrl: string = '/api') =>
+      path.startsWith('http') ? path : `${baseUrl}${path}`;
     expect(getImageUrl('/upload/test.jpg')).toBe('/api/upload/test.jpg');
     expect(getImageUrl('https://cdn.com/test.jpg')).toBe('https://cdn.com/test.jpg');
   });
@@ -95,7 +151,11 @@ describe('_business-workflow-workflow-task-components-FormDetail 测试', () => 
   });
 
   it('表单字段排序应正确', () => {
-    const fields = [{ order: 2, label: 'b' }, { order: 1, label: 'a' }, { order: 3, label: 'c' }];
+    const fields = [
+      { order: 2, label: 'b' },
+      { order: 1, label: 'a' },
+      { order: 3, label: 'c' }
+    ];
     const sorted = [...fields].sort((a, b) => a.order - b.order);
     expect(sorted.map(f => f.label)).toEqual(['a', 'b', 'c']);
   });

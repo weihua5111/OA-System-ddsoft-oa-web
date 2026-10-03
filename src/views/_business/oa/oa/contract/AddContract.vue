@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 新增/编辑合同页面
- * 
+ *
  * 功能：
  * 1. 合同基本信息编辑（标题、编号、付款类型、起止时间等）
  * 2. 合同成员管理（负责人、合同成员、抄送成员）
@@ -10,34 +10,66 @@
  * 5. 合同附件上传
  * 6. 提醒设置
  * 7. 付款计划
- * 
+ *
  * @author chenweihua
  * @version 1.0.0
  */
-import { ref, computed, onMounted, reactive, watch } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { NCard, NGrid, NGi, NButton, NTabs, NTabPane, NTag, NIcon, NSpace, NInput, NSelect, NDatePicker, NForm, NFormItem, NSwitch, NInputNumber, NUpload, NUploadDragger, NAvatar, NPopover, NEmpty, NDataTable, NModal, useMessage, useDialog, useLoadingBar, NCheckbox, NCheckboxGroup, NCollapse, NCollapseItem, NAlert, NButtonGroup, NDivider } from 'naive-ui';
-import type { DataTableColumns, FormRules, UploadFileInfo, SelectOption } from 'naive-ui';
-
-
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import {
+  NAlert,
+  NAvatar,
+  NButton,
+  NButtonGroup,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NCollapse,
+  NCollapseItem,
+  NDataTable,
+  NDatePicker,
+  NDivider,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopover,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  NUpload,
+  NUploadDragger,
+  useDialog,
+  useLoadingBar,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, FormRules, SelectOption, UploadFileInfo } from 'naive-ui';
 import dayjs from 'dayjs';
 
 // 引入API和类型
 import {
-  fetchContractDetail,
-  fetchContractNo,
-  fetchContractCreate,
-  fetchContractUpdate,
-  fetchContractUpload,
-  fetchContractDeleteFile,
+  CONTRACT_TYPE_OPTIONS,
   type Contract,
+  type ContractCCPerson,
   type ContractCreateDTO,
   type ContractMember,
-  type ContractCCPerson,
   type FileInfo,
+  PAYMENT_TYPE_OPTIONS,
   type PaymentPlanItem,
-  CONTRACT_TYPE_OPTIONS,
-  PAYMENT_TYPE_OPTIONS
+  fetchContractCreate,
+  fetchContractDeleteFile,
+  fetchContractDetail,
+  fetchContractNo,
+  fetchContractUpdate,
+  fetchContractUpload
 } from '@/service/api/oa';
 
 // Props定义
@@ -80,7 +112,7 @@ const contractId = computed(() => {
 
 /** 是否为编辑模式 */
 const isEdit = computed(() => {
-  return !!(route.query.type === 'edit' && contractId.value);
+  return Boolean(route.query.type === 'edit' && contractId.value);
 });
 
 /** 合同编号 */
@@ -176,13 +208,17 @@ const userSelectLimit = ref(0);
 /** 提醒设置开关 */
 const reminderEnabled = computed({
   get: () => formData.reminder === '1',
-  set: (val) => { formData.reminder = val ? '1' : '0'; }
+  set: val => {
+    formData.reminder = val ? '1' : '0';
+  }
 });
 
 /** 质保提醒开关 */
 const qualityEnabled = computed({
   get: () => formData.quality === '1',
-  set: (val) => { formData.quality = val ? '1' : '0'; }
+  set: val => {
+    formData.quality = val ? '1' : '0';
+  }
 });
 
 /** 采购来源选项 */
@@ -234,13 +270,22 @@ const paymentPlanColumns: DataTableColumns<PaymentPlanItem> = [
     title: '操作',
     key: 'action',
     width: 80,
-    render: (row, index) => h(NSpace, { size: 'small' }, {
-      default: () => [
-        h(NButton, { size: 'tiny', type: 'error', onClick: () => deletePaymentPlan(index) }, {
-          icon: () => h(NIcon, { component: RemoveCircleOutline })
-        })
-      ]
-    })
+    render: (row, index) =>
+      h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => [
+            h(
+              NButton,
+              { size: 'tiny', type: 'error', onClick: () => deletePaymentPlan(index) },
+              {
+                icon: () => h(NIcon, { component: RemoveCircleOutline })
+              }
+            )
+          ]
+        }
+      )
   }
 ];
 
@@ -285,11 +330,11 @@ async function loadContractNo() {
  */
 async function loadContractDetail() {
   if (!contractId.value) return;
-  
+
   loading.value = true;
   try {
     const res = await fetchContractDetail(contractId.value);
-    
+
     // 填充表单数据
     formData.id = res.id;
     formData.title = res.title || res.name || '';
@@ -321,13 +366,10 @@ async function loadContractDetail() {
     formData.receipt = res.receipt || '';
     formData.verification = res.verification || '';
     formData.related = res.related || '';
-    
+
     // 处理日期
     if (res.startTime && res.endTime) {
-      contractDateRange.value = [
-        dayjs(res.startTime).valueOf(),
-        dayjs(res.endTime).valueOf()
-      ];
+      contractDateRange.value = [dayjs(res.startTime).valueOf(), dayjs(res.endTime).valueOf()];
     }
     if (res.signTime) {
       signDate.value = dayjs(res.signTime).valueOf();
@@ -335,17 +377,19 @@ async function loadContractDetail() {
     if (res.qualityStartDate) {
       qualityStartDate.value = dayjs(res.qualityStartDate).valueOf();
     }
-    
+
     // 处理负责人
     if (res.principal) {
-      principalList.value = [{
-        id: res.principal,
-        name: res.principalName || '',
-        photo: res.principalImage || ''
-      }];
+      principalList.value = [
+        {
+          id: res.principal,
+          name: res.principalName || '',
+          photo: res.principalImage || ''
+        }
+      ];
       formData.principal = res.principal;
     }
-    
+
     // 处理合同成员
     if (res.contractMember && res.contractMember.length > 0) {
       contractMemberList.value = res.contractMember.map(m => ({
@@ -358,7 +402,7 @@ async function loadContractDetail() {
         type: 0
       }));
     }
-    
+
     // 处理抄送成员
     if (res.cCpersonnel && res.cCpersonnel.length > 0) {
       ccPersonnelList.value = res.cCpersonnel.map(c => ({
@@ -371,7 +415,7 @@ async function loadContractDetail() {
         type: 1
       }));
     }
-    
+
     // 处理附件
     if (res.fileList && res.fileList.length > 0) {
       formData.fileList = res.fileList.map(f => ({
@@ -384,17 +428,17 @@ async function loadContractDetail() {
         status: 'finished'
       }));
     }
-    
+
     // 处理子合同
     if (res.subclassList && res.subclassList.length > 0) {
       subclassList.value = res.subclassList.map(s => s.id || '');
     }
-    
+
     // 处理付款计划
     if (res.paymentPlanList && res.paymentPlanList.length > 0) {
       paymentPlanData.value = res.paymentPlanList;
     }
-    
+
     pageTitle.value = '编辑合同';
   } catch (error) {
     message.error('加载合同详情失败');
@@ -413,15 +457,15 @@ async function handleSave() {
     message.error('请输入合同标题');
     return;
   }
-  
+
   if (!contractDateRange.value || contractDateRange.value.length !== 2) {
     message.error('请选择合同起止时间');
     return;
   }
-  
+
   saving.value = true;
   loadingBar.start();
-  
+
   try {
     // 处理日期
     if (contractDateRange.value && contractDateRange.value.length === 2) {
@@ -433,35 +477,35 @@ async function handleSave() {
         dayjs(contractDateRange.value[1]).format('YYYY-MM-DD')
       );
     }
-    
+
     if (signDate.value) {
       formData.signTime = dayjs(signDate.value).format('YYYY-MM-DD');
     }
-    
+
     if (qualityStartDate.value) {
       formData.qualityStartDate = dayjs(qualityStartDate.value).format('YYYY-MM-DD');
     }
-    
+
     // 处理负责人
     if (principalList.value.length > 0) {
       formData.principal = principalList.value[0].id;
     }
-    
+
     // 处理合同成员
     formData.contractMember = contractMemberList.value.map(m => ({
       userId: m.id,
       type: 0
     }));
-    
+
     // 处理抄送成员
     formData.cCpersonnel = ccPersonnelList.value.map(c => ({
       userId: c.id,
       type: 1
     }));
-    
+
     // 处理子合同
     formData.subclassList = subclassList.value.map(id => ({ contractId: id }));
-    
+
     if (isEdit.value && contractId.value) {
       // 更新合同
       await fetchContractUpdate(contractId.value, formData);
@@ -471,7 +515,7 @@ async function handleSave() {
       await fetchContractCreate(formData);
       message.success('创建成功');
     }
-    
+
     emit('success');
     router.push({ name: 'oa_contract_list' });
   } catch (error) {
@@ -539,25 +583,25 @@ function removeUser(type: 'principal' | 'member' | 'cc', index: number) {
  */
 async function handleUpload(options: { file: File }) {
   uploadLoading.value = true;
-  
+
   try {
     const formDataUpload = new FormData();
     formDataUpload.append('file', options.file);
     formDataUpload.append('direName', 'contract');
-    
+
     const res = await fetchContractUpload(formDataUpload);
-    
+
     formData.fileList = formData.fileList || [];
     formData.fileList.push({
       fileName: res.fileName,
       filePath: res.filePath
     });
-    
+
     uploadFileList.value.push({
       name: res.fileName,
       status: 'finished'
     });
-    
+
     message.success('上传成功');
   } catch (error) {
     message.error('上传失败');
@@ -579,7 +623,7 @@ async function handleRemoveFile(index: number) {
       console.error('Delete file error:', error);
     }
   }
-  
+
   formData.fileList?.splice(index, 1);
   uploadFileList.value.splice(index, 1);
   message.success('删除成功');
@@ -623,16 +667,16 @@ function deletePaymentPlan(index: number) {
 function calculateDuration(startDate: string, endDate: string): string {
   const start = dayjs(startDate);
   const end = dayjs(endDate);
-  
+
   const years = end.diff(start, 'year');
   const months = end.diff(start, 'month') % 12;
   const days = end.diff(start, 'day') % 30;
-  
+
   let result = '';
   if (years > 0) result += `${years}年`;
   if (months > 0) result += `${months}月`;
   if (days > 0) result += `${days}天`;
-  
+
   return result || '0天';
 }
 
@@ -641,38 +685,38 @@ function calculateDuration(startDate: string, endDate: string): string {
  */
 function amountToChinese(amount: number | undefined): string {
   if (!amount) return '';
-  
+
   const cnNums = ['零', '壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖'];
   const cnIntRadice = ['', '拾', '佰', '仟'];
   const cnIntUnits = ['', '万', '亿', '兆'];
   const cnDecUnits = ['角', '分'];
   const cnInteger = '整';
   const cnIntLast = '元';
-  
+
   const maxNum = 9999999999999999.99;
-  
+
   if (amount >= maxNum) return '';
-  
+
   if (amount === 0) {
     return cnNums[0] + cnIntLast + cnInteger;
   }
-  
-  let integerNum = Math.floor(amount);
-  let decimalNum = Math.round((amount - integerNum) * 100);
-  
+
+  const integerNum = Math.floor(amount);
+  const decimalNum = Math.round((amount - integerNum) * 100);
+
   let result = '';
-  
+
   // 整数部分
   if (integerNum > 0) {
     let zeroCount = 0;
     const IntLen = integerNum.toString().length;
-    
+
     for (let i = 0; i < IntLen; i++) {
       const n = integerNum.toString()[i];
       const p = IntLen - i - 1;
       const q = Math.floor(p / 4);
       const m = p % 4;
-      
+
       if (n === '0') {
         zeroCount++;
       } else {
@@ -680,29 +724,29 @@ function amountToChinese(amount: number | undefined): string {
           result += cnNums[0];
         }
         zeroCount = 0;
-        result += cnNums[parseInt(n)] + cnIntRadice[m];
+        result += cnNums[Number.parseInt(n)] + cnIntRadice[m];
       }
-      
+
       if (m === 0 && zeroCount < 4) {
         result += cnIntUnits[q];
       }
     }
     result += cnIntLast;
   }
-  
+
   // 小数部分
   if (decimalNum > 0) {
     const decLen = decimalNum.toString().length;
     for (let i = 0; i < decLen; i++) {
       const n = decimalNum.toString()[i];
       if (n !== '0') {
-        result += cnNums[parseInt(n)] + cnDecUnits[i];
+        result += cnNums[Number.parseInt(n)] + cnDecUnits[i];
       }
     }
   } else {
     result += cnInteger;
   }
-  
+
   return result;
 }
 
@@ -723,11 +767,13 @@ onMounted(async () => {
     // 默认添加当前用户为负责人
     const userInfo = JSON.parse(localStorage.getItem('pro__USER_INFO') || '{}');
     if (userInfo?.value?.id) {
-      principalList.value = [{
-        id: userInfo.value.id,
-        name: userInfo.value.name,
-        photo: userInfo.value.photo
-      }];
+      principalList.value = [
+        {
+          id: userInfo.value.id,
+          name: userInfo.value.name,
+          photo: userInfo.value.photo
+        }
+      ];
     }
   }
 });
@@ -737,7 +783,7 @@ onMounted(async () => {
  */
 watch(
   () => route.query,
-  async (query) => {
+  async query => {
     if (query.type === 'edit' && query.id) {
       await loadContractDetail();
     }
@@ -748,372 +794,298 @@ watch(
 <template>
   <div class="add-contract-container">
     <!-- 页面标题 -->
-    <n-card class="title-card" :bordered="false">
+    <NCard class="title-card" :bordered="false">
       <div class="page-header">
         <div class="header-left">
-          <n-button text @click="handleCancel">
+          <NButton text @click="handleCancel">
             <template #icon>
-              <n-icon :component="CloseOutline" aria-hidden="true" />
+              <NIcon :component="CloseOutline" aria-hidden="true" />
             </template>
-          </n-button>
+          </NButton>
           <span class="page-title">{{ pageTitle }}</span>
         </div>
         <div class="header-right">
-          <n-space>
-            <n-button @click="handleCancel">取消</n-button>
-            <n-button type="primary" :loading="saving" @click="handleSave">
+          <NSpace>
+            <NButton @click="handleCancel">取消</NButton>
+            <NButton type="primary" :loading="saving" @click="handleSave">
               <template #icon>
-                <n-icon :component="SaveOutline" aria-hidden="true" />
+                <NIcon :component="SaveOutline" aria-hidden="true" />
               </template>
               保存
-            </n-button>
-          </n-space>
+            </NButton>
+          </NSpace>
         </div>
       </div>
-    </n-card>
+    </NCard>
 
     <!-- 表单区域 -->
-    <n-card class="form-card" :bordered="false">
-      <n-tabs type="line" animated v-model:value="currentTab">
+    <NCard class="form-card" :bordered="false">
+      <NTabs v-model:value="currentTab" type="line" animated>
         <!-- 基本信息 -->
-        <n-tab-pane name="basic" tab="基本信息">
-          <n-grid :cols="3" :x-gap="24" :y-gap="16">
+        <NTabPane name="basic" tab="基本信息">
+          <NGrid :cols="3" :x-gap="24" :y-gap="16">
             <!-- 合同标题 -->
-            <n-gi :span="2">
-              <n-form-item label="合同标题" required>
-                <n-input
-                  v-model:value="formData.title"
-                  placeholder="请输入合同标题"
-                  clearable
-                />
-              </n-form-item>
-            </n-gi>
+            <NGi :span="2">
+              <NFormItem label="合同标题" required>
+                <NInput v-model:value="formData.title" placeholder="请输入合同标题" clearable />
+              </NFormItem>
+            </NGi>
 
             <!-- 合同编号 -->
-            <n-gi>
-              <n-form-item label="合同编号">
-                <n-input
-                  :value="contractNo"
-                  placeholder="自动生成"
-                  readonly
-                />
-              </n-form-item>
-            </n-gi>
+            <NGi>
+              <NFormItem label="合同编号">
+                <NInput :value="contractNo" placeholder="自动生成" readonly />
+              </NFormItem>
+            </NGi>
 
             <!-- 付款类型 -->
-            <n-gi>
-              <n-form-item label="付款类型">
-                <n-select
-                  v-model:value="formData.paymentType"
-                  :options="PAYMENT_TYPE_OPTIONS"
-                  placeholder="请选择"
-                />
-              </n-form-item>
-            </n-gi>
+            <NGi>
+              <NFormItem label="付款类型">
+                <NSelect v-model:value="formData.paymentType" :options="PAYMENT_TYPE_OPTIONS" placeholder="请选择" />
+              </NFormItem>
+            </NGi>
 
             <!-- 合同类型 -->
-            <n-gi>
-              <n-form-item label="合同类型">
-                <n-select
-                  v-model:value="formData.type"
-                  :options="CONTRACT_TYPE_OPTIONS"
-                  placeholder="请选择"
-                />
-              </n-form-item>
-            </n-gi>
+            <NGi>
+              <NFormItem label="合同类型">
+                <NSelect v-model:value="formData.type" :options="CONTRACT_TYPE_OPTIONS" placeholder="请选择" />
+              </NFormItem>
+            </NGi>
 
             <!-- 采购来源 -->
-            <n-gi>
-              <n-form-item label="采购来源">
-                <n-select
-                  v-model:value="formData.purchase"
-                  :options="purchaseOptions"
-                  placeholder="请选择"
-                  clearable
-                />
-              </n-form-item>
-            </n-gi>
+            <NGi>
+              <NFormItem label="采购来源">
+                <NSelect v-model:value="formData.purchase" :options="purchaseOptions" placeholder="请选择" clearable />
+              </NFormItem>
+            </NGi>
 
             <!-- 签署日期 -->
-            <n-gi>
-              <n-form-item label="签署日期">
-                <n-date-picker
+            <NGi>
+              <NFormItem label="签署日期">
+                <NDatePicker
                   v-model:value="signDate"
                   type="date"
                   placeholder="选择日期"
                   style="width: 100%"
                   clearable
                 />
-              </n-form-item>
-            </n-gi>
+              </NFormItem>
+            </NGi>
 
             <!-- 合同金额 -->
-            <n-gi>
-              <n-form-item label="合同金额">
-                <n-input-group>
-                  <n-input
+            <NGi>
+              <NFormItem label="合同金额">
+                <NInputGroup>
+                  <NInput
                     v-model:value="formData.contractMoney"
                     placeholder="请输入金额"
                     clearable
                     style="width: 60%"
                   />
-                  <n-input-group-label style="width: 40%">
+                  <NInputGroupLabel style="width: 40%">
                     {{ amountToChinese(formData.contractMoney) }}
-                  </n-input-group-label>
-                </n-input-group>
-              </n-form-item>
-            </n-gi>
+                  </NInputGroupLabel>
+                </NInputGroup>
+              </NFormItem>
+            </NGi>
 
             <!-- 起止时间 -->
-            <n-gi :span="2">
-              <n-form-item label="起止时间" required>
-                <n-date-picker
+            <NGi :span="2">
+              <NFormItem label="起止时间" required>
+                <NDatePicker
                   v-model:value="contractDateRange"
                   type="daterange"
                   placeholder="选择时间范围"
                   style="width: 100%"
                   clearable
                 />
-                <span v-if="formData.autoTime" class="duration-text">
-                  ({{ formData.autoTime }})
-                </span>
-              </n-form-item>
-            </n-gi>
-          </n-grid>
-        </n-tab-pane>
+                <span v-if="formData.autoTime" class="duration-text">({{ formData.autoTime }})</span>
+              </NFormItem>
+            </NGi>
+          </NGrid>
+        </NTabPane>
 
         <!-- 人员信息 -->
-        <n-tab-pane name="person" tab="人员信息">
-          <n-grid :cols="3" :x-gap="24" :y-gap="16">
+        <NTabPane name="person" tab="人员信息">
+          <NGrid :cols="3" :x-gap="24" :y-gap="16">
             <!-- 合同负责人 -->
-            <n-gi :span="3">
-              <n-form-item label="合同负责人">
-                <n-space>
-                  <div
-                    v-for="(user, index) in principalList"
-                    :key="user.id"
-                    class="user-item"
-                  >
-                    <n-avatar :src="user.photo" :size="48" round />
+            <NGi :span="3">
+              <NFormItem label="合同负责人">
+                <NSpace>
+                  <div v-for="(user, index) in principalList" :key="user.id" class="user-item">
+                    <NAvatar :src="user.photo" :size="48" round />
                     <div class="user-name">{{ user.name }}</div>
-                    <n-button
-                      text
-                      type="error"
-                      size="small"
-                      @click="removeUser('principal', index)"
-                    >
+                    <NButton text type="error" size="small" @click="removeUser('principal', index)">
                       <template #icon>
-                        <n-icon :component="RemoveCircleOutline" aria-hidden="true" />
+                        <NIcon :component="RemoveCircleOutline" aria-hidden="true" />
                       </template>
-                    </n-button>
+                    </NButton>
                   </div>
-                  <div class="add-user-btn" @click="openUserSelector('principal')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                    <n-icon :component="PlusOutline" :size="24" aria-hidden="true" />
+                  <div
+                    class="add-user-btn"
+                    role="button"
+                    tabindex="0"
+                    @click="openUserSelector('principal')"
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
+                    <NIcon :component="PlusOutline" :size="24" aria-hidden="true" />
                     <span>添加</span>
                   </div>
-                </n-space>
-              </n-form-item>
-            </n-gi>
+                </NSpace>
+              </NFormItem>
+            </NGi>
 
             <!-- 合同成员 -->
-            <n-gi :span="3">
-              <n-form-item label="合同成员">
-                <n-space>
-                  <div
-                    v-for="(user, index) in contractMemberList"
-                    :key="user.id"
-                    class="user-item"
-                  >
-                    <n-avatar :src="user.photo" :size="48" round />
+            <NGi :span="3">
+              <NFormItem label="合同成员">
+                <NSpace>
+                  <div v-for="(user, index) in contractMemberList" :key="user.id" class="user-item">
+                    <NAvatar :src="user.photo" :size="48" round />
                     <div class="user-name">{{ user.name }}</div>
-                    <n-button
-                      text
-                      type="error"
-                      size="small"
-                      @click="removeUser('member', index)"
-                    >
+                    <NButton text type="error" size="small" @click="removeUser('member', index)">
                       <template #icon>
-                        <n-icon :component="RemoveCircleOutline" aria-hidden="true" />
+                        <NIcon :component="RemoveCircleOutline" aria-hidden="true" />
                       </template>
-                    </n-button>
+                    </NButton>
                   </div>
-                  <div class="add-user-btn" @click="openUserSelector('member')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                    <n-icon :component="PlusOutline" :size="24" aria-hidden="true" />
+                  <div
+                    class="add-user-btn"
+                    role="button"
+                    tabindex="0"
+                    @click="openUserSelector('member')"
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
+                    <NIcon :component="PlusOutline" :size="24" aria-hidden="true" />
                     <span>添加</span>
                   </div>
-                </n-space>
-              </n-form-item>
-            </n-gi>
+                </NSpace>
+              </NFormItem>
+            </NGi>
 
             <!-- 抄送成员 -->
-            <n-gi :span="3">
-              <n-form-item label="抄送成员">
-                <n-space>
-                  <div
-                    v-for="(user, index) in ccPersonnelList"
-                    :key="user.id"
-                    class="user-item"
-                  >
-                    <n-avatar :src="user.photo" :size="48" round />
+            <NGi :span="3">
+              <NFormItem label="抄送成员">
+                <NSpace>
+                  <div v-for="(user, index) in ccPersonnelList" :key="user.id" class="user-item">
+                    <NAvatar :src="user.photo" :size="48" round />
                     <div class="user-name">{{ user.name }}</div>
-                    <n-button
-                      text
-                      type="error"
-                      size="small"
-                      @click="removeUser('cc', index)"
-                    >
+                    <NButton text type="error" size="small" @click="removeUser('cc', index)">
                       <template #icon>
-                        <n-icon :component="RemoveCircleOutline" aria-hidden="true" />
+                        <NIcon :component="RemoveCircleOutline" aria-hidden="true" />
                       </template>
-                    </n-button>
+                    </NButton>
                   </div>
-                  <div class="add-user-btn" @click="openUserSelector('cc')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                    <n-icon :component="PlusOutline" :size="24" aria-hidden="true" />
+                  <div
+                    class="add-user-btn"
+                    role="button"
+                    tabindex="0"
+                    @click="openUserSelector('cc')"
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
+                    <NIcon :component="PlusOutline" :size="24" aria-hidden="true" />
                     <span>添加</span>
                   </div>
-                </n-space>
-              </n-form-item>
-            </n-gi>
-          </n-grid>
-        </n-tab-pane>
+                </NSpace>
+              </NFormItem>
+            </NGi>
+          </NGrid>
+        </NTabPane>
 
         <!-- 相对方信息 -->
-        <n-tab-pane name="party" tab="相对方信息">
-          <n-grid :cols="2" :x-gap="24" :y-gap="16">
+        <NTabPane name="party" tab="相对方信息">
+          <NGrid :cols="2" :x-gap="24" :y-gap="16">
             <!-- 甲方 -->
-            <n-gi>
-              <n-form-item label="甲方">
-                <n-input
-                  v-model:value="formData.partyA"
-                  placeholder="请输入甲方名称"
-                  clearable
-                />
-              </n-form-item>
-            </n-gi>
+            <NGi>
+              <NFormItem label="甲方">
+                <NInput v-model:value="formData.partyA" placeholder="请输入甲方名称" clearable />
+              </NFormItem>
+            </NGi>
 
             <!-- 乙方 -->
-            <n-gi>
-              <n-form-item label="乙方">
-                <n-input
-                  v-model:value="formData.partyB"
-                  placeholder="请输入乙方名称"
-                  clearable
-                />
-              </n-form-item>
-            </n-gi>
+            <NGi>
+              <NFormItem label="乙方">
+                <NInput v-model:value="formData.partyB" placeholder="请输入乙方名称" clearable />
+              </NFormItem>
+            </NGi>
 
             <!-- 丙方 -->
-            <n-gi>
-              <n-form-item label="丙方">
-                <n-input
-                  v-model:value="formData.partyC"
-                  placeholder="请输入丙方名称"
-                  clearable
-                />
-              </n-form-item>
-            </n-gi>
+            <NGi>
+              <NFormItem label="丙方">
+                <NInput v-model:value="formData.partyC" placeholder="请输入丙方名称" clearable />
+              </NFormItem>
+            </NGi>
 
             <!-- 丁方 -->
-            <n-gi>
-              <n-form-item label="丁方">
-                <n-input
-                  v-model:value="formData.partyD"
-                  placeholder="请输入丁方名称"
-                  clearable
-                />
-              </n-form-item>
-            </n-gi>
-          </n-grid>
-        </n-tab-pane>
+            <NGi>
+              <NFormItem label="丁方">
+                <NInput v-model:value="formData.partyD" placeholder="请输入丁方名称" clearable />
+              </NFormItem>
+            </NGi>
+          </NGrid>
+        </NTabPane>
 
         <!-- 合同内容 -->
-        <n-tab-pane name="content" tab="合同内容">
+        <NTabPane name="content" tab="合同内容">
           <!-- 主要内容 -->
-          <n-form-item label="主要内容">
-            <n-input
-              v-model:value="formData.content"
-              type="textarea"
-              placeholder="请输入主要内容"
-              :rows="4"
-            />
-          </n-form-item>
+          <NFormItem label="主要内容">
+            <NInput v-model:value="formData.content" type="textarea" placeholder="请输入主要内容" :rows="4" />
+          </NFormItem>
 
           <!-- 重要条款 -->
-          <n-form-item label="重要条款">
-            <n-input
-              v-model:value="formData.important"
-              type="textarea"
-              placeholder="请输入重要条款"
-              :rows="4"
-            />
-          </n-form-item>
+          <NFormItem label="重要条款">
+            <NInput v-model:value="formData.important" type="textarea" placeholder="请输入重要条款" :rows="4" />
+          </NFormItem>
 
           <!-- 说明备注 -->
-          <n-form-item label="说明备注">
-            <n-input
-              v-model:value="formData.remarks"
-              type="textarea"
-              placeholder="请输入说明备注"
-              :rows="4"
-            />
-          </n-form-item>
-        </n-tab-pane>
+          <NFormItem label="说明备注">
+            <NInput v-model:value="formData.remarks" type="textarea" placeholder="请输入说明备注" :rows="4" />
+          </NFormItem>
+        </NTabPane>
 
         <!-- 附件管理 -->
-        <n-tab-pane name="attachment" tab="附件管理">
-          <n-upload
-            v-model:file-list="uploadFileList"
-            :custom-request="handleUpload"
-            :show-file-list="true"
-            multiple
-          >
-            <n-upload-dragger>
+        <NTabPane name="attachment" tab="附件管理">
+          <NUpload v-model:file-list="uploadFileList" :custom-request="handleUpload" :show-file-list="true" multiple>
+            <NUploadDragger>
               <div class="upload-content">
-                <n-icon :component="CloudUploadOutline" :size="48" aria-hidden="true" />
+                <NIcon :component="CloudUploadOutline" :size="48" aria-hidden="true" />
                 <p class="upload-text">点击或拖拽文件到此处上传</p>
                 <p class="upload-hint">支持 Word、Excel、PDF、图片等文件</p>
               </div>
-            </n-upload-dragger>
-          </n-upload>
-          
+            </NUploadDragger>
+          </NUpload>
+
           <!-- 已上传文件列表 -->
           <div v-if="uploadFileList.length > 0" class="file-list">
-            <div
-              v-for="(file, index) in uploadFileList"
-              :key="index"
-              class="file-item"
-            >
-              <n-icon :component="DocumentOutline" :size="16" aria-hidden="true" />
+            <div v-for="(file, index) in uploadFileList" :key="index" class="file-item">
+              <NIcon :component="DocumentOutline" :size="16" aria-hidden="true" />
               <span class="file-name">{{ file.name }}</span>
-              <n-button
-                text
-                type="error"
-                size="small"
-                @click="handleRemoveFile(index)"
-              >
+              <NButton text type="error" size="small" @click="handleRemoveFile(index)">
                 <template #icon>
-                  <n-icon :component="TrashOutline" aria-hidden="true" />
+                  <NIcon :component="TrashOutline" aria-hidden="true" />
                 </template>
-              </n-button>
+              </NButton>
             </div>
           </div>
-        </n-tab-pane>
+        </NTabPane>
 
         <!-- 提醒设置 -->
-        <n-tab-pane name="reminder" tab="提醒设置">
-          <n-card title="提醒设置" size="small">
-            <n-space vertical :size="12">
-              <n-form-item label="启用提醒">
-                <n-switch v-model:value="reminderEnabled" />
-              </n-form-item>
+        <NTabPane name="reminder" tab="提醒设置">
+          <NCard title="提醒设置" size="small">
+            <NSpace vertical :size="12">
+              <NFormItem label="启用提醒">
+                <NSwitch v-model:value="reminderEnabled" />
+              </NFormItem>
 
               <template v-if="reminderEnabled">
-                <n-grid :cols="3" :x-gap="24">
+                <NGrid :cols="3" :x-gap="24">
                   <!-- 到期前提醒 -->
-                  <n-gi>
-                    <n-form-item label="到期前提醒">
-                      <n-space vertical>
-                        <n-space>
+                  <NGi>
+                    <NFormItem label="到期前提醒">
+                      <NSpace vertical>
+                        <NSpace>
                           <span>提前</span>
                           <n-input-number
                             v-model:value="formData.beforeDay"
@@ -1121,57 +1093,57 @@ watch(
                             style="width: 80px"
                           />
                           <span>天</span>
-                        </n-space>
-                        <n-select
+                        </NSpace>
+                        <NSelect
                           v-model:value="formData.beforeCautionMember"
                           :options="cautionMemberOptions"
                           placeholder="提醒人员"
                           clearable
                         />
-                        <n-select
+                        <NSelect
                           v-model:value="formData.beforeNum"
                           :options="remindNumOptions"
                           placeholder="提醒频次"
                           clearable
                         />
-                      </n-space>
-                    </n-form-item>
-                  </n-gi>
+                      </NSpace>
+                    </NFormItem>
+                  </NGi>
 
                   <!-- 超期提醒 -->
-                  <n-gi>
-                    <n-form-item label="超期提醒">
-                      <n-space vertical>
-                        <n-checkbox
+                  <NGi>
+                    <NFormItem label="超期提醒">
+                      <NSpace vertical>
+                        <NCheckbox
                           :checked="formData.out === '1'"
                           @update:checked="val => { formData.out = val ? '1' : '0'; }"
                         >
                           启用超期提醒
-                        </n-checkbox>
-                        <n-select
+                        </NCheckbox>
+                        <NSelect
                           v-model:value="formData.outCautionMember"
                           :options="cautionMemberOptions"
                           placeholder="提醒人员"
                           clearable
                         />
-                        <n-select
+                        <NSelect
                           v-model:value="formData.outNum"
                           :options="remindNumOptions"
                           placeholder="提醒频次"
                           clearable
                         />
-                      </n-space>
-                    </n-form-item>
-                  </n-gi>
+                      </NSpace>
+                    </NFormItem>
+                  </NGi>
 
                   <!-- 质保提醒 -->
-                  <n-gi>
-                    <n-form-item label="质保提醒">
-                      <n-space vertical>
-                        <n-checkbox v-model:checked="qualityEnabled">
+                  <NGi>
+                    <NFormItem label="质保提醒">
+                      <NSpace vertical>
+                        <NCheckbox v-model:checked="qualityEnabled">
                           启用质保提醒
-                        </n-checkbox>
-                        <n-space>
+                        </NCheckbox>
+                        <NSpace>
                           <n-input-number
                             v-model:value="formData.qualityCount"
                             :min="0"
@@ -1184,35 +1156,35 @@ watch(
                             placeholder="单位"
                             style="width: 80px"
                           />
-                        </n-space>
-                        <n-select
+                        </NSpace>
+                        <NSelect
                           v-model:value="formData.qualityMember"
                           :options="cautionMemberOptions"
                           placeholder="提醒人员"
                           clearable
                         />
-                      </n-space>
-                    </n-form-item>
-                  </n-gi>
-                </n-grid>
+                      </NSpace>
+                    </NFormItem>
+                  </NGi>
+                </NGrid>
               </template>
-            </n-space>
-          </n-card>
-        </n-tab-pane>
+            </NSpace>
+          </NCard>
+        </NTabPane>
 
         <!-- 付款计划 -->
-        <n-tab-pane name="payment" tab="付款计划">
-          <n-card title="付款计划" size="small">
+        <NTabPane name="payment" tab="付款计划">
+          <NCard title="付款计划" size="small">
             <template #header-extra>
-              <n-button type="primary" size="small" @click="addPaymentPlan">
+              <NButton type="primary" size="small" @click="addPaymentPlan">
                 <template #icon>
-                  <n-icon :component="PlusOutline" aria-hidden="true" />
+                  <NIcon :component="PlusOutline" aria-hidden="true" />
                 </template>
                 添加批次
-              </n-button>
+              </NButton>
             </template>
-            
-            <n-data-table
+
+            <NDataTable
               :columns="paymentPlanColumns"
               :data="paymentPlanData"
               :pagination="false"
@@ -1220,37 +1192,26 @@ watch(
               bordered
               size="small"
             />
-          </n-card>
-        </n-tab-pane>
-      </n-tabs>
-    </n-card>
+          </NCard>
+        </NTabPane>
+      </NTabs>
+    </NCard>
 
     <!-- 人员选择器弹窗 -->
-    <n-modal
-      v-model:show="showUserSelector"
-      preset="dialog"
-      title="选择人员"
-      style="width: 800px"
-    >
+    <NModal v-model:show="showUserSelector" preset="dialog" title="选择人员" style="width: 800px">
       <div class="user-selector-content">
-        <n-alert type="info" style="margin-bottom: 16px">
-          请选择人员
-        </n-alert>
-        <n-input
-          placeholder="搜索人员..."
-          clearable
-          style="margin-bottom: 16px"
-        />
+        <NAlert type="info" style="margin-bottom: 16px">请选择人员</NAlert>
+        <NInput placeholder="搜索人员..." clearable style="margin-bottom: 16px" />
         <!-- 实际项目中这里应该接入人员选择组件 -->
-        <n-empty description="人员选择组件需要接入公司人员系统" />
+        <NEmpty description="人员选择组件需要接入公司人员系统" />
       </div>
       <template #action>
-        <n-space justify="end">
-          <n-button @click="showUserSelector = false">取消</n-button>
-          <n-button type="primary" @click="handleUserSelect([])">确定</n-button>
-        </n-space>
+        <NSpace justify="end">
+          <NButton @click="showUserSelector = false">取消</NButton>
+          <NButton type="primary" @click="handleUserSelect([])">确定</NButton>
+        </NSpace>
       </template>
-    </n-modal>
+    </NModal>
   </div>
 </template>
 
@@ -1323,7 +1284,13 @@ watch(
   border-radius: 8px;
   cursor: pointer;
   color: #999;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .add-user-btn:hover {

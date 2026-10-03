@@ -1,6 +1,5 @@
-
 export function formTemplate(json, options) {
-    return `<template>
+  return `<template>
   <form-create
     v-model="formData"
     v-model:api="fapi"
@@ -18,11 +17,11 @@ export default {
     formCreate: formCreate.$form()
   },
   data () {
-    const option = formCreate.parseJson('${options.replaceAll('\\', '\\\\').replaceAll('\'', '\\\'')}');
+    const option = formCreate.parseJson('${options.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}');
     return {
       formData: {},
       fapi: null,
-      rule: formCreate.parseJson('${json.replaceAll('\\', '\\\\').replaceAll('\'', '\\\'')}'),
+      rule: formCreate.parseJson('${json.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'),
       option: option
     }
   },
@@ -32,11 +31,11 @@ export default {
     }
   }
 }
-<\/script>`
+<\/script>`;
 }
 
 export function formTemplateV3(json, options) {
-    return `<template>
+  return `<template>
   <form-create
     v-model="formData"
     v-model:api="fapi"
@@ -50,20 +49,19 @@ export function formTemplateV3(json, options) {
 import {ref} from "vue";
 import formCreate from "@form-create/element-ui";
 
-const option = ref(formCreate.parseJson('${options.replaceAll('\\', '\\\\').replaceAll('\'', '\\\'')}'));
-const rule = ref(formCreate.parseJson('${json.replaceAll('\\', '\\\\').replaceAll('\'', '\\\'')}'));
+const option = ref(formCreate.parseJson('${options.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'));
+const rule = ref(formCreate.parseJson('${json.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'));
 const fapi = ref(null);
 const formData = ref({});
 
 const onSubmit =  (formData) => {
   //todo 提交表单
 }
-<\/script>`
+<\/script>`;
 }
 
-
 export function htmlTemplate(json, options) {
-    return `<html lang="zh">
+  return `<html lang="zh">
     <head>
         <meta charset="UTF-8">
         <!-- Import style -->
@@ -84,8 +82,8 @@ export function htmlTemplate(json, options) {
             const App = {
                 data() {
                     return {
-                        rule: formCreate.parseJson('${json.replaceAll('\\', '\\\\').replaceAll('\'', '\\\'')}'),
-                        options: formCreate.parseJson('${options.replaceAll('\\', '\\\\').replaceAll('\'', '\\\'')}'),
+                        rule: formCreate.parseJson('${json.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'),
+                        options: formCreate.parseJson('${options.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'),
                         formData: {},
                         api: null,
                     };
@@ -101,5 +99,5 @@ export function htmlTemplate(json, options) {
             app.mount("#app");
         </script>
     </body>
-</html>`
+</html>`;
 }

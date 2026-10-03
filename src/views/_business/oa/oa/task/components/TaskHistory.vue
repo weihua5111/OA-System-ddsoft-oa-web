@@ -4,10 +4,9 @@
  * @author chenweihua
  * @description 任务操作日志和完成历史记录
  */
-import { ref, computed } from 'vue';
-import { NCard, NTimeline, NTimelineItem, NTag, NAvatar, NEmpty, NSpin, NIcon } from 'naive-ui';
-
-import type { TaskLog, TaskFinishRecord } from '../api';
+import { computed, ref } from 'vue';
+import { NAvatar, NCard, NEmpty, NIcon, NSpin, NTag, NTimeline, NTimelineItem } from 'naive-ui';
+import type { TaskFinishRecord, TaskLog } from '../api';
 
 interface LogItem extends TaskLog {
   type: 'log' | 'finish';
@@ -27,17 +26,19 @@ const combinedLogs = computed<LogItem[]>(() => {
   }
 
   if (props.finishList) {
-    logs.push(...props.finishList.map(record => ({
-      id: record.id,
-      type: 'finish' as const,
-      createDate: record.createDate,
-      createBy: record.createBy,
-      createName: record.createName,
-      content: record.content,
-      status: record.status,
-      // @ts-ignore
-      logType: 'finish'
-    })));
+    logs.push(
+      ...props.finishList.map(record => ({
+        id: record.id,
+        type: 'finish' as const,
+        createDate: record.createDate,
+        createBy: record.createBy,
+        createName: record.createName,
+        content: record.content,
+        status: record.status,
+        // @ts-ignore
+        logType: 'finish'
+      }))
+    );
   }
 
   // 按时间倒序排序
@@ -132,7 +133,7 @@ function getLogTypeTag(log: LogItem): string {
         </template>
         <div class="log-content">
           <div v-if="log.content" class="log-text" v-html="log.content"></div>
-          
+
           <!-- 完工申请详情 -->
           <div v-if="log.type === 'finish' && (log as any).auditStatus" class="finish-detail">
             <div class="audit-status">

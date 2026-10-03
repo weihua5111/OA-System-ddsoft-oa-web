@@ -10,13 +10,7 @@ import type { StudioToolId } from '../stores/tool';
 
 /** 支持拖拽定尺寸创建的工具（文本/评论仍点放） */
 export function canDragCreateTool(toolId: StudioToolId): boolean {
-  return (
-    toolId === 'shape' ||
-    toolId === 'frame' ||
-    toolId === 'sticky' ||
-    toolId === 'table' ||
-    toolId === 'image'
-  );
+  return toolId === 'shape' || toolId === 'frame' || toolId === 'sticky' || toolId === 'table' || toolId === 'image';
 }
 
 /** 世界坐标位移小于此值视为点击点放（与画笔误触阈值同量级） */

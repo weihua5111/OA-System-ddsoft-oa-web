@@ -2,8 +2,8 @@
  * 文件导出组件测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock element-plus
 vi.mock('element-plus', () => ({
@@ -97,74 +97,74 @@ describe('文件导出 - 导出类型测试', () => {
 describe('文件导出 - 组件映射测试', () => {
   it('应正确映射image类型', () => {
     const dialogMap = {
-      'image': 'ExportImage',
-      'svg': 'ExportSVG',
-      'pdf': 'ExportPDF',
-      'psd': 'ExportPSD',
-      'json': 'ExportJSON',
+      image: 'ExportImage',
+      svg: 'ExportSVG',
+      pdf: 'ExportPDF',
+      psd: 'ExportPSD',
+      json: 'ExportJSON',
       '': ''
     };
 
-    expect(dialogMap['image']).toBe('ExportImage');
-    expect(dialogMap['svg']).toBe('ExportSVG');
-    expect(dialogMap['pdf']).toBe('ExportPDF');
+    expect(dialogMap.image).toBe('ExportImage');
+    expect(dialogMap.svg).toBe('ExportSVG');
+    expect(dialogMap.pdf).toBe('ExportPDF');
   });
 
   it('应正确映射svg类型', () => {
     const dialogMap = {
-      'image': 'ExportImage',
-      'svg': 'ExportSVG',
-      'pdf': 'ExportPDF',
-      'psd': 'ExportPSD',
-      'json': 'ExportJSON'
+      image: 'ExportImage',
+      svg: 'ExportSVG',
+      pdf: 'ExportPDF',
+      psd: 'ExportPSD',
+      json: 'ExportJSON'
     };
 
-    expect(dialogMap['svg']).toBe('ExportSVG');
+    expect(dialogMap.svg).toBe('ExportSVG');
   });
 
   it('应正确映射pdf类型', () => {
     const dialogMap = {
-      'image': 'ExportImage',
-      'svg': 'ExportSVG',
-      'pdf': 'ExportPDF',
-      'psd': 'ExportPSD',
-      'json': 'ExportJSON'
+      image: 'ExportImage',
+      svg: 'ExportSVG',
+      pdf: 'ExportPDF',
+      psd: 'ExportPSD',
+      json: 'ExportJSON'
     };
 
-    expect(dialogMap['pdf']).toBe('ExportPDF');
+    expect(dialogMap.pdf).toBe('ExportPDF');
   });
 
   it('应正确映射psd类型', () => {
     const dialogMap = {
-      'image': 'ExportImage',
-      'svg': 'ExportSVG',
-      'pdf': 'ExportPDF',
-      'psd': 'ExportPSD',
-      'json': 'ExportJSON'
+      image: 'ExportImage',
+      svg: 'ExportSVG',
+      pdf: 'ExportPDF',
+      psd: 'ExportPSD',
+      json: 'ExportJSON'
     };
 
-    expect(dialogMap['psd']).toBe('ExportPSD');
+    expect(dialogMap.psd).toBe('ExportPSD');
   });
 
   it('应正确映射json类型', () => {
     const dialogMap = {
-      'image': 'ExportImage',
-      'svg': 'ExportSVG',
-      'pdf': 'ExportPDF',
-      'psd': 'ExportPSD',
-      'json': 'ExportJSON'
+      image: 'ExportImage',
+      svg: 'ExportSVG',
+      pdf: 'ExportPDF',
+      psd: 'ExportPSD',
+      json: 'ExportJSON'
     };
 
-    expect(dialogMap['json']).toBe('ExportJSON');
+    expect(dialogMap.json).toBe('ExportJSON');
   });
 
   it('应处理空类型', () => {
     const dialogMap = {
-      'image': 'ExportImage',
-      'svg': 'ExportSVG',
-      'pdf': 'ExportPDF',
-      'psd': 'ExportPSD',
-      'json': 'ExportJSON',
+      image: 'ExportImage',
+      svg: 'ExportSVG',
+      pdf: 'ExportPDF',
+      psd: 'ExportPSD',
+      json: 'ExportJSON',
       '': ''
     };
 

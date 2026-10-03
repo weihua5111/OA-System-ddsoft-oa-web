@@ -12,11 +12,32 @@
  * 与j前端 ProcessDefSet.vue 中的限时设置 100%对齐
  */
 import { defineOptions } from 'vue';
-import { ref, computed, watch } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NInputNumber, NRadio, NRadioGroup, NCheckbox, NCheckboxGroup, NButton, NAlert, useMessage } from 'naive-ui';
-
+import { computed, ref, watch } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInputNumber,
+  NRadio,
+  NRadioGroup,
+  useMessage
+} from 'naive-ui';
 import Icon from '@/components/common/Icon.vue';
 import type { TimeLimitConfig } from '../types';
+
+const props = withDefaults(defineProps<Props>(), {
+  steps: () => []
+});
+
+const emit = defineEmits<{
+  (e: 'update:timeLimitConfig', value: TimeLimitConfig): void;
+}>();
 
 defineOptions({ name: 'TimeLimitConfigPanel' });
 
@@ -26,14 +47,6 @@ interface Props {
   /** 步骤列表 */
   steps?: Array<{ key: string; label: string }>;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  steps: () => []
-});
-
-const emit = defineEmits<{
-  (e: 'update:timeLimitConfig', value: TimeLimitConfig): void;
-}>();
 
 const message = useMessage();
 
@@ -183,16 +196,10 @@ function openExpressionEditor() {
                 >
                   下一步办理人
                 </NCheckbox>
-                <NCheckbox
-                  :checked="timeLimitConfig.allStepUser"
-                  @update:checked="() => toggleBoolean('allStepUser')"
-                >
+                <NCheckbox :checked="timeLimitConfig.allStepUser" @update:checked="() => toggleBoolean('allStepUser')">
                   全部经办人
                 </NCheckbox>
-                <NCheckbox
-                  :checked="timeLimitConfig.flowSponsor"
-                  @update:checked="() => toggleBoolean('flowSponsor')"
-                >
+                <NCheckbox :checked="timeLimitConfig.flowSponsor" @update:checked="() => toggleBoolean('flowSponsor')">
                   发起人
                 </NCheckbox>
               </div>
@@ -216,17 +223,10 @@ function openExpressionEditor() {
               </div>
 
               <div class="user-row">
-                <NCheckbox
-                  :checked="timeLimitConfig.assignUser"
-                  @update:checked="() => toggleBoolean('assignUser')"
-                >
+                <NCheckbox :checked="timeLimitConfig.assignUser" @update:checked="() => toggleBoolean('assignUser')">
                   指定人
                 </NCheckbox>
-                <NButton
-                  v-if="timeLimitConfig.assignUser"
-                  style="margin-left: 8px"
-                  @click="openUserSelector"
-                >
+                <NButton v-if="timeLimitConfig.assignUser" style="margin-left: 8px" @click="openUserSelector">
                   选择人员
                 </NButton>
               </div>
@@ -266,10 +266,22 @@ function openExpressionEditor() {
         <span>限时设置说明</span>
       </template>
       <ul class="tips-list">
-        <li><strong>限办时间：</strong>设置步骤的办理时限，超时后将触发提醒</li>
-        <li><strong>起算方式：</strong>选择从哪个时间点开始计算时限</li>
-        <li><strong>超时提醒：</strong>配置超时前的提醒规则</li>
-        <li><strong>排除日期：</strong>设置不计入时限的日期（如周末、节假日）</li>
+        <li>
+          <strong>限办时间：</strong>
+          设置步骤的办理时限，超时后将触发提醒
+        </li>
+        <li>
+          <strong>起算方式：</strong>
+          选择从哪个时间点开始计算时限
+        </li>
+        <li>
+          <strong>超时提醒：</strong>
+          配置超时前的提醒规则
+        </li>
+        <li>
+          <strong>排除日期：</strong>
+          设置不计入时限的日期（如周末、节假日）
+        </li>
       </ul>
     </NAlert>
   </div>

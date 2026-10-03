@@ -18,14 +18,7 @@ import {
 import { mixTowardWhite } from './builders';
 
 /** Canvas2D 白板模板允许的节点类型。20260923-chenweihua（T28-08） */
-const CANVAS2D_BOARD_TYPES = new Set([
-  'sticky',
-  'text',
-  'frame',
-  'frameBoard',
-  'connector',
-  'shapeDiamond'
-]);
+const CANVAS2D_BOARD_TYPES = new Set(['sticky', 'text', 'frame', 'frameBoard', 'connector', 'shapeDiamond']);
 
 describe('templates/catalog', () => {
   it('内置 6 套且 id 唯一', () => {

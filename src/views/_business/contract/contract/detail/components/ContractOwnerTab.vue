@@ -9,11 +9,40 @@
  * 4. 交接记录 - 工作交接内容记录
  * 5. 通知配置 - 负责人变更自动通知
  */
-import { h, ref, computed, reactive } from 'vue';
-import { NCard, NGrid, NGi, NButton, NIcon, NSpace, NTag, NTabs, NTabPane, NDataTable, NAvatar, NEmpty, NDrawer, NDrawerContent, NForm, NFormItem, NInput, NSelect, NSwitch, NModal, NPopconfirm, useMessage, NTimeline, NTimelineItem, NDescriptions, NDescriptionsItem, NCheckbox, NCheckboxGroup, NDivider, NAlert } from 'naive-ui';
-import type { DataTableColumns, SelectOption, FormItemRule } from 'naive-ui';
-
-
+import { computed, h, reactive, ref } from 'vue';
+import {
+  NAlert,
+  NAvatar,
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NDataTable,
+  NDescriptions,
+  NDescriptionsItem,
+  NDivider,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTimeline,
+  NTimelineItem,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, FormItemRule, SelectOption } from 'naive-ui';
 
 // ==================== 类型定义 ====================
 
@@ -105,6 +134,33 @@ interface HandoverFormData {
   remark: string;
 }
 
+const props = withDefaults(defineProps<Props>(), {
+  currentOwner: null,
+  historyList: () => [],
+  permissionList: () => [],
+  handoverList: () => [],
+  notificationConfig: () => ({
+    enableEmailNotification: true,
+    enableSmsNotification: false,
+    enableInAppNotification: true,
+    notifyOnOwnerChange: true,
+    notifyOnPermissionChange: true,
+    notifyOnHandover: true,
+    notifyUsers: []
+  }),
+  editable: false,
+  userOptions: () => []
+});
+
+const emit = defineEmits<{
+  (e: 'change-owner', data: OwnerChangeFormData): void;
+  (e: 'update-permission', data: OwnerPermission): void;
+  (e: 'create-handover', data: HandoverFormData): void;
+  (e: 'confirm-handover', record: HandoverRecord): void;
+  (e: 'update-notification', config: NotificationConfig): void;
+  (e: 'select-user'): void;
+}>();
+
 // ==================== 常量定义 ====================
 
 /** 变更类型映射 */
@@ -146,33 +202,6 @@ interface Props {
   /** 用户选项列表 */
   userOptions?: Array<{ label: string; value: number; avatar?: string; department?: string }>;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  currentOwner: null,
-  historyList: () => [],
-  permissionList: () => [],
-  handoverList: () => [],
-  notificationConfig: () => ({
-    enableEmailNotification: true,
-    enableSmsNotification: false,
-    enableInAppNotification: true,
-    notifyOnOwnerChange: true,
-    notifyOnPermissionChange: true,
-    notifyOnHandover: true,
-    notifyUsers: []
-  }),
-  editable: false,
-  userOptions: () => []
-});
-
-const emit = defineEmits<{
-  (e: 'change-owner', data: OwnerChangeFormData): void;
-  (e: 'update-permission', data: OwnerPermission): void;
-  (e: 'create-handover', data: HandoverFormData): void;
-  (e: 'confirm-handover', record: HandoverRecord): void;
-  (e: 'update-notification', config: NotificationConfig): void;
-  (e: 'select-user'): void;
-}>();
 
 // ==================== 响应式数据 ====================
 
@@ -235,7 +264,7 @@ const localNotificationConfig = ref<NotificationConfig>({ ...props.notificationC
 
 /** 历史记录时间线数据 */
 const timelineData = computed(() => {
-  return props.historyList.map((item) => ({
+  return props.historyList.map(item => ({
     ...item,
     type: item.changeType,
     color: CHANGE_TYPE_MAP[item.changeType]?.color || '#909399'
@@ -250,11 +279,15 @@ const permissionColumns = computed<DataTableColumns<OwnerPermission>>(() => [
     width: 180,
     render(row) {
       return h('div', { class: 'user-cell' }, [
-        h(NAvatar, {
-          size: 'small',
-          src: row.userAvatar,
-          round: true
-        }, { default: () => row.userName.charAt(0) }),
+        h(
+          NAvatar,
+          {
+            size: 'small',
+            src: row.userAvatar,
+            round: true
+          },
+          { default: () => row.userName.charAt(0) }
+        ),
         h('span', { class: 'user-name' }, row.userName)
       ]);
     }
@@ -335,7 +368,11 @@ const handoverColumns = computed<DataTableColumns<HandoverRecord>>(() => [
     width: 120,
     render(row) {
       return h('div', { class: 'owner-cell' }, [
-        h(NAvatar, { size: 'small', src: row.fromOwnerAvatar, round: true }, { default: () => row.fromOwner.charAt(0) }),
+        h(
+          NAvatar,
+          { size: 'small', src: row.fromOwnerAvatar, round: true },
+          { default: () => row.fromOwner.charAt(0) }
+        ),
         h('span', null, row.fromOwner)
       ]);
     }
@@ -356,7 +393,11 @@ const handoverColumns = computed<DataTableColumns<HandoverRecord>>(() => [
     key: 'content',
     ellipsis: { tooltip: true },
     render(row) {
-      return h('span', { class: 'handover-content' }, row.content.length > 50 ? row.content.substring(0, 50) + '...' : row.content);
+      return h(
+        'span',
+        { class: 'handover-content' },
+        row.content.length > 50 ? `${row.content.substring(0, 50)}...` : row.content
+      );
     }
   },
   {
@@ -374,11 +415,15 @@ const handoverColumns = computed<DataTableColumns<HandoverRecord>>(() => [
     align: 'center',
     render(row) {
       const statusInfo = HANDOVER_STATUS_MAP[row.status];
-      return h(NTag, {
-        type: statusInfo.type,
-        size: 'small',
-        round: true
-      }, { default: () => statusInfo.label });
+      return h(
+        NTag,
+        {
+          type: statusInfo.type,
+          size: 'small',
+          round: true
+        },
+        { default: () => statusInfo.label }
+      );
     }
   },
   {
@@ -390,12 +435,16 @@ const handoverColumns = computed<DataTableColumns<HandoverRecord>>(() => [
       const actions: unknown[] = [];
       if (row.status === 'pending') {
         actions.push(
-          h(NButton, {
-            size: 'small',
-            type: 'primary',
-            text: true,
-            onClick: () => handleConfirmHandover(row)
-          }, { default: () => 'Confirm' })
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'primary',
+              text: true,
+              onClick: () => handleConfirmHandover(row)
+            },
+            { default: () => 'Confirm' }
+          )
         );
       }
       return h(NSpace, { size: 'small' }, { default: () => actions });
@@ -528,14 +577,9 @@ function handleSelectUser() {
 <template>
   <div class="contract-owner-tab">
     <!-- Current Owner Card -->
-    <NCard :bordered="false" class="owner-card" v-if="currentOwner">
+    <NCard v-if="currentOwner" :bordered="false" class="owner-card">
       <div class="owner-info">
-        <NAvatar
-          :src="currentOwner.avatar"
-          :size="80"
-          round
-          class="owner-avatar"
-        >
+        <NAvatar :src="currentOwner.avatar" :size="80" round class="owner-avatar">
           {{ currentOwner.name?.charAt(0) || 'U' }}
         </NAvatar>
         <div class="owner-details">
@@ -554,12 +598,12 @@ function handleSelectUser() {
               {{ currentOwner.phone }}
             </span>
           </div>
-          <div class="owner-dates" v-if="currentOwner.startDate">
+          <div v-if="currentOwner.startDate" class="owner-dates">
             <NIcon :component="TimeOutline" :size="14" aria-hidden="true" />
             Start Date: {{ currentOwner.startDate }}
           </div>
         </div>
-        <div class="owner-actions" v-if="editable">
+        <div v-if="editable" class="owner-actions">
           <NButton type="primary" @click="openChangeDrawer">
             <template #icon>
               <NIcon :component="PersonAddOutline" aria-hidden="true" />
@@ -616,18 +660,18 @@ function handleSelectUser() {
                 </template>
                 <div class="timeline-content">
                   <p v-if="item.changeReason" class="timeline-reason">
-                    <strong>Reason:</strong> {{ item.changeReason }}
+                    <strong>Reason:</strong>
+                    {{ item.changeReason }}
                   </p>
                   <p v-if="item.handoverNote" class="timeline-handover">
-                    <strong>Handover:</strong> {{ item.handoverNote }}
+                    <strong>Handover:</strong>
+                    {{ item.handoverNote }}
                   </p>
                   <p class="timeline-dates">
                     {{ item.startDate }}
-                    <template v-if="item.endDate"> - {{ item.endDate }}</template>
+                    <template v-if="item.endDate">- {{ item.endDate }}</template>
                   </p>
-                  <p v-if="item.operatorName" class="timeline-operator">
-                    Operator: {{ item.operatorName }}
-                  </p>
+                  <p v-if="item.operatorName" class="timeline-operator">Operator: {{ item.operatorName }}</p>
                 </div>
               </NTimelineItem>
             </NTimeline>
@@ -653,7 +697,7 @@ function handleSelectUser() {
                   {{ permissionList.length }} users with permissions
                 </NAlert>
               </div>
-              <div class="action-bar__right" v-if="editable">
+              <div v-if="editable" class="action-bar__right">
                 <NButton type="primary" @click="handleSelectUser">
                   <template #icon>
                     <NIcon :component="AddOutline" aria-hidden="true" />
@@ -675,9 +719,7 @@ function handleSelectUser() {
 
             <NEmpty v-if="permissionList.length === 0" description="No users with permissions" class="empty-state">
               <template #extra>
-                <NButton v-if="editable" type="primary" size="small" @click="handleSelectUser">
-                  Add First User
-                </NButton>
+                <NButton v-if="editable" type="primary" size="small" @click="handleSelectUser">Add First User</NButton>
               </template>
             </NEmpty>
           </div>
@@ -702,7 +744,7 @@ function handleSelectUser() {
                   {{ handoverList.length }} handover records
                 </NAlert>
               </div>
-              <div class="action-bar__right" v-if="editable">
+              <div v-if="editable" class="action-bar__right">
                 <NButton type="primary" @click="openHandoverDrawer">
                   <template #icon>
                     <NIcon :component="AddOutline" aria-hidden="true" />
@@ -794,17 +836,21 @@ function handleSelectUser() {
 
             <NCard title="Notify Users" :bordered="false" size="small">
               <div class="notify-users">
-                <NSpace align="center" :size="8" style="margin-bottom: 12px;">
-                  <NTag v-for="userId in localNotificationConfig.notifyUsers" :key="userId" size="medium" round closable>
+                <NSpace align="center" :size="8" style="margin-bottom: 12px">
+                  <NTag
+                    v-for="userId in localNotificationConfig.notifyUsers"
+                    :key="userId"
+                    size="medium"
+                    round
+                    closable
+                  >
                     {{ userId }}
                   </NTag>
                   <NButton v-if="localNotificationConfig.notifyUsers.length === 0" size="small" tertiary type="info">
                     No users selected
                   </NButton>
                 </NSpace>
-                <NButton v-if="editable" size="small" @click="openUserSelectModal">
-                  Select Users
-                </NButton>
+                <NButton v-if="editable" size="small" @click="openUserSelectModal">Select Users</NButton>
               </div>
             </NCard>
           </div>
@@ -837,10 +883,17 @@ function handleSelectUser() {
               placeholder="Please select new owner"
               value-field="value"
               label-field="label"
-              :render-label="(option: SelectOption) => h('div', { class: 'user-option' }, [
-                h(NAvatar, { src: (option as { avatar?: string }).avatar, size: 'small', round: true }, { default: () => (option.label as string).charAt(0) }),
-                h('span', null, option.label as string)
-              ])"
+              :render-label="
+                (option: SelectOption) =>
+                  h('div', { class: 'user-option' }, [
+                    h(
+                      NAvatar,
+                      { src: (option as { avatar?: string }).avatar, size: 'small', round: true },
+                      { default: () => (option.label as string).charAt(0) }
+                    ),
+                    h('span', null, option.label as string)
+                  ])
+              "
             />
           </NFormItem>
 
@@ -867,11 +920,7 @@ function handleSelectUser() {
           </NFormItem>
 
           <NFormItem label="Effective Date" path="effectiveDate">
-            <NInput
-              v-model:value="changeFormData.effectiveDate"
-              type="text"
-              placeholder="YYYY-MM-DD"
-            />
+            <NInput v-model:value="changeFormData.effectiveDate" type="text" placeholder="YYYY-MM-DD" />
           </NFormItem>
 
           <NFormItem label="Remarks">
@@ -948,9 +997,9 @@ function handleSelectUser() {
       title="Select Users to Notify"
       positive-text="Confirm"
       negative-text="Cancel"
+      style="width: 600px"
       @positive-click="confirmUserSelection"
       @negative-click="userSelectModalVisible = false"
-      style="width: 600px;"
     >
       <div class="user-select-list">
         <NCheckboxGroup v-model:value="selectedUserIds">
@@ -960,7 +1009,7 @@ function handleSelectUser() {
               :key="user.value"
               :value="user.value"
               :label="user.label"
-              style="margin-bottom: 8px;"
+              style="margin-bottom: 8px"
             >
               <NSpace align="center" :size="8">
                 <NAvatar :src="user.avatar" :size="24" round>

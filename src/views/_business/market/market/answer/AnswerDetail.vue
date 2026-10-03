@@ -1,236 +1,30 @@
-<template>
-  <div class="answer-detail-container">
-    <n-grid :cols="3" :x-gap="24">
-      <!-- 主内容区 -->
-      <n-gi :span="2">
-        <!-- 问题区域 -->
-        <div class="question-section">
-          <n-card :bordered="false">
-            <!-- 问题标题 -->
-            <div class="question-header">
-              <n-h1 class="question-title">{{ question.title }}</n-h1>
-              <div class="question-actions">
-                <n-button quaternary @click="handleFollow" :type="isFollowing ? 'primary' : 'default'" :aria-label="$t('common.ariaLabel.share')">
-                  <template #icon>
-                    <n-icon aria-hidden="true">
-                      <Star v-if="isFollowing" />
-                      <StarOutline v-else />
-                    </n-icon>
-                  </template>
-                  {{ isFollowing ? '已关注' : '关注问题' }}
-                </n-button>
-                <n-button quaternary @click="handleShare" :aria-label="$t('common.ariaLabel.share')">
-                  <template #icon>
-                    <n-icon aria-hidden="true"><Icon icon="ion:-share-social-outline" aria-hidden="true" /></n-icon>
-                  </template>
-                  分享
-                </n-button>
-                <n-button quaternary @click="handleReport">
-                  <template #icon>
-                    <n-icon aria-hidden="true"><NIcon aria-hidden="true"><FlagOutline /></NIcon></n-icon>
-                  </template>
-                  举报
-                </n-button>
-              </div>
-            </div>
-
-            <!-- 提问者信息 -->
-            <div class="author-info">
-              <n-avatar size="large" round :src="question.userAvatar">
-                {{ getAvatarText(question.userName) }}
-              </n-avatar>
-              <div class="author-detail">
-                <div class="author-name-row">
-                  <span class="author-name">{{ question.userName }}</span>
-                  <n-tag v-if="question.isExpert" type="warning" size="small">
-                    <template #icon>
-                      <n-icon size="12" aria-hidden="true"><Icon icon="ion:-ribbon-outline" aria-hidden="true" /></n-icon>
-                    </template>
-                    问答达人
-                  </n-tag>
-                </div>
-                <span class="author-time">发布于 {{ formatTime(question.createTime) }}</span>
-              </div>
-              <n-button v-if="!isOwner" type="primary" size="small" @click="handleFollowUser">
-                {{ isFollowingUser ? '已关注' : '+ 关注' }}
-              </n-button>
-            </div>
-
-            <!-- 标签 -->
-            <div class="tags" v-if="question.tags && question.tags.length">
-              <n-tag type="info" size="small" v-if="question.categoryName">
-                {{ question.categoryName }}
-              </n-tag>
-              <n-tag
-                v-for="tag in question.tags"
-                :key="tag"
-                size="small"
-                closable
-                @close="handleTagClose(tag)"
-              >
-                {{ tag }}
-              </n-tag>
-            </div>
-
-            <!-- 问题内容 -->
-            <div class="question-content" v-html="question.content"></div>
-
-            <!-- 问题统计 -->
-            <div class="question-stats">
-              <div class="stats-item">
-                <n-icon size="18" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
-                <span>{{ question.readCount || 0 }} 次阅读</span>
-              </div>
-              <div class="stats-item">
-                <n-icon size="18" color="#667eea" aria-hidden="true"><Icon icon="ion:-chatbox-ellipses-outline" aria-hidden="true" /></n-icon>
-                <span>{{ question.answerCount || 0 }} 个回答</span>
-              </div>
-              <div class="stats-item">
-                <n-icon size="18" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><PersonOutline /></NIcon></n-icon>
-                <span>{{ question.followCount || 0 }} 人关注</span>
-              </div>
-            </div>
-
-            <!-- 悬赏信息 -->
-            <div class="reward-info" v-if="question.rewardPoints && question.rewardPoints > 0">
-              <n-icon size="18" color="#f0a020" aria-hidden="true"><NIcon aria-hidden="true"><StarOutline /></NIcon></n-icon>
-              <span>悬赏 {{ question.rewardPoints }} 积分</span>
-              <n-tag type="warning" size="small" v-if="!question.rewardDistributed">
-                待采纳
-              </n-tag>
-            </div>
-          </n-card>
-        </div>
-
-        <!-- 回答区域 -->
-        <div class="answer-section">
-          <!-- 回答排序 -->
-          <div class="answer-header">
-            <n-card :bordered="false">
-              <div class="answer-count">
-                <span class="count-label">共</span>
-                <span class="count-value">{{ sortedAnswers.length }}</span>
-                <span class="count-label">个回答</span>
-              </div>
-              <div class="sort-options">
-                <span class="sort-label">排序：</span>
-                <n-radio-group v-model:value="sortType" name="answerSort">
-                  <n-radio-button value="default">默认排序</n-radio-button>
-                  <n-radio-button value="likes">按点赞数</n-radio-button>
-                  <n-radio-button value="time">按时间</n-radio-button>
-                </n-radio-group>
-              </div>
-            </n-card>
-          </div>
-
-          <!-- 回答列表 -->
-          <div class="answer-list">
-            <AnswerCard
-              v-for="answer in sortedAnswers"
-              :key="answer.id"
-              :answer="answer"
-              :show-accept-button="isOwner && !hasAcceptedAnswer"
-              @like="handleLike"
-              @dislike="handleDislike"
-              @accept="handleAccept"
-              @favorite="handleFavorite"
-              @share="handleShareAnswer"
-            />
-          </div>
-
-          <!-- 回答输入 -->
-          <div class="answer-input-section">
-            <AnswerForm
-              :question-id="questionId"
-              @submit="handleSubmitAnswer"
-            />
-          </div>
-        </div>
-      </n-gi>
-
-      <!-- 侧边栏 -->
-      <n-gi :span="1">
-        <!-- 相关问题 -->
-        <n-card class="sidebar-card" :bordered="false">
-          <template #header>
-            <div class="card-header">
-              <n-icon size="18" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><DocumentTextOutline /></NIcon></n-icon>
-              <span>相关问题</span>
-            </div>
-          </template>
-          <div class="related-list">
-            <div
-              v-for="item in relatedQuestions"
-              :key="item.id"
-              class="related-item"
-              @click="goToQuestion(item.id)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <span class="related-title">{{ item.title }}</span>
-              <span class="related-meta">{{ item.answerCount }} 回答</span>
-            </div>
-          </div>
-        </n-card>
-
-        <!-- 回答达人 -->
-        <n-card class="sidebar-card" :bordered="false">
-          <template #header>
-            <div class="card-header">
-              <n-icon size="18" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><StarOutline /></NIcon></n-icon>
-              <span>回答达人</span>
-            </div>
-          </template>
-          <ExpertList :experts="topAnswerers" :max-count="5" compact />
-        </n-card>
-
-        <!-- 快捷入口 -->
-        <n-card class="sidebar-card" :bordered="false">
-          <template #header>
-            <div class="card-header">
-              <n-icon size="18" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><RocketOutline /></NIcon></n-icon>
-              <span>快捷入口</span>
-            </div>
-          </template>
-          <div class="quick-actions">
-            <n-button block @click="goToMyQuestions">
-              <template #icon>
-                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><DocumentTextOutline /></NIcon></n-icon>
-              </template>
-              我的提问
-            </n-button>
-            <n-button block @click="goToMyAnswers">
-              <template #icon>
-                <n-icon aria-hidden="true"><Icon icon="ion:-chatbox-outline" aria-hidden="true" /></n-icon>
-              </template>
-              我的回答
-            </n-button>
-            <n-button type="primary" block @click="goToPublish">
-              <template #icon>
-                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
-              </template>
-              发布问题
-            </n-button>
-          </div>
-        </n-card>
-      </n-gi>
-    </n-grid>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { useAuthStore } from '@/store/modules/auth';
-import { useMessage, NGrid, NGi, NCard, NH1, NAvatar, NTag, NIcon, NButton, NRadioGroup, NRadioButton, NModal } from 'naive-ui';
-
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NGi,
+  NGrid,
+  NH1,
+  NIcon,
+  NModal,
+  NRadioButton,
+  NRadioGroup,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import {
   AddOutline,
-  PersonOutline,
-  EyeOutline,
   DocumentTextOutline,
+  EyeOutline,
+  FlagOutline,
+  PersonOutline,
   RocketOutline,
-  StarOutline,
-  FlagOutline
-} from '@vicons/ionicons5';;;
+  StarOutline
+} from '@vicons/ionicons5';
+import { useAuthStore } from '@/store/modules/auth';
 import { getLocale } from '@/utils/format';
 import AnswerCard from './AnswerCard.vue';
 import AnswerForm from './components/AnswerForm.vue';
@@ -392,25 +186,25 @@ const hasAcceptedAnswer = computed(() => {
 
 const sortedAnswers = computed(() => {
   const list = [...answers.value];
-  
+
   // 采纳答案置顶
   list.sort((a, b) => {
     if (a.accepted && !b.accepted) return -1;
     if (!a.accepted && b.accepted) return 1;
-    
+
     if (sortType.value === 'likes') {
       const aLikes = likedAnswers.value.has(a.id) ? a.likeCount + 1 : a.likeCount;
       const bLikes = likedAnswers.value.has(b.id) ? b.likeCount + 1 : b.likeCount;
       return bLikes - aLikes;
     }
-    
+
     if (sortType.value === 'time') {
       return new Date(b.createTime).getTime() - new Date(a.createTime).getTime();
     }
-    
+
     return 0;
   });
-  
+
   return list;
 });
 
@@ -478,7 +272,7 @@ const handleFollow = () => {
 // 关注用户
 const handleFollowUser = () => {
   isFollowingUser.value = !isFollowingUser.value;
-  message.success(isFollowingUser.value ? '已关注 ' + question.value.userName : '已取消关注');
+  message.success(isFollowingUser.value ? `已关注 ${question.value.userName}` : '已取消关注');
 };
 
 // 分享
@@ -548,7 +342,7 @@ const handleSubmitAnswer = (content: string) => {
     accepted: false,
     createTime: new Date().toISOString()
   };
-  
+
   answers.value.unshift(newAnswer);
   message.success('回答提交成功');
 };
@@ -579,12 +373,227 @@ const handlePublishSuccess = () => {
 };
 </script>
 
+<template>
+  <div class="answer-detail-container">
+    <NGrid :cols="3" :x-gap="24">
+      <!-- 主内容区 -->
+      <NGi :span="2">
+        <!-- 问题区域 -->
+        <div class="question-section">
+          <NCard :bordered="false">
+            <!-- 问题标题 -->
+            <div class="question-header">
+              <NH1 class="question-title">{{ question.title }}</NH1>
+              <div class="question-actions">
+                <NButton quaternary @click="handleFollow" :type="isFollowing ? 'primary' : 'default'" :aria-label="$t('common.ariaLabel.share')">
+                  <template #icon>
+                    <n-icon aria-hidden="true">
+                      <Star v-if="isFollowing" />
+                      <StarOutline v-else />
+                    </n-icon>
+                  </template>
+                  {{ isFollowing ? '已关注' : '关注问题' }}
+                </NButton>
+                <NButton quaternary @click="handleShare" :aria-label="$t('common.ariaLabel.share')">
+                  <template #icon>
+                    <n-icon aria-hidden="true"><Icon icon="ion:-share-social-outline" aria-hidden="true" /></n-icon>
+                  </template>
+                  分享
+                </NButton>
+                <NButton quaternary @click="handleReport">
+                  <template #icon>
+                    <n-icon aria-hidden="true"><NIcon aria-hidden="true"><FlagOutline /></NIcon></n-icon>
+                  </template>
+                  举报
+                </NButton>
+              </div>
+            </div>
+
+            <!-- 提问者信息 -->
+            <div class="author-info">
+              <NAvatar size="large" round :src="question.userAvatar">
+                {{ getAvatarText(question.userName) }}
+              </NAvatar>
+              <div class="author-detail">
+                <div class="author-name-row">
+                  <span class="author-name">{{ question.userName }}</span>
+                  <NTag v-if="question.isExpert" type="warning" size="small">
+                    <template #icon>
+                      <n-icon size="12" aria-hidden="true"><Icon icon="ion:-ribbon-outline" aria-hidden="true" /></n-icon>
+                    </template>
+                    问答达人
+                  </NTag>
+                </div>
+                <span class="author-time">发布于 {{ formatTime(question.createTime) }}</span>
+              </div>
+              <NButton v-if="!isOwner" type="primary" size="small" @click="handleFollowUser">
+                {{ isFollowingUser ? '已关注' : '+ 关注' }}
+              </NButton>
+            </div>
+
+            <!-- 标签 -->
+            <div v-if="question.tags && question.tags.length" class="tags">
+              <NTag type="info" size="small" v-if="question.categoryName">
+                {{ question.categoryName }}
+              </NTag>
+              <NTag
+                v-for="tag in question.tags"
+                :key="tag"
+                size="small"
+                closable
+                @close="handleTagClose(tag)"
+              >
+                {{ tag }}
+              </NTag>
+            </div>
+
+            <!-- 问题内容 -->
+            <div class="question-content" v-html="question.content"></div>
+
+            <!-- 问题统计 -->
+            <div class="question-stats">
+              <div class="stats-item">
+                <NIcon size="18" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></NIcon>
+                <span>{{ question.readCount || 0 }} 次阅读</span>
+              </div>
+              <div class="stats-item">
+                <NIcon size="18" color="#667eea" aria-hidden="true"><Icon icon="ion:-chatbox-ellipses-outline" aria-hidden="true" /></NIcon>
+                <span>{{ question.answerCount || 0 }} 个回答</span>
+              </div>
+              <div class="stats-item">
+                <NIcon size="18" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><PersonOutline /></NIcon></NIcon>
+                <span>{{ question.followCount || 0 }} 人关注</span>
+              </div>
+            </div>
+
+            <!-- 悬赏信息 -->
+            <div v-if="question.rewardPoints && question.rewardPoints > 0" class="reward-info">
+              <NIcon size="18" color="#f0a020" aria-hidden="true"><NIcon aria-hidden="true"><StarOutline /></NIcon></NIcon>
+              <span>悬赏 {{ question.rewardPoints }} 积分</span>
+              <NTag type="warning" size="small" v-if="!question.rewardDistributed">
+                待采纳
+              </NTag>
+            </div>
+          </NCard>
+        </div>
+
+        <!-- 回答区域 -->
+        <div class="answer-section">
+          <!-- 回答排序 -->
+          <div class="answer-header">
+            <NCard :bordered="false">
+              <div class="answer-count">
+                <span class="count-label">共</span>
+                <span class="count-value">{{ sortedAnswers.length }}</span>
+                <span class="count-label">个回答</span>
+              </div>
+              <div class="sort-options">
+                <span class="sort-label">排序：</span>
+                <NRadioGroup v-model:value="sortType" name="answerSort">
+                  <n-radio-button value="default">默认排序</n-radio-button>
+                  <n-radio-button value="likes">按点赞数</n-radio-button>
+                  <n-radio-button value="time">按时间</n-radio-button>
+                </NRadioGroup>
+              </div>
+            </NCard>
+          </div>
+
+          <!-- 回答列表 -->
+          <div class="answer-list">
+            <AnswerCard
+              v-for="answer in sortedAnswers"
+              :key="answer.id"
+              :answer="answer"
+              :show-accept-button="isOwner && !hasAcceptedAnswer"
+              @like="handleLike"
+              @dislike="handleDislike"
+              @accept="handleAccept"
+              @favorite="handleFavorite"
+              @share="handleShareAnswer"
+            />
+          </div>
+
+          <!-- 回答输入 -->
+          <div class="answer-input-section">
+            <AnswerForm :question-id="questionId" @submit="handleSubmitAnswer" />
+          </div>
+        </div>
+      </NGi>
+
+      <!-- 侧边栏 -->
+      <NGi :span="1">
+        <!-- 相关问题 -->
+        <NCard class="sidebar-card" :bordered="false">
+          <template #header>
+            <div class="card-header">
+              <NIcon size="18" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><DocumentTextOutline /></NIcon></NIcon>
+              <span>相关问题</span>
+            </div>
+          </template>
+          <div class="related-list">
+            <div
+              v-for="item in relatedQuestions"
+              :key="item.id"
+              class="related-item"
+              role="button"
+             @click="goToQuestion(item.id)" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              <span class="related-title">{{ item.title }}</span>
+              <span class="related-meta">{{ item.answerCount }} 回答</span>
+            </div>
+          </div>
+        </NCard>
+
+        <!-- 回答达人 -->
+        <NCard class="sidebar-card" :bordered="false">
+          <template #header>
+            <div class="card-header">
+              <NIcon size="18" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><StarOutline /></NIcon></NIcon>
+              <span>回答达人</span>
+            </div>
+          </template>
+          <ExpertList :experts="topAnswerers" :max-count="5" compact />
+        </NCard>
+
+        <!-- 快捷入口 -->
+        <NCard class="sidebar-card" :bordered="false">
+          <template #header>
+            <div class="card-header">
+              <NIcon size="18" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><RocketOutline /></NIcon></NIcon>
+              <span>快捷入口</span>
+            </div>
+          </template>
+          <div class="quick-actions">
+            <NButton block @click="goToMyQuestions">
+              <template #icon>
+                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><DocumentTextOutline /></NIcon></n-icon>
+              </template>
+              我的提问
+            </NButton>
+            <NButton block @click="goToMyAnswers">
+              <template #icon>
+                <n-icon aria-hidden="true"><Icon icon="ion:-chatbox-outline" aria-hidden="true" /></n-icon>
+              </template>
+              我的回答
+            </NButton>
+            <NButton type="primary" block @click="goToPublish">
+              <template #icon>
+                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
+              </template>
+              发布问题
+            </NButton>
+          </div>
+        </NCard>
+      </NGi>
+    </NGrid>
+  </div>
+</template>
+
 <!-- 发布问题弹窗 -->
 <n-modal
   v-model:show="showPublishModal"
   preset="card"
   title="发布问题"
-  style="width: 900px; max-width: 95vw;"
+  style="width: 900px; max-width: 95vw"
   :mask-closable="false"
 >
   <PublishQuestion @success="handlePublishSuccess" />
@@ -785,7 +794,13 @@ const handlePublishSuccess = () => {
   padding: 8px 0;
   border-bottom: 1px solid #f5f5f5;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .related-item:last-child {

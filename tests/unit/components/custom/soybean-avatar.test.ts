@@ -2,9 +2,9 @@
  * SoybeanAvatar 大豆头像组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import SoybeanAvatar from '@/components/custom/soybean-avatar.vue';
 
 describe('SoybeanAvatar', () => {
@@ -14,7 +14,9 @@ describe('SoybeanAvatar', () => {
     return mount(SoybeanAvatar, { props });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   describe('组件挂载', () => {
     it('应该正确挂载', () => {

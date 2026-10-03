@@ -2,8 +2,8 @@
  * 打卡设置 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ClockSetting from '@/views/personal-setting/modules/clock-setting.vue';
 
 const mockApi = {
@@ -88,7 +88,16 @@ describe('ClockSetting - 数据加载', () => {
   it('应该调用API获取打卡配置', async () => {
     mockApi.getClockConfig.mockResolvedValue({ data: { enabled: true } });
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     expect(mockApi.getClockConfig).toHaveBeenCalled();
@@ -97,7 +106,16 @@ describe('ClockSetting - 数据加载', () => {
   it('应该正确解析启用状态', async () => {
     mockApi.getClockConfig.mockResolvedValue({ data: { enabled: true } });
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.enabled).toBe(true);
@@ -106,7 +124,16 @@ describe('ClockSetting - 数据加载', () => {
   it('应该正确解析上班时间', async () => {
     mockApi.getClockConfig.mockResolvedValue({ data: { workTime: '09:00' } });
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.workTime).toBe('09:00');
@@ -115,7 +142,16 @@ describe('ClockSetting - 数据加载', () => {
   it('应该正确解析下班时间', async () => {
     mockApi.getClockConfig.mockResolvedValue({ data: { offWorkTime: '18:00' } });
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.offWorkTime).toBe('18:00');
@@ -124,7 +160,16 @@ describe('ClockSetting - 数据加载', () => {
   it('应该正确解析提醒设置', async () => {
     mockApi.getClockConfig.mockResolvedValue({ data: { reminderEnabled: true, reminderTime: 30 } });
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.reminderEnabled).toBe(true);
@@ -134,7 +179,16 @@ describe('ClockSetting - 数据加载', () => {
   it('应该处理禁用状态的配置', async () => {
     mockApi.getClockConfig.mockResolvedValue({ data: { enabled: false } });
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.enabled).toBe(false);
@@ -143,7 +197,16 @@ describe('ClockSetting - 数据加载', () => {
   it('应该处理空配置数据的默认值', async () => {
     mockApi.getClockConfig.mockResolvedValue({ data: null });
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData).toBeDefined();
@@ -152,7 +215,16 @@ describe('ClockSetting - 数据加载', () => {
   it('应该处理加载状态', async () => {
     mockApi.getClockConfig.mockImplementation(() => new Promise(() => {}));
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     expect(wrapper.vm.loading).toBe(true);
   });
@@ -167,7 +239,16 @@ describe('ClockSetting - 数据加载', () => {
     };
     mockApi.getClockConfig.mockResolvedValue({ data: config });
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData).toMatchObject(config);
@@ -176,7 +257,16 @@ describe('ClockSetting - 数据加载', () => {
   it('应该处理无效的时间格式', async () => {
     mockApi.getClockConfig.mockResolvedValue({ data: { workTime: 'invalid' } });
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.workTime).toBe('invalid');
@@ -187,7 +277,16 @@ describe('ClockSetting - 表单操作', () => {
   it('应该允许切换启用状态', async () => {
     mockApi.getClockConfig.mockResolvedValue({ data: { enabled: false } });
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.enabled = true;
@@ -197,7 +296,16 @@ describe('ClockSetting - 表单操作', () => {
   it('应该允许修改上班时间', async () => {
     mockApi.getClockConfig.mockResolvedValue({ data: { workTime: '09:00' } });
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.workTime = '10:00';
@@ -207,7 +315,16 @@ describe('ClockSetting - 表单操作', () => {
   it('应该允许修改下班时间', async () => {
     mockApi.getClockConfig.mockResolvedValue({ data: { offWorkTime: '18:00' } });
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.offWorkTime = '19:00';
@@ -217,7 +334,16 @@ describe('ClockSetting - 表单操作', () => {
   it('应该允许修改提醒时间', async () => {
     mockApi.getClockConfig.mockResolvedValue({ data: { reminderTime: 30 } });
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.reminderTime = 60;
@@ -227,7 +353,16 @@ describe('ClockSetting - 表单操作', () => {
   it('应该允许切换提醒启用状态', async () => {
     mockApi.getClockConfig.mockResolvedValue({ data: { reminderEnabled: false } });
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.reminderEnabled = true;
@@ -237,7 +372,16 @@ describe('ClockSetting - 表单操作', () => {
   it('修改配置后应该启用保存按钮', async () => {
     mockApi.getClockConfig.mockResolvedValue({ data: { enabled: true } });
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.enabled = false;
@@ -248,7 +392,16 @@ describe('ClockSetting - 表单操作', () => {
     mockApi.getClockConfig.mockResolvedValue({ data: {} });
     mockApi.saveClockConfig.mockResolvedValue({ data: true });
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleSave();
@@ -258,7 +411,16 @@ describe('ClockSetting - 表单操作', () => {
   it('应该禁用保存按钮当没有修改时', async () => {
     mockApi.getClockConfig.mockResolvedValue({ data: { enabled: true } });
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.saveDisabled).toBe(true);
@@ -266,14 +428,32 @@ describe('ClockSetting - 表单操作', () => {
 
   it('应该验证下班时间晚于上班时间', () => {
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     expect(wrapper.vm.validateTimeRange).toBeDefined();
   });
 
   it('应该提供时区选项', () => {
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     expect(wrapper.vm.timezoneOptions).toBeDefined();
   });
@@ -282,7 +462,16 @@ describe('ClockSetting - 表单操作', () => {
 describe('ClockSetting - 状态管理', () => {
   it('应该正确初始化状态', () => {
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     expect(wrapper.vm.loading).toBe(false);
     expect(wrapper.vm.saveDisabled).toBe(true);
@@ -292,7 +481,16 @@ describe('ClockSetting - 状态管理', () => {
   it('应该正确追踪加载状态', async () => {
     mockApi.getClockConfig.mockImplementation(() => new Promise(() => {}));
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     expect(wrapper.vm.loading).toBe(true);
   });
@@ -301,7 +499,16 @@ describe('ClockSetting - 状态管理', () => {
     mockApi.getClockConfig.mockResolvedValue({ data: {} });
     mockApi.saveClockConfig.mockResolvedValue({ data: true });
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleSave();
@@ -311,7 +518,16 @@ describe('ClockSetting - 状态管理', () => {
   it('修改数据应该标记为脏数据', async () => {
     mockApi.getClockConfig.mockResolvedValue({ data: { enabled: true } });
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.enabled = false;
@@ -322,7 +538,16 @@ describe('ClockSetting - 状态管理', () => {
     const originalData = { enabled: true, workTime: '09:00' };
     mockApi.getClockConfig.mockResolvedValue({ data: originalData });
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.originalData).toEqual(originalData);
@@ -332,7 +557,16 @@ describe('ClockSetting - 状态管理', () => {
     mockApi.getClockConfig.mockResolvedValue({ data: {} });
     mockApi.saveClockConfig.mockImplementation(() => new Promise(() => {}));
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.handleSave();
@@ -342,7 +576,16 @@ describe('ClockSetting - 状态管理', () => {
   it('组件卸载应该清理状态', async () => {
     mockApi.getClockConfig.mockResolvedValue({ data: {} });
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     wrapper.unmount();
@@ -354,7 +597,16 @@ describe('ClockSetting - 错误处理', () => {
   it('应该处理API请求失败', async () => {
     mockApi.getClockConfig.mockRejectedValue(new Error('Network error'));
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.error).toBeDefined();
@@ -363,7 +615,16 @@ describe('ClockSetting - 错误处理', () => {
   it('应该显示错误消息', async () => {
     mockApi.getClockConfig.mockRejectedValue(new Error('Failed to load'));
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.errorMessage).toBeDefined();
@@ -373,7 +634,16 @@ describe('ClockSetting - 错误处理', () => {
     mockApi.getClockConfig.mockResolvedValue({ data: {} });
     mockApi.saveClockConfig.mockRejectedValue(new Error('Save failed'));
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleSave();
@@ -383,7 +653,16 @@ describe('ClockSetting - 错误处理', () => {
   it('应该处理网络错误', async () => {
     mockApi.getClockConfig.mockRejectedValue(new Error('Network connection failed'));
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.errorMessage).toContain('网络');
@@ -392,7 +671,16 @@ describe('ClockSetting - 错误处理', () => {
   it('应该处理超时时情况', async () => {
     mockApi.getClockConfig.mockRejectedValue(new Error('Timeout'));
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.error).toBeDefined();
@@ -401,7 +689,16 @@ describe('ClockSetting - 错误处理', () => {
   it('应该处理无效的时间范围', async () => {
     mockApi.getClockConfig.mockResolvedValue({ data: { workTime: '18:00', offWorkTime: '09:00' } });
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.workTime).toBe('18:00');
@@ -410,7 +707,16 @@ describe('ClockSetting - 错误处理', () => {
   it('应该处理无效的提醒时间', async () => {
     mockApi.getClockConfig.mockResolvedValue({ data: { reminderTime: -10 } });
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.reminderTime).toBe(-10);
@@ -419,7 +725,16 @@ describe('ClockSetting - 错误处理', () => {
   it('应该处理缺失的必要字段', async () => {
     mockApi.getClockConfig.mockResolvedValue({ data: { enabled: null } });
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.enabled).toBeNull();
@@ -429,7 +744,16 @@ describe('ClockSetting - 错误处理', () => {
     mockApi.getClockConfig.mockResolvedValue({ data: {} });
     mockApi.saveClockConfig.mockRejectedValue(new Error('Conflict'));
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleSave();
@@ -439,7 +763,16 @@ describe('ClockSetting - 错误处理', () => {
   it('错误状态应该允许重试', async () => {
     mockApi.getClockConfig.mockRejectedValueOnce(new Error('Error')).mockResolvedValueOnce({ data: {} });
     const wrapper = mount(ClockSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-time-picker': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-time-picker': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.retry();

@@ -2,16 +2,10 @@
  * 对象存储 API 测试
  * @description 测试 system/oss.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
-import {
-  fetchGetOssList,
-  fetchBatchDeleteOss,
-  fetchGetOssListByIds,
-  fetchUploadFile,
-} from '@/service/api/system/oss';
+import { fetchBatchDeleteOss, fetchGetOssList, fetchGetOssListByIds, fetchUploadFile } from '@/service/api/system/oss';
 
 const BASE_URL = '/api';
 
@@ -26,11 +20,11 @@ describe('fetchGetOssList - 获取文件管理列表', () => {
     const mockData = {
       rows: [
         { ossId: 1, fileName: '图片1.jpg', fileUrl: '/uploads/1.jpg' },
-        { ossId: 2, fileName: '文档1.pdf', fileUrl: '/uploads/1.pdf' },
+        { ossId: 2, fileName: '文档1.pdf', fileUrl: '/uploads/1.pdf' }
       ],
       total: 2,
       pageNo: 1,
-      pageSize: 10,
+      pageSize: 10
     };
     mock.onGet(`${BASE_URL}/resource/oss/list`).reply(200, mockData);
 
@@ -78,7 +72,7 @@ describe('fetchGetOssListByIds - 根据ID串查询OSS对象', () => {
   it('should return oss list by ids', async () => {
     const mockData = [
       { ossId: 1, fileName: '指定图片.jpg', fileUrl: '/uploads/1.jpg' },
-      { ossId: 2, fileName: '指定文档.pdf', fileUrl: '/uploads/2.pdf' },
+      { ossId: 2, fileName: '指定文档.pdf', fileUrl: '/uploads/2.pdf' }
     ];
     mock.onGet(`${BASE_URL}/resource/oss/listByIds/1,2`).reply(200, mockData);
 
@@ -100,7 +94,7 @@ describe('fetchUploadFile - 上传文件', () => {
       ossId: 1,
       fileName: '上传文件.jpg',
       fileUrl: '/uploads/new.jpg',
-      fileSize: 102400,
+      fileSize: 102400
     };
     mock.onPost(`${BASE_URL}/resource/oss/upload`).reply(200, mockData);
 

@@ -2,7 +2,7 @@
  * useFormRules Hook 测试
  * 测试表单验证规则创建功能
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock 依赖
 vi.mock('@/constants/reg', () => ({
@@ -119,7 +119,9 @@ describe('useFormRules', () => {
       const rule = createRequiredRule('必填');
 
       let error: any;
-      const result = rule.validator({}, null, (e: any) => { error = e; });
+      const result = rule.validator({}, null, (e: any) => {
+        error = e;
+      });
       expect(result).toBeInstanceOf(Error);
     });
 
@@ -130,7 +132,9 @@ describe('useFormRules', () => {
       const rule = createRequiredRule('必填');
 
       let error: any;
-      rule.validator({}, '', (e: any) => { error = e; });
+      rule.validator({}, '', (e: any) => {
+        error = e;
+      });
       expect(error).toBeDefined();
     });
 
@@ -141,7 +145,9 @@ describe('useFormRules', () => {
       const rule = createRequiredRule('必填');
 
       let error: any;
-      rule.validator({}, [], (e: any) => { error = e; });
+      rule.validator({}, [], (e: any) => {
+        error = e;
+      });
       expect(error).toBeDefined();
     });
 
@@ -203,9 +209,14 @@ describe('useFormRules', () => {
       const asyncValidator = rules[1].asyncValidator;
       let rejected = false;
 
-      asyncValidator({}, 'wrongpassword', () => {}, (reason?: any) => {
-        rejected = true;
-      });
+      asyncValidator(
+        {},
+        'wrongpassword',
+        () => {},
+        (reason?: any) => {
+          rejected = true;
+        }
+      );
 
       expect(rejected).toBe(true);
     });
@@ -219,7 +230,14 @@ describe('useFormRules', () => {
       const asyncValidator = rules[1].asyncValidator;
       let resolved = false;
 
-      asyncValidator({}, 'password123', () => {}, () => {}).then(() => { resolved = true; });
+      asyncValidator(
+        {},
+        'password123',
+        () => {},
+        () => {}
+      ).then(() => {
+        resolved = true;
+      });
 
       expect(resolved).toBe(true);
     });

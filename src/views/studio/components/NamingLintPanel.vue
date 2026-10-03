@@ -8,15 +8,15 @@
  */
 
 import { computed, nextTick } from 'vue';
-import { NAMING_REASON_LABEL, scanNaming, type NamingIssue } from '../core/namingLint';
+import { NAMING_REASON_LABEL, type NamingIssue, scanNaming } from '../core/namingLint';
 import { requestStructureSubTab } from '../core/structureNavIntent';
 import { useDocumentStore, useSelectionStore, useUiStore, useViewportStore } from '../stores';
-
-defineOptions({ name: 'StudioNamingLintPanel' });
 
 const emit = defineEmits<{
   (e: 'close'): void;
 }>();
+
+defineOptions({ name: 'StudioNamingLintPanel' });
 
 const document = useDocumentStore();
 const selection = useSelectionStore();
@@ -70,7 +70,7 @@ function locate(issue: NamingIssue) {
 <template>
   <aside class="studio-naming-lint" role="dialog" aria-label="命名规范检查">
     <header class="studio-naming-lint__head">
-      <span class="i-lucide-text-cursor-input studio-naming-lint__icon" aria-hidden="true" />
+      <span class="studio-naming-lint__icon i-lucide-text-cursor-input" aria-hidden="true" />
       <span class="studio-naming-lint__title">命名检查</span>
       <span class="studio-naming-lint__count">{{ summary.total }}</span>
       <button type="button" class="studio-naming-lint__close" title="关闭" @click="emit('close')">
@@ -81,17 +81,15 @@ function locate(issue: NamingIssue) {
     <p v-if="summary.total === 0" class="studio-naming-lint__ok">当前文档无默认/空名称对象</p>
     <template v-else>
       <p class="studio-naming-lint__hint">
-        默认名 {{ summary.byReason.default }} · 空
-        {{ summary.byReason.empty }} · slug {{ summary.byReason['type-slug'] }} · 序号
+        默认名 {{ summary.byReason.default }} · 空 {{ summary.byReason.empty }} · slug
+        {{ summary.byReason['type-slug'] }} · 序号
         {{ summary.byReason['numbered-default'] }}
       </p>
       <ul class="studio-naming-lint__list">
         <li v-for="issue in issues" :key="`${issue.pageId}:${issue.nodeId}`">
           <button type="button" class="studio-naming-lint__item" @click="locate(issue)">
             <span class="studio-naming-lint__name">{{ displayName(issue) }}</span>
-            <span class="studio-naming-lint__meta">
-              {{ issue.pageName }} · {{ NAMING_REASON_LABEL[issue.reason] }}
-            </span>
+            <span class="studio-naming-lint__meta">{{ issue.pageName }} · {{ NAMING_REASON_LABEL[issue.reason] }}</span>
           </button>
         </li>
       </ul>

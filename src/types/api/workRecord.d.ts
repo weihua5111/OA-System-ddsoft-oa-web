@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 工作实录模块 API 类型定义
  * Work Record API Types
  */

@@ -1,56 +1,9 @@
-﻿<template>
-  <div class="upload-img-container">
-    <NSpin :show="uploading">
-      <NUpload
-        v-model:file-list="fileList"
-        :action="uploadUrl"
-        :headers="uploadHeaders"
-        :data="uploadData"
-        list-type="image-card"
-        :max="1"
-        :on-preview="handlePreview"
-        :on-change="handleChange"
-        :before-upload="beforeUpload"
-        @error="handleError"
-      >
-        <n-button v-if="fileList.length < 1">
-          <template #icon>
-            <NIcon aria-hidden="true"><AddOutline /></NIcon>
-          </template>
-          上传图片
-        </n-button>
-      </NUpload>
-    </NSpin>
-
-    <NModal
-      v-model:show="previewVisible"
-      preset="card"
-      title="图片预览"
-      :style="{ width: '600px' }"
-    >
-      <NImage
-        :src="previewImage"
-        :preview-src-list="[previewImage]"
-        width="100%"
-      />
-    </NModal>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import { NUpload, NButton, NIcon, NSpin, NModal, NImage, useMessage } from 'naive-ui';
+import { NButton, NIcon, NImage, NModal, NSpin, NUpload, useMessage } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
-
-
-;;;
-import {
-  AddOutline
-} from '@vicons/ionicons5';;;
-
+import { AddOutline } from '@vicons/ionicons5';
 import { useAuthStore } from '@/store/modules/auth';
-
-defineOptions({ name: 'UploadImg' });
 
 const props = defineProps<{
   modelValue?: string;
@@ -61,6 +14,8 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: string): void;
   (e: 'change', value: string): void;
 }>();
+
+defineOptions({ name: 'UploadImg' });
 
 const message = useMessage();
 const authStore = useAuthStore();
@@ -77,26 +32,32 @@ const previewImage = ref('');
 const fileList = ref<UploadFileInfo[]>([]);
 
 // 监听值变化
-watch(() => props.modelValue, (val) => {
-  if (val) {
-    fileList.value = [{
-      id: '0',
-      name: 'image',
-      status: 'finished',
-      url: getImageUrl(val)
-    }];
-  } else {
-    fileList.value = [];
-  }
-}, { immediate: true });
+watch(
+  () => props.modelValue,
+  val => {
+    if (val) {
+      fileList.value = [
+        {
+          id: '0',
+          name: 'image',
+          status: 'finished',
+          url: getImageUrl(val)
+        }
+      ];
+    } else {
+      fileList.value = [];
+    }
+  },
+  { immediate: true }
+);
 
 // 获取处理后的图片URL
 function getImageUrl(path: string): string {
   if (!path) return '';
   if (path.startsWith('http')) return path;
-  
-  let normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  
+
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+
   // 处理API路径
   if (normalizedPath.startsWith('/api/upload/')) {
     return normalizedPath.replace('/api', '');
@@ -104,7 +65,7 @@ function getImageUrl(path: string): string {
   if (normalizedPath.startsWith('/api/userfiles/')) {
     return normalizedPath.replace('/api', '');
   }
-  
+
   return normalizedPath;
 }
 
@@ -117,7 +78,7 @@ function handlePreview(file: UploadFileInfo) {
 // 上传变化
 function handleChange({ fileList: newFileList }: { fileList: UploadFileInfo[] }) {
   fileList.value = newFileList;
-  
+
   if (newFileList.length > 0) {
     const file = newFileList[0];
     if (file.status === 'finished' && file.response) {
@@ -139,21 +100,51 @@ const beforeUpload = (file: File) => {
     message.error('只能上传 JPG/PNG 格式图片');
     return false;
   }
-  
+
   const isLt500K = file.size / 1024 / 1024 < 0.49;
   if (!isLt500K) {
     message.error('图片大小不能超过 500KB');
     return false;
   }
-  
+
   return true;
 };
 
 // 上传错误
 function handleError({ file }: { file: UploadFileInfo }) {
   message.error(`文件 ${file.name} 上传失败`);
-};
+}
 </script>
+
+<template>
+  <div class="upload-img-container">
+    <NSpin :show="uploading">
+      <NUpload
+        v-model:file-list="fileList"
+        :action="uploadUrl"
+        :headers="uploadHeaders"
+        :data="uploadData"
+        list-type="image-card"
+        :max="1"
+        :on-preview="handlePreview"
+        :on-change="handleChange"
+        :before-upload="beforeUpload"
+        @error="handleError"
+      >
+        <NButton v-if="fileList.length < 1">
+          <template #icon>
+            <NIcon aria-hidden="true"><AddOutline /></NIcon>
+          </template>
+          上传图片
+        </NButton>
+      </NUpload>
+    </NSpin>
+
+    <NModal v-model:show="previewVisible" preset="card" title="图片预览" :style="{ width: '600px' }">
+      <NImage :src="previewImage" :preview-src-list="[previewImage]" width="100%" />
+    </NModal>
+  </div>
+</template>
 
 <style scoped lang="scss">
 .upload-img-container {

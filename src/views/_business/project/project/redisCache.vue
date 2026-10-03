@@ -2,14 +2,13 @@
 /**
  * Redis缓存视图
  * j前端参考: redisCache.vue
- * 
+ *
  * 功能说明：
  * 1. Redis缓存信息展示
  * 2. 缓存管理
  */
-import { ref, onMounted } from 'vue';
-import { NCard, NButton, NIcon, NTag, NStatistic, NGrid, NGi, NProgress, useMessage } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NButton, NCard, NGi, NGrid, NIcon, NProgress, NStatistic, NTag, useMessage } from 'naive-ui';
 import { getLocale } from '@/utils/format';
 
 function formatNumber(value: number | undefined | null): string {
@@ -39,7 +38,7 @@ onMounted(() => {
 
 <template>
   <div class="redis-cache-view">
-    <NCard title="Redis缓存" :bordered="false" style="border-radius: 8px;">
+    <NCard title="Redis缓存" :bordered="false" style="border-radius: 8px">
       <template #header-extra>
         <NButton @click="handleRefresh">
           <template #icon>
@@ -49,7 +48,7 @@ onMounted(() => {
         </NButton>
       </template>
 
-      <NGrid :cols="3" :x-gap="16" :y-gap="16" style="margin-bottom: 16px;">
+      <NGrid :cols="3" :x-gap="16" :y-gap="16" style="margin-bottom: 16px">
         <NGi>
           <div class="stat-card">
             <div class="stat-label">已用内存</div>
@@ -87,12 +86,7 @@ onMounted(() => {
           <div class="stat-card">
             <div class="stat-label">命中率</div>
             <div class="stat-value success">{{ cacheInfo.hitRate }}%</div>
-            <NProgress
-              type="line"
-              :percentage="cacheInfo.hitRate"
-              :height="8"
-              status="success"
-            />
+            <NProgress type="line" :percentage="cacheInfo.hitRate" :height="8" status="success" />
           </div>
         </NGi>
       </NGrid>

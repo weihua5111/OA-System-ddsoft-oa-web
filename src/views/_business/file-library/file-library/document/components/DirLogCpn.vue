@@ -1,25 +1,8 @@
-<template>
-  <div class="dir-log-cpn">
-    <n-spin v-if="loading" />
-    <n-empty v-else-if="!logList || logList.length === 0" description="暂无日志" />
-    <div v-else class="log-list">
-      <div v-for="item in logList" :key="item.id" class="log-item">
-        <div class="log-header">
-          <n-text>{{ item.operationUser }}</n-text>
-          <n-text depth="3" class="log-time">{{ formatTime(item.operationDate) }}</n-text>
-        </div>
-        <n-text depth="3" class="log-detail">{{ item.operationDetail || item.operationType }}</n-text>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import { NSpin, NEmpty, NText } from 'naive-ui';
-
-import { useFileStore } from '@/store/modules/file';
+import { onMounted, ref } from 'vue';
+import { NEmpty, NSpin, NText } from 'naive-ui';
 import { fetchGetFolderLog } from '@/service/api/file';
+import { useFileStore } from '@/store/modules/file';
 import type { FileLogItem } from '@/types/api/file';
 
 const fileStore = useFileStore();
@@ -30,7 +13,7 @@ const logList = ref<FileLogItem[]>([]);
 async function loadLog() {
   const target = fileStore.target as any;
   if (!target?.id) return;
-  
+
   loading.value = true;
   try {
     const res = await fetchGetFolderLog({ fileId: target.id });
@@ -57,6 +40,22 @@ onMounted(() => {
   loadLog();
 });
 </script>
+
+<template>
+  <div class="dir-log-cpn">
+    <NSpin v-if="loading" />
+    <NEmpty v-else-if="!logList || logList.length === 0" description="暂无日志" />
+    <div v-else class="log-list">
+      <div v-for="item in logList" :key="item.id" class="log-item">
+        <div class="log-header">
+          <NText>{{ item.operationUser }}</NText>
+          <NText depth="3" class="log-time">{{ formatTime(item.operationDate) }}</NText>
+        </div>
+        <NText depth="3" class="log-detail">{{ item.operationDetail || item.operationType }}</NText>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .dir-log-cpn {

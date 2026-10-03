@@ -3,17 +3,34 @@
  * 服务评价组件 - ServiceReviews.vue
  * @author chenweihua
  */
-import { ref, computed, onMounted } from 'vue';
-import { NButton, NCard, NEmpty, NGi, NGrid, NIcon, NImage, NImageGroup, NInput, NPagination, NRate, NSpace, NSpin, NTag, NText } from 'naive-ui';
-import type { PaginationProps } from 'naive-ui';
-
-
+import { computed, onMounted, ref } from 'vue';
 import {
-  fetchServiceReviews,
-  submitServiceReview
-} from '@/service/api/modules/service';
+  NButton,
+  NCard,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NImageGroup,
+  NInput,
+  NPagination,
+  NRate,
+  NSpace,
+  NSpin,
+  NTag,
+  NText
+} from 'naive-ui';
+import type { PaginationProps } from 'naive-ui';
+import { fetchServiceReviews, submitServiceReview } from '@/service/api/modules/service';
 import { getLocale } from '@/utils/format';
 import type { ServiceReviewDTO } from '../types';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  reviewSubmit: [];
+}>();
 
 defineOptions({
   name: 'ServiceReviews'
@@ -22,12 +39,6 @@ defineOptions({
 interface Props {
   serviceId?: string | number;
 }
-
-const props = defineProps<Props>();
-
-const emit = defineEmits<{
-  reviewSubmit: [];
-}>();
 
 const loading = ref(false);
 const submitting = ref(false);
@@ -61,7 +72,7 @@ const newReview = ref({
 
 const ratingStats = computed(() => {
   const stats = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
-  reviewList.value.forEach((review) => {
+  reviewList.value.forEach(review => {
     if (review.rating && review.rating >= 1 && review.rating <= 5) {
       stats[review.rating as keyof typeof stats]++;
     }
@@ -159,50 +170,35 @@ onMounted(() => {
             <div class="rating-bar">
               <NText>5星</NText>
               <div class="bar-track">
-                <div
-                  class="bar-fill"
-                  :style="{ width: `${total > 0 ? (ratingStats[5] / total) * 100 : 0}%` }"
-                ></div>
+                <div class="bar-fill" :style="{ width: `${total > 0 ? (ratingStats[5] / total) * 100 : 0}%` }"></div>
               </div>
               <NText>{{ ratingStats[5] }}</NText>
             </div>
             <div class="rating-bar">
               <NText>4星</NText>
               <div class="bar-track">
-                <div
-                  class="bar-fill"
-                  :style="{ width: `${total > 0 ? (ratingStats[4] / total) * 100 : 0}%` }"
-                ></div>
+                <div class="bar-fill" :style="{ width: `${total > 0 ? (ratingStats[4] / total) * 100 : 0}%` }"></div>
               </div>
               <NText>{{ ratingStats[4] }}</NText>
             </div>
             <div class="rating-bar">
               <NText>3星</NText>
               <div class="bar-track">
-                <div
-                  class="bar-fill"
-                  :style="{ width: `${total > 0 ? (ratingStats[3] / total) * 100 : 0}%` }"
-                ></div>
+                <div class="bar-fill" :style="{ width: `${total > 0 ? (ratingStats[3] / total) * 100 : 0}%` }"></div>
               </div>
               <NText>{{ ratingStats[3] }}</NText>
             </div>
             <div class="rating-bar">
               <NText>2星</NText>
               <div class="bar-track">
-                <div
-                  class="bar-fill"
-                  :style="{ width: `${total > 0 ? (ratingStats[2] / total) * 100 : 0}%` }"
-                ></div>
+                <div class="bar-fill" :style="{ width: `${total > 0 ? (ratingStats[2] / total) * 100 : 0}%` }"></div>
               </div>
               <NText>{{ ratingStats[2] }}</NText>
             </div>
             <div class="rating-bar">
               <NText>1星</NText>
               <div class="bar-track">
-                <div
-                  class="bar-fill"
-                  :style="{ width: `${total > 0 ? (ratingStats[1] / total) * 100 : 0}%` }"
-                ></div>
+                <div class="bar-fill" :style="{ width: `${total > 0 ? (ratingStats[1] / total) * 100 : 0}%` }"></div>
               </div>
               <NText>{{ ratingStats[1] }}</NText>
             </div>
@@ -240,11 +236,7 @@ onMounted(() => {
           <div v-for="review in reviewList" :key="review.id" class="review-item">
             <div class="review-header">
               <div class="user-info">
-                <NAvatar
-                  :size="40"
-                  :src="review.userAvatar"
-                  round
-                />
+                <NAvatar :size="40" :src="review.userAvatar" round />
                 <div class="user-detail">
                   <div class="user-name">{{ review.userName || '匿名用户' }}</div>
                   <NRate :value="review.rating || 5" readonly size="small" />
@@ -290,8 +282,18 @@ onMounted(() => {
         :page-sizes="[10, 20, 50]"
         :item-count="total"
         show-size-picker
-        @update:page="(page: number) => { pagination.page = page; loadReviews(); }"
-        @update:page-size="(pageSize: number) => { pagination.pageSize = pageSize; loadReviews(); }"
+        @update:page="
+          (page: number) => {
+            pagination.page = page;
+            loadReviews();
+          }
+        "
+        @update:page-size="
+          (pageSize: number) => {
+            pagination.pageSize = pageSize;
+            loadReviews();
+          }
+        "
       />
     </div>
 

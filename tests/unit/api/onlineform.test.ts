@@ -2,51 +2,50 @@
  * 在线表单 API 测试
  * @description 测试 onlineform/index.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchOnlineFormList,
-  fetchOnlineFormDetail,
-  createOnlineForm,
-  updateOnlineForm,
-  deleteOnlineForm,
-  deleteOnlineFormBatch,
-  addOnlineFormViewCount,
-  collectOnlineForm,
-  uncollectOnlineForm,
-  fetchOnlineFormCollectUsers,
-  subscribeOnlineForm,
-  unsubscribeOnlineForm,
-  fetchOnlineFormPermission,
-  fetchOnlineFormContent,
-  fetchUserOnlineFormContent,
-  saveOnlineFormContent,
-  saveOnlineFormContentButton,
-  fetchOnlineFormVersionList,
-  saveOnlineFormVersion,
-  fetchOnlineFormShareUrls,
-  saveOnlineFormShare,
-  fetchOnlineFormShareList,
-  deleteOnlineFormShare,
-  fetchOnlineFormCommentList,
   addOnlineFormComment,
-  deleteOnlineFormComment,
-  likeOnlineFormComment,
-  importOnlineFormExcel,
-  fetchOnlineFormExcelSheets,
-  exportOnlineFormExcel,
-  downloadOnlineFormExcel,
+  addOnlineFormViewCount,
+  batchExportOnlineForms,
   batchImportOnlineFormExcel,
-  fetchExportHistory,
+  collectOnlineForm,
+  createOnlineForm,
   deleteExportHistory,
   deleteExportHistoryBatch,
-  fetchExportSetting,
-  saveExportSetting,
-  batchExportOnlineForms,
+  deleteOnlineForm,
+  deleteOnlineFormBatch,
+  deleteOnlineFormComment,
+  deleteOnlineFormShare,
   downloadBatchExport,
+  downloadOnlineFormExcel,
+  exportOnlineFormExcel,
   fetchExportDataPaged,
+  fetchExportHistory,
+  fetchExportSetting,
+  fetchOnlineFormCollectUsers,
+  fetchOnlineFormCommentList,
+  fetchOnlineFormContent,
+  fetchOnlineFormDetail,
+  fetchOnlineFormExcelSheets,
+  fetchOnlineFormList,
+  fetchOnlineFormPermission,
+  fetchOnlineFormShareList,
+  fetchOnlineFormShareUrls,
+  fetchOnlineFormVersionList,
+  fetchUserOnlineFormContent,
+  importOnlineFormExcel,
+  likeOnlineFormComment,
+  saveExportSetting,
+  saveOnlineFormContent,
+  saveOnlineFormContentButton,
+  saveOnlineFormShare,
+  saveOnlineFormVersion,
+  subscribeOnlineForm,
+  uncollectOnlineForm,
+  unsubscribeOnlineForm,
+  updateOnlineForm
 } from '@/service/api/onlineform';
 
 const BASE_URL = '/api';
@@ -61,7 +60,7 @@ describe('表单 CRUD - fetchOnlineFormList', () => {
   it('should return form list', async () => {
     const mockData = [
       { id: 'form-1', name: '表单1', createTime: '2024-01-01' },
-      { id: 'form-2', name: '表单2', createTime: '2024-01-02' },
+      { id: 'form-2', name: '表单2', createTime: '2024-01-02' }
     ];
     mock.onPost(`${BASE_URL}/fe/onlineform/list`).reply(200, mockData);
 
@@ -227,7 +226,10 @@ describe('saveOnlineFormContentButton - 按钮触发保存', () => {
 
 describe('fetchOnlineFormVersionList - 获取版本列表', () => {
   it('should return version list', async () => {
-    const mockData = [{ version: 1, name: 'v1' }, { version: 2, name: 'v2' }];
+    const mockData = [
+      { version: 1, name: 'v1' },
+      { version: 2, name: 'v2' }
+    ];
     mock.onGet(`${BASE_URL}/fe/onlineform/version/form-1`).reply(200, mockData);
 
     const result = await fetchOnlineFormVersionList('form-1');

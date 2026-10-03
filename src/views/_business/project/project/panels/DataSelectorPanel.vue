@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 数据选择器面板组件
- * 
+ *
  * 功能说明：
  * 1. 单选/多选模式切换
  * 2. 树形结构数据选择
@@ -10,9 +10,21 @@
  * 5. 全选/清空功能
  * 6. 分类分组展示
  */
-import { ref, computed, watch, h } from 'vue';
-import { NCard, NInput, NButton, NIcon, NTag, NCheckbox, NEmpty, NScrollbar, NTooltip, NDivider, useMessage, NBadge } from 'naive-ui';
-
+import { computed, h, ref, watch } from 'vue';
+import {
+  NBadge,
+  NButton,
+  NCard,
+  NCheckbox,
+  NDivider,
+  NEmpty,
+  NIcon,
+  NInput,
+  NScrollbar,
+  NTag,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
 
 interface Props {
   /** 面板标题 */
@@ -162,7 +174,7 @@ const options = computed(() => props.options || mockOptions);
 // 扁平化的所有选项（用于搜索）
 const flatOptions = computed(() => {
   const result: DataOption[] = [];
-  
+
   function flatten(opts: DataOption[]) {
     opts.forEach(opt => {
       if (opt.children && opt.children.length > 0) {
@@ -176,7 +188,7 @@ const flatOptions = computed(() => {
       }
     });
   }
-  
+
   flatten(options.value);
   return result;
 });
@@ -186,36 +198,33 @@ const filteredOptions = computed(() => {
   if (!searchKeyword.value) {
     return options.value;
   }
-  
+
   const keyword = searchKeyword.value.toLowerCase();
-  
+
   function filterGroup(group: DataOption): DataOption | null {
     const filteredChildren = group.children?.filter(child => {
-      return child.label.toLowerCase().includes(keyword) ||
-             child.value.toLowerCase().includes(keyword);
+      return child.label.toLowerCase().includes(keyword) || child.value.toLowerCase().includes(keyword);
     });
-    
+
     if (filteredChildren && filteredChildren.length > 0) {
       return { ...group, children: filteredChildren };
     }
-    
+
     // 检查分组名称是否匹配
     if (group.label.toLowerCase().includes(keyword)) {
       return group;
     }
-    
+
     return null;
   }
-  
-  return options.value
-    .map(filterGroup)
-    .filter(Boolean) as DataOption[];
+
+  return options.value.map(filterGroup).filter(Boolean) as DataOption[];
 });
 
 // 已选中的选项详情
 const selectedOptions = computed(() => {
   const selected: DataOption[] = [];
-  
+
   if (props.mode === 'single') {
     if (selectedValues.value) {
       const opt = flatOptions.value.find(o => o.value === selectedValues.value);
@@ -228,14 +237,19 @@ const selectedOptions = computed(() => {
       if (opt) selected.push(opt);
     });
   }
-  
+
   return selected;
 });
 
 // 获取已选标签颜色
 function getTagType(index: number): 'default' | 'primary' | 'info' | 'success' | 'warning' | 'error' {
-  const types: ('default' | 'primary' | 'info' | 'success' | 'warning' | 'error')[] = 
-    ['primary', 'info', 'success', 'warning', 'error'];
+  const types: ('default' | 'primary' | 'info' | 'success' | 'warning' | 'error')[] = [
+    'primary',
+    'info',
+    'success',
+    'warning',
+    'error'
+  ];
   return types[index % types.length];
 }
 
@@ -291,7 +305,7 @@ function toggleMode() {
  */
 function handleOptionClick(option: DataOption) {
   if (option.disabled || props.disabled) return;
-  
+
   if (props.mode === 'single') {
     // 单选模式
     selectedValues.value = option.value;
@@ -301,7 +315,7 @@ function handleOptionClick(option: DataOption) {
     // 多选模式
     const values = selectedValues.value as string[];
     const index = values.indexOf(option.value);
-    
+
     if (index > -1) {
       // 取消选中
       values.splice(index, 1);
@@ -313,7 +327,7 @@ function handleOptionClick(option: DataOption) {
       }
       values.push(option.value);
     }
-    
+
     selectedValues.value = [...values];
     emit('update:value', selectedValues.value);
     emit('change', selectedValues.value);
@@ -334,14 +348,12 @@ function isSelected(value: string): boolean {
  * 全选
  */
 function selectAll() {
-  const allValues = flatOptions.value
-    .filter(opt => !opt.disabled)
-    .map(opt => opt.value);
-  
+  const allValues = flatOptions.value.filter(opt => !opt.disabled).map(opt => opt.value);
+
   // 只选择前max个
   const valuesToSelect = allValues.slice(0, props.max);
   selectedValues.value = valuesToSelect;
-  
+
   emit('update:value', selectedValues.value);
   emit('change', selectedValues.value);
   message.success(`已选择 ${valuesToSelect.length} 项`);
@@ -372,63 +384,56 @@ function removeSelected(value: string) {
       selectedValues.value = [...values];
     }
   }
-  
+
   emit('update:value', selectedValues.value);
   emit('change', selectedValues.value);
 }
 
 // 监听props变化
-watch(() => props.defaultValue, (newVal) => {
-  if (newVal !== undefined) {
-    selectedValues.value = newVal as any;
-  }
-}, { immediate: true });
+watch(
+  () => props.defaultValue,
+  newVal => {
+    if (newVal !== undefined) {
+      selectedValues.value = newVal as any;
+    }
+  },
+  { immediate: true }
+);
 
 // 监听模式变化
-watch(() => props.mode, () => {
-  if (props.mode === 'single' && Array.isArray(selectedValues.value)) {
-    if (selectedValues.value.length > 0) {
-      selectedValues.value = selectedValues.value[0];
-    } else {
-      selectedValues.value = '';
-    }
-  } else if (props.mode === 'multiple' && !Array.isArray(selectedValues.value)) {
-    if (selectedValues.value) {
-      selectedValues.value = [selectedValues.value as string];
-    } else {
-      selectedValues.value = [];
+watch(
+  () => props.mode,
+  () => {
+    if (props.mode === 'single' && Array.isArray(selectedValues.value)) {
+      if (selectedValues.value.length > 0) {
+        selectedValues.value = selectedValues.value[0];
+      } else {
+        selectedValues.value = '';
+      }
+    } else if (props.mode === 'multiple' && !Array.isArray(selectedValues.value)) {
+      if (selectedValues.value) {
+        selectedValues.value = [selectedValues.value as string];
+      } else {
+        selectedValues.value = [];
+      }
     }
   }
-});
+);
 </script>
 
 <template>
   <div class="data-selector-panel">
-    <NCard
-      :bordered="false"
-      :body-style="{ padding: '0' }"
-      style="border-radius: 12px;"
-    >
+    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 12px">
       <template #header>
         <div class="panel-header">
           <div class="header-left">
             <span class="panel-title">{{ title }}</span>
-            <NBadge
-              :value="selectedCount"
-              :max="99"
-              :show="selectedCount > 0"
-              type="primary"
-            />
+            <NBadge :value="selectedCount" :max="99" :show="selectedCount > 0" type="primary" />
           </div>
 
           <div class="header-actions">
             <!-- 模式切换 -->
-            <NButton
-              v-if="showModeToggle"
-              text
-              size="small"
-              @click="toggleMode"
-            >
+            <NButton v-if="showModeToggle" text size="small" @click="toggleMode">
               {{ mode === 'single' ? '单选' : '多选' }}
               <template #icon>
                 <NIcon :component="ChevronForwardOutline" aria-hidden="true" />
@@ -448,12 +453,7 @@ watch(() => props.mode, () => {
 
       <!-- 搜索框 -->
       <div v-if="showSearch" class="search-wrapper">
-        <NInput
-          v-model:value="searchKeyword"
-          placeholder="搜索选项..."
-          clearable
-          size="small"
-        >
+        <NInput v-model:value="searchKeyword" placeholder="搜索选项..." clearable size="small">
           <template #prefix>
             <NIcon :component="SearchOutline" :size="14" aria-hidden="true" />
           </template>
@@ -484,39 +484,35 @@ watch(() => props.mode, () => {
       </div>
 
       <!-- 选项列表 -->
-      <NScrollbar v-if="!collapsed" style="max-height: 300px;">
+      <NScrollbar v-if="!collapsed" style="max-height: 300px">
         <div class="options-container">
           <NEmpty v-if="filteredOptions.length === 0" description="暂无选项" />
-          
-          <div
-            v-for="group in filteredOptions"
-            :key="group.id"
-            class="option-group"
-          >
+
+          <div v-for="group in filteredOptions" :key="group.id" class="option-group">
             <!-- 分组标题 -->
             <div
-              :class="['group-header', { disabled: group.disabled }]"
+              class="group-header"
+              :class="[{ disabled: group.disabled }]"
+              role="button"
+              tabindex="0"
               @click="!group.disabled && toggleExpand(group.id)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="group-info">
                 <NIcon
                   :component="expandedKeys.includes(group.id) ? ChevronDownOutline : ChevronForwardOutline"
-                  :size="14" aria-hidden="true"
+                  :size="14"
+                  aria-hidden="true"
                 />
                 <span class="group-label">{{ group.label }}</span>
-                <NTag v-if="group.disabled" size="tiny" type="default">
-                  禁用
-                </NTag>
+                <NTag v-if="group.disabled" size="tiny" type="default">禁用</NTag>
               </div>
-              
+
               <!-- 多选模式下显示分组选择状态 -->
               <div v-if="mode === 'multiple' && group.children && !group.disabled" class="group-actions">
-                <NButton text size="tiny" type="info" @click.stop="expandAll">
-                  展开
-                </NButton>
-                <NButton text size="tiny" type="warning" @click.stop="collapseAll">
-                  收起
-                </NButton>
+                <NButton text size="tiny" type="info" @click.stop="expandAll">展开</NButton>
+                <NButton text size="tiny" type="warning" @click.stop="collapseAll">收起</NButton>
               </div>
             </div>
 
@@ -525,15 +521,19 @@ watch(() => props.mode, () => {
               <div
                 v-for="option in group.children"
                 :key="option.id"
+                class="option-item"
                 :class="[
-                  'option-item',
                   {
                     selected: isSelected(option.value),
                     disabled: option.disabled
                   }
                 ]"
+                role="button"
+                tabindex="0"
                 @click="handleOptionClick(option)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <!-- 多选复选框 -->
                 <div v-if="mode === 'multiple'" class="option-checkbox">
                   <NCheckbox
@@ -542,10 +542,10 @@ watch(() => props.mode, () => {
                     size="small"
                   />
                 </div>
-                
+
                 <!-- 单选圆点 -->
                 <div v-else class="option-radio">
-                  <div :class="['radio-dot', { active: isSelected(option.value) }]" />
+                  <div class="radio-dot" :class="[{ active: isSelected(option.value) }]" />
                 </div>
 
                 <!-- 选项标签 -->
@@ -556,7 +556,8 @@ watch(() => props.mode, () => {
                   v-if="isSelected(option.value)"
                   :component="CheckmarkOutline"
                   :size="16"
-                  class="check-icon" aria-hidden="true"
+                  class="check-icon"
+                  aria-hidden="true"
                 />
               </div>
             </div>
@@ -577,21 +578,11 @@ watch(() => props.mode, () => {
           >
             全选
           </NButton>
-          <NButton
-            text
-            size="small"
-            type="error"
-            :disabled="selectedCount === 0"
-            @click="clearSelection"
-          >
-            清空
-          </NButton>
+          <NButton text size="small" type="error" :disabled="selectedCount === 0" @click="clearSelection">清空</NButton>
         </div>
-        
+
         <div class="footer-right">
-          <span class="selected-info">
-            已选 {{ selectedCount }}/{{ max }}
-          </span>
+          <span class="selected-info">已选 {{ selectedCount }}/{{ max }}</span>
         </div>
       </div>
     </NCard>
@@ -670,7 +661,13 @@ watch(() => props.mode, () => {
   background: var(--hover-bg-color);
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .group-header:hover {
@@ -710,7 +707,13 @@ watch(() => props.mode, () => {
   padding: 10px 12px;
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   margin-bottom: 4px;
 }
 
@@ -745,7 +748,13 @@ watch(() => props.mode, () => {
   height: 12px;
   border: 2px solid #d9d9d9;
   border-radius: 50%;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .radio-dot.active {

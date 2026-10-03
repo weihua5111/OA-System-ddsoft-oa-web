@@ -2,8 +2,9 @@
  * UniLogin 组件单元测试
  * @description 统一登录组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/utils/sso', () => ({
   saveLoginData: vi.fn()
@@ -25,61 +26,63 @@ describe('UniLogin 组件测试', () => {
   let wrapper: VueWrapper<any>;
 
   const createWrapper = (props = {}) => {
-    return mount({
-      props: {
-        ...props
-      },
-      emits: ['success'],
-      setup() {
-        const ssoLoading = { value: false };
-        const localLoading = { value: false };
-        const errorMsg = { value: '' };
-        const formRef = { value: null };
-        const form = { username: '', password: '' };
+    return mount(
+      {
+        props: {
+          ...props
+        },
+        emits: ['success'],
+        setup() {
+          const ssoLoading = { value: false };
+          const localLoading = { value: false };
+          const errorMsg = { value: '' };
+          const formRef = { value: null };
+          const form = { username: '', password: '' };
 
-        function handleSSOLogin() {
-          ssoLoading.value = true;
-          errorMsg.value = '';
-          setTimeout(() => {
-            ssoLoading.value = false;
-          }, 100);
-        }
+          function handleSSOLogin() {
+            ssoLoading.value = true;
+            errorMsg.value = '';
+            setTimeout(() => {
+              ssoLoading.value = false;
+            }, 100);
+          }
 
-        async function handleLocalLogin() {
-          if (!formRef.value) return;
-          localLoading.value = true;
-          errorMsg.value = '';
-          try {
-            const result = { success: false, error: 'mock error' };
-            if (result.success) {
-              return true;
-            } else {
+          async function handleLocalLogin() {
+            if (!formRef.value) return;
+            localLoading.value = true;
+            errorMsg.value = '';
+            try {
+              const result = { success: false, error: 'mock error' };
+              if (result.success) {
+                return true;
+              }
               errorMsg.value = result.error;
               return false;
+            } finally {
+              localLoading.value = false;
             }
-          } finally {
-            localLoading.value = false;
           }
-        }
 
-        return {
-          ssoLoading,
-          localLoading,
-          errorMsg,
-          formRef,
-          form,
-          handleSSOLogin,
-          handleLocalLogin
-        };
-      },
-      template: `<div class="uni-login-card">
+          return {
+            ssoLoading,
+            localLoading,
+            errorMsg,
+            formRef,
+            form,
+            handleSSOLogin,
+            handleLocalLogin
+          };
+        },
+        template: `<div class="uni-login-card">
         <button class="sso-btn" @click="handleSSOLogin">SSO登录</button>
         <button class="local-btn" @click="handleLocalLogin">本地登录</button>
         <span class="error-msg">{{ errorMsg.value }}</span>
       </div>`
-    }, {
-      props
-    });
+      },
+      {
+        props
+      }
+    );
   };
 
   beforeEach(() => {

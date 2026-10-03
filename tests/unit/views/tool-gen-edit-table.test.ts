@@ -4,17 +4,17 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/tool', () => ({
   fetchGetGenTableList: vi.fn(),
-  fetchGetGenTable: vi.fn(),
+  fetchGetGenTable: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/tool/gen/edit-table', name: 'editTable', component: { template: '<div>Edit</div>' } },
+  { path: '/tool/gen/edit-table', name: 'editTable', component: { template: '<div>Edit</div>' } }
 ];
 
 describe('edit-table - 页面初始化测试', () => {
@@ -34,7 +34,7 @@ describe('edit-table - 页面初始化测试', () => {
       packageName: '',
       moduleName: '',
       businessName: '',
-      functionNameSimple: '',
+      functionNameSimple: ''
     };
     expect(formData.tableName).toBe('');
   });
@@ -43,7 +43,7 @@ describe('edit-table - 页面初始化测试', () => {
     const { fetchGetGenTableList } = await import('@/service/api/tool');
     (fetchGetGenTableList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [{ tableId: 1, tableName: 'sys_user' }] },
+      data: { list: [{ tableId: 1, tableName: 'sys_user' }] }
     });
 
     const result = await fetchGetGenTableList({ pageNum: 1, pageSize: 10 });
@@ -97,7 +97,7 @@ describe('edit-table - 字段类型映射测试', () => {
       varchar: 'String',
       int: 'Integer',
       bigint: 'Long',
-      datetime: 'LocalDateTime',
+      datetime: 'LocalDateTime'
     };
     expect(typeMap.varchar).toBe('String');
     expect(typeMap.bigint).toBe('Long');
@@ -110,7 +110,7 @@ describe('edit-table - 字段类型映射测试', () => {
       select: 'Select',
       radio: 'Radio',
       checkbox: 'Checkbox',
-      date: 'DatePicker',
+      date: 'DatePicker'
     };
     expect(frontendTypeMap.varchar).toBe('Input');
     expect(frontendTypeMap.select).toBe('Select');
@@ -151,7 +151,7 @@ describe('edit-table - 增删改查配置测试', () => {
       isInsert: true,
       isEdit: true,
       isDelete: true,
-      isSelect: true,
+      isSelect: true
     };
     expect(crudConfig.isInsert).toBe(true);
     expect(crudConfig.isDelete).toBe(true);
@@ -165,7 +165,7 @@ describe('edit-table - 代码生成测试', () => {
     const templateData = {
       packageName: 'com.ruoyi',
       className: 'User',
-      tableName: 'sys_user',
+      tableName: 'sys_user'
     };
     expect(templateData.packageName).toBe('com.ruoyi');
   });

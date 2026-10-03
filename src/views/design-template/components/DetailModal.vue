@@ -1,106 +1,7 @@
-﻿<template>
-  <n-modal
-    v-model:show="showModal"
-    preset="card"
-    :title="template?.templateName || '模板详情'"
-    :style="{ width: '800px' }"
-    @update:show="handleClose"
-  >
-    <n-spin :show="loading">
-      <div v-if="template" class="detail-container">
-        <!-- 预览图 -->
-        <div class="preview-section">
-          <img v-if="coverImage"
-            :src="coverImage"
-            class="preview-image" alt="" />
-          <div v-else class="preview-placeholder">
-            <n-icon size="80" aria-hidden="true"><cube /></n-icon>
-            <n-text>暂无预览图</n-text>
-          </div>
-        </div>
-
-        <!-- 模板信息 -->
-        <n-descriptions label-placement="left" :column="2">
-          <n-descriptions-item label="模板名称">
-            {{ template.templateName }}
-          </n-descriptions-item>
-          <n-descriptions-item label="分类">
-            <n-tag v-if="template.categoryName" size="small">
-              {{ template.categoryName }}
-            </n-tag>
-            <span v-else>未分类</span>
-          </n-descriptions-item>
-          <n-descriptions-item label="使用次数">
-            {{ template.useCount || 0 }}
-          </n-descriptions-item>
-          <n-descriptions-item label="收藏次数">
-            {{ template.collectCount || 0 }}
-          </n-descriptions-item>
-          <n-descriptions-item label="评分">
-            <n-rate :value="template.score || 5" readonly size="small" />
-          </n-descriptions-item>
-          <n-descriptions-item label="状态">
-            {{ template.status === 'enabled' ? '启用' : '禁用' }}
-          </n-descriptions-item>
-          <n-descriptions-item label="是否公开">
-            {{ template.isPublic === '1' ? '公开' : '私有' }}
-          </n-descriptions-item>
-          <n-descriptions-item label="创建时间">
-            {{ template.createTime }}
-          </n-descriptions-item>
-        </n-descriptions>
-
-        <!-- 描述 -->
-        <n-card v-if="template.description" :bordered="false" size="small">
-          <template #header>
-            <n-text strong>模板描述</n-text>
-          </template>
-          <n-text>{{ template.description }}</n-text>
-        </n-card>
-
-        <!-- 字段列表 -->
-        <n-card v-if="fields.length > 0" :bordered="false" size="small">
-          <template #header>
-            <n-text strong>包含字段</n-text>
-          </template>
-          <n-tag
-            v-for="field in fields"
-            :key="field.field"
-            size="small"
-            type="info"
-            style="margin-right: 8px; margin-bottom: 8px"
-          >
-            {{ field.label || field.field }}
-          </n-tag>
-        </n-card>
-      </div>
-    </n-spin>
-
-    <template #footer>
-      <n-space justify="end">
-        <n-button @click="handleClose">关闭</n-button>
-        <n-button
-          type="warning"
-          @click="handleCollect"
-        >
-          {{ template?.collected ? '取消收藏' : '收藏' }}
-        </n-button>
-        <n-button type="primary" @click="handleUse">使用模板</n-button>
-      </n-space>
-    </template>
-  </n-modal>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
-
-import {
-  getTemplateDetail,
-  toggleCollect,
-  useTemplate,
-  type DesignTemplate,
-} from '../api/designTemplate';
+import { type DesignTemplate, getTemplateDetail, toggleCollect, useTemplate } from '../api/designTemplate';
 
 const props = defineProps<{
   show: boolean;
@@ -117,7 +18,7 @@ const loading = ref(false);
 
 const showModal = computed({
   get: () => props.show,
-  set: (val) => emit('update:show', val),
+  set: val => emit('update:show', val)
 });
 
 const template = ref<DesignTemplate | null>(null);
@@ -185,7 +86,7 @@ const handleUse = async () => {
 
 watch(
   () => props.show,
-  (val) => {
+  val => {
     if (val) {
       loadTemplate();
     }
@@ -193,6 +94,94 @@ watch(
   { immediate: true }
 );
 </script>
+
+<template>
+  <NModal
+    v-model:show="showModal"
+    preset="card"
+    :title="template?.templateName || '模板详情'"
+    :style="{ width: '800px' }"
+    @update:show="handleClose"
+  >
+    <NSpin :show="loading">
+      <div v-if="template" class="detail-container">
+        <!-- 预览图 -->
+        <div class="preview-section">
+          <img v-if="coverImage" :src="coverImage" class="preview-image" alt="" />
+          <div v-else class="preview-placeholder">
+            <NIcon size="80" aria-hidden="true"><Cube /></NIcon>
+            <NText>暂无预览图</NText>
+          </div>
+        </div>
+
+        <!-- 模板信息 -->
+        <NDescriptions label-placement="left" :column="2">
+          <NDescriptionsItem label="模板名称">
+            {{ template.templateName }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="分类">
+            <NTag v-if="template.categoryName" size="small">
+              {{ template.categoryName }}
+            </NTag>
+            <span v-else>未分类</span>
+          </NDescriptionsItem>
+          <NDescriptionsItem label="使用次数">
+            {{ template.useCount || 0 }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="收藏次数">
+            {{ template.collectCount || 0 }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="评分">
+            <NRate :value="template.score || 5" readonly size="small" />
+          </NDescriptionsItem>
+          <NDescriptionsItem label="状态">
+            {{ template.status === 'enabled' ? '启用' : '禁用' }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="是否公开">
+            {{ template.isPublic === '1' ? '公开' : '私有' }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="创建时间">
+            {{ template.createTime }}
+          </NDescriptionsItem>
+        </NDescriptions>
+
+        <!-- 描述 -->
+        <NCard v-if="template.description" :bordered="false" size="small">
+          <template #header>
+            <NText strong>模板描述</NText>
+          </template>
+          <NText>{{ template.description }}</NText>
+        </NCard>
+
+        <!-- 字段列表 -->
+        <NCard v-if="fields.length > 0" :bordered="false" size="small">
+          <template #header>
+            <NText strong>包含字段</NText>
+          </template>
+          <NTag
+            v-for="field in fields"
+            :key="field.field"
+            size="small"
+            type="info"
+            style="margin-right: 8px; margin-bottom: 8px"
+          >
+            {{ field.label || field.field }}
+          </NTag>
+        </NCard>
+      </div>
+    </NSpin>
+
+    <template #footer>
+      <NSpace justify="end">
+        <NButton @click="handleClose">关闭</NButton>
+        <NButton type="warning" @click="handleCollect">
+          {{ template?.collected ? '取消收藏' : '收藏' }}
+        </NButton>
+        <NButton type="primary" @click="handleUse">使用模板</NButton>
+      </NSpace>
+    </template>
+  </NModal>
+</template>
 
 <style scoped>
 .detail-container {

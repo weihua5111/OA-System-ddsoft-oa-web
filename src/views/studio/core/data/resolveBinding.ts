@@ -23,10 +23,7 @@ export interface BindingResolveResult {
  * 对单节点求值全部绑定。content 写 override.text（与 setText 动作同通道）。
  * 20260923-chenweihua
  */
-export function resolveNodeBindings(
-  node: ComponentSchema,
-  roots: DataRoots
-): BindingResolveResult {
+export function resolveNodeBindings(node: ComponentSchema, roots: DataRoots): BindingResolveResult {
   const override: NodeRuntimeOverride = {};
   const props: Record<string, unknown> = {};
   const style: Record<string, unknown> = {};

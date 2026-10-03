@@ -3,9 +3,8 @@
  * 栏目面板配置组件
  * 栏目内容展示面板
  */
-import { ref, onMounted } from 'vue';
-import { NFormItem, NInput, NSelect, NSwitch, NGrid, NGi, NButton, NSpace, NIcon, useMessage } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NButton, NFormItem, NGi, NGrid, NIcon, NInput, NSelect, NSpace, NSwitch, useMessage } from 'naive-ui';
 import AppSelector from './AppSelector.vue';
 import ImageUpload from './ImageUpload.vue';
 
@@ -129,11 +128,7 @@ onMounted(() => {
       <!-- 布局方式 -->
       <NGi>
         <NFormItem label="选择布局">
-          <NSelect
-            v-model:value="formData.layout"
-            :options="layoutOptions"
-            placeholder="选择布局"
-          />
+          <NSelect v-model:value="formData.layout" :options="layoutOptions" placeholder="选择布局" />
         </NFormItem>
       </NGi>
 
@@ -197,8 +192,8 @@ onMounted(() => {
               :value="formData.moreAppName"
               placeholder="选择应用"
               readonly
-              @click="handleSelectMoreApp"
               style="margin-left: 8px; width: 100px"
+              @click="handleSelectMoreApp"
             />
             <NInput
               v-else
@@ -212,22 +207,14 @@ onMounted(() => {
 
         <NGi :span="2">
           <NFormItem label="更多图标">
-            <ImageUpload
-              :model-value="formData.moreIcon"
-              :limit="1"
-              @change="handleMoreIconChange"
-            />
+            <ImageUpload :model-value="formData.moreIcon" :limit="1" @change="handleMoreIconChange" />
           </NFormItem>
         </NGi>
       </NGrid>
     </div>
 
     <!-- 应用选择器 -->
-    <AppSelector
-      v-model:show="showAppSelector"
-      :multiple="false"
-      @confirm="handleAppSelect"
-    />
+    <AppSelector v-model:show="showAppSelector" :multiple="false" @confirm="handleAppSelect" />
   </div>
 </template>
 

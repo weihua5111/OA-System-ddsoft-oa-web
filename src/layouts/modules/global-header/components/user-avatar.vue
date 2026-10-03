@@ -1,12 +1,12 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed } from 'vue';
 import type { VNode } from 'vue';
 import { useBoolean } from '@sa/hooks';
 import { useAuthStore } from '@/store/modules/auth';
-import { useRouterPush } from '@/hooks/common/router';
-import { useSvgIcon } from '@/hooks/common/icon';
 import { useAppStore } from '@/store/modules/app';
 import { useThemeStore } from '@/store/modules/theme';
+import { useRouterPush } from '@/hooks/common/router';
+import { useSvgIcon } from '@/hooks/common/icon';
 import defaultMaleAvatar from '@/assets/imgs/im-avatar-male.svg';
 import defaultFemaleAvatar from '@/assets/imgs/im-avatar-female.svg';
 import soybeanAvatar from '@/assets/imgs/soybean.jpg';
@@ -172,7 +172,13 @@ function handleDropdown(key: DropdownKey) {
   align-items: center;
   padding: 4px 8px;
   border-radius: 6px;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
   cursor: pointer;
 
   &:hover {

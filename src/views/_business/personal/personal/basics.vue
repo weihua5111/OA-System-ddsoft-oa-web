@@ -1,30 +1,55 @@
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
-import { NCard, NForm, NFormItem, NButton, NSpace, NGrid, NGi, NInput, NInputNumber, NSelect, NSwitch, NCheckboxGroup, NCheckbox, NRadioGroup, NRadio, NColorPicker, NText, NUpload, NImage, NImageGroup, NModal, NTag, NIcon, NCollapse, NCollapseItem, NAlert } from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
-
-
+import { onMounted, reactive, ref } from 'vue';
 import {
-  fetchGetSystemConfig,
-  fetchSaveBasicsConfig,
-  fetchGetMenuTypeList,
-  fetchSetDefaultMenu,
-  fetchGetRegisterSettings,
-  fetchSaveRegisterSettings,
+  NAlert,
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NCollapse,
+  NCollapseItem,
+  NColorPicker,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NImageGroup,
+  NInput,
+  NInputNumber,
+  NModal,
+  NRadio,
+  NRadioGroup,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTag,
+  NText,
+  NUpload
+} from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+import {
   fetchGetAppVersion,
-  fetchSaveAppVersion,
+  fetchGetApplicationList,
   fetchGetCarouselList,
-  fetchGetApplicationList
+  fetchGetMenuTypeList,
+  fetchGetRegisterSettings,
+  fetchGetSystemConfig,
+  fetchSaveAppVersion,
+  fetchSaveBasicsConfig,
+  fetchSaveRegisterSettings,
+  fetchSetDefaultMenu
 } from '@/service/api/system/personal-setting';
 import type {
-  SystemConfig,
-  HomeLogoItem,
-  NavigationItem,
-  MenuType,
-  RegisterSettings,
   AppVersion,
+  Application,
   Carousel,
-  Application
+  HomeLogoItem,
+  MenuType,
+  NavigationItem,
+  RegisterSettings,
+  SystemConfig
 } from '@/types/api/personal-setting';
 
 defineOptions({ name: 'BasicsSettings' });
@@ -54,11 +79,19 @@ const saving = ref(false);
 
 // 水印预设颜色
 const predefineColors = [
-  '#ff4500', '#ff8c00', '#ffd700', '#90ee90',
-  '#1e90ff', '#c71585', 'rgba(255,69,0,0.68)', 'rgb(255,120,0)',
+  '#ff4500',
+  '#ff8c00',
+  '#ffd700',
+  '#90ee90',
+  '#1e90ff',
+  '#c71585',
+  'rgba(255,69,0,0.68)',
+  'rgb(255,120,0)',
   // hsv/hsl formats not supported by naive-ui
-  '#e5c100', 'rgba(120,180,100,0.5)',
-  '#008b8b', 'rgba(80,130,220,0.73)'
+  '#e5c100',
+  'rgba(120,180,100,0.5)',
+  '#008b8b',
+  'rgba(80,130,220,0.73)'
 ];
 
 // 水印显示内容选项
@@ -336,7 +369,9 @@ onMounted(() => {
                 <NFormItem label="操作">
                   <NSpace>
                     <NButton size="small" type="primary" ghost @click="addHomeLogoList(index)">
-                      <template #icon><NIcon aria-hidden="true"><i class="ant-design:plus-outlined" /></NIcon></template>
+                      <template #icon>
+                        <NIcon aria-hidden="true"><i class="ant-design:plus-outlined" /></NIcon>
+                      </template>
                       新增
                     </NButton>
                     <NButton
@@ -346,7 +381,9 @@ onMounted(() => {
                       ghost
                       @click="delHomeLogoList(index)"
                     >
-                      <template #icon><NIcon aria-hidden="true"><i class="ant-design:minus-outlined" /></NIcon></template>
+                      <template #icon>
+                        <NIcon aria-hidden="true"><i class="ant-design:minus-outlined" /></NIcon>
+                      </template>
                       删除
                     </NButton>
                   </NSpace>
@@ -383,10 +420,19 @@ onMounted(() => {
               <NGi>
                 <NSpace>
                   <NButton size="small" @click="addNavigationItem(index)">
-                    <template #icon><NIcon aria-hidden="true"><i class="ant-design:plus-outlined" /></NIcon></template>
+                    <template #icon>
+                      <NIcon aria-hidden="true"><i class="ant-design:plus-outlined" /></NIcon>
+                    </template>
                   </NButton>
-                  <NButton v-if="navigationItemList.length > 1" size="small" type="error" @click="delNavigationItem(index)">
-                    <template #icon><NIcon aria-hidden="true"><i class="ant-design:minus-outlined" /></NIcon></template>
+                  <NButton
+                    v-if="navigationItemList.length > 1"
+                    size="small"
+                    type="error"
+                    @click="delNavigationItem(index)"
+                  >
+                    <template #icon>
+                      <NIcon aria-hidden="true"><i class="ant-design:minus-outlined" /></NIcon>
+                    </template>
                   </NButton>
                 </NSpace>
               </NGi>
@@ -404,15 +450,11 @@ onMounted(() => {
           <NGrid :cols="2" :x-gap="16">
             <NGi>
               <NFormItem label="水印开关">
-                <NSwitch
-                  v-model:value="systemConfig.isEnableWatermark"
-                  :checked-value="'1'"
-                  :unchecked-value="'0'"
-                />
+                <NSwitch v-model:value="systemConfig.isEnableWatermark" checked-value="1" unchecked-value="0" />
               </NFormItem>
             </NGi>
             <NGi>
-              <NFormItem label="水印类型" v-if="systemConfig.isEnableWatermark === '1'">
+              <NFormItem v-if="systemConfig.isEnableWatermark === '1'" label="水印类型">
                 <NSelect
                   v-model:value="systemConfig.watermarkType"
                   :options="[
@@ -424,7 +466,7 @@ onMounted(() => {
               </NFormItem>
             </NGi>
           </NGrid>
-          <NGrid :cols="2" :x-gap="16" v-if="systemConfig.isEnableWatermark === '1'">
+          <NGrid v-if="systemConfig.isEnableWatermark === '1'" :cols="2" :x-gap="16">
             <NGi v-if="systemConfig.watermarkType === 'visible'">
               <NFormItem label="文字颜色">
                 <NColorPicker
@@ -515,11 +557,7 @@ onMounted(() => {
             <NGi>
               <NFormItem label="统一默认密码">
                 <NSpace>
-                  <NSwitch
-                    v-model:value="systemConfig.isDefault"
-                    :checked-value="'1'"
-                    :unchecked-value="'0'"
-                  />
+                  <NSwitch v-model:value="systemConfig.isDefault" checked-value="1" unchecked-value="0" />
                   <NInput
                     v-model:value="systemConfig.defaultPassword"
                     placeholder="默认密码"
@@ -550,9 +588,7 @@ onMounted(() => {
       <!-- 登录页面设置 -->
       <NCollapseItem title="登录页面设置" name="login">
         <div class="section-content">
-          <NAlert type="info" :show-icon="true" class="mb-16px">
-            配置用户登录页面的注册方式、微信登录等信息
-          </NAlert>
+          <NAlert type="info" :show-icon="true" class="mb-16px">配置用户登录页面的注册方式、微信登录等信息</NAlert>
           <NGrid :cols="2" :x-gap="16">
             <NGi>
               <NFormItem label="注册与手机登录集成">
@@ -688,7 +724,7 @@ onMounted(() => {
     </NCollapse>
 
     <!-- 图片预览弹窗 -->
-    <NModal v-model:show="previewVisible" preset="card" title="图片预览" style="max-width: 800px; width: 90vw;">
+    <NModal v-model:show="previewVisible" preset="card" title="图片预览" style="max-width: 800px; width: 90vw">
       <NImageGroup>
         <NImage :src="previewImage" width="100%" />
       </NImageGroup>
@@ -735,7 +771,13 @@ onMounted(() => {
   border-radius: 8px;
   overflow: hidden;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .upload-box:hover {

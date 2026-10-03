@@ -1,48 +1,9 @@
-﻿<template>
-  <NModal
-    v-model:show="showModel"
-    preset="dialog"
-    title="选择图标"
-    :style="{ width: '800px' }"
-    :mask-closable="false"
-    positive-text="确认"
-    negative-text="取消"
-    @positive-click="handleConfirm"
-    @negative-click="handleClose"
-  >
-    <NSpace vertical :size="12">
-      <NInput v-model:value="searchKeyword" placeholder="搜索图标..." clearable @update:value="handleSearch" />
-      <NSpin :show="loading">
-        <div class="icon-grid">
-          <div
-            v-for="icon in filteredIcons"
-            :key="icon"
-            :class="['icon-item', { active: selectedIcon === icon }]"
-            @click="handleSelect(icon)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <component :is="icon" class="icon-component" />
-            <span class="icon-name">{{ icon.replace('Icon', '') }}</span>
-          </div>
-        </div>
-      </NSpin>
-      <NPagination
-        v-model:page="currentPage"
-        :page-count="totalPages"
-        @update:page="handlePageChange"
-      />
-    </NSpace>
-  </NModal>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, watch, markRaw } from 'vue';
-import { NModal, NSpace, NInput, NSpin, NPagination, NGrid, NGi, useMessage } from 'naive-ui';
-
+import { computed, markRaw, ref, watch } from 'vue';
+import { NGi, NGrid, NInput, NModal, NPagination, NSpace, NSpin, useMessage } from 'naive-ui';
 
 // 从 vicons 导入所有图标
 import * as vicons from '@vicons/ionicons5';
-defineOptions({ name: 'IconSelector' });
-
 const props = defineProps<{
   show: boolean;
   selected?: string;
@@ -54,6 +15,8 @@ const emit = defineEmits<{
   (e: 'confirm', icon: string): void;
 }>();
 
+defineOptions({ name: 'IconSelector' });
+
 const message = useMessage();
 
 /** show 双向代理（v-model 不能直接绑 prop） */
@@ -64,35 +27,120 @@ const showModel = computed({
 
 // 所有可用图标
 const allIcons = [
-  'HomeOutline', 'PersonOutline', 'SettingsOutline', 'NotificationsOutline',
-  'SearchOutline', 'AddOutline', 'CloseOutline', 'TrashOutline',
-  'CreateOutline', 'EyeOutline', 'EyeOffOutline', 'ChevronForwardOutline',
-  'ChevronBackOutline', 'MenuOutline', 'ListOutline', 'GridOutline',
-  'DocumentsOutline', 'DocumentTextOutline', 'ImageOutline', 'VideocamOutline',
-  'CameraOutline', 'MusicNoteOutline', 'FolderOutline', 'CloudUploadOutline',
-  'CloudDownloadOutline', 'DownloadOutline', 'UploadOutline', 'RefreshOutline',
-  'SyncOutline', 'LockClosedOutline', 'LockOpenOutline', 'KeyOutline',
-  'ShieldOutline', 'CheckmarkCircleOutline', 'AlertCircleOutline', 'InformationCircleOutline',
-  'HelpCircleOutline', 'ChatbubbleOutline', 'MailOutline', 'SendOutline',
-  'CallOutline', 'CalculatorOutline', 'constructOutline', 'construct',
-  'BarChartOutline', 'PieChartOutline', 'TrendingUpOutline', 'TimeOutline',
-  'CalendarOutline', 'AlarmOutline', 'FlagOutline', 'BookmarkOutline',
-  'StarOutline', 'HeartOutline', 'ShareOutline', 'LinkOutline',
-  'CopyOutline', 'ClipboardOutline', 'AttachOutline', 'FilterOutline',
-  'FunnelOutline', 'OptionsOutline', 'CodeSlashOutline', 'TerminalOutline',
-  'HardwareChipOutline', 'ServerOutline', 'ServerOutline', 'CloudOutline',
-  'WifiOutline', 'BluetoothOutline', 'RocketOutline', 'PlanetOutline',
-  'GlobeOutline', 'EarthOutline', 'MapOutline', 'LocationOutline',
-  'PinOutline', 'AirplaneOutline', 'CarOutline', 'WalkOutline',
-  'BicycleOutline', 'FitnessOutline', 'MedicalOutline', 'BandageOutline',
-  'VaccineOutline', 'LeafOutline', 'FlowerOutline', 'SunnyOutline',
-  'MoonOutline', 'PartlySunnyOutline', 'CloudyOutline', 'RainyOutline',
-  'SnowOutline', 'ThunderstormOutline', 'WaterOutline', 'FlameOutline',
-  'NuclearOutline', 'RadioOutline', 'TvOutline', 'HeadsetOutline',
-  'VolumeHighOutline', 'VolumeMuteOutline', 'MicOutline', 'PlayOutline',
-  'PauseOutline', 'SquareOutline', 'PlayCircleOutline', 'StopCircleOutline',
-  'SkipForwardOutline', 'SkipBackOutline', 'PlaySkipForwardOutline', 'PlaySkipBackOutline',
-  'RepeatOutline', 'ShuffleOutline'
+  'HomeOutline',
+  'PersonOutline',
+  'SettingsOutline',
+  'NotificationsOutline',
+  'SearchOutline',
+  'AddOutline',
+  'CloseOutline',
+  'TrashOutline',
+  'CreateOutline',
+  'EyeOutline',
+  'EyeOffOutline',
+  'ChevronForwardOutline',
+  'ChevronBackOutline',
+  'MenuOutline',
+  'ListOutline',
+  'GridOutline',
+  'DocumentsOutline',
+  'DocumentTextOutline',
+  'ImageOutline',
+  'VideocamOutline',
+  'CameraOutline',
+  'MusicNoteOutline',
+  'FolderOutline',
+  'CloudUploadOutline',
+  'CloudDownloadOutline',
+  'DownloadOutline',
+  'UploadOutline',
+  'RefreshOutline',
+  'SyncOutline',
+  'LockClosedOutline',
+  'LockOpenOutline',
+  'KeyOutline',
+  'ShieldOutline',
+  'CheckmarkCircleOutline',
+  'AlertCircleOutline',
+  'InformationCircleOutline',
+  'HelpCircleOutline',
+  'ChatbubbleOutline',
+  'MailOutline',
+  'SendOutline',
+  'CallOutline',
+  'CalculatorOutline',
+  'constructOutline',
+  'construct',
+  'BarChartOutline',
+  'PieChartOutline',
+  'TrendingUpOutline',
+  'TimeOutline',
+  'CalendarOutline',
+  'AlarmOutline',
+  'FlagOutline',
+  'BookmarkOutline',
+  'StarOutline',
+  'HeartOutline',
+  'ShareOutline',
+  'LinkOutline',
+  'CopyOutline',
+  'ClipboardOutline',
+  'AttachOutline',
+  'FilterOutline',
+  'FunnelOutline',
+  'OptionsOutline',
+  'CodeSlashOutline',
+  'TerminalOutline',
+  'HardwareChipOutline',
+  'ServerOutline',
+  'ServerOutline',
+  'CloudOutline',
+  'WifiOutline',
+  'BluetoothOutline',
+  'RocketOutline',
+  'PlanetOutline',
+  'GlobeOutline',
+  'EarthOutline',
+  'MapOutline',
+  'LocationOutline',
+  'PinOutline',
+  'AirplaneOutline',
+  'CarOutline',
+  'WalkOutline',
+  'BicycleOutline',
+  'FitnessOutline',
+  'MedicalOutline',
+  'BandageOutline',
+  'VaccineOutline',
+  'LeafOutline',
+  'FlowerOutline',
+  'SunnyOutline',
+  'MoonOutline',
+  'PartlySunnyOutline',
+  'CloudyOutline',
+  'RainyOutline',
+  'SnowOutline',
+  'ThunderstormOutline',
+  'WaterOutline',
+  'FlameOutline',
+  'NuclearOutline',
+  'RadioOutline',
+  'TvOutline',
+  'HeadsetOutline',
+  'VolumeHighOutline',
+  'VolumeMuteOutline',
+  'MicOutline',
+  'PlayOutline',
+  'PauseOutline',
+  'SquareOutline',
+  'PlayCircleOutline',
+  'StopCircleOutline',
+  'SkipForwardOutline',
+  'SkipBackOutline',
+  'PlaySkipForwardOutline',
+  'PlaySkipBackOutline',
+  'RepeatOutline',
+  'ShuffleOutline'
 ];
 
 // 状态
@@ -225,11 +273,9 @@ const filteredIcons = computed(() => {
   let icons = displayIcons.value;
   if (searchKeyword.value) {
     const keyword = searchKeyword.value.toLowerCase();
-    icons = icons.filter(icon => 
-      icon.toLowerCase().includes(keyword)
-    );
+    icons = icons.filter(icon => icon.toLowerCase().includes(keyword));
   }
-  
+
   const start = (currentPage.value - 1) * pageSize;
   const end = start + pageSize;
   return icons.slice(start, end);
@@ -239,21 +285,22 @@ const totalPages = computed(() => {
   let icons = displayIcons.value;
   if (searchKeyword.value) {
     const keyword = searchKeyword.value.toLowerCase();
-    icons = icons.filter(icon => 
-      icon.toLowerCase().includes(keyword)
-    );
+    icons = icons.filter(icon => icon.toLowerCase().includes(keyword));
   }
   return Math.ceil(icons.length / pageSize);
 });
 
 // 监听显示状态
-watch(() => props.show, (val) => {
-  if (val) {
-    selectedIcon.value = props.selected || '';
-    currentPage.value = 1;
-    searchKeyword.value = '';
+watch(
+  () => props.show,
+  val => {
+    if (val) {
+      selectedIcon.value = props.selected || '';
+      currentPage.value = 1;
+      searchKeyword.value = '';
+    }
   }
-});
+);
 
 // 搜索
 function handleSearch() {
@@ -282,6 +329,43 @@ function handleClose() {
 }
 </script>
 
+<template>
+  <NModal
+    v-model:show="showModel"
+    preset="dialog"
+    title="选择图标"
+    :style="{ width: '800px' }"
+    :mask-closable="false"
+    positive-text="确认"
+    negative-text="取消"
+    @positive-click="handleConfirm"
+    @negative-click="handleClose"
+  >
+    <NSpace vertical :size="12">
+      <NInput v-model:value="searchKeyword" placeholder="搜索图标..." clearable @update:value="handleSearch" />
+      <NSpin :show="loading">
+        <div class="icon-grid">
+          <div
+            v-for="icon in filteredIcons"
+            :key="icon"
+            class="icon-item"
+            :class="[{ active: selectedIcon === icon }]"
+            role="button"
+            tabindex="0"
+            @click="handleSelect(icon)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <component :is="icon" class="icon-component" />
+            <span class="icon-name">{{ icon.replace('Icon', '') }}</span>
+          </div>
+        </div>
+      </NSpin>
+      <NPagination v-model:page="currentPage" :page-count="totalPages" @update:page="handlePageChange" />
+    </NSpace>
+  </NModal>
+</template>
+
 <style scoped lang="scss">
 .icon-grid {
   display: grid;
@@ -301,7 +385,13 @@ function handleClose() {
   border: 1px solid #f0f0f0;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 
   &:hover {
     border-color: #18a058;

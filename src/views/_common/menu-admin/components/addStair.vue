@@ -2,22 +2,32 @@
 /**
  * 新增/编辑一级菜单类型
  */
-import { ref, watch, onMounted } from 'vue';
-import { NForm, NFormItem, NInput, NColorPicker, NButton, NSpace, NGrid, NGi, NSelect, NImage, NImageGroup, NUpload, useMessage, NCard } from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
-
-
-;;;
+import { onMounted, ref, watch } from 'vue';
 import {
-  CloudUploadOutline
-} from '@vicons/ionicons5';;;
+  NButton,
+  NCard,
+  NColorPicker,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NImage,
+  NImageGroup,
+  NInput,
+  NSelect,
+  NSpace,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+import { CloudUploadOutline } from '@vicons/ionicons5';
 import { fetchAddMenuType, fetchGetMenuTypeList } from '@/service/api/system/menu-admin';
 import type { MenuType } from '@/service/api/system/menu-admin';
 // 20260816-陈伟华-统一附件上传：图标/背景图改用统一上传接口（见 docs/20260812-统一附件上传使用指南.md）
 import { uploadFile } from '@/service/api/system/personal-setting';
 // 20260830-陈伟华-图标库选择器（一级菜单图标支持从图标库选择）
-import IconLibrarySelector from '@/components/business/icon-library/IconLibrarySelector.vue';
 import type { SysIcon } from '@/service/api/system/icon';
+import IconLibrarySelector from '@/components/business/icon-library/IconLibrarySelector.vue';
 
 const props = defineProps<{
   /** 编辑时传入的菜单类型ID */
@@ -67,10 +77,18 @@ const libraryVisible = ref(false);
 
 // 预定义颜色
 const predefineColors = [
-  '#ff4500', '#ff8c00', '#ffd700', '#90ee90',
-  '#1e90ff', '#c71585', '#c7158580', 'rgba(255,69,0,0.68)', 'rgb(255,120,0)',
+  '#ff4500',
+  '#ff8c00',
+  '#ffd700',
+  '#90ee90',
+  '#1e90ff',
+  '#c71585',
+  '#c7158580',
+  'rgba(255,69,0,0.68)',
+  'rgb(255,120,0)',
   // hsv/hsl formats not supported by naive-ui
-  '#008b8b', 'rgba(80,130,220,0.73)'
+  '#008b8b',
+  'rgba(80,130,220,0.73)'
 ];
 
 // 更多设置选项
@@ -153,7 +171,7 @@ function loadDetail() {
 function getIconUrl(iconPath: string): string {
   if (!iconPath) return '';
   if (iconPath.startsWith('http')) return iconPath;
-  let path = iconPath.startsWith('/') ? iconPath : `/${iconPath}`;
+  const path = iconPath.startsWith('/') ? iconPath : `/${iconPath}`;
   if (path.startsWith('/api/upload/')) {
     return path.replace('/api', '');
   }
@@ -202,14 +220,9 @@ async function handleIconChange({ file }: { file: UploadFileInfo }) {
     const fileInfo = Array.isArray(uploaded) ? uploaded[0] : uploaded;
     const url = fileInfo?.fileHref || '';
     if (url) {
-      formMenu.value.iconPath = formMenu.value.iconPath
-        ? `${formMenu.value.iconPath},${url}`
-        : url;
+      formMenu.value.iconPath = formMenu.value.iconPath ? `${formMenu.value.iconPath},${url}` : url;
     }
-    fileList.value = [
-      ...fileList.value,
-      { uid: Date.now(), name: rawFile.name, url: getIconUrl(url), status: 'done' }
-    ];
+    fileList.value = [...fileList.value, { uid: Date.now(), name: rawFile.name, url: getIconUrl(url), status: 'done' }];
     window.$message?.success('图标上传成功');
   } catch {
     window.$message?.error('图标上传失败');
@@ -225,9 +238,7 @@ async function handleBgChange({ file }: { file: UploadFileInfo }) {
     const fileInfo = Array.isArray(uploaded) ? uploaded[0] : uploaded;
     const url = fileInfo?.fileHref || '';
     if (url) {
-      formMenu.value.imgList = formMenu.value.imgList
-        ? `${formMenu.value.imgList},${url}`
-        : url;
+      formMenu.value.imgList = formMenu.value.imgList ? `${formMenu.value.imgList},${url}` : url;
     }
     backgroundList.value = [
       ...backgroundList.value,
@@ -251,9 +262,7 @@ function handleIconRemove() {
  */
 function handleLibrarySelect(icon: SysIcon, imageUrl: string) {
   if (!imageUrl) return;
-  formMenu.value.iconPath = formMenu.value.iconPath
-    ? `${formMenu.value.iconPath},${imageUrl}`
-    : imageUrl;
+  formMenu.value.iconPath = formMenu.value.iconPath ? `${formMenu.value.iconPath},${imageUrl}` : imageUrl;
   fileList.value = [
     ...fileList.value,
     { uid: Date.now(), name: icon.name || '图标库图标', url: getIconUrl(imageUrl), status: 'done' }
@@ -279,11 +288,14 @@ function copyUrl(data: any, type: number) {
   } else {
     link = `${host}/menuUrlStyle?menuId=${data.id}&style=${type}`;
   }
-  navigator.clipboard.writeText(link).then(() => {
-    message.success('复制成功');
-  }).catch(() => {
-    message.error('复制失败');
-  });
+  navigator.clipboard
+    .writeText(link)
+    .then(() => {
+      message.success('复制成功');
+    })
+    .catch(() => {
+      message.error('复制失败');
+    });
 }
 
 /** 添加菜单类型配置项 */
@@ -323,9 +335,7 @@ async function handleSubmit() {
   }
   // 过滤空配置
   if (formMenu.value.configs && formMenu.value.configs.length > 0) {
-    formMenu.value.configs = formMenu.value.configs.filter(
-      (c: any) => c.displayType && c.effectPage
-    );
+    formMenu.value.configs = formMenu.value.configs.filter((c: any) => c.displayType && c.effectPage);
   }
   submitting.value = true;
   try {
@@ -347,13 +357,7 @@ async function handleSubmit() {
       message.error(rawMsg || '保存失败');
     }
   } catch (e: any) {
-    const rawMsg = String(
-      e?.response?.data?.msg ||
-      e?.response?.data?.message ||
-      e?.msg ||
-      e?.message ||
-      ''
-    ).trim();
+    const rawMsg = String(e?.response?.data?.msg || e?.response?.data?.message || e?.msg || e?.message || '').trim();
 
     if (rawMsg.includes('Menu type name already exists')) {
       message.warning('菜单名称已存在，请更换后再保存');
@@ -368,69 +372,77 @@ async function handleSubmit() {
 }
 
 // ==================== 生命周期 ====================
-watch(() => props.menuTypeId, () => {
-  if (props.menuTypeId) {
-    loadDetail();
-  } else {
-    // 重置表单
-    formMenu.value = {
-      name: '',
-      subNameOne: '',
-      subNameTwo: '',
-      subNameTre: '',
-      menuLocal: undefined,
-      more: undefined,
-      moreCounts: '',
-      moreCss: undefined,
-      pushType: undefined,
-      pointUrl: '',
-      windowWidth: '',
-      windowHeight: '',
-      menuTypeId: '',
-      color: '#409EFF',
-      fontSize: '',
-      subNameOneColor: 'rgba(0,0,0,1)',
-      configs: []
-    };
-    fileList.value = [];
-    backgroundList.value = [];
-  }
-}, { immediate: true });
+watch(
+  () => props.menuTypeId,
+  () => {
+    if (props.menuTypeId) {
+      loadDetail();
+    } else {
+      // 重置表单
+      formMenu.value = {
+        name: '',
+        subNameOne: '',
+        subNameTwo: '',
+        subNameTre: '',
+        menuLocal: undefined,
+        more: undefined,
+        moreCounts: '',
+        moreCss: undefined,
+        pushType: undefined,
+        pointUrl: '',
+        windowWidth: '',
+        windowHeight: '',
+        menuTypeId: '',
+        color: '#409EFF',
+        fontSize: '',
+        subNameOneColor: 'rgba(0,0,0,1)',
+        configs: []
+      };
+      fileList.value = [];
+      backgroundList.value = [];
+    }
+  },
+  { immediate: true }
+);
 
-watch(() => props.stairDetailData, (data) => {
-  if (data && Object.keys(data).length > 0) {
-    formMenu.value = { ...data };
-    if (!formMenu.value.configs) {
-      formMenu.value.configs = [];
-    }
-    // 处理图标
-    fileList.value = [];
-    if (formMenu.value.iconPath) {
-      const imgs = formMenu.value.iconPath.split(',').filter(Boolean);
-      imgs.forEach((imgUrl: string, index: number) => {
-        fileList.value.push({
-          uid: -index,
-          name: '',
-          url: getIconUrl(imgUrl),
-          status: 'done'
+watch(
+  () => props.stairDetailData,
+  data => {
+    if (data && Object.keys(data).length > 0) {
+      formMenu.value = { ...data };
+      if (!formMenu.value.configs) {
+        formMenu.value.configs = [];
+      }
+      // 处理图标
+      fileList.value = [];
+      if (formMenu.value.iconPath) {
+        const imgs = formMenu.value.iconPath.split(',').filter(Boolean);
+        imgs.forEach((imgUrl: string, index: number) => {
+          fileList.value.push({
+            uid: -index,
+            name: '',
+            url: getIconUrl(imgUrl),
+            status: 'done'
+          });
         });
-      });
-    }
-    // 处理背景图
-    backgroundList.value = [];
-    if (formMenu.value.imgList) {
-      const imgs = formMenu.value.imgList.split(',').filter(Boolean);
-      imgs.forEach((imgUrl: string, index: number) => {
-        backgroundList.value.push({
-          uid: -index,
-          name: '',
-          url: getIconUrl(imgUrl),
-          status: 'done'
+      }
+      // 处理背景图
+      backgroundList.value = [];
+      if (formMenu.value.imgList) {
+        const imgs = formMenu.value.imgList.split(',').filter(Boolean);
+        imgs.forEach((imgUrl: string, index: number) => {
+          backgroundList.value.push({
+            uid: -index,
+            name: '',
+            url: getIconUrl(imgUrl),
+            status: 'done'
+          });
         });
-      });
+      }
     }
-  }
-}, { immediate: true, deep: true });
+  },
+  { immediate: true, deep: true }
+);
 </script>
 
 <template>
@@ -459,11 +471,7 @@ watch(() => props.stairDetailData, (data) => {
         <!-- 字体大小 -->
         <NGi>
           <NFormItem label="字体大小">
-            <NInput
-              v-model:value="formMenu.fontSize"
-              placeholder="字体大小"
-              style="width: 200px"
-            />
+            <NInput v-model:value="formMenu.fontSize" placeholder="字体大小" style="width: 200px" />
           </NFormItem>
         </NGi>
         <!-- 副名称1 + 颜色 -->
@@ -488,21 +496,13 @@ watch(() => props.stairDetailData, (data) => {
         <!-- 副名称2 -->
         <NGi>
           <NFormItem label="副名称2">
-            <NInput
-              v-model:value="formMenu.subNameTwo"
-              placeholder="请输入副名称"
-              style="width: 200px"
-            />
+            <NInput v-model:value="formMenu.subNameTwo" placeholder="请输入副名称" style="width: 200px" />
           </NFormItem>
         </NGi>
         <!-- 副名称3 -->
         <NGi>
           <NFormItem label="副名称3">
-            <NInput
-              v-model:value="formMenu.subNameTre"
-              placeholder="请输入副名称"
-              style="width: 200px"
-            />
+            <NInput v-model:value="formMenu.subNameTre" placeholder="请输入副名称" style="width: 200px" />
           </NFormItem>
         </NGi>
         <!-- 位置 -->
@@ -530,21 +530,10 @@ watch(() => props.stairDetailData, (data) => {
           <NFormItem label="菜单类型">
             <!-- 添加按钮（单独一个块级容器，确保独占一行） -->
             <div class="menu-type-btn-wrap">
-              <NButton
-                type="warning"
-                dashed
-                size="small"
-                @click="addMenuTypeConfig"
-              >
-                添加菜单类型配置
-              </NButton>
+              <NButton type="warning" dashed size="small" @click="addMenuTypeConfig">添加菜单类型配置</NButton>
             </div>
             <!-- 已有配置列表（包块级容器） -->
-            <div
-              v-for="(config, index) in formMenu.configs"
-              :key="'config-' + index"
-              class="menu-type-config-item"
-            >
+            <div v-for="(config, index) in formMenu.configs" :key="'config-' + index" class="menu-type-config-item">
               <NSelect
                 v-model:value="config.displayType"
                 placeholder="选择类型"
@@ -594,12 +583,7 @@ watch(() => props.stairDetailData, (data) => {
                   clearable
                 />
               </template>
-              <NButton
-                type="error"
-                size="small"
-                style="margin-left: 8px"
-                @click="removeMenuTypeConfig(index)"
-              >
+              <NButton type="error" size="small" style="margin-left: 8px" @click="removeMenuTypeConfig(index)">
                 删除
               </NButton>
             </div>
@@ -699,13 +683,11 @@ watch(() => props.stairDetailData, (data) => {
               </NSpace>
             </NImageGroup>
             <NSpace vertical align="center" style="margin-top: 4px">
-              <!-- 20260822-修复：不能绑定 :file-list（受控列表会让 Naive UI 的 mergedFileList 恒为空，导致 custom-request 不触发）。
-                   预览由上方 NImageGroup 基于 fileList 独立渲染，上传组件本身 show-file-list=false，无需受控列表。 -->
-              <NUpload
-                :custom-request="(o: any) => handleIconChange(o)"
-                :show-file-list="false"
-                accept="image/*"
-              >
+              <!--
+ 20260822-修复：不能绑定 :file-list（受控列表会让 Naive UI 的 mergedFileList 恒为空，导致 custom-request 不触发）。
+                   预览由上方 NImageGroup 基于 fileList 独立渲染，上传组件本身 show-file-list=false，无需受控列表。 
+-->
+              <NUpload :custom-request="(o: any) => handleIconChange(o)" :show-file-list="false" accept="image/*">
                 <NButton size="small">
                   <template #icon>
                     <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
@@ -714,17 +696,8 @@ watch(() => props.stairDetailData, (data) => {
                 </NButton>
               </NUpload>
               <!-- 20260830-陈伟华-从图标库选择 -->
-              <NButton size="small" @click="libraryVisible = true">
-                从图标库选择
-              </NButton>
-              <NButton
-                v-if="fileList.length > 0"
-                size="small"
-                type="error"
-                @click="handleIconRemove"
-              >
-                删除
-              </NButton>
+              <NButton size="small" @click="libraryVisible = true">从图标库选择</NButton>
+              <NButton v-if="fileList.length > 0" size="small" type="error" @click="handleIconRemove">删除</NButton>
             </NSpace>
           </NFormItem>
         </NGi>
@@ -758,21 +731,14 @@ watch(() => props.stairDetailData, (data) => {
                   上传背景图
                 </NButton>
               </NUpload>
-              <NButton
-                v-if="backgroundList.length > 0"
-                size="small"
-                type="error"
-                @click="handleBgRemove"
-              >
-                删除
-              </NButton>
+              <NButton v-if="backgroundList.length > 0" size="small" type="error" @click="handleBgRemove">删除</NButton>
             </NSpace>
           </NFormItem>
         </NGi>
       </NGrid>
 
       <!-- 复制URL链接（编辑时显示） -->
-      <NGrid :cols="1" v-if="formMenu.id">
+      <NGrid v-if="formMenu.id" :cols="1">
         <NGi>
           <div class="copy-links">
             <NButton size="tiny" @click="copyUrl(formMenu, 1)">复制电商样式url</NButton>
@@ -788,9 +754,7 @@ watch(() => props.stairDetailData, (data) => {
 
       <!-- 提交按钮 -->
       <div class="form-actions">
-        <NButton type="primary" :loading="submitting" @click="handleSubmit">
-          提交
-        </NButton>
+        <NButton type="primary" :loading="submitting" @click="handleSubmit">提交</NButton>
       </div>
     </NForm>
     <!-- 20260830-陈伟华-图标库选择弹窗 -->

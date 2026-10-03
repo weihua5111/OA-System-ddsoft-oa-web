@@ -6,21 +6,36 @@
  * 特性：完整的步骤向导，支持字段映射、错误提示、导入模板下载
  */
 import { defineOptions } from 'vue';
-import { ref, reactive, computed, h } from 'vue';
-import { NModal, NCard, NSteps, NStep, NButton, NSpace, NGrid, NGi, NUpload, NUploadDragger, NIcon, NDataTable, NAlert, NTag, NSpin, NSelect, NProgress, NResult, useMessage, NEmpty, NDivider, NCheckbox, NCheckboxGroup, NPopconfirm } from 'naive-ui';
-import type { DataTableColumns, UploadFileInfo, UploadShorthand } from 'naive-ui';
-
-
+import { computed, h, reactive, ref } from 'vue';
 import {
-  
-  
-  
-  fetchWageItems,
-  saveWageItems
-} from '@/service/api/modules/personnel';
+  NAlert,
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NDataTable,
+  NDivider,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NModal,
+  NPopconfirm,
+  NProgress,
+  NResult,
+  NSelect,
+  NSpace,
+  NSpin,
+  NStep,
+  NSteps,
+  NTag,
+  NUpload,
+  NUploadDragger,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, UploadFileInfo, UploadShorthand } from 'naive-ui';
+import { fetchWageItems, saveWageItems } from '@/service/api/modules/personnel';
 import type { WageItemPO } from '@/types/api/personnel';
-
-defineOptions({ name: 'ImportWageModal' });
 
 const props = defineProps<{
   visible: boolean;
@@ -32,6 +47,8 @@ const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void;
   (e: 'success'): void;
 }>();
+
+defineOptions({ name: 'ImportWageModal' });
 
 const message = useMessage();
 
@@ -114,9 +131,7 @@ const selectedExportFields = ref<string[]>(templateFields.map(f => f.key));
 
 // 预览列
 const previewColumns = computed<DataTableColumns<Record<string, any>>>(() => {
-  const cols: DataTableColumns<Record<string, any>> = [
-    { title: '行号', key: '_rowIndex', width: 70, fixed: 'left' }
-  ];
+  const cols: DataTableColumns<Record<string, any>> = [{ title: '行号', key: '_rowIndex', width: 70, fixed: 'left' }];
   if (uploadedFile.value) {
     originalHeaders.value.forEach(header => {
       cols.push({
@@ -137,20 +152,32 @@ const validatedColumns = computed<DataTableColumns<Record<string, any>>>(() => {
     { title: '员工姓名', key: 'personnelName', width: 100, fixed: 'left' },
     { title: '部门', key: 'departmentName', width: 120 },
     { title: '出勤天数', key: 'attendanceDays', width: 90, align: 'center' },
-    { title: '基本工资', key: 'basePay', width: 100, render: (r) => `¥${(r.basePay || 0).toFixed(2)}` },
-    { title: '绩效工资', key: 'meritPay', width: 100, render: (r) => `¥${(r.meritPay || 0).toFixed(2)}` },
-    { title: '奖金', key: 'bonus', width: 90, render: (r) => `¥${(r.bonus || 0).toFixed(2)}` },
-    { title: '应发合计', key: 'netPay', width: 100, render: (r) => `¥${(r.netPay || 0).toFixed(2)}` },
-    { title: '社保', key: 'socialSecurity', width: 90, render: (r) => `¥${(r.socialSecurity || 0).toFixed(2)}` },
-    { title: '公积金', key: 'providentFund', width: 90, render: (r) => `¥${(r.providentFund || 0).toFixed(2)}` },
-    { title: '个税', key: 'individualTax', width: 90, render: (r) => `¥${(r.individualTax || 0).toFixed(2)}` },
-    { title: '实发工资', key: 'realPay', width: 110, render: (r) => `¥${(r.realPay || 0).toFixed(2)}`, style: 'font-weight: 700; color: #18a058' },
-    { title: '状态', key: '_status', width: 80, fixed: 'right', render: (r) => {
-      if (r._error) {
-        return h(NTag, { type: 'error', size: 'small' }, { default: () => '错误' });
+    { title: '基本工资', key: 'basePay', width: 100, render: r => `¥${(r.basePay || 0).toFixed(2)}` },
+    { title: '绩效工资', key: 'meritPay', width: 100, render: r => `¥${(r.meritPay || 0).toFixed(2)}` },
+    { title: '奖金', key: 'bonus', width: 90, render: r => `¥${(r.bonus || 0).toFixed(2)}` },
+    { title: '应发合计', key: 'netPay', width: 100, render: r => `¥${(r.netPay || 0).toFixed(2)}` },
+    { title: '社保', key: 'socialSecurity', width: 90, render: r => `¥${(r.socialSecurity || 0).toFixed(2)}` },
+    { title: '公积金', key: 'providentFund', width: 90, render: r => `¥${(r.providentFund || 0).toFixed(2)}` },
+    { title: '个税', key: 'individualTax', width: 90, render: r => `¥${(r.individualTax || 0).toFixed(2)}` },
+    {
+      title: '实发工资',
+      key: 'realPay',
+      width: 110,
+      render: r => `¥${(r.realPay || 0).toFixed(2)}`,
+      style: 'font-weight: 700; color: #18a058'
+    },
+    {
+      title: '状态',
+      key: '_status',
+      width: 80,
+      fixed: 'right',
+      render: r => {
+        if (r._error) {
+          return h(NTag, { type: 'error', size: 'small' }, { default: () => '错误' });
+        }
+        return h(NTag, { type: 'success', size: 'small' }, { default: () => '正常' });
       }
-      return h(NTag, { type: 'success', size: 'small' }, { default: () => '正常' });
-    }}
+    }
   ];
   return cols;
 });
@@ -432,7 +459,7 @@ function calculateNetPay(row: Record<string, any>): number {
 // 计算实发工资
 function calculateRealPay(row: Record<string, any>): number {
   const netPay = row.netPay || calculateNetPay(row);
-  const deduction = 
+  const deduction =
     (row.socialSecurity || 0) +
     (row.providentFund || 0) +
     (row.individualTax || 0) +
@@ -534,16 +561,63 @@ function generateTemplateContent(): string {
   const headers = templateFields.map(f => f.label);
   const keys = templateFields.map(f => f.key);
   const sampleRows = [
-    ['张三', '13800138000', '技术部', '2026', '4', '22', '8000', '2000', '500', '0', '300', '200', '100', '0', '200', '0', '800', '500', '300', '0', '0', '0', '0', '备注示例'],
-    ['李四', '13900139000', '市场部', '2026', '4', '20', '6000', '1500', '300', '0', '300', '200', '100', '0', '200', '0', '700', '400', '250', '0', '0', '0', '0', '']
+    [
+      '张三',
+      '13800138000',
+      '技术部',
+      '2026',
+      '4',
+      '22',
+      '8000',
+      '2000',
+      '500',
+      '0',
+      '300',
+      '200',
+      '100',
+      '0',
+      '200',
+      '0',
+      '800',
+      '500',
+      '300',
+      '0',
+      '0',
+      '0',
+      '0',
+      '备注示例'
+    ],
+    [
+      '李四',
+      '13900139000',
+      '市场部',
+      '2026',
+      '4',
+      '20',
+      '6000',
+      '1500',
+      '300',
+      '0',
+      '300',
+      '200',
+      '100',
+      '0',
+      '200',
+      '0',
+      '700',
+      '400',
+      '250',
+      '0',
+      '0',
+      '0',
+      '0',
+      ''
+    ]
   ];
 
-  const csvContent = [
-    headers.join(','),
-    ...sampleRows.map(row => row.join(','))
-  ].join('\n');
+  const csvContent = [headers.join(','), ...sampleRows.map(row => row.join(','))].join('\n');
 
-  return '\ufeff' + csvContent; // BOM for Excel
+  return `\uFEFF${csvContent}`; // BOM for Excel
 }
 </script>
 
@@ -557,23 +631,20 @@ function generateTemplateContent(): string {
     @update:show="handleClose"
   >
     <template #header-extra>
-      <n-space>
+      <NSpace>
         <NButton size="small" @click="handleDownloadTemplate">
-          <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-download-outlined" /></NIcon></template>
+          <template #icon>
+            <NIcon aria-hidden="true"><i class="i-ant-design-download-outlined" /></NIcon>
+          </template>
           下载模板
         </NButton>
-      </n-space>
+      </NSpace>
     </template>
 
     <!-- 步骤条 -->
-    <n-steps :current="currentStep" size="small" style="margin-bottom: 24px">
-      <n-step
-        v-for="step in steps"
-        :key="step.title"
-        :title="step.title"
-        :description="step.description"
-      />
-    </n-steps>
+    <NSteps :current="currentStep" size="small" style="margin-bottom: 24px">
+      <NStep v-for="step in steps" :key="step.title" :title="step.title" :description="step.description" />
+    </NSteps>
 
     <NSpin :show="parseLoading || importLoading">
       <!-- 步骤1：上传文件 -->
@@ -602,12 +673,8 @@ function generateTemplateContent(): string {
                   <NIcon size="48" color="#18a058" aria-hidden="true">
                     <i class="i-ant-design-cloud-upload-outlined" />
                   </NIcon>
-                  <p style="margin-top: 16px; font-size: 16px; color: #333">
-                    点击或拖拽文件到此处上传
-                  </p>
-                  <p style="color: #86909c; font-size: 12px; margin-top: 8px">
-                    支持 .xlsx, .xls, .csv 格式
-                  </p>
+                  <p style="margin-top: 16px; font-size: 16px; color: #333">点击或拖拽文件到此处上传</p>
+                  <p style="color: #86909c; font-size: 12px; margin-top: 8px">支持 .xlsx, .xls, .csv 格式</p>
                 </div>
               </NSpin>
             </NUploadDragger>
@@ -629,7 +696,9 @@ function generateTemplateContent(): string {
               <NPopconfirm @positive-click="handleRemoveFile">
                 <template #trigger>
                   <NButton size="small" type="error" ghost>
-                    <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-delete-outlined" /></NIcon></template>
+                    <template #icon>
+                      <NIcon aria-hidden="true"><i class="i-ant-design-delete-outlined" /></NIcon>
+                    </template>
                     移除
                   </NButton>
                 </template>
@@ -728,13 +797,7 @@ function generateTemplateContent(): string {
             <template #header>错误列表</template>
             请修正以下错误后重新导入
           </NAlert>
-          <NDataTable
-            :columns="errorColumns"
-            :data="errorRows"
-            :bordered="true"
-            size="small"
-            :pagination="false"
-          />
+          <NDataTable :columns="errorColumns" :data="errorRows" :bordered="true" size="small" :pagination="false" />
         </div>
 
         <!-- 验证后的数据预览 -->
@@ -746,7 +809,7 @@ function generateTemplateContent(): string {
           size="small"
           :pagination="{ pageSize: 10 }"
           :scroll-x="1400"
-          :row-class-name="(row: any) => row._error ? 'error-row' : ''"
+          :row-class-name="(row: any) => (row._error ? 'error-row' : '')"
         />
       </div>
 
@@ -761,7 +824,15 @@ function generateTemplateContent(): string {
           <template #footer>
             <NSpace justify="center">
               <NButton @click="handleClose">关闭</NButton>
-              <NButton type="primary" @click="emit('success'); handleClose()">查看工资明细</NButton>
+              <NButton
+                type="primary"
+                @click="
+                  emit('success');
+                  handleClose();
+                "
+              >
+                查看工资明细
+              </NButton>
             </NSpace>
           </template>
         </NResult>
@@ -789,7 +860,9 @@ function generateTemplateContent(): string {
       <NSpace justify="space-between">
         <NSpace>
           <NButton v-if="currentStep > 0 && currentStep < 3" @click="handlePrev">
-            <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-left-outlined" /></NIcon></template>
+            <template #icon>
+              <NIcon aria-hidden="true"><i class="i-ant-design-left-outlined" /></NIcon>
+            </template>
             上一步
           </NButton>
         </NSpace>
@@ -803,7 +876,9 @@ function generateTemplateContent(): string {
             @click="handleNext"
           >
             下一步
-            <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-right-outlined" /></NIcon></template>
+            <template #icon>
+              <NIcon aria-hidden="true"><i class="i-ant-design-right-outlined" /></NIcon>
+            </template>
           </NButton>
           <NButton
             v-if="currentStep === 2"
@@ -812,7 +887,9 @@ function generateTemplateContent(): string {
             :loading="importLoading"
             @click="handleNext"
           >
-            <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-check-outlined" /></NIcon></template>
+            <template #icon>
+              <NIcon aria-hidden="true"><i class="i-ant-design-check-outlined" /></NIcon>
+            </template>
             确认导入
           </NButton>
         </NSpace>

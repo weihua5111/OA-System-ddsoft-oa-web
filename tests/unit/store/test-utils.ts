@@ -2,8 +2,8 @@
  * Store 测试公共工具函数
  * 提供统一的 Pinia 测试环境配置和 Mock 函数
  */
-import { createPinia, setActivePinia } from 'pinia';
 import { config } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
 import { vi } from 'vitest';
 
 // 注册全局组件配置
@@ -19,9 +19,9 @@ config.global.mocks = {
       VITE_ROUTE_HOME: 'home',
       VITE_APP_CLIENT_ID: 'test-client',
       VITE_APP_ID: 'test-app',
-      VITE_MENU_ICON: 'i屯',
-    },
-  },
+      VITE_MENU_ICON: 'i屯'
+    }
+  }
 };
 
 /**
@@ -51,7 +51,7 @@ export function createLocalStorageMock(initialData: Record<string, string> = {})
     clear: vi.fn(() => {
       Object.keys(store).forEach(key => delete store[key]);
     }),
-    getStore: () => store,
+    getStore: () => store
   };
 }
 
@@ -83,25 +83,25 @@ export const commonMocks = {
           path: '/',
           meta: {},
           params: {},
-          query: {},
-        },
-      },
+          query: {}
+        }
+      }
     }),
     useRoute: () => ({
       path: '/',
       name: 'home',
       params: {},
       query: {},
-      meta: { constant: false },
+      meta: { constant: false }
     }),
     RouterLink: { name: 'RouterLink', render: () => null },
     createRouter: vi.fn(() => ({
       push: vi.fn(),
       replace: vi.fn(),
-      install: vi.fn(),
+      install: vi.fn()
     })),
     createWebHashHistory: vi.fn(),
-    createWebHistory: vi.fn(),
+    createWebHistory: vi.fn()
   },
 
   // Mock @vueuse/core
@@ -109,7 +109,7 @@ export const commonMocks = {
     useBreakpoints: vi.fn(() => ({
       smaller: vi.fn(() => false),
       greater: vi.fn(() => false),
-      between: vi.fn(() => false),
+      between: vi.fn(() => false)
     })),
     useEventListener: vi.fn(() => vi.fn()),
     useTitle: vi.fn(),
@@ -117,9 +117,9 @@ export const commonMocks = {
     useNow: vi.fn(() => ({
       now: { value: new Date() },
       pause: vi.fn(),
-      resume: vi.fn(),
+      resume: vi.fn()
     })),
-    useDateFormat: vi.fn(() => ({ value: '' })),
+    useDateFormat: vi.fn(() => ({ value: '' }))
   },
 
   // Mock @sa/hooks
@@ -129,13 +129,13 @@ export const commonMocks = {
       setBool: vi.fn(),
       setTrue: vi.fn(),
       setFalse: vi.fn(),
-      toggle: vi.fn(),
+      toggle: vi.fn()
     })),
     useLoading: vi.fn(() => ({
       loading: { value: false },
       startLoading: vi.fn(),
-      endLoading: vi.fn(),
-    })),
+      endLoading: vi.fn()
+    }))
   },
 
   // Mock storage utils
@@ -144,20 +144,20 @@ export const commonMocks = {
       get: vi.fn((key: string) => {
         const store: Record<string, unknown> = {
           lang: 'zh-CN',
-          mixSiderFixed: 'N',
+          mixSiderFixed: 'N'
         };
         return store[key];
       }),
       set: vi.fn(),
       remove: vi.fn(),
-      clear: vi.fn(),
-    },
+      clear: vi.fn()
+    }
   },
 
   // Mock i18n
   '@/locales': {
     $t: vi.fn((key: string) => key),
-    setLocale: vi.fn(),
+    setLocale: vi.fn()
   },
 
   // Mock service API
@@ -165,7 +165,7 @@ export const commonMocks = {
     fetchLogin: vi.fn(),
     fetchLogout: vi.fn(),
     fetchGetUserInfo: vi.fn(),
-    fetchGetRoutes: vi.fn(),
+    fetchGetRoutes: vi.fn()
   },
 
   // Mock @/hooks/common/router
@@ -174,8 +174,8 @@ export const commonMocks = {
       routerPush: vi.fn().mockResolvedValue(false),
       routerPushByKey: vi.fn().mockResolvedValue(false),
       toLogin: vi.fn().mockResolvedValue(undefined),
-      redirectFromLogin: vi.fn().mockResolvedValue(undefined),
-    })),
+      redirectFromLogin: vi.fn().mockResolvedValue(undefined)
+    }))
   },
 
   // Mock router module
@@ -192,16 +192,16 @@ export const commonMocks = {
         value: {
           name: 'home',
           path: '/',
-          meta: {},
-        },
-      },
-    },
+          meta: {}
+        }
+      }
+    }
   },
 
   // Mock constants
   '@/constants/app': {
-    DARK_CLASS: 'dark',
-  },
+    DARK_CLASS: 'dark'
+  }
 };
 
 /**
@@ -220,7 +220,7 @@ export function mockApiSuccess<T>(data: T) {
   return {
     data,
     error: null,
-    msg: 'success',
+    msg: 'success'
   };
 }
 
@@ -231,7 +231,7 @@ export function mockApiError(errorMsg = 'API Error') {
   return {
     data: null,
     error: { message: errorMsg, code: 'ERROR' },
-    msg: errorMsg,
+    msg: errorMsg
   };
 }
 

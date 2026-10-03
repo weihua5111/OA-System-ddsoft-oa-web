@@ -2,8 +2,8 @@
  * 员工档案管理 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ArchivesVue from '@/views/personnelManagement/archives.vue';
 
 const mockApi = {
@@ -39,7 +39,9 @@ describe('Archives - 页面加载', () => {
 
   it('应该正确挂载组件', async () => {
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true } }
+      global: {
+        stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true }
+      }
     });
     await flushPromises();
     expect(wrapper.exists()).toBe(true);
@@ -47,21 +49,27 @@ describe('Archives - 页面加载', () => {
 
   it('应该显示页面标题', () => {
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true } }
+      global: {
+        stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true }
+      }
     });
     expect(wrapper.find('.page-title, h1').exists()).toBe(true);
   });
 
   it('应该显示操作按钮区域', () => {
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true } }
+      global: {
+        stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true }
+      }
     });
     expect(wrapper.find('.page-header').exists()).toBe(true);
   });
 
   it('应该初始化分页数据', async () => {
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true } }
+      global: {
+        stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.pagination).toBeDefined();
@@ -70,7 +78,9 @@ describe('Archives - 页面加载', () => {
 
   it('应该显示搜索表单', async () => {
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true } }
+      global: {
+        stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true }
+      }
     });
     await flushPromises();
     expect(wrapper.find('.search-card, n-form').exists()).toBe(true);
@@ -78,7 +88,9 @@ describe('Archives - 页面加载', () => {
 
   it('应该显示统计卡片行', async () => {
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true } }
+      global: {
+        stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true }
+      }
     });
     await flushPromises();
     expect(wrapper.find('.stat-row, n-grid').exists()).toBe(true);
@@ -93,7 +105,9 @@ describe('Archives - 数据加载', () => {
     ];
     mockApi.fetchEmployeeList.mockResolvedValue({ data: mockData, totalCount: 2 });
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true } }
+      global: {
+        stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.tableData).toHaveLength(2);
@@ -102,7 +116,9 @@ describe('Archives - 数据加载', () => {
   it('应该正确设置总记录数', async () => {
     mockApi.fetchEmployeeList.mockResolvedValue({ data: [], totalCount: 100 });
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true } }
+      global: {
+        stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.pagination.total).toBe(100);
@@ -112,7 +128,9 @@ describe('Archives - 数据加载', () => {
     const mockDepts = [{ id: 1, name: '总公司', children: [{ id: 2, name: '研发部' }] }];
     mockApi.fetchGetDeptSelect.mockResolvedValue({ data: mockDepts });
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true } }
+      global: {
+        stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.deptTreeData).toHaveLength(1);
@@ -121,7 +139,9 @@ describe('Archives - 数据加载', () => {
   it('应该加载用户权限', async () => {
     mockApi.fetchArchivesPermission.mockResolvedValue({ data: { maintainFlag: true, monitorFlag: false } });
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true } }
+      global: {
+        stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.permission.maintainFlag).toBe(true);
@@ -130,7 +150,9 @@ describe('Archives - 数据加载', () => {
   it('应该处理空数据', async () => {
     mockApi.fetchEmployeeList.mockResolvedValue({ data: [], totalCount: 0 });
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true } }
+      global: {
+        stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.tableData).toHaveLength(0);
@@ -139,14 +161,18 @@ describe('Archives - 数据加载', () => {
   it('应该处理加载状态', async () => {
     mockApi.fetchEmployeeList.mockImplementation(() => new Promise(() => {}));
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true } }
+      global: {
+        stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true }
+      }
     });
     expect(wrapper.vm.tableLoading).toBe(true);
   });
 
   it('应该设置搜索条件', async () => {
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true } }
+      global: {
+        stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true }
+      }
     });
     await flushPromises();
     wrapper.vm.searchForm.keyword = '张三';
@@ -157,7 +183,9 @@ describe('Archives - 数据加载', () => {
 
   it('应该设置在职状态筛选', async () => {
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true } }
+      global: {
+        stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true }
+      }
     });
     await flushPromises();
     wrapper.vm.searchForm.onJobStatus = '1';
@@ -168,7 +196,9 @@ describe('Archives - 数据加载', () => {
 
   it('应该设置合同类型筛选', async () => {
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true } }
+      global: {
+        stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true }
+      }
     });
     await flushPromises();
     wrapper.vm.searchForm.contractType = '1';
@@ -182,7 +212,16 @@ describe('Archives - 表单操作', () => {
   it('应该打开新建弹窗', async () => {
     mockApi.fetchEmployeeList.mockResolvedValue({ data: [], totalCount: 0 });
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true, 'n-modal': true } }
+      global: {
+        stubs: {
+          'n-layout': true,
+          'n-layout-sider': true,
+          'n-layout-content': true,
+          'n-card': true,
+          'n-spin': true,
+          'n-modal': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.handleAdd();
@@ -194,7 +233,16 @@ describe('Archives - 表单操作', () => {
     const mockEmployee = { id: '1', personnelName: '张三', no: 'E001' };
     mockApi.fetchEmployee.mockResolvedValue({ data: mockEmployee });
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true, 'n-modal': true } }
+      global: {
+        stubs: {
+          'n-layout': true,
+          'n-layout-sider': true,
+          'n-layout-content': true,
+          'n-card': true,
+          'n-spin': true,
+          'n-modal': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleEdit(mockEmployee);
@@ -206,7 +254,16 @@ describe('Archives - 表单操作', () => {
     const mockEmployee = { id: '1', personnelName: '张三' };
     mockApi.fetchEmployeeDetail.mockResolvedValue({ data: mockEmployee });
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true, 'n-modal': true } }
+      global: {
+        stubs: {
+          'n-layout': true,
+          'n-layout-sider': true,
+          'n-layout-content': true,
+          'n-card': true,
+          'n-spin': true,
+          'n-modal': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleView(mockEmployee);
@@ -217,7 +274,9 @@ describe('Archives - 表单操作', () => {
     mockApi.deleteEmployee.mockResolvedValue({ data: true });
     mockApi.fetchEmployeeList.mockResolvedValue({ data: [], totalCount: 0 });
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true } }
+      global: {
+        stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleDelete('1');
@@ -228,7 +287,16 @@ describe('Archives - 表单操作', () => {
     mockApi.saveEmployee.mockResolvedValue({ data: true });
     mockApi.fetchEmployeeList.mockResolvedValue({ data: [], totalCount: 0 });
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true, 'n-modal': true } }
+      global: {
+        stubs: {
+          'n-layout': true,
+          'n-layout-sider': true,
+          'n-layout-content': true,
+          'n-card': true,
+          'n-spin': true,
+          'n-modal': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.modalVisible = true;
@@ -239,7 +307,16 @@ describe('Archives - 表单操作', () => {
 
   it('应该关闭编辑弹窗', async () => {
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true, 'n-modal': true } }
+      global: {
+        stubs: {
+          'n-layout': true,
+          'n-layout-sider': true,
+          'n-layout-content': true,
+          'n-card': true,
+          'n-spin': true,
+          'n-modal': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.modalVisible = true;
@@ -249,7 +326,16 @@ describe('Archives - 表单操作', () => {
 
   it('应该打开导入弹窗', async () => {
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true, 'n-modal': true } }
+      global: {
+        stubs: {
+          'n-layout': true,
+          'n-layout-sider': true,
+          'n-layout-content': true,
+          'n-card': true,
+          'n-spin': true,
+          'n-modal': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.handleOpenImport();
@@ -260,7 +346,16 @@ describe('Archives - 表单操作', () => {
     const mockEmployee = { id: '1', personnelName: '张三' };
     mockApi.fetchOpenEditConfig.mockResolvedValue({ data: {} });
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true, 'n-modal': true } }
+      global: {
+        stubs: {
+          'n-layout': true,
+          'n-layout-sider': true,
+          'n-layout-content': true,
+          'n-card': true,
+          'n-spin': true,
+          'n-modal': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleOpenEdit(mockEmployee);
@@ -269,7 +364,9 @@ describe('Archives - 表单操作', () => {
 
   it('应该处理表格选择', async () => {
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true } }
+      global: {
+        stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true }
+      }
     });
     await flushPromises();
     wrapper.vm.handleTableSelect(['1', '2']);
@@ -280,7 +377,9 @@ describe('Archives - 表单操作', () => {
 describe('Archives - 状态管理', () => {
   it('应该正确重置搜索表单', async () => {
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true } }
+      global: {
+        stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true }
+      }
     });
     await flushPromises();
     wrapper.vm.searchForm.keyword = '测试';
@@ -290,7 +389,9 @@ describe('Archives - 状态管理', () => {
 
   it('应该重置分页到第一页', async () => {
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true } }
+      global: {
+        stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true }
+      }
     });
     await flushPromises();
     wrapper.vm.pagination.page = 5;
@@ -301,7 +402,9 @@ describe('Archives - 状态管理', () => {
   it('应该正确处理分页切换', async () => {
     mockApi.fetchEmployeeList.mockResolvedValue({ data: [], totalCount: 100 });
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true } }
+      global: {
+        stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true }
+      }
     });
     await flushPromises();
     wrapper.vm.handlePageChange(3);
@@ -310,7 +413,9 @@ describe('Archives - 状态管理', () => {
 
   it('应该正确处理每页条数切换', async () => {
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true } }
+      global: {
+        stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true }
+      }
     });
     await flushPromises();
     wrapper.vm.handlePageSizeChange(50);
@@ -319,7 +424,9 @@ describe('Archives - 状态管理', () => {
 
   it('应该切换高级搜索展开状态', async () => {
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true } }
+      global: {
+        stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.advancedSearchVisible).toBe(false);
@@ -332,7 +439,9 @@ describe('Archives - 错误处理', () => {
   it('应该处理加载数据失败', async () => {
     mockApi.fetchEmployeeList.mockRejectedValue(new Error('加载失败'));
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true } }
+      global: {
+        stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.tableData).toHaveLength(0);
@@ -341,7 +450,9 @@ describe('Archives - 错误处理', () => {
   it('应该处理编辑加载失败', async () => {
     mockApi.fetchEmployee.mockRejectedValue(new Error('加载员工信息失败'));
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true } }
+      global: {
+        stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true }
+      }
     });
     await flushPromises();
     try {
@@ -353,7 +464,9 @@ describe('Archives - 错误处理', () => {
   it('应该处理删除失败', async () => {
     mockApi.deleteEmployee.mockRejectedValue(new Error('删除失败'));
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true } }
+      global: {
+        stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true }
+      }
     });
     await flushPromises();
     try {
@@ -365,7 +478,16 @@ describe('Archives - 错误处理', () => {
   it('应该处理保存失败', async () => {
     mockApi.saveEmployee.mockRejectedValue(new Error('保存失败'));
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true, 'n-modal': true } }
+      global: {
+        stubs: {
+          'n-layout': true,
+          'n-layout-sider': true,
+          'n-layout-content': true,
+          'n-card': true,
+          'n-spin': true,
+          'n-modal': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.modalVisible = true;
@@ -379,7 +501,9 @@ describe('Archives - 错误处理', () => {
   it('应该处理详情加载失败', async () => {
     mockApi.fetchEmployeeDetail.mockRejectedValue(new Error('加载详情失败'));
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true } }
+      global: {
+        stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true }
+      }
     });
     await flushPromises();
     try {
@@ -391,7 +515,9 @@ describe('Archives - 错误处理', () => {
   it('应该处理部门树加载失败', async () => {
     mockApi.fetchGetDeptSelect.mockRejectedValue(new Error('加载部门失败'));
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true } }
+      global: {
+        stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.deptTreeData).toHaveLength(0);
@@ -400,7 +526,9 @@ describe('Archives - 错误处理', () => {
   it('应该处理权限加载失败', async () => {
     mockApi.fetchArchivesPermission.mockRejectedValue(new Error('加载权限失败'));
     const wrapper = mount(ArchivesVue, {
-      global: { stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true } }
+      global: {
+        stubs: { 'n-layout': true, 'n-layout-sider': true, 'n-layout-content': true, 'n-card': true, 'n-spin': true }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.permission.maintainFlag).toBe(false);

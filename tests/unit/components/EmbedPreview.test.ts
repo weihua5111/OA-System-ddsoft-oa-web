@@ -2,16 +2,20 @@
  * EmbedPreview 组件单元测试
  * @description 嵌入预览组件测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
 import { nextTick } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import EmbedPreview from '@/components/office/EmbedPreview.vue';
 
 vi.mock('@/service/api/office/preview', () => ({
-  getOfficePreviewConfig: vi.fn(() => Promise.resolve({
-    documentType: 'word',
-    document: { title: 'test.docx', url: '/test.docx', fileType: 'docx' },
-    editorConfig: { mode: 'view', lang: 'zh-CN' }
-  }))
+  getOfficePreviewConfig: vi.fn(() =>
+    Promise.resolve({
+      documentType: 'word',
+      document: { title: 'test.docx', url: '/test.docx', fileType: 'docx' },
+      editorConfig: { mode: 'view', lang: 'zh-CN' }
+    })
+  )
 }));
 
 vi.mock('@iconify/vue', () => ({
@@ -23,8 +27,6 @@ vi.stubGlobal('DocsAPI', {
     destroy: vi.fn()
   }))
 });
-
-import EmbedPreview from '@/components/office/EmbedPreview.vue';
 
 describe('EmbedPreview 组件测试', () => {
   let wrapper: VueWrapper<any>;

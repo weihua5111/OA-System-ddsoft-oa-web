@@ -31,11 +31,7 @@ function isVariable(value: unknown): value is VariableDef {
 function isDataSource(value: unknown): value is DataSource {
   if (!value || typeof value !== 'object') return false;
   const row = value as Partial<DataSource>;
-  return (
-    typeof row.id === 'string' &&
-    typeof row.name === 'string' &&
-    (row.type === 'static' || row.type === 'http')
-  );
+  return typeof row.id === 'string' && typeof row.name === 'string' && (row.type === 'static' || row.type === 'http');
 }
 
 /** 非空 CSS 色串；空 / 非串 → undefined。20260923-chenweihua */
@@ -77,9 +73,7 @@ export function parseLibrary(raw: string | null | undefined): ComponentLibrary {
     const tokens = Array.isArray(parsed.tokens) ? (parsed.tokens as TokenCollection[]) : [];
     const variables = Array.isArray(parsed.variables) ? parsed.variables.filter(isVariable) : [];
     const dataSources = Array.isArray(parsed.dataSources) ? parsed.dataSources.filter(isDataSource) : [];
-    const textStyles = Array.isArray(parsed.textStyles)
-      ? (parsed.textStyles as unknown[]).filter(isTextStyleDef)
-      : [];
+    const textStyles = Array.isArray(parsed.textStyles) ? (parsed.textStyles as unknown[]).filter(isTextStyleDef) : [];
     const workspaceBackground = normalizeWorkspaceColor(parsed.workspaceBackground);
     const canvasWorkspaceBackground = parseCanvasWorkspaceBackground(parsed.canvasWorkspaceBackground);
     return {

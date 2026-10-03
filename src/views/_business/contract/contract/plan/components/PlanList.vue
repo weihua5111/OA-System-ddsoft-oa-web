@@ -5,18 +5,31 @@
  * 显示合同的付款/收款计划列表
  */
 import { ref } from 'vue';
-import { NButton, NIcon, NDataTable, NTag, NSpace, NPopconfirm, NModal, NForm, NFormItem, NInput, NInputNumber, NSelect, NDatePicker, useMessage, NEmpty, NCard, NGrid, NGi } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
 import { h } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
 import { getLocale } from '@/utils/format';
 import type { PaymentPlanItem } from '../../types';
-import {
-  fetchPaymentPlanList,
-  savePaymentPlan,
-  deletePaymentPlan
-} from '../../api';
+import { deletePaymentPlan, fetchPaymentPlanList, savePaymentPlan } from '../../api';
 
 interface Props {
   /** 合同ID */
@@ -146,11 +159,15 @@ const columns: DataTableColumns<PaymentPlanItem> = [
         '2': { label: '已逾期', type: 'error' }
       };
       const status = statusMap[row.status || '0'] || statusMap['0'];
-      return h(NTag, {
-        type: status.type,
-        size: 'small',
-        round: true
-      }, { default: () => status.label });
+      return h(
+        NTag,
+        {
+          type: status.type,
+          size: 'small',
+          round: true
+        },
+        { default: () => status.label }
+      );
     }
   },
   {
@@ -263,34 +280,19 @@ async function handleDelete(id: string) {
       v-model:show="editModalVisible"
       preset="card"
       :title="editingIndex !== null ? '编辑付款计划' : '添加付款计划'"
-      style="width: 600px;"
+      style="width: 600px"
     >
       <NForm label-placement="left" label-width="100">
         <NFormItem label="批次号">
-          <NInputNumber
-            v-model:value="editForm.sequenceNo"
-            :min="1"
-            style="width: 100%;"
-          />
+          <NInputNumber v-model:value="editForm.sequenceNo" :min="1" style="width: 100%" />
         </NFormItem>
 
         <NFormItem label="付款比例(%)">
-          <NInputNumber
-            v-model:value="editForm.ratio"
-            :min="0"
-            :max="100"
-            :precision="2"
-            style="width: 100%;"
-          />
+          <NInputNumber v-model:value="editForm.ratio" :min="0" :max="100" :precision="2" style="width: 100%" />
         </NFormItem>
 
         <NFormItem label="付款金额">
-          <NInputNumber
-            v-model:value="editForm.amount"
-            :min="0"
-            :precision="2"
-            style="width: 100%;"
-          />
+          <NInputNumber v-model:value="editForm.amount" :min="0" :precision="2" style="width: 100%" />
         </NFormItem>
 
         <NFormItem label="付款条件">
@@ -303,7 +305,7 @@ async function handleDelete(id: string) {
             :options="paymentMethodOptions"
             placeholder="请选择"
             clearable
-            style="width: 100%;"
+            style="width: 100%"
           />
         </NFormItem>
 
@@ -317,7 +319,7 @@ async function handleDelete(id: string) {
             :options="settlementMethodOptions"
             placeholder="请选择"
             clearable
-            style="width: 100%;"
+            style="width: 100%"
           />
         </NFormItem>
 

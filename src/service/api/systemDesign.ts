@@ -12,7 +12,7 @@ import { request } from '@/service/request';
 export function getMsgList(_params?: { type?: string }) {
   return request<any>({
     url: '/fe/im/session/list',
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -21,13 +21,7 @@ export function getMsgList(_params?: { type?: string }) {
  * 20260807-迁移到 V2：/admin/mmLayIMData/getUserChatlogLimitNum → GET /fe/im/message/history
  * 参数修复：旧接口用 id/num，V2 用 toUserId/limit（type 默认 friend，limit 默认 50）。
  */
-export function getMoreMsg(params: {
-  toUserId: string;
-  type?: string;
-  page?: number;
-  limit?: number;
-  msgId?: string;
-}) {
+export function getMoreMsg(params: { toUserId: string; type?: string; page?: number; limit?: number; msgId?: string }) {
   return request<any>({
     url: '/fe/im/message/history',
     method: 'get',
@@ -35,8 +29,8 @@ export function getMoreMsg(params: {
       toUserId: params.toUserId,
       type: params.type || 'friend',
       msgId: params.msgId,
-      limit: params.limit || 20,
-    },
+      limit: params.limit || 20
+    }
   });
 }
 
@@ -47,7 +41,7 @@ export function getMoreMsg(params: {
 export function getUserSelectorTree() {
   return request<any>({
     url: '/admin/userselector/tree',
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -55,7 +49,7 @@ export function getUserSelectorList(params: { id?: string; pageSize?: number }) 
   return request<any>({
     url: '/admin/userselector/list',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -66,7 +60,7 @@ export function setUserFavcate(data: { adduserids?: string[]; deluserids?: strin
   return request<any>({
     url: '/admin/userselector/setfavuser',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -77,6 +71,6 @@ export function setUserSelectorOftenuser(data: { adduserids?: string[]; deluseri
   return request<any>({
     url: '/admin/userselector/setoftenuser',
     method: 'post',
-    data,
+    data
   });
 }

@@ -2,8 +2,8 @@
  * 会议纪要组件测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ref, reactive } from 'vue';
+import { reactive, ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock naive-ui
 vi.mock('naive-ui', () => ({
@@ -17,7 +17,8 @@ vi.mock('naive-ui', () => ({
     name: 'NInput',
     props: ['value', 'type', 'placeholder', 'clearable'],
     emits: ['update:value'],
-    template: '<textarea v-if="type === \'textarea\'" :value="value" @input="$emit(\'update:value\', $event.target.value)"></textarea><input v-else :value="value" @input="$emit(\'update:value\', $event.target.value)" />'
+    template:
+      '<textarea v-if="type === \'textarea\'" :value="value" @input="$emit(\'update:value\', $event.target.value)"></textarea><input v-else :value="value" @input="$emit(\'update:value\', $event.target.value)" />'
   },
   NCard: {
     name: 'NCard',
@@ -307,7 +308,7 @@ describe('会议纪要 - 格式化测试', () => {
       const k = 1024;
       const sizes = ['B', 'KB', 'MB', 'GB'];
       const i = Math.floor(Math.log(bytes) / Math.log(k));
-      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+      return `${Number.parseFloat((bytes / k ** i).toFixed(2))} ${sizes[i]}`;
     };
 
     expect(formatFileSize(1024)).toBe('1 KB');

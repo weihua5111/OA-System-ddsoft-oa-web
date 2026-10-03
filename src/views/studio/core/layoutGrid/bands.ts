@@ -387,7 +387,7 @@ export function collectBaselineLines(
 /** 格线 → 吸附候选；span 用线自身 from/to（已是容器范围） */
 export function layoutGridLinesToAlignCandidates(lines: readonly GridBandLine[]): GuideCandidate[] {
   if (lines.length === 0) return [];
-  const out: GuideCandidate[] = new Array(lines.length);
+  const out: GuideCandidate[] = Array.from({ length: lines.length });
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i]!;
     out[i] = { axis: line.axis, value: line.pos, from: line.from, to: line.to };
@@ -448,10 +448,7 @@ export function sameLayoutGrids(
   return true;
 }
 
-export function sameBaselineGrid(
-  a: BaselineGrid | null | undefined,
-  b: BaselineGrid | null | undefined
-): boolean {
+export function sameBaselineGrid(a: BaselineGrid | null | undefined, b: BaselineGrid | null | undefined): boolean {
   if (!a && !b) return true;
   if (!a || !b) return false;
   return a.enabled === b.enabled && a.spacing === b.spacing && a.offset === b.offset && a.color === b.color;

@@ -1,7 +1,6 @@
-﻿<script setup lang="tsx">
+<script setup lang="tsx">
 import { ref } from 'vue';
 import { NButton } from 'naive-ui';
-
 import { fetchBatchDeleteOperLog, fetchCleanOperLog, fetchGetOperLogList } from '@/service/api/monitor/oper-log';
 import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
@@ -198,7 +197,7 @@ async function handleCleanOperLog() {
               @click="handleCleanOperLog"
             >
               <template #icon>
-                <n-icon aria-hidden="true"><i class="i-material-symbols-warning-outline-rounded" /></n-icon>
+                <NIcon aria-hidden="true"><i class="i-material-symbols-warning-outline-rounded" /></NIcon>
               </template>
               清空
             </NButton>

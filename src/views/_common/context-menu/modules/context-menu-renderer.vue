@@ -15,14 +15,14 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useAuthStore } from '@/store/modules/auth';
 import { useContextMenuConfigList } from './context-menu-storage';
 import {
-  DEFAULT_MENU_ICONS,
-  ensureDefaultMenu,
   type ContextMenuConfig,
   type ContextMenuCustomSource,
   type ContextMenuItem,
   type ContextMenuMenuSource,
+  DEFAULT_MENU_ICONS,
   type DefaultMenuItem,
-  type DefaultMenuItemKey
+  type DefaultMenuItemKey,
+  ensureDefaultMenu
 } from './context-menu-types';
 
 /** 菜单 mock 数据（前端预研，等接 /menu-admin/home 时替换为真实数据） */
@@ -278,17 +278,17 @@ watch(configList, () => {
 
 <template>
   <!-- 右键自定义菜单（fixed 定位，跟随鼠标） -->
-  <div
-    v-if="menuVisible"
-    class="cm-context-menu"
-    :style="{ top: menuY + 'px', left: menuX + 'px' }"
-  >
+  <div v-if="menuVisible" class="cm-context-menu" :style="{ top: menuY + 'px', left: menuX + 'px' }">
     <div
       v-for="item in mergedItems"
       :key="item.id"
       class="cm-context-item"
+      role="button"
+      tabindex="0"
       @click="onItemClick(item)"
-     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+      @keydown.enter.prevent="$event.currentTarget?.click()"
+      @keydown.space.prevent="$event.currentTarget?.click()"
+    >
       <!-- 图标：自定义上传 > 默认 SVG > 首字符 -->
       <img v-if="item.icon" :src="item.icon" class="cm-context-icon-img" alt="" />
       <svg
@@ -323,8 +323,14 @@ watch(configList, () => {
   animation: cmMenuIn 0.12s ease-out;
 }
 @keyframes cmMenuIn {
-  from { opacity: 0; transform: scale(0.96); }
-  to { opacity: 1; transform: scale(1); }
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 /* 菜单项 */

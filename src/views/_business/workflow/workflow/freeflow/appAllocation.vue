@@ -4,22 +4,36 @@
  * @description 管理快捷应用的分配，支持为不同用户群体分配不同的快捷应用
  */
 import { defineOptions } from 'vue';
-import { ref, onMounted, h } from 'vue';
-import { NCard, NDataTable, NButton, NSpace, NModal, NForm, NFormItem, NInput, NSwitch, NSelect, NPopconfirm, NTag, NSpin, NEmpty, useMessage, NAvatar } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
-import { $t } from '@/locales';
+import { h, onMounted, ref } from 'vue';
 import {
-  fetchMyQuickApps,
-  fetchSaveQuickApp,
-  fetchApplicationList,
-  fetchAppGroupTree,
-  type QuickApp,
+  NAvatar,
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import {
+  type AppGroup,
   type Application,
-  type AppGroup
+  type QuickApp,
+  fetchAppGroupTree,
+  fetchApplicationList,
+  fetchMyQuickApps,
+  fetchSaveQuickApp
 } from '@/service/api/freeflow';
+import { $t } from '@/locales';
 
 defineOptions({ name: 'FreeFlowAppAllocation' });
 
@@ -53,11 +67,11 @@ const columns: DataTableColumns<QuickApp> = [
     key: 'appList',
     minWidth: 200,
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       if (!row.appList) return '-';
       try {
         const apps = JSON.parse(row.appList) as Application[];
-        return apps.map((a) => a.appName).join(', ') || '-';
+        return apps.map(a => a.appName).join(', ') || '-';
       } catch {
         return '-';
       }
@@ -67,7 +81,7 @@ const columns: DataTableColumns<QuickApp> = [
     title: '图片',
     key: 'img',
     width: 80,
-    render: (row) => {
+    render: row => {
       if (!row.img) return '-';
       return h(NAvatar, {
         src: row.img.startsWith('http') ? row.img : `/api${row.img}`,
@@ -79,7 +93,7 @@ const columns: DataTableColumns<QuickApp> = [
     title: '状态',
     key: 'status',
     width: 100,
-    render: (row) =>
+    render: row =>
       h(NSwitch, {
         value: row.status !== '0',
         onUpdateValue: () => toggleStatus(row)
@@ -90,7 +104,7 @@ const columns: DataTableColumns<QuickApp> = [
     key: 'actions',
     width: 180,
     fixed: 'right',
-    render: (row) =>
+    render: row =>
       h(NSpace, { size: 'small' }, () => [
         h(NButton, { size: 'small', type: 'primary', onClick: () => openEdit(row) }, () => '编辑'),
         h(
@@ -99,8 +113,7 @@ const columns: DataTableColumns<QuickApp> = [
             onPositiveClick: () => handleDelete(row.id!)
           },
           {
-            trigger: () =>
-              h(NButton, { size: 'small', type: 'error' }, () => '删除'),
+            trigger: () => h(NButton, { size: 'small', type: 'error' }, () => '删除'),
             default: () => '确定删除该快捷应用？'
           }
         )
@@ -203,7 +216,7 @@ function selectApps() {
  * 确认选择应用
  */
 function confirmSelectApps(selectedApps: Application[]) {
-  editForm.value.appList = selectedApps.map((a) => a.id!);
+  editForm.value.appList = selectedApps.map(a => a.id!);
   appSelectorVisible.value = false;
 }
 
@@ -255,12 +268,10 @@ async function handleSave() {
       id: editForm.value.id,
       title: editForm.value.title,
       img: editForm.value.img,
-      appList: JSON.stringify(
-        allAppList.value.filter((a) => editForm.value.appList.includes(a.id!))
-      ),
+      appList: JSON.stringify(allAppList.value.filter(a => editForm.value.appList.includes(a.id!))),
       status: editForm.value.status
     };
-    
+
     await fetchSaveQuickApp(saveData);
     message.success('保存成功');
     modalVisible.value = false;
@@ -335,11 +346,7 @@ onMounted(() => {
           striped
         />
 
-        <NEmpty
-          v-if="!loading && tableData.length === 0"
-          :description="'暂无快捷应用'"
-          class="mt-8"
-        />
+        <NEmpty v-if="!loading && tableData.length === 0" description="暂无快捷应用" class="mt-8" />
       </NSpin>
     </NCard>
 
@@ -352,11 +359,7 @@ onMounted(() => {
     >
       <NForm label-placement="top">
         <NFormItem label="名称" required>
-          <NInput
-            v-model:value="editForm.title"
-            placeholder="请输入快捷应用名称"
-            maxlength="50"
-          />
+          <NInput v-model:value="editForm.title" placeholder="请输入快捷应用名称" maxlength="50" />
         </NFormItem>
 
         <NFormItem label="选择应用" required>
@@ -383,20 +386,13 @@ onMounted(() => {
       <template #footer>
         <NSpace justify="end">
           <NButton @click="modalVisible = false">取消</NButton>
-          <NButton type="primary" :loading="submitting" @click="handleSave">
-            保存
-          </NButton>
+          <NButton type="primary" :loading="submitting" @click="handleSave">保存</NButton>
         </NSpace>
       </template>
     </NModal>
 
     <!-- 应用选择器弹窗 -->
-    <NModal
-      v-model:show="appSelectorVisible"
-      preset="card"
-      title="选择应用"
-      :style="{ width: '700px' }"
-    >
+    <NModal v-model:show="appSelectorVisible" preset="card" title="选择应用" :style="{ width: '700px' }">
       <div class="max-h-96 overflow-auto">
         <!-- 按分类展示 -->
         <div v-for="group in groupList" :key="group.key" class="mb-4">
@@ -408,15 +404,17 @@ onMounted(() => {
               :type="editForm.appList.includes(app.id!) ? 'primary' : 'default'"
               checkable
               :checked="editForm.appList.includes(app.id!)"
-              @update:checked="(checked) => {
-                if (checked) {
-                  if (!editForm.appList.includes(app.id!)) {
-                    editForm.appList.push(app.id!);
+              @update:checked="
+                checked => {
+                  if (checked) {
+                    if (!editForm.appList.includes(app.id!)) {
+                      editForm.appList.push(app.id!);
+                    }
+                  } else {
+                    editForm.appList = editForm.appList.filter(id => id !== app.id);
                   }
-                } else {
-                  editForm.appList = editForm.appList.filter(id => id !== app.id);
                 }
-              }"
+              "
             >
               {{ app.appName }}
             </NTag>

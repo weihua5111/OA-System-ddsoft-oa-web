@@ -4,21 +4,26 @@
  *
  * 用于在会议纪要中选择关联任务
  */
-import { ref, shallowRef, computed, watch, onMounted, h } from 'vue';
-import { NModal, NCard, NInput, NButton, NTable, NTag, NEmpty, NGrid, NGridItem, NSpace, NSpin, NTree, useMessage, NSelect } from 'naive-ui';
-
+import { computed, h, onMounted, ref, shallowRef, watch } from 'vue';
 import { useDebounceFn } from '@vueuse/core';
+import {
+  NButton,
+  NCard,
+  NEmpty,
+  NGrid,
+  NGridItem,
+  NInput,
+  NModal,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTable,
+  NTag,
+  NTree,
+  useMessage
+} from 'naive-ui';
 import { fetchProjectList, fetchProjectTaskList } from '@/views/_business/oa/oa/project/api';
 import type { Project } from '@/views/_business/oa/oa/project/types';
-
-defineOptions({ name: 'TaskSelector' });
-
-interface Props {
-  /** 弹窗是否可见 */
-  visible: boolean;
-  /** 弹窗层级 */
-  zIndex?: number;
-}
 
 const props = withDefaults(defineProps<Props>(), {
   visible: false,
@@ -30,6 +35,15 @@ const emit = defineEmits<{
   (e: 'ok', task: TaskItem): void;
   (e: 'cancel'): void;
 }>();
+
+defineOptions({ name: 'TaskSelector' });
+
+interface Props {
+  /** 弹窗是否可见 */
+  visible: boolean;
+  /** 弹窗层级 */
+  zIndex?: number;
+}
 
 interface TaskItem {
   id: string;
@@ -245,16 +259,19 @@ function handleClose() {
 }
 
 /** 监听显示状态 */
-watch(() => props.visible, (val) => {
-  if (val) {
-    searchText.value = '';
-    selectedTask.value = null;
-    selectedProjectId.value = null;
-    pagination.value.page = 1;
-    loadProjectList();
-    loadTaskList();
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      searchText.value = '';
+      selectedTask.value = null;
+      selectedProjectId.value = null;
+      pagination.value.page = 1;
+      loadProjectList();
+      loadTaskList();
+    }
   }
-});
+);
 </script>
 
 <template>
@@ -263,7 +280,7 @@ watch(() => props.visible, (val) => {
     :z-index="zIndex"
     preset="card"
     title="选择任务"
-    style="width: 900px; max-width: 95vw;"
+    style="width: 900px; max-width: 95vw"
     :bordered="false"
     :segmented="{ content: true, footer: true }"
     @update:show="(val: boolean) => emit('update:visible', val)"
@@ -275,8 +292,8 @@ watch(() => props.visible, (val) => {
           v-model:value="searchText"
           placeholder="搜索任务名称..."
           clearable
-          @input="handleSearchInput"
           style="width: 240px"
+          @input="handleSearchInput"
         >
           <template #prefix>
             <i class="i-tabler-search" />
@@ -309,12 +326,10 @@ watch(() => props.visible, (val) => {
       </NSpin>
 
       <!-- 已选任务预览 -->
-      <div class="selected-preview" v-if="selectedTask">
+      <div v-if="selectedTask" class="selected-preview">
         <NTag type="primary" size="small">已选任务：</NTag>
         <span class="task-name">{{ selectedTask.taskName }}</span>
-        <span class="task-project" v-if="selectedTask.projectName">
-          ({{ selectedTask.projectName }})
-        </span>
+        <span v-if="selectedTask.projectName" class="task-project">({{ selectedTask.projectName }})</span>
       </div>
     </div>
 

@@ -1,17 +1,31 @@
-﻿<script setup lang="ts">
-import { reactive, ref, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NSwitch, NButton, NDataTable, NSpace, NTag, NSpin, NModal, NPopconfirm } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-import { $t } from '@/locales';
+<script setup lang="ts">
+import { h, onMounted, reactive, ref } from 'vue';
 import {
-  fetchGetDemoModeConfig,
-  fetchEnableDemoMode,
+  NButton,
+  NCard,
+  NDataTable,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTag
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import {
+  fetchAddDemoUser,
+  fetchDeleteDemoUser,
   fetchDisableDemoMode,
-  fetchGetDemoUsers,
-  fetchAddDemoUser
+  fetchEnableDemoMode,
+  fetchGetDemoModeConfig,
+  fetchGetDemoUsers
 } from '@/service/api/system/personal-setting';
+import { $t } from '@/locales';
 
 defineOptions({
   name: 'DemoModeSetting'
@@ -38,27 +52,26 @@ const columns: DataTableColumns<defs.flowengine.DemoUser> = [
     key: 'actions',
     align: 'center',
     width: 120,
-    render: (row) => {
+    render: row => {
       return h(NSpace, { size: 'small' }, () => [
-        h(NButton, {
-          size: 'small',
-          type: 'error',
-          onClick: () => handleDeleteDemoUser(row.id!)
-        }, { default: () => $t('common.delete') })
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'error',
+            onClick: () => handleDeleteDemoUser(row.id!)
+          },
+          { default: () => $t('common.delete') }
+        )
       ]);
     }
   }
 ];
 
-import { h } from 'vue';
-
 async function loadData() {
   loading.value = true;
   try {
-    const [configRes, usersRes] = await Promise.all([
-      fetchGetDemoModeConfig(),
-      fetchGetDemoUsers()
-    ]);
+    const [configRes, usersRes] = await Promise.all([fetchGetDemoModeConfig(), fetchGetDemoUsers()]);
 
     if (configRes.data) {
       demoEnabled.value = configRes.data.enabled || false;
@@ -117,8 +130,6 @@ async function handleDeleteDemoUser(id: string | number) {
   }
 }
 
-import { fetchDeleteDemoUser } from '@/service/api/system/personal-setting';
-
 onMounted(() => {
   loadData();
 });
@@ -133,11 +144,7 @@ onMounted(() => {
       <NGrid :cols="1" :y-gap="16">
         <NGi>
           <NFormItem :label="$t('page.personalSetting.demo.enableDemo')">
-            <NSwitch
-              v-model:value="demoEnabled"
-              :loading="saving"
-              @update:value="handleToggleDemoMode"
-            />
+            <NSwitch v-model:value="demoEnabled" :loading="saving" @update:value="handleToggleDemoMode" />
           </NFormItem>
         </NGi>
         <NGi>
@@ -150,7 +157,7 @@ onMounted(() => {
 
     <NCard :bordered="false" size="small">
       <template #header>
-        <div class="flex justify-between items-center">
+        <div class="flex items-center justify-between">
           <span class="text-16px font-500">{{ $t('page.personalSetting.demo.userList') }}</span>
           <NButton type="primary" size="small" @click="modalVisible = true">
             <template #icon>
@@ -160,12 +167,7 @@ onMounted(() => {
           </NButton>
         </div>
       </template>
-      <NDataTable
-        :columns="columns"
-        :data="demoUsers"
-        :bordered="false"
-        size="small"
-      />
+      <NDataTable :columns="columns" :data="demoUsers" :bordered="false" size="small" />
     </NCard>
 
     <NModal

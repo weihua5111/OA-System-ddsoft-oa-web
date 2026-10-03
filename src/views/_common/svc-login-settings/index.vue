@@ -11,7 +11,7 @@
  *   - 点击「保存选择」→ 写入 localStorage（后端就绪后改为接口）
  */
 import { computed, onMounted, ref } from 'vue';
-import { useLoginSettings, templateMetaList, getDefaultConfig } from './composables/useLoginSettings';
+import { getDefaultConfig, templateMetaList, useLoginSettings } from './composables/useLoginSettings';
 import type { LoginTemplateId } from './types';
 import { renderStaticHtml as renderDefault } from './templates/template-1-default.vue';
 import { renderStaticHtml as renderFeishu } from './templates/template-2-feishu.vue';
@@ -95,11 +95,24 @@ async function handleSave() {
         :key="tpl.id"
         class="template-card"
         :class="{ active: selectedTemplate === tpl.id }"
+        role="button"
+        tabindex="0"
         @click="handleSelect(tpl.id)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         <!-- 选中角标 -->
         <div v-if="selectedTemplate === tpl.id" class="selected-badge">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <svg
+            viewBox="0 0 24 24"
+            width="14"
+            height="14"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
             <polyline points="20 6 9 17 4 12"></polyline>
           </svg>
         </div>
@@ -116,11 +129,20 @@ async function handleSave() {
         <div class="card-info">
           <div class="info-top">
             <div class="radio-group">
-              <input type="radio" :id="`tpl-${tpl.id}`" :value="tpl.id" v-model="selectedTemplate" @click.stop />
+              <input :id="`tpl-${tpl.id}`" v-model="selectedTemplate" type="radio" :value="tpl.id" @click.stop />
               <label :for="`tpl-${tpl.id}`" class="tpl-name" @click.stop="handleSelect(tpl.id)">{{ tpl.name }}</label>
             </div>
             <button class="edit-btn" @click.stop="handleEdit(tpl.id)">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg
+                viewBox="0 0 24 24"
+                width="14"
+                height="14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
                 <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
                 <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
               </svg>
@@ -134,7 +156,10 @@ async function handleSave() {
 
     <!-- 底部提示 -->
     <footer class="page-footer">
-      <p>提示：点击卡片选择模板，点击「编辑」按钮可自定义 logo、图片、文字和链接。配置保存在本地，后端接口就绪后将自动同步到服务器。</p>
+      <p>
+        提示：点击卡片选择模板，点击「编辑」按钮可自定义
+        logo、图片、文字和链接。配置保存在本地，后端接口就绪后将自动同步到服务器。
+      </p>
     </footer>
   </div>
 </template>
@@ -202,7 +227,13 @@ async function handleSave() {
   overflow: hidden;
   cursor: pointer;
   position: relative;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 .template-card:hover {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
@@ -255,7 +286,7 @@ async function handleSave() {
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,0.06) 100%);
+  background: radial-gradient(ellipse at center, transparent 60%, rgba(0, 0, 0, 0.06) 100%);
   pointer-events: none;
 }
 .preview-iframe {
@@ -282,7 +313,7 @@ async function handleSave() {
   align-items: center;
   gap: 6px;
 }
-.radio-group input[type="radio"] {
+.radio-group input[type='radio'] {
   width: 14px;
   height: 14px;
   accent-color: #0e42d2;
@@ -305,7 +336,13 @@ async function handleSave() {
   padding: 4px 8px;
   font-size: 12px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 .edit-btn:hover {
   background: #0e42d2;

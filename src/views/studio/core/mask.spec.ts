@@ -5,14 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { ComponentSchema } from '../types/schema';
-import {
-  canUseAsMask,
-  findMaskFor,
-  isActiveMask,
-  maskByTargetId,
-  maskClipPathCss,
-  maskPathDRelativeTo
-} from './mask';
+import { canUseAsMask, findMaskFor, isActiveMask, maskByTargetId, maskClipPathCss, maskPathDRelativeTo } from './mask';
 
 function rect(
   id: string,

@@ -18,11 +18,11 @@
 import { computed, reactive, ref } from 'vue';
 import { useLoading } from '@sa/hooks';
 import {
-  fetchMessageList,
-  markMessageAsRead,
-  markAllMessageAsRead,
   type MessageQuery,
-  type SysMessage
+  type SysMessage,
+  fetchMessageList,
+  markAllMessageAsRead,
+  markMessageAsRead
 } from '@/service/api/notification';
 
 export interface UseMessageListOptions {

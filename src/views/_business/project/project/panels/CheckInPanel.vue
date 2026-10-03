@@ -2,7 +2,7 @@
 /**
  * 考勤打卡面板组件
  * 100%对齐j前端 checkingIn.vue 的功能、UI和样式
- * 
+ *
  * 功能清单：
  * 1. 上班打卡按钮（圆形、蓝色、点击打卡）
  * 2. 下班打卡按钮（圆形、绿色、点击打卡）
@@ -11,9 +11,8 @@
  * 5. 打卡详情（时间、地址、IP、设备类型）
  * 6. 打卡记录弹窗
  */
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
-import { NCard, NButton, NIcon, NSteps, NStep, NTag, NModal, useMessage } from 'naive-ui';
-
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { NButton, NCard, NIcon, NModal, NStep, NSteps, NTag, useMessage } from 'naive-ui';
 
 const message = useMessage();
 
@@ -64,7 +63,7 @@ const recordList = ref([
   { date: '2026-04-25', startTime: '08:55:10', endTime: '17:48:22', startStatus: '正常', endStatus: '早退' },
   { date: '2026-04-24', startTime: '09:00:00', endTime: '18:02:10', startStatus: '正常', endStatus: '正常' },
   { date: '2026-04-23', startTime: '-', endTime: '-', startStatus: '缺卡', endStatus: '缺卡' },
-  { date: '2026-04-22', startTime: '08:52:18', endTime: '18:15:40', startStatus: '正常', endStatus: '正常' },
+  { date: '2026-04-22', startTime: '08:52:18', endTime: '18:15:40', startStatus: '正常', endStatus: '正常' }
 ]);
 
 // ==================== 计算属性 ====================
@@ -106,7 +105,7 @@ async function loadCheckData() {
   try {
     // 模拟API延迟
     await new Promise(resolve => setTimeout(resolve, 500));
-    
+
     // 随机模拟已打卡或未打卡状态（演示用）
     // 实际项目中从API获取
     if (Math.random() > 0.3) {
@@ -117,7 +116,7 @@ async function loadCheckData() {
       checkInAddress.value = '广州市天河区科技园';
       checkInStatus.value = checkInTime.value > '09:00:00' ? '迟到' : '正常';
       activeClass.value = 2;
-      
+
       if (Math.random() > 0.2) {
         checkOutFlag.value = 1;
         checkOutTime.value = `${17 + Math.floor(Math.random() * 2)}:${String(Math.floor(Math.random() * 60)).padStart(2, '0')}:${String(Math.floor(Math.random() * 60)).padStart(2, '0')}`;
@@ -143,7 +142,7 @@ async function doCheckIn(type: 1 | 2) {
   try {
     // 模拟API调用
     await new Promise(resolve => setTimeout(resolve, 800));
-    
+
     if (type === 1) {
       // 上班打卡
       checkInFlag.value = 1;
@@ -219,7 +218,7 @@ onMounted(() => {
   timer.value = setInterval(() => {
     currentTime.value = new Date();
   }, 1000);
-  
+
   // 加载打卡数据
   loadCheckData();
 });
@@ -237,7 +236,7 @@ onBeforeUnmount(() => {
     <NCard
       :bordered="false"
       :body-style="{ paddingBottom: '0', paddingLeft: '20px' }"
-      style="border-radius: 12px; min-height: 270px;"
+      style="border-radius: 12px; min-height: 270px"
     >
       <template #header>
         <div class="panel-header">
@@ -245,9 +244,7 @@ onBeforeUnmount(() => {
             <span class="title-wire"></span>
             考勤打卡
           </span>
-          <NButton text size="small" @click="openRecordModal">
-            打卡记录
-          </NButton>
+          <NButton text size="small" @click="openRecordModal">打卡记录</NButton>
         </div>
       </template>
 
@@ -256,21 +253,31 @@ onBeforeUnmount(() => {
         <div class="clock-in-left">
           <!-- 上班打卡按钮 -->
           <div
-            :class="['time-btn', activeClass === 1 ? 'time' : 'time-two']"
+            class="time-btn"
+            :class="[activeClass === 1 ? 'time' : 'time-two']"
+            role="button"
+            tabindex="0"
             @click="handleCheckIn"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="btn-content">
               <div class="btn-time">{{ attendanceTime }}</div>
               <div class="btn-label">上班打卡</div>
             </div>
           </div>
-          
+
           <!-- 下班打卡按钮 -->
           <div
-            :class="['time-btn', 'closing', activeClassTwo === 1 ? 'closing-time' : 'time-two']"
-            style="margin-top: 15px;"
+            class="time-btn closing"
+            :class="[activeClassTwo === 1 ? 'closing-time' : 'time-two']"
+            style="margin-top: 15px"
+            role="button"
+            tabindex="0"
             @click="handleCheckOut"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="btn-content">
               <div class="btn-time">{{ closingTime }}</div>
               <div class="btn-label">下班打卡</div>
@@ -292,7 +299,7 @@ onBeforeUnmount(() => {
                   </NTag>
                 </div>
               </template>
-              
+
               <template #description>
                 <div class="step-description">
                   <div class="desc-card">
@@ -327,7 +334,7 @@ onBeforeUnmount(() => {
                   </NTag>
                 </div>
               </template>
-              
+
               <template #description>
                 <div class="step-description">
                   <div class="desc-card">
@@ -356,13 +363,7 @@ onBeforeUnmount(() => {
     </NCard>
 
     <!-- 打卡记录弹窗 -->
-    <NModal
-      v-model:show="showRecordModal"
-      preset="card"
-      title="打卡记录"
-      style="width: 600px;"
-      :bordered="false"
-    >
+    <NModal v-model:show="showRecordModal" preset="card" title="打卡记录" style="width: 600px" :bordered="false">
       <div class="record-list">
         <table class="record-table">
           <thead>
@@ -379,17 +380,19 @@ onBeforeUnmount(() => {
               <td>{{ record.date }}</td>
               <td>{{ record.startTime }}</td>
               <td>
-                <NTag 
-                  size="tiny" 
-                  :type="record.startStatus === '正常' ? 'success' : record.startStatus === '缺卡' ? 'error' : 'warning'"
+                <NTag
+                  size="tiny"
+                  :type="
+                    record.startStatus === '正常' ? 'success' : record.startStatus === '缺卡' ? 'error' : 'warning'
+                  "
                 >
                   {{ record.startStatus }}
                 </NTag>
               </td>
               <td>{{ record.endTime }}</td>
               <td>
-                <NTag 
-                  size="tiny" 
+                <NTag
+                  size="tiny"
                   :type="record.endStatus === '正常' ? 'success' : record.endStatus === '缺卡' ? 'error' : 'warning'"
                 >
                   {{ record.endStatus }}
@@ -399,7 +402,7 @@ onBeforeUnmount(() => {
           </tbody>
         </table>
       </div>
-      
+
       <template #footer>
         <div class="modal-footer">
           <NButton @click="goToCheckInPage">查看更多</NButton>
@@ -466,7 +469,13 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .btn-content {

@@ -2,8 +2,8 @@
  * usePermission Hook 测试
  * @description 测试 useAuth hook 中权限和角色检查功能
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { setupAllMocks, mockAuthStore } from './mocks';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mockAuthStore, setupAllMocks } from './mocks';
 
 // Setup all mocks before importing modules
 setupAllMocks();
@@ -304,9 +304,7 @@ describe('usePermission Hook 权限检查测试', () => {
       expect(hasPermission('system:user:list')).toBe(true);
 
       // 移除权限
-      mockAuthStore.userInfo.permissions = mockAuthStore.userInfo.permissions.filter(
-        p => p !== 'system:user:list'
-      );
+      mockAuthStore.userInfo.permissions = mockAuthStore.userInfo.permissions.filter(p => p !== 'system:user:list');
 
       expect(hasPermission('system:user:list')).toBe(false);
     });

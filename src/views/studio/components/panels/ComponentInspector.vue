@@ -7,11 +7,7 @@
 
 import { computed, ref } from 'vue';
 import { parseVariantName } from '../../core/component/variant';
-import {
-  instanceHasOverrides,
-  pathHasOverrides,
-  resolveOverrideWriteTarget
-} from '../../core/component/override';
+import { instanceHasOverrides, pathHasOverrides, resolveOverrideWriteTarget } from '../../core/component/override';
 import { isVirtualInstanceChildId } from '../../core/component/model';
 import { useDocumentStore, useSelectionStore, useViewportStore } from '../../stores';
 import type { ComponentDef, ComponentProp } from '../../types/component';
@@ -223,11 +219,7 @@ function onExpose() {
     <p v-if="document.componentNotice" class="studio-panel__hint" role="status">{{ document.componentNotice }}</p>
     <h4 class="studio-group__title">
       组件
-      <span
-        v-if="view.overrideCount > 0"
-        class="studio-panel__hint"
-        title="实例上有相对主组件的覆盖"
-      >
+      <span v-if="view.overrideCount > 0" class="studio-panel__hint" title="实例上有相对主组件的覆盖">
         · {{ view.overrideCount }} 处覆盖
       </span>
       <span v-if="view.editingDeep" class="studio-panel__hint" title="正在编辑实例内层">· 内层</span>

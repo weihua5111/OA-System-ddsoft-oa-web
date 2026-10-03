@@ -52,11 +52,7 @@ export function tierSuggestedWidth(tier: StudioLayoutTier): number | null {
 
 /** 是否仍是「档位默认宽」——用户拖过自定义宽则不应被档位覆盖 */
 export function isTierManagedWidth(width: number, factoryDefault: number): boolean {
-  if (
-    width === factoryDefault ||
-    width === STUDIO_PANEL_WIDTH_STANDARD ||
-    width === STUDIO_PANEL_WIDTH_SPACIOUS
-  ) {
+  if (width === factoryDefault || width === STUDIO_PANEL_WIDTH_STANDARD || width === STUDIO_PANEL_WIDTH_SPACIOUS) {
     return true;
   }
   return (LEGACY_TIER_WIDTHS as readonly number[]).includes(width);

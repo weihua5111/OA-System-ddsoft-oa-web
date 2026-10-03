@@ -24,11 +24,6 @@ import isSameOrBefore from 'dayjs/plugin/isSameOrBefore';
 import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
 import 'dayjs/locale/zh-cn';
 
-// 扩展dayjs
-dayjs.extend(isSameOrBefore);
-dayjs.extend(isSameOrAfter);
-dayjs.locale('zh-cn');
-
 // 引入API和类型
 import {
   fetchMeetingList, fetchMeetingDetail, fetchMeetingRoomList,
@@ -50,6 +45,11 @@ import MeetingShare from './MeetingShare.vue';
 import MeetingLog from './MeetingLog.vue';
 import MeetingRoomOccupy from './MeetingRoomOccupy.vue';
 import MeetingRoomInfo from './MeetingRoomInfo.vue';
+
+// 扩展dayjs
+dayjs.extend(isSameOrBefore);
+dayjs.extend(isSameOrAfter);
+dayjs.locale('zh-cn');
 
 // 消息实例
 const message = useMessage();
@@ -102,8 +102,7 @@ const calendarMeetings = computed(() => {
   const [start, end] = calendarSelectedDate.value;
   return meetingList.value.filter(m => {
     const meetingStart = dayjs(m.startTime);
-    return meetingStart.isSameOrAfter(dayjs(start), 'day') && 
-           meetingStart.isSameOrBefore(dayjs(end), 'day');
+    return meetingStart.isSameOrAfter(dayjs(start), 'day') && meetingStart.isSameOrBefore(dayjs(end), 'day');
   });
 });
 
@@ -166,10 +165,7 @@ const currentRoom = ref<any>(null);
 // ==================== 计算属性 ====================
 
 /** 状态标签选项 */
-const statusOptions = computed(() => [
-  { label: '全部会议', value: '' },
-  ...MEETING_STATUS_OPTIONS.slice(1)
-]);
+const statusOptions = computed(() => [{ label: '全部会议', value: '' }, ...MEETING_STATUS_OPTIONS.slice(1)]);
 
 /** 会议室选项 */
 const roomOptions = computed(() => [
@@ -180,52 +176,47 @@ const roomOptions = computed(() => [
 /** 筛选后的会议列表（用于非日历视图） */
 const filteredMeetings = computed(() => {
   let result = [...meetingList.value];
-  
+
   // 关键词筛选
   if (searchParams.keyword) {
     const keyword = searchParams.keyword.toLowerCase();
-    result = result.filter(m => 
-      m.title.toLowerCase().includes(keyword) ||
-      m.roomName?.toLowerCase().includes(keyword)
-    );
+    result = result.filter(m => m.title.toLowerCase().includes(keyword) || m.roomName?.toLowerCase().includes(keyword));
   }
-  
+
   // 状态筛选
   if (searchParams.status) {
     result = result.filter(m => m.status === searchParams.status);
   }
-  
+
   // 会议室筛选
   if (searchParams.roomId) {
     result = result.filter(m => m.roomId === searchParams.roomId);
   }
-  
+
   // 时间范围筛选
   if (searchParams.beginDate) {
-    result = result.filter(m => 
-      dayjs(m.startTime).isSameOrAfter(dayjs(searchParams.beginDate))
-    );
+    result = result.filter(m => dayjs(m.startTime).isSameOrAfter(dayjs(searchParams.beginDate)));
   }
   if (searchParams.endDate) {
-    result = result.filter(m => 
-      dayjs(m.startTime).isSameOrBefore(dayjs(searchParams.endDate))
-    );
+    result = result.filter(m => dayjs(m.startTime).isSameOrBefore(dayjs(searchParams.endDate)));
   }
-  
+
   return result;
 });
 
 /** 日历日期单元格数据 */
 const calendarCellSlots = computed(() => ({
-  'date': (date: { date: Date }) => {
-    const dayMeetings = meetingList.value.filter(m =>
-      dayjs(m.startTime).isSame(dayjs(date.date), 'day')
-    );
+  date: (date: { date: Date }) => {
+    const dayMeetings = meetingList.value.filter(m => dayjs(m.startTime).isSame(dayjs(date.date), 'day'));
     const children: ReturnType<typeof h>[] = dayMeetings.slice(0, 3).map(m =>
-      h('div', {
-        class: 'calendar-meeting-item',
-        onClick: () => openDetail(m.id)
-      }, m.title)
+      h(
+        'div',
+        {
+          class: 'calendar-meeting-item',
+          onClick: () => openDetail(m.id)
+        },
+        m.title
+      )
     );
     if (dayMeetings.length > 3) {
       children.push(h('div', { class: 'calendar-more' }, `+${dayMeetings.length - 3} 更多`));
@@ -243,7 +234,7 @@ const columns: DataTableColumns<Meeting> = [
     key: 'title',
     width: 200,
     ellipsis: { tooltip: true },
-    render: (row) => h('strong', row.title)
+    render: row => h('strong', row.title)
   },
   {
     title: '会议室',
@@ -254,19 +245,19 @@ const columns: DataTableColumns<Meeting> = [
     title: '开始时间',
     key: 'startTime',
     width: 180,
-    render: (row) => dayjs(row.startTime).format('YYYY-MM-DD HH:mm')
+    render: row => dayjs(row.startTime).format('YYYY-MM-DD HH:mm')
   },
   {
     title: '结束时间',
     key: 'endTime',
     width: 180,
-    render: (row) => dayjs(row.endTime).format('YYYY-MM-DD HH:mm')
+    render: row => dayjs(row.endTime).format('YYYY-MM-DD HH:mm')
   },
   {
     title: '状态',
     key: 'status',
     width: 100,
-    render: (row) => {
+    render: row => {
       const status = MEETING_STATUS_MAP[row.status] || { label: row.status, color: 'default' };
       return h(NTag, { type: status.color as any, size: 'small' }, { default: () => status.label });
     }
@@ -275,36 +266,44 @@ const columns: DataTableColumns<Meeting> = [
     title: '主持人',
     key: 'hostUserName',
     width: 100,
-    render: (row) => row.hostUser?.name || '-'
+    render: row => row.hostUser?.name || '-'
   },
   {
     title: '参与人数',
     key: 'participantCount',
     width: 80,
-    render: (row) => row.participantIds?.length || row.participants?.length || 0
+    render: row => row.participantIds?.length || row.participants?.length || 0
   },
   {
     title: '操作',
     key: 'actions',
     width: 180,
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       const buttons: ReturnType<typeof h>[] = [
-        h(NButton, {
-          size: 'tiny',
-          type: 'primary',
-          quaternary: true,
-          onClick: () => openDetail(row.id)
-        }, { default: () => '查看' })
+        h(
+          NButton,
+          {
+            size: 'tiny',
+            type: 'primary',
+            quaternary: true,
+            onClick: () => openDetail(row.id)
+          },
+          { default: () => '查看' }
+        )
       ];
       if (row.status === 'scheduled') {
         buttons.push(
-          h(NButton, {
-            size: 'tiny',
-            type: 'error',
-            quaternary: true,
-            onClick: () => handleCancel(row)
-          }, { default: () => '取消' })
+          h(
+            NButton,
+            {
+              size: 'tiny',
+              type: 'error',
+              quaternary: true,
+              onClick: () => handleCancel(row)
+            },
+            { default: () => '取消' }
+          )
         );
       }
       return h(NSpace, { size: 'small' }, { default: () => buttons });
@@ -329,7 +328,7 @@ async function loadMeetingList() {
       beginBeginDate: searchParams.beginDate ? dayjs(searchParams.beginDate).format('YYYY-MM-DD') : undefined,
       endBeginDate: searchParams.endDate ? dayjs(searchParams.endDate).format('YYYY-MM-DD') : undefined
     };
-    
+
     const res = await fetchMeetingList(params);
     // 处理两种响应格式：1) R响应 {rows: [...]}, 2) Ruoyi分页 {list: [...], total: ...}
     const list = res?.list || res?.rows || [];
@@ -339,9 +338,7 @@ async function loadMeetingList() {
     } else {
       meetingList.value = list.map((m: any) => ({
         ...m,
-        _duration: m.startTime && m.endTime
-          ? Math.round(dayjs(m.endTime).diff(dayjs(m.startTime), 'minute'))
-          : 0
+        _duration: m.startTime && m.endTime ? Math.round(dayjs(m.endTime).diff(dayjs(m.startTime), 'minute')) : 0
       }));
       pagination.itemCount = res?.total || list.length || 0;
     }
@@ -678,12 +675,7 @@ function isDeadlinePassed(meeting: Meeting): boolean {
 // ==================== 生命周期 ====================
 
 onMounted(async () => {
-  await Promise.all([
-    loadMeetingList(),
-    loadMeetingCount(),
-    loadRoomList(),
-    loadTypeDict()
-  ]);
+  await Promise.all([loadMeetingList(), loadMeetingCount(), loadRoomList(), loadTypeDict()]);
 });
 
 onUnmounted(() => {
@@ -694,113 +686,128 @@ onUnmounted(() => {
 <template>
   <div class="oa-meeting-container">
     <!-- 统计卡片 -->
-    <n-grid :cols="4" :x-gap="16" :y-gap="16" class="stats-grid">
-      <n-gi>
-        <n-card class="stat-card" @click="searchParams.status = ''; handleSearch()">
+    <NGrid :cols="4" :x-gap="16" :y-gap="16" class="stats-grid">
+      <NGi>
+        <NCard
+          class="stat-card"
+          @click="
+            searchParams.status = '';
+            handleSearch();
+          "
+        >
           <div class="stat-content">
             <div class="stat-icon" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%)">
-              <n-icon :component="CalendarOutline" :size="24" aria-hidden="true" />
+              <NIcon :component="CalendarOutline" :size="24" aria-hidden="true" />
             </div>
             <div class="stat-info">
               <div class="stat-value">{{ stats.all }}</div>
               <div class="stat-label">全部会议</div>
             </div>
           </div>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card class="stat-card" @click="searchParams.status = 'scheduled'; handleSearch()">
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard
+          class="stat-card"
+          @click="
+            searchParams.status = 'scheduled';
+            handleSearch();
+          "
+        >
           <div class="stat-content">
             <div class="stat-icon" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%)">
-              <n-icon :component="TimeOutline" :size="24" aria-hidden="true" />
+              <NIcon :component="TimeOutline" :size="24" aria-hidden="true" />
             </div>
             <div class="stat-info">
               <div class="stat-value">{{ stats.scheduled }}</div>
               <div class="stat-label">未开始</div>
             </div>
           </div>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card class="stat-card" @click="searchParams.status = 'inProgress'; handleSearch()">
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard
+          class="stat-card"
+          @click="
+            searchParams.status = 'inProgress';
+            handleSearch();
+          "
+        >
           <div class="stat-content">
             <div class="stat-icon" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)">
-              <n-icon :component="VideocamOutline" :size="24" aria-hidden="true" />
+              <NIcon :component="VideocamOutline" :size="24" aria-hidden="true" />
             </div>
             <div class="stat-info">
               <div class="stat-value">{{ stats.inProgress }}</div>
               <div class="stat-label">进行中</div>
             </div>
           </div>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card class="stat-card" @click="searchParams.status = 'completed'; handleSearch()">
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard
+          class="stat-card"
+          @click="
+            searchParams.status = 'completed';
+            handleSearch();
+          "
+        >
           <div class="stat-content">
             <div class="stat-icon" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)">
-              <n-icon :component="CheckmarkCircleOutline" :size="24" aria-hidden="true" />
+              <NIcon :component="CheckmarkCircleOutline" :size="24" aria-hidden="true" />
             </div>
             <div class="stat-info">
               <div class="stat-value">{{ stats.completed }}</div>
               <div class="stat-label">已完成</div>
             </div>
           </div>
-        </n-card>
-      </n-gi>
-    </n-grid>
+        </NCard>
+      </NGi>
+    </NGrid>
 
     <!-- 主内容区域 -->
-    <n-card class="main-card" :bordered="false">
+    <NCard class="main-card" :bordered="false">
       <template #header>
         <div class="card-header">
           <div class="header-left">
             <span class="page-title">会议管理</span>
           </div>
           <div class="header-right">
-            <n-space>
+            <NSpace>
               <!-- 视图切换 -->
-              <n-button-group>
-                <n-button 
-                  :type="viewMode === 'list' ? 'primary' : 'default'"
-                  @click="viewMode = 'list'"
-                >
+              <NButtonGroup>
+                <NButton :type="viewMode === 'list' ? 'primary' : 'default'" @click="viewMode = 'list'">
                   <template #icon>
-                    <n-icon :component="ListOutline" aria-hidden="true" />
+                    <NIcon :component="ListOutline" aria-hidden="true" />
                   </template>
-                </n-button>
-                <n-button 
-                  :type="viewMode === 'card' ? 'primary' : 'default'"
-                  @click="viewMode = 'card'"
-                >
+                </NButton>
+                <NButton :type="viewMode === 'card' ? 'primary' : 'default'" @click="viewMode = 'card'">
                   <template #icon>
-                    <n-icon :component="GridOutline" aria-hidden="true" />
+                    <NIcon :component="GridOutline" aria-hidden="true" />
                   </template>
-                </n-button>
-                <n-button 
-                  :type="viewMode === 'calendar' ? 'primary' : 'default'"
-                  @click="viewMode = 'calendar'"
-                >
+                </NButton>
+                <NButton :type="viewMode === 'calendar' ? 'primary' : 'default'" @click="viewMode = 'calendar'">
                   <template #icon>
-                    <n-icon :component="CalendarOutline" aria-hidden="true" />
+                    <NIcon :component="CalendarOutline" aria-hidden="true" />
                   </template>
-                </n-button>
-              </n-button-group>
-              
-              <n-button type="primary" @click="handleAdd">
+                </NButton>
+              </NButtonGroup>
+
+              <NButton type="primary" @click="handleAdd">
                 <template #icon>
-                  <n-icon :component="AddOutline" aria-hidden="true" />
+                  <NIcon :component="AddOutline" aria-hidden="true" />
                 </template>
                 新建会议
-              </n-button>
-            </n-space>
+              </NButton>
+            </NSpace>
           </div>
         </div>
       </template>
 
       <!-- 搜索筛选区 -->
       <div class="search-bar">
-        <n-space wrap :size="[12, 12]">
-          <n-input
+        <NSpace wrap :size="[12, 12]">
+          <NInput
             v-model:value="searchParams.keyword"
             placeholder="搜索会议标题"
             clearable
@@ -808,11 +815,11 @@ onUnmounted(() => {
             @input="handleSearch"
           >
             <template #prefix>
-              <n-icon :component="SearchOutline" aria-hidden="true" />
+              <NIcon :component="SearchOutline" aria-hidden="true" />
             </template>
-          </n-input>
-          
-          <n-select
+          </NInput>
+
+          <NSelect
             v-model:value="searchParams.status"
             :options="statusOptions"
             placeholder="会议状态"
@@ -820,8 +827,8 @@ onUnmounted(() => {
             style="width: 120px"
             @update:value="handleSearch"
           />
-          
-          <n-select
+
+          <NSelect
             v-model:value="searchParams.roomId"
             :options="roomOptions"
             placeholder="会议室"
@@ -829,8 +836,8 @@ onUnmounted(() => {
             style="width: 150px"
             @update:value="handleSearch"
           />
-          
-          <n-date-picker
+
+          <NDatePicker
             v-model:value="searchParams.beginDate"
             type="datetime"
             placeholder="开始时间"
@@ -838,10 +845,10 @@ onUnmounted(() => {
             style="width: 180px"
             @update:value="handleSearch"
           />
-          
+
           <span style="line-height: 34px; color: #999">-</span>
-          
-          <n-date-picker
+
+          <NDatePicker
             v-model:value="searchParams.endDate"
             type="datetime"
             placeholder="结束时间"
@@ -849,19 +856,19 @@ onUnmounted(() => {
             style="width: 180px"
             @update:value="handleSearch"
           />
-          
-          <n-button @click="handleReset">重置</n-button>
-          <n-button type="primary" ghost @click="handleRefresh">
+
+          <NButton @click="handleReset">重置</NButton>
+          <NButton type="primary" ghost @click="handleRefresh">
             <template #icon>
-              <n-icon :component="RefreshOutline" aria-hidden="true" />
+              <NIcon :component="RefreshOutline" aria-hidden="true" />
             </template>
-          </n-button>
-        </n-space>
+          </NButton>
+        </NSpace>
       </div>
 
       <!-- 列表视图 -->
       <div v-show="viewMode === 'list'" class="view-container flex-1">
-        <n-data-table
+        <NDataTable
           :columns="columns"
           :data="filteredMeetings"
           :loading="loading"
@@ -876,80 +883,74 @@ onUnmounted(() => {
 
       <!-- 卡片视图 -->
       <div v-show="viewMode === 'card'" class="view-container flex-1">
-        <n-grid :cols="4" :x-gap="16" :y-gap="16" v-if="filteredMeetings.length > 0">
-          <n-gi v-for="meeting in filteredMeetings" :key="meeting.id">
-            <n-card class="meeting-card" hoverable @click="openDetail(meeting.id)">
+        <NGrid v-if="filteredMeetings.length > 0" :cols="4" :x-gap="16" :y-gap="16">
+          <NGi v-for="meeting in filteredMeetings" :key="meeting.id">
+            <NCard class="meeting-card" hoverable @click="openDetail(meeting.id)">
               <template #header>
                 <div class="card-title-row">
                   <span class="meeting-title">{{ meeting.title }}</span>
-                  <n-tag
-                    :type="MEETING_STATUS_MAP[meeting.status]?.color as any || 'default'"
-                    size="small"
-                  >
+                  <NTag :type="(MEETING_STATUS_MAP[meeting.status]?.color as any) || 'default'" size="small">
                     {{ getStatusLabel(meeting.status) }}
-                  </n-tag>
+                  </NTag>
                 </div>
               </template>
-              
+
               <div class="card-content">
                 <div class="info-row">
-                  <n-icon :component="LocationOutline" :size="14" aria-hidden="true" />
+                  <NIcon :component="LocationOutline" :size="14" aria-hidden="true" />
                   <span>{{ meeting.roomName || '-' }}</span>
                 </div>
                 <div class="info-row">
-                  <n-icon :component="TimeOutline" :size="14" aria-hidden="true" />
-                  <span>{{ dayjs(meeting.startTime).format('MM-DD HH:mm') }} - {{ dayjs(meeting.endTime).format('HH:mm') }}</span>
+                  <NIcon :component="TimeOutline" :size="14" aria-hidden="true" />
+                  <span>
+                    {{ dayjs(meeting.startTime).format('MM-DD HH:mm') }} - {{ dayjs(meeting.endTime).format('HH:mm') }}
+                  </span>
                 </div>
                 <div class="info-row">
-                  <n-icon :component="PersonOutline" :size="14" aria-hidden="true" />
+                  <NIcon :component="PersonOutline" :size="14" aria-hidden="true" />
                   <span>{{ meeting.hostUser?.name || '-' }}</span>
                 </div>
                 <div class="info-row">
-                  <n-icon :component="PeopleOutline" :size="14" aria-hidden="true" />
+                  <NIcon :component="PeopleOutline" :size="14" aria-hidden="true" />
                   <span>{{ meeting.participantIds?.length || 0 }}人</span>
                 </div>
               </div>
-              
+
               <template #footer>
                 <div class="card-footer">
-                  <n-space justify="end" size="small">
-                    <n-button size="tiny" quaternary @click.stop="openDetail(meeting.id)">查看</n-button>
-                    <n-button 
-                      v-if="meeting.status === 'scheduled'" 
-                      size="tiny" 
+                  <NSpace justify="end" size="small">
+                    <NButton size="tiny" quaternary @click.stop="openDetail(meeting.id)">查看</NButton>
+                    <NButton
+                      v-if="meeting.status === 'scheduled'"
+                      size="tiny"
                       type="error"
                       quaternary
                       @click.stop="handleCancel(meeting)"
                     >
                       取消
-                    </n-button>
-                  </n-space>
+                    </NButton>
+                  </NSpace>
                 </div>
               </template>
-            </n-card>
-          </n-gi>
-        </n-grid>
-        
-        <n-empty v-else-if="!loading" description="暂无会议数据" class="empty-state">
+            </NCard>
+          </NGi>
+        </NGrid>
+
+        <NEmpty v-else-if="!loading" description="暂无会议数据" class="empty-state">
           <template #extra>
-            <n-button type="primary" @click="handleAdd">新建会议</n-button>
+            <NButton type="primary" @click="handleAdd">新建会议</NButton>
           </template>
-        </n-empty>
+        </NEmpty>
       </div>
 
       <!-- 日历视图 -->
-      <div v-show="viewMode === 'calendar'" class="view-container flex-1 calendar-view">
-        <n-calendar
-          v-model:value="calendarDate"
-          @update:value="handleCalendarDateChange"
-        >
+      <div v-show="viewMode === 'calendar'" class="view-container calendar-view flex-1">
+        <NCalendar v-model:value="calendarDate" @update:value="handleCalendarDateChange">
           <template #date="{ date: calendarDateItem }">
             <div class="calendar-date-content">
               <div class="calendar-meetings-list">
                 <div
-                  v-for="meeting in meetingList.filter(m => 
-                    dayjs(m.startTime).isSame(dayjs(calendarDateItem), 'day')
-                  )"
+                  v-for="meeting in meetingList.filter(m => dayjs(m.startTime).isSame(dayjs(calendarDateItem), 'day'))"
                   :key="meeting.id"
                   class="calendar-meeting-item"
                   :style="{ borderLeftColor: getStatusColor(meeting.status) }"
@@ -961,12 +962,12 @@ onUnmounted(() => {
               </div>
             </div>
           </template>
-        </n-calendar>
+        </NCalendar>
       </div>
-    </n-card>
+    </NCard>
 
     <!-- 新建/编辑会议弹窗 -->
-    <meeting-add
+    <MeetingAdd
       v-if="showAddModal"
       v-model:show="showAddModal"
       :meeting-id="editingMeetingId"
@@ -976,7 +977,7 @@ onUnmounted(() => {
     />
 
     <!-- 会议详情弹窗 -->
-    <meeting-details
+    <MeetingDetails
       v-if="showDetailModal"
       v-model:show="showDetailModal"
       :meeting-id="currentMeeting?.id"
@@ -994,7 +995,7 @@ onUnmounted(() => {
     />
 
     <!-- 会议报名弹窗 -->
-    <meeting-signup
+    <MeetingSignup
       v-if="showSignupModal"
       v-model:show="showSignupModal"
       :meeting-id="currentMeeting?.id"
@@ -1002,7 +1003,7 @@ onUnmounted(() => {
     />
 
     <!-- 会议纪要弹窗 -->
-    <meeting-minutes
+    <MeetingMinutes
       v-if="showMinutesModal"
       v-model:show="showMinutesModal"
       :meeting-id="currentMeeting?.id"
@@ -1010,7 +1011,7 @@ onUnmounted(() => {
     />
 
     <!-- 会议纪要详情弹窗 -->
-    <meeting-minutes-details
+    <MeetingMinutesDetails
       v-if="showMinutesDetailModal"
       v-model:show="showMinutesDetailModal"
       :meeting-id="currentMeeting?.id"
@@ -1018,21 +1019,13 @@ onUnmounted(() => {
     />
 
     <!-- 会议分享弹窗 -->
-    <meeting-share
-      v-if="showShareModal"
-      v-model:show="showShareModal"
-      :meeting-id="currentMeeting?.id"
-    />
+    <MeetingShare v-if="showShareModal" v-model:show="showShareModal" :meeting-id="currentMeeting?.id" />
 
     <!-- 会议日志抽屉 -->
-    <meeting-log
-      v-if="showLogDrawer"
-      v-model:show="showLogDrawer"
-      :meeting-id="currentMeeting?.id"
-    />
+    <MeetingLog v-if="showLogDrawer" v-model:show="showLogDrawer" :meeting-id="currentMeeting?.id" />
 
     <!-- 会议室占用查询弹窗 -->
-    <n-modal
+    <NModal
       v-model:show="showRoomOccupyModal"
       preset="card"
       :title="(occupyingRoom?.name || '会议室') + ' - 占用情况'"
@@ -1041,26 +1034,19 @@ onUnmounted(() => {
       size="huge"
       :segmented="{ content: true, footer: true }"
     >
-      <MeetingRoomOccupy
-        v-if="showRoomOccupyModal"
-        :room-id="occupyingRoom?.id || null"
-        :show-sider="false"
-      />
+      <MeetingRoomOccupy v-if="showRoomOccupyModal" :room-id="occupyingRoom?.id || null" :show-sider="false" />
       <template #footer>
-        <n-space justify="end">
-          <n-button @click="handleCloseRoomOccupy">关闭</n-button>
-        </n-space>
+        <NSpace justify="end">
+          <NButton @click="handleCloseRoomOccupy">关闭</NButton>
+        </NSpace>
       </template>
-    </n-modal>
+    </NModal>
 
     <!-- 会议室详情弹窗 -->
-    <MeetingRoomInfo
-      v-if="showRoomInfoModal"
-      v-model:show="showRoomInfoModal"
-      :room="currentRoom"
-    />
+    <MeetingRoomInfo v-if="showRoomInfoModal" v-model:show="showRoomInfoModal" :room="currentRoom" />
   </div>
 </template>
+
 <style scoped>
 /* 容器样式 */
 .oa-meeting-container {
@@ -1075,7 +1061,13 @@ onUnmounted(() => {
 
 .stat-card {
   cursor: pointer;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .stat-card:hover {
@@ -1159,7 +1151,13 @@ onUnmounted(() => {
 /* 会议卡片 */
 .meeting-card {
   cursor: pointer;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .meeting-card:hover {
@@ -1274,4 +1272,3 @@ onUnmounted(() => {
   background: var(--hover-bg-color) !important;
 }
 </style>
-

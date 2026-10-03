@@ -2,10 +2,9 @@
  * 缓存监控 API 测试
  * @description 测试 modules/monitor/cache.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import { fetchGetMonitorCacheInfo } from '@/service/api/monitor/cache';
 
 const BASE_URL = '/api';
@@ -69,9 +68,7 @@ describe('fetchGetMonitorCacheInfo - 获取缓存监控信息', () => {
       size: 250,
       keys: 5000,
       memory: '50MB',
-      pools: [
-        { id: 'local', name: '本地缓存', size: 500, avgTtl: 300 }
-      ]
+      pools: [{ id: 'local', name: '本地缓存', size: 500, avgTtl: 300 }]
     };
     mock.onGet(`${BASE_URL}/monitor/cache`).reply(200, mockData);
 

@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core';
 
+withDefaults(defineProps<Props>(), {
+  defaultExpanded: false,
+  siderTitle: undefined
+});
+
 defineOptions({
   name: 'TableSiderLayout'
 });
@@ -9,11 +14,6 @@ interface Props {
   defaultExpanded?: boolean;
   siderTitle?: string;
 }
-
-withDefaults(defineProps<Props>(), {
-  defaultExpanded: false,
-  siderTitle: undefined
-});
 
 const time = new Date().getTime();
 const breakpoints = useBreakpoints(breakpointsTailwind);

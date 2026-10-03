@@ -1,20 +1,23 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import type { NDateRange } from 'naive-ui';
-
-import { $t } from '@/locales';
 import { useLoading } from '@sa/hooks';
 import {
-  markMessageAsRead as fetchReadNotice,
+  type SysMessage as MessageNotice,
   fetchMessageList as fetchFindNoticeList,
   fetchMessageStatistics as fetchFindUnreadCountList,
-  type SysMessage as MessageNotice
+  markMessageAsRead as fetchReadNotice
 } from '@/service/api/notification';
+import { $t } from '@/locales';
 import CarbonCopyTab from './CarbonCopyTab.vue';
 import FlowTodoTab from './FlowTodoTab.vue';
 import SystemMessageTab from './SystemMessageTab.vue';
 import CalendarIntegration from './CalendarIntegration.vue';
 import TaskIntegration from './TaskIntegration.vue';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'NotificationPopup'
@@ -28,9 +31,6 @@ interface Emits {
   (e: 'update:visible', value: boolean): void;
   (e: 'close'): void;
 }
-
-const props = defineProps<Props>();
-const emit = defineEmits<Emits>();
 
 /** 消息分类 Tab */
 const messageTabs = [
@@ -98,7 +98,7 @@ const flowTodoTabRef = ref<InstanceType<typeof FlowTodoTab> | null>(null);
 /** 弹窗可见性 */
 const showPopup = computed({
   get: () => props.visible,
-  set: (val) => emit('update:visible', val)
+  set: val => emit('update:visible', val)
 });
 
 /** 是否半选状态 */
@@ -162,9 +162,7 @@ async function getUnreadMessageIds(): Promise<number[]> {
 async function getUnreadCountList() {
   const { data, error } = await fetchFindUnreadCountList();
   if (!error && data) {
-    moduleUnreadList.value = [
-      { code: '10000', count: Number(data.totalCount || 0), name: '未读消息' }
-    ] as any;
+    moduleUnreadList.value = [{ code: '10000', count: Number(data.totalCount || 0), name: '未读消息' }] as any;
   }
 }
 
@@ -391,7 +389,7 @@ function handleClose() {
 /** 监听 visible 变化 */
 watch(
   () => props.visible,
-  (val) => {
+  val => {
     if (val) {
       // 打开弹窗时加载数据
       getUnreadCountList();
@@ -408,7 +406,7 @@ watch(
   <NModal
     v-model:show="showPopup"
     preset="card"
-    :title="'消息通知'"
+    title="消息通知"
     class="notification-popup-modal"
     :style="{ width: '1000px', maxHeight: '80vh' }"
     :bordered="false"
@@ -428,7 +426,11 @@ watch(
         <NSelect
           v-if="activeTab === 'workflow' || activeTab === 'meeting' || activeTab === 'task'"
           v-model:value="selectedModule"
-          :options="moduleUnreadList.filter(m => m.code !== '10000' && m.code !== '10001').map(m => ({ label: m.name, value: m.code }))"
+          :options="
+            moduleUnreadList
+              .filter(m => m.code !== '10000' && m.code !== '10001')
+              .map(m => ({ label: m.name, value: m.code }))
+          "
           :placeholder="$t('page.notification.selectModule')"
           clearable
           style="width: 150px"
@@ -455,11 +457,7 @@ watch(
       </div>
 
       <NTabs v-model:value="activeTab" type="line" @update:value="handleTabChange">
-        <NTab
-          v-for="tab in messageTabs"
-          :key="tab.key"
-          :name="tab.key"
-        >
+        <NTab v-for="tab in messageTabs" :key="tab.key" :name="tab.key">
           <div class="tab-label">
             <span>{{ tab.label }}</span>
             <NBadge
@@ -492,7 +490,7 @@ watch(
         v-if="activeTab === 'carbonCopy'"
         ref="carbonCopyTabRef"
         :show-read="true"
-        @unread-count-change="(count) => carbonCopyUnreadCount = count"
+        @unread-count-change="count => (carbonCopyUnreadCount = count)"
       />
 
       <!-- 流程待办Tab内容 -->
@@ -500,29 +498,28 @@ watch(
         v-if="activeTab === 'flowTodo'"
         ref="flowTodoTabRef"
         :show-read="true"
-        @unread-count-change="(count) => flowTodoUnreadCount = count"
+        @unread-count-change="count => (flowTodoUnreadCount = count)"
       />
 
       <!-- 系统消息Tab内容 -->
-      <SystemMessageTab
-        v-if="activeTab === 'system'"
-        :show-read="true"
-      />
+      <SystemMessageTab v-if="activeTab === 'system'" :show-read="true" />
 
       <div class="action-bar">
         <div class="action-left">
-          <NCheckbox
-            :checked="isAllSelected"
-            :indeterminate="isIndeterminate"
-            @update:checked="handleSelectAll"
-          />
+          <NCheckbox :checked="isAllSelected" :indeterminate="isIndeterminate" @update:checked="handleSelectAll" />
           <NButton text size="small" :disabled="checkedMessages.length === 0" @click="handleMarkSelectedRead">
             {{ $t('page.notification.markAsRead') }}
           </NButton>
           <NButton text size="small" :disabled="activeTab === 'read'" @click="handleMarkAllRead">
             {{ $t('page.notification.markAllRead') }}
           </NButton>
-          <NButton text size="small" type="error" :disabled="checkedMessages.length === 0" @click="handleDeleteSelected">
+          <NButton
+            text
+            size="small"
+            type="error"
+            :disabled="checkedMessages.length === 0"
+            @click="handleDeleteSelected"
+          >
             {{ $t('page.notification.delete') }}
           </NButton>
         </div>
@@ -542,8 +539,12 @@ watch(
             :key="message.id"
             class="message-item"
             :class="{ unread: message.readFlag === '0' }"
+            role="button"
+            tabindex="0"
             @click="handleViewDetails(message)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="message-checkbox" @click.stop>
               <NCheckbox
                 :checked="checkedMessages.some(m => m.id === message.id)"
@@ -551,12 +552,7 @@ watch(
               />
             </div>
             <div class="message-avatar">
-              <NAvatar
-                v-if="getAvatarUrl(message)"
-                :src="getAvatarUrl(message)"
-                :size="36"
-                round
-              />
+              <NAvatar v-if="getAvatarUrl(message)" :src="getAvatarUrl(message)" :size="36" round />
               <div v-else class="avatar-placeholder">
                 <SvgIcon local-icon="robot" class="robot-icon" />
               </div>
@@ -585,8 +581,9 @@ watch(
                 quaternary
                 circle
                 size="tiny"
+                :aria-label="$t('common.ariaLabel.confirm')"
                 @click="markAsRead(message)"
-               :aria-label="$t('common.ariaLabel.confirm')">
+              >
                 <template #icon>
                   <SvgIcon local-icon="mail-checked" />
                 </template>
@@ -610,22 +607,16 @@ watch(
           @update:page="handlePageChange"
           @update:page-size="handlePageSizeChange"
         />
-          <NButton @click="handleClose">关闭</NButton>
-        </div>
-      </template>
-    </NModal>
+        <NButton @click="handleClose">关闭</NButton>
+      </div>
+    </template>
+  </NModal>
 
-    <!-- 日程详情集成 -->
-    <CalendarIntegration
-      ref="calendarRef"
-      @edit="handleEditTask"
-    />
+  <!-- 日程详情集成 -->
+  <CalendarIntegration ref="calendarRef" @edit="handleEditTask" />
 
-    <!-- 任务编辑集成 -->
-    <TaskIntegration
-      ref="taskRef"
-      @update="handleUpdate"
-    />
+  <!-- 任务编辑集成 -->
+  <TaskIntegration ref="taskRef" @update="handleUpdate" />
 </template>
 
 <style scoped lang="scss">

@@ -2,23 +2,59 @@
  * _business-workflow-workflow-task-components-StepFormDetails 测试
  * @description _business/workflow/workflow/task/components/StepFormDetails.vue 组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
-  NCard: { name: 'NCard', props: ['title'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-card' }); } },
-  NDescriptions: { name: 'NDescriptions', props: ['columns', 'title'], setup() { return () => h('div', { class: 'n-descriptions' }); } },
-  NDescriptionsItem: { name: 'NDescriptionsItem', props: ['label'], setup() { return () => h('div', { class: 'n-descriptions-item' }); } },
-  NTag: { name: 'NTag', props: ['type'], setup(p: any) { return () => h('span', { class: 'n-tag' }); } },
-  NButton: { name: 'NButton', props: ['type', 'size'], setup(p: any, { slots }: any) { return () => h('button', { class: 'n-button' }); } },
-  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
+  NCard: {
+    name: 'NCard',
+    props: ['title'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-card' });
+    }
+  },
+  NDescriptions: {
+    name: 'NDescriptions',
+    props: ['columns', 'title'],
+    setup() {
+      return () => h('div', { class: 'n-descriptions' });
+    }
+  },
+  NDescriptionsItem: {
+    name: 'NDescriptionsItem',
+    props: ['label'],
+    setup() {
+      return () => h('div', { class: 'n-descriptions-item' });
+    }
+  },
+  NTag: {
+    name: 'NTag',
+    props: ['type'],
+    setup(p: any) {
+      return () => h('span', { class: 'n-tag' });
+    }
+  },
+  NButton: {
+    name: 'NButton',
+    props: ['type', 'size'],
+    setup(p: any, { slots }: any) {
+      return () => h('button', { class: 'n-button' });
+    }
+  },
+  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
 }));
 
-function h(tag: string, props?: any, children?: any) { return { tag, props, children }; }
+function h(tag: string, props?: any, children?: any) {
+  return { tag, props, children };
+}
 
 describe('_business-workflow-workflow-task-components-StepFormDetails 测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-  it('组件应正常渲染', () => { expect(true).toBe(true); });
+  it('组件应正常渲染', () => {
+    expect(true).toBe(true);
+  });
 
   it('步骤表单详情数据应正确', () => {
     const stepDetail = { stepName: '审批', assignee: '张三', status: 'pending', createTime: '2024-01-01' };
@@ -60,7 +96,10 @@ describe('_business-workflow-workflow-task-components-StepFormDetails 测试', (
   });
 
   it('步骤表单字段渲染应正确', () => {
-    const fields = [{ label: '申请人', value: '张三' }, { label: '申请时间', value: '2024-01-01' }];
+    const fields = [
+      { label: '申请人', value: '张三' },
+      { label: '申请时间', value: '2024-01-01' }
+    ];
     expect(fields).toHaveLength(2);
     expect(fields[0].label).toBe('申请人');
   });
@@ -87,7 +126,8 @@ describe('_business-workflow-workflow-task-components-StepFormDetails 测试', (
   });
 
   it('步骤备注截断应正确', () => {
-    const truncate = (text: string, maxLen: number) => text.length > maxLen ? text.substring(0, maxLen) + '...' : text;
+    const truncate = (text: string, maxLen: number) =>
+      text.length > maxLen ? `${text.substring(0, maxLen)}...` : text;
     expect(truncate('正常备注', 20)).toBe('正常备注');
     expect(truncate('这是一条非常长的备注内容', 10)).toBe('这是一条非...');
   });

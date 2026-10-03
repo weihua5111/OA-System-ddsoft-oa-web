@@ -1,92 +1,125 @@
-﻿<template>
+<script lang="ts" setup>
+import type { PropType } from 'vue';
+import { computed } from 'vue';
+import { storeToRefs } from 'pinia';
+import type { Object as FabricObject, Group } from 'fabric';
+import type { TextboxElement } from '@/views/design/types/canvas';
+import { CanvasElement } from '@/views/design/types/canvas';
+import { ElementNames } from '@/views/design/types/elements';
+import { WorkSpaceDrawType } from '@/views/design/configs/canvas';
+import { useMainStore } from '@/views/design/store';
+import useHandleElement from '@/views/design/hooks/useHandleElement';
+
+const props = defineProps({
+  element: {
+    type: Object as PropType<FabricObject>,
+    required: true
+  },
+  index: {
+    type: Number,
+    required: true
+  }
+});
+
+const {
+  selectElement,
+  visibleElement,
+  lockElement,
+  deleteElement,
+  showElement,
+  mouseoverElement,
+  mouseleaveElement,
+  checkElement
+} = useHandleElement();
+
+// //console.log('props:', props.element, 'id:', props.element.id, 'layerName:', props.element.layer)
+const mainStore = useMainStore();
+const { canvasObject } = storeToRefs(mainStore);
+
+const handleElement = computed(() => canvasObject.value as FabricObject);
+</script>
+
+<template>
   <div class="layer-content">
-    <div 
-      class="element-content" 
-      :class="handleElement && handleElement.id === element.id ? 'layer-active' : ''" 
+    <div
+      class="element-content"
+      :class="handleElement && handleElement.id === element.id ? 'layer-active' : ''"
+      :style="{ marginLeft: `${props.index * 10}px` }"
+      role="button"
+      tabindex="0"
       @click.stop="selectElement(element.id)"
       @mousemove.stop="mouseoverElement(element.id)"
       @mouseleave.stop="mouseleaveElement(element.id)"
-      :style="{ marginLeft: `${props.index * 10}px` }"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+      @keydown.enter.prevent="$event.currentTarget?.click()"
+      @keydown.space.prevent="$event.currentTarget?.click()"
+    >
       <div class="element-info">
         <div v-if="element.type.toLowerCase() === ElementNames.GROUP">
-          <el-tooltip placement="top" :hide-after="0" :content="(element as Group).isShow ? '收起' : '展开'">
-            <IconExpandDownOne v-if="(element as Group).isShow" class="common-icon" @click.stop="showElement(element.id)"/>
-            <IconFoldUpOne v-else class="common-icon" @click.stop="showElement(element.id)"/>
-          </el-tooltip>
+          <ElTooltip placement="top" :hide-after="0" :content="(element as Group).isShow ? '收起' : '展开'">
+            <IconExpandDownOne
+              v-if="(element as Group).isShow"
+              class="common-icon"
+              @click.stop="showElement(element.id)"
+            />
+            <IconFoldUpOne v-else class="common-icon" @click.stop="showElement(element.id)" />
+          </ElTooltip>
         </div>
-        <el-tooltip placement="top" :hide-after="0" content="拖拽" v-else>
-          <IconApplicationMenu class="common-icon"/>
-        </el-tooltip>
+        <ElTooltip v-else placement="top" :hide-after="0" content="拖拽">
+          <IconApplicationMenu class="common-icon" />
+        </ElTooltip>
         <div class="element-type">{{ element.type }}</div>
-        <div class="element-text" v-if="element.type === ElementNames.TEXTBOX || element.type === ElementNames.TEXT">{{ (element as TextboxElement).text }}</div>
-        <div class="element-layer" v-if="element.layer">{{ element.layer }}</div>
+        <div v-if="element.type === ElementNames.TEXTBOX || element.type === ElementNames.TEXT" class="element-text">
+          {{ (element as TextboxElement).text }}
+        </div>
+        <div v-if="element.layer" class="element-layer">{{ element.layer }}</div>
       </div>
-      
+
       <div class="element-handler">
-        <el-tooltip placement="top" :hide-after="0" :content="element.visible ? '隐藏' : '显示'">
-          <IconPreviewOpen class="common-icon" v-if="element.visible" @click.stop="visibleElement(element.id, false)"/>
-          <IconPreviewClose class="common-icon" v-else @click.stop="visibleElement(element.id, true)"/>
-        </el-tooltip>
+        <ElTooltip placement="top" :hide-after="0" :content="element.visible ? '隐藏' : '显示'">
+          <IconPreviewOpen v-if="element.visible" class="common-icon" @click.stop="visibleElement(element.id, false)" />
+          <IconPreviewClose v-else class="common-icon" @click.stop="visibleElement(element.id, true)" />
+        </ElTooltip>
         <!-- 20260327-陈伟华-工作区（WorkSpaceDrawType）不提供解锁功能：仅允许永久锁定，由产品规格决定 -->
         <template v-if="element.id !== WorkSpaceDrawType">
-          <el-tooltip placement="top" :hide-after="0" :content="element.lockMovementX && element.lockMovementY ? '解锁' : '锁定'">
-            <IconLock class="common-icon" v-if="element.lockMovementX && element.lockMovementY" @click.stop="lockElement(element.id, false)"/>
-            <IconUnlock class="common-icon" v-else @click.stop="lockElement(element.id, true)"/>
-          </el-tooltip>
+          <ElTooltip
+            placement="top"
+            :hide-after="0"
+            :content="element.lockMovementX && element.lockMovementY ? '解锁' : '锁定'"
+          >
+            <IconLock
+              v-if="element.lockMovementX && element.lockMovementY"
+              class="common-icon"
+              @click.stop="lockElement(element.id, false)"
+            />
+            <IconUnlock v-else class="common-icon" @click.stop="lockElement(element.id, true)" />
+          </ElTooltip>
         </template>
-        <el-tooltip placement="top" :hide-after="0" content="删除">
-          <IconDelete class="common-icon" @click.stop="deleteElement(element.id)"/>
-        </el-tooltip>
-        <div v-if="element.type.toLowerCase() === ElementNames.TEXTBOX || element.type.toLowerCase() === ElementNames.ITEXT">
-          <el-tooltip placement="top" :hide-after="0" :content="(element as TextboxElement).editable ? '可编辑文字' : '不可编辑文字'">
-            <IconCheckOne class="common-icon" v-if="(element as TextboxElement).editable" @click.stop="checkElement(element.id)"/>
-            <IconRound class="common-icon" v-else  @click.stop="checkElement(element.id)"/>
-          </el-tooltip>
+        <ElTooltip placement="top" :hide-after="0" content="删除">
+          <IconDelete class="common-icon" @click.stop="deleteElement(element.id)" />
+        </ElTooltip>
+        <div
+          v-if="
+            element.type.toLowerCase() === ElementNames.TEXTBOX || element.type.toLowerCase() === ElementNames.ITEXT
+          "
+        >
+          <ElTooltip
+            placement="top"
+            :hide-after="0"
+            :content="(element as TextboxElement).editable ? '可编辑文字' : '不可编辑文字'"
+          >
+            <IconCheckOne
+              v-if="(element as TextboxElement).editable"
+              class="common-icon"
+              @click.stop="checkElement(element.id)"
+            />
+            <IconRound v-else class="common-icon" @click.stop="checkElement(element.id)" />
+          </ElTooltip>
         </div>
       </div>
     </div>
   </div>
 </template>
 
-<script lang="ts" setup>
-import { computed, PropType } from 'vue'
-import { CanvasElement, TextboxElement } from '@/views/design/types/canvas'
-import { ElementNames } from '@/views/design/types/elements'
-import { WorkSpaceDrawType } from '@/views/design/configs/canvas'
-
-import { useMainStore } from '@/views/design/store'
-import { storeToRefs } from 'pinia'
-import useHandleElement from "@/views/design/hooks/useHandleElement"
-import { Group, Object as FabricObject } from 'fabric'
-
-const { 
-  selectElement, 
-  visibleElement, 
-  lockElement, 
-  deleteElement, 
-  showElement, 
-  mouseoverElement, 
-  mouseleaveElement,
-  checkElement,
-} = useHandleElement()
-
-const props = defineProps({
-  element: {
-    type: Object as PropType<FabricObject>,
-    required: true,
-  },
-  index: {
-    type: Number,
-    required: true,
-  }
-})
-// //console.log('props:', props.element, 'id:', props.element.id, 'layerName:', props.element.layer)
-const mainStore = useMainStore()
-const { canvasObject } = storeToRefs(mainStore)
-
-const handleElement = computed(() => canvasObject.value as FabricObject)
-</script>
 <style lang="scss" scoped>
 .layout-search {
   margin: 0 auto;
@@ -139,11 +172,11 @@ const handleElement = computed(() => canvasObject.value as FabricObject)
   width: 80px;
   font-size: 12px;
   overflow: hidden;
-  text-overflow:ellipsis;
+  text-overflow: ellipsis;
   white-space: nowrap;
   &:hover {
-    text-overflow:inherit; 
-    overflow: visible; 
+    text-overflow: inherit;
+    overflow: visible;
     white-space: pre-line;
   }
 }

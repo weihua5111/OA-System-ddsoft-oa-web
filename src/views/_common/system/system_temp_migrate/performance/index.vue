@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 性能监控主页 - Performance Monitor
  *
@@ -12,21 +12,30 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI
  */
-import { defineOptions, ref, onMounted, onUnmounted } from 'vue';
-import { NCard, NTabs, NTabPane, NSwitch, NSelect, NInputNumber, NSpace, NButton, NDataTable, NTag, NForm, NFormItem, NEmpty, useMessage } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
+import { defineOptions, onMounted, onUnmounted, ref } from 'vue';
 import {
-  RefreshOutline,
-  AnalyticsOutline
-} from '@vicons/ionicons5';;;
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NInputNumber,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import { AnalyticsOutline, RefreshOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 import SystemMonitor from './components/SystemMonitor.vue';
 import ActuatorMonitor from './components/ActuatorMonitor.vue';
 import SystemCompare from './components/SystemCompare.vue';
-import type { SystemPerformanceData, OperationLog } from './api';
+import type { OperationLog, SystemPerformanceData } from './api';
 
 defineOptions({ name: 'PerformanceMonitor' });
 
@@ -59,8 +68,11 @@ const intervalOptions = [
 
 // 日志列表
 const logColumns: DataTableColumns<OperationLog> = [
-  { title: '时间', key: 'time', width: 180,
-    render: (row) => {
+  {
+    title: '时间',
+    key: 'time',
+    width: 180,
+    render: row => {
       const date = new Date(row.time);
       return date.toLocaleString(getLocale());
     }
@@ -68,8 +80,11 @@ const logColumns: DataTableColumns<OperationLog> = [
   { title: '系统', key: 'system', width: 100 },
   { title: '操作', key: 'operation' },
   { title: '结果', key: 'result' },
-  { title: '状态', key: 'status', width: 80,
-    render: (row) => {
+  {
+    title: '状态',
+    key: 'status',
+    width: 80,
+    render: row => {
       const colorMap: Record<string, string> = {
         success: 'success',
         error: 'error',
@@ -80,7 +95,11 @@ const logColumns: DataTableColumns<OperationLog> = [
         error: '失败',
         warning: '警告'
       };
-      return h(NTag, { type: colorMap[row.status] || 'default', size: 'small' }, { default: () => textMap[row.status] || row.status });
+      return h(
+        NTag,
+        { type: colorMap[row.status] || 'default', size: 'small' },
+        { default: () => textMap[row.status] || row.status }
+      );
     }
   }
 ];
@@ -104,8 +123,9 @@ async function loadSystemData() {
         activeUsage: 0
       }
     };
-    (flowsvcData.value.data as any).activeUsage =
-      Math.round(((flowsvcData.value.data as any).active / (flowsvcData.value.data as any).max) * 100);
+    (flowsvcData.value.data as any).activeUsage = Math.round(
+      ((flowsvcData.value.data as any).active / (flowsvcData.value.data as any).max) * 100
+    );
 
     // 模拟获取srjeeping数据
     srjeepingData.value = {
@@ -174,12 +194,7 @@ async function checkAndOptimize() {
   if (flowsvcData.value) {
     const usage = (flowsvcData.value.data as any).activeUsage || 0;
     if (usage >= poolThreshold.value) {
-      addLog(
-        'flowsvc',
-        '自动优化触发',
-        `连接池使用率${usage}%，超过阈值${poolThreshold.value}%`,
-        'warning'
-      );
+      addLog('flowsvc', '自动优化触发', `连接池使用率${usage}%，超过阈值${poolThreshold.value}%`, 'warning');
     }
   }
 
@@ -187,12 +202,7 @@ async function checkAndOptimize() {
     const data = srjeepingData.value.data as any;
     const usage = data.MaxActive > 0 ? Math.round((data.ActiveCount / data.MaxActive) * 100) : 0;
     if (usage >= poolThreshold.value) {
-      addLog(
-        'srjeeping',
-        '自动优化触发',
-        `连接池使用率${usage}%，超过阈值${poolThreshold.value}%`,
-        'warning'
-      );
+      addLog('srjeeping', '自动优化触发', `连接池使用率${usage}%，超过阈值${poolThreshold.value}%`, 'warning');
     }
   }
 
@@ -219,11 +229,14 @@ function addLog(system: string, operation: string, result: string, status: 'succ
 
 // 保存配置
 function saveConfig() {
-  localStorage.setItem('performanceOptimizeConfig', JSON.stringify({
-    enabled: autoOptimize.value,
-    interval: checkInterval.value,
-    threshold: poolThreshold.value
-  }));
+  localStorage.setItem(
+    'performanceOptimizeConfig',
+    JSON.stringify({
+      enabled: autoOptimize.value,
+      interval: checkInterval.value,
+      threshold: poolThreshold.value
+    })
+  );
 }
 
 // 加载配置
@@ -269,7 +282,7 @@ onUnmounted(() => {
             <span class="header-title">系统性能监控与优化管理</span>
           </div>
           <NSpace>
-            <NButton type="primary" @click="handleRefresh" :loading="loading">
+            <NButton type="primary" :loading="loading" @click="handleRefresh">
               <template #icon>
                 <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
               </template>
@@ -282,25 +295,15 @@ onUnmounted(() => {
       <!-- 系统选择标签页 -->
       <NTabs v-model:value="activeTab" type="line" @update:value="handleTabChange">
         <NTabPane name="flowsvc" tab="流程服务平台系统 (flowsvc - HikariCP)">
-          <ActuatorMonitor
-            :api-base-url="'/flowhost'"
-            @refresh="loadSystemData"
-          />
+          <ActuatorMonitor api-base-url="/flowhost" @refresh="loadSystemData" />
         </NTabPane>
 
         <NTabPane name="srjeeping" tab="OA主系统 (srjeeping - Druid)">
-          <SystemMonitor
-            :api-base-url="'/api'"
-            @refresh="loadSystemData"
-          />
+          <SystemMonitor api-base-url="/api" @refresh="loadSystemData" />
         </NTabPane>
 
         <NTabPane name="compare" tab="对比分析">
-          <SystemCompare
-            :flowsvc-data="flowsvcData"
-            :srjeeping-data="srjeepingData"
-            :loading="loading"
-          />
+          <SystemCompare :flowsvc-data="flowsvcData" :srjeeping-data="srjeepingData" :loading="loading" />
         </NTabPane>
       </NTabs>
     </NCard>
@@ -336,18 +339,14 @@ onUnmounted(() => {
       </NForm>
 
       <div class="optimize-tip">
-        <NTag type="info" size="small">
-          提示: 当连接池使用率超过阈值时，系统将自动执行优化操作
-        </NTag>
+        <NTag type="info" size="small">提示: 当连接池使用率超过阈值时，系统将自动执行优化操作</NTag>
       </div>
     </NCard>
 
     <!-- 操作日志 -->
     <NCard title="操作日志" :bordered="false">
       <template #header-extra>
-        <NTag type="default" size="small">
-          共 {{ operationLogs.length }} 条记录
-        </NTag>
+        <NTag type="default" size="small">共 {{ operationLogs.length }} 条记录</NTag>
       </template>
 
       <NDataTable

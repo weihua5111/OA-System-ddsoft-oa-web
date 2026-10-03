@@ -1,244 +1,3 @@
-<template>
-  <div class="target-chart-container" v-if="autoHeightFlag">
-    <n-spin :show="spinning">
-      <!-- 头部信息卡片 -->
-      <n-card
-        :bordered="false"
-        :content-style="{ padding: '11px 30px' }"
-        style="border-radius: 12px; margin-bottom: 16px"
-        v-if="switchAll === 1"
-      >
-        <n-form inline>
-          <n-grid :cols="24" :x-gap="16">
-            <n-gi :span="4">
-              <div class="form-title">
-                <span style="font-size: 18px; font-weight: 700; color: #333333; line-height: 38px">
-                  {{ chartObj.formName }}
-                </span>
-                <n-tooltip trigger="hover" v-if="chartObj.introduce" placement="right">
-                  <template #trigger>
-                    <n-icon size="14" style="cursor: pointer; margin-left: 10px" aria-hidden="true">
-                      <Icon icon="ion:-info-circle-outline" aria-hidden="true" />
-                    </n-icon>
-                  </template>
-                  <div v-html="chartObj.introduce"></div>
-                </n-tooltip>
-                <n-icon
-                  :color="ifFollowWithInterest ? 'red' : ''"
-                  size="14"
-                  style="cursor: pointer; margin-left: 10px"
-                  @click="handleLike"
-                 aria-hidden="true">
-                  <component :is="ifFollowWithInterest ? Heart : HeartOutline" />
-                </n-icon>
-              </div>
-            </n-gi>
-            <n-gi :span="20">
-              <div class="header-form-items">
-                <n-form-item label="选择用户">
-                  <n-input
-                    v-model:value="userName"
-                    placeholder="选择用户"
-                    readonly
-                    style="width: 200px"
-                    @click="getUser"
-                  />
-                </n-form-item>
-                <n-form-item label="部门">
-                  <n-tree-select
-                    v-model:value="searchForm.paramDeptId"
-                    :options="companyList"
-                    placeholder="选择部门"
-                    style="width: 200px; margin-right: 15px"
-                    clearable
-                    show-path
-                    @update:value="handleChangeCompanyId"
-                  />
-                </n-form-item>
-                <n-form-item label="统计时间">
-                  <n-date-picker
-                    v-model:value="contrachDate"
-                    type="daterange"
-                    clearable
-                    @update:value="onChangeDate"
-                  />
-                </n-form-item>
-                <n-form-item label="" v-if="isShowExportFlag">
-                  <n-button text type="primary" @click="exportDetail">导出明细</n-button>
-                </n-form-item>
-              </div>
-            </n-gi>
-          </n-grid>
-        </n-form>
-      </n-card>
-
-      <!-- 图表区域 -->
-      <div v-if="!spinning">
-        <n-grid :cols="24" :x-gap="16">
-          <!-- 指标值 -->
-          <n-gi :span="8" v-if="showValueType.length > 0" style="margin-bottom: 16px">
-            <chart1
-              :one-field-data="oneFieldData"
-              :chart-obj="chartObj"
-              :show-value-type="showValueType"
-              :tags="tags"
-            />
-          </n-gi>
-
-          <!-- 监控预警 -->
-          <n-gi :span="8" v-if="chartObj.dashboardDataValue" style="margin-bottom: 16px">
-            <chart2 :chart-obj="chartObj" :warning-field-value="warningFieldValue" />
-          </n-gi>
-
-          <!-- 风险提示 -->
-          <n-gi :span="8" v-if="chartObj.riskWarning" style="margin-bottom: 16px">
-            <div class="chart-header">
-              <span class="header-title">风险提示</span>
-              <span class="header-right" @click="getHistoryList" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">历史提示</span>
-            </div>
-            <div class="chart-content">
-              {{ chartObj.riskWarning }}
-            </div>
-          </n-gi>
-
-          <!-- 关联数据分析 -->
-          <n-gi :span="8" v-if="associationData.length > 0" style="margin-bottom: 16px">
-            <chart5 :association-data="associationData" :chart-obj="chartObj" />
-          </n-gi>
-
-          <!-- 单位分析 -->
-          <n-gi :span="8" v-if="chartObj.composeUnit == 1" style="margin-bottom: 16px">
-            <div class="chart-header">
-              <span class="header-title">单位分析</span>
-              <n-tooltip trigger="hover" v-if="chartObj.unitPrompt">
-                <template #trigger>
-                  <n-icon size="14" aria-hidden="true">
-                    <Icon icon="ion:-info-circle-outline" aria-hidden="true" />
-                  </n-icon>
-                </template>
-                {{ chartObj.unitPrompt }}
-              </n-tooltip>
-            </div>
-            <div class="chart-unitAnalysis">
-              <div v-for="(item, index) in unitAnalysisData" :key="index" class="chart-item">
-                <n-grid :cols="24" :x-gap="8">
-                  <n-gi :span="6">
-                    <div class="chart-num" style="overflow: hidden; white-space: nowrap">
-                      {{ item.department }}
-                    </div>
-                  </n-gi>
-                  <n-gi :span="6">
-                    <div class="unitAnalysis-num">
-                      <span>申请:</span> <span>{{ item.applyForNum }}</span>
-                    </div>
-                  </n-gi>
-                  <n-gi :span="6">
-                    <div class="unitAnalysis-num">
-                      <span>办理：</span> <span>{{ item.dealNum }}</span>
-                    </div>
-                  </n-gi>
-                  <n-gi :span="6">
-                    <div class="unitAnalysis-num">
-                      <span>效率排名：</span> <span>{{ index }}</span>
-                    </div>
-                  </n-gi>
-                </n-grid>
-              </div>
-            </div>
-          </n-gi>
-
-          <!-- 个人分析 -->
-          <n-gi :span="8" v-if="chartObj.personalAnalysis == 1" style="margin-bottom: 16px">
-            <div class="chart-header">
-              <span class="header-title">个人分析</span>
-              <n-tooltip trigger="hover" v-if="chartObj.personPrompt">
-                <template #trigger>
-                  <n-icon size="14" aria-hidden="true">
-                    <Icon icon="ion:-info-circle-outline" aria-hidden="true" />
-                  </n-icon>
-                </template>
-                {{ chartObj.personPrompt }}
-              </n-tooltip>
-            </div>
-            <div class="chart-unitAnalysis">
-              <div v-for="(item, index) in personnelEfficiencyData" :key="index" class="chart-item">
-                <n-grid :cols="24" :x-gap="8">
-                  <n-gi :span="6">
-                    <n-popover trigger="hover" placement="bottom">
-                      <template #trigger>
-                        <n-avatar
-                          :size="16"
-                          :src="'/api' + item.photo"
-                          @error="onAvatarError"
-                          style="cursor: pointer"
-                        />
-                      </template>
-                      <user-info-card :user-id="item.userId" />
-                    </n-popover>
-                    <span style="margin-left: 10px; position: relative; top: 2px">{{ item.username }}</span>
-                  </n-gi>
-                  <n-gi :span="10">
-                    <div class="unitAnalysis-num" style="position: relative; top: 2px">
-                      <span>耗时:</span> <span>{{ item.spendTimeTwo }}</span>
-                    </div>
-                  </n-gi>
-                  <n-gi :span="8">
-                    <div class="unitAnalysis-num" style="position: relative; top: -5px">
-                      <n-rate :size="12" v-model:value="item.starNum" readonly />
-                    </div>
-                  </n-gi>
-                </n-grid>
-              </div>
-            </div>
-          </n-gi>
-
-          <!-- 动态图表 -->
-          <template v-for="(item, index) in compositionList" :key="index">
-            <n-gi :span="8" v-if="item.length > 0" style="margin-bottom: 16px">
-              <many-chart :chart-data="item" :type="item[0].type" />
-            </n-gi>
-          </template>
-        </n-grid>
-
-        <!-- 趋势分析 -->
-        <n-grid :cols="1" :x-gap="16" style="margin-bottom: 16px" v-if="mapAccumulate.length > 0">
-          <n-gi>
-            <chart3 :map-accumulate="mapAccumulate" :chart-obj="chartObj" />
-          </n-gi>
-        </n-grid>
-
-        <!-- 办件分析 -->
-        <n-grid :cols="1" :x-gap="16" style="margin-bottom: 16px" v-if="chartObj.documentsAnalysis == 1">
-          <n-gi>
-            <chart6 :chart-data="processAnalysisData" :chart-obj="chartObj" />
-          </n-gi>
-        </n-grid>
-      </div>
-
-      <!-- 历史提示弹窗 -->
-      <n-modal
-        v-model:show="showHistoryFlag"
-        preset="card"
-        title="历史提示"
-        :style="{ width: '800px' }"
-        :mask-closable="false"
-        :bordered="false"
-      >
-        <n-data-table
-          :columns="columns"
-          :data="historyData"
-          :row-key="(row: any) => row.id"
-          :pagination="pagination"
-          @update:page="onTableChange"
-        />
-      </n-modal>
-
-      <!-- 用户选择器 -->
-      <user-selector ref="usrselector" @ok="selectusr" :limit="1" />
-    </n-spin>
-  </div>
-</template>
-
 <script setup lang="ts">
 /**
  * 指标图表页面 - Vue3版本
@@ -249,27 +8,44 @@
  * @迁移日期 2026-05-28
  * @适配说明 已从Ant Design Vue + Options API迁移到Naive UI + Composition API
  */
-import { ref, reactive, onMounted, onUnmounted, h } from 'vue';
+import { h, onMounted, onUnmounted, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { NSpin, NCard, NGrid, NGi, NForm, NFormItem, NInput, NButton, NIcon, NTreeSelect, NDatePicker, NTooltip, NAvatar, NPopover, NRate, NDataTable, NModal, useMessage, NSpace, NTag } from 'naive-ui';
-import type { DataTableColumns, PaginationProps } from 'naive-ui';
-
-
-import { Icon } from '@iconify/vue';;
-
-import moment from 'dayjs';
 import {
-  getFormDataReport,
-  getFormDataTrendAnalysis,
-  getFormDataCompositionAnalysis,
-  getFormFormdesignChart,
-  getFormDataAuthority,
+  NAvatar,
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NPopover,
+  NRate,
+  NSpace,
+  NSpin,
+  NTag,
+  NTooltip,
+  NTreeSelect,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, PaginationProps } from 'naive-ui';
+import moment from 'dayjs';
+import { Icon } from '@iconify/vue';
+import {
   addFromFollow,
   deleteByFollow,
-  getFormWarningHistory,
-  getFormExportDetails
+  getFormDataAuthority,
+  getFormDataCompositionAnalysis,
+  getFormDataReport,
+  getFormDataTrendAnalysis,
+  getFormExportDetails,
+  getFormFormdesignChart,
+  getFormWarningHistory
 } from '@/service/api/formDesign/formDesign';
-
 import UserInfoCard from '@/components/UserInfoCard/index.vue';
 
 defineOptions({ name: 'TargetChartNew' });
@@ -340,7 +116,7 @@ const columns: DataTableColumns<any> = [
   {
     title: '时间',
     key: 'creationtime',
-    render: (row) => moment(row.creationtime).format('YYYY-MM-DD')
+    render: row => moment(row.creationtime).format('YYYY-MM-DD')
   }
 ];
 
@@ -550,6 +326,260 @@ function getCompanyList() {
   companyList.value = [];
 }
 </script>
+
+<template>
+  <div v-if="autoHeightFlag" class="target-chart-container">
+    <NSpin :show="spinning">
+      <!-- 头部信息卡片 -->
+      <NCard
+        v-if="switchAll === 1"
+        :bordered="false"
+        :content-style="{ padding: '11px 30px' }"
+        style="border-radius: 12px; margin-bottom: 16px"
+      >
+        <NForm inline>
+          <NGrid :cols="24" :x-gap="16">
+            <NGi :span="4">
+              <div class="form-title">
+                <span style="font-size: 18px; font-weight: 700; color: #333333; line-height: 38px">
+                  {{ chartObj.formName }}
+                </span>
+                <NTooltip v-if="chartObj.introduce" trigger="hover" placement="right">
+                  <template #trigger>
+                    <NIcon size="14" style="cursor: pointer; margin-left: 10px" aria-hidden="true">
+                      <Icon icon="ion:-info-circle-outline" aria-hidden="true" />
+                    </NIcon>
+                  </template>
+                  <div v-html="chartObj.introduce"></div>
+                </NTooltip>
+                <NIcon
+                  :color="ifFollowWithInterest ? 'red' : ''"
+                  size="14"
+                  style="cursor: pointer; margin-left: 10px"
+                  aria-hidden="true"
+                 @click="handleLike">
+                  <component :is="ifFollowWithInterest ? Heart : HeartOutline" />
+                </NIcon>
+              </div>
+            </NGi>
+            <NGi :span="20">
+              <div class="header-form-items">
+                <NFormItem label="选择用户">
+                  <NInput
+                    v-model:value="userName"
+                    placeholder="选择用户"
+                    readonly
+                    style="width: 200px"
+                    @click="getUser"
+                  />
+                </NFormItem>
+                <NFormItem label="部门">
+                  <NTreeSelect
+                    v-model:value="searchForm.paramDeptId"
+                    :options="companyList"
+                    placeholder="选择部门"
+                    style="width: 200px; margin-right: 15px"
+                    clearable
+                    show-path
+                    @update:value="handleChangeCompanyId"
+                  />
+                </NFormItem>
+                <NFormItem label="统计时间">
+                  <NDatePicker
+                    v-model:value="contrachDate"
+                    type="daterange"
+                    clearable
+                    @update:value="onChangeDate"
+                  />
+                </NFormItem>
+                <NFormItem v-if="isShowExportFlag" label="">
+                  <NButton text type="primary" @click="exportDetail">导出明细</NButton>
+                </NFormItem>
+              </div>
+            </NGi>
+          </NGrid>
+        </NForm>
+      </NCard>
+
+      <!-- 图表区域 -->
+      <div v-if="!spinning">
+        <NGrid :cols="24" :x-gap="16">
+          <!-- 指标值 -->
+          <NGi v-if="showValueType.length > 0" :span="8" style="margin-bottom: 16px">
+            <Chart1
+              :one-field-data="oneFieldData"
+              :chart-obj="chartObj"
+              :show-value-type="showValueType"
+              :tags="tags"
+            />
+          </NGi>
+
+          <!-- 监控预警 -->
+          <NGi v-if="chartObj.dashboardDataValue" :span="8" style="margin-bottom: 16px">
+            <Chart2 :chart-obj="chartObj" :warning-field-value="warningFieldValue" />
+          </NGi>
+
+          <!-- 风险提示 -->
+          <NGi v-if="chartObj.riskWarning" :span="8" style="margin-bottom: 16px">
+            <div class="chart-header">
+              <span class="header-title">风险提示</span>
+              <span
+                class="header-right"
+                role="button"
+                tabindex="0"
+                @click="getHistoryList"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                历史提示
+              </span>
+            </div>
+            <div class="chart-content">
+              {{ chartObj.riskWarning }}
+            </div>
+          </NGi>
+
+          <!-- 关联数据分析 -->
+          <NGi v-if="associationData.length > 0" :span="8" style="margin-bottom: 16px">
+            <Chart5 :association-data="associationData" :chart-obj="chartObj" />
+          </NGi>
+
+          <!-- 单位分析 -->
+          <NGi v-if="chartObj.composeUnit == 1" :span="8" style="margin-bottom: 16px">
+            <div class="chart-header">
+              <span class="header-title">单位分析</span>
+              <NTooltip v-if="chartObj.unitPrompt" trigger="hover">
+                <template #trigger>
+                  <NIcon size="14" aria-hidden="true">
+                    <Icon icon="ion:-info-circle-outline" aria-hidden="true" />
+                  </NIcon>
+                </template>
+                {{ chartObj.unitPrompt }}
+              </NTooltip>
+            </div>
+            <div class="chart-unitAnalysis">
+              <div v-for="(item, index) in unitAnalysisData" :key="index" class="chart-item">
+                <NGrid :cols="24" :x-gap="8">
+                  <NGi :span="6">
+                    <div class="chart-num" style="overflow: hidden; white-space: nowrap">
+                      {{ item.department }}
+                    </div>
+                  </NGi>
+                  <NGi :span="6">
+                    <div class="unitAnalysis-num">
+                      <span>申请:</span>
+                      <span>{{ item.applyForNum }}</span>
+                    </div>
+                  </NGi>
+                  <NGi :span="6">
+                    <div class="unitAnalysis-num">
+                      <span>办理：</span>
+                      <span>{{ item.dealNum }}</span>
+                    </div>
+                  </NGi>
+                  <NGi :span="6">
+                    <div class="unitAnalysis-num">
+                      <span>效率排名：</span>
+                      <span>{{ index }}</span>
+                    </div>
+                  </NGi>
+                </NGrid>
+              </div>
+            </div>
+          </NGi>
+
+          <!-- 个人分析 -->
+          <NGi v-if="chartObj.personalAnalysis == 1" :span="8" style="margin-bottom: 16px">
+            <div class="chart-header">
+              <span class="header-title">个人分析</span>
+              <NTooltip v-if="chartObj.personPrompt" trigger="hover">
+                <template #trigger>
+                  <NIcon size="14" aria-hidden="true">
+                    <Icon icon="ion:-info-circle-outline" aria-hidden="true" />
+                  </NIcon>
+                </template>
+                {{ chartObj.personPrompt }}
+              </NTooltip>
+            </div>
+            <div class="chart-unitAnalysis">
+              <div v-for="(item, index) in personnelEfficiencyData" :key="index" class="chart-item">
+                <NGrid :cols="24" :x-gap="8">
+                  <NGi :span="6">
+                    <NPopover trigger="hover" placement="bottom">
+                      <template #trigger>
+                        <NAvatar
+                          :size="16"
+                          :src="'/api' + item.photo"
+                          style="cursor: pointer"
+                          @error="onAvatarError"
+                        />
+                      </template>
+                      <UserInfoCard :user-id="item.userId" />
+                    </NPopover>
+                    <span style="margin-left: 10px; position: relative; top: 2px">{{ item.username }}</span>
+                  </NGi>
+                  <NGi :span="10">
+                    <div class="unitAnalysis-num" style="position: relative; top: 2px">
+                      <span>耗时:</span>
+                      <span>{{ item.spendTimeTwo }}</span>
+                    </div>
+                  </NGi>
+                  <NGi :span="8">
+                    <div class="unitAnalysis-num" style="position: relative; top: -5px">
+                      <NRate v-model:value="item.starNum" :size="12" readonly />
+                    </div>
+                  </NGi>
+                </NGrid>
+              </div>
+            </div>
+          </NGi>
+
+          <!-- 动态图表 -->
+          <template v-for="(item, index) in compositionList" :key="index">
+            <NGi v-if="item.length > 0" :span="8" style="margin-bottom: 16px">
+              <ManyChart :chart-data="item" :type="item[0].type" />
+            </NGi>
+          </template>
+        </NGrid>
+
+        <!-- 趋势分析 -->
+        <NGrid v-if="mapAccumulate.length > 0" :cols="1" :x-gap="16" style="margin-bottom: 16px">
+          <NGi>
+            <Chart3 :map-accumulate="mapAccumulate" :chart-obj="chartObj" />
+          </NGi>
+        </NGrid>
+
+        <!-- 办件分析 -->
+        <NGrid v-if="chartObj.documentsAnalysis == 1" :cols="1" :x-gap="16" style="margin-bottom: 16px">
+          <NGi>
+            <Chart6 :chart-data="processAnalysisData" :chart-obj="chartObj" />
+          </NGi>
+        </NGrid>
+      </div>
+
+      <!-- 历史提示弹窗 -->
+      <NModal
+        v-model:show="showHistoryFlag"
+        preset="card"
+        title="历史提示"
+        :style="{ width: '800px' }"
+        :mask-closable="false"
+        :bordered="false"
+      >
+        <NDataTable
+          :columns="columns"
+          :data="historyData"
+          :row-key="(row: any) => row.id"
+          :pagination="pagination"
+          @update:page="onTableChange"
+        />
+      </NModal>
+
+      <!-- 用户选择器 -->
+      <UserSelector ref="usrselector" :limit="1" @ok="selectusr" />
+    </NSpin>
+  </div>
+</template>
 
 <style scoped>
 .target-chart-container {

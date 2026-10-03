@@ -1,16 +1,22 @@
-/**
- * AutomationConfig - 自动化配置组件
- * @description 工作流自动化配置主组件，支持自动任务、Webhook、消息通知、脚本等类型
- */
+/** * AutomationConfig - 自动化配置组件 * @description
+工作流自动化配置主组件，支持自动任务、Webhook、消息通知、脚本等类型 */
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import { NCard, NSpace, NFormItem, NRadioGroup, NRadio, NCollapse, NCollapseItem, NButton, NIcon } from 'naive-ui';
-
+import { NButton, NCard, NCollapse, NCollapseItem, NFormItem, NIcon, NRadio, NRadioGroup, NSpace } from 'naive-ui';
 import Icon from '@/components/Icon';
 import AutoTaskConfig from './components/AutoTaskConfig.vue';
 import WebhookConfig from './components/WebhookConfig.vue';
 import MessageConfig from './components/MessageConfig.vue';
 import ScriptConfig from './components/ScriptConfig.vue';
+
+const props = defineProps<{
+  /** 自动化配置数据 */
+  modelValue?: AutomationConfig;
+}>();
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: AutomationConfig): void;
+}>();
 
 defineOptions({ name: 'AutomationConfig' });
 
@@ -92,15 +98,6 @@ interface ScriptConfig {
   timeout?: number;
 }
 
-const props = defineProps<{
-  /** 自动化配置数据 */
-  modelValue?: AutomationConfig;
-}>();
-
-const emit = defineEmits<{
-  (e: 'update:modelValue', value: AutomationConfig): void;
-}>();
-
 // ==================== 状态 ====================
 
 /** 当前选中的自动化类型 */
@@ -181,28 +178,36 @@ function handleScriptUpdate(config: ScriptConfig) {
 }
 
 /** 监听props变化 */
-watch(() => props.modelValue, (val) => {
-  if (val) {
-    automationType.value = val.type || 'autoTask';
-    if (val.autoTask) {
-      autoTaskConfig.value = { ...autoTaskConfig.value, ...val.autoTask };
+watch(
+  () => props.modelValue,
+  val => {
+    if (val) {
+      automationType.value = val.type || 'autoTask';
+      if (val.autoTask) {
+        autoTaskConfig.value = { ...autoTaskConfig.value, ...val.autoTask };
+      }
+      if (val.webhook) {
+        webhookConfig.value = { ...webhookConfig.value, ...val.webhook };
+      }
+      if (val.message) {
+        messageConfig.value = val.message;
+      }
+      if (val.script) {
+        scriptConfig.value = val.script;
+      }
     }
-    if (val.webhook) {
-      webhookConfig.value = { ...webhookConfig.value, ...val.webhook };
-    }
-    if (val.message) {
-      messageConfig.value = val.message;
-    }
-    if (val.script) {
-      scriptConfig.value = val.script;
-    }
-  }
-}, { immediate: true });
+  },
+  { immediate: true }
+);
 
 /** 监听配置变化 */
-watch([automationType, autoTaskConfig, webhookConfig, messageConfig, scriptConfig], () => {
-  handleUpdate();
-}, { deep: true });
+watch(
+  [automationType, autoTaskConfig, webhookConfig, messageConfig, scriptConfig],
+  () => {
+    handleUpdate();
+  },
+  { deep: true }
+);
 </script>
 
 <template>
@@ -241,40 +246,28 @@ watch([automationType, autoTaskConfig, webhookConfig, messageConfig, scriptConfi
       <!-- 自动任务配置 -->
       <NCollapse v-if="automationType === 'autoTask'" :default-expanded-keys="['autoTask']">
         <NCollapseItem title="自动任务配置" name="autoTask">
-          <AutoTaskConfig
-            :model-value="autoTaskConfig"
-            @update:model-value="handleAutoTaskUpdate"
-          />
+          <AutoTaskConfig :model-value="autoTaskConfig" @update:model-value="handleAutoTaskUpdate" />
         </NCollapseItem>
       </NCollapse>
 
       <!-- Webhook配置 -->
       <NCollapse v-if="automationType === 'webhook'" :default-expanded-keys="['webhook']">
         <NCollapseItem title="Webhook配置" name="webhook">
-          <WebhookConfig
-            :model-value="webhookConfig"
-            @update:model-value="handleWebhookUpdate"
-          />
+          <WebhookConfig :model-value="webhookConfig" @update:model-value="handleWebhookUpdate" />
         </NCollapseItem>
       </NCollapse>
 
       <!-- 消息通知配置 -->
       <NCollapse v-if="automationType === 'message'" :default-expanded-keys="['message']">
         <NCollapseItem title="消息通知配置" name="message">
-          <MessageConfig
-            :model-value="messageConfig"
-            @update:model-value="handleMessageUpdate"
-          />
+          <MessageConfig :model-value="messageConfig" @update:model-value="handleMessageUpdate" />
         </NCollapseItem>
       </NCollapse>
 
       <!-- 脚本配置 -->
       <NCollapse v-if="automationType === 'script'" :default-expanded-keys="['script']">
         <NCollapseItem title="脚本配置" name="script">
-          <ScriptConfig
-            :model-value="scriptConfig"
-            @update:model-value="handleScriptUpdate"
-          />
+          <ScriptConfig :model-value="scriptConfig" @update:model-value="handleScriptUpdate" />
         </NCollapseItem>
       </NCollapse>
     </NSpace>

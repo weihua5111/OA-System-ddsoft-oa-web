@@ -4,19 +4,19 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/cms', () => ({
   fetchCategoryList: vi.fn(),
   createCategory: vi.fn(),
   updateCategory: vi.fn(),
-  deleteCategory: vi.fn(),
+  deleteCategory: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/cms/category', name: 'cmscategory', component: { template: '<div>Category</div>' } },
+  { path: '/cms/category', name: 'cmscategory', component: { template: '<div>Category</div>' } }
 ];
 
 const mockCategoryList = {
@@ -28,7 +28,7 @@ const mockCategoryList = {
       slug: 'notice',
       parentId: null,
       sort: 1,
-      articleCount: 50,
+      articleCount: 50
     },
     {
       id: '2',
@@ -36,7 +36,7 @@ const mockCategoryList = {
       slug: 'news',
       parentId: null,
       sort: 2,
-      articleCount: 30,
+      articleCount: 30
     },
     {
       id: '3',
@@ -44,9 +44,9 @@ const mockCategoryList = {
       slug: 'company-news',
       parentId: '2',
       sort: 1,
-      articleCount: 10,
-    },
-  ],
+      articleCount: 10
+    }
+  ]
 };
 
 describe('CMS Category - 页面加载测试', () => {
@@ -70,7 +70,7 @@ describe('CMS Category - 页面加载测试', () => {
     const { fetchCategoryList } = await import('@/service/api/cms');
     (fetchCategoryList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: [],
+      data: []
     });
 
     const result = await fetchCategoryList({});
@@ -142,11 +142,7 @@ describe('CMS Category - 树形结构测试', () => {
 
 describe('CMS Category - 搜索功能测试', () => {
   it('应正确按名称搜索', () => {
-    const categories = [
-      { name: '公告' },
-      { name: '资讯' },
-      { name: '公司新闻' },
-    ];
+    const categories = [{ name: '公告' }, { name: '资讯' }, { name: '公司新闻' }];
     const filtered = categories.filter(c => c.name.includes('新'));
     expect(filtered).toHaveLength(1);
   });
@@ -154,11 +150,7 @@ describe('CMS Category - 搜索功能测试', () => {
 
 describe('CMS Category - 排序功能测试', () => {
   it('应正确按排序值排序', () => {
-    const categories = [
-      { sort: 3 },
-      { sort: 1 },
-      { sort: 2 },
-    ];
+    const categories = [{ sort: 3 }, { sort: 1 }, { sort: 2 }];
     const sorted = [...categories].sort((a, b) => a.sort - b.sort);
     expect(sorted[0].sort).toBe(1);
     expect(sorted[2].sort).toBe(3);

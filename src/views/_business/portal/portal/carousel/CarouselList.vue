@@ -3,28 +3,24 @@
  * 轮播图列表组件 - 左侧列表布局
  * 左侧显示轮播图列表，右侧显示预览和配置
  */
-import { ref, computed } from 'vue'
-import { NDataTable, NTag, NSpace, NButton, NImage, NEmpty, NScrollbar } from 'naive-ui';
+import { computed, ref } from 'vue';
+import { NButton, NDataTable, NEmpty, NImage, NScrollbar, NSpace, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-
-
-import type { HomeCarousel } from '@/types/api/carousel'
+import type { HomeCarousel } from '@/types/api/carousel';
 
 const props = defineProps<{
-  loading: boolean
-  data: HomeCarousel[]
-  selectedId: number | null
-}>()
+  loading: boolean;
+  data: HomeCarousel[];
+  selectedId: number | null;
+}>();
 
 const emit = defineEmits<{
-  (e: 'select', row: HomeCarousel): void
-  (e: 'edit', row: HomeCarousel): void
-  (e: 'delete', row: HomeCarousel): void
-  (e: 'toggle-status', row: HomeCarousel): void
-  (e: 'add'): void
-}>()
+  (e: 'select', row: HomeCarousel): void;
+  (e: 'edit', row: HomeCarousel): void;
+  (e: 'delete', row: HomeCarousel): void;
+  (e: 'toggle-status', row: HomeCarousel): void;
+  (e: 'add'): void;
+}>();
 
 const columns: DataTableColumns<HomeCarousel> = [
   {
@@ -37,28 +33,28 @@ const columns: DataTableColumns<HomeCarousel> = [
     title: '标题',
     key: 'title',
     ellipsis: { tooltip: true },
-    render: (row) => row.title || '无标题'
+    render: row => row.title || '无标题'
   },
   {
     title: '状态',
     key: 'status',
     width: 70,
-    render: (row) => {
+    render: row => {
       return h(
         NTag,
         {
           type: row.status === 1 ? 'success' : 'default',
           size: 'small'
         },
-        { default: () => row.status === 1 ? '显示' : '隐藏' }
-      )
+        { default: () => (row.status === 1 ? '显示' : '隐藏') }
+      );
     }
   },
   {
     title: '操作',
     key: 'actions',
     width: 120,
-    render: (row) => {
+    render: row => {
       return h(
         NSpace,
         { size: 'small' },
@@ -84,25 +80,25 @@ const columns: DataTableColumns<HomeCarousel> = [
             )
           ]
         }
-      )
+      );
     }
   }
-]
+];
 
 function handleRowClick(row: HomeCarousel) {
-  emit('select', row)
+  emit('select', row);
 }
 
 function getImageUrl(url: string) {
-  if (!url) return ''
-  if (url.startsWith('http://') || url.startsWith('https://')) return url
-  if (url.startsWith('/api/')) return url
-  return '/api' + (url.startsWith('/') ? url : '/' + url)
+  if (!url) return '';
+  if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  if (url.startsWith('/api/')) return url;
+  return `/api${url.startsWith('/') ? url : `/${url}`}`;
 }
 
 const selectedRow = computed(() => {
-  return props.data.find(item => item.id === props.selectedId)
-})
+  return props.data.find(item => item.id === props.selectedId);
+});
 </script>
 
 <template>
@@ -111,9 +107,7 @@ const selectedRow = computed(() => {
     <div class="list-sidebar">
       <div class="sidebar-header">
         <span class="sidebar-title">轮播图列表 ({{ data.length }})</span>
-        <NButton type="primary" size="small" @click="emit('add')">
-          新建
-        </NButton>
+        <NButton type="primary" size="small" @click="emit('add')">新建</NButton>
       </div>
 
       <NScrollbar class="sidebar-scroll">
@@ -123,8 +117,12 @@ const selectedRow = computed(() => {
             :key="item.id"
             class="carousel-item"
             :class="{ active: item.id === selectedId }"
+            role="button"
+            tabindex="0"
             @click="handleRowClick(item)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="item-image">
               <NImage
                 v-if="item.imageUrl"
@@ -141,10 +139,7 @@ const selectedRow = computed(() => {
             <div class="item-info">
               <div class="item-title">{{ item.title || '无标题' }}</div>
               <div class="item-meta">
-                <NTag
-                  :type="item.status === 1 ? 'success' : 'default'"
-                  size="tiny"
-                >
+                <NTag :type="item.status === 1 ? 'success' : 'default'" size="tiny">
                   {{ item.status === 1 ? '显示' : '隐藏' }}
                 </NTag>
               </div>
@@ -154,9 +149,7 @@ const selectedRow = computed(() => {
         <div v-else class="empty-list">
           <NEmpty description="暂无轮播图" size="small">
             <template #extra>
-              <NButton size="small" type="primary" @click="emit('add')">
-                新建
-              </NButton>
+              <NButton size="small" type="primary" @click="emit('add')">新建</NButton>
             </template>
           </NEmpty>
         </div>
@@ -171,9 +164,7 @@ const selectedRow = computed(() => {
           <div class="section-header">
             <span>预览效果</span>
             <NSpace>
-              <NButton size="small" type="primary" @click="emit('edit', selectedRow)">
-                编辑配置
-              </NButton>
+              <NButton size="small" type="primary" @click="emit('edit', selectedRow)">编辑配置</NButton>
               <NButton
                 size="small"
                 :type="selectedRow.status === 1 ? 'warning' : 'success'"
@@ -274,7 +265,13 @@ const selectedRow = computed(() => {
   padding: 10px;
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   border: 1px solid transparent;
 }
 

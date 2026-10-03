@@ -2,14 +2,13 @@
 /**
  * 新闻面板组件
  * j前端参考: ByTheNews.vue
- * 
+ *
  * 布局说明：
  * - 左侧：绿色背景新闻卡片（标题、内容摘要、作者信息）
  * - 右侧：轮播图展示
  */
-import { ref, onMounted, computed } from 'vue';
-import { NCarousel, NButton, NIcon, NScrollbar, NAvatar, NTag } from 'naive-ui';
-
+import { computed, onMounted, ref } from 'vue';
+import { NAvatar, NButton, NCarousel, NIcon, NScrollbar, NTag } from 'naive-ui';
 import PanelContainer from '../components/PanelContainer.vue';
 import { mockNewsList } from './mock-data';
 import type { NewsArticle } from './mock-data';
@@ -64,14 +63,14 @@ function getCoverUrl(coverImage: string | undefined): string {
  */
 async function loadNewsList() {
   loading.value = true;
-  
+
   try {
     if (useMockData.value) {
       newsList.value = mockNewsList.slice(0, props.config.pageSize || 10);
     } else {
       // 真实API调用
-      const res = await fetchNewsList({ 
-        pageSize: props.config.pageSize || 10 
+      const res = await fetchNewsList({
+        pageSize: props.config.pageSize || 10
       });
       if (res?.data) {
         newsList.value = res.data;
@@ -120,10 +119,10 @@ onMounted(() => {
 </script>
 
 <template>
-  <PanelContainer 
-    :title="config.columnTitle || '社区新闻'" 
-    icon="i-carbon-news" 
-    :loading="loading" 
+  <PanelContainer
+    :title="config.columnTitle || '社区新闻'"
+    icon="i-carbon-news"
+    :loading="loading"
     @refresh="handleRefresh"
   >
     <template #header-actions>
@@ -137,11 +136,15 @@ onMounted(() => {
     <div class="news-panel">
       <div class="news-content-wrapper">
         <!-- 左侧：绿色背景新闻卡片 -->
-        <div 
-          class="featured-news-card" 
+        <div
+          class="featured-news-card"
           :class="{ 'has-data': featuredNews }"
+          role="button"
+          tabindex="0"
           @click="featuredNews && goToDetail(featuredNews)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="news-inner">
             <!-- 标题 -->
             <div class="news-title">
@@ -154,36 +157,22 @@ onMounted(() => {
             </div>
             <!-- 作者信息 -->
             <div class="news-author">
-              <span class="author-name">
-                {{ featuredNews?.author?.name || '华仔' }}.
-              </span>
-              <span class="author-views">
-                阅读：{{ featuredNews?.viewCount || 6666 }}
-              </span>
+              <span class="author-name">{{ featuredNews?.author?.name || '华仔' }}.</span>
+              <span class="author-views">阅读：{{ featuredNews?.viewCount || 6666 }}</span>
             </div>
           </div>
         </div>
 
         <!-- 右侧：轮播图 -->
         <div class="carousel-section">
-          <NCarousel 
-            :interval="4000" 
-            :show-arrow="true" 
-            :show-dots="true"
-            autoplay
-            effect="card"
-            :slides-per-view="1"
-          >
-            <div 
-              v-for="(img, index) in carouselItems" 
+          <NCarousel :interval="4000" :show-arrow="true" :show-dots="true" autoplay effect="card" :slides-per-view="1">
+            <div
+              v-for="(img, index) in carouselItems"
               :key="img.id || index"
               class="carousel-item"
               @click="goToDetail(newsList.find(n => n.id === img.id)!)"
             >
-              <img 
-                :src="img.src || `/image/banner${index + 1}.jpg`" 
-                :alt="'新闻图片' + (index + 1)" 
-              />
+              <img :src="img.src || `/image/banner${index + 1}.jpg`" :alt="'新闻图片' + (index + 1)" />
             </div>
           </NCarousel>
         </div>

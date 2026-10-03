@@ -1,9 +1,12 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import type { UploadFileInfo } from 'naive-ui';
-
 import FileUpload from '@/components/custom/file-upload.vue';
 import { AcceptType } from '@/enum/business';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'OssUploadModal'
@@ -13,13 +16,9 @@ interface Props {
   uploadType: 'file' | 'image';
 }
 
-const props = defineProps<Props>();
-
 interface Emits {
   (e: 'close'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const visible = defineModel<boolean>('visible', {
   default: false

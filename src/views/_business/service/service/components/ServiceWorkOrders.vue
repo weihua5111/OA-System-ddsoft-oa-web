@@ -3,17 +3,35 @@
  * 服务工单组件 - ServiceWorkOrders.vue
  * @author chenweihua
  */
-import { ref, onMounted, computed } from 'vue';
-import { NButton, NCard, NDataTable, NDrawer, NDrawerContent, NEmpty, NForm, NFormItem, NIcon, NInput, NPagination, NSelect, NSpace, NSpin, NTag, NText } from 'naive-ui';
-import type { SelectBaseOption, DataTableColumns, PaginationProps } from 'naive-ui';
-
-
+import { computed, onMounted, ref } from 'vue';
 import {
-  fetchServiceWorkOrders,
-  createServiceWorkOrder
-} from '@/service/api/modules/service';
+  NButton,
+  NCard,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NPagination,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  NText
+} from 'naive-ui';
+import type { DataTableColumns, PaginationProps, SelectBaseOption } from 'naive-ui';
+import { createServiceWorkOrder, fetchServiceWorkOrders } from '@/service/api/modules/service';
 import { getLocale } from '@/utils/format';
 import type { ServiceWorkOrderDTO } from '../types';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  workOrderCreate: [];
+}>();
 
 defineOptions({
   name: 'ServiceWorkOrders'
@@ -22,12 +40,6 @@ defineOptions({
 interface Props {
   serviceId?: string | number;
 }
-
-const props = defineProps<Props>();
-
-const emit = defineEmits<{
-  workOrderCreate: [];
-}>();
 
 const loading = ref(false);
 const submitting = ref(false);
@@ -122,12 +134,13 @@ const columns: DataTableColumns<ServiceWorkOrderDTO> = [
     key: 'priority',
     width: 80,
     render(row) {
-      const priorityMap: Record<number, { type: 'default' | 'info' | 'success' | 'warning' | 'error'; label: string }> = {
-        1: { type: 'default', label: '低' },
-        2: { type: 'info', label: '中' },
-        3: { type: 'warning', label: '高' },
-        4: { type: 'error', label: '紧急' }
-      };
+      const priorityMap: Record<number, { type: 'default' | 'info' | 'success' | 'warning' | 'error'; label: string }> =
+        {
+          1: { type: 'default', label: '低' },
+          2: { type: 'info', label: '中' },
+          3: { type: 'warning', label: '高' },
+          4: { type: 'error', label: '紧急' }
+        };
       const priority = priorityMap[row.priority ?? 2] || priorityMap[2];
       return h(NTag, { type: priority.type, size: 'small' }, { default: () => priority.label });
     }
@@ -150,12 +163,16 @@ const columns: DataTableColumns<ServiceWorkOrderDTO> = [
     fixed: 'right',
     render(row) {
       return h(NSpace, { size: 'small' }, () => [
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          ghost: true,
-          onClick: () => viewDetail(row)
-        }, { default: () => '详情' })
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            ghost: true,
+            onClick: () => viewDetail(row)
+          },
+          { default: () => '详情' }
+        )
       ]);
     }
   }
@@ -255,7 +272,7 @@ onMounted(() => {
       </NSpace>
       <NButton type="primary" @click="openCreateDrawer">
         <template #icon>
-          <n-icon aria-hidden="true"><i class="i-material-symbols-add" /></n-icon>
+          <NIcon aria-hidden="true"><i class="i-material-symbols-add" /></NIcon>
         </template>
         新建工单
       </NButton>
@@ -285,8 +302,18 @@ onMounted(() => {
         :item-count="total"
         show-size-picker
         show-quick-jumper
-        @update:page="(page: number) => { pagination.page = page; loadWorkOrders(); }"
-        @update:page-size="(pageSize: number) => { pagination.pageSize = pageSize; loadWorkOrders(); }"
+        @update:page="
+          (page: number) => {
+            pagination.page = page;
+            loadWorkOrders();
+          }
+        "
+        @update:page-size="
+          (pageSize: number) => {
+            pagination.pageSize = pageSize;
+            loadWorkOrders();
+          }
+        "
       />
     </div>
 
@@ -295,19 +322,10 @@ onMounted(() => {
       <NDrawerContent title="新建服务工单" closable>
         <NForm :model="newOrderForm" label-placement="top">
           <NFormItem label="工单标题" required>
-            <NInput
-              v-model:value="newOrderForm.title"
-              placeholder="请输入工单标题"
-              :maxlength="100"
-              show-count
-            />
+            <NInput v-model:value="newOrderForm.title" placeholder="请输入工单标题" :maxlength="100" show-count />
           </NFormItem>
           <NFormItem label="优先级">
-            <NSelect
-              v-model:value="newOrderForm.priority"
-              :options="priorityOptions"
-              placeholder="选择优先级"
-            />
+            <NSelect v-model:value="newOrderForm.priority" :options="priorityOptions" placeholder="选择优先级" />
           </NFormItem>
           <NFormItem label="工单描述" required>
             <NInput

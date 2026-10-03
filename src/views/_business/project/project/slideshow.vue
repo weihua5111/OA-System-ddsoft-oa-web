@@ -2,14 +2,13 @@
 /**
  * 图片轮播视图
  * j前端参考: slideshow.vue, carouselApp.vue
- * 
+ *
  * 功能说明：
  * 1. 图片轮播展示
  * 2. 轮播控制
  */
-import { ref, onMounted, onBeforeUnmount } from 'vue';
-import { NCard, NButton, NIcon, useMessage } from 'naive-ui';
-
+import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { NButton, NCard, NIcon, useMessage } from 'naive-ui';
 
 const message = useMessage();
 
@@ -80,14 +79,15 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="slideshow-view">
-    <NCard :bordered="false" style="border-radius: 8px;">
+    <NCard :bordered="false" style="border-radius: 8px">
       <div class="carousel-container" @mouseenter="stopAutoPlay" @mouseleave="startAutoPlay">
         <!-- 图片列表 -->
         <div class="carousel-track">
-          <div 
-            v-for="(img, index) in images" 
+          <div
+            v-for="(img, index) in images"
             :key="img.id"
-            :class="['carousel-slide', { active: index === currentIndex }]"
+            class="carousel-slide"
+            :class="[{ active: index === currentIndex }]"
           >
             <img :src="img.url" :alt="img.title" />
             <div class="slide-title">{{ img.title }}</div>
@@ -104,12 +104,17 @@ onBeforeUnmount(() => {
 
         <!-- 指示器 -->
         <div class="carousel-indicators">
-          <span 
-            v-for="(_, index) in images" 
+          <span
+            v-for="(_, index) in images"
             :key="index"
-            :class="['indicator', { active: index === currentIndex }]"
+            class="indicator"
+            :class="[{ active: index === currentIndex }]"
+            role="button"
+            tabindex="0"
             @click="goTo(index)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></span>
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          ></span>
         </div>
       </div>
     </NCard>
@@ -211,7 +216,13 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.5);
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .indicator.active {

@@ -1,82 +1,5 @@
-<template>
-  <div>
-    <el-form-item label="默认值">
-      <el-input v-model="data.valueDefault"
-                placeholder="默认值"></el-input>
-    </el-form-item>
-    <el-form-item label="最大星数">
-      <el-input-number v-model="data.max"
-                       controls-position="right"
-                       placeholder="最大星数"></el-input-number>
-    </el-form-item>
-    <el-form-item label="是否显示文本">
-      <el-switch v-model="data.showText"></el-switch>
-    </el-form-item>
-    <el-form-item label="自定义文本"
-                  v-if="data.showText">
-      <el-tag :key="index"
-              v-for="(tag,index) in data.texts"
-              closable
-              @close="handleTextClose(tag)">{{tag}}
-      </el-tag>
-      <el-input class="input-new-tag"
-                v-if="textVisible"
-                v-model="textValue"
-                size="mini"
-                ref="textTagRef"
-                @keyup.enter="handleTextConfirm"
-                @blur="handleTextConfirm">
-      </el-input>
-      <el-button v-else
-                 @click="showTextInput"
-                 size="mini"
-                 icon="el-icon-plus"
-                 circle
-                 style="margin-left: 5px;"></el-button>
-    </el-form-item>
-    <el-form-item label="自定义颜色">
-      <el-tag :key="index"
-              v-for="(tag,index) in data.colors"
-              closable
-              @close="handleColorClose(tag)"
-              :style="{color: tag}">{{tag}}
-      </el-tag>
-      <el-color-picker v-model="colorValue"
-                       size="mini"
-                       @change="handleColorConfirm"
-                       class="color-picker"></el-color-picker>
-    </el-form-item>
-    <!--    <el-form-item label="自定义图标">-->
-    <!--      <el-tag :key="index" v-for="(tag,index) in data.iconClasses" closable @close="handleIconClose(tag)">{{tag}}-->
-    <!--      </el-tag>-->
-    <!--      <el-input class="input-new-tag"-->
-    <!--                v-if="iconVisible"-->
-    <!--                v-model="iconValue"-->
-    <!--                size="mini"-->
-    <!--                ref="iconTag"-->
-    <!--                @keyup.enter.native="handleIconConfirm"-->
-    <!--                @blur="handleIconConfirm">-->
-    <!--      </el-input>-->
-    <!--      <el-button v-else @click="showIconInput" size="mini" icon="el-icon-plus" circle-->
-    <!--                 style="margin-left: 5px;"></el-button>-->
-    <!--    </el-form-item>-->
-    <el-form-item label="是否只读">
-      <el-switch v-model="data.readonly"></el-switch>
-    </el-form-item>
-    <el-form-item label="是否禁用">
-      <el-switch v-model="data.disabled"></el-switch>
-    </el-form-item>
-    <el-form-item label="是否可见">
-      <el-switch v-model="data.display"></el-switch>
-    </el-form-item>
-    <el-form-item label="是否必填">
-      <el-switch v-model="data.required"></el-switch>
-    </el-form-item>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, watch, nextTick } from 'vue';
+import { nextTick, ref, watch } from 'vue';
 
 const props = defineProps<{
   data: any;
@@ -147,12 +70,88 @@ const handleColorConfirm = () => {
 //   this.iconValue = '';
 // }
 
-watch(() => props.data.required, (val) => {
-  if (val) validator.value.required = { required: true, message: `${props.data.label}必须填写` };
-  else validator.value.required = null;
-  generateRule();
-});
+watch(
+  () => props.data.required,
+  val => {
+    if (val) validator.value.required = { required: true, message: `${props.data.label}必须填写` };
+    else validator.value.required = null;
+    generateRule();
+  }
+);
 </script>
+
+<template>
+  <div>
+    <ElFormItem label="默认值">
+      <ElInput v-model="data.valueDefault" placeholder="默认值"></ElInput>
+    </ElFormItem>
+    <ElFormItem label="最大星数">
+      <ElInputNumber v-model="data.max" controls-position="right" placeholder="最大星数"></ElInputNumber>
+    </ElFormItem>
+    <ElFormItem label="是否显示文本">
+      <ElSwitch v-model="data.showText"></ElSwitch>
+    </ElFormItem>
+    <ElFormItem v-if="data.showText" label="自定义文本">
+      <ElTag v-for="(tag, index) in data.texts" :key="index" closable @close="handleTextClose(tag)">{{ tag }}</ElTag>
+      <ElInput
+        v-if="textVisible"
+        ref="textTagRef"
+        v-model="textValue"
+        class="input-new-tag"
+        size="mini"
+        @keyup.enter="handleTextConfirm"
+        @blur="handleTextConfirm"
+      ></ElInput>
+      <ElButton
+        v-else
+        v-else
+        size="mini"
+        icon="el-icon-plus"
+        circle
+        style="margin-left: 5px"
+        @click="showTextInput"
+      ></ElButton>
+    </ElFormItem>
+    <ElFormItem label="自定义颜色">
+      <ElTag
+        v-for="(tag, index) in data.colors"
+        :key="index"
+        closable
+        :style="{ color: tag }"
+        @close="handleColorClose(tag)"
+      >
+        {{ tag }}
+      </ElTag>
+      <ElColorPicker v-model="colorValue" size="mini" class="color-picker" @change="handleColorConfirm"></ElColorPicker>
+    </ElFormItem>
+    <!--    <el-form-item label="自定义图标">-->
+    <!--      <el-tag :key="index" v-for="(tag,index) in data.iconClasses" closable @close="handleIconClose(tag)">{{tag}}-->
+    <!--      </el-tag>-->
+    <!--      <el-input class="input-new-tag"-->
+    <!--                v-if="iconVisible"-->
+    <!--                v-model="iconValue"-->
+    <!--                size="mini"-->
+    <!--                ref="iconTag"-->
+    <!--                @keyup.enter.native="handleIconConfirm"-->
+    <!--                @blur="handleIconConfirm">-->
+    <!--      </el-input>-->
+    <!--      <el-button v-else @click="showIconInput" size="mini" icon="el-icon-plus" circle-->
+    <!--                 style="margin-left: 5px;"></el-button>-->
+    <!--    </el-form-item>-->
+    <ElFormItem label="是否只读">
+      <ElSwitch v-model="data.readonly"></ElSwitch>
+    </ElFormItem>
+    <ElFormItem label="是否禁用">
+      <ElSwitch v-model="data.disabled"></ElSwitch>
+    </ElFormItem>
+    <ElFormItem label="是否可见">
+      <ElSwitch v-model="data.display"></ElSwitch>
+    </ElFormItem>
+    <ElFormItem label="是否必填">
+      <ElSwitch v-model="data.required"></ElSwitch>
+    </ElFormItem>
+  </div>
+</template>
 
 <style lang="scss" scoped>
 .el-tag {

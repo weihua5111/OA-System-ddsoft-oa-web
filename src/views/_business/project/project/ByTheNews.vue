@@ -2,14 +2,13 @@
 /**
  * 消息通知视图
  * j前端参考: ByTheNews.vue
- * 
+ *
  * 功能说明：
  * 1. 消息列表
  * 2. 消息分类筛选
  */
-import { ref, onMounted } from 'vue';
-import { NCard, NTabs, NTabPane, NTag, NButton, NIcon, NEmpty, NSpin, useMessage } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NButton, NCard, NEmpty, NIcon, NSpin, NTabPane, NTabs, NTag, useMessage } from 'naive-ui';
 
 const message = useMessage();
 const loading = ref(false);
@@ -38,8 +37,22 @@ async function loadNews() {
   try {
     // 模拟数据
     newsList.value = [
-      { id: '1', title: '系统更新通知', content: '系统将于今晚进行更新维护', type: 'system', createTime: '2小时前', isRead: false },
-      { id: '2', title: '新任务分配', content: '您有一个新任务待处理', type: 'task', createTime: '5小时前', isRead: true }
+      {
+        id: '1',
+        title: '系统更新通知',
+        content: '系统将于今晚进行更新维护',
+        type: 'system',
+        createTime: '2小时前',
+        isRead: false
+      },
+      {
+        id: '2',
+        title: '新任务分配',
+        content: '您有一个新任务待处理',
+        type: 'task',
+        createTime: '5小时前',
+        isRead: true
+      }
     ];
   } catch (error) {
     console.error('加载消息失败:', error);
@@ -65,7 +78,7 @@ onMounted(() => {
 
 <template>
   <div class="by-the-news-view">
-    <NCard title="消息通知" :bordered="false" style="border-radius: 8px;">
+    <NCard title="消息通知" :bordered="false" style="border-radius: 8px">
       <NTabs v-model:value="activeTab" type="line" @update:value="handleTabChange">
         <NTabPane v-for="type in newsTypes" :key="type.value" :name="type.value" :tab="type.label" />
       </NTabs>
@@ -73,9 +86,18 @@ onMounted(() => {
       <NSpin :show="loading">
         <div class="news-list">
           <NEmpty v-if="!loading && newsList.length === 0" description="暂无消息" />
-          
-          <div v-for="news in newsList" :key="news.id" class="news-item" @click="markAsRead(news)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <div :class="['news-icon', { unread: !news.isRead }]">
+
+          <div
+            v-for="news in newsList"
+            :key="news.id"
+            class="news-item"
+            role="button"
+            tabindex="0"
+            @click="markAsRead(news)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <div class="news-icon" :class="[{ unread: !news.isRead }]">
               <NIcon :component="NotificationsOutline" :size="20" aria-hidden="true" />
             </div>
             <div class="news-content">

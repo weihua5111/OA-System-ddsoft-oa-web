@@ -19,11 +19,8 @@ const fontSizeOptions = [
   { label: '20px', value: '20' }
 ];
 
-function handleFontSizeChange(
-  key: 'base' | 'header' | 'sider' | 'tab' | 'content',
-  val: string | number
-) {
-  const num = typeof val === 'string' ? parseInt(val, 10) : val;
+function handleFontSizeChange(key: 'base' | 'header' | 'sider' | 'tab' | 'content', val: string | number) {
+  const num = typeof val === 'string' ? Number.parseInt(val, 10) : val;
   if (!Number.isNaN(num) && num >= 8 && num <= 72) {
     themeStore.fontSize[key] = num;
   }

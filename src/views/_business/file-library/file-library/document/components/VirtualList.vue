@@ -2,16 +2,32 @@
 /**
  * 虚拟滚动列表组件
  * 【对齐旧tr 旧tr/src/components/File/DocumentPage/VirtualList.vue:虚拟滚动】
- * 
+ *
  * 功能：
  * - 支持大量文件的高性能渲染
  * - 计算可视区域，只渲染可见部分 + buffer
  * - 使用 transform: translateY() 定位
  * - 支持 box 和 list 两种视图模式
  */
-import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue';
-import type { FileItem } from '@/types/api/file';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import folderIcon from '@/assets/images/png/filesystem/wenjianjia.svg';
+import type { FileItem } from '@/types/api/file';
+
+const props = withDefaults(defineProps<Props>(), {
+  itemHeight: 40,
+  bufferSize: 5,
+  viewType: 'list',
+  cols: 5
+});
+
+// 事件
+const emit = defineEmits<{
+  (e: 'open-xls', id: string | number): void;
+  (e: 'get-into-folder', id: string | number): void;
+  (e: 'input-new-name-enter', newName: string): void;
+  (e: 'show-log', file: FileItem): void;
+  (e: 'updade-ueditor', file: FileItem): void;
+}>();
 
 defineOptions({
   name: 'VirtualList'
@@ -29,22 +45,6 @@ interface Props {
   /** 网格列数 (box模式) */
   cols?: number;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  itemHeight: 40,
-  bufferSize: 5,
-  viewType: 'list',
-  cols: 5
-});
-
-// 事件
-const emit = defineEmits<{
-  (e: 'open-xls', id: string | number): void;
-  (e: 'get-into-folder', id: string | number): void;
-  (e: 'input-new-name-enter', newName: string): void;
-  (e: 'show-log', file: FileItem): void;
-  (e: 'updade-ueditor', file: FileItem): void;
-}>();
 
 // 滚动容器引用
 const containerRef = ref<HTMLElement | null>(null);
@@ -149,19 +149,23 @@ function getFolderIcon() {
 }
 
 // 监听数据变化，重置滚动位置
-watch(() => props.listData, () => {
-  nextTick(() => {
-    scrollToTop();
-    updateContainerSize();
-  });
-}, { deep: true });
+watch(
+  () => props.listData,
+  () => {
+    nextTick(() => {
+      scrollToTop();
+      updateContainerSize();
+    });
+  },
+  { deep: true }
+);
 
 // 监听窗口大小变化
 let resizeObserver: ResizeObserver | null = null;
 
 onMounted(() => {
   updateContainerSize();
-  
+
   // 使用 ResizeObserver 监听容器尺寸变化
   if (containerRef.value) {
     resizeObserver = new ResizeObserver(() => {
@@ -185,32 +189,23 @@ defineExpose({
 </script>
 
 <template>
-  <div
-    ref="containerRef"
-    class="virtual-list-container"
-    @scroll="handleScroll"
-  >
-    <div
-      class="virtual-list-content"
-      :style="{ height: `${totalHeight}px` }"
-    >
-      <div
-        class="virtual-list-visible"
-        :style="{ transform: `translateY(${offsetY}px)` }"
-      >
+  <div ref="containerRef" class="virtual-list-container" @scroll="handleScroll">
+    <div class="virtual-list-content" :style="{ height: `${totalHeight}px` }">
+      <div class="virtual-list-visible" :style="{ transform: `translateY(${offsetY}px)` }">
         <!-- Box 视图模式：网格布局 -->
         <template v-if="viewType === 'box'">
-          <div
-            class="virtual-box-grid"
-            :style="{ gridTemplateColumns: `repeat(${cols}, 1fr)` }"
-          >
+          <div class="virtual-box-grid" :style="{ gridTemplateColumns: `repeat(${cols}, 1fr)` }">
             <div
               v-for="file in visibleData"
               :key="String(file.id)"
               class="file-box"
+              role="button"
+              tabindex="0"
               @click="$emit('select', file)"
               @dblclick="handleGetIntoFolder(file.id)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="pic-box">
                 <img :src="folderIcon" class="file-box-pic" alt="文件夹图标" />
               </div>
@@ -228,9 +223,13 @@ defineExpose({
               v-for="file in visibleData"
               :key="String(file.id)"
               class="file-list"
+              role="button"
+              tabindex="0"
               @click="$emit('select', file)"
               @dblclick="handleGetIntoFolder(file.id)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <img :src="folderIcon" class="file-list-pic" alt="文件夹图标" />
               <div class="file-list-name" :title="file.fileShowName">
                 {{ file.fileShowName }}

@@ -1,63 +1,12 @@
-﻿<template>
-  <NLayout class="menu-navigation-container">
-    <NLayoutHeader class="header" :style="{ height: `${headerHeight}px` }">
-      <div class="header-content">
-        <!-- Logo -->
-        <Logo v-if="showLogo" :style="{ minWidth: `${siderWidth}px`, width: `${siderWidth}px` }" />
-
-        <!-- 菜单导航 -->
-        <div v-if="menus.length > 0" class="menu-area">
-          <FaMenu
-            :style="{ height: `${headerHeight}px`, lineHeight: `${headerHeight}px` }"
-            :menus="menus"
-            :mode="'horizontal'"
-            :theme="navTheme"
-            @select="handleMenuSelect"
-          />
-          
-          <!-- 应用按钮 -->
-          <div class="apply-button" @click="handleMenuLink" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <img :src="'/png/menu_icon_app.png'" alt="应用" />
-          </div>
-        </div>
-
-        <!-- 搜索栏 -->
-        <div v-if="showSearch" class="search-area">
-          <NInput
-            v-model:value="searchKeyword"
-            placeholder="搜一搜"
-            @search="handleSearch"
-          />
-        </div>
-
-        <!-- 右侧操作区 -->
-        <RightOperateArea
-          :role-button="roleButton"
-          class="header-right"
-        />
-      </div>
-    </NLayoutHeader>
-
-    <!-- 内部容器区域 -->
-    <NLayoutContent class="content">
-      <PageFrame ref="pageFrame" />
-    </NLayoutContent>
-  </NLayout>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { NLayout, NLayoutHeader, NLayoutContent, NInput, NSpin, NIcon, useMessage } from 'naive-ui';
-
-
+import { NIcon, NInput, NLayout, NLayoutContent, NLayoutHeader, NSpin, useMessage } from 'naive-ui';
+import { fetchGetMenuByMenuType } from '@/service/api/system/menu-admin';
 import Logo from '@/components/Logo.vue';
 import FaMenu from '@/components/Menu/FaMenu.vue';
-import RightOperateArea from './components/RightOperateArea.vue';
 import PageFrame from '@/components/PageFrame.vue';
-import {
-  fetchGetMenuByMenuType
-} from '@/service/api/system/menu-admin';
+import RightOperateArea from './components/RightOperateArea.vue';
 
 defineOptions({ name: 'MenuNavigation' });
 
@@ -78,8 +27,8 @@ const navTheme = ref('light');
 const selectedMenu = ref<any>({});
 
 // 计算属性
-const showLogo = computed(() => roleButton.value.indexOf('1') !== -1);
-const showSearch = computed(() => roleButton.value.indexOf('4') !== -1);
+const showLogo = computed(() => roleButton.value.includes('1'));
+const showSearch = computed(() => roleButton.value.includes('4'));
 
 // 加载菜单数据
 async function loadMenus() {
@@ -123,7 +72,6 @@ function handleMenuSelect(menu: any) {
 function handleMenuLink() {
   if (!selectedMenu.value.id) {
     loadMenus();
-    return;
   }
   // 打开菜单
   // window.openLinkage(selectedMenu.value);
@@ -144,6 +92,53 @@ onMounted(() => {
   loadAppConfig();
 });
 </script>
+
+<template>
+  <NLayout class="menu-navigation-container">
+    <NLayoutHeader class="header" :style="{ height: `${headerHeight}px` }">
+      <div class="header-content">
+        <!-- Logo -->
+        <Logo v-if="showLogo" :style="{ minWidth: `${siderWidth}px`, width: `${siderWidth}px` }" />
+
+        <!-- 菜单导航 -->
+        <div v-if="menus.length > 0" class="menu-area">
+          <FaMenu
+            :style="{ height: `${headerHeight}px`, lineHeight: `${headerHeight}px` }"
+            :menus="menus"
+            mode="horizontal"
+            :theme="navTheme"
+            @select="handleMenuSelect"
+          />
+
+          <!-- 应用按钮 -->
+          <div
+            class="apply-button"
+            role="button"
+            tabindex="0"
+            @click="handleMenuLink"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <img src="/png/menu_icon_app.png" alt="应用" />
+          </div>
+        </div>
+
+        <!-- 搜索栏 -->
+        <div v-if="showSearch" class="search-area">
+          <NInput v-model:value="searchKeyword" placeholder="搜一搜" @search="handleSearch" />
+        </div>
+
+        <!-- 右侧操作区 -->
+        <RightOperateArea :role-button="roleButton" class="header-right" />
+      </div>
+    </NLayoutHeader>
+
+    <!-- 内部容器区域 -->
+    <NLayoutContent class="content">
+      <PageFrame ref="pageFrame" />
+    </NLayoutContent>
+  </NLayout>
+</template>
 
 <style scoped lang="scss">
 .menu-navigation-container {

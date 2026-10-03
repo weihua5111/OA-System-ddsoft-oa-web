@@ -1,95 +1,16 @@
-﻿<template>
-  <el-row>
-    <div>
-      <div class="title">
-        <b>{{ t("waterMark.text") }}</b>
-      </div>
-      <el-row class="mt-[10px]">
-        <el-col :span="5" class="flex items-center">{{ t('waterMark.setting.name') }}</el-col>
-        <!-- <span class="mr-10px"></span> -->
-        <el-col :span="19">
-          <el-input class="w-320" v-model="waterMarkState.text" maxlength="15" show-word-limit type="textarea" autosize/>
-        </el-col>
-        
-      </el-row >
-      <!-- <div class="setting-item font-selector">
-        <span class="mr-10px">选择字体</span>
-        <Select class="w-320" v-model="waterMarkState.fontFamily" @on-change="changeFontFamily">
-          <Option v-for="item in fontsList" :value="item.name" :key="`font-${item.name}`">
-            <div class="font-item" v-if="!item.preview">{{ item.name }}</div>
-            <div class="font-item" v-else :style="`background-image:url('${item.preview}');`">
-              {{ !item.preview ? item : '' }}
-              <span style="display: none">{{ item.name }}</span>
-            </div>
-          </Option>
-        </Select>
-      </div> -->
-      <el-row class="mt-[10px]">
-        <el-col :span="5" class="flex items-center">{{ t('waterMark.setting.size') }}</el-col>
-        <el-col :span="19">
-          <el-slider class="w-11/12" v-model="waterMarkState.size" :min="18" :max="48"></el-slider>
-        </el-col>
-      </el-row>
-      <el-row class="mt-[10px]">
-        <el-col :span="5" class="flex items-center">{{ t('waterMark.setting.position.label') }}</el-col>
-        <el-col :span="19">
-          <el-radio-group v-model="waterMarkState.position" class="w-full">
-            <el-radio-button value="lt" class="w-1/5">
-              <IconLeftSmallUp />
-              <!-- {{ t('waterMark.setting.position.lt') }} -->
-            </el-radio-button>
-            <el-radio-button value="rt" class="w-1/5">
-              <IconRightSmallUp />
-              <!-- {{ t('waterMark.setting.position.rt') }} -->
-            </el-radio-button>
-            <el-radio-button value="lb" class="w-1/5">
-              <IconLeftSmallDown />
-              <!-- {{ t('waterMark.setting.position.lb') }} -->
-            </el-radio-button>
-            <el-radio-button value="rb" class="w-1/5">
-              <IconRightSmallDown />
-              <!-- {{ t('waterMark.setting.position.rb') }} -->
-            </el-radio-button>
-            <el-radio-button value="full" class="w-1/5">
-              <IconFullScreen />
-              <!-- {{ t('waterMark.setting.position.full') }} -->
-            </el-radio-button>
-          </el-radio-group>
-        </el-col>
-      </el-row>
-      <div class="mt-[10px]" v-show="waterMarkState.position === 'full'">
-        <span class="mr-10px">{{ t('waterMark.setting.angle') }}</span>
-        <div>
-          <el-radio-group v-model="waterMarkState.isRotate">
-            <el-radio :value="0">横向</el-radio>
-            <el-radio :value="1">倾斜</el-radio>
-          </el-radio-group>
-        </div>
-      </div>
-      <div class="mt-[10px]">
-        <el-button-group class="w-full">
-          <el-button @click="remWaterMark" class="w-1/2">{{ t('default.cleanUp')}}</el-button>
-          <el-button @click="addWaterMark" class="w-1/2">{{ t('default.ok') }}</el-button>
-        </el-button-group>
-      </div>
-    </div>
-  </el-row>
-</template>
-
 <script lang="ts" setup>
-import useCanvas from "@/views/design/views/Canvas/useCanvas";
-import useI18n from "@/views/design/hooks/useI18n";
-import { ref, reactive } from 'vue'
+import { reactive, ref } from 'vue';
+import { ElMessage } from 'element-plus';
 import { debounce } from 'lodash-es';
-import { WorkSpaceThumbType, WorkSpaceDrawType } from "@/views/design/configs/canvas"
-import { ElementNames } from "@/views/design/types/elements";
-import { Image } from 'fabric'
-import { nanoid } from "nanoid";
-import { ElMessage } from 'element-plus'
+import { Image } from 'fabric';
+import { nanoid } from 'nanoid';
+import useCanvas from '@/views/design/views/Canvas/useCanvas';
+import useI18n from '@/views/design/hooks/useI18n';
+import { WorkSpaceDrawType, WorkSpaceThumbType } from '@/views/design/configs/canvas';
+import { ElementNames } from '@/views/design/types/elements';
 
 const { t } = useI18n();
-const activeNames = ref(['TextWatermark'])
-
+const activeNames = ref(['TextWatermark']);
 
 // const { fontsList, loadFont } = useFont();
 // const { canvasEditor }: any = useSelect();
@@ -99,7 +20,7 @@ const waterMarkState = reactive({
   isRotate: 0, // 组件不支持boolean
   fontFamily: '字体', // 可考虑自定义字体
   color: '#ccc', // 可考虑自定义颜色
-  position: 'lt', // lt 左上 lr 右上 lb 左下  rb 右下 full 平铺
+  position: 'lt' // lt 左上 lr 右上 lb 左下  rb 右下 full 平铺
 });
 
 const createCanvas = (width: number, height: number) => {
@@ -196,43 +117,130 @@ const drawWaterMark: Record<string, any> = {
     patternCanvas = null;
     ctx = null;
     ctxWater = null;
-  },
+  }
 };
 
 // 添加水印
 const addWaterMark = async () => {
-  if (!waterMarkState.text) return ElMessage({
-    type: 'warning',
-    message: '水印名称不能为空'
-  })
-  const [ canvas ] = useCanvas()
+  if (!waterMarkState.text)
+    return ElMessage({
+      type: 'warning',
+      message: '水印名称不能为空'
+    });
+  const [canvas] = useCanvas();
   const workspace = canvas.getObjects().find((item: any) => item.id === WorkSpaceDrawType);
   const { width, height, left, top } = workspace;
   drawWaterMark[waterMarkState.position](width, height, async (imgString: string) => {
-    canvas.overlayImage = await Image.fromURL(imgString, {}, {
-      id: nanoid(10),
-      crossOrigin: 'anonymous',
-      left: left,
-      top: top,
-      angle: waterMarkState.isRotate === 1 ? 30 : 0,
-    }); // 清除覆盖层
-    canvas.renderAll()
+    canvas.overlayImage = await Image.fromURL(
+      imgString,
+      {},
+      {
+        id: nanoid(10),
+        crossOrigin: 'anonymous',
+        left,
+        top,
+        angle: waterMarkState.isRotate === 1 ? 30 : 0
+      }
+    ); // 清除覆盖层
+    canvas.renderAll();
   });
 };
 
 // 清除水印
 const remWaterMark = () => {
-  const [ canvas ] = useCanvas()
-  canvas.set({overlayImage: null})
-  canvas.renderAll()
-}
-
-
+  const [canvas] = useCanvas();
+  canvas.set({ overlayImage: null });
+  canvas.renderAll();
+};
 </script>
 
-<style lang="scss" scoped>
+<template>
+  <ElRow>
+    <div>
+      <div class="title">
+        <b>{{ t('waterMark.text') }}</b>
+      </div>
+      <ElRow class="mt-[10px]">
+        <ElCol :span="5" class="flex items-center">{{ t('waterMark.setting.name') }}</ElCol>
+        <!-- <span class="mr-10px"></span> -->
+        <ElCol :span="19">
+          <ElInput
+            v-model="waterMarkState.text"
+            class="w-320"
+            maxlength="15"
+            show-word-limit
+            type="textarea"
+            autosize
+          />
+        </ElCol>
+      </ElRow>
+      <!--
+ <div class="setting-item font-selector">
+        <span class="mr-10px">选择字体</span>
+        <Select class="w-320" v-model="waterMarkState.fontFamily" @on-change="changeFontFamily">
+          <Option v-for="item in fontsList" :value="item.name" :key="`font-${item.name}`">
+            <div class="font-item" v-if="!item.preview">{{ item.name }}</div>
+            <div class="font-item" v-else :style="`background-image:url('${item.preview}');`">
+              {{ !item.preview ? item : '' }}
+              <span style="display: none">{{ item.name }}</span>
+            </div>
+          </Option>
+        </Select>
+      </div> 
+-->
+      <ElRow class="mt-[10px]">
+        <ElCol :span="5" class="flex items-center">{{ t('waterMark.setting.size') }}</ElCol>
+        <ElCol :span="19">
+          <ElSlider v-model="waterMarkState.size" class="w-11/12" :min="18" :max="48"></ElSlider>
+        </ElCol>
+      </ElRow>
+      <ElRow class="mt-[10px]">
+        <ElCol :span="5" class="flex items-center">{{ t('waterMark.setting.position.label') }}</ElCol>
+        <ElCol :span="19">
+          <ElRadioGroup v-model="waterMarkState.position" class="w-full">
+            <ElRadioButton value="lt" class="w-1/5">
+              <IconLeftSmallUp />
+              <!-- {{ t('waterMark.setting.position.lt') }} -->
+            </ElRadioButton>
+            <ElRadioButton value="rt" class="w-1/5">
+              <IconRightSmallUp />
+              <!-- {{ t('waterMark.setting.position.rt') }} -->
+            </ElRadioButton>
+            <ElRadioButton value="lb" class="w-1/5">
+              <IconLeftSmallDown />
+              <!-- {{ t('waterMark.setting.position.lb') }} -->
+            </ElRadioButton>
+            <ElRadioButton value="rb" class="w-1/5">
+              <IconRightSmallDown />
+              <!-- {{ t('waterMark.setting.position.rb') }} -->
+            </ElRadioButton>
+            <ElRadioButton value="full" class="w-1/5">
+              <IconFullScreen />
+              <!-- {{ t('waterMark.setting.position.full') }} -->
+            </ElRadioButton>
+          </ElRadioGroup>
+        </ElCol>
+      </ElRow>
+      <div v-show="waterMarkState.position === 'full'" class="mt-[10px]">
+        <span class="mr-10px">{{ t('waterMark.setting.angle') }}</span>
+        <div>
+          <ElRadioGroup v-model="waterMarkState.isRotate">
+            <ElRadio :value="0">横向</ElRadio>
+            <ElRadio :value="1">倾斜</ElRadio>
+          </ElRadioGroup>
+        </div>
+      </div>
+      <div class="mt-[10px]">
+        <ElButtonGroup class="w-full">
+          <ElButton class="w-1/2" @click="remWaterMark">{{ t('default.cleanUp') }}</ElButton>
+          <ElButton class="w-1/2" @click="addWaterMark">{{ t('default.ok') }}</ElButton>
+        </ElButtonGroup>
+      </div>
+    </div>
+  </ElRow>
+</template>
 
-</style>
+<style lang="scss" scoped></style>
 
 <style scoped>
 :deep(.w-full .el-radio-button__inner) {

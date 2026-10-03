@@ -2,9 +2,21 @@
 /**
  * 会议室新增/编辑弹窗
  */
-import { ref, computed, watch } from 'vue';
-import { NModal, NCard, NForm, NFormItem, NInput, NInputNumber, NSelect, NButton, NSpace, NSpin, NTreeSelect, useMessage } from 'naive-ui';
-
+import { computed, ref, watch } from 'vue';
+import {
+  NButton,
+  NCard,
+  NForm,
+  NFormItem,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTreeSelect,
+  useMessage
+} from 'naive-ui';
 import type { MeetingRoom } from '../types';
 import { saveMeetingRoom } from '../api';
 
@@ -22,7 +34,7 @@ const emit = defineEmits<{
 const message = useMessage();
 
 /** 弹窗标题 */
-const title = computed(() => props.roomData ? '编辑会议室' : '新建会议室');
+const title = computed(() => (props.roomData ? '编辑会议室' : '新建会议室'));
 
 /** 提交状态 */
 const loading = ref(false);
@@ -79,42 +91,39 @@ async function handleSubmit() {
 }
 
 /** 监听编辑数据 */
-watch(() => props.roomData, (data) => {
-  if (data) {
-    formData.value = {
-      id: data.id,
-      name: data.name,
-      address: data.address || '',
-      type: data.type || '',
-      capacity: data.capacity || 10,
-      device: data.device || '',
-      companyId: data.companyId as number || null,
-      memo: data.memo || ''
-    };
-  } else {
-    formData.value = {
-      id: '',
-      name: '',
-      address: '',
-      type: '',
-      capacity: 10,
-      device: '',
-      companyId: null,
-      memo: ''
-    };
-  }
-}, { immediate: true });
+watch(
+  () => props.roomData,
+  data => {
+    if (data) {
+      formData.value = {
+        id: data.id,
+        name: data.name,
+        address: data.address || '',
+        type: data.type || '',
+        capacity: data.capacity || 10,
+        device: data.device || '',
+        companyId: (data.companyId as number) || null,
+        memo: data.memo || ''
+      };
+    } else {
+      formData.value = {
+        id: '',
+        name: '',
+        address: '',
+        type: '',
+        capacity: 10,
+        device: '',
+        companyId: null,
+        memo: ''
+      };
+    }
+  },
+  { immediate: true }
+);
 </script>
 
 <template>
-  <NModal
-    :show="visible"
-    :mask-closable="false"
-    preset="card"
-    :title="title"
-    style="width: 500px;"
-    @close="handleClose"
-  >
+  <NModal :show="visible" :mask-closable="false" preset="card" :title="title" style="width: 500px" @close="handleClose">
     <NSpin :show="loading">
       <NForm :model="formData" label-placement="left" label-width="100">
         <NFormItem label="会议室名称" required>
@@ -135,16 +144,12 @@ watch(() => props.roomData, (data) => {
         </NFormItem>
 
         <NFormItem label="会议室类型">
-          <NSelect
-            v-model:value="formData.type"
-            :options="typeOptions"
-            placeholder="请选择会议室类型"
-          />
+          <NSelect v-model:value="formData.type" :options="typeOptions" placeholder="请选择会议室类型" />
         </NFormItem>
 
         <NFormItem label="会议室容量">
           <NInputNumber v-model:value="formData.capacity" :min="1" :max="1000" />
-          <span style="margin-left: 8px;">人</span>
+          <span style="margin-left: 8px">人</span>
         </NFormItem>
 
         <NFormItem label="会议室设备">

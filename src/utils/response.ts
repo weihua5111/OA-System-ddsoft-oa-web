@@ -88,9 +88,7 @@ export function extractList(response: any): any[] {
  */
 export function extractTotal(response: any): number {
   const payload = extractPayload(response);
-  return Number(
-    payload?.total ?? payload?.totalCount ?? response?.totalCount ?? extractList(response).length
-  ) || 0;
+  return Number(payload?.total ?? payload?.totalCount ?? response?.totalCount ?? extractList(response).length) || 0;
 }
 
 /**
@@ -106,7 +104,9 @@ export function extractItem<T = any>(response: any): T | null {
 /**
  * 一次性提取所有（最常用）
  */
-export function unwrapResponse<T = any>(response: any): {
+export function unwrapResponse<T = any>(
+  response: any
+): {
   ok: boolean;
   payload: T | null;
   list: any[];

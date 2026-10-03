@@ -8,11 +8,30 @@
  */
 import { defineOptions } from 'vue';
 import { ref, watch } from 'vue';
-import { NModal, NCard, NForm, NFormItem, NInput, NSelect, NButton, NIcon, NPopover, NEmpty, NSpin, NSpace, useMessage } from 'naive-ui';
-
-import Icon from '@/components/common/Icon.vue';
-import type { ProcessParam, FormField } from '../types';
+import {
+  NButton,
+  NCard,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NModal,
+  NPopover,
+  NSelect,
+  NSpace,
+  NSpin,
+  useMessage
+} from 'naive-ui';
 import { fetchFormFieldList } from '@/service/api/workflow';
+import Icon from '@/components/common/Icon.vue';
+import type { FormField, ProcessParam } from '../types';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  (e: 'success', data: any): void;
+}>();
 
 defineOptions({ name: 'StartProcessConfig' });
 
@@ -20,12 +39,6 @@ interface Props {
   flowId: string;
   modelId: string;
 }
-
-const props = defineProps<Props>();
-
-const emit = defineEmits<{
-  (e: 'success', data: any): void;
-}>();
 
 const message = useMessage();
 
@@ -67,12 +80,7 @@ const processValTypeList = [
 // ==================== 方法 ====================
 
 /** 打开弹窗 */
-function open(
-  _processId: string,
-  _processName: string,
-  _processParams: ProcessParam[],
-  _fields: FormField[]
-) {
+function open(_processId: string, _processName: string, _processParams: ProcessParam[], _fields: FormField[]) {
   visible.value = true;
 
   // 设置当前步骤字段
@@ -205,9 +213,7 @@ function resetConfig() {
         <div class="config-info">
           <span class="label">已配置业务：</span>
           <span class="value">{{ processName }}</span>
-          <NButton text type="primary" @click="visible = true">
-            编辑
-          </NButton>
+          <NButton text type="primary" @click="visible = true">编辑</NButton>
         </div>
 
         <!-- 传值关系列表 -->
@@ -218,11 +224,7 @@ function resetConfig() {
             <span>接收值组件</span>
             <span>操作</span>
           </div>
-          <div
-            v-for="(param, index) in processParams"
-            :key="index"
-            class="param-row"
-          >
+          <div v-for="(param, index) in processParams" :key="index" class="param-row">
             <NSelect
               v-model:value="param.sourceFieldId"
               :options="formFields"
@@ -230,11 +232,7 @@ function resetConfig() {
               style="width: 200px"
               filterable
             />
-            <NSelect
-              v-model:value="param.valType"
-              :options="processValTypeList"
-              style="width: 100px"
-            />
+            <NSelect v-model:value="param.valType" :options="processValTypeList" style="width: 100px" />
             <NSelect
               v-model:value="param.targetFieldId"
               :options="processFormFields"
@@ -244,16 +242,10 @@ function resetConfig() {
               clearable
             />
             <NSpace>
-              <NButton size="tiny" quaternary @click="addParam" :aria-label="$t('common.ariaLabel.add')">
+              <NButton size="tiny" quaternary :aria-label="$t('common.ariaLabel.add')" @click="addParam">
                 <Icon icon="material-symbols:add" aria-hidden="true" />
               </NButton>
-              <NButton
-                v-if="processParams.length > 1"
-                size="tiny"
-                quaternary
-                type="error"
-                @click="removeParam(index)"
-              >
+              <NButton v-if="processParams.length > 1" size="tiny" quaternary type="error" @click="removeParam(index)">
                 <Icon icon="material-symbols:delete" aria-hidden="true" />
               </NButton>
             </NSpace>
@@ -264,9 +256,7 @@ function resetConfig() {
       <!-- 未配置 -->
       <NEmpty v-else description="暂未配置启动业务">
         <template #extra>
-          <NButton type="primary" @click="visible = true">
-            配置启动业务
-          </NButton>
+          <NButton type="primary" @click="visible = true">配置启动业务</NButton>
         </template>
       </NEmpty>
     </NCard>
@@ -295,9 +285,7 @@ function resetConfig() {
                   <Icon icon="material-symbols:play-circle" aria-hidden="true" />
                 </template>
               </NInput>
-              <NButton @click="selectBusiness">
-                选择业务
-              </NButton>
+              <NButton @click="selectBusiness">选择业务</NButton>
             </NSpace>
           </NFormItem>
 
@@ -309,8 +297,14 @@ function resetConfig() {
               </template>
               <template #content>
                 <div class="help-content">
-                  <p><strong>传值组件：</strong>指当前步骤的表单字段，传递的值有两种类型：组件值和组件名称</p>
-                  <p><strong>接收值组件：</strong>指启动业务第一个步骤的表单字段，用于接收传值组件传递过来的值</p>
+                  <p>
+                    <strong>传值组件：</strong>
+                    指当前步骤的表单字段，传递的值有两种类型：组件值和组件名称
+                  </p>
+                  <p>
+                    <strong>接收值组件：</strong>
+                    指启动业务第一个步骤的表单字段，用于接收传值组件传递过来的值
+                  </p>
                 </div>
               </template>
             </NPopover>
@@ -319,11 +313,7 @@ function resetConfig() {
           <!-- 传值配置列表 -->
           <NFormItem label="传值配置">
             <div class="param-form-list">
-              <div
-                v-for="(param, index) in processParams"
-                :key="index"
-                class="param-form-row"
-              >
+              <div v-for="(param, index) in processParams" :key="index" class="param-form-row">
                 <span class="required">*</span>
                 <span>传值组件：</span>
                 <NSelect
@@ -333,11 +323,7 @@ function resetConfig() {
                   style="width: 200px"
                   filterable
                 />
-                <NSelect
-                  v-model:value="param.valType"
-                  :options="processValTypeList"
-                  style="width: 100px"
-                />
+                <NSelect v-model:value="param.valType" :options="processValTypeList" style="width: 100px" />
 
                 <span class="required">*</span>
                 <span>接收值组件：</span>
@@ -350,7 +336,7 @@ function resetConfig() {
                   clearable
                 />
 
-                <NButton size="tiny" quaternary @click="addParam" :aria-label="$t('common.ariaLabel.add')">
+                <NButton size="tiny" quaternary :aria-label="$t('common.ariaLabel.add')" @click="addParam">
                   <Icon icon="material-symbols:add" aria-hidden="true" />
                 </NButton>
                 <NButton

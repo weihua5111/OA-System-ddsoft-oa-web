@@ -6,29 +6,62 @@
  * 支持：Excel导入（步骤向导）、导出模板、批量导出、筛选导出
  */
 import { computed, h, onMounted, ref, watch } from 'vue';
-import { NButton, NCard, NDataTable, NDatePicker, NIcon, NModal, NSpace, NPopconfirm, NTag, NEmpty, NSpin, NGrid, NGi, NAlert, NInput, NSelect, useMessage, NDropdown, NBadge, NProgress, NStatistic, NDivider, NUpload, NUploadDragger, useDialog, NPopover, NTooltip, NDrawer, NDrawerContent, NCheckbox, NCheckboxGroup, NCollapse, NCollapseItem, NButtonGroup, NForm, NFormItem, NColorPicker, NImage, NCard as NGridCard, NModal as NExportModal } from 'naive-ui';
-import type { DataTableColumns, UploadFileInfo } from 'naive-ui';
-
-
 import { useRouter } from 'vue-router';
 import {
-  fetchWageList,
-  fetchWage,
-  saveWage,
+  NAlert,
+  NBadge,
+  NButton,
+  NButtonGroup,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NCollapse,
+  NCollapseItem,
+  NColorPicker,
+  NDataTable,
+  NDatePicker,
+  NDivider,
+  NDrawer,
+  NDrawerContent,
+  NDropdown,
+  NEmpty,
+  NModal as NExportModal,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NCard as NGridCard,
+  NIcon,
+  NImage,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NPopover,
+  NProgress,
+  NSelect,
+  NSpace,
+  NSpin,
+  NStatistic,
+  NTag,
+  NTooltip,
+  NUpload,
+  NUploadDragger,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, UploadFileInfo } from 'naive-ui';
+import {
   deleteWage,
-  publishWage,
-  fetchWageItems,
-  saveWageItems,
   deleteWageItem,
-  
-  
-  
   exportWage,
-  
-  
-  
-  } from '@/service/api/modules/personnel';
-import type { WagePO, WageItemPO, WageQuery } from '@/types/api/personnel';
+  fetchWage,
+  fetchWageItems,
+  fetchWageList,
+  publishWage,
+  saveWage,
+  saveWageItems
+} from '@/service/api/modules/personnel';
+import type { WageItemPO, WagePO, WageQuery } from '@/types/api/personnel';
 import AddWageModal from './components/AddWageModal.vue';
 import EditWageModal from './components/EditWageModal.vue';
 import ImportWageModal from './components/ImportWageModal.vue';
@@ -55,10 +88,7 @@ const filteredData = computed(() => {
   let data = tableData.value;
   if (searchKeyword.value) {
     const kw = searchKeyword.value.toLowerCase();
-    data = data.filter(w =>
-      (w.title?.toLowerCase().includes(kw)) ||
-      (w.wageNo?.toLowerCase().includes(kw))
-    );
+    data = data.filter(w => w.title?.toLowerCase().includes(kw) || w.wageNo?.toLowerCase().includes(kw));
   }
   if (searchStatus.value) {
     data = data.filter(w => w.status === searchStatus.value);
@@ -103,8 +133,17 @@ const exportLoading = ref(false);
 const exportType = ref<'all' | 'selected' | 'filtered'>('filtered');
 const selectedExportWages = ref<string[]>([]);
 const exportFields = ref<string[]>([
-  'personnelName', 'departmentName', 'attendanceDays', 'basePay', 'meritPay',
-  'bonus', 'netPay', 'socialSecurity', 'providentFund', 'individualTax', 'realPay'
+  'personnelName',
+  'departmentName',
+  'attendanceDays',
+  'basePay',
+  'meritPay',
+  'bonus',
+  'netPay',
+  'socialSecurity',
+  'providentFund',
+  'individualTax',
+  'realPay'
 ]);
 
 // 导出字段选项
@@ -141,9 +180,7 @@ const stats = computed(() => ({
   total: tableData.value.length,
   published: tableData.value.filter(w => w.status === '1').length,
   draft: tableData.value.filter(w => w.status === '0').length,
-  totalAmount: tableData.value
-    .filter(w => w.status === '1')
-    .reduce((s, w) => s + (w.totalAmount || 0), 0)
+  totalAmount: tableData.value.filter(w => w.status === '1').reduce((s, w) => s + (w.totalAmount || 0), 0)
 }));
 
 // 状态选项
@@ -158,21 +195,21 @@ const wageItemColumns: DataTableColumns<WageItemPO> = [
   { title: '姓名', key: 'personnelName', width: 100, fixed: 'left' },
   { title: '部门', key: 'departmentName', width: 120 },
   { title: '出勤天数', key: 'attendanceDays', width: 90, align: 'center' },
-  { title: '基本工资', key: 'basePay', width: 110, render: (r) => `¥${(r.basePay || 0).toFixed(2)}` },
-  { title: '绩效工资', key: 'meritPay', width: 110, render: (r) => `¥${(r.meritPay || 0).toFixed(2)}` },
-  { title: '奖金', key: 'bonus', width: 90, render: (r) => `¥${(r.bonus || 0).toFixed(2)}` },
-  { title: '加班费', key: 'overtimePay', width: 90, render: (r) => `¥${(r.overtimePay || 0).toFixed(2)}` },
-  { title: '餐补', key: 'mealAllowance', width: 90, render: (r) => `¥${(r.mealAllowance || 0).toFixed(2)}` },
-  { title: '应发合计', key: 'netPay', width: 110, render: (r) => `¥${(r.netPay || 0).toFixed(2)}` },
-  { title: '社保扣款', key: 'socialSecurity', width: 100, render: (r) => `¥${(r.socialSecurity || 0).toFixed(2)}` },
-  { title: '公积金', key: 'providentFund', width: 100, render: (r) => `¥${(r.providentFund || 0).toFixed(2)}` },
-  { title: '个税', key: 'individualTax', width: 90, render: (r) => `¥${(r.individualTax || 0).toFixed(2)}` },
+  { title: '基本工资', key: 'basePay', width: 110, render: r => `¥${(r.basePay || 0).toFixed(2)}` },
+  { title: '绩效工资', key: 'meritPay', width: 110, render: r => `¥${(r.meritPay || 0).toFixed(2)}` },
+  { title: '奖金', key: 'bonus', width: 90, render: r => `¥${(r.bonus || 0).toFixed(2)}` },
+  { title: '加班费', key: 'overtimePay', width: 90, render: r => `¥${(r.overtimePay || 0).toFixed(2)}` },
+  { title: '餐补', key: 'mealAllowance', width: 90, render: r => `¥${(r.mealAllowance || 0).toFixed(2)}` },
+  { title: '应发合计', key: 'netPay', width: 110, render: r => `¥${(r.netPay || 0).toFixed(2)}` },
+  { title: '社保扣款', key: 'socialSecurity', width: 100, render: r => `¥${(r.socialSecurity || 0).toFixed(2)}` },
+  { title: '公积金', key: 'providentFund', width: 100, render: r => `¥${(r.providentFund || 0).toFixed(2)}` },
+  { title: '个税', key: 'individualTax', width: 90, render: r => `¥${(r.individualTax || 0).toFixed(2)}` },
   {
     title: '实发工资',
     key: 'realPay',
     width: 110,
     fixed: 'right',
-    render: (r) => `¥${(r.realPay || 0).toFixed(2)}`,
+    render: r => `¥${(r.realPay || 0).toFixed(2)}`,
     style: 'font-weight: 700; color: #18a058'
   }
 ];
@@ -187,17 +224,21 @@ const columns: DataTableColumns<WagePO> = [
     title: '状态',
     key: 'status',
     width: 90,
-    render: (row) =>
-      h(NTag, { type: row.status === '1' ? 'success' : 'default', size: 'small' }, {
-        default: () => row.status === '1' ? '已发布' : '草稿'
-      })
+    render: row =>
+      h(
+        NTag,
+        { type: row.status === '1' ? 'success' : 'default', size: 'small' },
+        {
+          default: () => (row.status === '1' ? '已发布' : '草稿')
+        }
+      )
   },
   { title: '员工人数', key: 'totalCount', width: 90, align: 'center' },
   {
     title: '工资总额',
     key: 'totalAmount',
     width: 130,
-    render: (r) => `¥${((r.totalAmount || 0)).toFixed(2)}`,
+    render: r => `¥${(r.totalAmount || 0).toFixed(2)}`,
     style: 'font-weight: 700'
   },
   { title: '发布人', key: 'publishByName', width: 100 },
@@ -208,42 +249,58 @@ const columns: DataTableColumns<WagePO> = [
     key: 'actions',
     width: 280,
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       const actions = [];
       // 查看明细
       actions.push(
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          text: true,
-          onClick: () => handleDetail(row)
-        }, { default: () => '查看明细' })
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            text: true,
+            onClick: () => handleDetail(row)
+          },
+          { default: () => '查看明细' }
+        )
       );
       // 草稿状态可编辑
       if (row.status === '0') {
         actions.push(
-          h(NButton, {
-            size: 'small',
-            type: 'info',
-            text: true,
-            onClick: () => handleEditWage(row)
-          }, { default: () => '编辑' })
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'info',
+              text: true,
+              onClick: () => handleEditWage(row)
+            },
+            { default: () => '编辑' }
+          )
         );
         actions.push(
-          h(NButton, {
-            size: 'small',
-            type: 'success',
-            text: true,
-            onClick: () => handlePublish(row)
-          }, { default: () => '发布' })
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'success',
+              text: true,
+              onClick: () => handlePublish(row)
+            },
+            { default: () => '发布' }
+          )
         );
         actions.push(
-          h(NPopconfirm, {
-            onPositiveClick: () => handleDelete(row.id!)
-          }, {
-            trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
-            default: () => '确认删除该工资单？'
-          })
+          h(
+            NPopconfirm,
+            {
+              onPositiveClick: () => handleDelete(row.id!)
+            },
+            {
+              trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
+              default: () => '确认删除该工资单？'
+            }
+          )
         );
       }
       return h(NSpace, { size: 12 }, { default: () => actions });
@@ -463,7 +520,9 @@ const formatWageSum = (items: any[], key: string) => {
 };
 
 const formatTotalDeduction = (items: any[]) => {
-  return items.reduce((s, i) => s + ((i.socialSecurity || 0) + (i.providentFund || 0) + (i.individualTax || 0)), 0).toFixed(2);
+  return items
+    .reduce((s, i) => s + ((i.socialSecurity || 0) + (i.providentFund || 0) + (i.individualTax || 0)), 0)
+    .toFixed(2);
 };
 
 // 监听筛选变化
@@ -478,84 +537,86 @@ watch([searchKeyword, searchMonth, searchStatus], () => {
     <!-- 页面标题 -->
     <div class="page-header">
       <h1 class="page-title">
-        <n-icon size="24" color="#18a058" aria-hidden="true"><i class="i-ant-design-wallet-outlined" /></n-icon>
+        <NIcon size="24" color="#18a058" aria-hidden="true"><i class="i-ant-design-wallet-outlined" /></NIcon>
         工资管理
       </h1>
-      <n-space>
+      <NSpace>
         <NButton @click="resetFilters">
-          <template #icon><n-icon aria-hidden="true"><i class="i-ant-design-clear-outlined" /></n-icon></template>
+          <template #icon>
+            <NIcon aria-hidden="true"><i class="i-ant-design-clear-outlined" /></NIcon>
+          </template>
           重置
         </NButton>
-        <NButton @click="handleOpenExportModal" :disabled="tableData.length === 0">
-          <template #icon><n-icon aria-hidden="true"><i class="i-ant-design-upload-outlined" /></n-icon></template>
+        <NButton :disabled="tableData.length === 0" @click="handleOpenExportModal">
+          <template #icon>
+            <NIcon aria-hidden="true"><i class="i-ant-design-upload-outlined" /></NIcon>
+          </template>
           批量导出
         </NButton>
         <NButton @click="handleExportTemplate">
-          <template #icon><n-icon aria-hidden="true"><i class="i-ant-design-download-outlined" /></n-icon></template>
+          <template #icon>
+            <NIcon aria-hidden="true"><i class="i-ant-design-download-outlined" /></NIcon>
+          </template>
           导出模板
         </NButton>
         <NButton type="primary" @click="createVisible = true">
-          <template #icon><n-icon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></n-icon></template>
+          <template #icon>
+            <NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon>
+          </template>
           新建工资单
         </NButton>
-      </n-space>
+      </NSpace>
     </div>
 
     <!-- 统计卡片 -->
-    <n-grid :cols="4" :x-gap="12" :y-gap="12" class="stat-row">
-      <n-gi>
-        <n-card size="small" class="mini-stat">
+    <NGrid :cols="4" :x-gap="12" :y-gap="12" class="stat-row">
+      <NGi>
+        <NCard size="small" class="mini-stat">
           <div class="mini-stat-content">
             <span class="mini-stat-label">工资单总数</span>
             <span class="mini-stat-value">{{ stats.total }}</span>
           </div>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card size="small" class="mini-stat">
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard size="small" class="mini-stat">
           <div class="mini-stat-content">
             <span class="mini-stat-label">已发布</span>
             <span class="mini-stat-value" style="color: #18a058">{{ stats.published }}</span>
           </div>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card size="small" class="mini-stat">
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard size="small" class="mini-stat">
           <div class="mini-stat-content">
             <span class="mini-stat-label">草稿</span>
             <span class="mini-stat-value" style="color: #86909c">{{ stats.draft }}</span>
           </div>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card size="small" class="mini-stat">
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard size="small" class="mini-stat">
           <div class="mini-stat-content">
             <span class="mini-stat-label">已发布总额</span>
-            <span class="mini-stat-value" style="color: #667eea">
-              ¥{{ formatMoney(stats.totalAmount) }}
-            </span>
+            <span class="mini-stat-value" style="color: #667eea">¥{{ formatMoney(stats.totalAmount) }}</span>
           </div>
-        </n-card>
-      </n-gi>
-    </n-grid>
+        </NCard>
+      </NGi>
+    </NGrid>
 
     <!-- 筛选栏 -->
-    <n-card size="small" class="filter-card">
-      <n-grid :cols="4" :x-gap="12">
-        <n-gi>
+    <NCard size="small" class="filter-card">
+      <NGrid :cols="4" :x-gap="12">
+        <NGi>
           <div class="filter-item">
             <label>关键词</label>
-            <n-input
-              v-model:value="searchKeyword"
-              placeholder="搜索标题/单号"
-              clearable
-            />
+            <NInput v-model:value="searchKeyword" placeholder="搜索标题/单号" clearable />
           </div>
-        </n-gi>
-        <n-gi>
+        </NGi>
+        <NGi>
           <div class="filter-item">
             <label>工资月份</label>
-            <n-date-picker
+            <NDatePicker
               v-model:value="searchMonth"
               type="month"
               style="width: 100%"
@@ -563,63 +624,52 @@ watch([searchKeyword, searchMonth, searchStatus], () => {
               clearable
             />
           </div>
-        </n-gi>
-        <n-gi>
+        </NGi>
+        <NGi>
           <div class="filter-item">
             <label>状态</label>
-            <n-select
-              v-model:value="searchStatus"
-              :options="statusOptions"
-              placeholder="选择状态"
-              clearable
-            />
+            <NSelect v-model:value="searchStatus" :options="statusOptions" placeholder="选择状态" clearable />
           </div>
-        </n-gi>
-        <n-gi>
+        </NGi>
+        <NGi>
           <div class="filter-item">
             <label>已选</label>
             <div class="selected-info">
-              <n-badge :value="rowKeys.length" :max="99" />
-              <n-button text @click="rowKeys = []" v-if="rowKeys.length > 0" style="margin-left: 8px">
-                清空
-              </n-button>
+              <NBadge :value="rowKeys.length" :max="99" />
+              <NButton v-if="rowKeys.length > 0" text style="margin-left: 8px" @click="rowKeys = []">清空</NButton>
             </div>
           </div>
-        </n-gi>
-      </n-grid>
-    </n-card>
+        </NGi>
+      </NGrid>
+    </NCard>
 
     <!-- 提示 -->
-    <n-alert type="info" class="tips-alert">
+    <NAlert type="info" class="tips-alert">
       工资单创建后，需要导入员工工资数据（Excel），确认无误后点击「发布」即可向员工公示。草稿状态可编辑和删除。
-    </n-alert>
+    </NAlert>
 
     <!-- 数据表格 -->
-    <n-card>
+    <NCard>
       <template #header-extra>
-        <n-space>
-          <n-button size="small" @click="handleSelectAll(false)" v-if="rowKeys.length > 0">
-            取消全选
-          </n-button>
-          <n-button size="small" type="info" @click="handleSelectAll(true)" v-if="rowKeys.length === 0">
-            全选
-          </n-button>
-        </n-space>
+        <NSpace>
+          <NButton v-if="rowKeys.length > 0" size="small" @click="handleSelectAll(false)">取消全选</NButton>
+          <NButton v-if="rowKeys.length === 0" size="small" type="info" @click="handleSelectAll(true)">全选</NButton>
+        </NSpace>
       </template>
-      <n-data-table
+      <NDataTable
         :columns="columns"
         :data="filteredData"
         :loading="tableLoading"
         :pagination="pagination"
         :scroll-x="1400"
         :row-key="(row: WagePO) => row.id"
-        :row-selection="{ checkedRowKeys: rowKeys, onUpdate:checked => rowKeys = checked }"
+        :row-selection="{ checkedRowKeys: rowKeys, onUpdate: checked => (rowKeys = checked) }"
         striped
       />
-    </n-card>
+    </NCard>
 
     <!-- 明细弹窗 -->
-    <n-modal
+    <NModal
       v-model:show="detailVisible"
       :title="`工资明细 - ${currentWage?.title || ''}`"
       preset="card"
@@ -627,54 +677,58 @@ watch([searchKeyword, searchMonth, searchStatus], () => {
       :mask-closable="false"
     >
       <template #header-extra>
-        <n-space>
-          <n-button
+        <NSpace>
+          <NButton
             v-if="currentWage?.status === '0'"
             type="primary"
             size="small"
             @click="handleImport(currentWage!.id!, currentWage!.title)"
           >
-            <template #icon><n-icon aria-hidden="true"><i class="i-ant-design-upload-outlined" /></n-icon></template>
+            <template #icon>
+              <NIcon aria-hidden="true"><i class="i-ant-design-upload-outlined" /></NIcon>
+            </template>
             导入数据
-          </n-button>
-          <n-button size="small" @click="handleExportWage(currentWage!.id!)">
-            <template #icon><n-icon aria-hidden="true"><i class="i-ant-design-download-outlined" /></n-icon></template>
+          </NButton>
+          <NButton size="small" @click="handleExportWage(currentWage!.id!)">
+            <template #icon>
+              <NIcon aria-hidden="true"><i class="i-ant-design-download-outlined" /></NIcon>
+            </template>
             导出
-          </n-button>
-        </n-space>
+          </NButton>
+        </NSpace>
       </template>
 
-      <n-spin :show="detailLoading">
+      <NSpin :show="detailLoading">
         <div v-if="wageItems.length > 0" class="detail-summary">
-          <n-grid :cols="4" :x-gap="12">
-            <n-gi>
+          <NGrid :cols="4" :x-gap="12">
+            <NGi>
               <div class="summary-item">
                 <span class="label">员工人数</span>
                 <span class="value">{{ wageItems.length }}</span>
               </div>
-            </n-gi>
-            <n-gi>
+            </NGi>
+            <NGi>
               <div class="summary-item">
                 <span class="label">应发总额</span>
                 <span class="value income">¥{{ formatWageSum(wageItems, 'netPay') }}</span>
               </div>
-            </n-gi>
-            <n-gi>
+            </NGi>
+            <NGi>
               <div class="summary-item">
                 <span class="label">扣款总额</span>
                 <span class="value expense">¥{{ formatTotalDeduction(wageItems) }}</span>
               </div>
-            </n-gi>
-            <n-gi>
+            </NGi>
+            <NGi>
               <div class="summary-item">
                 <span class="label">实发总额</span>
                 <span class="value total">¥{{ formatWageSum(wageItems, 'realPay') }}</span>
               </div>
-            </n-gi>
-          </n-grid>
+            </NGi>
+          </NGrid>
         </div>
 
-        <n-data-table
+        <NDataTable
           :columns="wageItemColumns"
           :data="wageItems"
           :pagination="false"
@@ -685,64 +739,55 @@ watch([searchKeyword, searchMonth, searchStatus], () => {
         />
 
         <div v-if="wageItems.length === 0" style="padding: 40px; text-align: center">
-          <n-empty description="暂无工资明细数据">
+          <NEmpty description="暂无工资明细数据">
             <template #extra>
-              <n-button
+              <NButton
                 v-if="currentWage?.status === '0'"
                 type="primary"
                 @click="handleImport(currentWage!.id!, currentWage!.title)"
               >
                 导入员工工资
-              </n-button>
+              </NButton>
             </template>
-          </n-empty>
+          </NEmpty>
         </div>
-      </n-spin>
-    </n-modal>
+      </NSpin>
+    </NModal>
 
     <!-- 新建弹窗 -->
-    <n-modal
-      v-model:show="createVisible"
-      title="新建工资单"
-      preset="card"
-      style="width: 480px"
-    >
-      <n-form label-placement="left" label-width="100">
-        <n-form-item label="工资标题">
-          <n-input v-model:value="newWageForm.title" placeholder="如：2026年4月工资单" />
-        </n-form-item>
-        <n-form-item label="工资月份">
-          <n-date-picker
+    <NModal v-model:show="createVisible" title="新建工资单" preset="card" style="width: 480px">
+      <NForm label-placement="left" label-width="100">
+        <NFormItem label="工资标题">
+          <NInput v-model:value="newWageForm.title" placeholder="如：2026年4月工资单" />
+        </NFormItem>
+        <NFormItem label="工资月份">
+          <NDatePicker
             v-model:formatted-value="newWageForm.wageMonth"
             type="month"
             style="width: 100%"
             placeholder="选择月份"
             value-format="yyyy-MM"
           />
-        </n-form-item>
-        <n-form-item label="发放说明">
-          <n-input
+        </NFormItem>
+        <NFormItem label="发放说明">
+          <NInput
             v-model:value="newWageForm.description"
             type="textarea"
             :rows="3"
             placeholder="填写本次工资发放说明..."
           />
-        </n-form-item>
-      </n-form>
+        </NFormItem>
+      </NForm>
       <template #footer>
-        <n-space justify="end">
-          <n-button @click="createVisible = false">取消</n-button>
-          <n-button type="primary" :loading="createLoading" @click="handleCreate">创建</n-button>
-        </n-space>
+        <NSpace justify="end">
+          <NButton @click="createVisible = false">取消</NButton>
+          <NButton type="primary" :loading="createLoading" @click="handleCreate">创建</NButton>
+        </NSpace>
       </template>
-    </n-modal>
+    </NModal>
 
     <!-- 编辑工资单弹窗 -->
-    <EditWageModal
-      v-model:visible="editModalVisible"
-      :wage="editingWage"
-      @success="loadData"
-    />
+    <EditWageModal v-model:visible="editModalVisible" :wage="editingWage" @success="loadData" />
 
     <!-- 导入弹窗 -->
     <ImportWageModal
@@ -753,69 +798,55 @@ watch([searchKeyword, searchMonth, searchStatus], () => {
     />
 
     <!-- 导出弹窗 -->
-    <n-modal
-      v-model:show="exportModalVisible"
-      title="导出工资数据"
-      preset="card"
-      style="width: 600px"
-    >
-      <n-form label-placement="left" label-width="100">
-        <n-form-item label="导出范围">
-          <n-radio-group v-model:value="exportType" name="exportType">
-            <n-radio-button value="all">全部数据</n-radio-button>
-            <n-radio-button value="selected" :disabled="rowKeys.length === 0">
-              已选择 ({{ rowKeys.length }})
-            </n-radio-button>
-            <n-radio-button value="filtered">筛选结果</n-radio-button>
-          </n-radio-group>
-        </n-form-item>
+    <NModal v-model:show="exportModalVisible" title="导出工资数据" preset="card" style="width: 600px">
+      <NForm label-placement="left" label-width="100">
+        <NFormItem label="导出范围">
+          <NRadioGroup v-model:value="exportType" name="exportType">
+            <NRadioButton value="all">全部数据</NRadioButton>
+            <NRadioButton value="selected" :disabled="rowKeys.length === 0">已选择 ({{ rowKeys.length }})</NRadioButton>
+            <NRadioButton value="filtered">筛选结果</NRadioButton>
+          </NRadioGroup>
+        </NFormItem>
 
-        <n-form-item label="导出字段">
-          <n-checkbox-group v-model:value="exportFields">
-            <n-grid :cols="2" :x-gap="8" :y-gap="8">
-              <n-gi v-for="opt in exportFieldOptions" :key="opt.value">
-                <n-checkbox :value="opt.value" :label="opt.label" />
-              </n-gi>
-            </n-grid>
-          </n-checkbox-group>
-        </n-form-item>
+        <NFormItem label="导出字段">
+          <NCheckboxGroup v-model:value="exportFields">
+            <NGrid :cols="2" :x-gap="8" :y-gap="8">
+              <NGi v-for="opt in exportFieldOptions" :key="opt.value">
+                <NCheckbox :value="opt.value" :label="opt.label" />
+              </NGi>
+            </NGrid>
+          </NCheckboxGroup>
+        </NFormItem>
 
-        <n-form-item label="已选字段">
-          <n-tag
+        <NFormItem label="已选字段">
+          <NTag
             v-for="field in exportFields"
             :key="field"
             size="small"
             closable
-            @close="exportFields = exportFields.filter(f => f !== field)"
             style="margin-right: 4px"
+            @close="exportFields = exportFields.filter(f => f !== field)"
           >
             {{ exportFieldOptions.find(o => o.value === field)?.label }}
-          </n-tag>
-          <n-button
-            text
-            type="primary"
-            size="small"
-            @click="exportFields = exportFieldOptions.map(o => o.value)"
-          >
+          </NTag>
+          <NButton text type="primary" size="small" @click="exportFields = exportFieldOptions.map(o => o.value)">
             全选
-          </n-button>
-        </n-form-item>
-      </n-form>
+          </NButton>
+        </NFormItem>
+      </NForm>
 
       <template #footer>
-        <n-space justify="end">
-          <n-button @click="exportModalVisible = false">取消</n-button>
-          <n-button
-            type="primary"
-            :loading="exportLoading"
-            @click="handleExport"
-          >
-            <template #icon><n-icon aria-hidden="true"><i class="i-ant-design-download-outlined" /></n-icon></template>
+        <NSpace justify="end">
+          <NButton @click="exportModalVisible = false">取消</NButton>
+          <NButton type="primary" :loading="exportLoading" @click="handleExport">
+            <template #icon>
+              <NIcon aria-hidden="true"><i class="i-ant-design-download-outlined" /></NIcon>
+            </template>
             确认导出
-          </n-button>
-        </n-space>
+          </NButton>
+        </NSpace>
       </template>
-    </n-modal>
+    </NModal>
   </div>
 </template>
 

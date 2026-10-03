@@ -2,17 +2,16 @@
  * 面板设置 API 测试
  * @description 测试 modules/panelSettings.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  getSettingList,
-  getSettingDetail,
   createSetting,
-  updateSetting,
   deleteSetting,
+  getSettingDetail,
+  getSettingList,
   saveSetting,
+  updateSetting
 } from '@/service/api/panelSettings';
 
 const BASE_URL = '/api';
@@ -30,9 +29,9 @@ describe('getSettingList - 获取面板设置列表', () => {
       msg: '操作成功',
       data: [
         { id: '1', name: '应用面板', type: 'appPanel' },
-        { id: '2', name: '日历面板', type: 'calendarPanel' },
+        { id: '2', name: '日历面板', type: 'calendarPanel' }
       ],
-      totalCount: 2,
+      totalCount: 2
     };
     mock.onGet(`${BASE_URL}/oa/panel/settings`).reply(200, mockData);
 
@@ -53,7 +52,7 @@ describe('getSettingList - 获取面板设置列表', () => {
     mock.onGet(`${BASE_URL}/oa/panel/settings`).reply(200, {
       code: 0,
       data: [],
-      totalCount: 0,
+      totalCount: 0
     });
 
     const result = await getSettingList({ pageNo: 1, pageSize: 10 });
@@ -70,8 +69,8 @@ describe('getSettingDetail - 获取面板设置详情', () => {
         id: '1',
         name: '应用面板',
         type: 'appPanel',
-        parameter: '{"apps":["app1","app2"]}',
-      },
+        parameter: '{"apps":["app1","app2"]}'
+      }
     };
     mock.onGet(`${BASE_URL}/oa/panel/settings/1`).reply(200, mockData);
 
@@ -87,8 +86,8 @@ describe('getSettingDetail - 获取面板设置详情', () => {
         id: '2',
         name: '日历面板',
         type: 'calendarPanel',
-        parameter: '{"showEvents":true}',
-      },
+        parameter: '{"showEvents":true}'
+      }
     };
     mock.onGet(`${BASE_URL}/oa/panel/settings/2`).reply(200, mockData);
 
@@ -105,7 +104,7 @@ describe('createSetting - 创建面板设置', () => {
     const data = {
       name: '新面板',
       type: 'appPanel',
-      parameter: '{}',
+      parameter: '{}'
     };
     const result = await createSetting(data);
     expect(result.data.id).toBe('new-123');
@@ -176,11 +175,7 @@ describe('deleteSetting - 删除面板设置', () => {
   it('should handle concurrent deletes', async () => {
     mock.onDelete(/\/oa\/panel\/settings\/.+/).reply(200, { code: 0 });
 
-    await Promise.all([
-      deleteSetting('1'),
-      deleteSetting('2'),
-      deleteSetting('3'),
-    ]);
+    await Promise.all([deleteSetting('1'), deleteSetting('2'), deleteSetting('3')]);
     expect(mock.history.delete).toHaveLength(3);
   });
 });

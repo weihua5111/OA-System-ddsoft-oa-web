@@ -5,12 +5,30 @@
  * @date 2026-04-22
  */
 import { defineOptions } from 'vue';
-import { ref, computed, onMounted, h } from 'vue';
-import { NCard, NButton, NDataTable, NIcon, NSpace, NTag, NInput, NSelect, NDrawer, NDrawerContent, NEmpty, NScrollbar, NPopover, NDatePicker, useMessage, useDialog, NForm, NFormItem, NInputGroup, NBadge } from 'naive-ui';
+import { computed, h, onMounted, ref } from 'vue';
+import {
+  NBadge,
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NPopover,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
-
-
-;;;
 import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CrmTask' });
@@ -140,28 +158,336 @@ const customerOptions = [
 // ==================== 模拟数据 ====================
 
 const mockTasks: Task[] = [
-  { id: '1', taskName: '完成产品方案PPT', customerName: '北京科技有限公司', customerId: 'cust_001', assigneeName: '张三', assigneeId: 'user_001', dueDate: '2026-04-25', priority: 'urgent', status: 'in_progress', description: '需要包含产品功能演示和报价方案', createTime: '2026-04-20 10:00', relatedType: 'opportunity', relatedId: 'opp_001' },
-  { id: '2', taskName: '电话沟通需求确认', customerName: '上海信息技术有限公司', customerId: 'cust_002', assigneeName: '李四', assigneeId: 'user_002', dueDate: '2026-04-23', priority: 'high', status: 'todo', description: '确认客户采购预算和时间节点', createTime: '2026-04-21 09:30', relatedType: 'customer', relatedId: 'cust_002' },
-  { id: '3', taskName: '发送合同初稿', customerName: '广州贸易集团', customerId: 'cust_003', assigneeName: '王五', assigneeId: 'user_003', dueDate: '2026-04-26', priority: 'high', status: 'in_progress', description: '根据谈判结果修改合同条款', createTime: '2026-04-19 14:00', relatedType: 'contract', relatedId: 'cont_001' },
-  { id: '4', taskName: '安排产品演示会议', customerName: '深圳创新科技有限公司', customerId: 'cust_004', assigneeName: '张三', assigneeId: 'user_001', dueDate: '2026-04-28', priority: 'medium', status: 'todo', description: '演示demo并收集反馈', createTime: '2026-04-22 08:00', relatedType: 'opportunity', relatedId: 'opp_002' },
-  { id: '5', taskName: '跟进付款事宜', customerName: '成都软件开发公司', customerId: 'cust_005', assigneeName: '赵六', assigneeId: 'user_004', dueDate: '2026-04-20', priority: 'urgent', status: 'completed', description: '催促首付款项到账', createTime: '2026-04-15 11:00', relatedType: 'contract', relatedId: 'cont_002' },
-  { id: '6', taskName: '技术方案评审', customerName: '杭州智能科技集团', customerId: 'cust_006', assigneeName: '李四', assigneeId: 'user_002', dueDate: '2026-04-30', priority: 'medium', status: 'todo', description: '内部技术方案评审会议', createTime: '2026-04-21 16:00', relatedType: 'customer', relatedId: 'cust_006' },
-  { id: '7', taskName: '客户需求调研', customerName: '武汉通信设备有限公司', customerId: 'cust_007', assigneeName: '孙七', assigneeId: 'user_005', dueDate: '2026-04-22', priority: 'high', status: 'in_progress', description: '了解客户当前痛点和需求', createTime: '2026-04-18 10:30', relatedType: 'lead', relatedId: 'lead_001' },
-  { id: '8', taskName: '商务谈判准备', customerName: '南京工业自动化公司', customerId: 'cust_008', assigneeName: '王五', assigneeId: 'user_003', dueDate: '2026-04-24', priority: 'medium', status: 'todo', description: '准备谈判策略和让步空间', createTime: '2026-04-20 15:00', relatedType: 'opportunity', relatedId: 'opp_003' },
-  { id: '9', taskName: '售后服务回访', customerName: '北京科技有限公司', customerId: 'cust_001', assigneeName: '张三', assigneeId: 'user_001', dueDate: '2026-04-27', priority: 'low', status: 'todo', description: '了解产品使用情况和满意度', createTime: '2026-04-22 09:00', relatedType: 'customer', relatedId: 'cust_001' },
-  { id: '10', taskName: '项目启动会', customerName: '上海信息技术有限公司', customerId: 'cust_002', assigneeName: '李四', assigneeId: 'user_002', dueDate: '2026-05-01', priority: 'high', status: 'todo', description: '组织项目启动会议，确认项目计划', createTime: '2026-04-21 11:00', relatedType: 'contract', relatedId: 'cont_003' },
-  { id: '11', taskName: '竞品分析报告', customerName: '广州贸易集团', customerId: 'cust_003', assigneeName: '赵六', assigneeId: 'user_004', dueDate: '2026-04-18', priority: 'medium', status: 'completed', description: '分析竞争对手产品和报价', createTime: '2026-04-12 14:00', relatedType: 'opportunity', relatedId: 'opp_001' },
-  { id: '12', taskName: '合同条款修订', customerName: '深圳创新科技有限公司', customerId: 'cust_004', assigneeName: '王五', assigneeId: 'user_003', dueDate: '2026-04-19', priority: 'urgent', status: 'cancelled', description: '法务审核后需要修改部分条款', createTime: '2026-04-16 10:00', relatedType: 'contract', relatedId: 'cont_004' },
-  { id: '13', taskName: '样品寄送', customerName: '成都软件开发公司', customerId: 'cust_005', assigneeName: '孙七', assigneeId: 'user_005', dueDate: '2026-04-29', priority: 'medium', status: 'in_progress', description: '按客户要求寄送产品样品', createTime: '2026-04-20 16:00', relatedType: 'lead', relatedId: 'lead_002' },
-  { id: '14', taskName: '客户培训计划', customerName: '杭州智能科技集团', customerId: 'cust_006', assigneeName: '张三', assigneeId: 'user_001', dueDate: '2026-05-05', priority: 'low', status: 'todo', description: '制定产品使用培训计划', createTime: '2026-04-22 14:00', relatedType: 'customer', relatedId: 'cust_006' },
-  { id: '15', taskName: '报价单发送', customerName: '武汉通信设备有限公司', customerId: 'cust_007', assigneeName: '李四', assigneeId: 'user_002', dueDate: '2026-04-26', priority: 'high', status: 'in_progress', description: '根据需求清单发送正式报价', createTime: '2026-04-19 09:00', relatedType: 'opportunity', relatedId: 'opp_004' },
-  { id: '16', taskName: '项目进度汇报', customerName: '南京工业自动化公司', customerId: 'cust_008', assigneeName: '赵六', assigneeId: 'user_004', dueDate: '2026-04-30', priority: 'medium', status: 'todo', description: '向客户管理层汇报项目进度', createTime: '2026-04-21 13:00', relatedType: 'contract', relatedId: 'cont_005' },
-  { id: '17', taskName: '客户高层拜访', customerName: '北京科技有限公司', customerId: 'cust_001', assigneeName: '王五', assigneeId: 'user_003', dueDate: '2026-04-25', priority: 'urgent', status: 'in_progress', description: '与客户CEO会面，推进战略合作', createTime: '2026-04-20 08:00', relatedType: 'customer', relatedId: 'cust_001' },
-  { id: '18', taskName: '需求变更确认', customerName: '上海信息技术有限公司', customerId: 'cust_002', assigneeName: '孙七', assigneeId: 'user_005', dueDate: '2026-04-24', priority: 'high', status: 'completed', description: '确认新增功能需求范围', createTime: '2026-04-17 11:00', relatedType: 'contract', relatedId: 'cont_003' },
-  { id: '19', taskName: '系统集成测试', customerName: '广州贸易集团', customerId: 'cust_003', assigneeName: '张三', assigneeId: 'user_001', dueDate: '2026-05-03', priority: 'medium', status: 'todo', description: '与客户现有系统对接测试', createTime: '2026-04-22 10:00', relatedType: 'customer', relatedId: 'cust_003' },
-  { id: '20', taskName: '年度合同续签', customerName: '深圳创新科技有限公司', customerId: 'cust_004', assigneeName: '李四', assigneeId: 'user_002', dueDate: '2026-05-10', priority: 'high', status: 'todo', description: '沟通年度服务合同续签事宜', createTime: '2026-04-21 15:00', relatedType: 'contract', relatedId: 'cont_006' },
-  { id: '21', taskName: '市场活动支持', customerName: '成都软件开发公司', customerId: 'cust_005', assigneeName: '赵六', assigneeId: 'user_004', dueDate: '2026-05-08', priority: 'low', status: 'todo', description: '支持客户举办产品发布会', createTime: '2026-04-22 12:00', relatedType: 'lead', relatedId: 'lead_003' },
-  { id: '22', taskName: '数据迁移方案', customerName: '杭州智能科技集团', customerId: 'cust_006', assigneeName: '王五', assigneeId: 'user_003', dueDate: '2026-04-28', priority: 'urgent', status: 'in_progress', description: '制定详细的数据迁移方案', createTime: '2026-04-19 14:00', relatedType: 'opportunity', relatedId: 'opp_005' }
+  {
+    id: '1',
+    taskName: '完成产品方案PPT',
+    customerName: '北京科技有限公司',
+    customerId: 'cust_001',
+    assigneeName: '张三',
+    assigneeId: 'user_001',
+    dueDate: '2026-04-25',
+    priority: 'urgent',
+    status: 'in_progress',
+    description: '需要包含产品功能演示和报价方案',
+    createTime: '2026-04-20 10:00',
+    relatedType: 'opportunity',
+    relatedId: 'opp_001'
+  },
+  {
+    id: '2',
+    taskName: '电话沟通需求确认',
+    customerName: '上海信息技术有限公司',
+    customerId: 'cust_002',
+    assigneeName: '李四',
+    assigneeId: 'user_002',
+    dueDate: '2026-04-23',
+    priority: 'high',
+    status: 'todo',
+    description: '确认客户采购预算和时间节点',
+    createTime: '2026-04-21 09:30',
+    relatedType: 'customer',
+    relatedId: 'cust_002'
+  },
+  {
+    id: '3',
+    taskName: '发送合同初稿',
+    customerName: '广州贸易集团',
+    customerId: 'cust_003',
+    assigneeName: '王五',
+    assigneeId: 'user_003',
+    dueDate: '2026-04-26',
+    priority: 'high',
+    status: 'in_progress',
+    description: '根据谈判结果修改合同条款',
+    createTime: '2026-04-19 14:00',
+    relatedType: 'contract',
+    relatedId: 'cont_001'
+  },
+  {
+    id: '4',
+    taskName: '安排产品演示会议',
+    customerName: '深圳创新科技有限公司',
+    customerId: 'cust_004',
+    assigneeName: '张三',
+    assigneeId: 'user_001',
+    dueDate: '2026-04-28',
+    priority: 'medium',
+    status: 'todo',
+    description: '演示demo并收集反馈',
+    createTime: '2026-04-22 08:00',
+    relatedType: 'opportunity',
+    relatedId: 'opp_002'
+  },
+  {
+    id: '5',
+    taskName: '跟进付款事宜',
+    customerName: '成都软件开发公司',
+    customerId: 'cust_005',
+    assigneeName: '赵六',
+    assigneeId: 'user_004',
+    dueDate: '2026-04-20',
+    priority: 'urgent',
+    status: 'completed',
+    description: '催促首付款项到账',
+    createTime: '2026-04-15 11:00',
+    relatedType: 'contract',
+    relatedId: 'cont_002'
+  },
+  {
+    id: '6',
+    taskName: '技术方案评审',
+    customerName: '杭州智能科技集团',
+    customerId: 'cust_006',
+    assigneeName: '李四',
+    assigneeId: 'user_002',
+    dueDate: '2026-04-30',
+    priority: 'medium',
+    status: 'todo',
+    description: '内部技术方案评审会议',
+    createTime: '2026-04-21 16:00',
+    relatedType: 'customer',
+    relatedId: 'cust_006'
+  },
+  {
+    id: '7',
+    taskName: '客户需求调研',
+    customerName: '武汉通信设备有限公司',
+    customerId: 'cust_007',
+    assigneeName: '孙七',
+    assigneeId: 'user_005',
+    dueDate: '2026-04-22',
+    priority: 'high',
+    status: 'in_progress',
+    description: '了解客户当前痛点和需求',
+    createTime: '2026-04-18 10:30',
+    relatedType: 'lead',
+    relatedId: 'lead_001'
+  },
+  {
+    id: '8',
+    taskName: '商务谈判准备',
+    customerName: '南京工业自动化公司',
+    customerId: 'cust_008',
+    assigneeName: '王五',
+    assigneeId: 'user_003',
+    dueDate: '2026-04-24',
+    priority: 'medium',
+    status: 'todo',
+    description: '准备谈判策略和让步空间',
+    createTime: '2026-04-20 15:00',
+    relatedType: 'opportunity',
+    relatedId: 'opp_003'
+  },
+  {
+    id: '9',
+    taskName: '售后服务回访',
+    customerName: '北京科技有限公司',
+    customerId: 'cust_001',
+    assigneeName: '张三',
+    assigneeId: 'user_001',
+    dueDate: '2026-04-27',
+    priority: 'low',
+    status: 'todo',
+    description: '了解产品使用情况和满意度',
+    createTime: '2026-04-22 09:00',
+    relatedType: 'customer',
+    relatedId: 'cust_001'
+  },
+  {
+    id: '10',
+    taskName: '项目启动会',
+    customerName: '上海信息技术有限公司',
+    customerId: 'cust_002',
+    assigneeName: '李四',
+    assigneeId: 'user_002',
+    dueDate: '2026-05-01',
+    priority: 'high',
+    status: 'todo',
+    description: '组织项目启动会议，确认项目计划',
+    createTime: '2026-04-21 11:00',
+    relatedType: 'contract',
+    relatedId: 'cont_003'
+  },
+  {
+    id: '11',
+    taskName: '竞品分析报告',
+    customerName: '广州贸易集团',
+    customerId: 'cust_003',
+    assigneeName: '赵六',
+    assigneeId: 'user_004',
+    dueDate: '2026-04-18',
+    priority: 'medium',
+    status: 'completed',
+    description: '分析竞争对手产品和报价',
+    createTime: '2026-04-12 14:00',
+    relatedType: 'opportunity',
+    relatedId: 'opp_001'
+  },
+  {
+    id: '12',
+    taskName: '合同条款修订',
+    customerName: '深圳创新科技有限公司',
+    customerId: 'cust_004',
+    assigneeName: '王五',
+    assigneeId: 'user_003',
+    dueDate: '2026-04-19',
+    priority: 'urgent',
+    status: 'cancelled',
+    description: '法务审核后需要修改部分条款',
+    createTime: '2026-04-16 10:00',
+    relatedType: 'contract',
+    relatedId: 'cont_004'
+  },
+  {
+    id: '13',
+    taskName: '样品寄送',
+    customerName: '成都软件开发公司',
+    customerId: 'cust_005',
+    assigneeName: '孙七',
+    assigneeId: 'user_005',
+    dueDate: '2026-04-29',
+    priority: 'medium',
+    status: 'in_progress',
+    description: '按客户要求寄送产品样品',
+    createTime: '2026-04-20 16:00',
+    relatedType: 'lead',
+    relatedId: 'lead_002'
+  },
+  {
+    id: '14',
+    taskName: '客户培训计划',
+    customerName: '杭州智能科技集团',
+    customerId: 'cust_006',
+    assigneeName: '张三',
+    assigneeId: 'user_001',
+    dueDate: '2026-05-05',
+    priority: 'low',
+    status: 'todo',
+    description: '制定产品使用培训计划',
+    createTime: '2026-04-22 14:00',
+    relatedType: 'customer',
+    relatedId: 'cust_006'
+  },
+  {
+    id: '15',
+    taskName: '报价单发送',
+    customerName: '武汉通信设备有限公司',
+    customerId: 'cust_007',
+    assigneeName: '李四',
+    assigneeId: 'user_002',
+    dueDate: '2026-04-26',
+    priority: 'high',
+    status: 'in_progress',
+    description: '根据需求清单发送正式报价',
+    createTime: '2026-04-19 09:00',
+    relatedType: 'opportunity',
+    relatedId: 'opp_004'
+  },
+  {
+    id: '16',
+    taskName: '项目进度汇报',
+    customerName: '南京工业自动化公司',
+    customerId: 'cust_008',
+    assigneeName: '赵六',
+    assigneeId: 'user_004',
+    dueDate: '2026-04-30',
+    priority: 'medium',
+    status: 'todo',
+    description: '向客户管理层汇报项目进度',
+    createTime: '2026-04-21 13:00',
+    relatedType: 'contract',
+    relatedId: 'cont_005'
+  },
+  {
+    id: '17',
+    taskName: '客户高层拜访',
+    customerName: '北京科技有限公司',
+    customerId: 'cust_001',
+    assigneeName: '王五',
+    assigneeId: 'user_003',
+    dueDate: '2026-04-25',
+    priority: 'urgent',
+    status: 'in_progress',
+    description: '与客户CEO会面，推进战略合作',
+    createTime: '2026-04-20 08:00',
+    relatedType: 'customer',
+    relatedId: 'cust_001'
+  },
+  {
+    id: '18',
+    taskName: '需求变更确认',
+    customerName: '上海信息技术有限公司',
+    customerId: 'cust_002',
+    assigneeName: '孙七',
+    assigneeId: 'user_005',
+    dueDate: '2026-04-24',
+    priority: 'high',
+    status: 'completed',
+    description: '确认新增功能需求范围',
+    createTime: '2026-04-17 11:00',
+    relatedType: 'contract',
+    relatedId: 'cont_003'
+  },
+  {
+    id: '19',
+    taskName: '系统集成测试',
+    customerName: '广州贸易集团',
+    customerId: 'cust_003',
+    assigneeName: '张三',
+    assigneeId: 'user_001',
+    dueDate: '2026-05-03',
+    priority: 'medium',
+    status: 'todo',
+    description: '与客户现有系统对接测试',
+    createTime: '2026-04-22 10:00',
+    relatedType: 'customer',
+    relatedId: 'cust_003'
+  },
+  {
+    id: '20',
+    taskName: '年度合同续签',
+    customerName: '深圳创新科技有限公司',
+    customerId: 'cust_004',
+    assigneeName: '李四',
+    assigneeId: 'user_002',
+    dueDate: '2026-05-10',
+    priority: 'high',
+    status: 'todo',
+    description: '沟通年度服务合同续签事宜',
+    createTime: '2026-04-21 15:00',
+    relatedType: 'contract',
+    relatedId: 'cont_006'
+  },
+  {
+    id: '21',
+    taskName: '市场活动支持',
+    customerName: '成都软件开发公司',
+    customerId: 'cust_005',
+    assigneeName: '赵六',
+    assigneeId: 'user_004',
+    dueDate: '2026-05-08',
+    priority: 'low',
+    status: 'todo',
+    description: '支持客户举办产品发布会',
+    createTime: '2026-04-22 12:00',
+    relatedType: 'lead',
+    relatedId: 'lead_003'
+  },
+  {
+    id: '22',
+    taskName: '数据迁移方案',
+    customerName: '杭州智能科技集团',
+    customerId: 'cust_006',
+    assigneeName: '王五',
+    assigneeId: 'user_003',
+    dueDate: '2026-04-28',
+    priority: 'urgent',
+    status: 'in_progress',
+    description: '制定详细的数据迁移方案',
+    createTime: '2026-04-19 14:00',
+    relatedType: 'opportunity',
+    relatedId: 'opp_005'
+  }
 ];
 
 // ==================== 响应式数据 ====================
@@ -232,9 +558,13 @@ const columns: DataTableColumns<Task> = [
     width: 240,
     ellipsis: { tooltip: true },
     render(row) {
-      return h('span', {
-        class: 'text-gray-800 font-medium'
-      }, row.taskName);
+      return h(
+        'span',
+        {
+          class: 'text-gray-800 font-medium'
+        },
+        row.taskName
+      );
     }
   },
   {
@@ -252,11 +582,15 @@ const columns: DataTableColumns<Task> = [
     key: 'relatedType',
     width: 90,
     render(row) {
-      return h(NTag, {
-        size: 'small',
-        bordered: false,
-        type: 'info'
-      }, { default: () => relatedTypeLabels[row.relatedType] });
+      return h(
+        NTag,
+        {
+          size: 'small',
+          bordered: false,
+          type: 'info'
+        },
+        { default: () => relatedTypeLabels[row.relatedType] }
+      );
     }
   },
   {
@@ -265,11 +599,15 @@ const columns: DataTableColumns<Task> = [
     width: 80,
     render(row) {
       const color = priorityColors[row.priority];
-      return h(NTag, {
-        size: 'small',
-        bordered: false,
-        style: { backgroundColor: color + '20', color: color }
-      }, { default: () => priorityLabels[row.priority] });
+      return h(
+        NTag,
+        {
+          size: 'small',
+          bordered: false,
+          style: { backgroundColor: `${color}20`, color }
+        },
+        { default: () => priorityLabels[row.priority] }
+      );
     }
   },
   {
@@ -286,9 +624,13 @@ const columns: DataTableColumns<Task> = [
     width: 110,
     render(row) {
       const overdue = isOverdue(row);
-      return h('span', {
-        class: overdue ? 'text-red-500 font-medium' : 'text-gray-600'
-      }, row.dueDate);
+      return h(
+        'span',
+        {
+          class: overdue ? 'text-red-500 font-medium' : 'text-gray-600'
+        },
+        row.dueDate
+      );
     }
   },
   {
@@ -297,11 +639,15 @@ const columns: DataTableColumns<Task> = [
     width: 90,
     render(row) {
       const color = statusColors[row.status];
-      return h(NTag, {
-        size: 'small',
-        bordered: false,
-        style: { backgroundColor: color + '20', color: color }
-      }, { default: () => statusLabels[row.status] });
+      return h(
+        NTag,
+        {
+          size: 'small',
+          bordered: false,
+          style: { backgroundColor: `${color}20`, color }
+        },
+        { default: () => statusLabels[row.status] }
+      );
     }
   },
   {
@@ -320,26 +666,38 @@ const columns: DataTableColumns<Task> = [
     render(row) {
       const isOver = isOverdue(row);
       return h(NSpace, { size: 'small' }, () => [
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          ghost: true,
-          onClick: () => handleEdit(row)
-        }, { default: () => '编辑' }),
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            ghost: true,
+            onClick: () => handleEdit(row)
+          },
+          { default: () => '编辑' }
+        ),
         row.status !== 'completed' && row.status !== 'cancelled'
-          ? h(NButton, {
-              size: 'small',
-              type: 'success',
-              ghost: true,
-              onClick: () => handleComplete(row)
-            }, { default: () => '完成' })
+          ? h(
+              NButton,
+              {
+                size: 'small',
+                type: 'success',
+                ghost: true,
+                onClick: () => handleComplete(row)
+              },
+              { default: () => '完成' }
+            )
           : null,
-        h(NButton, {
-          size: 'small',
-          type: 'error',
-          ghost: true,
-          onClick: () => handleDelete(row)
-        }, { default: () => '删除' })
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'error',
+            ghost: true,
+            onClick: () => handleDelete(row)
+          },
+          { default: () => '删除' }
+        )
       ]);
     }
   }
@@ -353,9 +711,10 @@ function loadData() {
     let filtered = [...mockTasks];
 
     if (searchKeyword.value) {
-      filtered = filtered.filter(t =>
-        t.taskName.toLowerCase().includes(searchKeyword.value.toLowerCase()) ||
-        t.customerName.toLowerCase().includes(searchKeyword.value.toLowerCase())
+      filtered = filtered.filter(
+        t =>
+          t.taskName.toLowerCase().includes(searchKeyword.value.toLowerCase()) ||
+          t.customerName.toLowerCase().includes(searchKeyword.value.toLowerCase())
       );
     }
 
@@ -493,9 +852,7 @@ function handleSave() {
       task.priority = formData.value.priority;
       task.assigneeId = formData.value.assigneeId;
       task.assigneeName = assignee?.label || '';
-      task.dueDate = formData.value.dueDate
-        ? new Date(formData.value.dueDate).toISOString().split('T')[0]
-        : '';
+      task.dueDate = formData.value.dueDate ? new Date(formData.value.dueDate).toISOString().split('T')[0] : '';
       task.description = formData.value.description;
     }
     message.success('修改成功');
@@ -507,9 +864,7 @@ function handleSave() {
       customerName: customer?.label || '',
       assigneeId: formData.value.assigneeId,
       assigneeName: assignee?.label || '',
-      dueDate: formData.value.dueDate
-        ? new Date(formData.value.dueDate).toISOString().split('T')[0]
-        : '',
+      dueDate: formData.value.dueDate ? new Date(formData.value.dueDate).toISOString().split('T')[0] : '',
       priority: formData.value.priority,
       status: 'todo',
       description: formData.value.description,
@@ -539,67 +894,110 @@ onMounted(() => {
     <div class="!p-0">
       <!-- 页面标题 -->
       <div class="mb-6">
-        <h1 class="text-2xl font-bold text-gray-800">客户任务 <span class="text-sm font-normal text-gray-500 ml-2">管理客户相关的任务和待办事项</span></h1>
+        <h1 class="text-2xl text-gray-800 font-bold">
+          客户任务
+          <span class="ml-2 text-sm text-gray-500 font-normal">管理客户相关的任务和待办事项</span>
+        </h1>
       </div>
 
       <!-- 统计卡片 -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-        <div class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition cursor-pointer" @click="filterStatus = null; handleSearch()" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+      <div class="grid grid-cols-2 mb-6 gap-4 sm:grid-cols-4">
+        <div
+          class="cursor-pointer rounded-xl bg-white p-4 shadow-sm transition hover:shadow-md"
+          role="button"
+          tabindex="0"
+          @click="
+            filterStatus = null;
+            handleSearch();
+          "
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="flex items-center justify-between">
             <div>
               <p class="text-xs text-gray-500 font-medium">任务总数</p>
-              <p class="text-2xl font-bold mt-1 text-gray-800">{{ stats.total }}</p>
+              <p class="mt-1 text-2xl text-gray-800 font-bold">{{ stats.total }}</p>
             </div>
-            <div class="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center">
-              <span class="text-blue-500 text-xl">📋</span>
+            <div class="h-10 w-10 flex items-center justify-center rounded-lg bg-blue-50">
+              <span class="text-xl text-blue-500">📋</span>
             </div>
           </div>
         </div>
-        <div class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition cursor-pointer" @click="filterStatus = 'todo'; handleSearch()" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="cursor-pointer rounded-xl bg-white p-4 shadow-sm transition hover:shadow-md"
+          role="button"
+          tabindex="0"
+          @click="
+            filterStatus = 'todo';
+            handleSearch();
+          "
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="flex items-center justify-between">
             <div>
               <p class="text-xs text-gray-500 font-medium">待处理</p>
-              <p class="text-2xl font-bold mt-1 text-gray-800">{{ stats.todo }}</p>
+              <p class="mt-1 text-2xl text-gray-800 font-bold">{{ stats.todo }}</p>
             </div>
-            <div class="w-10 h-10 rounded-lg bg-amber-50 flex items-center justify-center">
-              <span class="text-amber-500 text-xl">⏳</span>
+            <div class="h-10 w-10 flex items-center justify-center rounded-lg bg-amber-50">
+              <span class="text-xl text-amber-500">⏳</span>
             </div>
           </div>
         </div>
-        <div class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition cursor-pointer" @click="filterStatus = 'in_progress'; handleSearch()" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="cursor-pointer rounded-xl bg-white p-4 shadow-sm transition hover:shadow-md"
+          role="button"
+          tabindex="0"
+          @click="
+            filterStatus = 'in_progress';
+            handleSearch();
+          "
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="flex items-center justify-between">
             <div>
               <p class="text-xs text-gray-500 font-medium">进行中</p>
-              <p class="text-2xl font-bold mt-1 text-gray-800">{{ stats.inProgress }}</p>
+              <p class="mt-1 text-2xl text-gray-800 font-bold">{{ stats.inProgress }}</p>
             </div>
-            <div class="w-10 h-10 rounded-lg bg-cyan-50 flex items-center justify-center">
-              <span class="text-cyan-500 text-xl">🔄</span>
+            <div class="h-10 w-10 flex items-center justify-center rounded-lg bg-cyan-50">
+              <span class="text-xl text-cyan-500">🔄</span>
             </div>
           </div>
         </div>
-        <div class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition cursor-pointer" @click="filterStatus = 'completed'; handleSearch()" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="cursor-pointer rounded-xl bg-white p-4 shadow-sm transition hover:shadow-md"
+          role="button"
+          tabindex="0"
+          @click="
+            filterStatus = 'completed';
+            handleSearch();
+          "
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="flex items-center justify-between">
             <div>
               <p class="text-xs text-gray-500 font-medium">已完成</p>
-              <p class="text-2xl font-bold mt-1 text-gray-800">{{ stats.completed }}</p>
+              <p class="mt-1 text-2xl text-gray-800 font-bold">{{ stats.completed }}</p>
             </div>
-            <div class="w-10 h-10 rounded-lg bg-emerald-50 flex items-center justify-center">
-              <span class="text-emerald-500 text-xl">✅</span>
+            <div class="h-10 w-10 flex items-center justify-center rounded-lg bg-emerald-50">
+              <span class="text-xl text-emerald-500">✅</span>
             </div>
           </div>
         </div>
       </div>
 
       <!-- 主内容卡片 -->
-      <div class="bg-white rounded-xl shadow-sm p-6">
+      <div class="rounded-xl bg-white p-6 shadow-sm">
         <!-- 搜索筛选区域 -->
-        <div class="flex flex-wrap items-center gap-3 mb-4">
+        <div class="mb-4 flex flex-wrap items-center gap-3">
           <NInputGroup>
             <NInput
               v-model:value="searchKeyword"
               placeholder="搜索任务名称..."
               clearable
-              style="width: 200px;"
+              style="width: 200px"
               @keyup.enter="handleSearch"
             />
           </NInputGroup>
@@ -608,27 +1006,27 @@ onMounted(() => {
             :options="priorityOptions"
             placeholder="优先级"
             clearable
-            style="width: 120px;"
+            style="width: 120px"
           />
           <NSelect
             v-model:value="filterStatus"
             :options="statusOptions"
             placeholder="状态"
             clearable
-            style="width: 120px;"
+            style="width: 120px"
           />
           <NSelect
             v-model:value="filterAssignee"
             :options="assigneeOptions"
             placeholder="负责人"
             clearable
-            style="width: 130px;"
+            style="width: 130px"
           />
           <NDatePicker
             v-model:value="filterDateRange"
             type="daterange"
             clearable
-            style="width: 260px;"
+            style="width: 260px"
             @update:value="handleSearch"
           />
           <NButton type="primary" @click="handleSearch">搜索</NButton>
@@ -644,13 +1042,23 @@ onMounted(() => {
           :loading="loading"
           :pagination="pagination"
           :row-key="(row: Task) => row.id"
-          :row-class-name="(row: { priority: TaskPriority }) => {
-            if (row.priority === 'urgent') return 'row-urgent';
-            return '';
-          }"
+          :row-class-name="
+            (row: { priority: TaskPriority }) => {
+              if (row.priority === 'urgent') return 'row-urgent';
+              return '';
+            }
+          "
           striped
-          @update:page="(page: number) => { pagination.page = page; }"
-          @update:page-size="(size: number) => { pagination.pageSize = size; }"
+          @update:page="
+            (page: number) => {
+              pagination.page = page;
+            }
+          "
+          @update:page-size="
+            (size: number) => {
+              pagination.pageSize = size;
+            }
+          "
         />
 
         <!-- 空状态提示 -->
@@ -664,10 +1072,7 @@ onMounted(() => {
         <div class="p-4">
           <NForm :model="formData" label-placement="top">
             <NFormItem label="任务名称" required>
-              <NInput
-                v-model:value="formData.taskName"
-                placeholder="请输入任务名称"
-              />
+              <NInput v-model:value="formData.taskName" placeholder="请输入任务名称" />
             </NFormItem>
 
             <NFormItem label="关联客户" required>
@@ -676,10 +1081,12 @@ onMounted(() => {
                 :options="customerOptions"
                 placeholder="请选择关联客户"
                 filterable
-                @update:value="(val) => {
-                  const customer = customerOptions.find(c => c.value === val);
-                  if (customer) formData.customerName = customer.label;
-                }"
+                @update:value="
+                  val => {
+                    const customer = customerOptions.find(c => c.value === val);
+                    if (customer) formData.customerName = customer.label;
+                  }
+                "
               />
             </NFormItem>
 
@@ -692,11 +1099,7 @@ onMounted(() => {
             </NFormItem>
 
             <NFormItem label="优先级">
-              <NSelect
-                v-model:value="formData.priority"
-                :options="priorityOptions"
-                placeholder="请选择优先级"
-              />
+              <NSelect v-model:value="formData.priority" :options="priorityOptions" placeholder="请选择优先级" />
             </NFormItem>
 
             <NFormItem label="负责人" required>
@@ -704,33 +1107,25 @@ onMounted(() => {
                 v-model:value="formData.assigneeId"
                 :options="assigneeOptions"
                 placeholder="请选择负责人"
-                @update:value="(val) => {
-                  const assignee = assigneeOptions.find(a => a.value === val);
-                  if (assignee) formData.assigneeName = assignee.label;
-                }"
+                @update:value="
+                  val => {
+                    const assignee = assigneeOptions.find(a => a.value === val);
+                    if (assignee) formData.assigneeName = assignee.label;
+                  }
+                "
               />
             </NFormItem>
 
             <NFormItem label="截止日期">
-              <NDatePicker
-                v-model:value="formData.dueDate"
-                type="date"
-                style="width: 100%;"
-                clearable
-              />
+              <NDatePicker v-model:value="formData.dueDate" type="date" style="width: 100%" clearable />
             </NFormItem>
 
             <NFormItem label="任务描述">
-              <NInput
-                v-model:value="formData.description"
-                type="textarea"
-                placeholder="请输入任务描述..."
-                :rows="4"
-              />
+              <NInput v-model:value="formData.description" type="textarea" placeholder="请输入任务描述..." :rows="4" />
             </NFormItem>
           </NForm>
 
-          <div class="flex justify-end gap-3 mt-6">
+          <div class="mt-6 flex justify-end gap-3">
             <NButton @click="handleCloseDrawer">取消</NButton>
             <NButton type="primary" @click="handleSave">保存</NButton>
           </div>

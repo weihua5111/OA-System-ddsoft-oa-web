@@ -406,12 +406,7 @@ export function createMockResponse<T>(data: T, message = '操作成功', code = 
 /**
  * 辅助函数：创建分页响应
  */
-export function createPaginatedResponse<T>(
-  items: T[],
-  pageNum = 1,
-  pageSize = 10,
-  total: number
-) {
+export function createPaginatedResponse<T>(items: T[], pageNum = 1, pageSize = 10, total: number) {
   return {
     code: 200,
     msg: '操作成功',
@@ -442,7 +437,7 @@ export function createErrorResponse(message = '操作失败', code = 500) {
 export const playwrightConfig: PlaywrightTestConfig = {
   testDir: './tests/e2e',
   fullyParallel: !process.env.CI,
-  forbidOnly: !!process.env.CI,
+  forbidOnly: Boolean(process.env.CI),
   retries: testConfig.retries[process.env.CI ? 'ci' : 'local'],
   workers: process.env.CI ? 1 : undefined,
   reporter: process.env.CI ? [['html'], ['list']] : [['html'], ['list']],

@@ -1,90 +1,7 @@
-<template>
-  <div class="answer-card">
-    <!-- 采纳标记 -->
-    <div class="accepted-banner" v-if="answer.accepted">
-      <n-icon size="14" aria-hidden="true"><NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon></n-icon>
-      <span>提问者采纳</span>
-    </div>
-
-    <!-- 回答者信息 -->
-    <div class="author-section">
-      <div class="author-info">
-        <n-avatar size="medium" round :src="answer.userPhoto">
-          {{ getAvatarText(answer.userName) }}
-        </n-avatar>
-        <div class="author-detail">
-          <span class="author-name">{{ answer.userName || '匿名用户' }}</span>
-          <span class="author-time">{{ formatTime(answer.createTime) }}</span>
-        </div>
-      </div>
-      <n-tag v-if="answer.accepted" type="success" size="small">
-        <template #icon>
-          <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon></n-icon>
-        </template>
-        已采纳
-      </n-tag>
-    </div>
-
-    <!-- 回答内容 -->
-    <div class="answer-content" v-html="answer.answerContent"></div>
-
-    <!-- 操作栏 -->
-    <div class="action-bar">
-      <div class="action-left">
-        <div class="action-item like" :class="{ active: isLiked }" @click="handleLike" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <n-icon size="18" aria-hidden="true">
-            <ThumbsUpOutline v-if="!isLiked" />
-            <ThumbsUp v-else />
-          </n-icon>
-          <span>{{ answer.likeCount || 0 }}</span>
-        </div>
-        <div class="action-item dislike" :class="{ active: isDisliked }" @click="handleDislike" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <n-icon size="18" aria-hidden="true">
-            <ThumbsDownOutline v-if="!isDisliked" />
-            <ThumbsDown v-else />
-          </n-icon>
-          <span>{{ answer.dislikeCount || 0 }}</span>
-        </div>
-      </div>
-      <div class="action-right">
-        <div class="action-item" @click="handleFavorite" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <n-icon size="18" :color="isFavorited ? '#667eea' : ''" aria-hidden="true">
-            <Bookmark v-if="isFavorited" />
-            <BookmarkOutline v-else />
-          </n-icon>
-          <span>收藏</span>
-        </div>
-        <div class="action-item" @click="handleShare" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <n-icon size="18" aria-hidden="true"><Icon icon="ion:-share-outline" aria-hidden="true" /></n-icon>
-          <span>分享</span>
-        </div>
-        <div class="action-item" @click="handleReport" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <n-icon size="18" aria-hidden="true"><NIcon aria-hidden="true"><FlagOutline /></NIcon></n-icon>
-          <span>举报</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- 采纳按钮（仅对提问者显示） -->
-    <div class="accept-section" v-if="showAcceptButton && !answer.accepted">
-      <n-button type="primary" size="small" @click="handleAccept">
-        <template #icon>
-          <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon></n-icon>
-        </template>
-        采纳此回答
-      </n-button>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { ref } from 'vue';
-import { useMessage, NIcon, NAvatar, NTag, NButton } from 'naive-ui';
-
-import {
-  CheckmarkCircleOutline,
-  FlagOutline
-} from '@vicons/ionicons5';;;
+import { NAvatar, NButton, NIcon, NTag, useMessage } from 'naive-ui';
+import { CheckmarkCircleOutline, FlagOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 
 interface Answer {
@@ -100,12 +17,15 @@ interface Answer {
   createTime?: string;
 }
 
-const props = withDefaults(defineProps<{
-  answer: Answer;
-  showAcceptButton?: boolean;
-}>(), {
-  showAcceptButton: false
-});
+const props = withDefaults(
+  defineProps<{
+    answer: Answer;
+    showAcceptButton?: boolean;
+  }>(),
+  {
+    showAcceptButton: false
+  }
+);
 
 const emit = defineEmits(['like', 'dislike', 'favorite', 'share', 'accept']);
 
@@ -173,11 +93,14 @@ const handleFavorite = () => {
 // 分享
 const handleShare = () => {
   const url = window.location.href;
-  navigator.clipboard.writeText(url).then(() => {
-    message.success('链接已复制到剪贴板');
-  }).catch(() => {
-    message.error('复制失败');
-  });
+  navigator.clipboard
+    .writeText(url)
+    .then(() => {
+      message.success('链接已复制到剪贴板');
+    })
+    .catch(() => {
+      message.error('复制失败');
+    });
   emit('share', { id: props.answer.id });
 };
 
@@ -194,6 +117,130 @@ const handleAccept = () => {
 };
 </script>
 
+<template>
+  <div class="answer-card">
+    <!-- 采纳标记 -->
+    <div v-if="answer.accepted" class="accepted-banner">
+      <NIcon size="14" aria-hidden="true">
+        <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
+      </NIcon>
+      <span>提问者采纳</span>
+    </div>
+
+    <!-- 回答者信息 -->
+    <div class="author-section">
+      <div class="author-info">
+        <NAvatar size="medium" round :src="answer.userPhoto">
+          {{ getAvatarText(answer.userName) }}
+        </NAvatar>
+        <div class="author-detail">
+          <span class="author-name">{{ answer.userName || '匿名用户' }}</span>
+          <span class="author-time">{{ formatTime(answer.createTime) }}</span>
+        </div>
+      </div>
+      <NTag v-if="answer.accepted" type="success" size="small">
+        <template #icon>
+          <NIcon aria-hidden="true">
+            <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
+          </NIcon>
+        </template>
+        已采纳
+      </NTag>
+    </div>
+
+    <!-- 回答内容 -->
+    <div class="answer-content" v-html="answer.answerContent"></div>
+
+    <!-- 操作栏 -->
+    <div class="action-bar">
+      <div class="action-left">
+        <div
+          class="action-item like"
+          :class="{ active: isLiked }"
+          role="button"
+          tabindex="0"
+          @click="handleLike"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <NIcon size="18" aria-hidden="true">
+            <ThumbsUpOutline v-if="!isLiked" />
+            <ThumbsUp v-else />
+          </NIcon>
+          <span>{{ answer.likeCount || 0 }}</span>
+        </div>
+        <div
+          class="action-item dislike"
+          :class="{ active: isDisliked }"
+          role="button"
+          tabindex="0"
+          @click="handleDislike"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <NIcon size="18" aria-hidden="true">
+            <ThumbsDownOutline v-if="!isDisliked" />
+            <ThumbsDown v-else />
+          </NIcon>
+          <span>{{ answer.dislikeCount || 0 }}</span>
+        </div>
+      </div>
+      <div class="action-right">
+        <div
+          class="action-item"
+          role="button"
+          tabindex="0"
+          @click="handleFavorite"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <NIcon size="18" :color="isFavorited ? '#667eea' : ''" aria-hidden="true">
+            <Bookmark v-if="isFavorited" />
+            <BookmarkOutline v-else />
+          </NIcon>
+          <span>收藏</span>
+        </div>
+        <div
+          class="action-item"
+          role="button"
+          tabindex="0"
+          @click="handleShare"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <NIcon size="18" aria-hidden="true"><Icon icon="ion:-share-outline" aria-hidden="true" /></NIcon>
+          <span>分享</span>
+        </div>
+        <div
+          class="action-item"
+          role="button"
+          tabindex="0"
+          @click="handleReport"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <NIcon size="18" aria-hidden="true">
+            <NIcon aria-hidden="true"><FlagOutline /></NIcon>
+          </NIcon>
+          <span>举报</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 采纳按钮（仅对提问者显示） -->
+    <div v-if="showAcceptButton && !answer.accepted" class="accept-section">
+      <NButton type="primary" size="small" @click="handleAccept">
+        <template #icon>
+          <NIcon aria-hidden="true">
+            <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
+          </NIcon>
+        </template>
+        采纳此回答
+      </NButton>
+    </div>
+  </div>
+</template>
+
 <style scoped>
 .answer-card {
   background: rgb(var(--container-bg-color));
@@ -201,7 +248,13 @@ const handleAccept = () => {
   padding: 20px;
   margin-bottom: 16px;
   border: 1px solid #f0f0f0;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .answer-card:hover {
@@ -295,7 +348,13 @@ const handleAccept = () => {
   font-size: 13px;
   color: #666;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   padding: 4px 8px;
   border-radius: 4px;
 }

@@ -1,9 +1,9 @@
-﻿/**
+/**
  * 20260106-陈伟华-SSO认证API
  * 用于检测用户是否已在Trunk项目中登录
  */
 
-import request from '@/views/design/utils/request'
+import request from '@/views/design/utils/request';
 
 /**
  * 20260106-陈伟华-验证SSO登录状态
@@ -25,7 +25,7 @@ export function verifySsoLogin() {
     method: 'post',
     withCredentials: true,
     silenceError: true
-  })
+  });
 }
 
 /**
@@ -37,5 +37,5 @@ export function ssoLogout() {
     method: 'post',
     withCredentials: true,
     silenceError: true
-  })
+  });
 }

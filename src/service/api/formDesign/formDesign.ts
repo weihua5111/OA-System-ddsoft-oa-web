@@ -1,4 +1,4 @@
-import { request } from '@/service/request'
+import { request } from '@/service/request';
 
 const formDesignApiDef = {
   formDesignPageUrl: '/admin/formDesign/findFormPage',
@@ -15,24 +15,24 @@ const formDesignApiDef = {
   // 20260629-陈伟华-新增：直接走这个接口（不再需要 /versionHistory 的全字段返回）
   formVersionList: '/admin/formDesign/getFormVersionList',
   formTypeDictUrl: '/admin/api/dict/getSubclassListValue'
-}
+};
 
-export default formDesignApiDef
+export default formDesignApiDef;
 
 export function getFormDetails(params?: any) {
-  return request({ url: formDesignApiDef.getFormDesignInofUrl, method: 'get', params })
+  return request({ url: formDesignApiDef.getFormDesignInofUrl, method: 'get', params });
 }
 
 export function getFormTypeList(params?: any) {
-  return request({ url: formDesignApiDef.formTypeDictUrl, method: 'get', params })
+  return request({ url: formDesignApiDef.formTypeDictUrl, method: 'get', params });
 }
 
 export function getFormDesignPage(params?: any) {
-  return request({ url: formDesignApiDef.formDesignPageUrl, method: 'post', data: params })
+  return request({ url: formDesignApiDef.formDesignPageUrl, method: 'post', data: params });
 }
 
 export function getVersionHistory(parameter?: any) {
-  return request({ url: formDesignApiDef.formVersionHistory, method: 'get', params: parameter })
+  return request({ url: formDesignApiDef.formVersionHistory, method: 'get', params: parameter });
 }
 
 /**
@@ -40,101 +40,101 @@ export function getVersionHistory(parameter?: any) {
  * 后端从 form_design_content 表查，比 /versionHistory 轻量（不返回内容字段）。
  */
 export function getFormVersionList(parameter?: any) {
-  return request({ url: formDesignApiDef.formVersionList, method: 'get', params: parameter })
+  return request({ url: formDesignApiDef.formVersionList, method: 'get', params: parameter });
 }
 
 export function getFormDesignList(parameter?: any) {
-  return request({ url: formDesignApiDef.formDesignListUrl, method: 'get', params: parameter })
+  return request({ url: formDesignApiDef.formDesignListUrl, method: 'get', params: parameter });
 }
 
 export function deleteFormDesign(parameter?: any) {
-  return request({ url: formDesignApiDef.deleteFormDesignUrl, method: 'delete', params: parameter })
+  return request({ url: formDesignApiDef.deleteFormDesignUrl, method: 'delete', params: parameter });
 }
 
 export function getFormContent(parameter?: any) {
-  return request({ url: formDesignApiDef.getFormContentUrl, method: 'get', params: parameter })
+  return request({ url: formDesignApiDef.getFormContentUrl, method: 'get', params: parameter });
 }
 
 export function formContentView(parameter?: any) {
-  return request({ url: formDesignApiDef.formContentViewUrl, method: 'get', params: parameter })
+  return request({ url: formDesignApiDef.formContentViewUrl, method: 'get', params: parameter });
 }
 
 export function saveFormDesignInfo(parameter?: any) {
-  return request({ url: formDesignApiDef.saveFormDesignInfoUrl, method: 'post', data: parameter })
+  return request({ url: formDesignApiDef.saveFormDesignInfoUrl, method: 'post', data: parameter });
 }
 
 export function saveFormContentInfo(parameter?: any) {
-  return request({ url: formDesignApiDef.saveFormContentInfoUrl, method: 'post', data: parameter })
+  return request({ url: formDesignApiDef.saveFormContentInfoUrl, method: 'post', data: parameter });
 }
 
 export function getFormFields(params?: any) {
-  return request({ url: formDesignApiDef.formFieldsUrl, method: 'get', params })
+  return request({ url: formDesignApiDef.formFieldsUrl, method: 'get', params });
 }
 
 export function getFormContentByFormId(params?: any) {
-  return request({ url: formDesignApiDef.getFormContentByFormIdUrl, method: 'get', params })
+  return request({ url: formDesignApiDef.getFormContentByFormIdUrl, method: 'get', params });
 }
 
 export function getFormData(parameter?: any) {
-  return request({ url: '/admin/workFlowInst/getFormData', method: 'post', data: parameter })
+  return request({ url: '/admin/workFlowInst/getFormData', method: 'post', data: parameter });
 }
 
 export function getFormDataBySEQID(parameter?: any) {
-  return request({ url: '/admin/workFlowInst/getFormDataBySEQID', method: 'post', data: parameter })
+  return request({ url: '/admin/workFlowInst/getFormDataBySEQID', method: 'post', data: parameter });
 }
 
 export function getFormDataReport(params?: any) {
-  return request({ url: '/admin/formDataReport/formDataReport', method: 'get', params })
+  return request({ url: '/admin/formDataReport/formDataReport', method: 'get', params });
 }
 
 export function getFormDataTrendAnalysis(params?: any) {
-  return request({ url: '/admin/formDataReport/formDataTrendAnalysis', method: 'get', params })
+  return request({ url: '/admin/formDataReport/formDataTrendAnalysis', method: 'get', params });
 }
 
 export function getFormDataCompositionAnalysis(params?: any) {
-  return request({ url: '/admin/formDataReport/formDataCompositionAnalysis', method: 'get', params })
+  return request({ url: '/admin/formDataReport/formDataCompositionAnalysis', method: 'get', params });
 }
 
 export function getFormFormdesignChart(params?: any) {
-  return request({ baseURL: '/flowhost', url: '/procate/formFormdesignChart', method: 'get', params })
+  return request({ baseURL: '/flowhost', url: '/procate/formFormdesignChart', method: 'get', params });
 }
 
 export function getFormDataAuthority(params?: any) {
-  return request({ url: '/admin/formDataReport/formDataAuthority', method: 'get', params })
+  return request({ url: '/admin/formDataReport/formDataAuthority', method: 'get', params });
 }
 
 export function addFromFollow(params?: any) {
-  return request({ url: '/admin/formDataReport/toggleFormFollow', method: 'post', params })
+  return request({ url: '/admin/formDataReport/toggleFormFollow', method: 'post', params });
 }
 
 export function deleteByFollow(params?: any) {
-  return request({ url: '/admin/formDataReport/toggleFormFollow', method: 'post', params })
+  return request({ url: '/admin/formDataReport/toggleFormFollow', method: 'post', params });
 }
 
 export function getFormExportDetails(params?: any) {
-  return request({ url: '/admin/formDataReport/formDataExportDetailsButton', method: 'get', params })
+  return request({ url: '/admin/formDataReport/formDataExportDetailsButton', method: 'get', params });
 }
 
 export function getFormWarningHistory(params?: any) {
-  return request({ url: '/admin/formWarningHistory/queryByPage', method: 'get', params })
+  return request({ url: '/admin/formWarningHistory/queryByPage', method: 'get', params });
 }
 
 export function getTreeDataMyInterest(params?: any) {
-  return request({ url: '/admin/formDesign/group/treeDataMyInterest', method: 'get', params })
+  return request({ url: '/admin/formDesign/group/treeDataMyInterest', method: 'get', params });
 }
 
 export function getFormDataReportList(params?: any) {
-  return request({ url: '/admin/formDataReport/formDataReportList', method: 'get', params })
+  return request({ url: '/admin/formDataReport/formDataReportList', method: 'get', params });
 }
 
 export function getFormReportListByFormId(params?: any) {
-  return request({ url: '/admin/formDataReport/formDataReportListByFormId', method: 'get', params })
+  return request({ url: '/admin/formDataReport/formDataReportListByFormId', method: 'get', params });
 }
 
 export function getFormDetailData(params?: any) {
-  return request({ url: '/admin/formDataReport/formDetailData', method: 'get', params })
+  return request({ url: '/admin/formDataReport/formDetailData', method: 'get', params });
 }
 
 export function exportFormDetailData(params?: any) {
-  return request({ url: '/admin/formDataReport/exportFormDetailData', method: 'get', params, responseType: 'blob' })
+  return request({ url: '/admin/formDataReport/exportFormDetailData', method: 'get', params, responseType: 'blob' });
 }

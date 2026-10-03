@@ -4,21 +4,20 @@
  *
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/personnel', () => ({
   fetchPersonnelStats: vi.fn(),
-  fetchPersonnelOverview: vi.fn(),
+  fetchPersonnelOverview: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
   { path: '/personnel', name: 'personnel', component: { template: '<div>Personnel</div>' } },
   { path: '/personnel/list', name: 'personnellist', component: { template: '<div>Personnel List</div>' } },
-  { path: '/personnel/archives', name: 'personnelarchives', component: { template: '<div>Archives</div>' } },
+  { path: '/personnel/archives', name: 'personnelarchives', component: { template: '<div>Archives</div>' } }
 ];
 
 const mockPersonnelStats = {
@@ -29,8 +28,8 @@ const mockPersonnelStats = {
     femaleCount: 40,
     activeCount: 95,
     inactiveCount: 5,
-    probationCount: 10,
-  },
+    probationCount: 10
+  }
 };
 
 describe('Personnel Index - 页面加载测试', () => {
@@ -54,7 +53,7 @@ describe('Personnel Index - 页面加载测试', () => {
     const { fetchPersonnelOverview } = await import('@/service/api/personnel');
     (fetchPersonnelOverview as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { total: 100, active: 95 },
+      data: { total: 100, active: 95 }
     });
 
     const result = await fetchPersonnelOverview();
@@ -65,7 +64,7 @@ describe('Personnel Index - 页面加载测试', () => {
     const { fetchPersonnelStats } = await import('@/service/api/personnel');
     (fetchPersonnelStats as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: null,
+      data: null
     });
 
     const result = await fetchPersonnelStats();
@@ -85,7 +84,7 @@ describe('Personnel Index - 状态管理测试', () => {
       totalCount: 0,
       maleCount: 0,
       femaleCount: 0,
-      activeCount: 0,
+      activeCount: 0
     };
 
     stats.totalCount = 100;
@@ -107,7 +106,7 @@ describe('Personnel Index - 数据计算测试', () => {
   it('应正确计算在职率', () => {
     const stats = {
       totalCount: 100,
-      activeCount: 95,
+      activeCount: 95
     };
 
     const activeRate = (stats.activeCount / stats.totalCount) * 100;
@@ -117,7 +116,7 @@ describe('Personnel Index - 数据计算测试', () => {
   it('应正确计算性别比例', () => {
     const stats = {
       maleCount: 60,
-      femaleCount: 40,
+      femaleCount: 40
     };
 
     const total = stats.maleCount + stats.femaleCount;
@@ -133,7 +132,7 @@ describe('Personnel Index - 快捷入口测试', () => {
   it('应正确定义快捷入口', () => {
     const quickEntries = [
       { key: 'list', title: '人员列表', routeName: 'personnellist' },
-      { key: 'archives', title: '人员档案', routeName: 'personnelarchives' },
+      { key: 'archives', title: '人员档案', routeName: 'personnelarchives' }
     ];
 
     expect(quickEntries).toHaveLength(2);
@@ -176,7 +175,7 @@ describe('Personnel Index - 统计图表测试', () => {
   it('应正确生成饼图数据', () => {
     const chartData = [
       { name: '男性', value: 60 },
-      { name: '女性', value: 40 },
+      { name: '女性', value: 40 }
     ];
 
     expect(chartData).toHaveLength(2);
@@ -186,7 +185,7 @@ describe('Personnel Index - 统计图表测试', () => {
   it('应正确生成柱状图数据', () => {
     const chartData = [
       { name: '在职', value: 95 },
-      { name: '离职', value: 5 },
+      { name: '离职', value: 5 }
     ];
 
     expect(chartData).toHaveLength(2);
@@ -197,7 +196,7 @@ describe('Personnel Index - 提醒功能测试', () => {
   it('应正确生成试用期提醒', () => {
     const personnel = [
       { name: '张三', probationEndDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000) },
-      { name: '李四', probationEndDate: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000) },
+      { name: '李四', probationEndDate: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000) }
     ];
 
     const now = new Date();

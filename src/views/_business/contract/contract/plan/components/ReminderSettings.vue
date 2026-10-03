@@ -4,9 +4,22 @@
  *
  * 提供合同提醒的配置功能
  */
-import { ref, computed } from 'vue';
-import { NCard, NGrid, NGi, NSwitch, NFormItem, NInputNumber, NSelect, NSpace, NButton, NIcon, NTag, NDivider, useMessage } from 'naive-ui';
-
+import { computed, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDivider,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInputNumber,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { ContractDetail } from '../../types';
 import { saveContract } from '../../api';
 
@@ -46,7 +59,7 @@ const reminderSettings = ref({
 /** 是否启用提醒 */
 const reminderEnabled = computed({
   get: () => reminderSettings.value.reminder === '1',
-  set: (val) => {
+  set: val => {
     reminderSettings.value.reminder = val ? '1' : '0';
   }
 });
@@ -153,7 +166,7 @@ function handleReset() {
                   :min="1"
                   :max="365"
                   size="small"
-                  style="width: 100%;"
+                  style="width: 100%"
                 />
                 <span class="item-suffix">天</span>
               </div>
@@ -165,7 +178,7 @@ function handleReset() {
                   v-model:value="reminderSettings.beforeCautionMember"
                   :options="memberOptions"
                   size="small"
-                  style="width: 100%;"
+                  style="width: 100%"
                 />
               </div>
             </NGi>
@@ -176,7 +189,7 @@ function handleReset() {
                   v-model:value="reminderSettings.beforeNum"
                   :options="remindNumOptions"
                   size="small"
-                  style="width: 100%;"
+                  style="width: 100%"
                 />
               </div>
             </NGi>
@@ -194,7 +207,7 @@ function handleReset() {
           </div>
 
           <template v-if="reminderSettings.out === '1'">
-            <NGrid :cols="2" :x-gap="16" :y-gap="12" style="margin-top: 12px;">
+            <NGrid :cols="2" :x-gap="16" :y-gap="12" style="margin-top: 12px">
               <NGi>
                 <div class="setting-item">
                   <div class="item-label">超期提醒人员</div>
@@ -202,7 +215,7 @@ function handleReset() {
                     v-model:value="reminderSettings.outCautionMember"
                     :options="memberOptions"
                     size="small"
-                    style="width: 100%;"
+                    style="width: 100%"
                   />
                 </div>
               </NGi>
@@ -213,7 +226,7 @@ function handleReset() {
                     v-model:value="reminderSettings.outNum"
                     :options="remindNumOptions"
                     size="small"
-                    style="width: 100%;"
+                    style="width: 100%"
                   />
                 </div>
               </NGi>
@@ -232,7 +245,7 @@ function handleReset() {
           </div>
 
           <template v-if="reminderSettings.quality === '1'">
-            <NGrid :cols="2" :x-gap="16" :y-gap="12" style="margin-top: 12px;">
+            <NGrid :cols="2" :x-gap="16" :y-gap="12" style="margin-top: 12px">
               <NGi>
                 <div class="setting-item">
                   <div class="item-label">质保期限</div>
@@ -241,13 +254,13 @@ function handleReset() {
                       v-model:value="reminderSettings.qualityCount"
                       :min="0"
                       size="small"
-                      style="width: 80px;"
+                      style="width: 80px"
                     />
                     <NSelect
                       v-model:value="reminderSettings.qualityUnit"
                       :options="qualityUnitOptions"
                       size="small"
-                      style="width: 80px;"
+                      style="width: 80px"
                     />
                   </NSpace>
                 </div>
@@ -262,7 +275,7 @@ function handleReset() {
                       :min="1"
                       :max="365"
                       size="small"
-                      style="width: 80px;"
+                      style="width: 80px"
                     />
                     <span>天</span>
                   </NSpace>
@@ -275,7 +288,7 @@ function handleReset() {
                     v-model:value="reminderSettings.qualityMember"
                     :options="memberOptions"
                     size="small"
-                    style="width: 100%;"
+                    style="width: 100%"
                   />
                 </div>
               </NGi>

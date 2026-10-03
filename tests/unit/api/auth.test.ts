@@ -1,17 +1,17 @@
 /**
  * 认证相关 API 测试
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import MockAdapter from 'axios-mock-adapter';
 import axios from 'axios';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import MockAdapter from 'axios-mock-adapter';
 import {
-  fetchTenantList,
   fetchCaptchaCode,
-  fetchLogin,
-  fetchSocialLoginCallback,
-  fetchRegister,
   fetchGetUserInfo,
-  fetchLogout
+  fetchLogin,
+  fetchLogout,
+  fetchRegister,
+  fetchSocialLoginCallback,
+  fetchTenantList
 } from '@/service/api/auth';
 
 describe('认证相关 API', () => {

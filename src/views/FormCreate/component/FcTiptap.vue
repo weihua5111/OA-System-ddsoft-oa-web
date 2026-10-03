@@ -1,29 +1,5 @@
-<template>
-  <!-- 20260309-陈伟华-Tiptap编辑器组件，使用 Element-Tiptap 编辑器 -->
-  <!-- 20260308-陈伟华-添加高度模式支持，与ty编辑器保持一致 -->
-  <div class="fc-tiptap" :style="{ height: editorHeight }">
-    <element-tiptap-wrapper
-      ref="editorRef"
-      v-model="text"
-      :height="editorHeight"
-      :placeholder="placeholder"
-      :readonly="readonly"
-      :disabled="disabled"
-      :toolbar="computedToolbar"
-      :upload-url="uploadUrl"
-      :max-length="maxLength"
-      :show-page-breaks="showPageBreaks"
-      :page-number-format="pageNumberFormat"
-      @ready="handleReady"
-      @focus="handleFocus"
-      @blur="handleBlur"
-      @exceed="handleExceed"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { ElMessage } from 'element-plus';
 import ElementTiptapWrapper from '@/components/tiptap/ElementTiptapWrapper.vue';
 
@@ -51,28 +27,54 @@ const props = withDefaults(
     height: 400,
     maxLength: 0,
     toolbar: () => [
-      'copy', 'cut', 'paste',
-      'bold', 'italic', 'underline', 'strike', 'superscript', 'subscript',
-      'fontFamily', 'fontSize',
-      'textColor', 'backgroundColor',
-      'shading', 'border',
+      'copy',
+      'cut',
+      'paste',
+      'bold',
+      'italic',
+      'underline',
+      'strike',
+      'superscript',
+      'subscript',
+      'fontFamily',
+      'fontSize',
+      'textColor',
+      'backgroundColor',
+      'shading',
+      'border',
       'heading',
-      'alignment', 'lineHeight',
-      'bulletList', 'orderedList', 'increaseIndent', 'decreaseIndent',
-      'blockquote', 'codeBlock',
-      'link', 'image', 'table', 'pageBreak', 'horizontalRule', 'specialSymbol', 'dateTime',
-      'clearFormat', 'formatPainter',
-      'undo', 'redo',
+      'alignment',
+      'lineHeight',
+      'bulletList',
+      'orderedList',
+      'increaseIndent',
+      'decreaseIndent',
+      'blockquote',
+      'codeBlock',
+      'link',
+      'image',
+      'table',
+      'pageBreak',
+      'horizontalRule',
+      'specialSymbol',
+      'dateTime',
+      'clearFormat',
+      'formatPainter',
+      'undo',
+      'redo',
       'findReplace',
       'comment',
-      'importWord', 'exportWord', 'exportPdf',
-      'pageBackground', 'pageSize',
-      'fullscreen',
+      'importWord',
+      'exportWord',
+      'exportPdf',
+      'pageBackground',
+      'pageSize',
+      'fullscreen'
     ],
     uploadUrl: '/api/upload/image',
     column: () => ({}),
     showPageBreaks: true,
-    pageNumberFormat: '第 {current} 页 共 {total} 页',
+    pageNumberFormat: '第 {current} 页 共 {total} 页'
   }
 );
 
@@ -125,10 +127,10 @@ function updateEditorHeight() {
         const windowHeight = window.innerHeight;
         const bottomPadding = 20;
         const calculatedHeight = windowHeight - rect.top - bottomPadding;
-        editorHeight.value = Math.max(300, calculatedHeight) + 'px';
+        editorHeight.value = `${Math.max(300, calculatedHeight)}px`;
       }
     } else {
-      editorHeight.value = computedHeight.value + 'px';
+      editorHeight.value = `${computedHeight.value}px`;
     }
   });
 }
@@ -184,21 +186,21 @@ function focus() {
 
 watch(
   () => props.value,
-  (val) => {
+  val => {
     if (val !== text.value) {
       text.value = val;
     }
   }
 );
 
-watch(text, (val) => {
+watch(text, val => {
   emit('input', val);
   emit('change', val);
 });
 
 watch(
   () => computedHeightMode.value,
-  (val) => {
+  val => {
     updateEditorHeight();
   },
   { immediate: true }
@@ -206,7 +208,7 @@ watch(
 
 watch(
   () => computedHeight.value,
-  (val) => {
+  val => {
     if (computedHeightMode.value === 'fixed') {
       updateEditorHeight();
     }
@@ -224,6 +226,30 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', handleResize);
 });
 </script>
+
+<template>
+  <!-- 20260309-陈伟华-Tiptap编辑器组件，使用 Element-Tiptap 编辑器 -->
+  <!-- 20260308-陈伟华-添加高度模式支持，与ty编辑器保持一致 -->
+  <div class="fc-tiptap" :style="{ height: editorHeight }">
+    <ElementTiptapWrapper
+      ref="editorRef"
+      v-model="text"
+      :height="editorHeight"
+      :placeholder="placeholder"
+      :readonly="readonly"
+      :disabled="disabled"
+      :toolbar="computedToolbar"
+      :upload-url="uploadUrl"
+      :max-length="maxLength"
+      :show-page-breaks="showPageBreaks"
+      :page-number-format="pageNumberFormat"
+      @ready="handleReady"
+      @focus="handleFocus"
+      @blur="handleBlur"
+      @exceed="handleExceed"
+    />
+  </div>
+</template>
 
 <style scoped>
 /* 20260307-陈伟华-Tiptap编辑器样式 */

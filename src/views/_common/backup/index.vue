@@ -1,3 +1,157 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import {
+  createManualBackup,
+  deleteDatabaseBackup,
+  downloadDatabaseBackup,
+  fetchBackupConfig,
+  fetchBackupOverview,
+  fetchBackupRecords,
+  restoreDatabaseBackup,
+  updateBackupConfig
+} from '@/service/api/system/database-backup';
+import type {
+  DatabaseBackupConfig,
+  DatabaseBackupOverview,
+  DatabaseBackupRecord
+} from '@/service/api/system/database-backup';
+
+function formatSize(bytes: number) {
+  if (!bytes) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  let value = Number(bytes);
+  let index = 0;
+  while (value >= 1024 && index < units.length - 1) {
+    value /= 1024;
+    index++;
+  }
+  return `${value.toFixed(index < 2 ? 0 : 2)} ${units[index]}`;
+}
+
+const overview = ref<DatabaseBackupOverview>({
+  databaseName: '',
+  recordCount: 0,
+  totalSize: 0,
+  lastBackupTime: null,
+  nextRunTime: null,
+  running: false
+});
+const backupList = ref<DatabaseBackupRecord[]>([]);
+const scheduled = ref<DatabaseBackupConfig>({
+  enabled: false,
+  cycle: 'daily',
+  time: '02:30',
+  retention: 7,
+  lastRunTime: null,
+  nextRunTime: null
+});
+const backupDb = computed(() => overview.value.databaseName);
+const backingUp = computed(() => overview.value.running || backupList.value.some(item => item.status === 'RUNNING'));
+const backupProgress = ref(0);
+const totalSize = computed(() => formatSize(overview.value.totalSize));
+const savedTip = ref('');
+const toast = ref('');
+let toastTimer: number | undefined;
+let pollTimer: number | undefined;
+
+async function loadData() {
+  try {
+    const [newOverview, records, config] = await Promise.all([
+      fetchBackupOverview(),
+      fetchBackupRecords(),
+      fetchBackupConfig()
+    ]);
+    overview.value = newOverview;
+    backupList.value = records;
+    scheduled.value = config;
+    backupProgress.value = backingUp.value ? Math.min(95, backupProgress.value + 5) : 0;
+  } catch (error: any) {
+    showToast(error?.message || '读取真实备份数据失败');
+  }
+}
+
+async function startManualBackup() {
+  if (backingUp.value) return;
+  try {
+    backupProgress.value = 10;
+    const result = await createManualBackup();
+    showToast(`已提交真实数据库备份：${result.name}`);
+    await loadData();
+  } catch (error: any) {
+    backupProgress.value = 0;
+    showToast(error?.message || '数据库备份失败');
+  }
+}
+
+async function saveScheduled() {
+  try {
+    scheduled.value = await updateBackupConfig({
+      enabled: scheduled.value.enabled,
+      cycle: scheduled.value.cycle,
+      time: scheduled.value.time,
+      retention: scheduled.value.retention
+    });
+    overview.value.nextRunTime = scheduled.value.nextRunTime;
+    savedTip.value = scheduled.value.enabled
+      ? `已保存：${scheduled.value.cycle === 'daily' ? '每天' : scheduled.value.cycle === 'weekly' ? '每周一' : '每月1号'} ${scheduled.value.time} 自动执行全量备份`
+      : '已保存：定时备份已关闭';
+    showToast('定时备份设置已保存到后台');
+  } catch (error) {
+    showToast(error?.message || '保存设置失败');
+  }
+}
+
+async function restoreBackup(item: DatabaseBackupRecord) {
+  if (!window.confirm(`确定用备份「${item.name}」恢复当前数据库吗？恢复期间请停止业务写入。`)) return;
+  try {
+    await restoreDatabaseBackup(item.id);
+    showToast(`数据库已从 ${item.name} 恢复`);
+  } catch (error: any) {
+    showToast(error?.message || '数据库恢复失败');
+  }
+}
+
+async function downloadBackup(item: DatabaseBackupRecord) {
+  try {
+    const blob = await downloadDatabaseBackup(item.id);
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `${item.name}.sql`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  } catch (error: any) {
+    showToast(error?.message || '下载备份失败');
+  }
+}
+
+async function removeBackup(item: DatabaseBackupRecord) {
+  if (!window.confirm(`确定删除备份「${item.name}」吗？`)) return;
+  try {
+    await deleteDatabaseBackup(item.id);
+    showToast(`已删除服务器备份：${item.name}`);
+    await loadData();
+  } catch (error: any) {
+    showToast(error?.message || '删除备份失败');
+  }
+}
+
+function showToast(msg: string) {
+  toast.value = msg;
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => (toast.value = ''), 3000);
+}
+
+onMounted(async () => {
+  await loadData();
+  pollTimer = window.setInterval(loadData, 3000);
+});
+onBeforeUnmount(() => {
+  window.clearInterval(pollTimer);
+  window.clearTimeout(toastTimer);
+});
+</script>
+
 <template>
   <div class="backup-app">
     <div class="backup-window">
@@ -12,8 +166,18 @@
         <section class="stats-grid">
           <div class="stat-card">
             <div class="stat-icon blue">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/>
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+                <polyline points="13 2 13 9 20 9" />
               </svg>
             </div>
             <div class="stat-meta">
@@ -24,8 +188,18 @@
 
           <div class="stat-card">
             <div class="stat-icon green">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
               </svg>
             </div>
             <div class="stat-meta">
@@ -36,9 +210,21 @@
 
           <div class="stat-card">
             <div class="stat-icon orange">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
-                <polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path
+                  d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"
+                />
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                <line x1="12" y1="22.08" x2="12" y2="12" />
               </svg>
             </div>
             <div class="stat-meta">
@@ -49,15 +235,25 @@
 
           <div class="stat-card">
             <div class="stat-icon purple">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="4" width="18" height="18" rx="2"/>
-                <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/>
-                <line x1="3" y1="10" x2="21" y2="10"/>
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="3" y="4" width="18" height="18" rx="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
               </svg>
             </div>
             <div class="stat-meta">
               <p class="stat-label">下次自动备份</p>
-              <p class="stat-value">{{ scheduled.enabled ? (overview.nextRunTime || '计算中…') : '未开启' }}</p>
+              <p class="stat-value">{{ scheduled.enabled ? overview.nextRunTime || '计算中…' : '未开启' }}</p>
             </div>
           </div>
         </section>
@@ -73,9 +269,18 @@
               <option :value="backupDb">{{ backupDb || '读取中…' }} 数据库</option>
             </select>
             <button class="btn-primary" :disabled="backingUp" @click="startManualBackup">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 15v4c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2v-4"/>
-                <polyline points="10 3 15 3 15 11 20 11 12 19 4 11 9 11 9 3"/>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M3 15v4c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2v-4" />
+                <polyline points="10 3 15 3 15 11 20 11 12 19 4 11 9 11 9 3" />
               </svg>
               {{ backingUp ? '备份中…' : '立即备份' }}
             </button>
@@ -87,8 +292,19 @@
             <span class="progress-text">{{ backupProgress }}%</span>
           </div>
           <p v-else class="hint-text">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="16" x2="12" y2="12" />
+              <line x1="12" y1="8" x2="12.01" y2="8" />
             </svg>
             备份完成后可在下方「备份记录」中下载或恢复
           </p>
@@ -118,7 +334,7 @@
 
             <div class="form-item" :class="{ disabled: !scheduled.enabled }">
               <label class="form-label">备份周期</label>
-              <select class="native-select" v-model="scheduled.cycle" :disabled="!scheduled.enabled">
+              <select v-model="scheduled.cycle" class="native-select" :disabled="!scheduled.enabled">
                 <option value="daily">每天</option>
                 <option value="weekly">每周</option>
                 <option value="monthly">每月</option>
@@ -127,24 +343,41 @@
 
             <div class="form-item" :class="{ disabled: !scheduled.enabled }">
               <label class="form-label">执行时间</label>
-              <input class="native-input" type="time" v-model="scheduled.time" :disabled="!scheduled.enabled">
+              <input v-model="scheduled.time" class="native-input" type="time" :disabled="!scheduled.enabled" />
             </div>
 
             <div class="form-item" :class="{ disabled: !scheduled.enabled }">
               <label class="form-label">保留备份份数</label>
-              <input class="native-input" type="number" min="1" max="99" v-model.number="scheduled.retention" :disabled="!scheduled.enabled">
+              <input
+                v-model.number="scheduled.retention"
+                class="native-input"
+                type="number"
+                min="1"
+                max="99"
+                :disabled="!scheduled.enabled"
+              />
             </div>
           </div>
 
           <div class="panel-actions">
             <button class="btn-primary" @click="saveScheduled">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
-                <polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                <polyline points="17 21 17 13 7 13 7 21" />
+                <polyline points="7 3 7 8 15 8" />
               </svg>
               保存设置
             </button>
-            <span class="save-tip" v-if="savedTip">{{ savedTip }}</span>
+            <span v-if="savedTip" class="save-tip">{{ savedTip }}</span>
           </div>
         </section>
 
@@ -170,23 +403,41 @@
               <tbody>
                 <tr v-for="item in backupList" :key="item.name">
                   <td class="cell-name">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/>
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+                      <polyline points="13 2 13 9 20 9" />
                     </svg>
                     {{ item.name }}
                   </td>
                   <td>{{ item.databaseName }}</td>
-                  <td><span class="tag full">{{ item.type === 'FULL' ? '全量' : item.type }}</span></td>
+                  <td>
+                    <span class="tag full">{{ item.type === 'FULL' ? '全量' : item.type }}</span>
+                  </td>
                   <td>{{ formatSize(item.fileSize) }}</td>
                   <td>{{ item.finishTime || item.createTime }}</td>
                   <td>
                     <span v-if="item.status === 'SUCCESS'" class="tag success">成功</span>
-                    <span v-else-if="item.status === 'FAILED'" class="tag danger" :title="item.errorMessage || ''">失败</span>
+                    <span v-else-if="item.status === 'FAILED'" class="tag danger" :title="item.errorMessage || ''">
+                      失败
+                    </span>
                     <span v-else class="tag warn">备份中</span>
                   </td>
                   <td class="cell-ops">
-                    <button class="op-btn" :disabled="item.status !== 'SUCCESS'" @click="restoreBackup(item)">恢复</button>
-                    <button class="op-btn" :disabled="item.status !== 'SUCCESS'" @click="downloadBackup(item)">下载</button>
+                    <button class="op-btn" :disabled="item.status !== 'SUCCESS'" @click="restoreBackup(item)">
+                      恢复
+                    </button>
+                    <button class="op-btn" :disabled="item.status !== 'SUCCESS'" @click="downloadBackup(item)">
+                      下载
+                    </button>
                     <button class="op-btn danger" @click="removeBackup(item)">删除</button>
                   </td>
                 </tr>
@@ -207,145 +458,13 @@
   </div>
 </template>
 
-<script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import {
-  createManualBackup,
-  deleteDatabaseBackup,
-  downloadDatabaseBackup,
-  fetchBackupConfig,
-  fetchBackupOverview,
-  fetchBackupRecords,
-  restoreDatabaseBackup,
-  updateBackupConfig
-} from '@/service/api/system/database-backup';
-import type { DatabaseBackupConfig, DatabaseBackupOverview, DatabaseBackupRecord } from '@/service/api/system/database-backup';
-
-function formatSize(bytes: number) {
-  if (!bytes) return '0 B'
-  const units = ['B', 'KB', 'MB', 'GB', 'TB']
-  let value = Number(bytes)
-  let index = 0
-  while (value >= 1024 && index < units.length - 1) {
-    value /= 1024
-    index++
-  }
-  return `${value.toFixed(index < 2 ? 0 : 2)} ${units[index]}`
-}
-
-const overview = ref<DatabaseBackupOverview>({ databaseName: '', recordCount: 0, totalSize: 0, lastBackupTime: null, nextRunTime: null, running: false })
-const backupList = ref<DatabaseBackupRecord[]>([])
-const scheduled = ref<DatabaseBackupConfig>({ enabled: false, cycle: 'daily', time: '02:30', retention: 7, lastRunTime: null, nextRunTime: null })
-const backupDb = computed(() => overview.value.databaseName)
-const backingUp = computed(() => overview.value.running || backupList.value.some(item => item.status === 'RUNNING'))
-const backupProgress = ref(0)
-const totalSize = computed(() => formatSize(overview.value.totalSize))
-const savedTip = ref('')
-const toast = ref('')
-let toastTimer: number | undefined
-let pollTimer: number | undefined
-
-async function loadData() {
-  try {
-    const [newOverview, records, config] = await Promise.all([fetchBackupOverview(), fetchBackupRecords(), fetchBackupConfig()])
-    overview.value = newOverview
-    backupList.value = records
-    scheduled.value = config
-    backupProgress.value = backingUp.value ? Math.min(95, backupProgress.value + 5) : 0
-  } catch (error: any) {
-    showToast(error?.message || '读取真实备份数据失败')
-  }
-}
-
-async function startManualBackup() {
-  if (backingUp.value) return
-  try {
-    backupProgress.value = 10
-    const result = await createManualBackup()
-    showToast(`已提交真实数据库备份：${result.name}`)
-    await loadData()
-  } catch (error: any) {
-    backupProgress.value = 0
-    showToast(error?.message || '数据库备份失败')
-  }
-}
-
-async function saveScheduled() {
-  try {
-    scheduled.value = await updateBackupConfig({
-      enabled: scheduled.value.enabled,
-      cycle: scheduled.value.cycle,
-      time: scheduled.value.time,
-      retention: scheduled.value.retention
-    })
-    overview.value.nextRunTime = scheduled.value.nextRunTime
-    savedTip.value = scheduled.value.enabled
-      ? `已保存：${scheduled.value.cycle === 'daily' ? '每天' : scheduled.value.cycle === 'weekly' ? '每周一' : '每月1号'} ${scheduled.value.time} 自动执行全量备份`
-      : '已保存：定时备份已关闭'
-    showToast('定时备份设置已保存到后台')
-  } catch (error) {
-    showToast(error?.message || '保存设置失败')
-  }
-}
-
-async function restoreBackup(item: DatabaseBackupRecord) {
-  if (!window.confirm(`确定用备份「${item.name}」恢复当前数据库吗？恢复期间请停止业务写入。`)) return
-  try {
-    await restoreDatabaseBackup(item.id)
-    showToast(`数据库已从 ${item.name} 恢复`)
-  } catch (error: any) {
-    showToast(error?.message || '数据库恢复失败')
-  }
-}
-
-async function downloadBackup(item: DatabaseBackupRecord) {
-  try {
-    const blob = await downloadDatabaseBackup(item.id)
-    const url = URL.createObjectURL(blob)
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = `${item.name}.sql`
-    anchor.click()
-    URL.revokeObjectURL(url)
-  } catch (error: any) {
-    showToast(error?.message || '下载备份失败')
-  }
-}
-
-async function removeBackup(item: DatabaseBackupRecord) {
-  if (!window.confirm(`确定删除备份「${item.name}」吗？`)) return
-  try {
-    await deleteDatabaseBackup(item.id)
-    showToast(`已删除服务器备份：${item.name}`)
-    await loadData()
-  } catch (error: any) {
-    showToast(error?.message || '删除备份失败')
-  }
-}
-
-function showToast(msg: string) {
-  toast.value = msg
-  window.clearTimeout(toastTimer)
-  toastTimer = window.setTimeout(() => (toast.value = ''), 3000)
-}
-
-onMounted(async () => {
-  await loadData()
-  pollTimer = window.setInterval(loadData, 3000)
-})
-onBeforeUnmount(() => {
-  window.clearInterval(pollTimer)
-  window.clearTimeout(toastTimer)
-})
-</script>
-
 <style scoped>
 .backup-app {
   width: 100vw;
   height: 100vh;
   display: flex;
   background: #f5f5f7;
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   overflow: hidden;
 }
 .backup-window {
@@ -412,10 +531,22 @@ onBeforeUnmount(() => {
   justify-content: center;
   flex-shrink: 0;
 }
-.stat-icon.blue { background: #e8f0ff; color: #2f6fe4; }
-.stat-icon.green { background: #e6f7ed; color: #21a85d; }
-.stat-icon.orange { background: #fff2e6; color: #e67f1e; }
-.stat-icon.purple { background: #f0e9ff; color: #7a5af5; }
+.stat-icon.blue {
+  background: #e8f0ff;
+  color: #2f6fe4;
+}
+.stat-icon.green {
+  background: #e6f7ed;
+  color: #21a85d;
+}
+.stat-icon.orange {
+  background: #fff2e6;
+  color: #e67f1e;
+}
+.stat-icon.purple {
+  background: #f0e9ff;
+  color: #7a5af5;
+}
 .stat-meta {
   min-width: 0;
 }
@@ -509,7 +640,13 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 .btn-primary:hover {
   background: #2558c4;
@@ -658,9 +795,18 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   font-size: 12px;
 }
-.tag.full { background: #eef0f4; color: #4b5870; }
-.tag.success { background: #e6f7ed; color: #21a85d; }
-.tag.warn { background: #fff2e6; color: #e67f1e; }
+.tag.full {
+  background: #eef0f4;
+  color: #4b5870;
+}
+.tag.success {
+  background: #e6f7ed;
+  color: #21a85d;
+}
+.tag.warn {
+  background: #fff2e6;
+  color: #e67f1e;
+}
 .cell-ops {
   white-space: nowrap;
 }
@@ -704,7 +850,13 @@ onBeforeUnmount(() => {
 }
 .toast-enter-active,
 .toast-leave-active {
-  transition: transform 0.25s ease, opacity 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+  transition:
+    transform 0.25s ease,
+    opacity 0.25s ease,
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease,
+    box-shadow 0.25s ease;
 }
 .toast-enter-from,
 .toast-leave-to {

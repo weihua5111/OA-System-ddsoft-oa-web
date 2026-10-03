@@ -1,4 +1,4 @@
-﻿<script lang="ts" setup>
+<script lang="ts" setup>
 import { $t } from '@/locales';
 
 defineOptions({ name: 'SearchFooter' });
@@ -7,16 +7,16 @@ defineOptions({ name: 'SearchFooter' });
 <template>
   <div class="h-44px flex-y-center gap-14px px-24px">
     <span class="flex-y-center">
-      <n-icon aria-hidden="true"><i class="i-mdi-keyboard-return" /></n-icon>
+      <NIcon aria-hidden="true"><i class="i-mdi-keyboard-return" /></NIcon>
       <span>{{ $t('common.confirm') }}</span>
     </span>
     <span class="flex-y-center">
-      <n-icon aria-hidden="true"><i class="i-mdi-arrow-up-thin" /></n-icon>
-      <n-icon aria-hidden="true"><i class="i-mdi-arrow-down-thin" /></n-icon>
+      <NIcon aria-hidden="true"><i class="i-mdi-arrow-up-thin" /></NIcon>
+      <NIcon aria-hidden="true"><i class="i-mdi-arrow-down-thin" /></NIcon>
       <span>{{ $t('common.switch') }}</span>
     </span>
     <span class="flex-y-center">
-      <n-icon aria-hidden="true"><i class="i-mdi-keyboard-esc" /></n-icon>
+      <NIcon aria-hidden="true"><i class="i-mdi-keyboard-esc" /></NIcon>
       <span>{{ $t('common.close') }}</span>
     </span>
   </div>

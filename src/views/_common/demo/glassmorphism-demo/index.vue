@@ -11,7 +11,7 @@
  *
  * 20260831-陈伟华-初始版本
  */
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useThemeStore } from '@/store/modules/theme';
 import GlassCard from '@/components/business/glass-card/GlassCard.vue';
 
@@ -74,13 +74,11 @@ const glassOverlayStyle = computed(() => ({
       <div class="glass-demo-actions">
         <NButton type="primary" @click="showModal = true">打开玻璃弹窗</NButton>
         <NButton @click="showDrawer = true">打开玻璃抽屉</NButton>
-        <NButton quaternary @click="themeStore.toggleThemeScheme">
-          切换{{ isDark ? '亮色' : '暗色' }}主题
-        </NButton>
+        <NButton quaternary @click="themeStore.toggleThemeScheme">切换{{ isDark ? '亮色' : '暗色' }}主题</NButton>
       </div>
 
       <!-- 玻璃弹窗 -->
-      <NModal v-model:show="showModal" :style="glassOverlayStyle" preset="card" :title="'玻璃弹窗'">
+      <NModal v-model:show="showModal" :style="glassOverlayStyle" preset="card" title="玻璃弹窗">
         <div style="padding: 16px">
           <p>这是一个使用毛玻璃效果的弹窗。</p>
           <p>背景使用 backdrop-filter: blur(12px) 实现模糊。</p>

@@ -6,9 +6,9 @@ $hoverColor: #f9f9f9;
 
 $boxShadow: 3px 3px 3px rgba(#000, 0.15);
 
-$transitionDelay: .2s;
-$transitionDelayFast: .1s;
-$transitionDelaySlow: .3s;
+$transitionDelay: 0.2s;
+$transitionDelayFast: 0.1s;
+$transitionDelaySlow: 0.3s;
 
 $borderRadius: 2px;
 
@@ -16,14 +16,14 @@ $headerHeight: 40px;
 
 // 2026-10-03 chenweihua：浅色主题语义化色值层——统一文字/背景/边框层级，
 // 替代各组件中分散的硬编码色值，提升浅色主题协调度与可维护性
-$textPrimary: #333333;      // 主文本：面板标签、分区标题（12px/500）
-$textSecondary: #666666;   // 辅助文本：数值、描述（12px/400）
-$textMuted: #999999;       // 弱化文本：提示、占位、slider数值（12px/400）
-$textDisabled: #c0c4cc;     // 禁用文本
+$textPrimary: #333333; // 主文本：面板标签、分区标题（12px/500）
+$textSecondary: #666666; // 辅助文本：数值、描述（12px/400）
+$textMuted: #999999; // 弱化文本：提示、占位、slider数值（12px/400）
+$textDisabled: #c0c4cc; // 禁用文本
 
-$bgHover: #f0f0f0;         // hover 背景：对齐按钮、角度按钮、控件 hover
-$bgSurface: #f5f7fa;       // 表面背景：卡片、内嵌区域底色
-$bgBase: #ffffff;          // 基础背景
+$bgHover: #f0f0f0; // hover 背景：对齐按钮、角度按钮、控件 hover
+$bgSurface: #f5f7fa; // 表面背景：卡片、内嵌区域底色
+$bgBase: #ffffff; // 基础背景
 
-$borderPrimary: #e4e4e4;   // 主边框：控件边框、分割线（比 #eee 略深，提升浅色对比）
-$borderHover: $themeColor;   // 活跃/hover 边框：主题蓝
+$borderPrimary: #e4e4e4; // 主边框：控件边框、分割线（比 #eee 略深，提升浅色对比）
+$borderHover: $themeColor; // 活跃/hover 边框：主题蓝

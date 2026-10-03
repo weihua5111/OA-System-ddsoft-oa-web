@@ -7,8 +7,6 @@
 import { ref } from 'vue';
 import { NIcon } from 'naive-ui';
 
-defineOptions({ name: 'CommentInput' });
-
 const props = defineProps<{
   /** 微博ID */
   weiboId: string | number;
@@ -20,6 +18,8 @@ const emit = defineEmits<{
   (e: 'success'): void;
   (e: 'cancel-reply'): void;
 }>();
+
+defineOptions({ name: 'CommentInput' });
 
 const content = ref('');
 const submitting = ref(false);
@@ -58,11 +58,11 @@ defineExpose({ focus: () => {} });
   <div class="comment-input">
     <div v-if="replyTo" class="reply-hint">
       <span>回复 @{{ replyTo.userName }}</span>
-      <n-button text size="small" @click="emit('cancel-reply')">
+      <NButton text size="small" @click="emit('cancel-reply')">
         <NIcon aria-hidden="true"><i class="i-carbon-close" /></NIcon>
-      </n-button>
+      </NButton>
     </div>
-    <n-input
+    <NInput
       v-model:value="content"
       type="textarea"
       placeholder="说点什么..."
@@ -73,17 +73,17 @@ defineExpose({ focus: () => {} });
     />
     <div class="input-footer">
       <span class="hint">Ctrl+Enter 发表</span>
-      <n-space>
-        <n-button @click="handleCancel">取消</n-button>
-        <n-button
+      <NSpace>
+        <NButton @click="handleCancel">取消</NButton>
+        <NButton
           type="primary"
           :loading="submitting"
           :disabled="!content.trim() || content.length > maxLength"
           @click="handleSubmit"
         >
           发布评论
-        </n-button>
-      </n-space>
+        </NButton>
+      </NSpace>
     </div>
   </div>
 </template>

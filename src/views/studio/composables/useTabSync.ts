@@ -7,11 +7,7 @@
 
 import { type Ref, onScopeDispose, watch } from 'vue';
 import { nextId } from '../core/id';
-import {
-  type TabDocSavedMessage,
-  parseTabSyncMessage,
-  tabSyncChannelName
-} from '../core/tabSync/protocol';
+import { type TabDocSavedMessage, parseTabSyncMessage, tabSyncChannelName } from '../core/tabSync/protocol';
 
 let cachedTabId = '';
 
@@ -21,10 +17,7 @@ function tabClientId(): string {
   return cachedTabId;
 }
 
-export function useTabSync(
-  projectId: Ref<string>,
-  onRemoteSaved: (message: TabDocSavedMessage) => void
-) {
+export function useTabSync(projectId: Ref<string>, onRemoteSaved: (message: TabDocSavedMessage) => void) {
   let channel: BroadcastChannel | null = null;
   const selfId = tabClientId();
 
@@ -46,10 +39,7 @@ export function useTabSync(
     };
   }
 
-  function broadcastDocSaved(payload: {
-    projectRevision: number;
-    pageRevisions: Record<string, number>;
-  }) {
+  function broadcastDocSaved(payload: { projectRevision: number; pageRevisions: Record<string, number> }) {
     const pid = projectId.value;
     if (!pid || !channel) return;
     const message: TabDocSavedMessage = {

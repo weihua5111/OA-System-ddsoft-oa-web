@@ -12,12 +12,30 @@
  * 注意：此组件与 FlowAllListPanel 功能有重叠，FlowAllListPanel 已实现更完善的功能
  * 此组件保留作为快捷入口，提供简化的流程启动功能
  */
-import { ref, computed, onMounted, h } from 'vue';
+import { computed, h, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NGrid, NGi, NIcon, NEmpty, NSpin, NInput, NTag, useMessage, NSpace, NButton, NTree, NTabs, NTabPane, NDataTable, NBadge, NTooltip, NPopconfirm, NModal } from 'naive-ui';
+import {
+  NBadge,
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTooltip,
+  NTree,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns, TreeOption } from 'naive-ui';
-
-
 import type { FlowInstance } from '@/types/api/project';
 
 const router = useRouter();
@@ -203,9 +221,7 @@ const mockProcates: TreeOption[] = [
   {
     key: '5',
     label: '法务流程',
-    children: [
-      { key: '5-1', label: '合同管理' }
-    ]
+    children: [{ key: '5-1', label: '合同管理' }]
   }
 ];
 
@@ -223,19 +239,19 @@ const filteredData = computed(() => {
   if (selectedCateId.value) {
     const cateId = selectedCateId.value as string;
     // 根据分类ID筛选（这里简单处理）
-    result = result.filter(item =>
-      item.catename.includes(cateId) ||
-      item.catename.includes(cateId.replace(/-\d+$/, ''))
+    result = result.filter(
+      item => item.catename.includes(cateId) || item.catename.includes(cateId.replace(/-\d+$/, ''))
     );
   }
 
   // 搜索筛选
   if (searchKeyword.value) {
     const keyword = searchKeyword.value.toLowerCase();
-    result = result.filter(item =>
-      item.name.toLowerCase().includes(keyword) ||
-      item.description.toLowerCase().includes(keyword) ||
-      item.catename.toLowerCase().includes(keyword)
+    result = result.filter(
+      item =>
+        item.name.toLowerCase().includes(keyword) ||
+        item.description.toLowerCase().includes(keyword) ||
+        item.catename.toLowerCase().includes(keyword)
     );
   }
 
@@ -255,12 +271,16 @@ const columns: DataTableColumns<ProcDefinition> = [
     key: 'name',
     width: 180,
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       const children: ReturnType<typeof h>[] = [
-        h('span', {
-          style: { color: '#0088fe', cursor: 'pointer', fontWeight: 500 },
-          onClick: () => showGuide(row)
-        }, row.name)
+        h(
+          'span',
+          {
+            style: { color: '#0088fe', cursor: 'pointer', fontWeight: 500 },
+            onClick: () => showGuide(row)
+          },
+          row.name
+        )
       ];
       if (row.instNum > 0) {
         children.push(
@@ -295,57 +315,73 @@ const columns: DataTableColumns<ProcDefinition> = [
     title: '描述',
     key: 'description',
     ellipsis: { tooltip: true },
-    render: (row) => row.description || '-'
+    render: row => row.description || '-'
   },
   {
     title: '操作',
     key: 'actions',
     width: 200,
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       const buttons = [];
 
       if (row.traditionCreateStatus === 1) {
         buttons.push(
-          h(NButton, {
-            text: true,
-            type: 'primary',
-            size: 'small',
-            style: { marginRight: '8px' },
-            onClick: () => startProcess(row)
-          }, { default: () => row.traditionCreateValue })
+          h(
+            NButton,
+            {
+              text: true,
+              type: 'primary',
+              size: 'small',
+              style: { marginRight: '8px' },
+              onClick: () => startProcess(row)
+            },
+            { default: () => row.traditionCreateValue }
+          )
         );
       }
 
       if (row.bootCreateStatus === 1) {
         buttons.push(
-          h(NButton, {
-            text: true,
-            type: 'info',
-            size: 'small',
-            style: { marginRight: '8px' },
-            onClick: () => showGuide(row)
-          }, { default: () => row.bootCreateValue })
+          h(
+            NButton,
+            {
+              text: true,
+              type: 'info',
+              size: 'small',
+              style: { marginRight: '8px' },
+              onClick: () => showGuide(row)
+            },
+            { default: () => row.bootCreateValue }
+          )
         );
       }
 
       buttons.push(
-        h(NButton, {
-          text: true,
-          size: 'small',
-          style: { marginRight: '8px' },
-          onClick: () => viewProcess(row)
-        }, { default: () => '查看' })
+        h(
+          NButton,
+          {
+            text: true,
+            size: 'small',
+            style: { marginRight: '8px' },
+            onClick: () => viewProcess(row)
+          },
+          { default: () => '查看' }
+        )
       );
 
       buttons.push(
-        h(NButton, {
-          text: true,
-          size: 'small',
-          onClick: () => toggleFavorite(row)
-        }, {
-          default: () => row.collection ? '取消收藏' : '收藏'
-        })
+        h(
+          NButton,
+          {
+            text: true,
+            size: 'small',
+            onClick: () => toggleFavorite(row)
+          },
+          {
+            default: () => (row.collection ? '取消收藏' : '收藏')
+          }
+        )
       );
 
       return h('div', { style: { display: 'flex', alignItems: 'center' } }, buttons);
@@ -469,32 +505,26 @@ onMounted(() => {
 
 <template>
   <div class="new-flow-panel">
-    <NCard
-      :bordered="false"
-      :body-style="{ padding: '0' }"
-      style="border-radius: 8px"
-    >
+    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 8px">
       <template #header>
         <div class="panel-header">
-          <NTabs
-            :value="activeTab"
-            type="line"
-            size="medium"
-            @update:value="handleTabChange"
-          >
+          <NTabs :value="activeTab" type="line" size="medium" @update:value="handleTabChange">
             <NTabPane
               v-for="tab in tabOptions"
               :key="tab.value"
               :name="tab.value"
-              :tab="() => h('span', { class: 'tab-label' }, [
-                h('span', { class: 'tab-text' }, tab.label),
-                h(NBadge, {
-                  value: getStatCount(tab.statKey),
-                  max: 99,
-                  type: 'error',
-                  style: { marginLeft: '6px' }
-                })
-              ])"
+              :tab="
+                () =>
+                  h('span', { class: 'tab-label' }, [
+                    h('span', { class: 'tab-text' }, tab.label),
+                    h(NBadge, {
+                      value: getStatCount(tab.statKey),
+                      max: 99,
+                      type: 'error',
+                      style: { marginLeft: '6px' }
+                    })
+                  ])
+              "
             />
           </NTabs>
 
@@ -504,7 +534,7 @@ onMounted(() => {
               placeholder="流程名称"
               size="small"
               clearable
-              style="width: 180px; margin-right: 8px;"
+              style="width: 180px; margin-right: 8px"
               @keyup.enter="handleSearch(searchKeyword)"
             >
               <template #prefix>
@@ -534,8 +564,8 @@ onMounted(() => {
               block-line
               expand-on-click
               :selected-keys="selectedCateId ? [selectedCateId] : []"
-              @update:selected-keys="handleTreeSelect"
               class="category-tree-content"
+              @update:selected-keys="handleTreeSelect"
             />
             <NEmpty v-else description="暂无分类" size="small" />
           </NSpin>

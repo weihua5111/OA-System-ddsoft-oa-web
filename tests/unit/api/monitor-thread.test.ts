@@ -3,15 +3,17 @@
  * @author chenweihua
  */
 
-import MockAdapter from 'axios-mock-adapter';
 import axios from 'axios';
-import { describe, it, expect, beforeEach } from 'vitest';
+import MockAdapter from 'axios-mock-adapter';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { fetchGetThreadInfo, fetchGetThreadList } from '@/service/api/monitor/thread';
 
 const mock = new MockAdapter(axios);
 
 describe('monitor/thread API', () => {
-  beforeEach(() => { mock.reset(); });
+  beforeEach(() => {
+    mock.reset();
+  });
 
   describe('fetchGetThreadInfo', () => {
     it('应正确获取线程信息', async () => {
@@ -119,7 +121,14 @@ describe('monitor/thread API', () => {
 
   describe('fetchGetThreadList', () => {
     it('应正确获取线程列表', async () => {
-      const data = { code: 200, data: [{ threadId: 1, name: 'thread1' }, { threadId: 2, name: 'thread2' }], msg: 'success' };
+      const data = {
+        code: 200,
+        data: [
+          { threadId: 1, name: 'thread1' },
+          { threadId: 2, name: 'thread2' }
+        ],
+        msg: 'success'
+      };
       mock.onGet(/\/monitor\/thread\/list/).reply(200, data);
       const res = await fetchGetThreadList();
       expect(res.data).toHaveLength(2);
@@ -149,7 +158,11 @@ describe('monitor/thread API', () => {
     });
 
     it('应处理大数据量', async () => {
-      const data = { code: 200, data: Array.from({ length: 100 }, (_, i) => ({ threadId: i, name: `thread${i}` })), msg: 'success' };
+      const data = {
+        code: 200,
+        data: Array.from({ length: 100 }, (_, i) => ({ threadId: i, name: `thread${i}` })),
+        msg: 'success'
+      };
       mock.onGet(/\/monitor\/thread\/list/).reply(200, data);
       const res = await fetchGetThreadList();
       expect(res.data).toHaveLength(100);

@@ -1,3 +1,36 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { NSpin, NTab, NTabs } from 'naive-ui';
+
+const activePeriod = ref('week');
+
+const weekStats = {
+  readTime: '12.5h',
+  bookCount: '5',
+  chapterCount: '23',
+  collectCount: '8'
+};
+
+const monthStats = {
+  readTime: '56.2h',
+  bookCount: '18',
+  chapterCount: '89',
+  collectCount: '32'
+};
+
+const currentStats = computed(() => {
+  return activePeriod.value === 'week' ? weekStats : monthStats;
+});
+
+const achievements = ref([
+  { id: 1, name: '初出茅庐', desc: '完成第一本书', icon: '🌱', unlocked: true },
+  { id: 2, name: '阅读达人', desc: '阅读10本书', icon: '📚', unlocked: true },
+  { id: 3, name: '书虫', desc: '阅读50本书', icon: '🐛', unlocked: false },
+  { id: 4, name: '博学多才', desc: '阅读100本书', icon: '🎓', unlocked: false },
+  { id: 5, name: '阅读王者', desc: '阅读500本书', icon: '👑', unlocked: false }
+]);
+</script>
+
 <template>
   <div class="read-stat">
     <div class="stat-header">
@@ -5,10 +38,10 @@
         <span class="icon">📊</span>
         <span>阅读统计</span>
       </div>
-      <n-tabs v-model:value="activePeriod" type="line" size="small">
-        <n-tab name="week">本周</n-tab>
-        <n-tab name="month">本月</n-tab>
-      </n-tabs>
+      <NTabs v-model:value="activePeriod" type="line" size="small">
+        <NTab name="week">本周</NTab>
+        <NTab name="month">本月</NTab>
+      </NTabs>
     </div>
 
     <div class="stat-content">
@@ -58,7 +91,7 @@
         <div class="chart-card">
           <h4 class="chart-title">阅读时长分布</h4>
           <div class="donut-wrapper">
-            <n-spin size="large" description="图表加载中" />
+            <NSpin size="large" description="图表加载中" />
             <!-- 
               实际图表实现说明:
               使用 n-progress 的 type="circle" 或 vue-echarts 实现环形图
@@ -76,7 +109,7 @@
         <div class="chart-card">
           <h4 class="chart-title">阅读趋势</h4>
           <div class="trend-wrapper">
-            <n-spin size="large" description="图表加载中" />
+            <NSpin size="large" description="图表加载中" />
             <!-- 
               实际图表实现说明:
               使用 n-chart 或 vue-echarts 实现折线图
@@ -96,53 +129,20 @@
         <div
           v-for="achievement in achievements"
           :key="achievement.id"
-          :class="['achievement-item', { unlocked: achievement.unlocked }]"
+          class="achievement-item"
+          :class="[{ unlocked: achievement.unlocked }]"
         >
           <div class="achievement-icon">{{ achievement.icon }}</div>
           <div class="achievement-info">
             <span class="achievement-name">{{ achievement.name }}</span>
             <span class="achievement-desc">{{ achievement.desc }}</span>
           </div>
-          <div class="achievement-badge" v-if="achievement.unlocked">✓</div>
+          <div v-if="achievement.unlocked" class="achievement-badge">✓</div>
         </div>
       </div>
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, computed } from 'vue';
-import { NTabs, NTab, NSpin } from 'naive-ui';
-
-
-const activePeriod = ref('week');
-
-const weekStats = {
-  readTime: '12.5h',
-  bookCount: '5',
-  chapterCount: '23',
-  collectCount: '8'
-};
-
-const monthStats = {
-  readTime: '56.2h',
-  bookCount: '18',
-  chapterCount: '89',
-  collectCount: '32'
-};
-
-const currentStats = computed(() => {
-  return activePeriod.value === 'week' ? weekStats : monthStats;
-});
-
-const achievements = ref([
-  { id: 1, name: '初出茅庐', desc: '完成第一本书', icon: '🌱', unlocked: true },
-  { id: 2, name: '阅读达人', desc: '阅读10本书', icon: '📚', unlocked: true },
-  { id: 3, name: '书虫', desc: '阅读50本书', icon: '🐛', unlocked: false },
-  { id: 4, name: '博学多才', desc: '阅读100本书', icon: '🎓', unlocked: false },
-  { id: 5, name: '阅读王者', desc: '阅读500本书', icon: '👑', unlocked: false }
-]);
-</script>
 
 <style scoped>
 .read-stat {
@@ -192,7 +192,13 @@ const achievements = ref([
   padding: 16px;
   background: var(--hover-bg-color);
   border-radius: 12px;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .stat-card:hover {
@@ -294,7 +300,13 @@ const achievements = ref([
   min-width: 200px;
   opacity: 0.5;
   filter: grayscale(1);
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .achievement-item.unlocked {

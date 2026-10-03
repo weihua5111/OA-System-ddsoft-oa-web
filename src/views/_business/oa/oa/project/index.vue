@@ -4,13 +4,32 @@
  * FlowEngine Reborn 前端项目
  * 支持列表、看板、甘特图、日历四种视图
  */
-import { ref, reactive, computed, onMounted, h } from 'vue';
-import { NSpace, NSelect, NInput, NButton, NIcon, NCard, NTabs, NTabPane, NGrid, NGi, NStatistic, NSpin, useMessage, NEmpty, NTag, NAvatar, NProgress, NPopconfirm, NModal, NDrawer, NDrawerContent, useDialog } from 'naive-ui';
-
+import { computed, h, onMounted, reactive, ref } from 'vue';
 import {
-  AddOutline,
-  SearchOutline
-} from '@vicons/ionicons5';;;
+  NSpace,
+  NSelect,
+  NInput,
+  NButton,
+  NIcon,
+  NCard,
+  NTabs,
+  NTabPane,
+  NGrid,
+  NGi,
+  NStatistic,
+  NSpin,
+  useMessage,
+  NEmpty,
+  NTag,
+  NAvatar,
+  NProgress,
+  NPopconfirm,
+  NModal,
+  NDrawer,
+  NDrawerContent,
+  useDialog
+} from 'naive-ui';
+import { AddOutline, SearchOutline } from '@vicons/ionicons5';
 import { useI18n } from 'vue-i18n';
 import ProjectKanban from './components/ProjectKanban.vue';
 import ProjectGantt from './components/ProjectGantt.vue';
@@ -19,23 +38,23 @@ import ProjectStats from './components/ProjectStats.vue';
 import ProjectCreate from './components/ProjectCreate.vue';
 import ProjectDetail from './components/ProjectDetail.vue';
 import {
+  PROJECT_STATUS_MAP,
+  PROJECT_STATUS_OPTIONS,
   type Project,
   type ProjectQuery,
   type ProjectStatus,
-  type ViewType,
-  PROJECT_STATUS_OPTIONS,
-  PROJECT_STATUS_MAP
+  type ViewType
 } from './types';
 import {
-  fetchProjectList as getProjectList,
-  fetchProjectDetail as getProjectDetail,
-  fetchProjectCreate as createProject,
-  fetchProjectUpdate as updateProject,
-  fetchProjectDelete as deleteProject,
   fetchProjectArchive as archiveProject,
   fetchProjectCopy as copyProject,
+  fetchProjectCreate as createProject,
+  fetchProjectDelete as deleteProject,
+  fetchProjectBatchDelete,
+  fetchProjectDetail as getProjectDetail,
+  fetchProjectList as getProjectList,
   fetchProjectStatistics as getProjectStatistics,
-  fetchProjectBatchDelete
+  fetchProjectUpdate as updateProject
 } from './api';
 
 /** 消息提示 */
@@ -136,12 +155,20 @@ const columns = [
     ellipsis: { tooltip: true },
     render: (row: Project) => {
       if (!row.leaderName) return '-';
-      return h(NSpace, { size: 4 }, {
-        default: () => [
-          h(NAvatar, { size: 'small', src: row.leaderAvatar, round: true }, { default: () => row.leaderName?.charAt(0) }),
-          h('span', {}, row.leaderName)
-        ]
-      });
+      return h(
+        NSpace,
+        { size: 4 },
+        {
+          default: () => [
+            h(
+              NAvatar,
+              { size: 'small', src: row.leaderAvatar, round: true },
+              { default: () => row.leaderName?.charAt(0) }
+            ),
+            h('span', {}, row.leaderName)
+          ]
+        }
+      );
     }
   },
   {
@@ -162,12 +189,13 @@ const columns = [
     width: 80,
     align: 'center' as const,
     render: (row: Project) => {
-      return h(NSpace, { size: 4 }, {
-        default: () => [
-          h(NIcon, null, { default: () => h(PersonOutline) }),
-          row.memberCount || 0
-        ]
-      });
+      return h(
+        NSpace,
+        { size: 4 },
+        {
+          default: () => [h(NIcon, null, { default: () => h(PersonOutline) }), row.memberCount || 0]
+        }
+      );
     }
   },
   {
@@ -188,19 +216,21 @@ const columns = [
     fixed: 'right' as const,
     render: (row: Project) => {
       const buttons = [];
-      
+
       // 查看
-      buttons.push(
-        h(NButton, { size: 'tiny', onClick: () => openDetail(row) }, { default: () => '查看' })
-      );
-      
+      buttons.push(h(NButton, { size: 'tiny', onClick: () => openDetail(row) }, { default: () => '查看' }));
+
       // 更多操作
       buttons.push(
-        h(NButton, { size: 'tiny', type: 'default', onClick: (e: MouseEvent) => handleMoreAction(e, row) }, {
-          default: () => h(NIcon, null, { default: () => h(EllipsisHorizontalOutline) })
-        })
+        h(
+          NButton,
+          { size: 'tiny', type: 'default', onClick: (e: MouseEvent) => handleMoreAction(e, row) },
+          {
+            default: () => h(NIcon, null, { default: () => h(EllipsisHorizontalOutline) })
+          }
+        )
       );
-      
+
       return h(NSpace, { size: 4 }, { default: () => buttons });
     }
   }
@@ -255,7 +285,7 @@ async function loadProjectList() {
       pageNo: pagination.page,
       pageSize: pagination.pageSize
     };
-    
+
     const res = await getProjectList(params);
     if (res.data?.data) {
       projectList.value = res.data.data.list || [];
@@ -422,7 +452,7 @@ function handleBatchDelete() {
     message.warning('请先选择要删除的项目');
     return;
   }
-  
+
   dialog.warning({
     title: '确认批量删除',
     content: `确定要删除选中的 ${selectedProjects.value.length} 个项目吗？`,
@@ -514,7 +544,7 @@ onMounted(() => {
             </NButton>
           </NSpace>
         </div>
-        
+
         <div class="filter-right">
           <NSpace>
             <!-- 状态筛选 -->
@@ -526,7 +556,7 @@ onMounted(() => {
               :options="PROJECT_STATUS_OPTIONS"
               @update:value="handleStatusChange"
             />
-            
+
             <!-- 搜索 -->
             <NInput
               v-model:value="searchKeyword"
@@ -539,21 +569,23 @@ onMounted(() => {
                 <NIcon aria-hidden="true"><SearchOutline /></NIcon>
               </template>
             </NInput>
-            
+
             <!-- 批量操作 -->
             <NDropdown
               v-if="selectedProjects.length > 0"
               :options="[
-                { label: '批量导出', key: 'export', icon: () => h(NIcon, null, { default: () => h(CloudDownloadOutline) }) },
+                {
+                  label: '批量导出',
+                  key: 'export',
+                  icon: () => h(NIcon, null, { default: () => h(CloudDownloadOutline) })
+                },
                 { label: '批量删除', key: 'delete', icon: () => h(NIcon, null, { default: () => h(TrashOutline) }) }
               ]"
-              @select="(key) => key === 'export' ? handleExport() : handleBatchDelete()"
+              @select="key => (key === 'export' ? handleExport() : handleBatchDelete())"
             >
-              <NButton type="warning">
-                已选择 {{ selectedProjects.length }} 项
-              </NButton>
+              <NButton type="warning">已选择 {{ selectedProjects.length }} 项</NButton>
             </NDropdown>
-            
+
             <!-- 新建项目 -->
             <NButton type="primary" @click="openCreateModal()">
               <template #icon>
@@ -571,7 +603,7 @@ onMounted(() => {
       <!-- 列表视图 -->
       <NCard v-show="currentView === 'list'" :bordered="false" class="list-card">
         <NSpin :show="loading">
-          <n-data-table
+          <NDataTable
             :columns="columns"
             :data="projectList"
             :pagination="pagination"
@@ -581,36 +613,22 @@ onMounted(() => {
             @update:page="handlePageChange"
           />
         </NSpin>
-        
+
         <NEmpty v-if="!loading && projectList.length === 0" description="暂无项目" class="empty-tip">
           <template #extra>
-            <NButton type="primary" @click="openCreateModal()">
-              创建第一个项目
-            </NButton>
+            <NButton type="primary" @click="openCreateModal()">创建第一个项目</NButton>
           </template>
         </NEmpty>
       </NCard>
 
       <!-- 看板视图 -->
-      <ProjectKanban
-        v-show="currentView === 'kanban'"
-        :project-id="currentProjectId"
-        @open-detail="openDetail"
-      />
+      <ProjectKanban v-show="currentView === 'kanban'" :project-id="currentProjectId" @open-detail="openDetail" />
 
       <!-- 甘特图视图 -->
-      <ProjectGantt
-        v-show="currentView === 'gantt'"
-        :project-id="currentProjectId"
-        @open-detail="openDetail"
-      />
+      <ProjectGantt v-show="currentView === 'gantt'" :project-id="currentProjectId" @open-detail="openDetail" />
 
       <!-- 日历视图 -->
-      <ProjectCalendar
-        v-show="currentView === 'calendar'"
-        :project-id="currentProjectId"
-        @open-detail="openDetail"
-      />
+      <ProjectCalendar v-show="currentView === 'calendar'" :project-id="currentProjectId" @open-detail="openDetail" />
     </div>
 
     <!-- 创建/编辑项目弹窗 -->
@@ -622,11 +640,7 @@ onMounted(() => {
     />
 
     <!-- 项目详情抽屉 -->
-    <NDrawer
-      v-model:show="showDetailDrawer"
-      :width="900"
-      placement="right"
-    >
+    <NDrawer v-model:show="showDetailDrawer" :width="900" placement="right">
       <NDrawerContent :title="currentProject?.name || '项目详情'" closable>
         <ProjectDetail
           v-if="currentProject"
@@ -659,7 +673,13 @@ onMounted(() => {
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.7));
   border-radius: 8px;
   border: 1px solid rgba(0, 0, 0, 0.05);
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .stat-item:hover {
@@ -753,11 +773,11 @@ onMounted(() => {
     flex-direction: column;
     align-items: flex-start;
   }
-  
+
   .filter-right {
     width: 100%;
   }
-  
+
   .filter-right :deep(.n-space) {
     width: 100%;
     justify-content: flex-end;

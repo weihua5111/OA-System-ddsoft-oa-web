@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 防抖重复提交按钮
  * 遵循 08-前端性能优化规范.md v2.0.0 第 4.1 章
@@ -91,11 +91,7 @@ const buttonClass = computed(() => [
 </script>
 
 <template>
-  <button
-    :class="buttonClass"
-    :disabled="isDisabled"
-    @click="$emit('click', $event)"
-  >
+  <button :class="buttonClass" :disabled="isDisabled" @click="$emit('click', $event)">
     <!-- 加载图标 -->
     <span v-if="showLoadingIcon" class="n-button__loading-icon">
       <i class="i-ant-design-loading-outlined" />
@@ -126,7 +122,13 @@ const buttonClass = computed(() => [
   background: rgb(var(--container-bg-color));
   color: rgba(0, 0, 0, 0.88);
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   user-select: none;
 }
 

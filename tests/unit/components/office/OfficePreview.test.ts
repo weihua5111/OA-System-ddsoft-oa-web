@@ -2,16 +2,31 @@
  * OfficePreview 组件单元测试
  * @description Office 文档预览主组件测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
-  NButton: { template: '<button @click="$emit(\'click\')"><slot /></button>', props: ['type', 'size', 'quaternary'], emits: ['click'] },
+  NButton: {
+    template: '<button @click="$emit(\'click\')"><slot /></button>',
+    props: ['type', 'size', 'quaternary'],
+    emits: ['click']
+  },
   NButtonGroup: { template: '<div class="n-button-group"><slot /></div>', props: ['size'] },
   NSpin: { template: '<div class="n-spin"><slot /></div>', props: ['show', 'description'] },
-  NEmpty: { template: '<div class="n-empty"><slot /><template #extra><slot name="extra" /></template></div>', props: ['description'] },
-  NTooltip: { template: '<div class="n-tooltip"><slot /><template #trigger><slot name="trigger" /></template></div>', props: ['delay'] },
-  NModal: { template: '<div class="n-modal"><slot /></div>', props: ['show', 'preset', 'title', 'style', 'mask-closable'], emits: ['update:show', 'after-leave'] },
+  NEmpty: {
+    template: '<div class="n-empty"><slot /><template #extra><slot name="extra" /></template></div>',
+    props: ['description']
+  },
+  NTooltip: {
+    template: '<div class="n-tooltip"><slot /><template #trigger><slot name="trigger" /></template></div>',
+    props: ['delay']
+  },
+  NModal: {
+    template: '<div class="n-modal"><slot /></div>',
+    props: ['show', 'preset', 'title', 'style', 'mask-closable'],
+    emits: ['update:show', 'after-leave']
+  },
   NCard: { template: '<div class="n-card"><slot /></div>', props: ['bordered', 'title'] },
   useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
   NSpace: { template: '<div class="n-space"><slot /></div>', props: ['size', 'align', 'wrap', 'vertical'] }
@@ -60,20 +75,40 @@ describe('OfficePreview 组件测试', () => {
 
         function detectFileType(fileName: string) {
           const ext = fileName.split('.').pop()?.toLowerCase() || '';
-          const typeMap: Record<string, string> = { docx: 'docx', doc: 'doc', xlsx: 'xlsx', xls: 'xls', pptx: 'pptx', ppt: 'ppt', pdf: 'pdf' };
+          const typeMap: Record<string, string> = {
+            docx: 'docx',
+            doc: 'doc',
+            xlsx: 'xlsx',
+            xls: 'xls',
+            pptx: 'pptx',
+            ppt: 'ppt',
+            pdf: 'pdf'
+          };
           return typeMap[ext] || 'docx';
         }
 
         function switchMode(mode: string) {
-          currentMode; 
+          currentMode;
         }
 
-        function loadPreview() { }
-        function toggleFullscreen() { }
-        function closeFullscreen() { }
-        function downloadFile() { }
+        function loadPreview() {}
+        function toggleFullscreen() {}
+        function closeFullscreen() {}
+        function downloadFile() {}
 
-        return { loading, errorMessage, isFullscreen, showModal, currentMode, detectFileType, switchMode, loadPreview, toggleFullscreen, closeFullscreen, downloadFile };
+        return {
+          loading,
+          errorMessage,
+          isFullscreen,
+          showModal,
+          currentMode,
+          detectFileType,
+          switchMode,
+          loadPreview,
+          toggleFullscreen,
+          closeFullscreen,
+          downloadFile
+        };
       },
       template: `<div class="office-preview" :style="{ height }">
         <div v-if="showToolbar" class="preview-toolbar">
@@ -97,8 +132,12 @@ describe('OfficePreview 组件测试', () => {
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
-  afterEach(() => { wrapper?.unmount(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+  afterEach(() => {
+    wrapper?.unmount();
+  });
 
   describe('渲染测试', () => {
     it('组件正常挂载', () => {

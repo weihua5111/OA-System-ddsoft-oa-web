@@ -1,30 +1,30 @@
+<script setup lang="ts">
+import PageConfigList from './PageConfigList.vue';
+import ComponentTemplateList from './ComponentTemplateList.vue';
+</script>
+
 <template>
-  <n-card :bordered="false" class="page-config-wrapper">
+  <NCard :bordered="false" class="page-config-wrapper">
     <template #header>
       <div class="page-header">
-        <n-space align="center">
-          <n-icon size="24" color="#18a058" aria-hidden="true">
-            <grid />
-          </n-icon>
+        <NSpace align="center">
+          <NIcon size="24" color="#18a058" aria-hidden="true">
+            <Grid />
+          </NIcon>
           <span class="title">页面配置</span>
-        </n-space>
+        </NSpace>
       </div>
     </template>
-    <n-tabs type="line" animated>
-      <n-tab-pane name="list" tab="配置列表">
+    <NTabs type="line" animated>
+      <NTabPane name="list" tab="配置列表">
         <PageConfigList />
-      </n-tab-pane>
-      <n-tab-pane name="templates" tab="组件模板">
+      </NTabPane>
+      <NTabPane name="templates" tab="组件模板">
         <ComponentTemplateList />
-      </n-tab-pane>
-    </n-tabs>
-  </n-card>
+      </NTabPane>
+    </NTabs>
+  </NCard>
 </template>
-
-<script setup lang="ts">
-import PageConfigList from './PageConfigList.vue'
-import ComponentTemplateList from './ComponentTemplateList.vue'
-</script>
 
 <style scoped>
 .page-config-wrapper {

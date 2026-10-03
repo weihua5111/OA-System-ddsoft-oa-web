@@ -2,29 +2,55 @@
  * Community Contract List 社区合同列表页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/contract', () => ({
   fetchContractList: vi.fn(),
   fetchContractDelete: vi.fn(),
-  fetchContractStatusStats: vi.fn(),
+  fetchContractStatusStats: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/community/contract/list', name: 'communitycontractlist', component: { template: '<div>ContractList</div>' } },
+  {
+    path: '/community/contract/list',
+    name: 'communitycontractlist',
+    component: { template: '<div>ContractList</div>' }
+  }
 ];
 
 const mockContractList = {
   code: 200,
   data: {
     list: [
-      { id: '1', name: '测试合同1', type: 1, paymentType: 1, status: 'pending', principalName: '负责人1', contractMoney: 100000, payment: 50000, partyA: '甲方1', partyB: '乙方1' },
-      { id: '2', name: '测试合同2', type: 2, paymentType: 2, status: 'performing', principalName: '负责人2', contractMoney: 200000, payment: 100000, partyA: '甲方2', partyB: '乙方2' },
+      {
+        id: '1',
+        name: '测试合同1',
+        type: 1,
+        paymentType: 1,
+        status: 'pending',
+        principalName: '负责人1',
+        contractMoney: 100000,
+        payment: 50000,
+        partyA: '甲方1',
+        partyB: '乙方1'
+      },
+      {
+        id: '2',
+        name: '测试合同2',
+        type: 2,
+        paymentType: 2,
+        status: 'performing',
+        principalName: '负责人2',
+        contractMoney: 200000,
+        payment: 100000,
+        partyA: '甲方2',
+        partyB: '乙方2'
+      }
     ],
-    total: 2,
-  },
+    total: 2
+  }
 };
 
 describe('Community Contract List - 页面加载测试', () => {
@@ -52,7 +78,10 @@ describe('Community Contract List - 页面加载测试', () => {
 
   it('应正确加载状态统计', async () => {
     const { fetchContractStatusStats } = await import('@/service/api/contract');
-    (fetchContractStatusStats as ReturnType<typeof vi.fn>).mockResolvedValue({ code: 200, data: [{ id: 1, name: '待签署', num: 10, percent: 25 }] });
+    (fetchContractStatusStats as ReturnType<typeof vi.fn>).mockResolvedValue({
+      code: 200,
+      data: [{ id: 1, name: '待签署', num: 10, percent: 25 }]
+    });
     const result = await fetchContractStatusStats();
     expect(result.data).toHaveLength(1);
   });
@@ -130,7 +159,7 @@ describe('Community Contract List - 数据显示测试', () => {
         performing: { type: 'success', label: '履行中' },
         completed: { type: 'success', label: '已完成' },
         cancelled: { type: 'default', label: '已取消' },
-        expired: { type: 'error', label: '已过期' },
+        expired: { type: 'error', label: '已过期' }
       };
       return map[status] || { type: 'default', label: status || '-' };
     };
@@ -148,7 +177,7 @@ describe('Community Contract List - 数据显示测试', () => {
   });
 
   it('应正确格式化付款类型', () => {
-    const getPaymentTypeText = (type: number) => type === 1 ? '收款' : '付款';
+    const getPaymentTypeText = (type: number) => (type === 1 ? '收款' : '付款');
     expect(getPaymentTypeText(1)).toBe('收款');
     expect(getPaymentTypeText(2)).toBe('付款');
   });

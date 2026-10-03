@@ -4,16 +4,14 @@
  * @description 为首页模板设置可使用的用户/部门/角色
  */
 import { ref } from 'vue';
-import { NModal, NCard, NForm, NFormItem, NInput, NSpace, NButton, NTransfer, useMessage } from 'naive-ui';
-
+import { NButton, NCard, NForm, NFormItem, NInput, NModal, NSpace, NTransfer, useMessage } from 'naive-ui';
 import type { HomePanel } from '@/service/api/homePanel';
-import { getHomePanelById, bindPanelUser } from '@/service/api/homePanel';
+import { bindPanelUser, getHomePanelById } from '@/service/api/homePanel';
 
-const message = useMessage();
 const emit = defineEmits<{
-  refresh: []
+  refresh: [];
 }>();
-
+const message = useMessage();
 const visible = ref(false);
 const loading = ref(false);
 const currentPanel = ref<HomePanel | null>(null);

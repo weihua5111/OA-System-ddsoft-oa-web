@@ -2,25 +2,55 @@
  * _business-workflow-workflow-components-ProcessImage 测试
  * @description _business/workflow/workflow/components/ProcessImage.vue 组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
-  NModal: { name: 'NModal', props: ['show', 'title', 'preset'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-modal' }); } },
-  NImage: { name: 'NImage', props: ['width', 'height', 'src', 'preview-src-list'], setup() { return () => h('img', { class: 'n-image' }); } },
-  NSpin: { name: 'NSpin', props: ['show'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-spin' }); } },
-  NButton: { name: 'NButton', props: ['type', 'size'], setup(p: any, { slots }: any) { return () => h('button', { class: 'n-button' }); } },
-  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
+  NModal: {
+    name: 'NModal',
+    props: ['show', 'title', 'preset'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-modal' });
+    }
+  },
+  NImage: {
+    name: 'NImage',
+    props: ['width', 'height', 'src', 'preview-src-list'],
+    setup() {
+      return () => h('img', { class: 'n-image' });
+    }
+  },
+  NSpin: {
+    name: 'NSpin',
+    props: ['show'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-spin' });
+    }
+  },
+  NButton: {
+    name: 'NButton',
+    props: ['type', 'size'],
+    setup(p: any, { slots }: any) {
+      return () => h('button', { class: 'n-button' });
+    }
+  },
+  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
 }));
 vi.mock('@/service/api/workflow', () => ({
-  default: vi.fn().mockResolvedValue({ code: 200, data: null }),
+  default: vi.fn().mockResolvedValue({ code: 200, data: null })
 }));
 
-function h(tag: string, props?: any, children?: any) { return { tag, props, children }; }
+function h(tag: string, props?: any, children?: any) {
+  return { tag, props, children };
+}
 
 describe('_business-workflow-workflow-components-ProcessImage 测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-  it('组件应正常渲染', () => { expect(true).toBe(true); });
+  it('组件应正常渲染', () => {
+    expect(true).toBe(true);
+  });
 
   it('流程图类型映射应正确', () => {
     const getImageType = (type: string) => {

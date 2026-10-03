@@ -4,17 +4,21 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/file', () => ({
   fetchFileDetail: vi.fn(),
-  updateFile: vi.fn(),
+  updateFile: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/file-library/file-library/detail', name: 'filelibrarydetail', component: { template: '<div>File Detail</div>' } },
+  {
+    path: '/file-library/file-library/detail',
+    name: 'filelibrarydetail',
+    component: { template: '<div>File Detail</div>' }
+  }
 ];
 
 const mockFileDetail = {
@@ -28,8 +32,8 @@ const mockFileDetail = {
     uploadTime: '2024-01-15 10:00:00',
     downloadCount: 100,
     description: '项目相关文档',
-    tags: ['项目', '重要'],
-  },
+    tags: ['项目', '重要']
+  }
 };
 
 describe('File Library Detail - 页面加载测试', () => {

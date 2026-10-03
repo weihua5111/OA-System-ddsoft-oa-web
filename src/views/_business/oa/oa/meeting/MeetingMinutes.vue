@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 会议纪要组件 - 100%对齐j前端
- * 
+ *
  * 功能清单（与j前端完全一致）：
  * 1. 会议基础信息展示（会议名称、时间、会议室、类型、发起人、主持人、记录者）
  * 2. 参与人列表展示
@@ -14,29 +14,63 @@
  * 9. 抄送人选择
  * 10. 通知文本设置
  * 11. 通知方式选择
- * 
+ *
  * @author chenweihua (对齐j前端 meetingMinutes.vue)
  */
-import { ref, reactive, computed, watch, nextTick } from 'vue';
-import { NModal, NCard, NForm, NFormItem, NInput, NButton, NSpace, NIcon, NAvatar, NTag, NUpload, NDatePicker, NCheckboxGroup, NCheckbox, NDataTable, NEmpty, useMessage } from 'naive-ui';
+import { computed, nextTick, reactive, ref, watch } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NDataTable,
+  NDatePicker,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NModal,
+  NSpace,
+  NTag,
+  NUpload,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns, UploadFile } from 'naive-ui';
-
-
-
 import dayjs from 'dayjs';
 import {
-  fetchMeetingDetail, fetchMeetingPersonList, fetchMeetingDeptList,
-  fetchMeetingAgendaList, fetchMeetingMinutes, fetchMeetingMinutesCreate,
-  fetchMeetingTypeDict,
-  type Meeting, type MeetingPerson, type MeetingDept,
-  type MeetingAgenda, type MeetingMinutes, type FileInfo,
-  type SysData, type TaskMember
+  type FileInfo,
+  type Meeting,
+  type MeetingAgenda,
+  type MeetingDept,
+  type MeetingMinutes,
+  type MeetingPerson,
+  type SysData,
+  type TaskMember,
+  fetchMeetingAgendaList,
+  fetchMeetingDeptList,
+  fetchMeetingDetail,
+  fetchMeetingMinutes,
+  fetchMeetingMinutesCreate,
+  fetchMeetingPersonList,
+  fetchMeetingTypeDict
 } from '@/service/api/oa';
 
 // 引入选择器组件
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DepartmentSelector from '@/views/design/components/DepartmentSelector/index.vue';
 import DataSelector from '@/components/DataSelector.vue';
+
+const props = withDefaults(defineProps<Props>(), {
+  show: false,
+  meetingId: null
+});
+
+const emit = defineEmits<{
+  (e: 'update:show', value: boolean): void;
+  (e: 'success'): void;
+}>();
 
 // 消息实例
 const message = useMessage();
@@ -50,22 +84,12 @@ interface Props {
   meetingId?: string | null;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  show: false,
-  meetingId: null
-});
-
-const emit = defineEmits<{
-  (e: 'update:show', value: boolean): void;
-  (e: 'success'): void;
-}>();
-
 // ==================== 状态定义 ====================
 
 /** 弹窗显示状态 */
 const modalShow = computed({
   get: () => props.show,
-  set: (val) => emit('update:show', val)
+  set: val => emit('update:show', val)
 });
 
 /** 确认加载状态 */
@@ -128,8 +152,8 @@ const dataSelectorProps = ref<{ prop: string; index?: number[] }>({ prop: '' });
 const toZhDigit = (num: number): string => {
   const zhNums = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
   if (num <= 10) return zhNums[num];
-  if (num < 20) return '十' + zhNums[num - 10];
-  if (num < 100) return zhNums[Math.floor(num / 10)] + '十' + (num % 10 > 0 ? zhNums[num % 10] : '');
+  if (num < 20) return `十${zhNums[num - 10]}`;
+  if (num < 100) return `${zhNums[Math.floor(num / 10)]}十${num % 10 > 0 ? zhNums[num % 10] : ''}`;
   return String(num);
 };
 
@@ -152,12 +176,12 @@ const noticeTypeChecked = computed({
       '4': type.includes('4')
     };
   },
-  set: (val) => {
+  set: val => {
     const types: string[] = [];
     if (val['1']) types.push('1');
     if (val['2,3']) types.push('2', '3');
     if (val['4']) types.push('4');
-    const uniqueTypes = [...new Set(types)].sort((a, b) => parseInt(a) - parseInt(b));
+    const uniqueTypes = [...new Set(types)].sort((a, b) => Number.parseInt(a) - Number.parseInt(b));
     minutesData.noticeType = uniqueTypes.join(',');
   }
 });
@@ -170,7 +194,7 @@ const noticeTypeChecked = computed({
 function handleShow(id: string) {
   if (!id) return;
   meetingId.value = id;
-  
+
   // 重置数据
   Object.assign(minutesData, {
     meetingId: id,
@@ -184,9 +208,9 @@ function handleShow(id: string) {
   fileList.value = [];
   deletedFileUrls.value = [];
   agendaList.value = [];
-  
+
   modalShow.value = true;
-  
+
   // 加载数据
   loadData();
 }
@@ -281,11 +305,12 @@ async function loadMeetingAgenda() {
     if (Array.isArray(data)) {
       agendaList.value = data.map((d: any) => ({
         ...d,
-        matterList: d.matterList?.map((m: any) => ({
-          ...m,
-          deadline: m.deadline ? new Date(m.deadline) : null,
-          personList: m.personList?.map((p: any) => p.user) || []
-        })) || []
+        matterList:
+          d.matterList?.map((m: any) => ({
+            ...m,
+            deadline: m.deadline ? new Date(m.deadline) : null,
+            personList: m.personList?.map((p: any) => p.user) || []
+          })) || []
       }));
     } else {
       agendaList.value = [];
@@ -311,7 +336,7 @@ async function loadMeetingMinutes() {
       minutesData.noticeType = minutes.noticeType || '2,3';
       minutesData.sysDataList = minutes.sysDataList || [];
       minutesData.personList = minutes.personList?.map((p: any) => p.user) || [];
-      
+
       // 附件
       if (minutes.dataFileList && minutes.dataFileList.length > 0) {
         fileList.value = minutes.dataFileList.map((f: any) => ({
@@ -346,14 +371,14 @@ async function handleSubmit() {
     message.error('请选择通知类型！');
     return;
   }
-  
+
   // 默认通知文本
   if (!minutesData.noticeText) {
     minutesData.noticeText = `${meetingData.value.title || '会议'}的会议纪要已通过会议系统发送给您，请认真阅读贯彻执行！`;
   }
-  
+
   confirmLoading.value = true;
-  
+
   try {
     // 构建提交数据
     const data: any = {
@@ -384,7 +409,7 @@ async function handleSubmit() {
         if (a.matterList.length === 0) {
           throw new Error(`请添加议题：${a.title} 的议题事项！`);
         }
-        
+
         // 处理事项
         const matterList = a.matterList.map((m: any) => {
           if (!m.content) {
@@ -399,14 +424,14 @@ async function handleSubmit() {
           if (m.sysDataList.length === 0) {
             throw new Error(`请选择议题：${a.title}中${m.name}的相关任务！`);
           }
-          
+
           return {
             ...m,
             personList: m.personList.map((u: any) => ({ userId: u.id })),
             deadline: dayjs(m.deadline).format('YYYY-MM-DD HH:mm:ss')
           };
         });
-        
+
         return {
           id: a.id,
           title: a.title,
@@ -418,7 +443,7 @@ async function handleSubmit() {
         };
       })
     };
-    
+
     await fetchMeetingMinutesCreate(data);
     message.success('提交成功！');
     modalShow.value = false;
@@ -446,7 +471,7 @@ function handleFileChange({ file, fileList: newFileList }: { file: UploadFile; f
   if (file.status === 'error') {
     message.error('文件上传失败');
   }
-  
+
   // 更新相对路径
   const mappedList = newFileList.map((f: any) => {
     if (f.response?.data) {
@@ -455,14 +480,14 @@ function handleFileChange({ file, fileList: newFileList }: { file: UploadFile; f
     }
     return f;
   });
-  
+
   // 处理删除
   if (file.status === 'removed') {
     if (file.relativeUrl || file.response?.data?.relativeUrl) {
       deletedFileUrls.value.push(file.relativeUrl || file.response.data.relativeUrl);
     }
   }
-  
+
   fileList.value = mappedList;
 }
 
@@ -502,7 +527,7 @@ function handleDeleteAgenda(index: number) {
  * 添加议题事项（对应j前端 addAgendaMatter）
  */
 function handleAddMatter(agendaIndex: number) {
-  const name = '事项' + toZhDigit(agendaList.value[agendaIndex].matterList.length + 1);
+  const name = `事项${toZhDigit(agendaList.value[agendaIndex].matterList.length + 1)}`;
   agendaList.value[agendaIndex].matterList.push({
     name,
     content: '',
@@ -534,7 +559,7 @@ function handleSelectData(prop: string, agendaIndex?: number, matterIndex?: numb
  */
 function handleDataSelected(dataItems: SysData[]) {
   const { prop, index } = dataSelectorProps.value;
-  
+
   if (prop === 'minutes.sysDataList') {
     // 会议纪要相关数据
     const existingUrls = new Set(minutesData.sysDataList.map(s => s.dataUrl));
@@ -549,7 +574,7 @@ function handleDataSelected(dataItems: SysData[]) {
     const newData = dataItems.filter(d => !existingUrls.has(d.dataUrl));
     matter.sysDataList.push(...newData);
   }
-  
+
   dataSelectorVisible.value = false;
 }
 
@@ -668,15 +693,18 @@ defineExpose({
 });
 
 /** 监听 props.meetingId 变化，自动加载数据 */
-watch(() => props.meetingId, (val) => {
-  if (val) {
-    handleShow(val);
+watch(
+  () => props.meetingId,
+  val => {
+    if (val) {
+      handleShow(val);
+    }
   }
-});
+);
 </script>
 
 <template>
-  <n-modal
+  <NModal
     v-model:show="modalShow"
     :mask-closable="false"
     preset="dialog"
@@ -688,176 +716,154 @@ watch(() => props.meetingId, (val) => {
     @positive-click="handleSubmit"
     @negative-click="handleCancel"
   >
-    <n-spin :show="pageLoading">
-      <n-form label-placement="left" label-width="100">
+    <NSpin :show="pageLoading">
+      <NForm label-placement="left" label-width="100">
         <!-- 会议信息头部 -->
-        <n-grid :cols="3" :x-gap="24">
-          <n-gi span="3">
-            <n-form-item label="会议名称">
-              <n-input :value="meetingData.title" read-only placeholder="会议名称" />
-            </n-form-item>
-          </n-gi>
-          
-          <n-gi>
-            <n-form-item label="开会时间">
-              <n-input :value="meetingData.beginDate" read-only placeholder="开始时间" />
+        <NGrid :cols="3" :x-gap="24">
+          <NGi span="3">
+            <NFormItem label="会议名称">
+              <NInput :value="meetingData.title" read-only placeholder="会议名称" />
+            </NFormItem>
+          </NGi>
+
+          <NGi>
+            <NFormItem label="开会时间">
+              <NInput :value="meetingData.beginDate" read-only placeholder="开始时间" />
               <span style="margin: 0 8px">-</span>
-              <n-input :value="meetingData.endDate" read-only placeholder="结束时间" />
-            </n-form-item>
-          </n-gi>
-          
-          <n-gi>
-            <n-form-item label="会议室">
-              <n-input :value="meetingData.room?.name" read-only placeholder="会议室" />
-            </n-form-item>
-          </n-gi>
-          
-          <n-gi>
-            <n-form-item label="会议类型">
-              <n-input :value="meetingTypeName" read-only placeholder="会议类型" />
-            </n-form-item>
-          </n-gi>
-          
-          <n-gi>
-            <n-form-item label="发起人">
-              <n-space>
-                <n-avatar
-                  v-if="meetingData.publisher"
-                  :src="meetingData.publisher.photo"
-                  round
-                  :size="40"
-                />
-                <n-text>{{ meetingData.publisher?.name || '-' }}</n-text>
-              </n-space>
-            </n-form-item>
-          </n-gi>
-          
-          <n-gi>
-            <n-form-item label="主持人">
-              <n-space>
-                <n-avatar
-                  v-if="meetingData.hostUser"
-                  :src="meetingData.hostUser.photo"
-                  round
-                  :size="40"
-                />
-                <n-text>{{ meetingData.hostUser?.name || '-' }}</n-text>
-              </n-space>
-            </n-form-item>
-          </n-gi>
-          
-          <n-gi>
-            <n-form-item label="记录者">
-              <n-space>
-                <n-avatar
-                  v-if="meetingData.logUser"
-                  :src="meetingData.logUser.photo"
-                  round
-                  :size="40"
-                />
-                <n-text>{{ meetingData.logUser?.name || '-' }}</n-text>
-              </n-space>
-            </n-form-item>
-          </n-gi>
-          
-          <n-gi span="3">
-            <n-form-item label="参与人">
-              <n-space>
+              <NInput :value="meetingData.endDate" read-only placeholder="结束时间" />
+            </NFormItem>
+          </NGi>
+
+          <NGi>
+            <NFormItem label="会议室">
+              <NInput :value="meetingData.room?.name" read-only placeholder="会议室" />
+            </NFormItem>
+          </NGi>
+
+          <NGi>
+            <NFormItem label="会议类型">
+              <NInput :value="meetingTypeName" read-only placeholder="会议类型" />
+            </NFormItem>
+          </NGi>
+
+          <NGi>
+            <NFormItem label="发起人">
+              <NSpace>
+                <NAvatar v-if="meetingData.publisher" :src="meetingData.publisher.photo" round :size="40" />
+                <NText>{{ meetingData.publisher?.name || '-' }}</NText>
+              </NSpace>
+            </NFormItem>
+          </NGi>
+
+          <NGi>
+            <NFormItem label="主持人">
+              <NSpace>
+                <NAvatar v-if="meetingData.hostUser" :src="meetingData.hostUser.photo" round :size="40" />
+                <NText>{{ meetingData.hostUser?.name || '-' }}</NText>
+              </NSpace>
+            </NFormItem>
+          </NGi>
+
+          <NGi>
+            <NFormItem label="记录者">
+              <NSpace>
+                <NAvatar v-if="meetingData.logUser" :src="meetingData.logUser.photo" round :size="40" />
+                <NText>{{ meetingData.logUser?.name || '-' }}</NText>
+              </NSpace>
+            </NFormItem>
+          </NGi>
+
+          <NGi span="3">
+            <NFormItem label="参与人">
+              <NSpace>
                 <div v-for="mp in personList" :key="mp.id" class="user-avatar">
-                  <n-avatar :src="mp.user?.photo" round :size="40" />
+                  <NAvatar :src="mp.user?.photo" round :size="40" />
                   <div>{{ mp.user?.name }}</div>
                 </div>
-              </n-space>
-            </n-form-item>
-          </n-gi>
-          
-          <n-gi span="3">
-            <n-form-item label="参与部门">
-              <n-space>
-                <n-tag v-for="md in deptList" :key="md.id">
+              </NSpace>
+            </NFormItem>
+          </NGi>
+
+          <NGi span="3">
+            <NFormItem label="参与部门">
+              <NSpace>
+                <NTag v-for="md in deptList" :key="md.id">
                   {{ md.dept?.name }}
-                </n-tag>
-              </n-space>
-            </n-form-item>
-          </n-gi>
-          
-          <n-gi span="3">
-            <n-form-item label="会议内容">
-              <n-input
+                </NTag>
+              </NSpace>
+            </NFormItem>
+          </NGi>
+
+          <NGi span="3">
+            <NFormItem label="会议内容">
+              <NInput
                 v-model:value="minutesData.content"
                 type="textarea"
                 placeholder="请输入会议纪要内容"
                 :autosize="{ minRows: 4, maxRows: 8 }"
               />
-            </n-form-item>
-          </n-gi>
-          
-          <n-gi span="3">
-            <n-form-item label="相关附件">
-              <n-upload
+            </NFormItem>
+          </NGi>
+
+          <NGi span="3">
+            <NFormItem label="相关附件">
+              <NUpload
                 :file-list="fileList"
                 :max="10"
                 action="/api/admin/FileUploadServer/uploadFile"
                 :data="{ direName: 'meeting' }"
                 @change="handleFileChange"
               >
-                <n-button>
+                <NButton>
                   <template #icon>
-                    <n-icon :component="AttachOutline" aria-hidden="true" />
+                    <NIcon :component="AttachOutline" aria-hidden="true" />
                   </template>
                   上传附件
-                </n-button>
-              </n-upload>
-            </n-form-item>
-          </n-gi>
-          
-          <n-gi span="3">
-            <n-form-item label="相关数据">
-              <n-space vertical align="start">
-                <n-button @click="handleSelectData('minutes.sysDataList')">
+                </NButton>
+              </NUpload>
+            </NFormItem>
+          </NGi>
+
+          <NGi span="3">
+            <NFormItem label="相关数据">
+              <NSpace vertical align="start">
+                <NButton @click="handleSelectData('minutes.sysDataList')">
                   <template #icon>
-                    <n-icon :component="LinkOutline" aria-hidden="true" />
+                    <NIcon :component="LinkOutline" aria-hidden="true" />
                   </template>
                   添加数据
-                </n-button>
+                </NButton>
                 <div v-for="(sd, index) in minutesData.sysDataList" :key="index" class="sys-data-item">
-                  <a :href="sd.dataUrl" target="_blank">
-                    {{ sd.dataSources }}： {{ sd.dataName }}
-                  </a>
-                  <n-button text type="error" size="small" @click="handleDeleteSysData('minutes.sysDataList', index)">
+                  <a :href="sd.dataUrl" target="_blank">{{ sd.dataSources }}： {{ sd.dataName }}</a>
+                  <NButton text type="error" size="small" @click="handleDeleteSysData('minutes.sysDataList', index)">
                     <template #icon>
-                      <n-icon :component="CloseOutline" aria-hidden="true" />
+                      <NIcon :component="CloseOutline" aria-hidden="true" />
                     </template>
-                  </n-button>
+                  </NButton>
                 </div>
-              </n-space>
-            </n-form-item>
-          </n-gi>
-          
+              </NSpace>
+            </NFormItem>
+          </NGi>
+
           <!-- 议题详情 -->
-          <n-gi span="3">
-            <n-form-item label="议题详情">
-              <n-space vertical style="width: 100%">
-                <n-space justify="end">
-                  <n-button type="primary" @click="handleAddAgenda">
+          <NGi span="3">
+            <NFormItem label="议题详情">
+              <NSpace vertical style="width: 100%">
+                <NSpace justify="end">
+                  <NButton type="primary" @click="handleAddAgenda">
                     <template #icon>
-                      <n-icon :component="AddOutline" aria-hidden="true" />
+                      <NIcon :component="AddOutline" aria-hidden="true" />
                     </template>
                     新增议题详情
-                  </n-button>
-                </n-space>
-                
+                  </NButton>
+                </NSpace>
+
                 <!-- 议题卡片列表 -->
-                <n-card
-                  v-for="(agenda, aIndex) in agendaList"
-                  :key="aIndex"
-                  size="small"
-                  class="agenda-card"
-                >
+                <NCard v-for="(agenda, aIndex) in agendaList" :key="aIndex" size="small" class="agenda-card">
                   <template #header>
-                    <n-space justify="space-between" align="center">
+                    <NSpace justify="space-between" align="center">
                       <span>议题 {{ aIndex + 1 }}</span>
-                      <n-button 
+                      <NButton 
                         v-if="!agenda.id" 
                         text 
                         type="error" 
@@ -865,20 +871,20 @@ watch(() => props.meetingId, (val) => {
                         @click="handleDeleteAgenda(aIndex)"
                       >
                         删除
-                      </n-button>
-                    </n-space>
+                      </NButton>
+                    </NSpace>
                   </template>
-                  
-                  <n-form label-placement="left" label-width="80" size="small">
-                    <n-form-item label="议题标题">
+
+                  <NForm label-placement="left" label-width="80" size="small">
+                    <NFormItem label="议题标题">
                       <n-input 
                         v-model:value="agenda.title" 
                         :readonly="!!agenda.id"
                         placeholder="议题标题" 
                       />
-                    </n-form-item>
-                    
-                    <n-form-item label="讨论内容">
+                    </NFormItem>
+
+                    <NFormItem label="讨论内容">
                       <n-input
                         v-model:value="agenda.content"
                         type="textarea"
@@ -886,18 +892,18 @@ watch(() => props.meetingId, (val) => {
                         placeholder="讨论内容"
                         :autosize="{ minRows: 2 }"
                       />
-                    </n-form-item>
-                    
-                    <n-form-item label="汇报单位">
+                    </NFormItem>
+
+                    <NFormItem label="汇报单位">
                       <n-space>
                         <n-tag>{{ agenda.reportDept?.name || agenda.reportDept?.title || '-' }}</n-tag>
                         <n-button v-if="!agenda.id" size="small" @click="handleSelectDept(`agendaList.${aIndex}.reportDept`, 1, aIndex)">
                           选择单位
                         </n-button>
                       </n-space>
-                    </n-form-item>
-                    
-                    <n-form-item label="汇报人">
+                    </NFormItem>
+
+                    <NFormItem label="汇报人">
                       <n-space>
                         <n-avatar
                           v-if="agenda.reportUser?.name"
@@ -917,19 +923,19 @@ watch(() => props.meetingId, (val) => {
                           </template>
                         </n-button>
                       </n-space>
-                    </n-form-item>
-                    
-                    <n-form-item label="议题结论">
+                    </NFormItem>
+
+                    <NFormItem label="议题结论">
                       <n-input
                         v-model:value="agenda.conclusion"
                         type="textarea"
                         placeholder="请填写议题结论"
                         :autosize="{ minRows: 2 }"
                       />
-                    </n-form-item>
-                    
+                    </NFormItem>
+
                     <!-- 议题事项表格 -->
-                    <n-form-item label="交办事项">
+                    <NFormItem label="交办事项">
                       <n-table :bordered="false" size="small">
                         <thead>
                           <tr>
@@ -1020,18 +1026,18 @@ watch(() => props.meetingId, (val) => {
                           </tr>
                         </tfoot>
                       </n-table>
-                    </n-form-item>
-                  </n-form>
-                </n-card>
-                
+                    </NFormItem>
+                  </NForm>
+                </NCard>
+
                 <div id="agenda-bottom"></div>
-              </n-space>
-            </n-form-item>
-          </n-gi>
-          
-          <n-gi span="3">
-            <n-form-item label="特别备注">
-              <n-input
+              </NSpace>
+            </NFormItem>
+          </NGi>
+
+          <NGi span="3">
+            <NFormItem label="特别备注">
+              <NInput
                 v-model:value="minutesData.memo"
                 type="textarea"
                 placeholder="请输入内容"
@@ -1039,49 +1045,43 @@ watch(() => props.meetingId, (val) => {
                 maxlength="250"
                 show-count
               />
-            </n-form-item>
-          </n-gi>
-          
-          <n-gi span="3">
-            <n-form-item label="抄送人">
-              <n-space>
-                <n-avatar
-                  v-for="u in minutesData.personList"
-                  :key="u.id"
-                  :src="u.photo"
-                  round
-                  :size="40"
-                />
-                <n-button circle @click="handleSelectUser('minutes.personList', 0)">
+            </NFormItem>
+          </NGi>
+
+          <NGi span="3">
+            <NFormItem label="抄送人">
+              <NSpace>
+                <NAvatar v-for="u in minutesData.personList" :key="u.id" :src="u.photo" round :size="40" />
+                <NButton circle @click="handleSelectUser('minutes.personList', 0)">
                   <template #icon>
-                    <n-icon :component="AddOutline" aria-hidden="true" />
+                    <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
-                </n-button>
-              </n-space>
-            </n-form-item>
-          </n-gi>
-          
-          <n-gi span="3">
-            <n-form-item label="通知文本">
-              <n-input
+                </NButton>
+              </NSpace>
+            </NFormItem>
+          </NGi>
+
+          <NGi span="3">
+            <NFormItem label="通知文本">
+              <NInput
                 v-model:value="minutesData.noticeText"
                 type="textarea"
                 placeholder="会议标题+的会议纪要已通过会议系统发送给您，请认真阅读贯彻执行！"
                 :autosize="{ minRows: 2, maxRows: 6 }"
               />
-              <n-checkbox-group v-model:value="noticeTypeChecked">
-                <n-space>
-                  <n-checkbox value="1" label="发到聊天" />
-                  <n-checkbox value="2,3" label="系统信息" />
-                  <n-checkbox value="4" label="短信通知" />
-                </n-space>
-              </n-checkbox-group>
-            </n-form-item>
-          </n-gi>
-        </n-grid>
-      </n-form>
-    </n-spin>
-    
+              <NCheckboxGroup v-model:value="noticeTypeChecked">
+                <NSpace>
+                  <NCheckbox value="1" label="发到聊天" />
+                  <NCheckbox value="2,3" label="系统信息" />
+                  <NCheckbox value="4" label="短信通知" />
+                </NSpace>
+              </NCheckboxGroup>
+            </NFormItem>
+          </NGi>
+        </NGrid>
+      </NForm>
+    </NSpin>
+
     <!-- 用户选择器组件（集成新系统） -->
     <UserSelector
       ref="userSelectorRef"
@@ -1091,19 +1091,11 @@ watch(() => props.meetingId, (val) => {
     />
 
     <!-- 部门选择器组件（集成新系统） -->
-    <DepartmentSelector
-      ref="deptSelectorRef"
-      @confirm="handleDeptConfirm"
-      @cancel="() => {}"
-    />
+    <DepartmentSelector ref="deptSelectorRef" @confirm="handleDeptConfirm" @cancel="() => {}" />
 
     <!-- 数据选择器组件（集成新系统） -->
-    <DataSelector
-      ref="dataSelectorRef"
-      v-model:visible="dataSelectorVisible"
-      @ok="handleDataConfirm"
-    />
-  </n-modal>
+    <DataSelector ref="dataSelectorRef" v-model:visible="dataSelectorVisible" @ok="handleDataConfirm" />
+  </NModal>
 </template>
 
 <style scoped>

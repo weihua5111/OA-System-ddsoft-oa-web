@@ -1,4 +1,4 @@
-﻿import NProgress from 'nprogress';
+import NProgress from 'nprogress';
 
 /**
  * Setup plugin NProgress

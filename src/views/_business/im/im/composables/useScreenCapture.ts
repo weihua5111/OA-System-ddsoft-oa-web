@@ -39,7 +39,9 @@ export function useScreenCapture() {
   /**
    * 选择区域截图
    */
-  async function captureWithSelection(options: ScreenshotOptions = {}): Promise<{ blob: Blob; dataUrl: string } | null> {
+  async function captureWithSelection(
+    options: ScreenshotOptions = {}
+  ): Promise<{ blob: Blob; dataUrl: string } | null> {
     const { quality = 1, onCapture, onCancel } = options;
 
     isCapturing.value = true;
@@ -54,23 +56,23 @@ export function useScreenCapture() {
         scale: window.devicePixelRatio || 1,
         backgroundColor: '#ffffff',
         logging: false,
-        onclone: (clonedDoc) => {
+        onclone: clonedDoc => {
           // 隐藏选择器指定的元素
           if (options.hideSelectors && options.hideSelectors.length > 0) {
-            options.hideSelectors.forEach((selector) => {
-              clonedDoc.querySelectorAll(selector).forEach((el) => {
+            options.hideSelectors.forEach(selector => {
+              clonedDoc.querySelectorAll(selector).forEach(el => {
                 (el as HTMLElement).style.display = 'none';
               });
             });
           }
-        },
+        }
       });
 
       // 2. 让用户选择区域
       const selection = await selectRegion(canvas, {
         onCancel: () => {
           onCancel?.();
-        },
+        }
       });
 
       if (!selection) {
@@ -89,7 +91,7 @@ export function useScreenCapture() {
       // 4. 转换为 blob
       const blob = await new Promise<Blob>((resolve, reject) => {
         croppedCanvas.toBlob(
-          (b) => {
+          b => {
             if (b) resolve(b);
             else reject(new Error('Canvas to Blob failed'));
           },
@@ -108,7 +110,7 @@ export function useScreenCapture() {
       throw error;
     } finally {
       // 恢复隐藏的元素
-      hiddenElements.forEach((el) => {
+      hiddenElements.forEach(el => {
         el.style.display = '';
       });
       isCapturing.value = false;
@@ -127,8 +129,8 @@ export function useScreenCapture() {
     try {
       // 1. 隐藏指定元素
       if (hideSelectors.length > 0) {
-        hideSelectors.forEach((selector) => {
-          document.querySelectorAll(selector).forEach((el) => {
+        hideSelectors.forEach(selector => {
+          document.querySelectorAll(selector).forEach(el => {
             const htmlEl = el as HTMLElement;
             if (htmlEl.style.display !== 'none') {
               hiddenElements.push(htmlEl);
@@ -139,7 +141,7 @@ export function useScreenCapture() {
       }
 
       // 等待渲染
-      await new Promise((resolve) => setTimeout(resolve, 100));
+      await new Promise(resolve => setTimeout(resolve, 100));
 
       // 2. 获取网页截图（20260822-性能优化：首次截图时才加载 html2canvas，已加载则复用缓存）
       const { default: html2canvas } = await loadHtml2Canvas();
@@ -149,21 +151,21 @@ export function useScreenCapture() {
         scale: window.devicePixelRatio || 1,
         backgroundColor: '#ffffff',
         logging: false,
-        ignoreElements: (element) => {
+        ignoreElements: element => {
           // 忽略已隐藏的元素
           return element.style.display === 'none';
-        },
+        }
       });
 
       // 3. 恢复隐藏的元素
-      hiddenElements.forEach((el) => {
+      hiddenElements.forEach(el => {
         el.style.display = '';
       });
 
       // 4. 转换为 blob
       const blob = await new Promise<Blob>((resolve, reject) => {
         canvas.toBlob(
-          (b) => {
+          b => {
             if (b) resolve(b);
             else reject(new Error('Canvas to Blob failed'));
           },
@@ -179,7 +181,7 @@ export function useScreenCapture() {
       return { blob, dataUrl };
     } catch (error) {
       // 确保恢复隐藏的元素
-      hiddenElements.forEach((el) => {
+      hiddenElements.forEach(el => {
         el.style.display = '';
       });
 
@@ -194,7 +196,7 @@ export function useScreenCapture() {
     isCapturing,
     isSupported: true, // html2canvas 支持所有环境
     captureWithSelection,
-    captureFullScreen,
+    captureFullScreen
   };
 }
 
@@ -207,7 +209,7 @@ function selectRegion(
     onCancel?: () => void;
   }
 ): Promise<SelectionRect | null> {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     // 创建选择遮罩
     const overlay = document.createElement('div');
     overlay.style.cssText = `
@@ -305,7 +307,7 @@ function selectRegion(
           startX: Math.round(left * scaleX),
           startY: Math.round(top * scaleY),
           endX: Math.round((left + width) * scaleX),
-          endY: Math.round((top + height) * scaleY),
+          endY: Math.round((top + height) * scaleY)
         });
       } else {
         resolve(null);

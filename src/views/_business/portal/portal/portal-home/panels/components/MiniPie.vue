@@ -27,14 +27,7 @@ const strokeDasharray = computed(() => {
 <template>
   <svg :width="size" :height="size" :viewBox="`0 0 ${size} ${size}`" class="mini-pie">
     <!-- 背景圆环 -->
-    <circle
-      :cx="size / 2"
-      :cy="size / 2"
-      :r="size / 2 - 5"
-      fill="none"
-      stroke="#f0f0f0"
-      :stroke-width="size / 5"
-    />
+    <circle :cx="size / 2" :cy="size / 2" :r="size / 2 - 5" fill="none" stroke="#f0f0f0" :stroke-width="size / 5" />
     <!-- 进度圆环 -->
     <circle
       :cx="size / 2"

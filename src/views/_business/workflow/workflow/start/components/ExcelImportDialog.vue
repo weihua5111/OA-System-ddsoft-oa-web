@@ -1,19 +1,31 @@
-/**
- * ExcelImportDialog - Excel导入流程弹窗
- * @description 通过Excel文件导入流程数据配置
- * 功能：
- * 1. Excel文件ID和Sheet选择
- * 2. 取值区域配置
- * 3. 筛选条件配置（支持固定值、表单字段、自动表达式、单元格数据）
- * 4. 条件表达式构建和提交
- */
+/** * ExcelImportDialog - Excel导入流程弹窗 * @description 通过Excel文件导入流程数据配置 * 功能： * 1.
+Excel文件ID和Sheet选择 * 2. 取值区域配置 * 3. 筛选条件配置（支持固定值、表单字段、自动表达式、单元格数据） * 4.
+条件表达式构建和提交 */
 <script setup lang="ts">
-import { ref, reactive, computed, watch } from 'vue';
-import { NModal, NCard, NForm, NFormItem, NInput, NSelect, NButton, NSpace, NSpin, NAlert, NIcon, useMessage } from 'naive-ui';
-
-import { Icon } from '@iconify/vue';;
+import { computed, reactive, ref, watch } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NModal,
+  NSelect,
+  NSpace,
+  NSpin,
+  useMessage
+} from 'naive-ui';
+import { Icon } from '@iconify/vue';
 import { getExcelId, getExcelNameAndSheetList } from '@/service/api/common';
 import LinkExpression from '@/views/_business/workflow/workflow/settings/definitionConfig/components/LinkExpression.vue';
+
+// 事件定义
+const emit = defineEmits<{
+  (e: 'ok', conditionName: string, index: number, key: string, config: typeof config, dataGroup: string): void;
+  (e: 'cancel'): void;
+}>();
 
 defineOptions({ name: 'ExcelImportDialog' });
 
@@ -116,12 +128,6 @@ const operatorOptions = [
   { value: 'nin', label: '不包含' }
 ];
 
-// 事件定义
-const emit = defineEmits<{
-  (e: 'ok', conditionName: string, index: number, key: string, config: typeof config, dataGroup: string): void;
-  (e: 'cancel'): void;
-}>();
-
 // 初始化筛选参数
 function initFilterParam() {
   return {
@@ -216,9 +222,15 @@ function show(params: {
 
   // 如果有已保存的配置，加载它
   if (params.dataSourceColumnParamList) {
-    const savedConfig = params.dataSourceColumnParamList[
-      params.modelid + params.stepId + params.stepFormId + params.stepFormVersion + params.stepFormField + params.dataGroup
-    ];
+    const savedConfig =
+      params.dataSourceColumnParamList[
+        params.modelid +
+          params.stepId +
+          params.stepFormId +
+          params.stepFormVersion +
+          params.stepFormField +
+          params.dataGroup
+      ];
     if (savedConfig) {
       Object.assign(config, savedConfig);
       // 恢复步骤名称
@@ -239,10 +251,10 @@ function loadFormDataByStepId(stepId: string) {
   const flowNodeData = allFlowNodeData.value[stepId] as Record<string, unknown> | undefined;
   if (!flowNodeData) return;
 
-  const formData = flowNodeData['form'] as Record<string, unknown> | undefined;
+  const formData = flowNodeData.form as Record<string, unknown> | undefined;
   if (!formData) return;
 
-  const formArr = formData['formList'] as Array<{
+  const formArr = formData.formList as Array<{
     formId: string;
     formName: string;
     formVersion: string;
@@ -289,7 +301,7 @@ async function handleFileIdChange() {
     if (excelId) {
       const res = await getExcelNameAndSheetList(excelId);
       if (res.data) {
-        config.fileId = res.data.name + '.' + excelId;
+        config.fileId = `${res.data.name}.${excelId}`;
         const sheets = res.data.sheetList || [];
         sheetList.value = sheets.map((s: string) => ({ label: s, value: s }));
       }
@@ -315,7 +327,7 @@ async function handleFilterFileIdChange(index: number) {
     if (excelId) {
       const res = await getExcelNameAndSheetList(excelId);
       if (res.data) {
-        item.filterFileId = res.data.name + '.' + excelId;
+        item.filterFileId = `${res.data.name}.${excelId}`;
         const sheets = res.data.sheetList || [];
         item.sheetList = sheets.map((s: string) => ({ label: s, value: s }));
       }
@@ -418,33 +430,39 @@ function deleteFilterParam(index: number) {
 // 构建条件字符串
 function buildConditionName(): { conditionName: string; key: string } {
   let conditionName = '';
-  let key = config.modelId + config.stepId + config.stepFormId + config.stepFormVersion + config.stepFormField + config.dataSourceType;
+  const key =
+    config.modelId +
+    config.stepId +
+    config.stepFormId +
+    config.stepFormVersion +
+    config.stepFormField +
+    config.dataSourceType;
 
   if (config.filterParam[0].filterColumn) {
     // 有筛选条件
-    const name = config.fileId + '!' + config.fileSheet + '!' + config.fileBeginArea + ':' + config.fileEndArea + '!';
+    const name = `${config.fileId}!${config.fileSheet}!${config.fileBeginArea}:${config.fileEndArea}!`;
     const conditionObj: Record<string, string> = {};
 
     for (const item of config.filterParam) {
       if (!item.filterColumn) continue;
 
-      const objKey = item.filterColumn + '#' + item.filterOperator;
+      const objKey = `${item.filterColumn}#${item.filterOperator}`;
       let value = conditionObj[objKey] || '';
 
       if (item.valueType === 1 && item.fixedVal) {
         // 固定值
-        value = value ? value + ',' + item.fixedVal : item.fixedVal;
+        value = value ? `${value},${item.fixedVal}` : item.fixedVal;
       } else if (item.valueType === 2 && item.filterStepIdName) {
         // 表单字段
-        const fieldValue = item.filterStepIdName + '.' + item.filterStepFormIDName + '.' + item.filterStepFormFieldName;
-        value = value ? value + ',' + fieldValue : fieldValue;
+        const fieldValue = `${item.filterStepIdName}.${item.filterStepFormIDName}.${item.filterStepFormFieldName}`;
+        value = value ? `${value},${fieldValue}` : fieldValue;
       } else if (item.valueType === 3 && item.autoExpression) {
         // 自动表达式
-        value = value ? value + ',' + item.autoExpression : item.autoExpression;
+        value = value ? `${value},${item.autoExpression}` : item.autoExpression;
       } else if (item.valueType === 4 && item.filterFileId) {
         // 单元格数据
-        const cellValue = item.filterFileId + '!' + item.filterFileSheet + '!' + item.filterFileSheetCell;
-        value = value ? value + ',' + cellValue : cellValue;
+        const cellValue = `${item.filterFileId}!${item.filterFileSheet}!${item.filterFileSheetCell}`;
+        value = value ? `${value},${cellValue}` : cellValue;
       }
 
       conditionObj[objKey] = value;
@@ -453,13 +471,15 @@ function buildConditionName(): { conditionName: string; key: string } {
     let conditionStr = '';
     for (const objKey in conditionObj) {
       if (conditionStr) conditionStr += ':';
-      conditionStr += objKey + '[' + conditionObj[objKey] + ']';
+      conditionStr += `${objKey}[${conditionObj[objKey]}]`;
     }
 
-    conditionName = name + config.resultValueType + '!' + conditionStr;
+    conditionName = `${name + config.resultValueType}!${conditionStr}`;
   } else {
     // 无筛选条件
-    conditionName = config.fileId + '!' + config.fileSheet + '!' + config.fileBeginArea + ':' + config.fileEndArea + '!' + config.resultValueType;
+    conditionName = `${config.fileId}!${config.fileSheet}!${config.fileBeginArea}:${config.fileEndArea}!${
+      config.resultValueType
+    }`;
   }
 
   return { conditionName, key };
@@ -529,17 +549,9 @@ defineExpose({
         </NFormItem>
 
         <NFormItem label="取值区域">
-          <NInput
-            v-model:value="config.fileBeginArea"
-            placeholder="开始列,如:A2"
-            style="width: 100px"
-          />
+          <NInput v-model:value="config.fileBeginArea" placeholder="开始列,如:A2" style="width: 100px" />
           <span style="margin: 0 8px">:</span>
-          <NInput
-            v-model:value="config.fileEndArea"
-            placeholder="结束列,如:B13"
-            style="width: 100px"
-          />
+          <NInput v-model:value="config.fileEndArea" placeholder="结束列,如:B13" style="width: 100px" />
           <span style="margin-left: 16px">结果值类型：</span>
           <NSelect
             v-model:value="config.resultValueType"
@@ -548,22 +560,12 @@ defineExpose({
           />
         </NFormItem>
 
-        <NAlert title="筛选条件配置" type="info" style="margin-bottom: 16px">
-          请配置Excel数据的筛选条件
-        </NAlert>
+        <NAlert title="筛选条件配置" type="info" style="margin-bottom: 16px">请配置Excel数据的筛选条件</NAlert>
 
         <!-- 筛选条件列表 -->
-        <div
-          v-for="(item, index) in config.filterParam"
-          :key="index"
-          class="filter-item"
-        >
+        <div v-for="(item, index) in config.filterParam" :key="index" class="filter-item">
           <NFormItem label="筛选条件">
-            <NInput
-              v-model:value="item.filterColumn"
-              placeholder="请输入筛选列"
-              style="width: 100px"
-            />
+            <NInput v-model:value="item.filterColumn" placeholder="请输入筛选列" style="width: 100px" />
             <NSelect
               v-model:value="item.filterOperator"
               :options="operatorOptions"
@@ -591,8 +593,8 @@ defineExpose({
                 :options="stepList"
                 placeholder="选择步骤"
                 style="width: 120px; margin-left: 8px"
-                @update:value="(val: string) => handleStepChange(val, index)"
                 clearable
+                @update:value="(val: string) => handleStepChange(val, index)"
               />
               <NSelect
                 v-model:value="item.filterStepFormID"
@@ -654,11 +656,7 @@ defineExpose({
                   <Icon icon="ion:-plus-outlined" aria-hidden="true" />
                 </template>
               </NButton>
-              <NButton
-                size="small"
-                :disabled="config.filterParam.length <= 1"
-                @click="deleteFilterParam(index)"
-              >
+              <NButton size="small" :disabled="config.filterParam.length <= 1" @click="deleteFilterParam(index)">
                 <template #icon>
                   <NIcon aria-hidden="true"><MinusOutlined /></NIcon>
                 </template>

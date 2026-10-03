@@ -3,27 +3,40 @@
  * 材料/库存管理标签页
  * 功能：材料库存管理页面，包含库存统计、分类树、库存列表等
  */
-import { ref, computed, h } from 'vue';
-import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NTabs, NTabPane, NTree, NGrid, NGi, NInput, useMessage } from 'naive-ui';
-
+import { computed, h, ref } from 'vue';
 import {
-  CubeOutline,
-  TrendingUpOutline,
+  NButton,
+  NCard,
+  NDataTable,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NSpace,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTree,
+  useMessage
+} from 'naive-ui';
+import {
+  AlertCircleOutline,
   ArchiveOutline,
-  FileTrayOutline,
   ArrowDownOutline,
   ArrowUpOutline,
-  SwapHorizontalOutline,
-  AlertCircleOutline,
   CashOutline,
+  CubeOutline,
+  FileTrayOutline,
+  FilterOutline,
   PricetagsOutline,
   SearchOutline,
-  FilterOutline
+  SwapHorizontalOutline,
+  TrendingUpOutline
 } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 
 // Mock数据
-import { materialStats, inventoryList, materialCategoryTree, productList } from '../mock';
+import { inventoryList, materialCategoryTree, materialStats, productList } from '../mock';
 
 const message = useMessage();
 
@@ -67,7 +80,7 @@ const statColorMap: Record<string, string> = {
  */
 function formatAmount(amount: number): string {
   if (amount >= 10000) {
-    return (amount / 10000).toFixed(2) + '万';
+    return `${(amount / 10000).toFixed(2)}万`;
   }
   return amount.toLocaleString(getLocale());
 }
@@ -183,7 +196,8 @@ const inventoryColumns = [
     key: 'amount',
     width: 120,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'font-weight: 500; color: #1890ff;' }, `¥${row.amount.toLocaleString(getLocale())}`)
+    render: (row: any) =>
+      h('span', { style: 'font-weight: 500; color: #1890ff;' }, `¥${row.amount.toLocaleString(getLocale())}`)
   }
 ];
 
@@ -262,7 +276,7 @@ function createSummary(pageData: any[]) {
     <!-- 顶部AI智能填表标签 -->
     <div class="ai-fill-bar">
       <span class="ai-fill-label">
-        <NIcon :component="CubeOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
+        <NIcon :component="CubeOutline" size="16" style="color: #1890ff" aria-hidden="true" />
         AI智能填表
       </span>
       <div class="ai-fill-tags">
@@ -280,11 +294,7 @@ function createSummary(pageData: any[]) {
 
     <!-- 统计卡片 -->
     <div class="stat-cards">
-      <div
-        v-for="card in statCards"
-        :key="card.key"
-        class="stat-card"
-      >
+      <div v-for="card in statCards" :key="card.key" class="stat-card">
         <div class="stat-card-icon" :style="{ background: card.color + '15', color: card.color }">
           <NIcon :component="card.icon" size="20" aria-hidden="true" />
         </div>
@@ -301,12 +311,7 @@ function createSummary(pageData: any[]) {
     <!-- 子Tab导航 -->
     <NCard class="sub-tab-card" content-style="padding: 0;">
       <NTabs v-model:value="activeSubTab" type="line" size="small" class="sub-tabs">
-        <NTabPane
-          v-for="tab in subTabOptions"
-          :key="tab.key"
-          :name="tab.key"
-          :tab="tab.label"
-        >
+        <NTabPane v-for="tab in subTabOptions" :key="tab.key" :name="tab.key" :tab="tab.label">
           <div class="sub-tab-content">
             <!-- 库存查询内容 -->
             <template v-if="tab.key === 'inventory'">
@@ -319,12 +324,7 @@ function createSummary(pageData: any[]) {
                     </div>
                   </template>
                   <div class="tree-search">
-                    <NInput
-                      v-model:value="searchKeyword"
-                      placeholder="搜索分类"
-                      size="small"
-                      clearable
-                    >
+                    <NInput v-model:value="searchKeyword" placeholder="搜索分类" size="small" clearable>
                       <template #prefix>
                         <NIcon :component="SearchOutline" size="14" aria-hidden="true" />
                       </template>
@@ -332,8 +332,8 @@ function createSummary(pageData: any[]) {
                   </div>
                   <div class="tree-wrapper">
                     <NTree
-                      :data="materialCategoryTree"
                       v-model:selected-keys="selectedKeys"
+                      :data="materialCategoryTree"
                       key-field="id"
                       label-field="name"
                       children-field="children"
@@ -350,9 +350,7 @@ function createSummary(pageData: any[]) {
                     <div class="list-header">
                       <div class="list-title">
                         <span>库存列表</span>
-                        <NTag type="info" size="small" style="margin-left: 8px;">
-                          共 {{ inventoryData.length }} 条
-                        </NTag>
+                        <NTag type="info" size="small" style="margin-left: 8px">共 {{ inventoryData.length }} 条</NTag>
                       </div>
                       <NSpace size="small">
                         <NButton size="small" quaternary>
@@ -392,7 +390,7 @@ function createSummary(pageData: any[]) {
             <!-- 其他子Tab占位内容 -->
             <template v-else>
               <div class="empty-tab">
-                <NIcon :component="CubeOutline" size="48" style="color: #d9d9d9;" aria-hidden="true" />
+                <NIcon :component="CubeOutline" size="48" style="color: #d9d9d9" aria-hidden="true" />
                 <div class="empty-text">{{ tab.label }}功能开发中...</div>
               </div>
             </template>
@@ -446,7 +444,13 @@ function createSummary(pageData: any[]) {
   border: 1px solid;
   font-size: 12px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .ai-fill-tag:hover {
@@ -469,7 +473,13 @@ function createSummary(pageData: any[]) {
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
   border: 1px solid #e8ecf0;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .stat-card:hover {

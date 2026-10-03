@@ -1,7 +1,6 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed, shallowRef, watch } from 'vue';
 import { NButton, NForm, NFormItem, NInput, NInputNumber, NSelect, NSpace, NSwitch } from 'naive-ui';
-
 import type { BadgeConfig } from '@/service/api/system/menu-badge';
 
 interface Props {
@@ -42,7 +41,7 @@ const formatOptions = [
   { label: '自定义', value: 'custom' }
 ];
 
-/** 刷新间隔选项（秒）*/
+/** 刷新间隔选项（秒） */
 const intervalOptions = [
   { label: '不刷新', value: 0 },
   { label: '10秒', value: 10 },
@@ -52,7 +51,7 @@ const intervalOptions = [
   { label: '10分钟', value: 600 }
 ];
 
-/** 监听外部配置变量*/
+/** 监听外部配置变量 */
 watch(
   () => props.modelValue,
   val => {
@@ -99,7 +98,7 @@ const badgeFormat = computed({
   }
 });
 
-/** 自定义文本*/
+/** 自定义文本 */
 const customText = computed({
   get: () => localConfig.value.customText || '',
   set: (val: string) => {
@@ -108,7 +107,7 @@ const customText = computed({
   }
 });
 
-/** 最大数量*/
+/** 最大数量 */
 const maxCount = computed({
   get: () => localConfig.value.maxCount || 99,
   set: (val: number) => {
@@ -153,37 +152,20 @@ function handleReset() {
 
       <template v-if="isEnabled">
         <NFormItem :label="$t('page.system.menuBadge.badgeUrl')">
-          <NInput
-            v-model:value="badgeUrl"
-            :placeholder="$t('page.system.menuBadge.badgeUrlPlaceholder')"
-            clearable
-          />
+          <NInput v-model:value="badgeUrl" :placeholder="$t('page.system.menuBadge.badgeUrlPlaceholder')" clearable />
         </NFormItem>
 
         <NFormItem :label="$t('page.system.menuBadge.refreshInterval')">
-          <NSelect
-            v-model:value="refreshInterval"
-            :options="intervalOptions"
-            style="width: 200px"
-          />
+          <NSelect v-model:value="refreshInterval" :options="intervalOptions" style="width: 200px" />
         </NFormItem>
 
         <NFormItem :label="$t('page.system.menuBadge.badgeFormat')">
-          <NSelect
-            v-model:value="badgeFormat"
-            :options="formatOptions"
-            style="width: 200px"
-          />
+          <NSelect v-model:value="badgeFormat" :options="formatOptions" style="width: 200px" />
         </NFormItem>
 
         <template v-if="showAdvanced">
           <NFormItem v-if="badgeFormat === 'number'" :label="$t('page.system.menuBadge.maxCount')">
-            <NInputNumber
-              v-model:value="maxCount"
-              :min="1"
-              :max="9999"
-              style="width: 200px"
-            />
+            <NInputNumber v-model:value="maxCount" :min="1" :max="9999" style="width: 200px" />
           </NFormItem>
 
           <NFormItem v-if="badgeFormat === 'custom'" :label="$t('page.system.menuBadge.customText')">

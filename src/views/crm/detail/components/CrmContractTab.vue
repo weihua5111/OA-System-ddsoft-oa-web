@@ -8,18 +8,45 @@
  * 3. 快速创建：从客户页直接新建合同
  * 4. 合同到期提醒
  */
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NButton, NIcon, NSpace, NDataTable, NEmpty, NTag, NGrid, NGi, NProgress, NAlert, NModal, useMessage, NSpin } from 'naive-ui';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NModal,
+  NProgress,
+  NSpace,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
-
 
 // 20260825-修复：CrmContractStatusLabels/Colors 及相关类型实际定义在 crm/contract/types，
 // fetchContractStatistics 实际定义在 @/service/api/contract（与 fetchContractList 同为 /system/contract 前缀）
-import { CrmContractStatusLabels, CrmContractStatusColors, type CrmContract, type CrmContractStatus } from '../../contract/types';
-import { fetchContractList } from '../../../_business/contract/contract/api';
+import { CashOutline } from '@vicons/ionicons5';
 import { fetchContractStatistics } from '@/service/api/contract';
-import type { CrmContractQuery, CrmContractStatistics } from '../../contract/types';
+import { getLocale } from '@/utils/format';
+import {
+  type CrmContract,
+  type CrmContractStatus,
+  CrmContractStatusColors,
+  CrmContractStatusLabels, CrmContractQuery, CrmContractStatistics 
+} from '../../contract/types';
+import { fetchContractList } from '../../../_business/contract/contract/api';
+</script>
+
+<script lang="ts">
+// 补充CashOutline图标导入（如果NaiveUI内置图标没有）
+defineOptions({
+  components: { CashOutline }
+});
 
 interface Props {
   /** 客户ID */
@@ -82,8 +109,8 @@ const activeContractsCount = computed(() => {
 /** 格式化金额 */
 function formatMoney(amount: number): string {
   if (!amount) return '0';
-  if (amount >= 100000000) return (amount / 100000000).toFixed(2) + '亿';
-  if (amount >= 10000) return (amount / 10000).toFixed(2) + '万';
+  if (amount >= 100000000) return `${(amount / 100000000).toFixed(2)}亿`;
+  if (amount >= 10000) return `${(amount / 10000).toFixed(2)}万`;
   return amount.toLocaleString(getLocale());
 }
 
@@ -208,24 +235,24 @@ const columns: DataTableColumns<CrmContract> = [
     key: 'contractName',
     width: 200,
     ellipsis: { tooltip: true },
-    render: (row) => row.contractName || row.contractName || '-'
+    render: row => row.contractName || row.contractName || '-'
   },
   {
     title: '合同金额',
     key: 'contractAmount',
     width: 130,
     align: 'right',
-    render: (row) => '¥' + formatMoney(row.contractAmount)
+    render: row => `¥${formatMoney(row.contractAmount)}`
   },
   {
     title: '已回款',
     key: 'receivedAmount',
     width: 130,
     align: 'right',
-    render: (row) => {
+    render: row => {
       const percent = calculateReceivedPercent(row);
       return h('div', { class: 'amount-cell' }, [
-        h('span', { class: 'amount-value' }, '¥' + formatMoney(row.receivedAmount)),
+        h('span', { class: 'amount-value' }, `¥${formatMoney(row.receivedAmount)}`),
         h(NProgress, {
           type: 'line',
           percentage: percent,
@@ -242,13 +269,13 @@ const columns: DataTableColumns<CrmContract> = [
     title: '签订日期',
     key: 'signedDate',
     width: 110,
-    render: (row) => row.signedDate?.substring(0, 10) || '-'
+    render: row => row.signedDate?.substring(0, 10) || '-'
   },
   {
     title: '到期日期',
     key: 'expireDate',
     width: 120,
-    render: (row) => {
+    render: row => {
       const expireDate = row.expireDate;
       if (!expireDate) return '-';
       const isExpiring = isExpiringSoon(expireDate);
@@ -262,29 +289,47 @@ const columns: DataTableColumns<CrmContract> = [
     key: 'contractStatus',
     width: 100,
     align: 'center',
-    render: (row) => h(NTag, {
-      size: 'small',
-      style: { backgroundColor: getStatusColor(row.contractStatus) + '20', color: getStatusColor(row.contractStatus), border: 'none' }
-    }, () => getStatusLabel(row.contractStatus))
+    render: row =>
+      h(
+        NTag,
+        {
+          size: 'small',
+          style: {
+            backgroundColor: `${getStatusColor(row.contractStatus)}20`,
+            color: getStatusColor(row.contractStatus),
+            border: 'none'
+          }
+        },
+        () => getStatusLabel(row.contractStatus)
+      )
   },
   {
     title: '操作',
     key: 'actions',
     width: 140,
     fixed: 'right',
-    render: (row) => h(NSpace, { size: 'small' }, () => [
-      h(NButton, {
-        size: 'tiny',
-        quaternary: true,
-        onClick: () => handleViewContract(row)
-      }, { default: () => '查看' }),
-      h(NButton, {
-        size: 'tiny',
-        quaternary: true,
-        type: 'primary',
-        onClick: () => handleEditContract(row)
-      }, { default: () => '编辑' })
-    ])
+    render: row =>
+      h(NSpace, { size: 'small' }, () => [
+        h(
+          NButton,
+          {
+            size: 'tiny',
+            quaternary: true,
+            onClick: () => handleViewContract(row)
+          },
+          { default: () => '查看' }
+        ),
+        h(
+          NButton,
+          {
+            size: 'tiny',
+            quaternary: true,
+            type: 'primary',
+            onClick: () => handleEditContract(row)
+          },
+          { default: () => '编辑' }
+        )
+      ])
   }
 ];
 
@@ -362,15 +407,13 @@ defineExpose({
       v-if="expiringContractsCount > 0 || expiredContractsCount > 0"
       type="warning"
       class="reminder-alert"
-      :title="'合同到期提醒'"
+      title="合同到期提醒"
     >
       <template #icon>
         <NIcon :component="AlertCircleOutline" aria-hidden="true" />
       </template>
       <div class="reminder-content">
-        <span v-if="expiredContractsCount > 0" class="reminder-item">
-          已过期 {{ expiredContractsCount }} 个合同
-        </span>
+        <span v-if="expiredContractsCount > 0" class="reminder-item">已过期 {{ expiredContractsCount }} 个合同</span>
         <span v-if="expiringContractsCount > 0" class="reminder-item">
           即将到期的合同 {{ expiringContractsCount }} 个
         </span>
@@ -380,8 +423,9 @@ defineExpose({
     <!-- 操作栏 -->
     <div class="toolbar">
       <div class="toolbar-left">
-        <span class="customer-info" v-if="customerName">
-          当前客户：<strong>{{ customerName }}</strong>
+        <span v-if="customerName" class="customer-info">
+          当前客户：
+          <strong>{{ customerName }}</strong>
         </span>
       </div>
       <div class="toolbar-right">
@@ -421,30 +465,15 @@ defineExpose({
           :scroll-x="1200"
         />
 
-        <NEmpty
-          v-if="!loading && contractList.length === 0"
-          description="暂无合同"
-          class="empty-wrapper"
-        >
+        <NEmpty v-if="!loading && contractList.length === 0" description="暂无合同" class="empty-wrapper">
           <template #extra>
-            <NButton type="primary" size="small" @click="handleCreateContract">
-              立即创建合同
-            </NButton>
+            <NButton type="primary" size="small" @click="handleCreateContract">立即创建合同</NButton>
           </template>
         </NEmpty>
       </NSpin>
     </NCard>
   </div>
 </template>
-
-<script lang="ts">
-// 补充CashOutline图标导入（如果NaiveUI内置图标没有）
-import { CashOutline } from '@vicons/ionicons5';
-import { getLocale } from '@/utils/format';
-export default {
-  components: { CashOutline }
-};
-</script>
 
 <style scoped>
 .crm-contract-tab {

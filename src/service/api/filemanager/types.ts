@@ -1,4 +1,4 @@
-﻿import { request } from "@/service/request";
+import { request } from '@/service/request';
 
 export interface FileRecord {
   id: number;

@@ -4,11 +4,8 @@
  * FlowEngine Reborn 前端项目
  */
 import { computed } from 'vue';
-import { NCard, NDescriptions, NDescriptionsItem, NTag, NAvatar, NProgress, NIcon, NSpace } from 'naive-ui';
-
-import {
-  TimeOutline
-} from '@vicons/ionicons5';;;
+import { NAvatar, NCard, NDescriptions, NDescriptionsItem, NIcon, NProgress, NSpace, NTag } from 'naive-ui';
+import { TimeOutline } from '@vicons/ionicons5';
 import type { Project } from '../types';
 import { PROJECT_STATUS_MAP } from '../types';
 
@@ -42,10 +39,7 @@ const priorityLabel = computed(() => {
       <!-- 项目名称 -->
       <NDescriptionsItem label="项目名称">
         <div class="project-name">
-          <span
-            class="color-dot"
-            :style="{ backgroundColor: project.color || '#1890ff' }"
-          ></span>
+          <span class="color-dot" :style="{ backgroundColor: project.color || '#1890ff' }"></span>
           <span class="name-text">{{ project.name || project.title }}</span>
         </div>
       </NDescriptionsItem>
@@ -71,19 +65,14 @@ const priorityLabel = computed(() => {
           :percentage="project.progress || 0"
           :height="16"
           :color="project.color || '#1890ff'"
-          style="max-width: 200px;"
+          style="max-width: 200px"
         />
       </NDescriptionsItem>
 
       <!-- 负责人 -->
       <NDescriptionsItem label="负责人">
         <NSpace size="small">
-          <NAvatar
-            v-if="project.leaderName"
-            :size="24"
-            :src="project.leaderAvatar"
-            round
-          >
+          <NAvatar v-if="project.leaderName" :size="24" :src="project.leaderAvatar" round>
             {{ project.leaderName?.charAt(0) }}
           </NAvatar>
           <span>{{ project.leaderName || '未指定' }}</span>

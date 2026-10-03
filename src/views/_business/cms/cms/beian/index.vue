@@ -1,9 +1,23 @@
 <script setup lang="ts">
-import { reactive, ref, h } from 'vue';
-import { NButton, NCard, NDataTable, NForm, NFormItem, NGrid, NInput, NPagination, NPopconfirm, NSelect, NSpace, NTag, NText, NTooltip, NAlert } from 'naive-ui';
+import { h, reactive, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NForm,
+  NFormItem,
+  NGrid,
+  NInput,
+  NPagination,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NTag,
+  NText,
+  NTooltip
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import { useBoolean, useLoading } from '@sa/hooks';
 import {
   fetchCreateBeianConfig,
@@ -56,11 +70,16 @@ const columns: DataTableColumns<Api.Cms.BeianConfig> = [
     title: '备案号',
     key: 'beianNo',
     width: 180,
-    render: row => h('a', {
-      href: row.beianUrl || '#',
-      target: '_blank',
-      class: 'text-primary hover:underline font-mono'
-    }, row.beianNo)
+    render: row =>
+      h(
+        'a',
+        {
+          href: row.beianUrl || '#',
+          target: '_blank',
+          class: 'text-primary hover:underline font-mono'
+        },
+        row.beianNo
+      )
   },
   {
     title: '备案平台',
@@ -119,20 +138,16 @@ const columns: DataTableColumns<Api.Cms.BeianConfig> = [
       const actions: ReturnType<typeof h>[] = [];
       if (hasAuth('cms:beian:edit')) {
         actions.push(
-          h(
-            NTooltip,
-            null,
-            {
-              trigger: () =>
-                h(ButtonIcon, {
-                  text: true,
-                  type: 'primary',
-                  icon: 'material-symbols:drive-file-rename-outline',
-                  onClick: () => handleEdit(row)
-                }),
-              default: () => $t('common.edit')
-            }
-          )
+          h(NTooltip, null, {
+            trigger: () =>
+              h(ButtonIcon, {
+                text: true,
+                type: 'primary',
+                icon: 'material-symbols:drive-file-rename-outline',
+                onClick: () => handleEdit(row)
+              }),
+            default: () => $t('common.edit')
+          })
         );
       }
       if (hasAuth('cms:beian:remove')) {
@@ -144,19 +159,15 @@ const columns: DataTableColumns<Api.Cms.BeianConfig> = [
             },
             {
               trigger: () =>
-                h(
-                  NTooltip,
-                  null,
-                  {
-                    trigger: () =>
-                      h(ButtonIcon, {
-                        text: true,
-                        type: 'error',
-                        icon: 'material-symbols:delete-outline'
-                      }),
-                    default: () => $t('common.delete')
-                  }
-                ),
+                h(NTooltip, null, {
+                  trigger: () =>
+                    h(ButtonIcon, {
+                      text: true,
+                      type: 'error',
+                      icon: 'material-symbols:delete-outline'
+                    }),
+                  default: () => $t('common.delete')
+                }),
               default: () => $t('common.confirmDelete')
             }
           )
@@ -255,7 +266,7 @@ fetchData();
       </NForm>
     </NCard>
 
-    <NCard :bordered="false" size="small" class="card-wrapper flex-1 overflow-auto">
+    <NCard :bordered="false" size="small" class="flex-1 overflow-auto card-wrapper">
       <template #header>
         <NSpace align="center">
           <span>{{ $t('page.cms.beian.title') || '备案号配置列表' }}</span>

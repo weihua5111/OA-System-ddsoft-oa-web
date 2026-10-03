@@ -3,43 +3,43 @@
  * 测试 src/store/modules/theme/index.ts 中的 useThemeStore
  * 侧重测试 store 本身的主题设置、颜色切换等逻辑
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { setActivePinia, createPinia } from 'pinia';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useThemeStore } from '@/store/modules/theme';
 
 vi.mock('@vueuse/core', () => ({
   usePreferredColorScheme: vi.fn(() => ({
-    value: 'light',
+    value: 'light'
   })),
   useDateFormat: vi.fn(() => ({
-    value: '2026-04-11',
+    value: '2026-04-11'
   })),
   useNow: vi.fn(() => ({
     now: { value: Date.now() },
     pause: vi.fn(),
-    resume: vi.fn(),
+    resume: vi.fn()
   })),
-  useEventListener: vi.fn(() => vi.fn()),
+  useEventListener: vi.fn(() => vi.fn())
 }));
 
 vi.mock('@sa/color', () => ({
-  getPaletteColorByNumber: vi.fn((color: string) => color),
+  getPaletteColorByNumber: vi.fn((color: string) => color)
 }));
 
 vi.mock('@/utils/storage', () => ({
   localStg: {
     get: vi.fn(() => null),
     set: vi.fn(),
-    remove: vi.fn(),
-  },
+    remove: vi.fn()
+  }
 }));
 
 vi.mock('@/store/modules/auth', () => ({
   useAuthStore: vi.fn(() => ({
     userInfo: {
-      user: { userName: 'test-user' },
-    },
-  })),
+      user: { userName: 'test-user' }
+    }
+  }))
 }));
 
 vi.mock('@/store/modules/theme/shared', () => ({
@@ -55,16 +55,16 @@ vi.mock('@/store/modules/theme/shared', () => ({
     tokens: {},
     recommendColor: true,
     themeRadius: 6,
-    page: { animate: true },
+    page: { animate: true }
   })),
   createThemeToken: vi.fn(() => ({
     themeTokens: { colors: { primary: '#3B82F6' }, boxShadow: {} },
-    darkThemeTokens: { colors: { primary: '#1D4ED8' }, boxShadow: {} },
+    darkThemeTokens: { colors: { primary: '#1D4ED8' }, boxShadow: {} }
   })),
   getNaiveTheme: vi.fn(() => ({})),
   addThemeVarsToGlobal: vi.fn(),
   toggleCssDarkMode: vi.fn(),
-  toggleAuxiliaryColorModes: vi.fn(),
+  toggleAuxiliaryColorModes: vi.fn()
 }));
 
 // Mock pinia toRefs - store uses ...toRefs(settings.value)
@@ -79,7 +79,7 @@ vi.mock('pinia', (): any => ({
       result[key] = { value: obj[key] };
     }
     return result;
-  },
+  }
 }));
 
 describe('useThemeStore', () => {

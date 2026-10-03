@@ -4,9 +4,8 @@
  *
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ==================== Mock API ====================
 vi.mock('@/service/api/workflow', () => ({
@@ -31,10 +30,14 @@ const mockPermissionConfig = {
 const mockDeptTree = {
   code: 200,
   data: [
-    { id: 'dept-001', name: '技术部', children: [
-      { id: 'dept-001-1', name: '研发组' },
-      { id: 'dept-001-2', name: '测试组' }
-    ]},
+    {
+      id: 'dept-001',
+      name: '技术部',
+      children: [
+        { id: 'dept-001-1', name: '研发组' },
+        { id: 'dept-001-2', name: '测试组' }
+      ]
+    },
     { id: 'dept-002', name: '市场部' }
   ]
 };
@@ -97,7 +100,7 @@ describe('Workflow Settings Permission - 部门权限测试', () => {
   });
 
   it('应正确展开部门树', () => {
-    const expandDeptTree = (dept: typeof mockDeptTree.data[0]) => {
+    const expandDeptTree = (dept: (typeof mockDeptTree.data)[0]) => {
       return {
         ...dept,
         expanded: true,

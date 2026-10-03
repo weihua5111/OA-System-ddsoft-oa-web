@@ -3,14 +3,44 @@
  * 任务详情页（§6.6.4 / §6.6.5⑥ 标签页式布局 + 固定快捷操作栏）
  * 标签页：基础信息 / 子任务 / 检查事项 / 工时成本 / 附件文档 / 评论协作 / 操作日志 / 关联关系
  */
-import { NCard, NTag, NButton, NSpace, NDescriptions, NDescriptionsItem, NTabs, NTabPane, NProgress, NText, NEmpty, NInput, NSlider, NSelect, NCheckbox, useMessage, NDivider } from 'naive-ui';
 
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { fetchTaskDetail, fetchCheckItems, fetchTaskLogs, fetchWorklogs, fetchCosts, fetchRelations, fetchComments, addComment, fetchViewTree, updateCheckItem, updateTaskProgress } from '@/service/api/collab-task';
+import {
+  NButton,
+  NCard,
+  NCheckbox,
+  NDescriptions,
+  NDescriptionsItem,
+  NDivider,
+  NEmpty,
+  NInput,
+  NProgress,
+  NSelect,
+  NSlider,
+  NSpace,
+  NTabPane,
+  NTabs,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
+import {
+  addComment,
+  fetchCheckItems,
+  fetchComments,
+  fetchCosts,
+  fetchRelations,
+  fetchTaskDetail,
+  fetchTaskLogs,
+  fetchViewTree,
+  fetchWorklogs,
+  updateCheckItem,
+  updateTaskProgress
+} from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
-import type { Task, CheckItem, TaskLog, Worklog, CostItem, TaskRelation, TaskComment } from '@/types/api/collab-task';
 import { getLocale } from '@/utils/format';
+import type { CheckItem, CostItem, Task, TaskComment, TaskLog, TaskRelation, Worklog } from '@/types/api/collab-task';
 import TaskStatusTag from '@/views/collab-task/components/TaskStatusTag.vue';
 import TaskPriorityTag from '@/views/collab-task/components/TaskPriorityTag.vue';
 import CommentList from '@/views/collab-task/components/CommentList.vue';
@@ -92,7 +122,9 @@ async function onAddComment(payload: { content: string; parentId?: string; scope
           <span style="font-size: 13px">进度</span>
           <NSlider v-model:value="quickProgress" :min="0" :max="100" style="width: 120px" />
           <NButton size="small" type="primary" secondary @click="saveProgress">更新</NButton>
-          <NButton size="small" type="success" secondary @click="router.push({ name: 'collab-task_lifecycle_audit' })">提交验收</NButton>
+          <NButton size="small" type="success" secondary @click="router.push({ name: 'collab-task_lifecycle_audit' })">
+            提交验收
+          </NButton>
         </NSpace>
       </NSpace>
     </NCard>
@@ -106,14 +138,30 @@ async function onAddComment(payload: { content: string; parentId?: string; scope
           <NDescriptionsItem label="类型">{{ task.type }}</NDescriptionsItem>
           <NDescriptionsItem label="所属项目">{{ task.projectName || '-' }}</NDescriptionsItem>
           <NDescriptionsItem label="计划时间">{{ task.planStart }} ~ {{ task.planEnd }}</NDescriptionsItem>
-          <NDescriptionsItem label="实际时间">{{ task.actualStart || '-' }} ~ {{ task.actualEnd || '-' }}</NDescriptionsItem>
+          <NDescriptionsItem label="实际时间">
+            {{ task.actualStart || '-' }} ~ {{ task.actualEnd || '-' }}
+          </NDescriptionsItem>
           <NDescriptionsItem label="工时">{{ task.actualHours ?? 0 }} / {{ task.estHours ?? 0 }} h</NDescriptionsItem>
-          <NDescriptionsItem label="里程碑">{{ task.milestone ? `M${task.milestoneLevel || 1} 级` : '否' }}</NDescriptionsItem>
-          <NDescriptionsItem label="进度" :span="2"><NProgress type="line" :percentage="task.progress" :height="14" /></NDescriptionsItem>
+          <NDescriptionsItem label="里程碑">
+            {{ task.milestone ? `M${task.milestoneLevel || 1} 级` : '否' }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="进度" :span="2">
+            <NProgress type="line" :percentage="task.progress" :height="14" />
+          </NDescriptionsItem>
           <NDescriptionsItem label="描述" :span="2">{{ task.description || '暂无描述' }}</NDescriptionsItem>
-          <NDescriptionsItem v-if="task.blockReason" label="阻塞原因" :span="2"><NTag type="error" :bordered="false">{{ task.blockReason }}</NTag></NDescriptionsItem>
+          <NDescriptionsItem v-if="task.blockReason" label="阻塞原因" :span="2">
+            <NTag type="error" :bordered="false">{{ task.blockReason }}</NTag>
+          </NDescriptionsItem>
           <NDescriptionsItem label="验收标准" :span="2">
-            <NTag v-for="c in task.acceptanceCriteria || []" :key="c" size="small" :bordered="false" style="margin-right: 6px">{{ c }}</NTag>
+            <NTag
+              v-for="c in task.acceptanceCriteria || []"
+              :key="c"
+              size="small"
+              :bordered="false"
+              style="margin-right: 6px"
+            >
+              {{ c }}
+            </NTag>
           </NDescriptionsItem>
         </NDescriptions>
       </NTabPane>
@@ -121,19 +169,33 @@ async function onAddComment(payload: { content: string; parentId?: string; scope
       <!-- 子任务 -->
       <NTabPane name="sub" tab="子任务">
         <NEmpty v-if="!subtasks.length" description="暂无子任务" />
-        <div v-for="s in subtasks" :key="s.id" style="display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px dashed #f0f0f0">
+        <div
+          v-for="s in subtasks"
+          :key="s.id"
+          style="display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px dashed #f0f0f0"
+        >
           <TaskStatusTag :status="s.status" />
           <NText depth="2">{{ s.title }}</NText>
-          <NText depth="3" style="font-size: 12px; margin-left: auto">{{ s.assigneeName || '未分配' }} ｜ {{ s.progress }}%</NText>
+          <NText depth="3" style="font-size: 12px; margin-left: auto">
+            {{ s.assigneeName || '未分配' }} ｜ {{ s.progress }}%
+          </NText>
         </div>
       </NTabPane>
 
       <!-- 检查事项 -->
       <NTabPane name="items" tab="检查事项">
-        <div v-for="c in items" :key="c.id" style="display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed #f0f0f0">
+        <div
+          v-for="c in items"
+          :key="c.id"
+          style="display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed #f0f0f0"
+        >
           <NCheckbox :checked="c.done" @update:checked="toggleItem(c)">{{ c.title }}</NCheckbox>
-          <NTag v-if="c.needAccept" size="tiny" :bordered="false" :type="c.accepted ? 'success' : 'warning'">{{ c.accepted ? '已验收' : '待验收' }}</NTag>
-          <NText v-if="c.doneTime" depth="3" style="font-size: 12px; margin-left: auto">{{ c.doneBy }} {{ c.doneTime }}</NText>
+          <NTag v-if="c.needAccept" size="tiny" :bordered="false" :type="c.accepted ? 'success' : 'warning'">
+            {{ c.accepted ? '已验收' : '待验收' }}
+          </NTag>
+          <NText v-if="c.doneTime" depth="3" style="font-size: 12px; margin-left: auto">
+            {{ c.doneBy }} {{ c.doneTime }}
+          </NText>
         </div>
       </NTabPane>
 
@@ -148,7 +210,9 @@ async function onAddComment(payload: { content: string; parentId?: string; scope
           </NDescriptionsItem>
         </NDescriptions>
         <div v-for="c in costs" :key="c.id" style="display: flex; gap: 12px; font-size: 13px; padding: 4px 0">
-          <NTag size="small" :bordered="false">{{ ({ LABOR: '人工', MATERIAL: '物资', OUTSOURCE: '外包' })[c.type] }}</NTag>
+          <NTag size="small" :bordered="false">
+            {{ { LABOR: '人工', MATERIAL: '物资', OUTSOURCE: '外包' }[c.type] }}
+          </NTag>
           <span>{{ c.name }}</span>
           <NText depth="3">预估 ¥{{ c.estCost }} / 实际 ¥{{ c.actualCost }}</NText>
         </div>
@@ -158,7 +222,14 @@ async function onAddComment(payload: { content: string; parentId?: string; scope
           <span>{{ w.userName }}</span>
           <span style="color: #666">{{ w.hours }}h</span>
           <NText depth="3" ellipsis style="max-width: 300px">{{ w.note }}</NText>
-          <NTag size="tiny" :bordered="false" :type="w.status === 'APPROVED' ? 'success' : w.status === 'REJECTED' ? 'error' : 'warning'" style="margin-left: auto">{{ w.status === 'APPROVED' ? '已审批' : w.status === 'REJECTED' ? '已驳回' : '待审批' }}</NTag>
+          <NTag
+            size="tiny"
+            :bordered="false"
+            :type="w.status === 'APPROVED' ? 'success' : w.status === 'REJECTED' ? 'error' : 'warning'"
+            style="margin-left: auto"
+          >
+            {{ w.status === 'APPROVED' ? '已审批' : w.status === 'REJECTED' ? '已驳回' : '待审批' }}
+          </NTag>
         </div>
       </NTabPane>
 
@@ -174,17 +245,36 @@ async function onAddComment(payload: { content: string; parentId?: string; scope
 
       <!-- 操作日志 -->
       <NTabPane name="logs" tab="操作日志">
-        <div v-for="l in logs" :key="l.id" style="display: flex; gap: 8px; padding: 6px 0; font-size: 13px; border-bottom: 1px dashed #f0f0f0">
+        <div
+          v-for="l in logs"
+          :key="l.id"
+          style="display: flex; gap: 8px; padding: 6px 0; font-size: 13px; border-bottom: 1px dashed #f0f0f0"
+        >
           <NTag size="small" :bordered="false" :color="{ color: '#f0f0f0' }">{{ l.action }}</NTag>
           <span style="color: #666">{{ l.operatorName }} {{ l.createTime }}</span>
-          <span v-if="l.before || l.after" style="color: #999; margin-left: auto">{{ l.before || '' }} → {{ l.after || '' }}{{ l.reason ? `（${l.reason}）` : '' }}</span>
+          <span v-if="l.before || l.after" style="color: #999; margin-left: auto">
+            {{ l.before || '' }} → {{ l.after || '' }}{{ l.reason ? `（${l.reason}）` : '' }}
+          </span>
         </div>
       </NTabPane>
 
       <!-- 关联关系 -->
       <NTabPane name="relation" tab="关联关系">
-        <div v-for="r in relations" :key="r.id" style="display: flex; gap: 8px; align-items: center; padding: 6px 0; font-size: 13px; border-bottom: 1px dashed #f0f0f0">
-          <NTag size="small" :bordered="false" type="info">{{ ({ PREDECESSOR: '前置', SUCCESSOR: '后置', BLOCK: '阻塞', REFERENCE: '引用', SAME: '同类' })[r.type] }}</NTag>
+        <div
+          v-for="r in relations"
+          :key="r.id"
+          style="
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            padding: 6px 0;
+            font-size: 13px;
+            border-bottom: 1px dashed #f0f0f0;
+          "
+        >
+          <NTag size="small" :bordered="false" type="info">
+            {{ { PREDECESSOR: '前置', SUCCESSOR: '后置', BLOCK: '阻塞', REFERENCE: '引用', SAME: '同类' }[r.type] }}
+          </NTag>
           <span>{{ r.targetId ? `任务 ${r.targetId}` : '' }}</span>
           <NText v-if="r.refNo" depth="3" style="margin-left: auto">外部单据：{{ r.refType }} #{{ r.refNo }}</NText>
         </div>

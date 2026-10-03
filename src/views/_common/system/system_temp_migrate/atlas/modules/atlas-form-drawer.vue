@@ -1,10 +1,21 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { ref, watch } from 'vue';
-import { NDrawer, NDrawerContent, NForm, NFormItem, NInput, NSwitch, NButton, NSpace, NCard, NImage, NImageGroup, NIcon, NUpload } from 'naive-ui';
+import {
+  NButton,
+  NCard,
+  NDrawer,
+  NDrawerContent,
+  NForm,
+  NFormItem,
+  NIcon,
+  NImage,
+  NImageGroup,
+  NInput,
+  NSpace,
+  NSwitch,
+  NUpload
+} from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
-
-
-;;;
 
 const props = defineProps<{
   visible: boolean;
@@ -27,7 +38,7 @@ const formData = ref<any>({
 
 watch(
   () => props.visible,
-  (val) => {
+  val => {
     if (val) {
       if (props.id && props.initialData) {
         formData.value = { ...props.initialData };
@@ -89,42 +100,21 @@ function handleImageUpload(options: { file: UploadFileInfo; index: number }) {
 </script>
 
 <template>
-  <NDrawer
-    :show="visible"
-    :width="720"
-    @update:show="(val) => !val && handleClose()"
-  >
+  <NDrawer :show="visible" :width="720" @update:show="val => !val && handleClose()">
     <NDrawerContent :title="id ? '编辑图集' : '新增图集'" closable>
       <NForm label-placement="left" label-width="100">
         <NFormItem label="图集名称">
-          <NInput
-            v-model:value="formData.name"
-            placeholder="请输入图集名称"
-          />
+          <NInput v-model:value="formData.name" placeholder="请输入图集名称" />
         </NFormItem>
 
         <NFormItem label="描述">
-          <NInput
-            v-model:value="formData.description"
-            type="textarea"
-            :rows="2"
-            placeholder="请输入描述"
-          />
+          <NInput v-model:value="formData.description" type="textarea" :rows="2" placeholder="请输入描述" />
         </NFormItem>
 
         <NFormItem label="封面图片">
           <NSpace vertical :size="12">
-            <NImage
-              v-if="formData.coverImage"
-              :src="formData.coverImage"
-              width="200"
-              height="150"
-              object-fit="cover"
-            />
-            <NUpload
-              :show-file-list="false"
-              @change="(file: UploadFileInfo) => handleCoverUpload({ file })"
-            >
+            <NImage v-if="formData.coverImage" :src="formData.coverImage" width="200" height="150" object-fit="cover" />
+            <NUpload :show-file-list="false" @change="(file: UploadFileInfo) => handleCoverUpload({ file })">
               <NButton size="small">{{ formData.coverImage ? '替换封面' : '上传封面' }}</NButton>
             </NUpload>
           </NSpace>
@@ -142,41 +132,23 @@ function handleImageUpload(options: { file: UploadFileInfo; index: number }) {
               <div v-for="(img, index) in formData.images" :key="index" class="image-item">
                 <NCard size="small">
                   <NSpace>
-                    <NImage
-                      v-if="img.imageUrl"
-                      :src="img.imageUrl"
-                      width="80"
-                      height="80"
-                      object-fit="cover"
-                    />
+                    <NImage v-if="img.imageUrl" :src="img.imageUrl" width="80" height="80" object-fit="cover" />
                     <NUpload
                       :show-file-list="false"
                       @change="(file: UploadFileInfo) => handleImageUpload({ file, index })"
                     >
                       <NButton size="small">上传图片</NButton>
                     </NUpload>
-                    <NButton size="small" type="error" @click="removeImage(index)">
-                      删除
-                    </NButton>
+                    <NButton size="small" type="error" @click="removeImage(index)">删除</NButton>
                   </NSpace>
                   <NSpace vertical :size="8" style="margin-top: 12px">
-                    <NInput
-                      v-model:value="img.name"
-                      size="small"
-                      placeholder="图片名称"
-                    />
-                    <NInput
-                      v-model:value="img.description"
-                      size="small"
-                      placeholder="图片描述"
-                    />
+                    <NInput v-model:value="img.name" size="small" placeholder="图片名称" />
+                    <NInput v-model:value="img.description" size="small" placeholder="图片描述" />
                   </NSpace>
                 </NCard>
               </div>
 
-              <div v-if="formData.images.length === 0" class="empty-tip">
-                暂无图片，请点击添加
-              </div>
+              <div v-if="formData.images.length === 0" class="empty-tip">暂无图片，请点击添加</div>
             </NSpace>
           </NCard>
         </NFormItem>

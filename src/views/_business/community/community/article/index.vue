@@ -3,13 +3,12 @@
  * 社区文章列表页面
  * @author chenweihua
  */
-import { ref, reactive } from 'vue';
-import { NIcon } from 'naive-ui';
-
+import { reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { NIcon } from 'naive-ui';
 import type { CommunityArticle } from '@/service/api/community/types';
-import PullRefresh from '@/components/common/PullRefresh.vue';
 import { getLocale } from '@/utils/format';
+import PullRefresh from '@/components/common/PullRefresh.vue';
 
 defineOptions({ name: 'CommunityArticleIndex' });
 
@@ -111,20 +110,20 @@ loadData();
         <h1 class="title">社区文章</h1>
         <span class="desc">分享想法，记录生活</span>
       </div>
-      <n-space>
-        <n-button @click="goToMyArticles">我的文章</n-button>
-        <n-button type="primary" @click="goToPublish">
+      <NSpace>
+        <NButton @click="goToMyArticles">我的文章</NButton>
+        <NButton type="primary" @click="goToPublish">
           <template #icon>
             <NIcon aria-hidden="true"><i class="i-icon-park-outline-edit-one" /></NIcon>
           </template>
           发布文章
-        </n-button>
-      </n-space>
+        </NButton>
+      </NSpace>
     </div>
 
-    <n-card class="search-card">
-      <n-space>
-        <n-input
+    <NCard class="search-card">
+      <NSpace>
+        <NInput
           v-model:value="searchForm.keyword"
           placeholder="搜索文章..."
           clearable
@@ -134,8 +133,8 @@ loadData();
           <template #prefix>
             <NIcon aria-hidden="true"><i class="i-icon-park-outline-search" /></NIcon>
           </template>
-        </n-input>
-        <n-select
+        </NInput>
+        <NSelect
           v-model:value="searchForm.auditStatus"
           placeholder="审核状态"
           :options="[
@@ -147,30 +146,34 @@ loadData();
           style="width: 120px"
           clearable
         />
-        <n-button @click="handleSearch">搜索</n-button>
-        <n-button @click="handleReset">重置</n-button>
-      </n-space>
-    </n-card>
+        <NButton @click="handleSearch">搜索</NButton>
+        <NButton @click="handleReset">重置</NButton>
+      </NSpace>
+    </NCard>
 
-    <n-card class="list-card">
+    <NCard class="list-card">
       <PullRefresh v-model:refreshing="refreshing" @refresh="handleRefresh">
-        <n-spin :show="loading && articleList.length === 0">
+        <NSpin :show="loading && articleList.length === 0">
           <div v-if="articleList.length === 0 && !loading" class="empty">
             <NIcon class="empty-icon" aria-hidden="true"><i class="i-icon-park-outline-edit-one" /></NIcon>
             <p>暂无文章，快来发表第一篇吧</p>
-            <n-button type="primary" @click="goToPublish">发布文章</n-button>
+            <NButton type="primary" @click="goToPublish">发布文章</NButton>
           </div>
           <div v-else class="article-list">
             <div
               v-for="item in articleList"
               :key="item.id"
               class="article-item"
+              role="button"
+              tabindex="0"
               @click="goToDetail(item.id)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="article-content">
                 <div class="article-title">
-                  <n-tag v-if="item.topFlag === '1'" type="warning" size="small">置顶</n-tag>
-                  <n-tag v-if="item.eliteFlag === '1'" type="success" size="small">精华</n-tag>
+                  <NTag v-if="item.topFlag === '1'" type="warning" size="small">置顶</NTag>
+                  <NTag v-if="item.eliteFlag === '1'" type="success" size="small">精华</NTag>
                   <span class="title-text">{{ item.articleTitle }}</span>
                 </div>
                 <div class="article-summary">
@@ -179,29 +182,40 @@ loadData();
                 </div>
                 <div class="article-meta">
                   <div class="meta-left">
-                    <n-avatar v-if="item.userPhoto" :src="item.userPhoto" :size="24" round />
-                    <n-avatar v-else :size="24" round><NIcon aria-hidden="true"><i class="i-icon-park-outline-user" /></NIcon></n-avatar>
+                    <NAvatar v-if="item.userPhoto" :src="item.userPhoto" :size="24" round />
+                    <NAvatar v-else :size="24" round>
+                      <NIcon aria-hidden="true"><i class="i-icon-park-outline-user" /></NIcon>
+                    </NAvatar>
                     <span class="author">{{ item.userName }}</span>
                     <span class="time">{{ formatTime(item.createTime) }}</span>
-                    <n-tag :type="getAuditStatusTag(item.auditStatus).type as any" size="small">
+                    <NTag :type="getAuditStatusTag(item.auditStatus).type as any" size="small">
                       {{ getAuditStatusTag(item.auditStatus).text }}
-                    </n-tag>
+                    </NTag>
                   </div>
                   <div class="meta-right">
-                    <span class="stat"><NIcon aria-hidden="true"><i class="i-icon-park-outline-eye" /></NIcon> {{ item.readCount || 0 }}</span>
-                    <span class="stat"><NIcon aria-hidden="true"><i class="i-icon-park-outline-like" /></NIcon> {{ item.likeCount || 0 }}</span>
-                    <span class="stat"><NIcon aria-hidden="true"><i class="i-icon-park-outline-comment" /></NIcon> {{ item.commentCount || 0 }}</span>
+                    <span class="stat">
+                      <NIcon aria-hidden="true"><i class="i-icon-park-outline-eye" /></NIcon>
+                      {{ item.readCount || 0 }}
+                    </span>
+                    <span class="stat">
+                      <NIcon aria-hidden="true"><i class="i-icon-park-outline-like" /></NIcon>
+                      {{ item.likeCount || 0 }}
+                    </span>
+                    <span class="stat">
+                      <NIcon aria-hidden="true"><i class="i-icon-park-outline-comment" /></NIcon>
+                      {{ item.commentCount || 0 }}
+                    </span>
                   </div>
                 </div>
               </div>
             </div>
           </div>
           <div v-if="articleList.length < total" class="load-more">
-            <n-button :loading="loading" @click="handleLoadMore">加载更多</n-button>
+            <NButton :loading="loading" @click="handleLoadMore">加载更多</NButton>
           </div>
-        </n-spin>
+        </NSpin>
       </PullRefresh>
-    </n-card>
+    </NCard>
   </div>
 </template>
 
@@ -264,7 +278,9 @@ loadData();
   border: 1px solid var(--n-border-color);
   border-radius: 8px;
   cursor: pointer;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
 }
 
 .article-item:hover {

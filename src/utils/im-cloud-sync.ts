@@ -1,4 +1,4 @@
-﻿/**
+/**
  * FlowEngine IM 消息云同步服务
  * 基于 IndexedDB 本地存储 + 增量同步
  * @author chenweihua
@@ -7,40 +7,40 @@
 
 import type { Message } from '@/views/_business/im/im/types/im';
 
-/** 同步状态*/
+/** 同步状态 */
 export type SyncStatus = 'idle' | 'syncing' | 'error' | 'success';
 
 /** 同步配置 */
 const SYNC_CONFIG = {
-  /** 数据库名称*/
+  /** 数据库名称 */
   DB_NAME: 'flowengine_im_sync',
-  /** 数据库版本*/
+  /** 数据库版本 */
   DB_VERSION: 1,
   /** 消息存储名称 */
   MESSAGES_STORE: 'messages',
-  /** 会话同步状态存储名称*/
+  /** 会话同步状态存储名称 */
   SESSION_SYNC_STORE: 'session_sync',
   /** 每次同步消息数量 */
   SYNC_BATCH_SIZE: 100,
   /** 同步间隔 (毫秒) */
   SYNC_INTERVAL: 30000,
   /** 本地留存消息天数 */
-  LOCAL_RETENTION_DAYS: 30,
+  LOCAL_RETENTION_DAYS: 30
 } as const;
 
-/** 同步元数据*/
+/** 同步元数据 */
 export interface SyncMetadata {
   /** 用户ID */
   userId: string;
-  /** 最后同步时间*/
+  /** 最后同步时间 */
   lastSyncTime: number;
-  /** 同步状态*/
+  /** 同步状态 */
   syncStatus: SyncStatus;
   /** 同步错误信息 */
   errorMessage?: string;
 }
 
-/** 会话同步状态*/
+/** 会话同步状态 */
 export interface SessionSyncState {
   /** 会话ID */
   sessionId: string;
@@ -50,7 +50,7 @@ export interface SessionSyncState {
   lastLocalMsgId?: string;
   /** 最后同步的服务器消息ID */
   lastServerMsgId?: string;
-  /** 最后同步时间*/
+  /** 最后同步时间 */
   lastSyncTime: number;
   /** 待同步消息数 */
   pendingCount: number;
@@ -76,9 +76,9 @@ export interface SyncMessageRecord {
 export interface SyncResult {
   /** 是否成功 */
   success: boolean;
-  /** 上传消息数*/
+  /** 上传消息数 */
   uploadedCount: number;
-  /** 下载消息数*/
+  /** 下载消息数 */
   downloadedCount: number;
   /** 错误信息 */
   errorMessage?: string;
@@ -89,10 +89,10 @@ export interface SyncResult {
 /**
  * IM 消息云同步服务 */
 class ImCloudSyncService {
-  /** IndexedDB 数据库*/
+  /** IndexedDB 数据库 */
   private db: IDBDatabase | null = null;
 
-  /** 同步定时器*/
+  /** 同步定时器 */
   private syncTimer: ReturnType<typeof setInterval> | null = null;
 
   /** 是否正在同步 */
@@ -105,7 +105,8 @@ class ImCloudSyncService {
   private onUploadCallback: ((messages: Message[]) => Promise<void>) | null = null;
 
   /** 下载消息回调 */
-  private onDownloadCallback: ((sessionId: string, lastMsgId?: string, limit?: number) => Promise<Message[]>) | null = null;
+  private onDownloadCallback: ((sessionId: string, lastMsgId?: string, limit?: number) => Promise<Message[]>) | null =
+    null;
 
   /**
    * 初始化同步服务
@@ -137,7 +138,7 @@ class ImCloudSyncService {
 
       request.onsuccess = () => resolve(request.result);
 
-      request.onupgradeneeded = (event) => {
+      request.onupgradeneeded = event => {
         const db = (event.target as IDBOpenDBRequest).result;
 
         // 创建消息存储
@@ -163,10 +164,7 @@ class ImCloudSyncService {
   private async createStores(): Promise<void> {
     if (!this.db) return;
 
-    const transaction = this.db.transaction(
-      [SYNC_CONFIG.MESSAGES_STORE, SYNC_CONFIG.SESSION_SYNC_STORE],
-      'readwrite'
-    );
+    const transaction = this.db.transaction([SYNC_CONFIG.MESSAGES_STORE, SYNC_CONFIG.SESSION_SYNC_STORE], 'readwrite');
 
     // 确保消息存储存在
     if (!this.db.objectStoreNames.contains(SYNC_CONFIG.MESSAGES_STORE)) {
@@ -197,7 +195,7 @@ class ImCloudSyncService {
         msgId: message.msgId,
         sessionId: message.msgSourceId || message.toUserId,
         syncState: 'pending',
-        createdAt: message.timestamp || Date.now(),
+        createdAt: message.timestamp || Date.now()
       };
 
       // 保存消息
@@ -228,7 +226,7 @@ class ImCloudSyncService {
           msgId: message.msgId,
           sessionId: message.msgSourceId || message.toUserId,
           syncState: 'pending',
-          createdAt: message.timestamp || Date.now(),
+          createdAt: message.timestamp || Date.now()
         };
 
         const messageData = { ...message, ...record };
@@ -263,7 +261,7 @@ class ImCloudSyncService {
       const messages: Message[] = [];
       const request = index.openCursor(IDBKeyRange.only(sessionId), 'prev');
 
-      request.onsuccess = (event) => {
+      request.onsuccess = event => {
         const cursor = (event.target as IDBRequest<IDBCursorWithValue>).result;
         if (cursor) {
           messages.push(cursor.value as Message);
@@ -295,7 +293,7 @@ class ImCloudSyncService {
       const messages: Message[] = [];
       const request = index.openCursor(IDBKeyRange.only('pending'), 'next');
 
-      request.onsuccess = (event) => {
+      request.onsuccess = event => {
         const cursor = (event.target as IDBRequest<IDBCursorWithValue>).result;
         if (cursor) {
           const msg = cursor.value as Message;
@@ -386,7 +384,7 @@ class ImCloudSyncService {
         uploadedCount: 0,
         downloadedCount: 0,
         errorMessage: 'Sync already in progress',
-        syncTime: Date.now(),
+        syncTime: Date.now()
       };
     }
 
@@ -429,7 +427,7 @@ class ImCloudSyncService {
               sessionType: newMessages[0].type as 'friend' | 'group',
               lastServerMsgId: newMessages[newMessages.length - 1].msgId,
               lastSyncTime: Date.now(),
-              pendingCount: 0,
+              pendingCount: 0
             });
           }
         }
@@ -437,7 +435,6 @@ class ImCloudSyncService {
 
       // 3. 清理过期消息
       await this.cleanExpiredMessages();
-
     } catch (error) {
       errorMessage = error instanceof Error ? error.message : 'Unknown error';
       console.error('[CloudSync] Sync failed:', error);
@@ -450,7 +447,7 @@ class ImCloudSyncService {
       uploadedCount,
       downloadedCount,
       errorMessage,
-      syncTime: Date.now(),
+      syncTime: Date.now()
     };
 
     // 触发回调
@@ -497,7 +494,7 @@ class ImCloudSyncService {
 
       const request = index.openCursor(range);
 
-      request.onsuccess = (event) => {
+      request.onsuccess = event => {
         const cursor = (event.target as IDBRequest<IDBCursorWithValue>).result;
         if (cursor) {
           // 只删除已同步的消息
@@ -566,7 +563,7 @@ class ImCloudSyncService {
   getSyncStatus(): { isSyncing: boolean; isInitialized: boolean } {
     return {
       isSyncing: this.isSyncing,
-      isInitialized: this.db !== null,
+      isInitialized: this.db !== null
     };
   }
 

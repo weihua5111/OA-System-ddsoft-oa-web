@@ -4,18 +4,18 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/app-admin', () => ({
   fetchGetLogoList: vi.fn(),
   fetchSaveLogo: vi.fn(),
-  fetchDeleteLogo: vi.fn(),
+  fetchDeleteLogo: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/app-admin/logo', name: 'logo', component: { template: '<div>Logo</div>' } },
+  { path: '/app-admin/logo', name: 'logo', component: { template: '<div>Logo</div>' } }
 ];
 
 const mockLogoList = {
@@ -23,10 +23,10 @@ const mockLogoList = {
   data: {
     records: [
       { id: '1', name: 'Logo1', url: '/uploads/logo1.png', type: 'logo', createTime: '2024-01-01' },
-      { id: '2', name: 'Logo2', url: '/uploads/logo2.png', type: 'logo', createTime: '2024-01-02' },
+      { id: '2', name: 'Logo2', url: '/uploads/logo2.png', type: 'logo', createTime: '2024-01-02' }
     ],
-    total: 2,
-  },
+    total: 2
+  }
 };
 
 describe('Logo - 页面加载测试', () => {
@@ -50,7 +50,7 @@ describe('Logo - 页面加载测试', () => {
     const { fetchGetLogoList } = await import('@/service/api/app-admin');
     (fetchGetLogoList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { records: [], total: 0 },
+      data: { records: [], total: 0 }
     });
 
     const result = await fetchGetLogoList({});
@@ -91,8 +91,8 @@ describe('Logo - 搜索功能测试', () => {
     (fetchGetLogoList as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: {
         records: [{ id: '1', name: '企业Logo' }],
-        total: 1,
-      },
+        total: 1
+      }
     });
 
     const params = { name: '企业' };
@@ -157,7 +157,7 @@ describe('Logo - 表格列定义测试', () => {
       { title: '预览', key: 'url', width: 120 },
       { title: '类型', key: 'type', width: 120 },
       { title: '创建时间', key: 'createTime', width: 180 },
-      { title: '操作', key: 'operate', width: 150 },
+      { title: '操作', key: 'operate', width: 150 }
     ];
 
     expect(columns).toHaveLength(6);

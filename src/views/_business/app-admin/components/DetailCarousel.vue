@@ -1,7 +1,15 @@
 <script setup lang="ts">
-import { computed, ref, onMounted, onUnmounted } from 'vue';
-import { NCarousel, NCard, NAvatar, NBadge, NEmpty } from 'naive-ui';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { NAvatar, NBadge, NCard, NCarousel, NEmpty } from 'naive-ui';
 
+const props = defineProps<{
+  list: AppItem[];
+  autoplay?: boolean;
+}>();
+
+const emit = defineEmits<{
+  (e: 'getApp', item: AppItem): void;
+}>();
 
 defineOptions({
   name: 'DetailCarousel'
@@ -15,15 +23,6 @@ interface AppItem {
   webIcon?: string;
   num?: number;
 }
-
-const props = defineProps<{
-  list: AppItem[];
-  autoplay?: boolean;
-}>();
-
-const emit = defineEmits<{
-  (e: 'getApp', item: AppItem): void;
-}>();
 
 const carouselRef = ref<InstanceType<typeof NCarousel> | null>(null);
 const windowWidth = ref(1920);
@@ -92,22 +91,19 @@ onUnmounted(() => {
       slides-per-view="auto"
       :space-between="16"
     >
-      <div
-        v-for="(page, pageIndex) in pages"
-        :key="pageIndex"
-        class="carousel-page"
-      >
+      <div v-for="(page, pageIndex) in pages" :key="pageIndex" class="carousel-page">
         <div
           v-for="item in page"
           :key="item.id"
           class="app-card"
+          role="button"
+          tabindex="0"
           @click="handleAppClick(item)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <NCard
-            :bordered="true"
-            class="app-item"
-            content-style="padding: 12px 16px; height: 98px; padding-top: 8px"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           >
+          <NCard :bordered="true" class="app-item" content-style="padding: 12px 16px; height: 98px; padding-top: 8px">
             <div class="app-content">
               <div class="app-left">
                 <NBadge :value="item.num || 0" :max="99">
@@ -158,7 +154,13 @@ onUnmounted(() => {
 .app-card:hover .app-item {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   transform: translateY(-2px);
-  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .app-content {

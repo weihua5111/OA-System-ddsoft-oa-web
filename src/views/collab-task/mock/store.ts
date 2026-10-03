@@ -5,29 +5,28 @@
  * - 写操作自动生成审计日志（§13.8）；
  * - 仅存在于内存：刷新页面即重置，后续对接真实后端时整体替换 API 层实现。
  */
-import { createMockDatabase, dateTimeOffset, userName, seedLargeTasks } from './data';
 import type {
-  Task,
-  TaskQuery,
-  TaskInput,
+  Acceptance,
   CheckItem,
+  CostItem,
   Dependency,
-  TaskComment,
-  TaskReport,
-  TaskLog,
+  GanttNode,
+  NotifyItem,
+  ProgressLog,
   RiskEvent,
   ShareLink,
-  NotifyItem,
-  Worklog,
-  CostItem,
+  Task,
+  TaskComment,
+  TaskInput,
+  TaskLog,
+  TaskQuery,
   TaskRelation,
-  Acceptance,
-  ProgressLog,
+  TaskReport,
   TaskStatistics,
-  GanttNode,
-  UserInfo
+  UserInfo,
+  Worklog
 } from '@/types/api/collab-task';
-import { mockUsers } from './data';
+import { createMockDatabase, dateTimeOffset, mockUsers, seedLargeTasks, userName } from './data';
 
 /** 重新导出用户预设，供 API 层在真实列表失败时兜底构建姓名映射缓存 */
 export { mockUsers };
@@ -80,15 +79,46 @@ function clone<T>(v: T): T {
 }
 
 /** 写审计日志（§13.8 强制留痕） */
-function audit(taskId: string, action: string, operatorName = CURRENT_USER.name, before?: string, after?: string, reason?: string) {
-  db.logs.unshift({ id: uid(), taskId, action, operatorId: CURRENT_USER.id, operatorName, createTime: dateTimeOffset(0), before, after, reason });
+function audit(
+  taskId: string,
+  action: string,
+  operatorName = CURRENT_USER.name,
+  before?: string,
+  after?: string,
+  reason?: string
+) {
+  db.logs.unshift({
+    id: uid(),
+    taskId,
+    action,
+    operatorId: CURRENT_USER.id,
+    operatorName,
+    createTime: dateTimeOffset(0),
+    before,
+    after,
+    reason
+  });
 }
 
 /** 按状态过滤后的任务列表 */
 export function listTasks(query: TaskQuery = {}): { list: Task[]; total: number } {
   let list = db.tasks.filter(t => !t.deleted);
   // 说明：filter 回调内属性收窄不生效，先取局部常量再过滤
-  const { keyword, status, priority, type, assigneeId, creatorId, projectId, parentId, tag, overdueOnly, blockedOnly, riskOnly, dateRange } = query;
+  const {
+    keyword,
+    status,
+    priority,
+    type,
+    assigneeId,
+    creatorId,
+    projectId,
+    parentId,
+    tag,
+    overdueOnly,
+    blockedOnly,
+    riskOnly,
+    dateRange
+  } = query;
   if (keyword) {
     const kw = keyword.toLowerCase();
     list = list.filter(t => t.title.toLowerCase().includes(kw) || t.code.toLowerCase().includes(kw));
@@ -109,7 +139,12 @@ export function listTasks(query: TaskQuery = {}): { list: Task[]; total: number 
     list = list.filter(t => (t.planStart && t.planStart >= s) || (t.planEnd && t.planEnd <= e));
   }
   // 排序：逾期 > 优先级 > 截止时间
-  list = [...list].sort((a, b) => Number(isOverdue(b)) - Number(isOverdue(a)) || b.priority - a.priority || String(a.planEnd || '').localeCompare(String(b.planEnd || '')));
+  list = [...list].sort(
+    (a, b) =>
+      Number(isOverdue(b)) - Number(isOverdue(a)) ||
+      b.priority - a.priority ||
+      String(a.planEnd || '').localeCompare(String(b.planEnd || ''))
+  );
   const total = list.length;
   const page = query.page || 1;
   const pageSize = query.pageSize || 50;
@@ -119,7 +154,7 @@ export function listTasks(query: TaskQuery = {}): { list: Task[]; total: number 
 /** 任务是否逾期（§2.5.1 领域方法 isOverdue） */
 export function isOverdue(t: Task): boolean {
   if (t.status === 'DONE' || t.status === 'CANCELLED' || t.status === 'VOID' || t.status === 'PAUSED') return false;
-  return !!t.planEnd && t.planEnd < dateTimeOffset(0).slice(0, 10) && t.progress < 100;
+  return Boolean(t.planEnd) && t.planEnd < dateTimeOffset(0).slice(0, 10) && t.progress < 100;
 }
 
 /** 任务详情（含计算字段） */
@@ -161,15 +196,21 @@ export function getGanttTree(projectId?: string): GanttNode[] {
   for (let i = 0; i < nodes.length; i++) {
     [...nodes].reverse().forEach(t => {
       ls[t.id] = lf[t.id] - durations[t.id];
-      deps.filter(d => d.taskId === t.id).forEach(p => {
-        lf[p.targetId] = Math.min(lf[p.targetId], es[t.id]);
-      });
+      deps
+        .filter(d => d.taskId === t.id)
+        .forEach(p => {
+          lf[p.targetId] = Math.min(lf[p.targetId], es[t.id]);
+        });
     });
   }
   nodes.forEach(t => {
     t.totalFloat = Math.round((ls[t.id] - es[t.id]) * 10) / 10;
     const freePreds = deps.filter(d => d.taskId === t.id);
-    t.freeFloat = Math.round((freePreds.length ? Math.min(...freePreds.map(p => es[t.id] - (ef[p.targetId] ?? 0))) : projectEnd - ef[t.id]) * 10) / 10;
+    t.freeFloat =
+      Math.round(
+        (freePreds.length ? Math.min(...freePreds.map(p => es[t.id] - (ef[p.targetId] ?? 0))) : projectEnd - ef[t.id]) *
+          10
+      ) / 10;
     t.critical = (t.totalFloat ?? 99) <= 0;
   });
   // 组装父子树
@@ -232,12 +273,33 @@ export function updateTask(id: string, patch: TaskInput, reason?: string): Task 
   if (!t) return undefined;
   // 关键字段变更强制原因（§6.6.5②）
   const p = patch as unknown as Record<string, unknown>;
-  const keyChanged = ['planEnd', 'assigneeId', 'priority'].some(k => p[k] !== undefined && p[k] !== (t as unknown as Record<string, unknown>)[k]);
+  const keyChanged = ['planEnd', 'assigneeId', 'priority'].some(
+    k => p[k] !== undefined && p[k] !== (t as unknown as Record<string, unknown>)[k]
+  );
   if (keyChanged && !reason) throw new Error('截止时间/负责人/优先级变更需填写变更原因');
-  const before = JSON.stringify({ status: t.status, progress: t.progress, priority: t.priority, assigneeId: t.assigneeId, planEnd: t.planEnd });
+  const before = JSON.stringify({
+    status: t.status,
+    progress: t.progress,
+    priority: t.priority,
+    assigneeId: t.assigneeId,
+    planEnd: t.planEnd
+  });
   Object.assign(t, patch, { updateTime: dateTimeOffset(0), version: t.version + 1 });
   if (patch.assigneeId) t.assigneeName = userName(patch.assigneeId);
-  audit(id, '更新任务', CURRENT_USER.name, before, JSON.stringify({ status: t.status, progress: t.progress, priority: t.priority, assigneeId: t.assigneeId, planEnd: t.planEnd }), reason);
+  audit(
+    id,
+    '更新任务',
+    CURRENT_USER.name,
+    before,
+    JSON.stringify({
+      status: t.status,
+      progress: t.progress,
+      priority: t.priority,
+      assigneeId: t.assigneeId,
+      planEnd: t.planEnd
+    }),
+    reason
+  );
   return clone(t);
 }
 
@@ -293,7 +355,15 @@ export function setProgress(id: string, progress: number, note?: string): boolea
   t.progress = Math.max(0, Math.min(100, progress));
   t.updateTime = dateTimeOffset(0);
   if (note) {
-    db.progressLogs.unshift({ id: uid(), taskId: id, progress: t.progress, note, userId: CURRENT_USER.id, userName: CURRENT_USER.name, createTime: dateTimeOffset(0) });
+    db.progressLogs.unshift({
+      id: uid(),
+      taskId: id,
+      progress: t.progress,
+      note,
+      userId: CURRENT_USER.id,
+      userName: CURRENT_USER.name,
+      createTime: dateTimeOffset(0)
+    });
     audit(id, '进度更新', CURRENT_USER.name, before, `${t.progress}%`, note);
   }
   return true;
@@ -398,8 +468,23 @@ export function listComments(taskId: string): TaskComment[] {
   return clone(db.comments.filter(c => c.taskId === taskId).sort((a, b) => a.createTime.localeCompare(b.createTime)));
 }
 
-export function addComment(taskId: string, content: string, parentId?: string, scope: TaskComment['scope'] = 'INTERNAL'): TaskComment {
-  const c: TaskComment = { id: uid(), taskId, parentId, content, userId: CURRENT_USER.id, userName: CURRENT_USER.name, scope, createTime: dateTimeOffset(0), likes: 0 };
+export function addComment(
+  taskId: string,
+  content: string,
+  parentId?: string,
+  scope: TaskComment['scope'] = 'INTERNAL'
+): TaskComment {
+  const c: TaskComment = {
+    id: uid(),
+    taskId,
+    parentId,
+    content,
+    userId: CURRENT_USER.id,
+    userName: CURRENT_USER.name,
+    scope,
+    createTime: dateTimeOffset(0),
+    likes: 0
+  };
   db.comments.push(c);
   audit(taskId, '发表评论', CURRENT_USER.name);
   return clone(c);
@@ -420,7 +505,16 @@ export function listReports(taskId?: string): TaskReport[] {
 }
 
 export function submitReport(taskId: string, input: Pick<TaskReport, 'type' | 'title' | 'content'>): TaskReport {
-  const r: TaskReport = { id: uid(), taskId, ...input, submitterId: CURRENT_USER.id, submitterName: CURRENT_USER.name, submitTime: dateTimeOffset(0), reviewed: false, likes: 0 };
+  const r: TaskReport = {
+    id: uid(),
+    taskId,
+    ...input,
+    submitterId: CURRENT_USER.id,
+    submitterName: CURRENT_USER.name,
+    submitTime: dateTimeOffset(0),
+    reviewed: false,
+    likes: 0
+  };
   db.reports.push(r);
   audit(taskId, `提交${input.type === 'DAILY' ? '日报' : '汇报'}`, CURRENT_USER.name);
   return clone(r);
@@ -448,18 +542,36 @@ export function reportToCheckItem(reportId: string, title: string): boolean {
 /* ================= 验收（§6.2.5 / §6.6.5⑤） ================= */
 
 export function listAcceptances(taskId: string): Acceptance[] {
-  return clone(db.acceptances.filter(a => a.taskId === taskId).sort((a, b) => b.acceptTime.localeCompare(a.acceptTime)));
+  return clone(
+    db.acceptances.filter(a => a.taskId === taskId).sort((a, b) => b.acceptTime.localeCompare(a.acceptTime))
+  );
 }
 
-export function submitAcceptance(taskId: string, input: Omit<Acceptance, 'id' | 'taskId' | 'acceptorId' | 'acceptorName' | 'acceptTime'>): Acceptance {
-  const a: Acceptance = { ...input, id: uid(), taskId, acceptorId: CURRENT_USER.id, acceptorName: CURRENT_USER.name, acceptTime: dateTimeOffset(0) };
+export function submitAcceptance(
+  taskId: string,
+  input: Omit<Acceptance, 'id' | 'taskId' | 'acceptorId' | 'acceptorName' | 'acceptTime'>
+): Acceptance {
+  const a: Acceptance = {
+    ...input,
+    id: uid(),
+    taskId,
+    acceptorId: CURRENT_USER.id,
+    acceptorName: CURRENT_USER.name,
+    acceptTime: dateTimeOffset(0)
+  };
   db.acceptances.push(a);
   // 验收通过 → 任务完成；驳回 → 退回进行中（§6.2.5）
   const t = db.tasks.find(x => x.id === taskId);
   if (t) {
     t.status = a.result === 'PASS' ? 'DONE' : 'DOING';
     t.actualEnd = a.result === 'PASS' ? dateTimeOffset(0).slice(0, 10) : t.actualEnd;
-    audit(taskId, a.result === 'PASS' ? '验收通过' : '验收驳回', CURRENT_USER.name, undefined, a.result === 'PASS' ? '' : a.rejectReason);
+    audit(
+      taskId,
+      a.result === 'PASS' ? '验收通过' : '验收驳回',
+      CURRENT_USER.name,
+      undefined,
+      a.result === 'PASS' ? '' : a.rejectReason
+    );
   }
   return clone(a);
 }
@@ -473,14 +585,24 @@ export function listLogs(taskId?: string): TaskLog[] {
 
 export function listRisks(taskId?: string): RiskEvent[] {
   const list = taskId ? db.risks.filter(r => r.taskId === taskId) : db.risks;
-  return clone([...list].sort((a, b) => Number(a.handled) - Number(b.handled) || b.createTime.localeCompare(a.createTime)));
+  return clone(
+    [...list].sort((a, b) => Number(a.handled) - Number(b.handled) || b.createTime.localeCompare(a.createTime))
+  );
 }
 
 /** 一键督办（§6.5.6）：生成强提醒通知 */
 export function urgeTask(taskId: string): boolean {
   const t = getTask(taskId);
   if (!t) return false;
-  db.notifies.unshift({ id: uid(), taskId, title: '风险督办', content: `系统督办：任务「${t.title}」存在风险，请及时处理`, level: 'STRONG', read: false, createTime: dateTimeOffset(0) });
+  db.notifies.unshift({
+    id: uid(),
+    taskId,
+    title: '风险督办',
+    content: `系统督办：任务「${t.title}」存在风险，请及时处理`,
+    level: 'STRONG',
+    read: false,
+    createTime: dateTimeOffset(0)
+  });
   audit(taskId, '一键督办', CURRENT_USER.name);
   return true;
 }
@@ -500,13 +622,27 @@ export function listNotifies(): NotifyItem[] {
 export function markNotifyRead(id: string): boolean {
   const n = db.notifies.find(x => x.id === id);
   if (n) n.read = true;
-  return !!n;
+  return Boolean(n);
 }
 
 /* ================= 分享（§6.4.2 / §6.4.6④） ================= */
 
-export function createShare(taskId: string, input: { perm: ShareLink['perm']; password?: string; expireAt?: string; watermark?: boolean }): ShareLink {
-  const s: ShareLink = { id: uid(), taskId, token: Math.random().toString(36).slice(2, 8), perm: input.perm, password: input.password, expireAt: input.expireAt, watermark: input.watermark ?? true, createTime: dateTimeOffset(0), revoked: false, accessLog: [] };
+export function createShare(
+  taskId: string,
+  input: { perm: ShareLink['perm']; password?: string; expireAt?: string; watermark?: boolean }
+): ShareLink {
+  const s: ShareLink = {
+    id: uid(),
+    taskId,
+    token: Math.random().toString(36).slice(2, 8),
+    perm: input.perm,
+    password: input.password,
+    expireAt: input.expireAt,
+    watermark: input.watermark ?? true,
+    createTime: dateTimeOffset(0),
+    revoked: false,
+    accessLog: []
+  };
   db.shares.unshift(s);
   audit(taskId, '创建分享链接');
   return clone(s);
@@ -515,7 +651,7 @@ export function createShare(taskId: string, input: { perm: ShareLink['perm']; pa
 export function revokeShare(id: string): boolean {
   const s = db.shares.find(x => x.id === id);
   if (s) s.revoked = true;
-  return !!s;
+  return Boolean(s);
 }
 
 export function listShares(taskId?: string): ShareLink[] {
@@ -530,7 +666,14 @@ export function listWorklogs(taskId: string): Worklog[] {
 }
 
 export function addWorklog(taskId: string, input: Pick<Worklog, 'workDate' | 'hours' | 'note'>): Worklog {
-  const w: Worklog = { id: uid(), taskId, userId: CURRENT_USER.id, userName: CURRENT_USER.name, status: 'DRAFT', ...input };
+  const w: Worklog = {
+    id: uid(),
+    taskId,
+    userId: CURRENT_USER.id,
+    userName: CURRENT_USER.name,
+    status: 'DRAFT',
+    ...input
+  };
   db.worklogs.push(w);
   const t = db.tasks.find(x => x.id === taskId);
   if (t) t.actualHours = (t.actualHours || 0) + input.hours;
@@ -553,7 +696,9 @@ export function listRelations(taskId: string): TaskRelation[] {
 }
 
 export function listProgressLogs(taskId: string): ProgressLog[] {
-  return clone(db.progressLogs.filter(p => p.taskId === taskId).sort((a, b) => b.createTime.localeCompare(a.createTime)));
+  return clone(
+    db.progressLogs.filter(p => p.taskId === taskId).sort((a, b) => b.createTime.localeCompare(a.createTime))
+  );
 }
 
 /* ================= 统计（§6.1.3 / §6.6.1） ================= */
@@ -574,23 +719,60 @@ export function getStatistics(scope: 'global' | 'mine' | 'team' = 'global', days
   const trend: TaskStatistics['trend'] = [];
   for (let i = days - 1; i >= 0; i--) {
     const day = dateTimeOffset(-i).slice(0, 10);
-    trend.push({ date: day, created: base.filter(t => t.createTime.slice(0, 10) === day).length, done: base.filter(t => t.actualEnd === day).length });
+    trend.push({
+      date: day,
+      created: base.filter(t => t.createTime.slice(0, 10) === day).length,
+      done: base.filter(t => t.actualEnd === day).length
+    });
   }
   // 成员负载（热力图数据）
   const memberLoad = mockUsers.map(u => {
     const userTasks = tasks.filter(t => t.assigneeId === u.id);
-    return { userId: u.id, name: u.name, total: userTasks.length, done: userTasks.filter(t => t.status === 'DONE').length, overdue: userTasks.filter(isOverdue).length, workload: Math.round((userTasks.filter(t => ['DOING', 'SUBMITTED', 'AUDITING'].includes(t.status)).length / 3) * 100) / 100 };
+    return {
+      userId: u.id,
+      name: u.name,
+      total: userTasks.length,
+      done: userTasks.filter(t => t.status === 'DONE').length,
+      overdue: userTasks.filter(isOverdue).length,
+      workload:
+        Math.round((userTasks.filter(t => ['DOING', 'SUBMITTED', 'AUDITING'].includes(t.status)).length / 3) * 100) /
+        100
+    };
   });
   // 平均完成周期（天）
   const doneTasks = tasks.filter(t => t.status === 'DONE' && t.actualStart && t.actualEnd);
-  const avgCycleDays = doneTasks.length ? Math.round(doneTasks.reduce((s, t) => s + (new Date(t.actualEnd!).getTime() - new Date(t.actualStart!).getTime()) / (24 * 3600 * 1000), 0) / doneTasks.length) : 0;
-  return { total: base.length, doing, done, overdue, doneRate: base.length ? Math.round((done / base.length) * 100) : 0, avgCycleDays, byStatus, byType, trend, memberLoad };
+  const avgCycleDays = doneTasks.length
+    ? Math.round(
+        doneTasks.reduce(
+          (s, t) => s + (new Date(t.actualEnd!).getTime() - new Date(t.actualStart!).getTime()) / (24 * 3600 * 1000),
+          0
+        ) / doneTasks.length
+      )
+    : 0;
+  return {
+    total: base.length,
+    doing,
+    done,
+    overdue,
+    doneRate: base.length ? Math.round((done / base.length) * 100) : 0,
+    avgCycleDays,
+    byStatus,
+    byType,
+    trend,
+    memberLoad
+  };
 }
 
 /** 团队成员任务总览（管理者工作台，§6.1.2） */
 export function getTeamOverview() {
   return mockUsers.map(u => {
     const t = db.tasks.filter(x => x.assigneeId === u.id && !x.deleted);
-    return { name: u.name, total: t.length, done: t.filter(x => x.status === 'DONE').length, doing: t.filter(x => ['DOING', 'SUBMITTED', 'AUDITING'].includes(x.status)).length, overdue: t.filter(isOverdue).length };
+    return {
+      name: u.name,
+      total: t.length,
+      done: t.filter(x => x.status === 'DONE').length,
+      doing: t.filter(x => ['DOING', 'SUBMITTED', 'AUDITING'].includes(x.status)).length,
+      overdue: t.filter(isOverdue).length
+    };
   });
 }

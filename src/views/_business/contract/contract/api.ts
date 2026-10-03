@@ -6,29 +6,29 @@
  * @author chenweihua - 20260413 对接新后端
  */
 import { request } from '@/service/request';
+import type { ApiResult, PageResult } from '@/types/api/project';
 import type {
-  ContractDetail,
-  ContractQuery,
-  ContractStatistics,
+  ChangeDiff,
+  ChangeItem,
   ContractDashboardStatistics,
+  ContractDetail,
   ContractFile,
-  YearContractData,
-  HealthIndicator,
+  ContractMember,
+  ContractQuery,
+  ContractSettlementItem,
+  ContractSettlementStats,
+  ContractStatistics,
   ContractStatusItem,
+  HealthIndicator,
+  InvoiceItem,
   PaymentPlanItem,
   PaymentRecord,
-  ContractMember,
-  InvoiceItem,
-  TaskItem,
   TaskComment,
+  TaskItem,
   WorkOrderItem,
-  ChangeItem,
-  ChangeDiff,
-  ContractSettlementItem,
-  ContractSettlementStats
+  YearContractData
 } from './types';
 import { mapBackendToContractDetail } from './types';
-import type { ApiResult, PageResult } from '@/types/api/project';
 
 // API基础路径 - 对接新后端 /system/contract
 const BASE_URL = '/system/contract';
@@ -244,11 +244,16 @@ export function deletePaymentRecord(id: string): Promise<ApiResult<void>> {
 /**
  * 上传合同附件
  */
-export function uploadContractFile(file: File, contractId?: string): Promise<ApiResult<{
-  name: string;
-  url: string;
-  relativeUrl: string;
-}>> {
+export function uploadContractFile(
+  file: File,
+  contractId?: string
+): Promise<
+  ApiResult<{
+    name: string;
+    url: string;
+    relativeUrl: string;
+  }>
+> {
   const formData = new FormData();
   formData.append('file', file);
   if (contractId) {

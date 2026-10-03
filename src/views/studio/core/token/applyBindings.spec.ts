@@ -3,15 +3,10 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import {
-  applyTokenPaintToCss,
-  clearTokenPaintCache,
-  nodeWithResolvedTokens,
-  resolveTokenPaint
-} from './applyBindings';
+import type { ComponentSchema } from '../../types/schema';
+import { applyTokenPaintToCss, clearTokenPaintCache, nodeWithResolvedTokens, resolveTokenPaint } from './applyBindings';
 import { createToken, createTokenCollection } from './mutate';
 import { clearTokenCache } from './resolve';
-import type { ComponentSchema } from '../../types/schema';
 
 function baseNode(partial: Partial<ComponentSchema> = {}): ComponentSchema {
   return {

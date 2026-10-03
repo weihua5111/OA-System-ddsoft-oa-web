@@ -1,40 +1,217 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import { Bell, Calendar, Document, Megaphone, Warning } from '@element-plus/icons-vue';
+
+// 20260429-支持动态标题配置
+withDefaults(
+  defineProps<{
+    showBuiltinTitle?: boolean;
+    builtinTitle?: string;
+    builtinMore?: {
+      enabled?: boolean;
+      text?: string;
+      url?: string;
+      openMode?: 'modal' | 'newWindow';
+      modalSize?: {
+        sizeMode?: 'default' | 'custom';
+        width?: number;
+        height?: number;
+      };
+    };
+  }>(),
+  {
+    showBuiltinTitle: true,
+    builtinMore: () => ({ enabled: true })
+  }
+);
+
+interface Notice {
+  id: number;
+  title: string;
+  content: string;
+  dept: string;
+  time: string;
+  publishTime: string;
+  type: string;
+  icon: string;
+  color1: string;
+  color2: string;
+  isImportant: boolean;
+  attachments?: string[];
+}
+
+const activeNames = ref<number>(1);
+
+const topNotices = ref<Notice[]>([
+  {
+    id: 1,
+    title: '关于2024年度战略目标的通知',
+    content: '',
+    dept: '',
+    time: '2024-04-15',
+    publishTime: '',
+    type: '公司要闻',
+    icon: 'Megaphone',
+    color1: '#667eea',
+    color2: '#764ba2',
+    isImportant: true
+  },
+  {
+    id: 2,
+    title: '系统维护升级公告',
+    content: '',
+    dept: '',
+    time: '2024-04-14',
+    publishTime: '',
+    type: '系统通知',
+    icon: 'Bell',
+    color1: '#f093fb',
+    color2: '#f5576c',
+    isImportant: false
+  },
+  {
+    id: 3,
+    title: '五一假期安排通知',
+    content: '',
+    dept: '',
+    time: '2024-04-13',
+    publishTime: '',
+    type: '行政公告',
+    icon: 'Calendar',
+    color1: '#4facfe',
+    color2: '#00f2fe',
+    isImportant: true
+  }
+]);
+
+const noticeList = ref<Notice[]>([
+  {
+    id: 1,
+    title: '关于2024年度战略目标的通知',
+    content:
+      '根据公司董事会决议，现将2024年度战略目标发布如下：一、营收目标：同比增长30%；二、市场份额：提升5个百分点；三、客户满意度：达到95%以上；四、员工满意度：达到90%以上。',
+    dept: '董事会办公室',
+    time: '2024-04-15',
+    publishTime: '2024-04-15 09:00',
+    type: '公司要闻',
+    icon: 'Megaphone',
+    color1: '#667eea',
+    color2: '#764ba2',
+    isImportant: true,
+    attachments: ['2024年度战略目标.pdf', '战略规划书.docx']
+  },
+  {
+    id: 2,
+    title: 'OA系统升级维护通知',
+    content:
+      '为提升系统性能，我司将于本周日凌晨2:00-6:00进行系统升级维护，届时系统将暂停服务，请各部门提前做好工作安排。',
+    dept: 'IT信息部',
+    time: '2024-04-14',
+    publishTime: '2024-04-14 15:00',
+    type: '系统通知',
+    icon: 'Bell',
+    color1: '#f093fb',
+    color2: '#f5576c',
+    isImportant: false
+  },
+  {
+    id: 3,
+    title: '五一劳动节放假安排',
+    content:
+      '根据国家法定节假日规定，2024年五一劳动节放假安排如下：5月1日至5月5日放假调休，共5天。4月28日（星期日）、5月11日（星期六）上班。',
+    dept: '行政部',
+    time: '2024-04-13',
+    publishTime: '2024-04-13 10:00',
+    type: '行政公告',
+    icon: 'Calendar',
+    color1: '#4facfe',
+    color2: '#00f2fe',
+    isImportant: true,
+    attachments: ['假期值班表.xlsx']
+  },
+  {
+    id: 4,
+    title: '财务报销制度调整通知',
+    content:
+      '为规范财务报销流程，提高工作效率，现对部分报销制度进行调整，主要涉及差旅费标准、招待费标准等，请各部门知悉。',
+    dept: '财务部',
+    time: '2024-04-12',
+    publishTime: '2024-04-12 14:00',
+    type: '制度通知',
+    icon: 'Warning',
+    color1: '#fa8c16',
+    color2: '#ffd666',
+    isImportant: false
+  }
+]);
+
+const handleAll = () => {
+  console.log('查看全部公告');
+};
+
+const handleImportant = () => {
+  console.log('查看重要公告');
+};
+
+const handleNormal = () => {
+  console.log('查看普通公告');
+};
+
+const handleDownload = (file: string) => {
+  console.log('下载附件:', file);
+};
+
+// 20260429-更多按钮点击处理
+const handleBuiltinMore = () => {
+  if (builtinMore?.url) {
+    if (builtinMore?.openMode === 'newWindow') {
+      window.open(builtinMore.url, '_blank');
+    } else {
+      console.log('跳转至:', builtinMore.url);
+    }
+  } else {
+    console.log('更多按钮点击');
+  }
+};
+</script>
+
 <template>
   <div class="notice-panel2-viewer">
     <!-- 20260429-显示内置标题：根据配置控制标题栏显示 -->
     <div v-if="showBuiltinTitle !== false" class="panel-header">
       <span class="title">{{ builtinTitle || '公告中心' }}</span>
-      <el-button-group size="small">
-        <el-button @click="handleAll">全部</el-button>
-        <el-button @click="handleImportant">重要</el-button>
-        <el-button @click="handleNormal">普通</el-button>
-        <el-button
-          v-if="builtinMore?.enabled !== false"
-          type="primary"
-          link
-          size="small"
-          @click="handleBuiltinMore"
-        >{{ builtinMore?.text || '更多' }}<i class="el-icon-arrow-right"></i></el-button>
-      </el-button-group>
+      <ElButtonGroup size="small">
+        <ElButton @click="handleAll">全部</ElButton>
+        <ElButton @click="handleImportant">重要</ElButton>
+        <ElButton @click="handleNormal">普通</ElButton>
+        <ElButton v-if="builtinMore?.enabled !== false" type="primary" link size="small" @click="handleBuiltinMore">
+          {{ builtinMore?.text || '更多' }}
+          <i class="el-icon-arrow-right"></i>
+        </ElButton>
+      </ElButtonGroup>
     </div>
     <div class="panel-content">
-      <el-carousel :interval="6000" height="140px" indicator-position="outside" arrow="always">
-        <el-carousel-item v-for="notice in topNotices" :key="notice.id">
-          <div class="notice-banner" :style="{ background: `linear-gradient(135deg, ${notice.color1} 0%, ${notice.color2} 100%)` }">
+      <ElCarousel :interval="6000" height="140px" indicator-position="outside" arrow="always">
+        <ElCarouselItem v-for="notice in topNotices" :key="notice.id">
+          <div
+            class="notice-banner"
+            :style="{ background: `linear-gradient(135deg, ${notice.color1} 0%, ${notice.color2} 100%)` }"
+          >
             <div class="banner-badge">
-              <el-icon><component :is="notice.icon" /></el-icon>
+              <ElIcon><component :is="notice.icon" /></ElIcon>
               {{ notice.type }}
             </div>
             <div class="banner-title">{{ notice.title }}</div>
             <div class="banner-time">{{ notice.time }}</div>
           </div>
-        </el-carousel-item>
-      </el-carousel>
+        </ElCarouselItem>
+      </ElCarousel>
       <div class="notice-list">
-        <el-collapse v-model="activeNames" accordion>
-          <el-collapse-item v-for="notice in noticeList" :key="notice.id" :name="notice.id">
+        <ElCollapse v-model="activeNames" accordion>
+          <ElCollapseItem v-for="notice in noticeList" :key="notice.id" :name="notice.id">
             <template #title>
               <div class="collapse-header">
-                <el-tag v-if="notice.isImportant" type="danger" size="small" effect="dark">重要</el-tag>
+                <ElTag v-if="notice.isImportant" type="danger" size="small" effect="dark">重要</ElTag>
                 <span class="notice-title-text">{{ notice.title }}</span>
                 <span class="notice-time-text">{{ notice.time }}</span>
               </div>
@@ -49,111 +226,36 @@
                 <div class="detail-value">{{ notice.publishTime }}</div>
               </div>
               <div class="notice-text">{{ notice.content }}</div>
-              <div class="notice-attachments" v-if="notice.attachments && notice.attachments.length > 0">
+              <div v-if="notice.attachments && notice.attachments.length > 0" class="notice-attachments">
                 <div class="attachments-label">附件:</div>
-                <div v-for="(file, index) in notice.attachments" :key="index" class="attachment-item" @click.stop="handleDownload(file)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                  <el-icon><Document /></el-icon>
+                <div
+                  v-for="(file, index) in notice.attachments"
+                  :key="index"
+                  class="attachment-item"
+                  role="button"
+                  tabindex="0"
+                  @click.stop="handleDownload(file)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  <ElIcon><Document /></ElIcon>
                   {{ file }}
                 </div>
               </div>
             </div>
-          </el-collapse-item>
-        </el-collapse>
+          </ElCollapseItem>
+        </ElCollapse>
       </div>
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref } from 'vue'
-import { Document, Bell, Warning, Calendar, Megaphone } from '@element-plus/icons-vue'
-
-// 20260429-支持动态标题配置
-withDefaults(defineProps<{
-  showBuiltinTitle?: boolean
-  builtinTitle?: string
-  builtinMore?: {
-    enabled?: boolean
-    text?: string
-    url?: string
-    openMode?: 'modal' | 'newWindow'
-    modalSize?: {
-      sizeMode?: 'default' | 'custom'
-      width?: number
-      height?: number
-    }
-  }
-}>(), {
-  showBuiltinTitle: true,
-  builtinMore: () => ({ enabled: true })
-})
-
-interface Notice {
-  id: number
-  title: string
-  content: string
-  dept: string
-  time: string
-  publishTime: string
-  type: string
-  icon: string
-  color1: string
-  color2: string
-  isImportant: boolean
-  attachments?: string[]
-}
-
-const activeNames = ref<number>(1)
-
-const topNotices = ref<Notice[]>([
-  { id: 1, title: '关于2024年度战略目标的通知', content: '', dept: '', time: '2024-04-15', publishTime: '', type: '公司要闻', icon: 'Megaphone', color1: '#667eea', color2: '#764ba2', isImportant: true },
-  { id: 2, title: '系统维护升级公告', content: '', dept: '', time: '2024-04-14', publishTime: '', type: '系统通知', icon: 'Bell', color1: '#f093fb', color2: '#f5576c', isImportant: false },
-  { id: 3, title: '五一假期安排通知', content: '', dept: '', time: '2024-04-13', publishTime: '', type: '行政公告', icon: 'Calendar', color1: '#4facfe', color2: '#00f2fe', isImportant: true }
-])
-
-const noticeList = ref<Notice[]>([
-  { id: 1, title: '关于2024年度战略目标的通知', content: '根据公司董事会决议，现将2024年度战略目标发布如下：一、营收目标：同比增长30%；二、市场份额：提升5个百分点；三、客户满意度：达到95%以上；四、员工满意度：达到90%以上。', dept: '董事会办公室', time: '2024-04-15', publishTime: '2024-04-15 09:00', type: '公司要闻', icon: 'Megaphone', color1: '#667eea', color2: '#764ba2', isImportant: true, attachments: ['2024年度战略目标.pdf', '战略规划书.docx'] },
-  { id: 2, title: 'OA系统升级维护通知', content: '为提升系统性能，我司将于本周日凌晨2:00-6:00进行系统升级维护，届时系统将暂停服务，请各部门提前做好工作安排。', dept: 'IT信息部', time: '2024-04-14', publishTime: '2024-04-14 15:00', type: '系统通知', icon: 'Bell', color1: '#f093fb', color2: '#f5576c', isImportant: false },
-  { id: 3, title: '五一劳动节放假安排', content: '根据国家法定节假日规定，2024年五一劳动节放假安排如下：5月1日至5月5日放假调休，共5天。4月28日（星期日）、5月11日（星期六）上班。', dept: '行政部', time: '2024-04-13', publishTime: '2024-04-13 10:00', type: '行政公告', icon: 'Calendar', color1: '#4facfe', color2: '#00f2fe', isImportant: true, attachments: ['假期值班表.xlsx'] },
-  { id: 4, title: '财务报销制度调整通知', content: '为规范财务报销流程，提高工作效率，现对部分报销制度进行调整，主要涉及差旅费标准、招待费标准等，请各部门知悉。', dept: '财务部', time: '2024-04-12', publishTime: '2024-04-12 14:00', type: '制度通知', icon: 'Warning', color1: '#fa8c16', color2: '#ffd666', isImportant: false }
-])
-
-const handleAll = () => {
-  console.log('查看全部公告')
-}
-
-const handleImportant = () => {
-  console.log('查看重要公告')
-}
-
-const handleNormal = () => {
-  console.log('查看普通公告')
-}
-
-const handleDownload = (file: string) => {
-  console.log('下载附件:', file)
-}
-
-// 20260429-更多按钮点击处理
-const handleBuiltinMore = () => {
-  if (builtinMore?.url) {
-    if (builtinMore?.openMode === 'newWindow') {
-      window.open(builtinMore.url, '_blank')
-    } else {
-      console.log('跳转至:', builtinMore.url)
-    }
-  } else {
-    console.log('更多按钮点击')
-  }
-}
-</script>
 
 <style scoped>
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 .notice-panel2-viewer {
   width: 100%;

@@ -1,10 +1,14 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { jsonClone } from '@sa/utils';
 import type { UmoEditor } from '@umoteam/editor';
 import { fetchCreateNotice, fetchUpdateNotice } from '@/service/api/system/notice';
 import { useFormRules, useNaiveForm } from '@/hooks/common/form';
 import { $t } from '@/locales';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'NoticeOperateDrawer'
@@ -17,13 +21,9 @@ interface Props {
   rowData?: Api.System.Notice | null;
 }
 
-const props = defineProps<Props>();
-
 interface Emits {
   (e: 'submitted'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const visible = defineModel<boolean>('visible', {
   default: false
@@ -122,11 +122,7 @@ watch(visible, () => {
       <NForm ref="formRef" :model="model" :rules="isView ? undefined : rules">
         <div class="grid grid-cols-1 gap-16px md:grid-cols-4">
           <NFormItem class="col-span-2" label="公告标题" path="noticeTitle">
-            <NInput
-              v-model:value="model.noticeTitle"
-              placeholder="请输入公告标题"
-              :disabled="isView"
-            />
+            <NInput v-model:value="model.noticeTitle" placeholder="请输入公告标题" :disabled="isView" />
           </NFormItem>
           <NFormItem class="col-span-1" label="公告类型" path="noticeType">
             <DictRadio v-model:value="model.noticeType" dict-code="sys_notice_type" :disabled="isView" />

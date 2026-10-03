@@ -164,7 +164,7 @@ function onSmoothing(event) {
             max="40"
             :value="strokeMixed ? '' : strokeWidth"
             :placeholder="strokeMixed ? '混合' : ''"
-            @change="setStrokeWidth(Number(($event.target).value) || 2)"
+            @change="setStrokeWidth(Number($event.target.value) || 2)"
           />
         </div>
       </div>
@@ -179,9 +179,7 @@ function onSmoothing(event) {
             :value="smoothingMixed ? 50 : Math.round(smoothing * 100)"
             @input="onSmoothing"
           />
-          <span class="studio-panel__hint">{{
-            smoothingMixed ? '混合' : Math.round(smoothing * 100) + '%'
-          }}</span>
+          <span class="studio-panel__hint">{{ smoothingMixed ? '混合' : Math.round(smoothing * 100) + '%' }}</span>
         </div>
       </div>
     </template>

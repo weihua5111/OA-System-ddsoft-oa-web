@@ -1,22 +1,37 @@
-/**
- * 问卷参与名单组件
- * 功能：展示某个问卷的所有参与者列表
- * @author chenweihua
- * @description 参考j前端 participationList.vue 实现，用于查看问卷的参与情况
- */
+/** * 问卷参与名单组件 * 功能：展示某个问卷的所有参与者列表 * @author chenweihua * @description 参考j前端
+participationList.vue 实现，用于查看问卷的参与情况 */
 <script setup lang="ts">
 /**
  * 问卷参与名单
  * @description 展示问卷参与者的详细信息列表
  */
-import { ref, reactive, onMounted, h, computed } from 'vue';
-import { NCard, NDataTable, NTag, NButton, NInput, NSpace, NPagination, NSpin, NEmpty, NAvatar, NDatePicker } from 'naive-ui';
+import { computed, h, onMounted, reactive, ref } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NEmpty,
+  NInput,
+  NPagination,
+  NSpace,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-import { fetchQuestionnaireParticipants, fetchQuestionnaireDetail } from '@/service/api/community';
-import type { CommunityQuestionnaire, CommunityQuestionnaireParticipant } from '@/service/api/community/types';
 import dayjs from 'dayjs';
+import { fetchQuestionnaireDetail, fetchQuestionnaireParticipants } from '@/service/api/community';
+import type { CommunityQuestionnaire, CommunityQuestionnaireParticipant } from '@/service/api/community/types';
+
+const props = defineProps<Props>();
+
+/**
+ * Emits 定义
+ */
+const emit = defineEmits<{
+  (e: 'close'): void;
+}>();
 
 defineOptions({ name: 'CommunityQuestionnaireParticipationList' });
 
@@ -27,15 +42,6 @@ interface Props {
   /** 问卷ID */
   questionnaireId: string | number;
 }
-
-const props = defineProps<Props>();
-
-/**
- * Emits 定义
- */
-const emit = defineEmits<{
-  (e: 'close'): void;
-}>();
 
 // 状态定义
 const loading = ref(false);
@@ -147,9 +153,7 @@ function handleReset() {
  * 获取提交状态标签
  */
 function getSubmitStatusTag(submitState: number) {
-  return submitState === 0
-    ? { type: 'warning', text: '未提交' }
-    : { type: 'success', text: '已提交' };
+  return submitState === 0 ? { type: 'warning', text: '未提交' } : { type: 'success', text: '已提交' };
 }
 
 /**
@@ -174,7 +178,8 @@ function getAvatarUrl(photo?: string) {
  */
 function handleAvatarError(e: Event) {
   const img = e.target as HTMLImageElement;
-  img.src = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23999"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>';
+  img.src =
+    'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23999"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>';
 }
 
 // 列定义
@@ -247,22 +252,20 @@ onMounted(() => {
 </script>
 
 <template>
-  <n-card
+  <NCard
     class="participation-list-card"
     :title="`参与名单 - ${questionnaireInfo?.title || '加载中...'}`"
     :bordered="true"
     :segmented="{ content: true, footer: true }"
   >
     <template #header-extra>
-      <n-button text @click="emit('close')">
-        关闭
-      </n-button>
+      <NButton text @click="emit('close')">关闭</NButton>
     </template>
 
     <!-- 搜索区域 -->
     <div class="search-area">
-      <n-space wrap :size="[12, 12]">
-        <n-input
+      <NSpace wrap :size="[12, 12]">
+        <NInput
           v-model:value="searchForm.keyword"
           placeholder="搜索用户名"
           clearable
@@ -270,7 +273,7 @@ onMounted(() => {
           @keyup.enter="handleSearch"
           @update:value="() => handleSearch()"
         />
-        <n-date-picker
+        <NDatePicker
           v-model:value="searchForm.startTime"
           type="datetime"
           placeholder="开始时间"
@@ -278,7 +281,7 @@ onMounted(() => {
           style="width: 180px"
           @update:value="handleSearch"
         />
-        <n-date-picker
+        <NDatePicker
           v-model:value="searchForm.endTime"
           type="datetime"
           placeholder="结束时间"
@@ -286,27 +289,30 @@ onMounted(() => {
           style="width: 180px"
           @update:value="handleSearch"
         />
-        <n-button type="primary" @click="handleSearch">搜索</n-button>
-        <n-button @click="handleReset">重置</n-button>
-      </n-space>
+        <NButton type="primary" @click="handleSearch">搜索</NButton>
+        <NButton @click="handleReset">重置</NButton>
+      </NSpace>
     </div>
 
     <!-- 统计数据 -->
     <div class="stats-summary">
       <span class="stat-item">
-        总参与人数：<strong>{{ total }}</strong>
+        总参与人数：
+        <strong>{{ total }}</strong>
       </span>
       <span class="stat-item">
-        已提交：<strong>{{ submittedCount }}</strong>
+        已提交：
+        <strong>{{ submittedCount }}</strong>
       </span>
       <span class="stat-item">
-        未提交：<strong>{{ unSubmittedCount }}</strong>
+        未提交：
+        <strong>{{ unSubmittedCount }}</strong>
       </span>
     </div>
 
     <!-- 参与者列表 -->
-    <n-spin :show="loading">
-      <n-data-table
+    <NSpin :show="loading">
+      <NDataTable
         :columns="columns"
         :data="participantList"
         :pagination="false"
@@ -316,14 +322,14 @@ onMounted(() => {
       />
 
       <div v-if="participantList.length === 0 && !loading" class="empty">
-        <n-empty description="暂无参与数据" />
+        <NEmpty description="暂无参与数据" />
       </div>
-    </n-spin>
+    </NSpin>
 
     <!-- 分页 -->
     <template #footer>
       <div class="pagination-wrapper">
-        <n-pagination
+        <NPagination
           v-model:page="pagination.page"
           :page-sizes="[10, 20, 30, 50]"
           :page-size="pagination.pageSize"
@@ -335,7 +341,7 @@ onMounted(() => {
         />
       </div>
     </template>
-  </n-card>
+  </NCard>
 </template>
 
 <style scoped>

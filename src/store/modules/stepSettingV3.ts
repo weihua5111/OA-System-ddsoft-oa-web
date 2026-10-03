@@ -12,18 +12,18 @@
  * @author weihua (v3.0 重构)
  * @since 2026-08-05
  */
+import { computed, ref, shallowRef } from 'vue';
 import { defineStore } from 'pinia';
-import { ref, computed, shallowRef } from 'vue';
 import {
-  fetchConfigTree,
-  fetchPatchConfig,
-  fetchDiff,
-  fetchPublish,
-  fetchFork,
-  type ConfigTreeVO,
   type ConfigPatchDTO,
   type ConfigPatchResultVO,
-  type VersionVO
+  type ConfigTreeVO,
+  type VersionVO,
+  fetchConfigTree,
+  fetchDiff,
+  fetchFork,
+  fetchPatchConfig,
+  fetchPublish
 } from '@/api-legacy/workflow/stepSettingV3';
 
 export interface StepState {
@@ -73,9 +73,7 @@ export const useStepSettingV3Store = defineStore('step-setting-v3', () => {
   // ============ 计算属性 ============
 
   /** 是否有未保存修改 */
-  const hasUnsaved = computed(() =>
-    Object.values(perStep.value).some((s) => s.dirtyPatch.length > 0)
-  );
+  const hasUnsaved = computed(() => Object.values(perStep.value).some(s => s.dirtyPatch.length > 0));
 
   /** 是否可编辑：仅 draft 状态 */
   const canEdit = computed(() => status.value === 'draft');
@@ -125,7 +123,7 @@ export const useStepSettingV3Store = defineStore('step-setting-v3', () => {
       const tree: ConfigTreeVO = await fetchConfigTree(modelId.value, procVersion.value, ifNoneMatchEtag);
       modelKey.value = tree.modelKey;
       status.value = tree.status as any;
-      isLatest.value = !!tree.isLatest;
+      isLatest.value = Boolean(tree.isLatest);
       etag.value = tree.etag || '';
       loadedAt.value = tree.loadedAt;
 

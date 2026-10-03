@@ -4,8 +4,29 @@
  * 包含右键菜单功能配置、页面设计器、组件拖拽配置等功能
  */
 import { computed, ref, shallowRef } from 'vue';
-import { NButton, NCard, NDataTable, NDivider, NDrawer, NDrawerContent, NForm, NFormItem, NGrid, NGridItem, NInput, NInputNumber, NPopconfirm, NSpace, NSpin, NSwitch, NTabPane, NTabs, NTag, NTooltip, useMessage } from 'naive-ui';
-
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDivider,
+  NDrawer,
+  NDrawerContent,
+  NForm,
+  NFormItem,
+  NGrid,
+  NGridItem,
+  NInput,
+  NInputNumber,
+  NPopconfirm,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
 import { useBoolean, useLoading } from '@sa/hooks';
 import {
   fetchBatchDeleteSystemDesign,
@@ -142,7 +163,11 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         width: 100,
         render: row => {
           const typeInfo = designTypeMap[row.type] || { label: '未知', type: 'default' };
-          return <NTag type={typeInfo.type} size="small">{typeInfo.label}</NTag>;
+          return (
+            <NTag type={typeInfo.type} size="small">
+              {typeInfo.label}
+            </NTag>
+          );
         }
       },
       {
@@ -164,7 +189,9 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
             v-model:value={row.status}
             disabled={!hasAuth('system:systemDesign:edit')}
             info={row.code}
-            onSubmitted={(value: number, callback: (success: boolean) => void) => handleStatusChange(row, value, callback)}
+            onSubmitted={(value: number, callback: (success: boolean) => void) =>
+              handleStatusChange(row, value, callback)
+            }
           />
         )
       },
@@ -330,22 +357,12 @@ function refreshData() {
       <NGrid :cols="4" :x-gap="16" :y-gap="16" item-responsive>
         <NGridItem span="4 600:2 900:1">
           <NFormItem label="名称" path="name">
-            <NInput
-              v-model:value="searchParams.name"
-              placeholder="请输入名称"
-              clearable
-              @keyup.enter="handleSearch"
-            />
+            <NInput v-model:value="searchParams.name" placeholder="请输入名称" clearable @keyup.enter="handleSearch" />
           </NFormItem>
         </NGridItem>
         <NGridItem span="4 600:2 900:1">
           <NFormItem label="编码" path="code">
-            <NInput
-              v-model:value="searchParams.code"
-              placeholder="请输入编码"
-              clearable
-              @keyup.enter="handleSearch"
-            />
+            <NInput v-model:value="searchParams.code" placeholder="请输入编码" clearable @keyup.enter="handleSearch" />
           </NFormItem>
         </NGridItem>
         <NGridItem span="4 600:2 900:1">
@@ -377,11 +394,7 @@ function refreshData() {
 
     <!-- 设计类型切换 -->
     <NCard :bordered="false" size="small">
-      <NTabs
-        :value="activeDesignType"
-        type="line"
-        @update:value="handleTypeChange"
-      >
+      <NTabs :value="activeDesignType" type="line" @update:value="handleTypeChange">
         <NTabPane :name="1" tab="右键菜单配置" />
         <NTabPane :name="2" tab="页面设计器" />
         <NTabPane :name="3" tab="组件配置" />
@@ -392,12 +405,7 @@ function refreshData() {
     <NCard :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
       <template #header-extra>
         <NSpace align="center">
-          <NButton
-            v-if="hasAuth('system:systemDesign:add')"
-            type="primary"
-            size="small"
-            @click="handleAdd"
-          >
+          <NButton v-if="hasAuth('system:systemDesign:add')" type="primary" size="small" @click="handleAdd">
             <template #icon>
               <icon-material-symbols:add class="text-icon" />
             </template>
@@ -434,26 +442,14 @@ function refreshData() {
     </NCard>
 
     <!-- 设计配置抽屉 -->
-    <NDrawer
-      v-model:show="designDrawerVisible"
-      :width="1000"
-      :mask-closable="false"
-      show-bar
-    >
+    <NDrawer v-model:show="designDrawerVisible" :width="1000" :mask-closable="false" show-bar>
       <NDrawerContent title="设计配置" closable>
-        <DesignConfig
-          v-if="currentDesignData"
-          :data="currentDesignData"
-          @refresh="refreshData"
-        />
+        <DesignConfig v-if="currentDesignData" :data="currentDesignData" @refresh="refreshData" />
       </NDrawerContent>
     </NDrawer>
 
     <!-- 预览弹窗 -->
-    <PreviewModal
-      v-model:visible="previewModalVisible"
-      :data="previewData"
-    />
+    <PreviewModal v-model:visible="previewModalVisible" :data="previewData" />
   </div>
 </template>
 

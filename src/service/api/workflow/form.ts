@@ -1,6 +1,6 @@
-﻿/**
+/**
  * 工作流表单API
- * 
+ *
  * API前缀: /flow/form
  */
 import { request } from '@/service/request';
@@ -64,19 +64,14 @@ export interface ImportFormRequest {
  * 获取表单列表
  * @description 分页获取表单列表
  */
-export function getFormList(params?: {
-  name?: string;
-  status?: number;
-  page?: number;
-  size?: number;
-}) {
+export function getFormList(params?: { name?: string; status?: number; page?: number; size?: number }) {
   return request<{
     list: FormRecord[];
     total: number;
   }>({
     url: '/flow/form/list',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -87,7 +82,7 @@ export function getFormList(params?: {
 export function getFormDetail(id: number) {
   return request<FormRecord>({
     url: `/flow/form/${id}`,
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -98,7 +93,7 @@ export function getFormDetail(id: number) {
 export function getFormJson(id: number) {
   return request<{ json: string }>({
     url: `/flow/form/${id}/json`,
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -110,7 +105,7 @@ export function saveForm(data: SaveFormRequest) {
   return request<number>({
     url: '/flow/form/save',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -122,7 +117,7 @@ export function saveFormNewVersion(data: SaveFormRequest) {
   return request<number>({
     url: '/flow/form/saveVersion',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -133,7 +128,7 @@ export function saveFormNewVersion(data: SaveFormRequest) {
 export function deleteForm(id: number) {
   return request({
     url: `/flow/form/${id}`,
-    method: 'delete',
+    method: 'delete'
   });
 }
 
@@ -144,7 +139,7 @@ export function deleteForm(id: number) {
 export function deployForm(id: number) {
   return request({
     url: `/flow/form/${id}/deploy`,
-    method: 'post',
+    method: 'post'
   });
 }
 
@@ -155,7 +150,7 @@ export function deployForm(id: number) {
 export function getFormVersions(id: number) {
   return request<FormVersion[]>({
     url: `/flow/form/${id}/versions`,
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -166,7 +161,7 @@ export function getFormVersions(id: number) {
 export function getDeployedFormList() {
   return request<FormRecord[]>({
     url: '/flow/form/deployed',
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -177,7 +172,7 @@ export function getDeployedFormList() {
 export function getFormCodes() {
   return request<{ code: string; name: string }[]>({
     url: '/flow/form/codes',
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -189,7 +184,7 @@ export function checkFormCode(code: string, excludeId?: number) {
   return request<boolean>({
     url: '/flow/form/checkCode',
     method: 'get',
-    params: { code, excludeId },
+    params: { code, excludeId }
   });
 }
 
@@ -198,12 +193,12 @@ export function checkFormCode(code: string, excludeId?: number) {
  * @description 导出表单的JSON配置文件
  */
 export async function exportFormJson(id: number, filename?: string) {
-  const res = await request({
+  const res = (await request({
     url: `/flow/form/${id}/export`,
     method: 'get',
-    responseType: 'blob',
-  }) as unknown as Blob;
-  
+    responseType: 'blob'
+  })) as unknown as Blob;
+
   const url = window.URL.createObjectURL(res);
   const link = document.createElement('a');
   link.href = url;
@@ -220,7 +215,7 @@ export function importForm(data: ImportFormRequest) {
   return request<number>({
     url: '/flow/form/import',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -232,7 +227,7 @@ export function previewForm(id: number, mode: 'add' | 'edit' | 'view' = 'edit') 
   return request<string>({
     url: `/flow/form/preview/${id}`,
     method: 'get',
-    params: { mode },
+    params: { mode }
   });
 }
 
@@ -245,7 +240,7 @@ export function previewForm(id: number, mode: 'add' | 'edit' | 'view' = 'edit') 
 export function getCategoryList() {
   return request<FormCategory[]>({
     url: '/flow/definition/category/list',
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -266,7 +261,7 @@ export function getProcessList(params?: {
   }>({
     url: '/flow/definition/list',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -277,7 +272,7 @@ export function getProcessList(params?: {
 export function getProcessDetail(id: string) {
   return request({
     url: `/flow/definition/${id}`,
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -288,7 +283,7 @@ export function getProcessDetail(id: string) {
 export function getProcessXml(id: string) {
   return request<string>({
     url: `/flow/definition/${id}/xml`,
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -299,7 +294,7 @@ export function getProcessXml(id: string) {
 export function suspendProcess(id: string) {
   return request({
     url: `/flow/definition/${id}/suspend`,
-    method: 'put',
+    method: 'put'
   });
 }
 
@@ -310,7 +305,7 @@ export function suspendProcess(id: string) {
 export function activateProcess(id: string) {
   return request({
     url: `/flow/definition/${id}/activate`,
-    method: 'put',
+    method: 'put'
   });
 }
 
@@ -334,7 +329,7 @@ export function getMyProcessList(params?: {
   }>({
     url: '/flow/instance/my',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -351,7 +346,7 @@ export function startProcess(data: {
   return request<string>({
     url: '/flow/instance/start',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -362,7 +357,7 @@ export function startProcess(data: {
 export function getProcessInstance(id: string) {
   return request({
     url: `/flow/instance/${id}`,
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -374,7 +369,7 @@ export function cancelProcess(id: string, reason?: string) {
   return request({
     url: `/flow/instance/${id}/cancel`,
     method: 'delete',
-    data: { reason },
+    data: { reason }
   });
 }
 
@@ -385,7 +380,7 @@ export function cancelProcess(id: string, reason?: string) {
 export function getProcessTrace(id: string) {
   return request({
     url: `/flow/instance/${id}/trace`,
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -396,7 +391,7 @@ export function getProcessTrace(id: string) {
 export function getStartForm(processKey: string) {
   return request<string>({
     url: `/flow/instance/start/form/${processKey}`,
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -418,7 +413,7 @@ export const formApi = {
   exportFormJson,
   importForm,
   previewForm,
-  
+
   // 流程定义
   getCategoryList,
   getProcessList,
@@ -426,14 +421,14 @@ export const formApi = {
   getProcessXml,
   suspendProcess,
   activateProcess,
-  
+
   // 流程实例
   getMyProcessList,
   startProcess,
   getProcessInstance,
   cancelProcess,
   getProcessTrace,
-  getStartForm,
+  getStartForm
 };
 
 export default formApi;

@@ -9,12 +9,26 @@
  * 3. 支持搜索过滤
  * 4. 支持快捷入口跳转
  */
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NGrid, NGi, NIcon, NEmpty, NSpin, NInput, NTag, useMessage, NSpace, NButton, NAvatar, NTooltip, NCollapse, NCollapseItem } from 'naive-ui';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NCollapse,
+  NCollapseItem,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NSpace,
+  NSpin,
+  NTag,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
 import type { SelectOption } from 'naive-ui';
-
-
 
 const router = useRouter();
 const message = useMessage();
@@ -172,9 +186,8 @@ const filteredPlatforms = computed(() => {
   // 按关键词搜索
   if (searchKeyword.value) {
     const keyword = searchKeyword.value.toLowerCase();
-    result = result.filter(platform =>
-      platform.name.toLowerCase().includes(keyword) ||
-      platform.description.toLowerCase().includes(keyword)
+    result = result.filter(
+      platform => platform.name.toLowerCase().includes(keyword) || platform.description.toLowerCase().includes(keyword)
     );
   }
 
@@ -198,17 +211,17 @@ const groupedPlatforms = computed(() => {
 // 获取分类标签
 function getCategoryLabel(category: string): string {
   const option = categoryOptions.find(opt => opt.value === category);
-  return option?.label as string || category;
+  return (option?.label as string) || category;
 }
 
 // 获取分类颜色
 function getCategoryColor(category: string): string {
   const colorMap: Record<string, string> = {
-    'office': '#1890ff',
-    'hr': '#52c41a',
-    'finance': '#faad14',
-    'business': '#eb2f96',
-    'infra': '#13c2c2'
+    office: '#1890ff',
+    hr: '#52c41a',
+    finance: '#faad14',
+    business: '#eb2f96',
+    infra: '#13c2c2'
   };
   return colorMap[category] || '#999';
 }
@@ -216,19 +229,19 @@ function getCategoryColor(category: string): string {
 // 获取图标组件
 function getIconComponent(iconName: string) {
   const iconMap: Record<string, any> = {
-    'briefcase': BriefcaseOutline,
-    'person': PersonOutline,
-    'document': DocumentTextOutline,
-    'settings': SettingsOutline,
-    'heart': HeartOutline,
-    'cart': CarOutline,
-    'car': CarOutline,
-    'construct': ConstructOutline,
-    'folder': BusinessOutline,
-    'book': DocumentTextOutline,
-    'mail': DocumentTextOutline,
-    'videocam': BusinessOutline,
-    'server': SettingsOutline
+    briefcase: BriefcaseOutline,
+    person: PersonOutline,
+    document: DocumentTextOutline,
+    settings: SettingsOutline,
+    heart: HeartOutline,
+    cart: CarOutline,
+    car: CarOutline,
+    construct: ConstructOutline,
+    folder: BusinessOutline,
+    book: DocumentTextOutline,
+    mail: DocumentTextOutline,
+    videocam: BusinessOutline,
+    server: SettingsOutline
   };
   return iconMap[iconName] || GlobeOutline;
 }
@@ -292,11 +305,7 @@ onMounted(() => {
 
 <template>
   <div class="affairs-platform-nav-panel">
-    <NCard
-      :bordered="false"
-      :body-style="{ padding: '0' }"
-      style="border-radius: 8px"
-    >
+    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 8px">
       <template #header>
         <div class="panel-header">
           <span class="panel-title">
@@ -309,7 +318,7 @@ onMounted(() => {
               placeholder="搜索平台"
               size="small"
               clearable
-              style="width: 140px; margin-right: 8px;"
+              style="width: 140px; margin-right: 8px"
             >
               <template #prefix>
                 <NIcon :component="SearchOutline" :size="16" aria-hidden="true" />
@@ -332,26 +341,36 @@ onMounted(() => {
             <div
               v-for="option in categoryOptions"
               :key="option.value as string"
-              :class="['category-item', { active: selectedCategory === option.value }]"
+              class="category-item"
+              :class="[{ active: selectedCategory === option.value }]"
+              role="button"
+              tabindex="0"
               @click="handleCategoryChange(option.value as string | null)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               {{ option.label }}
             </div>
           </div>
 
           <!-- 平台列表 -->
-          <div class="platforms-grid" v-if="filteredPlatforms.length > 0">
+          <div v-if="filteredPlatforms.length > 0" class="platforms-grid">
             <div
               v-for="platform in filteredPlatforms"
               :key="platform.id"
               class="platform-card"
+              role="button"
+              tabindex="0"
               @click="openPlatform(platform)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="platform-icon" :style="{ backgroundColor: platform.color + '15' }">
                 <NIcon
                   :component="getIconComponent(platform.icon)"
                   :size="24"
-                  :style="{ color: platform.color }" aria-hidden="true"
+                  :style="{ color: platform.color }"
+                  aria-hidden="true"
                 />
               </div>
               <div class="platform-info">
@@ -361,7 +380,8 @@ onMounted(() => {
                     v-if="platform.isExternal"
                     :component="LinkOutline"
                     :size="12"
-                    style="color: #999; margin-left: 4px;" aria-hidden="true"
+                    style="color: #999; margin-left: 4px"
+                    aria-hidden="true"
                   />
                 </div>
                 <div class="platform-desc">{{ platform.description }}</div>
@@ -372,8 +392,10 @@ onMounted(() => {
                     <NIcon
                       :component="isFavorite(platform.id) ? Star : StarOutline"
                       :size="18"
-                      :class="['favorite-icon', { active: isFavorite(platform.id) }]"
-                      @click="toggleFavorite(platform, $event)" aria-hidden="true"
+                      class="favorite-icon"
+                      :class="[{ active: isFavorite(platform.id) }]"
+                      aria-hidden="true"
+                      @click="toggleFavorite(platform, $event)"
                     />
                   </template>
                   {{ isFavorite(platform.id) ? '取消收藏' : '添加收藏' }}
@@ -445,7 +467,13 @@ onMounted(() => {
   color: #666;
   cursor: pointer;
   white-space: nowrap;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .category-item:hover {
@@ -470,7 +498,13 @@ onMounted(() => {
   background: var(--hover-bg-color);
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .platform-card:hover {
@@ -520,7 +554,13 @@ onMounted(() => {
 .favorite-icon {
   color: #ccc;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .favorite-icon:hover {

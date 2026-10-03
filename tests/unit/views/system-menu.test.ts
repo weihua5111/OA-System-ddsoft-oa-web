@@ -4,19 +4,19 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/system', () => ({
   fetchMenuList: vi.fn(),
   createMenu: vi.fn(),
   updateMenu: vi.fn(),
-  deleteMenu: vi.fn(),
+  deleteMenu: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/system/menu', name: 'systemmenu', component: { template: '<div>Menu</div>' } },
+  { path: '/system/menu', name: 'systemmenu', component: { template: '<div>Menu</div>' } }
 ];
 
 const mockMenuList = {
@@ -32,7 +32,7 @@ const mockMenuList = {
       component: null,
       isFrame: '1',
       isCache: '0',
-      status: '0',
+      status: '0'
     },
     {
       id: '2',
@@ -44,9 +44,9 @@ const mockMenuList = {
       component: '/system/user/index',
       isFrame: '1',
       isCache: '0',
-      status: '0',
-    },
-  ],
+      status: '0'
+    }
+  ]
 };
 
 describe('System Menu - 页面加载测试', () => {
@@ -70,7 +70,7 @@ describe('System Menu - 页面加载测试', () => {
     const { fetchMenuList } = await import('@/service/api/system');
     (fetchMenuList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: [],
+      data: []
     });
 
     const result = await fetchMenuList({});

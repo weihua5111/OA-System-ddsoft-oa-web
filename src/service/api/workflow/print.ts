@@ -1,15 +1,9 @@
-﻿/**
+/**
  * 流程打印 API
  * 用于审批表单打印功能
  */
 import { request } from '@/service/request';
-import type {
-  FlowProfile,
-  FlowOpinion,
-  FlowAttachment,
-  FlowStep,
-  HeadField,
-} from './types';
+import type { FlowAttachment, FlowOpinion, FlowProfile, FlowStep, HeadField } from './types';
 
 /**
  * 打印选项配置
@@ -57,15 +51,11 @@ export interface PrintDataResponse {
  * 获取打印数据
  * @description 获取用于打印的完整数据，包含表单信息、审批意见等
  */
-export function fetchPrintData(params: {
-  instanceId: string;
-  stepId?: string;
-  taskId?: string;
-}) {
+export function fetchPrintData(params: { instanceId: string; stepId?: string; taskId?: string }) {
   return request<PrintDataResponse>({
     url: '/workflow/print/data',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -75,9 +65,9 @@ export function fetchPrintData(params: {
  */
 export function fetchPrintProfile(instanceId: string, stepId?: string, taskId?: string) {
   return request<FlowProfile>({
-    url: '/workflow/instance/' + instanceId + '/profile',
+    url: `/workflow/instance/${instanceId}/profile`,
     method: 'get',
-    params: { stepId, taskId },
+    params: { stepId, taskId }
   });
 }
 
@@ -99,7 +89,7 @@ export function fetchPrintFormData(params: {
   }>({
     url: '/workflow/print/form-data',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -107,14 +97,11 @@ export function fetchPrintFormData(params: {
  * 获取打印意见列表
  * @description 获取流程的审批意见列表
  */
-export function fetchPrintOpinions(params: {
-  instanceId: string;
-  stepId?: string;
-}) {
+export function fetchPrintOpinions(params: { instanceId: string; stepId?: string }) {
   return request<FlowOpinion[]>({
     url: '/workflow/print/opinions',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -122,14 +109,11 @@ export function fetchPrintOpinions(params: {
  * 获取打印附件列表
  * @description 获取流程的附件列表
  */
-export function fetchPrintAttachments(params: {
-  instanceId: string;
-  stepId?: string;
-}) {
+export function fetchPrintAttachments(params: { instanceId: string; stepId?: string }) {
   return request<FlowAttachment[]>({
     url: '/workflow/print/attachments',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -147,7 +131,7 @@ export function exportPrintPdf(params: {
     url: '/workflow/print/export-pdf',
     method: 'post',
     data: params,
-    responseType: 'blob',
+    responseType: 'blob'
   });
 }
 
@@ -160,7 +144,7 @@ export const FONT_SIZE_OPTIONS = [
   { label: '16px', value: '16px' },
   { label: '18px', value: '18px' },
   { label: '20px', value: '20px' },
-  { label: '22px', value: '22px' },
+  { label: '22px', value: '22px' }
 ] as const;
 
 /**
@@ -172,5 +156,5 @@ export const PRINT_CONTENT_OPTIONS = [
   { label: '公共附件', value: 'attachment', defaultChecked: true },
   { label: '相关数据', value: 'relatedData', defaultChecked: true },
   { label: '意见反馈', value: 'feedback', defaultChecked: true },
-  { label: '头部字段', value: 'headField', defaultChecked: true },
+  { label: '头部字段', value: 'headField', defaultChecked: true }
 ] as const;

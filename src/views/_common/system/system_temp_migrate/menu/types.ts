@@ -1,4 +1,4 @@
-﻿/** 菜单导航类型*/
+/** 菜单导航类型 */
 export interface MenuItem {
   id: string | number;
   menuId?: string | number;

@@ -1,143 +1,20 @@
-<template>
-  <div class="product-detail-container" :style="{ height: containerHeight + 'px' }">
-    <div class="product-main">
-      <!-- 产品标题 -->
-      <div class="product-header" v-if="productData.productName">
-        <h1 class="product-title">{{ productData.productName }}</h1>
-        <div class="product-actions" v-if="productData.customerServiceId">
-          <n-avatar :size="32" :src="userInfo.photo" />
-          <span class="customer-name">{{ userInfo.name }}</span>
-          <n-tooltip trigger="hover">
-            <template #trigger>
-              <n-icon size="20" class="action-icon" aria-hidden="true"><phone-portrait-icon /></n-icon>
-            </template>
-            {{ userInfo.phone }}
-          </n-tooltip>
-          <n-icon size="20" class="action-icon" @click="goToChat" aria-hidden="true"><chatbox-icon /></n-icon>
-        </div>
-      </div>
-
-      <!-- 产品轮播图 + 简介 -->
-      <div class="product-introduce" v-if="productData.introImages?.length || productData.des">
-        <div class="carousel-wrapper" v-if="productData.introImages?.length">
-          <n-carousel :interval="4000" autoplay show-arrow>
-            <div class="carousel-img" v-for="(img, idx) in productData.introImages" :key="idx">
-              <img :src="img" alt="" @click="previewImages = [img]" />
-            </div>
-            <template #arrow="{ prev, next }">
-              <div class="custom-arrow" @click="prev" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <n-icon aria-hidden="true"><chevron-back-icon /></n-icon>
-              </div>
-              <div class="custom-arrow" @click="next" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <n-icon aria-hidden="true"><chevron-forward-icon /></n-icon>
-              </div>
-            </template>
-          </n-carousel>
-        </div>
-        <div class="product-desc" v-if="productData.des" v-html="productData.des"></div>
-      </div>
-
-      <!-- 版本卡片 -->
-      <div class="version-cards" v-if="versionList.length > 0">
-        <div
-          v-for="(item, index) in versionList"
-          :key="index"
-          class="version-card"
-          :class="{ recommended: item.recommend }"
-        >
-          <div class="recommend-badge" v-if="item.recommend">推荐</div>
-          <div class="version-actions" v-if="item.url">
-            <n-button text @click="viewDetail(item.url)">查看详情 <n-icon aria-hidden="true"><arrow-down-icon /></n-icon></n-button>
-          </div>
-          <div class="version-name">{{ item.name }}</div>
-          <div class="version-comment">{{ item.comment }}</div>
-          <div class="version-price" :style="{ color: item.priceColor }" v-if="item.referencePrice">
-            <span class="price-symbol">¥</span>
-            <span class="price-value">{{ item.referencePrice }}</span>
-          </div>
-          <div class="version-buttons">
-            <n-button v-for="btn in item.btnList" :key="btn.name" @click="goToUrl(btn.url)" style="width: 100%">{{ btn.name }}</n-button>
-          </div>
-          <div class="version-copywriting" v-if="item.copywriting">{{ item.copywriting }}</div>
-          <div class="version-images" v-if="item.imgList?.length">
-            <img v-for="(img, idx) in item.imgList" :key="idx" :src="img" alt="" />
-          </div>
-        </div>
-      </div>
-
-      <!-- 版本对比配置表 + 说明iframe -->
-      <n-tabs v-if="productData.url || tableData.length > 0" type="line" class="detail-tabs">
-        <n-tab-pane name="config" tab="配置对比表" v-if="tableData.length > 0">
-          <div class="table-toolbar">
-            <n-input v-model:value="filterName" placeholder="搜索功能项..." clearable style="width: 260px" />
-            <n-space>
-              <n-checkbox @update:checked="handleHideSame">隐藏相同项</n-checkbox>
-              <n-button @click="printTable">打印</n-button>
-              <n-button @click="exportTable">导出</n-button>
-            </n-space>
-          </div>
-          <vxe-table
-            ref="xGridRef"
-            border
-            resizable
-            show-overflow
-            :data="filteredTableData"
-            :column-config="{ resizable: true }"
-            :scroll-y="{ enabled: false }"
-            :height="tableHeight"
-            :merge-cells="mergeCells"
-            :span-method="mergeRowMethod"
-          >
-            <vxe-column field="title" title="模块" width="150" />
-            <vxe-column field="name" title="功能项" width="200">
-              <template #default="{ row }">
-                <span v-html="row.name"></span>
-                <n-tooltip trigger="hover" v-if="row.tip">
-                  <template #trigger>
-                    <n-icon size="14" aria-hidden="true"><information-circle-icon /></n-icon>
-                  </template>
-                  {{ row.tip }}
-                </n-tooltip>
-              </template>
-            </vxe-column>
-            <vxe-column
-              v-for="col in versionColumns"
-              :key="col.field"
-              :field="col.field"
-              :title="col.title"
-              :width="col.width"
-            >
-              <template #default="{ row }">
-                <span v-if="row[col.field] === 'X'" style="color: #d03050; font-weight: 700; font-size: 18px">✗</span>
-                <span v-else-if="row[col.field] === '√'" style="color: #18a058; font-weight: 700; font-size: 18px">✓</span>
-                <span v-else>{{ row[col.field] }}</span>
-              </template>
-            </vxe-column>
-          </vxe-table>
-        </n-tab-pane>
-        <n-tab-pane name="intro" tab="说明介绍" v-if="productData.url">
-          <iframe
-            :src="productData.url"
-            frameborder="0"
-            allowtransparency="true"
-            :style="{ height: iframeHeight + 'px', width: '100%', background: '#fff' }"
-          ></iframe>
-        </n-tab-pane>
-      </n-tabs>
-    </div>
-
-    <!-- 图片预览 -->
-    <n-modal v-model:show="previewVisible" preset="card" title="图片预览" style="width: 900px">
-      <img :src="previewImg" style="width: 100%; border-radius: 8px" alt="" />
-    </n-modal>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, watch } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { NCarousel, NIcon, NAvatar, NTooltip, NButton, NTabs, NTabPane, NInput, NSpace, NCheckbox, NModal, useMessage } from 'naive-ui';
-
+import {
+  NAvatar,
+  NButton,
+  NCarousel,
+  NCheckbox,
+  NIcon,
+  NInput,
+  NModal,
+  NSpace,
+  NTabPane,
+  NTabs,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
 import { fetchProductDetail } from '@/service/api/modules/product';
 import type { ProductDetail } from '@/types/api/product';
 
@@ -162,7 +39,7 @@ const previewImg = ref('');
 const previewImages = ref<string[]>([]);
 
 onMounted(() => {
-  const id = route.params.id as string || route.query.id as string;
+  const id = (route.params.id as string) || (route.query.id as string);
   if (id) {
     loadDetail(id);
   }
@@ -224,16 +101,15 @@ const loadVersionColumns = async (id: string) => {
 const filteredTableData = computed(() => {
   if (!filterName.value) return tableData.value;
   const keyword = filterName.value.toLowerCase();
-  return tableData.value.filter(row =>
-    row.name?.toLowerCase().includes(keyword) ||
-    row.title?.toLowerCase().includes(keyword)
+  return tableData.value.filter(
+    row => row.name?.toLowerCase().includes(keyword) || row.title?.toLowerCase().includes(keyword)
   );
 });
 
 // 隐藏相同项
 const handleHideSame = (checked: boolean) => {
   hideSame.value = checked;
-  const id = route.params.id as string || route.query.id as string;
+  const id = (route.params.id as string) || (route.query.id as string);
   if (id) {
     loadVersionConfig(id, checked ? 2 : 1);
   }
@@ -246,7 +122,9 @@ const printTable = () => {
     const newWin = window.open('', '', 'width=1200,height=800');
     if (newWin) {
       newWin.document.write('<html><head><title>打印</title>');
-      newWin.document.write('<style>table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:8px}</style>');
+      newWin.document.write(
+        '<style>table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:8px}</style>'
+      );
       newWin.document.write('</head><body>');
       newWin.document.write(grid.innerHTML);
       newWin.document.write('</body></html>');
@@ -260,10 +138,12 @@ const printTable = () => {
 const exportTable = () => {
   const headers = ['模块', '功能项', ...versionColumns.value.map(c => c.title)];
   const rows = filteredTableData.value.map(row => [
-    row.title, row.name, ...versionColumns.value.map(c => row[c.field] || '')
+    row.title,
+    row.name,
+    ...versionColumns.value.map(c => row[c.field] || '')
   ]);
   const csv = [headers, ...rows].map(r => r.join(',')).join('\n');
-  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv' });
+  const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -314,6 +194,162 @@ const mergeRowMethod = ({ row, rowIndex, column, visibleData }: any) => {
   }
 };
 </script>
+
+<template>
+  <div class="product-detail-container" :style="{ height: containerHeight + 'px' }">
+    <div class="product-main">
+      <!-- 产品标题 -->
+      <div v-if="productData.productName" class="product-header">
+        <h1 class="product-title">{{ productData.productName }}</h1>
+        <div v-if="productData.customerServiceId" class="product-actions">
+          <NAvatar :size="32" :src="userInfo.photo" />
+          <span class="customer-name">{{ userInfo.name }}</span>
+          <NTooltip trigger="hover">
+            <template #trigger>
+              <NIcon size="20" class="action-icon" aria-hidden="true"><PhonePortraitIcon /></NIcon>
+            </template>
+            {{ userInfo.phone }}
+          </NTooltip>
+          <NIcon size="20" class="action-icon" aria-hidden="true" @click="goToChat"><ChatboxIcon /></NIcon>
+        </div>
+      </div>
+
+      <!-- 产品轮播图 + 简介 -->
+      <div v-if="productData.introImages?.length || productData.des" class="product-introduce">
+        <div v-if="productData.introImages?.length" class="carousel-wrapper">
+          <NCarousel :interval="4000" autoplay show-arrow>
+            <div v-for="(img, idx) in productData.introImages" :key="idx" class="carousel-img">
+              <img :src="img" alt="" @click="previewImages = [img]" />
+            </div>
+            <template #arrow="{ prev, next }">
+              <div
+                class="custom-arrow"
+                role="button"
+                tabindex="0"
+                @click="prev"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <NIcon aria-hidden="true"><ChevronBackIcon /></NIcon>
+              </div>
+              <div
+                class="custom-arrow"
+                role="button"
+                tabindex="0"
+                @click="next"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <NIcon aria-hidden="true"><ChevronForwardIcon /></NIcon>
+              </div>
+            </template>
+          </NCarousel>
+        </div>
+        <div v-if="productData.des" class="product-desc" v-html="productData.des"></div>
+      </div>
+
+      <!-- 版本卡片 -->
+      <div v-if="versionList.length > 0" class="version-cards">
+        <div
+          v-for="(item, index) in versionList"
+          :key="index"
+          class="version-card"
+          :class="{ recommended: item.recommend }"
+        >
+          <div v-if="item.recommend" class="recommend-badge">推荐</div>
+          <div v-if="item.url" class="version-actions">
+            <NButton text @click="viewDetail(item.url)">
+              查看详情
+              <NIcon aria-hidden="true"><ArrowDownIcon /></NIcon>
+            </NButton>
+          </div>
+          <div class="version-name">{{ item.name }}</div>
+          <div class="version-comment">{{ item.comment }}</div>
+          <div v-if="item.referencePrice" class="version-price" :style="{ color: item.priceColor }">
+            <span class="price-symbol">¥</span>
+            <span class="price-value">{{ item.referencePrice }}</span>
+          </div>
+          <div class="version-buttons">
+            <NButton v-for="btn in item.btnList" :key="btn.name" style="width: 100%" @click="goToUrl(btn.url)">
+              {{ btn.name }}
+            </NButton>
+          </div>
+          <div v-if="item.copywriting" class="version-copywriting">{{ item.copywriting }}</div>
+          <div v-if="item.imgList?.length" class="version-images">
+            <img v-for="(img, idx) in item.imgList" :key="idx" :src="img" alt="" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 版本对比配置表 + 说明iframe -->
+      <NTabs v-if="productData.url || tableData.length > 0" type="line" class="detail-tabs">
+        <NTabPane v-if="tableData.length > 0" name="config" tab="配置对比表">
+          <div class="table-toolbar">
+            <NInput v-model:value="filterName" placeholder="搜索功能项..." clearable style="width: 260px" />
+            <NSpace>
+              <NCheckbox @update:checked="handleHideSame">隐藏相同项</NCheckbox>
+              <NButton @click="printTable">打印</NButton>
+              <NButton @click="exportTable">导出</NButton>
+            </NSpace>
+          </div>
+          <VxeTable
+            ref="xGridRef"
+            border
+            resizable
+            show-overflow
+            :data="filteredTableData"
+            :column-config="{ resizable: true }"
+            :scroll-y="{ enabled: false }"
+            :height="tableHeight"
+            :merge-cells="mergeCells"
+            :span-method="mergeRowMethod"
+          >
+            <VxeColumn field="title" title="模块" width="150" />
+            <VxeColumn field="name" title="功能项" width="200">
+              <template #default="{ row }">
+                <span v-html="row.name"></span>
+                <NTooltip v-if="row.tip" trigger="hover">
+                  <template #trigger>
+                    <NIcon size="14" aria-hidden="true"><InformationCircleIcon /></NIcon>
+                  </template>
+                  {{ row.tip }}
+                </NTooltip>
+              </template>
+            </VxeColumn>
+            <VxeColumn
+              v-for="col in versionColumns"
+              :key="col.field"
+              :field="col.field"
+              :title="col.title"
+              :width="col.width"
+            >
+              <template #default="{ row }">
+                <span v-if="row[col.field] === 'X'" style="color: #d03050; font-weight: 700; font-size: 18px">✗</span>
+                <span v-else-if="row[col.field] === '√'" style="color: #18a058; font-weight: 700; font-size: 18px">
+                  ✓
+                </span>
+                <span v-else>{{ row[col.field] }}</span>
+              </template>
+            </VxeColumn>
+          </VxeTable>
+        </NTabPane>
+        <NTabPane v-if="productData.url" name="intro" tab="说明介绍">
+          <iframe
+            :src="productData.url"
+            frameborder="0"
+            allowtransparency="true"
+            :style="{ height: iframeHeight + 'px', width: '100%', background: '#fff' }"
+          ></iframe>
+        </NTabPane>
+      </NTabs>
+    </div>
+
+    <!-- 图片预览 -->
+    <NModal v-model:show="previewVisible" preset="card" title="图片预览" style="width: 900px">
+      <img :src="previewImg" style="width: 100%; border-radius: 8px" alt="" />
+    </NModal>
+  </div>
+</template>
 
 <style scoped>
 .product-detail-container {
@@ -433,7 +469,13 @@ const mergeRowMethod = ({ row, rowIndex, column, visibleData }: any) => {
   text-align: center;
   position: relative;
   border: 1px solid #f0f0f0;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .version-card:hover {

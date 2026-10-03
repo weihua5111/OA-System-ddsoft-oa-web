@@ -1,97 +1,7 @@
-<template>
-  <div class="version-history">
-    <div class="timeline">
-      <div
-        v-for="(version, index) in versions"
-        :key="version.id"
-        class="timeline-item"
-        :class="{ 'latest': index === 0 }"
-      >
-        <div class="timeline-marker">
-          <div class="marker-dot" :class="{ 'latest-dot': index === 0 }" />
-          <div class="marker-line" v-if="index < versions.length - 1" />
-        </div>
-
-        <div class="timeline-content">
-          <div class="version-header">
-            <div class="version-info">
-              <n-tag :bordered="false" size="small" :type="index === 0 ? 'success' : 'default'">
-                V{{ version.version }}
-              </n-tag>
-              <span class="version-time">{{ formatDate(version.createTime) }}</span>
-            </div>
-            <div class="version-actions" v-if="index > 0">
-              <n-popconfirm @positive-click="handleRollback(version)">
-                <template #trigger>
-                  <n-button size="small" type="warning" ghost>
-                    <template #icon>
-                      <n-icon aria-hidden="true"><NIcon aria-hidden="true"><RefreshOutline /></NIcon></n-icon>
-                    </template>
-                    回滚
-                  </n-button>
-                </template>
-                <template #default>
-                  <div style="max-width: 280px">
-                    <p style="margin: 0 0 8px; font-weight: 600;">确定要回滚到此版本吗？</p>
-                    <p style="margin: 0; font-size: 12px; color: #999;">
-                      此操作将把词条恢复到 V{{ version.version }} 版本，当前版本（V{{ versions[0].version }}）将被保存为历史版本。
-                    </p>
-                  </div>
-                </template>
-              </n-popconfirm>
-            </div>
-            <n-tag v-else :bordered="false" size="small" type="success">当前版本</n-tag>
-          </div>
-
-          <div class="version-editor">
-            <n-avatar size="small" :src="version.editorAvatar" round>
-              {{ getAvatarText(version.editorName) }}
-            </n-avatar>
-            <span class="editor-name">{{ version.editorName }}</span>
-          </div>
-
-          <div class="version-summary">
-            <n-icon size="14" color="#666" aria-hidden="true"><NIcon aria-hidden="true"><DocumentTextOutline /></NIcon></n-icon>
-            <span>{{ version.changeContent || '无修改摘要' }}</span>
-          </div>
-
-          <div class="version-stats">
-            <span class="stat-item">
-              <n-icon size="12" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
-              {{ version.viewDiff > 0 ? '+' : '' }}{{ version.viewDiff }}
-            </span>
-            <span class="stat-item">
-              <n-icon size="12" aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
-              {{ version.additions }} 字
-            </span>
-            <span class="stat-item">
-              <n-icon size="12" aria-hidden="true"><NIcon aria-hidden="true"><RemoveOutline /></NIcon></n-icon>
-              {{ version.deletions }} 字
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="load-more" v-if="hasMore">
-      <n-button @click="handleLoadMore" :loading="loading">
-        加载更多历史
-      </n-button>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { ref } from 'vue';
-import { useMessage, useDialog, NIcon, NTag, NAvatar, NButton, NPopconfirm } from 'naive-ui';
-
-import {
-  RefreshOutline,
-  AddOutline,
-  RemoveOutline,
-  EyeOutline,
-  DocumentTextOutline
-} from '@vicons/ionicons5';;;
+import { NAvatar, NButton, NIcon, NPopconfirm, NTag, useDialog, useMessage } from 'naive-ui';
+import { AddOutline, DocumentTextOutline, EyeOutline, RefreshOutline, RemoveOutline } from '@vicons/ionicons5';
 
 interface WikiVersion {
   id: string | number;
@@ -238,6 +148,99 @@ if (versions.value.length === 0) {
 }
 </script>
 
+<template>
+  <div class="version-history">
+    <div class="timeline">
+      <div
+        v-for="(version, index) in versions"
+        :key="version.id"
+        class="timeline-item"
+        :class="{ latest: index === 0 }"
+      >
+        <div class="timeline-marker">
+          <div class="marker-dot" :class="{ 'latest-dot': index === 0 }" />
+          <div v-if="index < versions.length - 1" class="marker-line" />
+        </div>
+
+        <div class="timeline-content">
+          <div class="version-header">
+            <div class="version-info">
+              <NTag :bordered="false" size="small" :type="index === 0 ? 'success' : 'default'">
+                V{{ version.version }}
+              </NTag>
+              <span class="version-time">{{ formatDate(version.createTime) }}</span>
+            </div>
+            <div v-if="index > 0" class="version-actions">
+              <NPopconfirm @positive-click="handleRollback(version)">
+                <template #trigger>
+                  <NButton size="small" type="warning" ghost>
+                    <template #icon>
+                      <NIcon aria-hidden="true">
+                        <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
+                      </NIcon>
+                    </template>
+                    回滚
+                  </NButton>
+                </template>
+                <template #default>
+                  <div style="max-width: 280px">
+                    <p style="margin: 0 0 8px; font-weight: 600">确定要回滚到此版本吗？</p>
+                    <p style="margin: 0; font-size: 12px; color: #999">
+                      此操作将把词条恢复到 V{{ version.version }} 版本，当前版本（V{{
+                        versions[0].version
+                      }}）将被保存为历史版本。
+                    </p>
+                  </div>
+                </template>
+              </NPopconfirm>
+            </div>
+            <NTag v-else :bordered="false" size="small" type="success">当前版本</NTag>
+          </div>
+
+          <div class="version-editor">
+            <NAvatar size="small" :src="version.editorAvatar" round>
+              {{ getAvatarText(version.editorName) }}
+            </NAvatar>
+            <span class="editor-name">{{ version.editorName }}</span>
+          </div>
+
+          <div class="version-summary">
+            <NIcon size="14" color="#666" aria-hidden="true">
+              <NIcon aria-hidden="true"><DocumentTextOutline /></NIcon>
+            </NIcon>
+            <span>{{ version.changeContent || '无修改摘要' }}</span>
+          </div>
+
+          <div class="version-stats">
+            <span class="stat-item">
+              <NIcon size="12" aria-hidden="true">
+                <NIcon aria-hidden="true"><EyeOutline /></NIcon>
+              </NIcon>
+              {{ version.viewDiff > 0 ? '+' : '' }}{{ version.viewDiff }}
+            </span>
+            <span class="stat-item">
+              <NIcon size="12" aria-hidden="true">
+                <NIcon aria-hidden="true"><AddOutline /></NIcon>
+              </NIcon>
+              {{ version.additions }} 字
+            </span>
+            <span class="stat-item">
+              <NIcon size="12" aria-hidden="true">
+                <NIcon aria-hidden="true"><RemoveOutline /></NIcon>
+              </NIcon>
+              {{ version.deletions }} 字
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="hasMore" class="load-more">
+      <NButton :loading="loading" @click="handleLoadMore">加载更多历史</NButton>
+    </div>
+  </div>
+</template>
+
 <style scoped>
 .version-history {
   padding: 16px;
@@ -299,7 +302,13 @@ if (versions.value.length === 0) {
   border-radius: 12px;
   padding: 16px;
   border: 1px solid #eee;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .timeline-content:hover {

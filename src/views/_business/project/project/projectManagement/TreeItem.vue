@@ -5,7 +5,6 @@
  */
 import { computed } from 'vue';
 import { NTag } from 'naive-ui';
-
 import type { GanttTaskNode } from './types';
 
 const props = defineProps<{
@@ -88,7 +87,7 @@ function handleExpand() {
         :root="1"
         :nodes="model.children.length"
         :trees="model.children"
-        @handler-expand="(m) => emit('handlerExpand', m)"
+        @handler-expand="m => emit('handlerExpand', m)"
       />
     </div>
   </div>

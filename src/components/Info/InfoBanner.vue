@@ -7,6 +7,8 @@ import { useRouter } from 'vue-router';
 import type { InfoArticle } from '@/service/api/info/types';
 import { stripHtml } from '@/utils/info';
 
+const props = defineProps<Props>();
+
 defineOptions({ name: 'InfoBanner' });
 
 /** 组件入参 */
@@ -15,7 +17,6 @@ interface Props {
   list: InfoArticle[];
 }
 
-const props = defineProps<Props>();
 const router = useRouter();
 
 /** 跳转文章详情 */
@@ -31,26 +32,30 @@ function cardStyle(item: InfoArticle) {
 </script>
 
 <template>
-  <n-carousel v-if="list.length" autoplay :interval="5000" draggable class="info-banner">
+  <NCarousel v-if="list.length" autoplay :interval="5000" draggable class="info-banner">
     <div
       v-for="item in list"
       :key="item.id"
       class="banner-item"
       :style="cardStyle(item)"
+      role="button"
+      tabindex="0"
       @click="goDetail(item.id)"
-     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+      @keydown.enter.prevent="$event.currentTarget?.click()"
+      @keydown.space.prevent="$event.currentTarget?.click()"
+    >
       <div class="banner-mask" />
       <div class="banner-content">
         <div class="banner-badges">
-          <n-tag v-if="item.topFlag === '1'" type="warning" size="small" round>置顶</n-tag>
-          <n-tag v-if="item.eliteFlag === '1'" type="success" size="small" round>精华</n-tag>
-          <n-tag v-if="item.videoType" type="info" size="small" round>视频</n-tag>
+          <NTag v-if="item.topFlag === '1'" type="warning" size="small" round>置顶</NTag>
+          <NTag v-if="item.eliteFlag === '1'" type="success" size="small" round>精华</NTag>
+          <NTag v-if="item.videoType" type="info" size="small" round>视频</NTag>
         </div>
         <h2 class="banner-title">{{ item.articleTitle }}</h2>
         <p class="banner-summary">{{ stripHtml(item.articleContent, 80) }}</p>
       </div>
     </div>
-  </n-carousel>
+  </NCarousel>
 </template>
 
 <style scoped>

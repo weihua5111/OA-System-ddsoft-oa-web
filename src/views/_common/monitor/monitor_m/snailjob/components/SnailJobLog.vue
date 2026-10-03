@@ -1,17 +1,28 @@
-﻿<script setup lang="ts">
-import { ref, h, computed } from 'vue';
-import { NCard, NButton, NSpace, NTag, NDrawer, NDrawerContent, NDescriptions, NDescriptionsItem, NCode, NScrollbar, useMessage, useDialog } from 'naive-ui';
-import type { DataTableColumns, NTagType } from 'naive-ui';
-
-
+<script setup lang="ts">
+import { computed, h, ref } from 'vue';
 import {
-  fetchSnailJobLogList,
-  fetchDeleteSnailJobLog,
-  fetchCleanSnailJobLog,
-  fetchBatchDeleteSnailJobLog,
-  fetchSnailJobLogDetail,
+  NButton,
+  NCard,
+  NCode,
+  NDescriptions,
+  NDescriptionsItem,
+  NDrawer,
+  NDrawerContent,
+  NScrollbar,
+  NSpace,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, NTagType } from 'naive-ui';
+import {
   type SnailJobLog,
-  type SnailJobLogQuery
+  type SnailJobLogQuery,
+  fetchBatchDeleteSnailJobLog,
+  fetchCleanSnailJobLog,
+  fetchDeleteSnailJobLog,
+  fetchSnailJobLogDetail,
+  fetchSnailJobLogList
 } from '@/service/api/monitor/snailjob';
 import { EXECUTE_STATUS_MAP, EXECUTE_STATUS_SELECT } from '@/service/api/monitor/snailjob-types';
 import { useAppStore } from '@/store/modules/app';
@@ -21,11 +32,11 @@ import { defaultTransform, useNaivePaginatedTable } from '@/hooks/common/table';
 import { $t } from '@/locales';
 import ButtonIcon from '@/components/custom/button-icon.vue';
 
-defineOptions({ name: 'SnailJobLog' });
-
 const emit = defineEmits<{
   refresh: [];
 }>();
+
+defineOptions({ name: 'SnailJobLog' });
 
 const appStore = useAppStore();
 const message = useMessage();
@@ -40,147 +51,138 @@ const searchParams = ref<SnailJobLogQuery>({
   executeStatus: undefined
 });
 
-const {
-  columns,
-  columnChecks,
-  data,
-  getData,
-  getDataByPage,
-  loading,
-  mobilePagination,
-  scrollX,
-  checkedRowKeys
-} = useNaivePaginatedTable({
-  api: () => fetchSnailJobLogList(searchParams.value),
-  transform: response => defaultTransform(response),
-  onPaginationParamsChange: params => {
-    searchParams.value.pageNum = params.page;
-    searchParams.value.pageSize = params.pageSize;
-  },
-  columns: () => [
-    {
-      type: 'selection',
-      align: 'center',
-      width: 48
+const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagination, scrollX, checkedRowKeys } =
+  useNaivePaginatedTable({
+    api: () => fetchSnailJobLogList(searchParams.value),
+    transform: response => defaultTransform(response),
+    onPaginationParamsChange: params => {
+      searchParams.value.pageNum = params.page;
+      searchParams.value.pageSize = params.pageSize;
     },
-    {
-      type: 'index',
-      title: $t('common.index'),
-      align: 'center',
-      width: 64
-    },
-    {
-      title: '任务名称',
-      key: 'jobName',
-      align: 'center',
-      minWidth: 150,
-      ellipsis: { tooltip: true }
-    },
-    {
-      title: '任务组',
-      key: 'jobGroup',
-      align: 'center',
-      width: 120,
-      ellipsis: { tooltip: true }
-    },
-    {
-      title: '执行器类型',
-      key: 'executorType',
-      align: 'center',
-      width: 100,
-      ellipsis: { tooltip: true }
-    },
-    {
-      title: '任务类型',
-      key: 'taskType',
-      align: 'center',
-      width: 100,
-      ellipsis: { tooltip: true }
-    },
-    {
-      title: '执行状态',
-      key: 'executeStatus',
-      align: 'center',
-      width: 100,
-      render: (row: SnailJobLog) => {
-        const config = EXECUTE_STATUS_MAP[row.executeStatus as string] || {
-          label: row.executeStatus,
-          type: 'default'
-        };
-        return h(NTag, { type: config.type as NTagType, size: 'small' }, () => config.label);
-      }
-    },
-    {
-      title: '执行时间',
-      key: 'executeTime',
-      align: 'center',
-      width: 170,
-      ellipsis: { tooltip: true }
-    },
-    {
-      title: '执行耗时',
-      key: 'executeDuration',
-      align: 'center',
-      width: 110,
-      render: (row: SnailJobLog) => {
-        const duration = row.executeDuration || 0;
-        const color = duration > 5000 ? 'error' : duration > 2000 ? 'warning' : 'success';
-        return h(NTag, { type: color, size: 'small' }, () => `${duration}ms`);
-      }
-    },
-    {
-      title: '失败原因',
-      key: 'failReason',
-      align: 'center',
-      minWidth: 150,
-      ellipsis: { tooltip: true },
-      render: (row: SnailJobLog) => {
-        if (row.executeStatus === '1' || row.executeStatus === '2') {
-          return h(
-            'span',
-            { class: 'text-error cursor-pointer' },
-            {
-              default: () => row.failReason || '查看详情'
-            }
-          );
+    columns: () => [
+      {
+        type: 'selection',
+        align: 'center',
+        width: 48
+      },
+      {
+        type: 'index',
+        title: $t('common.index'),
+        align: 'center',
+        width: 64
+      },
+      {
+        title: '任务名称',
+        key: 'jobName',
+        align: 'center',
+        minWidth: 150,
+        ellipsis: { tooltip: true }
+      },
+      {
+        title: '任务组',
+        key: 'jobGroup',
+        align: 'center',
+        width: 120,
+        ellipsis: { tooltip: true }
+      },
+      {
+        title: '执行器类型',
+        key: 'executorType',
+        align: 'center',
+        width: 100,
+        ellipsis: { tooltip: true }
+      },
+      {
+        title: '任务类型',
+        key: 'taskType',
+        align: 'center',
+        width: 100,
+        ellipsis: { tooltip: true }
+      },
+      {
+        title: '执行状态',
+        key: 'executeStatus',
+        align: 'center',
+        width: 100,
+        render: (row: SnailJobLog) => {
+          const config = EXECUTE_STATUS_MAP[row.executeStatus as string] || {
+            label: row.executeStatus,
+            type: 'default'
+          };
+          return h(NTag, { type: config.type as NTagType, size: 'small' }, () => config.label);
         }
-        return h('span', { class: 'text-gray-4' }, () => '-');
-      }
-    },
-    {
-      title: '操作',
-      key: 'operate',
-      align: 'center',
-      width: 100,
-      render: (row: SnailJobLog) => {
-        const btns = [];
-        if (hasAuth('snailjob:log:query')) {
-          btns.push(
-            h(ButtonIcon, {
-              type: 'primary',
-              text: true,
-              icon: 'material-symbols:visibility-outline',
-              tooltipContent: '查看详情',
-              onClick: () => viewLogDetail(row.logId!)
-            })
-          );
+      },
+      {
+        title: '执行时间',
+        key: 'executeTime',
+        align: 'center',
+        width: 170,
+        ellipsis: { tooltip: true }
+      },
+      {
+        title: '执行耗时',
+        key: 'executeDuration',
+        align: 'center',
+        width: 110,
+        render: (row: SnailJobLog) => {
+          const duration = row.executeDuration || 0;
+          const color = duration > 5000 ? 'error' : duration > 2000 ? 'warning' : 'success';
+          return h(NTag, { type: color, size: 'small' }, () => `${duration}ms`);
         }
-        if (hasAuth('snailjob:log:remove')) {
-          btns.push(
-            h(ButtonIcon, {
-              type: 'error',
-              text: true,
-              icon: 'material-symbols:delete-outline-rounded',
-              tooltipContent: $t('common.delete'),
-              onClick: () => handleDelete(row.logId!)
-            })
-          );
+      },
+      {
+        title: '失败原因',
+        key: 'failReason',
+        align: 'center',
+        minWidth: 150,
+        ellipsis: { tooltip: true },
+        render: (row: SnailJobLog) => {
+          if (row.executeStatus === '1' || row.executeStatus === '2') {
+            return h(
+              'span',
+              { class: 'text-error cursor-pointer' },
+              {
+                default: () => row.failReason || '查看详情'
+              }
+            );
+          }
+          return h('span', { class: 'text-gray-4' }, () => '-');
         }
-        return h(NSpace, { align: 'center', size: 'small' }, () => btns);
+      },
+      {
+        title: '操作',
+        key: 'operate',
+        align: 'center',
+        width: 100,
+        render: (row: SnailJobLog) => {
+          const btns = [];
+          if (hasAuth('snailjob:log:query')) {
+            btns.push(
+              h(ButtonIcon, {
+                type: 'primary',
+                text: true,
+                icon: 'material-symbols:visibility-outline',
+                tooltipContent: '查看详情',
+                onClick: () => viewLogDetail(row.logId!)
+              })
+            );
+          }
+          if (hasAuth('snailjob:log:remove')) {
+            btns.push(
+              h(ButtonIcon, {
+                type: 'error',
+                text: true,
+                icon: 'material-symbols:delete-outline-rounded',
+                tooltipContent: $t('common.delete'),
+                onClick: () => handleDelete(row.logId!)
+              })
+            );
+          }
+          return h(NSpace, { align: 'center', size: 'small' }, () => btns);
+        }
       }
-    }
-  ]
-});
+    ]
+  });
 
 const detailVisible = ref(false);
 const logDetail = ref<SnailJobLog | null>(null);
@@ -285,11 +287,11 @@ function handleExport() {
         <NFormItem>
           <NSpace>
             <NButton type="primary" @click="handleSearch">
-              <icon class="mr-4px" icon="material-symbols:search" />
+              <Icon class="mr-4px" icon="material-symbols:search" />
               {{ $t('common.search') }}
             </NButton>
             <NButton @click="handleReset">
-              <icon class="mr-4px" icon="material-symbols:refresh" />
+              <Icon class="mr-4px" icon="material-symbols:refresh" />
               {{ $t('common.reset') }}
             </NButton>
           </NSpace>
@@ -312,14 +314,8 @@ function handleExport() {
           @refresh="getData"
         >
           <template #prefix>
-            <NButton
-              v-if="hasAuth('snailjob:log:clean')"
-              type="error"
-              ghost
-              size="small"
-              @click="handleCleanAll"
-            >
-              <icon class="mr-4px" icon="material-symbols:delete-sweep-outline" />
+            <NButton v-if="hasAuth('snailjob:log:clean')" type="error" ghost size="small" @click="handleCleanAll">
+              <Icon class="mr-4px" icon="material-symbols:delete-sweep-outline" />
               清空日志
             </NButton>
           </template>
@@ -362,9 +358,7 @@ function handleExport() {
             <NDescriptionsItem label="执行时间">
               {{ logDetail.executeTime }}
             </NDescriptionsItem>
-            <NDescriptionsItem label="执行耗时">
-              {{ logDetail.executeDuration }}ms
-            </NDescriptionsItem>
+            <NDescriptionsItem label="执行耗时">{{ logDetail.executeDuration }}ms</NDescriptionsItem>
             <NDescriptionsItem label="服务器地址">
               {{ logDetail.machineAddress || '-' }}
             </NDescriptionsItem>

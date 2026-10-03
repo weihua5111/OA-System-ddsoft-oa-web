@@ -2,15 +2,14 @@
 /**
  * 新建网格弹窗组件
  * 用于选择要添加的组件
- * 
+ *
  * 功能说明：
  * 1. 组件选择列表展示
  * 2. 分组筛选
  * 3. 搜索功能
  */
-import { ref, computed, watch } from 'vue';
-import { NModal, NCard, NButton, NInput, NSelect, NGrid, NGi, NTag, NIcon, NSpace, NEmpty } from 'naive-ui';
-
+import { computed, ref, watch } from 'vue';
+import { NButton, NCard, NEmpty, NGi, NGrid, NIcon, NInput, NModal, NSelect, NSpace, NTag } from 'naive-ui';
 import type { GridComponentOption } from '../types';
 
 interface Props {
@@ -40,31 +39,29 @@ const groupOptions = computed(() => {
   props.components.forEach(c => {
     if (c.group) groups.add(c.group);
   });
-  return [
-    { label: '全部', value: 'all' },
-    ...Array.from(groups).map(g => ({ label: g, value: g }))
-  ];
+  return [{ label: '全部', value: 'all' }, ...Array.from(groups).map(g => ({ label: g, value: g }))];
 });
 
 /** 过滤后的组件列表 */
 const filteredComponents = computed(() => {
   let result = props.components;
-  
+
   // 按分组过滤
   if (selectedGroup.value && selectedGroup.value !== 'all') {
     result = result.filter(c => c.group === selectedGroup.value);
   }
-  
+
   // 按关键词搜索
   if (searchKeyword.value) {
     const keyword = searchKeyword.value.toLowerCase();
-    result = result.filter(c => 
-      c.label.toLowerCase().includes(keyword) ||
-      c.value.toLowerCase().includes(keyword) ||
-      c.description?.toLowerCase().includes(keyword)
+    result = result.filter(
+      c =>
+        c.label.toLowerCase().includes(keyword) ||
+        c.value.toLowerCase().includes(keyword) ||
+        c.description?.toLowerCase().includes(keyword)
     );
   }
-  
+
   return result;
 });
 
@@ -72,7 +69,7 @@ const filteredComponents = computed(() => {
 const confirmDisabled = computed(() => !selectedComponent.value);
 
 /** 组件选项（用于选择器） */
-const componentOptions = computed(() => 
+const componentOptions = computed(() =>
   filteredComponents.value.map(c => ({
     label: c.label,
     value: c.value,
@@ -117,21 +114,24 @@ function selectComponent(component: GridComponentOption) {
     :show="visible"
     preset="card"
     title="添加组件"
-    style="width: 600px; max-width: 90vw;"
+    style="width: 600px; max-width: 90vw"
     :mask-closable="false"
     @update:show="handleUpdateVisible"
   >
     <div class="add-grid-modal">
       <!-- 搜索和筛选 -->
       <div class="filter-bar">
-        <NInput
-          v-model:value="searchKeyword"
-          placeholder="搜索组件..."
-          clearable
-          style="flex: 1;"
-        >
+        <NInput v-model:value="searchKeyword" placeholder="搜索组件..." clearable style="flex: 1">
           <template #prefix>
-            <NIcon aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="16" height="16"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd" /></svg></NIcon>
+            <NIcon aria-hidden="true">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="16" height="16">
+                <path
+                  fill-rule="evenodd"
+                  d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
+                  clip-rule="evenodd"
+                />
+              </svg>
+            </NIcon>
           </template>
         </NInput>
         <NSelect
@@ -139,19 +139,23 @@ function selectComponent(component: GridComponentOption) {
           :options="groupOptions"
           placeholder="分组筛选"
           clearable
-          style="width: 150px;"
+          style="width: 150px"
         />
       </div>
 
       <!-- 组件列表 -->
       <div class="component-list">
-        <NGrid :cols="3" :x-gap="12" :y-gap="12" v-if="filteredComponents.length > 0">
+        <NGrid v-if="filteredComponents.length > 0" :cols="3" :x-gap="12" :y-gap="12">
           <NGi v-for="component in filteredComponents" :key="component.value">
-            <div 
+            <div
               class="component-card"
               :class="{ 'is-selected': selectedComponent === component.value }"
+              role="button"
+              tabindex="0"
               @click="selectComponent(component)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="component-icon">
                 <NTag size="small" :bordered="false">
                   {{ component.label.charAt(0) }}
@@ -169,7 +173,7 @@ function selectComponent(component: GridComponentOption) {
             </div>
           </NGi>
         </NGrid>
-        
+
         <NEmpty v-else description="未找到匹配的组件" />
       </div>
 
@@ -182,13 +186,7 @@ function selectComponent(component: GridComponentOption) {
     <template #footer>
       <NSpace justify="end">
         <NButton @click="handleCancel">取消</NButton>
-        <NButton 
-          type="primary" 
-          :disabled="confirmDisabled"
-          @click="handleOk"
-        >
-          添加
-        </NButton>
+        <NButton type="primary" :disabled="confirmDisabled" @click="handleOk">添加</NButton>
       </NSpace>
     </template>
   </NModal>
@@ -222,7 +220,13 @@ function selectComponent(component: GridComponentOption) {
   border: 2px solid transparent;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .component-card:hover {

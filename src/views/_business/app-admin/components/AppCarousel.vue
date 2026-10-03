@@ -1,7 +1,32 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue';
-import { NCarousel, NCard, NAvatar, NBadge, NSpace, NIcon } from 'naive-ui';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { NAvatar, NBadge, NCard, NCarousel, NIcon, NSpace } from 'naive-ui';
 
+const props = withDefaults(
+  defineProps<{
+    /** 应用列表 */
+    list: AppItem[];
+    /** 每页显示数量 */
+    perPage?: number;
+    /** 是否显示箭头 */
+    arrows?: boolean;
+    /** 是否自动播放 */
+    autoplay?: boolean;
+    /** 卡片宽度 */
+    cardWidth?: string;
+  }>(),
+  {
+    list: () => [],
+    perPage: 7,
+    arrows: true,
+    autoplay: false,
+    cardWidth: '345px'
+  }
+);
+
+const emit = defineEmits<{
+  (e: 'appClick', app: AppItem): void;
+}>();
 
 defineOptions({
   name: 'AppCarousel'
@@ -16,29 +41,6 @@ interface AppItem {
   num?: number;
   [key: string]: any;
 }
-
-const props = withDefaults(defineProps<{
-  /** 应用列表 */
-  list: AppItem[];
-  /** 每页显示数量 */
-  perPage?: number;
-  /** 是否显示箭头 */
-  arrows?: boolean;
-  /** 是否自动播放 */
-  autoplay?: boolean;
-  /** 卡片宽度 */
-  cardWidth?: string;
-}>(), {
-  list: () => [],
-  perPage: 7,
-  arrows: true,
-  autoplay: false,
-  cardWidth: '345px'
-});
-
-const emit = defineEmits<{
-  (e: 'appClick', app: AppItem): void;
-}>();
 
 // 每页显示数量，根据屏幕宽度动态计算
 const itemsPerPage = ref(props.perPage);
@@ -96,23 +98,23 @@ onUnmounted(() => {
       :arrows="arrows"
       :autoplay="autoplay"
       :interval="3000"
-      :dot-placement="'bottom'"
+      dot-placement="bottom"
       :show-arrow="arrows"
-      :transition-name="'slide-left'"
+      transition-name="slide-left"
       :transition-props="{ name: 'carousel' }"
     >
-      <div
-        v-for="(page, pageIndex) in pages"
-        :key="pageIndex"
-        class="carousel-page"
-      >
+      <div v-for="(page, pageIndex) in pages" :key="pageIndex" class="carousel-page">
         <div
           v-for="app in page"
           :key="app.id"
           class="app-item"
           :style="{ width: cardWidth }"
+          role="button"
+          tabindex="0"
           @click="handleAppClick(app)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <NCard
             :bordered="true"
             hoverable
@@ -122,12 +124,7 @@ onUnmounted(() => {
             <div class="app-content">
               <div class="app-left">
                 <NBadge :value="app.num || 0" :max="99">
-                  <NAvatar
-                    :size="54"
-                    :src="app.webIcon"
-                    shape="square"
-                    fallback-src="https://placeholder.com/54"
-                  />
+                  <NAvatar :size="54" :src="app.webIcon" shape="square" fallback-src="https://placeholder.com/54" />
                 </NBadge>
               </div>
               <div class="app-right">
@@ -167,7 +164,13 @@ onUnmounted(() => {
 
 .app-card {
   border-radius: 12px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .app-card:hover {
@@ -249,7 +252,13 @@ onUnmounted(() => {
   height: 8px;
   border-radius: 50%;
   background: #c8deff;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 :deep(.n-carousel__dot--active) {

@@ -1,4 +1,4 @@
-﻿import type { RouteLocationNormalizedLoaded, RouteRecordRaw, _RouteRecordBase } from 'vue-router';
+import type { RouteLocationNormalizedLoaded, RouteRecordRaw, _RouteRecordBase } from 'vue-router';
 import type { ElegantConstRoute, LastLevelRouteKey, RouteKey, RouteMap } from '@elegant-router/types';
 import { useSvgIcon } from '@/hooks/common/icon';
 import { $t } from '@/locales';
@@ -395,7 +395,9 @@ export function transformMenuToSearchMenus(menus: App.Global.Menu[], treeMap: Ap
  * - 动态菜单场景下，根路由 / 重定向到后端返回的第一个菜单项，
  *   不再依赖前端硬编码的 VITE_ROUTE_HOME 环境变量。
  */
-export function findFirstLeafMenu(menus: App.Global.Menu[]): { routeKey: RouteKey; routePath: RouteMap[RouteKey] } | undefined {
+export function findFirstLeafMenu(
+  menus: App.Global.Menu[]
+): { routeKey: RouteKey; routePath: RouteMap[RouteKey] } | undefined {
   if (!menus?.length) return undefined;
 
   // 队列辅助：按树序（父 → 子，同级按数组顺序）遍历
@@ -456,7 +458,7 @@ export function findFirstLeafMenuNode(
     const leafHref = (leaf._node as any)?.href;
     return {
       routeName: leaf.routeName || leaf.routePath || leafHref || leaf.key,
-      routePath: leaf.routePath || (leafHref ? leafHref : undefined)
+      routePath: leaf.routePath || leafHref || undefined
     };
   }
 

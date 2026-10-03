@@ -2,8 +2,8 @@
  * JsonPreview JSON预览组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
 import JsonPreview from '@/components/custom/json-preview.vue';
 
 vi.mock('highlight.js/lib/core', () => ({

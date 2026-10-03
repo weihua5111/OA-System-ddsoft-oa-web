@@ -2,37 +2,36 @@
  * 工作流表单 API 测试
  * @description 测试 workflow/form.ts 中的所有 API 方法
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  getFormList,
-  getFormDetail,
-  getFormJson,
-  saveForm,
-  saveFormNewVersion,
+  activateProcess,
+  cancelProcess,
+  checkFormCode,
   deleteForm,
   deployForm,
-  getFormVersions,
+  exportFormJson,
+  getCategoryList,
   getDeployedFormList,
   getFormCodes,
-  checkFormCode,
-  exportFormJson,
+  getFormDetail,
+  getFormJson,
+  getFormList,
+  getFormVersions,
+  getMyProcessList,
+  getProcessDetail,
+  getProcessInstance,
+  getProcessList,
+  getProcessTrace,
+  getProcessXml,
+  getStartForm,
   importForm,
   previewForm,
-  getCategoryList,
-  getProcessList,
-  getProcessDetail,
-  getProcessXml,
-  suspendProcess,
-  activateProcess,
-  getMyProcessList,
+  saveForm,
+  saveFormNewVersion,
   startProcess,
-  getProcessInstance,
-  cancelProcess,
-  getProcessTrace,
-  getStartForm,
+  suspendProcess
 } from '@/service/api/workflow/form';
 
 const BASE_URL = '/api';
@@ -50,9 +49,9 @@ describe('getFormList - 获取表单列表', () => {
     const mockData = {
       list: [
         { id: 1, name: '请假表单', code: 'leave' },
-        { id: 2, name: '报销表单', code: 'expense' },
+        { id: 2, name: '报销表单', code: 'expense' }
       ],
-      total: 2,
+      total: 2
     };
     mock.onGet(`${BASE_URL}/flow/form/list`).reply(200, mockData);
 
@@ -102,7 +101,7 @@ describe('saveForm - 保存表单', () => {
     const result = await saveForm({
       name: '新表单',
       code: 'new-form',
-      json: '{}',
+      json: '{}'
     });
     expect(result.data).toBe(mockId);
   });
@@ -114,7 +113,7 @@ describe('saveForm - 保存表单', () => {
       id: 1,
       name: '更新表单',
       code: 'update-form',
-      json: '{}',
+      json: '{}'
     });
     expect(mock.history.post[0].data).toBeDefined();
   });
@@ -127,7 +126,7 @@ describe('saveFormNewVersion - 保存为新版本', () => {
     const result = await saveFormNewVersion({
       name: '表单v2',
       code: 'form-v2',
-      json: '{}',
+      json: '{}'
     });
     expect(result.data).toBe(2);
   });
@@ -153,7 +152,7 @@ describe('getFormVersions - 获取表单版本历史', () => {
   it('should return form versions', async () => {
     const mockData = [
       { id: 1, version: 1, isCurrent: false },
-      { id: 2, version: 2, isCurrent: true },
+      { id: 2, version: 2, isCurrent: true }
     ];
     mock.onGet(`${BASE_URL}/flow/form/1/versions`).reply(200, mockData);
 
@@ -176,7 +175,7 @@ describe('getFormCodes - 获取所有表单编码', () => {
   it('should return form codes', async () => {
     const mockData = [
       { code: 'leave', name: '请假' },
-      { code: 'expense', name: '报销' },
+      { code: 'expense', name: '报销' }
     ];
     mock.onGet(`${BASE_URL}/flow/form/codes`).reply(200, mockData);
 
@@ -208,7 +207,7 @@ describe('importForm - 导入表单', () => {
     const result = await importForm({
       name: '导入表单',
       code: 'import-form',
-      json: '{}',
+      json: '{}'
     });
     expect(result.data).toBe(10);
   });
@@ -237,7 +236,7 @@ describe('getCategoryList - 获取流程分类列表', () => {
   it('should return category list', async () => {
     const mockData = [
       { id: 1, name: '审批流程' },
-      { id: 2, name: '知会流程' },
+      { id: 2, name: '知会流程' }
     ];
     mock.onGet(`${BASE_URL}/flow/definition/category/list`).reply(200, mockData);
 
@@ -250,7 +249,7 @@ describe('getProcessList - 获取流程定义列表', () => {
   it('should return process list', async () => {
     const mockData = {
       list: [{ id: 'def-1', name: '请假流程' }],
-      total: 1,
+      total: 1
     };
     mock.onGet(`${BASE_URL}/flow/definition/list`).reply(200, mockData);
 
@@ -301,7 +300,7 @@ describe('getMyProcessList - 获取我的流程列表', () => {
   it('should return my process list', async () => {
     const mockData = {
       list: [{ id: 'inst-1', title: '我的流程' }],
-      total: 1,
+      total: 1
     };
     mock.onGet(`${BASE_URL}/flow/instance/my`).reply(200, mockData);
 
@@ -317,7 +316,7 @@ describe('startProcess - 启动流程', () => {
 
     const result = await startProcess({
       processKey: 'leave',
-      businessKey: 'biz-1',
+      businessKey: 'biz-1'
     });
     expect(result.data).toBe(mockData);
   });

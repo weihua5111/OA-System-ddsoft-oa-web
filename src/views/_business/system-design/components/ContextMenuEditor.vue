@@ -3,8 +3,22 @@
  * 右键菜单编辑器组件
  */
 import { computed, ref, watch } from 'vue';
-import { NButton, NCard, NEmpty, NForm, NFormItem, NGrid, NGridItem, NIcon, NInput, NInputNumber, NSelect, NSpace, NSwitch, NPopconfirm } from 'naive-ui';
-
+import {
+  NButton,
+  NCard,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGrid,
+  NGridItem,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSwitch
+} from 'naive-ui';
 
 interface MenuItem {
   id?: number;
@@ -158,11 +172,7 @@ function moveDown(index: number) {
       </div>
 
       <div v-else class="menu-list">
-        <div
-          v-for="(item, index) in menuItems"
-          :key="item.id"
-          class="menu-item"
-        >
+        <div v-for="(item, index) in menuItems" :key="item.id" class="menu-item">
           <div class="menu-item-info">
             <i :class="item.icon || 'material-symbols:menu'" class="menu-icon" />
             <div class="menu-item-text">
@@ -198,27 +208,17 @@ function moveDown(index: number) {
       <NGrid :cols="2" :x-gap="16" :y-gap="16">
         <NGridItem>
           <NFormItem label="名称" path="name" required>
-            <NInput
-              v-model:value="editingItem.name"
-              placeholder="请输入菜单名称"
-            />
+            <NInput v-model:value="editingItem.name" placeholder="请输入菜单名称" />
           </NFormItem>
         </NGridItem>
         <NGridItem>
           <NFormItem label="编码" path="code" required>
-            <NInput
-              v-model:value="editingItem.code"
-              placeholder="请输入菜单编码"
-            />
+            <NInput v-model:value="editingItem.code" placeholder="请输入菜单编码" />
           </NFormItem>
         </NGridItem>
         <NGridItem>
           <NFormItem label="图标" path="icon">
-            <NSelect
-              v-model:value="editingItem.icon"
-              :options="iconOptions"
-              placeholder="请选择图标"
-            >
+            <NSelect v-model:value="editingItem.icon" :options="iconOptions" placeholder="请选择图标">
               <template #option="{ option }">
                 <NSpace>
                   <i :class="option.icon" />
@@ -230,28 +230,17 @@ function moveDown(index: number) {
         </NGridItem>
         <NGridItem>
           <NFormItem label="操作类型" path="action">
-            <NSelect
-              v-model:value="editingItem.action"
-              :options="actionOptions"
-              placeholder="请选择操作类型"
-            />
+            <NSelect v-model:value="editingItem.action" :options="actionOptions" placeholder="请选择操作类型" />
           </NFormItem>
         </NGridItem>
         <NGridItem v-if="editingItem.action === 'link'">
           <NFormItem label="链接地址" path="url">
-            <NInput
-              v-model:value="editingItem.url"
-              placeholder="请输入链接地址"
-            />
+            <NInput v-model:value="editingItem.url" placeholder="请输入链接地址" />
           </NFormItem>
         </NGridItem>
         <NGridItem>
           <NFormItem label="排序号" path="orderNum">
-            <NInputNumber
-              v-model:value="editingItem.orderNum"
-              :min="1"
-              :max="999"
-            />
+            <NInputNumber v-model:value="editingItem.orderNum" :min="1" :max="999" />
           </NFormItem>
         </NGridItem>
       </NGrid>
@@ -287,7 +276,13 @@ function moveDown(index: number) {
       background: var(--n-color);
       border: 1px solid var(--n-border-color);
       border-radius: 6px;
-      transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+      transition:
+        transform 0.3s,
+        opacity 0.3s,
+        background-color 0.3s,
+        border-color 0.3s,
+        color 0.3s,
+        box-shadow 0.3s;
 
       &:hover {
         border-color: var(--primary-color);

@@ -1,112 +1,7 @@
-<template>
-  <n-modal
-    v-model:show="visible"
-    preset="card"
-    title="电子书详情"
-    style="width: 400px; max-width: 90%;"
-    :mask-closable="true"
-    @after-leave="handleAfterLeave"
-  >
-    <div class="ebook-detail" v-if="ebookData">
-      <!-- 封面 -->
-      <div class="detail-cover">
-        <img
-          v-if="ebookData.coverPath"
-          :src="'/api' + ebookData.coverPath"
-          :alt="ebookData.title"
-          class="cover-img"
-        />
-        <div v-else class="cover-placeholder">
-          <n-icon size="64" color="#ccc" aria-hidden="true">
-            <NIcon aria-hidden="true"><BookOutline /></NIcon>
-          </n-icon>
-        </div>
-      </div>
-
-      <!-- 基本信息 -->
-      <div class="detail-info">
-        <h3 class="detail-title">{{ ebookData.title }}</h3>
-        <p class="detail-subtitle" v-if="ebookData.subTitle">{{ ebookData.subTitle }}</p>
-        
-        <div class="detail-meta">
-          <n-tag v-if="ebookData.columnName" size="small" type="info">
-            {{ ebookData.columnName }}
-          </n-tag>
-          <n-tag v-if="ebookData.className" size="small" type="success">
-            {{ ebookData.className }}
-          </n-tag>
-        </div>
-
-        <!-- 内容简介 -->
-        <div class="detail-content" v-if="ebookData.content">
-          <h4>内容简介</h4>
-          <p>{{ ebookData.content }}</p>
-        </div>
-
-        <!-- 附件列表 -->
-        <div class="detail-files" v-if="ebookData.fileList && ebookData.fileList.length > 0">
-          <h4>附件列表</h4>
-          <div class="file-list">
-            <a
-              v-for="file in ebookData.fileList"
-              :key="file.id"
-              :href="'/api' + file.filePath"
-              target="_blank"
-              class="file-item"
-            >
-              <n-icon size="16" aria-hidden="true"><NIcon aria-hidden="true"><DocumentTextOutline /></NIcon></n-icon>
-              <span>{{ file.fileName }}</span>
-            </a>
-          </div>
-        </div>
-
-        <!-- 统计数据 -->
-        <div class="detail-stats">
-          <div class="stat-item">
-            <n-icon size="18" color="#666" aria-hidden="true">
-              <NIcon aria-hidden="true"><EyeOutline /></NIcon>
-            </n-icon>
-            <span>{{ ebookData.readCount || 0 }} 阅读</span>
-          </div>
-          <div class="stat-item">
-            <n-icon size="18" color="#666" aria-hidden="true">
-              <NIcon aria-hidden="true"><HeartOutline /></NIcon>
-            </n-icon>
-            <span>{{ ebookData.favoriteCount || 0 }} 收藏</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="loading-state" v-else>
-      <n-spin size="large" />
-      <p>加载中...</p>
-    </div>
-
-    <template #footer>
-      <div class="modal-footer">
-        <n-button @click="handleClose">关闭</n-button>
-        <n-button type="primary" @click="handleRead" :disabled="!ebookData">
-          <template #icon>
-            <n-icon aria-hidden="true"><NIcon aria-hidden="true"><BookOutline /></NIcon></n-icon>
-          </template>
-          在线阅读
-        </n-button>
-      </div>
-    </template>
-  </n-modal>
-</template>
-
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import { useMessage, NModal, NCard, NTag, NIcon, NButton, NSpin } from 'naive-ui';
-
-import {
-  EyeOutline,
-  DocumentTextOutline,
-  HeartOutline,
-  BookOutline
-} from '@vicons/ionicons5';;;
+import { NButton, NCard, NIcon, NModal, NSpin, NTag, useMessage } from 'naive-ui';
+import { BookOutline, DocumentTextOutline, EyeOutline, HeartOutline } from '@vicons/ionicons5';
 import type { EBook } from './api';
 import { fetchEBookDetail } from './api';
 
@@ -153,7 +48,8 @@ const generateMockDetail = (id: string | number): EBook => {
     columnName: '电子书',
     className: '前端电子书',
     coverPath: '',
-    content: '本书系统介绍了 Vue.js 3 的核心概念和高级用法，包括组合式 API、响应式原理、路由管理、状态管理等。通过大量实例，帮助读者快速掌握 Vue.js 3 开发技能。',
+    content:
+      '本书系统介绍了 Vue.js 3 的核心概念和高级用法，包括组合式 API、响应式原理、路由管理、状态管理等。通过大量实例，帮助读者快速掌握 Vue.js 3 开发技能。',
     readCount: 1234,
     favoriteCount: 56,
     createBy: { name: '张三' },
@@ -186,14 +82,115 @@ const handleRead = () => {
   }
 };
 
-watch(() => props.ebookId, (newId) => {
-  if (newId) {
-    show(newId);
+watch(
+  () => props.ebookId,
+  newId => {
+    if (newId) {
+      show(newId);
+    }
   }
-});
+);
 
 defineExpose({ show });
 </script>
+
+<template>
+  <NModal
+    v-model:show="visible"
+    preset="card"
+    title="电子书详情"
+    style="width: 400px; max-width: 90%"
+    :mask-closable="true"
+    @after-leave="handleAfterLeave"
+  >
+    <div v-if="ebookData" class="ebook-detail">
+      <!-- 封面 -->
+      <div class="detail-cover">
+        <img v-if="ebookData.coverPath" :src="'/api' + ebookData.coverPath" :alt="ebookData.title" class="cover-img" />
+        <div v-else class="cover-placeholder">
+          <NIcon size="64" color="#ccc" aria-hidden="true">
+            <NIcon aria-hidden="true"><BookOutline /></NIcon>
+          </NIcon>
+        </div>
+      </div>
+
+      <!-- 基本信息 -->
+      <div class="detail-info">
+        <h3 class="detail-title">{{ ebookData.title }}</h3>
+        <p v-if="ebookData.subTitle" class="detail-subtitle">{{ ebookData.subTitle }}</p>
+
+        <div class="detail-meta">
+          <NTag v-if="ebookData.columnName" size="small" type="info">
+            {{ ebookData.columnName }}
+          </NTag>
+          <NTag v-if="ebookData.className" size="small" type="success">
+            {{ ebookData.className }}
+          </NTag>
+        </div>
+
+        <!-- 内容简介 -->
+        <div v-if="ebookData.content" class="detail-content">
+          <h4>内容简介</h4>
+          <p>{{ ebookData.content }}</p>
+        </div>
+
+        <!-- 附件列表 -->
+        <div v-if="ebookData.fileList && ebookData.fileList.length > 0" class="detail-files">
+          <h4>附件列表</h4>
+          <div class="file-list">
+            <a
+              v-for="file in ebookData.fileList"
+              :key="file.id"
+              :href="'/api' + file.filePath"
+              target="_blank"
+              class="file-item"
+            >
+              <NIcon size="16" aria-hidden="true">
+                <NIcon aria-hidden="true"><DocumentTextOutline /></NIcon>
+              </NIcon>
+              <span>{{ file.fileName }}</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- 统计数据 -->
+        <div class="detail-stats">
+          <div class="stat-item">
+            <NIcon size="18" color="#666" aria-hidden="true">
+              <NIcon aria-hidden="true"><EyeOutline /></NIcon>
+            </NIcon>
+            <span>{{ ebookData.readCount || 0 }} 阅读</span>
+          </div>
+          <div class="stat-item">
+            <NIcon size="18" color="#666" aria-hidden="true">
+              <NIcon aria-hidden="true"><HeartOutline /></NIcon>
+            </NIcon>
+            <span>{{ ebookData.favoriteCount || 0 }} 收藏</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div v-else class="loading-state">
+      <NSpin size="large" />
+      <p>加载中...</p>
+    </div>
+
+    <template #footer>
+      <div class="modal-footer">
+        <NButton @click="handleClose">关闭</NButton>
+        <NButton type="primary" :disabled="!ebookData" @click="handleRead">
+          <template #icon>
+            <NIcon aria-hidden="true">
+              <NIcon aria-hidden="true"><BookOutline /></NIcon>
+            </NIcon>
+          </template>
+          在线阅读
+        </NButton>
+      </div>
+    </template>
+  </NModal>
+</template>
 
 <style scoped>
 .ebook-detail {

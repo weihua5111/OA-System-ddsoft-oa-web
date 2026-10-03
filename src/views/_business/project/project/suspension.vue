@@ -2,13 +2,12 @@
 /**
  * 悬浮菜单视图
  * j前端参考: suspension.vue
- * 
+ *
  * 功能说明：
  * 1. 悬浮菜单组件
  */
-import { ref, onMounted } from 'vue';
-import { NButton, NIcon, NGrid, NGi, NPopover, useMessage } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NButton, NGi, NGrid, NIcon, NPopover, useMessage } from 'naive-ui';
 
 const message = useMessage();
 const showMenu = ref(false);
@@ -20,7 +19,7 @@ const menuItems = [
   { id: '4', name: '设置', icon: SettingsOutline, path: '/settings' }
 ];
 
-function handleMenuClick(item: typeof menuItems[0]) {
+function handleMenuClick(item: (typeof menuItems)[0]) {
   message.info(`导航到: ${item.name}`);
   showMenu.value = false;
 }
@@ -28,11 +27,7 @@ function handleMenuClick(item: typeof menuItems[0]) {
 
 <template>
   <div class="suspension-view">
-    <NPopover
-      v-model:show="showMenu"
-      trigger="click"
-      placement="left"
-    >
+    <NPopover v-model:show="showMenu" trigger="click" placement="left">
       <template #trigger>
         <NButton type="primary" circle size="large" class="suspension-btn">
           <template #icon>
@@ -42,12 +37,16 @@ function handleMenuClick(item: typeof menuItems[0]) {
       </template>
 
       <div class="suspension-menu">
-        <div 
-          v-for="item in menuItems" 
+        <div
+          v-for="item in menuItems"
           :key="item.id"
           class="menu-item"
+          role="button"
+          tabindex="0"
           @click="handleMenuClick(item)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <NIcon :component="item.icon" :size="20" aria-hidden="true" />
           <span>{{ item.name }}</span>
         </div>

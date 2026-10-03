@@ -1,4 +1,4 @@
-﻿import { request } from '@/service/request';
+import { request } from '@/service/request';
 
 /** 获取菜单列表 */
 export function fetchGetMenuList(params?: Api.System.MenuSearchParams, signal?: AbortSignal) {

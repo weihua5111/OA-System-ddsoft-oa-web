@@ -1,263 +1,47 @@
-<template>
-  <div class="answer-home-container">
-    <!-- Banner轮播 -->
-    <div class="banner-section">
-      <n-carousel :interval="4000" autoplay show-arrow>
-        <div class="banner-item" v-for="(banner, index) in bannerList" :key="index">
-          <img :src="banner.image" :alt="banner.title" />
-          <div class="banner-content">
-            <h2>{{ banner.title }}</h2>
-            <p>{{ banner.subtitle }}</p>
-          </div>
-        </div>
-      </n-carousel>
-    </div>
-
-    <!-- 搜索区域 -->
-    <div class="search-section">
-      <n-card class="search-card" :bordered="false">
-        <n-input-group>
-          <n-input
-            v-model:value="searchKeyword"
-            placeholder="搜索问题、关键词..."
-            clearable
-            @keyup.enter="handleSearch"
-          />
-          <n-button type="primary" @click="handleSearch">
-            <template #icon>
-              <n-icon aria-hidden="true"><NIcon aria-hidden="true"><SearchOutline /></NIcon></n-icon>
-            </template>
-            搜索
-          </n-button>
-        </n-input-group>
-      </n-card>
-    </div>
-
-    <!-- 分类标签 -->
-    <div class="category-section">
-      <n-card class="category-card" :bordered="false">
-        <div class="category-tabs">
-          <div
-            v-for="(cat, index) in categoryList"
-            :key="index"
-            :class="['category-tab', { active: activeCategory === cat.value }]"
-            @click="handleCategoryChange(cat.value)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <n-icon size="24" :color="activeCategory === cat.value ? '#667eea' : '#666'" aria-hidden="true">
-              <component :is="cat.icon" />
-            </n-icon>
-            <span>{{ cat.label }}</span>
-          </div>
-        </div>
-      </n-card>
-    </div>
-
-    <!-- 主内容 -->
-    <div class="content-section">
-      <n-grid :cols="3" :x-gap="24" :y-gap="24">
-        <!-- 左侧列表 -->
-        <n-gi :span="2">
-          <!-- 排行榜 -->
-          <n-card class="ranking-card" :bordered="false">
-            <template #header>
-              <div class="card-header">
-                <n-icon size="20" color="#667eea" aria-hidden="true"><Icon icon="ion:-trophy-outline" aria-hidden="true" /></n-icon>
-                <span>问答排行榜</span>
-                <n-tabs
-                  v-model:value="rankingType"
-                  type="line"
-                  size="small"
-                  class="ranking-tabs"
-                  @update:value="handleRankingChange"
-                >
-                  <n-tab name="question" tab="问题榜" />
-                  <n-tab name="user" tab="达人榜" />
-                </n-tabs>
-              </div>
-            </template>
-            <Ranking
-              v-if="rankingType === 'question'"
-              :ranking-list="questionRanking"
-              :show-tabs="false"
-              :show-header="false"
-              :max-count="5"
-              @item-click="handleRankingItemClick"
-            />
-            <Ranking
-              v-else
-              :ranking-list="userRanking"
-              :show-tabs="false"
-              :show-header="false"
-              :max-count="5"
-              @item-click="handleRankingItemClick"
-            />
-          </n-card>
-
-          <!-- 问题列表 -->
-          <n-card class="list-card" :bordered="false">
-            <template #header>
-              <div class="list-header">
-                <span class="list-title">
-                  <n-icon size="20" color="#667eea" aria-hidden="true"><Icon icon="ion:-help-circle-outline" aria-hidden="true" /></n-icon>
-                  问题列表
-                </span>
-                <div class="sort-tabs">
-                  <span
-                    v-for="sort in sortOptions"
-                    :key="sort.value"
-                    :class="['sort-tab', { active: sortBy === sort.value }]"
-                    @click="handleSortChange(sort.value)"
-                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                    {{ sort.label }}
-                  </span>
-                </div>
-              </div>
-            </template>
-
-            <div class="question-list" v-loading="loading">
-              <n-empty v-if="!loading && questionList.length === 0" description="暂无问题" />
-
-              <div v-else class="question-grid">
-                <QuestionCard
-                  v-for="item in questionList"
-                  :key="item.id"
-                  :question="item"
-                  @click="goToDetail(item.id)"
-                />
-              </div>
-            </div>
-
-            <!-- 分页 -->
-            <div class="pagination" v-if="totalCount > 0">
-              <n-pagination
-                v-model:page="pageNo"
-                :page-count="totalPages"
-                :page-slot="7"
-                show-quick-jumper
-                @update:page="handlePageChange"
-              />
-            </div>
-          </n-card>
-        </n-gi>
-
-        <!-- 右侧边栏 -->
-        <n-gi :span="1">
-          <!-- 统计信息 -->
-          <n-card class="stat-card" :bordered="false">
-            <template #header>
-              <div class="card-header">
-                <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><BarChartOutline /></NIcon></n-icon>
-                <span>问答统计</span>
-              </div>
-            </template>
-            <div class="stat-grid">
-              <div class="stat-item">
-                <div class="stat-value">{{ formatNumber(stats.questionCount) }}</div>
-                <div class="stat-label">问题总数</div>
-              </div>
-              <div class="stat-item">
-                <div class="stat-value">{{ formatNumber(stats.answerCount) }}</div>
-                <div class="stat-label">回答总数</div>
-              </div>
-              <div class="stat-item">
-                <div class="stat-value">{{ formatNumber(stats.userCount) }}</div>
-                <div class="stat-label">参与用户</div>
-              </div>
-              <div class="stat-item">
-                <div class="stat-value">{{ formatNumber(stats.acceptedCount) }}</div>
-                <div class="stat-label">已采纳</div>
-              </div>
-            </div>
-          </n-card>
-
-          <!-- 标签云 -->
-          <n-card class="tag-card" :bordered="false">
-            <template #header>
-              <div class="card-header">
-                <n-icon size="20" color="#667eea" aria-hidden="true"><Icon icon="ion:-prism-outline" aria-hidden="true" /></n-icon>
-                <span>热门标签</span>
-              </div>
-            </template>
-            <TagCloud :tags="hotTags" @tag-click="handleTagSearch" />
-          </n-card>
-
-          <!-- 专家列表 -->
-          <n-card class="expert-card" :bordered="false">
-            <template #header>
-              <div class="card-header">
-                <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><StarOutline /></NIcon></n-icon>
-                <span>问答达人</span>
-              </div>
-            </template>
-            <ExpertList :experts="expertList" :max-count="5" compact />
-          </n-card>
-
-          <!-- 快速入口 -->
-          <n-card class="quick-card" :bordered="false">
-            <template #header>
-              <div class="card-header">
-                <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><RocketOutline /></NIcon></n-icon>
-                <span>快速入口</span>
-              </div>
-            </template>
-            <div class="quick-actions">
-              <n-button type="primary" block @click="goToPublish">
-                <template #icon>
-                  <n-icon aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
-                </template>
-                发布问题
-              </n-button>
-              <n-button block @click="goToMyQuestions">
-                <template #icon>
-                  <n-icon aria-hidden="true"><NIcon aria-hidden="true"><DocumentTextOutline /></NIcon></n-icon>
-                </template>
-                我的提问
-              </n-button>
-              <n-button block @click="goToMyAnswers">
-                <template #icon>
-                  <n-icon aria-hidden="true"><Icon icon="ion:-chatbox-ellipses-outline" aria-hidden="true" /></n-icon>
-                </template>
-                我的回答
-              </n-button>
-            </div>
-          </n-card>
-        </n-gi>
-      </n-grid>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { useMessage, NInput, NButton, NIcon, NGrid, NGi, NCard, NInputGroup, NTag, NAvatar, NPagination, NEmpty, NCarousel, NTabs, NTab, NModal } from 'naive-ui';
-
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NCarousel,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NModal,
+  NPagination,
+  NTab,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import {
   AddOutline,
-  SearchOutline,
+  BarChartOutline,
   DocumentTextOutline,
   RocketOutline,
-  BarChartOutline,
+  SearchOutline,
   StarOutline
-} from '@vicons/ionicons5';;;
+} from '@vicons/ionicons5';
+import type { AnswerHotTag, AnswerQuestion, AnswerRankingItem, AnswerStats } from '@/service/api/market';
+import {
+  AnswerExpert,
+  fetchAnswerExperts,
+  fetchAnswerHotTags,
+  fetchAnswerQuestionList,
+  fetchAnswerStats,
+  fetchQuestionRanking,
+  fetchUserRanking
+} from '@/service/api/market';
 import QuestionCard from './QuestionCard.vue';
 import PublishQuestion from './PublishQuestion.vue';
 import TagCloud from './TagCloud.vue';
 import ExpertList from './ExpertList.vue';
 import Ranking from './components/Ranking.vue';
-import {
-  fetchAnswerQuestionList,
-  fetchAnswerStats,
-  fetchAnswerHotTags,
-  fetchAnswerExperts,
-  fetchQuestionRanking,
-  fetchUserRanking,
-  AnswerQuestion,
-  AnswerRankingItem,
-  AnswerStats,
-  AnswerExpert,
-  AnswerHotTag
-} from '@/service/api/market';
 
 // 专家信息接口
 interface ExpertInfo {
@@ -519,12 +303,242 @@ const handlePublishSuccess = () => {
 };
 </script>
 
+<template>
+  <div class="answer-home-container">
+    <!-- Banner轮播 -->
+    <div class="banner-section">
+      <NCarousel :interval="4000" autoplay show-arrow>
+        <div v-for="(banner, index) in bannerList" :key="index" class="banner-item">
+          <img :src="banner.image" :alt="banner.title" />
+          <div class="banner-content">
+            <h2>{{ banner.title }}</h2>
+            <p>{{ banner.subtitle }}</p>
+          </div>
+        </div>
+      </NCarousel>
+    </div>
+
+    <!-- 搜索区域 -->
+    <div class="search-section">
+      <NCard class="search-card" :bordered="false">
+        <NInputGroup>
+          <NInput
+            v-model:value="searchKeyword"
+            placeholder="搜索问题、关键词..."
+            clearable
+            @keyup.enter="handleSearch"
+          />
+          <NButton type="primary" @click="handleSearch">
+            <template #icon>
+              <n-icon aria-hidden="true"><NIcon aria-hidden="true"><SearchOutline /></NIcon></n-icon>
+            </template>
+            搜索
+          </NButton>
+        </NInputGroup>
+      </NCard>
+    </div>
+
+    <!-- 分类标签 -->
+    <div class="category-section">
+      <NCard class="category-card" :bordered="false">
+        <div class="category-tabs">
+          <div
+            v-for="(cat, index) in categoryList"
+            :key="index"
+            class="category-tab"
+            :class="[{ active: activeCategory === cat.value }]"
+            role="button"
+           tabindex="0" @click="handleCategoryChange(cat.value)" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <NIcon size="24" :color="activeCategory === cat.value ? '#667eea' : '#666'" aria-hidden="true">
+              <component :is="cat.icon" />
+            </NIcon>
+            <span>{{ cat.label }}</span>
+          </div>
+        </div>
+      </NCard>
+    </div>
+
+    <!-- 主内容 -->
+    <div class="content-section">
+      <NGrid :cols="3" :x-gap="24" :y-gap="24">
+        <!-- 左侧列表 -->
+        <NGi :span="2">
+          <!-- 排行榜 -->
+          <NCard class="ranking-card" :bordered="false">
+            <template #header>
+              <div class="card-header">
+                <n-icon size="20" color="#667eea" aria-hidden="true"><Icon icon="ion:-trophy-outline" aria-hidden="true" /></n-icon>
+                <span>问答排行榜</span>
+                <n-tabs
+                  v-model:value="rankingType"
+                  type="line"
+                  size="small"
+                  class="ranking-tabs"
+                  @update:value="handleRankingChange"
+                >
+                  <n-tab name="question" tab="问题榜" />
+                  <n-tab name="user" tab="达人榜" />
+                </n-tabs>
+              </div>
+            </template>
+            <Ranking
+              v-if="rankingType === 'question'"
+              :ranking-list="questionRanking"
+              :show-tabs="false"
+              :show-header="false"
+              :max-count="5"
+              @item-click="handleRankingItemClick"
+            />
+            <Ranking
+              v-else
+              :ranking-list="userRanking"
+              :show-tabs="false"
+              :show-header="false"
+              :max-count="5"
+              @item-click="handleRankingItemClick"
+            />
+          </NCard>
+
+          <!-- 问题列表 -->
+          <NCard class="list-card" :bordered="false">
+            <template #header>
+              <div class="list-header">
+                <span class="list-title">
+                  <n-icon size="20" color="#667eea" aria-hidden="true"><Icon icon="ion:-help-circle-outline" aria-hidden="true" /></n-icon>
+                  问题列表
+                </span>
+                <div class="sort-tabs">
+                  <span
+                    v-for="sort in sortOptions"
+                    :key="sort.value"
+                    :class="['sort-tab', { active: sortBy === sort.value }]"
+                    @click="handleSortChange(sort.value)"
+                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                    {{ sort.label }}
+                  </span>
+                </div>
+              </div>
+            </template>
+
+            <div class="question-list" v-loading="loading">
+              <n-empty v-if="!loading && questionList.length === 0" description="暂无问题" />
+
+              <div v-else class="question-grid">
+                <QuestionCard
+                  v-for="item in questionList"
+                  :key="item.id"
+                  :question="item"
+                  @click="goToDetail(item.id)"
+                />
+              </div>
+            </div>
+
+            <!-- 分页 -->
+            <div class="pagination" v-if="totalCount > 0">
+              <n-pagination
+                v-model:page="pageNo"
+                :page-count="totalPages"
+                :page-slot="7"
+                show-quick-jumper
+                @update:page="handlePageChange"
+              />
+            </div>
+          </NCard>
+        </NGi>
+
+        <!-- 右侧边栏 -->
+        <NGi :span="1">
+          <!-- 统计信息 -->
+          <NCard class="stat-card" :bordered="false">
+            <template #header>
+              <div class="card-header">
+                <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><BarChartOutline /></NIcon></n-icon>
+                <span>问答统计</span>
+              </div>
+            </template>
+            <div class="stat-grid">
+              <div class="stat-item">
+                <div class="stat-value">{{ formatNumber(stats.questionCount) }}</div>
+                <div class="stat-label">问题总数</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-value">{{ formatNumber(stats.answerCount) }}</div>
+                <div class="stat-label">回答总数</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-value">{{ formatNumber(stats.userCount) }}</div>
+                <div class="stat-label">参与用户</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-value">{{ formatNumber(stats.acceptedCount) }}</div>
+                <div class="stat-label">已采纳</div>
+              </div>
+            </div>
+          </NCard>
+
+          <!-- 标签云 -->
+          <NCard class="tag-card" :bordered="false">
+            <template #header>
+              <div class="card-header">
+                <n-icon size="20" color="#667eea" aria-hidden="true"><Icon icon="ion:-prism-outline" aria-hidden="true" /></n-icon>
+                <span>热门标签</span>
+              </div>
+            </template>
+            <TagCloud :tags="hotTags" @tag-click="handleTagSearch" />
+          </NCard>
+
+          <!-- 专家列表 -->
+          <NCard class="expert-card" :bordered="false">
+            <template #header>
+              <div class="card-header">
+                <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><StarOutline /></NIcon></n-icon>
+                <span>问答达人</span>
+              </div>
+            </template>
+            <ExpertList :experts="expertList" :max-count="5" compact />
+          </NCard>
+
+          <!-- 快速入口 -->
+          <NCard class="quick-card" :bordered="false">
+            <template #header>
+              <div class="card-header">
+                <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><RocketOutline /></NIcon></n-icon>
+                <span>快速入口</span>
+              </div>
+            </template>
+            <div class="quick-actions">
+              <n-button type="primary" block @click="goToPublish">
+                <template #icon>
+                  <n-icon aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
+                </template>
+                发布问题
+              </n-button>
+              <n-button block @click="goToMyQuestions">
+                <template #icon>
+                  <n-icon aria-hidden="true"><NIcon aria-hidden="true"><DocumentTextOutline /></NIcon></n-icon>
+                </template>
+                我的提问
+              </n-button>
+              <n-button block @click="goToMyAnswers">
+                <template #icon>
+                  <n-icon aria-hidden="true"><Icon icon="ion:-chatbox-ellipses-outline" aria-hidden="true" /></n-icon>
+                </template>
+                我的回答
+              </n-button>
+            </div>
+          </NCard>
+        </NGi>
+      </NGrid>
+    </div>
+  </div>
+</template>
+
 <!-- 发布问题弹窗 -->
 <n-modal
   v-model:show="showPublishModal"
   preset="card"
   title="发布问题"
-  style="width: 900px; max-width: 95vw;"
+  style="width: 900px; max-width: 95vw"
   :mask-closable="false"
 >
   <PublishQuestion @success="handlePublishSuccess" />
@@ -606,7 +620,13 @@ const handlePublishSuccess = () => {
   padding: 12px 24px;
   border-radius: 12px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .category-tab span {
@@ -687,7 +707,13 @@ const handlePublishSuccess = () => {
   font-size: 13px;
   color: #666;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .sort-tab:hover {

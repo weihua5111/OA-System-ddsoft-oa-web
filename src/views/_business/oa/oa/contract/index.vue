@@ -1,53 +1,62 @@
 <script setup lang="ts">
 /**
  * 合同管理主入口页面
- * 
+ *
  * 功能：
  * 1. 整合合同首页（仪表盘）、合同列表、合同详情、新增编辑、合同计划
  * 2. Tab页切换不同功能模块
  * 3. 统一布局和样式
- * 
+ *
  * @author chenweihua
  * @version 1.0.0
  */
-import { ref, computed, onMounted, watch } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-
-function formatNumber(value: number | undefined | null): string {
-  if (value === undefined || value === null) return '-';
-  return value.toLocaleString(getLocale());
-}
-import { NCard, NTabs, NTabPane, NIcon, NButton, NBadge, useMessage, useDialog, NSpin, NGrid, NGi, NStatistic, NTag, NEmpty } from 'naive-ui';
-
+import { computed, onMounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import {
+  NCard,
+  NTabs,
+  NTabPane,
+  NIcon,
+  NButton,
+  NBadge,
+  useMessage,
+  useDialog,
+  NSpin,
+  NGrid,
+  NGi,
+  NStatistic,
+  NTag,
+  NEmpty
+} from 'naive-ui';
+import {
+  AddOutline,
+  CheckmarkCircleOutline,
+  CreateOutline,
+  DocumentTextOutline,
   HomeOutline,
   ListOutline,
-  AddOutline,
-  CreateOutline,
   PeopleOutline,
-  DocumentTextOutline,
+  RefreshOutline,
   TimeOutline,
-  WarningOutline,
-  CheckmarkCircleOutline,
   TrendingUpOutline,
-  RefreshOutline
+  WarningOutline
 } from '@vicons/ionicons5';
 
 // 引入子组件
+import { type Contract, type ContractHomeStat, fetchContractHomeStat, fetchContractList } from '@/service/api/oa';
+import { getLocale } from '@/utils/format';
 import ContractHome from './ContractHome.vue';
 import ContractList from './ContractList.vue';
 import ContractDetail from './ContractDetail.vue';
 import AddContract from './AddContract.vue';
 import ContractPlan from './ContractPlan.vue';
 
+function formatNumber(value: number | undefined | null): string {
+  if (value === undefined || value === null) return '-';
+  return value.toLocaleString(getLocale());
+}
+
 // 引入API
-import {
-  fetchContractHomeStat,
-  fetchContractList,
-  type Contract,
-  type ContractHomeStat
-} from '@/service/api/oa';
-import { getLocale } from '@/utils/format';
 
 // 路由
 const router = useRouter();
@@ -111,51 +120,51 @@ const currentTabConfig = computed(() => {
 
 /** 统计卡片配置 */
 const statCardList = computed(() => [
-  { 
-    id: 1, 
-    name: '我新建的合同', 
-    total: homeStat.value.myCreate, 
-    icon: CreateOutline, 
+  {
+    id: 1,
+    name: '我新建的合同',
+    total: homeStat.value.myCreate,
+    icon: CreateOutline,
     color: '#1890FF',
     tab: 'home'
   },
-  { 
-    id: 2, 
-    name: '抄送我的合同', 
-    total: homeStat.value.caosong, 
-    icon: PeopleOutline, 
+  {
+    id: 2,
+    name: '抄送我的合同',
+    total: homeStat.value.caosong,
+    icon: PeopleOutline,
     color: '#722ED1',
     tab: 'home'
   },
-  { 
-    id: 3, 
-    name: '我参与的合同', 
-    total: homeStat.value.canyu, 
-    icon: DocumentTextOutline, 
+  {
+    id: 3,
+    name: '我参与的合同',
+    total: homeStat.value.canyu,
+    icon: DocumentTextOutline,
     color: '#52C41A',
     tab: 'home'
   },
-  { 
-    id: 4, 
-    name: '即将到期', 
-    total: homeStat.value.jiangdaoqi, 
-    icon: TimeOutline, 
+  {
+    id: 4,
+    name: '即将到期',
+    total: homeStat.value.jiangdaoqi,
+    icon: TimeOutline,
     color: '#FA8C16',
     tab: 'home'
   },
-  { 
-    id: 5, 
-    name: '风险合同', 
-    total: homeStat.value.fengxian, 
-    icon: WarningOutline, 
+  {
+    id: 5,
+    name: '风险合同',
+    total: homeStat.value.fengxian,
+    icon: WarningOutline,
     color: '#F5222D',
     tab: 'home'
   },
-  { 
-    id: 6, 
-    name: '归档合同', 
-    total: homeStat.value.guidang, 
-    icon: CheckmarkCircleOutline, 
+  {
+    id: 6,
+    name: '归档合同',
+    total: homeStat.value.guidang,
+    icon: CheckmarkCircleOutline,
     color: '#8C8C8C',
     tab: 'home'
   }
@@ -192,7 +201,7 @@ async function loadRecentContracts() {
  */
 function handleTabChange(tab: string) {
   activeTab.value = tab;
-  
+
   // 根据Tab更新路由
   switch (tab) {
     case 'home':
@@ -281,10 +290,7 @@ function handleSaveSuccess() {
 async function handleRefresh() {
   loading.value = true;
   try {
-    await Promise.all([
-      loadHomeStat(),
-      loadRecentContracts()
-    ]);
+    await Promise.all([loadHomeStat(), loadRecentContracts()]);
     message.success('刷新成功');
   } finally {
     loading.value = false;
@@ -294,12 +300,12 @@ async function handleRefresh() {
 /**
  * 统计卡片点击
  */
-function handleStatCardClick(stat: typeof statCardList.value[0]) {
+function handleStatCardClick(stat: (typeof statCardList.value)[0]) {
   // 跳转到列表并筛选
   activeTab.value = 'list';
-  router.push({ 
-    name: 'oa_contract_list', 
-    query: { category: stat.name } 
+  router.push({
+    name: 'oa_contract_list',
+    query: { category: stat.name }
   });
 }
 
@@ -310,7 +316,7 @@ function handleStatCardClick(stat: typeof statCardList.value[0]) {
  */
 watch(
   () => route.name,
-  (name) => {
+  name => {
     if (name === 'oa_contract') {
       activeTab.value = 'home';
     } else if (name === 'oa_contract_list') {
@@ -331,10 +337,7 @@ watch(
 onMounted(async () => {
   // 加载首页数据
   if (activeTab.value === 'home') {
-    await Promise.all([
-      loadHomeStat(),
-      loadRecentContracts()
-    ]);
+    await Promise.all([loadHomeStat(), loadRecentContracts()]);
   }
 });
 </script>
@@ -344,78 +347,80 @@ onMounted(async () => {
     <!-- 首页视图 - 完整仪表盘 -->
     <template v-if="activeTab === 'home' && pageMode === 'list'">
       <!-- 快捷操作入口 -->
-      <n-grid :cols="4" :x-gap="12" :y-gap="12" class="quick-actions">
-        <n-gi>
-          <n-card class="quick-action-card primary" hoverable @click="handleAdd">
+      <NGrid :cols="4" :x-gap="12" :y-gap="12" class="quick-actions">
+        <NGi>
+          <NCard class="quick-action-card primary" hoverable @click="handleAdd">
             <div class="quick-action-content">
-              <n-icon :component="AddOutline" :size="28" aria-hidden="true" />
+              <NIcon :component="AddOutline" :size="28" aria-hidden="true" />
               <span class="quick-action-text">新建合同</span>
             </div>
-          </n-card>
-        </n-gi>
-        <n-gi>
-          <n-card class="quick-action-card" hoverable @click="handleGoList">
+          </NCard>
+        </NGi>
+        <NGi>
+          <NCard class="quick-action-card" hoverable @click="handleGoList">
             <div class="quick-action-content">
-              <n-icon :component="ListOutline" :size="28" aria-hidden="true" />
+              <NIcon :component="ListOutline" :size="28" aria-hidden="true" />
               <span class="quick-action-text">合同列表</span>
             </div>
-          </n-card>
-        </n-gi>
-        <n-gi>
-          <n-card class="quick-action-card" hoverable @click="() => {}">
+          </NCard>
+        </NGi>
+        <NGi>
+          <NCard class="quick-action-card" hoverable @click="() => {}">
             <div class="quick-action-content">
-              <n-icon :component="TrendingUpOutline" :size="28" aria-hidden="true" />
+              <NIcon :component="TrendingUpOutline" :size="28" aria-hidden="true" />
               <span class="quick-action-text">合同统计</span>
             </div>
-          </n-card>
-        </n-gi>
-        <n-gi>
-          <n-card class="quick-action-card" hoverable @click="handleRefresh">
+          </NCard>
+        </NGi>
+        <NGi>
+          <NCard class="quick-action-card" hoverable @click="handleRefresh">
             <div class="quick-action-content">
-              <n-icon :component="RefreshOutline" :size="28" aria-hidden="true" />
+              <NIcon :component="RefreshOutline" :size="28" aria-hidden="true" />
               <span class="quick-action-text">刷新数据</span>
             </div>
-          </n-card>
-        </n-gi>
-      </n-grid>
+          </NCard>
+        </NGi>
+      </NGrid>
 
       <!-- 合同统计卡片 -->
-      <n-grid :cols="6" :x-gap="12" :y-gap="12" class="stats-grid">
-        <n-gi v-for="stat in statCardList" :key="stat.id">
-          <n-card class="stat-card" hoverable @click="handleStatCardClick(stat)">
+      <NGrid :cols="6" :x-gap="12" :y-gap="12" class="stats-grid">
+        <NGi v-for="stat in statCardList" :key="stat.id">
+          <NCard class="stat-card" hoverable @click="handleStatCardClick(stat)">
             <div class="stat-card-content">
               <div class="stat-icon" :style="{ background: stat.color }">
-                <n-icon :component="stat.icon" :size="20" color="#fff" aria-hidden="true" />
+                <NIcon :component="stat.icon" :size="20" color="#fff" aria-hidden="true" />
               </div>
               <div class="stat-info">
                 <div class="stat-value" :style="{ color: stat.color }">
-                  <n-statistic :value="stat.total" />
+                  <NStatistic :value="stat.total" />
                 </div>
                 <div class="stat-name">{{ stat.name }}</div>
               </div>
             </div>
-          </n-card>
-        </n-gi>
-      </n-grid>
+          </NCard>
+        </NGi>
+      </NGrid>
 
       <!-- 主内容区域 - 两列布局 -->
-      <n-grid :cols="3" :x-gap="12" :y-gap="12" class="main-grid">
+      <NGrid :cols="3" :x-gap="12" :y-gap="12" class="main-grid">
         <!-- 最近合同列表 -->
-        <n-gi :span="2">
-          <n-card title="最近合同" class="recent-card">
+        <NGi :span="2">
+          <NCard title="最近合同" class="recent-card">
             <template #header-extra>
-              <n-button text type="primary" @click="handleGoList">
-                查看更多
-              </n-button>
+              <NButton text type="primary" @click="handleGoList">查看更多</NButton>
             </template>
-            
+
             <div class="recent-list">
-              <div 
-                v-for="contract in recentContracts" 
-                :key="contract.id" 
+              <div
+                v-for="contract in recentContracts"
+                :key="contract.id"
                 class="recent-item"
+                role="button"
+                tabindex="0"
                 @click="handleViewDetail(contract.id)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <div class="recent-item-left">
                   <div class="recent-title">{{ contract.title || contract.name }}</div>
                   <div class="recent-meta">
@@ -426,85 +431,82 @@ onMounted(async () => {
                   </div>
                 </div>
                 <div class="recent-item-right">
-                  <div class="recent-money">
-                    ¥{{ formatNumber(contract.contractMoney || contract.amount || 0) }}
-                  </div>
-                  <n-tag 
-                    :type="contract.status === 'signed' ? 'success' : contract.status === 'draft' ? 'default' : 'warning'" 
+                  <div class="recent-money">¥{{ formatNumber(contract.contractMoney || contract.amount || 0) }}</div>
+                  <NTag
+                    :type="
+                      contract.status === 'signed' ? 'success' : contract.status === 'draft' ? 'default' : 'warning'
+                    "
                     size="small"
                   >
                     {{ contract.status === 'signed' ? '已签署' : contract.status === 'draft' ? '草稿' : '待审批' }}
-                  </n-tag>
+                  </NTag>
                 </div>
               </div>
-              
-              <n-empty v-if="recentContracts.length === 0" description="暂无合同数据" />
+
+              <NEmpty v-if="recentContracts.length === 0" description="暂无合同数据" />
             </div>
-          </n-card>
-        </n-gi>
+          </NCard>
+        </NGi>
 
         <!-- 右侧提醒和分类入口 -->
-        <n-gi>
+        <NGi>
           <!-- 合同到期提醒 -->
-          <n-card title="合同到期提醒" class="remind-card">
+          <NCard title="合同到期提醒" class="remind-card">
             <template #header-extra>
-              <n-badge :value="homeStat.jiangdaoqi" :max="99" />
+              <NBadge :value="homeStat.jiangdaoqi" :max="99" />
             </template>
-            
+
             <div class="remind-list">
               <div v-if="homeStat.jiangdaoqi > 0" class="remind-item warning">
-                <n-icon :component="WarningOutline" :size="16" aria-hidden="true" />
+                <NIcon :component="WarningOutline" :size="16" aria-hidden="true" />
                 <span>{{ homeStat.jiangdaoqi }} 份合同即将到期</span>
               </div>
               <div v-if="homeStat.fengxian > 0" class="remind-item danger">
-                <n-icon :component="WarningOutline" :size="16" aria-hidden="true" />
+                <NIcon :component="WarningOutline" :size="16" aria-hidden="true" />
                 <span>{{ homeStat.fengxian }} 份合同存在风险</span>
               </div>
-              <n-empty v-if="homeStat.jiangdaoqi === 0 && homeStat.fengxian === 0" description="暂无提醒" size="small" />
+              <NEmpty v-if="homeStat.jiangdaoqi === 0 && homeStat.fengxian === 0" description="暂无提醒" size="small" />
             </div>
-          </n-card>
+          </NCard>
 
           <!-- 合同分类入口 -->
-          <n-card title="合同分类" class="category-card" :content-style="{ padding: '12px' }">
-            <n-grid :cols="2" :x-gap="8" :y-gap="8">
-              <n-gi>
+          <NCard title="合同分类" class="category-card" :content-style="{ padding: '12px' }">
+            <NGrid :cols="2" :x-gap="8" :y-gap="8">
+              <NGi>
                 <div class="category-item" @click="() => {}">
-                  <n-icon :component="DocumentTextOutline" :size="20" color="#1890FF" aria-hidden="true" />
+                  <NIcon :component="DocumentTextOutline" :size="20" color="#1890FF" aria-hidden="true" />
                   <span>收入合同</span>
                 </div>
-              </n-gi>
-              <n-gi>
+              </NGi>
+              <NGi>
                 <div class="category-item" @click="() => {}">
-                  <n-icon :component="DocumentTextOutline" :size="20" color="#52C41A" aria-hidden="true" />
+                  <NIcon :component="DocumentTextOutline" :size="20" color="#52C41A" aria-hidden="true" />
                   <span>支出合同</span>
                 </div>
-              </n-gi>
-              <n-gi>
+              </NGi>
+              <NGi>
                 <div class="category-item" @click="() => {}">
-                  <n-icon :component="DocumentTextOutline" :size="20" color="#722ED1" aria-hidden="true" />
+                  <NIcon :component="DocumentTextOutline" :size="20" color="#722ED1" aria-hidden="true" />
                   <span>劳动合同</span>
                 </div>
-              </n-gi>
-              <n-gi>
+              </NGi>
+              <NGi>
                 <div class="category-item" @click="() => {}">
-                  <n-icon :component="DocumentTextOutline" :size="20" color="#FA8C16" aria-hidden="true" />
+                  <NIcon :component="DocumentTextOutline" :size="20" color="#FA8C16" aria-hidden="true" />
                   <span>采购合同</span>
                 </div>
-              </n-gi>
-            </n-grid>
-          </n-card>
-        </n-gi>
-      </n-grid>
+              </NGi>
+            </NGrid>
+          </NCard>
+        </NGi>
+      </NGrid>
 
       <!-- 详细仪表盘组件 -->
-      <ContractHome 
-        v-if="activeTab === 'home'"
-        @view="handleViewDetail"
-      />
+      <ContractHome v-if="activeTab === 'home'" @view="handleViewDetail" />
     </template>
 
     <!-- 列表视图 -->
-    <ContractList 
+    <ContractList
       v-else-if="activeTab === 'list' && pageMode === 'list'"
       @view="handleViewDetail"
       @edit="handleEdit"
@@ -537,10 +539,7 @@ onMounted(async () => {
     />
 
     <!-- 默认显示首页 -->
-    <ContractHome
-      v-else
-      @view="handleViewDetail"
-    />
+    <ContractHome v-else @view="handleViewDetail" />
   </div>
 </template>
 
@@ -558,7 +557,13 @@ onMounted(async () => {
 .quick-action-card {
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .quick-action-card:hover {
@@ -595,7 +600,13 @@ onMounted(async () => {
 
 .stat-card {
   cursor: pointer;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
   border-radius: 8px;
 }
 
@@ -669,7 +680,13 @@ onMounted(async () => {
   background: var(--hover-bg-color);
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .recent-item:hover {
@@ -755,7 +772,13 @@ onMounted(async () => {
   background: var(--hover-bg-color);
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
   font-size: 13px;
 }
 
@@ -769,7 +792,7 @@ onMounted(async () => {
   .quick-actions :deep(.n-gi) {
     flex: 0 0 50%;
   }
-  
+
   .stats-grid :deep(.n-gi) {
     flex: 0 0 33.333%;
   }
@@ -779,7 +802,7 @@ onMounted(async () => {
   .oa-contract-container {
     padding: 8px;
   }
-  
+
   .quick-actions :deep(.n-gi),
   .stats-grid :deep(.n-gi) {
     flex: 0 0 50%;

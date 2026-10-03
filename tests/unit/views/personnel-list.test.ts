@@ -2,9 +2,9 @@
  * 人员列表测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
-import { ref, reactive, nextTick } from 'vue';
+import { nextTick, reactive, ref } from 'vue';
+import { flushPromises, mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock naive-ui 组件
 vi.mock('naive-ui', () => ({
@@ -25,12 +25,14 @@ vi.mock('naive-ui', () => ({
   NInput: {
     name: 'NInput',
     props: ['value', 'placeholder', 'clearable'],
-    template: '<input class="n-input" :value="value" :placeholder="placeholder" @input="$emit(\'update:value\', $event.target.value)" />'
+    template:
+      '<input class="n-input" :value="value" :placeholder="placeholder" @input="$emit(\'update:value\', $event.target.value)" />'
   },
   NSelect: {
     name: 'NSelect',
     props: ['value', 'placeholder', 'options', 'clearable'],
-    template: '<select class="n-select" :value="value" @change="$emit(\'update:value\', $event.target.value)"><slot /></select>'
+    template:
+      '<select class="n-select" :value="value" @change="$emit(\'update:value\', $event.target.value)"><slot /></select>'
   },
   NTag: {
     name: 'NTag',
@@ -141,10 +143,12 @@ describe('人员列表 - 页面加载测试', () => {
     const mockData = {
       code: 200,
       data: {
-        list: Array(20).fill({}).map((_, i) => ({
-          id: String(i + 1),
-          name: `员工${i + 1}`
-        })),
+        list: Array(20)
+          .fill({})
+          .map((_, i) => ({
+            id: String(i + 1),
+            name: `员工${i + 1}`
+          })),
         total: 100,
         pageNum: 2,
         pageSize: 20
@@ -335,7 +339,7 @@ describe('人员列表 - 数据格式化测试', () => {
       if (!email || !email.includes('@')) return '-';
       const [local, domain] = email.split('@');
       if (local.length <= 3) return email;
-      return local.substring(0, 3) + '***@' + domain;
+      return `${local.substring(0, 3)}***@${domain}`;
     };
 
     expect(formatEmail('zhangsan@example.com')).toBe('zha***@example.com');
@@ -397,18 +401,17 @@ describe('人员列表 - 路由参数测试', () => {
       return query;
     };
 
-    expect(buildQueryParams({ keyword: '张三', pageNum: 1, pageSize: 20 }))
-      .toEqual({ keyword: '张三', pageNum: '1', pageSize: '20' });
+    expect(buildQueryParams({ keyword: '张三', pageNum: 1, pageSize: 20 })).toEqual({
+      keyword: '张三',
+      pageNum: '1',
+      pageSize: '20'
+    });
   });
 });
 
 describe('人员列表 - 表格列配置测试', () => {
   it('应正确生成表格列配置', () => {
-    const generateColumns = (options: {
-      showSelection: boolean;
-      showIndex: boolean;
-      showActions: boolean;
-    }) => {
+    const generateColumns = (options: { showSelection: boolean; showIndex: boolean; showActions: boolean }) => {
       const columns = [];
 
       if (options.showSelection) {
@@ -461,10 +464,7 @@ describe('人员列表 - 筛选功能测试', () => {
     const filterByKeyword = (list: Array<{ name: string; phone: string }>, keyword: string) => {
       if (!keyword) return list;
       const lowerKeyword = keyword.toLowerCase();
-      return list.filter(item =>
-        item.name.toLowerCase().includes(lowerKeyword) ||
-        item.phone.includes(keyword)
-      );
+      return list.filter(item => item.name.toLowerCase().includes(lowerKeyword) || item.phone.includes(keyword));
     };
 
     const list = [
@@ -483,11 +483,7 @@ describe('人员列表 - 筛选功能测试', () => {
       return list.filter(item => item.deptName === deptName);
     };
 
-    const list = [
-      { deptName: '技术部' },
-      { deptName: '市场部' },
-      { deptName: '技术部' }
-    ];
+    const list = [{ deptName: '技术部' }, { deptName: '市场部' }, { deptName: '技术部' }];
 
     expect(filterByDept(list, '技术部')).toHaveLength(2);
     expect(filterByDept(list, null)).toHaveLength(3);
@@ -499,11 +495,7 @@ describe('人员列表 - 筛选功能测试', () => {
       return list.filter(item => item.status === status);
     };
 
-    const list = [
-      { status: 'active' },
-      { status: 'probation' },
-      { status: 'active' }
-    ];
+    const list = [{ status: 'active' }, { status: 'probation' }, { status: 'active' }];
 
     expect(filterByStatus(list, 'active')).toHaveLength(2);
     expect(filterByStatus(list, null)).toHaveLength(3);

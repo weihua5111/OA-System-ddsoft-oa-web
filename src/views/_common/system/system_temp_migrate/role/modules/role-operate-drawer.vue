@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { jsonClone } from '@sa/utils';
 import { useLoading } from '@sa/hooks';
@@ -8,6 +8,10 @@ import { useFormRules, useNaiveForm } from '@/hooks/common/form';
 import { useDict } from '@/hooks/business/dict';
 import { $t } from '@/locales';
 import MenuTree from '@/components/custom/menu-tree.vue';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'RoleOperateDrawer'
@@ -20,13 +24,9 @@ interface Props {
   rowData?: Api.System.Role | null;
 }
 
-const props = defineProps<Props>();
-
 interface Emits {
   (e: 'submitted'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const menuTreeRef = ref<InstanceType<typeof MenuTree> | null>(null);
 

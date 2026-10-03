@@ -4,10 +4,10 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
-  fetchTaskList: vi.fn(),
+  fetchTaskList: vi.fn()
 }));
 
 describe('ProcessTaskTable - 表格初始化测试', () => {
@@ -23,7 +23,7 @@ describe('ProcessTaskTable - 表格初始化测试', () => {
   it('应正确加载任务列表', async () => {
     const { fetchTaskList } = await import('@/service/api/workflow');
     (fetchTaskList as ReturnType<typeof vi.fn>).mockResolvedValue([
-      { taskId: '1', name: '审批任务', assignee: '张三' },
+      { taskId: '1', name: '审批任务', assignee: '张三' }
     ]);
 
     const result = await fetchTaskList();
@@ -37,7 +37,7 @@ describe('ProcessTaskTable - 任务优先级测试', () => {
       low: { label: '低', color: 'info' },
       normal: { label: '普通', color: 'default' },
       high: { label: '高', color: 'warning' },
-      urgent: { label: '紧急', color: 'error' },
+      urgent: { label: '紧急', color: 'error' }
     };
     expect(priorityMap.urgent.label).toBe('紧急');
   });
@@ -47,7 +47,7 @@ describe('ProcessTaskTable - 任务筛选测试', () => {
   it('应正确筛选待办任务', () => {
     const tasks = [
       { status: 'pending', name: '任务1' },
-      { status: 'completed', name: '任务2' },
+      { status: 'completed', name: '任务2' }
     ];
     const pendingTasks = tasks.filter(t => t.status === 'pending');
     expect(pendingTasks).toHaveLength(1);

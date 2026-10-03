@@ -2,8 +2,9 @@
  * TableColumnSetting 组件单元测试
  * @description 表格列设置组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('TableColumnSetting 组件测试', () => {
   let wrapper: VueWrapper<any>;
@@ -15,30 +16,34 @@ describe('TableColumnSetting 组件测试', () => {
   ];
 
   const createWrapper = (props = {}) => {
-    return mount({
-      props: {
-        columns: [],
-        storageKey: '',
-        ...props
+    return mount(
+      {
+        props: {
+          columns: [],
+          storageKey: '',
+          ...props
+        },
+        setup(props: any) {
+          const localColumns = { value: [...mockColumns] };
+
+          function updateColumn(key: string, updates: any) {
+            const col = localColumns.value.find(c => c.key === key);
+            if (col) Object.assign(col, updates);
+          }
+
+          function resetColumns() {
+            localColumns.value = [...mockColumns];
+          }
+
+          return { localColumns, updateColumn, resetColumns };
+        },
+        template:
+          '<div class="table-column-setting"><span class="col-count">{{ localColumns.value.length }}</span></div>'
       },
-      setup(props: any) {
-        const localColumns = { value: [...mockColumns] };
-
-        function updateColumn(key: string, updates: any) {
-          const col = localColumns.value.find(c => c.key === key);
-          if (col) Object.assign(col, updates);
-        }
-
-        function resetColumns() {
-          localColumns.value = [...mockColumns];
-        }
-
-        return { localColumns, updateColumn, resetColumns };
-      },
-      template: '<div class="table-column-setting"><span class="col-count">{{ localColumns.value.length }}</span></div>'
-    }, {
-      props
-    });
+      {
+        props
+      }
+    );
   };
 
   beforeEach(() => {

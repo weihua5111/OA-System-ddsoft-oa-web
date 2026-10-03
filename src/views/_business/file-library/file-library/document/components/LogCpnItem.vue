@@ -1,22 +1,5 @@
-<template>
-  <div class="log-cpn-item">
-    <n-spin v-if="loading" description="加载中..." />
-    <n-empty v-else-if="!list || list.length === 0" description="暂无日志" />
-    <div v-else class="log-list">
-      <div v-for="item in list" :key="item.id" class="log-item">
-        <div class="log-header">
-          <n-text>{{ item.operationUser }}</n-text>
-          <n-text depth="3" class="log-time">{{ formatTime(item.operationDate) }}</n-text>
-        </div>
-        <n-text depth="3" class="log-detail">{{ item.operationDetail || item.operationType }}</n-text>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { NSpin, NEmpty, NText } from 'naive-ui';
-
+import { NEmpty, NSpin, NText } from 'naive-ui';
 import type { FileLogItem } from '@/types/api/file';
 
 defineProps<{
@@ -36,6 +19,22 @@ function formatTime(dateStr: string): string {
   return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
 }
 </script>
+
+<template>
+  <div class="log-cpn-item">
+    <NSpin v-if="loading" description="加载中..." />
+    <NEmpty v-else-if="!list || list.length === 0" description="暂无日志" />
+    <div v-else class="log-list">
+      <div v-for="item in list" :key="item.id" class="log-item">
+        <div class="log-header">
+          <NText>{{ item.operationUser }}</NText>
+          <NText depth="3" class="log-time">{{ formatTime(item.operationDate) }}</NText>
+        </div>
+        <NText depth="3" class="log-detail">{{ item.operationDetail || item.operationType }}</NText>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .log-cpn-item {

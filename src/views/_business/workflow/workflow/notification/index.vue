@@ -4,22 +4,19 @@
  * 显示用户的各类通知消息：待办通知、催办通知、抄送通知等
  */
 import { defineOptions } from 'vue';
+import { computed, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { reactive, ref, computed, onMounted, h } from 'vue';
-import { NCard, NTabs, NTabPane, NDataTable, NButton, NSpace, NTag, NEmpty, NSpin, NBadge, useMessage } from 'naive-ui';
+import { NBadge, NButton, NCard, NDataTable, NEmpty, NSpace, NSpin, NTabPane, NTabs, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
-import { $t } from '@/locales';
 import {
-  fetchTodoNotifications,
-  fetchUrgeNotifications,
   fetchCCNotifications,
+  fetchDeleteNotification,
   fetchMarkAsRead,
-  fetchDeleteNotification
+  fetchTodoNotifications,
+  fetchUrgeNotifications
 } from '@/service/api/workflow';
 import type { FlowTask } from '@/service/api/workflow/types';
+import { $t } from '@/locales';
 
 defineOptions({ name: 'WorkflowNotificationIndex' });
 
@@ -98,7 +95,7 @@ const columns = computed<DataTableColumns<FlowTask>>(() => [
     title: $t('workflow.urgency.level'),
     key: 'urgency',
     width: 100,
-    render: (row) => {
+    render: row => {
       const urgencyMap: Record<string, { type: 'default' | 'warning' | 'error'; label: string }> = {
         general: { type: 'default', label: '普通' },
         urgent: { type: 'warning', label: '紧急' },
@@ -113,7 +110,7 @@ const columns = computed<DataTableColumns<FlowTask>>(() => [
     key: 'actions',
     width: 180,
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       const buttons = [];
 
       // 处理按钮
@@ -295,9 +292,7 @@ onMounted(() => {
         <div class="flex items-center justify-between">
           <span class="text-base font-medium">通知消息</span>
           <NSpace>
-            <NButton size="small" @click="handleMarkAllAsRead">
-              全部标记已读
-            </NButton>
+            <NButton size="small" @click="handleMarkAllAsRead">全部标记已读</NButton>
             <NButton size="small" @click="handleRefresh">
               <template #icon>
                 <Icon icon="material-symbols:refresh" aria-hidden="true" />
@@ -309,32 +304,36 @@ onMounted(() => {
       </template>
 
       <!-- Tab切换 -->
-      <NTabs
-        v-model:value="activeTab"
-        type="line"
-        animated
-        @update:value="handleTabChange"
-      >
+      <NTabs v-model:value="activeTab" type="line" animated @update:value="handleTabChange">
         <NTabPane
           name="todo"
-          :tab="() => h('span', { class: 'flex items-center gap-1' }, [
-            h('span', '待办通知'),
-            h(NBadge, { value: notificationCounts.todoCount, max: 99, type: 'error' })
-          ])"
+          :tab="
+            () =>
+              h('span', { class: 'flex items-center gap-1' }, [
+                h('span', '待办通知'),
+                h(NBadge, { value: notificationCounts.todoCount, max: 99, type: 'error' })
+              ])
+          "
         />
         <NTabPane
           name="urge"
-          :tab="() => h('span', { class: 'flex items-center gap-1' }, [
-            h('span', '催办通知'),
-            h(NBadge, { value: notificationCounts.urgeCount, max: 99, type: 'warning' })
-          ])"
+          :tab="
+            () =>
+              h('span', { class: 'flex items-center gap-1' }, [
+                h('span', '催办通知'),
+                h(NBadge, { value: notificationCounts.urgeCount, max: 99, type: 'warning' })
+              ])
+          "
         />
         <NTabPane
           name="cc"
-          :tab="() => h('span', { class: 'flex items-center gap-1' }, [
-            h('span', '抄送通知'),
-            h(NBadge, { value: notificationCounts.ccCount, max: 99, type: 'info' })
-          ])"
+          :tab="
+            () =>
+              h('span', { class: 'flex items-center gap-1' }, [
+                h('span', '抄送通知'),
+                h(NBadge, { value: notificationCounts.ccCount, max: 99, type: 'info' })
+              ])
+          "
         />
       </NTabs>
 
@@ -350,11 +349,7 @@ onMounted(() => {
         class="mt-4"
       />
 
-      <NEmpty
-        v-if="!loading && tableData.length === 0"
-        :description="'暂无通知消息'"
-        class="mt-8"
-      />
+      <NEmpty v-if="!loading && tableData.length === 0" description="暂无通知消息" class="mt-8" />
     </NCard>
   </div>
 </template>

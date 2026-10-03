@@ -4,13 +4,25 @@
  * 自由流程是一种灵活的流程模式，用户可以自由选择下一步处理人
  */
 import { defineOptions } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { ref, reactive, onMounted, computed } from 'vue';
-import { NCard, NForm, NFormItem, NInput, NButton, NSelect, NSpace, NDatePicker, NInputNumber, NSpin, NAlert, useMessage } from 'naive-ui';
-
-import { $t } from '@/locales';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDatePicker,
+  NForm,
+  NFormItem,
+  NInput,
+  NInputNumber,
+  NSelect,
+  NSpace,
+  NSpin,
+  useMessage
+} from 'naive-ui';
 import { fetchFreeFlowApply, fetchFreeFlowList } from '@/service/api/workflow';
 import type { FlowDefinition } from '@/service/api/workflow/types';
+import { $t } from '@/locales';
 
 defineOptions({ name: 'WorkflowFreeFlowApplication' });
 
@@ -115,7 +127,7 @@ onMounted(() => {
 <template>
   <div class="h-full overflow-auto p-4">
     <NSpin :show="loading">
-      <NCard :title="$t('workflow.freeflow.application')" class="max-w-3xl mx-auto">
+      <NCard :title="$t('workflow.freeflow.application')" class="mx-auto max-w-3xl">
         <NAlert type="info" class="mb-4">
           <template #header>
             <span class="font-medium">自由流程说明</span>
@@ -123,49 +135,34 @@ onMounted(() => {
           自由流程允许您自由选择下一步的处理人，适用于灵活审批场景。请填写以下信息提交申请。
         </NAlert>
 
-        <NForm
-          :model="formData"
-          label-placement="top"
-          require-mark-placement="right-holding"
-        >
+        <NForm :model="formData" label-placement="top" require-mark-placement="right-holding">
           <NFormItem :label="$t('workflow.processName')" required>
             <NSelect
               v-model:value="formData.definitionId"
               :options="definitionOptions"
-              :placeholder="'请选择流程'"
+              placeholder="请选择流程"
               filterable
             />
           </NFormItem>
 
           <NFormItem :label="$t('workflow.form.title')" required>
-            <NInput
-              v-model:value="formData.title"
-              :placeholder="'请输入申请标题'"
-              maxlength="100"
-              show-count
-            />
+            <NInput v-model:value="formData.title" placeholder="请输入申请标题" maxlength="100" show-count />
           </NFormItem>
 
           <NFormItem :label="$t('workflow.urgency.level')">
-            <NSelect
-              v-model:value="formData.urgency"
-              :options="urgencyOptions"
-              placeholder="请选择紧急程度"
-            />
+            <NSelect v-model:value="formData.urgency" :options="urgencyOptions" placeholder="请选择紧急程度" />
           </NFormItem>
 
           <NFormItem :label="$t('workflow.freeflow.targetUser')" required>
             <NSpace vertical>
               <NInput
                 v-model:value="formData.targetUserName"
-                :placeholder="'请点击选择处理人'"
+                placeholder="请点击选择处理人"
                 readonly
                 style="width: 300px"
               >
                 <template #suffix>
-                  <NButton size="small" @click="handleSelectUser">
-                    选择
-                  </NButton>
+                  <NButton size="small" @click="handleSelectUser">选择</NButton>
                 </template>
               </NInput>
             </NSpace>
@@ -175,7 +172,7 @@ onMounted(() => {
             <NInput
               v-model:value="formData.reason"
               type="textarea"
-              :placeholder="'请输入申请原因'"
+              placeholder="请输入申请原因"
               :rows="4"
               maxlength="500"
               show-count
@@ -184,12 +181,7 @@ onMounted(() => {
 
           <NFormItem>
             <NSpace>
-              <NButton
-                type="primary"
-                :loading="submitting"
-                :disabled="!isValid"
-                @click="handleSubmit"
-              >
+              <NButton type="primary" :loading="submitting" :disabled="!isValid" @click="handleSubmit">
                 {{ $t('common.submit') }}
               </NButton>
               <NButton @click="handleReset">

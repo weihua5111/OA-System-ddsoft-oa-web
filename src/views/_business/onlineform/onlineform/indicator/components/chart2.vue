@@ -4,9 +4,8 @@
  * @author chenweihua
  * @description 展示预警监控仪表盘，显示预警值及阈值
  */
-import { computed, ref, onMounted, onUnmounted, watch } from 'vue';
-import { NCard, NText, NIcon, NSpace, NAlert } from 'naive-ui';
-
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { NAlert, NCard, NIcon, NSpace, NText } from 'naive-ui';
 import * as echarts from 'echarts';
 
 interface Props {
@@ -108,7 +107,7 @@ function updateChart() {
           fontWeight: 'bold',
           offsetCenter: [0, '70%']
         },
-        data: [{ value: value, name: warningLevel.value.text }]
+        data: [{ value, name: warningLevel.value.text }]
       }
     ]
   };
@@ -141,35 +140,25 @@ function handleResize() {
 </script>
 
 <template>
-  <n-card class="chart2-card" :content-style="{ padding: '16px' }">
+  <NCard class="chart2-card" :content-style="{ padding: '16px' }">
     <template #header>
-      <n-space justify="space-between" align="center">
-        <n-text strong>预警监控</n-text>
-        <n-alert
-          :type="warningLevel.type"
-          :show-icon="false"
-          :bordered="false"
-          style="padding: 2px 8px"
-        >
+      <NSpace justify="space-between" align="center">
+        <NText strong>预警监控</NText>
+        <NAlert :type="warningLevel.type" :show-icon="false" :bordered="false" style="padding: 2px 8px">
           {{ warningLevel.text }}
-        </n-alert>
-      </n-space>
+        </NAlert>
+      </NSpace>
     </template>
 
     <div ref="chartRef" class="chart-container"></div>
 
-    <n-alert
-      v-if="chartObj?.warningPrompt"
-      :type="warningLevel.type"
-      :show-icon="true"
-      style="margin-top: 12px"
-    >
+    <NAlert v-if="chartObj?.warningPrompt" :type="warningLevel.type" :show-icon="true" style="margin-top: 12px">
       <template #icon>
-        <n-icon aria-hidden="true"><warning-icon /></n-icon>
+        <NIcon aria-hidden="true"><WarningIcon /></NIcon>
       </template>
       {{ chartObj.warningPrompt }}
-    </n-alert>
-  </n-card>
+    </NAlert>
+  </NCard>
 </template>
 
 <style scoped>

@@ -3,7 +3,7 @@
  * 发布文章页面
  * @author chenweihua
  */
-import { ref, reactive } from 'vue';
+import { reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { fetchArticlePublish } from '@/service/api/community';
 import type { CommunityArticleCreateDTO } from '@/service/api/community/types';
@@ -54,39 +54,27 @@ function handleCancel() {
 
 <template>
   <div class="article-publish">
-    <n-card title="发布文章">
-      <n-form
-        ref="formRef"
-        :model="formData"
-        :rules="rules"
-        label-placement="top"
-      >
-        <n-form-item label="文章标题" path="articleTitle">
-          <n-input
-            v-model:value="formData.articleTitle"
-            placeholder="请输入文章标题"
-            maxlength="100"
-            show-count
-          />
-        </n-form-item>
+    <NCard title="发布文章">
+      <NForm ref="formRef" :model="formData" :rules="rules" label-placement="top">
+        <NFormItem label="文章标题" path="articleTitle">
+          <NInput v-model:value="formData.articleTitle" placeholder="请输入文章标题" maxlength="100" show-count />
+        </NFormItem>
 
-        <n-form-item label="文章内容" path="articleContent">
-          <n-input
+        <NFormItem label="文章内容" path="articleContent">
+          <NInput
             v-model:value="formData.articleContent"
             type="textarea"
             placeholder="请输入文章内容，支持富文本..."
             :rows="12"
           />
-        </n-form-item>
+        </NFormItem>
 
-        <n-space>
-          <n-button type="primary" :loading="submitting" @click="handleSubmit">
-            发布文章
-          </n-button>
-          <n-button @click="handleCancel">取消</n-button>
-        </n-space>
-      </n-form>
-    </n-card>
+        <NSpace>
+          <NButton type="primary" :loading="submitting" @click="handleSubmit">发布文章</NButton>
+          <NButton @click="handleCancel">取消</NButton>
+        </NSpace>
+      </NForm>
+    </NCard>
   </div>
 </template>
 

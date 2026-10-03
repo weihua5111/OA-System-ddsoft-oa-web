@@ -1,69 +1,13 @@
-<template>
-  <div class="contributor-list">
-    <div class="contributor-grid">
-      <div
-        v-for="contributor in contributors"
-        :key="contributor.id"
-        class="contributor-item"
-        :class="{ 'top-three': contributor.rank <= 3 }"
-      >
-        <!-- 排名 -->
-        <div class="rank-badge" :class="getRankClass(contributor.rank)">
-          <n-icon v-if="contributor.rank === 1" size="20" aria-hidden="true"><MedalRank1 /></n-icon>
-          <n-icon v-else-if="contributor.rank === 2" size="20" aria-hidden="true"><MedalRank2 /></n-icon>
-          <n-icon v-else-if="contributor.rank === 3" size="20" aria-hidden="true"><MedalRank3 /></n-icon>
-          <span v-else>{{ contributor.rank }}</span>
-        </div>
-
-        <!-- 头像 -->
-        <n-avatar
-          class="contributor-avatar"
-          :src="contributor.avatar"
-          :size="56"
-          round
-        >
-          {{ getAvatarText(contributor.name) }}
-        </n-avatar>
-
-        <!-- 信息 -->
-        <div class="contributor-info">
-          <div class="contributor-name">{{ contributor.name }}</div>
-          <div class="contributor-stats">
-            <span class="stat-item">
-              <n-icon size="12" aria-hidden="true"><NIcon aria-hidden="true"><DocumentTextOutline /></NIcon></n-icon>
-              {{ contributor.entryCount }}词条
-            </span>
-            <span class="stat-item">
-              <n-icon size="12" aria-hidden="true"><NIcon aria-hidden="true"><CreateOutline /></NIcon></n-icon>
-              {{ contributor.editCount }}次编辑
-            </span>
-          </div>
-        </div>
-
-        <!-- 进度条 -->
-        <div class="contributor-progress" v-if="contributor.rank <= 3">
-          <div
-            class="progress-bar"
-            :style="{ width: getProgressWidth(contributor.entryCount) }"
-          />
-        </div>
-      </div>
-    </div>
-
-    <!-- 空状态 -->
-    <n-empty v-if="contributors.length === 0" description="暂无贡献者数据" />
-  </div>
-</template>
-
 <script setup lang="ts">
 import { computed } from 'vue';
-import { NIcon, NAvatar, NEmpty } from 'naive-ui';
-
+import { NAvatar, NEmpty, NIcon } from 'naive-ui';
 import {
   CreateOutline,
-  DocumentTextOutline
+  DocumentTextOutline,
+  Medal as MedalRank1,
+  Medal as MedalRank2,
+  Medal as MedalRank3
 } from '@vicons/ionicons5';
-import { Medal as MedalRank1, Medal as MedalRank2, Medal as MedalRank3 } from '@vicons/ionicons5';
 
 interface Contributor {
   id: string | number;
@@ -103,6 +47,59 @@ const getAvatarText = (name: string) => {
 };
 </script>
 
+<template>
+  <div class="contributor-list">
+    <div class="contributor-grid">
+      <div
+        v-for="contributor in contributors"
+        :key="contributor.id"
+        class="contributor-item"
+        :class="{ 'top-three': contributor.rank <= 3 }"
+      >
+        <!-- 排名 -->
+        <div class="rank-badge" :class="getRankClass(contributor.rank)">
+          <NIcon v-if="contributor.rank === 1" size="20" aria-hidden="true"><MedalRank1 /></NIcon>
+          <NIcon v-else-if="contributor.rank === 2" size="20" aria-hidden="true"><MedalRank2 /></NIcon>
+          <NIcon v-else-if="contributor.rank === 3" size="20" aria-hidden="true"><MedalRank3 /></NIcon>
+          <span v-else>{{ contributor.rank }}</span>
+        </div>
+
+        <!-- 头像 -->
+        <NAvatar class="contributor-avatar" :src="contributor.avatar" :size="56" round>
+          {{ getAvatarText(contributor.name) }}
+        </NAvatar>
+
+        <!-- 信息 -->
+        <div class="contributor-info">
+          <div class="contributor-name">{{ contributor.name }}</div>
+          <div class="contributor-stats">
+            <span class="stat-item">
+              <NIcon size="12" aria-hidden="true">
+                <NIcon aria-hidden="true"><DocumentTextOutline /></NIcon>
+              </NIcon>
+              {{ contributor.entryCount }}词条
+            </span>
+            <span class="stat-item">
+              <NIcon size="12" aria-hidden="true">
+                <NIcon aria-hidden="true"><CreateOutline /></NIcon>
+              </NIcon>
+              {{ contributor.editCount }}次编辑
+            </span>
+          </div>
+        </div>
+
+        <!-- 进度条 -->
+        <div v-if="contributor.rank <= 3" class="contributor-progress">
+          <div class="progress-bar" :style="{ width: getProgressWidth(contributor.entryCount) }" />
+        </div>
+      </div>
+    </div>
+
+    <!-- 空状态 -->
+    <NEmpty v-if="contributors.length === 0" description="暂无贡献者数据" />
+  </div>
+</template>
+
 <style scoped>
 .contributor-list {
   padding: 8px 0;
@@ -121,7 +118,13 @@ const getAvatarText = (name: string) => {
   padding: 20px 16px;
   background: #f9fafb;
   border-radius: 12px;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   position: relative;
 }
 

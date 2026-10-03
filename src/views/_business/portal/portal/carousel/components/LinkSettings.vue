@@ -4,20 +4,18 @@
  * 打开方式选择
  */
 import { NSelect } from 'naive-ui';
-
-
-import { OPEN_MODE_OPTIONS } from './carouselTypes'
+import { OPEN_MODE_OPTIONS } from './carouselTypes';
 
 const props = defineProps<{
-  modelValue: 'current' | 'new'
-}>()
+  modelValue: 'current' | 'new';
+}>();
 
 const emit = defineEmits<{
-  (e: 'update:modelValue', value: 'current' | 'new'): void
-}>()
+  (e: 'update:modelValue', value: 'current' | 'new'): void;
+}>();
 
 function updateOpenMode(value: 'current' | 'new') {
-  emit('update:modelValue', value)
+  emit('update:modelValue', value);
 }
 </script>
 

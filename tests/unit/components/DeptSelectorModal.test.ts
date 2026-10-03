@@ -2,20 +2,61 @@
  * DeptSelectorModal 组件单元测试 (根路径)
  * @description 部门选择器弹窗组件测试 (根路径 index.vue)
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
 import { ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
   NModal: {
     template: '<div class="n-modal" v-if="show"><slot /></div>',
-    props: ['show', 'preset', 'title', 'style', 'mask-closable', 'close-on-esc', 'transform-origin', 'trap-focus', 'blur-trigger', 'auto-focus', 'keep-alive-on-hover', 'positive-text', 'negative-text', 'onPositiveClick', 'onNegativeClick', 'onUpdate:show', 'width'],
+    props: [
+      'show',
+      'preset',
+      'title',
+      'style',
+      'mask-closable',
+      'close-on-esc',
+      'transform-origin',
+      'trap-focus',
+      'blur-trigger',
+      'auto-focus',
+      'keep-alive-on-hover',
+      'positive-text',
+      'negative-text',
+      'onPositiveClick',
+      'onNegativeClick',
+      'onUpdate:show',
+      'width'
+    ],
     emits: ['update:show', 'positive-click', 'negative-click', 'after-leave']
   },
-  NCard: { template: '<div class="n-card"><slot /><template #header><slot name="header" /></template></div>', props: ['title', 'bordered', 'content-style', 'header-style'] },
+  NCard: {
+    template: '<div class="n-card"><slot /><template #header><slot name="header" /></template></div>',
+    props: ['title', 'bordered', 'content-style', 'header-style']
+  },
   NTree: {
     template: '<div class="n-tree"><slot /></div>',
-    props: ['data', 'selectable', 'checkable', 'expanded-keys', 'selected-keys', 'checked-keys', 'cascade', 'multiple', 'leaf-only', 'show-expand', 'block-line', 'virtual-scroll', 'default-expand-all', 'expand-on-click', 'onUpdate:expandedKeys', 'onUpdate:selectedKeys', 'onUpdate:checkedKeys', 'onLoad'],
+    props: [
+      'data',
+      'selectable',
+      'checkable',
+      'expanded-keys',
+      'selected-keys',
+      'checked-keys',
+      'cascade',
+      'multiple',
+      'leaf-only',
+      'show-expand',
+      'block-line',
+      'virtual-scroll',
+      'default-expand-all',
+      'expand-on-click',
+      'onUpdate:expandedKeys',
+      'onUpdate:selectedKeys',
+      'onUpdate:checkedKeys',
+      'onLoad'
+    ],
     emits: ['update:expandedKeys', 'update:selectedKeys', 'update:checkedKeys', 'load']
   },
   NInput: { template: '<input class="n-input" />', props: ['value', 'placeholder', 'type', 'disabled'] },
@@ -25,7 +66,20 @@ vi.mock('naive-ui', () => ({
     emits: ['click']
   },
   NSpace: { template: '<div class="n-space"><slot /></div>', props: ['size', 'align', 'wrap', 'vertical'] },
-  NSelect: { template: '<select class="n-select"></select>', props: ['options', 'value', 'placeholder', 'multiple', 'filterable', 'clearable', 'disabled', 'render-label', 'onUpdate:value'] },
+  NSelect: {
+    template: '<select class="n-select"></select>',
+    props: [
+      'options',
+      'value',
+      'placeholder',
+      'multiple',
+      'filterable',
+      'clearable',
+      'disabled',
+      'render-label',
+      'onUpdate:value'
+    ]
+  },
   NSpin: { template: '<div class="n-spin"><slot /></div>', props: ['show', 'description'] },
   NEmpty: { template: '<div class="n-empty"></div>', props: ['description'] },
   NScrollbar: { template: '<div class="n-scrollbar"><slot /></div>', props: ['style', 'x-scrollable'] },
@@ -53,18 +107,37 @@ describe('DeptSelectorModal 组件测试 (根路径)', () => {
         const confirmLoading = false;
 
         function handleUpdateShow(val: boolean) {
-          if (!val) { selectedKeys.value = []; checkedKeys.value = []; }
+          if (!val) {
+            selectedKeys.value = [];
+            checkedKeys.value = [];
+          }
         }
 
-        function handleConfirm() { }
-        function handleCancel() { }
-        function handleClear() { }
-        function handleExpand(keys: any[]) { }
-        function handleSelect(keys: any[]) { }
-        function handleCheck(keys: any[]) { }
-        function loadDepts() { }
+        function handleConfirm() {}
+        function handleCancel() {}
+        function handleClear() {}
+        function handleExpand(keys: any[]) {}
+        function handleSelect(keys: any[]) {}
+        function handleCheck(keys: any[]) {}
+        function loadDepts() {}
 
-        return { loading, deptData, expandedKeys, selectedKeys, checkedKeys, keyword, confirmLoading, handleUpdateShow, handleConfirm, handleCancel, handleClear, handleExpand, handleSelect, handleCheck, loadDepts };
+        return {
+          loading,
+          deptData,
+          expandedKeys,
+          selectedKeys,
+          checkedKeys,
+          keyword,
+          confirmLoading,
+          handleUpdateShow,
+          handleConfirm,
+          handleCancel,
+          handleClear,
+          handleExpand,
+          handleSelect,
+          handleCheck,
+          loadDepts
+        };
       },
       template: `<div class="dept-selector-modal-root">
         <NModal :show="show" :title="title" preset="card" style="width: 600px" @update:show="handleUpdateShow">
@@ -105,8 +178,12 @@ describe('DeptSelectorModal 组件测试 (根路径)', () => {
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
-  afterEach(() => { wrapper?.unmount(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+  afterEach(() => {
+    wrapper?.unmount();
+  });
 
   describe('渲染测试', () => {
     it('组件正常挂载', () => {

@@ -1,372 +1,29 @@
-﻿<template>
-  <NModal
-    v-model:show="visible"
-    preset="card"
-    :bordered="false"
-    style="width: 1160px; max-width: 95vw"
-    :mask-closable="false"
-    :close-on-esc="false"
-    :on-after-enter="handleDialogOpened"
-    class="user-selector-modal"
-  >
-    <!-- 单选限制提示 banner -->
-    <NAlert
-      v-if="showSingleLimitTip && props.limit === 1"
-      type="warning"
-      :show-icon="true"
-      :closable="false"
-      title="单选限制"
-      style="margin-bottom: 12px"
-    >
-      本场景只允许选择 1 人，请先在已选人员中移除当前人员，再选择其他人。
-    </NAlert>
-
-    <div class="user-main">
-      <!-- 顶部 header：tabs + 搜索 + 新建分组 -->
-      <div class="user-header">
-        <NTabs
-          v-model:value="activeTab"
-          type="line"
-          animated
-          class="tabs"
-          @update:value="handleTabChange"
-        >
-          <NTabPane name="recent">
-            <template #tab>
-              <span class="tab-item">
-                最近<span v-if="recentUsers.length > 0" class="ml-4px">{{ recentUsers.length }}</span>
-              </span>
-            </template>
-          </NTabPane>
-
-          <NTabPane name="org">
-            <template #tab>
-              <span class="tab-item">
-                组织<span v-if="orgCount > 0" class="ml-4px">{{ orgCount }}</span>
-              </span>
-            </template>
-          </NTabPane>
-
-          <NTabPane name="group">
-            <template #tab>
-              <span class="tab-item">分组</span>
-            </template>
-          </NTabPane>
-
-          <NTabPane name="favorite">
-            <template #tab>
-              <span class="tab-item">
-                收藏<span v-if="favoriteUsers.length > 0" class="ml-4px">{{ favoriteUsers.length }}</span>
-              </span>
-            </template>
-          </NTabPane>
-        </NTabs>
-
-        <div class="search-select">
-          <NInput
-            ref="searchInputRefInst"
-            v-model:value="searchKeyword"
-            placeholder="请输入"
-            clearable
-            @clear="handleSearchClear"
-            @keyup.enter="handleSearchEnter"
-          >
-            <template #suffix>
-              <NButton text type="primary" @click="handleSearchEnter">搜索</NButton>
-            </template>
-          </NInput>
-
-          <NButton type="primary" @click="openCreateGroup">新建分组</NButton>
-        </div>
-      </div>
-
-      <!-- 三列主区域：左侧分类列表 / 中间人员表格 / 右侧已选 -->
-      <div class="main-row">
-        <!-- 左侧 -->
-        <div class="left-panel">
-          <div v-if="activeTab === 'recent'" class="box-scroll">
-            <div
-              v-for="(item, index) in recentUsers"
-              :key="item.id"
-              class="contacts"
-              @click="handleSideItemClick(index, 'recent')"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <NCheckbox
-                class="select"
-                :checked="Boolean(item.isChecked)"
-                :disabled="item.onTheJob === '0'"
-                @update:checked="(val) => selectPerson(index, 'recent', val)"
-                @click.stop
-              />
-              <img
-                :src="getUserAvatar(item)"
-                :data-sex-name="item.sexName"
-                :data-gender-name="item.genderName"
-                :data-sex="item.sex"
-                :data-gender="item.gender"
-                :data-user-sex="item.userSex"
-                class="avatar"
-                @error="onAvatarError"
-              />
-              <span
-                v-if="item.status && item.status !== 'offline'"
-                class="is-cn-online"
-              />
-              <div class="contacts-details">
-                <label>{{ item.name }}</label>
-                <span v-if="item.onTheJob === '0'">（离职）</span>
-                <span v-else-if="item.onTheJob === '1'">（在职）</span>
-                <span v-else-if="item.onTheJob === '2'">（停职）</span>
-              </div>
-            </div>
-          </div>
-
-          <NTree
-            v-else-if="activeTab === 'org'"
-            class="box-scroll tree-scroll"
-            :data="orgTree"
-            :key-field="'key'"
-            :label-field="'name'"
-            :children-field="'children'"
-            block-line
-            :selectable="true"
-            :render-switcher-icon="() => null"
-            @node-click="node => handleOrgNodeClick(node)"
-          >
-            <template #default="node">
-              <span class="tree-node-clickable">
-                <span>{{ node.name }}</span>
-                <!-- 即使 0 人也显示 "（0）"，让用户清楚树形结构和空部门 -->
-                <span :class="['tree-count', (node.num ?? 0) === 0 && 'is-empty']">({{ node.num ?? 0 }})</span>
-              </span>
-            </template>
-          </NTree>
-
-          <NTree
-            v-else-if="activeTab === 'group'"
-            class="box-scroll tree-scroll"
-            :data="groupTree"
-            :key-field="'key'"
-            :label-field="'title'"
-            :children-field="'children'"
-            block-line
-            default-expand-all
-            :selectable="true"
-            :render-switcher-icon="() => null"
-            @node-click="node => handleGroupNodeClick(node)"
-          >
-            <template #default="node">
-              <span class="group-node">
-                <span class="group-title">{{ node.title || node.name }}</span>
-                <span class="group-actions">
-                  <NButton text size="small" @click.stop="editGroup(node)">编辑</NButton>
-                  <NButton text size="small" type="error" @click.stop="removeGroup(node)">删除</NButton>
-                </span>
-              </span>
-            </template>
-          </NTree>
-
-          <div v-else class="box-scroll">
-            <template v-if="favoriteUsers.length > 0">
-              <div
-                v-for="(item, index) in favoriteUsers"
-                :key="item.id"
-                class="contacts"
-                @click="handleSideItemClick(index, 'favorite')"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <NCheckbox
-                  class="select"
-                  :checked="Boolean(item.isChecked)"
-                  :disabled="item.onTheJob === '0'"
-                  @update:checked="(val) => selectPerson(index, 'favorite', val)"
-                  @click.stop
-                />
-                <img
-                  :src="getUserAvatar(item)"
-                  :data-sex-name="item.sexName"
-                  :data-gender-name="item.genderName"
-                  :data-sex="item.sex"
-                  :data-gender="item.gender"
-                  :data-user-sex="item.userSex"
-                  class="avatar"
-                  @error="onAvatarError"
-                />
-                <span
-                  v-if="item.status && item.status !== 'offline'"
-                  class="is-cn-online"
-                />
-                <div class="contacts-details">
-                  <label>{{ item.name }}</label>
-                  <span v-if="item.onTheJob === '0'">（离职）</span>
-                  <span v-else-if="item.onTheJob === '1'">（在职）</span>
-                  <span v-else-if="item.onTheJob === '2'">（停职）</span>
-                </div>
-              </div>
-            </template>
-            <NEmpty v-else description="暂无数据" class="empty-block" />
-          </div>
-        </div>
-
-        <!-- 中间：人员表格 -->
-        <div class="select-middle">
-          <div class="table-toolbar">
-            <NButton size="small" @click="handleSelectCurrentPage(true)">全选当前页</NButton>
-            <NButton size="small" @click="handleSelectCurrentPage(false)">取消当前页</NButton>
-          </div>
-
-          <NDataTable
-            ref="tableRef"
-            :data="tableData"
-            :columns="tableColumns"
-            :row-key="(row: UserItem) => String(row.id)"
-            :pagination="false"
-            :bordered="false"
-            :flex-height="true"
-            :checked-row-keys="currentPageCheckedKeys"
-            @update:checked-row-keys="handleTableCheckedChange"
-            style="flex: 1 1 auto; min-height: 0"
-            @row-click="handleTableRowClick"
-          />
-
-          <div class="table-footer">
-            <div class="pagination-left">
-              <NCheckbox v-model:checked="selectAll" @update:checked="handleSelectAllChange">
-                全选
-              </NCheckbox>
-              <span class="total-text">共 {{ pagination.total }} 条</span>
-            </div>
-
-            <div class="pagination-right">
-              <NPagination
-                v-model:page="pagination.current"
-                v-model:page-size="pagination.pageSize"
-                :item-count="pagination.total"
-                :page-sizes="[6, 10, 20, 100, 150, 200]"
-                show-size-picker
-                @update:page="handlePageChange"
-                @update:page-size="handleSizeChange"
-              />
-              <div class="jump-box">
-                <span>前往</span>
-                <NInputNumber
-                  v-model:value="jumpPage"
-                  :min="1"
-                  :max="maxPage"
-                  :step="1"
-                  :show-button="false"
-                  size="small"
-                  @keyup.enter="handleJumpPage"
-                  @update:value="handleJumpPage"
-                />
-                <span>页</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 右侧：已选人员 -->
-        <div class="selected-panel border-radius-12">
-          <div class="right-title">
-            已选人员
-            <span v-if="selectedUsers.length > 0" class="selected-count">（{{ selectedUsers.length }}人）</span>
-            <NButton
-              v-if="selectedUsers.length > 0 && props.limit === 1"
-              text
-              type="error"
-              size="small"
-              style="margin-left: 8px"
-              @click="clearAllSelect"
-            >
-              清空
-            </NButton>
-          </div>
-
-          <div class="select-right">
-            <span
-              v-for="item in selectedUsers"
-              :key="item.id"
-              class="right-selected"
-              @mouseenter="item.actives = true"
-              @mouseleave="item.actives = false"
-            >
-              <span class="select-name" :class="{ actives: item.actives }">{{ item.name }}</span>
-              <label @click="removeSelected(item.id)">
-                  <NIcon :class="{ actives: item.actives }" :size="14" aria-hidden="true">
-                    <CloseCircle />
-                  </NIcon>
-              </label>
-            </span>
-          </div>
-
-          <div class="btn-bottom">
-            <NButton @click="handleCancel">取消</NButton>
-            <NButton type="primary" @click="handleConfirm">确定</NButton>
-          </div>
-        </div>
-      </div>
-    </div>
-  </NModal>
-
-  <!-- 分组编辑弹窗 -->
-  <NModal
-    v-model:show="groupDialogVisible"
-    preset="card"
-    style="width: 500px"
-    :title="groupEditId ? '编辑分组' : '新建分组'"
-    :mask-closable="false"
-  >
-    <NForm label-placement="left" label-width="80">
-      <NFormItem label="分组名称">
-        <NInput v-model:value="groupForm.title" placeholder="请输入分组名称" />
-      </NFormItem>
-      <NFormItem label="选择人员">
-        <NButton type="primary" @click="openInnerUserSelect">选择</NButton>
-      </NFormItem>
-    </NForm>
-
-    <div class="group-selected-list">
-      <span
-        v-for="item in groupSelectedUsers"
-        :key="item.id"
-        class="right-selected"
-        @mouseenter="item.actives = true"
-        @mouseleave="item.actives = false"
-      >
-        <img
-          :src="getUserAvatar(item)"
-          :data-sex-name="item.sexName"
-          :data-gender-name="item.genderName"
-          :data-sex="item.sex"
-          :data-gender="item.gender"
-          :data-user-sex="item.userSex"
-          class="right-avatar"
-          @error="onAvatarError"
-        />
-        <span class="select-name" :class="{ actives: item.actives }">{{ item.name }}</span>
-        <label @click="removeGroupSelected(item.id)">
-                  <NIcon :class="{ actives: item.actives }" :size="14" aria-hidden="true">
-                    <CloseCircle />
-                  </NIcon>
-        </label>
-      </span>
-    </div>
-
-    <template #footer>
-      <NButton @click="groupDialogVisible = false">取消</NButton>
-      <NButton type="primary" @click="submitGroup">确定</NButton>
-    </template>
-  </NModal>
-</template>
-
 <script setup lang="ts">
 import { computed, h, nextTick, reactive, ref, watch } from 'vue';
-import { NAlert, NButton, NCheckbox, NDataTable, NEmpty, NForm, NFormItem, NIcon, NInput, NInputNumber, NModal, NPagination, NTabPane, NTabs, NTree, useMessage, useDialog } from 'naive-ui';
+import {
+  NAlert,
+  NButton,
+  NCheckbox,
+  NDataTable,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPagination,
+  NTabPane,
+  NTabs,
+  NTree,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
 import { CloseCircle, Star, StarOutline } from '@vicons/ionicons5';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
+import { getDefaultAvatarBySex } from '@/utils/avatar';
+import { extractList, extractTotal, isOk } from '@/utils/response';
 import {
   addUserSelectorGroup,
   deleteUserSelectorGroup,
@@ -377,9 +34,14 @@ import {
   setUserSelectorOftenuser,
   updateUserSelectorGroup
 } from '@/views/design/api/user';
-import { getDefaultAvatarBySex } from '@/utils/avatar';
-import { extractList, extractTotal, isOk } from '@/utils/response';
 import { $t } from '@/locales';
+
+const props = withDefaults(defineProps<Props>(), { limit: 0 });
+
+const emit = defineEmits<{
+  (e: 'confirm', users: UserItem[]): void;
+  (e: 'cancel'): void;
+}>();
 
 defineOptions({ inheritAttrs: false });
 
@@ -413,13 +75,6 @@ interface TreeNode {
 interface Props {
   limit?: number;
 }
-
-const props = withDefaults(defineProps<Props>(), { limit: 0 });
-
-const emit = defineEmits<{
-  (e: 'confirm', users: UserItem[]): void;
-  (e: 'cancel'): void;
-}>();
 
 const systemDesignStore = useSystemDesignStore();
 const message = useMessage();
@@ -476,9 +131,7 @@ const maxPage = computed(() => {
  * = selectedIds 在当前页数据里的子集
  */
 const currentPageCheckedKeys = computed(() => {
-  return tableData.value
-    .filter(item => hasId(selectedIds.value, item.id))
-    .map(item => String(item.id));
+  return tableData.value.filter(item => hasId(selectedIds.value, item.id)).map(item => String(item.id));
 });
 
 /**
@@ -493,9 +146,7 @@ function handleTableCheckedChange(keys: Array<string | number>) {
   // 找出本次新增的勾选（newKeySet 有但 selectedIds 没有）
   const newCheckedIds = currentPageIds.filter(id => newKeySet.has(toId(id)) && !hasId(selectedIds.value, id));
   // 找出本次取消的勾选（newKeySet 没有但 selectedIds 有）
-  const uncheckedIds = currentPageIds.filter(
-    id => !newKeySet.has(toId(id)) && hasId(selectedIds.value, id)
-  );
+  const uncheckedIds = currentPageIds.filter(id => !newKeySet.has(toId(id)) && hasId(selectedIds.value, id));
 
   if (newCheckedIds.length) applySelection(newCheckedIds, true);
   if (uncheckedIds.length) applySelection(uncheckedIds, false);
@@ -537,9 +188,7 @@ const tableColumns = computed<DataTableColumns<UserItem>>(() => [
           class: 'table-avatar',
           onError: onAvatarError
         }),
-        row.status && row.status !== 'offline'
-          ? h('span', { class: 'is-online' })
-          : null,
+        row.status && row.status !== 'offline' ? h('span', { class: 'is-online' }) : null,
         h('span', null, row.name || ''),
         row.onTheJob === '0'
           ? h('span', null, '（离职）')
@@ -597,9 +246,7 @@ function getRecentUsageMap() {
     const raw = localStorage.getItem(RECENT_USAGE_KEY);
     if (!raw) return {} as Record<string, number>;
     const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object'
-      ? (parsed as Record<string, number>)
-      : ({} as Record<string, number>);
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, number>) : ({} as Record<string, number>);
   } catch {
     return {} as Record<string, number>;
   }
@@ -645,8 +292,7 @@ function mergeRecentUsersWithLocal(list: UserItem[]) {
   const usageMap = getRecentUsageMap();
   const localMap = getRecentUserMap();
   for (const [id, user] of Object.entries(localMap)) {
-    if (Number(usageMap[id] || 0) > 0 && !merged.has(id))
-      merged.set(id, normalizeUser(user));
+    if (Number(usageMap[id] || 0) > 0 && !merged.has(id)) merged.set(id, normalizeUser(user));
   }
   return applyRecentUsageOrder(Array.from(merged.values()));
 }
@@ -681,15 +327,7 @@ function resolveUserId(user: Record<string, any>) {
     if (!text || text === 'null' || text === 'undefined') continue;
     return text;
   }
-  const fallbackParts = [
-    user.name,
-    user.account,
-    user.mobile,
-    user.dept,
-    user.position,
-    user.email,
-    user.photo
-  ]
+  const fallbackParts = [user.name, user.account, user.mobile, user.dept, user.position, user.email, user.photo]
     .map(item => String(item ?? '').trim())
     .filter(Boolean);
   if (fallbackParts.length > 0) return `fallback:${fallbackParts.join('|')}`;
@@ -702,11 +340,7 @@ function warnDuplicateUserIds(_scene: string, _list: UserItem[]) {
 
 function normalizeUser(user: Record<string, any>): UserItem {
   const isfavValue = user.isfav;
-  const isfav =
-    isfavValue === true ||
-    isfavValue === 1 ||
-    isfavValue === '1' ||
-    isfavValue === 'true';
+  const isfav = isfavValue === true || isfavValue === 1 || isfavValue === '1' || isfavValue === 'true';
   const normalizedId = resolveUserId(user);
   return {
     ...user,
@@ -746,20 +380,12 @@ function hasId(list: Array<string | number>, id: string | number) {
 
 function mergeAllData(list: UserItem[]) {
   for (const item of list) {
-    if (
-      !allDataSource.value.some(
-        existing => toId(existing.id) === toId(item.id)
-      )
-    )
+    if (!allDataSource.value.some(existing => toId(existing.id) === toId(item.id)))
       allDataSource.value.push({ ...item });
   }
 }
 
-function syncListCheckedState(
-  list: UserItem[],
-  ids: Array<string | number>,
-  checked: boolean
-) {
+function syncListCheckedState(list: UserItem[], ids: Array<string | number>, checked: boolean) {
   for (const item of list) {
     if (ids.some(id => toId(id) === toId(item.id))) {
       item.isChecked = checked;
@@ -783,25 +409,14 @@ function syncAllChecked(ids: Array<string | number>, checked: boolean) {
 function updateSelectAllState() {
   const validRows = tableData.value.filter(item => item.onTheJob !== '0');
   selectAll.value =
-    validRows.length > 0 &&
-    validRows.every(item =>
-      selectedIds.value.some(id => String(id) === String(item.id))
-    );
+    validRows.length > 0 && validRows.every(item => selectedIds.value.some(id => String(id) === String(item.id)));
 }
 
 function refreshSelectedUsers() {
-  const combined = [
-    ...allDataSource.value,
-    ...recentUsers.value,
-    ...favoriteUsers.value,
-    ...selectedUsers.value
-  ];
+  const combined = [...allDataSource.value, ...recentUsers.value, ...favoriteUsers.value, ...selectedUsers.value];
   const uniqueMap = new Map<string, UserItem>();
   for (const item of combined) {
-    if (
-      selectedIds.value.some(id => String(id) === String(item.id)) &&
-      !uniqueMap.has(String(item.id))
-    )
+    if (selectedIds.value.some(id => String(id) === String(item.id)) && !uniqueMap.has(String(item.id)))
       uniqueMap.set(String(item.id), item);
   }
   selectedUsers.value = selectedIds.value
@@ -867,9 +482,7 @@ function buildUserSnapshotByIds(ids: Array<string | number>): UserItem[] {
     const id = toId(user.id);
     if (!snapshotMap.has(id)) snapshotMap.set(id, normalizeUser(user));
   }
-  return ids
-    .map(id => snapshotMap.get(toId(id)))
-    .filter((item): item is UserItem => Boolean(item));
+  return ids.map(id => snapshotMap.get(toId(id))).filter((item): item is UserItem => Boolean(item));
 }
 
 function applySelection(ids: Array<string | number>, checked: boolean) {
@@ -919,9 +532,7 @@ function applySelection(ids: Array<string | number>, checked: boolean) {
 
 async function loadTable(params: Record<string, any>) {
   const response: any = await getUserSelectorList(params);
-  const list = extractList(response).map((item: Record<string, any>) =>
-    normalizeUser(item)
-  );
+  const list = extractList(response).map((item: Record<string, any>) => normalizeUser(item));
   warnDuplicateUserIds('loadTable', list);
   mergeAllData(list);
   syncListCheckedState(list, selectedIds.value, true);
@@ -932,9 +543,7 @@ async function loadTable(params: Record<string, any>) {
 
 async function loadRecentUsers() {
   const response: any = await getUserSelectorList({ id: '$often', pageSize: 100 });
-  const list = extractList(response).map((item: Record<string, any>) =>
-    normalizeUser(item)
-  );
+  const list = extractList(response).map((item: Record<string, any>) => normalizeUser(item));
   recentUsers.value = mergeRecentUsersWithLocal(list);
   syncListCheckedBySelected(recentUsers.value);
 }
@@ -944,9 +553,7 @@ async function loadFavoriteUsers() {
     id: '$favorite',
     pageSize: 100
   });
-  favoriteUsers.value = extractList(response).map((item: Record<string, any>) =>
-    normalizeUser(item)
-  );
+  favoriteUsers.value = extractList(response).map((item: Record<string, any>) => normalizeUser(item));
   syncListCheckedState(favoriteUsers.value, selectedIds.value, true);
 }
 
@@ -976,10 +583,7 @@ function normalizeOrgTreeNode(node: Record<string, any>): TreeNode {
   // 本节点人数 = 用户列表长度；后端有时会自带 num 字段做冗余兜底
   const selfCount = users.length > 0 ? users.length : Number(node.num || 0);
   // 子节点递归累计人数（子节点的 num 已经是 normalizeOrgTreeNode 算好的）
-  const childCount = children.reduce(
-    (sum, child) => sum + Number(child.num || 0),
-    0
-  );
+  const childCount = children.reduce((sum, child) => sum + Number(child.num || 0), 0);
   return {
     ...node,
     name: node.name || node.title,
@@ -1003,12 +607,9 @@ function flattenOrgUsers(nodes: TreeNode[]): UserItem[] {
             ? (item as any).userList
             : [];
       if (directUsers.length > 0) {
-        result.push(
-          ...directUsers.map((user: Record<string, any>) => normalizeUser(user))
-        );
+        result.push(...directUsers.map((user: Record<string, any>) => normalizeUser(user)));
       }
-      if (Array.isArray(item.children) && item.children.length > 0)
-        walk(item.children);
+      if (Array.isArray(item.children) && item.children.length > 0) walk(item.children);
     }
   };
   walk(nodes);
@@ -1017,12 +618,8 @@ function flattenOrgUsers(nodes: TreeNode[]): UserItem[] {
 
 async function loadTreeData() {
   await systemDesignStore.getDeptUserDataAction();
-  const deptData = Array.isArray(systemDesignStore.deptData)
-    ? systemDesignStore.deptData
-    : [];
-  orgTree.value = deptData.map((item: Record<string, any>) =>
-    normalizeOrgTreeNode(item)
-  );
+  const deptData = Array.isArray(systemDesignStore.deptData) ? systemDesignStore.deptData : [];
+  orgTree.value = deptData.map((item: Record<string, any>) => normalizeOrgTreeNode(item));
   const response: any = await getUserSelectorTree();
   const treeData = Array.isArray(response)
     ? response
@@ -1060,9 +657,7 @@ function handleSearchEnter() {
 }
 
 function handleSelectCurrentPage(checked: boolean) {
-  const ids = tableData.value
-    .filter(item => item.onTheJob !== '0')
-    .map(item => item.id);
+  const ids = tableData.value.filter(item => item.onTheJob !== '0').map(item => item.id);
   if (!ids.length) return;
   applySelection(ids, checked);
 }
@@ -1113,11 +708,7 @@ async function handleGroupNodeClick(data: TreeNode) {
   });
 }
 
-function selectPerson(
-  index: number,
-  type: 'recent' | 'favorite',
-  checked: boolean | string | number
-) {
+function selectPerson(index: number, type: 'recent' | 'favorite', checked: boolean | string | number) {
   const list = type === 'recent' ? recentUsers.value : favoriteUsers.value;
   if (!list[index]) return;
   list[index].isChecked = Boolean(checked);
@@ -1135,12 +726,7 @@ function handleSideItemClick(index: number, type: 'recent' | 'favorite') {
 
 function handleTableRowClick(row: UserItem, _column: unknown, event: MouseEvent) {
   const target = event.target as HTMLElement | null;
-  if (
-    target?.closest('.n-checkbox') ||
-    target?.closest('button') ||
-    target?.closest('.star-icon')
-  )
-    return;
+  if (target?.closest('.n-checkbox') || target?.closest('button') || target?.closest('.star-icon')) return;
   toggleTableRow(row);
 }
 
@@ -1202,7 +788,7 @@ async function handleSelectAllChange(checked: boolean | string | number) {
 }
 
 async function toggleFavorite(user: UserItem) {
-  const nextIsFav = !Boolean(user.isfav);
+  const nextIsFav = !user.isfav;
   const userId = toId(user.id);
   const tryPayloads = nextIsFav
     ? [{ adduserids: [userId] }, { userids: [userId] }]
@@ -1226,10 +812,7 @@ async function toggleFavorite(user: UserItem) {
     for (const item of favoriteUsers.value) {
       if (toId(item.id) === userId) item.isfav = nextIsFav;
     }
-    if (!nextIsFav)
-      favoriteUsers.value = favoriteUsers.value.filter(
-        item => toId(item.id) !== userId
-      );
+    if (!nextIsFav) favoriteUsers.value = favoriteUsers.value.filter(item => toId(item.id) !== userId);
     message.success(nextIsFav ? '收藏成功' : '取消收藏成功');
     await loadFavoriteUsers();
     return;
@@ -1257,22 +840,22 @@ async function editGroup(data: TreeNode) {
   groupForm.title = data.title || data.name || '';
   groupDialogVisible.value = true;
   const response: any = await getUserSelectorList({ id: data.key });
-  groupSelectedUsers.value = extractList(response).map((item: Record<string, any>) =>
-    normalizeUser(item)
-  );
+  groupSelectedUsers.value = extractList(response).map((item: Record<string, any>) => normalizeUser(item));
 }
 
 async function removeGroup(data: TreeNode) {
   await new Promise<void>((resolve, reject) => {
-    dialog.warning({
-      title: '提示',
-      content: `确认删除分组"${data.title || data.name}"吗？`,
-      positiveText: '确定',
-      negativeText: '取消',
-      onPositiveClick: () => resolve(),
-      onNegativeClick: () => reject(),
-      onClose: () => reject()
-    }).catch(() => {});
+    dialog
+      .warning({
+        title: '提示',
+        content: `确认删除分组"${data.title || data.name}"吗？`,
+        positiveText: '确定',
+        negativeText: '取消',
+        onPositiveClick: () => resolve(),
+        onNegativeClick: () => reject(),
+        onClose: () => reject()
+      })
+      .catch(() => {});
   });
   const key = String(data.key || '');
   const id = key.startsWith('$grp_') ? key.slice(5) : key;
@@ -1289,9 +872,7 @@ function openInnerUserSelect() {
 }
 
 function removeGroupSelected(id: string | number) {
-  groupSelectedUsers.value = groupSelectedUsers.value.filter(
-    item => item.id !== id
-  );
+  groupSelectedUsers.value = groupSelectedUsers.value.filter(item => item.id !== id);
 }
 
 async function submitGroup() {
@@ -1323,9 +904,7 @@ async function submitGroup() {
     return;
   }
   const updateKey = String(groupEditId.value);
-  const updateId = updateKey.startsWith('$grp_')
-    ? updateKey.slice(5)
-    : updateKey;
+  const updateId = updateKey.startsWith('$grp_') ? updateKey.slice(5) : updateKey;
   const updateResponse = await updateUserSelectorGroup({
     key: updateKey,
     id: updateId,
@@ -1393,6 +972,363 @@ function show(users: UserItem[] = []) {
 
 defineExpose({ show });
 </script>
+
+<template>
+  <NModal
+    v-model:show="visible"
+    preset="card"
+    :bordered="false"
+    style="width: 1160px; max-width: 95vw"
+    :mask-closable="false"
+    :close-on-esc="false"
+    :on-after-enter="handleDialogOpened"
+    class="user-selector-modal"
+  >
+    <!-- 单选限制提示 banner -->
+    <NAlert
+      v-if="showSingleLimitTip && props.limit === 1"
+      type="warning"
+      :show-icon="true"
+      :closable="false"
+      title="单选限制"
+      style="margin-bottom: 12px"
+    >
+      本场景只允许选择 1 人，请先在已选人员中移除当前人员，再选择其他人。
+    </NAlert>
+
+    <div class="user-main">
+      <!-- 顶部 header：tabs + 搜索 + 新建分组 -->
+      <div class="user-header">
+        <NTabs v-model:value="activeTab" type="line" animated class="tabs" @update:value="handleTabChange">
+          <NTabPane name="recent">
+            <template #tab>
+              <span class="tab-item">
+                最近
+                <span v-if="recentUsers.length > 0" class="ml-4px">{{ recentUsers.length }}</span>
+              </span>
+            </template>
+          </NTabPane>
+
+          <NTabPane name="org">
+            <template #tab>
+              <span class="tab-item">
+                组织
+                <span v-if="orgCount > 0" class="ml-4px">{{ orgCount }}</span>
+              </span>
+            </template>
+          </NTabPane>
+
+          <NTabPane name="group">
+            <template #tab>
+              <span class="tab-item">分组</span>
+            </template>
+          </NTabPane>
+
+          <NTabPane name="favorite">
+            <template #tab>
+              <span class="tab-item">
+                收藏
+                <span v-if="favoriteUsers.length > 0" class="ml-4px">{{ favoriteUsers.length }}</span>
+              </span>
+            </template>
+          </NTabPane>
+        </NTabs>
+
+        <div class="search-select">
+          <NInput
+            ref="searchInputRefInst"
+            v-model:value="searchKeyword"
+            placeholder="请输入"
+            clearable
+            @clear="handleSearchClear"
+            @keyup.enter="handleSearchEnter"
+          >
+            <template #suffix>
+              <NButton text type="primary" @click="handleSearchEnter">搜索</NButton>
+            </template>
+          </NInput>
+
+          <NButton type="primary" @click="openCreateGroup">新建分组</NButton>
+        </div>
+      </div>
+
+      <!-- 三列主区域：左侧分类列表 / 中间人员表格 / 右侧已选 -->
+      <div class="main-row">
+        <!-- 左侧 -->
+        <div class="left-panel">
+          <div v-if="activeTab === 'recent'" class="box-scroll">
+            <div
+              v-for="(item, index) in recentUsers"
+              :key="item.id"
+              class="contacts"
+              role="button"
+              tabindex="0"
+              @click="handleSideItemClick(index, 'recent')"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <NCheckbox
+                class="select"
+                :checked="Boolean(item.isChecked)"
+                :disabled="item.onTheJob === '0'"
+                @update:checked="val => selectPerson(index, 'recent', val)"
+                @click.stop
+              />
+              <img
+                :src="getUserAvatar(item)"
+                :data-sex-name="item.sexName"
+                :data-gender-name="item.genderName"
+                :data-sex="item.sex"
+                :data-gender="item.gender"
+                :data-user-sex="item.userSex"
+                class="avatar"
+                @error="onAvatarError"
+              />
+              <span v-if="item.status && item.status !== 'offline'" class="is-cn-online" />
+              <div class="contacts-details">
+                <label>{{ item.name }}</label>
+                <span v-if="item.onTheJob === '0'">（离职）</span>
+                <span v-else-if="item.onTheJob === '1'">（在职）</span>
+                <span v-else-if="item.onTheJob === '2'">（停职）</span>
+              </div>
+            </div>
+          </div>
+
+          <NTree
+            v-else-if="activeTab === 'org'"
+            class="box-scroll tree-scroll"
+            :data="orgTree"
+            key-field="key"
+            label-field="name"
+            children-field="children"
+            block-line
+            :selectable="true"
+            :render-switcher-icon="() => null"
+            @node-click="node => handleOrgNodeClick(node)"
+          >
+            <template #default="node">
+              <span class="tree-node-clickable">
+                <span>{{ node.name }}</span>
+                <!-- 即使 0 人也显示 "（0）"，让用户清楚树形结构和空部门 -->
+                <span class="tree-count" :class="[(node.num ?? 0) === 0 && 'is-empty']">({{ node.num ?? 0 }})</span>
+              </span>
+            </template>
+          </NTree>
+
+          <NTree
+            v-else-if="activeTab === 'group'"
+            class="box-scroll tree-scroll"
+            :data="groupTree"
+            key-field="key"
+            label-field="title"
+            children-field="children"
+            block-line
+            default-expand-all
+            :selectable="true"
+            :render-switcher-icon="() => null"
+            @node-click="node => handleGroupNodeClick(node)"
+          >
+            <template #default="node">
+              <span class="group-node">
+                <span class="group-title">{{ node.title || node.name }}</span>
+                <span class="group-actions">
+                  <NButton text size="small" @click.stop="editGroup(node)">编辑</NButton>
+                  <NButton text size="small" type="error" @click.stop="removeGroup(node)">删除</NButton>
+                </span>
+              </span>
+            </template>
+          </NTree>
+
+          <div v-else class="box-scroll">
+            <template v-if="favoriteUsers.length > 0">
+              <div
+                v-for="(item, index) in favoriteUsers"
+                :key="item.id"
+                class="contacts"
+                role="button"
+                tabindex="0"
+                @click="handleSideItemClick(index, 'favorite')"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <NCheckbox
+                  class="select"
+                  :checked="Boolean(item.isChecked)"
+                  :disabled="item.onTheJob === '0'"
+                  @update:checked="val => selectPerson(index, 'favorite', val)"
+                  @click.stop
+                />
+                <img
+                  :src="getUserAvatar(item)"
+                  :data-sex-name="item.sexName"
+                  :data-gender-name="item.genderName"
+                  :data-sex="item.sex"
+                  :data-gender="item.gender"
+                  :data-user-sex="item.userSex"
+                  class="avatar"
+                  @error="onAvatarError"
+                />
+                <span v-if="item.status && item.status !== 'offline'" class="is-cn-online" />
+                <div class="contacts-details">
+                  <label>{{ item.name }}</label>
+                  <span v-if="item.onTheJob === '0'">（离职）</span>
+                  <span v-else-if="item.onTheJob === '1'">（在职）</span>
+                  <span v-else-if="item.onTheJob === '2'">（停职）</span>
+                </div>
+              </div>
+            </template>
+            <NEmpty v-else description="暂无数据" class="empty-block" />
+          </div>
+        </div>
+
+        <!-- 中间：人员表格 -->
+        <div class="select-middle">
+          <div class="table-toolbar">
+            <NButton size="small" @click="handleSelectCurrentPage(true)">全选当前页</NButton>
+            <NButton size="small" @click="handleSelectCurrentPage(false)">取消当前页</NButton>
+          </div>
+
+          <NDataTable
+            ref="tableRef"
+            :data="tableData"
+            :columns="tableColumns"
+            :row-key="(row: UserItem) => String(row.id)"
+            :pagination="false"
+            :bordered="false"
+            :flex-height="true"
+            :checked-row-keys="currentPageCheckedKeys"
+            style="flex: 1 1 auto; min-height: 0"
+            @update:checked-row-keys="handleTableCheckedChange"
+            @row-click="handleTableRowClick"
+          />
+
+          <div class="table-footer">
+            <div class="pagination-left">
+              <NCheckbox v-model:checked="selectAll" @update:checked="handleSelectAllChange">全选</NCheckbox>
+              <span class="total-text">共 {{ pagination.total }} 条</span>
+            </div>
+
+            <div class="pagination-right">
+              <NPagination
+                v-model:page="pagination.current"
+                v-model:page-size="pagination.pageSize"
+                :item-count="pagination.total"
+                :page-sizes="[6, 10, 20, 100, 150, 200]"
+                show-size-picker
+                @update:page="handlePageChange"
+                @update:page-size="handleSizeChange"
+              />
+              <div class="jump-box">
+                <span>前往</span>
+                <NInputNumber
+                  v-model:value="jumpPage"
+                  :min="1"
+                  :max="maxPage"
+                  :step="1"
+                  :show-button="false"
+                  size="small"
+                  @keyup.enter="handleJumpPage"
+                  @update:value="handleJumpPage"
+                />
+                <span>页</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧：已选人员 -->
+        <div class="selected-panel border-radius-12">
+          <div class="right-title">
+            已选人员
+            <span v-if="selectedUsers.length > 0" class="selected-count">（{{ selectedUsers.length }}人）</span>
+            <NButton
+              v-if="selectedUsers.length > 0 && props.limit === 1"
+              text
+              type="error"
+              size="small"
+              style="margin-left: 8px"
+              @click="clearAllSelect"
+            >
+              清空
+            </NButton>
+          </div>
+
+          <div class="select-right">
+            <span
+              v-for="item in selectedUsers"
+              :key="item.id"
+              class="right-selected"
+              @mouseenter="item.actives = true"
+              @mouseleave="item.actives = false"
+            >
+              <span class="select-name" :class="{ actives: item.actives }">{{ item.name }}</span>
+              <label @click="removeSelected(item.id)">
+                <NIcon :class="{ actives: item.actives }" :size="14" aria-hidden="true">
+                  <CloseCircle />
+                </NIcon>
+              </label>
+            </span>
+          </div>
+
+          <div class="btn-bottom">
+            <NButton @click="handleCancel">取消</NButton>
+            <NButton type="primary" @click="handleConfirm">确定</NButton>
+          </div>
+        </div>
+      </div>
+    </div>
+  </NModal>
+
+  <!-- 分组编辑弹窗 -->
+  <NModal
+    v-model:show="groupDialogVisible"
+    preset="card"
+    style="width: 500px"
+    :title="groupEditId ? '编辑分组' : '新建分组'"
+    :mask-closable="false"
+  >
+    <NForm label-placement="left" label-width="80">
+      <NFormItem label="分组名称">
+        <NInput v-model:value="groupForm.title" placeholder="请输入分组名称" />
+      </NFormItem>
+      <NFormItem label="选择人员">
+        <NButton type="primary" @click="openInnerUserSelect">选择</NButton>
+      </NFormItem>
+    </NForm>
+
+    <div class="group-selected-list">
+      <span
+        v-for="item in groupSelectedUsers"
+        :key="item.id"
+        class="right-selected"
+        @mouseenter="item.actives = true"
+        @mouseleave="item.actives = false"
+      >
+        <img
+          :src="getUserAvatar(item)"
+          :data-sex-name="item.sexName"
+          :data-gender-name="item.genderName"
+          :data-sex="item.sex"
+          :data-gender="item.gender"
+          :data-user-sex="item.userSex"
+          class="right-avatar"
+          @error="onAvatarError"
+        />
+        <span class="select-name" :class="{ actives: item.actives }">{{ item.name }}</span>
+        <label @click="removeGroupSelected(item.id)">
+          <NIcon :class="{ actives: item.actives }" :size="14" aria-hidden="true">
+            <CloseCircle />
+          </NIcon>
+        </label>
+      </span>
+    </div>
+
+    <template #footer>
+      <NButton @click="groupDialogVisible = false">取消</NButton>
+      <NButton type="primary" @click="submitGroup">确定</NButton>
+    </template>
+  </NModal>
+</template>
 
 <style scoped lang="scss">
 .user-main {
@@ -1722,7 +1658,10 @@ defineExpose({ show });
   border-radius: 50%;
   background-color: #fff;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-  transition: color 0.15s, background-color 0.15s, transform 0.15s;
+  transition:
+    color 0.15s,
+    background-color 0.15s,
+    transform 0.15s;
 }
 
 .right-selected label:hover {

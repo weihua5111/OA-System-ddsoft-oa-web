@@ -3,14 +3,7 @@
  * 年度合同量图表组件
  * @author chenweihua
  */
-import { ref, watch, onMounted, onBeforeUnmount } from 'vue';
-
-defineOptions({ name: 'YearlyChart' });
-
-interface Props {
-  year?: string;
-  data?: number[];
-}
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 const props = withDefaults(defineProps<Props>(), {
   year: new Date().getFullYear().toString(),
@@ -20,6 +13,13 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   (e: 'year-change', year: string | number): void;
 }>();
+
+defineOptions({ name: 'YearlyChart' });
+
+interface Props {
+  year?: string;
+  data?: number[];
+}
 
 const chartContainer = ref<HTMLDivElement>();
 let chartInstance: any = null;
@@ -41,14 +41,16 @@ async function initChart() {
     type: 'bar',
     data: {
       labels: months,
-      datasets: [{
-        label: '合同数量',
-        data: props.data,
-        backgroundColor: 'rgba(24, 144, 255, 0.6)',
-        borderColor: '#1890ff',
-        borderWidth: 1,
-        borderRadius: 4
-      }]
+      datasets: [
+        {
+          label: '合同数量',
+          data: props.data,
+          backgroundColor: 'rgba(24, 144, 255, 0.6)',
+          borderColor: '#1890ff',
+          borderWidth: 1,
+          borderRadius: 4
+        }
+      ]
     },
     options: {
       responsive: true,
@@ -90,12 +92,16 @@ async function initChart() {
   });
 }
 
-watch(() => props.data, () => {
-  if (chartInstance) {
-    chartInstance.data.datasets[0].data = props.data;
-    chartInstance.update();
-  }
-}, { deep: true });
+watch(
+  () => props.data,
+  () => {
+    if (chartInstance) {
+      chartInstance.data.datasets[0].data = props.data;
+      chartInstance.update();
+    }
+  },
+  { deep: true }
+);
 
 onMounted(() => {
   initChart();
@@ -113,20 +119,20 @@ onBeforeUnmount(() => {
   <div class="yearly-chart">
     <div class="chart-header">
       <span class="title">年度合同量</span>
-      <n-dropdown
+      <NDropdown
         trigger="click"
         :options="[2024, 2025, 2026].map(y => ({ label: y + '年', key: y }))"
-        @select="(y) => emit('year-change', y)"
+        @select="y => emit('year-change', y)"
       >
-        <n-button text size="small">
+        <NButton text size="small">
           {{ year }}年
           <template #icon>
             <icon-park-outline-down />
           </template>
-        </n-button>
-      </n-dropdown>
+        </NButton>
+      </NDropdown>
     </div>
-    <div class="chart-container" ref="chartContainer"></div>
+    <div ref="chartContainer" class="chart-container"></div>
   </div>
 </template>
 

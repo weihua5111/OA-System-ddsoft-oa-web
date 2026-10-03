@@ -2,16 +2,18 @@
  * DeptTree 部门树组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import DeptTree from '@/components/custom/dept-tree.vue';
 
 vi.mock('@/service/api/system/user', () => ({
-  fetchGetDeptTree: vi.fn(() => Promise.resolve({
-    error: null,
-    data: [
-      { id: 1, label: '总公司', children: [{ id: 2, label: '分公司' }] }
-    ]
-  }))
+  fetchGetDeptTree: vi.fn(() =>
+    Promise.resolve({
+      error: null,
+      data: [{ id: 1, label: '总公司', children: [{ id: 2, label: '分公司' }] }]
+    })
+  )
 }));
 
 vi.mock('@sa/hooks', () => ({
@@ -36,8 +38,6 @@ vi.mock('naive-ui', () => ({
   }
 }));
 
-import DeptTree from '@/components/custom/dept-tree.vue';
-
 describe('DeptTree', () => {
   let wrapper: VueWrapper<any>;
 
@@ -51,7 +51,9 @@ describe('DeptTree', () => {
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   describe('组件挂载', () => {
     it('应该正确挂载', () => {

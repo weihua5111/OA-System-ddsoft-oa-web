@@ -6,10 +6,10 @@
 import { describe, expect, it } from 'vitest';
 import { emptyBuiltinSnapshot, resolveBuiltin } from './builtin';
 import {
+  MAX_EXPR_LEN,
   clearExpressionCache,
   evaluateBoolean,
   evaluateExpression,
-  MAX_EXPR_LEN,
   parseExpression,
   pickConditionActions
 } from './expression';

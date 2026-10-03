@@ -2,8 +2,8 @@
  * Router Guard 路由守卫测试
  * 测试路由守卫逻辑
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { setupAllMocks, mockRouter } from './mocks';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mockRouter, setupAllMocks } from './mocks';
 
 setupAllMocks();
 
@@ -91,9 +91,7 @@ describe('Router Guard', () => {
         next({ name: 'login', query: { redirect: to.fullPath } });
       }
 
-      expect(next).toHaveBeenCalledWith(
-        expect.objectContaining({ name: 'login' })
-      );
+      expect(next).toHaveBeenCalledWith(expect.objectContaining({ name: 'login' }));
     });
 
     it('已登录用户访问登录页应该跳转到首页', () => {

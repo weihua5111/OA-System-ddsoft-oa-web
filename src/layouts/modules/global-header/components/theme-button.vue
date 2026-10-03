@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { useAppStore } from '@/store/modules/app';
 import { $t } from '@/locales';
 

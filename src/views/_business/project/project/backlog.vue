@@ -2,20 +2,38 @@
 /**
  * 待办事项视图
  * j前端参考: backlog.vue, dataBacklog.vue
- * 
+ *
  * 功能说明：
  * 1. 待办事项列表（支持任务状态筛选）
  * 2. 事项添加、编辑、完成、删除
  * 3. 任务分类（我负责的、我参与的、全部）
  * 4. 优先级排序
  */
-import { ref, onMounted, computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NButton, NIcon, NCheckbox, NEmpty, NSpin, useMessage, NTag, NInput, NSelect, NPopconfirm, NTabs, NTabPane, NBadge, NModal, NForm, NFormItem, NDropdown, NScrollbar } from 'naive-ui';
+import {
+  NBadge,
+  NButton,
+  NCard,
+  NCheckbox,
+  NDropdown,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NScrollbar,
+  NSelect,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DropdownOption } from 'naive-ui';
-
-
-import { fetchTaskList, finishTask, saveTask, deleteTask } from '@/service/api/project';
+import { deleteTask, fetchTaskList, finishTask, saveTask } from '@/service/api/project';
 import type { Task, TaskQuery } from '@/types/api/project';
 
 const router = useRouter();
@@ -62,20 +80,20 @@ const urgentTodos = computed(() => todos.value.filter(t => t.priority === 'high'
 // 获取状态类型
 function getStatusType(status: string | undefined): 'default' | 'info' | 'success' | 'warning' | 'error' {
   const map: Record<string, 'default' | 'info' | 'success' | 'warning' | 'error'> = {
-    'unstarted': 'default',
-    'ongoing': 'info',
-    'completed': 'success',
-    'timeout': 'error'
+    unstarted: 'default',
+    ongoing: 'info',
+    completed: 'success',
+    timeout: 'error'
   };
   return map[status || ''] || 'default';
 }
 
 function getStatusText(status: string | undefined): string {
   const map: Record<string, string> = {
-    'unstarted': '未开始',
-    'ongoing': '进行中',
-    'completed': '已完成',
-    'timeout': '已超时'
+    unstarted: '未开始',
+    ongoing: '进行中',
+    completed: '已完成',
+    timeout: '已超时'
   };
   return map[status || ''] || status || '未知';
 }
@@ -101,7 +119,7 @@ function getPriorityText(priority: string | undefined): string {
 // 加载待办列表
 async function loadTodos() {
   loading.value = true;
-  
+
   try {
     const params: TaskQuery = {
       status: statusFilter.value || undefined,
@@ -109,7 +127,7 @@ async function loadTodos() {
       page: 1,
       pageSize: 100
     };
-    
+
     const res = await fetchTaskList(params);
     if (res?.data) {
       todos.value = res.data;
@@ -157,9 +175,9 @@ async function handleAddTodo() {
     message.warning('请输入任务标题');
     return;
   }
-  
+
   submitting.value = true;
-  
+
   try {
     await saveTask({
       title: newTodoForm.value.title,
@@ -168,7 +186,7 @@ async function handleAddTodo() {
       deadline: newTodoForm.value.deadline,
       status: 'unstarted'
     } as Partial<Task>);
-    
+
     message.success('添加成功');
     showAddModal.value = false;
     await loadTodos();
@@ -239,9 +257,7 @@ onMounted(() => {
       <div class="header-left">
         <h2>待办事项</h2>
         <NTag type="info">{{ total }} 项任务</NTag>
-        <NTag v-if="urgentTodos.length > 0" type="error">
-          {{ urgentTodos.length }} 项紧急
-        </NTag>
+        <NTag v-if="urgentTodos.length > 0" type="error">{{ urgentTodos.length }} 项紧急</NTag>
       </div>
       <div class="header-actions">
         <NButton @click="handleRefresh">
@@ -260,7 +276,7 @@ onMounted(() => {
     </div>
 
     <!-- 筛选栏 -->
-    <NCard :bordered="false" style="border-radius: 8px; margin-bottom: 16px;">
+    <NCard :bordered="false" style="border-radius: 8px; margin-bottom: 16px">
       <div class="filter-bar">
         <NTabs v-model:value="filterTab" type="line" @update:value="loadTodos">
           <NTabPane name="responsible" tab="我负责的" />
@@ -272,53 +288,51 @@ onMounted(() => {
           :options="statusOptions"
           placeholder="筛选状态"
           clearable
-          style="width: 140px;"
+          style="width: 140px"
           @update:value="loadTodos"
         />
       </div>
     </NCard>
 
     <!-- 待办列表 -->
-    <NCard :bordered="false" style="border-radius: 8px;">
+    <NCard :bordered="false" style="border-radius: 8px">
       <NSpin :show="loading">
         <NEmpty v-if="!loading && todos.length === 0" description="暂无待办事项" />
-        
-        <NScrollbar v-else style="max-height: calc(100vh - 300px);">
+
+        <NScrollbar v-else style="max-height: calc(100vh - 300px)">
           <!-- 进行中任务 -->
           <div v-if="ongoingTodos.length > 0" class="todo-section">
             <div class="section-header">
               <span class="section-title">进行中</span>
               <NTag size="small">{{ ongoingTodos.length }}</NTag>
             </div>
-            
+
             <div class="todo-list">
-              <div 
-                v-for="todo in ongoingTodos" 
-                :key="todo.id"
-                class="todo-item"
-              >
+              <div v-for="todo in ongoingTodos" :key="todo.id" class="todo-item">
                 <div class="todo-main">
-                  <NCheckbox 
-                    :checked="todo.status === 'completed'"
-                    @update:checked="toggleComplete(todo)"
-                  />
-                  <div class="todo-content" @click="handleViewDetail(todo)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  <NCheckbox :checked="todo.status === 'completed'" @update:checked="toggleComplete(todo)" />
+                  <div
+                    class="todo-content"
+                    role="button"
+                    tabindex="0"
+                    @click="handleViewDetail(todo)"
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
                     <div class="todo-title-row">
                       <span class="todo-title">{{ todo.title }}</span>
-                      <NTag 
-                        v-if="todo.priority === 'high'" 
-                        type="error" 
-                        size="small"
-                      >
-                        紧急
-                      </NTag>
+                      <NTag v-if="todo.priority === 'high'" type="error" size="small">紧急</NTag>
                     </div>
                     <div class="todo-meta">
                       <span v-if="todo.projectName" class="meta-item">
                         <NIcon :component="EllipsisVerticalOutline" :size="12" aria-hidden="true" />
                         {{ todo.projectName }}
                       </span>
-                      <span v-if="todo.deadline" class="meta-item deadline" :class="{ overdue: todo.status === 'timeout' }">
+                      <span
+                        v-if="todo.deadline"
+                        class="meta-item deadline"
+                        :class="{ overdue: todo.status === 'timeout' }"
+                      >
                         <NIcon :component="TimeOutline" :size="12" aria-hidden="true" />
                         {{ todo.deadline }}
                       </span>
@@ -328,11 +342,7 @@ onMounted(() => {
                     </div>
                   </div>
                 </div>
-                <NDropdown 
-                  :options="getActionMenu(todo)" 
-                  @select="(key) => handleAction(key, todo)"
-                  trigger="click"
-                >
+                <NDropdown :options="getActionMenu(todo)" trigger="click" @select="key => handleAction(key, todo)">
                   <NButton quaternary circle size="small">
                     <template #icon>
                       <NIcon :component="EllipsisVerticalOutline" aria-hidden="true" />
@@ -349,18 +359,11 @@ onMounted(() => {
               <span class="section-title">已完成</span>
               <NTag size="small" type="success">{{ completedTodos.length }}</NTag>
             </div>
-            
+
             <div class="todo-list">
-              <div 
-                v-for="todo in completedTodos.slice(0, 10)" 
-                :key="todo.id"
-                class="todo-item completed"
-              >
+              <div v-for="todo in completedTodos.slice(0, 10)" :key="todo.id" class="todo-item completed">
                 <div class="todo-main">
-                  <NCheckbox 
-                    :checked="true"
-                    @update:checked="toggleComplete(todo)"
-                  />
+                  <NCheckbox :checked="true" @update:checked="toggleComplete(todo)" />
                   <div class="todo-content">
                     <span class="todo-title completed">{{ todo.title }}</span>
                   </div>
@@ -382,7 +385,7 @@ onMounted(() => {
       v-model:show="showAddModal"
       preset="dialog"
       title="新建待办"
-      style="width: 480px;"
+      style="width: 480px"
       positive-text="创建"
       negative-text="取消"
       :loading="submitting"
@@ -394,12 +397,7 @@ onMounted(() => {
           <NInput v-model:value="newTodoForm.title" placeholder="请输入任务标题" />
         </NFormItem>
         <NFormItem label="任务描述" path="description">
-          <NInput 
-            v-model:value="newTodoForm.description" 
-            type="textarea"
-            placeholder="请输入任务描述"
-            :rows="3"
-          />
+          <NInput v-model:value="newTodoForm.description" type="textarea" placeholder="请输入任务描述" :rows="3" />
         </NFormItem>
         <NFormItem label="优先级" path="priority">
           <NSelect
@@ -493,7 +491,13 @@ onMounted(() => {
   padding: 12px 16px;
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .todo-item:hover {

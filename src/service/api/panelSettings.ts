@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 面板设置 API
  * 前端参考 trunk/src/api/setting.ts
  * 功能：面板配置设置管理
@@ -28,16 +28,16 @@ export interface PanelSettingResponse {
   totalCount?: number;
 }
 
-export type PanelType = 
-  | 'appPanel'        // 应用面板
-  | 'apptodoPanel'    // 应用待办面板
-  | 'columnPanel'     // 栏目面板
-  | 'dataPanel'       // 动态数据面板
-  | 'avatarPanel'     // 头像面板
-  | 'atlasPanel'      // 图集面板
-  | 'calendarPanel'   // 日历面板
-  | 'messagePanel'    // 消息面板
-  | 'composePanel';  // 组合面板
+export type PanelType =
+  | 'appPanel' // 应用面板
+  | 'apptodoPanel' // 应用待办面板
+  | 'columnPanel' // 栏目面板
+  | 'dataPanel' // 动态数据面板
+  | 'avatarPanel' // 头像面板
+  | 'atlasPanel' // 图集面板
+  | 'calendarPanel' // 日历面板
+  | 'messagePanel' // 消息面板
+  | 'composePanel'; // 组合面板
 
 export const PANEL_TYPE_OPTIONS = [
   { label: '应用面板', value: 'appPanel' },

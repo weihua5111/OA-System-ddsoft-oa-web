@@ -1,9 +1,23 @@
 <script setup lang="ts">
-import { computed, ref, watch, h } from 'vue';
-import { NButton, NCard, NDataTable, NDescriptions, NDescriptionsItem, NEmpty, NIcon, NInput, NPopconfirm, NSpace, NSpin, NSwitch, NTag, NTooltip, NTree } from 'naive-ui';
+import { computed, h, ref, watch } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDescriptions,
+  NDescriptionsItem,
+  NEmpty,
+  NIcon,
+  NInput,
+  NPopconfirm,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTag,
+  NTooltip,
+  NTree
+} from 'naive-ui';
 import type { TreeOption } from 'naive-ui';
-
-
 import { useBoolean, useLoading } from '@sa/hooks';
 import {
   fetchCreateCategory,
@@ -163,23 +177,12 @@ fetchTree();
               tooltip-content="添加顶级分类"
               @click="handleAddRoot"
             />
-            <ButtonIcon
-              size="small"
-              icon="material-symbols:refresh"
-              tooltip-content="刷新"
-              @click="fetchTree"
-            />
+            <ButtonIcon size="small" icon="material-symbols:refresh" tooltip-content="刷新" @click="fetchTree" />
           </NSpace>
         </div>
       </template>
       <template #header-extra>
-        <NInput
-          v-model:value="searchName"
-          size="small"
-          placeholder="搜索分类名称"
-          clearable
-          class="w-180px"
-        />
+        <NInput v-model:value="searchName" size="small" placeholder="搜索分类名称" clearable class="w-180px" />
       </template>
 
       <NSpin :show="loading" class="h-full">
@@ -214,22 +217,13 @@ fetchTree();
       </template>
       <template #header-extra>
         <NSpace v-if="currentDetail">
-          <NButton
-            v-if="hasAuth('cms:category:edit')"
-            size="small"
-            type="primary"
-            ghost
-            @click="handleEdit"
-          >
+          <NButton v-if="hasAuth('cms:category:edit')" size="small" type="primary" ghost @click="handleEdit">
             <template #icon>
               <NIcon aria-hidden="true"><i class="i-material-symbols:edit-outline" /></NIcon>
             </template>
             {{ $t('common.edit') }}
           </NButton>
-          <NPopconfirm
-            v-if="hasAuth('cms:category:remove')"
-            @positive-click="() => handleDelete(currentDetail!.id!)"
-          >
+          <NPopconfirm v-if="hasAuth('cms:category:remove')" @positive-click="() => handleDelete(currentDetail!.id!)">
             <template #trigger>
               <NButton size="small" type="error" ghost>
                 <template #icon>

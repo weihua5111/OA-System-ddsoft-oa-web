@@ -1,25 +1,40 @@
 <script setup lang="ts">
 /**
  * 会议室管理组件 - 100%对齐j前端
- * 
+ *
  * 功能清单（与j前端完全一致）：
  * 1. 会议室列表展示
  * 2. 筛选条件：归属公司、设备、会议室容量、会议室名称
  * 3. 操作：占用查询、编辑、删除
  * 4. 新建会议室
  * 5. 会议室详情查看
- * 
+ *
  * @author chenweihua (对齐j前端 meetingRoom.vue)
  */
-import { ref, reactive, onMounted } from 'vue';
-import { NCard, NButton, NSpace, NIcon, NTable, NDataTable, NInput, NInputNumber, NSelect, NTreeSelect, NTag, NText, useMessage, NModal, NSpin } from 'naive-ui';
-import type { TreeSelectOption, DataTableColumns } from 'naive-ui';
-
-
-
+import { onMounted, reactive, ref } from 'vue';
 import {
-  fetchMeetingRoomList, fetchMeetingRoomDelete, fetchMeetingRoomTypeDict,
-  type MeetingRoom
+  NButton,
+  NCard,
+  NDataTable,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTable,
+  NTag,
+  NText,
+  NTreeSelect,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, TreeSelectOption } from 'naive-ui';
+import {
+  type MeetingRoom,
+  fetchMeetingRoomDelete,
+  fetchMeetingRoomList,
+  fetchMeetingRoomTypeDict
 } from '@/service/api/oa';
 import { treeData } from '@/service/api/system/setSystem';
 
@@ -73,48 +88,60 @@ const occupyModalWidth = ref(1200);
 
 /** 列表模式表格列 */
 const columns: DataTableColumns<MeetingRoom> = [
-  { 
-    title: '归属公司', 
+  {
+    title: '归属公司',
     key: 'company',
-    render: (row) => row.company?.name || '-'
+    render: row => row.company?.name || '-'
   },
   { title: '会议室名称', key: 'name', ellipsis: { tooltip: true } },
   { title: '会议室地点', key: 'address', ellipsis: { tooltip: true } },
-  { 
-    title: '会议室类型', 
+  {
+    title: '会议室类型',
     key: 'type',
-    render: (row) => getTypeName(row.type)
+    render: row => getTypeName(row.type)
   },
-  { 
-    title: '会议室容量', 
+  {
+    title: '会议室容量',
     key: 'capacity',
-    render: (row) => `${row.capacity || 0} 人`
+    render: row => `${row.capacity || 0} 人`
   },
   { title: '会议室设备', key: 'device', ellipsis: { tooltip: true } },
-  { 
-    title: '操作', 
+  {
+    title: '操作',
     key: 'actions',
     width: 200,
-    render: (row) => {
+    render: row => {
       return h(NSpace, { size: 'small' }, () => [
-        h(NButton, {
-          text: true,
-          type: 'primary',
-          size: 'small',
-          onClick: () => handleShowOccupy(row)
-        }, () => '占用查询'),
-        h(NButton, {
-          text: true,
-          type: 'primary',
-          size: 'small',
-          onClick: () => handleEdit(row)
-        }, () => '编辑'),
-        h(NButton, {
-          text: true,
-          type: 'error',
-          size: 'small',
-          onClick: () => handleDelete(row)
-        }, () => '删除')
+        h(
+          NButton,
+          {
+            text: true,
+            type: 'primary',
+            size: 'small',
+            onClick: () => handleShowOccupy(row)
+          },
+          () => '占用查询'
+        ),
+        h(
+          NButton,
+          {
+            text: true,
+            type: 'primary',
+            size: 'small',
+            onClick: () => handleEdit(row)
+          },
+          () => '编辑'
+        ),
+        h(
+          NButton,
+          {
+            text: true,
+            type: 'error',
+            size: 'small',
+            onClick: () => handleDelete(row)
+          },
+          () => '删除'
+        )
       ]);
     }
   }
@@ -281,11 +308,7 @@ function handleRowDbClick(room: MeetingRoom) {
 // ==================== 生命周期 ====================
 
 onMounted(async () => {
-  await Promise.all([
-    loadCompanyList(),
-    loadMeetingTypeDict(),
-    loadMeetingRoomList()
-  ]);
+  await Promise.all([loadCompanyList(), loadMeetingTypeDict(), loadMeetingRoomList()]);
 });
 </script>
 
@@ -293,13 +316,13 @@ onMounted(async () => {
   <div class="meeting-room-container">
     <!-- 标题 -->
     <div class="page-title">{{ title }}</div>
-    
+
     <!-- 筛选工具栏 -->
     <div class="filter-bar">
-      <n-space align="center" wrap>
-        <n-space align="center">
-          <n-text depth="3">归属公司：</n-text>
-          <n-tree-select
+      <NSpace align="center" wrap>
+        <NSpace align="center">
+          <NText depth="3">归属公司：</NText>
+          <NTreeSelect
             v-model:value="queryForm.companyId"
             :options="companyList"
             placeholder="选择归属公司"
@@ -307,61 +330,63 @@ onMounted(async () => {
             style="width: 200px"
             @update:value="handleCompanyChange"
           />
-        </n-space>
-        
-        <n-space align="center">
-          <n-text depth="3">设备：</n-text>
-          <n-input
+        </NSpace>
+
+        <NSpace align="center">
+          <NText depth="3">设备：</NText>
+          <NInput
             v-model:value="queryForm.device"
             placeholder="请输入设备"
             clearable
             style="width: 250px"
             @update:value="handleSearchChange"
           />
-        </n-space>
-        
-        <n-space align="center">
-          <n-text depth="3">会议室容量：</n-text>
-          <n-input-number
+        </NSpace>
+
+        <NSpace align="center">
+          <NText depth="3">会议室容量：</NText>
+          <NInputNumber
             v-model:value="queryForm.capacity"
             placeholder="容量"
             clearable
             style="width: 120px"
             @update:value="handleSearchChange"
           />
-        </n-space>
-        
-        <n-space align="center">
-          <n-text depth="3">会议室名称：</n-text>
-          <n-input
+        </NSpace>
+
+        <NSpace align="center">
+          <NText depth="3">会议室名称：</NText>
+          <NInput
             v-model:value="queryForm.name"
             placeholder="请输入会议室名称"
             clearable
             style="width: 200px"
             @update:value="handleSearchChange"
           />
-        </n-space>
-      </n-space>
-      
-      <n-button type="primary" @click="handleAdd">
+        </NSpace>
+      </NSpace>
+
+      <NButton type="primary" @click="handleAdd">
         <template #icon>
-          <n-icon :component="AddOutline" aria-hidden="true" />
+          <NIcon :component="AddOutline" aria-hidden="true" />
         </template>
         新建会议室
-      </n-button>
+      </NButton>
     </div>
-    
+
     <!-- 会议室列表 -->
-    <n-data-table
+    <NDataTable
       :columns="columns"
       :data="meetingRoomData"
       :loading="loading"
       :pagination="{ pageSize: 10 }"
       :row-key="(row: MeetingRoom) => row.id || ''"
-      :row-props="(row: MeetingRoom) => ({
-        onDblclick: () => handleRowDbClick(row),
-        style: 'cursor: pointer'
-      })"
+      :row-props="
+        (row: MeetingRoom) => ({
+          onDblclick: () => handleRowDbClick(row),
+          style: 'cursor: pointer'
+        })
+      "
       :bordered="false"
       style="background: rgb(var(--container-bg-color)); border-radius: 0 0 12px 12px"
     />
@@ -375,7 +400,7 @@ onMounted(async () => {
     />
 
     <!-- 会议室占用查询弹窗 -->
-    <n-modal
+    <NModal
       v-model:show="showRoomOccupyModal"
       preset="card"
       :title="(occupyingRoom?.name || '会议室') + ' - 占用情况'"
@@ -384,17 +409,13 @@ onMounted(async () => {
       size="huge"
       :segmented="{ content: true, footer: true }"
     >
-      <MeetingRoomOccupy
-        v-if="showRoomOccupyModal"
-        :room-id="occupyingRoom?.id || null"
-        :show-sider="false"
-      />
+      <MeetingRoomOccupy v-if="showRoomOccupyModal" :room-id="occupyingRoom?.id || null" :show-sider="false" />
       <template #footer>
-        <n-space justify="end">
-          <n-button @click="handleCloseOccupy">关闭</n-button>
-        </n-space>
+        <NSpace justify="end">
+          <NButton @click="handleCloseOccupy">关闭</NButton>
+        </NSpace>
       </template>
-    </n-modal>
+    </NModal>
   </div>
 </template>
 

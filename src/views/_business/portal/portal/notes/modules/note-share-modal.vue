@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import { NModal, NSpace, NButton, NInput, NDatePicker, useMessage } from 'naive-ui';
+import { NButton, NDatePicker, NInput, NModal, NSpace, useMessage } from 'naive-ui';
 
 const props = defineProps<{
   visible: boolean;
@@ -56,7 +56,7 @@ async function handleShare() {
     preset="card"
     title="分享笔记"
     style="width: 500px"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="val => emit('update:visible', val)"
   >
     <NSpace vertical :size="16">
       <div>
@@ -72,35 +72,22 @@ async function handleShare() {
       <div>
         <label style="display: block; margin-bottom: 8px; color: #666">有效期</label>
         <NSpace>
-          <NButton
-            :type="expireType === 'forever' ? 'primary' : 'default'"
-            @click="expireType = 'forever'"
-          >
+          <NButton :type="expireType === 'forever' ? 'primary' : 'default'" @click="expireType = 'forever'">
             永久有效
           </NButton>
-          <NButton
-            :type="expireType === 'days' ? 'primary' : 'default'"
-            @click="expireType = 'days'"
-          >
+          <NButton :type="expireType === 'days' ? 'primary' : 'default'" @click="expireType = 'days'">
             指定过期时间
           </NButton>
         </NSpace>
       </div>
 
-      <NDatePicker
-        v-if="expireType === 'days'"
-        v-model:value="expireTime"
-        type="datetime"
-        style="width: 100%"
-      />
+      <NDatePicker v-if="expireType === 'days'" v-model:value="expireTime" type="datetime" style="width: 100%" />
     </NSpace>
 
     <template #footer>
       <NSpace justify="end">
         <NButton @click="handleClose">取消</NButton>
-        <NButton type="primary" :loading="submitLoading" @click="handleShare">
-          分享
-        </NButton>
+        <NButton type="primary" :loading="submitLoading" @click="handleShare">分享</NButton>
       </NSpace>
     </template>
   </NModal>

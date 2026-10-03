@@ -2,8 +2,8 @@
  * GlobalBreadcrumb 组件测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/store/modules/theme', () => ({
   useThemeStore: vi.fn(() => ({
@@ -174,9 +174,7 @@ describe('GlobalBreadcrumb - 国际化测试', () => {
 
 describe('GlobalBreadcrumb - 性能测试', () => {
   it('应正确缓存面包屑数据', () => {
-    const cachedBreadcrumbs = [
-      { key: 'home', label: '首页' }
-    ];
+    const cachedBreadcrumbs = [{ key: 'home', label: '首页' }];
     expect(cachedBreadcrumbs).toBeDefined();
     expect(Array.isArray(cachedBreadcrumbs)).toBe(true);
   });

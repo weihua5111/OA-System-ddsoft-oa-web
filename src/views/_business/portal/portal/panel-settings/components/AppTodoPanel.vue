@@ -3,9 +3,8 @@
  * 应用待办面板配置组件
  * 待办/已办/抄送流程面板配置
  */
-import { ref, onMounted } from 'vue';
-import { NFormItem, NInput, NSelect, NSwitch, NGrid, NGi, NButton, NSpace, NIcon, NCard, useMessage } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NButton, NCard, NFormItem, NGi, NGrid, NIcon, NInput, NSelect, NSpace, NSwitch, useMessage } from 'naive-ui';
 import FlowSelector from './FlowSelector.vue';
 import AppSelector from './AppSelector.vue';
 import ImageUpload from './ImageUpload.vue';
@@ -125,12 +124,7 @@ onMounted(() => {
       <NGi>
         <NFormItem label="选择流程">
           <div class="input-with-button">
-            <NInput
-              :value="formData.processName"
-              placeholder="选择流程（可多选）"
-              readonly
-              @click="handleSelectFlow"
-            />
+            <NInput :value="formData.processName" placeholder="选择流程（可多选）" readonly @click="handleSelectFlow" />
           </div>
         </NFormItem>
       </NGi>
@@ -219,8 +213,8 @@ onMounted(() => {
               :value="formData.moreAppName"
               placeholder="选择应用"
               readonly
-              @click="handleSelectMoreApp"
               style="margin-left: 8px; width: 120px"
+              @click="handleSelectMoreApp"
             />
             <NInput
               v-else
@@ -234,11 +228,7 @@ onMounted(() => {
 
         <NGi :span="2">
           <NFormItem label="更多图标">
-            <ImageUpload
-              :model-value="formData.moreIcon"
-              :limit="1"
-              @change="handleMoreIconChange"
-            />
+            <ImageUpload :model-value="formData.moreIcon" :limit="1" @change="handleMoreIconChange" />
           </NFormItem>
         </NGi>
       </NGrid>
@@ -280,18 +270,10 @@ onMounted(() => {
     </div>
 
     <!-- 流程选择器 -->
-    <FlowSelector
-      v-model:show="showFlowSelector"
-      :multiple="true"
-      @confirm="handleFlowSelect"
-    />
+    <FlowSelector v-model:show="showFlowSelector" :multiple="true" @confirm="handleFlowSelect" />
 
     <!-- 应用选择器 -->
-    <AppSelector
-      v-model:show="showAppSelector"
-      :multiple="false"
-      @confirm="handleAppSelect"
-    />
+    <AppSelector v-model:show="showAppSelector" :multiple="false" @confirm="handleAppSelect" />
   </div>
 </template>
 

@@ -4,14 +4,31 @@
  * - 多种格式：Excel / CSV / SQL / JSON
  * - 支持导入 Excel / SQL 到表
  */
-import { ref, reactive, watch, h } from 'vue';
-import { NModal, NSpace, NButton, NSelect, NRadioGroup, NRadio, NInput, NTabs, NTabPane, useMessage, NTag, NUpload, NDataTable, NInputNumber, NCheckbox } from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
-
-
+import { h, reactive, ref, watch } from 'vue';
 import {
-  fetchExportTableExcel, fetchExportSqlFile, fetchExportJson,
-  fetchImportExcel, fetchImportSqlFile
+  NButton,
+  NCheckbox,
+  NDataTable,
+  NInput,
+  NInputNumber,
+  NModal,
+  NRadio,
+  NRadioGroup,
+  NSelect,
+  NSpace,
+  NTabPane,
+  NTabs,
+  NTag,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+import {
+  fetchExportJson,
+  fetchExportSqlFile,
+  fetchExportTableExcel,
+  fetchImportExcel,
+  fetchImportSqlFile
 } from '@/service/api/database';
 
 interface Props {
@@ -128,9 +145,7 @@ async function handleImport() {
     formData.append('database', props.databaseName || '');
 
     const isSql = importForm.file.name.toLowerCase().endsWith('.sql');
-    const result = isSql
-      ? await fetchImportSqlFile(formData)
-      : await fetchImportExcel(formData);
+    const result = isSql ? await fetchImportSqlFile(formData) : await fetchImportExcel(formData);
     message.success(`导入完成：成功 ${result.success}，失败 ${result.failed}`);
   } catch {
     message.error('导入失败');
@@ -148,11 +163,14 @@ function onFileChange({ fileList }: { fileList: UploadFileInfo[] }) {
   }
 }
 
-watch(() => props.visible, (v) => {
-  if (v && props.tables?.length) {
-    exportForm.tableName = props.tables[0];
+watch(
+  () => props.visible,
+  v => {
+    if (v && props.tables?.length) {
+      exportForm.tableName = props.tables[0];
+    }
   }
-});
+);
 </script>
 
 <template>
@@ -191,7 +209,9 @@ watch(() => props.visible, (v) => {
             <NInput v-model:value="exportForm.fileName" placeholder="默认使用表名+时间戳" style="width: 240px" />
           </NSpace>
           <NButton type="primary" :loading="working" :disabled="!exportForm.tableName" @click="handleExport">
-            <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-download" /></n-icon></template>
+            <template #icon>
+              <NIcon aria-hidden="true"><i class="i-material-symbols-download" /></NIcon>
+            </template>
             立即导出
           </NButton>
         </NSpace>
@@ -212,14 +232,11 @@ watch(() => props.visible, (v) => {
           </NSpace>
           <NSpace align="center">
             <span>文件：</span>
-            <NUpload
-              :default-upload="false"
-              :max="1"
-              :accept="'.xlsx,.xls,.csv,.sql'"
-              @change="onFileChange"
-            >
+            <NUpload :default-upload="false" :max="1" accept=".xlsx,.xls,.csv,.sql" @change="onFileChange">
               <NButton>
-                <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-upload-file" /></n-icon></template>
+                <template #icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols-upload-file" /></NIcon>
+                </template>
                 选择文件
               </NButton>
             </NUpload>
@@ -228,8 +245,15 @@ watch(() => props.visible, (v) => {
           <NSpace>
             <NCheckbox v-model:checked="importForm.hasHeader">首行为表头</NCheckbox>
           </NSpace>
-          <NButton type="primary" :loading="working" :disabled="!importForm.file || !importForm.tableName" @click="handleImport">
-            <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-upload" /></n-icon></template>
+          <NButton
+            type="primary"
+            :loading="working"
+            :disabled="!importForm.file || !importForm.tableName"
+            @click="handleImport"
+          >
+            <template #icon>
+              <NIcon aria-hidden="true"><i class="i-material-symbols-upload" /></NIcon>
+            </template>
             立即导入
           </NButton>
         </NSpace>
@@ -239,5 +263,8 @@ watch(() => props.visible, (v) => {
 </template>
 
 <style scoped>
-.file-name { color: #666; font-size: 12px; }
+.file-name {
+  color: #666;
+  font-size: 12px;
+}
 </style>

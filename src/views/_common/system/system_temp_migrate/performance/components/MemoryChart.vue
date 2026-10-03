@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 内存图表组件 - Memory Chart
  *
@@ -7,12 +7,9 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + ECharts
  */
-import { defineOptions, ref, watch, onMounted, onUnmounted } from 'vue';
-import { NSpin, NTag, NSpace } from 'naive-ui';
-
+import { defineOptions, onMounted, onUnmounted, ref, watch } from 'vue';
+import { NSpace, NSpin, NTag } from 'naive-ui';
 import * as echarts from 'echarts';
-
-defineOptions({ name: 'MemoryChart' });
 
 const props = defineProps<{
   data?: {
@@ -28,6 +25,8 @@ const props = defineProps<{
   nonHeapUsed?: number;
   metaspaceUsed?: number;
 }>();
+
+defineOptions({ name: 'MemoryChart' });
 
 // 图表引用
 const chartRef = ref<HTMLDivElement | null>(null);
@@ -63,13 +62,19 @@ function updateChart() {
     const now = new Date();
     for (let i = 19; i >= 0; i--) {
       const time = new Date(now.getTime() - i * 30000);
-      data.time.push(`${String(time.getHours()).padStart(2, '0')}:${String(time.getMinutes()).padStart(2, '0')}:${String(time.getSeconds()).padStart(2, '0')}`);
+      data.time.push(
+        `${String(time.getHours()).padStart(2, '0')}:${String(time.getMinutes()).padStart(2, '0')}:${String(time.getSeconds()).padStart(2, '0')}`
+      );
     }
     const baseUsed = props.heapUsed || 1845;
     const maxUsed = props.heapMax || 4086;
-    data.heapUsed = Array(20).fill(0).map(() => Math.floor(baseUsed + (Math.random() - 0.5) * 512));
+    data.heapUsed = Array(20)
+      .fill(0)
+      .map(() => Math.floor(baseUsed + (Math.random() - 0.5) * 512));
     data.heapMax = Array(20).fill(maxUsed);
-    data.nonHeapUsed = Array(20).fill(0).map(() => Math.floor(200 + Math.random() * 100));
+    data.nonHeapUsed = Array(20)
+      .fill(0)
+      .map(() => Math.floor(200 + Math.random() * 100));
   }
 
   const option: echarts.EChartsOption = {
@@ -79,7 +84,7 @@ function updateChart() {
         type: 'cross'
       },
       formatter: (params: any) => {
-        let result = params[0].name + '<br/>';
+        let result = `${params[0].name}<br/>`;
         params.forEach((item: any) => {
           if (item.seriesName === '使用率') {
             result += `${item.marker} ${item.seriesName}: ${item.value}%<br/>`;
@@ -175,9 +180,13 @@ function getMemoryColor(): string {
 }
 
 // 监听数据变化
-watch(() => props.data, () => {
-  updateChart();
-}, { deep: true });
+watch(
+  () => props.data,
+  () => {
+    updateChart();
+  },
+  { deep: true }
+);
 
 // 生命周期
 onMounted(() => {
@@ -200,15 +209,9 @@ onUnmounted(() => {
       <!-- 内存信息标签 -->
       <div v-if="heapUsed !== undefined" class="memory-tags mb-2">
         <NSpace :size="12">
-          <NTag type="primary" size="small">
-            堆: {{ heapUsed }}MB / {{ heapMax }}MB ({{ getHeapUsagePercent() }}%)
-          </NTag>
-          <NTag v-if="nonHeapUsed" type="info" size="small">
-            非堆: {{ nonHeapUsed }}MB
-          </NTag>
-          <NTag v-if="metaspaceUsed" type="warning" size="small">
-            元空间: {{ metaspaceUsed }}MB
-          </NTag>
+          <NTag type="primary" size="small">堆: {{ heapUsed }}MB / {{ heapMax }}MB ({{ getHeapUsagePercent() }}%)</NTag>
+          <NTag v-if="nonHeapUsed" type="info" size="small">非堆: {{ nonHeapUsed }}MB</NTag>
+          <NTag v-if="metaspaceUsed" type="warning" size="small">元空间: {{ metaspaceUsed }}MB</NTag>
         </NSpace>
       </div>
       <div ref="chartRef" :style="{ width: '100%', height: chartHeight }"></div>

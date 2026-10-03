@@ -10,18 +10,31 @@
  * 4. 描述信息展示
  * 5. 右上角更多操作按钮
  */
-import { ref, computed, onMounted } from 'vue';
-import { NCard, NAvatar, NList, NListItem, NThing, NButton, NSpin, NIcon, NEmpty, NDropdown, NBadge, NProgress, NSkeleton } from 'naive-ui';
-
+import { computed, onMounted, ref } from 'vue';
+import {
+  NAvatar,
+  NBadge,
+  NButton,
+  NCard,
+  NDropdown,
+  NEmpty,
+  NIcon,
+  NList,
+  NListItem,
+  NProgress,
+  NSkeleton,
+  NSpin,
+  NThing
+} from 'naive-ui';
 
 interface RankingItem {
-  title: string;        // 姓名(部门)格式
-  avatar: string;       // 头像URL
+  title: string; // 姓名(部门)格式
+  avatar: string; // 头像URL
   description?: string; // 描述
-  owner: string;        // 标签（分值）
-  startAt: string;      // 分值
+  owner: string; // 标签（分值）
+  startAt: string; // 分值
   progress?: {
-    value: number;      // 进度值
+    value: number; // 进度值
   };
 }
 
@@ -213,7 +226,7 @@ onMounted(() => {
       :bordered="false"
       :body-style="{ padding: '0' }"
       content-style="padding: 0;"
-      style="border-radius: 8px; max-height: 420px; position: relative;"
+      style="border-radius: 8px; max-height: 420px; position: relative"
     >
       <template #header>
         <div class="panel-header">
@@ -225,7 +238,15 @@ onMounted(() => {
       </template>
 
       <!-- 更多按钮 - 右上角绝对定位 -->
-      <div v-if="showMoreButton" class="more-button" @click="handleMore" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+      <div
+        v-if="showMoreButton"
+        class="more-button"
+        role="button"
+        tabindex="0"
+        @click="handleMore"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         <NButton text>
           <NIcon :component="EllipsisHorizontalOutline" :size="26" aria-hidden="true" />
         </NButton>
@@ -251,16 +272,8 @@ onMounted(() => {
                 }"
               >
                 <span v-if="index < 3">
-                  <NIcon
-                    v-if="index === 0"
-                    :component="TrophyOutline"
-                    :size="14" aria-hidden="true"
-                  />
-                  <NIcon
-                    v-else
-                    :component="MedalOutline"
-                    :size="14" aria-hidden="true"
-                  />
+                  <NIcon v-if="index === 0" :component="TrophyOutline" :size="14" aria-hidden="true" />
+                  <NIcon v-else :component="MedalOutline" :size="14" aria-hidden="true" />
                 </span>
                 <span v-else>{{ index + 1 }}</span>
               </div>
@@ -297,7 +310,7 @@ onMounted(() => {
                   type="line"
                   :percentage="item.progress.value"
                   :color="getProgressColor(item.progress.value)"
-                  :rail-color="'#f0f0f0'"
+                  rail-color="#f0f0f0"
                   :height="4"
                   :show-indicator="false"
                   class="score-progress"

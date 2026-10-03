@@ -1,6 +1,13 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { useBoolean } from '@sa/hooks';
 import { enableStatusRecord } from '@/constants/business';
+
+const props = withDefaults(defineProps<Props>(), {
+  disabled: false,
+  info: ''
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'StatusSwitch'
@@ -11,18 +18,11 @@ interface Props {
   info?: string;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  disabled: false,
-  info: ''
-});
-
 const value = defineModel<Api.Common.EnableStatus>('value', { default: '0' });
 
 interface Emits {
   (e: 'submitted', value: Api.Common.EnableStatus, callback: (flag: boolean) => void): void;
 }
-
-const emit = defineEmits<Emits>();
 
 /** 状态切换过程的 loading 状态 */
 const { bool: loading, setTrue: startLoading, setFalse: endLoading } = useBoolean();

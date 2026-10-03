@@ -25,7 +25,8 @@ export type CrmEmployeeScale = '1-50' | '51-100' | '101-500' | '501-1000' | '100
 export type CrmRevenueRange = '0-100万' | '100-500万' | '500-1000万' | '1000-5000万' | '5000万以上';
 
 /** 客户来源 */
-export type CrmCustomerSource = 'online_ad' | 'website' | 'referral' | 'exhibition' | 'field_marketing' | 'partner' | 'other';
+export type CrmCustomerSource =
+  'online_ad' | 'website' | 'referral' | 'exhibition' | 'field_marketing' | 'partner' | 'other';
 
 /** 客户归属公海/私海 */
 export type CrmCustomerPool = 'private' | 'public';
@@ -43,70 +44,70 @@ export type CrmGender = 'male' | 'female' | 'unknown';
 export interface CrmCustomer {
   // ========== 一、核心基础字段（必填） ==========
   id: string;
-  customerNo?: string;                    // 客户编号
-  customerName: string;                   // 客户名称
-  customerType: CrmCustomerType;           // 客户类型
-  contactName: string;                    // 联系人姓名
-  contactPhone: string;                   // 联系电话
-  contactEmail?: string;                  // 电子邮箱
-  industry?: string;                      // 所属行业
-  industryDetail?: string;                // 行业细分
-  customerLevel: CrmCustomerLevel;        // 客户等级
-  source?: CrmCustomerSource;             // 客户来源
-  customerStatus: CrmCustomerStatus;       // 跟进状态
-  ownerId?: string;                       // 负责员工ID
-  ownerName?: string;                     // 负责员工
-  teamId?: string;                        // 团队ID
-  teamName?: string;                      // 所属团队
+  customerNo?: string; // 客户编号
+  customerName: string; // 客户名称
+  customerType: CrmCustomerType; // 客户类型
+  contactName: string; // 联系人姓名
+  contactPhone: string; // 联系电话
+  contactEmail?: string; // 电子邮箱
+  industry?: string; // 所属行业
+  industryDetail?: string; // 行业细分
+  customerLevel: CrmCustomerLevel; // 客户等级
+  source?: CrmCustomerSource; // 客户来源
+  customerStatus: CrmCustomerStatus; // 跟进状态
+  ownerId?: string; // 负责员工ID
+  ownerName?: string; // 负责员工
+  teamId?: string; // 团队ID
+  teamName?: string; // 所属团队
 
   // ========== 二、详细信息字段（常用） ==========
-  gender?: CrmGender;                     // 性别
-  birthday?: string;                      // 生日
-  region?: string;                        // 地区（省）
-  city?: string;                          // 城市（市）
-  district?: string;                      // 区县（区）
-  address?: string;                       // 详细地址
-  position?: string;                       // 职务/职位
-  landlinePhone?: string;                 // 固定电话
-  wechat?: string;                        // 微信
-  qq?: string;                            // QQ
-  otherSocialAccount?: string;             // 其他社交账号
-  remark?: string;                        // 备注
+  gender?: CrmGender; // 性别
+  birthday?: string; // 生日
+  region?: string; // 地区（省）
+  city?: string; // 城市（市）
+  district?: string; // 区县（区）
+  address?: string; // 详细地址
+  position?: string; // 职务/职位
+  landlinePhone?: string; // 固定电话
+  wechat?: string; // 微信
+  qq?: string; // QQ
+  otherSocialAccount?: string; // 其他社交账号
+  remark?: string; // 备注
 
   // ========== 三、业务相关字段（CRM常用） ==========
-  firstContactTime?: string;               // 首次接触时间
-  lastFollowTime?: string;                // 最近跟进时间
-  nextFollowTime?: string;                // 下次跟进时间
-  followCount: number;                     // 跟进次数
-  expectedAmount?: number;                // 预计成交金额
-  dealCount: number;                      // 成交次数
-  totalDealAmount: number;                // 成交总金额
-  receivedAmount?: number;                // 已回款金额
-  dealStatus?: 'pending' | 'negotiating' | 'signed' | 'completed' | 'cancelled';  // 成交状态
-  tags?: string[];                        // 客户标签
-  pool?: CrmCustomerPool;                 // 所属公海/私海
+  firstContactTime?: string; // 首次接触时间
+  lastFollowTime?: string; // 最近跟进时间
+  nextFollowTime?: string; // 下次跟进时间
+  followCount: number; // 跟进次数
+  expectedAmount?: number; // 预计成交金额
+  dealCount: number; // 成交次数
+  totalDealAmount: number; // 成交总金额
+  receivedAmount?: number; // 已回款金额
+  dealStatus?: 'pending' | 'negotiating' | 'signed' | 'completed' | 'cancelled'; // 成交状态
+  tags?: string[]; // 客户标签
+  pool?: CrmCustomerPool; // 所属公海/私海
   publicPoolStatus?: CrmPublicPoolStatus; // 公海状态
-  scale?: CrmScale;                       // 企业规模（微型/小型/中型/中大型/大型/超大型）
-  annualRevenue?: number;                 // 年营收
-  employeeScale?: CrmEmployeeScale;       // 员工规模
+  scale?: CrmScale; // 企业规模（微型/小型/中型/中大型/大型/超大型）
+  annualRevenue?: number; // 年营收
+  employeeScale?: CrmEmployeeScale; // 员工规模
 
   // 发票信息
-  invoiceTitle?: string;                  // 发票抬头
-  taxNumber?: string;                     // 税号
-  bankName?: string;                      // 开户行
-  bankAccount?: string;                   // 银行账号
+  invoiceTitle?: string; // 发票抬头
+  taxNumber?: string; // 税号
+  bankName?: string; // 开户行
+  bankAccount?: string; // 银行账号
 
   // ========== 四、企业客户专用字段 ==========
-  creditCode?: string;                    // 统一社会信用代码
-  legalPerson?: string;                   // 法人
-  registeredAddress?: string;             // 注册地址
-  businessAddress?: string;              // 经营地址
-  registeredCapital?: string;             // 注册资本
-  establishmentDate?: string;           // 成立日期
+  creditCode?: string; // 统一社会信用代码
+  legalPerson?: string; // 法人
+  registeredAddress?: string; // 注册地址
+  businessAddress?: string; // 经营地址
+  registeredCapital?: string; // 注册资本
+  establishmentDate?: string; // 成立日期
   enterpriseNature?: CrmEnterpriseNature; // 企业性质
-  website?: string;                      // 官网
-  businessScope?: string;                // 经营范围
-  products?: string[];                    // 合作意向产品/服务
+  website?: string; // 官网
+  businessScope?: string; // 经营范围
+  products?: string[]; // 合作意向产品/服务
 
   // ========== 系统字段 ==========
   createTime: string;
@@ -284,7 +285,8 @@ export interface CrmLeadQuery {
 // ==================== 商机相关类型 ====================
 
 /** 商机阶段 */
-export type CrmOpportunityStage = 'potential' | 'qualified' | 'solution' | 'proposal' | 'negotiation' | 'contracting' | 'won' | 'lost';
+export type CrmOpportunityStage =
+  'potential' | 'qualified' | 'solution' | 'proposal' | 'negotiation' | 'contracting' | 'won' | 'lost';
 
 /** 商机信息 */
 export interface CrmOpportunity {
@@ -323,7 +325,8 @@ export interface CrmOpportunityQuery {
 // ==================== 订单相关类型 ====================
 
 /** 订单状态 */
-export type CrmOrderStatus = 'pending' | 'confirmed' | 'processing' | 'shipped' | 'delivered' | 'completed' | 'cancelled';
+export type CrmOrderStatus =
+  'pending' | 'confirmed' | 'processing' | 'shipped' | 'delivered' | 'completed' | 'cancelled';
 
 /** 订单信息 */
 export interface CrmOrder {
@@ -604,7 +607,8 @@ export interface CrmMarketingQuery {
 // ==================== 采购相关类型 ====================
 
 /** 采购状态 */
-export type CrmPurchaseStatus = 'pending' | 'submitted' | 'approved' | 'purchasing' | 'received' | 'completed' | 'cancelled';
+export type CrmPurchaseStatus =
+  'pending' | 'submitted' | 'approved' | 'purchasing' | 'received' | 'completed' | 'cancelled';
 
 /** 采购信息 */
 export interface CrmPurchase {

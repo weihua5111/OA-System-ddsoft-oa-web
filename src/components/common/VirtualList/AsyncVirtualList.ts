@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 虚拟列表组件 - 异步入口
  * @description 使用 defineAsyncComponent 实现虚拟列表的异步加载，用于代码分割和按需加载
  */

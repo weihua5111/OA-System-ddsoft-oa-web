@@ -66,10 +66,15 @@ export function createTextStyleDef(
 export function isTextStyleDef(value: unknown): value is TextStyleDef {
   if (!value || typeof value !== 'object') return false;
   const row = value as Partial<TextStyleDef>;
-  return typeof row.id === 'string' && typeof row.name === 'string' && row.style != null && typeof row.style === 'object';
+  return (
+    typeof row.id === 'string' && typeof row.name === 'string' && row.style != null && typeof row.style === 'object'
+  );
 }
 
-export function findTextStyle(styles: readonly TextStyleDef[] | null | undefined, id: string | null | undefined): TextStyleDef | null {
+export function findTextStyle(
+  styles: readonly TextStyleDef[] | null | undefined,
+  id: string | null | undefined
+): TextStyleDef | null {
   if (!id || !styles?.length) return null;
   return styles.find(s => s.id === id) ?? null;
 }

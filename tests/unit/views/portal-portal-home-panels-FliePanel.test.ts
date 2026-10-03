@@ -2,8 +2,8 @@
  * FliePanel 文件面板测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock naive-ui
 vi.mock('naive-ui', () => ({
@@ -13,18 +13,32 @@ vi.mock('naive-ui', () => ({
   NBadge: { name: 'NBadge', props: ['value', 'max', 'offset'], template: '<span class="n-badge"></span>' },
   NList: { name: 'NList', template: '<div class="n-list"><slot /></div>' },
   NAvatar: { name: 'NAvatar', props: ['size', 'style'], template: '<span class="n-avatar"></span>' },
-  NButton: { name: 'NButton', props: ['type', 'size', 'text'], emits: ['click'], template: '<button @click="$emit(\'click\')"><slot /></button>' },
+  NButton: {
+    name: 'NButton',
+    props: ['type', 'size', 'text'],
+    emits: ['click'],
+    template: '<button @click="$emit(\'click\')"><slot /></button>'
+  },
   NEmpty: { name: 'NEmpty', props: ['description', 'size'], template: '<div class="n-empty"></div>' },
   NTooltip: { name: 'NTooltip', props: ['trigger'], template: '<div class="n-tooltip"><slot /></div>' }
 }));
 
 vi.mock('../../components/PanelContainer.vue', () => ({
-  default: { name: 'PanelContainer', props: ['title', 'icon', 'loading'], emits: ['refresh'], template: '<div class="panel-container"><slot /></div>' }
+  default: {
+    name: 'PanelContainer',
+    props: ['title', 'icon', 'loading'],
+    emits: ['refresh'],
+    template: '<div class="panel-container"><slot /></div>'
+  }
 }));
 
 describe('FliePanel 文件面板测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
-  afterEach(() => { vi.restoreAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   describe('状态管理测试', () => {
     it('应正确管理加载状态', () => {

@@ -4,7 +4,7 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 describe('FlowButton - 按钮配置测试', () => {
   it('应正确初始化按钮配置', () => {
@@ -12,7 +12,7 @@ describe('FlowButton - 按钮配置测试', () => {
       showApprove: true,
       showReject: true,
       showTransfer: false,
-      showDelegate: true,
+      showDelegate: true
     };
     expect(buttonConfig.showApprove).toBe(true);
   });
@@ -22,7 +22,7 @@ describe('FlowButton - 按钮配置测试', () => {
       approve: '审批通过',
       reject: '审批拒绝',
       transfer: '转交',
-      delegate: '委托',
+      delegate: '委托'
     };
     expect(buttonText.approve).toBe('审批通过');
   });

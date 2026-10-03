@@ -14,31 +14,33 @@
  *
  * @see 旧前端 tr/src/views/flow/ProcessImage.vue
  */
-import { ref, computed, watch } from 'vue';
-import { NModal, NSpin, NImage, NSpace, NButton, NCard, useMessage } from 'naive-ui';
-
+import { computed, ref, watch } from 'vue';
+import { NButton, NCard, NImage, NModal, NSpace, NSpin, useMessage } from 'naive-ui';
 import { $t } from '@/locales';
 
-defineOptions({ name: 'ProcessImage' });
-
-const props = withDefaults(defineProps<{
-  visible?: boolean;
-  type?: 'model' | 'inst';
-  id?: string;
-  stepId?: string;
-  name?: string;
-}>(), {
-  visible: false,
-  type: 'model',
-  id: '',
-  stepId: '',
-  name: ''
-});
+const props = withDefaults(
+  defineProps<{
+    visible?: boolean;
+    type?: 'model' | 'inst';
+    id?: string;
+    stepId?: string;
+    name?: string;
+  }>(),
+  {
+    visible: false,
+    type: 'model',
+    id: '',
+    stepId: '',
+    name: ''
+  }
+);
 
 const emit = defineEmits<{
   'update:visible': [val: boolean];
   close: [];
 }>();
+
+defineOptions({ name: 'ProcessImage' });
 
 // 20260723-修复：template 里用 drawerVisible 替代不存在的局部变量 visible
 const drawerVisible = computed(() => props.visible);
@@ -54,7 +56,7 @@ const imageUrl = ref('');
  * 标题：{流程名称}业务图
  */
 const title = computed(() => {
-  return props.name ? `${props.name}业务图` : (props.type === 'inst' ? '实例流程图' : '模型流程图');
+  return props.name ? `${props.name}业务图` : props.type === 'inst' ? '实例流程图' : '模型流程图';
 });
 
 /** 环境变量 */
@@ -176,26 +178,32 @@ async function loadImage() {
 /**
  * 监听 visible 变化，打开时加载图片
  */
-watch(() => props.visible, (v) => {
-  if (v) {
-    loadImage();
-  } else {
-    // 关闭时清理 blob URL
-    if (imageUrl.value) {
-      URL.revokeObjectURL(imageUrl.value);
-      imageUrl.value = '';
+watch(
+  () => props.visible,
+  v => {
+    if (v) {
+      loadImage();
+    } else {
+      // 关闭时清理 blob URL
+      if (imageUrl.value) {
+        URL.revokeObjectURL(imageUrl.value);
+        imageUrl.value = '';
+      }
     }
   }
-});
+);
 
 /**
  * 监听 id 或 type 变化，重新加载图片
  */
-watch(() => [props.id, props.type, props.stepId], () => {
-  if (props.visible && props.id) {
-    loadImage();
+watch(
+  () => [props.id, props.type, props.stepId],
+  () => {
+    if (props.visible && props.id) {
+      loadImage();
+    }
   }
-});
+);
 </script>
 
 <template>
@@ -205,7 +213,7 @@ watch(() => [props.id, props.type, props.stepId], () => {
     class="process-image-modal"
     style="width: 900px; max-height: 80vh"
     :title="title"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="val => emit('update:visible', val)"
   >
     <div class="process-image-container">
       <!-- 图片说明 -->

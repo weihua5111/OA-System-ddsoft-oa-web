@@ -1,9 +1,13 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { jsonClone } from '@sa/utils';
 import { fetchCreateDemo, fetchUpdateDemo } from '@/service/api/demo/demo';
 import { useFormRules, useNaiveForm } from '@/hooks/common/form';
 import { $t } from '@/locales';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'DemoOperateDrawer'
@@ -16,13 +20,9 @@ interface Props {
   rowData?: Api.Demo.Demo | null;
 }
 
-const props = defineProps<Props>();
-
 interface Emits {
   (e: 'submitted'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const visible = defineModel<boolean>('visible', {
   default: false

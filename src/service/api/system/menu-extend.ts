@@ -1,4 +1,4 @@
-﻿import { request } from '@/service/request';
+import { request } from '@/service/request';
 
 /** 菜单扩展配置接口 */
 export interface MenuExtendConfig {

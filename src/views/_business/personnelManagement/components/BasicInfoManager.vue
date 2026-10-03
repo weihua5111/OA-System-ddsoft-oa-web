@@ -4,16 +4,10 @@
  * FlowEngine - 个人档案模块
  * 功能：用户基本信息展示和编辑
  */
-import { ref, reactive, computed, watch } from 'vue';
-import { NButton, NIcon, NInput, NSelect, NDatePicker, NTooltip, useMessage } from 'naive-ui';
-
-import {
-  CreateOutline,
-  CheckmarkOutline
-} from '@vicons/ionicons5';;;
+import { computed, reactive, ref, watch } from 'vue';
+import { NButton, NDatePicker, NIcon, NInput, NSelect, NTooltip, useMessage } from 'naive-ui';
+import { CheckmarkOutline, CreateOutline } from '@vicons/ionicons5';
 import type { UserInfoForm } from '@/types/api/personnel';
-
-defineOptions({ name: 'BasicInfoManager' });
 
 const props = defineProps<{
   userId: string;
@@ -26,15 +20,21 @@ const emit = defineEmits<{
   (e: 'save'): void;
 }>();
 
+defineOptions({ name: 'BasicInfoManager' });
+
 const message = useMessage();
 
 // 本地数据
 const localData = ref<UserInfoForm>({});
 
 // 复制外部数据到本地
-watch(() => props.data, (val) => {
-  localData.value = { ...val };
-}, { immediate: true, deep: true });
+watch(
+  () => props.data,
+  val => {
+    localData.value = { ...val };
+  },
+  { immediate: true, deep: true }
+);
 
 // 编辑状态
 const isEditing = ref(false);
@@ -70,13 +70,17 @@ const eduOptions = [
 const birthdayTimestamp = ref<number | null>(null);
 
 // 监听props.birthday变化
-watch(() => props.data.birthday, (val) => {
-  if (val) {
-    birthdayTimestamp.value = new Date(val).getTime();
-  } else {
-    birthdayTimestamp.value = null;
-  }
-}, { immediate: true });
+watch(
+  () => props.data.birthday,
+  val => {
+    if (val) {
+      birthdayTimestamp.value = new Date(val).getTime();
+    } else {
+      birthdayTimestamp.value = null;
+    }
+  },
+  { immediate: true }
+);
 
 // 进入编辑模式
 function handleEdit() {
@@ -145,35 +149,19 @@ function formatSex(value: string | undefined): string {
     <div class="section-header">
       <span class="section-title">基本信息</span>
       <div class="section-actions">
-        <NButton
-          v-if="editable && !isEditing"
-          size="small"
-          type="primary"
-          @click="handleEdit"
-        >
+        <NButton v-if="editable && !isEditing" size="small" type="primary" @click="handleEdit">
           <template #icon>
             <NIcon aria-hidden="true"><CreateOutline /></NIcon>
           </template>
           编辑
         </NButton>
-        <NButton
-          v-if="isEditing"
-          size="small"
-          type="success"
-          @click="handleSave"
-        >
+        <NButton v-if="isEditing" size="small" type="success" @click="handleSave">
           <template #icon>
             <NIcon aria-hidden="true"><CheckmarkOutline /></NIcon>
           </template>
           保存
         </NButton>
-        <NButton
-          v-if="isEditing"
-          size="small"
-          @click="handleCancel"
-        >
-          取消
-        </NButton>
+        <NButton v-if="isEditing" size="small" @click="handleCancel">取消</NButton>
       </div>
     </div>
 
@@ -213,11 +201,7 @@ function formatSex(value: string | undefined): string {
       <div class="info-item">
         <span class="info-label editable-label">籍贯</span>
         <template v-if="isEditing">
-          <NInput
-            v-model:value="localData.nativePlace"
-            placeholder="请输入籍贯"
-            size="small"
-          />
+          <NInput v-model:value="localData.nativePlace" placeholder="请输入籍贯" size="small" />
         </template>
         <span v-else class="info-value">{{ data.nativePlace || '-' }}</span>
       </div>
@@ -228,11 +212,7 @@ function formatSex(value: string | undefined): string {
       <div class="info-item">
         <span class="info-label">专业</span>
         <template v-if="isEditing">
-          <NInput
-            v-model:value="localData.profession"
-            placeholder="请输入专业"
-            size="small"
-          />
+          <NInput v-model:value="localData.profession" placeholder="请输入专业" size="small" />
         </template>
         <span v-else class="info-value">{{ data.profession || '-' }}</span>
       </div>
@@ -265,22 +245,14 @@ function formatSex(value: string | undefined): string {
       <div class="info-item">
         <span class="info-label editable-label">手机</span>
         <template v-if="isEditing">
-          <NInput
-            v-model:value="localData.mobile"
-            placeholder="请输入手机号"
-            size="small"
-          />
+          <NInput v-model:value="localData.mobile" placeholder="请输入手机号" size="small" />
         </template>
         <span v-else class="info-value">{{ data.mobile || '-' }}</span>
       </div>
       <div class="info-item">
         <span class="info-label editable-label">身份证</span>
         <template v-if="isEditing">
-          <NInput
-            v-model:value="localData.cardId"
-            placeholder="请输入身份证号"
-            size="small"
-          />
+          <NInput v-model:value="localData.cardId" placeholder="请输入身份证号" size="small" />
         </template>
         <NTooltip v-else>
           <template #trigger>{{ data.cardId || '-' }}</template>
@@ -290,11 +262,7 @@ function formatSex(value: string | undefined): string {
       <div class="info-item">
         <span class="info-label editable-label">邮箱</span>
         <template v-if="isEditing">
-          <NInput
-            v-model:value="localData.email"
-            placeholder="请输入邮箱"
-            size="small"
-          />
+          <NInput v-model:value="localData.email" placeholder="请输入邮箱" size="small" />
         </template>
         <NTooltip v-else>
           <template #trigger>{{ data.email || '-' }}</template>
@@ -304,22 +272,14 @@ function formatSex(value: string | undefined): string {
       <div class="info-item">
         <span class="info-label editable-label">微信</span>
         <template v-if="isEditing">
-          <NInput
-            v-model:value="localData.wechatId"
-            placeholder="请输入微信"
-            size="small"
-          />
+          <NInput v-model:value="localData.wechatId" placeholder="请输入微信" size="small" />
         </template>
         <span v-else class="info-value">{{ data.wechatId || '-' }}</span>
       </div>
       <div class="info-item full-width">
         <span class="info-label editable-label">现住址</span>
         <template v-if="isEditing">
-          <NInput
-            v-model:value="localData.currentAddress"
-            placeholder="请输入现住址"
-            size="small"
-          />
+          <NInput v-model:value="localData.currentAddress" placeholder="请输入现住址" size="small" />
         </template>
         <NTooltip v-else>
           <template #trigger>{{ data.currentAddress || '-' }}</template>
@@ -329,11 +289,7 @@ function formatSex(value: string | undefined): string {
       <div class="info-item full-width">
         <span class="info-label editable-label">家庭住址</span>
         <template v-if="isEditing">
-          <NInput
-            v-model:value="localData.homeAddress"
-            placeholder="请输入家庭住址"
-            size="small"
-          />
+          <NInput v-model:value="localData.homeAddress" placeholder="请输入家庭住址" size="small" />
         </template>
         <NTooltip v-else>
           <template #trigger>{{ data.homeAddress || '-' }}</template>

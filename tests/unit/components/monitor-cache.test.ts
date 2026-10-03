@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { mount, flushPromises } from '@vue/test-utils'
-import { ref, reactive, nextTick } from 'vue'
-import MonitorCacheVue from '@/views/monitor/cache/index.vue'
+import { nextTick, reactive, ref } from 'vue';
+import { flushPromises, mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import MonitorCacheVue from '@/views/monitor/cache/index.vue';
 
 // Mock naive-ui
 vi.mock('naive-ui', () => ({
@@ -65,7 +65,7 @@ vi.mock('naive-ui', () => ({
     error: vi.fn(),
     info: vi.fn()
   })
-}))
+}));
 
 // Mock API
 vi.mock('@/service/api/monitor/cache', () => ({
@@ -81,7 +81,7 @@ vi.mock('@/service/api/monitor/cache', () => ({
       commandStats: []
     }
   })
-}))
+}));
 
 // Mock hooks
 vi.mock('@sa/hooks', () => ({
@@ -90,7 +90,7 @@ vi.mock('@sa/hooks', () => ({
     startLoading: vi.fn(),
     endLoading: vi.fn()
   })
-}))
+}));
 
 vi.mock('@/hooks/common/echarts', () => ({
   useEcharts: vi.fn().mockReturnValue({
@@ -98,7 +98,7 @@ vi.mock('@/hooks/common/echarts', () => ({
     updateOptions: vi.fn(),
     setOptions: vi.fn()
   })
-}))
+}));
 
 describe('MonitorCache 组件测试', () => {
   const createWrapper = () => {
@@ -118,101 +118,101 @@ describe('MonitorCache 组件测试', () => {
           'n-descriptions-item': { template: '<div class="n-descriptions-item"></div>' }
         }
       }
-    })
-  }
+    });
+  };
 
   beforeEach(() => {
-    vi.clearAllMocks()
-  })
+    vi.clearAllMocks();
+  });
 
   afterEach(() => {
-    vi.restoreAllMocks()
-  })
+    vi.restoreAllMocks();
+  });
 
   describe('组件挂载测试', () => {
     it('应该正确挂载组件', () => {
-      const wrapper = createWrapper()
-      expect(wrapper.exists()).toBe(true)
-      expect(wrapper.find('.n-card').exists()).toBe(true)
-    })
+      const wrapper = createWrapper();
+      expect(wrapper.exists()).toBe(true);
+      expect(wrapper.find('.n-card').exists()).toBe(true);
+    });
 
     it('应该渲染控制面板', () => {
-      const wrapper = createWrapper()
-      expect(wrapper.find('.control-panel').exists()).toBe(true)
-    })
-  })
+      const wrapper = createWrapper();
+      expect(wrapper.find('.control-panel').exists()).toBe(true);
+    });
+  });
 
   describe('状态初始化测试', () => {
     it('autoRefresh 初始为 false', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.autoRefresh).toBe(false)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.autoRefresh).toBe(false);
+    });
 
     it('refreshInterval 默认值为 30', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.refreshInterval).toBe(30)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.refreshInterval).toBe(30);
+    });
 
     it('refreshTimer 初始为 null', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.refreshTimer.value).toBeNull()
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.refreshTimer.value).toBeNull();
+    });
 
     it('fetchError 初始为 null', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.fetchError.value).toBeNull()
-    })
-  })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.fetchError.value).toBeNull();
+    });
+  });
 
   describe('方法测试', () => {
     it('toggleAutoRefresh 切换自动刷新状态', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      instance.autoRefresh = true
-      instance.toggleAutoRefresh()
-      expect(instance.autoRefresh).toBe(false)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      instance.autoRefresh = true;
+      instance.toggleAutoRefresh();
+      expect(instance.autoRefresh).toBe(false);
+    });
 
     it('updateRefreshInterval 应该更新刷新间隔', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      instance.updateRefreshInterval(60)
-      expect(instance.refreshInterval).toBe(60)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      instance.updateRefreshInterval(60);
+      expect(instance.refreshInterval).toBe(60);
+    });
 
     it('updateRefreshInterval 接受 null 值', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      instance.updateRefreshInterval(null)
-      expect(instance).toBeDefined()
-    })
-  })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      instance.updateRefreshInterval(null);
+      expect(instance).toBeDefined();
+    });
+  });
 
   describe('内存解析测试', () => {
     it('parseMemoryString 应该正确解析内存字符串', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      const result = instance.parseMemoryString('100MB')
-      expect(result.value).toBe(100)
-      expect(result.unit).toBe('MB')
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      const result = instance.parseMemoryString('100MB');
+      expect(result.value).toBe(100);
+      expect(result.unit).toBe('MB');
+    });
 
     it('parseMemoryString 空字符串返回默认值', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      const result = instance.parseMemoryString('')
-      expect(result.value).toBe(0)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      const result = instance.parseMemoryString('');
+      expect(result.value).toBe(0);
+    });
 
     it('parseMemoryString 应该正确计算字节数', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      const result = instance.parseMemoryString('1GB')
-      expect(result.bytes).toBe(1024 * 1024 * 1024)
-    })
-  })
-})
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      const result = instance.parseMemoryString('1GB');
+      expect(result.bytes).toBe(1024 * 1024 * 1024);
+    });
+  });
+});

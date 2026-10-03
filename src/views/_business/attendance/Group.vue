@@ -3,20 +3,28 @@
  * 考勤组管理
  * @author chenweihua
  */
-import { ref, reactive, onMounted } from 'vue';
-import { NCard, NButton, NDataTable, NModal, NForm, NFormItem, NInput, NSelect, NSpace, NTag, NIcon, NPopconfirm, NGrid, NGi, NTransfer, useMessage } from 'naive-ui';
+import { onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NTag,
+  NTransfer,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-import {
-  AddOutline
-} from '@vicons/ionicons5';;;
-import {
-  fetchGroupList,
-  fetchCreateGroup,
-  fetchUpdateGroup,
-  fetchDeleteGroup
-} from '@/service/api/modules/attendance';
+import { AddOutline } from '@vicons/ionicons5';
+import { fetchCreateGroup, fetchDeleteGroup, fetchGroupList, fetchUpdateGroup } from '@/service/api/modules/attendance';
 
 defineOptions({ name: 'AttendanceGroup' });
 
@@ -79,35 +87,87 @@ const workDayOptions = [
 // 表格列
 const columns: DataTableColumns<any> = [
   { title: '考勤组名称', key: 'name', minWidth: 150 },
-  { title: '考勤类型', key: 'type', width: 100,
-    render: (row) => h(NTag, { type: 'info', size: 'small' },
-      { default: () => ({ '1': '固定班次', '2': '排班制', '3': '自由打卡' }[row.type] || row.type) }) },
-  { title: '班次类型', key: 'shiftType', width: 100,
-    render: (row) => h(NTag, { type: 'default', size: 'small' },
-      { default: () => ({ '1': '每天', '2': '每周', '3': '每月' }[row.shiftType] || '-') }) },
-  { title: '工作日', key: 'workDays', width: 150,
-    render: (row) => {
+  {
+    title: '考勤类型',
+    key: 'type',
+    width: 100,
+    render: row =>
+      h(
+        NTag,
+        { type: 'info', size: 'small' },
+        { default: () => ({ '1': '固定班次', '2': '排班制', '3': '自由打卡' })[row.type] || row.type }
+      )
+  },
+  {
+    title: '班次类型',
+    key: 'shiftType',
+    width: 100,
+    render: row =>
+      h(
+        NTag,
+        { type: 'default', size: 'small' },
+        { default: () => ({ '1': '每天', '2': '每周', '3': '每月' })[row.shiftType] || '-' }
+      )
+  },
+  {
+    title: '工作日',
+    key: 'workDays',
+    width: 150,
+    render: row => {
       const days = row.workDays?.split(',') || [];
-      return days.map(d => ({ '1': '周一', '2': '周二', '3': '周三', '4': '周四', '5': '周五', '6': '周六', '7': '周日' }[d] || d)).join('、');
+      return days
+        .map(
+          d => ({ '1': '周一', '2': '周二', '3': '周三', '4': '周四', '5': '周五', '6': '周六', '7': '周日' })[d] || d
+        )
+        .join('、');
     }
   },
-  { title: '工作时间', key: 'time', width: 150,
-    render: (row) => `${row.workStartTime || '09:00'} - ${row.workEndTime || '18:00'}` },
-  { title: '状态', key: 'status', width: 80,
-    render: (row) => h(NTag, { type: row.status === '1' ? 'success' : 'error', size: 'small' },
-      { default: () => row.status === '1' ? '启用' : '禁用' }) },
-  { title: '操作', key: 'actions', width: 150, fixed: 'right',
-    render: (row) => h(NSpace, { size: 'small' }, { default: () => [
-      h(NButton, { size: 'small', text: true, type: 'primary', onClick: () => handleEdit(row) },
-        { default: () => '编辑' }),
-      h(NPopconfirm, {
-        onPositiveClick: () => handleDelete(row.id)
-      }, {
-        trigger: () => h(NButton, { size: 'small', text: true, type: 'error' },
-          { default: () => '删除' }),
-        default: () => '确定删除该考勤组？'
-      })
-    ]})
+  {
+    title: '工作时间',
+    key: 'time',
+    width: 150,
+    render: row => `${row.workStartTime || '09:00'} - ${row.workEndTime || '18:00'}`
+  },
+  {
+    title: '状态',
+    key: 'status',
+    width: 80,
+    render: row =>
+      h(
+        NTag,
+        { type: row.status === '1' ? 'success' : 'error', size: 'small' },
+        { default: () => (row.status === '1' ? '启用' : '禁用') }
+      )
+  },
+  {
+    title: '操作',
+    key: 'actions',
+    width: 150,
+    fixed: 'right',
+    render: row =>
+      h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => [
+            h(
+              NButton,
+              { size: 'small', text: true, type: 'primary', onClick: () => handleEdit(row) },
+              { default: () => '编辑' }
+            ),
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => handleDelete(row.id)
+              },
+              {
+                trigger: () => h(NButton, { size: 'small', text: true, type: 'error' }, { default: () => '删除' }),
+                default: () => '确定删除该考勤组？'
+              }
+            )
+          ]
+        }
+      )
   }
 ];
 
@@ -216,10 +276,12 @@ onMounted(() => {
   <div class="attendance-group p-16px">
     <NCard>
       <template #header>
-        <div class="flex justify-between items-center">
+        <div class="flex items-center justify-between">
           <span class="text-16px font-medium">考勤组管理</span>
           <NButton type="primary" @click="handleAdd">
-            <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
+            <template #icon>
+              <NIcon aria-hidden="true"><AddOutline /></NIcon>
+            </template>
             新建考勤组
           </NButton>
         </div>
@@ -237,7 +299,11 @@ onMounted(() => {
           showQuickJumper: true,
           total: pagination.total,
           onUpdatePage: handlePageChange,
-          onUpdatePageSize: (size: number) => { pagination.pageSize = size; pagination.page = 1; loadGroupList(); }
+          onUpdatePageSize: (size: number) => {
+            pagination.pageSize = size;
+            pagination.page = 1;
+            loadGroupList();
+          }
         }"
         :row-key="(row: any) => row.id"
         :bordered="true"
@@ -270,12 +336,7 @@ onMounted(() => {
           </NGi>
         </NGrid>
         <NFormItem label="工作日">
-          <NSelect
-            v-model:value="formData.workDays"
-            :options="workDayOptions"
-            multiple
-            placeholder="选择工作日"
-          />
+          <NSelect v-model:value="formData.workDays" :options="workDayOptions" multiple placeholder="选择工作日" />
         </NFormItem>
         <NGrid :cols="2" :x-gap="12">
           <NGi>

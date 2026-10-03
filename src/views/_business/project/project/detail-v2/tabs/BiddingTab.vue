@@ -3,18 +3,30 @@
  * 投标管理标签页
  * 功能：投标保证金管理页面
  */
-import { ref, h } from 'vue';
-import { NCard, NGrid, NGi, NDataTable, NTag, NButton, NIcon, NInput, NSpace, NDropdown, NSteps, NStep, useMessage } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
+import { h, ref } from 'vue';
 import {
-  SearchOutline,
+  NButton,
+  NCard,
+  NDataTable,
+  NDropdown,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NSpace,
+  NStep,
+  NSteps,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import {
+  AlertCircleOutline,
+  CashOutline,
+  CheckmarkCircleOutline,
   ChevronDownOutline,
   FilterOutline,
-  CashOutline,
-  AlertCircleOutline,
-  CheckmarkCircleOutline,
+  SearchOutline,
   TimeOutline
 } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
@@ -145,10 +157,10 @@ function formatAmount(amount: number): string {
  */
 function getStatusType(status: string): 'success' | 'info' | 'warning' | 'error' | 'default' {
   const typeMap: Record<string, 'success' | 'info' | 'warning' | 'error' | 'default'> = {
-    '已退还': 'success',
-    '未退还': 'warning',
-    '逾期未退': 'error',
-    '已转履约': 'info'
+    已退还: 'success',
+    未退还: 'warning',
+    逾期未退: 'error',
+    已转履约: 'info'
   };
   return typeMap[status] || 'default';
 }
@@ -174,11 +186,7 @@ const columns: DataTableColumns<any> = [
     width: 100,
     align: 'center',
     render(row) {
-      return h(
-        NTag,
-        { type: 'info', size: 'small', round: true },
-        { default: () => row.processStep }
-      );
+      return h(NTag, { type: 'info', size: 'small', round: true }, { default: () => row.processStep });
     }
   },
   {
@@ -205,11 +213,7 @@ const columns: DataTableColumns<any> = [
     width: 130,
     align: 'right',
     render(row) {
-      return h(
-        'span',
-        { style: 'font-weight: 500; color: #1f2937;' },
-        `¥${formatAmount(row.amount)}`
-      );
+      return h('span', { style: 'font-weight: 500; color: #1f2937;' }, `¥${formatAmount(row.amount)}`);
     }
   },
   {
@@ -236,11 +240,7 @@ const columns: DataTableColumns<any> = [
     width: 120,
     align: 'right',
     render(row) {
-      return h(
-        'span',
-        { style: 'color: #52c41a;' },
-        `¥${formatAmount(row.refundedAmount)}`
-      );
+      return h('span', { style: 'color: #52c41a;' }, `¥${formatAmount(row.refundedAmount)}`);
     }
   },
   {
@@ -249,11 +249,7 @@ const columns: DataTableColumns<any> = [
     width: 140,
     align: 'right',
     render(row) {
-      return h(
-        'span',
-        { style: 'color: #722ed1;' },
-        `¥${formatAmount(row.transferredAmount)}`
-      );
+      return h('span', { style: 'color: #722ed1;' }, `¥${formatAmount(row.transferredAmount)}`);
     }
   },
   {
@@ -264,11 +260,7 @@ const columns: DataTableColumns<any> = [
     fixed: 'right',
     render(row) {
       const color = row.unrefundedAmount > 0 ? '#f5222d' : '#52c41a';
-      return h(
-        'span',
-        { style: `font-weight: 500; color: ${color};` },
-        `¥${formatAmount(row.unrefundedAmount)}`
-      );
+      return h('span', { style: `font-weight: 500; color: ${color};` }, `¥${formatAmount(row.unrefundedAmount)}`);
     }
   },
   {
@@ -278,11 +270,7 @@ const columns: DataTableColumns<any> = [
     align: 'center',
     fixed: 'right',
     render(row) {
-      return h(
-        NTag,
-        { type: getStatusType(row.status), size: 'small', round: true },
-        { default: () => row.status }
-      );
+      return h(NTag, { type: getStatusType(row.status), size: 'small', round: true }, { default: () => row.status });
     }
   }
 ];
@@ -419,12 +407,7 @@ function handleStatusSelect(key: string) {
       </div>
       <div class="process-steps-wrapper">
         <NSteps :current="2" size="small" class="bidding-steps">
-          <NStep
-            v-for="(step, index) in biddingSteps"
-            :key="index"
-            :title="step.title"
-            :status="step.status"
-          />
+          <NStep v-for="(step, index) in biddingSteps" :key="index" :title="step.title" :status="step.status" />
         </NSteps>
       </div>
     </NCard>
@@ -459,7 +442,7 @@ function handleStatusSelect(key: string) {
             placeholder="搜索编号、客户、项目..."
             size="small"
             clearable
-            style="width: 260px;"
+            style="width: 260px"
           >
             <template #prefix>
               <NIcon :component="SearchOutline" aria-hidden="true" />

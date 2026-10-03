@@ -4,7 +4,7 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 // ==================== 测试用例 ====================
 describe('Builtin Error Pages - 403 禁止访问页面测试', () => {
@@ -150,9 +150,7 @@ describe('Builtin Error Pages - 500 服务器错误测试', () => {
 
 describe('Builtin Error Pages - 错误页面路由测试', () => {
   it('应正确配置403路由', () => {
-    const routes = [
-      { path: '/403', name: 'error-403', component: 'Error403' }
-    ];
+    const routes = [{ path: '/403', name: 'error-403', component: 'Error403' }];
 
     const route = routes.find(r => r.path === '/403');
     expect(route).toBeDefined();
@@ -160,9 +158,7 @@ describe('Builtin Error Pages - 错误页面路由测试', () => {
   });
 
   it('应正确配置404路由', () => {
-    const routes = [
-      { path: '/404', name: 'error-404', component: 'Error404' }
-    ];
+    const routes = [{ path: '/404', name: 'error-404', component: 'Error404' }];
 
     const route = routes.find(r => r.path === '/404');
     expect(route).toBeDefined();
@@ -170,9 +166,7 @@ describe('Builtin Error Pages - 错误页面路由测试', () => {
   });
 
   it('应正确配置500路由', () => {
-    const routes = [
-      { path: '/500', name: 'error-500', component: 'Error500' }
-    ];
+    const routes = [{ path: '/500', name: 'error-500', component: 'Error500' }];
 
     const route = routes.find(r => r.path === '/500');
     expect(route).toBeDefined();

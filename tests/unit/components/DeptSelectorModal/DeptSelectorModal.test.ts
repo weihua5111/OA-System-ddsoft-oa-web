@@ -2,8 +2,9 @@
  * DeptSelectorModal 组件单元测试
  * @description 部门选择器弹窗组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/system/user', () => ({
   fetchGetDeptTree: vi.fn(() => Promise.resolve({ error: null, data: [] }))
@@ -23,56 +24,59 @@ describe('DeptSelectorModal 组件测试', () => {
   ];
 
   const createWrapper = (props = {}) => {
-    return mount({
-      props: {
-        visible: false,
-        modelValue: [],
-        single: false,
-        limit: 0,
-        zIndex: 1200,
-        ...props
-      },
-      emits: ['update:visible', 'update:modelValue', 'confirm', 'cancel'],
-      setup(props: any) {
-        const searchText = { value: '' };
-        const treeData = { value: [] as any[] };
-        const selectedDepts = { value: [] as any[] };
-        const loadingKeys = { value: [] as number[] };
-        const selectAllLoading = { value: false };
+    return mount(
+      {
+        props: {
+          visible: false,
+          modelValue: [],
+          single: false,
+          limit: 0,
+          zIndex: 1200,
+          ...props
+        },
+        emits: ['update:visible', 'update:modelValue', 'confirm', 'cancel'],
+        setup(props: any) {
+          const searchText = { value: '' };
+          const treeData = { value: [] as any[] };
+          const selectedDepts = { value: [] as any[] };
+          const loadingKeys = { value: [] as number[] };
+          const selectAllLoading = { value: false };
 
-        function transformDeptTree(data: any[]) {
-          return data.map(item => ({
-            id: item.deptId || item.id || 0,
-            name: item.deptName || item.label || item.name || '',
-            parentId: item.parentId,
-            hasChildren: item.hasChildren !== false,
-            isLeaf: item.isLeaf ?? !item.hasChildren
-          }));
-        }
+          function transformDeptTree(data: any[]) {
+            return data.map(item => ({
+              id: item.deptId || item.id || 0,
+              name: item.deptName || item.label || item.name || '',
+              parentId: item.parentId,
+              hasChildren: item.hasChildren !== false,
+              isLeaf: item.isLeaf ?? !item.hasChildren
+            }));
+          }
 
-        function filterTreeNode(query: string, node: any) {
-          if (!query) return true;
-          return node.name?.toLowerCase().includes(query.toLowerCase()) ?? false;
-        }
+          function filterTreeNode(query: string, node: any) {
+            if (!query) return true;
+            return node.name?.toLowerCase().includes(query.toLowerCase()) ?? false;
+          }
 
-        return {
-          searchText,
-          treeData,
-          selectedDepts,
-          loadingKeys,
-          selectAllLoading,
-          transformDeptTree,
-          filterTreeNode
-        };
-      },
-      template: `<div class="dept-selector-modal">
+          return {
+            searchText,
+            treeData,
+            selectedDepts,
+            loadingKeys,
+            selectAllLoading,
+            transformDeptTree,
+            filterTreeNode
+          };
+        },
+        template: `<div class="dept-selector-modal">
         <span class="search-text">{{ searchText.value }}</span>
         <span class="tree-count">{{ treeData.value.length }}</span>
         <span class="selected-count">{{ selectedDepts.value.length }}</span>
       </div>`
-    }, {
-      props
-    });
+      },
+      {
+        props
+      }
+    );
   };
 
   beforeEach(() => {

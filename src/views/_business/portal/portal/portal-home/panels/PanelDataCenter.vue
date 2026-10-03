@@ -3,32 +3,25 @@
  * 数据中心面板组件
  * 数据待办、统计
  * j前端参考: dcHome.vue
- * 
+ *
  * 功能说明：
  * 1. 任务统计数据（总数/已完成/待处理/超期）
  * 2. 项目统计数据（总数/进行中/已完成/延期）
  * 3. 流程统计数据（待审批/审批中/已完成）
  * 4. 会议统计数据（今日/本周/本月）
  * 5. 待办事项列表
- * 
+ *
  * 性能优化：
  * - 使用 shallowRef 优化大数据响应式
  * - Promise.all 并行加载多个统计数据
  * - 骨架屏加载状态
  * - 计算属性缓存统计结果
  */
-import { ref, computed, onMounted, shallowRef } from 'vue';
-import { NIcon, NTag, NProgress, NSpin, NEmpty, NButton } from 'naive-ui';
-
-import {
-  FolderOutline,
-  TimeOutline,
-  CalendarOutline,
-  ArrowForwardOutline
-} from '@vicons/ionicons5';;;
-import PanelContainer from '../../components/PanelContainer.vue';
+import { computed, onMounted, ref, shallowRef } from 'vue';
+import { NButton, NEmpty, NIcon, NProgress, NSpin, NTag } from 'naive-ui';
+import { ArrowForwardOutline, CalendarOutline, FolderOutline, TimeOutline } from '@vicons/ionicons5';
 import type { DataCenterStatistics, PendingItem } from '@/types/api/portal-panel-enhanced';
-
+import PanelContainer from '../../components/PanelContainer.vue';
 // ========== Props & Emits ==========
 
 interface Props {
@@ -136,7 +129,7 @@ function handleItemClick(item: PendingItem) {
  */
 async function loadStatistics() {
   loading.value = true;
-  
+
   try {
     // 并行加载多个统计数据
     const [dcRes, taskRes, projectRes, workflowRes, meetingRes] = await Promise.allSettled([
@@ -146,7 +139,7 @@ async function loadStatistics() {
       fetchWorkflowStatistics(),
       fetchMeetingStatistics()
     ]);
-    
+
     // 合并统计数据
     const stats: DataCenterStatistics = {
       tasks: { total: 0, completed: 0, pending: 0, overdue: 0, completionRate: 0 },
@@ -155,7 +148,7 @@ async function loadStatistics() {
       meetings: { total: 0, today: 0, thisWeek: 0, thisMonth: 0 },
       checkIn: { total: 0, normal: 0, late: 0, early: 0, absent: 0 }
     };
-    
+
     // 处理数据中心统计
     if (dcRes.status === 'fulfilled' && (dcRes.value.code === 0 || dcRes.value.code === '0')) {
       const dcData = dcRes.value.data;
@@ -163,7 +156,7 @@ async function loadStatistics() {
         Object.assign(stats, dcData);
       }
     }
-    
+
     // 处理任务统计
     if (taskRes.status === 'fulfilled' && (taskRes.value.code === 0 || taskRes.value.code === '0')) {
       const taskData = taskRes.value.data;
@@ -178,7 +171,7 @@ async function loadStatistics() {
         };
       }
     }
-    
+
     // 处理项目统计
     if (projectRes.status === 'fulfilled' && (projectRes.value.code === 0 || projectRes.value.code === '0')) {
       const projectData = projectRes.value.data;
@@ -193,7 +186,7 @@ async function loadStatistics() {
         };
       }
     }
-    
+
     // 处理流程统计
     if (workflowRes.status === 'fulfilled' && (workflowRes.value.code === 0 || workflowRes.value.code === '0')) {
       const workflowData = workflowRes.value.data;
@@ -206,7 +199,7 @@ async function loadStatistics() {
         };
       }
     }
-    
+
     // 处理会议统计
     if (meetingRes.status === 'fulfilled' && (meetingRes.value.code === 0 || meetingRes.value.code === '0')) {
       const meetingData = meetingRes.value.data;
@@ -219,7 +212,7 @@ async function loadStatistics() {
         };
       }
     }
-    
+
     statistics.value = stats;
   } catch (error) {
     console.error('加载统计数据失败:', error);
@@ -232,7 +225,7 @@ async function loadStatistics() {
 async function loadPendingItems() {
   try {
     const res = await fetchPendingItems({ pageSize: 5 });
-    
+
     if (res.code === 0 || res.code === '0') {
       const data = res.data;
       if (data?.list && Array.isArray(data.list)) {
@@ -250,10 +243,7 @@ async function loadPendingItems() {
  * 刷新数据
  */
 async function handleRefresh() {
-  await Promise.all([
-    loadStatistics(),
-    loadPendingItems()
-  ]);
+  await Promise.all([loadStatistics(), loadPendingItems()]);
   emit('refresh');
 }
 
@@ -263,22 +253,14 @@ async function handleRefresh() {
  * 组件挂载时加载数据
  */
 onMounted(() => {
-  Promise.all([
-    loadStatistics(),
-    loadPendingItems()
-  ]).finally(() => {
+  Promise.all([loadStatistics(), loadPendingItems()]).finally(() => {
     loading.value = false;
   });
 });
 </script>
 
 <template>
-  <PanelContainer 
-    title="数据中心" 
-    icon="i-carbon-data-vis-4" 
-    :loading="loading" 
-    @refresh="handleRefresh"
-  >
+  <PanelContainer title="数据中心" icon="i-carbon-data-vis-4" :loading="loading" @refresh="handleRefresh">
     <div class="datacenter-panel">
       <!-- 加载状态 -->
       <div v-if="loading && !statistics" class="loading-container">
@@ -289,7 +271,14 @@ onMounted(() => {
       <!-- 统计卡片网格 -->
       <div v-else class="stats-grid">
         <!-- 任务统计卡片 -->
-        <div class="stat-card" @click="goToDataCenter" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="stat-card"
+          role="button"
+          tabindex="0"
+          @click="goToDataCenter"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="stat-header">
             <Icon icon="ion:-task-outline" aria-hidden="true" />
             <span class="stat-title">我的任务</span>
@@ -317,7 +306,14 @@ onMounted(() => {
         </div>
 
         <!-- 项目统计卡片 -->
-        <div class="stat-card" @click="goToDataCenter" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="stat-card"
+          role="button"
+          tabindex="0"
+          @click="goToDataCenter"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="stat-header">
             <NIcon aria-hidden="true"><FolderOutline /></NIcon>
             <span class="stat-title">我的项目</span>
@@ -346,7 +342,7 @@ onMounted(() => {
       </div>
 
       <!-- 工作流统计条 -->
-      <div class="workflow-stats" v-if="statistics?.workflows">
+      <div v-if="statistics?.workflows" class="workflow-stats">
         <div class="workflow-stat">
           <span class="workflow-value workflow-pending">{{ statistics.workflows.pending || 0 }}</span>
           <span class="workflow-label">待审批</span>
@@ -364,32 +360,36 @@ onMounted(() => {
       </div>
 
       <!-- 待办事项区域 -->
-      <div class="pending-section" v-if="pendingItems.length > 0 || !loading">
+      <div v-if="pendingItems.length > 0 || !loading" class="pending-section">
         <div class="section-header">
           <Icon icon="ion:-trending-up-outline" aria-hidden="true" />
           <span>待办事项</span>
-          <span class="pending-count" v-if="pendingItems.length > 0">{{ pendingItems.length }}</span>
+          <span v-if="pendingItems.length > 0" class="pending-count">{{ pendingItems.length }}</span>
         </div>
-        
+
         <!-- 加载状态 -->
         <div v-if="loading" class="pending-loading">
           <NSpin size="small" />
         </div>
-        
+
         <!-- 待办列表 -->
         <div v-else-if="pendingItems.length > 0" class="pending-list">
-          <div 
-            v-for="item in pendingItems" 
-            :key="item.id" 
+          <div
+            v-for="item in pendingItems"
+            :key="item.id"
             class="pending-item"
+            role="button"
+            tabindex="0"
             @click="handleItemClick(item)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="pending-info">
               <NTag
                 size="tiny"
-                :color="{ 
-                  color: getTypeTag(item.type).color + '20', 
-                  textColor: getTypeTag(item.type).color 
+                :color="{
+                  color: getTypeTag(item.type).color + '20',
+                  textColor: getTypeTag(item.type).color
                 }"
               >
                 {{ getTypeTag(item.type).text }}
@@ -399,9 +399,9 @@ onMounted(() => {
             <div class="pending-meta">
               <NTag
                 size="tiny"
-                :color="{ 
-                  color: getPriorityColor(item.priority) + '20', 
-                  textColor: getPriorityColor(item.priority) 
+                :color="{
+                  color: getPriorityColor(item.priority) + '20',
+                  textColor: getPriorityColor(item.priority)
                 }"
               >
                 {{ getPriorityText(item.priority) }}
@@ -413,13 +413,13 @@ onMounted(() => {
             </div>
           </div>
         </div>
-        
+
         <!-- 空状态 -->
         <NEmpty v-else size="small" description="暂无待办事项" />
       </div>
 
       <!-- 会议统计 -->
-      <div class="meeting-stats" v-if="statistics?.meetings">
+      <div v-if="statistics?.meetings" class="meeting-stats">
         <NIcon aria-hidden="true"><CalendarOutline /></NIcon>
         <span class="meeting-label">本月会议</span>
         <div class="meeting-counts">
@@ -439,7 +439,7 @@ onMounted(() => {
       </div>
 
       <!-- 查看更多 -->
-      <div class="view-more" v-if="statistics">
+      <div v-if="statistics" class="view-more">
         <NButton text type="primary" size="small" @click="goToDataCenter">
           查看全部数据
           <template #icon>
@@ -481,7 +481,13 @@ onMounted(() => {
   background: var(--hover-bg-color);
   border-radius: 12px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .stat-card:hover {
@@ -636,7 +642,13 @@ onMounted(() => {
   background: var(--hover-bg-color);
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .pending-item:hover {
@@ -725,21 +737,21 @@ onMounted(() => {
   .stats-grid {
     grid-template-columns: 1fr;
   }
-  
+
   .workflow-stats {
     padding: 12px;
   }
-  
+
   .workflow-value {
     font-size: 20px;
   }
-  
+
   .pending-item {
     flex-direction: column;
     align-items: flex-start;
     gap: 8px;
   }
-  
+
   .pending-meta {
     width: 100%;
     justify-content: space-between;

@@ -3,18 +3,17 @@
  * 进度管理标签页
  * 项目进度跟踪页面
  */
-import { ref, computed } from 'vue';
-import { NCard, NProgress, NTag, NButton, NGrid, NGi, NIcon, useMessage } from 'naive-ui';
-
+import { computed, ref } from 'vue';
+import { NButton, NCard, NGi, NGrid, NIcon, NProgress, NTag, useMessage } from 'naive-ui';
 import {
-  FlagOutline,
   CalendarOutline,
-  TimeOutline,
-  TrendingUpOutline,
   CheckmarkCircleOutline,
+  ChevronForwardOutline,
   TimeOutline as ClockOutline,
+  FlagOutline,
   PeopleOutline,
-  ChevronForwardOutline
+  TimeOutline,
+  TrendingUpOutline
 } from '@vicons/ionicons5';
 
 const message = useMessage();
@@ -113,12 +112,12 @@ const actualPath = computed(() => generatePath(trendData.value.map(d => d.actual
 
 /** 状态标签类型映射 */
 const statusTagType: Record<string, 'success' | 'info' | 'warning' | 'error' | 'default'> = {
-  '已完成': 'success',
-  '进行中': 'info',
-  '未开始': 'default',
-  '延期': 'error',
-  '预警': 'warning',
-  '正常': 'success'
+  已完成: 'success',
+  进行中: 'info',
+  未开始: 'default',
+  延期: 'error',
+  预警: 'warning',
+  正常: 'success'
 };
 
 /** 偏差颜色 */
@@ -219,7 +218,7 @@ function viewMilestoneDetail(name: string) {
         <div class="overview-right">
           <div class="duration-card">
             <div class="duration-item">
-              <div class="duration-icon" style="background: #e6f4ff; color: #1890ff;">
+              <div class="duration-icon" style="background: #e6f4ff; color: #1890ff">
                 <NIcon :size="18" :component="TimeOutline" aria-hidden="true" />
               </div>
               <div class="duration-info">
@@ -228,20 +227,20 @@ function viewMilestoneDetail(name: string) {
               </div>
             </div>
             <div class="duration-item">
-              <div class="duration-icon" style="background: #f6ffed; color: #52c41a;">
+              <div class="duration-icon" style="background: #f6ffed; color: #52c41a">
                 <NIcon :size="18" :component="CheckmarkCircleOutline" aria-hidden="true" />
               </div>
               <div class="duration-info">
-                <div class="duration-value" style="color: #52c41a;">{{ progressOverview.usedDays }}</div>
+                <div class="duration-value" style="color: #52c41a">{{ progressOverview.usedDays }}</div>
                 <div class="duration-label">已用天数</div>
               </div>
             </div>
             <div class="duration-item">
-              <div class="duration-icon" style="background: #fff7e6; color: #faad14;">
+              <div class="duration-icon" style="background: #fff7e6; color: #faad14">
                 <NIcon :size="18" :component="ClockOutline" aria-hidden="true" />
               </div>
               <div class="duration-info">
-                <div class="duration-value" style="color: #faad14;">{{ progressOverview.remainingDays }}</div>
+                <div class="duration-value" style="color: #faad14">{{ progressOverview.remainingDays }}</div>
                 <div class="duration-label">剩余天数</div>
               </div>
             </div>
@@ -260,11 +259,11 @@ function viewMilestoneDetail(name: string) {
               <span class="card-title">进度趋势</span>
               <div class="chart-legend">
                 <span class="legend-item">
-                  <span class="legend-dot" style="background: #1890ff;"></span>
+                  <span class="legend-dot" style="background: #1890ff"></span>
                   计划进度
                 </span>
                 <span class="legend-item">
-                  <span class="legend-dot" style="background: #52c41a;"></span>
+                  <span class="legend-dot" style="background: #52c41a"></span>
                   实际进度
                 </span>
               </div>
@@ -273,9 +272,7 @@ function viewMilestoneDetail(name: string) {
           <div class="trend-chart">
             <!-- Y轴刻度 -->
             <div class="y-axis">
-              <span v-for="tick in [100, 75, 50, 25, 0]" :key="tick" class="y-tick">
-                {{ tick }}%
-              </span>
+              <span v-for="tick in [100, 75, 50, 25, 0]" :key="tick" class="y-tick">{{ tick }}%</span>
             </div>
             <!-- 图表区域 -->
             <div class="chart-area">
@@ -354,8 +351,12 @@ function viewMilestoneDetail(name: string) {
               v-for="task in delayedTasks"
               :key="task.id"
               class="delayed-item"
+              role="button"
+              tabindex="0"
               @click="viewTaskDetail(task.name)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="task-status-indicator" :class="task.status.toLowerCase()"></div>
               <div class="task-info">
                 <div class="task-name">{{ task.name }}</div>
@@ -393,11 +394,7 @@ function viewMilestoneDetail(name: string) {
             </div>
           </template>
           <div class="stage-list">
-            <div
-              v-for="stage in stageProgressList"
-              :key="stage.id"
-              class="stage-item"
-            >
+            <div v-for="stage in stageProgressList" :key="stage.id" class="stage-item">
               <div class="stage-header">
                 <span class="stage-name">{{ stage.name }}</span>
                 <span class="stage-variance" :style="{ color: getVarianceColor(stage.variance) }">
@@ -408,20 +405,14 @@ function viewMilestoneDetail(name: string) {
                 <div class="bar-row">
                   <span class="bar-label">计划</span>
                   <div class="bar-track">
-                    <div
-                      class="bar-fill plan"
-                      :style="{ width: `${stage.planProgress}%` }"
-                    ></div>
+                    <div class="bar-fill plan" :style="{ width: `${stage.planProgress}%` }"></div>
                   </div>
                   <span class="bar-value">{{ stage.planProgress }}%</span>
                 </div>
                 <div class="bar-row">
                   <span class="bar-label">实际</span>
                   <div class="bar-track">
-                    <div
-                      class="bar-fill actual"
-                      :style="{ width: `${stage.actualProgress}%` }"
-                    ></div>
+                    <div class="bar-fill actual" :style="{ width: `${stage.actualProgress}%` }"></div>
                   </div>
                   <span class="bar-value">{{ stage.actualProgress }}%</span>
                 </div>
@@ -439,16 +430,19 @@ function viewMilestoneDetail(name: string) {
             </div>
           </template>
           <div class="milestone-list">
-            <div
-              v-for="(milestone, index) in milestoneList"
-              :key="milestone.id"
-              class="milestone-item"
-            >
+            <div v-for="(milestone, index) in milestoneList" :key="milestone.id" class="milestone-item">
               <div class="milestone-dot" :class="milestone.status.toLowerCase()"></div>
-              <div class="milestone-line" v-if="index < milestoneList.length - 1"></div>
+              <div v-if="index < milestoneList.length - 1" class="milestone-line"></div>
               <div class="milestone-content">
                 <div class="milestone-header">
-                  <span class="milestone-name" @click="viewMilestoneDetail(milestone.name)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  <span
+                    class="milestone-name"
+                    role="button"
+                    tabindex="0"
+                    @click="viewMilestoneDetail(milestone.name)"
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
                     {{ milestone.name }}
                   </span>
                   <NTag :type="statusTagType[milestone.status]" size="small" round>
@@ -979,7 +973,13 @@ function viewMilestoneDetail(name: string) {
   border-radius: 8px;
   background: var(--hover-bg-color);
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .delayed-item:hover {

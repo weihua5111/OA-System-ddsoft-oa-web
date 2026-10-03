@@ -1,15 +1,30 @@
-﻿<script setup lang="ts">
-import { reactive, ref, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NSelect, NSwitch, NButton, NCheckboxGroup, NCheckbox, NInputNumber, NSpace, NSpin, NAlert } from 'naive-ui';
-
-import { $t } from '@/locales';
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue';
 import {
+  NAlert,
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch
+} from 'naive-ui';
+import {
+  fetchDeletePlanning,
   fetchGetOaPlanning,
-  fetchSaveTimePlanning,
   fetchSaveFilePlanning,
-  fetchSaveUserPlanning,
-  fetchDeletePlanning
+  fetchSaveTimePlanning,
+  fetchSaveUserPlanning
 } from '@/service/api/system/personal-setting';
+import { $t } from '@/locales';
 
 defineOptions({
   name: 'TaskSetting'
@@ -234,7 +249,7 @@ onMounted(() => {
       <template #header>
         <span class="text-16px font-500">{{ $t('page.personalSetting.taskSetting.timePlanning') }}</span>
       </template>
-      <div v-for="(item, index) in oaPlanning.oaplanning" :key="index" class="mb-16px p-16px border border-radius-8px">
+      <div v-for="(item, index) in oaPlanning.oaplanning" :key="index" class="border-radius-8px mb-16px border p-16px">
         <NGrid :cols="6" :x-gap="16" :y-gap="12">
           <NGi>
             <NFormItem :label="$t('page.personalSetting.taskSetting.dateType')">
@@ -271,11 +286,7 @@ onMounted(() => {
                   <span class="i-ant-design-plus-outlined" />
                 </template>
               </NButton>
-              <NButton
-                size="small"
-                type="error"
-                @click="handleDelete(item.id, 'oaplanning', index)"
-              >
+              <NButton size="small" type="error" @click="handleDelete(item.id, 'oaplanning', index)">
                 <template #icon>
                   <span class="i-ant-design-minus-outlined" />
                 </template>
@@ -292,16 +303,24 @@ onMounted(() => {
         <span class="text-16px font-500">{{ $t('page.personalSetting.taskSetting.userPlanning') }}</span>
       </template>
       <NAlert :title="$t('page.personalSetting.taskSetting.userPlanningTip')" type="info" class="mb-16px" />
-      <div v-for="(item, index) in oaPlanning.userplanning" :key="index" class="mb-16px p-16px border border-radius-8px">
+      <div
+        v-for="(item, index) in oaPlanning.userplanning"
+        :key="index"
+        class="border-radius-8px mb-16px border p-16px"
+      >
         <NGrid :cols="6" :x-gap="16" :y-gap="12">
           <NGi v-for="(zd, zdIndex) in item.zdList" :key="zdIndex">
             <NFormItem :label="zd.name">
-              <NInput v-model:value="zd.col" :placeholder="$t('page.personalSetting.taskSetting.storageColumn')" class="w-100px" />
+              <NInput
+                v-model:value="zd.col"
+                :placeholder="$t('page.personalSetting.taskSetting.storageColumn')"
+                class="w-100px"
+              />
             </NFormItem>
           </NGi>
           <NGi>
             <NFormItem :label="$t('page.personalSetting.taskSetting.fileId')">
-              <NInput v-model:value="item.fileId" :placeholder="`ID + Sheet`" class="w-150px" />
+              <NInput v-model:value="item.fileId" placeholder="ID + Sheet" class="w-150px" />
             </NFormItem>
           </NGi>
           <NGi>
@@ -314,11 +333,7 @@ onMounted(() => {
               <NButton size="small" type="primary" @click="handleSaveUser(index)">
                 {{ $t('common.save') }}
               </NButton>
-              <NButton
-                size="small"
-                type="error"
-                @click="handleDelete(item.id, 'userplanning', index)"
-              >
+              <NButton size="small" type="error" @click="handleDelete(item.id, 'userplanning', index)">
                 <template #icon>
                   <span class="i-ant-design-minus-outlined" />
                 </template>

@@ -4,7 +4,7 @@
  * @version 1.0.0
  */
 
-import type { TaskStatus, Priority, EmergencyLevel } from '@/service/api/oa';
+import type { EmergencyLevel, Priority, TaskStatus } from '@/service/api/oa';
 
 // ============================================================
 // 任务状态和常量
@@ -22,7 +22,10 @@ export const TASK_STATUS_OPTIONS = [
 ] as const;
 
 /** 任务状态映射 */
-export const TASK_STATUS_MAP: Record<TaskStatus, { label: string; type: 'default' | 'info' | 'warning' | 'error' | 'success'; color: string }> = {
+export const TASK_STATUS_MAP: Record<
+  TaskStatus,
+  { label: string; type: 'default' | 'info' | 'warning' | 'error' | 'success'; color: string }
+> = {
   0: { label: '全部', type: 'default', color: '#838383' },
   1: { label: '待分配', type: 'info', color: '#2080f0' },
   2: { label: '未开始', type: 'default', color: '#000' },
@@ -231,19 +234,19 @@ export interface Task {
   isTask?: boolean;
   readFlag?: string;
   favorites?: string;
-  
+
   // 时间戳
   createBy?: string;
   createDate?: string;
   createTime?: string;
   updateDate?: string;
   updateTime?: string;
-  
+
   // 关联人员
   createUser?: TaskCreateUser;
   executor?: TaskMember;
   operator?: TaskMember;
-  
+
   // 关联项目
   project?: TaskProject;
   oaProject?: TaskProject;
@@ -251,19 +254,19 @@ export interface Task {
   oaProjectStage?: TaskProjectStage;
   workNode?: TaskWorkNode;
   parent?: TaskParent;
-  
+
   // 团队成员
   oaTaskTeamWorkerList?: TaskWorker[];
-  
+
   // 目标列表
   oaTaskTargetList?: TaskTarget[];
-  
+
   // 日志列表
   oaLogList?: TaskLog[];
-  
+
   // 附件
   dataFileList?: TaskFile[];
-  
+
   // 子任务
   children?: Task[];
   childCount?: number;

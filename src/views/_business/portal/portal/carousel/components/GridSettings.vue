@@ -3,28 +3,26 @@
  * 网格设置组件
  * 网格列数、描述显示配置
  */
-import { NInputNumber, NSwitch, NSpace } from 'naive-ui';
-
-
+import { NInputNumber, NSpace, NSwitch } from 'naive-ui';
 
 const props = defineProps<{
-  gridColumns: number
-  showDescription: boolean
-}>()
+  gridColumns: number;
+  showDescription: boolean;
+}>();
 
 const emit = defineEmits<{
-  (e: 'update:gridColumns', value: number): void
-  (e: 'update:showDescription', value: boolean): void
-}>()
+  (e: 'update:gridColumns', value: number): void;
+  (e: 'update:showDescription', value: boolean): void;
+}>();
 
 function updateGridColumns(value: number | null) {
   if (value !== null && value > 0) {
-    emit('update:gridColumns', value)
+    emit('update:gridColumns', value);
   }
 }
 
 function updateShowDescription(value: boolean) {
-  emit('update:showDescription', value)
+  emit('update:showDescription', value);
 }
 </script>
 
@@ -45,10 +43,7 @@ function updateShowDescription(value: boolean) {
 
       <div class="setting-item">
         <span class="setting-label">显示描述</span>
-        <NSwitch
-          :value="showDescription"
-          @update:value="updateShowDescription"
-        />
+        <NSwitch :value="showDescription" @update:value="updateShowDescription" />
       </div>
     </NSpace>
   </div>

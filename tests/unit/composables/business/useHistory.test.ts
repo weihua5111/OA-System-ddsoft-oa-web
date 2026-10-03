@@ -2,7 +2,7 @@
  * useHistory Hook 测试
  * 测试表单设计器历史记录管理功能（撤销/重做）
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('useHistory Hook', () => {
   beforeEach(() => {

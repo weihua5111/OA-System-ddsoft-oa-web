@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 骨架屏页面组件
  * 防止 CLS (Cumulative Layout Shift)，遵循 08-前端性能优化规范.md v2.0.0
@@ -36,10 +36,10 @@ const rowList = computed(() => Array.from({ length: props.rows }, (_, i) => i));
     <div class="skeleton-card">
       <!-- 头部骨架 -->
       <div class="skeleton-card__header">
-        <Skeleton v-if="showAvatar" type="circle" :height="'40px'" :width="'40px'" />
+        <Skeleton v-if="showAvatar" type="circle" height="40px" width="40px" />
         <div class="skeleton-card__header-content">
-          <Skeleton type="text" :height="'14px'" width="60%" />
-          <Skeleton type="text" :height="'12px'" width="40%" />
+          <Skeleton type="text" height="14px" width="60%" />
+          <Skeleton type="text" height="12px" width="40%" />
         </div>
       </div>
 

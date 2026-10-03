@@ -5,17 +5,11 @@
  * 功能：显示用户待填的问卷提醒列表
  */
 import { defineOptions } from 'vue';
+import { h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { ref, reactive, onMounted, h } from 'vue';
-import { NCard, NDataTable, NButton, NSpace, NTag, NIcon, NEmpty, useMessage } from 'naive-ui';
+import { NButton, NCard, NDataTable, NEmpty, NIcon, NSpace, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
-import {
-  fetchQuestionnaireBackLog,
-  markAsRead
-} from '@/service/api/community';
+import { fetchQuestionnaireBackLog, markAsRead } from '@/service/api/community';
 import { getLocale } from '@/utils/format';
 
 /** 问卷待填提醒项 */
@@ -80,11 +74,15 @@ const columns: DataTableColumns<QuestionnaireBackLogItem> = [
     title: '状态',
     key: 'isRead',
     width: 100,
-    render: (row) => {
-      return h(NTag, {
-        type: row.isRead ? 'default' : 'warning',
-        size: 'small'
-      }, () => row.isRead ? '已读' : '未读');
+    render: row => {
+      return h(
+        NTag,
+        {
+          type: row.isRead ? 'default' : 'warning',
+          size: 'small'
+        },
+        () => (row.isRead ? '已读' : '未读')
+      );
     }
   },
   {
@@ -98,25 +96,33 @@ const columns: DataTableColumns<QuestionnaireBackLogItem> = [
     key: 'endTime',
     width: 170,
     ellipsis: { tooltip: true },
-    render: (row) => row.endTime ? new Date(row.endTime).toLocaleString(getLocale()) : '无限制'
+    render: row => (row.endTime ? new Date(row.endTime).toLocaleString(getLocale()) : '无限制')
   },
   {
     title: '操作',
     key: 'actions',
     width: 120,
     fixed: 'right',
-    render: (row) =>
+    render: row =>
       h(NSpace, { size: 'small' }, () => [
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          onClick: () => handleFill(row)
-        }, () => '去填写'),
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            onClick: () => handleFill(row)
+          },
+          () => '去填写'
+        ),
         !row.isRead
-          ? h(NButton, {
-              size: 'small',
-              onClick: () => handleMarkRead(row)
-            }, () => '标为已读')
+          ? h(
+              NButton,
+              {
+                size: 'small',
+                onClick: () => handleMarkRead(row)
+              },
+              () => '标为已读'
+            )
           : null
       ])
   }
@@ -215,9 +221,7 @@ onMounted(() => {
       <!-- 空状态 -->
       <NEmpty v-if="!loading && tableData.length === 0" description="暂无待填问卷提醒">
         <template #extra>
-          <NButton type="primary" @click="$router.push('/community/questionnaire')">
-            查看全部问卷
-          </NButton>
+          <NButton type="primary" @click="$router.push('/community/questionnaire')">查看全部问卷</NButton>
         </template>
       </NEmpty>
     </NCard>

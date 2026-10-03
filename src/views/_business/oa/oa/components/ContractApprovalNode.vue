@@ -4,9 +4,20 @@
  * @author chenweihua
  * @description 用于OA审批流程中嵌入合同审批节点，后续与Flowable工作流引擎集成
  */
-import { ref, computed } from 'vue';
-import { NCard, NDescriptions, NDescriptionsItem, NTag, NButton, NSpace, NInput, NAlert, NIcon, NDivider, useMessage } from 'naive-ui';
-
+import { computed, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDescriptions,
+  NDescriptionsItem,
+  NDivider,
+  NIcon,
+  NInput,
+  NSpace,
+  NTag,
+  useMessage
+} from 'naive-ui';
 
 /** 审批状态枚举 */
 type ApprovalStatus = 'pending' | 'processing' | 'approved' | 'rejected';
@@ -66,7 +77,10 @@ const submitting = ref(false);
 
 /** 状态配置 */
 const statusConfig = computed(() => {
-  const configMap: Record<ApprovalStatus, { label: string; type: 'default' | 'info' | 'success' | 'error'; icon: typeof TimeOutline }> = {
+  const configMap: Record<
+    ApprovalStatus,
+    { label: string; type: 'default' | 'info' | 'success' | 'error'; icon: typeof TimeOutline }
+  > = {
     pending: { label: '待审批', type: 'default', icon: TimeOutline },
     processing: { label: '审批中', type: 'info', icon: SyncOutline },
     approved: { label: '已通过', type: 'success', icon: CheckCircleOutline },
@@ -139,24 +153,15 @@ function handleViewContract() {
     </template>
 
     <!-- 审批状态卡片 -->
-    <NAlert
-      :type="statusConfig.type"
-      :title="`当前状态: ${statusConfig.label}`"
-      class="status-alert"
-      size="small"
-    >
+    <NAlert :type="statusConfig.type" :title="`当前状态: ${statusConfig.label}`" class="status-alert" size="small">
       <template #icon>
         <NIcon :component="statusConfig.icon" aria-hidden="true" />
       </template>
       <template v-if="!readonly && (status === 'pending' || status === 'processing')">
         请填写审批意见并完成审批操作
       </template>
-      <template v-else-if="status === 'approved'">
-        该合同已通过审批
-      </template>
-      <template v-else-if="status === 'rejected'">
-        该合同已被驳回
-      </template>
+      <template v-else-if="status === 'approved'">该合同已通过审批</template>
+      <template v-else-if="status === 'rejected'">该合同已被驳回</template>
     </NAlert>
 
     <NDivider />
@@ -186,9 +191,7 @@ function handleViewContract() {
       </NDescriptions>
 
       <div v-if="contractInfo.contractNo" class="view-detail">
-        <NButton text type="primary" size="small" @click="handleViewContract">
-          查看合同详情 &gt;
-        </NButton>
+        <NButton text type="primary" size="small" @click="handleViewContract">查看合同详情 &gt;</NButton>
       </div>
     </div>
 
@@ -213,20 +216,8 @@ function handleViewContract() {
       <NDivider />
       <div class="approval-actions">
         <NSpace justify="end">
-          <NButton
-            type="error"
-            :loading="submitting"
-            @click="handleReject"
-          >
-            驳回
-          </NButton>
-          <NButton
-            type="success"
-            :loading="submitting"
-            @click="handleApprove"
-          >
-            通过
-          </NButton>
+          <NButton type="error" :loading="submitting" @click="handleReject">驳回</NButton>
+          <NButton type="success" :loading="submitting" @click="handleApprove">通过</NButton>
         </NSpace>
       </div>
     </template>
@@ -241,7 +232,8 @@ function handleViewContract() {
           </template>
           <div>Flowable集成占位区域</div>
           <div class="placeholder-info">
-            节点ID: {{ nodeId }}<br>
+            节点ID: {{ nodeId }}
+            <br />
             流程实例ID: {{ processInstanceId }}
           </div>
         </NAlert>

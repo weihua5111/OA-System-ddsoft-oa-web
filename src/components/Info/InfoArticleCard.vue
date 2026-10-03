@@ -8,7 +8,9 @@ import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import type { InfoArticle } from '@/service/api/info/types';
 import { saveInfoLike } from '@/service/api/info/interaction';
-import { stripHtml, formatTime, resolveMediaUrl } from '@/utils/info';
+import { formatTime, resolveMediaUrl, stripHtml } from '@/utils/info';
+
+const props = defineProps<Props>();
 
 defineOptions({ name: 'InfoArticleCard' });
 
@@ -20,7 +22,6 @@ interface Props {
   isVideo?: boolean;
 }
 
-const props = defineProps<Props>();
 const router = useRouter();
 
 /** 本地点赞状态（兼容列表不返回 likeFlag 的情况） */
@@ -33,7 +34,8 @@ function extractImages(html?: string, max = 3): string[] {
   const div = document.createElement('div');
   div.innerHTML = html;
   const imgs = div.querySelectorAll('img');
-  return Array.from(imgs).slice(0, max)
+  return Array.from(imgs)
+    .slice(0, max)
     .map(img => resolveMediaUrl(img.getAttribute('src') || ''))
     .filter(Boolean);
 }
@@ -104,7 +106,14 @@ async function handleLike(e: Event) {
 </script>
 
 <template>
-  <div class="info-article-card" @click="goDetail" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+  <div
+    class="info-article-card"
+    role="button"
+    tabindex="0"
+    @click="goDetail"
+    @keydown.enter.prevent="$event.currentTarget?.click()"
+    @keydown.space.prevent="$event.currentTarget?.click()"
+  >
     <!-- 右图布局：左文右图 -->
     <div v-if="layout === 'right' && coverImage" class="layout-right">
       <div class="card-text">
@@ -112,7 +121,9 @@ async function handleLike(e: Event) {
           <span v-if="article.topFlag === '1'" class="tag tag-top">置顶</span>
           <span v-if="article.eliteFlag === '1'" class="tag tag-elite">精华</span>
           <span v-if="isVideo || article.videoType" class="tag tag-video">视频</span>
-          <span class="article-title" :style="titleStyle" :title="article.articleTitle">{{ article.articleTitle }}</span>
+          <span class="article-title" :style="titleStyle" :title="article.articleTitle">
+            {{ article.articleTitle }}
+          </span>
         </div>
         <p class="article-summary">{{ stripHtml(article.articleContent, 120) }}</p>
         <div class="card-footer">
@@ -120,12 +131,26 @@ async function handleLike(e: Event) {
           <span class="meta">{{ formatTime(article.createTime) }}</span>
           <span v-if="article.columnName" class="meta">{{ article.columnName }}</span>
           <span class="stats">
-            <span class="stat"><i class="i-ant-design-eye-outlined" />{{ article.readCount ?? 0 }}</span>
-            <span class="stat" :class="{ 'stat-liked': liked }" @click="handleLike" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <span class="stat">
+              <i class="i-ant-design-eye-outlined" />
+              {{ article.readCount ?? 0 }}
+            </span>
+            <span
+              class="stat"
+              :class="{ 'stat-liked': liked }"
+              role="button"
+              tabindex="0"
+              @click="handleLike"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <i :class="liked ? 'i-ant-design-heart-fill' : 'i-ant-design-heart-outlined'" />
               {{ likeCount }}
             </span>
-            <span class="stat"><i class="i-ant-design-message-outlined" />{{ article.commentCount ?? 0 }}</span>
+            <span class="stat">
+              <i class="i-ant-design-message-outlined" />
+              {{ article.commentCount ?? 0 }}
+            </span>
           </span>
         </div>
       </div>
@@ -152,12 +177,26 @@ async function handleLike(e: Event) {
         <span class="meta">{{ formatTime(article.createTime) }}</span>
         <span v-if="article.columnName" class="meta">{{ article.columnName }}</span>
         <span class="stats">
-          <span class="stat"><i class="i-ant-design-eye-outlined" />{{ article.readCount ?? 0 }}</span>
-          <span class="stat" :class="{ 'stat-liked': liked }" @click="handleLike" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <span class="stat">
+            <i class="i-ant-design-eye-outlined" />
+            {{ article.readCount ?? 0 }}
+          </span>
+          <span
+            class="stat"
+            :class="{ 'stat-liked': liked }"
+            role="button"
+            tabindex="0"
+            @click="handleLike"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <i :class="liked ? 'i-ant-design-heart-fill' : 'i-ant-design-heart-outlined'" />
             {{ likeCount }}
           </span>
-          <span class="stat"><i class="i-ant-design-message-outlined" />{{ article.commentCount ?? 0 }}</span>
+          <span class="stat">
+            <i class="i-ant-design-message-outlined" />
+            {{ article.commentCount ?? 0 }}
+          </span>
         </span>
       </div>
     </div>
@@ -178,12 +217,26 @@ async function handleLike(e: Event) {
         <span class="meta">{{ formatTime(article.createTime) }}</span>
         <span v-if="article.columnName" class="meta">{{ article.columnName }}</span>
         <span class="stats">
-          <span class="stat"><i class="i-ant-design-eye-outlined" />{{ article.readCount ?? 0 }}</span>
-          <span class="stat" :class="{ 'stat-liked': liked }" @click="handleLike" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <span class="stat">
+            <i class="i-ant-design-eye-outlined" />
+            {{ article.readCount ?? 0 }}
+          </span>
+          <span
+            class="stat"
+            :class="{ 'stat-liked': liked }"
+            role="button"
+            tabindex="0"
+            @click="handleLike"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <i :class="liked ? 'i-ant-design-heart-fill' : 'i-ant-design-heart-outlined'" />
             {{ likeCount }}
           </span>
-          <span class="stat"><i class="i-ant-design-message-outlined" />{{ article.commentCount ?? 0 }}</span>
+          <span class="stat">
+            <i class="i-ant-design-message-outlined" />
+            {{ article.commentCount ?? 0 }}
+          </span>
         </span>
       </div>
     </div>
@@ -202,12 +255,26 @@ async function handleLike(e: Event) {
         <span class="meta">{{ formatTime(article.createTime) }}</span>
         <span v-if="article.columnName" class="meta">{{ article.columnName }}</span>
         <span class="stats">
-          <span class="stat"><i class="i-ant-design-eye-outlined" />{{ article.readCount ?? 0 }}</span>
-          <span class="stat" :class="{ 'stat-liked': liked }" @click="handleLike" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <span class="stat">
+            <i class="i-ant-design-eye-outlined" />
+            {{ article.readCount ?? 0 }}
+          </span>
+          <span
+            class="stat"
+            :class="{ 'stat-liked': liked }"
+            role="button"
+            tabindex="0"
+            @click="handleLike"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <i :class="liked ? 'i-ant-design-heart-fill' : 'i-ant-design-heart-outlined'" />
             {{ likeCount }}
           </span>
-          <span class="stat"><i class="i-ant-design-message-outlined" />{{ article.commentCount ?? 0 }}</span>
+          <span class="stat">
+            <i class="i-ant-design-message-outlined" />
+            {{ article.commentCount ?? 0 }}
+          </span>
         </span>
       </div>
     </div>
@@ -222,7 +289,9 @@ async function handleLike(e: Event) {
   margin-bottom: 12px;
   cursor: pointer;
   border: 1px solid #f0f0f0;
-  transition: box-shadow 0.2s, border-color 0.2s;
+  transition:
+    box-shadow 0.2s,
+    border-color 0.2s;
 }
 
 .info-article-card:hover {
@@ -246,9 +315,15 @@ async function handleLike(e: Event) {
   color: #fff;
 }
 
-.tag-top { background: #e64340; }
-.tag-elite { background: #f5a623; }
-.tag-video { background: #2b5de9; }
+.tag-top {
+  background: #e64340;
+}
+.tag-elite {
+  background: #f5a623;
+}
+.tag-video {
+  background: #2b5de9;
+}
 
 .article-title {
   font-size: 16px;
@@ -279,8 +354,12 @@ async function handleLike(e: Event) {
   color: #999;
 }
 
-.author { color: #2b5de9; }
-.meta { color: #999; }
+.author {
+  color: #2b5de9;
+}
+.meta {
+  color: #999;
+}
 
 .stats {
   margin-left: auto;

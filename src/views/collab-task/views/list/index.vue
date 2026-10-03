@@ -3,17 +3,14 @@
  * 列表视图（§6.3.5）
  * 全字段表格；多条件筛选；批量编辑（负责人/状态/优先级）；导出 Excel(CSV)
  */
-import { NCard, NDataTable, NButton, NSpace, NSelect, useMessage, NModal, NForm, NFormItem, NTag } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
 import { computed, h, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { fetchTaskPage, updateTask, assignTask, updateTaskStatus } from '@/service/api/collab-task';
+import { NButton, NCard, NDataTable, NForm, NFormItem, NModal, NSelect, NSpace, NTag, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import { assignTask, fetchTaskPage, updateTask, updateTaskStatus } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
-import type { Task, TaskQuery, Priority, TaskStatus, Role } from '@/types/api/collab-task';
-import { TASK_STATUS_LABEL, PRIORITY_LABEL, ROLE_LABEL } from '@/types/api/collab-task';
+import type { Priority, Role, Task, TaskQuery, TaskStatus } from '@/types/api/collab-task';
+import { PRIORITY_LABEL, ROLE_LABEL, TASK_STATUS_LABEL } from '@/types/api/collab-task';
 import { usePerms } from '@/views/collab-task/composables/usePerms';
 import TaskQueryBar from '@/views/collab-task/components/TaskQueryBar.vue';
 import TaskStatusTag from '@/views/collab-task/components/TaskStatusTag.vue';
@@ -58,7 +55,21 @@ function onSearch(q: TaskQuery) {
 const allColumns: DataTableColumns<Task> = [
   { type: 'selection', width: 40 },
   { title: '编号', key: 'code', width: 100 },
-  { title: '标题', key: 'title', minWidth: 200, ellipsis: { tooltip: true }, render: r => h('a', { style: 'cursor:pointer;color:#2080f0', onClick: () => router.push({ name: 'collab-task_report_detail', params: { id: r.id } }) }, r.title) },
+  {
+    title: '标题',
+    key: 'title',
+    minWidth: 200,
+    ellipsis: { tooltip: true },
+    render: r =>
+      h(
+        'a',
+        {
+          style: 'cursor:pointer;color:#2080f0',
+          onClick: () => router.push({ name: 'collab-task_report_detail', params: { id: r.id } })
+        },
+        r.title
+      )
+  },
   { title: '状态', key: 'status', width: 100, render: r => h(TaskStatusTag, { status: r.status }) },
   { title: '优先级', key: 'priority', width: 90, render: r => h(TaskPriorityTag, { priority: r.priority }) },
   { title: '负责人', key: 'assigneeName', width: 90, render: r => r.assigneeName || '未分配' },
@@ -112,7 +123,19 @@ async function confirmBatch() {
 function exportCsv() {
   const showCost = canField('cost');
   const showProject = canField('project');
-  const header = ['编号', '标题', '状态', '优先级', '负责人', '类型', ...(showProject ? ['项目'] : []), '计划开始', '计划截止', ...(showCost ? ['工时(h)'] : []), '进度'];
+  const header = [
+    '编号',
+    '标题',
+    '状态',
+    '优先级',
+    '负责人',
+    '类型',
+    ...(showProject ? ['项目'] : []),
+    '计划开始',
+    '计划截止',
+    ...(showCost ? ['工时(h)'] : []),
+    '进度'
+  ];
   const rows = tasks.value.map(t => [
     t.code,
     t.title,
@@ -126,7 +149,7 @@ function exportCsv() {
     ...(showCost ? [String(t.estHours ?? '')] : []),
     `${t.progress}%`
   ]);
-  const csv = '\uFEFF' + [header, ...rows].map(r => r.map(c => `"${c}"`).join(',')).join('\n');
+  const csv = `\uFEFF${[header, ...rows].map(r => r.map(c => `"${c}"`).join(',')).join('\n')}`;
   const a = document.createElement('a');
   a.download = `tasks-${Date.now()}.csv`;
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
@@ -136,7 +159,8 @@ function exportCsv() {
 
 const batchOptions = computed(() => {
   if (batchType.value === 'status') return Object.entries(TASK_STATUS_LABEL).map(([v, l]) => ({ label: l, value: v }));
-  if (batchType.value === 'priority') return (Object.entries(PRIORITY_LABEL) as [string, string][]).map(([v, l]) => ({ label: l, value: String(v) }));
+  if (batchType.value === 'priority')
+    return (Object.entries(PRIORITY_LABEL) as [string, string][]).map(([v, l]) => ({ label: l, value: String(v) }));
   return [];
 });
 </script>
@@ -148,14 +172,29 @@ const batchOptions = computed(() => {
         <TaskQueryBar @search="onSearch" />
         <NSpace align="center" wrap>
           <NTag size="small" :bordered="false">当前角色</NTag>
-          <NSelect :value="role" :options="roleOptions" style="width: 160px" @update:value="(r: Role) => setDemoRole(r)" />
-          <NButton v-if="can('task:assign')" size="small" type="primary" secondary @click="openBatch('assign')">批量转派</NButton>
+          <NSelect
+            :value="role"
+            :options="roleOptions"
+            style="width: 160px"
+            @update:value="(r: Role) => setDemoRole(r)"
+          />
+          <NButton v-if="can('task:assign')" size="small" type="primary" secondary @click="openBatch('assign')">
+            批量转派
+          </NButton>
           <NButton v-if="can('task:batch')" size="small" secondary @click="openBatch('status')">批量改状态</NButton>
           <NButton v-if="can('task:batch')" size="small" secondary @click="openBatch('priority')">批量改优先级</NButton>
           <NButton size="small" tertiary @click="exportCsv">导出 Excel(CSV)</NButton>
           <span style="font-size: 12px; color: #999">共 {{ total }} 条，已选 {{ checkedIds.length }} 条</span>
           <!-- 右上角新建入口：跳转到任务新建页 -->
-          <NButton v-if="can('task:create')" size="small" type="primary" style="margin-left: auto" @click="router.push({ name: 'collab-task_lifecycle_create' })">新建任务</NButton>
+          <NButton
+            v-if="can('task:create')"
+            size="small"
+            type="primary"
+            style="margin-left: auto"
+            @click="router.push({ name: 'collab-task_lifecycle_create' })"
+          >
+            新建任务
+          </NButton>
         </NSpace>
       </NSpace>
     </NCard>
@@ -165,18 +204,32 @@ const batchOptions = computed(() => {
         :columns="columns"
         :data="tasks"
         :loading="loading"
-        :row-key="(r) => r.id"
-        :pagination="{ page: query.page, pageSize: query.pageSize, itemCount: total, onChange: (page) => { query.page = page; load(); }, onUpdatePageSize: (ps) => { query.pageSize = ps; load(); }, showSizePicker: true, pageSizes: [10, 20, 50, 100, 200] }"
+        :row-key="r => r.id"
+        :pagination="{
+          page: query.page,
+          pageSize: query.pageSize,
+          itemCount: total,
+          onChange: page => {
+            query.page = page;
+            load();
+          },
+          onUpdatePageSize: ps => {
+            query.pageSize = ps;
+            load();
+          },
+          showSizePicker: true,
+          pageSizes: [10, 20, 50, 100, 200]
+        }"
         size="small"
         :checked-row-keys="checkedIds"
-        @update:checked-row-keys="(keys) => (checkedIds = keys)"
+        @update:checked-row-keys="keys => (checkedIds = keys)"
       />
     </NCard>
 
     <!-- 批量编辑弹窗 -->
     <NModal v-model:show="showBatch" preset="card" title="批量操作" style="width: 420px">
       <NForm label-placement="left" label-width="80">
-        <NFormItem :label="({ assign: '转派负责人', status: '目标状态', priority: '目标优先级' })[batchType]">
+        <NFormItem :label="{ assign: '转派负责人', status: '目标状态', priority: '目标优先级' }[batchType]">
           <UserSelect v-if="batchType === 'assign'" v-model:value="batchValue" />
           <NSelect v-else v-model:value="batchValue" :options="batchOptions" />
         </NFormItem>

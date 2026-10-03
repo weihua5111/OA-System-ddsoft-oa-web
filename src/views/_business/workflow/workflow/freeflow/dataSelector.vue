@@ -4,17 +4,31 @@
  * @description 用于从系统各模块中选择数据，支持文件系统的数据选择
  */
 import { defineOptions } from 'vue';
-import { ref, reactive, computed, watch, onMounted } from 'vue';
-import { NModal, NCard, NTree, NInput, NDataTable, NButton, NSpace, NSpin, NEmpty, NTag, NScrollbar, useMessage } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
-import { $t } from '@/locales';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import {
-  fetchDataOptionList,
-  type DataOption
-} from '@/service/api/freeflow';
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NInput,
+  NModal,
+  NScrollbar,
+  NSpace,
+  NSpin,
+  NTag,
+  NTree,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import { type DataOption, fetchDataOptionList } from '@/service/api/freeflow';
+import { $t } from '@/locales';
+
+const props = withDefaults(defineProps<Props>(), {
+  visible: false,
+  multiple: false
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'FreeFlowDataSelector' });
 
@@ -28,13 +42,6 @@ interface Emits {
   (e: 'update:visible', value: boolean): void;
   (e: 'confirm', selectedRows: any[]): void;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  visible: false,
-  multiple: false
-});
-
-const emit = defineEmits<Emits>();
 
 // ==================== 状态 ====================
 const message = useMessage();
@@ -70,16 +77,16 @@ const columns = computed<DataTableColumns<any>>(() => [
     title: '文件类型',
     key: 'fileType',
     width: 100,
-    render: (row) => {
+    render: row => {
       const ext = row.fileName?.split('.').pop()?.toLowerCase() || '';
       const colorMap: Record<string, string> = {
-        'xlsx': 'success',
-        'xls': 'success',
-        'pdf': 'error',
-        'doc': 'warning',
-        'docx': 'warning',
-        'jpg': 'info',
-        'png': 'info'
+        xlsx: 'success',
+        xls: 'success',
+        pdf: 'error',
+        doc: 'warning',
+        docx: 'warning',
+        jpg: 'info',
+        png: 'info'
       };
       return h(NTag, { type: colorMap[ext] || 'default', size: 'small' }, () => ext.toUpperCase());
     }
@@ -88,7 +95,7 @@ const columns = computed<DataTableColumns<any>>(() => [
     title: '文件大小',
     key: 'fileSize',
     width: 100,
-    render: (row) => {
+    render: row => {
       const size = row.fileSize || 0;
       if (size < 1024) return `${size} B`;
       if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
@@ -134,7 +141,7 @@ async function loadTableData() {
       { id: '3', fileName: '数据报表.xls', fileType: 'xls', fileSize: 1024 * 200, createTime: '2024-01-13 09:15:00' },
       { id: '4', fileName: '项目说明.doc', fileType: 'doc', fileSize: 1024 * 100, createTime: '2024-01-12 16:45:00' }
     ];
-    
+
     // 搜索过滤
     if (searchKeyword.value) {
       tableData.value = mockData.filter(item =>
@@ -198,7 +205,7 @@ function handleClose() {
 /** 监听弹窗打开 */
 watch(
   () => props.visible,
-  (val) => {
+  val => {
     if (val) {
       selectedRowKeys.value = [];
       loadTableData();
@@ -225,10 +232,14 @@ watch(
               <div
                 v-for="module in moduleList"
                 :key="module.id"
-                class="px-3 py-2 rounded cursor-pointer transition-colors"
+                class="cursor-pointer rounded px-3 py-2 transition-colors"
                 :class="currentModule === module.module ? 'bg-primary text-white' : 'hover:bg-gray-100'"
+                role="button"
+                tabindex="0"
                 @click="handleModuleSelect(module.module)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 {{ module.module }}
               </div>
             </div>
@@ -238,13 +249,8 @@ watch(
         <!-- 右侧内容区 -->
         <div class="flex-1">
           <!-- 搜索栏 -->
-          <div class="flex gap-2 mb-4">
-            <NInput
-              v-model:value="searchKeyword"
-              placeholder="搜索文件名"
-              clearable
-              @keyup.enter="handleSearch"
-            />
+          <div class="mb-4 flex gap-2">
+            <NInput v-model:value="searchKeyword" placeholder="搜索文件名" clearable @keyup.enter="handleSearch" />
             <NButton type="primary" @click="handleSearch">搜索</NButton>
           </div>
 
@@ -253,20 +259,18 @@ watch(
             :columns="columns"
             :data="tableData"
             :row-key="(row: any) => row.id"
-            :row-props="(row: any) => ({
-              style: 'cursor: pointer',
-              onClick: () => handleRowClick(row)
-            })"
-            :row-class-name="() => selectedRowKeys.includes(row?.id) ? 'selected-row' : ''"
+            :row-props="
+              (row: any) => ({
+                style: 'cursor: pointer',
+                onClick: () => handleRowClick(row)
+              })
+            "
+            :row-class-name="() => (selectedRowKeys.includes(row?.id) ? 'selected-row' : '')"
             :scroll-x="500"
             striped
           />
 
-          <NEmpty
-            v-if="!searchLoading && tableData.length === 0"
-            :description="'暂无数据'"
-            class="mt-8"
-          />
+          <NEmpty v-if="!searchLoading && tableData.length === 0" description="暂无数据" class="mt-8" />
         </div>
       </div>
     </NSpin>

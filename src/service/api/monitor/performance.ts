@@ -1,18 +1,18 @@
-﻿/**
+/**
  * 性能监控模块 - API接口
  * @description 系统性能监控相关API接口
  */
 import { request } from '@/service/request';
 import type {
+  ActuatorMetricResponse,
+  DruidApiResponse,
   DruidPoolData,
+  GcData,
+  HealthData,
   HikariPoolData,
   JvmMemoryData,
   JvmThreadData,
-  GcData,
-  HealthData,
-  SlowSqlRecord,
-  DruidApiResponse,
-  ActuatorMetricResponse
+  SlowSqlRecord
 } from './performance-types';
 
 // ============= Druid监控API =============
@@ -214,25 +214,21 @@ export function formatBytes(bytes: number | undefined): string {
   const k = 1024;
   const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+  return `${Math.round((bytes / k ** i) * 100) / 100} ${sizes[i]}`;
 }
 
 /**
  * 获取连接池使用率
  */
-export function getPoolUsage(
-  poolData: DruidPoolData | HikariPoolData,
-  poolType: 'druid' | 'hikari'
-): number {
+export function getPoolUsage(poolData: DruidPoolData | HikariPoolData, poolType: 'druid' | 'hikari'): number {
   if (poolType === 'druid') {
     const druidData = poolData as DruidPoolData;
     if (!druidData.maxActive) return 0;
     return Math.round(((druidData.activeCount || 0) / druidData.maxActive) * 100);
-  } else {
-    const hikariData = poolData as HikariPoolData;
-    if (!hikariData.max) return 0;
-    return Math.round(((hikariData.active || 0) / hikariData.max) * 100);
   }
+  const hikariData = poolData as HikariPoolData;
+  if (!hikariData.max) return 0;
+  return Math.round(((hikariData.active || 0) / hikariData.max) * 100);
 }
 
 /**
@@ -308,12 +304,4 @@ export function calculateHealthScore(
 
 // ============= 类型导出 =============
 
-export type {
-  DruidPoolData,
-  HikariPoolData,
-  JvmMemoryData,
-  JvmThreadData,
-  GcData,
-  HealthData,
-  SlowSqlRecord
-};
+export type { DruidPoolData, HikariPoolData, JvmMemoryData, JvmThreadData, GcData, HealthData, SlowSqlRecord };

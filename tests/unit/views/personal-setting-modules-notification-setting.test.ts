@@ -2,8 +2,8 @@
  * 通知设置 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import NotificationSetting from '@/views/personal-setting/modules/notification-setting.vue';
 
 const mockApi = {
@@ -80,7 +80,9 @@ describe('NotificationSetting - 数据加载', () => {
   it('应该调用API获取通知配置', async () => {
     mockApi.getNotificationConfig.mockResolvedValue({ data: { enableEmail: true } });
     const wrapper = mount(NotificationSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true } }
+      global: {
+        stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true }
+      }
     });
     await flushPromises();
     expect(mockApi.getNotificationConfig).toHaveBeenCalled();
@@ -89,7 +91,9 @@ describe('NotificationSetting - 数据加载', () => {
   it('应该正确解析邮件通知设置', async () => {
     mockApi.getNotificationConfig.mockResolvedValue({ data: { enableEmail: true } });
     const wrapper = mount(NotificationSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true } }
+      global: {
+        stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.enableEmail).toBe(true);
@@ -98,7 +102,9 @@ describe('NotificationSetting - 数据加载', () => {
   it('应该正确解析短信通知设置', async () => {
     mockApi.getNotificationConfig.mockResolvedValue({ data: { enableSms: true } });
     const wrapper = mount(NotificationSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true } }
+      global: {
+        stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.enableSms).toBe(true);
@@ -107,7 +113,9 @@ describe('NotificationSetting - 数据加载', () => {
   it('应该正确解析推送通知设置', async () => {
     mockApi.getNotificationConfig.mockResolvedValue({ data: { enablePush: false } });
     const wrapper = mount(NotificationSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true } }
+      global: {
+        stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.enablePush).toBe(false);
@@ -116,7 +124,9 @@ describe('NotificationSetting - 数据加载', () => {
   it('应该正确解析免打扰时段启用状态', async () => {
     mockApi.getNotificationConfig.mockResolvedValue({ data: { quietHoursEnabled: true } });
     const wrapper = mount(NotificationSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true } }
+      global: {
+        stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.quietHoursEnabled).toBe(true);
@@ -125,7 +135,9 @@ describe('NotificationSetting - 数据加载', () => {
   it('应该正确解析免打扰开始时间', async () => {
     mockApi.getNotificationConfig.mockResolvedValue({ data: { quietHoursStart: '23:00' } });
     const wrapper = mount(NotificationSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true } }
+      global: {
+        stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.quietHoursStart).toBe('23:00');
@@ -134,7 +146,9 @@ describe('NotificationSetting - 数据加载', () => {
   it('应该正确解析免打扰结束时间', async () => {
     mockApi.getNotificationConfig.mockResolvedValue({ data: { quietHoursEnd: '07:00' } });
     const wrapper = mount(NotificationSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true } }
+      global: {
+        stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.quietHoursEnd).toBe('07:00');
@@ -143,7 +157,9 @@ describe('NotificationSetting - 数据加载', () => {
   it('应该处理空配置数据', async () => {
     mockApi.getNotificationConfig.mockResolvedValue({ data: null });
     const wrapper = mount(NotificationSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true } }
+      global: {
+        stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData).toBeDefined();
@@ -152,7 +168,9 @@ describe('NotificationSetting - 数据加载', () => {
   it('应该处理加载状态', async () => {
     mockApi.getNotificationConfig.mockImplementation(() => new Promise(() => {}));
     const wrapper = mount(NotificationSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true } }
+      global: {
+        stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true }
+      }
     });
     expect(wrapper.vm.loading).toBe(true);
   });
@@ -162,7 +180,9 @@ describe('NotificationSetting - 表单操作', () => {
   it('应该允许切换邮件通知', async () => {
     mockApi.getNotificationConfig.mockResolvedValue({ data: { enableEmail: false } });
     const wrapper = mount(NotificationSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true } }
+      global: {
+        stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.enableEmail = true;
@@ -172,7 +192,9 @@ describe('NotificationSetting - 表单操作', () => {
   it('应该允许切换短信通知', async () => {
     mockApi.getNotificationConfig.mockResolvedValue({ data: { enableSms: false } });
     const wrapper = mount(NotificationSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true } }
+      global: {
+        stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.enableSms = true;
@@ -182,7 +204,9 @@ describe('NotificationSetting - 表单操作', () => {
   it('应该允许切换免打扰时段', async () => {
     mockApi.getNotificationConfig.mockResolvedValue({ data: { quietHoursEnabled: false } });
     const wrapper = mount(NotificationSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true } }
+      global: {
+        stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.quietHoursEnabled = true;
@@ -192,7 +216,9 @@ describe('NotificationSetting - 表单操作', () => {
   it('修改配置后应该启用保存按钮', async () => {
     mockApi.getNotificationConfig.mockResolvedValue({ data: { enableEmail: true } });
     const wrapper = mount(NotificationSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true } }
+      global: {
+        stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.enableEmail = false;
@@ -203,7 +229,9 @@ describe('NotificationSetting - 表单操作', () => {
     mockApi.getNotificationConfig.mockResolvedValue({ data: {} });
     mockApi.saveNotificationConfig.mockResolvedValue({ data: true });
     const wrapper = mount(NotificationSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true } }
+      global: {
+        stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleSave();
@@ -214,7 +242,9 @@ describe('NotificationSetting - 表单操作', () => {
 describe('NotificationSetting - 状态管理', () => {
   it('应该正确初始化状态', () => {
     const wrapper = mount(NotificationSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true } }
+      global: {
+        stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true }
+      }
     });
     expect(wrapper.vm.loading).toBe(false);
     expect(wrapper.vm.saveDisabled).toBe(true);
@@ -223,7 +253,9 @@ describe('NotificationSetting - 状态管理', () => {
   it('应该正确追踪加载状态', async () => {
     mockApi.getNotificationConfig.mockImplementation(() => new Promise(() => {}));
     const wrapper = mount(NotificationSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true } }
+      global: {
+        stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true }
+      }
     });
     expect(wrapper.vm.loading).toBe(true);
   });
@@ -231,7 +263,9 @@ describe('NotificationSetting - 状态管理', () => {
   it('修改数据应该标记为脏数据', async () => {
     mockApi.getNotificationConfig.mockResolvedValue({ data: { enableEmail: true } });
     const wrapper = mount(NotificationSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true } }
+      global: {
+        stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.enableEmail = false;
@@ -243,7 +277,9 @@ describe('NotificationSetting - 错误处理', () => {
   it('应该处理API请求失败', async () => {
     mockApi.getNotificationConfig.mockRejectedValue(new Error('Network error'));
     const wrapper = mount(NotificationSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true } }
+      global: {
+        stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.error).toBeDefined();
@@ -252,7 +288,9 @@ describe('NotificationSetting - 错误处理', () => {
   it('应该显示错误消息', async () => {
     mockApi.getNotificationConfig.mockRejectedValue(new Error('Failed to load'));
     const wrapper = mount(NotificationSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true } }
+      global: {
+        stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.errorMessage).toBeDefined();
@@ -262,7 +300,9 @@ describe('NotificationSetting - 错误处理', () => {
     mockApi.getNotificationConfig.mockResolvedValue({ data: {} });
     mockApi.saveNotificationConfig.mockRejectedValue(new Error('Save failed'));
     const wrapper = mount(NotificationSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true } }
+      global: {
+        stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleSave();
@@ -272,7 +312,9 @@ describe('NotificationSetting - 错误处理', () => {
   it('应该处理网络错误', async () => {
     mockApi.getNotificationConfig.mockRejectedValue(new Error('Network connection failed'));
     const wrapper = mount(NotificationSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true } }
+      global: {
+        stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.errorMessage).toContain('网络');
@@ -281,7 +323,9 @@ describe('NotificationSetting - 错误处理', () => {
   it('应该处理超时时情况', async () => {
     mockApi.getNotificationConfig.mockRejectedValue(new Error('Timeout'));
     const wrapper = mount(NotificationSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true } }
+      global: {
+        stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.error).toBeDefined();
@@ -290,7 +334,9 @@ describe('NotificationSetting - 错误处理', () => {
   it('错误状态应该允许重试', async () => {
     mockApi.getNotificationConfig.mockRejectedValueOnce(new Error('Error')).mockResolvedValueOnce({ data: {} });
     const wrapper = mount(NotificationSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true } }
+      global: {
+        stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-time-picker': true }
+      }
     });
     await flushPromises();
     await wrapper.vm.retry();

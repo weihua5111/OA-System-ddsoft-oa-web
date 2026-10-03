@@ -4,8 +4,8 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/recruit', () => ({
   fetchPostList: vi.fn(),
@@ -14,12 +14,12 @@ vi.mock('@/service/api/recruit', () => ({
   updatePost: vi.fn(),
   deletePost: vi.fn(),
   publishPost: vi.fn(),
-  closePost: vi.fn(),
+  closePost: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/recruit/posts', name: 'recruitposts', component: { template: '<div>Posts</div>' } },
+  { path: '/recruit/posts', name: 'recruitposts', component: { template: '<div>Posts</div>' } }
 ];
 
 const mockPostList = {
@@ -35,7 +35,7 @@ const mockPostList = {
         status: 'open',
         applicantCount: 20,
         viewCount: 150,
-        createTime: '2024-01-15 10:00:00',
+        createTime: '2024-01-15 10:00:00'
       },
       {
         id: '2',
@@ -46,11 +46,11 @@ const mockPostList = {
         status: 'closed',
         applicantCount: 15,
         viewCount: 100,
-        createTime: '2024-01-10 10:00:00',
-      },
+        createTime: '2024-01-10 10:00:00'
+      }
     ],
-    total: 2,
-  },
+    total: 2
+  }
 };
 
 describe('Recruit Post - 页面加载测试', () => {
@@ -74,7 +74,7 @@ describe('Recruit Post - 页面加载测试', () => {
     const { fetchPostList } = await import('@/service/api/recruit');
     (fetchPostList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [], total: 0 },
+      data: { list: [], total: 0 }
     });
 
     const result = await fetchPostList({});
@@ -106,7 +106,7 @@ describe('Recruit Post - 状态管理测试', () => {
     const searchForm = {
       keyword: '',
       department: '',
-      status: '',
+      status: ''
     };
 
     searchForm.keyword = '前端';
@@ -167,7 +167,7 @@ describe('Recruit Post - 状态筛选测试', () => {
     const posts = [
       { id: '1', status: 'open' },
       { id: '2', status: 'closed' },
-      { id: '3', status: 'open' },
+      { id: '3', status: 'open' }
     ];
 
     const openPosts = posts.filter(p => p.status === 'open');
@@ -177,7 +177,7 @@ describe('Recruit Post - 状态筛选测试', () => {
   it('应正确筛选已关闭岗位', () => {
     const posts = [
       { id: '1', status: 'open' },
-      { id: '2', status: 'closed' },
+      { id: '2', status: 'closed' }
     ];
 
     const closedPosts = posts.filter(p => p.status === 'closed');
@@ -205,22 +205,14 @@ describe('Recruit Post - 数据格式化测试', () => {
 
 describe('Recruit Post - 搜索功能测试', () => {
   it('应正确按岗位名称搜索', () => {
-    const posts = [
-      { title: '前端开发工程师' },
-      { title: '后端开发工程师' },
-      { title: '前端设计师' },
-    ];
+    const posts = [{ title: '前端开发工程师' }, { title: '后端开发工程师' }, { title: '前端设计师' }];
 
     const filtered = posts.filter(p => p.title.includes('前端'));
     expect(filtered).toHaveLength(2);
   });
 
   it('应正确按部门搜索', () => {
-    const posts = [
-      { department: '技术部' },
-      { department: '产品部' },
-      { department: '技术部' },
-    ];
+    const posts = [{ department: '技术部' }, { department: '产品部' }, { department: '技术部' }];
 
     const filtered = posts.filter(p => p.department === '技术部');
     expect(filtered).toHaveLength(2);

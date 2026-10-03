@@ -5,32 +5,57 @@
  * @date 2026-04-23
  */
 import { defineOptions } from 'vue';
-import { ref, onMounted, computed, h } from 'vue';
-import { NCard, NButton, NDataTable, NIcon, NSpace, NTag, NInput, NSelect, NDatePicker, NDrawer, NDrawerContent, NEmpty, NProgress, NStatistic, NGrid, NGridItem, NDivider, NScrollbar, NTooltip, NModal, NAlert, NForm, NFormItem, NInputNumber, useMessage, useDialog } from 'naive-ui';
+import { computed, h, onMounted, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDivider,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGrid,
+  NGridItem,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NProgress,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NStatistic,
+  NTag,
+  NTooltip,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
-
-
 import { getLocale } from '@/utils/format';
 import {
-  fetchPaymentList,
-  fetchPaymentDetail,
-  fetchPaymentStatistics,
-  savePayment,
+  approvePayment,
   deletePayment,
-  approvePayment
+  fetchPaymentDetail,
+  fetchPaymentList,
+  fetchPaymentStatistics,
+  savePayment
 } from './api';
 import {
-  CrmPaymentStatusLabels,
-  CrmPaymentStatusColors,
-  CrmPaymentMethodLabels,
-  CrmPaymentStatusOptions,
-  CrmPaymentMethodOptions,
-  CrmApprovalStatusLabels,
   CrmApprovalStatusColors,
+  CrmApprovalStatusLabels,
   type CrmPayment,
+  CrmPaymentMethodLabels,
+  CrmPaymentMethodOptions,
   type CrmPaymentQuery,
+  type CrmPaymentSaveParams,
   type CrmPaymentStatistics,
-  type CrmPaymentSaveParams
+  CrmPaymentStatusColors,
+  CrmPaymentStatusLabels,
+  CrmPaymentStatusOptions
 } from './types';
 
 defineOptions({ name: 'CrmPayment' });
@@ -95,10 +120,14 @@ const columns: DataTableColumns<CrmPayment> = [
     fixed: 'left',
     ellipsis: { tooltip: true },
     render(row) {
-      return h('a', {
-        class: 'text-blue-500 cursor-pointer hover:underline',
-        onClick: () => openDetail(row.id)
-      }, row.paymentNo);
+      return h(
+        'a',
+        {
+          class: 'text-blue-500 cursor-pointer hover:underline',
+          onClick: () => openDetail(row.id)
+        },
+        row.paymentNo
+      );
     }
   },
   {
@@ -148,12 +177,16 @@ const columns: DataTableColumns<CrmPayment> = [
     width: 100,
     render(row) {
       const color = CrmPaymentStatusColors[row.paymentStatus];
-      return h(NTag, {
-        type: 'info',
-        bordered: false,
-        size: 'small',
-        style: { backgroundColor: color + '15', color: color }
-      }, { default: () => CrmPaymentStatusLabels[row.paymentStatus] });
+      return h(
+        NTag,
+        {
+          type: 'info',
+          bordered: false,
+          size: 'small',
+          style: { backgroundColor: `${color}15`, color }
+        },
+        { default: () => CrmPaymentStatusLabels[row.paymentStatus] }
+      );
     }
   },
   {
@@ -162,12 +195,16 @@ const columns: DataTableColumns<CrmPayment> = [
     width: 100,
     render(row) {
       const color = CrmApprovalStatusColors[row.approvalStatus];
-      return h(NTag, {
-        type: 'info',
-        bordered: false,
-        size: 'small',
-        style: { backgroundColor: color + '15', color: color }
-      }, { default: () => CrmApprovalStatusLabels[row.approvalStatus] });
+      return h(
+        NTag,
+        {
+          type: 'info',
+          bordered: false,
+          size: 'small',
+          style: { backgroundColor: `${color}15`, color }
+        },
+        { default: () => CrmApprovalStatusLabels[row.approvalStatus] }
+      );
     }
   },
   {
@@ -177,11 +214,23 @@ const columns: DataTableColumns<CrmPayment> = [
     fixed: 'right',
     render(row) {
       return h(NSpace, { size: 'small' }, () => [
-        h(NButton, { size: 'small', type: 'primary', ghost: true, onClick: () => openDetail(row.id) }, { default: () => '查看' }),
+        h(
+          NButton,
+          { size: 'small', type: 'primary', ghost: true, onClick: () => openDetail(row.id) },
+          { default: () => '查看' }
+        ),
         row.approvalStatus === 'pending'
-          ? h(NButton, { size: 'small', type: 'success', ghost: true, onClick: () => handleApprove(row) }, { default: () => '审批' })
+          ? h(
+              NButton,
+              { size: 'small', type: 'success', ghost: true, onClick: () => handleApprove(row) },
+              { default: () => '审批' }
+            )
           : null,
-        h(NButton, { size: 'small', type: 'warning', ghost: true, onClick: () => handleEdit(row) }, { default: () => '编辑' })
+        h(
+          NButton,
+          { size: 'small', type: 'warning', ghost: true, onClick: () => handleEdit(row) },
+          { default: () => '编辑' }
+        )
       ]);
     }
   }
@@ -209,7 +258,9 @@ async function loadData() {
       pageSize: pagination.value.pageSize as number,
       keyword: searchKeyword.value || undefined,
       paymentStatus: filterStatus.value as any,
-      paymentDateStart: filterDateRange.value ? new Date(filterDateRange.value[0]).toISOString().split('T')[0] : undefined,
+      paymentDateStart: filterDateRange.value
+        ? new Date(filterDateRange.value[0]).toISOString().split('T')[0]
+        : undefined,
       paymentDateEnd: filterDateRange.value ? new Date(filterDateRange.value[1]).toISOString().split('T')[0] : undefined
     };
     const res = await fetchPaymentList(params);
@@ -383,7 +434,7 @@ function handleBatchDelete() {
 
 function formatCurrency(value: number): string {
   if (value >= 10000) {
-    return (value / 10000).toFixed(2) + '万';
+    return `${(value / 10000).toFixed(2)}万`;
   }
   return value.toLocaleString(getLocale(), { style: 'currency', currency: 'CNY', minimumFractionDigits: 0 });
 }
@@ -399,29 +450,47 @@ onMounted(() => {
     <div class="!p-0">
       <!-- 页面标题 -->
       <div class="mb-4">
-        <h1 class="text-xl font-bold text-gray-800">付款管理 <span class="text-sm font-normal text-gray-500 ml-2">管理供应商付款和审批流程</span></h1>
+        <h1 class="text-xl text-gray-800 font-bold">
+          付款管理
+          <span class="ml-2 text-sm text-gray-500 font-normal">管理供应商付款和审批流程</span>
+        </h1>
       </div>
 
       <!-- 统计卡片 -->
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+      <div class="grid grid-cols-2 mb-4 gap-4 md:grid-cols-4">
         <NCard size="small" class="!border-l-4 !border-l-blue-500">
           <NStatistic label="付款笔数" :value="statistics.totalCount" :loading="statsLoading">
-            <template #suffix><span class="text-xs text-gray-400 ml-1">笔</span></template>
+            <template #suffix><span class="ml-1 text-xs text-gray-400">笔</span></template>
           </NStatistic>
         </NCard>
         <NCard size="small" class="!border-l-4 !border-l-purple-500">
-          <NStatistic label="付款总额" :value="formatCurrency(statistics.totalAmount)" :loading="statsLoading" :precision="2">
-            <template #suffix><span class="text-xs text-gray-400 ml-1">元</span></template>
+          <NStatistic
+            label="付款总额"
+            :value="formatCurrency(statistics.totalAmount)"
+            :loading="statsLoading"
+            :precision="2"
+          >
+            <template #suffix><span class="ml-1 text-xs text-gray-400">元</span></template>
           </NStatistic>
         </NCard>
         <NCard size="small" class="!border-l-4 !border-l-orange-500">
-          <NStatistic label="待审批" :value="formatCurrency(statistics.pendingApprovalAmount)" :loading="statsLoading" :precision="2">
-            <template #suffix><span class="text-xs text-gray-400 ml-1">元</span></template>
+          <NStatistic
+            label="待审批"
+            :value="formatCurrency(statistics.pendingApprovalAmount)"
+            :loading="statsLoading"
+            :precision="2"
+          >
+            <template #suffix><span class="ml-1 text-xs text-gray-400">元</span></template>
           </NStatistic>
         </NCard>
         <NCard size="small" class="!border-l-4 !border-l-red-500">
-          <NStatistic label="待付款" :value="formatCurrency(statistics.pendingPaymentAmount)" :loading="statsLoading" :precision="2">
-            <template #suffix><span class="text-xs text-gray-400 ml-1">元</span></template>
+          <NStatistic
+            label="待付款"
+            :value="formatCurrency(statistics.pendingPaymentAmount)"
+            :loading="statsLoading"
+            :precision="2"
+          >
+            <template #suffix><span class="ml-1 text-xs text-gray-400">元</span></template>
           </NStatistic>
         </NCard>
       </div>
@@ -429,16 +498,27 @@ onMounted(() => {
       <!-- 付款列表 -->
       <NCard>
         <!-- 工具栏 -->
-        <div class="flex flex-wrap items-center gap-3 mb-4">
+        <div class="mb-4 flex flex-wrap items-center gap-3">
           <NInput
             v-model:value="searchKeyword"
             placeholder="搜索付款编号、供应商名称..."
             clearable
-            style="width: 220px;"
+            style="width: 220px"
             @keyup.enter="handleSearch"
           >
             <template #prefix>
-              <NIcon aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></NIcon>
+              <NIcon aria-hidden="true">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.35-4.35" />
+                </svg>
+              </NIcon>
             </template>
           </NInput>
           <NSelect
@@ -446,19 +526,21 @@ onMounted(() => {
             :options="CrmPaymentStatusOptions"
             placeholder="付款状态"
             clearable
-            style="width: 120px;"
+            style="width: 120px"
           />
           <NDatePicker
             v-model:value="filterDateRange"
             type="daterange"
             clearable
-            style="width: 260px;"
+            style="width: 260px"
             placeholder="付款日期范围"
           />
           <NButton type="primary" @click="handleSearch">搜索</NButton>
           <NButton @click="handleReset">重置</NButton>
           <div class="flex-1"></div>
-          <NButton @click="handleBatchDelete" :disabled="selectedRows.length === 0" type="error" ghost>批量删除</NButton>
+          <NButton :disabled="selectedRows.length === 0" type="error" ghost @click="handleBatchDelete">
+            批量删除
+          </NButton>
           <NButton type="primary" @click="handleAdd">新建付款</NButton>
         </div>
 
@@ -473,8 +555,18 @@ onMounted(() => {
           striped
           scroll-x="1400"
           @update:checked-row-keys="handleSelectionChange"
-          @update:page="(page: number) => { pagination.page = page; loadData(); }"
-          @update:page-size="(size: number) => { pagination.pageSize = size; loadData(); }"
+          @update:page="
+            (page: number) => {
+              pagination.page = page;
+              loadData();
+            }
+          "
+          @update:page-size="
+            (size: number) => {
+              pagination.pageSize = size;
+              loadData();
+            }
+          "
         />
       </NCard>
     </div>
@@ -491,53 +583,59 @@ onMounted(() => {
           </div>
         </template>
 
-        <NScrollbar v-if="currentPayment" style="max-height: calc(100vh - 120px);">
+        <NScrollbar v-if="currentPayment" style="max-height: calc(100vh - 120px)">
           <div class="px-2">
             <!-- 基本信息 -->
             <NCard title="付款信息" size="small" class="mb-4">
               <NGrid :cols="2" :x-gap="16" :y-gap="12">
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">付款编号</div>
+                  <div class="text-xs text-gray-500">付款编号</div>
                   <div class="font-medium">{{ currentPayment.paymentNo }}</div>
                 </NGridItem>
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">付款日期</div>
+                  <div class="text-xs text-gray-500">付款日期</div>
                   <div class="font-medium">{{ currentPayment.paymentDate?.substring(0, 10) }}</div>
                 </NGridItem>
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">供应商名称</div>
+                  <div class="text-xs text-gray-500">供应商名称</div>
                   <div class="font-medium">{{ currentPayment.supplierName }}</div>
                 </NGridItem>
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">关联合同</div>
-                  <div class="text-blue-500 cursor-pointer hover:underline">{{ currentPayment.contractNo || '-' }}</div>
+                  <div class="text-xs text-gray-500">关联合同</div>
+                  <div class="cursor-pointer text-blue-500 hover:underline">{{ currentPayment.contractNo || '-' }}</div>
                 </NGridItem>
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">付款方式</div>
+                  <div class="text-xs text-gray-500">付款方式</div>
                   <div>{{ CrmPaymentMethodLabels[currentPayment.paymentMethod] || currentPayment.paymentMethod }}</div>
                 </NGridItem>
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">付款状态</div>
+                  <div class="text-xs text-gray-500">付款状态</div>
                   <NTag
                     size="small"
                     :bordered="false"
-                    :style="{ backgroundColor: CrmPaymentStatusColors[currentPayment.paymentStatus] + '15', color: CrmPaymentStatusColors[currentPayment.paymentStatus] }"
+                    :style="{
+                      backgroundColor: CrmPaymentStatusColors[currentPayment.paymentStatus] + '15',
+                      color: CrmPaymentStatusColors[currentPayment.paymentStatus]
+                    }"
                   >
                     {{ CrmPaymentStatusLabels[currentPayment.paymentStatus] }}
                   </NTag>
                 </NGridItem>
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">审批状态</div>
+                  <div class="text-xs text-gray-500">审批状态</div>
                   <NTag
                     size="small"
                     :bordered="false"
-                    :style="{ backgroundColor: CrmApprovalStatusColors[currentPayment.approvalStatus] + '15', color: CrmApprovalStatusColors[currentPayment.approvalStatus] }"
+                    :style="{
+                      backgroundColor: CrmApprovalStatusColors[currentPayment.approvalStatus] + '15',
+                      color: CrmApprovalStatusColors[currentPayment.approvalStatus]
+                    }"
                   >
                     {{ CrmApprovalStatusLabels[currentPayment.approvalStatus] }}
                   </NTag>
                 </NGridItem>
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">审批人</div>
+                  <div class="text-xs text-gray-500">审批人</div>
                   <div>{{ currentPayment.approvedBy || '-' }}</div>
                 </NGridItem>
               </NGrid>
@@ -545,13 +643,13 @@ onMounted(() => {
 
             <!-- 金额信息 -->
             <NCard title="付款金额" size="small" class="mb-4">
-              <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+              <div class="grid grid-cols-2 gap-4 md:grid-cols-3">
                 <div>
-                  <div class="text-gray-500 text-xs">付款金额</div>
-                  <div class="text-2xl font-bold text-red-600">{{ formatCurrency(currentPayment.paymentAmount) }}</div>
+                  <div class="text-xs text-gray-500">付款金额</div>
+                  <div class="text-2xl text-red-600 font-bold">{{ formatCurrency(currentPayment.paymentAmount) }}</div>
                 </div>
                 <div>
-                  <div class="text-gray-500 text-xs">审批时间</div>
+                  <div class="text-xs text-gray-500">审批时间</div>
                   <div>{{ currentPayment.approvedTime?.substring(0, 16) || '-' }}</div>
                 </div>
               </div>
@@ -561,11 +659,11 @@ onMounted(() => {
             <NCard v-if="currentPayment.bankName" title="银行信息" size="small" class="mb-4">
               <NGrid :cols="2" :x-gap="16" :y-gap="12">
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">开户银行</div>
+                  <div class="text-xs text-gray-500">开户银行</div>
                   <div>{{ currentPayment.bankName }}</div>
                 </NGridItem>
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">银行账号</div>
+                  <div class="text-xs text-gray-500">银行账号</div>
                   <div>{{ currentPayment.bankAccount }}</div>
                 </NGridItem>
               </NGrid>
@@ -591,7 +689,13 @@ onMounted(() => {
         <template #footer>
           <div class="flex justify-end gap-3">
             <NButton @click="closeDetail">关闭</NButton>
-            <NButton v-if="currentPayment?.approvalStatus === 'pending'" type="success" @click="handleApprove(currentPayment!)">审批</NButton>
+            <NButton
+              v-if="currentPayment?.approvalStatus === 'pending'"
+              type="success"
+              @click="handleApprove(currentPayment!)"
+            >
+              审批
+            </NButton>
             <NButton type="warning" @click="handleEdit(currentPayment!)">编辑</NButton>
           </div>
         </template>
@@ -603,7 +707,7 @@ onMounted(() => {
       v-model:show="formVisible"
       preset="card"
       :title="isEdit ? '编辑付款' : '新建付款'"
-      style="width: 90%; max-width: 900px;"
+      style="width: 90%; max-width: 900px"
       :mask-closable="false"
     >
       <NForm ref="formRef" :model="formData" label-placement="left" label-width="120">
@@ -620,12 +724,23 @@ onMounted(() => {
           </NGridItem>
           <NGridItem>
             <NFormItem label="付款日期" path="paymentDate" required>
-              <NDatePicker v-model:value="formData.paymentDate" type="date" style="width: 100%;" placeholder="选择日期" />
+              <NDatePicker
+                v-model:value="formData.paymentDate"
+                type="date"
+                style="width: 100%"
+                placeholder="选择日期"
+              />
             </NFormItem>
           </NGridItem>
           <NGridItem>
             <NFormItem label="付款金额" path="paymentAmount" required>
-              <NInputNumber v-model:value="formData.paymentAmount" :min="0" :precision="2" style="width: 100%;" placeholder="单位：元" />
+              <NInputNumber
+                v-model:value="formData.paymentAmount"
+                :min="0"
+                :precision="2"
+                style="width: 100%"
+                placeholder="单位：元"
+              />
             </NFormItem>
           </NGridItem>
           <NGridItem>

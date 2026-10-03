@@ -1,15 +1,31 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import { NCard, NForm, NFormItem, NButton, NSpace, NGrid, NGi, NInput, NInputNumber, NSelect, NSwitch, NCollapse, NCollapseItem, NAlert, NImage, NImageGroup, NModal, NTag, NAvatar } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
 import {
-  fetchGetStyleConfig,
-  fetchSaveStyleConfig
-} from '@/service/api/system/personal-setting';
-import type { StyleConfig, CssSettingItem } from '@/types/api/personal-setting';
-import UserSelector from '@/views/design/components/UserSelector/index.vue';
+  NAlert,
+  NAvatar,
+  NButton,
+  NCard,
+  NCollapse,
+  NCollapseItem,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NImage,
+  NImageGroup,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTag
+} from 'naive-ui';
+import { fetchGetStyleConfig, fetchSaveStyleConfig } from '@/service/api/system/personal-setting';
 import { useThemeStore } from '@/store/modules/theme';
 import { useAppStore } from '@/store/modules/app';
+import type { CssSettingItem, StyleConfig } from '@/types/api/personal-setting';
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
 
 defineOptions({ name: 'StyleSettings' });
 
@@ -38,37 +54,21 @@ const currentUserNames = ref<string[]>([]);
 const themeStore = useThemeStore();
 const appStore = useAppStore();
 
-const currentThemeScheme = ref<string>(
-  themeStore.themeScheme || 'auto'
-);
+const currentThemeScheme = ref<string>(themeStore.themeScheme || 'auto');
 
-const currentThemeColor = ref<string>(
-  themeStore.themeColor || '#0E42D2'
-);
+const currentThemeColor = ref<string>(themeStore.themeColor || '#0E42D2');
 
-const currentLayoutMode = ref<string>(
-  themeStore.layout.mode || 'vertical'
-);
+const currentLayoutMode = ref<string>(themeStore.layout.mode || 'vertical');
 
-const currentThemeRadius = ref<number>(
-  themeStore.themeRadius || 6
-);
+const currentThemeRadius = ref<number>(themeStore.themeRadius || 6);
 
-const currentSiderInverted = ref<boolean>(
-  themeStore.sider.inverted || false
-);
+const currentSiderInverted = ref<boolean>(themeStore.sider.inverted || false);
 
-const currentPageAnimate = ref<boolean>(
-  themeStore.page.animate || true
-);
+const currentPageAnimate = ref<boolean>(themeStore.page.animate || true);
 
-const currentGrayscale = ref<boolean>(
-  themeStore.grayscale || false
-);
+const currentGrayscale = ref<boolean>(themeStore.grayscale || false);
 
-const currentColourWeakness = ref<boolean>(
-  themeStore.colourWeakness || false
-);
+const currentColourWeakness = ref<boolean>(themeStore.colourWeakness || false);
 
 // 预设主题颜色
 const presetColors = [
@@ -81,7 +81,7 @@ const presetColors = [
   '#52c41a', // 绿色
   '#13c2c2', // 青色
   '#2f54eb', // 钴蓝
-  '#a0d911', // 酸橙
+  '#a0d911' // 酸橙
 ];
 
 // 布局模式选项
@@ -204,10 +204,11 @@ const previewVisible = ref(false);
 
 function openUserSelector(index: number) {
   userSelectorIndex.value = index;
-  const users = (data.value.cssSettinList || [])[index]?.useMemberList?.map((u: { name?: string; id?: string | number }) => ({
-    id: String(u.id || ''),
-    name: u.name || ''
-  })) || [];
+  const users =
+    (data.value.cssSettinList || [])[index]?.useMemberList?.map((u: { name?: string; id?: string | number }) => ({
+      id: String(u.id || ''),
+      name: u.name || ''
+    })) || [];
   userSelectorRef.value?.show(users);
 }
 
@@ -324,10 +325,8 @@ onMounted(() => {
     <NCollapse default-expanded-names="['skin', 'theme', 'flow', 'menu']" accordion>
       <!-- 用户统一皮肤设置 -->
       <NCollapseItem title="用户统一皮肤设置" name="skin">
-        <NAlert type="info" :show-icon="true" class="mb-16px">
-          为指定用户或部门设置统一的主题皮肤
-        </NAlert>
-        <div v-for="(item, index) in (data.cssSettinList || [])" :key="index" class="skin-item">
+        <NAlert type="info" :show-icon="true" class="mb-16px">为指定用户或部门设置统一的主题皮肤</NAlert>
+        <div v-for="(item, index) in data.cssSettinList || []" :key="index" class="skin-item">
           <NGrid :cols="2" :x-gap="16">
             <NGi>
               <NFormItem label="皮肤名称">
@@ -360,9 +359,7 @@ onMounted(() => {
             >
               删除
             </NButton>
-            <NButton size="small" type="primary" :loading="saving" @click="onSaveSkinList(item, index)">
-              保存
-            </NButton>
+            <NButton size="small" type="primary" :loading="saving" @click="onSaveSkinList(item, index)">保存</NButton>
           </NSpace>
         </div>
       </NCollapseItem>
@@ -376,11 +373,7 @@ onMounted(() => {
           <!-- 主题方案 -->
           <NGi>
             <NFormItem label="主题方案">
-              <NSelect
-                v-model:value="currentThemeScheme"
-                :options="themeSchemeOptions"
-                style="width: 200px"
-              />
+              <NSelect v-model:value="currentThemeScheme" :options="themeSchemeOptions" style="width: 200px" />
             </NFormItem>
           </NGi>
           <!-- 主题颜色 -->
@@ -401,11 +394,7 @@ onMounted(() => {
           <!-- 布局模式 -->
           <NGi>
             <NFormItem label="布局模式">
-              <NSelect
-                v-model:value="currentLayoutMode"
-                :options="layoutModeOptions"
-                style="width: 200px"
-              />
+              <NSelect v-model:value="currentLayoutMode" :options="layoutModeOptions" style="width: 200px" />
             </NFormItem>
           </NGi>
           <!-- 圆角 -->
@@ -451,16 +440,18 @@ onMounted(() => {
         <NSpace class="mt-16px">
           <NButton type="primary" :loading="saving" @click="onSaveTheme">保存主题设置</NButton>
           <NButton
-            @click="() => {
-              currentThemeScheme = 'auto';
-              currentThemeColor = '#0E42D2';
-              currentLayoutMode = 'vertical';
-              currentThemeRadius = 6;
-              currentSiderInverted = false;
-              currentPageAnimate = true;
-              currentGrayscale = false;
-              currentColourWeakness = false;
-            }"
+            @click="
+              () => {
+                currentThemeScheme = 'auto';
+                currentThemeColor = '#0E42D2';
+                currentLayoutMode = 'vertical';
+                currentThemeRadius = 6;
+                currentSiderInverted = false;
+                currentPageAnimate = true;
+                currentGrayscale = false;
+                currentColourWeakness = false;
+              }
+            "
           >
             恢复默认
           </NButton>
@@ -469,24 +460,16 @@ onMounted(() => {
 
       <!-- 样式选择 -->
       <NCollapseItem title="样式选择" name="flow">
-        <NForm :label-placement="'left'" label-width="140">
+        <NForm label-placement="left" label-width="140">
           <NGrid :cols="2" :x-gap="16">
             <NGi>
               <NFormItem label="新建流程样式">
-                <NSelect
-                  v-model:value="data.flowCss"
-                  :options="flowCssOptions"
-                  style="width: 200px"
-                />
+                <NSelect v-model:value="data.flowCss" :options="flowCssOptions" style="width: 200px" />
               </NFormItem>
             </NGi>
             <NGi>
               <NFormItem label="工作应用样式">
-                <NSelect
-                  v-model:value="data.workCss"
-                  :options="workCssOptions"
-                  style="width: 200px"
-                />
+                <NSelect v-model:value="data.workCss" :options="workCssOptions" style="width: 200px" />
               </NFormItem>
             </NGi>
             <NGi>
@@ -500,26 +483,17 @@ onMounted(() => {
 
       <!-- 菜单样式 -->
       <NCollapseItem title="菜单折叠样式" name="menu">
-        <NForm :label-placement="'left'" label-width="140">
+        <NForm label-placement="left" label-width="140">
           <NGrid :cols="2" :x-gap="16">
             <NGi>
               <NFormItem label="菜单折叠样式">
-                <NSelect
-                  v-model:value="data.menuCss"
-                  :options="menuCssOptions"
-                  style="width: 200px"
-                />
+                <NSelect v-model:value="data.menuCss" :options="menuCssOptions" style="width: 200px" />
               </NFormItem>
             </NGi>
             <NGi>
               <NFormItem label="菜单宽度">
                 <NSpace align="center">
-                  <NInputNumber
-                    v-model:value="data.menuWidth"
-                    :min="0"
-                    :precision="0"
-                    style="width: 120px"
-                  />
+                  <NInputNumber v-model:value="data.menuWidth" :min="0" :precision="0" style="width: 120px" />
                   <span>px</span>
                 </NSpace>
               </NFormItem>
@@ -534,9 +508,7 @@ onMounted(() => {
                     height="40"
                     style="border: 1px solid var(--n-border-color); border-radius: 4px"
                   />
-                  <NButton size="small" type="error" ghost @click="deleteIcon" v-if="data.collapseIcon">
-                    删除
-                  </NButton>
+                  <NButton v-if="data.collapseIcon" size="small" type="error" ghost @click="deleteIcon">删除</NButton>
                 </NSpace>
               </NFormItem>
             </NGi>

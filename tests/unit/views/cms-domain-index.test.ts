@@ -2,8 +2,8 @@
  * CMS域名配置首页测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ref, reactive } from 'vue';
+import { reactive, ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock naive-ui 组件
 vi.mock('naive-ui', () => ({
@@ -95,7 +95,15 @@ vi.mock('naive-ui', () => ({
 vi.mock('@/service/api/cms', () => ({
   fetchGetDomainConfigList: vi.fn().mockResolvedValue({
     data: [
-      { id: 1, primaryDomain: 'example.com', domainType: '1', beianNo: '京ICP备123', sslCert: 'cert1', isDefault: '1', status: '1' }
+      {
+        id: 1,
+        primaryDomain: 'example.com',
+        domainType: '1',
+        beianNo: '京ICP备123',
+        sslCert: 'cert1',
+        isDefault: '1',
+        status: '1'
+      }
     ]
   }),
   fetchCreateDomainConfig: vi.fn().mockResolvedValue({}),
@@ -137,9 +145,7 @@ describe('CMS域名配置 - 页面加载测试', () => {
   it('应正确加载域名列表', async () => {
     const { fetchGetDomainConfigList } = await import('@/service/api/cms');
     const mockData = {
-      data: [
-        { id: 1, primaryDomain: 'example.com' }
-      ]
+      data: [{ id: 1, primaryDomain: 'example.com' }]
     };
     (fetchGetDomainConfigList as ReturnType<typeof vi.fn>).mockResolvedValue(mockData);
 
@@ -283,7 +289,7 @@ describe('CMS域名配置 - 类型映射测试', () => {
   });
 
   it('应正确判断SSL证书状态', () => {
-    const hasSslCert = (sslCert: string | undefined) => !!sslCert;
+    const hasSslCert = (sslCert: string | undefined) => Boolean(sslCert);
 
     expect(hasSslCert('cert1')).toBe(true);
     expect(hasSslCert(undefined)).toBe(false);

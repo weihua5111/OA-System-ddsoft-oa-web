@@ -3,7 +3,7 @@
  * 树形表格组件
  * 从 Vue 2 + Ant Design Vue 迁移到 Vue 3 + Naive UI + TypeScript
  */
-import { ref, computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import TreeItem from './TreeItem.vue';
 import type { GanttTaskNode } from './types';
 
@@ -27,7 +27,7 @@ function processTreeData(data: GanttTaskNode[]): GanttTaskNode[] {
 // 监听数据变化
 watch(
   () => props.list,
-  (newList) => {
+  newList => {
     if (newList && newList.length > 0) {
       treeData.value = processTreeData(newList);
     }
@@ -77,9 +77,7 @@ function handleExpand(model: GanttTaskNode) {
         @handler-expand="handleExpand"
       />
 
-      <div v-if="treeData.length === 0" class="empty-placeholder">
-        暂无数据
-      </div>
+      <div v-if="treeData.length === 0" class="empty-placeholder">暂无数据</div>
     </div>
   </div>
 </template>

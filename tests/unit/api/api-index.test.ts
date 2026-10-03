@@ -2,7 +2,7 @@
  * API入口文件测试
  * @description 测试 api/index.ts 中重导出的所有模块
  */
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 describe('API 入口模块重导出验证', () => {
   it('应该能够导入 auth 模块', async () => {

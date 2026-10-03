@@ -1,65 +1,11 @@
-<template>
-  <div class="tender-list-container">
-    <!-- 筛选组件 -->
-    <TenderFilter
-      v-model="filterData"
-      @search="handleSearch"
-      @reset="handleReset"
-    />
-
-    <!-- 排序和结果统计 -->
-    <div class="list-header">
-      <div class="result-count">
-        共找到 <span class="count">{{ totalCount }}</span> 条招标信息
-      </div>
-      <div class="sort-options">
-        <span class="sort-label">排序：</span>
-        <n-radio-group v-model:value="orderBy" @update:value="handleOrderChange">
-          <n-radio-button value="latest">最新发布</n-radio-button>
-          <n-radio-button value="deadline">即将截止</n-radio-button>
-          <n-radio-button value="budget">金额最高</n-radio-button>
-        </n-radio-group>
-      </div>
-    </div>
-
-    <!-- 列表内容 -->
-    <div class="list-content" v-loading="loading">
-      <div class="tender-grid" v-if="tenderList.length > 0">
-        <TenderCard
-          v-for="item in tenderList"
-          :key="item.id"
-          :tender="item"
-          @click="handleCardClick"
-          @favorite="handleFavorite"
-        />
-      </div>
-
-      <!-- 空状态 -->
-      <n-empty v-else-if="!loading" description="暂无招标信息" class="empty-state" />
-
-      <!-- 分页 -->
-      <div class="pagination" v-if="totalCount > pageSize">
-        <n-pagination
-          v-model:page="pageNo"
-          :page-count="totalPages"
-          :page-slot="7"
-          show-quick-jumper
-          @update:page="handlePageChange"
-        />
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, onMounted, computed } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NEmpty, NPagination, NRadioGroup, NRadioButton } from 'naive-ui';
-
-import TenderFilter from './components/TenderFilter.vue';
-import TenderCard from './components/TenderCard.vue';
+import { NEmpty, NPagination, NRadioButton, NRadioGroup } from 'naive-ui';
 import { fetchTenderList } from '@/service/api/market';
 import type { TenderItem } from '@/service/api/market';
+import TenderFilter from './components/TenderFilter.vue';
+import TenderCard from './components/TenderCard.vue';
 
 const router = useRouter();
 
@@ -164,6 +110,57 @@ onMounted(() => {
   loadList();
 });
 </script>
+
+<template>
+  <div class="tender-list-container">
+    <!-- 筛选组件 -->
+    <TenderFilter v-model="filterData" @search="handleSearch" @reset="handleReset" />
+
+    <!-- 排序和结果统计 -->
+    <div class="list-header">
+      <div class="result-count">
+        共找到
+        <span class="count">{{ totalCount }}</span>
+        条招标信息
+      </div>
+      <div class="sort-options">
+        <span class="sort-label">排序：</span>
+        <NRadioGroup v-model:value="orderBy" @update:value="handleOrderChange">
+          <NRadioButton value="latest">最新发布</NRadioButton>
+          <NRadioButton value="deadline">即将截止</NRadioButton>
+          <NRadioButton value="budget">金额最高</NRadioButton>
+        </NRadioGroup>
+      </div>
+    </div>
+
+    <!-- 列表内容 -->
+    <div v-loading="loading" class="list-content">
+      <div v-if="tenderList.length > 0" class="tender-grid">
+        <TenderCard
+          v-for="item in tenderList"
+          :key="item.id"
+          :tender="item"
+          @click="handleCardClick"
+          @favorite="handleFavorite"
+        />
+      </div>
+
+      <!-- 空状态 -->
+      <NEmpty v-else-if="!loading" description="暂无招标信息" class="empty-state" />
+
+      <!-- 分页 -->
+      <div v-if="totalCount > pageSize" class="pagination">
+        <NPagination
+          v-model:page="pageNo"
+          :page-count="totalPages"
+          :page-slot="7"
+          show-quick-jumper
+          @update:page="handlePageChange"
+        />
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .tender-list-container {

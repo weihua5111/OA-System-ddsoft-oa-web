@@ -2,8 +2,8 @@
  * 路由守卫初始化和路由切换测试
  * @description 测试 src/router/guard/route.ts 中 initRoute、handleRouteSwitch、getRouteQueryOfLoginRoute
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { RouteLocationNormalized } from 'vue-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockRouteStore = {
   isInitConstantRoute: false,
@@ -116,7 +116,13 @@ describe('guard/route - 路由初始化与切换', () => {
 
     it('初始化后应返回重定向到原始路径', async () => {
       const store = mockRouteStore;
-      const to = createTo({ name: 'not-found', path: '/target', fullPath: '/target?a=1', query: { a: '1' }, hash: '#section' });
+      const to = createTo({
+        name: 'not-found',
+        path: '/target',
+        fullPath: '/target?a=1',
+        query: { a: '1' },
+        hash: '#section'
+      });
       store.isInitConstantRoute = false;
       await store.initConstantRoute();
       store.isInitConstantRoute = true;
@@ -137,14 +143,13 @@ describe('guard/route - 路由初始化与切换', () => {
       mockAuthStore.token = '';
       const to = createTo({ name: '403', path: '/403', meta: { constant: true } });
       const isNotFoundRoute = to.name === 'not-found';
-      const result =
-        !store.isInitConstantRoute
-          ? {}
-          : !mockAuthStore.token
-            ? to.meta.constant && !isNotFoundRoute
-              ? (store.onRouteSwitchWhenNotLoggedIn(), null)
-              : { name: 'login' }
-            : {};
+      const result = !store.isInitConstantRoute
+        ? {}
+        : !mockAuthStore.token
+          ? to.meta.constant && !isNotFoundRoute
+            ? (store.onRouteSwitchWhenNotLoggedIn(), null)
+            : { name: 'login' }
+          : {};
       expect(result).toBeNull();
     });
 
@@ -165,9 +170,7 @@ describe('guard/route - 路由初始化与切换', () => {
       const to = createTo({ name: 'home', path: '/home', meta: { constant: false } });
       const isNotFoundRoute = to.name === 'not-found';
       const hasToken = Boolean(mockAuthStore.token);
-      const location = !hasToken && !to.meta.constant && !isNotFoundRoute
-        ? { name: 'login' }
-        : null;
+      const location = !hasToken && !to.meta.constant && !isNotFoundRoute ? { name: 'login' } : null;
       expect(location).toEqual({ name: 'login' });
     });
 
@@ -213,9 +216,7 @@ describe('guard/route - 路由初始化与切换', () => {
       store.initAuthRoute.mockResolvedValue(undefined);
       await store.initAuthRoute();
       const shouldRedirectToLogin = isNotFoundRoute && !store.isInitAuthRoute;
-      const location = shouldRedirectToLogin
-        ? { name: 'login' as const, replace: true, query: {} }
-        : null;
+      const location = shouldRedirectToLogin ? { name: 'login' as const, replace: true, query: {} } : null;
       expect(location).toEqual({ name: 'login', replace: true, query: {} });
     });
 
@@ -228,9 +229,10 @@ describe('guard/route - 路由初始化与切换', () => {
       const isNotFoundRoute = to.name === 'not-found';
       await store.initAuthRoute();
       store.isInitAuthRoute = true;
-      const location = isNotFoundRoute && store.isInitAuthRoute
-        ? { path: to.fullPath, replace: true, query: to.query, hash: to.hash }
-        : null;
+      const location =
+        isNotFoundRoute && store.isInitAuthRoute
+          ? { path: to.fullPath, replace: true, query: to.query, hash: to.hash }
+          : null;
       // 动态路由初始化后重定向到原始路径（保留 query 参数）
       expect(location).toBeDefined();
       expect(location!.path).toBe('/myroute?x=1');
@@ -446,9 +448,7 @@ describe('guard/route - 路由初始化与切换', () => {
       }
       // Step 2: redirect to original path
       const shouldRedirect = store.isInitConstantRoute && to.name === 'not-found';
-      const location = shouldRedirect
-        ? { path: to.fullPath, replace: true, query: to.query, hash: to.hash }
-        : null;
+      const location = shouldRedirect ? { path: to.fullPath, replace: true, query: to.query, hash: to.hash } : null;
       expect(location).toEqual({ path: '/dashboard?a=1', replace: true, query: { a: '1' }, hash: '' });
     });
 
@@ -462,9 +462,10 @@ describe('guard/route - 路由初始化与切换', () => {
         await store.initAuthRoute();
         store.isInitAuthRoute = true;
       }
-      const location = to.name === 'not-found' && store.isInitAuthRoute
-        ? { path: to.fullPath, replace: true, query: to.query, hash: to.hash }
-        : null;
+      const location =
+        to.name === 'not-found' && store.isInitAuthRoute
+          ? { path: to.fullPath, replace: true, query: to.query, hash: to.hash }
+          : null;
       expect(location).toEqual({ path: '/profile', replace: true, query: {}, hash: '' });
     });
   });

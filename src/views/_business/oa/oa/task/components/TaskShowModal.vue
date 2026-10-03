@@ -4,21 +4,30 @@
  * @author chenweihua
  * @description 任务快速预览弹窗，展示任务概要信息
  */
-import { ref, computed, watch } from 'vue';
-import { NModal, NCard, NButton, NIcon, NSpace, NTag, NAvatar, NDivider, NScrollbar, NEmpty, NSpin, useMessage } from 'naive-ui';
-
+import { computed, ref, watch } from 'vue';
 import {
-  TrashOutline,
-  CreateOutline
-} from '@vicons/ionicons5';;;
+  NAvatar,
+  NButton,
+  NCard,
+  NDivider,
+  NEmpty,
+  NIcon,
+  NModal,
+  NScrollbar,
+  NSpace,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import { CreateOutline, TrashOutline } from '@vicons/ionicons5';
 import {
-  fetchTaskDetail,
-  fetchTaskDelete,
+  TASK_EMERGENCY_MAP,
+  TASK_PRIORITY_MAP,
+  TASK_STATUS_MAP,
   type Task,
   type TaskStatus,
-  TASK_STATUS_MAP,
-  TASK_PRIORITY_MAP,
-  TASK_EMERGENCY_MAP
+  fetchTaskDelete,
+  fetchTaskDetail
 } from '../api';
 import ImagePreview from './ImagePreview.vue';
 
@@ -107,18 +116,24 @@ function handleClose() {
 }
 
 // 监听弹窗显示
-watch(() => props.show, (val) => {
-  if (val) {
-    loadDetail();
+watch(
+  () => props.show,
+  val => {
+    if (val) {
+      loadDetail();
+    }
   }
-});
+);
 
 // 监听任务ID变化
-watch(() => props.taskId, () => {
-  if (props.show) {
-    loadDetail();
+watch(
+  () => props.taskId,
+  () => {
+    if (props.show) {
+      loadDetail();
+    }
   }
-});
+);
 </script>
 
 <template>
@@ -137,7 +152,11 @@ watch(() => props.taskId, () => {
         <!-- 任务标题和标签 -->
         <div class="task-title-section">
           <h2 class="task-title">
-            <span v-if="taskDetail.titleColor" class="title-color" :style="{ backgroundColor: taskDetail.titleColor }"></span>
+            <span
+              v-if="taskDetail.titleColor"
+              class="title-color"
+              :style="{ backgroundColor: taskDetail.titleColor }"
+            ></span>
             {{ taskDetail.title }}
           </h2>
           <NSpace>
@@ -157,35 +176,35 @@ watch(() => props.taskId, () => {
 
         <!-- 任务基本信息 -->
         <div class="task-info-grid">
-          <div class="info-item" v-if="taskDetail.projectName">
+          <div v-if="taskDetail.projectName" class="info-item">
             <span class="info-label">所属项目</span>
             <span class="info-value">{{ taskDetail.projectName }}</span>
           </div>
-          <div class="info-item" v-if="taskDetail.stageName">
+          <div v-if="taskDetail.stageName" class="info-item">
             <span class="info-label">任务阶段</span>
             <span class="info-value">{{ taskDetail.stageName }}</span>
           </div>
-          <div class="info-item" v-if="taskDetail.creatorName">
+          <div v-if="taskDetail.creatorName" class="info-item">
             <span class="info-label">创建人</span>
             <span class="info-value">{{ taskDetail.creatorName }}</span>
           </div>
-          <div class="info-item" v-if="taskDetail.createDate">
+          <div v-if="taskDetail.createDate" class="info-item">
             <span class="info-label">创建时间</span>
             <span class="info-value">{{ taskDetail.createDate }}</span>
           </div>
-          <div class="info-item" v-if="taskDetail.planStartTime">
+          <div v-if="taskDetail.planStartTime" class="info-item">
             <span class="info-label">计划开始</span>
             <span class="info-value">{{ taskDetail.planStartTime }}</span>
           </div>
-          <div class="info-item" v-if="taskDetail.planEndTime">
+          <div v-if="taskDetail.planEndTime" class="info-item">
             <span class="info-label">计划结束</span>
             <span class="info-value">{{ taskDetail.planEndTime }}</span>
           </div>
-          <div class="info-item" v-if="taskDetail.workHour">
+          <div v-if="taskDetail.workHour" class="info-item">
             <span class="info-label">预计工时</span>
             <span class="info-value">{{ taskDetail.workHour }} 小时</span>
           </div>
-          <div class="info-item" v-if="taskDetail.workHourCost">
+          <div v-if="taskDetail.workHourCost" class="info-item">
             <span class="info-label">已用工时</span>
             <span class="info-value">{{ taskDetail.workHourCost }} 小时</span>
           </div>
@@ -221,8 +240,12 @@ watch(() => props.taskId, () => {
               v-for="file in taskDetail.dataFileList"
               :key="file.id"
               class="file-item"
+              role="button"
+              tabindex="0"
               @click="handlePreviewImage([file.filePath])"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <NTag size="small">{{ file.fileName }}</NTag>
             </div>
           </div>
@@ -234,11 +257,15 @@ watch(() => props.taskId, () => {
       <NSpace justify="end">
         <NButton @click="handleClose">关闭</NButton>
         <NButton @click="handleEdit">
-          <template #icon><NIcon aria-hidden="true"><CreateOutline /></NIcon></template>
+          <template #icon>
+            <NIcon aria-hidden="true"><CreateOutline /></NIcon>
+          </template>
           编辑
         </NButton>
         <NButton type="error" @click="handleDelete">
-          <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
+          <template #icon>
+            <NIcon aria-hidden="true"><TrashOutline /></NIcon>
+          </template>
           删除
         </NButton>
       </NSpace>
@@ -246,11 +273,7 @@ watch(() => props.taskId, () => {
   </NModal>
 
   <!-- 图片预览 -->
-  <ImagePreview
-    v-model:show="showImagePreview"
-    :images="previewImages"
-    :index="previewIndex"
-  />
+  <ImagePreview v-model:show="showImagePreview" :images="previewImages" :index="previewIndex" />
 </template>
 
 <style scoped>

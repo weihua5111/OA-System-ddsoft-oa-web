@@ -25,20 +25,29 @@
  * />
  * ```
  */
-import { defineComponent, ref, computed, watch, onMounted, onBeforeUnmount, nextTick, shallowRef } from 'vue';
-import { NButton, NButtonGroup, NInput, NInputNumber, NSelect, NSlider, NSpace, NTooltip, NSpin, NEmpty, NProgress, NModal, NScrollbar, useMessage } from 'naive-ui';
+import { computed, defineComponent, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import {
+  NButton,
+  NButtonGroup,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NProgress,
+  NScrollbar,
+  NSelect,
+  NSlider,
+  NSpace,
+  NSpin,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
 import type { SelectOption } from 'naive-ui';
-
-
-;;;
 import * as pdfjsLib from 'pdfjs-dist';
 import { downloadByUrl } from '@sa/utils';
 
 // 设置 PDF.js worker (Vite 环境使用 mjs)
-pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-  'pdfjs-dist/build/pdf.worker.min.mjs',
-  import.meta.url
-).toString();
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
 
 export interface PdfViewerProps {
   /** PDF 文件 URL */
@@ -310,7 +319,7 @@ export default defineComponent({
 
         const renderContext = {
           canvasContext: context,
-          viewport: viewport
+          viewport
         };
 
         await page.render(renderContext).promise;
@@ -386,7 +395,7 @@ export default defineComponent({
     }
 
     function scrollToPage(pageNum: number) {
-      nextTick(() => {
+      nextTick().then(() => {
         const canvas = canvasMap.value.get(pageNum);
         if (canvas) {
           canvas.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -464,7 +473,7 @@ export default defineComponent({
     }
 
     function handleFullscreenChange() {
-      isFullscreen.value = !!document.fullscreenElement;
+      isFullscreen.value = Boolean(document.fullscreenElement);
     }
 
     // ==================== 打印下载 ====================
@@ -649,7 +658,7 @@ export default defineComponent({
       cleanupPdf();
     });
 
-    watch(displayMode, async (newMode) => {
+    watch(displayMode, async newMode => {
       if (newMode === 'single') {
         if (canvasContainerRef.value) {
           canvasContainerRef.value.innerHTML = '';
@@ -661,17 +670,26 @@ export default defineComponent({
       }
     });
 
-    watch(() => props.url, () => {
-      if (props.url) loadPdf();
-    });
+    watch(
+      () => props.url,
+      () => {
+        if (props.url) loadPdf();
+      }
+    );
 
-    watch(() => props.data, () => {
-      if (props.data) loadPdf();
-    });
+    watch(
+      () => props.data,
+      () => {
+        if (props.data) loadPdf();
+      }
+    );
 
-    watch(() => props.blob, () => {
-      if (props.blob) loadPdf();
-    });
+    watch(
+      () => props.blob,
+      () => {
+        if (props.blob) loadPdf();
+      }
+    );
 
     // ==================== 暴露方法 ====================
 
@@ -727,7 +745,7 @@ export default defineComponent({
 
   computed: {
     hasContent(): boolean {
-      return !!(this.url || this.data || this.blob);
+      return Boolean(this.url || this.data || this.blob);
     }
   },
 

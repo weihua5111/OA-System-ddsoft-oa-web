@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 设计模板 API - 对接 flowengine-onlineform 后端
  * 后端路径: /designTemplate/*
  */
@@ -79,7 +79,7 @@ export async function saveTemplate(data: DesignTemplateSaveRequest) {
   return request<DesignTemplate>({
     url: '/designTemplate',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -89,7 +89,7 @@ export async function saveTemplate(data: DesignTemplateSaveRequest) {
 export async function getMyTemplates() {
   return request<DesignTemplate[]>({
     url: '/designTemplate/list',
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -100,7 +100,7 @@ export async function getPublicTemplates(params?: DesignTemplateQuery) {
   return request<DesignTemplate[]>({
     url: '/designTemplate/public',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -110,7 +110,7 @@ export async function getPublicTemplates(params?: DesignTemplateQuery) {
 export async function getTemplateDetail(id: string) {
   return request<DesignTemplate>({
     url: `/designTemplate/${id}`,
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -120,7 +120,7 @@ export async function getTemplateDetail(id: string) {
 export async function deleteTemplate(id: string) {
   return request<void>({
     url: `/designTemplate/${id}`,
-    method: 'delete',
+    method: 'delete'
   });
 }
 
@@ -131,7 +131,7 @@ export async function toggleCollect(id: string, isCollect: boolean) {
   return request<void>({
     url: '/designTemplate/collect',
     method: 'post',
-    params: { id, isCollect },
+    params: { id, isCollect }
   });
 }
 
@@ -140,7 +140,7 @@ export async function toggleCollect(id: string, isCollect: boolean) {
 export async function getCollectedTemplates() {
   return request<DesignTemplate[]>({
     url: '/designTemplate/collected',
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -150,7 +150,7 @@ export async function getCollectedTemplates() {
 export async function getCategories() {
   return request<DesignTemplateCategory[]>({
     url: '/designTemplate/categories',
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -161,7 +161,7 @@ export async function getTemplatePage(params: DesignTemplateQuery) {
   return request<PageResult<DesignTemplate>>({
     url: '/designTemplate/page',
     method: 'post',
-    data: params,
+    data: params
   });
 }
 
@@ -171,6 +171,6 @@ export async function getTemplatePage(params: DesignTemplateQuery) {
 export async function useTemplate(id: string) {
   return request<DesignTemplate>({
     url: `/designTemplate/${id}/use`,
-    method: 'post',
+    method: 'post'
   });
 }

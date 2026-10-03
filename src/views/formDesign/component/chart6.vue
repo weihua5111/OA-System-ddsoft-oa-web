@@ -1,94 +1,71 @@
-﻿<template>
-  <div>
-    <div class="chart-header">
-      <span class="header-title">办件分析</span>
-      <n-tooltip placement="right">
-        <template #trigger>
-          <n-icon v-if="chartObj.documentsPrompt" class="cursor-pointer" aria-hidden="true">
-            <NIcon aria-hidden="true"><InformationCircleOutline /></NIcon>
-          </n-icon>
-        </template>
-        {{ chartObj.documentsPrompt }}
-      </n-tooltip>
-    </div>
-    <div class="chart-content">
-      <canvas ref="barChart"></canvas>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { NIcon, NTooltip } from 'naive-ui';
-
-
+import { InformationCircleOutline } from '@vicons/ionicons5';
 import {
-  InformationCircleOutline
-} from '@vicons/ionicons5';;
-import {
-  Chart,
   BarController,
   BarElement,
-  LinearScale,
   CategoryScale,
+  Chart,
   Tooltip as ChartTooltip,
-  Legend
-} from 'chart.js'
-
-Chart.register(BarController, BarElement, LinearScale, CategoryScale, ChartTooltip, Legend)
-
-defineOptions({ name: 'ChartDocuments' })
-
-interface DataItem {
-  name: string
-  '1月'?: number
-  '2月'?: number
-  '3月'?: number
-  '4月'?: number
-  '5月'?: number
-  '6月'?: number
-  '7月'?: number
-  '8月'?: number
-  '9月'?: number
-  '10月'?: number
-  '11月'?: number
-  '12月'?: number
-}
-
-interface Props {
-  chartData: DataItem[]
-  chartObj: {
-    documentsPrompt?: string
-  }
-}
+  Legend,
+  LinearScale
+} from 'chart.js';
 
 const props = withDefaults(defineProps<Props>(), {
   chartData: () => [],
   chartObj: () => ({})
-})
+});
 
-const barChart = ref<HTMLCanvasElement | null>(null)
-let chartInstance: Chart | null = null
+Chart.register(BarController, BarElement, LinearScale, CategoryScale, ChartTooltip, Legend);
 
-const months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
+defineOptions({ name: 'ChartDocuments' });
+
+interface DataItem {
+  name: string;
+  '1月'?: number;
+  '2月'?: number;
+  '3月'?: number;
+  '4月'?: number;
+  '5月'?: number;
+  '6月'?: number;
+  '7月'?: number;
+  '8月'?: number;
+  '9月'?: number;
+  '10月'?: number;
+  '11月'?: number;
+  '12月'?: number;
+}
+
+interface Props {
+  chartData: DataItem[];
+  chartObj: {
+    documentsPrompt?: string;
+  };
+}
+
+const barChart = ref<HTMLCanvasElement | null>(null);
+let chartInstance: Chart | null = null;
+
+const months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
 
 function initChart() {
-  if (!barChart.value) return
+  if (!barChart.value) return;
 
   if (chartInstance) {
-    chartInstance.destroy()
-    chartInstance = null
+    chartInstance.destroy();
+    chartInstance = null;
   }
 
-  const labels = months
+  const labels = months;
   const datasets = props.chartData.map((item, index) => {
-    const colors = ['#1890ff', '#52c41a', '#faad14', '#722ed1', '#eb2f96', '#13c2c2']
+    const colors = ['#1890ff', '#52c41a', '#faad14', '#722ed1', '#eb2f96', '#13c2c2'];
     return {
       label: item.name,
       data: months.map(month => item[month as keyof DataItem] || 0),
       backgroundColor: colors[index % colors.length]
-    }
-  })
+    };
+  });
 
   chartInstance = new Chart(barChart.value, {
     type: 'bar',
@@ -107,30 +84,53 @@ function initChart() {
         }
       }
     }
-  })
+  });
 }
 
 onMounted(() => {
   nextTick(() => {
     if (props.chartData && props.chartData.length > 0) {
-      initChart()
+      initChart();
     }
-  })
-})
+  });
+});
 
 onBeforeUnmount(() => {
   if (chartInstance) {
-    chartInstance.destroy()
-    chartInstance = null
+    chartInstance.destroy();
+    chartInstance = null;
   }
-})
+});
 
-watch(() => props.chartData, () => {
-  nextTick(() => {
-    initChart()
-  })
-}, { deep: true })
+watch(
+  () => props.chartData,
+  () => {
+    nextTick(() => {
+      initChart();
+    });
+  },
+  { deep: true }
+);
 </script>
+
+<template>
+  <div>
+    <div class="chart-header">
+      <span class="header-title">办件分析</span>
+      <NTooltip placement="right">
+        <template #trigger>
+          <NIcon v-if="chartObj.documentsPrompt" class="cursor-pointer" aria-hidden="true">
+            <NIcon aria-hidden="true"><InformationCircleOutline /></NIcon>
+          </NIcon>
+        </template>
+        {{ chartObj.documentsPrompt }}
+      </NTooltip>
+    </div>
+    <div class="chart-content">
+      <canvas ref="barChart"></canvas>
+    </div>
+  </div>
+</template>
 
 <style lang="scss" scoped>
 .chart-header {

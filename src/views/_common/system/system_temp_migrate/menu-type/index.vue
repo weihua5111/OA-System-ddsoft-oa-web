@@ -1,8 +1,7 @@
-﻿<script setup lang="tsx">
+<script setup lang="tsx">
 import { computed, ref, shallowRef } from 'vue';
-import { NButton, NDivider, NPopconfirm, NTag } from 'naive-ui';
-
 import { useDebounceFn } from '@vueuse/core';
+import { NButton, NDivider, NPopconfirm, NTag } from 'naive-ui';
 import { useLoading } from '@sa/hooks';
 import {
   fetchCopyMenuType,
@@ -46,7 +45,7 @@ async function getTableData() {
   try {
     const res = await fetchGetMenuTypeList(searchParams.value);
     // 兼容数组和分页两种响应格式
-    const list = Array.isArray(res) ? res : (res?.data || res?.rows || []);
+    const list = Array.isArray(res) ? res : res?.data || res?.rows || [];
     tableData.value = list;
     total.value = list.length || 0;
   } catch (e) {
@@ -380,12 +379,7 @@ getTableData();
             </template>
             {{ $t('common.batchDelete') }}
           </NButton>
-          <NButton
-            v-if="hasAuth('system:menuType:add')"
-            type="primary"
-            size="small"
-            @click="handleAdd"
-          >
+          <NButton v-if="hasAuth('system:menuType:add')" type="primary" size="small" @click="handleAdd">
             <template #icon>
               <SvgIcon icon="material-symbols:add" />
             </template>

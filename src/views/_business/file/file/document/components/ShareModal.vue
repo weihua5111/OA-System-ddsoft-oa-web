@@ -2,12 +2,35 @@
 /**
  * 文件分享弹窗组件
  */
-import { ref, computed, onMounted } from 'vue';
-import { NModal, NCard, NIcon, NButton, NSpace, NInput, NInputGroup, NList, NListItem, NTag, NAvatar, NEmpty, NSpin, NText, useMessage } from 'naive-ui';
-
-import type { FileItem } from '@/types/api/file';
+import { computed, onMounted, ref } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NEmpty,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NList,
+  NListItem,
+  NModal,
+  NSpace,
+  NSpin,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
+import { Icon } from '@iconify/vue';
 import { fetchShareToUser } from '@/service/api/file';
-import { Icon } from '@iconify/vue';;
+import type { FileItem } from '@/types/api/file';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'success'): void;
+  (e: 'close'): void;
+}>();
 
 defineOptions({
   name: 'ShareModal'
@@ -19,14 +42,6 @@ interface Props {
   /** 要分享的文件 */
   file: FileItem | null;
 }
-
-const props = defineProps<Props>();
-
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  (e: 'success'): void;
-  (e: 'close'): void;
-}>();
 
 const message = useMessage();
 
@@ -84,7 +99,7 @@ async function handleConfirm() {
     message.warning('请选择要分享的用户');
     return;
   }
-  
+
   if (!props.file) {
     message.error('文件信息无效');
     return;
@@ -140,13 +155,7 @@ function handleClose() {
           <span>已选择 {{ selectedUsers.length }} 人</span>
         </div>
         <div class="selected-user-tags">
-          <NTag
-            v-for="user in selectedUsers"
-            :key="user.id"
-            closable
-            @close="removeUser(user.id)"
-            size="small"
-          >
+          <NTag v-for="user in selectedUsers" :key="user.id" closable size="small" @close="removeUser(user.id)">
             {{ user.name }}
           </NTag>
         </div>
@@ -154,12 +163,7 @@ function handleClose() {
 
       <!-- 用户搜索 -->
       <div class="user-search">
-        <NInput
-          v-model:value="searchKeyword"
-          placeholder="搜索用户..."
-          clearable
-          size="small"
-        >
+        <NInput v-model:value="searchKeyword" placeholder="搜索用户..." clearable size="small">
           <template #prefix>
             <Icon icon="ion:-person-add-outline" aria-hidden="true" />
           </template>
@@ -174,8 +178,12 @@ function handleClose() {
           :key="user.id"
           class="user-item"
           :class="{ 'is-selected': isUserSelected(user.id) }"
+          role="button"
+          tabindex="0"
           @click="toggleUser(user)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <NAvatar :size="32" round>
             {{ user.name?.charAt(0) || '?' }}
           </NAvatar>
@@ -191,12 +199,7 @@ function handleClose() {
     <template #footer>
       <NSpace justify="end">
         <NButton @click="handleClose">取消</NButton>
-        <NButton
-          type="primary"
-          :loading="loading"
-          :disabled="selectedUsers.length === 0"
-          @click="handleConfirm"
-        >
+        <NButton type="primary" :loading="loading" :disabled="selectedUsers.length === 0" @click="handleConfirm">
           确认分享
         </NButton>
       </NSpace>

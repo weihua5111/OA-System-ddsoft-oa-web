@@ -4,18 +4,29 @@
  * @author chenweihua
  * @description 任务评论列表和发布评论
  */
-import { ref, reactive, onMounted } from 'vue';
-import { NCard, NInput, NButton, NIcon, NSpace, NAvatar, NEmpty, NSpin, NUpload, NList, NListItem, useMessage } from 'naive-ui';
-import type { UploadCustomRequestOptions } from 'naive-ui';
-
-
-import { Icon } from '@iconify/vue';;
+import { onMounted, reactive, ref } from 'vue';
 import {
-  fetchTaskCommentList,
+  NAvatar,
+  NButton,
+  NCard,
+  NEmpty,
+  NIcon,
+  NInput,
+  NList,
+  NListItem,
+  NSpace,
+  NSpin,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { UploadCustomRequestOptions } from 'naive-ui';
+import { Icon } from '@iconify/vue';
+import {
+  type TaskComment,
+  type TaskFile,
   fetchTaskAddComment,
   fetchTaskCommentLike,
-  type TaskComment,
-  type TaskFile
+  fetchTaskCommentList
 } from '../api';
 
 const props = defineProps<{
@@ -140,37 +151,21 @@ onMounted(() => {
     <!-- 发布评论 -->
     <div class="comment-form">
       <div class="comment-input-wrapper">
-        <NInput
-          v-model:value="commentForm.content"
-          type="textarea"
-          :rows="3"
-          placeholder="发表你的看法..."
-        />
-        
+        <NInput v-model:value="commentForm.content" type="textarea" :rows="3" placeholder="发表你的看法..." />
+
         <!-- 回复提示 -->
         <div v-if="commentForm.replyTo" class="reply-hint">
           <span>回复 @{{ commentForm.replyTo.user?.name }}:</span>
           <NButton text @click="cancelReply">取消回复</NButton>
         </div>
-        
+
         <div class="comment-actions">
           <NSpace>
-            <NUpload
-              v-model:file-list="fileList"
-              :custom-request="customRequest"
-              multiple
-              show-file-list
-            >
+            <NUpload v-model:file-list="fileList" :custom-request="customRequest" multiple show-file-list>
               <NButton size="small">附件</NButton>
             </NUpload>
           </NSpace>
-          <NButton
-            type="primary"
-            :loading="submitting"
-            @click="handleSubmit"
-          >
-            发表评论
-          </NButton>
+          <NButton type="primary" :loading="submitting" @click="handleSubmit">发表评论</NButton>
         </div>
       </div>
     </div>
@@ -178,7 +173,7 @@ onMounted(() => {
     <!-- 评论列表 -->
     <NSpin :show="loading">
       <NEmpty v-if="commentList.length === 0" description="暂无评论" />
-      
+
       <NList v-else class="comment-list">
         <NListItem v-for="comment in commentList" :key="comment.id">
           <div class="comment-item">
@@ -188,20 +183,18 @@ onMounted(() => {
               round
               fallback-src="https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg"
             />
-            
+
             <div class="comment-content">
               <div class="comment-header">
                 <span class="comment-author">{{ comment.user?.name }}</span>
                 <span class="comment-time">{{ comment.createDate }}</span>
               </div>
-              
+
               <div class="comment-body">
-                <div v-if="comment.parentId" class="reply-to">
-                  回复 @{{ comment.replyerName }}:
-                </div>
+                <div v-if="comment.parentId" class="reply-to">回复 @{{ comment.replyerName }}:</div>
                 <div class="comment-text" v-html="comment.comment"></div>
               </div>
-              
+
               <!-- 附件 -->
               <div v-if="comment.dataFileList?.length" class="comment-files">
                 <a
@@ -214,7 +207,7 @@ onMounted(() => {
                   {{ file.fileName }}
                 </a>
               </div>
-              
+
               <!-- 操作 -->
               <div class="comment-footer">
                 <NSpace>
@@ -233,14 +226,10 @@ onMounted(() => {
                   </NButton>
                 </NSpace>
               </div>
-              
+
               <!-- 子评论 -->
               <div v-if="comment.children?.length" class="comment-children">
-                <div
-                  v-for="child in comment.children"
-                  :key="child.id"
-                  class="comment-child"
-                >
+                <div v-for="child in comment.children" :key="child.id" class="comment-child">
                   <NAvatar
                     :src="child.user?.photo"
                     :size="28"
@@ -258,9 +247,7 @@ onMounted(() => {
                       <NButton text size="tiny" @click="handleLike(child)">
                         {{ child.likeNum || 0 }}
                       </NButton>
-                      <NButton text size="tiny" @click="handleReply(child)">
-                        回复
-                      </NButton>
+                      <NButton text size="tiny" @click="handleReply(child)">回复</NButton>
                     </div>
                   </div>
                 </div>

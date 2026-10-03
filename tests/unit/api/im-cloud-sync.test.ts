@@ -2,16 +2,15 @@
  * IM云同步 API 测试
  * @description 测试 modules/im-cloud-sync.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  uploadPublicKey,
   getPublicKey,
   getPublicKeys,
-  syncMessages,
   getSyncSessions,
+  syncMessages,
+  uploadPublicKey
 } from '@/service/api/modules/im-cloud-sync';
 
 const BASE_URL = '/api';
@@ -53,7 +52,7 @@ describe('getPublicKey - 获取用户公钥', () => {
       userId: 1,
       publicKey: 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A...',
       algorithm: 'RSA',
-      createTime: '2024-01-01 10:00:00',
+      createTime: '2024-01-01 10:00:00'
     };
     mock.onGet(`${BASE_URL}/im/cloud/publicKey/1`).reply(200, mockData);
 
@@ -80,7 +79,7 @@ describe('getPublicKeys - 批量获取公钥', () => {
   it('should return public keys successfully', async () => {
     const mockData = [
       { userId: 1, publicKey: 'MIIBIjANB...', algorithm: 'RSA' },
-      { userId: 2, publicKey: 'MIIBOgAN...', algorithm: 'RSA' },
+      { userId: 2, publicKey: 'MIIBOgAN...', algorithm: 'RSA' }
     ];
     mock.onPost(`${BASE_URL}/im/cloud/publicKeys`).reply(200, mockData);
 
@@ -111,9 +110,9 @@ describe('syncMessages - 执行云同步', () => {
       syncToken: 'sync-token-123',
       messages: [
         { id: 1, content: '消息1', timestamp: 1704067200000 },
-        { id: 2, content: '消息2', timestamp: 1704067201000 },
+        { id: 2, content: '消息2', timestamp: 1704067201000 }
       ],
-      hasMore: false,
+      hasMore: false
     };
     mock.onPost(`${BASE_URL}/im/cloud/sync`).reply(200, mockData);
 
@@ -121,7 +120,7 @@ describe('syncMessages - 执行云同步', () => {
       userId: 1,
       lastSyncTime: 1704067200000,
       syncType: 'full',
-      limit: 100,
+      limit: 100
     };
     const result = await syncMessages(syncParams);
     expect(result.data.syncToken).toBeDefined();
@@ -131,14 +130,14 @@ describe('syncMessages - 执行云同步', () => {
     const mockData = {
       syncToken: 'incr-token-456',
       messages: [{ id: 3, content: '新消息', timestamp: 1704153600000 }],
-      hasMore: false,
+      hasMore: false
     };
     mock.onPost(`${BASE_URL}/im/cloud/sync`).reply(200, mockData);
 
     const syncParams = {
       userId: 1,
       lastSyncTime: 1704067200000,
-      syncType: 'incremental',
+      syncType: 'incremental'
     };
     const result = await syncMessages(syncParams);
     expect(result.data.messages).toHaveLength(1);
@@ -150,7 +149,7 @@ describe('syncMessages - 执行云同步', () => {
     const syncParams = {
       userId: 1,
       lastSyncTime: 1704067200000,
-      syncType: 'full',
+      syncType: 'full'
     };
     await syncMessages(syncParams);
     expect(mock.history.post[0].data).toContain('userId');
@@ -162,7 +161,7 @@ describe('syncMessages - 执行云同步', () => {
     const syncParams = {
       userId: 1,
       lastSyncTime: 1704067200000,
-      syncType: 'full',
+      syncType: 'full'
     };
     await expect(syncMessages(syncParams)).rejects.toBeDefined();
   });
@@ -173,9 +172,9 @@ describe('getSyncSessions - 获取同步会话列表', () => {
     const mockData = {
       rows: [
         { sessionId: 'session-1', targetId: 2, targetName: '用户2', lastMessage: '你好', lastSyncTime: 1704067200000 },
-        { sessionId: 'session-2', targetId: 3, targetName: '用户3', lastMessage: '在吗', lastSyncTime: 1704153600000 },
+        { sessionId: 'session-2', targetId: 3, targetName: '用户3', lastMessage: '在吗', lastSyncTime: 1704153600000 }
       ],
-      total: 2,
+      total: 2
     };
     mock.onGet(`${BASE_URL}/im/cloud/sessions`).reply(200, mockData);
 

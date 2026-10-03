@@ -1,20 +1,21 @@
 <script setup lang="ts">
-import { ref, reactive, onMounted, computed, h } from 'vue';
-import { NSpace, NButton, NInput, NCard, NTabs, NTabPane, NDataTable, NTag, NModal, NEmpty, NSpin, useMessage } from 'naive-ui';
-
-import type { Note } from '@/types/api/note';
+import { computed, h, onMounted, reactive, ref } from 'vue';
 import {
-  fetchNoteList,
-  
-  
-  fetchNoteDetail,
-  
-  
-  deleteNote,
-  restoreNote,
-  
-  
-  } from '@/service/api/notes';
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NInput,
+  NModal,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import { deleteNote, fetchNoteDetail, fetchNoteList, restoreNote } from '@/service/api/notes';
+import type { Note } from '@/types/api/note';
 import NoteEditor from './modules/note-editor.vue';
 import NoteShareModal from './modules/note-share-modal.vue';
 import NoteRecordsModal from './modules/note-records-modal.vue';
@@ -79,8 +80,8 @@ async function loadData() {
       ...note,
       noteTitle: note.noteTitle || note.title,
       noteContent: note.noteContent || note.content,
-      isPinned: note.isPinned ?? (note.isTop === 1),
-      isFavorite: note.isFavorite ?? (note.isStar === 1)
+      isPinned: note.isPinned ?? note.isTop === 1,
+      isFavorite: note.isFavorite ?? note.isStar === 1
     }));
     pagination.total = data.length;
   } catch {
@@ -245,7 +246,7 @@ const columns = computed(() => [
       const icons: string[] = [];
       if (row.isTop === 1 || row.isPinned) icons.push('📌');
       if (row.isStar === 1 || row.isFavorite) icons.push('⭐');
-      return h('span', {}, [icons.length ? icons.join(' ') + ' ' : '', title]);
+      return h('span', {}, [icons.length ? `${icons.join(' ')} ` : '', title]);
     }
   },
   {
@@ -279,16 +280,24 @@ const columns = computed(() => [
       const actions: ReturnType<typeof h>[] = [];
       if (!isDeleted) {
         actions.push(
-          h(NButton, {
-            size: 'small',
-            quaternary: true,
-            onClick: () => handleToggleTop(row)
-          }, { default: () => (row.isTop === 1 ? '📌' : '📍') }),
-          h(NButton, {
-            size: 'small',
-            quaternary: true,
-            onClick: () => handleToggleStar(row)
-          }, { default: () => (row.isStar === 1 ? '⭐' : '☆') }),
+          h(
+            NButton,
+            {
+              size: 'small',
+              quaternary: true,
+              onClick: () => handleToggleTop(row)
+            },
+            { default: () => (row.isTop === 1 ? '📌' : '📍') }
+          ),
+          h(
+            NButton,
+            {
+              size: 'small',
+              quaternary: true,
+              onClick: () => handleToggleStar(row)
+            },
+            { default: () => (row.isStar === 1 ? '⭐' : '☆') }
+          ),
           h(NButton, { size: 'small', onClick: () => handleEdit(row) }, { default: () => '编辑' }),
           h(NButton, { size: 'small', type: 'warning', onClick: () => handleShare(row) }, { default: () => '分享' }),
           h(NButton, { size: 'small', type: 'info', onClick: () => handleLogs(row) }, { default: () => '日志' }),
@@ -296,7 +305,9 @@ const columns = computed(() => [
         );
       }
       if (isDeleted) {
-        actions.push(h(NButton, { size: 'small', type: 'success', onClick: () => handleRecover(row) }, { default: () => '恢复' }));
+        actions.push(
+          h(NButton, { size: 'small', type: 'success', onClick: () => handleRecover(row) }, { default: () => '恢复' })
+        );
       }
 
       return h(NSpace, { size: 4 }, { default: () => actions });
@@ -331,11 +342,7 @@ const columns = computed(() => [
             </NButton>
           </NSpace>
 
-          <NTabs
-            :value="activeTab"
-            type="line"
-            @update:value="handleTabChange"
-          >
+          <NTabs :value="activeTab" type="line" @update:value="handleTabChange">
             <NTabPane name="all" tab="全部" />
             <NTabPane name="top" tab="置顶" />
             <NTabPane name="star" tab="星标" />
@@ -364,25 +371,15 @@ const columns = computed(() => [
       v-model:show="editorVisible"
       preset="card"
       :title="isCreating ? '新建笔记' : '编辑笔记'"
-      style="width: 90%; max-width: 900px; height: 80vh;"
+      style="width: 90%; max-width: 900px; height: 80vh"
       :mask-closable="false"
     >
-      <NoteEditor
-        :note="currentNote"
-        @save="handleSaveNote"
-        @close="handleEditorClose"
-      />
+      <NoteEditor :note="currentNote" @save="handleSaveNote" @close="handleEditorClose" />
     </NModal>
 
-    <NoteShareModal
-      v-model:visible="shareModalVisible"
-      :note-id="shareNoteId"
-    />
+    <NoteShareModal v-model:visible="shareModalVisible" :note-id="shareNoteId" />
 
-    <NoteRecordsModal
-      v-model:visible="recordsModalVisible"
-      :note-id="recordsNoteId"
-    />
+    <NoteRecordsModal v-model:visible="recordsModalVisible" :note-id="recordsNoteId" />
   </div>
 </template>
 

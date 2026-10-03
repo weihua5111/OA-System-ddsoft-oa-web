@@ -2,7 +2,7 @@
  * useRequest Hook 测试
  * 测试统一请求状态管理功能（防重提交、重试、数据转换）
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('useRequest Hook', () => {
   beforeEach(() => {
@@ -141,7 +141,7 @@ describe('useRequest Hook', () => {
       vi.useRealTimers();
 
       const { useRequest } = await import('@/composables/useRequest');
-      const request = useRequest(() => new Promise((resolve) => setTimeout(() => resolve({ data: 'test' }), 100)));
+      const request = useRequest(() => new Promise(resolve => setTimeout(() => resolve({ data: 'test' }), 100)));
 
       const executePromise = request.execute();
 
@@ -157,7 +157,9 @@ describe('useRequest Hook', () => {
     it('loading 时再次调用 execute 应该被阻止', async () => {
       vi.useRealTimers();
 
-      const mockFn = vi.fn().mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve({ data: 'test' }), 100)));
+      const mockFn = vi
+        .fn()
+        .mockImplementation(() => new Promise(resolve => setTimeout(() => resolve({ data: 'test' }), 100)));
       const { useRequest } = await import('@/composables/useRequest');
       const request = useRequest(() => mockFn());
 
@@ -173,10 +175,9 @@ describe('useRequest Hook', () => {
 
       const { useRequest } = await import('@/composables/useRequest');
       const onPrevented = vi.fn();
-      const request = useRequest(
-        () => new Promise((resolve) => setTimeout(() => resolve({ data: 'test' }), 100)),
-        { onPrevented }
-      );
+      const request = useRequest(() => new Promise(resolve => setTimeout(() => resolve({ data: 'test' }), 100)), {
+        onPrevented
+      });
 
       request.execute();
       request.execute();
@@ -242,10 +243,9 @@ describe('useRequest Hook', () => {
   describe('数据转换', () => {
     it('应该支持 transform 函数', async () => {
       const { useRequest } = await import('@/composables/useRequest');
-      const request = useRequest(
-        () => Promise.resolve({ rawData: 'test', extra: 'info' }),
-        { transform: (res: any) => res.rawData }
-      );
+      const request = useRequest(() => Promise.resolve({ rawData: 'test', extra: 'info' }), {
+        transform: (res: any) => res.rawData
+      });
 
       await request.execute();
       await vi.runAllTimersAsync();
@@ -338,7 +338,7 @@ describe('useRequest Hook', () => {
       vi.useRealTimers();
 
       const { useRequest } = await import('@/composables/useRequest');
-      const request = useRequest(() => new Promise((resolve) => setTimeout(() => resolve({ data: 'test' }), 100)));
+      const request = useRequest(() => new Promise(resolve => setTimeout(() => resolve({ data: 'test' }), 100)));
 
       request.execute();
 

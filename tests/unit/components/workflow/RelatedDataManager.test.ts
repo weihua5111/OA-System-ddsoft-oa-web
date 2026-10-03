@@ -2,9 +2,12 @@
  * RelatedDataManager 关联数据管理器 单元测试
  * @description 工作流关联数据 CRUD 管理组件
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
 import { h } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { FlowRelatedData } from '@/service/api/workflow/types';
+import RelatedDataManager from '@/components/workflow/RelatedDataManager.vue';
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
@@ -89,12 +92,23 @@ vi.mock('@/components/common/Icon.vue', () => ({
   }
 }));
 
-import RelatedDataManager from '@/components/workflow/RelatedDataManager.vue';
-import type { FlowRelatedData } from '@/service/api/workflow/types';
-
 const mockDataList: FlowRelatedData[] = [
-  { id: 'rd_001', instanceId: 'inst_001', dataType: 'document', title: '采购申请单', no: 'PO-001', createTime: '2024-01-01' },
-  { id: 'rd_002', instanceId: 'inst_001', dataType: 'image', title: '附件图片', no: 'IMG-001', createTime: '2024-01-02' }
+  {
+    id: 'rd_001',
+    instanceId: 'inst_001',
+    dataType: 'document',
+    title: '采购申请单',
+    no: 'PO-001',
+    createTime: '2024-01-01'
+  },
+  {
+    id: 'rd_002',
+    instanceId: 'inst_001',
+    dataType: 'image',
+    title: '附件图片',
+    no: 'IMG-001',
+    createTime: '2024-01-02'
+  }
 ];
 
 describe('RelatedDataManager 组件测试', () => {
@@ -462,7 +476,9 @@ describe('RelatedDataManager 组件测试', () => {
   describe('边界场景', () => {
     it('handleDelete 不存在的 id 不报错', () => {
       wrapper = createWrapper({ dataList: [...mockDataList] });
-      expect(() => wrapper.vm.handleDelete({ id: 'non_existent', instanceId: '', dataType: 'other', title: '' })).not.toThrow();
+      expect(() =>
+        wrapper.vm.handleDelete({ id: 'non_existent', instanceId: '', dataType: 'other', title: '' })
+      ).not.toThrow();
     });
 
     it('组件可正常销毁', () => {

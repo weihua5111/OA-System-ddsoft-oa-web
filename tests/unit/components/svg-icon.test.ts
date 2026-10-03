@@ -2,15 +2,15 @@
  * SvgIcon 组件单元测试
  * @description SVG图标组件测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
 import { nextTick } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import SvgIcon from '@/components/custom/svg-icon.vue';
 
 vi.mock('@iconify/vue', () => ({
   Icon: { name: 'Icon', props: ['icon'], template: '<span class="icon">{{ icon }}</span>' }
 }));
-
-import SvgIcon from '@/components/custom/svg-icon.vue';
 
 describe('SvgIcon 组件测试', () => {
   let wrapper: VueWrapper<any>;

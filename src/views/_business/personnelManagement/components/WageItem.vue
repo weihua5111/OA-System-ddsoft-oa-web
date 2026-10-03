@@ -5,11 +5,21 @@
  * 功能：展示单个员工工资项详情，支持内联编辑
  */
 import { computed, ref, watch } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NInputNumber, NInput, NButton, NSpace, NDivider, useMessage, NStatistic } from 'naive-ui';
-
+import {
+  NButton,
+  NCard,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NSpace,
+  NStatistic,
+  useMessage
+} from 'naive-ui';
 import type { WageItemPO } from '@/types/api/personnel';
-
-defineOptions({ name: 'WageItem' });
 
 const props = defineProps<{
   item: WageItemPO;
@@ -22,6 +32,8 @@ const emit = defineEmits<{
   (e: 'cancel'): void;
 }>();
 
+defineOptions({ name: 'WageItem' });
+
 const message = useMessage();
 
 // 编辑模式
@@ -29,12 +41,15 @@ const isEditing = ref(props.mode === 'edit');
 const editData = ref<Partial<WageItemPO>>({});
 
 // 监听模式变化
-watch(() => props.mode, (val) => {
-  isEditing.value = val === 'edit';
-  if (isEditing.value) {
-    editData.value = { ...props.item };
+watch(
+  () => props.mode,
+  val => {
+    isEditing.value = val === 'edit';
+    if (isEditing.value) {
+      editData.value = { ...props.item };
+    }
   }
-});
+);
 
 // 收入项
 const incomeFields = [
@@ -79,17 +94,21 @@ function formatMoney(value: number | undefined): string {
 }
 
 // 监听数值变化，计算应发和实发
-watch(editData, () => {
-  if (isEditing.value) {
-    const netPay = calculateNetPay(editData.value);
-    const realPay = calculateRealPay(editData.value);
-    editData.value.netPay = netPay;
-    editData.value.realPay = realPay;
-  }
-}, { deep: true });
+watch(
+  editData,
+  () => {
+    if (isEditing.value) {
+      const netPay = calculateNetPay(editData.value);
+      const realPay = calculateRealPay(editData.value);
+      editData.value.netPay = netPay;
+      editData.value.realPay = realPay;
+    }
+  },
+  { deep: true }
+);
 
 // 当前显示的数据
-const displayData = computed(() => isEditing.value ? editData.value : props.item);
+const displayData = computed(() => (isEditing.value ? editData.value : props.item));
 const netPay = computed(() => calculateNetPay(displayData.value));
 const realPay = computed(() => calculateRealPay(displayData.value));
 
@@ -122,32 +141,32 @@ function handleCancel() {
         <span class="dept">{{ item.departmentName }}</span>
       </div>
       <div class="attendance">
-        出勤 <strong>{{ item.attendanceDays || 0 }}</strong> 天
+        出勤
+        <strong>{{ item.attendanceDays || 0 }}</strong>
+        天
       </div>
       <div v-if="editable && !isEditing" class="action">
-        <n-button size="small" type="primary" @click="handleEdit">
-          编辑
-        </n-button>
+        <NButton size="small" type="primary" @click="handleEdit">编辑</NButton>
       </div>
       <div v-if="isEditing" class="action">
-        <n-space>
-          <n-button size="small" @click="handleCancel">取消</n-button>
-          <n-button size="small" type="primary" @click="handleSave">保存</n-button>
-        </n-space>
+        <NSpace>
+          <NButton size="small" @click="handleCancel">取消</NButton>
+          <NButton size="small" type="primary" @click="handleSave">保存</NButton>
+        </NSpace>
       </div>
     </div>
 
-    <n-divider style="margin: 12px 0" />
+    <NDivider style="margin: 12px 0" />
 
     <!-- 收入明细 -->
     <div class="section income-section">
       <div class="section-title">收入明细</div>
-      <n-grid :cols="5" :x-gap="12" :y-gap="8">
-        <n-gi v-for="field in incomeFields" :key="field.key">
+      <NGrid :cols="5" :x-gap="12" :y-gap="8">
+        <NGi v-for="field in incomeFields" :key="field.key">
           <div class="field-item">
             <span class="field-label">{{ field.label }}</span>
             <div v-if="isEditing" class="field-input">
-              <n-input-number
+              <NInputNumber
                 v-model:value="editData[field.key as keyof WageItemPO]"
                 :min="0"
                 :precision="2"
@@ -158,21 +177,21 @@ function handleCancel() {
               {{ formatMoney(displayData[field.key as keyof WageItemPO] as number) }}
             </span>
           </div>
-        </n-gi>
-      </n-grid>
+        </NGi>
+      </NGrid>
     </div>
 
-    <n-divider style="margin: 12px 0" />
+    <NDivider style="margin: 12px 0" />
 
     <!-- 扣除明细 -->
     <div class="section deduction-section">
       <div class="section-title">扣除明细</div>
-      <n-grid :cols="4" :x-gap="12" :y-gap="8">
-        <n-gi v-for="field in deductionFields" :key="field.key">
+      <NGrid :cols="4" :x-gap="12" :y-gap="8">
+        <NGi v-for="field in deductionFields" :key="field.key">
           <div class="field-item">
             <span class="field-label">{{ field.label }}</span>
             <div v-if="isEditing" class="field-input">
-              <n-input-number
+              <NInputNumber
                 v-model:value="editData[field.key as keyof WageItemPO]"
                 :min="0"
                 :precision="2"
@@ -183,11 +202,11 @@ function handleCancel() {
               -{{ formatMoney(displayData[field.key as keyof WageItemPO] as number) }}
             </span>
           </div>
-        </n-gi>
-      </n-grid>
+        </NGi>
+      </NGrid>
     </div>
 
-    <n-divider style="margin: 12px 0" />
+    <NDivider style="margin: 12px 0" />
 
     <!-- 汇总 -->
     <div class="summary">

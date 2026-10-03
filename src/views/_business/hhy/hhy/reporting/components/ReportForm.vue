@@ -1,123 +1,23 @@
-<template>
-  <n-modal
-    v-model:show="visibleModel"
-    preset="card"
-    :title="isEdit ? '编辑报表' : '新建报表'"
-    style="width: 700px"
-    :mask-closable="false"
-  >
-    <n-form
-      ref="formRef"
-      :model="formData"
-      :rules="rules"
-      label-placement="left"
-      label-width="100"
-    >
-      <n-grid :cols="2" :x-gap="24">
-        <n-gi>
-          <n-form-item label="报表名称" path="ureportName">
-            <n-input v-model:value="formData.ureportName" placeholder="请输入报表名称" />
-          </n-form-item>
-        </n-gi>
-        <n-gi>
-          <n-form-item label="报表分类" path="ureportType">
-            <n-select
-              v-model:value="formData.ureportType"
-              :options="reportTypeOptions"
-              placeholder="请选择报表分类"
-            />
-          </n-form-item>
-        </n-gi>
-      </n-grid>
-
-      <n-grid :cols="2" :x-gap="24">
-        <n-gi>
-          <n-form-item label="封面图片">
-            <n-space vertical>
-              <n-upload
-                ref="uploadRef"
-                :action="uploadAction"
-                :headers="uploadHeaders"
-                accept="image/*"
-                :max="1"
-                :show-file-list="false"
-                @finish="handleUploadFinish"
-              >
-                <n-button v-if="!formData.imagesUrl">上传封面</n-button>
-              </n-upload>
-              <n-image
-                v-if="formData.imagesUrl"
-                :src="formData.imagesUrl"
-                width="100"
-                height="60"
-                object-fit="cover"
-                style="border-radius: 4px"
-              />
-            </n-space>
-          </n-form-item>
-        </n-gi>
-        <n-gi>
-          <n-form-item label="可查看成员">
-            <n-space vertical>
-              <n-button size="small" @click="showUserSelector = true">
-                <template #icon><n-icon :component="PersonAddOutline" aria-hidden="true" /></template>
-                选择成员
-              </n-button>
-              <n-space v-if="selectedUsers.length > 0" size="small">
-                <n-avatar
-                  v-for="user in selectedUsers"
-                  :key="user.id"
-                  :src="user.photo"
-                  :size="24"
-                  round
-                />
-                <span class="user-count">共{{ selectedUsers.length }}人</span>
-              </n-space>
-            </n-space>
-          </n-form-item>
-        </n-gi>
-      </n-grid>
-
-      <n-form-item label="报表描述">
-        <n-input
-          v-model:value="formData.description"
-          type="textarea"
-          placeholder="请输入报表描述"
-          :autosize="{ minRows: 4, maxRows: 8 }"
-        />
-      </n-form-item>
-    </n-form>
-
-    <template #footer>
-      <n-space justify="end">
-        <n-button @click="handleClose">取消</n-button>
-        <n-button type="primary" @click="handleSubmit" :loading="submitting">
-          保存
-        </n-button>
-      </n-space>
-    </template>
-
-    <!-- 人员选择器弹窗 -->
-    <n-modal v-model:show="showUserSelector" preset="card" title="选择成员" style="width: 500px">
-      <n-transfer
-        v-model:value="selectedUserIds"
-        :options="userOptions"
-        source-title="可选成员"
-        target-title="已选成员"
-      />
-      <template #footer>
-        <n-button @click="confirmUserSelection">确定</n-button>
-      </template>
-    </n-modal>
-  </n-modal>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, computed, watch } from 'vue';
-import { NModal, NForm, NFormItem, NInput, NSelect, NUpload, NImage, NSpace, NButton, NIcon, NAvatar, NTransfer, NGrid, NGi, useMessage } from 'naive-ui';
+import { computed, reactive, ref, watch } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NInput,
+  NModal,
+  NSelect,
+  NSpace,
+  NTransfer,
+  NUpload,
+  useMessage
+} from 'naive-ui';
 import type { FormInst, FormRules } from 'naive-ui';
-
-
 import { getToken } from '@/store/modules/auth/shared';
 
 const props = defineProps<{
@@ -132,7 +32,7 @@ const emit = defineEmits<{
 
 const visibleModel = computed({
   get: () => props.visible,
-  set: (val) => emit('update:visible', val)
+  set: val => emit('update:visible', val)
 });
 
 const message = useMessage();
@@ -167,12 +67,8 @@ const userOptions = [
 const selectedUsers = ref<Array<{ id: string; name: string; photo?: string }>>([]);
 
 const rules: FormRules = {
-  ureportName: [
-    { required: true, message: '请输入报表名称', trigger: 'blur' }
-  ],
-  ureportType: [
-    { required: true, message: '请选择报表分类', trigger: 'change' }
-  ]
+  ureportName: [{ required: true, message: '请输入报表名称', trigger: 'blur' }],
+  ureportType: [{ required: true, message: '请选择报表分类', trigger: 'change' }]
 };
 
 const formData = reactive({
@@ -185,31 +81,34 @@ const formData = reactive({
   ureportUse: ''
 });
 
-const isEdit = computed(() => !!props.editData);
+const isEdit = computed(() => Boolean(props.editData));
 
-watch(() => props.visible, (val) => {
-  if (val) {
-    if (props.editData) {
-      Object.assign(formData, props.editData);
-      if (props.editData.userNames) {
-        selectedUsers.value = props.editData.userNames.map((name: string, i: number) => ({
-          id: `user_${i}`,
-          name
-        }));
-        selectedUserIds.value = selectedUsers.value.map(u => u.id);
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      if (props.editData) {
+        Object.assign(formData, props.editData);
+        if (props.editData.userNames) {
+          selectedUsers.value = props.editData.userNames.map((name: string, i: number) => ({
+            id: `user_${i}`,
+            name
+          }));
+          selectedUserIds.value = selectedUsers.value.map(u => u.id);
+        }
+      } else {
+        resetForm();
       }
-    } else {
-      resetForm();
     }
   }
-});
+);
 
-watch(selectedUserIds, (val) => {
+watch(selectedUserIds, val => {
   selectedUsers.value = val.map(id => {
     const option = userOptions.find(opt => opt.value === id);
     return {
       id: id as string,
-      name: option?.label || id as string,
+      name: option?.label || (id as string),
       photo: `https://api.dicebear.com/7.x/avataaars/svg?seed=${id}`
     };
   });
@@ -265,6 +164,102 @@ const handleSubmit = async () => {
   }
 };
 </script>
+
+<template>
+  <NModal
+    v-model:show="visibleModel"
+    preset="card"
+    :title="isEdit ? '编辑报表' : '新建报表'"
+    style="width: 700px"
+    :mask-closable="false"
+  >
+    <NForm ref="formRef" :model="formData" :rules="rules" label-placement="left" label-width="100">
+      <NGrid :cols="2" :x-gap="24">
+        <NGi>
+          <NFormItem label="报表名称" path="ureportName">
+            <NInput v-model:value="formData.ureportName" placeholder="请输入报表名称" />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="报表分类" path="ureportType">
+            <NSelect v-model:value="formData.ureportType" :options="reportTypeOptions" placeholder="请选择报表分类" />
+          </NFormItem>
+        </NGi>
+      </NGrid>
+
+      <NGrid :cols="2" :x-gap="24">
+        <NGi>
+          <NFormItem label="封面图片">
+            <NSpace vertical>
+              <NUpload
+                ref="uploadRef"
+                :action="uploadAction"
+                :headers="uploadHeaders"
+                accept="image/*"
+                :max="1"
+                :show-file-list="false"
+                @finish="handleUploadFinish"
+              >
+                <NButton v-if="!formData.imagesUrl">上传封面</NButton>
+              </NUpload>
+              <NImage
+                v-if="formData.imagesUrl"
+                :src="formData.imagesUrl"
+                width="100"
+                height="60"
+                object-fit="cover"
+                style="border-radius: 4px"
+              />
+            </NSpace>
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="可查看成员">
+            <NSpace vertical>
+              <NButton size="small" @click="showUserSelector = true">
+                <template #icon><NIcon :component="PersonAddOutline" aria-hidden="true" /></template>
+                选择成员
+              </NButton>
+              <NSpace v-if="selectedUsers.length > 0" size="small">
+                <NAvatar v-for="user in selectedUsers" :key="user.id" :src="user.photo" :size="24" round />
+                <span class="user-count">共{{ selectedUsers.length }}人</span>
+              </NSpace>
+            </NSpace>
+          </NFormItem>
+        </NGi>
+      </NGrid>
+
+      <NFormItem label="报表描述">
+        <NInput
+          v-model:value="formData.description"
+          type="textarea"
+          placeholder="请输入报表描述"
+          :autosize="{ minRows: 4, maxRows: 8 }"
+        />
+      </NFormItem>
+    </NForm>
+
+    <template #footer>
+      <NSpace justify="end">
+        <NButton @click="handleClose">取消</NButton>
+        <NButton type="primary" :loading="submitting" @click="handleSubmit">保存</NButton>
+      </NSpace>
+    </template>
+
+    <!-- 人员选择器弹窗 -->
+    <NModal v-model:show="showUserSelector" preset="card" title="选择成员" style="width: 500px">
+      <NTransfer
+        v-model:value="selectedUserIds"
+        :options="userOptions"
+        source-title="可选成员"
+        target-title="已选成员"
+      />
+      <template #footer>
+        <NButton @click="confirmUserSelection">确定</NButton>
+      </template>
+    </NModal>
+  </NModal>
+</template>
 
 <style scoped>
 .user-count {

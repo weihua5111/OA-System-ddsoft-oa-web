@@ -2,8 +2,8 @@
  * 流程待办面板测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock naive-ui 组件
 vi.mock('naive-ui', () => ({
@@ -90,7 +90,7 @@ describe('流程待办面板 - 数据加载测试', () => {
       earlyWarning: 1,
       timeout: 1
     });
-    
+
     expect(daiBan.value.dangQian).toBe(5);
     expect(daiBan.value.normal).toBe(3);
   });
@@ -104,7 +104,7 @@ describe('流程待办面板 - 数据加载测试', () => {
       yiBan: 8,
       yiBanEfficiency: 75
     });
-    
+
     expect(yiBan.value.progress).toBe(3);
     expect(yiBan.value.done).toBe(5);
   });
@@ -116,7 +116,7 @@ describe('流程待办面板 - 数据加载测试', () => {
       progress: 1,
       done: 2
     });
-    
+
     expect(daiYue.value.dangQian).toBe(3);
     expect(daiYue.value.monthAdd).toBe(1);
   });
@@ -126,7 +126,7 @@ describe('流程待办面板 - 状态管理测试', () => {
   it('应正确管理加载状态', () => {
     const loading = ref(false);
     expect(loading.value).toBe(false);
-    
+
     loading.value = true;
     expect(loading.value).toBe(true);
   });
@@ -141,10 +141,10 @@ describe('流程待办面板 - 计算属性测试', () => {
       earlyWarning: 1,
       timeout: 1
     });
-    
+
     const daiBanTrend = computed(() => daiBan.value.monthAdd > 0);
     expect(daiBanTrend.value).toBe(true);
-    
+
     daiBan.value.monthAdd = -1;
     expect(daiBanTrend.value).toBe(false);
   });
@@ -153,10 +153,10 @@ describe('流程待办面板 - 计算属性测试', () => {
     const yiBan = ref({
       yiBanEfficiency: 75
     });
-    
+
     const yiBanTrend = computed(() => yiBan.value.yiBanEfficiency && yiBan.value.yiBanEfficiency > 0);
     expect(yiBanTrend.value).toBe(true);
-    
+
     yiBan.value.yiBanEfficiency = 0;
     expect(yiBanTrend.value).toBe(false);
   });
@@ -165,7 +165,7 @@ describe('流程待办面板 - 计算属性测试', () => {
     const daiYue = ref({
       monthAdd: 1
     });
-    
+
     const daiYueTrend = computed(() => daiYue.value.monthAdd > 0);
     expect(daiYueTrend.value).toBe(true);
   });
@@ -177,12 +177,12 @@ describe('流程待办面板 - 方法测试', () => {
     const yiBan = ref({ yiBan: 0 });
     const daiYue = ref({ dangQian: 0 });
     const loading = ref(false);
-    
+
     const loadFlowData = async () => {
       loading.value = true;
       try {
         await new Promise(resolve => setTimeout(resolve, 500));
-        
+
         daiBan.value = {
           dangQian: 12,
           monthAdd: 5,
@@ -190,7 +190,7 @@ describe('流程待办面板 - 方法测试', () => {
           earlyWarning: 3,
           timeout: 1
         };
-        
+
         yiBan.value = {
           dangQian: 25,
           monthAdd: 8,
@@ -199,7 +199,7 @@ describe('流程待办面板 - 方法测试', () => {
           yiBan: 25,
           yiBanEfficiency: 82
         };
-        
+
         daiYue.value = {
           dangQian: 7,
           monthAdd: 2,
@@ -210,9 +210,9 @@ describe('流程待办面板 - 方法测试', () => {
         loading.value = false;
       }
     };
-    
+
     await loadFlowData();
-    
+
     expect(daiBan.value.dangQian).toBe(12);
     expect(yiBan.value.yiBan).toBe(25);
     expect(loading.value).toBe(false);
@@ -224,11 +224,11 @@ describe('流程待办面板 - 方法测试', () => {
       2: '/workflow/done',
       4: '/workflow/reading'
     };
-    
+
     const goToBusiness = (key: number) => {
       return routes[key] || '/workflow/todo';
     };
-    
+
     expect(goToBusiness(1)).toBe('/workflow/todo');
     expect(goToBusiness(2)).toBe('/workflow/done');
     expect(goToBusiness(4)).toBe('/workflow/reading');
@@ -238,12 +238,12 @@ describe('流程待办面板 - 方法测试', () => {
   it('应正确处理刷新事件', () => {
     const loading = ref(false);
     const emit = vi.fn();
-    
+
     const handleRefresh = () => {
       loading.value = true;
       emit('refresh');
     };
-    
+
     handleRefresh();
     expect(loading.value).toBe(true);
     expect(emit).toHaveBeenCalledWith('refresh');
@@ -259,7 +259,7 @@ describe('流程待办面板 - 卡片数据测试', () => {
       earlyWarning: 1,
       timeout: 1
     });
-    
+
     const getDaiBanCard = () => ({
       title: '待办工作',
       value: daiBan.value.dangQian,
@@ -270,7 +270,7 @@ describe('流程待办面板 - 卡片数据测试', () => {
         timeout: daiBan.value.timeout
       }
     });
-    
+
     const card = getDaiBanCard();
     expect(card.title).toBe('待办工作');
     expect(card.value).toBe(5);
@@ -284,7 +284,7 @@ describe('流程待办面板 - 卡片数据测试', () => {
       done: 5,
       yiBanEfficiency: 75
     });
-    
+
     const getYiBanCard = () => ({
       title: '在办工作',
       value: yiBan.value.yiBan,
@@ -294,7 +294,7 @@ describe('流程待办面板 - 卡片数据测试', () => {
         done: yiBan.value.done
       }
     });
-    
+
     const card = getYiBanCard();
     expect(card.title).toBe('在办工作');
     expect(card.efficiency).toBe(75);
@@ -307,7 +307,7 @@ describe('流程待办面板 - 卡片数据测试', () => {
       progress: 1,
       done: 2
     });
-    
+
     const getDaiYueCard = () => ({
       title: '待阅工作',
       value: daiYue.value.dangQian,
@@ -316,7 +316,7 @@ describe('流程待办面板 - 卡片数据测试', () => {
         done: daiYue.value.done
       }
     });
-    
+
     const card = getDaiYueCard();
     expect(card.title).toBe('待阅工作');
     expect(card.value).toBe(3);
@@ -328,11 +328,9 @@ describe('流程待办面板 - 饼图数据测试', () => {
     const daiBan = ref({ dangQian: 5 });
     const daiYue = ref({ dangQian: 3 });
     const yiBan = ref({ yiBan: 8 });
-    
-    const total = computed(() => 
-      daiBan.value.dangQian + daiYue.value.dangQian + yiBan.value.yiBan
-    );
-    
+
+    const total = computed(() => daiBan.value.dangQian + daiYue.value.dangQian + yiBan.value.yiBan);
+
     expect(total.value).toBe(16);
   });
 
@@ -340,14 +338,14 @@ describe('流程待办面板 - 饼图数据测试', () => {
     const daiBan = ref({ dangQian: 5 });
     const daiYue = ref({ dangQian: 3 });
     const yiBan = ref({ yiBan: 8 });
-    
+
     const total = daiBan.value.dangQian + daiYue.value.dangQian + yiBan.value.yiBan;
     const circumference = 2 * Math.PI * 30;
-    
+
     const getDasharray = (value: number) => {
       return `${(value / total) * circumference} ${circumference}`;
     };
-    
+
     expect(getDasharray(5)).toContain(`${circumference}`);
     expect(getDasharray(8)).toBeGreaterThan(getDasharray(5));
   });
@@ -377,14 +375,14 @@ describe('流程待办面板 - 进度计算测试', () => {
   it('应正确计算效率百分比', () => {
     const yiBanEfficiency = 75;
     const percentage = yiBanEfficiency || 0;
-    
+
     expect(percentage).toBe(75);
   });
 
   it('应正确处理零效率', () => {
     const yiBanEfficiency = null;
     const percentage = yiBanEfficiency || 0;
-    
+
     expect(percentage).toBe(0);
   });
 
@@ -392,7 +390,7 @@ describe('流程待办面板 - 进度计算测试', () => {
     const progress = 3;
     const done = 5;
     const total = progress + done;
-    
+
     const progressRate = Math.round((progress / total) * 100);
     expect(progressRate).toBe(38);
   });

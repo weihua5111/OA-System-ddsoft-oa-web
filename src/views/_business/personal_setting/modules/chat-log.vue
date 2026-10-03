@@ -1,27 +1,7 @@
-<template>
-  <n-modal
-    v-model:show="showVisible"
-    preset="card"
-    title="日志"
-    :style="{ width: '1000px' }"
-    :mask-closable="false"
-  >
-    <n-data-table
-      :columns="columns"
-      :data="tableData"
-      :pagination="pagination"
-      remote
-      :bordered="true"
-    />
-  </n-modal>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive } from 'vue';
-import { NModal, NDataTable } from 'naive-ui';
+import { reactive, ref } from 'vue';
+import { NDataTable, NModal } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import { fetchGetReplyLog } from '@/service/api/system/personal-setting';
 
 defineOptions({ name: 'ChatLog' });
@@ -40,7 +20,7 @@ const showVisible = ref(false);
 const qparams = reactive({
   pageNo: 1,
   pageSize: 20,
-  imAutoReplyExpandSettingId: undefined as number | undefined,
+  imAutoReplyExpandSettingId: undefined as number | undefined
 });
 
 // 对齐j前端：分页配置结构
@@ -62,7 +42,7 @@ const pagination = reactive({
     qparams.pageSize = pageSize;
     qparams.pageNo = 1;
     loadTableData();
-  },
+  }
 });
 
 // 对齐j前端：表格列结构
@@ -84,13 +64,13 @@ const columns: DataTableColumns<LogItem> = [
   },
   {
     title: '响应内容',
-    dataIndex: 'content',
+    dataIndex: 'content'
   },
   {
     title: '选择内容',
     dataIndex: 'selectedUrl',
     width: 200
-  },
+  }
 ];
 
 const tableData = ref<LogItem[]>([]);
@@ -135,6 +115,12 @@ function handleCancel() {
 
 // 暴露方法给父组件调用
 defineExpose({
-  showModal,
+  showModal
 });
 </script>
+
+<template>
+  <NModal v-model:show="showVisible" preset="card" title="日志" :style="{ width: '1000px' }" :mask-closable="false">
+    <NDataTable :columns="columns" :data="tableData" :pagination="pagination" remote :bordered="true" />
+  </NModal>
+</template>

@@ -2,9 +2,10 @@
  * 工资管理列表页测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { ref, nextTick, computed } from 'vue';
+import { computed, nextTick, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/modules/personnel', () => ({
   fetchWageList: vi.fn().mockResolvedValue([
@@ -120,9 +121,20 @@ describe('工资管理列表页 - 页面加载', () => {
         loadData();
 
         return {
-          loading, data, selectedKeys, searchForm, statusOptions, pagination, columns,
-          handleAdd, handleImport, handleExport, handleBatchPublish, handleBatchDelete,
-          handleSearch, handleReset
+          loading,
+          data,
+          selectedKeys,
+          searchForm,
+          statusOptions,
+          pagination,
+          columns,
+          handleAdd,
+          handleImport,
+          handleExport,
+          handleBatchPublish,
+          handleBatchDelete,
+          handleSearch,
+          handleReset
         };
       }
     });
@@ -193,9 +205,7 @@ describe('工资管理列表页 - 数据加载', () => {
   });
 
   it('工资列表数据格式正确', () => {
-    const wages = ref([
-      { id: '1', employeeName: '张三', netSalary: 16500, status: 'published' }
-    ]);
+    const wages = ref([{ id: '1', employeeName: '张三', netSalary: 16500, status: 'published' }]);
     expect(wages.value[0].id).toBeDefined();
     expect(wages.value[0].employeeName).toBe('张三');
   });
@@ -252,7 +262,7 @@ describe('工资管理列表页 - 数据加载', () => {
 
   it('月份格式化正确', () => {
     const month = '2024-01';
-    const formatted = month.replace('-', '年') + '月';
+    const formatted = `${month.replace('-', '年')}月`;
     expect(formatted).toBe('2024年01月');
   });
 
@@ -261,8 +271,8 @@ describe('工资管理列表页 - 数据加载', () => {
       pending: '待发放',
       published: '已发放'
     };
-    expect(statusMap['pending']).toBe('待发放');
-    expect(statusMap['published']).toBe('已发放');
+    expect(statusMap.pending).toBe('待发放');
+    expect(statusMap.published).toBe('已发放');
   });
 
   it('批量删除接口调用正确', async () => {
@@ -370,7 +380,9 @@ describe('工资管理列表页 - 组件交互', () => {
       setup() {
         return {
           selectedAll,
-          selectAll: () => { selectedAll.value = !selectedAll.value; }
+          selectAll: () => {
+            selectedAll.value = !selectedAll.value;
+          }
         };
       }
     });
@@ -405,7 +417,9 @@ describe('工资管理列表页 - 组件交互', () => {
       `,
       setup() {
         const show = ref(true);
-        const confirm = () => { confirmed.value = true; };
+        const confirm = () => {
+          confirmed.value = true;
+        };
         return { show, confirm, confirmed };
       }
     });
@@ -696,7 +710,10 @@ describe('工资管理列表页 - 错误处理', () => {
       setup() {
         return {
           hasError,
-          refresh: () => { refreshCount.value++; hasError.value = false; }
+          refresh: () => {
+            refreshCount.value++;
+            hasError.value = false;
+          }
         };
       }
     });
@@ -716,7 +733,9 @@ describe('工资管理列表页 - 错误处理', () => {
       setup() {
         return {
           showError,
-          close: () => { showError.value = false; }
+          close: () => {
+            showError.value = false;
+          }
         };
       }
     });

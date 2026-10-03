@@ -1,16 +1,25 @@
-﻿<script setup lang="ts">
-import { ref, reactive, onMounted, h } from 'vue';
-import { NSpace, NButton, NInput, NCard, NDataTable, NTag, NModal, NForm, NFormItem, NImage, NSwitch, NInputNumber, NSpin, useMessage, NPopconfirm } from 'naive-ui';
-import type { ColumnsType } from 'naive-ui';
-
-
-import type { PortalAtlas, AtlasSaveParams } from '@/types/api/atlas';
+<script setup lang="ts">
+import { h, onMounted, reactive, ref } from 'vue';
 import {
-  fetchAtlasList,
-  createAtlas,
-  updateAtlas,
-  deleteAtlas
-} from '@/service/api/atlas';
+  NButton,
+  NCard,
+  NDataTable,
+  NForm,
+  NFormItem,
+  NImage,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { ColumnsType } from 'naive-ui';
+import { createAtlas, deleteAtlas, fetchAtlasList, updateAtlas } from '@/service/api/atlas';
+import type { AtlasSaveParams, PortalAtlas } from '@/types/api/atlas';
 
 const message = useMessage();
 
@@ -138,7 +147,7 @@ const columns: ColumnsType<PortalAtlas> = [
     title: '封面图片',
     key: 'pictureUrl',
     width: 120,
-    render: (row) => {
+    render: row => {
       if (row.pictureUrl) {
         return h(NImage, {
           src: row.pictureUrl,
@@ -154,16 +163,20 @@ const columns: ColumnsType<PortalAtlas> = [
     title: '排序',
     key: 'sortNo',
     width: 80,
-    render: (row) => row.sortNo ?? 0
+    render: row => row.sortNo ?? 0
   },
   {
     title: '状态',
     key: 'status',
     width: 100,
-    render: (row) => {
-      return h(NTag, {
-        type: row.status === '1' ? 'success' : 'default'
-      }, { default: () => row.status === '1' ? '启用' : '禁用' });
+    render: row => {
+      return h(
+        NTag,
+        {
+          type: row.status === '1' ? 'success' : 'default'
+        },
+        { default: () => (row.status === '1' ? '启用' : '禁用') }
+      );
     }
   },
   {
@@ -176,18 +189,26 @@ const columns: ColumnsType<PortalAtlas> = [
     key: 'actions',
     width: 180,
     fixed: 'right',
-    render: (row) => {
-      return h(NSpace, { size: 4 }, {
-        default: () => [
-          h(NButton, { size: 'small', type: 'primary', onClick: () => handleEdit(row) }, { default: () => '编辑' }),
-          h(NPopconfirm, {
-            onPositiveClick: () => handleDelete(row)
-          }, {
-            trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => '删除' }),
-            default: () => '确定删除此图集？'
-          })
-        ]
-      });
+    render: row => {
+      return h(
+        NSpace,
+        { size: 4 },
+        {
+          default: () => [
+            h(NButton, { size: 'small', type: 'primary', onClick: () => handleEdit(row) }, { default: () => '编辑' }),
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => handleDelete(row)
+              },
+              {
+                trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => '删除' }),
+                default: () => '确定删除此图集？'
+              }
+            )
+          ]
+        }
+      );
     }
   }
 ];
@@ -199,11 +220,7 @@ const columns: ColumnsType<PortalAtlas> = [
       <NSpace vertical :size="16">
         <NSpace align="center" justify="space-between">
           <NSpace>
-            <NInput
-              placeholder="搜索图集名称..."
-              clearable
-              style="width: 200px"
-            >
+            <NInput placeholder="搜索图集名称..." clearable style="width: 200px">
               <template #prefix>
                 <i class="i-carbon-search" />
               </template>
@@ -221,12 +238,7 @@ const columns: ColumnsType<PortalAtlas> = [
 
     <NCard :bordered="false">
       <NSpin :show="loading">
-        <NDataTable
-          :columns="columns"
-          :data="atlasList"
-          :row-key="(row: PortalAtlas) => row.id"
-          :scroll-x="1000"
-        />
+        <NDataTable :columns="columns" :data="atlasList" :row-key="(row: PortalAtlas) => row.id" :scroll-x="1000" />
         <NEmpty v-if="atlasList.length === 0 && !loading" description="暂无图集数据" style="margin-top: 60px" />
       </NSpin>
     </NCard>
@@ -241,19 +253,11 @@ const columns: ColumnsType<PortalAtlas> = [
       <NSpin :show="modalLoading">
         <NForm label-placement="left" label-width="100">
           <NFormItem label="图集名称" required>
-            <NInput
-              v-model:value="formData.atlasName"
-              placeholder="请输入图集名称"
-            />
+            <NInput v-model:value="formData.atlasName" placeholder="请输入图集名称" />
           </NFormItem>
 
           <NFormItem label="图集描述">
-            <NInput
-              v-model:value="formData.atlasDesc"
-              type="textarea"
-              :rows="3"
-              placeholder="请输入图集描述（可选）"
-            />
+            <NInput v-model:value="formData.atlasDesc" type="textarea" :rows="3" placeholder="请输入图集描述（可选）" />
           </NFormItem>
 
           <NFormItem label="封面图片">
@@ -266,28 +270,16 @@ const columns: ColumnsType<PortalAtlas> = [
                 object-fit="cover"
                 style="border-radius: 8px; border: 1px solid #d9d9d9"
               />
-              <NInput
-                v-model:value="formData.pictureUrl"
-                placeholder="请输入图集URL"
-              />
+              <NInput v-model:value="formData.pictureUrl" placeholder="请输入图集URL" />
             </NSpace>
           </NFormItem>
 
           <NFormItem label="排序值">
-            <NInputNumber
-              v-model:value="formData.sortNo"
-              :min="0"
-              :max="9999"
-              style="width: 200px"
-            />
+            <NInputNumber v-model:value="formData.sortNo" :min="0" :max="9999" style="width: 200px" />
           </NFormItem>
 
           <NFormItem label="状态">
-            <NSwitch
-              v-model:value="formData.status"
-              checked-value="1"
-              unchecked-value="0"
-            />
+            <NSwitch v-model:value="formData.status" checked-value="1" unchecked-value="0" />
             <span style="margin-left: 8px">
               {{ formData.status === '1' ? '启用' : '禁用' }}
             </span>
@@ -298,9 +290,7 @@ const columns: ColumnsType<PortalAtlas> = [
       <template #footer>
         <NSpace justify="end">
           <NButton @click="handleModalClose">取消</NButton>
-          <NButton type="primary" :loading="modalLoading" @click="handleSave">
-            保存
-          </NButton>
+          <NButton type="primary" :loading="modalLoading" @click="handleSave">保存</NButton>
         </NSpace>
       </template>
     </NModal>

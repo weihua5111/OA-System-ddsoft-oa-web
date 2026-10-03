@@ -3,11 +3,7 @@
  * @author chenweihua
  * @date 2026-04-23
  */
-import type {
-  CrmPayment,
-  CrmPaymentQuery,
-  CrmPaymentStatistics
-} from './types';
+import type { CrmPayment, CrmPaymentQuery, CrmPaymentStatistics } from './types';
 
 // 模拟供应商数据
 const mockSuppliers = [
@@ -40,9 +36,16 @@ function generatePayment(index: number): CrmPayment {
   const amount = Math.floor(Math.random() * 300000) + 5000;
 
   const dates = [
-    '2026-04-20', '2026-04-18', '2026-04-15', '2026-04-12',
-    '2026-04-10', '2026-04-08', '2026-04-05', '2026-04-03',
-    '2026-03-28', '2026-03-25'
+    '2026-04-20',
+    '2026-04-18',
+    '2026-04-15',
+    '2026-04-12',
+    '2026-04-10',
+    '2026-04-08',
+    '2026-04-05',
+    '2026-04-03',
+    '2026-03-28',
+    '2026-03-25'
   ];
 
   return {
@@ -77,10 +80,11 @@ export function getMockPaymentList(params: CrmPaymentQuery): { rows: CrmPayment[
 
   if (params.keyword) {
     const kw = params.keyword.toLowerCase();
-    filtered = filtered.filter(item =>
-      item.paymentNo.toLowerCase().includes(kw) ||
-      item.supplierName.toLowerCase().includes(kw) ||
-      item.contractNo.toLowerCase().includes(kw)
+    filtered = filtered.filter(
+      item =>
+        item.paymentNo.toLowerCase().includes(kw) ||
+        item.supplierName.toLowerCase().includes(kw) ||
+        item.contractNo.toLowerCase().includes(kw)
     );
   }
 
@@ -114,7 +118,7 @@ export function getMockPaymentList(params: CrmPaymentQuery): { rows: CrmPayment[
 
 // 获取付款详情
 export function getMockPaymentDetail(id: string): CrmPayment | null {
-  const index = parseInt(id.replace('pay_', '')) - 1;
+  const index = Number.parseInt(id.replace('pay_', '')) - 1;
   if (isNaN(index) || index < 0) return null;
   return generatePayment(index);
 }

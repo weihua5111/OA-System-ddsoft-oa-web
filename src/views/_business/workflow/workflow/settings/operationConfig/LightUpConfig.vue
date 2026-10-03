@@ -1,12 +1,22 @@
-/**
- * LightUpConfig - 亮灯预警配置主组件
- * @description 工作流亮灯预警配置入口
- */
+/** * LightUpConfig - 亮灯预警配置主组件 * @description 工作流亮灯预警配置入口 */
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { NDrawer, useMessage } from 'naive-ui';
-
 import LightUpItem from './components/LightUpItem.vue';
+
+const props = defineProps<{
+  /** 步骤列表 */
+  stepList: Array<{ key: string; label: string }>;
+  /** 所有流程节点数据 */
+  allFlowNodeData: Record<string, FlowNodeData>;
+  /** 亮灯预警列表 */
+  lightUpList: LightUpItemConfig[];
+}>();
+
+const emit = defineEmits<{
+  (e: 'update:lightUpList', value: LightUpItemConfig[]): void;
+  (e: 'close'): void;
+}>();
 
 defineOptions({ name: 'LightUpConfig' });
 
@@ -51,20 +61,6 @@ export interface LightUpItemConfig {
 interface FlowNodeData {
   [key: string]: unknown;
 }
-
-const props = defineProps<{
-  /** 步骤列表 */
-  stepList: Array<{ key: string; label: string }>;
-  /** 所有流程节点数据 */
-  allFlowNodeData: Record<string, FlowNodeData>;
-  /** 亮灯预警列表 */
-  lightUpList: LightUpItemConfig[];
-}>();
-
-const emit = defineEmits<{
-  (e: 'update:lightUpList', value: LightUpItemConfig[]): void;
-  (e: 'close'): void;
-}>();
 
 const message = useMessage();
 
@@ -189,13 +185,7 @@ watch(
 </script>
 
 <template>
-  <NDrawer
-    v-model:show="drawerVisible"
-    :width="600"
-    placement="right"
-    title="亮灯预警"
-    @update:show="handleClose"
-  >
+  <NDrawer v-model:show="drawerVisible" :width="600" placement="right" title="亮灯预警" @update:show="handleClose">
     <div class="lightup-container">
       <LightUpItem
         v-for="(item, index) in lightWarningList"
@@ -205,7 +195,7 @@ watch(
         :total="lightWarningList.length"
         :step-list="stepList"
         :all-flow-node-data="allFlowNodeData"
-        @update:item="(newItem) => updateLightUpItem(index, newItem)"
+        @update:item="newItem => updateLightUpItem(index, newItem)"
         @delete="deleteLightUp"
         @add="addLightUp"
         @show-config="showConfigModal"

@@ -1,15 +1,7 @@
-﻿/**
- * 菜单面板组件
- * 用于结合展示菜单样式预览
- * 参考前端 /menuAdmin/components/menuPanel.vue 实现
- */
+/** * 菜单面板组件 * 用于结合展示菜单样式预览 * 参考前端 /menuAdmin/components/menuPanel.vue 实现 */
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
 import MenuStyle from './menuStyle.vue';
-
-defineOptions({
-  name: 'MenuPanel'
-});
 
 const props = defineProps<{
   /** 菜单数据 */
@@ -23,6 +15,10 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'checkMenuClick', data: any): void;
 }>();
+
+defineOptions({
+  name: 'MenuPanel'
+});
 
 // 处理菜单点击
 function handleMenuClick(data: any) {

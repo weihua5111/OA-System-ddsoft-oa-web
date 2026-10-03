@@ -1,12 +1,35 @@
-﻿<script setup lang="ts">
-import { shallowRef, shallowReactive, ref, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NSelect, NSwitch, NButton, NSpace, NSpin, NAlert, NDataTable, NTag, NPopconfirm, NInputNumber, NImage, NModal, NUpload, useMessage, NBadge, NEmpty, NSkeleton, NDivider } from 'naive-ui';
+<script setup lang="ts">
+import { onMounted, ref, shallowReactive, shallowRef } from 'vue';
+import {
+  NAlert,
+  NBadge,
+  NButton,
+  NCard,
+  NDataTable,
+  NDivider,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NImage,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSkeleton,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTag,
+  NUpload,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns, UploadFileInfo } from 'naive-ui';
-
-
-import { $t } from '@/locales';
 import { request } from '@/service/request';
 import { uploadFile } from '@/service/api/system/personal-setting';
+import { $t } from '@/locales';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 
 defineOptions({
@@ -88,7 +111,7 @@ const columns: DataTableColumns<QuicklyApp> = [
     key: 'iconPreview',
     align: 'center',
     width: 80,
-    render: (row) =>
+    render: row =>
       row.iconPreview
         ? h(NImage, { src: row.iconPreview, width: 32, height: 32, previewDisabled: true })
         : h('span', null, '-')
@@ -99,7 +122,7 @@ const columns: DataTableColumns<QuicklyApp> = [
     key: 'type',
     align: 'center',
     width: 100,
-    render: (row) =>
+    render: row =>
       h(
         NTag,
         { type: row.type === 'carousel' ? 'info' : 'success', size: 'small' },
@@ -111,17 +134,21 @@ const columns: DataTableColumns<QuicklyApp> = [
     key: 'searchSwitch',
     align: 'center',
     width: 100,
-    render: (row) => h(NSwitch, { value: row.searchSwitch, disabled: true })
+    render: row => h(NSwitch, { value: row.searchSwitch, disabled: true })
   },
   {
     title: () => $t('page.personalSetting.quicklyApp.permission'),
     key: 'permissionType',
     align: 'center',
     width: 100,
-    render: (row) =>
-      h(NTag, { type: row.permissionType === 'custom' ? 'warning' : 'default', size: 'small' }, {
-        default: () => (row.permissionType === 'custom' ? '自定义' : '全部用户')
-      })
+    render: row =>
+      h(
+        NTag,
+        { type: row.permissionType === 'custom' ? 'warning' : 'default', size: 'small' },
+        {
+          default: () => (row.permissionType === 'custom' ? '自定义' : '全部用户')
+        }
+      )
   },
   { title: () => $t('page.personalSetting.quicklyApp.sort'), key: 'sort', align: 'center', width: 80 },
   {
@@ -129,30 +156,21 @@ const columns: DataTableColumns<QuicklyApp> = [
     key: 'actions',
     align: 'center',
     width: 180,
-    render: (row) =>
+    render: row =>
       h(NSpace, { size: 'small' }, () => [
         h(
           NButton,
           { size: 'small', type: 'primary', onClick: () => openEditModal(row) },
           { default: () => $t('common.edit') }
         ),
-        h(
-          NButton,
-          { size: 'small', type: 'info', onClick: () => copyUrl(row) },
-          { default: () => '复制URL' }
-        ),
+        h(NButton, { size: 'small', type: 'info', onClick: () => copyUrl(row) }, { default: () => '复制URL' }),
         h(
           NPopconfirm,
           {
             onPositiveClick: () => handleDelete(row)
           },
           {
-            trigger: () =>
-              h(
-                NButton,
-                { size: 'small', type: 'error' },
-                { default: () => $t('common.delete') }
-              ),
+            trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
             default: () => $t('common.confirmDelete')
           }
         )
@@ -246,15 +264,18 @@ async function handleSave() {
       enabled: currentEditItem.status !== '0' ? '1' : '0',
       isShow: currentEditItem.status !== '0' ? 1 : 0,
       // 自定义权限时，将所选用户/部门/角色以 JSON 数组形式提交
-      userIds: currentEditItem.permissionType === 'custom'
-        ? JSON.stringify((currentEditItem.permissionUserList || []).map((u: PermissionUser) => u.userId))
-        : '',
-      deptIds: currentEditItem.permissionType === 'custom'
-        ? JSON.stringify((currentEditItem.permissionDeptList || []).map((d: PermissionDept) => d.deptId))
-        : '',
-      roleIds: currentEditItem.permissionType === 'custom'
-        ? JSON.stringify((currentEditItem.permissionRoleList || []).map((r: PermissionRole) => r.roleId))
-        : ''
+      userIds:
+        currentEditItem.permissionType === 'custom'
+          ? JSON.stringify((currentEditItem.permissionUserList || []).map((u: PermissionUser) => u.userId))
+          : '',
+      deptIds:
+        currentEditItem.permissionType === 'custom'
+          ? JSON.stringify((currentEditItem.permissionDeptList || []).map((d: PermissionDept) => d.deptId))
+          : '',
+      roleIds:
+        currentEditItem.permissionType === 'custom'
+          ? JSON.stringify((currentEditItem.permissionRoleList || []).map((r: PermissionRole) => r.roleId))
+          : ''
     };
 
     await request({ url: '/fe/business/market-app/quick', method: 'post', data: submitData });
@@ -305,9 +326,8 @@ function handleIconUpload(options: { file: UploadFileInfo; fileList: UploadFileI
     uploadFile(file.file as File, 'home')
       .then((res: unknown) => {
         // 兼容数组或 {data:[...]} 两种返回形态，取出第一条上传结果
-        const uploaded = (Array.isArray(res) ? res[0] : (res as { data?: unknown })?.data?.[0] ?? res) as
-          | { fileHref?: string; filePath?: string; url?: string }
-          | undefined;
+        const uploaded = (Array.isArray(res) ? res[0] : ((res as { data?: unknown })?.data?.[0] ?? res)) as
+          { fileHref?: string; filePath?: string; url?: string } | undefined;
         const href = uploaded?.fileHref || uploaded?.filePath || uploaded?.url || '';
         if (href) {
           currentEditItem.icon = href.startsWith('/') ? href : `/${href}`;
@@ -340,7 +360,7 @@ function openUserSelector(type: 'user' | 'dept' | 'role') {
 function handleUserSelect(users: PermissionUser[] | PermissionDept[] | PermissionRole[]) {
   if (userSelectorType.value === 'user') {
     currentEditItem.permissionUserList = users as PermissionUser[];
-    currentEditItem.permissionUserNames = (users as PermissionUser[]).map((u) => u.nickName || u.userName).join(',');
+    currentEditItem.permissionUserNames = (users as PermissionUser[]).map(u => u.nickName || u.userName).join(',');
   }
   // Note: 'dept' and 'role' types are handled by other selectors
 }
@@ -395,16 +415,12 @@ onMounted(() => {
         <NGrid :cols="2" :x-gap="16" :y-gap="12">
           <NGi>
             <NFormItem :label="$t('page.personalSetting.quicklyApp.name')" required>
-              <NInput v-model:value="currentEditItem.name" :placeholder="'请输入名称'" />
+              <NInput v-model:value="currentEditItem.name" placeholder="请输入名称" />
             </NFormItem>
           </NGi>
           <NGi>
             <NFormItem :label="$t('page.personalSetting.quicklyApp.type')">
-              <NSelect
-                v-model:value="currentEditItem.type"
-                :options="typeOptions"
-                :placeholder="'请选择类型'"
-              />
+              <NSelect v-model:value="currentEditItem.type" :options="typeOptions" placeholder="请选择类型" />
             </NFormItem>
           </NGi>
           <NGi>
@@ -414,12 +430,7 @@ onMounted(() => {
           </NGi>
           <NGi>
             <NFormItem :label="$t('page.personalSetting.quicklyApp.sort')">
-              <NInputNumber
-                v-model:value="currentEditItem.sort"
-                :min="1"
-                :max="999"
-                class="w-full"
-              />
+              <NInputNumber v-model:value="currentEditItem.sort" :min="1" :max="999" class="w-full" />
             </NFormItem>
           </NGi>
         </NGrid>
@@ -437,12 +448,7 @@ onMounted(() => {
                   height="80"
                   preview-disabled
                 />
-                <NUpload
-                  :max="1"
-                  :show-file-list="false"
-                  accept="image/*"
-                  @change="handleIconUpload"
-                >
+                <NUpload :max="1" :show-file-list="false" accept="image/*" @change="handleIconUpload">
                   <NButton size="small">
                     <span class="i-ant-design-upload-outlined" />
                     {{ $t('common.upload') }}
@@ -453,10 +459,7 @@ onMounted(() => {
           </NGi>
           <NGi>
             <NFormItem :label="$t('page.personalSetting.quicklyApp.url')">
-              <NInput
-                v-model:value="currentEditItem.url"
-                :placeholder="'请输入链接地址'"
-              />
+              <NInput v-model:value="currentEditItem.url" placeholder="请输入链接地址" />
             </NFormItem>
           </NGi>
         </NGrid>
@@ -464,11 +467,7 @@ onMounted(() => {
         <NDivider>{{ $t('page.personalSetting.quicklyApp.permission') }}</NDivider>
 
         <NFormItem :label="$t('page.personalSetting.quicklyApp.permissionType')">
-          <NSelect
-            v-model:value="currentEditItem.permissionType"
-            :options="permissionTypeOptions"
-            class="w-200px"
-          />
+          <NSelect v-model:value="currentEditItem.permissionType" :options="permissionTypeOptions" class="w-200px" />
         </NFormItem>
 
         <template v-if="currentEditItem.permissionType === 'custom'">
@@ -539,11 +538,7 @@ onMounted(() => {
     </NModal>
 
     <!-- 用户选择弹窗 -->
-    <UserSelector
-      ref="userSelectorRef"
-      :limit="0"
-      @confirm="handleUserSelect"
-    />
+    <UserSelector ref="userSelectorRef" :limit="0" @confirm="handleUserSelect" />
   </NSpin>
 </template>
 

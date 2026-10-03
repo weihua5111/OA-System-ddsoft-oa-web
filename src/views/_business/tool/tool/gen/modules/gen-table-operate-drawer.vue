@@ -2,8 +2,6 @@
 import { ref, watch } from 'vue';
 import { NCheckbox, NInput, NSelect, NTabs } from 'naive-ui';
 import type { FormInst, SelectOption } from 'naive-ui';
-
-
 import { useLoading } from '@sa/hooks';
 import { jsonClone } from '@sa/utils';
 import {
@@ -19,6 +17,10 @@ import { useAppStore } from '@/store/modules/app';
 import { useFormRules } from '@/hooks/common/form';
 import { $t } from '@/locales';
 
+const props = defineProps<Props>();
+
+const emit = defineEmits<Emits>();
+
 defineOptions({
   name: 'GenTableOperateDrawer'
 });
@@ -28,8 +30,6 @@ interface Props {
   rowData?: Api.Tool.GenTable | null;
 }
 
-const props = defineProps<Props>();
-
 const visible = defineModel<boolean>('visible', {
   default: false
 });
@@ -37,8 +37,6 @@ const visible = defineModel<boolean>('visible', {
 interface Emits {
   (e: 'submitted'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const appStore = useAppStore();
 const { defaultRequiredRule } = useFormRules();

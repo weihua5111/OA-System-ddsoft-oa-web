@@ -2,8 +2,8 @@
  * 首页测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/workflow', () => ({
@@ -11,17 +11,17 @@ vi.mock('@/service/api/workflow', () => ({
   fetchDoneTasks: vi.fn(),
   fetchMyProcess: vi.fn(),
   fetchCategoryInstTree: vi.fn(),
-  fetchTaskCounts: vi.fn(),
+  fetchTaskCounts: vi.fn()
 }));
 
 vi.mock('@/service/api/bi', () => ({
   fetchBiOverview: vi.fn(),
-  fetchBiChartData: vi.fn(),
+  fetchBiChartData: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/home', name: 'home-page', component: { template: '<div>Home Page</div>' } },
+  { path: '/home', name: 'home-page', component: { template: '<div>Home Page</div>' } }
 ];
 
 describe('首页 - 页面加载测试', () => {
@@ -30,7 +30,7 @@ describe('首页 - 页面加载测试', () => {
   beforeEach(() => {
     router = createRouter({
       history: createWebHistory(),
-      routes,
+      routes
     });
     vi.clearAllMocks();
   });
@@ -43,8 +43,8 @@ describe('首页 - 页面加载测试', () => {
         totalTasks: 10,
         pendingTasks: 5,
         completedTasks: 3,
-        myApplications: 2,
-      },
+        myApplications: 2
+      }
     };
     (fetchBiOverview as ReturnType<typeof vi.fn>).mockResolvedValue(mockData);
 
@@ -57,7 +57,7 @@ describe('首页 - 页面加载测试', () => {
     const { fetchBiOverview } = await import('@/service/api/bi');
     (fetchBiOverview as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: null,
+      data: null
     });
 
     const result = await fetchBiOverview();
@@ -69,7 +69,7 @@ describe('首页 - 路由导航测试', () => {
   it('应正确跳转到首页', async () => {
     const router = createRouter({
       history: createWebHistory(),
-      routes,
+      routes
     });
 
     await router.push('/home');
@@ -85,7 +85,7 @@ describe('首页 - 组件渲染测试', () => {
       totalTasks: 10,
       pendingTasks: 5,
       completedTasks: 3,
-      myApplications: 2,
+      myApplications: 2
     };
 
     expect(stats.totalTasks).toBeGreaterThanOrEqual(0);
@@ -98,7 +98,7 @@ describe('首页 - 组件渲染测试', () => {
     const shortcuts = [
       { key: 'task', label: '待办任务', icon: 'task' },
       { key: 'process', label: '发起流程', icon: 'process' },
-      { key: 'message', label: '消息通知', icon: 'message' },
+      { key: 'message', label: '消息通知', icon: 'message' }
     ];
 
     expect(shortcuts).toHaveLength(3);
@@ -113,7 +113,7 @@ describe('首页 - 数据格式化测试', () => {
   it('应正确格式化数字显示', () => {
     const formatNumber = (num: number) => {
       if (num >= 10000) {
-        return (num / 10000).toFixed(1) + '万';
+        return `${(num / 10000).toFixed(1)}万`;
       }
       return num.toString();
     };
@@ -144,20 +144,14 @@ describe('首页 - 数据格式化测试', () => {
 
 describe('首页 - 快捷入口测试', () => {
   it('应包含所有必要的快捷入口', () => {
-    const requiredShortcuts = [
-      'task',
-      'process',
-      'message',
-      'calendar',
-      'addressBook',
-    ];
+    const requiredShortcuts = ['task', 'process', 'message', 'calendar', 'addressBook'];
 
     const availableShortcuts = [
       { key: 'task', label: '待办任务' },
       { key: 'process', label: '发起流程' },
       { key: 'message', label: '消息通知' },
       { key: 'calendar', label: '日程管理' },
-      { key: 'addressBook', label: '通讯录' },
+      { key: 'addressBook', label: '通讯录' }
     ];
 
     requiredShortcuts.forEach(key => {
@@ -172,8 +166,8 @@ describe('首页 - 快捷入口测试', () => {
       routes: [
         { path: '/home', name: 'home' },
         { path: '/workflow/task', name: 'task' },
-        { path: '/workflow/start', name: 'start' },
-      ],
+        { path: '/workflow/start', name: 'start' }
+      ]
     });
 
     const navigate = (key: string) => {
@@ -197,7 +191,7 @@ describe('首页 - 统计面板测试', () => {
     const tasks = [
       { id: '1', status: 'pending', assignee: 'user1' },
       { id: '2', status: 'completed', assignee: 'user1' },
-      { id: '3', status: 'pending', assignee: 'user2' },
+      { id: '3', status: 'pending', assignee: 'user2' }
     ];
 
     const pendingCount = tasks.filter(t => t.status === 'pending').length;
@@ -212,8 +206,8 @@ describe('首页 - 统计面板测试', () => {
       labels: ['周一', '周二', '周三', '周四', '周五'],
       datasets: [
         { label: '完成任务', data: [10, 15, 12, 18, 20] },
-        { label: '新增任务', data: [8, 12, 14, 16, 19] },
-      ],
+        { label: '新增任务', data: [8, 12, 14, 16, 19] }
+      ]
     };
 
     expect(chartData.labels).toHaveLength(5);
@@ -226,7 +220,7 @@ describe('首页 - 消息通知测试', () => {
   it('应正确加载消息列表', async () => {
     const mockMessages = [
       { id: '1', title: '请假申请已通过', type: 'success', time: '2024-01-15 10:00' },
-      { id: '2', title: '有新的审批任务', type: 'warning', time: '2024-01-15 09:00' },
+      { id: '2', title: '有新的审批任务', type: 'warning', time: '2024-01-15 09:00' }
     ];
 
     expect(mockMessages).toHaveLength(2);
@@ -237,7 +231,7 @@ describe('首页 - 消息通知测试', () => {
     const messages = [
       { id: '1', read: true },
       { id: '2', read: false },
-      { id: '3', read: false },
+      { id: '3', read: false }
     ];
 
     const unreadCount = messages.filter(m => !m.read).length;

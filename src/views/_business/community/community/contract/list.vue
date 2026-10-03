@@ -3,20 +3,11 @@
  * 合同列表管理页面
  * @author chenweihua
  */
-import { ref, reactive, onMounted, h } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { NTag, NButton, NAvatar, NPopconfirm } from 'naive-ui';
-
-import {
-  fetchContractList,
-  fetchContractDelete,
-  fetchContractStatusStats
-} from '@/service/api/contract';
-import type { 
-  ContractListItem, 
-  ContractListQuery,
-  ContractStatusStat
-} from '@/service/api/contract-types';
+import { h, onMounted, reactive, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { NAvatar, NButton, NPopconfirm, NTag } from 'naive-ui';
+import { fetchContractDelete, fetchContractList, fetchContractStatusStats } from '@/service/api/contract';
+import type { ContractListItem, ContractListQuery, ContractStatusStat } from '@/service/api/contract-types';
 import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'ContractList' });
@@ -141,8 +132,11 @@ const columns = [
     key: 'paymentType',
     width: 80,
     render: (row: ContractListItem) => {
-      return h(NTag, { type: row.paymentType === 1 ? 'success' : 'warning', size: 'small' }, 
-        { default: () => row.paymentType === 1 ? '收款' : '付款' });
+      return h(
+        NTag,
+        { type: row.paymentType === 1 ? 'success' : 'warning', size: 'small' },
+        { default: () => (row.paymentType === 1 ? '收款' : '付款') }
+      );
     }
   },
   {
@@ -179,30 +173,47 @@ const columns = [
     fixed: 'right',
     render: (row: ContractListItem) => {
       return h('div', { class: 'action-buttons' }, [
-        h(NButton, { 
-          size: 'small', 
-          text: true, 
-          type: 'primary',
-          onClick: () => goToDetail(row)
-        }, { default: () => '查看' }),
-        h(NButton, { 
-          size: 'small', 
-          text: true, 
-          type: 'info',
-          style: { marginLeft: '8px' },
-          onClick: () => goToEdit(row)
-        }, { default: () => '编辑' }),
-        h(NPopconfirm, {
-          onPositiveClick: () => handleDelete(row)
-        }, {
-          trigger: () => h(NButton, { 
-            size: 'small', 
-            text: true, 
-            type: 'error',
-            style: { marginLeft: '8px' }
-          }, { default: () => '删除' }),
-          default: () => '确定删除该合同？'
-        })
+        h(
+          NButton,
+          {
+            size: 'small',
+            text: true,
+            type: 'primary',
+            onClick: () => goToDetail(row)
+          },
+          { default: () => '查看' }
+        ),
+        h(
+          NButton,
+          {
+            size: 'small',
+            text: true,
+            type: 'info',
+            style: { marginLeft: '8px' },
+            onClick: () => goToEdit(row)
+          },
+          { default: () => '编辑' }
+        ),
+        h(
+          NPopconfirm,
+          {
+            onPositiveClick: () => handleDelete(row)
+          },
+          {
+            trigger: () =>
+              h(
+                NButton,
+                {
+                  size: 'small',
+                  text: true,
+                  type: 'error',
+                  style: { marginLeft: '8px' }
+                },
+                { default: () => '删除' }
+              ),
+            default: () => '确定删除该合同？'
+          }
+        )
       ]);
     }
   }
@@ -360,7 +371,7 @@ function handleStatusCardClick(stat: ContractStatusStat) {
 onMounted(() => {
   loadList();
   loadStatusStats();
-  
+
   // 检查URL参数
   if (route.query.type) {
     queryParams.status = route.query.type as any;
@@ -372,12 +383,19 @@ onMounted(() => {
 <template>
   <div class="contract-list">
     <!-- 状态统计卡片 -->
-    <n-card class="status-stats-card" :bordered="false">
-      <n-grid :cols="5" :x-gap="16" :y-gap="16" responsive="screen" item-responsive>
-        <n-gi v-for="stat in statusStats" :key="stat.id" span="0:5 400:1 600:1 800:1">
-          <div class="stat-item" @click="handleStatusCardClick(stat)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+    <NCard class="status-stats-card" :bordered="false">
+      <NGrid :cols="5" :x-gap="16" :y-gap="16" responsive="screen" item-responsive>
+        <NGi v-for="stat in statusStats" :key="stat.id" span="0:5 400:1 600:1 800:1">
+          <div
+            class="stat-item"
+            role="button"
+            tabindex="0"
+            @click="handleStatusCardClick(stat)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="stat-progress">
-              <n-progress
+              <NProgress
                 type="circle"
                 :percentage="stat.percent"
                 :color="['#52c41a', '#faad14', '#ff4d4f', '#1890ff', '#722ed1'][stat.id - 1]"
@@ -385,110 +403,115 @@ onMounted(() => {
                 :size="60"
               >
                 <span class="stat-percent">{{ stat.percent }}%</span>
-              </n-progress>
+              </NProgress>
             </div>
             <div class="stat-info">
               <div class="stat-name">{{ stat.name }}</div>
               <div class="stat-num">{{ stat.num }}</div>
             </div>
           </div>
-        </n-gi>
-      </n-grid>
-    </n-card>
+        </NGi>
+      </NGrid>
+    </NCard>
 
     <!-- 搜索栏 -->
-    <n-card class="search-card" :bordered="false">
-      <n-form :model="queryParams" inline label-placement="left" label-width="auto">
-        <n-grid :cols="4" :x-gap="16" responsive="screen" item-responsive>
-          <n-gi span="0:4 400:2 600:2 800:1">
-            <n-form-item label="合同名称">
-              <n-input v-model:value="queryParams.name" placeholder="请输入" clearable />
-            </n-form-item>
-          </n-gi>
-          <n-gi span="0:4 400:2 600:1 800:1">
-            <n-form-item label="合同类型">
-              <n-select
+    <NCard class="search-card" :bordered="false">
+      <NForm :model="queryParams" inline label-placement="left" label-width="auto">
+        <NGrid :cols="4" :x-gap="16" responsive="screen" item-responsive>
+          <NGi span="0:4 400:2 600:2 800:1">
+            <NFormItem label="合同名称">
+              <NInput v-model:value="queryParams.name" placeholder="请输入" clearable />
+            </NFormItem>
+          </NGi>
+          <NGi span="0:4 400:2 600:1 800:1">
+            <NFormItem label="合同类型">
+              <NSelect
                 v-model:value="queryParams.type"
                 :options="contractTypeOptions"
                 placeholder="请选择"
                 clearable
                 style="width: 150px"
               />
-            </n-form-item>
-          </n-gi>
-          <n-gi span="0:4 400:2 600:1 800:1">
-            <n-form-item label="付款类型">
-              <n-select
+            </NFormItem>
+          </NGi>
+          <NGi span="0:4 400:2 600:1 800:1">
+            <NFormItem label="付款类型">
+              <NSelect
                 v-model:value="queryParams.paymentType"
                 :options="paymentTypeOptions"
                 placeholder="请选择"
                 clearable
                 style="width: 120px"
               />
-            </n-form-item>
-          </n-gi>
-          <n-gi span="0:4 400:2 600:1 800:1">
-            <n-space>
-              <n-button type="primary" @click="handleSearch">搜索</n-button>
-              <n-button @click="toggleAdvanced">
+            </NFormItem>
+          </NGi>
+          <NGi span="0:4 400:2 600:1 800:1">
+            <NSpace>
+              <NButton type="primary" @click="handleSearch">搜索</NButton>
+              <NButton @click="toggleAdvanced">
                 {{ advancedVisible ? '收起' : '展开' }}
                 <template #icon>
                   <icon-park-outline-down />
                 </template>
-              </n-button>
-            </n-space>
-          </n-gi>
-        </n-grid>
+              </NButton>
+            </NSpace>
+          </NGi>
+        </NGrid>
 
         <!-- 高级搜索 -->
-        <n-collapse-transition :show="advancedVisible">
-          <n-grid :cols="4" :x-gap="16" :y-gap="12" responsive="screen" item-responsive style="margin-top: 12px">
-            <n-gi span="0:4 800:2">
-              <n-form-item label="签订时间">
-                <n-space>
-                  <n-date-picker v-model:value="advancedForm.startSignTime" type="date" placeholder="开始时间" clearable />
+        <NCollapseTransition :show="advancedVisible">
+          <NGrid :cols="4" :x-gap="16" :y-gap="12" responsive="screen" item-responsive style="margin-top: 12px">
+            <NGi span="0:4 800:2">
+              <NFormItem label="签订时间">
+                <NSpace>
+                  <NDatePicker
+                    v-model:value="advancedForm.startSignTime"
+                    type="date"
+                    placeholder="开始时间"
+                    clearable
+                  />
                   <span>至</span>
-                  <n-date-picker v-model:value="advancedForm.endSignTime" type="date" placeholder="结束时间" clearable />
-                </n-space>
-              </n-form-item>
-            </n-gi>
-            <n-gi span="0:4 800:2">
-              <n-form-item>
-                <n-space>
-                  <n-button type="primary" @click="handleAdvancedSearch">确定</n-button>
-                  <n-button @click="handleReset">重置</n-button>
-                </n-space>
-              </n-form-item>
-            </n-gi>
-          </n-grid>
-        </n-collapse-transition>
-      </n-form>
-    </n-card>
+                  <NDatePicker v-model:value="advancedForm.endSignTime" type="date" placeholder="结束时间" clearable />
+                </NSpace>
+              </NFormItem>
+            </NGi>
+            <NGi span="0:4 800:2">
+              <NFormItem>
+                <NSpace>
+                  <NButton type="primary" @click="handleAdvancedSearch">确定</NButton>
+                  <NButton @click="handleReset">重置</NButton>
+                </NSpace>
+              </NFormItem>
+            </NGi>
+          </NGrid>
+        </NCollapseTransition>
+      </NForm>
+    </NCard>
 
     <!-- 操作栏 -->
-    <n-card class="action-card" :bordered="false">
+    <NCard class="action-card" :bordered="false">
       <template #header>
-        <n-space justify="space-between" align="center">
+        <NSpace justify="space-between" align="center">
           <span class="card-title">合同列表</span>
-          <n-space>
-            <n-button :loading="exporting" @click="handleExport">
+          <NSpace>
+            <NButton :loading="exporting" @click="handleExport">
               <template #icon>
                 <icon-park-outline-download />
               </template>
               导出
-            </n-button>
-            <n-button type="primary" @click="goToAdd">
+            </NButton>
+            <NButton type="primary" @click="goToAdd">
               <template #icon>
                 <icon-park-outline-plus />
               </template>
               新建合同
-            </n-button>
-          </n-space>
-        </n-space>
+            </NButton>
+          </NSpace>
+        </NSpace>
       </template>
 
       <!-- 数据表格 -->
-      <n-data-table
+      <NDataTable
         :columns="columns"
         :data="contractList"
         :loading="loading"
@@ -499,7 +522,7 @@ onMounted(() => {
         @update:page="handlePageChange"
         @update:page-size="handlePageSizeChange"
       />
-    </n-card>
+    </NCard>
   </div>
 </template>
 

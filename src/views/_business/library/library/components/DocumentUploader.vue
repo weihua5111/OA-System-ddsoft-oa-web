@@ -1,108 +1,7 @@
-<template>
-  <div class="document-uploader">
-    <!-- 拖拽上传区域 -->
-    <div
-      :class="['drop-zone', { 'is-dragover': isDragOver, 'is-disabled': disabled }]"
-      @dragover.prevent="handleDragOver"
-      @dragleave="handleDragLeave"
-      @drop.prevent="handleDrop"
-      @click="triggerFileInput"
-     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-      <input
-        ref="fileInputRef"
-        type="file"
-        :accept="accept"
-        :multiple="multiple"
-        :disabled="disabled"
-        @change="handleFileChange"
-        hidden
-      />
-      <div class="drop-zone-content">
-        <n-icon size="48" color="#999" aria-hidden="true">
-          <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
-        </n-icon>
-        <p class="drop-text">将文件拖拽到此处，或<span class="link">点击选择文件</span></p>
-        <p class="hint-text">支持 {{ acceptText }} 格式，单个文件不超过 {{ maxSize }}MB</p>
-      </div>
-    </div>
-
-    <!-- 上传进度 -->
-    <UploadProgress v-if="showProgress && uploadList.length > 0" :upload-list="uploadList" />
-
-    <!-- 文件列表 -->
-    <div class="file-list" v-if="showFileList && fileList.length > 0">
-      <TransitionGroup name="file-item">
-        <div
-          v-for="(file, index) in fileList"
-          :key="file.uid || index"
-          class="file-item"
-        >
-          <div class="file-preview" v-if="file.previewUrl">
-            <img :src="file.previewUrl" :alt="file.name" />
-          </div>
-          <div class="file-icon" v-else>
-            <n-icon size="32" :component="getFileIcon(file.name)" aria-hidden="true" />
-          </div>
-          <div class="file-info">
-            <div class="file-name">{{ file.name }}</div>
-            <div class="file-meta">
-              <span class="file-size">{{ formatSize(file.size) }}</span>
-              <span class="file-status" :class="file.status">
-                {{ getStatusText(file.status) }}
-              </span>
-            </div>
-            <div class="progress-bar" v-if="file.status === 'uploading'">
-              <n-progress
-                type="line"
-                :percentage="file.percentage || 0"
-                :show-indicator="false"
-                :height="4"
-                :border-radius="2"
-              />
-            </div>
-          </div>
-          <div class="file-actions">
-            <n-button
-              v-if="file.status === 'done'"
-              text
-              type="primary"
-              @click="handlePreview(file)"
-            >
-              <template #icon>
-                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
-              </template>
-            </n-button>
-            <n-button
-              text
-              type="error"
-              @click="handleRemove(file, index)"
-              :disabled="file.status === 'uploading'"
-            >
-              <template #icon>
-                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><TrashOutline /></NIcon></n-icon>
-              </template>
-            </n-button>
-          </div>
-        </div>
-      </TransitionGroup>
-    </div>
-
-    <!-- 图片预览弹窗 -->
-    <n-modal v-model:show="previewVisible" preset="card" title="图片预览" style="max-width: 800px;">
-      <img :src="currentPreview" alt="Preview" style="width: 100%;" />
-    </n-modal>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed } from 'vue';
-import { NIcon, NButton, NProgress, NModal, useMessage, useDialog } from 'naive-ui';
-
-import {
-  TrashOutline,
-  CloudUploadOutline,
-  EyeOutline
-} from '@vicons/ionicons5';;;
+import { computed, ref } from 'vue';
+import { NButton, NIcon, NModal, NProgress, useDialog, useMessage } from 'naive-ui';
+import { CloudUploadOutline, EyeOutline, TrashOutline } from '@vicons/ionicons5';
 import UploadProgress from './UploadProgress.vue';
 
 interface UploadFile {
@@ -118,30 +17,33 @@ interface UploadFile {
   file?: File;
 }
 
-const props = withDefaults(defineProps<{
-  accept?: string;
-  multiple?: boolean;
-  maxSize?: number;
-  maxCount?: number;
-  disabled?: boolean;
-  showProgress?: boolean;
-  showFileList?: boolean;
-  autoUpload?: boolean;
-  uploadUrl?: string;
-  uploadDir?: string;
-  modelValue?: UploadFile[];
-}>(), {
-  accept: '.doc,.docx,.pdf,.xls,.xlsx,.ppt,.pptx,.txt,.md',
-  multiple: false,
-  maxSize: 50,
-  maxCount: 10,
-  disabled: false,
-  showProgress: true,
-  showFileList: true,
-  autoUpload: false,
-  uploadUrl: '/api/flow/FileUploadServer/uploadFile',
-  uploadDir: 'library'
-});
+const props = withDefaults(
+  defineProps<{
+    accept?: string;
+    multiple?: boolean;
+    maxSize?: number;
+    maxCount?: number;
+    disabled?: boolean;
+    showProgress?: boolean;
+    showFileList?: boolean;
+    autoUpload?: boolean;
+    uploadUrl?: string;
+    uploadDir?: string;
+    modelValue?: UploadFile[];
+  }>(),
+  {
+    accept: '.doc,.docx,.pdf,.xls,.xlsx,.ppt,.pptx,.txt,.md',
+    multiple: false,
+    maxSize: 50,
+    maxCount: 10,
+    disabled: false,
+    showProgress: true,
+    showFileList: true,
+    autoUpload: false,
+    uploadUrl: '/api/flow/FileUploadServer/uploadFile',
+    uploadDir: 'library'
+  }
+);
 
 const emit = defineEmits<{
   (e: 'update:modelValue', value: UploadFile[]): void;
@@ -178,7 +80,7 @@ const formatSize = (bytes?: number) => {
   const k = 1024;
   const sizes = ['B', 'KB', 'MB', 'GB'];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
+  return `${Number.parseFloat((bytes / k ** i).toFixed(1))} ${sizes[i]}`;
 };
 
 const getStatusText = (status?: string) => {
@@ -199,16 +101,16 @@ const generateUid = () => {
 const validateFile = (file: File): { valid: boolean; message?: string } => {
   const ext = file.name.split('.').pop()?.toLowerCase() || '';
   const allowedExts = props.accept.split(',').map(e => e.replace('.', '').toLowerCase());
-  
+
   if (!allowedExts.includes(ext)) {
     return { valid: false, message: `不支持 ${ext} 格式` };
   }
-  
+
   const maxSizeBytes = props.maxSize * 1024 * 1024;
   if (file.size > maxSizeBytes) {
     return { valid: false, message: `文件大小不能超过 ${props.maxSize}MB` };
   }
-  
+
   return { valid: true };
 };
 
@@ -220,11 +122,11 @@ const createFileItem = (file: File): UploadFile => {
     status: 'pending',
     file
   };
-  
+
   if (file.type.startsWith('image/')) {
     item.previewUrl = URL.createObjectURL(file);
   }
-  
+
   return item;
 };
 
@@ -241,7 +143,7 @@ const handleDragLeave = () => {
 const handleDrop = (e: DragEvent) => {
   isDragOver.value = false;
   if (props.disabled) return;
-  
+
   const files = e.dataTransfer?.files;
   if (files && files.length > 0) {
     handleFiles(Array.from(files));
@@ -267,24 +169,24 @@ const handleFiles = async (files: File[]) => {
     message.warning(`最多只能上传 ${props.maxCount} 个文件`);
     return;
   }
-  
+
   const newFiles: UploadFile[] = [];
-  
+
   for (const file of files) {
     const validation = validateFile(file);
     if (!validation.valid) {
       message.warning(validation.message);
       continue;
     }
-    
+
     const item = createFileItem(file);
     newFiles.push(item);
   }
-  
+
   fileList.value.push(...newFiles);
   emit('update:modelValue', fileList.value);
   emit('change', fileList.value);
-  
+
   if (props.autoUpload) {
     for (const file of newFiles) {
       await uploadFile(file);
@@ -294,30 +196,30 @@ const handleFiles = async (files: File[]) => {
 
 const uploadFile = async (item: UploadFile) => {
   if (!item.file) return;
-  
+
   item.status = 'uploading';
   item.percentage = 0;
-  
+
   const formData = new FormData();
   formData.append('file', item.file);
   formData.append('direName', props.uploadDir);
-  
+
   try {
     const xhr = new XMLHttpRequest();
-    
-    xhr.upload.onprogress = (e) => {
+
+    xhr.upload.onprogress = e => {
       if (e.lengthComputable) {
         item.percentage = Math.round((e.loaded / e.total) * 100);
       }
     };
-    
+
     xhr.onload = () => {
       if (xhr.status === 200) {
         try {
           const res = JSON.parse(xhr.responseText);
           if (res.code === 0) {
             item.status = 'done';
-            item.url = '/api' + res.data.url;
+            item.url = `/api${res.data.url}`;
             item.relativeUrl = res.data.relativeUrl;
             message.success('上传成功');
             emit('success', item);
@@ -338,14 +240,14 @@ const uploadFile = async (item: UploadFile) => {
       }
       updateUploadList();
     };
-    
+
     xhr.onerror = () => {
       item.status = 'error';
       item.errorMessage = '网络错误';
       emit('error', item, '网络错误');
       updateUploadList();
     };
-    
+
     xhr.open('POST', props.uploadUrl);
     const token = localStorage.getItem('userAccessToken');
     if (token) {
@@ -431,6 +333,100 @@ defineExpose({
 });
 </script>
 
+<template>
+  <div class="document-uploader">
+    <!-- 拖拽上传区域 -->
+    <div
+      class="drop-zone"
+      :class="[{ 'is-dragover': isDragOver, 'is-disabled': disabled }]"
+      role="button"
+      tabindex="0"
+      @dragover.prevent="handleDragOver"
+      @dragleave="handleDragLeave"
+      @drop.prevent="handleDrop"
+      @click="triggerFileInput"
+      @keydown.enter.prevent="$event.currentTarget?.click()"
+      @keydown.space.prevent="$event.currentTarget?.click()"
+    >
+      <input
+        ref="fileInputRef"
+        type="file"
+        :accept="accept"
+        :multiple="multiple"
+        :disabled="disabled"
+        hidden
+        @change="handleFileChange"
+      />
+      <div class="drop-zone-content">
+        <NIcon size="48" color="#999" aria-hidden="true">
+          <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
+        </NIcon>
+        <p class="drop-text">
+          将文件拖拽到此处，或
+          <span class="link">点击选择文件</span>
+        </p>
+        <p class="hint-text">支持 {{ acceptText }} 格式，单个文件不超过 {{ maxSize }}MB</p>
+      </div>
+    </div>
+
+    <!-- 上传进度 -->
+    <UploadProgress v-if="showProgress && uploadList.length > 0" :upload-list="uploadList" />
+
+    <!-- 文件列表 -->
+    <div v-if="showFileList && fileList.length > 0" class="file-list">
+      <TransitionGroup name="file-item">
+        <div v-for="(file, index) in fileList" :key="file.uid || index" class="file-item">
+          <div v-if="file.previewUrl" class="file-preview">
+            <img :src="file.previewUrl" :alt="file.name" />
+          </div>
+          <div v-else class="file-icon">
+            <NIcon size="32" :component="getFileIcon(file.name)" aria-hidden="true" />
+          </div>
+          <div class="file-info">
+            <div class="file-name">{{ file.name }}</div>
+            <div class="file-meta">
+              <span class="file-size">{{ formatSize(file.size) }}</span>
+              <span class="file-status" :class="file.status">
+                {{ getStatusText(file.status) }}
+              </span>
+            </div>
+            <div v-if="file.status === 'uploading'" class="progress-bar">
+              <NProgress
+                type="line"
+                :percentage="file.percentage || 0"
+                :show-indicator="false"
+                :height="4"
+                :border-radius="2"
+              />
+            </div>
+          </div>
+          <div class="file-actions">
+            <NButton v-if="file.status === 'done'" text type="primary" @click="handlePreview(file)">
+              <template #icon>
+                <NIcon aria-hidden="true">
+                  <NIcon aria-hidden="true"><EyeOutline /></NIcon>
+                </NIcon>
+              </template>
+            </NButton>
+            <NButton text type="error" :disabled="file.status === 'uploading'" @click="handleRemove(file, index)">
+              <template #icon>
+                <NIcon aria-hidden="true">
+                  <NIcon aria-hidden="true"><TrashOutline /></NIcon>
+                </NIcon>
+              </template>
+            </NButton>
+          </div>
+        </div>
+      </TransitionGroup>
+    </div>
+
+    <!-- 图片预览弹窗 -->
+    <NModal v-model:show="previewVisible" preset="card" title="图片预览" style="max-width: 800px">
+      <img :src="currentPreview" alt="Preview" style="width: 100%" />
+    </NModal>
+  </div>
+</template>
+
 <style scoped>
 .document-uploader {
   width: 100%;
@@ -442,7 +438,13 @@ defineExpose({
   padding: 40px 20px;
   text-align: center;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   background: var(--hover-bg-color);
 }
 
@@ -499,7 +501,13 @@ defineExpose({
   padding: 12px;
   background: var(--hover-bg-color);
   border-radius: 8px;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .file-item:hover {
@@ -582,7 +590,13 @@ defineExpose({
 
 .file-item-enter-active,
 .file-item-leave-active {
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .file-item-enter-from,

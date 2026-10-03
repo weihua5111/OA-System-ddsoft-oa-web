@@ -11,11 +11,41 @@
  * 6. 成果物提交 - 阶段性成果物管理
  * 7. 验收节点 - 关键验收点设置和跟踪
  */
-import { ref, computed, h } from 'vue';
-import { NCard, NGrid, NGi, NButton, NIcon, NDataTable, NTag, NSpace, NEmpty, NDrawer, NDrawerContent, NDescriptions, NDescriptionsItem, NForm, NFormItem, NInput, NSelect, NInputNumber, NDatePicker, NProgress, NPopconfirm, NTabs, NTabPane, NTimeline, NTimelineItem, NModal, NText, useMessage, NAlert, NUpload, useDialog } from 'naive-ui';
-import type { DataTableColumns, SelectOption, FormItemRule } from 'naive-ui';
-
-
+import { computed, h, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDescriptions,
+  NDescriptionsItem,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NProgress,
+  NSelect,
+  NSpace,
+  NTabPane,
+  NTabs,
+  NTag,
+  NText,
+  NTimeline,
+  NTimelineItem,
+  NUpload,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, FormItemRule, SelectOption } from 'naive-ui';
 import { getLocale } from '@/utils/format';
 
 // ==================== 类型定义 ====================
@@ -138,10 +168,40 @@ interface DeliverableFormData {
   attachmentIds: string[];
 }
 
+const props = withDefaults(defineProps<Props>(), {
+  milestones: () => [],
+  issues: () => [],
+  deliverables: () => [],
+  acceptanceNodes: () => [],
+  changes: () => [],
+  editable: false,
+  loading: false
+});
+
+const emit = defineEmits<{
+  (e: 'pause'): void;
+  (e: 'resume'): void;
+  (e: 'addMilestone', data: MilestoneFormData): void;
+  (e: 'editMilestone', data: MilestoneFormData & { id: string }): void;
+  (e: 'deleteMilestone', id: string): void;
+  (e: 'updateMilestoneProgress', id: string, progress: number): void;
+  (e: 'addIssue', data: IssueFormData): void;
+  (e: 'resolveIssue', id: string): void;
+  (e: 'submitDeliverable', data: DeliverableFormData): void;
+  (e: 'approveDeliverable', id: string): void;
+  (e: 'rejectDeliverable', id: string): void;
+  (e: 'viewMilestone', item: Milestone): void;
+  (e: 'viewIssue', item: ExecutionIssue): void;
+  (e: 'viewDeliverable', item: Deliverable): void;
+}>();
+
 // ==================== 常量定义 ====================
 
 /** 执行状态映射 */
-const EXECUTION_STATUS_MAP: Record<ExecutionStatus, { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error'; color: string }> = {
+const EXECUTION_STATUS_MAP: Record<
+  ExecutionStatus,
+  { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error'; color: string }
+> = {
   not_started: { label: 'Not Started', type: 'default', color: '#909399' },
   executing: { label: 'Executing', type: 'info', color: '#0088fe' },
   paused: { label: 'Paused', type: 'warning', color: '#e6a23c' },
@@ -149,7 +209,10 @@ const EXECUTION_STATUS_MAP: Record<ExecutionStatus, { label: string; type: 'defa
 };
 
 /** 里程碑状态映射 */
-const MILESTONE_STATUS_MAP: Record<MilestoneStatus, { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }> = {
+const MILESTONE_STATUS_MAP: Record<
+  MilestoneStatus,
+  { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }
+> = {
   pending: { label: 'Pending', type: 'default' },
   in_progress: { label: 'In Progress', type: 'info' },
   completed: { label: 'Completed', type: 'success' },
@@ -171,7 +234,10 @@ const ISSUE_STATUS_MAP: Record<IssueStatus, { label: string; type: 'default' | '
 };
 
 /** 成果物状态映射 */
-const DELIVERABLE_STATUS_MAP: Record<DeliverableStatus, { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }> = {
+const DELIVERABLE_STATUS_MAP: Record<
+  DeliverableStatus,
+  { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }
+> = {
   pending: { label: 'Pending', type: 'default' },
   submitted: { label: 'Submitted', type: 'info' },
   approved: { label: 'Approved', type: 'success' },
@@ -200,33 +266,6 @@ interface Props {
   /** 加载状态 */
   loading?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  milestones: () => [],
-  issues: () => [],
-  deliverables: () => [],
-  acceptanceNodes: () => [],
-  changes: () => [],
-  editable: false,
-  loading: false
-});
-
-const emit = defineEmits<{
-  (e: 'pause'): void;
-  (e: 'resume'): void;
-  (e: 'addMilestone', data: MilestoneFormData): void;
-  (e: 'editMilestone', data: MilestoneFormData & { id: string }): void;
-  (e: 'deleteMilestone', id: string): void;
-  (e: 'updateMilestoneProgress', id: string, progress: number): void;
-  (e: 'addIssue', data: IssueFormData): void;
-  (e: 'resolveIssue', id: string): void;
-  (e: 'submitDeliverable', data: DeliverableFormData): void;
-  (e: 'approveDeliverable', id: string): void;
-  (e: 'rejectDeliverable', id: string): void;
-  (e: 'viewMilestone', item: Milestone): void;
-  (e: 'viewIssue', item: ExecutionIssue): void;
-  (e: 'viewDeliverable', item: Deliverable): void;
-}>();
 
 // ==================== 响应式数据 ====================
 
@@ -377,42 +416,58 @@ const milestoneColumns: DataTableColumns<Milestone> = [
 
       if (props.editable) {
         actions.push(
-          h(NButton, {
-            size: 'small',
-            type: 'primary',
-            text: true,
-            onClick: () => openMilestoneDrawer(row)
-          }, { default: () => 'Edit' })
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'primary',
+              text: true,
+              onClick: () => openMilestoneDrawer(row)
+            },
+            { default: () => 'Edit' }
+          )
         );
 
         actions.push(
-          h(NButton, {
-            size: 'small',
-            type: 'info',
-            text: true,
-            onClick: () => handleUpdateProgress(row)
-          }, { default: () => 'Progress' })
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'info',
+              text: true,
+              onClick: () => handleUpdateProgress(row)
+            },
+            { default: () => 'Progress' }
+          )
         );
 
         if (row.status !== 'completed') {
           actions.push(
-            h(NPopconfirm, {
-              onPositiveClick: () => handleDeleteMilestone(row.id)
-            }, {
-              trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => 'Delete' }),
-              default: () => 'Confirm delete this milestone?'
-            })
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => handleDeleteMilestone(row.id)
+              },
+              {
+                trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => 'Delete' }),
+                default: () => 'Confirm delete this milestone?'
+              }
+            )
           );
         }
       }
 
       actions.push(
-        h(NButton, {
-          size: 'small',
-          type: 'default',
-          text: true,
-          onClick: () => emit('viewMilestone', row)
-        }, { default: () => 'View' })
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'default',
+            text: true,
+            onClick: () => emit('viewMilestone', row)
+          },
+          { default: () => 'View' }
+        )
       );
 
       return h(NSpace, { size: 'small' }, { default: () => actions });
@@ -474,22 +529,30 @@ const issueColumns: DataTableColumns<ExecutionIssue> = [
       const actions: Array<ReturnType<typeof h>> = [];
 
       actions.push(
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          text: true,
-          onClick: () => openIssueDetail(row)
-        }, { default: () => 'View' })
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            text: true,
+            onClick: () => openIssueDetail(row)
+          },
+          { default: () => 'View' }
+        )
       );
 
       if (props.editable && row.status !== 'resolved') {
         actions.push(
-          h(NButton, {
-            size: 'small',
-            type: 'success',
-            text: true,
-            onClick: () => handleResolveIssue(row.id)
-          }, { default: () => 'Resolve' })
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'success',
+              text: true,
+              onClick: () => handleResolveIssue(row.id)
+            },
+            { default: () => 'Resolve' }
+          )
         );
       }
 
@@ -551,31 +614,43 @@ const deliverableColumns: DataTableColumns<Deliverable> = [
       const actions: Array<ReturnType<typeof h>> = [];
 
       actions.push(
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          text: true,
-          onClick: () => openDeliverableDetail(row)
-        }, { default: () => 'View' })
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            text: true,
+            onClick: () => openDeliverableDetail(row)
+          },
+          { default: () => 'View' }
+        )
       );
 
       if (props.editable && row.status === 'submitted') {
         actions.push(
-          h(NButton, {
-            size: 'small',
-            type: 'success',
-            text: true,
-            onClick: () => handleApproveDeliverable(row.id)
-          }, { default: () => 'Approve' })
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'success',
+              text: true,
+              onClick: () => handleApproveDeliverable(row.id)
+            },
+            { default: () => 'Approve' }
+          )
         );
 
         actions.push(
-          h(NButton, {
-            size: 'small',
-            type: 'error',
-            text: true,
-            onClick: () => handleRejectDeliverable(row.id)
-          }, { default: () => 'Reject' })
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'error',
+              text: true,
+              onClick: () => handleRejectDeliverable(row.id)
+            },
+            { default: () => 'Reject' }
+          )
         );
       }
 
@@ -632,7 +707,9 @@ const changeColumns: DataTableColumns<ExecutionChange> = [
     render(row) {
       if (row.amountChange !== undefined && row.amountChange !== null) {
         const prefix = row.amountChange >= 0 ? '+' : '';
-        return h('span', { style: { color: row.amountChange >= 0 ? '#67c23a' : '#f56c6c' } },
+        return h(
+          'span',
+          { style: { color: row.amountChange >= 0 ? '#67c23a' : '#f56c6c' } },
           `${prefix}¥${row.amountChange.toLocaleString(getLocale())}`
         );
       }
@@ -655,8 +732,10 @@ const acceptanceColumns: DataTableColumns<AcceptanceNode> = [
     width: 100,
     align: 'center',
     render(row) {
-      return h(NTag, { type: row.type === 'final' ? 'warning' : 'info', size: 'small' },
-        { default: () => row.type === 'final' ? 'Final' : 'Interim' }
+      return h(
+        NTag,
+        { type: row.type === 'final' ? 'warning' : 'info', size: 'small' },
+        { default: () => (row.type === 'final' ? 'Final' : 'Interim') }
       );
     }
   },
@@ -766,16 +845,17 @@ function handleDeleteMilestone(id: string) {
 function handleUpdateProgress(item: Milestone) {
   dialog.create({
     title: 'Update Progress',
-    content: () => h('div', [
-      h('p', `Milestone: ${item.name}`),
-      h('p', { style: { marginTop: '12px' } }, 'Current Progress: '),
-      h(NProgress, {
-        type: 'line',
-        percentage: item.progress,
-        height: 20,
-        style: { marginTop: '8px' }
-      })
-    ]),
+    content: () =>
+      h('div', [
+        h('p', `Milestone: ${item.name}`),
+        h('p', { style: { marginTop: '12px' } }, 'Current Progress: '),
+        h(NProgress, {
+          type: 'line',
+          percentage: item.progress,
+          height: 20,
+          style: { marginTop: '8px' }
+        })
+      ]),
     positiveText: 'Mark Complete',
     negativeText: 'Cancel',
     onPositiveClick: () => {
@@ -903,7 +983,18 @@ function formatDate(dateStr: string | undefined): string {
           <div class="status-label">Execution Status</div>
           <NTag :type="statusInfo.type" size="large" round>
             <template #icon>
-              <NIcon :component="status.status === 'executing' ? PlayOutline : status.status === 'paused' ? PauseOutline : status.status === 'completed' ? CheckmarkCircleOutline : TimeOutline" aria-hidden="true" />
+              <NIcon
+                :component="
+                  status.status === 'executing'
+                    ? PlayOutline
+                    : status.status === 'paused'
+                      ? PauseOutline
+                      : status.status === 'completed'
+                        ? CheckmarkCircleOutline
+                        : TimeOutline
+                "
+                aria-hidden="true"
+              />
             </template>
             {{ statusInfo.label }}
           </NTag>
@@ -912,7 +1003,9 @@ function formatDate(dateStr: string | undefined): string {
         <div class="status-stats">
           <div class="stat-item">
             <span class="stat-label">Milestones</span>
-            <span class="stat-value">{{ executionProgress.completedMilestones }}/{{ executionProgress.totalMilestones }}</span>
+            <span class="stat-value">
+              {{ executionProgress.completedMilestones }}/{{ executionProgress.totalMilestones }}
+            </span>
           </div>
           <div class="stat-item">
             <span class="stat-label">Period</span>
@@ -936,27 +1029,19 @@ function formatDate(dateStr: string | undefined): string {
             :border-radius="10"
             :fill-border-radius="10"
             :color="statusInfo.color"
-            :rail-color="'#f0f0f0'"
+            rail-color="#f0f0f0"
             :show-indicator="false"
           />
         </div>
 
         <div class="status-actions">
-          <NButton
-            v-if="executionProgress.status === 'executing'"
-            type="warning"
-            @click="handlePause"
-          >
+          <NButton v-if="executionProgress.status === 'executing'" type="warning" @click="handlePause">
             <template #icon>
               <NIcon :component="PauseOutline" aria-hidden="true" />
             </template>
             Pause
           </NButton>
-          <NButton
-            v-if="executionProgress.status === 'paused'"
-            type="info"
-            @click="handleResume"
-          >
+          <NButton v-if="executionProgress.status === 'paused'" type="info" @click="handleResume">
             <template #icon>
               <NIcon :component="PlayOutline" aria-hidden="true" />
             </template>
@@ -984,7 +1069,16 @@ function formatDate(dateStr: string | undefined): string {
                   :time="item.actualEndDate || item.planEndDate"
                 >
                   <template #icon>
-                    <NIcon :component="item.status === 'completed' ? CheckmarkCircleOutline : item.status === 'overdue' ? AlertCircleOutline : TimeOutline" aria-hidden="true" />
+                    <NIcon
+                      :component="
+                        item.status === 'completed'
+                          ? CheckmarkCircleOutline
+                          : item.status === 'overdue'
+                            ? AlertCircleOutline
+                            : TimeOutline
+                      "
+                      aria-hidden="true"
+                    />
                   </template>
                   <div class="timeline-progress">
                     <NProgress type="line" :percentage="item.progress" :height="8" :show-indicator="false" />
@@ -1000,7 +1094,7 @@ function formatDate(dateStr: string | undefined): string {
               <div class="gantt-placeholder">
                 <NIcon :component="TimeOutline" :size="48" aria-hidden="true" />
                 <NText depth="3">Gantt chart visualization</NText>
-                <NText depth="3" style="font-size: 12px;">{{ milestones.length }} milestones</NText>
+                <NText depth="3" style="font-size: 12px">{{ milestones.length }} milestones</NText>
               </div>
             </NCard>
           </div>
@@ -1033,7 +1127,7 @@ function formatDate(dateStr: string | undefined): string {
         <!-- Changes Tab -->
         <NTabPane name="changes" tab="Changes">
           <div class="tab-content">
-            <NAlert v-if="changes.length > 0" type="info" :bordered="false" style="margin-bottom: 16px;">
+            <NAlert v-if="changes.length > 0" type="info" :bordered="false" style="margin-bottom: 16px">
               {{ changes.length }} change records during execution
             </NAlert>
 
@@ -1056,7 +1150,7 @@ function formatDate(dateStr: string | undefined): string {
             <div class="action-bar">
               <NText depth="3">
                 Total {{ issues.length }} issues
-                <NTag v-if="openIssueCount > 0" type="error" size="small" round style="margin-left: 8px;">
+                <NTag v-if="openIssueCount > 0" type="error" size="small" round style="margin-left: 8px">
                   {{ openIssueCount }} Open
                 </NTag>
               </NText>
@@ -1217,12 +1311,7 @@ function formatDate(dateStr: string | undefined): string {
     </NDrawer>
 
     <!-- Issue Detail Modal -->
-    <NModal
-      v-model:show="issueDetailVisible"
-      preset="card"
-      title="Issue Details"
-      :style="{ width: '560px' }"
-    >
+    <NModal v-model:show="issueDetailVisible" preset="card" title="Issue Details" :style="{ width: '560px' }">
       <NDescriptions v-if="currentIssue" label-placement="left" bordered size="small">
         <NDescriptionsItem label="Title">{{ currentIssue.title }}</NDescriptionsItem>
         <NDescriptionsItem label="Priority">
@@ -1251,7 +1340,10 @@ function formatDate(dateStr: string | undefined): string {
           <NButton
             v-if="editable && currentIssue?.status !== 'resolved'"
             type="success"
-            @click="handleResolveIssue(currentIssue!.id); issueDetailVisible = false"
+            @click="
+              handleResolveIssue(currentIssue!.id);
+              issueDetailVisible = false;
+            "
           >
             Mark Resolved
           </NButton>
@@ -1294,7 +1386,7 @@ function formatDate(dateStr: string | undefined): string {
 
           <NFormItem label="Attachments">
             <NUpload
-              :action="'/api/upload'"
+              action="/api/upload"
               :headers="{ Authorization: `Bearer ${localStorage.getItem('token') || ''}` }"
               @change="handleUploadChange"
             >
@@ -1347,10 +1439,22 @@ function formatDate(dateStr: string | undefined): string {
         <NSpace justify="end">
           <NButton @click="deliverableDetailVisible = false">Close</NButton>
           <template v-if="editable && currentDeliverable?.status === 'submitted'">
-            <NButton type="error" @click="handleRejectDeliverable(currentDeliverable!.id); deliverableDetailVisible = false">
+            <NButton
+              type="error"
+              @click="
+                handleRejectDeliverable(currentDeliverable!.id);
+                deliverableDetailVisible = false;
+              "
+            >
               Reject
             </NButton>
-            <NButton type="success" @click="handleApproveDeliverable(currentDeliverable!.id); deliverableDetailVisible = false">
+            <NButton
+              type="success"
+              @click="
+                handleApproveDeliverable(currentDeliverable!.id);
+                deliverableDetailVisible = false;
+              "
+            >
               Approve
             </NButton>
           </template>

@@ -2,7 +2,7 @@
  * 联合键类型定义测试 (union-key.d.ts)
  * @vitest-environment jsdom
  */
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 describe('union-key.d.ts 类型定义测试', () => {
   describe('UnionKey.LoginModule', () => {
@@ -13,7 +13,7 @@ describe('union-key.d.ts 类型定义测试', () => {
         'register',
         'reset-pwd',
         'bind-wechat',
-        'sso-pwd-login',
+        'sso-pwd-login'
       ];
 
       expect(modules).toHaveLength(6);
@@ -81,7 +81,7 @@ describe('union-key.d.ts 类型定义测试', () => {
         'vertical-mix',
         'vertical-hybrid-header-first',
         'top-hybrid-sidebar-first',
-        'top-hybrid-header-first',
+        'top-hybrid-header-first'
       ];
 
       expect(modes).toHaveLength(6);
@@ -122,7 +122,7 @@ describe('union-key.d.ts 类型定义测试', () => {
         'fade-scale',
         'zoom-fade',
         'zoom-out',
-        'none',
+        'none'
       ];
 
       expect(modes).toHaveLength(7);
@@ -197,7 +197,7 @@ describe('union-key.d.ts 类型定义测试', () => {
     it('应该支持基础动画', () => {
       const animates: UnionKey.UnoCssAnimateKey[] = ['pulse', 'bounce', 'spin', 'ping'];
 
-      animates.forEach((animate) => {
+      animates.forEach(animate => {
         expect(['pulse', 'bounce', 'spin', 'ping']).toContain(animate);
       });
     });
@@ -205,7 +205,7 @@ describe('union-key.d.ts 类型定义测试', () => {
     it('应该支持特殊动画', () => {
       const animates: UnionKey.UnoCssAnimateKey[] = ['shake-x', 'shake-y', 'tada', 'wobble'];
 
-      animates.forEach((animate) => {
+      animates.forEach(animate => {
         expect(['shake-x', 'shake-y', 'tada', 'wobble']).toContain(animate);
       });
     });
@@ -213,7 +213,7 @@ describe('union-key.d.ts 类型定义测试', () => {
     it('应该支持旋转动画', () => {
       const animates: UnionKey.UnoCssAnimateKey[] = ['rotate-in', 'rotate-out'];
 
-      animates.forEach((animate) => {
+      animates.forEach(animate => {
         expect(animate).toMatch(/^rotate-/);
       });
     });
@@ -221,7 +221,7 @@ describe('union-key.d.ts 类型定义测试', () => {
     it('应该支持滑动动画', () => {
       const animates: UnionKey.UnoCssAnimateKey[] = ['slide-in-up', 'slide-out-down'];
 
-      animates.forEach((animate) => {
+      animates.forEach(animate => {
         expect(animate).toMatch(/^slide-/);
       });
     });
@@ -229,7 +229,7 @@ describe('union-key.d.ts 类型定义测试', () => {
     it('应该支持淡入动画', () => {
       const animates: UnionKey.UnoCssAnimateKey[] = ['fade-in', 'fade-out'];
 
-      animates.forEach((animate) => {
+      animates.forEach(animate => {
         expect(animate).toMatch(/^fade-/);
       });
     });
@@ -237,7 +237,7 @@ describe('union-key.d.ts 类型定义测试', () => {
     it('应该支持缩放动画', () => {
       const animates: UnionKey.UnoCssAnimateKey[] = ['zoom-in', 'zoom-out'];
 
-      animates.forEach((animate) => {
+      animates.forEach(animate => {
         expect(animate).toMatch(/^zoom-/);
       });
     });

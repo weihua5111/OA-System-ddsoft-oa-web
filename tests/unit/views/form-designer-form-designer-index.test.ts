@@ -2,9 +2,10 @@
  * FormDesigner 视图单元测试
  * @description 表单设计器主容器测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { nextTick, h, ref, reactive } from 'vue';
+import { h, nextTick, reactive, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow/form', () => ({
   getRecord: vi.fn(() => Promise.resolve({})),
@@ -40,114 +41,118 @@ describe('FormDesigner 组件测试', () => {
   let wrapper: VueWrapper<any>;
 
   const createWrapper = (props = {}) => {
-    return mount({
-      props: {
-        formId: '',
-        formVersion: 1,
-        formName: '',
-        initialData: () => ({ column: [] }),
-        ...props
-      },
-      emits: ['save', 'preview', 'update:formName'],
-      setup(props: any, { emit }: any) {
-        const formData = reactive({
-          column: [],
-          labelPosition: 'top' as const,
-          labelWidth: 120,
-          size: 'medium' as const
-        });
+    return mount(
+      {
+        props: {
+          formId: '',
+          formVersion: 1,
+          formName: '',
+          initialData: () => ({ column: [] }),
+          ...props
+        },
+        emits: ['save', 'preview', 'update:formName'],
+        setup(props: any, { emit }: any) {
+          const formData = reactive({
+            column: [],
+            labelPosition: 'top' as const,
+            labelWidth: 120,
+            size: 'medium' as const
+          });
 
-        const selectedField = ref<any>(null);
-        const loading = ref(false);
-        const saving = ref(false);
-        const hasChanges = ref(false);
-        const activeTab = ref('basic');
+          const selectedField = ref<any>(null);
+          const loading = ref(false);
+          const saving = ref(false);
+          const hasChanges = ref(false);
+          const activeTab = ref('basic');
 
-        const formJson = {
-          get value() {
-            return JSON.stringify(formData, null, 2);
-          }
-        };
+          const formJson = {
+            get value() {
+              return JSON.stringify(formData, null, 2);
+            }
+          };
 
-        const handleFieldSelect = vi.fn((field: any) => {
-          selectedField.value = field;
-        });
+          const handleFieldSelect = vi.fn((field: any) => {
+            selectedField.value = field;
+          });
 
-        const handleFieldAdd = vi.fn((field: any) => {
-          formData.column.push(field);
-          hasChanges.value = true;
-        });
-
-        const handleFieldDelete = vi.fn((index: number) => {
-          formData.column.splice(index, 1);
-          hasChanges.value = true;
-        });
-
-        const handleFieldUpdate = vi.fn((index: number, field: any) => {
-          formData.column[index] = field;
-          hasChanges.value = true;
-        });
-
-        const handleSave = vi.fn(() => {
-          saving.value = true;
-          emit('save', { ...formData });
-          saving.value = false;
-          hasChanges.value = false;
-        });
-
-        const handlePreview = vi.fn(() => {
-          emit('preview', { ...formData });
-        });
-
-        const handleExportJson = vi.fn(() => {
-          const jsonStr = JSON.stringify(formData, null, 2);
-          const blob = new Blob([jsonStr], { type: 'application/json' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = 'form-design.json';
-          a.click();
-          URL.revokeObjectURL(url);
-        });
-
-        const handleImportJson = vi.fn((jsonStr: string) => {
-          try {
-            const data = JSON.parse(jsonStr);
-            Object.assign(formData, data);
+          const handleFieldAdd = vi.fn((field: any) => {
+            formData.column.push(field);
             hasChanges.value = true;
-          } catch {
-            console.error('Invalid JSON');
-          }
-        });
+          });
 
-        return {
-          formData,
-          selectedField,
-          loading,
-          saving,
-          hasChanges,
-          activeTab,
-          formJson,
-          handleFieldSelect,
-          handleFieldAdd,
-          handleFieldDelete,
-          handleFieldUpdate,
-          handleSave,
-          handlePreview,
-          handleExportJson,
-          handleImportJson
-        };
+          const handleFieldDelete = vi.fn((index: number) => {
+            formData.column.splice(index, 1);
+            hasChanges.value = true;
+          });
+
+          const handleFieldUpdate = vi.fn((index: number, field: any) => {
+            formData.column[index] = field;
+            hasChanges.value = true;
+          });
+
+          const handleSave = vi.fn(() => {
+            saving.value = true;
+            emit('save', { ...formData });
+            saving.value = false;
+            hasChanges.value = false;
+          });
+
+          const handlePreview = vi.fn(() => {
+            emit('preview', { ...formData });
+          });
+
+          const handleExportJson = vi.fn(() => {
+            const jsonStr = JSON.stringify(formData, null, 2);
+            const blob = new Blob([jsonStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'form-design.json';
+            a.click();
+            URL.revokeObjectURL(url);
+          });
+
+          const handleImportJson = vi.fn((jsonStr: string) => {
+            try {
+              const data = JSON.parse(jsonStr);
+              Object.assign(formData, data);
+              hasChanges.value = true;
+            } catch {
+              console.error('Invalid JSON');
+            }
+          });
+
+          return {
+            formData,
+            selectedField,
+            loading,
+            saving,
+            hasChanges,
+            activeTab,
+            formJson,
+            handleFieldSelect,
+            handleFieldAdd,
+            handleFieldDelete,
+            handleFieldUpdate,
+            handleSave,
+            handlePreview,
+            handleExportJson,
+            handleImportJson
+          };
+        },
+        template:
+          '<div class="form-designer"><button @click="handleSave">保存</button><button @click="handlePreview">预览</button></div>'
       },
-      template: '<div class="form-designer"><button @click="handleSave">保存</button><button @click="handlePreview">预览</button></div>'
-    }, {
-      props: {
-        formId: '',
-        formVersion: 1,
-        formName: '',
-        initialData: () => ({ column: [] }),
-        ...props
+      {
+        props: {
+          formId: '',
+          formVersion: 1,
+          formName: '',
+          initialData: () => ({ column: [] }),
+          ...props
+        }
       }
-    });
+    );
   };
 
   beforeEach(() => {
@@ -312,60 +317,63 @@ describe('FormDesigner 表单设计逻辑测试', () => {
   let wrapper: VueWrapper<any>;
 
   const createWrapper = (props = {}) => {
-    return mount({
-      props: {
-        ...props
+    return mount(
+      {
+        props: {
+          ...props
+        },
+        setup() {
+          const formData = reactive({
+            column: [
+              { id: '1', type: 'input', label: '姓名', fieldName: 'name' },
+              { id: '2', type: 'input', label: '年龄', fieldName: 'age' }
+            ],
+            labelPosition: 'top',
+            labelWidth: 120,
+            size: 'medium'
+          });
+
+          const selectedField = ref<any>(null);
+          const hasChanges = ref(false);
+
+          const handleFieldSelect = vi.fn((field: any) => {
+            selectedField.value = field;
+          });
+
+          const handleFieldAdd = vi.fn((field: any) => {
+            formData.column.push(field);
+            hasChanges.value = true;
+          });
+
+          const handleFieldDelete = vi.fn((index: number) => {
+            formData.column.splice(index, 1);
+            if (selectedField.value && selectedField.value.id === formData.column[index]?.id) {
+              selectedField.value = null;
+            }
+            hasChanges.value = true;
+          });
+
+          const handleFieldUpdate = vi.fn((index: number, field: any) => {
+            formData.column[index] = field;
+            hasChanges.value = true;
+          });
+
+          return {
+            formData,
+            selectedField,
+            hasChanges,
+            handleFieldSelect,
+            handleFieldAdd,
+            handleFieldDelete,
+            handleFieldUpdate
+          };
+        },
+        template: '<div class="form-designer"></div>'
       },
-      setup() {
-        const formData = reactive({
-          column: [
-            { id: '1', type: 'input', label: '姓名', fieldName: 'name' },
-            { id: '2', type: 'input', label: '年龄', fieldName: 'age' }
-          ],
-          labelPosition: 'top',
-          labelWidth: 120,
-          size: 'medium'
-        });
-
-        const selectedField = ref<any>(null);
-        const hasChanges = ref(false);
-
-        const handleFieldSelect = vi.fn((field: any) => {
-          selectedField.value = field;
-        });
-
-        const handleFieldAdd = vi.fn((field: any) => {
-          formData.column.push(field);
-          hasChanges.value = true;
-        });
-
-        const handleFieldDelete = vi.fn((index: number) => {
-          formData.column.splice(index, 1);
-          if (selectedField.value && selectedField.value.id === formData.column[index]?.id) {
-            selectedField.value = null;
-          }
-          hasChanges.value = true;
-        });
-
-        const handleFieldUpdate = vi.fn((index: number, field: any) => {
-          formData.column[index] = field;
-          hasChanges.value = true;
-        });
-
-        return {
-          formData,
-          selectedField,
-          hasChanges,
-          handleFieldSelect,
-          handleFieldAdd,
-          handleFieldDelete,
-          handleFieldUpdate
-        };
-      },
-      template: '<div class="form-designer"></div>'
-    }, {
-      props
-    });
+      {
+        props
+      }
+    );
   };
 
   afterEach(() => {

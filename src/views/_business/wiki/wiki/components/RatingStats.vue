@@ -1,103 +1,6 @@
-<template>
-  <div class="rating-stats">
-    <!-- 总体评分 -->
-    <div class="stats-overview">
-      <div class="overview-score">
-        <span class="score-value">{{ overallRating }}</span>
-        <div class="score-max">/ 5</div>
-      </div>
-      <div class="overview-stars">
-        <RatingDisplay
-          :rating="overallRating"
-          :show-value="false"
-          :show-desc="false"
-          size="medium"
-        />
-      </div>
-      <div class="overview-count">
-        {{ totalCount }} 人评分
-      </div>
-    </div>
-
-    <!-- 评分分布 -->
-    <div class="stats-distribution">
-      <div
-        v-for="item in distributionData"
-        :key="item.star"
-        class="distribution-item"
-      >
-        <div class="item-label">
-          <span class="star-label">{{ item.star }}星</span>
-        </div>
-        <div class="item-bar">
-          <div
-            class="bar-fill"
-            :style="{ width: item.percentage + '%', backgroundColor: getBarColor(item.star) }"
-          ></div>
-        </div>
-        <div class="item-value">
-          <span class="percentage">{{ item.percentage }}%</span>
-          <span class="count">({{ item.count }})</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- 评分趋势 -->
-    <div class="stats-trend" v-if="showTrend && trendData.length > 0">
-      <div class="trend-title">评分趋势</div>
-      <div class="trend-chart">
-        <div
-          v-for="(item, index) in trendData"
-          :key="index"
-          class="trend-bar"
-        >
-          <div
-            class="trend-fill"
-            :style="{
-              height: (item.rating / maxTrendRating * 100) + '%',
-              backgroundColor: getBarColor(Math.round(item.rating))
-            }"
-          ></div>
-          <div class="trend-label">{{ item.period }}</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 评分用户 -->
-    <div class="stats-users" v-if="showUsers && recentUsers.length > 0">
-      <div class="users-title">最新评分</div>
-      <div class="users-list">
-        <div
-          v-for="user in recentUsers"
-          :key="user.id"
-          class="user-item"
-        >
-          <n-avatar :src="user.avatar" size="small" round />
-          <div class="user-info">
-            <span class="user-name">{{ user.name }}</span>
-            <div class="user-stars">
-              <template v-for="i in 5" :key="i">
-                <n-icon
-                  size="12"
-                  :color="i <= user.rating ? '#ffd700' : '#e0e0e0'"
-                 aria-hidden="true">
-                  <Star v-if="i <= user.rating" />
-                  <StarOutline v-else />
-                </n-icon>
-              </template>
-            </div>
-          </div>
-          <span class="user-time">{{ formatTime(user.time) }}</span>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import { NIcon, NAvatar } from 'naive-ui';
-
+import { computed, onMounted, ref } from 'vue';
+import { NAvatar, NIcon } from 'naive-ui';
 import { getLocale } from '@/utils/format';
 import RatingDisplay from './RatingDisplay.vue';
 
@@ -153,12 +56,10 @@ const distributionData = computed<RatingDistribution[]>(() => {
     return props.distribution.map(item => ({
       star: item.star,
       count: item.count,
-      percentage: props.totalCount > 0
-        ? Math.round((item.count / props.totalCount) * 100)
-        : 0
+      percentage: props.totalCount > 0 ? Math.round((item.count / props.totalCount) * 100) : 0
     }));
   }
-  
+
   const defaultDistribution = [
     { star: 5, count: 0 },
     { star: 4, count: 0 },
@@ -166,12 +67,12 @@ const distributionData = computed<RatingDistribution[]>(() => {
     { star: 2, count: 0 },
     { star: 1, count: 0 }
   ];
-  
+
   const total = props.totalCount || 100;
   const baseCounts = [45, 30, 15, 7, 3];
-  
+
   return defaultDistribution.map((item, index) => {
-    const count = Math.round(total * baseCounts[index] / 100);
+    const count = Math.round((total * baseCounts[index]) / 100);
     return {
       star: item.star,
       count,
@@ -199,22 +100,95 @@ const formatTime = (time: string | Date) => {
   const date = typeof time === 'string' ? new Date(time) : time;
   const now = new Date();
   const diff = now.getTime() - date.getTime();
-  
+
   const minutes = Math.floor(diff / 60000);
   const hours = Math.floor(diff / 3600000);
   const days = Math.floor(diff / 86400000);
-  
+
   if (minutes < 1) return '刚刚';
   if (minutes < 60) return `${minutes}分钟前`;
   if (hours < 24) return `${hours}小时前`;
   if (days < 7) return `${days}天前`;
-  
+
   return date.toLocaleDateString(getLocale(), { month: 'short', day: 'numeric' });
 };
 
-onMounted(() => {
-});
+onMounted(() => {});
 </script>
+
+<template>
+  <div class="rating-stats">
+    <!-- 总体评分 -->
+    <div class="stats-overview">
+      <div class="overview-score">
+        <span class="score-value">{{ overallRating }}</span>
+        <div class="score-max">/ 5</div>
+      </div>
+      <div class="overview-stars">
+        <RatingDisplay :rating="overallRating" :show-value="false" :show-desc="false" size="medium" />
+      </div>
+      <div class="overview-count">{{ totalCount }} 人评分</div>
+    </div>
+
+    <!-- 评分分布 -->
+    <div class="stats-distribution">
+      <div v-for="item in distributionData" :key="item.star" class="distribution-item">
+        <div class="item-label">
+          <span class="star-label">{{ item.star }}星</span>
+        </div>
+        <div class="item-bar">
+          <div
+            class="bar-fill"
+            :style="{ width: item.percentage + '%', backgroundColor: getBarColor(item.star) }"
+          ></div>
+        </div>
+        <div class="item-value">
+          <span class="percentage">{{ item.percentage }}%</span>
+          <span class="count">({{ item.count }})</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 评分趋势 -->
+    <div v-if="showTrend && trendData.length > 0" class="stats-trend">
+      <div class="trend-title">评分趋势</div>
+      <div class="trend-chart">
+        <div v-for="(item, index) in trendData" :key="index" class="trend-bar">
+          <div
+            class="trend-fill"
+            :style="{
+              height: (item.rating / maxTrendRating) * 100 + '%',
+              backgroundColor: getBarColor(Math.round(item.rating))
+            }"
+          ></div>
+          <div class="trend-label">{{ item.period }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 评分用户 -->
+    <div v-if="showUsers && recentUsers.length > 0" class="stats-users">
+      <div class="users-title">最新评分</div>
+      <div class="users-list">
+        <div v-for="user in recentUsers" :key="user.id" class="user-item">
+          <NAvatar :src="user.avatar" size="small" round />
+          <div class="user-info">
+            <span class="user-name">{{ user.name }}</span>
+            <div class="user-stars">
+              <template v-for="i in 5" :key="i">
+                <NIcon size="12" :color="i <= user.rating ? '#ffd700' : '#e0e0e0'" aria-hidden="true">
+                  <Star v-if="i <= user.rating" />
+                  <StarOutline v-else />
+                </NIcon>
+              </template>
+            </div>
+          </div>
+          <span class="user-time">{{ formatTime(user.time) }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .rating-stats {

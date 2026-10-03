@@ -4,20 +4,20 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/recruit', () => ({
   fetchResumeList: vi.fn(),
   fetchResumeDetail: vi.fn(),
   reviewResume: vi.fn(),
   inviteInterview: vi.fn(),
-  rejectResume: vi.fn(),
+  rejectResume: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/recruit/resumes', name: 'recruitresumes', component: { template: '<div>Resumes</div>' } },
+  { path: '/recruit/resumes', name: 'recruitresumes', component: { template: '<div>Resumes</div>' } }
 ];
 
 const mockResumeList = {
@@ -36,7 +36,7 @@ const mockResumeList = {
         postId: '1',
         postName: '前端开发工程师',
         status: 'pending',
-        createTime: '2024-01-15 10:00:00',
+        createTime: '2024-01-15 10:00:00'
       },
       {
         id: '2',
@@ -50,11 +50,11 @@ const mockResumeList = {
         postId: '1',
         postName: '前端开发工程师',
         status: 'reviewed',
-        createTime: '2024-01-14 10:00:00',
-      },
+        createTime: '2024-01-14 10:00:00'
+      }
     ],
-    total: 2,
-  },
+    total: 2
+  }
 };
 
 describe('Recruit Resume - 页面加载测试', () => {
@@ -78,7 +78,7 @@ describe('Recruit Resume - 页面加载测试', () => {
     const { fetchResumeList } = await import('@/service/api/recruit');
     (fetchResumeList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [], total: 0 },
+      data: { list: [], total: 0 }
     });
 
     const result = await fetchResumeList({});
@@ -120,7 +120,7 @@ describe('Recruit Resume - 操作测试', () => {
     const { fetchResumeDetail } = await import('@/service/api/recruit');
     (fetchResumeDetail as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { id: '1', name: '张三' },
+      data: { id: '1', name: '张三' }
     });
 
     const result = await fetchResumeDetail('1');
@@ -157,7 +157,7 @@ describe('Recruit Resume - 状态筛选测试', () => {
     const resumes = [
       { id: '1', status: 'pending' },
       { id: '2', status: 'reviewed' },
-      { id: '3', status: 'pending' },
+      { id: '3', status: 'pending' }
     ];
 
     const pending = resumes.filter(r => r.status === 'pending');
@@ -167,7 +167,7 @@ describe('Recruit Resume - 状态筛选测试', () => {
   it('应正确筛选已审核简历', () => {
     const resumes = [
       { id: '1', status: 'pending' },
-      { id: '2', status: 'reviewed' },
+      { id: '2', status: 'reviewed' }
     ];
 
     const reviewed = resumes.filter(r => r.status === 'reviewed');
@@ -177,7 +177,7 @@ describe('Recruit Resume - 状态筛选测试', () => {
   it('应正确筛选已录用简历', () => {
     const resumes = [
       { id: '1', status: 'hired' },
-      { id: '2', status: 'rejected' },
+      { id: '2', status: 'rejected' }
     ];
 
     const hired = resumes.filter(r => r.status === 'hired');
@@ -201,31 +201,24 @@ describe('Recruit Resume - 数据格式化测试', () => {
       college: '大专',
       bachelor: '本科',
       master: '硕士',
-      doctor: '博士',
+      doctor: '博士'
     };
 
-    expect(educationMap['bachelor']).toBe('本科');
-    expect(educationMap['master']).toBe('硕士');
+    expect(educationMap.bachelor).toBe('本科');
+    expect(educationMap.master).toBe('硕士');
   });
 });
 
 describe('Recruit Resume - 搜索功能测试', () => {
   it('应正确按姓名搜索', () => {
-    const resumes = [
-      { name: '张三' },
-      { name: '李四' },
-      { name: '张五' },
-    ];
+    const resumes = [{ name: '张三' }, { name: '李四' }, { name: '张五' }];
 
     const filtered = resumes.filter(r => r.name.includes('张'));
     expect(filtered).toHaveLength(2);
   });
 
   it('应正确按岗位搜索', () => {
-    const resumes = [
-      { postName: '前端工程师' },
-      { postName: '后端工程师' },
-    ];
+    const resumes = [{ postName: '前端工程师' }, { postName: '后端工程师' }];
 
     const filtered = resumes.filter(r => r.postName.includes('前端'));
     expect(filtered).toHaveLength(1);

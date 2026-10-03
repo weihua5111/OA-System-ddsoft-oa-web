@@ -5,20 +5,14 @@
  */
 import { defineOptions } from 'vue';
 import { ref, watch } from 'vue';
-import { NModal, NCard, NDataTable, NTag, NIcon, NEmpty, NSpin, NButton, NSpace } from 'naive-ui';
+import { NButton, NCard, NDataTable, NEmpty, NIcon, NModal, NSpace, NSpin, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { DocumentTextOutline, PersonOutline, TimeOutline } from '@vicons/ionicons5';
+import { type UrgeRecord, fetchUrgeRecords } from '@/service/api/workflow/tableFlowData';
 
+const props = defineProps<Props>();
 
-;;;
-import {
-  PersonOutline,
-  DocumentTextOutline,
-  TimeOutline
-} from '@vicons/ionicons5';;;
-import {
-  fetchUrgeRecords,
-  type UrgeRecord
-} from '@/service/api/workflow/tableFlowData';
+const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'UrgeHistoryModal' });
 
@@ -35,9 +29,6 @@ interface Emits {
   (e: 'update:show', value: boolean): void;
 }
 
-const props = defineProps<Props>();
-const emit = defineEmits<Emits>();
-
 // ==================== 状态 ====================
 
 /** 加载状态 */
@@ -53,7 +44,7 @@ const columns: DataTableColumns<UrgeRecord> = [
     title: '催办时间',
     key: 'urgeTime',
     width: 160,
-    render: (row) => {
+    render: row => {
       return row.urgeTime || row.createTime || '-';
     }
   },
@@ -61,7 +52,7 @@ const columns: DataTableColumns<UrgeRecord> = [
     title: '催办人',
     key: 'operatorName',
     width: 100,
-    render: (row) => {
+    render: row => {
       return row.operatorName || '-';
     }
   },
@@ -69,7 +60,7 @@ const columns: DataTableColumns<UrgeRecord> = [
     title: '被催办人',
     key: 'urgedUserName',
     width: 100,
-    render: (row) => {
+    render: row => {
       return row.urgedUserName || '-';
     }
   },
@@ -77,7 +68,7 @@ const columns: DataTableColumns<UrgeRecord> = [
     title: '催办类型',
     key: 'urgeType',
     width: 100,
-    render: (row) => {
+    render: row => {
       const typeMap: Record<string, { type: 'warning' | 'info' | 'default'; text: string }> = {
         single: { type: 'warning', text: '催办单人' },
         all: { type: 'info', text: '催办所有人' }
@@ -90,7 +81,7 @@ const columns: DataTableColumns<UrgeRecord> = [
     title: '状态',
     key: 'status',
     width: 90,
-    render: (row) => {
+    render: row => {
       const statusMap: Record<string, { type: 'warning' | 'success' | 'default'; text: string }> = {
         pending: { type: 'warning', text: '待处理' },
         processed: { type: 'success', text: '已处理' }
@@ -103,7 +94,7 @@ const columns: DataTableColumns<UrgeRecord> = [
     title: '业务标题',
     key: 'businessTitle',
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       return row.businessTitle || '-';
     }
   },
@@ -111,7 +102,7 @@ const columns: DataTableColumns<UrgeRecord> = [
     title: '催办内容',
     key: 'content',
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       return row.content || '-';
     }
   }
@@ -144,7 +135,7 @@ function handleClose() {
 
 watch(
   () => props.show,
-  (newVal) => {
+  newVal => {
     if (newVal) {
       loadRecords();
     }
@@ -157,14 +148,14 @@ watch(
     :show="show"
     preset="card"
     class="urge-history-modal"
-    style="width: 900px; max-width: 90vw;"
+    style="width: 900px; max-width: 90vw"
     title="催办记录"
     :mask-closable="true"
     @update:show="emit('update:show', $event)"
   >
     <template #header-extra>
       <NSpace>
-        <NButton size="small" @click="loadRecords" :loading="loading">
+        <NButton size="small" :loading="loading" @click="loadRecords">
           <template #icon>
             <NIcon aria-hidden="true"><TimeOutline /></NIcon>
           </template>
@@ -208,11 +199,7 @@ watch(
       />
 
       <!-- 空状态 -->
-      <NEmpty
-        v-if="!loading && recordList.length === 0"
-        description="暂无催办记录"
-        style="margin-top: 40px;"
-      />
+      <NEmpty v-if="!loading && recordList.length === 0" description="暂无催办记录" style="margin-top: 40px" />
     </NSpin>
 
     <template #footer>

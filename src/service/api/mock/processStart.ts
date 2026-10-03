@@ -4,13 +4,13 @@
  */
 
 import type {
-  ProcessCategory,
-  ProcessDefinition,
-  ProcessListNum,
+  FlowCategoryData,
+  FlowDeptData,
   FlowReportStatistics,
   FlowReportTrend,
-  FlowCategoryData,
-  FlowDeptData
+  ProcessCategory,
+  ProcessDefinition,
+  ProcessListNum
 } from '@/types/api/processStart';
 
 /** Mock 流程分类树 */
@@ -267,23 +267,21 @@ export async function mockFetchProcessList(params?: {
   name?: string;
 }): Promise<ProcessDefinition[]> {
   await delay();
-  
+
   let result = [...mockProcessList];
-  
+
   if (params?.kind === 'favorite') {
     result = result.filter(item => item.collection);
   }
-  
+
   if (params?.cateId) {
     result = result.filter(item => item.categoryId === params.cateId);
   }
-  
+
   if (params?.name) {
-    result = result.filter(item => 
-      item.name.toLowerCase().includes(params.name!.toLowerCase())
-    );
+    result = result.filter(item => item.name.toLowerCase().includes(params.name!.toLowerCase()));
   }
-  
+
   return result;
 }
 

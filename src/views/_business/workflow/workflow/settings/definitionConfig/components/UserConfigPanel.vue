@@ -1,28 +1,51 @@
-/**
- * UserConfigPanel - 用户设置面板组件
- *
- * 【对齐旧tr 旧tr\src\views\flow\ProcessDefSet.vue: participant Tab-pane 1443-3298行 100%】
- *
- * 功能：
- * 1. 主办人设置（showSponsor, checkSponsor, sponsorList）
- * 2. 经办人设置（checkParticipantUser, participantList）
- * 3. 抄送人设置（checkCopyUser, copyList）
- * 4. 选项设置（allowSelectUser, noPopModel, skip, handleType）
- * 5. 条件用户列表（conditionUserList）
- */
+/** * UserConfigPanel - 用户设置面板组件 * * 【对齐旧tr 旧tr\src\views\flow\ProcessDefSet.vue: participant Tab-pane
+1443-3298行 100%】 * * 功能： * 1. 主办人设置（showSponsor, checkSponsor, sponsorList） * 2.
+经办人设置（checkParticipantUser, participantList） * 3. 抄送人设置（checkCopyUser, copyList） * 4.
+选项设置（allowSelectUser, noPopModel, skip, handleType） * 5. 条件用户列表（conditionUserList） */
 <script setup lang="ts">
-import { defineOptions } from 'vue';
-import { ref, computed, watch, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NFormItem, NCheckbox, NInput, NButton, NSpace, NSwitch, NSelect, NInputNumber, NIcon, NPopconfirm, useMessage, NTooltip, NCollapse, NCollapseItem, NModal } from 'naive-ui';
-
+import { computed, defineOptions, onMounted, ref, watch } from 'vue';
+import {
+  NButton,
+  NCard,
+  NCheckbox,
+  NCollapse,
+  NCollapseItem,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
+import { fetchGetRoleSelect } from '@/service/api/system/role';
+import { getFormFields as apiGetFormFields, getFormTypeList } from '@/service/api/formDesign/formDesign';
+import {
+  fetchGetModelSteps as apiFetchGetModelSteps,
+  fetchGetStepSetting as apiFetchGetStepSetting
+} from '@/service/api/workflow';
+import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
 import Icon from '@/components/common/Icon.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
-import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
-import { fetchGetRoleSelect } from '@/service/api/system/role';
-import { getFormTypeList } from '@/service/api/formDesign/formDesign';
-import { fetchGetStepSetting as apiFetchGetStepSetting, fetchGetModelSteps as apiFetchGetModelSteps } from '@/service/api/workflow';
-import { getFormFields as apiGetFormFields } from '@/service/api/formDesign/formDesign';
 import { getUserSelectorTree } from '@/views/design/api/user';
+
+const props = withDefaults(defineProps<Props>(), {
+  stepUserConfig: () => ({}),
+  steps: () => [],
+  getStepForms: async () => [],
+  getStepFormFields: async () => [],
+  procVersion: 1
+});
+
+const emit = defineEmits<{
+  (e: 'update:stepUserConfig', value: StepUserConfig): void;
+}>();
 
 defineOptions({ name: 'UserConfigPanel' });
 
@@ -178,18 +201,6 @@ interface Props {
   procVersion?: number;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  stepUserConfig: () => ({}),
-  steps: () => [],
-  getStepForms: async () => [],
-  getStepFormFields: async () => [],
-  procVersion: 1
-});
-
-const emit = defineEmits<{
-  (e: 'update:stepUserConfig', value: StepUserConfig): void;
-}>();
-
 const message = useMessage();
 
 // ==================== 内置兜底：直接拉步骤/表单/字段 ====================
@@ -211,8 +222,19 @@ const _modelIdFallback = computed(() => {
 });
 
 // 直接将 stepSetting 响应体解出来 -> 表单选项 + 字段选项
-function _parseStepSet(stepSetRaw: string): { forms: { label: string; value: string; formId: string; formVersion: string; fields: { label: string; value: string }[] }[] } {
-  let text = (stepSetRaw || '{}').replace(/&quot;/g, '"').replace(/&#34;/g, '"').replace(/&amp;/g, '&');
+function _parseStepSet(stepSetRaw: string): {
+  forms: {
+    label: string;
+    value: string;
+    formId: string;
+    formVersion: string;
+    fields: { label: string; value: string }[];
+  }[];
+} {
+  const text = (stepSetRaw || '{}')
+    .replace(/&quot;/g, '"')
+    .replace(/&#34;/g, '"')
+    .replace(/&amp;/g, '&');
   let json: any = {};
   try {
     json = JSON.parse(text);
@@ -248,8 +270,13 @@ function _parseStepSet(stepSetRaw: string): { forms: { label: string; value: str
 const stepSettingCache: Record<string, string> = {};
 
 /** 解析 stepSet JSON -> 统一 forms 列表（含 fields） */
-function _parseStepSetForUserCfg(stepSetText: string): { formId: string; formVersion: string; formName: string; fields: { label: string; value: string }[] }[] {
-  const text = (stepSetText || '{}').replace(/&quot;/g, '"').replace(/&#34;/g, '"').replace(/&amp;/g, '&');
+function _parseStepSetForUserCfg(
+  stepSetText: string
+): { formId: string; formVersion: string; formName: string; fields: { label: string; value: string }[] }[] {
+  const text = (stepSetText || '{}')
+    .replace(/&quot;/g, '"')
+    .replace(/&#34;/g, '"')
+    .replace(/&amp;/g, '&');
   let json: any = {};
   try {
     json = JSON.parse(text);
@@ -263,7 +290,7 @@ function _parseStepSetForUserCfg(stepSetText: string): { formId: string; formVer
   const formObj: any = json.form || json.formConfig || json.formSetting || {};
   const list: any[] = formObj.formList || formObj.form_list || formObj.formlist || [];
   return list
-    .filter((f: any) => f && (f.formId !== undefined && f.formId !== null && f.formId !== ''))
+    .filter((f: any) => f && f.formId !== undefined && f.formId !== null && f.formId !== '')
     .map((f: any) => {
       const formId = String(f.formId);
       const formVersion = String(f.formVersion ?? f.version ?? '');
@@ -282,7 +309,9 @@ function _parseStepSetForUserCfg(stepSetText: string): { formId: string; formVer
 
 /** 内置：拉某步骤下的表单选项（未传 prop 兜底用）
  *  对齐 WorkNameExpressionModal.vue 的 selectStep 实现：调 fetchGetModelSteps(modelId) 取所有 stepSet */
-async function _builtinGetStepForms(stepId: string): Promise<{ label: string; value: string; formId: string; formVersion: string; fields: any[] }[]> {
+async function _builtinGetStepForms(
+  stepId: string
+): Promise<{ label: string; value: string; formId: string; formVersion: string; fields: any[] }[]> {
   if (!stepId) return [];
 
   // 0) 父级 props.steps[i].stepSet 已经把 stepSet JSON 字符串带下来了，直接解析
@@ -298,7 +327,7 @@ async function _builtinGetStepForms(stepId: string): Promise<{ label: string; va
   const liveData = (props.allFlowNodeData as any)?.[stepId];
   if (liveData?.form?.formList && Array.isArray(liveData.form.formList) && liveData.form.formList.length > 0) {
     const forms = liveData.form.formList
-      .filter((f: any) => f && (f.formId !== undefined && f.formId !== null && f.formId !== ''))
+      .filter((f: any) => f && f.formId !== undefined && f.formId !== null && f.formId !== '')
       .map((f: any) => {
         const formId = String(f.formId);
         const formVersion = String(f.formVersion ?? f.version ?? '');
@@ -316,7 +345,14 @@ async function _builtinGetStepForms(stepId: string): Promise<{ label: string; va
       });
     if (forms.length) {
       // 调试日志：确认 fields 来自哪条路径
-      console.log('[UserCfg][0.5] 表单数=', forms.length, 'fields=', forms[0].fields.length, 'formList原样=', JSON.stringify(liveData.form.formList[0]).slice(0, 400));
+      console.log(
+        '[UserCfg][0.5] 表单数=',
+        forms.length,
+        'fields=',
+        forms[0].fields.length,
+        'formList原样=',
+        JSON.stringify(liveData.form.formList[0]).slice(0, 400)
+      );
       return forms;
     }
   }
@@ -376,7 +412,7 @@ async function _builtinGetStepForms(stepId: string): Promise<{ label: string; va
     console.warn('[UserCfg] builtinGetStepForms：无表单，stepId=', stepId, 'modelId=', _modelIdFallback.value);
     return [];
   }
-  return parsed.map((p) => {
+  return parsed.map(p => {
     const key = `${p.formId}#${p.formVersion}`;
     return {
       label: p.formName,
@@ -400,13 +436,21 @@ async function _builtinGetStepFormFields(stepId: string, formKey: string): Promi
     try {
       const res: any = await apiGetFormFields({ formId: t.formId });
       const root = res?.data ?? res;
-      const rawList: any[] = Array.isArray(root) ? root
-        : Array.isArray(root?.data) ? root.data
-          : (Array.isArray(root?.rows) ? root.rows
-            : Array.isArray(root?.records) ? root.records
-              : Array.isArray(root?.list) ? root.list
-                : Array.isArray(root?.items) ? root.items
-                  : Array.isArray(root?.fields) ? root.fields : []);
+      const rawList: any[] = Array.isArray(root)
+        ? root
+        : Array.isArray(root?.data)
+          ? root.data
+          : Array.isArray(root?.rows)
+            ? root.rows
+            : Array.isArray(root?.records)
+              ? root.records
+              : Array.isArray(root?.list)
+                ? root.list
+                : Array.isArray(root?.items)
+                  ? root.items
+                  : Array.isArray(root?.fields)
+                    ? root.fields
+                    : [];
       fields = rawList.map((fd: any) => ({
         label: fd.fieldName || fd.label || fd.name || String(fd.fieldId ?? fd.id ?? fd.key ?? ''),
         value: String(fd.fieldId ?? fd.id ?? fd.key ?? '')
@@ -614,7 +658,7 @@ async function fetchPositionList() {
 async function loadUserNameMap(): Promise<void> {
   try {
     const res = await getUserSelectorTree();
-    const dataArr = Array.isArray(res) ? res : (res?.data || []);
+    const dataArr = Array.isArray(res) ? res : res?.data || [];
     const deptNode = (dataArr || []).find((item: any) => item.key === '$dept');
     const deptList: any[] = deptNode?.children || [];
     const map: Record<string, string> = {};
@@ -646,19 +690,13 @@ const preselectedUsers = ref<{ id: string | number; name: string }[]>([]);
 // ==================== 计算属性 ====================
 
 /** 步骤选项（用于NSelect） */
-const stepOptions = computed(() =>
-  props.steps.map((s) => ({ label: s.label, value: s.key }))
-);
+const stepOptions = computed(() => props.steps.map(s => ({ label: s.label, value: s.key })));
 
 /** 角色选项（用于NSelect） */
-const roleOptions = computed(() =>
-  roleList.value.map((r) => ({ label: r.label, value: r.key }))
-);
+const roleOptions = computed(() => roleList.value.map(r => ({ label: r.label, value: r.key })));
 
 /** 职位选项（用于NSelect） */
-const positionOptions = computed(() =>
-  positionList.value.map((p) => ({ label: p.label, value: p.key }))
-);
+const positionOptions = computed(() => positionList.value.map(p => ({ label: p.label, value: p.key })));
 
 // ==================== 方法 ====================
 
@@ -703,16 +741,18 @@ function fromBackendUserItem(backendItem: any, userGroupKey: string, userListKey
   // 这里直接读取，不再依赖 userNameMap 异步补全。
   // 兜底：如果后端存的是旧格式（只有 id 没 name），再尝试从 userNameMap 补全。
   const frontendUsers = Array.isArray(backendUserList)
-    ? backendUserList.map((u: any) => {
-        const id = String(u.id || u.userId || '');
-        const directName = u.name || u.nickname || u.userName || '';
-        return {
-          id,
-          name: directName || userNameMap.value[id] || '',
-          loginame: u.userName || u.username || '',
-          photo: u.avatar || ''
-        };
-      }).filter((u: any) => u.id)
+    ? backendUserList
+        .map((u: any) => {
+          const id = String(u.id || u.userId || '');
+          const directName = u.name || u.nickname || u.userName || '';
+          return {
+            id,
+            name: directName || userNameMap.value[id] || '',
+            loginame: u.userName || u.username || '',
+            photo: u.avatar || ''
+          };
+        })
+        .filter((u: any) => u.id)
     : [];
   if (userListKey === 'sponsor') result.sponsor = frontendUsers;
   else if (userListKey === 'participants') result.participants = frontendUsers;
@@ -721,7 +761,10 @@ function fromBackendUserItem(backendItem: any, userGroupKey: string, userListKey
   // 【关键修复】补全 *UserName 字段（前端 NInput 显示用）。
   // 之前这个字段没从 backendItem 还原，导致 NInput 永远显示空白。
   // 现在从 frontendUsers 拼出逗号分隔的名字串。
-  const userNames = frontendUsers.map((u: any) => u.name).filter(Boolean).join(',');
+  const userNames = frontendUsers
+    .map((u: any) => u.name)
+    .filter(Boolean)
+    .join(',');
   if (userGroupKey === 'sponsorUserGroup') result.sponsorUserName = userNames;
   else if (userGroupKey === 'partnerUserGroup') result.participantUserName = userNames;
   else if (userGroupKey === 'copyUserGroup') result.copyUserName = userNames;
@@ -750,12 +793,14 @@ function toBackendUserItem(frontendItem: any, userGroupKey: string, userListKey:
   // 这里把 name 也存进去，刷新时 fromBackendUserItem 可以直接拿，不用再调 /admin/userselector/tree 异步补全。
   const frontendUsers = frontendItem[userListKey];
   result.userList = Array.isArray(frontendUsers)
-    ? frontendUsers.map((u: any) => ({
-        id: String(u.id || u.userId || ''),
-        userId: String(u.id || u.userId || ''),
-        name: u.name || '',
-        nickname: u.name || ''
-      })).filter((u: any) => u.id)
+    ? frontendUsers
+        .map((u: any) => ({
+          id: String(u.id || u.userId || ''),
+          userId: String(u.id || u.userId || ''),
+          name: u.name || '',
+          nickname: u.name || ''
+        }))
+        .filter((u: any) => u.id)
     : [];
   return result;
 }
@@ -763,17 +808,13 @@ function toBackendUserItem(frontendItem: any, userGroupKey: string, userListKey:
 /** 更新配置并通知父组件 */
 function updateConfig() {
   // 主办人列表：sponsorUserGroup -> userGroup, sponsor -> userList
-  const backendSponsorList = sponsorList.value.map(item =>
-    toBackendUserItem(item, 'sponsorUserGroup', 'sponsor')
-  );
+  const backendSponsorList = sponsorList.value.map(item => toBackendUserItem(item, 'sponsorUserGroup', 'sponsor'));
   // 经办人列表：partnerUserGroup -> userGroup, participants -> userList
   const backendParticipantList = participantList.value.map(item =>
     toBackendUserItem(item, 'partnerUserGroup', 'participants')
   );
   // 抄送人列表：copyUserGroup -> userGroup, copy -> userList
-  const backendCopyList = copyList.value.map(item =>
-    toBackendUserItem(item, 'copyUserGroup', 'copy')
-  );
+  const backendCopyList = copyList.value.map(item => toBackendUserItem(item, 'copyUserGroup', 'copy'));
 
   emit('update:stepUserConfig', {
     showSponsor: showSponsor.value,
@@ -795,7 +836,7 @@ function updateConfig() {
 /** 监听props变化，同步数据 */
 watch(
   () => props.stepUserConfig,
-  async (newVal) => {
+  async newVal => {
     if (newVal) {
       // 异步加载用户名称映射，仅用于"老格式后端数据（无 name）"的兜底补全。
       // 不 await —— 不阻塞后续 state 更新，因为 fromBackendUserItem 已经能从 backendItem 直接读 name。
@@ -826,7 +867,7 @@ watch(
         const n = Number(val);
         return Number.isFinite(n) && allowed.includes(n) ? n : undefined;
       };
-      [sponsorList.value, participantList.value, copyList.value].forEach((list) => {
+      [sponsorList.value, participantList.value, copyList.value].forEach(list => {
         list.forEach((item: any) => {
           // deptType 必填（条件渲染依赖 item.deptType===2 决定是否显示表单字段分支），
           // 非法兜底 1（部门），保持与初始默认一致
@@ -1211,8 +1252,8 @@ function deleteCopy(index: number) {
 
 /** 用户选择器回调 - 【对齐旧tr: userSelectorFun】 */
 function handleUserSelected(users: { id: string; name: string; loginame?: string; photo?: string }[]) {
-  const userName = users.map((u) => u.name).join('、');
-  const userIds = users.map((u) => u.id).join(',');
+  const userName = users.map(u => u.name).join('、');
+  const userIds = users.map(u => u.id).join(',');
 
   if (searchUserType.value === 'sponsor') {
     const item = sponsorList.value[searchIndex.value];
@@ -1288,7 +1329,7 @@ function handleUserSelected(users: { id: string; name: string; loginame?: string
 
 /** 部门选择器回调 - 【对齐旧tr: setSelectDept】 */
 function handleDeptSelected(depts: { id: string; title: string }[]) {
-  const titles = depts.map((d) => d.title).join('、');
+  const titles = depts.map(d => d.title).join('、');
 
   if (searchUserType.value === 'sponsor') {
     const item = sponsorList.value[searchIndex.value];
@@ -1361,12 +1402,7 @@ function handleDeptSelected(depts: { id: string; title: string }[]) {
 }
 
 /** 选择步骤后获取表单列表 - 【对齐旧tr: changeUserStep】 */
-async function changeUserStep(
-  stepId: string,
-  index: number,
-  type: string,
-  cIndex?: number
-) {
+async function changeUserStep(stepId: string, index: number, type: string, cIndex?: number) {
   if (!stepId) return;
 
   try {
@@ -1376,7 +1412,14 @@ async function changeUserStep(
       forms = await _builtinGetStepForms(stepId);
     }
     if (!forms || forms.length === 0) {
-      console.warn('[UserCfg] changeUserStep 无表单数据：stepId=', stepId, 'type=', type, 'modelId=', _modelIdFallback.value);
+      console.warn(
+        '[UserCfg] changeUserStep 无表单数据：stepId=',
+        stepId,
+        'type=',
+        type,
+        'modelId=',
+        _modelIdFallback.value
+      );
     }
 
     if (type === 'sponsor') {
@@ -1540,13 +1583,7 @@ async function changeUserStep(
  * - 仅供"表单层 NSelect"调用（第二步：表单），不应用于"字段层 NSelect"（第三步：字段）
  * - 字段层事件不应再调用本函数，否则会把刚选好的字段ID清空（详见 line 1389 等）
  */
-async function changeFormField(
-  stepId: string,
-  formId: string,
-  index: number,
-  type: string,
-  cIndex?: number
-) {
+async function changeFormField(stepId: string, formId: string, index: number, type: string, cIndex?: number) {
   if (!stepId || !formId) return;
 
   try {
@@ -1725,7 +1762,12 @@ function getUserSelectorLimit() {
 }
 
 /** 打开条件用户选择器（用于模板中的点击事件） */
-function openConditionUserSelector(type: string, index: number, cIndex: number, currentUsers: { id: string | number; name: string }[]) {
+function openConditionUserSelector(
+  type: string,
+  index: number,
+  cIndex: number,
+  currentUsers: { id: string | number; name: string }[]
+) {
   searchUserType.value = type;
   searchIndex.value = index;
   selectIndex.value = cIndex;
@@ -1757,12 +1799,39 @@ defineExpose({
       <!-- 主办人设置 - 【对齐旧tr: sponsorList 1461-2066行】 -->
       <NCard size="small">
         <template #header>
-          <span style="display: flex; align-items: center;">
+          <span style="display: flex; align-items: center">
             主办人设置
-            <NCheckbox :checked="showSponsor" @update:checked="(val: boolean) => { showSponsor = val; if (val) startSponsor(); else { sponsorList = [{ sponsorUserGroup: 'user', sponsorUserName: '', sponsor: [], deptType: 1 }]; } updateConfig(); }" style="margin-left: 16px">
+            <NCheckbox
+              :checked="showSponsor"
+              style="margin-left: 16px"
+              @update:checked="
+                (val: boolean) => {
+                  showSponsor = val;
+                  if (val) startSponsor();
+                  else {
+                    sponsorList = [{ sponsorUserGroup: 'user', sponsorUserName: '', sponsor: [], deptType: 1 }];
+                  }
+                  updateConfig();
+                }
+              "
+            >
               启用主办人选项
             </NCheckbox>
-            <NCheckbox v-if="showSponsor" :checked="checkSponsor" @update:checked="(val: boolean) => { checkSponsor = val; if (!val) { const obj = sponsorList[0]; sponsorList = [obj]; } updateConfig(); }" style="margin-left: 24px">
+            <NCheckbox
+              v-if="showSponsor"
+              :checked="checkSponsor"
+              style="margin-left: 24px"
+              @update:checked="
+                (val: boolean) => {
+                  checkSponsor = val;
+                  if (!val) {
+                    const obj = sponsorList[0];
+                    sponsorList = [obj];
+                  }
+                  updateConfig();
+                }
+              "
+            >
               默认不选中
             </NCheckbox>
           </span>
@@ -1771,11 +1840,7 @@ defineExpose({
         <template v-if="showSponsor">
           <div class="section-title">主办人列表</div>
 
-          <div
-            v-for="(item, index) in sponsorList"
-            :key="index"
-            class="user-item"
-          >
+          <div v-for="(item, index) in sponsorList" :key="index" class="user-item">
             <!-- 用户类型选择 -->
             <NSelect
               v-model:value="item.sponsorUserGroup"
@@ -1799,7 +1864,12 @@ defineExpose({
                 <Icon icon="ant-design:user-outlined" aria-hidden="true" />
               </template>
               <template #suffix>
-                <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" aria-hidden="true" @click.stop="() => setSponsor(index)" />
+                <Icon
+                  icon="ant-design:plus-circle-outlined"
+                  class="clickable-icon"
+                  aria-hidden="true"
+                  @click.stop="() => setSponsor(index)"
+                />
               </template>
             </NInput>
 
@@ -1813,7 +1883,9 @@ defineExpose({
             />
 
             <NInput
-              v-if="['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.sponsorUserGroup) && item.deptType !== 2"
+              v-if="
+                ['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.sponsorUserGroup) && item.deptType !== 2
+              "
               :value="item.sponsorUserName"
               placeholder="请选择部门"
               readonly
@@ -1824,7 +1896,12 @@ defineExpose({
                 <Icon icon="ant-design:user-outlined" aria-hidden="true" />
               </template>
               <template #suffix>
-                <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" aria-hidden="true" @click.stop="() => setSponsor(index)" />
+                <Icon
+                  icon="ant-design:plus-circle-outlined"
+                  class="clickable-icon"
+                  aria-hidden="true"
+                  @click.stop="() => setSponsor(index)"
+                />
               </template>
             </NInput>
 
@@ -1863,7 +1940,10 @@ defineExpose({
 
             <!-- 表单字段 - 步骤+表单+字段选择 -->
             <template
-              v-if="item.sponsorUserGroup === 'stepformUser' || (['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.sponsorUserGroup) && item.deptType === 2)"
+              v-if="
+                item.sponsorUserGroup === 'stepformUser' ||
+                (['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.sponsorUserGroup) && item.deptType === 2)
+              "
             >
               <NSelect
                 v-model:value="item.stepId"
@@ -1872,7 +1952,7 @@ defineExpose({
                 style="width: 150px; margin-left: 8px"
                 filterable
                 clearable
-                @update:value="(val) => changeUserStep(val, index, 'sponsor')"
+                @update:value="val => changeUserStep(val, index, 'sponsor')"
               />
               <span style="margin: 0 4px">的</span>
               <NSelect
@@ -1882,7 +1962,7 @@ defineExpose({
                 style="width: 140px"
                 filterable
                 clearable
-                @update:value="(val) => changeFormField(item.stepId, val, index, 'sponsor')"
+                @update:value="val => changeFormField(item.stepId, val, index, 'sponsor')"
               />
               <span style="margin: 0 4px">的</span>
               <NSelect
@@ -1898,7 +1978,17 @@ defineExpose({
 
             <!-- 清空按钮 - 特定类型不显示 -->
             <NButton
-              v-if="!['flowStarter', 'starterSuperior', 'starterDeptHead', 'starterDeptDeputyHead', 'starterDeptClerk', 'stepformUser', 'conditionUser'].includes(item.sponsorUserGroup)"
+              v-if="
+                ![
+                  'flowStarter',
+                  'starterSuperior',
+                  'starterDeptHead',
+                  'starterDeptDeputyHead',
+                  'starterDeptClerk',
+                  'stepformUser',
+                  'conditionUser'
+                ].includes(item.sponsorUserGroup)
+              "
               type="warning"
               size="small"
               style="margin-left: 8px"
@@ -1909,15 +1999,14 @@ defineExpose({
 
             <!-- 条件用户 - 【对齐旧tr: conditionUser 1622-2051行】 -->
             <template v-if="item.sponsorUserGroup === 'conditionUser'">
-              <div
-                v-for="(cItem, cIndex) in item.conditionUserList"
-                :key="cIndex"
-                class="condition-user-item"
-              >
+              <div v-for="(cItem, cIndex) in item.conditionUserList" :key="cIndex" class="condition-user-item">
                 当
                 <NSelect
                   v-model:value="cItem.type"
-                  :options="[{ label: '字段', value: 1 }, { label: '步骤审批人', value: 2 }]"
+                  :options="[
+                    { label: '字段', value: 1 },
+                    { label: '步骤审批人', value: 2 }
+                  ]"
                   style="width: 120px; margin-left: 4px"
                   @update:value="() => updateConfig()"
                 />
@@ -1931,7 +2020,7 @@ defineExpose({
                     style="width: 150px; margin-left: 4px"
                     filterable
                     clearable
-                    @update:value="(val) => changeUserStep(val, index, 'sponsorCondition', cIndex)"
+                    @update:value="val => changeUserStep(val, index, 'sponsorCondition', cIndex)"
                   />
                   <span style="margin: 0 4px">的</span>
                   <NSelect
@@ -1941,7 +2030,7 @@ defineExpose({
                     style="width: 140px"
                     filterable
                     clearable
-                    @update:value="(val) => changeFormField(cItem.stepId, val, index, 'sponsorCondition', cIndex)"
+                    @update:value="val => changeFormField(cItem.stepId, val, index, 'sponsorCondition', cIndex)"
                   />
                   <span style="margin: 0 4px">的</span>
                   <NSelect
@@ -1967,7 +2056,11 @@ defineExpose({
                   />
                   <NSelect
                     v-model:value="cItem.approvalType"
-                    :options="[{ label: '主办人', value: 1 }, { label: '经办人', value: 2 }, { label: '抄送人', value: 3 }]"
+                    :options="[
+                      { label: '主办人', value: 1 },
+                      { label: '经办人', value: 2 },
+                      { label: '抄送人', value: 3 }
+                    ]"
                     style="width: 100px; margin-left: 4px"
                     @update:value="() => updateConfig()"
                   />
@@ -1995,7 +2088,7 @@ defineExpose({
                 />
 
                 <!-- 固定值 -->
-                <template v-if="cItem.operator === 'BETWEEN'"> 值1：</template>
+                <template v-if="cItem.operator === 'BETWEEN'">值1：</template>
                 <NInput
                   v-if="cItem.valType === 'fixedVal'"
                   v-model:value="cItem.fixedVal"
@@ -2013,7 +2106,7 @@ defineExpose({
                   style="width: 100px; margin-left: 4px"
                   filterable
                   clearable
-                  @update:value="(val) => changeUserStep(val, index, 'sponsorCompare', cIndex)"
+                  @update:value="val => changeUserStep(val, index, 'sponsorCompare', cIndex)"
                 />
                 <NSelect
                   v-if="cItem.valType === 'formComponent'"
@@ -2023,7 +2116,7 @@ defineExpose({
                   style="width: 100px"
                   filterable
                   clearable
-                  @update:value="(val) => changeFormField(cItem.stepIdCompare, val, index, 'sponsorCompare', cIndex)"
+                  @update:value="val => changeFormField(cItem.stepIdCompare, val, index, 'sponsorCompare', cIndex)"
                 />
                 <span style="margin: 0 4px">的</span>
                 <NSelect
@@ -2035,7 +2128,7 @@ defineExpose({
                   filterable
                   clearable
                   @update:value="updateConfig"
-              />
+                />
 
                 <!-- SQL类型 -->
                 <template v-if="cItem.valType === 'sql'">
@@ -2081,7 +2174,14 @@ defineExpose({
                   placeholder="请选择部门"
                   readonly
                   style="width: 130px; margin-left: 4px"
-                  @click="() => { searchUserType = 'conditionSponsor'; searchIndex = index; selectIndex = cIndex; deptSelectorVisible = true; }"
+                  @click="
+                    () => {
+                      searchUserType = 'conditionSponsor';
+                      searchIndex = index;
+                      selectIndex = cIndex;
+                      deptSelectorVisible = true;
+                    }
+                  "
                 />
 
                 <!-- 指定步骤主办人/经办人 -->
@@ -2114,7 +2214,7 @@ defineExpose({
                     style="width: 100px; margin-left: 4px"
                     filterable
                     clearable
-                    @update:value="(val) => changeUserStep(val, index, 'sponsorCompareTwo', cIndex)"
+                    @update:value="val => changeUserStep(val, index, 'sponsorCompareTwo', cIndex)"
                   />
                   <NSelect
                     v-if="cItem.valType === 'formComponent'"
@@ -2124,7 +2224,9 @@ defineExpose({
                     style="width: 100px"
                     filterable
                     clearable
-                    @update:value="(val) => changeFormField(cItem.stepIdCompareTwo, val, index, 'sponsorCompareTwo', cIndex)"
+                    @update:value="
+                      val => changeFormField(cItem.stepIdCompareTwo, val, index, 'sponsorCompareTwo', cIndex)
+                    "
                   />
                   <span style="margin: 0 4px">的</span>
                   <NSelect
@@ -2136,7 +2238,7 @@ defineExpose({
                     filterable
                     clearable
                     @update:value="updateConfig"
-              />
+                  />
                   <NInput
                     v-if="cItem.valType === 'Interface'"
                     v-model:value="cItem.InterfaceTwo"
@@ -2150,7 +2252,10 @@ defineExpose({
                 <!-- 为真/为假 -->
                 <NSelect
                   v-model:value="cItem.result"
-                  :options="[{ label: '为真时', value: 1 }, { label: '为假时', value: 2 }]"
+                  :options="[
+                    { label: '为真时', value: 1 },
+                    { label: '为假时', value: 2 }
+                  ]"
                   style="width: 100px; margin-left: 8px"
                   @update:value="() => updateConfig()"
                 />
@@ -2164,7 +2269,8 @@ defineExpose({
                   @click="() => copyConditionUser('sponsorList', index)"
                 />
                 <Icon
-                  v-if="item.conditionUserList && item.conditionUserList.length > 1" aria-hidden="true"
+                  v-if="item.conditionUserList && item.conditionUserList.length > 1"
+                  aria-hidden="true"
                   icon="ant-design:minus-circle-outlined"
                   class="clickable-icon"
                   style="margin-left: 4px; color: #d03050; font-size: 18px"
@@ -2209,12 +2315,22 @@ defineExpose({
                   placeholder="请选择部门"
                   readonly
                   style="width: 160px; margin-left: 8px"
-                  @click="() => { searchUserType = 'appointSponsor'; searchIndex = index; deptSelectorVisible = true; }"
+                  @click="
+                    () => {
+                      searchUserType = 'appointSponsor';
+                      searchIndex = index;
+                      deptSelectorVisible = true;
+                    }
+                  "
                 />
 
                 <!-- 步骤主办人/经办人/抄送人/上级 -->
                 <NSelect
-                  v-if="['stepSponsor', 'stepParticipant', 'ccUser', 'sponsorSuperior', 'ccSuperior'].includes(item.userType)"
+                  v-if="
+                    ['stepSponsor', 'stepParticipant', 'ccUser', 'sponsorSuperior', 'ccSuperior'].includes(
+                      item.userType
+                    )
+                  "
                   v-model:value="item.userName"
                   :options="stepOptions"
                   placeholder="请选择步骤"
@@ -2246,7 +2362,12 @@ defineExpose({
                 />
 
                 <!-- 表单字段 -->
-                <template v-if="item.userType === 'stepformUser' || (['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.userType) && item.deptType === 2)">
+                <template
+                  v-if="
+                    item.userType === 'stepformUser' ||
+                    (['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.userType) && item.deptType === 2)
+                  "
+                >
                   <NSelect
                     v-model:value="item.userStepId"
                     :options="stepOptions"
@@ -2254,7 +2375,7 @@ defineExpose({
                     style="width: 140px; margin-left: 8px"
                     filterable
                     clearable
-                    @update:value="(val) => changeUserStep(val, index, 'sponsorStep')"
+                    @update:value="val => changeUserStep(val, index, 'sponsorStep')"
                   />
                   <span style="margin: 0 4px">的</span>
                   <NSelect
@@ -2264,7 +2385,7 @@ defineExpose({
                     style="width: 130px"
                     filterable
                     clearable
-                    @update:value="(val) => changeFormField(item.userStepId, val, index, 'sponsorStep')"
+                    @update:value="val => changeFormField(item.userStepId, val, index, 'sponsorStep')"
                   />
                   <span style="margin: 0 4px">的</span>
                   <span style="margin: 0 4px">的</span>
@@ -2276,7 +2397,7 @@ defineExpose({
                     filterable
                     clearable
                     @update:value="updateConfig"
-              />
+                  />
                 </template>
               </div>
             </template>
@@ -2288,10 +2409,12 @@ defineExpose({
               icon="ant-design:plus-circle-outlined"
               class="clickable-icon"
               style="margin-left: 8px; color: #18a058; font-size: 18px"
-              @click="addSponsor" aria-hidden="true"
+              aria-hidden="true"
+              @click="addSponsor"
             />
             <Icon
-              v-if="checkSponsor && sponsorList.length > 1" aria-hidden="true"
+              v-if="checkSponsor && sponsorList.length > 1"
+              aria-hidden="true"
               icon="ant-design:minus-circle-outlined"
               class="clickable-icon"
               style="margin-left: 4px; color: #d03050; font-size: 18px"
@@ -2304,9 +2427,22 @@ defineExpose({
       <!-- 经办人设置 - 【对齐旧tr: participantList 2069-2666行】 -->
       <NCard size="small">
         <template #header>
-          <span style="display: flex; align-items: center;">
+          <span style="display: flex; align-items: center">
             经办人设置
-            <NCheckbox :checked="checkParticipantUser" @update:checked="(val: boolean) => { checkParticipantUser = val; if (!val) { const obj = participantList[0]; participantList = [obj]; } updateConfig(); }" style="margin-left: 16px">
+            <NCheckbox
+              :checked="checkParticipantUser"
+              style="margin-left: 16px"
+              @update:checked="
+                (val: boolean) => {
+                  checkParticipantUser = val;
+                  if (!val) {
+                    const obj = participantList[0];
+                    participantList = [obj];
+                  }
+                  updateConfig();
+                }
+              "
+            >
               默认不选中
             </NCheckbox>
           </span>
@@ -2314,11 +2450,7 @@ defineExpose({
 
         <div class="section-title">经办人列表</div>
 
-        <div
-          v-for="(item, index) in participantList"
-          :key="index"
-          class="user-item"
-        >
+        <div v-for="(item, index) in participantList" :key="index" class="user-item">
           <!-- 用户类型选择 -->
           <NSelect
             v-model:value="item.partnerUserGroup"
@@ -2342,7 +2474,12 @@ defineExpose({
               <Icon icon="ant-design:user-outlined" aria-hidden="true" />
             </template>
             <template #suffix>
-              <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" aria-hidden="true" @click.stop="() => setParticipants(index)" />
+              <Icon
+                icon="ant-design:plus-circle-outlined"
+                class="clickable-icon"
+                aria-hidden="true"
+                @click.stop="() => setParticipants(index)"
+              />
             </template>
           </NInput>
 
@@ -2356,7 +2493,9 @@ defineExpose({
           />
 
           <NInput
-            v-if="['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.partnerUserGroup) && item.deptType !== 2"
+            v-if="
+              ['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.partnerUserGroup) && item.deptType !== 2
+            "
             :value="item.participantUserName"
             placeholder="请选择部门"
             readonly
@@ -2367,7 +2506,12 @@ defineExpose({
               <Icon icon="ant-design:user-outlined" aria-hidden="true" />
             </template>
             <template #suffix>
-              <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" aria-hidden="true" @click.stop="() => setParticipants(index)" />
+              <Icon
+                icon="ant-design:plus-circle-outlined"
+                class="clickable-icon"
+                aria-hidden="true"
+                @click.stop="() => setParticipants(index)"
+              />
             </template>
           </NInput>
 
@@ -2409,7 +2553,10 @@ defineExpose({
 
           <!-- 表单字段 -->
           <template
-            v-if="item.partnerUserGroup === 'stepformUser' || (['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.partnerUserGroup) && item.deptType === 2)"
+            v-if="
+              item.partnerUserGroup === 'stepformUser' ||
+              (['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.partnerUserGroup) && item.deptType === 2)
+            "
           >
             <NSelect
               v-model:value="item.stepId"
@@ -2418,7 +2565,7 @@ defineExpose({
               style="width: 150px; margin-left: 8px"
               filterable
               clearable
-              @update:value="(val) => changeUserStep(val, index, 'participant')"
+              @update:value="val => changeUserStep(val, index, 'participant')"
             />
             <span style="margin: 0 4px">的</span>
             <NSelect
@@ -2428,7 +2575,7 @@ defineExpose({
               style="width: 140px"
               filterable
               clearable
-              @update:value="(val) => changeFormField(item.stepId, val, index, 'participant')"
+              @update:value="val => changeFormField(item.stepId, val, index, 'participant')"
             />
             <span style="margin: 0 4px">的</span>
             <NSelect
@@ -2439,7 +2586,7 @@ defineExpose({
               filterable
               clearable
               @update:value="updateConfig"
-              />
+            />
           </template>
 
           <!-- 清空按钮 -->
@@ -2455,15 +2602,14 @@ defineExpose({
 
           <!-- 条件用户 - 与主办人条件用户结构相同 -->
           <template v-if="item.partnerUserGroup === 'conditionUser'">
-            <div
-              v-for="(cItem, cIndex) in item.conditionUserList"
-              :key="cIndex"
-              class="condition-user-item"
-            >
+            <div v-for="(cItem, cIndex) in item.conditionUserList" :key="cIndex" class="condition-user-item">
               当
               <NSelect
                 v-model:value="cItem.type"
-                :options="[{ label: '字段', value: 1 }, { label: '步骤审批人', value: 2 }]"
+                :options="[
+                  { label: '字段', value: 1 },
+                  { label: '步骤审批人', value: 2 }
+                ]"
                 style="width: 120px; margin-left: 4px"
               />
 
@@ -2475,7 +2621,7 @@ defineExpose({
                   style="width: 150px; margin-left: 4px"
                   filterable
                   clearable
-                  @update:value="(val) => changeUserStep(val, index, 'partnerCondition', cIndex)"
+                  @update:value="val => changeUserStep(val, index, 'partnerCondition', cIndex)"
                 />
                 <span style="margin: 0 4px">的</span>
                 <NSelect
@@ -2485,7 +2631,7 @@ defineExpose({
                   style="width: 140px"
                   filterable
                   clearable
-                  @update:value="(val) => changeFormField(cItem.stepId, val, index, 'partnerCondition', cIndex)"
+                  @update:value="val => changeFormField(cItem.stepId, val, index, 'partnerCondition', cIndex)"
                 />
                 <span style="margin: 0 4px">的</span>
                 <NSelect
@@ -2510,7 +2656,11 @@ defineExpose({
                 />
                 <NSelect
                   v-model:value="cItem.approvalType"
-                  :options="[{ label: '主办人', value: 1 }, { label: '经办人', value: 2 }, { label: '抄送人', value: 3 }]"
+                  :options="[
+                    { label: '主办人', value: 1 },
+                    { label: '经办人', value: 2 },
+                    { label: '抄送人', value: 3 }
+                  ]"
                   style="width: 100px; margin-left: 4px"
                 />
               </template>
@@ -2533,7 +2683,7 @@ defineExpose({
                 clearable
               />
 
-              <template v-if="cItem.operator === 'BETWEEN'"> 值1：</template>
+              <template v-if="cItem.operator === 'BETWEEN'">值1：</template>
               <NInput
                 v-if="cItem.valType === 'fixedVal'"
                 v-model:value="cItem.fixedVal"
@@ -2549,7 +2699,7 @@ defineExpose({
                 style="width: 100px; margin-left: 4px"
                 filterable
                 clearable
-                @update:value="(val) => changeUserStep(val, index, 'partnerCompare', cIndex)"
+                @update:value="val => changeUserStep(val, index, 'partnerCompare', cIndex)"
               />
               <NSelect
                 v-if="cItem.valType === 'formComponent'"
@@ -2559,7 +2709,7 @@ defineExpose({
                 style="width: 100px"
                 filterable
                 clearable
-                @update:value="(val) => changeFormField(cItem.stepIdCompare, val, index, 'partnerCompare', cIndex)"
+                @update:value="val => changeFormField(cItem.stepIdCompare, val, index, 'partnerCompare', cIndex)"
               />
               <NSelect
                 v-if="cItem.valType === 'formComponent'"
@@ -2581,11 +2731,7 @@ defineExpose({
                   readonly
                   style="width: 150px; margin-left: 4px"
                 />
-                <NInput
-                  v-model:value="cItem.sql"
-                  placeholder="输入sql语句"
-                  style="width: 280px; margin-left: 4px"
-                />
+                <NInput v-model:value="cItem.sql" placeholder="输入sql语句" style="width: 280px; margin-left: 4px" />
               </template>
 
               <NInput
@@ -2610,7 +2756,14 @@ defineExpose({
                 placeholder="请选择部门"
                 readonly
                 style="width: 130px; margin-left: 4px"
-                @click="() => { searchUserType = 'conditionPartner'; searchIndex = index; selectIndex = cIndex; deptSelectorVisible = true; }"
+                @click="
+                  () => {
+                    searchUserType = 'conditionPartner';
+                    searchIndex = index;
+                    selectIndex = cIndex;
+                    deptSelectorVisible = true;
+                  }
+                "
               />
 
               <NSelect
@@ -2640,7 +2793,7 @@ defineExpose({
                   style="width: 100px; margin-left: 4px"
                   filterable
                   clearable
-                  @update:value="(val) => changeUserStep(val, index, 'partnerCompareTwo', cIndex)"
+                  @update:value="val => changeUserStep(val, index, 'partnerCompareTwo', cIndex)"
                 />
                 <NSelect
                   v-if="cItem.valType === 'formComponent'"
@@ -2650,7 +2803,9 @@ defineExpose({
                   style="width: 100px"
                   filterable
                   clearable
-                  @update:value="(val) => changeFormField(cItem.stepIdCompareTwo, val, index, 'partnerCompareTwo', cIndex)"
+                  @update:value="
+                    val => changeFormField(cItem.stepIdCompareTwo, val, index, 'partnerCompareTwo', cIndex)
+                  "
                 />
                 <NSelect
                   v-if="cItem.valType === 'formComponent'"
@@ -2661,7 +2816,7 @@ defineExpose({
                   filterable
                   clearable
                   @update:value="updateConfig"
-              />
+                />
                 <NInput
                   v-if="cItem.valType === 'Interface'"
                   v-model:value="cItem.InterfaceTwo"
@@ -2673,7 +2828,10 @@ defineExpose({
 
               <NSelect
                 v-model:value="cItem.result"
-                :options="[{ label: '为真时', value: 1 }, { label: '为假时', value: 2 }]"
+                :options="[
+                  { label: '为真时', value: 1 },
+                  { label: '为假时', value: 2 }
+                ]"
                 style="width: 100px; margin-left: 8px"
               />
 
@@ -2685,7 +2843,8 @@ defineExpose({
                 @click="() => copyConditionUser('participantList', index)"
               />
               <Icon
-                v-if="item.conditionUserList && item.conditionUserList.length > 1" aria-hidden="true"
+                v-if="item.conditionUserList && item.conditionUserList.length > 1"
+                aria-hidden="true"
                 icon="ant-design:minus-circle-outlined"
                 class="clickable-icon"
                 style="margin-left: 4px; color: #d03050; font-size: 18px"
@@ -2726,11 +2885,19 @@ defineExpose({
                 placeholder="请选择部门"
                 readonly
                 style="width: 160px; margin-left: 8px"
-                @click="() => { searchUserType = 'appointPartner'; searchIndex = index; deptSelectorVisible = true; }"
+                @click="
+                  () => {
+                    searchUserType = 'appointPartner';
+                    searchIndex = index;
+                    deptSelectorVisible = true;
+                  }
+                "
               />
 
               <NSelect
-                v-if="['stepSponsor', 'stepParticipant', 'ccUser', 'sponsorSuperior', 'ccSuperior'].includes(item.userType)"
+                v-if="
+                  ['stepSponsor', 'stepParticipant', 'ccUser', 'sponsorSuperior', 'ccSuperior'].includes(item.userType)
+                "
                 v-model:value="item.userName"
                 :options="stepOptions"
                 placeholder="请选择步骤"
@@ -2759,7 +2926,12 @@ defineExpose({
                 clearable
               />
 
-              <template v-if="item.userType === 'stepformUser' || (['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.userType) && item.deptType === 2)">
+              <template
+                v-if="
+                  item.userType === 'stepformUser' ||
+                  (['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.userType) && item.deptType === 2)
+                "
+              >
                 <NSelect
                   v-model:value="item.userStepId"
                   :options="stepOptions"
@@ -2767,7 +2939,7 @@ defineExpose({
                   style="width: 140px; margin-left: 8px"
                   filterable
                   clearable
-                  @update:value="(val) => changeUserStep(val, index, 'copyStep')"
+                  @update:value="val => changeUserStep(val, index, 'copyStep')"
                 />
                 <span style="margin: 0 4px">的</span>
                 <NSelect
@@ -2777,7 +2949,7 @@ defineExpose({
                   style="width: 130px"
                   filterable
                   clearable
-                  @update:value="(val) => changeFormField(item.userStepId, val, index, 'partnerStep')"
+                  @update:value="val => changeFormField(item.userStepId, val, index, 'partnerStep')"
                 />
                 <span style="margin: 0 4px">的</span>
                 <NSelect
@@ -2799,10 +2971,12 @@ defineExpose({
             icon="ant-design:plus-circle-outlined"
             class="clickable-icon"
             style="margin-left: 8px; color: #18a058; font-size: 18px"
-            @click="addParticipant" aria-hidden="true"
+            aria-hidden="true"
+            @click="addParticipant"
           />
           <Icon
-            v-if="participantList.length > 1" aria-hidden="true"
+            v-if="participantList.length > 1"
+            aria-hidden="true"
             icon="ant-design:minus-circle-outlined"
             class="clickable-icon"
             style="margin-left: 4px; color: #d03050; font-size: 18px"
@@ -2814,10 +2988,23 @@ defineExpose({
       <!-- 抄送人设置 - 【对齐旧tr: copyList 2668-3265行】 -->
       <NCard size="small">
         <template #header>
-          <span style="display: flex; align-items: center;">
+          <span style="display: flex; align-items: center">
             抄送人设置
             <!-- 【对齐旧tr: onChangeCopy 12393-12399行 - 当checkCopyUser从true变为false时清空copyList】 -->
-            <NCheckbox :checked="checkCopyUser" @update:checked="(val: boolean) => { checkCopyUser = val; if (!val) { const obj = copyList[0]; copyList = [obj]; } updateConfig(); }" style="margin-left: 16px">
+            <NCheckbox
+              :checked="checkCopyUser"
+              style="margin-left: 16px"
+              @update:checked="
+                (val: boolean) => {
+                  checkCopyUser = val;
+                  if (!val) {
+                    const obj = copyList[0];
+                    copyList = [obj];
+                  }
+                  updateConfig();
+                }
+              "
+            >
               默认不选中
             </NCheckbox>
           </span>
@@ -2825,11 +3012,7 @@ defineExpose({
 
         <div class="section-title">抄送人列表</div>
 
-        <div
-          v-for="(item, index) in copyList"
-          :key="index"
-          class="user-item"
-        >
+        <div v-for="(item, index) in copyList" :key="index" class="user-item">
           <!-- 用户类型选择 -->
           <NSelect
             v-model:value="item.copyUserGroup"
@@ -2853,7 +3036,12 @@ defineExpose({
               <Icon icon="ant-design:user-outlined" aria-hidden="true" />
             </template>
             <template #suffix>
-              <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" aria-hidden="true" @click.stop="() => setCopy(index)" />
+              <Icon
+                icon="ant-design:plus-circle-outlined"
+                class="clickable-icon"
+                aria-hidden="true"
+                @click.stop="() => setCopy(index)"
+              />
             </template>
           </NInput>
 
@@ -2877,7 +3065,12 @@ defineExpose({
               <Icon icon="ant-design:user-outlined" aria-hidden="true" />
             </template>
             <template #suffix>
-              <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" aria-hidden="true" @click.stop="() => setCopy(index)" />
+              <Icon
+                icon="ant-design:plus-circle-outlined"
+                class="clickable-icon"
+                aria-hidden="true"
+                @click.stop="() => setCopy(index)"
+              />
             </template>
           </NInput>
 
@@ -2919,16 +3112,19 @@ defineExpose({
 
           <!-- 表单字段 -->
           <template
-            v-if="item.copyUserGroup === 'stepformUser' || (['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.copyUserGroup) && item.deptType === 2)"
+            v-if="
+              item.copyUserGroup === 'stepformUser' ||
+              (['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.copyUserGroup) && item.deptType === 2)
+            "
           >
-<NSelect
+            <NSelect
               v-model:value="item.stepId"
               :options="stepOptions"
               placeholder="选择业务步骤"
               style="width: 150px; margin-left: 8px"
               filterable
               clearable
-              @update:value="(val) => changeUserStep(val, index, 'copy')"
+              @update:value="val => changeUserStep(val, index, 'copy')"
             />
             <span style="margin: 0 4px">的</span>
             <NSelect
@@ -2938,7 +3134,7 @@ defineExpose({
               style="width: 140px"
               filterable
               clearable
-              @update:value="(val) => changeFormField(item.stepId, val, index, 'copy')"
+              @update:value="val => changeFormField(item.stepId, val, index, 'copy')"
             />
             <span style="margin: 0 4px">的</span>
             <NSelect
@@ -2954,7 +3150,11 @@ defineExpose({
 
           <!-- 清空按钮 -->
           <NButton
-            v-if="!['flowStarter', 'starterSuperior', 'stepformUser', 'stepformDept', 'conditionUser'].includes(item.copyUserGroup)"
+            v-if="
+              !['flowStarter', 'starterSuperior', 'stepformUser', 'stepformDept', 'conditionUser'].includes(
+                item.copyUserGroup
+              )
+            "
             type="warning"
             size="small"
             style="margin-left: 8px"
@@ -2965,15 +3165,14 @@ defineExpose({
 
           <!-- 条件用户 - 与主办人条件用户结构相同 -->
           <template v-if="item.copyUserGroup === 'conditionUser'">
-            <div
-              v-for="(cItem, cIndex) in item.conditionUserList"
-              :key="cIndex"
-              class="condition-user-item"
-            >
+            <div v-for="(cItem, cIndex) in item.conditionUserList" :key="cIndex" class="condition-user-item">
               当
               <NSelect
                 v-model:value="cItem.type"
-                :options="[{ label: '字段', value: 1 }, { label: '步骤审批人', value: 2 }]"
+                :options="[
+                  { label: '字段', value: 1 },
+                  { label: '步骤审批人', value: 2 }
+                ]"
                 style="width: 120px; margin-left: 4px"
               />
 
@@ -2985,7 +3184,7 @@ defineExpose({
                   style="width: 150px; margin-left: 4px"
                   filterable
                   clearable
-                  @update:value="(val) => changeUserStep(val, index, 'copyCondition', cIndex)"
+                  @update:value="val => changeUserStep(val, index, 'copyCondition', cIndex)"
                 />
                 <span style="margin: 0 4px">的</span>
                 <NSelect
@@ -2995,7 +3194,7 @@ defineExpose({
                   style="width: 140px"
                   filterable
                   clearable
-                  @update:value="(val) => changeFormField(cItem.stepId, val, index, 'copyCondition', cIndex)"
+                  @update:value="val => changeFormField(cItem.stepId, val, index, 'copyCondition', cIndex)"
                 />
                 <span style="margin: 0 4px">的</span>
                 <NSelect
@@ -3020,7 +3219,11 @@ defineExpose({
                 />
                 <NSelect
                   v-model:value="cItem.approvalType"
-                  :options="[{ label: '主办人', value: 1 }, { label: '经办人', value: 2 }, { label: '抄送人', value: 3 }]"
+                  :options="[
+                    { label: '主办人', value: 1 },
+                    { label: '经办人', value: 2 },
+                    { label: '抄送人', value: 3 }
+                  ]"
                   style="width: 100px; margin-left: 4px"
                 />
               </template>
@@ -3043,7 +3246,7 @@ defineExpose({
                 clearable
               />
 
-              <template v-if="cItem.operator === 'BETWEEN'"> 值1：</template>
+              <template v-if="cItem.operator === 'BETWEEN'">值1：</template>
               <NInput
                 v-if="cItem.valType === 'fixedVal'"
                 v-model:value="cItem.fixedVal"
@@ -3059,7 +3262,7 @@ defineExpose({
                 style="width: 100px; margin-left: 4px"
                 filterable
                 clearable
-                @update:value="(val) => changeUserStep(val, index, 'copyCompare', cIndex)"
+                @update:value="val => changeUserStep(val, index, 'copyCompare', cIndex)"
               />
               <NSelect
                 v-if="cItem.valType === 'formComponent'"
@@ -3069,7 +3272,7 @@ defineExpose({
                 style="width: 100px"
                 filterable
                 clearable
-                @update:value="(val) => changeFormField(cItem.stepIdCompare, val, index, 'copyCompare', cIndex)"
+                @update:value="val => changeFormField(cItem.stepIdCompare, val, index, 'copyCompare', cIndex)"
               />
               <NSelect
                 v-if="cItem.valType === 'formComponent'"
@@ -3091,11 +3294,7 @@ defineExpose({
                   readonly
                   style="width: 150px; margin-left: 4px"
                 />
-                <NInput
-                  v-model:value="cItem.sql"
-                  placeholder="输入sql语句"
-                  style="width: 280px; margin-left: 4px"
-                />
+                <NInput v-model:value="cItem.sql" placeholder="输入sql语句" style="width: 280px; margin-left: 4px" />
               </template>
 
               <NInput
@@ -3120,7 +3319,14 @@ defineExpose({
                 placeholder="请选择部门"
                 readonly
                 style="width: 130px; margin-left: 4px"
-                @click="() => { searchUserType = 'conditionCopy'; searchIndex = index; selectIndex = cIndex; deptSelectorVisible = true; }"
+                @click="
+                  () => {
+                    searchUserType = 'conditionCopy';
+                    searchIndex = index;
+                    selectIndex = cIndex;
+                    deptSelectorVisible = true;
+                  }
+                "
               />
 
               <NSelect
@@ -3150,7 +3356,7 @@ defineExpose({
                   style="width: 100px; margin-left: 4px"
                   filterable
                   clearable
-                  @update:value="(val) => changeUserStep(val, index, 'copyCompareTwo', cIndex)"
+                  @update:value="val => changeUserStep(val, index, 'copyCompareTwo', cIndex)"
                 />
                 <NSelect
                   v-if="cItem.valType === 'formComponent'"
@@ -3160,7 +3366,7 @@ defineExpose({
                   style="width: 100px"
                   filterable
                   clearable
-@update:value="(val) => changeFormField(cItem.stepIdCompareTwo, val, index, 'copyCompareTwo', cIndex)"
+                  @update:value="val => changeFormField(cItem.stepIdCompareTwo, val, index, 'copyCompareTwo', cIndex)"
                 />
                 <NSelect
                   v-if="cItem.valType === 'formComponent'"
@@ -3183,7 +3389,10 @@ defineExpose({
 
               <NSelect
                 v-model:value="cItem.result"
-                :options="[{ label: '为真时', value: 1 }, { label: '为假时', value: 2 }]"
+                :options="[
+                  { label: '为真时', value: 1 },
+                  { label: '为假时', value: 2 }
+                ]"
                 style="width: 100px; margin-left: 8px"
               />
 
@@ -3195,7 +3404,8 @@ defineExpose({
                 @click="() => copyConditionUser('copyList', index)"
               />
               <Icon
-                v-if="item.conditionUserList && item.conditionUserList.length > 1" aria-hidden="true"
+                v-if="item.conditionUserList && item.conditionUserList.length > 1"
+                aria-hidden="true"
                 icon="ant-design:minus-circle-outlined"
                 class="clickable-icon"
                 style="margin-left: 4px; color: #d03050; font-size: 18px"
@@ -3236,11 +3446,19 @@ defineExpose({
                 placeholder="请选择部门"
                 readonly
                 style="width: 160px; margin-left: 8px"
-                @click="() => { searchUserType = 'appointCopy'; searchIndex = index; deptSelectorVisible = true; }"
+                @click="
+                  () => {
+                    searchUserType = 'appointCopy';
+                    searchIndex = index;
+                    deptSelectorVisible = true;
+                  }
+                "
               />
 
               <NSelect
-                v-if="['stepSponsor', 'stepParticipant', 'ccUser', 'sponsorSuperior', 'ccSuperior'].includes(item.userType)"
+                v-if="
+                  ['stepSponsor', 'stepParticipant', 'ccUser', 'sponsorSuperior', 'ccSuperior'].includes(item.userType)
+                "
                 v-model:value="item.userName"
                 :options="stepOptions"
                 placeholder="请选择步骤"
@@ -3269,7 +3487,12 @@ defineExpose({
                 clearable
               />
 
-              <template v-if="item.userType === 'stepformUser' || (['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.userType) && item.deptType === 2)">
+              <template
+                v-if="
+                  item.userType === 'stepformUser' ||
+                  (['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.userType) && item.deptType === 2)
+                "
+              >
                 <NSelect
                   v-model:value="item.userStepId"
                   :options="stepOptions"
@@ -3277,7 +3500,7 @@ defineExpose({
                   style="width: 140px; margin-left: 8px"
                   filterable
                   clearable
-                  @update:value="(val) => changeUserStep(val, index, 'copyStep')"
+                  @update:value="val => changeUserStep(val, index, 'copyStep')"
                 />
                 <span style="margin: 0 4px">的</span>
                 <NSelect
@@ -3287,7 +3510,7 @@ defineExpose({
                   style="width: 130px"
                   filterable
                   clearable
-                  @update:value="(val) => changeFormField(item.userStepId, val, index, 'copyStep')"
+                  @update:value="val => changeFormField(item.userStepId, val, index, 'copyStep')"
                 />
                 <span style="margin: 0 4px">的</span>
                 <NSelect
@@ -3310,10 +3533,12 @@ defineExpose({
             icon="ant-design:plus-circle-outlined"
             class="clickable-icon"
             style="margin-left: 8px; color: #18a058; font-size: 18px"
-            @click="addCopy" aria-hidden="true"
+            aria-hidden="true"
+            @click="addCopy"
           />
           <Icon
-            v-if="copyList.length > 1" aria-hidden="true"
+            v-if="copyList.length > 1"
+            aria-hidden="true"
             icon="ant-design:minus-circle-outlined"
             class="clickable-icon"
             style="margin-left: 4px; color: #d03050; font-size: 18px"
@@ -3324,17 +3549,13 @@ defineExpose({
 
       <!-- 选项设置 - 【对齐旧tr: 3266-3297行】 -->
       <NCard title="选项设置" size="small">
-        <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center;">
+        <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center">
           <NFormItem label="允许自选发送人:" :show-feedback="false" label-placement="left">
-            <NCheckbox :checked="allowSelectUser" @update:checked="setAllowSelectUser">
-              允许自选发送人
-            </NCheckbox>
+            <NCheckbox :checked="allowSelectUser" @update:checked="setAllowSelectUser">允许自选发送人</NCheckbox>
           </NFormItem>
 
           <NFormItem label="审批不弹窗:" :show-feedback="false" label-placement="left">
-            <NCheckbox :checked="noPopModel" @update:checked="setNoPopModel">
-              审批不弹窗
-            </NCheckbox>
+            <NCheckbox :checked="noPopModel" @update:checked="setNoPopModel">审批不弹窗</NCheckbox>
           </NFormItem>
 
           <NFormItem label="步骤跳过设置:" :show-feedback="false" label-placement="left">
@@ -3371,11 +3592,7 @@ defineExpose({
     </NSpace>
 
     <!-- 用户选择器弹窗 -->
-    <UserSelector
-      ref="userSelectorRef"
-      :limit="getUserSelectorLimit()"
-      @confirm="handleUserSelected"
-    />
+    <UserSelector ref="userSelectorRef" :limit="getUserSelectorLimit()" @confirm="handleUserSelected" />
 
     <!-- 部门选择器弹窗 -->
     <DeptSelectorModal

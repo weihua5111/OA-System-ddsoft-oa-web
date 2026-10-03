@@ -2,27 +2,26 @@
  * 表单版本管理 API 测试
  * @description 测试 src/service/api/onlineform/formVersion.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import axios from 'axios';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  getVersionHistory,
-  getVersionDetail,
-  compareVersions,
-  getDiffHistory,
-  previewVersionDiff,
-  restoreVersion,
-  batchDeleteVersions,
-  lockVersion,
-  unlockVersion,
-  getLockInfo,
-  addVersionTag,
-  removeVersionTag,
-  updateVersionTag,
-  getVersionTags,
-  getAllVersionTags,
   TAG_COLORS,
+  addVersionTag,
+  batchDeleteVersions,
+  compareVersions,
+  getAllVersionTags,
+  getDiffHistory,
+  getLockInfo,
+  getVersionDetail,
+  getVersionHistory,
+  getVersionTags,
+  lockVersion,
+  previewVersionDiff,
+  removeVersionTag,
+  restoreVersion,
+  unlockVersion,
+  updateVersionTag
 } from '@/service/api/onlineform/formVersion';
 
 const BASE_URL = '/api';
@@ -45,11 +44,11 @@ describe('getVersionHistory - 获取版本历史列表', () => {
     const mockData = {
       records: [
         { id: 'v1', formId: 'form-1', versionNo: 1, createTime: '2024-01-01', isCurrent: true },
-        { id: 'v2', formId: 'form-1', versionNo: 2, createTime: '2024-01-02', isCurrent: false },
+        { id: 'v2', formId: 'form-1', versionNo: 2, createTime: '2024-01-02', isCurrent: false }
       ],
       total: 2,
       pageNo: 1,
-      pageSize: 10,
+      pageSize: 10
     };
     mock.onGet(`${BASE_URL}/formVersion/form-1/history`).reply(200, mockData);
 
@@ -91,7 +90,7 @@ describe('getVersionHistory - 获取版本历史列表', () => {
       records: [{ id: 'v1', formId: 'form-1', versionNo: 3, isCurrent: true }],
       total: 1,
       pageNo: 1,
-      pageSize: 10,
+      pageSize: 10
     };
     mock.onGet(`${BASE_URL}/formVersion/form-1/history`).reply(200, mockData);
 
@@ -105,7 +104,7 @@ describe('getVersionHistory - 获取版本历史列表', () => {
       records: [{ id: 'v1', formId: 'form-1', versionNo: 1, isLocked: true, lockedBy: 'admin' }],
       total: 1,
       pageNo: 1,
-      pageSize: 10,
+      pageSize: 10
     };
     mock.onGet(`${BASE_URL}/formVersion/form-1/history`).reply(200, mockData);
 
@@ -117,15 +116,17 @@ describe('getVersionHistory - 获取版本历史列表', () => {
 
   it('应包含版本标签', async () => {
     const mockData = {
-      records: [{
-        id: 'v1',
-        formId: 'form-1',
-        versionNo: 1,
-        tags: [{ id: 1, tagName: '稳定版', tagColor: '#52c41a' }],
-      }],
+      records: [
+        {
+          id: 'v1',
+          formId: 'form-1',
+          versionNo: 1,
+          tags: [{ id: 1, tagName: '稳定版', tagColor: '#52c41a' }]
+        }
+      ],
       total: 1,
       pageNo: 1,
-      pageSize: 10,
+      pageSize: 10
     };
     mock.onGet(`${BASE_URL}/formVersion/form-1/history`).reply(200, mockData);
 
@@ -154,7 +155,7 @@ describe('getVersionDetail - 获取版本详情', () => {
       versionNo: 1,
       formContent: '{"fields":[]}',
       versionNote: '初始版本',
-      isLocked: false,
+      isLocked: false
     };
     mock.onGet(`${BASE_URL}/formVersion/form-1/detail`).reply(200, mockData);
 
@@ -179,7 +180,7 @@ describe('getVersionDetail - 获取版本详情', () => {
       versionNo: 2,
       isLocked: true,
       lockedBy: 'admin',
-      lockedByName: '管理员',
+      lockedByName: '管理员'
     };
     mock.onGet(`${BASE_URL}/formVersion/form-1/detail`).reply(200, mockData);
 
@@ -194,7 +195,7 @@ describe('getVersionDetail - 获取版本详情', () => {
       id: 'v1',
       formId: 'form-1',
       versionNo: 1,
-      tags: [{ id: 1, tagName: '稳定版', tagColor: '#52c41a' }],
+      tags: [{ id: 1, tagName: '稳定版', tagColor: '#52c41a' }]
     };
     mock.onGet(`${BASE_URL}/formVersion/form-1/detail`).reply(200, mockData);
 
@@ -210,7 +211,7 @@ describe('getVersionDetail - 获取版本详情', () => {
       formId: 'form-1',
       versionNo: 1,
       contentSize: 1024,
-      fieldCount: 15,
+      fieldCount: 15
     };
     mock.onGet(`${BASE_URL}/formVersion/form-1/detail`).reply(200, mockData);
 
@@ -245,7 +246,7 @@ describe('compareVersions - 对比两个版本', () => {
       removedFields: [],
       modifiedFields: [{ fieldId: 'f2', diffType: 'MODIFY' }],
       unchangedFields: [],
-      statistics: { addedCount: 1, removedCount: 0, modifiedCount: 1, unchangedCount: 0, totalChange: 2 },
+      statistics: { addedCount: 1, removedCount: 0, modifiedCount: 1, unchangedCount: 0, totalChange: 2 }
     };
     mock.onPost(`${BASE_URL}/formVersion/diff`).reply(200, mockData);
 
@@ -267,7 +268,7 @@ describe('compareVersions - 对比两个版本', () => {
       removedFields: [],
       modifiedFields: [],
       unchangedFields: [{ fieldId: 'f1', diffType: 'UNCHANGED' }],
-      statistics: { addedCount: 0, removedCount: 0, modifiedCount: 0, unchangedCount: 1, totalChange: 0 },
+      statistics: { addedCount: 0, removedCount: 0, modifiedCount: 0, unchangedCount: 1, totalChange: 0 }
     };
     mock.onPost(`${BASE_URL}/formVersion/diff`).reply(200, mockData);
 
@@ -278,11 +279,17 @@ describe('compareVersions - 对比两个版本', () => {
 
   it('应返回差异统计信息', async () => {
     const mockData = {
-      addedFields: [{ fieldId: 'f1', diffType: 'ADD' }, { fieldId: 'f2', diffType: 'ADD' }],
+      addedFields: [
+        { fieldId: 'f1', diffType: 'ADD' },
+        { fieldId: 'f2', diffType: 'ADD' }
+      ],
       removedFields: [{ fieldId: 'f3', diffType: 'REMOVE' }],
-      modifiedFields: [{ fieldId: 'f4', diffType: 'MODIFY' }, { fieldId: 'f5', diffType: 'MODIFY' }],
+      modifiedFields: [
+        { fieldId: 'f4', diffType: 'MODIFY' },
+        { fieldId: 'f5', diffType: 'MODIFY' }
+      ],
       unchangedFields: [],
-      statistics: { addedCount: 2, removedCount: 1, modifiedCount: 2, unchangedCount: 0, totalChange: 5 },
+      statistics: { addedCount: 2, removedCount: 1, modifiedCount: 2, unchangedCount: 0, totalChange: 5 }
     };
     mock.onPost(`${BASE_URL}/formVersion/diff`).reply(200, mockData);
 
@@ -295,19 +302,21 @@ describe('compareVersions - 对比两个版本', () => {
 
   it('应返回新增字段的详细信息', async () => {
     const mockData = {
-      addedFields: [{
-        fieldId: 'f-new',
-        fieldName: 'newField',
-        fieldLabel: '新字段',
-        fieldType: 'text',
-        diffType: 'ADD',
-        newConfig: { required: true },
-        changeDescription: '新增文本字段',
-      }],
+      addedFields: [
+        {
+          fieldId: 'f-new',
+          fieldName: 'newField',
+          fieldLabel: '新字段',
+          fieldType: 'text',
+          diffType: 'ADD',
+          newConfig: { required: true },
+          changeDescription: '新增文本字段'
+        }
+      ],
       removedFields: [],
       modifiedFields: [],
       unchangedFields: [],
-      statistics: { addedCount: 1, removedCount: 0, modifiedCount: 0, unchangedCount: 0, totalChange: 1 },
+      statistics: { addedCount: 1, removedCount: 0, modifiedCount: 0, unchangedCount: 0, totalChange: 1 }
     };
     mock.onPost(`${BASE_URL}/formVersion/diff`).reply(200, mockData);
 
@@ -321,16 +330,18 @@ describe('compareVersions - 对比两个版本', () => {
     const mockData = {
       addedFields: [],
       removedFields: [],
-      modifiedFields: [{
-        fieldId: 'f-mod',
-        fieldName: 'modField',
-        diffType: 'MODIFY',
-        oldConfig: { type: 'text', maxLength: 50 },
-        newConfig: { type: 'text', maxLength: 100 },
-        changeDescription: '修改最大长度',
-      }],
+      modifiedFields: [
+        {
+          fieldId: 'f-mod',
+          fieldName: 'modField',
+          diffType: 'MODIFY',
+          oldConfig: { type: 'text', maxLength: 50 },
+          newConfig: { type: 'text', maxLength: 100 },
+          changeDescription: '修改最大长度'
+        }
+      ],
       unchangedFields: [],
-      statistics: { addedCount: 0, removedCount: 0, modifiedCount: 1, unchangedCount: 0, totalChange: 1 },
+      statistics: { addedCount: 0, removedCount: 0, modifiedCount: 1, unchangedCount: 0, totalChange: 1 }
     };
     mock.onPost(`${BASE_URL}/formVersion/diff`).reply(200, mockData);
 
@@ -343,15 +354,17 @@ describe('compareVersions - 对比两个版本', () => {
   it('应返回删除字段的旧配置', async () => {
     const mockData = {
       addedFields: [],
-      removedFields: [{
-        fieldId: 'f-del',
-        fieldName: 'deletedField',
-        diffType: 'REMOVE',
-        oldConfig: { type: 'select' },
-      }],
+      removedFields: [
+        {
+          fieldId: 'f-del',
+          fieldName: 'deletedField',
+          diffType: 'REMOVE',
+          oldConfig: { type: 'select' }
+        }
+      ],
       modifiedFields: [],
       unchangedFields: [],
-      statistics: { addedCount: 0, removedCount: 1, modifiedCount: 0, unchangedCount: 0, totalChange: 1 },
+      statistics: { addedCount: 0, removedCount: 1, modifiedCount: 0, unchangedCount: 0, totalChange: 1 }
     };
     mock.onPost(`${BASE_URL}/formVersion/diff`).reply(200, mockData);
 
@@ -377,11 +390,11 @@ describe('getDiffHistory - 获取对比历史', () => {
     const mockData = {
       records: [
         { id: 1, formId: 'form-1', versionFrom: 1, versionTo: 2, summary: '添加1个字段' },
-        { id: 2, formId: 'form-1', versionFrom: 2, versionTo: 3, summary: '修改2个字段' },
+        { id: 2, formId: 'form-1', versionFrom: 2, versionTo: 3, summary: '修改2个字段' }
       ],
       total: 2,
       pageNo: 1,
-      pageSize: 10,
+      pageSize: 10
     };
     mock.onGet(`${BASE_URL}/formVersion/form-1/diffHistory`).reply(200, mockData);
 
@@ -422,7 +435,7 @@ describe('getDiffHistory - 获取对比历史', () => {
       records: [{ id: 1, formId: 'form-1', versionFrom: 1, versionTo: 2, createBy: 'admin', createByName: '管理员' }],
       total: 1,
       pageNo: 1,
-      pageSize: 10,
+      pageSize: 10
     };
     mock.onGet(`${BASE_URL}/formVersion/form-1/diffHistory`).reply(200, mockData);
 
@@ -436,7 +449,7 @@ describe('getDiffHistory - 获取对比历史', () => {
       records: [{ id: 1, formId: 'form-1', versionFrom: 1, versionTo: 2, diffData: '{}', summary: '字段变更摘要' }],
       total: 1,
       pageNo: 1,
-      pageSize: 10,
+      pageSize: 10
     };
     mock.onGet(`${BASE_URL}/formVersion/form-1/diffHistory`).reply(200, mockData);
 
@@ -666,7 +679,7 @@ describe('getLockInfo - 获取版本锁定信息', () => {
       lockedTime: '2024-01-01 10:00:00',
       lockExpireTime: '2024-01-02 10:00:00',
       canUnlock: true,
-      lockReason: '防止误修改',
+      lockReason: '防止误修改'
     };
     mock.onGet(`${BASE_URL}/formVersion/form-1/lockInfo`).reply(200, mockData);
 
@@ -690,7 +703,7 @@ describe('getLockInfo - 获取版本锁定信息', () => {
       formId: 'form-1',
       versionNo: 1,
       locked: false,
-      canUnlock: false,
+      canUnlock: false
     };
     mock.onGet(`${BASE_URL}/formVersion/form-1/lockInfo`).reply(200, mockData);
 
@@ -704,7 +717,7 @@ describe('getLockInfo - 获取版本锁定信息', () => {
       formId: 'form-1',
       versionNo: 1,
       locked: true,
-      lockExpireTime: '2024-01-10 10:00:00',
+      lockExpireTime: '2024-01-10 10:00:00'
     };
     mock.onGet(`${BASE_URL}/formVersion/form-1/lockInfo`).reply(200, mockData);
 
@@ -749,7 +762,13 @@ describe('addVersionTag - 添加版本标签', () => {
   it('应包含可选颜色和描述', async () => {
     mock.onPost(`${BASE_URL}/formVersion/tag`).reply(200, {});
 
-    await addVersionTag({ formId: 'form-1', versionNo: 1, tagName: 'v2.0', tagColor: '#52c41a', description: '正式发布版本' });
+    await addVersionTag({
+      formId: 'form-1',
+      versionNo: 1,
+      tagName: 'v2.0',
+      tagColor: '#52c41a',
+      description: '正式发布版本'
+    });
 
     expect(mock.history.post[0].data.tagColor).toBe('#52c41a');
     expect(mock.history.post[0].data.description).toBe('正式发布版本');
@@ -856,7 +875,7 @@ describe('getVersionTags - 获取版本的所有标签', () => {
   it('应返回版本标签列表', async () => {
     const mockData = [
       { id: 1, formId: 'form-1', versionNo: 1, tagName: '稳定版', tagColor: '#52c41a' },
-      { id: 2, formId: 'form-1', versionNo: 1, tagName: '测试版', tagColor: '#faad14' },
+      { id: 2, formId: 'form-1', versionNo: 1, tagName: '测试版', tagColor: '#faad14' }
     ];
     mock.onGet(`${BASE_URL}/formVersion/form-1/tags`).reply(200, mockData);
 
@@ -885,7 +904,7 @@ describe('getVersionTags - 获取版本的所有标签', () => {
   it('应包含标签颜色信息', async () => {
     const mockData = [
       { id: 1, tagName: '红色标签', tagColor: '#ff4d4f' },
-      { id: 2, tagName: '蓝色标签', tagColor: '#1890ff' },
+      { id: 2, tagName: '蓝色标签', tagColor: '#1890ff' }
     ];
     mock.onGet(`${BASE_URL}/formVersion/form-1/tags`).reply(200, mockData);
 
@@ -896,9 +915,7 @@ describe('getVersionTags - 获取版本的所有标签', () => {
   });
 
   it('应包含标签描述信息', async () => {
-    const mockData = [
-      { id: 1, tagName: '正式版', tagColor: '#52c41a', description: '生产环境可用' },
-    ];
+    const mockData = [{ id: 1, tagName: '正式版', tagColor: '#52c41a', description: '生产环境可用' }];
     mock.onGet(`${BASE_URL}/formVersion/form-1/tags`).reply(200, mockData);
 
     const result = await getVersionTags('form-1', 1);
@@ -907,9 +924,7 @@ describe('getVersionTags - 获取版本的所有标签', () => {
   });
 
   it('应包含创建者信息', async () => {
-    const mockData = [
-      { id: 1, tagName: '管理员标签', createBy: 'admin', createByName: '管理员' },
-    ];
+    const mockData = [{ id: 1, tagName: '管理员标签', createBy: 'admin', createByName: '管理员' }];
     mock.onGet(`${BASE_URL}/formVersion/form-1/tags`).reply(200, mockData);
 
     const result = await getVersionTags('form-1', 1);
@@ -933,7 +948,7 @@ describe('getAllVersionTags - 获取表单的所有标签', () => {
     const mockData = [
       { id: 1, formId: 'form-1', versionNo: 1, tagName: 'v1.0稳定版' },
       { id: 2, formId: 'form-1', versionNo: 2, tagName: 'v2.0稳定版' },
-      { id: 3, formId: 'form-1', versionNo: 3, tagName: 'v3.0测试版' },
+      { id: 3, formId: 'form-1', versionNo: 3, tagName: 'v3.0测试版' }
     ];
     mock.onGet(`${BASE_URL}/formVersion/form-1/allTags`).reply(200, mockData);
 
@@ -946,7 +961,7 @@ describe('getAllVersionTags - 获取表单的所有标签', () => {
     const mockData = [
       { id: 1, versionNo: 1, tagName: '初始版' },
       { id: 2, versionNo: 1, tagName: '稳定' },
-      { id: 3, versionNo: 2, tagName: '新功能' },
+      { id: 3, versionNo: 2, tagName: '新功能' }
     ];
     mock.onGet(`${BASE_URL}/formVersion/form-1/allTags`).reply(200, mockData);
 
@@ -967,7 +982,7 @@ describe('getAllVersionTags - 获取表单的所有标签', () => {
   it('应包含标签颜色信息', async () => {
     const mockData = [
       { id: 1, versionNo: 1, tagName: '稳定版', tagColor: '#52c41a' },
-      { id: 2, versionNo: 2, tagName: '测试版', tagColor: '#faad14' },
+      { id: 2, versionNo: 2, tagName: '测试版', tagColor: '#faad14' }
     ];
     mock.onGet(`${BASE_URL}/formVersion/form-1/allTags`).reply(200, mockData);
 
@@ -977,9 +992,7 @@ describe('getAllVersionTags - 获取表单的所有标签', () => {
   });
 
   it('应包含版本号和表单ID', async () => {
-    const mockData = [
-      { id: 1, formId: 'form-abc', versionNo: 5, tagName: '最终版' },
-    ];
+    const mockData = [{ id: 1, formId: 'form-abc', versionNo: 5, tagName: '最终版' }];
     mock.onGet(`${BASE_URL}/formVersion/form-abc/allTags`).reply(200, mockData);
 
     const result = await getAllVersionTags('form-abc');

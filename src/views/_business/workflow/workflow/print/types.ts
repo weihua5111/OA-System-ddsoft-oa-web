@@ -1,7 +1,7 @@
 /**
  * 审批表单打印组件类型定义
  */
-import type { FlowProfile, FlowOpinion, FlowAttachment, HeadField } from '@/service/api/workflow/types';
+import type { FlowAttachment, FlowOpinion, FlowProfile, HeadField } from '@/service/api/workflow/types';
 
 /** 打印组件Props */
 export interface PrintProps {

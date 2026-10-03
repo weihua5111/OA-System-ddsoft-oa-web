@@ -17,11 +17,7 @@
 
 import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
-import {
-  pushSelectionHistory,
-  stepSelectionHistory,
-  type SelectionHistoryState
-} from '../core/selectionHistory';
+import { type SelectionHistoryState, pushSelectionHistory, stepSelectionHistory } from '../core/selectionHistory';
 
 export const useSelectionStore = defineStore('studio-selection', () => {
   const selectedIds = ref<string[]>([]);

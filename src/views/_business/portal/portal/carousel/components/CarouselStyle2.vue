@@ -3,37 +3,35 @@
  * 样式2：多图网格
  * 可配置列数的网格展示
  */
-import { computed } from 'vue'
+import { computed } from 'vue';
 import { NImage } from 'naive-ui';
-
-
-import type { CarouselImageItem } from './carouselTypes'
+import type { CarouselImageItem } from './carouselTypes';
 
 const props = defineProps<{
-  images: CarouselImageItem[]
-  gridColumns?: number
-}>()
+  images: CarouselImageItem[];
+  gridColumns?: number;
+}>();
 
 const emit = defineEmits<{
-  (e: 'click', item: CarouselImageItem): void
-}>()
+  (e: 'click', item: CarouselImageItem): void;
+}>();
 
 const effectiveColumns = computed(() => {
-  const settingCols = props.gridColumns || 5
-  const imageCount = props.images.length
+  const settingCols = props.gridColumns || 5;
+  const imageCount = props.images.length;
   if (imageCount > 0 && imageCount < settingCols) {
-    return imageCount
+    return imageCount;
   }
-  return settingCols
-})
+  return settingCols;
+});
 
 function handleImageClick(item: CarouselImageItem) {
-  emit('click', item)
+  emit('click', item);
   if (item.link) {
     if (item.openMode === 'new') {
-      window.open(item.link, '_blank')
+      window.open(item.link, '_blank');
     } else {
-      window.location.href = item.link
+      window.location.href = item.link;
     }
   }
 }
@@ -43,9 +41,9 @@ function handleImageClick(item: CarouselImageItem) {
  * 绝不能拼接 /api，否则会变成后端找不到的静态资源地址。
  */
 function getImageUrl(url: string) {
-  if (!url) return ''
-  if (/^https?:\/\//.test(url)) return url
-  return url.startsWith('/') ? url : `/${url}`
+  if (!url) return '';
+  if (/^https?:\/\//.test(url)) return url;
+  return url.startsWith('/') ? url : `/${url}`;
 }
 </script>
 
@@ -60,14 +58,13 @@ function getImageUrl(url: string) {
         v-for="item in images"
         :key="item.id"
         class="grid-item"
+        role="button"
+        tabindex="0"
         @click="handleImageClick(item)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <NImage
-          :src="getImageUrl(item.url)"
-          object-fit="cover"
-          class="grid-image"
-          preview-disabled
-        />
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        <NImage :src="getImageUrl(item.url)" object-fit="cover" class="grid-image" preview-disabled />
         <div v-if="item.showDescription && item.description" class="grid-item-mask">
           <div class="grid-item-title">{{ item.description }}</div>
         </div>
@@ -104,7 +101,9 @@ function getImageUrl(url: string) {
   border-radius: 6px;
   overflow: hidden;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
   display: flex;
   align-items: center;
   justify-content: center;

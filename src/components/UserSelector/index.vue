@@ -5,11 +5,10 @@
  * 与j前端 forwardMessage.vue 100% 对齐
  * @author chenweihua
  */
-import { ref, computed, watch } from 'vue';
-import { NModal, NInput, NTabs, NTabPane, NCheckbox, NImage, NSpin, useMessage } from 'naive-ui';
-
-import { useSystemDesignStore } from '@/store/modules/systemDesign';
+import { computed, ref, watch } from 'vue';
+import { NCheckbox, NImage, NInput, NModal, NSpin, NTabPane, NTabs, useMessage } from 'naive-ui';
 import { request } from '@/service/request';
+import { useSystemDesignStore } from '@/store/modules/systemDesign';
 
 interface UserItem {
   id: string | number;
@@ -38,7 +37,7 @@ const props = withDefaults(defineProps<Props>(), {
   mode: 'multiple',
   showSelected: true,
   maxSelect: 0,
-  disabledMe: false,
+  disabledMe: false
 });
 
 const emit = defineEmits<{
@@ -103,14 +102,14 @@ async function searchUsers(keyword: string) {
       params: {
         id: '$search',
         name: keyword.trim(),
-        pageSize: 50,
-      },
+        pageSize: 50
+      }
     });
 
-    const list = Array.isArray(res) ? res : (res?.data || res || []);
+    const list = Array.isArray(res) ? res : res?.data || res || [];
     searchUserList.value = list.map((item: any) => ({
       ...item,
-      type: 'friend',
+      type: 'friend'
     }));
   } catch (e) {
     console.error('搜索用户失败', e);
@@ -121,7 +120,7 @@ async function searchUsers(keyword: string) {
 }
 
 // 防抖搜索
-watch(searchValue, (val) => {
+watch(searchValue, val => {
   if (searchTimer.value) {
     clearTimeout(searchTimer.value);
   }
@@ -139,10 +138,10 @@ async function loadDeptUsers(dept: any) {
       method: 'get',
       params: {
         id: dept.key,
-        pageSize: 9999,
-      },
+        pageSize: 9999
+      }
     });
-    const list = Array.isArray(res) ? res : (res?.data || res || []);
+    const list = Array.isArray(res) ? res : res?.data || res || [];
     dept.users = list;
   } catch (e) {
     console.error('加载部门用户失败', e);
@@ -233,22 +232,27 @@ function handleConfirm() {
 }
 
 // 监听 visible 变化
-watch(() => props.visible, (val) => {
-  if (val) {
-    init();
-  } else {
-    // 重置状态
-    activeTab.value = '1';
-    searchValue.value = '';
-    searchUserList.value = [];
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      init();
+    } else {
+      // 重置状态
+      activeTab.value = '1';
+      searchValue.value = '';
+      searchUserList.value = [];
+    }
   }
-});
+);
 
 // 暴露方法
 defineExpose({
   init,
   getSelectedUsers: () => [...selectedUsers.value],
-  clearSelected: () => { selectedUsers.value = []; },
+  clearSelected: () => {
+    selectedUsers.value = [];
+  }
 });
 </script>
 
@@ -262,7 +266,7 @@ defineExpose({
     :mask-closable="false"
     :confirm-loading="confirmLoading"
     style="border-radius: 10px"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="val => emit('update:visible', val)"
   >
     <div class="user-selector-container">
       <!-- 左侧选择区域 -->
@@ -274,9 +278,14 @@ defineExpose({
               <div
                 v-for="item in messageList"
                 :key="item.id"
-                :class="['user-item', { 'is-selected': isSelected(item) }]"
+                class="user-item"
+                :class="[{ 'is-selected': isSelected(item) }]"
+                role="button"
+                tabindex="0"
                 @click="clickUser(item)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <NCheckbox :checked="isSelected(item)" />
                 <NImage
                   :src="getAvatarUrl(item)"
@@ -296,9 +305,14 @@ defineExpose({
               <div
                 v-for="item in groupChatList"
                 :key="item.id"
-                :class="['user-item', { 'is-selected': isSelected(item) }]"
+                class="user-item"
+                :class="[{ 'is-selected': isSelected(item) }]"
+                role="button"
+                tabindex="0"
                 @click="clickUser({ ...item, type: 'group' })"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <NCheckbox :checked="isSelected(item)" />
                 <NImage
                   :src="getAvatarUrl(item)"
@@ -316,12 +330,7 @@ defineExpose({
           <NTabPane name="3" tab="联系人">
             <!-- 搜索框 -->
             <div class="search-box">
-              <NInput
-                v-model:value="searchValue"
-                placeholder="搜索人员..."
-                clearable
-                size="small"
-              >
+              <NInput v-model:value="searchValue" placeholder="搜索人员..." clearable size="small">
                 <template #prefix>
                   <i class="icon-carbon:search" />
                 </template>
@@ -334,9 +343,14 @@ defineExpose({
                 <div
                   v-for="item in searchUserList"
                   :key="item.id"
-                  :class="['user-item', { 'is-selected': isSelected(item) }]"
+                  class="user-item"
+                  :class="[{ 'is-selected': isSelected(item) }]"
+                  role="button"
+                  tabindex="0"
                   @click="clickUser(item)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <NCheckbox :checked="isSelected(item)" />
                   <NImage
                     :src="getAvatarUrl(item)"
@@ -346,9 +360,7 @@ defineExpose({
                   />
                   <span class="user-name">{{ getName(item) }}</span>
                 </div>
-                <div v-if="!searchLoading && searchUserList.length === 0" class="empty-tip">
-                  未找到相关用户
-                </div>
+                <div v-if="!searchLoading && searchUserList.length === 0" class="empty-tip">未找到相关用户</div>
               </NSpin>
             </div>
 
@@ -360,9 +372,14 @@ defineExpose({
                 <div
                   v-for="item in oftenData"
                   :key="item.id"
-                  :class="['user-item', { 'is-selected': isSelected(item) }]"
+                  class="user-item"
+                  :class="[{ 'is-selected': isSelected(item) }]"
+                  role="button"
+                  tabindex="0"
                   @click="clickUser(item)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <NCheckbox :checked="isSelected(item)" />
                   <NImage
                     :src="getAvatarUrl(item)"
@@ -380,9 +397,14 @@ defineExpose({
                 <div
                   v-for="item in favData"
                   :key="item.id"
-                  :class="['user-item', { 'is-selected': isSelected(item) }]"
+                  class="user-item"
+                  :class="[{ 'is-selected': isSelected(item) }]"
+                  role="button"
+                  tabindex="0"
                   @click="clickUser(item)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <NCheckbox :checked="isSelected(item)" />
                   <NImage
                     :src="getAvatarUrl(item)"
@@ -396,7 +418,14 @@ defineExpose({
 
               <!-- 组织架构 -->
               <div v-for="dept in deptData" :key="dept.key || dept.id" class="dept-section">
-                <div class="dept-title" @click="loadDeptUsers(dept)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                <div
+                  class="dept-title"
+                  role="button"
+                  tabindex="0"
+                  @click="loadDeptUsers(dept)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <i class="icon-carbon:folder" />
                   {{ dept.name }}
                   <span class="dept-count">({{ dept.num || dept.users?.length || 0 }})</span>
@@ -405,9 +434,14 @@ defineExpose({
                   <div
                     v-for="item in dept.users"
                     :key="item.id"
-                    :class="['user-item', { 'is-selected': isSelected(item) }]"
+                    class="user-item"
+                    :class="[{ 'is-selected': isSelected(item) }]"
+                    role="button"
+                    tabindex="0"
                     @click="clickUser(item)"
-                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
                     <NCheckbox :checked="isSelected(item)" />
                     <NImage
                       :src="getAvatarUrl(item)"
@@ -431,15 +465,15 @@ defineExpose({
       <!-- 右侧已选区域 -->
       <div v-if="showSelected" class="selector-right">
         <div class="selected-header">
-          <span>已选 <strong>{{ selectedUsers.length }}</strong> 个联系人</span>
+          <span>
+            已选
+            <strong>{{ selectedUsers.length }}</strong>
+            个联系人
+          </span>
           <span v-if="maxSelect > 0" class="max-tip">最多 {{ maxSelect }} 个</span>
         </div>
         <div class="selected-list">
-          <div
-            v-for="item in selectedUsers"
-            :key="item.id"
-            class="selected-item"
-          >
+          <div v-for="item in selectedUsers" :key="item.id" class="selected-item">
             <NImage
               :src="getAvatarUrl(item)"
               width="32"
@@ -448,14 +482,9 @@ defineExpose({
             />
             <span class="selected-name">{{ getName(item) }}</span>
             <span v-if="String(item.id) === currentUserId" class="self-tag">我</span>
-            <i
-              class="icon-carbon:close remove-btn"
-              @click="removeUser(item)"
-            />
+            <i class="icon-carbon:close remove-btn" @click="removeUser(item)" />
           </div>
-          <div v-if="selectedUsers.length === 0" class="empty-selected">
-            点击左侧列表选择联系人
-          </div>
+          <div v-if="selectedUsers.length === 0" class="empty-selected">点击左侧列表选择联系人</div>
         </div>
       </div>
     </div>
@@ -640,7 +669,13 @@ defineExpose({
   font-size: 14px;
   padding: 4px;
   border-radius: 50%;
-  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+  transition:
+    transform 0.15s,
+    opacity 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
 }
 
 .remove-btn:hover {
@@ -661,7 +696,13 @@ defineExpose({
   border-radius: 6px;
   font-size: 14px;
   cursor: pointer;
-  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+  transition:
+    transform 0.15s,
+    opacity 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
 }
 
 .cancel-btn {

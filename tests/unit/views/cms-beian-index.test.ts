@@ -2,8 +2,8 @@
  * CMS备案配置首页测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ref, reactive } from 'vue';
+import { reactive, ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock naive-ui 组件
 vi.mock('naive-ui', () => ({
@@ -90,7 +90,16 @@ vi.mock('naive-ui', () => ({
 vi.mock('@/service/api/cms', () => ({
   fetchGetBeianConfigList: vi.fn().mockResolvedValue({
     data: [
-      { id: 1, beianNo: '京ICP备12345678号', platform: 'aliyun', subjectName: '公司名', websiteName: '网站名', isVisible: '1', auditStatus: '1', createTime: '2026-01-01' }
+      {
+        id: 1,
+        beianNo: '京ICP备12345678号',
+        platform: 'aliyun',
+        subjectName: '公司名',
+        websiteName: '网站名',
+        isVisible: '1',
+        auditStatus: '1',
+        createTime: '2026-01-01'
+      }
     ]
   }),
   fetchCreateBeianConfig: vi.fn().mockResolvedValue({}),
@@ -131,9 +140,7 @@ describe('CMS备案配置 - 页面加载测试', () => {
   it('应正确加载备案列表', async () => {
     const { fetchGetBeianConfigList } = await import('@/service/api/cms');
     const mockData = {
-      data: [
-        { id: 1, beianNo: '京ICP备12345678号', platform: 'aliyun' }
-      ]
+      data: [{ id: 1, beianNo: '京ICP备12345678号', platform: 'aliyun' }]
     };
     (fetchGetBeianConfigList as ReturnType<typeof vi.fn>).mockResolvedValue(mockData);
 

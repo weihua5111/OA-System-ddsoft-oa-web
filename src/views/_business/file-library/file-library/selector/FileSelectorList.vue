@@ -4,22 +4,13 @@
  * 从 旧tr 的 Vue 2 + Ant Design Vue 迁移到 soybean-master 的 Vue 3 + Naive UI + TypeScript
  * 支持搜索、分页、多选模式的文件列表
  */
-import { ref, computed, onMounted } from 'vue';
-import { NInput, NSpin, NEmpty, NPagination, NButton, NIcon, useMessage } from 'naive-ui';
-
-import {
-  fetchGetRoot,
-  fetchGetFileInfoById
-} from './file-selector-api';
+import { computed, onMounted, ref } from 'vue';
+import { NButton, NEmpty, NIcon, NInput, NPagination, NSpin, useMessage } from 'naive-ui';
 import { fetchSearchFile } from '@/service/api/file';
-import FileSelectorListBox from './FileSelectorListBox.vue';
 import type { FileItem } from '@/types/api/file';
-import type {
-  FileSelectorListProps,
-  FileSelectorListEmits,
-  RootFileData,
-  FolderFileData
-} from './file-selector-types';
+import { fetchGetFileInfoById, fetchGetRoot } from './file-selector-api';
+import FileSelectorListBox from './FileSelectorListBox.vue';
+import type { FileSelectorListEmits, FileSelectorListProps, FolderFileData, RootFileData } from './file-selector-types';
 
 const props = withDefaults(defineProps<FileSelectorListProps>(), {
   multiple: false
@@ -43,18 +34,14 @@ const searchTimer = ref<ReturnType<typeof setTimeout> | null>(null);
 
 // 半选状态
 const halfChecked = computed(() => {
-  const checkedCount = checkedList.value.filter(item =>
-    allFileList.value.some(f => f.id === item.id)
-  ).length;
+  const checkedCount = checkedList.value.filter(item => allFileList.value.some(f => f.id === item.id)).length;
   return checkedCount > 0 && checkedCount < allFileList.value.length;
 });
 
 // 全选状态
 const checkStatus = computed(() => {
   if (allFileList.value.length === 0) return false;
-  const checkedCount = allFileList.value.filter(f =>
-    checkedList.value.some(c => c.id === f.id)
-  ).length;
+  const checkedCount = allFileList.value.filter(f => checkedList.value.some(c => c.id === f.id)).length;
   return checkedCount === allFileList.value.length;
 });
 
@@ -194,7 +181,7 @@ onMounted(() => {
   <div class="file-selector-list-wrapper">
     <!-- 搜索栏 -->
     <div class="search-bar">
-      <n-input
+      <NInput
         v-model:value="keyWord"
         placeholder="搜索文件..."
         clearable
@@ -202,14 +189,14 @@ onMounted(() => {
         @keydown.enter="handleSearch"
       >
         <template #prefix>
-          <n-icon aria-hidden="true"><icon-ant-design-search-outlined /></n-icon>
+          <NIcon aria-hidden="true"><icon-ant-design-search-outlined /></NIcon>
         </template>
-      </n-input>
+      </NInput>
     </div>
 
     <!-- 文件列表 -->
-    <n-spin :show="listLoadingFlag">
-      <n-empty v-if="!allFileList.length && !listLoadingFlag" description="暂无文件" />
+    <NSpin :show="listLoadingFlag">
+      <NEmpty v-if="!allFileList.length && !listLoadingFlag" description="暂无文件" />
 
       <div v-else class="file-list">
         <!-- 表头 -->
@@ -221,7 +208,7 @@ onMounted(() => {
         </div>
 
         <!-- 文件项 -->
-        <file-selector-list-box
+        <FileSelectorListBox
           v-for="file in allFileList"
           :key="file.id"
           :file="file"
@@ -232,20 +219,13 @@ onMounted(() => {
           @get-into-folder="getFolderFiles"
         />
       </div>
-    </n-spin>
+    </NSpin>
 
     <!-- 底部工具栏 -->
     <div class="list-footer">
-      <n-button
-        quaternary
-        type="primary"
-        :disabled="!allParents.length"
-        @click="handleGoBackClick"
-      >
-        返回上一层
-      </n-button>
+      <NButton quaternary type="primary" :disabled="!allParents.length" @click="handleGoBackClick">返回上一层</NButton>
 
-      <n-pagination
+      <NPagination
         v-model:page="pageNo"
         :page-size="pageSize"
         :page-sizes="[6, 10, 20, 50]"

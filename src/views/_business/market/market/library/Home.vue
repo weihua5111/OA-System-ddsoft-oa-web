@@ -1,169 +1,8 @@
-<template>
-  <div class="library-home">
-    <!-- 顶部搜索区域 -->
-    <div class="home-header">
-      <div class="header-content">
-        <h1 class="title">知识图书馆</h1>
-        <div class="search-wrapper">
-          <n-input
-            v-model:value="searchKeyword"
-            placeholder="搜索书名、作者、ISBN..."
-            size="large"
-            clearable
-            @keyup.enter="handleSearch"
-          >
-            <template #prefix>
-              <n-icon aria-hidden="true"><SearchIcon /></n-icon>
-            </template>
-          </n-input>
-          <n-button type="primary" size="large" @click="handleSearch">搜索</n-button>
-        </div>
-        <div class="hot-words">
-          <span class="hot-label">热门搜索：</span>
-          <n-tag
-            v-for="word in hotSearchWords"
-            :key="word"
-            :bordered="false"
-            class="hot-tag"
-            round
-            @click="handleHotSearch(word)"
-          >
-            {{ word }}
-          </n-tag>
-        </div>
-      </div>
-    </div>
-
-    <div class="home-container">
-      <!-- 两栏布局 -->
-      <div class="home-main-layout">
-        <!-- 左侧主内容 -->
-        <div class="main-content">
-          <!-- 分类导航 -->
-          <CategoryBar
-            :categories="categoryList"
-            :active-id="activeCategory"
-            @change="handleCategoryChange"
-          />
-
-          <!-- 统计信息 -->
-          <div class="stats-row">
-            <div class="stat-card">
-              <div class="stat-icon">📚</div>
-              <div class="stat-info">
-                <span class="stat-value">{{ statsData.totalBooks }}</span>
-                <span class="stat-label">总藏书量</span>
-              </div>
-            </div>
-            <div class="stat-card">
-              <div class="stat-icon">📖</div>
-              <div class="stat-info">
-                <span class="stat-value">{{ statsData.todayReads }}</span>
-                <span class="stat-label">今日阅读</span>
-              </div>
-            </div>
-            <div class="stat-card">
-              <div class="stat-icon">🔥</div>
-              <div class="stat-info">
-                <span class="stat-value">{{ statsData.hotBorrows }}</span>
-                <span class="stat-label">热门借阅</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- 文档分类导航（缺失：docTitle） -->
-          <DocTitle />
-
-          <!-- 精选文档Tab切换+阅读量排行（缺失：switchTitle） -->
-          <SwitchTitle />
-
-          <!-- 品牌内容轮播Banner+用户信息（缺失：bannerMone） -->
-          <BannerMone @upload="handleUpload" />
-
-          <!-- 收藏排行Tab切换+评分卡片（缺失：docRanking） -->
-          <DocRanking />
-
-          <!-- 热门/新书/推荐 Tab（已有） -->
-          <n-card class="main-card" :bordered="false">
-            <div class="tab-header">
-              <div class="section-title">
-                <span class="icon">📖</span>
-                <span>精选推荐</span>
-              </div>
-              <n-tabs v-model:value="activeTab" type="line" @update:value="handleTabChange">
-                <n-tab name="hot">热门图书</n-tab>
-                <n-tab name="new">新书上架</n-tab>
-                <n-tab name="recommend">主编推荐</n-tab>
-              </n-tabs>
-            </div>
-
-            <div class="book-grid" v-if="!loading">
-              <BookCard
-                v-for="book in bookList"
-                :key="book.id"
-                :book="book"
-                @click="goToDetail(book.id)"
-              />
-              <n-empty v-if="bookList.length === 0" description="暂无数据" />
-            </div>
-            <div class="loading-grid" v-else>
-              <div v-for="i in 8" :key="i" class="skeleton-card">
-                <n-skeleton height="160px" />
-                <n-skeleton height="20px" width="80%" />
-                <n-skeleton height="16px" width="60%" />
-              </div>
-            </div>
-
-            <!-- 分页 -->
-            <div class="pagination-wrapper" v-if="total > 0">
-              <n-pagination
-                v-model:page="pageNum"
-                :page-size="pageSize"
-                :page-sizes="[8, 16, 24, 32]"
-                :total="total"
-                show-size-picker
-                @update:page="handlePageChange"
-                @update:page-size="handlePageSizeChange"
-              />
-            </div>
-          </n-card>
-
-          <!-- 阅读统计 -->
-          <ReadStat />
-        </div>
-
-        <!-- 右侧边栏 -->
-        <div class="sidebar">
-          <!-- 推荐作者（缺失：recommend） -->
-          <Recommend />
-
-          <!-- 热搜词（缺失：searchHot） -->
-          <SearchHot @search="handleHotSearch" />
-
-          <!-- 爆款课程（缺失：course） -->
-          <Course />
-        </div>
-      </div>
-    </div>
-
-    <!-- 上传文档弹窗（缺失：libraryAdd） -->
-    <n-modal
-      v-model:show="showUploadModal"
-      preset="card"
-      title="发布文库文档"
-      style="width: 800px; max-width: 90vw;"
-      :bordered="false"
-    >
-      <LibraryAdd @success="showUploadModal = false" />
-    </n-modal>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
+import { onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NInput, NButton, NIcon, NCard, NTag, NTabs, NTab, NPagination, NEmpty, NSkeleton, useMessage } from 'naive-ui';
-
+import { NButton, NCard, NEmpty, NIcon, NInput, NPagination, NSkeleton, NTab, NTabs, NTag, useMessage } from 'naive-ui';
+import { fetchLibraryBookList, fetchLibraryCategoryList, fetchLibrarySearchHot } from '@/service/api/market';
 import CategoryBar from './CategoryBar.vue';
 import BookCard from './BookCard.vue';
 import ReadStat from './ReadStat.vue';
@@ -175,11 +14,6 @@ import Recommend from './Recommend.vue';
 import SearchHot from './SearchHot.vue';
 import Course from './Course.vue';
 import LibraryAdd from './LibraryAdd.vue';
-import {
-  fetchLibraryBookList,
-  fetchLibrarySearchHot,
-  fetchLibraryCategoryList
-} from '@/service/api/market';
 
 interface Book {
   id: string | number;
@@ -372,6 +206,158 @@ const goToDetail = (id: string | number) => {
   router.push(`/market/library/detail/${id}`);
 };
 </script>
+
+<template>
+  <div class="library-home">
+    <!-- 顶部搜索区域 -->
+    <div class="home-header">
+      <div class="header-content">
+        <h1 class="title">知识图书馆</h1>
+        <div class="search-wrapper">
+          <NInput
+            v-model:value="searchKeyword"
+            placeholder="搜索书名、作者、ISBN..."
+            size="large"
+            clearable
+            @keyup.enter="handleSearch"
+          >
+            <template #prefix>
+              <NIcon aria-hidden="true"><SearchIcon /></NIcon>
+            </template>
+          </NInput>
+          <NButton type="primary" size="large" @click="handleSearch">搜索</NButton>
+        </div>
+        <div class="hot-words">
+          <span class="hot-label">热门搜索：</span>
+          <NTag
+            v-for="word in hotSearchWords"
+            :key="word"
+            :bordered="false"
+            class="hot-tag"
+            round
+            @click="handleHotSearch(word)"
+          >
+            {{ word }}
+          </NTag>
+        </div>
+      </div>
+    </div>
+
+    <div class="home-container">
+      <!-- 两栏布局 -->
+      <div class="home-main-layout">
+        <!-- 左侧主内容 -->
+        <div class="main-content">
+          <!-- 分类导航 -->
+          <CategoryBar :categories="categoryList" :active-id="activeCategory" @change="handleCategoryChange" />
+
+          <!-- 统计信息 -->
+          <div class="stats-row">
+            <div class="stat-card">
+              <div class="stat-icon">📚</div>
+              <div class="stat-info">
+                <span class="stat-value">{{ statsData.totalBooks }}</span>
+                <span class="stat-label">总藏书量</span>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon">📖</div>
+              <div class="stat-info">
+                <span class="stat-value">{{ statsData.todayReads }}</span>
+                <span class="stat-label">今日阅读</span>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon">🔥</div>
+              <div class="stat-info">
+                <span class="stat-value">{{ statsData.hotBorrows }}</span>
+                <span class="stat-label">热门借阅</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 文档分类导航（缺失：docTitle） -->
+          <DocTitle />
+
+          <!-- 精选文档Tab切换+阅读量排行（缺失：switchTitle） -->
+          <SwitchTitle />
+
+          <!-- 品牌内容轮播Banner+用户信息（缺失：bannerMone） -->
+          <BannerMone @upload="handleUpload" />
+
+          <!-- 收藏排行Tab切换+评分卡片（缺失：docRanking） -->
+          <DocRanking />
+
+          <!-- 热门/新书/推荐 Tab（已有） -->
+          <NCard class="main-card" :bordered="false">
+            <div class="tab-header">
+              <div class="section-title">
+                <span class="icon">📖</span>
+                <span>精选推荐</span>
+              </div>
+              <NTabs v-model:value="activeTab" type="line" @update:value="handleTabChange">
+                <NTab name="hot">热门图书</NTab>
+                <NTab name="new">新书上架</NTab>
+                <NTab name="recommend">主编推荐</NTab>
+              </NTabs>
+            </div>
+
+            <div v-if="!loading" class="book-grid">
+              <BookCard v-for="book in bookList" :key="book.id" :book="book" @click="goToDetail(book.id)" />
+              <NEmpty v-if="bookList.length === 0" description="暂无数据" />
+            </div>
+            <div v-else class="loading-grid">
+              <div v-for="i in 8" :key="i" class="skeleton-card">
+                <NSkeleton height="160px" />
+                <NSkeleton height="20px" width="80%" />
+                <NSkeleton height="16px" width="60%" />
+              </div>
+            </div>
+
+            <!-- 分页 -->
+            <div v-if="total > 0" class="pagination-wrapper">
+              <NPagination
+                v-model:page="pageNum"
+                :page-size="pageSize"
+                :page-sizes="[8, 16, 24, 32]"
+                :total="total"
+                show-size-picker
+                @update:page="handlePageChange"
+                @update:page-size="handlePageSizeChange"
+              />
+            </div>
+          </NCard>
+
+          <!-- 阅读统计 -->
+          <ReadStat />
+        </div>
+
+        <!-- 右侧边栏 -->
+        <div class="sidebar">
+          <!-- 推荐作者（缺失：recommend） -->
+          <Recommend />
+
+          <!-- 热搜词（缺失：searchHot） -->
+          <SearchHot @search="handleHotSearch" />
+
+          <!-- 爆款课程（缺失：course） -->
+          <Course />
+        </div>
+      </div>
+    </div>
+
+    <!-- 上传文档弹窗（缺失：libraryAdd） -->
+    <NModal
+      v-model:show="showUploadModal"
+      preset="card"
+      title="发布文库文档"
+      style="width: 800px; max-width: 90vw"
+      :bordered="false"
+    >
+      <LibraryAdd @success="showUploadModal = false" />
+    </NModal>
+  </div>
+</template>
 
 <style scoped>
 .library-home {

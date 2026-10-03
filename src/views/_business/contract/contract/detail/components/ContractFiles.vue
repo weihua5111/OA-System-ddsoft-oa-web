@@ -5,8 +5,7 @@
  * 显示合同的附件列表
  */
 import { h } from 'vue';
-import { NCard, NButton, NIcon, NSpace, NEmpty, NTag } from 'naive-ui';
-
+import { NButton, NCard, NEmpty, NIcon, NSpace, NTag } from 'naive-ui';
 import type { ContractFile } from '../../types';
 
 interface Props {
@@ -43,19 +42,19 @@ function getFileTypeColor(fileName?: string): string {
   if (!fileName) return '#909399';
   const ext = fileName.split('.').pop()?.toLowerCase() || '';
   const colorMap: Record<string, string> = {
-    'pdf': '#f56c6c',
-    'doc': '#0088fe',
-    'docx': '#0088fe',
-    'xls': '#67c23a',
-    'xlsx': '#67c23a',
-    'ppt': '#e6a23c',
-    'pptx': '#e6a23c',
-    'jpg': '#909399',
-    'jpeg': '#909399',
-    'png': '#909399',
-    'gif': '#909399',
-    'zip': '#722ed1',
-    'rar': '#722ed1'
+    pdf: '#f56c6c',
+    doc: '#0088fe',
+    docx: '#0088fe',
+    xls: '#67c23a',
+    xlsx: '#67c23a',
+    ppt: '#e6a23c',
+    pptx: '#e6a23c',
+    jpg: '#909399',
+    jpeg: '#909399',
+    png: '#909399',
+    gif: '#909399',
+    zip: '#722ed1',
+    rar: '#722ed1'
   };
   return colorMap[ext] || '#909399';
 }
@@ -81,35 +80,19 @@ function isImage(fileName?: string): boolean {
               {{ file.fileName || '未知文件' }}
             </div>
             <div class="file-actions">
-              <NButton
-                size="tiny"
-                text
-                type="primary"
-                @click="emit('preview', file)"
-              >
+              <NButton size="tiny" text type="primary" @click="emit('preview', file)">
                 <template #icon>
                   <NIcon :component="EyeOutline" aria-hidden="true" />
                 </template>
                 查看
               </NButton>
-              <NButton
-                size="tiny"
-                text
-                type="info"
-                @click="emit('download', file)"
-              >
+              <NButton size="tiny" text type="info" @click="emit('download', file)">
                 <template #icon>
                   <NIcon :component="DownloadOutline" aria-hidden="true" />
                 </template>
                 下载
               </NButton>
-              <NButton
-                v-if="editable"
-                size="tiny"
-                text
-                type="error"
-                @click="emit('delete', file)"
-              >
+              <NButton v-if="editable" size="tiny" text type="error" @click="emit('delete', file)">
                 <template #icon>
                   <NIcon :component="TrashOutline" aria-hidden="true" />
                 </template>
@@ -143,7 +126,13 @@ function isImage(fileName?: string): boolean {
   padding: 12px;
   background: #f9f9f9;
   border-radius: 8px;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .file-item:hover {

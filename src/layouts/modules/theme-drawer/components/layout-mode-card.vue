@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import type { PopoverPlacement } from 'naive-ui';
-
 import { themeLayoutModeRecord } from '@/constants/app';
 import { $t } from '@/locales';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'LayoutModeCard'
@@ -15,14 +18,10 @@ interface Props {
   disabled?: boolean;
 }
 
-const props = defineProps<Props>();
-
 interface Emits {
   /** Layout mode change */
   (e: 'update:mode', mode: UnionKey.ThemeLayoutMode): void;
 }
-
-const emit = defineEmits<Emits>();
 
 type LayoutConfig = Record<
   UnionKey.ThemeLayoutMode,
@@ -79,8 +78,12 @@ function handleChangeMode(mode: UnionKey.ThemeLayoutMode) {
       v-for="(item, key) in layoutConfig"
       :key="key"
       class="flex-col-center cursor-pointer"
+      role="button"
+      tabindex="0"
       @click="handleChangeMode(key)"
-     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+      @keydown.enter.prevent="$event.currentTarget?.click()"
+      @keydown.space.prevent="$event.currentTarget?.click()"
+    >
       <NTooltip :placement="item.placement">
         <template #trigger>
           <div

@@ -3,25 +3,24 @@
  * 文档管理标签页
  * 功能：项目文档管理页面，包含文档统计、分类树、文档列表
  */
-import { ref, computed, h } from 'vue';
-import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NTree, NGrid, NGi, NInput, useMessage } from 'naive-ui';
-
+import { computed, h, ref } from 'vue';
+import { NButton, NCard, NDataTable, NGi, NGrid, NIcon, NInput, NSpace, NTag, NTree, useMessage } from 'naive-ui';
 import {
+  AddCircleOutline,
+  ArchiveOutline,
+  CalendarOutline,
+  CloudUploadOutline,
   DocumentTextOutline,
   EyeOutline,
-  CloudUploadOutline,
-  SearchOutline,
-  SparklesOutline,
-  FolderOutline,
-  ArchiveOutline,
-  AddCircleOutline,
-  ShareSocialOutline,
   FileTrayFullOutline,
-  CalendarOutline
+  FolderOutline,
+  SearchOutline,
+  ShareSocialOutline,
+  SparklesOutline
 } from '@vicons/ionicons5';
 
 // Mock数据
-import { documentStats, documentCategoryTree, documentList } from '../mock';
+import { documentCategoryTree, documentList, documentStats } from '../mock';
 
 const message = useMessage();
 
@@ -34,20 +33,20 @@ const selectedCategoryKey = ref<string | null>(null);
 /** 统计卡片数据 */
 const statCardsData = computed(() => {
   const iconMap: Record<string, any> = {
-    '全部文档': DocumentTextOutline,
-    '图纸': FileTrayFullOutline,
-    '已归档': ArchiveOutline,
-    '本月新增': AddCircleOutline,
-    '本月归档': CalendarOutline,
-    '未共享': ShareSocialOutline
+    全部文档: DocumentTextOutline,
+    图纸: FileTrayFullOutline,
+    已归档: ArchiveOutline,
+    本月新增: AddCircleOutline,
+    本月归档: CalendarOutline,
+    未共享: ShareSocialOutline
   };
   const colorMap: Record<string, string> = {
-    '全部文档': '#1890ff',
-    '图纸': '#722ed1',
-    '已归档': '#52c41a',
-    '本月新增': '#faad14',
-    '本月归档': '#13c2c2',
-    '未共享': '#f5222d'
+    全部文档: '#1890ff',
+    图纸: '#722ed1',
+    已归档: '#52c41a',
+    本月新增: '#faad14',
+    本月归档: '#13c2c2',
+    未共享: '#f5222d'
   };
   return documentStats.map((item, index) => ({
     key: index,
@@ -80,11 +79,9 @@ function renderTreeNode(node: any, isChild = false) {
     { style: 'display: flex; align-items: center; justify-content: space-between; width: 100%; padding-right: 8px;' },
     [
       h('span', { style: 'font-size: 13px; color: #374151;' }, node.name),
-      isChild ? h(
-        NTag,
-        { size: 'tiny', type: 'info', style: 'margin-left: 8px;' },
-        { default: () => '权限隔离' }
-      ) : null
+      isChild
+        ? h(NTag, { size: 'tiny', type: 'info', style: 'margin-left: 8px;' }, { default: () => '权限隔离' })
+        : null
     ]
   );
 }
@@ -94,10 +91,11 @@ const filteredDocumentList = computed(() => {
   let list = [...documentList];
   if (searchKeyword.value) {
     const keyword = searchKeyword.value.toLowerCase();
-    list = list.filter(item =>
-      item.name.toLowerCase().includes(keyword) ||
-      item.category.toLowerCase().includes(keyword) ||
-      item.subCategory.toLowerCase().includes(keyword)
+    list = list.filter(
+      item =>
+        item.name.toLowerCase().includes(keyword) ||
+        item.category.toLowerCase().includes(keyword) ||
+        item.subCategory.toLowerCase().includes(keyword)
     );
   }
   return list;
@@ -129,14 +127,11 @@ const documentColumns = [
     key: 'name',
     width: 180,
     ellipsis: { tooltip: true },
-    render: (row: any) => h(
-      'div',
-      { style: 'display: flex; align-items: center; gap: 6px;' },
-      [
+    render: (row: any) =>
+      h('div', { style: 'display: flex; align-items: center; gap: 6px;' }, [
         h(NIcon, { size: 14, style: 'color: #1890ff; flex-shrink: 0;' }, { default: () => h(DocumentTextOutline) }),
         h('span', { style: 'font-size: 13px; color: #1f2937;' }, row.name)
-      ]
-    )
+      ])
   },
   {
     title: '文档描述',
@@ -150,83 +145,83 @@ const documentColumns = [
     key: 'required',
     width: 70,
     align: 'center' as const,
-    render: (row: any) => h(
-      NTag,
-      {
-        size: 'small',
-        type: row.required === '是' ? 'error' : 'default',
-        round: true
-      },
-      { default: () => row.required || '否' }
-    )
+    render: (row: any) =>
+      h(
+        NTag,
+        {
+          size: 'small',
+          type: row.required === '是' ? 'error' : 'default',
+          round: true
+        },
+        { default: () => row.required || '否' }
+      )
   },
   {
     title: '文档',
     key: 'file',
     width: 200,
-    render: (row: any) => h(
-      'div',
-      { style: 'display: flex; flex-direction: column; gap: 2px;' },
-      [
+    render: (row: any) =>
+      h('div', { style: 'display: flex; flex-direction: column; gap: 2px;' }, [
         h('span', { style: 'font-size: 12px; color: #6b7280;' }, `大小：${row.size || '—'}`),
         h('span', { style: 'font-size: 12px; color: #9ca3af;' }, `上传：${row.uploader || '—'}`)
-      ]
-    )
+      ])
   },
   {
     title: '状态',
     key: 'status',
     width: 90,
     align: 'center' as const,
-    render: (row: any) => h(
-      NTag,
-      {
-        size: 'small',
-        type: row.status === '已归档' ? 'success' : 'warning',
-        round: true
-      },
-      { default: () => row.status }
-    )
+    render: (row: any) =>
+      h(
+        NTag,
+        {
+          size: 'small',
+          type: row.status === '已归档' ? 'success' : 'warning',
+          round: true
+        },
+        { default: () => row.status }
+      )
   },
   {
     title: '操作',
     key: 'actions',
     width: 140,
     align: 'center' as const,
-    render: (row: any) => h(
-      NSpace,
-      { size: 4 },
-      {
-        default: () => [
-          h(
-            NButton,
-            {
-              size: 'tiny',
-              quaternary: true,
-              type: 'primary',
-              onClick: () => handleView(row)
-            },
-            {
-              icon: () => h(NIcon, { size: 14 }, { default: () => h(EyeOutline) }),
-              default: () => '查看'
-            }
-          ),
-          h(
-            NButton,
-            {
-              size: 'tiny',
-              quaternary: true,
-              type: 'success',
-              onClick: () => handleUpload(row)
-            },
-            {
-              icon: () => h(NIcon, { size: 14 }, { default: () => h(CloudUploadOutline) }),
-              default: () => '上传'
-            }
-          )
-        ]
-      }
-    )
+    render: (row: any) =>
+      h(
+        NSpace,
+        { size: 4 },
+        {
+          default: () => [
+            h(
+              NButton,
+              {
+                size: 'tiny',
+                quaternary: true,
+                type: 'primary',
+                onClick: () => handleView(row)
+              },
+              {
+                icon: () => h(NIcon, { size: 14 }, { default: () => h(EyeOutline) }),
+                default: () => '查看'
+              }
+            ),
+            h(
+              NButton,
+              {
+                size: 'tiny',
+                quaternary: true,
+                type: 'success',
+                onClick: () => handleUpload(row)
+              },
+              {
+                icon: () => h(NIcon, { size: 14 }, { default: () => h(CloudUploadOutline) }),
+                default: () => '上传'
+              }
+            )
+          ]
+        }
+      )
   }
 ];
 
@@ -256,7 +251,7 @@ function handleAIAnalysis() {
     <!-- 顶部AI标签栏 -->
     <div class="page-header">
       <div class="page-title">
-        <NIcon :component="FolderOutline" size="20" style="color: #1890ff;" aria-hidden="true" />
+        <NIcon :component="FolderOutline" size="20" style="color: #1890ff" aria-hidden="true" />
         <span>项目文档管理</span>
         <NTag type="info" size="small" class="ai-tag" @click="handleAIAnalysis">
           <template #icon>
@@ -266,13 +261,7 @@ function handleAIAnalysis() {
         </NTag>
       </div>
       <NSpace size="small">
-        <NInput
-          v-model:value="searchKeyword"
-          placeholder="搜索文档名称..."
-          size="small"
-          clearable
-          style="width: 200px;"
-        >
+        <NInput v-model:value="searchKeyword" placeholder="搜索文档名称..." size="small" clearable style="width: 200px">
           <template #prefix>
             <NIcon :component="SearchOutline" aria-hidden="true" />
           </template>
@@ -282,17 +271,13 @@ function handleAIAnalysis() {
 
     <!-- 提示文字 -->
     <div class="tip-bar">
-      <NIcon :component="DocumentTextOutline" size="14" style="color: #1890ff;" aria-hidden="true" />
+      <NIcon :component="DocumentTextOutline" size="14" style="color: #1890ff" aria-hidden="true" />
       <span class="tip-text">提示：文档的归档是指按照项目阶段及目录大类对项目全流程文档进行归档。</span>
     </div>
 
     <!-- 统计卡片 -->
     <div class="stat-cards">
-      <div
-        v-for="card in statCardsData"
-        :key="card.key"
-        class="stat-card"
-      >
+      <div v-for="card in statCardsData" :key="card.key" class="stat-card">
         <div class="stat-card-icon" :style="{ background: card.color + '15', color: card.color }">
           <NIcon :component="card.icon" size="22" aria-hidden="true" />
         </div>
@@ -313,7 +298,7 @@ function handleAIAnalysis() {
         <template #header>
           <div class="card-header">
             <div class="card-title-wrap">
-              <NIcon :component="FolderOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
+              <NIcon :component="FolderOutline" size="16" style="color: #1890ff" aria-hidden="true" />
               <span class="card-title">文档分类</span>
             </div>
             <NTag type="info" size="small">自定义知识分类</NTag>
@@ -323,12 +308,12 @@ function handleAIAnalysis() {
           :data="treeData"
           :default-expand-all="true"
           selectable
-          @update:selected-keys="handleSelect"
           block-line
           size="small"
           key-field="id"
           label-field="label"
           children-field="children"
+          @update:selected-keys="handleSelect"
         />
       </NCard>
 
@@ -337,7 +322,7 @@ function handleAIAnalysis() {
         <template #header>
           <div class="card-header">
             <div class="card-title-wrap">
-              <NIcon :component="DocumentTextOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
+              <NIcon :component="DocumentTextOutline" size="16" style="color: #1890ff" aria-hidden="true" />
               <span class="card-title">文档列表</span>
             </div>
             <NSpace size="small">
@@ -429,7 +414,13 @@ function handleAIAnalysis() {
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
   border: 1px solid #e8ecf0;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .stat-card:hover {

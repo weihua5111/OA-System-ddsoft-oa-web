@@ -3,18 +3,33 @@
  * 项目成员标签页
  * 项目成员管理：搜索、添加、导入导出、成员列表表格
  */
-import { ref, computed, h } from 'vue';
-import { NCard, NDataTable, NButton, NInput, NSpace, NIcon, NAvatar, NTag, NProgress, NDropdown, useMessage, NModal, NForm, NFormItem, NSelect, NPopconfirm } from 'naive-ui';
-import type { DataTableColumns, DataTableBaseColumn } from 'naive-ui';
-
-
+import { computed, h, ref } from 'vue';
 import {
-  SearchOutline,
+  NAvatar,
+  NButton,
+  NCard,
+  NDataTable,
+  NDropdown,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NProgress,
+  NSelect,
+  NSpace,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableBaseColumn, DataTableColumns } from 'naive-ui';
+import {
   AddOutline,
-  DownloadOutline,
   CloudUploadOutline,
-  TrashOutline,
-  PeopleOutline
+  DownloadOutline,
+  PeopleOutline,
+  SearchOutline,
+  TrashOutline
 } from '@vicons/ionicons5';
 
 // Mock数据
@@ -32,12 +47,13 @@ const searchKeyword = ref('');
 const filteredData = computed(() => {
   if (!searchKeyword.value.trim()) return data.value;
   const keyword = searchKeyword.value.toLowerCase();
-  return data.value.filter(item =>
-    item.name.toLowerCase().includes(keyword) ||
-    item.role.toLowerCase().includes(keyword) ||
-    item.dept.toLowerCase().includes(keyword) ||
-    item.email.toLowerCase().includes(keyword) ||
-    item.phone.includes(keyword)
+  return data.value.filter(
+    item =>
+      item.name.toLowerCase().includes(keyword) ||
+      item.role.toLowerCase().includes(keyword) ||
+      item.dept.toLowerCase().includes(keyword) ||
+      item.email.toLowerCase().includes(keyword) ||
+      item.phone.includes(keyword)
   );
 });
 
@@ -97,11 +113,15 @@ const columns: DataTableColumns = [
     width: 160,
     render: (row: any, index: number) => {
       return h('div', { class: 'name-cell' }, [
-        h(NAvatar, {
-          size: 32,
-          round: true,
-          style: { background: getAvatarColor(index) }
-        }, { default: () => getInitial(row.name) }),
+        h(
+          NAvatar,
+          {
+            size: 32,
+            round: true,
+            style: { background: getAvatarColor(index) }
+          },
+          { default: () => getInitial(row.name) }
+        ),
         h('span', { class: 'name-text' }, row.name)
       ]);
     }
@@ -112,11 +132,15 @@ const columns: DataTableColumns = [
     width: 110,
     render: (row: any) => {
       const roleConfig = roleTypeMap[row.roleType] || roleTypeMap.member;
-      return h(NTag, {
-        type: roleConfig.type,
-        size: 'small',
-        round: true
-      }, { default: () => row.role });
+      return h(
+        NTag,
+        {
+          type: roleConfig.type,
+          size: 'small',
+          round: true
+        },
+        { default: () => row.role }
+      );
     }
   },
   {
@@ -152,10 +176,14 @@ const columns: DataTableColumns = [
           height: 6,
           color: getWorkloadColor(row.workload)
         }),
-        h('span', {
-          class: 'workload-text',
-          style: { color: getWorkloadColor(row.workload) }
-        }, row.workload + '%')
+        h(
+          'span',
+          {
+            class: 'workload-text',
+            style: { color: getWorkloadColor(row.workload) }
+          },
+          `${row.workload}%`
+        )
       ]);
     }
   },
@@ -166,23 +194,36 @@ const columns: DataTableColumns = [
     align: 'center',
     render: (row: any) => {
       return h(NSpace, { size: 'small' }, () => [
-        h(NButton, {
-          size: 'tiny',
-          type: 'primary',
-          quaternary: true,
-          onClick: () => handleSetRole(row)
-        }, { default: () => '设置角色' }),
-        h(NPopconfirm, {
-          placement: 'top-end',
-          onPositiveClick: () => handleRemove(row)
-        }, {
-          default: () => '确定移除该成员？',
-          trigger: () => h(NButton, {
+        h(
+          NButton,
+          {
             size: 'tiny',
-            type: 'error',
-            quaternary: true
-          }, { default: () => '移除' })
-        })
+            type: 'primary',
+            quaternary: true,
+            onClick: () => handleSetRole(row)
+          },
+          { default: () => '设置角色' }
+        ),
+        h(
+          NPopconfirm,
+          {
+            placement: 'top-end',
+            onPositiveClick: () => handleRemove(row)
+          },
+          {
+            default: () => '确定移除该成员？',
+            trigger: () =>
+              h(
+                NButton,
+                {
+                  size: 'tiny',
+                  type: 'error',
+                  quaternary: true
+                },
+                { default: () => '移除' }
+              )
+          }
+        )
       ]);
     }
   } as DataTableBaseColumn
@@ -297,9 +338,7 @@ function handleRemove(row: any) {
           <span class="table-title">
             <NIcon :component="PeopleOutline" size="16" class="title-icon" aria-hidden="true" />
             成员列表
-            <NTag size="small" type="info" class="count-tag">
-              {{ filteredData.length }} 人
-            </NTag>
+            <NTag size="small" type="info" class="count-tag">{{ filteredData.length }} 人</NTag>
           </span>
         </div>
       </template>
@@ -327,9 +366,9 @@ function handleRemove(row: any) {
       title="添加成员"
       positive-text="确认添加"
       negative-text="取消"
+      class="add-modal"
       @positive-click="confirmAdd"
       @negative-click="showAddModal = false"
-      class="add-modal"
     >
       <NForm label-placement="top" size="small">
         <NFormItem label="选择成员" required>
@@ -343,11 +382,7 @@ function handleRemove(row: any) {
           />
         </NFormItem>
         <NFormItem label="项目角色" required>
-          <NSelect
-            v-model:value="selectedRole"
-            placeholder="请选择角色"
-            :options="roleOptions"
-          />
+          <NSelect v-model:value="selectedRole" placeholder="请选择角色" :options="roleOptions" />
         </NFormItem>
       </NForm>
     </NModal>
@@ -360,19 +395,20 @@ function handleRemove(row: any) {
       positive-text="确认"
       negative-text="取消"
       @positive-click="confirmSetRole"
-      @negative-click="showRoleModal = false; currentMember = null"
+      @negative-click="
+        showRoleModal = false;
+        currentMember = null;
+      "
     >
       <div class="role-modal-content">
         <p class="role-desc">
-          为成员 <strong>{{ currentMember?.name }}</strong> 设置项目角色
+          为成员
+          <strong>{{ currentMember?.name }}</strong>
+          设置项目角色
         </p>
         <NForm label-placement="top" size="small">
           <NFormItem label="项目角色">
-            <NSelect
-              v-model:value="selectedRole"
-              placeholder="请选择角色"
-              :options="roleOptions"
-            />
+            <NSelect v-model:value="selectedRole" placeholder="请选择角色" :options="roleOptions" />
           </NFormItem>
         </NForm>
       </div>

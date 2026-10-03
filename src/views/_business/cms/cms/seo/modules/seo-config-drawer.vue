@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
-import { NForm, NFormItem, NGrid, NInput, NSwitch, NScrollbar, NSpace, NSelect, NAlert } from 'naive-ui';
+import { NAlert, NForm, NFormItem, NGrid, NInput, NScrollbar, NSelect, NSpace, NSwitch } from 'naive-ui';
 import type { FormRule } from 'naive-ui';
-
-
 import { useBoolean } from '@sa/hooks';
 import { fetchCreateSeoConfig, fetchUpdateSeoConfig } from '@/service/api/cms';
 import { $t } from '@/locales';
@@ -146,11 +144,7 @@ async function handleSubmit() {
 
             <NGrid :cols="1" :x-gap="16" :y-gap="12">
               <NFormItem label="页面标识" path="pageKey">
-                <NSelect
-                  v-model:value="formModel.pageKey"
-                  :options="pageKeyOptions"
-                  placeholder="请选择页面标识"
-                />
+                <NSelect v-model:value="formModel.pageKey" :options="pageKeyOptions" placeholder="请选择页面标识" />
               </NFormItem>
 
               <NFormItem label="页面标题" path="pageTitle">
@@ -193,13 +187,13 @@ async function handleSubmit() {
                   v-model:value="formModel.extraMeta"
                   type="textarea"
                   :rows="3"
-                  placeholder="请输入额外的Meta标签，如：<meta name=&quot;author&quot; content=&quot;xxx&quot;>"
+                  placeholder='请输入额外的Meta标签，如：<meta name="author" content="xxx">'
                   :maxlength="1000"
                 />
               </NFormItem>
 
               <NFormItem label="是否启用">
-                <NSwitch v-model:value="formModel.isEnabled" :checked-value="'1'" :unchecked-value="'0'" />
+                <NSwitch v-model:value="formModel.isEnabled" checked-value="1" unchecked-value="0" />
               </NFormItem>
             </NGrid>
           </NForm>

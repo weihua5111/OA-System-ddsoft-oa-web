@@ -2,8 +2,8 @@
  * 页面版本对话框组件测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ref, computed, reactive } from 'vue';
+import { computed, reactive, ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock element-plus
 vi.mock('element-plus', () => ({
@@ -71,7 +71,9 @@ describe('页面版本对话框 - 基础功能测试', () => {
     const props = { modelValue: false };
     const visibleInner = computed({
       get: () => props.modelValue,
-      set: (v: boolean) => { props.modelValue = v; }
+      set: (v: boolean) => {
+        props.modelValue = v;
+      }
     });
 
     expect(visibleInner.value).toBe(false);
@@ -81,7 +83,9 @@ describe('页面版本对话框 - 基础功能测试', () => {
     const props = { modelValue: false };
     const visibleInner = computed({
       get: () => props.modelValue,
-      set: (v: boolean) => { props.modelValue = v; }
+      set: (v: boolean) => {
+        props.modelValue = v;
+      }
     });
 
     visibleInner.value = true;
@@ -92,7 +96,9 @@ describe('页面版本对话框 - 基础功能测试', () => {
     const props = { modelValue: true };
     const visibleInner = computed({
       get: () => props.modelValue,
-      set: (v: boolean) => { props.modelValue = v; }
+      set: (v: boolean) => {
+        props.modelValue = v;
+      }
     });
 
     visibleInner.value = false;
@@ -108,9 +114,9 @@ describe('页面版本对话框 - 数据管理测试', () => {
 
   it('应正确加载版本列表', async () => {
     const pv = {
-      listVersionsWithServer: vi.fn().mockResolvedValue([
-        { id: 1, createdAt: Date.now(), source: 'auto', pageName: 'test', serverSynced: false }
-      ]),
+      listVersionsWithServer: vi
+        .fn()
+        .mockResolvedValue([{ id: 1, createdAt: Date.now(), source: 'auto', pageName: 'test', serverSynced: false }]),
       listVersions: vi.fn().mockResolvedValue([])
     };
 
@@ -181,7 +187,7 @@ describe('页面版本对话框 - 时间格式化测试', () => {
       }
     };
 
-    expect(formatTime(NaN)).toBe('NaN');
+    expect(formatTime(Number.NaN)).toBe('NaN');
   });
 });
 

@@ -350,12 +350,7 @@ export function makeTabs(
   });
 }
 
-export function makeTable(
-  left: number,
-  top: number,
-  width = 520,
-  height = 200
-): ComponentSchema {
+export function makeTable(left: number, top: number, width = 520, height = 200): ComponentSchema {
   return baseNode('table', '表格', left, top, width, height, {
     style: {
       fill: { type: 'solid', color: FILL_SURFACE, opacity: 1 },
@@ -381,12 +376,7 @@ export function makeAvatar(left: number, top: number, size = 40): ComponentSchem
   });
 }
 
-export function makeDivider(
-  left: number,
-  top: number,
-  width = 360,
-  height = 8
-): ComponentSchema {
+export function makeDivider(left: number, top: number, width = 360, height = 8): ComponentSchema {
   return baseNode('divider', '分隔线', left, top, width, height, {
     style: { stroke: { color: STROKE_MUTED, width: 1 }, color: TEXT_MAIN, fontSize: 12 },
     props: { direction: 'horizontal', dash: 'solid', text: '' }

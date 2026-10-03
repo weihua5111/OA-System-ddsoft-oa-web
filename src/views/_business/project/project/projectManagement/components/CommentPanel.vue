@@ -2,7 +2,7 @@
 /**
  * 评论面板组件
  * ProjectManagement 模块
- * 
+ *
  * 功能说明：
  * 1. 评论列表展示
  * 2. 发表评论
@@ -10,18 +10,25 @@
  * 4. 点赞功能
  * 迁移自 旧tr/src/views/projectManagement/comment.vue
  */
-import { ref, onMounted, computed, h } from 'vue';
-import { NCard, NButton, NIcon, NAvatar, NInput, NSpace, NEmpty, NSpin, useMessage, NUpload, NList, NListItem, NPopover, NTag } from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
-
-
+import { computed, h, onMounted, ref } from 'vue';
 import {
-  addComment,
-  addLike,
-  delLike,
-  isLike,
-  getProjectDetails
-} from '../api';
+  NAvatar,
+  NButton,
+  NCard,
+  NEmpty,
+  NIcon,
+  NInput,
+  NList,
+  NListItem,
+  NPopover,
+  NSpace,
+  NSpin,
+  NTag,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+import { addComment, addLike, delLike, getProjectDetails, isLike } from '../api';
 import type { ProjectComment } from '../types';
 
 interface Props {
@@ -90,7 +97,7 @@ async function handleSubmitComment() {
     message.warning('请输入评论内容');
     return;
   }
-  
+
   try {
     await addComment({
       userId: userInfo.value.id,
@@ -128,7 +135,7 @@ async function handleSubmitReply(comment: ProjectComment) {
     message.warning('请输入回复内容');
     return;
   }
-  
+
   try {
     await addComment({
       userId: userInfo.value.id,
@@ -199,38 +206,27 @@ onMounted(() => {
           <NTag round size="small">{{ commentList.length }}</NTag>
         </div>
       </template>
-      
+
       <!-- 发布评论 -->
       <div class="comment-form">
         <div class="comment-input-wrapper">
           <NAvatar :src="userInfo.photo" round />
-          <NInput
-            v-model:value="commentContent"
-            type="textarea"
-            placeholder="发表评论..."
-            :rows="3"
-            style="flex: 1;"
-          />
+          <NInput v-model:value="commentContent" type="textarea" placeholder="发表评论..." :rows="3" style="flex: 1" />
         </div>
         <div class="comment-actions">
-          <NUpload
-            v-model:file-list="fileList"
-            multiple
-            :max="5"
-            :show-file-list="false"
-          >
+          <NUpload v-model:file-list="fileList" multiple :max="5" :show-file-list="false">
             <NButton size="small" quaternary>添加附件</NButton>
           </NUpload>
           <NButton type="primary" @click="handleSubmitComment">发表评论</NButton>
         </div>
       </div>
-      
+
       <NDivider />
-      
+
       <!-- 评论列表 -->
       <NSpin :show="loading">
         <NEmpty v-if="!loading && commentList.length === 0" description="暂无评论" />
-        
+
         <div v-else class="comment-list">
           <div v-for="comment in commentList" :key="comment.id" class="comment-item">
             <!-- 主评论 -->
@@ -242,7 +238,7 @@ onMounted(() => {
                   <span class="comment-time">{{ formatTime(comment.createDate) }}</span>
                 </div>
                 <div class="comment-body" v-html="comment.comment"></div>
-                
+
                 <!-- 操作按钮 -->
                 <div class="comment-actions-row">
                   <NButton text @click="handleLike(comment)">
@@ -258,21 +254,16 @@ onMounted(() => {
                     回复
                   </NButton>
                 </div>
-                
+
                 <!-- 回复输入框 -->
                 <div v-if="showReplyInput[comment.id!]" class="reply-form">
-                  <NInput
-                    v-model:value="replyContent"
-                    type="textarea"
-                    placeholder="输入回复..."
-                    :rows="2"
-                  />
+                  <NInput v-model:value="replyContent" type="textarea" placeholder="输入回复..." :rows="2" />
                   <NSpace>
                     <NButton size="small" @click="hideReply(comment.id!)">取消</NButton>
                     <NButton type="primary" size="small" @click="handleSubmitReply(comment)">回复</NButton>
                   </NSpace>
                 </div>
-                
+
                 <!-- 子评论 -->
                 <div v-if="comment.children?.length" class="children-comments">
                   <div v-for="child in comment.children" :key="child.id" class="child-comment">

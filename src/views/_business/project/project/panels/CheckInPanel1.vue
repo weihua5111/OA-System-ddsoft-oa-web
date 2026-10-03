@@ -2,17 +2,16 @@
 /**
  * 打卡面板组件1 - Puncher面板样式
  * j前端参考: PuncherPanels/PuncherPanel1.vue
- * 
+ *
  * 功能说明：
  * 1. 上班/下班打卡按钮
  * 2. 打卡状态展示
  * 3. 打卡详情（时间、地址、IP、类型）
  * 4. 打卡地点/类型选择器
  */
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
-import { NCard, NButton, NSelect, NIcon, NTag, useMessage, NEmpty, NGrid, NGi } from 'naive-ui';
-
-import { fetchClockIn, clockIn, clockOut, fetchAddress, fetchCheckinType } from '@/service/api/checkin';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { NButton, NCard, NEmpty, NGi, NGrid, NIcon, NSelect, NTag, useMessage } from 'naive-ui';
+import { clockIn, clockOut, fetchAddress, fetchCheckinType, fetchClockIn } from '@/service/api/checkin';
 
 const message = useMessage();
 
@@ -213,11 +212,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="puncher1-panel">
-    <NCard 
-      :bordered="false" 
-      :body-style="{ padding: '0' }"
-      style="border-radius: 12px; min-height: 280px;"
-    >
+    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 12px; min-height: 280px">
       <template #header>
         <div class="panel-header">
           <span class="panel-title">考勤打卡</span>
@@ -231,31 +226,41 @@ onBeforeUnmount(() => {
             v-model:value="selectedAddress"
             :options="addresses"
             placeholder="选择打卡地点"
-            style="width: 100%;"
+            style="width: 100%"
           />
           <NSelect
             v-model:value="selectedCheckinType"
             :options="checkinTypeOptions"
             placeholder="选择打卡类型"
-            style="width: 100%;"
+            style="width: 100%"
           />
         </div>
 
         <!-- 打卡按钮 -->
         <div class="puncher-section">
           <div class="puncher-buttons">
-            <div 
-              :class="['puncher-btn', 'in', { 'checked': startTime }]"
+            <div
+              class="puncher-btn in"
+              :class="[{ checked: startTime }]"
+              role="button"
+              tabindex="0"
               @click="handlePuncherIn"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="btn-status">{{ startTime ? '已打卡' : '未打卡' }}</div>
               <div class="btn-time">{{ currentTimeStr }}</div>
             </div>
-            
-            <div 
-              :class="['puncher-btn', 'out', { 'checked': endTime }]"
+
+            <div
+              class="puncher-btn out"
+              :class="[{ checked: endTime }]"
+              role="button"
+              tabindex="0"
               @click="handlePuncherOut"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="btn-status">{{ endTime ? '已打卡' : '未打卡' }}</div>
               <div class="btn-time">{{ currentTimeStr }}</div>
             </div>
@@ -355,7 +360,13 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   color: #fff;
 }
 

@@ -2,9 +2,10 @@
  * 文件管理器 E2E 测试
  * @description 测试文件管理、笔记、知识库等文档管理模块
  */
-import { test, expect, Page } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS } from './utils/test-helpers';
-import { waitForLoadingSpinner, waitForModalOpen, waitForModalClose } from './utils/wait-helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
+import { waitForLoadingSpinner, waitForModalClose, waitForModalOpen } from './utils/wait-helpers';
 
 /** 文件管理页面对象 */
 class FileLibraryPage {
@@ -17,11 +18,15 @@ class FileLibraryPage {
   }
 
   async waitForReady() {
-    await this.page.waitForSelector('[class*="file"], [class*="library"], [class*="document"]', { timeout: 10000 }).catch(() => {});
+    await this.page
+      .waitForSelector('[class*="file"], [class*="library"], [class*="document"]', { timeout: 10000 })
+      .catch(() => {});
   }
 
   async clickNewFolder() {
-    const newBtn = this.page.locator('button:has-text("新建文件夹"), button:has-text("新建"), button:has-text("上传")').first();
+    const newBtn = this.page
+      .locator('button:has-text("新建文件夹"), button:has-text("新建"), button:has-text("上传")')
+      .first();
     if (await newBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
       await newBtn.click();
     }
@@ -84,7 +89,9 @@ test.describe('文件库管理', () => {
   test('文件搜索', async ({ page }) => {
     const filePage = new FileLibraryPage(page);
     await filePage.goto();
-    const searchInput = page.locator('input[placeholder*="搜索"], input[placeholder*="文件名"], .n-input input').first();
+    const searchInput = page
+      .locator('input[placeholder*="搜索"], input[placeholder*="文件名"], .n-input input')
+      .first();
     if (await searchInput.isVisible({ timeout: 3000 }).catch(() => false)) {
       await searchInput.fill('测试文档');
       await page.waitForTimeout(1000);
@@ -135,7 +142,9 @@ test.describe('笔记管理', () => {
   test('新建笔记', async ({ page }) => {
     await page.goto('/notes');
     await waitForLoadingSpinner(page);
-    const newBtn = page.locator('button:has-text("新建笔记"), button:has-text("新建"), button:has-text("添加")').first();
+    const newBtn = page
+      .locator('button:has-text("新建笔记"), button:has-text("新建"), button:has-text("添加")')
+      .first();
     if (await newBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
       await newBtn.click();
       await waitForModalOpen(page);

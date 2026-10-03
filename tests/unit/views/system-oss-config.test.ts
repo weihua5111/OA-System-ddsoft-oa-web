@@ -2,26 +2,56 @@
  * OSS配置管理测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/system/oss-config', () => ({
   fetchGetOssConfigList: vi.fn(),
   fetchBatchDeleteOssConfig: vi.fn(),
-  fetchUpdateOssConfigStatus: vi.fn(),
+  fetchUpdateOssConfigStatus: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/system/oss-config', name: 'system_oss-config', component: { template: '<div>OssConfig</div>' } },
+  { path: '/system/oss-config', name: 'system_oss-config', component: { template: '<div>OssConfig</div>' } }
 ];
 
-const mockOssConfigList = createPaginatedResponse([
-  { ossConfigId: 1, configKey: 'minio配置', bucketName: 'flowengine', endpoint: 'http://localhost:9000', region: 'us-east-1', accessPolicy: '0', status: 0, remark: 'MinIO存储配置' },
-  { ossConfigId: 2, configKey: '阿里云配置', bucketName: 'flowengine-oss', endpoint: 'https://oss.aliyuncs.com', region: 'cn-hangzhou', accessPolicy: '1', status: 0, remark: '阿里云OSS' },
-  { ossConfigId: 3, configKey: '七牛云配置', bucketName: 'flowengine-qiniu', endpoint: 'https://s3.cn-east-1.qiniucs.com', region: 'cn-east-1', accessPolicy: '2', status: 1, remark: '七牛云存储' },
-], 3);
+const mockOssConfigList = createPaginatedResponse(
+  [
+    {
+      ossConfigId: 1,
+      configKey: 'minio配置',
+      bucketName: 'flowengine',
+      endpoint: 'http://localhost:9000',
+      region: 'us-east-1',
+      accessPolicy: '0',
+      status: 0,
+      remark: 'MinIO存储配置'
+    },
+    {
+      ossConfigId: 2,
+      configKey: '阿里云配置',
+      bucketName: 'flowengine-oss',
+      endpoint: 'https://oss.aliyuncs.com',
+      region: 'cn-hangzhou',
+      accessPolicy: '1',
+      status: 0,
+      remark: '阿里云OSS'
+    },
+    {
+      ossConfigId: 3,
+      configKey: '七牛云配置',
+      bucketName: 'flowengine-qiniu',
+      endpoint: 'https://s3.cn-east-1.qiniucs.com',
+      region: 'cn-east-1',
+      accessPolicy: '2',
+      status: 1,
+      remark: '七牛云存储'
+    }
+  ],
+  3
+);
 
 describe('OSS配置 - 页面加载', () => {
   let router: ReturnType<typeof createRouter>;
@@ -47,7 +77,9 @@ describe('OSS配置 - 页面加载', () => {
 });
 
 describe('OSS配置 - 数据操作', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('应正确删除OSS配置', async () => {
     const { fetchBatchDeleteOssConfig } = await import('@/service/api/system/oss-config');
@@ -165,6 +197,8 @@ describe('OSS配置 - 错误处理', () => {
   it('应正确处理更新状态失败', async () => {
     const { fetchUpdateOssConfigStatus } = await import('@/service/api/system/oss-config');
     (fetchUpdateOssConfigStatus as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('更新失败'));
-    await expect(fetchUpdateOssConfigStatus({ ossConfigId: 1, configKey: 'test', status: 1 })).rejects.toThrow('更新失败');
+    await expect(fetchUpdateOssConfigStatus({ ossConfigId: 1, configKey: 'test', status: 1 })).rejects.toThrow(
+      '更新失败'
+    );
   });
 });

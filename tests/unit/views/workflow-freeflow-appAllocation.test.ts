@@ -4,11 +4,11 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow/freeflow', () => ({
   fetchAllocationList: vi.fn(),
-  fetchAssignApp: vi.fn(),
+  fetchAssignApp: vi.fn()
 }));
 
 describe('AppAllocation - 应用分配测试', () => {
@@ -20,9 +20,7 @@ describe('AppAllocation - 应用分配测试', () => {
     const { fetchAllocationList } = await import('@/service/api/workflow/freeflow');
     (fetchAllocationList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: [
-        { id: '1', appName: '审批应用', assignee: '张三' },
-      ],
+      data: [{ id: '1', appName: '审批应用', assignee: '张三' }]
     });
 
     const result = await fetchAllocationList();

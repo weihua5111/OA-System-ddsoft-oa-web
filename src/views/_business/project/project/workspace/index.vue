@@ -2,34 +2,55 @@
 /**
  * 项目工作台 - 工作台首页
  * 源文件: 旧tr/src/views/project/workspace/index.vue
- * 
+ *
  * 功能说明：
  * 1. 统计卡片展示（全部项目、待审核、已超期、已完成等）
  * 2. 饼图、柱状图、雷达图数据可视化
  * 3. 公告通知列表
  * 4. 任务列表展示
  * 5. 快捷功能入口
- * 
+ *
  * API对接：
  * - 统计数据: /oa/project/statistics
  * - 项目列表: /oa/project/list
  * - 任务列表: /oa/task/page
  */
-import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { h } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NGrid, NGi, NStatistic, NProgress, NTag, NButton, NIcon, NTabs, NTabPane, NList, NListItem, NAvatar, NBadge, useMessage, NSkeleton, NEmpty, NDataTable, NTimeline, NTimelineItem, useLoadingBar } from 'naive-ui';
+import {
+  NAvatar,
+  NBadge,
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NList,
+  NListItem,
+  NProgress,
+  NSkeleton,
+  NStatistic,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTimeline,
+  NTimelineItem,
+  useLoadingBar,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 
-
-
 // 引入API服务
-import {
-  fetchProjectManagementList,
-  fetchProjectManagementStatistics
-} from '../projectManagement/api';
 import { fetchTaskList } from '@/service/api/project';
 import { fetchFlowStatistics } from '@/service/api/project';
 import { fetchMeetingCount } from '@/service/api/project';
+
+/** 导入h函数用于渲染 */
+import { getLocale } from '@/utils/format';
+import { fetchProjectManagementList, fetchProjectManagementStatistics } from '../projectManagement/api';
 
 const router = useRouter();
 const message = useMessage();
@@ -52,12 +73,72 @@ interface StatCard {
 }
 
 const statCards = ref<StatCard[]>([
-  { key: 'all', title: '全部项目', icon: FolderOutline, total: 0, sub: '', trend: 'none', trendText: '', color: '#40A9FF', bg: 'linear-gradient(180deg, #E6F7FF, #F5FBFF)' },
-  { key: 'pending', title: '待审核项目', icon: DocumentTextOutline, total: 0, sub: '', trend: 'none', trendText: '', color: '#FFA940', bg: 'linear-gradient(180deg, #FFF7E6, #FFFDF5)' },
-  { key: 'delayed', title: '已超期项目', icon: TimeOutline, total: 0, sub: '', trend: 'none', trendText: '', color: '#FF7875', bg: 'linear-gradient(180deg, #FFF1F0, #FFF8F7)' },
-  { key: 'completed', title: '已完成项目', icon: CheckmarkCircleOutline, total: 0, sub: '', trend: 'none', trendText: '', color: '#36CFC9', bg: 'linear-gradient(180deg, #E6FFFB, #F5FFFE)' },
-  { key: 'doneTasks', title: '已关闭任务', icon: CheckmarkCircleOutline, total: 0, sub: '', trend: 'none', trendText: '', color: '#FF9C6E', bg: 'linear-gradient(180deg, #FFF2E8, #FFF9F3)' },
-  { key: 'verify', title: '待验收任务', icon: DocumentTextOutline, total: 0, sub: '', trend: 'none', trendText: '', color: '#69C0FF', bg: 'linear-gradient(180deg, #E6F7FF, #F5FBFF)' }
+  {
+    key: 'all',
+    title: '全部项目',
+    icon: FolderOutline,
+    total: 0,
+    sub: '',
+    trend: 'none',
+    trendText: '',
+    color: '#40A9FF',
+    bg: 'linear-gradient(180deg, #E6F7FF, #F5FBFF)'
+  },
+  {
+    key: 'pending',
+    title: '待审核项目',
+    icon: DocumentTextOutline,
+    total: 0,
+    sub: '',
+    trend: 'none',
+    trendText: '',
+    color: '#FFA940',
+    bg: 'linear-gradient(180deg, #FFF7E6, #FFFDF5)'
+  },
+  {
+    key: 'delayed',
+    title: '已超期项目',
+    icon: TimeOutline,
+    total: 0,
+    sub: '',
+    trend: 'none',
+    trendText: '',
+    color: '#FF7875',
+    bg: 'linear-gradient(180deg, #FFF1F0, #FFF8F7)'
+  },
+  {
+    key: 'completed',
+    title: '已完成项目',
+    icon: CheckmarkCircleOutline,
+    total: 0,
+    sub: '',
+    trend: 'none',
+    trendText: '',
+    color: '#36CFC9',
+    bg: 'linear-gradient(180deg, #E6FFFB, #F5FFFE)'
+  },
+  {
+    key: 'doneTasks',
+    title: '已关闭任务',
+    icon: CheckmarkCircleOutline,
+    total: 0,
+    sub: '',
+    trend: 'none',
+    trendText: '',
+    color: '#FF9C6E',
+    bg: 'linear-gradient(180deg, #FFF2E8, #FFF9F3)'
+  },
+  {
+    key: 'verify',
+    title: '待验收任务',
+    icon: DocumentTextOutline,
+    total: 0,
+    sub: '',
+    trend: 'none',
+    trendText: '',
+    color: '#69C0FF',
+    bg: 'linear-gradient(180deg, #E6F7FF, #F5FBFF)'
+  }
 ]);
 
 /** 快捷功能列表 */
@@ -104,9 +185,9 @@ const taskColumns: DataTableColumns<TaskItem> = [
   { title: '项目名称', key: 'project', width: 180, ellipsis: { tooltip: true } },
   { title: '预计开始', key: 'start', width: 110 },
   { title: '预计结束', key: 'end', width: 110 },
-  { 
-    title: '进度', 
-    key: 'progress', 
+  {
+    title: '进度',
+    key: 'progress',
     width: 120,
     render(row) {
       return h(NProgress, {
@@ -163,12 +244,7 @@ async function handleRefresh() {
   loading.value = true;
   loadingBar.start();
   try {
-    await Promise.all([
-      loadStatistics(),
-      loadProjectList(),
-      loadTaskList(),
-      loadNoticeList()
-    ]);
+    await Promise.all([loadStatistics(), loadProjectList(), loadTaskList(), loadNoticeList()]);
     message.success('刷新成功');
   } catch (error) {
     console.error('刷新失败:', error);
@@ -186,21 +262,81 @@ async function loadStatistics() {
     if (res?.code === 0 && res.data) {
       const stats = res.data as any;
       statCards.value = [
-        { key: 'all', title: '全部项目', icon: FolderOutline, total: stats.total || 0, sub: '', trend: 'none', trendText: '', color: '#40A9FF', bg: 'linear-gradient(180deg, #E6F7FF, #F5FBFF)' },
-        { key: 'pending', title: '待审核项目', icon: DocumentTextOutline, total: stats.inReview || 0, sub: '', trend: 'none', trendText: '', color: '#FFA940', bg: 'linear-gradient(180deg, #FFF7E6, #FFFDF5)' },
-        { key: 'delayed', title: '已超期项目', icon: TimeOutline, total: stats.delayed || 0, sub: '', trend: 'none', trendText: '', color: '#FF7875', bg: 'linear-gradient(180deg, #FFF1F0, #FFF8F7)' },
-        { key: 'completed', title: '已完成项目', icon: CheckmarkCircleOutline, total: stats.completed || 0, sub: '', trend: 'none', trendText: '', color: '#36CFC9', bg: 'linear-gradient(180deg, #E6FFFB, #F5FFFE)' },
-        { key: 'doneTasks', title: '已关闭任务', icon: CheckmarkCircleOutline, total: stats.doneTasks || 0, sub: '', trend: 'none', trendText: '', color: '#FF9C6E', bg: 'linear-gradient(180deg, #FFF2E8, #FFF9F3)' },
-        { key: 'verify', title: '待验收任务', icon: DocumentTextOutline, total: stats.pendingVerify || 0, sub: '', trend: 'none', trendText: '', color: '#69C0FF', bg: 'linear-gradient(180deg, #E6F7FF, #F5FBFF)' }
+        {
+          key: 'all',
+          title: '全部项目',
+          icon: FolderOutline,
+          total: stats.total || 0,
+          sub: '',
+          trend: 'none',
+          trendText: '',
+          color: '#40A9FF',
+          bg: 'linear-gradient(180deg, #E6F7FF, #F5FBFF)'
+        },
+        {
+          key: 'pending',
+          title: '待审核项目',
+          icon: DocumentTextOutline,
+          total: stats.inReview || 0,
+          sub: '',
+          trend: 'none',
+          trendText: '',
+          color: '#FFA940',
+          bg: 'linear-gradient(180deg, #FFF7E6, #FFFDF5)'
+        },
+        {
+          key: 'delayed',
+          title: '已超期项目',
+          icon: TimeOutline,
+          total: stats.delayed || 0,
+          sub: '',
+          trend: 'none',
+          trendText: '',
+          color: '#FF7875',
+          bg: 'linear-gradient(180deg, #FFF1F0, #FFF8F7)'
+        },
+        {
+          key: 'completed',
+          title: '已完成项目',
+          icon: CheckmarkCircleOutline,
+          total: stats.completed || 0,
+          sub: '',
+          trend: 'none',
+          trendText: '',
+          color: '#36CFC9',
+          bg: 'linear-gradient(180deg, #E6FFFB, #F5FFFE)'
+        },
+        {
+          key: 'doneTasks',
+          title: '已关闭任务',
+          icon: CheckmarkCircleOutline,
+          total: stats.doneTasks || 0,
+          sub: '',
+          trend: 'none',
+          trendText: '',
+          color: '#FF9C6E',
+          bg: 'linear-gradient(180deg, #FFF2E8, #FFF9F3)'
+        },
+        {
+          key: 'verify',
+          title: '待验收任务',
+          icon: DocumentTextOutline,
+          total: stats.pendingVerify || 0,
+          sub: '',
+          trend: 'none',
+          trendText: '',
+          color: '#69C0FF',
+          bg: 'linear-gradient(180deg, #E6F7FF, #F5FBFF)'
+        }
       ];
       // 更新饼图数据
       const total = stats.total || 1;
       pieData.value = {
         labels: ['已完成', '进行中', '已延期'],
         values: [
-          Math.round((stats.completed || 0) / total * 100),
-          Math.round((stats.inProgress || 0) / total * 100),
-          Math.round((stats.delayed || 0) / total * 100)
+          Math.round(((stats.completed || 0) / total) * 100),
+          Math.round(((stats.inProgress || 0) / total) * 100),
+          Math.round(((stats.delayed || 0) / total) * 100)
         ]
       };
     }
@@ -276,10 +412,6 @@ async function loadNoticeList() {
   // notices.value = ...
 }
 
-/** 导入h函数用于渲染 */
-import { h } from 'vue';
-import { getLocale } from '@/utils/format';
-
 onMounted(async () => {
   // 初始化工作台数据
   await handleRefresh();
@@ -291,11 +423,7 @@ onMounted(async () => {
     <!-- 统计卡片区域 -->
     <NGrid :cols="6" :x-gap="16" :y-gap="16" class="stat-cards-row">
       <NGi v-for="card in statCards" :key="card.key">
-        <NCard
-          class="stat-card"
-          :content-style="{ padding: '16px' }"
-          @click="goToProjectList"
-        >
+        <NCard class="stat-card" :content-style="{ padding: '16px' }" @click="goToProjectList">
           <div class="stat-top">
             <div class="stat-title">{{ card.title }}</div>
             <div class="stat-icon-wrap" :style="{ background: card.bg }">
@@ -305,12 +433,17 @@ onMounted(async () => {
           <div class="stat-number-row">
             <span class="stat-number">{{ card.total }}</span>
             <NIcon v-if="card.trend === 'up'" :component="ChevronForwardOutline" class="up-icon" aria-hidden="true" />
-            <NIcon v-else-if="card.trend === 'down'" :component="ChevronForwardOutline" class="down-icon" aria-hidden="true" />
+            <NIcon
+              v-else-if="card.trend === 'down'"
+              :component="ChevronForwardOutline"
+              class="down-icon"
+              aria-hidden="true"
+            />
           </div>
           <div class="stat-footer">
             <div class="stat-sub">{{ card.sub }}</div>
             <div class="stat-trend">
-              <span :class="['trend-text', card.trend]">{{ card.trendText }}</span>
+              <span class="trend-text" :class="[card.trend]">{{ card.trendText }}</span>
             </div>
           </div>
         </NCard>
@@ -321,7 +454,7 @@ onMounted(async () => {
     <NGrid :cols="24" :x-gap="16" :y-gap="16" class="main-content-row">
       <!-- 统计图表区域 -->
       <NGi :span="16">
-        <NCard title="统计数据" :bordered="false" style="border-radius: 8px;">
+        <NCard title="统计数据" :bordered="false" style="border-radius: 8px">
           <NGrid :cols="2" :x-gap="16">
             <NGi>
               <div class="chart-container">
@@ -344,8 +477,8 @@ onMounted(async () => {
                   <div v-for="(label, index) in barData.labels" :key="label" class="bar-item">
                     <span class="bar-label">{{ label }}</span>
                     <div class="bar-fill-wrap">
-                      <div 
-                        class="bar-fill" 
+                      <div
+                        class="bar-fill"
                         :style="{ width: `${barData.values[index] * 10}%`, background: '#5B8FF9' }"
                       ></div>
                     </div>
@@ -360,14 +493,18 @@ onMounted(async () => {
 
       <!-- 快捷功能区域 -->
       <NGi :span="8">
-        <NCard title="快捷功能" :bordered="false" style="border-radius: 8px; height: 100%;">
+        <NCard title="快捷功能" :bordered="false" style="border-radius: 8px; height: 100%">
           <div class="quick-grid">
-            <div 
-              v-for="item in quickItems" 
-              :key="item.key" 
+            <div
+              v-for="item in quickItems"
+              :key="item.key"
               class="quick-item"
+              role="button"
+              tabindex="0"
               @click="handleQuickClick(item)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <NIcon :component="item.icon" :size="24" aria-hidden="true" />
               <span class="quick-name">{{ item.name }}</span>
               <span class="quick-desc">{{ item.desc }}</span>
@@ -381,14 +518,9 @@ onMounted(async () => {
     <NGrid :cols="24" :x-gap="16" :y-gap="16" class="bottom-content-row">
       <!-- 公告通知 -->
       <NGi :span="6">
-        <NCard title="公告通知" :bordered="false" style="border-radius: 8px;">
+        <NCard title="公告通知" :bordered="false" style="border-radius: 8px">
           <NTimeline>
-            <NTimelineItem 
-              v-for="notice in notices" 
-              :key="notice.id"
-              type="success"
-              :title="notice.text"
-            >
+            <NTimelineItem v-for="notice in notices" :key="notice.id" type="success" :title="notice.text">
               <template #header>
                 <NTag :type="getTagType(notice.tagType)" size="small">{{ notice.tag }}</NTag>
                 <span class="notice-text">{{ notice.text }}</span>
@@ -403,17 +535,11 @@ onMounted(async () => {
 
       <!-- 任务列表 -->
       <NGi :span="18">
-        <NCard title="任务列表" :bordered="false" style="border-radius: 8px;">
+        <NCard title="任务列表" :bordered="false" style="border-radius: 8px">
           <template #header-extra>
             <NButton text type="primary" @click="router.push('/project/task')">查看全部</NButton>
           </template>
-          <NDataTable
-            :columns="taskColumns"
-            :data="tasks"
-            :pagination="false"
-            size="small"
-            :bordered="true"
-          />
+          <NDataTable :columns="taskColumns" :data="tasks" :pagination="false" size="small" :bordered="true" />
         </NCard>
       </NGi>
     </NGrid>
@@ -428,7 +554,13 @@ onMounted(async () => {
 
 .stat-card {
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   border-radius: 8px;
 }
 
@@ -472,17 +604,18 @@ onMounted(async () => {
   line-height: 1;
 }
 
-.up-icon, .down-icon {
+.up-icon,
+.down-icon {
   margin-left: 4px;
 }
 
 .up-icon {
-  color: #67C23A;
+  color: #67c23a;
   transform: rotate(-90deg);
 }
 
 .down-icon {
-  color: #F56C6C;
+  color: #f56c6c;
   transform: rotate(90deg);
 }
 
@@ -511,11 +644,11 @@ onMounted(async () => {
 }
 
 .trend-text.up {
-  color: #67C23A;
+  color: #67c23a;
 }
 
 .trend-text.down {
-  color: #F56C6C;
+  color: #f56c6c;
 }
 
 .main-content-row {
@@ -625,7 +758,13 @@ onMounted(async () => {
   padding: 16px;
   text-align: center;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   display: flex;
   flex-direction: column;
   align-items: center;

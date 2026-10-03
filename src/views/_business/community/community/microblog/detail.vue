@@ -3,14 +3,9 @@
  * 微博/微播详情页面
  * @author chenweihua
  */
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  fetchWeiboDetail,
-  fetchWeiboLike,
-  fetchWeiboComment,
-  fetchWeiboCommentList
-} from '@/service/api/community';
+import { fetchWeiboComment, fetchWeiboCommentList, fetchWeiboDetail, fetchWeiboLike } from '@/service/api/community';
 import type { CommunityWeibo, CommunityWeiboComment } from '@/service/api/community/types';
 import { getLocale } from '@/utils/format';
 
@@ -138,44 +133,40 @@ onMounted(() => {
 
 <template>
   <div class="microblog-detail">
-    <n-spin :show="loading">
+    <NSpin :show="loading">
       <!-- 返回按钮 -->
       <div class="back-bar">
-        <n-button text @click="goBack">
+        <NButton text @click="goBack">
           <template #icon><icon-park-outline-left /></template>
           返回
-        </n-button>
+        </NButton>
       </div>
 
       <!-- 微博主体 -->
-      <n-card class="weibo-card">
+      <NCard class="weibo-card">
         <!-- 用户信息 -->
         <div class="weibo-header">
-          <div class="user-info" @click="goToUserPage(weibo.userId)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <n-avatar
-              v-if="weibo.userPhoto"
-              :src="weibo.userPhoto"
-              :size="52"
-              round
-              class="avatar"
-            />
-            <n-avatar v-else :size="52" round class="avatar">
+          <div
+            class="user-info"
+            role="button"
+            tabindex="0"
+            @click="goToUserPage(weibo.userId)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <NAvatar v-if="weibo.userPhoto" :src="weibo.userPhoto" :size="52" round class="avatar" />
+            <NAvatar v-else :size="52" round class="avatar">
               <icon-park-outline-user />
-            </n-avatar>
+            </NAvatar>
             <div class="user-detail">
               <span class="user-name">{{ weibo.userName || '匿名用户' }}</span>
               <span class="weibo-time">{{ formatTime(weibo.createTime) }}</span>
             </div>
           </div>
-          <n-button
-            v-if="weibo.location"
-            size="small"
-            quaternary
-            class="location-btn"
-          >
+          <NButton v-if="weibo.location" size="small" quaternary class="location-btn">
             <template #icon>📍</template>
             {{ weibo.location }}
-          </n-button>
+          </NButton>
         </div>
 
         <!-- 微博内容 -->
@@ -194,19 +185,19 @@ onMounted(() => {
 
           <!-- 图片 -->
           <div v-if="getImageList(weibo.imageUrls).length > 0" class="weibo-images">
-            <n-image-group>
-              <n-space>
-                <n-image
+            <NImageGroup>
+              <NSpace>
+                <NImage
                   v-for="(img, idx) in getImageList(weibo.imageUrls)"
                   :key="idx"
                   :src="img"
                   width="120"
                   height="120"
                   object-fit="cover"
-                  style="border-radius: 8px; cursor: pointer;"
+                  style="border-radius: 8px; cursor: pointer"
                 />
-              </n-space>
-            </n-image-group>
+              </NSpace>
+            </NImageGroup>
           </div>
 
           <!-- 话题 -->
@@ -215,8 +206,12 @@ onMounted(() => {
               v-for="topic in weibo.topicNames.split(',')"
               :key="topic"
               class="topic-tag"
+              role="button"
+              tabindex="0"
               @click="goToTopic(topic)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               #{{ topic }}#
             </span>
           </div>
@@ -234,23 +229,23 @@ onMounted(() => {
               转发 {{ weibo.forwardCount || 0 }}
             </span>
           </div>
-          <n-space>
-            <n-button size="small" :loading="likeLoading" @click="handleLike">
+          <NSpace>
+            <NButton size="small" :loading="likeLoading" @click="handleLike">
               <template #icon>
                 <icon-park-outline-like :class="{ 'liked-icon': liked }" />
               </template>
               {{ liked ? '已赞' : '点赞' }} {{ likeCount }}
-            </n-button>
-            <n-button size="small">
+            </NButton>
+            <NButton size="small">
               <template #icon><icon-park-outline-share-one /></template>
               分享
-            </n-button>
-          </n-space>
+            </NButton>
+          </NSpace>
         </div>
-      </n-card>
+      </NCard>
 
       <!-- 评论区 -->
-      <n-card class="comments-card">
+      <NCard class="comments-card">
         <template #header>
           <span>评论 {{ commentTotal }}</span>
         </template>
@@ -263,19 +258,21 @@ onMounted(() => {
         <div v-else class="comments-list">
           <div v-for="comment in comments" :key="comment.id" class="comment-item">
             <div class="comment-avatar">
-              <n-avatar
-                v-if="comment.userPhoto"
-                :src="comment.userPhoto"
-                :size="36"
-                round
-              />
-              <n-avatar v-else :size="36" round>
+              <NAvatar v-if="comment.userPhoto" :src="comment.userPhoto" :size="36" round />
+              <NAvatar v-else :size="36" round>
                 <icon-park-outline-user />
-              </n-avatar>
+              </NAvatar>
             </div>
             <div class="comment-body">
               <div class="comment-header">
-                <span class="comment-author" @click="goToUserPage(comment.userId)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                <span
+                  class="comment-author"
+                  role="button"
+                  tabindex="0"
+                  @click="goToUserPage(comment.userId)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   {{ comment.userName || '匿名用户' }}
                 </span>
                 <span class="comment-time">{{ formatTime(comment.createTime) }}</span>
@@ -287,16 +284,22 @@ onMounted(() => {
 
         <!-- 加载更多 -->
         <div v-if="comments.length < commentTotal" class="load-more">
-          <n-button :loading="commentLoading" @click="commentPage++; loadComments()">
+          <NButton
+            :loading="commentLoading"
+            @click="
+              commentPage++;
+              loadComments();
+            "
+          >
             加载更多评论
-          </n-button>
+          </NButton>
         </div>
-      </n-card>
+      </NCard>
 
       <!-- 发布评论 -->
-      <n-card class="comment-form-card">
+      <NCard class="comment-form-card">
         <template #header><span>发表评论</span></template>
-        <n-input
+        <NInput
           v-model:value="commentContent"
           type="textarea"
           placeholder="说点什么..."
@@ -306,18 +309,18 @@ onMounted(() => {
         />
         <template #footer>
           <div class="form-footer">
-            <n-button
+            <NButton
               type="primary"
               :loading="submitting"
               :disabled="!commentContent.trim()"
               @click="handleSubmitComment"
             >
               发布评论
-            </n-button>
+            </NButton>
           </div>
         </template>
-      </n-card>
-    </n-spin>
+      </NCard>
+    </NSpin>
   </div>
 </template>
 

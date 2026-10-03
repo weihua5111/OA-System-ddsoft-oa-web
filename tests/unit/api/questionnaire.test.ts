@@ -2,39 +2,38 @@
  * 问卷管理 API 测试
  * @description 测试 questionnaire.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  getQuestionnaireList,
-  getQuestionnaireDetail,
-  createQuestionnaire,
-  updateQuestionnaire,
-  deleteQuestionnaire,
-  publishQuestionnaire,
-  closeQuestionnaire,
-  getQuestionnaireStatistics,
-  getQuestionStatistics,
-  getQuestionnaireParticipants,
-  getQuestionnaireStatisticsOverview,
-  exportQuestionnaireData,
-  getAllQuestionnaire,
-  editQuestionnaire,
-  saveQuestion,
-  delQuestion,
-  updateQuestionnaireState,
-  previewQuestionnaire,
-  getHomeTotalNum,
-  findMyInvolved,
-  findMyAlreadyInvolved,
-  getMyInitiated,
-  submitAnswer,
-  getQuestionnaireStatistics_old,
-  findUserAnswer,
-  getQuestionSumExcel,
-  getQuestionExcel,
   QuestionnaireState,
+  closeQuestionnaire,
+  createQuestionnaire,
+  delQuestion,
+  deleteQuestionnaire,
+  editQuestionnaire,
+  exportQuestionnaireData,
+  findMyAlreadyInvolved,
+  findMyInvolved,
+  findUserAnswer,
+  getAllQuestionnaire,
+  getHomeTotalNum,
+  getMyInitiated,
+  getQuestionExcel,
+  getQuestionStatistics,
+  getQuestionSumExcel,
+  getQuestionnaireDetail,
+  getQuestionnaireList,
+  getQuestionnaireParticipants,
+  getQuestionnaireStatistics,
+  getQuestionnaireStatisticsOverview,
+  getQuestionnaireStatistics_old,
+  previewQuestionnaire,
+  publishQuestionnaire,
+  saveQuestion,
+  submitAnswer,
+  updateQuestionnaire,
+  updateQuestionnaireState
 } from '@/service/api/questionnaire';
 
 const BASE_URL = '/api';
@@ -189,7 +188,9 @@ describe('getQuestionnaireParticipants - 获取参与人员', () => {
   });
 
   it('应支持分页参数', async () => {
-    mock.onGet(`${BASE_URL}/community/questionnaire/1/participants`).reply(200, { list: [], total: 0, pageNo: 2, pageSize: 20 });
+    mock
+      .onGet(`${BASE_URL}/community/questionnaire/1/participants`)
+      .reply(200, { list: [], total: 0, pageNo: 2, pageSize: 20 });
     await getQuestionnaireParticipants(1, 2, 20);
     expect(mock.history.get[0].params.pageNo).toBe(2);
     expect(mock.history.get[0].params.pageSize).toBe(20);
@@ -198,7 +199,12 @@ describe('getQuestionnaireParticipants - 获取参与人员', () => {
 
 describe('getQuestionnaireStatisticsOverview - 获取问卷统计概览', () => {
   it('应正确返回统计概览', async () => {
-    const mockData = { totalQuestionnaires: 50, activeQuestionnaires: 20, totalParticipants: 500, totalSubmissions: 1000 };
+    const mockData = {
+      totalQuestionnaires: 50,
+      activeQuestionnaires: 20,
+      totalParticipants: 500,
+      totalSubmissions: 1000
+    };
     mock.onGet(`${BASE_URL}/community/questionnaire/statistics`).reply(200, mockData);
     const result = await getQuestionnaireStatisticsOverview();
     expect(result.data.totalQuestionnaires).toBe(50);

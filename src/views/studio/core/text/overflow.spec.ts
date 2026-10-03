@@ -2,12 +2,7 @@
  * 文本溢出归一化与中间切分单测（P1-T26-07）。20260922-chenweihua
  */
 import { describe, expect, it } from 'vitest';
-import {
-  TEXT_OVERFLOW_OPTIONS,
-  resolveTextOverflow,
-  splitMiddleEllipsis,
-  textOverflowForStore
-} from './overflow';
+import { TEXT_OVERFLOW_OPTIONS, resolveTextOverflow, splitMiddleEllipsis, textOverflowForStore } from './overflow';
 
 describe('resolveTextOverflow', () => {
   it('缺省为结尾省略', () => {
@@ -29,13 +24,7 @@ describe('resolveTextOverflow', () => {
   });
 
   it('面板选项恰好覆盖五态且无历史 clip', () => {
-    expect(TEXT_OVERFLOW_OPTIONS.map(o => o.value)).toEqual([
-      'wrap',
-      'ellipsis',
-      'middle',
-      'cut',
-      'visible'
-    ]);
+    expect(TEXT_OVERFLOW_OPTIONS.map(o => o.value)).toEqual(['wrap', 'ellipsis', 'middle', 'cut', 'visible']);
     expect(TEXT_OVERFLOW_OPTIONS.some(o => (o.value as string) === 'clip')).toBe(false);
   });
 });

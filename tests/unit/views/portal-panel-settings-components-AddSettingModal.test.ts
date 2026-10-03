@@ -2,8 +2,8 @@
  * 添加设置弹窗 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
 import AddSettingModal from '@/views/portal/panel-settings/components/AddSettingModal.vue';
 
 describe('AddSettingModal - 页面加载', () => {

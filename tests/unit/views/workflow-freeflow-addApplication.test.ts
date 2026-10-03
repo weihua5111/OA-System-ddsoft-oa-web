@@ -4,17 +4,15 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow/freeflow', () => ({
   fetchApplicationTemplate: vi.fn(),
-  fetchSubmitApplication: vi.fn(),
+  fetchSubmitApplication: vi.fn()
 }));
 
-const routes = [
-  { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-];
+const routes = [{ path: '/', name: 'home', component: { template: '<div>Home</div>' } }];
 
 describe('Freeflow AddApplication - 页面加载测试', () => {
   let router: ReturnType<typeof createRouter>;
@@ -32,9 +30,9 @@ describe('Freeflow AddApplication - 页面加载测试', () => {
         name: '通用申请',
         fields: [
           { name: 'title', label: '标题' },
-          { name: 'content', label: '内容' },
-        ],
-      },
+          { name: 'content', label: '内容' }
+        ]
+      }
     });
 
     const result = await fetchApplicationTemplate();
@@ -47,7 +45,7 @@ describe('Freeflow AddApplication - 提交测试', () => {
     const { fetchSubmitApplication } = await import('@/service/api/workflow/freeflow');
     (fetchSubmitApplication as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { instanceId: 'instance1' },
+      data: { instanceId: 'instance1' }
     });
 
     const result = await fetchSubmitApplication({ title: '测试申请' });

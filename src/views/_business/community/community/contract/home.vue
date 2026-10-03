@@ -3,24 +3,37 @@
  * 合同首页 - 合同统计概览
  * @author chenweihua
  */
-import { ref, reactive, computed, onMounted } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NProgress,
+  NSpace,
+  NSpin,
+  NStatistic,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import {
+  type CommunityContract,
+  fetchContractExpiringList,
+  fetchContractHomeStats,
+  fetchContractOverdueList
+} from '@/service/api/community';
+import { getLocale } from '@/utils/format';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import { NCard, NGrid, NGi, NStatistic, NTag, NDataTable, NButton, NIcon, NProgress, NSpace, NAlert, NEmpty, NSpin, useMessage } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-import {
-  fetchContractHomeStats,
-  fetchContractExpiringList,
-  fetchContractOverdueList,
-  type CommunityContract
-} from '@/service/api/community';
-import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CommunityContractHome' });
 
@@ -55,32 +68,34 @@ const overdueProgress = computed(() => {
 // 列定义
 const expiringColumns: DataTableColumns<CommunityContract> = [
   { title: '合同名称', key: 'name', ellipsis: { tooltip: true } },
-  { title: '到期日期', key: 'endDate', width: 120,
-    render: (row) => row.endDate?.substring(0, 10) || '-' },
-  { title: '剩余天数', key: 'daysLeft', width: 100,
-    render: (row) => {
+  { title: '到期日期', key: 'endDate', width: 120, render: row => row.endDate?.substring(0, 10) || '-' },
+  {
+    title: '剩余天数',
+    key: 'daysLeft',
+    width: 100,
+    render: row => {
       const days = calculateDaysLeft(row.endDate);
       if (days < 0) return h(NTag, { type: 'error', size: 'small' }, { default: () => '已逾期' });
       if (days <= 7) return h(NTag, { type: 'warning', size: 'small' }, { default: () => `${days}天` });
       return h(NTag, { type: 'info', size: 'small' }, { default: () => `${days}天` });
     }
   },
-  { title: '金额', key: 'amount', width: 120,
-    render: (row) => `¥${(row.amount || 0).toLocaleString(getLocale())}` }
+  { title: '金额', key: 'amount', width: 120, render: row => `¥${(row.amount || 0).toLocaleString(getLocale())}` }
 ];
 
 const overdueColumns: DataTableColumns<CommunityContract> = [
   { title: '合同名称', key: 'name', ellipsis: { tooltip: true } },
-  { title: '到期日期', key: 'endDate', width: 120,
-    render: (row) => row.endDate?.substring(0, 10) || '-' },
-  { title: '逾期天数', key: 'overdueDays', width: 100,
-    render: (row) => {
+  { title: '到期日期', key: 'endDate', width: 120, render: row => row.endDate?.substring(0, 10) || '-' },
+  {
+    title: '逾期天数',
+    key: 'overdueDays',
+    width: 100,
+    render: row => {
       const days = formatAbs(calculateDaysLeft(row.endDate));
       return h(NTag, { type: 'error', size: 'small' }, { default: () => `${days}天` });
     }
   },
-  { title: '金额', key: 'amount', width: 120,
-    render: (row) => `¥${(row.amount || 0).toLocaleString(getLocale())}` }
+  { title: '金额', key: 'amount', width: 120, render: row => `¥${(row.amount || 0).toLocaleString(getLocale())}` }
 ];
 
 // 计算剩余天数
@@ -165,21 +180,21 @@ const formatAbs = (value: number) => {
       <NGi>
         <NCard size="small" hoverable class="cursor-pointer" @click="goToList('received')">
           <NStatistic label="已收款">
-            <div class="text-20px font-bold text-green">¥{{ formatNumber(statsData.receivedAmount) }}</div>
+            <div class="text-20px text-green font-bold">¥{{ formatNumber(statsData.receivedAmount) }}</div>
           </NStatistic>
         </NCard>
       </NGi>
       <NGi>
         <NCard size="small" hoverable class="cursor-pointer" @click="goToList('pending')">
           <NStatistic label="待收款">
-            <div class="text-20px font-bold text-orange">¥{{ formatNumber(statsData.pendingAmount) }}</div>
+            <div class="text-20px text-orange font-bold">¥{{ formatNumber(statsData.pendingAmount) }}</div>
           </NStatistic>
         </NCard>
       </NGi>
       <NGi>
         <NCard size="small" hoverable class="cursor-pointer" @click="goToList('overdue')">
           <NStatistic label="已逾期">
-            <div class="text-20px font-bold text-red">¥{{ formatNumber(statsData.overdueAmount) }}</div>
+            <div class="text-20px text-red font-bold">¥{{ formatNumber(statsData.overdueAmount) }}</div>
           </NStatistic>
         </NCard>
       </NGi>
@@ -192,7 +207,7 @@ const formatAbs = (value: number) => {
           <div class="flex items-center justify-between">
             <NStatistic>
               <template #default>
-                <span class="text-24px font-bold text-green">{{ statsData.normalCount }}</span>
+                <span class="text-24px text-green font-bold">{{ statsData.normalCount }}</span>
               </template>
             </NStatistic>
             <NButton text type="primary" @click="goToList('active')">查看</NButton>
@@ -204,7 +219,7 @@ const formatAbs = (value: number) => {
           <div class="flex items-center justify-between">
             <NStatistic>
               <template #default>
-                <span class="text-24px font-bold text-orange">{{ statsData.expiringCount }}</span>
+                <span class="text-24px text-orange font-bold">{{ statsData.expiringCount }}</span>
               </template>
             </NStatistic>
             <NButton text type="primary" @click="goToList('expiring')">查看</NButton>
@@ -216,7 +231,7 @@ const formatAbs = (value: number) => {
           <div class="flex items-center justify-between">
             <NStatistic>
               <template #default>
-                <span class="text-24px font-bold text-red">{{ statsData.overdueCount }}</span>
+                <span class="text-24px text-red font-bold">{{ statsData.overdueCount }}</span>
               </template>
             </NStatistic>
             <NProgress
@@ -243,26 +258,25 @@ const formatAbs = (value: number) => {
             <NButton text type="primary" size="small" @click="goToList('expiring')">更多</NButton>
           </template>
           <NSpin :show="expiringLoading">
-            <NAlert v-if="expiringList.length === 0" type="warning" :show-icon="false">
-              暂无即将到期的合同
-            </NAlert>
+            <NAlert v-if="expiringList.length === 0" type="warning" :show-icon="false">暂无即将到期的合同</NAlert>
             <template v-else>
               <div
                 v-for="item in expiringList"
                 :key="item.id"
-                class="flex items-center justify-between p-8px border-b border-gray-100 hover:bg-gray-50 cursor-pointer"
+                class="flex cursor-pointer items-center justify-between border-b border-gray-100 p-8px hover:bg-gray-50"
+                role="button"
+                tabindex="0"
                 @click="goToDetail(item.id)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <div class="flex-1 min-w-0">
-                  <div class="text-14px truncate">{{ item.name }}</div>
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <div class="min-w-0 flex-1">
+                  <div class="truncate text-14px">{{ item.name }}</div>
                   <div class="text-12px text-gray-500">
                     到期: {{ item.endDate?.substring(0, 10) }} | ¥{{ formatNumber(item.amount || 0) }}
                   </div>
                 </div>
-                <NTag
-                  :type="calculateDaysLeft(item.endDate) <= 7 ? 'warning' : 'info'"
-                  size="small"
-                >
+                <NTag :type="calculateDaysLeft(item.endDate) <= 7 ? 'warning' : 'info'" size="small">
                   {{ calculateDaysLeft(item.endDate) > 0 ? `剩余${calculateDaysLeft(item.endDate)}天` : '即将到期' }}
                 </NTag>
               </div>
@@ -278,25 +292,25 @@ const formatAbs = (value: number) => {
             <NButton text type="primary" size="small" @click="goToList('overdue')">更多</NButton>
           </template>
           <NSpin :show="overdueLoading">
-            <NAlert v-if="overdueList.length === 0" type="success" :show-icon="false">
-              暂无已逾期的合同
-            </NAlert>
+            <NAlert v-if="overdueList.length === 0" type="success" :show-icon="false">暂无已逾期的合同</NAlert>
             <template v-else>
               <div
                 v-for="item in overdueList"
                 :key="item.id"
-                class="flex items-center justify-between p-8px border-b border-gray-100 hover:bg-gray-50 cursor-pointer"
+                class="flex cursor-pointer items-center justify-between border-b border-gray-100 p-8px hover:bg-gray-50"
+                role="button"
+                tabindex="0"
                 @click="goToDetail(item.id)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <div class="flex-1 min-w-0">
-                  <div class="text-14px truncate">{{ item.name }}</div>
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <div class="min-w-0 flex-1">
+                  <div class="truncate text-14px">{{ item.name }}</div>
                   <div class="text-12px text-gray-500">
                     到期: {{ item.endDate?.substring(0, 10) }} | ¥{{ formatNumber(item.amount || 0) }}
                   </div>
                 </div>
-                <NTag type="error" size="small">
-                  逾期{{ formatAbs(calculateDaysLeft(item.endDate)) }}天
-                </NTag>
+                <NTag type="error" size="small">逾期{{ formatAbs(calculateDaysLeft(item.endDate)) }}天</NTag>
               </div>
             </template>
           </NSpin>

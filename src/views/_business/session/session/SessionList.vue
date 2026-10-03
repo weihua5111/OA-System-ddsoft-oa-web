@@ -6,11 +6,10 @@
  * - 支持按设备类型筛选（PC端、移动端）
  * - 一键强制下线功能
  */
-import { ref, shallowRef, computed, onMounted } from 'vue';
-import { NButton, NSelect, NEmpty, NSpin, NStatistic, NGrid, NGridItem, useMessage } from 'naive-ui';
-
+import { computed, onMounted, ref, shallowRef } from 'vue';
+import { NButton, NEmpty, NGrid, NGridItem, NSelect, NSpin, NStatistic, useMessage } from 'naive-ui';
 import { useI18n } from 'vue-i18n';
-import { fetchSessionList, fetchKickoutSession, type Session } from '@/service/api/session';
+import { type Session, fetchKickoutSession, fetchSessionList } from '@/service/api/session';
 import SessionItem from './components/SessionItem.vue';
 import KickOutModal from './components/KickOutModal.vue';
 
@@ -36,9 +35,7 @@ const filteredSessions = computed(() => {
   if (!selectedDeviceType.value) {
     return sessionList.value;
   }
-  return sessionList.value.filter(
-    session => session.deviceType === selectedDeviceType.value
-  );
+  return sessionList.value.filter(session => session.deviceType === selectedDeviceType.value);
 });
 
 const sessionStats = computed(() => {

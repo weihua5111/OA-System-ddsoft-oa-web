@@ -1,55 +1,3 @@
-<template>
-  <!--
-    v3.0 子组件示范 —— emit('patch') 模式
-
-    关键变化（对比 v2.0）：
-    - 不再用 v-model
-    - 直接读 props.basicOptions.valueXxx（来自 store）
-    - 用户改了字段 → emit('patch', [{op, path, value}])
-    - 父组件（ProcessDefSet）收到后调用 store.patchLocal 累加 dirtyPatch
-  -->
-  <NCard title="基础选项（v3.0 emit patch 示范）" size="small">
-    <NForm label-placement="left" label-width="120">
-      <NFormItem label="显示快捷意见">
-        <NSwitch
-          :value="basicOptions.showQuick"
-          @update:value="onToggle('showQuick', $event)"
-        />
-      </NFormItem>
-      <NFormItem label="显示同意按钮">
-        <NSwitch
-          :value="basicOptions.showAgree"
-          @update:value="onToggle('showAgree', $event)"
-        />
-      </NFormItem>
-      <NFormItem label="显示反对按钮">
-        <NSwitch
-          :value="basicOptions.showDisagree"
-          @update:value="onToggle('showDisagree', $event)"
-        />
-      </NFormItem>
-      <NFormItem label="意见必填">
-        <NSwitch
-          :value="basicOptions.requiredOpinion"
-          @update:value="onToggle('requiredOpinion', $event)"
-        />
-      </NFormItem>
-      <NFormItem label="显示反馈时间">
-        <NSwitch
-          :value="basicOptions.showFeedbackTime"
-          @update:value="onToggle('showFeedbackTime', $event)"
-        />
-      </NFormItem>
-    </NForm>
-
-    <NDivider />
-
-    <NText :depth="3" style="display: block; margin-bottom: 8px">
-      当前 dirtyPatch 长度：{{ localDirtyCount }}
-    </NText>
-  </NCard>
-</template>
-
 <script setup lang="ts">
 /**
  * v3.0 子组件 —— emit('patch') 模式示范
@@ -65,8 +13,7 @@
  * @author weihua (v3.0 重构)
  * @since 2026-08-05
  */
-import { NCard, NForm, NFormItem, NSwitch, NDivider, NText } from 'naive-ui';
-
+import { NCard, NDivider, NForm, NFormItem, NSwitch, NText } from 'naive-ui';
 
 const props = withDefaults(
   defineProps<{
@@ -100,6 +47,41 @@ function onToggle(key: string, val: boolean) {
   ]);
 }
 </script>
+
+<template>
+  <!--
+    v3.0 子组件示范 —— emit('patch') 模式
+
+    关键变化（对比 v2.0）：
+    - 不再用 v-model
+    - 直接读 props.basicOptions.valueXxx（来自 store）
+    - 用户改了字段 → emit('patch', [{op, path, value}])
+    - 父组件（ProcessDefSet）收到后调用 store.patchLocal 累加 dirtyPatch
+  -->
+  <NCard title="基础选项（v3.0 emit patch 示范）" size="small">
+    <NForm label-placement="left" label-width="120">
+      <NFormItem label="显示快捷意见">
+        <NSwitch :value="basicOptions.showQuick" @update:value="onToggle('showQuick', $event)" />
+      </NFormItem>
+      <NFormItem label="显示同意按钮">
+        <NSwitch :value="basicOptions.showAgree" @update:value="onToggle('showAgree', $event)" />
+      </NFormItem>
+      <NFormItem label="显示反对按钮">
+        <NSwitch :value="basicOptions.showDisagree" @update:value="onToggle('showDisagree', $event)" />
+      </NFormItem>
+      <NFormItem label="意见必填">
+        <NSwitch :value="basicOptions.requiredOpinion" @update:value="onToggle('requiredOpinion', $event)" />
+      </NFormItem>
+      <NFormItem label="显示反馈时间">
+        <NSwitch :value="basicOptions.showFeedbackTime" @update:value="onToggle('showFeedbackTime', $event)" />
+      </NFormItem>
+    </NForm>
+
+    <NDivider />
+
+    <NText :depth="3" style="display: block; margin-bottom: 8px">当前 dirtyPatch 长度：{{ localDirtyCount }}</NText>
+  </NCard>
+</template>
 
 <style scoped>
 .config-tabs {

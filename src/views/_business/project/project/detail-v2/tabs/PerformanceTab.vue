@@ -3,22 +3,21 @@
  * 绩效管理标签页
  * 功能：项目绩效管理页面，包含绩效统计、成员排行、分布分析、趋势图、奖惩记录
  */
-import { ref, computed, h } from 'vue';
-import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NTabs, NTabPane, NGrid, NGi, useMessage } from 'naive-ui';
-
+import { computed, h, ref } from 'vue';
+import { NButton, NCard, NDataTable, NGi, NGrid, NIcon, NSpace, NTabPane, NTabs, NTag, useMessage } from 'naive-ui';
 import {
-  RibbonOutline,
-  TrophyOutline,
-  TrendingUpOutline,
-  PieChartOutline,
-  StarOutline,
-  CheckmarkCircleOutline,
   AlertCircleOutline,
-  RefreshOutline,
+  CheckmarkCircleOutline,
+  CloseCircleOutline,
   DownloadOutline,
-  MedalOutline,
   GiftOutline,
-  CloseCircleOutline
+  MedalOutline,
+  PieChartOutline,
+  RefreshOutline,
+  RibbonOutline,
+  StarOutline,
+  TrendingUpOutline,
+  TrophyOutline
 } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 
@@ -28,18 +27,126 @@ const message = useMessage();
 
 /** 成员绩效数据 */
 const performanceData = [
-  { rank: 1, name: '超级用户', role: '项目经理', taskCompletion: 95, hourCompletion: 98, qualityScore: 96, totalScore: 96.2, grade: '优秀' },
-  { rank: 2, name: '卜祥辉', role: '项目主管', taskCompletion: 92, hourCompletion: 94, qualityScore: 93, totalScore: 92.8, grade: '优秀' },
-  { rank: 3, name: '吴佳怡', role: '高级开发工程师', taskCompletion: 90, hourCompletion: 91, qualityScore: 92, totalScore: 91.0, grade: '良好' },
-  { rank: 4, name: '技术部负责人', role: '技术经理', taskCompletion: 88, hourCompletion: 89, qualityScore: 90, totalScore: 89.0, grade: '良好' },
-  { rank: 5, name: '马三术', role: '高级开发工程师', taskCompletion: 86, hourCompletion: 85, qualityScore: 88, totalScore: 86.4, grade: '良好' },
-  { rank: 6, name: '皮成刚', role: '前端开发', taskCompletion: 84, hourCompletion: 82, qualityScore: 86, totalScore: 84.0, grade: '合格' },
-  { rank: 7, name: '赵天瑜', role: '测试工程师', taskCompletion: 82, hourCompletion: 80, qualityScore: 85, totalScore: 82.4, grade: '合格' },
-  { rank: 8, name: '市场部负责人', role: 'UI设计师', taskCompletion: 78, hourCompletion: 76, qualityScore: 82, totalScore: 78.8, grade: '合格' },
-  { rank: 9, name: '周强', role: '运维工程师', taskCompletion: 75, hourCompletion: 74, qualityScore: 78, totalScore: 75.6, grade: '合格' },
-  { rank: 10, name: '李娜', role: '后端开发', taskCompletion: 72, hourCompletion: 70, qualityScore: 75, totalScore: 72.4, grade: '合格' },
-  { rank: 11, name: '王磊', role: '测试工程师', taskCompletion: 68, hourCompletion: 65, qualityScore: 70, totalScore: 67.6, grade: '不合格' },
-  { rank: 12, name: '张芳', role: '产品经理', taskCompletion: 80, hourCompletion: 78, qualityScore: 83, totalScore: 80.4, grade: '合格' }
+  {
+    rank: 1,
+    name: '超级用户',
+    role: '项目经理',
+    taskCompletion: 95,
+    hourCompletion: 98,
+    qualityScore: 96,
+    totalScore: 96.2,
+    grade: '优秀'
+  },
+  {
+    rank: 2,
+    name: '卜祥辉',
+    role: '项目主管',
+    taskCompletion: 92,
+    hourCompletion: 94,
+    qualityScore: 93,
+    totalScore: 92.8,
+    grade: '优秀'
+  },
+  {
+    rank: 3,
+    name: '吴佳怡',
+    role: '高级开发工程师',
+    taskCompletion: 90,
+    hourCompletion: 91,
+    qualityScore: 92,
+    totalScore: 91.0,
+    grade: '良好'
+  },
+  {
+    rank: 4,
+    name: '技术部负责人',
+    role: '技术经理',
+    taskCompletion: 88,
+    hourCompletion: 89,
+    qualityScore: 90,
+    totalScore: 89.0,
+    grade: '良好'
+  },
+  {
+    rank: 5,
+    name: '马三术',
+    role: '高级开发工程师',
+    taskCompletion: 86,
+    hourCompletion: 85,
+    qualityScore: 88,
+    totalScore: 86.4,
+    grade: '良好'
+  },
+  {
+    rank: 6,
+    name: '皮成刚',
+    role: '前端开发',
+    taskCompletion: 84,
+    hourCompletion: 82,
+    qualityScore: 86,
+    totalScore: 84.0,
+    grade: '合格'
+  },
+  {
+    rank: 7,
+    name: '赵天瑜',
+    role: '测试工程师',
+    taskCompletion: 82,
+    hourCompletion: 80,
+    qualityScore: 85,
+    totalScore: 82.4,
+    grade: '合格'
+  },
+  {
+    rank: 8,
+    name: '市场部负责人',
+    role: 'UI设计师',
+    taskCompletion: 78,
+    hourCompletion: 76,
+    qualityScore: 82,
+    totalScore: 78.8,
+    grade: '合格'
+  },
+  {
+    rank: 9,
+    name: '周强',
+    role: '运维工程师',
+    taskCompletion: 75,
+    hourCompletion: 74,
+    qualityScore: 78,
+    totalScore: 75.6,
+    grade: '合格'
+  },
+  {
+    rank: 10,
+    name: '李娜',
+    role: '后端开发',
+    taskCompletion: 72,
+    hourCompletion: 70,
+    qualityScore: 75,
+    totalScore: 72.4,
+    grade: '合格'
+  },
+  {
+    rank: 11,
+    name: '王磊',
+    role: '测试工程师',
+    taskCompletion: 68,
+    hourCompletion: 65,
+    qualityScore: 70,
+    totalScore: 67.6,
+    grade: '不合格'
+  },
+  {
+    rank: 12,
+    name: '张芳',
+    role: '产品经理',
+    taskCompletion: 80,
+    hourCompletion: 78,
+    qualityScore: 83,
+    totalScore: 80.4,
+    grade: '合格'
+  }
 ];
 
 /** 绩效分布数据 */
@@ -62,14 +169,70 @@ const performanceTrendData = [
 
 /** 奖惩记录数据 */
 const rewardPunishData = [
-  { id: 1, person: '超级用户', type: '奖励', reason: '项目里程碑提前完成', amount: 2000, date: '2024-08-15', operator: 'PMO' },
-  { id: 2, person: '卜祥辉', type: '奖励', reason: '解决关键技术难题', amount: 1500, date: '2024-08-10', operator: 'PMO' },
-  { id: 3, person: '吴佳怡', type: '奖励', reason: '月度优秀员工', amount: 1000, date: '2024-08-05', operator: '人事部' },
-  { id: 4, person: '王磊', type: '惩罚', reason: '任务延期未及时汇报', amount: -500, date: '2024-07-28', operator: '项目部' },
-  { id: 5, person: '马三术', type: '奖励', reason: '代码质量提升贡献', amount: 800, date: '2024-07-20', operator: '技术部' },
+  {
+    id: 1,
+    person: '超级用户',
+    type: '奖励',
+    reason: '项目里程碑提前完成',
+    amount: 2000,
+    date: '2024-08-15',
+    operator: 'PMO'
+  },
+  {
+    id: 2,
+    person: '卜祥辉',
+    type: '奖励',
+    reason: '解决关键技术难题',
+    amount: 1500,
+    date: '2024-08-10',
+    operator: 'PMO'
+  },
+  {
+    id: 3,
+    person: '吴佳怡',
+    type: '奖励',
+    reason: '月度优秀员工',
+    amount: 1000,
+    date: '2024-08-05',
+    operator: '人事部'
+  },
+  {
+    id: 4,
+    person: '王磊',
+    type: '惩罚',
+    reason: '任务延期未及时汇报',
+    amount: -500,
+    date: '2024-07-28',
+    operator: '项目部'
+  },
+  {
+    id: 5,
+    person: '马三术',
+    type: '奖励',
+    reason: '代码质量提升贡献',
+    amount: 800,
+    date: '2024-07-20',
+    operator: '技术部'
+  },
   { id: 6, person: '赵天瑜', type: '奖励', reason: '发现重大Bug', amount: 600, date: '2024-07-15', operator: '测试部' },
-  { id: 7, person: '皮成刚', type: '惩罚', reason: '代码规范违反', amount: -200, date: '2024-07-10', operator: '技术部' },
-  { id: 8, person: '周强', type: '奖励', reason: '系统稳定运行保障', amount: 500, date: '2024-07-05', operator: '运维部' }
+  {
+    id: 7,
+    person: '皮成刚',
+    type: '惩罚',
+    reason: '代码规范违反',
+    amount: -200,
+    date: '2024-07-10',
+    operator: '技术部'
+  },
+  {
+    id: 8,
+    person: '周强',
+    type: '奖励',
+    reason: '系统稳定运行保障',
+    amount: 500,
+    date: '2024-07-05',
+    operator: '运维部'
+  }
 ];
 
 /** 子Tab激活项 */
@@ -86,10 +249,10 @@ const subTabOptions = [
 
 /** 绩效等级类型映射 */
 const gradeTypeMap: Record<string, 'success' | 'info' | 'default' | 'error'> = {
-  '优秀': 'success',
-  '良好': 'info',
-  '合格': 'default',
-  '不合格': 'error'
+  优秀: 'success',
+  良好: 'info',
+  合格: 'default',
+  不合格: 'error'
 };
 
 /** 统计卡片数据 */
@@ -167,38 +330,35 @@ const rankingColumns = [
     align: 'center' as const,
     render: (row: any) => {
       const rankClass = row.rank <= 3 ? 'rank-top' : '';
-      return h(
-        'div',
-        { class: `rank-badge ${rankClass}`, 'data-rank': row.rank },
-        row.rank
-      );
+      return h('div', { class: `rank-badge ${rankClass}`, 'data-rank': row.rank }, row.rank);
     }
   },
   {
     title: '姓名',
     key: 'name',
     width: 120,
-    render: (row: any) => h(
-      'div',
-      { style: 'display: flex; align-items: center; gap: 8px;' },
-      [
-        h('div', {
-          style: {
-            width: '28px',
-            height: '28px',
-            borderRadius: '50%',
-            background: '#1890ff',
-            color: '#fff',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '12px',
-            fontWeight: 500
-          }
-        }, row.name.charAt(0)),
+    render: (row: any) =>
+      h('div', { style: 'display: flex; align-items: center; gap: 8px;' }, [
+        h(
+          'div',
+          {
+            style: {
+              width: '28px',
+              height: '28px',
+              borderRadius: '50%',
+              background: '#1890ff',
+              color: '#fff',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: '12px',
+              fontWeight: 500
+            }
+          },
+          row.name.charAt(0)
+        ),
         h('span', { style: 'font-size: 13px; color: #374151;' }, row.name)
-      ]
-    )
+      ])
   },
   { title: '角色', key: 'role', width: 130 },
   {
@@ -218,83 +378,89 @@ const rankingColumns = [
     key: 'qualityScore',
     width: 90,
     align: 'center' as const,
-    render: (row: any) => h(
-      'span',
-      {
-        style: {
-          color: row.qualityScore >= 90 ? '#52c41a' : row.qualityScore >= 80 ? '#1890ff' : '#faad14',
-          fontWeight: 600
-        }
-      },
-      row.qualityScore
-    )
+    render: (row: any) =>
+      h(
+        'span',
+        {
+          style: {
+            color: row.qualityScore >= 90 ? '#52c41a' : row.qualityScore >= 80 ? '#1890ff' : '#faad14',
+            fontWeight: 600
+          }
+        },
+        row.qualityScore
+      )
   },
   {
     title: '综合得分',
     key: 'totalScore',
     width: 100,
     align: 'center' as const,
-    render: (row: any) => h(
-      'span',
-      {
-        style: {
-          color: row.totalScore >= 90 ? '#52c41a' : row.totalScore >= 80 ? '#1890ff' : row.totalScore >= 70 ? '#faad14' : '#f5222d',
-          fontWeight: 700,
-          fontSize: '14px'
-        }
-      },
-      row.totalScore.toFixed(1)
-    )
+    render: (row: any) =>
+      h(
+        'span',
+        {
+          style: {
+            color:
+              row.totalScore >= 90
+                ? '#52c41a'
+                : row.totalScore >= 80
+                  ? '#1890ff'
+                  : row.totalScore >= 70
+                    ? '#faad14'
+                    : '#f5222d',
+            fontWeight: 700,
+            fontSize: '14px'
+          }
+        },
+        row.totalScore.toFixed(1)
+      )
   },
   {
     title: '等级',
     key: 'grade',
     width: 90,
     align: 'center' as const,
-    render: (row: any) => h(
-      NTag,
-      {
-        type: gradeTypeMap[row.grade] || 'default',
-        size: 'small',
-        round: true
-      },
-      { default: () => row.grade }
-    )
+    render: (row: any) =>
+      h(
+        NTag,
+        {
+          type: gradeTypeMap[row.grade] || 'default',
+          size: 'small',
+          round: true
+        },
+        { default: () => row.grade }
+      )
   }
 ];
 
 /** 渲染进度条 */
 function renderProgressBar(value: number) {
-  return h(
-    'div',
-    { style: 'display: flex; align-items: center; gap: 8px;' },
-    [
-      h(
-        'div',
-        {
+  return h('div', { style: 'display: flex; align-items: center; gap: 8px;' }, [
+    h(
+      'div',
+      {
+        style: {
+          flex: 1,
+          height: '6px',
+          background: '#f0f0f0',
+          borderRadius: '3px',
+          overflow: 'hidden',
+          minWidth: '50px'
+        }
+      },
+      [
+        h('div', {
           style: {
-            flex: 1,
-            height: '6px',
-            background: '#f0f0f0',
-            borderRadius: '3px',
-            overflow: 'hidden',
-            minWidth: '50px'
+            width: `${value}%`,
+            height: '100%',
+            background: value >= 90 ? '#52c41a' : value >= 80 ? '#1890ff' : value >= 70 ? '#faad14' : '#f5222d',
+            borderRadius: '3px'
           }
-        },
-        [
-          h('div', {
-            style: {
-              width: `${value}%`,
-              height: '100%',
-              background: value >= 90 ? '#52c41a' : value >= 80 ? '#1890ff' : value >= 70 ? '#faad14' : '#f5222d',
-              borderRadius: '3px'
-            }
-          })
-        ]
-      ),
-      h('span', { style: 'font-size: 12px; color: #6b7280; min-width: 36px; text-align: right;' }, `${value}%`)
-    ]
-  );
+        })
+      ]
+    ),
+    h('span', { style: 'font-size: 12px; color: #6b7280; min-width: 36px; text-align: right;' }, `${value}%`)
+  ]);
 }
 
 // ==================== 图表计算 - 绩效分布饼图 ====================
@@ -410,16 +576,17 @@ const assessmentColumns = [
     key: 'actions',
     width: 100,
     align: 'center' as const,
-    render: (row: any) => h(
-      NButton,
-      {
-        size: 'tiny',
-        type: 'primary',
-        quaternary: true,
-        onClick: () => handleViewDetail(row)
-      },
-      { default: () => '查看详情' }
-    )
+    render: (row: any) =>
+      h(
+        NButton,
+        {
+          size: 'tiny',
+          type: 'primary',
+          quaternary: true,
+          onClick: () => handleViewDetail(row)
+        },
+        { default: () => '查看详情' }
+      )
   }
 ];
 
@@ -436,50 +603,49 @@ const rewardPunishColumns = [
     title: '人员',
     key: 'person',
     width: 100,
-    render: (row: any) => h(
-      'div',
-      { style: 'display: flex; align-items: center; gap: 8px;' },
-      [
-        h('div', {
-          style: {
-            width: '26px',
-            height: '26px',
-            borderRadius: '50%',
-            background: '#1890ff',
-            color: '#fff',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '11px',
-            fontWeight: 500
-          }
-        }, row.person.charAt(0)),
+    render: (row: any) =>
+      h('div', { style: 'display: flex; align-items: center; gap: 8px;' }, [
+        h(
+          'div',
+          {
+            style: {
+              width: '26px',
+              height: '26px',
+              borderRadius: '50%',
+              background: '#1890ff',
+              color: '#fff',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: '11px',
+              fontWeight: 500
+            }
+          },
+          row.person.charAt(0)
+        ),
         h('span', { style: 'font-size: 13px; color: #374151;' }, row.person)
-      ]
-    )
+      ])
   },
   {
     title: '类型',
     key: 'type',
     width: 80,
     align: 'center' as const,
-    render: (row: any) => h(
-      NTag,
-      {
-        type: row.type === '奖励' ? 'success' : 'error',
-        size: 'small'
-      },
-      {
-        default: () => h(
-          'span',
-          { style: 'display: flex; align-items: center; gap: 4px;' },
-          [
-            h(NIcon, { size: 12, component: row.type === '奖励' ? GiftOutline : CloseCircleOutline }),
-            row.type
-          ]
-        )
-      }
-    )
+    render: (row: any) =>
+      h(
+        NTag,
+        {
+          type: row.type === '奖励' ? 'success' : 'error',
+          size: 'small'
+        },
+        {
+          default: () =>
+            h('span', { style: 'display: flex; align-items: center; gap: 4px;' }, [
+              h(NIcon, { size: 12, component: row.type === '奖励' ? GiftOutline : CloseCircleOutline }),
+              row.type
+            ])
+        }
+      )
   },
   { title: '原因', key: 'reason', minWidth: 180, ellipsis: { tooltip: true } },
   {
@@ -487,16 +653,19 @@ const rewardPunishColumns = [
     key: 'amount',
     width: 110,
     align: 'right' as const,
-    render: (row: any) => h(
-      'span',
-      {
-        style: {
-          color: row.amount > 0 ? '#52c41a' : '#f5222d',
-          fontWeight: 600
-        }
-      },
-      row.amount > 0 ? `+¥${row.amount.toLocaleString(getLocale())}` : `-¥${Math.abs(row.amount).toLocaleString(getLocale())}`
-    )
+    render: (row: any) =>
+      h(
+        'span',
+        {
+          style: {
+            color: row.amount > 0 ? '#52c41a' : '#f5222d',
+            fontWeight: 600
+          }
+        },
+        row.amount > 0
+          ? `+¥${row.amount.toLocaleString(getLocale())}`
+          : `-¥${Math.abs(row.amount).toLocaleString(getLocale())}`
+      )
   },
   { title: '日期', key: 'date', width: 110 },
   { title: '操作人', key: 'operator', width: 100 }
@@ -522,7 +691,7 @@ function handleViewDetail(row: any) {
     <!-- 顶部标题栏 -->
     <div class="page-header">
       <div class="page-title">
-        <NIcon :component="RibbonOutline" size="20" style="color: #1890ff;" aria-hidden="true" />
+        <NIcon :component="RibbonOutline" size="20" style="color: #1890ff" aria-hidden="true" />
         <span>项目绩效管理</span>
       </div>
       <NSpace size="small">
@@ -543,11 +712,7 @@ function handleViewDetail(row: any) {
 
     <!-- 统计卡片 -->
     <div class="stat-cards">
-      <div
-        v-for="card in statCards"
-        :key="card.key"
-        class="stat-card"
-      >
+      <div v-for="card in statCards" :key="card.key" class="stat-card">
         <div class="stat-card-icon" :style="{ background: card.color + '15', color: card.color }">
           <NIcon :component="card.icon" size="20" aria-hidden="true" />
         </div>
@@ -566,7 +731,7 @@ function handleViewDetail(row: any) {
       <template #header>
         <div class="card-header">
           <div class="card-title-wrap">
-            <NIcon :component="TrophyOutline" size="16" style="color: #faad14;" aria-hidden="true" />
+            <NIcon :component="TrophyOutline" size="16" style="color: #faad14" aria-hidden="true" />
             <span class="card-title">成员绩效排行</span>
           </div>
           <NTag type="info" size="small">共 {{ performanceData.length }} 人</NTag>
@@ -589,14 +754,18 @@ function handleViewDetail(row: any) {
           <template #header>
             <div class="card-header">
               <div class="card-title-wrap">
-                <NIcon :component="PieChartOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
+                <NIcon :component="PieChartOutline" size="16" style="color: #1890ff" aria-hidden="true" />
                 <span class="card-title">绩效分布</span>
               </div>
             </div>
           </template>
           <div class="pie-chart-container">
             <div class="pie-chart">
-              <svg :width="performancePieChart.size" :height="performancePieChart.size" :viewBox="`0 0 ${performancePieChart.size} ${performancePieChart.size}`">
+              <svg
+                :width="performancePieChart.size"
+                :height="performancePieChart.size"
+                :viewBox="`0 0 ${performancePieChart.size} ${performancePieChart.size}`"
+              >
                 <path
                   v-for="slice in performancePieChart.slices"
                   :key="slice.name"
@@ -610,11 +779,7 @@ function handleViewDetail(row: any) {
               </svg>
             </div>
             <div class="pie-legend">
-              <div
-                v-for="item in performanceDistribution"
-                :key="item.name"
-                class="legend-item"
-              >
+              <div v-for="item in performanceDistribution" :key="item.name" class="legend-item">
                 <span class="legend-dot" :style="{ background: item.color }"></span>
                 <span class="legend-name">{{ item.name }}</span>
                 <span class="legend-value">{{ item.value }}人</span>
@@ -628,27 +793,31 @@ function handleViewDetail(row: any) {
           <template #header>
             <div class="card-header">
               <div class="card-title-wrap">
-                <NIcon :component="TrendingUpOutline" size="16" style="color: #52c41a;" aria-hidden="true" />
+                <NIcon :component="TrendingUpOutline" size="16" style="color: #52c41a" aria-hidden="true" />
                 <span class="card-title">绩效趋势</span>
               </div>
               <div class="line-legend">
                 <span class="legend-item-line">
-                  <span class="legend-line" style="background: #1890ff;"></span>
+                  <span class="legend-line" style="background: #1890ff"></span>
                   平均分
                 </span>
                 <span class="legend-item-line">
-                  <span class="legend-line" style="background: #52c41a;"></span>
+                  <span class="legend-line" style="background: #52c41a"></span>
                   优秀率
                 </span>
                 <span class="legend-item-line">
-                  <span class="legend-line" style="background: #13c2c2;"></span>
+                  <span class="legend-line" style="background: #13c2c2"></span>
                   达标率
                 </span>
               </div>
             </div>
           </template>
           <div class="line-chart-container">
-            <svg :width="performanceTrendChart.width" :height="performanceTrendChart.height" :viewBox="`0 0 ${performanceTrendChart.width} ${performanceTrendChart.height}`">
+            <svg
+              :width="performanceTrendChart.width"
+              :height="performanceTrendChart.height"
+              :viewBox="`0 0 ${performanceTrendChart.width} ${performanceTrendChart.height}`"
+            >
               <!-- 网格线 -->
               <g class="grid-lines">
                 <line
@@ -859,7 +1028,13 @@ function handleViewDetail(row: any) {
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
   border: 1px solid #e8ecf0;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .stat-card:hover {
@@ -946,15 +1121,15 @@ function handleViewDetail(row: any) {
   color: #fff;
 }
 
-.rank-badge[data-rank="1"] {
+.rank-badge[data-rank='1'] {
   background: linear-gradient(135deg, #ffd700, #ffb800);
 }
 
-.rank-badge[data-rank="2"] {
+.rank-badge[data-rank='2'] {
   background: linear-gradient(135deg, #c0c0c0, #a8a8a8);
 }
 
-.rank-badge[data-rank="3"] {
+.rank-badge[data-rank='3'] {
   background: linear-gradient(135deg, #cd7f32, #b87333);
 }
 

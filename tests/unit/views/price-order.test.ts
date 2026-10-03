@@ -4,7 +4,7 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/modules/product', () => ({
   fetchOrderList: vi.fn(),
@@ -15,7 +15,7 @@ vi.mock('@/service/api/modules/product', () => ({
   refundOrder: vi.fn(),
   approveRefund: vi.fn(),
   updateOrderPrice: vi.fn(),
-  fetchPriceLog: vi.fn(),
+  fetchPriceLog: vi.fn()
 }));
 
 const mockOrderList = {
@@ -30,9 +30,9 @@ const mockOrderList = {
       number: 1,
       createBy: '张三',
       createDate: '2024-01-01T10:00:00',
-      amountMoney: 100.00,
+      amountMoney: 100.0,
       state: 0,
-      payType: 0,
+      payType: 0
     },
     {
       orderId: 'ORD002',
@@ -43,13 +43,13 @@ const mockOrderList = {
       number: 2,
       createBy: '李四',
       createDate: '2024-01-02T10:00:00',
-      amountMoney: 200.00,
+      amountMoney: 200.0,
       state: 1,
-      payType: 1,
-    },
+      payType: 1
+    }
   ],
   totalCount: 2,
-  allCount: 10,
+  allCount: 10
 };
 
 describe('Order - 页面加载测试', () => {
@@ -69,7 +69,7 @@ describe('Order - 页面加载测试', () => {
     (fetchOrderList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
       data: [],
-      totalCount: 0,
+      totalCount: 0
     });
 
     const result = await fetchOrderList({});
@@ -118,7 +118,7 @@ describe('Order - 搜索筛选测试', () => {
 
     const result = buildSearchParams({
       orderId: 'ORD001',
-      priceName: '产品A',
+      priceName: '产品A'
     });
     expect(result.orderId).toBe('ORD001');
     expect(result.priceName).toBe('产品A');
@@ -127,11 +127,7 @@ describe('Order - 搜索筛选测试', () => {
 
 describe('Order - 合并结算测试', () => {
   it('应正确计算结算金额', () => {
-    const selectedRows = [
-      { amountMoney: 100.0 },
-      { amountMoney: 200.0 },
-      { amountMoney: 50.5 },
-    ];
+    const selectedRows = [{ amountMoney: 100.0 }, { amountMoney: 200.0 }, { amountMoney: 50.5 }];
 
     const calculateAmount = (rows: any[]) => {
       return rows.reduce((sum, row) => sum + (Number(row.amountMoney) || 0), 0).toFixed(2);
@@ -141,11 +137,7 @@ describe('Order - 合并结算测试', () => {
   });
 
   it('应正确生成结算订单ID', () => {
-    const selectedRows = [
-      { orderId: 'ORD001' },
-      { orderId: 'ORD002' },
-      { orderId: 'ORD003' },
-    ];
+    const selectedRows = [{ orderId: 'ORD001' }, { orderId: 'ORD002' }, { orderId: 'ORD003' }];
 
     const orderIds = selectedRows.map(r => r.orderId).join(',');
     expect(orderIds).toBe('ORD001,ORD002,ORD003');
@@ -156,10 +148,14 @@ describe('Order - 订单状态测试', () => {
   it('应正确映射订单状态', () => {
     const getStatusText = (state: number) => {
       switch (state) {
-        case 0: return '待支付';
-        case 1: return '已支付';
-        case 3: return '已退款';
-        default: return '未知';
+        case 0:
+          return '待支付';
+        case 1:
+          return '已支付';
+        case 3:
+          return '已退款';
+        default:
+          return '未知';
       }
     };
 
@@ -171,10 +167,14 @@ describe('Order - 订单状态测试', () => {
   it('应正确映射支付方式', () => {
     const getPayTypeText = (payType: number) => {
       switch (payType) {
-        case 0: return '微信';
-        case 1: return '支付宝';
-        case 2: return '线下支付';
-        default: return '-';
+        case 0:
+          return '微信';
+        case 1:
+          return '支付宝';
+        case 2:
+          return '线下支付';
+        default:
+          return '-';
       }
     };
 
@@ -207,7 +207,7 @@ describe('Order - 核销操作测试', () => {
       orderId: 'ORD001',
       illustrate: '核销说明',
       type: 1,
-      filePath: '[]',
+      filePath: '[]'
     });
     expect(result.code).toBe(200);
   });
@@ -219,7 +219,7 @@ describe('Order - 核销操作测试', () => {
     const result = await refundOrder({
       orderId: 'ORD001',
       illustrate: '退款原因',
-      filePath: '[]',
+      filePath: '[]'
     });
     expect(result.code).toBe(200);
   });
@@ -246,7 +246,7 @@ describe('Order - 价格修改测试', () => {
       priceId: 'P001',
       specifications: '规格1',
       number: 2,
-      remark: '备注',
+      remark: '备注'
     });
     expect(result.code).toBe(200);
   });
@@ -254,9 +254,7 @@ describe('Order - 价格修改测试', () => {
 
 describe('Order - 导出功能测试', () => {
   it('应正确生成CSV数据', () => {
-    const data = [
-      { orderId: 'ORD001', priceName: '产品A', amountMoney: 100, state: 0, payType: 0 },
-    ];
+    const data = [{ orderId: 'ORD001', priceName: '产品A', amountMoney: 100, state: 0, payType: 0 }];
 
     const headers = ['订单号', '商品', '金额', '状态', '支付方式'];
     const rows = data.map(row => [
@@ -264,7 +262,7 @@ describe('Order - 导出功能测试', () => {
       row.priceName,
       String(row.amountMoney),
       row.state === 0 ? '待支付' : '已支付',
-      row.payType === 0 ? '微信' : '支付宝',
+      row.payType === 0 ? '微信' : '支付宝'
     ]);
 
     const csv = [headers, ...rows].map(r => r.map(c => `"${c}"`).join(',')).join('\n');

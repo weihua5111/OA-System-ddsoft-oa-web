@@ -4,8 +4,8 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/oa/task', () => ({
   fetchTaskList: vi.fn(),
@@ -19,12 +19,12 @@ vi.mock('@/service/api/oa/task', () => ({
   fetchTaskEmergencyDict: vi.fn(),
   fetchProjectList: vi.fn(),
   fetchProjectStageList: vi.fn(),
-  fetchTaskSerial: vi.fn(),
+  fetchTaskSerial: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/oa/task', name: 'oatask', component: { template: '<div>Task</div>' } },
+  { path: '/oa/task', name: 'oatask', component: { template: '<div>Task</div>' } }
 ];
 
 const mockTaskStats = {
@@ -168,41 +168,25 @@ describe('OA Task Index - 状态管理测试', () => {
 
 describe('OA Task Index - 筛选功能测试', () => {
   it('应正确按状态筛选任务', () => {
-    const tasks = [
-      { status: 'todo' },
-      { status: 'in_progress' },
-      { status: 'todo' }
-    ];
+    const tasks = [{ status: 'todo' }, { status: 'in_progress' }, { status: 'todo' }];
     const filtered = tasks.filter(t => t.status === 'todo');
     expect(filtered).toHaveLength(2);
   });
 
   it('应正确按优先级筛选任务', () => {
-    const tasks = [
-      { priority: 1 },
-      { priority: 2 },
-      { priority: 1 }
-    ];
+    const tasks = [{ priority: 1 }, { priority: 2 }, { priority: 1 }];
     const filtered = tasks.filter(t => t.priority === 1);
     expect(filtered).toHaveLength(2);
   });
 
   it('应正确按关键词搜索任务', () => {
-    const tasks = [
-      { title: '完成项目需求分析' },
-      { title: '编写技术文档' },
-      { title: '项目测试' }
-    ];
+    const tasks = [{ title: '完成项目需求分析' }, { title: '编写技术文档' }, { title: '项目测试' }];
     const filtered = tasks.filter(t => t.title.includes('项目'));
     expect(filtered).toHaveLength(2);
   });
 
   it('应正确按紧急程度筛选任务', () => {
-    const tasks = [
-      { emergencyLevel: 'high' },
-      { emergencyLevel: 'normal' },
-      { emergencyLevel: 'high' }
-    ];
+    const tasks = [{ emergencyLevel: 'high' }, { emergencyLevel: 'normal' }, { emergencyLevel: 'high' }];
     const filtered = tasks.filter(t => t.emergencyLevel === 'high');
     expect(filtered).toHaveLength(2);
   });
@@ -263,32 +247,19 @@ describe('OA Task Index - 数据格式化测试', () => {
 
 describe('OA Task Index - 统计功能测试', () => {
   it('应正确计算待办任务数', () => {
-    const tasks = [
-      { status: 'todo' },
-      { status: 'in_progress' },
-      { status: 'todo' },
-      { status: 'completed' }
-    ];
+    const tasks = [{ status: 'todo' }, { status: 'in_progress' }, { status: 'todo' }, { status: 'completed' }];
     const todoCount = tasks.filter(t => t.status === 'todo').length;
     expect(todoCount).toBe(2);
   });
 
   it('应正确计算进行中任务数', () => {
-    const tasks = [
-      { status: 'todo' },
-      { status: 'in_progress' },
-      { status: 'in_progress' }
-    ];
+    const tasks = [{ status: 'todo' }, { status: 'in_progress' }, { status: 'in_progress' }];
     const inProgressCount = tasks.filter(t => t.status === 'in_progress').length;
     expect(inProgressCount).toBe(2);
   });
 
   it('应正确计算已完成任务数', () => {
-    const tasks = [
-      { status: 'completed' },
-      { status: 'completed' },
-      { status: 'todo' }
-    ];
+    const tasks = [{ status: 'completed' }, { status: 'completed' }, { status: 'todo' }];
     const completedCount = tasks.filter(t => t.status === 'completed').length;
     expect(completedCount).toBe(2);
   });

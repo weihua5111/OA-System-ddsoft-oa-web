@@ -3,11 +3,11 @@ import type { PageTabProps } from '../../types';
 import ChromeTabBg from './chrome-tab-bg.vue';
 import style from './index.module.css';
 
+defineProps<PageTabProps>();
+
 defineOptions({
   name: 'ChromeTab'
 });
-
-defineProps<PageTabProps>();
 
 type SlotFn = (props?: Record<string, unknown>) => any;
 

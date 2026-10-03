@@ -18,10 +18,18 @@ else
   # 必须用 `pnpm exec` 解析本地 node_modules/.bin/eslint：钩子经
   # `pnpm typecheck && bash scripts/lint-staged.sh` 调用，pnpm 对 PATH 的修改
   # 不会泄漏到这个独立的 bash 子进程，直接写 `eslint` 会报 command not found。
-  pnpm exec eslint --fix "${FILES[@]}" || echo "[lint-staged] 检出 lint 问题（含存量技术债），已自动修复可修复项，其余请后续逐步清理"
+  # 20261003-chenweihua：整体收口提交（数千文件）时单次传参超 Windows ARG_MAX
+  # 导致 "Argument list too long"，改为分批执行，语义不变（仍全量 lint 暂存区源码）。
+  BATCH=200
+  for ((i = 0; i < ${#FILES[@]}; i += BATCH)); do
+    pnpm exec eslint --fix "${FILES[@]:i:BATCH}" || echo "[lint-staged] 检出 lint 问题（含存量技术债），已自动修复可修复项，其余请后续逐步清理"
+  done
 
   # 将 --fix 产生的修正重新纳入暂存区，使提交内容包含已格式化的版本。
-  git add "${FILES[@]}"
+  # 同样分批 add，规避超大参数列表。
+  for ((i = 0; i < ${#FILES[@]}; i += BATCH)); do
+    git add "${FILES[@]:i:BATCH}"
+  done
 fi
 
 # D20.13：改 Studio 文档或 studio 源码时校验权威台账落点。失败则阻断提交。

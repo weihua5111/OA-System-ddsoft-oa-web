@@ -2,33 +2,33 @@
  * BI报表模块类型定义测试
  * @vitest-environment jsdom
  */
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type {
   ApiResult,
-  PageResult,
-  OverviewCard,
-  OverviewData,
-  ProjectStatusStats,
-  ProjectTrendData,
-  ProjectCategoryStats,
-  ProjectProgressStats,
-  TaskStatusStats,
-  TaskPriorityStats,
-  TaskTrendData,
-  TaskMemberStats,
-  TaskDistributionStats,
-  TeamEfficiencyStats,
-  TeamWorkloadStats,
-  ExportFormat,
-  ExportDataType,
-  ExportOptions,
+  BIDashboardData,
+  DateRangePreset,
   ExportColumn,
   ExportConfig,
-  DateRangePreset,
-  FilterOptions,
-  BIDashboardData,
-  StatisticsQuery,
+  ExportDataType,
+  ExportFormat,
+  ExportOptions,
   ExportQuery,
+  FilterOptions,
+  OverviewCard,
+  OverviewData,
+  PageResult,
+  ProjectCategoryStats,
+  ProjectProgressStats,
+  ProjectStatusStats,
+  ProjectTrendData,
+  StatisticsQuery,
+  TaskDistributionStats,
+  TaskMemberStats,
+  TaskPriorityStats,
+  TaskStatusStats,
+  TaskTrendData,
+  TeamEfficiencyStats,
+  TeamWorkloadStats
 } from '@/types/api/bi';
 
 describe('bi.ts 类型定义测试', () => {
@@ -37,7 +37,7 @@ describe('bi.ts 类型定义测试', () => {
       const result: ApiResult<{ count: number }> = {
         code: 200,
         msg: 'success',
-        data: { count: 100 },
+        data: { count: 100 }
       };
 
       expect(result.code).toBe(200);
@@ -48,7 +48,7 @@ describe('bi.ts 类型定义测试', () => {
       const result: ApiResult<null> = {
         code: 500,
         msg: 'Internal server error',
-        data: null,
+        data: null
       };
 
       expect(result.code).toBe(500);
@@ -59,7 +59,7 @@ describe('bi.ts 类型定义测试', () => {
       const result: ApiResult<string[]> = {
         code: 200,
         msg: 'success',
-        data: ['item1', 'item2', 'item3'],
+        data: ['item1', 'item2', 'item3']
       };
 
       expect(result.data).toHaveLength(3);
@@ -72,14 +72,14 @@ describe('bi.ts 类型定义测试', () => {
       const result: PageResult<{ id: number; name: string }> = {
         list: [
           { id: 1, name: '项目一' },
-          { id: 2, name: '项目二' },
+          { id: 2, name: '项目二' }
         ],
         pagination: {
           page: 1,
           pageSize: 10,
           total: 100,
-          totalPages: 10,
-        },
+          totalPages: 10
+        }
       };
 
       expect(result.list).toHaveLength(2);
@@ -93,8 +93,8 @@ describe('bi.ts 类型定义测试', () => {
           page: 1,
           pageSize: 10,
           total: 0,
-          totalPages: 0,
-        },
+          totalPages: 0
+        }
       };
 
       expect(result.list).toHaveLength(0);
@@ -110,7 +110,7 @@ describe('bi.ts 类型定义测试', () => {
         change: 10,
         changeType: 'up',
         icon: 'project',
-        color: '#1890ff',
+        color: '#1890ff'
       };
 
       expect(card.label).toBe('总项目数');
@@ -121,7 +121,7 @@ describe('bi.ts 类型定义测试', () => {
     it('应该支持字符串类型的值', () => {
       const card: OverviewCard = {
         label: '完成率',
-        value: '85%',
+        value: '85%'
       };
 
       expect(typeof card.value).toBe('string');
@@ -142,7 +142,7 @@ describe('bi.ts 类型定义测试', () => {
         completionRate: 0.7,
         teamEfficiency: 0.85,
         avgTaskDuration: 5.2,
-        onTimeRate: 0.9,
+        onTimeRate: 0.9
       };
 
       expect(data.totalProjects).toBe(100);
@@ -157,7 +157,7 @@ describe('bi.ts 类型定义测试', () => {
         statusName: '进行中',
         count: 30,
         percentage: 0.3,
-        color: '#1890ff',
+        color: '#1890ff'
       };
 
       expect(stats.status).toBe('active');
@@ -172,7 +172,7 @@ describe('bi.ts 类型定义测试', () => {
         total: 100,
         completed: 20,
         active: 70,
-        delayed: 10,
+        delayed: 10
       };
 
       expect(trend.date).toBe('2026-04-01');
@@ -187,7 +187,7 @@ describe('bi.ts 类型定义测试', () => {
         statusName: '已完成',
         count: 150,
         percentage: 0.5,
-        color: '#52c41a',
+        color: '#52c41a'
       };
 
       expect(stats.status).toBe('completed');
@@ -204,7 +204,7 @@ describe('bi.ts 类型定义测试', () => {
         totalTasks: 50,
         completedTasks: 40,
         overdueTasks: 2,
-        completionRate: 0.8,
+        completionRate: 0.8
       };
 
       expect(stats.userName).toBe('张三');
@@ -221,7 +221,7 @@ describe('bi.ts 类型定义测试', () => {
         efficiency: 0.92,
         completedTasks: 45,
         avgTaskDuration: 3.5,
-        onTimeRate: 0.95,
+        onTimeRate: 0.95
       };
 
       expect(stats.efficiency).toBe(0.92);
@@ -233,7 +233,7 @@ describe('bi.ts 类型定义测试', () => {
     it('应该支持所有导出格式', () => {
       const formats: ExportFormat[] = ['excel', 'pdf', 'csv'];
 
-      formats.forEach((format) => {
+      formats.forEach(format => {
         expect(['excel', 'pdf', 'csv']).toContain(format);
       });
     });
@@ -243,7 +243,7 @@ describe('bi.ts 类型定义测试', () => {
     it('应该支持所有导出数据类型', () => {
       const types: ExportDataType[] = ['overview', 'project', 'task', 'team', 'all'];
 
-      types.forEach((type) => {
+      types.forEach(type => {
         expect(['overview', 'project', 'task', 'team', 'all']).toContain(type);
       });
     });
@@ -257,7 +257,7 @@ describe('bi.ts 类型定义测试', () => {
         columns: ['name', 'status', 'progress'],
         includeCharts: true,
         dateRange: ['2026-01-01', '2026-04-01'],
-        fileName: '项目统计报表',
+        fileName: '项目统计报表'
       };
 
       expect(options.format).toBe('excel');
@@ -267,7 +267,7 @@ describe('bi.ts 类型定义测试', () => {
     it('应该支持可选的字段', () => {
       const options: ExportOptions = {
         format: 'pdf',
-        dataType: 'overview',
+        dataType: 'overview'
       };
 
       expect(options.columns).toBeUndefined();
@@ -279,7 +279,7 @@ describe('bi.ts 类型定义测试', () => {
     it('应该支持所有预设选项', () => {
       const presets: DateRangePreset[] = ['today', 'week', 'month', 'quarter', 'year', 'custom'];
 
-      presets.forEach((preset) => {
+      presets.forEach(preset => {
         expect(['today', 'week', 'month', 'quarter', 'year', 'custom']).toContain(preset);
       });
     });
@@ -300,32 +300,26 @@ describe('bi.ts 类型定义测试', () => {
           completionRate: 0.7,
           teamEfficiency: 0.85,
           avgTaskDuration: 5.2,
-          onTimeRate: 0.9,
+          onTimeRate: 0.9
         },
         projectStats: {
-          status: [
-            { status: 'active', statusName: '进行中', count: 30, percentage: 0.3 },
-          ],
-          trend: [
-            { date: '2026-04-01', total: 100, completed: 20, active: 70, delayed: 10 },
-          ],
+          status: [{ status: 'active', statusName: '进行中', count: 30, percentage: 0.3 }],
+          trend: [{ date: '2026-04-01', total: 100, completed: 20, active: 70, delayed: 10 }],
           category: [],
-          progress: [],
+          progress: []
         },
         taskStats: {
-          status: [
-            { status: 'completed', statusName: '已完成', count: 350, percentage: 0.7 },
-          ],
+          status: [{ status: 'completed', statusName: '已完成', count: 350, percentage: 0.7 }],
           priority: [],
           trend: [],
           member: [],
-          distribution: [],
+          distribution: []
         },
         teamStats: {
           efficiency: [],
-          workload: [],
+          workload: []
         },
-        lastUpdateTime: '2026-04-07 12:00:00',
+        lastUpdateTime: '2026-04-07 12:00:00'
       };
 
       expect(data.overview.totalProjects).toBe(100);
@@ -341,7 +335,7 @@ describe('bi.ts 类型定义测试', () => {
         endDate: '2026-04-01',
         projectIds: ['p1', 'p2', 'p3'],
         userIds: [1, 2, 3],
-        departmentIds: [10, 20],
+        departmentIds: [10, 20]
       };
 
       expect(query.projectIds).toHaveLength(3);
@@ -363,7 +357,7 @@ describe('bi.ts 类型定义测试', () => {
         endDate: '2026-04-01',
         format: 'excel',
         dataType: 'task',
-        columns: ['title', 'status', 'assignee'],
+        columns: ['title', 'status', 'assignee']
       };
 
       expect(query.format).toBe('excel');

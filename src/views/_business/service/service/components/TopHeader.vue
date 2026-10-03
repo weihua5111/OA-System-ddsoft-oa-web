@@ -4,28 +4,9 @@
  * @author chenweihua
  */
 import { computed, ref } from 'vue';
-import { NAvatar, NBadge, NButton, NCol, NDropdown, NGrid, NGi, NIcon, NInput, NRow, NSpace, NText } from 'naive-ui';
+import { NAvatar, NBadge, NButton, NCol, NDropdown, NGi, NGrid, NIcon, NInput, NRow, NSpace, NText } from 'naive-ui';
 import type { DropdownOption } from 'naive-ui';
-
-
 import type { HeadSettingItem } from '../types';
-
-defineOptions({
-  name: 'TopHeader'
-});
-
-interface Props {
-  headSetting?: HeadSettingItem[];
-  headTitle?: string;
-  headColor?: string;
-  headContent?: string;
-  headBackgroundStyle?: string;
-  showMessage?: boolean;
-  showTodo?: boolean;
-  showMine?: boolean;
-  messageCount?: number;
-  todoCount?: number;
-}
 
 const props = withDefaults(defineProps<Props>(), {
   headSetting: () => [],
@@ -48,10 +29,27 @@ const emit = defineEmits<{
   mineClick: [];
 }>();
 
+defineOptions({
+  name: 'TopHeader'
+});
+
+interface Props {
+  headSetting?: HeadSettingItem[];
+  headTitle?: string;
+  headColor?: string;
+  headContent?: string;
+  headBackgroundStyle?: string;
+  showMessage?: boolean;
+  showTodo?: boolean;
+  showMine?: boolean;
+  messageCount?: number;
+  todoCount?: number;
+}
+
 const searchKeyword = ref('');
 
 const monthList = Array.from({ length: 12 }, (_, i) => `${i + 1}月`);
-const currentMonth = ref(new Date().getMonth() + 1 + '月');
+const currentMonth = ref(`${new Date().getMonth() + 1}月`);
 
 const positionGroups = computed(() => {
   const groups: Record<string, HeadSettingItem[]> = {
@@ -64,7 +62,7 @@ const positionGroups = computed(() => {
     default: []
   };
 
-  props.headSetting.forEach((item) => {
+  props.headSetting.forEach(item => {
     if (item.position && groups[item.position]) {
       groups[item.position].push(item);
     } else {
@@ -119,8 +117,12 @@ function handleMineClick() {
               v-for="(item, index) in positionGroups.leftTop"
               :key="index"
               class="nav-item"
+              role="button"
+              tabindex="0"
               @click="handleAppClick(item)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <NAvatar v-if="item.icon" :size="16" :src="item.icon" />
               <NBadge v-if="item.num" :value="item.num" :max="99" />
               <span :style="{ color: item.color }">{{ item.title || item.appName }}</span>
@@ -134,8 +136,12 @@ function handleMineClick() {
               v-for="(item, index) in positionGroups.topCenter"
               :key="index"
               class="nav-item"
+              role="button"
+              tabindex="0"
               @click="handleAppClick(item)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <NAvatar v-if="item.icon" :size="16" :src="item.icon" />
               <NBadge v-if="item.num" :value="item.num" :max="99" />
               <span :style="{ color: item.color }">{{ item.title || item.appName }}</span>
@@ -149,8 +155,12 @@ function handleMineClick() {
               v-for="(item, index) in positionGroups.rightTop"
               :key="index"
               class="nav-item"
+              role="button"
+              tabindex="0"
               @click="handleAppClick(item)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <NAvatar v-if="item.icon" :size="16" :src="item.icon" />
               <NBadge v-if="item.num" :value="item.num" :max="99" />
               <span :style="{ color: item.color }">{{ item.title || item.appName }}</span>
@@ -179,21 +189,15 @@ function handleMineClick() {
                 background: item.btnColor || 'rgba(255,255,255,0.2)',
                 color: item.color || '#fff'
               }"
+              role="button"
+              tabindex="0"
               @click="handleAppClick(item)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <NAvatar
-                v-if="item.icon"
-                :size="42"
-                :src="item.icon"
-                :style="{ borderRadius: '8px' }"
-              />
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <NAvatar v-if="item.icon" :size="42" :src="item.icon" :style="{ borderRadius: '8px' }" />
               <NBadge v-if="item.num" :value="item.num" :max="99">
-                <NAvatar
-                  v-if="item.webIcon"
-                  :size="42"
-                  :src="`/api${item.webIcon}`"
-                  :style="{ borderRadius: '8px' }"
-                />
+                <NAvatar v-if="item.webIcon" :size="42" :src="`/api${item.webIcon}`" :style="{ borderRadius: '8px' }" />
               </NBadge>
               <div class="button-label">{{ item.title || item.appName }}</div>
             </div>
@@ -204,12 +208,7 @@ function handleMineClick() {
           <div class="right-section">
             <!-- 搜索框 -->
             <div class="search-box">
-              <NInput
-                v-model:value="searchKeyword"
-                placeholder=""
-                class="search-input"
-                @keyup.enter="handleSearch"
-              >
+              <NInput v-model:value="searchKeyword" placeholder="" class="search-input" @keyup.enter="handleSearch">
                 <template #suffix>
                   <NIcon class="search-icon" aria-hidden="true">
                     <icon-material-symbols-search />
@@ -222,8 +221,8 @@ function handleMineClick() {
             <div class="month-selector">
               <NDropdown
                 :options="monthList.map(m => ({ label: m, key: m }))"
-                @select="handleMonthSelect"
                 trigger="click"
+                @select="handleMonthSelect"
               >
                 <NText class="month-text">
                   {{ currentMonth }}
@@ -236,7 +235,15 @@ function handleMineClick() {
 
             <!-- 统计区域 -->
             <div class="stats-section">
-              <div v-if="showTodo" class="stat-item" @click="handleTodoClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              <div
+                v-if="showTodo"
+                class="stat-item"
+                role="button"
+                tabindex="0"
+                @click="handleTodoClick"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <div class="stat-icon">
                   <NAvatar :size="32">
                     <template #icon>
@@ -250,7 +257,15 @@ function handleMineClick() {
                 </div>
               </div>
 
-              <div v-if="showMessage" class="stat-item" @click="handleMessageClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              <div
+                v-if="showMessage"
+                class="stat-item"
+                role="button"
+                tabindex="0"
+                @click="handleMessageClick"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <div class="stat-icon">
                   <NBadge :value="messageCount" :max="99">
                     <NAvatar :size="32">
@@ -266,7 +281,15 @@ function handleMineClick() {
                 </div>
               </div>
 
-              <div v-if="showMine" class="stat-item" @click="handleMineClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              <div
+                v-if="showMine"
+                class="stat-item"
+                role="button"
+                tabindex="0"
+                @click="handleMineClick"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <div class="stat-icon">
                   <NAvatar :size="32">
                     <template #icon>
@@ -293,8 +316,12 @@ function handleMineClick() {
               v-for="(item, index) in positionGroups.leftBottom"
               :key="index"
               class="nav-item"
+              role="button"
+              tabindex="0"
               @click="handleAppClick(item)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <NAvatar v-if="item.icon" :size="16" :src="item.icon" />
               <span :style="{ color: item.color }">{{ item.title || item.appName }}</span>
             </div>
@@ -307,8 +334,12 @@ function handleMineClick() {
               v-for="(item, index) in positionGroups.bottomCenter"
               :key="index"
               class="nav-item"
+              role="button"
+              tabindex="0"
               @click="handleAppClick(item)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <NAvatar v-if="item.icon" :size="16" :src="item.icon" />
               <span :style="{ color: item.color }">{{ item.title || item.appName }}</span>
             </div>
@@ -321,8 +352,12 @@ function handleMineClick() {
               v-for="(item, index) in positionGroups.rightBottom"
               :key="index"
               class="nav-item"
+              role="button"
+              tabindex="0"
               @click="handleAppClick(item)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <NAvatar v-if="item.icon" :size="16" :src="item.icon" />
               <span :style="{ color: item.color }">{{ item.title || item.appName }}</span>
             </div>
@@ -428,7 +463,9 @@ function handleMineClick() {
   padding: 12px 20px;
   border-radius: 12px;
   cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
   min-width: 100px;
 
   &:hover {

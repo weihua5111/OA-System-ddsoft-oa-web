@@ -5,8 +5,18 @@
  * 设计目标：让"消息通知"页 + FlowTodoTab / CarbonCopyTab / SystemMessageTab
  * 都用同一个列表 UI（操作栏 + 列表 + 空态 + 分页），避免每个 tab 重复写。
  */
-import { $t } from '@/locales';
 import type { SysMessage } from '@/service/api/notification';
+import { $t } from '@/locales';
+
+const props = withDefaults(defineProps<Props>(), {
+  pageSizes: () => [10, 20, 50, 100],
+  emptyText: '',
+  checkedMessages: () => [],
+  isAllSelected: false,
+  isIndeterminate: false
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'MessageListPanel' });
 
@@ -24,14 +34,6 @@ interface Props {
   isIndeterminate?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  pageSizes: () => [10, 20, 50, 100],
-  emptyText: '',
-  checkedMessages: () => [],
-  isAllSelected: false,
-  isIndeterminate: false
-});
-
 interface Emits {
   (e: 'update:page', page: number): void;
   (e: 'update:pageSize', size: number): void;
@@ -45,8 +47,6 @@ interface Emits {
   (e: 'markOne', message: SysMessage): void;
   (e: 'refresh'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 function getAvatarUrl(message: SysMessage): string {
   if (message.userPhoto) return message.userPhoto;
@@ -90,37 +90,20 @@ function getEventTagType(functionName: string): 'default' | 'primary' | 'info' |
     <!-- 操作栏 -->
     <div class="action-bar">
       <div class="action-left">
-        <NCheckbox
-          :checked="isAllSelected"
-          :indeterminate="isIndeterminate"
-          @update:checked="emit('selectAll')"
-        />
-        <NButton
-          text
-          :disabled="checkedMessages.length === 0"
-          @click="emit('markSelectedRead')"
-        >
+        <NCheckbox :checked="isAllSelected" :indeterminate="isIndeterminate" @update:checked="emit('selectAll')" />
+        <NButton text :disabled="checkedMessages.length === 0" @click="emit('markSelectedRead')">
           <template #icon>
             <SvgIcon icon="mdi:email-check-outline" />
           </template>
           {{ $t('page.notification.markAsRead') }}
         </NButton>
-        <NButton
-          text
-          :disabled="totalCount === 0"
-          @click="emit('markAllRead')"
-        >
+        <NButton text :disabled="totalCount === 0" @click="emit('markAllRead')">
           <template #icon>
             <SvgIcon icon="mdi:email-open-outline" />
           </template>
           {{ $t('page.notification.markAllRead') }}
         </NButton>
-        <NButton
-          text
-          type="error"
-          :disabled="checkedMessages.length === 0"
-          @click="emit('deleteSelected')"
-        >
+        <NButton text type="error" :disabled="checkedMessages.length === 0" @click="emit('deleteSelected')">
           <template #icon>
             <SvgIcon icon="mdi:delete-outline" />
           </template>
@@ -140,21 +123,17 @@ function getEventTagType(functionName: string): 'default' | 'primary' | 'info' |
           :key="message.id"
           class="message-item"
           :class="{ unread: message.readFlag === '0' }"
+          role="button"
+          tabindex="0"
           @click="emit('viewDetails', message)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="message-checkbox" @click.stop>
-            <NCheckbox
-              :checked="isChecked(message)"
-              @update:checked="emit('check', message)"
-            />
+            <NCheckbox :checked="isChecked(message)" @update:checked="emit('check', message)" />
           </div>
           <div class="message-avatar">
-            <NAvatar
-              v-if="getAvatarUrl(message)"
-              :src="getAvatarUrl(message)"
-              :size="40"
-              round
-            />
+            <NAvatar v-if="getAvatarUrl(message)" :src="getAvatarUrl(message)" :size="40" round />
             <div v-else class="avatar-placeholder" :title="message.userName || '系统通知'">
               <span class="avatar-placeholder-text">{{ getAvatarFallbackText(message) }}</span>
             </div>
@@ -164,11 +143,7 @@ function getEventTagType(functionName: string): 'default' | 'primary' | 'info' |
             <div class="message-header">
               <span class="username" :class="{ bold: message.readFlag === '0' }">{{ message.userName }}</span>
               <NTag v-if="message.moduleName" size="small" type="info">{{ message.moduleName }}</NTag>
-              <NTag
-                v-if="message.functionName"
-                size="small"
-                :type="getEventTagType(message.functionName)"
-              >
+              <NTag v-if="message.functionName" size="small" :type="getEventTagType(message.functionName)">
                 {{ message.functionName }}
               </NTag>
               <span class="message-date">{{ formatDate(message.createDate) }}</span>
@@ -185,8 +160,9 @@ function getEventTagType(functionName: string): 'default' | 'primary' | 'info' |
                   circle
                   size="small"
                   :disabled="message.readFlag === '1'"
+                  :aria-label="$t('common.ariaLabel.confirm')"
                   @click="emit('markOne', message)"
-                 :aria-label="$t('common.ariaLabel.confirm')">
+                >
                   <template #icon>
                     <SvgIcon icon="mdi:email-check-outline" />
                   </template>
@@ -196,7 +172,14 @@ function getEventTagType(functionName: string): 'default' | 'primary' | 'info' |
             </NTooltip>
             <NTooltip>
               <template #trigger>
-                <NButton quaternary circle size="small" type="error" @click="emit('deleteOne', message)" :aria-label="$t('common.ariaLabel.delete')">
+                <NButton
+                  quaternary
+                  circle
+                  size="small"
+                  type="error"
+                  :aria-label="$t('common.ariaLabel.delete')"
+                  @click="emit('deleteOne', message)"
+                >
                   <template #icon>
                     <SvgIcon icon="mdi:delete-outline" />
                   </template>

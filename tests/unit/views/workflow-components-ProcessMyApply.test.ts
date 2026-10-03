@@ -4,11 +4,11 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
   fetchMyApplyList: vi.fn(),
-  fetchCancelApply: vi.fn(),
+  fetchCancelApply: vi.fn()
 }));
 
 describe('ProcessMyApply - 数据加载测试', () => {
@@ -19,7 +19,7 @@ describe('ProcessMyApply - 数据加载测试', () => {
   it('应正确加载我的申请列表', async () => {
     const { fetchMyApplyList } = await import('@/service/api/workflow');
     (fetchMyApplyList as ReturnType<typeof vi.fn>).mockResolvedValue([
-      { id: '1', title: '请假申请', status: 'pending', createTime: '2024-01-15' },
+      { id: '1', title: '请假申请', status: 'pending', createTime: '2024-01-15' }
     ]);
 
     const result = await fetchMyApplyList('');
@@ -33,7 +33,7 @@ describe('ProcessMyApply - 状态显示测试', () => {
       pending: { label: '审批中', color: 'warning' },
       approved: { label: '已通过', color: 'success' },
       rejected: { label: '已拒绝', color: 'danger' },
-      cancelled: { label: '已撤回', color: 'info' },
+      cancelled: { label: '已撤回', color: 'info' }
     };
     expect(statusMap.pending.label).toBe('审批中');
   });

@@ -6,7 +6,11 @@
 /**
  * 计算结果
  */
-export function calculateResult(_valueJson: Record<string, unknown>, _calFormula: string, _precision?: number | string): string {
+export function calculateResult(
+  _valueJson: Record<string, unknown>,
+  _calFormula: string,
+  _precision?: number | string
+): string {
   let result = '';
 
   if (_calFormula.includes('DAY(')) {
@@ -36,7 +40,12 @@ export function calculateResult(_valueJson: Record<string, unknown>, _calFormula
   return result;
 }
 
-function funDay(_splitStr: string, _valueJson: Record<string, unknown>, _calFormula: string, _precision?: number | string): string {
+function funDay(
+  _splitStr: string,
+  _valueJson: Record<string, unknown>,
+  _calFormula: string,
+  _precision?: number | string
+): string {
   const timeDayArr: number[] = [];
   const _calFormulaArr = _calFormula.split(_splitStr);
 
@@ -56,10 +65,8 @@ function funDay(_splitStr: string, _valueJson: Record<string, unknown>, _calForm
                   childCal.push(String((_value as unknown[])[d]));
                 }
               }
-            } else {
-              if (isDate(_value as string)) {
-                childCal.push(String(_value));
-              }
+            } else if (isDate(_value as string)) {
+              childCal.push(String(_value));
             }
           }
         }
@@ -67,8 +74,8 @@ function funDay(_splitStr: string, _valueJson: Record<string, unknown>, _calForm
 
       let timeDay = 0;
       if (childCal.length > 1) {
-        const endTime = (new Date(childCal[1]).getTime() / 1000) - (new Date(childCal[0]).getTime() / 1000);
-        timeDay = parseInt(String(endTime / 60 / 60 / 24));
+        const endTime = new Date(childCal[1]).getTime() / 1000 - new Date(childCal[0]).getTime() / 1000;
+        timeDay = Number.parseInt(String(endTime / 60 / 60 / 24));
       }
       timeDayArr.push(timeDay);
     }
@@ -77,7 +84,12 @@ function funDay(_splitStr: string, _valueJson: Record<string, unknown>, _calForm
   return appendZero(timeDayArr, _precision);
 }
 
-function funHour(_splitStr: string, _valueJson: Record<string, unknown>, _calFormula: string, _precision?: number | string): string {
+function funHour(
+  _splitStr: string,
+  _valueJson: Record<string, unknown>,
+  _calFormula: string,
+  _precision?: number | string
+): string {
   const timeHourArr: number[] = [];
   const _calFormulaArr = _calFormula.split(_splitStr);
 
@@ -97,10 +109,8 @@ function funHour(_splitStr: string, _valueJson: Record<string, unknown>, _calFor
                   childCal.push(String((_value as unknown[])[d]));
                 }
               }
-            } else {
-              if (isDate(_value as string)) {
-                childCal.push(String(_value));
-              }
+            } else if (isDate(_value as string)) {
+              childCal.push(String(_value));
             }
           }
         }
@@ -120,7 +130,12 @@ function funHour(_splitStr: string, _valueJson: Record<string, unknown>, _calFor
   return appendZero(timeHourArr, _precision);
 }
 
-function funDate(_splitStr: string, _valueJson: Record<string, unknown>, _calFormula: string, _precision?: number | string): string {
+function funDate(
+  _splitStr: string,
+  _valueJson: Record<string, unknown>,
+  _calFormula: string,
+  _precision?: number | string
+): string {
   const timeDateArr: string[] = [];
   const _calFormulaArr = _calFormula.split(_splitStr);
 
@@ -140,10 +155,8 @@ function funDate(_splitStr: string, _valueJson: Record<string, unknown>, _calFor
                   childCal.push(String((_value as unknown[])[d]));
                 }
               }
-            } else {
-              if (isDate(_value as string)) {
-                childCal.push(String(_value));
-              }
+            } else if (isDate(_value as string)) {
+              childCal.push(String(_value));
             }
           }
         }
@@ -151,18 +164,18 @@ function funDate(_splitStr: string, _valueJson: Record<string, unknown>, _calFor
 
       let timeDate = '';
       if (childCal.length > 1) {
-        let endTime = (new Date(childCal[1]).getTime() / 1000) - (new Date(childCal[0]).getTime() / 1000);
-        const timeDay = parseInt(String(endTime / 60 / 60 / 24));
-        endTime = endTime - timeDay * 60 * 60 * 24;
-        const timeHour = parseInt(String(endTime / 60 / 60));
-        endTime = endTime - timeHour * 60 * 60;
-        const timeMinutes = parseInt(String(endTime / 60));
-        endTime = endTime - timeMinutes * 60;
+        let endTime = new Date(childCal[1]).getTime() / 1000 - new Date(childCal[0]).getTime() / 1000;
+        const timeDay = Number.parseInt(String(endTime / 60 / 60 / 24));
+        endTime -= timeDay * 60 * 60 * 24;
+        const timeHour = Number.parseInt(String(endTime / 60 / 60));
+        endTime -= timeHour * 60 * 60;
+        const timeMinutes = Number.parseInt(String(endTime / 60));
+        endTime -= timeMinutes * 60;
 
         timeDate = timeDay > 0 ? `${timeDay}天` : '';
-        timeDate = timeDate + ((timeHour > 0 || timeMinutes > 0 || endTime > 0) ? `${timeHour}小时` : '');
-        timeDate = timeDate + ((timeMinutes > 0 || endTime > 0) ? `${timeMinutes}分` : '');
-        timeDate = timeDate + (endTime > 0 ? `${endTime}秒` : '');
+        timeDate += timeHour > 0 || timeMinutes > 0 || endTime > 0 ? `${timeHour}小时` : '';
+        timeDate += timeMinutes > 0 || endTime > 0 ? `${timeMinutes}分` : '';
+        timeDate += endTime > 0 ? `${endTime}秒` : '';
       }
       timeDateArr.push(timeDate);
     }
@@ -171,7 +184,12 @@ function funDate(_splitStr: string, _valueJson: Record<string, unknown>, _calFor
   return timeDateArr.join(',');
 }
 
-function funMax(_splitStr: string, _valueJson: Record<string, unknown>, _calFormula: string, _precision?: number | string): string {
+function funMax(
+  _splitStr: string,
+  _valueJson: Record<string, unknown>,
+  _calFormula: string,
+  _precision?: number | string
+): string {
   const maxNumArr: number[] = [];
   const _calFormulaArr = _calFormula.split(_splitStr);
 
@@ -200,7 +218,7 @@ function funMax(_splitStr: string, _valueJson: Record<string, unknown>, _calForm
           if (isNumber(curNum)) {
             if (maxNum === null) {
               maxNum = curNum;
-            } else if (parseFloat(String(maxNum)) < parseFloat(String(curNum))) {
+            } else if (Number.parseFloat(String(maxNum)) < Number.parseFloat(String(curNum))) {
               maxNum = curNum;
             }
           }
@@ -215,7 +233,12 @@ function funMax(_splitStr: string, _valueJson: Record<string, unknown>, _calForm
   return appendZero(maxNumArr, _precision);
 }
 
-function funMin(_splitStr: string, _valueJson: Record<string, unknown>, _calFormula: string, _precision?: number | string): string {
+function funMin(
+  _splitStr: string,
+  _valueJson: Record<string, unknown>,
+  _calFormula: string,
+  _precision?: number | string
+): string {
   const minNumArr: number[] = [];
   const _calFormulaArr = _calFormula.split(_splitStr);
 
@@ -244,7 +267,7 @@ function funMin(_splitStr: string, _valueJson: Record<string, unknown>, _calForm
           if (isNumber(curNum)) {
             if (minNum === null) {
               minNum = curNum;
-            } else if (parseFloat(String(minNum)) > parseFloat(String(curNum))) {
+            } else if (Number.parseFloat(String(minNum)) > Number.parseFloat(String(curNum))) {
               minNum = curNum;
             }
           }
@@ -259,7 +282,12 @@ function funMin(_splitStr: string, _valueJson: Record<string, unknown>, _calForm
   return appendZero(minNumArr, _precision);
 }
 
-function funAbs(_splitStr: string, _valueJson: Record<string, unknown>, _calFormula: string, _precision?: number | string): string {
+function funAbs(
+  _splitStr: string,
+  _valueJson: Record<string, unknown>,
+  _calFormula: string,
+  _precision?: number | string
+): string {
   const absNumArr: string[] = [];
   const _calFormulaArr = _calFormula.split(_splitStr);
 
@@ -283,7 +311,7 @@ function funAbs(_splitStr: string, _valueJson: Record<string, unknown>, _calForm
       for (const curNum of childCal) {
         if (isNumber(curNum)) {
           let val = String(curNum);
-          if (parseInt(val) < 0) {
+          if (Number.parseInt(val) < 0) {
             val = val.replace('-', '');
           }
           absNumArr.push(val);
@@ -295,7 +323,12 @@ function funAbs(_splitStr: string, _valueJson: Record<string, unknown>, _calForm
   return appendZero(absNumArr.map(Number), _precision);
 }
 
-function funAvg(_splitStr: string, _valueJson: Record<string, unknown>, _calFormula: string, _precision?: number | string): string {
+function funAvg(
+  _splitStr: string,
+  _valueJson: Record<string, unknown>,
+  _calFormula: string,
+  _precision?: number | string
+): string {
   const avgNumArr: number[] = [];
   const _calFormulaArr = _calFormula.split(_splitStr);
 
@@ -319,7 +352,7 @@ function funAvg(_splitStr: string, _valueJson: Record<string, unknown>, _calForm
       let totalNum = 0;
       for (const curNum of childCal) {
         if (isNumber(curNum)) {
-          totalNum = parseFloat(String(totalNum)) + parseFloat(String(curNum));
+          totalNum = Number.parseFloat(String(totalNum)) + Number.parseFloat(String(curNum));
         }
       }
       avgNumArr.push(childCal.length === 0 ? 0 : totalNum / childCal.length);
@@ -329,7 +362,12 @@ function funAvg(_splitStr: string, _valueJson: Record<string, unknown>, _calForm
   return appendZero(avgNumArr, _precision);
 }
 
-function funSum(_splitStr: string, _valueJson: Record<string, unknown>, _calFormula: string, _precision?: number | string): string {
+function funSum(
+  _splitStr: string,
+  _valueJson: Record<string, unknown>,
+  _calFormula: string,
+  _precision?: number | string
+): string {
   const sumNumArr: number[] = [];
   const _calFormulaArr = _calFormula.split(_splitStr);
 
@@ -356,7 +394,7 @@ function funSum(_splitStr: string, _valueJson: Record<string, unknown>, _calForm
           if (totalNum === 0) {
             totalNum = curNum;
           } else {
-            totalNum = parseFloat(String(totalNum)) + parseFloat(String(curNum));
+            totalNum = Number.parseFloat(String(totalNum)) + Number.parseFloat(String(curNum));
           }
         }
       }
@@ -367,7 +405,12 @@ function funSum(_splitStr: string, _valueJson: Record<string, unknown>, _calForm
   return appendZero(sumNumArr, _precision);
 }
 
-function funDiff(_splitStr: string, _valueJson: Record<string, unknown>, _calFormula: string, _precision?: number | string): string {
+function funDiff(
+  _splitStr: string,
+  _valueJson: Record<string, unknown>,
+  _calFormula: string,
+  _precision?: number | string
+): string {
   const diffNumArr: number[] = [];
   const _calFormulaArr = _calFormula.split(_splitStr);
 
@@ -394,7 +437,7 @@ function funDiff(_splitStr: string, _valueJson: Record<string, unknown>, _calFor
           if (totalNum === 0) {
             totalNum = curNum;
           } else {
-            totalNum = parseFloat(String(totalNum)) - parseFloat(String(curNum));
+            totalNum = Number.parseFloat(String(totalNum)) - Number.parseFloat(String(curNum));
           }
         }
       }
@@ -405,7 +448,12 @@ function funDiff(_splitStr: string, _valueJson: Record<string, unknown>, _calFor
   return appendZero(diffNumArr, _precision);
 }
 
-function funRmb(_splitStr: string, _valueJson: Record<string, unknown>, _calFormula: string, _precision?: number | string): string {
+function funRmb(
+  _splitStr: string,
+  _valueJson: Record<string, unknown>,
+  _calFormula: string,
+  _precision?: number | string
+): string {
   const rmbNumArr: string[] = [];
   const _calFormulaArr = _calFormula.split(_splitStr);
 
@@ -511,16 +559,19 @@ function appendZero(dataArr: number[], _precision?: number | string): string {
 function numToText(n: number): string {
   const fraction = ['角', '分'];
   const digit = ['零', '壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖'];
-  const unit = [['元', '万', '亿'], ['', '拾', '佰', '仟']];
+  const unit = [
+    ['元', '万', '亿'],
+    ['', '拾', '佰', '仟']
+  ];
   const head = n < 0 ? '欠' : '';
   n = Math.abs(n);
   let s = '';
 
   for (let i = 0; i < fraction.length; i++) {
-    s += digit[Math.floor(n * 10 * Math.pow(10, i)) % 10] + fraction[i];
+    s += digit[Math.floor(n * 10 * 10 ** i) % 10] + fraction[i];
   }
 
-  s = s || '整';
+  s ||= '整';
   n = Math.floor(n);
 
   for (let i = 0; i < unit[0].length && n > 0; i++) {
@@ -532,10 +583,12 @@ function numToText(n: number): string {
     s = p.replace(/(零.)*零$/, '').replace(/^$/, '零') + unit[0][i] + s;
   }
 
-  let result = head + s
-    .replace(/(零.)*零元/, '元')
-    .replace(/(零.)+/g, '零')
-    .replace(/^整$/, '零元整');
+  let result =
+    head +
+    s
+      .replace(/(零.)*零元/, '元')
+      .replace(/(零.)+/g, '零')
+      .replace(/^整$/, '零元整');
 
   if (result.lastIndexOf('零') === result.length - 1) {
     result = result.substring(0, result.length - 1);

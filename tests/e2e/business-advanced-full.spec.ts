@@ -2,104 +2,153 @@
  * 业务高级功能 E2E 测试
  * @description 测试业务组合、专题系统、专题、会话、问答、问卷、轮播、模块和学院功能
  */
-import { test, expect, Page } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS } from './utils/test-helpers';
-import { waitForLoadingSpinner, waitForModalOpen, waitForModalClose, waitForNotification } from './utils/wait-helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
+import { waitForLoadingSpinner, waitForModalClose, waitForModalOpen, waitForNotification } from './utils/wait-helpers';
 
 /** 页面对象：业务组合 */
 class PortfolioPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/business/portfolio'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/business/portfolio');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：业务专题 */
 class BusinessSpecialPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/business/special'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/business/special');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：专题系统 */
 class SpecialsystemPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/specialsystem'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/specialsystem');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：工作记录 */
 class WorkrecordPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/workrecord'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/workrecord');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：会话 */
 class SessionPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/session'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/session');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：问答 */
 class QuestionPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/question'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/question');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：问卷 */
 class QuestionnairePage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/questionnaire'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/questionnaire');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：轮播管理 */
 class CarouselPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/carousel'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/carousel');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：轮播列表 */
 class CarouselListPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/carousel/list'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/carousel/list');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：编辑轮播 */
 class CarouselEditPage {
   constructor(private page: Page) {}
-  async goto(id = '1') { await this.page.goto(`/carousel/edit/${id}`); await waitForLoadingSpinner(this.page); }
+  async goto(id = '1') {
+    await this.page.goto(`/carousel/edit/${id}`);
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：模块管理 */
 class ModulePage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/module'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/module');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：学院模块 */
 class ModuleCollegePage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/module/college'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/module/college');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：百科模块 */
 class ModuleEncyclopediaPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/module/encyclopedia'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/module/encyclopedia');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：问答模块 */
 class ModuleQaPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/module/qa'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/module/qa');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：学院 */
 class CollegePage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/college'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/college');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：回答 */
 class AnswerPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/answer'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/answer');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 test.describe('业务高级功能测试', () => {
@@ -120,7 +169,11 @@ test.describe('业务高级功能测试', () => {
       await page.goto('/business/portfolio');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"], [class*="card"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
@@ -153,7 +206,11 @@ test.describe('业务高级功能测试', () => {
       await page.goto('/business/special');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"], [class*="card"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
@@ -181,7 +238,11 @@ test.describe('业务高级功能测试', () => {
       await page.goto('/specialsystem');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"], [class*="card"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
@@ -209,7 +270,11 @@ test.describe('业务高级功能测试', () => {
       await page.goto('/workrecord');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"], [class*="record"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
@@ -238,7 +303,11 @@ test.describe('业务高级功能测试', () => {
       await page.goto('/session');
       await waitForLoadingSpinner(page);
       const listSelector = '[class*="session"], [class*="chat-list"], .n-card';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
@@ -267,14 +336,20 @@ test.describe('业务高级功能测试', () => {
       await page.goto('/question');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"], [class*="question-list"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
     test('边界条件测试 - 提问功能', async ({ page }) => {
       await page.goto('/question');
       await waitForLoadingSpinner(page);
-      const askBtn = page.locator('button:has-text("提问"), button:has-text("发布问题"), button:has-text("提问")').first();
+      const askBtn = page
+        .locator('button:has-text("提问"), button:has-text("发布问题"), button:has-text("提问")')
+        .first();
       if (await askBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await askBtn.click();
         await waitForModalOpen(page);
@@ -296,14 +371,20 @@ test.describe('业务高级功能测试', () => {
       await page.goto('/questionnaire');
       await waitForLoadingSpinner(page);
       const tableSelector = '.n-data-table, [class*="data-table"]';
-      const isTableVisible = await page.locator(tableSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isTableVisible = await page
+        .locator(tableSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isTableVisible).toBeTruthy();
     });
 
     test('边界条件测试 - 创建问卷功能', async ({ page }) => {
       await page.goto('/questionnaire');
       await waitForLoadingSpinner(page);
-      const createBtn = page.locator('button:has-text("创建"), button:has-text("新建问卷"), button:has-text("新增")').first();
+      const createBtn = page
+        .locator('button:has-text("创建"), button:has-text("新建问卷"), button:has-text("新增")')
+        .first();
       if (await createBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await createBtn.click();
         await waitForModalOpen(page);
@@ -325,7 +406,11 @@ test.describe('业务高级功能测试', () => {
       await page.goto('/carousel');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"], [class*="carousel-list"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
@@ -354,7 +439,11 @@ test.describe('业务高级功能测试', () => {
       await page.goto('/carousel/list');
       await waitForLoadingSpinner(page);
       const tableSelector = '.n-data-table, [class*="data-table"]';
-      const isTableVisible = await page.locator(tableSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isTableVisible = await page
+        .locator(tableSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isTableVisible).toBeTruthy();
     });
 
@@ -382,7 +471,11 @@ test.describe('业务高级功能测试', () => {
       await page.goto('/carousel/edit/1');
       await waitForLoadingSpinner(page);
       const formSelector = '.n-form, form, [class*="form"]';
-      const isFormVisible = await page.locator(formSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isFormVisible = await page
+        .locator(formSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isFormVisible).toBeTruthy();
     });
 
@@ -410,7 +503,11 @@ test.describe('业务高级功能测试', () => {
       await page.goto('/module');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"], [class*="card"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
@@ -439,7 +536,11 @@ test.describe('业务高级功能测试', () => {
       await page.goto('/module/college');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"], [class*="card"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
@@ -472,7 +573,11 @@ test.describe('业务高级功能测试', () => {
       await page.goto('/module/encyclopedia');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"], [class*="card"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
@@ -501,14 +606,20 @@ test.describe('业务高级功能测试', () => {
       await page.goto('/module/qa');
       await waitForLoadingSpinner(page);
       const tableSelector = '.n-data-table, [class*="data-table"]';
-      const isTableVisible = await page.locator(tableSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isTableVisible = await page
+        .locator(tableSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isTableVisible).toBeTruthy();
     });
 
     test('边界条件测试 - 问答搜索功能', async ({ page }) => {
       await page.goto('/module/qa');
       await waitForLoadingSpinner(page);
-      const searchInput = page.locator('input[placeholder*="搜索"], input[placeholder*="问答"], .n-input input').first();
+      const searchInput = page
+        .locator('input[placeholder*="搜索"], input[placeholder*="问答"], .n-input input')
+        .first();
       if (await searchInput.isVisible({ timeout: 3000 }).catch(() => false)) {
         await searchInput.fill('测试');
         await page.waitForTimeout(800);
@@ -530,14 +641,20 @@ test.describe('业务高级功能测试', () => {
       await page.goto('/college');
       await waitForLoadingSpinner(page);
       const listSelector = '[class*="course"], [class*="card"], .n-card';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
     test('边界条件测试 - 学院学习功能', async ({ page }) => {
       await page.goto('/college');
       await waitForLoadingSpinner(page);
-      const learnBtn = page.locator('button:has-text("学习"), button:has-text("开始学习"), button:has-text("查看")').first();
+      const learnBtn = page
+        .locator('button:has-text("学习"), button:has-text("开始学习"), button:has-text("查看")')
+        .first();
       if (await learnBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await learnBtn.click();
         await page.waitForTimeout(800);
@@ -558,7 +675,11 @@ test.describe('业务高级功能测试', () => {
       await page.goto('/answer');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"], [class*="answer-list"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 

@@ -1,267 +1,27 @@
-<template>
-  <div class="course-content">
-    <!-- 面包屑导航 -->
-    <div class="breadcrumb">
-      <n-breadcrumb>
-        <n-breadcrumb-item>
-          <router-link to="/college">培训学院</router-link>
-        </n-breadcrumb-item>
-        <n-breadcrumb-item>{{ courseInfo.courseName || '课程详情' }}</n-breadcrumb-item>
-      </n-breadcrumb>
-    </div>
-
-    <!-- 主内容区域 -->
-    <div class="content-wrapper">
-      <!-- 左侧：章节列表 -->
-      <div class="sidebar" :class="{ collapsed: !showSidebar }">
-        <div class="sidebar-header">
-          <h3>课程目录</h3>
-          <n-button text @click="showSidebar = !showSidebar">
-            <n-icon aria-hidden="true">
-              <chevron-back-icon v-if="showSidebar" />
-              <chevron-forward-icon v-else />
-            </n-icon>
-          </n-button>
-        </div>
-        <div class="chapter-list" v-if="showSidebar">
-          <div v-loading="chapterLoading">
-            <div v-if="chapterList.length === 0" class="empty-chapters">
-              <n-empty description="暂无章节" size="small" />
-            </div>
-            <n-collapse v-else @update:expanded-names="handleChapterExpand">
-              <n-collapse-item
-                v-for="chapter in chapterList"
-                :key="chapter.id"
-                :title="chapter.chapterName"
-                :name="chapter.id"
-              >
-                <template #header>
-                  <div class="chapter-header">
-                    <span class="chapter-name">{{ chapter.chapterName }}</span>
-                    <n-tag v-if="chapter.isCompleted" type="success" size="small">已完成</n-tag>
-                  </div>
-                </template>
-                <div class="chapter-duration">
-                  <n-icon aria-hidden="true"><time-icon /></n-icon>
-                  {{ chapter.duration || 0 }}分钟
-                </div>
-                <div
-                  v-for="section in chapter.sections || []"
-                  :key="section.id"
-                  :class="['section-item', { active: currentSectionId === section.id }]"
-                  @click="playSection(section)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                  <div class="section-info">
-                    <n-icon size="14" aria-hidden="true">
-                      <play-icon v-if="currentSectionId !== section.id" />
-                      <pause-icon v-else />
-                    </n-icon>
-                    <span class="section-name">{{ section.sectionName }}</span>
-                  </div>
-                  <div class="section-meta">
-                    <span>{{ section.duration || 0 }}'</span>
-                    <n-icon v-if="section.isCompleted" size="14" color="#52c41a" aria-hidden="true">
-                      <checkmark-circle-icon />
-                    </n-icon>
-                  </div>
-                </div>
-              </n-collapse-item>
-            </n-collapse>
-          </div>
-        </div>
-      </div>
-
-      <!-- 右侧：视频和内容 -->
-      <div class="main-content">
-        <!-- 视频播放器区域 -->
-        <div class="video-section">
-          <div class="video-player">
-            <div class="player-placeholder" v-if="!currentSectionId">
-              <n-icon size="64" color="#ccc" aria-hidden="true"><play-circle-icon /></n-icon>
-              <p>选择一个章节开始学习</p>
-            </div>
-            <video
-              v-else
-              ref="videoRef"
-              class="video-element"
-              controls
-              :src="currentVideoUrl"
-              @timeupdate="handleTimeUpdate"
-              @ended="handleVideoEnded"
-              @loadedmetadata="handleVideoLoaded"
-            >
-              您的浏览器不支持 video 标签。
-            </video>
-          </div>
-
-          <!-- 视频控制栏 -->
-          <div class="video-controls">
-            <div class="progress-bar">
-              <span class="time-current">{{ formatTime(currentTime) }}</span>
-              <div class="progress-track" @click="seekVideo" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <div class="progress-fill" :style="{ width: `${progressPercent}%` }"></div>
-                <div class="progress-thumb" :style="{ left: `${progressPercent}%` }"></div>
-              </div>
-              <span class="time-total">{{ formatTime(duration) }}</span>
-            </div>
-            <div class="control-buttons">
-              <n-button-group size="small">
-                <n-button @click="togglePlay">
-                  <template #icon>
-                    <n-icon aria-hidden="true"><play-icon v-if="!isPlaying" /><pause-icon v-else /></n-icon>
-                  </template>
-                </n-button>
-              </n-button-group>
-              <div class="speed-selector">
-                <n-dropdown :options="speedOptions" @select="handleSpeedChange">
-                  <n-button text size="small">{{ playbackSpeed }}x</n-button>
-                </n-dropdown>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 课程信息 -->
-        <n-card class="course-info-card" :bordered="false">
-          <div class="course-header">
-            <div class="course-cover">
-              <img :src="courseInfo.coverUrl || '/placeholder.png'" :alt="courseInfo.courseName" />
-            </div>
-            <div class="course-details">
-              <h1 class="course-title">{{ courseInfo.courseName }}</h1>
-              <div class="course-meta">
-                <span><n-icon aria-hidden="true"><people-icon /></n-icon> {{ courseInfo.studentCount || 0 }}人在学</span>
-                <span><n-icon aria-hidden="true"><star-icon /></n-icon> {{ formatRating(courseInfo.rating) }}分</span>
-                <span><n-icon aria-hidden="true"><time-icon /></n-icon> {{ courseInfo.duration || 0 }}分钟</span>
-              </div>
-              <div class="course-tags">
-                <n-tag v-if="courseInfo.isFree" type="success" size="small">免费课程</n-tag>
-                <n-tag v-for="tag in courseInfo.tags" :key="tag" size="small">{{ tag }}</n-tag>
-              </div>
-            </div>
-            <div class="course-actions">
-              <n-button type="primary" size="large" @click="handleCollect">
-                <template #icon>
-                  <n-icon aria-hidden="true"><bookmark-icon /></n-icon>
-                </template>
-                {{ isCollected ? '已收藏' : '收藏课程' }}
-              </n-button>
-              <n-button size="large" @click="handleShare">
-                <template #icon>
-                  <n-icon aria-hidden="true"><share-icon /></n-icon>
-                </template>
-                分享
-              </n-button>
-            </div>
-          </div>
-
-          <!-- 学习进度 -->
-          <div class="learning-progress" v-if="learningRecord">
-            <div class="progress-label">
-              <span>学习进度</span>
-              <span class="progress-percent">{{ learningRecord.progress || 0 }}%</span>
-            </div>
-            <n-progress
-              type="line"
-              :percentage="learningRecord.progress || 0"
-              :show-indicator="false"
-              status="success"
-              :height="8"
-              :border-radius="4"
-            />
-            <div class="progress-info">
-              <span>已学习 {{ learningRecord.completedCount || 0 }} / {{ totalChapterCount }} 章节</span>
-            </div>
-          </div>
-        </n-card>
-
-        <!-- 标签页内容 -->
-        <n-card class="content-tabs-card" :bordered="false">
-          <n-tabs type="line" animated>
-            <n-tab-pane name="intro" tab="课程介绍">
-              <div class="course-intro">
-                <h3>课程简介</h3>
-                <div class="intro-content" v-html="courseInfo.description"></div>
-
-                <h3>课程大纲</h3>
-                <div class="outline-list">
-                  <div v-for="chapter in chapterList" :key="chapter.id" class="outline-chapter">
-                    <div class="outline-chapter-title">
-                      <n-icon aria-hidden="true"><folder-icon /></n-icon>
-                      {{ chapter.chapterName }}
-                      <span class="outline-duration">{{ chapter.duration || 0 }}分钟</span>
-                    </div>
-                    <div v-for="section in chapter.sections || []" :key="section.id" class="outline-section">
-                      <n-icon aria-hidden="true"><play-icon /></n-icon>
-                      {{ section.sectionName }}
-                      <span class="outline-duration">{{ section.duration || 0 }}分钟</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </n-tab-pane>
-
-            <n-tab-pane name="teacher" tab="讲师介绍">
-              <div class="teacher-intro">
-                <div class="teacher-profile">
-                  <n-avatar :size="80" :src="courseInfo.teacherAvatar" round />
-                  <div class="teacher-info">
-                    <h3>{{ courseInfo.teacherName }}</h3>
-                    <p class="teacher-title">{{ courseInfo.teacherTitle || '资深讲师' }}</p>
-                    <div class="teacher-stats">
-                      <span>课程数：{{ courseInfo.teacherCourseCount || 0 }}</span>
-                      <span>学员数：{{ courseInfo.teacherStudentCount || 0 }}</span>
-                    </div>
-                  </div>
-                </div>
-                <div class="teacher-bio" v-html="courseInfo.teacherBio"></div>
-              </div>
-            </n-tab-pane>
-
-            <n-tab-pane name="notes" tab="学习笔记">
-              <div class="notes-section">
-                <div class="notes-input">
-                  <n-input
-                    v-model:value="noteContent"
-                    type="textarea"
-                    placeholder="记录你的学习笔记..."
-                    :rows="4"
-                  />
-                  <div class="notes-actions">
-                    <n-button type="primary" @click="handleSaveNote" :loading="noteSaving">
-                      保存笔记
-                    </n-button>
-                  </div>
-                </div>
-                <div class="notes-list">
-                  <n-empty v-if="notesList.length === 0" description="暂无笔记，开始学习后可以记录笔记" />
-                  <div v-else>
-                    <div v-for="note in notesList" :key="note.id" class="note-item">
-                      <div class="note-header">
-                        <span class="note-time">{{ note.createTime }}</span>
-                        <span class="note-chapter">第{{ note.chapterIndex }}章</span>
-                      </div>
-                      <div class="note-content">{{ note.content }}</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </n-tab-pane>
-          </n-tabs>
-        </n-card>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NCard, NButton, NIcon, NInput, NTag, NAvatar, NProgress, NCollapse, NCollapseItem, NBreadcrumb, NBreadcrumbItem, NButtonGroup, NDropdown, NEmpty, useMessage, useDialog } from 'naive-ui';
-
 import {
-  fetchCollegeCourseDetail,
+  NAvatar,
+  NBreadcrumb,
+  NBreadcrumbItem,
+  NButton,
+  NButtonGroup,
+  NCard,
+  NCollapse,
+  NCollapseItem,
+  NDropdown,
+  NEmpty,
+  NIcon,
+  NInput,
+  NProgress,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import {
   fetchCollegeChapterList,
+  fetchCollegeCourseDetail,
   fetchCollegeMyLearning,
   fetchCollegeUpdateProgress
 } from '@/service/api/market';
@@ -470,6 +230,279 @@ const handleSaveNote = async () => {
 };
 </script>
 
+<template>
+  <div class="course-content">
+    <!-- 面包屑导航 -->
+    <div class="breadcrumb">
+      <NBreadcrumb>
+        <NBreadcrumbItem>
+          <RouterLink to="/college">培训学院</RouterLink>
+        </NBreadcrumbItem>
+        <NBreadcrumbItem>{{ courseInfo.courseName || '课程详情' }}</NBreadcrumbItem>
+      </NBreadcrumb>
+    </div>
+
+    <!-- 主内容区域 -->
+    <div class="content-wrapper">
+      <!-- 左侧：章节列表 -->
+      <div class="sidebar" :class="{ collapsed: !showSidebar }">
+        <div class="sidebar-header">
+          <h3>课程目录</h3>
+          <NButton text @click="showSidebar = !showSidebar">
+            <NIcon aria-hidden="true">
+              <ChevronBackIcon v-if="showSidebar" />
+              <ChevronForwardIcon v-else />
+            </NIcon>
+          </NButton>
+        </div>
+        <div v-if="showSidebar" class="chapter-list">
+          <div v-loading="chapterLoading">
+            <div v-if="chapterList.length === 0" class="empty-chapters">
+              <NEmpty description="暂无章节" size="small" />
+            </div>
+            <NCollapse v-else @update:expanded-names="handleChapterExpand">
+              <NCollapseItem
+                v-for="chapter in chapterList"
+                :key="chapter.id"
+                :title="chapter.chapterName"
+                :name="chapter.id"
+              >
+                <template #header>
+                  <div class="chapter-header">
+                    <span class="chapter-name">{{ chapter.chapterName }}</span>
+                    <NTag v-if="chapter.isCompleted" type="success" size="small">已完成</NTag>
+                  </div>
+                </template>
+                <div class="chapter-duration">
+                  <NIcon aria-hidden="true"><TimeIcon /></NIcon>
+                  {{ chapter.duration || 0 }}分钟
+                </div>
+                <div
+                  v-for="section in chapter.sections || []"
+                  :key="section.id"
+                  class="section-item"
+                  :class="[{ active: currentSectionId === section.id }]"
+                  role="button"
+                  tabindex="0"
+                  @click="playSection(section)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  <div class="section-info">
+                    <NIcon size="14" aria-hidden="true">
+                      <PlayIcon v-if="currentSectionId !== section.id" />
+                      <PauseIcon v-else />
+                    </NIcon>
+                    <span class="section-name">{{ section.sectionName }}</span>
+                  </div>
+                  <div class="section-meta">
+                    <span>{{ section.duration || 0 }}'</span>
+                    <NIcon v-if="section.isCompleted" size="14" color="#52c41a" aria-hidden="true">
+                      <CheckmarkCircleIcon />
+                    </NIcon>
+                  </div>
+                </div>
+              </NCollapseItem>
+            </NCollapse>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧：视频和内容 -->
+      <div class="main-content">
+        <!-- 视频播放器区域 -->
+        <div class="video-section">
+          <div class="video-player">
+            <div v-if="!currentSectionId" class="player-placeholder">
+              <NIcon size="64" color="#ccc" aria-hidden="true"><PlayCircleIcon /></NIcon>
+              <p>选择一个章节开始学习</p>
+            </div>
+            <video
+              v-else
+              ref="videoRef"
+              class="video-element"
+              controls
+              :src="currentVideoUrl"
+              @timeupdate="handleTimeUpdate"
+              @ended="handleVideoEnded"
+              @loadedmetadata="handleVideoLoaded"
+            >
+              您的浏览器不支持 video 标签。
+            </video>
+          </div>
+
+          <!-- 视频控制栏 -->
+          <div class="video-controls">
+            <div class="progress-bar">
+              <span class="time-current">{{ formatTime(currentTime) }}</span>
+              <div
+                class="progress-track"
+                role="button"
+                tabindex="0"
+                @click="seekVideo"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <div class="progress-fill" :style="{ width: `${progressPercent}%` }"></div>
+                <div class="progress-thumb" :style="{ left: `${progressPercent}%` }"></div>
+              </div>
+              <span class="time-total">{{ formatTime(duration) }}</span>
+            </div>
+            <div class="control-buttons">
+              <NButtonGroup size="small">
+                <NButton @click="togglePlay">
+                  <template #icon>
+                    <NIcon aria-hidden="true">
+                      <PlayIcon v-if="!isPlaying" />
+                      <PauseIcon v-else />
+                    </NIcon>
+                  </template>
+                </NButton>
+              </NButtonGroup>
+              <div class="speed-selector">
+                <NDropdown :options="speedOptions" @select="handleSpeedChange">
+                  <NButton text size="small">{{ playbackSpeed }}x</NButton>
+                </NDropdown>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 课程信息 -->
+        <NCard class="course-info-card" :bordered="false">
+          <div class="course-header">
+            <div class="course-cover">
+              <img :src="courseInfo.coverUrl || '/placeholder.png'" :alt="courseInfo.courseName" />
+            </div>
+            <div class="course-details">
+              <h1 class="course-title">{{ courseInfo.courseName }}</h1>
+              <div class="course-meta">
+                <span>
+                  <NIcon aria-hidden="true"><PeopleIcon /></NIcon>
+                  {{ courseInfo.studentCount || 0 }}人在学
+                </span>
+                <span>
+                  <NIcon aria-hidden="true"><StarIcon /></NIcon>
+                  {{ formatRating(courseInfo.rating) }}分
+                </span>
+                <span>
+                  <NIcon aria-hidden="true"><TimeIcon /></NIcon>
+                  {{ courseInfo.duration || 0 }}分钟
+                </span>
+              </div>
+              <div class="course-tags">
+                <NTag v-if="courseInfo.isFree" type="success" size="small">免费课程</NTag>
+                <NTag v-for="tag in courseInfo.tags" :key="tag" size="small">{{ tag }}</NTag>
+              </div>
+            </div>
+            <div class="course-actions">
+              <NButton type="primary" size="large" @click="handleCollect">
+                <template #icon>
+                  <NIcon aria-hidden="true"><BookmarkIcon /></NIcon>
+                </template>
+                {{ isCollected ? '已收藏' : '收藏课程' }}
+              </NButton>
+              <NButton size="large" @click="handleShare">
+                <template #icon>
+                  <NIcon aria-hidden="true"><ShareIcon /></NIcon>
+                </template>
+                分享
+              </NButton>
+            </div>
+          </div>
+
+          <!-- 学习进度 -->
+          <div v-if="learningRecord" class="learning-progress">
+            <div class="progress-label">
+              <span>学习进度</span>
+              <span class="progress-percent">{{ learningRecord.progress || 0 }}%</span>
+            </div>
+            <NProgress
+              type="line"
+              :percentage="learningRecord.progress || 0"
+              :show-indicator="false"
+              status="success"
+              :height="8"
+              :border-radius="4"
+            />
+            <div class="progress-info">
+              <span>已学习 {{ learningRecord.completedCount || 0 }} / {{ totalChapterCount }} 章节</span>
+            </div>
+          </div>
+        </NCard>
+
+        <!-- 标签页内容 -->
+        <NCard class="content-tabs-card" :bordered="false">
+          <NTabs type="line" animated>
+            <NTabPane name="intro" tab="课程介绍">
+              <div class="course-intro">
+                <h3>课程简介</h3>
+                <div class="intro-content" v-html="courseInfo.description"></div>
+
+                <h3>课程大纲</h3>
+                <div class="outline-list">
+                  <div v-for="chapter in chapterList" :key="chapter.id" class="outline-chapter">
+                    <div class="outline-chapter-title">
+                      <NIcon aria-hidden="true"><FolderIcon /></NIcon>
+                      {{ chapter.chapterName }}
+                      <span class="outline-duration">{{ chapter.duration || 0 }}分钟</span>
+                    </div>
+                    <div v-for="section in chapter.sections || []" :key="section.id" class="outline-section">
+                      <NIcon aria-hidden="true"><PlayIcon /></NIcon>
+                      {{ section.sectionName }}
+                      <span class="outline-duration">{{ section.duration || 0 }}分钟</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </NTabPane>
+
+            <NTabPane name="teacher" tab="讲师介绍">
+              <div class="teacher-intro">
+                <div class="teacher-profile">
+                  <NAvatar :size="80" :src="courseInfo.teacherAvatar" round />
+                  <div class="teacher-info">
+                    <h3>{{ courseInfo.teacherName }}</h3>
+                    <p class="teacher-title">{{ courseInfo.teacherTitle || '资深讲师' }}</p>
+                    <div class="teacher-stats">
+                      <span>课程数：{{ courseInfo.teacherCourseCount || 0 }}</span>
+                      <span>学员数：{{ courseInfo.teacherStudentCount || 0 }}</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="teacher-bio" v-html="courseInfo.teacherBio"></div>
+              </div>
+            </NTabPane>
+
+            <NTabPane name="notes" tab="学习笔记">
+              <div class="notes-section">
+                <div class="notes-input">
+                  <NInput v-model:value="noteContent" type="textarea" placeholder="记录你的学习笔记..." :rows="4" />
+                  <div class="notes-actions">
+                    <NButton type="primary" :loading="noteSaving" @click="handleSaveNote">保存笔记</NButton>
+                  </div>
+                </div>
+                <div class="notes-list">
+                  <NEmpty v-if="notesList.length === 0" description="暂无笔记，开始学习后可以记录笔记" />
+                  <div v-else>
+                    <div v-for="note in notesList" :key="note.id" class="note-item">
+                      <div class="note-header">
+                        <span class="note-time">{{ note.createTime }}</span>
+                        <span class="note-chapter">第{{ note.chapterIndex }}章</span>
+                      </div>
+                      <div class="note-content">{{ note.content }}</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </NTabPane>
+          </NTabs>
+        </NCard>
+      </div>
+    </div>
+  </div>
+</template>
+
 <style scoped>
 .course-content {
   min-height: 100vh;
@@ -553,7 +586,13 @@ const handleSaveNote = async () => {
   margin: 4px 0;
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   background: var(--surface-bg-color);
 }
 
@@ -637,7 +676,8 @@ const handleSaveNote = async () => {
   margin-bottom: 12px;
 }
 
-.time-current, .time-total {
+.time-current,
+.time-total {
   color: #fff;
   font-size: 12px;
   min-width: 45px;

@@ -3,25 +3,24 @@
  * 工时管理标签页
  * 功能：项目工时管理页面，包含工时统计排行榜、工时占比分析、工时日报/周报
  */
-import { ref, computed, h } from 'vue';
-import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NTabs, NTabPane, NGrid, NGi, useMessage } from 'naive-ui';
-
+import { computed, h, ref } from 'vue';
+import { NButton, NCard, NDataTable, NGi, NGrid, NIcon, NSpace, NTabPane, NTabs, NTag, useMessage } from 'naive-ui';
 import {
+  CalendarOutline,
+  CashOutline,
+  DownloadOutline,
+  EyeOutline,
+  PersonOutline,
+  PieChartOutline,
+  RefreshOutline,
   TimeOutline,
   TrendingUpOutline,
-  PieChartOutline,
-  EyeOutline,
-  DownloadOutline,
-  RefreshOutline,
-  CalendarOutline,
-  PersonOutline,
-  CashOutline,
   TrophyOutline
 } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 
 // Mock数据
-import { workhourStats, workhourPieData, workhourList } from '../mock';
+import { workhourList, workhourPieData, workhourStats } from '../mock';
 
 const message = useMessage();
 
@@ -39,7 +38,7 @@ const subTabOptions = [
  */
 function formatAmount(amount: number): string {
   if (amount >= 10000) {
-    return (amount / 10000).toFixed(2) + '万';
+    return `${(amount / 10000).toFixed(2)}万`;
   }
   return amount.toLocaleString(getLocale());
 }
@@ -95,38 +94,35 @@ const rankingColumns = [
     align: 'center' as const,
     render: (row: any) => {
       const rankClass = row.rank <= 3 ? 'rank-top' : '';
-      return h(
-        'div',
-        { class: `rank-badge ${rankClass}`, 'data-rank': row.rank },
-        row.rank
-      );
+      return h('div', { class: `rank-badge ${rankClass}`, 'data-rank': row.rank }, row.rank);
     }
   },
   {
     title: '人员',
     key: 'person',
     width: 120,
-    render: (row: any) => h(
-      'div',
-      { style: 'display: flex; align-items: center; gap: 8px;' },
-      [
-        h('div', {
-          style: {
-            width: '28px',
-            height: '28px',
-            borderRadius: '50%',
-            background: '#1890ff',
-            color: '#fff',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '12px',
-            fontWeight: 500
-          }
-        }, row.person.charAt(0)),
+    render: (row: any) =>
+      h('div', { style: 'display: flex; align-items: center; gap: 8px;' }, [
+        h(
+          'div',
+          {
+            style: {
+              width: '28px',
+              height: '28px',
+              borderRadius: '50%',
+              background: '#1890ff',
+              color: '#fff',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: '12px',
+              fontWeight: 500
+            }
+          },
+          row.person.charAt(0)
+        ),
         h('span', { style: 'font-size: 13px; color: #374151;' }, row.person)
-      ]
-    )
+      ])
   },
   {
     title: '正常工时',
@@ -147,7 +143,8 @@ const rankingColumns = [
     key: 'cost',
     width: 120,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'color: #722ed1; font-weight: 500;' }, `¥${row.cost.toLocaleString(getLocale())}`)
+    render: (row: any) =>
+      h('span', { style: 'color: #722ed1; font-weight: 500;' }, `¥${row.cost.toLocaleString(getLocale())}`)
   }
 ];
 
@@ -218,19 +215,20 @@ const dailyColumns = [
     key: 'view',
     width: 70,
     align: 'center' as const,
-    render: (row: any) => h(
-      NButton,
-      {
-        size: 'tiny',
-        quaternary: true,
-        type: 'primary',
-        onClick: () => handleViewDetail(row)
-      },
-      {
-        icon: () => h(NIcon, { size: 14 }, { default: () => h(EyeOutline) }),
-        default: () => '查看'
-      }
-    )
+    render: (row: any) =>
+      h(
+        NButton,
+        {
+          size: 'tiny',
+          quaternary: true,
+          type: 'primary',
+          onClick: () => handleViewDetail(row)
+        },
+        {
+          icon: () => h(NIcon, { size: 14 }, { default: () => h(EyeOutline) }),
+          default: () => '查看'
+        }
+      )
   },
   {
     title: '日期',
@@ -326,10 +324,46 @@ const dailySummary = computed(() => {
 
 /** 周报模拟数据 */
 const weeklyReportData = [
-  { id: 1, week: '第24周 (06.10-06.16)', reporter: 'PMO', totalHours: 40, normal: 36, overtime: 4, cost: 4000, status: '已提交' },
-  { id: 2, week: '第25周 (06.17-06.23)', reporter: '超级用户', totalHours: 48, normal: 40, overtime: 8, cost: 5200, status: '已提交' },
-  { id: 3, week: '第26周 (06.24-06.30)', reporter: '赵强', totalHours: 42, normal: 38, overtime: 4, cost: 4400, status: '已提交' },
-  { id: 4, week: '第27周 (07.01-07.07)', reporter: '周强', totalHours: 36, normal: 32, overtime: 4, cost: 3800, status: '待提交' }
+  {
+    id: 1,
+    week: '第24周 (06.10-06.16)',
+    reporter: 'PMO',
+    totalHours: 40,
+    normal: 36,
+    overtime: 4,
+    cost: 4000,
+    status: '已提交'
+  },
+  {
+    id: 2,
+    week: '第25周 (06.17-06.23)',
+    reporter: '超级用户',
+    totalHours: 48,
+    normal: 40,
+    overtime: 8,
+    cost: 5200,
+    status: '已提交'
+  },
+  {
+    id: 3,
+    week: '第26周 (06.24-06.30)',
+    reporter: '赵强',
+    totalHours: 42,
+    normal: 38,
+    overtime: 4,
+    cost: 4400,
+    status: '已提交'
+  },
+  {
+    id: 4,
+    week: '第27周 (07.01-07.07)',
+    reporter: '周强',
+    totalHours: 36,
+    normal: 32,
+    overtime: 4,
+    cost: 3800,
+    status: '待提交'
+  }
 ];
 
 /** 工时周报列定义 */
@@ -346,19 +380,20 @@ const weeklyColumns = [
     key: 'view',
     width: 70,
     align: 'center' as const,
-    render: (row: any) => h(
-      NButton,
-      {
-        size: 'tiny',
-        quaternary: true,
-        type: 'primary',
-        onClick: () => handleViewWeekly(row)
-      },
-      {
-        icon: () => h(NIcon, { size: 14 }, { default: () => h(EyeOutline) }),
-        default: () => '查看'
-      }
-    )
+    render: (row: any) =>
+      h(
+        NButton,
+        {
+          size: 'tiny',
+          quaternary: true,
+          type: 'primary',
+          onClick: () => handleViewWeekly(row)
+        },
+        {
+          icon: () => h(NIcon, { size: 14 }, { default: () => h(EyeOutline) }),
+          default: () => '查看'
+        }
+      )
   },
   {
     title: '周次',
@@ -396,18 +431,16 @@ const weeklyColumns = [
     key: 'cost',
     width: 120,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'color: #722ed1; font-weight: 500;' }, `¥${row.cost.toLocaleString(getLocale())}`)
+    render: (row: any) =>
+      h('span', { style: 'color: #722ed1; font-weight: 500;' }, `¥${row.cost.toLocaleString(getLocale())}`)
   },
   {
     title: '状态',
     key: 'status',
     width: 100,
     align: 'center' as const,
-    render: (row: any) => h(
-      NTag,
-      { type: row.status === '已提交' ? 'success' : 'warning', size: 'small' },
-      { default: () => row.status }
-    )
+    render: (row: any) =>
+      h(NTag, { type: row.status === '已提交' ? 'success' : 'warning', size: 'small' }, { default: () => row.status })
   }
 ];
 
@@ -437,7 +470,7 @@ function handleRefresh() {
     <!-- 顶部标题栏 -->
     <div class="page-header">
       <div class="page-title">
-        <NIcon :component="TimeOutline" size="20" style="color: #1890ff;" aria-hidden="true" />
+        <NIcon :component="TimeOutline" size="20" style="color: #1890ff" aria-hidden="true" />
         <span>项目工时管理</span>
       </div>
       <NSpace size="small">
@@ -458,11 +491,7 @@ function handleRefresh() {
 
     <!-- 工时统计卡片 -->
     <div class="stat-cards">
-      <div
-        v-for="card in workhourSummary"
-        :key="card.key"
-        class="stat-card"
-      >
+      <div v-for="card in workhourSummary" :key="card.key" class="stat-card">
         <div class="stat-card-icon" :style="{ background: card.color + '15', color: card.color }">
           <NIcon :component="card.icon" size="22" aria-hidden="true" />
         </div>
@@ -481,7 +510,7 @@ function handleRefresh() {
       <template #header>
         <div class="card-header">
           <div class="card-title-wrap">
-            <NIcon :component="TrophyOutline" size="16" style="color: #faad14;" aria-hidden="true" />
+            <NIcon :component="TrophyOutline" size="16" style="color: #faad14" aria-hidden="true" />
             <span class="card-title">工时排行榜</span>
           </div>
           <NTag type="info" size="small">共 {{ workhourStats.length }} 人</NTag>
@@ -504,7 +533,7 @@ function handleRefresh() {
           <template #header>
             <div class="card-header">
               <div class="card-title-wrap">
-                <NIcon :component="PieChartOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
+                <NIcon :component="PieChartOutline" size="16" style="color: #1890ff" aria-hidden="true" />
                 <span class="card-title">项目人工工时占比分析</span>
               </div>
             </div>
@@ -527,11 +556,7 @@ function handleRefresh() {
               </div>
             </div>
             <div class="chart-legend">
-              <div
-                v-for="item in workhourPieData"
-                :key="item.name"
-                class="legend-item"
-              >
+              <div v-for="item in workhourPieData" :key="item.name" class="legend-item">
                 <span class="legend-dot" :style="{ background: item.color }"></span>
                 <span class="legend-name">{{ item.name }}</span>
                 <span class="legend-value">{{ item.value }}%</span>
@@ -545,7 +570,7 @@ function handleRefresh() {
           <template #header>
             <div class="card-header">
               <div class="card-title-wrap">
-                <NIcon :component="PersonOutline" size="16" style="color: #52c41a;" aria-hidden="true" />
+                <NIcon :component="PersonOutline" size="16" style="color: #52c41a" aria-hidden="true" />
                 <span class="card-title">项目各级别工时占比分析</span>
               </div>
             </div>
@@ -568,11 +593,7 @@ function handleRefresh() {
               </div>
             </div>
             <div class="chart-legend">
-              <div
-                v-for="item in levelPieData"
-                :key="item.name"
-                class="legend-item"
-              >
+              <div v-for="item in levelPieData" :key="item.name" class="legend-item">
                 <span class="legend-dot" :style="{ background: item.color }"></span>
                 <span class="legend-name">{{ item.name }}</span>
                 <span class="legend-value">{{ item.value }}%</span>
@@ -666,7 +687,13 @@ function handleRefresh() {
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
   border: 1px solid #e8ecf0;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .stat-card:hover {
@@ -753,15 +780,15 @@ function handleRefresh() {
   color: #fff;
 }
 
-.rank-badge[data-rank="1"] {
+.rank-badge[data-rank='1'] {
   background: linear-gradient(135deg, #ffd700, #ffb800);
 }
 
-.rank-badge[data-rank="2"] {
+.rank-badge[data-rank='2'] {
   background: linear-gradient(135deg, #c0c0c0, #a8a8a8);
 }
 
-.rank-badge[data-rank="3"] {
+.rank-badge[data-rank='3'] {
   background: linear-gradient(135deg, #cd7f32, #b87333);
 }
 

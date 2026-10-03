@@ -4,9 +4,8 @@
  *
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ==================== Mock API ====================
 vi.mock('@/service/api/workflow', () => ({
@@ -73,10 +72,7 @@ describe('Workflow Settings Components - CreateFlowGroupModal 流程组创建测
   });
 
   it('应正确添加流程到组', () => {
-    const addFlowToGroup = (
-      group: typeof mockFlowGroupList.data[0],
-      flowId: string
-    ) => {
+    const addFlowToGroup = (group: (typeof mockFlowGroupList.data)[0], flowId: string) => {
       return {
         ...group,
         flows: [...group.flows, flowId]
@@ -88,10 +84,7 @@ describe('Workflow Settings Components - CreateFlowGroupModal 流程组创建测
   });
 
   it('应正确从组中移除流程', () => {
-    const removeFlowFromGroup = (
-      group: typeof mockFlowGroupList.data[0],
-      flowId: string
-    ) => {
+    const removeFlowFromGroup = (group: (typeof mockFlowGroupList.data)[0], flowId: string) => {
       return {
         ...group,
         flows: group.flows.filter(f => f !== flowId)
@@ -150,7 +143,7 @@ describe('Workflow Settings Components - SpliceFormFields 拼接表单字段测�
   });
 
   it('应正确拼接多个表单字段', () => {
-    const spliceFormFields = (fieldsList: Array<Array<typeof mockFormFields.data[0]>>) => {
+    const spliceFormFields = (fieldsList: Array<Array<(typeof mockFormFields.data)[0]>>) => {
       const result: typeof mockFormFields.data = [];
       fieldsList.forEach(fields => {
         fields.forEach(field => {
@@ -176,11 +169,7 @@ describe('Workflow Settings Components - SpliceFormFields 拼接表单字段测�
       });
     };
 
-    const fields = [
-      { name: 'field-001' },
-      { name: 'field-002' },
-      { name: 'field-001' }
-    ];
+    const fields = [{ name: 'field-001' }, { name: 'field-002' }, { name: 'field-001' }];
 
     const result = deduplicateFields(fields);
     expect(result).toHaveLength(2);

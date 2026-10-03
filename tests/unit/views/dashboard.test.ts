@@ -2,12 +2,12 @@
  * Dashboard页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse } from './mocks';
 
 vi.mock('@/service/api/bi', () => ({
   fetchBiOverview: vi.fn(),
-  fetchBiChartData: vi.fn(),
+  fetchBiChartData: vi.fn()
 }));
 
 describe('Dashboard - 页面加载测试', () => {
@@ -23,8 +23,8 @@ describe('Dashboard - 页面加载测试', () => {
         totalProcesses: 100,
         activeProcesses: 50,
         completedProcesses: 45,
-        pendingTasks: 20,
-      },
+        pendingTasks: 20
+      }
     };
     (fetchBiOverview as ReturnType<typeof vi.fn>).mockResolvedValue(mockData);
 
@@ -40,9 +40,9 @@ describe('Dashboard - 页面加载测试', () => {
       data: {
         processTrend: [
           { date: '2024-01-01', count: 10 },
-          { date: '2024-01-02', count: 15 },
-        ],
-      },
+          { date: '2024-01-02', count: 15 }
+        ]
+      }
     };
     (fetchBiChartData as ReturnType<typeof vi.fn>).mockResolvedValue(mockData);
 
@@ -54,7 +54,7 @@ describe('Dashboard - 页面加载测试', () => {
     const { fetchBiOverview } = await import('@/service/api/bi');
     (fetchBiOverview as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: null,
+      data: null
     });
 
     const result = await fetchBiOverview();
@@ -90,23 +90,23 @@ describe('Dashboard - 图表配置测试', () => {
       return {
         xAxis: {
           type: 'category',
-          data: data.map(d => d.date),
+          data: data.map(d => d.date)
         },
         yAxis: {
-          type: 'value',
+          type: 'value'
         },
         series: [
           {
             data: data.map(d => d.count),
-            type: 'line',
-          },
-        ],
+            type: 'line'
+          }
+        ]
       };
     };
 
     const data = [
       { date: '2024-01-01', count: 10 },
-      { date: '2024-01-02', count: 15 },
+      { date: '2024-01-02', count: 15 }
     ];
 
     const option = generateLineChartOption(data);
@@ -121,15 +121,15 @@ describe('Dashboard - 图表配置测试', () => {
           {
             type: 'pie',
             radius: ['40%', '70%'],
-            data: data,
-          },
-        ],
+            data
+          }
+        ]
       };
     };
 
     const data = [
       { name: '已完成', value: 50 },
-      { name: '进行中', value: 30 },
+      { name: '进行中', value: 30 }
     ];
 
     const option = generatePieChartOption(data);
@@ -146,7 +146,7 @@ describe('Dashboard - 时间范围测试', () => {
         today: { from: new Date(now.setHours(0, 0, 0, 0)), to: new Date() },
         week: { from: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000), to: new Date() },
         month: { from: new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000), to: new Date() },
-        year: { from: new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000), to: new Date() },
+        year: { from: new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000), to: new Date() }
       };
       return ranges[range];
     };
@@ -182,9 +182,8 @@ describe('Dashboard - 响应式布局测试', () => {
         return { cols: 1, chartHeight: 300 };
       } else if (width < 1024) {
         return { cols: 2, chartHeight: 350 };
-      } else {
-        return { cols: 3, chartHeight: 400 };
       }
+      return { cols: 3, chartHeight: 400 };
     };
 
     expect(getLayoutConfig(600).cols).toBe(1);

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 合同管理 API
  * @author chenweihua
  */
@@ -149,11 +149,14 @@ export function fetchContractFiles(contractId: number) {
 // ==================== 合同提醒 API ====================
 
 /** 合同提醒设置 */
-export function saveContractReminder(contractId: number, data: {
-  reminderDays?: number;
-  reminderEnabled?: boolean;
-  reminderEmail?: string;
-}) {
+export function saveContractReminder(
+  contractId: number,
+  data: {
+    reminderDays?: number;
+    reminderEnabled?: boolean;
+    reminderEmail?: string;
+  }
+) {
   return request<void>({ url: `/system/contract/reminder/${contractId}`, method: 'post', data });
 }
 
@@ -161,11 +164,13 @@ export function saveContractReminder(contractId: number, data: {
 
 /** 获取合同日志 */
 export function fetchContractLogs(contractId: number) {
-  return request<{
-    id: number;
-    operation: string;
-    operator: string;
-    operateTime: string;
-    details: string;
-  }[]>({ url: `/system/contract/${contractId}/logs`, method: 'get' });
+  return request<
+    {
+      id: number;
+      operation: string;
+      operator: string;
+      operateTime: string;
+      details: string;
+    }[]
+  >({ url: `/system/contract/${contractId}/logs`, method: 'get' });
 }

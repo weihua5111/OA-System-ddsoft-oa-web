@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 性能监控 API 接口
  *
  * 功能：
@@ -107,12 +107,16 @@ export async function fetchFlowsvcActuatorData(): Promise<SystemPerformanceData 
 
     // 并行获取多个Actuator指标
     const [activeRes, idleRes, totalRes, maxRes, minRes, pendingRes, healthRes] = await Promise.allSettled([
-      request.get<{ measurements: Array<{ value: number }> }>(`${baseUrl}/actuator/metrics/hikaricp.connections.active`),
+      request.get<{ measurements: Array<{ value: number }> }>(
+        `${baseUrl}/actuator/metrics/hikaricp.connections.active`
+      ),
       request.get<{ measurements: Array<{ value: number }> }>(`${baseUrl}/actuator/metrics/hikaricp.connections.idle`),
       request.get<{ measurements: Array<{ value: number }> }>(`${baseUrl}/actuator/metrics/hikaricp.connections`),
       request.get<{ measurements: Array<{ value: number }> }>(`${baseUrl}/actuator/metrics/hikaricp.connections.max`),
       request.get<{ measurements: Array<{ value: number }> }>(`${baseUrl}/actuator/metrics/hikaricp.connections.min`),
-      request.get<{ measurements: Array<{ value: number }> }>(`${baseUrl}/actuator/metrics/hikaricp.connections.pending`),
+      request.get<{ measurements: Array<{ value: number }> }>(
+        `${baseUrl}/actuator/metrics/hikaricp.connections.pending`
+      ),
       request.get<ActuatorHealthData>(`${baseUrl}/actuator/health`)
     ]);
 
@@ -186,10 +190,7 @@ export async function fetchSrjeepingDruidData(): Promise<SystemPerformanceData |
  * 获取双系统性能数据
  */
 export async function fetchSystemPerformanceData(): Promise<SystemCompareData> {
-  const [flowsvcData, srjeepingData] = await Promise.all([
-    fetchFlowsvcActuatorData(),
-    fetchSrjeepingDruidData()
-  ]);
+  const [flowsvcData, srjeepingData] = await Promise.all([fetchFlowsvcActuatorData(), fetchSrjeepingDruidData()]);
 
   return {
     flowsvc: flowsvcData,
@@ -232,9 +233,7 @@ export function calculateHealthScore(data: SystemPerformanceData | null): Health
     defaultScore.details.waitThreads = poolData.pending;
   } else {
     const poolData = data.data as DruidPoolData;
-    const poolUsage = poolData.MaxActive > 0
-      ? Math.round((poolData.ActiveCount / poolData.MaxActive) * 100)
-      : 0;
+    const poolUsage = poolData.MaxActive > 0 ? Math.round((poolData.ActiveCount / poolData.MaxActive) * 100) : 0;
 
     // 连接池使用率扣分
     if (poolUsage > 90) score -= 30;
@@ -269,10 +268,7 @@ export function calculateHealthScore(data: SystemPerformanceData | null): Health
   defaultScore.system = data.system;
   defaultScore.score = Math.max(0, score);
   defaultScore.level =
-    score >= 90 ? 'excellent' :
-    score >= 80 ? 'good' :
-    score >= 70 ? 'fair' :
-    score >= 60 ? 'poor' : 'danger';
+    score >= 90 ? 'excellent' : score >= 80 ? 'good' : score >= 70 ? 'fair' : score >= 60 ? 'poor' : 'danger';
 
   return defaultScore;
 }
@@ -313,5 +309,5 @@ export function formatBytes(bytes: number): string {
   const k = 1024;
   const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+  return `${Math.round((bytes / k ** i) * 100) / 100} ${sizes[i]}`;
 }

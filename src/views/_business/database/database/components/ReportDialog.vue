@@ -5,12 +5,30 @@
  * - 编写 SQL → 选择图表类型 → 实时预览
  * - 保存报表
  */
-import { ref, reactive, watch, computed, h, nextTick } from 'vue';
-import { NModal, NSpace, NButton, NInput, NSelect, NDataTable, NTabs, NTabPane, useMessage, NTag, NCard, NPopconfirm, NSpin } from 'naive-ui';
+import { computed, h, nextTick, reactive, ref, watch } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-import { fetchReportList, fetchSaveReport, fetchUpdateReport, fetchDeleteReport, fetchPreviewReport } from '@/service/api/database';
+import {
+  fetchDeleteReport,
+  fetchPreviewReport,
+  fetchReportList,
+  fetchSaveReport,
+  fetchUpdateReport
+} from '@/service/api/database';
 import type { Report, SqlResultData } from '@/service/api/database';
 
 interface Props {
@@ -30,7 +48,7 @@ const formData = reactive<Partial<Report>>({
   id: undefined,
   name: '',
   description: '',
-  sql: 'SELECT 1 AS id, \'A\' AS category, 100 AS value UNION ALL SELECT 2, \'B\', 200 UNION ALL SELECT 3, \'C\', 150',
+  sql: "SELECT 1 AS id, 'A' AS category, 100 AS value UNION ALL SELECT 2, 'B', 200 UNION ALL SELECT 3, 'C', 150",
   chartType: 'bar',
   category: ''
 });
@@ -49,22 +67,38 @@ const chartTypeOptions = [
 const reportColumns: DataTableColumns<Report> = [
   { title: '名称', key: 'name', ellipsis: { tooltip: true } },
   {
-    title: '类型', key: 'chartType', width: 80,
-    render: (r) => {
-      const map: Record<string, string> = { table: '表格', bar: '柱状图', line: '折线图', pie: '饼图', area: '面积图', scatter: '散点图' };
+    title: '类型',
+    key: 'chartType',
+    width: 80,
+    render: r => {
+      const map: Record<string, string> = {
+        table: '表格',
+        bar: '柱状图',
+        line: '折线图',
+        pie: '饼图',
+        area: '面积图',
+        scatter: '散点图'
+      };
       return h(NTag, { size: 'small', type: 'info' }, { default: () => map[r.chartType || 'table'] });
     }
   },
   { title: '分类', key: 'category', width: 120 },
   { title: '创建时间', key: 'createTime', width: 160 },
   {
-    title: '操作', key: 'op', width: 200,
-    render: (r) => h(NSpace, { size: 4 }, {
-      default: () => [
-        h(NButton, { size: 'tiny', onClick: () => handleEdit(r) }, { default: () => '编辑' }),
-        h(NButton, { size: 'tiny', type: 'error', onClick: () => handleDelete(r) }, { default: () => '删除' })
-      ]
-    })
+    title: '操作',
+    key: 'op',
+    width: 200,
+    render: r =>
+      h(
+        NSpace,
+        { size: 4 },
+        {
+          default: () => [
+            h(NButton, { size: 'tiny', onClick: () => handleEdit(r) }, { default: () => '编辑' }),
+            h(NButton, { size: 'tiny', type: 'error', onClick: () => handleDelete(r) }, { default: () => '删除' })
+          ]
+        }
+      )
   }
 ];
 
@@ -73,7 +107,10 @@ async function loadReports() {
   try {
     const list = await fetchReportList();
     reportList.value = list || [];
-  } catch {} finally { loading.value = false; }
+  } catch {
+  } finally {
+    loading.value = false;
+  }
 }
 
 function handleEdit(r: Report) {
@@ -150,9 +187,12 @@ function newReport() {
   activeTab.value = 'edit';
 }
 
-watch(() => props.visible, (v) => {
-  if (v) loadReports();
-});
+watch(
+  () => props.visible,
+  v => {
+    if (v) loadReports();
+  }
+);
 </script>
 
 <template>
@@ -170,21 +210,19 @@ watch(() => props.visible, (v) => {
         <NSpace vertical>
           <NSpace>
             <NButton type="primary" @click="newReport">
-              <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-add" /></n-icon></template>
+              <template #icon>
+                <NIcon aria-hidden="true"><i class="i-material-symbols-add" /></NIcon>
+              </template>
               新建报表
             </NButton>
             <NButton @click="loadReports">
-              <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-refresh" /></n-icon></template>
+              <template #icon>
+                <NIcon aria-hidden="true"><i class="i-material-symbols-refresh" /></NIcon>
+              </template>
               刷新
             </NButton>
           </NSpace>
-          <NDataTable
-            :columns="reportColumns"
-            :data="reportList"
-            :bordered="true"
-            size="small"
-            :max-height="500"
-          />
+          <NDataTable :columns="reportColumns" :data="reportList" :bordered="true" size="small" :max-height="500" />
         </NSpace>
       </NTabPane>
 
@@ -198,8 +236,10 @@ watch(() => props.visible, (v) => {
             <NInput v-model:value="formData.category" placeholder="如：业务/系统" style="width: 160px" />
             <span>图表：</span>
             <NSelect v-model:value="formData.chartType" :options="chartTypeOptions" style="width: 120px" />
-            <NButton type="primary" @click="handlePreview" :loading="previewing">
-              <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-play-arrow" /></n-icon></template>
+            <NButton type="primary" :loading="previewing" @click="handlePreview">
+              <template #icon>
+                <NIcon aria-hidden="true"><i class="i-material-symbols-play-arrow" /></NIcon>
+              </template>
               预览
             </NButton>
             <NButton @click="handleSave">保存</NButton>
@@ -210,23 +250,27 @@ watch(() => props.visible, (v) => {
             type="textarea"
             :rows="6"
             placeholder="输入 SQL 查询语句"
-            style="font-family: 'Monaco', 'Menlo', 'Courier New', monospace;"
+            style="font-family: 'Monaco', 'Menlo', 'Courier New', monospace"
           />
           <div v-if="previewData" class="preview-area">
             <h4>预览结果 ({{ previewData.rows?.length || 0 }} 行)</h4>
             <NDataTable
               :columns="(previewData.columns || []).map(c => ({ title: c.name, key: c.name }))"
-              :data="(previewData.rows || []).map(r => {
-                const o: Record<string, any> = {};
-                (previewData.columns || []).forEach(c => { o[c.name || ''] = r[c.name || '']; });
-                return o;
-              })"
+              :data="
+                (previewData.rows || []).map(r => {
+                  const o: Record<string, any> = {};
+                  (previewData.columns || []).forEach(c => {
+                    o[c.name || ''] = r[c.name || ''];
+                  });
+                  return o;
+                })
+              "
               :max-height="350"
               :bordered="true"
               size="small"
             />
             <div v-if="formData.chartType !== 'table'" class="chart-placeholder">
-              <n-icon size="48" aria-hidden="true"><i class="i-material-symbols-bar-chart" /></n-icon>
+              <NIcon size="48" aria-hidden="true"><i class="i-material-symbols-bar-chart" /></NIcon>
               <p>图表类型：{{ chartTypeOptions.find(o => o.value === formData.chartType)?.label }}</p>
               <p class="hint">（需安装图表库 ECharts 等；当前以表格展示数据）</p>
             </div>
@@ -238,13 +282,23 @@ watch(() => props.visible, (v) => {
 </template>
 
 <style scoped>
-.preview-area { margin-top: 12px; }
-.preview-area h4 { margin: 8px 0; font-size: 14px; }
+.preview-area {
+  margin-top: 12px;
+}
+.preview-area h4 {
+  margin: 8px 0;
+  font-size: 14px;
+}
 .chart-placeholder {
   text-align: center;
   padding: 40px 0;
   color: #999;
 }
-.chart-placeholder p { margin: 4px 0; }
-.chart-placeholder .hint { font-size: 12px; color: #bbb; }
+.chart-placeholder p {
+  margin: 4px 0;
+}
+.chart-placeholder .hint {
+  font-size: 12px;
+  color: #bbb;
+}
 </style>

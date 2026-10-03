@@ -16,9 +16,9 @@ import { fetchLoadProcs, fetchModelSteps } from '@/service/api/workflow';
  * @description 获取所有可用的流程定义列表
  */
 export function loadProcs(): Promise<any> {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     fetchLoadProcs({ pageNum: 1, pageSize: 9999 })
-      .then((res) => {
+      .then(res => {
         resolve({
           code: 0,
           data: res.data?.list || [],
@@ -41,9 +41,9 @@ export function loadProcs(): Promise<any> {
  * @description 获取指定流程模型的步骤列表
  */
 export function getModelSteps(modelId: string): Promise<any> {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     fetchModelSteps(modelId)
-      .then((res) => {
+      .then(res => {
         resolve({
           code: 0,
           data: { steps: res.data || [] },
@@ -66,9 +66,9 @@ export function getModelSteps(modelId: string): Promise<any> {
  * @description 获取指定流程模型的步骤和设置信息
  */
 export function getModelStepsTo(modelId: string): Promise<any> {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     fetchModelSteps(modelId)
-      .then((res) => {
+      .then(res => {
         resolve({
           code: 0,
           data: { steps: res.data || [], stepSets: [] },

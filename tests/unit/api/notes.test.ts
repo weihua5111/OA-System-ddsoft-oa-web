@@ -2,31 +2,30 @@
  * 笔记管理 API 测试
  * @description 测试 notes/index.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchNoteList,
-  fetchTopNotes,
-  fetchStarNotes,
-  fetchNoteDetail,
-  searchNotes,
   createNote,
-  updateNote,
+  createNoteLabel,
+  createNoteShare,
   deleteNote,
+  deleteNoteLabel,
+  disableNoteShare,
+  fetchNoteDetail,
+  fetchNoteLabels,
+  fetchNoteList,
+  fetchNoteRecords,
+  fetchNoteShares,
+  fetchShareByCode,
+  fetchStarNotes,
+  fetchTopNotes,
   permanentDeleteNote,
   restoreNote,
-  toggleNoteTop,
+  searchNotes,
   toggleNoteStar,
-  fetchNoteLabels,
-  createNoteLabel,
-  deleteNoteLabel,
-  fetchNoteShares,
-  createNoteShare,
-  fetchShareByCode,
-  disableNoteShare,
-  fetchNoteRecords
+  toggleNoteTop,
+  updateNote
 } from '@/service/api/notes';
 
 const BASE_URL = '/api';
@@ -87,9 +86,7 @@ describe('fetchTopNotes - 获取置顶笔记', () => {
 
 describe('fetchStarNotes - 获取星标笔记', () => {
   it('应返回星标笔记列表', async () => {
-    const mockData = [
-      { id: 1, title: '星标笔记1', starFlag: '1' }
-    ];
+    const mockData = [{ id: 1, title: '星标笔记1', starFlag: '1' }];
     mock.onGet(`${BASE_URL}/portal/note/star`).reply(200, mockData);
 
     const result = await fetchStarNotes('user-1');

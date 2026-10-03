@@ -3,9 +3,8 @@
  * 统计面板组件
  * 展示统计数据
  */
-import { ref, onMounted } from 'vue';
-import { NIcon, NCard, NStatistic, NGrid, NGi, NButton } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NButton, NCard, NGi, NGrid, NIcon, NStatistic } from 'naive-ui';
 import PanelContainer from '../../components/PanelContainer.vue';
 
 interface Props {
@@ -56,7 +55,7 @@ function getTrendColor(trend: string) {
 
 function formatValue(value: number) {
   if (value >= 10000) {
-    return (value / 10000).toFixed(1) + '万';
+    return `${(value / 10000).toFixed(1)}万`;
   }
   return value.toString();
 }
@@ -114,7 +113,13 @@ onMounted(() => {
   padding: 16px;
   background: var(--hover-bg-color);
   border-radius: 12px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .stat-card:hover {

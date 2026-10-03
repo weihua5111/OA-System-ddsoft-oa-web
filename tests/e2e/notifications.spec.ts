@@ -2,13 +2,13 @@
  * 消息通知 E2E 测试
  * @author chenweihua
  */
-import { test, expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { login, logout } from './utils/test-helpers';
 import { waitForNotification } from './utils/wait-helpers';
 
 const TEST_USER = {
   username: 'admin',
-  password: 'admin123',
+  password: 'admin123'
 };
 
 test.describe('消息通知功能测试', () => {
@@ -74,7 +74,7 @@ test.describe('消息通知功能测试', () => {
         await page.waitForTimeout(500);
         const badge = page.locator('.n-badge, [class*="badge"]').first();
         const badgeText = await badge.textContent().catch(() => '0');
-        expect(parseInt(badgeText || '0')).toBeLessThan(10);
+        expect(Number.parseInt(badgeText || '0')).toBeLessThan(10);
       }
     }
   });
@@ -93,7 +93,7 @@ test.describe('消息通知功能测试', () => {
         await waitForNotification(page);
         const badge = page.locator('.n-badge, [class*="badge"]').first();
         const badgeText = await badge.textContent().catch(() => '0');
-        expect(parseInt(badgeText || '0')).toBe(0);
+        expect(Number.parseInt(badgeText || '0')).toBe(0);
       }
     }
   });

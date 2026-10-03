@@ -2,20 +2,22 @@
  * MenuTreeSelect 菜单树选择组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import MenuTreeSelect from '@/components/custom/menu-tree-select.vue';
 
 vi.mock('@/service/api/system', () => ({
-  fetchGetMenuList: vi.fn(() => Promise.resolve({
-    error: null,
-    data: [
-      { menuId: 1, menuName: '系统管理', children: [{ menuId: 2, menuName: '用户管理' }] }
-    ]
-  }))
+  fetchGetMenuList: vi.fn(() =>
+    Promise.resolve({
+      error: null,
+      data: [{ menuId: 1, menuName: '系统管理', children: [{ menuId: 2, menuName: '用户管理' }] }]
+    })
+  )
 }));
 
 vi.mock('@/utils/common', () => ({
-  handleTree: vi.fn((data) => ({ tree: data }))
+  handleTree: vi.fn(data => ({ tree: data }))
 }));
 
 vi.mock('@/locales', () => ({
@@ -42,8 +44,6 @@ vi.mock('@/components/custom/svg-icon.vue', () => ({
   }
 }));
 
-import MenuTreeSelect from '@/components/custom/menu-tree-select.vue';
-
 describe('MenuTreeSelect', () => {
   let wrapper: VueWrapper<any>;
 
@@ -58,7 +58,9 @@ describe('MenuTreeSelect', () => {
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   describe('组件挂载', () => {
     it('应该正确挂载', () => {

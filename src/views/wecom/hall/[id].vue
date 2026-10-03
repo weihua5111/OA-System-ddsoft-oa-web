@@ -37,7 +37,6 @@
 import { onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NSpin } from 'naive-ui';
-
 import { fetchServicePageConfigById } from '@/service/api/modules/servicePageConfig';
 import WecomHall from '../components/wecom-hall.vue';
 
@@ -78,24 +77,24 @@ const hallConfig = ref<HallConfig | undefined>(undefined);
 async function loadConfig() {
   loading.value = true;
   error.value = null;
-  
+
   try {
     const id = route.params.id as string;
     if (!id) {
       error.value = '缺少配置 ID';
       return;
     }
-    
+
     const res = await fetchServicePageConfigById(id);
     // createFlatRequest 的外层 data 是请求结果；部分场景内层仍保留后端 R.data，统一展开到实体对象。
     const firstLayer = (res as any)?.data ?? res;
     const data = firstLayer?.configJson ? firstLayer : (firstLayer?.data ?? firstLayer);
-    
+
     if (!data) {
       error.value = '配置不存在';
       return;
     }
-    
+
     // 解析 configJson
     if (data.configJson) {
       try {
@@ -189,7 +188,7 @@ onMounted(loadConfig);
 
 .back-btn {
   padding: 8px 24px;
-  background: #165DFF;
+  background: #165dff;
   color: white;
   border: none;
   border-radius: 6px;

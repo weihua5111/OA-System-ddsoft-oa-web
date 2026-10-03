@@ -4,10 +4,10 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
-  fetchProcessImage: vi.fn(),
+  fetchProcessImage: vi.fn()
 }));
 
 describe('ProcessImage - 组件初始化测试', () => {
@@ -19,7 +19,7 @@ describe('ProcessImage - 组件初始化测试', () => {
     const imageData = {
       url: '',
       processId: '',
-      timestamp: 0,
+      timestamp: 0
     };
     expect(imageData.url).toBe('');
   });
@@ -28,7 +28,7 @@ describe('ProcessImage - 组件初始化测试', () => {
     const { fetchProcessImage } = await import('@/service/api/workflow');
     (fetchProcessImage as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { url: '/images/process.png' },
+      data: { url: '/images/process.png' }
     });
 
     const result = await fetchProcessImage('process1');

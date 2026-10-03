@@ -1,4 +1,4 @@
-﻿import { useClipboard } from '@vueuse/core';
+import { useClipboard } from '@vueuse/core';
 
 const { copy, isSupported } = useClipboard();
 

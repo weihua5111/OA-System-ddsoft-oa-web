@@ -1,12 +1,12 @@
-﻿/**
+/**
  * 右键菜单管理 API
  */
 import { request } from '@/service/request';
 
-/** 右键菜单项操作类型*/
+/** 右键菜单项操作类型 */
 export type ContextMenuActionType = 'route' | 'link' | 'event' | 'iframe';
 
-/** 右键菜单项*/
+/** 右键菜单项 */
 export interface ContextMenuItem {
   id?: number;
   menuId: number;
@@ -50,7 +50,7 @@ export interface ContextMenuOperateParams {
   status: number;
 }
 
-/** 右键菜单项操作参数*/
+/** 右键菜单项操作参数 */
 export interface ContextMenuItemOperateParams {
   menuId?: number;
   name: string;
@@ -119,7 +119,7 @@ export function fetchBatchDeleteContextMenu(ids: number[]) {
   });
 }
 
-/** 获取右键菜单项列表*/
+/** 获取右键菜单项列表 */
 export function fetchGetContextMenuItems(menuId: number) {
   return request<ContextMenuItem[]>({
     url: `/system/menu/context-menu/${menuId}/items`,
@@ -127,7 +127,7 @@ export function fetchGetContextMenuItems(menuId: number) {
   });
 }
 
-/** 创建右键菜单项*/
+/** 创建右键菜单项 */
 export function fetchCreateContextMenuItem(menuId: number, data: ContextMenuItemOperateParams) {
   return request<ContextMenuItem>({
     url: `/system/menu/context-menu/${menuId}/items`,
@@ -136,7 +136,7 @@ export function fetchCreateContextMenuItem(menuId: number, data: ContextMenuItem
   });
 }
 
-/** 更新右键菜单项*/
+/** 更新右键菜单项 */
 export function fetchUpdateContextMenuItem(itemId: number, data: ContextMenuItemOperateParams) {
   return request<boolean>({
     url: `/system/menu/context-menu/items/${itemId}`,
@@ -145,7 +145,7 @@ export function fetchUpdateContextMenuItem(itemId: number, data: ContextMenuItem
   });
 }
 
-/** 删除右键菜单项*/
+/** 删除右键菜单项 */
 export function fetchDeleteContextMenuItem(itemId: number) {
   return request<boolean>({
     url: `/system/menu/context-menu/items/${itemId}`,
@@ -153,7 +153,7 @@ export function fetchDeleteContextMenuItem(itemId: number) {
   });
 }
 
-/** 更新右键菜单项排序*/
+/** 更新右键菜单项排序 */
 export function fetchUpdateContextMenuItemOrder(menuId: number, itemIds: number[]) {
   return request<boolean>({
     url: `/system/menu/context-menu/${menuId}/items/order`,

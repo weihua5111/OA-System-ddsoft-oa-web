@@ -1,31 +1,5 @@
-<template>
-  <!-- 20260104-陈伟华-ty编辑器组件，使用TinyMCE编辑器，Word风格 -->
-  <!-- 20260105-陈伟华-添加版本管理功能 -->
-  <div class="fc-tyeditor" :style="{ height: editorHeight }">
-    <!-- 20260104-陈伟华-TinyMCE编辑器 -->
-    <editor
-      v-model="text"
-      :init="editorConfig"
-      :disabled="disabled"
-      api-key="no-api-key"
-      @onInit="handleEditorInit"
-    />
-
-    <!-- 20260105-陈伟华-版本管理组件 -->
-    <version-manager
-      v-if="computedEnableVersion"
-      ref="versionManagerRef"
-      :form-id="computedFormId"
-      :field-prop="computedFieldProp"
-      :content="text"
-      @restore-version="handleRestoreVersion"
-      @version-saved="handleVersionSaved"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, watch, onMounted, onBeforeUnmount, computed, nextTick } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { ElMessage } from 'element-plus';
 import Editor from '@tinymce/tinymce-vue';
 import VersionManager from './VersionManager.vue';
@@ -72,7 +46,7 @@ const props = withDefaults(
     fieldProp: 'content',
     heightMode: 'auto',
     height: 500,
-    column: () => ({}),
+    column: () => ({})
   }
 );
 
@@ -130,13 +104,29 @@ const editorConfig = reactive({
   language_url: '/tinymce/zh_CN.js',
   skin_url: '/tinymce/skins/ui/oxide',
   plugins: [
-    'advlist', 'autolink', 'lists', 'link', 'image', 'charmap', 'preview',
-    'anchor', 'searchreplace', 'visualblocks', 'code', 'fullscreen',
-    'insertdatetime', 'media', 'table', 'help', 'wordcount',
+    'advlist',
+    'autolink',
+    'lists',
+    'link',
+    'image',
+    'charmap',
+    'preview',
+    'anchor',
+    'searchreplace',
+    'visualblocks',
+    'code',
+    'fullscreen',
+    'insertdatetime',
+    'media',
+    'table',
+    'help',
+    'wordcount'
   ],
-  toolbar: 'undo redo | cut copy paste | bold italic underline strikethrough | fontselect fontsizeselect formatselect | alignleft aligncenter alignright alignjustify | outdent indent | numlist bullist | forecolor backcolor removeformat | charmap | link image media table | code | preview fullscreen help',
+  toolbar:
+    'undo redo | cut copy paste | bold italic underline strikethrough | fontselect fontsizeselect formatselect | alignleft aligncenter alignright alignjustify | outdent indent | numlist bullist | forecolor backcolor removeformat | charmap | link image media table | code | preview fullscreen help',
   toolbar_mode: 'sliding',
-  font_formats: '微软雅黑=Microsoft YaHei,Helvetica Neue,PingFang SC,sans-serif;苹果苹方=PingFang SC,Microsoft YaHei,sans-serif;宋体=simsun,serif;仿宋体=FangSong,serif;黑体=SimHei,sans-serif;Arial=arial,helvetica,sans-serif;Arial Black=arial black,avant garde;Book Antiqua=book antiqua,palatino;',
+  font_formats:
+    '微软雅黑=Microsoft YaHei,Helvetica Neue,PingFang SC,sans-serif;苹果苹方=PingFang SC,Microsoft YaHei,sans-serif;宋体=simsun,serif;仿宋体=FangSong,serif;黑体=SimHei,sans-serif;Arial=arial,helvetica,sans-serif;Arial Black=arial black,avant garde;Book Antiqua=book antiqua,palatino;',
   fontsize_formats: '12px 14px 16px 18px 20px 24px 28px 32px 36px 48px 56px 72px',
   content_style: `
     body {
@@ -159,43 +149,44 @@ const editorConfig = reactive({
     table th { background-color: #f5f5f5; font-weight: 600; }
     img { max-width: 100%; height: auto; }
   `,
-  images_upload_handler: (blobInfo: any, progress: any) => new Promise((resolve, reject) => {
-    const token = JSON.parse(localStorage.getItem('pro__Access-Token') || 'null');
-    const xhr = new XMLHttpRequest();
-    xhr.withCredentials = false;
-    xhr.open('POST', '/api/admin/FileUploadServer/uploadFile');
-    xhr.setRequestHeader('userAccessToken', token ? token.value : 'null');
+  images_upload_handler: (blobInfo: any, progress: any) =>
+    new Promise((resolve, reject) => {
+      const token = JSON.parse(localStorage.getItem('pro__Access-Token') || 'null');
+      const xhr = new XMLHttpRequest();
+      xhr.withCredentials = false;
+      xhr.open('POST', '/api/admin/FileUploadServer/uploadFile');
+      xhr.setRequestHeader('userAccessToken', token ? token.value : 'null');
 
-    xhr.upload.onprogress = (e: any) => {
-      progress((e.loaded / e.total) * 100);
-    };
+      xhr.upload.onprogress = (e: any) => {
+        progress((e.loaded / e.total) * 100);
+      };
 
-    xhr.onload = () => {
-      if (xhr.status === 403) {
-        reject({ message: 'HTTP Error: ' + xhr.status, remove: true });
-        return;
-      }
-      if (xhr.status < 200 || xhr.status >= 300) {
-        reject('HTTP Error: ' + xhr.status);
-        return;
-      }
-      const json = JSON.parse(xhr.responseText);
-      if (!json || typeof json.data.url != 'string') {
-        reject('Invalid JSON: ' + xhr.responseText);
-        return;
-      }
-      resolve(json.data.url);
-    };
+      xhr.onload = () => {
+        if (xhr.status === 403) {
+          reject({ message: `HTTP Error: ${xhr.status}`, remove: true });
+          return;
+        }
+        if (xhr.status < 200 || xhr.status >= 300) {
+          reject(`HTTP Error: ${xhr.status}`);
+          return;
+        }
+        const json = JSON.parse(xhr.responseText);
+        if (!json || typeof json.data.url !== 'string') {
+          reject(`Invalid JSON: ${xhr.responseText}`);
+          return;
+        }
+        resolve(json.data.url);
+      };
 
-    xhr.onerror = () => {
-      reject('Image upload failed due to a XHR Transport error. Code: ' + xhr.status);
-    };
+      xhr.onerror = () => {
+        reject(`Image upload failed due to a XHR Transport error. Code: ${xhr.status}`);
+      };
 
-    const formData = new FormData();
-    formData.append('file', blobInfo.blob(), blobInfo.filename());
-    formData.append('direName', 'form');
-    xhr.send(formData);
-  }),
+      const formData = new FormData();
+      formData.append('file', blobInfo.blob(), blobInfo.filename());
+      formData.append('direName', 'form');
+      xhr.send(formData);
+    }),
   branding: false,
   statusbar: true,
   elementpath: false,
@@ -206,18 +197,21 @@ const editorConfig = reactive({
         if (toolbar) {
           const versionButtons = document.createElement('div');
           versionButtons.className = 'version-buttons';
-          versionButtons.style.cssText = 'display: flex; gap: 8px; margin-left: auto; padding: 0 10px; align-items: center;';
+          versionButtons.style.cssText =
+            'display: flex; gap: 8px; margin-left: auto; padding: 0 10px; align-items: center;';
 
           const saveBtn = document.createElement('button');
           saveBtn.className = 'version-btn primary';
           saveBtn.innerHTML = '<i class="el-icon-folder-add"></i> 保存版本';
-          saveBtn.style.cssText = 'padding: 4px 12px; font-size: 12px; border-radius: 3px; cursor: pointer; border: 1px solid #1890ff; background: #1890ff; color: #fff; transition: all 0.3s;';
+          saveBtn.style.cssText =
+            'padding: 4px 12px; font-size: 12px; border-radius: 3px; cursor: pointer; border: 1px solid #1890ff; background: #1890ff; color: #fff; transition: all 0.3s;';
           saveBtn.onclick = () => handleSaveVersion();
 
           const historyBtn = document.createElement('button');
           historyBtn.className = 'version-btn';
           historyBtn.innerHTML = '<i class="el-icon-time"></i> 版本历史';
-          historyBtn.style.cssText = 'padding: 4px 12px; font-size: 12px; border-radius: 3px; cursor: pointer; border: 1px solid #d9d9d9; background: #fff; color: #333; transition: all 0.3s;';
+          historyBtn.style.cssText =
+            'padding: 4px 12px; font-size: 12px; border-radius: 3px; cursor: pointer; border: 1px solid #d9d9d9; background: #fff; color: #333; transition: all 0.3s;';
           historyBtn.onclick = () => handleShowHistory();
 
           versionButtons.appendChild(saveBtn);
@@ -232,7 +226,7 @@ const editorConfig = reactive({
         }
       }
     });
-  },
+  }
 });
 
 function hideParentLabel() {
@@ -265,10 +259,10 @@ function updateEditorHeight() {
             const windowHeight = window.innerHeight;
             const bottomPadding = 20;
             const calculatedHeight = windowHeight - rect.top - bottomPadding;
-            editorHeight.value = Math.max(300, calculatedHeight) + 'px';
+            editorHeight.value = `${Math.max(300, calculatedHeight)}px`;
           }
         } else {
-          editorHeight.value = computedHeight.value + 'px';
+          editorHeight.value = `${computedHeight.value}px`;
         }
         if (editor.value && editor.value.editorManager) {
           const editorInstance = editor.value.editorManager.get(editor.value.id);
@@ -338,19 +332,19 @@ function handleVersionSaved(version: any) {
 
 watch(
   () => props.value,
-  (val) => {
+  val => {
     text.value = val;
   }
 );
 
-watch(text, (val) => {
+watch(text, val => {
   emit('input', val);
   emit('change', val);
 });
 
 watch(
   () => computedHeightMode.value,
-  (val) => {
+  val => {
     updateEditorHeight();
   },
   { immediate: true }
@@ -358,7 +352,7 @@ watch(
 
 watch(
   () => computedHeight.value,
-  (val) => {
+  val => {
     if (computedHeightMode.value === 'fixed') {
       updateEditorHeight();
     }
@@ -379,6 +373,26 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', handleResize);
 });
 </script>
+
+<template>
+  <!-- 20260104-陈伟华-ty编辑器组件，使用TinyMCE编辑器，Word风格 -->
+  <!-- 20260105-陈伟华-添加版本管理功能 -->
+  <div class="fc-tyeditor" :style="{ height: editorHeight }">
+    <!-- 20260104-陈伟华-TinyMCE编辑器 -->
+    <Editor v-model="text" :init="editorConfig" :disabled="disabled" api-key="no-api-key" @onInit="handleEditorInit" />
+
+    <!-- 20260105-陈伟华-版本管理组件 -->
+    <VersionManager
+      v-if="computedEnableVersion"
+      ref="versionManagerRef"
+      :form-id="computedFormId"
+      :field-prop="computedFieldProp"
+      :content="text"
+      @restore-version="handleRestoreVersion"
+      @version-saved="handleVersionSaved"
+    />
+  </div>
+</template>
 
 <style scoped>
 /* 20260104-陈伟华-ty编辑器样式 */

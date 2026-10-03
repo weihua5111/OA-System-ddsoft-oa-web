@@ -3,14 +3,7 @@
  * 对应后端 InfoHomeController（/fe/info-c/home/*）
  */
 import { request } from '@/service/request';
-import type {
-  InfoArticle,
-  InfoArticleQuery,
-  InfoColumn,
-  InfoHomeIndex,
-  InfoNotice,
-  InfoPageResult
-} from './types';
+import type { InfoArticle, InfoArticleQuery, InfoColumn, InfoHomeIndex, InfoNotice, InfoPageResult } from './types';
 
 /** 门户首页聚合数据（轮播/热门/栏目树/未读数，一次请求拉齐首屏） */
 export function fetchInfoHomeIndex() {

@@ -4,16 +4,14 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/system-design', () => ({
-  fetchGetSystemDesignList: vi.fn(),
+  fetchGetSystemDesignList: vi.fn()
 }));
 
-const routes = [
-  { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-];
+const routes = [{ path: '/', name: 'home', component: { template: '<div>Home</div>' } }];
 
 describe('ResourceLibrary - 资源初始化测试', () => {
   let router: ReturnType<typeof createRouter>;
@@ -27,7 +25,7 @@ describe('ResourceLibrary - 资源初始化测试', () => {
     const resources = {
       images: [] as string[],
       icons: [] as string[],
-      templates: [] as string[],
+      templates: [] as string[]
     };
     expect(resources.images).toHaveLength(0);
   });
@@ -36,7 +34,7 @@ describe('ResourceLibrary - 资源初始化测试', () => {
     const { fetchGetSystemDesignList } = await import('@/service/api/system-design');
     (fetchGetSystemDesignList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [{ id: 1, name: 'Resource1' }] },
+      data: { list: [{ id: 1, name: 'Resource1' }] }
     });
 
     const result = await fetchGetSystemDesignList({ pageNum: 1, pageSize: 10 });
@@ -54,7 +52,7 @@ describe('ResourceLibrary - 资源分类测试', () => {
     const resources = [
       { type: 'image', name: 'img1.jpg' },
       { type: 'icon', name: 'icon1.svg' },
-      { type: 'image', name: 'img2.png' },
+      { type: 'image', name: 'img2.png' }
     ];
     const images = resources.filter(r => r.type === 'image');
     expect(images).toHaveLength(2);
@@ -63,7 +61,7 @@ describe('ResourceLibrary - 资源分类测试', () => {
   it('应正确分类图标资源', () => {
     const resources = [
       { type: 'icon', name: 'icon1.svg' },
-      { type: 'icon', name: 'icon2.png' },
+      { type: 'icon', name: 'icon2.png' }
     ];
     const icons = resources.filter(r => r.type === 'icon');
     expect(icons).toHaveLength(2);
@@ -72,7 +70,7 @@ describe('ResourceLibrary - 资源分类测试', () => {
   it('应正确分类模板资源', () => {
     const resources = [
       { type: 'template', name: 'tpl1.vue' },
-      { type: 'image', name: 'img1.jpg' },
+      { type: 'image', name: 'img1.jpg' }
     ];
     const templates = resources.filter(r => r.type === 'template');
     expect(templates).toHaveLength(1);
@@ -144,7 +142,7 @@ describe('ResourceLibrary - 资源预览测试', () => {
       const typeMap: Record<string, string> = {
         image: 'ImagePreview',
         video: 'VideoPlayer',
-        document: 'DocViewer',
+        document: 'DocViewer'
       };
       return typeMap[type] || 'DefaultPreview';
     };

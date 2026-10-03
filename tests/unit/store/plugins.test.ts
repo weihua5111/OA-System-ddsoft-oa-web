@@ -2,8 +2,8 @@
  * resetSetupStore Plugin 单元测试
  * 测试 Pinia 插件：自动为 setup 语法 store 添加 $reset 功能
  */
-import { describe, it, expect, vi } from 'vitest';
 import type { PiniaPluginContext } from 'pinia';
+import { describe, expect, it, vi } from 'vitest';
 import { resetSetupStore } from '@/store/plugins';
 import { SetupStoreId } from '@/enum';
 
@@ -18,12 +18,12 @@ vi.mock('@/enum', () => ({
     Notice: 'notice',
     Workflow: 'workflow',
     File: 'file',
-    Im: 'im',
-  },
+    Im: 'im'
+  }
 }));
 
 vi.mock('@sa/utils', () => ({
-  jsonClone: vi.fn((obj: unknown) => JSON.parse(JSON.stringify(obj))),
+  jsonClone: vi.fn((obj: unknown) => JSON.parse(JSON.stringify(obj)))
 }));
 
 describe('resetSetupStore Pinia Plugin', () => {
@@ -33,8 +33,8 @@ describe('resetSetupStore Pinia Plugin', () => {
         store: {
           $id: 'regular-store',
           $state: { name: 'test' },
-          $reset: undefined as (() => void) | undefined,
-        },
+          $reset: undefined as (() => void) | undefined
+        }
       } as unknown as PiniaPluginContext;
 
       resetSetupStore(mockContext);
@@ -47,8 +47,8 @@ describe('resetSetupStore Pinia Plugin', () => {
         store: {
           $id: 'unknown-store',
           $state: { value: 'test' },
-          $reset: undefined as (() => void) | undefined,
-        },
+          $reset: undefined as (() => void) | undefined
+        }
       } as unknown as PiniaPluginContext;
 
       resetSetupStore(mockContext);
@@ -63,8 +63,8 @@ describe('resetSetupStore Pinia Plugin', () => {
         store: {
           $id: SetupStoreId.Auth,
           $state: { token: 'initial-token', user: null },
-          $reset: undefined as (() => void) | undefined,
-        },
+          $reset: undefined as (() => void) | undefined
+        }
       } as unknown as PiniaPluginContext;
 
       resetSetupStore(mockContext);
@@ -78,8 +78,8 @@ describe('resetSetupStore Pinia Plugin', () => {
         store: {
           $id: SetupStoreId.Route,
           $state: { menus: [], routes: [] },
-          $reset: undefined as (() => void) | undefined,
-        },
+          $reset: undefined as (() => void) | undefined
+        }
       } as unknown as PiniaPluginContext;
 
       resetSetupStore(mockContext);
@@ -93,8 +93,8 @@ describe('resetSetupStore Pinia Plugin', () => {
         store: {
           $id: SetupStoreId.Tab,
           $state: { tabs: [], activeTab: null },
-          $reset: undefined as (() => void) | undefined,
-        },
+          $reset: undefined as (() => void) | undefined
+        }
       } as unknown as PiniaPluginContext;
 
       resetSetupStore(mockContext);
@@ -108,8 +108,8 @@ describe('resetSetupStore Pinia Plugin', () => {
         store: {
           $id: SetupStoreId.Theme,
           $state: { themeScheme: 'light', themeColor: '#3B82F6' },
-          $reset: undefined as (() => void) | undefined,
-        },
+          $reset: undefined as (() => void) | undefined
+        }
       } as unknown as PiniaPluginContext;
 
       resetSetupStore(mockContext);
@@ -123,8 +123,8 @@ describe('resetSetupStore Pinia Plugin', () => {
         store: {
           $id: SetupStoreId.App,
           $state: { locale: 'zh-CN', siderCollapse: false },
-          $reset: undefined as (() => void) | undefined,
-        },
+          $reset: undefined as (() => void) | undefined
+        }
       } as unknown as PiniaPluginContext;
 
       resetSetupStore(mockContext);
@@ -138,8 +138,8 @@ describe('resetSetupStore Pinia Plugin', () => {
         store: {
           $id: SetupStoreId.Dict,
           $state: { dictData: { test: [] } },
-          $reset: undefined as (() => void) | undefined,
-        },
+          $reset: undefined as (() => void) | undefined
+        }
       } as unknown as PiniaPluginContext;
 
       resetSetupStore(mockContext);
@@ -153,8 +153,8 @@ describe('resetSetupStore Pinia Plugin', () => {
         store: {
           $id: SetupStoreId.Notice,
           $state: { notices: [{ title: 'Notice' }] },
-          $reset: undefined as (() => void) | undefined,
-        },
+          $reset: undefined as (() => void) | undefined
+        }
       } as unknown as PiniaPluginContext;
 
       resetSetupStore(mockContext);
@@ -168,8 +168,8 @@ describe('resetSetupStore Pinia Plugin', () => {
         store: {
           $id: SetupStoreId.Workflow,
           $state: { definitions: [], todoTasks: [] },
-          $reset: undefined as (() => void) | undefined,
-        },
+          $reset: undefined as (() => void) | undefined
+        }
       } as unknown as PiniaPluginContext;
 
       resetSetupStore(mockContext);
@@ -183,8 +183,8 @@ describe('resetSetupStore Pinia Plugin', () => {
         store: {
           $id: SetupStoreId.File,
           $state: { currentShowPath: [], checkedList: [] },
-          $reset: undefined as (() => void) | undefined,
-        },
+          $reset: undefined as (() => void) | undefined
+        }
       } as unknown as PiniaPluginContext;
 
       resetSetupStore(mockContext);
@@ -198,8 +198,8 @@ describe('resetSetupStore Pinia Plugin', () => {
         store: {
           $id: SetupStoreId.Im,
           $state: { sessionList: [], messageList: [] },
-          $reset: undefined as (() => void) | undefined,
-        },
+          $reset: undefined as (() => void) | undefined
+        }
       } as unknown as PiniaPluginContext;
 
       resetSetupStore(mockContext);
@@ -218,8 +218,8 @@ describe('resetSetupStore Pinia Plugin', () => {
           $id: SetupStoreId.Auth,
           $state: { count: 0, name: 'initial' },
           $reset: undefined as (() => void) | undefined,
-          $patch: mockPatch,
-        },
+          $patch: mockPatch
+        }
       } as unknown as PiniaPluginContext;
 
       resetSetupStore(mockContext);
@@ -237,11 +237,11 @@ describe('resetSetupStore Pinia Plugin', () => {
           $id: SetupStoreId.Auth,
           $state: {
             user: { name: 'John', profile: { age: 25 } },
-            roles: ['admin', 'user'],
+            roles: ['admin', 'user']
           },
           $reset: undefined as (() => void) | undefined,
-          $patch: mockPatch,
-        },
+          $patch: mockPatch
+        }
       } as unknown as PiniaPluginContext;
 
       resetSetupStore(mockContext);
@@ -261,8 +261,8 @@ describe('resetSetupStore Pinia Plugin', () => {
           $id: SetupStoreId.Auth,
           $state: { value: 'initial' },
           $reset: undefined as (() => void) | undefined,
-          $patch: mockPatch,
-        },
+          $patch: mockPatch
+        }
       } as unknown as PiniaPluginContext;
 
       resetSetupStore(mockContext);
@@ -280,8 +280,8 @@ describe('resetSetupStore Pinia Plugin', () => {
         store: {
           $id: SetupStoreId.Auth,
           $state: null,
-          $reset: undefined as (() => void) | undefined,
-        },
+          $reset: undefined as (() => void) | undefined
+        }
       } as unknown as PiniaPluginContext;
 
       expect(() => resetSetupStore(mockContext)).not.toThrow();
@@ -292,8 +292,8 @@ describe('resetSetupStore Pinia Plugin', () => {
         store: {
           $id: SetupStoreId.Auth,
           $state: undefined,
-          $reset: undefined as (() => void) | undefined,
-        },
+          $reset: undefined as (() => void) | undefined
+        }
       } as unknown as PiniaPluginContext;
 
       // jsonClone 内部调用 JSON.parse(JSON.stringify(undefined)) 会抛出错误
@@ -306,8 +306,8 @@ describe('resetSetupStore Pinia Plugin', () => {
           $id: SetupStoreId.Auth,
           $state: {},
           $reset: undefined as (() => void) | undefined,
-          $patch: vi.fn(),
-        },
+          $patch: vi.fn()
+        }
       } as unknown as PiniaPluginContext;
 
       resetSetupStore(mockContext);
@@ -324,11 +324,11 @@ describe('resetSetupStore Pinia Plugin', () => {
           $id: SetupStoreId.Workflow,
           $state: {
             list: [1, 2, 3],
-            nested: { arr: ['a', 'b'] },
+            nested: { arr: ['a', 'b'] }
           },
           $reset: undefined as (() => void) | undefined,
-          $patch: mockPatch,
-        },
+          $patch: mockPatch
+        }
       } as unknown as PiniaPluginContext;
 
       resetSetupStore(mockContext);
@@ -349,8 +349,8 @@ describe('resetSetupStore Pinia Plugin', () => {
           $id: SetupStoreId.Auth,
           $state: { value: 'test' },
           $reset: originalReset,
-          $patch: mockPatch,
-        },
+          $patch: mockPatch
+        }
       } as unknown as PiniaPluginContext;
 
       resetSetupStore(mockContext);

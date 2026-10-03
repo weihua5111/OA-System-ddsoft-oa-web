@@ -6,7 +6,7 @@
  * 被依赖：ColorPicker.vue、colorFormat.spec.ts
  */
 
-import { formatCssColor, parseColor, type Rgba } from './paint';
+import { type Rgba, formatCssColor, parseColor } from './paint';
 
 export type ColorFormatId = 'hex' | 'rgb' | 'hsl' | 'hsb';
 
@@ -100,7 +100,7 @@ export function rgbaToHsb(c: Rgba): { h: number; s: number; b: number; a: number
 
 /** HSB → RGB */
 export function hsbToRgba(h: number, s: number, b: number, a = 1): Rgba {
-  const hh = ((h % 360) + 360) % 360 / 60;
+  const hh = (((h % 360) + 360) % 360) / 60;
   const ss = clamp01(s / 100);
   const vv = clamp01(b / 100);
   const i = Math.floor(hh);
@@ -184,9 +184,10 @@ export function parseColorFormatInput(input: string): Rgba | null {
   const viaPaint = parseColor(raw);
   if (viaPaint) return viaPaint;
 
-  const hsl = /^hsla?\(\s*([+-]?\d*\.?\d+)\s*[, ]\s*([+-]?\d*\.?\d+)%?\s*[, ]\s*([+-]?\d*\.?\d+)%?\s*(?:[,/]\s*([+-]?\d*\.?\d+%?))?\s*\)$/i.exec(
-    raw
-  );
+  const hsl =
+    /^hsla?\(\s*([+-]?\d*\.?\d+)\s*[, ]\s*([+-]?\d*\.?\d+)%?\s*[, ]\s*([+-]?\d*\.?\d+)%?\s*(?:[,/]\s*([+-]?\d*\.?\d+%?))?\s*\)$/i.exec(
+      raw
+    );
   if (hsl) {
     const a = hsl[4] != null ? readAlphaToken(hsl[4]) : 1;
     return hslToRgba(Number(hsl[1]), Number(hsl[2]), Number(hsl[3]), a);

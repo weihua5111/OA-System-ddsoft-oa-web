@@ -2,19 +2,23 @@
  * 数据报表页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse } from './mocks';
 
 vi.mock('@/service/api/onlineform/indicator', () => ({
   fetchIndicatorReport: vi.fn(),
   fetchWarningHistory: vi.fn(),
-  toggleIndicatorFollow: vi.fn(),
+  toggleIndicatorFollow: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/onlineform/indicator/report', name: 'report-dashboard', component: { template: '<div>ReportDashboard</div>' } },
+  {
+    path: '/onlineform/indicator/report',
+    name: 'report-dashboard',
+    component: { template: '<div>ReportDashboard</div>' }
+  }
 ];
 
 const mockReportData = {
@@ -26,11 +30,11 @@ const mockReportData = {
     warningFieldValue: 75,
     mapAccumulate: [
       { month: '1月', currentValue: 100, lastValue: 80 },
-      { month: '2月', currentValue: 120, lastValue: 90 },
+      { month: '2月', currentValue: 120, lastValue: 90 }
     ],
     riskWarning: '暂无风险',
-    ifFollowWithInterest: false,
-  },
+    ifFollowWithInterest: false
+  }
 };
 
 const timeRangeOptions = [
@@ -38,7 +42,7 @@ const timeRangeOptions = [
   { label: '本周', value: 'week' },
   { label: '本月', value: 'month' },
   { label: '本年', value: 'year' },
-  { label: '自定义', value: 'custom' },
+  { label: '自定义', value: 'custom' }
 ];
 
 describe('数据报表 - 页面加载', () => {
@@ -189,7 +193,7 @@ describe('数据报表 - 图表数据处理', () => {
   it('应正确计算同期比', () => {
     const trendData = mockReportData.data.mapAccumulate;
     const firstData = trendData[0];
-    const yoy = ((firstData.currentValue - firstData.lastValue) / firstData.lastValue * 100).toFixed(2);
+    const yoy = (((firstData.currentValue - firstData.lastValue) / firstData.lastValue) * 100).toFixed(2);
     expect(yoy).toBe('25.00');
   });
 });

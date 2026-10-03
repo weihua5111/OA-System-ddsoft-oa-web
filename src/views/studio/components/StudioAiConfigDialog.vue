@@ -102,7 +102,9 @@ async function loadProviders() {
     providers.value = await fetchStudioAiProviders();
   } catch (e) {
     const raw = e instanceof Error ? e.message : String(e);
-    error.value = raw.includes('backend request error') ? '无法连接后端，请确认服务已启动并已登录' : raw || '加载配置失败';
+    error.value = raw.includes('backend request error')
+      ? '无法连接后端，请确认服务已启动并已登录'
+      : raw || '加载配置失败';
     providers.value = [];
   } finally {
     loading.value = false;
@@ -323,94 +325,101 @@ function onOverlayKeydown(event: KeyboardEvent) {
           <template v-if="creating || editing">
             <h3 class="studio-ai-config__section-title">{{ creating ? '新增配置' : '编辑配置' }}</h3>
             <div class="studio-ai-config__form">
-            <label class="studio-ai-config__field">
-              <span>名称</span>
-              <input v-model="form.name" class="studio-ai-config__input" type="text" placeholder="例如：公司 OpenAI" />
-            </label>
-
-            <label class="studio-ai-config__field">
-              <span>协议</span>
-              <select v-model="form.providerType" class="studio-ai-config__input">
-                <option value="OPENAI_COMPATIBLE">OpenAI 兼容（GPT / 国内主流）</option>
-                <option value="ANTHROPIC">Anthropic</option>
-              </select>
-            </label>
-
-            <label class="studio-ai-config__field">
-              <span>Base URL</span>
-              <input
-                v-model="form.baseUrl"
-                class="studio-ai-config__input"
-                type="text"
-                placeholder="留空用默认；本地 Ollama 如 http://localhost:11434/v1"
-              />
-            </label>
-
-            <label class="studio-ai-config__field">
-              <span>模型</span>
-              <input
-                v-model="form.model"
-                class="studio-ai-config__input"
-                type="text"
-                placeholder="gpt-4o-mini / claude-3-5-sonnet-latest"
-              />
-            </label>
-
-            <label class="studio-ai-config__field">
-              <span>API Key {{ editing ? '（留空不修改）' : '' }}</span>
-              <input
-                v-model="form.apiKey"
-                class="studio-ai-config__input"
-                type="password"
-                autocomplete="new-password"
-                :placeholder="editing?.apiKeyConfigured ? '已配置，留空保持不变' : 'sk-...'"
-              />
-            </label>
-
-            <div class="studio-ai-config__form-row">
               <label class="studio-ai-config__field">
-                <span>超时（秒）</span>
+                <span>名称</span>
                 <input
-                  v-model.number="form.timeoutSeconds"
+                  v-model="form.name"
                   class="studio-ai-config__input"
-                  type="number"
-                  min="5"
-                  max="300"
+                  type="text"
+                  placeholder="例如：公司 OpenAI"
                 />
               </label>
+
               <label class="studio-ai-config__field">
-                <span>最大输出 Token</span>
+                <span>协议</span>
+                <select v-model="form.providerType" class="studio-ai-config__input">
+                  <option value="OPENAI_COMPATIBLE">OpenAI 兼容（GPT / 国内主流）</option>
+                  <option value="ANTHROPIC">Anthropic</option>
+                </select>
+              </label>
+
+              <label class="studio-ai-config__field">
+                <span>Base URL</span>
                 <input
-                  v-model.number="form.maxOutputTokens"
+                  v-model="form.baseUrl"
                   class="studio-ai-config__input"
-                  type="number"
-                  min="128"
-                  max="32768"
+                  type="text"
+                  placeholder="留空用默认；本地 Ollama 如 http://localhost:11434/v1"
                 />
               </label>
+
               <label class="studio-ai-config__field">
-                <span>并发上限</span>
+                <span>模型</span>
                 <input
-                  v-model.number="form.maxConcurrent"
+                  v-model="form.model"
                   class="studio-ai-config__input"
-                  type="number"
-                  min="1"
-                  max="32"
+                  type="text"
+                  placeholder="gpt-4o-mini / claude-3-5-sonnet-latest"
                 />
               </label>
-            </div>
 
-            <label class="studio-ai-config__check">
-              <input v-model="form.enabled" type="checkbox" />
-              启用
-            </label>
+              <label class="studio-ai-config__field">
+                <span>API Key {{ editing ? '（留空不修改）' : '' }}</span>
+                <input
+                  v-model="form.apiKey"
+                  class="studio-ai-config__input"
+                  type="password"
+                  autocomplete="new-password"
+                  :placeholder="editing?.apiKeyConfigured ? '已配置，留空保持不变' : 'sk-...'"
+                />
+              </label>
 
-            <div class="studio-ai-config__actions">
-              <button type="button" class="studio-ai-config__btn is-primary" :disabled="saving" @click="onSave">
-                {{ saving ? '保存中…' : '保存' }}
-              </button>
-              <button type="button" class="studio-ai-config__btn" :disabled="saving" @click="onCancelForm">取消</button>
-            </div>
+              <div class="studio-ai-config__form-row">
+                <label class="studio-ai-config__field">
+                  <span>超时（秒）</span>
+                  <input
+                    v-model.number="form.timeoutSeconds"
+                    class="studio-ai-config__input"
+                    type="number"
+                    min="5"
+                    max="300"
+                  />
+                </label>
+                <label class="studio-ai-config__field">
+                  <span>最大输出 Token</span>
+                  <input
+                    v-model.number="form.maxOutputTokens"
+                    class="studio-ai-config__input"
+                    type="number"
+                    min="128"
+                    max="32768"
+                  />
+                </label>
+                <label class="studio-ai-config__field">
+                  <span>并发上限</span>
+                  <input
+                    v-model.number="form.maxConcurrent"
+                    class="studio-ai-config__input"
+                    type="number"
+                    min="1"
+                    max="32"
+                  />
+                </label>
+              </div>
+
+              <label class="studio-ai-config__check">
+                <input v-model="form.enabled" type="checkbox" />
+                启用
+              </label>
+
+              <div class="studio-ai-config__actions">
+                <button type="button" class="studio-ai-config__btn is-primary" :disabled="saving" @click="onSave">
+                  {{ saving ? '保存中…' : '保存' }}
+                </button>
+                <button type="button" class="studio-ai-config__btn" :disabled="saving" @click="onCancelForm">
+                  取消
+                </button>
+              </div>
             </div>
           </template>
 
@@ -433,65 +442,67 @@ function onOverlayKeydown(event: KeyboardEvent) {
             </section>
 
             <div class="studio-ai-config__toolbar">
-            <button type="button" class="studio-ai-config__btn is-primary" @click="onCreate">
-              <span class="i-lucide-plus" />
-              新增
-            </button>
-            <button type="button" class="studio-ai-config__btn" :disabled="loading" @click="loadProviders">刷新</button>
-          </div>
+              <button type="button" class="studio-ai-config__btn is-primary" @click="onCreate">
+                <span class="i-lucide-plus" />
+                新增
+              </button>
+              <button type="button" class="studio-ai-config__btn" :disabled="loading" @click="loadProviders">
+                刷新
+              </button>
+            </div>
 
-          <p v-if="loading" class="studio-ai-config__hint">加载中…</p>
-          <p v-else-if="providers.length === 0" class="studio-ai-config__hint">暂无配置，请新增或检查后端服务。</p>
+            <p v-if="loading" class="studio-ai-config__hint">加载中…</p>
+            <p v-else-if="providers.length === 0" class="studio-ai-config__hint">暂无配置，请新增或检查后端服务。</p>
 
             <ul v-else class="studio-ai-config__list">
               <li v-for="item in providers" :key="item.id" class="studio-ai-config__item">
-              <div class="studio-ai-config__row-main">
-                <strong>{{ item.name }}</strong>
-                <span class="studio-ai-config__meta">
-                  {{ providerTypeLabel[item.type] }} · {{ item.model }}
-                  <template v-if="item.envDefault">· 环境变量</template>
-                  <template v-else-if="item.apiKeyConfigured">· 已配 Key</template>
-                </span>
-              </div>
-              <div class="studio-ai-config__row-actions">
-                <button
-                  type="button"
-                  class="studio-ai-config__chip"
-                  :class="{ 'is-on': item.enabled }"
-                  :title="item.envDefault ? '环境变量配置' : item.enabled ? '点击停用' : '点击启用'"
-                  @click="onToggleEnabled(item)"
-                >
-                  {{ item.enabled ? '启用' : '停用' }}
-                </button>
-                <button
-                  type="button"
-                  class="studio-icon-btn"
-                  title="测试连接"
-                  :disabled="testingId === item.id"
-                  @click="onTest(item)"
-                >
-                  <span class="i-lucide-plug" />
-                </button>
-                <button
-                  v-if="!item.envDefault"
-                  type="button"
-                  class="studio-icon-btn"
-                  title="编辑"
-                  @click="onEdit(item)"
-                >
-                  <span class="i-lucide-pencil" />
-                </button>
-                <button
-                  v-if="!item.envDefault"
-                  type="button"
-                  class="studio-icon-btn"
-                  :class="{ 'is-danger': pendingDeleteId === item.id }"
-                  :title="pendingDeleteId === item.id ? '再次点击确认删除' : '删除'"
-                  @click="onDelete(item)"
-                >
-                  <span class="i-lucide-trash-2" />
-                </button>
-              </div>
+                <div class="studio-ai-config__row-main">
+                  <strong>{{ item.name }}</strong>
+                  <span class="studio-ai-config__meta">
+                    {{ providerTypeLabel[item.type] }} · {{ item.model }}
+                    <template v-if="item.envDefault">· 环境变量</template>
+                    <template v-else-if="item.apiKeyConfigured">· 已配 Key</template>
+                  </span>
+                </div>
+                <div class="studio-ai-config__row-actions">
+                  <button
+                    type="button"
+                    class="studio-ai-config__chip"
+                    :class="{ 'is-on': item.enabled }"
+                    :title="item.envDefault ? '环境变量配置' : item.enabled ? '点击停用' : '点击启用'"
+                    @click="onToggleEnabled(item)"
+                  >
+                    {{ item.enabled ? '启用' : '停用' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="studio-icon-btn"
+                    title="测试连接"
+                    :disabled="testingId === item.id"
+                    @click="onTest(item)"
+                  >
+                    <span class="i-lucide-plug" />
+                  </button>
+                  <button
+                    v-if="!item.envDefault"
+                    type="button"
+                    class="studio-icon-btn"
+                    title="编辑"
+                    @click="onEdit(item)"
+                  >
+                    <span class="i-lucide-pencil" />
+                  </button>
+                  <button
+                    v-if="!item.envDefault"
+                    type="button"
+                    class="studio-icon-btn"
+                    :class="{ 'is-danger': pendingDeleteId === item.id }"
+                    :title="pendingDeleteId === item.id ? '再次点击确认删除' : '删除'"
+                    @click="onDelete(item)"
+                  >
+                    <span class="i-lucide-trash-2" />
+                  </button>
+                </div>
               </li>
             </ul>
           </template>

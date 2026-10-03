@@ -2,8 +2,8 @@
  * 面板设置页面 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PanelSettingsIndex from '@/views/portal/panel-settings/index.vue';
 
 vi.mock('@/service/api/portal', () => ({
@@ -45,7 +45,7 @@ describe('PanelSettingsIndex - 数据加载', () => {
     };
     const { fetchPanelSettings } = await import('@/service/api/portal');
     fetchPanelSettings.mockResolvedValue({ data: mockSettings });
-    
+
     const wrapper = mount(PanelSettingsIndex, {
       global: { stubs: { 'n-card': true, 'n-tabs': true, 'n-spin': true } }
     });
@@ -56,7 +56,7 @@ describe('PanelSettingsIndex - 数据加载', () => {
   it('应该处理加载错误', async () => {
     const { fetchPanelSettings } = await import('@/service/api/portal');
     fetchPanelSettings.mockRejectedValue(new Error('加载失败'));
-    
+
     const wrapper = mount(PanelSettingsIndex, {
       global: { stubs: { 'n-card': true, 'n-tabs': true, 'n-spin': true } }
     });
@@ -89,7 +89,7 @@ describe('PanelSettingsIndex - 状态管理', () => {
   it('应该正确保存设置', async () => {
     const { savePanelSettings } = await import('@/service/api/portal');
     savePanelSettings.mockResolvedValue({ data: true });
-    
+
     const wrapper = mount(PanelSettingsIndex, {
       global: { stubs: { 'n-card': true, 'n-tabs': true, 'n-spin': true } }
     });
@@ -103,7 +103,7 @@ describe('PanelSettingsIndex - 错误处理', () => {
   it('应该处理保存失败', async () => {
     const { savePanelSettings } = await import('@/service/api/portal');
     savePanelSettings.mockRejectedValue(new Error('保存失败'));
-    
+
     const wrapper = mount(PanelSettingsIndex, {
       global: { stubs: { 'n-card': true, 'n-tabs': true, 'n-spin': true } }
     });

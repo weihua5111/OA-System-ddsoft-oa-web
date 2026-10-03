@@ -4,11 +4,11 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/tools', () => ({
   fetchExtractWatermark: vi.fn(),
-  fetchUploadImage: vi.fn(),
+  fetchUploadImage: vi.fn()
 }));
 
 describe('WatermarkExtractor - 组件初始化测试', () => {
@@ -21,7 +21,7 @@ describe('WatermarkExtractor - 组件初始化测试', () => {
       uploading: false,
       extracting: false,
       result: null as string | null,
-      error: null as string | null,
+      error: null as string | null
     };
     expect(extractState.result).toBeNull();
   });
@@ -52,7 +52,7 @@ describe('WatermarkExtractor - 图片上传测试', () => {
     const { fetchUploadImage } = await import('@/service/api/tools');
     (fetchUploadImage as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { url: '/uploads/image.jpg' },
+      data: { url: '/uploads/image.jpg' }
     });
 
     const result = await fetchUploadImage(new File([], 'test.jpg'));
@@ -65,7 +65,7 @@ describe('WatermarkExtractor - 水印提取测试', () => {
     const { fetchExtractWatermark } = await import('@/service/api/tools');
     (fetchExtractWatermark as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { watermark: '测试水印内容', confidence: 0.95 },
+      data: { watermark: '测试水印内容', confidence: 0.95 }
     });
 
     const result = await fetchExtractWatermark('/uploads/image.jpg');
@@ -77,7 +77,7 @@ describe('WatermarkExtractor - 水印提取测试', () => {
     const { fetchExtractWatermark } = await import('@/service/api/tools');
     (fetchExtractWatermark as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 500,
-      error: '图片质量不足，无法提取水印',
+      error: '图片质量不足，无法提取水印'
     });
 
     const result = await fetchExtractWatermark('/uploads/image.jpg');
@@ -88,7 +88,7 @@ describe('WatermarkExtractor - 水印提取测试', () => {
     const { fetchExtractWatermark } = await import('@/service/api/tools');
     (fetchExtractWatermark as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { watermark: '', confidence: 0 },
+      data: { watermark: '', confidence: 0 }
     });
 
     const result = await fetchExtractWatermark('/uploads/image.jpg');

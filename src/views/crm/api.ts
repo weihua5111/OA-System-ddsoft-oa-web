@@ -5,61 +5,61 @@
  */
 
 import type {
+  CrmContact,
+  CrmContactQuery,
+  CrmContract,
+  CrmContractQuery,
   CrmCustomer,
   CrmCustomerFull,
   CrmCustomerQuery,
-  CrmContact,
-  CrmContactQuery,
-  CrmFollowupRecord,
+  CrmDashboardStats,
   CrmFollowupQuery,
+  CrmFollowupRecord,
   CrmLead,
   CrmLeadQuery,
+  CrmMarketing,
+  CrmMarketingQuery,
   CrmOpportunity,
   CrmOpportunityQuery,
-  CrmContract,
-  CrmContractQuery,
-  CrmDashboardStats,
-  CrmSalesFunnel,
-  CrmSalesRanking,
-  CrmPublicPoolCustomer,
   CrmOrder,
   CrmOrderQuery,
   CrmProject,
   CrmProjectQuery,
+  CrmPublicPoolCustomer,
+  CrmPurchase,
+  CrmPurchaseQuery,
+  CrmSalesFunnel,
+  CrmSalesRanking,
+  CrmService,
+  CrmServiceQuery,
   CrmTask,
   CrmTaskQuery,
   CrmWorkOrder,
-  CrmWorkOrderQuery,
-  CrmMarketing,
-  CrmMarketingQuery,
-  CrmPurchase,
-  CrmPurchaseQuery,
-  CrmService,
-  CrmServiceQuery
+  CrmWorkOrderQuery
 } from './types';
 import { CrmIndustryOptions } from './types';
 import {
-  getMockCustomerList,
+  allContacts,
+  allCustomers,
+  allFollowupRecords,
+  allLeads,
+  allOpportunities,
   getMockCustomerDetail,
-  getMockPublicPoolCustomers,
+  getMockCustomerList,
   getMockDashboardStats,
-  getMockSalesFunnel,
-  getMockSalesRanking,
   getMockFollowupList,
   getMockLeadList,
   getMockOpportunityList,
-  allCustomers,
-  allContacts,
-  allFollowupRecords,
-  allLeads,
-  allOpportunities
+  getMockPublicPoolCustomers,
+  getMockSalesFunnel,
+  getMockSalesRanking
 } from './mockData';
 
 // ==================== 客户管理 ====================
 
 /** 获取客户列表 */
 export function fetchCustomerList(params: CrmCustomerQuery) {
-  return new Promise<{ data: { rows: CrmCustomer[]; total: number } }>((resolve) => {
+  return new Promise<{ data: { rows: CrmCustomer[]; total: number } }>(resolve => {
     setTimeout(() => {
       resolve({ data: getMockCustomerList(params) });
     }, 300);
@@ -68,7 +68,7 @@ export function fetchCustomerList(params: CrmCustomerQuery) {
 
 /** 获取客户详情 */
 export function fetchCustomerDetail(id: string) {
-  return new Promise<{ data: CrmCustomerFull | null }>((resolve) => {
+  return new Promise<{ data: CrmCustomerFull | null }>(resolve => {
     setTimeout(() => {
       resolve({ data: getMockCustomerDetail(id) });
     }, 200);
@@ -77,16 +77,16 @@ export function fetchCustomerDetail(id: string) {
 
 /** 保存客户 */
 export function saveCustomer(data: Partial<CrmCustomer>) {
-  return new Promise<{ data: { id: string; success: boolean } }>((resolve) => {
+  return new Promise<{ data: { id: string; success: boolean } }>(resolve => {
     setTimeout(() => {
-      resolve({ data: { id: data.id || 'cust_' + Date.now(), success: true } });
+      resolve({ data: { id: data.id || `cust_${Date.now()}`, success: true } });
     }, 300);
   });
 }
 
 /** 删除客户 */
 export function deleteCustomer(id: string) {
-  return new Promise<{ data: { success: boolean } }>((resolve) => {
+  return new Promise<{ data: { success: boolean } }>(resolve => {
     setTimeout(() => {
       resolve({ data: { success: true } });
     }, 200);
@@ -95,7 +95,7 @@ export function deleteCustomer(id: string) {
 
 /** 转移客户负责人 */
 export function transferCustomerOwner(id: string, newOwnerId: string) {
-  return new Promise<{ data: { success: boolean } }>((resolve) => {
+  return new Promise<{ data: { success: boolean } }>(resolve => {
     setTimeout(() => {
       resolve({ data: { success: true } });
     }, 300);
@@ -104,7 +104,7 @@ export function transferCustomerOwner(id: string, newOwnerId: string) {
 
 /** 放入公海池 */
 export function moveToPublicPool(id: string) {
-  return new Promise<{ data: { success: boolean } }>((resolve) => {
+  return new Promise<{ data: { success: boolean } }>(resolve => {
     setTimeout(() => {
       resolve({ data: { success: true } });
     }, 300);
@@ -115,7 +115,7 @@ export function moveToPublicPool(id: string) {
 
 /** 获取公海池客户列表 */
 export function fetchPublicPoolCustomers(params: any) {
-  return new Promise<{ data: { rows: CrmPublicPoolCustomer[]; total: number } }>((resolve) => {
+  return new Promise<{ data: { rows: CrmPublicPoolCustomer[]; total: number } }>(resolve => {
     setTimeout(() => {
       resolve({ data: getMockPublicPoolCustomers(params) });
     }, 300);
@@ -124,7 +124,7 @@ export function fetchPublicPoolCustomers(params: any) {
 
 /** 抢取公海客户 */
 export function grabCustomer(id: string) {
-  return new Promise<{ data: { success: boolean; customerId?: string } }>((resolve) => {
+  return new Promise<{ data: { success: boolean; customerId?: string } }>(resolve => {
     setTimeout(() => {
       resolve({ data: { success: true, customerId: id } });
     }, 500);
@@ -135,7 +135,7 @@ export function grabCustomer(id: string) {
 
 /** 获取仪表盘统计数据 */
 export function fetchDashboardStats() {
-  return new Promise<{ data: CrmDashboardStats }>((resolve) => {
+  return new Promise<{ data: CrmDashboardStats }>(resolve => {
     setTimeout(() => {
       resolve({ data: getMockDashboardStats() });
     }, 200);
@@ -144,7 +144,7 @@ export function fetchDashboardStats() {
 
 /** 获取销售漏斗 */
 export function fetchSalesFunnel() {
-  return new Promise<{ data: CrmSalesFunnel[] }>((resolve) => {
+  return new Promise<{ data: CrmSalesFunnel[] }>(resolve => {
     setTimeout(() => {
       resolve({ data: getMockSalesFunnel() });
     }, 200);
@@ -153,7 +153,7 @@ export function fetchSalesFunnel() {
 
 /** 获取销售排行 */
 export function fetchSalesRanking() {
-  return new Promise<{ data: CrmSalesRanking[] }>((resolve) => {
+  return new Promise<{ data: CrmSalesRanking[] }>(resolve => {
     setTimeout(() => {
       resolve({ data: getMockSalesRanking() });
     }, 200);
@@ -164,7 +164,7 @@ export function fetchSalesRanking() {
 
 /** 获取联系人列表 */
 export function fetchContactList(params: CrmContactQuery) {
-  return new Promise<{ data: { rows: CrmContact[]; total: number } }>((resolve) => {
+  return new Promise<{ data: { rows: CrmContact[]; total: number } }>(resolve => {
     setTimeout(() => {
       const filtered = allContacts.filter(c => {
         if (params.keyword) {
@@ -191,16 +191,16 @@ export function fetchContactList(params: CrmContactQuery) {
 
 /** 保存联系人 */
 export function saveContact(data: Partial<CrmContact>) {
-  return new Promise<{ data: { id: string; success: boolean } }>((resolve) => {
+  return new Promise<{ data: { id: string; success: boolean } }>(resolve => {
     setTimeout(() => {
-      resolve({ data: { id: data.id || 'contact_' + Date.now(), success: true } });
+      resolve({ data: { id: data.id || `contact_${Date.now()}`, success: true } });
     }, 300);
   });
 }
 
 /** 删除联系人 */
 export function deleteContact(id: string) {
-  return new Promise<{ data: { success: boolean } }>((resolve) => {
+  return new Promise<{ data: { success: boolean } }>(resolve => {
     setTimeout(() => {
       resolve({ data: { success: true } });
     }, 200);
@@ -211,7 +211,7 @@ export function deleteContact(id: string) {
 
 /** 获取跟进记录列表 */
 export function fetchFollowupList(params: CrmFollowupQuery) {
-  return new Promise<{ data: { rows: CrmFollowupRecord[]; total: number } }>((resolve) => {
+  return new Promise<{ data: { rows: CrmFollowupRecord[]; total: number } }>(resolve => {
     setTimeout(() => {
       resolve({ data: getMockFollowupList(params) });
     }, 200);
@@ -220,9 +220,9 @@ export function fetchFollowupList(params: CrmFollowupQuery) {
 
 /** 保存跟进记录 */
 export function saveFollowup(data: Partial<CrmFollowupRecord>) {
-  return new Promise<{ data: { id: string; success: boolean } }>((resolve) => {
+  return new Promise<{ data: { id: string; success: boolean } }>(resolve => {
     setTimeout(() => {
-      resolve({ data: { id: data.id || 'followup_' + Date.now(), success: true } });
+      resolve({ data: { id: data.id || `followup_${Date.now()}`, success: true } });
     }, 300);
   });
 }
@@ -231,7 +231,7 @@ export function saveFollowup(data: Partial<CrmFollowupRecord>) {
 
 /** 获取线索列表 */
 export function fetchLeadList(params: CrmLeadQuery) {
-  return new Promise<{ data: { rows: CrmLead[]; total: number } }>((resolve) => {
+  return new Promise<{ data: { rows: CrmLead[]; total: number } }>(resolve => {
     setTimeout(() => {
       resolve({ data: getMockLeadList(params) });
     }, 200);
@@ -240,16 +240,16 @@ export function fetchLeadList(params: CrmLeadQuery) {
 
 /** 保存线索 */
 export function saveLead(data: Partial<CrmLead>) {
-  return new Promise<{ data: { id: string; success: boolean } }>((resolve) => {
+  return new Promise<{ data: { id: string; success: boolean } }>(resolve => {
     setTimeout(() => {
-      resolve({ data: { id: data.id || 'lead_' + Date.now(), success: true } });
+      resolve({ data: { id: data.id || `lead_${Date.now()}`, success: true } });
     }, 300);
   });
 }
 
 /** 删除线索 */
 export function deleteLead(id: string) {
-  return new Promise<{ data: { success: boolean } }>((resolve) => {
+  return new Promise<{ data: { success: boolean } }>(resolve => {
     setTimeout(() => {
       resolve({ data: { success: true } });
     }, 200);
@@ -258,9 +258,9 @@ export function deleteLead(id: string) {
 
 /** 转化线索为客户 */
 export function convertLead(id: string) {
-  return new Promise<{ data: { success: boolean; customerId?: string } }>((resolve) => {
+  return new Promise<{ data: { success: boolean; customerId?: string } }>(resolve => {
     setTimeout(() => {
-      resolve({ data: { success: true, customerId: 'cust_' + Date.now() } });
+      resolve({ data: { success: true, customerId: `cust_${Date.now()}` } });
     }, 500);
   });
 }
@@ -269,7 +269,7 @@ export function convertLead(id: string) {
 
 /** 获取商机列表 */
 export function fetchOpportunityList(params: CrmOpportunityQuery) {
-  return new Promise<{ data: { rows: CrmOpportunity[]; total: number } }>((resolve) => {
+  return new Promise<{ data: { rows: CrmOpportunity[]; total: number } }>(resolve => {
     setTimeout(() => {
       resolve({ data: getMockOpportunityList(params) });
     }, 200);
@@ -278,16 +278,16 @@ export function fetchOpportunityList(params: CrmOpportunityQuery) {
 
 /** 保存商机 */
 export function saveOpportunity(data: Partial<CrmOpportunity>) {
-  return new Promise<{ data: { id: string; success: boolean } }>((resolve) => {
+  return new Promise<{ data: { id: string; success: boolean } }>(resolve => {
     setTimeout(() => {
-      resolve({ data: { id: data.id || 'opp_' + Date.now(), success: true } });
+      resolve({ data: { id: data.id || `opp_${Date.now()}`, success: true } });
     }, 300);
   });
 }
 
 /** 删除商机 */
 export function deleteOpportunity(id: string) {
-  return new Promise<{ data: { success: boolean } }>((resolve) => {
+  return new Promise<{ data: { success: boolean } }>(resolve => {
     setTimeout(() => {
       resolve({ data: { success: true } });
     }, 200);
@@ -298,13 +298,13 @@ export function deleteOpportunity(id: string) {
 
 /** 获取合同列表 */
 export function fetchContractList(params: CrmContractQuery) {
-  return new Promise<{ data: { rows: CrmContract[]; total: number } }>((resolve) => {
+  return new Promise<{ data: { rows: CrmContract[]; total: number } }>(resolve => {
     setTimeout(() => {
       const filtered = allCustomers.slice(0, 20).map(c => ({
-        id: 'contract_' + c.id,
+        id: `contract_${c.id}`,
         customerId: c.id,
         customerName: c.customerName,
-        contractNo: 'HT2026' + String(Math.floor(Math.random() * 100000)).padStart(5, '0'),
+        contractNo: `HT2026${String(Math.floor(Math.random() * 100000)).padStart(5, '0')}`,
         contractName: `${c.customerName}合作合同`,
         contractAmount: Math.floor(Math.random() * 500 + 10) * 10000,
         signedDate: new Date(Date.now() - Math.random() * 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
@@ -327,9 +327,8 @@ export function fetchContractList(params: CrmContractQuery) {
       let result = filtered;
       if (params.keyword) {
         const keyword = params.keyword.toLowerCase();
-        result = result.filter(c =>
-          c.contractNo.toLowerCase().includes(keyword) ||
-          c.customerName.toLowerCase().includes(keyword)
+        result = result.filter(
+          c => c.contractNo.toLowerCase().includes(keyword) || c.customerName.toLowerCase().includes(keyword)
         );
       }
 
@@ -344,9 +343,9 @@ export function fetchContractList(params: CrmContractQuery) {
 
 /** 保存合同 */
 export function saveContractApi(data: Partial<CrmContract>) {
-  return new Promise<{ data: { id: string; success: boolean } }>((resolve) => {
+  return new Promise<{ data: { id: string; success: boolean } }>(resolve => {
     setTimeout(() => {
-      resolve({ data: { id: data.id || 'contract_' + Date.now(), success: true } });
+      resolve({ data: { id: data.id || `contract_${Date.now()}`, success: true } });
     }, 300);
   });
 }
@@ -355,11 +354,11 @@ export function saveContractApi(data: Partial<CrmContract>) {
 
 /** 获取订单列表 */
 export function fetchOrderList(params: CrmOrderQuery) {
-  return new Promise<{ data: { rows: CrmOrder[]; total: number } }>((resolve) => {
+  return new Promise<{ data: { rows: CrmOrder[]; total: number } }>(resolve => {
     setTimeout(() => {
       const rows: CrmOrder[] = allCustomers.slice(0, 30).map((c, idx) => ({
-        id: 'order_' + idx,
-        orderNo: 'DD' + new Date().getFullYear() + String(Math.floor(Math.random() * 100000)).padStart(5, '0'),
+        id: `order_${idx}`,
+        orderNo: `DD${new Date().getFullYear()}${String(Math.floor(Math.random() * 100000)).padStart(5, '0')}`,
         customerId: c.id,
         customerName: c.customerName,
         orderAmount: Math.floor(Math.random() * 50 + 5) * 10000,
@@ -383,7 +382,7 @@ export function fetchOrderList(params: CrmOrderQuery) {
 
 /** 获取订单详情 */
 export function fetchOrderDetail(id: string) {
-  return new Promise<{ data: CrmOrder | null }>((resolve) => {
+  return new Promise<{ data: CrmOrder | null }>(resolve => {
     setTimeout(() => {
       resolve({ data: null });
     }, 200);
@@ -394,10 +393,10 @@ export function fetchOrderDetail(id: string) {
 
 /** 获取项目列表 */
 export function fetchProjectList(params: CrmProjectQuery) {
-  return new Promise<{ data: { rows: CrmProject[]; total: number } }>((resolve) => {
+  return new Promise<{ data: { rows: CrmProject[]; total: number } }>(resolve => {
     setTimeout(() => {
       const rows: CrmProject[] = allCustomers.slice(0, 20).map((c, idx) => ({
-        id: 'proj_' + idx,
+        id: `proj_${idx}`,
         projectName: `${c.customerName}信息化项目`,
         customerId: c.id,
         customerName: c.customerName,
@@ -405,7 +404,7 @@ export function fetchProjectList(params: CrmProjectQuery) {
         status: 'in_progress',
         startDate: new Date(Date.now() - Math.random() * 180 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
         endDate: new Date(Date.now() + Math.random() * 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-        projectManager: '项目经理' + (idx % 5 + 1),
+        projectManager: `项目经理${(idx % 5) + 1}`,
         teamMembers: ['开发', '测试', '产品'],
         progress: Math.floor(Math.random() * 80 + 10),
         budget: Math.floor(Math.random() * 200 + 50) * 10000,
@@ -424,9 +423,9 @@ export function fetchProjectList(params: CrmProjectQuery) {
 
 /** 保存项目 */
 export function saveProject(data: Partial<CrmProject>) {
-  return new Promise<{ data: { id: string; success: boolean } }>((resolve) => {
+  return new Promise<{ data: { id: string; success: boolean } }>(resolve => {
     setTimeout(() => {
-      resolve({ data: { id: data.id || 'proj_' + Date.now(), success: true } });
+      resolve({ data: { id: data.id || `proj_${Date.now()}`, success: true } });
     }, 300);
   });
 }
@@ -435,10 +434,10 @@ export function saveProject(data: Partial<CrmProject>) {
 
 /** 获取任务列表 */
 export function fetchTaskList(params: CrmTaskQuery) {
-  return new Promise<{ data: { rows: CrmTask[]; total: number } }>((resolve) => {
+  return new Promise<{ data: { rows: CrmTask[]; total: number } }>(resolve => {
     setTimeout(() => {
       const rows: CrmTask[] = Array.from({ length: 30 }, (_, idx) => ({
-        id: 'task_' + idx,
+        id: `task_${idx}`,
         taskTitle: ['完成方案文档', '客户拜访', '合同审批', '项目启动会', '月度汇报'][idx % 5],
         taskType: '销售任务',
         customerId: allCustomers[idx % allCustomers.length]?.id,
@@ -462,9 +461,9 @@ export function fetchTaskList(params: CrmTaskQuery) {
 
 /** 保存任务 */
 export function saveTask(data: Partial<CrmTask>) {
-  return new Promise<{ data: { id: string; success: boolean } }>((resolve) => {
+  return new Promise<{ data: { id: string; success: boolean } }>(resolve => {
     setTimeout(() => {
-      resolve({ data: { id: data.id || 'task_' + Date.now(), success: true } });
+      resolve({ data: { id: data.id || `task_${Date.now()}`, success: true } });
     }, 300);
   });
 }
@@ -473,14 +472,49 @@ export function saveTask(data: Partial<CrmTask>) {
 
 /** 获取产品列表 */
 export function fetchProductList(params: any) {
-  return new Promise<{ data: { rows: any[]; total: number } }>((resolve) => {
+  return new Promise<{ data: { rows: any[]; total: number } }>(resolve => {
     setTimeout(() => {
       const rows = [
-        { id: 'p1', productName: 'CRM系统', productCode: 'CRM-001', category: 'software', standardPrice: 50000, status: 'active' },
-        { id: 'p2', productName: 'ERP系统', productCode: 'ERP-001', category: 'software', standardPrice: 80000, status: 'active' },
-        { id: 'p3', productName: 'OA办公系统', productCode: 'OA-001', category: 'software', standardPrice: 30000, status: 'active' },
-        { id: 'p4', productName: '数据分析平台', productCode: 'BI-001', category: 'software', standardPrice: 60000, status: 'active' },
-        { id: 'p5', productName: '人力资源系统', productCode: 'HR-001', category: 'software', standardPrice: 45000, status: 'active' }
+        {
+          id: 'p1',
+          productName: 'CRM系统',
+          productCode: 'CRM-001',
+          category: 'software',
+          standardPrice: 50000,
+          status: 'active'
+        },
+        {
+          id: 'p2',
+          productName: 'ERP系统',
+          productCode: 'ERP-001',
+          category: 'software',
+          standardPrice: 80000,
+          status: 'active'
+        },
+        {
+          id: 'p3',
+          productName: 'OA办公系统',
+          productCode: 'OA-001',
+          category: 'software',
+          standardPrice: 30000,
+          status: 'active'
+        },
+        {
+          id: 'p4',
+          productName: '数据分析平台',
+          productCode: 'BI-001',
+          category: 'software',
+          standardPrice: 60000,
+          status: 'active'
+        },
+        {
+          id: 'p5',
+          productName: '人力资源系统',
+          productCode: 'HR-001',
+          category: 'software',
+          standardPrice: 45000,
+          status: 'active'
+        }
       ];
       resolve({ data: { rows, total: rows.length } });
     }, 200);
@@ -489,9 +523,9 @@ export function fetchProductList(params: any) {
 
 /** 保存产品 */
 export function saveProduct(data: any) {
-  return new Promise<{ data: { id: string; success: boolean } }>((resolve) => {
+  return new Promise<{ data: { id: string; success: boolean } }>(resolve => {
     setTimeout(() => {
-      resolve({ data: { id: data.id || 'prod_' + Date.now(), success: true } });
+      resolve({ data: { id: data.id || `prod_${Date.now()}`, success: true } });
     }, 300);
   });
 }
@@ -500,17 +534,17 @@ export function saveProduct(data: any) {
 
 /** 获取服务列表 */
 export function fetchServiceList(params: CrmServiceQuery) {
-  return new Promise<{ data: { rows: CrmService[]; total: number } }>((resolve) => {
+  return new Promise<{ data: { rows: CrmService[]; total: number } }>(resolve => {
     setTimeout(() => {
       const rows: CrmService[] = allCustomers.slice(0, 20).map((c, idx) => ({
-        id: 'svc_' + idx,
-        serviceNo: 'FW' + new Date().getFullYear() + String(idx + 1).padStart(5, '0'),
+        id: `svc_${idx}`,
+        serviceNo: `FW${new Date().getFullYear()}${String(idx + 1).padStart(5, '0')}`,
         customerId: c.id,
         customerName: c.customerName,
         serviceType: '技术支持',
         status: 'completed',
         serviceContent: '系统使用培训和日常技术支持',
-        serviceStaff: '技术人员' + (idx % 3 + 1),
+        serviceStaff: `技术人员${(idx % 3) + 1}`,
         serviceDate: new Date(Date.now() - Math.random() * 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
         satisfaction: Math.floor(Math.random() * 2 + 4),
         createTime: new Date().toISOString(),
@@ -526,9 +560,9 @@ export function fetchServiceList(params: CrmServiceQuery) {
 
 /** 保存服务 */
 export function saveService(data: Partial<CrmService>) {
-  return new Promise<{ data: { id: string; success: boolean } }>((resolve) => {
+  return new Promise<{ data: { id: string; success: boolean } }>(resolve => {
     setTimeout(() => {
-      resolve({ data: { id: data.id || 'svc_' + Date.now(), success: true } });
+      resolve({ data: { id: data.id || `svc_${Date.now()}`, success: true } });
     }, 300);
   });
 }
@@ -537,11 +571,11 @@ export function saveService(data: Partial<CrmService>) {
 
 /** 获取工单列表 */
 export function fetchWorkOrderList(params: CrmWorkOrderQuery) {
-  return new Promise<{ data: { rows: CrmWorkOrder[]; total: number } }>((resolve) => {
+  return new Promise<{ data: { rows: CrmWorkOrder[]; total: number } }>(resolve => {
     setTimeout(() => {
       const rows: CrmWorkOrder[] = allCustomers.slice(0, 25).map((c, idx) => ({
-        id: 'wo_' + idx,
-        workOrderNo: 'GD' + new Date().getFullYear() + String(idx + 1).padStart(5, '0'),
+        id: `wo_${idx}`,
+        workOrderNo: `GD${new Date().getFullYear()}${String(idx + 1).padStart(5, '0')}`,
         title: ['系统故障', '功能咨询', '数据处理', '权限申请', '需求变更'][idx % 5],
         customerId: c.id,
         customerName: c.customerName,
@@ -564,9 +598,9 @@ export function fetchWorkOrderList(params: CrmWorkOrderQuery) {
 
 /** 保存工单 */
 export function saveWorkOrder(data: Partial<CrmWorkOrder>) {
-  return new Promise<{ data: { id: string; success: boolean } }>((resolve) => {
+  return new Promise<{ data: { id: string; success: boolean } }>(resolve => {
     setTimeout(() => {
-      resolve({ data: { id: data.id || 'wo_' + Date.now(), success: true } });
+      resolve({ data: { id: data.id || `wo_${Date.now()}`, success: true } });
     }, 300);
   });
 }
@@ -575,12 +609,63 @@ export function saveWorkOrder(data: Partial<CrmWorkOrder>) {
 
 /** 获取营销活动列表 */
 export function fetchMarketingList(params: CrmMarketingQuery) {
-  return new Promise<{ data: { rows: CrmMarketing[]; total: number } }>((resolve) => {
+  return new Promise<{ data: { rows: CrmMarketing[]; total: number } }>(resolve => {
     setTimeout(() => {
       const rows: CrmMarketing[] = [
-        { id: 'm1', campaignName: '春季促销活动', campaignType: '促销活动', status: 'completed', startDate: '2026-01-01', endDate: '2026-03-31', budget: 500000, actualCost: 480000, targetCount: 1000, reachCount: 85000, responseCount: 3200, conversionCount: 156, conversionRate: 4.88, channels: ['短信', '邮件', '微信'], createTime: '2025-12-01', updateTime: '2026-04-01' },
-        { id: 'm2', campaignName: '新产品发布会', campaignType: '产品发布', status: 'ongoing', startDate: '2026-04-01', endDate: '2026-04-30', budget: 300000, actualCost: 150000, targetCount: 500, reachCount: 45000, responseCount: 1800, conversionCount: 89, conversionRate: 4.94, channels: ['线下活动', '直播'], createTime: '2026-03-15', updateTime: '2026-04-15' },
-        { id: 'm3', campaignName: '客户回访计划', campaignType: '客户维护', status: 'planning', startDate: '2026-05-01', endDate: '2026-05-31', budget: 100000, actualCost: 0, targetCount: 300, reachCount: 0, responseCount: 0, conversionCount: 0, conversionRate: 0, channels: ['电话', '上门'], createTime: '2026-04-10', updateTime: '2026-04-10' }
+        {
+          id: 'm1',
+          campaignName: '春季促销活动',
+          campaignType: '促销活动',
+          status: 'completed',
+          startDate: '2026-01-01',
+          endDate: '2026-03-31',
+          budget: 500000,
+          actualCost: 480000,
+          targetCount: 1000,
+          reachCount: 85000,
+          responseCount: 3200,
+          conversionCount: 156,
+          conversionRate: 4.88,
+          channels: ['短信', '邮件', '微信'],
+          createTime: '2025-12-01',
+          updateTime: '2026-04-01'
+        },
+        {
+          id: 'm2',
+          campaignName: '新产品发布会',
+          campaignType: '产品发布',
+          status: 'ongoing',
+          startDate: '2026-04-01',
+          endDate: '2026-04-30',
+          budget: 300000,
+          actualCost: 150000,
+          targetCount: 500,
+          reachCount: 45000,
+          responseCount: 1800,
+          conversionCount: 89,
+          conversionRate: 4.94,
+          channels: ['线下活动', '直播'],
+          createTime: '2026-03-15',
+          updateTime: '2026-04-15'
+        },
+        {
+          id: 'm3',
+          campaignName: '客户回访计划',
+          campaignType: '客户维护',
+          status: 'planning',
+          startDate: '2026-05-01',
+          endDate: '2026-05-31',
+          budget: 100000,
+          actualCost: 0,
+          targetCount: 300,
+          reachCount: 0,
+          responseCount: 0,
+          conversionCount: 0,
+          conversionRate: 0,
+          channels: ['电话', '上门'],
+          createTime: '2026-04-10',
+          updateTime: '2026-04-10'
+        }
       ];
 
       const total = rows.length;
@@ -592,9 +677,9 @@ export function fetchMarketingList(params: CrmMarketingQuery) {
 
 /** 保存营销活动 */
 export function saveCampaign(data: Partial<CrmMarketing>) {
-  return new Promise<{ data: { id: string; success: boolean } }>((resolve) => {
+  return new Promise<{ data: { id: string; success: boolean } }>(resolve => {
     setTimeout(() => {
-      resolve({ data: { id: data.id || 'mkt_' + Date.now(), success: true } });
+      resolve({ data: { id: data.id || `mkt_${Date.now()}`, success: true } });
     }, 300);
   });
 }
@@ -603,15 +688,15 @@ export function saveCampaign(data: Partial<CrmMarketing>) {
 
 /** 获取采购列表 */
 export function fetchPurchaseList(params: CrmPurchaseQuery) {
-  return new Promise<{ data: { rows: CrmPurchase[]; total: number } }>((resolve) => {
+  return new Promise<{ data: { rows: CrmPurchase[]; total: number } }>(resolve => {
     setTimeout(() => {
       const rows: CrmPurchase[] = Array.from({ length: 20 }, (_, idx) => ({
-        id: 'pur_' + idx,
-        purchaseNo: 'CG' + new Date().getFullYear() + String(idx + 1).padStart(5, '0'),
-        supplierId: 'sup_' + idx,
+        id: `pur_${idx}`,
+        purchaseNo: `CG${new Date().getFullYear()}${String(idx + 1).padStart(5, '0')}`,
+        supplierId: `sup_${idx}`,
         supplierName: `供应商${idx + 1}`,
-        contactName: '联系人' + (idx % 5 + 1),
-        contactPhone: '138' + String(Math.floor(Math.random() * 100000000)).padStart(8, '0'),
+        contactName: `联系人${(idx % 5) + 1}`,
+        contactPhone: `138${String(Math.floor(Math.random() * 100000000)).padStart(8, '0')}`,
         totalAmount: Math.floor(Math.random() * 50 + 5) * 10000,
         paidAmount: Math.floor(Math.random() * 40 + 5) * 10000,
         status: 'completed',
@@ -631,9 +716,9 @@ export function fetchPurchaseList(params: CrmPurchaseQuery) {
 
 /** 保存采购 */
 export function savePurchase(data: Partial<CrmPurchase>) {
-  return new Promise<{ data: { id: string; success: boolean } }>((resolve) => {
+  return new Promise<{ data: { id: string; success: boolean } }>(resolve => {
     setTimeout(() => {
-      resolve({ data: { id: data.id || 'pur_' + Date.now(), success: true } });
+      resolve({ data: { id: data.id || `pur_${Date.now()}`, success: true } });
     }, 300);
   });
 }
@@ -642,7 +727,7 @@ export function savePurchase(data: Partial<CrmPurchase>) {
 
 /** 获取高级分析数据 */
 export function fetchAdvancedData() {
-  return new Promise<{ data: any }>((resolve) => {
+  return new Promise<{ data: any }>(resolve => {
     setTimeout(() => {
       const months = ['1月', '2月', '3月', '4月', '5月', '6月'];
       resolve({
@@ -680,7 +765,7 @@ export function fetchAdvancedData() {
 
 /** 获取统计分析数据 */
 export function fetchStatistics(params: any) {
-  return new Promise<{ data: any }>((resolve) => {
+  return new Promise<{ data: any }>(resolve => {
     setTimeout(() => {
       resolve({
         data: {
@@ -713,7 +798,7 @@ export function fetchStatistics(params: any) {
 
 /** 导出客户数据 */
 export function exportCustomers(params?: CrmCustomerQuery) {
-  return new Promise<{ data: { success: boolean; url: string } }>((resolve) => {
+  return new Promise<{ data: { success: boolean; url: string } }>(resolve => {
     setTimeout(() => {
       resolve({ data: { success: true, url: '/temp/customers_export.xlsx' } });
     }, 500);
@@ -722,7 +807,7 @@ export function exportCustomers(params?: CrmCustomerQuery) {
 
 /** 导出跟进记录 */
 export function exportFollowups(params?: CrmFollowupQuery) {
-  return new Promise<{ data: { success: boolean; url: string } }>((resolve) => {
+  return new Promise<{ data: { success: boolean; url: string } }>(resolve => {
     setTimeout(() => {
       resolve({ data: { success: true, url: '/temp/followups_export.xlsx' } });
     }, 500);
@@ -731,7 +816,7 @@ export function exportFollowups(params?: CrmFollowupQuery) {
 
 /** 导出商机数据 */
 export function exportOpportunities(params?: CrmOpportunityQuery) {
-  return new Promise<{ data: { success: boolean; url: string } }>((resolve) => {
+  return new Promise<{ data: { success: boolean; url: string } }>(resolve => {
     setTimeout(() => {
       resolve({ data: { success: true, url: '/temp/opportunities_export.xlsx' } });
     }, 500);

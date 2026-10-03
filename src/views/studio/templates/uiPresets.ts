@@ -18,13 +18,7 @@ export interface UiComponentPreset {
   build: (left: number, top: number) => ComponentSchema[];
 }
 
-export const UI_PRESET_GROUP_ORDER: readonly UiPresetGroupId[] = [
-  'button',
-  'input',
-  'card',
-  'nav',
-  'tabs'
-] as const;
+export const UI_PRESET_GROUP_ORDER: readonly UiPresetGroupId[] = ['button', 'input', 'card', 'nav', 'tabs'] as const;
 
 export const UI_PRESET_GROUP_LABEL: Readonly<Record<UiPresetGroupId, string>> = {
   button: '按钮',

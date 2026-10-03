@@ -2,8 +2,8 @@
  * Excel数据面板测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock naive-ui 组件
 vi.mock('naive-ui', () => ({
@@ -111,12 +111,28 @@ describe('Excel数据面板 - 组件加载测试', () => {
       { column: 'phone', tableName: '电话', show: true },
       { column: 'status', tableName: '状态', show: true }
     ];
-    
+
     const mockData = [
-      { $index: 0, name: '张三', department: '技术部', position: '高级工程师', email: 'zhangsan@example.com', phone: '13800138000', status: '在职' },
-      { $index: 1, name: '李四', department: '市场部', position: '市场经理', email: 'lisi@example.com', phone: '13800138001', status: '在职' }
+      {
+        $index: 0,
+        name: '张三',
+        department: '技术部',
+        position: '高级工程师',
+        email: 'zhangsan@example.com',
+        phone: '13800138000',
+        status: '在职'
+      },
+      {
+        $index: 1,
+        name: '李四',
+        department: '市场部',
+        position: '市场经理',
+        email: 'lisi@example.com',
+        phone: '13800138001',
+        status: '在职'
+      }
     ];
-    
+
     expect(mockColumns).toHaveLength(6);
     expect(mockData).toHaveLength(2);
     expect(mockData[0].name).toBe('张三');
@@ -125,7 +141,7 @@ describe('Excel数据面板 - 组件加载测试', () => {
   it('应正确处理空数据状态', () => {
     const excelData = ref<any[]>([]);
     const showEmptyState = excelData.value.length === 0 && true;
-    
+
     expect(showEmptyState).toBe(true);
   });
 
@@ -133,7 +149,7 @@ describe('Excel数据面板 - 组件加载测试', () => {
     const validateExcelFile = (fileName: string) => {
       return fileName.endsWith('.xlsx') || fileName.endsWith('.xls');
     };
-    
+
     expect(validateExcelFile('data.xlsx')).toBe(true);
     expect(validateExcelFile('data.xls')).toBe(true);
     expect(validateExcelFile('data.csv')).toBe(false);
@@ -145,7 +161,7 @@ describe('Excel数据面板 - 状态管理测试', () => {
   it('应正确管理加载状态', () => {
     const loading = ref(false);
     expect(loading.value).toBe(false);
-    
+
     loading.value = true;
     expect(loading.value).toBe(true);
   });
@@ -153,7 +169,7 @@ describe('Excel数据面板 - 状态管理测试', () => {
   it('应正确管理侧边栏显示状态', () => {
     const showSider = ref(false);
     expect(showSider.value).toBe(false);
-    
+
     showSider.value = true;
     expect(showSider.value).toBe(true);
   });
@@ -161,7 +177,7 @@ describe('Excel数据面板 - 状态管理测试', () => {
   it('应正确管理搜索值', () => {
     const searchValue = ref('');
     expect(searchValue.value).toBe('');
-    
+
     searchValue.value = '张三';
     expect(searchValue.value).toBe('张三');
   });
@@ -169,7 +185,7 @@ describe('Excel数据面板 - 状态管理测试', () => {
   it('应正确管理列条件', () => {
     const columnConditions = ref<any[]>([]);
     expect(columnConditions.value).toHaveLength(0);
-    
+
     columnConditions.value = [
       { column: 'name', tableName: '姓名', show: true },
       { column: 'age', tableName: '年龄', show: false }
@@ -180,7 +196,7 @@ describe('Excel数据面板 - 状态管理测试', () => {
   it('应正确管理选中行', () => {
     const selectedRows = ref<any[]>([]);
     expect(selectedRows.value).toHaveLength(0);
-    
+
     selectedRows.value = [{ $index: 0, name: '张三' }];
     expect(selectedRows.value).toHaveLength(1);
   });
@@ -192,10 +208,10 @@ describe('Excel数据面板 - 状态管理测试', () => {
       total: 0,
       pageSizes: [5, 10, 20, 50]
     });
-    
+
     expect(pagination.value.page).toBe(1);
     expect(pagination.value.pageSize).toBe(10);
-    
+
     pagination.value.page = 2;
     expect(pagination.value.page).toBe(2);
   });
@@ -208,11 +224,9 @@ describe('Excel数据面板 - 表格列计算测试', () => {
       { column: 'age', tableName: '年龄', show: false },
       { column: 'email', tableName: '邮箱', show: true }
     ]);
-    
-    const visibleColumns = computed(() => 
-      columnConditions.value.filter(c => c.show !== false)
-    );
-    
+
+    const visibleColumns = computed(() => columnConditions.value.filter(c => c.show !== false));
+
     expect(visibleColumns.value).toHaveLength(2);
   });
 
@@ -221,8 +235,8 @@ describe('Excel数据面板 - 表格列计算测试', () => {
       { column: 'name', tableName: '姓名', show: true },
       { column: 'department', tableName: '部门', show: true }
     ]);
-    
-    const columns = computed(() => 
+
+    const columns = computed(() =>
       columnConditions.value
         .filter(c => c.show !== false)
         .map(c => ({
@@ -233,7 +247,7 @@ describe('Excel数据面板 - 表格列计算测试', () => {
           resizable: true
         }))
     );
-    
+
     expect(columns.value).toHaveLength(2);
     expect(columns.value[0].title).toBe('姓名');
     expect(columns.value[0].key).toBe('name');
@@ -244,25 +258,25 @@ describe('Excel数据面板 - 方法测试', () => {
   it('应正确处理文件上传', () => {
     const loading = ref(false);
     const message = { success: vi.fn(), error: vi.fn() };
-    
+
     const handleUpload = (file: any) => {
       if (!file.file) return false;
-      
+
       const isExcel = file.name.endsWith('.xlsx') || file.name.endsWith('.xls');
       if (!isExcel) {
         message.error('只能上传 Excel 文件');
         return false;
       }
-      
+
       loading.value = true;
       setTimeout(() => {
         loading.value = false;
         message.success('Excel数据导入成功');
       }, 1000);
-      
+
       return false;
     };
-    
+
     const result = handleUpload({ name: 'data.xlsx', file: {} });
     expect(result).toBe(false);
   });
@@ -274,22 +288,20 @@ describe('Excel数据面板 - 方法测试', () => {
       { $index: 2, name: '王五', department: '技术部' }
     ]);
     const searchValue = ref('');
-    
+
     const handleSearch = () => {
       if (searchValue.value) {
         return excelData.value.filter(row =>
-          Object.values(row).some(val =>
-            String(val).toLowerCase().includes(searchValue.value.toLowerCase())
-          )
+          Object.values(row).some(val => String(val).toLowerCase().includes(searchValue.value.toLowerCase()))
         );
       }
       return excelData.value;
     };
-    
+
     searchValue.value = '技术';
     const result = handleSearch();
     expect(result).toHaveLength(2);
-    
+
     searchValue.value = '';
     const allResult = handleSearch();
     expect(allResult).toHaveLength(3);
@@ -299,12 +311,12 @@ describe('Excel数据面板 - 方法测试', () => {
     const searchValue = ref('测试搜索');
     const excelData = ref<any[]>([]);
     const mockData = [{ $index: 0, name: '张三' }];
-    
+
     const handleReset = () => {
       searchValue.value = '';
       excelData.value = mockData;
     };
-    
+
     handleReset();
     expect(searchValue.value).toBe('');
     expect(excelData.value).toEqual(mockData);
@@ -312,19 +324,19 @@ describe('Excel数据面板 - 方法测试', () => {
 
   it('应正确处理分页变化', () => {
     const pagination = ref({ page: 1, pageSize: 10, total: 100 });
-    
+
     const handlePageChange = (page: number) => {
       pagination.value.page = page;
     };
-    
+
     handlePageChange(3);
     expect(pagination.value.page).toBe(3);
-    
+
     const handlePageSizeChange = (pageSize: number) => {
       pagination.value.pageSize = pageSize;
       pagination.value.page = 1;
     };
-    
+
     handlePageSizeChange(20);
     expect(pagination.value.pageSize).toBe(20);
     expect(pagination.value.page).toBe(1);
@@ -332,11 +344,11 @@ describe('Excel数据面板 - 方法测试', () => {
 
   it('应正确处理选择变化', () => {
     const selectedRows = ref<any[]>([]);
-    
+
     const handleSelectionChange = (keys: string[], rows: any[]) => {
       selectedRows.value = rows;
     };
-    
+
     handleSelectionChange(['0', '1'], [{ $index: 0 }, { $index: 1 }]);
     expect(selectedRows.value).toHaveLength(2);
   });
@@ -345,7 +357,7 @@ describe('Excel数据面板 - 方法测试', () => {
     const selectedRows = ref<any[]>([{ name: '张三' }]);
     const emit = vi.fn();
     const message = { success: vi.fn(), warning: vi.fn() };
-    
+
     const handleSubmit = () => {
       if (selectedRows.value.length === 0) {
         message.warning('请选择至少一行数据');
@@ -354,7 +366,7 @@ describe('Excel数据面板 - 方法测试', () => {
       emit('select', selectedRows.value);
       message.success(`已选择 ${selectedRows.value.length} 条数据`);
     };
-    
+
     handleSubmit();
     expect(emit).toHaveBeenCalled();
     expect(message.success).toHaveBeenCalledWith('已选择 1 条数据');
@@ -368,9 +380,9 @@ describe('Excel数据面板 - 数据处理测试', () => {
       { $index: 1, name: '李四', status: 'inactive' },
       { $index: 2, name: '王五', status: 'active' }
     ];
-    
+
     const filterByStatus = (status: string) => data.filter(d => d.status === status);
-    
+
     expect(filterByStatus('active')).toHaveLength(2);
     expect(filterByStatus('inactive')).toHaveLength(1);
   });
@@ -379,17 +391,13 @@ describe('Excel数据面板 - 数据处理测试', () => {
     const formatPhone = (phone: string) => {
       return phone.replace(/(\d{3})(\d{4})(\d{4})/, '$1****$3');
     };
-    
+
     expect(formatPhone('13800138000')).toBe('138****8000');
   });
 
   it('应正确计算选中数量', () => {
-    const selectedRows = ref<any[]>([
-      { $index: 0 },
-      { $index: 1 },
-      { $index: 2 }
-    ]);
-    
+    const selectedRows = ref<any[]>([{ $index: 0 }, { $index: 1 }, { $index: 2 }]);
+
     const selectedCount = computed(() => selectedRows.value.length);
     expect(selectedCount.value).toBe(3);
   });
@@ -403,14 +411,14 @@ describe('Excel数据面板 - 交互测试', () => {
     ]);
     const selectorName = ref('');
     const pagination = ref({ page: 1 });
-    
+
     const menuSelect = (menu: any) => {
       if (menu.orderId) {
         pagination.value.page = 1;
         selectorName.value = menu.selectorName;
       }
     };
-    
+
     menuSelect({ orderId: 2, selectorName: '选择器2' });
     expect(selectorName.value).toBe('选择器2');
     expect(pagination.value.page).toBe(1);
@@ -419,7 +427,7 @@ describe('Excel数据面板 - 交互测试', () => {
   it('应正确处理空状态显示', () => {
     const excelData = ref<any[]>([]);
     const loading = ref(false);
-    
+
     const showEmpty = excelData.value.length === 0 && !loading;
     expect(showEmpty).toBe(true);
   });
@@ -427,7 +435,7 @@ describe('Excel数据面板 - 交互测试', () => {
   it('应正确显示选中数量提示', () => {
     const selectedRows = ref<any[]>([{ name: '张三' }]);
     const showSelectedTip = selectedRows.value.length > 0;
-    
+
     expect(showSelectedTip).toBe(true);
   });
 });

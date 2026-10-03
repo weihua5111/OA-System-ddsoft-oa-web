@@ -1,4 +1,4 @@
-﻿// import { useTemplatesStore } from "@/views/design/store"
+// import { useTemplatesStore } from "@/views/design/store"
 // import { CanvasElement, GroupElement } from "@/views/design/types/canvas"
 // import { ElementNames } from "@/views/design/types/elements"
 // import { Image } from "fabric"
@@ -40,7 +40,7 @@
 //   const templatesStore = useTemplatesStore()
 //   const [ canvas ] = useCanvas()
 //   worker.addEventListener('message', async (event) => {
-    
+
 //     const data = event.data
 //     const objects = canvas.getObjects()
 //     const element = findElement(data.id, objects as CanvasElement[]) as Image

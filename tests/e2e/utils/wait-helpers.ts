@@ -1,4 +1,4 @@
-import type { Page, Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 export async function waitForSelector(
   page: Page,
@@ -20,20 +20,12 @@ export async function waitForUrl(page: Page, pattern: string | RegExp, timeout =
   await page.waitForURL(pattern, { timeout });
 }
 
-export async function waitForElementVisible(
-  page: Page,
-  selector: string,
-  timeout = 10000
-): Promise<Locator> {
+export async function waitForElementVisible(page: Page, selector: string, timeout = 10000): Promise<Locator> {
   await page.waitForSelector(selector, { state: 'visible', timeout });
   return page.locator(selector);
 }
 
-export async function waitForElementHidden(
-  page: Page,
-  selector: string,
-  timeout = 10000
-): Promise<void> {
+export async function waitForElementHidden(page: Page, selector: string, timeout = 10000): Promise<void> {
   await page.waitForSelector(selector, { state: 'hidden', timeout });
 }
 
@@ -46,11 +38,7 @@ export async function waitForResponse(
   return page.waitForResponse(urlPattern, { timeout });
 }
 
-export async function clickAndWaitForNavigation(
-  page: Page,
-  selector: string,
-  timeout = 30000
-): Promise<void> {
+export async function clickAndWaitForNavigation(page: Page, selector: string, timeout = 30000): Promise<void> {
   await Promise.all([page.waitForNavigation({ timeout }), page.click(selector)]);
 }
 

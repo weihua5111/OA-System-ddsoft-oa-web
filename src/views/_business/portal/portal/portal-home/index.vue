@@ -3,11 +3,11 @@
  * 首页面板布局组件
  * 支持自由拼接的面板首页
  */
-import { ref, computed, onMounted, watch, provide } from 'vue';
+import { computed, onMounted, provide, ref, watch } from 'vue';
 // NMessage 不是 naive-ui 组件，消息提示改用 useMessage()（已导入）；删除该无效导入
-import { NGrid, NGi, NButton, NIcon, NModal, NSpace, useMessage } from 'naive-ui';
-
+import { NButton, NGi, NGrid, NIcon, NModal, NSpace, useMessage } from 'naive-ui';
 import { useAuthStore } from '@/store/modules/auth';
+import type { PanelItem, PortalPanel } from '@/types/api/portal-panel';
 import PanelContainer from '../components/PanelContainer.vue';
 import PanelSelector from '../components/PanelSelector.vue';
 import PanelCheckingIn from './panels/PanelCheckingIn.vue';
@@ -38,7 +38,6 @@ import FlowTodoPanel from './panels/FlowTodoPanel.vue';
 import FlowPiePanel from './panels/FlowPiePanel.vue';
 import UserInfoPanel from './panels/UserInfoPanel.vue';
 import CustomLayoutPanel from './panels/CustomLayoutPanel.vue';
-import type { PanelItem, PortalPanel } from '@/types/api/portal-panel';
 
 const message = useMessage();
 const authStore = useAuthStore();
@@ -136,22 +135,25 @@ async function saveLayout() {
 
 // 添加面板
 function handleAddPanels(selectedPanels: PortalPanel[]) {
-  const newPanels = selectedPanels.map((panel, index) => ({
-    instanceId: `${panel.panelCode}_${Date.now()}_${index}`,
-    panelId: panel.id,
-    panelCode: panel.panelCode,
-    panelName: panel.panelName,
-    componentPath: panel.componentPath,
-    configJson: panel.configJson,
-    dataApi: panel.dataApi,
-    span: panel.defaultSpan || 12,
-    height: panel.defaultHeight || 300,
-    x: 0,
-    y: 0,
-    sort: panels.value.length + index + 1,
-    collapsed: false,
-    refreshing: false
-  } as PanelItem));
+  const newPanels = selectedPanels.map(
+    (panel, index) =>
+      ({
+        instanceId: `${panel.panelCode}_${Date.now()}_${index}`,
+        panelId: panel.id,
+        panelCode: panel.panelCode,
+        panelName: panel.panelName,
+        componentPath: panel.componentPath,
+        configJson: panel.configJson,
+        dataApi: panel.dataApi,
+        span: panel.defaultSpan || 12,
+        height: panel.defaultHeight || 300,
+        x: 0,
+        y: 0,
+        sort: panels.value.length + index + 1,
+        collapsed: false,
+        refreshing: false
+      }) as PanelItem
+  );
 
   panels.value.push(...newPanels);
 }
@@ -210,7 +212,7 @@ onMounted(() => {
     </div>
 
     <!-- 面板网格 -->
-    <div class="portal-grid" v-if="!loading">
+    <div v-if="!loading" class="portal-grid">
       <template v-for="(panel, index) in panels" :key="panel.instanceId">
         <NGi :span="getPanelSpan(panel)">
           <PanelContainer
@@ -223,8 +225,8 @@ onMounted(() => {
             @close="handleRemovePanel(index)"
           >
             <component
-              v-if="getPanelComponent(panel.panelCode)"
               :is="getPanelComponent(panel.panelCode)"
+              v-if="getPanelComponent(panel.panelCode)"
               :config="panel.configJson ? JSON.parse(panel.configJson) : {}"
               :panel-data="panel"
             />
@@ -237,16 +239,10 @@ onMounted(() => {
     </div>
 
     <!-- 加载状态 -->
-    <div v-else class="loading-placeholder">
-      加载中...
-    </div>
+    <div v-else class="loading-placeholder">加载中...</div>
 
     <!-- 面板选择器 -->
-    <PanelSelector
-      v-model:visible="selectorVisible"
-      :selected-panels="selectedPanelCodes"
-      @confirm="handleAddPanels"
-    />
+    <PanelSelector v-model:visible="selectorVisible" :selected-panels="selectedPanelCodes" @confirm="handleAddPanels" />
   </div>
 </template>
 

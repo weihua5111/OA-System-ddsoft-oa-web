@@ -3,9 +3,16 @@
  * 图册面板配置组件
  * 图片相册展示面板
  */
-import { ref, onMounted } from 'vue';
-import { NFormItem, NInput, NSelect, NSwitch, NGrid, NGi, NButton, useMessage } from 'naive-ui';
+import { onMounted, ref } from 'vue';
+import { NButton, NFormItem, NGi, NGrid, NInput, NSelect, NSwitch, useMessage } from 'naive-ui';
 
+const props = withDefaults(defineProps<Props>(), {
+  modelValue: () => ({})
+});
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: Record<string, any>): void;
+}>();
 
 // 模拟图册列表
 const atlasList = ref([
@@ -18,14 +25,6 @@ const atlasList = ref([
 interface Props {
   modelValue?: Record<string, any>;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  modelValue: () => ({})
-});
-
-const emit = defineEmits<{
-  (e: 'update:modelValue', value: Record<string, any>): void;
-}>();
 
 const message = useMessage();
 
@@ -79,11 +78,7 @@ onMounted(() => {
       <!-- 样式选择 -->
       <NGi>
         <NFormItem label="选择样式">
-          <NSelect
-            v-model:value="formData.style"
-            :options="styleOptions"
-            placeholder="选择样式"
-          />
+          <NSelect v-model:value="formData.style" :options="styleOptions" placeholder="选择样式" />
         </NFormItem>
       </NGi>
 
@@ -104,31 +99,35 @@ onMounted(() => {
           :key="opt.value"
           class="preview-item"
           :class="{ active: formData.style === opt.value }"
+          role="button"
+          tabindex="0"
           @click="formData.style = opt.value"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="preview-icon">
             <template v-if="opt.value === '1'">
               <svg width="40" height="24" viewBox="0 0 40 24">
-                <rect x="0" y="0" width="12" height="24" fill="#e0e0e0" rx="2"/>
-                <rect x="14" y="0" width="12" height="24" fill="#bdbdbd" rx="2"/>
-                <rect x="28" y="0" width="12" height="24" fill="#9e9e9e" rx="2"/>
+                <rect x="0" y="0" width="12" height="24" fill="#e0e0e0" rx="2" />
+                <rect x="14" y="0" width="12" height="24" fill="#bdbdbd" rx="2" />
+                <rect x="28" y="0" width="12" height="24" fill="#9e9e9e" rx="2" />
               </svg>
             </template>
             <template v-else-if="opt.value === '2'">
               <svg width="40" height="24" viewBox="0 0 40 24">
-                <rect x="0" y="0" width="40" height="6" fill="#e0e0e0" rx="2"/>
-                <rect x="0" y="9" width="40" height="6" fill="#bdbdbd" rx="2"/>
-                <rect x="0" y="18" width="40" height="6" fill="#9e9e9e" rx="2"/>
+                <rect x="0" y="0" width="40" height="6" fill="#e0e0e0" rx="2" />
+                <rect x="0" y="9" width="40" height="6" fill="#bdbdbd" rx="2" />
+                <rect x="0" y="18" width="40" height="6" fill="#9e9e9e" rx="2" />
               </svg>
             </template>
             <template v-else>
               <svg width="40" height="24" viewBox="0 0 40 24">
-                <rect x="0" y="0" width="12" height="10" fill="#e0e0e0" rx="2"/>
-                <rect x="14" y="0" width="12" height="10" fill="#bdbdbd" rx="2"/>
-                <rect x="28" y="0" width="12" height="10" fill="#9e9e9e" rx="2"/>
-                <rect x="0" y="14" width="12" height="10" fill="#e0e0e0" rx="2"/>
-                <rect x="14" y="14" width="12" height="10" fill="#bdbdbd" rx="2"/>
-                <rect x="28" y="14" width="12" height="10" fill="#9e9e9e" rx="2"/>
+                <rect x="0" y="0" width="12" height="10" fill="#e0e0e0" rx="2" />
+                <rect x="14" y="0" width="12" height="10" fill="#bdbdbd" rx="2" />
+                <rect x="28" y="0" width="12" height="10" fill="#9e9e9e" rx="2" />
+                <rect x="0" y="14" width="12" height="10" fill="#e0e0e0" rx="2" />
+                <rect x="14" y="14" width="12" height="10" fill="#bdbdbd" rx="2" />
+                <rect x="28" y="14" width="12" height="10" fill="#9e9e9e" rx="2" />
               </svg>
             </template>
           </div>
@@ -179,7 +178,13 @@ onMounted(() => {
   border-radius: 8px;
   cursor: pointer;
   border: 2px solid transparent;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .preview-item:hover {

@@ -5,23 +5,27 @@
  * @date 2026-04-22
  */
 import { defineOptions } from 'vue';
-import { ref, computed, onMounted } from 'vue';
-import { NCard, NGrid, NGridItem, NDataTable, NTag, NIcon, NButton, NSpace, NAvatar, NText, NDivider, NEmpty } from 'naive-ui';
-
-import { h, defineComponent } from 'vue';
+import { computed, onMounted, ref } from 'vue';
+import { defineComponent, h } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NDataTable,
+  NDivider,
+  NEmpty,
+  NGrid,
+  NGridItem,
+  NIcon,
+  NSpace,
+  NTag,
+  NText
+} from 'naive-ui';
 import { getLocale } from '@/utils/format';
+import { fetchDashboardStats, fetchSalesFunnel, fetchSalesRanking } from '../api';
+import type { CrmDashboardStats, CrmSalesFunnel, CrmSalesRanking } from '../types';
 import SalesFunnelChart from './components/SalesFunnelChart.vue';
 import MiniTrendChart from './components/MiniTrendChart.vue';
-import {
-  fetchDashboardStats,
-  fetchSalesFunnel,
-  fetchSalesRanking
-} from '../api';
-import type {
-  CrmDashboardStats,
-  CrmSalesFunnel,
-  CrmSalesRanking
-} from '../types';
 
 defineOptions({ name: 'CrmDashboard' });
 
@@ -35,20 +39,40 @@ const showSecondRow = ref(false);
 
 // 收支对比数据（mock）
 const incomeData = [
-  { date: '05-18', value: 80000 }, { date: '05-19', value: 120000 }, { date: '05-20', value: 95000 },
-  { date: '05-21', value: 150000 }, { date: '05-22', value: 110000 }, { date: '05-23', value: 180000 }, { date: '05-24', value: 130000 }
+  { date: '05-18', value: 80000 },
+  { date: '05-19', value: 120000 },
+  { date: '05-20', value: 95000 },
+  { date: '05-21', value: 150000 },
+  { date: '05-22', value: 110000 },
+  { date: '05-23', value: 180000 },
+  { date: '05-24', value: 130000 }
 ];
 const expenseData = [
-  { date: '05-18', value: 50000 }, { date: '05-19', value: 75000 }, { date: '05-20', value: 60000 },
-  { date: '05-21', value: 90000 }, { date: '05-22', value: 70000 }, { date: '05-23', value: 110000 }, { date: '05-24', value: 85000 }
+  { date: '05-18', value: 50000 },
+  { date: '05-19', value: 75000 },
+  { date: '05-20', value: 60000 },
+  { date: '05-21', value: 90000 },
+  { date: '05-22', value: 70000 },
+  { date: '05-23', value: 110000 },
+  { date: '05-24', value: 85000 }
 ];
 const pendingData = [
-  { date: '05-18', value: 2800000 }, { date: '05-19', value: 3100000 }, { date: '05-20', value: 2900000 },
-  { date: '05-21', value: 3400000 }, { date: '05-22', value: 3200000 }, { date: '05-23', value: 3570000 }, { date: '05-24', value: 3400000 }
+  { date: '05-18', value: 2800000 },
+  { date: '05-19', value: 3100000 },
+  { date: '05-20', value: 2900000 },
+  { date: '05-21', value: 3400000 },
+  { date: '05-22', value: 3200000 },
+  { date: '05-23', value: 3570000 },
+  { date: '05-24', value: 3400000 }
 ];
 const conversionData = [
-  { date: '05-18', value: 8 }, { date: '05-19', value: 12 }, { date: '05-20', value: 10 },
-  { date: '05-21', value: 15 }, { date: '05-22', value: 11 }, { date: '05-23', value: 18 }, { date: '05-24', value: 14 }
+  { date: '05-18', value: 8 },
+  { date: '05-19', value: 12 },
+  { date: '05-20', value: 10 },
+  { date: '05-21', value: 15 },
+  { date: '05-22', value: 11 },
+  { date: '05-23', value: 18 },
+  { date: '05-24', value: 14 }
 ];
 
 // 迷你趋势图数据（mock最近7天数据）
@@ -57,94 +81,143 @@ const trendData = ref({
     label: '本月跟进',
     unit: '次',
     value: computed(() => stats.value?.followupsThisMonth || 0),
-    series: [{
-      name: '跟进趋势',
-      color: '#22c55e',
-      data: [
-        { date: '05-18', value: 3 }, { date: '05-19', value: 5 }, { date: '05-20', value: 2 },
-        { date: '05-21', value: 7 }, { date: '05-22', value: 4 }, { date: '05-23', value: 6 }, { date: '05-24', value: 5 }
-      ]
-    }]
+    series: [
+      {
+        name: '跟进趋势',
+        color: '#22c55e',
+        data: [
+          { date: '05-18', value: 3 },
+          { date: '05-19', value: 5 },
+          { date: '05-20', value: 2 },
+          { date: '05-21', value: 7 },
+          { date: '05-22', value: 4 },
+          { date: '05-23', value: 6 },
+          { date: '05-24', value: 5 }
+        ]
+      }
+    ]
   },
   opportunities: {
     label: '本月商机',
     unit: '个',
     value: computed(() => stats.value?.newOpportunities || 0),
-    series: [{
-      name: '商机趋势',
-      color: '#f97316',
-      data: [
-        { date: '05-18', value: 1 }, { date: '05-19', value: 3 }, { date: '05-20', value: 2 },
-        { date: '05-21', value: 4 }, { date: '05-22', value: 2 }, { date: '05-23', value: 5 }, { date: '05-24', value: 3 }
-      ]
-    }]
+    series: [
+      {
+        name: '商机趋势',
+        color: '#f97316',
+        data: [
+          { date: '05-18', value: 1 },
+          { date: '05-19', value: 3 },
+          { date: '05-20', value: 2 },
+          { date: '05-21', value: 4 },
+          { date: '05-22', value: 2 },
+          { date: '05-23', value: 5 },
+          { date: '05-24', value: 3 }
+        ]
+      }
+    ]
   },
   activeCustomers: {
     label: '本月活跃客户',
     unit: '个',
     value: computed(() => stats.value?.activeCustomers || 0),
-    series: [{
-      name: '活跃趋势',
-      color: '#a855f7',
-      data: [
-        { date: '05-18', value: 18 }, { date: '05-19', value: 22 }, { date: '05-20', value: 20 },
-        { date: '05-21', value: 25 }, { date: '05-22', value: 23 }, { date: '05-23', value: 28 }, { date: '05-24', value: 24 }
-      ]
-    }]
+    series: [
+      {
+        name: '活跃趋势',
+        color: '#a855f7',
+        data: [
+          { date: '05-18', value: 18 },
+          { date: '05-19', value: 22 },
+          { date: '05-20', value: 20 },
+          { date: '05-21', value: 25 },
+          { date: '05-22', value: 23 },
+          { date: '05-23', value: 28 },
+          { date: '05-24', value: 24 }
+        ]
+      }
+    ]
   },
   contracts: {
     label: '本月签约',
     unit: '份',
     value: computed(() => stats.value?.contractsThisMonth || 0),
-    series: [{
-      name: '签约趋势',
-      color: '#3b82f6',
-      data: [
-        { date: '05-18', value: 0 }, { date: '05-19', value: 1 }, { date: '05-20', value: 0 },
-        { date: '05-21', value: 2 }, { date: '05-22', value: 1 }, { date: '05-23', value: 0 }, { date: '05-24', value: 1 }
-      ]
-    }]
+    series: [
+      {
+        name: '签约趋势',
+        color: '#3b82f6',
+        data: [
+          { date: '05-18', value: 0 },
+          { date: '05-19', value: 1 },
+          { date: '05-20', value: 0 },
+          { date: '05-21', value: 2 },
+          { date: '05-22', value: 1 },
+          { date: '05-23', value: 0 },
+          { date: '05-24', value: 1 }
+        ]
+      }
+    ]
   },
   contractAmount: {
     label: '签约金额',
     unit: '元',
     value: computed(() => stats.value?.contractAmount || 0),
     format: formatCurrency,
-    series: [{
-      name: '金额趋势',
-      color: '#06b6d4',
-      data: [
-        { date: '05-18', value: 15000 }, { date: '05-19', value: 28000 }, { date: '05-20', value: 12000 },
-        { date: '05-21', value: 45000 }, { date: '05-22', value: 22000 }, { date: '05-23', value: 35000 }, { date: '05-24', value: 18000 }
-      ]
-    }]
+    series: [
+      {
+        name: '金额趋势',
+        color: '#06b6d4',
+        data: [
+          { date: '05-18', value: 15000 },
+          { date: '05-19', value: 28000 },
+          { date: '05-20', value: 12000 },
+          { date: '05-21', value: 45000 },
+          { date: '05-22', value: 22000 },
+          { date: '05-23', value: 35000 },
+          { date: '05-24', value: 18000 }
+        ]
+      }
+    ]
   },
   totalRevenue: {
     label: '本月收入',
     unit: '元',
     value: computed(() => stats.value?.revenueThisMonth || 0),
     format: formatCurrency,
-    series: [{
-      name: '收入趋势',
-      color: '#10b981',
-      data: [
-        { date: '05-18', value: 80000 }, { date: '05-19', value: 120000 }, { date: '05-20', value: 95000 },
-        { date: '05-21', value: 150000 }, { date: '05-22', value: 110000 }, { date: '05-23', value: 180000 }, { date: '05-24', value: 130000 }
-      ]
-    }]
+    series: [
+      {
+        name: '收入趋势',
+        color: '#10b981',
+        data: [
+          { date: '05-18', value: 80000 },
+          { date: '05-19', value: 120000 },
+          { date: '05-20', value: 95000 },
+          { date: '05-21', value: 150000 },
+          { date: '05-22', value: 110000 },
+          { date: '05-23', value: 180000 },
+          { date: '05-24', value: 130000 }
+        ]
+      }
+    ]
   },
   customers: {
     label: '客户总数',
     unit: '个',
     value: computed(() => stats.value?.totalCustomers || 0),
-    series: [{
-      name: '客户趋势',
-      color: '#ec4899',
-      data: [
-        { date: '05-18', value: 65 }, { date: '05-19', value: 68 }, { date: '05-20', value: 70 },
-        { date: '05-21', value: 72 }, { date: '05-22', value: 75 }, { date: '05-23', value: 78 }, { date: '05-24', value: 80 }
-      ]
-    }]
+    series: [
+      {
+        name: '客户趋势',
+        color: '#ec4899',
+        data: [
+          { date: '05-18', value: 65 },
+          { date: '05-19', value: 68 },
+          { date: '05-20', value: 70 },
+          { date: '05-21', value: 72 },
+          { date: '05-22', value: 75 },
+          { date: '05-23', value: 78 },
+          { date: '05-24', value: 80 }
+        ]
+      }
+    ]
   }
 });
 
@@ -152,10 +225,10 @@ const trendData = ref({
 
 function formatCurrency(value: number): string {
   if (value >= 100000000) {
-    return (value / 100000000).toFixed(2) + '亿';
+    return `${(value / 100000000).toFixed(2)}亿`;
   }
   if (value >= 10000) {
-    return (value / 10000).toFixed(2) + '万';
+    return `${(value / 10000).toFixed(2)}万`;
   }
   return value.toLocaleString(getLocale());
 }
@@ -172,10 +245,14 @@ const rankingColumns: DataTableColumns<CrmSalesRanking> = [
       if (row.rank === 1) color = '#fbbf24';
       else if (row.rank === 2) color = '#9ca3af';
       else if (row.rank === 3) color = '#cd7f32';
-      return h('div', {
-        class: 'flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold text-white',
-        style: { backgroundColor: color }
-      }, row.rank);
+      return h(
+        'div',
+        {
+          class: 'flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold text-white',
+          style: { backgroundColor: color }
+        },
+        row.rank
+      );
     }
   },
   {
@@ -184,7 +261,11 @@ const rankingColumns: DataTableColumns<CrmSalesRanking> = [
     width: 130,
     render(row) {
       return h('div', { class: 'flex items-center gap-2' }, [
-        h(NAvatar, { size: 'small', round: true, style: { backgroundColor: '#667eea' } }, { default: () => row.ownerName.charAt(0) }),
+        h(
+          NAvatar,
+          { size: 'small', round: true, style: { backgroundColor: '#667eea' } },
+          { default: () => row.ownerName.charAt(0) }
+        ),
         h('span', null, row.ownerName)
       ]);
     }
@@ -341,8 +422,8 @@ onMounted(() => {
       <!-- 页面标题 + 快捷按钮 -->
       <div class="mb-6 flex items-center justify-between">
         <div>
-          <h1 class="text-2xl font-bold text-gray-800">CRM工作台</h1>
-          <p class="text-sm text-gray-500 mt-1">欢迎回来，今天有 {{ todoList.length }} 项待办事项</p>
+          <h1 class="text-2xl text-gray-800 font-bold">CRM工作台</h1>
+          <p class="mt-1 text-sm text-gray-500">欢迎回来，今天有 {{ todoList.length }} 项待办事项</p>
         </div>
         <div class="flex items-center gap-3">
           <NButton type="primary" size="small" round @click="handleAction('addCustomer')">
@@ -369,46 +450,96 @@ onMounted(() => {
       </div>
 
       <!-- 核心指标 -->
-      <div class="grid mb-4 w-full" style="grid-template-columns: repeat(6, 1fr); gap: 16px;">
+      <div class="grid mb-4 w-full" style="grid-template-columns: repeat(6, 1fr); gap: 16px">
         <NCard :bordered="false" hoverable>
-          <div class="text-xs text-gray-400 mb-1">客户总数</div>
-          <div class="text-xl font-bold text-pink-500">{{ stats?.totalCustomers || 0 }}<span class="text-xs text-gray-400 ml-1">个</span></div>
+          <div class="mb-1 text-xs text-gray-400">客户总数</div>
+          <div class="text-xl text-pink-500 font-bold">
+            {{ stats?.totalCustomers || 0 }}
+            <span class="ml-1 text-xs text-gray-400">个</span>
+          </div>
           <div class="mt-1 text-xs text-gray-400">+{{ stats?.newCustomersThisMonth || 0 }} 本月新增</div>
           <MiniTrendChart :series="trendData.customers.series" :loading="loading" :height="60" />
         </NCard>
 
         <NCard :bordered="false" hoverable>
-          <div class="text-xs text-gray-400 mb-1">本月收入</div>
-          <div class="text-xl font-bold text-green-600">{{ formatCurrency(stats?.revenueThisMonth || 0) }}<span class="text-xs text-gray-400 ml-1">元</span></div>
-          <div class="mt-1 text-xs"><span class="text-green-600">+12.5%</span><span class="text-gray-400 ml-1">环比增长</span></div>
-          <MiniTrendChart :series="[{ name: '收入', color: '#22c55e', data: incomeData }]" :loading="loading" :height="60" />
+          <div class="mb-1 text-xs text-gray-400">本月收入</div>
+          <div class="text-xl text-green-600 font-bold">
+            {{ formatCurrency(stats?.revenueThisMonth || 0) }}
+            <span class="ml-1 text-xs text-gray-400">元</span>
+          </div>
+          <div class="mt-1 text-xs">
+            <span class="text-green-600">+12.5%</span>
+            <span class="ml-1 text-gray-400">环比增长</span>
+          </div>
+          <MiniTrendChart
+            :series="[{ name: '收入', color: '#22c55e', data: incomeData }]"
+            :loading="loading"
+            :height="60"
+          />
         </NCard>
 
         <NCard :bordered="false" hoverable>
-          <div class="text-xs text-gray-400 mb-1">本月支出</div>
-          <div class="text-xl font-bold text-red-500">{{ formatCurrency((stats?.revenueThisMonth || 0) * 0.6) }}<span class="text-xs text-gray-400 ml-1">元</span></div>
-          <div class="mt-1 text-xs"><span class="text-red-500">-8.3%</span><span class="text-gray-400 ml-1">环比下降</span></div>
-          <MiniTrendChart :series="[{ name: '支出', color: '#f87171', data: expenseData }]" :loading="loading" :height="60" />
+          <div class="mb-1 text-xs text-gray-400">本月支出</div>
+          <div class="text-xl text-red-500 font-bold">
+            {{ formatCurrency((stats?.revenueThisMonth || 0) * 0.6) }}
+            <span class="ml-1 text-xs text-gray-400">元</span>
+          </div>
+          <div class="mt-1 text-xs">
+            <span class="text-red-500">-8.3%</span>
+            <span class="ml-1 text-gray-400">环比下降</span>
+          </div>
+          <MiniTrendChart
+            :series="[{ name: '支出', color: '#f87171', data: expenseData }]"
+            :loading="loading"
+            :height="60"
+          />
         </NCard>
 
         <NCard :bordered="false" hoverable>
-          <div class="text-xs text-gray-400 mb-1">本月待回款</div>
-          <div class="text-xl font-bold text-orange-500">{{ formatCurrency(stats?.pendingAmount || 0) }}<span class="text-xs text-gray-400 ml-1">元</span></div>
-          <div class="mt-1 text-xs"><span class="text-red-500">{{ formatCurrency(stats?.overdueAmount || 0) }}</span><span class="text-gray-400 ml-1">逾期金额</span></div>
-          <MiniTrendChart :series="[{ name: '回款', color: '#f97316', data: pendingData }]" :loading="loading" :height="60" />
+          <div class="mb-1 text-xs text-gray-400">本月待回款</div>
+          <div class="text-xl text-orange-500 font-bold">
+            {{ formatCurrency(stats?.pendingAmount || 0) }}
+            <span class="ml-1 text-xs text-gray-400">元</span>
+          </div>
+          <div class="mt-1 text-xs">
+            <span class="text-red-500">{{ formatCurrency(stats?.overdueAmount || 0) }}</span>
+            <span class="ml-1 text-gray-400">逾期金额</span>
+          </div>
+          <MiniTrendChart
+            :series="[{ name: '回款', color: '#f97316', data: pendingData }]"
+            :loading="loading"
+            :height="60"
+          />
         </NCard>
 
         <NCard :bordered="false" hoverable>
-          <div class="text-xs text-gray-400 mb-1">本月商机转化率</div>
-          <div class="text-xl font-bold text-blue-500">{{ stats?.conversionRate || 0 }}<span class="text-xs text-gray-400 ml-1">%</span></div>
-          <div class="mt-1 text-xs"><span class="text-green-600">成交 {{ stats?.wonOpportunities || 0 }}</span><span class="text-gray-400 ml-1"> / 流失 {{ stats?.lostOpportunities || 0 }}</span></div>
-          <MiniTrendChart :series="[{ name: '转化', color: '#3b82f6', data: conversionData }]" :loading="loading" :height="60" />
+          <div class="mb-1 text-xs text-gray-400">本月商机转化率</div>
+          <div class="text-xl text-blue-500 font-bold">
+            {{ stats?.conversionRate || 0 }}
+            <span class="ml-1 text-xs text-gray-400">%</span>
+          </div>
+          <div class="mt-1 text-xs">
+            <span class="text-green-600">成交 {{ stats?.wonOpportunities || 0 }}</span>
+            <span class="ml-1 text-gray-400">/ 流失 {{ stats?.lostOpportunities || 0 }}</span>
+          </div>
+          <MiniTrendChart
+            :series="[{ name: '转化', color: '#3b82f6', data: conversionData }]"
+            :loading="loading"
+            :height="60"
+          />
         </NCard>
 
         <NCard :bordered="false" hoverable>
-          <div class="text-xs text-gray-400 mb-1">本月收支对比</div>
-          <div class="text-xl font-bold text-cyan-500">{{ formatCurrency(stats?.revenueThisMonth || 0) }}<span class="text-xs text-gray-400 ml-1">元</span></div>
-          <div class="mt-1 text-xs"><span class="text-green-600">收入</span><span class="text-gray-400 ml-1">vs</span><span class="text-red-500 ml-1">支出</span></div>
+          <div class="mb-1 text-xs text-gray-400">本月收支对比</div>
+          <div class="text-xl text-cyan-500 font-bold">
+            {{ formatCurrency(stats?.revenueThisMonth || 0) }}
+            <span class="ml-1 text-xs text-gray-400">元</span>
+          </div>
+          <div class="mt-1 text-xs">
+            <span class="text-green-600">收入</span>
+            <span class="ml-1 text-gray-400">vs</span>
+            <span class="ml-1 text-red-500">支出</span>
+          </div>
           <MiniTrendChart
             :series="[
               { name: '收入', color: '#22c55e', data: incomeData },
@@ -421,10 +552,15 @@ onMounted(() => {
       </div>
 
       <!-- 展开按钮 -->
-      <div class="flex justify-center mb-4">
-        <NButton text @click="showSecondRow = !showSecondRow" type="primary" size="small">
+      <div class="mb-4 flex justify-center">
+        <NButton text type="primary" size="small" @click="showSecondRow = !showSecondRow">
           <template #icon>
-            <NIcon :component="CaretDownOutline" :class="{ 'rotate-180': showSecondRow }" class="transition-transform duration-300" aria-hidden="true" />
+            <NIcon
+              :component="CaretDownOutline"
+              :class="{ 'rotate-180': showSecondRow }"
+              class="transition-transform duration-300"
+              aria-hidden="true"
+            />
           </template>
           {{ showSecondRow ? '收起' : '展开' }}趋势统计
         </NButton>
@@ -432,37 +568,60 @@ onMounted(() => {
 
       <!-- 趋势统计图 -->
       <Transition name="slide-down">
-        <div v-if="showSecondRow" class="grid mb-4 second-row-grid" style="grid-template-columns: repeat(5, 1fr); gap: 16px;">
-        <NCard :bordered="false" hoverable>
-          <div class="text-xs text-gray-400 mb-1">{{ trendData.followups.label }}</div>
-          <div class="text-xl font-bold text-green-600">{{ stats?.followupsThisMonth || 0 }}<span class="text-xs text-gray-400 ml-1">次</span></div>
-          <MiniTrendChart :series="trendData.followups.series" :loading="loading" :height="60" />
-        </NCard>
+        <div
+          v-if="showSecondRow"
+          class="second-row-grid grid mb-4"
+          style="grid-template-columns: repeat(5, 1fr); gap: 16px"
+        >
+          <NCard :bordered="false" hoverable>
+            <div class="mb-1 text-xs text-gray-400">{{ trendData.followups.label }}</div>
+            <div class="text-xl text-green-600 font-bold">
+              {{ stats?.followupsThisMonth || 0 }}
+              <span class="ml-1 text-xs text-gray-400">次</span>
+            </div>
+            <MiniTrendChart :series="trendData.followups.series" :loading="loading" :height="60" />
+          </NCard>
 
-        <NCard :bordered="false" hoverable>
-          <div class="text-xs text-gray-400 mb-1">{{ trendData.opportunities.label }}</div>
-          <div class="text-xl font-bold text-orange-500">{{ stats?.newOpportunities || 0 }}<span class="text-xs text-gray-400 ml-1">个</span></div>
-          <MiniTrendChart :series="trendData.opportunities.series" :loading="loading" :height="60" />
-        </NCard>
+          <NCard :bordered="false" hoverable>
+            <div class="mb-1 text-xs text-gray-400">{{ trendData.opportunities.label }}</div>
+            <div class="text-xl text-orange-500 font-bold">
+              {{ stats?.newOpportunities || 0 }}
+              <span class="ml-1 text-xs text-gray-400">个</span>
+            </div>
+            <MiniTrendChart :series="trendData.opportunities.series" :loading="loading" :height="60" />
+          </NCard>
 
-        <NCard :bordered="false" hoverable>
-          <div class="text-xs text-gray-400 mb-1">本月活跃客户</div>
-          <div class="text-xl font-bold text-purple-500">{{ stats?.activeCustomers || 0 }}<span class="text-xs text-gray-400 ml-1">个</span></div>
-          <MiniTrendChart :series="trendData.activeCustomers.series" :loading="loading" :height="60" />
-        </NCard>
+          <NCard :bordered="false" hoverable>
+            <div class="mb-1 text-xs text-gray-400">本月活跃客户</div>
+            <div class="text-xl text-purple-500 font-bold">
+              {{ stats?.activeCustomers || 0 }}
+              <span class="ml-1 text-xs text-gray-400">个</span>
+            </div>
+            <MiniTrendChart :series="trendData.activeCustomers.series" :loading="loading" :height="60" />
+          </NCard>
 
-        <NCard :bordered="false" hoverable>
-          <div class="text-xs text-gray-400 mb-1">本月新增合同</div>
-          <div class="text-xl font-bold text-blue-500">{{ stats?.newContractsThisMonth || 0 }}<span class="text-xs text-gray-400 ml-1">份</span></div>
-          <MiniTrendChart :series="[{ name: '新合同', color: '#3b82f6', data: incomeData }]" :loading="loading" :height="60" />
-        </NCard>
+          <NCard :bordered="false" hoverable>
+            <div class="mb-1 text-xs text-gray-400">本月新增合同</div>
+            <div class="text-xl text-blue-500 font-bold">
+              {{ stats?.newContractsThisMonth || 0 }}
+              <span class="ml-1 text-xs text-gray-400">份</span>
+            </div>
+            <MiniTrendChart
+              :series="[{ name: '新合同', color: '#3b82f6', data: incomeData }]"
+              :loading="loading"
+              :height="60"
+            />
+          </NCard>
 
-        <NCard :bordered="false" hoverable>
-          <div class="text-xs text-gray-400 mb-1">本月线索数</div>
-          <div class="text-xl font-bold text-pink-500">{{ stats?.totalCustomers || 0 }}<span class="text-xs text-gray-400 ml-1">个</span></div>
-          <div class="mt-1 text-xs text-gray-400">待转化 {{ stats?.newCustomersThisMonth || 0 }} 个</div>
-          <MiniTrendChart :series="trendData.customers.series" :loading="loading" :height="50" />
-        </NCard>
+          <NCard :bordered="false" hoverable>
+            <div class="mb-1 text-xs text-gray-400">本月线索数</div>
+            <div class="text-xl text-pink-500 font-bold">
+              {{ stats?.totalCustomers || 0 }}
+              <span class="ml-1 text-xs text-gray-400">个</span>
+            </div>
+            <div class="mt-1 text-xs text-gray-400">待转化 {{ stats?.newCustomersThisMonth || 0 }} 个</div>
+            <MiniTrendChart :series="trendData.customers.series" :loading="loading" :height="50" />
+          </NCard>
         </div>
       </Transition>
 
@@ -487,15 +646,15 @@ onMounted(() => {
             <template #header-extra>
               <NButton text type="primary" size="small">查看全部</NButton>
             </template>
-            <div class="flex h-full">
+            <div class="h-full flex">
               <!-- 月历视图 - 左侧，日历宽度加倍 -->
-              <div class="mini-calendar border-r border-gray-100 pr-3 pl-2 w-[300px] shrink-0">
+              <div class="mini-calendar w-[300px] shrink-0 border-r border-gray-100 pl-2 pr-3">
                 <div class="calendar-header">
-                  <NButton text size="tiny" @click="prevCalendarMonth" class="!px-1">
+                  <NButton text size="tiny" class="!px-1" @click="prevCalendarMonth">
                     <template #icon><NIcon :component="ChevronBackOutline" aria-hidden="true" /></template>
                   </NButton>
                   <span class="calendar-title">{{ calendarYear }}年{{ calendarMonth }}月</span>
-                  <NButton text size="tiny" @click="nextCalendarMonth" class="!px-1">
+                  <NButton text size="tiny" class="!px-1" @click="nextCalendarMonth">
                     <template #icon><NIcon :component="ChevronForwardOutline" aria-hidden="true" /></template>
                   </NButton>
                 </div>
@@ -509,7 +668,7 @@ onMounted(() => {
                     class="calendar-day"
                     :class="{
                       'other-month': !dayInfo.isCurrentMonth,
-                      'today': dayInfo.isToday,
+                      today: dayInfo.isToday,
                       'has-todo': dayInfo.hasTodo
                     }"
                   >
@@ -519,24 +678,32 @@ onMounted(() => {
                 </div>
               </div>
               <!-- 待办列表 - 右侧 -->
-              <div class="flex-1 pl-3 pr-3 py-2 overflow-auto">
+              <div class="flex-1 overflow-auto py-2 pl-3 pr-3">
                 <div class="space-y-2">
                   <div
                     v-for="todo in todoList"
                     :key="todo.id"
-                    class="flex items-center justify-between p-2 rounded-lg bg-gray-50 hover:bg-gray-100 transition cursor-pointer"
+                    class="flex cursor-pointer items-center justify-between rounded-lg bg-gray-50 p-2 transition hover:bg-gray-100"
                   >
-                    <div class="flex items-center gap-2 min-w-0">
+                    <div class="min-w-0 flex items-center gap-2">
                       <div
-                        class="w-1 h-8 rounded-full shrink-0"
+                        class="h-8 w-1 shrink-0 rounded-full"
                         :style="{ backgroundColor: priorityColors[todo.priority] }"
                       ></div>
                       <div class="min-w-0">
-                        <div class="text-sm font-medium text-gray-800 truncate">{{ todo.title }}</div>
+                        <div class="truncate text-sm text-gray-800 font-medium">{{ todo.title }}</div>
                         <div class="text-xs text-gray-400">截止: {{ todo.deadline }}</div>
                       </div>
                     </div>
-                    <NTag size="tiny" :bordered="false" :style="{ backgroundColor: priorityColors[todo.priority] + '15', color: priorityColors[todo.priority] }" class="shrink-0">
+                    <NTag
+                      size="tiny"
+                      :bordered="false"
+                      :style="{
+                        backgroundColor: priorityColors[todo.priority] + '15',
+                        color: priorityColors[todo.priority]
+                      }"
+                      class="shrink-0"
+                    >
                       {{ priorityLabels[todo.priority] }}
                     </NTag>
                   </div>
@@ -572,26 +739,22 @@ onMounted(() => {
               <NButton text type="primary" size="small">查看全部</NButton>
             </template>
             <div class="space-y-3">
-              <div
-                v-for="i in 5"
-                :key="i"
-                class="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-50 transition"
-              >
-                <NAvatar :size="36" round style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
-                  {{ ['北', '上', '深', '广', '杭'][i-1] }}
+              <div v-for="i in 5" :key="i" class="flex items-center gap-3 rounded-lg p-2 transition hover:bg-gray-50">
+                <NAvatar :size="36" round style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%)">
+                  {{ ['北', '上', '深', '广', '杭'][i - 1] }}
                 </NAvatar>
                 <div class="flex-1">
                   <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
-                      <span class="font-medium text-gray-800">
-                        {{ ['北京华盛科技', '上海鼎新信息', '深圳前海创新', '广州云智数据', '杭州数字未来'][i-1] }}
+                      <span class="text-gray-800 font-medium">
+                        {{ ['北京华盛科技', '上海鼎新信息', '深圳前海创新', '广州云智数据', '杭州数字未来'][i - 1] }}
                       </span>
                       <span class="text-xs text-gray-400">
-                        {{ ['刚刚完成合同签订', '提交了报价申请', '有新跟进记录', '项目已启动', '商务谈判中'][i-1] }}
+                        {{ ['刚刚完成合同签订', '提交了报价申请', '有新跟进记录', '项目已启动', '商务谈判中'][i - 1] }}
                       </span>
                     </div>
-                    <span class="text-xs text-gray-400 shrink-0">
-                      {{ ['5分钟前', '10分钟前', '30分钟前', '1小时前', '2小时前'][i-1] }}
+                    <span class="shrink-0 text-xs text-gray-400">
+                      {{ ['5分钟前', '10分钟前', '30分钟前', '1小时前', '2小时前'][i - 1] }}
                     </span>
                   </div>
                 </div>
@@ -614,7 +777,13 @@ onMounted(() => {
 /* 展开收起动画 */
 :global(.slide-down-enter-active),
 :global(.slide-down-leave-active) {
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
   overflow: hidden;
 }
 :global(.slide-down-enter-from),

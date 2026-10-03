@@ -3,24 +3,51 @@
  * 知识库图书展示页面
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const mockBookList = [
-  { id: '1', bookName: '深入理解Java虚拟机', author: '周志明', coverUrl: '/img/1.jpg', readCount: 1000, favoriteCount: 500, rating: 4.5, description: '经典书籍' },
-  { id: '2', bookName: 'Spring实战', author: 'Craig Walls', coverUrl: '/img/2.jpg', readCount: 800, favoriteCount: 400, rating: 4.8, description: 'Spring必备' },
-  { id: '3', bookName: 'Vue.js设计与实现', author: '霍春阳', coverUrl: '', readCount: 600, favoriteCount: 300, rating: 4.6, description: 'Vue进阶' },
+  {
+    id: '1',
+    bookName: '深入理解Java虚拟机',
+    author: '周志明',
+    coverUrl: '/img/1.jpg',
+    readCount: 1000,
+    favoriteCount: 500,
+    rating: 4.5,
+    description: '经典书籍'
+  },
+  {
+    id: '2',
+    bookName: 'Spring实战',
+    author: 'Craig Walls',
+    coverUrl: '/img/2.jpg',
+    readCount: 800,
+    favoriteCount: 400,
+    rating: 4.8,
+    description: 'Spring必备'
+  },
+  {
+    id: '3',
+    bookName: 'Vue.js设计与实现',
+    author: '霍春阳',
+    coverUrl: '',
+    readCount: 600,
+    favoriteCount: 300,
+    rating: 4.6,
+    description: 'Vue进阶'
+  }
 ];
 
 const mockCategories = [
   { id: 'all', name: '全部', count: 100 },
   { id: 'programming', name: '编程开发', count: 45 },
-  { id: 'database', name: '数据库', count: 20 },
+  { id: 'database', name: '数据库', count: 20 }
 ];
 
 const mockHotSearch = [
   { id: 1, keyword: 'Java', count: 1256 },
   { id: 2, keyword: 'Spring', count: 1089 },
-  { id: 3, keyword: 'Vue', count: 956 },
+  { id: 3, keyword: 'Vue', count: 956 }
 ];
 
 describe('图书馆 - 搜索功能', () => {
@@ -129,9 +156,7 @@ describe('图书馆 - 热门搜索', () => {
 
 describe('图书馆 - 主编推荐', () => {
   it('应包含推荐列表', () => {
-    const recommends = [
-      { id: '1', bookName: '深入理解Java虚拟机', author: '周志明' },
-    ];
+    const recommends = [{ id: '1', bookName: '深入理解Java虚拟机', author: '周志明' }];
     expect(recommends).toHaveLength(1);
   });
 });

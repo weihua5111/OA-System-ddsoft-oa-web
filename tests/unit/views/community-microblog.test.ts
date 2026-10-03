@@ -2,8 +2,8 @@
  * 社区微博页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/community', () => ({
   fetchWeiboList: vi.fn(),
@@ -19,8 +19,26 @@ const routes = [
 
 const mockWeiboList = {
   list: [
-    { id: '1', userId: 'u001', userName: '张三', content: '分享一个Vue技巧', imageUrls: '["img1.jpg"]', likeCount: 10, commentCount: 5, createTime: '2024-01-01T10:00:00Z' },
-    { id: '2', userId: 'u002', userName: '李四', content: '今天的代码review', imageUrls: null, likeCount: 3, commentCount: 1, createTime: '2024-01-02T10:00:00Z' }
+    {
+      id: '1',
+      userId: 'u001',
+      userName: '张三',
+      content: '分享一个Vue技巧',
+      imageUrls: '["img1.jpg"]',
+      likeCount: 10,
+      commentCount: 5,
+      createTime: '2024-01-01T10:00:00Z'
+    },
+    {
+      id: '2',
+      userId: 'u002',
+      userName: '李四',
+      content: '今天的代码review',
+      imageUrls: null,
+      likeCount: 3,
+      commentCount: 1,
+      createTime: '2024-01-02T10:00:00Z'
+    }
   ],
   total: 2
 };
@@ -119,9 +137,7 @@ describe('社区微博 - 评论功能测试', () => {
   it('应正确获取评论列表', async () => {
     const { fetchWeiboCommentList } = await import('@/service/api/community');
     (fetchWeiboCommentList as ReturnType<typeof vi.fn>).mockResolvedValue({
-      list: [
-        { id: 'c1', userName: '评论者1', content: '写得不错', createTime: '2024-01-01' }
-      ],
+      list: [{ id: 'c1', userName: '评论者1', content: '写得不错', createTime: '2024-01-01' }],
       total: 1
     });
 
@@ -196,17 +212,13 @@ describe('社区微博 - 时间格式化测试', () => {
 describe('社区微博 - 搜索功能测试', () => {
   it('应正确按内容搜索', () => {
     const searchKeyword = 'Vue';
-    const filtered = mockWeiboList.list.filter(w =>
-      w.content.includes(searchKeyword)
-    );
+    const filtered = mockWeiboList.list.filter(w => w.content.includes(searchKeyword));
 
     expect(filtered).toHaveLength(1);
   });
 
   it('应正确按用户搜索', () => {
-    const filtered = mockWeiboList.list.filter(w =>
-      w.userName.includes('张')
-    );
+    const filtered = mockWeiboList.list.filter(w => w.userName.includes('张'));
 
     expect(filtered).toHaveLength(1);
     expect(filtered[0].userName).toBe('张三');

@@ -1,36 +1,3 @@
-<template>
-  <div class="recommend">
-    <div class="recommend-box">
-      <div class="box-left">
-        <div class="recommend-title">
-          <span class="icon-tuijian"></span>
-          <span class="title-text">为你推荐</span>
-        </div>
-        <div class="recommend-list">
-          <div
-            v-for="(item, i) in recommendList"
-            :key="i"
-            class="recommend-item"
-            @click="goDetail(item.id)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <div class="item-img">
-              <img :src="getImageUrl(item.cover || item.thumbnailPath)" :alt="item.title" />
-            </div>
-            <div class="item-info">
-              <div class="item-title">{{ item.title }}</div>
-              <div class="item-meta">
-                <span class="author">{{ item.authorName || item.author || '匿名' }}</span>
-                <span class="dot">·</span>
-                <span class="views">{{ item.viewCount || 0 }}阅读</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 interface RecommendItem {
   id: string;
@@ -57,6 +24,43 @@ const goDetail = (id: string) => {
   window.open(`/library/detail/${id}`, '_blank');
 };
 </script>
+
+<template>
+  <div class="recommend">
+    <div class="recommend-box">
+      <div class="box-left">
+        <div class="recommend-title">
+          <span class="icon-tuijian"></span>
+          <span class="title-text">为你推荐</span>
+        </div>
+        <div class="recommend-list">
+          <div
+            v-for="(item, i) in recommendList"
+            :key="i"
+            class="recommend-item"
+            role="button"
+            tabindex="0"
+            @click="goDetail(item.id)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <div class="item-img">
+              <img :src="getImageUrl(item.cover || item.thumbnailPath)" :alt="item.title" />
+            </div>
+            <div class="item-info">
+              <div class="item-title">{{ item.title }}</div>
+              <div class="item-meta">
+                <span class="author">{{ item.authorName || item.author || '匿名' }}</span>
+                <span class="dot">·</span>
+                <span class="views">{{ item.viewCount || 0 }}阅读</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .recommend {

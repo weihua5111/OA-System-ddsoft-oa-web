@@ -1,15 +1,15 @@
-﻿import type { SerializedObjectProps, Transform, FabricObject } from "fabric"
+import type { FabricObject, SerializedObjectProps, Transform } from 'fabric';
 
 export interface Snapshot {
-  index: number
-  target: SerializedObjectProps
-  type: SnapshotType
-  tid?: string
-  objects?: SerializedObjectProps[]
-  id?: number
-  action?: string
-  transform?: Transform
-  move?: number
+  index: number;
+  target: SerializedObjectProps;
+  type: SnapshotType;
+  tid?: string;
+  objects?: SerializedObjectProps[];
+  id?: number;
+  action?: string;
+  transform?: Transform;
+  move?: number;
 }
 
 export enum SnapshotType {
@@ -20,5 +20,5 @@ export enum SnapshotType {
   GROUP = 5,
   UNGROUP = 6,
   LOCK = 7,
-  UNLOCK = 8,
+  UNLOCK = 8
 }

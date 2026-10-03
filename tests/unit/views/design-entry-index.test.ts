@@ -4,12 +4,10 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const routes = [
-  { path: '/design', name: 'design', component: { template: '<div>Design</div>' } },
-];
+const routes = [{ path: '/design', name: 'design', component: { template: '<div>Design</div>' } }];
 
 describe('Design Entry - 页面加载测试', () => {
   let router: ReturnType<typeof createRouter>;
@@ -43,8 +41,7 @@ describe('Design Entry - 组件名称测试', () => {
   });
 
   it('组件名称应符合命名规范', () => {
-    const validateComponentName = (name: string) =>
-      /^[A-Z][a-zA-Z0-9]*$/.test(name);
+    const validateComponentName = (name: string) => /^[A-Z][a-zA-Z0-9]*$/.test(name);
 
     expect(validateComponentName('DesignEntry')).toBe(true);
     expect(validateComponentName('design-entry')).toBe(false);
@@ -65,7 +62,7 @@ describe('Design Entry - 样式隔离测试', () => {
   it('样式容器应全宽全高', () => {
     const containerStyles = {
       width: '100%',
-      height: '100%',
+      height: '100%'
     };
 
     expect(containerStyles.width).toBe('100%');
@@ -88,7 +85,7 @@ describe('Design Entry - 路由视图测试', () => {
 describe('Design Entry - defineOptions测试', () => {
   it('应正确配置组件选项', () => {
     const componentOptions = {
-      name: 'DesignEntry',
+      name: 'DesignEntry'
     };
 
     expect(componentOptions.name).toBe('DesignEntry');

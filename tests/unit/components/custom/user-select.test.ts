@@ -2,17 +2,21 @@
  * UserSelect 用户选择下拉组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import UserSelect from '@/components/custom/user-select.vue';
 
 vi.mock('@/service/api/system', () => ({
-  fetchGetUserSelect: vi.fn(() => Promise.resolve({
-    error: null,
-    data: [
-      { userId: 1, nickName: '张三', userName: 'zhangsan' },
-      { userId: 2, nickName: '李四', userName: 'lisi' }
-    ]
-  }))
+  fetchGetUserSelect: vi.fn(() =>
+    Promise.resolve({
+      error: null,
+      data: [
+        { userId: 1, nickName: '张三', userName: 'zhangsan' },
+        { userId: 2, nickName: '李四', userName: 'lisi' }
+      ]
+    })
+  )
 }));
 
 vi.mock('@sa/hooks', () => ({
@@ -27,8 +31,6 @@ vi.mock('naive-ui', () => ({
   }
 }));
 
-import UserSelect from '@/components/custom/user-select.vue';
-
 describe('UserSelect', () => {
   let wrapper: VueWrapper<any>;
 
@@ -39,7 +41,9 @@ describe('UserSelect', () => {
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   describe('组件挂载', () => {
     it('应该正确挂载', () => {

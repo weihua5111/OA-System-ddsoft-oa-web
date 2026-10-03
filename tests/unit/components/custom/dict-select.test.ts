@@ -2,8 +2,10 @@
  * DictSelect 字典选择组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import DictSelect from '@/components/custom/dict-select.vue';
 
 vi.mock('@/hooks/business/dict', () => ({
   useDict: vi.fn(() => ({
@@ -20,8 +22,6 @@ vi.mock('naive-ui', () => ({
   }
 }));
 
-import DictSelect from '@/components/custom/dict-select.vue';
-
 describe('DictSelect', () => {
   let wrapper: VueWrapper<any>;
 
@@ -37,7 +37,9 @@ describe('DictSelect', () => {
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   describe('组件挂载', () => {
     it('应该正确挂载', () => {

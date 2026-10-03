@@ -18,7 +18,8 @@ export default dateUtil;
  * @param sDate2 结束时间，格式：yyyy-MM-dd
  */
 export function diffDay(sDate1: string, sDate2: string): number {
-  let dateSpan, iDays;
+  let dateSpan;
+  let iDays;
   sDate1 = String(Date.parse(sDate1));
   sDate2 = String(Date.parse(sDate2));
   dateSpan = Number(sDate2) - Number(sDate1);
@@ -32,17 +33,17 @@ export function diffDay(sDate1: string, sDate2: string): number {
  */
 export function getCurDate(): string {
   const myDate = new Date();
-  let year = myDate.getFullYear();
+  const year = myDate.getFullYear();
   let month: any = myDate.getMonth() + 1;
   let day: any = myDate.getDate();
 
   if (month < 10) {
-    month = '0' + month;
+    month = `0${month}`;
   }
   if (day < 10) {
-    day = '0' + day;
+    day = `0${day}`;
   }
-  return year + '-' + month + '-' + day;
+  return `${year}-${month}-${day}`;
 }
 
 /**
@@ -52,23 +53,23 @@ export function getNowTime(): string {
   const date = new Date();
   const year = date.getFullYear();
   let month: any = date.getMonth() + 1;
-  month = month < 10 ? '0' + month : month;
+  month = month < 10 ? `0${month}` : month;
   let day: any = date.getDate();
-  day = day < 10 ? '0' + day : day;
+  day = day < 10 ? `0${day}` : day;
   let hour: any = date.getHours();
   if (hour < 10) {
-    hour = '0' + hour;
+    hour = `0${hour}`;
   }
   let minute: any = date.getMinutes();
   if (minute < 10) {
-    minute = '0' + minute;
+    minute = `0${minute}`;
   }
   let second: any = date.getSeconds();
   if (second < 10) {
-    second = '0' + second;
+    second = `0${second}`;
   }
   const milliSeconds = date.getMilliseconds();
-  return year + '-' + month + '-' + day + ' ' + hour + ':' + minute + ':' + second + '.' + milliSeconds;
+  return `${year}-${month}-${day} ${hour}:${minute}:${second}.${milliSeconds}`;
 }
 
 /**
@@ -78,21 +79,21 @@ export function getTimeUUID(): string {
   const date = new Date();
   const year = date.getFullYear();
   let month: any = date.getMonth() + 1;
-  month = month < 10 ? '0' + month : month;
+  month = month < 10 ? `0${month}` : month;
   let day: any = date.getDate();
-  day = day < 10 ? '0' + day : day;
+  day = day < 10 ? `0${day}` : day;
   let hour: any = date.getHours();
   if (hour < 10) {
-    hour = '0' + hour;
+    hour = `0${hour}`;
   }
   let minute: any = date.getMinutes();
   if (minute < 10) {
-    minute = '0' + minute;
+    minute = `0${minute}`;
   }
   let second: any = date.getSeconds();
   if (second < 10) {
-    second = '0' + second;
+    second = `0${second}`;
   }
   const milliSeconds = date.getMilliseconds();
-  return year + '' + month + '' + day + '' + hour + '' + minute + '' + second + '' + milliSeconds;
+  return `${year}${month}${day}${hour}${minute}${second}${milliSeconds}`;
 }

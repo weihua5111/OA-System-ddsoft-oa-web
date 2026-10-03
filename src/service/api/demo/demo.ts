@@ -1,4 +1,4 @@
-﻿import { request } from '@/service/request';
+import { request } from '@/service/request';
 
 /** 获取测试单表列表 */
 export function fetchGetDemoList(params?: Api.Demo.DemoSearchParams) {

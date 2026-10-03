@@ -2,9 +2,9 @@
  * 路由守卫测试
  * @description 测试路由守卫的权限验证逻辑
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { NavigationGuardNext, RouteLocationNormalized } from 'vue-router';
-import { setupAllMocks, mockAuthStore, mockRouteStore, mockRouter, mockPush, mockReplace } from './mocks';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mockAuthStore, mockPush, mockReplace, mockRouteStore, mockRouter, setupAllMocks } from './mocks';
 
 // Setup all mocks before importing modules
 setupAllMocks();
@@ -228,7 +228,9 @@ describe('Permission Guard 路由权限守卫测试', () => {
       } as RouteLocationNormalized;
 
       // 模拟无权限时的跳转
-      const hasAuth = mockAuthStore.isStaticSuper || !(to.meta.roles as string[])?.length ||
+      const hasAuth =
+        mockAuthStore.isStaticSuper ||
+        !(to.meta.roles as string[])?.length ||
         mockAuthStore.userInfo.roles.some((role: string) => (to.meta.roles as string[])?.includes(role));
 
       expect(hasAuth).toBe(false);

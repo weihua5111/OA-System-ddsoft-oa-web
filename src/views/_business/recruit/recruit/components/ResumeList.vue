@@ -3,18 +3,27 @@
  * 简历列表组件
  * @author chenweihua
  */
-import { ref, reactive, onMounted, h } from 'vue';
+import { h, onMounted, reactive, ref } from 'vue';
 import type { VNode } from 'vue';
-import type { Resume, ResumeQuery } from '@/service/api/recruit';
-import { fetchResumeList, fetchMyResumeList, fetchDeleteResume, fetchCancelApply } from '@/service/api/recruit';
-import { useLoading } from '@/hooks';
-import { NCard, NSpace, NButton, NTag, NDataTable, NEmpty, NPagination, NPopconfirm, useMessage, useDialog } from 'naive-ui';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NPagination,
+  NPopconfirm,
+  NSpace,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import { useI18n } from 'vue-i18n';
-import { SvgIcon } from '@/components/common';
+import type { Resume, ResumeQuery } from '@/service/api/recruit';
+import { fetchCancelApply, fetchDeleteResume, fetchMyResumeList, fetchResumeList } from '@/service/api/recruit';
+import { useLoading } from '@/hooks';
 import { getLocale } from '@/utils/format';
+import { SvgIcon } from '@/components/common';
 
 defineOptions({ name: 'ResumeList' });
 
@@ -75,7 +84,7 @@ const columns: DataTableColumns<Resume> = [
     title: '最高学历',
     key: 'education',
     width: 100,
-    render: (row) => {
+    render: row => {
       return getEducationText(row.education);
     }
   },
@@ -83,7 +92,7 @@ const columns: DataTableColumns<Resume> = [
     title: '工作年限',
     key: 'workYears',
     width: 100,
-    render: (row) => {
+    render: row => {
       return getWorkYearsText(row.workYears);
     }
   },
@@ -91,7 +100,7 @@ const columns: DataTableColumns<Resume> = [
     title: '投递时间',
     key: 'applyTime',
     width: 180,
-    render: (row) => {
+    render: row => {
       return formatDate(row.applyTime);
     }
   },
@@ -99,7 +108,7 @@ const columns: DataTableColumns<Resume> = [
     title: '审核状态',
     key: 'auditStatus',
     width: 100,
-    render: (row) => {
+    render: row => {
       return getStatusTag(row.auditStatus);
     }
   },
@@ -201,9 +210,7 @@ async function loadData() {
       ...queryParams
     };
 
-    const res = isMyList.value
-      ? await fetchMyResumeList(params)
-      : await fetchResumeList(params);
+    const res = isMyList.value ? await fetchMyResumeList(params) : await fetchResumeList(params);
 
     if (res.code === 200 && res.data) {
       dataList.value = res.data.list || res.data.rows || [];

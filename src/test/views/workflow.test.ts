@@ -1,13 +1,24 @@
-﻿/**
+/**
  * 工作流管理模块集成测试
  * 测试工作流管理模块的页面加载、数据请求、用户交互等功能
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { computed, defineComponent, h, reactive, ref } from 'vue';
+import { flushPromises, mount } from '@vue/test-utils';
 import { createRouter, createWebHistory } from 'vue-router';
-import { defineComponent, h, ref, reactive, computed } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+// Import after mocks
+import {
+  fetchAllList,
+  fetchCCList,
+  fetchDoneList,
+  fetchMyApplyList,
+  fetchTodoList,
+  fetchUrgent
+} from '@/service/api/workflow/tableFlowData';
+import { fetchGetModelList, fetchGetProcessDetails, fetchInstallProcess, fetchLoadProcates } from '@/service/api/flow';
 
 // Mock API
 vi.mock('@/service/api/workflow/tableFlowData', () => ({
@@ -135,23 +146,6 @@ vi.mock('naive-ui', () => ({
     template: '<div class="n-date-picker"></div>'
   })
 }));
-
-// Import after mocks
-import {
-  fetchTodoList,
-  fetchDoneList,
-  fetchMyApplyList,
-  fetchCCList,
-  fetchAllList,
-  fetchUrgent
-} from '@/service/api/workflow/tableFlowData';
-
-import {
-  fetchGetModelList,
-  fetchGetProcessDetails,
-  fetchInstallProcess,
-  fetchLoadProcates
-} from '@/service/api/flow';
 
 // ==================== 类型定义 ====================
 interface FlowApprovalData {
@@ -546,9 +540,7 @@ describe('工作流管理模块- 路由参数测试', () => {
   it('应该正确验证参数类型', () => {
     const validateParams = (params: any): boolean => {
       return (
-        typeof params.dataId === 'number' &&
-        typeof params.formId === 'number' &&
-        typeof params.instanceId === 'string'
+        typeof params.dataId === 'number' && typeof params.formId === 'number' && typeof params.instanceId === 'string'
       );
     };
 
@@ -565,10 +557,10 @@ describe('工作流管理模块- 紧急程度映射测试', () => {
       very_urgent: { type: 'error', label: '非常紧急' }
     };
 
-    expect(urgencyMap['general'].label).toBe('一般');
-    expect(urgencyMap['general'].type).toBe('default');
-    expect(urgencyMap['urgent'].label).toBe('紧急');
-    expect(urgencyMap['very_urgent'].label).toBe('非常紧急');
+    expect(urgencyMap.general.label).toBe('一般');
+    expect(urgencyMap.general.type).toBe('default');
+    expect(urgencyMap.urgent.label).toBe('紧急');
+    expect(urgencyMap.very_urgent.label).toBe('非常紧急');
   });
 
   it('应该正确处理未知的紧急程度', () => {
@@ -576,7 +568,7 @@ describe('工作流管理模块- 紧急程度映射测试', () => {
       general: { type: 'default', label: '一般' }
     };
 
-    const unknownUrgency = urgencyMap['unknown'] || urgencyMap['general'];
+    const unknownUrgency = urgencyMap.unknown || urgencyMap.general;
     expect(unknownUrgency.label).toBe('一般');
   });
 });

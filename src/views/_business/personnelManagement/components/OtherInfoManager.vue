@@ -6,16 +6,8 @@
  */
 import { ref, watch } from 'vue';
 import { NButton, NIcon, NInput, NSpace, NTable, useMessage } from 'naive-ui';
-
-import {
-  CreateOutline,
-  AddOutline,
-  CloseOutline,
-  CheckmarkOutline
-} from '@vicons/ionicons5';;;
+import { AddOutline, CheckmarkOutline, CloseOutline, CreateOutline } from '@vicons/ionicons5';
 import type { UserOtherInfo } from '@/types/api/personnel';
-
-defineOptions({ name: 'OtherInfoManager' });
 
 const props = defineProps<{
   userId: string;
@@ -28,15 +20,21 @@ const emit = defineEmits<{
   (e: 'save'): void;
 }>();
 
+defineOptions({ name: 'OtherInfoManager' });
+
 const message = useMessage();
 
 // 本地数据
 const localData = ref<UserOtherInfo[]>([]);
 
 // 复制外部数据到本地
-watch(() => props.data, (val) => {
-  localData.value = val ? [...val] : [];
-}, { immediate: true, deep: true });
+watch(
+  () => props.data,
+  val => {
+    localData.value = val ? [...val] : [];
+  },
+  { immediate: true, deep: true }
+);
 
 // 编辑状态
 const editIndex = ref<number | null>(null);
@@ -92,7 +90,7 @@ function formatBankCard(value: string): string {
 // 隐藏银行卡号中间数字
 function maskBankCard(value: string): string {
   if (!value || value.length < 8) return value || '-';
-  return value.slice(0, 4) + ' **** **** ' + value.slice(-4);
+  return `${value.slice(0, 4)} **** **** ${value.slice(-4)}`;
 }
 </script>
 
@@ -101,35 +99,19 @@ function maskBankCard(value: string): string {
     <div class="section-header">
       <span class="section-title">其他信息</span>
       <div class="section-actions">
-        <NButton
-          v-if="editable && editIndex === null"
-          size="small"
-          type="primary"
-          @click="handleAdd"
-        >
+        <NButton v-if="editable && editIndex === null" size="small" type="primary" @click="handleAdd">
           <template #icon>
             <NIcon aria-hidden="true"><AddOutline /></NIcon>
           </template>
           新建
         </NButton>
-        <NButton
-          v-if="editable && editIndex !== null"
-          size="small"
-          type="success"
-          @click="handleSave"
-        >
+        <NButton v-if="editable && editIndex !== null" size="small" type="success" @click="handleSave">
           <template #icon>
             <NIcon aria-hidden="true"><CheckmarkOutline /></NIcon>
           </template>
           保存
         </NButton>
-        <NButton
-          v-if="editable && editIndex !== null"
-          size="small"
-          @click="handleCancel"
-        >
-          取消
-        </NButton>
+        <NButton v-if="editable && editIndex !== null" size="small" @click="handleCancel">取消</NButton>
       </div>
     </div>
 
@@ -157,12 +139,7 @@ function maskBankCard(value: string): string {
             <span v-else>{{ item.address || '-' }}</span>
           </td>
           <td>
-            <NInput
-              v-if="editIndex === index"
-              v-model:value="item.certificat"
-              placeholder="学历证书"
-              size="small"
-            />
+            <NInput v-if="editIndex === index" v-model:value="item.certificat" placeholder="学历证书" size="small" />
             <span v-else>{{ item.certificat || '-' }}</span>
           </td>
           <td>
@@ -175,30 +152,15 @@ function maskBankCard(value: string): string {
             <span v-else>{{ item.otherCertificates || '-' }}</span>
           </td>
           <td>
-            <NInput
-              v-if="editIndex === index"
-              v-model:value="item.bankCard"
-              placeholder="银行卡"
-              size="small"
-            />
+            <NInput v-if="editIndex === index" v-model:value="item.bankCard" placeholder="银行卡" size="small" />
             <span v-else>{{ maskBankCard(item.bankCard || '') }}</span>
           </td>
           <td>
-            <NInput
-              v-if="editIndex === index"
-              v-model:value="item.socialCard"
-              placeholder="社保卡"
-              size="small"
-            />
+            <NInput v-if="editIndex === index" v-model:value="item.socialCard" placeholder="社保卡" size="small" />
             <span v-else>{{ item.socialCard || '-' }}</span>
           </td>
           <td>
-            <NInput
-              v-if="editIndex === index"
-              v-model:value="item.other"
-              placeholder="其他"
-              size="small"
-            />
+            <NInput v-if="editIndex === index" v-model:value="item.other" placeholder="其他" size="small" />
             <span v-else>{{ item.other || '-' }}</span>
           </td>
           <td v-if="editable">
@@ -218,9 +180,7 @@ function maskBankCard(value: string): string {
           </td>
         </tr>
         <tr v-if="localData.length === 0">
-          <td :colspan="editable ? 7 : 6" class="empty-cell">
-            暂无其他信息
-          </td>
+          <td :colspan="editable ? 7 : 6" class="empty-cell">暂无其他信息</td>
         </tr>
       </tbody>
     </NTable>

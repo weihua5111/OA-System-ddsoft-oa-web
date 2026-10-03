@@ -2,15 +2,15 @@
 /**
  * 排行榜组件
  * 源文件: 旧tr/src/views/project/rankingList.vue
- * 
+ *
  * 功能说明：
  * 1. 用户排行榜展示
  * 2. 头像、名称、分数展示
  */
-import { ref, onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
+import { h } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NList, NListItem, NAvatar, NTag, NEmpty, NIcon, NProgress } from 'naive-ui';
-
+import { NAvatar, NCard, NEmpty, NIcon, NList, NListItem, NProgress, NTag } from 'naive-ui';
 
 const router = useRouter();
 
@@ -78,8 +78,6 @@ function getRankStyle(index: number): Record<string, string> {
   };
 }
 
-import { h } from 'vue';
-
 onMounted(() => {
   // 加载排行榜数据
 });
@@ -87,7 +85,7 @@ onMounted(() => {
 
 <template>
   <div class="ranking-list">
-    <NCard :bordered="false" style="border-radius: 8px; max-height: 390px;">
+    <NCard :bordered="false" style="border-radius: 8px; max-height: 390px">
       <template #header>
         <div class="card-header">
           <span class="card-title">排行榜</span>
@@ -98,11 +96,7 @@ onMounted(() => {
       <NEmpty v-if="rankingList.length === 0" description="暂无排行数据" />
 
       <NList v-else>
-        <NListItem 
-          v-for="(item, index) in rankingList" 
-          :key="item.id"
-          class="ranking-item"
-        >
+        <NListItem v-for="(item, index) in rankingList" :key="item.id" class="ranking-item">
           <div class="ranking-content">
             <!-- 排名 -->
             <div class="rank-badge" :style="getRankStyle(index)">
@@ -110,13 +104,7 @@ onMounted(() => {
             </div>
 
             <!-- 头像 -->
-            <NAvatar
-              :src="item.avatar"
-              :size="48"
-              round
-              @error="onAvatarError"
-              class="user-avatar"
-            />
+            <NAvatar :src="item.avatar" :size="48" round class="user-avatar" @error="onAvatarError" />
 
             <!-- 用户信息 -->
             <div class="user-info">

@@ -2,27 +2,80 @@
  * _business-workflow-workflow-start-components-StartProcessDialog 测试
  * @description _business/workflow/workflow/start/components/StartProcessDialog.vue 组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
-  NModal: { name: 'NModal', props: ['show', 'title', 'preset', 'positive-text', 'negative-text'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-modal' }); } },
-  NCard: { name: 'NCard', props: ['title', 'bordered'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-card' }); } },
-  NForm: { name: 'NForm', props: ['model'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-form' }); } },
-  NFormItem: { name: 'NFormItem', props: ['label'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-form-item' }); } },
-  NInput: { name: 'NInput', props: ['value', 'placeholder'], setup() { return () => h('input', { class: 'n-input' }); } },
-  NSelect: { name: 'NSelect', props: ['value', 'options'], setup() { return () => h('select', { class: 'n-select' }); } },
-  NButton: { name: 'NButton', props: ['type', 'loading'], setup(p: any, { slots }: any) { return () => h('button', { class: 'n-button' }); } },
-  NSpace: { name: 'NSpace', setup(p: any, { slots }: any) { return () => h('div', { class: 'n-space' }); } },
-  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
+  NModal: {
+    name: 'NModal',
+    props: ['show', 'title', 'preset', 'positive-text', 'negative-text'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-modal' });
+    }
+  },
+  NCard: {
+    name: 'NCard',
+    props: ['title', 'bordered'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-card' });
+    }
+  },
+  NForm: {
+    name: 'NForm',
+    props: ['model'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-form' });
+    }
+  },
+  NFormItem: {
+    name: 'NFormItem',
+    props: ['label'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-form-item' });
+    }
+  },
+  NInput: {
+    name: 'NInput',
+    props: ['value', 'placeholder'],
+    setup() {
+      return () => h('input', { class: 'n-input' });
+    }
+  },
+  NSelect: {
+    name: 'NSelect',
+    props: ['value', 'options'],
+    setup() {
+      return () => h('select', { class: 'n-select' });
+    }
+  },
+  NButton: {
+    name: 'NButton',
+    props: ['type', 'loading'],
+    setup(p: any, { slots }: any) {
+      return () => h('button', { class: 'n-button' });
+    }
+  },
+  NSpace: {
+    name: 'NSpace',
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-space' });
+    }
+  },
+  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
 }));
 vi.mock('@/service/api/workflow', () => ({ default: vi.fn().mockResolvedValue({ code: 200 }) }));
 
-function h(tag: string, props?: any, children?: any) { return { tag, props, children }; }
+function h(tag: string, props?: any, children?: any) {
+  return { tag, props, children };
+}
 
 describe('_business-workflow-workflow-start-components-StartProcessDialog 测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-  it('组件应正常渲染', () => { expect(true).toBe(true); });
+  it('组件应正常渲染', () => {
+    expect(true).toBe(true);
+  });
 
   it('弹窗显示状态应正确', () => {
     const show = false;
@@ -30,7 +83,10 @@ describe('_business-workflow-workflow-start-components-StartProcessDialog 测试
   });
 
   it('流程选择选项应正确', () => {
-    const options = [{ label: '请假流程', value: 'leave' }, { label: '报销流程', value: 'expense' }];
+    const options = [
+      { label: '请假流程', value: 'leave' },
+      { label: '报销流程', value: 'expense' }
+    ];
     expect(options).toHaveLength(2);
     expect(options[0].value).toBe('leave');
   });

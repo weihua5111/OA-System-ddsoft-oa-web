@@ -10,9 +10,8 @@
  * 4. 指示器
  * 5. 点击跳转
  */
-import { ref, onMounted, onUnmounted } from 'vue';
+import { onMounted, onUnmounted, ref } from 'vue';
 import { NCard, NCarousel, useMessage } from 'naive-ui';
-
 import PanelContainer from '../components/PanelContainer.vue';
 
 interface Props {
@@ -107,15 +106,11 @@ onMounted(() => {
 
 <template>
   <div class="carousel-panel">
-    <NCard
-      :bordered="false"
-      :body-style="{ padding: '0' }"
-      style="border-radius: 8px; overflow: hidden;"
-    >
+    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 8px; overflow: hidden">
       <NCarousel
         :interval="config.interval || 3000"
         dot-placement="bottom"
-        :trigger="'hover'"
+        trigger="hover"
         autoplay
         :show-arrow="config.showArrow || false"
         :show-dots="config.showDots !== false"
@@ -125,14 +120,14 @@ onMounted(() => {
           v-for="item in carouselItems"
           :key="item.id"
           class="carousel-item"
+          role="button"
+          tabindex="0"
           @click="goToDetail(item)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <img
-            :src="item.url"
-            :alt="item.title"
-            @error="(e) => handleImageError(e, item)"
-          />
-          <div class="carousel-caption" v-if="item.title">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <img :src="item.url" :alt="item.title" @error="e => handleImageError(e, item)" />
+          <div v-if="item.title" class="carousel-caption">
             <span class="carousel-title">{{ item.title }}</span>
           </div>
         </div>
@@ -194,7 +189,13 @@ onMounted(() => {
   height: 8px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.5);
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 :deep(.n-carousel__dots-item--active) {
@@ -210,7 +211,13 @@ onMounted(() => {
 :deep(.n-carousel__arrow) {
   background: rgba(0, 0, 0, 0.4);
   border-radius: 4px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 :deep(.n-carousel__arrow:hover) {

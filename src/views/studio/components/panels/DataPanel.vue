@@ -1,8 +1,5 @@
-/**
- * 数据面板：静态数据源 + 内容绑定 + 条件渲染 + 表单校验（P2-T33-01 / 文档 10 §8）。
- * 仅低代码开启且选中可绑对象时由注册表显示。编辑态不发 HTTP。
- * 20260923-chenweihua
- */
+/** * 数据面板：静态数据源 + 内容绑定 + 条件渲染 + 表单校验（P2-T33-01 / 文档 10 §8）。 *
+仅低代码开启且选中可绑对象时由注册表显示。编辑态不发 HTTP。 * 20260923-chenweihua */
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
@@ -293,9 +290,7 @@ const lowcodeOff = computed(() => !ui.lowcodeEnabled);
             </select>
           </div>
         </div>
-        <p v-if="condMet !== null" class="studio-panel__hint">
-          当前 mock：{{ condMet ? '满足' : '不满足' }}
-        </p>
+        <p v-if="condMet !== null" class="studio-panel__hint">当前 mock：{{ condMet ? '满足' : '不满足' }}</p>
         <div class="studio-data__actions">
           <button type="button" class="studio-chip" @click="applyCondition">应用条件</button>
           <button type="button" class="studio-chip" @click="clearCondition">清除</button>
@@ -339,7 +334,7 @@ const lowcodeOff = computed(() => !ui.lowcodeEnabled);
           </label>
           <div class="studio-data__rules">
             <button
-              v-for="rule in (['email', 'phone', 'number', 'url', 'length'] as const)"
+              v-for="rule in ['email', 'phone', 'number', 'url', 'length'] as const"
               :key="rule"
               type="button"
               class="studio-chip"

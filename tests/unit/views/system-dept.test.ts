@@ -4,19 +4,19 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/system', () => ({
   fetchDeptList: vi.fn(),
   createDept: vi.fn(),
   updateDept: vi.fn(),
-  deleteDept: vi.fn(),
+  deleteDept: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/system/dept', name: 'systemdept', component: { template: '<div>Dept</div>' } },
+  { path: '/system/dept', name: 'systemdept', component: { template: '<div>Dept</div>' } }
 ];
 
 const mockDeptList = {
@@ -29,7 +29,7 @@ const mockDeptList = {
       leader: '张三',
       phone: '13800138000',
       sort: 1,
-      status: '0',
+      status: '0'
     },
     {
       id: '2',
@@ -38,7 +38,7 @@ const mockDeptList = {
       leader: '李四',
       phone: '13900139000',
       sort: 1,
-      status: '0',
+      status: '0'
     },
     {
       id: '3',
@@ -47,9 +47,9 @@ const mockDeptList = {
       leader: '王五',
       phone: '13700137000',
       sort: 2,
-      status: '0',
-    },
-  ],
+      status: '0'
+    }
+  ]
 };
 
 describe('System Dept - 页面加载测试', () => {
@@ -73,7 +73,7 @@ describe('System Dept - 页面加载测试', () => {
     const { fetchDeptList } = await import('@/service/api/system');
     (fetchDeptList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: [],
+      data: []
     });
 
     const result = await fetchDeptList({});
@@ -144,11 +144,7 @@ describe('System Dept - 状态管理测试', () => {
 
 describe('System Dept - 排序功能测试', () => {
   it('应正确按排序值排序', () => {
-    const depts = [
-      { sort: 3 },
-      { sort: 1 },
-      { sort: 2 },
-    ];
+    const depts = [{ sort: 3 }, { sort: 1 }, { sort: 2 }];
     const sorted = [...depts].sort((a, b) => a.sort - b.sort);
     expect(sorted[0].sort).toBe(1);
     expect(sorted[2].sort).toBe(3);

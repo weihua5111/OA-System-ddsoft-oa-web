@@ -1,9 +1,8 @@
-﻿<script setup lang="ts">
-import { reactive, ref, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NInputNumber, NSelect, NButton, NSpin } from 'naive-ui';
-
-import { $t } from '@/locales';
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue';
+import { NButton, NCard, NForm, NFormItem, NGi, NGrid, NInput, NInputNumber, NSelect, NSpin } from 'naive-ui';
 import { fetchGetSystemConfig, fetchUpdateSystemConfig } from '@/service/api/system/personal-setting';
+import { $t } from '@/locales';
 
 defineOptions({
   name: 'ProcessSetting'
@@ -65,7 +64,7 @@ async function handleSave(field: string) {
   try {
     const params: Record<string, any> = { id: 1 };
     params[field] = (formData as any)[field];
-    
+
     const { error } = await fetchUpdateSystemConfig(params);
     if (!error) {
       window.$message?.success($t('common.saveSuccess'));
@@ -166,7 +165,11 @@ onMounted(() => {
         <NGi>
           <NFormItem :label="$t('page.personalSetting.process.plugInWith')">
             <NSelect v-model:value="formData.plugInWith" :options="plugInOptions" class="w-150px" />
-            <NInput v-model:value="formData.plugInWithUrl" :placeholder="$t('page.personalSetting.process.configUrl')" class="ml-12px w-150px" />
+            <NInput
+              v-model:value="formData.plugInWithUrl"
+              :placeholder="$t('page.personalSetting.process.configUrl')"
+              class="ml-12px w-150px"
+            />
             <span class="ml-8px">{{ $t('page.personalSetting.process.port') }}</span>
             <NInput v-model:value="formData.plugInWithPost" class="ml-8px w-100px" />
             <span class="ml-8px">{{ $t('page.personalSetting.process.fileSourceUrl') }}</span>
@@ -179,7 +182,11 @@ onMounted(() => {
         <NGi>
           <NFormItem :label="$t('page.personalSetting.process.perview')">
             <NSelect v-model:value="formData.perview" :options="plugInOptions" class="w-150px" />
-            <NInput v-model:value="formData.perviewUrl" :placeholder="$t('page.personalSetting.process.configUrl')" class="ml-12px w-150px" />
+            <NInput
+              v-model:value="formData.perviewUrl"
+              :placeholder="$t('page.personalSetting.process.configUrl')"
+              class="ml-12px w-150px"
+            />
             <span class="ml-8px">{{ $t('page.personalSetting.process.port') }}</span>
             <NInput v-model:value="formData.perviewPost" class="ml-8px w-100px" />
             <span class="ml-8px">{{ $t('page.personalSetting.process.fileSourceUrl') }}</span>

@@ -2,16 +2,17 @@
  * CMS内容管理首页测试
  * @description CMS内容管理主页面测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { nextTick, ref, computed } from 'vue';
+import { computed, nextTick, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('vue-router', () => ({
-  useRoute: () => ({ query: ref({ tab: 'article' }) }),
+  useRoute: () => ({ query: ref({ tab: 'article' }) })
 }));
 
 vi.mock('@/components/custom/svg-icon.vue', () => ({
-  default: { template: '<span class="svg-icon"></span>' },
+  default: { template: '<span class="svg-icon"></span>' }
 }));
 
 describe('CMSIndex 组件测试', () => {
@@ -22,12 +23,48 @@ describe('CMSIndex 组件测试', () => {
       props: { activeTab },
       setup(props) {
         const menuItems = [
-          { key: 'article', label: '文章管理', icon: 'material-symbols:article-outline', path: '/cms/article', description: '管理站点文章内容' },
-          { key: 'category', label: '栏目管理', icon: 'material-symbols:folder-outline', path: '/cms/category', description: '管理内容分类栏目' },
-          { key: 'party-member', label: '党员管理', icon: 'material-symbols:groups', path: '/cms/party-member', description: '管理党员用户信息' },
-          { key: 'site', label: '站点管理', icon: 'material-symbols:language', path: '/cms/site', description: '配置站点信息' },
-          { key: 'guestbook', label: '留言板', icon: 'material-symbols:chat-outline', path: '/cms/guestbook', description: '管理用户留言反馈' },
-          { key: 'link', label: '链接管理', icon: 'material-symbols:link', path: '/cms/link', description: '管理友情链接' },
+          {
+            key: 'article',
+            label: '文章管理',
+            icon: 'material-symbols:article-outline',
+            path: '/cms/article',
+            description: '管理站点文章内容'
+          },
+          {
+            key: 'category',
+            label: '栏目管理',
+            icon: 'material-symbols:folder-outline',
+            path: '/cms/category',
+            description: '管理内容分类栏目'
+          },
+          {
+            key: 'party-member',
+            label: '党员管理',
+            icon: 'material-symbols:groups',
+            path: '/cms/party-member',
+            description: '管理党员用户信息'
+          },
+          {
+            key: 'site',
+            label: '站点管理',
+            icon: 'material-symbols:language',
+            path: '/cms/site',
+            description: '配置站点信息'
+          },
+          {
+            key: 'guestbook',
+            label: '留言板',
+            icon: 'material-symbols:chat-outline',
+            path: '/cms/guestbook',
+            description: '管理用户留言反馈'
+          },
+          {
+            key: 'link',
+            label: '链接管理',
+            icon: 'material-symbols:link',
+            path: '/cms/link',
+            description: '管理友情链接'
+          }
         ];
 
         const currentItem = computed(() => menuItems.find(item => item.key === activeTab) || menuItems[0]);
@@ -38,7 +75,8 @@ describe('CMSIndex 组件测试', () => {
 
         return { menuItems, currentItem, navigateTo };
       },
-      template: '<div class="cms-home"><div v-for="item in menuItems" :key="item.key" class="cms-card">{{ item.label }}</div></div>',
+      template:
+        '<div class="cms-home"><div v-for="item in menuItems" :key="item.key" class="cms-card">{{ item.label }}</div></div>'
     });
   };
 

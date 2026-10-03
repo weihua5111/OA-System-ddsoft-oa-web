@@ -3,20 +3,16 @@
  * 面板设置列表组件
  * j前端参考: 旧tr/src/views/panelSettings/settingList.vue
  */
-import { ref, reactive, onMounted, h } from 'vue';
-import { NCard, NDataTable, NButton, NIcon, NSpace, NTag, NEmpty, NSpin, NPopconfirm, useMessage } from 'naive-ui';
+import { h, onMounted, reactive, ref } from 'vue';
+import { NButton, NCard, NDataTable, NEmpty, NIcon, NPopconfirm, NSpace, NSpin, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
+import { AddOutline } from '@vicons/ionicons5';
 import {
-  AddOutline
-} from '@vicons/ionicons5';;;
-import {
-  getSettingList,
-  deleteSetting,
+  PANEL_TYPE_MAP,
   type PanelSetting,
   type PanelSettingQuery,
-  PANEL_TYPE_MAP
+  deleteSetting,
+  getSettingList
 } from '@/service/api/panelSettings';
 import AddSetting from './AddSetting.vue';
 
@@ -45,7 +41,7 @@ const columns: DataTableColumns<PanelSetting> = [
     key: 'type',
     width: 140,
     align: 'center',
-    render: (row) => {
+    render: row => {
       const typeName = PANEL_TYPE_MAP[row.type as keyof typeof PANEL_TYPE_MAP] || row.type;
       return h(NTag, { size: 'small', type: 'info' }, { default: () => typeName });
     }
@@ -68,31 +64,48 @@ const columns: DataTableColumns<PanelSetting> = [
     width: 200,
     fixed: 'right',
     align: 'center',
-    render: (row) => {
-      return h(NSpace, { size: 'small' }, {
-        default: () => [
-          h(NButton, {
-            size: 'small',
-            type: 'primary',
-            text: true,
-            onClick: () => openEditModal(row)
-          }, {
-            default: () => '编辑'
-          }),
-          h(NButton, {
-            size: 'small',
-            type: 'error',
-            text: true
-          }, {
-            default: () => h(NPopconfirm, {
-              onPositiveClick: () => handleDelete(row.id)
-            }, {
-              trigger: () => h('span', { style: { color: '#d03050', cursor: 'pointer' } }, '删除'),
-              default: () => '确定要删除吗？'
-            })
-          })
-        ]
-      });
+    render: row => {
+      return h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => [
+            h(
+              NButton,
+              {
+                size: 'small',
+                type: 'primary',
+                text: true,
+                onClick: () => openEditModal(row)
+              },
+              {
+                default: () => '编辑'
+              }
+            ),
+            h(
+              NButton,
+              {
+                size: 'small',
+                type: 'error',
+                text: true
+              },
+              {
+                default: () =>
+                  h(
+                    NPopconfirm,
+                    {
+                      onPositiveClick: () => handleDelete(row.id)
+                    },
+                    {
+                      trigger: () => h('span', { style: { color: '#d03050', cursor: 'pointer' } }, '删除'),
+                      default: () => '确定要删除吗？'
+                    }
+                  )
+              }
+            )
+          ]
+        }
+      );
     }
   }
 ];
@@ -104,7 +117,7 @@ async function loadData() {
       pageNo: pagination.page,
       pageSize: pagination.pageSize
     };
-    
+
     const res = await getSettingList(params);
     if (res.code === 0) {
       data.value = res.data || [];
@@ -205,11 +218,7 @@ defineExpose({
       </NSpin>
     </NCard>
 
-    <AddSetting
-      v-model:show="showAddModal"
-      :record="currentRecord"
-      @success="handleSuccess"
-    />
+    <AddSetting v-model:show="showAddModal" :record="currentRecord" @success="handleSuccess" />
   </div>
 </template>
 

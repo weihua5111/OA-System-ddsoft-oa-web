@@ -3,19 +3,12 @@
  * 人员选择器组件
  * @author chenweihua
  */
-import { ref, computed } from 'vue';
-import { NModal, NInput, NButton, NEmpty, NAvatar, NSpace, NSpin } from 'naive-ui';
-
+import { computed, ref } from 'vue';
+import { watch } from 'vue';
+import { NAvatar, NButton, NEmpty, NInput, NModal, NSpace, NSpin } from 'naive-ui';
 import type { ContractMember } from '@/service/api/contract-types';
 
-defineOptions({ name: 'UserSelector' });
-
-interface Props {
-  visible: boolean;
-  selectedUsers?: ContractMember[];
-  limit?: number; // 0表示不限制
-  title?: string;
-}
+// 监听visible变化
 
 const props = withDefaults(defineProps<Props>(), {
   selectedUsers: () => [],
@@ -28,6 +21,15 @@ const emit = defineEmits<{
   (e: 'confirm', users: ContractMember[]): void;
   (e: 'cancel'): void;
 }>();
+
+defineOptions({ name: 'UserSelector' });
+
+interface Props {
+  visible: boolean;
+  selectedUsers?: ContractMember[];
+  limit?: number; // 0表示不限制
+  title?: string;
+}
 
 const loading = ref(false);
 const searchKeyword = ref('');
@@ -43,8 +45,8 @@ const userList = ref<ContractMember[]>([
 // 过滤后的用户列表
 const filteredUsers = computed(() => {
   if (!searchKeyword.value) return userList.value;
-  return userList.value.filter(user => 
-    user.name?.includes(searchKeyword.value) || user.userName?.includes(searchKeyword.value)
+  return userList.value.filter(
+    user => user.name?.includes(searchKeyword.value) || user.userName?.includes(searchKeyword.value)
   );
 });
 
@@ -58,12 +60,10 @@ function toggleSelect(user: ContractMember) {
   const index = selectedUsersLocal.value.findIndex(u => u.id === user.id || u.userId === user.id);
   if (index > -1) {
     selectedUsersLocal.value.splice(index, 1);
-  } else {
-    if (props.limit === 1) {
-      selectedUsersLocal.value = [user];
-    } else if (props.limit === 0 || selectedUsersLocal.value.length < props.limit) {
-      selectedUsersLocal.value.push(user);
-    }
+  } else if (props.limit === 1) {
+    selectedUsersLocal.value = [user];
+  } else if (props.limit === 0 || selectedUsersLocal.value.length < props.limit) {
+    selectedUsersLocal.value.push(user);
   }
 }
 
@@ -88,66 +88,58 @@ function handleCancel() {
 function initSelected() {
   selectedUsersLocal.value = [...props.selectedUsers];
 }
-
-// 监听visible变化
-import { watch } from 'vue';
-watch(() => props.visible, (val) => {
-  if (val) {
-    initSelected();
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      initSelected();
+    }
   }
-});
+);
 </script>
 
 <template>
-  <n-modal
+  <NModal
     :show="visible"
     :mask-closable="false"
     preset="card"
     :title="title"
-    style="width: 600px; max-width: 90vw;"
-    @update:show="(val) => emit('update:visible', val)"
+    style="width: 600px; max-width: 90vw"
+    @update:show="val => emit('update:visible', val)"
   >
     <div class="user-selector">
       <!-- 已选用户 -->
       <div v-if="selectedUsersLocal.length > 0" class="selected-area">
-        <div class="selected-title">已选人员 ({{ selectedUsersLocal.length }}<span v-if="limit > 0">/{{ limit }}</span>)</div>
+        <div class="selected-title">
+          已选人员 ({{ selectedUsersLocal.length }}
+          <span v-if="limit > 0">/{{ limit }}</span>
+          )
+        </div>
         <div class="selected-list">
-          <div
-            v-for="(user, index) in selectedUsersLocal"
-            :key="user.id || index"
-            class="selected-item"
-          >
-            <n-avatar
-              :src="user.userImage || user.photo"
-              :size="32"
-              round
-            />
+          <div v-for="(user, index) in selectedUsersLocal" :key="user.id || index" class="selected-item">
+            <NAvatar :src="user.userImage || user.photo" :size="32" round />
             <span class="user-name">{{ user.name || user.userName }}</span>
-            <n-button text size="small" @click="removeUser(index)">
+            <NButton text size="small" @click="removeUser(index)">
               <icon-park-outline-close />
-            </n-button>
+            </NButton>
           </div>
         </div>
       </div>
 
       <!-- 搜索 -->
       <div class="search-area">
-        <n-input
-          v-model:value="searchKeyword"
-          placeholder="搜索人员..."
-          clearable
-        >
+        <NInput v-model:value="searchKeyword" placeholder="搜索人员..." clearable>
           <template #prefix>
             <icon-park-outline-search />
           </template>
-        </n-input>
+        </NInput>
       </div>
 
       <!-- 用户列表 -->
       <div class="user-list">
-        <n-spin :show="loading">
+        <NSpin :show="loading">
           <div v-if="filteredUsers.length === 0" class="empty">
-            <n-empty description="暂无数据" />
+            <NEmpty description="暂无数据" />
           </div>
           <div v-else class="user-grid">
             <div
@@ -155,13 +147,14 @@ watch(() => props.visible, (val) => {
               :key="user.id || user.userId"
               class="user-item"
               :class="{ 'is-selected': isSelected(user) }"
+              role="button"
+              tabindex="0"
               @click="toggleSelect(user)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <n-avatar
-                :src="user.userImage || user.photo"
-                :size="48"
-                round
-              />
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              >
+              <NAvatar :src="user.userImage || user.photo" :size="48" round />
               <div class="user-info">
                 <div class="user-name">{{ user.name || user.userName }}</div>
               </div>
@@ -170,17 +163,17 @@ watch(() => props.visible, (val) => {
               </div>
             </div>
           </div>
-        </n-spin>
+        </NSpin>
       </div>
     </div>
 
     <template #footer>
-      <n-space justify="end">
-        <n-button @click="handleCancel">取消</n-button>
-        <n-button type="primary" @click="handleConfirm">确定</n-button>
-      </n-space>
+      <NSpace justify="end">
+        <NButton @click="handleCancel">取消</NButton>
+        <NButton type="primary" @click="handleConfirm">确定</NButton>
+      </NSpace>
     </template>
-  </n-modal>
+  </NModal>
 </template>
 
 <style scoped>
@@ -251,7 +244,13 @@ watch(() => props.visible, (val) => {
   background: var(--n-color);
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   border: 2px solid transparent;
 }
 

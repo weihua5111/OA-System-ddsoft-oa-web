@@ -28,9 +28,7 @@ const expireList = ref<ReminderItem[]>([
   { id: 4, title: '合同D即将到期', type: 'expire', time: '2026-04-12' }
 ]);
 
-const matterList = ref<ReminderItem[]>([
-  { id: 5, title: '合同E验收节点', type: 'matter', time: '2026-04-08' }
-]);
+const matterList = ref<ReminderItem[]>([{ id: 5, title: '合同E验收节点', type: 'matter', time: '2026-04-08' }]);
 
 function handleTabChange(key: string) {
   activeKey.value = key;
@@ -38,26 +36,26 @@ function handleTabChange(key: string) {
 
 function formatAmount(amount?: number): string {
   if (!amount) return '';
-  return '¥' + amount.toLocaleString(getLocale());
+  return `¥${amount.toLocaleString(getLocale())}`;
 }
 </script>
 
 <template>
   <div class="reminder-panel">
-    <n-tabs v-model:value="activeKey" @update:value="handleTabChange">
-      <n-tab name="payment">
+    <NTabs v-model:value="activeKey" @update:value="handleTabChange">
+      <NTab name="payment">
         收付款提醒
-        <n-badge :value="paymentList.length" :max="99" />
-      </n-tab>
-      <n-tab name="expire">
+        <NBadge :value="paymentList.length" :max="99" />
+      </NTab>
+      <NTab name="expire">
         到期提醒
-        <n-badge :value="expireList.length" :max="99" />
-      </n-tab>
-      <n-tab name="matter">
+        <NBadge :value="expireList.length" :max="99" />
+      </NTab>
+      <NTab name="matter">
         事项提醒
-        <n-badge :value="matterList.length" :max="99" />
-      </n-tab>
-    </n-tabs>
+        <NBadge :value="matterList.length" :max="99" />
+      </NTab>
+    </NTabs>
 
     <div class="reminder-list">
       <template v-if="activeKey === 'payment'">
@@ -65,15 +63,15 @@ function formatAmount(amount?: number): string {
           <div class="reminder-info">
             <div class="reminder-title">{{ item.title }}</div>
             <div class="reminder-meta">
-              <n-tag v-if="item.amount" type="warning" size="small">
+              <NTag v-if="item.amount" type="warning" size="small">
                 {{ formatAmount(item.amount) }}
-              </n-tag>
+              </NTag>
               <span class="reminder-time">{{ item.time }}</span>
             </div>
           </div>
-          <n-button text type="primary" size="small">
+          <NButton text type="primary" size="small">
             <icon-park-outline-right />
-          </n-button>
+          </NButton>
         </div>
         <div v-if="paymentList.length === 0" class="empty-text">暂无提醒</div>
       </template>
@@ -83,13 +81,13 @@ function formatAmount(amount?: number): string {
           <div class="reminder-info">
             <div class="reminder-title">{{ item.title }}</div>
             <div class="reminder-meta">
-              <n-tag type="error" size="small">即将到期</n-tag>
+              <NTag type="error" size="small">即将到期</NTag>
               <span class="reminder-time">{{ item.time }}</span>
             </div>
           </div>
-          <n-button text type="primary" size="small">
+          <NButton text type="primary" size="small">
             <icon-park-outline-right />
-          </n-button>
+          </NButton>
         </div>
         <div v-if="expireList.length === 0" class="empty-text">暂无提醒</div>
       </template>
@@ -99,13 +97,13 @@ function formatAmount(amount?: number): string {
           <div class="reminder-info">
             <div class="reminder-title">{{ item.title }}</div>
             <div class="reminder-meta">
-              <n-tag type="info" size="small">事项</n-tag>
+              <NTag type="info" size="small">事项</NTag>
               <span class="reminder-time">{{ item.time }}</span>
             </div>
           </div>
-          <n-button text type="primary" size="small">
+          <NButton text type="primary" size="small">
             <icon-park-outline-right />
-          </n-button>
+          </NButton>
         </div>
         <div v-if="matterList.length === 0" class="empty-text">暂无提醒</div>
       </template>

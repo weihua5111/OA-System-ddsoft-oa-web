@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { mount, flushPromises } from '@vue/test-utils'
-import { ref, reactive, nextTick } from 'vue'
-import FileLibraryVue from '@/views/file-library/index.vue'
+import { nextTick, reactive, ref } from 'vue';
+import { flushPromises, mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import FileLibraryVue from '@/views/file-library/index.vue';
 
 // Mock naive-ui
 vi.mock('naive-ui', () => ({
@@ -86,7 +86,7 @@ vi.mock('naive-ui', () => ({
     error: vi.fn(),
     warning: vi.fn()
   })
-}))
+}));
 
 // Mock API
 vi.mock('@/service/api/file-library', () => ({
@@ -98,28 +98,28 @@ vi.mock('@/service/api/file-library', () => ({
   }),
   fetchDeleteFileLibrary: vi.fn().mockResolvedValue({ error: null }),
   fetchGetFileLibraryDetail: vi.fn().mockResolvedValue({ data: null })
-}))
+}));
 
 // Mock hooks
 vi.mock('@/hooks/business/auth', () => ({
   useAuth: () => ({
     hasAuth: vi.fn().mockReturnValue(true)
   })
-}))
+}));
 
 vi.mock('@/hooks/common/router', () => ({
   useRouterPush: () => ({
     routerPushByKey: vi.fn()
   })
-}))
+}));
 
 vi.mock('@/hooks/common/table', () => ({
   useNaivePaginatedTable: vi.fn()
-}))
+}));
 
 vi.mock('@/hooks/business/dict', () => ({
   useDict: vi.fn()
-}))
+}));
 
 vi.mock('@/hooks', () => ({
   useBoolean: () => ({
@@ -132,11 +132,11 @@ vi.mock('@/hooks', () => ({
     startLoading: vi.fn(),
     endLoading: vi.fn()
   })
-}))
+}));
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
-}))
+}));
 
 describe('FileLibrary 组件测试', () => {
   const createWrapper = () => {
@@ -165,124 +165,124 @@ describe('FileLibrary 组件测试', () => {
           'svg-icon': { template: '<span class="svg-icon"></span>' }
         }
       }
-    })
-  }
+    });
+  };
 
   beforeEach(() => {
-    vi.clearAllMocks()
-  })
+    vi.clearAllMocks();
+  });
 
   afterEach(() => {
-    vi.restoreAllMocks()
-  })
+    vi.restoreAllMocks();
+  });
 
   describe('组件挂载测试', () => {
     it('应该正确挂载组件', () => {
-      const wrapper = createWrapper()
-      expect(wrapper.exists()).toBe(true)
-      expect(wrapper.find('.n-card').exists()).toBe(true)
-    })
-  })
+      const wrapper = createWrapper();
+      expect(wrapper.exists()).toBe(true);
+      expect(wrapper.find('.n-card').exists()).toBe(true);
+    });
+  });
 
   describe('组件名称测试', () => {
     it('组件应该有正确的名称', () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.$options.name).toBe('FileLibrary')
-    })
-  })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.$options.name).toBe('FileLibrary');
+    });
+  });
 
   describe('状态初始化测试', () => {
     it('searchName 初始为 undefined', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.searchName).toBeUndefined()
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.searchName).toBeUndefined();
+    });
 
     it('libraryData 初始为空数组', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(Array.isArray(instance.libraryData.value)).toBe(true)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(Array.isArray(instance.libraryData.value)).toBe(true);
+    });
 
     it('checkedRowKeys 初始为空数组', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(Array.isArray(instance.checkedRowKeys)).toBe(true)
-      expect(instance.checkedRowKeys.length).toBe(0)
-    })
-  })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(Array.isArray(instance.checkedRowKeys)).toBe(true);
+      expect(instance.checkedRowKeys.length).toBe(0);
+    });
+  });
 
   describe('分页配置测试', () => {
     it('pagination 应该有默认值', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.pagination.value.page).toBe(1)
-      expect(instance.pagination.value.pageSize).toBe(12)
-    })
-  })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.pagination.value.page).toBe(1);
+      expect(instance.pagination.value.pageSize).toBe(12);
+    });
+  });
 
   describe('辅助方法测试', () => {
     it('getLibraryCover 应该返回第一个封面', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      const cover = 'url1,url2,url3'
-      const result = instance.getLibraryCover(cover)
-      expect(result).toBe('url1')
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      const cover = 'url1,url2,url3';
+      const result = instance.getLibraryCover(cover);
+      expect(result).toBe('url1');
+    });
 
     it('getLibraryCover 空值返回 null', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      const result = instance.getLibraryCover('')
-      expect(result).toBeNull()
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      const result = instance.getLibraryCover('');
+      expect(result).toBeNull();
+    });
 
     it('getBackgroundStyle 无背景图片时使用颜色', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      const row = { backgroundImageUrl: '', color: '#ff0000' }
-      const result = instance.getBackgroundStyle(row)
-      expect(result.background).toBe('#ff0000')
-    })
-  })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      const row = { backgroundImageUrl: '', color: '#ff0000' };
+      const result = instance.getBackgroundStyle(row);
+      expect(result.background).toBe('#ff0000');
+    });
+  });
 
   describe('搜索功能测试', () => {
     it('handleSearchChange 应该更新搜索条件', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      instance.handleSearchChange()
-      expect(instance).toBeDefined()
-    })
-  })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      instance.handleSearchChange();
+      expect(instance).toBeDefined();
+    });
+  });
 
   describe('操作功能测试', () => {
     it('handleAdd 应该打开抽屉', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      instance.handleAdd()
-      expect(instance.currentLibraryId).toBeNull()
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      instance.handleAdd();
+      expect(instance.currentLibraryId).toBeNull();
+    });
 
     it('handleEdit 应该设置当前 ID', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      instance.handleEdit({ haoFileManagerId: 123 })
-      expect(instance.currentLibraryId).toBe(123)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      instance.handleEdit({ haoFileManagerId: 123 });
+      expect(instance.currentLibraryId).toBe(123);
+    });
 
     it('handleViewDetail 应该导航到详情页', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      instance.handleViewDetail({ haoFileManagerId: 123 })
-      expect(instance.routerPushByKey).toHaveBeenCalled()
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      instance.handleViewDetail({ haoFileManagerId: 123 });
+      expect(instance.routerPushByKey).toHaveBeenCalled();
+    });
 
     it('handleIntegrityCheck 应该导航到校验页', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      instance.handleIntegrityCheck()
-      expect(instance.routerPushByKey).toHaveBeenCalled()
-    })
-  })
-})
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      instance.handleIntegrityCheck();
+      expect(instance.routerPushByKey).toHaveBeenCalled();
+    });
+  });
+});

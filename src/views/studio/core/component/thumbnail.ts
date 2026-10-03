@@ -17,8 +17,7 @@ const CACHE_MAX = 256;
 const cache = new Map<string, string>();
 
 /** 透明 1×1 占位（无主节点时） */
-const EMPTY_DATA_URL =
-  'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+const EMPTY_DATA_URL = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
 /** 探测 2d canvas（jsdom 会抛，只探一次）。20260923-chenweihua */
 let canvas2dOk: boolean | null = null;
@@ -130,10 +129,7 @@ export function componentThumbnailDataUrl(
     const y = Math.round((size - h) / 2);
 
     const radiusRaw = main.radius;
-    const r =
-      typeof radiusRaw === 'number'
-        ? Math.min(radiusRaw * scale, w / 2, h / 2)
-        : Math.min(2, w / 2, h / 2);
+    const r = typeof radiusRaw === 'number' ? Math.min(radiusRaw * scale, w / 2, h / 2) : Math.min(2, w / 2, h / 2);
 
     ctx.globalAlpha = typeof main.opacity === 'number' ? Math.min(1, Math.max(0, main.opacity)) : 1;
     ctx.beginPath();
@@ -178,14 +174,7 @@ export function componentThumbnailDataUrl(
   }
 }
 
-function roundRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number
-): void {
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
   if (r <= 0) {
     ctx.rect(x, y, w, h);
     return;
@@ -210,10 +199,7 @@ function svgThumbnail(main: ComponentSchema, size: number): string {
   const x = Math.round((size - w) / 2);
   const y = Math.round((size - h) / 2);
   const radiusRaw = main.radius;
-  const r =
-    typeof radiusRaw === 'number'
-      ? Math.min(radiusRaw * scale, w / 2, h / 2)
-      : Math.min(2, w / 2, h / 2);
+  const r = typeof radiusRaw === 'number' ? Math.min(radiusRaw * scale, w / 2, h / 2) : Math.min(2, w / 2, h / 2);
   let fill = paintToCss(main.style?.fill);
   if (!fill || fill === 'transparent' || fill.startsWith('url(')) fill = '#cbd5e1';
   const opacity = typeof main.opacity === 'number' ? Math.min(1, Math.max(0, main.opacity)) : 1;

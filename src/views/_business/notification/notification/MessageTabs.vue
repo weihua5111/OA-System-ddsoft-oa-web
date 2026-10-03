@@ -8,14 +8,19 @@
  * - 数据来自 /fe/message/list，与 /notification/notification 共享同一接口
  */
 import { computed, onMounted, reactive, ref } from 'vue';
+import { type MessageQuery, type SysMessage, fetchMessageList, markMessageAsRead } from '@/service/api/notification';
 import { $t } from '@/locales';
-import {
-  fetchMessageList,
-  markMessageAsRead,
-  type MessageQuery,
-  type SysMessage
-} from '@/service/api/notification';
 import MessageListPanel from './MessageListPanel.vue';
+
+const props = withDefaults(defineProps<Props>(), {
+  messageIcon: 'bell',
+  messageTitle: '',
+  show: false,
+  messageFontSize: '16px',
+  disabled: false
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'MessageTabs' });
 
@@ -27,20 +32,10 @@ interface Props {
   disabled?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  messageIcon: 'bell',
-  messageTitle: '',
-  show: false,
-  messageFontSize: '16px',
-  disabled: false
-});
-
 interface Emits {
   (e: 'update:unreadCount', count: number): void;
   (e: 'viewAll'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 /** 弹窗显示 */
 const popoverShow = ref(false);
@@ -219,21 +214,11 @@ onMounted(async () => {
 
       <template #dropdown>
         <div class="message-popup-container">
-          <NTabs
-            v-model:value="currentTabIndex"
-            type="line"
-            @update:value="handleTabChange"
-          >
+          <NTabs v-model:value="currentTabIndex" type="line" @update:value="handleTabChange">
             <NTab v-for="(tab, index) in tabs" :key="index" :name="index">
               <div class="tab-label">
                 <span>{{ tab.name }}</span>
-                <NBadge
-                  v-if="tab.count > 0"
-                  :value="String(tab.count)"
-                  :max="99"
-                  type="warning"
-                  class="tab-badge"
-                />
+                <NBadge v-if="tab.count > 0" :value="String(tab.count)" :max="99" type="warning" class="tab-badge" />
               </div>
             </NTab>
           </NTabs>
@@ -246,15 +231,14 @@ onMounted(async () => {
                 v-for="item in popupList"
                 :key="item.id"
                 class="message-item"
+                role="button"
+                tabindex="0"
                 @click="handleViewDetails(item)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <div class="message-avatar">
-                  <NAvatar
-                    v-if="item.userPhoto"
-                    :src="item.userPhoto"
-                    :size="32"
-                    round
-                  />
+                  <NAvatar v-if="item.userPhoto" :src="item.userPhoto" :size="32" round />
                   <div v-else class="avatar-placeholder">
                     <SvgIcon local-icon="robot" class="robot-icon" />
                   </div>
@@ -277,8 +261,9 @@ onMounted(async () => {
                   circle
                   size="tiny"
                   class="mark-read-btn"
+                  :aria-label="$t('common.ariaLabel.confirm')"
                   @click.stop="handleMarkOne(item)"
-                 :aria-label="$t('common.ariaLabel.confirm')">
+                >
                   <template #icon>
                     <SvgIcon icon="mdi:email-check-outline" />
                   </template>
@@ -292,7 +277,14 @@ onMounted(async () => {
             <NButton text size="small" @click="handleMarkAllReadInPopup">
               {{ $t('page.notification.markAllReadInPopup') }}
             </NButton>
-            <span class="view-all" @click="handleViewAll" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <span
+              class="view-all"
+              role="button"
+              tabindex="0"
+              @click="handleViewAll"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               {{ $t('page.notification.viewAll') }} →
             </span>
           </div>

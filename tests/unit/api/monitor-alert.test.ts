@@ -3,15 +3,22 @@
  * @author chenweihua
  */
 
-import MockAdapter from 'axios-mock-adapter';
 import axios from 'axios';
-import { describe, it, expect, beforeEach } from 'vitest';
-import { fetchGetAlertList, fetchGetAlertDetail, fetchDeleteAlert, fetchUpdateAlertStatus } from '@/service/api/monitor/alert';
+import MockAdapter from 'axios-mock-adapter';
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  fetchDeleteAlert,
+  fetchGetAlertDetail,
+  fetchGetAlertList,
+  fetchUpdateAlertStatus
+} from '@/service/api/monitor/alert';
 
 const mock = new MockAdapter(axios);
 
 describe('monitor/alert API', () => {
-  beforeEach(() => { mock.reset(); });
+  beforeEach(() => {
+    mock.reset();
+  });
 
   describe('fetchGetAlertList', () => {
     it('应正确获取告警列表', async () => {
@@ -99,7 +106,11 @@ describe('monitor/alert API', () => {
     });
 
     it('应正确处理大数据量', async () => {
-      const data = { code: 200, data: Array.from({ length: 50 }, (_, i) => ({ id: i, name: `alert${i}` })), msg: 'success' };
+      const data = {
+        code: 200,
+        data: Array.from({ length: 50 }, (_, i) => ({ id: i, name: `alert${i}` })),
+        msg: 'success'
+      };
       mock.onGet(/\/monitor\/alert\/list/).reply(200, data);
       const res = await fetchGetAlertList();
       expect(res.data).toHaveLength(50);
@@ -144,7 +155,11 @@ describe('monitor/alert API', () => {
     });
 
     it('应正确处理详情包含时间信息', async () => {
-      const data = { code: 200, data: { id: 3, startTime: '2026-04-07 10:00:00', endTime: '2026-04-07 10:30:00' }, msg: 'success' };
+      const data = {
+        code: 200,
+        data: { id: 3, startTime: '2026-04-07 10:00:00', endTime: '2026-04-07 10:30:00' },
+        msg: 'success'
+      };
       mock.onGet(/\/monitor\/alert\/detail/).reply(200, data);
       const res = await fetchGetAlertDetail(3);
       expect(res.data.startTime).toBeDefined();

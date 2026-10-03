@@ -2,7 +2,7 @@
 /**
  * 任务面板变体2 - 卡片风格
  * j前端参考: taskList.vue
- * 
+ *
  * 功能说明：
  * 1. 任务卡片展示
  * 2. 多种筛选条件（任务参与、优先级、任务名称）
@@ -11,12 +11,24 @@
  * 5. 优先级星级显示
  * 6. 点击查看详情
  */
-import { ref, onMounted, computed } from 'vue';
-import { NCard, NButton, NIcon, NTag, NAvatar, NSelect, NInput, NRate, NEmpty, NSpin, NBadge, useMessage } from 'naive-ui';
-
-import PanelContainer from '../components/PanelContainer.vue';
-import { fetchTaskList, fetchTaskCount } from '@/service/api/project';
+import { computed, onMounted, ref } from 'vue';
+import {
+  NAvatar,
+  NBadge,
+  NButton,
+  NCard,
+  NEmpty,
+  NIcon,
+  NInput,
+  NRate,
+  NSelect,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import { fetchTaskCount, fetchTaskList } from '@/service/api/project';
 import type { Task, TaskQuery } from '@/types/api/project';
+import PanelContainer from '../components/PanelContainer.vue';
 
 const message = useMessage();
 
@@ -59,7 +71,7 @@ const statusTabs = [
 /**
  * 获取角标数量
  */
-function getBadgeCount(tab: typeof statusTabs[0]): number {
+function getBadgeCount(tab: (typeof statusTabs)[0]): number {
   return countList.value[tab.field as keyof typeof countList.value] || 0;
 }
 
@@ -120,7 +132,7 @@ function getStatusColor(status: number | string): string {
  */
 function getPriorityLevel(priority: number | string | undefined): number {
   if (!priority) return 0;
-  const p = typeof priority === 'string' ? parseInt(priority) : priority;
+  const p = typeof priority === 'string' ? Number.parseInt(priority) : priority;
   return Math.min(5, Math.max(1, p));
 }
 
@@ -154,27 +166,27 @@ async function handleFilterChange() {
  */
 async function loadTasks() {
   loading.value = true;
-  
+
   try {
     const params: TaskQuery = {
       pageSize: 12
     };
-    
+
     // 状态筛选
     if (activeTab.value !== '0') {
       params.status = activeTab.value;
     }
-    
+
     // 优先级筛选
     if (priority.value) {
       params.priority = priority.value.toString();
     }
-    
+
     // 任务名称搜索
     if (searchText.value) {
       params.title = searchText.value;
     }
-    
+
     const res = await fetchTaskList(params);
     if (res?.data) {
       tasks.value = res.data;
@@ -225,11 +237,7 @@ onMounted(() => {
 
 <template>
   <div class="task-panel2">
-    <NCard 
-      :bordered="false" 
-      :body-style="{ padding: '0' }" 
-      style="border-radius: 8px;"
-    >
+    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 8px">
       <template #header>
         <div class="panel-header">
           <div class="filter-bar">
@@ -242,7 +250,7 @@ onMounted(() => {
               clearable
               @update:value="handleFilterChange"
             />
-            
+
             <NSelect
               v-model:value="priority"
               placeholder="优先级"
@@ -258,7 +266,7 @@ onMounted(() => {
               clearable
               @update:value="handleFilterChange"
             />
-            
+
             <NInput
               v-model:value="searchText"
               placeholder="搜索任务名称"
@@ -268,11 +276,15 @@ onMounted(() => {
               @update:value="handleFilterChange"
             />
           </div>
-          
-          <NButton 
-            text 
-            type="primary" 
-            @click="() => { window.open('/project/index', '_blank') }"
+
+          <NButton
+            text
+            type="primary"
+            @click="
+              () => {
+                window.open('/project/index', '_blank');
+              }
+            "
           >
             <template #icon>
               <NIcon :component="ChevronForwardOutline" aria-hidden="true" />
@@ -283,38 +295,39 @@ onMounted(() => {
       </template>
 
       <div class="tab-bar">
-        <div 
-          v-for="tab in statusTabs" 
+        <div
+          v-for="tab in statusTabs"
           :key="tab.key"
-          :class="['tab-item', { active: activeTab === tab.key }]"
+          class="tab-item"
+          :class="[{ active: activeTab === tab.key }]"
+          role="button"
+          tabindex="0"
           @click="handleTabChange(tab.key)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <span :style="{ color: getTabColor(tab.key) }">{{ tab.label }}</span>
-          <NBadge
-            v-if="getBadgeCount(tab) > 0"
-            :value="getBadgeCount(tab)"
-            :max="999"
-            :color="getTabColor(tab.key)"
-          />
+          <NBadge v-if="getBadgeCount(tab) > 0" :value="getBadgeCount(tab)" :max="999" :color="getTabColor(tab.key)" />
         </div>
       </div>
 
       <NSpin :show="loading">
         <div class="task-grid">
           <NEmpty v-if="!loading && tasks.length === 0" description="暂无任务" />
-          
-          <div 
+
+          <div
+            v-for="task in tasks"
             v-else
-            v-for="task in tasks" 
             :key="task.id || task.taskId"
             class="task-card"
+            role="button"
+            tabindex="0"
             @click="goToTaskDetail(task)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="card-header">
-              <span 
-                class="card-title" 
-                :style="{ color: task.color || '#333' }"
-              >
+              <span class="card-title" :style="{ color: task.color || '#333' }">
                 {{ task.title }}
               </span>
               <NTag
@@ -325,11 +338,11 @@ onMounted(() => {
                 {{ getStatusText(task.status) }}
               </NTag>
             </div>
-            
+
             <div v-if="task.description" class="card-desc">
               {{ task.description }}
             </div>
-            
+
             <div class="card-footer">
               <div class="footer-left">
                 <div v-if="task.deadline" class="meta-item">
@@ -337,24 +350,14 @@ onMounted(() => {
                   <span>{{ task.deadline }}</span>
                 </div>
               </div>
-              
+
               <div class="footer-right">
                 <div v-if="task.responsibleUser" class="meta-item">
-                  <NAvatar
-                    :size="18"
-                    :src="task.responsibleUser.photo"
-                    round
-                  />
+                  <NAvatar :size="18" :src="task.responsibleUser.photo" round />
                   <span>{{ task.responsibleUser.name }}</span>
                 </div>
-                
-                <NRate
-                  v-if="task.priority"
-                  :value="getPriorityLevel(task.priority)"
-                  :count="5"
-                  readonly
-                  size="small"
-                />
+
+                <NRate v-if="task.priority" :value="getPriorityLevel(task.priority)" :count="5" readonly size="small" />
               </div>
             </div>
           </div>
@@ -399,7 +402,13 @@ onMounted(() => {
   font-size: 14px;
   white-space: nowrap;
   border-bottom: 2px solid transparent;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .tab-item:hover {
@@ -425,7 +434,13 @@ onMounted(() => {
   border-radius: 8px;
   padding: 12px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   border: 1px solid transparent;
 }
 

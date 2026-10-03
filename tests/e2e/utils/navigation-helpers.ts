@@ -28,7 +28,9 @@ export async function navigateToMenu(page: Page, menuPath: string[]): Promise<vo
 }
 
 export async function getCurrentBreadcrumb(page: Page): Promise<string[]> {
-  const breadcrumbItems = page.locator(`${LAYOUT_SELECTORS.breadcrumb} [class*="breadcrumb-item"], ${LAYOUT_SELECTORS.breadcrumb} span`);
+  const breadcrumbItems = page.locator(
+    `${LAYOUT_SELECTORS.breadcrumb} [class*="breadcrumb-item"], ${LAYOUT_SELECTORS.breadcrumb} span`
+  );
   const count = await breadcrumbItems.count();
   const items: string[] = [];
   for (let i = 0; i < count; i++) {
@@ -64,7 +66,10 @@ export async function getPageTitle(page: Page): Promise<string> {
 
 export async function getLayoutHeader(page: Page): Promise<string | null> {
   const header = page.locator(LAYOUT_SELECTORS.header).first();
-  return header.isVisible().then(() => header.textContent()).catch(() => null);
+  return header
+    .isVisible()
+    .then(() => header.textContent())
+    .catch(() => null);
 }
 
 export async function scrollToTop(page: Page): Promise<void> {

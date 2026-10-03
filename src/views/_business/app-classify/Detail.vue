@@ -1,8 +1,7 @@
 <script setup lang="tsx">
-import { computed, onMounted, shallowRef, ref } from 'vue';
+import { computed, onMounted, ref, shallowRef } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NButton, NCard, NDescriptions, NDescriptionsItem, NEmpty, NSpace, NSpin, NTag } from 'naive-ui';
-
 import { useLoading } from '@sa/hooks';
 import { fetchGetAppClassify } from '@/service/api/app-classify';
 import { useAppStore } from '@/store/modules/app';
@@ -120,13 +119,13 @@ onMounted(() => {
             <NDescriptionsItem :label="$t('page.common.createTime')">
               {{ classifyData.createTime }}
             </NDescriptionsItem>
-            <NDescriptionsItem :label="$t('page.common.createBy')" v-if="classifyData.createBy">
+            <NDescriptionsItem v-if="classifyData.createBy" :label="$t('page.common.createBy')">
               {{ classifyData.createBy }}
             </NDescriptionsItem>
             <NDescriptionsItem :label="$t('page.common.updateTime')">
               {{ classifyData.updateTime }}
             </NDescriptionsItem>
-            <NDescriptionsItem :label="$t('page.common.updateBy')" v-if="classifyData.updateBy">
+            <NDescriptionsItem v-if="classifyData.updateBy" :label="$t('page.common.updateBy')">
               {{ classifyData.updateBy }}
             </NDescriptionsItem>
           </NDescriptions>
@@ -145,17 +144,14 @@ onMounted(() => {
             </NDescriptionsItem>
             <NDescriptionsItem :label="tr('主色', 'Color')">
               <div class="flex items-center gap-8px">
-                <div
-                  class="w-20px h-20px rounded"
-                  :style="{ backgroundColor: classifyData.color || '#333333' }"
-                />
+                <div class="h-20px w-20px rounded" :style="{ backgroundColor: classifyData.color || '#333333' }" />
                 <span>{{ classifyData.color || '#333333' }}</span>
               </div>
             </NDescriptionsItem>
             <NDescriptionsItem :label="tr('背景色', 'Background Color')">
               <div class="flex items-center gap-8px">
                 <div
-                  class="w-20px h-20px rounded border border-gray-300"
+                  class="h-20px w-20px border border-gray-300 rounded"
                   :style="{ backgroundColor: classifyData.backgroundColor || '#ffffff' }"
                 />
                 <span>{{ classifyData.backgroundColor || '#ffffff' }}</span>
@@ -170,13 +166,13 @@ onMounted(() => {
           </template>
           <div class="preview-area">
             <div class="preview-item" :style="previewStyle">
-              <SvgIcon v-if="classifyData.icon" :icon="classifyData.icon" class="text-32px mb-8px" />
+              <SvgIcon v-if="classifyData.icon" :icon="classifyData.icon" class="mb-8px text-32px" />
               <span class="text-18px font-semibold">{{ classifyData.name }}</span>
             </div>
           </div>
         </NCard>
 
-        <NCard :bordered="false" size="small" v-if="classifyData.remark">
+        <NCard v-if="classifyData.remark" :bordered="false" size="small">
           <template #header>
             <span class="font-semibold">{{ $t('page.common.remark') }}</span>
           </template>
@@ -205,7 +201,13 @@ onMounted(() => {
     padding: 24px 48px;
     border-radius: 12px;
     border: 1px solid var(--n-border-color);
-    transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+    transition:
+      transform 0.3s,
+      opacity 0.3s,
+      background-color 0.3s,
+      border-color 0.3s,
+      color 0.3s,
+      box-shadow 0.3s;
   }
 }
 </style>

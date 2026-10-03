@@ -20,13 +20,19 @@
  * ```
  */
 import { defineOptions } from 'vue';
-import { ref, watch, computed, h } from 'vue';
-import { NLayout, NLayoutSider, NLayoutContent, NMenu, NModal, NSpin, useMessage } from 'naive-ui';
-
+import { computed, h, ref, watch } from 'vue';
+import { NLayout, NLayoutContent, NLayoutSider, NMenu, NModal, NSpin, useMessage } from 'naive-ui';
+import type { FlowDefinition } from '@/service/api/workflow/types';
 import Icon from '@/components/common/Icon.vue';
 import ChatConfig from './ChatConfig.vue';
 import ButtonConfig from './ButtonConfig.vue';
-import type { FlowDefinition } from '@/service/api/workflow/types';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'success'): void;
+}>();
 
 defineOptions({ name: 'FlowSetting' });
 
@@ -40,13 +46,6 @@ interface Props {
   /** 流程数据 */
   flowData?: FlowDefinition;
 }
-
-const props = defineProps<Props>();
-
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  (e: 'success'): void;
-}>();
 
 const message = useMessage();
 
@@ -105,7 +104,7 @@ function handleSaveSuccess() {
 /** 监听 visible 变化 */
 watch(
   () => props.visible,
-  (val) => {
+  val => {
     showFlag.value = val;
     if (val) {
       // 打开时默认选中聊天配置
@@ -116,7 +115,7 @@ watch(
 );
 
 /** 同步内部状态到外部 */
-watch(showFlag, (val) => {
+watch(showFlag, val => {
   emit('update:visible', val);
 });
 
@@ -138,17 +137,8 @@ watch(showFlag, (val) => {
   >
     <NLayout has-sider class="flow-setting-layout">
       <!-- 左侧菜单 -->
-      <NLayoutSider
-        bordered
-        :width="200"
-        :native-scrollbar="false"
-        class="flow-setting-sider"
-      >
-        <NMenu
-          v-model:value="activeKey"
-          :options="menuOptions"
-          @update:value="handleMenuUpdate"
-        />
+      <NLayoutSider bordered :width="200" :native-scrollbar="false" class="flow-setting-sider">
+        <NMenu v-model:value="activeKey" :options="menuOptions" @update:value="handleMenuUpdate" />
       </NLayoutSider>
 
       <!-- 右侧内容 -->

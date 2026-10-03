@@ -4,11 +4,11 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/file', () => ({
   fetchPptInfo: vi.fn(),
-  fetchPptSlide: vi.fn(),
+  fetchPptSlide: vi.fn()
 }));
 
 describe('PptPreview - PPT加载测试', () => {
@@ -20,7 +20,7 @@ describe('PptPreview - PPT加载测试', () => {
     const { fetchPptInfo } = await import('@/service/api/file');
     (fetchPptInfo as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { totalSlides: 20, title: '演示文稿', author: '测试用户' },
+      data: { totalSlides: 20, title: '演示文稿', author: '测试用户' }
     });
 
     const result = await fetchPptInfo('ppt-1');
@@ -32,7 +32,7 @@ describe('PptPreview - PPT加载测试', () => {
     const { fetchPptSlide } = await import('@/service/api/file');
     (fetchPptSlide as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { slideNumber: 1, content: '幻灯片内容', imageUrl: 'url' },
+      data: { slideNumber: 1, content: '幻灯片内容', imageUrl: 'url' }
     });
 
     const result = await fetchPptSlide({ fileId: 'ppt-1', slideNumber: 1 });
@@ -90,7 +90,7 @@ describe('PptPreview - 缩略图导航测试', () => {
     const totalSlides = 10;
     const thumbnails = Array.from({ length: totalSlides }, (_, i) => ({
       number: i + 1,
-      active: i === 0,
+      active: i === 0
     }));
 
     expect(thumbnails).toHaveLength(10);
@@ -102,7 +102,7 @@ describe('PptPreview - 缩略图导航测试', () => {
     const thumbnails = [
       { number: 4, active: false },
       { number: 5, active: true },
-      { number: 6, active: false },
+      { number: 6, active: false }
     ];
 
     const activeThumbnail = thumbnails.find(t => t.number === currentSlide);

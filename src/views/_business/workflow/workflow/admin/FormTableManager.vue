@@ -5,18 +5,15 @@
  * 列出 fe_frm_<formKey>_<version> 物理业务表，查看 schema、数据条数；
  * 支持手动触发迁移（act_ru_variable / act_hi_varinst / fe_wf_instance_draft → 物理业务表）。
  */
-import { ref, onMounted, h } from 'vue';
-import { NCard, NButton, NSpace, NDataTable, NTag, NEmpty, NSpin, NStatistic, NGrid, NGi, useMessage } from 'naive-ui';
+import { h, onMounted, ref } from 'vue';
+import { NButton, NCard, NDataTable, NEmpty, NGi, NGrid, NSpace, NSpin, NStatistic, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
 import {
-  fetchListPhysicalTables,
-  fetchMigrationStatus,
-  fetchMigrateNow,
+  type MigrationStatus,
   type PhysicalTableInfo,
-  type MigrationStatus
+  fetchListPhysicalTables,
+  fetchMigrateNow,
+  fetchMigrationStatus
 } from '@/service/api/workflow';
 
 defineOptions({ name: 'WorkflowFormTableManager' });
@@ -32,30 +29,39 @@ const columns: DataTableColumns<PhysicalTableInfo> = [
   { title: '版本', key: 'formVersion', width: 80 },
   { title: '物理表名', key: 'tableName', width: 240 },
   { title: '中文名', key: 'tableComment', ellipsis: { tooltip: true } },
-  { title: '状态', key: 'activated', width: 90, render: (row) => {
-    return h(NTag, { type: row.activated === 1 ? 'success' : 'default', size: 'small' }, () =>
-      row.activated === 1 ? '已激活' : '未激活');
-  }},
+  {
+    title: '状态',
+    key: 'activated',
+    width: 90,
+    render: row => {
+      return h(NTag, { type: row.activated === 1 ? 'success' : 'default', size: 'small' }, () =>
+        row.activated === 1 ? '已激活' : '未激活'
+      );
+    }
+  },
   { title: '记录数', key: 'recordCount', width: 100 },
-  { title: '实际存在', key: 'actuallyExists', width: 100, render: (row) => {
-    return h(NTag, { type: row.actuallyExists ? 'success' : 'error', size: 'small' }, () =>
-      row.actuallyExists ? '是' : '否');
-  }},
-  { title: '创建时间', key: 'createdTime', width: 170 },
+  {
+    title: '实际存在',
+    key: 'actuallyExists',
+    width: 100,
+    render: row => {
+      return h(NTag, { type: row.actuallyExists ? 'success' : 'error', size: 'small' }, () =>
+        row.actuallyExists ? '是' : '否'
+      );
+    }
+  },
+  { title: '创建时间', key: 'createdTime', width: 170 }
 ];
 
 async function loadAll() {
   loading.value = true;
   try {
     // 前端 request 工具已剥 R 包装，直接得到 inner data
-    const [tblList, st] = await Promise.all([
-      fetchListPhysicalTables(),
-      fetchMigrationStatus()
-    ]);
+    const [tblList, st] = await Promise.all([fetchListPhysicalTables(), fetchMigrationStatus()]);
     tables.value = Array.isArray(tblList) ? tblList : [];
     status.value = st || null;
   } catch (e: any) {
-    message.error('加载失败: ' + (e?.message || e));
+    message.error(`加载失败: ${e?.message || e}`);
   } finally {
     loading.value = false;
   }
@@ -66,13 +72,13 @@ async function doMigrate() {
   try {
     const res = await fetchMigrateNow();
     if (res && (res.migratedDrafts !== undefined || res.migratedVars !== undefined)) {
-      message.success('迁移完成: 草稿 ' + (res.migratedDrafts || 0) + ' 条, Flowable 变量 ' + (res.migratedVars || 0) + ' 条');
+      message.success(`迁移完成: 草稿 ${res.migratedDrafts || 0} 条, Flowable 变量 ${res.migratedVars || 0} 条`);
       await loadAll();
     } else {
       message.error('迁移响应异常');
     }
   } catch (e: any) {
-    message.error('迁移异常: ' + (e?.message || e));
+    message.error(`迁移异常: ${e?.message || e}`);
   } finally {
     loading.value = false;
   }
@@ -88,10 +94,8 @@ onMounted(() => {
     <NCard title="表单物理业务表管理（fe_frm_*）" size="small">
       <template #header-extra>
         <NSpace>
-          <NButton @click="loadAll" :loading="loading" size="small">刷新</NButton>
-          <NButton type="primary" @click="doMigrate" :loading="loading" size="small">
-            手动迁移
-          </NButton>
+          <NButton :loading="loading" size="small" @click="loadAll">刷新</NButton>
+          <NButton type="primary" :loading="loading" size="small" @click="doMigrate">手动迁移</NButton>
         </NSpace>
       </template>
 

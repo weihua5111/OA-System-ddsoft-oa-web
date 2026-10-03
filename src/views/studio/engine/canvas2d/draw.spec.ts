@@ -33,9 +33,7 @@ describe('canvas2d/draw', () => {
     expect(resolveSolidFill(undefined, '#fff')).toBe('#fff');
     expect(resolveSolidFill({ type: 'none' }, '#fff')).toBe('#fff');
     expect(resolveSolidFill({ type: 'solid', color: '#abc' }, '#fff')).toBe('#abc');
-    expect(
-      resolveSolidFill({ type: 'linear', angle: 0, stops: [{ pos: 0, color: '#111' }] }, '#fff')
-    ).toBe('#111');
+    expect(resolveSolidFill({ type: 'linear', angle: 0, stops: [{ pos: 0, color: '#111' }] }, '#fff')).toBe('#111');
   });
 
   it('hitTableCell 按行列命中', () => {

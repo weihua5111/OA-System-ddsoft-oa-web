@@ -2,17 +2,10 @@
  * 图集管理 API 测试
  * @description 测试 atlas/index.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
-import {
-  fetchAtlasList,
-  fetchAtlasDetail,
-  createAtlas,
-  updateAtlas,
-  deleteAtlas,
-} from '@/service/api/atlas';
+import { createAtlas, deleteAtlas, fetchAtlasDetail, fetchAtlasList, updateAtlas } from '@/service/api/atlas';
 
 const BASE_URL = '/api';
 

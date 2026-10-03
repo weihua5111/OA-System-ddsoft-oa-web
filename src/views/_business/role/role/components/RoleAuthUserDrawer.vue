@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { NButton, NCard, NDataTable, NEmpty, NSpace, NTag, NAvatar, NModal } from 'naive-ui';
-
+import { NAvatar, NButton, NCard, NDataTable, NEmpty, NModal, NSpace, NTag } from 'naive-ui';
 import { useLoading } from '@sa/hooks';
 import { useAuth } from '@/hooks/business/auth';
 import { $t } from '@/locales';
-import { fetchGetRoleAssignUserList, fetchUnassignUserFromRole, fetchAssignUsersToRole } from '../api';
-import type { UserItem } from '../types';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
+import { fetchAssignUsersToRole, fetchGetRoleAssignUserList, fetchUnassignUserFromRole } from '../api';
+import type { UserItem } from '../types';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'RoleAuthUserDrawer'
@@ -18,14 +21,10 @@ interface Props {
   rowData?: Api.System.Role | null;
 }
 
-const props = defineProps<Props>();
-
 interface Emits {
   (e: 'update:visible', value: boolean): void;
   (e: 'submitted'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const { hasAuth } = useAuth();
 const { loading, startLoading, endLoading } = useLoading();
@@ -172,23 +171,16 @@ const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
       <template #header>
         <NSpace vertical :size="4">
           <div>{{ title }}</div>
-          <NTag v-if="rowData" type="info" size="small">
-            角色标识: {{ rowData.roleKey }}
-          </NTag>
+          <NTag v-if="rowData" type="info" size="small">角色标识: {{ rowData.roleKey }}</NTag>
         </NSpace>
       </template>
 
       <NSpace vertical :size="16">
         <NCard size="small" :bordered="false">
           <NSpace>
-            <NButton
-              v-if="hasAuth('system:role:edit')"
-              type="primary"
-              size="small"
-              @click="handleOpenUserSelector"
-            >
+            <NButton v-if="hasAuth('system:role:edit')" type="primary" size="small" @click="handleOpenUserSelector">
               <template #icon>
-                <n-icon aria-hidden="true"><i class="i-material-symbols-person-add-outline" /></n-icon>
+                <NIcon aria-hidden="true"><i class="i-material-symbols-person-add-outline" /></NIcon>
               </template>
               添加用户
             </NButton>

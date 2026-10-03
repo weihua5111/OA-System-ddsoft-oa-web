@@ -2,20 +2,19 @@
  * 应用市场 API 测试
  * @description 测试 bazaar.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
+  fetchGetAppDetails,
+  fetchGetBazaarList,
+  fetchGetBazaarTabList,
+  fetchGetBoutiqueApps,
   fetchGetMarketClassifyList,
   fetchGetMarketClassifyShow,
   fetchGetMarketClassifyTree,
-  fetchGetBazaarList,
-  fetchGetAppDetails,
-  fetchInstallApp,
-  fetchGetBoutiqueApps,
   fetchGetRecommendApps,
-  fetchGetBazaarTabList,
+  fetchInstallApp
 } from '@/service/api/bazaar';
 
 const BASE_URL = '/api';
@@ -72,9 +71,7 @@ describe('fetchGetMarketClassifyTree - 获取应用分类树', () => {
   it('应返回分类树', async () => {
     const mockData = {
       code: 200,
-      data: [
-        { id: 1, name: '根分类', children: [{ id: 2, name: '子分类' }] }
-      ]
+      data: [{ id: 1, name: '根分类', children: [{ id: 2, name: '子分类' }] }]
     };
     mock.onGet(`${BASE_URL}/market/classify/tree`).reply(200, mockData);
 
@@ -218,7 +215,10 @@ describe('fetchGetBazaarTabList - 获取市场Tab分类', () => {
   it('应返回Tab分类列表', async () => {
     const mockData = {
       code: 200,
-      data: [{ id: '1', groupName: 'Tab分类1' }, { id: '2', groupName: 'Tab分类2' }]
+      data: [
+        { id: '1', groupName: 'Tab分类1' },
+        { id: '2', groupName: 'Tab分类2' }
+      ]
     };
     mock.onGet(`${BASE_URL}/market/classify/show`).reply(200, mockData);
 

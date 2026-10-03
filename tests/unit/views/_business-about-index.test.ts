@@ -2,25 +2,67 @@
  * 关于页面测试
  * @description 应用关于页面组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { defineComponent, h } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => {
-  const NCard = defineComponent({ name: 'NCard', props: ['title', 'bordered'], setup(p, { slots }) { return () => h('div', { class: 'n-card' }); } });
-  const NGrid = defineComponent({ name: 'NGrid', props: ['cols', 'xGap', 'yGap'], setup(p, { slots }) { return () => h('div', { class: 'n-grid' }); } });
-  const NGi = defineComponent({ name: 'NGi', props: ['span'], setup(p, { slots }) { return () => h('div', { class: 'n-gi' }); } });
-  const NSpace = defineComponent({ name: 'NSpace', props: ['vertical'], setup(p, { slots }) { return () => h('div', { class: 'n-space' }); } });
-  const NTag = defineComponent({ name: 'NTag', props: ['type', 'size'], setup(p) { return () => h('span', { class: 'n-tag' }); } });
-  const NImage = defineComponent({ name: 'NImage', props: ['width', 'height', 'src'], setup() { return () => h('img', { class: 'n-image' }); } });
-  const NButton = defineComponent({ name: 'NButton', props: ['type', 'size'], setup(p, { slots }) { return () => h('button', { class: 'n-button' }, slots.default?.()); } });
+  const NCard = defineComponent({
+    name: 'NCard',
+    props: ['title', 'bordered'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-card' });
+    }
+  });
+  const NGrid = defineComponent({
+    name: 'NGrid',
+    props: ['cols', 'xGap', 'yGap'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-grid' });
+    }
+  });
+  const NGi = defineComponent({
+    name: 'NGi',
+    props: ['span'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-gi' });
+    }
+  });
+  const NSpace = defineComponent({
+    name: 'NSpace',
+    props: ['vertical'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-space' });
+    }
+  });
+  const NTag = defineComponent({
+    name: 'NTag',
+    props: ['type', 'size'],
+    setup(p) {
+      return () => h('span', { class: 'n-tag' });
+    }
+  });
+  const NImage = defineComponent({
+    name: 'NImage',
+    props: ['width', 'height', 'src'],
+    setup() {
+      return () => h('img', { class: 'n-image' });
+    }
+  });
+  const NButton = defineComponent({
+    name: 'NButton',
+    props: ['type', 'size'],
+    setup(p, { slots }) {
+      return () => h('button', { class: 'n-button' }, slots.default?.());
+    }
+  });
   const useMessage = () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() });
   return { NCard, NGrid, NGi, NSpace, NTag, NImage, NButton, useMessage };
 });
 
 vi.mock('@vicons/ionicons5', () => ({
   LogoGithub: defineComponent({ name: 'LogoGithub', setup: () => () => h('span') }),
-  InformationCircleOutline: defineComponent({ name: 'InformationCircleOutline', setup: () => () => h('span') }),
+  InformationCircleOutline: defineComponent({ name: 'InformationCircleOutline', setup: () => () => h('span') })
 }));
 
 const router = createRouter({

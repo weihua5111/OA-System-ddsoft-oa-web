@@ -5,20 +5,7 @@
  */
 import { computed, ref } from 'vue';
 import { NAvatar, NBadge } from 'naive-ui';
-
 import type { AppListItem } from '../types';
-
-defineOptions({
-  name: 'CarouselBanner'
-});
-
-interface Props {
-  list?: AppListItem[];
-  autoplay?: boolean;
-  interval?: number;
-  slidesPerView?: number | 'auto';
-  loop?: boolean;
-}
 
 const props = withDefaults(defineProps<Props>(), {
   list: () => [],
@@ -31,6 +18,18 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   appClick: [appId: string];
 }>();
+
+defineOptions({
+  name: 'CarouselBanner'
+});
+
+interface Props {
+  list?: AppListItem[];
+  autoplay?: boolean;
+  interval?: number;
+  slidesPerView?: number | 'auto';
+  loop?: boolean;
+}
 
 const currentIndex = ref(0);
 const itemsPerPage = 15;
@@ -71,7 +70,14 @@ function handleAppClick(item: AppListItem) {
 <template>
   <div class="carousel-banner">
     <!-- 箭头按钮 -->
-    <div class="carousel-arrow carousel-arrow-left" @click="handlePrev" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+    <div
+      class="carousel-arrow carousel-arrow-left"
+      role="button"
+      tabindex="0"
+      @click="handlePrev"
+      @keydown.enter.prevent="$event.currentTarget?.click()"
+      @keydown.space.prevent="$event.currentTarget?.click()"
+    >
       <icon-material-symbols-chevron-left />
     </div>
 
@@ -83,8 +89,12 @@ function handleAppClick(item: AppListItem) {
           :key="index"
           class="indicator"
           :class="{ active: index === currentIndex }"
+          role="button"
+          tabindex="0"
           @click="currentIndex = index"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></span>
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        ></span>
       </div>
 
       <!-- 轮播内容 -->
@@ -95,16 +105,15 @@ function handleAppClick(item: AppListItem) {
             :key="itemIndex"
             class="carousel-item"
             :class="{ disabled: !item.appId && !item.id }"
+            role="button"
+            tabindex="0"
             @click="handleAppClick(item)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <template v-if="item.type === '1'">
               <NBadge v-if="item.num" :value="item.num" :max="99">
-                <NAvatar
-                  v-if="item.icon"
-                  :size="42"
-                  :src="item.icon"
-                  :style="{ borderRadius: '8px' }"
-                />
+                <NAvatar v-if="item.icon" :size="42" :src="item.icon" :style="{ borderRadius: '8px' }" />
               </NBadge>
               <NAvatar v-else-if="item.icon" :size="42" :src="item.icon" :style="{ borderRadius: '8px' }" />
               <div
@@ -120,12 +129,7 @@ function handleAppClick(item: AppListItem) {
 
             <template v-else-if="item.type === '2'">
               <NBadge v-if="item.num" :value="item.num" :max="99">
-                <NAvatar
-                  v-if="item.webIcon"
-                  :size="42"
-                  :src="`/api${item.webIcon}`"
-                  :style="{ borderRadius: '8px' }"
-                />
+                <NAvatar v-if="item.webIcon" :size="42" :src="`/api${item.webIcon}`" :style="{ borderRadius: '8px' }" />
               </NBadge>
               <NAvatar
                 v-else-if="item.webIcon"
@@ -143,7 +147,14 @@ function handleAppClick(item: AppListItem) {
     </div>
 
     <!-- 右箭头 -->
-    <div class="carousel-arrow carousel-arrow-right" @click="handleNext" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+    <div
+      class="carousel-arrow carousel-arrow-right"
+      role="button"
+      tabindex="0"
+      @click="handleNext"
+      @keydown.enter.prevent="$event.currentTarget?.click()"
+      @keydown.space.prevent="$event.currentTarget?.click()"
+    >
       <icon-material-symbols-chevron-right />
     </div>
   </div>
@@ -177,7 +188,13 @@ function handleAppClick(item: AppListItem) {
   border-radius: 50%;
   background: #c8deff;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 
   &.active {
     width: 24px;
@@ -245,7 +262,13 @@ function handleAppClick(item: AppListItem) {
   justify-content: center;
   cursor: pointer;
   z-index: 10;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   font-size: 20px;
   color: #666;
 

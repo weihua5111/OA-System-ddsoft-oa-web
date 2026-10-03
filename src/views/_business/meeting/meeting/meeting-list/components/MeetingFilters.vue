@@ -2,9 +2,8 @@
 /**
  * 会议筛选组件
  */
-import { ref, computed } from 'vue';
-import { NInput, NSelect, NDatePicker, NButton, NSpace, NForm, NFormItem } from 'naive-ui';
-
+import { computed, ref } from 'vue';
+import { NButton, NDatePicker, NForm, NFormItem, NInput, NSelect, NSpace } from 'naive-ui';
 import type { MeetingRoom } from '../../types';
 
 const props = defineProps<{
@@ -40,10 +39,7 @@ const roomOptions = computed(() => [
 ]);
 
 /** 会议类型选项 */
-const typeOptions = computed(() => [
-  { label: '全部类型', value: '' },
-  ...props.typeList
-]);
+const typeOptions = computed(() => [{ label: '全部类型', value: '' }, ...props.typeList]);
 
 /** 搜索 */
 function handleSearch() {
@@ -71,7 +67,7 @@ function handleReset() {
           v-model:value="filters.title"
           placeholder="搜索会议名称"
           clearable
-          style="width: 200px;"
+          style="width: 200px"
           @keyup.enter="handleSearch"
         />
       </NFormItem>
@@ -82,7 +78,7 @@ function handleReset() {
           :options="roomOptions"
           placeholder="选择会议室"
           clearable
-          style="width: 150px;"
+          style="width: 150px"
         />
       </NFormItem>
 
@@ -92,15 +88,15 @@ function handleReset() {
           type="datetime"
           placeholder="开始时间"
           clearable
-          style="width: 180px;"
+          style="width: 180px"
         />
-        <span style="padding: 0 8px;">-</span>
+        <span style="padding: 0 8px">-</span>
         <NDatePicker
           v-model:value="filters.endBeginDate"
           type="datetime"
           placeholder="结束时间"
           clearable
-          style="width: 180px;"
+          style="width: 180px"
         />
       </NFormItem>
 

@@ -4,18 +4,16 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
   fetchDefinitionList: vi.fn(),
   fetchCreateDefinition: vi.fn(),
-  fetchDeleteDefinition: vi.fn(),
+  fetchDeleteDefinition: vi.fn()
 }));
 
-const routes = [
-  { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-];
+const routes = [{ path: '/', name: 'home', component: { template: '<div>Home</div>' } }];
 
 describe('Workflow Definition - 页面加载测试', () => {
   let router: ReturnType<typeof createRouter>;
@@ -31,8 +29,8 @@ describe('Workflow Definition - 页面加载测试', () => {
       code: 200,
       data: [
         { id: '1', name: '请假流程', version: '1.0', category: '审批' },
-        { id: '2', name: '报销流程', version: '1.0', category: '审批' },
-      ],
+        { id: '2', name: '报销流程', version: '1.0', category: '审批' }
+      ]
     });
 
     const result = await fetchDefinitionList();
@@ -64,7 +62,7 @@ describe('Workflow Definition - 状态管理测试', () => {
     const statusMap: Record<string, { label: string; color: string }> = {
       draft: { label: '草稿', color: 'default' },
       active: { label: '已激活', color: 'success' },
-      suspended: { label: '已挂起', color: 'warning' },
+      suspended: { label: '已挂起', color: 'warning' }
     };
     expect(statusMap.active.label).toBe('已激活');
   });

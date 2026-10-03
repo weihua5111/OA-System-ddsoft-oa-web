@@ -1,19 +1,21 @@
-﻿<template>
+<script setup lang="ts">
+import { HomeScenes } from '@/views/design/configs/home';
+</script>
+
+<template>
   <section class="scene-container">
     <div v-for="item in HomeScenes" :key="item.label" class="scene-col">
       <div class="item-title">{{ item.name }}</div>
       <div class="item-subtitle">{{ item.label }}</div>
     </div>
-    <!-- <IconLeftC class=""
+    <!--
+ <IconLeftC class=""
       v-show="false" />
     <IconRightC
-      class="" /> -->
+      class="" /> 
+-->
   </section>
 </template>
-
-<script setup lang="ts">
-import { HomeScenes } from '@/views/design/configs/home';
-</script>
 
 <style lang="scss" scoped>
 .scene-container {
@@ -21,7 +23,7 @@ import { HomeScenes } from '@/views/design/configs/home';
   display: flex;
   flex-wrap: nowrap;
   gap: 16px;
-  margin:16px 0 40px 0;
+  margin: 16px 0 40px 0;
 }
 
 .scene-col {
@@ -44,7 +46,7 @@ import { HomeScenes } from '@/views/design/configs/home';
   }
 
   &:hover {
-    background:#f1f2f4;
+    background: #f1f2f4;
   }
 }
 </style>

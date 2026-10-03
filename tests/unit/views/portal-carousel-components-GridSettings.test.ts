@@ -2,8 +2,8 @@
  * 网格设置 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
 import GridSettings from '@/views/portal/carousel/components/GridSettings.vue';
 
 describe('GridSettings - 页面加载', () => {

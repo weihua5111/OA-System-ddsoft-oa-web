@@ -1,17 +1,11 @@
-/**
- * KanbanConfig - 看板配置主组件
- * @description 工作流看板配置入口
- */
+/** * KanbanConfig - 看板配置主组件 * @description 工作流看板配置入口 */
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import { NCard, NSwitch, NCheckbox, NButton, NCollapse, NCollapseItem, useMessage } from 'naive-ui';
-
+import { NButton, NCard, NCheckbox, NCollapse, NCollapseItem, NSwitch, useMessage } from 'naive-ui';
 import Icon from '@/components/Icon';
 import TabStepConfig from './components/TabStepConfig.vue';
 import ListStepConfig from './components/ListStepConfig.vue';
 import StatisticsItem from './components/StatisticsItem.vue';
-
-defineOptions({ name: 'KanbanConfig' });
 
 const props = defineProps<{
   /** 步骤列表 */
@@ -43,6 +37,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'update:flowkbSet', value: any): void;
 }>();
+
+defineOptions({ name: 'KanbanConfig' });
 
 const message = useMessage();
 
@@ -199,12 +195,7 @@ watch(
     <!-- 查询条件切换 -->
     <div class="form-item-row">
       <span class="label">查询条件：</span>
-      <NSwitch
-        v-model:value="option"
-        :checked-value="true"
-        :unchecked-value="false"
-        @update:value="toggleOption"
-      >
+      <NSwitch v-model:value="option" :checked-value="true" :unchecked-value="false" @update:value="toggleOption">
         <template #checked>全部</template>
         <template #unchecked>最新</template>
       </NSwitch>
@@ -213,29 +204,27 @@ watch(
     <!-- Tab步骤条配置 -->
     <TabStepConfig
       v-model="tabFlag"
-      v-model:stepFlag="stepFlag"
-      v-model:showTabFlag="showTabFlag"
-      v-model:tabStepStyle="tabStepStyle"
-      v-model:tabStepIdList="tabStepIdList"
+      v-model:step-flag="stepFlag"
+      v-model:show-tab-flag="showTabFlag"
+      v-model:tab-step-style="tabStepStyle"
+      v-model:tab-step-id-list="tabStepIdList"
       :step-list="stepList"
     />
 
     <!-- 列表步骤条配置 -->
     <ListStepConfig
       v-model="listFlag"
-      v-model:listStepStyle="listStepStyle"
-      v-model:badgeStyle="badgeStyle"
-      v-model:listPosition="listPosition"
-      v-model:listStepIdList="listStepIdList"
+      v-model:list-step-style="listStepStyle"
+      v-model:badge-style="badgeStyle"
+      v-model:list-position="listPosition"
+      v-model:list-step-id-list="listStepIdList"
       :step-list="stepList"
     />
 
     <!-- 统计字段配置 -->
     <div class="form-item-row">
       <span class="label">统计字段：</span>
-      <NCheckbox :checked="statisticsFlag" @change="toggleStatisticsFlag">
-        是否启用
-      </NCheckbox>
+      <NCheckbox :checked="statisticsFlag" @change="toggleStatisticsFlag">是否启用</NCheckbox>
     </div>
 
     <!-- 统计字段列表 -->
@@ -247,14 +236,14 @@ watch(
         :index="index"
         :step-list="stepList"
         :all-flow-node-data="allFlowNodeData"
-        @update:item="(item) => updateStatItem(index, item)"
+        @update:item="item => updateStatItem(index, item)"
         @delete="deleteStatistics"
         @open-light-up="openLightUpConfig"
         @open-permission="openPermissionConfig"
       />
 
       <!-- 添加统计字段按钮 -->
-      <NButton type="primary" @click="addStatistics" class="mt-3">
+      <NButton type="primary" class="mt-3" @click="addStatistics">
         <template #icon>
           <Icon icon="material-symbols:add" aria-hidden="true" />
         </template>

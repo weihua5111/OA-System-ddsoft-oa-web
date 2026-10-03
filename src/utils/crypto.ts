@@ -1,4 +1,4 @@
-﻿import CryptoJS from 'crypto-js';
+import CryptoJS from 'crypto-js';
 
 /**
  * 随机生成32位的字符串

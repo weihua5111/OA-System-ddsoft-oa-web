@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 会议纪要详情组件 - 100%对齐j前端
- * 
+ *
  * 功能清单（与j前端完全一致）：
  * 1. 会议基础信息展示
  * 2. 会议内容展示（支持展开/收起）
@@ -10,19 +10,44 @@
  * 5. 附件文件列表
  * 6. 相关数据列表
  * 7. 特别备注
- * 
+ *
  * @author chenweihua (对齐j前端 meetingMinutesDetails.vue)
  */
-import { ref, reactive, computed, onMounted, nextTick, watch, h } from 'vue';
-import { NCard, NGrid, NGi, NSpin, NText, NButton, NSpace, NIcon, NTabs, NTabPane, NTable, NDataTable, NList, NListItem, NTag, NAvatar, NDivider, NEmpty } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
+import { computed, h, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import {
-  fetchMeetingDetail, fetchMeetingMinutes, fetchMeetingAgendaList,
-  fetchMeetingPersonList, fetchMeetingDeptList, fetchMeetingTypeDict,
-  type Meeting, type MeetingMinutes, type MeetingAgenda,
-  type MeetingPerson, type MeetingDept, type SysData
+  NAvatar,
+  NButton,
+  NCard,
+  NDataTable,
+  NDivider,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NList,
+  NListItem,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTable,
+  NTabs,
+  NTag,
+  NText
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import {
+  type Meeting,
+  type MeetingAgenda,
+  type MeetingDept,
+  type MeetingMinutes,
+  type MeetingPerson,
+  type SysData,
+  fetchMeetingAgendaList,
+  fetchMeetingDeptList,
+  fetchMeetingDetail,
+  fetchMeetingMinutes,
+  fetchMeetingPersonList,
+  fetchMeetingTypeDict
 } from '@/service/api/oa';
 
 // ==================== Props & Emits ====================
@@ -65,33 +90,35 @@ const isContentExpanded = ref(true);
 const matterColumns: DataTableColumns<any> = [
   { title: '序号', key: 'name', width: 80 },
   { title: '交办事项', key: 'content', ellipsis: { tooltip: true } },
-  { 
-    title: '负责人', 
+  {
+    title: '负责人',
     key: 'personList',
     width: 150,
-    render: (row) => {
-      const names = (row.personList || [])
-        .map((p: any) => p.user?.name || p.name || '-')
-        .join(',');
+    render: row => {
+      const names = (row.personList || []).map((p: any) => p.user?.name || p.name || '-').join(',');
       return names || '-';
     }
   },
-  { 
-    title: '截止日期', 
+  {
+    title: '截止日期',
     key: 'deadline',
     width: 200
   },
-  { 
-    title: '相关任务', 
+  {
+    title: '相关任务',
     key: 'sysDataList',
-    render: (row) => {
-      return h('div', {}, (row.sysDataList || []).map((sd: SysData, index: number) => (
-        h('div', { key: index, style: 'margin: 5px 0' },
-          h('a', { href: sd.dataUrl, target: '_blank' }, 
-            `${sd.dataSources}： ${sd.dataName}`
+    render: row => {
+      return h(
+        'div',
+        {},
+        (row.sysDataList || []).map((sd: SysData, index: number) =>
+          h(
+            'div',
+            { key: index, style: 'margin: 5px 0' },
+            h('a', { href: sd.dataUrl, target: '_blank' }, `${sd.dataSources}： ${sd.dataName}`)
           )
         )
-      )));
+      );
     }
   }
 ];
@@ -105,15 +132,11 @@ const meetingTypeName = computed(() => {
 });
 
 const participantNames = computed(() => {
-  return personList.value
-    .map(p => p.user?.name)
-    .join(',') || '-';
+  return personList.value.map(p => p.user?.name).join(',') || '-';
 });
 
 const deptNames = computed(() => {
-  return deptList.value
-    .map(d => d.dept?.name)
-    .join(',') || '-';
+  return deptList.value.map(d => d.dept?.name).join(',') || '-';
 });
 
 const fileList = computed(() => minutesData.value?.dataFileList || []);
@@ -124,8 +147,8 @@ const dataList = computed(() => minutesData.value?.sysDataList || []);
 const toZhDigit = (num: number): string => {
   const zhNums = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
   if (num <= 10) return zhNums[num];
-  if (num < 20) return '十' + zhNums[num - 10];
-  if (num < 100) return zhNums[Math.floor(num / 10)] + '十' + (num % 10 > 0 ? zhNums[num % 10] : '');
+  if (num < 20) return `十${zhNums[num - 10]}`;
+  if (num < 100) return `${zhNums[Math.floor(num / 10)]}十${num % 10 > 0 ? zhNums[num % 10] : ''}`;
   return String(num);
 };
 
@@ -197,10 +220,12 @@ async function loadMeetingAgenda() {
   try {
     const res = await fetchMeetingAgendaList(props.meetingId);
     const data = res?.rows || res || [];
-    agendaList.value = Array.isArray(data) ? data.map((d: any) => ({
-      ...d,
-      matterList: d.matterList || []
-    })) : [];
+    agendaList.value = Array.isArray(data)
+      ? data.map((d: any) => ({
+          ...d,
+          matterList: d.matterList || []
+        }))
+      : [];
   } catch (error) {
     console.error('Load agenda error:', error);
   }
@@ -234,7 +259,7 @@ function handleViewRoom() {
 
 async function initializeData() {
   if (!props.meetingId) return;
-  
+
   loading.value = true;
   try {
     await Promise.all([
@@ -256,184 +281,184 @@ onMounted(() => {
   }
 });
 
-watch(() => props.meetingId, (id) => {
-  if (id) {
-    initializeData();
-  }
-}, { immediate: true });
+watch(
+  () => props.meetingId,
+  id => {
+    if (id) {
+      initializeData();
+    }
+  },
+  { immediate: true }
+);
 </script>
 
 <template>
-  <n-spin :show="loading" description="加载中...">
+  <NSpin :show="loading" description="加载中...">
     <div class="minutes-details">
-      <n-grid :cols="24" :x-gap="16">
-        <n-gi :span="17">
-          <n-card class="info-card">
+      <NGrid :cols="24" :x-gap="16">
+        <NGi :span="17">
+          <NCard class="info-card">
             <template #header>
-              <div class="meeting-title">
-                {{ meetingData.title }}会议纪要
-              </div>
+              <div class="meeting-title">{{ meetingData.title }}会议纪要</div>
             </template>
-            
+
             <div class="meeting-info">
-              <n-text depth="3">开始时间：</n-text>
-              <n-text>{{ meetingData.startTime || meetingData.beginDate || '-' }}</n-text>
-              
-              <n-divider vertical />
-              
-              <n-text depth="3">结束时间：</n-text>
-              <n-text>{{ meetingData.endTime || meetingData.endDate || '-' }}</n-text>
-              
-              <n-divider vertical />
-              
-              <n-text depth="3">报名截止：</n-text>
-              <n-text>{{ meetingData.deadline || '-' }}</n-text>
-              
-              <n-divider vertical />
-              
-              <n-text depth="3">会议类型：</n-text>
-              <n-tag size="small">{{ meetingTypeName }}</n-tag>
-              
-              <n-divider vertical />
-              
-              <n-text depth="3">主持人：</n-text>
-              <n-text>{{ meetingData.hostUser?.name || '-' }}</n-text>
-              
-              <n-divider vertical />
-              
-              <n-text depth="3">记录人：</n-text>
-              <n-text>{{ meetingData.logUser?.name || '-' }}</n-text>
-              
-              <n-divider vertical />
-              
-              <n-text depth="3">会议室：</n-text>
-              <n-button text type="primary" @click="handleViewRoom">
+              <NText depth="3">开始时间：</NText>
+              <NText>{{ meetingData.startTime || meetingData.beginDate || '-' }}</NText>
+
+              <NDivider vertical />
+
+              <NText depth="3">结束时间：</NText>
+              <NText>{{ meetingData.endTime || meetingData.endDate || '-' }}</NText>
+
+              <NDivider vertical />
+
+              <NText depth="3">报名截止：</NText>
+              <NText>{{ meetingData.deadline || '-' }}</NText>
+
+              <NDivider vertical />
+
+              <NText depth="3">会议类型：</NText>
+              <NTag size="small">{{ meetingTypeName }}</NTag>
+
+              <NDivider vertical />
+
+              <NText depth="3">主持人：</NText>
+              <NText>{{ meetingData.hostUser?.name || '-' }}</NText>
+
+              <NDivider vertical />
+
+              <NText depth="3">记录人：</NText>
+              <NText>{{ meetingData.logUser?.name || '-' }}</NText>
+
+              <NDivider vertical />
+
+              <NText depth="3">会议室：</NText>
+              <NButton text type="primary" @click="handleViewRoom">
                 {{ meetingData.room?.name || '-' }}
-              </n-button>
+              </NButton>
             </div>
-          </n-card>
-          
-          <n-card class="info-card" v-if="minutesData">
+          </NCard>
+
+          <NCard v-if="minutesData" class="info-card">
             <template #header>
               <div class="section-title">会议内容</div>
             </template>
-            
-            <div 
+
+            <div
               id="minutesContentBox"
               class="minutes-content"
               :style="contentStyle"
+              role="button"
+              tabindex="0"
+              @click="handleImageClick"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
               v-html="minutesData.content"
-              @click="handleImageClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"
             />
-            
+
             <div v-if="showContentEllipsis" class="content-toggle">
-              <n-button text type="primary" size="small" @click="toggleContent">
+              <NButton text type="primary" size="small" @click="toggleContent">
                 {{ isContentExpanded ? '收起全文' : '阅读全文' }}
-              </n-button>
+              </NButton>
             </div>
-          </n-card>
-          
-          <n-card
-            v-for="agenda in agendaList"
-            :key="agenda.id"
-            class="info-card"
-          >
+          </NCard>
+
+          <NCard v-for="agenda in agendaList" :key="agenda.id" class="info-card">
             <template #header>
               <div class="section-title">{{ getAgendaTitle(agenda) }}</div>
             </template>
-            
-            <n-space vertical size="medium">
-              <n-space>
-                <n-text depth="3">汇报单位：</n-text>
-                <n-text>{{ agenda.reportDept?.name || agenda.reportDept?.title || '-' }}</n-text>
-                
-                <n-divider vertical />
-                
-                <n-text depth="3">汇报人：</n-text>
-                <n-text>{{ agenda.reportUser?.name || '-' }}</n-text>
-              </n-space>
-              
+
+            <NSpace vertical size="medium">
+              <NSpace>
+                <NText depth="3">汇报单位：</NText>
+                <NText>{{ agenda.reportDept?.name || agenda.reportDept?.title || '-' }}</NText>
+
+                <NDivider vertical />
+
+                <NText depth="3">汇报人：</NText>
+                <NText>{{ agenda.reportUser?.name || '-' }}</NText>
+              </NSpace>
+
               <div>
                 <div class="subsection-title">【讨论内容】</div>
                 <div class="agenda-text" v-html="agenda.content"></div>
               </div>
-              
+
               <div>
                 <div class="subsection-title">【议题结论】</div>
                 <div class="agenda-text" v-html="agenda.conclusion"></div>
               </div>
-              
+
               <div>
-                <n-table
+                <NTable
                   :columns="matterColumns"
                   :data="agenda.matterList || []"
                   :pagination="false"
                   :bordered="true"
                   size="small"
                 />
-                <n-empty 
+                <NEmpty
                   v-if="!agenda.matterList || agenda.matterList.length === 0"
                   description="暂无交办事项"
                   size="small"
                   style="margin: 16px 0"
                 />
               </div>
-            </n-space>
-          </n-card>
-        </n-gi>
-        
-        <n-gi :span="7">
-          <n-card class="info-card">
+            </NSpace>
+          </NCard>
+        </NGi>
+
+        <NGi :span="7">
+          <NCard class="info-card">
             <template #header>
-              <n-tabs v-model:value="joinTabKey" type="line" size="small">
-                <n-tab-pane name="joinPerson" tab="参与人" />
-                <n-tab-pane name="joinDept" tab="参与单位" />
-              </n-tabs>
+              <NTabs v-model:value="joinTabKey" type="line" size="small">
+                <NTabPane name="joinPerson" tab="参与人" />
+                <NTabPane name="joinDept" tab="参与单位" />
+              </NTabs>
             </template>
-            
+
             <div v-if="joinTabKey === 'joinPerson'">
-              <n-text>{{ participantNames }}</n-text>
+              <NText>{{ participantNames }}</NText>
             </div>
             <div v-else>
-              <n-text>{{ deptNames }}</n-text>
+              <NText>{{ deptNames }}</NText>
             </div>
-          </n-card>
-          
-          <n-card class="info-card" title="附件文件">
-            <n-list v-if="fileList.length > 0">
-              <n-list-item v-for="file in fileList" :key="file.id">
+          </NCard>
+
+          <NCard class="info-card" title="附件文件">
+            <NList v-if="fileList.length > 0">
+              <NListItem v-for="file in fileList" :key="file.id">
                 <template #prefix>
-                  <n-icon :component="AttachOutline" aria-hidden="true" />
+                  <NIcon :component="AttachOutline" aria-hidden="true" />
                 </template>
                 <a :href="file.filePath" target="_blank">
                   {{ file.fileName }}
                 </a>
-              </n-list-item>
-            </n-list>
-            <n-empty v-else description="暂无附件" size="small" />
-          </n-card>
-          
-          <n-card class="info-card" title="相关数据">
-            <n-list v-if="dataList.length > 0">
-              <n-list-item v-for="(item, index) in dataList" :key="index">
+              </NListItem>
+            </NList>
+            <NEmpty v-else description="暂无附件" size="small" />
+          </NCard>
+
+          <NCard class="info-card" title="相关数据">
+            <NList v-if="dataList.length > 0">
+              <NListItem v-for="(item, index) in dataList" :key="index">
                 <template #prefix>
-                  <n-icon :component="LinkOutline" aria-hidden="true" />
+                  <NIcon :component="LinkOutline" aria-hidden="true" />
                 </template>
-                <a :href="item.dataUrl" target="_blank">
-                  【{{ item.dataSources }}】{{ item.dataName }}
-                </a>
-              </n-list-item>
-            </n-list>
-            <n-empty v-else description="暂无相关数据" size="small" />
-          </n-card>
-          
-          <n-card v-if="minutesData?.memo" class="info-card" title="特别备注">
-            <n-text>{{ minutesData.memo }}</n-text>
-          </n-card>
-        </n-gi>
-      </n-grid>
+                <a :href="item.dataUrl" target="_blank">【{{ item.dataSources }}】{{ item.dataName }}</a>
+              </NListItem>
+            </NList>
+            <NEmpty v-else description="暂无相关数据" size="small" />
+          </NCard>
+
+          <NCard v-if="minutesData?.memo" class="info-card" title="特别备注">
+            <NText>{{ minutesData.memo }}</NText>
+          </NCard>
+        </NGi>
+      </NGrid>
     </div>
-  </n-spin>
+  </NSpin>
 </template>
 
 <style scoped>

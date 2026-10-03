@@ -2,8 +2,8 @@
  * 路由守卫认证集成测试
  * @description 测试 src/router/guard/route.ts 中 createRouteGuard 的完整集成逻辑
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { RouteLocationNormalized } from 'vue-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockRouteStore = {
   isInitConstantRoute: false,
@@ -425,9 +425,7 @@ describe('guard/route - createRouteGuard 集成测试', () => {
       await mockRouteStore.initConstantRoute();
       mockRouteStore.isInitConstantRoute = true;
       const isNotFoundRoute = to.name === 'not-found';
-      const location = isNotFoundRoute
-        ? { path: to.fullPath, replace: true, query: to.query, hash: to.hash }
-        : null;
+      const location = isNotFoundRoute ? { path: to.fullPath, replace: true, query: to.query, hash: to.hash } : null;
       expect(location).toBeDefined();
       expect(location!.path).toBe('/target?a=1');
       expect(location!.replace).toBe(true);
@@ -452,9 +450,7 @@ describe('guard/route - createRouteGuard 集成测试', () => {
       const isNotFoundRoute = to.name === 'not-found';
       await mockRouteStore.initAuthRoute();
       const shouldRedirectToLogin = isNotFoundRoute && !mockRouteStore.isInitAuthRoute;
-      const location = shouldRedirectToLogin
-        ? { name: 'login' as const, replace: true, query: {} }
-        : null;
+      const location = shouldRedirectToLogin ? { name: 'login' as const, replace: true, query: {} } : null;
       expect(location).toEqual({ name: 'login', replace: true, query: {} });
     });
 

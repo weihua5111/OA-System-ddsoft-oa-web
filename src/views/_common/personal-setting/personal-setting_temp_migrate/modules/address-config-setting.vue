@@ -1,9 +1,8 @@
-﻿<script setup lang="ts">
-import { reactive, ref, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NSelect, NButton, NSpace, NSpin, NAlert } from 'naive-ui';
-
-import { $t } from '@/locales';
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue';
+import { NAlert, NButton, NCard, NForm, NFormItem, NGi, NGrid, NInput, NSelect, NSpace, NSpin } from 'naive-ui';
 import { fetchGetSystemConfig, fetchUpdateSystemConfig } from '@/service/api/system/personal-setting';
+import { $t } from '@/locales';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 
 defineOptions({
@@ -150,11 +149,7 @@ onMounted(() => {
 
       <NForm :label-width="140" :y-gap="16">
         <NFormItem :label="$t('page.personalSetting.addressConfig.defaultPermission')">
-          <NSelect
-            v-model:value="addressData.dataLevel"
-            :options="dataLevelOptions"
-            class="w-200px"
-          />
+          <NSelect v-model:value="addressData.dataLevel" :options="dataLevelOptions" class="w-200px" />
           <NButton type="primary" class="ml-12px" @click="handleSaveDataLevel">
             {{ $t('common.save') }}
           </NButton>
@@ -170,45 +165,33 @@ onMounted(() => {
       <NGrid :cols="1" :y-gap="16">
         <NGi>
           <NFormItem :label="$t('page.personalSetting.addressConfig.viewDeptOnly')" :label-width="160">
-            <NInput
-              v-model:value="addressData.deptUserName"
-              readonly
-              class="w-400px"
-            />
+            <NInput v-model:value="addressData.deptUserName" readonly class="w-400px" />
             <NButton class="ml-12px" @click="openUserSelector('dept')">
               {{ $t('common.select') }}
             </NButton>
-            <NButton type="primary" class="ml-12px" @click="handleSaveDept" :loading="saving">
+            <NButton type="primary" class="ml-12px" :loading="saving" @click="handleSaveDept">
               {{ $t('common.save') }}
             </NButton>
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem :label="$t('page.personalSetting.addressConfig.viewCompanyOnly')" :label-width="160">
-            <NInput
-              v-model:value="addressData.companyUserName"
-              readonly
-              class="w-400px"
-            />
+            <NInput v-model:value="addressData.companyUserName" readonly class="w-400px" />
             <NButton class="ml-12px" @click="openUserSelector('company')">
               {{ $t('common.select') }}
             </NButton>
-            <NButton type="primary" class="ml-12px" @click="handleSaveCompany" :loading="saving">
+            <NButton type="primary" class="ml-12px" :loading="saving" @click="handleSaveCompany">
               {{ $t('common.save') }}
             </NButton>
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem :label="$t('page.personalSetting.addressConfig.viewAllOrg')" :label-width="160">
-            <NInput
-              v-model:value="addressData.organizationUserName"
-              readonly
-              class="w-400px"
-            />
+            <NInput v-model:value="addressData.organizationUserName" readonly class="w-400px" />
             <NButton class="ml-12px" @click="openUserSelector('organization')">
               {{ $t('common.select') }}
             </NButton>
-            <NButton type="primary" class="ml-12px" @click="handleSaveOrganization" :loading="saving">
+            <NButton type="primary" class="ml-12px" :loading="saving" @click="handleSaveOrganization">
               {{ $t('common.save') }}
             </NButton>
           </NFormItem>
@@ -217,9 +200,5 @@ onMounted(() => {
     </NCard>
   </NSpin>
 
-  <UserSelector
-    ref="userSelectorRef"
-    :limit="0"
-    @ok="userSelectorCallback"
-  />
+  <UserSelector ref="userSelectorRef" :limit="0" @ok="userSelectorCallback" />
 </template>

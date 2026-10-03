@@ -3,25 +3,24 @@
  * 排行榜面板组件
  * 排名榜单
  * j前端参考: rankingList.vue
- * 
+ *
  * 功能说明：
  * 1. 多维度排行榜切换（任务完成/流程审批/打卡天数）
  * 2. 前三名奖牌展示（金银铜）
  * 3. 排名变化趋势显示（上升/下降/持平）
  * 4. 用户头像和详细信息展示
- * 
+ *
  * 性能优化：
  * - 使用 shallowRef 优化排行榜数据响应式
  * - 计算属性缓存当前排行数据
  * - 防抖加载（切换类型时）
  * - 骨架屏加载状态
  */
-import { ref, computed, watch, onMounted, shallowRef } from 'vue';
-import { NIcon, NAvatar, NTag, NSpin, NEmpty } from 'naive-ui';
-
-import PanelContainer from '../../components/PanelContainer.vue';
-import type { RankingItem, RankingResponse } from '@/types/api/portal-panel-enhanced';
+import { computed, onMounted, ref, shallowRef, watch } from 'vue';
+import { NAvatar, NEmpty, NIcon, NSpin, NTag } from 'naive-ui';
 import { getLocale } from '@/utils/format';
+import type { RankingItem, RankingResponse } from '@/types/api/portal-panel-enhanced';
+import PanelContainer from '../../components/PanelContainer.vue';
 
 // ========== Props & Emits ==========
 
@@ -123,10 +122,10 @@ async function switchType(type: 'task' | 'workflow' | 'checkin') {
  */
 async function loadRankings() {
   loading.value = true;
-  
+
   try {
     let res: { code: number | string; data?: RankingResponse };
-    
+
     // 根据类型调用不同的API
     switch (rankingType.value) {
       case 'task':
@@ -141,10 +140,10 @@ async function loadRankings() {
       default:
         res = { code: -1 };
     }
-    
+
     if (res.code === 0 || res.code === '0') {
       const data = res.data;
-      
+
       // 标准化数据格式
       if (data?.list && Array.isArray(data.list)) {
         rankings.value = data.list.map((item: RankingItem, index: number) => ({
@@ -196,12 +195,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <PanelContainer 
-    title="排行榜" 
-    icon="i-carbon-charts" 
-    :loading="loading" 
-    @refresh="handleRefresh"
-  >
+  <PanelContainer title="排行榜" icon="i-carbon-charts" :loading="loading" @refresh="handleRefresh">
     <div class="ranking-panel">
       <!-- 切换标签 -->
       <div class="ranking-tabs">
@@ -210,15 +204,19 @@ onMounted(() => {
           :key="option.value"
           class="tab-item"
           :class="{ active: rankingType === option.value }"
+          role="button"
+          tabindex="0"
           @click="switchType(option.value)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <span class="tab-icon" :class="option.icon"></span>
           <span class="tab-label">{{ option.label }}</span>
         </div>
       </div>
 
       <!-- 更新信息 -->
-      <div class="update-info" v-if="updateTime">
+      <div v-if="updateTime" class="update-info">
         <span>更新于 {{ updateTime }}</span>
       </div>
 
@@ -232,26 +230,27 @@ onMounted(() => {
       <div v-else class="ranking-list">
         <!-- 空状态 -->
         <NEmpty v-if="currentRankings.length === 0" description="暂无排行数据" />
-        
+
         <!-- 排行列表 -->
         <div
           v-for="(item, index) in currentRankings"
           :key="item.userId || index"
           class="ranking-item"
           :class="{ 'top-three': item.rank <= 3 }"
+          role="button"
+          tabindex="0"
           @click="handleUserClick(item.userId)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <!-- 排名 -->
-          <div 
-            class="rank-badge" 
+          <div
+            class="rank-badge"
             :class="{ 'top-three': item.rank <= 3 }"
             :style="item.rank <= 3 ? { background: getRankIcon(item.rank)?.bgColor } : {}"
           >
             <template v-if="getRankIcon(item.rank)">
-              <NIcon 
-                :size="item.rank === 1 ? 24 : 20" 
-                :color="getRankIcon(item.rank)?.color"
-               aria-hidden="true">
+              <NIcon :size="item.rank === 1 ? 24 : 20" :color="getRankIcon(item.rank)?.color" aria-hidden="true">
                 <component :is="getRankIcon(item.rank)?.icon" />
               </NIcon>
             </template>
@@ -261,12 +260,12 @@ onMounted(() => {
           </div>
 
           <!-- 用户信息 -->
-          <NAvatar 
-            :size="40" 
-            round 
+          <NAvatar
+            :size="40"
+            round
             class="user-avatar"
             :src="item.avatar"
-            :style="item.rank <= 3 ? {} : { background: `hsl(${item.userId * 30 % 360}, 60%, 60%)` }"
+            :style="item.rank <= 3 ? {} : { background: `hsl(${(item.userId * 30) % 360}, 60%, 60%)` }"
           >
             {{ item.userName?.slice(0, 1) || '?' }}
           </NAvatar>
@@ -275,13 +274,13 @@ onMounted(() => {
             <div class="user-name-row">
               <span class="user-name">{{ item.userName || '未知用户' }}</span>
               <!-- 趋势 -->
-              <span v-if="item.trend" :class="['user-trend', getTrendClass(item.trend)]">
+              <span v-if="item.trend" class="user-trend" :class="[getTrendClass(item.trend)]">
                 <NIcon :size="14" aria-hidden="true">
                   <component :is="getTrendIcon(item.trend)" />
                 </NIcon>
               </span>
             </div>
-            <span class="user-dept" v-if="item.department">{{ item.department }}</span>
+            <span v-if="item.department" class="user-dept">{{ item.department }}</span>
           </div>
 
           <!-- 数值 -->
@@ -322,7 +321,13 @@ onMounted(() => {
   background: var(--hover-bg-color);
   border-radius: 20px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .tab-item:hover {
@@ -379,7 +384,13 @@ onMounted(() => {
   padding: 10px 12px;
   background: var(--hover-bg-color);
   border-radius: 10px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   cursor: pointer;
 }
 
@@ -519,12 +530,12 @@ onMounted(() => {
     padding: 8px 10px;
     gap: 10px;
   }
-  
+
   .rank-badge {
     width: 28px;
     height: 28px;
   }
-  
+
   .value {
     font-size: 18px;
   }

@@ -3,23 +3,41 @@
  * 考勤打卡设置组件 - 个人设置模块
  * 功能完全对齐j前端 clockSetting.vue
  */
-import { ref, reactive, onMounted } from 'vue';
-import { NCard, NForm, NFormItem, NButton, NSpace, NGrid, NGi, NInput, NInputNumber, NSelect, NSwitch, NCheckboxGroup, NCheckbox, NCollapse, NCollapseItem, NAlert, NIcon, NTimePicker, NTag, NAvatar, NDivider, NText } from 'naive-ui';
-import type { SelectOption } from 'naive-ui';
-
-
+import { onMounted, reactive, ref } from 'vue';
 import {
-  fetchGetCheckInOption,
-  fetchSaveCheckInOption
-} from '@/service/api/system/personal-setting';
+  NAlert,
+  NAvatar,
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NCollapse,
+  NCollapseItem,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTag,
+  NText,
+  NTimePicker
+} from 'naive-ui';
+import type { SelectOption } from 'naive-ui';
+import { fetchGetCheckInOption, fetchSaveCheckInOption } from '@/service/api/system/personal-setting';
 import type {
-  CheckInOption,
+  CheckInAddrItem,
   CheckInLocationItem,
-  CheckInUserItem,
-  CheckInTimeGroup,
-  CheckInRemind,
   CheckInMatch,
-  CheckInAddrItem
+  CheckInOption,
+  CheckInRemind,
+  CheckInTimeGroup,
+  CheckInUserItem
 } from '@/types/api/personal-setting';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 
@@ -152,7 +170,7 @@ function numText(num: number): string {
  */
 function circulation(data: { user: { id: number | string; name?: string } }[]): string {
   let userName = '';
-  data.forEach((item) => {
+  data.forEach(item => {
     if (userName.length > 0) {
       userName += '、';
     }
@@ -308,21 +326,23 @@ async function loadData() {
             longitude: item.locLng || '',
             latitude: item.locLat || ''
           },
-          outsideFlag: item.outsideFlag == 1 ? true : false,
+          outsideFlag: item.outsideFlag == 1,
           userName: circulation(item.checkInUserList || [])
         }));
       } else {
-        locList.value = [{
-          locInfos: '',
-          position: { formattedAddress: '', longitude: '', latitude: '' },
-          locAddress: '',
-          locLng: '',
-          locLat: '',
-          scope: '',
-          userName: '',
-          outsideFlag: false,
-          checkInUserList: []
-        }];
+        locList.value = [
+          {
+            locInfos: '',
+            position: { formattedAddress: '', longitude: '', latitude: '' },
+            locAddress: '',
+            locLng: '',
+            locLat: '',
+            scope: '',
+            userName: '',
+            outsideFlag: false,
+            checkInUserList: []
+          }
+        ];
       }
 
       // ========== 对齐j前端：PC考勤人员 ==========
@@ -339,7 +359,7 @@ async function loadData() {
 
       // ========== 对齐j前端：考勤按钮开关 ==========
       if (d.checkInGroupOption) {
-        checkInGroupOption.flag = d.checkInGroupOption.flag == 1 ? true : false;
+        checkInGroupOption.flag = d.checkInGroupOption.flag == 1;
       }
 
       // ========== 对齐j前端：打卡按钮设置列表 ==========
@@ -380,17 +400,19 @@ async function loadData() {
       }
     } else {
       // 初始化默认值
-      locList.value = [{
-        locInfos: '',
-        position: { formattedAddress: '', longitude: '', latitude: '' },
-        locAddress: '',
-        locLng: '',
-        locLat: '',
-        scope: '',
-        userName: '',
-        outsideFlag: false,
-        checkInUserList: []
-      }];
+      locList.value = [
+        {
+          locInfos: '',
+          position: { formattedAddress: '', longitude: '', latitude: '' },
+          locAddress: '',
+          locLng: '',
+          locLat: '',
+          scope: '',
+          userName: '',
+          outsideFlag: false,
+          checkInUserList: []
+        }
+      ];
       setList.value = [{ timeList: [{ startDate: null, endDate: null }], userList: [], userName: '' }];
       addrList.value = [{ month: null, type: '1', folderId: '', folderIdName: '', sheetName: '', startCol: '' }];
     }
@@ -441,7 +463,7 @@ async function onSave() {
         afterMinutes: checkInRemind.afterMinutes,
         afterText: checkInRemind.afterText
       },
-      checkInMatch: checkInMatch,
+      checkInMatch,
       addrList: addrList.value
     };
 
@@ -465,45 +487,28 @@ onMounted(() => {
     <NCollapse default-expanded-names="['location', 'pc', 'button', 'remind', 'match', 'storage']" accordion>
       <!-- 位置考勤设置 - 对齐j前端 locList -->
       <NCollapseItem title="位置考勤设置" name="location">
-        <NAlert type="info" :show-icon="true" class="mb-16px">
-          配置考勤地点、考勤范围、允许范围外打卡人员
-        </NAlert>
+        <NAlert type="info" :show-icon="true" class="mb-16px">配置考勤地点、考勤范围、允许范围外打卡人员</NAlert>
         <div v-for="(item, index) in locList" :key="index" class="clock-item">
           <NGrid :cols="4" :x-gap="12">
             <NGi>
               <NFormItem label="考勤地点">
-                <NInput
-                  v-model:value="item.position!.formattedAddress"
-                  placeholder="请输入考勤地点"
-                  readonly
-                />
+                <NInput v-model:value="item.position!.formattedAddress" placeholder="请输入考勤地点" readonly />
               </NFormItem>
             </NGi>
             <NGi>
               <NFormItem label="经度">
-                <NInput
-                  v-model:value="item.position!.longitude"
-                  placeholder="经度"
-                />
+                <NInput v-model:value="item.position!.longitude" placeholder="经度" />
               </NFormItem>
             </NGi>
             <NGi>
               <NFormItem label="纬度">
-                <NInput
-                  v-model:value="item.position!.latitude"
-                  placeholder="纬度"
-                />
+                <NInput v-model:value="item.position!.latitude" placeholder="纬度" />
               </NFormItem>
             </NGi>
             <NGi>
               <NFormItem label="方圆范围">
                 <NSpace align="center">
-                  <NInputNumber
-                    v-model:value="item.scope"
-                    :min="0"
-                    placeholder="米"
-                    style="width: 100px"
-                  />
+                  <NInputNumber v-model:value="item.scope" :min="0" placeholder="米" style="width: 100px" />
                   <span>米</span>
                 </NSpace>
               </NFormItem>
@@ -512,7 +517,7 @@ onMounted(() => {
               <NFormItem label="允许范围外打卡">
                 <NSwitch
                   :value="item.outsideFlag === true || item.outsideFlag === 1"
-                  @update:value="(val: boolean) => item.outsideFlag = val"
+                  @update:value="(val: boolean) => (item.outsideFlag = val)"
                 />
               </NFormItem>
             </NGi>
@@ -522,22 +527,24 @@ onMounted(() => {
                   v-model:value="item.userName"
                   placeholder="请选择考勤人员"
                   readonly
-                  @click="openUserSelector('locList', index)"
                   style="cursor: pointer"
+                  @click="openUserSelector('locList', index)"
                 />
               </NFormItem>
             </NGi>
           </NGrid>
           <NSpace style="margin-top: 12px">
             <NButton size="small" type="primary" ghost @click="addLocItem">新增</NButton>
-            <NButton v-if="locList.length > 1" size="small" type="error" ghost @click="removeLocItem(index)">删除</NButton>
+            <NButton v-if="locList.length > 1" size="small" type="error" ghost @click="removeLocItem(index)">
+              删除
+            </NButton>
           </NSpace>
         </div>
       </NCollapseItem>
 
       <!-- PC考勤人员 - 对齐j前端 pcUserList -->
       <NCollapseItem title="PC考勤人员" name="pc">
-        <NForm :label-placement="'left'" label-width="120">
+        <NForm label-placement="left" label-width="120">
           <NFormItem label="PC使用人员">
             <NSpace align="center">
               <NInput
@@ -555,11 +562,11 @@ onMounted(() => {
 
       <!-- 打卡按钮限制 - 对齐j前端 setList -->
       <NCollapseItem title="打卡按钮限制" name="button">
-        <NForm :label-placement="'left'" label-width="140">
+        <NForm label-placement="left" label-width="140">
           <NFormItem label="启用打卡按钮限制">
             <NSwitch
               :value="checkInGroupOption.flag === true || checkInGroupOption.flag === 1"
-              @update:value="(val: boolean) => checkInGroupOption.flag = val"
+              @update:value="(val: boolean) => (checkInGroupOption.flag = val)"
             />
           </NFormItem>
 
@@ -575,15 +582,25 @@ onMounted(() => {
                       style="width: 300px; cursor: pointer"
                       @click="openUserSelector('checkUser', index)"
                     />
-                    <NButton size="small" type="primary" ghost @click="openUserSelector('checkUser', index)">选择</NButton>
+                    <NButton size="small" type="primary" ghost @click="openUserSelector('checkUser', index)">
+                      选择
+                    </NButton>
                     <NButton size="small" type="primary" ghost @click="addCheckUserItem">新增人员</NButton>
-                    <NButton v-if="setList.length > 1" size="small" type="error" ghost @click="removeCheckUserItem(index)">删除</NButton>
+                    <NButton
+                      v-if="setList.length > 1"
+                      size="small"
+                      type="error"
+                      ghost
+                      @click="removeCheckUserItem(index)"
+                    >
+                      删除
+                    </NButton>
                   </NSpace>
                 </NFormItem>
               </NGi>
               <NGi>
                 <NFormItem label="打卡时间组">
-                  <div v-for="(time, tIdx) in (item.timeList || [])" :key="tIdx" class="time-row">
+                  <div v-for="(time, tIdx) in item.timeList || []" :key="tIdx" class="time-row">
                     <NTimePicker
                       v-model:formatted-value="time.startDate"
                       format="HH:mm:ss"
@@ -599,11 +616,16 @@ onMounted(() => {
                       style="width: 140px; margin-right: 8px"
                     />
                     <NButton size="small" @click="addTimeSlot(index)">+</NButton>
-                    <NButton v-if="(item.timeList || []).length > 1" size="small" type="error" @click="removeTimeSlot(index, tIdx)">-</NButton>
+                    <NButton
+                      v-if="(item.timeList || []).length > 1"
+                      size="small"
+                      type="error"
+                      @click="removeTimeSlot(index, tIdx)"
+                    >
+                      -
+                    </NButton>
                   </div>
-                  <NText depth="3" class="mt-8">
-                    第{{ numText((item.timeList?.length || 0) + 1) }}组按钮时间
-                  </NText>
+                  <NText depth="3" class="mt-8">第{{ numText((item.timeList?.length || 0) + 1) }}组按钮时间</NText>
                 </NFormItem>
               </NGi>
             </NGrid>
@@ -626,7 +648,7 @@ onMounted(() => {
 
       <!-- 打卡提醒 - 对齐j前端 checkInRemind -->
       <NCollapseItem title="打卡提醒" name="remind">
-        <NForm :label-placement="'left'" label-width="120">
+        <NForm label-placement="left" label-width="120">
           <NGrid :cols="2" :x-gap="16">
             <NGi>
               <NFormItem label="开始时间后提醒">
@@ -657,11 +679,7 @@ onMounted(() => {
             <NGrid :cols="5" :x-gap="12">
               <NGi>
                 <NFormItem label="文件名">
-                  <NInput
-                    v-model:value="checkInMatch.folderIdName"
-                    placeholder="输入文件ID"
-                    style="width: 180px"
-                  />
+                  <NInput v-model:value="checkInMatch.folderIdName" placeholder="输入文件ID" style="width: 180px" />
                 </NFormItem>
               </NGi>
               <NGi>
@@ -677,29 +695,17 @@ onMounted(() => {
               </NGi>
               <NGi>
                 <NFormItem label="上班状态列">
-                  <NInput
-                    v-model:value="checkInMatch.checkInStatusIndex"
-                    placeholder="列索引"
-                    style="width: 100px"
-                  />
+                  <NInput v-model:value="checkInMatch.checkInStatusIndex" placeholder="列索引" style="width: 100px" />
                 </NFormItem>
               </NGi>
               <NGi>
                 <NFormItem label="迟到时长">
-                  <NInput
-                    v-model:value="checkInMatch.checkInLateTimeIndex"
-                    placeholder="列索引"
-                    style="width: 100px"
-                  />
+                  <NInput v-model:value="checkInMatch.checkInLateTimeIndex" placeholder="列索引" style="width: 100px" />
                 </NFormItem>
               </NGi>
               <NGi>
                 <NFormItem label="上班班次">
-                  <NInput
-                    v-model:value="checkInMatch.checkInClassesIndex"
-                    placeholder="列索引"
-                    style="width: 100px"
-                  />
+                  <NInput v-model:value="checkInMatch.checkInClassesIndex" placeholder="列索引" style="width: 100px" />
                 </NFormItem>
               </NGi>
             </NGrid>
@@ -708,11 +714,7 @@ onMounted(() => {
             <NGrid :cols="3" :x-gap="12">
               <NGi>
                 <NFormItem label="下班状态列">
-                  <NInput
-                    v-model:value="checkInMatch.checkOutStatusIndex"
-                    placeholder="列索引"
-                    style="width: 150px"
-                  />
+                  <NInput v-model:value="checkInMatch.checkOutStatusIndex" placeholder="列索引" style="width: 150px" />
                 </NFormItem>
               </NGi>
               <NGi>
@@ -726,11 +728,7 @@ onMounted(() => {
               </NGi>
               <NGi>
                 <NFormItem label="下班班次">
-                  <NInput
-                    v-model:value="checkInMatch.checkOutClassesIndex"
-                    placeholder="列索引"
-                    style="width: 150px"
-                  />
+                  <NInput v-model:value="checkInMatch.checkOutClassesIndex" placeholder="列索引" style="width: 150px" />
                 </NFormItem>
               </NGi>
             </NGrid>
@@ -765,11 +763,7 @@ onMounted(() => {
             </NGi>
             <NGi>
               <NFormItem label="目标文件">
-                <NInput
-                  v-model:value="item.folderIdName"
-                  placeholder="输入文件ID"
-                  style="width: 180px"
-                />
+                <NInput v-model:value="item.folderIdName" placeholder="输入文件ID" style="width: 180px" />
               </NFormItem>
             </NGi>
             <NGi>
@@ -785,17 +779,15 @@ onMounted(() => {
             </NGi>
             <NGi>
               <NFormItem label="开始列">
-                <NInput
-                  v-model:value="item.startCol"
-                  placeholder="开始列"
-                  style="width: 100px"
-                />
+                <NInput v-model:value="item.startCol" placeholder="开始列" style="width: 100px" />
               </NFormItem>
             </NGi>
           </NGrid>
           <NSpace style="margin-top: 12px">
             <NButton size="small" type="primary" ghost @click="addAddrItem">新增存储</NButton>
-            <NButton v-if="addrList.length > 1" size="small" type="error" ghost @click="removeAddrItem(index)">删除</NButton>
+            <NButton v-if="addrList.length > 1" size="small" type="error" ghost @click="removeAddrItem(index)">
+              删除
+            </NButton>
           </NSpace>
         </div>
       </NCollapseItem>
@@ -806,10 +798,7 @@ onMounted(() => {
     </div>
 
     <!-- 用户选择器 -->
-    <UserSelector
-      v-model:visible="userSelectorVisible"
-      @confirm="handleUserSelectorConfirm"
-    />
+    <UserSelector v-model:visible="userSelectorVisible" @confirm="handleUserSelectorConfirm" />
   </NCard>
 </template>
 

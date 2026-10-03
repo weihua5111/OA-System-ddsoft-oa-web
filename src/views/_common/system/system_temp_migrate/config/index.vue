@@ -1,7 +1,6 @@
-﻿<script setup lang="tsx">
+<script setup lang="tsx">
 import { ref } from 'vue';
 import { NDivider } from 'naive-ui';
-
 import { fetchBatchDeleteConfig, fetchGetConfigList, fetchRefreshCache } from '@/service/api/system/config';
 import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
@@ -208,7 +207,7 @@ async function handleRefreshCache() {
           <template #prefix>
             <NButton v-if="hasAuth('system:config:remove')" ghost size="small" @click="handleRefreshCache">
               <template #icon>
-                <n-icon aria-hidden="true"><i class="i-material-symbols-sync-outline" /></n-icon>
+                <NIcon aria-hidden="true"><i class="i-material-symbols-sync-outline" /></NIcon>
               </template>
               {{ $t('page.system.config.refreshCache') }}
             </NButton>

@@ -4,21 +4,13 @@
  * 支持章节的增删改、排序、拖拽
  * @author chenweihua
  */
-import { ref, computed } from 'vue';
-import {
-  fetchWorkChapterList,
-  fetchWorkChapterSave,
-  fetchWorkChapterDelete
-} from '@/service/api/community';
-import type { CommunityCollectedWorkChapter, CommunityCollectedWorkChapterCreateDTO } from '@/service/api/community/types';
+import { computed, ref } from 'vue';
+import { fetchWorkChapterDelete, fetchWorkChapterList, fetchWorkChapterSave } from '@/service/api/community';
+import type {
+  CommunityCollectedWorkChapter,
+  CommunityCollectedWorkChapterCreateDTO
+} from '@/service/api/community/types';
 import { getLocale } from '@/utils/format';
-
-defineOptions({ name: 'DirectoryManager' });
-
-interface Props {
-  workId: string | number;
-  readonly?: boolean;
-}
 
 const props = withDefaults(defineProps<Props>(), {
   readonly: false
@@ -29,6 +21,13 @@ const emit = defineEmits<{
   (e: 'chapter-update', chapter: CommunityCollectedWorkChapter): void;
   (e: 'refresh'): void;
 }>();
+
+defineOptions({ name: 'DirectoryManager' });
+
+interface Props {
+  workId: string | number;
+  readonly?: boolean;
+}
 
 const loading = ref(false);
 const chapters = ref<CommunityCollectedWorkChapter[]>([]);
@@ -166,22 +165,17 @@ defineExpose({
     <!-- 头部操作栏 -->
     <div class="directory-header">
       <span class="chapter-count">共 {{ chapters.length }} 章</span>
-      <n-button
-        v-if="!readonly"
-        type="primary"
-        size="small"
-        @click="openAddDialog"
-      >
+      <NButton v-if="!readonly" type="primary" size="small" @click="openAddDialog">
         <template #icon>
           <icon-park-outline-plus />
         </template>
         添加章节
-      </n-button>
+      </NButton>
     </div>
 
     <!-- 加载状态 -->
     <div v-if="loading" class="directory-loading">
-      <n-spin size="small" />
+      <NSpin size="small" />
       <span>加载中...</span>
     </div>
 
@@ -189,9 +183,7 @@ defineExpose({
     <div v-else-if="chapters.length === 0" class="directory-empty">
       <icon-park-outline-book-one class="empty-icon" />
       <p>暂无章节</p>
-      <n-button v-if="!readonly" type="primary" size="small" @click="openAddDialog">
-        添加第一章
-      </n-button>
+      <NButton v-if="!readonly" type="primary" size="small" @click="openAddDialog">添加第一章</NButton>
     </div>
 
     <!-- 章节列表 -->
@@ -206,44 +198,48 @@ defineExpose({
           v-for="(chapter, index) in chaptersGrouped.published"
           :key="chapter.id"
           class="chapter-item"
+          role="button"
+          tabindex="0"
           @click="handleChapterClick(chapter)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="chapter-left">
             <span class="chapter-number">{{ index + 1 }}</span>
             <div class="chapter-info">
               <span class="chapter-title">{{ chapter.title }}</span>
               <span class="chapter-meta">
                 {{ formatWordCount(chapter.wordCount) }}字
-                <n-tag v-if="chapter.isFree === '1'" type="success" size="small">免费</n-tag>
-                <n-tag v-else type="warning" size="small">付费</n-tag>
+                <NTag v-if="chapter.isFree === '1'" type="success" size="small">免费</NTag>
+                <NTag v-else type="warning" size="small">付费</NTag>
               </span>
             </div>
           </div>
           <div v-if="!readonly" class="chapter-actions">
-            <n-space>
-              <n-button
+            <NSpace>
+              <NButton
                 text
                 size="tiny"
                 :disabled="index === 0"
                 @click.stop="moveChapter(chaptersGrouped.published.indexOf(chapter), 'up')"
               >
                 <icon-park-outline-up />
-              </n-button>
-              <n-button
+              </NButton>
+              <NButton
                 text
                 size="tiny"
                 :disabled="index === chaptersGrouped.published.length - 1"
                 @click.stop="moveChapter(chaptersGrouped.published.indexOf(chapter), 'down')"
               >
                 <icon-park-outline-down />
-              </n-button>
-              <n-button text size="tiny" type="primary" @click.stop="openEditDialog(chapter)">
+              </NButton>
+              <NButton text size="tiny" type="primary" @click.stop="openEditDialog(chapter)">
                 <icon-park-outline-edit-one />
-              </n-button>
-              <n-button text size="tiny" type="error" @click.stop="handleDeleteChapter(chapter, $event)">
+              </NButton>
+              <NButton text size="tiny" type="error" @click.stop="handleDeleteChapter(chapter, $event)">
                 <icon-park-outline-delete />
-              </n-button>
-            </n-space>
+              </NButton>
+            </NSpace>
           </div>
         </div>
       </template>
@@ -258,102 +254,90 @@ defineExpose({
           v-for="(chapter, index) in chaptersGrouped.drafts"
           :key="chapter.id"
           class="chapter-item draft"
+          role="button"
+          tabindex="0"
           @click="handleChapterClick(chapter)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="chapter-left">
             <span class="chapter-number">{{ chaptersGrouped.published.length + index + 1 }}</span>
             <div class="chapter-info">
               <span class="chapter-title">{{ chapter.title }}</span>
               <span class="chapter-meta">
                 {{ formatWordCount(chapter.wordCount) }}字
-                <n-tag type="default" size="small">草稿</n-tag>
+                <NTag type="default" size="small">草稿</NTag>
               </span>
             </div>
           </div>
           <div v-if="!readonly" class="chapter-actions">
-            <n-button text size="tiny" type="primary" @click.stop="openEditDialog(chapter)">
+            <NButton text size="tiny" type="primary" @click.stop="openEditDialog(chapter)">
               <icon-park-outline-edit-one />
-            </n-button>
-            <n-button text size="tiny" type="error" @click.stop="handleDeleteChapter(chapter, $event)">
+            </NButton>
+            <NButton text size="tiny" type="error" @click.stop="handleDeleteChapter(chapter, $event)">
               <icon-park-outline-delete />
-            </n-button>
+            </NButton>
           </div>
         </div>
       </template>
     </div>
 
     <!-- 章节编辑弹窗 -->
-    <n-modal
+    <NModal
       v-model:show="dialogVisible"
       preset="card"
       :title="editingChapter ? '编辑章节' : '添加章节'"
-      style="max-width: 700px; width: 95vw;"
+      style="max-width: 700px; width: 95vw"
       :bordered="false"
     >
-      <n-form :model="chapterForm" label-placement="top">
-        <n-grid :cols="2" :x-gap="12">
-          <n-gi>
-            <n-form-item label="章节标题" required>
-              <n-input
-                v-model:value="chapterForm.title"
-                placeholder="请输入章节标题"
-                maxlength="200"
-                show-count
-              />
-            </n-form-item>
-          </n-gi>
-          <n-gi>
-            <n-form-item label="是否免费">
-              <n-select
+      <NForm :model="chapterForm" label-placement="top">
+        <NGrid :cols="2" :x-gap="12">
+          <NGi>
+            <NFormItem label="章节标题" required>
+              <NInput v-model:value="chapterForm.title" placeholder="请输入章节标题" maxlength="200" show-count />
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="是否免费">
+              <NSelect
                 v-model:value="chapterForm.isFree"
                 :options="[
                   { label: '免费试读', value: '1' },
                   { label: '付费章节', value: '0' }
                 ]"
               />
-            </n-form-item>
-          </n-gi>
-          <n-gi>
-            <n-form-item label="发布状态">
-              <n-select
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="发布状态">
+              <NSelect
                 v-model:value="chapterForm.status"
                 :options="[
                   { label: '已发布', value: 'published' },
                   { label: '草稿', value: 'draft' }
                 ]"
               />
-            </n-form-item>
-          </n-gi>
-          <n-gi>
-            <n-form-item label="排序序号">
-              <n-input-number
-                v-model:value="chapterForm.sortOrder"
-                :min="0"
-                :max="9999"
-              />
-            </n-form-item>
-          </n-gi>
-          <n-gi :span="2">
-            <n-form-item label="章节内容">
-              <n-input
-                v-model:value="chapterForm.content"
-                type="textarea"
-                placeholder="请输入章节内容..."
-                :rows="10"
-              />
-            </n-form-item>
-          </n-gi>
-        </n-grid>
-      </n-form>
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="排序序号">
+              <NInputNumber v-model:value="chapterForm.sortOrder" :min="0" :max="9999" />
+            </NFormItem>
+          </NGi>
+          <NGi :span="2">
+            <NFormItem label="章节内容">
+              <NInput v-model:value="chapterForm.content" type="textarea" placeholder="请输入章节内容..." :rows="10" />
+            </NFormItem>
+          </NGi>
+        </NGrid>
+      </NForm>
       <template #footer>
-        <n-space justify="end">
-          <n-button @click="dialogVisible = false">取消</n-button>
-          <n-button type="primary" :loading="submitting" @click="handleSaveChapter">
-            保存章节
-          </n-button>
-        </n-space>
+        <NSpace justify="end">
+          <NButton @click="dialogVisible = false">取消</NButton>
+          <NButton type="primary" :loading="submitting" @click="handleSaveChapter">保存章节</NButton>
+        </NSpace>
       </template>
-    </n-modal>
+    </NModal>
   </div>
 </template>
 

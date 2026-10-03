@@ -19,7 +19,7 @@ export type ContextMenuMenuTier = string; // 一套菜单的标识，如 'admin'
 /** 默认菜单项功能键 */
 export type DefaultMenuItemKey = 'home' | 'refresh' | 'forward' | 'back' | 'lock' | 'copy' | 'paste' | 'exit';
 
-/** 一条右键菜单项（无论是菜单来源还是自定义，都最终归一为该结构）*/
+/** 一条右键菜单项（无论是菜单来源还是自定义，都最终归一为该结构） */
 export interface ContextMenuItem {
   /** 唯一 ID */
   id: string;
@@ -29,7 +29,7 @@ export interface ContextMenuItem {
   text: string;
   /** 访问 URL */
   url: string;
-  /** 来源类型（冗余存储，便于表格展示）*/
+  /** 来源类型（冗余存储，便于表格展示） */
   sourceType: ContextMenuDataSourceType;
 }
 
@@ -37,7 +37,7 @@ export interface ContextMenuItem {
 export interface ContextMenuPageScope {
   /** 全部页面 / 指定页面 */
   mode: ContextMenuScopeMode;
-  /** 指定页面下生效的页面（自由输入的 URL，支持多条）*/
+  /** 指定页面下生效的页面（自由输入的 URL，支持多条） */
   urls: string[];
   /** 指定菜单来源时对应的菜单套（与 /menu-admin/home 一致），如 'admin' */
   menuTier?: ContextMenuMenuTier;
@@ -51,7 +51,7 @@ export interface ContextMenuCustomSource {
   items: ContextMenuItem[];
 }
 
-/** 右键内容来源 - 来自菜单（菜单数据通过 menu-admin API 实时取）*/
+/** 右键内容来源 - 来自菜单（菜单数据通过 menu-admin API 实时取） */
 export interface ContextMenuMenuSource {
   type: 'menu';
   menuTier: ContextMenuMenuTier;
@@ -83,9 +83,9 @@ export interface DefaultMenuConfig {
 
 /** 单条右键菜单配置 */
 export interface ContextMenuConfig {
-  /** 本地唯一 ID（前端预研期间前端生成 uuid，后端会替换为自增 id）*/
+  /** 本地唯一 ID（前端预研期间前端生成 uuid，后端会替换为自增 id） */
   id: string;
-  /** 名称：用于在表格中识别；非必填，但建议设置（默认取首项 text 或 URL）*/
+  /** 名称：用于在表格中识别；非必填，但建议设置（默认取首项 text 或 URL） */
   name: string;
   /** 是否启动：开启即在生效页面中渲染右键菜单（同时控制默认菜单是否展示） */
   enabled: boolean;
@@ -95,7 +95,7 @@ export interface ContextMenuConfig {
   defaultMenu: DefaultMenuConfig;
   /** 生效页面 */
   pageScope: ContextMenuPageScope;
-  /** 右键内容来源（菜单 / 自定义）*/
+  /** 右键内容来源（菜单 / 自定义） */
   dataSource: ContextMenuDataSource;
   /** 创建时间戳 */
   createdAt: number;
@@ -111,7 +111,8 @@ export const DEFAULT_MENU_ICONS: Record<DefaultMenuItemKey, string> = {
   back: '<polyline points="15 18 9 12 15 6"/>',
   lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
   copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
-  paste: '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/>',
+  paste:
+    '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/>',
   exit: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>'
 };
 
@@ -166,7 +167,7 @@ export const DATA_SOURCE_TYPE_OPTIONS: { label: string; value: ContextMenuDataSo
   { label: '自定义', value: 'custom' }
 ];
 
-/** 复制对象（深拷贝，剥除 ref/proxy）*/
+/** 复制对象（深拷贝，剥除 ref/proxy） */
 export function cloneConfig(config: ContextMenuConfig): ContextMenuConfig {
   return JSON.parse(JSON.stringify(config));
 }

@@ -2,14 +2,14 @@
  * PinToggler 组件单元测试
  * @description 固定切换按钮组件
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import PinToggler from '@/components/common/pin-toggler.vue';
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
 }));
-
-import PinToggler from '@/components/common/pin-toggler.vue';
 
 describe('PinToggler 组件测试', () => {
   let wrapper: VueWrapper<any>;

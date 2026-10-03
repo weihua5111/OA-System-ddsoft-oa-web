@@ -1,4 +1,4 @@
-﻿import { request } from '@/service/request';
+import { request } from '@/service/request';
 
 /** 获取用户信息列表 */
 export function fetchGetUserList(params?: Api.System.UserSearchParams) {

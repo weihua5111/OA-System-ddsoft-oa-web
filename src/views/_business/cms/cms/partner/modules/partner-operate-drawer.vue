@@ -1,9 +1,21 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
-import { NButton, NForm, NFormItem, NGrid, NInput, NInputNumber, NSelect, NSwitch, NScrollbar, NSpace, NUpload, NImage, NDatePicker } from 'naive-ui';
+import {
+  NButton,
+  NDatePicker,
+  NForm,
+  NFormItem,
+  NGrid,
+  NImage,
+  NInput,
+  NInputNumber,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NUpload
+} from 'naive-ui';
 import type { FormRule, UploadFileInfo } from 'naive-ui';
-
-
 import { useBoolean } from '@sa/hooks';
 import { fetchCreatePartner, fetchUpdatePartner } from '@/service/api/cms';
 import { $t } from '@/locales';
@@ -204,7 +216,7 @@ function handleUploadFinish({ file }: { file: UploadFileInfo }) {
               </NFormItem>
 
               <NFormItem label="是否启用">
-                <NSwitch v-model:value="formModel.isEnabled" :checked-value="'1'" :unchecked-value="'0'" />
+                <NSwitch v-model:value="formModel.isEnabled" checked-value="1" unchecked-value="0" />
               </NFormItem>
 
               <NFormItem label="合作伙伴描述" class="col-span-2">

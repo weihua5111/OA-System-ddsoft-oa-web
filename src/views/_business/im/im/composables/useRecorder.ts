@@ -3,7 +3,7 @@
  * 使用 MediaRecorder API 实现语音录制
  * @author chenweihua
  */
-import { ref, shallowRef, onUnmounted } from 'vue';
+import { onUnmounted, ref, shallowRef } from 'vue';
 
 export interface RecorderOptions {
   /** 最大录音时长（秒），默认 60 秒 */
@@ -45,7 +45,7 @@ export function useRecorder(options: RecorderOptions = {}): UseRecorderReturn {
     isRecording: false,
     duration: 0,
     waveformData: [],
-    error: null,
+    error: null
   });
 
   // 内部变量
@@ -86,20 +86,15 @@ export function useRecorder(options: RecorderOptions = {}): UseRecorderReturn {
    * 检测浏览器是否支持录音
    */
   function isSupported(): boolean {
-    return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+    return Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   }
 
   /**
    * 获取录音 mimetype
    */
   function getSupportedMimeType(): string {
-    const types = [
-      'audio/webm;codecs=opus',
-      'audio/webm',
-      'audio/ogg;codecs=opus',
-      'audio/mp4',
-    ];
-    
+    const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
+
     for (const type of types) {
       if (MediaRecorder.isTypeSupported(type)) {
         return type;
@@ -128,11 +123,11 @@ export function useRecorder(options: RecorderOptions = {}): UseRecorderReturn {
       // 请求麦克风权限
       mediaStream = await navigator.mediaDevices.getUserMedia({
         audio: {
-          echoCancellation: true,      // 回声消除
-          noiseSuppression: true,     // 降噪
-          autoGainControl: true,       // 自动增益
-          sampleRate: sampleRate,
-        },
+          echoCancellation: true, // 回声消除
+          noiseSuppression: true, // 降噪
+          autoGainControl: true, // 自动增益
+          sampleRate
+        }
       });
 
       // 创建音频分析器（用于波形显示）
@@ -149,18 +144,18 @@ export function useRecorder(options: RecorderOptions = {}): UseRecorderReturn {
       // 创建 MediaRecorder
       mediaRecorder = new MediaRecorder(mediaStream, {
         mimeType: supportedMimeType,
-        audioBitsPerSecond: 128000,
+        audioBitsPerSecond: 128000
       });
 
       // 收集音频数据
-      mediaRecorder.ondataavailable = (event) => {
+      mediaRecorder.ondataavailable = event => {
         if (event.data && event.data.size > 0) {
           audioChunks.push(event.data);
         }
       };
 
       // 录音错误处理
-      mediaRecorder.onerror = (event) => {
+      mediaRecorder.onerror = event => {
         console.error('录音错误:', event);
         state.value.error = '录音过程中发生错误';
         cleanup();
@@ -177,7 +172,7 @@ export function useRecorder(options: RecorderOptions = {}): UseRecorderReturn {
       // 定时更新时长
       durationTimer = setInterval(() => {
         state.value.duration = Math.floor((Date.now() - startTime) / 1000);
-        
+
         // 超过最大时长自动停止
         if (state.value.duration >= maxDuration) {
           stop().catch(console.error);
@@ -194,11 +189,10 @@ export function useRecorder(options: RecorderOptions = {}): UseRecorderReturn {
           state.value.waveformData = waveform;
         }
       }, 50);
-
     } catch (error: any) {
       console.error('开始录音失败:', error);
       cleanup();
-      
+
       if (error.name === 'NotAllowedError') {
         state.value.error = '请允许麦克风权限';
         window.$message?.error('请允许麦克风权限');
@@ -230,7 +224,7 @@ export function useRecorder(options: RecorderOptions = {}): UseRecorderReturn {
         // 生成 Blob
         const supportedMimeType = getSupportedMimeType() || mimeType;
         const blob = new Blob(audioChunks, { type: supportedMimeType });
-        
+
         // 生成 File
         const fileName = `voice_${Date.now()}.webm`;
         const file = new File([blob], fileName, { type: supportedMimeType });
@@ -242,7 +236,7 @@ export function useRecorder(options: RecorderOptions = {}): UseRecorderReturn {
         resolve({
           blob,
           duration: finalDuration,
-          file,
+          file
         });
       };
 
@@ -282,6 +276,6 @@ export function useRecorder(options: RecorderOptions = {}): UseRecorderReturn {
     start,
     stop,
     cancel,
-    getAudioUrl,
+    getAudioUrl
   };
 }

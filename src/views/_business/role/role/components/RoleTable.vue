@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { ref, h, computed } from 'vue';
-import { NTag, NDivider } from 'naive-ui';
+import { computed, h, ref } from 'vue';
+import { NDivider, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import { useAuth } from '@/hooks/business/auth';
 import { $t } from '@/locales';
 import ButtonIcon from '@/components/custom/button-icon.vue';
 import { dataScopeOptions } from '../types';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'RoleTable'
@@ -21,8 +23,6 @@ interface Props {
   checkedRowKeys: CommonType.IdType[];
 }
 
-const props = defineProps<Props>();
-
 interface Emits {
   (e: 'update:checkedRowKeys', value: CommonType.IdType[]): void;
   (e: 'edit', row: Api.System.Role): void;
@@ -32,8 +32,6 @@ interface Emits {
   (e: 'page-change', page: number): void;
   (e: 'page-size-change', pageSize: number): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const checkedRowKeys = computed({
   get: () => props.checkedRowKeys,

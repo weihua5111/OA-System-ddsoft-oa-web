@@ -2,7 +2,7 @@
  * GlobalFooter 组件测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/store/modules/theme', () => ({
   useThemeStore: vi.fn(() => ({

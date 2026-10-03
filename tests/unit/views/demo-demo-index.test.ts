@@ -2,8 +2,8 @@
  * 测试单表页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ref, reactive } from 'vue';
+import { reactive, ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock naive-ui 组件
 vi.mock('naive-ui', () => ({
@@ -58,9 +58,7 @@ vi.mock('naive-ui', () => ({
 // Mock API
 vi.mock('@/service/api/demo/demo', () => ({
   fetchGetDemoList: vi.fn().mockResolvedValue({
-    list: [
-      { id: 1, deptId: 100, userId: 1, orderNum: 1, testKey: 'key1', value: 'value1' }
-    ],
+    list: [{ id: 1, deptId: 100, userId: 1, orderNum: 1, testKey: 'key1', value: 'value1' }],
     total: 50
   }),
   fetchBatchDeleteDemo: vi.fn().mockResolvedValue({})
@@ -106,9 +104,7 @@ describe('测试单表 - 页面加载测试', () => {
   it('应正确加载单表列表', async () => {
     const { fetchGetDemoList } = await import('@/service/api/demo/demo');
     const mockData = {
-      list: [
-        { id: 1, deptId: 100, userId: 1, orderNum: 1, testKey: 'key1', value: 'value1' }
-      ],
+      list: [{ id: 1, deptId: 100, userId: 1, orderNum: 1, testKey: 'key1', value: 'value1' }],
       total: 50
     };
     (fetchGetDemoList as ReturnType<typeof vi.fn>).mockResolvedValue(mockData);
@@ -332,24 +328,18 @@ describe('测试单表 - 排序功能测试', () => {
 
 describe('测试单表 - 列定义测试', () => {
   it('应正确定义序号列', () => {
-    const columns = [
-      { key: 'index', title: '序号', align: 'center', width: 64 }
-    ];
+    const columns = [{ key: 'index', title: '序号', align: 'center', width: 64 }];
     expect(columns[0].title).toBe('序号');
     expect(columns[0].width).toBe(64);
   });
 
   it('应正确定义选择列', () => {
-    const columns = [
-      { type: 'selection', align: 'center', width: 48 }
-    ];
+    const columns = [{ type: 'selection', align: 'center', width: 48 }];
     expect(columns[0].type).toBe('selection');
   });
 
   it('应正确定义操作列', () => {
-    const columns = [
-      { key: 'operate', title: '操作', align: 'center', width: 130 }
-    ];
+    const columns = [{ key: 'operate', title: '操作', align: 'center', width: 130 }];
     expect(columns[0].key).toBe('operate');
     expect(columns[0].width).toBe(130);
   });

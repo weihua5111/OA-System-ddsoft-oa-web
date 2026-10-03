@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { h } from 'vue';
-import { NDataTable, NPagination, NAvatar, NSpace, NButton, NTooltip } from 'naive-ui';
+import { NAvatar, NButton, NDataTable, NPagination, NSpace, NTooltip } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import ButtonIcon from '@/components/custom/button-icon.vue';
 import { $t } from '@/locales';
 
@@ -97,14 +95,19 @@ const columns: DataTableColumns<Api.Cms.PartyMember> = [
     align: 'center',
     render: row => {
       return h(NSpace, { justify: 'center' }, () => [
-        h(NTooltip, null, {
-          default: () => '查看档案'
-        }, h(ButtonIcon, {
-          text: true,
-          type: 'primary',
-          icon: 'material-symbols:visibility-outline',
-          onClick: () => emit('view-archive', row.id)
-        }))
+        h(
+          NTooltip,
+          null,
+          {
+            default: () => '查看档案'
+          },
+          h(ButtonIcon, {
+            text: true,
+            type: 'primary',
+            icon: 'material-symbols:visibility-outline',
+            onClick: () => emit('view-archive', row.id)
+          })
+        )
       ]);
     }
   }

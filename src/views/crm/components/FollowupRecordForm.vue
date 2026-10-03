@@ -4,10 +4,24 @@
  * @author chenweihua
  * @date 2026-04-23
  */
-import { ref, watch, nextTick } from 'vue';
-import { NForm, NFormItem, NInput, NSelect, NDatePicker, NDivider, NButton, NCard, NInputNumber, NGrid, NGridItem, NScrollbar, NSpace, useMessage, NFormItem as NFItem } from 'naive-ui';
-
-
+import { nextTick, ref, watch } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDatePicker,
+  NDivider,
+  NFormItem as NFItem,
+  NForm,
+  NFormItem,
+  NGrid,
+  NGridItem,
+  NInput,
+  NInputNumber,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  useMessage
+} from 'naive-ui';
 import PaymentPlanForm from './PaymentPlanForm.vue';
 import type { PaymentPlanItem } from './PaymentPlanForm.vue';
 
@@ -56,8 +70,6 @@ export interface FollowupRecordFormData {
   }>;
 }
 
-defineOptions({ name: 'FollowupRecordForm' });
-
 const props = defineProps<{
   customerId?: string;
   customerName?: string;
@@ -69,6 +81,8 @@ const emit = defineEmits<{
   submit: [data: FollowupRecordFormData];
   cancel: [];
 }>();
+
+defineOptions({ name: 'FollowupRecordForm' });
 
 const message = useMessage();
 
@@ -101,47 +115,57 @@ const formData = ref<FollowupRecordFormData>({
 });
 
 // 监听 props 变化（不在 initialData 模式下覆盖默认值）
-watch(() => props.customerId, (val) => {
-  if (val) formData.value.customerId = val;
-});
+watch(
+  () => props.customerId,
+  val => {
+    if (val) formData.value.customerId = val;
+  }
+);
 
-watch(() => props.customerName, (val) => {
-  if (val) formData.value.customerName = val;
-});
+watch(
+  () => props.customerName,
+  val => {
+    if (val) formData.value.customerName = val;
+  }
+);
 
 // 仅当有 initialData 时才合并，逐字段赋值避免触发 NDatePicker 内部状态异常
-watch(() => props.initialData, (val) => {
-  if (!val) return;
-  // 转换字符串日期为时间戳
-  const converted: Record<string, unknown> = {};
-  if (typeof val.followTime === 'string') {
-    converted.followTime = new Date(val.followTime).getTime();
-  }
-  if (typeof val.planFollowTime === 'string') {
-    converted.planFollowTime = new Date(val.planFollowTime).getTime();
-  } else if (val.planFollowTime == null) {
-    converted.planFollowTime = null;
-  }
-  if (typeof val.reminderTime === 'string') {
-    converted.reminderTime = new Date(val.reminderTime).getTime();
-  } else if (val.reminderTime == null) {
-    converted.reminderTime = null;
-  }
-  if (typeof val.nextFollowPlanTime === 'string') {
-    converted.nextFollowPlanTime = new Date(val.nextFollowPlanTime).getTime();
-  } else if (val.nextFollowPlanTime == null) {
-    converted.nextFollowPlanTime = null;
-  }
-  // 逐字段赋值，只更新真正变化的字段
-  Object.keys(converted).forEach(key => {
-    (formData.value as any)[key] = converted[key];
-  });
-  Object.keys(val).forEach(key => {
-    if (!['followTime', 'planFollowTime', 'reminderTime', 'nextFollowPlanTime'].includes(key)) {
-      (formData.value as any)[key] = (val as any)[key];
+watch(
+  () => props.initialData,
+  val => {
+    if (!val) return;
+    // 转换字符串日期为时间戳
+    const converted: Record<string, unknown> = {};
+    if (typeof val.followTime === 'string') {
+      converted.followTime = new Date(val.followTime).getTime();
     }
-  });
-}, { deep: true });
+    if (typeof val.planFollowTime === 'string') {
+      converted.planFollowTime = new Date(val.planFollowTime).getTime();
+    } else if (val.planFollowTime == null) {
+      converted.planFollowTime = null;
+    }
+    if (typeof val.reminderTime === 'string') {
+      converted.reminderTime = new Date(val.reminderTime).getTime();
+    } else if (val.reminderTime == null) {
+      converted.reminderTime = null;
+    }
+    if (typeof val.nextFollowPlanTime === 'string') {
+      converted.nextFollowPlanTime = new Date(val.nextFollowPlanTime).getTime();
+    } else if (val.nextFollowPlanTime == null) {
+      converted.nextFollowPlanTime = null;
+    }
+    // 逐字段赋值，只更新真正变化的字段
+    Object.keys(converted).forEach(key => {
+      (formData.value as any)[key] = converted[key];
+    });
+    Object.keys(val).forEach(key => {
+      if (!['followTime', 'planFollowTime', 'reminderTime', 'nextFollowPlanTime'].includes(key)) {
+        (formData.value as any)[key] = (val as any)[key];
+      }
+    });
+  },
+  { deep: true }
+);
 
 // 跟进方式选项
 const followupMethodOptions = [
@@ -357,7 +381,7 @@ defineExpose({
   <div class="p-4">
     <NForm :model="formData" label-placement="top">
       <!-- 客户和跟进主题 -->
-      <div class="grid grid-cols-2 gap-4 mb-4">
+      <div class="grid grid-cols-2 mb-4 gap-4">
         <NFormItem label="客户" required>
           <NSelect
             v-model:value="formData.customerId"
@@ -369,11 +393,7 @@ defineExpose({
         </NFormItem>
 
         <NFormItem label="跟进主题" required>
-          <NInput
-            v-model:value="formData.followSubject"
-            placeholder="如：初次电话沟通"
-            :disabled="readonly"
-          />
+          <NInput v-model:value="formData.followSubject" placeholder="如：初次电话沟通" :disabled="readonly" />
         </NFormItem>
       </div>
 
@@ -393,7 +413,7 @@ defineExpose({
           <NDatePicker
             v-model:value="formData.followTime"
             type="datetime"
-            style="width: 100%;"
+            style="width: 100%"
             placeholder="选择时间"
             :disabled="readonly"
           />
@@ -500,7 +520,7 @@ defineExpose({
           <NDatePicker
             v-model:value="formData.nextFollowPlanTime"
             type="date"
-            style="width: 100%;"
+            style="width: 100%"
             placeholder="选择日期"
             clearable
             :disabled="readonly"
@@ -533,7 +553,7 @@ defineExpose({
           <NDatePicker
             v-model:value="formData.reminderTime"
             type="datetime"
-            style="width: 100%;"
+            style="width: 100%"
             placeholder="提前设置提醒"
             clearable
             :disabled="readonly"
@@ -582,15 +602,21 @@ defineExpose({
     </NForm>
 
     <!-- 回款计划编辑器弹窗 -->
-    <div v-if="paymentPlanEditorVisible" class="pp-editor-mask" @click.self="closePaymentPlanEditor" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-      <NCard
-        style="width: 560px;"
-      >
+    <div
+      v-if="paymentPlanEditorVisible"
+      class="pp-editor-mask"
+      role="button"
+      tabindex="0"
+      @click.self="closePaymentPlanEditor"
+      @keydown.enter.prevent="$event.currentTarget?.click()"
+      @keydown.space.prevent="$event.currentTarget?.click()"
+    >
+      <NCard style="width: 560px">
         <template #header>
           {{ paymentPlanEditingIndex !== null ? '编辑回款计划' : '添加回款计划' }}
         </template>
 
-        <NScrollbar style="max-height: 55vh;">
+        <NScrollbar style="max-height: 55vh">
           <NForm label-placement="left" label-width="110">
             <NGrid :cols="1" :x-gap="12">
               <NGridItem>
@@ -600,7 +626,7 @@ defineExpose({
                     :min="0"
                     :precision="2"
                     placeholder="请输入计划回款金额"
-                    style="width: 100%;"
+                    style="width: 100%"
                   >
                     <template #suffix>元</template>
                   </NInputNumber>
@@ -613,7 +639,7 @@ defineExpose({
                     v-model:value="paymentPlanEditForm.planDate"
                     type="date"
                     placeholder="选择日期"
-                    style="width: 100%;"
+                    style="width: 100%"
                     clearable
                   />
                 </NFItem>
@@ -626,7 +652,7 @@ defineExpose({
                     :min="0"
                     :precision="2"
                     placeholder="留空表示未回款"
-                    style="width: 100%;"
+                    style="width: 100%"
                   >
                     <template #suffix>元</template>
                   </NInputNumber>
@@ -639,7 +665,7 @@ defineExpose({
                     v-model:value="paymentPlanEditForm.actualDate"
                     type="date"
                     placeholder="留空表示未回款"
-                    style="width: 100%;"
+                    style="width: 100%"
                     clearable
                     :disabled="!paymentPlanEditForm.actualAmount"
                   />
@@ -652,7 +678,7 @@ defineExpose({
                     v-model:value="paymentPlanEditForm.status"
                     :options="paymentPlanStatusOptions"
                     placeholder="请选择"
-                    style="width: 100%;"
+                    style="width: 100%"
                   />
                 </NFItem>
               </NGridItem>
@@ -682,7 +708,7 @@ defineExpose({
       </NCard>
     </div>
 
-    <div class="flex justify-end gap-3 mt-4">
+    <div class="mt-4 flex justify-end gap-3">
       <NButton @click="handleCancel">{{ readonly ? '关闭' : '取消' }}</NButton>
       <NButton v-if="!readonly" type="primary" @click="handleSubmit">保存</NButton>
     </div>

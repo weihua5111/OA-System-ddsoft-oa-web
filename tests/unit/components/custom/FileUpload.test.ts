@@ -2,9 +2,12 @@
  * FileUpload 组件单元测试
  * @description 文件上传组件测试，支持文件和图片上传
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
 import type { UploadFileInfo } from 'naive-ui';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fetchBatchDeleteOss } from '@/service/api/system/oss';
+import FileUpload from '@/components/custom/file-upload.vue';
 
 vi.mock('@/service/api/system/oss', () => ({
   fetchBatchDeleteOss: vi.fn(() => Promise.resolve({ error: null }))
@@ -29,7 +32,19 @@ vi.mock('naive-ui', () => ({
   NUpload: {
     name: 'NUpload',
     template: '<div class="n-upload"><slot /></div>',
-    props: ['fileList', 'action', 'data', 'headers', 'max', 'accept', 'multiple', 'directoryDnd', 'defaultUpload', 'listType', 'isErrorState'],
+    props: [
+      'fileList',
+      'action',
+      'data',
+      'headers',
+      'max',
+      'accept',
+      'multiple',
+      'directoryDnd',
+      'defaultUpload',
+      'listType',
+      'isErrorState'
+    ],
     emits: ['finish', 'error', 'before-upload', 'remove', 'update:file-list']
   },
   NUploadDragger: {
@@ -53,9 +68,6 @@ vi.mock('@/components/custom/svg-icon.vue', () => ({
     template: '<span class="svg-icon"></span>'
   }
 }));
-
-import FileUpload from '@/components/custom/file-upload.vue';
-import { fetchBatchDeleteOss } from '@/service/api/system/oss';
 
 describe('FileUpload 组件测试', () => {
   let wrapper: VueWrapper<any>;

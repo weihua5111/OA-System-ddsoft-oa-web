@@ -2,7 +2,7 @@
  * 产品管理列表页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse } from './mocks';
 
 vi.mock('@/service/api/modules/product', () => ({
@@ -10,7 +10,7 @@ vi.mock('@/service/api/modules/product', () => ({
   fetchProductStatistics: vi.fn(),
   fetchProductCategoryTree: vi.fn(),
   deleteProduct: vi.fn(),
-  copyProduct: vi.fn(),
+  copyProduct: vi.fn()
 }));
 
 describe('产品管理 - 页面加载测试', () => {
@@ -32,11 +32,11 @@ describe('产品管理 - 页面加载测试', () => {
             des: '产品描述',
             companyName: '公司A',
             createBy: 'admin',
-            createDate: '2024-01-15',
-          },
+            createDate: '2024-01-15'
+          }
         ],
-        totalCount: 1,
-      },
+        totalCount: 1
+      }
     };
     (fetchProductList as ReturnType<typeof vi.fn>).mockResolvedValue(mockData);
 
@@ -50,7 +50,7 @@ describe('产品管理 - 页面加载测试', () => {
     (fetchProductStatistics as ReturnType<typeof vi.fn>).mockResolvedValue({
       total: 100,
       onShelf: 80,
-      offShelf: 20,
+      offShelf: 20
     });
 
     const result = await fetchProductStatistics();
@@ -77,7 +77,7 @@ describe('产品管理 - 搜索筛选测试', () => {
       productName: '',
       categoryId: null,
       sortField: 'createDate',
-      sortOrder: 'desc',
+      sortOrder: 'desc'
     });
 
     const params = resetSearchParams();
@@ -96,7 +96,7 @@ describe('产品管理 - 表格列测试', () => {
       { title: '公司', key: 'companyName' },
       { title: '创建人', key: 'createBy' },
       { title: '创建时间', key: 'createDate' },
-      { title: '操作', key: 'actions' },
+      { title: '操作', key: 'actions' }
     ];
 
     expect(columns).toHaveLength(8);
@@ -132,7 +132,7 @@ describe('产品管理 - 分类树测试', () => {
       for (const item of tree) {
         options.push({
           label: level > 0 ? `${'　'.repeat(level)}├─ ${item.name}` : item.name,
-          value: item.id,
+          value: item.id
         });
         if (item.children && item.children.length > 0) {
           options.push(...flattenCategoryTree(item.children, level + 1));
@@ -143,7 +143,7 @@ describe('产品管理 - 分类树测试', () => {
 
     const tree = [
       { id: '1', name: '分类1', children: [{ id: '1-1', name: '子分类1' }] },
-      { id: '2', name: '分类2' },
+      { id: '2', name: '分类2' }
     ];
 
     const result = flattenCategoryTree(tree);
@@ -159,13 +159,13 @@ describe('产品管理 - 排序测试', () => {
       }
       return {
         sortField: sorter.columnKey || 'createDate',
-        sortOrder: sorter.order === 'ascend' ? 'asc' : 'desc',
+        sortOrder: sorter.order === 'ascend' ? 'asc' : 'desc'
       };
     };
 
     expect(handleSorterChange({ order: 'ascend', columnKey: 'productName' })).toEqual({
       sortField: 'productName',
-      sortOrder: 'asc',
+      sortOrder: 'asc'
     });
   });
 
@@ -176,13 +176,13 @@ describe('产品管理 - 排序测试', () => {
       }
       return {
         sortField: sorter.columnKey || 'createDate',
-        sortOrder: sorter.order === 'ascend' ? 'asc' : 'desc',
+        sortOrder: sorter.order === 'ascend' ? 'asc' : 'desc'
       };
     };
 
     expect(handleSorterChange({ order: 'descend', columnKey: 'createDate' })).toEqual({
       sortField: 'createDate',
-      sortOrder: 'desc',
+      sortOrder: 'desc'
     });
   });
 });
@@ -218,7 +218,7 @@ describe('产品管理 - 分页测试', () => {
   it('应正确处理分页参数', () => {
     const pagination = {
       page: 1,
-      pageSize: 10,
+      pageSize: 10
     };
 
     const handlePageChange = (newPage: number) => {

@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 线程图表组件 - Thread Chart
  *
@@ -7,12 +7,9 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + ECharts
  */
-import { defineOptions, ref, watch, onMounted, onUnmounted } from 'vue';
-import { NSpin, NGrid, NGi } from 'naive-ui';
-
+import { defineOptions, onMounted, onUnmounted, ref, watch } from 'vue';
+import { NGi, NGrid, NSpin } from 'naive-ui';
 import * as echarts from 'echarts';
-
-defineOptions({ name: 'ThreadChart' });
 
 const props = defineProps<{
   data?: {
@@ -25,6 +22,8 @@ const props = defineProps<{
   loading?: boolean;
   height?: string;
 }>();
+
+defineOptions({ name: 'ThreadChart' });
 
 // 图表引用
 const pieChartRef = ref<HTMLDivElement | null>(null);
@@ -227,10 +226,14 @@ function handleResize() {
 }
 
 // 监听数据变化
-watch(() => props.data, () => {
-  updatePieChart();
-  updateLineChart();
-}, { deep: true });
+watch(
+  () => props.data,
+  () => {
+    updatePieChart();
+    updateLineChart();
+  },
+  { deep: true }
+);
 
 // 生命周期
 onMounted(() => {

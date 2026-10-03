@@ -1,4 +1,4 @@
-﻿import { request } from '@/service/request';
+import { request } from '@/service/request';
 
 /** 获取租户列表 */
 export function fetchGetTenantList(params?: Api.System.TenantSearchParams) {

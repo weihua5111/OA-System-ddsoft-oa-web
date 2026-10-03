@@ -3,13 +3,27 @@
  * 文件上传组件
  * 支持拖拽上传、覆盖上传功能
  */
-import { ref, computed } from 'vue';
-import { NUpload, NButton, NProgress, NIcon, NText, NSpace, NModal, useMessage } from 'naive-ui';
-import type { UploadFileInfo, UploadCustomRequestOptions, UploadProps } from 'naive-ui';
-
-
-import { Icon } from '@iconify/vue';;
+import { computed, ref } from 'vue';
+import { NButton, NIcon, NModal, NProgress, NSpace, NText, NUpload, useMessage } from 'naive-ui';
+import type { UploadCustomRequestOptions, UploadFileInfo, UploadProps } from 'naive-ui';
+import { Icon } from '@iconify/vue';
 import { fetchFileUpload } from '@/service/api/document-api';
+
+const props = withDefaults(defineProps<Props>(), {
+  text: '上传文件',
+  path: '',
+  parentId: '',
+  showUploadList: true,
+  maxCount: 10,
+  disabled: false,
+  showButton: true
+});
+
+const emit = defineEmits<{
+  (e: 'success', file: any): void;
+  (e: 'error', error: any): void;
+  (e: 'change', fileList: any[]): void;
+}>();
 
 defineOptions({
   name: 'FileUploader'
@@ -32,22 +46,6 @@ interface Props {
   showButton?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  text: '上传文件',
-  path: '',
-  parentId: '',
-  showUploadList: true,
-  maxCount: 10,
-  disabled: false,
-  showButton: true
-});
-
-const emit = defineEmits<{
-  (e: 'success', file: any): void;
-  (e: 'error', error: any): void;
-  (e: 'change', fileList: any[]): void;
-}>();
-
 const message = useMessage();
 
 // 上传文件列表
@@ -67,7 +65,7 @@ async function customRequest({ file, action, headers, onFinish, onError, onProgr
 
     const formData = new FormData();
     formData.append('upfile', file.file as File);
-    
+
     if (props.parentId) {
       formData.append('parentId', String(props.parentId));
     }
@@ -177,7 +175,7 @@ defineExpose({
     >
       <div v-if="showButton" class="upload-trigger">
         <Icon icon="ion:-cloud-upload" aria-hidden="true" />
-        <NText depth="3" style="margin-top: 8px;">
+        <NText depth="3" style="margin-top: 8px">
           {{ text || '点击或拖拽文件到此处上传' }}
         </NText>
       </div>
@@ -185,16 +183,9 @@ defineExpose({
 
     <!-- 自定义上传进度列表 -->
     <div v-if="Object.keys(uploadProgress).length > 0" class="upload-progress-list">
-      <div
-        v-for="(progress, fileId) in uploadProgress"
-        :key="fileId"
-        class="upload-progress-item"
-      >
+      <div v-for="(progress, fileId) in uploadProgress" :key="fileId" class="upload-progress-item">
         <div class="progress-info">
-          <NIcon
-            :color="getStatusColor(uploadStatus[fileId])"
-            size="16"
-           aria-hidden="true">
+          <NIcon :color="getStatusColor(uploadStatus[fileId])" size="16" aria-hidden="true">
             <component :is="getStatusIcon(uploadStatus[fileId])" />
           </NIcon>
           <span class="file-name">{{ fileId }}</span>
@@ -223,29 +214,35 @@ defineExpose({
     border: 1px dashed #d9d9d9;
     border-radius: 8px;
     cursor: pointer;
-    transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
-    
+    transition:
+      transform 0.3s,
+      opacity 0.3s,
+      background-color 0.3s,
+      border-color 0.3s,
+      color 0.3s,
+      box-shadow 0.3s;
+
     &:hover {
       border-color: #2080f0;
       background: var(--hover-bg-color);
     }
   }
-  
+
   .upload-progress-list {
     margin-top: 16px;
-    
+
     .upload-progress-item {
       padding: 8px 12px;
       background: var(--hover-bg-color);
       border-radius: 4px;
       margin-bottom: 8px;
-      
+
       .progress-info {
         display: flex;
         align-items: center;
         gap: 8px;
         margin-bottom: 4px;
-        
+
         .file-name {
           font-size: 13px;
           color: #666;

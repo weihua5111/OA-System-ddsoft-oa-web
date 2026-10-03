@@ -5,10 +5,9 @@
  * 功能：左侧栏目导航（videoFlag 过滤）+ 网格视频卡片 + 触底加载
  * 对齐旧系统 videoBody.vue 的栏目导航+角标+视频网格
  */
-import { ref, reactive, onMounted } from 'vue';
+import { onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NSpin, NEmpty, NButton, NCard } from 'naive-ui';
-
+import { NButton, NCard, NEmpty, NSpin } from 'naive-ui';
 import { fetchInfoHomeIndex, fetchInfoPortalArticles } from '@/service/api/info/home';
 import type { InfoArticle, InfoColumn } from '@/service/api/info/types';
 import { formatTime, resolveMediaUrl, stripHtml } from '@/utils/info';
@@ -116,7 +115,7 @@ onMounted(() => {
     <div class="main-layout">
       <!-- 左侧栏目导航 -->
       <div class="left-panel">
-        <n-card :bordered="false" class="panel-card">
+        <NCard :bordered="false" class="panel-card">
           <InfoColumnTree
             :columns="columnList"
             :column-id="query.columnId"
@@ -125,23 +124,30 @@ onMounted(() => {
             @update:column-id="handleColumnChange"
             @update:class-id="handleClassChange"
           />
-        </n-card>
+        </NCard>
       </div>
 
       <!-- 视频网格 -->
       <div class="center-panel">
-        <n-spin :show="loading && list.length === 0">
-          <n-empty v-if="list.length === 0 && !loading" description="暂无视频" />
+        <NSpin :show="loading && list.length === 0">
+          <NEmpty v-if="list.length === 0 && !loading" description="暂无视频" />
           <div v-else class="video-grid">
             <template v-for="item in list" :key="item.id">
               <div
                 v-if="item"
                 class="video-card"
+                role="button"
+                tabindex="0"
                 @click="router.push(`/info/article/detail/${item.id}`)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <div class="video-cover" :style="!coverUrl(item) ? { background: 'linear-gradient(135deg, #2080f0, #7c3aed)' } : {}">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <div
+                  class="video-cover"
+                  :style="!coverUrl(item) ? { background: 'linear-gradient(135deg, #2080f0, #7c3aed)' } : {}"
+                >
                   <img v-if="coverUrl(item)" :src="coverUrl(item)" alt="" class="video-cover-img" />
-                  <i class="i-ant-design-play-circle-filled video-play-icon" />
+                  <i class="video-play-icon i-ant-design-play-circle-filled" />
                   <span v-if="formatDuration(item.videoDuration)" class="video-duration">
                     {{ formatDuration(item.videoDuration) }}
                   </span>
@@ -159,9 +165,9 @@ onMounted(() => {
             </template>
           </div>
           <div v-if="list.length > 0 && list.length < total" class="load-more">
-            <n-button :loading="loading" @click="handleLoadMore">加载更多</n-button>
+            <NButton :loading="loading" @click="handleLoadMore">加载更多</NButton>
           </div>
-        </n-spin>
+        </NSpin>
       </div>
     </div>
   </div>

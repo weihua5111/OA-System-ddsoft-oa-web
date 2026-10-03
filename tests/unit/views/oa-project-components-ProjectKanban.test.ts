@@ -4,8 +4,8 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ref, reactive } from 'vue';
+import { reactive, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('ProjectKanban - 看板视图测试', () => {
   beforeEach(() => {
@@ -102,7 +102,7 @@ describe('ProjectCreate - 创建项目测试', () => {
   });
 
   it('应正确验证项目名称', () => {
-    const validateName = (name: string) => !!name && name.length >= 2;
+    const validateName = (name: string) => Boolean(name) && name.length >= 2;
     expect(validateName('测试项目')).toBe(true);
     expect(validateName('A')).toBe(false);
   });

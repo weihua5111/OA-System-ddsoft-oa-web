@@ -3,11 +3,24 @@
  * 任务内协作（§6.4.1 / §6.4.6①）
  * 评论区（富文本/@/表情/楼中楼线程）；@ 我的聚合入口；内/外部评论区分
  */
-import { NCard, NGrid, NGi, NTag, NButton, NSpace, NEmpty, NText, NList, NListItem, useMessage, NBadge } from 'naive-ui';
 
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { fetchTaskPage, fetchComments, addComment, likeComment, fetchUsers } from '@/service/api/collab-task';
+import {
+  NBadge,
+  NButton,
+  NCard,
+  NEmpty,
+  NGi,
+  NGrid,
+  NList,
+  NListItem,
+  NSpace,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
+import { addComment, fetchComments, fetchTaskPage, fetchUsers, likeComment } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
 import type { Task, TaskComment, UserInfo } from '@/types/api/collab-task';
 import CommentList from '@/views/collab-task/components/CommentList.vue';
@@ -58,14 +71,20 @@ const mentionCount = computed(() =>
     <NGi>
       <NCard title="选择任务" size="small" style="height: 100%">
         <NList v-if="tasks.length" style="max-height: 560px; overflow-y: auto">
-          <NListItem v-for="t in tasks.slice(0, 30)" :key="t.id" style="cursor: pointer" :class="{ selected: t.id === selectedId }" @click="selectTask(t.id)">
+          <NListItem
+            v-for="t in tasks.slice(0, 30)"
+            :key="t.id"
+            style="cursor: pointer"
+            :class="{ selected: t.id === selectedId }"
+            @click="selectTask(t.id)"
+          >
             <div style="display: flex; align-items: center; gap: 6px; font-size: 13px">
               <NTag size="tiny" :bordered="false" :color="{ color: '#f0f0f0' }">{{ t.code }}</NTag>
               <NText depth="2" ellipsis style="max-width: 160px">{{ t.title }}</NText>
             </div>
           </NListItem>
         </NList>
-        <NEmpty v-else description="暂无任务" :size="'small'" />
+        <NEmpty v-else description="暂无任务" size="small" />
       </NCard>
     </NGi>
 
@@ -76,9 +95,13 @@ const mentionCount = computed(() =>
           <NSpace align="center">
             <span>任务内协作</span>
             <NBadge :value="mentionCount" :max="99" :show-zero="false">
-              <NButton size="tiny" secondary @click="message.info('@我的聚合：所有含 @张伟 的评论（演示）')">@我的</NButton>
+              <NButton size="tiny" secondary @click="message.info('@我的聚合：所有含 @张伟 的评论（演示）')">
+                @我的
+              </NButton>
             </NBadge>
-            <NTag size="tiny" :bordered="false" :color="{ color: '#f0f0f0' }">支持 楼中楼线程 / @精准提及 / 内外部评论区分</NTag>
+            <NTag size="tiny" :bordered="false" :color="{ color: '#f0f0f0' }">
+              支持 楼中楼线程 / @精准提及 / 内外部评论区分
+            </NTag>
           </NSpace>
         </template>
         <NEmpty v-if="!selectedId" description="请在左侧选择任务" />

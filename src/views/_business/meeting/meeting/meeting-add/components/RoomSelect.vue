@@ -4,7 +4,6 @@
  */
 import { computed } from 'vue';
 import { NSelect } from 'naive-ui';
-
 import type { MeetingRoom } from '../../types';
 
 const props = defineProps<{
@@ -31,6 +30,6 @@ const options = computed(() =>
     :value="modelValue"
     :options="options"
     :placeholder="placeholder || '请选择会议室'"
-    @update:value="(val) => emit('update:modelValue', val)"
+    @update:value="val => emit('update:modelValue', val)"
   />
 </template>

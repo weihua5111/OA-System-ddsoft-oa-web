@@ -14,17 +14,30 @@
  * />
  * ```
  */
-import { ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
-import { NButton, NButtonGroup, NSlider, NSpace, NTooltip, NSpin, NEmpty, NInputNumber, useMessage } from 'naive-ui';
-
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { NButton, NButtonGroup, NEmpty, NInputNumber, NSlider, NSpace, NSpin, NTooltip, useMessage } from 'naive-ui';
 import * as pdfjsLib from 'pdfjs-dist';
 import { Icon } from '@iconify/vue';
 
+const props = withDefaults(defineProps<Props>(), {
+  url: '',
+  title: '',
+  initialScale: 1.0,
+  showDownload: true,
+  showPageInput: true,
+  showFullscreen: true,
+  showZoom: true
+});
+
+const emit = defineEmits<{
+  (e: 'load', pageCount: number): void;
+  (e: 'error', error: Error): void;
+  (e: 'pageChange', currentPage: number): void;
+  (e: 'download'): void;
+}>();
+
 // 设置 PDF.js worker
-pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-  'pdfjs-dist/build/pdf.worker.min.mjs',
-  import.meta.url
-).toString();
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
 
 defineOptions({ name: 'OfficePdfPreview' });
 
@@ -48,23 +61,6 @@ interface Props {
   /** 是否显示缩放控制 */
   showZoom?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  url: '',
-  title: '',
-  initialScale: 1.0,
-  showDownload: true,
-  showPageInput: true,
-  showFullscreen: true,
-  showZoom: true
-});
-
-const emit = defineEmits<{
-  (e: 'load', pageCount: number): void;
-  (e: 'error', error: Error): void;
-  (e: 'pageChange', currentPage: number): void;
-  (e: 'download'): void;
-}>();
 
 const message = useMessage();
 
@@ -173,7 +169,7 @@ async function renderPage(pageNum: number) {
 
     const renderContext = {
       canvasContext: context,
-      viewport: viewport
+      viewport
     };
 
     await page.render(renderContext).promise;
@@ -292,18 +288,27 @@ watch(scale, () => {
 });
 
 // 监听 URL 变化
-watch(() => props.url, () => {
-  loadPdf();
-});
+watch(
+  () => props.url,
+  () => {
+    loadPdf();
+  }
+);
 
 // 监听数据变化
-watch(() => props.data, () => {
-  loadPdf();
-});
+watch(
+  () => props.data,
+  () => {
+    loadPdf();
+  }
+);
 
-watch(() => props.blob, () => {
-  loadPdf();
-});
+watch(
+  () => props.blob,
+  () => {
+    loadPdf();
+  }
+);
 
 // 组件挂载
 onMounted(() => {
@@ -342,11 +347,7 @@ defineExpose({
         <NButtonGroup v-if="pageCount > 0" size="small">
           <NTooltip :delay="300">
             <template #trigger>
-              <NButton
-                :disabled="!hasPrevPage"
-                quaternary
-                @click="prevPage"
-               :aria-label="$t('common.ariaLabel.back')">
+              <NButton :disabled="!hasPrevPage" quaternary :aria-label="$t('common.ariaLabel.back')" @click="prevPage">
                 <template #icon>
                   <Icon icon="material-symbols:chevron-left" aria-hidden="true" />
                 </template>
@@ -363,7 +364,7 @@ defineExpose({
               :min="1"
               :max="pageCount"
               :show-button="false"
-              style="width: 50px; text-align: center;"
+              style="width: 50px; text-align: center"
               @change="goToPage"
             />
             <span v-else>{{ currentPage }}</span>
@@ -373,11 +374,7 @@ defineExpose({
 
           <NTooltip :delay="300">
             <template #trigger>
-              <NButton
-                :disabled="!hasNextPage"
-                quaternary
-                @click="nextPage"
-               :aria-label="$t('common.ariaLabel.next')">
+              <NButton :disabled="!hasNextPage" quaternary :aria-label="$t('common.ariaLabel.next')" @click="nextPage">
                 <template #icon>
                   <Icon icon="material-symbols:chevron-right" aria-hidden="true" />
                 </template>
@@ -442,7 +439,7 @@ defineExpose({
         <NSpace :size="8">
           <NTooltip v-if="showDownload" :delay="300">
             <template #trigger>
-              <NButton size="small" quaternary @click="downloadPdf" :aria-label="$t('common.ariaLabel.download')">
+              <NButton size="small" quaternary :aria-label="$t('common.ariaLabel.download')" @click="downloadPdf">
                 <template #icon>
                   <Icon icon="material-symbols:download" aria-hidden="true" />
                 </template>
@@ -453,7 +450,7 @@ defineExpose({
 
           <NTooltip v-if="showFullscreen" :delay="300">
             <template #trigger>
-              <NButton size="small" quaternary @click="openFullscreen" :aria-label="$t('common.ariaLabel.fullscreen')">
+              <NButton size="small" quaternary :aria-label="$t('common.ariaLabel.fullscreen')" @click="openFullscreen">
                 <template #icon>
                   <Icon icon="material-symbols:fullscreen" aria-hidden="true" />
                 </template>
@@ -479,16 +476,12 @@ defineExpose({
         </div>
 
         <!-- 空状态 -->
-        <NEmpty
-          v-if="!loading && !url && !data && !blob"
-          description="暂无 PDF 文件"
-          style="margin-top: 100px;"
-        />
+        <NEmpty v-if="!loading && !url && !data && !blob" description="暂无 PDF 文件" style="margin-top: 100px" />
 
         <NEmpty
           v-if="!loading && pageCount === 0 && (url || data || blob)"
           description="PDF 文件加载失败"
-          style="margin-top: 100px;"
+          style="margin-top: 100px"
         >
           <template #extra>
             <NButton size="small" @click="loadPdf">重新加载</NButton>

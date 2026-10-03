@@ -4,11 +4,34 @@
  * @author chenweihua
  * 功能：复杂树形配置结构，用于配置表格组合关系
  */
-import { ref, computed, watch, h } from 'vue';
-import { NModal, NCard, NTree, NButton, NIcon, NSpace, NText, NTag, NSwitch, NInput, NGrid, NGi, NDivider, NAlert, NEmpty, NPopconfirm, NInputNumber, NSelect, NTabs, NTabPane, NCollapse, NCollapseItem, NDataTable, useMessage } from 'naive-ui';
-import type { TreeOption, DataTableColumns } from 'naive-ui';
-
-
+import { computed, h, ref, watch } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NCollapse,
+  NCollapseItem,
+  NDataTable,
+  NDivider,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  NText,
+  NTree,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, TreeOption } from 'naive-ui';
 
 interface Props {
   visible: boolean;
@@ -255,11 +278,16 @@ function convertToTreeOption(node: TableTreeNode): TreeOption {
 
   const option: TreeOption = {
     key: node.id,
-    label: () => h('div', { class: 'tree-node-label' }, [
-      h(NIcon, { class: iconMap[node.nodeType] || 'i-ant-design-file-outlined' }),
-      h('span', {}, node.name),
-      h(NTag, { size: 'tiny', type: getNodeTypeTag(node.nodeType), style: 'margin-left: 8px' }, { default: () => getNodeTypeLabel(node.nodeType) })
-    ]),
+    label: () =>
+      h('div', { class: 'tree-node-label' }, [
+        h(NIcon, { class: iconMap[node.nodeType] || 'i-ant-design-file-outlined' }),
+        h('span', {}, node.name),
+        h(
+          NTag,
+          { size: 'tiny', type: getNodeTypeTag(node.nodeType), style: 'margin-left: 8px' },
+          { default: () => getNodeTypeLabel(node.nodeType) }
+        )
+      ]),
     nodeType: node.nodeType,
     data: node
   };
@@ -351,16 +379,18 @@ function addColumnNode() {
     fieldName: `column_${Date.now()}`,
     nodeType: 'column',
     parentId: parentId || '',
-    columnConfigs: [{
-      id: `col_${Date.now()}`,
-      label: '新建列',
-      fieldName: `column_${Date.now()}`,
-      columnType: 'text',
-      width: 120,
-      sortable: true,
-      filterable: false,
-      align: 'left'
-    }],
+    columnConfigs: [
+      {
+        id: `col_${Date.now()}`,
+        label: '新建列',
+        fieldName: `column_${Date.now()}`,
+        columnType: 'text',
+        width: 120,
+        sortable: true,
+        filterable: false,
+        align: 'left'
+      }
+    ],
     enabled: true,
     order: parentNode?.columnConfigs?.length || 1
   };
@@ -526,9 +556,15 @@ const statistics = computed(() => {
   function countNodes(nodes: TableTreeNode[]) {
     for (const node of nodes) {
       switch (node.nodeType) {
-        case 'datasource': datasourceCount++; break;
-        case 'table': tableCount++; break;
-        case 'column': columnCount++; break;
+        case 'datasource':
+          datasourceCount++;
+          break;
+        case 'table':
+          tableCount++;
+          break;
+        case 'column':
+          columnCount++;
+          break;
       }
       if (node.children) {
         countNodes(node.children);
@@ -570,105 +606,112 @@ function handleClose() {
 }
 
 // 监听visible变化
-watch(() => props.visible, (val) => {
-  if (val) {
-    // 加载数据
-    if (props.configData) {
-      tableTreeData.value = JSON.parse(JSON.stringify(props.configData.tableTree));
-      relationList.value = JSON.parse(JSON.stringify(props.configData.tableRelations));
-      mappingList.value = JSON.parse(JSON.stringify(props.configData.columnMappings));
-    } else {
-      // 默认数据
-      tableTreeData.value = [
-        {
-          id: 'ds_1',
-          name: '主数据库',
-          code: 'main_database',
-          nodeType: 'datasource',
-          datasourceId: 'ds_main',
-          datasourceName: '主数据库',
-          enabled: true,
-          order: 1,
-          children: [
-            {
-              id: 'table_1',
-              name: '客户信息表',
-              code: 'customer_table',
-              nodeType: 'table',
-              tableConfig: {
-                tableName: 'customer',
-                isMain: true,
-                pagination: true,
-                pageSize: 20,
-                sortable: true,
-                filterable: true
-              },
-              enabled: true,
-              order: 1,
-              children: [
-                {
-                  id: 'col_1',
-                  name: '客户ID',
-                  fieldName: 'customer_id',
-                  nodeType: 'column',
-                  columnConfigs: [{
-                    id: 'col_1',
-                    label: '客户ID',
-                    fieldName: 'customer_id',
-                    columnType: 'text',
-                    width: 100,
-                    sortable: true,
-                    fixed: 'left'
-                  }],
-                  enabled: true,
-                  order: 1
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      // 加载数据
+      if (props.configData) {
+        tableTreeData.value = JSON.parse(JSON.stringify(props.configData.tableTree));
+        relationList.value = JSON.parse(JSON.stringify(props.configData.tableRelations));
+        mappingList.value = JSON.parse(JSON.stringify(props.configData.columnMappings));
+      } else {
+        // 默认数据
+        tableTreeData.value = [
+          {
+            id: 'ds_1',
+            name: '主数据库',
+            code: 'main_database',
+            nodeType: 'datasource',
+            datasourceId: 'ds_main',
+            datasourceName: '主数据库',
+            enabled: true,
+            order: 1,
+            children: [
+              {
+                id: 'table_1',
+                name: '客户信息表',
+                code: 'customer_table',
+                nodeType: 'table',
+                tableConfig: {
+                  tableName: 'customer',
+                  isMain: true,
+                  pagination: true,
+                  pageSize: 20,
+                  sortable: true,
+                  filterable: true
                 },
-                {
-                  id: 'col_2',
-                  name: '客户名称',
-                  fieldName: 'customer_name',
-                  nodeType: 'column',
-                  columnConfigs: [{
+                enabled: true,
+                order: 1,
+                children: [
+                  {
+                    id: 'col_1',
+                    name: '客户ID',
+                    fieldName: 'customer_id',
+                    nodeType: 'column',
+                    columnConfigs: [
+                      {
+                        id: 'col_1',
+                        label: '客户ID',
+                        fieldName: 'customer_id',
+                        columnType: 'text',
+                        width: 100,
+                        sortable: true,
+                        fixed: 'left'
+                      }
+                    ],
+                    enabled: true,
+                    order: 1
+                  },
+                  {
                     id: 'col_2',
-                    label: '客户名称',
+                    name: '客户名称',
                     fieldName: 'customer_name',
-                    columnType: 'text',
-                    width: 150,
-                    sortable: true
-                  }],
-                  enabled: true,
-                  order: 2
-                }
-              ]
-            },
-            {
-              id: 'table_2',
-              name: '订单信息表',
-              code: 'order_table',
-              nodeType: 'table',
-              tableConfig: {
-                tableName: 'orders',
-                isMain: false,
-                pagination: true,
-                pageSize: 20,
-                sortable: true,
-                filterable: true
+                    nodeType: 'column',
+                    columnConfigs: [
+                      {
+                        id: 'col_2',
+                        label: '客户名称',
+                        fieldName: 'customer_name',
+                        columnType: 'text',
+                        width: 150,
+                        sortable: true
+                      }
+                    ],
+                    enabled: true,
+                    order: 2
+                  }
+                ]
               },
-              enabled: true,
-              order: 2,
-              children: []
-            }
-          ]
-        }
-      ];
-      relationList.value = [];
-      mappingList.value = [];
-    }
+              {
+                id: 'table_2',
+                name: '订单信息表',
+                code: 'order_table',
+                nodeType: 'table',
+                tableConfig: {
+                  tableName: 'orders',
+                  isMain: false,
+                  pagination: true,
+                  pageSize: 20,
+                  sortable: true,
+                  filterable: true
+                },
+                enabled: true,
+                order: 2,
+                children: []
+              }
+            ]
+          }
+        ];
+        relationList.value = [];
+        mappingList.value = [];
+      }
 
-    // 默认展开
-    expandedKeys.value = tableTreeData.value.map(n => n.id);
+      // 默认展开
+      expandedKeys.value = tableTreeData.value.map(n => n.id);
+    }
   }
-});
+);
 </script>
 
 <template>
@@ -679,7 +722,7 @@ watch(() => props.visible, (val) => {
     :style="{ width: '1100px', maxHeight: '90vh' }"
     :bordered="false"
     :segmented="{ content: true, footer: true }"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="val => emit('update:visible', val)"
   >
     <template #header-extra>
       <NTag type="success">表格建模</NTag>
@@ -695,22 +738,28 @@ watch(() => props.visible, (val) => {
               <template #header-extra>
                 <NSpace :size="4">
                   <NButton size="tiny" type="primary" @click="addDatasourceNode">
-                    <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
+                    <template #icon>
+                      <NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon>
+                    </template>
                     数据源
                   </NButton>
-                  <NButton size="tiny" @click="addTableNode" :disabled="selectedKeys.length === 0">
-                    <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-table-outlined" /></NIcon></template>
+                  <NButton size="tiny" :disabled="selectedKeys.length === 0" @click="addTableNode">
+                    <template #icon>
+                      <NIcon aria-hidden="true"><i class="i-ant-design-table-outlined" /></NIcon>
+                    </template>
                     表格
                   </NButton>
-                  <NButton size="tiny" @click="addColumnNode" :disabled="selectedKeys.length === 0">
-                    <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-appstore-outlined" /></NIcon></template>
+                  <NButton size="tiny" :disabled="selectedKeys.length === 0" @click="addColumnNode">
+                    <template #icon>
+                      <NIcon aria-hidden="true"><i class="i-ant-design-appstore-outlined" /></NIcon>
+                    </template>
                     列
                   </NButton>
                 </NSpace>
               </template>
 
               <NSpace vertical :size="8" style="width: 100%">
-                <NAlert type="info" :show-icon="false" v-if="tableTreeData.length === 0">
+                <NAlert v-if="tableTreeData.length === 0" type="info" :show-icon="false">
                   <template #header>提示</template>
                   <NText depth="3">点击"数据源"按钮创建表格数据源节点</NText>
                 </NAlert>
@@ -788,19 +837,11 @@ watch(() => props.visible, (val) => {
                   <NGrid :cols="2" :x-gap="12" :y-gap="12">
                     <NGi>
                       <NText depth="3">表格名称</NText>
-                      <NInput
-                        v-model:value="selectedNode.name"
-                        placeholder="请输入表格名称"
-                        style="margin-top: 4px"
-                      />
+                      <NInput v-model:value="selectedNode.name" placeholder="请输入表格名称" style="margin-top: 4px" />
                     </NGi>
                     <NGi>
                       <NText depth="3">表格标识</NText>
-                      <NInput
-                        v-model:value="selectedNode.code"
-                        placeholder="请输入表格标识"
-                        style="margin-top: 4px"
-                      />
+                      <NInput v-model:value="selectedNode.code" placeholder="请输入表格标识" style="margin-top: 4px" />
                     </NGi>
                     <NGi>
                       <NText depth="3">数据库表名</NText>
@@ -835,11 +876,7 @@ watch(() => props.visible, (val) => {
                   <NGrid :cols="2" :x-gap="12" :y-gap="12">
                     <NGi>
                       <NText depth="3">列名称</NText>
-                      <NInput
-                        v-model:value="selectedNode.name"
-                        placeholder="请输入列名称"
-                        style="margin-top: 4px"
-                      />
+                      <NInput v-model:value="selectedNode.name" placeholder="请输入列名称" style="margin-top: 4px" />
                     </NGi>
                     <NGi>
                       <NText depth="3">列字段</NText>
@@ -943,13 +980,9 @@ watch(() => props.visible, (val) => {
                       <div class="preview-node table">
                         <NIcon aria-hidden="true"><i class="i-ant-design-table-outlined" /></NIcon>
                         {{ table.name }}
-                        <NTag size="tiny" v-if="table.tableConfig?.isMain" style="margin-left: 4px">主表</NTag>
+                        <NTag v-if="table.tableConfig?.isMain" size="tiny" style="margin-left: 4px">主表</NTag>
                       </div>
-                      <div
-                        v-for="column in table.children || []"
-                        :key="column.id"
-                        class="preview-node column"
-                      >
+                      <div v-for="column in table.children || []" :key="column.id" class="preview-node column">
                         <NIcon aria-hidden="true"><i class="i-ant-design-appstore-outlined" /></NIcon>
                         {{ column.name }}
                       </div>
@@ -967,13 +1000,15 @@ watch(() => props.visible, (val) => {
         <NCard size="small">
           <template #header-extra>
             <NButton type="primary" size="small" @click="addRelation">
-              <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
+              <template #icon>
+                <NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon>
+              </template>
               添加关系
             </NButton>
           </template>
 
           <NSpace vertical :size="12" style="width: 100%">
-            <NAlert type="info" :show-icon="false" v-if="relationList.length === 0">
+            <NAlert v-if="relationList.length === 0" type="info" :show-icon="false">
               <template #header>表格关系说明</template>
               <NText depth="3">配置多个表格之间的关联关系，支持连接查询、引用查询和聚合查询</NText>
             </NAlert>
@@ -987,8 +1022,23 @@ watch(() => props.visible, (val) => {
               >
                 <template #header-extra>
                   <NSpace :size="8">
-                    <NTag size="small" :type="relation.relationType === 'join' ? 'success' : relation.relationType === 'reference' ? 'info' : 'warning'">
-                      {{ relation.relationType === 'join' ? '连接' : relation.relationType === 'reference' ? '引用' : '聚合' }}
+                    <NTag
+                      size="small"
+                      :type="
+                        relation.relationType === 'join'
+                          ? 'success'
+                          : relation.relationType === 'reference'
+                            ? 'info'
+                            : 'warning'
+                      "
+                    >
+                      {{
+                        relation.relationType === 'join'
+                          ? '连接'
+                          : relation.relationType === 'reference'
+                            ? '引用'
+                            : '聚合'
+                      }}
                     </NTag>
                     <NPopconfirm @positive-click="deleteRelation(relation.id)">
                       <template #trigger>
@@ -1037,9 +1087,17 @@ watch(() => props.visible, (val) => {
                   <NGi v-if="relation.relationType === 'join'">
                     <NText depth="3">连接条件</NText>
                     <NSpace style="margin-top: 4px">
-                      <NInput v-model:value="relation.joinCondition!.sourceField" placeholder="源字段" style="width: 120px" />
+                      <NInput
+                        v-model:value="relation.joinCondition!.sourceField"
+                        placeholder="源字段"
+                        style="width: 120px"
+                      />
                       <NText>=</NText>
-                      <NInput v-model:value="relation.joinCondition!.targetField" placeholder="目标字段" style="width: 120px" />
+                      <NInput
+                        v-model:value="relation.joinCondition!.targetField"
+                        placeholder="目标字段"
+                        style="width: 120px"
+                      />
                     </NSpace>
                   </NGi>
                 </NGrid>
@@ -1074,7 +1132,7 @@ watch(() => props.visible, (val) => {
                 { title: '映射ID', key: 'id', width: 180 },
                 { title: '源表格', key: 'sourceTableId', width: 150 },
                 { title: '目标表格', key: 'targetTableId', width: 150 },
-                { title: '映射数量', key: 'columnMappings', width: 100, render: (row) => row.columnMappings?.length || 0 }
+                { title: '映射数量', key: 'columnMappings', width: 100, render: row => row.columnMappings?.length || 0 }
               ]"
               :data="mappingList"
               :pagination="false"
@@ -1137,7 +1195,11 @@ watch(() => props.visible, (val) => {
       <NSpace vertical :size="16">
         <NGi>
           <NText depth="3">关系类型</NText>
-          <NSelect v-model:value="currentRelation.relationType" :options="relationTypeOptions" style="margin-top: 4px" />
+          <NSelect
+            v-model:value="currentRelation.relationType"
+            :options="relationTypeOptions"
+            style="margin-top: 4px"
+          />
         </NGi>
         <NGi>
           <NText depth="3">源表格ID</NText>
@@ -1145,11 +1207,19 @@ watch(() => props.visible, (val) => {
         </NGi>
         <NGi>
           <NText depth="3">目标表格ID</NText>
-          <NInput v-model:value="currentRelation.targetTableId" placeholder="请输入目标表格ID" style="margin-top: 4px" />
+          <NInput
+            v-model:value="currentRelation.targetTableId"
+            placeholder="请输入目标表格ID"
+            style="margin-top: 4px"
+          />
         </NGi>
         <NGi v-if="currentRelation.relationType === 'join'">
           <NText depth="3">连接类型</NText>
-          <NSelect v-model:value="currentRelation.joinCondition!.joinType" :options="joinTypeOptions" style="margin-top: 4px" />
+          <NSelect
+            v-model:value="currentRelation.joinCondition!.joinType"
+            :options="joinTypeOptions"
+            style="margin-top: 4px"
+          />
         </NGi>
       </NSpace>
 
@@ -1164,9 +1234,7 @@ watch(() => props.visible, (val) => {
     <template #footer>
       <NSpace justify="end">
         <NButton @click="handleClose">取消</NButton>
-        <NButton type="primary" :loading="loading" @click="handleConfirm">
-          保存配置
-        </NButton>
+        <NButton type="primary" :loading="loading" @click="handleConfirm">保存配置</NButton>
       </NSpace>
     </template>
   </NModal>

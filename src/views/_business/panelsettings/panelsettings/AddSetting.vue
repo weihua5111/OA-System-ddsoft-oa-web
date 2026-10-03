@@ -3,19 +3,26 @@
  * 新增/编辑面板设置弹窗
  * j前端参考: 旧tr/src/views/panelSettings/addSetting.vue
  */
-import { ref, reactive, watch, computed } from 'vue';
-import { NModal, NCard, NForm, NFormItem, NInput, NSelect, NSwitch, NSpace, NButton, NIcon, NGrid, NGi, NInputNumber, NColorPicker, useMessage } from 'naive-ui';
-
+import { computed, reactive, ref, watch } from 'vue';
 import {
-  AddCircleOutline,
-  RemoveCircleOutline
-} from '@vicons/ionicons5';;;
-import {
-  saveSetting,
-  type PanelSetting,
-  PANEL_TYPE_OPTIONS,
-  type PanelType
-} from '@/service/api/panelSettings';
+  NButton,
+  NCard,
+  NColorPicker,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSelect,
+  NSpace,
+  NSwitch,
+  useMessage
+} from 'naive-ui';
+import { AddCircleOutline, RemoveCircleOutline } from '@vicons/ionicons5';
+import { PANEL_TYPE_OPTIONS, type PanelSetting, type PanelType, saveSetting } from '@/service/api/panelSettings';
 
 const props = defineProps<{
   show: boolean;
@@ -29,7 +36,7 @@ const emit = defineEmits<{
 
 const message = useMessage();
 const loading = ref(false);
-const isEdit = computed(() => !!props.record);
+const isEdit = computed(() => Boolean(props.record));
 
 const formData = reactive({
   name: '',
@@ -78,27 +85,30 @@ const dataPanelFormData = reactive({
   ]
 });
 
-watch(() => props.show, (val) => {
-  if (val) {
-    if (props.record) {
-      formData.name = props.record.name;
-      formData.type = props.record.type as PanelType;
-      formData.nameSwitch = props.record.nameSwitch === 1;
-      if (formData.type === 'dataPanel' && props.record.parameter) {
-        try {
-          const parsed = JSON.parse(props.record.parameter);
-          if (Array.isArray(parsed)) {
-            dataPanelFormData.trendList = parsed;
+watch(
+  () => props.show,
+  val => {
+    if (val) {
+      if (props.record) {
+        formData.name = props.record.name;
+        formData.type = props.record.type as PanelType;
+        formData.nameSwitch = props.record.nameSwitch === 1;
+        if (formData.type === 'dataPanel' && props.record.parameter) {
+          try {
+            const parsed = JSON.parse(props.record.parameter);
+            if (Array.isArray(parsed)) {
+              dataPanelFormData.trendList = parsed;
+            }
+          } catch (e) {
+            console.error('Parse parameter error:', e);
           }
-        } catch (e) {
-          console.error('Parse parameter error:', e);
         }
+      } else {
+        resetForm();
       }
-    } else {
-      resetForm();
     }
   }
-});
+);
 
 function resetForm() {
   formData.name = '';
@@ -144,7 +154,7 @@ async function handleSubmit() {
   loading.value = true;
   try {
     let parameter = {};
-    
+
     if (formData.type === 'dataPanel') {
       parameter = dataPanelFormData.trendList;
     } else if (formData.type === 'appPanel') {
@@ -214,22 +224,14 @@ function removeTrendItem(index: number) {
     <NGrid :cols="2" :x-gap="16" :y-gap="16">
       <NGi>
         <NFormItem label="面板类型">
-          <NSelect
-            v-model:value="formData.type"
-            :options="PANEL_TYPE_OPTIONS"
-            placeholder="请选择类型"
-          />
+          <NSelect v-model:value="formData.type" :options="PANEL_TYPE_OPTIONS" placeholder="请选择类型" />
         </NFormItem>
       </NGi>
       <NGi>
         <NFormItem label="面板名称">
           <NSpace vertical>
             <NSwitch v-model:value="formData.nameSwitch" />
-            <NInput
-              v-model:value="formData.name"
-              placeholder="输入面板名称"
-              :disabled="!formData.nameSwitch"
-            />
+            <NInput v-model:value="formData.name" placeholder="输入面板名称" :disabled="!formData.nameSwitch" />
           </NSpace>
         </NFormItem>
       </NGi>

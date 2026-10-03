@@ -2,8 +2,10 @@
  * FormTip 组件单元测试
  * @description 表单提示组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import FormTip from '@/components/custom/form-tip.vue';
 
 vi.mock('@/components/custom/svg-icon.vue', () => ({
   default: {
@@ -12,8 +14,6 @@ vi.mock('@/components/custom/svg-icon.vue', () => ({
     template: '<span class="svg-icon" :class="icon"></span>'
   }
 }));
-
-import FormTip from '@/components/custom/form-tip.vue';
 
 describe('FormTip 组件测试', () => {
   let wrapper: VueWrapper<any>;

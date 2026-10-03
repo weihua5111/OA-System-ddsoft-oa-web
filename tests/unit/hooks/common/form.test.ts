@@ -1,15 +1,15 @@
 /**
  * useFormRules & useNaiveForm Hooks 单元测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ref } from 'vue';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useFormRules, useNaiveForm } from '@/hooks/common/form';
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
 }));
-
-import { useFormRules, useNaiveForm } from '@/hooks/common/form';
 
 describe('useFormRules Hook 测试', () => {
   beforeEach(() => {

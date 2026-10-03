@@ -2,10 +2,12 @@
  * ProcessTimeline 组件完整单元测试
  * @description 流程时间线组件完整测试，显示流程处理历史
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { nextTick, h } from 'vue';
+import { h, nextTick } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TimelineItem, TimelineItemType, TimelineStatus } from '@/service/api/workflow/types';
+import ProcessTimeline from '@/components/workflow/ProcessTimeline.vue';
 
 // Mock @iconify/vue
 vi.mock('@iconify/vue', () => ({
@@ -22,8 +24,6 @@ vi.mock('@iconify/vue', () => ({
 vi.mock('@/service/api/workflow', () => ({
   fetchProcessTimeline: vi.fn(() => Promise.resolve([]))
 }));
-
-import ProcessTimeline from '@/components/workflow/ProcessTimeline.vue';
 
 describe('ProcessTimeline 组件完整测试', () => {
   let wrapper: VueWrapper<any>;

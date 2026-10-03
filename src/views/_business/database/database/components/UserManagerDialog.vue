@@ -6,13 +6,34 @@
  * - 修改密码
  * - 权限管理
  */
-import { ref, reactive, watch, h } from 'vue';
-import { NModal, NSpace, NButton, NInput, NDataTable, NPopconfirm, NTabs, NTabPane, useMessage, NTag, NEmpty, NSpin, NForm, NFormItem, NCard, NSelect, NCheckbox, NCheckboxGroup } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
+import { h, reactive, ref, watch } from 'vue';
 import {
-  fetchUserList, fetchCreateUser, fetchDropUser, fetchAlterUserPassword, fetchGrantPrivileges
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NDataTable,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import {
+  fetchAlterUserPassword,
+  fetchCreateUser,
+  fetchDropUser,
+  fetchGrantPrivileges,
+  fetchUserList
 } from '@/service/api/database';
 import type { DatabaseUser } from '@/service/api/database';
 
@@ -64,21 +85,42 @@ const userColumns: DataTableColumns<DatabaseUser> = [
   { title: '用户名', key: 'username' },
   { title: '主机', key: 'host' },
   {
-    title: '权限', key: 'privileges', width: 240, ellipsis: { tooltip: true },
-    render: (r) => h(NSpace, { size: 4 }, {
-      default: () => (r.privileges || []).slice(0, 5).map((p: string) =>
-        h(NTag, { size: 'tiny', type: 'info', bordered: false }, () => p)
-      ).concat((r.privileges || []).length > 5 ? [h('span', { class: 'text-12px' }, `+${r.privileges.length - 5}`)] : [])
-    })
+    title: '权限',
+    key: 'privileges',
+    width: 240,
+    ellipsis: { tooltip: true },
+    render: r =>
+      h(
+        NSpace,
+        { size: 4 },
+        {
+          default: () =>
+            (r.privileges || [])
+              .slice(0, 5)
+              .map((p: string) => h(NTag, { size: 'tiny', type: 'info', bordered: false }, () => p))
+              .concat(
+                (r.privileges || []).length > 5
+                  ? [h('span', { class: 'text-12px' }, `+${r.privileges.length - 5}`)]
+                  : []
+              )
+        }
+      )
   },
   {
-    title: '操作', key: 'op', width: 100,
-    render: (r) => h(NPopconfirm, {
-      onPositiveClick: () => handleDelete(r)
-    }, {
-      trigger: () => h(NButton, { size: 'tiny', type: 'error' }, () => '删除'),
-      default: () => `确定删除用户 ${r.username}@${r.host}？`
-    })
+    title: '操作',
+    key: 'op',
+    width: 100,
+    render: r =>
+      h(
+        NPopconfirm,
+        {
+          onPositiveClick: () => handleDelete(r)
+        },
+        {
+          trigger: () => h(NButton, { size: 'tiny', type: 'error' }, () => '删除'),
+          default: () => `确定删除用户 ${r.username}@${r.host}？`
+        }
+      )
   }
 ];
 
@@ -157,9 +199,12 @@ async function handleGrant() {
   }
 }
 
-watch(() => props.visible, (v) => {
-  if (v) loadUsers();
-});
+watch(
+  () => props.visible,
+  v => {
+    if (v) loadUsers();
+  }
+);
 </script>
 
 <template>
@@ -174,20 +219,16 @@ watch(() => props.visible, (v) => {
       <NTabPane name="users" tab="用户列表">
         <NSpace vertical>
           <NSpace>
-            <NButton @click="loadUsers" type="primary">
-              <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-refresh" /></n-icon></template>
+            <NButton type="primary" @click="loadUsers">
+              <template #icon>
+                <NIcon aria-hidden="true"><i class="i-material-symbols-refresh" /></NIcon>
+              </template>
               刷新
             </NButton>
             <NTag :bordered="false" type="info">共 {{ userList.length }} 个用户</NTag>
           </NSpace>
           <NSpin :show="loading">
-            <NDataTable
-              :columns="userColumns"
-              :data="userList"
-              :bordered="true"
-              size="small"
-              :max-height="450"
-            />
+            <NDataTable :columns="userColumns" :data="userList" :bordered="true" size="small" :max-height="450" />
             <NEmpty v-if="!loading && !userList.length" description="暂无用户" />
           </NSpin>
         </NSpace>
@@ -207,7 +248,9 @@ watch(() => props.visible, (v) => {
             </NFormItem>
             <NFormItem>
               <NButton type="primary" @click="handleCreateUser">
-                <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-person-add" /></n-icon></template>
+                <template #icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols-person-add" /></NIcon>
+                </template>
                 创建用户
               </NButton>
             </NFormItem>
@@ -229,7 +272,9 @@ watch(() => props.visible, (v) => {
             </NFormItem>
             <NFormItem>
               <NButton type="primary" @click="handleChangePassword">
-                <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-key" /></n-icon></template>
+                <template #icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols-key" /></NIcon>
+                </template>
                 修改密码
               </NButton>
             </NFormItem>
@@ -263,7 +308,9 @@ watch(() => props.visible, (v) => {
             </NFormItem>
             <NFormItem>
               <NButton type="primary" @click="handleGrant">
-                <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-verified-user" /></n-icon></template>
+                <template #icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols-verified-user" /></NIcon>
+                </template>
                 授权
               </NButton>
             </NFormItem>
@@ -275,5 +322,7 @@ watch(() => props.visible, (v) => {
 </template>
 
 <style scoped>
-.text-12px { font-size: 12px; }
+.text-12px {
+  font-size: 12px;
+}
 </style>

@@ -64,13 +64,7 @@ function anyHorizHit(y: number, x0: number, x1: number, obstacles: readonly Rout
 }
 
 /** 竖直中线避障：左右试探。 */
-function nudgeMidX(
-  midX: number,
-  y0: number,
-  y1: number,
-  obstacles: readonly RouteObstacle[],
-  prefer: number
-): number {
+function nudgeMidX(midX: number, y0: number, y1: number, obstacles: readonly RouteObstacle[], prefer: number): number {
   if (!obstacles.length || !anyVertHit(midX, y0, y1, obstacles)) return midX;
   for (let step = 1; step <= 12; step += 1) {
     const d = step * STUB;
@@ -83,13 +77,7 @@ function nudgeMidX(
 }
 
 /** 水平中线避障：上下试探。 */
-function nudgeMidY(
-  midY: number,
-  x0: number,
-  x1: number,
-  obstacles: readonly RouteObstacle[],
-  prefer: number
-): number {
+function nudgeMidY(midY: number, x0: number, x1: number, obstacles: readonly RouteObstacle[], prefer: number): number {
   if (!obstacles.length || !anyHorizHit(midY, x0, x1, obstacles)) return midY;
   for (let step = 1; step <= 12; step += 1) {
     const d = step * STUB;
@@ -171,10 +159,8 @@ function elbowRoute(
   const a = { x: from.x + d1.x * STUB, y: from.y + d1.y * STUB };
   const b = { x: to.x + d2.x * STUB, y: to.y + d2.y * STUB };
 
-  const oppH =
-    (fromSide === 'right' && toSide === 'left') || (fromSide === 'left' && toSide === 'right');
-  const oppV =
-    (fromSide === 'bottom' && toSide === 'top') || (fromSide === 'top' && toSide === 'bottom');
+  const oppH = (fromSide === 'right' && toSide === 'left') || (fromSide === 'left' && toSide === 'right');
+  const oppV = (fromSide === 'bottom' && toSide === 'top') || (fromSide === 'top' && toSide === 'bottom');
 
   if (oppH) {
     // 对边过近：外绕一圈，避免自交
@@ -398,7 +384,7 @@ export function computeConnectorWorldRoute(
   const toId = node.to?.id;
   const fromNode = fromId ? byId.get(fromId) : undefined;
   const toNode = toId ? byId.get(toId) : undefined;
-  const attached = !!(fromId || toId);
+  const attached = Boolean(fromId || toId);
 
   if (!attached) {
     const off = getOffset?.(node.id);
@@ -453,8 +439,7 @@ export function computeConnectorWorldRoute(
   if (fromId) exclude.add(fromId);
   if (toId) exclude.add(toId);
   exclude.add(node.id);
-  const obstacles =
-    kind === 'elbow' ? collectElbowObstacles(byId, exclude, getOffset) : ([] as RouteObstacle[]);
+  const obstacles = kind === 'elbow' ? collectElbowObstacles(byId, exclude, getOffset) : ([] as RouteObstacle[]);
 
   return {
     kind,
@@ -545,10 +530,7 @@ function applyConnectorWorldBounds(
  * 删节点时一并带上挂在其上的连线 id（任一端命中即带）。
  * 一次扫描，避免删便签留下孤儿折线。20260923-chenweihua
  */
-export function expandDeleteWithConnectors(
-  ids: readonly string[],
-  nodes: readonly ComponentSchema[]
-): string[] {
+export function expandDeleteWithConnectors(ids: readonly string[], nodes: readonly ComponentSchema[]): string[] {
   if (ids.length === 0) return [];
   const removing = new Set(ids);
   for (let i = 0; i < nodes.length; i += 1) {

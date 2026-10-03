@@ -2,20 +2,18 @@
 /**
  * 流程全部列表面板组件
  * j前端参考: flowAllListPanel.vue
- * 
+ *
  * 功能说明：
  * 1. 流程全部列表展示
  * 2. Tab切换待办/已办/抄送
  * 3. 流程状态筛选
  */
-import { ref, onMounted } from 'vue';
-import { NCard, NTabs, NTabPane, NBadge, NDataTable, NTag, NButton, NIcon, NEmpty, NSpin, useMessage } from 'naive-ui';
+import { onMounted, ref } from 'vue';
+import { NBadge, NButton, NCard, NDataTable, NEmpty, NIcon, NSpin, NTabPane, NTabs, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
+import { fetchFlowCount, fetchFlowList } from '@/service/api/project';
+import type { FlowCount, FlowInstance, FlowListType } from '@/types/api/project';
 import PanelContainer from '../components/PanelContainer.vue';
-import { fetchFlowList, fetchFlowCount } from '@/service/api/project';
-import type { FlowInstance, FlowCount, FlowListType } from '@/types/api/project';
 
 const message = useMessage();
 
@@ -76,12 +74,12 @@ function handleTabChange(key: string) {
  */
 async function loadFlowList() {
   loading.value = true;
-  
+
   try {
     const params: Record<string, unknown> = {
       pageSize: 10
     };
-    
+
     if (activeTab.value === 'todo') {
       params.type = '1';
     } else if (activeTab.value === 'done') {
@@ -91,7 +89,7 @@ async function loadFlowList() {
     } else if (activeTab.value === 'start') {
       params.type = '3';
     }
-    
+
     const res = await fetchFlowList(params as any);
     if (res?.data) {
       tableData.value = res.data;
@@ -128,17 +126,9 @@ onMounted(() => {
 
 <template>
   <div class="flow-all-list-panel">
-    <NCard 
-      :bordered="false" 
-      :body-style="{ padding: '0' }" 
-      style="border-radius: 8px;"
-    >
+    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 8px">
       <div class="panel-header-custom">
-        <NTabs 
-          :value="activeTab" 
-          type="line"
-          @update:value="handleTabChange"
-        >
+        <NTabs :value="activeTab" type="line" @update:value="handleTabChange">
           <NTabPane name="todo">
             <template #tab>
               <NBadge :value="countData.daiban" :max="999">
@@ -176,7 +166,7 @@ onMounted(() => {
             :row-key="(row: FlowInstance) => row.taskId || row.taskid || ''"
             size="small"
           />
-          
+
           <NEmpty v-if="!loading && tableData.length === 0" description="暂无数据" />
         </div>
       </NSpin>

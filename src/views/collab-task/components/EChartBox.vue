@@ -4,7 +4,7 @@
  * 传入 option 即渲染；option 变化自动更新；跟随主题亮/暗切换。
  */
 import { watch } from 'vue';
-import { useEcharts, type ECOption } from '@/hooks/common/echarts';
+import { type ECOption, useEcharts } from '@/hooks/common/echarts';
 
 const props = defineProps<{ option: ECOption; height?: string }>();
 

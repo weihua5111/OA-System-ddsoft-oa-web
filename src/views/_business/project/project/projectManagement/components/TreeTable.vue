@@ -2,22 +2,19 @@
 /**
  * 树形表格组件
  * ProjectManagement 模块
- * 
+ *
  * 功能说明：
  * 1. 树形结构表格展示
  * 2. 支持懒加载
  * 3. 点击项目可跳转
  * 迁移自 旧tr/src/views/projectManagement/treeTable.vue
  */
-import { ref, onMounted, watch, h } from 'vue';
+import { h, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { NDataTable, NTag, NIcon, useMessage, NEmpty, NSpin } from 'naive-ui';
+import { NDataTable, NEmpty, NIcon, NSpin, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns, TreeTableRow } from 'naive-ui';
-
-
 import { getGanttTable } from '../api';
-import type { TableGanttRow } from '../types';
-import { getStatusText, type ProjectStatus } from '../types';
+import type { type ProjectStatus, TableGanttRow, getStatusText } from '../types';
 
 interface Props {
   /** 甘特图表格模型ID */
@@ -64,10 +61,14 @@ const columns: DataTableColumns<TableGanttRow> = [
     align: 'center',
     render(row) {
       const status = row.status as ProjectStatus | undefined;
-      return h(NTag, {
-        type: getStatusType(status),
-        size: 'small'
-      }, { default: () => getStatusText(status) });
+      return h(
+        NTag,
+        {
+          type: getStatusType(status),
+          size: 'small'
+        },
+        { default: () => getStatusText(status) }
+      );
     }
   },
   {
@@ -102,22 +103,30 @@ const columns: DataTableColumns<TableGanttRow> = [
     key: 'oaProject',
     render(row) {
       if (!row.oaProject || row.oaProject.length === 0) return '-';
-      return h('div', {
-        style: { display: 'flex', flexDirection: 'column', gap: '4px' }
-      }, row.oaProject.map((project, index) => 
-        h('span', {
-          key: index,
-          style: {
-            color: '#0088fe',
-            cursor: 'pointer',
-            textDecoration: 'underline'
-          },
-          onClick: (e: Event) => {
-            e.stopPropagation();
-            goToProject(project.id!);
-          }
-        }, project.name || project.title)
-      ));
+      return h(
+        'div',
+        {
+          style: { display: 'flex', flexDirection: 'column', gap: '4px' }
+        },
+        row.oaProject.map((project, index) =>
+          h(
+            'span',
+            {
+              key: index,
+              style: {
+                color: '#0088fe',
+                cursor: 'pointer',
+                textDecoration: 'underline'
+              },
+              onClick: (e: Event) => {
+                e.stopPropagation();
+                goToProject(project.id!);
+              }
+            },
+            project.name || project.title
+          )
+        )
+      );
     }
   }
 ];
@@ -145,7 +154,7 @@ function formatDate(dateStr: string): string {
 /** 加载表格数据 */
 async function loadTableData() {
   if (!props.id) return;
-  
+
   loading.value = true;
   try {
     const res = await getGanttTable({ modelId: props.id, option: '0' });
@@ -190,11 +199,15 @@ function handleExpand(expanded: boolean, row: TableGanttRow) {
 
 // ========== 监听 ==========
 
-watch(() => props.id, (newId) => {
-  if (newId) {
-    loadTableData();
-  }
-}, { immediate: true });
+watch(
+  () => props.id,
+  newId => {
+    if (newId) {
+      loadTableData();
+    }
+  },
+  { immediate: true }
+);
 
 // ========== 生命周期 ==========
 
@@ -209,7 +222,7 @@ onMounted(() => {
   <div class="tree-table">
     <NSpin :show="loading">
       <NEmpty v-if="!loading && tableData.length === 0" description="暂无数据" />
-      
+
       <NDataTable
         v-else
         v-model:expanded-row-keys="expandedKeys"
@@ -220,7 +233,7 @@ onMounted(() => {
         :pagination="false"
         row-expandable
         striped
-        @update:expanded-row-keys="(keys: string[]) => expandedKeys = keys"
+        @update:expanded-row-keys="(keys: string[]) => (expandedKeys = keys)"
       />
     </NSpin>
   </div>

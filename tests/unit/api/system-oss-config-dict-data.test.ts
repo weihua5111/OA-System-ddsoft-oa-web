@@ -2,12 +2,22 @@
  * OSS配置和字典数据 API 测试
  * @description 测试 system/oss-config.ts 和 system/dict-data.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
-import { fetchGetOssConfigList, fetchCreateOssConfig, fetchUpdateOssConfig, fetchBatchDeleteOssConfig, fetchUpdateOssConfigStatus } from '@/service/api/system/oss-config';
-import { fetchGetDictDataList, fetchCreateDictData, fetchUpdateDictData, fetchBatchDeleteDictData } from '@/service/api/system/dict-data';
+import {
+  fetchBatchDeleteOssConfig,
+  fetchCreateOssConfig,
+  fetchGetOssConfigList,
+  fetchUpdateOssConfig,
+  fetchUpdateOssConfigStatus
+} from '@/service/api/system/oss-config';
+import {
+  fetchBatchDeleteDictData,
+  fetchCreateDictData,
+  fetchGetDictDataList,
+  fetchUpdateDictData
+} from '@/service/api/system/dict-data';
 
 const BASE_URL = '/api';
 let mock: MockAdapter;
@@ -26,7 +36,12 @@ describe('OSS配置管理', () => {
 
   it('fetchCreateOssConfig - 创建OSS配置', async () => {
     mock.onPost(`${BASE_URL}/resource/oss/config`).reply(200, { id: 'new-id' });
-    const result = await fetchCreateOssConfig({ provider: 'aliyun', accessKey: 'key', secretKey: 'secret', bucket: 'my-bucket' });
+    const result = await fetchCreateOssConfig({
+      provider: 'aliyun',
+      accessKey: 'key',
+      secretKey: 'secret',
+      bucket: 'my-bucket'
+    });
     expect(result.data.id).toBe('new-id');
   });
 

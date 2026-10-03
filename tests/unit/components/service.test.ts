@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { mount, flushPromises } from '@vue/test-utils'
-import { ref, reactive, nextTick } from 'vue'
-import ServiceIndexVue from '@/views/service/index.vue'
+import { nextTick, reactive, ref } from 'vue';
+import { flushPromises, mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import ServiceIndexVue from '@/views/service/index.vue';
 
 // Mock naive-ui
 vi.mock('naive-ui', () => ({
@@ -29,7 +29,7 @@ vi.mock('naive-ui', () => ({
     props: ['name'],
     template: '<div class="n-tab"><slot /></div>'
   }
-}))
+}));
 
 describe('Service 组件测试', () => {
   const createWrapper = () => {
@@ -45,53 +45,53 @@ describe('Service 组件测试', () => {
           'platform-list': { template: '<div class="platform-list"></div>' }
         }
       }
-    })
-  }
+    });
+  };
 
   beforeEach(() => {
-    vi.clearAllMocks()
-  })
+    vi.clearAllMocks();
+  });
 
   afterEach(() => {
-    vi.restoreAllMocks()
-  })
+    vi.restoreAllMocks();
+  });
 
   describe('组件挂载测试', () => {
     it('应该正确挂载组件', () => {
-      const wrapper = createWrapper()
-      expect(wrapper.exists()).toBe(true)
-    })
+      const wrapper = createWrapper();
+      expect(wrapper.exists()).toBe(true);
+    });
 
     it('应该渲染 n-grid', () => {
-      const wrapper = createWrapper()
-      expect(wrapper.find('.n-grid').exists()).toBe(true)
-    })
+      const wrapper = createWrapper();
+      expect(wrapper.find('.n-grid').exists()).toBe(true);
+    });
 
     it('应该渲染 n-card', () => {
-      const wrapper = createWrapper()
-      expect(wrapper.find('.n-card').exists()).toBe(true)
-    })
-  })
+      const wrapper = createWrapper();
+      expect(wrapper.find('.n-card').exists()).toBe(true);
+    });
+  });
 
   describe('状态测试', () => {
     it('activeTab 初始为 service', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.activeTab).toBe('service')
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.activeTab).toBe('service');
+    });
 
     it('tabs 应该有配置', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.tabs).toBeDefined()
-    })
-  })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.tabs).toBeDefined();
+    });
+  });
 
   describe('组件名称测试', () => {
     it('组件应该有正确的名称', () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.$options.name).toBe('ServiceManagement')
-    })
-  })
-})
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.$options.name).toBe('ServiceManagement');
+    });
+  });
+});

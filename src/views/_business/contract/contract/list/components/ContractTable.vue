@@ -6,10 +6,8 @@
  */
 import { h, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NDataTable, NTag, NButton, NIcon, NSpace, NPopconfirm, NAvatar, NPopover } from 'naive-ui';
+import { NAvatar, NButton, NDataTable, NIcon, NPopconfirm, NPopover, NSpace, NTag } from 'naive-ui';
 import type { DataTableColumns, RowKey } from 'naive-ui';
-
-
 import { getLocale } from '@/utils/format';
 import type { ContractDetail, ContractType, PaymentType } from '../../types';
 
@@ -53,10 +51,14 @@ const columns: DataTableColumns<ContractDetail> = [
     ellipsis: { tooltip: true },
     render(row) {
       return h('div', { class: 'contract-name-cell' }, [
-        h('span', {
-          class: 'contract-title-link',
-          onClick: () => emit('view', row)
-        }, row.name || '-')
+        h(
+          'span',
+          {
+            class: 'contract-title-link',
+            onClick: () => emit('view', row)
+          },
+          row.name || '-'
+        )
       ]);
     }
   },
@@ -67,20 +69,26 @@ const columns: DataTableColumns<ContractDetail> = [
     ellipsis: { tooltip: true },
     render(row) {
       if (row.principalName) {
-        return h(NPopover, { trigger: 'hover' }, {
-          trigger: () => h('div', { class: 'user-cell' }, [
-            h(NAvatar, {
-              size: 'small',
-              round: true,
-              src: row.principalImage ? `/api${row.principalImage}` : '/image/touxiang.svg'
-            }),
-            h('span', { class: 'user-name' }, row.principalName)
-          ]),
-          default: () => h('div', { class: 'user-info-card' }, [
-            h('div', { class: 'user-info-name' }, row.principalName),
-            h('div', { class: 'user-info-role' }, '负责人')
-          ])
-        });
+        return h(
+          NPopover,
+          { trigger: 'hover' },
+          {
+            trigger: () =>
+              h('div', { class: 'user-cell' }, [
+                h(NAvatar, {
+                  size: 'small',
+                  round: true,
+                  src: row.principalImage ? `/api${row.principalImage}` : '/image/touxiang.svg'
+                }),
+                h('span', { class: 'user-name' }, row.principalName)
+              ]),
+            default: () =>
+              h('div', { class: 'user-info-card' }, [
+                h('div', { class: 'user-info-name' }, row.principalName),
+                h('div', { class: 'user-info-role' }, '负责人')
+              ])
+          }
+        );
       }
       return '-';
     }
@@ -100,11 +108,15 @@ const columns: DataTableColumns<ContractDetail> = [
         '5': { label: '已归档', type: 'default' }
       };
       const status = statusMap[row.status || '0'] || statusMap['0'];
-      return h(NTag, {
-        type: status.type,
-        size: 'small',
-        round: true
-      }, { default: () => status.label });
+      return h(
+        NTag,
+        {
+          type: status.type,
+          size: 'small',
+          round: true
+        },
+        { default: () => status.label }
+      );
     }
   },
   {
@@ -172,11 +184,15 @@ const columns: DataTableColumns<ContractDetail> = [
         '2': { label: '付款', type: 'info' }
       };
       const payment = paymentMap[row.paymentType || '1'] || paymentMap['1'];
-      return h(NTag, {
-        type: payment.type,
-        size: 'small',
-        round: true
-      }, { default: () => payment.label });
+      return h(
+        NTag,
+        {
+          type: payment.type,
+          size: 'small',
+          round: true
+        },
+        { default: () => payment.label }
+      );
     }
   },
   {
@@ -191,11 +207,15 @@ const columns: DataTableColumns<ContractDetail> = [
         '3': { label: '编外合同', type: 'default' }
       };
       const type = typeMap[row.type || '1'] || typeMap['1'];
-      return h(NTag, {
-        type: type.type,
-        size: 'small',
-        round: true
-      }, { default: () => type.label });
+      return h(
+        NTag,
+        {
+          type: type.type,
+          size: 'small',
+          round: true
+        },
+        { default: () => type.label }
+      );
     }
   },
   {
@@ -231,28 +251,44 @@ const columns: DataTableColumns<ContractDetail> = [
     width: 150,
     fixed: 'right',
     render(row) {
-      return h(NSpace, { size: 'small' }, {
-        default: () => [
-          h(NButton, {
-            size: 'small',
-            type: 'primary',
-            text: true,
-            onClick: () => emit('view', row)
-          }, { default: () => '查看' }),
-          h(NButton, {
-            size: 'small',
-            type: 'warning',
-            text: true,
-            onClick: () => emit('edit', row)
-          }, { default: () => '编辑' }),
-          h(NPopconfirm, {
-            onPositiveClick: () => emit('delete', row)
-          }, {
-            trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
-            default: () => '确定删除该合同？'
-          })
-        ]
-      });
+      return h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => [
+            h(
+              NButton,
+              {
+                size: 'small',
+                type: 'primary',
+                text: true,
+                onClick: () => emit('view', row)
+              },
+              { default: () => '查看' }
+            ),
+            h(
+              NButton,
+              {
+                size: 'small',
+                type: 'warning',
+                text: true,
+                onClick: () => emit('edit', row)
+              },
+              { default: () => '编辑' }
+            ),
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => emit('delete', row)
+              },
+              {
+                trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
+                default: () => '确定删除该合同？'
+              }
+            )
+          ]
+        }
+      );
     }
   }
 ];

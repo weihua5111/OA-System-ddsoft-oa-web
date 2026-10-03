@@ -22,26 +22,52 @@
  * ```
  */
 import { defineOptions } from 'vue';
-import { ref, reactive, computed, watch, nextTick } from 'vue';
-import { NModal, NForm, NFormItem, NInput, NInputNumber, NButton, NSpace, NUpload, NImage, NSpin, NSelect, NCheckbox, NRadio, NCheckboxGroup, NRadioGroup, NGrid, NGi, NTreeSelect, NImageGroup, useMessage } from 'naive-ui';
-import type { TreeSelectOption, UploadFileInfo, SelectOption } from 'naive-ui';
-
-
-;;;
-import Icon from '@/components/common/Icon.vue';
-import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
+import { computed, nextTick, reactive, ref, watch } from 'vue';
 import {
+  NButton,
+  NCheckbox,
+  NCheckboxGroup,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NImage,
+  NImageGroup,
+  NInput,
+  NInputNumber,
+  NModal,
+  NRadio,
+  NRadioGroup,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTreeSelect,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { SelectOption, TreeSelectOption, UploadFileInfo } from 'naive-ui';
+import type { CommonType } from 'untyping';
+import {
+  type FlowProcate,
+  fetchDeployModel,
   fetchProcates,
   fetchSaveModel,
-  fetchUpdateModel,
-  fetchDeployModel,
-  type FlowProcate
+  fetchUpdateModel
 } from '@/service/api/workflow';
 import { fetchSubclassListValue } from '@/service/api/freeflow';
 import { fetchGetDeptTree } from '@/service/api/system';
 // 20260729-对齐 doc/FILE_UPLOAD_GUIDE.md：统一鉴权
 import { getAuthorization } from '@/service/request/shared';
-import type { CommonType } from 'untyping';
+import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
+import Icon from '@/components/common/Icon.vue';
+
+const props = withDefaults(defineProps<Props>(), {
+  visible: false,
+  mode: 'create',
+  data: null
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'ProcessDefAddModal' });
 
@@ -86,14 +112,6 @@ interface FlowDefinitionData {
   formVersion?: number;
   [key: string]: any;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  visible: false,
-  mode: 'create',
-  data: null
-});
-
-const emit = defineEmits<Emits>();
 
 // ==================== 常量 ====================
 
@@ -256,7 +274,7 @@ async function loadCategoryTree() {
 function convertToTreeSelect(data: FlowProcate[]): TreeSelectOption[] {
   return data
     .filter(item => item.name && item.name.trim() !== '')
-    .map((item) => ({
+    .map(item => ({
       id: String(item.id),
       label: item.name,
       children: item.children ? convertToTreeSelect(item.children) : undefined
@@ -271,7 +289,7 @@ async function loadSelectOptions() {
     // 市场分类
     const marketRes = await fetchSubclassListValue('flow_market_classification');
     if (marketRes.data) {
-      marketClassOptions.value = marketRes.data.map((item) => ({
+      marketClassOptions.value = marketRes.data.map(item => ({
         label: item.label || item.name || String(item.value),
         value: item.value
       }));
@@ -280,7 +298,7 @@ async function loadSelectOptions() {
     // 行业
     const industryRes = await fetchSubclassListValue('flow_application_industry');
     if (industryRes.data) {
-      industryOptions.value = industryRes.data.map((item) => ({
+      industryOptions.value = industryRes.data.map(item => ({
         label: item.label || item.name || String(item.value),
         value: item.value
       }));
@@ -289,7 +307,7 @@ async function loadSelectOptions() {
     // 标签
     const tagRes = await fetchSubclassListValue('flow_types');
     if (tagRes.data) {
-      tagOptions.value = tagRes.data.map((item) => ({
+      tagOptions.value = tagRes.data.map(item => ({
         label: item.label || item.name || String(item.value),
         value: item.value
       }));
@@ -312,7 +330,7 @@ async function loadDeptTree() {
       // 收集所有节点，检测同名部门
       const allNodes: any[] = [];
       const nameCount = new Map<string, number>();
-      
+
       function collectNodes(items: any[]) {
         for (const item of items) {
           const name = item.label || item.name || item.deptName || '未知';
@@ -324,13 +342,13 @@ async function loadDeptTree() {
         }
       }
       collectNodes(data);
-      
+
       // 检测同名部门（不同ID）
       const duplicates = [...nameCount.entries()].filter(([_, count]) => count > 1);
       if (duplicates.length > 0) {
         console.warn('[部门树] 检测到同名部门（请确认是否为业务重复）:', duplicates.map(([name]) => name).join('、'));
       }
-      
+
       // 统一将部门 ID 转为字符串
       deptOptions.value = convertDeptOptions(data);
     }
@@ -350,7 +368,7 @@ function convertDeptOptions(data: any[], seenIds = new Set<string>()): any[] {
       return acc;
     }
     seenIds.add(itemId);
-    
+
     acc.push({
       ...item,
       id: itemId,
@@ -414,12 +432,14 @@ function initFormData() {
       const previewUrl = formatImageUrl(props.data.cover);
       coverPreviewUrl.value = previewUrl;
       formData.cover = toRelPath(props.data.cover);
-      coverFileList.value = [{
-        id: 'cover',
-        name: 'cover',
-        status: 'finished',
-        url: previewUrl
-      }] as UploadFileInfo[];
+      coverFileList.value = [
+        {
+          id: 'cover',
+          name: 'cover',
+          status: 'finished',
+          url: previewUrl
+        }
+      ] as UploadFileInfo[];
     } else {
       coverPreviewUrl.value = '';
       coverFileList.value = [];
@@ -430,12 +450,14 @@ function initFormData() {
       const previewUrl = formatImageUrl(props.data.createImage);
       iconPreviewUrl.value = previewUrl;
       formData.createImage = toRelPath(props.data.createImage);
-      iconFileList.value = [{
-        id: 'icon',
-        name: 'icon',
-        status: 'finished',
-        url: previewUrl
-      }] as UploadFileInfo[];
+      iconFileList.value = [
+        {
+          id: 'icon',
+          name: 'icon',
+          status: 'finished',
+          url: previewUrl
+        }
+      ] as UploadFileInfo[];
     } else {
       iconPreviewUrl.value = '';
       iconFileList.value = [];
@@ -575,7 +597,6 @@ function toRelPath(value: string): string {
   return v;
 }
 
-
 /**
  * 20260727-兼容性垫片：HMR 旧引用兜底。
  * 避免旧版本 Vite HMR 后浏览器残留的对 handlePreviewUploadFinish / handleCoverUploadFinish / handleIconUploadFinish 的引用
@@ -638,7 +659,7 @@ function buildCustomRequest(ctx: CustomRequestContext) {
     const auth = getAuthorization();
     if (auth) xhr.setRequestHeader('Authorization', auth);
 
-    xhr.upload.onprogress = (e) => {
+    xhr.upload.onprogress = e => {
       if (e.lengthComputable) {
         onProgress({ percent: Math.round((e.loaded / e.total) * 100) });
       }
@@ -793,9 +814,7 @@ function handlePreviewUploadChange(options: { file: UploadFileInfo; fileList: Up
  */
 function updatePreviewString() {
   // 用 ossId 逗号分隔构建 preview（用于持久存储到后端）
-  formData.preview = previewRelPaths.value
-    .filter((id) => id && id !== '')
-    .join(',');
+  formData.preview = previewRelPaths.value.filter(id => id && id !== '').join(',');
 }
 
 /**
@@ -826,7 +845,11 @@ function handleBeforeUpload(options: { file: UploadFileInfo }) {
 function handleIconBeforeUpload(options: { file: UploadFileInfo }) {
   const file = options.file;
   const fileObj = file.file as File | undefined;
-  const isImage = file.type === 'image/jpeg' || file.type === 'image/png' || file.type === 'image/gif' || file.type === 'image/svg+xml';
+  const isImage =
+    file.type === 'image/jpeg' ||
+    file.type === 'image/png' ||
+    file.type === 'image/gif' ||
+    file.type === 'image/svg+xml';
 
   if (!isImage) {
     message.error('只能上传 JPG/PNG/GIF/SVG 格式的图片');
@@ -879,7 +902,7 @@ function deletePreview(index: number) {
       return null;
     })
     .filter(Boolean) as UploadFileInfo[];
-  
+
   updatePreviewString();
 }
 
@@ -906,11 +929,11 @@ function handleDeptChange(values: string[]) {
   // 去重并保持顺序
   const uniqueValues = [...new Set(values)];
   selectedDepts.value = uniqueValues;
-  
+
   // 获取选中部门的名称（去重）
   const selectedNames: string[] = [];
   const addedNames = new Set<string>();
-  
+
   function findDeptName(options: CommonType.Record<string, any>[], selectedIds: string[]) {
     for (const dept of options) {
       if (selectedIds.includes(String(dept.id))) {
@@ -925,7 +948,7 @@ function handleDeptChange(values: string[]) {
       }
     }
   }
-  
+
   findDeptName(deptOptions.value, uniqueValues);
   formData.deptName = selectedNames.join(',');
   formData.dept = uniqueValues.join(',');
@@ -1005,12 +1028,7 @@ async function saveFormData() {
   //   3) 普通 R 没有 data 字段（后端返回 R.ok() 无 data），transform 直接返回 R
   // 为兼容以上三种形态，这里 robust 取数：
   const raw = saveRes?.data as any;
-  const id =
-    raw == null
-      ? null
-      : typeof raw === 'object'
-        ? (raw.id ?? raw.modelId ?? raw.data ?? null)
-        : raw;
+  const id = raw == null ? null : typeof raw === 'object' ? (raw.id ?? raw.modelId ?? raw.data ?? null) : raw;
   if (id == null) {
     throw new Error('保存成功但未返回模型ID');
   }
@@ -1041,7 +1059,9 @@ async function handleSaveAndPublish() {
   try {
     const deployRes = await fetchDeployModel(String(savedId));
     if (deployRes?.error) {
-      message.error(deployRes.error?.response?.data?.msg || deployRes.error?.message || '保存成功但发布失败，请稍后在列表中手动发布');
+      message.error(
+        deployRes.error?.response?.data?.msg || deployRes.error?.message || '保存成功但发布失败，请稍后在列表中手动发布'
+      );
       submitting.value = false;
       return;
     }
@@ -1082,21 +1102,24 @@ function handleClose() {
 
 // ==================== 监听器 ====================
 
-watch(() => props.visible, async (newVal) => {
-  if (newVal) {
-    // 并行加载所有下拉数据
-    await Promise.all([
-      // 20260801-保留使用 /workflow/procate/tree（用户明确指示"流程分类不动"）
-      fetchProcates().then(res => {
-        if (res.data) categoryTreeData.value = convertToTreeSelect(res.data);
-      }),
-      loadSelectOptions(),
-      loadDeptTree()
-    ]);
+watch(
+  () => props.visible,
+  async newVal => {
+    if (newVal) {
+      // 并行加载所有下拉数据
+      await Promise.all([
+        // 20260801-保留使用 /workflow/procate/tree（用户明确指示"流程分类不动"）
+        fetchProcates().then(res => {
+          if (res.data) categoryTreeData.value = convertToTreeSelect(res.data);
+        }),
+        loadSelectOptions(),
+        loadDeptTree()
+      ]);
 
-    initFormData();
+      initFormData();
+    }
   }
-});
+);
 
 // ==================== 暴露方法 ====================
 
@@ -1118,27 +1141,16 @@ defineExpose({
     <template #action>
       <NSpace>
         <NButton @click="handleClose">取消</NButton>
-        <NButton type="primary" @click="handleSubmit" :loading="submitting">确定</NButton>
+        <NButton type="primary" :loading="submitting" @click="handleSubmit">确定</NButton>
       </NSpace>
     </template>
     <NSpin :show="submitting">
-      <NForm
-        ref="formRef"
-        :model="formData"
-        :rules="rules"
-        label-placement="left"
-        label-width="100"
-      >
+      <NForm ref="formRef" :model="formData" :rules="rules" label-placement="left" label-width="100">
         <NGrid :cols="2" :x-gap="24">
           <!-- 业务名称 -->
           <NGi>
             <NFormItem label="业务名称" path="name" required>
-              <NInput
-                v-model:value="formData.name"
-                placeholder="请输入业务名称"
-                :maxlength="200"
-                show-count
-              />
+              <NInput v-model:value="formData.name" placeholder="请输入业务名称" :maxlength="200" show-count />
             </NFormItem>
           </NGi>
 
@@ -1228,11 +1240,7 @@ defineExpose({
             </NGi>
             <NGi>
               <NFormItem label="定价时间" path="pricingTime">
-                <NSelect
-                  v-model:value="formData.pricingTime"
-                  :options="pricingTimeOptions"
-                  placeholder="请选择"
-                />
+                <NSelect v-model:value="formData.pricingTime" :options="pricingTimeOptions" placeholder="请选择" />
               </NFormItem>
             </NGi>
             <NGi>
@@ -1276,22 +1284,12 @@ defineExpose({
             </NGi>
             <NGi>
               <NFormItem label="行业" path="industry">
-                <NSelect
-                  v-model:value="formData.industry"
-                  :options="industryOptions"
-                  placeholder="请选择"
-                  clearable
-                />
+                <NSelect v-model:value="formData.industry" :options="industryOptions" placeholder="请选择" clearable />
               </NFormItem>
             </NGi>
             <NGi>
               <NFormItem label="标签" path="type">
-                <NSelect
-                  v-model:value="formData.type"
-                  :options="tagOptions"
-                  placeholder="请选择"
-                  clearable
-                />
+                <NSelect v-model:value="formData.type" :options="tagOptions" placeholder="请选择" clearable />
               </NFormItem>
             </NGi>
           </NGrid>
@@ -1324,7 +1322,11 @@ defineExpose({
                   @change="handleCoverUploadChange"
                 >
                   <div class="upload-placeholder">
-                    <Icon icon="material-symbols:cloud-upload-outline" class="upload-placeholder-icon" aria-hidden="true" />
+                    <Icon
+                      icon="material-symbols:cloud-upload-outline"
+                      class="upload-placeholder-icon"
+                      aria-hidden="true"
+                    />
                     <span class="upload-placeholder-text">点击上传封面图</span>
                     <span class="upload-placeholder-hint">支持 JPG / PNG / GIF</span>
                   </div>
@@ -1345,7 +1347,14 @@ defineExpose({
                         <Icon icon="material-symbols:zoom-in" aria-hidden="true" />
                       </template>
                     </NButton>
-                    <NButton size="small" quaternary circle type="error" @click="deleteCover" :aria-label="$t('common.ariaLabel.delete')">
+                    <NButton
+                      size="small"
+                      quaternary
+                      circle
+                      type="error"
+                      :aria-label="$t('common.ariaLabel.delete')"
+                      @click="deleteCover"
+                    >
                       <template #icon>
                         <Icon icon="material-symbols:delete-outline" aria-hidden="true" />
                       </template>
@@ -1374,7 +1383,11 @@ defineExpose({
                   @change="handleIconUploadChange"
                 >
                   <div class="upload-placeholder">
-                    <Icon icon="material-symbols:cloud-upload-outline" class="upload-placeholder-icon" aria-hidden="true" />
+                    <Icon
+                      icon="material-symbols:cloud-upload-outline"
+                      class="upload-placeholder-icon"
+                      aria-hidden="true"
+                    />
                     <span class="upload-placeholder-text">点击上传图标</span>
                     <span class="upload-placeholder-hint">支持 JPG / PNG / GIF / SVG</span>
                   </div>
@@ -1395,7 +1408,14 @@ defineExpose({
                         <Icon icon="material-symbols:zoom-in" aria-hidden="true" />
                       </template>
                     </NButton>
-                    <NButton size="small" quaternary circle type="error" @click="deleteIcon" :aria-label="$t('common.ariaLabel.delete')">
+                    <NButton
+                      size="small"
+                      quaternary
+                      circle
+                      type="error"
+                      :aria-label="$t('common.ariaLabel.delete')"
+                      @click="deleteIcon"
+                    >
                       <template #icon>
                         <Icon icon="material-symbols:delete-outline" aria-hidden="true" />
                       </template>
@@ -1411,7 +1431,7 @@ defineExpose({
                 <Icon icon="material-symbols:photo-library" class="upload-cell-icon" aria-hidden="true" />
                 <span class="upload-cell-title">预览图</span>
                 <span class="upload-cell-tip">最多 3 张</span>
-                <span class="upload-cell-count">{{ previewUrls.filter((u) => u).length }} / 3</span>
+                <span class="upload-cell-count">{{ previewUrls.filter(u => u).length }} / 3</span>
               </div>
               <div class="preview-grid">
                 <div v-for="(url, index) in previewUrls" :key="index" class="preview-slot">
@@ -1445,7 +1465,14 @@ defineExpose({
                           <Icon icon="material-symbols:zoom-in" aria-hidden="true" />
                         </template>
                       </NButton>
-                      <NButton size="small" quaternary circle type="error" @click="deletePreview(index)" :aria-label="$t('common.ariaLabel.delete')">
+                      <NButton
+                        size="small"
+                        quaternary
+                        circle
+                        type="error"
+                        :aria-label="$t('common.ariaLabel.delete')"
+                        @click="deletePreview(index)"
+                      >
                         <template #icon>
                           <Icon icon="material-symbols:delete-outline" aria-hidden="true" />
                         </template>
@@ -1466,11 +1493,7 @@ defineExpose({
             <Icon icon="material-symbols:description" aria-hidden="true" />
             <span>业务描述</span>
           </div>
-          <RichTextEditor
-            v-model="formData.description"
-            placeholder="请输入业务描述..."
-            :height="250"
-          />
+          <RichTextEditor v-model="formData.description" placeholder="请输入业务描述..." :height="250" />
         </div>
       </NForm>
     </NSpin>
@@ -1485,12 +1508,7 @@ defineExpose({
     :bordered="false"
   >
     <div style="text-align: center">
-      <NImage
-        v-if="previewImage"
-        :src="previewImage"
-        width="100%"
-        object-fit="contain"
-      />
+      <NImage v-if="previewImage" :src="previewImage" width="100%" object-fit="contain" />
     </div>
   </NModal>
 </template>
@@ -1590,7 +1608,9 @@ defineExpose({
   overflow: hidden;
   border: 1px solid var(--flow-divider-color, #f0f0f0);
   background: var(--flow-hover-bg, #fafafa);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .upload-area:hover {
@@ -1615,7 +1635,13 @@ defineExpose({
   border: 1px dashed var(--flow-border-color, #d9d9d9);
   border-radius: inherit;
   cursor: pointer;
-  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
   color: var(--flow-text-secondary, #00000073);
   padding: 12px 8px;
   text-align: center;
@@ -1728,7 +1754,9 @@ defineExpose({
   background: var(--flow-toolbar-bg, #fff);
   border: 1px solid var(--flow-divider-color, #f0f0f0);
   border-radius: 6px;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 
   &:hover {
     border-color: var(--flow-primary-color, #0188fb);
@@ -1752,12 +1780,12 @@ defineExpose({
   aspect-ratio: 1;
 
   /* NUpload 默认是 inline-block，导致格子只显示一个 26×26 的小点 */
-/* 强制让 NUpload + 触发器 + 占位符都填满格子 */
-.preview-slot :deep(.n-upload) {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
+  /* 强制让 NUpload + 触发器 + 占位符都填满格子 */
+  .preview-slot :deep(.n-upload) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
 
   :deep(.n-upload-trigger) {
     display: block;

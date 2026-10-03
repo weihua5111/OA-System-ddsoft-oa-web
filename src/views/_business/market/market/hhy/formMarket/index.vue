@@ -1,89 +1,25 @@
-<template>
-  <div class="form-market-container">
-    <!-- 顶部搜索 -->
-    <n-card class="search-card" :bordered="false">
-      <n-input-group>
-        <n-input
-          v-model:value="searchKeyword"
-          placeholder="搜索表单名称..."
-          clearable
-          @keyup.enter="handleSearch"
-        />
-        <n-button type="primary" @click="handleSearch">
-          <!-- 20260605-修复表单市场页动态导入 500：正确闭合图标插槽，并直接使用已导入的 PascalCase 图标组件 -->
-          <template #icon><n-icon aria-hidden="true"><SearchIcon /></n-icon></template>
-          搜索
-        </n-button>
-      </n-input-group>
-
-      <!-- 表单分类 -->
-      <div class="category-tags">
-        <n-tag
-          v-for="cat in categoryList"
-          :key="cat.value"
-          :type="selectedCategory === cat.value ? 'primary' : 'default'"
-          checkable
-          @update:checked="handleCategoryChange(cat.value)"
-        >
-          {{ cat.label }}
-        </n-tag>
-      </div>
-    </n-card>
-
-    <!-- 表单模板网格 -->
-    <n-grid :cols="4" :x-gap="16" :y-gap="16" class="form-grid">
-      <n-gi v-for="form in formList" :key="form.id">
-        <n-card class="form-card" hoverable @click="goToDetail(form.id)">
-          <div class="form-icon">{{ form.icon }}</div>
-          <div class="form-name">{{ form.name }}</div>
-          <div class="form-desc">{{ form.description }}</div>
-          <div class="form-meta">
-            <span class="meta-item">
-              <!-- 20260605-修复表单市场页动态导入 500：直接使用已导入的 PascalCase 图标组件，避免模板解析异常 -->
-              <n-icon size="14" aria-hidden="true"><ListIcon /></n-icon>
-              {{ form.fieldCount }} 字段
-            </span>
-            <span class="meta-item">
-              <!-- 20260605-修复表单市场页动态导入 500：直接使用已导入的 PascalCase 图标组件，避免模板解析异常 -->
-              <n-icon size="14" aria-hidden="true"><PeopleIcon /></n-icon>
-              {{ form.usageCount }} 使用
-            </span>
-          </div>
-          <div class="form-footer">
-            <n-button type="primary" size="small" @click.stop="useForm(form)">
-              立即使用
-            </n-button>
-            <n-button size="small" @click.stop="handleFavorite(form)">
-              <!-- 20260605-修复表单市场页动态导入 500：正确闭合图标插槽，并直接使用已导入的 PascalCase 图标组件 -->
-              <template #icon><n-icon aria-hidden="true"><HeartIcon /></n-icon></template>
-            </n-button>
-          </div>
-        </n-card>
-      </n-gi>
-    </n-grid>
-
-    <!-- 空状态 -->
-    <n-empty v-if="formList.length === 0" description="暂无表单模板" class="empty-state" />
-
-    <!-- 分页 -->
-    <div class="pagination-wrapper" v-if="formList.length > 0">
-      <n-pagination
-        v-model:page="pageNo"
-        :page-size="pageSize"
-        :item-count="totalCount"
-        show-quick-jumper
-        @update:page="handlePageChange"
-      />
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { SearchOutlined as SearchIcon, HeartOutlined as HeartIcon, UnorderedListOutlined as ListIcon, TeamOutlined as PeopleIcon } from '@vicons/antd';
-import { NCard, NInput, NInputGroup, NButton, NIcon, NGrid, NGi, NTag, NPagination, NEmpty, useMessage } from 'naive-ui';
-
+import {
+  NButton,
+  NCard,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NPagination,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import {
+  HeartOutlined as HeartIcon,
+  UnorderedListOutlined as ListIcon,
+  TeamOutlined as PeopleIcon,
+  SearchOutlined as SearchIcon
+} from '@vicons/antd';
 
 const router = useRouter();
 const message = useMessage();
@@ -111,7 +47,7 @@ const mockForms = [
   { id: 'f5', name: '设备借用申请', icon: '🔧', description: '办公设备借用', fieldCount: 12, usageCount: 654 },
   { id: 'f6', name: '会议室预约表', icon: '🏢', description: '会议室预订', fieldCount: 8, usageCount: 1876 },
   { id: 'f7', name: '意见反馈表', icon: '💬', description: '收集用户意见', fieldCount: 6, usageCount: 2134 },
-  { id: 'f8', name: '费用报销单', icon: '💰', description: '差旅费报销', fieldCount: 16, usageCount: 1456 },
+  { id: 'f8', name: '费用报销单', icon: '💰', description: '差旅费报销', fieldCount: 16, usageCount: 1456 }
 ];
 
 const searchKeyword = ref('');
@@ -126,9 +62,8 @@ const loadFormList = () => {
 
   if (searchKeyword.value) {
     const keyword = searchKeyword.value.toLowerCase();
-    filtered = filtered.filter(f =>
-      f.name.toLowerCase().includes(keyword) ||
-      f.description.toLowerCase().includes(keyword)
+    filtered = filtered.filter(
+      f => f.name.toLowerCase().includes(keyword) || f.description.toLowerCase().includes(keyword)
     );
   }
 
@@ -170,6 +105,83 @@ onMounted(() => {
 });
 </script>
 
+<template>
+  <div class="form-market-container">
+    <!-- 顶部搜索 -->
+    <NCard class="search-card" :bordered="false">
+      <NInputGroup>
+        <NInput v-model:value="searchKeyword" placeholder="搜索表单名称..." clearable @keyup.enter="handleSearch" />
+        <NButton type="primary" @click="handleSearch">
+          <!-- 20260605-修复表单市场页动态导入 500：正确闭合图标插槽，并直接使用已导入的 PascalCase 图标组件 -->
+          <template #icon>
+            <NIcon aria-hidden="true"><SearchIcon /></NIcon>
+          </template>
+          搜索
+        </NButton>
+      </NInputGroup>
+
+      <!-- 表单分类 -->
+      <div class="category-tags">
+        <NTag
+          v-for="cat in categoryList"
+          :key="cat.value"
+          :type="selectedCategory === cat.value ? 'primary' : 'default'"
+          checkable
+          @update:checked="handleCategoryChange(cat.value)"
+        >
+          {{ cat.label }}
+        </NTag>
+      </div>
+    </NCard>
+
+    <!-- 表单模板网格 -->
+    <NGrid :cols="4" :x-gap="16" :y-gap="16" class="form-grid">
+      <NGi v-for="form in formList" :key="form.id">
+        <NCard class="form-card" hoverable @click="goToDetail(form.id)">
+          <div class="form-icon">{{ form.icon }}</div>
+          <div class="form-name">{{ form.name }}</div>
+          <div class="form-desc">{{ form.description }}</div>
+          <div class="form-meta">
+            <span class="meta-item">
+              <!-- 20260605-修复表单市场页动态导入 500：直接使用已导入的 PascalCase 图标组件，避免模板解析异常 -->
+              <NIcon size="14" aria-hidden="true"><ListIcon /></NIcon>
+              {{ form.fieldCount }} 字段
+            </span>
+            <span class="meta-item">
+              <!-- 20260605-修复表单市场页动态导入 500：直接使用已导入的 PascalCase 图标组件，避免模板解析异常 -->
+              <NIcon size="14" aria-hidden="true"><PeopleIcon /></NIcon>
+              {{ form.usageCount }} 使用
+            </span>
+          </div>
+          <div class="form-footer">
+            <NButton type="primary" size="small" @click.stop="useForm(form)">立即使用</NButton>
+            <NButton size="small" @click.stop="handleFavorite(form)">
+              <!-- 20260605-修复表单市场页动态导入 500：正确闭合图标插槽，并直接使用已导入的 PascalCase 图标组件 -->
+              <template #icon>
+                <NIcon aria-hidden="true"><HeartIcon /></NIcon>
+              </template>
+            </NButton>
+          </div>
+        </NCard>
+      </NGi>
+    </NGrid>
+
+    <!-- 空状态 -->
+    <NEmpty v-if="formList.length === 0" description="暂无表单模板" class="empty-state" />
+
+    <!-- 分页 -->
+    <div v-if="formList.length > 0" class="pagination-wrapper">
+      <NPagination
+        v-model:page="pageNo"
+        :page-size="pageSize"
+        :item-count="totalCount"
+        show-quick-jumper
+        @update:page="handlePageChange"
+      />
+    </div>
+  </div>
+</template>
+
 <style scoped>
 .form-market-container {
   padding: 20px;
@@ -195,7 +207,9 @@ onMounted(() => {
 .form-card {
   border-radius: 12px;
   cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
 }
 
 .form-card:hover {

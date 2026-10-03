@@ -2,14 +2,18 @@
  * SelectorDemo 组件单元测试
  * @description 选择器组件使用示例测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
   NButton: { template: '<button @click="$emit(\'click\')"><slot /></button>', props: ['type'], emits: ['click'] },
   NSpace: { template: '<div class="n-space"><slot /></div>', props: ['vertical', 'align'] },
   NCard: { template: '<div class="n-card"><slot /></div>', props: ['title', 'size'] },
-  NDescriptions: { template: '<div class="n-descriptions"><slot /></div>', props: ['bordered', 'column', 'label-placement'] },
+  NDescriptions: {
+    template: '<div class="n-descriptions"><slot /></div>',
+    props: ['bordered', 'column', 'label-placement']
+  },
   NDescriptionsItem: { template: '<div class="n-descriptions-item"><slot /></div>', props: ['label'] },
   NAlert: { template: '<div class="n-alert"><slot /></div>', props: ['type', 'title'] }
 }));
@@ -33,17 +37,45 @@ describe('SelectorDemo 组件测试', () => {
         const selectedRoles = [];
         const selectedUsers = [];
 
-        function openDeptSelector() { deptModalVisible; }
-        function handleDeptConfirm(depts: any[]) { selectedDepts; }
-        function openRoleSelector() { roleModalVisible; }
-        function handleRoleConfirm(roles: any[]) { selectedRoles; }
-        function openUserSelector() { userModalVisible; }
-        function handleUserConfirm(users: any[]) { selectedUsers; }
-        function removeDept(deptId: number) { }
-        function removeRole(roleId: number) { }
-        function removeUser(userId: number) { }
+        function openDeptSelector() {
+          deptModalVisible;
+        }
+        function handleDeptConfirm(depts: any[]) {
+          selectedDepts;
+        }
+        function openRoleSelector() {
+          roleModalVisible;
+        }
+        function handleRoleConfirm(roles: any[]) {
+          selectedRoles;
+        }
+        function openUserSelector() {
+          userModalVisible;
+        }
+        function handleUserConfirm(users: any[]) {
+          selectedUsers;
+        }
+        function removeDept(deptId: number) {}
+        function removeRole(roleId: number) {}
+        function removeUser(userId: number) {}
 
-        return { deptModalVisible, roleModalVisible, userModalVisible, selectedDepts, selectedRoles, selectedUsers, openDeptSelector, handleDeptConfirm, openRoleSelector, handleRoleConfirm, openUserSelector, handleUserConfirm, removeDept, removeRole, removeUser };
+        return {
+          deptModalVisible,
+          roleModalVisible,
+          userModalVisible,
+          selectedDepts,
+          selectedRoles,
+          selectedUsers,
+          openDeptSelector,
+          handleDeptConfirm,
+          openRoleSelector,
+          handleRoleConfirm,
+          openUserSelector,
+          handleUserConfirm,
+          removeDept,
+          removeRole,
+          removeUser
+        };
       },
       template: `<div class="selector-demo">
         <NAlert type="info" title="高性能选择器组件使用示例" />
@@ -75,8 +107,12 @@ describe('SelectorDemo 组件测试', () => {
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
-  afterEach(() => { wrapper?.unmount(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+  afterEach(() => {
+    wrapper?.unmount();
+  });
 
   describe('渲染测试', () => {
     it('组件正常挂载', () => {

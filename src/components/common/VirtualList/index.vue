@@ -1,10 +1,14 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 虚拟列表组件
  * @description 基于 useVirtualScroll 实现的高性能虚拟滚动列表，支持大数据量的流畅渲染
  */
 import { toRef } from 'vue';
 import { useVirtualScroll } from '@/composables/useVirtualScroll';
+
+const props = withDefaults(defineProps<Props>(), {
+  overscan: 5
+});
 
 defineOptions({
   name: 'VirtualList'
@@ -21,10 +25,6 @@ interface Props {
   overscan?: number;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  overscan: 5
-});
-
 const itemsRef = toRef(props, 'items');
 
 const { containerRef, visibleItems, totalHeight } = useVirtualScroll({
@@ -36,18 +36,9 @@ const { containerRef, visibleItems, totalHeight } = useVirtualScroll({
 </script>
 
 <template>
-  <div
-    ref="containerRef"
-    class="virtual-list"
-    :style="{ height: `${containerHeight}px`, overflow: 'auto' }"
-  >
+  <div ref="containerRef" class="virtual-list" :style="{ height: `${containerHeight}px`, overflow: 'auto' }">
     <div class="virtual-list__phantom" :style="{ height: `${totalHeight}px`, position: 'relative' }">
-      <div
-        v-for="item in visibleItems"
-        :key="item.index"
-        class="virtual-list__item"
-        :style="item.style"
-      >
+      <div v-for="item in visibleItems" :key="item.index" class="virtual-list__item" :style="item.style">
         <slot :item="item.data" :index="item.index" />
       </div>
     </div>

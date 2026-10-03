@@ -4,9 +4,20 @@
  *
  * 提供合同列表的搜索和筛选功能
  */
-import { ref, computed } from 'vue';
-import { NInput, NSelect, NButton, NDatePicker, NForm, NFormItem, NSpace, NCollapse, NCollapseItem, NGrid, NGi } from 'naive-ui';
-
+import { computed, ref } from 'vue';
+import {
+  NButton,
+  NCollapse,
+  NCollapseItem,
+  NDatePicker,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NSelect,
+  NSpace
+} from 'naive-ui';
 import type { ContractQuery, ContractType, PaymentType } from '../../types';
 
 interface Props {
@@ -128,87 +139,50 @@ function toggleAdvanced() {
       <NGrid :cols="4" :x-gap="12" :y-gap="12">
         <NGi>
           <NFormItem label="合同名称" :show-label="false">
-            <NInput
-              v-model:value="searchKeyword"
-              placeholder="请输入合同名称"
-              clearable
-              @keyup.enter="handleSearch"
-            />
+            <NInput v-model:value="searchKeyword" placeholder="请输入合同名称" clearable @keyup.enter="handleSearch" />
           </NFormItem>
         </NGi>
 
         <NGi>
           <NFormItem label="合同类型" :show-label="false">
-            <NSelect
-              v-model:value="contractType"
-              :options="contractTypeOptions"
-              placeholder="合同类型"
-              clearable
-            />
+            <NSelect v-model:value="contractType" :options="contractTypeOptions" placeholder="合同类型" clearable />
           </NFormItem>
         </NGi>
 
         <NGi>
           <NFormItem label="付款类型" :show-label="false">
-            <NSelect
-              v-model:value="paymentType"
-              :options="paymentTypeOptions"
-              placeholder="付款类型"
-              clearable
-            />
+            <NSelect v-model:value="paymentType" :options="paymentTypeOptions" placeholder="付款类型" clearable />
           </NFormItem>
         </NGi>
 
         <NGi>
           <NFormItem label="合同状态" :show-label="false">
-            <NSelect
-              v-model:value="statusFilter"
-              :options="statusOptions"
-              placeholder="合同状态"
-              clearable
-            />
+            <NSelect v-model:value="statusFilter" :options="statusOptions" placeholder="合同状态" clearable />
           </NFormItem>
         </NGi>
 
         <!-- 高级搜索区域 -->
         <NGi v-if="advanced">
           <NFormItem label="签订时间" :show-label="false">
-            <NDatePicker
-              v-model:value="signDateRange"
-              type="daterange"
-              clearable
-              style="width: 100%;"
-            />
+            <NDatePicker v-model:value="signDateRange" type="daterange" clearable style="width: 100%" />
           </NFormItem>
         </NGi>
 
         <NGi v-if="advanced">
           <NFormItem label="负责人" :show-label="false">
-            <NInput
-              v-model:value="advancedParams.principalName"
-              placeholder="负责人姓名"
-              clearable
-            />
+            <NInput v-model:value="advancedParams.principalName" placeholder="负责人姓名" clearable />
           </NFormItem>
         </NGi>
 
         <NGi v-if="advanced">
           <NFormItem label="负责人部门" :show-label="false">
-            <NInput
-              v-model:value="advancedParams.principalOffice"
-              placeholder="部门名称"
-              clearable
-            />
+            <NInput v-model:value="advancedParams.principalOffice" placeholder="部门名称" clearable />
           </NFormItem>
         </NGi>
 
         <NGi v-if="advanced">
           <NFormItem label="负责人岗位" :show-label="false">
-            <NInput
-              v-model:value="advancedParams.principalPost"
-              placeholder="岗位名称"
-              clearable
-            />
+            <NInput v-model:value="advancedParams.principalPost" placeholder="岗位名称" clearable />
           </NFormItem>
         </NGi>
 

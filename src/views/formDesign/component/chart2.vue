@@ -1,15 +1,149 @@
+<script setup lang="ts">
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { NIcon, NTooltip } from 'naive-ui';
+import { InformationCircleOutline } from '@vicons/ionicons5';
+import { ArcElement, Chart, DoughnutController, Tooltip } from 'chart.js';
+
+const props = withDefaults(defineProps<Props>(), {
+  chartObj: () => ({
+    warningFieldValue: 0,
+    dashboardDataMax: 100
+  })
+});
+
+Chart.register(DoughnutController, ArcElement, Tooltip);
+
+defineOptions({ name: 'ChartGauge' });
+
+interface Props {
+  chartObj: {
+    warningFieldName?: string;
+    warningPrompt?: string;
+    warningFieldValue?: number | string;
+    dashboardDataMax?: number;
+    dashboardDataValue?: Array<{ max: number; color?: string }>;
+    monthlyCumulative?: number | string;
+    annualCumulative?: number | string;
+  };
+}
+
+const gaugeChart = ref<HTMLCanvasElement | null>(null);
+let chartInstance: Chart | null = null;
+
+const color = ['#0086FA', '#FFBF00', '#20b160'];
+
+function getProgressColor(progress: number): string {
+  if (props.chartObj.dashboardDataValue && props.chartObj.dashboardDataValue.length > 0) {
+    const maxValue = props.chartObj.dashboardDataMax || 100;
+    for (const item of props.chartObj.dashboardDataValue) {
+      if (progress * maxValue <= item.max) {
+        return item.color || color[props.chartObj.dashboardDataValue!.indexOf(item) % color.length];
+      }
+    }
+  }
+  if (progress < 0.5) {
+    return '#20b160';
+  } else if (progress < 0.8) {
+    return '#FFBF00';
+  }
+  return '#0086FA';
+}
+
+function initChart() {
+  if (!gaugeChart.value) return;
+
+  if (chartInstance) {
+    chartInstance.destroy();
+    chartInstance = null;
+  }
+
+  const maxValue = props.chartObj.dashboardDataMax || 100;
+  const currentValue = Number(props.chartObj.warningFieldValue) || 0;
+  const progress = Math.min(1, Math.max(0, currentValue / maxValue));
+  const progressColor = getProgressColor(progress);
+
+  chartInstance = new Chart(gaugeChart.value, {
+    type: 'doughnut',
+    data: {
+      labels: ['进度', '背景'],
+      datasets: [
+        {
+          data: [currentValue, Math.max(0, maxValue - currentValue)],
+          backgroundColor: [progressColor, '#E8E8E8'],
+          borderWidth: 0,
+          hoverOffset: 0
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '75%',
+      rotation: -90,
+      circumference: 180,
+      plugins: {
+        legend: { display: false },
+        tooltip: { enabled: false }
+      }
+    }
+  });
+}
+
+function updateChart() {
+  if (!chartInstance) {
+    initChart();
+    return;
+  }
+
+  const maxValue = props.chartObj.dashboardDataMax || 100;
+  const currentValue = Number(props.chartObj.warningFieldValue) || 0;
+  const progressColor = getProgressColor(currentValue / maxValue);
+
+  chartInstance.data.datasets[0].data = [currentValue, Math.max(0, maxValue - currentValue)];
+  (chartInstance.data.datasets[0] as any).backgroundColor = [progressColor, '#E8E8E8'];
+  chartInstance.update();
+}
+
+onMounted(() => {
+  nextTick(() => {
+    if (props.chartObj.dashboardDataMax) {
+      initChart();
+    }
+  });
+});
+
+onBeforeUnmount(() => {
+  if (chartInstance) {
+    chartInstance.destroy();
+    chartInstance = null;
+  }
+});
+
+watch(
+  () => props.chartObj,
+  () => {
+    nextTick(() => {
+      if (props.chartObj.dashboardDataMax) {
+        updateChart();
+      }
+    });
+  },
+  { deep: true }
+);
+</script>
+
 <template>
   <div>
     <div class="chart-header">
       <span class="header-title">{{ chartObj.warningFieldName }}预警</span>
-      <n-tooltip placement="right">
+      <NTooltip placement="right">
         <template #trigger>
-          <n-icon v-if="chartObj.warningPrompt" class="cursor-pointer" aria-hidden="true">
+          <NIcon v-if="chartObj.warningPrompt" class="cursor-pointer" aria-hidden="true">
             <NIcon aria-hidden="true"><InformationCircleOutline /></NIcon>
-          </n-icon>
+          </NIcon>
         </template>
         {{ chartObj.warningPrompt }}
-      </n-tooltip>
+      </NTooltip>
     </div>
     <div class="chart-content">
       <div class="chart-wrapper">
@@ -33,139 +167,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
-import { NIcon, NTooltip } from 'naive-ui';
-
-
-import {
-  InformationCircleOutline
-} from '@vicons/ionicons5';;
-import { Chart, DoughnutController, ArcElement, Tooltip } from 'chart.js'
-
-Chart.register(DoughnutController, ArcElement, Tooltip)
-
-defineOptions({ name: 'ChartGauge' })
-
-interface Props {
-  chartObj: {
-    warningFieldName?: string
-    warningPrompt?: string
-    warningFieldValue?: number | string
-    dashboardDataMax?: number
-    dashboardDataValue?: Array<{ max: number; color?: string }>
-    monthlyCumulative?: number | string
-    annualCumulative?: number | string
-  }
-}
-
-const props = withDefaults(defineProps<Props>(), {
-  chartObj: () => ({
-    warningFieldValue: 0,
-    dashboardDataMax: 100
-  })
-})
-
-const gaugeChart = ref<HTMLCanvasElement | null>(null)
-let chartInstance: Chart | null = null
-
-const color = ['#0086FA', '#FFBF00', '#20b160']
-
-function getProgressColor(progress: number): string {
-  if (props.chartObj.dashboardDataValue && props.chartObj.dashboardDataValue.length > 0) {
-    const maxValue = props.chartObj.dashboardDataMax || 100
-    for (const item of props.chartObj.dashboardDataValue) {
-      if (progress * maxValue <= item.max) {
-        return item.color || color[props.chartObj.dashboardDataValue!.indexOf(item) % color.length]
-      }
-    }
-  }
-  if (progress < 0.5) {
-    return '#20b160'
-  } else if (progress < 0.8) {
-    return '#FFBF00'
-  } else {
-    return '#0086FA'
-  }
-}
-
-function initChart() {
-  if (!gaugeChart.value) return
-
-  if (chartInstance) {
-    chartInstance.destroy()
-    chartInstance = null
-  }
-
-  const maxValue = props.chartObj.dashboardDataMax || 100
-  const currentValue = Number(props.chartObj.warningFieldValue) || 0
-  const progress = Math.min(1, Math.max(0, currentValue / maxValue))
-  const progressColor = getProgressColor(progress)
-
-  chartInstance = new Chart(gaugeChart.value, {
-    type: 'doughnut',
-    data: {
-      labels: ['进度', '背景'],
-      datasets: [{
-        data: [currentValue, Math.max(0, maxValue - currentValue)],
-        backgroundColor: [progressColor, '#E8E8E8'],
-        borderWidth: 0,
-        hoverOffset: 0
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      cutout: '75%',
-      rotation: -90,
-      circumference: 180,
-      plugins: {
-        legend: { display: false },
-        tooltip: { enabled: false }
-      }
-    }
-  })
-}
-
-function updateChart() {
-  if (!chartInstance) {
-    initChart()
-    return
-  }
-
-  const maxValue = props.chartObj.dashboardDataMax || 100
-  const currentValue = Number(props.chartObj.warningFieldValue) || 0
-  const progressColor = getProgressColor(currentValue / maxValue)
-
-  chartInstance.data.datasets[0].data = [currentValue, Math.max(0, maxValue - currentValue)]
-  ;(chartInstance.data.datasets[0] as any).backgroundColor = [progressColor, '#E8E8E8']
-  chartInstance.update()
-}
-
-onMounted(() => {
-  nextTick(() => {
-    if (props.chartObj.dashboardDataMax) {
-      initChart()
-    }
-  })
-})
-
-onBeforeUnmount(() => {
-  if (chartInstance) {
-    chartInstance.destroy()
-    chartInstance = null
-  }
-})
-
-watch(() => props.chartObj, () => {
-  nextTick(() => {
-    if (props.chartObj.dashboardDataMax) {
-      updateChart()
-    }
-  })
-}, { deep: true })
-</script>
 
 <style lang="scss" scoped>
 .chart-header {

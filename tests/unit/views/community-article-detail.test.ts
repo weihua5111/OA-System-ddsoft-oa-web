@@ -2,20 +2,23 @@
  * Community Article Detail 社区文章详情页面测试
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/community', () => ({
   fetchArticleDetail: vi.fn(),
   fetchArticleLike: vi.fn(),
-  fetchArticleComment: vi.fn(),
+  fetchArticleComment: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/community/article/detail/:id', name: 'communityarticledetail', component: { template: '<div>Detail</div>' } },
+  {
+    path: '/community/article/detail/:id',
+    name: 'communityarticledetail',
+    component: { template: '<div>Detail</div>' }
+  }
 ];
 
 const mockArticle = {
@@ -30,7 +33,7 @@ const mockArticle = {
   commentCount: 3,
   comments: [
     { id: 'c1', userName: '用户1', comment: '评论1', createTime: '2024-01-01' },
-    { id: 'c2', userName: '用户2', comment: '评论2', createTime: '2024-01-02' },
+    { id: 'c2', userName: '用户2', comment: '评论2', createTime: '2024-01-02' }
   ]
 };
 

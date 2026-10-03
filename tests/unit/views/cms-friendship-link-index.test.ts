@@ -2,8 +2,8 @@
  * CMS友情链接管理首页测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ref, reactive } from 'vue';
+import { reactive, ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock naive-ui 组件
 vi.mock('naive-ui', () => ({
@@ -96,7 +96,14 @@ vi.mock('@/service/api/cms', () => ({
   fetchGetFriendshipLinkPage: vi.fn().mockResolvedValue({
     data: {
       list: [
-        { id: 1, linkName: '友链1', linkUrl: 'https://example.com', contact: '张三', auditStatus: '1', isPublished: '1' }
+        {
+          id: 1,
+          linkName: '友链1',
+          linkUrl: 'https://example.com',
+          contact: '张三',
+          auditStatus: '1',
+          isPublished: '1'
+        }
       ],
       total: 50
     }

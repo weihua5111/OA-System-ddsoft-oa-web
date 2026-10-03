@@ -1,93 +1,27 @@
-<template>
-  <div class="activity-list-container">
-    <n-card :bordered="false" class="activity-list-card">
-      <n-space vertical :size="16">
-        <!-- 搜索表单 -->
-        <n-form :model="searchForm" inline label-placement="left" @submit="handleSearch">
-          <n-form-item label="活动名称" path="keyword">
-            <n-input
-              v-model:value="searchForm.keyword"
-              placeholder="请输入活动名称"
-              clearable
-              style="width: 200px"
-              @keyup.enter="handleSearch"
-            />
-          </n-form-item>
-          <n-form-item label="状态" path="status">
-            <n-select
-              v-model:value="searchForm.status"
-              :options="statusOptions"
-              placeholder="请选择"
-              clearable
-              style="width: 140px"
-            />
-          </n-form-item>
-          <n-form-item>
-            <n-space>
-              <n-button type="primary" @click="handleSearch">
-                <template #icon>
-                  <n-icon aria-hidden="true"><SearchIcon /></n-icon>
-                </template>
-                搜索
-              </n-button>
-              <n-button @click="handleReset">重置</n-button>
-            </n-space>
-          </n-form-item>
-        </n-form>
-
-        <!-- 数据表格 -->
-        <n-data-table
-          :columns="columns"
-          :data="tableData"
-          :loading="loading"
-          :pagination="pagination"
-          :row-key="(row: ActivityItem) => row.infoId"
-          @update:page="handlePageChange"
-          @update:page-size="handlePageSizeChange"
-        />
-      </n-space>
-    </n-card>
-
-    <!-- 详情弹窗 -->
-    <n-modal
-      v-model:show="showDetailModal"
-      preset="card"
-      title="活动详情"
-      style="width: 90%; max-width: 800px"
-      :bordered="false"
-    >
-      <n-descriptions :column="2" label-placement="left" bordered>
-        <n-descriptions-item label="活动名称">
-          {{ currentDetail?.articleTitle || '-' }}
-        </n-descriptions-item>
-        <n-descriptions-item label="状态">
-          <n-tag :type="currentDetail?.status === 1 ? 'success' : 'warning'" size="small">
-            {{ currentDetail?.status === 1 ? '进行中' : '已结束' }}
-          </n-tag>
-        </n-descriptions-item>
-        <n-descriptions-item label="开始时间">
-          {{ currentDetail?.activityStartDate || '-' }}
-        </n-descriptions-item>
-        <n-descriptions-item label="结束时间">
-          {{ currentDetail?.activityEndDate || '-' }}
-        </n-descriptions-item>
-        <n-descriptions-item label="报名人员" :span="2">
-          {{ currentDetail?.applyList?.join('、') || '-' }}
-        </n-descriptions-item>
-      </n-descriptions>
-    </n-modal>
-  </div>
-</template>
-
 <script setup lang="ts">
 /**
  * 活动列表页面
  * @author chenweihua
  */
-import { ref, reactive, onMounted, h } from 'vue';
-import { NCard, NForm, NFormItem, NInput, NButton, NSpace, NDataTable, NTag, NSelect, NIcon, NModal, NDescriptions, NDescriptionsItem, NPopconfirm, useMessage } from 'naive-ui';
+import { h, onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDescriptions,
+  NDescriptionsItem,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
 
 const pagination = reactive({
   page: 1,
@@ -138,7 +72,7 @@ const columns: DataTableColumns<ActivityItem>[] = [
       return h(
         NTag,
         { type: row.status === 1 ? 'success' : 'warning', size: 'small', bordered: false },
-        { default: () => row.status === 1 ? '进行中' : '已结束' }
+        { default: () => (row.status === 1 ? '进行中' : '已结束') }
       );
     }
   },
@@ -157,39 +91,38 @@ const columns: DataTableColumns<ActivityItem>[] = [
     width: 200,
     fixed: 'right',
     render(row: ActivityItem) {
-      return h(NSpace, { size: 'small' }, {
-        default: () => [
-          h(
-            NButton,
-            { size: 'small', text: true, type: 'primary', onClick: () => handleDetail(row) },
-            { default: () => '详情' }
-          ),
-          h(NTag, { size: 'small', bordered: false }, { default: () => '|' }),
-          row.status === 1
-            ? h(
-                NButton,
-                { size: 'small', text: true, type: 'warning', onClick: () => handleEnd(row.infoId) },
-                { default: () => '结束' }
-              )
-            : h(NTag, { size: 'small', bordered: false, type: 'default' }, { default: () => '结束' }),
-          h(NTag, { size: 'small', bordered: false }, { default: () => '|' }),
-          h(
-            NPopconfirm,
-            {
-              onPositiveClick: () => handleDelete(row.infoId)
-            },
-            {
-              trigger: () =>
-                h(
+      return h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => [
+            h(
+              NButton,
+              { size: 'small', text: true, type: 'primary', onClick: () => handleDetail(row) },
+              { default: () => '详情' }
+            ),
+            h(NTag, { size: 'small', bordered: false }, { default: () => '|' }),
+            row.status === 1
+              ? h(
                   NButton,
-                  { size: 'small', text: true, type: 'error' },
-                  { default: () => '删除' }
-                ),
-              default: () => '确定删除该活动吗？'
-            }
-          )
-        ]
-      });
+                  { size: 'small', text: true, type: 'warning', onClick: () => handleEnd(row.infoId) },
+                  { default: () => '结束' }
+                )
+              : h(NTag, { size: 'small', bordered: false, type: 'default' }, { default: () => '结束' }),
+            h(NTag, { size: 'small', bordered: false }, { default: () => '|' }),
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => handleDelete(row.infoId)
+              },
+              {
+                trigger: () => h(NButton, { size: 'small', text: true, type: 'error' }, { default: () => '删除' }),
+                default: () => '确定删除该活动吗？'
+              }
+            )
+          ]
+        }
+      );
     }
   }
 ];
@@ -198,12 +131,15 @@ const columns: DataTableColumns<ActivityItem>[] = [
 async function loadData() {
   loading.value = true;
   try {
-    const res = await request.post<{ rows?: ActivityItem[]; list?: ActivityItem[]; total?: number }>('/fe/vote/activity/list', {
-      keyword: searchForm.keyword || undefined,
-      status: searchForm.status ?? undefined,
-      pageNo: pagination.page,
-      pageSize: pagination.pageSize
-    });
+    const res = await request.post<{ rows?: ActivityItem[]; list?: ActivityItem[]; total?: number }>(
+      '/fe/vote/activity/list',
+      {
+        keyword: searchForm.keyword || undefined,
+        status: searchForm.status ?? undefined,
+        pageNo: pagination.page,
+        pageSize: pagination.pageSize
+      }
+    );
     tableData.value = res.rows || res.list || [];
   } catch {
     message.error('加载数据失败');
@@ -269,6 +205,87 @@ onMounted(() => {
   loadData();
 });
 </script>
+
+<template>
+  <div class="activity-list-container">
+    <NCard :bordered="false" class="activity-list-card">
+      <NSpace vertical :size="16">
+        <!-- 搜索表单 -->
+        <NForm :model="searchForm" inline label-placement="left" @submit="handleSearch">
+          <NFormItem label="活动名称" path="keyword">
+            <NInput
+              v-model:value="searchForm.keyword"
+              placeholder="请输入活动名称"
+              clearable
+              style="width: 200px"
+              @keyup.enter="handleSearch"
+            />
+          </NFormItem>
+          <NFormItem label="状态" path="status">
+            <NSelect
+              v-model:value="searchForm.status"
+              :options="statusOptions"
+              placeholder="请选择"
+              clearable
+              style="width: 140px"
+            />
+          </NFormItem>
+          <NFormItem>
+            <NSpace>
+              <NButton type="primary" @click="handleSearch">
+                <template #icon>
+                  <NIcon aria-hidden="true"><SearchIcon /></NIcon>
+                </template>
+                搜索
+              </NButton>
+              <NButton @click="handleReset">重置</NButton>
+            </NSpace>
+          </NFormItem>
+        </NForm>
+
+        <!-- 数据表格 -->
+        <NDataTable
+          :columns="columns"
+          :data="tableData"
+          :loading="loading"
+          :pagination="pagination"
+          :row-key="(row: ActivityItem) => row.infoId"
+          @update:page="handlePageChange"
+          @update:page-size="handlePageSizeChange"
+        />
+      </NSpace>
+    </NCard>
+
+    <!-- 详情弹窗 -->
+    <NModal
+      v-model:show="showDetailModal"
+      preset="card"
+      title="活动详情"
+      style="width: 90%; max-width: 800px"
+      :bordered="false"
+    >
+      <NDescriptions :column="2" label-placement="left" bordered>
+        <NDescriptionsItem label="活动名称">
+          {{ currentDetail?.articleTitle || '-' }}
+        </NDescriptionsItem>
+        <NDescriptionsItem label="状态">
+          <NTag :type="currentDetail?.status === 1 ? 'success' : 'warning'" size="small">
+            {{ currentDetail?.status === 1 ? '进行中' : '已结束' }}
+          </NTag>
+        </NDescriptionsItem>
+        <NDescriptionsItem label="开始时间">
+          {{ currentDetail?.activityStartDate || '-' }}
+        </NDescriptionsItem>
+        <NDescriptionsItem label="结束时间">
+          {{ currentDetail?.activityEndDate || '-' }}
+        </NDescriptionsItem>
+        <NDescriptionsItem label="报名人员" :span="2">
+          {{ currentDetail?.applyList?.join('、') || '-' }}
+        </NDescriptionsItem>
+      </NDescriptions>
+    </NModal>
+  </div>
+</template>
 
 <style scoped>
 .activity-list-container {

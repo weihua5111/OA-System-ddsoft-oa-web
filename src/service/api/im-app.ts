@@ -10,7 +10,7 @@ import { request } from '@/service/request';
 export function getImAppList() {
   return request<any>({
     url: '/fe/im/app/getImAppList',
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -20,7 +20,7 @@ export function getImAppList() {
 export function getImMsgSettingByUserId() {
   return request<any>({
     url: '/admin/imMsgSetting/getImMsgSettingByUserId',
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -33,7 +33,7 @@ export function saveImMsgSetting(data: any) {
   return request<any>({
     url: '/admin/imMsgSetting/saveImMsgSetting',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -43,6 +43,6 @@ export function saveImMsgSetting(data: any) {
 export function getImTopLeftCornerCustomByUserId() {
   return request<any>({
     url: '/fe/im/corner/active',
-    method: 'get',
+    method: 'get'
   });
 }

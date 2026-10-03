@@ -199,7 +199,13 @@ function applyCopy(candidate: AiCopyCandidate | undefined) {
     error.value = '选中节点不存在';
     return;
   }
-  if (node.type === 'text' || node.type === 'sticky' || node.type === 'button' || node.type === 'input' || node.type === 'textarea') {
+  if (
+    node.type === 'text' ||
+    node.type === 'sticky' ||
+    node.type === 'button' ||
+    node.type === 'input' ||
+    node.type === 'textarea'
+  ) {
     const key = node.type === 'button' ? 'label' : 'text';
     document.setNodeProps([id], { [key]: candidate.text });
     result.value = null;
@@ -276,7 +282,9 @@ function onDiscard() {
     <section v-if="result?.taskType === 'UI_GENERATION'" class="studio-ai__preview">
       <header class="studio-ai__preview-head">
         <strong>预览节点 {{ result.nodes.length }}</strong>
-        <button type="button" class="studio-ai__btn is-primary" :disabled="!canApplyUi" @click="onApply">确认应用到画布</button>
+        <button type="button" class="studio-ai__btn is-primary" :disabled="!canApplyUi" @click="onApply">
+          确认应用到画布
+        </button>
       </header>
       <ul class="studio-ai__list">
         <li v-for="node in result.nodes.slice(0, 30)" :key="node.id">

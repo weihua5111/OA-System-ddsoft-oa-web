@@ -4,18 +4,36 @@
  * @author chenweihua
  * @description 指标列表管理，包含分类树、搜索筛选、预警状态展示等功能
  */
-import { ref, reactive, onMounted, h, computed } from 'vue';
+import { computed, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NInput, NInputGroup, NButton, NIcon, NSpace, NTree, NDataTable, NPagination, NSwitch, NTag, NText, NEmpty, NSpin, NModal, NTabs, NTabPane, useMessage, useDialog } from 'naive-ui';
-import type { TreeOption, DataTableColumns, PaginationProps } from 'naive-ui';
-
-
 import {
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NModal,
+  NPagination,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  NText,
+  NTree,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, PaginationProps, TreeOption } from 'naive-ui';
+import {
+  type IndicatorItem,
+  type TreeNode,
   fetchIndicatorList,
   fetchIndicatorOverview,
-  toggleIndicatorFollow,
-  type IndicatorItem,
-  type TreeNode
+  toggleIndicatorFollow
 } from '@/service/api/onlineform/indicator';
 import { $t } from '@/locales';
 
@@ -433,38 +451,26 @@ function handleDeptSelected(depts: { key: string; title: string }[]) {
 <template>
   <div class="indicator-list-container">
     <!-- 左侧分类树 -->
-    <n-card class="left-panel" :content-style="{ padding: '12px' }">
+    <NCard class="left-panel" :content-style="{ padding: '12px' }">
       <template #header>
-        <n-tabs v-model:value="activeTab" type="segment" @update:value="handleTabChange" size="small">
-          <n-tab-pane name="1">
+        <NTabs v-model:value="activeTab" type="segment" size="small" @update:value="handleTabChange">
+          <NTabPane name="1">
             <template #tab>
               指标分类
-              <n-badge
-                v-if="categoryCount > 0"
-                :value="categoryCount"
-                :max="99"
-                :offset="[10, -5]"
-                type="info"
-              />
+              <NBadge v-if="categoryCount > 0" :value="categoryCount" :max="99" :offset="[10, -5]" type="info" />
             </template>
-          </n-tab-pane>
-          <n-tab-pane name="2">
+          </NTabPane>
+          <NTabPane name="2">
             <template #tab>
               关注
-              <n-badge
-                v-if="followCount > 0"
-                :value="followCount"
-                :max="99"
-                :offset="[10, -5]"
-                type="error"
-              />
+              <NBadge v-if="followCount > 0" :value="followCount" :max="99" :offset="[10, -5]" type="error" />
             </template>
-          </n-tab-pane>
-        </n-tabs>
+          </NTabPane>
+        </NTabs>
       </template>
 
-      <n-spin :show="treeLoading">
-        <n-tree
+      <NSpin :show="treeLoading">
+        <NTree
           v-model:expanded-keys="expandedKeys"
           v-model:selected-keys="selectedGroupId"
           :data="treeData"
@@ -475,64 +481,64 @@ function handleDeptSelected(depts: { key: string; title: string }[]) {
           :style="{ maxHeight: 'calc(100vh - 260px)', overflow: 'auto' }"
           @update:selected-keys="handleTreeSelect"
         />
-      </n-spin>
+      </NSpin>
 
       <template #action>
-        <n-space justify="center">
-          <n-button size="small" @click="handleRefresh">
+        <NSpace justify="center">
+          <NButton size="small" @click="handleRefresh">
             <template #icon>
-              <n-icon aria-hidden="true"><refresh-icon /></n-icon>
+              <NIcon aria-hidden="true"><RefreshIcon /></NIcon>
             </template>
             {{ $t('common.refresh') }}
-          </n-button>
-        </n-space>
+          </NButton>
+        </NSpace>
       </template>
-    </n-card>
+    </NCard>
 
     <!-- 右侧列表区域 -->
     <div class="right-panel">
       <!-- 搜索栏 -->
-      <n-card class="search-card">
-        <n-space vertical :size="12">
-          <n-space align="center" justify="space-between">
-            <n-space align="center" :size="12" wrap>
-              <n-input-group>
-                <n-input
+      <NCard class="search-card">
+        <NSpace vertical :size="12">
+          <NSpace align="center" justify="space-between">
+            <NSpace align="center" :size="12" wrap>
+              <NInputGroup>
+                <NInput
                   v-model:value="searchParams.formName"
-                  :placeholder="'指标名称'"
+                  placeholder="指标名称"
                   clearable
                   style="width: 160px"
                   @keyup.enter="handleSearch"
                 >
                   <template #prefix>
-                    <n-icon aria-hidden="true"><search-icon /></n-icon>
+                    <NIcon aria-hidden="true"><SearchIcon /></NIcon>
                   </template>
-                </n-input>
-              </n-input-group>
+                </NInput>
+              </NInputGroup>
 
-              <n-input-group>
-                <n-input
+              <NInputGroup>
+                <NInput
                   v-model:value="searchParams.personResponsibleName"
-                  :placeholder="'负责人'"
+                  placeholder="负责人"
                   clearable
                   style="width: 120px"
                   readonly
                   @click="showUserSelector = true"
                 />
-              </n-input-group>
+              </NInputGroup>
 
-              <n-input-group>
-                <n-input
+              <NInputGroup>
+                <NInput
                   v-model:value="searchParams.responsibleDepartmentName"
-                  :placeholder="'责任部门'"
+                  placeholder="责任部门"
                   clearable
                   style="width: 150px"
                   readonly
                   @click="showDeptSelector = true"
                 />
-              </n-input-group>
+              </NInputGroup>
 
-              <n-select
+              <NSelect
                 v-model:value="searchParams.warningStatus"
                 :options="[
                   { label: '全部', value: null },
@@ -545,30 +551,30 @@ function handleDeptSelected(depts: { key: string; title: string }[]) {
                 style="width: 120px"
               />
 
-              <n-button type="primary" @click="handleSearch">
+              <NButton type="primary" @click="handleSearch">
                 {{ $t('common.search') }}
-              </n-button>
-            </n-space>
+              </NButton>
+            </NSpace>
 
-            <n-button type="primary" @click="handleCreate">
+            <NButton type="primary" @click="handleCreate">
               <template #icon>
-                <n-icon aria-hidden="true"><add-icon /></n-icon>
+                <NIcon aria-hidden="true"><AddIcon /></NIcon>
               </template>
               新建指标
-            </n-button>
-          </n-space>
+            </NButton>
+          </NSpace>
 
-          <n-space justify="end">
-            <n-button text type="primary" @click="handleReset">
+          <NSpace justify="end">
+            <NButton text type="primary" @click="handleReset">
               {{ $t('common.reset') }}
-            </n-button>
-          </n-space>
-        </n-space>
-      </n-card>
+            </NButton>
+          </NSpace>
+        </NSpace>
+      </NCard>
 
       <!-- 数据表格 -->
-      <n-card class="table-card">
-        <n-data-table
+      <NCard class="table-card">
+        <NDataTable
           :columns="columns"
           :data="tableData"
           :loading="loading"
@@ -579,15 +585,13 @@ function handleDeptSelected(depts: { key: string; title: string }[]) {
         />
 
         <div class="stats-info">
-          <n-text depth="3">
-            {{ $t('common.total') }}: {{ totalCount }} {{ $t('common.items') }}
-          </n-text>
+          <NText depth="3">{{ $t('common.total') }}: {{ totalCount }} {{ $t('common.items') }}</NText>
         </div>
-      </n-card>
+      </NCard>
     </div>
 
     <!-- 人员选择弹窗 (placeholder) -->
-    <n-modal
+    <NModal
       v-model:show="showUserSelector"
       preset="card"
       title="选择人员"
@@ -595,20 +599,18 @@ function handleDeptSelected(depts: { key: string; title: string }[]) {
       :mask-closable="false"
     >
       <div class="modal-content">
-        <n-alert type="info" :show-icon="false">
-          人员选择组件 - 请在下方集成实际的人员选择器
-        </n-alert>
+        <NAlert type="info" :show-icon="false">人员选择组件 - 请在下方集成实际的人员选择器</NAlert>
       </div>
       <template #footer>
-        <n-space justify="end">
-          <n-button @click="showUserSelector = false">取消</n-button>
-          <n-button type="primary" @click="handleUserSelected([])">确定</n-button>
-        </n-space>
+        <NSpace justify="end">
+          <NButton @click="showUserSelector = false">取消</NButton>
+          <NButton type="primary" @click="handleUserSelected([])">确定</NButton>
+        </NSpace>
       </template>
-    </n-modal>
+    </NModal>
 
     <!-- 部门选择弹窗 (placeholder) -->
-    <n-modal
+    <NModal
       v-model:show="showDeptSelector"
       preset="card"
       title="选择部门"
@@ -616,17 +618,15 @@ function handleDeptSelected(depts: { key: string; title: string }[]) {
       :mask-closable="false"
     >
       <div class="modal-content">
-        <n-alert type="info" :show-icon="false">
-          部门选择组件 - 请在下方集成实际的部门选择器
-        </n-alert>
+        <NAlert type="info" :show-icon="false">部门选择组件 - 请在下方集成实际的部门选择器</NAlert>
       </div>
       <template #footer>
-        <n-space justify="end">
-          <n-button @click="showDeptSelector = false">取消</n-button>
-          <n-button type="primary" @click="handleDeptSelected([])">确定</n-button>
-        </n-space>
+        <NSpace justify="end">
+          <NButton @click="showDeptSelector = false">取消</NButton>
+          <NButton type="primary" @click="handleDeptSelected([])">确定</NButton>
+        </NSpace>
       </template>
-    </n-modal>
+    </NModal>
   </div>
 </template>
 

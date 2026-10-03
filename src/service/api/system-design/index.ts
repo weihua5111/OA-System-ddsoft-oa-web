@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 系统设计 - 右键菜单功能配置模块
  * 右键菜单功能配置、页面设计器、组件拖拽配置等功能
  */
@@ -6,7 +6,7 @@ import type { AxiosResponse } from 'axios';
 import { request } from '@/service/request';
 
 export namespace SystemDesignApi {
-  /** 系统设计页搜索参数*/
+  /** 系统设计页搜索参数 */
   export interface SearchParams {
     pageNum?: number;
     pageSize?: number;
@@ -16,7 +16,7 @@ export namespace SystemDesignApi {
     status?: number;
   }
 
-  /** 系统设计页*/
+  /** 系统设计页 */
   export interface SystemDesign {
     id: number;
     name: string;
@@ -29,7 +29,7 @@ export namespace SystemDesignApi {
     updateTime?: string;
   }
 
-  /** 右键菜单项*/
+  /** 右键菜单项 */
   export interface ContextMenuItem {
     id?: number;
     name: string;

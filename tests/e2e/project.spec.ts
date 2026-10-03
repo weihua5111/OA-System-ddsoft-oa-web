@@ -2,9 +2,10 @@
  * 项目管理 E2E 测试
  * @description 测试项目管理列表、项目创建、项目详情、项目成员全链路 E2E 测试
  */
-import { test, expect, Page } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS } from './utils/test-helpers';
-import { waitForLoadingSpinner, waitForModalOpen, waitForModalClose } from './utils/wait-helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
+import { waitForLoadingSpinner, waitForModalClose, waitForModalOpen } from './utils/wait-helpers';
 
 /** 项目管理页面对象 */
 class ProjectPage {
@@ -17,11 +18,15 @@ class ProjectPage {
   }
 
   async waitForReady() {
-    await this.page.waitForSelector('.n-card, [class*="project"], [class*="toolbar"]', { timeout: 10000 }).catch(() => {});
+    await this.page
+      .waitForSelector('.n-card, [class*="project"], [class*="toolbar"]', { timeout: 10000 })
+      .catch(() => {});
   }
 
   async switchViewMode(mode: 'card' | 'table') {
-    const modeBtn = this.page.locator(`button:has-text("${mode === 'card' ? '卡片' : '列表'}"), [class*="view-mode"]`).first();
+    const modeBtn = this.page
+      .locator(`button:has-text("${mode === 'card' ? '卡片' : '列表'}"), [class*="view-mode"]`)
+      .first();
     if (await modeBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
       await modeBtn.click();
       await waitForLoadingSpinner(this.page);
@@ -29,7 +34,11 @@ class ProjectPage {
   }
 
   async clickNewProject() {
-    const addBtn = this.page.locator('button:has-text("新建项目"), button:has-text("新增项目"), button:has-text("创建项目"), button:has-text("添加项目")').first();
+    const addBtn = this.page
+      .locator(
+        'button:has-text("新建项目"), button:has-text("新增项目"), button:has-text("创建项目"), button:has-text("添加项目")'
+      )
+      .first();
     if (await addBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
       await addBtn.click();
       await waitForModalOpen(this.page);
@@ -37,7 +46,9 @@ class ProjectPage {
   }
 
   async searchProject(keyword: string) {
-    const searchInput = this.page.locator('input[placeholder*="搜索"], input[placeholder*="项目名称"], input[placeholder*="名称"], .n-input input').first();
+    const searchInput = this.page
+      .locator('input[placeholder*="搜索"], input[placeholder*="项目名称"], input[placeholder*="名称"], .n-input input')
+      .first();
     if (await searchInput.isVisible({ timeout: 3000 }).catch(() => false)) {
       await searchInput.fill(keyword);
       await searchInput.press('Enter');
@@ -163,7 +174,9 @@ test.describe('项目创建', () => {
     const count = await inputs.count();
     expect(count).toBeGreaterThan(0);
 
-    const nameInput = page.locator('input[placeholder*="名称"], input[placeholder*="项目名称"], input[placeholder*="标题"]').first();
+    const nameInput = page
+      .locator('input[placeholder*="名称"], input[placeholder*="项目名称"], input[placeholder*="标题"]')
+      .first();
     if (await nameInput.isVisible({ timeout: 3000 }).catch(() => false)) {
       await nameInput.fill(`自动化测试项目_${Date.now()}`);
     }
@@ -230,7 +243,9 @@ test.describe('项目成员管理', () => {
   test('添加项目成员按钮可见', async ({ page }) => {
     await page.goto('/project/members');
     await waitForLoadingSpinner(page);
-    const addBtn = page.locator('button:has-text("添加成员"), button:has-text("新增成员"), button:has-text("添加")').first();
+    const addBtn = page
+      .locator('button:has-text("添加成员"), button:has-text("新增成员"), button:has-text("添加")')
+      .first();
     const isVisible = await addBtn.isVisible({ timeout: 3000 }).catch(() => false);
     expect(isVisible).toBeTruthy();
   });

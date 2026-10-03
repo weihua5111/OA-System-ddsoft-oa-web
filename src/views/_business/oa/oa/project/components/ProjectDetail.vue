@@ -3,31 +3,48 @@
  * 项目详情组件
  * FlowEngine Reborn 前端项目
  */
-import { ref, reactive, onMounted, computed, watch } from 'vue';
-import { NTabs, NTabPane, NSpin, NButton, NIcon, NTag, NAvatar, NProgress, NDescriptions, NDescriptionsItem, NSpace, NGrid, NGi, NCard, NEmpty, useMessage, NScrollbar } from 'naive-ui';
-
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NDescriptions,
+  NDescriptionsItem,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NProgress,
+  NScrollbar,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import {
   AddOutline,
-  PersonOutline,
+  CheckmarkCircleOutline,
   DocumentTextOutline,
   FolderOutline,
-  CheckmarkCircleOutline,
+  PersonOutline,
   TimeOutline
-} from '@vicons/ionicons5';;;
-import type { Project, ProjectMember, ProjectStage, Task, FileInfo, Discussion } from '../types';
+} from '@vicons/ionicons5';
+import type { Discussion, FileInfo, Project, ProjectMember, ProjectStage, Task } from '../types';
 import { PROJECT_STATUS_MAP } from '../types';
 import {
   fetchProjectDetail,
-  fetchProjectMemberList,
-  fetchProjectStageList,
-  fetchProjectTaskList,
-  fetchProjectFileList,
   fetchProjectDiscussionList,
-  fetchProjectUpdate,
+  fetchProjectFileList,
   fetchProjectMemberAdd,
+  fetchProjectMemberList,
   fetchProjectMemberRemove,
   fetchProjectStageCreate,
-  fetchProjectStageDelete
+  fetchProjectStageDelete,
+  fetchProjectStageList,
+  fetchProjectTaskList,
+  fetchProjectUpdate
 } from '../api';
 
 const props = defineProps<{
@@ -74,7 +91,7 @@ const projectStats = computed(() => ({
 /** 加载项目详情 */
 async function loadProjectDetail() {
   if (!props.project?.id) return;
-  
+
   detailLoading.value = true;
   try {
     const res = await fetchProjectDetail(props.project.id);
@@ -94,7 +111,7 @@ async function loadProjectDetail() {
 /** 加载项目成员 */
 async function loadMembers() {
   if (!props.project?.id) return;
-  
+
   try {
     const res = await fetchProjectMemberList(props.project.id);
     if (res.data?.data) {
@@ -108,7 +125,7 @@ async function loadMembers() {
 /** 加载项目阶段 */
 async function loadStages() {
   if (!props.project?.id) return;
-  
+
   try {
     const res = await fetchProjectStageList(props.project.id);
     if (res.data?.data) {
@@ -122,7 +139,7 @@ async function loadStages() {
 /** 加载项目任务 */
 async function loadTasks() {
   if (!props.project?.id) return;
-  
+
   try {
     const res = await fetchProjectTaskList(props.project.id, { pageSize: 50 });
     if (res.data?.data) {
@@ -136,7 +153,7 @@ async function loadTasks() {
 /** 加载项目文件 */
 async function loadFiles() {
   if (!props.project?.id) return;
-  
+
   try {
     const res = await fetchProjectFileList(props.project.id, { pageSize: 20 });
     if (res.data?.data) {
@@ -150,7 +167,7 @@ async function loadFiles() {
 /** 加载项目讨论 */
 async function loadDiscussions() {
   if (!props.project?.id) return;
-  
+
   try {
     const res = await fetchProjectDiscussionList(props.project.id, { pageSize: 20 });
     if (res.data?.data) {
@@ -165,14 +182,7 @@ async function loadDiscussions() {
 async function loadAllData() {
   loading.value = true;
   try {
-    await Promise.all([
-      loadProjectDetail(),
-      loadMembers(),
-      loadStages(),
-      loadTasks(),
-      loadFiles(),
-      loadDiscussions()
-    ]);
+    await Promise.all([loadProjectDetail(), loadMembers(), loadStages(), loadTasks(), loadFiles(), loadDiscussions()]);
   } finally {
     loading.value = false;
   }
@@ -209,11 +219,15 @@ function getTaskStatusText(status: number): string {
 }
 
 /** 监听项目变化 */
-watch(() => props.project, () => {
-  if (props.project?.id) {
-    loadAllData();
-  }
-}, { immediate: true });
+watch(
+  () => props.project,
+  () => {
+    if (props.project?.id) {
+      loadAllData();
+    }
+  },
+  { immediate: true }
+);
 
 /** 生命周期 */
 onMounted(() => {
@@ -234,10 +248,7 @@ const formatFileSize = (size?: number) => {
         <NDescriptions :column="2" label-placement="left" size="small">
           <NDescriptionsItem label="项目名称">
             <span class="project-name">
-              <span
-                class="color-dot"
-                :style="{ backgroundColor: projectDetail?.color || '#1890ff' }"
-              ></span>
+              <span class="color-dot" :style="{ backgroundColor: projectDetail?.color || '#1890ff' }"></span>
               {{ projectDetail?.name || project?.name }}
             </span>
           </NDescriptionsItem>
@@ -342,8 +353,8 @@ const formatFileSize = (size?: number) => {
                   <div class="stage-name">{{ stage.stageName }}</div>
                   <div class="stage-info">
                     <span>任务: {{ stage.taskCount || 0 }}</span>
-                    <span v-if="stage.startDate"> {{ stage.startDate }}</span>
-                    <span v-if="stage.endDate"> - {{ stage.endDate }}</span>
+                    <span v-if="stage.startDate">{{ stage.startDate }}</span>
+                    <span v-if="stage.endDate">- {{ stage.endDate }}</span>
                   </div>
                 </div>
               </div>
@@ -374,9 +385,7 @@ const formatFileSize = (size?: number) => {
                     </span>
                   </div>
                 </div>
-                <div v-if="tasks.length > 10" class="more-tasks">
-                  还有 {{ tasks.length - 10 }} 个任务...
-                </div>
+                <div v-if="tasks.length > 10" class="more-tasks">还有 {{ tasks.length - 10 }} 个任务...</div>
               </div>
             </div>
           </NTabPane>
@@ -428,9 +437,7 @@ const formatFileSize = (size?: number) => {
                   <NIcon aria-hidden="true"><DocumentTextOutline /></NIcon>
                   <div class="file-info">
                     <div class="file-name">{{ file.fileName }}</div>
-                    <div class="file-size" v-if="file.fileSize">
-                      {{ formatFileSize(file.fileSize) }} KB
-                    </div>
+                    <div v-if="file.fileSize" class="file-size">{{ formatFileSize(file.fileSize) }} KB</div>
                   </div>
                 </div>
               </div>

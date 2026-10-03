@@ -1,148 +1,22 @@
-<template>
-  <div class="add-encyclopedia-container">
-    <!-- 页面标题 -->
-    <div class="page-header">
-      <n-button @click="handleBack">
-        <template #icon>
-          <n-icon aria-hidden="true"><arrow-back-icon /></n-icon>
-        </template>
-        返回列表
-      </n-button>
-      <h2>{{ isEdit ? '编辑词条' : '创建词条' }}</h2>
-    </div>
-
-    <div class="form-content" v-loading="loading">
-      <n-grid :cols="1" :y-gap="20">
-        <!-- 基本信息 -->
-        <n-gi>
-          <n-card title="词条基本信息" class="form-card">
-            <n-form ref="formRef" :model="formData" :rules="rules" label-placement="top">
-              <n-grid :cols="2" :x-gap="24">
-                <n-gi>
-                  <n-form-item label="词条标题" path="entryTitle">
-                    <n-input v-model:value="formData.entryTitle" placeholder="请输入词条标题" />
-                  </n-form-item>
-                </n-gi>
-                <n-gi>
-                  <n-form-item label="词条分类" path="categoryId">
-                    <n-select
-                      v-model:value="formData.categoryId"
-                      :options="categoryOptions"
-                      placeholder="请选择分类"
-                    />
-                  </n-form-item>
-                </n-gi>
-              </n-grid>
-            </n-form>
-          </n-card>
-        </n-gi>
-
-        <!-- 词条内容 -->
-        <n-gi>
-          <n-card title="词条内容" class="form-card">
-            <n-form-item label="正文内容">
-              <div class="rich-editor">
-                <n-input
-                  v-model:value="formData.entryContent"
-                  type="textarea"
-                  :rows="12"
-                  placeholder="请输入词条正文内容（支持富文本 HTML）"
-                />
-              </div>
-            </n-form-item>
-          </n-card>
-        </n-gi>
-
-        <!-- 参考资料 -->
-        <n-gi>
-          <n-card title="参考资料" class="form-card">
-            <template #header-extra>
-              <n-button type="primary" size="small" @click="handleAddReference">
-                <template #icon>
-                  <n-icon aria-hidden="true"><add-icon /></n-icon>
-                </template>
-                添加来源
-              </n-button>
-            </template>
-
-            <n-empty v-if="formData.references.length === 0" description="暂无参考资料" />
-
-            <div v-else class="reference-list">
-              <div
-                v-for="(ref, index) in formData.references"
-                :key="index"
-                class="reference-item"
-              >
-                <n-grid :cols="12" :x-gap="12">
-                  <n-gi :span="5">
-                    <n-input v-model="ref.title" placeholder="来源标题" />
-                  </n-gi>
-                  <n-gi :span="6">
-                    <n-input v-model="ref.url" placeholder="来源链接" />
-                  </n-gi>
-                  <n-gi :span="1">
-                    <n-button
-                      type="error"
-                      size="small"
-                      text
-                      @click="handleRemoveReference(index)"
-                    >
-                      <n-icon aria-hidden="true"><trash-icon /></n-icon>
-                    </n-button>
-                  </n-gi>
-                </n-grid>
-              </div>
-            </div>
-          </n-card>
-        </n-gi>
-
-        <!-- 版本说明 -->
-        <n-gi>
-          <n-card title="版本说明" class="form-card">
-            <n-form-item label="本次修改说明">
-              <n-input
-                v-model:value="formData.changeContent"
-                type="textarea"
-                :rows="3"
-                :placeholder="isEdit ? '请输入本次修改内容说明' : '首次创建，无需填写'"
-                :disabled="!isEdit"
-              />
-            </n-form-item>
-            <div v-if="isEdit" class="version-info">
-              <n-tag type="info">当前版本: v{{ currentVersion }}</n-tag>
-              <span class="version-tip">每次修改将自动递增版本号</span>
-            </div>
-          </n-card>
-        </n-gi>
-
-        <!-- 操作按钮 -->
-        <n-gi>
-          <div class="form-actions">
-            <n-button size="large" @click="handleBack">取消</n-button>
-            <n-button
-              type="primary"
-              size="large"
-              :loading="submitting"
-              @click="handleSubmit"
-            >
-              {{ isEdit ? '保存修改' : '提交词条' }}
-            </n-button>
-          </div>
-        </n-gi>
-      </n-grid>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { NButton, NIcon, NCard, NForm, NFormItem, NInput, NSelect, NGrid, NGi, NEmpty, NTag, useMessage, useLoadingBar } from 'naive-ui';
-
+import { computed, onMounted, reactive, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import {
-  fetchWikiEntryDetail,
-  fetchWikiCategoryList
-} from '@/service/api/market';
+  NButton,
+  NCard,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NSelect,
+  NTag,
+  useLoadingBar,
+  useMessage
+} from 'naive-ui';
+import { fetchWikiCategoryList, fetchWikiEntryDetail } from '@/service/api/market';
 
 const router = useRouter();
 const route = useRoute();
@@ -153,7 +27,7 @@ const formRef = ref();
 const loading = ref(false);
 const submitting = ref(false);
 
-const isEdit = computed(() => !!route.query.id);
+const isEdit = computed(() => Boolean(route.query.id));
 const entryId = computed(() => route.query.id as string | undefined);
 const currentVersion = ref(1);
 
@@ -281,6 +155,124 @@ const handleBack = () => {
   router.push('/module/encyclopedia');
 };
 </script>
+
+<template>
+  <div class="add-encyclopedia-container">
+    <!-- 页面标题 -->
+    <div class="page-header">
+      <NButton @click="handleBack">
+        <template #icon>
+          <NIcon aria-hidden="true"><ArrowBackIcon /></NIcon>
+        </template>
+        返回列表
+      </NButton>
+      <h2>{{ isEdit ? '编辑词条' : '创建词条' }}</h2>
+    </div>
+
+    <div v-loading="loading" class="form-content">
+      <NGrid :cols="1" :y-gap="20">
+        <!-- 基本信息 -->
+        <NGi>
+          <NCard title="词条基本信息" class="form-card">
+            <NForm ref="formRef" :model="formData" :rules="rules" label-placement="top">
+              <NGrid :cols="2" :x-gap="24">
+                <NGi>
+                  <NFormItem label="词条标题" path="entryTitle">
+                    <NInput v-model:value="formData.entryTitle" placeholder="请输入词条标题" />
+                  </NFormItem>
+                </NGi>
+                <NGi>
+                  <NFormItem label="词条分类" path="categoryId">
+                    <NSelect v-model:value="formData.categoryId" :options="categoryOptions" placeholder="请选择分类" />
+                  </NFormItem>
+                </NGi>
+              </NGrid>
+            </NForm>
+          </NCard>
+        </NGi>
+
+        <!-- 词条内容 -->
+        <NGi>
+          <NCard title="词条内容" class="form-card">
+            <NFormItem label="正文内容">
+              <div class="rich-editor">
+                <NInput
+                  v-model:value="formData.entryContent"
+                  type="textarea"
+                  :rows="12"
+                  placeholder="请输入词条正文内容（支持富文本 HTML）"
+                />
+              </div>
+            </NFormItem>
+          </NCard>
+        </NGi>
+
+        <!-- 参考资料 -->
+        <NGi>
+          <NCard title="参考资料" class="form-card">
+            <template #header-extra>
+              <NButton type="primary" size="small" @click="handleAddReference">
+                <template #icon>
+                  <NIcon aria-hidden="true"><AddIcon /></NIcon>
+                </template>
+                添加来源
+              </NButton>
+            </template>
+
+            <NEmpty v-if="formData.references.length === 0" description="暂无参考资料" />
+
+            <div v-else class="reference-list">
+              <div v-for="(ref, index) in formData.references" :key="index" class="reference-item">
+                <NGrid :cols="12" :x-gap="12">
+                  <NGi :span="5">
+                    <NInput v-model="ref.title" placeholder="来源标题" />
+                  </NGi>
+                  <NGi :span="6">
+                    <NInput v-model="ref.url" placeholder="来源链接" />
+                  </NGi>
+                  <NGi :span="1">
+                    <NButton type="error" size="small" text @click="handleRemoveReference(index)">
+                      <NIcon aria-hidden="true"><TrashIcon /></NIcon>
+                    </NButton>
+                  </NGi>
+                </NGrid>
+              </div>
+            </div>
+          </NCard>
+        </NGi>
+
+        <!-- 版本说明 -->
+        <NGi>
+          <NCard title="版本说明" class="form-card">
+            <NFormItem label="本次修改说明">
+              <NInput
+                v-model:value="formData.changeContent"
+                type="textarea"
+                :rows="3"
+                :placeholder="isEdit ? '请输入本次修改内容说明' : '首次创建，无需填写'"
+                :disabled="!isEdit"
+              />
+            </NFormItem>
+            <div v-if="isEdit" class="version-info">
+              <NTag type="info">当前版本: v{{ currentVersion }}</NTag>
+              <span class="version-tip">每次修改将自动递增版本号</span>
+            </div>
+          </NCard>
+        </NGi>
+
+        <!-- 操作按钮 -->
+        <NGi>
+          <div class="form-actions">
+            <NButton size="large" @click="handleBack">取消</NButton>
+            <NButton type="primary" size="large" :loading="submitting" @click="handleSubmit">
+              {{ isEdit ? '保存修改' : '提交词条' }}
+            </NButton>
+          </div>
+        </NGi>
+      </NGrid>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .add-encyclopedia-container {

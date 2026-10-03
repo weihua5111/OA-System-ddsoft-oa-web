@@ -1,4 +1,4 @@
-﻿/** The union key namespace */
+/** The union key namespace */
 declare namespace UnionKey {
   /**
    * The login module

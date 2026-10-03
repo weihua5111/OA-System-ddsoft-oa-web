@@ -4,8 +4,9 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => {
   const actual = vi.importActual('naive-ui');
@@ -23,7 +24,14 @@ describe('FileList', () => {
   let wrapper: VueWrapper<any>;
 
   const mockFiles = [
-    { id: '1', fileShowName: 'test.txt', fileType: 'file', fileSize: 1024, updateDate: '2024-01-01', createUsername: 'admin' },
+    {
+      id: '1',
+      fileShowName: 'test.txt',
+      fileType: 'file',
+      fileSize: 1024,
+      updateDate: '2024-01-01',
+      createUsername: 'admin'
+    },
     { id: '2', fileShowName: 'folder', fileType: 'dir', fileSize: 0, updateDate: '2024-01-02', createUsername: 'admin' }
   ];
 

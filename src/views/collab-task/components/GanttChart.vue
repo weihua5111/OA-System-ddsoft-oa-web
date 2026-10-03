@@ -16,11 +16,10 @@
  * - 时间刻度/网格线按时间列渲染（数量取决于日期跨度而非任务数），不随任务量增长；
  * - 数据规模可在甘特页「数据规模」下拉切 0/1000/5000/10000 实测（见 mock/store.setMockScale）。
  */
-import { NCard, NRadioGroup, NRadioButton, NEmpty, NTag } from 'naive-ui';
-
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
-import type { GanttNode, Dependency } from '@/types/api/collab-task';
-import { TASK_STATUS_LABEL, TASK_STATUS_COLOR } from '@/types/api/collab-task';
+import { NCard, NEmpty, NRadioButton, NRadioGroup, NTag } from 'naive-ui';
+import type { Dependency, GanttNode } from '@/types/api/collab-task';
+import { TASK_STATUS_COLOR, TASK_STATUS_LABEL } from '@/types/api/collab-task';
 import { isOverdue } from '@/views/collab-task/mock/store';
 
 const props = withDefaults(
@@ -123,7 +122,9 @@ const totalHeight = computed(() => HEADER_H + rows.value.length * ROW_H);
 
 /** 时间范围（带 3 天边距） */
 const range = computed(() => {
-  const times = rows.value.map(r => [new Date(r.planStart || Date.now()).getTime(), new Date(r.planEnd || Date.now()).getTime()]).flat();
+  const times = rows.value
+    .map(r => [new Date(r.planStart || Date.now()).getTime(), new Date(r.planEnd || Date.now()).getTime()])
+    .flat();
   const min = Math.min(...times) - 3 * 86400000;
   const max = Math.max(...times) + 3 * 86400000;
   return { min: new Date(min), max: new Date(max) };
@@ -180,14 +181,16 @@ function xOf(date?: string): number {
 /** 任务条样式（状态着色：逾期红/预警黄/阻塞斜纹） */
 function barStyle(r: Row) {
   const overdue = isOverdue(r);
-  const blocked = !!r.blockReason;
+  const blocked = Boolean(r.blockReason);
   const color = overdue ? '#d03050' : blocked ? '#f0a020' : TASK_STATUS_COLOR[r.status] || '#909399';
   const left = xOf(r.planStart);
   const width = Math.max(10, xOf(r.planEnd) - left);
   return {
     left: `${left}px`,
     width: `${width}px`,
-    background: blocked ? `repeating-linear-gradient(45deg, ${color}66, ${color}66 4px, ${color}22 4px, ${color}22 8px)` : `${color}33`,
+    background: blocked
+      ? `repeating-linear-gradient(45deg, ${color}66, ${color}66 4px, ${color}22 4px, ${color}22 8px)`
+      : `${color}33`,
     borderColor: color,
     borderStyle: 'solid',
     borderWidth: '1px'
@@ -258,14 +261,34 @@ function depPath(d: Dependency): string | null {
       <div :style="{ display: 'flex', height: totalHeight + 'px', width: LEFT_W + axisWidth + 'px' }">
         <!-- 左侧任务列表（上/下占位 + 可视行） -->
         <div :style="{ width: LEFT_W + 'px', minWidth: LEFT_W + 'px', borderRight: '1px solid #ececec' }">
-          <div :style="{ height: HEADER_H + 'px', lineHeight: HEADER_H + 'px', paddingLeft: '12px', fontWeight: 600, borderBottom: '1px solid #ececec' }">任务</div>
+          <div
+            :style="{
+              height: HEADER_H + 'px',
+              lineHeight: HEADER_H + 'px',
+              paddingLeft: '12px',
+              fontWeight: 600,
+              borderBottom: '1px solid #ececec'
+            }"
+          >
+            任务
+          </div>
           <div :style="{ height: visible.start * ROW_H + 'px' }" />
           <div
             v-for="{ r, i } in renderRows"
             :key="r.id"
-            :style="{ height: ROW_H + 'px', lineHeight: ROW_H + 'px', paddingLeft: 12 + r.depth * 18 + 'px', borderBottom: '1px solid #f5f5f5', cursor: 'pointer' }"
+            :style="{
+              height: ROW_H + 'px',
+              lineHeight: ROW_H + 'px',
+              paddingLeft: 12 + r.depth * 18 + 'px',
+              borderBottom: '1px solid #f5f5f5',
+              cursor: 'pointer'
+            }"
+            role="button"
+            tabindex="0"
             @click="emit('select', r.id)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <span style="font-size: 13px">{{ r.title }}</span>
             <span style="font-size: 11px; color: #999; margin-left: 6px">{{ r.progress }}%</span>
           </div>
@@ -275,28 +298,109 @@ function depPath(d: Dependency): string | null {
         <!-- 右侧时间轴（绝对定位；仅渲染可视条目，其余为矢量/占位） -->
         <div :style="{ position: 'relative', minWidth: axisWidth + 'px', height: totalHeight + 'px' }">
           <!-- 表头刻度 -->
-          <div :style="{ position: 'absolute', top: 0, left: 0, height: HEADER_H + 'px', display: 'flex', width: axisWidth + 'px', borderBottom: '1px solid #ececec' }">
-            <div v-for="(c, i) in cols" :key="i" :style="{ width: colW + 'px', minWidth: colW + 'px', borderLeft: i ? '1px solid #f0f0f0' : 'none', fontSize: 11, lineHeight: HEADER_H + 'px', textAlign: 'center' }">{{ c.label }}</div>
+          <div
+            :style="{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              height: HEADER_H + 'px',
+              display: 'flex',
+              width: axisWidth + 'px',
+              borderBottom: '1px solid #ececec'
+            }"
+          >
+            <div
+              v-for="(c, i) in cols"
+              :key="i"
+              :style="{
+                width: colW + 'px',
+                minWidth: colW + 'px',
+                borderLeft: i ? '1px solid #f0f0f0' : 'none',
+                fontSize: 11,
+                lineHeight: HEADER_H + 'px',
+                textAlign: 'center'
+              }"
+            >
+              {{ c.label }}
+            </div>
           </div>
           <!-- 垂直网格线（按时间列，非任务数） -->
-          <div v-for="(c, i) in cols" :key="'g' + i" :style="{ position: 'absolute', left: i * colW + 'px', top: HEADER_H + 'px', width: '1px', height: rows.length * ROW_H + 'px', background: '#f7f7f7' }" />
+          <div
+            v-for="(c, i) in cols"
+            :key="'g' + i"
+            :style="{
+              position: 'absolute',
+              left: i * colW + 'px',
+              top: HEADER_H + 'px',
+              width: '1px',
+              height: rows.length * ROW_H + 'px',
+              background: '#f7f7f7'
+            }"
+          />
           <!-- 任务条（仅可视窗口） -->
           <template v-for="{ r, i } in renderRows" :key="'b' + r.id">
             <div
-              :style="{ position: 'absolute', height: ROW_H - 14 + 'px', borderRadius: '4px', overflow: 'hidden', cursor: 'pointer', ...barStyle(r), top: HEADER_H + i * ROW_H + 4 + 'px', boxShadow: r.critical ? '0 0 0 2px #2080f033' : 'none', opacity: r.hidden ? 0.35 : 1 }"
+              :style="{
+                position: 'absolute',
+                height: ROW_H - 14 + 'px',
+                borderRadius: '4px',
+                overflow: 'hidden',
+                cursor: 'pointer',
+                ...barStyle(r),
+                top: HEADER_H + i * ROW_H + 4 + 'px',
+                boxShadow: r.critical ? '0 0 0 2px #2080f033' : 'none',
+                opacity: r.hidden ? 0.35 : 1
+              }"
               :title="`${r.title} [${TASK_STATUS_LABEL[r.status]}] 进度${r.progress}% 浮动${r.totalFloat}天`"
+              role="button"
+              tabindex="0"
               @click="emit('select', r.id)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div :style="{ height: '100%', ...progressStyle(r) }" />
               <!-- 基线对比条（计划基线浅色 + 进度深色，§6.3.7②） -->
-              <div :style="{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '3px', background: r.critical ? '#2080f0' : '#90939955' }" />
+              <div
+                :style="{
+                  position: 'absolute',
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  height: '3px',
+                  background: r.critical ? '#2080f0' : '#90939955'
+                }"
+              />
             </div>
             <!-- 里程碑菱形 -->
-            <div v-if="r.milestone" :style="{ position: 'absolute', ...milestoneStyle(r), top: HEADER_H + i * ROW_H + 2 + 'px', transform: 'rotate(45deg)', background: r.milestoneLevel === 1 ? '#f0a020' : '#18a058', zIndex: 3 }" :title="`里程碑${r.milestoneLevel}级`" />
+            <div
+              v-if="r.milestone"
+              :style="{
+                position: 'absolute',
+                ...milestoneStyle(r),
+                top: HEADER_H + i * ROW_H + 2 + 'px',
+                transform: 'rotate(45deg)',
+                background: r.milestoneLevel === 1 ? '#f0a020' : '#18a058',
+                zIndex: 3
+              }"
+              :title="`里程碑${r.milestoneLevel}级`"
+            />
           </template>
           <!-- 依赖箭头（SVG 覆盖层，全量矢量绘制不占关键 DOM） -->
-          <svg :width="axisWidth" :height="rows.length * ROW_H" :style="{ position: 'absolute', top: HEADER_H + 'px', left: 0, pointerEvents: 'none', zIndex: 2 }">
-            <path v-for="d in deps" :key="d.id" :d="depPath(d) || ''" fill="none" stroke="#f0a020" stroke-width="1.5" stroke-dasharray="4 2" marker-end="url(#arrow)" />
+          <svg
+            :width="axisWidth"
+            :height="rows.length * ROW_H"
+            :style="{ position: 'absolute', top: HEADER_H + 'px', left: 0, pointerEvents: 'none', zIndex: 2 }"
+          >
+            <path
+              v-for="d in deps"
+              :key="d.id"
+              :d="depPath(d) || ''"
+              fill="none"
+              stroke="#f0a020"
+              stroke-width="1.5"
+              stroke-dasharray="4 2"
+              marker-end="url(#arrow)"
+            />
             <defs>
               <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
                 <path d="M0,0 L8,4 L0,8 z" fill="#f0a020" />

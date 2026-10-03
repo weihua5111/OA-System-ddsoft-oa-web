@@ -2,23 +2,31 @@
 /**
  * 会议室列表页面
  */
-import { ref, computed, onMounted, h } from 'vue';
+import { computed, h, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NButton, NIcon, NSpace, NDataTable, NInput, NSelect, NTag, NEmpty, NSpin, useMessage, NPopconfirm, NGrid, NGi } from 'naive-ui';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
 // 修复：显式使用 .vue 默认导入，避免当前 Vite 配置下同目录组件解析失败
+import type { MeetingRoom } from '../types';
+import { deleteMeetingRoom, fetchCompanyTree, fetchMeetingRoomList } from '../api';
 import RoomAddModal from './RoomAddModal.vue';
 // 修复：显式使用 .vue 默认导入，避免当前 Vite 配置下同目录组件解析失败
 import RoomDetailModal from './RoomDetailModal.vue';
-import type { MeetingRoom } from '../types';
-import {
-  fetchMeetingRoomList,
-  deleteMeetingRoom,
-  fetchCompanyTree
-} from '../api';
 
 const router = useRouter();
 const message = useMessage();
@@ -40,10 +48,7 @@ const queryParams = ref({
 });
 
 /** 公司选项 */
-const companyOptions = computed(() => [
-  { label: '全部公司', value: null },
-  ...convertTreeToOptions(companyTree.value)
-]);
+const companyOptions = computed(() => [{ label: '全部公司', value: null }, ...convertTreeToOptions(companyTree.value)]);
 
 /** 是否显示新增弹窗 */
 const showAddModal = ref(false);
@@ -63,7 +68,7 @@ const columns: DataTableColumns<MeetingRoom> = [
   { title: '会议室名称', key: 'name', width: 150 },
   { title: '会议室地点', key: 'address', width: 200 },
   { title: '会议室类型', key: 'typeVal', width: 120, align: 'center' },
-  { title: '容量', key: 'capacity', width: 80, align: 'center', render: (row) => `${row.capacity || 0} 人` },
+  { title: '容量', key: 'capacity', width: 80, align: 'center', render: row => `${row.capacity || 0} 人` },
   { title: '设备', key: 'device', ellipsis: { tooltip: true } },
   {
     title: '操作',
@@ -71,28 +76,44 @@ const columns: DataTableColumns<MeetingRoom> = [
     width: 200,
     align: 'center',
     render(row) {
-      return h(NSpace, { size: 'small', justify: 'center' }, {
-        default: () => [
-          h(NButton, {
-            size: 'small',
-            type: 'primary',
-            text: true,
-            onClick: () => handleOccupy(row)
-          }, { default: () => '占用查询' }),
-          h(NButton, {
-            size: 'small',
-            type: 'primary',
-            text: true,
-            onClick: () => handleEdit(row)
-          }, { default: () => '编辑' }),
-          h(NPopconfirm, {
-            onPositiveClick: () => handleDelete(row)
-          }, {
-            trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
-            default: () => `确定删除会议室"${row.name}"吗？`
-          })
-        ]
-      });
+      return h(
+        NSpace,
+        { size: 'small', justify: 'center' },
+        {
+          default: () => [
+            h(
+              NButton,
+              {
+                size: 'small',
+                type: 'primary',
+                text: true,
+                onClick: () => handleOccupy(row)
+              },
+              { default: () => '占用查询' }
+            ),
+            h(
+              NButton,
+              {
+                size: 'small',
+                type: 'primary',
+                text: true,
+                onClick: () => handleEdit(row)
+              },
+              { default: () => '编辑' }
+            ),
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => handleDelete(row)
+              },
+              {
+                trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
+                default: () => `确定删除会议室"${row.name}"吗？`
+              }
+            )
+          ]
+        }
+      );
     }
   }
 ];
@@ -140,7 +161,7 @@ function convertTreeToOptions(tree: any[], prefix = ''): Array<{ label: string; 
       value: item.value
     });
     if (item.children?.length) {
-      options.push(...convertTreeToOptions(item.children, prefix + '--'));
+      options.push(...convertTreeToOptions(item.children, `${prefix}--`));
     }
   }
   return options;
@@ -218,21 +239,21 @@ onMounted(async () => {
             :options="companyOptions"
             placeholder="选择公司"
             clearable
-            style="width: 200px;"
+            style="width: 200px"
             @update:value="handleSearch"
           />
           <NInput
             v-model:value="queryParams.device"
             placeholder="输入设备"
             clearable
-            style="width: 150px;"
+            style="width: 150px"
             @keyup.enter="handleSearch"
           />
           <NInput
             v-model:value="queryParams.name"
             placeholder="输入会议室名称"
             clearable
-            style="width: 180px;"
+            style="width: 180px"
             @keyup.enter="handleSearch"
           />
           <NButton type="primary" @click="handleSearch">
@@ -285,10 +306,7 @@ onMounted(async () => {
     />
 
     <!-- 详情弹窗 -->
-    <RoomDetailModal
-      v-model:visible="showDetailModal"
-      :room-data="viewingRoom"
-    />
+    <RoomDetailModal v-model:visible="showDetailModal" :room-data="viewingRoom" />
   </div>
 </template>
 

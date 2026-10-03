@@ -2,31 +2,30 @@
  * 页面配置 API 测试
  * @description 测试 onlineform/page-config.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchPageConfigList,
-  fetchPageConfigDetail,
-  fetchPageConfigPage,
-  fetchPageConfigByCode,
-  createPageConfig,
-  updatePageConfig,
-  deletePageConfig,
-  deletePageConfigBatch,
-  savePageComponents,
   copyPageConfig,
-  fetchComponentTemplateList,
-  fetchComponentTemplateDetail,
-  fetchComponentTemplateByCode,
-  fetchComponentTemplatesByCategory,
-  fetchComponentTree,
   createComponentTemplate,
-  updateComponentTemplate,
+  createPageConfig,
   deleteComponentTemplate,
   deleteComponentTemplateBatch,
+  deletePageConfig,
+  deletePageConfigBatch,
+  fetchComponentTemplateByCode,
+  fetchComponentTemplateDetail,
+  fetchComponentTemplateList,
+  fetchComponentTemplatesByCategory,
+  fetchComponentTree,
+  fetchPageConfigByCode,
+  fetchPageConfigDetail,
+  fetchPageConfigList,
+  fetchPageConfigPage,
+  savePageComponents,
+  updateComponentTemplate,
   updateComponentTemplateSortNo,
+  updatePageConfig
 } from '@/service/api/onlineform/page-config';
 
 const BASE_URL = '/api';
@@ -41,7 +40,7 @@ describe('fetchPageConfigList - 查询页面配置列表', () => {
   it('should return page config list', async () => {
     const mockData = [
       { id: 'page-1', pageName: '首页', pageCode: 'home' },
-      { id: 'page-2', pageName: '列表页', pageCode: 'list' },
+      { id: 'page-2', pageName: '列表页', pageCode: 'list' }
     ];
     mock.onGet(`${BASE_URL}/fe/pageConfig/list`).reply(200, mockData);
 
@@ -77,7 +76,7 @@ describe('fetchPageConfigDetail - 获取页面配置详情', () => {
       id: 'page-1',
       pageName: '首页',
       pageCode: 'home',
-      configData: '{"components":[]}',
+      configData: '{"components":[]}'
     };
     mock.onGet(`${BASE_URL}/fe/pageConfig/page-1`).reply(200, mockData);
 
@@ -98,7 +97,7 @@ describe('fetchPageConfigPage - 分页查询页面配置', () => {
       records: [{ id: 'page-1', pageName: '首页' }],
       total: 1,
       pageNo: 1,
-      pageSize: 10,
+      pageSize: 10
     };
     mock.onPost(`${BASE_URL}/fe/pageConfig/page`).reply(200, mockData);
 
@@ -112,7 +111,7 @@ describe('fetchPageConfigByCode - 根据页面编码获取配置', () => {
     const mockData = {
       id: 'page-1',
       pageName: '首页',
-      pageCode: 'home',
+      pageCode: 'home'
     };
     mock.onGet(`${BASE_URL}/fe/pageConfig/page/home`).reply(200, mockData);
 
@@ -134,7 +133,7 @@ describe('createPageConfig - 创建页面配置', () => {
 
     const result = await createPageConfig({
       pageName: '新页面',
-      pageCode: 'new',
+      pageCode: 'new'
     });
     expect(result.data.id).toBe('page-new');
   });
@@ -204,7 +203,7 @@ describe('fetchComponentTemplateList - 查询组件模板列表', () => {
   it('should return template list', async () => {
     const mockData = [
       { id: 'tpl-1', templateName: '按钮模板', category: 'form' },
-      { id: 'tpl-2', templateName: '输入框模板', category: 'form' },
+      { id: 'tpl-2', templateName: '输入框模板', category: 'form' }
     ];
     mock.onGet(`${BASE_URL}/fe/pageComponentTemplate/list`).reply(200, mockData);
 
@@ -225,7 +224,7 @@ describe('fetchComponentTemplateDetail - 获取组件模板详情', () => {
     const mockData = {
       id: 'tpl-1',
       templateName: '按钮模板',
-      props: { type: 'primary' },
+      props: { type: 'primary' }
     };
     mock.onGet(`${BASE_URL}/fe/pageComponentTemplate/tpl-1`).reply(200, mockData);
 
@@ -246,9 +245,7 @@ describe('fetchComponentTemplateByCode - 根据组件编码获取模板', () => 
 
 describe('fetchComponentTemplatesByCategory - 根据分类获取组件列表', () => {
   it('should return templates by category', async () => {
-    const mockData = [
-      { id: 'tpl-1', templateName: '表格', category: 'table' },
-    ];
+    const mockData = [{ id: 'tpl-1', templateName: '表格', category: 'table' }];
     mock.onGet(`${BASE_URL}/fe/pageComponentTemplate/category/table`).reply(200, mockData);
 
     const result = await fetchComponentTemplatesByCategory('table');
@@ -260,7 +257,7 @@ describe('fetchComponentTree - 获取组件树形结构', () => {
   it('should return component tree', async () => {
     const mockData = {
       form: [{ id: 'tpl-1', templateName: '输入框' }],
-      table: [{ id: 'tpl-2', templateName: '表格' }],
+      table: [{ id: 'tpl-2', templateName: '表格' }]
     };
     mock.onGet(`${BASE_URL}/fe/pageComponentTemplate/tree`).reply(200, mockData);
 
@@ -277,7 +274,7 @@ describe('createComponentTemplate - 创建组件模板', () => {
 
     const result = await createComponentTemplate({
       templateName: '新模板',
-      category: 'form',
+      category: 'form'
     });
     expect(result.data.id).toBe('tpl-new');
   });
@@ -323,10 +320,12 @@ describe('updateComponentTemplateSortNo - 更新组件排序', () => {
   it('should update sort successfully', async () => {
     mock.onPost(`${BASE_URL}/fe/pageComponentTemplate/updateSortNo`).reply(200);
 
-    await expect(updateComponentTemplateSortNo({
-      ids: ['tpl-1', 'tpl-2'],
-      sortNos: [2, 1],
-    })).resolves.toBeDefined();
+    await expect(
+      updateComponentTemplateSortNo({
+        ids: ['tpl-1', 'tpl-2'],
+        sortNos: [2, 1]
+      })
+    ).resolves.toBeDefined();
   });
 
   it('should pass correct parameters', async () => {
@@ -334,7 +333,7 @@ describe('updateComponentTemplateSortNo - 更新组件排序', () => {
 
     await updateComponentTemplateSortNo({
       ids: ['a', 'b'],
-      sortNos: [1, 2],
+      sortNos: [1, 2]
     });
     expect(mock.history.post[0].data).toBeDefined();
   });

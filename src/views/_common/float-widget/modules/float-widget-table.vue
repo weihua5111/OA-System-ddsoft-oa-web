@@ -13,12 +13,7 @@
 import { computed, h, ref } from 'vue';
 import { NButton, NDataTable, NPopconfirm, NSpace, NSwitch, NTag, useDialog, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-import {
-  POSITION_OPTIONS,
-  type FloatWidgetConfig
-} from './float-widget-types';
+import { type FloatWidgetConfig, POSITION_OPTIONS } from './float-widget-types';
 import {
   batchRemoveConfigs,
   duplicateConfig,
@@ -147,47 +142,50 @@ const columns = computed<DataTableColumns<FloatWidgetConfig>>(() => [
     align: 'center',
     fixed: 'right',
     render(row) {
-      return h(NSpace, { size: 8 }, {
-        default: () => [
-          h(
-            NButton,
-            {
-              size: 'tiny',
-              type: 'primary',
-              text: true,
-              onClick: () => emit('edit', row)
-            },
-            { default: () => '编辑' }
-          ),
-          h(
-            NButton,
-            {
-              size: 'tiny',
-              type: 'info',
-              text: true,
-              onClick: () => {
-                const dup = duplicateConfig(row.id);
-                if (dup) message.success('已复制');
+      return h(
+        NSpace,
+        { size: 8 },
+        {
+          default: () => [
+            h(
+              NButton,
+              {
+                size: 'tiny',
+                type: 'primary',
+                text: true,
+                onClick: () => emit('edit', row)
+              },
+              { default: () => '编辑' }
+            ),
+            h(
+              NButton,
+              {
+                size: 'tiny',
+                type: 'info',
+                text: true,
+                onClick: () => {
+                  const dup = duplicateConfig(row.id);
+                  if (dup) message.success('已复制');
+                }
+              },
+              { default: () => '复制' }
+            ),
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => {
+                  removeConfig(row.id);
+                  message.success('已删除');
+                }
+              },
+              {
+                trigger: () => h(NButton, { size: 'tiny', type: 'error', text: true }, { default: () => '删除' }),
+                default: () => '确定删除该配置？'
               }
-            },
-            { default: () => '复制' }
-          ),
-          h(
-            NPopconfirm,
-            {
-              onPositiveClick: () => {
-                removeConfig(row.id);
-                message.success('已删除');
-              }
-            },
-            {
-              trigger: () =>
-                h(NButton, { size: 'tiny', type: 'error', text: true }, { default: () => '删除' }),
-              default: () => '确定删除该配置？'
-            }
-          )
-        ]
-      });
+            )
+          ]
+        }
+      );
     }
   }
 ]);
@@ -232,9 +230,7 @@ function rowClassName(row: FloatWidgetConfig) {
         <NButton type="primary" @click="handleCreate">+ 新建悬浮组件</NButton>
         <NPopconfirm @positive-click="handleBatchDelete">
           <template #trigger>
-            <NButton type="error" ghost :disabled="checkedRowKeys.length === 0">
-              批量删除
-            </NButton>
+            <NButton type="error" ghost :disabled="checkedRowKeys.length === 0">批量删除</NButton>
           </template>
           确定删除选中的 {{ checkedRowKeys.length }} 项？
         </NPopconfirm>
@@ -247,12 +243,12 @@ function rowClassName(row: FloatWidgetConfig) {
       :row-key="(row: FloatWidgetConfig) => row.id"
       :row-class-name="rowClassName"
       :checked-row-keys="checkedRowKeys"
-      @update:checked-row-keys="(keys: string[]) => (checkedRowKeys = keys)"
       size="small"
       :bordered="false"
       :single-line="false"
       flex-height
       style="margin-top: 12px"
+      @update:checked-row-keys="(keys: string[]) => (checkedRowKeys = keys)"
     />
   </div>
 </template>

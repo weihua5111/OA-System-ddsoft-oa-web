@@ -2,8 +2,8 @@
  * useFileStore 单元测试
  * 测试文件系统状态管理
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { setActivePinia, createPinia } from 'pinia';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useFileStore } from '@/store/modules/file';
 
 describe('useFileStore', () => {

@@ -3,9 +3,9 @@
  * 投票详情页面
  * @author chenweihua
  */
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { fetchVoteDetail} from '@/service/api/community';
+import { fetchVoteDetail } from '@/service/api/community';
 import type { CommunityVote, CommunityVoteItem } from '@/service/api/community/types';
 import { getLocale } from '@/utils/format';
 
@@ -38,12 +38,7 @@ const isNotStarted = computed(() => {
 });
 
 const canVote = computed(() => {
-  return (
-    vote.value.state === 'published' &&
-    !isExpired.value &&
-    !isNotStarted.value &&
-    !vote.value.hasVoted
-  );
+  return vote.value.state === 'published' && !isExpired.value && !isNotStarted.value && !vote.value.hasVoted;
 });
 
 async function loadDetail() {
@@ -96,75 +91,66 @@ onMounted(() => {
 
 <template>
   <div class="vote-detail">
-    <n-spin :show="loading">
+    <NSpin :show="loading">
       <!-- 返回按钮 -->
       <div class="back-bar">
-        <n-button text @click="goBack">
+        <NButton text @click="goBack">
           <template #icon>
             <icon-park-outline-left />
           </template>
           返回列表
-        </n-button>
+        </NButton>
       </div>
 
       <!-- 投票信息 -->
-      <n-card class="vote-card">
+      <NCard class="vote-card">
         <template #header>
           <div class="vote-header">
             <h1 class="vote-title">{{ vote.title }}</h1>
-            <n-tag :type="vote.state === 'published' ? 'success' : 'default'">
+            <NTag :type="vote.state === 'published' ? 'success' : 'default'">
               {{ vote.state === 'published' ? '进行中' : '已结束' }}
-            </n-tag>
+            </NTag>
           </div>
         </template>
 
-        <div class="vote-desc" v-if="vote.explainText">
+        <div v-if="vote.explainText" class="vote-desc">
           <p>{{ vote.explainText }}</p>
         </div>
 
         <div class="vote-info">
-          <n-space vertical>
-            <n-space>
+          <NSpace vertical>
+            <NSpace>
               <span class="label">发起人：</span>
               <span>{{ vote.createUserName || '匿名' }}</span>
-            </n-space>
-            <n-space>
+            </NSpace>
+            <NSpace>
               <span class="label">投票人数：</span>
               <span>{{ vote.voteCount || 0 }} 人</span>
-            </n-space>
-            <n-space>
+            </NSpace>
+            <NSpace>
               <span class="label">开始时间：</span>
               <span>{{ formatTime(vote.startTime) }}</span>
-            </n-space>
-            <n-space>
+            </NSpace>
+            <NSpace>
               <span class="label">结束时间：</span>
               <span>{{ formatTime(vote.endTime) || '无限制' }}</span>
-            </n-space>
-          </n-space>
+            </NSpace>
+          </NSpace>
         </div>
 
-        <n-divider />
+        <NDivider />
 
         <!-- 投票选项 -->
         <div class="vote-options">
           <template v-if="vote.hasVoted || isExpired">
             <!-- 查看结果模式 -->
-            <div
-              v-for="item in vote.items"
-              :key="item.id"
-              class="vote-option result"
-            >
+            <div v-for="item in vote.items" :key="item.id" class="vote-option result">
               <div class="option-header">
                 <span class="option-name">{{ item.itemName }}</span>
                 <span class="option-count">{{ item.voteCount || 0 }} 票</span>
               </div>
-              <n-progress
-                type="line"
-                :percentage="getPercent(item)"
-                :height="20"
-                :show-indicator="true"
-              />
-              <p class="option-content" v-if="item.itemContent">
+              <NProgress type="line" :percentage="getPercent(item)" :height="20" :show-indicator="true" />
+              <p v-if="item.itemContent" class="option-content">
                 {{ item.itemContent }}
               </p>
             </div>
@@ -172,21 +158,17 @@ onMounted(() => {
 
           <template v-else-if="canVote">
             <!-- 投票模式 -->
-            <n-checkbox-group v-model:value="selectedItems">
-              <div
-                v-for="item in vote.items"
-                :key="item.id"
-                class="vote-option"
-              >
-                <n-checkbox :value="item.id" :label="item.itemName" />
-                <p class="option-content" v-if="item.itemContent">
+            <NCheckboxGroup v-model:value="selectedItems">
+              <div v-for="item in vote.items" :key="item.id" class="vote-option">
+                <NCheckbox :value="item.id" :label="item.itemName" />
+                <p v-if="item.itemContent" class="option-content">
                   {{ item.itemContent }}
                 </p>
               </div>
-            </n-checkbox-group>
+            </NCheckboxGroup>
 
             <div class="vote-submit">
-              <n-button
+              <NButton
                 type="primary"
                 size="large"
                 :loading="submitting"
@@ -194,22 +176,22 @@ onMounted(() => {
                 @click="handleSubmitVote"
               >
                 确认投票
-              </n-button>
+              </NButton>
             </div>
           </template>
 
           <template v-else>
-            <n-result status="info" title="暂不可投票">
+            <NResult status="info" title="暂不可投票">
               <template #footer>
-                <n-space justify="center">
-                  <n-button @click="goBack">返回列表</n-button>
-                </n-space>
+                <NSpace justify="center">
+                  <NButton @click="goBack">返回列表</NButton>
+                </NSpace>
               </template>
-            </n-result>
+            </NResult>
           </template>
         </div>
-      </n-card>
-    </n-spin>
+      </NCard>
+    </NSpin>
   </div>
 </template>
 

@@ -4,21 +4,20 @@
  *
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/system/personal-setting', () => ({
   fetchGetSystemConfig: vi.fn(),
   fetchSaveBasicsConfig: vi.fn(),
   fetchGetMenuTypeList: vi.fn(),
-  fetchSetDefaultMenu: vi.fn(),
+  fetchSetDefaultMenu: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/personal-setting', name: 'personalsetting', component: { template: '<div>PersonalSetting</div>' } },
+  { path: '/personal-setting', name: 'personalsetting', component: { template: '<div>PersonalSetting</div>' } }
 ];
 
 const mockSystemConfig = {
@@ -190,12 +189,7 @@ describe('PersonalSetting - 导航配置测试', () => {
 
 describe('PersonalSetting - 水印配置测试', () => {
   it('应正确获取水印预设颜色', () => {
-    const predefineColors = [
-      '#ff4500',
-      '#ff8c00',
-      '#ffd700',
-      '#90ee90'
-    ];
+    const predefineColors = ['#ff4500', '#ff8c00', '#ffd700', '#90ee90'];
     expect(predefineColors).toHaveLength(4);
   });
 

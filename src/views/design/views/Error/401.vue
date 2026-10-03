@@ -1,24 +1,23 @@
-﻿<script setup lang="ts">
-import { reactive, toRefs } from "vue";
-import { useRouter } from "vue-router";
-
-import { defineComponent } from "vue";
+<script setup lang="ts">
+import { defineComponent, reactive, toRefs } from 'vue';
+import { useRouter } from 'vue-router';
 
 defineComponent({
-  name: "Page401",
+  name: 'Page401'
 });
 
 const state = reactive({
   // errGif: new URL(`../../assets/images/401.gif`, import.meta.url).href,
 
-  ewizardClap:
-    "https://wpimg.wallstcn.com/007ef517-bafd-4066-aae4-6883632d9646",
-  dialogVisible: false,
+  ewizardClap: 'https://wpimg.wallstcn.com/007ef517-bafd-4066-aae4-6883632d9646',
+  dialogVisible: false
 });
 
-const { 
+const {
   // errGif,
- ewizardClap, dialogVisible } = toRefs(state);
+  ewizardClap,
+  dialogVisible
+} = toRefs(state);
 
 const router = useRouter();
 
@@ -29,7 +28,8 @@ function back() {
 
 <template>
   <div class="errPage-container">
-    <!-- <el-button icon="el-icon-arrow-left" class="pan-back-btn" @click="back">
+    <!--
+ <el-button icon="el-icon-arrow-left" class="pan-back-btn" @click="back">
       返回
     </el-button>
     <el-row>
@@ -62,7 +62,8 @@ function back() {
     </el-row>
     <el-dialog v-model="dialogVisible" title="随便看看">
       <img :src="ewizardClap" class="pan-img" />
-    </el-dialog> -->
+    </el-dialog> 
+-->
   </div>
 </template>
 

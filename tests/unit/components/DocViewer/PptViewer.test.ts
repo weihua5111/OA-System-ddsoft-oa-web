@@ -2,21 +2,24 @@
  * PptViewer PPT演示文稿预览组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import PptViewer from '@/components/DocViewer/PptViewer.vue';
 import { nextTick } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import PptViewer from '@/components/DocViewer/PptViewer.vue';
 
 vi.mock('naive-ui', () => ({
   NButton: {
     name: 'NButton',
     props: ['size', 'quaternary', 'disabled'],
-    template: '<button class="n-button" :disabled="disabled" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>'
+    template:
+      '<button class="n-button" :disabled="disabled" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>'
   },
   NSpin: {
     name: 'NSpin',
     props: ['show', 'description'],
-    template: '<div class="n-spin" :class="{ loading: show }"><slot v-if="!show" /><span v-if="show && description">{{ description }}</span></div>'
+    template:
+      '<div class="n-spin" :class="{ loading: show }"><slot v-if="!show" /><span v-if="show && description">{{ description }}</span></div>'
   },
   NEmpty: {
     name: 'NEmpty',
@@ -390,7 +393,10 @@ describe('PptViewer - printDocument 方法', () => {
 
   beforeEach(() => {
     const mockWindow = { document: {}, onload: null as any };
-    vi.stubGlobal('open', vi.fn(() => mockWindow));
+    vi.stubGlobal(
+      'open',
+      vi.fn(() => mockWindow)
+    );
   });
 
   afterEach(() => {

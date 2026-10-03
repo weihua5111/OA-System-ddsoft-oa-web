@@ -2,8 +2,8 @@
  * 设备许可设置 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import DeviceLicenseSetting from '@/views/personal-setting/modules/device-license-setting.vue';
 
 const mockApi = {

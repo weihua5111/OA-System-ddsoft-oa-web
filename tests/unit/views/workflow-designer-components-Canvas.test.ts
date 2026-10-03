@@ -4,7 +4,7 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 describe('Canvas - 画布初始化测试', () => {
   it('应正确初始化画布数据', () => {
@@ -13,7 +13,7 @@ describe('Canvas - 画布初始化测试', () => {
       offsetX: 0,
       offsetY: 0,
       nodes: [] as Array<{ id: string }>,
-      connections: [] as Array<{ id: string }>,
+      connections: [] as Array<{ id: string }>
     };
     expect(canvasData.zoom).toBe(100);
   });

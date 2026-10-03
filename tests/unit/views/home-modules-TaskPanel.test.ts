@@ -3,12 +3,12 @@
  * 首页任务展示组件
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const mockTasks = [
   { id: 1, title: '完成需求文档', assignee: '张三', status: 3, deadline: '2026-04-10' },
   { id: 2, title: '代码评审', assignee: '李四', status: 1, deadline: '2026-04-08' },
-  { id: 3, title: '测试用例编写', assignee: '王五', status: 4, deadline: '2026-04-05' },
+  { id: 3, title: '测试用例编写', assignee: '王五', status: 4, deadline: '2026-04-05' }
 ];
 
 const statusMap: Record<number, { label: string; color: string }> = {
@@ -16,7 +16,7 @@ const statusMap: Record<number, { label: string; color: string }> = {
   2: { label: '未开始', color: 'default' },
   3: { label: '进行中', color: 'processing' },
   4: { label: '已超时', color: 'error' },
-  5: { label: '已完成', color: 'success' },
+  5: { label: '已完成', color: 'success' }
 };
 
 const statusCount = { all: 10, ongoing: 5, timeout: 2, completed: 3 };

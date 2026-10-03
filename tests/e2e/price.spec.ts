@@ -2,9 +2,10 @@
  * 价格管理 E2E 测试
  * @description 测试价格列表、价格方案创建、编辑价格全链路 E2E 测试
  */
-import { test, expect, Page } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS } from './utils/test-helpers';
-import { waitForLoadingSpinner, waitForModalOpen, waitForModalClose } from './utils/wait-helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
+import { waitForLoadingSpinner, waitForModalClose, waitForModalOpen } from './utils/wait-helpers';
 
 /** 价格管理页面对象 */
 class PricePage {
@@ -17,11 +18,17 @@ class PricePage {
   }
 
   async waitForReady() {
-    await this.page.waitForSelector('.n-card, [class*="price"], [class*="toolbar"]', { timeout: 10000 }).catch(() => {});
+    await this.page
+      .waitForSelector('.n-card, [class*="price"], [class*="toolbar"]', { timeout: 10000 })
+      .catch(() => {});
   }
 
   async clickAddPrice() {
-    const addBtn = this.page.locator('button:has-text("新增价格"), button:has-text("添加价格"), button:has-text("新建"), button:has-text("添加")').first();
+    const addBtn = this.page
+      .locator(
+        'button:has-text("新增价格"), button:has-text("添加价格"), button:has-text("新建"), button:has-text("添加")'
+      )
+      .first();
     if (await addBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
       await addBtn.click();
       await waitForModalOpen(this.page);
@@ -29,10 +36,19 @@ class PricePage {
   }
 
   async searchPrice(keyword: string) {
-    const searchInputs = this.page.locator('input[placeholder*="搜索"], input[placeholder*="名称"], .n-input-group input');
-    if (await searchInputs.first().isVisible({ timeout: 3000 }).catch(() => false)) {
+    const searchInputs = this.page.locator(
+      'input[placeholder*="搜索"], input[placeholder*="名称"], .n-input-group input'
+    );
+    if (
+      await searchInputs
+        .first()
+        .isVisible({ timeout: 3000 })
+        .catch(() => false)
+    ) {
       await searchInputs.first().fill(keyword);
-      const searchBtn = this.page.locator('button:has-text("搜索"), button:has-text("查询"), button:has-text("查询")').first();
+      const searchBtn = this.page
+        .locator('button:has-text("搜索"), button:has-text("查询"), button:has-text("查询")')
+        .first();
       if (await searchBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
         await searchBtn.click();
       }
@@ -121,7 +137,9 @@ test.describe('价格搜索与筛选', () => {
   test('按产品名称搜索', async ({ page }) => {
     const pricePage = new PricePage(page);
     await pricePage.goto();
-    const searchInputs = page.locator('input[placeholder*="产品"], input[placeholder*="产品名称"], .n-input-group input');
+    const searchInputs = page.locator(
+      'input[placeholder*="产品"], input[placeholder*="产品名称"], .n-input-group input'
+    );
     const count = await searchInputs.count();
     if (count > 1) {
       await searchInputs.nth(1).fill('测试产品');
@@ -167,7 +185,9 @@ test.describe('价格方案创建', () => {
     const count = await inputs.count();
     expect(count).toBeGreaterThan(0);
 
-    const nameInput = page.locator('input[placeholder*="名称"], input[placeholder*="方案名称"], input[placeholder*="标题"]').first();
+    const nameInput = page
+      .locator('input[placeholder*="名称"], input[placeholder*="方案名称"], input[placeholder*="标题"]')
+      .first();
     if (await nameInput.isVisible({ timeout: 3000 }).catch(() => false)) {
       await nameInput.fill(`自动化测试价格方案_${Date.now()}`);
     }
@@ -203,7 +223,9 @@ test.describe('价格详情与编辑', () => {
     const pricePage = new PricePage(page);
     await pricePage.goto();
     await pricePage.clickFirstRow();
-    const editBtn = page.locator('button:has-text("编辑"), button:has-text("修改"), button:has-text("编辑价格")').first();
+    const editBtn = page
+      .locator('button:has-text("编辑"), button:has-text("修改"), button:has-text("编辑价格")')
+      .first();
     if (await editBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
       await editBtn.click();
       await waitForModalOpen(page);

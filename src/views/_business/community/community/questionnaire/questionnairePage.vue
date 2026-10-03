@@ -1,22 +1,14 @@
-/**
- * 问卷填写/参与页面
- * FlowEngine 社区问卷模块
- * 功能：用户参与问卷填写，包含题目展示、表单填写、答案提交
- * @author chenweihua
- */
+/** * 问卷填写/参与页面 * FlowEngine 社区问卷模块 * 功能：用户参与问卷填写，包含题目展示、表单填写、答案提交 * @author
+chenweihua */
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, watch } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NCard, NButton, NSpace, NSpin, NResult, NInput, NProgress, useMessage, NAlert, NTag } from 'naive-ui';
-
-import {
-  fetchQuestionnaireDetail,
-  fetchQuestionnaireSubmit
-} from '@/service/api/community';
+import { NAlert, NButton, NCard, NInput, NProgress, NResult, NSpace, NSpin, NTag, useMessage } from 'naive-ui';
+import { fetchQuestionnaireDetail, fetchQuestionnaireSubmit } from '@/service/api/community';
 import type {
   CommunityQuestionnaire,
-  CommunityQuestionnaireQuestion,
-  CommunityQuestionnaireAnswerDTO
+  CommunityQuestionnaireAnswerDTO,
+  CommunityQuestionnaireQuestion
 } from '@/service/api/community/types';
 import { getLocale } from '@/utils/format';
 
@@ -143,7 +135,7 @@ function setRadioAnswer(questionId: string | number, value: string) {
 
 /** 切换多选题选项 */
 function toggleCheckboxOption(questionId: string | number, optionId: string | number) {
-  const current = userAnswers.value.get(questionId) as string[] || [];
+  const current = (userAnswers.value.get(questionId) as string[]) || [];
   const index = current.indexOf(String(optionId));
 
   if (index === -1) {
@@ -242,11 +234,7 @@ onMounted(() => {
       <!-- 提交成功 -->
       <NSpin :show="submitted">
         <NCard class="success-card">
-          <NResult
-            status="success"
-            title="提交成功"
-            description="感谢您的参与，您的答案已提交"
-          >
+          <NResult status="success" title="提交成功" description="感谢您的参与，您的答案已提交">
             <template #footer>
               <NSpace justify="center">
                 <NButton @click="goToDetail">查看问卷详情</NButton>
@@ -262,11 +250,7 @@ onMounted(() => {
         <div v-if="questionnaire.id">
           <!-- 不可以参与 -->
           <NCard v-if="!canParticipate" class="warning-card">
-            <NResult
-              status="warning"
-              title="暂不可参与"
-              :description="participateMessage"
-            >
+            <NResult status="warning" title="暂不可参与" :description="participateMessage">
               <template #footer>
                 <NSpace justify="center">
                   <NButton @click="goToDetail">查看问卷详情</NButton>
@@ -324,12 +308,7 @@ onMounted(() => {
             <!-- 题目列表 -->
             <div class="questions-section">
               <!-- 填写提示 -->
-              <NAlert
-                v-if="missingAnswers.length > 0"
-                type="warning"
-                class="fill-hint"
-                :show-icon="false"
-              >
+              <NAlert v-if="missingAnswers.length > 0" type="warning" class="fill-hint" :show-icon="false">
                 请完成所有必填题目（第 {{ missingAnswers.join('、') }} 题为必填）
               </NAlert>
 
@@ -337,7 +316,11 @@ onMounted(() => {
                 v-for="(question, qIndex) in questionnaire.questions"
                 :key="question.id"
                 class="question-item"
-                :class="{ 'answered': (question.required && userAnswers.get(question.id)) || (!question.required && userAnswers.get(question.id)) }"
+                :class="{
+                  answered:
+                    (question.required && userAnswers.get(question.id)) ||
+                    (!question.required && userAnswers.get(question.id))
+                }"
               >
                 <div class="question-header">
                   <span class="question-number">{{ qIndex + 1 }}</span>
@@ -351,13 +334,24 @@ onMounted(() => {
                     v-for="(option, oIndex) in question.options"
                     :key="option.id"
                     class="option-item radio"
-                    :class="{ 'selected': isOptionSelected(question.id, option.id) }"
+                    :class="{ selected: isOptionSelected(question.id, option.id) }"
+                    role="button"
+                    tabindex="0"
                     @click="setRadioAnswer(question.id, String(option.id))"
-                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
                     <span class="option-prefix radio">{{ getOptionPrefix('radio', oIndex) }}</span>
                     <span class="option-content" v-html="option.optionContent"></span>
-                    <span class="option-check" v-if="isOptionSelected(question.id, option.id)">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <span v-if="isOptionSelected(question.id, option.id)" class="option-check">
+                      <svg
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                      >
                         <polyline points="20 6 9 17 4 12"></polyline>
                       </svg>
                     </span>
@@ -370,13 +364,24 @@ onMounted(() => {
                     v-for="(option, oIndex) in question.options"
                     :key="option.id"
                     class="option-item checkbox"
-                    :class="{ 'selected': isOptionSelected(question.id, option.id) }"
+                    :class="{ selected: isOptionSelected(question.id, option.id) }"
+                    role="button"
+                    tabindex="0"
                     @click="toggleCheckboxOption(question.id, option.id)"
-                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
                     <span class="option-prefix checkbox">{{ getOptionPrefix('checkbox', oIndex) }}</span>
                     <span class="option-content" v-html="option.optionContent"></span>
-                    <span class="option-check" v-if="isOptionSelected(question.id, option.id)">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <span v-if="isOptionSelected(question.id, option.id)" class="option-check">
+                      <svg
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                      >
                         <polyline points="20 6 9 17 4 12"></polyline>
                       </svg>
                     </span>
@@ -407,13 +412,7 @@ onMounted(() => {
 
             <!-- 提交按钮 -->
             <div class="submit-section">
-              <NButton
-                type="primary"
-                size="large"
-                :loading="submitting"
-                :disabled="!canSubmit"
-                @click="handleSubmit"
-              >
+              <NButton type="primary" size="large" :loading="submitting" :disabled="!canSubmit" @click="handleSubmit">
                 <template #icon>
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <line x1="22" y1="2" x2="11" y2="13"></line>
@@ -573,7 +572,13 @@ onMounted(() => {
   border: 2px solid transparent;
   border-radius: 12px;
   margin-bottom: 16px;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .question-item:last-child {
@@ -636,7 +641,13 @@ onMounted(() => {
   border: 2px solid #f0f0f0;
   border-radius: 10px;
   cursor: pointer;
-  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .option-item:hover {
@@ -723,7 +734,13 @@ onMounted(() => {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   border: none;
   box-shadow: 0 4px 14px rgba(102, 126, 234, 0.4);
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .submit-section .n-button:hover:not(:disabled) {

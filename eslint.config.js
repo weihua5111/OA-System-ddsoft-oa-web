@@ -30,7 +30,10 @@ export default defineConfig(
       // comment 100 映射到 comments 100。
       'vue/max-len': ['error', { template: 400, code: 300, comments: 100, ignorePattern: '^template|^script|^style' }],
       'vue/singleline-html-element-content-newline': 'warn',
-      'vue/html-self-closing': ['warn', { html: { void: 'always', normal: 'never', component: 'always' }, svg: 'always', math: 'always' }],
+      'vue/html-self-closing': [
+        'warn',
+        { html: { void: 'always', normal: 'never', component: 'always' }, svg: 'always', math: 'always' }
+      ],
       // 本配置块没有 files 限定，会对全部文件生效；而 @typescript-eslint 插件只在 ts/vue 作用域
       // 注册，在此覆盖其规则会让 ESLint 启动即报「could not find plugin」。
       // soybean 内置规则已含等价配置（error + varsIgnorePattern/argsIgnorePattern '^_'），故不重复声明。

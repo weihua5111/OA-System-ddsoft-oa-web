@@ -2,80 +2,117 @@
  * 会议与知识库 E2E 测试
  * @description 测试会议室、会议纪要、新增会议、会议详情、报名、知识库和百科功能
  */
-import { test, expect, Page } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS } from './utils/test-helpers';
-import { waitForLoadingSpinner, waitForModalOpen, waitForModalClose, waitForNotification } from './utils/wait-helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
+import { waitForLoadingSpinner, waitForModalClose, waitForModalOpen, waitForNotification } from './utils/wait-helpers';
 
 /** 页面对象：会议室 */
 class MeetingRoomPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/meeting/room'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/meeting/room');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：会议纪要 */
 class MeetingMinutesPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/meeting/minutes'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/meeting/minutes');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：新增会议 */
 class MeetingAddPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/meeting/meeting-add'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/meeting/meeting-add');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：会议详情 */
 class MeetingDetailPage {
   constructor(private page: Page) {}
-  async goto(id = '1') { await this.page.goto(`/meeting/meeting-detail/${id}`); await waitForLoadingSpinner(this.page); }
+  async goto(id = '1') {
+    await this.page.goto(`/meeting/meeting-detail/${id}`);
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：会议报名 */
 class MeetingSignupPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/meeting/signup'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/meeting/signup');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：新建知识库 */
 class LibraryAddPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/library/add'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/library/add');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：知识库详情 */
 class LibraryDetailPage {
   constructor(private page: Page) {}
-  async goto(id = '1') { await this.page.goto(`/library/detail/${id}`); await waitForLoadingSpinner(this.page); }
+  async goto(id = '1') {
+    await this.page.goto(`/library/detail/${id}`);
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：知识库列表 */
 class LibraryListPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/library/list'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/library/list');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：知识库搜索 */
 class LibrarySearchPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/library/search'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/library/search');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：电子书 */
 class LibraryEbookPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/library/ebook'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/library/ebook');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：新建百科 */
 class WikiAddPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/wiki/add'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/wiki/add');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：百科详情 */
 class WikiDetailPage {
   constructor(private page: Page) {}
-  async goto(id = '1') { await this.page.goto(`/wiki/detail/${id}`); await waitForLoadingSpinner(this.page); }
+  async goto(id = '1') {
+    await this.page.goto(`/wiki/detail/${id}`);
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 test.describe('会议与知识库测试', () => {
@@ -96,14 +133,20 @@ test.describe('会议与知识库测试', () => {
       await page.goto('/meeting/room');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"], [class*="room-card"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
     test('边界条件测试 - 会议室预约功能', async ({ page }) => {
       await page.goto('/meeting/room');
       await waitForLoadingSpinner(page);
-      const bookBtn = page.locator('button:has-text("预约"), button:has-text("预订"), button:has-text("预订会议室")').first();
+      const bookBtn = page
+        .locator('button:has-text("预约"), button:has-text("预订"), button:has-text("预订会议室")')
+        .first();
       const isBtnVisible = await bookBtn.isVisible({ timeout: 3000 }).catch(() => false);
       if (isBtnVisible) {
         await bookBtn.click();
@@ -126,7 +169,11 @@ test.describe('会议与知识库测试', () => {
       await page.goto('/meeting/minutes');
       await waitForLoadingSpinner(page);
       const tableSelector = '.n-data-table, [class*="data-table"]';
-      const isTableVisible = await page.locator(tableSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isTableVisible = await page
+        .locator(tableSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isTableVisible).toBeTruthy();
     });
 
@@ -189,7 +236,11 @@ test.describe('会议与知识库测试', () => {
       await page.goto('/meeting/meeting-detail/1');
       await waitForLoadingSpinner(page);
       const contentSelector = '.n-card, [class*="detail"], [class*="content"]';
-      const isContentVisible = await page.locator(contentSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isContentVisible = await page
+        .locator(contentSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isContentVisible).toBeTruthy();
     });
 
@@ -197,7 +248,11 @@ test.describe('会议与知识库测试', () => {
       await page.goto('/meeting/meeting-detail/1');
       await waitForLoadingSpinner(page);
       const participantSelector = '[class*="participant"], [class*="attendee"], .n-avatar';
-      const isParticipantVisible = await page.locator(participantSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isParticipantVisible = await page
+        .locator(participantSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isParticipantVisible).toBeTruthy();
     });
 
@@ -226,7 +281,11 @@ test.describe('会议与知识库测试', () => {
       await page.goto('/meeting/signup');
       await waitForLoadingSpinner(page);
       const tableSelector = '.n-data-table, [class*="data-table"], [class*="signup-list"]';
-      const isTableVisible = await page.locator(tableSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isTableVisible = await page
+        .locator(tableSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isTableVisible).toBeTruthy();
     });
 
@@ -292,14 +351,20 @@ test.describe('会议与知识库测试', () => {
       await page.goto('/library/detail/1');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"], [class*="article-list"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
     test('边界条件测试 - 知识库搜索功能', async ({ page }) => {
       await page.goto('/library/detail/1');
       await waitForLoadingSpinner(page);
-      const searchInput = page.locator('input[placeholder*="搜索"], input[placeholder*="查询"], .n-input input').first();
+      const searchInput = page
+        .locator('input[placeholder*="搜索"], input[placeholder*="查询"], .n-input input')
+        .first();
       const isSearchVisible = await searchInput.isVisible({ timeout: 3000 }).catch(() => false);
       if (isSearchVisible) {
         await searchInput.fill('测试');
@@ -322,7 +387,11 @@ test.describe('会议与知识库测试', () => {
       await page.goto('/library/list');
       await waitForLoadingSpinner(page);
       const cardSelector = '[class*="card"], [class*="library-card"]';
-      const isCardVisible = await page.locator(cardSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isCardVisible = await page
+        .locator(cardSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isCardVisible).toBeTruthy();
     });
 
@@ -355,7 +424,9 @@ test.describe('会议与知识库测试', () => {
     test('核心交互测试 - 搜索功能', async ({ page }) => {
       await page.goto('/library/search');
       await waitForLoadingSpinner(page);
-      const searchInput = page.locator('input[placeholder*="搜索"], input[placeholder*="查询"], .n-input input').first();
+      const searchInput = page
+        .locator('input[placeholder*="搜索"], input[placeholder*="查询"], .n-input input')
+        .first();
       const isSearchVisible = await searchInput.isVisible({ timeout: 5000 }).catch(() => false);
       if (isSearchVisible) {
         await searchInput.fill('知识库');
@@ -367,7 +438,9 @@ test.describe('会议与知识库测试', () => {
     test('边界条件测试 - 无搜索结果空状态', async ({ page }) => {
       await page.goto('/library/search');
       await waitForLoadingSpinner(page);
-      const searchInput = page.locator('input[placeholder*="搜索"], input[placeholder*="查询"], .n-input input').first();
+      const searchInput = page
+        .locator('input[placeholder*="搜索"], input[placeholder*="查询"], .n-input input')
+        .first();
       if (await searchInput.isVisible({ timeout: 3000 }).catch(() => false)) {
         await searchInput.fill('不存在的知识xyzabc999');
         await page.waitForTimeout(1500);
@@ -391,7 +464,11 @@ test.describe('会议与知识库测试', () => {
       await page.goto('/library/ebook');
       await waitForLoadingSpinner(page);
       const listSelector = '[class*="book"], [class*="ebook"], .n-card';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
@@ -431,7 +508,11 @@ test.describe('会议与知识库测试', () => {
       await page.goto('/wiki/add');
       await waitForLoadingSpinner(page);
       const editorSelector = '.n-input, [class*="editor"], [class*="textarea"], textarea';
-      const isEditorVisible = await page.locator(editorSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isEditorVisible = await page
+        .locator(editorSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isEditorVisible).toBeTruthy();
     });
   });
@@ -449,7 +530,11 @@ test.describe('会议与知识库测试', () => {
       await page.goto('/wiki/detail/1');
       await waitForLoadingSpinner(page);
       const contentSelector = '[class*="content"], [class*="article"], .n-card';
-      const isContentVisible = await page.locator(contentSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isContentVisible = await page
+        .locator(contentSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isContentVisible).toBeTruthy();
     });
 

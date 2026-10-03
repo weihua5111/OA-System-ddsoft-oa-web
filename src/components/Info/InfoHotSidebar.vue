@@ -7,6 +7,8 @@ import { useRouter } from 'vue-router';
 import type { InfoArticle } from '@/service/api/info/types';
 import { stripHtml } from '@/utils/info';
 
+const props = defineProps<Props>();
+
 defineOptions({ name: 'InfoHotSidebar' });
 
 /** 组件入参 */
@@ -15,7 +17,6 @@ interface Props {
   list: InfoArticle[];
 }
 
-const props = defineProps<Props>();
 const router = useRouter();
 
 /** 跳转文章详情 */
@@ -35,21 +36,25 @@ function rankClass(index: number) {
       <span class="title-dot" />
       热门文章
     </div>
-    <n-spin :show="false">
+    <NSpin :show="false">
       <div
         v-for="(item, index) in props.list"
         :key="item.id"
         class="hot-item"
+        role="button"
+        tabindex="0"
         @click="goDetail(item.id)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         <span class="hot-rank" :class="rankClass(index)">{{ index + 1 }}</span>
         <div class="hot-info">
           <div class="hot-title">{{ item.articleTitle }}</div>
           <div class="hot-summary">{{ stripHtml(item.articleContent, 40) }}</div>
         </div>
       </div>
-      <n-empty v-if="props.list.length === 0" description="暂无热门" size="small" />
-    </n-spin>
+      <NEmpty v-if="props.list.length === 0" description="暂无热门" size="small" />
+    </NSpin>
   </div>
 </template>
 

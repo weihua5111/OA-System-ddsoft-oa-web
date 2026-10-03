@@ -2,8 +2,8 @@
  * 市场配置设置 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import MarketConfigSetting from '@/views/personal-setting/modules/market-config-setting.vue';
 
 const mockApi = {
@@ -80,7 +80,16 @@ describe('MarketConfigSetting - 数据加载', () => {
   it('应该调用API获取市场配置', async () => {
     mockApi.getMarketConfig.mockResolvedValue({ data: { marketEnabled: true } });
     const wrapper = mount(MarketConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     expect(mockApi.getMarketConfig).toHaveBeenCalled();
@@ -89,7 +98,16 @@ describe('MarketConfigSetting - 数据加载', () => {
   it('应该正确解析市场启用状态', async () => {
     mockApi.getMarketConfig.mockResolvedValue({ data: { marketEnabled: true } });
     const wrapper = mount(MarketConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.marketEnabled).toBe(true);
@@ -98,7 +116,16 @@ describe('MarketConfigSetting - 数据加载', () => {
   it('应该正确解析市场URL', async () => {
     mockApi.getMarketConfig.mockResolvedValue({ data: { marketUrl: 'https://custom.market.com' } });
     const wrapper = mount(MarketConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.marketUrl).toBe('https://custom.market.com');
@@ -107,7 +134,16 @@ describe('MarketConfigSetting - 数据加载', () => {
   it('应该正确解析API密钥', async () => {
     mockApi.getMarketConfig.mockResolvedValue({ data: { apiKey: 'my-key' } });
     const wrapper = mount(MarketConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.apiKey).toBe('my-key');
@@ -116,7 +152,16 @@ describe('MarketConfigSetting - 数据加载', () => {
   it('应该正确解析自动同步设置', async () => {
     mockApi.getMarketConfig.mockResolvedValue({ data: { autoSync: true } });
     const wrapper = mount(MarketConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.autoSync).toBe(true);
@@ -125,7 +170,16 @@ describe('MarketConfigSetting - 数据加载', () => {
   it('应该正确解析同步间隔', async () => {
     mockApi.getMarketConfig.mockResolvedValue({ data: { syncInterval: 7200 } });
     const wrapper = mount(MarketConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.syncInterval).toBe(7200);
@@ -134,7 +188,16 @@ describe('MarketConfigSetting - 数据加载', () => {
   it('应该处理空配置数据', async () => {
     mockApi.getMarketConfig.mockResolvedValue({ data: null });
     const wrapper = mount(MarketConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData).toBeDefined();
@@ -143,7 +206,16 @@ describe('MarketConfigSetting - 数据加载', () => {
   it('应该处理加载状态', async () => {
     mockApi.getMarketConfig.mockImplementation(() => new Promise(() => {}));
     const wrapper = mount(MarketConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     expect(wrapper.vm.loading).toBe(true);
   });
@@ -153,7 +225,16 @@ describe('MarketConfigSetting - 表单操作', () => {
   it('应该允许切换市场启用状态', async () => {
     mockApi.getMarketConfig.mockResolvedValue({ data: { marketEnabled: false } });
     const wrapper = mount(MarketConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.marketEnabled = true;
@@ -163,7 +244,16 @@ describe('MarketConfigSetting - 表单操作', () => {
   it('应该允许修改市场URL', async () => {
     mockApi.getMarketConfig.mockResolvedValue({ data: { marketUrl: 'https://old.market.com' } });
     const wrapper = mount(MarketConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.marketUrl = 'https://new.market.com';
@@ -173,7 +263,16 @@ describe('MarketConfigSetting - 表单操作', () => {
   it('应该允许修改API密钥', async () => {
     mockApi.getMarketConfig.mockResolvedValue({ data: { apiKey: 'old-key' } });
     const wrapper = mount(MarketConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.apiKey = 'new-key';
@@ -183,7 +282,16 @@ describe('MarketConfigSetting - 表单操作', () => {
   it('修改配置后应该启用保存按钮', async () => {
     mockApi.getMarketConfig.mockResolvedValue({ data: { marketEnabled: true } });
     const wrapper = mount(MarketConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.marketEnabled = false;
@@ -194,7 +302,16 @@ describe('MarketConfigSetting - 表单操作', () => {
     mockApi.getMarketConfig.mockResolvedValue({ data: {} });
     mockApi.saveMarketConfig.mockResolvedValue({ data: true });
     const wrapper = mount(MarketConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleSave();
@@ -205,7 +322,16 @@ describe('MarketConfigSetting - 表单操作', () => {
 describe('MarketConfigSetting - 状态管理', () => {
   it('应该正确初始化状态', () => {
     const wrapper = mount(MarketConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     expect(wrapper.vm.loading).toBe(false);
     expect(wrapper.vm.saveDisabled).toBe(true);
@@ -214,7 +340,16 @@ describe('MarketConfigSetting - 状态管理', () => {
   it('应该正确追踪加载状态', async () => {
     mockApi.getMarketConfig.mockImplementation(() => new Promise(() => {}));
     const wrapper = mount(MarketConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     expect(wrapper.vm.loading).toBe(true);
   });
@@ -222,7 +357,16 @@ describe('MarketConfigSetting - 状态管理', () => {
   it('修改数据应该标记为脏数据', async () => {
     mockApi.getMarketConfig.mockResolvedValue({ data: { marketEnabled: true } });
     const wrapper = mount(MarketConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.marketEnabled = false;
@@ -234,7 +378,16 @@ describe('MarketConfigSetting - 错误处理', () => {
   it('应该处理API请求失败', async () => {
     mockApi.getMarketConfig.mockRejectedValue(new Error('Network error'));
     const wrapper = mount(MarketConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.error).toBeDefined();
@@ -243,7 +396,16 @@ describe('MarketConfigSetting - 错误处理', () => {
   it('应该显示错误消息', async () => {
     mockApi.getMarketConfig.mockRejectedValue(new Error('Failed to load'));
     const wrapper = mount(MarketConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.errorMessage).toBeDefined();
@@ -253,7 +415,16 @@ describe('MarketConfigSetting - 错误处理', () => {
     mockApi.getMarketConfig.mockResolvedValue({ data: {} });
     mockApi.saveMarketConfig.mockRejectedValue(new Error('Save failed'));
     const wrapper = mount(MarketConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleSave();
@@ -263,7 +434,16 @@ describe('MarketConfigSetting - 错误处理', () => {
   it('应该处理网络错误', async () => {
     mockApi.getMarketConfig.mockRejectedValue(new Error('Network connection failed'));
     const wrapper = mount(MarketConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.errorMessage).toContain('网络');
@@ -272,7 +452,16 @@ describe('MarketConfigSetting - 错误处理', () => {
   it('应该处理超时时情况', async () => {
     mockApi.getMarketConfig.mockRejectedValue(new Error('Timeout'));
     const wrapper = mount(MarketConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.error).toBeDefined();
@@ -281,7 +470,16 @@ describe('MarketConfigSetting - 错误处理', () => {
   it('错误状态应该允许重试', async () => {
     mockApi.getMarketConfig.mockRejectedValueOnce(new Error('Error')).mockResolvedValueOnce({ data: {} });
     const wrapper = mount(MarketConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-input-number': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-input-number': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.retry();

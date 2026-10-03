@@ -16,23 +16,32 @@
  * 2026-06-08 从Mock数据迁移到真实API对接
  */
 import { defineOptions } from 'vue';
-import { ref, computed, onMounted, onUnmounted } from 'vue';
-import { NCard, NGrid, NGi, NStatistic, NTag, NButton, NSpace, NSpin, NAlert, NTabs, NTabPane, useMessage, NProgress } from 'naive-ui';
-
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import {
-  RefreshOutline,
-  ServerOutline,
-  HardwareChipOutline
-} from '@vicons/ionicons5';;;
+  NAlert,
+  NButton,
+  NCard,
+  NGi,
+  NGrid,
+  NProgress,
+  NSpace,
+  NSpin,
+  NStatistic,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import { HardwareChipOutline, RefreshOutline, ServerOutline } from '@vicons/ionicons5';
 
 // 2026-06-08 从Mock迁移：引入真实CPU监控API
 import {
-  fetchCpuStatus,
-  fetchCpuReport,
-  fetchCpuSystem,
-  fetchCpuLogging,
+  fetchCpuConfig,
   fetchCpuHealth,
-  fetchCpuConfig
+  fetchCpuLogging,
+  fetchCpuReport,
+  fetchCpuStatus,
+  fetchCpuSystem
 } from '@/service/api/workflow/workflow-monitor';
 import { getLocale } from '@/utils/format';
 
@@ -42,7 +51,7 @@ const message = useMessage();
 
 // 计算属性 - 替换模板中的toFixed方法调用
 const systemLoadDisplay = computed(() => systemLoad.value.toFixed(2));
-const processLoadDisplay = computed(() => (cpuStatus.value.processLoad * 100).toFixed(1) + '%');
+const processLoadDisplay = computed(() => `${(cpuStatus.value.processLoad * 100).toFixed(1)}%`);
 
 // ==================== 状态 ====================
 const loading = ref(false);
@@ -316,6 +325,31 @@ onUnmounted(() => {
 });
 </script>
 
+<script lang="ts">
+function getComponentName(key: string): string {
+  const nameMap: Record<string, string> = {
+    cpu: 'CPU',
+    memory: '内存',
+    disk: '磁盘'
+  };
+  return nameMap[key] || key;
+}
+
+function getDetailLabel(key: string): string {
+  const labelMap: Record<string, string> = {
+    usage: '使用率'
+  };
+  return labelMap[key] || key;
+}
+
+function formatUptime(uptime: number): string {
+  const days = Math.floor(uptime / (1000 * 60 * 60 * 24));
+  const hours = Math.floor((uptime % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+  const minutes = Math.floor((uptime % (1000 * 60 * 60)) / (1000 * 60));
+  return `${days}天 ${hours}小时 ${minutes}分钟`;
+}
+</script>
+
 <template>
   <div class="cpu-monitor">
     <!-- 页面头部 -->
@@ -348,11 +382,7 @@ onUnmounted(() => {
 
       <NSpin :show="loading">
         <!-- 健康状态提示 -->
-        <NAlert
-          :type="healthStatus.status === 'UP' ? 'success' : 'error'"
-          class="mb-4"
-          closable
-        >
+        <NAlert :type="healthStatus.status === 'UP' ? 'success' : 'error'" class="mb-4" closable>
           <template #header>
             <div class="flex items-center gap-2">
               <NIcon size="18" aria-hidden="true">
@@ -363,8 +393,7 @@ onUnmounted(() => {
             </div>
           </template>
           <span>
-            CPU使用率: {{ cpuUsagePercent }}%, 核心数: {{ cpuStatus.cores }},
-            系统负载: {{ systemLoadDisplay }}
+            CPU使用率: {{ cpuUsagePercent }}%, 核心数: {{ cpuStatus.cores }}, 系统负载: {{ systemLoadDisplay }}
           </span>
         </NAlert>
 
@@ -433,11 +462,7 @@ onUnmounted(() => {
               <div class="report-container">
                 <div class="report-title">CPU使用率历史趋势 (最近30分钟)</div>
                 <div class="report-chart">
-                  <div
-                    v-for="(item, index) in cpuReportData"
-                    :key="index"
-                    class="report-bar"
-                  >
+                  <div v-for="(item, index) in cpuReportData" :key="index" class="report-bar">
                     <div
                       class="report-bar-fill"
                       :style="{ height: `${item.value}%` }"
@@ -526,18 +551,14 @@ onUnmounted(() => {
 
             <NTabPane name="health" tab="健康状态">
               <NCard title="组件健康状态" size="small">
-                <div
-                  v-for="(component, key) in healthStatus.components"
-                  :key="key"
-                  class="health-item"
-                >
+                <div v-for="(component, key) in healthStatus.components" :key="key" class="health-item">
                   <div class="health-item-header">
                     <span class="health-item-name">{{ getComponentName(String(key)) }}</span>
                     <NTag :type="component.status === 'UP' ? 'success' : 'error'" size="small">
                       {{ component.status === 'UP' ? '正常' : '异常' }}
                     </NTag>
                   </div>
-                  <div class="health-item-detail" v-if="component.details">
+                  <div v-if="component.details" class="health-item-detail">
                     <span v-for="(value, detailKey) in component.details" :key="detailKey">
                       {{ getDetailLabel(String(detailKey)) }}: {{ value }}
                     </span>
@@ -582,31 +603,6 @@ onUnmounted(() => {
     </NCard>
   </div>
 </template>
-
-<script lang="ts">
-function getComponentName(key: string): string {
-  const nameMap: Record<string, string> = {
-    cpu: 'CPU',
-    memory: '内存',
-    disk: '磁盘'
-  };
-  return nameMap[key] || key;
-}
-
-function getDetailLabel(key: string): string {
-  const labelMap: Record<string, string> = {
-    usage: '使用率'
-  };
-  return labelMap[key] || key;
-}
-
-function formatUptime(uptime: number): string {
-  const days = Math.floor(uptime / (1000 * 60 * 60 * 24));
-  const hours = Math.floor((uptime % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-  const minutes = Math.floor((uptime % (1000 * 60 * 60)) / (1000 * 60));
-  return `${days}天 ${hours}小时 ${minutes}分钟`;
-}
-</script>
 
 <style scoped>
 .cpu-monitor {

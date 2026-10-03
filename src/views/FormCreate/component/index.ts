@@ -27,5 +27,5 @@ export const componentNameMap: Record<string, string> = {
   ckeditor: 'FcCkeditor',
   // 20260629-陈伟华-新增：专业编辑器 type → 组件名 映射
   umoEditor: 'FcUmoEditor',
-  tiptap: 'FcTiptap',
+  tiptap: 'FcTiptap'
 };

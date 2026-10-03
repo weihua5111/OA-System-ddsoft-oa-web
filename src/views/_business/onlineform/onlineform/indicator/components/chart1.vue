@@ -4,9 +4,8 @@
  * @author chenweihua
  * @description 展示单值指标的当期值、累计值、同比、环比等数据
  */
-import { computed, ref, onMounted, onUnmounted, watch } from 'vue';
-import { NCard, NNumberAnimation, NTag, NSpace, NText, NIcon } from 'naive-ui';
-
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { NCard, NIcon, NNumberAnimation, NSpace, NTag, NText } from 'naive-ui';
 import type { OneFieldData } from '@/service/api/onlineform/indicator';
 import { getLocale } from '@/utils/format';
 
@@ -76,7 +75,7 @@ const displayValues = computed(() => {
 function formatValue(val: number | undefined): string {
   if (val === undefined || val === null) return '-';
   if (Math.abs(val) >= 10000) {
-    return (val / 10000).toFixed(2) + '万';
+    return `${(val / 10000).toFixed(2)}万`;
   }
   return val.toLocaleString(getLocale());
 }
@@ -102,16 +101,16 @@ function formatPercent(val: number | undefined): string {
 </script>
 
 <template>
-  <n-card class="chart1-card" :content-style="{ padding: '16px' }">
+  <NCard class="chart1-card" :content-style="{ padding: '16px' }">
     <template #header>
-      <n-space justify="space-between" align="center">
-        <n-text strong>单值指标</n-text>
-        <n-space :size="4">
-          <n-tag v-for="tag in tags" :key="tag" size="small" type="info">
+      <NSpace justify="space-between" align="center">
+        <NText strong>单值指标</NText>
+        <NSpace :size="4">
+          <NTag v-for="tag in tags" :key="tag" size="small" type="info">
             {{ tag }}
-          </n-tag>
-        </n-space>
-      </n-space>
+          </NTag>
+        </NSpace>
+      </NSpace>
     </template>
 
     <div class="values-grid">
@@ -121,28 +120,28 @@ function formatPercent(val: number | undefined): string {
           <span class="value-number">{{ formatValue(item.value) }}</span>
         </div>
         <div class="value-trends">
-          <n-space :size="12">
-            <n-space :size="4" align="center">
-              <n-icon :size="14" :color="getTrendColor(item.yoy)" aria-hidden="true">
+          <NSpace :size="12">
+            <NSpace :size="4" align="center">
+              <NIcon :size="14" :color="getTrendColor(item.yoy)" aria-hidden="true">
                 <component :is="getTrendIcon(item.yoy)" />
-              </n-icon>
+              </NIcon>
               <span class="trend-text" :style="{ color: getTrendColor(item.yoy) }">
                 同比 {{ formatPercent(item.yoy) }}
               </span>
-            </n-space>
-            <n-space :size="4" align="center">
-              <n-icon :size="14" :color="getTrendColor(item.qoq)" aria-hidden="true">
+            </NSpace>
+            <NSpace :size="4" align="center">
+              <NIcon :size="14" :color="getTrendColor(item.qoq)" aria-hidden="true">
                 <component :is="getTrendIcon(item.qoq)" />
-              </n-icon>
+              </NIcon>
               <span class="trend-text" :style="{ color: getTrendColor(item.qoq) }">
                 环比 {{ formatPercent(item.qoq) }}
               </span>
-            </n-space>
-          </n-space>
+            </NSpace>
+          </NSpace>
         </div>
       </div>
     </div>
-  </n-card>
+  </NCard>
 </template>
 
 <style scoped>

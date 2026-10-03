@@ -4,9 +4,8 @@
  * @author chenweihua
  * @description 展示指标年度趋势折线图
  */
-import { ref, onMounted, onUnmounted, watch } from 'vue';
-import { NCard, NText, NIcon, NSpace } from 'naive-ui';
-
+import { onMounted, onUnmounted, ref, watch } from 'vue';
+import { NCard, NIcon, NSpace, NText } from 'naive-ui';
 import * as echarts from 'echarts';
 
 interface TrendData {
@@ -81,7 +80,7 @@ function updateChart() {
       type: 'value',
       axisLabel: {
         formatter: (value: number) => {
-          if (value >= 10000) return (value / 10000).toFixed(1) + '万';
+          if (value >= 10000) return `${(value / 10000).toFixed(1)}万`;
           return value.toString();
         }
       }
@@ -152,18 +151,18 @@ function handleResize() {
 </script>
 
 <template>
-  <n-card class="chart3-card" :content-style="{ padding: '16px' }">
+  <NCard class="chart3-card" :content-style="{ padding: '16px' }">
     <template #header>
-      <n-space align="center">
-        <n-icon size="18" color="#1890ff" aria-hidden="true">
-          <trend-icon />
-        </n-icon>
-        <n-text strong>年度趋势</n-text>
-      </n-space>
+      <NSpace align="center">
+        <NIcon size="18" color="#1890ff" aria-hidden="true">
+          <TrendIcon />
+        </NIcon>
+        <NText strong>年度趋势</NText>
+      </NSpace>
     </template>
 
     <div ref="chartRef" class="chart-container"></div>
-  </n-card>
+  </NCard>
 </template>
 
 <style scoped>

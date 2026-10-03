@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 设计模板模块导出
  */
 export * from './api/designTemplate';

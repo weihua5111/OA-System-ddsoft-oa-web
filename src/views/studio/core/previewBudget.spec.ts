@@ -6,12 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ComponentSchema } from '../types/schema';
 import { listFrameSlides } from '../utils/preview';
-import {
-  PREVIEW_BUDGET,
-  PREVIEW_SCENARIOS,
-  previewBudgetDigest,
-  previewScenarioById
-} from './previewBudget';
+import { PREVIEW_BUDGET, PREVIEW_SCENARIOS, previewBudgetDigest, previewScenarioById } from './previewBudget';
 import { FRAME_BUDGET_MS } from './constants';
 
 function synthNodes(total: number, frames: number): ComponentSchema[] {
@@ -55,19 +50,16 @@ describe('previewBudget', () => {
     expect(previewScenarioById('S-medium').nodeCount).toBe(300);
   });
 
-  it.each(PREVIEW_SCENARIOS.map(s => [s.id, s] as const))(
-    '场景 %s：listFrameSlides 在预算内',
-    (_id, scenario) => {
-      const nodes = synthNodes(scenario.nodeCount, scenario.frameCount);
-      const t0 = performance.now();
-      let lastLen = 0;
-      // 多轮压稳：避免单次噪声误伤
-      for (let round = 0; round < 5; round += 1) {
-        lastLen = listFrameSlides(nodes).length;
-      }
-      const elapsed = performance.now() - t0;
-      expect(lastLen).toBe(scenario.frameCount);
-      expect(elapsed).toBeLessThanOrEqual(scenario.listSlidesBudgetMs * 5 + 20);
+  it.each(PREVIEW_SCENARIOS.map(s => [s.id, s] as const))('场景 %s：listFrameSlides 在预算内', (_id, scenario) => {
+    const nodes = synthNodes(scenario.nodeCount, scenario.frameCount);
+    const t0 = performance.now();
+    let lastLen = 0;
+    // 多轮压稳：避免单次噪声误伤
+    for (let round = 0; round < 5; round += 1) {
+      lastLen = listFrameSlides(nodes).length;
     }
-  );
+    const elapsed = performance.now() - t0;
+    expect(lastLen).toBe(scenario.frameCount);
+    expect(elapsed).toBeLessThanOrEqual(scenario.listSlidesBudgetMs * 5 + 20);
+  });
 });

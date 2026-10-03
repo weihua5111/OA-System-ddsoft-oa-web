@@ -2,18 +2,18 @@
  * 统计面板测试
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createMockResponse } from './mocks';
 
 vi.mock('@/service/api/portal', () => ({
-  fetchStatistics: vi.fn(),
+  fetchStatistics: vi.fn()
 }));
 
 const mockStats = {
   totalUsers: 1000,
   activeUsers: 500,
   newUsers: 50,
-  growthRate: 10.5,
+  growthRate: 10.5
 };
 
 describe('统计面板 - 数据加载', () => {

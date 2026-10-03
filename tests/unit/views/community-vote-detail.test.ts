@@ -2,19 +2,18 @@
  * Community Vote Detail 投票详情页面测试
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/community', () => ({
   fetchVoteDetail: vi.fn(),
-  fetchVoteSubmit: vi.fn(),
+  fetchVoteSubmit: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/community/vote/detail/:id', name: 'detail', component: { template: '<div>Detail</div>' } },
+  { path: '/community/vote/detail/:id', name: 'detail', component: { template: '<div>Detail</div>' } }
 ];
 
 const mockVote = {
@@ -30,8 +29,8 @@ const mockVote = {
   hasVoted: false,
   items: [
     { id: 'item1', itemName: '产品A', itemContent: '产品A介绍', voteCount: 60 },
-    { id: 'item2', itemName: '产品B', itemContent: '产品B介绍', voteCount: 40 },
-  ],
+    { id: 'item2', itemName: '产品B', itemContent: '产品B介绍', voteCount: 40 }
+  ]
 };
 
 describe('Community Vote Detail - 页面加载测试', () => {

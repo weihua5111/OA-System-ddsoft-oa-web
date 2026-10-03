@@ -2,26 +2,29 @@
  * 任务汇报页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/oa', () => ({
   fetchTaskReportList: vi.fn(),
   fetchTaskReportCreate: vi.fn(),
   fetchTaskReportUpdate: vi.fn(),
-  fetchTaskReportDelete: vi.fn(),
+  fetchTaskReportDelete: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/oa/task/report', name: 'task-report', component: { template: '<div>TaskReport</div>' } },
+  { path: '/oa/task/report', name: 'task-report', component: { template: '<div>TaskReport</div>' } }
 ];
 
-const mockReportList = createPaginatedResponse([
-  { id: '1', taskId: '1', content: '第一周汇报', createTime: '2024-01-07', creator: '张三' },
-  { id: '2', taskId: '1', content: '第二周汇报', createTime: '2024-01-14', creator: '张三' },
-], 2);
+const mockReportList = createPaginatedResponse(
+  [
+    { id: '1', taskId: '1', content: '第一周汇报', createTime: '2024-01-07', creator: '张三' },
+    { id: '2', taskId: '1', content: '第二周汇报', createTime: '2024-01-14', creator: '张三' }
+  ],
+  2
+);
 
 describe('任务汇报 - 页面加载', () => {
   let router: ReturnType<typeof createRouter>;
@@ -145,13 +148,13 @@ describe('任务汇报 - 操作功能', () => {
 describe('任务汇报 - 路由参数', () => {
   it('应正确解析query参数', () => {
     const routeQuery = { taskId: '123' };
-    const taskId = routeQuery.taskId as string || '';
+    const taskId = (routeQuery.taskId as string) || '';
     expect(taskId).toBe('123');
   });
 
   it('应处理空query参数', () => {
     const routeQuery = {};
-    const taskId = routeQuery.taskId as string || '';
+    const taskId = (routeQuery.taskId as string) || '';
     expect(taskId).toBe('');
   });
 });

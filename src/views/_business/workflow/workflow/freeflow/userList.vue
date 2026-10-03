@@ -4,20 +4,37 @@
  * @description 用于管理应用的用户列表，支持添加、移除、清空用户
  */
 import { defineOptions } from 'vue';
-import { ref, computed, watch } from 'vue';
-import { NModal, NCard, NDataTable, NButton, NSpace, NSelect, NInput, NPopconfirm, NSpin, NEmpty, NTag, NAvatar, useMessage } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
-import { $t } from '@/locales';
+import { computed, ref, watch } from 'vue';
 import {
+  NAvatar,
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import {
+  type TableUser,
   fetchAppUserList,
-  fetchSaveAppUser,
-  fetchDeleteAppUser,
   fetchClearAppUsers,
-  type TableUser
+  fetchDeleteAppUser,
+  fetchSaveAppUser
 } from '@/service/api/freeflow';
+import { $t } from '@/locales';
+
+const props = withDefaults(defineProps<Props>(), {
+  visible: false
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'FreeFlowUserList' });
 
@@ -31,12 +48,6 @@ interface Emits {
   (e: 'update:visible', value: boolean): void;
   (e: 'success'): void;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  visible: false
-});
-
-const emit = defineEmits<Emits>();
 
 // ==================== 状态 ====================
 const message = useMessage();
@@ -80,7 +91,7 @@ const columns: DataTableColumns<TableUser> = [
     key: 'actions',
     width: 120,
     fixed: 'right',
-    render: (row) =>
+    render: row =>
       h(NSpace, { size: 'small' }, () => [
         h(
           NPopconfirm,
@@ -103,7 +114,7 @@ const filteredData = computed(() => {
   if (!searchKeyword.value) return tableData.value;
   const keyword = searchKeyword.value.toLowerCase();
   return tableData.value.filter(
-    (user) =>
+    user =>
       user.name?.toLowerCase().includes(keyword) ||
       user.email?.toLowerCase().includes(keyword) ||
       user.dept?.toLowerCase().includes(keyword)
@@ -117,7 +128,7 @@ const filteredData = computed(() => {
  */
 async function loadUserList() {
   if (!props.formId) return;
-  
+
   loading.value = true;
   try {
     const res = await fetchAppUserList(props.formId);
@@ -176,7 +187,7 @@ async function handleRefresh() {
 /** 监听弹窗打开 */
 watch(
   () => props.visible,
-  (val) => {
+  val => {
     if (val) {
       searchKeyword.value = '';
       loadUserList();
@@ -196,13 +207,8 @@ watch(
   >
     <NSpin :show="loading">
       <!-- 工具栏 -->
-      <div class="flex justify-between items-center mb-4">
-        <NInput
-          v-model:value="searchKeyword"
-          :placeholder="'搜索用户名称/邮箱/部门'"
-          clearable
-          style="width: 250px"
-        />
+      <div class="mb-4 flex items-center justify-between">
+        <NInput v-model:value="searchKeyword" placeholder="搜索用户名称/邮箱/部门" clearable style="width: 250px" />
 
         <NSpace>
           <NButton @click="handleRefresh">
@@ -211,9 +217,7 @@ watch(
             </template>
             刷新
           </NButton>
-          <NPopconfirm
-            @positive-click="handleClearAll"
-          >
+          <NPopconfirm @positive-click="handleClearAll">
             <template #trigger>
               <NButton type="error">清空全部</NButton>
             </template>
@@ -231,11 +235,7 @@ watch(
         striped
       />
 
-      <NEmpty
-        v-if="!loading && filteredData.length === 0"
-        :description="'暂无用户'"
-        class="mt-8"
-      />
+      <NEmpty v-if="!loading && filteredData.length === 0" description="暂无用户" class="mt-8" />
     </NSpin>
 
     <template #footer>

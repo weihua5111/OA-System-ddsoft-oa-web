@@ -13,29 +13,51 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI
  */
-import { defineOptions, h, ref, reactive, computed, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NInput, NInputNumber, NSelect, NSpace, NButton, NIcon, NSpin, NEmpty, NTabs, NTabPane, NTag, NTooltip, NModal, NForm, NFormItem, NSwitch, NDataTable, NCheckbox, NAlert, useMessage, useDialog } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import {
-  RefreshOutline,
+  NAlert,
+  NButton,
+  NCard,
+  NCheckbox,
+  NDataTable,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTooltip,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import {
   CreateOutline,
   PersonOutline,
+  RefreshOutline,
+  SaveOutline,
   SettingsOutline,
-  TrashOutline,
-  SaveOutline
+  TrashOutline
 } from '@vicons/ionicons5';
 import {
-  fetchNoticeOptionsList,
-  fetchNoticeOptionsDetail,
-  saveNoticeOptions,
-  deleteNoticeOptions,
-  batchSaveNoticeOptions,
-  initUserNoticeOptions,
+  type NoticeOptionsQuery,
   type SysNoticeOptions,
-  type NoticeOptionsQuery
+  batchSaveNoticeOptions,
+  deleteNoticeOptions,
+  fetchNoticeOptionsDetail,
+  fetchNoticeOptionsList,
+  initUserNoticeOptions,
+  saveNoticeOptions
 } from '@/service/api/system/notice-options';
 import { useAuthStore } from '@/store/modules/auth';
 
@@ -82,7 +104,7 @@ const columns: DataTableColumns<SysNoticeOptions> = [
     title: '分组',
     key: 'optionGroup',
     width: 120,
-    render: (row) => {
+    render: row => {
       const groupMap: Record<string, string> = {
         notify_method: '通知方式',
         notify_type: '通知类型',
@@ -96,11 +118,9 @@ const columns: DataTableColumns<SysNoticeOptions> = [
     title: '状态',
     key: 'status',
     width: 80,
-    render: (row) => {
-      return h(
-        NTag,
-        { type: row.status === 1 ? 'success' : 'default', size: 'small' },
-        () => row.status === 1 ? '启用' : '禁用'
+    render: row => {
+      return h(NTag, { type: row.status === 1 ? 'success' : 'default', size: 'small' }, () =>
+        row.status === 1 ? '启用' : '禁用'
       );
     }
   },
@@ -111,7 +131,7 @@ const columns: DataTableColumns<SysNoticeOptions> = [
     key: 'actions',
     width: 150,
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       return h(NSpace, { size: 'small' }, () => [
         h(
           NTooltip,
@@ -150,9 +170,7 @@ const filteredOptions = computed(() => {
   if (searchKeyword.value) {
     const keyword = searchKeyword.value.toLowerCase();
     list = list.filter(
-      opt =>
-        opt.optionLabel?.toLowerCase().includes(keyword) ||
-        opt.optionKey?.toLowerCase().includes(keyword)
+      opt => opt.optionLabel?.toLowerCase().includes(keyword) || opt.optionKey?.toLowerCase().includes(keyword)
     );
   }
   if (selectedGroup.value) {
@@ -384,7 +402,12 @@ function getOptionInputType(option: SysNoticeOptions): 'switch' | 'checkbox' | '
   if (option.optionKey?.includes('enable') || option.optionKey?.includes('enabled')) {
     return 'switch';
   }
-  if (option.optionValue === '1' || option.optionValue === '0' || option.optionValue === 'true' || option.optionValue === 'false') {
+  if (
+    option.optionValue === '1' ||
+    option.optionValue === '0' ||
+    option.optionValue === 'true' ||
+    option.optionValue === 'false'
+  ) {
     return 'checkbox';
   }
   return 'input';
@@ -403,12 +426,7 @@ onMounted(() => {
       <div class="page-header">
         <h2>通知选项管理</h2>
         <NSpace>
-          <NInput
-            v-model:value="searchKeyword"
-            placeholder="搜索选项..."
-            clearable
-            style="width: 200px"
-          >
+          <NInput v-model:value="searchKeyword" placeholder="搜索选项..." clearable style="width: 200px">
             <template #prefix>
               <NIcon aria-hidden="true"><SettingsOutline /></NIcon>
             </template>
@@ -436,12 +454,7 @@ onMounted(() => {
         <!-- 选项列表 -->
         <NTabPane name="list" tab="选项列表">
           <NSpin :show="loading">
-            <NAlert
-              v-if="!noticeOptionsApiAvailable"
-              type="warning"
-              title="通知选项接口暂不可用"
-              class="mb-4"
-            >
+            <NAlert v-if="!noticeOptionsApiAvailable" type="warning" title="通知选项接口暂不可用" class="mb-4">
               当前后端未提供 `/notice/options/list`，页面已自动降级为空列表展示。
             </NAlert>
             <NDataTable
@@ -464,7 +477,7 @@ onMounted(() => {
           </template>
           <NCard title="我的通知偏好设置" size="small" class="mb-4">
             <NSpace vertical>
-              <NButton type="primary" @click="handleBatchSave" :loading="editLoading">
+              <NButton type="primary" :loading="editLoading" @click="handleBatchSave">
                 <template #icon>
                   <NIcon aria-hidden="true"><SaveOutline /></NIcon>
                 </template>
@@ -484,22 +497,18 @@ onMounted(() => {
               <NGi v-for="(options, group) in groupedOptions" :key="group">
                 <NCard :title="getGroupName(group as string)" size="small">
                   <NForm label-placement="left" label-width="120">
-                    <NFormItem
-                      v-for="option in options"
-                      :key="option.id"
-                      :label="option.optionLabel"
-                    >
+                    <NFormItem v-for="option in options" :key="option.id" :label="option.optionLabel">
                       <!-- 开关类型 -->
                       <NSwitch
                         v-if="getOptionInputType(option) === 'switch'"
                         v-model:value="userOptionsForm[option.optionKey || '']"
-                        @update:value="(val: boolean) => userOptionsForm[option.optionKey || ''] = val ? '1' : '0'"
+                        @update:value="(val: boolean) => (userOptionsForm[option.optionKey || ''] = val ? '1' : '0')"
                       />
                       <!-- 复选框类型 -->
                       <NCheckbox
                         v-else-if="getOptionInputType(option) === 'checkbox'"
                         v-model:checked="userOptionsForm[option.optionKey || '']"
-                        @update:checked="(val: boolean) => userOptionsForm[option.optionKey || ''] = val ? '1' : '0'"
+                        @update:checked="(val: boolean) => (userOptionsForm[option.optionKey || ''] = val ? '1' : '0')"
                       >
                         {{ option.optionLabel }}
                       </NCheckbox>
@@ -538,11 +547,7 @@ onMounted(() => {
           <NInput v-model:value="editForm.optionValue" placeholder="请输入选项值" />
         </NFormItem>
         <NFormItem label="选项分组">
-          <NSelect
-            v-model:value="editForm.optionGroup"
-            :options="groupOptions.slice(1)"
-            placeholder="选择分组"
-          />
+          <NSelect v-model:value="editForm.optionGroup" :options="groupOptions.slice(1)" placeholder="选择分组" />
         </NFormItem>
         <NFormItem label="显示顺序">
           <NInputNumber v-model:value="editForm.orderNum" :min="0" />
@@ -551,20 +556,13 @@ onMounted(() => {
           <NSwitch v-model:value="editForm.status" :checked-value="1" :unchecked-value="0" />
         </NFormItem>
         <NFormItem label="备注">
-          <NInput
-            v-model:value="editForm.remark"
-            type="textarea"
-            placeholder="请输入备注"
-            :rows="2"
-          />
+          <NInput v-model:value="editForm.remark" type="textarea" placeholder="请输入备注" :rows="2" />
         </NFormItem>
       </NForm>
       <template #footer>
         <NSpace justify="end">
           <NButton @click="editVisible = false">取消</NButton>
-          <NButton type="primary" :loading="editLoading" @click="handleSave">
-            保存
-          </NButton>
+          <NButton type="primary" :loading="editLoading" @click="handleSave">保存</NButton>
         </NSpace>
       </template>
     </NModal>

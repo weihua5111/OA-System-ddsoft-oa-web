@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 状态卡片组件 - Status Cards
  *
@@ -10,17 +10,10 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI
  */
-import { defineOptions, computed } from 'vue';
-import { NCard, NStatistic, NProgress, NTag, NButton, useMessage } from 'naive-ui';
-
-import {
-  ServerOutline,
-  SpeedometerOutline,
-  HardwareChipOutline
-} from '@vicons/ionicons5';;;
+import { computed, defineOptions } from 'vue';
+import { NButton, NCard, NProgress, NStatistic, NTag, useMessage } from 'naive-ui';
+import { HardwareChipOutline, ServerOutline, SpeedometerOutline } from '@vicons/ionicons5';
 import type { ProjectType } from '@/service/api/monitor';
-
-defineOptions({ name: 'StatusCards' });
 
 const props = defineProps<{
   data: {
@@ -39,11 +32,13 @@ const emit = defineEmits<{
   viewMemoryDetail: [];
 }>();
 
+defineOptions({ name: 'StatusCards' });
+
 const message = useMessage();
 
 // 计算属性
 const memoryUsagePercent = computed(() => {
-  return parseFloat(props.data?.memoryUsagePercent?.toFixed(2) || '0');
+  return Number.parseFloat(props.data?.memoryUsagePercent?.toFixed(2) || '0');
 });
 
 const memoryUsed = computed(() => {
@@ -92,7 +87,7 @@ function handleMemoryCardClick() {
   <div class="status-cards">
     <NCard class="status-card" hoverable @click="handleMemoryCardClick">
       <div class="card-content">
-        <div class="card-icon" style="background: rgba(24, 144, 255, 0.1);">
+        <div class="card-icon" style="background: rgba(24, 144, 255, 0.1)">
           <NIcon aria-hidden="true"><ServerOutline /></NIcon>
         </div>
         <div class="card-info">
@@ -107,7 +102,7 @@ function handleMemoryCardClick() {
 
     <NCard class="status-card" hoverable @click="handleMemoryCardClick">
       <div class="card-content">
-        <div class="card-icon" style="background: rgba(82, 196, 26, 0.1);">
+        <div class="card-icon" style="background: rgba(82, 196, 26, 0.1)">
           <NIcon aria-hidden="true"><ServerOutline /></NIcon>
         </div>
         <div class="card-info">
@@ -133,7 +128,7 @@ function handleMemoryCardClick() {
 
     <NCard class="status-card" hoverable>
       <div class="card-content">
-        <div class="card-icon" style="background: rgba(250, 173, 20, 0.1);">
+        <div class="card-icon" style="background: rgba(250, 173, 20, 0.1)">
           <NIcon aria-hidden="true"><HardwareChipOutline /></NIcon>
         </div>
         <div class="card-info">
@@ -151,7 +146,7 @@ function handleMemoryCardClick() {
 
     <NCard class="status-card" hoverable>
       <div class="card-content">
-        <div class="card-icon" style="background: rgba(114, 46, 209, 0.1);">
+        <div class="card-icon" style="background: rgba(114, 46, 209, 0.1)">
           <NIcon aria-hidden="true"><SpeedometerOutline /></NIcon>
         </div>
         <div class="card-info">
@@ -177,7 +172,13 @@ function handleMemoryCardClick() {
 
 .status-card {
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .status-card:hover {

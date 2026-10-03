@@ -7,35 +7,38 @@
  * 2. styleId、图片集合、播放参数变更后必须立即反映到预览，因此通过 styleKey 让目标样式组件在
  *    styleId 变化时强制重建，避免 NCarousel 旧实例残留上一种样式的轮播状态。
  */
-import { computed } from 'vue'
-import CarouselStyle1 from './CarouselStyle1.vue'
-import CarouselStyle2 from './CarouselStyle2.vue'
-import CarouselStyle3 from './CarouselStyle3.vue'
-import CarouselStyle4 from './CarouselStyle4.vue'
-import type { CarouselImageItem, CarouselDisplayConfig } from './carouselTypes'
+import { computed } from 'vue';
+import CarouselStyle1 from './CarouselStyle1.vue';
+import CarouselStyle2 from './CarouselStyle2.vue';
+import CarouselStyle3 from './CarouselStyle3.vue';
+import CarouselStyle4 from './CarouselStyle4.vue';
+import type { CarouselDisplayConfig, CarouselImageItem } from './carouselTypes';
 
-const props = withDefaults(defineProps<{
-  config: CarouselDisplayConfig
-  width?: number
-  height?: number | string
-}>(), {
-  width: 800,
-  height: 400
-})
+const props = withDefaults(
+  defineProps<{
+    config: CarouselDisplayConfig;
+    width?: number;
+    height?: number | string;
+  }>(),
+  {
+    width: 800,
+    height: 400
+  }
+);
 
 const emit = defineEmits<{
-  (e: 'click', item: CarouselImageItem): void
-}>()
+  (e: 'click', item: CarouselImageItem): void;
+}>();
 
-const images = computed(() => props.config.images || [])
-const playSettings = computed(() => props.config.playSettings)
-const gridColumns = computed(() => props.config.gridColumns || 5)
-const styleId = computed(() => props.config.styleId || '1')
+const images = computed(() => props.config.images || []);
+const playSettings = computed(() => props.config.playSettings);
+const gridColumns = computed(() => props.config.gridColumns || 5);
+const styleId = computed(() => props.config.styleId || '1');
 // 切换样式时强制重建目标样式组件，确保上一种样式的轮播状态被清除。
-const styleKey = computed(() => `${styleId.value}`)
+const styleKey = computed(() => `${styleId.value}`);
 
 function handleClick(item: CarouselImageItem) {
-  emit('click', item)
+  emit('click', item);
 }
 </script>
 

@@ -10,23 +10,27 @@
  * 4. 导出功能
  */
 import { defineOptions } from 'vue';
-import { ref, watch, computed } from 'vue';
-import { NCard, NInput, NButton, NSelect, NSpace, NDatePicker, NForm, NFormItem, NDropdown, NIcon, useMessage } from 'naive-ui';
+import { computed, ref, watch } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDatePicker,
+  NDropdown,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NSelect,
+  NSpace,
+  useMessage
+} from 'naive-ui';
 import type { SelectOption } from 'naive-ui';
-
-
-;;;
-import { $t } from '@/locales';
-import { useTaskMiniStore } from '@/store/modules/taskMini';
 import { fetchTaskMiniExport, fetchTaskMiniExportAll } from '@/service/api/oa';
+import { useTaskMiniStore } from '@/store/modules/taskMini';
+import { $t } from '@/locales';
+import UserSelector from '@/components/UserSelector.vue';
 import TaskMiniListComponent from './listComponent.vue';
 import TaskMiniDetails from './taskDetails.vue';
-import UserSelector from '@/components/UserSelector.vue';
-
-defineOptions({ name: 'TaskMiniList' });
-
-const message = useMessage();
-const taskMiniStore = useTaskMiniStore();
 
 // ==================== 状态 ====================
 
@@ -39,6 +43,11 @@ const emit = defineEmits<{
   (e: 'taskDetail', taskDetail: any): void;
   (e: 'refresh'): void;
 }>();
+
+defineOptions({ name: 'TaskMiniList' });
+
+const message = useMessage();
+const taskMiniStore = useTaskMiniStore();
 
 /** 搜索标题 */
 const searchTitle = ref('');
@@ -164,9 +173,12 @@ const collapseFinished = computed(() => {
 // ==================== 监听 ====================
 
 // 监听刷新
-watch(() => props.refresh, () => {
-  loadList();
-});
+watch(
+  () => props.refresh,
+  () => {
+    loadList();
+  }
+);
 
 // 监听查询参数变化
 watch(
@@ -387,21 +399,11 @@ const detailsRef = ref();
         </NFormItem>
 
         <NFormItem v-if="taskMiniStore.config?.searchShowTeamworker === '1'">
-          <NInput
-            :value="username"
-            placeholder="人员"
-            readonly
-            @click="handleChangeUser"
-          />
+          <NInput :value="username" placeholder="人员" readonly @click="handleChangeUser" />
         </NFormItem>
 
         <NFormItem v-if="taskMiniStore.config?.searchShowDate === '1'">
-          <NDatePicker
-            v-model:value="searchDate"
-            type="date"
-            clearable
-            @update:value="handleDateChange"
-          />
+          <NDatePicker v-model:value="searchDate" type="date" clearable @update:value="handleDateChange" />
         </NFormItem>
 
         <NFormItem v-if="taskMiniStore.config?.searchShowType === '1'">
@@ -435,10 +437,7 @@ const detailsRef = ref();
         </NFormItem>
 
         <NFormItem>
-          <NButton
-            text
-            @click="handleToggleFav"
-          >
+          <NButton text @click="handleToggleFav">
             <NIcon :name="searchForm.favorites === '1' ? 'star' : 'star-outline'" aria-hidden="true" />
           </NButton>
         </NFormItem>
@@ -508,13 +507,20 @@ const detailsRef = ref();
       <!-- 已完成展开区域 -->
       <div
         v-if="
-          currentType === '全部' || currentType === '我新建' ||
-          currentType === '@我的' || currentType === '我抄送的' ||
-          currentType === '抄送我的' || currentType === '被催办'
+          currentType === '全部' ||
+          currentType === '我新建' ||
+          currentType === '@我的' ||
+          currentType === '我抄送的' ||
+          currentType === '抄送我的' ||
+          currentType === '被催办'
         "
         class="done-toggle"
+        role="button"
+        tabindex="0"
         @click="handleToggleDone"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         <span v-if="!doneFlag">
           展开已完成
           <NIcon name="chevron-down" aria-hidden="true" />
@@ -536,17 +542,10 @@ const detailsRef = ref();
     </div>
 
     <!-- 任务详情弹窗 -->
-    <TaskMiniDetails
-      ref="detailsRef"
-      @refresh="handleFinishTask"
-    />
+    <TaskMiniDetails ref="detailsRef" @refresh="handleFinishTask" />
 
     <!-- 用户选择器 -->
-    <UserSelector
-      ref="userSelectorRef"
-      :limit="1"
-      @ok="handleUserSelected"
-    />
+    <UserSelector ref="userSelectorRef" :limit="1" @ok="handleUserSelected" />
   </div>
 </template>
 

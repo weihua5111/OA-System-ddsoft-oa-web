@@ -4,18 +4,16 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/bazaar', () => ({
   fetchGetBazaarList: vi.fn(),
   fetchGetBazaarTabList: vi.fn(),
-  fetchInstallApp: vi.fn(),
+  fetchInstallApp: vi.fn()
 }));
 
-const routes = [
-  { path: '/design/bazaar', name: 'design-bazaar', component: { template: '<div>Bazaar</div>' } },
-];
+const routes = [{ path: '/design/bazaar', name: 'design-bazaar', component: { template: '<div>Bazaar</div>' } }];
 
 describe('Design Bazaar - 页面加载测试', () => {
   let router: ReturnType<typeof createRouter>;
@@ -41,10 +39,10 @@ describe('Design Bazaar - 页面加载测试', () => {
       data: {
         list: [
           { id: 1, appName: '应用1', appGroupName: '工具类' },
-          { id: 2, appName: '应用2', appGroupName: '设计类' },
+          { id: 2, appName: '应用2', appGroupName: '设计类' }
         ],
-        total: 50,
-      },
+        total: 50
+      }
     });
 
     const result = await fetchGetBazaarList({ pageNo: 1, pageSize: 20 });
@@ -59,7 +57,7 @@ describe('Design Bazaar - 分类Tab测试', () => {
     const tabsList = [
       { id: '0', tab: '全部应用' },
       { id: '1', tab: '工具类' },
-      { id: '2', tab: '设计类' },
+      { id: '2', tab: '设计类' }
     ];
 
     expect(tabsList).toHaveLength(3);
@@ -79,8 +77,8 @@ describe('Design Bazaar - 分类Tab测试', () => {
       code: 200,
       data: [
         { id: '0', tab: '全部应用' },
-        { id: '1', tab: '工具类' },
-      ],
+        { id: '1', tab: '工具类' }
+      ]
     });
 
     const result = await fetchGetBazaarTabList();
@@ -138,7 +136,7 @@ describe('Design Bazaar - 应用安装测试', () => {
     const { fetchInstallApp } = await import('@/service/api/bazaar');
     (fetchInstallApp as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { success: true },
+      data: { success: true }
     });
 
     const result = await fetchInstallApp({ appId: 1 });
@@ -204,7 +202,7 @@ describe('Design Bazaar - 排行榜Tab测试', () => {
   it('应正确初始化排行榜Tab', () => {
     const rankTabs = [
       { key: 'boutique', tab: '精品应用' },
-      { key: 'recommend', tab: '小编推荐' },
+      { key: 'recommend', tab: '小编推荐' }
     ];
 
     expect(rankTabs).toHaveLength(2);
@@ -247,7 +245,7 @@ describe('Design Bazaar - 轮播图测试', () => {
   it('应正确加载轮播图数据', () => {
     const carouselImages = [
       { img: 'img1.jpg', imgUrl: '/app/1' },
-      { img: 'img2.jpg', imgUrl: '/app/2' },
+      { img: 'img2.jpg', imgUrl: '/app/2' }
     ];
 
     expect(carouselImages).toHaveLength(2);

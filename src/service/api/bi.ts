@@ -1,4 +1,4 @@
-﻿/**
+/**
  * BI 数据分析 API
  * @author chenweihua
  */
@@ -95,7 +95,11 @@ export function fetchProjectStatusStats(params?: { startDate?: string; endDate?:
 }
 
 /** 获取项目趋势数据 */
-export function fetchProjectTrendData(params?: { startDate?: string; endDate?: string; type?: 'day' | 'week' | 'month' }) {
+export function fetchProjectTrendData(params?: {
+  startDate?: string;
+  endDate?: string;
+  type?: 'day' | 'week' | 'month';
+}) {
   return request<TrendData[]>({ url: '/bi/project/trend', method: 'get', params });
 }
 

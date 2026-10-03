@@ -79,9 +79,7 @@ describe('designBreakpoints', () => {
     expect(roots).toHaveLength(2);
     const widths = roots.map(r => r.width).sort((a, b) => a - b);
     expect(widths).toEqual([390, 768]);
-    expect(roots.every(r => readFrameResponsive(r)?.groupId === result!.masterPatch.groupId)).toBe(
-      true
-    );
+    expect(roots.every(r => readFrameResponsive(r)?.groupId === result!.masterPatch.groupId)).toBe(true);
     // 并排：第二块在第一块右侧
     const sorted = [...roots].sort((a, b) => a.left - b.left);
     expect(sorted[1].left).toBeGreaterThan(sorted[0].left + sorted[0].width);

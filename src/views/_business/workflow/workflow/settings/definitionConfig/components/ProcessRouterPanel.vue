@@ -1,37 +1,29 @@
-/**
- * ProcessRouterPanel - 自动化配置面板组件
- *
- * 【对齐旧tr ProcessDefSet.vue: processRouters Tab 100%】
- *
- * 功能：
- * 1. 步骤路由配置（条件判断、运算结果）
- * 2. 自动化审批设置
- */
+/** * ProcessRouterPanel - 自动化配置面板组件 * * 【对齐旧tr ProcessDefSet.vue: processRouters Tab 100%】 * * 功能： *
+1. 步骤路由配置（条件判断、运算结果） * 2. 自动化审批设置 */
 <script setup lang="ts">
-import { defineOptions } from 'vue';
-import { ref, computed, watch } from 'vue';
-import { NCard, NGrid, NGi, NFormItem, NCheckbox, NInput, NButton, NSpace, NSelect, NSwitch, NIcon, NPopover, NUpload, useMessage } from 'naive-ui';
-
-import Icon from '@/components/common/Icon.vue';
-import StartProcessSet from './StartProcessSet.vue';
-import UserSelector from '@/views/design/components/UserSelector/index.vue';
-import ContentExpressionModal from './ContentExpressionModal.vue';
+import { computed, defineOptions, ref, watch } from 'vue';
+import {
+  NButton,
+  NCard,
+  NCheckbox,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NPopover,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NUpload,
+  useMessage
+} from 'naive-ui';
 import { fetchGetStepSetting as apiFetchGetStepSetting } from '@/service/api/workflow';
 import { getFormFields } from '@/service/api/formDesign/formDesign';
-
-defineOptions({ name: 'ProcessRouterPanel' });
-
-interface Props {
-  routerConfig: any;
-  steps: any[];
-  publicAttStepList?: any[];
-  stepList?: any[];
-  allFlowNodeData?: any;
-  formId?: string;
-  flowId?: string;
-  /** 20260805-P0-fix：步骤配置三元组隔离必需的 procVersion */
-  procVersion?: number;
-}
+import Icon from '@/components/common/Icon.vue';
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
+import StartProcessSet from './StartProcessSet.vue';
+import ContentExpressionModal from './ContentExpressionModal.vue';
 
 const props = withDefaults(defineProps<Props>(), {
   routerConfig: () => ({}),
@@ -49,13 +41,38 @@ const emit = defineEmits<{
   (e: 'change', value: any): void;
 }>();
 
+defineOptions({ name: 'ProcessRouterPanel' });
+
+interface Props {
+  routerConfig: any;
+  steps: any[];
+  publicAttStepList?: any[];
+  stepList?: any[];
+  allFlowNodeData?: any;
+  formId?: string;
+  flowId?: string;
+  /** 20260805-P0-fix：步骤配置三元组隔离必需的 procVersion */
+  procVersion?: number;
+}
+
 const message = useMessage();
 
 // ==================== 内置兜底：拉步骤/表单/字段 ====================
 function _parseStepSetForms(stepSetRaw: string) {
-  let text = (stepSetRaw || '{}').replace(/&quot;/g, '"').replace(/&#34;/g, '"').replace(/&amp;/g, '&');
+  const text = (stepSetRaw || '{}')
+    .replace(/&quot;/g, '"')
+    .replace(/&#34;/g, '"')
+    .replace(/&amp;/g, '&');
   let json: any = {};
-  try { json = JSON.parse(text); } catch { try { json = JSON.parse(text || '{}'); } catch { json = {}; } }
+  try {
+    json = JSON.parse(text);
+  } catch {
+    try {
+      json = JSON.parse(text || '{}');
+    } catch {
+      json = {};
+    }
+  }
   const formObj: any = (json as any).form || (json as any).formConfig || (json as any).formSetting || {};
   const list: any[] = formObj.formList || formObj.form_list || formObj.formlist || [];
   return list.map((f: any) => {
@@ -65,13 +82,19 @@ function _parseStepSetForms(stepSetRaw: string) {
     return {
       label: f.formName || f.name || `${formId}#${formVersion}`,
       value: `${formId}#${formVersion}`,
-      formId, formVersion,
-      fields: fieldsRaw.map((fd: any) => ({ label: fd.fieldName || fd.name || String(fd.fieldId ?? fd.id ?? ''), value: String(fd.fieldId ?? fd.id ?? '') }))
+      formId,
+      formVersion,
+      fields: fieldsRaw.map((fd: any) => ({
+        label: fd.fieldName || fd.name || String(fd.fieldId ?? fd.id ?? ''),
+        value: String(fd.fieldId ?? fd.id ?? '')
+      }))
     };
   });
 }
 
-async function _fetchStepFormsAndFields(stepId: string): Promise<{ formList: any[]; fieldListByForm: Record<string, any[]> }> {
+async function _fetchStepFormsAndFields(
+  stepId: string
+): Promise<{ formList: any[]; fieldListByForm: Record<string, any[]> }> {
   const out = { formList: [] as any[], fieldListByForm: {} as Record<string, any[]> };
   if (!stepId) return out;
 
@@ -126,7 +149,8 @@ async function _fetchStepFormsAndFields(stepId: string): Promise<{ formList: any
       return {
         label: f.formName || f.name || `${formId}#${formVersion}`,
         value: `${formId}#${formVersion}`,
-        formId, formVersion,
+        formId,
+        formVersion,
         fields: fieldsRaw.map((fd: any) => ({
           label: fd.fieldName || fd.name || String(fd.fieldId ?? fd.id ?? ''),
           value: String(fd.fieldId ?? fd.id ?? '')
@@ -146,8 +170,14 @@ async function _fetchStepFormsAndFields(stepId: string): Promise<{ formList: any
     if (!fid) continue;
     try {
       const res: any = await getFormFields({ formId: fid });
-      const arr: any[] = (res?.data?.rows || res?.data?.records || res?.data?.list
-        || res?.data?.items || res?.data?.fields || res?.data) || [];
+      const arr: any[] =
+        res?.data?.rows ||
+        res?.data?.records ||
+        res?.data?.list ||
+        res?.data?.items ||
+        res?.data?.fields ||
+        res?.data ||
+        [];
       if (Array.isArray(arr) && arr.length) {
         out.fieldListByForm[f.value] = arr.map(fd => ({
           label: fd.fieldName || fd.name || String(fd.fieldId ?? fd.id ?? fd.key ?? ''),
@@ -187,88 +217,90 @@ const autoApproval = ref({
 
 /** 路由配置列表 - 【对齐旧tr: 初始化时使用steps作为stepList】 */
 const processRouterInitConfig = ref<any[]>(
-  props.routerConfig?.processRouterInitConfig?.length > 0 ? props.routerConfig.processRouterInitConfig : [
-    {
-      conditionList: [
+  props.routerConfig?.processRouterInitConfig?.length > 0
+    ? props.routerConfig.processRouterInitConfig
+    : [
         {
-          stepId: '',
-          stepList: props.steps || [],
-          formId: '',
-          formList: [],
-          formFieldId: '',
-          formFieldList: [],
-          operator: 'GT',  // 【对齐旧tr: 默认值GT而非EQ】
-          valType: 'fixedVal',
-          fixedValOne: '',
-          fixedValTwo: '',
-          cellValOne: '',
-          cellValTwo: '',
-          stepIdOne: '',
-          stepListOne: props.steps || [],
-          formIdOne: '',
-          formListOne: [],
-          formFieldIdOne: '',
-          formFieldListOne: [],
-          stepIdTwo: '',
-          formIdTwo: '',
-          formListTwo: [],
-          formFieldIdTwo: '',
-          formFieldListTwo: '',
-          errorMsg: ''
+          conditionList: [
+            {
+              stepId: '',
+              stepList: props.steps || [],
+              formId: '',
+              formList: [],
+              formFieldId: '',
+              formFieldList: [],
+              operator: 'GT', // 【对齐旧tr: 默认值GT而非EQ】
+              valType: 'fixedVal',
+              fixedValOne: '',
+              fixedValTwo: '',
+              cellValOne: '',
+              cellValTwo: '',
+              stepIdOne: '',
+              stepListOne: props.steps || [],
+              formIdOne: '',
+              formListOne: [],
+              formFieldIdOne: '',
+              formFieldListOne: [],
+              stepIdTwo: '',
+              formIdTwo: '',
+              formListTwo: [],
+              formFieldIdTwo: '',
+              formFieldListTwo: '',
+              errorMsg: ''
+            }
+          ],
+          resultTrue: {
+            submitType: 'nextStep',
+            nextStepId: '',
+            ccUserId: '',
+            ccUserName: '',
+            noticeUserId: '',
+            noticeUserName: '',
+            startPro: '',
+            startProName: '',
+            startProParams: [],
+            resultFieldList: [
+              {
+                formFieldId: '',
+                expression: {
+                  autoBeginNumber: 1,
+                  autoNumberLength: 0,
+                  workNameExpression: ''
+                },
+                fileList: []
+              }
+            ], // 【对齐fix: 旧tr里resultFieldList初始有1个空对象，字段选择行才显示】
+            formFieldList: [], // 【对齐fix: 旧tr里是空数组，不使用publicAttStepList】
+            opinionExpression: '',
+            fileList: []
+          },
+          resultFalse: {
+            submitType: 'nextStep',
+            nextStepId: '',
+            ccUserId: '',
+            ccUserName: '',
+            noticeUserId: '',
+            noticeUserName: '',
+            startPro: '',
+            startProName: '',
+            startProParams: [],
+            resultFieldList: [
+              {
+                formFieldId: '',
+                expression: {
+                  autoBeginNumber: 1,
+                  autoNumberLength: 0,
+                  workNameExpression: ''
+                },
+                fileList: []
+              }
+            ], // 【对齐fix: 旧tr里resultFieldList初始有1个空对象，字段选择行才显示】
+            formFieldList: [], // 【对齐fix: 旧tr里是空数组，不使用publicAttStepList】
+            opinionExpression: '',
+            isErrorMsg: false
+          }
         }
-      ],
-      resultTrue: {
-        submitType: 'nextStep',
-        nextStepId: '',
-        ccUserId: '',
-        ccUserName: '',
-        noticeUserId: '',
-        noticeUserName: '',
-        startPro: '',
-        startProName: '',
-        startProParams: [],
-        resultFieldList: [
-          {
-            formFieldId: '',
-            expression: {
-              autoBeginNumber: 1,
-              autoNumberLength: 0,
-              workNameExpression: '',
-            },
-            fileList: [],
-          },
-        ],  // 【对齐fix: 旧tr里resultFieldList初始有1个空对象，字段选择行才显示】
-        formFieldList: [],  // 【对齐fix: 旧tr里是空数组，不使用publicAttStepList】
-        opinionExpression: '',
-        fileList: []
-      },
-      resultFalse: {
-        submitType: 'nextStep',
-        nextStepId: '',
-        ccUserId: '',
-        ccUserName: '',
-        noticeUserId: '',
-        noticeUserName: '',
-        startPro: '',
-        startProName: '',
-        startProParams: [],
-        resultFieldList: [
-          {
-            formFieldId: '',
-            expression: {
-              autoBeginNumber: 1,
-              autoNumberLength: 0,
-              workNameExpression: '',
-            },
-            fileList: [],
-          },
-        ],  // 【对齐fix: 旧tr里resultFieldList初始有1个空对象，字段选择行才显示】
-        formFieldList: [],  // 【对齐fix: 旧tr里是空数组，不使用publicAttStepList】
-        opinionExpression: '',
-        isErrorMsg: false
-      }
-    }
-  ]
+      ]
 );
 
 /** 对齐 旧tr：归一化 resultFieldList，防止服务端数据缺少该字段或为空数组时字段选择行不显示 */
@@ -335,7 +367,7 @@ const submitResults = [
 
 const fileAction = '/api/flow/definition/upload';
 const headers = {
-  Authorization: 'Bearer ' + (localStorage.getItem('token') || '')
+  Authorization: `Bearer ${localStorage.getItem('token') || ''}`
 };
 const document = {}; // 【对齐旧tr: 上传附加参数】
 
@@ -352,7 +384,7 @@ function reLoadSetRouter(routerIndex: number) {
         formList: [],
         formFieldId: '',
         formFieldList: [],
-        operator: 'GT',  // 【对齐旧tr: 默认值GT】
+        operator: 'GT', // 【对齐旧tr: 默认值GT】
         valType: 'fixedVal',
         fixedValOne: '',
         fixedValTwo: '',
@@ -388,12 +420,12 @@ function reLoadSetRouter(routerIndex: number) {
           expression: {
             autoBeginNumber: 1,
             autoNumberLength: 0,
-            workNameExpression: '',
+            workNameExpression: ''
           },
-          fileList: [],
-        },
-      ],  // 【对齐fix: 旧tr里resultFieldList初始有1个空对象，这样字段选择行才显示】
-      formFieldList: [],  // 【对齐fix: 旧tr里是空数组，不使用publicAttStepList】
+          fileList: []
+        }
+      ], // 【对齐fix: 旧tr里resultFieldList初始有1个空对象，这样字段选择行才显示】
+      formFieldList: [], // 【对齐fix: 旧tr里是空数组，不使用publicAttStepList】
       opinionExpression: '',
       fileList: []
     },
@@ -413,12 +445,12 @@ function reLoadSetRouter(routerIndex: number) {
           expression: {
             autoBeginNumber: 1,
             autoNumberLength: 0,
-            workNameExpression: '',
+            workNameExpression: ''
           },
-          fileList: [],
-        },
-      ],  // 【对齐fix: 旧tr里resultFieldList初始有1个空对象，这样字段选择行才显示】
-      formFieldList: [],  // 【对齐fix: 旧tr里是空数组，不使用publicAttStepList】
+          fileList: []
+        }
+      ], // 【对齐fix: 旧tr里resultFieldList初始有1个空对象，这样字段选择行才显示】
+      formFieldList: [], // 【对齐fix: 旧tr里是空数组，不使用publicAttStepList】
       opinionExpression: '',
       isErrorMsg: false
     }
@@ -437,7 +469,7 @@ function addRouterConfig() {
         formList: [],
         formFieldId: '',
         formFieldList: [],
-        operator: 'GT',  // 【对齐旧tr: 默认值GT】
+        operator: 'GT', // 【对齐旧tr: 默认值GT】
         valType: 'fixedVal',
         fixedValOne: '',
         fixedValTwo: '',
@@ -473,12 +505,12 @@ function addRouterConfig() {
           expression: {
             autoBeginNumber: 1,
             autoNumberLength: 0,
-            workNameExpression: '',
+            workNameExpression: ''
           },
-          fileList: [],
-        },
-      ],  // 【对齐fix: 旧tr里resultFieldList初始有1个空对象】
-      formFieldList: [],  // 【对齐fix: 旧tr里是空数组，不使用publicAttStepList】
+          fileList: []
+        }
+      ], // 【对齐fix: 旧tr里resultFieldList初始有1个空对象】
+      formFieldList: [], // 【对齐fix: 旧tr里是空数组，不使用publicAttStepList】
       opinionExpression: '',
       fileList: []
     },
@@ -498,12 +530,12 @@ function addRouterConfig() {
           expression: {
             autoBeginNumber: 1,
             autoNumberLength: 0,
-            workNameExpression: '',
+            workNameExpression: ''
           },
-          fileList: [],
-        },
-      ],  // 【对齐fix: 旧tr里resultFieldList初始有1个空对象】
-      formFieldList: [],  // 【对齐fix: 旧tr里是空数组，不使用publicAttStepList】
+          fileList: []
+        }
+      ], // 【对齐fix: 旧tr里resultFieldList初始有1个空对象】
+      formFieldList: [], // 【对齐fix: 旧tr里是空数组，不使用publicAttStepList】
       opinionExpression: '',
       isErrorMsg: false
     }
@@ -541,7 +573,10 @@ async function changeRouterStep(stepId: string, index: number, routerIndex: numb
   item.formFieldId = '';
   item.formList = [];
   item.formFieldList = [];
-  if (!stepId) { updateConfig(); return; }
+  if (!stepId) {
+    updateConfig();
+    return;
+  }
   const { formList, fieldListByForm } = await _fetchStepFormsAndFields(stepId);
   item.formList = formList;
   // 默认选第一个表单（如果有），并写入对应字段列表
@@ -559,7 +594,10 @@ async function changeRouterStepValOne(stepId: string, index: number, routerIndex
   item.formFieldIdOne = '';
   item.formListOne = [];
   item.formFieldListOne = [];
-  if (!stepId) { updateConfig(); return; }
+  if (!stepId) {
+    updateConfig();
+    return;
+  }
   const { formList, fieldListByForm } = await _fetchStepFormsAndFields(stepId);
   item.formListOne = formList;
   if (formList.length > 0) {
@@ -576,7 +614,10 @@ async function changeRouterStepValTwo(stepId: string, index: number, routerIndex
   item.formFieldIdTwo = '';
   item.formListTwo = [];
   item.formFieldListTwo = [];
-  if (!stepId) { updateConfig(); return; }
+  if (!stepId) {
+    updateConfig();
+    return;
+  }
   const { formList, fieldListByForm } = await _fetchStepFormsAndFields(stepId);
   item.formListTwo = formList;
   if (formList.length > 0) {
@@ -597,9 +638,18 @@ async function onRouterFormChange(item: any, formValue: string, slot: 'main' | '
   const stepId = slot === 'main' ? item.stepId : slot === 'one' ? item.stepIdOne : item.stepIdTwo;
   // 步骤或表单为空 → 清空对应槽位字段列表
   if (!stepId || !formValue) {
-    if (slot === 'main') { item.formFieldList = []; item.formFieldId = ''; }
-    if (slot === 'one') { item.formFieldListOne = []; item.formFieldIdOne = ''; }
-    if (slot === 'two') { item.formFieldListTwo = []; item.formFieldIdTwo = ''; }
+    if (slot === 'main') {
+      item.formFieldList = [];
+      item.formFieldId = '';
+    }
+    if (slot === 'one') {
+      item.formFieldListOne = [];
+      item.formFieldIdOne = '';
+    }
+    if (slot === 'two') {
+      item.formFieldListTwo = [];
+      item.formFieldIdTwo = '';
+    }
     updateConfig();
     return;
   }
@@ -607,9 +657,18 @@ async function onRouterFormChange(item: any, formValue: string, slot: 'main' | '
   const { fieldListByForm } = await _fetchStepFormsAndFields(stepId);
   const fields = fieldListByForm[formValue] || [];
   // 写入字段列表并清空旧字段ID（用户需要重新选字段）
-  if (slot === 'main') { item.formFieldList = fields; item.formFieldId = ''; }
-  if (slot === 'one') { item.formFieldListOne = fields; item.formFieldIdOne = ''; }
-  if (slot === 'two') { item.formFieldListTwo = fields; item.formFieldIdTwo = ''; }
+  if (slot === 'main') {
+    item.formFieldList = fields;
+    item.formFieldId = '';
+  }
+  if (slot === 'one') {
+    item.formFieldListOne = fields;
+    item.formFieldIdOne = '';
+  }
+  if (slot === 'two') {
+    item.formFieldListTwo = fields;
+    item.formFieldIdTwo = '';
+  }
   updateConfig();
 }
 
@@ -628,7 +687,7 @@ function changeRouterStepResult(nextStepId: string, routerIndex: number, resultT
       const formFieldList: any[] = [];
       for (const item of formArr) {
         if (item.defaultForm) {
-          const key = item.formId + '#' + item.formVersion;
+          const key = `${item.formId}#${item.formVersion}`;
           if (formFieldList.length === 0 && item.fields) {
             for (const field of item.fields) {
               // 【对齐fix: Naive UI NSelect 使用 value 字段而非 key】
@@ -800,7 +859,7 @@ function handleContentExpressionOk(data: any) {
 
 /** 验证单元格值 */
 function getExcelOneCellVal(cellVal: string, routerIndex: number) {
-  message.info('验证单元格值: ' + cellVal);
+  message.info(`验证单元格值: ${cellVal}`);
 }
 
 /** 上传头像 */
@@ -840,7 +899,7 @@ function updateConfig() {
 /** 监听 routerConfig prop 变化（切换步骤时重新加载） */
 watch(
   () => props.routerConfig,
-  (newConfig) => {
+  newConfig => {
     console.log('[ProcessRouterPanel] routerConfig updated:', newConfig);
     if (newConfig?.processRouterInitConfig && newConfig.processRouterInitConfig.length > 0) {
       // 服务端有数据：深克隆并归一化
@@ -848,11 +907,80 @@ watch(
       normalizeResultFieldList();
     } else if (!newConfig?.processRouterInitConfig || newConfig.processRouterInitConfig.length === 0) {
       // 服务端无数据：使用默认空配置并归一化
-      processRouterInitConfig.value = [{
-        conditionList: [{ stepId: '', stepList: props.steps || [], formId: '', formList: [], formFieldId: '', formFieldList: [], operator: 'GT', valType: 'fixedVal', fixedValOne: '', fixedValTwo: '', cellValOne: '', cellValTwo: '', stepIdOne: '', stepListOne: props.steps || [], formIdOne: '', formListOne: [], formFieldIdOne: '', formFieldListOne: [], stepIdTwo: '', formIdTwo: '', formListTwo: [], formFieldIdTwo: '', formFieldListTwo: '', errorMsg: '' }],
-        resultTrue: { submitType: 'nextStep', nextStepId: '', ccUserId: '', ccUserName: '', noticeUserId: '', noticeUserName: '', startPro: '', startProName: '', startProParams: [], resultFieldList: [{ formFieldId: '', expression: { autoBeginNumber: 1, autoNumberLength: 0, workNameExpression: '' }, fileList: [] }], formFieldList: [], opinionExpression: '', fileList: [] },
-        resultFalse: { submitType: 'nextStep', nextStepId: '', ccUserId: '', ccUserName: '', noticeUserId: '', noticeUserName: '', startPro: '', startProName: '', startProParams: [], resultFieldList: [{ formFieldId: '', expression: { autoBeginNumber: 1, autoNumberLength: 0, workNameExpression: '' }, fileList: [] }], formFieldList: [], opinionExpression: '', isErrorMsg: false }
-      }];
+      processRouterInitConfig.value = [
+        {
+          conditionList: [
+            {
+              stepId: '',
+              stepList: props.steps || [],
+              formId: '',
+              formList: [],
+              formFieldId: '',
+              formFieldList: [],
+              operator: 'GT',
+              valType: 'fixedVal',
+              fixedValOne: '',
+              fixedValTwo: '',
+              cellValOne: '',
+              cellValTwo: '',
+              stepIdOne: '',
+              stepListOne: props.steps || [],
+              formIdOne: '',
+              formListOne: [],
+              formFieldIdOne: '',
+              formFieldListOne: [],
+              stepIdTwo: '',
+              formIdTwo: '',
+              formListTwo: [],
+              formFieldIdTwo: '',
+              formFieldListTwo: '',
+              errorMsg: ''
+            }
+          ],
+          resultTrue: {
+            submitType: 'nextStep',
+            nextStepId: '',
+            ccUserId: '',
+            ccUserName: '',
+            noticeUserId: '',
+            noticeUserName: '',
+            startPro: '',
+            startProName: '',
+            startProParams: [],
+            resultFieldList: [
+              {
+                formFieldId: '',
+                expression: { autoBeginNumber: 1, autoNumberLength: 0, workNameExpression: '' },
+                fileList: []
+              }
+            ],
+            formFieldList: [],
+            opinionExpression: '',
+            fileList: []
+          },
+          resultFalse: {
+            submitType: 'nextStep',
+            nextStepId: '',
+            ccUserId: '',
+            ccUserName: '',
+            noticeUserId: '',
+            noticeUserName: '',
+            startPro: '',
+            startProName: '',
+            startProParams: [],
+            resultFieldList: [
+              {
+                formFieldId: '',
+                expression: { autoBeginNumber: 1, autoNumberLength: 0, workNameExpression: '' },
+                fileList: []
+              }
+            ],
+            formFieldList: [],
+            opinionExpression: '',
+            isErrorMsg: false
+          }
+        }
+      ];
       normalizeResultFieldList();
     }
   },
@@ -862,7 +990,7 @@ watch(
 /** 监听 steps 更新 - 确保下一步骤选项始终可用 */
 watch(
   () => props.steps,
-  (newSteps) => {
+  newSteps => {
     console.log('[ProcessRouterPanel] steps updated:', newSteps?.length);
     if (newSteps && newSteps.length > 0) {
       nextStepOptions.value = newSteps;
@@ -874,7 +1002,7 @@ watch(
 /** 监听 publicAttStepList 更新 - 优先使用 */
 watch(
   () => props.publicAttStepList,
-  (newList) => {
+  newList => {
     console.log('[ProcessRouterPanel] publicAttStepList updated:', newList?.length);
     if (newList && newList.length > 0) {
       nextStepOptions.value = newList;
@@ -891,15 +1019,11 @@ watch(
       <NCard title="自动审批设置" size="small">
         <div class="auto-approval-section">
           <span>本步骤自动审批:</span>
-          <NSwitch
-            v-model:value="autoApproval.isAuto"
-            style="margin-left: 10px"
-            @update:value="updateConfig"
-          />
+          <NSwitch v-model:value="autoApproval.isAuto" style="margin-left: 10px" @update:value="updateConfig" />
           <NInput
+            v-model:value="autoApproval.robotName"
             placeholder="机器人名称"
             style="width: 120px; margin-left: 10px"
-            v-model:value="autoApproval.robotName"
             @update:value="updateConfig"
           />
           <span style="margin-left: 10px">机器人头像:</span>
@@ -913,15 +1037,14 @@ watch(
               :before-upload="beforeUpload"
               @change="changeUploadIcon"
             >
-              <img
-                v-if="autoApproval.photo"
-                :src="'/api' + autoApproval.photo"
-                alt="icons"
-                width="40"
-                height="40"
-              />
+              <img v-if="autoApproval.photo" :src="'/api' + autoApproval.photo" alt="icons" width="40" height="40" />
               <!-- 【对齐旧tr: plus-circle 上传占位图标】 -->
-              <Icon v-else icon="ant-design:plus-circle-outlined" style="position: relative; top: 0px; left: 0px; color: rgba(151, 152, 152, 1); font-size: 28px;" aria-hidden="true" />
+              <Icon
+                v-else
+                icon="ant-design:plus-circle-outlined"
+                style="position: relative; top: 0px; left: 0px; color: rgba(151, 152, 152, 1); font-size: 28px"
+                aria-hidden="true"
+              />
             </NUpload>
           </span>
         </div>
@@ -941,39 +1064,35 @@ watch(
               <a href="#" @click.prevent="reLoadSetRouter(routerIndex)">重置</a>
             </div>
 
-            <div
-              v-for="(item, index) in routerItem.conditionList"
-              :key="index"
-              class="condition-row"
-            >
+            <div v-for="(item, index) in routerItem.conditionList" :key="index" class="condition-row">
               <!-- 步骤选择 -->
               <NSelect
+                v-model:value="item.stepId"
                 placeholder="选择业务步骤"
                 style="width: 100px"
-                v-model:value="item.stepId"
                 :options="item.stepList || props.steps || []"
                 key-field="key"
-                @update:value="(val: string) => changeRouterStep(val, index, routerIndex)"
                 clearable
                 filterable
                 class="mgr10"
+                @update:value="(val: string) => changeRouterStep(val, index, routerIndex)"
               />
               的
               <NSelect
+                v-model:value="item.formId"
                 placeholder="选择表单"
                 style="width: 120px; margin-left: 10px"
-                v-model:value="item.formId"
                 :options="item.formList"
-                @update:value="(val: string) => onRouterFormChange(item, val, 'main')"
                 clearable
                 filterable
                 class="mgr10"
+                @update:value="(val: string) => onRouterFormChange(item, val, 'main')"
               />
               的
               <NSelect
+                v-model:value="item.formFieldId"
                 placeholder="选择组件"
                 style="width: 100px; margin-left: 10px"
-                v-model:value="item.formFieldId"
                 :options="item.formFieldList"
                 clearable
                 filterable
@@ -984,9 +1103,9 @@ watch(
 
               <!-- 运算符 -->
               <NSelect
+                v-model:value="item.operator"
                 placeholder="选择运算符"
                 style="width: 100px; margin-left: 10px"
-                v-model:value="item.operator"
                 :options="operators"
                 clearable
                 filterable
@@ -996,9 +1115,9 @@ watch(
 
               <!-- 值类型 -->
               <NSelect
+                v-model:value="item.valType"
                 placeholder="选择值类型"
                 style="width: 120px"
-                v-model:value="item.valType"
                 :options="valueTypes"
                 clearable
                 filterable
@@ -1007,22 +1126,22 @@ watch(
               />
 
               <!-- 固定值 -->
-              <template v-if="item.operator == 'BETWEEN'"> 值1：</template>
+              <template v-if="item.operator == 'BETWEEN'">值1：</template>
               <NInput
-                placeholder="输入固定值"
-                style="width: 220px"
                 v-if="item.valType == 'fixedVal'"
                 v-model:value="item.fixedValOne"
+                placeholder="输入固定值"
+                style="width: 220px"
                 class="mgr10"
                 @update:value="updateConfig"
               />
 
               <!-- 单元格值 -->
               <NInput
-                placeholder="表格ID+sheet名称+单元格"
-                style="width: 220px"
                 v-if="item.valType == 'cellVal'"
                 v-model:value="item.cellValOne"
+                placeholder="表格ID+sheet名称+单元格"
+                style="width: 220px"
                 class="mgr10"
                 @update:value="updateConfig"
               />
@@ -1033,38 +1152,39 @@ watch(
                 class="clickable-icon"
                 style="margin-left: 5px; color: #08c; font-size: 16px"
                 title="验证单元格值"
-                @click="getExcelOneCellVal(item.cellValOne, routerIndex)" aria-hidden="true"
+                aria-hidden="true"
+                @click="getExcelOneCellVal(item.cellValOne, routerIndex)"
               />
 
               <!-- 表单字段值 - 第一组 -->
               <NSelect
-                placeholder="选择步骤"
-                style="width: 120px"
                 v-if="item.valType == 'formComponent'"
                 v-model:value="item.stepIdOne"
+                placeholder="选择步骤"
+                style="width: 120px"
                 :options="item.stepListOne || props.steps || []"
                 key-field="key"
-                @update:value="(val: string) => changeRouterStepValOne(val, index, routerIndex)"
                 clearable
                 filterable
                 class="mgr10"
+                @update:value="(val: string) => changeRouterStepValOne(val, index, routerIndex)"
               />
               <NSelect
-                placeholder="选择表单"
-                style="width: 120px"
                 v-if="item.valType == 'formComponent'"
                 v-model:value="item.formIdOne"
+                placeholder="选择表单"
+                style="width: 120px"
                 :options="item.formListOne"
-                @update:value="(val: string) => onRouterFormChange(item, val, 'one')"
                 clearable
                 filterable
                 class="mgr10"
+                @update:value="(val: string) => onRouterFormChange(item, val, 'one')"
               />
               <NSelect
-                placeholder="选择组件"
-                style="width: 100px"
                 v-if="item.valType == 'formComponent'"
                 v-model:value="item.formFieldIdOne"
+                placeholder="选择组件"
+                style="width: 100px"
                 :options="item.formFieldListOne"
                 clearable
                 filterable
@@ -1076,18 +1196,18 @@ watch(
               <template v-if="item.operator == 'BETWEEN'">
                 与 值2：
                 <NInput
-                  placeholder="输入固定值"
-                  style="width: 220px; margin-top: 5px"
                   v-if="item.valType == 'fixedVal'"
                   v-model:value="item.fixedValTwo"
+                  placeholder="输入固定值"
+                  style="width: 220px; margin-top: 5px"
                   class="mgr10"
                   @update:value="updateConfig"
                 />
                 <NInput
-                  placeholder="表格ID+sheet名称+单元格"
-                  style="width: 220px; margin-top: 5px"
                   v-if="item.valType == 'cellVal'"
                   v-model:value="item.cellValTwo"
+                  placeholder="表格ID+sheet名称+单元格"
+                  style="width: 220px; margin-top: 5px"
                   class="mgr10"
                   @update:value="updateConfig"
                 />
@@ -1098,36 +1218,37 @@ watch(
                   class="clickable-icon"
                   style="margin-left: 5px; color: #08c; font-size: 16px"
                   title="验证单元格值"
-                  @click="getExcelOneCellVal(item.cellValTwo, routerIndex)" aria-hidden="true"
+                  aria-hidden="true"
+                  @click="getExcelOneCellVal(item.cellValTwo, routerIndex)"
                 />
                 <NSelect
-                  placeholder="选择步骤"
-                  style="width: 120px; margin-top: 5px"
                   v-if="item.valType == 'formComponent'"
                   v-model:value="item.stepIdTwo"
+                  placeholder="选择步骤"
+                  style="width: 120px; margin-top: 5px"
                   :options="item.stepListTwo || props.steps || []"
                   key-field="key"
-                  @update:value="(val: string) => changeRouterStepValTwo(val, index, routerIndex)"
                   clearable
                   filterable
                   class="mgr10"
+                  @update:value="(val: string) => changeRouterStepValTwo(val, index, routerIndex)"
                 />
                 <NSelect
-                  placeholder="选择表单"
-                  style="width: 120px"
                   v-if="item.valType == 'formComponent'"
                   v-model:value="item.formIdTwo"
+                  placeholder="选择表单"
+                  style="width: 120px"
                   :options="item.formListTwo"
-                  @update:value="(val: string) => onRouterFormChange(item, val, 'two')"
                   clearable
                   filterable
                   class="mgr10"
+                  @update:value="(val: string) => onRouterFormChange(item, val, 'two')"
                 />
                 <NSelect
-                  placeholder="选择组件"
-                  style="width: 100px"
                   v-if="item.valType == 'formComponent'"
                   v-model:value="item.formFieldIdTwo"
+                  placeholder="选择组件"
+                  style="width: 100px"
                   :options="item.formFieldListTwo"
                   clearable
                   filterable
@@ -1139,9 +1260,9 @@ watch(
 
               <!-- 错误提示 -->
               <NInput
+                v-model:value="item.errorMsg"
                 placeholder="输入错误提示"
                 style="width: 180px"
-                v-model:value="item.errorMsg"
                 @update:value="updateConfig"
               />
 
@@ -1151,11 +1272,13 @@ watch(
                 icon="ant-design:plus-circle-outlined"
                 class="clickable-icon"
                 style="margin-left: 5px; color: #18a058; font-size: 16px"
-                @click="copyStepRouter(index, routerIndex)" aria-hidden="true"
+                aria-hidden="true"
+                @click="copyStepRouter(index, routerIndex)"
               />
               <!-- 减号按钮 - 【对齐旧tr: minus-circle, twoToneColor=red】 -->
               <Icon
-                v-if="routerItem.conditionList.length > 1" aria-hidden="true"
+                v-if="routerItem.conditionList.length > 1"
+                aria-hidden="true"
                 icon="ant-design:minus-circle-outlined"
                 class="clickable-icon"
                 style="margin-left: 5px; color: #d03050; font-size: 16px"
@@ -1163,9 +1286,14 @@ watch(
               />
 
               <!-- 帮助提示 - 使用 #trigger 和 #content slot -->
-              <NPopover title="指定表格单元格规则说明" trigger="hover" v-if="item.valType == 'cellVal'">
+              <NPopover v-if="item.valType == 'cellVal'" title="指定表格单元格规则说明" trigger="hover">
                 <template #trigger>
-                  <Icon icon="ant-design:question-circle-outlined" class="clickable-icon" style="font-size: 14px; color: #08c; margin-left: 5px" aria-hidden="true" />
+                  <Icon
+                    icon="ant-design:question-circle-outlined"
+                    class="clickable-icon"
+                    style="font-size: 14px; color: #08c; margin-left: 5px"
+                    aria-hidden="true"
+                  />
                 </template>
                 <template #content>
                   <p>示例：考勤统计表.xlsx.F000020!软件部员工考勤!C2</p>
@@ -1174,9 +1302,14 @@ watch(
                 </template>
               </NPopover>
 
-              <NPopover title="日期格式说明" trigger="hover" v-if="item.valType == 'fixedVal'">
+              <NPopover v-if="item.valType == 'fixedVal'" title="日期格式说明" trigger="hover">
                 <template #trigger>
-                  <Icon icon="ant-design:question-circle-outlined" class="clickable-icon" style="font-size: 14px; color: #08c; margin-left: 5px" aria-hidden="true" />
+                  <Icon
+                    icon="ant-design:question-circle-outlined"
+                    class="clickable-icon"
+                    style="font-size: 14px; color: #08c; margin-left: 5px"
+                    aria-hidden="true"
+                  />
                 </template>
                 <template #content>
                   <p>日期格式：yyyy-MM-dd（2020-05-20）</p>
@@ -1192,31 +1325,40 @@ watch(
               <div class="result-title">运算结果:</div>
 
               <!-- 结果为真 -->
-              <div style="margin-left: 20px; margin-top: 10px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px;">
+              <div
+                style="
+                  margin-left: 20px;
+                  margin-top: 10px;
+                  display: flex;
+                  align-items: center;
+                  flex-wrap: wrap;
+                  gap: 4px;
+                "
+              >
                 <span>结果为真:</span>
                 <NSelect
+                  v-model:value="routerItem.resultTrue.submitType"
                   placeholder="选择操作类型"
                   style="width: 180px"
-                  v-model:value="routerItem.resultTrue.submitType"
                   :options="submitResults"
-                  @update:value="changeSubmitType('stepRouter', 'resultTrue', routerIndex)"
                   clearable
                   filterable
                   class="mgr10"
+                  @update:value="changeSubmitType('stepRouter', 'resultTrue', routerIndex)"
                 />
 
                 <!-- 下一步骤 -->
                 <NSelect
-                  placeholder="选择下一步骤"
-                  style="width: 250px"
                   v-if="routerItem.resultTrue.submitType == 'nextStep'"
                   v-model:value="routerItem.resultTrue.nextStepId"
+                  placeholder="选择下一步骤"
+                  style="width: 250px"
                   :options="nextStepOptions"
                   key-field="key"
                   clearable
                   filterable
-                  @update:value="(val) => changeRouterStepResult(val, routerIndex, 'resultTrue')"
                   class="mgr10"
+                  @update:value="val => changeRouterStepResult(val, routerIndex, 'resultTrue')"
                 />
 
                 <!-- 下一步骤的字段设置 -->
@@ -1227,9 +1369,9 @@ watch(
                     class="result-row"
                   >
                     <NSelect
+                      v-model:value="item.formFieldId"
                       placeholder="选择字段"
                       style="width: 140px"
-                      v-model:value="item.formFieldId"
                       :options="routerItem.resultTrue.formFieldList"
                       clearable
                       filterable
@@ -1242,21 +1384,21 @@ watch(
                       :headers="headers"
                       :data="document"
                       :file-list="item.fileList"
-                      @update:file-list="(fileList) => handleChangeFile({ fileList }, routerIndex, trueIndex)"
+                      @update:file-list="fileList => handleChangeFile({ fileList }, routerIndex, trueIndex)"
                     >
-                      <a class="mgr10" style="color: #18a058; cursor: pointer; white-space: nowrap;">上传附件</a>
+                      <a class="mgr10" style="color: #18a058; cursor: pointer; white-space: nowrap">上传附件</a>
                     </NUpload>
                     <a
-                      @click="setContentExpression(item.expression, 'resultTrue', routerIndex, trueIndex)"
                       class="mgr10"
-                      style="color: #18a058; cursor: pointer; white-space: nowrap;"
+                      style="color: #18a058; cursor: pointer; white-space: nowrap"
+                      @click="setContentExpression(item.expression, 'resultTrue', routerIndex, trueIndex)"
                     >
                       内容表达式
                     </a>
                     <NInput
                       v-if="item.expression?.workNameExpression"
-                      :readonly="true"
                       v-model:value="item.expression.workNameExpression"
+                      :readonly="true"
                       style="width: 120px"
                       @click="setContentExpression(item.expression, 'resultTrue', routerIndex, trueIndex)"
                     />
@@ -1264,14 +1406,16 @@ watch(
                       icon="ant-design:plus-circle-outlined"
                       class="clickable-icon"
                       style="color: #18a058; font-size: 16px"
-                      @click="addRouterResult(routerIndex, 'resultTrue')" aria-hidden="true"
+                      aria-hidden="true"
+                      @click="addRouterResult(routerIndex, 'resultTrue')"
                     />
                     <span v-if="routerItem.resultTrue.resultFieldList.length > 1" style="padding-left: 6px">
                       <Icon
                         icon="ant-design:minus-circle-outlined"
                         class="clickable-icon"
                         style="color: #d03050; font-size: 16px"
-                        @click="delRouterResult(routerIndex, trueIndex, 'resultTrue')" aria-hidden="true"
+                        aria-hidden="true"
+                        @click="delRouterResult(routerIndex, trueIndex, 'resultTrue')"
                       />
                     </span>
                   </div>
@@ -1284,122 +1428,165 @@ watch(
                       :headers="headers"
                       :data="document"
                       :file-list="routerItem.resultTrue.fileList"
-                      @update:file-list="(fileList) => handleResultChangeFile({ fileList }, routerIndex)"
+                      @update:file-list="fileList => handleResultChangeFile({ fileList }, routerIndex)"
                     >
-                      <a class="mgr10" style="color: #18a058; cursor: pointer; white-space: nowrap;">上传附件</a>
+                      <a class="mgr10" style="color: #18a058; cursor: pointer; white-space: nowrap">上传附件</a>
                     </NUpload>
                     <a
-                      @click="setContentExpression(routerItem.resultTrue.opinionExpression, 'resultTrueOpinionExpression', routerIndex)"
                       class="mgr10"
-                      style="color: #18a058; cursor: pointer; white-space: nowrap;"
+                      style="color: #18a058; cursor: pointer; white-space: nowrap"
+                      @click="
+                        setContentExpression(
+                          routerItem.resultTrue.opinionExpression,
+                          'resultTrueOpinionExpression',
+                          routerIndex
+                        )
+                      "
                     >
                       内容表达式
                     </a>
                     <NInput
                       v-if="routerItem.resultTrue.opinionExpression?.workNameExpression"
-                      :readonly="true"
                       v-model:value="routerItem.resultTrue.opinionExpression.workNameExpression"
+                      :readonly="true"
                       style="width: 120px"
-                      @click="setContentExpression(routerItem.resultTrue.opinionExpression, 'resultTrueOpinionExpression', routerIndex)"
+                      @click="
+                        setContentExpression(
+                          routerItem.resultTrue.opinionExpression,
+                          'resultTrueOpinionExpression',
+                          routerIndex
+                        )
+                      "
                     />
-                    （<span style="color: red;">都为真</span>）
+                    （
+                    <span style="color: red">都为真</span>
+                    ）
                   </div>
                 </template>
 
                 <!-- 抄送人 -->
-                  <NInput
-                    placeholder="请选择抄送人"
-                    v-if="routerItem.resultTrue.submitType == 'ccUser'"
-                    v-model:value="routerItem.resultTrue.ccUserId"
-                    style="display: none"
-                    :read-only="true"
-                    class="mgr10"
-                  />
-                  <NInput
-                    placeholder="请选择抄送人"
-                    v-if="routerItem.resultTrue.submitType == 'ccUser'"
-                    v-model:value="routerItem.resultTrue.ccUserName"
-                    style="width: 250px"
-                    :read-only="true"
-                    @click="setRouterCcUser('stepRouter-resultTrue-ccUser', routerIndex)"
-                  >
+                <NInput
+                  v-if="routerItem.resultTrue.submitType == 'ccUser'"
+                  v-model:value="routerItem.resultTrue.ccUserId"
+                  placeholder="请选择抄送人"
+                  style="display: none"
+                  :read-only="true"
+                  class="mgr10"
+                />
+                <NInput
+                  v-if="routerItem.resultTrue.submitType == 'ccUser'"
+                  v-model:value="routerItem.resultTrue.ccUserName"
+                  placeholder="请选择抄送人"
+                  style="width: 250px"
+                  :read-only="true"
+                  @click="setRouterCcUser('stepRouter-resultTrue-ccUser', routerIndex)"
+                >
+                  <!-- 【对齐旧tr: plus-circle】 -->
+                  <template #suffix>
+                    <Icon
+                      icon="ant-design:plus-circle-outlined"
+                      class="clickable-icon"
+                      aria-hidden="true"
+                      @click="setRouterCcUser('stepRouter-resultTrue-ccUser', routerIndex)"
+                    />
+                  </template>
+                </NInput>
+                <NInput
+                  v-if="routerItem.resultTrue.submitType == 'noticeUser'"
+                  v-model:value="routerItem.resultTrue.noticeUserId"
+                  placeholder="请选择通知人"
+                  style="display: none"
+                  :read-only="true"
+                  class="mgr10"
+                />
+                <NInput
+                  v-if="routerItem.resultTrue.submitType == 'noticeUser'"
+                  v-model:value="routerItem.resultTrue.noticeUserName"
+                  placeholder="请选择通知人"
+                  style="width: 250px"
+                  :read-only="true"
+                  @click="setRouterNoticeUser('stepRouter-resultTrue-noticeUser', routerIndex)"
+                >
+                  <template #suffix>
                     <!-- 【对齐旧tr: plus-circle】 -->
-                    <template #suffix>
-                      <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" @click="setRouterCcUser('stepRouter-resultTrue-ccUser', routerIndex)" aria-hidden="true" />
-                    </template>
-                  </NInput>
-                  <NInput
-                    placeholder="请选择通知人"
-                    v-if="routerItem.resultTrue.submitType == 'noticeUser'"
-                    v-model:value="routerItem.resultTrue.noticeUserId"
-                    style="display: none"
-                    :read-only="true"
-                    class="mgr10"
-                  />
-                  <NInput
-                    placeholder="请选择通知人"
-                    v-if="routerItem.resultTrue.submitType == 'noticeUser'"
-                    v-model:value="routerItem.resultTrue.noticeUserName"
-                    style="width: 250px"
-                    :read-only="true"
-                    @click="setRouterNoticeUser('stepRouter-resultTrue-noticeUser', routerIndex)"
-                  >
-                    <template #suffix>
-                      <!-- 【对齐旧tr: plus-circle】 -->
-                      <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" @click="setRouterNoticeUser('stepRouter-resultTrue-noticeUser', routerIndex)" aria-hidden="true" />
-                    </template>
-                  </NInput>
+                    <Icon
+                      icon="ant-design:plus-circle-outlined"
+                      class="clickable-icon"
+                      aria-hidden="true"
+                      @click="setRouterNoticeUser('stepRouter-resultTrue-noticeUser', routerIndex)"
+                    />
+                  </template>
+                </NInput>
 
-                  <!-- 启动业务 -->
-                  <NInput
-                    placeholder="选择启动业务"
-                    v-if="routerItem.resultTrue.submitType == 'startPro'"
-                    v-model:value="routerItem.resultTrue.startPro"
-                    style="display: none"
-                    :read-only="true"
-                  />
-                  <NInput
-                    placeholder="选择启动业务"
-                    @click="changeFlowModel(1, routerIndex)"
-                    v-if="routerItem.resultTrue.submitType == 'startPro'"
-                    v-model:value="routerItem.resultTrue.startProName"
-                    style="width: 250px"
-                    :read-only="true"
-                  >
-                    <!-- 【对齐旧tr: play-circle + plus-circle】 -->
-                    <template #suffix>
-                      <Icon icon="ant-design:play-circle-outlined" class="clickable-icon" style="margin-right: 4px" aria-hidden="true" />
-                      <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" @click="changeFlowModel(1, routerIndex)" aria-hidden="true" />
-                    </template>
-                  </NInput>
+                <!-- 启动业务 -->
+                <NInput
+                  v-if="routerItem.resultTrue.submitType == 'startPro'"
+                  v-model:value="routerItem.resultTrue.startPro"
+                  placeholder="选择启动业务"
+                  style="display: none"
+                  :read-only="true"
+                />
+                <NInput
+                  v-if="routerItem.resultTrue.submitType == 'startPro'"
+                  v-model:value="routerItem.resultTrue.startProName"
+                  placeholder="选择启动业务"
+                  style="width: 250px"
+                  :read-only="true"
+                  @click="changeFlowModel(1, routerIndex)"
+                >
+                  <!-- 【对齐旧tr: play-circle + plus-circle】 -->
+                  <template #suffix>
+                    <Icon
+                      icon="ant-design:play-circle-outlined"
+                      class="clickable-icon"
+                      style="margin-right: 4px"
+                      aria-hidden="true"
+                    />
+                    <Icon
+                      icon="ant-design:plus-circle-outlined"
+                      class="clickable-icon"
+                      aria-hidden="true"
+                      @click="changeFlowModel(1, routerIndex)"
+                    />
+                  </template>
+                </NInput>
               </div>
 
               <!-- 结果为假 -->
-              <div style="margin-left: 20px; margin-top: 10px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px;">
+              <div
+                style="
+                  margin-left: 20px;
+                  margin-top: 10px;
+                  display: flex;
+                  align-items: center;
+                  flex-wrap: wrap;
+                  gap: 4px;
+                "
+              >
                 <span>结果为假:</span>
                 <NSelect
+                  v-model:value="routerItem.resultFalse.submitType"
                   placeholder="选择操作类型"
                   style="width: 180px"
-                  v-model:value="routerItem.resultFalse.submitType"
                   :options="submitResults"
-                  @update:value="changeSubmitType('stepRouter', 'resultFalse', routerIndex)"
                   clearable
                   filterable
                   class="mgr10"
+                  @update:value="changeSubmitType('stepRouter', 'resultFalse', routerIndex)"
                 />
 
                 <!-- 下一步骤 -->
                 <NSelect
-                  placeholder="选择下一步骤"
-                  style="width: 250px"
                   v-if="routerItem.resultFalse.submitType == 'nextStep'"
                   v-model:value="routerItem.resultFalse.nextStepId"
+                  placeholder="选择下一步骤"
+                  style="width: 250px"
                   :options="nextStepOptions"
                   key-field="key"
                   clearable
                   filterable
-                  @update:value="(val) => changeRouterStepResult(val, routerIndex, 'resultFalse')"
                   class="mgr10"
+                  @update:value="val => changeRouterStepResult(val, routerIndex, 'resultFalse')"
                 />
 
                 <!-- 下一步骤的字段设置 -->
@@ -1410,9 +1597,9 @@ watch(
                     class="result-row"
                   >
                     <NSelect
+                      v-model:value="item.formFieldId"
                       placeholder="选择字段"
                       style="width: 140px"
-                      v-model:value="item.formFieldId"
                       :options="routerItem.resultFalse.formFieldList"
                       clearable
                       filterable
@@ -1420,16 +1607,16 @@ watch(
                     />
                     <span class="mgr10">的值设置为</span>
                     <a
-                      @click="setContentExpression(item.expression, 'resultFalse', routerIndex, trueIndex)"
                       class="mgr10"
-                      style="color: #18a058; cursor: pointer; white-space: nowrap;"
+                      style="color: #18a058; cursor: pointer; white-space: nowrap"
+                      @click="setContentExpression(item.expression, 'resultFalse', routerIndex, trueIndex)"
                     >
                       内容表达式
                     </a>
                     <NInput
                       v-if="item.expression?.workNameExpression"
-                      :readonly="true"
                       v-model:value="item.expression.workNameExpression"
+                      :readonly="true"
                       style="width: 120px"
                       @click="setContentExpression(item.expression, 'resultFalse', routerIndex, trueIndex)"
                     />
@@ -1437,14 +1624,16 @@ watch(
                       icon="ant-design:plus-circle-outlined"
                       class="clickable-icon"
                       style="color: #18a058; font-size: 16px"
-                      @click="addRouterResult(routerIndex, 'resultFalse')" aria-hidden="true"
+                      aria-hidden="true"
+                      @click="addRouterResult(routerIndex, 'resultFalse')"
                     />
                     <span v-if="routerItem.resultFalse.resultFieldList.length > 1" style="padding-left: 6px">
                       <Icon
                         icon="ant-design:minus-circle-outlined"
                         class="clickable-icon"
                         style="color: #d03050; font-size: 16px"
-                        @click="delRouterResult(routerIndex, trueIndex, 'resultFalse')" aria-hidden="true"
+                        aria-hidden="true"
+                        @click="delRouterResult(routerIndex, trueIndex, 'resultFalse')"
                       />
                     </span>
                   </div>
@@ -1452,115 +1641,153 @@ watch(
                   <div class="result-row" style="margin-top: 8px">
                     <span class="mgr10">本步骤意见为</span>
                     <a
-                      @click="setContentExpression(routerItem.resultFalse.opinionExpression, 'resultFalseOpinionExpression', routerIndex)"
                       class="mgr10"
-                      style="color: #18a058; cursor: pointer; white-space: nowrap;"
+                      style="color: #18a058; cursor: pointer; white-space: nowrap"
+                      @click="
+                        setContentExpression(
+                          routerItem.resultFalse.opinionExpression,
+                          'resultFalseOpinionExpression',
+                          routerIndex
+                        )
+                      "
                     >
                       内容表达式
                     </a>
                     <NInput
                       v-if="routerItem.resultFalse.opinionExpression?.workNameExpression"
-                      :readonly="true"
                       v-model:value="routerItem.resultFalse.opinionExpression.workNameExpression"
+                      :readonly="true"
                       style="width: 120px"
-                      @click="setContentExpression(routerItem.resultFalse.opinionExpression, 'resultFalseOpinionExpression', routerIndex)"
+                      @click="
+                        setContentExpression(
+                          routerItem.resultFalse.opinionExpression,
+                          'resultFalseOpinionExpression',
+                          routerIndex
+                        )
+                      "
                     />
                     <NCheckbox
                       v-model:checked="routerItem.resultFalse.isErrorMsg"
-                      @update:checked="updateConfig"
                       style="margin-left: 10px"
+                      @update:checked="updateConfig"
                     >
                       显示错误提示
                     </NCheckbox>
-                    （<span style="color: red;">都为假</span>）
+                    （
+                    <span style="color: red">都为假</span>
+                    ）
                   </div>
                 </template>
 
                 <!-- 抄送人 -->
-                  <NInput
-                    placeholder="请选择抄送人"
-                    v-if="routerItem.resultFalse.submitType == 'ccUser'"
-                    v-model:value="routerItem.resultFalse.ccUserId"
-                    style="display: none"
-                    :read-only="true"
-                  />
-                  <NInput
-                    placeholder="请选择抄送人"
-                    v-if="routerItem.resultFalse.submitType == 'ccUser'"
-                    v-model:value="routerItem.resultFalse.ccUserName"
-                    style="width: 250px"
-                    :read-only="true"
-                    @click="setRouterCcUser('stepRouter-resultFalse-ccUser', routerIndex)"
-                  >
-                    <!-- 【对齐旧tr: plus-circle】 -->
-                    <template #suffix>
-                      <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" @click="setRouterCcUser('stepRouter-resultFalse-ccUser', routerIndex)" aria-hidden="true" />
-                    </template>
-                  </NInput>
-
-                  <!-- 通知人 -->
-                  <NInput
-                    placeholder="请选择通知人"
-                    v-if="routerItem.resultFalse.submitType == 'noticeUser'"
-                    v-model:value="routerItem.resultFalse.noticeUserId"
-                    style="display: none"
-                    :read-only="true"
-                  />
-                  <NInput
-                    placeholder="请选择通知人"
-                    v-if="routerItem.resultFalse.submitType == 'noticeUser'"
-                    v-model:value="routerItem.resultFalse.noticeUserName"
-                    style="width: 250px"
-                    :read-only="true"
-                    @click="setRouterNoticeUser('stepRouter-resultFalse-noticeUser', routerIndex)"
-                  >
-                    <!-- 【对齐旧tr: plus-circle】 -->
-                    <template #suffix>
-                      <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" @click="setRouterNoticeUser('stepRouter-resultFalse-noticeUser', routerIndex)" aria-hidden="true" />
-                    </template>
-                  </NInput>
-
-                  <!-- 启动业务 -->
-                  <NInput
-                    placeholder="选择启动业务"
-                    v-if="routerItem.resultFalse.submitType == 'startPro'"
-                    v-model:value="routerItem.resultFalse.startPro"
-                    style="display: none"
-                    :read-only="true"
-                  />
-                  <NInput
-                    placeholder="选择启动业务"
-                    @click="changeFlowModel(2, routerIndex)"
-                    v-if="routerItem.resultFalse.submitType == 'startPro'"
-                    v-model:value="routerItem.resultFalse.startProName"
-                    style="width: 250px"
-                    :read-only="true"
-                  >
-                    <!-- 【对齐旧tr: play-circle + plus-circle】 -->
-                    <template #suffix>
-                      <Icon icon="ant-design:play-circle-outlined" class="clickable-icon" style="margin-right: 4px" aria-hidden="true" />
-                      <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" @click="changeFlowModel(2, routerIndex)" aria-hidden="true" />
-                    </template>
-                  </NInput>
-
-                  （<span style="color: red;">其中一项为假</span>）
-                  <span style="display: inline-flex; align-items: center; gap: 4px; margin-left: 5px;">
-                    <!-- 加号按钮 -->
+                <NInput
+                  v-if="routerItem.resultFalse.submitType == 'ccUser'"
+                  v-model:value="routerItem.resultFalse.ccUserId"
+                  placeholder="请选择抄送人"
+                  style="display: none"
+                  :read-only="true"
+                />
+                <NInput
+                  v-if="routerItem.resultFalse.submitType == 'ccUser'"
+                  v-model:value="routerItem.resultFalse.ccUserName"
+                  placeholder="请选择抄送人"
+                  style="width: 250px"
+                  :read-only="true"
+                  @click="setRouterCcUser('stepRouter-resultFalse-ccUser', routerIndex)"
+                >
+                  <!-- 【对齐旧tr: plus-circle】 -->
+                  <template #suffix>
                     <Icon
                       icon="ant-design:plus-circle-outlined"
                       class="clickable-icon"
-                      style="color: #18a058; font-size: 16px"
-                      @click="addRouterConfig" aria-hidden="true"
+                      aria-hidden="true"
+                      @click="setRouterCcUser('stepRouter-resultFalse-ccUser', routerIndex)"
                     />
-                    <!-- 减号按钮 -->
+                  </template>
+                </NInput>
+
+                <!-- 通知人 -->
+                <NInput
+                  v-if="routerItem.resultFalse.submitType == 'noticeUser'"
+                  v-model:value="routerItem.resultFalse.noticeUserId"
+                  placeholder="请选择通知人"
+                  style="display: none"
+                  :read-only="true"
+                />
+                <NInput
+                  v-if="routerItem.resultFalse.submitType == 'noticeUser'"
+                  v-model:value="routerItem.resultFalse.noticeUserName"
+                  placeholder="请选择通知人"
+                  style="width: 250px"
+                  :read-only="true"
+                  @click="setRouterNoticeUser('stepRouter-resultFalse-noticeUser', routerIndex)"
+                >
+                  <!-- 【对齐旧tr: plus-circle】 -->
+                  <template #suffix>
                     <Icon
-                      v-if="processRouterInitConfig.length > 1" aria-hidden="true"
-                      icon="ant-design:minus-circle-outlined"
+                      icon="ant-design:plus-circle-outlined"
                       class="clickable-icon"
-                      style="color: #d03050; font-size: 16px"
-                      @click="deleteRouterConfig(routerIndex)"
+                      aria-hidden="true"
+                      @click="setRouterNoticeUser('stepRouter-resultFalse-noticeUser', routerIndex)"
                     />
-                  </span>
+                  </template>
+                </NInput>
+
+                <!-- 启动业务 -->
+                <NInput
+                  v-if="routerItem.resultFalse.submitType == 'startPro'"
+                  v-model:value="routerItem.resultFalse.startPro"
+                  placeholder="选择启动业务"
+                  style="display: none"
+                  :read-only="true"
+                />
+                <NInput
+                  v-if="routerItem.resultFalse.submitType == 'startPro'"
+                  v-model:value="routerItem.resultFalse.startProName"
+                  placeholder="选择启动业务"
+                  style="width: 250px"
+                  :read-only="true"
+                  @click="changeFlowModel(2, routerIndex)"
+                >
+                  <!-- 【对齐旧tr: play-circle + plus-circle】 -->
+                  <template #suffix>
+                    <Icon
+                      icon="ant-design:play-circle-outlined"
+                      class="clickable-icon"
+                      style="margin-right: 4px"
+                      aria-hidden="true"
+                    />
+                    <Icon
+                      icon="ant-design:plus-circle-outlined"
+                      class="clickable-icon"
+                      aria-hidden="true"
+                      @click="changeFlowModel(2, routerIndex)"
+                    />
+                  </template>
+                </NInput>
+
+                （
+                <span style="color: red">其中一项为假</span>
+                ）
+                <span style="display: inline-flex; align-items: center; gap: 4px; margin-left: 5px">
+                  <!-- 加号按钮 -->
+                  <Icon
+                    icon="ant-design:plus-circle-outlined"
+                    class="clickable-icon"
+                    style="color: #18a058; font-size: 16px"
+                    aria-hidden="true"
+                    @click="addRouterConfig"
+                  />
+                  <!-- 减号按钮 -->
+                  <Icon
+                    v-if="processRouterInitConfig.length > 1"
+                    aria-hidden="true"
+                    icon="ant-design:minus-circle-outlined"
+                    class="clickable-icon"
+                    style="color: #d03050; font-size: 16px"
+                    @click="deleteRouterConfig(routerIndex)"
+                  />
+                </span>
               </div>
             </div>
           </div>

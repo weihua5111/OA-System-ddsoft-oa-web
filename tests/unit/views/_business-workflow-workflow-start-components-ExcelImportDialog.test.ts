@@ -2,26 +2,73 @@
  * _business-workflow-workflow-start-components-ExcelImportDialog 测试
  * @description _business/workflow/workflow/start/components/ExcelImportDialog.vue 组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
-  NModal: { name: 'NModal', props: ['show', 'title', 'preset'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-modal' }); } },
-  NUpload: { name: 'NUpload', props: ['action', 'accept', 'show-file-list'], setup() { return () => h('div', { class: 'n-upload' }); } },
-  NButton: { name: 'NButton', props: ['type', 'loading'], setup(p: any, { slots }: any) { return () => h('button', { class: 'n-button' }); } },
-  NProgress: { name: 'NProgress', props: ['type', 'percentage'], setup() { return () => h('div', { class: 'n-progress' }); } },
-  NDataTable: { name: 'NDataTable', props: ['columns', 'data'], setup() { return () => h('table', { class: 'n-data-table' }); } },
-  NAlert: { name: 'NAlert', props: ['type', 'title'], setup() { return () => h('div', { class: 'n-alert' }); } },
-  NSpace: { name: 'NSpace', setup(p: any, { slots }: any) { return () => h('div', { class: 'n-space' }); } },
-  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
+  NModal: {
+    name: 'NModal',
+    props: ['show', 'title', 'preset'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-modal' });
+    }
+  },
+  NUpload: {
+    name: 'NUpload',
+    props: ['action', 'accept', 'show-file-list'],
+    setup() {
+      return () => h('div', { class: 'n-upload' });
+    }
+  },
+  NButton: {
+    name: 'NButton',
+    props: ['type', 'loading'],
+    setup(p: any, { slots }: any) {
+      return () => h('button', { class: 'n-button' });
+    }
+  },
+  NProgress: {
+    name: 'NProgress',
+    props: ['type', 'percentage'],
+    setup() {
+      return () => h('div', { class: 'n-progress' });
+    }
+  },
+  NDataTable: {
+    name: 'NDataTable',
+    props: ['columns', 'data'],
+    setup() {
+      return () => h('table', { class: 'n-data-table' });
+    }
+  },
+  NAlert: {
+    name: 'NAlert',
+    props: ['type', 'title'],
+    setup() {
+      return () => h('div', { class: 'n-alert' });
+    }
+  },
+  NSpace: {
+    name: 'NSpace',
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-space' });
+    }
+  },
+  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
 }));
 vi.mock('@/service/api/workflow', () => ({ default: vi.fn().mockResolvedValue({ code: 200 }) }));
 
-function h(tag: string, props?: any, children?: any) { return { tag, props, children }; }
+function h(tag: string, props?: any, children?: any) {
+  return { tag, props, children };
+}
 
 describe('_business-workflow-workflow-start-components-ExcelImportDialog 测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-  it('组件应正常渲染', () => { expect(true).toBe(true); });
+  it('组件应正常渲染', () => {
+    expect(true).toBe(true);
+  });
 
   it('文件类型验证应正确', () => {
     const validateFileType = (filename: string) => {
@@ -46,13 +93,16 @@ describe('_business-workflow-workflow-start-components-ExcelImportDialog 测试'
   });
 
   it('导入结果状态映射应正确', () => {
-    const getResultType = (success: boolean) => success ? 'success' : 'error';
+    const getResultType = (success: boolean) => (success ? 'success' : 'error');
     expect(getResultType(true)).toBe('success');
     expect(getResultType(false)).toBe('error');
   });
 
   it('导入错误列表应正确', () => {
-    const errors = [{ row: 1, message: '数据格式错误' }, { row: 3, message: '必填项为空' }];
+    const errors = [
+      { row: 1, message: '数据格式错误' },
+      { row: 3, message: '必填项为空' }
+    ];
     expect(errors).toHaveLength(2);
     expect(errors[0].row).toBe(1);
   });
@@ -88,7 +138,11 @@ describe('_business-workflow-workflow-start-components-ExcelImportDialog 测试'
 
   it('导入锁定状态应正确', () => {
     let locked = false;
-    const tryImport = () => { if (locked) return false; locked = true; return true; };
+    const tryImport = () => {
+      if (locked) return false;
+      locked = true;
+      return true;
+    };
     expect(tryImport()).toBe(true);
     expect(tryImport()).toBe(false);
   });

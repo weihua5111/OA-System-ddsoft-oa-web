@@ -2,31 +2,49 @@
  * Community Vote Index 社区投票列表页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/community', () => ({
   fetchVoteList: vi.fn(),
   fetchVoteDetail: vi.fn(),
   fetchVoteDelete: vi.fn(),
   fetchVotePublish: vi.fn(),
-  fetchVoteEnd: vi.fn(),
+  fetchVoteEnd: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/community/vote', name: 'communityvote', component: { template: '<div>Vote</div>' } },
+  { path: '/community/vote', name: 'communityvote', component: { template: '<div>Vote</div>' } }
 ];
 
 const mockVoteList = {
   code: 200,
   data: {
     list: [
-      { id: '1', title: '最佳产品评选', explainText: '请选择您最喜欢的产品', state: 1, voteCount: 500, createUserName: '用户1', endTime: '2024-12-31', backgroundPhoto: '' },
-      { id: '2', title: '活动意见征集', explainText: '请提出您的建议', state: 0, voteCount: 0, createUserName: '用户2', endTime: undefined, backgroundPhoto: '' },
+      {
+        id: '1',
+        title: '最佳产品评选',
+        explainText: '请选择您最喜欢的产品',
+        state: 1,
+        voteCount: 500,
+        createUserName: '用户1',
+        endTime: '2024-12-31',
+        backgroundPhoto: ''
+      },
+      {
+        id: '2',
+        title: '活动意见征集',
+        explainText: '请提出您的建议',
+        state: 0,
+        voteCount: 0,
+        createUserName: '用户2',
+        endTime: undefined,
+        backgroundPhoto: ''
+      }
     ],
-    total: 2,
-  },
+    total: 2
+  }
 };
 
 describe('Community Vote - 页面加载测试', () => {
@@ -142,7 +160,7 @@ describe('Community Vote - 数据显示测试', () => {
         ended: { type: 'warning', text: '已结束' },
         2: { type: 'warning', text: '已结束' },
         cancelled: { type: 'error', text: '已取消' },
-        3: { type: 'error', text: '已取消' },
+        3: { type: 'error', text: '已取消' }
       };
       return stateMap[String(state)] || { type: 'default', text: '未知' };
     };

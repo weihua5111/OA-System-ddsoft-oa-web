@@ -1,110 +1,8 @@
-<template>
-  <div class="list-page">
-    <div class="list">
-      <div class="img-icon-bag-list"></div>
-      <div class="title">
-        <span style="margin-right: 14px; margin-top: 4px">{{ columnName }}</span>
-        <n-select
-          v-model:value="selectedColumn"
-          :options="columnOptions"
-          size="small"
-          style="width: 120px"
-          @update:value="handleColumnChange"
-        />
-      </div>
-    </div>
-    <div class="list-content">
-      <div class="contents">
-        <div class="left">
-          <div class="style-name">
-            <div class="style-title">
-              <div class="style-title-box">
-                <div class="style-title-name">栏目选择:</div>
-                <div class="style-title-text">
-                  <span
-                    v-for="(item, i) in docList1"
-                    :key="i"
-                    :style="{ color: item.id === activeHotType ? '#4E80FD' : '#222222' }"
-                    v-show="propertyShow ? i <= 8 : true"
-                    @click="hotTypeClick(i, item.id)"
-                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ item.name }}</span>
-                </div>
-              </div>
-            </div>
-            <div class="p1"></div>
-            <div class="style-title" style="padding-top: 22px">
-              <div class="style-title-box" style="padding-bottom: 17px">
-                <div class="style-title-name">属性选择:</div>
-                <div class="style-title-text">
-                  <span
-                    v-for="(item, i) in typeList"
-                    :key="i"
-                    :style="{ color: item.id === activeType ? '#4E80FD' : '#222222' }"
-                    @click="selectType(item.id, item.id)"
-                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ item.name }}</span>
-                </div>
-                <div class="open open-order">
-                  <span style="border-bottom: 1px solid #222222" @click="resetClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">重置筛选</span>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="content-show">
-            <n-tabs v-model:value="activeTab" @update:value="handleTabChange">
-              <n-tab-pane name="1" tab="综合排序" />
-              <n-tab-pane name="2" tab="阅读最多" />
-              <n-tab-pane name="3" tab="上传时间最多" />
-              <n-tab-pane name="4" tab="收藏最多" />
-            </n-tabs>
-            <div class="content-box">
-              <div
-                v-for="(item, i) in fileDatasBrandList"
-                :key="i"
-                class="content-meg"
-                @click="goDetail(item.id)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <div class="imgs">
-                  <img :src="getImageUrl(item.cover)" :alt="item.title" />
-                </div>
-                <div class="num">
-                  <div>
-                    <span style="margin-right: 4px" class="img-icon-xing"></span>
-                    <span>{{ item.score || 0 }}</span>
-                  </div>
-                  <span>{{ item.download || 0 }}下载</span>
-                </div>
-                <div class="text">{{ item.title }}</div>
-              </div>
-            </div>
-            <div class="none" v-if="!fileDatasBrandList.length">
-              暂无文档内容
-            </div>
-            <div class="page" v-if="fileDatasBrandList.length">
-              <div class="page-num">
-                <n-pagination
-                  v-model:page="pageNo"
-                  :page-count="totalPages"
-                  @update:page="handlePageChange"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="right">
-          <search-hot :hot-list="docList2" @search="handleSearch"></search-hot>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NIcon, NSelect, NTabs, NTabPane, NPagination } from 'naive-ui';
-
-import { getLibraryColumns, getLibraryClasses } from '@/service/api/library';
-import { getLibraryList } from '@/service/api/library';
+import { NIcon, NPagination, NSelect, NTabPane, NTabs } from 'naive-ui';
+import { getLibraryClasses, getLibraryColumns, getLibraryList } from '@/service/api/library';
 
 const route = useRoute();
 const router = useRouter();
@@ -150,14 +48,14 @@ const qetFileBycondition = () => {
   const params = {
     mold: '7716979c6176450586aec363b1d5f939',
     pageSize: 5,
-    pageNo: 1,
+    pageNo: 1
   };
   getLibraryList(params).then((res: any) => {
     if (res.code === '0') {
       docList2.value = res.data.fileDatas.slice(0, 5).map((item: any) => ({
         label: item.label?.split(',')[0],
         id: item.id,
-        name: item.title,
+        name: item.title
       }));
     }
   });
@@ -168,7 +66,7 @@ const handleEditClisk = (num?: number) => {
     if (res.code === '0') {
       columnOptions.value = res.data.map((item: any) => ({
         label: item.name,
-        value: item.id,
+        value: item.id
       }));
       if (num == 1) {
         docList1.value = res.data;
@@ -181,7 +79,6 @@ const handleEditClisk = (num?: number) => {
       if (route.query.setid) {
         handleEditClassClisk1(route.query.setid as string);
         docList1.value = res.data;
-        return;
       }
     }
   });
@@ -196,10 +93,10 @@ const handleColumnChange = (val: string) => {
 };
 
 const qetFileByconditionBrand = (id: string, name?: string | number) => {
-  let params: any = {
+  const params: any = {
     mold: id,
-    pageSize: pageSize,
-    pageNo: pageNo.value,
+    pageSize,
+    pageNo: pageNo.value
   };
 
   if (name == 2) {
@@ -229,20 +126,18 @@ const handleEditClassClisk1 = (id: string, num?: number) => {
           typeList.value = [];
           fileDatasBrandList.value = [];
         }
-      } else {
-        if (res.data.length) {
-          typeList.value = res.data;
-          if (route.query.childId) {
-            qetFileByconditionBrand(route.query.childId as string);
-          } else {
-            qetFileByconditionBrand(res.data[0].id);
-          }
-          childId.value = route.query.childId as string;
-          activeType.value = route.query.childId ? route.query.childId : res.data[0].id;
+      } else if (res.data.length) {
+        typeList.value = res.data;
+        if (route.query.childId) {
+          qetFileByconditionBrand(route.query.childId as string);
         } else {
-          typeList.value = [];
-          fileDatasBrandList.value = [];
+          qetFileByconditionBrand(res.data[0].id);
         }
+        childId.value = route.query.childId as string;
+        activeType.value = route.query.childId ? route.query.childId : res.data[0].id;
+      } else {
+        typeList.value = [];
+        fileDatasBrandList.value = [];
       }
     }
   });
@@ -285,6 +180,125 @@ const handleSearch = (keyword: string) => {
   router.push({ path: '/library/search', query: { searchValue: keyword } });
 };
 </script>
+
+<template>
+  <div class="list-page">
+    <div class="list">
+      <div class="img-icon-bag-list"></div>
+      <div class="title">
+        <span style="margin-right: 14px; margin-top: 4px">{{ columnName }}</span>
+        <NSelect
+          v-model:value="selectedColumn"
+          :options="columnOptions"
+          size="small"
+          style="width: 120px"
+          @update:value="handleColumnChange"
+        />
+      </div>
+    </div>
+    <div class="list-content">
+      <div class="contents">
+        <div class="left">
+          <div class="style-name">
+            <div class="style-title">
+              <div class="style-title-box">
+                <div class="style-title-name">栏目选择:</div>
+                <div class="style-title-text">
+                  <span
+                    v-for="(item, i) in docList1"
+                    v-show="propertyShow ? i <= 8 : true"
+                    :key="i"
+                    :style="{ color: item.id === activeHotType ? '#4E80FD' : '#222222' }"
+                    role="button"
+                    tabindex="0"
+                    @click="hotTypeClick(i, item.id)"
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
+                    {{ item.name }}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div class="p1"></div>
+            <div class="style-title" style="padding-top: 22px">
+              <div class="style-title-box" style="padding-bottom: 17px">
+                <div class="style-title-name">属性选择:</div>
+                <div class="style-title-text">
+                  <span
+                    v-for="(item, i) in typeList"
+                    :key="i"
+                    :style="{ color: item.id === activeType ? '#4E80FD' : '#222222' }"
+                    role="button"
+                    tabindex="0"
+                    @click="selectType(item.id, item.id)"
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
+                    {{ item.name }}
+                  </span>
+                </div>
+                <div class="open open-order">
+                  <span
+                    style="border-bottom: 1px solid #222222"
+                    role="button"
+                    tabindex="0"
+                    @click="resetClick"
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
+                    重置筛选
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="content-show">
+            <NTabs v-model:value="activeTab" @update:value="handleTabChange">
+              <NTabPane name="1" tab="综合排序" />
+              <NTabPane name="2" tab="阅读最多" />
+              <NTabPane name="3" tab="上传时间最多" />
+              <NTabPane name="4" tab="收藏最多" />
+            </NTabs>
+            <div class="content-box">
+              <div
+                v-for="(item, i) in fileDatasBrandList"
+                :key="i"
+                class="content-meg"
+                role="button"
+                tabindex="0"
+                @click="goDetail(item.id)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <div class="imgs">
+                  <img :src="getImageUrl(item.cover)" :alt="item.title" />
+                </div>
+                <div class="num">
+                  <div>
+                    <span style="margin-right: 4px" class="img-icon-xing"></span>
+                    <span>{{ item.score || 0 }}</span>
+                  </div>
+                  <span>{{ item.download || 0 }}下载</span>
+                </div>
+                <div class="text">{{ item.title }}</div>
+              </div>
+            </div>
+            <div v-if="!fileDatasBrandList.length" class="none">暂无文档内容</div>
+            <div v-if="fileDatasBrandList.length" class="page">
+              <div class="page-num">
+                <NPagination v-model:page="pageNo" :page-count="totalPages" @update:page="handlePageChange" />
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="right">
+          <SearchHot :hot-list="docList2" @search="handleSearch"></SearchHot>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .list-page {

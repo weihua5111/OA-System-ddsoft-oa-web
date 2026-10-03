@@ -10,9 +10,8 @@
  * 4. 自动轮播 + 手动切换
  * 5. 点击卡片跳转详情
  */
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { NCard, NCarousel, NEmpty, useMessage } from 'naive-ui';
-
 import PanelContainer from '../components/PanelContainer.vue';
 
 interface Props {
@@ -184,17 +183,32 @@ onUnmounted(() => {
 
 <template>
   <div class="slideshow-panel">
-    <NCard
-      :bordered="false"
-      :body-style="{ padding: '0' }"
-      style="border-radius: 8px; height: 350px;"
-    >
+    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 8px; height: 350px">
       <template #header>
         <div class="panel-header">
           <span class="panel-title">工作小组</span>
-          <div class="more-btn" @click="goToMoreGroups" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <svg t="1672214486204" class="icon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="26" height="26">
-              <path d="M904 512c0 30.912-25.088 56-56 56H176c-30.912 0-56-25.088-56-56s25.088-56 56-56h672c30.912 0 56 25.088 56 56zM904 256c0 30.912-25.088 56-56 56H176c-30.912 0-56-25.088-56-56s25.088-56 56-56h672c30.912 0 56 25.088 56 56zM904 768c0 30.912-25.088 56-56 56H176c-30.912 0-56-25.088-56-56s25.088-56 56-56h672c30.912 0 56 25.088 56 56z" fill="currentColor"></path>
+          <div
+            class="more-btn"
+            role="button"
+            tabindex="0"
+            @click="goToMoreGroups"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <svg
+              t="1672214486204"
+              class="icon"
+              viewBox="0 0 1024 1024"
+              version="1.1"
+              xmlns="http://www.w3.org/2000/svg"
+              xmlns:xlink="http://www.w3.org/1999/xlink"
+              width="26"
+              height="26"
+            >
+              <path
+                d="M904 512c0 30.912-25.088 56-56 56H176c-30.912 0-56-25.088-56-56s25.088-56 56-56h672c30.912 0 56 25.088 56 56zM904 256c0 30.912-25.088 56-56 56H176c-30.912 0-56-25.088-56-56s25.088-56 56-56h672c30.912 0 56 25.088 56 56zM904 768c0 30.912-25.088 56-56 56H176c-30.912 0-56-25.088-56-56s25.088-56 56-56h672c30.912 0 56 25.088 56 56z"
+                fill="currentColor"
+              ></path>
             </svg>
           </div>
         </div>
@@ -208,28 +222,24 @@ onUnmounted(() => {
             :current-index="currentSlide"
             :interval="3000"
             dot-placement="bottom"
-            :trigger="'hover'"
+            trigger="hover"
             autoplay
             @update:current-index="handleCarouselChange"
           >
-            <div
-              v-for="(group, index) in slideGroups"
-              :key="index"
-              class="carousel-slide"
-            >
+            <div v-for="(group, index) in slideGroups" :key="index" class="carousel-slide">
               <div class="slide-row">
                 <div
                   v-for="item in group"
                   :key="item.id"
                   class="group-card"
+                  role="button"
+                  tabindex="0"
                   @click="goToGroupDetail(item)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <div class="card-image">
-                    <img
-                      :src="item.imageUrl"
-                      :alt="item.title"
-                      @error="handleImageError"
-                    />
+                    <img :src="item.imageUrl" :alt="item.title" @error="handleImageError" />
                   </div>
                   <div class="card-title">{{ item.title }}</div>
                   <div class="card-desc">{{ item.description }}</div>
@@ -330,7 +340,10 @@ onUnmounted(() => {
 
 .card-title {
   font-size: 14px;
-  font-family: Microsoft YaHei, PingFang SC, sans-serif;
+  font-family:
+    Microsoft YaHei,
+    PingFang SC,
+    sans-serif;
   font-weight: bold;
   color: #878f9e;
   margin-top: 8px;

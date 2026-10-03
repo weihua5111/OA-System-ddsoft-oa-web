@@ -1,7 +1,6 @@
-﻿<script setup lang="ts">
-import { computed, ref, h } from 'vue';
+<script setup lang="ts">
+import { computed, h, ref } from 'vue';
 import { NAvatar, NButton, NDivider, NEllipsis } from 'naive-ui';
-
 import { useBoolean, useLoading } from '@sa/hooks';
 import { jsonClone } from '@sa/utils';
 import { fetchBatchDeleteUser, fetchGetDeptTree, fetchGetUserList, fetchUpdateUserStatus } from '@/service/api/system';
@@ -10,6 +9,7 @@ import { defaultTransform, useNaivePaginatedTable, useTableOperate } from '@/hoo
 import { useDict } from '@/hooks/business/dict';
 import { useAuth } from '@/hooks/business/auth';
 import { useDownload } from '@/hooks/business/download';
+import { getDefaultAvatarBySex } from '@/utils/avatar';
 import ButtonIcon from '@/components/custom/button-icon.vue';
 import { $t } from '@/locales';
 import StatusSwitch from '@/components/custom/status-switch.vue';
@@ -18,7 +18,6 @@ import UserOperateDrawer from './modules/user-operate-drawer.vue';
 import UserImportModal from './modules/user-import-modal.vue';
 import UserPasswordDrawer from './modules/user-password-drawer.vue';
 import UserSearch from './modules/user-search.vue';
-import { getDefaultAvatarBySex } from '@/utils/avatar';
 
 defineOptions({
   name: 'UserList'
@@ -66,7 +65,7 @@ function renderSex(row: any) {
 // 渲染状态单元格
 function renderStatus(row: any) {
   return h(StatusSwitch, {
-    'modelValue': row.status,
+    modelValue: row.status,
     disabled: row.userId === 1,
     info: row.userName,
     'onUpdate:value': (value: any, callback: any) => handleStatusChange(row, value, callback)
@@ -178,7 +177,7 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         align: 'center',
         width: 70,
         ellipsis: true,
-        render: (row: any) => row.userLevel ? `${row.userLevel}级` : '-'
+        render: (row: any) => (row.userLevel ? `${row.userLevel}级` : '-')
       },
       {
         key: 'extUserType',
@@ -296,7 +295,7 @@ function handleImport() {
   openImportModal();
 }
 
-/** 处理状态切换*/
+/** 处理状态切换 */
 async function handleStatusChange(
   row: Api.System.User,
   value: Api.Common.EnableStatus,
@@ -384,7 +383,7 @@ function handleResetSearch() {
             <template #after>
               <NButton v-if="hasAuth('system:user:import')" size="small" ghost @click="handleImport">
                 <template #icon>
-                  <n-icon aria-hidden="true"><i class="i-material-symbols-upload-rounded" /></n-icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols-upload-rounded" /></NIcon>
                 </template>
                 {{ $t('common.import') }}
               </NButton>

@@ -2,11 +2,11 @@
 import type { PageTabProps } from '../../types';
 import style from './index.module.css';
 
+defineProps<PageTabProps>();
+
 defineOptions({
   name: 'ButtonTab'
 });
-
-defineProps<PageTabProps>();
 
 type SlotFn = (props?: Record<string, unknown>) => any;
 

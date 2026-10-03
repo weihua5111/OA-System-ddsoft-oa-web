@@ -3,9 +3,21 @@
  * 项目配置页面
  * 从 Vue 2 + Ant Design Vue 迁移到 Vue 3 + Naive UI + TypeScript
  */
-import { ref, onMounted } from 'vue';
-import { NCard, NButton, NAvatar, NSpace, NIcon, NGrid, NGi, NForm, NFormItem, NInput, NPopconfirm, useMessage } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NPopconfirm,
+  NSpace,
+  useMessage
+} from 'naive-ui';
 import { fetchProjectConfig, saveProjectConfig } from './api';
 import type { ProjectConfig } from './types';
 
@@ -55,20 +67,20 @@ function addMaintain() {
     message.warning('请输入用户名称');
     return;
   }
-  
+
   // 模拟添加（实际应该调用用户选择器）
   const newUser = {
     id: `maintain_${Date.now()}`,
     userName: newMaintainName.value.trim(),
     photo: ''
   };
-  
+
   // 检查是否已存在
   if (maintainList.value.some(u => u.userName === newUser.userName)) {
     message.warning('该用户已存在');
     return;
   }
-  
+
   maintainList.value.push(newUser);
   newMaintainName.value = '';
   message.success('添加成功');
@@ -85,20 +97,20 @@ function addMonitor() {
     message.warning('请输入用户名称');
     return;
   }
-  
+
   // 模拟添加（实际应该调用用户选择器）
   const newUser = {
     id: `monitor_${Date.now()}`,
     userName: newMonitorName.value.trim(),
     photo: ''
   };
-  
+
   // 检查是否已存在
   if (monitorList.value.some(u => u.userName === newUser.userName)) {
     message.warning('该用户已存在');
     return;
   }
-  
+
   monitorList.value.push(newUser);
   newMonitorName.value = '';
   message.success('添加成功');
@@ -150,26 +162,16 @@ onMounted(() => {
 
           <div class="user-section">
             <div class="section-desc">生效用户：</div>
-            
+
             <div class="user-list">
-              <div
-                v-for="(user, index) in maintainList"
-                :key="user.id"
-                class="user-item"
-              >
-                <NAvatar
-                  :src="user.photo ? baseImgUrl + user.photo : undefined"
-                  :size="48"
-                  round
-                >
+              <div v-for="(user, index) in maintainList" :key="user.id" class="user-item">
+                <NAvatar :src="user.photo ? baseImgUrl + user.photo : undefined" :size="48" round>
                   {{ user.userName?.charAt(0) || '?' }}
                 </NAvatar>
                 <div class="user-info">
                   <span class="user-name">{{ user.userName }}</span>
                 </div>
-                <NPopconfirm
-                  @positive-click="removeMaintain(index)"
-                >
+                <NPopconfirm @positive-click="removeMaintain(index)">
                   <template #trigger>
                     <NButton size="small" quaternary type="error">
                       <template #icon>
@@ -181,9 +183,7 @@ onMounted(() => {
                 </NPopconfirm>
               </div>
 
-              <div v-if="maintainList.length === 0" class="empty-tip">
-                暂未设置维护人员
-              </div>
+              <div v-if="maintainList.length === 0" class="empty-tip">暂未设置维护人员</div>
             </div>
 
             <div class="add-form">
@@ -214,26 +214,16 @@ onMounted(() => {
 
           <div class="user-section">
             <div class="section-desc">生效用户：</div>
-            
+
             <div class="user-list">
-              <div
-                v-for="(user, index) in monitorList"
-                :key="user.id"
-                class="user-item"
-              >
-                <NAvatar
-                  :src="user.photo ? baseImgUrl + user.photo : undefined"
-                  :size="48"
-                  round
-                >
+              <div v-for="(user, index) in monitorList" :key="user.id" class="user-item">
+                <NAvatar :src="user.photo ? baseImgUrl + user.photo : undefined" :size="48" round>
                   {{ user.userName?.charAt(0) || '?' }}
                 </NAvatar>
                 <div class="user-info">
                   <span class="user-name">{{ user.userName }}</span>
                 </div>
-                <NPopconfirm
-                  @positive-click="removeMonitor(index)"
-                >
+                <NPopconfirm @positive-click="removeMonitor(index)">
                   <template #trigger>
                     <NButton size="small" quaternary type="error">
                       <template #icon>
@@ -245,9 +235,7 @@ onMounted(() => {
                 </NPopconfirm>
               </div>
 
-              <div v-if="monitorList.length === 0" class="empty-tip">
-                暂未设置监控人员
-              </div>
+              <div v-if="monitorList.length === 0" class="empty-tip">暂未设置监控人员</div>
             </div>
 
             <div class="add-form">
@@ -272,10 +260,8 @@ onMounted(() => {
 
     <!-- 配置说明 -->
     <NCard :bordered="false" style="border-radius: 12px; margin-top: 24px">
-      <template #header>
-        配置说明
-      </template>
-      
+      <template #header>配置说明</template>
+
       <div class="config-tips">
         <div class="tip-item">
           <div class="tip-title">项目维护人员</div>
@@ -283,7 +269,7 @@ onMounted(() => {
             拥有项目编辑权限的用户，可以编辑、删除其所负责的项目。设置后，对应的用户将获得项目的完全控制权。
           </div>
         </div>
-        
+
         <div class="tip-item">
           <div class="tip-title">项目监控人员</div>
           <div class="tip-content">
@@ -295,9 +281,7 @@ onMounted(() => {
       <template #footer>
         <NSpace justify="end">
           <NButton @click="handleReset">重置</NButton>
-          <NButton type="primary" :loading="submitting" @click="handleSave">
-            保存配置
-          </NButton>
+          <NButton type="primary" :loading="submitting" @click="handleSave">保存配置</NButton>
         </NSpace>
       </template>
     </NCard>

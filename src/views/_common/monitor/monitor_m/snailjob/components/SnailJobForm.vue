@@ -1,28 +1,35 @@
-﻿<script setup lang="ts">
-import { ref, computed, watch } from 'vue';
-import { NForm, NFormItem, NInput, NInputNumber, NSelect, NSwitch, NButton, NSpace, NGrid, NGi, NAlert, NTabs, NTabPane, useMessage } from 'naive-ui';
-import type { FormInst, FormRules } from 'naive-ui';
-
-
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue';
 import {
-  fetchSnailJobDetail,
+  NAlert,
+  NButton,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  useMessage
+} from 'naive-ui';
+import type { FormInst, FormRules } from 'naive-ui';
+import {
+  type SnailJob,
   fetchAddSnailJob,
-  fetchUpdateSnailJob,
-  type SnailJob
+  fetchSnailJobDetail,
+  fetchUpdateSnailJob
 } from '@/service/api/monitor/snailjob';
 import {
-  EXECUTOR_TYPE_SELECT,
-  TASK_TYPE_SELECT,
   CRON_PRESETS,
-  SNAIL_JOB_FORM_DEFAULTS
+  EXECUTOR_TYPE_SELECT,
+  SNAIL_JOB_FORM_DEFAULTS,
+  TASK_TYPE_SELECT
 } from '@/service/api/monitor/snailjob-types';
 import { $t } from '@/locales';
-
-defineOptions({ name: 'SnailJobForm' });
-
-interface Props {
-  jobId?: number | null;
-}
 
 const props = defineProps<Props>();
 
@@ -31,13 +38,19 @@ const emit = defineEmits<{
   cancel: [];
 }>();
 
+defineOptions({ name: 'SnailJobForm' });
+
+interface Props {
+  jobId?: number | null;
+}
+
 const message = useMessage();
 const formRef = ref<FormInst | null>(null);
 const loading = ref(false);
 const submitting = ref(false);
 const activeTab = ref('basic');
 
-const isEdit = computed(() => !!props.jobId);
+const isEdit = computed(() => Boolean(props.jobId));
 const title = computed(() => (isEdit.value ? '编辑任务' : '新增任务'));
 
 const formData = ref<Partial<SnailJob>>({
@@ -155,21 +168,13 @@ watch(
             <NGrid :cols="1" :x-gap="16" :y-gap="16">
               <NGi>
                 <NFormItem label="任务名称" path="jobName">
-                  <NInput
-                    v-model:value="formData.jobName"
-                    placeholder="请输入任务名称"
-                    :disabled="isEdit"
-                  />
+                  <NInput v-model:value="formData.jobName" placeholder="请输入任务名称" :disabled="isEdit" />
                 </NFormItem>
               </NGi>
 
               <NGi>
                 <NFormItem label="任务组" path="jobGroup">
-                  <NInput
-                    v-model:value="formData.jobGroup"
-                    placeholder="请输入任务组名"
-                    :disabled="isEdit"
-                  />
+                  <NInput v-model:value="formData.jobGroup" placeholder="请输入任务组名" :disabled="isEdit" />
                 </NFormItem>
               </NGi>
 
@@ -236,10 +241,7 @@ watch(
             <NGrid :cols="1" :x-gap="16" :y-gap="16">
               <NGi>
                 <NFormItem label="Cron表达式" path="cronExpression">
-                  <NInput
-                    v-model:value="formData.cronExpression"
-                    placeholder="请输入Cron表达式，如：0 0 0 * * ?"
-                  />
+                  <NInput v-model:value="formData.cronExpression" placeholder="请输入Cron表达式，如：0 0 0 * * ?" />
                 </NFormItem>
               </NGi>
 
@@ -266,12 +268,7 @@ watch(
             <NGrid :cols="2" :x-gap="16" :y-gap="16">
               <NGi>
                 <NFormItem label="失败重试次数" path="retryCount">
-                  <NInputNumber
-                    v-model:value="formData.retryCount"
-                    :min="0"
-                    :max="10"
-                    placeholder="任务失败重试次数"
-                  />
+                  <NInputNumber v-model:value="formData.retryCount" :min="0" :max="10" placeholder="任务失败重试次数" />
                 </NFormItem>
               </NGi>
 
@@ -300,19 +297,13 @@ watch(
 
               <NGi>
                 <NFormItem label="分片参数" path="shardingParam">
-                  <NInput
-                    v-model:value="formData.shardingParam"
-                    placeholder="分片任务参数，如：0/2"
-                  />
+                  <NInput v-model:value="formData.shardingParam" placeholder="分片任务参数，如：0/2" />
                 </NFormItem>
               </NGi>
 
               <NGi>
                 <NFormItem label="机器地址" path="machineList">
-                  <NInput
-                    v-model:value="formData.machineList"
-                    placeholder="多个用逗号分隔（可选）"
-                  />
+                  <NInput v-model:value="formData.machineList" placeholder="多个用逗号分隔（可选）" />
                 </NFormItem>
               </NGi>
             </NGrid>
@@ -335,7 +326,7 @@ watch(
     </NForm>
 
     <!-- 底部操作栏 -->
-    <div class="flex justify-end gap-12px pt-16px border-t border-gray-200">
+    <div class="flex justify-end gap-12px border-t border-gray-200 pt-16px">
       <NButton @click="handleCancel">{{ $t('common.cancel') }}</NButton>
       <NButton type="primary" :loading="submitting" @click="handleSubmit">
         {{ $t('common.confirm') }}

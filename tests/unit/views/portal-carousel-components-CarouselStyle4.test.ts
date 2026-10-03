@@ -2,8 +2,8 @@
  * 轮播图样式4 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
 import CarouselStyle4 from '@/views/portal/carousel/components/CarouselStyle4.vue';
 
 describe('CarouselStyle4 - 页面加载', () => {

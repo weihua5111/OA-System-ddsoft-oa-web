@@ -1,18 +1,10 @@
-﻿/**
- * 菜单样式组件
- * 用于预览和显示菜单的样式效果
- * 参考前端路由 menuAdmin/components/menuStyle.vue 实现
- */
+/** * 菜单样式组件 * 用于预览和显示菜单的样式效果 * 参考前端路由 menuAdmin/components/menuStyle.vue 实现 */
 <script setup lang="ts">
 import { computed, watch } from 'vue';
 import { NCarousel } from 'naive-ui';
 
 // 20260830-陈伟华-统一图标渲染：支持 upload/library/iconify 三种类型
 import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
-
-defineOptions({
-  name: 'MenuStyle'
-});
 
 const props = defineProps<{
   /** 菜单数据列表 */
@@ -26,6 +18,10 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'checkMenuClick', data: any): void;
 }>();
+
+defineOptions({
+  name: 'MenuStyle'
+});
 
 // 图片列表
 const imageList = computed(() => {
@@ -62,13 +58,13 @@ function handleClick(data: any) {
  */
 function getIconUrl(iconPath: string): string {
   if (!iconPath) return '';
-  
+
   // 如果已经是完整URL，直接返回
   if (iconPath.startsWith('http')) return iconPath;
-  
+
   // 确保路径以 / 开头
-  let normalizedPath = iconPath.startsWith('/') ? iconPath : `/${iconPath}`;
-  
+  const normalizedPath = iconPath.startsWith('/') ? iconPath : `/${iconPath}`;
+
   // 特殊处理：去除 /api 前缀
   if (normalizedPath.startsWith('/api/upload/')) {
     return normalizedPath.replace('/api', '');
@@ -76,7 +72,7 @@ function getIconUrl(iconPath: string): string {
   if (normalizedPath.startsWith('/api/userfiles/')) {
     return normalizedPath.replace('/api', '');
   }
-  
+
   return normalizedPath;
 }
 </script>
@@ -86,11 +82,15 @@ function getIconUrl(iconPath: string): string {
     <!-- 样式3: 卡片式 -->
     <template v-if="moreCss == 3">
       <div v-for="item in menuData" :key="item.id" style="display: inline-block">
-        <div 
-          v-if="isLeaf(item)" 
-          class="more-menu-3" 
+        <div
+          v-if="isLeaf(item)"
+          class="more-menu-3"
+          role="button"
+          tabindex="0"
           @click="handleClick(item)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="menu-img">
             <SmartIcon :icon="item.structureValue" :fallback="item.name?.charAt(0) || '?'" />
           </div>
@@ -102,25 +102,18 @@ function getIconUrl(iconPath: string): string {
         </div>
       </div>
     </template>
-    
+
     <!-- 其他样式: 带轮播图 -->
     <template v-else>
       <!-- 轮播图 -->
-      <NCarousel
-        v-if="imageList.length > 0 && isImageMenuStyle()"
-        autoplay
-        style="margin-bottom: 14px"
-      >
-        <div class="banner-img" v-for="(src, is) in imageList" :key="is">
+      <NCarousel v-if="imageList.length > 0 && isImageMenuStyle()" autoplay style="margin-bottom: 14px">
+        <div v-for="(src, is) in imageList" :key="is" class="banner-img">
           <img :src="src" alt="" style="width: 100%; border-radius: 12px" />
         </div>
       </NCarousel>
-      
+
       <!-- 菜单标题 -->
-      <div 
-        v-if="imageList.length > 0 && moreCss != 2" 
-        style="position: absolute; top: 40px; left: 80px"
-      >
+      <div v-if="imageList.length > 0 && moreCss != 2" style="position: absolute; top: 40px; left: 80px">
         <div :style="{ fontSize: (menuConfig?.fontSize || '14') + 'px', color: menuConfig?.color || '#000' }">
           {{ menuConfig?.name }}
         </div>
@@ -128,15 +121,19 @@ function getIconUrl(iconPath: string): string {
           {{ menuConfig?.subNameOne }}
         </div>
       </div>
-      
+
       <!-- 样式7: 卡片式（与样式3相同） -->
       <template v-if="moreCss == 7">
         <div v-for="item in menuData" :key="item.id" style="display: inline-block">
-          <div 
-            v-if="isLeaf(item)" 
-            class="more-menu-3" 
+          <div
+            v-if="isLeaf(item)"
+            class="more-menu-3"
+            role="button"
+            tabindex="0"
             @click="handleClick(item)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="menu-img">
               <SmartIcon :icon="item.structureValue" :fallback="item.name?.charAt(0) || '?'" />
             </div>
@@ -148,27 +145,31 @@ function getIconUrl(iconPath: string): string {
           </div>
         </div>
       </template>
-      
+
       <!-- 标准菜单样式 -->
       <template v-else>
         <div v-for="item in menuData" :key="item.id">
           <div v-if="hasChildren(item)">
             <!-- 父级标题 -->
             <div class="menu-category-title">{{ item.name }}</div>
-            <div class="menu-category-subtitle" v-if="isCategoryMenuStyle()">
+            <div v-if="isCategoryMenuStyle()" class="menu-category-subtitle">
               {{ item.subNameOne }}
             </div>
-            
+
             <!-- 样式1: 横排列表 -->
             <div v-if="moreCss == 1" class="more-menu-list">
-              <div 
-                v-for="child in item.children" 
-                :key="child.id" 
-                class="more-menu-1" 
+              <div
+                v-for="child in item.children"
+                :key="child.id"
+                class="more-menu-1"
+                role="button"
+                tabindex="0"
                 @click="handleClick(child)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <SmartIcon 
-                  v-if="child.structureValue && child.structure != 0" 
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <SmartIcon
+                  v-if="child.structureValue && child.structure != 0"
                   :icon="child.structureValue"
                   :size="18"
                   :fallback="child.name?.charAt(0) || ''"
@@ -178,27 +179,35 @@ function getIconUrl(iconPath: string): string {
                 </span>
               </div>
             </div>
-            
+
             <!-- 样式2: 简洁列表 -->
             <div v-else-if="moreCss == 2" class="more-menu-list">
-              <div 
-                v-for="child in item.children" 
-                :key="child.id" 
-                class="more-menu-2" 
+              <div
+                v-for="child in item.children"
+                :key="child.id"
+                class="more-menu-2"
+                role="button"
+                tabindex="0"
                 @click="handleClick(child)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <div style="width: 169px; overflow: hidden">{{ child.name }}</div>
               </div>
             </div>
-            
+
             <!-- 样式4: 卡片网格 -->
             <div v-else-if="moreCss == 4" class="more-menu-grid">
-              <div 
-                v-for="child in item.children" 
-                :key="child.id" 
-                class="more-menu-3" 
+              <div
+                v-for="child in item.children"
+                :key="child.id"
+                class="more-menu-3"
+                role="button"
+                tabindex="0"
                 @click="handleClick(child)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <div class="menu-img">
                   <SmartIcon :icon="child.structureValue" :fallback="child.name?.charAt(0) || '?'" />
                 </div>
@@ -209,17 +218,21 @@ function getIconUrl(iconPath: string): string {
                 </div>
               </div>
             </div>
-            
+
             <!-- 样式5: 带颜色列表 -->
             <div v-else-if="moreCss == 5" class="more-menu-list">
-              <div 
-                v-for="child in item.children" 
-                :key="child.id" 
-                class="more-menu-5" 
+              <div
+                v-for="child in item.children"
+                :key="child.id"
+                class="more-menu-5"
+                role="button"
+                tabindex="0"
                 @click="handleClick(child)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <SmartIcon 
-                  v-if="child.structureValue && child.structure != 0" 
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <SmartIcon
+                  v-if="child.structureValue && child.structure != 0"
                   :icon="child.structureValue"
                   :size="18"
                   :fallback="child.name?.charAt(0) || ''"
@@ -227,42 +240,47 @@ function getIconUrl(iconPath: string): string {
                 {{ child.name }}
               </div>
             </div>
-            
+
             <!-- 样式6: 大图网格 -->
             <div v-else-if="moreCss == 6" class="more-menu-grid">
-              <div 
-                v-for="child in item.children" 
-                :key="child.id" 
-                class="more-menu-6" 
+              <div
+                v-for="child in item.children"
+                :key="child.id"
+                class="more-menu-6"
+                role="button"
+                tabindex="0"
                 @click="handleClick(child)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <SmartIcon 
-                  :icon="child.structureValue"
-                  :size="50"
-                  :fallback="child.name?.charAt(0) || '?'"
-                />
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                >
+                <SmartIcon :icon="child.structureValue" :size="50" :fallback="child.name?.charAt(0) || '?'" />
                 <div class="menu-info6">
                   <div class="menu-info-title">{{ child.name }}</div>
                 </div>
               </div>
             </div>
-            
+
             <!-- 样式8: 大卡片 -->
             <div v-else-if="moreCss == 8" class="more-menu-grid">
-              <div 
-                v-for="child in item.children" 
-                :key="child.id" 
-                class="more-menu-8" 
+              <div
+                v-for="child in item.children"
+                :key="child.id"
+                class="more-menu-8"
+                role="button"
+                tabindex="0"
                 @click="handleClick(child)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <SmartIcon 
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <SmartIcon
                   :icon="child.structureValue"
                   :fallback="child.subNameOne?.charAt(0) || child.name?.charAt(0) || '?'"
                   style="width: 100%; height: 150px; border-radius: 8px 8px 0 0"
                 />
                 <div class="menu-info8">
-                  <div 
-                    class="menu-info-title" 
+                  <div
+                    class="menu-info-title"
                     :style="{ color: child.color, fontSize: (child.fontSize || '14') + 'px' }"
                   >
                     {{ child.subNameOne }}
@@ -369,7 +387,13 @@ function getIconUrl(iconPath: string): string {
   border-radius: 12px;
   cursor: pointer;
   box-shadow: 0px 0px 10px 0px rgba(215, 215, 215, 0.5);
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .more-menu-3:hover {

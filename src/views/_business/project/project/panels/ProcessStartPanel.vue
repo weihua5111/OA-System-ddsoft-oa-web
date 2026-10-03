@@ -2,27 +2,41 @@
 /**
  * 新建流程面板组件
  * j前端参考: 旧tr/src/views/flow/ProcessStart.vue
- * 
+ *
  * 功能说明：
  * 1. 流程分类树筛选
  * 2. Tab切换（最近/所有/收藏）
  * 3. 流程搜索
  * 4. 流程列表展示与操作
  */
-import { ref, onMounted, h } from 'vue';
-import { NCard, NTabs, NTabPane, NTree, NInput, NDataTable, NButton, NIcon, NTag, NEmpty, NSpin, NBadge, useMessage, NPopconfirm, NSpace, NDropdown } from 'naive-ui';
+import { h, onMounted, ref } from 'vue';
+import {
+  NBadge,
+  NButton,
+  NCard,
+  NDataTable,
+  NDropdown,
+  NEmpty,
+  NIcon,
+  NInput,
+  NPopconfirm,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTree,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns, TreeOption } from 'naive-ui';
-
-
-;;;
-import { 
-  fetchProcessDefinitionList, 
-  fetchProcessCategoryTree,
-  favoriteProcess,
+import {
   cancelFavoriteProcess,
+  favoriteProcess,
+  fetchProcessCategoryTree,
+  fetchProcessDefinitionList,
   getProcessListNum
 } from '@/service/api/processStart';
-import type { ProcessDefinition, ProcessCategory, ProcessListNum } from '@/types/api/processStart';
+import type { ProcessCategory, ProcessDefinition, ProcessListNum } from '@/types/api/processStart';
 
 const message = useMessage();
 
@@ -93,9 +107,9 @@ const columns: DataTableColumns<ProcessDefinition> = [
     ellipsis: { tooltip: true },
     render(row) {
       const desc = row.description || '-';
-      return h('span', { 
+      return h('span', {
         class: 'process-desc',
-        innerHTML: desc.length > 50 ? desc.substring(0, 50) + '...' : desc
+        innerHTML: desc.length > 50 ? `${desc.substring(0, 50)}...` : desc
       });
     }
   },
@@ -106,60 +120,80 @@ const columns: DataTableColumns<ProcessDefinition> = [
     align: 'center',
     render(row) {
       const actions = [];
-      
+
       // 传统创建按钮
       if (row.traditionCreateStatus === 1) {
         actions.push(
-          h(NButton, {
-            size: 'small',
-            type: 'primary',
-            text: true,
-            onClick: () => handleStartProcess(row)
-          }, () => row.traditionCreateValue || '发起')
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'primary',
+              text: true,
+              onClick: () => handleStartProcess(row)
+            },
+            () => row.traditionCreateValue || '发起'
+          )
         );
       }
-      
+
       // 引导创建按钮
       if (row.bootCreateStatus === 1) {
         actions.push(
-          h(NButton, {
-            size: 'small',
-            type: 'info',
-            text: true,
-            onClick: () => handleGuideProcess(row)
-          }, () => row.bootCreateValue || '引导')
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'info',
+              text: true,
+              onClick: () => handleGuideProcess(row)
+            },
+            () => row.bootCreateValue || '引导'
+          )
         );
       }
-      
+
       // 查看按钮
       actions.push(
-        h(NButton, {
-          size: 'small',
-          text: true,
-          onClick: () => handleViewProcess(row)
-        }, () => '查看')
+        h(
+          NButton,
+          {
+            size: 'small',
+            text: true,
+            onClick: () => handleViewProcess(row)
+          },
+          () => '查看'
+        )
       );
-      
+
       // 收藏按钮
       if (row.collection) {
         actions.push(
-          h(NButton, {
-            size: 'small',
-            text: true,
-            type: 'warning',
-            onClick: () => handleCancelFavorite(row)
-          }, () => '取消收藏')
+          h(
+            NButton,
+            {
+              size: 'small',
+              text: true,
+              type: 'warning',
+              onClick: () => handleCancelFavorite(row)
+            },
+            () => '取消收藏'
+          )
         );
       } else {
         actions.push(
-          h(NButton, {
-            size: 'small',
-            text: true,
-            onClick: () => handleFavorite(row)
-          }, () => '收藏')
+          h(
+            NButton,
+            {
+              size: 'small',
+              text: true,
+              onClick: () => handleFavorite(row)
+            },
+            () => '收藏'
+          )
         );
       }
-      
+
       return h(NSpace, { size: 'small' }, () => actions);
     }
   }
@@ -217,7 +251,7 @@ async function loadProcessList() {
     const params: Record<string, unknown> = {
       pageSize: 20
     };
-    
+
     // Tab类型
     if (activeTab.value === 'recent') {
       params.kind = 'recent';
@@ -226,17 +260,17 @@ async function loadProcessList() {
     } else if (activeTab.value === 'favorite') {
       params.kind = 'favorite';
     }
-    
+
     // 分类筛选
     if (selectedCateKey.value) {
       params.cateId = selectedCateKey.value;
     }
-    
+
     // 搜索关键词
     if (searchKeyword.value) {
       params.name = searchKeyword.value;
     }
-    
+
     const res = await fetchProcessDefinitionList(params as any);
     if (res?.data) {
       tableData.value = res.data;
@@ -342,11 +376,7 @@ onMounted(() => {
 
 <template>
   <div class="process-start-panel">
-    <NCard 
-      :bordered="false" 
-      :body-style="{ padding: '0' }" 
-      style="border-radius: 8px;"
-    >
+    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 8px">
       <div class="panel-content">
         <!-- 左侧分类树 -->
         <div class="category-sidebar">
@@ -370,11 +400,7 @@ onMounted(() => {
         <!-- 右侧流程列表 -->
         <div class="process-main">
           <div class="toolbar">
-            <NTabs 
-              :value="activeTab" 
-              type="line"
-              @update:value="handleTabChange"
-            >
+            <NTabs :value="activeTab" type="line" @update:value="handleTabChange">
               <NTabPane name="recent">
                 <template #tab>
                   <NBadge :value="countData.recent" :max="99" :show="countData.recent > 0">
@@ -429,7 +455,7 @@ onMounted(() => {
                 size="small"
                 striped
               />
-              
+
               <NEmpty v-if="!loading && tableData.length === 0" description="暂无流程" />
             </div>
           </NSpin>

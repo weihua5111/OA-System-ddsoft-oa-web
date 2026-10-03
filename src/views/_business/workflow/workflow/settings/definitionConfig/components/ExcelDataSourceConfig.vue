@@ -9,13 +9,33 @@
  * 4. 配置结果值类型
  */
 import { defineOptions } from 'vue';
-import { ref, computed } from 'vue';
-import { NCard, NModal, NForm, NFormItem, NInput, NButton, NSelect, NSpace, NGrid, NGi, NAlert, NIcon, NInputGroup, useMessage } from 'naive-ui';
-
-import Icon from '@/components/common/Icon.vue';
-import type { ExcelFilterParam, ExcelDataSourceConfig } from '../types';
+import { computed, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NModal,
+  NSelect,
+  NSpace,
+  useMessage
+} from 'naive-ui';
 import { excelGetSheets } from '@/service/api/filemanager';
 import { fetchFormFieldList, fetchModelSteps, fetchStepFormList } from '@/service/api/workflow';
+import Icon from '@/components/common/Icon.vue';
+import type { ExcelDataSourceConfig, ExcelFilterParam } from '../types';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  (e: 'success', data: ExcelDataSourceConfig): void;
+}>();
 
 defineOptions({ name: 'ExcelDataSourceConfig' });
 
@@ -23,12 +43,6 @@ interface Props {
   flowId: string;
   modelId: string;
 }
-
-const props = defineProps<Props>();
-
-const emit = defineEmits<{
-  (e: 'success', data: ExcelDataSourceConfig): void;
-}>();
 
 const message = useMessage();
 
@@ -327,10 +341,12 @@ async function loadConfig() {
     }
 
     // 对齐说明：必须使用真实步骤数据源，禁止任何本地 mock 兜底，避免“假可用”。
-    stepList.value = steps.map((step: any) => ({
-      key: String(step?.stepId || step?.id || ''),
-      label: String(step?.stepName || step?.name || '')
-    })).filter(step => step.key && step.label);
+    stepList.value = steps
+      .map((step: any) => ({
+        key: String(step?.stepId || step?.id || ''),
+        label: String(step?.stepName || step?.name || '')
+      }))
+      .filter(step => step.key && step.label);
 
     if (stepList.value.length === 0) {
       throw new Error('流程步骤数据为空');
@@ -363,12 +379,7 @@ loadConfig();
           <NGi>
             <div class="config-row">
               <span class="label">数据文件：</span>
-              <NInput
-                v-model:value="fileId"
-                placeholder="输入文件ID"
-                style="width: 200px"
-                @change="onFileIdChange"
-              />
+              <NInput v-model:value="fileId" placeholder="输入文件ID" style="width: 200px" @change="onFileIdChange" />
             </div>
           </NGi>
           <NGi>
@@ -385,22 +396,14 @@ loadConfig();
           </NGi>
         </NGrid>
 
-        <div class="config-row" style="margin-top: 16px;">
+        <div class="config-row" style="margin-top: 16px">
           <span class="label">定位取值区域：</span>
-          <NInput
-            v-model:value="fileBeginArea"
-            placeholder="开始列,如:A2"
-            style="width: 120px"
-          />
+          <NInput v-model:value="fileBeginArea" placeholder="开始列,如:A2" style="width: 120px" />
           <span class="separator">:</span>
-          <NInput
-            v-model:value="fileEndArea"
-            placeholder="结束列,如:B13"
-            style="width: 120px"
-          />
+          <NInput v-model:value="fileEndArea" placeholder="结束列,如:B13" style="width: 120px" />
         </div>
 
-        <div class="config-row" style="margin-top: 16px;">
+        <div class="config-row" style="margin-top: 16px">
           <span class="label">结果值类型：</span>
           <NSelect
             v-model:value="resultValueType"
@@ -424,24 +427,12 @@ loadConfig();
         </div>
 
         <div class="filter-list">
-          <div
-            v-for="(param, index) in filterParamList"
-            :key="index"
-            class="filter-item"
-          >
+          <div v-for="(param, index) in filterParamList" :key="index" class="filter-item">
             <div class="filter-row">
               <span class="label">筛选条件：</span>
-              <NInput
-                v-model:value="param.filterColumn"
-                placeholder="输入筛选列"
-                style="width: 120px"
-              />
+              <NInput v-model:value="param.filterColumn" placeholder="输入筛选列" style="width: 120px" />
 
-              <NSelect
-                v-model:value="param.filterOperator"
-                :options="filterOperatorList"
-                style="width: 100px"
-              />
+              <NSelect v-model:value="param.filterOperator" :options="filterOperatorList" style="width: 100px" />
 
               <NSelect
                 v-model:value="param.valueType"
@@ -492,32 +483,24 @@ loadConfig();
                 @focus="showExpressionInputHint"
               >
                 <template #suffix>
-                  <Icon icon="material-symbols:edit" style="cursor: pointer;" aria-hidden="true" />
+                  <Icon icon="material-symbols:edit" style="cursor: pointer" aria-hidden="true" />
                 </template>
               </NInput>
 
               <!-- 单元格数据 -->
               <template v-if="param.valueType === '4'">
-                <NInput
-                  v-model:value="param.filterFileId"
-                  placeholder="输入文件ID"
-                  style="width: 140px"
-                />
+                <NInput v-model:value="param.filterFileId" placeholder="输入文件ID" style="width: 140px" />
                 <NSelect
                   v-model:value="param.filterFileSheet"
                   :options="param.sheetList"
                   placeholder="选择Sheet"
                   style="width: 140px"
                 />
-                <NInput
-                  v-model:value="param.filterFileSheetCell"
-                  placeholder="单元格"
-                  style="width: 100px"
-                />
+                <NInput v-model:value="param.filterFileSheetCell" placeholder="单元格" style="width: 100px" />
               </template>
 
               <NSpace>
-                <NButton size="tiny" quaternary @click="addFilterParam" :aria-label="$t('common.ariaLabel.add')">
+                <NButton size="tiny" quaternary :aria-label="$t('common.ariaLabel.add')" @click="addFilterParam">
                   <Icon icon="material-symbols:add" aria-hidden="true" />
                 </NButton>
                 <NButton

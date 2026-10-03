@@ -1,184 +1,14 @@
-<template>
-  <div class="library-add">
-    <n-card title="发布文库文档" :bordered="false" class="add-card">
-      <!-- 文件夹选择 -->
-      <n-form
-        ref="formRef"
-        :model="formData"
-        :rules="rules"
-        label-placement="left"
-        label-width="120"
-      >
-        <n-form-item label="文件夹" path="folderId">
-          <n-cascader
-            v-model:value="formData.folderId"
-            :options="folderOptions"
-            placeholder="请选择文件夹"
-            clearable
-            check-strategy="all"
-            expand-trigger="hover"
-            :loading="folderLoading"
-            @update:value="handleFolderChange"
-            style="width: 400px"
-          />
-        </n-form-item>
-
-        <!-- 文件上传 -->
-        <n-form-item label="添加文件" path="file">
-          <n-upload
-            action="/api/admin/FileUploadServer/uploadFile"
-            :headers="uploadHeaders"
-            :data="{ direName: 'task' }"
-            :file-list="fileList"
-            :max="1"
-            accept=".doc,.docx,.ppt,.pptx,.xls,.xlsx,.pdf,.txt"
-            @update:file-list="handleFileChange"
-            @finish="handleUploadFinish"
-          >
-            <n-button :disabled="!!fileList.length">
-              <template #icon>
-                <n-icon aria-hidden="true"><UploadIcon /></n-icon>
-              </template>
-              选择文件
-            </n-button>
-          </n-upload>
-          <div class="upload-tip">支持 doc/docx/ppt/pptx/xls/xlsx/pdf/txt 格式，最多上传1个文件</div>
-        </n-form-item>
-
-        <!-- 标题 -->
-        <n-form-item label="标题" path="title">
-          <n-input
-            v-model:value="formData.title"
-            placeholder="请输入文档标题"
-            :maxlength="199"
-            show-count
-            style="width: 400px"
-          />
-        </n-form-item>
-
-        <!-- 副标题 -->
-        <n-form-item label="副标题" path="subtitle">
-          <n-input
-            v-model:value="formData.subtitle"
-            placeholder="请输入文档副标题（选填）"
-            :maxlength="199"
-            show-count
-            style="width: 400px"
-          />
-        </n-form-item>
-
-        <!-- 简介 -->
-        <n-form-item label="简介" path="briefing">
-          <n-input
-            v-model:value="formData.briefing"
-            type="textarea"
-            placeholder="请输入文档简介"
-            :autosize="{ minRows: 3, maxRows: 6 }"
-            style="width: 500px"
-          />
-        </n-form-item>
-
-        <!-- 封面图片 -->
-        <n-form-item label="封面" path="cover">
-          <n-upload
-            action="/api/admin/FileUploadServer/uploadFile"
-            :headers="uploadHeaders"
-            :data="{ direName: 'task' }"
-            :file-list="coverList"
-            list-type="picture-card"
-            :max="1"
-            accept="image/*"
-            @update:file-list="handleCoverChange"
-            @finish="handleCoverFinish"
-          >
-            <n-icon v-if="coverList.length === 0" aria-hidden="true"><AddIcon /></n-icon>
-          </n-upload>
-          <div class="upload-tip">上传封面图片（选填），支持 JPG/PNG 格式</div>
-        </n-form-item>
-
-        <!-- 栏目 & 类型 & 标签 -->
-        <n-form-item label="栏目" path="lanmu">
-          <n-select
-            v-model:value="formData.lanmu"
-            :options="columnOptions"
-            placeholder="请选择栏目"
-            clearable
-            style="width: 200px"
-            @update:value="handleColumnChange"
-          />
-        </n-form-item>
-
-        <n-form-item label="类型" path="mold">
-          <n-select
-            v-model:value="formData.mold"
-            :options="classOptions"
-            placeholder="请先选择栏目"
-            clearable
-            :disabled="!formData.lanmu"
-            style="width: 200px"
-          />
-        </n-form-item>
-
-        <n-form-item label="标签" path="tags">
-          <div class="tags-container">
-            <n-tag
-              v-for="tag in formData.tags"
-              :key="tag"
-              closable
-              @close="removeTag(tag)"
-            >
-              {{ tag }}
-            </n-tag>
-            <n-input
-              v-if="tagInputVisible"
-              ref="tagInputRef"
-              v-model:value="tagInputValue"
-              size="small"
-              style="width: 100px"
-              @blur="confirmTag"
-              @keyup.enter="confirmTag"
-            />
-            <n-tag
-              v-else
-              class="add-tag-btn"
-              @click="showTagInput"
-            >
-              <template #icon>
-                <n-icon aria-hidden="true"><AddIcon /></n-icon>
-              </template>
-              新标签
-            </n-tag>
-          </div>
-        </n-form-item>
-
-        <!-- 提交按钮 -->
-        <n-form-item>
-          <n-space>
-            <n-button type="primary" @click="handleSubmit" :loading="submitting">
-              立即发布
-            </n-button>
-            <n-button @click="handleReset">重置</n-button>
-          </n-space>
-        </n-form-item>
-      </n-form>
-    </n-card>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, nextTick } from 'vue';
-import { useMessage, NCard, NForm, NFormItem, NInput, NSelect, NUpload, NButton, NSpace, NTag, NIcon } from 'naive-ui';
+import { nextTick, reactive, ref } from 'vue';
+import { NButton, NCard, NForm, NFormItem, NIcon, NInput, NSelect, NSpace, NTag, NUpload, useMessage } from 'naive-ui';
 import type { FormItemRule } from 'naive-ui';
-
-
-
 import {
-  fetchLibraryColumns,
-  fetchLibraryClasses,
-  fetchLibraryFolderTree,
-  fetchLibraryFolderChildren,
+  type LibraryFolderNode,
   createLibraryDoc,
-  type LibraryFolderNode
+  fetchLibraryClasses,
+  fetchLibraryColumns,
+  fetchLibraryFolderChildren,
+  fetchLibraryFolderTree
 } from '@/service/api/market';
 import { getToken } from '@/store/modules/auth/shared';
 
@@ -206,7 +36,7 @@ const fileList = ref<UploadFile[]>([]);
 const coverList = ref<UploadFile[]>([]);
 
 const uploadHeaders = {
-  'Authorization': `Bearer ${getToken() || ''}`
+  Authorization: `Bearer ${getToken() || ''}`
 };
 
 const formData = reactive({
@@ -312,7 +142,7 @@ const handleColumnChange = async (val: string | null) => {
 
 // 文件上传
 const handleFileChange = (files: UploadFile[]) => {
-  fileList.value = files.filter(f => f.status === 'error' ? files : true);
+  fileList.value = files.filter(f => (f.status === 'error' ? files : true));
 };
 
 const handleUploadFinish = ({ file }: { file: UploadFile }) => {
@@ -321,7 +151,7 @@ const handleUploadFinish = ({ file }: { file: UploadFile }) => {
   formData.path = file.relativeUrl || '';
   if (file.name) {
     formData.fileName = file.name.split('.')[0];
-    formData.fileType = '.' + file.name.split('.').pop();
+    formData.fileType = `.${file.name.split('.').pop()}`;
     if (!formData.title) {
       formData.title = formData.fileName;
     }
@@ -405,9 +235,18 @@ const handleSubmit = async () => {
 const handleReset = () => {
   formRef.value?.restoreValidation();
   Object.assign(formData, {
-    folderId: null, fileId: null, title: '', subtitle: '',
-    briefing: '', cover: '', path: '', fileName: '', fileType: '',
-    lanmu: null, mold: null, tags: []
+    folderId: null,
+    fileId: null,
+    title: '',
+    subtitle: '',
+    briefing: '',
+    cover: '',
+    path: '',
+    fileName: '',
+    fileType: '',
+    lanmu: null,
+    mold: null,
+    tags: []
   });
   fileList.value = [];
   coverList.value = [];
@@ -418,6 +257,156 @@ const handleReset = () => {
 initFolderTree();
 initColumns();
 </script>
+
+<template>
+  <div class="library-add">
+    <NCard title="发布文库文档" :bordered="false" class="add-card">
+      <!-- 文件夹选择 -->
+      <NForm ref="formRef" :model="formData" :rules="rules" label-placement="left" label-width="120">
+        <NFormItem label="文件夹" path="folderId">
+          <NCascader
+            v-model:value="formData.folderId"
+            :options="folderOptions"
+            placeholder="请选择文件夹"
+            clearable
+            check-strategy="all"
+            expand-trigger="hover"
+            :loading="folderLoading"
+            style="width: 400px"
+            @update:value="handleFolderChange"
+          />
+        </NFormItem>
+
+        <!-- 文件上传 -->
+        <NFormItem label="添加文件" path="file">
+          <NUpload
+            action="/api/admin/FileUploadServer/uploadFile"
+            :headers="uploadHeaders"
+            :data="{ direName: 'task' }"
+            :file-list="fileList"
+            :max="1"
+            accept=".doc,.docx,.ppt,.pptx,.xls,.xlsx,.pdf,.txt"
+            @update:file-list="handleFileChange"
+            @finish="handleUploadFinish"
+          >
+            <NButton :disabled="!!fileList.length">
+              <template #icon>
+                <NIcon aria-hidden="true"><UploadIcon /></NIcon>
+              </template>
+              选择文件
+            </NButton>
+          </NUpload>
+          <div class="upload-tip">支持 doc/docx/ppt/pptx/xls/xlsx/pdf/txt 格式，最多上传1个文件</div>
+        </NFormItem>
+
+        <!-- 标题 -->
+        <NFormItem label="标题" path="title">
+          <NInput
+            v-model:value="formData.title"
+            placeholder="请输入文档标题"
+            :maxlength="199"
+            show-count
+            style="width: 400px"
+          />
+        </NFormItem>
+
+        <!-- 副标题 -->
+        <NFormItem label="副标题" path="subtitle">
+          <NInput
+            v-model:value="formData.subtitle"
+            placeholder="请输入文档副标题（选填）"
+            :maxlength="199"
+            show-count
+            style="width: 400px"
+          />
+        </NFormItem>
+
+        <!-- 简介 -->
+        <NFormItem label="简介" path="briefing">
+          <NInput
+            v-model:value="formData.briefing"
+            type="textarea"
+            placeholder="请输入文档简介"
+            :autosize="{ minRows: 3, maxRows: 6 }"
+            style="width: 500px"
+          />
+        </NFormItem>
+
+        <!-- 封面图片 -->
+        <NFormItem label="封面" path="cover">
+          <NUpload
+            action="/api/admin/FileUploadServer/uploadFile"
+            :headers="uploadHeaders"
+            :data="{ direName: 'task' }"
+            :file-list="coverList"
+            list-type="picture-card"
+            :max="1"
+            accept="image/*"
+            @update:file-list="handleCoverChange"
+            @finish="handleCoverFinish"
+          >
+            <NIcon v-if="coverList.length === 0" aria-hidden="true"><AddIcon /></NIcon>
+          </NUpload>
+          <div class="upload-tip">上传封面图片（选填），支持 JPG/PNG 格式</div>
+        </NFormItem>
+
+        <!-- 栏目 & 类型 & 标签 -->
+        <NFormItem label="栏目" path="lanmu">
+          <NSelect
+            v-model:value="formData.lanmu"
+            :options="columnOptions"
+            placeholder="请选择栏目"
+            clearable
+            style="width: 200px"
+            @update:value="handleColumnChange"
+          />
+        </NFormItem>
+
+        <NFormItem label="类型" path="mold">
+          <NSelect
+            v-model:value="formData.mold"
+            :options="classOptions"
+            placeholder="请先选择栏目"
+            clearable
+            :disabled="!formData.lanmu"
+            style="width: 200px"
+          />
+        </NFormItem>
+
+        <NFormItem label="标签" path="tags">
+          <div class="tags-container">
+            <NTag v-for="tag in formData.tags" :key="tag" closable @close="removeTag(tag)">
+              {{ tag }}
+            </NTag>
+            <NInput
+              v-if="tagInputVisible"
+              ref="tagInputRef"
+              v-model:value="tagInputValue"
+              size="small"
+              style="width: 100px"
+              @blur="confirmTag"
+              @keyup.enter="confirmTag"
+            />
+            <NTag v-else class="add-tag-btn" @click="showTagInput">
+              <template #icon>
+                <NIcon aria-hidden="true"><AddIcon /></NIcon>
+              </template>
+              新标签
+            </NTag>
+          </div>
+        </NFormItem>
+
+        <!-- 提交按钮 -->
+        <NFormItem>
+          <NSpace>
+            <NButton type="primary" :loading="submitting" @click="handleSubmit">立即发布</NButton>
+            <NButton @click="handleReset">重置</NButton>
+          </NSpace>
+        </NFormItem>
+      </NForm>
+    </NCard>
+  </div>
+</template>
 
 <style scoped>
 .library-add {

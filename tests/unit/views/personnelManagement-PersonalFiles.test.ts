@@ -2,8 +2,8 @@
  * 个人文件页面 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PersonalFiles from '@/views/personnelManagement/PersonalFiles.vue';
 
 vi.mock('@/service/api/modules/personnel', () => ({
@@ -41,7 +41,7 @@ describe('PersonalFiles - 数据加载', () => {
     ];
     const { fetchPersonalFiles } = await import('@/service/api/modules/personnel');
     fetchPersonalFiles.mockResolvedValue({ data: mockFiles });
-    
+
     const wrapper = mount(PersonalFiles, {
       global: { stubs: { 'n-card': true, 'n-spin': true, 'n-tabs': true } }
     });

@@ -4,20 +4,30 @@
  * @author chenweihua
  * @description 产品项管理，包含产品分类筛选、搜索、新增/编辑/删除、上下架等功能
  */
-import { ref, reactive, computed, onMounted, h } from 'vue';
-import { NCard, NInput, NInputGroup, NButton, NIcon, NSpace, NTag, NDataTable, NPagination, NSelect, NSwitch, NPopconfirm, useMessage, NGrid, NGi } from 'naive-ui';
-import type { DataTableColumns, PaginationProps, SelectOption } from 'naive-ui';
-
-
+import { computed, h, onMounted, reactive, ref } from 'vue';
 import {
-  fetchGetProductItemList,
-  fetchDeleteProductItem,
-  fetchUpdateProductItemStatus,
-  } from '@/service/api/product';
-import { $t } from '@/locales';
-import ProductItemModal from './components/ProductItemModal.vue';
+  NButton,
+  NCard,
+  NDataTable,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NPagination,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, PaginationProps, SelectOption } from 'naive-ui';
+import { fetchDeleteProductItem, fetchGetProductItemList, fetchUpdateProductItemStatus } from '@/service/api/product';
 import type { ProductItem } from '@/service/api/product';
+import { $t } from '@/locales';
 import type { ProductCategory } from '@/types/api/product';
+import ProductItemModal from './components/ProductItemModal.vue';
 
 defineOptions({
   name: 'ProductItem'
@@ -138,14 +148,11 @@ const columns: DataTableColumns<ProductItem> = [
     fixed: 'right',
     render(row) {
       return h(NSpace, { size: 'small' }, () => [
-        h(
-          NSwitch,
-          {
-            size: 'small',
-            value: row.status === 1,
-            onUpdateValue: () => handleStatusChange(row)
-          }
-        ),
+        h(NSwitch, {
+          size: 'small',
+          value: row.status === 1,
+          onUpdateValue: () => handleStatusChange(row)
+        }),
         h(
           NButton,
           {
@@ -311,12 +318,12 @@ function formatDate(date: string | undefined): string {
 <template>
   <div class="product-item-container">
     <!-- 搜索和操作栏 -->
-    <n-card class="search-card">
-      <n-space vertical :size="16">
-        <n-space align="center" justify="space-between">
-          <n-space align="center">
-            <n-input-group>
-              <n-input
+    <NCard class="search-card">
+      <NSpace vertical :size="16">
+        <NSpace align="center" justify="space-between">
+          <NSpace align="center">
+            <NInputGroup>
+              <NInput
                 v-model:value="searchParams.name"
                 :placeholder="$t('page.product.itemNamePlaceholder')"
                 clearable
@@ -324,15 +331,15 @@ function formatDate(date: string | undefined): string {
                 @keyup.enter="handleSearch"
               >
                 <template #prefix>
-                  <n-icon aria-hidden="true"><search-icon /></n-icon>
+                  <NIcon aria-hidden="true"><SearchIcon /></NIcon>
                 </template>
-              </n-input>
-              <n-button type="primary" @click="handleSearch">
+              </NInput>
+              <NButton type="primary" @click="handleSearch">
                 {{ $t('common.search') }}
-              </n-button>
-            </n-input-group>
+              </NButton>
+            </NInputGroup>
 
-            <n-select
+            <NSelect
               v-model:value="searchParams.categoryId"
               :options="categoryOptions"
               :placeholder="$t('page.product.categoryPlaceholder')"
@@ -341,32 +348,32 @@ function formatDate(date: string | undefined): string {
               :loading="categoryLoading"
             />
 
-            <n-button @click="handleRefresh">
+            <NButton @click="handleRefresh">
               <template #icon>
-                <n-icon aria-hidden="true"><refresh-icon /></n-icon>
+                <NIcon aria-hidden="true"><RefreshIcon /></NIcon>
               </template>
-            </n-button>
-          </n-space>
+            </NButton>
+          </NSpace>
 
-          <n-button type="primary" @click="handleAdd">
+          <NButton type="primary" @click="handleAdd">
             <template #icon>
-              <n-icon aria-hidden="true"><add-icon /></n-icon>
+              <NIcon aria-hidden="true"><AddIcon /></NIcon>
             </template>
             {{ $t('common.add') }}
-          </n-button>
-        </n-space>
+          </NButton>
+        </NSpace>
 
-        <n-space justify="end">
-          <n-button text type="primary" @click="handleReset">
+        <NSpace justify="end">
+          <NButton text type="primary" @click="handleReset">
             {{ $t('common.reset') }}
-          </n-button>
-        </n-space>
-      </n-space>
-    </n-card>
+          </NButton>
+        </NSpace>
+      </NSpace>
+    </NCard>
 
     <!-- 数据表格 -->
-    <n-card class="table-card">
-      <n-data-table
+    <NCard class="table-card">
+      <NDataTable
         :columns="columns"
         :data="tableData"
         :loading="loading"
@@ -379,14 +386,12 @@ function formatDate(date: string | undefined): string {
 
       <!-- 统计信息 -->
       <div class="stats-info">
-        <n-text depth="3">
-          {{ $t('common.total') }}: {{ totalCount }} {{ $t('common.items') }}
-        </n-text>
+        <NText depth="3">{{ $t('common.total') }}: {{ totalCount }} {{ $t('common.items') }}</NText>
       </div>
-    </n-card>
+    </NCard>
 
     <!-- 产品项新建/编辑弹窗 -->
-    <product-item-modal
+    <ProductItemModal
       v-model:visible="modalVisible"
       :operate-type="modalOperateType"
       :row-data="editingData"

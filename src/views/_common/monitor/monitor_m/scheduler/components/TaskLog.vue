@@ -1,20 +1,31 @@
-﻿<script setup lang="ts">
-import { ref, h, computed } from 'vue';
-import { NCard, NButton, NSpace, NTag, NDrawer, NDrawerContent, NDescriptions, NDescriptionsItem, NCode, NScrollbar, useMessage, useDialog } from 'naive-ui';
-import type { DataTableColumns, NTagType } from 'naive-ui';
-
-
+<script setup lang="ts">
+import { computed, h, ref } from 'vue';
 import {
-  fetchTaskExecLogList,
-  fetchDeleteTaskExecLog,
-  fetchCleanTaskExecLog,
-  fetchBatchDeleteTaskExecLog,
-  fetchTaskExecLogDetail,
+  NButton,
+  NCard,
+  NCode,
+  NDescriptions,
+  NDescriptionsItem,
+  NDrawer,
+  NDrawerContent,
+  NScrollbar,
+  NSpace,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, NTagType } from 'naive-ui';
+import {
+  type ExecStatus,
   type TaskExecLog,
   type TaskExecLogQuery,
-  type ExecStatus
+  fetchBatchDeleteTaskExecLog,
+  fetchCleanTaskExecLog,
+  fetchDeleteTaskExecLog,
+  fetchTaskExecLogDetail,
+  fetchTaskExecLogList
 } from '@/service/api/monitor/scheduler';
-import { EXEC_STATUS_OPTIONS, EXEC_STATUS_LIST } from '@/service/api/monitor/types';
+import { EXEC_STATUS_LIST, EXEC_STATUS_OPTIONS } from '@/service/api/monitor/types';
 import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
 import { useDownload } from '@/hooks/business/download';
@@ -22,11 +33,11 @@ import { defaultTransform, useNaivePaginatedTable } from '@/hooks/common/table';
 import { $t } from '@/locales';
 import ButtonIcon from '@/components/custom/button-icon.vue';
 
-defineOptions({ name: 'SchedulerTaskLog' });
-
 const emit = defineEmits<{
   refresh: [];
 }>();
+
+defineOptions({ name: 'SchedulerTaskLog' });
 
 const appStore = useAppStore();
 const message = useMessage();
@@ -41,126 +52,117 @@ const searchParams = ref<TaskExecLogQuery>({
   execStatus: undefined
 });
 
-const {
-  columns,
-  columnChecks,
-  data,
-  getData,
-  getDataByPage,
-  loading,
-  mobilePagination,
-  scrollX,
-  checkedRowKeys
-} = useNaivePaginatedTable({
-  api: () => fetchTaskExecLogList(searchParams.value),
-  transform: response => defaultTransform(response),
-  onPaginationParamsChange: params => {
-    searchParams.value.pageNum = params.page;
-    searchParams.value.pageSize = params.pageSize;
-  },
-  columns: () => [
-    {
-      type: 'selection',
-      align: 'center',
-      width: 48
+const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagination, scrollX, checkedRowKeys } =
+  useNaivePaginatedTable({
+    api: () => fetchTaskExecLogList(searchParams.value),
+    transform: response => defaultTransform(response),
+    onPaginationParamsChange: params => {
+      searchParams.value.pageNum = params.page;
+      searchParams.value.pageSize = params.pageSize;
     },
-    {
-      type: 'index',
-      title: $t('common.index'),
-      align: 'center',
-      width: 64
-    },
-    {
-      title: '任务名称',
-      key: 'taskName',
-      align: 'center',
-      minWidth: 150,
-      ellipsis: { tooltip: true }
-    },
-    {
-      title: '执行状态',
-      key: 'execStatus',
-      align: 'center',
-      width: 100,
-      render: (row: TaskExecLog) => {
-        const config = EXEC_STATUS_OPTIONS[row.execStatus as ExecStatus] || {
-          label: row.execStatus,
-          type: 'default'
-        };
-        return h(NTag, { type: config.type as NTagType, size: 'small' }, () => config.label);
-      }
-    },
-    {
-      title: '执行时间',
-      key: 'execTime',
-      align: 'center',
-      width: 170,
-      ellipsis: { tooltip: true }
-    },
-    {
-      title: '执行耗时',
-      key: 'execDuration',
-      align: 'center',
-      width: 100,
-      render: (row: TaskExecLog) => {
-        const duration = row.execDuration || 0;
-        const color = duration > 5000 ? 'error' : duration > 2000 ? 'warning' : 'success';
-        return h(NTag, { type: color, size: 'small' }, () => `${duration}ms`);
-      }
-    },
-    {
-      title: '错误信息',
-      key: 'errorMsg',
-      align: 'center',
-      minWidth: 150,
-      ellipsis: { tooltip: true },
-      render: (row: TaskExecLog) => {
-        if (row.execStatus === 'FAIL' || row.execStatus === 'TIMEOUT') {
-          return h(
-            'span',
-            { class: 'text-error cursor-pointer' },
-            {
-              default: () => row.errorMsg || '查看详情'
-            }
-          );
+    columns: () => [
+      {
+        type: 'selection',
+        align: 'center',
+        width: 48
+      },
+      {
+        type: 'index',
+        title: $t('common.index'),
+        align: 'center',
+        width: 64
+      },
+      {
+        title: '任务名称',
+        key: 'taskName',
+        align: 'center',
+        minWidth: 150,
+        ellipsis: { tooltip: true }
+      },
+      {
+        title: '执行状态',
+        key: 'execStatus',
+        align: 'center',
+        width: 100,
+        render: (row: TaskExecLog) => {
+          const config = EXEC_STATUS_OPTIONS[row.execStatus as ExecStatus] || {
+            label: row.execStatus,
+            type: 'default'
+          };
+          return h(NTag, { type: config.type as NTagType, size: 'small' }, () => config.label);
         }
-        return h('span', { class: 'text-gray-4' }, () => '-');
-      }
-    },
-    {
-      title: '操作',
-      key: 'operate',
-      align: 'center',
-      width: 100,
-      render: (row: TaskExecLog) => {
-        const btns = [];
-        if (hasAuth('monitor:scheduler:log:view')) {
-          btns.push(
-            h(ButtonIcon, {
-              type: 'primary',
-              text: true,
-              icon: 'material-symbols:visibility-outline',
-              tooltipContent: '查看详情',
-              onClick: () => viewLogDetail(row.logId!)
-            })
-          );
+      },
+      {
+        title: '执行时间',
+        key: 'execTime',
+        align: 'center',
+        width: 170,
+        ellipsis: { tooltip: true }
+      },
+      {
+        title: '执行耗时',
+        key: 'execDuration',
+        align: 'center',
+        width: 100,
+        render: (row: TaskExecLog) => {
+          const duration = row.execDuration || 0;
+          const color = duration > 5000 ? 'error' : duration > 2000 ? 'warning' : 'success';
+          return h(NTag, { type: color, size: 'small' }, () => `${duration}ms`);
         }
-        if (hasAuth('monitor:scheduler:log:delete')) {
-          btns.push(
-            h(ButtonIcon, {
-              type: 'error',
-              text: true,
-              icon: 'material-symbols:delete-outline-rounded',
-              tooltipContent: $t('common.delete'),
-              onClick: () => handleDelete(row.logId!)
-            })
-          );
+      },
+      {
+        title: '错误信息',
+        key: 'errorMsg',
+        align: 'center',
+        minWidth: 150,
+        ellipsis: { tooltip: true },
+        render: (row: TaskExecLog) => {
+          if (row.execStatus === 'FAIL' || row.execStatus === 'TIMEOUT') {
+            return h(
+              'span',
+              { class: 'text-error cursor-pointer' },
+              {
+                default: () => row.errorMsg || '查看详情'
+              }
+            );
+          }
+          return h('span', { class: 'text-gray-4' }, () => '-');
         }
-        return h(NSpace, { align: 'center', size: 'small' }, () => btns);
+      },
+      {
+        title: '操作',
+        key: 'operate',
+        align: 'center',
+        width: 100,
+        render: (row: TaskExecLog) => {
+          const btns = [];
+          if (hasAuth('monitor:scheduler:log:view')) {
+            btns.push(
+              h(ButtonIcon, {
+                type: 'primary',
+                text: true,
+                icon: 'material-symbols:visibility-outline',
+                tooltipContent: '查看详情',
+                onClick: () => viewLogDetail(row.logId!)
+              })
+            );
+          }
+          if (hasAuth('monitor:scheduler:log:delete')) {
+            btns.push(
+              h(ButtonIcon, {
+                type: 'error',
+                text: true,
+                icon: 'material-symbols:delete-outline-rounded',
+                tooltipContent: $t('common.delete'),
+                onClick: () => handleDelete(row.logId!)
+              })
+            );
+          }
+          return h(NSpace, { align: 'center', size: 'small' }, () => btns);
+        }
       }
-    }
-  ]
-});
+    ]
+  });
 
 const detailVisible = ref(false);
 const logDetail = ref<TaskExecLog | null>(null);
@@ -265,11 +267,11 @@ function handleExport() {
         <NFormItem>
           <NSpace>
             <NButton type="primary" @click="handleSearch">
-              <icon class="mr-4px" icon="material-symbols:search" />
+              <Icon class="mr-4px" icon="material-symbols:search" />
               {{ $t('common.search') }}
             </NButton>
             <NButton @click="handleReset">
-              <icon class="mr-4px" icon="material-symbols:refresh" />
+              <Icon class="mr-4px" icon="material-symbols:refresh" />
               {{ $t('common.reset') }}
             </NButton>
           </NSpace>
@@ -299,7 +301,7 @@ function handleExport() {
               size="small"
               @click="handleCleanAll"
             >
-              <icon class="mr-4px" icon="material-symbols:delete-sweep-outline" />
+              <Icon class="mr-4px" icon="material-symbols:delete-sweep-outline" />
               清空日志
             </NButton>
           </template>
@@ -329,16 +331,17 @@ function handleExport() {
               {{ logDetail.taskName }}
             </NDescriptionsItem>
             <NDescriptionsItem label="执行状态">
-              <NTag :type="(EXEC_STATUS_OPTIONS[logDetail.execStatus as ExecStatus]?.type as NTagType) || 'default'" size="small">
+              <NTag
+                :type="(EXEC_STATUS_OPTIONS[logDetail.execStatus as ExecStatus]?.type as NTagType) || 'default'"
+                size="small"
+              >
                 {{ EXEC_STATUS_OPTIONS[logDetail.execStatus as ExecStatus]?.label || logDetail.execStatus }}
               </NTag>
             </NDescriptionsItem>
             <NDescriptionsItem label="执行时间">
               {{ logDetail.execTime }}
             </NDescriptionsItem>
-            <NDescriptionsItem label="执行耗时">
-              {{ logDetail.execDuration }}ms
-            </NDescriptionsItem>
+            <NDescriptionsItem label="执行耗时">{{ logDetail.execDuration }}ms</NDescriptionsItem>
             <NDescriptionsItem label="执行参数" :span="2">
               <NCode v-if="logDetail.execParams" :code="logDetail.execParams" language="json" />
               <span v-else class="text-gray-4">-</span>
@@ -356,11 +359,7 @@ function handleExport() {
               <div class="text-error">{{ logDetail.errorMsg }}</div>
             </NDescriptionsItem>
             <NDescriptionsItem v-if="logDetail.stackTrace" label="堆栈信息" :span="2">
-              <NCode
-                :code="logDetail.stackTrace"
-                language="java"
-                class="max-h-300px overflow-auto text-12px"
-              />
+              <NCode :code="logDetail.stackTrace" language="java" class="max-h-300px overflow-auto text-12px" />
             </NDescriptionsItem>
           </NDescriptions>
         </NScrollbar>

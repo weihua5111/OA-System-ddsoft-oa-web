@@ -4,15 +4,14 @@
  * 路由：/info/my
  * 功能：tabs 切换「我的文章」/「我的收藏」，均支持分页加载与删除（我的文章）
  */
-import { ref, onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NTabPane, NTabs, NButton, NEmpty, NSpin, NTag } from 'naive-ui';
-
-import { fetchInfoMyArticles, deleteInfoArticle } from '@/service/api/info/article';
+import { NButton, NEmpty, NSpin, NTabPane, NTabs, NTag } from 'naive-ui';
+import { deleteInfoArticle, fetchInfoMyArticles } from '@/service/api/info/article';
 import { fetchInfoCollections } from '@/service/api/info/interaction';
-import InfoArticleCard from '@/components/Info/InfoArticleCard.vue';
 import type { InfoArticle } from '@/service/api/info/types';
 import { auditStatusMeta } from '@/utils/info';
+import InfoArticleCard from '@/components/Info/InfoArticleCard.vue';
 
 defineOptions({ name: 'InfoMy' });
 
@@ -113,49 +112,46 @@ onMounted(() => {
 
 <template>
   <div class="my-page">
-    <n-tabs v-model:value="activeTab" type="line" animated @update:value="handleTabChange">
-      <n-tab-pane name="my" tab="我的文章">
-        <n-spin :show="myLoading && myList.length === 0">
-          <n-empty v-if="myList.length === 0 && !myLoading" description="还没有发布文章">
+    <NTabs v-model:value="activeTab" type="line" animated @update:value="handleTabChange">
+      <NTabPane name="my" tab="我的文章">
+        <NSpin :show="myLoading && myList.length === 0">
+          <NEmpty v-if="myList.length === 0 && !myLoading" description="还没有发布文章">
             <template #extra>
-              <n-button type="primary" @click="router.push('/info/article/editor')">去发布</n-button>
+              <NButton type="primary" @click="router.push('/info/article/editor')">去发布</NButton>
             </template>
-          </n-empty>
+          </NEmpty>
           <div v-else class="article-list">
             <div v-for="item in myList" :key="item.id" class="article-item">
               <InfoArticleCard :article="item" />
               <div class="item-actions">
-                <n-tag
-                  size="small"
-                  :type="auditStatusMeta(item.auditStatus).type"
-                >
+                <NTag size="small" :type="auditStatusMeta(item.auditStatus).type">
                   {{ auditStatusMeta(item.auditStatus).text }}
-                </n-tag>
-                <n-button size="tiny" @click="goEdit(item.id)">编辑</n-button>
-                <n-button size="tiny" type="error" secondary @click="handleDelete(item.id)">删除</n-button>
+                </NTag>
+                <NButton size="tiny" @click="goEdit(item.id)">编辑</NButton>
+                <NButton size="tiny" type="error" secondary @click="handleDelete(item.id)">删除</NButton>
               </div>
             </div>
             <div v-if="myList.length < myTotal" class="load-more">
-              <n-button :loading="myLoading" @click="handleLoadMore">加载更多</n-button>
+              <NButton :loading="myLoading" @click="handleLoadMore">加载更多</NButton>
             </div>
           </div>
-        </n-spin>
-      </n-tab-pane>
+        </NSpin>
+      </NTabPane>
 
-      <n-tab-pane name="collect" tab="我的收藏">
-        <n-spin :show="collectLoading && collectList.length === 0">
-          <n-empty v-if="collectList.length === 0 && !collectLoading" description="还没有收藏文章" />
+      <NTabPane name="collect" tab="我的收藏">
+        <NSpin :show="collectLoading && collectList.length === 0">
+          <NEmpty v-if="collectList.length === 0 && !collectLoading" description="还没有收藏文章" />
           <div v-else class="article-list">
             <div v-for="item in collectList" :key="item.id" class="article-item">
               <InfoArticleCard :article="item" />
             </div>
             <div v-if="collectList.length < collectTotal" class="load-more">
-              <n-button :loading="collectLoading" @click="handleLoadMore">加载更多</n-button>
+              <NButton :loading="collectLoading" @click="handleLoadMore">加载更多</NButton>
             </div>
           </div>
-        </n-spin>
-      </n-tab-pane>
-    </n-tabs>
+        </NSpin>
+      </NTabPane>
+    </NTabs>
   </div>
 </template>
 

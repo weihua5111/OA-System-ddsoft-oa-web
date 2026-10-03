@@ -2,11 +2,7 @@
  * dragCreate 单测。20260924-chenweihua
  */
 import { describe, expect, it } from 'vitest';
-import {
-  canDragCreateTool,
-  isDragCreateGesture,
-  planDragCreateRect
-} from './dragCreate';
+import { canDragCreateTool, isDragCreateGesture, planDragCreateRect } from './dragCreate';
 
 describe('dragCreate', () => {
   it('canDragCreateTool：shape/frame 可拖，text/select 否', () => {

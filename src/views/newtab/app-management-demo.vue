@@ -125,98 +125,98 @@ async function handleDragEnd() {
 <template>
   <div class="app-management-demo">
     <!-- 快捷应用 -->
-    <n-card title="快捷应用" class="mb-4">
-      <n-spin :show="quickAppsLoading">
+    <NCard title="快捷应用" class="mb-4">
+      <NSpin :show="quickAppsLoading">
         <div v-if="hasQuickApps" class="app-grid">
           <div
             v-for="app in quickApps"
             :key="app.id"
             class="app-item"
+            role="button"
+            tabindex="0"
             @click="openApp(app.appId)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="app-icon">
-              <n-badge :value="getBadgeCount(app.appId)" :show="getBadgeCount(app.appId) > 0">
+              <NBadge :value="getBadgeCount(app.appId)" :show="getBadgeCount(app.appId) > 0">
                 <div class="icon-wrapper">
                   {{ app.appIcon || '📱' }}
                 </div>
-              </n-badge>
+              </NBadge>
             </div>
             <div class="app-name">{{ app.appName }}</div>
             <div class="app-actions">
-              <n-button size="tiny" @click.stop="handleRemoveQuickApp(app.id!)">
-                移除
-              </n-button>
+              <NButton size="tiny" @click.stop="handleRemoveQuickApp(app.id!)">移除</NButton>
             </div>
           </div>
         </div>
-        <n-empty v-else description="暂无快捷应用" />
-      </n-spin>
-    </n-card>
+        <NEmpty v-else description="暂无快捷应用" />
+      </NSpin>
+    </NCard>
 
     <!-- 最近使用 -->
-    <n-card title="最近使用" class="mb-4">
+    <NCard title="最近使用" class="mb-4">
       <template #header-extra>
-        <n-button size="small" @click="handleClearRecent">
-          清空
-        </n-button>
+        <NButton size="small" @click="handleClearRecent">清空</NButton>
       </template>
-      <n-spin :show="recentAppsLoading">
+      <NSpin :show="recentAppsLoading">
         <div v-if="hasRecentApps" class="app-list">
           <div
             v-for="app in recentApps"
             :key="app.id"
             class="app-list-item"
+            role="button"
+            tabindex="0"
             @click="openApp(app.appId)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="app-icon-small">{{ app.appIcon || '📱' }}</div>
             <div class="app-info">
               <div class="app-name">{{ app.appName }}</div>
-              <div class="app-meta">
-                使用 {{ app.useCount }} 次 · {{ app.lastUseTime }}
-              </div>
+              <div class="app-meta">使用 {{ app.useCount }} 次 · {{ app.lastUseTime }}</div>
             </div>
             <div class="app-actions">
-              <n-button size="tiny" @click.stop="handleAddQuickApp(app.appId)">
-                添加到快捷应用
-              </n-button>
+              <NButton size="tiny" @click.stop="handleAddQuickApp(app.appId)">添加到快捷应用</NButton>
             </div>
           </div>
         </div>
-        <n-empty v-else description="暂无最近使用" />
-      </n-spin>
-    </n-card>
+        <NEmpty v-else description="暂无最近使用" />
+      </NSpin>
+    </NCard>
 
     <!-- 我的应用 -->
-    <n-card title="我的应用" class="mb-4">
-      <n-spin :show="myAppsLoading">
+    <NCard title="我的应用" class="mb-4">
+      <NSpin :show="myAppsLoading">
         <div v-if="hasMyApps" class="app-grid">
           <div
             v-for="app in myApps"
             :key="app.id"
             class="app-item"
+            role="button"
+            tabindex="0"
             @click="openApp(app.appId)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="app-icon">
-              <n-badge :value="getBadgeCount(app.appId)" :show="getBadgeCount(app.appId) > 0">
+              <NBadge :value="getBadgeCount(app.appId)" :show="getBadgeCount(app.appId) > 0">
                 <div class="icon-wrapper">
                   {{ app.appIcon || '📱' }}
                 </div>
-              </n-badge>
+              </NBadge>
             </div>
             <div class="app-name">{{ app.appName }}</div>
             <div class="app-actions">
-              <n-button size="tiny" @click.stop="handleSetTop(app.appId)">
-                置顶
-              </n-button>
-              <n-button size="tiny" @click.stop="handleUncollect(app.appId)">
-                取消收藏
-              </n-button>
+              <NButton size="tiny" @click.stop="handleSetTop(app.appId)">置顶</NButton>
+              <NButton size="tiny" @click.stop="handleUncollect(app.appId)">取消收藏</NButton>
             </div>
           </div>
         </div>
-        <n-empty v-else description="暂无收藏应用" />
-      </n-spin>
-    </n-card>
+        <NEmpty v-else description="暂无收藏应用" />
+      </NSpin>
+    </NCard>
   </div>
 </template>
 
@@ -238,7 +238,13 @@ async function handleDragEnd() {
   padding: 12px;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 
   &:hover {
     background-color: var(--n-color-hover);
@@ -283,7 +289,13 @@ async function handleDragEnd() {
   padding: 12px;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 
   &:hover {
     background-color: var(--n-color-hover);

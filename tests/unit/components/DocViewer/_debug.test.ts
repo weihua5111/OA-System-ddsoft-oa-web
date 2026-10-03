@@ -1,7 +1,8 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper, flushPromises } from '@vue/test-utils';
-import ExcelViewer from '@/components/DocViewer/ExcelViewer.vue';
 import { nextTick } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import ExcelViewer from '@/components/DocViewer/ExcelViewer.vue';
 
 vi.mock('naive-ui', () => ({
   NButton: {
@@ -12,7 +13,8 @@ vi.mock('naive-ui', () => ({
   NSpin: {
     name: 'NSpin',
     props: ['show', 'description'],
-    template: '<div class="n-spin" :class="{ loading: show }"><slot v-if="!show" /><span v-if="show && description">{{ description }}</span></div>'
+    template:
+      '<div class="n-spin" :class="{ loading: show }"><slot v-if="!show" /><span v-if="show && description">{{ description }}</span></div>'
   },
   NEmpty: {
     name: 'NEmpty',
@@ -44,7 +46,10 @@ vi.mock('naive-ui', () => ({
 
 vi.mock('xlsx', () => ({
   utils: {
-    sheet_to_json: vi.fn(() => [['Header1', 'Header2'], ['Data1', 'Data2']])
+    sheet_to_json: vi.fn(() => [
+      ['Header1', 'Header2'],
+      ['Data1', 'Data2']
+    ])
   },
   read: vi.fn(() => ({
     SheetNames: ['Sheet1', 'Sheet2'],

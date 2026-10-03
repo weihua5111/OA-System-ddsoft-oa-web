@@ -2,21 +2,79 @@
  * CMS文章管理测试
  * @description CMS文章管理首页测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { defineComponent, h } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => {
-  const NCard = defineComponent({ name: 'NCard', props: ['title', 'bordered'], setup(p, { slots }) { return () => h('div', { class: 'n-card' }); } });
-  const NDataTable = defineComponent({ name: 'NDataTable', props: ['columns', 'data', 'pagination', 'row-key'], setup() { return () => h('table', { class: 'n-data-table' }); } });
-  const NButton = defineComponent({ name: 'NButton', props: ['type', 'size'], setup(p, { slots }) { return () => h('button', { class: 'n-button' }, slots.default?.()); } });
-  const NInput = defineComponent({ name: 'NInput', props: ['value', 'placeholder'], setup() { return () => h('input', { class: 'n-input' }); } });
-  const NSpace = defineComponent({ name: 'NSpace', setup(p, { slots }) { return () => h('div', { class: 'n-space' }); } });
-  const NTag = defineComponent({ name: 'NTag', props: ['type'], setup(p) { return () => h('span', { class: 'n-tag' }); } });
-  const NImage = defineComponent({ name: 'NImage', props: ['width', 'height', 'src'], setup() { return () => h('img', { class: 'n-image' }); } });
-  const NPopconfirm = defineComponent({ name: 'NPopconfirm', setup(p, { slots }) { return () => h('div', { class: 'n-popconfirm' }); } });
-  const NModal = defineComponent({ name: 'NModal', props: ['show', 'title'], setup(p, { slots }) { return () => h('div', { class: 'n-modal' }); } });
-  const NSelect = defineComponent({ name: 'NSelect', props: ['options', 'value'], setup() { return () => h('select', { class: 'n-select' }); } });
+  const NCard = defineComponent({
+    name: 'NCard',
+    props: ['title', 'bordered'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-card' });
+    }
+  });
+  const NDataTable = defineComponent({
+    name: 'NDataTable',
+    props: ['columns', 'data', 'pagination', 'row-key'],
+    setup() {
+      return () => h('table', { class: 'n-data-table' });
+    }
+  });
+  const NButton = defineComponent({
+    name: 'NButton',
+    props: ['type', 'size'],
+    setup(p, { slots }) {
+      return () => h('button', { class: 'n-button' }, slots.default?.());
+    }
+  });
+  const NInput = defineComponent({
+    name: 'NInput',
+    props: ['value', 'placeholder'],
+    setup() {
+      return () => h('input', { class: 'n-input' });
+    }
+  });
+  const NSpace = defineComponent({
+    name: 'NSpace',
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-space' });
+    }
+  });
+  const NTag = defineComponent({
+    name: 'NTag',
+    props: ['type'],
+    setup(p) {
+      return () => h('span', { class: 'n-tag' });
+    }
+  });
+  const NImage = defineComponent({
+    name: 'NImage',
+    props: ['width', 'height', 'src'],
+    setup() {
+      return () => h('img', { class: 'n-image' });
+    }
+  });
+  const NPopconfirm = defineComponent({
+    name: 'NPopconfirm',
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-popconfirm' });
+    }
+  });
+  const NModal = defineComponent({
+    name: 'NModal',
+    props: ['show', 'title'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-modal' });
+    }
+  });
+  const NSelect = defineComponent({
+    name: 'NSelect',
+    props: ['options', 'value'],
+    setup() {
+      return () => h('select', { class: 'n-select' });
+    }
+  });
   const useMessage = () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() });
   return { NCard, NDataTable, NButton, NInput, NSpace, NTag, NImage, NPopconfirm, NModal, NSelect, useMessage };
 });
@@ -25,7 +83,7 @@ vi.mock('@vicons/ionicons5', () => ({
   AddOutline: defineComponent({ name: 'AddOutline', setup: () => () => h('span') }),
   CreateOutline: defineComponent({ name: 'CreateOutline', setup: () => () => h('span') }),
   TrashOutline: defineComponent({ name: 'TrashOutline', setup: () => () => h('span') }),
-  EyeOutline: defineComponent({ name: 'EyeOutline', setup: () => () => h('span') }),
+  EyeOutline: defineComponent({ name: 'EyeOutline', setup: () => () => h('span') })
 }));
 
 vi.mock('@/service/api/cms', () => ({
@@ -33,7 +91,7 @@ vi.mock('@/service/api/cms', () => ({
   createArticle: vi.fn().mockResolvedValue({ code: 200 }),
   updateArticle: vi.fn().mockResolvedValue({ code: 200 }),
   deleteArticle: vi.fn().mockResolvedValue({ code: 200 }),
-  getCategoryList: vi.fn().mockResolvedValue({ data: [] }),
+  getCategoryList: vi.fn().mockResolvedValue({ data: [] })
 }));
 
 vi.mock('@/hooks/business/auth', () => ({ useAuth: () => ({ hasAuth: () => true }) }));
@@ -93,7 +151,7 @@ describe('CMS文章管理测试', () => {
       const map: Record<number, { type: string; label: string }> = {
         0: { type: 'default', label: '草稿' },
         1: { type: 'success', label: '已发布' },
-        2: { type: 'warning', label: '待审核' },
+        2: { type: 'warning', label: '待审核' }
       };
       return map[status] || map[0];
     };
@@ -105,7 +163,7 @@ describe('CMS文章管理测试', () => {
     const articles = [
       { id: 1, title: '文章A', sort: 3 },
       { id: 2, title: '文章B', sort: 1 },
-      { id: 3, title: '文章C', sort: 2 },
+      { id: 3, title: '文章C', sort: 2 }
     ];
     const sorted = [...articles].sort((a, b) => a.sort - b.sort);
     expect(sorted[0].title).toBe('文章B');

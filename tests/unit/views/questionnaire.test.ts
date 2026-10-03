@@ -2,8 +2,8 @@
  * 问卷管理页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/questionnaire', () => ({
   fetchQuestionnaireList: vi.fn(),
@@ -14,9 +14,7 @@ vi.mock('@/service/api/questionnaire', () => ({
   fetchAnswerList: vi.fn()
 }));
 
-const routes = [
-  { path: '/questionnaire', name: 'questionnaire', component: { template: '<div>Questionnaire</div>' } }
-];
+const routes = [{ path: '/questionnaire', name: 'questionnaire', component: { template: '<div>Questionnaire</div>' } }];
 
 const mockQuestionnaireList = {
   list: [
@@ -86,8 +84,8 @@ describe('问卷管理 - 状态测试', () => {
       closed: { text: '已结束', type: 'info' }
     };
 
-    expect(statusMap['draft'].text).toBe('草稿');
-    expect(statusMap['published'].type).toBe('success');
+    expect(statusMap.draft.text).toBe('草稿');
+    expect(statusMap.published.type).toBe('success');
   });
 
   it('应正确统计各状态数量', () => {
@@ -96,9 +94,9 @@ describe('问卷管理 - 状态测试', () => {
       statusCount[q.status] = (statusCount[q.status] || 0) + 1;
     });
 
-    expect(statusCount['draft']).toBe(1);
-    expect(statusCount['published']).toBe(1);
-    expect(statusCount['closed']).toBe(1);
+    expect(statusCount.draft).toBe(1);
+    expect(statusCount.published).toBe(1);
+    expect(statusCount.closed).toBe(1);
   });
 });
 
@@ -230,9 +228,7 @@ describe('问卷管理 - 回答统计测试', () => {
 describe('问卷管理 - 搜索功能测试', () => {
   it('应正确按标题搜索', () => {
     const searchTitle = '调查';
-    const filtered = mockQuestionnaireList.list.filter(q =>
-      q.title.includes(searchTitle)
-    );
+    const filtered = mockQuestionnaireList.list.filter(q => q.title.includes(searchTitle));
 
     expect(filtered).toHaveLength(1);
     expect(filtered[0].title).toBe('员工满意度调查');
@@ -245,9 +241,7 @@ describe('问卷管理 - 搜索功能测试', () => {
 
   it('应处理无匹配结果', () => {
     const searchTitle = '不存在的问卷';
-    const filtered = mockQuestionnaireList.list.filter(q =>
-      q.title.includes(searchTitle)
-    );
+    const filtered = mockQuestionnaireList.list.filter(q => q.title.includes(searchTitle));
 
     expect(filtered).toHaveLength(0);
   });

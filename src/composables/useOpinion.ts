@@ -1,14 +1,9 @@
-﻿/**
+/**
  * 审批意见相关 API 封装
  * 提供审批意见操作的组合式函数
  */
-import { ref, computed } from 'vue';
-import {
-  fetchOpinionList,
-  fetchAddOpinion,
-  fetchUpdateOpinion,
-  fetchDeleteOpinion
-} from '@/service/api/workflow';
+import { computed, ref } from 'vue';
+import { fetchAddOpinion, fetchDeleteOpinion, fetchOpinionList, fetchUpdateOpinion } from '@/service/api/workflow';
 import type { FlowOpinion, FlowOpinionQuery } from '@/service/api/workflow/types';
 
 /** 审批意见相关状态 */

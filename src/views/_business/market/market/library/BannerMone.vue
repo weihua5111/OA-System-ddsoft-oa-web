@@ -1,150 +1,12 @@
-<template>
-  <div class="banner-mone">
-    <!-- Banner轮播 + 用户信息侧边栏（对应旧 bannerMone.vue） -->
-    <div class="banner-container">
-      <!-- 左侧 Banner 轮播 -->
-      <div class="banner-left">
-        <!-- 顶部Banner图片组 -->
-        <div class="top-banners">
-          <div
-            class="top-banner-item"
-            v-for="item in topBanners"
-            :key="item.id"
-            @click="goToDetail(item.id)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <img :src="buildImgUrl(item.cover)" :alt="item.title" />
-          </div>
-        </div>
-
-        <!-- 轮播图区域 -->
-        <div class="carousel-area">
-          <div class="carousel-title">
-            <span class="carousel-icon">⏰</span>
-            <span class="carousel-label">{{ carouselTitle || '品牌内容' }}</span>
-          </div>
-          <div class="carousel-wrapper">
-            <div class="carousel-nav left" @click="handlePrev" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <n-icon size="16" aria-hidden="true"><ChevronBackIcon /></n-icon>
-            </div>
-            <div class="carousel-track">
-              <div
-                class="carousel-slide"
-                v-for="(group, gi) in bannerGroups"
-                :key="gi"
-                v-show="activeSlide === gi"
-              >
-                <div
-                  class="slide-item"
-                  v-for="(item, ii) in group"
-                  :key="item.id"
-                  :class="{ 'slide-item-small': ii === 2 }"
-                  @click="goToDetail(item.id)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                  <div class="slide-img">
-                    <img
-                      v-if="item.cover || item.thumbnailPath"
-                      :src="buildImgUrl(item.cover || item.thumbnailPath)"
-                      :alt="item.title"
-                    />
-                    <span class="slide-label" v-if="item.label">{{ item.label }}</span>
-                  </div>
-                  <div class="slide-text" v-if="ii !== 2">
-                    {{ item.title || item.fileName }}
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="carousel-nav right" @click="handleNext" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <n-icon size="16" aria-hidden="true"><ChevronForwardIcon /></n-icon>
-            </div>
-          </div>
-          <!-- 指示器 -->
-          <div class="carousel-dots">
-            <span
-              v-for="(_, i) in bannerGroups"
-              :key="i"
-              :class="['dot', { active: activeSlide === i }]"
-              @click="activeSlide = i"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></span>
-          </div>
-        </div>
-      </div>
-
-      <!-- 右侧用户信息卡片 -->
-      <div class="banner-right">
-        <!-- 用户头像信息 -->
-        <div class="user-card">
-          <div class="user-avatar">
-            <img
-              v-if="userInfo.user?.photo"
-              :src="buildImgUrl(userInfo.user.photo)"
-              alt="avatar"
-            />
-            <div class="avatar-placeholder" v-else>
-              <n-icon size="24" aria-hidden="true"><PersonIcon /></n-icon>
-            </div>
-          </div>
-          <div class="user-detail">
-            <div class="user-name">{{ userInfo.user?.name || '未登录' }}</div>
-            <div class="user-company">
-              {{ userInfo.user?.company?.name || '' }}
-              <span v-if="userInfo.user?.postName"> - {{ userInfo.user.postName }}</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- 用户统计 -->
-        <div class="user-stats">
-          <div class="stat-item">
-            <div class="stat-value">{{ userInfo.fansCount || 0 }}</div>
-            <div class="stat-label">粉丝</div>
-          </div>
-          <div class="stat-item">
-            <div class="stat-value">{{ userInfo.followCount || 0 }}</div>
-            <div class="stat-label">我关注</div>
-          </div>
-          <div class="stat-item">
-            <div class="stat-value">{{ userInfo.browseCount || 0 }}</div>
-            <div class="stat-label">浏览记录</div>
-          </div>
-        </div>
-
-        <!-- 操作按钮 -->
-        <div class="user-actions">
-          <div class="action-btn" @click="$emit('upload')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <span class="action-icon">⬆</span>
-            <span>我上传</span>
-          </div>
-          <div class="action-btn">
-            <span class="action-icon">⭐</span>
-            <span>我收藏</span>
-          </div>
-          <div class="action-btn">
-            <span class="action-icon">⬇</span>
-            <span>我下载</span>
-          </div>
-        </div>
-
-        <!-- 广告占位 -->
-        <div class="ad-banner">
-          <n-icon size="32" color="#999" aria-hidden="true"><MegaphoneIcon /></n-icon>
-          <span>广告位</span>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NIcon } from 'naive-ui';
-
 import {
-  fetchLibraryFileList,
-  fetchLibraryUserInfo,
   type LibraryFileItem,
-  type LibraryUserInfo
+  type LibraryUserInfo,
+  fetchLibraryFileList,
+  fetchLibraryUserInfo
 } from '@/service/api/market';
 
 const emit = defineEmits(['upload']);
@@ -152,7 +14,9 @@ const emit = defineEmits(['upload']);
 const router = useRouter();
 const carouselTitle = ref('品牌内容');
 const userInfo = ref<LibraryUserInfo>({
-  fansCount: 0, followCount: 0, browseCount: 0,
+  fansCount: 0,
+  followCount: 0,
+  browseCount: 0,
   user: { name: '', photo: '' }
 });
 const bannerFiles = ref<LibraryFileItem[]>([]);
@@ -222,6 +86,168 @@ onUnmounted(() => {
   }
 });
 </script>
+
+<template>
+  <div class="banner-mone">
+    <!-- Banner轮播 + 用户信息侧边栏（对应旧 bannerMone.vue） -->
+    <div class="banner-container">
+      <!-- 左侧 Banner 轮播 -->
+      <div class="banner-left">
+        <!-- 顶部Banner图片组 -->
+        <div class="top-banners">
+          <div
+            v-for="item in topBanners"
+            :key="item.id"
+            class="top-banner-item"
+            role="button"
+            tabindex="0"
+            @click="goToDetail(item.id)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <img :src="buildImgUrl(item.cover)" :alt="item.title" />
+          </div>
+        </div>
+
+        <!-- 轮播图区域 -->
+        <div class="carousel-area">
+          <div class="carousel-title">
+            <span class="carousel-icon">⏰</span>
+            <span class="carousel-label">{{ carouselTitle || '品牌内容' }}</span>
+          </div>
+          <div class="carousel-wrapper">
+            <div
+              class="carousel-nav left"
+              role="button"
+              tabindex="0"
+              @click="handlePrev"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <NIcon size="16" aria-hidden="true"><ChevronBackIcon /></NIcon>
+            </div>
+            <div class="carousel-track">
+              <div v-for="(group, gi) in bannerGroups" v-show="activeSlide === gi" :key="gi" class="carousel-slide">
+                <div
+                  v-for="(item, ii) in group"
+                  :key="item.id"
+                  class="slide-item"
+                  :class="{ 'slide-item-small': ii === 2 }"
+                  role="button"
+                  tabindex="0"
+                  @click="goToDetail(item.id)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  <div class="slide-img">
+                    <img
+                      v-if="item.cover || item.thumbnailPath"
+                      :src="buildImgUrl(item.cover || item.thumbnailPath)"
+                      :alt="item.title"
+                    />
+                    <span v-if="item.label" class="slide-label">{{ item.label }}</span>
+                  </div>
+                  <div v-if="ii !== 2" class="slide-text">
+                    {{ item.title || item.fileName }}
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div
+              class="carousel-nav right"
+              role="button"
+              tabindex="0"
+              @click="handleNext"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <NIcon size="16" aria-hidden="true"><ChevronForwardIcon /></NIcon>
+            </div>
+          </div>
+          <!-- 指示器 -->
+          <div class="carousel-dots">
+            <span
+              v-for="(_, i) in bannerGroups"
+              :key="i"
+              class="dot"
+              :class="[{ active: activeSlide === i }]"
+              role="button"
+              tabindex="0"
+              @click="activeSlide = i"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            ></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧用户信息卡片 -->
+      <div class="banner-right">
+        <!-- 用户头像信息 -->
+        <div class="user-card">
+          <div class="user-avatar">
+            <img v-if="userInfo.user?.photo" :src="buildImgUrl(userInfo.user.photo)" alt="avatar" />
+            <div v-else class="avatar-placeholder">
+              <NIcon size="24" aria-hidden="true"><PersonIcon /></NIcon>
+            </div>
+          </div>
+          <div class="user-detail">
+            <div class="user-name">{{ userInfo.user?.name || '未登录' }}</div>
+            <div class="user-company">
+              {{ userInfo.user?.company?.name || '' }}
+              <span v-if="userInfo.user?.postName">- {{ userInfo.user.postName }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 用户统计 -->
+        <div class="user-stats">
+          <div class="stat-item">
+            <div class="stat-value">{{ userInfo.fansCount || 0 }}</div>
+            <div class="stat-label">粉丝</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value">{{ userInfo.followCount || 0 }}</div>
+            <div class="stat-label">我关注</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value">{{ userInfo.browseCount || 0 }}</div>
+            <div class="stat-label">浏览记录</div>
+          </div>
+        </div>
+
+        <!-- 操作按钮 -->
+        <div class="user-actions">
+          <div
+            class="action-btn"
+            role="button"
+            tabindex="0"
+            @click="$emit('upload')"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <span class="action-icon">⬆</span>
+            <span>我上传</span>
+          </div>
+          <div class="action-btn">
+            <span class="action-icon">⭐</span>
+            <span>我收藏</span>
+          </div>
+          <div class="action-btn">
+            <span class="action-icon">⬇</span>
+            <span>我下载</span>
+          </div>
+        </div>
+
+        <!-- 广告占位 -->
+        <div class="ad-banner">
+          <NIcon size="32" color="#999" aria-hidden="true"><MegaphoneIcon /></NIcon>
+          <span>广告位</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .banner-mone {
@@ -332,7 +358,7 @@ onUnmounted(() => {
   position: absolute;
   left: 0;
   bottom: 0;
-  background: rgba(0,0,0,0.5);
+  background: rgba(0, 0, 0, 0.5);
   color: #fff;
   font-size: 12px;
   padding: 3px 8px;
@@ -369,8 +395,12 @@ onUnmounted(() => {
   color: #fff;
 }
 
-.carousel-nav.left { left: 0; }
-.carousel-nav.right { right: 0; }
+.carousel-nav.left {
+  left: 0;
+}
+.carousel-nav.right {
+  right: 0;
+}
 
 .carousel-dots {
   display: flex;
@@ -385,7 +415,13 @@ onUnmounted(() => {
   border-radius: 50%;
   background: #ddd;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .dot.active {

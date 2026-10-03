@@ -9,18 +9,7 @@
 
 // 图标 key 的合法取值，与 FileIcons.vue 内部的分支一一对应
 export type FileIconType =
-  | 'folder'
-  | 'folder-open'
-  | 'image'
-  | 'video'
-  | 'audio'
-  | 'pdf'
-  | 'word'
-  | 'excel'
-  | 'ppt'
-  | 'text'
-  | 'zip'
-  | 'file';
+  'folder' | 'folder-open' | 'image' | 'video' | 'audio' | 'pdf' | 'word' | 'excel' | 'ppt' | 'text' | 'zip' | 'file';
 
 const KNOWN: FileIconType[] = [
   'folder',
@@ -42,5 +31,5 @@ const KNOWN: FileIconType[] = [
 export function normalizeFileIcon(rawType: string): FileIconType {
   const t = (rawType || '').toLowerCase();
   if (t === 'dir') return 'folder';
-  return (KNOWN.includes(t as FileIconType) ? (t as FileIconType) : 'file');
+  return KNOWN.includes(t as FileIconType) ? (t as FileIconType) : 'file';
 }

@@ -9,21 +9,67 @@
  * 4. 证据材料 - 证据上传、证据清单管理
  * 5. 进度更新 - 案件各阶段进展记录
  */
-import { h, ref, computed, reactive } from 'vue';
+import { computed, h, reactive, ref } from 'vue';
+import {
+  NAlert,
+  NBadge,
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDescriptions,
+  NDescriptionsItem,
+  NDivider,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NProgress,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  NText,
+  NTimeline,
+  NTimelineItem,
+  NUpload,
+  NUploadDragger,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, FormItemRule, SelectOption, UploadFileInfo } from 'naive-ui';
+import { AddOutline, CloudUploadOutline, DocumentTextOutline } from '@vicons/ionicons5';
+
+const props = withDefaults(defineProps<Props>(), {
+  contractId: '',
+  disputeList: () => [],
+  editable: false,
+  userOptions: () => [],
+  counterpartyOptions: () => []
+});
+
+const emit = defineEmits<{
+  (e: 'create-dispute', data: DisputeFormData): void;
+  (e: 'update-dispute', data: DisputeRecord): void;
+  (e: 'delete-dispute', id: string): void;
+  (e: 'create-evidence', data: EvidenceFormData & { disputeId: string }): void;
+  (e: 'delete-evidence', id: string): void;
+  (e: 'create-progress', data: ProgressFormData & { disputeId: string }): void;
+}>();
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import { NCard, NGrid, NGi, NButton, NIcon, NSpace, NTag, NTabs, NTabPane, NDataTable, NEmpty, NDrawer, NDrawerContent, NForm, NFormItem, NInput, NInputNumber, NSelect, NDatePicker, NSwitch, NModal, NPopconfirm, useMessage, NTimeline, NTimelineItem, NDescriptions, NDescriptionsItem, NDivider, NAlert, NUpload, NUploadDragger, NText, NProgress, NBadge } from 'naive-ui';
-import type { DataTableColumns, SelectOption, FormItemRule, UploadFileInfo } from 'naive-ui';
-
-
-import {
-  AddOutline,
-  CloudUploadOutline,
-  DocumentTextOutline
-} from '@vicons/ionicons5';;;
 
 // ==================== 类型定义 ====================
 
@@ -151,7 +197,10 @@ const DISPUTE_TYPE_MAP: Record<DisputeType, { label: string; color: string }> = 
 };
 
 /** 案件状态映射 */
-const CASE_STATUS_MAP: Record<CaseStatus, { label: string; color: string; type: 'default' | 'warning' | 'info' | 'success' }> = {
+const CASE_STATUS_MAP: Record<
+  CaseStatus,
+  { label: string; color: string; type: 'default' | 'warning' | 'info' | 'success' }
+> = {
   negotiating: { label: 'Negotiating', color: '#e6a23c', type: 'warning' },
   litigating: { label: 'Litigating', color: '#0088fe', type: 'info' },
   arbitrating: { label: 'Arbitrating', color: '#909399', type: 'default' },
@@ -196,23 +245,6 @@ interface Props {
   /** 对方当事人选项 */
   counterpartyOptions?: Array<{ label: string; value: number; name?: string }>;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  contractId: '',
-  disputeList: () => [],
-  editable: false,
-  userOptions: () => [],
-  counterpartyOptions: () => []
-});
-
-const emit = defineEmits<{
-  (e: 'create-dispute', data: DisputeFormData): void;
-  (e: 'update-dispute', data: DisputeRecord): void;
-  (e: 'delete-dispute', id: string): void;
-  (e: 'create-evidence', data: EvidenceFormData & { disputeId: string }): void;
-  (e: 'delete-evidence', id: string): void;
-  (e: 'create-progress', data: ProgressFormData & { disputeId: string }): void;
-}>();
 
 // ==================== 响应式数据 ====================
 
@@ -349,11 +381,15 @@ const disputeColumns = computed<DataTableColumns<DisputeRecord>>(() => [
     width: 150,
     render(row) {
       const typeInfo = DISPUTE_TYPE_MAP[row.disputeType];
-      return h(NTag, {
-        size: 'small',
-        bordered: false,
-        style: { backgroundColor: typeInfo?.color || '#909399', color: '#fff' }
-      }, { default: () => typeInfo?.label || row.disputeTypeName });
+      return h(
+        NTag,
+        {
+          size: 'small',
+          bordered: false,
+          style: { backgroundColor: typeInfo?.color || '#909399', color: '#fff' }
+        },
+        { default: () => typeInfo?.label || row.disputeTypeName }
+      );
     }
   },
   {
@@ -367,7 +403,9 @@ const disputeColumns = computed<DataTableColumns<DisputeRecord>>(() => [
     key: 'disputeAmount',
     width: 120,
     render(row) {
-      return h('span', { style: { color: '#f56c6c', fontWeight: 500 } },
+      return h(
+        'span',
+        { style: { color: '#f56c6c', fontWeight: 500 } },
         row.disputeAmount ? `¥${row.disputeAmount.toLocaleString(getLocale())}` : '-'
       );
     }
@@ -437,37 +475,58 @@ const disputeColumns = computed<DataTableColumns<DisputeRecord>>(() => [
     fixed: 'right',
     render(row) {
       const actions: unknown[] = [
-        h(NButton, {
-          size: 'small',
-          type: 'info',
-          text: true,
-          onClick: () => handleViewDetail(row)
-        }, { default: () => 'View' }),
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          text: true,
-          disabled: !props.editable,
-          onClick: () => handleUpdateProgress(row)
-        }, { default: () => 'Progress' }),
-        h(NButton, {
-          size: 'small',
-          type: 'default',
-          text: true,
-          disabled: !props.editable,
-          onClick: () => handleAddEvidence(row)
-        }, { default: () => 'Evidence' }),
-        h(NPopconfirm, {
-          onPositiveClick: () => handleDeleteDispute(row)
-        }, {
-          trigger: () => h(NButton, {
+        h(
+          NButton,
+          {
             size: 'small',
-            type: 'error',
+            type: 'info',
             text: true,
-            disabled: !props.editable
-          }, { default: () => 'Delete' }),
-          default: () => 'Confirm delete this dispute case?'
-        })
+            onClick: () => handleViewDetail(row)
+          },
+          { default: () => 'View' }
+        ),
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            text: true,
+            disabled: !props.editable,
+            onClick: () => handleUpdateProgress(row)
+          },
+          { default: () => 'Progress' }
+        ),
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'default',
+            text: true,
+            disabled: !props.editable,
+            onClick: () => handleAddEvidence(row)
+          },
+          { default: () => 'Evidence' }
+        ),
+        h(
+          NPopconfirm,
+          {
+            onPositiveClick: () => handleDeleteDispute(row)
+          },
+          {
+            trigger: () =>
+              h(
+                NButton,
+                {
+                  size: 'small',
+                  type: 'error',
+                  text: true,
+                  disabled: !props.editable
+                },
+                { default: () => 'Delete' }
+              ),
+            default: () => 'Confirm delete this dispute case?'
+          }
+        )
       ];
       return h(NSpace, { size: 'small' }, { default: () => actions });
     }
@@ -496,9 +555,7 @@ const evidenceColumns = computed<DataTableColumns<EvidenceMaterial>>(() => [
     width: 100,
     align: 'center',
     render(row) {
-      return row.isKeyEvidence
-        ? h(NTag, { size: 'small', type: 'warning' }, { default: () => 'Yes' })
-        : '-';
+      return row.isKeyEvidence ? h(NTag, { size: 'small', type: 'warning' }, { default: () => 'Yes' }) : '-';
     }
   },
   {
@@ -529,23 +586,36 @@ const evidenceColumns = computed<DataTableColumns<EvidenceMaterial>>(() => [
     fixed: 'right',
     render(row) {
       const actions: unknown[] = [
-        h(NButton, {
-          size: 'small',
-          type: 'info',
-          text: true,
-          onClick: () => handleDownloadEvidence(row)
-        }, { default: () => 'Download' }),
-        h(NPopconfirm, {
-          onPositiveClick: () => handleDeleteEvidence(row)
-        }, {
-          trigger: () => h(NButton, {
+        h(
+          NButton,
+          {
             size: 'small',
-            type: 'error',
+            type: 'info',
             text: true,
-            disabled: !props.editable
-          }, { default: () => 'Delete' }),
-          default: () => 'Confirm delete this evidence?'
-        })
+            onClick: () => handleDownloadEvidence(row)
+          },
+          { default: () => 'Download' }
+        ),
+        h(
+          NPopconfirm,
+          {
+            onPositiveClick: () => handleDeleteEvidence(row)
+          },
+          {
+            trigger: () =>
+              h(
+                NButton,
+                {
+                  size: 'small',
+                  type: 'error',
+                  text: true,
+                  disabled: !props.editable
+                },
+                { default: () => 'Delete' }
+              ),
+            default: () => 'Confirm delete this evidence?'
+          }
+        )
       ];
       return h(NSpace, { size: 'small' }, { default: () => actions });
     }
@@ -828,11 +898,7 @@ function handleCloseDetail() {
     <!-- Action Bar -->
     <div class="action-bar">
       <NSpace>
-        <NButton
-          v-if="editable"
-          type="primary"
-          @click="openDisputeDrawer"
-        >
+        <NButton v-if="editable" type="primary" @click="openDisputeDrawer">
           <template #icon>
             <NIcon aria-hidden="true"><AddOutline /></NIcon>
           </template>
@@ -846,14 +912,12 @@ function handleCloseDetail() {
       <NTabs v-model:value="currentTab" type="line" animated>
         <!-- Case List Tab -->
         <NTabPane name="case-list" tab="Case List">
-          <NEmpty v-if="disputeList.length === 0" description="No dispute cases yet" style="margin-top: 48px;">
+          <NEmpty v-if="disputeList.length === 0" description="No dispute cases yet" style="margin-top: 48px">
             <template #icon>
               <NIcon aria-hidden="true"><DocumentTextOutline /></NIcon>
             </template>
             <template #extra>
-              <NButton v-if="editable" type="primary" @click="openDisputeDrawer">
-                Create First Dispute Case
-              </NButton>
+              <NButton v-if="editable" type="primary" @click="openDisputeDrawer">Create First Dispute Case</NButton>
             </template>
           </NEmpty>
           <NDataTable
@@ -893,15 +957,15 @@ function handleCloseDetail() {
                   <NText>{{ item.progressContent }}</NText>
                   <template v-if="item.progressResult">
                     <NDivider margin="8px 0" />
-                    <NText depth="3" style="font-size: 12px;">Result: {{ item.progressResult }}</NText>
+                    <NText depth="3" style="font-size: 12px">Result: {{ item.progressResult }}</NText>
                   </template>
                   <template v-if="item.nextStep">
                     <NDivider margin="8px 0" />
-                    <NText depth="3" style="font-size: 12px;">Next Step: {{ item.nextStep }}</NText>
+                    <NText depth="3" style="font-size: 12px">Next Step: {{ item.nextStep }}</NText>
                   </template>
                   <template v-if="item.operatorName">
                     <NDivider margin="8px 0" />
-                    <NText depth="3" style="font-size: 12px;">Operator: {{ item.operatorName }}</NText>
+                    <NText depth="3" style="font-size: 12px">Operator: {{ item.operatorName }}</NText>
                   </template>
                 </div>
               </NTimelineItem>
@@ -913,18 +977,13 @@ function handleCloseDetail() {
         <!-- Evidence Materials Tab -->
         <NTabPane name="evidence-materials" tab="Evidence Materials">
           <NAlert v-if="!currentDisputeId" type="info" :bordered="false">
-            Please select a dispute case from "Case List" tab to manage evidence materials.
-import { getLocale } from '@/utils/format';
+            Please select a dispute case from "Case List" tab to manage evidence materials. import { getLocale } from
+            '@/utils/format';
           </NAlert>
           <template v-else>
             <div class="evidence-header">
               <NText depth="3">Evidence for: {{ currentDispute?.disputeTypeName }}</NText>
-              <NButton
-                v-if="editable"
-                type="primary"
-                size="small"
-                @click="handleAddEvidence(currentDispute!)"
-              >
+              <NButton v-if="editable" type="primary" size="small" @click="handleAddEvidence(currentDispute!)">
                 <template #icon>
                   <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
                 </template>
@@ -948,18 +1007,9 @@ import { getLocale } from '@/utils/format';
     </NCard>
 
     <!-- Create Dispute Drawer -->
-    <NDrawer
-      v-model:show="disputeDrawerVisible"
-      :width="500"
-      :mask-closable="false"
-    >
+    <NDrawer v-model:show="disputeDrawerVisible" :width="500" :mask-closable="false">
       <NDrawerContent :title="disputeDrawerTitle" closable>
-        <NForm
-          ref="disputeFormRef"
-          :model="disputeFormData"
-          :rules="disputeFormRules"
-          label-placement="top"
-        >
+        <NForm ref="disputeFormRef" :model="disputeFormData" :rules="disputeFormRules" label-placement="top">
           <NFormItem label="Dispute Type" path="disputeType">
             <NSelect
               v-model:value="disputeFormData.disputeType"
@@ -1015,19 +1065,11 @@ import { getLocale } from '@/utils/format';
           </NFormItem>
 
           <NFormItem label="Case Number">
-            <NInput
-              v-model:value="disputeFormData.caseNumber"
-              placeholder="Please enter case number"
-            />
+            <NInput v-model:value="disputeFormData.caseNumber" placeholder="Please enter case number" />
           </NFormItem>
 
           <NFormItem label="Hearing Date">
-            <NDatePicker
-              v-model:value="disputeFormData.hearingDate"
-              type="date"
-              style="width: 100%"
-              clearable
-            />
+            <NDatePicker v-model:value="disputeFormData.hearingDate" type="date" style="width: 100%" clearable />
           </NFormItem>
 
           <NFormItem label="Handler">
@@ -1064,19 +1106,11 @@ import { getLocale } from '@/utils/format';
       :mask-closable="false"
       preset="card"
       :title="evidenceModalTitle"
-      style="width: 600px;"
+      style="width: 600px"
     >
-      <NForm
-        ref="evidenceFormRef"
-        :model="evidenceFormData"
-        :rules="evidenceFormRules"
-        label-placement="top"
-      >
+      <NForm ref="evidenceFormRef" :model="evidenceFormData" :rules="evidenceFormRules" label-placement="top">
         <NFormItem label="Evidence Name" path="evidenceName">
-          <NInput
-            v-model:value="evidenceFormData.evidenceName"
-            placeholder="Please enter evidence name"
-          />
+          <NInput v-model:value="evidenceFormData.evidenceName" placeholder="Please enter evidence name" />
         </NFormItem>
 
         <NFormItem label="Evidence Type" path="evidenceType">
@@ -1101,14 +1135,9 @@ import { getLocale } from '@/utils/format';
         </NFormItem>
 
         <NFormItem label="Upload File" path="file">
-          <NUpload
-            v-model:file-list="uploadFileList"
-            :max="1"
-            @change="handleFileChange"
-            @remove="handleFileRemove"
-          >
+          <NUpload v-model:file-list="uploadFileList" :max="1" @change="handleFileChange" @remove="handleFileRemove">
             <NUploadDragger>
-              <div style="padding: 20px 0;">
+              <div style="padding: 20px 0">
                 <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
                 <NText>Click or drag file to this area to upload</NText>
               </div>
@@ -1117,12 +1146,7 @@ import { getLocale } from '@/utils/format';
         </NFormItem>
 
         <NFormItem label="Remark">
-          <NInput
-            v-model:value="evidenceFormData.remark"
-            type="textarea"
-            :rows="2"
-            placeholder="Please enter remark"
-          />
+          <NInput v-model:value="evidenceFormData.remark" type="textarea" :rows="2" placeholder="Please enter remark" />
         </NFormItem>
       </NForm>
 
@@ -1140,14 +1164,9 @@ import { getLocale } from '@/utils/format';
       :mask-closable="false"
       preset="card"
       :title="progressModalTitle"
-      style="width: 600px;"
+      style="width: 600px"
     >
-      <NForm
-        ref="progressFormRef"
-        :model="progressFormData"
-        :rules="progressFormRules"
-        label-placement="top"
-      >
+      <NForm ref="progressFormRef" :model="progressFormData" :rules="progressFormRules" label-placement="top">
         <NFormItem label="Case Stage" path="stage">
           <NSelect
             v-model:value="progressFormData.stage"
@@ -1157,11 +1176,7 @@ import { getLocale } from '@/utils/format';
         </NFormItem>
 
         <NFormItem label="Progress Date" path="progressDate">
-          <NDatePicker
-            v-model:value="progressFormData.progressDate"
-            type="date"
-            style="width: 100%"
-          />
+          <NDatePicker v-model:value="progressFormData.progressDate" type="date" style="width: 100%" />
         </NFormItem>
 
         <NFormItem label="Progress Content" path="progressContent">
@@ -1183,19 +1198,11 @@ import { getLocale } from '@/utils/format';
         </NFormItem>
 
         <NFormItem label="Next Step">
-          <NInput
-            v-model:value="progressFormData.nextStep"
-            placeholder="Please enter next step"
-          />
+          <NInput v-model:value="progressFormData.nextStep" placeholder="Please enter next step" />
         </NFormItem>
 
         <NFormItem label="Remark">
-          <NInput
-            v-model:value="progressFormData.remark"
-            type="textarea"
-            :rows="2"
-            placeholder="Please enter remark"
-          />
+          <NInput v-model:value="progressFormData.remark" type="textarea" :rows="2" placeholder="Please enter remark" />
         </NFormItem>
       </NForm>
 
@@ -1208,12 +1215,7 @@ import { getLocale } from '@/utils/format';
     </NModal>
 
     <!-- Case Detail Modal -->
-    <NModal
-      v-model:show="detailModalVisible"
-      preset="card"
-      :title="detailModalTitle"
-      style="width: 700px;"
-    >
+    <NModal v-model:show="detailModalVisible" preset="card" :title="detailModalTitle" style="width: 700px">
       <template v-if="currentDispute">
         <NDescriptions :column="2" label-placement="left" bordered>
           <NDescriptionsItem label="Dispute Type">
@@ -1227,7 +1229,7 @@ import { getLocale } from '@/utils/format';
             </NTag>
           </NDescriptionsItem>
           <NDescriptionsItem label="Dispute Amount">
-            <NText style="color: #f56c6c; font-weight: 500;">
+            <NText style="color: #f56c6c; font-weight: 500">
               ¥{{ formatNumber(currentDispute.disputeAmount) || 0 }}
             </NText>
           </NDescriptionsItem>
@@ -1237,7 +1239,7 @@ import { getLocale } from '@/utils/format';
               :percentage="CASE_STAGE_MAP[currentDispute.currentStage]?.progress || 0"
               :indicator-text="CASE_STAGE_MAP[currentDispute.currentStage]?.label"
               :height="18"
-              style="width: 150px;"
+              style="width: 150px"
             />
           </NDescriptionsItem>
           <NDescriptionsItem label="Court / Arbitration" :span="2">

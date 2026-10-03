@@ -1,4 +1,4 @@
-﻿export const enum KEYS {
+export const enum KEYS {
   C = 'C',
   V = 'V',
   X = 'X',
@@ -26,7 +26,7 @@
   ESC = 'ESCAPE',
   PAGEUP = 'PAGEUP',
   PAGEDOWN = 'PAGEDOWN',
-  F5 = 'F5',
+  F5 = 'F5'
 }
 
 export const HOTKEY_DOC = [
@@ -43,8 +43,8 @@ export const HOTKEY_DOC = [
       { label: '删除', value: 'Delete / Backspace' },
       { label: '多选', value: '按住 Ctrl 或 Shift' },
       { label: '打印', value: 'Ctrl + P' },
-      { label: '关闭', value: 'ESC' },
-    ],
+      { label: '关闭', value: 'ESC' }
+    ]
   },
   {
     type: '页面预览',
@@ -54,8 +54,8 @@ export const HOTKEY_DOC = [
       { label: '切换上一页', value: '← / ↑ / PgUp' },
       { label: '切换下一页', value: '→ / ↓ / PgDown' },
       { label: '切换下一页', value: 'Enter / Space' },
-      { label: '退出预览', value: 'ESC' },
-    ],
+      { label: '退出预览', value: 'ESC' }
+    ]
   },
   {
     type: '页面编辑',
@@ -69,8 +69,8 @@ export const HOTKEY_DOC = [
       { label: '上一页（未选中元素）', value: '← / ↑' },
       { label: '下一页（未选中元素）', value: '→ / ↓' },
       { label: '上一页', value: '鼠标滚上 / PgUp' },
-      { label: '下一页', value: '鼠标滚下 / PgDown' },
-    ],
+      { label: '下一页', value: '鼠标滚下 / PgDown' }
+    ]
   },
   {
     type: '元素操作',
@@ -84,8 +84,8 @@ export const HOTKEY_DOC = [
       { label: '锁定宽高比', value: '按住 Ctrl 或 Shift' },
       { label: '创建水平 / 垂直直线', value: '按住 Ctrl 或 Shift' },
       { label: '切换焦点元素', value: 'Tab' },
-      { label: '确认图片裁剪', value: 'Enter' },
-    ],
+      { label: '确认图片裁剪', value: 'Enter' }
+    ]
   },
   {
     type: '表格编辑',
@@ -94,8 +94,8 @@ export const HOTKEY_DOC = [
       { label: '在上方插入一行', value: 'Ctrl + ←' },
       { label: '在下方插入一行', value: 'Ctrl + ↓' },
       { label: '在左侧插入一列', value: 'Ctrl + ←' },
-      { label: '在右侧插入一列', value: 'Ctrl + →' },
-    ],
+      { label: '在右侧插入一列', value: 'Ctrl + →' }
+    ]
   },
   // {
   //   type: '图表数据编辑',
@@ -109,7 +109,7 @@ export const HOTKEY_DOC = [
       { label: '加粗', value: 'Ctrl + B' },
       { label: '斜体', value: 'Ctrl + I' },
       { label: '下划线', value: 'Ctrl + U' },
-      { label: '删除线', value: 'Ctrl + D' },
-    ],
-  },
-]
+      { label: '删除线', value: 'Ctrl + D' }
+    ]
+  }
+];

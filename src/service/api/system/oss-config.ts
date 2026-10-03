@@ -1,4 +1,4 @@
-﻿import { request } from '@/service/request';
+import { request } from '@/service/request';
 
 /** 获取OSS配置列表 */
 export function fetchGetOssConfigList(params?: Api.System.OssConfigSearchParams) {

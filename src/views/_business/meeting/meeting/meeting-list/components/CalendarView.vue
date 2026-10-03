@@ -2,9 +2,8 @@
 /**
  * 日历视图组件
  */
-import { ref, computed, h } from 'vue';
-import { NCalendar, NButton, NSpace, NBadge } from 'naive-ui';
-
+import { computed, h, ref } from 'vue';
+import { NBadge, NButton, NCalendar, NSpace } from 'naive-ui';
 import type { CalendarEvent } from '../../types';
 
 const props = defineProps<{
@@ -89,23 +88,13 @@ function goToToday() {
   <div class="calendar-view">
     <div class="calendar-toolbar">
       <NSpace>
-        <NButton
-          :type="currentView === 'month' ? 'primary' : 'default'"
-          size="small"
-          @click="toggleView('month')"
-        >
+        <NButton :type="currentView === 'month' ? 'primary' : 'default'" size="small" @click="toggleView('month')">
           月视图
         </NButton>
-        <NButton
-          :type="currentView === 'week' ? 'primary' : 'default'"
-          size="small"
-          @click="toggleView('week')"
-        >
+        <NButton :type="currentView === 'week' ? 'primary' : 'default'" size="small" @click="toggleView('week')">
           周视图
         </NButton>
-        <NButton size="small" @click="goToToday">
-          今天
-        </NButton>
+        <NButton size="small" @click="goToToday">今天</NButton>
       </NSpace>
     </div>
 

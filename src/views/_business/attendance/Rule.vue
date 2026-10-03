@@ -3,20 +3,28 @@
  * 考勤规则管理
  * @author chenweihua
  */
-import { ref, reactive, onMounted } from 'vue';
-import { NCard, NButton, NDataTable, NModal, NForm, NFormItem, NInput, NInputNumber, NSelect, NSpace, NTag, NIcon, NPopconfirm, NGrid, NGi, useMessage } from 'naive-ui';
+import { onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-import {
-  AddOutline
-} from '@vicons/ionicons5';;;
-import {
-  fetchRuleList,
-  fetchCreateRule,
-  fetchUpdateRule,
-  fetchDeleteRule
-} from '@/service/api/modules/attendance';
+import { AddOutline } from '@vicons/ionicons5';
+import { fetchCreateRule, fetchDeleteRule, fetchRuleList, fetchUpdateRule } from '@/service/api/modules/attendance';
 
 defineOptions({ name: 'AttendanceRule' });
 
@@ -64,31 +72,62 @@ const statusOptions = [
 // 表格列
 const columns: DataTableColumns<any> = [
   { title: '规则名称', key: 'name', minWidth: 150 },
-  { title: '考勤类型', key: 'type', width: 120,
-    render: (row) => h(NTag, { type: row.type === '1' ? 'success' : 'info', size: 'small' },
-      { default: () => row.type === '1' ? '正常工作' : '弹性工作' }) },
+  {
+    title: '考勤类型',
+    key: 'type',
+    width: 120,
+    render: row =>
+      h(
+        NTag,
+        { type: row.type === '1' ? 'success' : 'info', size: 'small' },
+        { default: () => (row.type === '1' ? '正常工作' : '弹性工作') }
+      )
+  },
   { title: '允许迟到(分钟)', key: 'lateMinutes', width: 120 },
   { title: '允许早退(分钟)', key: 'earlyLeaveMinutes', width: 120 },
   { title: '旷工阈值(分钟)', key: 'absentMinutes', width: 120 },
-  { title: '最小工时(小时)', key: 'minWorkMinutes', width: 120,
-    render: (row) => `${row.minWorkMinutes || 0}h` },
-  { title: '工作时长(小时)', key: 'workHours', width: 120,
-    render: (row) => `${row.workHours || 8}h` },
-  { title: '状态', key: 'status', width: 80,
-    render: (row) => h(NTag, { type: row.status === '1' ? 'success' : 'error', size: 'small' },
-      { default: () => row.status === '1' ? '启用' : '禁用' }) },
-  { title: '操作', key: 'actions', width: 150, fixed: 'right',
-    render: (row) => h(NSpace, { size: 'small' }, { default: () => [
-      h(NButton, { size: 'small', text: true, type: 'primary', onClick: () => handleEdit(row) },
-        { default: () => '编辑' }),
-      h(NPopconfirm, {
-        onPositiveClick: () => handleDelete(row.id)
-      }, {
-        trigger: () => h(NButton, { size: 'small', text: true, type: 'error' },
-          { default: () => '删除' }),
-        default: () => '确定删除该规则？'
-      })
-    ]})
+  { title: '最小工时(小时)', key: 'minWorkMinutes', width: 120, render: row => `${row.minWorkMinutes || 0}h` },
+  { title: '工作时长(小时)', key: 'workHours', width: 120, render: row => `${row.workHours || 8}h` },
+  {
+    title: '状态',
+    key: 'status',
+    width: 80,
+    render: row =>
+      h(
+        NTag,
+        { type: row.status === '1' ? 'success' : 'error', size: 'small' },
+        { default: () => (row.status === '1' ? '启用' : '禁用') }
+      )
+  },
+  {
+    title: '操作',
+    key: 'actions',
+    width: 150,
+    fixed: 'right',
+    render: row =>
+      h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => [
+            h(
+              NButton,
+              { size: 'small', text: true, type: 'primary', onClick: () => handleEdit(row) },
+              { default: () => '编辑' }
+            ),
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => handleDelete(row.id)
+              },
+              {
+                trigger: () => h(NButton, { size: 'small', text: true, type: 'error' }, { default: () => '删除' }),
+                default: () => '确定删除该规则？'
+              }
+            )
+          ]
+        }
+      )
   }
 ];
 
@@ -201,10 +240,12 @@ onMounted(() => {
   <div class="attendance-rule p-16px">
     <NCard>
       <template #header>
-        <div class="flex justify-between items-center">
+        <div class="flex items-center justify-between">
           <span class="text-16px font-medium">考勤规则管理</span>
           <NButton type="primary" @click="handleAdd">
-            <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
+            <template #icon>
+              <NIcon aria-hidden="true"><AddOutline /></NIcon>
+            </template>
             新建规则
           </NButton>
         </div>
@@ -222,7 +263,11 @@ onMounted(() => {
           showQuickJumper: true,
           total: pagination.total,
           onUpdatePage: handlePageChange,
-          onUpdatePageSize: (size: number) => { pagination.pageSize = size; pagination.page = 1; loadRuleList(); }
+          onUpdatePageSize: (size: number) => {
+            pagination.pageSize = size;
+            pagination.page = 1;
+            loadRuleList();
+          }
         }"
         :row-key="(row: any) => row.id"
         :bordered="true"
@@ -277,14 +322,26 @@ onMounted(() => {
           </NGi>
           <NGi>
             <NFormItem label="加班倍数">
-              <NInputNumber v-model:value="formData.overTimeMultiplier" :min="1" :max="5" :precision="1" style="width: 100%" />
+              <NInputNumber
+                v-model:value="formData.overTimeMultiplier"
+                :min="1"
+                :max="5"
+                :precision="1"
+                style="width: 100%"
+              />
             </NFormItem>
           </NGi>
         </NGrid>
         <NGrid :cols="2" :x-gap="12">
           <NGi>
             <NFormItem label="节假日加班倍数">
-              <NInputNumber v-model:value="formData.holidayWorkMultiplier" :min="1" :max="5" :precision="1" style="width: 100%" />
+              <NInputNumber
+                v-model:value="formData.holidayWorkMultiplier"
+                :min="1"
+                :max="5"
+                :precision="1"
+                style="width: 100%"
+              />
             </NFormItem>
           </NGi>
           <NGi>

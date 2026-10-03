@@ -2,21 +2,21 @@
  * 工作纪实模块类型定义测试
  * @vitest-environment jsdom
  */
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type {
-  WorkRecordType,
-  CheckinTypeOption,
   BaseWorkRecord,
-  DayWorkRecord,
-  WeekWorkRecord,
-  MonthWorkRecord,
-  QuarterWorkRecord,
+  CheckinTypeOption,
   DayRecordSearchParams,
-  WeekRecordSearchParams,
+  DayWorkRecord,
   MonthRecordSearchParams,
+  MonthWorkRecord,
   QuarterRecordSearchParams,
+  QuarterWorkRecord,
   UpdateRecordContentParams,
+  WeekRecordSearchParams,
+  WeekWorkRecord,
   WorkRecordListResponse,
+  WorkRecordType
 } from '@/types/api/workRecord.d';
 
 describe('workRecord.d.ts 类型定义测试', () => {
@@ -24,7 +24,7 @@ describe('workRecord.d.ts 类型定义测试', () => {
     it('应该支持所有工作纪实类型', () => {
       const types: WorkRecordType[] = ['day', 'week', 'month', 'quarter'];
 
-      types.forEach((type) => {
+      types.forEach(type => {
         expect(['day', 'week', 'month', 'quarter']).toContain(type);
       });
     });
@@ -36,7 +36,7 @@ describe('workRecord.d.ts 类型定义测试', () => {
         dictCode: 'work_record_type',
         dictLabel: '正常工作',
         dictValue: 'normal',
-        dictSort: 1,
+        dictSort: 1
       };
 
       expect(option.dictCode).toBe('work_record_type');
@@ -54,7 +54,7 @@ describe('workRecord.d.ts 类型定义测试', () => {
         userName: '张三',
         content: '今天完成了模块设计工作...',
         createTime: '2026-04-07 18:00:00',
-        updateTime: '2026-04-07 18:00:00',
+        updateTime: '2026-04-07 18:00:00'
       };
 
       expect(record.companyName).toBe('FlowEngine公司');
@@ -69,7 +69,7 @@ describe('workRecord.d.ts 类型定义测试', () => {
         companyName: 'FlowEngine公司',
         detName: '技术研发部',
         userName: '张三',
-        content: '工作内容',
+        content: '工作内容'
       };
 
       expect(record.id).toBe('1');
@@ -91,7 +91,7 @@ describe('workRecord.d.ts 类型定义测试', () => {
         typeName: '正常工作',
         type: 'normal',
         zhou: '第二周',
-        quarter: '第二季度',
+        quarter: '第二季度'
       };
 
       expect(record.clockInDate).toBe('2026-04-07');
@@ -109,7 +109,7 @@ describe('workRecord.d.ts 类型定义测试', () => {
         content: '会议讨论',
         clockInDate: '2026-04-07',
         typeName: '会议',
-        type: 'meeting',
+        type: 'meeting'
       };
 
       expect(record.zhou).toBeUndefined();
@@ -130,7 +130,7 @@ describe('workRecord.d.ts 类型定义测试', () => {
         moth: '04',
         zhou: '第二周',
         type: 'normal',
-        typeName: '正常工作',
+        typeName: '正常工作'
       };
 
       expect(record.year).toBe('2026');
@@ -147,7 +147,7 @@ describe('workRecord.d.ts 类型定义测试', () => {
         content: '市场推广工作',
         year: '2026',
         moth: '04',
-        zhou: '第一周',
+        zhou: '第一周'
       };
 
       expect(record.zhou).toBe('第一周');
@@ -166,7 +166,7 @@ describe('workRecord.d.ts 类型定义测试', () => {
         year: '2026',
         moth: '03',
         type: 'normal',
-        typeName: '正常工作',
+        typeName: '正常工作'
       };
 
       expect(record.year).toBe('2026');
@@ -186,7 +186,7 @@ describe('workRecord.d.ts 类型定义测试', () => {
         year: '2026',
         quarter: 'Q1',
         type: 'normal',
-        typeName: '正常工作',
+        typeName: '正常工作'
       };
 
       expect(record.year).toBe('2026');
@@ -204,7 +204,7 @@ describe('workRecord.d.ts 类型定义测试', () => {
         endDate: '2026-04-07',
         type: 'normal',
         pageNo: 1,
-        pageSize: 20,
+        pageSize: 20
       };
 
       expect(params.userName).toBe('张三');
@@ -230,7 +230,7 @@ describe('workRecord.d.ts 类型定义测试', () => {
         moth: '04',
         zhou: '第二周',
         pageNo: 1,
-        pageSize: 10,
+        pageSize: 10
       };
 
       expect(params.year).toBe('2026');
@@ -242,7 +242,7 @@ describe('workRecord.d.ts 类型定义测试', () => {
         year: 2026,
         moth: 4,
         pageNo: 1,
-        pageSize: 10,
+        pageSize: 10
       };
 
       expect(params.year).toBe(2026);
@@ -259,7 +259,7 @@ describe('workRecord.d.ts 类型定义测试', () => {
         year: '2026',
         moth: '03',
         pageNo: 1,
-        pageSize: 10,
+        pageSize: 10
       };
 
       expect(params.year).toBe('2026');
@@ -276,7 +276,7 @@ describe('workRecord.d.ts 类型定义测试', () => {
         year: '2026',
         quarter: 'Q1',
         pageNo: 1,
-        pageSize: 10,
+        pageSize: 10
       };
 
       expect(params.year).toBe('2026');
@@ -288,7 +288,7 @@ describe('workRecord.d.ts 类型定义测试', () => {
     it('应该正确表示更新参数', () => {
       const params: UpdateRecordContentParams = {
         id: 'D001',
-        content: '更新后的工作内容描述...',
+        content: '更新后的工作内容描述...'
       };
 
       expect(params.id).toBe('D001');
@@ -310,7 +310,7 @@ describe('workRecord.d.ts 类型定义测试', () => {
             content: '工作内容1',
             clockInDate: '2026-04-07',
             typeName: '正常工作',
-            type: 'normal',
+            type: 'normal'
           },
           {
             id: 'D002',
@@ -320,11 +320,11 @@ describe('workRecord.d.ts 类型定义测试', () => {
             content: '工作内容2',
             clockInDate: '2026-04-07',
             typeName: '正常工作',
-            type: 'normal',
-          },
+            type: 'normal'
+          }
         ],
         totalCount: 100,
-        totalPage: 10,
+        totalPage: 10
       };
 
       expect(response.code).toBe('200');
@@ -346,10 +346,10 @@ describe('workRecord.d.ts 类型定义测试', () => {
             content: '周工作内容',
             year: '2026',
             moth: '04',
-            zhou: '第二周',
-          },
+            zhou: '第二周'
+          }
         ],
-        totalCount: 50,
+        totalCount: 50
       };
 
       expect(response.data[0].zhou).toBe('第二周');

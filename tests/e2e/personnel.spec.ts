@@ -2,9 +2,10 @@
  * 人员管理 E2E 测试
  * @description 测试人员列表、人员添加、人员编辑、人员删除全链路 E2E 测试
  */
-import { test, expect, Page } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS } from './utils/test-helpers';
-import { waitForLoadingSpinner, waitForModalOpen, waitForModalClose } from './utils/wait-helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
+import { waitForLoadingSpinner, waitForModalClose, waitForModalOpen } from './utils/wait-helpers';
 
 /** 人员管理页面对象 */
 class PersonnelPage {
@@ -17,11 +18,15 @@ class PersonnelPage {
   }
 
   async waitForReady() {
-    await this.page.waitForSelector('.n-card, [class*="personnel"], [class*="statistic"]', { timeout: 10000 }).catch(() => {});
+    await this.page
+      .waitForSelector('.n-card, [class*="personnel"], [class*="statistic"]', { timeout: 10000 })
+      .catch(() => {});
   }
 
   async navigateToSubMenu(menuName: string) {
-    const menuItem = this.page.locator(`[class*="menu-item"]:has-text("${menuName}"), [class*="sidebar"] a:has-text("${menuName}")`).first();
+    const menuItem = this.page
+      .locator(`[class*="menu-item"]:has-text("${menuName}"), [class*="sidebar"] a:has-text("${menuName}")`)
+      .first();
     if (await menuItem.isVisible({ timeout: 3000 }).catch(() => false)) {
       await menuItem.click();
       await waitForLoadingSpinner(this.page);
@@ -29,7 +34,11 @@ class PersonnelPage {
   }
 
   async clickAddPerson() {
-    const addBtn = this.page.locator('button:has-text("新增员工"), button:has-text("添加人员"), button:has-text("添加"), button:has-text("新建")').first();
+    const addBtn = this.page
+      .locator(
+        'button:has-text("新增员工"), button:has-text("添加人员"), button:has-text("添加"), button:has-text("新建")'
+      )
+      .first();
     if (await addBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
       await addBtn.click();
       await waitForModalOpen(this.page);
@@ -37,7 +46,9 @@ class PersonnelPage {
   }
 
   async searchPerson(keyword: string) {
-    const searchInput = this.page.locator('input[placeholder*="搜索"], input[placeholder*="姓名"], input[placeholder*="工号"], .n-input input').first();
+    const searchInput = this.page
+      .locator('input[placeholder*="搜索"], input[placeholder*="姓名"], input[placeholder*="工号"], .n-input input')
+      .first();
     if (await searchInput.isVisible({ timeout: 3000 }).catch(() => false)) {
       await searchInput.fill(keyword);
       await searchInput.press('Enter');
@@ -191,7 +202,9 @@ test.describe('人员管理搜索与边界', () => {
     await personnelPage.goto('/personnel/archives');
     const pagination = page.locator('.n-pagination, [class*="pagination"]').first();
     if (await pagination.isVisible({ timeout: 3000 }).catch(() => false)) {
-      const nextBtn = page.locator('.n-pagination button:has-text("下一页"), .n-pagination .n-pagination-item--button').last();
+      const nextBtn = page
+        .locator('.n-pagination button:has-text("下一页"), .n-pagination .n-pagination-item--button')
+        .last();
       if (await nextBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
         await nextBtn.click();
         await waitForLoadingSpinner(page);

@@ -2,25 +2,53 @@
  * Community CollectedWorks Index 社区文集/作品集列表页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/community', () => ({
   fetchWorkList: vi.fn(),
   fetchWorkMyList: vi.fn(),
   fetchWorkFavorite: vi.fn(),
-  fetchWorkDelete: vi.fn(),
+  fetchWorkDelete: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/community/collectedWorks', name: 'collectedworks', component: { template: '<div>CollectedWorks</div>' } },
+  { path: '/community/collectedWorks', name: 'collectedworks', component: { template: '<div>CollectedWorks</div>' } }
 ];
 
 const mockWorkList = {
   list: [
-    { id: '1', title: '测试作品1', description: '作品描述1', category: '小说', userName: '作者1', viewCount: 100, chapterCount: 10, scoreAvg: 4.5, collectCount: 50, tags: '["tag1","tag2"]', favorited: false, isRecommend: '0', topFlag: '0' },
-    { id: '2', title: '测试作品2', description: '作品描述2', category: '散文', userName: '作者2', viewCount: 200, chapterCount: 5, scoreAvg: 4.0, collectCount: 30, tags: '["tag3"]', favorited: true, isRecommend: '1', topFlag: '1' },
+    {
+      id: '1',
+      title: '测试作品1',
+      description: '作品描述1',
+      category: '小说',
+      userName: '作者1',
+      viewCount: 100,
+      chapterCount: 10,
+      scoreAvg: 4.5,
+      collectCount: 50,
+      tags: '["tag1","tag2"]',
+      favorited: false,
+      isRecommend: '0',
+      topFlag: '0'
+    },
+    {
+      id: '2',
+      title: '测试作品2',
+      description: '作品描述2',
+      category: '散文',
+      userName: '作者2',
+      viewCount: 200,
+      chapterCount: 5,
+      scoreAvg: 4.0,
+      collectCount: 30,
+      tags: '["tag3"]',
+      favorited: true,
+      isRecommend: '1',
+      topFlag: '1'
+    }
   ],
   total: 2
 };

@@ -4,11 +4,21 @@
  *
  * 以日历形式展示会议室的占用情况
  */
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { NCard, NButton, NIcon, NSpace, NLayout, NLayoutSider, NLayoutContent, NMenu, NCalendar, useMessage } from 'naive-ui';
-
-import type { MeetingRoom, CalendarEvent } from '../types';
+import {
+  NButton,
+  NCalendar,
+  NCard,
+  NIcon,
+  NLayout,
+  NLayoutContent,
+  NLayoutSider,
+  NMenu,
+  NSpace,
+  useMessage
+} from 'naive-ui';
+import type { CalendarEvent, MeetingRoom } from '../types';
 import { fetchMeetingRoomList, fetchMeetingRoomUsageList } from '../api';
 
 const route = useRoute();
@@ -55,10 +65,7 @@ const menuOptions = computed(() => {
     key: room.id,
     label: room.name
   }));
-  return [
-    { key: '-1', label: '全部会议日程' },
-    ...options
-  ];
+  return [{ key: '-1', label: '全部会议日程' }, ...options];
 });
 
 /** 加载会议室列表 */
@@ -178,7 +185,7 @@ onMounted(async () => {
 
 <template>
   <div class="room-occupy-page">
-    <NLayout style="height: calc(100vh - 120px);">
+    <NLayout style="height: calc(100vh - 120px)">
       <!-- 侧边栏 -->
       <NLayoutSider
         v-if="showSider"
@@ -186,7 +193,7 @@ onMounted(async () => {
         :collapsed-width="64"
         collapse-mode="width"
         bordered
-        style="background: rgb(var(--container-bg-color)); border-radius: 8px; margin-right: 16px;"
+        style="background: rgb(var(--container-bg-color)); border-radius: 8px; margin-right: 16px"
       >
         <NMenu
           :collapsed-width="64"
@@ -198,7 +205,7 @@ onMounted(async () => {
       </NLayoutSider>
 
       <!-- 日历内容 -->
-      <NLayoutContent style="background: rgb(var(--container-bg-color)); border-radius: 8px; padding: 16px;">
+      <NLayoutContent style="background: rgb(var(--container-bg-color)); border-radius: 8px; padding: 16px">
         <!-- 图例和视图切换 -->
         <div class="calendar-toolbar">
           <NSpace>
@@ -217,23 +224,13 @@ onMounted(async () => {
           </NSpace>
 
           <NSpace>
-            <NButton
-              :type="currentView === 'month' ? 'primary' : 'default'"
-              size="small"
-              @click="toggleView('month')"
-            >
+            <NButton :type="currentView === 'month' ? 'primary' : 'default'" size="small" @click="toggleView('month')">
               月视图
             </NButton>
-            <NButton
-              :type="currentView === 'week' ? 'primary' : 'default'"
-              size="small"
-              @click="toggleView('week')"
-            >
+            <NButton :type="currentView === 'week' ? 'primary' : 'default'" size="small" @click="toggleView('week')">
               周视图
             </NButton>
-            <NButton size="small" @click="goToToday">
-              今天
-            </NButton>
+            <NButton size="small" @click="goToToday">今天</NButton>
           </NSpace>
         </div>
 
@@ -288,7 +285,7 @@ onMounted(async () => {
   }
 
   &.occupied {
-    background: #FF685E;
+    background: #ff685e;
   }
 }
 

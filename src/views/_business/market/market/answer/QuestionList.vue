@@ -1,110 +1,10 @@
-<template>
-  <div class="question-list-container">
-    <!-- 筛选区域 -->
-    <div class="filter-section">
-      <n-card class="filter-card" :bordered="false">
-        <n-space align="center" justify="space-between">
-          <n-space align="center">
-            <span class="filter-label">分类:</span>
-            <n-select
-              v-model:value="filterCategory"
-              :options="categoryOptions"
-              placeholder="选择分类"
-              clearable
-              style="width: 140px"
-            />
-            <n-select
-              v-model:value="filterStatus"
-              :options="statusOptions"
-              placeholder="选择状态"
-              clearable
-              style="width: 120px"
-            />
-          </n-space>
-          <n-space align="center">
-            <n-input
-              v-model:value="searchKeyword"
-              placeholder="搜索问题..."
-              clearable
-              style="width: 200px"
-              @keyup.enter="handleSearch"
-            />
-            <n-button type="primary" @click="handleSearch">
-              <template #icon>
-                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><SearchOutline /></NIcon></n-icon>
-              </template>
-              搜索
-            </n-button>
-          </n-space>
-        </n-space>
-      </n-card>
-    </div>
-
-    <!-- 排序标签 -->
-    <div class="sort-section">
-      <n-card class="sort-card" :bordered="false">
-        <div class="sort-tabs">
-          <span
-            v-for="sort in sortOptions"
-            :key="sort.value"
-            :class="['sort-tab', { active: sortBy === sort.value }]"
-            @click="handleSortChange(sort.value)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <n-icon size="16" aria-hidden="true">
-              <component :is="sort.icon" />
-            </n-icon>
-            {{ sort.label }}
-          </span>
-        </div>
-        <div class="result-count">
-          共找到 <span class="count">{{ totalCount }}</span> 个问题
-        </div>
-      </n-card>
-    </div>
-
-    <!-- 问题列表 -->
-    <div class="list-section">
-      <n-card class="list-card" :bordered="false" v-loading="loading">
-        <n-empty v-if="!loading && questionList.length === 0" description="暂无问题" />
-
-        <div v-else class="question-grid">
-          <QuestionCard
-            v-for="item in questionList"
-            :key="item.id"
-            :question="item"
-            @click="goToDetail(item.id)"
-          />
-        </div>
-
-        <!-- 分页 -->
-        <div class="pagination" v-if="totalCount > pageSize">
-          <n-pagination
-            v-model:page="pageNo"
-            :page-count="totalPages"
-            :page-slot="7"
-            show-quick-jumper
-            show-size-picker
-            :page-sizes="[10, 20, 50]"
-            @update:page="handlePageChange"
-            @update:page-size="handleSizeChange"
-          />
-        </div>
-      </n-card>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { useMessage, NCard, NInput, NButton, NIcon, NSpace, NSelect, NPagination, NEmpty } from 'naive-ui';
-
-import {
-  SearchOutline
-} from '@vicons/ionicons5';;;
-import QuestionCard from './QuestionCard.vue';
+import { computed, onMounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { NButton, NCard, NEmpty, NIcon, NInput, NPagination, NSelect, NSpace, useMessage } from 'naive-ui';
+import { SearchOutline } from '@vicons/ionicons5';
 import { fetchAnswerQuestionList } from '@/service/api/market';
-
+import QuestionCard from './QuestionCard.vue';
 const router = useRouter();
 const route = useRoute();
 const message = useMessage();
@@ -160,15 +60,19 @@ onMounted(() => {
 });
 
 // 监听路由变化
-watch(() => route.query, () => {
-  if (route.query.category) {
-    filterCategory.value = route.query.category as string;
-  }
-  if (route.query.keyword) {
-    searchKeyword.value = route.query.keyword as string;
-  }
-  loadQuestionList();
-}, { deep: true });
+watch(
+  () => route.query,
+  () => {
+    if (route.query.category) {
+      filterCategory.value = route.query.category as string;
+    }
+    if (route.query.keyword) {
+      searchKeyword.value = route.query.keyword as string;
+    }
+    loadQuestionList();
+  },
+  { deep: true }
+);
 
 // 加载问题列表
 const loadQuestionList = async () => {
@@ -224,6 +128,106 @@ const goToDetail = (id: string | number) => {
 };
 </script>
 
+<template>
+  <div class="question-list-container">
+    <!-- 筛选区域 -->
+    <div class="filter-section">
+      <NCard class="filter-card" :bordered="false">
+        <NSpace align="center" justify="space-between">
+          <NSpace align="center">
+            <span class="filter-label">分类:</span>
+            <NSelect
+              v-model:value="filterCategory"
+              :options="categoryOptions"
+              placeholder="选择分类"
+              clearable
+              style="width: 140px"
+            />
+            <NSelect
+              v-model:value="filterStatus"
+              :options="statusOptions"
+              placeholder="选择状态"
+              clearable
+              style="width: 120px"
+            />
+          </NSpace>
+          <NSpace align="center">
+            <NInput
+              v-model:value="searchKeyword"
+              placeholder="搜索问题..."
+              clearable
+              style="width: 200px"
+              @keyup.enter="handleSearch"
+            />
+            <NButton type="primary" @click="handleSearch">
+              <template #icon>
+                <NIcon aria-hidden="true">
+                  <NIcon aria-hidden="true"><SearchOutline /></NIcon>
+                </NIcon>
+              </template>
+              搜索
+            </NButton>
+          </NSpace>
+        </NSpace>
+      </NCard>
+    </div>
+
+    <!-- 排序标签 -->
+    <div class="sort-section">
+      <NCard class="sort-card" :bordered="false">
+        <div class="sort-tabs">
+          <span
+            v-for="sort in sortOptions"
+            :key="sort.value"
+            class="sort-tab"
+            :class="[{ active: sortBy === sort.value }]"
+            role="button"
+            tabindex="0"
+            @click="handleSortChange(sort.value)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <NIcon size="16" aria-hidden="true">
+              <component :is="sort.icon" />
+            </NIcon>
+            {{ sort.label }}
+          </span>
+        </div>
+        <div class="result-count">
+          共找到
+          <span class="count">{{ totalCount }}</span>
+          个问题
+        </div>
+      </NCard>
+    </div>
+
+    <!-- 问题列表 -->
+    <div class="list-section">
+      <NCard v-loading="loading" class="list-card" :bordered="false">
+        <NEmpty v-if="!loading && questionList.length === 0" description="暂无问题" />
+
+        <div v-else class="question-grid">
+          <QuestionCard v-for="item in questionList" :key="item.id" :question="item" @click="goToDetail(item.id)" />
+        </div>
+
+        <!-- 分页 -->
+        <div v-if="totalCount > pageSize" class="pagination">
+          <NPagination
+            v-model:page="pageNo"
+            :page-count="totalPages"
+            :page-slot="7"
+            show-quick-jumper
+            show-size-picker
+            :page-sizes="[10, 20, 50]"
+            @update:page="handlePageChange"
+            @update:page-size="handleSizeChange"
+          />
+        </div>
+      </NCard>
+    </div>
+  </div>
+</template>
+
 <style scoped>
 .question-list-container {
   min-height: calc(100vh - 120px);
@@ -263,7 +267,13 @@ const goToDetail = (id: string | number) => {
   font-size: 14px;
   color: #666;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .sort-tab:hover {

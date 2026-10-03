@@ -2,8 +2,8 @@
  * 主页应用设置 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import MajorAppSetting from '@/views/personal-setting/modules/major-app-setting.vue';
 
 const mockApi = {
@@ -97,7 +97,10 @@ describe('MajorAppSetting - 数据加载', () => {
   });
 
   it('应该正确解析应用列表', async () => {
-    const appList = [{ id: 1, name: 'App1' }, { id: 2, name: 'App2' }];
+    const appList = [
+      { id: 1, name: 'App1' },
+      { id: 2, name: 'App2' }
+    ];
     mockApi.getMajorAppConfig.mockResolvedValue({ data: { appList } });
     const wrapper = mount(MajorAppSetting, {
       global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-select': true } }

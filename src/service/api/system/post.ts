@@ -1,4 +1,4 @@
-﻿import { request } from '@/service/request';
+import { request } from '@/service/request';
 
 /** 获取岗位信息列表 */
 export function fetchGetPostList(params?: Api.System.PostSearchParams) {

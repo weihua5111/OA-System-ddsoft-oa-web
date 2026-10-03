@@ -5,7 +5,7 @@
  * 策略：顶层 vi.mock 拦截 import.meta.env 和 localStorage，
  *       顶层 await 导入真实模块，beforeEach 只负责重置状态
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ==================== Mock 配置 ====================
 
@@ -17,7 +17,7 @@ const mockConsoleLog = vi.fn();
 const mockConsoleWarn = vi.fn();
 
 // ==================== Mock @/utils/sso 模块 ====================
-vi.mock('@/utils/sso', async (importOriginal) => {
+vi.mock('@/utils/sso', async importOriginal => {
   const actual = await importOriginal<typeof import('@/utils/sso')>();
 
   // 定义 mock 实现（与真实 sso.ts 逻辑完全一致）
@@ -26,38 +26,27 @@ vi.mock('@/utils/sso', async (importOriginal) => {
     USER: 'sso_user',
     LOGIN_TYPE: 'login_type',
     LOGIN_APP: 'login_app_id',
-    BACKEND: 'sso_backend',
+    BACKEND: 'sso_backend'
   } as const;
 
   const BACKEND_CONFIG = {
     srjeeping: {
       name: 'mock-srjeeping-name',
-      apiBase: '/mock-srjeeping-api',
+      apiBase: '/mock-srjeeping-api'
     },
     ruoyi: {
       name: 'mock-ruoyi-name',
-      apiBase: '/mock-ruoyi-api',
-    },
+      apiBase: '/mock-ruoyi-api'
+    }
   };
 
-  function saveLoginData(
-    token: string,
-    user: any,
-    loginType: 'sso' | 'local',
-    backend?: 'srjeeping' | 'ruoyi'
-  ): void {
+  function saveLoginData(token: string, user: any, loginType: 'sso' | 'local', backend?: 'srjeeping' | 'ruoyi'): void {
     mockLocalStorageData.set(SSO_KEYS.TOKEN, token);
     mockLocalStorageData.set(SSO_KEYS.USER, JSON.stringify(user));
     mockLocalStorageData.set(SSO_KEYS.LOGIN_TYPE, loginType);
-    mockLocalStorageData.set(
-      SSO_KEYS.LOGIN_APP,
-      'mock-app-id'
-    );
+    mockLocalStorageData.set(SSO_KEYS.LOGIN_APP, 'mock-app-id');
     mockLocalStorageData.set(SSO_KEYS.BACKEND, backend || 'srjeeping');
-    mockConsoleLog(
-      `[SSO] 登录数据已保存 (${loginType}, ${backend || 'srjeeping'}):`,
-      { user: user.username }
-    );
+    mockConsoleLog(`[SSO] 登录数据已保存 (${loginType}, ${backend || 'srjeeping'}):`, { user: user.username });
   }
 
   function clearLoginData(): void {
@@ -92,7 +81,7 @@ vi.mock('@/utils/sso', async (importOriginal) => {
   }
 
   function isLoggedIn(): boolean {
-    return !!mockLocalStorageData.get(SSO_KEYS.TOKEN);
+    return Boolean(mockLocalStorageData.get(SSO_KEYS.TOKEN));
   }
 
   function getAuthHeaders(): Record<string, string> {
@@ -104,7 +93,7 @@ vi.mock('@/utils/sso', async (importOriginal) => {
       'X-App-Id': 'mock-app-id',
       'X-Backend': backend,
       ...(token && { Authorization: `Bearer ${token}` }),
-      ...(loginType && { 'X-Login-Type': loginType }),
+      ...(loginType && { 'X-Login-Type': loginType })
     };
   }
 
@@ -119,7 +108,7 @@ vi.mock('@/utils/sso', async (importOriginal) => {
     getLoginType,
     getCurrentBackend,
     isLoggedIn,
-    getAuthHeaders,
+    getAuthHeaders
   };
 });
 
@@ -134,7 +123,7 @@ const {
   getLoginType,
   getCurrentBackend,
   isLoggedIn,
-  getAuthHeaders,
+  getAuthHeaders
 } = await import('@/utils/sso');
 
 describe('SSO_KEYS', () => {
@@ -158,8 +147,11 @@ describe('SSO_KEYS', () => {
 describe('SSOUser 类型验证', () => {
   it('应包含必需字段', () => {
     const user: import('@/utils/sso').SSOUser = {
-      userId: '1', username: 'admin', name: 'Admin',
-      roles: ['admin'], perms: ['*:*:*'],
+      userId: '1',
+      username: 'admin',
+      name: 'Admin',
+      roles: ['admin'],
+      perms: ['*:*:*']
     };
     expect(user.userId).toBe('1');
     expect(user.username).toBe('admin');
@@ -167,15 +159,23 @@ describe('SSOUser 类型验证', () => {
   });
   it('应支持可选 avatar 字段', () => {
     const user: import('@/utils/sso').SSOUser = {
-      userId: '1', username: 'u', name: 'n', roles: [], perms: [],
-      avatar: 'avatar.png',
+      userId: '1',
+      username: 'u',
+      name: 'n',
+      roles: [],
+      perms: [],
+      avatar: 'avatar.png'
     };
     expect(user.avatar).toBe('avatar.png');
   });
   it('应支持动态字段', () => {
     const user: import('@/utils/sso').SSOUser = {
-      userId: '1', username: 'u', name: 'n', roles: [], perms: [],
-      department: 'IT',
+      userId: '1',
+      username: 'u',
+      name: 'n',
+      roles: [],
+      perms: [],
+      department: 'IT'
     };
     expect((user as any).department).toBe('IT');
   });
@@ -186,7 +186,7 @@ describe('SSOResult 类型验证', () => {
     const result: import('@/utils/sso').SSOResult = {
       success: true,
       token: 'jwt-token',
-      user: { userId: '1', username: 'u', name: 'n', roles: [], perms: [] },
+      user: { userId: '1', username: 'u', name: 'n', roles: [], perms: [] }
     };
     expect(result.success).toBe(true);
     expect(result.token).toBe('jwt-token');
@@ -194,7 +194,7 @@ describe('SSOResult 类型验证', () => {
   it('失败时应包含 error', () => {
     const result: import('@/utils/sso').SSOResult = {
       success: false,
-      error: 'Unauthorized',
+      error: 'Unauthorized'
     };
     expect(result.success).toBe(false);
     expect(result.error).toBe('Unauthorized');
@@ -282,19 +282,13 @@ describe('saveLoginData', () => {
   it('应输出日志信息', () => {
     const user = { userId: '1', username: 'testuser', name: 'n', roles: [], perms: [] };
     saveLoginData('tok', user, 'sso', 'srjeeping');
-    expect(mockConsoleLog).toHaveBeenCalledWith(
-      '[SSO] 登录数据已保存 (sso, srjeeping):',
-      { user: 'testuser' }
-    );
+    expect(mockConsoleLog).toHaveBeenCalledWith('[SSO] 登录数据已保存 (sso, srjeeping):', { user: 'testuser' });
   });
 
   it('local 登录应输出对应日志', () => {
     const user = { userId: '1', username: 'localuser', name: 'n', roles: [], perms: [] };
     saveLoginData('tok', user, 'local', 'ruoyi');
-    expect(mockConsoleLog).toHaveBeenCalledWith(
-      '[SSO] 登录数据已保存 (local, ruoyi):',
-      { user: 'localuser' }
-    );
+    expect(mockConsoleLog).toHaveBeenCalledWith('[SSO] 登录数据已保存 (local, ruoyi):', { user: 'localuser' });
   });
 });
 
@@ -376,9 +370,12 @@ describe('getLoginUser', () => {
 
   it('应正确解析嵌套的用户对象', () => {
     const user = {
-      userId: 'd1', username: 'dev', name: 'Dev',
-      roles: ['dev'], perms: [],
-      profile: { email: 'dev@example.com', phone: '123456' },
+      userId: 'd1',
+      username: 'dev',
+      name: 'Dev',
+      roles: ['dev'],
+      perms: [],
+      profile: { email: 'dev@example.com', phone: '123456' }
     };
     mockLocalStorageData.set('sso_user', JSON.stringify(user));
     const result = getLoginUser() as any;
@@ -493,13 +490,13 @@ describe('getAuthHeaders', () => {
     mockLocalStorageData.set('sso_token', 'jwt-token-xyz');
     mockLocalStorageData.set('login_type', 'sso');
     mockLocalStorageData.set('sso_backend', 'ruoyi');
-    expect(getAuthHeaders()['Authorization']).toBe('Bearer jwt-token-xyz');
+    expect(getAuthHeaders().Authorization).toBe('Bearer jwt-token-xyz');
   });
 
   it('无 token 时不应包含 Authorization', () => {
     mockLocalStorageData.set('login_type', 'local');
     mockLocalStorageData.set('sso_backend', 'srjeeping');
-    expect(getAuthHeaders()['Authorization']).toBeUndefined();
+    expect(getAuthHeaders().Authorization).toBeUndefined();
   });
 
   it('有登录类型时应包含 X-Login-Type', () => {
@@ -528,7 +525,7 @@ describe('getAuthHeaders', () => {
     expect(h['Content-Type']).toBe('application/json');
     expect(h['X-App-Id']).toBeTruthy();
     expect(h['X-Backend']).toBe('ruoyi');
-    expect(h['Authorization']).toBe('Bearer full-token');
+    expect(h.Authorization).toBe('Bearer full-token');
     expect(h['X-Login-Type']).toBe('sso');
   });
 
@@ -537,7 +534,7 @@ describe('getAuthHeaders', () => {
     expect(h['Content-Type']).toBe('application/json');
     expect(h['X-App-Id']).toBeTruthy();
     expect(h['X-Backend']).toBe('srjeeping');
-    expect(h['Authorization']).toBeUndefined();
+    expect(h.Authorization).toBeUndefined();
     expect(h['X-Login-Type']).toBeUndefined();
   });
 });
@@ -551,8 +548,11 @@ describe('集成场景', () => {
   it('完整登录流程', () => {
     expect(isLoggedIn()).toBe(false);
     const user = {
-      userId: 'flow-user', username: 'flowuser', name: 'FlowUser',
-      roles: ['flow_user'], perms: ['flow:read'],
+      userId: 'flow-user',
+      username: 'flowuser',
+      name: 'FlowUser',
+      roles: ['flow_user'],
+      perms: ['flow:read']
     };
     saveLoginData('flow-token-001', user, 'sso', 'ruoyi');
     expect(isLoggedIn()).toBe(true);
@@ -563,7 +563,7 @@ describe('集成场景', () => {
     expect(saved.username).toBe('flowuser');
     expect(saved.roles).toContain('flow_user');
     const h = getAuthHeaders();
-    expect(h['Authorization']).toBe('Bearer flow-token-001');
+    expect(h.Authorization).toBe('Bearer flow-token-001');
     expect(h['X-Backend']).toBe('ruoyi');
     clearLoginData();
     expect(isLoggedIn()).toBe(false);

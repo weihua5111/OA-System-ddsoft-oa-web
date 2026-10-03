@@ -8,9 +8,11 @@ vi.mock('pptxgenjs', () => ({
 
 vi.mock('mammoth', () => ({
   default: {
-    convertToHtml: vi.fn(() => Promise.resolve({
-      value: '<p>Converted HTML content</p>',
-      messages: []
-    }))
+    convertToHtml: vi.fn(() =>
+      Promise.resolve({
+        value: '<p>Converted HTML content</p>',
+        messages: []
+      })
+    )
   }
 }));

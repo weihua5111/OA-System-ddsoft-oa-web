@@ -5,18 +5,39 @@
  * @date 2026-04-22
  */
 import { defineOptions } from 'vue';
-import { ref, onMounted, computed, h } from 'vue';
-import { NCard, NButton, NDataTable, NIcon, NSpace, NTag, NInput, NSelect, NDrawer, NDrawerContent, NEmpty, NSpin, NForm, NFormItem, NGrid, NGridItem, NLayoutSider, NModal, NInputGroup, NSwitch, useMessage, useDialog } from 'naive-ui';
-import type { DataTableColumns, PaginationProps } from 'naive-ui';
-
-
+import { computed, h, onMounted, ref } from 'vue';
 import {
-  CrmDecisionInfluenceOptions,
-  CrmContactStatusOptions,
+  NButton,
+  NCard,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGrid,
+  NGridItem,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NLayoutSider,
+  NModal,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, PaginationProps } from 'naive-ui';
+import {
   type CrmContact,
-  type CrmDecisionInfluence,
   type CrmContactStatus,
-  CrmCustomerLevelLabels
+  CrmContactStatusOptions,
+  CrmCustomerLevelLabels,
+  type CrmDecisionInfluence,
+  CrmDecisionInfluenceOptions
 } from '../types';
 import { allCustomers } from '../mockData';
 
@@ -85,7 +106,7 @@ const columns: DataTableColumns<CrmContact & { customerName?: string }> = [
     title: '性别',
     key: 'gender',
     width: 70,
-    render: (row) => {
+    render: row => {
       const map: Record<string, string> = { male: '男', female: '女', unknown: '未知' };
       return map[row.gender] || '-';
     }
@@ -117,15 +138,19 @@ const columns: DataTableColumns<CrmContact & { customerName?: string }> = [
     title: '决策影响力',
     key: 'decisionInfluence',
     width: 100,
-    render: (row) => {
+    render: row => {
       const opt = CrmDecisionInfluenceOptions.find(o => o.value === row.decisionInfluence);
       const colorMap: Record<string, string> = { high: '#ef4444', medium: '#f59e0b', low: '#3b82f6' };
       const color = colorMap[row.decisionInfluence] || '#94a3b8';
-      return h(NTag, {
-        size: 'small',
-        bordered: false,
-        style: { backgroundColor: color + '20', color: color }
-      }, { default: () => opt?.label || row.decisionInfluence });
+      return h(
+        NTag,
+        {
+          size: 'small',
+          bordered: false,
+          style: { backgroundColor: `${color}20`, color }
+        },
+        { default: () => opt?.label || row.decisionInfluence }
+      );
     }
   },
   {
@@ -133,7 +158,7 @@ const columns: DataTableColumns<CrmContact & { customerName?: string }> = [
     key: 'customerName',
     width: 200,
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       return h('span', { class: 'text-blue-600' }, row.customerName || '-');
     }
   },
@@ -141,27 +166,35 @@ const columns: DataTableColumns<CrmContact & { customerName?: string }> = [
     title: '默认联系人',
     key: 'isDefault',
     width: 100,
-    render: (row) => {
-      return h(NTag, {
-        size: 'small',
-        type: row.isDefault ? 'success' : 'default',
-        bordered: false
-      }, { default: () => row.isDefault ? '是' : '否' });
+    render: row => {
+      return h(
+        NTag,
+        {
+          size: 'small',
+          type: row.isDefault ? 'success' : 'default',
+          bordered: false
+        },
+        { default: () => (row.isDefault ? '是' : '否') }
+      );
     }
   },
   {
     title: '状态',
     key: 'contactStatus',
     width: 90,
-    render: (row) => {
+    render: row => {
       const opt = CrmContactStatusOptions.find(o => o.value === row.contactStatus);
       const colorMap: Record<string, string> = { active: '#22c55e', resigned: '#ef4444', transferred: '#f59e0b' };
       const color = colorMap[row.contactStatus] || '#94a3b8';
-      return h(NTag, {
-        size: 'small',
-        bordered: false,
-        style: { backgroundColor: color + '20', color: color }
-      }, { default: () => opt?.label || row.contactStatus });
+      return h(
+        NTag,
+        {
+          size: 'small',
+          bordered: false,
+          style: { backgroundColor: `${color}20`, color }
+        },
+        { default: () => opt?.label || row.contactStatus }
+      );
     }
   },
   {
@@ -171,18 +204,26 @@ const columns: DataTableColumns<CrmContact & { customerName?: string }> = [
     fixed: 'right',
     render(row) {
       return h(NSpace, { size: 'small' }, () => [
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          ghost: true,
-          onClick: () => handleEdit(row)
-        }, { default: () => '编辑' }),
-        h(NButton, {
-          size: 'small',
-          type: 'error',
-          ghost: true,
-          onClick: () => handleDelete(row)
-        }, { default: () => '删除' })
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            ghost: true,
+            onClick: () => handleEdit(row)
+          },
+          { default: () => '编辑' }
+        ),
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'error',
+            ghost: true,
+            onClick: () => handleDelete(row)
+          },
+          { default: () => '删除' }
+        )
       ]);
     }
   }
@@ -211,10 +252,11 @@ async function loadData() {
 
     if (searchKeyword.value) {
       const keyword = searchKeyword.value.toLowerCase();
-      filtered = filtered.filter(c =>
-        c.name.toLowerCase().includes(keyword) ||
-        c.mobile.includes(keyword) ||
-        (c.customerName && c.customerName.toLowerCase().includes(keyword))
+      filtered = filtered.filter(
+        c =>
+          c.name.toLowerCase().includes(keyword) ||
+          c.mobile.includes(keyword) ||
+          (c.customerName && c.customerName.toLowerCase().includes(keyword))
       );
     }
 
@@ -298,7 +340,7 @@ function handleEdit(row: CrmContact) {
 async function handleSave() {
   // 模拟保存
   try {
-    await new Promise<void>((resolve) => setTimeout(resolve, 300));
+    await new Promise<void>(resolve => setTimeout(resolve, 300));
     message.success(isEdit.value ? '修改成功' : '新建成功');
     formVisible.value = false;
     loadData();
@@ -315,7 +357,7 @@ function handleDelete(row: CrmContact) {
     negativeText: '取消',
     onPositiveClick: async () => {
       try {
-        await new Promise<void>((resolve) => setTimeout(resolve, 200));
+        await new Promise<void>(resolve => setTimeout(resolve, 200));
         message.success('删除成功');
         loadData();
       } catch {
@@ -341,18 +383,21 @@ onMounted(() => {
     <div class="!p-0">
       <!-- 页面标题 -->
       <div class="mb-4">
-        <h1 class="text-xl font-bold text-gray-800">联系人管理 <span class="text-sm font-normal text-gray-500 ml-2">管理客户联系人信息，维护客户关系</span></h1>
+        <h1 class="text-xl text-gray-800 font-bold">
+          联系人管理
+          <span class="ml-2 text-sm text-gray-500 font-normal">管理客户联系人信息，维护客户关系</span>
+        </h1>
       </div>
 
       <!-- 主内容卡片 -->
-      <div class="bg-white rounded-xl shadow-sm p-6">
+      <div class="rounded-xl bg-white p-6 shadow-sm">
         <!-- 搜索筛选区域 -->
-        <div class="flex flex-wrap items-center gap-3 mb-4">
+        <div class="mb-4 flex flex-wrap items-center gap-3">
           <NInput
             v-model:value="searchKeyword"
             placeholder="搜索姓名、手机号、客户名..."
             clearable
-            style="width: 220px;"
+            style="width: 220px"
             @keyup.enter="handleSearch"
           />
           <NSelect
@@ -360,21 +405,21 @@ onMounted(() => {
             :options="genderOptions"
             placeholder="性别"
             clearable
-            style="width: 100px;"
+            style="width: 100px"
           />
           <NSelect
             v-model:value="filterInfluence"
             :options="CrmDecisionInfluenceOptions"
             placeholder="决策影响力"
             clearable
-            style="width: 130px;"
+            style="width: 130px"
           />
           <NSelect
             v-model:value="filterStatus"
             :options="CrmContactStatusOptions"
             placeholder="状态"
             clearable
-            style="width: 120px;"
+            style="width: 120px"
           />
           <NSelect
             v-model:value="filterCustomer"
@@ -382,12 +427,12 @@ onMounted(() => {
             placeholder="所属客户"
             filterable
             clearable
-            style="width: 180px;"
+            style="width: 180px"
           />
           <NButton type="primary" @click="handleSearch">搜索</NButton>
           <NButton @click="handleReset">重置</NButton>
           <div class="flex-1"></div>
-          <NButton @click="handleBatchDelete" type="error" ghost>批量删除</NButton>
+          <NButton type="error" ghost @click="handleBatchDelete">批量删除</NButton>
           <NButton type="primary" @click="handleAdd">新建联系人</NButton>
         </div>
 
@@ -402,8 +447,18 @@ onMounted(() => {
           striped
           scroll-x="1400"
           @update:checked-row-keys="(keys: any) => {}"
-          @update:page="(page: number) => { pagination.page = page; loadData(); }"
-          @update:page-size="(size: number) => { pagination.pageSize = size; loadData(); }"
+          @update:page="
+            (page: number) => {
+              pagination.page = page;
+              loadData();
+            }
+          "
+          @update:page-size="
+            (size: number) => {
+              pagination.pageSize = size;
+              loadData();
+            }
+          "
         />
 
         <!-- 空状态 -->
@@ -415,12 +470,7 @@ onMounted(() => {
     <NDrawer v-model:show="formVisible" :width="drawerWidth" placement="right">
       <NDrawerContent :title="isEdit ? '编辑联系人' : '新建联系人'" closable>
         <div class="px-4">
-          <NForm
-            ref="formRef"
-            :model="formData"
-            label-placement="top"
-            require-mark-placement="right-hanging"
-          >
+          <NForm ref="formRef" :model="formData" label-placement="top" require-mark-placement="right-hanging">
             <!-- 所属客户 -->
             <NGrid :cols="3" :x-gap="16" class="mb-3">
               <NGridItem class="col-span-3">
@@ -436,7 +486,7 @@ onMounted(() => {
             </NGrid>
 
             <!-- 基本信息 -->
-            <div class="text-sm font-medium text-gray-700 mb-3">基本信息</div>
+            <div class="mb-3 text-sm text-gray-700 font-medium">基本信息</div>
 
             <NGrid :cols="3" :x-gap="16">
               <NGridItem>
@@ -446,11 +496,7 @@ onMounted(() => {
               </NGridItem>
               <NGridItem>
                 <NFormItem label="性别" path="gender">
-                  <NSelect
-                    v-model:value="formData.gender"
-                    :options="genderOptions"
-                    placeholder="请选择性别"
-                  />
+                  <NSelect v-model:value="formData.gender" :options="genderOptions" placeholder="请选择性别" />
                 </NFormItem>
               </NGridItem>
               <NGridItem>
@@ -489,7 +535,7 @@ onMounted(() => {
             </NGrid>
 
             <!-- 联系方式 -->
-            <div class="text-sm font-medium text-gray-700 mb-3 mt-4">联系方式</div>
+            <div class="mb-3 mt-4 text-sm text-gray-700 font-medium">联系方式</div>
 
             <NGrid :cols="3" :x-gap="16">
               <NGridItem>
@@ -530,7 +576,7 @@ onMounted(() => {
             </NGrid>
 
             <!-- 沟通偏好 -->
-            <div class="text-sm font-medium text-gray-700 mb-3 mt-4">沟通偏好</div>
+            <div class="mb-3 mt-4 text-sm text-gray-700 font-medium">沟通偏好</div>
 
             <NGrid :cols="3" :x-gap="16">
               <NGridItem class="col-span-2">
@@ -545,28 +591,18 @@ onMounted(() => {
               </NGridItem>
               <NGridItem>
                 <NFormItem label="禁忌" path="taboo">
-                  <NInput
-                    v-model:value="formData.taboo"
-                    type="textarea"
-                    :rows="2"
-                    placeholder="请输入沟通禁忌"
-                  />
+                  <NInput v-model:value="formData.taboo" type="textarea" :rows="2" placeholder="请输入沟通禁忌" />
                 </NFormItem>
               </NGridItem>
             </NGrid>
 
             <!-- 备注 -->
-            <div class="text-sm font-medium text-gray-700 mb-3 mt-4">其他</div>
+            <div class="mb-3 mt-4 text-sm text-gray-700 font-medium">其他</div>
 
             <NGrid :cols="3" :x-gap="16">
               <NGridItem class="col-span-3">
                 <NFormItem label="备注" path="remark">
-                  <NInput
-                    v-model:value="formData.remark"
-                    type="textarea"
-                    :rows="3"
-                    placeholder="请输入备注信息"
-                  />
+                  <NInput v-model:value="formData.remark" type="textarea" :rows="3" placeholder="请输入备注信息" />
                 </NFormItem>
               </NGridItem>
             </NGrid>

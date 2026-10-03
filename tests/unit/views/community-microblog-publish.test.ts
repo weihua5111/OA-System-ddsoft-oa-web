@@ -2,19 +2,18 @@
  * Community Microblog Publish 微博/微播发布页面测试
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/community', () => ({
-  fetchWeiboPublish: vi.fn(),
+  fetchWeiboPublish: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
   { path: '/community/microblog/publish', name: 'publish', component: { template: '<div>Publish</div>' } },
-  { path: '/community/microblog/detail/:id', name: 'detail', component: { template: '<div>Detail</div>' } },
+  { path: '/community/microblog/detail/:id', name: 'detail', component: { template: '<div>Detail</div>' } }
 ];
 
 const maxContentLength = 2000;
@@ -75,11 +74,7 @@ describe('Community Microblog Publish - 图片上传测试', () => {
   });
 
   it('应正确删除图片', () => {
-    const imageList = ref<{ url: string; file?: File }[]>([
-      { url: 'url1' },
-      { url: 'url2' },
-      { url: 'url3' }
-    ]);
+    const imageList = ref<{ url: string; file?: File }[]>([{ url: 'url1' }, { url: 'url2' }, { url: 'url3' }]);
     imageList.value.splice(1, 1);
     expect(imageList.value).toHaveLength(2);
     expect(imageList.value[1].url).toBe('url3');
@@ -150,7 +145,10 @@ describe('Community Microblog Publish - @提及功能测试', () => {
   });
 
   it('应正确生成@提及用户名列表', () => {
-    const selectedAtUsers = [{ id: '1', name: '用户1' }, { id: '2', name: '用户2' }];
+    const selectedAtUsers = [
+      { id: '1', name: '用户1' },
+      { id: '2', name: '用户2' }
+    ];
     const atUserNames = selectedAtUsers.map(u => u.name).join(',');
     expect(atUserNames).toBe('用户1,用户2');
   });

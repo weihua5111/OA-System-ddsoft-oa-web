@@ -2,7 +2,7 @@
  * 通讯录 re-export 测试
  * @description 测试 modules/address-book.ts 的 re-export
  */
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 // This file tests that the re-export from modules/address-book works correctly
 describe('modules/address-book re-exports', () => {

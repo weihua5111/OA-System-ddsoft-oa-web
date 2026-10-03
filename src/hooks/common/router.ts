@@ -107,7 +107,7 @@ export function useRouterPush(inSetup = true) {
         const decoded = decodeURIComponent(finalRedirect);
         const parts = decoded.split('#');
         if (parts.length >= 2 && parts[0] === '/home') {
-          finalRedirect = '/' + parts.slice(1).join('#');
+          finalRedirect = `/${parts.slice(1).join('#')}`;
         }
       }
 

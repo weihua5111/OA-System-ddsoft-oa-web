@@ -1,10 +1,41 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, h } from 'vue';
-import { NModal, NCard, NButton, NInput, NSelect, NSpace, NDataTable, NAvatar, NTag, NEmpty, NSpin, useMessage } from 'naive-ui';
+import { computed, h, onMounted, ref, watch } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NInput,
+  NModal,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 
+const props = withDefaults(
+  defineProps<{
+    visible: boolean;
+    limit?: number;
+    mode?: 'single' | 'multiple';
+    classifyId?: string | number | null;
+    appList?: AppItem[];
+  }>(),
+  {
+    limit: 1,
+    mode: 'multiple',
+    classifyId: null,
+    appList: () => []
+  }
+);
 
-;;;
+const emit = defineEmits<{
+  (e: 'update:visible', val: boolean): void;
+  (e: 'confirm', apps: AppItem[]): void;
+}>();
 
 defineOptions({
   name: 'AppSelector'
@@ -30,24 +61,6 @@ interface TreeSelectOption {
   value: string | number;
   children?: TreeSelectOption[];
 }
-
-const props = withDefaults(defineProps<{
-  visible: boolean;
-  limit?: number;
-  mode?: 'single' | 'multiple';
-  classifyId?: string | number | null;
-  appList?: AppItem[];
-}>(), {
-  limit: 1,
-  mode: 'multiple',
-  classifyId: null,
-  appList: () => []
-});
-
-const emit = defineEmits<{
-  (e: 'update:visible', val: boolean): void;
-  (e: 'confirm', apps: AppItem[]): void;
-}>();
 
 const message = useMessage();
 
@@ -107,9 +120,8 @@ const filteredApps = computed(() => {
   // 按关键词筛选
   if (searchKeyword.value) {
     const keyword = searchKeyword.value.toLowerCase();
-    result = result.filter(app =>
-      app.appName?.toLowerCase().includes(keyword) ||
-      app.appNoun?.toLowerCase().includes(keyword)
+    result = result.filter(
+      app => app.appName?.toLowerCase().includes(keyword) || app.appNoun?.toLowerCase().includes(keyword)
     );
   }
 
@@ -172,16 +184,14 @@ function toggleSelect(app: AppItem) {
     } else {
       selectedApps.value = [app];
     }
+  } else if (isSelected(app)) {
+    selectedApps.value = selectedApps.value.filter(s => String(s.id) !== String(app.id));
   } else {
-    if (isSelected(app)) {
-      selectedApps.value = selectedApps.value.filter(s => String(s.id) !== String(app.id));
-    } else {
-      if (props.limit > 0 && selectedApps.value.length >= props.limit) {
-        message.warning(`最多只能选择 ${props.limit} 个应用`);
-        return;
-      }
-      selectedApps.value.push(app);
+    if (props.limit > 0 && selectedApps.value.length >= props.limit) {
+      message.warning(`最多只能选择 ${props.limit} 个应用`);
+      return;
     }
+    selectedApps.value.push(app);
   }
 }
 
@@ -202,15 +212,18 @@ function clearSelection() {
 }
 
 // 监听 visible 变化
-watch(() => props.visible, (val) => {
-  if (val) {
-    loadClassifyList();
-    loadAppList();
-    selectedApps.value = [];
-    searchKeyword.value = '';
-    selectedClassifyId.value = null;
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      loadClassifyList();
+      loadAppList();
+      selectedApps.value = [];
+      searchKeyword.value = '';
+      selectedClassifyId.value = null;
+    }
   }
-});
+);
 
 onMounted(() => {
   if (props.visible) {
@@ -240,7 +253,7 @@ function flattenOptions(options: any[], prefix = ''): { label: string; value: an
     :title="isSingleMode ? '选择应用' : '选择应用（多选）'"
     :style="{ width: '900px' }"
     :bordered="false"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="val => emit('update:visible', val)"
   >
     <div class="app-selector">
       <!-- 搜索筛选区 -->
@@ -253,12 +266,7 @@ function flattenOptions(options: any[], prefix = ''): { label: string; value: an
           style="width: 200px"
           @update:value="handleClassifyChange"
         />
-        <NInput
-          v-model:value="searchKeyword"
-          placeholder="搜索应用名称"
-          clearable
-          style="width: 200px"
-        >
+        <NInput v-model:value="searchKeyword" placeholder="搜索应用名称" clearable style="width: 200px">
           <template #prefix>
             <span class="i-ant-design-search-outlined" />
           </template>
@@ -289,12 +297,7 @@ function flattenOptions(options: any[], prefix = ''): { label: string; value: an
       <div v-if="selectedApps.length > 0" class="selected-apps mt-16px">
         <div class="selected-title">已选应用：</div>
         <div class="selected-list">
-          <NTag
-            v-for="app in selectedApps"
-            :key="app.id"
-            closable
-            @close="toggleSelect(app)"
-          >
+          <NTag v-for="app in selectedApps" :key="app.id" closable @close="toggleSelect(app)">
             {{ app.appName }}
           </NTag>
         </div>
@@ -304,14 +307,13 @@ function flattenOptions(options: any[], prefix = ''): { label: string; value: an
     <template #footer>
       <NSpace justify="end">
         <NButton @click="handleClose">取消</NButton>
-        <NButton type="primary" @click="handleConfirm" :disabled="selectedApps.length === 0">
+        <NButton type="primary" :disabled="selectedApps.length === 0" @click="handleConfirm">
           确认{{ selectedApps.length > 0 ? `（${selectedApps.length}）` : '' }}
         </NButton>
       </NSpace>
     </template>
   </NModal>
 </template>
-
 
 <style scoped>
 .app-selector {
@@ -344,7 +346,13 @@ function flattenOptions(options: any[], prefix = ''): { label: string; value: an
   border: 1px solid var(--n-border-color);
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   position: relative;
 }
 

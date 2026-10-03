@@ -2,38 +2,37 @@
  * 菜单管理 API 测试
  * @description 测试 system/menu-admin.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchGetMenuTypeList,
-  fetchGetMenuVList,
+  VerifyType,
   fetchAddMenuType,
+  fetchBatchGetVerifyStatus,
+  fetchClearAllVerifyCache,
+  fetchClearVerifyCache,
+  fetchCopyMenuType,
+  fetchDeleteMenu,
   fetchDeleteMenuType,
-  fetchGetMenuByMenuType,
+  fetchExportMenuConfig,
   fetchGetAllMenus,
   fetchGetMenu,
-  fetchSaveMenuNode,
-  fetchDeleteMenu,
-  fetchCopyMenuType,
-  fetchUpdateSort,
-  fetchGetMenuTypeConfigs,
-  fetchSaveMenuTypeConfigs,
-  fetchGetVerifyType,
-  fetchVerifyPassword,
-  fetchGetVerifyStatus,
-  fetchBatchGetVerifyStatus,
-  fetchClearVerifyCache,
-  fetchClearAllVerifyCache,
+  fetchGetMenuByMenuType,
   fetchGetMenuExtendConfig,
-  fetchSaveMenuExtendConfig,
-  fetchGetMenuStyleConfig,
-  fetchSaveMenuStyleConfig,
   fetchGetMenuList,
-  fetchExportMenuConfig,
+  fetchGetMenuStyleConfig,
+  fetchGetMenuTypeConfigs,
+  fetchGetMenuTypeList,
+  fetchGetMenuVList,
+  fetchGetVerifyStatus,
+  fetchGetVerifyType,
   fetchImportMenuConfig,
-  VerifyType,
+  fetchSaveMenuExtendConfig,
+  fetchSaveMenuNode,
+  fetchSaveMenuStyleConfig,
+  fetchSaveMenuTypeConfigs,
+  fetchUpdateSort,
+  fetchVerifyPassword
 } from '@/service/api/system/menu-admin';
 
 const BASE_URL = '/api';
@@ -48,7 +47,7 @@ describe('fetchGetMenuTypeList - 获取菜单类型列表', () => {
   it('should return menu type list', async () => {
     const mockData = [
       { id: '1', name: '类型A', sortOrder: 1 },
-      { id: '2', name: '类型B', sortOrder: 2 },
+      { id: '2', name: '类型B', sortOrder: 2 }
     ];
     mock.onPost(`${BASE_URL}/sys/menu/getMenuType`).reply(200, mockData);
 
@@ -68,7 +67,7 @@ describe('fetchGetMenuVList - 获取菜单类型列表V2', () => {
   it('should return paginated menu list', async () => {
     const mockData = {
       records: [{ id: '1', name: '菜单1' }],
-      total: 1,
+      total: 1
     };
     mock.onPost(`${BASE_URL}/sys/menu/v2/getMenuType`).reply(200, mockData);
 
@@ -92,7 +91,7 @@ describe('fetchAddMenuType - 新增菜单类型', () => {
       name: '完整类型',
       sortOrder: 5,
       color: '#ff0000',
-      fontSize: '14px',
+      fontSize: '14px'
     });
     expect(mock.history.post[0].data).toContain('完整类型');
   });
@@ -118,7 +117,7 @@ describe('fetchGetMenuByMenuType - 根据菜单类型获取菜单', () => {
   it('should return menu list by type', async () => {
     const mockData = [
       { id: '1', name: '菜单A', level: 1 },
-      { id: '2', name: '菜单B', level: 2 },
+      { id: '2', name: '菜单B', level: 2 }
     ];
     mock.onGet(`${BASE_URL}/menu/getMenuByMenuType`).reply(200, mockData);
 
@@ -138,7 +137,7 @@ describe('fetchGetAllMenus - 获取所有菜单', () => {
   it('should return all menus', async () => {
     const mockData = [
       { id: '1', name: '菜单1', children: [] },
-      { id: '2', name: '菜单2', children: [{ id: '3', name: '子菜单' }] },
+      { id: '2', name: '菜单2', children: [{ id: '3', name: '子菜单' }] }
     ];
     mock.onGet(`${BASE_URL}/sys/menu/getAllMenus`).reply(200, mockData);
 
@@ -285,7 +284,7 @@ describe('fetchSaveMenuExtendConfig - 保存菜单扩展配置', () => {
 
     const result = await fetchSaveMenuExtendConfig({
       menuId: '1',
-      verifyType: VerifyType.USER,
+      verifyType: VerifyType.USER
     });
     expect(result.data).toBe(true);
   });
@@ -314,7 +313,7 @@ describe('fetchGetMenuList - 获取菜单列表', () => {
   it('should return paginated menu list', async () => {
     const mockData = {
       total: 10,
-      records: [{ id: '1', name: '菜单1' }],
+      records: [{ id: '1', name: '菜单1' }]
     };
     mock.onGet(`${BASE_URL}/sys/menu/list`).reply(200, mockData);
 

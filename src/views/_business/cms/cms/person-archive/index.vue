@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { onMounted, ref, computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { NCard, NGrid, NGridItem, NSpace, NButton, NIcon, NSpin, NEmpty, NDivider, NScrollbar } from 'naive-ui';
-
+import { NButton, NCard, NDivider, NEmpty, NGrid, NGridItem, NIcon, NScrollbar, NSpace, NSpin } from 'naive-ui';
 import { useLoading } from '@sa/hooks';
 import { fetchGetArchiveDetail } from '@/service/api/cms';
 import { $t } from '@/locales';
@@ -22,7 +21,7 @@ const userId = computed(() => {
 // 获取档案详情
 async function fetchArchiveDetail() {
   if (!userId.value) return;
-  
+
   startLoading();
   try {
     const { data, error } = await fetchGetArchiveDetail(Number(userId.value));
@@ -130,11 +129,7 @@ onMounted(() => {
           </template>
           <NScrollbar style="max-height: 400px">
             <div v-if="archiveData.resumeList && archiveData.resumeList.length > 0" class="resume-content">
-              <div
-                v-for="(item, index) in archiveData.resumeList"
-                :key="index"
-                class="resume-item"
-              >
+              <div v-for="(item, index) in archiveData.resumeList" :key="index" class="resume-item">
                 <span class="resume-period">{{ item.period }}</span>
                 <span class="resume-text">{{ item.content }}</span>
               </div>
@@ -146,10 +141,7 @@ onMounted(() => {
       <NEmpty v-else description="未找到档案信息" />
     </NSpin>
 
-    <ArchiveDetail
-      v-model:visible="showDetail"
-      :data="archiveData"
-    />
+    <ArchiveDetail v-model:visible="showDetail" :data="archiveData" />
   </div>
 </template>
 

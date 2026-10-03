@@ -2,27 +2,26 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import type { RouteLocationRaw } from 'vue-router';
-import { SimpleScrollbar } from '@sa/materials';
 import { NEmpty, NSpin } from 'naive-ui';
-
+import { SimpleScrollbar } from '@sa/materials';
 import { GLOBAL_SIDER_MENU_ID } from '@/constants/app';
 import { isDualModePath } from '@/constants/dual-mode-routes';
+import { DEFAULT_MENU_CHANGED_EVENT, fetchGetDefaultMenu } from '@/service/api/system/menu-admin';
+import type { MenuItem } from '@/service/api/system/menu-admin';
 import { useAppStore } from '@/store/modules/app';
 import { useThemeStore } from '@/store/modules/theme';
 import { useRouteStore } from '@/store/modules/route';
 import { useAuthStore } from '@/store/modules/auth';
-import { useRouterPush } from '@/hooks/common/router';
 import { useTabStore } from '@/store/modules/tab';
-import { DEFAULT_MENU_CHANGED_EVENT, fetchGetDefaultMenu } from '@/service/api/system/menu-admin';
-import type { MenuItem } from '@/service/api/system/menu-admin';
-import { useMenu } from '../context';
+import { useRouterPush } from '@/hooks/common/router';
 import {
+  type AppMenuOption,
   convertMenuNodesToTree,
   findOptionByKey,
   getNodeClickUrl,
-  isInternalMenuNode,
-  type AppMenuOption
+  isInternalMenuNode
 } from '@/views/_common/menu-admin/defaultMenu';
+import { useMenu } from '../context';
 
 defineOptions({
   name: 'VerticalMenu'
@@ -55,32 +54,32 @@ const loaded = ref(false);
 const loadError = ref(false);
 
 /** 加载菜单管理配置的默认菜单 */
-  async function loadDefaultMenuFromAdmin() {
-    // 未登录时不请求，避免触发后端鉴权失败弹窗
-    if (!authStore.isLogin) {
-      loaded.value = true;
-      return;
-    }
-    loading.value = true;
-    loadError.value = false;
-    try {
-      const result = await fetchGetDefaultMenu();
-      if (!result) {
-        dynamicMenus.value = [];
-      } else {
-        // 转换：MenuItem 树 -> AppMenuOption 树
-        const nodes = (result.menuNodes || []) as MenuItem[];
-        dynamicMenus.value = convertMenuNodesToTree(nodes);
-      }
-    } catch (error) {
-      console.error('[VerticalMenu] load default menu failed', error);
-      loadError.value = true;
-      dynamicMenus.value = [];
-    } finally {
-      loading.value = false;
-      loaded.value = true;
-    }
+async function loadDefaultMenuFromAdmin() {
+  // 未登录时不请求，避免触发后端鉴权失败弹窗
+  if (!authStore.isLogin) {
+    loaded.value = true;
+    return;
   }
+  loading.value = true;
+  loadError.value = false;
+  try {
+    const result = await fetchGetDefaultMenu();
+    if (!result) {
+      dynamicMenus.value = [];
+    } else {
+      // 转换：MenuItem 树 -> AppMenuOption 树
+      const nodes = (result.menuNodes || []) as MenuItem[];
+      dynamicMenus.value = convertMenuNodesToTree(nodes);
+    }
+  } catch (error) {
+    console.error('[VerticalMenu] load default menu failed', error);
+    loadError.value = true;
+    dynamicMenus.value = [];
+  } finally {
+    loading.value = false;
+    loaded.value = true;
+  }
+}
 
 /** 菜单数据变更回调：重新拉取默认菜单，保证后台数据变更后侧栏实时同步 */
 function onDefaultMenuChanged() {
@@ -123,11 +122,14 @@ const menuOptions = computed(() => {
 
 // 加载失败 / 完全空数据时是否走空状态视图（依据用户选择：失败提示）
 // 20260724-修复：即使动态菜单为空，也先用 routeStore.menus 兜底；只有 routeStore.menus 也为空时才显示空状态。
-const isShowEmptyState = computed(
-  () => loaded.value && !loading.value && loadError.value
-);
+const isShowEmptyState = computed(() => loaded.value && !loading.value && loadError.value);
 const isShowZeroDataState = computed(
-  () => loaded.value && !loading.value && !loadError.value && dynamicMenus.value.length === 0 && routeStore.menus.length === 0
+  () =>
+    loaded.value &&
+    !loading.value &&
+    !loadError.value &&
+    dynamicMenus.value.length === 0 &&
+    routeStore.menus.length === 0
 );
 
 // ============================================================================
@@ -152,14 +154,22 @@ function resolveOpenBehavior(node: MenuItem): 'self' | 'popup' | 'newtab' | 'tab
   const openWay = String(node?.openWay ?? node?.open_way ?? '').trim();
   if (openWay) {
     switch (openWay) {
-      case 'self': return 'self';
-      case 'newPage': return 'newtab';
-      case 'tab': return 'tab'; // app 内 SPA 标签页，由 tabStore 路由导航
-      case 'modalWindow': return 'popup';
-      case 'panel': return 'panel';
-      case 'container': return 'self';
-      case 'popupBox': return 'notify';
-      default: return 'self';
+      case 'self':
+        return 'self';
+      case 'newPage':
+        return 'newtab';
+      case 'tab':
+        return 'tab'; // app 内 SPA 标签页，由 tabStore 路由导航
+      case 'modalWindow':
+        return 'popup';
+      case 'panel':
+        return 'panel';
+      case 'container':
+        return 'self';
+      case 'popupBox':
+        return 'notify';
+      default:
+        return 'self';
     }
   }
 
@@ -167,15 +177,22 @@ function resolveOpenBehavior(node: MenuItem): 'self' | 'popup' | 'newtab' | 'tab
   const raw = String(node?.urlOpen ?? node?.url_open ?? node?.openMode ?? '').trim();
   if (!raw) return 'self';
   switch (raw) {
-    case '1': return 'self';
+    case '1':
+      return 'self';
     case '2':
-    case 'modalWindow': return 'popup';
+    case 'modalWindow':
+      return 'popup';
     case '3':
-    case 'newPage': return 'newtab';
-    case '4': return 'panel';
-    case '5': return 'self';
-    case 'popupBox': return 'notify';
-    default: return 'newtab';
+    case 'newPage':
+      return 'newtab';
+    case '4':
+      return 'panel';
+    case '5':
+      return 'self';
+    case 'popupBox':
+      return 'notify';
+    default:
+      return 'newtab';
   }
 }
 
@@ -258,7 +275,7 @@ function buildNewWindowUrl(url: string): string {
   const [path, search] = raw.split('?');
   const params = new URLSearchParams(search ?? '');
   params.set('_full', '1');
-  return window.location.origin + path + '?' + params.toString();
+  return `${window.location.origin + path}?${params.toString()}`;
 }
 
 function handleMenuSelect(key: string, item: AppMenuOption) {
@@ -274,8 +291,9 @@ function handleMenuSelect(key: string, item: AppMenuOption) {
 
   // 解析可跳转的地址：优先 href/url，其次内部路由路径（vue 路由）
   const clickUrl = getNodeClickUrl(node);
-  const internalPath = item?.routePath
-    || (node?.urlCorresponding && String(node.urlCorresponding).trim().startsWith('/')
+  const internalPath =
+    item?.routePath ||
+    (node?.urlCorresponding && String(node.urlCorresponding).trim().startsWith('/')
       ? String(node.urlCorresponding).trim()
       : undefined);
 
@@ -350,9 +368,10 @@ function updateExpandedKeys() {
     return;
   }
   // 动态菜单的 key 不一定是 vue 路由名，因此直接匹配当前路由路径/菜单结构
-  expandedKeys.value = dynamicMenus.value.length > 0
-    ? routeStore.getSelectedMenuKeyPath(selectedKey.value)
-    : routeStore.getSelectedMenuKeyPath(selectedKey.value);
+  expandedKeys.value =
+    dynamicMenus.value.length > 0
+      ? routeStore.getSelectedMenuKeyPath(selectedKey.value)
+      : routeStore.getSelectedMenuKeyPath(selectedKey.value);
 }
 
 watch(
@@ -376,7 +395,9 @@ watch(
       <div v-else-if="isShowEmptyState || isShowZeroDataState" class="vertical-menu-empty">
         <NEmpty
           size="small"
-          :description="loadError ? '默认菜单加载失败' : (routeStore.menus.length > 0 ? '正在加载动态菜单...' : '暂未配置默认菜单')"
+          :description="
+            loadError ? '默认菜单加载失败' : routeStore.menus.length > 0 ? '正在加载动态菜单...' : '暂未配置默认菜单'
+          "
         />
       </div>
 

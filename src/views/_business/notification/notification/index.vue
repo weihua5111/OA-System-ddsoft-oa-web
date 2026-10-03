@@ -13,16 +13,15 @@
  */
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import type { NDateRange } from 'naive-ui';
-
-import { $t } from '@/locales';
 import { useI18n } from 'vue-i18n';
 import {
-  fetchMessageList,
-  fetchMessageStatistics,
   type MessageQuery,
-  type SysMessage
+  type SysMessage,
+  fetchMessageList,
+  fetchMessageStatistics
 } from '@/service/api/notification';
 import { useMessageList } from '@/composables/use-message-list';
+import { $t } from '@/locales';
 import CarbonCopyTab from './components/CarbonCopyTab.vue';
 import FlowTodoTab from './components/FlowTodoTab.vue';
 import SystemMessageTab from './components/SystemMessageTab.vue';
@@ -318,7 +317,7 @@ onMounted(async () => {
             </NButton>
             <NTooltip>
               <template #trigger>
-                <NButton quaternary circle @click="handleOpenSettings" :aria-label="$t('common.ariaLabel.settings')">
+                <NButton quaternary circle :aria-label="$t('common.ariaLabel.settings')" @click="handleOpenSettings">
                   <template #icon>
                     <SvgIcon icon="mdi:cog-outline" />
                   </template>

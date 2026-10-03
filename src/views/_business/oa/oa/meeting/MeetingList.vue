@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 会议列表组件 - 100%对齐j前端
- * 
+ *
  * 功能清单（与j前端完全一致）：
  * 1. 状态Tab切换（全部、未开始、即将开始、进行中、已完成）
  * 2. 三种视图模式：列表模式、卡片视图模式、日历视图模式
@@ -10,29 +10,62 @@
  * 5. 操作按钮：报名、签到、编辑、删除、查看详情
  * 6. 日历视图：月视图/周视图切换
  * 7. 会议统计
- * 
+ *
  * @author chenweihua (对齐j前端 meetingList.vue)
  */
-import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue';
-import { NCard, NTabs, NTabPane, NButton, NSpace, NIcon, NTable, NDataTable, NTag, NSelect, NDatePicker, NInput, NAvatar, NPopover, NModal, NDropdown, NSpin, NEmpty, NRadioGroup, NRadio, NList, NListItem, NGrid, NGi, NLayout, NLayoutSider, NLayoutContent, NMenu, useMessage } from 'naive-ui';
-import type { DropdownOption, DataTableColumns } from 'naive-ui';
-
-
-
-import dayjs from 'dayjs';
-import { useAuthStore } from '@/store';
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import {
-  fetchMeetingList, fetchMeetingRoomList, fetchMeetingTypeDict,
-  fetchMeetingSignin, fetchMeetingDelete, fetchMeetingCount,
-  type Meeting, type MeetingRoom, type MeetingCount
-} from '@/service/api/oa';
+  NAvatar,
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDropdown,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NLayout,
+  NLayoutContent,
+  NLayoutSider,
+  NList,
+  NListItem,
+  NMenu,
+  NModal,
+  NPopover,
+  NRadio,
+  NRadioGroup,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTable,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, DropdownOption } from 'naive-ui';
+import dayjs from 'dayjs';
 
 // 引入FullCalendar
 import FullCalendar from '@fullcalendar/vue3';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
-import type { CalendarOptions, EventClickArg, DatesSetArg } from '@fullcalendar/core';
+import type { CalendarOptions, DatesSetArg, EventClickArg } from '@fullcalendar/core';
+import {
+  type Meeting,
+  type MeetingCount,
+  type MeetingRoom,
+  fetchMeetingCount,
+  fetchMeetingDelete,
+  fetchMeetingList,
+  fetchMeetingRoomList,
+  fetchMeetingSignin,
+  fetchMeetingTypeDict
+} from '@/service/api/oa';
+import { useAuthStore } from '@/store';
 
 // 消息实例
 const message = useMessage();
@@ -57,7 +90,7 @@ const statusCounts = reactive({
   statusA: 0, // 未开始
   statusB: 0, // 即将开始
   statusC: 0, // 进行中
-  statusD: 0  // 已完成
+  statusD: 0 // 已完成
 });
 
 /** 当前状态Tab */
@@ -138,72 +171,83 @@ const calendarOptions = computed<CalendarOptions>(() => ({
 /** 列表模式表格列 */
 const listColumns: DataTableColumns<Meeting> = [
   { title: '会议名称', key: 'title', ellipsis: { tooltip: true } },
-  { 
-    title: '会议室', 
+  {
+    title: '会议室',
     key: 'roomName',
     ellipsis: { tooltip: true },
-    render: (row) => row.roomName || row.room?.name || '-'
+    render: row => row.roomName || row.room?.name || '-'
   },
-  { 
-    title: '会议状态', 
+  {
+    title: '会议状态',
     key: 'status',
     width: 100,
-    render: (row) => h(NTag, { 
-      size: 'small', 
-      type: getStatusTagType(row.status || ''),
-      bordered: false
-    }, () => row.status || '-')
+    render: row =>
+      h(
+        NTag,
+        {
+          size: 'small',
+          type: getStatusTagType(row.status || ''),
+          bordered: false
+        },
+        () => row.status || '-'
+      )
   },
-  { 
-    title: '开会时间', 
+  {
+    title: '开会时间',
     key: 'startTime',
     width: 180,
-    render: (row) => row.startTime || row.beginDate || '-'
+    render: row => row.startTime || row.beginDate || '-'
   },
-  { 
-    title: '结束时间', 
+  {
+    title: '结束时间',
     key: 'endTime',
     width: 180,
-    render: (row) => row.endTime || row.endDate || '-'
+    render: row => row.endTime || row.endDate || '-'
   },
-  { 
-    title: '报名截止时间', 
+  {
+    title: '报名截止时间',
     key: 'deadline',
     width: 180,
-    render: (row) => {
+    render: row => {
       const isUrgent = isDeadlineUrgent(row);
-      return h('span', { class: isUrgent ? 'statusB' : '' }, 
-        row.deadline || '-'
+      return h('span', { class: isUrgent ? 'statusB' : '' }, row.deadline || '-');
+    }
+  },
+  {
+    title: '新建人',
+    key: 'createBy',
+    width: 100,
+    render: row => {
+      const name = row.createBy?.name || '-';
+      return h(
+        NPopover,
+        { trigger: 'hover', placement: 'right' },
+        {
+          trigger: () => h('span', { class: 'statusC link-text' }, name),
+          default: () => h('div', {}, `用户ID: ${row.createBy?.id || '-'}`)
+        }
       );
     }
   },
-  { 
-    title: '新建人', 
-    key: 'createBy',
-    width: 100,
-    render: (row) => {
-      const name = row.createBy?.name || '-';
-      return h(NPopover, { trigger: 'hover', placement: 'right' }, {
-        trigger: () => h('span', { class: 'statusC link-text' }, name),
-        default: () => h('div', {}, `用户ID: ${row.createBy?.id || '-'}`)
-      });
-    }
-  },
-  { 
-    title: '操作', 
+  {
+    title: '操作',
     key: 'actions',
     width: 180,
     align: 'center',
-    render: (row) => {
+    render: row => {
       const actions = getMeetingActions(row);
-      return h(NSpace, { size: 'small' }, () => 
-        actions.map(action => 
-          h(NButton, {
-            text: true,
-            type: action.type,
-            size: 'small',
-            onClick: () => handleAction(action.key, row)
-          }, () => action.label)
+      return h(NSpace, { size: 'small' }, () =>
+        actions.map(action =>
+          h(
+            NButton,
+            {
+              text: true,
+              type: action.type,
+              size: 'small',
+              onClick: () => handleAction(action.key, row)
+            },
+            () => action.label
+          )
         )
       );
     }
@@ -222,9 +266,7 @@ const statusTabs = computed(() => [
 ]);
 
 /** 会议室选项 */
-const roomOptions = computed(() => 
-  roomList.value.map(r => ({ label: r.name, value: r.id }))
-);
+const roomOptions = computed(() => roomList.value.map(r => ({ label: r.name, value: r.id })));
 
 // ==================== 方法定义 ====================
 
@@ -233,11 +275,16 @@ const roomOptions = computed(() =>
  */
 function getStatusTagType(status: string): 'default' | 'warning' | 'info' | 'success' {
   switch (status) {
-    case '未开始': return 'default';
-    case '即将开始': return 'warning';
-    case '进行中': return 'info';
-    case '已完成': return 'success';
-    default: return 'default';
+    case '未开始':
+      return 'default';
+    case '即将开始':
+      return 'warning';
+    case '进行中':
+      return 'info';
+    case '已完成':
+      return 'success';
+    default:
+      return 'default';
   }
 }
 
@@ -246,11 +293,16 @@ function getStatusTagType(status: string): 'default' | 'warning' | 'info' | 'suc
  */
 function getStatusColor(status: string): string {
   switch (status) {
-    case '未开始': return '#8C8C8C';
-    case '即将开始': return '#FF685E';
-    case '进行中': return '#1890FF';
-    case '已完成': return '#52C41A';
-    default: return '#8C8C8C';
+    case '未开始':
+      return '#8C8C8C';
+    case '即将开始':
+      return '#FF685E';
+    case '进行中':
+      return '#1890FF';
+    case '已完成':
+      return '#52C41A';
+    default:
+      return '#8C8C8C';
   }
 }
 
@@ -267,44 +319,46 @@ function isDeadlineUrgent(meeting: Meeting): boolean {
 /**
  * 获取会议操作按钮列表
  */
-function getMeetingActions(meeting: Meeting): { key: string; label: string; type: 'primary' | 'warning' | 'error' | 'info' }[] {
+function getMeetingActions(
+  meeting: Meeting
+): { key: string; label: string; type: 'primary' | 'warning' | 'error' | 'info' }[] {
   const actions: { key: string; label: string; type: 'primary' | 'warning' | 'error' | 'info' }[] = [];
   const now = dayjs();
   const beginTime = meeting.startTime ? dayjs(meeting.startTime) : null;
   const endTime = meeting.endTime ? dayjs(meeting.endTime) : null;
   const deadline = meeting.deadline ? dayjs(meeting.deadline) : null;
-  
+
   // 可报名（截止时间未到）
   if (deadline && deadline.isAfter(now)) {
-    actions.push({ 
-      key: 'signup', 
-      label: meeting.joinFlag === '1' ? '已报名' : '报名', 
-      type: 'primary' 
+    actions.push({
+      key: 'signup',
+      label: meeting.joinFlag === '1' ? '已报名' : '报名',
+      type: 'primary'
     });
   }
-  
+
   // 可签到（会议结束前）
   if (endTime && endTime.isAfter(now)) {
-    actions.push({ 
-      key: 'signin', 
-      label: meeting.signFlag === '1' ? '已签到' : '签到', 
-      type: 'info' 
+    actions.push({
+      key: 'signin',
+      label: meeting.signFlag === '1' ? '已签到' : '签到',
+      type: 'info'
     });
   }
-  
+
   // 创建者可编辑/删除
   if (meeting.createBy?.id === getCurrentUserId()) {
     actions.push({ key: 'edit', label: '编辑', type: 'primary' });
     actions.push({ key: 'delete', label: '删除', type: 'error' });
   }
-  
+
   // 查看详情
   if (actions.length === 0) {
     actions.push({ key: 'detail', label: '查看详情', type: 'info' });
   } else {
     actions.push({ key: 'detail', label: '查看', type: 'info' });
   }
-  
+
   // 限制最多显示2个主要操作，其余放入更多
   if (actions.length > 3) {
     return [actions[0], actions[1]];
@@ -354,10 +408,18 @@ async function loadMeetingCount() {
     res.forEach(d => {
       total += d.count;
       switch (d.status) {
-        case '未开始': statusCounts.statusA = d.count; break;
-        case '即将开始': statusCounts.statusB = d.count; break;
-        case '进行中': statusCounts.statusC = d.count; break;
-        case '已完成': statusCounts.statusD = d.count; break;
+        case '未开始':
+          statusCounts.statusA = d.count;
+          break;
+        case '即将开始':
+          statusCounts.statusB = d.count;
+          break;
+        case '进行中':
+          statusCounts.statusC = d.count;
+          break;
+        case '已完成':
+          statusCounts.statusD = d.count;
+          break;
       }
     });
     statusCounts.all = total;
@@ -389,18 +451,18 @@ function getDuration(meeting: Meeting): number {
  */
 async function loadMeetingList() {
   loading.value = true;
-  
+
   try {
     const params: any = {
       pageNo: pagination.page,
       pageSize: pagination.pageSize
     };
-    
+
     // 状态筛选
     if (statusKey.value !== '0') {
       params.status = statusKey.value;
     }
-    
+
     // 时间筛选
     if (screenParams.beginBeginDate) {
       params.beginBeginDate = dayjs(screenParams.beginBeginDate).format('YYYY-MM-DD HH:mm:ss');
@@ -408,26 +470,26 @@ async function loadMeetingList() {
     if (screenParams.endBeginDate) {
       params.endBeginDate = dayjs(screenParams.endBeginDate).format('YYYY-MM-DD HH:mm:ss');
     }
-    
+
     // 会议室筛选
     if (screenParams.roomId) {
       params.roomId = screenParams.roomId;
     }
-    
+
     // 用户筛选
     if (screenParams.searchUserId) {
       params.searchUserId = screenParams.searchUserId;
     }
-    
+
     // 日历视图模式
     if (viewMode.value === 3) {
       params.pageNo = 1;
       params.pageSize = 500;
       // TODO: 从日历组件获取当前视图日期范围
     }
-    
+
     const res = await fetchMeetingList(params);
-    
+
     // 处理会议列表数据
     meetingList.value = res.list.map(m => ({
       ...m,
@@ -435,9 +497,9 @@ async function loadMeetingList() {
       _action1: getMeetingActions(m).slice(0, 2),
       _action2: getMeetingActions(m).length > 2 ? getMeetingActions(m).slice(2) : []
     }));
-    
+
     pagination.itemCount = res.total;
-    
+
     // 日历视图事件
     if (viewMode.value === 3) {
       calendarEvents.value = meetingList.value.map(m => ({
@@ -449,7 +511,6 @@ async function loadMeetingList() {
         color: getStatusColor(m.status || '')
       }));
     }
-    
   } catch (error) {
     console.error('Load meeting list error:', error);
     message.error('加载会议列表失败');
@@ -603,7 +664,7 @@ async function handleAction(action: string, meeting: Meeting) {
       break;
     case 'detail':
       // TODO: 打开详情页
-      //console.log('Detail:', meeting.id);
+      // console.log('Detail:', meeting.id);
       break;
   }
 }
@@ -660,7 +721,7 @@ function handleRoomMenuSelect(id: number | string) {
 onMounted(async () => {
   // 计算高度
   clientHeight.value = `${window.innerHeight - 200}px`;
-  
+
   // 加载初始数据
   await Promise.all([
     loadMeetingRoomList(),
@@ -669,7 +730,7 @@ onMounted(async () => {
     loadMeetingCount(),
     loadMeetingRoomMenu()
   ]);
-  
+
   // 监听窗口变化
   window.addEventListener('resize', handleResize);
 });
@@ -685,65 +746,56 @@ function handleResize() {
 </script>
 
 <template>
-  <n-card :bordered="false" style="border-radius: 12px; background: none">
+  <NCard :bordered="false" style="border-radius: 12px; background: none">
     <!-- 状态Tab和视图切换 -->
-    <n-tabs 
-      :value="statusKey" 
-      type="line" 
-      @update:value="handleStatusChange"
-    >
-      <n-tab-pane 
-        v-for="tab in statusTabs" 
-        :key="tab.key" 
-        :name="tab.key" 
-        :tab="tab.tab" 
-      />
-      
+    <NTabs :value="statusKey" type="line" @update:value="handleStatusChange">
+      <NTabPane v-for="tab in statusTabs" :key="tab.key" :name="tab.key" :tab="tab.tab" />
+
       <template #tab-bar-extra>
-        <n-space>
-          <n-button 
-            :type="viewMode === 1 ? 'primary' : 'default'" 
-            quaternary 
+        <NSpace>
+          <NButton
+            :type="viewMode === 1 ? 'primary' : 'default'"
+            quaternary
             size="small"
             @click="handleViewModeChange(1)"
           >
             <template #icon>
-              <n-icon :component="BarsOutline" aria-hidden="true" />
+              <NIcon :component="BarsOutline" aria-hidden="true" />
             </template>
             列表模式
-          </n-button>
-          <n-button 
-            :type="viewMode === 2 ? 'primary' : 'default'" 
-            quaternary 
+          </NButton>
+          <NButton
+            :type="viewMode === 2 ? 'primary' : 'default'"
+            quaternary
             size="small"
             @click="handleViewModeChange(2)"
           >
             <template #icon>
-              <n-icon :component="GridOutline" aria-hidden="true" />
+              <NIcon :component="GridOutline" aria-hidden="true" />
             </template>
             视图模式
-          </n-button>
-          <n-button 
-            :type="viewMode === 3 ? 'primary' : 'default'" 
-            quaternary 
+          </NButton>
+          <NButton
+            :type="viewMode === 3 ? 'primary' : 'default'"
+            quaternary
             size="small"
             @click="handleViewModeChange(3)"
           >
             <template #icon>
-              <n-icon :component="CalendarOutline" aria-hidden="true" />
+              <NIcon :component="CalendarOutline" aria-hidden="true" />
             </template>
             日历视图
-          </n-button>
-        </n-space>
+          </NButton>
+        </NSpace>
       </template>
-    </n-tabs>
-    
+    </NTabs>
+
     <!-- 筛选条件区域 -->
     <div v-show="viewMode !== 3" class="filter-bar">
-      <n-space align="center" wrap>
-        <n-space align="center">
-          <n-text depth="3">时间：</n-text>
-          <n-date-picker
+      <NSpace align="center" wrap>
+        <NSpace align="center">
+          <NText depth="3">时间：</NText>
+          <NDatePicker
             v-model:value="screenParams.beginBeginDate"
             type="datetime"
             placeholder="开始时间"
@@ -752,7 +804,7 @@ function handleResize() {
             @update:value="handleSearchChange"
           />
           <span>-</span>
-          <n-date-picker
+          <NDatePicker
             v-model:value="screenParams.endBeginDate"
             type="datetime"
             placeholder="结束时间"
@@ -760,11 +812,11 @@ function handleResize() {
             style="width: 180px"
             @update:value="handleSearchChange"
           />
-        </n-space>
-        
-        <n-space align="center">
-          <n-text depth="3">会议室：</n-text>
-          <n-select
+        </NSpace>
+
+        <NSpace align="center">
+          <NText depth="3">会议室：</NText>
+          <NSelect
             v-model:value="screenParams.roomId"
             :options="roomOptions"
             placeholder="请选择会议室"
@@ -772,11 +824,11 @@ function handleResize() {
             style="width: 180px"
             @update:value="handleSearchChange"
           />
-        </n-space>
-        
-        <n-space align="center">
-          <n-text depth="3">用户：</n-text>
-          <n-select
+        </NSpace>
+
+        <NSpace align="center">
+          <NText depth="3">用户：</NText>
+          <NSelect
             v-model:value="searchUserNames"
             multiple
             filterable
@@ -785,11 +837,11 @@ function handleResize() {
             style="width: 260px"
             @update:value="handleSearchChange"
           />
-        </n-space>
-        
-        <n-space v-if="statusKey === '0'" align="center">
-          <n-text depth="3">会议状态：</n-text>
-          <n-select
+        </NSpace>
+
+        <NSpace v-if="statusKey === '0'" align="center">
+          <NText depth="3">会议状态：</NText>
+          <NSelect
             v-model:value="screenParams.status"
             :options="[
               { label: '未开始', value: '1' },
@@ -802,21 +854,21 @@ function handleResize() {
             style="width: 120px"
             @update:value="handleSearchChange"
           />
-        </n-space>
-      </n-space>
-      
-      <n-button type="primary" @click="handleCreate">
+        </NSpace>
+      </NSpace>
+
+      <NButton type="primary" @click="handleCreate">
         <template #icon>
-          <n-icon :component="AddOutline" aria-hidden="true" />
+          <NIcon :component="AddOutline" aria-hidden="true" />
         </template>
         新建会议
-      </n-button>
+      </NButton>
     </div>
-    
+
     <!-- 加载状态 -->
-    <n-spin :show="loading">
+    <NSpin :show="loading">
       <!-- 列表模式 -->
-      <n-data-table
+      <NDataTable
         v-show="viewMode === 1"
         :columns="listColumns"
         :data="meetingList"
@@ -827,91 +879,76 @@ function handleResize() {
         @update:page="handlePageChange"
         @update:page-size="handlePageSizeChange"
       />
-      
+
       <!-- 卡片视图模式 -->
-      <n-grid 
-        v-show="viewMode === 2" 
-        :cols="4" 
-        :x-gap="16" 
-        :y-gap="16" 
-        style="margin-top: 16px"
-      >
-        <n-gi v-for="meeting in meetingList" :key="meeting.id">
-          <n-card 
-            hoverable 
-            size="small" 
-            :bordered="false"
-            style="border-radius: 12px"
-          >
+      <NGrid v-show="viewMode === 2" :cols="4" :x-gap="16" :y-gap="16" style="margin-top: 16px">
+        <NGi v-for="meeting in meetingList" :key="meeting.id">
+          <NCard hoverable size="small" :bordered="false" style="border-radius: 12px">
             <template #header>
               <div class="card-title">{{ meeting.title }}</div>
             </template>
-            
-            <n-space vertical size="small">
-              <n-space justify="space-between" align="center">
-                <n-popover trigger="hover" placement="right">
+
+            <NSpace vertical size="small">
+              <NSpace justify="space-between" align="center">
+                <NPopover trigger="hover" placement="right">
                   <template #trigger>
-                    <n-space align="center">
-                      <n-avatar 
-                        :src="meeting.createBy?.photo" 
-                        :size="24" 
-                        round 
-                      />
+                    <NSpace align="center">
+                      <NAvatar :src="meeting.createBy?.photo" :size="24" round />
                       <span>{{ meeting.createBy?.name || '-' }}</span>
-                    </n-space>
+                    </NSpace>
                   </template>
                   <div>用户ID: {{ meeting.createBy?.id }}</div>
-                </n-popover>
-                <n-tag :color="getStatusColor(meeting.status || '')" size="small">
+                </NPopover>
+                <NTag :color="getStatusColor(meeting.status || '')" size="small">
                   {{ meeting.status }}
-                </n-tag>
-              </n-space>
-              
-              <n-space justify="space-between">
+                </NTag>
+              </NSpace>
+
+              <NSpace justify="space-between">
                 <span class="label">会议类型：</span>
                 <span>{{ getMeetingTypeName(meeting.type || '') }}</span>
-              </n-space>
-              
-              <n-space justify="space-between">
+              </NSpace>
+
+              <NSpace justify="space-between">
                 <span class="label">参与人数：</span>
                 <span class="blue-text">{{ meeting.userCount || 0 }}人</span>
-              </n-space>
-              
-              <n-space justify="space-between">
+              </NSpace>
+
+              <NSpace justify="space-between">
                 <span class="label">总时长：</span>
                 <span>{{ meeting._duration || 0 }}分钟</span>
-              </n-space>
-              
-              <n-divider style="margin: 8px 0" />
-              
-              <n-space vertical size="small">
-                <n-space justify="space-between">
+              </NSpace>
+
+              <NDivider style="margin: 8px 0" />
+
+              <NSpace vertical size="small">
+                <NSpace justify="space-between">
                   <span class="label">开会时间：</span>
                   <span>{{ meeting.startTime || meeting.beginDate || '-' }}</span>
-                </n-space>
-                <n-space justify="space-between">
+                </NSpace>
+                <NSpace justify="space-between">
                   <span class="label">结束时间：</span>
                   <span>{{ meeting.endTime || meeting.endDate || '-' }}</span>
-                </n-space>
-                <n-space justify="space-between">
+                </NSpace>
+                <NSpace justify="space-between">
                   <span class="label">报名截止：</span>
                   <span :class="isDeadlineUrgent(meeting) ? 'red-text' : ''">
                     {{ meeting.deadline || '-' }}
                   </span>
-                </n-space>
-              </n-space>
-              
-              <n-divider style="margin: 8px 0" />
-              
-              <n-space justify="center">
+                </NSpace>
+              </NSpace>
+
+              <NDivider style="margin: 8px 0" />
+
+              <NSpace justify="center">
                 <span>{{ meeting.roomName || meeting.room?.name || '-' }}</span>
-              </n-space>
-            </n-space>
-            
+              </NSpace>
+            </NSpace>
+
             <template #actions>
-              <n-space justify="center">
-                <n-button 
-                  v-for="action in getMeetingActions(meeting).slice(0, 2)" 
+              <NSpace justify="center">
+                <NButton
+                  v-for="action in getMeetingActions(meeting).slice(0, 2)"
                   :key="action.key"
                   text
                   :type="action.type === 'primary' ? 'primary' : action.type === 'error' ? 'error' : 'info'"
@@ -919,74 +956,65 @@ function handleResize() {
                   @click="handleAction(action.key, meeting)"
                 >
                   {{ action.label }}
-                </n-button>
-                <n-dropdown 
-                  v-if="getMeetingActions(meeting).length > 2" 
+                </NButton>
+                <NDropdown
+                  v-if="getMeetingActions(meeting).length > 2"
                   trigger="click"
-                  :options="getMeetingActions(meeting).slice(2).map(a => ({ key: a.key, label: a.label }))"
-                  @select="(key) => handleAction(key as string, meeting)"
+                  :options="
+                    getMeetingActions(meeting)
+                      .slice(2)
+                      .map(a => ({ key: a.key, label: a.label }))
+                  "
+                  @select="key => handleAction(key as string, meeting)"
                 >
-                  <n-button text size="small">
-                    <n-icon :component="EllipsisHorizontalOutline" aria-hidden="true" />
-                  </n-button>
-                </n-dropdown>
-              </n-space>
+                  <NButton text size="small">
+                    <NIcon :component="EllipsisHorizontalOutline" aria-hidden="true" />
+                  </NButton>
+                </NDropdown>
+              </NSpace>
             </template>
-          </n-card>
-        </n-gi>
-      </n-grid>
-      
+          </NCard>
+        </NGi>
+      </NGrid>
+
       <!-- 日历视图模式 -->
       <div v-show="viewMode === 3" class="calendar-container">
-        <n-layout has-sider>
-          <n-layout-sider 
-            bordered
-            content-style="padding: 12px;"
-            :width="200"
-            style="border-radius: 12px"
-          >
-            <n-menu 
-              :options="roomMenus" 
-              :indent="18"
-              @update:value="handleRoomMenuSelect"
-            />
-          </n-layout-sider>
-          
-          <n-layout-content 
-            style="margin-left: 16px; background: rgb(var(--container-bg-color)); border-radius: 12px; padding: 16px;"
+        <NLayout has-sider>
+          <NLayoutSider bordered content-style="padding: 12px;" :width="200" style="border-radius: 12px">
+            <NMenu :options="roomMenus" :indent="18" @update:value="handleRoomMenuSelect" />
+          </NLayoutSider>
+
+          <NLayoutContent
+            style="margin-left: 16px; background: rgb(var(--container-bg-color)); border-radius: 12px; padding: 16px"
           >
             <div class="calendar-toolbar">
-              <n-radio-group :value="calendarView" @update:value="handleCalendarViewChange">
-                <n-radio-button value="month">月视图</n-radio-button>
-                <n-radio-button value="agendaWeek">周视图</n-radio-button>
-              </n-radio-group>
+              <NRadioGroup :value="calendarView" @update:value="handleCalendarViewChange">
+                <NRadioButton value="month">月视图</NRadioButton>
+                <NRadioButton value="agendaWeek">周视图</NRadioButton>
+              </NRadioGroup>
 
-              <n-button size="small" @click="goToToday">今天</n-button>
+              <NButton size="small" @click="goToToday">今天</NButton>
 
-              <n-button type="primary" @click="handleCreate">
+              <NButton type="primary" @click="handleCreate">
                 <template #icon>
-                  <n-icon :component="AddOutline" aria-hidden="true" />
+                  <NIcon :component="AddOutline" aria-hidden="true" />
                 </template>
                 新建会议
-              </n-button>
+              </NButton>
             </div>
 
             <!-- FullCalendar日历组件 -->
             <FullCalendar ref="calendarRef" :options="calendarOptions" class="full-calendar" />
-          </n-layout-content>
-        </n-layout>
+          </NLayoutContent>
+        </NLayout>
       </div>
-      
+
       <!-- 空状态 -->
-      <n-empty 
-        v-if="!loading && meetingList.length === 0" 
-        description="暂无会议数据" 
-        style="margin-top: 40px" 
-      />
-    </n-spin>
-    
+      <NEmpty v-if="!loading && meetingList.length === 0" description="暂无会议数据" style="margin-top: 40px" />
+    </NSpin>
+
     <!-- 日程信息卡片（日历视图点击事件显示） -->
-    <n-card
+    <NCard
       v-if="scheduleVisible"
       size="small"
       class="schedule-card"
@@ -994,53 +1022,53 @@ function handleResize() {
       :style="{ left: scheduleStyle.left, top: scheduleStyle.top }"
     >
       <template #header>
-        <n-space justify="space-between" align="center">
+        <NSpace justify="space-between" align="center">
           <span class="card-title">{{ scheduleData.title }}</span>
-          <n-button text @click="handleScheduleClose">
-            <n-icon :component="EllipsisHorizontalOutline" aria-hidden="true" />
-          </n-button>
-        </n-space>
+          <NButton text @click="handleScheduleClose">
+            <NIcon :component="EllipsisHorizontalOutline" aria-hidden="true" />
+          </NButton>
+        </NSpace>
       </template>
-      
-      <n-space vertical size="small">
-        <n-space justify="space-between">
+
+      <NSpace vertical size="small">
+        <NSpace justify="space-between">
           <span class="label">新建人：</span>
-          <n-tag :color="getStatusColor(scheduleData.status || '')" size="small">
+          <NTag :color="getStatusColor(scheduleData.status || '')" size="small">
             {{ scheduleData.status }}
-          </n-tag>
-        </n-space>
-        
-        <n-space justify="space-between">
+          </NTag>
+        </NSpace>
+
+        <NSpace justify="space-between">
           <span class="label">会议类型：</span>
           <span>{{ getMeetingTypeName(scheduleData.type || '') }}</span>
-        </n-space>
-        
-        <n-space justify="space-between">
+        </NSpace>
+
+        <NSpace justify="space-between">
           <span class="label">参与人数：</span>
           <span class="blue-text">{{ scheduleData.userCount || 0 }}人</span>
-        </n-space>
-        
-        <n-space justify="space-between">
+        </NSpace>
+
+        <NSpace justify="space-between">
           <span class="label">开会时间：</span>
           <span>{{ scheduleData.startTime || scheduleData.beginDate || '-' }}</span>
-        </n-space>
-      </n-space>
-      
+        </NSpace>
+      </NSpace>
+
       <template #actions>
-        <n-space justify="center">
-          <n-button 
-            v-for="action in getMeetingActions(scheduleData).slice(0, 2)" 
+        <NSpace justify="center">
+          <NButton
+            v-for="action in getMeetingActions(scheduleData).slice(0, 2)"
             :key="action.key"
             text
             size="small"
             @click="handleAction(action.key, scheduleData)"
           >
             {{ action.label }}
-          </n-button>
-        </n-space>
+          </NButton>
+        </NSpace>
       </template>
-    </n-card>
-  </n-card>
+    </NCard>
+  </NCard>
 </template>
 
 <style scoped>

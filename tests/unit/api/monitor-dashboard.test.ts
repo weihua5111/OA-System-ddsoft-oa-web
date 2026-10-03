@@ -2,21 +2,20 @@
  * 监控模块 API 测试
  * @description 测试 monitor/index.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchMonitorDashboard,
-  fetchSystemStatus,
-  fetchJvmMemory,
-  fetchConnectionPool,
   fetchApiResponseTimes,
-  fetchHealthStatus,
-  fetchScheduledTasks,
-  fetchRedisInfo,
+  fetchCleanupConnectionPool,
   fetchCleanupThreads,
-  fetchCleanupConnectionPool
+  fetchConnectionPool,
+  fetchHealthStatus,
+  fetchJvmMemory,
+  fetchMonitorDashboard,
+  fetchRedisInfo,
+  fetchScheduledTasks,
+  fetchSystemStatus
 } from '@/service/api/monitor';
 
 const BASE_URL = '/api';

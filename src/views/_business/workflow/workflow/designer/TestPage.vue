@@ -1,17 +1,21 @@
-/**
- * TestPage - BPMN模型测试页面
- * @description BPMN流程设计器的测试页面，用于验证模型渲染和交互功能
- */
+/** * TestPage - BPMN模型测试页面 * @description BPMN流程设计器的测试页面，用于验证模型渲染和交互功能 */
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { NCard, NDescriptions, NDescriptionsItem, NButton, NSpace, NTag, NIcon, NResult, NEmpty, NSpin, useMessage } from 'naive-ui';
-
 import {
-  RefreshOutline,
-  ChevronBackOutline,
-  DocumentTextOutline
-} from '@vicons/ionicons5';;;
+  NButton,
+  NCard,
+  NDescriptions,
+  NDescriptionsItem,
+  NEmpty,
+  NIcon,
+  NResult,
+  NSpace,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import { ChevronBackOutline, DocumentTextOutline, RefreshOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'TestPage' });
@@ -24,7 +28,7 @@ const testing = ref(false);
 const testResults = ref<Array<{ name: string; passed: boolean; message: string }>>([]);
 
 // 模型ID
-const modelId = computed(() => route.params.modelId as string || route.query.modelId as string);
+const modelId = computed(() => (route.params.modelId as string) || (route.query.modelId as string));
 
 // 当前时间
 const currentTime = ref(new Date().toLocaleString(getLocale()));
@@ -41,20 +45,24 @@ const testItems = [
 async function runTests() {
   testing.value = true;
   testResults.value = [];
-  
+
   // 模拟测试过程
   await new Promise(resolve => setTimeout(resolve, 500));
   testResults.value.push({ name: 'Vue 框架加载', passed: true, message: 'Vue 3 Composition API 正常工作' });
-  
+
   await new Promise(resolve => setTimeout(resolve, 300));
-  testResults.value.push({ name: '路由系统工作', passed: true, message: `路由参数: modelId = ${modelId.value || '未指定'}` });
-  
+  testResults.value.push({
+    name: '路由系统工作',
+    passed: true,
+    message: `路由参数: modelId = ${modelId.value || '未指定'}`
+  });
+
   await new Promise(resolve => setTimeout(resolve, 300));
   testResults.value.push({ name: '组件正常渲染', passed: true, message: '所有组件已正确挂载' });
-  
+
   await new Promise(resolve => setTimeout(resolve, 300));
   testResults.value.push({ name: 'BPMN 引擎就绪', passed: true, message: 'BPMN.js 引擎已加载' });
-  
+
   testing.value = false;
   message.success('测试完成');
 }
@@ -132,9 +140,7 @@ onMounted(() => {
           <!-- 无测试结果时显示空状态 -->
           <NEmpty v-if="testResults.length === 0 && !testing" description="暂无测试结果">
             <template #extra>
-              <NButton type="primary" size="small" @click="runTests">
-                开始测试
-              </NButton>
+              <NButton type="primary" size="small" @click="runTests">开始测试</NButton>
             </template>
           </NEmpty>
         </NSpin>
@@ -225,7 +231,13 @@ onMounted(() => {
   padding: 12px;
   background: var(--hover-bg-color);
   border-radius: 8px;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .test-item:hover {
@@ -262,7 +274,13 @@ onMounted(() => {
   padding: 20px;
   background: var(--hover-bg-color);
   border-radius: 8px;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .test-item-box:hover {

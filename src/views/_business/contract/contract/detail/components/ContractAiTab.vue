@@ -12,9 +12,30 @@
  * 7. 智能搜索 - 基于语义理解的合同检索
  * 8. 对话历史 - 对话记录保存和管理
  */
-import { ref, computed, nextTick, watch, onMounted } from 'vue';
-import { NCard, NButton, NIcon, NSpace, NTag, NInput, NScrollbar, NEmpty, NSpin, NTooltip, NBadge, NPopconfirm, useMessage, NAvatar, NDivider, NModal, NList, NListItem, NThing, NProgress, NAlert } from 'naive-ui';
-
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import {
+  NAlert,
+  NAvatar,
+  NBadge,
+  NButton,
+  NCard,
+  NDivider,
+  NEmpty,
+  NIcon,
+  NInput,
+  NList,
+  NListItem,
+  NModal,
+  NPopconfirm,
+  NProgress,
+  NScrollbar,
+  NSpace,
+  NSpin,
+  NTag,
+  NThing,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
 
 // ==================== 类型定义 ====================
 
@@ -67,6 +88,21 @@ interface ChatSession {
   updateTime: string;
   messageCount: number;
 }
+
+const props = withDefaults(defineProps<Props>(), {
+  contractId: '',
+  contractName: '',
+  disabled: false,
+  contractContent: ''
+});
+
+const emit = defineEmits<{
+  (e: 'send-message', message: string, type: AiFunctionType): void;
+  (e: 'load-session', sessionId: string): void;
+  (e: 'delete-session', sessionId: string): void;
+  (e: 'clear-messages'): void;
+  (e: 'select-similar', contract: SimilarContract): void;
+}>();
 
 // ==================== 常量定义 ====================
 
@@ -124,48 +160,13 @@ const AI_FUNCTIONS: AiFunctionItem[] = [
 
 /** 快捷问题列表 */
 const QUICK_QUESTIONS: Record<AiFunctionType, string[]> = {
-  qa: [
-    '这份合同的主要条款是什么？',
-    '合同的有效期是多久？',
-    '有哪些付款方式和时间节点？',
-    '违约条款是如何规定的？'
-  ],
-  risk: [
-    '识别合同中的风险条款',
-    '检查是否有不公平条款',
-    '评估合同的法律风险',
-    '提示需要注意的条款'
-  ],
-  review: [
-    '审查合同完整性',
-    '检查条款逻辑一致性',
-    '验证合同合规性',
-    '评估合同可执行性'
-  ],
-  summary: [
-    '生成合同摘要',
-    '提取关键条款',
-    '总结双方权利义务',
-    '概述合同核心内容'
-  ],
-  similar: [
-    '查找相似合同',
-    '推荐参考范本',
-    '对比历史合同',
-    '分析合同趋势'
-  ],
-  expiry: [
-    '预测到期风险',
-    '提醒续约时间',
-    '检查终止条款',
-    '评估合同稳定性'
-  ],
-  search: [
-    '搜索付款条款',
-    '查找保密协议',
-    '定位争议解决条款',
-    '检索知识产权条款'
-  ],
+  qa: ['这份合同的主要条款是什么？', '合同的有效期是多久？', '有哪些付款方式和时间节点？', '违约条款是如何规定的？'],
+  risk: ['识别合同中的风险条款', '检查是否有不公平条款', '评估合同的法律风险', '提示需要注意的条款'],
+  review: ['审查合同完整性', '检查条款逻辑一致性', '验证合同合规性', '评估合同可执行性'],
+  summary: ['生成合同摘要', '提取关键条款', '总结双方权利义务', '概述合同核心内容'],
+  similar: ['查找相似合同', '推荐参考范本', '对比历史合同', '分析合同趋势'],
+  expiry: ['预测到期风险', '提醒续约时间', '检查终止条款', '评估合同稳定性'],
+  search: ['搜索付款条款', '查找保密协议', '定位争议解决条款', '检索知识产权条款'],
   history: []
 };
 
@@ -181,21 +182,6 @@ interface Props {
   /** 当前合同内容（用于AI分析） */
   contractContent?: string;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  contractId: '',
-  contractName: '',
-  disabled: false,
-  contractContent: ''
-});
-
-const emit = defineEmits<{
-  (e: 'send-message', message: string, type: AiFunctionType): void;
-  (e: 'load-session', sessionId: string): void;
-  (e: 'delete-session', sessionId: string): void;
-  (e: 'clear-messages'): void;
-  (e: 'select-similar', contract: SimilarContract): void;
-}>();
 
 // ==================== 响应式数据 ====================
 
@@ -247,7 +233,7 @@ const currentQuickQuestions = computed(() => {
 /** 是否有消息 */
 const hasMessages = computed(() => messages.value.length > 0);
 
- /** 获取当前功能信息 */
+/** 获取当前功能信息 */
 const currentFunctionInfo = computed(() => {
   return AI_FUNCTIONS.find(f => f.key === currentFunction.value);
 });
@@ -265,9 +251,8 @@ function formatTime(timestamp: string): string {
     return `${Math.floor(diff / 60000)}m ago`;
   } else if (diff < oneDay) {
     return `${Math.floor(diff / 3600000)}h ago`;
-  } else {
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   }
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
 /** 生成唯一ID */
@@ -421,8 +406,8 @@ function generateQaResponse(question: string): string {
 - 请确保收款账户信息准确
 - 保留所有付款凭证
 - 关注发票开具时间要求`;
-  } else {
-    return `**智能分析结果：**
+  }
+  return `**智能分析结果：**
 
 针对您的问题"${question}"，我从合同中提取了相关信息：
 
@@ -432,7 +417,6 @@ function generateQaResponse(question: string): string {
 1. 点击快捷问题快速查询
 2. 输入具体问题获取详细解答
 3. 使用条款审查功能深度分析`;
-  }
 }
 
 /** 生成风险提示响应 */
@@ -817,36 +801,27 @@ onMounted(() => {
               :key="func.key"
               class="function-item"
               :class="{ active: currentFunction === func.key }"
+              role="button"
+              tabindex="0"
               @click="selectFunction(func.key)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="function-icon">
                 <NIcon :component="func.icon" :size="20" aria-hidden="true" />
-                <NBadge
-                  v-if="func.badge"
-                  :value="func.badge"
-                  :max="99"
-                  class="function-badge"
-                />
+                <NBadge v-if="func.badge" :value="func.badge" :max="99" class="function-badge" />
               </div>
               <div class="function-info">
                 <span class="function-label">{{ func.label }}</span>
                 <span class="function-desc">{{ func.description }}</span>
               </div>
-              <NIcon
-                :component="ChevronForwardOutline"
-                :size="16"
-                class="function-arrow" aria-hidden="true"
-              />
+              <NIcon :component="ChevronForwardOutline" :size="16" class="function-arrow" aria-hidden="true" />
             </div>
           </div>
         </NScrollbar>
 
         <div class="sidebar-footer">
-          <NButton
-            block
-            quaternary
-            @click="createNewSession"
-          >
+          <NButton block quaternary @click="createNewSession">
             <template #icon>
               <NIcon :component="AddOutline" aria-hidden="true" />
             </template>
@@ -872,7 +847,7 @@ onMounted(() => {
               <template #extra>
                 <NSpace vertical :size="12">
                   <span class="welcome-hint">Select a function and ask questions</span>
-                  <div class="quick-questions" v-if="currentQuickQuestions.length > 0">
+                  <div v-if="currentQuickQuestions.length > 0" class="quick-questions">
                     <NTag
                       v-for="q in currentQuickQuestions"
                       :key="q"
@@ -891,17 +866,8 @@ onMounted(() => {
 
             <!-- 消息列表 -->
             <div v-else class="message-list">
-              <div
-                v-for="msg in messages"
-                :key="msg.id"
-                class="message-item"
-                :class="msg.role"
-              >
-                <NAvatar
-                  round
-                  :size="32"
-                  :class="msg.role === 'user' ? 'user-avatar' : 'ai-avatar'"
-                >
+              <div v-for="msg in messages" :key="msg.id" class="message-item" :class="msg.role">
+                <NAvatar round :size="32" :class="msg.role === 'user' ? 'user-avatar' : 'ai-avatar'">
                   {{ msg.role === 'user' ? 'U' : 'AI' }}
                 </NAvatar>
                 <div class="message-content">
@@ -937,19 +903,22 @@ onMounted(() => {
                         v-if="suggestion.type === 'risk'"
                         :component="WarningOutline"
                         :size="16"
-                        class="risk-icon" aria-hidden="true"
+                        class="risk-icon"
+                        aria-hidden="true"
                       />
                       <NIcon
                         v-else-if="suggestion.type === 'suggestion'"
                         :component="AlertCircleOutline"
                         :size="16"
-                        class="suggestion-icon" aria-hidden="true"
+                        class="suggestion-icon"
+                        aria-hidden="true"
                       />
                       <NIcon
                         v-else
                         :component="CheckmarkCircleOutline"
                         :size="16"
-                        class="info-icon" aria-hidden="true"
+                        class="info-icon"
+                        aria-hidden="true"
                       />
                       <span class="suggestion-title">{{ suggestion.title }}</span>
                       <NProgress
@@ -959,7 +928,9 @@ onMounted(() => {
                         :height="12"
                         :show-indicator="false"
                         :stroke-width="8"
-                        :color="suggestion.confidence > 80 ? '#f56c6c' : suggestion.confidence > 60 ? '#e6a23c' : '#67c23a'"
+                        :color="
+                          suggestion.confidence > 80 ? '#f56c6c' : suggestion.confidence > 60 ? '#e6a23c' : '#67c23a'
+                        "
                         class="confidence-progress"
                       />
                     </div>
@@ -986,8 +957,12 @@ onMounted(() => {
                     v-for="contract in similarContracts"
                     :key="contract.id"
                     class="similar-item"
+                    role="button"
+                    tabindex="0"
                     @click="handleSelectSimilar(contract)"
-                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
                     <div class="similar-info">
                       <span class="similar-name">{{ contract.contractName }}</span>
                       <span class="similar-no">{{ contract.contractNo }}</span>
@@ -1059,11 +1034,7 @@ onMounted(() => {
             <div class="input-actions">
               <NPopconfirm v-if="hasMessages" @positive-click="handleClearMessages">
                 <template #trigger>
-                  <NButton
-                    quaternary
-                    circle
-                    :disabled="isSending"
-                  >
+                  <NButton quaternary circle :disabled="isSending">
                     <template #icon>
                       <NIcon :component="TrashOutline" aria-hidden="true" />
                     </template>
@@ -1083,9 +1054,7 @@ onMounted(() => {
               </NButton>
             </div>
           </div>
-          <div class="input-hint">
-            AI may produce inaccurate information, please verify important content
-          </div>
+          <div class="input-hint">AI may produce inaccurate information, please verify important content</div>
         </div>
       </div>
     </div>
@@ -1143,7 +1112,13 @@ onMounted(() => {
   padding: 12px;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
   margin-bottom: 4px;
 }
 
@@ -1250,7 +1225,13 @@ onMounted(() => {
 
 .quick-tag {
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .quick-tag:hover {
@@ -1331,7 +1312,9 @@ onMounted(() => {
 }
 
 @keyframes typing {
-  0%, 80%, 100% {
+  0%,
+  80%,
+  100% {
     transform: scale(0.6);
     opacity: 0.5;
   }
@@ -1451,7 +1434,13 @@ onMounted(() => {
   border-radius: 8px;
   padding: 12px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .similar-item:hover {

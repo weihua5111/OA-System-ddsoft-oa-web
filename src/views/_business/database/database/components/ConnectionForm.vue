@@ -3,20 +3,23 @@
  * 数据库连接配置表单组件
  * 选择不同数据库类型时自动填充默认值（主机/端口/用户名/数据库/字符集）
  */
-import { ref, computed, watch, onMounted } from 'vue';
-import { NForm, NFormItem, NInput, NSelect, NInputNumber, NSwitch, NSpace, NButton, NGrid, NFormItemGi, NAlert, NDivider } from 'naive-ui';
-
-import { DATABASE_PORTS, DATABASE_TYPE_LABELS, type DatabaseConnection, type DatabaseType } from '../types';
+import { computed, onMounted, ref, watch } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NDivider,
+  NForm,
+  NFormItem,
+  NFormItemGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NSelect,
+  NSpace,
+  NSwitch
+} from 'naive-ui';
 import { fetchTestNewConnection } from '@/service/api/database';
-
-defineOptions({
-  name: 'ConnectionForm'
-});
-
-interface Props {
-  modelValue: DatabaseConnection;
-  loading?: boolean;
-}
+import { DATABASE_PORTS, DATABASE_TYPE_LABELS, type DatabaseConnection, type DatabaseType } from '../types';
 
 const props = withDefaults(defineProps<Props>(), {
   modelValue: () => ({})
@@ -27,6 +30,15 @@ const emit = defineEmits<{
   (e: 'submit'): void;
   (e: 'test-success'): void;
 }>();
+
+defineOptions({
+  name: 'ConnectionForm'
+});
+
+interface Props {
+  modelValue: DatabaseConnection;
+  loading?: boolean;
+}
 
 const formRef = ref();
 const testing = ref(false);
@@ -41,7 +53,10 @@ const typeOptions = computed(() => {
 });
 
 /** 各数据库类型默认值配置 */
-const DB_DEFAULTS: Record<DatabaseType, { host: string; port: number; username: string; charset: string; database?: string }> = {
+const DB_DEFAULTS: Record<
+  DatabaseType,
+  { host: string; port: number; username: string; charset: string; database?: string }
+> = {
   mysql: { host: '127.0.0.1', port: 3306, username: 'root', charset: 'utf8mb4', database: 'mysql' },
   mariadb: { host: '127.0.0.1', port: 3306, username: 'root', charset: 'utf8mb4', database: 'mysql' },
   postgresql: { host: '127.0.0.1', port: 5432, username: 'postgres', charset: 'utf8', database: 'postgres' },
@@ -171,7 +186,14 @@ const showPassword = ref(false);
 
 /** 重置测试结果 */
 watch(
-  () => [props.modelValue.host, props.modelValue.port, props.modelValue.database, props.modelValue.username, props.modelValue.password, props.modelValue.type],
+  () => [
+    props.modelValue.host,
+    props.modelValue.port,
+    props.modelValue.database,
+    props.modelValue.username,
+    props.modelValue.password,
+    props.modelValue.type
+  ],
   () => {
     testResult.value = null;
   }
@@ -232,7 +254,12 @@ defineExpose({
         <NInput
           :value="modelValue.host"
           placeholder="默认：127.0.0.1（本机）"
-          @update:value="v => { markTouched('host'); updateModel({ host: v }); }"
+          @update:value="
+            v => {
+              markTouched('host');
+              updateModel({ host: v });
+            }
+          "
         />
       </NFormItemGi>
 
@@ -243,7 +270,12 @@ defineExpose({
           :max="65535"
           placeholder="默认端口会自动填充"
           class="w-full"
-          @update:value="v => { markTouched('port'); updateModel({ port: v }); }"
+          @update:value="
+            v => {
+              markTouched('port');
+              updateModel({ port: v });
+            }
+          "
         />
       </NFormItemGi>
 
@@ -251,7 +283,12 @@ defineExpose({
         <NInput
           :value="modelValue.database"
           placeholder="请输入数据库名称"
-          @update:value="v => { markTouched('database'); updateModel({ database: v }); }"
+          @update:value="
+            v => {
+              markTouched('database');
+              updateModel({ database: v });
+            }
+          "
         />
       </NFormItemGi>
 
@@ -259,7 +296,12 @@ defineExpose({
         <NInput
           :value="modelValue.username"
           placeholder="默认：root（MySQL/MariaDB）"
-          @update:value="v => { markTouched('username'); updateModel({ username: v }); }"
+          @update:value="
+            v => {
+              markTouched('username');
+              updateModel({ username: v });
+            }
+          "
         />
       </NFormItemGi>
 
@@ -291,7 +333,12 @@ defineExpose({
           ]"
           placeholder="默认 utf8mb4（MySQL 推荐）"
           clearable
-          @update:value="v => { markTouched('charset'); updateModel({ charset: v }); }"
+          @update:value="
+            v => {
+              markTouched('charset');
+              updateModel({ charset: v });
+            }
+          "
         />
       </NFormItemGi>
 
@@ -309,10 +356,7 @@ defineExpose({
       </NFormItemGi>
 
       <NFormItemGi span="2 m:1" label="SSL连接" path="ssl">
-        <NSwitch
-          :value="modelValue.ssl"
-          @update:value="v => updateModel({ ssl: v })"
-        />
+        <NSwitch :value="modelValue.ssl" @update:value="v => updateModel({ ssl: v })" />
       </NFormItemGi>
 
       <NFormItemGi span="2" label="备注" path="remark">
@@ -330,17 +374,23 @@ defineExpose({
     <NDivider class="my-12px" />
     <div class="action-bar">
       <div class="left-actions">
-        <NButton size="small" @click="resetToDefault" :disabled="!modelValue.type">
+        <NButton size="small" :disabled="!modelValue.type" @click="resetToDefault">
           <template #icon>
-            <n-icon aria-hidden="true"><i class="i-material-symbols-restart-alt" /></n-icon>
+            <NIcon aria-hidden="true"><i class="i-material-symbols-restart-alt" /></NIcon>
           </template>
           恢复默认配置
         </NButton>
       </div>
       <div class="right-actions">
-        <NButton :loading="testing" :disabled="!modelValue.type || !modelValue.host || !modelValue.port || !modelValue.database || !modelValue.username" @click="handleTestConnection">
+        <NButton
+          :loading="testing"
+          :disabled="
+            !modelValue.type || !modelValue.host || !modelValue.port || !modelValue.database || !modelValue.username
+          "
+          @click="handleTestConnection"
+        >
           <template #icon>
-            <n-icon aria-hidden="true"><i class="i-material-symbols-wifi-find" /></n-icon>
+            <NIcon aria-hidden="true"><i class="i-material-symbols-wifi-find" /></NIcon>
           </template>
           测试连接
         </NButton>
@@ -354,9 +404,7 @@ defineExpose({
           {{ testResult.success ? '✓ 连接成功' : '✗ 连接失败' }}
         </template>
         <div>{{ testResult.message }}</div>
-        <div v-if="testResult.version" class="mt-4px text-12px text-gray-500">
-          数据库版本：{{ testResult.version }}
-        </div>
+        <div v-if="testResult.version" class="mt-4px text-12px text-gray-500">数据库版本：{{ testResult.version }}</div>
         <div v-if="testResult.responseTime" class="text-12px text-gray-500">
           响应时间：{{ testResult.responseTime }}ms
         </div>

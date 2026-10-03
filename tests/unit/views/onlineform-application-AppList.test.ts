@@ -2,8 +2,8 @@
  * 应用列表管理测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/onlineform/application', () => ({
@@ -13,28 +13,31 @@ vi.mock('@/service/api/onlineform/application', () => ({
   updateApplication: vi.fn(),
   deleteApplication: vi.fn(),
   deleteApplicationBatch: vi.fn(),
-  fetchApplicationGroupTree: vi.fn(),
+  fetchApplicationGroupTree: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/onlineform/application', name: 'app-list', component: { template: '<div>AppList</div>' } },
+  { path: '/onlineform/application', name: 'app-list', component: { template: '<div>AppList</div>' } }
 ];
 
-const mockAppList = createPaginatedResponse([
-  { id: '1', appName: '应用A', appType: '1', appGroupName: '分组A', appShowStatus: '1', sortNo: 1 },
-  { id: '2', appName: '应用B', appType: '2', appGroupName: '分组B', appShowStatus: '0', sortNo: 2 },
-], 2);
+const mockAppList = createPaginatedResponse(
+  [
+    { id: '1', appName: '应用A', appType: '1', appGroupName: '分组A', appShowStatus: '1', sortNo: 1 },
+    { id: '2', appName: '应用B', appType: '2', appGroupName: '分组B', appShowStatus: '0', sortNo: 2 }
+  ],
+  2
+);
 
 const appTypeOptions = [
   { label: '表单', value: '1' },
   { label: '流程', value: '2' },
-  { label: '其他', value: '3' },
+  { label: '其他', value: '3' }
 ];
 
 const showStatusOptions = [
   { label: '显示', value: '1' },
-  { label: '隐藏', value: '0' },
+  { label: '隐藏', value: '0' }
 ];
 
 describe('应用列表 - 页面加载', () => {

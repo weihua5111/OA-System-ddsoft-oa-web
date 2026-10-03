@@ -4,7 +4,7 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('RatingDisplay - 组件初始化测试', () => {
   beforeEach(() => {
@@ -20,8 +20,8 @@ describe('RatingDisplay - 组件初始化测试', () => {
         4: 25,
         3: 10,
         2: 3,
-        1: 2,
-      },
+        1: 2
+      }
     };
     expect(ratingData.average).toBe(4.5);
     expect(ratingData.total).toBe(100);
@@ -31,7 +31,7 @@ describe('RatingDisplay - 组件初始化测试', () => {
     const emptyRating = {
       average: 0,
       total: 0,
-      distribution: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 },
+      distribution: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 }
     };
     expect(emptyRating.average).toBe(0);
     expect(emptyRating.total).toBe(0);
@@ -101,14 +101,18 @@ describe('RatingDisplay - 评分分布测试', () => {
 describe('RatingDisplay - 交互功能测试', () => {
   it('应正确处理点击评分', () => {
     let selectedRating = 0;
-    const handleClick = (rating: number) => { selectedRating = rating; };
+    const handleClick = (rating: number) => {
+      selectedRating = rating;
+    };
     handleClick(5);
     expect(selectedRating).toBe(5);
   });
 
   it('应正确处理hover状态', () => {
     let hoverRating = 0;
-    const handleHover = (rating: number) => { hoverRating = rating; };
+    const handleHover = (rating: number) => {
+      hoverRating = rating;
+    };
     handleHover(4);
     expect(hoverRating).toBe(4);
   });

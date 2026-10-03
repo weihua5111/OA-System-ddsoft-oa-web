@@ -2,8 +2,10 @@
  * AppProvider 全局应用注入组件单元测试
  * @description 测试全局 Naive UI 组件注入和内容加载状态管理
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import AppProvider from '@/components/common/app-provider.vue';
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
@@ -16,8 +18,6 @@ vi.mock('@/hooks/common/loading', () => ({
   })
 }));
 
-import AppProvider from '@/components/common/app-provider.vue';
-
 describe('AppProvider 全局应用注入组件测试', () => {
   let wrapper: VueWrapper<any>;
 
@@ -29,7 +29,10 @@ describe('AppProvider 全局应用注入组件测试', () => {
       },
       global: {
         stubs: {
-          'n-spin': { template: '<div class="n-spin"><slot /></div>', props: ['show', 'size', 'description', 'contentClass'] },
+          'n-spin': {
+            template: '<div class="n-spin"><slot /></div>',
+            props: ['show', 'size', 'description', 'contentClass']
+          },
           'n-loading-bar-provider': { template: '<div><slot /></div>' },
           'n-dialog-provider': { template: '<div><slot /></div>' },
           'n-notification-provider': { template: '<div><slot /></div>' },

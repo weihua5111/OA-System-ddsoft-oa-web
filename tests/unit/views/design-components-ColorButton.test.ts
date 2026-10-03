@@ -2,7 +2,7 @@
  * 颜色按钮组件测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('颜色按钮 - 基础功能测试', () => {
   beforeEach(() => {
@@ -19,12 +19,7 @@ describe('颜色按钮 - 基础功能测试', () => {
   });
 
   it('应正确接收多种颜色格式', () => {
-    const colors = [
-      '#ff0000',
-      'rgb(255, 0, 0)',
-      'rgba(255, 0, 0, 0.5)',
-      'red'
-    ];
+    const colors = ['#ff0000', 'rgb(255, 0, 0)', 'rgba(255, 0, 0, 0.5)', 'red'];
 
     colors.forEach(c => {
       expect(typeof c).toBe('string');
@@ -168,10 +163,12 @@ describe('颜色按钮 - 预览测试', () => {
 describe('颜色按钮 - 验证测试', () => {
   it('应正确验证有效颜色', () => {
     const isValidColor = (color: string) => {
-      return /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/.test(color) ||
-             color.startsWith('rgb') ||
-             color.startsWith('rgba') ||
-             color === 'transparent';
+      return (
+        /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/.test(color) ||
+        color.startsWith('rgb') ||
+        color.startsWith('rgba') ||
+        color === 'transparent'
+      );
     };
 
     expect(isValidColor('#ff0000')).toBe(true);

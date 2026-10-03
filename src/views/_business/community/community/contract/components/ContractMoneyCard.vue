@@ -5,6 +5,16 @@
  */
 import { computed } from 'vue';
 
+const props = withDefaults(defineProps<Props>(), {
+  quarter: 1,
+  stats: () => ({
+    daishou: 0,
+    yishou: 0,
+    yingfu: 0,
+    yifu: 0
+  })
+});
+
 defineOptions({ name: 'ContractMoneyCard' });
 
 interface Props {
@@ -17,16 +27,6 @@ interface Props {
   quarter?: number;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  quarter: 1,
-  stats: () => ({
-    daishou: 0,
-    yishou: 0,
-    yingfu: 0,
-    yifu: 0
-  })
-});
-
 const quarterName = computed(() => {
   const names = ['第一季度', '第二季度', '第三季度', '第四季度'];
   return names[(props.quarter - 1) % 4] || '第一季度';
@@ -34,27 +34,31 @@ const quarterName = computed(() => {
 
 function formatMoney(amount: number): string {
   if (amount >= 10000) {
-    return (amount / 10000).toFixed(2) + '万';
+    return `${(amount / 10000).toFixed(2)}万`;
   }
   return amount.toFixed(2);
 }
 </script>
 
 <template>
-  <n-card class="money-card">
+  <NCard class="money-card">
     <template #header>
       <div class="card-header">
-        <n-dropdown trigger="click" :options="[{ label: '第一季度' }, { label: '第二季度' }, { label: '第三季度' }, { label: '第四季度' }]" @select="(key) => $emit('quarter-change', key)">
-          <n-button text>
+        <NDropdown
+          trigger="click"
+          :options="[{ label: '第一季度' }, { label: '第二季度' }, { label: '第三季度' }, { label: '第四季度' }]"
+          @select="key => $emit('quarter-change', key)"
+        >
+          <NButton text>
             {{ quarterName }}
             <template #icon>
               <icon-park-outline-down />
             </template>
-          </n-button>
-        </n-dropdown>
+          </NButton>
+        </NDropdown>
       </div>
     </template>
-    
+
     <div class="money-content">
       <div class="money-row">
         <div class="money-item income">
@@ -67,7 +71,7 @@ function formatMoney(amount: number): string {
           <div class="money-label">已收款</div>
         </div>
       </div>
-      
+
       <div class="money-row">
         <div class="money-item expense">
           <div class="money-value">{{ formatMoney(stats.yingfu) }}</div>
@@ -80,7 +84,7 @@ function formatMoney(amount: number): string {
         </div>
       </div>
     </div>
-  </n-card>
+  </NCard>
 </template>
 
 <style scoped>

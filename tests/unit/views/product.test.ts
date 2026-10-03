@@ -2,9 +2,9 @@
  * 产品管理首页测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
-import { ref, reactive, nextTick } from 'vue';
+import { nextTick, reactive, ref } from 'vue';
+import { flushPromises, mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock naive-ui 组件
 vi.mock('naive-ui', () => ({
@@ -258,7 +258,7 @@ describe('产品管理首页 - 数据格式化测试', () => {
   it('应正确格式化产品数量', () => {
     const formatCount = (count: number) => {
       if (count >= 10000) {
-        return (count / 10000).toFixed(1) + '万';
+        return `${(count / 10000).toFixed(1)}万`;
       }
       return count.toString();
     };
@@ -370,13 +370,9 @@ describe('产品管理首页 - 统计计算测试', () => {
       return counts;
     };
 
-    const products = [
-      { category: '电子产品' },
-      { category: '电子产品' },
-      { category: '服装' }
-    ];
+    const products = [{ category: '电子产品' }, { category: '电子产品' }, { category: '服装' }];
 
-    expect(calcCategoryCount(products)).toEqual({ '电子产品': 2, '服装': 1 });
+    expect(calcCategoryCount(products)).toEqual({ 电子产品: 2, 服装: 1 });
     expect(calcCategoryCount([])).toEqual({});
   });
 
@@ -385,12 +381,7 @@ describe('产品管理首页 - 统计计算测试', () => {
       return products.filter(p => p.status === 'active');
     };
 
-    const products = [
-      { status: 'active' },
-      { status: 'inactive' },
-      { status: 'active' },
-      { status: 'out_of_stock' }
-    ];
+    const products = [{ status: 'active' }, { status: 'inactive' }, { status: 'active' }, { status: 'out_of_stock' }];
 
     expect(filterActive(products)).toHaveLength(2);
   });
@@ -436,9 +427,7 @@ describe('产品管理首页 - 提醒功能测试', () => {
     };
 
     const fiveDaysLater = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString();
-    const products = [
-      { name: '产品A', expiryDate: fiveDaysLater }
-    ];
+    const products = [{ name: '产品A', expiryDate: fiveDaysLater }];
 
     expect(generateExpiryReminders(products)).toHaveLength(1);
   });

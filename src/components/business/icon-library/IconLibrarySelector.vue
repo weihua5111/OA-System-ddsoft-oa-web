@@ -1,5 +1,53 @@
-<script lang="ts">
-import type { SysIcon } from '@/service/api/system/icon';
+<script lang="ts"></script>
+
+<script setup lang="ts">
+/**
+ * 图标库选择器组件 - Icon Library Selector
+ *
+ * 功能：
+ * 1. 按分类展示用户/系统图标库（来自后端 /fe/business/icon 接口）
+ * 2. 搜索、分类筛选
+ * 3. 支持「选择」图标：emit select 事件，返回 SysIcon + 访问 URL
+ * 4. 支持「编辑」图标：emit edit 事件，返回 SysIcon + 解析后的生成器配置（从 remark）
+ * 5. 支持「删除」图标
+ *
+ * Props:
+ *  - v-model:show  显隐
+ *  - title         弹窗标题
+ *  - enableEdit    是否启用编辑/删除操作
+ *
+ * Emits:
+ *  - update:show
+ *  - select(icon, imageUrl)   用户选择了某个图标
+ *  - edit(icon, config)       用户点击了「编辑」，config 可能为 null（remark 无配置）
+ *  - create()                 用户点击了「新建图标」
+ */
+import { computed, ref, watch } from 'vue';
+import {
+  NButton,
+  NEmpty,
+  NIcon,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSpace,
+  NSpin,
+  NTab,
+  NTabs,
+  NTooltip,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { SelectOption } from 'naive-ui';
+import {
+  AddOutline,
+  CheckmarkCircle,
+  CreateOutline,
+  DownloadOutline,
+  SearchOutline,
+  TrashOutline
+} from '@vicons/ionicons5';
+import type { SysIcon, type SysIcon, deleteIcon, fetchIconCategories, fetchIconList } from '@/service/api/system/icon';
 
 // ==================== 对外导出的类型和工具函数 ====================
 
@@ -40,62 +88,18 @@ export function parseGeneratorConfig(icon: SysIcon): IconGeneratorFormConfig | n
       radius: typeof parsed.radius === 'number' ? parsed.radius : 16,
       bgColor1: parsed.bgColor1 || '#1890FF',
       bgColor2: parsed.bgColor2 || '#69C0FF',
-      useGradient: !!parsed.useGradient,
+      useGradient: Boolean(parsed.useGradient),
       gradientDirection: parsed.gradientDirection || 'to bottom right',
       centerIconType: parsed.centerIconType === 'upload' ? 'upload' : 'iconify',
       iconifyName: parsed.iconifyName || 'mdi:home',
       uploadedIconData: parsed.uploadedIconData || '',
       centerIconColor: parsed.centerIconColor || '#FFFFFF',
-      centerIconSizePercent:
-        typeof parsed.centerIconSizePercent === 'number' ? parsed.centerIconSizePercent : 50
+      centerIconSizePercent: typeof parsed.centerIconSizePercent === 'number' ? parsed.centerIconSizePercent : 50
     };
   } catch (e) {
     return null;
   }
 }
-</script>
-
-<script setup lang="ts">
-/**
- * 图标库选择器组件 - Icon Library Selector
- *
- * 功能：
- * 1. 按分类展示用户/系统图标库（来自后端 /fe/business/icon 接口）
- * 2. 搜索、分类筛选
- * 3. 支持「选择」图标：emit select 事件，返回 SysIcon + 访问 URL
- * 4. 支持「编辑」图标：emit edit 事件，返回 SysIcon + 解析后的生成器配置（从 remark）
- * 5. 支持「删除」图标
- *
- * Props:
- *  - v-model:show  显隐
- *  - title         弹窗标题
- *  - enableEdit    是否启用编辑/删除操作
- *
- * Emits:
- *  - update:show
- *  - select(icon, imageUrl)   用户选择了某个图标
- *  - edit(icon, config)       用户点击了「编辑」，config 可能为 null（remark 无配置）
- *  - create()                 用户点击了「新建图标」
- */
-import { computed, ref, watch } from 'vue';
-import { NButton, NEmpty, NIcon, NInput, NModal, NPopconfirm, NSpace, NSpin, NTab, NTabs, NTooltip, useDialog, useMessage } from 'naive-ui';
-import type { SelectOption } from 'naive-ui';
-
-
-import {
-  AddOutline,
-  CreateOutline,
-  DownloadOutline,
-  CheckmarkCircle,
-  SearchOutline,
-  TrashOutline
-} from '@vicons/ionicons5';
-import {
-  fetchIconList,
-  fetchIconCategories,
-  deleteIcon,
-  type SysIcon
-} from '@/service/api/system/icon';
 
 const props = withDefaults(
   defineProps<{
@@ -145,7 +149,7 @@ const brokenImages = ref<Set<string>>(new Set());
 
 /** 该图标是否有可显示的图片（无 image 或加载失败则用文字占位） */
 function showImage(icon: SysIcon): boolean {
-  return !!icon.image && !brokenImages.value.has(icon.image);
+  return Boolean(icon.image) && !brokenImages.value.has(icon.image);
 }
 
 /** 图片加载失败回调：记录并自动降级为文字占位 */
@@ -191,9 +195,7 @@ async function loadCategories() {
     const res = await fetchIconCategories();
     if (res && Array.isArray(res) && res.length > 0) {
       // { label, value } 格式
-      const valid = res.filter(
-        (r: any) => !!r && typeof r.value === 'string' && r.value.length > 0
-      );
+      const valid = res.filter((r: any) => Boolean(r) && typeof r.value === 'string' && r.value.length > 0);
       if (valid.length > 0) {
         categories.value = valid as SelectOption[];
         return;
@@ -318,24 +320,18 @@ watch(
     style="width: 880px; max-width: 94vw"
     class="icon-library-selector"
     @update:show="v => emit('update:show', v)"
-    @after-leave="() => { searchKeyword = ''; currentCategory = '__all__'; }"
+    @after-leave="
+      () => {
+        searchKeyword = '';
+        currentCategory = '__all__';
+      }
+    "
   >
-
-
     <NSpace vertical style="width: 100%">
       <!-- 分类 Tab + 搜索 -->
       <div class="selector-header">
-        <NTabs
-          v-model:value="currentCategory"
-          type="line"
-          size="small"
-          class="category-tabs flex-1"
-        >
-          <NTab
-            v-for="tab in allTabs"
-            :key="String(tab.value)"
-            :name="String(tab.value)"
-          >
+        <NTabs v-model:value="currentCategory" type="line" size="small" class="category-tabs flex-1">
+          <NTab v-for="tab in allTabs" :key="String(tab.value)" :name="String(tab.value)">
             {{ tab.label }}
           </NTab>
         </NTabs>
@@ -364,131 +360,112 @@ watch(
           />
           <div v-else class="icon-grid">
             <template v-for="icon in filteredIcons" :key="icon.id ?? icon.image">
-              <div
-                v-if="icon"
-                class="icon-card"
-              >
-              <!-- 预览 -->
-              <!-- 20260830-陈伟华-改进：单击即可选中图标（原来只有双击和 tiny 按钮可选中，用户不易发现） -->
-              <div
-                class="icon-preview-wrap icon-selectable"
-                @click="handleSelect(icon)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <img
-                  v-if="showImage(icon)"
-                  :src="getIconUrl(icon.image)"
-                  :alt="icon.name || 'icon'"
-                  class="icon-preview"
-                  @error="handleImageError(icon)"
-                />
-                <!-- 无图片（如系统内置图标）或图片加载失败时，使用「背景色 + 首字」占位：紧凑圆形色块，还原保存时的背景色 -->
+              <div v-if="icon" class="icon-card">
+                <!-- 预览 -->
+                <!-- 20260830-陈伟华-改进：单击即可选中图标（原来只有双击和 tiny 按钮可选中，用户不易发现） -->
                 <div
-                  v-else
-                  class="icon-fallback"
-                  :style="{ background: icon.color || '#b0b3b8' }"
+                  class="icon-preview-wrap icon-selectable"
+                  role="button"
+                  tabindex="0"
+                  @click="handleSelect(icon)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
                 >
-                  {{ (icon.name || '?').slice(0, 1) }}
+                  <img
+                    v-if="showImage(icon)"
+                    :src="getIconUrl(icon.image)"
+                    :alt="icon.name || 'icon'"
+                    class="icon-preview"
+                    @error="handleImageError(icon)"
+                  />
+                  <!-- 无图片（如系统内置图标）或图片加载失败时，使用「背景色 + 首字」占位：紧凑圆形色块，还原保存时的背景色 -->
+                  <div v-else class="icon-fallback" :style="{ background: icon.color || '#b0b3b8' }">
+                    {{ (icon.name || '?').slice(0, 1) }}
+                  </div>
                 </div>
-              </div>
 
-              <!-- 信息区 -->
-              <div class="icon-info">
-                <div class="icon-name" :title="icon.name">
-                  {{ icon.name || '未命名' }}
+                <!-- 信息区 -->
+                <div class="icon-info">
+                  <div class="icon-name" :title="icon.name">
+                    {{ icon.name || '未命名' }}
+                  </div>
+                  <div class="icon-meta">
+                    <span v-if="icon.category" class="tag-category">
+                      {{ icon.category }}
+                    </span>
+                    <span v-if="icon.size" class="tag-size">{{ icon.size }}px</span>
+                  </div>
                 </div>
-                <div class="icon-meta">
-                  <span class="tag-category" v-if="icon.category">
-                    {{ icon.category }}
-                  </span>
-                  <span class="tag-size" v-if="icon.size">
-                    {{ icon.size }}px
-                  </span>
-                </div>
-              </div>
 
-              <!-- 操作按钮：选择/下载仅对有图片的图标提供；编辑/删除所有图标都有 -->
-              <div class="icon-actions">
-                <!-- 下载到本地：仅对有图片的图标提供 -->
-                <NTooltip v-if="showImage(icon)" trigger="hover" :show-arrow="true">
-                  <template #trigger>
-                    <NButton
-                      size="tiny"
-                      text
-                      type="info"
-                      @click="handleDownload(icon)"
-                    >
-                      <template #icon>
-                        <NIcon aria-hidden="true"><DownloadOutline /></NIcon>
-                      </template>
-                    </NButton>
-                  </template>
-                  下载到本地
-                </NTooltip>
-
-                <!-- 20260830-陈伟华-改进：选择按钮从 tiny 无文字改为带文字的 size="small" 按钮 -->
-                <NTooltip v-if="showImage(icon)" trigger="hover" :show-arrow="true">
-                  <template #trigger>
-                    <NButton
-                      size="small"
-                      type="primary"
-                      @click.stop="handleSelect(icon)"
-                    >
-                      <template #icon>
-                        <NIcon aria-hidden="true"><CheckmarkCircle /></NIcon>
-                      </template>
-                      选择
-                    </NButton>
-                  </template>
-                  点击选择此图标
-                </NTooltip>
-
-                <template v-if="enableEdit">
-                  <NTooltip trigger="hover" :show-arrow="true">
+                <!-- 操作按钮：选择/下载仅对有图片的图标提供；编辑/删除所有图标都有 -->
+                <div class="icon-actions">
+                  <!-- 下载到本地：仅对有图片的图标提供 -->
+                  <NTooltip v-if="showImage(icon)" trigger="hover" :show-arrow="true">
                     <template #trigger>
-                      <NButton
-                        size="tiny"
-                        text
-                        type="default"
-                        @click="handleEdit(icon)"
-                      >
+                      <NButton size="tiny" text type="info" @click="handleDownload(icon)">
                         <template #icon>
-                          <NIcon aria-hidden="true"><CreateOutline /></NIcon>
+                          <NIcon aria-hidden="true"><DownloadOutline /></NIcon>
                         </template>
                       </NButton>
                     </template>
-                    编辑参数
+                    下载到本地
                   </NTooltip>
 
-                  <!-- 仅用户自建图标可删除；系统内置图标由系统维护，删除后重启会重新出现 -->
-                  <NPopconfirm
-                    v-if="!isSystemIcon(icon)"
-                    placement="bottom"
-                    :disabled="!icon.id"
-                    title="确认删除？"
-                    content="删除后不可恢复"
-                    positive-text="删除"
-                    negative-text="取消"
-                    @positive-click="handleDelete(icon)"
-                  >
+                  <!-- 20260830-陈伟华-改进：选择按钮从 tiny 无文字改为带文字的 size="small" 按钮 -->
+                  <NTooltip v-if="showImage(icon)" trigger="hover" :show-arrow="true">
                     <template #trigger>
-                      <NTooltip trigger="hover" :show-arrow="true">
-                        <template #trigger>
-                          <NButton size="tiny" text type="error">
-                            <template #icon>
-                              <NIcon aria-hidden="true"><TrashOutline /></NIcon>
-                            </template>
-                          </NButton>
+                      <NButton size="small" type="primary" @click.stop="handleSelect(icon)">
+                        <template #icon>
+                          <NIcon aria-hidden="true"><CheckmarkCircle /></NIcon>
                         </template>
-                        删除图标
-                      </NTooltip>
+                        选择
+                      </NButton>
                     </template>
-                  </NPopconfirm>
-                </template>
+                    点击选择此图标
+                  </NTooltip>
 
-                <!-- 系统内置图标标识 -->
-                <span v-if="isSystemIcon(icon)" class="system-badge">系统内置</span>
+                  <template v-if="enableEdit">
+                    <NTooltip trigger="hover" :show-arrow="true">
+                      <template #trigger>
+                        <NButton size="tiny" text type="default" @click="handleEdit(icon)">
+                          <template #icon>
+                            <NIcon aria-hidden="true"><CreateOutline /></NIcon>
+                          </template>
+                        </NButton>
+                      </template>
+                      编辑参数
+                    </NTooltip>
+
+                    <!-- 仅用户自建图标可删除；系统内置图标由系统维护，删除后重启会重新出现 -->
+                    <NPopconfirm
+                      v-if="!isSystemIcon(icon)"
+                      placement="bottom"
+                      :disabled="!icon.id"
+                      title="确认删除？"
+                      content="删除后不可恢复"
+                      positive-text="删除"
+                      negative-text="取消"
+                      @positive-click="handleDelete(icon)"
+                    >
+                      <template #trigger>
+                        <NTooltip trigger="hover" :show-arrow="true">
+                          <template #trigger>
+                            <NButton size="tiny" text type="error">
+                              <template #icon>
+                                <NIcon aria-hidden="true"><TrashOutline /></NIcon>
+                              </template>
+                            </NButton>
+                          </template>
+                          删除图标
+                        </NTooltip>
+                      </template>
+                    </NPopconfirm>
+                  </template>
+
+                  <!-- 系统内置图标标识 -->
+                  <span v-if="isSystemIcon(icon)" class="system-badge">系统内置</span>
+                </div>
               </div>
-            </div>
             </template>
           </div>
         </NSpin>
@@ -496,9 +473,7 @@ watch(
 
       <!-- 底部提示 -->
       <div class="selector-footer">
-        <div class="text-xs text-gray-400">
-          提示：双击卡片可直接选择；点击「编辑参数」会打开图标生成器还原配置
-        </div>
+        <div class="text-xs text-gray-400">提示：双击卡片可直接选择；点击「编辑参数」会打开图标生成器还原配置</div>
         <NSpace>
           <NButton size="small" @click="handleClose">关闭</NButton>
         </NSpace>
@@ -550,7 +525,13 @@ watch(
   align-items: center;
   gap: 8px;
 
-  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .icon-card:hover {
@@ -566,19 +547,23 @@ watch(
   align-items: center;
   justify-content: center;
   background:
-    linear-gradient(45deg, #f3f3f3 25%, transparent 25%),
-    linear-gradient(-45deg, #f3f3f3 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #f3f3f3 75%),
-    linear-gradient(-45deg, transparent 75%, #f3f3f3 75%);
+    linear-gradient(45deg, #f3f3f3 25%, transparent 25%), linear-gradient(-45deg, #f3f3f3 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #f3f3f3 75%), linear-gradient(-45deg, transparent 75%, #f3f3f3 75%);
   background-size: 16px 16px;
-  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  background-position:
+    0 0,
+    0 8px,
+    8px -8px,
+    -8px 0;
   border-radius: 8px;
   cursor: pointer;
 }
 
 /* 20260830-陈伟华-改进：可选中图标的悬停效果，让用户知道点击即可选中 */
 .icon-selectable {
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
   position: relative;
 }
 

@@ -5,7 +5,7 @@
  * 20260923-chenweihua
  */
 
-import { readFileSync, existsSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -15,10 +15,10 @@ import { runActions } from './actions';
 import {
   EVENT_BENCH_SCALE,
   EVENT_BUDGET,
-  eventBudgetDigest,
-  findRegressionBreaches,
   type EventBenchBaseline,
-  type EventBenchMetricKey
+  type EventBenchMetricKey,
+  eventBudgetDigest,
+  findRegressionBreaches
 } from './eventBudget';
 import { buildEventIndex, eventsFromIndex, patchEventIndex } from './eventIndex';
 import { clearExpressionCache, evaluateBoolean } from './expression';

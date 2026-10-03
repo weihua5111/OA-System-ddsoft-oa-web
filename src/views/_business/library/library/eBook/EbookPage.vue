@@ -1,60 +1,8 @@
-<template>
-  <div class="ebook-page">
-    <div class="ebook-layout">
-      <!-- 左侧菜单 -->
-      <div class="ebook-left">
-        <div v-if="leftLoading" class="loading-container">
-          <n-spin size="large" />
-        </div>
-        <div v-else class="left-menu">
-          <div class="menu-header">
-            <span class="menu-title">栏目</span>
-          </div>
-          <div class="menu-list">
-            <div
-              v-for="column in columnList"
-              :key="column.id"
-              :class="['menu-item', { active: currentColumn === column.name }]"
-              @click="handleColumnChange(column)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <span class="menu-icon">{{ getColumnIcon(column.name) }}</span>
-              <span class="menu-text">{{ column.name }}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 中间内容区域 -->
-      <div class="ebook-mid">
-        <div v-if="contentLoading" class="loading-container">
-          <n-spin size="large" />
-        </div>
-        <ebook-body
-          v-else
-          :ebookList="ebookList"
-          :classifyList="classifyList"
-          :totalCount="totalCount"
-          :pageNo="pageNo"
-          :pageSize="pageSize"
-          :defaultKey="defaultKey"
-          @changePage="handlePageChange"
-          @getClassEbookList="handleClassChange"
-        />
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
 import { NSpin } from 'naive-ui';
-
-import type { EbookItem, EbookColumn, EbookClass } from './api/ebook';
-import {
-  mockFetchEbookList,
-  mockFetchColumnList,
-  mockFetchClassList
-} from './api/ebook';
+import type { EbookClass, EbookColumn, EbookItem } from './api/ebook';
+import { mockFetchClassList, mockFetchColumnList, mockFetchEbookList } from './api/ebook';
 import EbookBody from './EbookBody.vue';
 
 const imgPrefix = '/api';
@@ -198,15 +146,15 @@ const handlePageChange = (page: number) => {
 // 获取栏目图标
 const getColumnIcon = (name: string): string => {
   const iconMap: Record<string, string> = {
-    '全部': '📚',
-    '技术文档': '📖',
-    '开发教程': '💻',
-    '架构设计': '🏗️',
-    '运维部署': '🚀',
-    '精选文档': '⭐',
-    '技术干货': '🔥',
-    '品牌内容': '🏷️',
-    '收藏排行': '🏆'
+    全部: '📚',
+    技术文档: '📖',
+    开发教程: '💻',
+    架构设计: '🏗️',
+    运维部署: '🚀',
+    精选文档: '⭐',
+    技术干货: '🔥',
+    品牌内容: '🏷️',
+    收藏排行: '🏆'
   };
   return iconMap[name] || '📄';
 };
@@ -217,6 +165,58 @@ onMounted(() => {
   loadAllEbookList();
 });
 </script>
+
+<template>
+  <div class="ebook-page">
+    <div class="ebook-layout">
+      <!-- 左侧菜单 -->
+      <div class="ebook-left">
+        <div v-if="leftLoading" class="loading-container">
+          <NSpin size="large" />
+        </div>
+        <div v-else class="left-menu">
+          <div class="menu-header">
+            <span class="menu-title">栏目</span>
+          </div>
+          <div class="menu-list">
+            <div
+              v-for="column in columnList"
+              :key="column.id"
+              class="menu-item"
+              :class="[{ active: currentColumn === column.name }]"
+              role="button"
+              tabindex="0"
+              @click="handleColumnChange(column)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <span class="menu-icon">{{ getColumnIcon(column.name) }}</span>
+              <span class="menu-text">{{ column.name }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 中间内容区域 -->
+      <div class="ebook-mid">
+        <div v-if="contentLoading" class="loading-container">
+          <NSpin size="large" />
+        </div>
+        <EbookBody
+          v-else
+          :ebook-list="ebookList"
+          :classify-list="classifyList"
+          :total-count="totalCount"
+          :page-no="pageNo"
+          :page-size="pageSize"
+          :default-key="defaultKey"
+          @changePage="handlePageChange"
+          @getClassEbookList="handleClassChange"
+        />
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .ebook-page {
@@ -276,7 +276,13 @@ onMounted(() => {
   gap: 8px;
   padding: 10px 16px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   color: #666;
 }
 

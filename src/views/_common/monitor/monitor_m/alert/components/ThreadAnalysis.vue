@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 线程分析组件 - Thread Analysis
  *
@@ -9,14 +9,21 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI
  */
-import { defineOptions, ref, h } from 'vue';
-import { NCard, NList, NListItem, NTag, NButton, NModal, NDescriptions, NDescriptionsItem, NDataTable, NAlert, useMessage } from 'naive-ui';
+import { defineOptions, h, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NDescriptions,
+  NDescriptionsItem,
+  NList,
+  NListItem,
+  NModal,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
-
-defineOptions({ name: 'ThreadAnalysis' });
 
 const props = defineProps<{
   threads?: Array<{
@@ -37,6 +44,8 @@ const props = defineProps<{
   }>;
   loading?: boolean;
 }>();
+
+defineOptions({ name: 'ThreadAnalysis' });
 
 const message = useMessage();
 
@@ -76,17 +85,21 @@ const threadColumns: DataTableColumns<{
     title: 'CPU时间',
     key: 'cpuTimeMs',
     width: 100,
-    render: (row) => formatTime(row.cpuTimeMs)
+    render: row => formatTime(row.cpuTimeMs)
   },
   {
     title: '状态',
     key: 'state',
     width: 120,
-    render: (row) => {
-      return h(NTag, {
-        type: getStateTagType(row.state),
-        size: 'small'
-      }, () => row.state || '-');
+    render: row => {
+      return h(
+        NTag,
+        {
+          type: getStateTagType(row.state),
+          size: 'small'
+        },
+        () => row.state || '-'
+      );
     }
   }
 ];
@@ -94,12 +107,12 @@ const threadColumns: DataTableColumns<{
 // 获取线程状态标签类型
 function getStateTagType(state?: string): 'success' | 'warning' | 'error' | 'info' | 'default' {
   const typeMap: Record<string, 'success' | 'warning' | 'error' | 'info' | 'default'> = {
-    'RUNNABLE': 'success',
-    'WAITING': 'warning',
-    'TIMED_WAITING': 'info',
-    'BLOCKED': 'error',
-    'NEW': 'default',
-    'TERMINATED': 'default'
+    RUNNABLE: 'success',
+    WAITING: 'warning',
+    TIMED_WAITING: 'info',
+    BLOCKED: 'error',
+    NEW: 'default',
+    TERMINATED: 'default'
   };
   return typeMap[state || ''] || 'default';
 }
@@ -131,21 +144,15 @@ function getRankStyle(index: number): string {
   <NCard title="线程分析 (Top 10 高CPU消耗)" size="small">
     <template #header-extra>
       <NSpace>
-        <NTag type="info" size="small">
-          共 {{ threads?.length || 0 }} 个线程组
-        </NTag>
+        <NTag type="info" size="small">共 {{ threads?.length || 0 }} 个线程组</NTag>
       </NSpace>
     </template>
 
     <!-- 线程列表 -->
     <NList v-if="threads && threads.length > 0" hoverable clickable>
-      <NListItem
-        v-for="(item, index) in threads.slice(0, 10)"
-        :key="index"
-        @click="showDetail(item)"
-      >
+      <NListItem v-for="(item, index) in threads.slice(0, 10)" :key="index" @click="showDetail(item)">
         <template #prefix>
-          <span :style="getRankStyle(index)" style="font-weight: bold; width: 24px; display: inline-block;">
+          <span :style="getRankStyle(index)" style="font-weight: bold; width: 24px; display: inline-block">
             {{ index + 1 }}.
           </span>
         </template>
@@ -156,15 +163,9 @@ function getRankStyle(index: number): string {
               <NTag color="blue" size="small">{{ item.threadCount }}线程</NTag>
             </div>
             <div class="thread-meta">
-              <span v-if="item.cpuTime">
-                CPU时间: {{ formatTime(item.cpuTime) }}
-              </span>
-              <span v-if="item.blockedCount">
-                阻塞: {{ item.blockedCount }}次 {{ formatTime(item.blockedTime) }}
-              </span>
-              <span v-if="item.waitedCount">
-                等待: {{ item.waitedCount }}次 {{ formatTime(item.waitedTime) }}
-              </span>
+              <span v-if="item.cpuTime">CPU时间: {{ formatTime(item.cpuTime) }}</span>
+              <span v-if="item.blockedCount">阻塞: {{ item.blockedCount }}次 {{ formatTime(item.blockedTime) }}</span>
+              <span v-if="item.waitedCount">等待: {{ item.waitedCount }}次 {{ formatTime(item.waitedTime) }}</span>
             </div>
           </div>
         </template>
@@ -180,12 +181,7 @@ function getRankStyle(index: number): string {
     </div>
 
     <!-- 详情窗口 -->
-    <NModal
-      v-model:show="detailVisible"
-      preset="dialog"
-      title="线程组详细信息"
-      style="width: 800px"
-    >
+    <NModal v-model:show="detailVisible" preset="dialog" title="线程组详细信息" style="width: 800px">
       <template v-if="currentThread">
         <!-- 基本信息 -->
         <NDescriptions :column="2" bordered size="small" class="mb-4">

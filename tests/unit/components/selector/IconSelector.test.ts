@@ -2,14 +2,14 @@
  * IconSelector 组件单元测试
  * @description 图标选择器组件
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import IconSelector from '@/components/selector/IconSelector.vue';
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
 }));
-
-import IconSelector from '@/components/selector/IconSelector.vue';
 
 describe('IconSelector 组件测试', () => {
   let wrapper: VueWrapper<any>;

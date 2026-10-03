@@ -1,11 +1,30 @@
 <script setup lang="ts">
-import { ref, reactive, computed, watch } from 'vue';
-import { NModal, NForm, NFormItem, NInput, NInputNumber, NSelect, NButton, NSpace, NSwitch, NGrid, NGi, useMessage } from 'naive-ui';
+import { computed, reactive, ref, watch } from 'vue';
+import {
+  NButton,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSelect,
+  NSpace,
+  NSwitch,
+  useMessage
+} from 'naive-ui';
 import type { FormRules } from 'naive-ui';
-
-
 import { fetchSaveProductItem, fetchUpdateProductItem } from '@/service/api/product';
 import { $t } from '@/locales';
+
+const props = withDefaults(defineProps<Props>(), {
+  visible: false,
+  operateType: 'add',
+  rowData: null
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'ProductItemModal'
@@ -32,14 +51,6 @@ interface ProductItem {
   status: number;
   remark: string;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  visible: false,
-  operateType: 'add',
-  rowData: null
-});
-
-const emit = defineEmits<Emits>();
 
 const message = useMessage();
 
@@ -130,14 +141,7 @@ watch(
     :trap-focus="true"
     @update:show="val => emit('update:visible', val)"
   >
-    <NForm
-      ref="formRef"
-      :model="formData"
-      :rules="rules"
-      label-placement="left"
-      label-width="100"
-      class="pt-16px"
-    >
+    <NForm ref="formRef" :model="formData" :rules="rules" label-placement="left" label-width="100" class="pt-16px">
       <NGrid :cols="2" :x-gap="24">
         <NGi>
           <NFormItem :label="$t('page.product.itemName')" path="name">

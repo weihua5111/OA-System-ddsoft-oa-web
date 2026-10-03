@@ -1,13 +1,34 @@
-/**
- * MessageConfig - 消息通知配置组件
- * @description 配置消息通知的发送方式、触发时机、接收人及消息模板
- */
+/** * MessageConfig - 消息通知配置组件 * @description 配置消息通知的发送方式、触发时机、接收人及消息模板 */
 <script setup lang="ts">
-import { ref, watch, computed } from 'vue';
-import { NSpace, NFormItem, NSwitch, NCheckbox, NCheckboxGroup, NSelect, NInput, NCollapse, NCollapseItem, NGrid, NGi, NButton, NIcon, NText, NAlert, useMessage } from 'naive-ui';
-
-import Icon from '@/components/Icon';
+import { computed, ref, watch } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCheckbox,
+  NCheckboxGroup,
+  NCollapse,
+  NCollapseItem,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NText,
+  useMessage
+} from 'naive-ui';
 import { fetchTestMessage } from '@/service/api/workflow';
+import Icon from '@/components/Icon';
+
+const props = defineProps<{
+  modelValue?: MessageConfig;
+}>();
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: MessageConfig): void;
+}>();
 
 defineOptions({ name: 'MessageConfig' });
 
@@ -47,14 +68,6 @@ interface MessageConfig {
   /** 重试次数 */
   retryCount?: number;
 }
-
-const props = defineProps<{
-  modelValue?: MessageConfig;
-}>();
-
-const emit = defineEmits<{
-  (e: 'update:modelValue', value: MessageConfig): void;
-}>();
 
 const message = useMessage();
 
@@ -141,9 +154,10 @@ async function testMessage() {
       receiverIds: config.value.receiverIds,
       template: {
         sms: config.value.smsTemplate,
-        email: config.value.emailTitle && config.value.emailContent
-          ? { title: config.value.emailTitle, content: config.value.emailContent }
-          : undefined,
+        email:
+          config.value.emailTitle && config.value.emailContent
+            ? { title: config.value.emailTitle, content: config.value.emailContent }
+            : undefined,
         internal: config.value.internalTemplate,
         wechat: config.value.wechatTemplate,
         dingtalk: config.value.dingtalkTemplate
@@ -153,10 +167,10 @@ async function testMessage() {
     if (result.success) {
       message.success('消息测试成功');
     } else {
-      message.error('消息测试失败: ' + (result.message || '未知错误'));
+      message.error(`消息测试失败: ${result.message || '未知错误'}`);
     }
   } catch (error) {
-    message.error('消息测试失败: ' + (error as Error).message);
+    message.error(`消息测试失败: ${(error as Error).message}`);
   }
 }
 
@@ -164,7 +178,8 @@ async function testMessage() {
 function generateTemplate(type: 'sms' | 'email' | 'internal' | 'wechat' | 'dingtalk') {
   const templates = {
     sms: '【工作流通知】您有一个新任务：${taskName}，请及时处理。流程：${processName}',
-    email: '任务通知\n\n亲爱的用户：\n\n您有一个新任务需要处理。\n\n任务名称：${taskName}\n流程名称：${processName}\n发起人：${initiator}\n开始时间：${startTime}\n\n请登录系统查看详情。',
+    email:
+      '任务通知\n\n亲爱的用户：\n\n您有一个新任务需要处理。\n\n任务名称：${taskName}\n流程名称：${processName}\n发起人：${initiator}\n开始时间：${startTime}\n\n请登录系统查看详情。',
     internal: '您有一个新任务：${taskName}，请及时处理。',
     wechat: '您有一个新任务：${taskName}\n流程：${processName}\n发起人：${initiator}',
     dingtalk: '【任务通知】\n任务名称：${taskName}\n流程名称：${processName}\n发起人：${initiator}'
@@ -198,16 +213,24 @@ function updateConfig() {
 // ==================== 监听 ====================
 
 /** 监听props变化 */
-watch(() => props.modelValue, (val) => {
-  if (val) {
-    config.value = { ...config.value, ...val };
-  }
-}, { immediate: true });
+watch(
+  () => props.modelValue,
+  val => {
+    if (val) {
+      config.value = { ...config.value, ...val };
+    }
+  },
+  { immediate: true }
+);
 
 /** 监听配置变化 */
-watch(config, () => {
-  updateConfig();
-}, { deep: true });
+watch(
+  config,
+  () => {
+    updateConfig();
+  },
+  { deep: true }
+);
 </script>
 
 <template>
@@ -219,7 +242,7 @@ watch(config, () => {
           <NSpace vertical :size="12">
             <NFormItem label="启用消息通知">
               <NSwitch v-model="config.enabled" />
-              <NText depth="3" style="margin-left: 12px;">
+              <NText depth="3" style="margin-left: 12px">
                 {{ config.enabled ? '已启用消息通知' : '未启用消息通知' }}
               </NText>
             </NFormItem>
@@ -229,11 +252,7 @@ watch(config, () => {
               <NFormItem label="通知方式">
                 <NCheckboxGroup v-model:value="config.types">
                   <NSpace vertical>
-                    <NCheckbox
-                      v-for="type in notificationTypeOptions"
-                      :key="type.value"
-                      :value="type.value"
-                    >
+                    <NCheckbox v-for="type in notificationTypeOptions" :key="type.value" :value="type.value">
                       <span class="checkbox-label">
                         <NIcon aria-hidden="true"><Icon :icon="type.icon" aria-hidden="true" /></NIcon>
                         {{ type.label }}
@@ -257,9 +276,7 @@ watch(config, () => {
                 </NCheckboxGroup>
               </NFormItem>
 
-              <NText depth="3" style="padding-left: 8px;">
-                选择触发消息发送的事件，至少选择一个
-              </NText>
+              <NText depth="3" style="padding-left: 8px">选择触发消息发送的事件，至少选择一个</NText>
             </template>
           </NSpace>
         </NCollapseItem>
@@ -271,18 +288,14 @@ watch(config, () => {
           <NCollapseItem title="接收人配置" name="receiver">
             <NSpace vertical :size="12">
               <NFormItem label="接收人类型">
-                <NSelect
-                  v-model:value="config.receiverType"
-                  :options="receiverTypeOptions"
-                  style="width: 200px;"
-                />
+                <NSelect v-model:value="config.receiverType" :options="receiverTypeOptions" style="width: 200px" />
               </NFormItem>
 
               <!-- 指定人员 -->
               <NFormItem v-if="showSpecificReceivers" label="选择人员">
                 <div class="receiver-selector">
                   <NText depth="3">暂无人员选择器组件</NText>
-                  <NText depth="3" style="display: block; margin-top: 4px;">
+                  <NText depth="3" style="display: block; margin-top: 4px">
                     实际项目中请使用 UserSelector 或部门选择组件
                   </NText>
                 </div>
@@ -295,9 +308,9 @@ watch(config, () => {
                   type="textarea"
                   :rows="3"
                   placeholder="输入获取接收人的表达式，如：${approvers} 或 ${department.manager}"
-                  style="width: 100%;"
+                  style="width: 100%"
                 />
-                <NText depth="3" style="display: block; margin-top: 4px;">
+                <NText depth="3" style="display: block; margin-top: 4px">
                   支持变量：\${taskAssignee}, \${initiator}, \${department.leader}
                 </NText>
               </NFormItem>
@@ -319,14 +332,16 @@ watch(config, () => {
                         type="textarea"
                         :rows="3"
                         placeholder="输入短信内容，支持变量替换"
-                        style="width: 100%;"
+                        style="width: 100%"
                       />
                     </NFormItem>
                   </NGi>
                   <NGi>
                     <NButton size="small" @click="generateTemplate('sms')">
                       <template #icon>
-                        <NIcon aria-hidden="true"><Icon icon="material-symbols:auto-awesome" aria-hidden="true" /></NIcon>
+                        <NIcon aria-hidden="true">
+                          <Icon icon="material-symbols:auto-awesome" aria-hidden="true" />
+                        </NIcon>
                       </template>
                       生成示例
                     </NButton>
@@ -337,11 +352,7 @@ watch(config, () => {
               <!-- 邮件模板 -->
               <template v-if="showEmailTemplate">
                 <NFormItem label="邮件标题">
-                  <NInput
-                    v-model:value="config.emailTitle"
-                    placeholder="输入邮件标题"
-                    style="width: 100%;"
-                  />
+                  <NInput v-model:value="config.emailTitle" placeholder="输入邮件标题" style="width: 100%" />
                 </NFormItem>
 
                 <NFormItem label="邮件内容">
@@ -351,11 +362,13 @@ watch(config, () => {
                       type="textarea"
                       :rows="6"
                       placeholder="输入邮件HTML内容"
-                      style="width: 100%;"
+                      style="width: 100%"
                     />
-                    <NButton size="small" @click="generateTemplate('email')" style="margin-top: 8px;">
+                    <NButton size="small" style="margin-top: 8px" @click="generateTemplate('email')">
                       <template #icon>
-                        <NIcon aria-hidden="true"><Icon icon="material-symbols:auto-awesome" aria-hidden="true" /></NIcon>
+                        <NIcon aria-hidden="true">
+                          <Icon icon="material-symbols:auto-awesome" aria-hidden="true" />
+                        </NIcon>
                       </template>
                       生成示例
                     </NButton>
@@ -369,7 +382,7 @@ watch(config, () => {
                   <NInput
                     v-model:value="config.wechatTemplateId"
                     placeholder="输入微信消息模板ID"
-                    style="width: 100%;"
+                    style="width: 100%"
                   />
                 </NFormItem>
 
@@ -380,11 +393,13 @@ watch(config, () => {
                       type="textarea"
                       :rows="3"
                       placeholder="输入微信消息内容"
-                      style="width: 100%;"
+                      style="width: 100%"
                     />
-                    <NButton size="small" @click="generateTemplate('wechat')" style="margin-top: 8px;">
+                    <NButton size="small" style="margin-top: 8px" @click="generateTemplate('wechat')">
                       <template #icon>
-                        <NIcon aria-hidden="true"><Icon icon="material-symbols:auto-awesome" aria-hidden="true" /></NIcon>
+                        <NIcon aria-hidden="true">
+                          <Icon icon="material-symbols:auto-awesome" aria-hidden="true" />
+                        </NIcon>
                       </template>
                       生成示例
                     </NButton>
@@ -398,7 +413,7 @@ watch(config, () => {
                   <NInput
                     v-model:value="config.dingtalkTemplateId"
                     placeholder="输入钉钉消息模板ID"
-                    style="width: 100%;"
+                    style="width: 100%"
                   />
                 </NFormItem>
 
@@ -409,11 +424,13 @@ watch(config, () => {
                       type="textarea"
                       :rows="3"
                       placeholder="输入钉钉消息内容"
-                      style="width: 100%;"
+                      style="width: 100%"
                     />
-                    <NButton size="small" @click="generateTemplate('dingtalk')" style="margin-top: 8px;">
+                    <NButton size="small" style="margin-top: 8px" @click="generateTemplate('dingtalk')">
                       <template #icon>
-                        <NIcon aria-hidden="true"><Icon icon="material-symbols:auto-awesome" aria-hidden="true" /></NIcon>
+                        <NIcon aria-hidden="true">
+                          <Icon icon="material-symbols:auto-awesome" aria-hidden="true" />
+                        </NIcon>
                       </template>
                       生成示例
                     </NButton>
@@ -430,11 +447,13 @@ watch(config, () => {
                       type="textarea"
                       :rows="3"
                       placeholder="输入站内消息内容"
-                      style="width: 100%;"
+                      style="width: 100%"
                     />
-                    <NButton size="small" @click="generateTemplate('internal')" style="margin-top: 8px;">
+                    <NButton size="small" style="margin-top: 8px" @click="generateTemplate('internal')">
                       <template #icon>
-                        <NIcon aria-hidden="true"><Icon icon="material-symbols:auto-awesome" aria-hidden="true" /></NIcon>
+                        <NIcon aria-hidden="true">
+                          <Icon icon="material-symbols:auto-awesome" aria-hidden="true" />
+                        </NIcon>
                       </template>
                       生成示例
                     </NButton>
@@ -457,12 +476,12 @@ watch(config, () => {
                 <NFormItem label="重试次数">
                   <NInput
                     :value="String(config.retryCount || 3)"
-                    @update:value="(val) => config.retryCount = parseInt(val) || 3"
-                    style="width: 120px;"
+                    style="width: 120px"
+                    @update:value="val => (config.retryCount = parseInt(val) || 3)"
                   />
                 </NFormItem>
 
-                <NText depth="3" style="padding-left: 8px;">
+                <NText depth="3" style="padding-left: 8px">
                   当消息发送失败时，系统将自动重试，最多 {{ config.retryCount }} 次
                 </NText>
               </template>
@@ -486,7 +505,7 @@ watch(config, () => {
         </NAlert>
 
         <!-- 测试按钮 -->
-        <NButton type="primary" @click="testMessage" block>
+        <NButton type="primary" block @click="testMessage">
           <template #icon>
             <NIcon aria-hidden="true"><Icon icon="material-symbols:send" aria-hidden="true" /></NIcon>
           </template>

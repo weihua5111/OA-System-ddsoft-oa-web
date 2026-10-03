@@ -3,17 +3,6 @@ import { computed } from 'vue';
 import { Ckeditor as CkeditorComponent } from '@ckeditor/ckeditor5-vue';
 import ClassicEditor from '@ckeditor/ckeditor5-build-classic';
 
-defineOptions({ name: 'Ckeditor' });
-
-interface Props {
-  modelValue?: string;
-  configs?: boolean | Record<string, unknown>;
-  type?: string;
-  placeholder?: string;
-  border?: boolean;
-  disabled?: boolean;
-}
-
 const props = withDefaults(defineProps<Props>(), {
   modelValue: '',
   configs: true,
@@ -26,6 +15,17 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   (e: 'update:modelValue', value: string): void;
 }>();
+
+defineOptions({ name: 'Ckeditor' });
+
+interface Props {
+  modelValue?: string;
+  configs?: boolean | Record<string, unknown>;
+  type?: string;
+  placeholder?: string;
+  border?: boolean;
+  disabled?: boolean;
+}
 
 const editorData = computed({
   get: () => props.modelValue || '',
@@ -67,17 +67,11 @@ const editorConfig = computed(() => {
   }
   return baseConfig;
 });
-
 </script>
 
 <template>
   <div class="legacy-ckeditor" :class="{ 'legacy-ckeditor--borderless': !border }">
-    <CkeditorComponent
-      v-model="editorData"
-      :editor="ClassicEditor"
-      :config="editorConfig"
-      :disabled="disabled"
-    />
+    <CkeditorComponent v-model="editorData" :editor="ClassicEditor" :config="editorConfig" :disabled="disabled" />
   </div>
 </template>
 

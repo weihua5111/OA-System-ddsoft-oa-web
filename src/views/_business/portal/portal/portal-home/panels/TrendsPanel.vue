@@ -3,9 +3,8 @@
  * 动态面板组件
  * 展示动态数据统计
  */
-import { ref, onMounted } from 'vue';
-import { NIcon, NTooltip, NImage, NPopover } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NIcon, NImage, NPopover, NTooltip } from 'naive-ui';
 import PanelContainer from '../../components/PanelContainer.vue';
 
 interface Props {
@@ -27,10 +26,62 @@ const loading = ref(false);
 
 // 动态数据列表
 const trendsData = ref([
-  { id: '1', name: '待办任务', dataNum: 28, fontSize: 14, color: '#333', valueFontSize: 28, valueColor: '#0088fe', bsStyle: 3, tip: '当前待处理的任务数量', icon: '', backgroundColor: '#f0f7ff', radius: 8 },
-  { id: '2', name: '已完成', dataNum: 156, fontSize: 14, color: '#333', valueFontSize: 28, valueColor: '#18a058', bsStyle: 4, tip: '本月已完成的任务', icon: '', backgroundColor: '#f6ffed', radius: 8 },
-  { id: '3', name: '进行中项目', dataNum: 8, fontSize: 14, color: '#333', valueFontSize: 28, valueColor: '#f0a020', bsStyle: 3, tip: '正在进行的项目数量', icon: '', backgroundColor: '#fff7e6', radius: 8 },
-  { id: '4', name: '会议数量', dataNum: 12, fontSize: 14, color: '#333', valueFontSize: 28, valueColor: '#9050d0', bsStyle: 4, tip: '本月安排的会议', icon: '', backgroundColor: '#f9f0ff', radius: 8 }
+  {
+    id: '1',
+    name: '待办任务',
+    dataNum: 28,
+    fontSize: 14,
+    color: '#333',
+    valueFontSize: 28,
+    valueColor: '#0088fe',
+    bsStyle: 3,
+    tip: '当前待处理的任务数量',
+    icon: '',
+    backgroundColor: '#f0f7ff',
+    radius: 8
+  },
+  {
+    id: '2',
+    name: '已完成',
+    dataNum: 156,
+    fontSize: 14,
+    color: '#333',
+    valueFontSize: 28,
+    valueColor: '#18a058',
+    bsStyle: 4,
+    tip: '本月已完成的任务',
+    icon: '',
+    backgroundColor: '#f6ffed',
+    radius: 8
+  },
+  {
+    id: '3',
+    name: '进行中项目',
+    dataNum: 8,
+    fontSize: 14,
+    color: '#333',
+    valueFontSize: 28,
+    valueColor: '#f0a020',
+    bsStyle: 3,
+    tip: '正在进行的项目数量',
+    icon: '',
+    backgroundColor: '#fff7e6',
+    radius: 8
+  },
+  {
+    id: '4',
+    name: '会议数量',
+    dataNum: 12,
+    fontSize: 14,
+    color: '#333',
+    valueFontSize: 28,
+    valueColor: '#9050d0',
+    bsStyle: 4,
+    tip: '本月安排的会议',
+    icon: '',
+    backgroundColor: '#f9f0ff',
+    radius: 8
+  }
 ]);
 
 // 方法
@@ -83,8 +134,12 @@ onMounted(() => {
         :key="item.id"
         class="trends-item"
         :style="[getBackgroundStyle(item), { borderRadius: item.radius + 'px' }]"
+        role="button"
+        tabindex="0"
         @click="goToApp(item)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         <template v-if="item.icon">
           <div class="trends-icon">
             <NImage v-if="isIconHttp(item.icon)" :src="item.icon" :alt="item.name" width="40" preview-disabled />
@@ -158,7 +213,13 @@ onMounted(() => {
   align-items: center;
   padding: 20px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .trends-item:hover {

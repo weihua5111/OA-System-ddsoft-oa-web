@@ -3,15 +3,9 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import {
-  canReachDef,
-  findOwningDef,
-  formatCycleMessage,
-  nestCycleMessage,
-  wouldCreateCycle
-} from './cycle';
 import type { ComponentDef, ComponentLibrary } from '../../types/component';
 import type { ComponentSchema } from '../../types/schema';
+import { canReachDef, findOwningDef, formatCycleMessage, nestCycleMessage, wouldCreateCycle } from './cycle';
 
 function makeNode(partial: Partial<ComponentSchema> & { id: string }): ComponentSchema {
   return {
@@ -78,11 +72,7 @@ describe('component/cycle', () => {
     // C 引用 A 与 B，A/B 互不引用 → 把 A 放进 C 不成环
     const mainC = makeNode({ id: 'mainC' });
     const library2: ComponentLibrary = {
-      defs: [
-        makeDef('da', 'mainA', 'A'),
-        makeDef('db', 'mainB', 'B'),
-        makeDef('dc', 'mainC', 'C')
-      ],
+      defs: [makeDef('da', 'mainA', 'A'), makeDef('db', 'mainB', 'B'), makeDef('dc', 'mainC', 'C')],
       sets: [],
       tokens: []
     };

@@ -6,12 +6,12 @@
  */
 import { nextTick, onBeforeUnmount, ref } from 'vue';
 
-defineOptions({ name: 'StudioPanelTitleHint' });
-
 const props = defineProps<{
   /** 说明全文；勿放进布局，只进气泡 */
   text: string;
 }>();
+
+defineOptions({ name: 'StudioPanelTitleHint' });
 
 const triggerRef = ref<HTMLElement | null>(null);
 const open = ref(false);
@@ -40,7 +40,7 @@ function placeBubble() {
 
   const estimatedH = 72;
   let top = rect.top + rect.height / 2;
-  let transform = 'translateY(-50%)';
+  const transform = 'translateY(-50%)';
   if (top - estimatedH / 2 < PAD) {
     top = PAD + estimatedH / 2;
   }
@@ -120,13 +120,7 @@ const bubbleDomId = ref(`studio-title-hint-bubble-${Math.random().toString(36).s
     <span class="studio-title-hint__mark" aria-hidden="true">!</span>
   </span>
   <Teleport to="body">
-    <div
-      v-if="open"
-      :id="bubbleDomId"
-      class="studio-title-hint__bubble"
-      role="tooltip"
-      :style="bubbleStyle"
-    >
+    <div v-if="open" :id="bubbleDomId" class="studio-title-hint__bubble" role="tooltip" :style="bubbleStyle">
       {{ props.text }}
     </div>
   </Teleport>

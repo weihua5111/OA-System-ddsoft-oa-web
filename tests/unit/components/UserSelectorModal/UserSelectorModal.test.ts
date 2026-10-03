@@ -2,20 +2,60 @@
  * UserSelectorModal 用户选择器弹窗组件单元测试
  * @description 用户选择弹窗组件测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
 import { ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
   NModal: {
     template: '<div class="n-modal" v-if="show"><slot /></div>',
-    props: ['show', 'preset', 'title', 'style', 'mask-closable', 'close-on-esc', 'transform-origin', 'trap-focus', 'blur-trigger', 'auto-focus', 'keep-alive-on-hover', 'positive-text', 'negative-text', 'onPositiveClick', 'onNegativeClick', 'onUpdate:show', 'width'],
+    props: [
+      'show',
+      'preset',
+      'title',
+      'style',
+      'mask-closable',
+      'close-on-esc',
+      'transform-origin',
+      'trap-focus',
+      'blur-trigger',
+      'auto-focus',
+      'keep-alive-on-hover',
+      'positive-text',
+      'negative-text',
+      'onPositiveClick',
+      'onNegativeClick',
+      'onUpdate:show',
+      'width'
+    ],
     emits: ['update:show', 'positive-click', 'negative-click', 'after-leave']
   },
-  NCard: { template: '<div class="n-card"><slot /><template #header><slot name="header" /></template></div>', props: ['title', 'bordered', 'content-style', 'header-style'] },
+  NCard: {
+    template: '<div class="n-card"><slot /><template #header><slot name="header" /></template></div>',
+    props: ['title', 'bordered', 'content-style', 'header-style']
+  },
   NDataTable: {
     template: '<div class="n-data-table"><slot /></div>',
-    props: ['columns', 'data', 'row-key', 'loading', 'pagination', 'checked-row-keys', 'max-height', 'height', 'bordered', 'single-line', 'single-column', 'size', 'remote', 'default-expand-all', 'virtual-scroll', 'onUpdate:checkedRowKeys', 'onUpdate:sorter'],
+    props: [
+      'columns',
+      'data',
+      'row-key',
+      'loading',
+      'pagination',
+      'checked-row-keys',
+      'max-height',
+      'height',
+      'bordered',
+      'single-line',
+      'single-column',
+      'size',
+      'remote',
+      'default-expand-all',
+      'virtual-scroll',
+      'onUpdate:checkedRowKeys',
+      'onUpdate:sorter'
+    ],
     emits: ['update:checkedRowKeys', 'update:sorter']
   },
   NInput: { template: '<input class="n-input" />', props: ['value', 'placeholder', 'type', 'disabled'] },
@@ -25,16 +65,48 @@ vi.mock('naive-ui', () => ({
     emits: ['click']
   },
   NSpace: { template: '<div class="n-space"><slot /></div>', props: ['size', 'align', 'wrap', 'vertical'] },
-  NSelect: { template: '<select class="n-select"></select>', props: ['options', 'value', 'placeholder', 'multiple', 'filterable', 'clearable', 'disabled', 'render-label', 'onUpdate:value'] },
+  NSelect: {
+    template: '<select class="n-select"></select>',
+    props: [
+      'options',
+      'value',
+      'placeholder',
+      'multiple',
+      'filterable',
+      'clearable',
+      'disabled',
+      'render-label',
+      'onUpdate:value'
+    ]
+  },
   NSpin: { template: '<div class="n-spin"><slot /></div>', props: ['show', 'description'] },
   NEmpty: { template: '<div class="n-empty"></div>', props: ['description'] },
   NPagination: {
     template: '<div class="n-pagination"></div>',
-    props: ['page', 'page-count', 'page-sizes', 'page-size', 'show-size-picker', 'show-quick-jumper', 'prefix', 'suffix', 'onUpdate:page', 'onUpdate:pageSize', 'onUpdate:page-sizes'],
+    props: [
+      'page',
+      'page-count',
+      'page-sizes',
+      'page-size',
+      'show-size-picker',
+      'show-quick-jumper',
+      'prefix',
+      'suffix',
+      'onUpdate:page',
+      'onUpdate:pageSize',
+      'onUpdate:page-sizes'
+    ],
     emits: ['update:page', 'update:pageSize', 'update:page-sizes']
   },
-  NTag: { template: '<span class="n-tag"><slot /></span>', props: ['type', 'size', 'closable', 'disabled', 'round', 'bordered'], emits: ['close'] },
-  NAvatar: { template: '<span class="n-avatar"></span>', props: ['size', 'src', 'round', 'fallback-src', 'object-fit'] },
+  NTag: {
+    template: '<span class="n-tag"><slot /></span>',
+    props: ['type', 'size', 'closable', 'disabled', 'round', 'bordered'],
+    emits: ['close']
+  },
+  NAvatar: {
+    template: '<span class="n-avatar"></span>',
+    props: ['size', 'src', 'round', 'fallback-src', 'object-fit']
+  },
   useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
 }));
 
@@ -68,18 +140,37 @@ describe('UserSelectorModal 组件测试', () => {
         ];
 
         function handleUpdateShow(val: boolean) {
-          if (!val) { selectedUserIds.value = []; }
+          if (!val) {
+            selectedUserIds.value = [];
+          }
         }
 
-        function handleConfirm() { }
-        function handleCancel() { }
-        function handleClear() { }
-        function handlePageChange(page: number) { }
-        function handlePageSizeChange(pageSize: number) { }
-        function loadUsers() { }
-        function handleSelectionChange(keys: any[]) { }
+        function handleConfirm() {}
+        function handleCancel() {}
+        function handleClear() {}
+        function handlePageChange(page: number) {}
+        function handlePageSizeChange(pageSize: number) {}
+        function loadUsers() {}
+        function handleSelectionChange(keys: any[]) {}
 
-        return { loading, userList, selectedUserIds, keyword, selectedDeptId, confirmLoading, pagination, columns, handleUpdateShow, handleConfirm, handleCancel, handleClear, handlePageChange, handlePageSizeChange, loadUsers, handleSelectionChange };
+        return {
+          loading,
+          userList,
+          selectedUserIds,
+          keyword,
+          selectedDeptId,
+          confirmLoading,
+          pagination,
+          columns,
+          handleUpdateShow,
+          handleConfirm,
+          handleCancel,
+          handleClear,
+          handlePageChange,
+          handlePageSizeChange,
+          loadUsers,
+          handleSelectionChange
+        };
       },
       template: `<div class="user-selector-modal">
         <NModal :show="show" :title="title" preset="card" style="width: 900px" @update:show="handleUpdateShow">
@@ -113,8 +204,12 @@ describe('UserSelectorModal 组件测试', () => {
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
-  afterEach(() => { wrapper?.unmount(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+  afterEach(() => {
+    wrapper?.unmount();
+  });
 
   describe('渲染测试', () => {
     it('组件正常挂载', () => {

@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 泄漏记录组件 - Leak Records
  *
@@ -10,22 +10,25 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI
  */
-import { defineOptions, ref, h } from 'vue';
-import dayjs from 'dayjs';
-import { NCard, NButton, NSpace, NDataTable, NTag, NModal, NDescriptions, NDescriptionsItem, NAlert, useMessage } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
+import { defineOptions, h, ref } from 'vue';
 import {
-  TrashOutline,
-  PlayCircleOutline
-} from '@vicons/ionicons5';;;
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NDescriptions,
+  NDescriptionsItem,
+  NModal,
+  NSpace,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import dayjs from 'dayjs';
+import { PlayCircleOutline, TrashOutline } from '@vicons/ionicons5';
 import type { ProjectType } from '@/service/api/monitor';
 import type { LeakRecord } from '@/service/api/monitor/alert';
 import { clearAlerts } from '@/service/api/monitor/alert';
-
-defineOptions({ name: 'LeakRecords' });
 
 const props = defineProps<{
   records: LeakRecord[];
@@ -36,6 +39,8 @@ const emit = defineEmits<{
   trigger: [];
   refresh: [];
 }>();
+
+defineOptions({ name: 'LeakRecords' });
 
 const message = useMessage();
 
@@ -60,11 +65,15 @@ const columns: DataTableColumns<LeakRecord> = [
     title: '严重程度',
     key: 'severity',
     width: 100,
-    render: (row) => {
-      return h(NTag, {
-        type: getSeverityTagType(row.severity),
-        size: 'small'
-      }, () => `${getSeverityIcon(row.severity)} ${getSeverityText(row.severity)}`);
+    render: row => {
+      return h(
+        NTag,
+        {
+          type: getSeverityTagType(row.severity),
+          size: 'small'
+        },
+        () => `${getSeverityIcon(row.severity)} ${getSeverityText(row.severity)}`
+      );
     }
   },
   {
@@ -82,20 +91,20 @@ const columns: DataTableColumns<LeakRecord> = [
     title: '值',
     key: 'value',
     width: 80,
-    render: (row) => row.value !== undefined ? row.value : '-'
+    render: row => (row.value !== undefined ? row.value : '-')
   },
   {
     title: '时间',
     key: 'timestamp',
     width: 160,
-    render: (row) => formatTime(row.timestamp)
+    render: row => formatTime(row.timestamp)
   },
   {
     title: '操作',
     key: 'actions',
     width: 80,
     fixed: 'right',
-    render: (row) =>
+    render: row =>
       h(
         NButton,
         {
@@ -116,10 +125,10 @@ const columns: DataTableColumns<LeakRecord> = [
 /** 获取严重程度标签类型 */
 function getSeverityTagType(severity: string): 'success' | 'warning' | 'error' | 'info' | 'default' {
   const typeMap: Record<string, 'success' | 'warning' | 'error' | 'info' | 'default'> = {
-    'LOW': 'success',
-    'MEDIUM': 'warning',
-    'HIGH': 'error',
-    'CRITICAL': 'error'
+    LOW: 'success',
+    MEDIUM: 'warning',
+    HIGH: 'error',
+    CRITICAL: 'error'
   };
   return typeMap[severity] || 'default';
 }
@@ -127,10 +136,10 @@ function getSeverityTagType(severity: string): 'success' | 'warning' | 'error' |
 /** 获取严重程度图标 */
 function getSeverityIcon(severity: string): string {
   const icons: Record<string, string> = {
-    'LOW': '',
-    'MEDIUM': '',
-    'HIGH': '',
-    'CRITICAL': ''
+    LOW: '',
+    MEDIUM: '',
+    HIGH: '',
+    CRITICAL: ''
   };
   return icons[severity] || '';
 }
@@ -138,10 +147,10 @@ function getSeverityIcon(severity: string): string {
 /** 获取严重程度文本 */
 function getSeverityText(severity: string): string {
   const texts: Record<string, string> = {
-    'LOW': '低危',
-    'MEDIUM': '中危',
-    'HIGH': '高危',
-    'CRITICAL': '严重'
+    LOW: '低危',
+    MEDIUM: '中危',
+    HIGH: '高危',
+    CRITICAL: '严重'
   };
   return texts[severity] || severity;
 }
@@ -229,12 +238,14 @@ function getOptimizationSuggestion(record: LeakRecord): string {
 
     return suggestion;
   } else if (record.type === '内存泄漏') {
-    return '内存泄漏优化建议：\n\n' +
-           '1. 检查是否有大对象未释放\n' +
-           '2. 检查缓存是否设置了过期时间\n' +
-           '3. 检查是否有静态集合持续增长\n' +
-           '4. 使用 jmap 和 jhat 工具分析堆内存\n' +
-           '5. 建议定期重启服务释放内存';
+    return (
+      '内存泄漏优化建议：\n\n' +
+      '1. 检查是否有大对象未释放\n' +
+      '2. 检查缓存是否设置了过期时间\n' +
+      '3. 检查是否有静态集合持续增长\n' +
+      '4. 使用 jmap 和 jhat 工具分析堆内存\n' +
+      '5. 建议定期重启服务释放内存'
+    );
   } else if (record.type === '静态集合污染') {
     let suggestion = '静态集合污染优化建议：\n\n';
 
@@ -320,12 +331,7 @@ function confirmClear() {
     </NCard>
 
     <!-- 详情窗口 -->
-    <NModal
-      v-model:show="detailVisible"
-      preset="dialog"
-      title="泄漏详情"
-      style="width: 800px"
-    >
+    <NModal v-model:show="detailVisible" preset="dialog" title="泄漏详情" style="width: 800px">
       <template v-if="currentRecord">
         <NDescriptions :column="1" bordered size="small">
           <NDescriptionsItem label="类型">
@@ -345,9 +351,11 @@ function confirmClear() {
           <NDescriptionsItem label="时间">
             {{ formatTime(currentRecord.timestamp) }}
           </NDescriptionsItem>
-          <NDescriptionsItem label="详细信息" v-if="currentRecord.details">
-            <div style="max-height: 400px; overflow-y: auto;">
-              <pre style="margin: 0; white-space: pre-wrap; font-size: 12px;">{{ formatDetails(currentRecord.details) }}</pre>
+          <NDescriptionsItem v-if="currentRecord.details" label="详细信息">
+            <div style="max-height: 400px; overflow-y: auto">
+              <pre style="margin: 0; white-space: pre-wrap; font-size: 12px">{{
+                formatDetails(currentRecord.details)
+              }}</pre>
             </div>
           </NDescriptionsItem>
         </NDescriptions>
@@ -355,7 +363,7 @@ function confirmClear() {
         <!-- 优化建议 -->
         <NAlert type="info" class="mt-4">
           <template #header>{{ getOptimizationTitle(currentRecord) }}</template>
-          <pre style="margin: 0; white-space: pre-wrap;">{{ getOptimizationSuggestion(currentRecord) }}</pre>
+          <pre style="margin: 0; white-space: pre-wrap">{{ getOptimizationSuggestion(currentRecord) }}</pre>
         </NAlert>
       </template>
 
@@ -367,12 +375,7 @@ function confirmClear() {
     </NModal>
 
     <!-- 清除确认窗口 -->
-    <NModal
-      v-model:show="clearConfirmVisible"
-      preset="dialog"
-      title="确认清除"
-      style="width: 400px"
-    >
+    <NModal v-model:show="clearConfirmVisible" preset="dialog" title="确认清除" style="width: 400px">
       <p>将清除所有泄漏记录，此操作不可恢复。是否继续？</p>
       <template #action>
         <NSpace justify="end">

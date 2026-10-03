@@ -1,107 +1,13 @@
-<template>
-  <div class="ebook-index">
-    <div class="ebook-container">
-      <!-- 左侧菜单 -->
-      <div class="ebook-sidebar">
-        <div class="sidebar-header">
-          <h3>电子书库</h3>
-        </div>
-        <div class="sidebar-menu">
-          <div
-            :class="['menu-item', { active: currentColumn === '全部' }]"
-            @click="handleColumnChange('全部')"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <n-icon size="18" aria-hidden="true"><NIcon aria-hidden="true"><AppsOutline /></NIcon></n-icon>
-            <span>全部</span>
-          </div>
-          <div
-            v-for="item in columnList"
-            :key="item.id"
-            :class="['menu-item', { active: currentColumn === item.name }]"
-            @click="handleColumnChange(item.name, item.id)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <n-icon size="18" aria-hidden="true"><NIcon aria-hidden="true"><FolderOutline /></NIcon></n-icon>
-            <span>{{ item.name }}</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- 右侧内容 -->
-      <div class="ebook-main">
-        <div class="main-header">
-          <div class="header-title">
-            <h2>{{ currentColumn === '全部' ? '全部电子书' : currentColumn }}</h2>
-            <span class="count">共 {{ totalCount }} 本</span>
-          </div>
-          <div class="header-actions">
-            <n-button type="primary" @click="handleAddEbook">
-              <template #icon>
-                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
-              </template>
-              新建电子书
-            </n-button>
-          </div>
-        </div>
-
-        <!-- 加载状态 -->
-        <div class="main-content" v-if="loading">
-          <div class="loading-wrapper">
-            <n-spin size="large" />
-            <p>加载中...</p>
-          </div>
-        </div>
-
-        <!-- 电子书列表 -->
-        <template v-else>
-          <EBookBody
-            ref="ebookBodyRef"
-            :ebook-list="ebookList"
-            :classify-list="classifyList"
-            :total-count="totalCount"
-            :page-no="pageNo"
-            :page-size="pageSize"
-            :default-key="defaultKey"
-            @change-page="handlePageChange"
-            @get-class-ebook-list="handleClassEbookList"
-            @preview="handlePreview"
-          />
-        </template>
-      </div>
-    </div>
-
-    <!-- 新增/编辑弹窗 -->
-    <AddEBook ref="addEbookRef" @ok="handleAddEbookSuccess" />
-
-    <!-- 电子书详情弹窗 -->
-    <EBookModal ref="ebookModalRef" @read="handleRead" />
-
-    <!-- 阅读器 -->
-    <EBookReader
-      v-if="showReader"
-      :ebook-id="currentEbookId"
-      @back="showReader = false"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import { useMessage, useDialog, NIcon, NButton, NSpin } from 'naive-ui';
-
-import {
-  AddOutline,
-  FolderOutline,
-  AppsOutline
-} from '@vicons/ionicons5';;;
+import { computed, onMounted, ref } from 'vue';
+import { NButton, NIcon, NSpin, useDialog, useMessage } from 'naive-ui';
+import { AddOutline, AppsOutline, FolderOutline } from '@vicons/ionicons5';
 import EBookBody from './EBookBody.vue';
 import EBookModal from './EBookModal.vue';
 import AddEBook from './AddEBook.vue';
 import EBookReader from './EBookReader.vue';
 import type { EBook } from './api';
-import {
-  fetchEBookList,
-  fetchEBookColumnList
-} from './api';
+import { fetchEBookColumnList, fetchEBookList } from './api';
 
 const message = useMessage();
 
@@ -158,7 +64,7 @@ const loadEBookList = async () => {
       pageSize: pageSize.value,
       ...(currentColumnId.value && { columnId: currentColumnId.value })
     };
-    
+
     const res = await fetchEBookList(params);
     if (res && res.records) {
       ebookList.value = res.records;
@@ -190,7 +96,7 @@ const generateMockList = (): EBook[] => {
     { title: '机器学习入门', subTitle: '算法与实践', class: '数据电子书', count: 2345 },
     { title: '算法竞赛入门', subTitle: '竞赛算法详解', class: '数据电子书', count: 3456 }
   ];
-  
+
   return books.map((book, index) => ({
     id: index + 1,
     title: book.title,
@@ -200,7 +106,7 @@ const generateMockList = (): EBook[] => {
     coverPath: '',
     readCount: book.count,
     favoriteCount: Math.floor(book.count / 10),
-    createBy: { name: '作者' + (index + 1) }
+    createBy: { name: `作者${index + 1}` }
   }));
 };
 
@@ -227,7 +133,7 @@ const handleClassEbookList = async (classId: string | number) => {
       pageSize: pageSize.value,
       classId
     };
-    
+
     const res = await fetchEBookList(params);
     if (res && res.records) {
       ebookList.value = res.records;
@@ -262,6 +168,104 @@ const handleRead = (ebook: EBook) => {
   showReader.value = true;
 };
 </script>
+
+<template>
+  <div class="ebook-index">
+    <div class="ebook-container">
+      <!-- 左侧菜单 -->
+      <div class="ebook-sidebar">
+        <div class="sidebar-header">
+          <h3>电子书库</h3>
+        </div>
+        <div class="sidebar-menu">
+          <div
+            class="menu-item"
+            :class="[{ active: currentColumn === '全部' }]"
+            role="button"
+            tabindex="0"
+            @click="handleColumnChange('全部')"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <NIcon size="18" aria-hidden="true">
+              <NIcon aria-hidden="true"><AppsOutline /></NIcon>
+            </NIcon>
+            <span>全部</span>
+          </div>
+          <div
+            v-for="item in columnList"
+            :key="item.id"
+            class="menu-item"
+            :class="[{ active: currentColumn === item.name }]"
+            role="button"
+            tabindex="0"
+            @click="handleColumnChange(item.name, item.id)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <NIcon size="18" aria-hidden="true">
+              <NIcon aria-hidden="true"><FolderOutline /></NIcon>
+            </NIcon>
+            <span>{{ item.name }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧内容 -->
+      <div class="ebook-main">
+        <div class="main-header">
+          <div class="header-title">
+            <h2>{{ currentColumn === '全部' ? '全部电子书' : currentColumn }}</h2>
+            <span class="count">共 {{ totalCount }} 本</span>
+          </div>
+          <div class="header-actions">
+            <NButton type="primary" @click="handleAddEbook">
+              <template #icon>
+                <NIcon aria-hidden="true">
+                  <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                </NIcon>
+              </template>
+              新建电子书
+            </NButton>
+          </div>
+        </div>
+
+        <!-- 加载状态 -->
+        <div v-if="loading" class="main-content">
+          <div class="loading-wrapper">
+            <NSpin size="large" />
+            <p>加载中...</p>
+          </div>
+        </div>
+
+        <!-- 电子书列表 -->
+        <template v-else>
+          <EBookBody
+            ref="ebookBodyRef"
+            :ebook-list="ebookList"
+            :classify-list="classifyList"
+            :total-count="totalCount"
+            :page-no="pageNo"
+            :page-size="pageSize"
+            :default-key="defaultKey"
+            @change-page="handlePageChange"
+            @get-class-ebook-list="handleClassEbookList"
+            @preview="handlePreview"
+          />
+        </template>
+      </div>
+    </div>
+
+    <!-- 新增/编辑弹窗 -->
+    <AddEBook ref="addEbookRef" @ok="handleAddEbookSuccess" />
+
+    <!-- 电子书详情弹窗 -->
+    <EBookModal ref="ebookModalRef" @read="handleRead" />
+
+    <!-- 阅读器 -->
+    <EBookReader v-if="showReader" :ebook-id="currentEbookId" @back="showReader = false" />
+  </div>
+</template>
 
 <style scoped>
 .ebook-index {
@@ -309,7 +313,13 @@ const handleRead = (ebook: EBook) => {
   gap: 10px;
   padding: 12px 20px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   color: #666;
   font-size: 14px;
 }

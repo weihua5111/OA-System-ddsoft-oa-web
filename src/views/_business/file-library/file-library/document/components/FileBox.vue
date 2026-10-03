@@ -4,29 +4,9 @@
  * 以网格/盒子形式显示文件列表
  * 支持右键菜单、Ctrl+Click多选
  */
-import { ref, computed, onMounted, onUnmounted } from 'vue';
-import { NGrid, NGridItem, NCard, NIcon, NButton, NCheckbox, NSpace, NText, NSpin, NEmpty, useMessage } from 'naive-ui';
-
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { NButton, NCard, NCheckbox, NEmpty, NGrid, NGridItem, NIcon, NSpace, NSpin, NText, useMessage } from 'naive-ui';
 import type { FileItem } from '@/types/api/file';
-
-defineOptions({
-  name: 'FileBox'
-});
-
-interface Props {
-  /** 文件列表 */
-  files: FileItem[];
-  /** 是否加载中 */
-  loading?: boolean;
-  /** 是否多选模式 */
-  multiple?: boolean;
-  /** 选中列表 */
-  checkedList?: FileItem[];
-  /** 网格列数 */
-  cols?: number;
-  /** 每页数量 */
-  pageSize?: number;
-}
 
 const props = withDefaults(defineProps<Props>(), {
   loading: false,
@@ -53,6 +33,25 @@ const emit = defineEmits<{
   (e: 'dragStart', event: DragEvent, file: FileItem): void;
   (e: 'drop', event: DragEvent, targetFolder: FileItem): void;
 }>();
+
+defineOptions({
+  name: 'FileBox'
+});
+
+interface Props {
+  /** 文件列表 */
+  files: FileItem[];
+  /** 是否加载中 */
+  loading?: boolean;
+  /** 是否多选模式 */
+  multiple?: boolean;
+  /** 选中列表 */
+  checkedList?: FileItem[];
+  /** 网格列数 */
+  cols?: number;
+  /** 每页数量 */
+  pageSize?: number;
+}
 
 const message = useMessage();
 
@@ -96,13 +95,13 @@ function toggleCheck(file: FileItem) {
 
   const newList = [...(props.checkedList || [])];
   const index = newList.findIndex(f => f.id === file.id);
-  
+
   if (index > -1) {
     newList.splice(index, 1);
   } else {
     newList.push(file);
   }
-  
+
   emit('checkedChange', newList);
 }
 
@@ -116,7 +115,7 @@ function handleClick(e: MouseEvent, file: FileItem) {
     }
   } else {
     emit('select', file);
-    
+
     if (props.multiple) {
       toggleCheck(file);
     } else {
@@ -236,80 +235,83 @@ onUnmounted(() => {
 // 获取文件图标
 function getFileIcon(fileType: string, fileName: string): any {
   if (fileType === 'dir') return Folder;
-  
+
   const ext = fileName.split('.').pop()?.toLowerCase() || '';
-  
+
   // 图片
   if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg'].includes(ext)) {
     return Image;
   }
-  
+
   // 视频
   if (['mp4', 'avi', 'mov', 'wmv', 'flv', 'mkv'].includes(ext)) {
     return Film;
   }
-  
+
   // 音频
   if (['mp3', 'wav', 'flac', 'aac', 'ogg'].includes(ext)) {
     return Music;
   }
-  
+
   // 压缩包
   if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) {
     return Archive;
   }
-  
+
   // 文档
   if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'pdf', 'txt'].includes(ext)) {
     return Document;
   }
-  
+
   return FileTray;
 }
 
 // 获取文件图标颜色
 function getFileIconColor(fileType: string, fileName: string): string {
   if (fileType === 'dir') return '#f0a020';
-  
+
   const ext = fileName.split('.').pop()?.toLowerCase() || '';
-  
+
   // 图片
   if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg'].includes(ext)) {
     return '#18a058';
   }
-  
+
   // 视频
   if (['mp4', 'avi', 'mov', 'wmv', 'flv', 'mkv'].includes(ext)) {
     return '#d03050';
   }
-  
+
   // 音频
   if (['mp3', 'wav', 'flac', 'aac', 'ogg'].includes(ext)) {
     return '#2080f0';
   }
-  
+
   // 压缩包
   if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) {
     return '#f0a020';
   }
-  
+
   // 文档
   if (['doc', 'docx'].includes(ext)) return '#2080f0';
   if (['xls', 'xlsx'].includes(ext)) return '#18a058';
   if (['ppt', 'pptx'].includes(ext)) return '#d03050';
   if (['pdf'].includes(ext)) return '#d03050';
-  
+
   return '#666';
 }
 
 // 拖拽开始
 function handleDragStart(e: DragEvent, file: FileItem) {
   if (file.fileType === 'dir') return; // 文件夹不能被拖拽
-  e.dataTransfer?.setData('text/plain', JSON.stringify({
-    id: file.id,
-    name: file.fileShowName,
-    path: file.fileHref
-  }));
+  e.dataTransfer?.setData(
+    'text/plain',
+    JSON.stringify({
+      id: file.id,
+      name: file.fileShowName,
+      path: file.fileHref
+    })
+  );
   e.dataTransfer!.effectAllowed = 'move';
   emit('dragStart', e, file);
 }
@@ -339,9 +341,9 @@ function handleDragLeave(e: DragEvent, file: FileItem) {
 function handleDrop(e: DragEvent, file: FileItem) {
   e.preventDefault();
   dragOverFolderId.value = null;
-  
+
   if (file.fileType !== 'dir') return;
-  
+
   emit('drop', e, file);
 }
 
@@ -380,14 +382,14 @@ function handleNext() {
           'is-drag-over': dragOverFolderId === file.id && file.fileType === 'dir'
         }"
         :draggable="true"
-        @click="(e) => handleClick(e, file)"
+        @click="e => handleClick(e, file)"
         @dblclick="handleDblClick(file)"
         @contextmenu.prevent="handleContextMenu($event, file)"
-        @dragstart="(e) => handleDragStart(e, file)"
-        @dragenter="(e) => handleDragEnter(e, file)"
-        @dragover="(e) => handleDragOver(e, file)"
-        @dragleave="(e) => handleDragLeave(e, file)"
-        @drop="(e) => handleDrop(e, file)"
+        @dragstart="e => handleDragStart(e, file)"
+        @dragenter="e => handleDragEnter(e, file)"
+        @dragover="e => handleDragOver(e, file)"
+        @dragleave="e => handleDragLeave(e, file)"
+        @drop="e => handleDrop(e, file)"
       >
         <!-- 选中标识 -->
         <div v-if="props.multiple" class="check-box">
@@ -428,30 +430,183 @@ function handleNext() {
       >
         <div class="context-menu-content">
           <template v-if="contextMenuTarget">
-            <div class="menu-item" @click="handleContextAction('open')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">打开</div>
+            <div
+              class="menu-item"
+              role="button"
+              tabindex="0"
+              @click="handleContextAction('open')"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              打开
+            </div>
             <div class="menu-divider"></div>
-            <div class="menu-item" @click="handleContextAction('rename')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">重命名</div>
-            <div class="menu-item" @click="handleContextAction('copy')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">复制</div>
-            <div class="menu-item" @click="handleContextAction('cut')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">剪切</div>
-            <div class="menu-item" @click="handleContextAction('paste')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">粘贴</div>
+            <div
+              class="menu-item"
+              role="button"
+              tabindex="0"
+              @click="handleContextAction('rename')"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              重命名
+            </div>
+            <div
+              class="menu-item"
+              role="button"
+              tabindex="0"
+              @click="handleContextAction('copy')"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              复制
+            </div>
+            <div
+              class="menu-item"
+              role="button"
+              tabindex="0"
+              @click="handleContextAction('cut')"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              剪切
+            </div>
+            <div
+              class="menu-item"
+              role="button"
+              tabindex="0"
+              @click="handleContextAction('paste')"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              粘贴
+            </div>
             <div class="menu-divider"></div>
-            <div class="menu-item" @click="handleContextAction('delete')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">删除</div>
+            <div
+              class="menu-item"
+              role="button"
+              tabindex="0"
+              @click="handleContextAction('delete')"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              删除
+            </div>
             <div class="menu-divider"></div>
-            <div class="menu-item" @click="handleContextAction('share')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">分享</div>
-            <div class="menu-item" @click="handleContextAction('favorite')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">添加到收藏</div>
-            <div class="menu-item" @click="handleContextAction('commonUse')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">添加到常用</div>
+            <div
+              class="menu-item"
+              role="button"
+              tabindex="0"
+              @click="handleContextAction('share')"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              分享
+            </div>
+            <div
+              class="menu-item"
+              role="button"
+              tabindex="0"
+              @click="handleContextAction('favorite')"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              添加到收藏
+            </div>
+            <div
+              class="menu-item"
+              role="button"
+              tabindex="0"
+              @click="handleContextAction('commonUse')"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              添加到常用
+            </div>
             <div class="menu-divider"></div>
-            <div class="menu-item" @click="handleContextAction('download')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">下载</div>
-            <div class="menu-item" @click="handleContextAction('property')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">属性</div>
+            <div
+              class="menu-item"
+              role="button"
+              tabindex="0"
+              @click="handleContextAction('download')"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              下载
+            </div>
+            <div
+              class="menu-item"
+              role="button"
+              tabindex="0"
+              @click="handleContextAction('property')"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              属性
+            </div>
           </template>
           <template v-else>
-            <div class="menu-item" @click="handleContextAction('newFolder')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">新建文件夹</div>
-            <div class="menu-item" @click="handleContextAction('newDoc')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">新建文字处理</div>
-            <div class="menu-item" @click="handleContextAction('newExcel')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">新建电子表格</div>
-            <div class="menu-item" @click="handleContextAction('newPpt')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">新建演示文档</div>
+            <div
+              class="menu-item"
+              role="button"
+              tabindex="0"
+              @click="handleContextAction('newFolder')"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              新建文件夹
+            </div>
+            <div
+              class="menu-item"
+              role="button"
+              tabindex="0"
+              @click="handleContextAction('newDoc')"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              新建文字处理
+            </div>
+            <div
+              class="menu-item"
+              role="button"
+              tabindex="0"
+              @click="handleContextAction('newExcel')"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              新建电子表格
+            </div>
+            <div
+              class="menu-item"
+              role="button"
+              tabindex="0"
+              @click="handleContextAction('newPpt')"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              新建演示文档
+            </div>
             <div class="menu-divider"></div>
-            <div class="menu-item" @click="handleContextAction('paste')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">粘贴</div>
-            <div class="menu-item" @click="handleContextAction('refresh')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">刷新</div>
+            <div
+              class="menu-item"
+              role="button"
+              tabindex="0"
+              @click="handleContextAction('paste')"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              粘贴
+            </div>
+            <div
+              class="menu-item"
+              role="button"
+              tabindex="0"
+              @click="handleContextAction('refresh')"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              刷新
+            </div>
           </template>
         </div>
       </div>
@@ -459,13 +614,9 @@ function handleNext() {
 
     <!-- 分页 -->
     <div v-if="totalPages > 1" class="pagination">
-      <NButton size="small" :disabled="currentPage <= 1" @click="handlePrev">
-        上一页
-      </NButton>
+      <NButton size="small" :disabled="currentPage <= 1" @click="handlePrev">上一页</NButton>
       <span class="page-info">{{ currentPage }} / {{ totalPages }}</span>
-      <NButton size="small" :disabled="currentPage >= totalPages" @click="handleNext">
-        下一页
-      </NButton>
+      <NButton size="small" :disabled="currentPage >= totalPages" @click="handleNext">下一页</NButton>
     </div>
   </div>
 </template>
@@ -497,7 +648,13 @@ function handleNext() {
     padding: 16px;
     border-radius: 12px;
     cursor: pointer;
-    transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+    transition:
+      transform 0.2s,
+      opacity 0.2s,
+      background-color 0.2s,
+      border-color 0.2s,
+      color 0.2s,
+      box-shadow 0.2s;
     border: 2px solid transparent;
 
     &:hover {
@@ -569,7 +726,9 @@ function handleNext() {
   user-select: none;
   overflow: hidden;
   border-radius: 10px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15), 0 0 0 0.5px rgba(0, 0, 0, 0.1);
+  box-shadow:
+    0 10px 40px rgba(0, 0, 0, 0.15),
+    0 0 0 0.5px rgba(0, 0, 0, 0.1);
   background-color: rgba(255, 255, 255, 0.95);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
@@ -590,7 +749,7 @@ function handleNext() {
       font-weight: 400;
       box-sizing: border-box;
       letter-spacing: -0.01em;
-      
+
       &:hover {
         cursor: pointer;
         background-color: #007aff;

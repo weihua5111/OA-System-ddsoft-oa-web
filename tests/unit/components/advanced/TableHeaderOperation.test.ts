@@ -2,39 +2,43 @@
  * TableHeaderOperation 组件单元测试
  * @description 表格头部操作组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('TableHeaderOperation 组件测试', () => {
   let wrapper: VueWrapper<any>;
 
   const createWrapper = (props = {}) => {
-    return mount({
-      props: {
-        showAdd: true,
-        showRefresh: true,
-        showSetting: true,
-        loading: false,
-        addText: '新增',
-        refreshText: '刷新',
-        ...props
-      },
-      setup(props: any) {
-        const isLoading = { value: props.loading };
+    return mount(
+      {
+        props: {
+          showAdd: true,
+          showRefresh: true,
+          showSetting: true,
+          loading: false,
+          addText: '新增',
+          refreshText: '刷新',
+          ...props
+        },
+        setup(props: any) {
+          const isLoading = { value: props.loading };
 
-        function handleRefresh() {
-          isLoading.value = true;
-          setTimeout(() => {
-            isLoading.value = false;
-          }, 100);
-        }
+          function handleRefresh() {
+            isLoading.value = true;
+            setTimeout(() => {
+              isLoading.value = false;
+            }, 100);
+          }
 
-        return { isLoading, handleRefresh };
+          return { isLoading, handleRefresh };
+        },
+        template: '<div class="table-header-operation"><span class="loading">{{ isLoading.value }}</span></div>'
       },
-      template: '<div class="table-header-operation"><span class="loading">{{ isLoading.value }}</span></div>'
-    }, {
-      props
-    });
+      {
+        props
+      }
+    );
   };
 
   beforeEach(() => {

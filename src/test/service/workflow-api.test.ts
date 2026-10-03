@@ -1,14 +1,14 @@
-﻿/**
+/**
  * Workflow API 测试
  * 测试工作流相关的 API 调用
  *
  * @description 包含 definition、instance、task、form 等 API 测试
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import axios from 'axios';
-import MockAdapter from 'axios-mock-adapter';
 import type { AxiosRequestConfig } from 'axios';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import MockAdapter from 'axios-mock-adapter';
 
 /**
  * 模拟的 request 函数
@@ -206,15 +206,18 @@ describe('Workflow Definition API 测试', () => {
     it('应该正确处理分页参数', async () => {
       mock.onGet(/\/api\/workflow\/definition\/list/).reply(config => {
         const params = config.params;
-        return [200, {
-          code: 200,
-          data: {
-            rows: mockDefinitionList.data.rows,
-            total: 50,
-            pageNum: params.pageNum || 1,
-            pageSize: params.pageSize || 10
+        return [
+          200,
+          {
+            code: 200,
+            data: {
+              rows: mockDefinitionList.data.rows,
+              total: 50,
+              pageNum: params.pageNum || 1,
+              pageSize: params.pageSize || 10
+            }
           }
-        }];
+        ];
       });
 
       const response = await axios.get('/api/workflow/definition/list', {
@@ -671,9 +674,7 @@ describe('工作流综合测试', () => {
       let filtered = [...mockDefinitionList.data.rows];
 
       if (keyword) {
-        filtered = filtered.filter(row =>
-          row.name.includes(keyword) || row.key.includes(keyword)
-        );
+        filtered = filtered.filter(row => row.name.includes(keyword) || row.key.includes(keyword));
       }
       if (categoryId) {
         filtered = filtered.filter(row => row.categoryId === categoryId);

@@ -1,9 +1,7 @@
 <script setup lang="ts">
-import { ref, shallowRef, h } from 'vue';
-import { NCard, NTag, NDivider } from 'naive-ui';
+import { h, ref, shallowRef } from 'vue';
+import { NCard, NDivider, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import { jsonClone } from '@sa/utils';
 import { useBoolean } from '@sa/hooks';
 import { useAppStore } from '@/store/modules/app';
@@ -19,7 +17,7 @@ import AddRoleModal from './components/AddRoleModal.vue';
 import RoleDataScopeDrawer from './components/RoleDataScopeDrawer.vue';
 import RoleAuthUserDrawer from './components/RoleAuthUserDrawer.vue';
 import UserControl from './components/UserControl.vue';
-import { fetchGetRoleList, fetchBatchDeleteRole, fetchUpdateRoleStatus } from './api';
+import { fetchBatchDeleteRole, fetchGetRoleList, fetchUpdateRoleStatus } from './api';
 import { dataScopeOptions } from './types';
 
 defineOptions({
@@ -54,11 +52,7 @@ function renderDataScope(row: any) {
 
 // 渲染状态单元格
 function renderStatus(row: any) {
-  return h(
-    NTag,
-    { type: row.status === '0' ? 'success' : 'error' },
-    () => (row.status === '0' ? '正常' : '停用')
-  );
+  return h(NTag, { type: row.status === '0' ? 'success' : 'error' }, () => (row.status === '0' ? '正常' : '停用'));
 }
 
 // 渲染操作单元格
@@ -229,11 +223,7 @@ function handleEditNew(row: Api.System.Role) {
   openRoleModal();
 }
 
-function handleStatusChange(
-  row: Api.System.Role,
-  value: Api.Common.EnableStatus,
-  callback: (flag: boolean) => void
-) {
+function handleStatusChange(row: Api.System.Role, value: Api.Common.EnableStatus, callback: (flag: boolean) => void) {
   // Status change implementation placeholder
   callback(false);
 }
@@ -292,17 +282,9 @@ function handleStatusChange(
       @submitted="getData"
     />
 
-    <RoleDataScopeDrawer
-      v-model:visible="dataScopeDrawerVisible"
-      :row-data="editingData"
-      @submitted="getData"
-    />
+    <RoleDataScopeDrawer v-model:visible="dataScopeDrawerVisible" :row-data="editingData" @submitted="getData" />
 
-    <RoleAuthUserDrawer
-      v-model:visible="authUserDrawerVisible"
-      :row-data="editingData"
-      @submitted="getData"
-    />
+    <RoleAuthUserDrawer v-model:visible="authUserDrawerVisible" :row-data="editingData" @submitted="getData" />
 
     <UserControl v-model:visible="userControlVisible" @submitted="getData" />
   </div>

@@ -5,11 +5,26 @@
  * 功能：配置自动编号计数器、显示长度、工作名称表达式
  * 表达式支持：{Y}年、{M}月、{D}日、{H}时、{I}分、{S}秒、{U}用户、{R}角色、{SD}短部门、{LD}长部门、{F}业务组合器名称、{FS}组合器类型名称、{N}自动编号
  */
-import { ref, watch, computed } from 'vue';
-import { NModal, NCard, NForm, NFormItem, NGrid, NGi, NInput, NInputNumber, NButton, NIcon, NSpace, NText, NDivider, NAlert, NTag, useMessage } from 'naive-ui';
-import type { FormRules, FormItemRule } from 'naive-ui';
-
-
+import { computed, ref, watch } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSpace,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
+import type { FormItemRule, FormRules } from 'naive-ui';
 
 interface Props {
   visible: boolean;
@@ -33,11 +48,14 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void;
-  (e: 'confirm', data: {
-    autoBeginNumber: number;
-    autoNumberLength: number;
-    workNameExpression: string;
-  }): void;
+  (
+    e: 'confirm',
+    data: {
+      autoBeginNumber: number;
+      autoNumberLength: number;
+      workNameExpression: string;
+    }
+  ): void;
   (e: 'cancel'): void;
 }>();
 
@@ -87,7 +105,7 @@ const expressionTemplates = [
 // 预览文本
 const previewText = computed(() => {
   let expression = formData.value.workNameExpression || '';
-  
+
   // 模拟替换
   const now = new Date();
   expression = expression.replace(/\{Y\}/g, String(now.getFullYear()));
@@ -102,12 +120,12 @@ const previewText = computed(() => {
   expression = expression.replace(/\{LD\}/g, '技术研发部');
   expression = expression.replace(/\{F\}/g, '客户管理');
   expression = expression.replace(/\{FS\}/g, '管理系统');
-  
+
   // 自动编号处理
   const numLength = formData.value.autoNumberLength || 4;
   const startNum = formData.value.autoBeginNumber || 1;
   expression = expression.replace(/\{N\}/g, String(startNum).padStart(numLength, '0'));
-  
+
   return expression;
 });
 
@@ -144,15 +162,18 @@ function handleClose() {
 }
 
 // 监听visible变化，重置/加载数据
-watch(() => props.visible, (val) => {
-  if (val) {
-    formData.value = {
-      autoBeginNumber: props.autoBeginNumber,
-      autoNumberLength: props.autoNumberLength,
-      workNameExpression: props.workNameExpression
-    };
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      formData.value = {
+        autoBeginNumber: props.autoBeginNumber,
+        autoNumberLength: props.autoNumberLength,
+        workNameExpression: props.workNameExpression
+      };
+    }
   }
-});
+);
 </script>
 
 <template>
@@ -163,7 +184,7 @@ watch(() => props.visible, (val) => {
     :style="{ width: '800px' }"
     :bordered="false"
     :segmented="{ content: true, footer: true }"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="val => emit('update:visible', val)"
   >
     <template #header-extra>
       <NTag type="info">业务组合器配置</NTag>
@@ -175,26 +196,16 @@ watch(() => props.visible, (val) => {
         <NCard title="基础配置" size="small">
           <NForm label-placement="left" label-width="130">
             <NFormItem label="自动编号起始值">
-              <NInputNumber
-                v-model:value="formData.autoBeginNumber"
-                :min="1"
-                :max="999999"
-                style="width: 100%"
-              />
+              <NInputNumber v-model:value="formData.autoBeginNumber" :min="1" :max="999999" style="width: 100%" />
             </NFormItem>
             <NFormItem label="编号显示长度">
-              <NInputNumber
-                v-model:value="formData.autoNumberLength"
-                :min="0"
-                :max="10"
-                style="width: 100%"
-              />
+              <NInputNumber v-model:value="formData.autoNumberLength" :min="0" :max="10" style="width: 100%" />
             </NFormItem>
             <NFormItem label="编号示例">
               <NText depth="3">
                 {{ String(formData.autoBeginNumber).padStart(formData.autoNumberLength || 1, '0') }}
               </NText>
-              <NText depth="3" style="margin-left: 8px; font-size: 12px;">
+              <NText depth="3" style="margin-left: 8px; font-size: 12px">
                 ({{ formData.autoNumberLength === 0 ? '按实际位数' : `${formData.autoNumberLength}位补零` }})
               </NText>
             </NFormItem>
@@ -216,12 +227,7 @@ watch(() => props.visible, (val) => {
 
           <!-- 快速插入按钮 -->
           <div class="expression-buttons">
-            <NButton
-              v-for="item in expressionItems"
-              :key="item.key"
-              size="tiny"
-              @click="insertExpression(item.key)"
-            >
+            <NButton v-for="item in expressionItems" :key="item.key" size="tiny" @click="insertExpression(item.key)">
               {{ item.label }}
             </NButton>
           </div>
@@ -246,11 +252,7 @@ watch(() => props.visible, (val) => {
       <NGi>
         <NCard title="表达式说明" size="small">
           <div class="expression-help">
-            <div
-              v-for="item in expressionItems"
-              :key="item.key"
-              class="help-item"
-            >
+            <div v-for="item in expressionItems" :key="item.key" class="help-item">
               <NTag type="primary" size="small">{{ item.key }}</NTag>
               <span class="help-desc">{{ item.description }}</span>
               <NText v-if="item.example" depth="3" class="help-example">{{ item.example }}</NText>
@@ -267,7 +269,7 @@ watch(() => props.visible, (val) => {
               <NText type="success">{{ formData.workNameExpression || '（未配置）' }}</NText>
             </template>
             <div class="preview-result">
-              <NText strong style="font-size: 16px; color: #18a058;">
+              <NText strong style="font-size: 16px; color: #18a058">
                 {{ previewText || '（预览结果）' }}
               </NText>
             </div>
@@ -291,12 +293,8 @@ watch(() => props.visible, (val) => {
     <template #footer>
       <NSpace justify="end">
         <NButton @click="handleClose">取消</NButton>
-        <NButton @click="formData = { autoBeginNumber: 1, autoNumberLength: 4, workNameExpression: '' }">
-          重置
-        </NButton>
-        <NButton type="primary" :loading="loading" @click="handleConfirm">
-          保存配置
-        </NButton>
+        <NButton @click="formData = { autoBeginNumber: 1, autoNumberLength: 4, workNameExpression: '' }">重置</NButton>
+        <NButton type="primary" :loading="loading" @click="handleConfirm">保存配置</NButton>
       </NSpace>
     </template>
   </NModal>

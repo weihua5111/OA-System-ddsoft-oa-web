@@ -1,269 +1,41 @@
-<template>
-  <div class="chat-reply-setting">
-    <!-- 操作按钮栏 -->
-    <div class="action-bar">
-      <n-button type="primary" @click="handleAdd">新建</n-button>
-      <n-button type="primary" @click="handleGetDefaultConfig">不匹配回复</n-button>
-    </div>
-
-    <!-- 数据表格 - 完全对齐j前端表格结构 -->
-    <n-data-table
-      :loading="loading"
-      :columns="columns"
-      :data="tableData"
-      :pagination="false"
-      :row-key="(row: ReplyItem) => row.id"
-    />
-
-    <!-- 分页组件 - 对齐j前端 -->
-    <div class="pagination-wrapper">
-      <n-pagination
-        v-model:page="pagination.page"
-        v-model:page-size="pagination.pageSize"
-        :page-sizes="pagination.pageSizes"
-        :pageSlot="9"
-        show-size-changer
-        show-quick-jumper
-        @update:page="handlePageChange"
-        @update:page-size="handlePageSizeChange"
-      >
-        <template #prefix>
-          <span>共 {{ pagination.total }} 条</span>
-        </template>
-      </n-pagination>
-    </div>
-
-    <!-- 新建/编辑弹窗 - 1140px宽度对齐j前端 -->
-    <n-modal
-      v-model:show="visible"
-      preset="card"
-      title="新建配置"
-      :style="{ width: '1140px' }"
-      :mask-closable="false"
-      :closable="true"
-      :close-on-esc="false"
-    >
-      <n-spin :show="confirmLoading">
-        <n-form label-placement="left" label-width="100">
-          <n-grid :cols="3" :x-gap="12">
-            <!-- 生效小助手选择 -->
-            <n-gi>
-              <n-form-item label="生效小助手">
-                <n-select
-                  v-model:value="selectHelper"
-                  multiple
-                  filterable
-                  :options="helperOptions"
-                  placeholder="选择"
-                  label-field="name"
-                  value-field="imAssistantSettingId"
-                  @update:value="changeHelper"
-                />
-              </n-form-item>
-            </n-gi>
-            <!-- 关键字逻辑选择 -->
-            <n-gi>
-              <n-form-item label="关键字逻辑">
-                <n-select
-                  v-model:value="formData.pattern"
-                  placeholder="选择"
-                  :options="patternOptions"
-                  @update:value="changePattern"
-                />
-              </n-form-item>
-            </n-gi>
-            <!-- 关键字内容输入 -->
-            <n-gi>
-              <n-form-item label="关键字内容">
-                <n-input v-model:value="formData.patternType" placeholder="请输入关键字内容" />
-              </n-form-item>
-            </n-gi>
-            <!-- 优先级输入 -->
-            <n-gi>
-              <n-form-item label="优先级">
-                <n-input v-model:value="formData.priorityLevel" placeholder="请输入优先级" />
-              </n-form-item>
-            </n-gi>
-            <!-- 点赞开关 - 对齐j前端: 0/1字符串 -->
-            <n-gi>
-              <n-form-item label="点赞">
-                <n-switch
-                  :checked="formData.statisticsSwitch == 1"
-                  @update:checked="(val: boolean) => { formData.statisticsSwitch = val ? 1 : 0; }"
-                />
-              </n-form-item>
-            </n-gi>
-          </n-grid>
-
-          <n-grid :cols="1" :x-gap="12" :y-gap="8">
-            <!-- 选择应用 - 对齐j前端布局 -->
-            <n-gi>
-              <n-form-item label="选择应用" :label-width="80">
-                <n-button type="primary" @click="getUserApp">选择应用</n-button>
-              </n-form-item>
-              <div v-if="appList.length > 0" class="selected-items">
-                <div v-for="(item, index) in appList" :key="index" class="selected-item-row">
-                  <span v-html="item.appName" class="item-text"></span>
-                  <n-button text @click="removeApp(index)">
-                    <template #icon>
-                      <n-icon aria-hidden="true"><CloseIcon /></n-icon>
-                    </template>
-                  </n-button>
-                </div>
-              </div>
-            </n-gi>
-
-            <!-- 选择文章 -->
-            <n-gi>
-              <n-form-item label="选择文章" :label-width="80">
-                <n-button type="primary" @click="getArticle">选择文章</n-button>
-              </n-form-item>
-              <div v-if="articleList.length > 0" class="selected-items">
-                <div v-for="(item, index) in articleList" :key="index" class="selected-item-row">
-                  <span v-html="item.name" class="item-text"></span>
-                  <n-button text @click="removeArticle(index)">
-                    <template #icon>
-                      <n-icon aria-hidden="true"><CloseIcon /></n-icon>
-                    </template>
-                  </n-button>
-                </div>
-              </div>
-            </n-gi>
-
-            <!-- 选择菜单 -->
-            <n-gi>
-              <n-form-item label="选择菜单" :label-width="80">
-                <n-button type="primary" @click="getMenu">选择菜单</n-button>
-              </n-form-item>
-              <div v-if="menuList.length > 0" class="selected-items">
-                <div v-for="(item, index) in menuList" :key="index" class="selected-item-row">
-                  <span v-html="item.name" class="item-text"></span>
-                  <n-button text @click="removeMenu(index)">
-                    <template #icon>
-                      <n-icon aria-hidden="true"><CloseIcon /></n-icon>
-                    </template>
-                  </n-button>
-                </div>
-              </div>
-            </n-gi>
-
-            <!-- 选择文件 -->
-            <n-gi>
-              <n-form-item label="选择文件" :label-width="80">
-                <n-button type="primary" @click="fsOpen">选择文件</n-button>
-              </n-form-item>
-              <div v-if="fileList.length > 0" class="selected-items">
-                <div v-for="(item, index) in fileList" :key="index" class="selected-item-row">
-                  <span v-html="item.fileShowName" class="item-text"></span>
-                  <n-button text @click="removeFile(index)">
-                    <template #icon>
-                      <n-icon aria-hidden="true"><CloseIcon /></n-icon>
-                    </template>
-                  </n-button>
-                </div>
-              </div>
-            </n-gi>
-
-            <!-- 相关数据 - 对齐j前端布局 -->
-            <n-gi>
-              <n-form-item label="相关数据" :label-width="80">
-                <n-button type="primary" @click="getDataList">数据选择</n-button>
-              </n-form-item>
-              <div v-if="relevantDataList.length > 0" class="selected-items">
-                <div v-for="(item, index) in relevantDataList" :key="index" class="selected-item-row relevant-data-row">
-                  <n-tag type="info">{{ item.moduleName }}</n-tag>
-                  <span v-html="item.dataContent" class="item-text"></span>
-                  <n-button text @click="removeRelevant(index)">
-                    <template #icon>
-                      <n-icon aria-hidden="true"><CloseIcon /></n-icon>
-                    </template>
-                  </n-button>
-                </div>
-              </div>
-            </n-gi>
-
-            <!-- 可新建流程 -->
-            <n-gi>
-              <n-form-item label="可新建流程" :label-width="80">
-                <n-button type="primary" @click="getFlow">选择流程</n-button>
-              </n-form-item>
-              <div v-if="flowList.length > 0" class="selected-items">
-                <div v-for="(item, index) in flowList" :key="index" class="selected-item-row">
-                  <span v-html="item.name" class="item-text"></span>
-                  <n-button text @click="removeFlow(index)">
-                    <template #icon>
-                      <n-icon aria-hidden="true"><CloseIcon /></n-icon>
-                    </template>
-                  </n-button>
-                </div>
-              </div>
-            </n-gi>
-          </n-grid>
-
-          <!-- 富文本编辑器 - CKEDITOR - 完全对齐j前端：使用n-row包裹 -->
-          <n-row>
-            <n-col :span="24">
-              <ckeditor
-                v-if="visible"
-                v-model="formData.wordContent"
-                :configs="true"
-                :type="'ClassicEditor'"
-                :placeholder="'响应内容'"
-                :border="true"
-              />
-            </n-col>
-          </n-row>
-        </n-form>
-      </n-spin>
-
-      <!-- 弹窗底部按钮 -->
-      <template #footer>
-        <div class="modal-footer">
-          <n-button @click="handleCancel">取消</n-button>
-          <n-button type="primary" :loading="confirmLoading" @click="handleSubmit">确定</n-button>
-        </div>
-      </template>
-    </n-modal>
-
-    <!-- 文件选择器组件 -->
-    <FileSelector :fsFlag="fsFlag" @fsClose="fsClose" @selectedFile="selectedFile" />
-    <!-- 数据选择器组件 -->
-    <data-selector ref="dataSelectorRef" @ok="selectData" />
-    <!-- 应用选择器组件 -->
-    <app-selector ref="appselector" @ok="apptusr" :limit="0" />
-    <!-- 流程选择器组件 -->
-    <flow-selector ref="flowselector" @ok="selectFlow" :limit="0" />
-    <!-- 菜单选择器组件 -->
-    <menu-selector ref="menuselector" @ok="selectMenu" :limit="0" />
-    <!-- 文章选择器组件 -->
-    <article-selector ref="articleselector" @ok="selectArticle" :limit="0" />
-
-    <!-- 日志弹窗 -->
-    <chat-log ref="chatLogRef" />
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, onMounted, h, computed } from 'vue';
-import { NButton, NDataTable, NModal, NSpin, NGrid, NGi, NRow, NCol, NFormItem, NInput, NSelect, NSwitch, NTag, NIcon, NPagination, NDivider, useMessage, useDialog } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
+import { computed, h, onMounted, reactive, ref } from 'vue';
 import {
-  fetchGetReplyPage,
-  fetchGetDefaultReply,
-  fetchSaveDefaultReply,
-  fetchSaveReply,
+  NButton,
+  NCol,
+  NDataTable,
+  NDivider,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NPagination,
+  NRow,
+  NSelect,
+  NSpin,
+  NSwitch,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import {
   fetchDeleteReply,
+  fetchGetDefaultReply,
+  fetchGetReplyPage,
+  fetchSaveDefaultReply,
+  fetchSaveReply
 } from '@/service/api/system/personal-setting';
 import { getImSettingAll } from '@/service/api/system/user';
-import ChatLog from './chat-log.vue';
 import Ckeditor from '@/components/Ckeditor.vue';
 import FileSelector from '@/views/_business/file/file/selector/FileSelector.vue';
 import dataSelector from '@/views/_business/workflow/workflow/freeflow/dataSelector.vue';
 import flowSelector from '@/views/_business/workflow/workflow/components/FlowSelector.vue';
 import menuSelector from '@/views/_common/menu-admin/components/menuSelector.vue';
 import articleSelector from '@/views/_business/personal_setting/modules/components/ArticleSelector.vue';
+import ChatLog from './chat-log.vue';
 
 defineOptions({ name: 'ChatReplySetting' });
 
@@ -272,9 +44,21 @@ defineOptions({ name: 'ChatReplySetting' });
 /**
  * 关闭图标组件 - 对应j前端的 a-icon
  */
-const CloseIcon = () => h('svg', { xmlns: 'http://www.w3.org/2000/svg', viewBox: '0 0 24 24', fill: 'currentColor', style: 'width: 14px; height: 14px;' }, [
-  h('path', { d: 'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z' })
-]);
+const CloseIcon = () =>
+  h(
+    'svg',
+    {
+      xmlns: 'http://www.w3.org/2000/svg',
+      viewBox: '0 0 24 24',
+      fill: 'currentColor',
+      style: 'width: 14px; height: 14px;'
+    },
+    [
+      h('path', {
+        d: 'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z'
+      })
+    ]
+  );
 
 // ========== 接口定义 ==========
 
@@ -428,7 +212,7 @@ const formData = reactive<FormDataType>({
   wordContent: '',
   // 【对齐j前端chatReply.vue第323行】selectedId初始值为空数组
   selectedId: [],
-  selectedName: '',
+  selectedName: ''
 });
 
 // 选择的小助手 - label-in-value格式
@@ -497,7 +281,7 @@ const pagination = reactive({
   page: 1,
   pageSize: 20,
   total: 0,
-  pageSizes: [20, 30, 40, 100, 300, 500] as Array<number>,
+  pageSizes: [20, 30, 40, 100, 300, 500] as Array<number>
 });
 
 // 表格列配置 - 完全对齐j前端
@@ -505,43 +289,43 @@ const columns: DataTableColumns<ReplyItem> = [
   {
     title: '#',
     width: 50,
-    render: (_: unknown, index: number) => index + 1,
+    render: (_: unknown, index: number) => index + 1
   },
   {
     title: '生效小助手',
     width: 250,
-    key: 'selectedName',
+    key: 'selectedName'
   },
   {
     title: '逻辑',
     width: 150,
     key: 'pattern',
-    render: (row: ReplyItem) => (row.pattern === 0 ? '全匹配' : '半匹配'),
+    render: (row: ReplyItem) => (row.pattern === 0 ? '全匹配' : '半匹配')
   },
   {
     title: '关键字内容',
     width: 150,
-    key: 'patternType',
+    key: 'patternType'
   },
   {
     title: '点击数',
     width: 150,
-    key: 'clickCount',
+    key: 'clickCount'
   },
   {
     title: '赞',
     width: 150,
-    key: 'statCount',
+    key: 'statCount'
   },
   {
     title: '踩',
     width: 150,
-    key: 'againstCount',
+    key: 'againstCount'
   },
   {
     title: '优先级',
     width: 150,
-    key: 'priorityLevel',
+    key: 'priorityLevel'
   },
   {
     title: '操作',
@@ -553,7 +337,7 @@ const columns: DataTableColumns<ReplyItem> = [
         'a',
         {
           onClick: () => showLog(row),
-          style: { marginRight: '8px', cursor: 'pointer', color: '#18aaf0' },
+          style: { marginRight: '8px', cursor: 'pointer', color: '#18aaf0' }
         },
         '日志'
       ),
@@ -562,7 +346,7 @@ const columns: DataTableColumns<ReplyItem> = [
         'a',
         {
           onClick: () => edit(row),
-          style: { marginRight: '8px', cursor: 'pointer', color: '#18aaf0' },
+          style: { marginRight: '8px', cursor: 'pointer', color: '#18aaf0' }
         },
         '编辑'
       ),
@@ -571,12 +355,12 @@ const columns: DataTableColumns<ReplyItem> = [
         'a',
         {
           onClick: () => del(row.id),
-          style: { cursor: 'pointer', color: '#ff4d4f' },
+          style: { cursor: 'pointer', color: '#ff4d4f' }
         },
         '删除'
-      ),
-    ],
-  },
+      )
+    ]
+  }
 ];
 
 // ========== 核心方法 - 完全对齐j前端 ==========
@@ -589,7 +373,7 @@ function getTable() {
   loading.value = true;
   fetchGetReplyPage({
     pageNo: pagination.page,
-    pageSize: pagination.pageSize,
+    pageSize: pagination.pageSize
   }).then((res: any) => {
     // 响应拦截器已解包 R.data，PageVO 分页结构为 { list, total, pageNum, pageSize }
     if (res && Array.isArray(res.list)) {
@@ -644,7 +428,7 @@ function handleAdd() {
     wordContent: '',
     // 【对齐j前端chatReply.vue第323行】selectedId初始值为空数组
     selectedId: [],
-    selectedName: '',
+    selectedName: ''
   });
 
   visible.value = true;
@@ -659,7 +443,7 @@ function handleAdd() {
 
   // 【对齐j前端chatReply.vue第334-336行】延迟触发bodyWidth更新以刷新富文本编辑器
   setTimeout(() => {
-    bodyWidth.value = bodyWidth.value + 1;
+    bodyWidth.value += 1;
   }, 1000);
 }
 
@@ -688,7 +472,7 @@ function edit(rec: ReplyItem, type?: boolean) {
     wordContent: rec.wordContent,
     statisticsSwitch: rec.statisticsSwitch,
     selectedId: rec.selectedId,
-    selectedName: rec.selectedName,
+    selectedName: rec.selectedName
   });
 
   // 解析selectedId - 小助手ID列表
@@ -790,7 +574,7 @@ function handleSubmit() {
     applactions: JSON.stringify(appList.value),
     flows: JSON.stringify(flowList.value),
     articles: JSON.stringify(articleList.value),
-    files: JSON.stringify(fileList.value),
+    files: JSON.stringify(fileList.value)
   };
 
   confirmLoading.value = true;
@@ -862,7 +646,7 @@ function createEmptyReply(): ReplyItem {
     applactions: '',
     flows: '',
     articles: '',
-    files: '',
+    files: ''
   };
 }
 
@@ -885,7 +669,7 @@ function del(id: number) {
           message.error(res.message);
         }
       });
-    },
+    }
   });
 }
 
@@ -971,7 +755,7 @@ function getDataList() {
 function selectData(row: any, obj: any) {
   // 【对齐j前端】使用var声明在循环外
   var arr = new Array<string>();
-  var arrName = new Array<string>();
+  const arrName = new Array<string>();
 
   // 根据模块类型分别处理
   if (obj.module == '业务流程') {
@@ -979,23 +763,9 @@ function selectData(row: any, obj: any) {
     var link = obj.detailUrl;
     for (var i in row) {
       // 构建完整的流程跳转URL，包含流程实例相关信息
-      row[i].urlHerf =
-        link +
-        'flowId=' +
-        row[i].procid +
-        '&stepId=' +
-        row[i].stepid +
-        '&formId=' +
-        row[i].formid +
-        '&frmVer=' +
-        row[i].frmver +
-        '&instId=' +
-        row[i].instid +
-        '&taskId=' +
-        row[i].taskid +
-        '&stepName=' +
-        row[i].curstep +
-        '&readOnly=true&open=link';
+      row[i].urlHerf = `${link}flowId=${row[i].procid}&stepId=${row[i].stepid}&formId=${row[i].formid}&frmVer=${
+        row[i].frmver
+      }&instId=${row[i].instid}&taskId=${row[i].taskid}&stepName=${row[i].curstep}&readOnly=true&open=link`;
       arr.push(row[i].urlHerf);
       arrName.push(row[i].name);
     }
@@ -1004,15 +774,15 @@ function selectData(row: any, obj: any) {
     for (var j in arr) {
       if (arr.length > 0) {
         // 【对齐j前端】使用let obj声明在循环内
-        let dataObj: RelevantData = {
+        const dataObj: RelevantData = {
           moduleName: '业务流程',
-          dataContent: '<a href="' + arr[j] + '" rel="noopener noreferrer" target="_blank">' + arrName[j] + '</a></br>',
+          dataContent: `<a href="${arr[j]}" rel="noopener noreferrer" target="_blank">${arrName[j]}</a></br>`
         };
         relevantDataList.value.push(dataObj);
       } else {
-        let dataObj: RelevantData = {
+        const dataObj: RelevantData = {
           moduleName: '业务流程',
-          dataContent: '<a href="' + arr[j] + '" rel="noopener noreferrer" target="_blank">' + arrName[j] + '</a>',
+          dataContent: `<a href="${arr[j]}" rel="noopener noreferrer" target="_blank">${arrName[j]}</a>`
         };
         relevantDataList.value.push(dataObj);
       }
@@ -1031,15 +801,15 @@ function selectData(row: any, obj: any) {
     for (var j in row) {
       const fileName = row[j].name || '文件';
       const fileId = row[j].id;
-      let dataObj: RelevantData = {
+      const dataObj: RelevantData = {
         moduleName: '文件系统',
-        dataContent: '<span>' + fileName + ' (ID: ' + fileId + ')</span></br>',
+        dataContent: `<span>${fileName} (ID: ${fileId})</span></br>`
       };
       relevantDataList.value.push(dataObj);
     }
   } else {
     // 【对齐j前端chatReply.vue第569-588行】其他模块处理 - 通用数据模块，arr/arrName会覆盖外层
-    var link = obj.detailUrl + obj.detailArg + '=';
+    var link = `${obj.detailUrl + obj.detailArg}=`;
     for (var i in row) {
       row[i].id = link + row[i].id;
       arr.push(row[i].id);
@@ -1050,15 +820,15 @@ function selectData(row: any, obj: any) {
     for (var j in arr) {
       if (arr.length > 0) {
         // 【对齐j前端】使用let dataObj声明在循环内
-        let dataObj: RelevantData = {
+        const dataObj: RelevantData = {
           moduleName: obj.module,
-          dataContent: '<a href="' + arr[j] + '" rel="noopener noreferrer" target="_blank">' + arrName[j] + '</a></br>',
+          dataContent: `<a href="${arr[j]}" rel="noopener noreferrer" target="_blank">${arrName[j]}</a></br>`
         };
         relevantDataList.value.push(dataObj);
       } else {
-        let dataObj: RelevantData = {
+        const dataObj: RelevantData = {
           moduleName: obj.module,
-          dataContent: '<a href="' + arr[j] + '" rel="noopener noreferrer" target="_blank">' + arrName[j] + '</a>',
+          dataContent: `<a href="${arr[j]}" rel="noopener noreferrer" target="_blank">${arrName[j]}</a>`
         };
         relevantDataList.value.push(dataObj);
       }
@@ -1170,8 +940,8 @@ function changeHelper(e: { label: string; key: number }[]) {
   // 【对齐j前端chatReply.vue第635行】直接使用参数e
   // this.form.selectedId = e.key
   // this.form.selectedName = e.label
-  var nameList: string[] = [];
-  for (var i in e) {
+  const nameList: string[] = [];
+  for (const i in e) {
     nameList.push(e[i].label);
   }
   formData.selectedName = nameList.join(',');
@@ -1184,7 +954,7 @@ function changeHelper(e: { label: string; key: number }[]) {
  * @param option - 下拉选项
  */
 function filterOption(input: string, option: any) {
-  return option.componentOptions.children[0].text.toLowerCase().indexOf(input.toLowerCase()) >= 0;
+  return option.componentOptions.children[0].text.toLowerCase().includes(input.toLowerCase());
 }
 
 // ========== 生命周期 ==========
@@ -1193,6 +963,255 @@ onMounted(() => {
   getTable();
 });
 </script>
+
+<template>
+  <div class="chat-reply-setting">
+    <!-- 操作按钮栏 -->
+    <div class="action-bar">
+      <NButton type="primary" @click="handleAdd">新建</NButton>
+      <NButton type="primary" @click="handleGetDefaultConfig">不匹配回复</NButton>
+    </div>
+
+    <!-- 数据表格 - 完全对齐j前端表格结构 -->
+    <NDataTable
+      :loading="loading"
+      :columns="columns"
+      :data="tableData"
+      :pagination="false"
+      :row-key="(row: ReplyItem) => row.id"
+    />
+
+    <!-- 分页组件 - 对齐j前端 -->
+    <div class="pagination-wrapper">
+      <NPagination
+        v-model:page="pagination.page"
+        v-model:page-size="pagination.pageSize"
+        :page-sizes="pagination.pageSizes"
+        :page-slot="9"
+        show-size-changer
+        show-quick-jumper
+        @update:page="handlePageChange"
+        @update:page-size="handlePageSizeChange"
+      >
+        <template #prefix>
+          <span>共 {{ pagination.total }} 条</span>
+        </template>
+      </NPagination>
+    </div>
+
+    <!-- 新建/编辑弹窗 - 1140px宽度对齐j前端 -->
+    <NModal
+      v-model:show="visible"
+      preset="card"
+      title="新建配置"
+      :style="{ width: '1140px' }"
+      :mask-closable="false"
+      :closable="true"
+      :close-on-esc="false"
+    >
+      <NSpin :show="confirmLoading">
+        <NForm label-placement="left" label-width="100">
+          <NGrid :cols="3" :x-gap="12">
+            <!-- 生效小助手选择 -->
+            <NGi>
+              <NFormItem label="生效小助手">
+                <NSelect
+                  v-model:value="selectHelper"
+                  multiple
+                  filterable
+                  :options="helperOptions"
+                  placeholder="选择"
+                  label-field="name"
+                  value-field="imAssistantSettingId"
+                  @update:value="changeHelper"
+                />
+              </NFormItem>
+            </NGi>
+            <!-- 关键字逻辑选择 -->
+            <NGi>
+              <NFormItem label="关键字逻辑">
+                <NSelect
+                  v-model:value="formData.pattern"
+                  placeholder="选择"
+                  :options="patternOptions"
+                  @update:value="changePattern"
+                />
+              </NFormItem>
+            </NGi>
+            <!-- 关键字内容输入 -->
+            <NGi>
+              <NFormItem label="关键字内容">
+                <NInput v-model:value="formData.patternType" placeholder="请输入关键字内容" />
+              </NFormItem>
+            </NGi>
+            <!-- 优先级输入 -->
+            <NGi>
+              <NFormItem label="优先级">
+                <NInput v-model:value="formData.priorityLevel" placeholder="请输入优先级" />
+              </NFormItem>
+            </NGi>
+            <!-- 点赞开关 - 对齐j前端: 0/1字符串 -->
+            <NGi>
+              <NFormItem label="点赞">
+                <NSwitch
+                  :checked="formData.statisticsSwitch == 1"
+                  @update:checked="
+                    (val: boolean) => {
+                      formData.statisticsSwitch = val ? 1 : 0;
+                    }
+                  "
+                />
+              </NFormItem>
+            </NGi>
+          </NGrid>
+
+          <NGrid :cols="1" :x-gap="12" :y-gap="8">
+            <!-- 选择应用 - 对齐j前端布局 -->
+            <NGi>
+              <NFormItem label="选择应用" :label-width="80">
+                <NButton type="primary" @click="getUserApp">选择应用</NButton>
+              </NFormItem>
+              <div v-if="appList.length > 0" class="selected-items">
+                <div v-for="(item, index) in appList" :key="index" class="selected-item-row">
+                  <span class="item-text" v-html="item.appName"></span>
+                  <NButton text @click="removeApp(index)">
+                    <template #icon>
+                      <NIcon aria-hidden="true"><CloseIcon /></NIcon>
+                    </template>
+                  </NButton>
+                </div>
+              </div>
+            </NGi>
+
+            <!-- 选择文章 -->
+            <NGi>
+              <NFormItem label="选择文章" :label-width="80">
+                <NButton type="primary" @click="getArticle">选择文章</NButton>
+              </NFormItem>
+              <div v-if="articleList.length > 0" class="selected-items">
+                <div v-for="(item, index) in articleList" :key="index" class="selected-item-row">
+                  <span class="item-text" v-html="item.name"></span>
+                  <NButton text @click="removeArticle(index)">
+                    <template #icon>
+                      <NIcon aria-hidden="true"><CloseIcon /></NIcon>
+                    </template>
+                  </NButton>
+                </div>
+              </div>
+            </NGi>
+
+            <!-- 选择菜单 -->
+            <NGi>
+              <NFormItem label="选择菜单" :label-width="80">
+                <NButton type="primary" @click="getMenu">选择菜单</NButton>
+              </NFormItem>
+              <div v-if="menuList.length > 0" class="selected-items">
+                <div v-for="(item, index) in menuList" :key="index" class="selected-item-row">
+                  <span class="item-text" v-html="item.name"></span>
+                  <NButton text @click="removeMenu(index)">
+                    <template #icon>
+                      <NIcon aria-hidden="true"><CloseIcon /></NIcon>
+                    </template>
+                  </NButton>
+                </div>
+              </div>
+            </NGi>
+
+            <!-- 选择文件 -->
+            <NGi>
+              <NFormItem label="选择文件" :label-width="80">
+                <NButton type="primary" @click="fsOpen">选择文件</NButton>
+              </NFormItem>
+              <div v-if="fileList.length > 0" class="selected-items">
+                <div v-for="(item, index) in fileList" :key="index" class="selected-item-row">
+                  <span class="item-text" v-html="item.fileShowName"></span>
+                  <NButton text @click="removeFile(index)">
+                    <template #icon>
+                      <NIcon aria-hidden="true"><CloseIcon /></NIcon>
+                    </template>
+                  </NButton>
+                </div>
+              </div>
+            </NGi>
+
+            <!-- 相关数据 - 对齐j前端布局 -->
+            <NGi>
+              <NFormItem label="相关数据" :label-width="80">
+                <NButton type="primary" @click="getDataList">数据选择</NButton>
+              </NFormItem>
+              <div v-if="relevantDataList.length > 0" class="selected-items">
+                <div v-for="(item, index) in relevantDataList" :key="index" class="selected-item-row relevant-data-row">
+                  <NTag type="info">{{ item.moduleName }}</NTag>
+                  <span class="item-text" v-html="item.dataContent"></span>
+                  <NButton text @click="removeRelevant(index)">
+                    <template #icon>
+                      <NIcon aria-hidden="true"><CloseIcon /></NIcon>
+                    </template>
+                  </NButton>
+                </div>
+              </div>
+            </NGi>
+
+            <!-- 可新建流程 -->
+            <NGi>
+              <NFormItem label="可新建流程" :label-width="80">
+                <NButton type="primary" @click="getFlow">选择流程</NButton>
+              </NFormItem>
+              <div v-if="flowList.length > 0" class="selected-items">
+                <div v-for="(item, index) in flowList" :key="index" class="selected-item-row">
+                  <span class="item-text" v-html="item.name"></span>
+                  <NButton text @click="removeFlow(index)">
+                    <template #icon>
+                      <NIcon aria-hidden="true"><CloseIcon /></NIcon>
+                    </template>
+                  </NButton>
+                </div>
+              </div>
+            </NGi>
+          </NGrid>
+
+          <!-- 富文本编辑器 - CKEDITOR - 完全对齐j前端：使用n-row包裹 -->
+          <NRow>
+            <NCol :span="24">
+              <Ckeditor
+                v-if="visible"
+                v-model="formData.wordContent"
+                :configs="true"
+                type="ClassicEditor"
+                placeholder="响应内容"
+                :border="true"
+              />
+            </NCol>
+          </NRow>
+        </NForm>
+      </NSpin>
+
+      <!-- 弹窗底部按钮 -->
+      <template #footer>
+        <div class="modal-footer">
+          <NButton @click="handleCancel">取消</NButton>
+          <NButton type="primary" :loading="confirmLoading" @click="handleSubmit">确定</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 文件选择器组件 -->
+    <FileSelector :fs-flag="fsFlag" @fsClose="fsClose" @selectedFile="selectedFile" />
+    <!-- 数据选择器组件 -->
+    <DataSelector ref="dataSelectorRef" @ok="selectData" />
+    <!-- 应用选择器组件 -->
+    <AppSelector ref="appselector" :limit="0" @ok="apptusr" />
+    <!-- 流程选择器组件 -->
+    <FlowSelector ref="flowselector" :limit="0" @ok="selectFlow" />
+    <!-- 菜单选择器组件 -->
+    <MenuSelector ref="menuselector" :limit="0" @ok="selectMenu" />
+    <!-- 文章选择器组件 -->
+    <ArticleSelector ref="articleselector" :limit="0" @ok="selectArticle" />
+
+    <!-- 日志弹窗 -->
+    <ChatLog ref="chatLogRef" />
+  </div>
+</template>
 
 <style lang="less" scoped>
 .chat-reply-setting {

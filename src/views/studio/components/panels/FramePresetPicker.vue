@@ -9,14 +9,14 @@
 import { computed } from 'vue';
 import {
   FRAME_SIZE_PRESETS,
+  type FrameSizePreset,
   clampFrameSide,
   groupFramePresetsByCategory,
   isFramePresetTarget,
   matchFramePresetOriented,
   resolveFramePresetSelectValue,
   shouldRenameFrameForPreset,
-  swapFrameOrientation,
-  type FrameSizePreset
+  swapFrameOrientation
 } from '../../core/framePresets';
 import { useDocumentStore, usePrefsStore, useSelectionStore } from '../../stores';
 
@@ -65,9 +65,7 @@ function applyPreset(preset: FrameSizePreset) {
   const width = clampFrameSide(preset.width);
   const height = clampFrameSide(preset.height);
   const ids = nodes.map(node => node.id);
-  const renameIds = nodes
-    .filter(node => shouldRenameFrameForPreset(node.name, node.type))
-    .map(node => node.id);
+  const renameIds = nodes.filter(node => shouldRenameFrameForPreset(node.name, node.type)).map(node => node.id);
 
   // 全员可跟设备名 → 一次写入（单条撤销）；否则先尺寸，再按需改名。20260922-chenweihua
   if (renameIds.length === ids.length) {

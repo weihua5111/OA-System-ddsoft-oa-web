@@ -1,307 +1,37 @@
-<template>
-  <div class="tender-home-container">
-    <!-- Banner轮播 -->
-    <div class="banner-section">
-      <n-carousel :interval="4000" autoplay show-arrow>
-        <div class="banner-item" v-for="(banner, index) in bannerList" :key="index">
-          <img :src="banner.image" :alt="banner.title" />
-          <div class="banner-content">
-            <h2>{{ banner.title }}</h2>
-            <p>{{ banner.subtitle }}</p>
-          </div>
-        </div>
-      </n-carousel>
-    </div>
-
-    <!-- 搜索区域 -->
-    <div class="search-section">
-      <n-card class="search-card" :bordered="false">
-        <n-input-group>
-          <n-input
-            v-model:value="searchKeyword"
-            placeholder="搜索招标标题、关键词..."
-            clearable
-            @keyup.enter="handleSearch"
-          />
-          <n-select
-            v-model:value="searchRegion"
-            :options="regionOptions"
-            placeholder="选择地区"
-            clearable
-            style="width: 140px"
-          />
-          <n-select
-            v-model:value="searchIndustry"
-            :options="industryOptions"
-            placeholder="选择行业"
-            clearable
-            style="width: 140px"
-          />
-          <n-select
-            v-model:value="searchStatus"
-            :options="statusOptions"
-            placeholder="选择状态"
-            clearable
-            style="width: 120px"
-          />
-          <n-button type="primary" @click="handleSearch">
-            <template #icon>
-              <n-icon aria-hidden="true"><NIcon aria-hidden="true"><SearchOutline /></NIcon></n-icon>
-            </template>
-            搜索
-          </n-button>
-        </n-input-group>
-      </n-card>
-    </div>
-
-    <!-- 分类Tab -->
-    <div class="category-section">
-      <n-tabs v-model:value="activeCategory" type="line" @update:value="handleCategoryChange">
-        <n-tab-pane name="all" tab="全部" />
-        <n-tab-pane name="engineering" tab="工程类" />
-        <n-tab-pane name="service" tab="服务类" />
-        <n-tab-pane name="goods" tab="货物类" />
-        <n-tab-pane name="other" tab="其他" />
-      </n-tabs>
-    </div>
-
-    <!-- 主内容 -->
-    <div class="content-section">
-      <n-grid :cols="3" :x-gap="24" :y-gap="24">
-        <!-- 招标列表 -->
-        <n-gi :span="2">
-          <n-card class="list-card" :bordered="false">
-            <template #header>
-              <div class="list-header">
-                <span class="list-title">
-                  <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><DocumentTextOutline /></NIcon></n-icon>
-                  招标信息
-                </span>
-                <span class="list-count">共 {{ totalCount }} 条</span>
-              </div>
-            </template>
-
-            <div class="tender-list" v-loading="loading">
-              <n-empty v-if="!loading && tenderList.length === 0" description="暂无招标信息" />
-
-              <div v-else class="tender-grid">
-                <div
-                  v-for="item in tenderList"
-                  :key="item.id"
-                  class="tender-card"
-                  @click="goToDetail(item.id)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                  <!-- 卡片头部 -->
-                  <div class="card-header">
-                    <n-tag :type="getStatusType(item.status)" size="small">
-                      {{ getStatusText(item.status) }}
-                    </n-tag>
-                    <n-button text @click.stop="handleFavorite(item)" class="favorite-btn">
-                      <n-icon size="20" :color="item.favorited ? '#667eea' : '#999'" aria-hidden="true">
-                        <NIcon aria-hidden="true"><HeartOutline /></NIcon>
-                      </n-icon>
-                    </n-button>
-                  </div>
-
-                  <!-- 卡片内容 -->
-                  <h3 class="card-title">{{ item.tenderTitle }}</h3>
-
-                  <div class="card-info">
-                    <div class="info-row">
-                      <n-icon size="14" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><LocationOutline /></NIcon></n-icon>
-                      <span>{{ item.region || '全国' }}</span>
-                    </div>
-                    <div class="info-row">
-                      <n-icon size="14" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><BusinessOutline /></NIcon></n-icon>
-                      <span>{{ item.industry || '-' }}</span>
-                    </div>
-                    <div class="info-row">
-                      <n-icon size="14" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><CashOutline /></NIcon></n-icon>
-                      <span class="budget">
-                        {{ item.budgetAmount ? `¥${formatMoney(item.budgetAmount)}` : '面议' }}
-                      </span>
-                    </div>
-                    <div class="info-row deadline">
-                      <n-icon size="14" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><CalendarOutline /></NIcon></n-icon>
-                      <span>截止: {{ item.deadline || '长期' }}</span>
-                    </div>
-                  </div>
-
-                  <!-- 卡片标签 -->
-                  <div class="card-tags">
-                    <n-tag v-if="item.tenderType" size="small" :bordered="false" type="info">
-                      {{ item.tenderType }}
-                    </n-tag>
-                  </div>
-
-                  <!-- 卡片底部 -->
-                  <div class="card-footer">
-                    <div class="publisher">
-                      <n-avatar size="small" :src="item.publisherAvatar" round>
-                        {{ getAvatarText(item.publisherName) }}
-                      </n-avatar>
-                      <span>{{ item.publisherName || '系统发布' }}</span>
-                    </div>
-                    <span class="publish-time">{{ formatDate(item.createTime) }}</span>
-                  </div>
-
-                  <!-- 操作按钮 -->
-                  <div class="card-actions">
-                    <n-button size="small" type="primary" @click.stop="goToDetail(item.id)">
-                      查看详情
-                    </n-button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- 分页 -->
-            <div class="pagination" v-if="totalCount > 0">
-              <n-pagination
-                v-model:page="pageNo"
-                :page-count="totalPages"
-                :page-slot="7"
-                show-quick-jumper
-                @update:page="handlePageChange"
-              />
-            </div>
-          </n-card>
-        </n-gi>
-
-        <!-- 右侧边栏 -->
-        <n-gi :span="1">
-          <!-- 统计信息 -->
-          <n-card class="stat-card" :bordered="false">
-            <template #header>
-              <div class="card-header">
-                <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><BarChartOutline /></NIcon></n-icon>
-                <span>招标统计</span>
-              </div>
-            </template>
-            <div class="stat-grid">
-              <div class="stat-item">
-                <div class="stat-value">{{ stats.total }}</div>
-                <div class="stat-label">招标总数</div>
-              </div>
-              <div class="stat-item">
-                <div class="stat-value">{{ stats.pending }}</div>
-                <div class="stat-label">报名中</div>
-              </div>
-              <div class="stat-item">
-                <div class="stat-value">{{ stats.ongoing }}</div>
-                <div class="stat-label">进行中</div>
-              </div>
-              <div class="stat-item">
-                <div class="stat-value">{{ stats.favorites }}</div>
-                <div class="stat-label">我的收藏</div>
-              </div>
-            </div>
-          </n-card>
-
-          <!-- 我的收藏 -->
-          <n-card class="favorite-card" :bordered="false">
-            <template #header>
-              <div class="card-header">
-                <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><HeartOutline /></NIcon></n-icon>
-                <span>我的收藏</span>
-              </div>
-            </template>
-            <div class="favorite-list">
-              <div
-                v-for="item in favoriteList"
-                :key="item.id"
-                class="favorite-item"
-                @click="goToDetail(item.id)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <n-tag :type="getStatusType(item.status)" size="small">
-                  {{ getStatusText(item.status) }}
-                </n-tag>
-                <span class="favorite-title">{{ item.tenderTitle }}</span>
-              </div>
-              <n-empty v-if="favoriteList.length === 0" description="暂无收藏" size="small" />
-            </div>
-          </n-card>
-
-          <!-- 快速入口 -->
-          <n-card class="quick-card" :bordered="false">
-            <template #header>
-              <div class="card-header">
-                <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><RocketOutline /></NIcon></n-icon>
-                <span>快速入口</span>
-              </div>
-            </template>
-            <div class="quick-actions">
-              <n-button type="primary" block @click="goToPublish">
-                <template #icon>
-                  <n-icon aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
-                </template>
-                发布招标
-              </n-button>
-              <n-button block @click="goToMyTenders">
-                <template #icon>
-                  <n-icon aria-hidden="true"><NIcon aria-hidden="true"><DocumentTextOutline /></NIcon></n-icon>
-                </template>
-                我的招标
-              </n-button>
-              <n-button block @click="goToMyFavorites">
-                <template #icon>
-                  <n-icon aria-hidden="true"><NIcon aria-hidden="true"><HeartOutline /></NIcon></n-icon>
-                </template>
-                收藏管理
-              </n-button>
-            </div>
-          </n-card>
-
-          <!-- 最新公告 -->
-          <n-card class="notice-card" :bordered="false">
-            <template #header>
-              <div class="card-header">
-                <n-icon size="20" color="#667eea" aria-hidden="true"><Icon icon="ion:-notifications-outline" aria-hidden="true" /></n-icon>
-                <span>最新公告</span>
-              </div>
-            </template>
-            <div class="notice-list">
-              <div v-for="item in noticeList" :key="item.id" class="notice-item">
-                <n-icon size="14" color="#667eea" aria-hidden="true"><Icon icon="ion:-megaphone-outline" aria-hidden="true" /></n-icon>
-                <span class="notice-title">{{ item.title }}</span>
-              </div>
-            </div>
-          </n-card>
-        </n-gi>
-      </n-grid>
-    </div>
-
-    <!-- 发布按钮 -->
-    <n-button type="primary" class="publish-fab" circle @click="goToPublish">
-      <template #icon>
-        <n-icon size="24" aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
-      </template>
-    </n-button>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { useMessage, NInput, NButton, NIcon, NGrid, NGi, NCard, NInputGroup, NSelect, NTabs, NTabPane, NTag, NAvatar, NPagination, NEmpty, NCarousel } from 'naive-ui';
-
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NCarousel,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NPagination,
+  NSelect,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import {
   AddOutline,
-  SearchOutline,
-  DocumentTextOutline,
-  CalendarOutline,
-  RocketOutline,
-  BusinessOutline,
   BarChartOutline,
-  HeartOutline,
+  BusinessOutline,
+  CalendarOutline,
   CashOutline,
-  LocationOutline
-} from '@vicons/ionicons5';;;
-import {
-  fetchTenderList,
-  fetchTenderFavorite,
-  fetchTenderMyFavorites
-} from '@/service/api/market';
+  DocumentTextOutline,
+  HeartOutline,
+  LocationOutline,
+  RocketOutline,
+  SearchOutline
+} from '@vicons/ionicons5';
+import { fetchTenderFavorite, fetchTenderList, fetchTenderMyFavorites } from '@/service/api/market';
 import { getLocale } from '@/utils/format';
 
 const router = useRouter();
@@ -529,6 +259,324 @@ const getAvatarText = (name: string) => {
 };
 </script>
 
+<template>
+  <div class="tender-home-container">
+    <!-- Banner轮播 -->
+    <div class="banner-section">
+      <NCarousel :interval="4000" autoplay show-arrow>
+        <div v-for="(banner, index) in bannerList" :key="index" class="banner-item">
+          <img :src="banner.image" :alt="banner.title" />
+          <div class="banner-content">
+            <h2>{{ banner.title }}</h2>
+            <p>{{ banner.subtitle }}</p>
+          </div>
+        </div>
+      </NCarousel>
+    </div>
+
+    <!-- 搜索区域 -->
+    <div class="search-section">
+      <NCard class="search-card" :bordered="false">
+        <NInputGroup>
+          <NInput
+            v-model:value="searchKeyword"
+            placeholder="搜索招标标题、关键词..."
+            clearable
+            @keyup.enter="handleSearch"
+          />
+          <NSelect
+            v-model:value="searchRegion"
+            :options="regionOptions"
+            placeholder="选择地区"
+            clearable
+            style="width: 140px"
+          />
+          <NSelect
+            v-model:value="searchIndustry"
+            :options="industryOptions"
+            placeholder="选择行业"
+            clearable
+            style="width: 140px"
+          />
+          <NSelect
+            v-model:value="searchStatus"
+            :options="statusOptions"
+            placeholder="选择状态"
+            clearable
+            style="width: 120px"
+          />
+          <NButton type="primary" @click="handleSearch">
+            <template #icon>
+              <NIcon aria-hidden="true">
+                <NIcon aria-hidden="true"><SearchOutline /></NIcon>
+              </NIcon>
+            </template>
+            搜索
+          </NButton>
+        </NInputGroup>
+      </NCard>
+    </div>
+
+    <!-- 分类Tab -->
+    <div class="category-section">
+      <NTabs v-model:value="activeCategory" type="line" @update:value="handleCategoryChange">
+        <NTabPane name="all" tab="全部" />
+        <NTabPane name="engineering" tab="工程类" />
+        <NTabPane name="service" tab="服务类" />
+        <NTabPane name="goods" tab="货物类" />
+        <NTabPane name="other" tab="其他" />
+      </NTabs>
+    </div>
+
+    <!-- 主内容 -->
+    <div class="content-section">
+      <NGrid :cols="3" :x-gap="24" :y-gap="24">
+        <!-- 招标列表 -->
+        <NGi :span="2">
+          <NCard class="list-card" :bordered="false">
+            <template #header>
+              <div class="list-header">
+                <span class="list-title">
+                  <NIcon size="20" color="#667eea" aria-hidden="true">
+                    <NIcon aria-hidden="true"><DocumentTextOutline /></NIcon>
+                  </NIcon>
+                  招标信息
+                </span>
+                <span class="list-count">共 {{ totalCount }} 条</span>
+              </div>
+            </template>
+
+            <div v-loading="loading" class="tender-list">
+              <NEmpty v-if="!loading && tenderList.length === 0" description="暂无招标信息" />
+
+              <div v-else class="tender-grid">
+                <div
+                  v-for="item in tenderList"
+                  :key="item.id"
+                  class="tender-card"
+                  role="button"
+                  tabindex="0"
+                  @click="goToDetail(item.id)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  <!-- 卡片头部 -->
+                  <div class="card-header">
+                    <NTag :type="getStatusType(item.status)" size="small">
+                      {{ getStatusText(item.status) }}
+                    </NTag>
+                    <NButton text class="favorite-btn" @click.stop="handleFavorite(item)">
+                      <NIcon size="20" :color="item.favorited ? '#667eea' : '#999'" aria-hidden="true">
+                        <NIcon aria-hidden="true"><HeartOutline /></NIcon>
+                      </NIcon>
+                    </NButton>
+                  </div>
+
+                  <!-- 卡片内容 -->
+                  <h3 class="card-title">{{ item.tenderTitle }}</h3>
+
+                  <div class="card-info">
+                    <div class="info-row">
+                      <NIcon size="14" color="#999" aria-hidden="true">
+                        <NIcon aria-hidden="true"><LocationOutline /></NIcon>
+                      </NIcon>
+                      <span>{{ item.region || '全国' }}</span>
+                    </div>
+                    <div class="info-row">
+                      <NIcon size="14" color="#999" aria-hidden="true">
+                        <NIcon aria-hidden="true"><BusinessOutline /></NIcon>
+                      </NIcon>
+                      <span>{{ item.industry || '-' }}</span>
+                    </div>
+                    <div class="info-row">
+                      <NIcon size="14" color="#999" aria-hidden="true">
+                        <NIcon aria-hidden="true"><CashOutline /></NIcon>
+                      </NIcon>
+                      <span class="budget">
+                        {{ item.budgetAmount ? `¥${formatMoney(item.budgetAmount)}` : '面议' }}
+                      </span>
+                    </div>
+                    <div class="info-row deadline">
+                      <NIcon size="14" color="#999" aria-hidden="true">
+                        <NIcon aria-hidden="true"><CalendarOutline /></NIcon>
+                      </NIcon>
+                      <span>截止: {{ item.deadline || '长期' }}</span>
+                    </div>
+                  </div>
+
+                  <!-- 卡片标签 -->
+                  <div class="card-tags">
+                    <NTag v-if="item.tenderType" size="small" :bordered="false" type="info">
+                      {{ item.tenderType }}
+                    </NTag>
+                  </div>
+
+                  <!-- 卡片底部 -->
+                  <div class="card-footer">
+                    <div class="publisher">
+                      <NAvatar size="small" :src="item.publisherAvatar" round>
+                        {{ getAvatarText(item.publisherName) }}
+                      </NAvatar>
+                      <span>{{ item.publisherName || '系统发布' }}</span>
+                    </div>
+                    <span class="publish-time">{{ formatDate(item.createTime) }}</span>
+                  </div>
+
+                  <!-- 操作按钮 -->
+                  <div class="card-actions">
+                    <NButton size="small" type="primary" @click.stop="goToDetail(item.id)">查看详情</NButton>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 分页 -->
+            <div v-if="totalCount > 0" class="pagination">
+              <NPagination
+                v-model:page="pageNo"
+                :page-count="totalPages"
+                :page-slot="7"
+                show-quick-jumper
+                @update:page="handlePageChange"
+              />
+            </div>
+          </NCard>
+        </NGi>
+
+        <!-- 右侧边栏 -->
+        <NGi :span="1">
+          <!-- 统计信息 -->
+          <NCard class="stat-card" :bordered="false">
+            <template #header>
+              <div class="card-header">
+                <NIcon size="20" color="#667eea" aria-hidden="true">
+                  <NIcon aria-hidden="true"><BarChartOutline /></NIcon>
+                </NIcon>
+                <span>招标统计</span>
+              </div>
+            </template>
+            <div class="stat-grid">
+              <div class="stat-item">
+                <div class="stat-value">{{ stats.total }}</div>
+                <div class="stat-label">招标总数</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-value">{{ stats.pending }}</div>
+                <div class="stat-label">报名中</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-value">{{ stats.ongoing }}</div>
+                <div class="stat-label">进行中</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-value">{{ stats.favorites }}</div>
+                <div class="stat-label">我的收藏</div>
+              </div>
+            </div>
+          </NCard>
+
+          <!-- 我的收藏 -->
+          <NCard class="favorite-card" :bordered="false">
+            <template #header>
+              <div class="card-header">
+                <NIcon size="20" color="#667eea" aria-hidden="true">
+                  <NIcon aria-hidden="true"><HeartOutline /></NIcon>
+                </NIcon>
+                <span>我的收藏</span>
+              </div>
+            </template>
+            <div class="favorite-list">
+              <div
+                v-for="item in favoriteList"
+                :key="item.id"
+                class="favorite-item"
+                role="button"
+                tabindex="0"
+                @click="goToDetail(item.id)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <NTag :type="getStatusType(item.status)" size="small">
+                  {{ getStatusText(item.status) }}
+                </NTag>
+                <span class="favorite-title">{{ item.tenderTitle }}</span>
+              </div>
+              <NEmpty v-if="favoriteList.length === 0" description="暂无收藏" size="small" />
+            </div>
+          </NCard>
+
+          <!-- 快速入口 -->
+          <NCard class="quick-card" :bordered="false">
+            <template #header>
+              <div class="card-header">
+                <NIcon size="20" color="#667eea" aria-hidden="true">
+                  <NIcon aria-hidden="true"><RocketOutline /></NIcon>
+                </NIcon>
+                <span>快速入口</span>
+              </div>
+            </template>
+            <div class="quick-actions">
+              <NButton type="primary" block @click="goToPublish">
+                <template #icon>
+                  <NIcon aria-hidden="true">
+                    <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                  </NIcon>
+                </template>
+                发布招标
+              </NButton>
+              <NButton block @click="goToMyTenders">
+                <template #icon>
+                  <NIcon aria-hidden="true">
+                    <NIcon aria-hidden="true"><DocumentTextOutline /></NIcon>
+                  </NIcon>
+                </template>
+                我的招标
+              </NButton>
+              <NButton block @click="goToMyFavorites">
+                <template #icon>
+                  <NIcon aria-hidden="true">
+                    <NIcon aria-hidden="true"><HeartOutline /></NIcon>
+                  </NIcon>
+                </template>
+                收藏管理
+              </NButton>
+            </div>
+          </NCard>
+
+          <!-- 最新公告 -->
+          <NCard class="notice-card" :bordered="false">
+            <template #header>
+              <div class="card-header">
+                <NIcon size="20" color="#667eea" aria-hidden="true">
+                  <Icon icon="ion:-notifications-outline" aria-hidden="true" />
+                </NIcon>
+                <span>最新公告</span>
+              </div>
+            </template>
+            <div class="notice-list">
+              <div v-for="item in noticeList" :key="item.id" class="notice-item">
+                <NIcon size="14" color="#667eea" aria-hidden="true">
+                  <Icon icon="ion:-megaphone-outline" aria-hidden="true" />
+                </NIcon>
+                <span class="notice-title">{{ item.title }}</span>
+              </div>
+            </div>
+          </NCard>
+        </NGi>
+      </NGrid>
+    </div>
+
+    <!-- 发布按钮 -->
+    <NButton type="primary" class="publish-fab" circle @click="goToPublish">
+      <template #icon>
+        <NIcon size="24" aria-hidden="true">
+          <NIcon aria-hidden="true"><AddOutline /></NIcon>
+        </NIcon>
+      </template>
+    </NButton>
+  </div>
+</template>
+
 <style scoped>
 .tender-home-container {
   min-height: calc(100vh - 120px);
@@ -643,7 +691,13 @@ const getAvatarText = (name: string) => {
   border-radius: 12px;
   padding: 20px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   border: 1px solid transparent;
   position: relative;
 }
@@ -805,7 +859,13 @@ const getAvatarText = (name: string) => {
   padding: 8px;
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .favorite-item:hover {

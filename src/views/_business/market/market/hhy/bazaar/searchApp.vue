@@ -1,102 +1,15 @@
-<template>
-  <div class="search-container">
-    <!-- 搜索框 -->
-    <n-card class="search-card" :bordered="false">
-      <n-input-group>
-        <n-input
-          v-model:value="searchKeyword"
-          placeholder="搜索应用..."
-          size="large"
-          clearable
-          @keyup.enter="handleSearch"
-        />
-        <n-button type="primary" size="large" @click="handleSearch">
-          <template #icon><n-icon aria-hidden="true"><search-icon /></n-icon></template>
-          搜索
-        </n-button>
-      </n-input-group>
-    </n-card>
-
-    <!-- 搜索历史 -->
-    <n-card class="history-card" :bordered="false" v-if="searchHistory.length > 0 && !hasSearched">
-      <div class="section-header">
-        <span class="section-title">搜索历史</span>
-        <n-button text type="error" @click="clearHistory">清空</n-button>
-      </div>
-      <div class="tag-list">
-        <n-tag
-          v-for="(keyword, idx) in searchHistory"
-          :key="idx"
-          closable
-          @close="removeHistory(idx)"
-          @click="searchFromHistory(keyword)"
-        >
-          {{ keyword }}
-        </n-tag>
-      </div>
-    </n-card>
-
-    <!-- 热门搜索 -->
-    <n-card class="hot-card" :bordered="false" v-if="!hasSearched">
-      <div class="section-header">
-        <span class="section-title">热门搜索</span>
-      </div>
-      <div class="tag-list">
-        <n-tag
-          v-for="(item, idx) in hotSearch"
-          :key="idx"
-          :type="idx < 3 ? 'error' : 'default'"
-          round
-          @click="searchFromHot(item.keyword)"
-        >
-          <template #avatar>
-            <span class="rank-icon">{{ idx + 1 }}</span>
-          </template>
-          {{ item.keyword }}
-        </n-tag>
-      </div>
-    </n-card>
-
-    <!-- 搜索结果 -->
-    <n-card class="results-card" :bordered="false" v-if="hasSearched">
-      <div class="results-header">
-        <span class="results-count">找到 {{ searchResults.length }} 个结果</span>
-      </div>
-      <n-grid :cols="4" :x-gap="16" :y-gap="16">
-        <n-gi v-for="app in searchResults" :key="app.id">
-          <n-card class="app-card" hoverable @click="goToDetail(app.id)">
-            <div class="app-icon">
-              <n-icon size="40" :color="app.iconColor" aria-hidden="true">
-                <component :is="app.icon" />
-              </n-icon>
-            </div>
-            <div class="app-name">{{ app.name }}</div>
-            <div class="app-summary">{{ app.summary }}</div>
-            <div class="app-meta">
-              <n-rate :value="app.rating" readonly size="small" />
-              <span>{{ app.installCount }}次安装</span>
-            </div>
-          </n-card>
-        </n-gi>
-      </n-grid>
-      <n-empty v-if="searchResults.length === 0" description="未找到相关应用" />
-    </n-card>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NInput, NInputGroup, NButton, NIcon, NGrid, NGi, NTag, NRate, NEmpty, useMessage } from 'naive-ui';
-
+import { NButton, NCard, NEmpty, NGi, NGrid, NIcon, NInput, NInputGroup, NRate, NTag, useMessage } from 'naive-ui';
 import {
-  DashboardOutlined,
   CustomerServiceOutlined,
+  DashboardOutlined,
   FundOutlined,
-  ToolOutlined,
-  TeamOutlined,
   ScheduleOutlined,
-  SearchOutlined as SearchIcon
+  SearchOutlined as SearchIcon,
+  TeamOutlined,
+  ToolOutlined
 } from '@vicons/antd';
 
 const router = useRouter();
@@ -113,16 +26,64 @@ const hotSearch = [
   { keyword: '客服机器人', count: 128 },
   { keyword: '低代码', count: 115 },
   { keyword: '项目管理', count: 98 },
-  { keyword: '人力资源', count: 87 },
+  { keyword: '人力资源', count: 87 }
 ];
 
 const mockApps = [
-  { id: 'a1', name: '企业CRM系统', icon: DashboardOutlined, iconColor: '#5566d4', summary: '客户关系管理全流程解决方案', rating: 4.8, installCount: 1256 },
-  { id: 'a2', name: '智能客服机器人', icon: CustomerServiceOutlined, iconColor: '#42a050', summary: 'AI驱动的7x24智能客服', rating: 4.6, installCount: 876 },
-  { id: 'a3', name: '数据报表平台', icon: FundOutlined, iconColor: '#e8740c', summary: '可视化数据分析报表工具', rating: 4.9, installCount: 2341 },
-  { id: 'a4', name: '低代码开发平台', icon: ToolOutlined, iconColor: '#5b6b7b', summary: '拖拽式快速应用构建', rating: 4.7, installCount: 1893 },
-  { id: 'a5', name: '人力资源管理系统', icon: TeamOutlined, iconColor: '#2b7de9', summary: '一站式HR管理解决方案', rating: 4.5, installCount: 967 },
-  { id: 'a6', name: '项目管理系统', icon: ScheduleOutlined, iconColor: '#7b5fc0', summary: '敏捷项目协作管理平台', rating: 4.7, installCount: 1543 },
+  {
+    id: 'a1',
+    name: '企业CRM系统',
+    icon: DashboardOutlined,
+    iconColor: '#5566d4',
+    summary: '客户关系管理全流程解决方案',
+    rating: 4.8,
+    installCount: 1256
+  },
+  {
+    id: 'a2',
+    name: '智能客服机器人',
+    icon: CustomerServiceOutlined,
+    iconColor: '#42a050',
+    summary: 'AI驱动的7x24智能客服',
+    rating: 4.6,
+    installCount: 876
+  },
+  {
+    id: 'a3',
+    name: '数据报表平台',
+    icon: FundOutlined,
+    iconColor: '#e8740c',
+    summary: '可视化数据分析报表工具',
+    rating: 4.9,
+    installCount: 2341
+  },
+  {
+    id: 'a4',
+    name: '低代码开发平台',
+    icon: ToolOutlined,
+    iconColor: '#5b6b7b',
+    summary: '拖拽式快速应用构建',
+    rating: 4.7,
+    installCount: 1893
+  },
+  {
+    id: 'a5',
+    name: '人力资源管理系统',
+    icon: TeamOutlined,
+    iconColor: '#2b7de9',
+    summary: '一站式HR管理解决方案',
+    rating: 4.5,
+    installCount: 967
+  },
+  {
+    id: 'a6',
+    name: '项目管理系统',
+    icon: ScheduleOutlined,
+    iconColor: '#7b5fc0',
+    summary: '敏捷项目协作管理平台',
+    rating: 4.7,
+    installCount: 1543
+  }
 ];
 
 const handleSearch = () => {
@@ -136,9 +97,8 @@ const handleSearch = () => {
 
   hasSearched.value = true;
   const keyword = searchKeyword.value.toLowerCase();
-  searchResults.value = mockApps.filter(app =>
-    app.name.toLowerCase().includes(keyword) ||
-    app.summary.toLowerCase().includes(keyword)
+  searchResults.value = mockApps.filter(
+    app => app.name.toLowerCase().includes(keyword) || app.summary.toLowerCase().includes(keyword)
   );
 };
 
@@ -165,6 +125,94 @@ const goToDetail = (id: string) => {
   router.push(`/market/hhy/bazaar/detail?id=${id}`);
 };
 </script>
+
+<template>
+  <div class="search-container">
+    <!-- 搜索框 -->
+    <NCard class="search-card" :bordered="false">
+      <NInputGroup>
+        <NInput
+          v-model:value="searchKeyword"
+          placeholder="搜索应用..."
+          size="large"
+          clearable
+          @keyup.enter="handleSearch"
+        />
+        <NButton type="primary" size="large" @click="handleSearch">
+          <template #icon>
+            <NIcon aria-hidden="true"><SearchIcon /></NIcon>
+          </template>
+          搜索
+        </NButton>
+      </NInputGroup>
+    </NCard>
+
+    <!-- 搜索历史 -->
+    <NCard v-if="searchHistory.length > 0 && !hasSearched" class="history-card" :bordered="false">
+      <div class="section-header">
+        <span class="section-title">搜索历史</span>
+        <NButton text type="error" @click="clearHistory">清空</NButton>
+      </div>
+      <div class="tag-list">
+        <NTag
+          v-for="(keyword, idx) in searchHistory"
+          :key="idx"
+          closable
+          @close="removeHistory(idx)"
+          @click="searchFromHistory(keyword)"
+        >
+          {{ keyword }}
+        </NTag>
+      </div>
+    </NCard>
+
+    <!-- 热门搜索 -->
+    <NCard v-if="!hasSearched" class="hot-card" :bordered="false">
+      <div class="section-header">
+        <span class="section-title">热门搜索</span>
+      </div>
+      <div class="tag-list">
+        <NTag
+          v-for="(item, idx) in hotSearch"
+          :key="idx"
+          :type="idx < 3 ? 'error' : 'default'"
+          round
+          @click="searchFromHot(item.keyword)"
+        >
+          <template #avatar>
+            <span class="rank-icon">{{ idx + 1 }}</span>
+          </template>
+          {{ item.keyword }}
+        </NTag>
+      </div>
+    </NCard>
+
+    <!-- 搜索结果 -->
+    <NCard v-if="hasSearched" class="results-card" :bordered="false">
+      <div class="results-header">
+        <span class="results-count">找到 {{ searchResults.length }} 个结果</span>
+      </div>
+      <NGrid :cols="4" :x-gap="16" :y-gap="16">
+        <NGi v-for="app in searchResults" :key="app.id">
+          <NCard class="app-card" hoverable @click="goToDetail(app.id)">
+            <div class="app-icon">
+              <NIcon size="40" :color="app.iconColor" aria-hidden="true">
+                <component :is="app.icon" />
+              </NIcon>
+            </div>
+            <div class="app-name">{{ app.name }}</div>
+            <div class="app-summary">{{ app.summary }}</div>
+            <div class="app-meta">
+              <NRate :value="app.rating" readonly size="small" />
+              <span>{{ app.installCount }}次安装</span>
+            </div>
+          </NCard>
+        </NGi>
+      </NGrid>
+      <NEmpty v-if="searchResults.length === 0" description="未找到相关应用" />
+    </NCard>
+  </div>
+</template>
 
 <style scoped>
 .search-container {
@@ -220,7 +268,9 @@ const goToDetail = (id: string) => {
 .app-card {
   border-radius: 12px;
   cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
 }
 
 .app-card:hover {

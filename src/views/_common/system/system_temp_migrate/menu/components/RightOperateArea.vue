@@ -1,10 +1,13 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed } from 'vue';
-import { NAvatar, NDropdown, NBadge } from 'naive-ui';
-
-import { useAuth } from '@/hooks/business/auth';
+import { NAvatar, NBadge, NDropdown } from 'naive-ui';
 import { useAuthStore } from '@/store/modules/auth';
 import { useAppStore } from '@/store/modules/app';
+import { useAuth } from '@/hooks/business/auth';
+
+const props = withDefaults(defineProps<Props>(), {
+  roleButton: ''
+});
 
 defineOptions({
   name: 'RightOperateArea'
@@ -14,18 +17,14 @@ interface Props {
   roleButton?: string;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  roleButton: ''
-});
-
 const { hasAuth } = useAuth();
 const authStore = useAuthStore();
 const appStore = useAppStore();
 
 const userInfo = computed(() => authStore.userInfo.user);
 
-const isShowNotice = computed(() => props.roleButton.indexOf('2') !== -1);
-const isShowMessage = computed(() => props.roleButton.indexOf('3') !== -1);
+const isShowNotice = computed(() => props.roleButton.includes('2'));
+const isShowMessage = computed(() => props.roleButton.includes('3'));
 
 function handleUserCommand(command: string) {
   switch (command) {
@@ -54,7 +53,7 @@ function getAvatarUrl(photo?: string): string {
     <NBadge v-if="isShowNotice" :value="0" :max="99" class="operate-item">
       <NButton quaternary circle @click="console.log('Notice clicked')">
         <template #icon>
-          <n-icon aria-hidden="true"><i class="i-material-symbols:notifications-outline" /></n-icon>
+          <NIcon aria-hidden="true"><i class="i-material-symbols:notifications-outline" /></NIcon>
         </template>
       </NButton>
     </NBadge>
@@ -63,7 +62,7 @@ function getAvatarUrl(photo?: string): string {
     <NBadge v-if="isShowMessage" :value="0" :max="99" class="operate-item">
       <NButton quaternary circle @click="console.log('Message clicked')">
         <template #icon>
-          <n-icon aria-hidden="true"><i class="i-material-symbols:chat-outline" /></n-icon>
+          <NIcon aria-hidden="true"><i class="i-material-symbols:chat-outline" /></NIcon>
         </template>
       </NButton>
     </NBadge>
@@ -79,12 +78,7 @@ function getAvatarUrl(photo?: string): string {
       @select="handleUserCommand"
     >
       <div class="user-info">
-        <NAvatar
-          :src="getAvatarUrl(userInfo.user?.avatar)"
-          :fallback-src="'/image/touxiang.svg'"
-          round
-          :size="36"
-        />
+        <NAvatar :src="getAvatarUrl(userInfo.user?.avatar)" fallback-src="/image/touxiang.svg" round :size="36" />
         <div v-if="!appStore.isMobile" class="user-detail">
           <span class="user-name">{{ userInfo.user?.username || 'Admin' }}</span>
           <span class="user-role">{{ userInfo.roles?.[0]?.roleName || '管理员' }}</span>

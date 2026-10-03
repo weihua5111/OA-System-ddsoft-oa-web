@@ -7,13 +7,13 @@
  */
 
 import {
+  type ConnectorRouteKind,
+  type NodeGeomOffset,
+  type Pt,
   computeConnectorWorldRoute,
   connectorLabelPoint,
   inferSide,
-  routePoints,
-  type ConnectorRouteKind,
-  type NodeGeomOffset,
-  type Pt
+  routePoints
 } from '../../core/connector/route';
 import { readConnectorLabel, readDash, readLineCap } from '../../core/specific/read';
 import type { ComponentSchema } from '../../types/schema';
@@ -108,11 +108,7 @@ export function hitConnectorStroke(
 }
 
 /** 草稿终点采样：随 zoom 折算到世界阈值。20260923-chenweihua */
-export function shouldSampleConnectorPoint(
-  prev: Pt | undefined,
-  next: Pt,
-  zoom: number
-): boolean {
+export function shouldSampleConnectorPoint(prev: Pt | undefined, next: Pt, zoom: number): boolean {
   if (!prev) return true;
   const thr = CONN_SAMPLE_SCREEN_PX / Math.max(zoom, 0.01);
   return Math.hypot(next.x - prev.x, next.y - prev.y) >= thr;

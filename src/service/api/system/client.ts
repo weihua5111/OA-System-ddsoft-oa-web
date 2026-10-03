@@ -1,6 +1,6 @@
-﻿import { request } from '@/service/request';
+import { request } from '@/service/request';
 
-/** 获取客户端列表*/
+/** 获取客户端列表 */
 export function fetchGetClientList(params?: Api.System.ClientSearchParams) {
   return request<Api.System.ClientList>({
     url: '/system/client/list',
@@ -9,7 +9,7 @@ export function fetchGetClientList(params?: Api.System.ClientSearchParams) {
   });
 }
 
-/** 新增客户端*/
+/** 新增客户端 */
 export function fetchCreateClient(data: Api.System.ClientOperateParams) {
   return request<boolean>({
     url: '/system/client',
@@ -18,7 +18,7 @@ export function fetchCreateClient(data: Api.System.ClientOperateParams) {
   });
 }
 
-/** 修改客户端*/
+/** 修改客户端 */
 export function fetchUpdateClient(data: Api.System.ClientOperateParams) {
   return request<boolean>({
     url: '/system/client',
@@ -27,7 +27,7 @@ export function fetchUpdateClient(data: Api.System.ClientOperateParams) {
   });
 }
 
-/** 批量删除客户端*/
+/** 批量删除客户端 */
 export function fetchBatchDeleteClient(ids: CommonType.IdType[]) {
   return request<boolean>({
     url: `/system/client/${ids.join(',')}`,
@@ -35,7 +35,7 @@ export function fetchBatchDeleteClient(ids: CommonType.IdType[]) {
   });
 }
 
-/** 修改客户端状态*/
+/** 修改客户端状态 */
 export function fetchUpdateClientStatus(data: Api.System.ClientOperateParams) {
   return request<boolean>({
     url: '/system/client/changeStatus',

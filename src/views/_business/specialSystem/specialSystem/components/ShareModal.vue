@@ -4,19 +4,10 @@
  * 支持多种分享方式：微信、工作圈、QQ、空间、短信、生成分享图、分享链接
  */
 import { defineOptions } from 'vue';
-import { ref, computed } from 'vue';
-import { NModal, NIcon, NButton, useMessage, useDialog, useNotification } from 'naive-ui';
-
+import { computed, ref } from 'vue';
+import { NButton, NIcon, NModal, useDialog, useMessage, useNotification } from 'naive-ui';
 import ShareChannel from './ShareChannel.vue';
 import ShareLink from './ShareLink.vue';
-
-defineOptions({ name: 'ShareModal' });
-
-interface Props {
-  show: boolean;
-  link: string;
-  title?: string;
-}
 
 const props = withDefaults(defineProps<Props>(), {
   title: ''
@@ -26,6 +17,14 @@ const emit = defineEmits<{
   'update:show': [value: boolean];
   share: [type: string];
 }>();
+
+defineOptions({ name: 'ShareModal' });
+
+interface Props {
+  show: boolean;
+  link: string;
+  title?: string;
+}
 
 const message = useMessage();
 const notification = useNotification();
@@ -116,13 +115,13 @@ function onChannelClick(id: string) {
     :style="{ width: '380px' }"
     :bordered="false"
     class="share-modal"
-    @update:show="(val) => emit('update:show', val)"
+    @update:show="val => emit('update:show', val)"
   >
     <div class="share-box">
       <ShareChannel
         v-for="option in shareOptions"
-        :key="option.id"
         :id="option.id"
+        :key="option.id"
         :name="option.name"
         :icon="option.icon"
         :color="option.color"

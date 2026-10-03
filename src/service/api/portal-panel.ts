@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 门户面板 API
  * @author chenweihua
  */
@@ -99,11 +99,14 @@ export function fetchPortalPanels() {
 /**
  * 获取面板项列表
  */
-export function fetchPortalPanelItems(panelKey: string, params?: {
-  categoryId?: string;
-  pageNum?: number;
-  pageSize?: number;
-}) {
+export function fetchPortalPanelItems(
+  panelKey: string,
+  params?: {
+    categoryId?: string;
+    pageNum?: number;
+    pageSize?: number;
+  }
+) {
   return request<{ data: PortalPanelItem[]; totalCount: number }>({
     url: `/portal/panel/${panelKey}/items`,
     method: 'get',

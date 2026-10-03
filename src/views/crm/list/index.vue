@@ -6,54 +6,48 @@
  */
 import { defineOptions } from 'vue';
 import { ref, onMounted, computed, h } from 'vue';
+import { NCard, NButton, NDataTable, NIcon, NSpace, NTag, NInput, NSelect, NDatePicker, NDrawer, NDrawerContent, NEmpty, NSpin, NForm, NFormItem, NGrid, NGridItem, NModal, NSwitch, NPopover, NAvatar, NScrollbar, NProgress, NAlert, NDivider, NUpload, useMessage, useDialog } from 'naive-ui';
+import type { DataTableColumns, PaginationProps, UploadFileInfo } from 'naive-ui';
+import { AddOutline, CloseOutline, CreateOutline } from '@vicons/ionicons5';
+import { useAuthStore } from '@/store/modules/auth';
+import { getLocale } from '@/utils/format';
+import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
+import {
+  deleteCustomer,
+  fetchCustomerDetail,
+  fetchCustomerList,
+  moveToPublicPool,
+  saveCustomer,
+  transferCustomerOwner
+} from '../api';
+import {
+  type CrmCustomer,
+  type CrmCustomerFull,
+  type CrmCustomerLevel,
+  CrmCustomerLevelColors,
+  CrmCustomerLevelLabels,
+  CrmCustomerLevelOptions,
+  type CrmCustomerQuery,
+  type CrmCustomerStatus,
+  CrmCustomerStatusColors,
+  CrmCustomerStatusLabels,
+  CrmCustomerStatusOptions,
+  CrmIndustryOptions,
+  CrmPublicPoolStatusColors,
+  CrmPublicPoolStatusLabels,
+  CrmPublicPoolStatusOptions,
+  CrmSalesOwnerOptions,
+  CrmScaleLabels,
+  CrmScaleOptions
+} from '../types';
+import { allCustomers } from '../mockData';
+import FollowupRecordForm, { type FollowupRecordFormData } from '../components/FollowupRecordForm.vue';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import { NCard, NButton, NDataTable, NIcon, NSpace, NTag, NInput, NSelect, NDatePicker, NDrawer, NDrawerContent, NEmpty, NSpin, NForm, NFormItem, NGrid, NGridItem, NModal, NSwitch, NPopover, NAvatar, NScrollbar, NProgress, NAlert, NDivider, NUpload, useMessage, useDialog } from 'naive-ui';
-import type { DataTableColumns, PaginationProps, UploadFileInfo } from 'naive-ui';
-
-
-import {
-  CreateOutline,
-  AddOutline,
-  CloseOutline
-} from '@vicons/ionicons5';
-import {
-  fetchCustomerList,
-  fetchCustomerDetail,
-  saveCustomer,
-  deleteCustomer,
-  moveToPublicPool,
-  transferCustomerOwner
-} from '../api';
-import {
-  CrmCustomerStatusLabels,
-  CrmCustomerStatusColors,
-  CrmCustomerLevelLabels,
-  CrmCustomerLevelColors,
-  CrmCustomerStatusOptions,
-  CrmCustomerLevelOptions,
-  CrmIndustryOptions,
-  CrmSalesOwnerOptions,
-  CrmPublicPoolStatusLabels,
-  CrmPublicPoolStatusColors,
-  CrmScaleLabels,
-  CrmPublicPoolStatusOptions,
-  CrmScaleOptions,
-  type CrmCustomer,
-  type CrmCustomerQuery,
-  type CrmCustomerFull,
-  type CrmCustomerStatus,
-  type CrmCustomerLevel
-} from '../types';
-import { allCustomers } from '../mockData';
-import FollowupRecordForm, { type FollowupRecordFormData } from '../components/FollowupRecordForm.vue';
 import FollowupDetailDrawer from '../components/FollowupDetailDrawer.vue';
-import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
-import { useAuthStore } from '@/store/modules/auth';
-import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CrmCustomerList' });
 
@@ -106,7 +100,7 @@ const drawerWidth = computed(() => {
 });
 
 // 计算属性 - 替换模板中的toFixed方法调用
-const formatAmountWan = (amount: number) => (amount / 10000).toFixed(1) + '万';
+const formatAmountWan = (amount: number) => `${(amount / 10000).toFixed(1)}万`;
 
 // ==================== 详情抽屉各Tab状态 ====================
 
@@ -119,10 +113,18 @@ const followupList = ref<any[]>([]);
 const followupLoading = ref(false);
 const followupMethods = ['phone', 'visit', 'email', 'wechat', 'meeting'];
 const followupMethodLabels: Record<string, string> = {
-  phone: '电话', visit: '拜访', email: '邮件', wechat: '微信', meeting: '视频会议'
+  phone: '电话',
+  visit: '拜访',
+  email: '邮件',
+  wechat: '微信',
+  meeting: '视频会议'
 };
 const followupMethodColors: Record<string, string> = {
-  phone: '#3b82f6', visit: '#22c55e', email: '#8b5cf6', wechat: '#10b981', meeting: '#f59e0b'
+  phone: '#3b82f6',
+  visit: '#22c55e',
+  email: '#8b5cf6',
+  wechat: '#10b981',
+  meeting: '#f59e0b'
 };
 const communicationResultLabels: Record<string, string> = {
   initial_intent: '初步意向',
@@ -467,7 +469,13 @@ function handleFollowupSubmit(formData: FollowupRecordFormData) {
     customerId: currentCustomer.value?.id || '',
     customerName: currentCustomer.value?.name || '',
     followTime: formData.followTime
-      ? new Date(formData.followTime).toLocaleString(getLocale(), { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+      ? new Date(formData.followTime).toLocaleString(getLocale(), {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit'
+        })
       : '',
     method: formData.followMethod,
     content: formData.followContent,
@@ -542,7 +550,7 @@ function handleViewFollowupDetail(record: any) {
     customerLevel: currentCustomer.value?.customerLevel || '',
     scale: currentCustomer.value?.scale || undefined,
     website: currentCustomer.value?.website || '',
-    customerTags: currentCustomer.value?.tags || [],
+    customerTags: currentCustomer.value?.tags || []
   };
   followupDetailVisible.value = true;
 }
@@ -550,14 +558,14 @@ function handleViewFollowupDetail(record: any) {
 // 沟通结果值映射
 function mapCommunicationResult(result: string | undefined): string {
   const map: Record<string, string> = {
-    'clear_intent': 'clear_demand',
-    'confirmed': 'clear_demand',
-    'negotiation': 'need_contact',
-    'initial_intent': 'initial_intent',
-    'rejected': 'rejected',
-    'not_consider': 'not_consider',
-    'deal_closed': 'deal_closed',
-    'need_contact': 'need_contact',
+    clear_intent: 'clear_demand',
+    confirmed: 'clear_demand',
+    negotiation: 'need_contact',
+    initial_intent: 'initial_intent',
+    rejected: 'rejected',
+    not_consider: 'not_consider',
+    deal_closed: 'deal_closed',
+    need_contact: 'need_contact'
   };
   return map[result || ''] || 'initial_intent';
 }
@@ -579,7 +587,13 @@ function handleSaveFollowup() {
   const newFollowup = {
     id: `f_${Date.now()}`,
     followTime: followupFormData.value.followTime
-      ? new Date(followupFormData.value.followTime).toLocaleString(getLocale(), { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+      ? new Date(followupFormData.value.followTime).toLocaleString(getLocale(), {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit'
+        })
       : '',
     method: followupFormData.value.followMethod,
     content: followupFormData.value.followContent,
@@ -613,7 +627,9 @@ function handleSaveOpportunity() {
     name: opportunityFormData.value.name,
     amount: opportunityFormData.value.amount,
     probability: opportunityFormData.value.probability,
-    closeDate: opportunityFormData.value.closeDate ? new Date(opportunityFormData.value.closeDate).toISOString().split('T')[0] : '',
+    closeDate: opportunityFormData.value.closeDate
+      ? new Date(opportunityFormData.value.closeDate).toISOString().split('T')[0]
+      : '',
     stage: opportunityFormData.value.stage
   };
   opportunityList.value.unshift(newOpp);
@@ -643,7 +659,9 @@ function handleSaveContract() {
     no: contractFormData.value.no,
     name: contractFormData.value.name,
     amount: contractFormData.value.amount,
-    signedDate: contractFormData.value.signedDate ? new Date(contractFormData.value.signedDate).toISOString().split('T')[0] : '',
+    signedDate: contractFormData.value.signedDate
+      ? new Date(contractFormData.value.signedDate).toISOString().split('T')[0]
+      : '',
     status: 'effective'
   };
   contractList.value.unshift(newContract);
@@ -666,7 +684,9 @@ function handleSaveOrder() {
     id: `o_${Date.now()}`,
     no: orderFormData.value.no,
     amount: orderFormData.value.amount,
-    date: orderFormData.value.deliveryDate ? new Date(orderFormData.value.deliveryDate).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+    date: orderFormData.value.deliveryDate
+      ? new Date(orderFormData.value.deliveryDate).toISOString().split('T')[0]
+      : new Date().toISOString().split('T')[0],
     status: 'pending',
     itemCount: 1
   };
@@ -993,8 +1013,22 @@ async function loadContractList() {
   try {
     // 模拟合同数据
     contractList.value = [
-      { id: 'c1', no: 'HT-202604001', name: '企业管理系统采购合同', amount: 280000, signedDate: '2026-04-10', status: 'effective' },
-      { id: 'c2', no: 'HT-202512008', name: '技术服务合同', amount: 120000, signedDate: '2025-12-08', status: 'expired' }
+      {
+        id: 'c1',
+        no: 'HT-202604001',
+        name: '企业管理系统采购合同',
+        amount: 280000,
+        signedDate: '2026-04-10',
+        status: 'effective'
+      },
+      {
+        id: 'c2',
+        no: 'HT-202512008',
+        name: '技术服务合同',
+        amount: 120000,
+        signedDate: '2025-12-08',
+        status: 'expired'
+      }
     ];
   } finally {
     contractLoading.value = false;
@@ -1021,8 +1055,22 @@ async function loadProjectList() {
   try {
     // 模拟项目数据
     projectList.value = [
-      { id: 'p1', name: '企业管理系统V3.0升级', progress: 68, startDate: '2026-04-01', endDate: '2026-05-15', status: '进行中' },
-      { id: 'p2', name: '数据分析平台搭建', progress: 100, startDate: '2026-01-01', endDate: '2026-03-31', status: '已完成' }
+      {
+        id: 'p1',
+        name: '企业管理系统V3.0升级',
+        progress: 68,
+        startDate: '2026-04-01',
+        endDate: '2026-05-15',
+        status: '进行中'
+      },
+      {
+        id: 'p2',
+        name: '数据分析平台搭建',
+        progress: 100,
+        startDate: '2026-01-01',
+        endDate: '2026-03-31',
+        status: '已完成'
+      }
     ];
   } finally {
     projectLoading.value = false;
@@ -1036,7 +1084,14 @@ async function loadTaskList() {
     // 模拟任务数据
     taskList.value = [
       { id: 't1', title: '需求调研报告', assignee: '张三', deadline: '2026-04-25', priority: 'high', status: '进行中' },
-      { id: 't2', title: '技术方案设计', assignee: '李四', deadline: '2026-04-28', priority: 'medium', status: '待开始' }
+      {
+        id: 't2',
+        title: '技术方案设计',
+        assignee: '李四',
+        deadline: '2026-04-28',
+        priority: 'medium',
+        status: '待开始'
+      }
     ];
   } finally {
     taskLoading.value = false;
@@ -1049,8 +1104,24 @@ async function loadServiceList() {
   try {
     // 模拟服务数据
     serviceList.value = [
-      { id: 's1', no: 'FW-202604015', type: 'technical', title: '系统部署支持', createTime: '2026-04-15', status: '处理中', level: 'gold' },
-      { id: 's2', no: 'FW-202603022', type: 'consultation', title: '产品使用咨询', createTime: '2026-03-22', status: '已解决', level: 'silver' }
+      {
+        id: 's1',
+        no: 'FW-202604015',
+        type: 'technical',
+        title: '系统部署支持',
+        createTime: '2026-04-15',
+        status: '处理中',
+        level: 'gold'
+      },
+      {
+        id: 's2',
+        no: 'FW-202603022',
+        type: 'consultation',
+        title: '产品使用咨询',
+        createTime: '2026-03-22',
+        status: '已解决',
+        level: 'silver'
+      }
     ];
   } finally {
     serviceLoading.value = false;
@@ -1063,8 +1134,26 @@ async function loadLeadList() {
   try {
     // 模拟线索数据
     leadList.value = [
-      { id: 'l1', name: 'XX集团采购需求', contactName: '张经理', contactPhone: '13800138001', intentionLevel: 'A', amount: 500000, status: '跟进中', createTime: '2026-04-10' },
-      { id: 'l2', name: 'YY公司信息化咨询', contactName: '李总', contactPhone: '13900139002', intentionLevel: 'B', amount: 300000, status: '已转化', createTime: '2026-04-05' }
+      {
+        id: 'l1',
+        name: 'XX集团采购需求',
+        contactName: '张经理',
+        contactPhone: '13800138001',
+        intentionLevel: 'A',
+        amount: 500000,
+        status: '跟进中',
+        createTime: '2026-04-10'
+      },
+      {
+        id: 'l2',
+        name: 'YY公司信息化咨询',
+        contactName: '李总',
+        contactPhone: '13900139002',
+        intentionLevel: 'B',
+        amount: 300000,
+        status: '已转化',
+        createTime: '2026-04-05'
+      }
     ];
   } finally {
     leadLoading.value = false;
@@ -1079,7 +1168,15 @@ async function loadProductList() {
     productList.value = [
       { id: 'p1', name: '企业级服务器', category: '服务器', unit: '台', price: 45000, quantity: 2, totalAmount: 90000 },
       { id: 'p2', name: '网络交换机', category: '网络设备', unit: '台', price: 12000, quantity: 3, totalAmount: 36000 },
-      { id: 'p3', name: 'UPS不间断电源', category: '电源设备', unit: '台', price: 16000, quantity: 2, totalAmount: 32000 }
+      {
+        id: 'p3',
+        name: 'UPS不间断电源',
+        category: '电源设备',
+        unit: '台',
+        price: 16000,
+        quantity: 2,
+        totalAmount: 32000
+      }
     ];
   } finally {
     productLoading.value = false;
@@ -1092,9 +1189,36 @@ async function loadWorkorderList() {
   try {
     // 模拟工单数据
     workorderList.value = [
-      { id: 'w1', no: 'WO-202604020', title: '系统登录异常', type: 'problem', priority: 'high', createTime: '2026-04-20', status: '处理中', handler: '技术支持部' },
-      { id: 'w2', no: 'WO-202604015', title: '功能优化建议', type: 'suggestion', priority: 'low', createTime: '2026-04-15', status: '已处理', handler: '产品部' },
-      { id: 'w3', no: 'WO-202604010', title: '系统性能问题', type: 'problem', priority: 'medium', createTime: '2026-04-10', status: '已关闭', handler: '运维部' }
+      {
+        id: 'w1',
+        no: 'WO-202604020',
+        title: '系统登录异常',
+        type: 'problem',
+        priority: 'high',
+        createTime: '2026-04-20',
+        status: '处理中',
+        handler: '技术支持部'
+      },
+      {
+        id: 'w2',
+        no: 'WO-202604015',
+        title: '功能优化建议',
+        type: 'suggestion',
+        priority: 'low',
+        createTime: '2026-04-15',
+        status: '已处理',
+        handler: '产品部'
+      },
+      {
+        id: 'w3',
+        no: 'WO-202604010',
+        title: '系统性能问题',
+        type: 'problem',
+        priority: 'medium',
+        createTime: '2026-04-10',
+        status: '已关闭',
+        handler: '运维部'
+      }
     ];
   } finally {
     workorderLoading.value = false;
@@ -1107,9 +1231,33 @@ async function loadMarketingList() {
   try {
     // 模拟营销数据
     marketingList.value = [
-      { id: 'm1', name: '新产品发布会邀请', type: 'sms', sendTime: '2026-04-18 10:00', targetCount: 1, status: '已发送', openRate: '85%' },
-      { id: 'm2', name: '端午优惠活动', type: 'email', sendTime: '2026-04-15 09:00', targetCount: 1, status: '已发送', openRate: '62%' },
-      { id: 'm3', name: '新品上市通知', type: 'wechat', sendTime: '2026-04-20 14:00', targetCount: 1, status: '待发送', openRate: '-' }
+      {
+        id: 'm1',
+        name: '新产品发布会邀请',
+        type: 'sms',
+        sendTime: '2026-04-18 10:00',
+        targetCount: 1,
+        status: '已发送',
+        openRate: '85%'
+      },
+      {
+        id: 'm2',
+        name: '端午优惠活动',
+        type: 'email',
+        sendTime: '2026-04-15 09:00',
+        targetCount: 1,
+        status: '已发送',
+        openRate: '62%'
+      },
+      {
+        id: 'm3',
+        name: '新品上市通知',
+        type: 'wechat',
+        sendTime: '2026-04-20 14:00',
+        targetCount: 1,
+        status: '待发送',
+        openRate: '-'
+      }
     ];
   } finally {
     marketingLoading.value = false;
@@ -1122,9 +1270,39 @@ async function loadPurchaseList() {
   try {
     // 模拟采购数据
     purchaseList.value = [
-      { id: 'pu1', no: 'PO-202604010', name: '办公设备采购', supplier: 'XX办公用品商城', amount: 25000, quantity: 10, unitPrice: 2500, purchaseDate: '2026-04-10', status: '已完成' },
-      { id: 'pu2', no: 'PO-202604015', name: 'IT设备采购', supplier: 'YY科技有限公司', amount: 120000, quantity: 5, unitPrice: 24000, purchaseDate: '2026-04-15', status: '待收货' },
-      { id: 'pu3', no: 'PO-202604018', name: '软件许可证采购', supplier: 'ZZ软件公司', amount: 36000, quantity: 12, unitPrice: 3000, purchaseDate: '2026-04-18', status: '处理中' }
+      {
+        id: 'pu1',
+        no: 'PO-202604010',
+        name: '办公设备采购',
+        supplier: 'XX办公用品商城',
+        amount: 25000,
+        quantity: 10,
+        unitPrice: 2500,
+        purchaseDate: '2026-04-10',
+        status: '已完成'
+      },
+      {
+        id: 'pu2',
+        no: 'PO-202604015',
+        name: 'IT设备采购',
+        supplier: 'YY科技有限公司',
+        amount: 120000,
+        quantity: 5,
+        unitPrice: 24000,
+        purchaseDate: '2026-04-15',
+        status: '待收货'
+      },
+      {
+        id: 'pu3',
+        no: 'PO-202604018',
+        name: '软件许可证采购',
+        supplier: 'ZZ软件公司',
+        amount: 36000,
+        quantity: 12,
+        unitPrice: 3000,
+        purchaseDate: '2026-04-18',
+        status: '处理中'
+      }
     ];
   } finally {
     purchaseLoading.value = false;
@@ -1192,24 +1370,36 @@ const columns: DataTableColumns<CrmCustomer> = [
     fixed: 'left',
     ellipsis: { tooltip: true },
     render(row) {
-      return h('div', {
-        style: { display: 'flex', alignItems: 'center', gap: '8px', overflow: 'hidden' }
-      }, [
-        h(NAvatar, {
-          size: 'small',
-          round: true,
-          style: { backgroundColor: '#667eea', flexShrink: 0 }
-        }, { default: () => row.customerName.charAt(0) }),
-        h('span', {
-          class: 'font-medium text-blue-600 cursor-pointer hover:underline',
-          style: {
-            flex: 1,
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap'
-          }
-        }, row.customerName)
-      ]);
+      return h(
+        'div',
+        {
+          style: { display: 'flex', alignItems: 'center', gap: '8px', overflow: 'hidden' }
+        },
+        [
+          h(
+            NAvatar,
+            {
+              size: 'small',
+              round: true,
+              style: { backgroundColor: '#667eea', flexShrink: 0 }
+            },
+            { default: () => row.customerName.charAt(0) }
+          ),
+          h(
+            'span',
+            {
+              class: 'font-medium text-blue-600 cursor-pointer hover:underline',
+              style: {
+                flex: 1,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap'
+              }
+            },
+            row.customerName
+          )
+        ]
+      );
     }
   },
   {
@@ -1218,11 +1408,18 @@ const columns: DataTableColumns<CrmCustomer> = [
     width: 100,
     render(row) {
       const color = CrmCustomerLevelColors[row.customerLevel];
-      return h(NTag, {
-        size: 'small',
-        bordered: false,
-        style: { backgroundColor: (color || '#94a3b8') + '15', color: color || '#94a3b8', fontWeight: '600' }
-      }, { default: () => CrmCustomerLevelLabels[row.customerLevel as keyof typeof CrmCustomerLevelLabels] || row.customerLevel + '级' });
+      return h(
+        NTag,
+        {
+          size: 'small',
+          bordered: false,
+          style: { backgroundColor: `${color || '#94a3b8'}15`, color: color || '#94a3b8', fontWeight: '600' }
+        },
+        {
+          default: () =>
+            CrmCustomerLevelLabels[row.customerLevel as keyof typeof CrmCustomerLevelLabels] || `${row.customerLevel}级`
+        }
+      );
     }
   },
   {
@@ -1230,7 +1427,13 @@ const columns: DataTableColumns<CrmCustomer> = [
     key: 'customerStatus',
     width: 100,
     render(row) {
-      return h('span', { style: { color: CrmCustomerStatusColors[row.customerStatus as keyof typeof CrmCustomerStatusColors] || '#666' } },
+      return h(
+        'span',
+        {
+          style: {
+            color: CrmCustomerStatusColors[row.customerStatus as keyof typeof CrmCustomerStatusColors] || '#666'
+          }
+        },
         CrmCustomerStatusLabels[row.customerStatus as keyof typeof CrmCustomerStatusLabels] || row.customerStatus
       );
     }
@@ -1242,11 +1445,15 @@ const columns: DataTableColumns<CrmCustomer> = [
     render(row) {
       if (!row.publicPoolStatus) return h('span', { class: 'text-gray-400' }, '-');
       const color = CrmPublicPoolStatusColors[row.publicPoolStatus as keyof typeof CrmPublicPoolStatusColors];
-      return h(NTag, {
-        size: 'small',
-        bordered: false,
-        type: color === '#ef4444' ? 'error' : color === '#22c55e' ? 'success' : 'default'
-      }, { default: () => CrmPublicPoolStatusLabels[row.publicPoolStatus as keyof typeof CrmPublicPoolStatusLabels] });
+      return h(
+        NTag,
+        {
+          size: 'small',
+          bordered: false,
+          type: color === '#ef4444' ? 'error' : color === '#22c55e' ? 'success' : 'default'
+        },
+        { default: () => CrmPublicPoolStatusLabels[row.publicPoolStatus as keyof typeof CrmPublicPoolStatusLabels] }
+      );
     }
   },
   {
@@ -1269,7 +1476,9 @@ const columns: DataTableColumns<CrmCustomer> = [
     key: 'lastFollowTime',
     width: 100,
     render(row) {
-      return h('span', { class: 'text-gray-500 text-xs' },
+      return h(
+        'span',
+        { class: 'text-gray-500 text-xs' },
         row.lastFollowTime ? row.lastFollowTime.substring(0, 10) : '-'
       );
     }
@@ -1309,41 +1518,73 @@ const columns: DataTableColumns<CrmCustomer> = [
     fixed: 'right',
     render(row) {
       return h(NSpace, { size: 'small' }, () => [
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          ghost: true,
-          onClick: () => openDetail(row.id)
-        }, { default: () => '查看' }),
-        h(NButton, {
-          size: 'small',
-          type: 'warning',
-      ghost: true,
-      onClick: () => handleEdit(row)
-    }, { default: () => '编辑' }),
-        h(NPopover, { trigger: 'hover', placement: 'left', raw: true, showArrow: false, 
-          styles: { body: 'padding: 0' }
-        }, {
-          trigger: () => h(NButton, { size: 'small', type: 'warning', ghost: true }, {
-            default: () => '更多'
-          }),
-          default: () => h('div', { 
-            class: 'bg-white text-sm' 
-          }, [
-            h('div', {
-              class: 'px-3 py-2 text-gray-700 hover:bg-gray-100 cursor-pointer -mx-1',
-              onClick: () => handleTransfer(row)
-            }, '转移负责人'),
-            h('div', {
-              class: 'px-3 py-2 text-gray-700 hover:bg-gray-100 cursor-pointer -mx-1',
-              onClick: () => handleToPublicPool(row)
-            }, '放入公海'),
-            h('div', {
-              class: 'px-3 py-2 text-red-500 hover:bg-red-50 cursor-pointer -mx-1',
-              onClick: () => handleDelete(row)
-            }, '删除客户')
-          ])
-        })
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            ghost: true,
+            onClick: () => openDetail(row.id)
+          },
+          { default: () => '查看' }
+        ),
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'warning',
+            ghost: true,
+            onClick: () => handleEdit(row)
+          },
+          { default: () => '编辑' }
+        ),
+        h(
+          NPopover,
+          { trigger: 'hover', placement: 'left', raw: true, showArrow: false, styles: { body: 'padding: 0' } },
+          {
+            trigger: () =>
+              h(
+                NButton,
+                { size: 'small', type: 'warning', ghost: true },
+                {
+                  default: () => '更多'
+                }
+              ),
+            default: () =>
+              h(
+                'div',
+                {
+                  class: 'bg-white text-sm'
+                },
+                [
+                  h(
+                    'div',
+                    {
+                      class: 'px-3 py-2 text-gray-700 hover:bg-gray-100 cursor-pointer -mx-1',
+                      onClick: () => handleTransfer(row)
+                    },
+                    '转移负责人'
+                  ),
+                  h(
+                    'div',
+                    {
+                      class: 'px-3 py-2 text-gray-700 hover:bg-gray-100 cursor-pointer -mx-1',
+                      onClick: () => handleToPublicPool(row)
+                    },
+                    '放入公海'
+                  ),
+                  h(
+                    'div',
+                    {
+                      class: 'px-3 py-2 text-red-500 hover:bg-red-50 cursor-pointer -mx-1',
+                      onClick: () => handleDelete(row)
+                    },
+                    '删除客户'
+                  )
+                ]
+              )
+          }
+        )
       ]);
     }
   }
@@ -1353,7 +1594,7 @@ const columns: DataTableColumns<CrmCustomer> = [
 
 function formatCurrency(value: number): string {
   if (value >= 10000) {
-    return (value / 10000).toFixed(2) + '万';
+    return `${(value / 10000).toFixed(2)}万`;
   }
   return value.toLocaleString(getLocale());
 }
@@ -1367,12 +1608,12 @@ async function loadData() {
       pageNo: pagination.value.page as number,
       pageSize: pagination.value.pageSize as number,
       keyword: searchKeyword.value || undefined,
-      customerStatus: filterStatus.value as CrmCustomerStatus || undefined,
-      customerLevel: filterLevel.value as CrmCustomerLevel || undefined,
+      customerStatus: (filterStatus.value as CrmCustomerStatus) || undefined,
+      customerLevel: (filterLevel.value as CrmCustomerLevel) || undefined,
       industry: filterIndustry.value || undefined,
       ownerId: filterOwner.value || undefined,
-      publicPoolStatus: filterPublicPoolStatus.value as any || undefined,
-      scale: filterScale.value as any || undefined
+      publicPoolStatus: (filterPublicPoolStatus.value as any) || undefined,
+      scale: (filterScale.value as any) || undefined
     };
     const res = await fetchCustomerList(params);
     dataList.value = res.data.rows || [];
@@ -1536,18 +1777,21 @@ onMounted(() => {
     <div class="!p-0">
       <!-- 页面标题 -->
       <div class="mb-4">
-        <h1 class="text-xl font-bold text-gray-800">客户管理 <span class="text-sm font-normal text-gray-500 ml-2">管理所有客户信息，维护客户关系</span></h1>
+        <h1 class="text-xl text-gray-800 font-bold">
+          客户管理
+          <span class="ml-2 text-sm text-gray-500 font-normal">管理所有客户信息，维护客户关系</span>
+        </h1>
       </div>
 
       <!-- 主内容卡片 -->
       <NCard>
         <!-- 搜索筛选区域 -->
-        <div class="flex flex-wrap items-center gap-3 mb-4">
+        <div class="mb-4 flex flex-wrap items-center gap-3">
           <NInput
             v-model:value="searchKeyword"
             placeholder="搜索客户名称、联系人..."
             clearable
-            style="width: 220px;"
+            style="width: 220px"
             @keyup.enter="handleSearch"
           />
           <NSelect
@@ -1555,14 +1799,14 @@ onMounted(() => {
             :options="CrmCustomerStatusOptions"
             placeholder="客户状态"
             clearable
-            style="width: 130px;"
+            style="width: 130px"
           />
           <NSelect
             v-model:value="filterLevel"
             :options="CrmCustomerLevelOptions"
             placeholder="客户等级"
             clearable
-            style="width: 150px;"
+            style="width: 150px"
           />
           <NSelect
             v-model:value="filterIndustry"
@@ -1570,28 +1814,28 @@ onMounted(() => {
             placeholder="所属行业"
             filterable
             clearable
-            style="width: 130px;"
+            style="width: 130px"
           />
           <NSelect
             v-model:value="filterPublicPoolStatus"
             :options="CrmPublicPoolStatusOptions"
             placeholder="公海状态"
             clearable
-            style="width: 130px;"
+            style="width: 130px"
           />
           <NSelect
             v-model:value="filterScale"
             :options="CrmScaleOptions"
             placeholder="企业规模"
             clearable
-            style="width: 130px;"
+            style="width: 130px"
           />
           <NSelect
             v-model:value="filterOwner"
             :options="CrmSalesOwnerOptions"
             placeholder="负责人"
             clearable
-            style="width: 120px;"
+            style="width: 120px"
           />
           <NButton type="primary" @click="handleSearch">搜索</NButton>
           <NButton @click="handleReset">重置</NButton>
@@ -1610,8 +1854,18 @@ onMounted(() => {
           striped
           scroll-x="1600"
           @update:checked-row-keys="(keys: any) => {}"
-          @update:page="(page: number) => { pagination.page = page; loadData(); }"
-          @update:page-size="(size: number) => { pagination.pageSize = size; loadData(); }"
+          @update:page="
+            (page: number) => {
+              pagination.page = page;
+              loadData();
+            }
+          "
+          @update:page-size="
+            (size: number) => {
+              pagination.pageSize = size;
+              loadData();
+            }
+          "
         />
 
         <!-- 空状态 -->
@@ -1623,14 +1877,18 @@ onMounted(() => {
     <NDrawer v-model:show="detailVisible" :width="drawerWidth" placement="right" :closable="false">
       <NDrawerContent>
         <template #header>
-          <div class="flex items-center justify-between w-full pr-8">
+          <div class="w-full flex items-center justify-between pr-8">
             <span>客户详情</span>
             <div class="flex items-center gap-2">
               <NButton quaternary circle @click="handleEdit">
-                <template #icon><NIcon aria-hidden="true"><CreateOutline /></NIcon></template>
+                <template #icon>
+                  <NIcon aria-hidden="true"><CreateOutline /></NIcon>
+                </template>
               </NButton>
-              <NButton quaternary circle style="background-color: rgba(0,0,0,0.05);" @click="closeDetail">
-                <template #icon><NIcon aria-hidden="true"><CloseOutline /></NIcon></template>
+              <NButton quaternary circle style="background-color: rgba(0, 0, 0, 0.05)" @click="closeDetail">
+                <template #icon>
+                  <NIcon aria-hidden="true"><CloseOutline /></NIcon>
+                </template>
               </NButton>
             </div>
           </div>
@@ -1639,113 +1897,241 @@ onMounted(() => {
 
         <div v-else-if="currentCustomer" class="bg-gray-50">
           <!-- 头部信息 + 跟进次数 -->
-          <div class="p-4 border-b border-gray-200 flex justify-between items-start">
+          <div class="flex items-start justify-between border-b border-gray-200 p-4">
             <div>
-              <div class="flex items-center gap-2 mb-2">
+              <div class="mb-2 flex items-center gap-2">
                 <NTag type="info" size="small">{{ CrmCustomerStatusLabels[currentCustomer.customerStatus] }}</NTag>
                 <NTag type="warning" size="small">{{ currentCustomer.customerLevel }}级</NTag>
               </div>
-              <h2 class="text-xl font-bold text-gray-800">{{ currentCustomer.customerName }}</h2>
-              <p class="text-sm text-gray-500 mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+              <h2 class="text-xl text-gray-800 font-bold">{{ currentCustomer.customerName }}</h2>
+              <p class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-500">
                 <span>客户编号：{{ currentCustomer.id }}</span>
                 <span>所属行业：{{ currentCustomer.industry }}</span>
                 <span>所在城市：{{ currentCustomer.city }}</span>
-                <span>客户来源：<NTag size="small" type="default">{{ currentCustomer.source }}</NTag></span>
-                <span v-if="currentCustomer.publicPoolStatus">公海状态：<NTag size="small" type="warning">{{ CrmPublicPoolStatusLabels[currentCustomer.publicPoolStatus as keyof typeof CrmPublicPoolStatusLabels] || currentCustomer.publicPoolStatus }}</NTag></span>
-                <span v-if="currentCustomer.scale">企业规模：<NTag size="small" type="info">{{ CrmScaleLabels[currentCustomer.scale as keyof typeof CrmScaleLabels] || currentCustomer.scale }}</NTag></span>
+                <span>
+                  客户来源：
+                  <NTag size="small" type="default">{{ currentCustomer.source }}</NTag>
+                </span>
+                <span v-if="currentCustomer.publicPoolStatus">
+                  公海状态：
+                  <NTag size="small" type="warning">
+                    {{
+                      CrmPublicPoolStatusLabels[
+                        currentCustomer.publicPoolStatus as keyof typeof CrmPublicPoolStatusLabels
+                      ] || currentCustomer.publicPoolStatus
+                    }}
+                  </NTag>
+                </span>
+                <span v-if="currentCustomer.scale">
+                  企业规模：
+                  <NTag size="small" type="info">
+                    {{ CrmScaleLabels[currentCustomer.scale as keyof typeof CrmScaleLabels] || currentCustomer.scale }}
+                  </NTag>
+                </span>
                 <template v-if="currentCustomer.tags?.length">
-                  <span>客户标签：</span><NTag v-for="(tag, idx) in currentCustomer.tags" :key="idx" size="small" type="success">{{ tag }}</NTag>
+                  <span>客户标签：</span>
+                  <NTag v-for="(tag, idx) in currentCustomer.tags" :key="idx" size="small" type="success">
+                    {{ tag }}
+                  </NTag>
                 </template>
-                <span v-if="currentCustomer.website">官网：<a :href="currentCustomer.website" target="_blank" class="text-blue-500 hover:text-blue-600 underline">{{ currentCustomer.website }}</a></span>
+                <span v-if="currentCustomer.website">
+                  官网：
+                  <a
+                    :href="currentCustomer.website"
+                    target="_blank"
+                    class="text-blue-500 underline hover:text-blue-600"
+                  >
+                    {{ currentCustomer.website }}
+                  </a>
+                </span>
               </p>
             </div>
             <!-- 跟进次数卡片 -->
-            <div class="bg-purple-50 rounded-xl p-3 text-center min-w-[120px]">
+            <div class="min-w-[120px] rounded-xl bg-purple-50 p-3 text-center">
               <p class="text-xs text-purple-600">跟进次数</p>
-              <p class="text-lg font-bold mt-1 text-purple-700">{{ currentCustomer.followCount }}次</p>
+              <p class="mt-1 text-lg text-purple-700 font-bold">{{ currentCustomer.followCount }}次</p>
             </div>
           </div>
 
           <!-- 基本信息（固定显示，不在Tab中） -->
-          <div class="p-4 border-b border-gray-200">
-            <h3 class="text-sm font-semibold text-gray-700 mb-3">基本信息</h3>
+          <div class="border-b border-gray-200 p-4">
+            <h3 class="mb-3 text-sm text-gray-700 font-semibold">基本信息</h3>
             <!-- 一行三列：企业信息 -->
             <div class="grid grid-cols-3 gap-3">
-              <div class="bg-white p-3 rounded-lg">
+              <div class="rounded-lg bg-white p-3">
                 <p class="text-xs text-gray-500">统一社会信用代码</p>
-                <p class="font-medium mt-1">{{ currentCustomer.creditCode || '-' }}</p>
+                <p class="mt-1 font-medium">{{ currentCustomer.creditCode || '-' }}</p>
               </div>
-              <div class="bg-white p-3 rounded-lg">
+              <div class="rounded-lg bg-white p-3">
                 <p class="text-xs text-gray-500">法人</p>
-                <p class="font-medium mt-1">{{ currentCustomer.legalPerson || '-' }}</p>
+                <p class="mt-1 font-medium">{{ currentCustomer.legalPerson || '-' }}</p>
               </div>
-              <div class="bg-white p-3 rounded-lg">
+              <div class="rounded-lg bg-white p-3">
                 <p class="text-xs text-gray-500">合作意向产品/服务</p>
-                <div class="flex flex-wrap gap-1 mt-1" v-if="currentCustomer.products?.length">
-                  <NTag v-for="(product, idx) in currentCustomer.products" :key="idx" size="small" type="info">{{ product }}</NTag>
+                <div v-if="currentCustomer.products?.length" class="mt-1 flex flex-wrap gap-1">
+                  <NTag v-for="(product, idx) in currentCustomer.products" :key="idx" size="small" type="info">
+                    {{ product }}
+                  </NTag>
                 </div>
                 <p v-else class="text-sm text-gray-400">-</p>
               </div>
             </div>
             <!-- 最下方一行二列：详细地址和注册地址 -->
-            <div class="grid grid-cols-2 gap-3 mt-3">
-              <div class="bg-white p-3 rounded-lg">
+            <div class="grid grid-cols-2 mt-3 gap-3">
+              <div class="rounded-lg bg-white p-3">
                 <p class="text-xs text-gray-500">详细地址</p>
-                <p class="font-medium mt-1">{{ currentCustomer.address || '-' }}</p>
+                <p class="mt-1 font-medium">{{ currentCustomer.address || '-' }}</p>
               </div>
-              <div class="bg-white p-3 rounded-lg">
+              <div class="rounded-lg bg-white p-3">
                 <p class="text-xs text-gray-500">注册地址</p>
-                <p class="font-medium mt-1">{{ currentCustomer.registeredAddress || '-' }}</p>
+                <p class="mt-1 font-medium">{{ currentCustomer.registeredAddress || '-' }}</p>
               </div>
             </div>
             <!-- 销售信息（可展开收起） -->
             <template v-if="salesInfoExpanded">
-              <div class="grid grid-cols-2 gap-3 mt-3">
-                <div class="bg-white p-3 rounded-lg">
+              <div class="grid grid-cols-2 mt-3 gap-3">
+                <div class="rounded-lg bg-white p-3">
                   <p class="text-xs text-gray-500">负责人</p>
-                  <p class="font-medium mt-1">{{ currentCustomer.ownerName }}</p>
+                  <p class="mt-1 font-medium">{{ currentCustomer.ownerName }}</p>
                 </div>
-                <div class="bg-white p-3 rounded-lg">
+                <div class="rounded-lg bg-white p-3">
                   <p class="text-xs text-gray-500">所属团队</p>
-                  <p class="font-medium mt-1">{{ currentCustomer.teamName }}</p>
+                  <p class="mt-1 font-medium">{{ currentCustomer.teamName }}</p>
                 </div>
-                <div class="bg-white p-3 rounded-lg">
+                <div class="rounded-lg bg-white p-3">
                   <p class="text-xs text-gray-500">联系人</p>
-                  <p class="font-medium mt-1">{{ currentCustomer.contactName }}</p>
+                  <p class="mt-1 font-medium">{{ currentCustomer.contactName }}</p>
                 </div>
-                <div class="bg-white p-3 rounded-lg">
+                <div class="rounded-lg bg-white p-3">
                   <p class="text-xs text-gray-500">联系电话</p>
-                  <p class="font-medium mt-1 text-blue-600">{{ currentCustomer.contactPhone }}</p>
+                  <p class="mt-1 text-blue-600 font-medium">{{ currentCustomer.contactPhone }}</p>
                 </div>
               </div>
             </template>
             <!-- 展开/收起按钮 - 最下方居中 -->
-            <div class="flex justify-center mt-3">
+            <div class="mt-3 flex justify-center">
               <button
-                @click="salesInfoExpanded = !salesInfoExpanded"
                 class="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700"
+                @click="salesInfoExpanded = !salesInfoExpanded"
               >
                 <span>{{ salesInfoExpanded ? '收起' : '展开' }}</span>
-                <NIcon aria-hidden="true"><ChevronDown v-if="!salesInfoExpanded" /><ChevronUp v-else /></NIcon>
+                <NIcon aria-hidden="true">
+                  <ChevronDown v-if="!salesInfoExpanded" />
+                  <ChevronUp v-else />
+                </NIcon>
               </button>
             </div>
           </div>
 
           <!-- Tab 栏 -->
-          <div class="px-4 border-b border-gray-200 overflow-x-auto">
-            <div class="flex gap-4 min-w-max">
-              <button @click="handleTabChange('followup')" class="py-3 text-sm bg-transparent" :class="detailTab === 'followup' ? 'text-blue-600 border-b-2 border-blue-600 font-medium' : 'text-gray-500'">跟进记录</button>
-              <button @click="handleTabChange('contacts')" class="py-3 text-sm bg-transparent" :class="detailTab === 'contacts' ? 'text-blue-600 border-b-2 border-blue-600 font-medium' : 'text-gray-500'">联系人</button>
-              <button @click="handleTabChange('business')" class="py-3 text-sm bg-transparent" :class="detailTab === 'business' ? 'text-blue-600 border-b-2 border-blue-600 font-medium' : 'text-gray-500'">商机</button>
-              <button @click="handleTabChange('contract')" class="py-3 text-sm bg-transparent" :class="detailTab === 'contract' ? 'text-blue-600 border-b-2 border-blue-600 font-medium' : 'text-gray-500'">合同</button>
-              <button @click="handleTabChange('order')" class="py-3 text-sm bg-transparent" :class="detailTab === 'order' ? 'text-blue-600 border-b-2 border-blue-600 font-medium' : 'text-gray-500'">订单</button>
-              <button @click="handleTabChange('project')" class="py-3 text-sm bg-transparent" :class="detailTab === 'project' ? 'text-blue-600 border-b-2 border-blue-600 font-medium' : 'text-gray-500'">项目</button>
-              <button @click="handleTabChange('task')" class="py-3 text-sm bg-transparent" :class="detailTab === 'task' ? 'text-blue-600 border-b-2 border-blue-600 font-medium' : 'text-gray-500'">任务</button>
-              <button @click="handleTabChange('product')" class="py-3 text-sm bg-transparent" :class="detailTab === 'product' ? 'text-blue-600 border-b-2 border-blue-600 font-medium' : 'text-gray-500'">产品</button>
-              <button @click="handleTabChange('service')" class="py-3 text-sm bg-transparent" :class="detailTab === 'service' ? 'text-blue-600 border-b-2 border-blue-600 font-medium' : 'text-gray-500'">服务</button>
-              <button @click="handleTabChange('workorder')" class="py-3 text-sm bg-transparent" :class="detailTab === 'workorder' ? 'text-blue-600 border-b-2 border-blue-600 font-medium' : 'text-gray-500'">工单</button>
-              <button @click="handleTabChange('marketing')" class="py-3 text-sm bg-transparent" :class="detailTab === 'marketing' ? 'text-blue-600 border-b-2 border-blue-600 font-medium' : 'text-gray-500'">营销</button>
-              <button @click="handleTabChange('purchase')" class="py-3 text-sm bg-transparent" :class="detailTab === 'purchase' ? 'text-blue-600 border-b-2 border-blue-600 font-medium' : 'text-gray-500'">采购</button>
+          <div class="overflow-x-auto border-b border-gray-200 px-4">
+            <div class="min-w-max flex gap-4">
+              <button
+                class="bg-transparent py-3 text-sm"
+                :class="
+                  detailTab === 'followup' ? 'text-blue-600 border-b-2 border-blue-600 font-medium' : 'text-gray-500'
+                "
+                @click="handleTabChange('followup')"
+              >
+                跟进记录
+              </button>
+              <button
+                class="bg-transparent py-3 text-sm"
+                :class="
+                  detailTab === 'contacts' ? 'text-blue-600 border-b-2 border-blue-600 font-medium' : 'text-gray-500'
+                "
+                @click="handleTabChange('contacts')"
+              >
+                联系人
+              </button>
+              <button
+                class="bg-transparent py-3 text-sm"
+                :class="
+                  detailTab === 'business' ? 'text-blue-600 border-b-2 border-blue-600 font-medium' : 'text-gray-500'
+                "
+                @click="handleTabChange('business')"
+              >
+                商机
+              </button>
+              <button
+                class="bg-transparent py-3 text-sm"
+                :class="
+                  detailTab === 'contract' ? 'text-blue-600 border-b-2 border-blue-600 font-medium' : 'text-gray-500'
+                "
+                @click="handleTabChange('contract')"
+              >
+                合同
+              </button>
+              <button
+                class="bg-transparent py-3 text-sm"
+                :class="
+                  detailTab === 'order' ? 'text-blue-600 border-b-2 border-blue-600 font-medium' : 'text-gray-500'
+                "
+                @click="handleTabChange('order')"
+              >
+                订单
+              </button>
+              <button
+                class="bg-transparent py-3 text-sm"
+                :class="
+                  detailTab === 'project' ? 'text-blue-600 border-b-2 border-blue-600 font-medium' : 'text-gray-500'
+                "
+                @click="handleTabChange('project')"
+              >
+                项目
+              </button>
+              <button
+                class="bg-transparent py-3 text-sm"
+                :class="detailTab === 'task' ? 'text-blue-600 border-b-2 border-blue-600 font-medium' : 'text-gray-500'"
+                @click="handleTabChange('task')"
+              >
+                任务
+              </button>
+              <button
+                class="bg-transparent py-3 text-sm"
+                :class="
+                  detailTab === 'product' ? 'text-blue-600 border-b-2 border-blue-600 font-medium' : 'text-gray-500'
+                "
+                @click="handleTabChange('product')"
+              >
+                产品
+              </button>
+              <button
+                class="bg-transparent py-3 text-sm"
+                :class="
+                  detailTab === 'service' ? 'text-blue-600 border-b-2 border-blue-600 font-medium' : 'text-gray-500'
+                "
+                @click="handleTabChange('service')"
+              >
+                服务
+              </button>
+              <button
+                class="bg-transparent py-3 text-sm"
+                :class="
+                  detailTab === 'workorder' ? 'text-blue-600 border-b-2 border-blue-600 font-medium' : 'text-gray-500'
+                "
+                @click="handleTabChange('workorder')"
+              >
+                工单
+              </button>
+              <button
+                class="bg-transparent py-3 text-sm"
+                :class="
+                  detailTab === 'marketing' ? 'text-blue-600 border-b-2 border-blue-600 font-medium' : 'text-gray-500'
+                "
+                @click="handleTabChange('marketing')"
+              >
+                营销
+              </button>
+              <button
+                class="bg-transparent py-3 text-sm"
+                :class="
+                  detailTab === 'purchase' ? 'text-blue-600 border-b-2 border-blue-600 font-medium' : 'text-gray-500'
+                "
+                @click="handleTabChange('purchase')"
+              >
+                采购
+              </button>
             </div>
           </div>
 
@@ -1753,10 +2139,12 @@ onMounted(() => {
           <div class="p-4 space-y-3">
             <!-- 联系人 -->
             <div v-if="detailTab === 'contacts'">
-              <div class="flex justify-between items-center mb-3">
+              <div class="mb-3 flex items-center justify-between">
                 <span class="text-sm text-gray-600">共 {{ contactList.length }} 个联系人</span>
                 <NButton size="small" type="primary" @click="handleAddContact()">
-                  <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
+                  <template #icon>
+                    <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                  </template>
                   新建
                 </NButton>
               </div>
@@ -1765,9 +2153,11 @@ onMounted(() => {
                 <div
                   v-for="contact in contactList"
                   :key="contact.id"
-                  class="bg-white p-3 rounded-lg flex items-center gap-3 hover:shadow-sm transition-shadow cursor-pointer"
+                  class="flex cursor-pointer items-center gap-3 rounded-lg bg-white p-3 transition-shadow hover:shadow-sm"
                 >
-                  <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-lg">
+                  <div
+                    class="h-10 w-10 flex items-center justify-center rounded-full bg-blue-100 text-lg text-blue-600 font-bold"
+                  >
                     {{ contact.name?.charAt(0) || '未' }}
                   </div>
                   <div class="flex-1">
@@ -1775,7 +2165,9 @@ onMounted(() => {
                       <span class="font-medium">{{ contact.name }}</span>
                       <NTag v-if="contact.isDefault" size="small" type="success">默认</NTag>
                     </div>
-                    <div class="text-xs text-gray-500">{{ contact.position || '未知职位' }} | {{ contact.mobile || '-' }}</div>
+                    <div class="text-xs text-gray-500">
+                      {{ contact.position || '未知职位' }} | {{ contact.mobile || '-' }}
+                    </div>
                   </div>
                   <div class="flex gap-1">
                     <NButton size="small" quaternary @click="message.info('编辑联系人')">编辑</NButton>
@@ -1787,47 +2179,65 @@ onMounted(() => {
 
             <!-- 跟进记录 -->
             <div v-if="detailTab === 'followup'">
-              <div class="flex justify-between items-center mb-3">
+              <div class="mb-3 flex items-center justify-between">
                 <span class="text-sm text-gray-600">共 {{ followupList.length }} 条跟进记录</span>
                 <NButton size="small" type="primary" @click="handleAddFollowup()">
-                  <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
+                  <template #icon>
+                    <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                  </template>
                   记录跟进
                 </NButton>
               </div>
               <NEmpty v-if="!followupList.length" description="暂无跟进记录" />
-              <NScrollbar v-else style="max-height: 500px;">
+              <NScrollbar v-else style="max-height: 500px">
                 <div class="pr-2 space-y-2">
                   <div
                     v-for="record in followupList"
                     :key="record.id"
-                    class="bg-white rounded-lg p-3 hover:shadow-sm transition-shadow cursor-pointer"
+                    class="cursor-pointer rounded-lg bg-white p-3 transition-shadow hover:shadow-sm"
+                    role="button"
+                    tabindex="0"
                     @click="handleViewFollowupDetail(record)"
-                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
                     <!-- 顶部：跟进方式图标 + 主题 + 操作 -->
-                    <div class="flex items-center gap-2 mb-2">
+                    <div class="mb-2 flex items-center gap-2">
                       <!-- 跟进方式图标 -->
                       <div
-                        class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
+                        class="h-8 w-8 flex flex-shrink-0 items-center justify-center rounded-full"
                         :style="{ backgroundColor: followupMethodColors[record.method] + '20' }"
                       >
                         <NIcon :size="16" :style="{ color: followupMethodColors[record.method] }" aria-hidden="true">
-                          <component :is="record.method === 'phone' ? CallOutline : record.method === 'visit' ? BusinessOutline : SearchOutline" />
+                          <component
+                            :is="
+                              record.method === 'phone'
+                                ? CallOutline
+                                : record.method === 'visit'
+                                  ? BusinessOutline
+                                  : SearchOutline
+                            "
+                          />
                         </NIcon>
                       </div>
                       <!-- 跟进主题 -->
-                      <div class="flex-1 min-w-0">
-                        <div class="font-medium text-sm truncate">{{ record.subject || record.followSubject || '跟进记录' }}</div>
+                      <div class="min-w-0 flex-1">
+                        <div class="truncate text-sm font-medium">
+                          {{ record.subject || record.followSubject || '跟进记录' }}
+                        </div>
                       </div>
                       <!-- 状态标签 -->
                       <NTag size="tiny" :type="record.status === 'completed' ? 'success' : 'warning'">
                         {{ record.status === 'completed' ? '已完成' : '待跟进' }}
                       </NTag>
                       <!-- 详情按钮 -->
-                      <NButton size="tiny" type="info" ghost @click.stop="handleViewFollowupDetail(record)">详情</NButton>
+                      <NButton size="tiny" type="info" ghost @click.stop="handleViewFollowupDetail(record)">
+                        详情
+                      </NButton>
                     </div>
 
                     <!-- 中部：跟进时间和方式 -->
-                    <div class="flex items-center gap-3 text-xs text-gray-500 mb-2">
+                    <div class="mb-2 flex items-center gap-3 text-xs text-gray-500">
                       <span>{{ record.followTime }}</span>
                       <NTag size="tiny" type="default">
                         {{ followupMethodLabels[record.method] }}
@@ -1836,14 +2246,19 @@ onMounted(() => {
                     </div>
 
                     <!-- 跟进内容摘要 -->
-                    <div class="text-sm text-gray-600 mb-2 line-clamp-2">{{ record.content || record.followContent }}</div>
+                    <div class="line-clamp-2 mb-2 text-sm text-gray-600">
+                      {{ record.content || record.followContent }}
+                    </div>
 
                     <!-- 底部：客户反馈 + 沟通结果 -->
-                    <div class="flex items-center gap-2 text-xs" v-if="record.customerFeedback || record.communicationResult">
+                    <div
+                      v-if="record.customerFeedback || record.communicationResult"
+                      class="flex items-center gap-2 text-xs"
+                    >
                       <NTag v-if="record.communicationResult" size="tiny" type="info">
                         {{ getCommunicationResultLabel(record.communicationResult) }}
                       </NTag>
-                      <span v-if="record.customerFeedback" class="text-gray-400 truncate">
+                      <span v-if="record.customerFeedback" class="truncate text-gray-400">
                         反馈：{{ record.customerFeedback }}
                       </span>
                     </div>
@@ -1854,10 +2269,12 @@ onMounted(() => {
 
             <!-- 商机 -->
             <div v-if="detailTab === 'business'">
-              <div class="flex justify-between items-center mb-3">
+              <div class="mb-3 flex items-center justify-between">
                 <span class="text-sm text-gray-600">共 {{ opportunityList.length }} 个商机</span>
                 <NButton size="small" type="primary" @click="handleAddOpportunity()">
-                  <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
+                  <template #icon>
+                    <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                  </template>
                   新建
                 </NButton>
               </div>
@@ -1866,32 +2283,38 @@ onMounted(() => {
                 <div
                   v-for="opp in opportunityList"
                   :key="opp.id"
-                  class="bg-white rounded-lg p-3 hover:shadow-sm transition-shadow"
+                  class="rounded-lg bg-white p-3 transition-shadow hover:shadow-sm"
                 >
-                  <div class="flex items-center justify-between mb-2">
+                  <div class="mb-2 flex items-center justify-between">
                     <span class="font-medium">{{ opp.name }}</span>
                     <NTag size="small" type="warning">{{ opp.stage === 'negotiation' ? '商务谈判' : '方案提交' }}</NTag>
                   </div>
                   <div class="grid grid-cols-3 gap-2 text-xs">
-                    <div class="bg-gray-50 p-2 rounded">
+                    <div class="rounded bg-gray-50 p-2">
                       <div class="text-gray-500">预计金额</div>
-                      <div class="font-medium text-orange-600">{{ formatAmountWan(opp.amount) }}</div>
+                      <div class="text-orange-600 font-medium">{{ formatAmountWan(opp.amount) }}</div>
                     </div>
-                    <div class="bg-gray-50 p-2 rounded">
+                    <div class="rounded bg-gray-50 p-2">
                       <div class="text-gray-500">赢单概率</div>
                       <div class="font-medium">{{ opp.probability }}%</div>
                     </div>
-                    <div class="bg-gray-50 p-2 rounded">
+                    <div class="rounded bg-gray-50 p-2">
                       <div class="text-gray-500">预计关闭</div>
                       <div class="font-medium">{{ opp.closeDate }}</div>
                     </div>
                   </div>
                   <div class="mt-2">
-                    <div class="flex justify-between text-xs mb-1">
+                    <div class="mb-1 flex justify-between text-xs">
                       <span>跟进进度</span>
                       <span>{{ opp.probability }}%</span>
                     </div>
-                    <NProgress type="line" :percentage="opp.probability" :height="8" :border-radius="4" :fill-border-radius="4" />
+                    <NProgress
+                      type="line"
+                      :percentage="opp.probability"
+                      :height="8"
+                      :border-radius="4"
+                      :fill-border-radius="4"
+                    />
                   </div>
                 </div>
               </div>
@@ -1899,10 +2322,12 @@ onMounted(() => {
 
             <!-- 合同 -->
             <div v-if="detailTab === 'contract'">
-              <div class="flex justify-between items-center mb-3">
+              <div class="mb-3 flex items-center justify-between">
                 <span class="text-sm text-gray-600">共 {{ contractList.length }} 份合同</span>
                 <NButton size="small" type="primary" @click="handleAddContract()">
-                  <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
+                  <template #icon>
+                    <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                  </template>
                   新建
                 </NButton>
               </div>
@@ -1911,9 +2336,9 @@ onMounted(() => {
                 <div
                   v-for="contract in contractList"
                   :key="contract.id"
-                  class="bg-white rounded-lg p-3 hover:shadow-sm transition-shadow"
+                  class="rounded-lg bg-white p-3 transition-shadow hover:shadow-sm"
                 >
-                  <div class="flex items-center justify-between mb-2">
+                  <div class="mb-2 flex items-center justify-between">
                     <div>
                       <div class="font-medium">{{ contract.name }}</div>
                       <div class="text-xs text-gray-500">合同编号：{{ contract.no }}</div>
@@ -1923,11 +2348,11 @@ onMounted(() => {
                     </NTag>
                   </div>
                   <div class="grid grid-cols-2 gap-2 text-xs">
-                    <div class="bg-gray-50 p-2 rounded">
+                    <div class="rounded bg-gray-50 p-2">
                       <div class="text-gray-500">合同金额</div>
-                      <div class="font-medium text-green-600">{{ formatAmountWan(contract.amount) }}</div>
+                      <div class="text-green-600 font-medium">{{ formatAmountWan(contract.amount) }}</div>
                     </div>
-                    <div class="bg-gray-50 p-2 rounded">
+                    <div class="rounded bg-gray-50 p-2">
                       <div class="text-gray-500">签订日期</div>
                       <div class="font-medium">{{ contract.signedDate }}</div>
                     </div>
@@ -1938,10 +2363,12 @@ onMounted(() => {
 
             <!-- 订单 -->
             <div v-if="detailTab === 'order'">
-              <div class="flex justify-between items-center mb-3">
+              <div class="mb-3 flex items-center justify-between">
                 <span class="text-sm text-gray-600">共 {{ orderList.length }} 个订单</span>
                 <NButton size="small" type="primary" @click="handleAddOrder()">
-                  <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
+                  <template #icon>
+                    <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                  </template>
                   新建
                 </NButton>
               </div>
@@ -1950,9 +2377,9 @@ onMounted(() => {
                 <div
                   v-for="order in orderList"
                   :key="order.id"
-                  class="bg-white rounded-lg p-3 hover:shadow-sm transition-shadow cursor-pointer"
+                  class="cursor-pointer rounded-lg bg-white p-3 transition-shadow hover:shadow-sm"
                 >
-                  <div class="flex items-center justify-between mb-2">
+                  <div class="mb-2 flex items-center justify-between">
                     <div>
                       <div class="font-medium">{{ order.no }}</div>
                       <div class="text-xs text-gray-500">下单日期：{{ order.date }}</div>
@@ -1962,11 +2389,11 @@ onMounted(() => {
                     </NTag>
                   </div>
                   <div class="grid grid-cols-2 gap-2 text-xs">
-                    <div class="bg-gray-50 p-2 rounded">
+                    <div class="rounded bg-gray-50 p-2">
                       <div class="text-gray-500">订单金额</div>
-                      <div class="font-medium text-orange-600">{{ formatAmountWan(order.amount) }}</div>
+                      <div class="text-orange-600 font-medium">{{ formatAmountWan(order.amount) }}</div>
                     </div>
-                    <div class="bg-gray-50 p-2 rounded">
+                    <div class="rounded bg-gray-50 p-2">
                       <div class="text-gray-500">商品数量</div>
                       <div class="font-medium">{{ order.itemCount }}件</div>
                     </div>
@@ -1977,10 +2404,12 @@ onMounted(() => {
 
             <!-- 项目 -->
             <div v-if="detailTab === 'project'">
-              <div class="flex justify-between items-center mb-3">
+              <div class="mb-3 flex items-center justify-between">
                 <span class="text-sm text-gray-600">共 {{ projectList.length }} 个项目</span>
                 <NButton size="small" type="primary" @click="message.info('关联项目')">
-                  <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
+                  <template #icon>
+                    <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                  </template>
                   关联
                 </NButton>
               </div>
@@ -1989,30 +2418,36 @@ onMounted(() => {
                 <div
                   v-for="project in projectList"
                   :key="project.id"
-                  class="bg-white rounded-lg p-3 hover:shadow-sm transition-shadow cursor-pointer"
+                  class="cursor-pointer rounded-lg bg-white p-3 transition-shadow hover:shadow-sm"
                 >
-                  <div class="flex items-center justify-between mb-2">
+                  <div class="mb-2 flex items-center justify-between">
                     <span class="font-medium">{{ project.name }}</span>
                     <NTag size="tiny" :type="project.status === '进行中' ? 'warning' : 'success'">
                       {{ project.status }}
                     </NTag>
                   </div>
-                  <div class="grid grid-cols-2 gap-2 text-xs mb-2">
-                    <div class="bg-gray-50 p-2 rounded">
+                  <div class="grid grid-cols-2 mb-2 gap-2 text-xs">
+                    <div class="rounded bg-gray-50 p-2">
                       <div class="text-gray-500">开始日期</div>
                       <div class="font-medium">{{ project.startDate }}</div>
                     </div>
-                    <div class="bg-gray-50 p-2 rounded">
+                    <div class="rounded bg-gray-50 p-2">
                       <div class="text-gray-500">结束日期</div>
                       <div class="font-medium">{{ project.endDate }}</div>
                     </div>
                   </div>
                   <div>
-                    <div class="flex justify-between text-xs mb-1">
+                    <div class="mb-1 flex justify-between text-xs">
                       <span>项目进度</span>
                       <span>{{ project.progress }}%</span>
                     </div>
-                    <NProgress type="line" :percentage="project.progress" :height="8" :border-radius="4" :fill-border-radius="4" />
+                    <NProgress
+                      type="line"
+                      :percentage="project.progress"
+                      :height="8"
+                      :border-radius="4"
+                      :fill-border-radius="4"
+                    />
                   </div>
                 </div>
               </div>
@@ -2020,10 +2455,12 @@ onMounted(() => {
 
             <!-- 任务 -->
             <div v-if="detailTab === 'task'">
-              <div class="flex justify-between items-center mb-3">
+              <div class="mb-3 flex items-center justify-between">
                 <span class="text-sm text-gray-600">共 {{ taskList.length }} 个任务</span>
                 <NButton size="small" type="primary" @click="handleAddTask()">
-                  <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
+                  <template #icon>
+                    <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                  </template>
                   新建
                 </NButton>
               </div>
@@ -2032,22 +2469,24 @@ onMounted(() => {
                 <div
                   v-for="task in taskList"
                   :key="task.id"
-                  class="bg-white rounded-lg p-3 hover:shadow-sm transition-shadow"
+                  class="rounded-lg bg-white p-3 transition-shadow hover:shadow-sm"
                 >
-                  <div class="flex items-center justify-between mb-2">
+                  <div class="mb-2 flex items-center justify-between">
                     <span class="font-medium">{{ task.title }}</span>
                     <NTag size="small" :type="task.priority === 'high' ? 'error' : 'info'">
                       {{ task.priority === 'high' ? '高优' : task.priority === 'medium' ? '中优' : '低优' }}
                     </NTag>
                   </div>
                   <div class="grid grid-cols-2 gap-2 text-xs">
-                    <div class="bg-gray-50 p-2 rounded">
+                    <div class="rounded bg-gray-50 p-2">
                       <div class="text-gray-500">负责人</div>
                       <div class="font-medium">{{ task.assignee }}</div>
                     </div>
-                    <div class="bg-gray-50 p-2 rounded">
+                    <div class="rounded bg-gray-50 p-2">
                       <div class="text-gray-500">截止日期</div>
-                      <div class="font-medium" :class="task.status === '进行中' ? 'text-orange-600' : ''">{{ task.deadline }}</div>
+                      <div class="font-medium" :class="task.status === '进行中' ? 'text-orange-600' : ''">
+                        {{ task.deadline }}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -2056,10 +2495,12 @@ onMounted(() => {
 
             <!-- 服务 -->
             <div v-if="detailTab === 'service'">
-              <div class="flex justify-between items-center mb-3">
+              <div class="mb-3 flex items-center justify-between">
                 <span class="text-sm text-gray-600">共 {{ serviceList.length }} 条服务记录</span>
                 <NButton size="small" type="primary" @click="handleAddService()">
-                  <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
+                  <template #icon>
+                    <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                  </template>
                   新建
                 </NButton>
               </div>
@@ -2068,9 +2509,9 @@ onMounted(() => {
                 <div
                   v-for="service in serviceList"
                   :key="service.id"
-                  class="bg-white rounded-lg p-3 hover:shadow-sm transition-shadow"
+                  class="rounded-lg bg-white p-3 transition-shadow hover:shadow-sm"
                 >
-                  <div class="flex items-center justify-between mb-2">
+                  <div class="mb-2 flex items-center justify-between">
                     <div>
                       <div class="font-medium">{{ service.title }}</div>
                       <div class="text-xs text-gray-500">服务单号：{{ service.no }}</div>
@@ -2080,15 +2521,15 @@ onMounted(() => {
                     </NTag>
                   </div>
                   <div class="grid grid-cols-3 gap-2 text-xs">
-                    <div class="bg-gray-50 p-2 rounded">
+                    <div class="rounded bg-gray-50 p-2">
                       <div class="text-gray-500">服务类型</div>
                       <div class="font-medium">{{ service.type === 'technical' ? '技术支持' : '咨询' }}</div>
                     </div>
-                    <div class="bg-gray-50 p-2 rounded">
+                    <div class="rounded bg-gray-50 p-2">
                       <div class="text-gray-500">服务等级</div>
                       <div class="font-medium">{{ service.level === 'gold' ? '金牌' : '银牌' }}</div>
                     </div>
-                    <div class="bg-gray-50 p-2 rounded">
+                    <div class="rounded bg-gray-50 p-2">
                       <div class="text-gray-500">创建时间</div>
                       <div class="font-medium">{{ service.createTime }}</div>
                     </div>
@@ -2099,10 +2540,12 @@ onMounted(() => {
 
             <!-- 线索 -->
             <div v-if="detailTab === 'lead'">
-              <div class="flex justify-between items-center mb-3">
+              <div class="mb-3 flex items-center justify-between">
                 <span class="text-sm text-gray-600">共 {{ leadList.length }} 条线索</span>
                 <NButton size="small" type="primary" @click="handleAddLead()">
-                  <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
+                  <template #icon>
+                    <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                  </template>
                   新建
                 </NButton>
               </div>
@@ -2111,27 +2554,30 @@ onMounted(() => {
                 <div
                   v-for="lead in leadList"
                   :key="lead.id"
-                  class="bg-white rounded-lg p-3 hover:shadow-sm transition-shadow"
+                  class="rounded-lg bg-white p-3 transition-shadow hover:shadow-sm"
                 >
-                  <div class="flex items-center justify-between mb-2">
+                  <div class="mb-2 flex items-center justify-between">
                     <div>
                       <div class="font-medium">{{ lead.name }}</div>
                       <div class="text-xs text-gray-500">{{ lead.contactName }} | {{ lead.contactPhone }}</div>
                     </div>
-                    <NTag size="small" :type="lead.intentionLevel === 'A' ? 'error' : lead.intentionLevel === 'B' ? 'warning' : 'info'">
+                    <NTag
+                      size="small"
+                      :type="lead.intentionLevel === 'A' ? 'error' : lead.intentionLevel === 'B' ? 'warning' : 'info'"
+                    >
                       {{ lead.intentionLevel }}级意向
                     </NTag>
                   </div>
                   <div class="grid grid-cols-3 gap-2 text-xs">
-                    <div class="bg-gray-50 p-2 rounded">
+                    <div class="rounded bg-gray-50 p-2">
                       <div class="text-gray-500">预计金额</div>
-                      <div class="font-medium text-orange-600">{{ formatAmountWan(lead.amount) }}</div>
+                      <div class="text-orange-600 font-medium">{{ formatAmountWan(lead.amount) }}</div>
                     </div>
-                    <div class="bg-gray-50 p-2 rounded">
+                    <div class="rounded bg-gray-50 p-2">
                       <div class="text-gray-500">线索状态</div>
                       <div class="font-medium">{{ lead.status }}</div>
                     </div>
-                    <div class="bg-gray-50 p-2 rounded">
+                    <div class="rounded bg-gray-50 p-2">
                       <div class="text-gray-500">创建时间</div>
                       <div class="font-medium">{{ lead.createTime }}</div>
                     </div>
@@ -2142,10 +2588,12 @@ onMounted(() => {
 
             <!-- 产品 -->
             <div v-if="detailTab === 'product'">
-              <div class="flex justify-between items-center mb-3">
+              <div class="mb-3 flex items-center justify-between">
                 <span class="text-sm text-gray-600">共 {{ productList.length }} 个产品</span>
                 <NButton size="small" type="primary" @click="handleAddProduct()">
-                  <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
+                  <template #icon>
+                    <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                  </template>
                   添加
                 </NButton>
               </div>
@@ -2154,9 +2602,9 @@ onMounted(() => {
                 <div
                   v-for="product in productList"
                   :key="product.id"
-                  class="bg-white rounded-lg p-3 hover:shadow-sm transition-shadow"
+                  class="rounded-lg bg-white p-3 transition-shadow hover:shadow-sm"
                 >
-                  <div class="flex items-center justify-between mb-2">
+                  <div class="mb-2 flex items-center justify-between">
                     <div>
                       <div class="font-medium">{{ product.name }}</div>
                       <div class="text-xs text-gray-500">分类：{{ product.category }}</div>
@@ -2164,17 +2612,17 @@ onMounted(() => {
                     <NTag size="small" type="info">{{ product.unit }}</NTag>
                   </div>
                   <div class="grid grid-cols-3 gap-2 text-xs">
-                    <div class="bg-gray-50 p-2 rounded">
+                    <div class="rounded bg-gray-50 p-2">
                       <div class="text-gray-500">单价</div>
-                      <div class="font-medium text-green-600">¥{{ formatNumber(product.price) }}</div>
+                      <div class="text-green-600 font-medium">¥{{ formatNumber(product.price) }}</div>
                     </div>
-                    <div class="bg-gray-50 p-2 rounded">
+                    <div class="rounded bg-gray-50 p-2">
                       <div class="text-gray-500">数量</div>
                       <div class="font-medium">{{ product.quantity }}</div>
                     </div>
-                    <div class="bg-gray-50 p-2 rounded">
+                    <div class="rounded bg-gray-50 p-2">
                       <div class="text-gray-500">合计</div>
-                      <div class="font-medium text-orange-600">¥{{ formatNumber(product.totalAmount) }}</div>
+                      <div class="text-orange-600 font-medium">¥{{ formatNumber(product.totalAmount) }}</div>
                     </div>
                   </div>
                 </div>
@@ -2183,10 +2631,12 @@ onMounted(() => {
 
             <!-- 工单 -->
             <div v-if="detailTab === 'workorder'">
-              <div class="flex justify-between items-center mb-3">
+              <div class="mb-3 flex items-center justify-between">
                 <span class="text-sm text-gray-600">共 {{ workorderList.length }} 个工单</span>
                 <NButton size="small" type="primary" @click="handleAddWorkorder()">
-                  <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
+                  <template #icon>
+                    <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                  </template>
                   新建
                 </NButton>
               </div>
@@ -2195,31 +2645,50 @@ onMounted(() => {
                 <div
                   v-for="workorder in workorderList"
                   :key="workorder.id"
-                  class="bg-white rounded-lg p-3 hover:shadow-sm transition-shadow"
+                  class="rounded-lg bg-white p-3 transition-shadow hover:shadow-sm"
                 >
-                  <div class="flex items-center justify-between mb-2">
+                  <div class="mb-2 flex items-center justify-between">
                     <div>
                       <div class="font-medium">{{ workorder.title }}</div>
                       <div class="text-xs text-gray-500">工单编号：{{ workorder.no }}</div>
                     </div>
-                    <NTag size="small" :type="workorder.status === '处理中' ? 'warning' : workorder.status === '已关闭' ? 'default' : 'success'">
+                    <NTag
+                      size="small"
+                      :type="
+                        workorder.status === '处理中'
+                          ? 'warning'
+                          : workorder.status === '已关闭'
+                            ? 'default'
+                            : 'success'
+                      "
+                    >
                       {{ workorder.status }}
                     </NTag>
                   </div>
                   <div class="grid grid-cols-4 gap-2 text-xs">
-                    <div class="bg-gray-50 p-2 rounded">
+                    <div class="rounded bg-gray-50 p-2">
                       <div class="text-gray-500">工单类型</div>
-                      <div class="font-medium">{{ workorder.type === 'problem' ? '问题反馈' : workorder.type === 'suggestion' ? '功能建议' : '投诉' }}</div>
+                      <div class="font-medium">
+                        {{
+                          workorder.type === 'problem'
+                            ? '问题反馈'
+                            : workorder.type === 'suggestion'
+                              ? '功能建议'
+                              : '投诉'
+                        }}
+                      </div>
                     </div>
-                    <div class="bg-gray-50 p-2 rounded">
+                    <div class="rounded bg-gray-50 p-2">
                       <div class="text-gray-500">优先级</div>
-                      <div class="font-medium">{{ workorder.priority === 'high' ? '紧急' : workorder.priority === 'medium' ? '普通' : '低' }}</div>
+                      <div class="font-medium">
+                        {{ workorder.priority === 'high' ? '紧急' : workorder.priority === 'medium' ? '普通' : '低' }}
+                      </div>
                     </div>
-                    <div class="bg-gray-50 p-2 rounded">
+                    <div class="rounded bg-gray-50 p-2">
                       <div class="text-gray-500">处理人</div>
                       <div class="font-medium">{{ workorder.handler }}</div>
                     </div>
-                    <div class="bg-gray-50 p-2 rounded">
+                    <div class="rounded bg-gray-50 p-2">
                       <div class="text-gray-500">创建时间</div>
                       <div class="font-medium">{{ workorder.createTime }}</div>
                     </div>
@@ -2230,10 +2699,12 @@ onMounted(() => {
 
             <!-- 营销 -->
             <div v-if="detailTab === 'marketing'">
-              <div class="flex justify-between items-center mb-3">
+              <div class="mb-3 flex items-center justify-between">
                 <span class="text-sm text-gray-600">共 {{ marketingList.length }} 个营销活动</span>
                 <NButton size="small" type="primary" @click="handleAddMarketing()">
-                  <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
+                  <template #icon>
+                    <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                  </template>
                   新建
                 </NButton>
               </div>
@@ -2242,9 +2713,9 @@ onMounted(() => {
                 <div
                   v-for="marketing in marketingList"
                   :key="marketing.id"
-                  class="bg-white rounded-lg p-3 hover:shadow-sm transition-shadow"
+                  class="rounded-lg bg-white p-3 transition-shadow hover:shadow-sm"
                 >
-                  <div class="flex items-center justify-between mb-2">
+                  <div class="mb-2 flex items-center justify-between">
                     <div>
                       <div class="font-medium">{{ marketing.name }}</div>
                       <div class="text-xs text-gray-500">发送时间：{{ marketing.sendTime }}</div>
@@ -2254,15 +2725,17 @@ onMounted(() => {
                     </NTag>
                   </div>
                   <div class="grid grid-cols-3 gap-2 text-xs">
-                    <div class="bg-gray-50 p-2 rounded">
+                    <div class="rounded bg-gray-50 p-2">
                       <div class="text-gray-500">营销类型</div>
-                      <div class="font-medium">{{ marketing.type === 'sms' ? '短信' : marketing.type === 'email' ? '邮件' : '微信' }}</div>
+                      <div class="font-medium">
+                        {{ marketing.type === 'sms' ? '短信' : marketing.type === 'email' ? '邮件' : '微信' }}
+                      </div>
                     </div>
-                    <div class="bg-gray-50 p-2 rounded">
+                    <div class="rounded bg-gray-50 p-2">
                       <div class="text-gray-500">目标客户</div>
                       <div class="font-medium">{{ marketing.targetCount }}个</div>
                     </div>
-                    <div class="bg-gray-50 p-2 rounded">
+                    <div class="rounded bg-gray-50 p-2">
                       <div class="text-gray-500">打开率</div>
                       <div class="font-medium">{{ marketing.openRate }}</div>
                     </div>
@@ -2273,10 +2746,12 @@ onMounted(() => {
 
             <!-- 采购 -->
             <div v-if="detailTab === 'purchase'">
-              <div class="flex justify-between items-center mb-3">
+              <div class="mb-3 flex items-center justify-between">
                 <span class="text-sm text-gray-600">共 {{ purchaseList.length }} 条采购记录</span>
                 <NButton size="small" type="primary" @click="handleAddPurchase()">
-                  <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
+                  <template #icon>
+                    <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                  </template>
                   新建
                 </NButton>
               </div>
@@ -2285,31 +2760,36 @@ onMounted(() => {
                 <div
                   v-for="purchase in purchaseList"
                   :key="purchase.id"
-                  class="bg-white rounded-lg p-3 hover:shadow-sm transition-shadow"
+                  class="rounded-lg bg-white p-3 transition-shadow hover:shadow-sm"
                 >
-                  <div class="flex items-center justify-between mb-2">
+                  <div class="mb-2 flex items-center justify-between">
                     <div>
                       <div class="font-medium">{{ purchase.name }}</div>
                       <div class="text-xs text-gray-500">采购单号：{{ purchase.no }}</div>
                     </div>
-                    <NTag size="small" :type="purchase.status === '已完成' ? 'success' : purchase.status === '待收货' ? 'warning' : 'info'">
+                    <NTag
+                      size="small"
+                      :type="
+                        purchase.status === '已完成' ? 'success' : purchase.status === '待收货' ? 'warning' : 'info'
+                      "
+                    >
                       {{ purchase.status }}
                     </NTag>
                   </div>
                   <div class="grid grid-cols-4 gap-2 text-xs">
-                    <div class="bg-gray-50 p-2 rounded">
+                    <div class="rounded bg-gray-50 p-2">
                       <div class="text-gray-500">供应商</div>
                       <div class="font-medium">{{ purchase.supplier || '-' }}</div>
                     </div>
-                    <div class="bg-gray-50 p-2 rounded">
+                    <div class="rounded bg-gray-50 p-2">
                       <div class="text-gray-500">采购金额</div>
-                      <div class="font-medium text-orange-600">¥{{ formatNumber(purchase.amount) }}</div>
+                      <div class="text-orange-600 font-medium">¥{{ formatNumber(purchase.amount) }}</div>
                     </div>
-                    <div class="bg-gray-50 p-2 rounded">
+                    <div class="rounded bg-gray-50 p-2">
                       <div class="text-gray-500">数量/单价</div>
                       <div class="font-medium">{{ purchase.quantity }}/¥{{ purchase.unitPrice }}</div>
                     </div>
-                    <div class="bg-gray-50 p-2 rounded">
+                    <div class="rounded bg-gray-50 p-2">
                       <div class="text-gray-500">采购日期</div>
                       <div class="font-medium">{{ purchase.purchaseDate }}</div>
                     </div>
@@ -2334,14 +2814,10 @@ onMounted(() => {
       v-model:show="formVisible"
       preset="card"
       :title="isEdit ? '编辑客户' : '新建客户'"
-      style="width: 90%; max-width: 700px;"
+      style="width: 90%; max-width: 700px"
       :mask-closable="false"
     >
-      <NForm
-        :model="formData"
-        label-placement="left"
-        label-width="100"
-      >
+      <NForm :model="formData" label-placement="left" label-width="100">
         <NGrid :cols="2" :x-gap="16" :y-gap="12">
           <NGridItem class="col-span-2">
             <NFormItem label="客户名称" path="customerName" required>
@@ -2350,11 +2826,7 @@ onMounted(() => {
           </NGridItem>
           <NGridItem>
             <NFormItem label="客户等级" path="customerLevel" required>
-              <NSelect
-                v-model:value="formData.customerLevel"
-                :options="CrmCustomerLevelOptions"
-                placeholder="请选择"
-              />
+              <NSelect v-model:value="formData.customerLevel" :options="CrmCustomerLevelOptions" placeholder="请选择" />
             </NFormItem>
           </NGridItem>
           <NGridItem>
@@ -2403,11 +2875,7 @@ onMounted(() => {
           </NGridItem>
           <NGridItem>
             <NFormItem label="负责人" path="ownerId" required>
-              <NSelect
-                v-model:value="formData.ownerId"
-                :options="CrmSalesOwnerOptions"
-                placeholder="请选择负责人"
-              />
+              <NSelect v-model:value="formData.ownerId" :options="CrmSalesOwnerOptions" placeholder="请选择负责人" />
             </NFormItem>
           </NGridItem>
           <NGridItem>
@@ -2436,11 +2904,7 @@ onMounted(() => {
           </NGridItem>
           <NGridItem>
             <NFormItem label="企业规模" path="scale">
-              <NSelect
-                v-model:value="formData.scale"
-                :options="CrmScaleOptions"
-                placeholder="请选择"
-              />
+              <NSelect v-model:value="formData.scale" :options="CrmScaleOptions" placeholder="请选择" />
             </NFormItem>
           </NGridItem>
           <NGridItem class="col-span-2">
@@ -2465,12 +2929,7 @@ onMounted(() => {
           </NGridItem>
           <NGridItem class="col-span-2">
             <NFormItem label="备注" path="remark">
-              <NInput
-                v-model:value="formData.remark"
-                type="textarea"
-                :rows="3"
-                placeholder="请输入备注信息"
-              />
+              <NInput v-model:value="formData.remark" type="textarea" :rows="3" placeholder="请输入备注信息" />
             </NFormItem>
           </NGridItem>
         </NGrid>
@@ -2487,7 +2946,13 @@ onMounted(() => {
     </NModal>
 
     <!-- 联系人新建表单 -->
-    <NModal v-model:show="contactFormVisible" preset="card" title="新建联系人" style="width: 500px;" :mask-closable="false">
+    <NModal
+      v-model:show="contactFormVisible"
+      preset="card"
+      title="新建联系人"
+      style="width: 500px"
+      :mask-closable="false"
+    >
       <NForm :model="contactFormData" label-placement="top">
         <NFormItem label="姓名" required>
           <NInput v-model:value="contactFormData.name" placeholder="请输入联系人姓名" />
@@ -2514,7 +2979,13 @@ onMounted(() => {
     </NModal>
 
     <!-- 商机新建表单 -->
-    <NModal v-model:show="opportunityFormVisible" preset="card" title="新建商机" style="width: 550px;" :mask-closable="false">
+    <NModal
+      v-model:show="opportunityFormVisible"
+      preset="card"
+      title="新建商机"
+      style="width: 550px"
+      :mask-closable="false"
+    >
       <NForm :model="opportunityFormData" label-placement="top">
         <NFormItem label="商机名称" required>
           <NInput v-model:value="opportunityFormData.name" placeholder="请输入商机名称" />
@@ -2527,13 +2998,16 @@ onMounted(() => {
           </NGridItem>
           <NGridItem>
             <NFormItem label="赢单概率">
-              <NSelect v-model:value="opportunityFormData.probability" :options="[
-                { label: '10%', value: 10 },
-                { label: '30%', value: 30 },
-                { label: '50%', value: 50 },
-                { label: '70%', value: 70 },
-                { label: '90%', value: 90 }
-              ]" />
+              <NSelect
+                v-model:value="opportunityFormData.probability"
+                :options="[
+                  { label: '10%', value: 10 },
+                  { label: '30%', value: 30 },
+                  { label: '50%', value: 50 },
+                  { label: '70%', value: 70 },
+                  { label: '90%', value: 90 }
+                ]"
+              />
             </NFormItem>
           </NGridItem>
           <NGridItem>
@@ -2543,7 +3017,7 @@ onMounted(() => {
           </NGridItem>
           <NGridItem>
             <NFormItem label="预计关闭日期">
-              <NDatePicker v-model:value="opportunityFormData.closeDate" type="date" style="width: 100%;" />
+              <NDatePicker v-model:value="opportunityFormData.closeDate" type="date" style="width: 100%" />
             </NFormItem>
           </NGridItem>
         </NGrid>
@@ -2557,7 +3031,13 @@ onMounted(() => {
     </NModal>
 
     <!-- 合同新建表单 -->
-    <NModal v-model:show="contractFormVisible" preset="card" title="新建合同" style="width: 600px;" :mask-closable="false">
+    <NModal
+      v-model:show="contractFormVisible"
+      preset="card"
+      title="新建合同"
+      style="width: 600px"
+      :mask-closable="false"
+    >
       <NForm :model="contractFormData" label-placement="top">
         <NGrid :cols="2" :x-gap="16">
           <NGridItem>
@@ -2577,12 +3057,12 @@ onMounted(() => {
         <NGrid :cols="2" :x-gap="16">
           <NGridItem>
             <NFormItem label="签订日期">
-              <NDatePicker v-model:value="contractFormData.signedDate" type="date" style="width: 100%;" />
+              <NDatePicker v-model:value="contractFormData.signedDate" type="date" style="width: 100%" />
             </NFormItem>
           </NGridItem>
           <NGridItem>
             <NFormItem label="到期日期">
-              <NDatePicker v-model:value="contractFormData.expireDate" type="date" style="width: 100%;" />
+              <NDatePicker v-model:value="contractFormData.expireDate" type="date" style="width: 100%" />
             </NFormItem>
           </NGridItem>
         </NGrid>
@@ -2596,7 +3076,7 @@ onMounted(() => {
     </NModal>
 
     <!-- 订单新建表单 -->
-    <NModal v-model:show="orderFormVisible" preset="card" title="新建订单" style="width: 550px;" :mask-closable="false">
+    <NModal v-model:show="orderFormVisible" preset="card" title="新建订单" style="width: 550px" :mask-closable="false">
       <NForm :model="orderFormData" label-placement="top">
         <NFormItem label="订单编号">
           <NInput v-model:value="orderFormData.no" placeholder="自动生成" />
@@ -2609,7 +3089,7 @@ onMounted(() => {
           </NGridItem>
           <NGridItem>
             <NFormItem label="预计交付日期">
-              <NDatePicker v-model:value="orderFormData.deliveryDate" type="date" style="width: 100%;" />
+              <NDatePicker v-model:value="orderFormData.deliveryDate" type="date" style="width: 100%" />
             </NFormItem>
           </NGridItem>
         </NGrid>
@@ -2626,7 +3106,7 @@ onMounted(() => {
     </NModal>
 
     <!-- 任务新建表单 -->
-    <NModal v-model:show="taskFormVisible" preset="card" title="新建任务" style="width: 500px;" :mask-closable="false">
+    <NModal v-model:show="taskFormVisible" preset="card" title="新建任务" style="width: 500px" :mask-closable="false">
       <NForm :model="taskFormData" label-placement="top">
         <NFormItem label="任务标题" required>
           <NInput v-model:value="taskFormData.title" placeholder="请输入任务标题" />
@@ -2644,7 +3124,7 @@ onMounted(() => {
           </NGridItem>
           <NGridItem class="col-span-2">
             <NFormItem label="截止日期">
-              <NDatePicker v-model:value="taskFormData.deadline" type="date" style="width: 100%;" />
+              <NDatePicker v-model:value="taskFormData.deadline" type="date" style="width: 100%" />
             </NFormItem>
           </NGridItem>
         </NGrid>
@@ -2658,7 +3138,13 @@ onMounted(() => {
     </NModal>
 
     <!-- 服务新建表单 -->
-    <NModal v-model:show="serviceFormVisible" preset="card" title="新建服务" style="width: 550px;" :mask-closable="false">
+    <NModal
+      v-model:show="serviceFormVisible"
+      preset="card"
+      title="新建服务"
+      style="width: 550px"
+      :mask-closable="false"
+    >
       <NForm :model="serviceFormData" label-placement="top">
         <NFormItem label="服务标题" required>
           <NInput v-model:value="serviceFormData.title" placeholder="请输入服务标题" />
@@ -2676,11 +3162,7 @@ onMounted(() => {
           </NGridItem>
         </NGrid>
         <NFormItem label="服务描述">
-          <RichTextEditor
-            v-model="serviceFormData.description"
-            placeholder="请详细描述服务内容..."
-            :height="160"
-          />
+          <RichTextEditor v-model="serviceFormData.description" placeholder="请详细描述服务内容..." :height="160" />
         </NFormItem>
         <NFormItem label="附件上传">
           <NUpload
@@ -2710,7 +3192,7 @@ onMounted(() => {
     </NModal>
 
     <!-- 线索新建表单 -->
-    <NModal v-model:show="leadFormVisible" preset="card" title="新建线索" style="width: 550px;" :mask-closable="false">
+    <NModal v-model:show="leadFormVisible" preset="card" title="新建线索" style="width: 550px" :mask-closable="false">
       <NForm :model="leadFormData" label-placement="top">
         <NFormItem label="线索名称" required>
           <NInput v-model:value="leadFormData.name" placeholder="请输入线索名称" />
@@ -2738,12 +3220,15 @@ onMounted(() => {
           </NGridItem>
         </NGrid>
         <NFormItem label="线索来源">
-          <NSelect v-model:value="leadFormData.source" :options="[
-            { label: '线上推广', value: '线上推广' },
-            { label: '展会获客', value: '展会获客' },
-            { label: '客户推荐', value: '客户推荐' },
-            { label: '电话营销', value: '电话营销' }
-          ]" />
+          <NSelect
+            v-model:value="leadFormData.source"
+            :options="[
+              { label: '线上推广', value: '线上推广' },
+              { label: '展会获客', value: '展会获客' },
+              { label: '客户推荐', value: '客户推荐' },
+              { label: '电话营销', value: '电话营销' }
+            ]"
+          />
         </NFormItem>
       </NForm>
       <template #footer>
@@ -2755,7 +3240,13 @@ onMounted(() => {
     </NModal>
 
     <!-- 产品添加表单 -->
-    <NModal v-model:show="productFormVisible" preset="card" title="添加产品" style="width: 500px;" :mask-closable="false">
+    <NModal
+      v-model:show="productFormVisible"
+      preset="card"
+      title="添加产品"
+      style="width: 500px"
+      :mask-closable="false"
+    >
       <NForm :model="productFormData" label-placement="top">
         <NFormItem label="产品名称" required>
           <NInput v-model:value="productFormData.name" placeholder="请输入产品名称" />
@@ -2768,12 +3259,15 @@ onMounted(() => {
           </NGridItem>
           <NGridItem>
             <NFormItem label="单位">
-              <NSelect v-model:value="productFormData.unit" :options="[
-                { label: '台', value: '台' },
-                { label: '套', value: '套' },
-                { label: '个', value: '个' },
-                { label: '件', value: '件' }
-              ]" />
+              <NSelect
+                v-model:value="productFormData.unit"
+                :options="[
+                  { label: '台', value: '台' },
+                  { label: '套', value: '套' },
+                  { label: '个', value: '个' },
+                  { label: '件', value: '件' }
+                ]"
+              />
             </NFormItem>
           </NGridItem>
           <NGridItem class="col-span-2">
@@ -2792,7 +3286,13 @@ onMounted(() => {
     </NModal>
 
     <!-- 工单新建表单 -->
-    <NModal v-model:show="workorderFormVisible" preset="card" title="新建工单" style="width: 550px;" :mask-closable="false">
+    <NModal
+      v-model:show="workorderFormVisible"
+      preset="card"
+      title="新建工单"
+      style="width: 550px"
+      :mask-closable="false"
+    >
       <NForm :model="workorderFormData" label-placement="top">
         <NFormItem label="工单标题" required>
           <NInput v-model:value="workorderFormData.title" placeholder="请输入工单标题" />
@@ -2810,7 +3310,12 @@ onMounted(() => {
           </NGridItem>
         </NGrid>
         <NFormItem label="工单描述">
-          <NInput v-model:value="workorderFormData.description" type="textarea" :rows="3" placeholder="请输入工单描述" />
+          <NInput
+            v-model:value="workorderFormData.description"
+            type="textarea"
+            :rows="3"
+            placeholder="请输入工单描述"
+          />
         </NFormItem>
       </NForm>
       <template #footer>
@@ -2822,7 +3327,13 @@ onMounted(() => {
     </NModal>
 
     <!-- 营销新建表单 -->
-    <NModal v-model:show="marketingFormVisible" preset="card" title="创建营销活动" style="width: 550px;" :mask-closable="false">
+    <NModal
+      v-model:show="marketingFormVisible"
+      preset="card"
+      title="创建营销活动"
+      style="width: 550px"
+      :mask-closable="false"
+    >
       <NForm :model="marketingFormData" label-placement="top">
         <NFormItem label="活动名称" required>
           <NInput v-model:value="marketingFormData.name" placeholder="请输入活动名称" />
@@ -2835,7 +3346,7 @@ onMounted(() => {
           </NGridItem>
           <NGridItem>
             <NFormItem label="发送时间">
-              <NDatePicker v-model:value="marketingFormData.sendTime" type="datetime" style="width: 100%;" />
+              <NDatePicker v-model:value="marketingFormData.sendTime" type="datetime" style="width: 100%" />
             </NFormItem>
           </NGridItem>
         </NGrid>
@@ -2849,7 +3360,13 @@ onMounted(() => {
     </NModal>
 
     <!-- 采购新建表单 -->
-    <NModal v-model:show="purchaseFormVisible" preset="card" title="创建采购" style="width: 550px;" :mask-closable="false">
+    <NModal
+      v-model:show="purchaseFormVisible"
+      preset="card"
+      title="创建采购"
+      style="width: 550px"
+      :mask-closable="false"
+    >
       <NForm :model="purchaseFormData" label-placement="top">
         <NFormItem label="采购名称" required>
           <NInput v-model:value="purchaseFormData.name" placeholder="请输入采购名称" />
@@ -2862,7 +3379,7 @@ onMounted(() => {
           </NGridItem>
           <NGridItem>
             <NFormItem label="预计到货">
-              <NDatePicker v-model:value="purchaseFormData.expectedDate" type="date" style="width: 100%;" />
+              <NDatePicker v-model:value="purchaseFormData.expectedDate" type="date" style="width: 100%" />
             </NFormItem>
           </NGridItem>
           <NGridItem>

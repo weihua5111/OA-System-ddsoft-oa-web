@@ -4,22 +4,42 @@
  * @description 从j前端旧tr完整迁移100%功能
  * @author 2026-06-08
  */
-import { ref, reactive, watch, onMounted } from 'vue';
-import { NModal, NInput, NButton, NTabs, NTabPane, NGrid, NGi, NImage, NColorPicker, NSpin, NIcon, NTooltip, useMessage, NSpace, NForm, NFormItem, NRadioGroup, NRadio, NInputNumber, NUpload, useDialog } from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
-
-
-import { $t } from '@/locales';
-// 2026-06-08 从j前端旧tr迁移：引入真实API（之前是mock数据）
+import { onMounted, reactive, ref, watch } from 'vue';
 import {
+  NButton,
+  NColorPicker,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NInput,
+  NInputNumber,
+  NModal,
+  NRadio,
+  NRadioGroup,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTooltip,
+  NUpload,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+import {
+  addIconCollection,
+  fetchIconCategories,
   fetchIconList,
   fetchMyCollection,
-  fetchIconCategories,
-  addIconCollection,
   removeIconCollection,
   saveIcon,
   uploadIconFile
 } from '@/service/api/system/icon';
+import { $t } from '@/locales';
+// 2026-06-08 从j前端旧tr迁移：引入真实API（之前是mock数据）
 
 interface IconItem {
   id: string;
@@ -38,23 +58,26 @@ interface IconType {
   value: string;
 }
 
-defineOptions({ name: 'IconSelector' });
-
-const props = withDefaults(defineProps<{
-  visible?: boolean;
-  limit?: number;
-  zIndex?: number;
-}>(), {
-  visible: false,
-  limit: 0,
-  zIndex: 1200
-});
+const props = withDefaults(
+  defineProps<{
+    visible?: boolean;
+    limit?: number;
+    zIndex?: number;
+  }>(),
+  {
+    visible: false,
+    limit: 0,
+    zIndex: 1200
+  }
+);
 
 const emit = defineEmits<{
   'update:visible': [val: boolean];
   confirm: [item: IconItem];
   cancel: [];
 }>();
+
+defineOptions({ name: 'IconSelector' });
 
 const message = useMessage();
 const dialog = useDialog();
@@ -210,7 +233,7 @@ async function fetchIcons(type: string, category: 'system' | 'my' | 'favorite') 
 
 function selectIcon(icon: IconItem) {
   // 清除所有选中状态
-  [...systemIcons.value, ...myIcons.value, ...favoriteIcons.value].forEach(i => i.selected = false);
+  [...systemIcons.value, ...myIcons.value, ...favoriteIcons.value].forEach(i => (i.selected = false));
   // 设置当前选中
   icon.selected = true;
   currentIcon.value = icon;
@@ -367,13 +390,16 @@ onMounted(() => {
   fetchIcons(currentType.value, 'system');
 });
 
-watch(() => props.visible, (v) => {
-  if (v) {
-    // 重置状态
-    currentIcon.value = null;
-    activeTab.value = 'icons';
+watch(
+  () => props.visible,
+  v => {
+    if (v) {
+      // 重置状态
+      currentIcon.value = null;
+      activeTab.value = 'icons';
+    }
   }
-});
+);
 </script>
 
 <template>
@@ -395,12 +421,7 @@ watch(() => props.visible, (v) => {
         <NSpace>
           <NInput v-model:value="searchKeyword" placeholder="搜索" style="width: 180px" clearable />
           <!-- 2026-06-08 从j前端旧tr迁移：上传图标按钮 -->
-          <NUpload
-            :show-file-list="false"
-            :custom-request="handleUpload"
-            accept="image/*"
-            :disabled="uploadLoading"
-          >
+          <NUpload :show-file-list="false" :custom-request="handleUpload" accept="image/*" :disabled="uploadLoading">
             <NButton size="small" :loading="uploadLoading">本地上传</NButton>
           </NUpload>
         </NSpace>
@@ -409,12 +430,7 @@ watch(() => props.visible, (v) => {
         <div class="icon-list" style="flex: 1">
           <!-- 2026-06-08 从j前端旧tr迁移：类型切换标签 -->
           <NTabs type="line" :value="currentType" @update:value="handleTypeChange">
-            <NTabPane
-              v-for="type in iconTypes"
-              :key="type.value"
-              :name="type.value"
-              :tab="type.label"
-            />
+            <NTabPane v-for="type in iconTypes" :key="type.value" :name="type.value" :tab="type.label" />
           </NTabs>
           <!-- 2026-06-08 从j前端旧tr迁移：图标网格列表 -->
           <div class="icon-grid" style="height: 300px; overflow-y: auto">
@@ -422,46 +438,52 @@ watch(() => props.visible, (v) => {
               <NGrid :cols="6" :x-gap="12" :y-gap="12" item-responsive>
                 <NGi v-for="icon in getCurrentIcons()" :key="icon.id">
                   <div
-                    :class="['icon-item', { selected: icon.selected }]"
+                    class="icon-item"
+                    :class="[{ selected: icon.selected }]"
+                    role="button"
+                    tabindex="0"
                     @click="selectIcon(icon)"
-                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
                     <NImage :src="icon.image" :width="50" :height="50" object-fit="contain" />
                     <NIcon v-if="icon.selected" class="check-icon" :component="CheckCircleFilled" aria-hidden="true" />
                   </div>
                 </NGi>
               </NGrid>
               <!-- 2026-06-08 从j前端旧tr迁移：空状态 -->
-              <div v-if="getCurrentIcons().length === 0 && !loading" style="text-align: center; padding: 40px; color: #999">
+              <div
+                v-if="getCurrentIcons().length === 0 && !loading"
+                style="text-align: center; padding: 40px; color: #999"
+              >
                 暂无图标
               </div>
             </NSpin>
           </div>
         </div>
         <!-- 2026-06-08 从j前端旧tr迁移：预览面板 -->
-        <div class="preview-panel" style="width: 180px; background: var(--hover-bg-color); padding: 16px; border-radius: 8px">
+        <div
+          class="preview-panel"
+          style="width: 180px; background: var(--hover-bg-color); padding: 16px; border-radius: 8px"
+        >
           <h4 style="text-align: center; margin-bottom: 12px">{{ $t('workflow.iconSelector.preview') }}</h4>
           <div style="text-align: center; min-height: 80px">
-            <NImage
-              v-if="currentIcon"
-              :src="currentIcon.image"
-              :width="iconForm.length"
-              :height="iconForm.width"
-            />
+            <NImage v-if="currentIcon" :src="currentIcon.image" :width="iconForm.length" :height="iconForm.width" />
           </div>
           <!-- 2026-06-08 从j前端旧tr迁移：收藏按钮 -->
           <NTooltip trigger="hover">
             <template #trigger>
               <NIcon
-                :class="['favorite-icon', { active: iconForm.collection }]"
-                @click="toggleFavorite" aria-hidden="true"
+                class="favorite-icon"
+                :class="[{ active: iconForm.collection }]"
+                aria-hidden="true"
+                @click="toggleFavorite"
               />
             </template>
             {{ iconForm.collection ? '取消收藏' : '添加收藏' }}
           </NTooltip>
           <!-- 2026-06-08 从j前端旧tr迁移：保存到我的图标 -->
-          <NButton size="tiny" style="margin-top: 8px; width: 100%" @click="saveToMyIcons">
-            存到我的
-          </NButton>
+          <NButton size="tiny" style="margin-top: 8px; width: 100%" @click="saveToMyIcons">存到我的</NButton>
         </div>
       </div>
     </div>
@@ -494,7 +516,13 @@ watch(() => props.visible, (v) => {
   height: 76px;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   position: relative;
   background: var(--hover-bg-color);
 }

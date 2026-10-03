@@ -1,8 +1,10 @@
 /**
  * useRouterPush Hook 单元测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useRouterPush } from '@/hooks/common/router';
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
@@ -38,8 +40,6 @@ vi.mock('@/router', () => ({
     currentRoute: { value: { fullPath: '/', query: {}, params: {} } }
   }
 }));
-
-import { useRouterPush } from '@/hooks/common/router';
 
 describe('useRouterPush Hook 测试', () => {
   let wrapper: VueWrapper<any>;
@@ -182,9 +182,7 @@ describe('useRouterPush Hook 测试', () => {
       });
       const { routerPushByKey } = wrapper.vm.result;
       await routerPushByKey('root', { query: { id: '1' } });
-      expect(mockRouterPush).toHaveBeenCalledWith(
-        expect.objectContaining({ name: 'root', query: { id: '1' } })
-      );
+      expect(mockRouterPush).toHaveBeenCalledWith(expect.objectContaining({ name: 'root', query: { id: '1' } }));
     });
 
     it('构建正确的路由路径（带 params）', async () => {

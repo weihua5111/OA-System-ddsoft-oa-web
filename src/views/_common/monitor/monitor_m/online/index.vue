@@ -1,4 +1,4 @@
-﻿<script setup lang="tsx">
+<script setup lang="tsx">
 /**
  * 用户活动监控页面
  *
@@ -10,38 +10,47 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + ECharts
  */
-import { ref, computed, onMounted, onUnmounted, h } from 'vue';
-import { NCard, NIcon, NButton, NDataTable, NTabs, NTabPane, NTag, NDivider, NGrid, NGi, NStatistic, NAlert, NSwitch, useMessage, NInputNumber, NPopconfirm, NSpin, NModal, NInput, NGridItem, NGrid as NGrid2 } from 'naive-ui';
+import { computed, h, onMounted, onUnmounted, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NDivider,
+  NGi,
+  NGrid,
+  NGrid as NGrid2,
+  NGridItem,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSpin,
+  NStatistic,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns, TabsProps } from 'naive-ui';
-
-
-import {
-  RefreshOutline,
-  TrashOutline,
-  ChatbubblesOutline,
-  LinkOutline
-} from '@vicons/ionicons5';;;
-import {
-  fetchForceLogout,
-  fetchGetOnlineUserList
-} from '@/service/api/monitor/online';
+import { ChatbubblesOutline, LinkOutline, RefreshOutline, TrashOutline } from '@vicons/ionicons5';
+import { fetchForceLogout, fetchGetOnlineUserList } from '@/service/api/monitor/online';
 import {
   fetchBatchDeleteLoginInfor,
   fetchCleanLoginInfor,
   fetchGetLoginInforList,
   fetchUnlockLoginInfor
 } from '@/service/api/monitor/login-infor';
+import { cleanupWebSocketConnections, fetchWebSocketStats } from '@/service/api/monitor/alert';
 import {
-  fetchWebSocketStats,
-  cleanupWebSocketConnections
-} from '@/service/api/monitor/alert';
-import {
-  fetchWebsocketConfigList,
-  fetchUpdateWebsocketConfig,
-  fetchResetWebsocketConfig,
-  fetchResetAllWebsocketConfig,
+  type WebsocketConfig,
   fetchRefreshWebsocketConfigCache,
-  type WebsocketConfig
+  fetchResetAllWebsocketConfig,
+  fetchResetWebsocketConfig,
+  fetchUpdateWebsocketConfig,
+  fetchWebsocketConfigList
 } from '@/service/api/monitor/websocket-config';
 import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
@@ -412,13 +421,15 @@ const wsStats = ref({
   totalCount: 0
 });
 
-const wsConnectionHistory = ref<Array<{
-  timestamp: number;
-  imChat: number;
-  notification: number;
-  proxy: number;
-  total: number;
-}>>([]);
+const wsConnectionHistory = ref<
+  Array<{
+    timestamp: number;
+    imChat: number;
+    notification: number;
+    proxy: number;
+    total: number;
+  }>
+>([]);
 
 const wsChartOptionsFactory = () => {
   const labels = wsConnectionHistory.value.map(r => {
@@ -437,9 +448,27 @@ const wsChartOptionsFactory = () => {
     },
     yAxis: { type: 'value', name: '连接数', min: 0 },
     series: [
-      { name: 'IM聊天', type: 'line', smooth: true, data: wsConnectionHistory.value.map(r => r.imChat), itemStyle: { color: '#1890ff' } },
-      { name: '消息通知', type: 'line', smooth: true, data: wsConnectionHistory.value.map(r => r.notification), itemStyle: { color: '#52c41a' } },
-      { name: '代理连接', type: 'line', smooth: true, data: wsConnectionHistory.value.map(r => r.proxy), itemStyle: { color: '#722ed1' } }
+      {
+        name: 'IM聊天',
+        type: 'line',
+        smooth: true,
+        data: wsConnectionHistory.value.map(r => r.imChat),
+        itemStyle: { color: '#1890ff' }
+      },
+      {
+        name: '消息通知',
+        type: 'line',
+        smooth: true,
+        data: wsConnectionHistory.value.map(r => r.notification),
+        itemStyle: { color: '#52c41a' }
+      },
+      {
+        name: '代理连接',
+        type: 'line',
+        smooth: true,
+        data: wsConnectionHistory.value.map(r => r.proxy),
+        itemStyle: { color: '#722ed1' }
+      }
     ]
   };
 };
@@ -531,12 +560,7 @@ onUnmounted(() => {
 <template>
   <div class="user-activity-page">
     <NCard :bordered="false" size="small">
-      <NTabs
-        type="line"
-        :value="activeTab"
-        :tabs-padding="10"
-        @update:value="handleTabChange"
-      >
+      <NTabs type="line" :value="activeTab" :tabs-padding="10" @update:value="handleTabChange">
         <NTabPane name="online" tab="在线用户">
           <template #tab>
             <div class="flex items-center gap-2">
@@ -547,11 +571,11 @@ onUnmounted(() => {
               </NTag>
             </div>
           </template>
-          
+
           <!-- 在线用户内容 -->
           <div class="tab-content">
             <OnlineSearch v-model:model="onlineSearchParams" @search="onlineGetData" />
-            
+
             <NCard :bordered="false" size="small" class="mt-4">
               <template #header-extra>
                 <TableHeaderOperation
@@ -576,7 +600,7 @@ onUnmounted(() => {
             </NCard>
           </div>
         </NTabPane>
-        
+
         <NTabPane name="login" tab="登录日志">
           <template #tab>
             <div class="flex items-center gap-2">
@@ -587,11 +611,11 @@ onUnmounted(() => {
               </NTag>
             </div>
           </template>
-          
+
           <!-- 登录日志内容 -->
           <div class="tab-content">
             <LoginInforSearch v-model:model="loginSearchParams" @search="loginGetDataByPage" />
-            
+
             <NCard :bordered="false" size="small" class="mt-4">
               <template #header-extra>
                 <TableHeaderOperation
@@ -699,18 +723,22 @@ onUnmounted(() => {
 
             <!-- 操作栏 -->
             <NCard size="small" class="mb-4">
-              <div class="flex justify-between items-center">
+              <div class="flex items-center justify-between">
                 <div class="flex items-center gap-4">
                   <span class="text-sm">自动刷新</span>
                   <NSwitch :value="wsAutoRefresh" @update:value="handleWsAutoRefreshChange" />
                 </div>
                 <NSpace>
-                  <NButton size="small" @click="loadWsStats" :loading="wsLoading">
-                    <template #icon><NIcon aria-hidden="true"><RefreshOutline /></NIcon></template>
+                  <NButton size="small" :loading="wsLoading" @click="loadWsStats">
+                    <template #icon>
+                      <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
+                    </template>
                     刷新
                   </NButton>
-                  <NButton type="error" size="small" @click="handleWsCleanup" :loading="wsCleanupLoading">
-                    <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
+                  <NButton type="error" size="small" :loading="wsCleanupLoading" @click="handleWsCleanup">
+                    <template #icon>
+                      <NIcon aria-hidden="true"><TrashOutline /></NIcon>
+                    </template>
                     清理连接
                   </NButton>
                 </NSpace>
@@ -720,7 +748,12 @@ onUnmounted(() => {
             <!-- 连接趋势图 -->
             <NCard title="连接趋势（最近一小时）" size="small">
               <NSpin :show="wsLoading">
-                <div ref="wsChartRef" :class="['h-300px', { 'opacity-0': !wsChartLoaded }]" style="transition: opacity 0.3s"></div>
+                <div
+                  ref="wsChartRef"
+                  class="h-300px"
+                  :class="[{ 'opacity-0': !wsChartLoaded }]"
+                  style="transition: opacity 0.3s"
+                ></div>
               </NSpin>
             </NCard>
 

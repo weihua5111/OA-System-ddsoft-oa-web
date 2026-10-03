@@ -50,7 +50,7 @@ export function setupRouter(app: App) {
     (window as any).NProgress?.done?.();
   });
 
-  router.onError((err) => {
+  router.onError(err => {
     // 【2026-08-08 性能优化】路由加载失败时也要关闭进度条，否则会一直显示
     (window as any).NProgress?.done?.();
     console.error('[router] navigation error:', err);

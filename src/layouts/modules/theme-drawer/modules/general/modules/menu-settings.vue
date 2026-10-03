@@ -33,12 +33,7 @@ const iconSizeOptions = [
   <NDivider>{{ $t('theme.general.menuSettings.title') }}</NDivider>
   <div class="flex-col-stretch gap-12px">
     <SettingItem :label="$t('theme.general.menuSettings.siderWidth')">
-      <NSelect
-        v-model:value="themeStore.sider.width"
-        :options="widthOptions"
-        size="small"
-        class="w-140px"
-      />
+      <NSelect v-model:value="themeStore.sider.width" :options="widthOptions" size="small" class="w-140px" />
     </SettingItem>
 
     <SettingItem :label="$t('theme.general.menuSettings.collapsedWidth')">
@@ -56,12 +51,7 @@ const iconSizeOptions = [
     </SettingItem>
 
     <SettingItem :label="$t('theme.general.menuSettings.iconSize')">
-      <NSelect
-        v-model:value="themeStore.menuIconSize"
-        :options="iconSizeOptions"
-        size="small"
-        class="w-140px"
-      />
+      <NSelect v-model:value="themeStore.menuIconSize" :options="iconSizeOptions" size="small" class="w-140px" />
     </SettingItem>
   </div>
 </template>

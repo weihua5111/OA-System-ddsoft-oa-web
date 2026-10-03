@@ -10,6 +10,10 @@ import { useTabStore } from '@/store/modules/tab';
 // 20260817-性能优化（4-H）：路由 chunk 加载时的内容区骨架屏（替代 NSpin 转圈）
 import Skeleton from '@/components/Skeleton/skeleton.vue';
 
+const props = withDefaults(defineProps<Props>(), {
+  showPadding: true
+});
+
 defineOptions({
   name: 'GlobalContent',
   inheritAttrs: false
@@ -19,10 +23,6 @@ interface Props {
   /** Show padding for content */
   showPadding?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  showPadding: true
-});
 
 const appStore = useAppStore();
 const themeStore = useThemeStore();
@@ -84,28 +84,41 @@ function resetScroll() {
 </script>
 
 <template>
-  <!-- 纵向 flex + min-h-0：子路由（如设计器）才能在 flex 容器内正确限高，避免整页被撑高后出现双滚动条。
-       20260902-统一间距（p-16px）改在此容器注入，不依赖页面根元素 $attrs 透传，见 hostClass 注释 -->
+  <!--
+ 纵向 flex + min-h-0：子路由（如设计器）才能在 flex 容器内正确限高，避免整页被撑高后出现双滚动条。
+       20260902-统一间距（p-16px）改在此容器注入，不依赖页面根元素 $attrs 透传，见 hostClass 注释 
+-->
   <div class="page-host h-full min-h-0 flex flex-col" :class="hostClass" :style="bgStyle" v-bind="$attrs">
     <RouterView v-slot="{ Component, route }">
-      <!-- 20260903-方案A：去掉 mode="out-in"。out-in 要求旧节点离开动画完全结束后才挂载新节点，
+      <!--
+ 20260903-方案A：去掉 mode="out-in"。out-in 要求旧节点离开动画完全结束后才挂载新节点，
            与懒加载 chunk 就绪时序、<component> 上的 v-if 状态翻转三者叠加，
            在动画未结束就换子的窗口里会出现渲染失配，内容区偶发卡空白、刷新浏览器才恢复。
            改为默认的"同帧交叉过渡"（新旧同时淡入淡出）后，新旧节点在同一帧内完成交接，
-           不存在等待窗口，从时序上消除竞争。观感上从"先出后进"变为"交叉淡化"，幅度轻微。 -->
+           不存在等待窗口，从时序上消除竞争。观感上从"先出后进"变为"交叉淡化"，幅度轻微。 
+-->
       <Transition
         :name="transitionName"
         @before-leave="appStore.setContentXScrollable(true)"
         @after-leave="resetScroll"
         @after-enter="appStore.setContentXScrollable(false)"
       >
-        <!-- 20260718-陈伟华-修复：只渲染有效的组件，避免 "Invalid vnode type when creating vnode: undefined" 警告
-             这通常发生在动态导入的组件还没加载完成时就尝试渲染 -->
-        <!-- 20260822-性能优化：增加 :max="15" 缓存上限。
+        <!--
+ 20260718-陈伟华-修复：只渲染有效的组件，避免 "Invalid vnode type when creating vnode: undefined" 警告
+             这通常发生在动态导入的组件还没加载完成时就尝试渲染 
+-->
+        <!--
+ 20260822-性能优化：增加 :max="15" 缓存上限。
              此前 KeepAlive 无上限，配合全量缓存名单导致长会话内存无限膨胀；
              超过 15 个缓存页时，Vue 自动销毁"最久未被访问"的缓存组件（标准 LRU 行为），
-             被销毁的页面下次进入时重新加载，对日常使用几乎无感。 -->
-        <KeepAlive v-if="Component" :include="routeStore.cacheRoutes" :exclude="routeStore.excludeCacheRoutes" :max="15">
+             被销毁的页面下次进入时重新加载，对日常使用几乎无感。 
+-->
+        <KeepAlive
+          v-if="Component"
+          :include="routeStore.cacheRoutes"
+          :exclude="routeStore.excludeCacheRoutes"
+          :max="15"
+        >
           <component
             :is="Component"
             v-if="appStore.reloadFlag"
@@ -114,17 +127,17 @@ function resetScroll() {
           />
         </KeepAlive>
         <!-- 20260817-性能优化（4-H）：组件 chunk 加载时的内容区骨架屏（替代 NSpin 转圈，感知性能更好） -->
-        <div v-else class="flex-grow min-h-0 bg-layout overflow-hidden">
+        <div v-else class="min-h-0 flex-grow overflow-hidden bg-layout">
           <div class="content-skeleton">
             <div class="content-skeleton__header">
-              <Skeleton type="text" :height="'18px'" width="30%" />
-              <Skeleton type="rect" :height="'32px'" width="120px" />
+              <Skeleton type="text" height="18px" width="30%" />
+              <Skeleton type="rect" height="32px" width="120px" />
             </div>
             <div class="content-skeleton__card bg-container">
-              <Skeleton type="text" :height="'14px'" width="60%" />
-              <Skeleton type="text" :height="'14px'" />
-              <Skeleton type="text" :height="'14px'" />
-              <Skeleton type="text" :height="'14px'" width="80%" />
+              <Skeleton type="text" height="14px" width="60%" />
+              <Skeleton type="text" height="14px" />
+              <Skeleton type="text" height="14px" />
+              <Skeleton type="text" height="14px" width="80%" />
             </div>
           </div>
         </div>

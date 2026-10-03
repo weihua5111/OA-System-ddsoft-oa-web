@@ -5,17 +5,17 @@
 import { request } from '@/service/request';
 import type {
   ApiResult,
-  ProcessCategory,
-  ProcessDefinition,
-  ProcessDefinitionQuery,
-  ProcessListNum,
-  FlowReportStatistics,
-  FlowReportTrend,
   FlowCategoryData,
   FlowDeptData,
   FlowReportQuery,
+  FlowReportStatistics,
+  FlowReportTrend,
+  ProcessCategory,
+  ProcessDefinition,
+  ProcessDefinitionQuery,
   ProcessInstance,
   ProcessInstanceQuery,
+  ProcessListNum,
   StartProcessParams,
   StartProcessResponse
 } from '@/types/api/processStart';
@@ -248,7 +248,12 @@ export function addTempSignUser(instId: string, stepId: string, userId: string):
 /**
  * 转交流程
  */
-export function transferProcess(params: { instId: string; taskId: string; stepId: string; userId: string }): Promise<ApiResult<void>> {
+export function transferProcess(params: {
+  instId: string;
+  taskId: string;
+  stepId: string;
+  userId: string;
+}): Promise<ApiResult<void>> {
   return request({
     url: '/workflow/task/transfer',
     method: 'post',
@@ -329,12 +334,17 @@ export function getFlowLogList(params: {
   endDate?: string;
   pageNo?: number;
   pageSize?: number;
-}): Promise<ApiResult<{ data: Array<{
-  id: string;
-  userName: string;
-  content: string;
-  createDate: string;
-}>; totalCount: number }>> {
+}): Promise<
+  ApiResult<{
+    data: Array<{
+      id: string;
+      userName: string;
+      content: string;
+      createDate: string;
+    }>;
+    totalCount: number;
+  }>
+> {
   return request({
     url: '/workflow/log/list',
     method: 'get',

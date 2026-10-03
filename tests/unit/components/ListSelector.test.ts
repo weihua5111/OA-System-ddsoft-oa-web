@@ -2,14 +2,14 @@
  * ListSelector 列表选择器组件 单元测试
  * @description 任务迷你表单中选择清单的弹窗组件
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import ListSelector from '@/components/ListSelector.vue';
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
 }));
-
-import ListSelector from '@/components/ListSelector.vue';
 
 const stubComponents = {
   'n-modal': {

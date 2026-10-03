@@ -4,22 +4,21 @@
  *
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/onlineform', () => ({
   fetchPageConfigList: vi.fn(),
   fetchPageConfigDetail: vi.fn(),
   fetchPageConfigCreate: vi.fn(),
   fetchPageConfigUpdate: vi.fn(),
-  fetchPageConfigDelete: vi.fn(),
+  fetchPageConfigDelete: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/onlineform/page-config', name: 'pageconfig', component: { template: '<div>PageConfig</div>' } },
+  { path: '/onlineform/page-config', name: 'pageconfig', component: { template: '<div>PageConfig</div>' } }
 ];
 
 const mockPageConfigList = {
@@ -192,20 +191,13 @@ describe('OnlineForm PageConfig - 组件配置测试', () => {
 
 describe('OnlineForm PageConfig - 状态筛选测试', () => {
   it('应正确筛选已发布配置', () => {
-    const configs = [
-      { status: 'published' },
-      { status: 'draft' },
-      { status: 'published' }
-    ];
+    const configs = [{ status: 'published' }, { status: 'draft' }, { status: 'published' }];
     const filtered = configs.filter(c => c.status === 'published');
     expect(filtered).toHaveLength(2);
   });
 
   it('应正确筛选草稿配置', () => {
-    const configs = [
-      { status: 'published' },
-      { status: 'draft' }
-    ];
+    const configs = [{ status: 'published' }, { status: 'draft' }];
     const filtered = configs.filter(c => c.status === 'draft');
     expect(filtered).toHaveLength(1);
   });
@@ -213,20 +205,13 @@ describe('OnlineForm PageConfig - 状态筛选测试', () => {
 
 describe('OnlineForm PageConfig - 搜索功能测试', () => {
   it('应正确按名称搜索', () => {
-    const configs = [
-      { name: '首页配置' },
-      { name: '列表页配置' },
-      { name: '详情页配置' }
-    ];
+    const configs = [{ name: '首页配置' }, { name: '列表页配置' }, { name: '详情页配置' }];
     const filtered = configs.filter(c => c.name.includes('首页'));
     expect(filtered).toHaveLength(1);
   });
 
   it('应正确按页面代码搜索', () => {
-    const configs = [
-      { pageCode: 'homepage' },
-      { pageCode: 'listpage' }
-    ];
+    const configs = [{ pageCode: 'homepage' }, { pageCode: 'listpage' }];
     const filtered = configs.filter(c => c.pageCode === 'homepage');
     expect(filtered).toHaveLength(1);
   });

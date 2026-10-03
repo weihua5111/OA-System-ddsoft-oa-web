@@ -3,15 +3,14 @@
  * 电子书阅读页面
  * @author chenweihua
  */
-import { ref, computed, onMounted } from 'vue';
-import { NIcon } from 'naive-ui';
-
+import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { NIcon } from 'naive-ui';
 import {
-  fetchEbookDetail,
-  fetchEbookChapterList,
-  fetchEbookChapterContent,
   fetchEbookAddToShelf,
+  fetchEbookChapterContent,
+  fetchEbookChapterList,
+  fetchEbookDetail,
   fetchEbookUpdateReadProgress
 } from '@/service/api/community';
 import type { CommunityEbook, CommunityEbookChapter } from '@/service/api/community/types';
@@ -104,31 +103,35 @@ onMounted(async () => {
   <div class="ebook-read">
     <!-- 顶部工具栏 -->
     <div class="toolbar">
-      <n-button text @click="goBack">
-        <template #icon><NIcon aria-hidden="true"><i class="i-icon-park-outline-left" /></NIcon></template>
+      <NButton text @click="goBack">
+        <template #icon>
+          <NIcon aria-hidden="true"><i class="i-icon-park-outline-left" /></NIcon>
+        </template>
         返回
-      </n-button>
+      </NButton>
       <div class="toolbar-title">
         <span>{{ ebook.ebookName }}</span>
-        <span v-if="currentChapter" class="chapter-title">
-          - {{ currentChapter.chapterTitle }}
-        </span>
+        <span v-if="currentChapter" class="chapter-title">- {{ currentChapter.chapterTitle }}</span>
       </div>
-      <n-space>
-        <n-button v-if="!isInShelf" @click="handleAddToShelf">
-          <template #icon><NIcon aria-hidden="true"><i class="i-icon-park-outline-bookshelf" /></NIcon></template>
+      <NSpace>
+        <NButton v-if="!isInShelf" @click="handleAddToShelf">
+          <template #icon>
+            <NIcon aria-hidden="true"><i class="i-icon-park-outline-bookshelf" /></NIcon>
+          </template>
           加入书架
-        </n-button>
-        <n-button @click="drawerVisible = true">
-          <template #icon><NIcon aria-hidden="true"><i class="i-icon-park-outline-list-view" /></NIcon></template>
+        </NButton>
+        <NButton @click="drawerVisible = true">
+          <template #icon>
+            <NIcon aria-hidden="true"><i class="i-icon-park-outline-list-view" /></NIcon>
+          </template>
           目录
-        </n-button>
-      </n-space>
+        </NButton>
+      </NSpace>
     </div>
 
     <!-- 阅读内容 -->
     <div class="reading-area">
-      <n-spin :show="loading">
+      <NSpin :show="loading">
         <div v-if="currentChapter" class="chapter-content">
           <h1 class="chapter-header">{{ currentChapter.chapterTitle }}</h1>
           <div class="chapter-body" v-html="currentChapter.chapterContent"></div>
@@ -137,47 +140,49 @@ onMounted(async () => {
           <NIcon class="empty-icon" aria-hidden="true"><i class="i-icon-park-outline-book-one" /></NIcon>
           <p>暂无内容</p>
         </div>
-      </n-spin>
+      </NSpin>
     </div>
 
     <!-- 底部导航 -->
-    <div class="bottom-nav" v-if="currentChapter">
-      <n-button
-        :disabled="!currentChapter.prevChapterId"
-        @click="goPrevChapter"
-      >
-        <template #icon><NIcon aria-hidden="true"><i class="i-icon-park-outline-left" /></NIcon></template>
+    <div v-if="currentChapter" class="bottom-nav">
+      <NButton :disabled="!currentChapter.prevChapterId" @click="goPrevChapter">
+        <template #icon>
+          <NIcon aria-hidden="true"><i class="i-icon-park-outline-left" /></NIcon>
+        </template>
         上一章
-      </n-button>
+      </NButton>
       <span class="chapter-info">
         第 {{ currentChapter.chapterNo }} / {{ ebook.chapterCount || chapters.length }} 章
       </span>
-      <n-button
-        :disabled="!currentChapter.nextChapterId"
-        @click="goNextChapter"
-      >
+      <NButton :disabled="!currentChapter.nextChapterId" @click="goNextChapter">
         下一章
-        <template #icon><NIcon aria-hidden="true"><i class="i-icon-park-outline-right" /></NIcon></template>
-      </n-button>
+        <template #icon>
+          <NIcon aria-hidden="true"><i class="i-icon-park-outline-right" /></NIcon>
+        </template>
+      </NButton>
     </div>
 
     <!-- 目录抽屉 -->
-    <n-drawer v-model:show="drawerVisible" :width="320" placement="left">
-      <n-drawer-content title="目录">
+    <NDrawer v-model:show="drawerVisible" :width="320" placement="left">
+      <NDrawerContent title="目录">
         <div class="chapter-list">
           <div
             v-for="chapter in chapters"
             :key="chapter.id"
             class="chapter-item"
             :class="{ active: currentChapter?.id === chapter.id }"
+            role="button"
+            tabindex="0"
             @click="goToChapter(chapter)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <span class="chapter-no">第{{ chapter.chapterNo }}章</span>
             <span class="chapter-name">{{ chapter.chapterTitle }}</span>
           </div>
         </div>
-      </n-drawer-content>
-    </n-drawer>
+      </NDrawerContent>
+    </NDrawer>
   </div>
 </template>
 

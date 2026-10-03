@@ -1,112 +1,7 @@
-<template>
-  <div class="tender-filter">
-    <n-card :bordered="false" class="filter-card">
-      <!-- 地区选择 -->
-      <div class="filter-item">
-        <span class="filter-label">地区</span>
-        <n-select
-          v-model:value="filterData.region"
-          :options="regionOptions"
-          placeholder="选择地区"
-          clearable
-          style="width: 140px"
-          @update:value="handleChange"
-        />
-      </div>
-
-      <!-- 行业分类 -->
-      <div class="filter-item">
-        <span class="filter-label">行业</span>
-        <n-select
-          v-model:value="filterData.industry"
-          :options="industryOptions"
-          placeholder="选择行业"
-          clearable
-          style="width: 140px"
-          @update:value="handleChange"
-        />
-      </div>
-
-      <!-- 金额范围 -->
-      <div class="filter-item">
-        <span class="filter-label">金额</span>
-        <n-input-number
-          v-model:value="filterData.minBudget"
-          :min="0"
-          placeholder="最低"
-          clearable
-          style="width: 110px"
-        />
-        <span class="filter-separator">-</span>
-        <n-input-number
-          v-model:value="filterData.maxBudget"
-          :min="0"
-          placeholder="最高"
-          clearable
-          style="width: 110px"
-        />
-        <span class="filter-unit">万元</span>
-      </div>
-
-      <!-- 日期范围 -->
-      <div class="filter-item">
-        <span class="filter-label">日期</span>
-        <n-date-picker
-          v-model:value="dateRange"
-          type="daterange"
-          clearable
-          style="width: 260px"
-          @update:value="handleDateChange"
-        />
-      </div>
-
-      <!-- 招标类型 -->
-      <div class="filter-item">
-        <span class="filter-label">类型</span>
-        <n-select
-          v-model:value="filterData.category"
-          :options="categoryOptions"
-          placeholder="选择类型"
-          clearable
-          style="width: 140px"
-          @update:value="handleChange"
-        />
-      </div>
-
-      <!-- 状态 -->
-      <div class="filter-item">
-        <span class="filter-label">状态</span>
-        <n-select
-          v-model:value="filterData.status"
-          :options="statusOptions"
-          placeholder="选择状态"
-          clearable
-          style="width: 120px"
-          @update:value="handleChange"
-        />
-      </div>
-
-      <!-- 操作按钮 -->
-      <div class="filter-actions">
-        <n-button type="primary" @click="handleSearch">
-          <template #icon>
-            <n-icon aria-hidden="true"><NIcon aria-hidden="true"><SearchOutline /></NIcon></n-icon>
-          </template>
-          搜索
-        </n-button>
-        <n-button @click="handleReset">重置</n-button>
-      </div>
-    </n-card>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, watch } from 'vue';
-import { NCard, NSelect, NInputNumber, NDatePicker, NButton, NIcon } from 'naive-ui';
-
-import {
-  SearchOutline
-} from '@vicons/ionicons5';;;
+import { reactive, ref, watch } from 'vue';
+import { NButton, NCard, NDatePicker, NIcon, NInputNumber, NSelect } from 'naive-ui';
+import { SearchOutline } from '@vicons/ionicons5';
 
 interface FilterData {
   region?: string | null;
@@ -185,9 +80,13 @@ const statusOptions = [
 ];
 
 // 监听外部值变化
-watch(() => props.modelValue, (val) => {
-  Object.assign(filterData, val);
-}, { deep: true });
+watch(
+  () => props.modelValue,
+  val => {
+    Object.assign(filterData, val);
+  },
+  { deep: true }
+);
 
 // 日期变化处理
 const handleDateChange = (val: [number, number] | null) => {
@@ -227,6 +126,98 @@ const handleReset = () => {
   emit('search', { ...filterData });
 };
 </script>
+
+<template>
+  <div class="tender-filter">
+    <NCard :bordered="false" class="filter-card">
+      <!-- 地区选择 -->
+      <div class="filter-item">
+        <span class="filter-label">地区</span>
+        <NSelect
+          v-model:value="filterData.region"
+          :options="regionOptions"
+          placeholder="选择地区"
+          clearable
+          style="width: 140px"
+          @update:value="handleChange"
+        />
+      </div>
+
+      <!-- 行业分类 -->
+      <div class="filter-item">
+        <span class="filter-label">行业</span>
+        <NSelect
+          v-model:value="filterData.industry"
+          :options="industryOptions"
+          placeholder="选择行业"
+          clearable
+          style="width: 140px"
+          @update:value="handleChange"
+        />
+      </div>
+
+      <!-- 金额范围 -->
+      <div class="filter-item">
+        <span class="filter-label">金额</span>
+        <NInputNumber v-model:value="filterData.minBudget" :min="0" placeholder="最低" clearable style="width: 110px" />
+        <span class="filter-separator">-</span>
+        <NInputNumber v-model:value="filterData.maxBudget" :min="0" placeholder="最高" clearable style="width: 110px" />
+        <span class="filter-unit">万元</span>
+      </div>
+
+      <!-- 日期范围 -->
+      <div class="filter-item">
+        <span class="filter-label">日期</span>
+        <NDatePicker
+          v-model:value="dateRange"
+          type="daterange"
+          clearable
+          style="width: 260px"
+          @update:value="handleDateChange"
+        />
+      </div>
+
+      <!-- 招标类型 -->
+      <div class="filter-item">
+        <span class="filter-label">类型</span>
+        <NSelect
+          v-model:value="filterData.category"
+          :options="categoryOptions"
+          placeholder="选择类型"
+          clearable
+          style="width: 140px"
+          @update:value="handleChange"
+        />
+      </div>
+
+      <!-- 状态 -->
+      <div class="filter-item">
+        <span class="filter-label">状态</span>
+        <NSelect
+          v-model:value="filterData.status"
+          :options="statusOptions"
+          placeholder="选择状态"
+          clearable
+          style="width: 120px"
+          @update:value="handleChange"
+        />
+      </div>
+
+      <!-- 操作按钮 -->
+      <div class="filter-actions">
+        <NButton type="primary" @click="handleSearch">
+          <template #icon>
+            <NIcon aria-hidden="true">
+              <NIcon aria-hidden="true"><SearchOutline /></NIcon>
+            </NIcon>
+          </template>
+          搜索
+        </NButton>
+        <NButton @click="handleReset">重置</NButton>
+      </div>
+    </NCard>
+  </div>
+</template>
 
 <style scoped>
 .tender-filter {

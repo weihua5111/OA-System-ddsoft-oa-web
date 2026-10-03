@@ -1,88 +1,7 @@
 <!-- ✅ 20260604-100%对齐：文件日志查看弹窗组件 -->
-<template>
-  <n-modal
-    v-model:show="visible"
-    preset="card"
-    <!-- ✅ 20260604-100%对齐：根据类型显示不同标题 -->
-    :title="isFolderLog ? '目录操作日志' : '文件操作日志'"
-    style="width: 950px"
-    :mask-closable="false"
-  >
-    <!-- 操作类型筛选 -->
-    <div class="log-filter">
-      <n-radio-group v-model:value="currentLogType" @update:value="handleTypeChange">
-        <n-radio-button :value="0">全部</n-radio-button>
-        <n-radio-button :value="1">访问</n-radio-button>
-        <n-radio-button :value="2">下载</n-radio-button>
-        <n-radio-button :value="3">创建</n-radio-button>
-        <n-radio-button :value="4">编辑</n-radio-button>
-        <n-radio-button :value="5">权限更新</n-radio-button>
-        <!-- ✅ 20260604-100%对齐：改为"粘贴"（旧系统标签） -->
-        <n-radio-button :value="6">粘贴</n-radio-button>
-        <n-radio-button :value="7">删除</n-radio-button>
-      </n-radio-group>
-    </div>
-
-    <!-- 日志统计信息 -->
-    <n-grid v-if="statistics" :cols="4" :x-gap="20" :y-gap="12" class="log-stats">
-      <n-gi>
-        <div class="stat-item">
-          <span class="stat-label">访问次数</span>
-          <span class="stat-value">{{ statistics.accessCount || 0 }}</span>
-        </div>
-      </n-gi>
-      <n-gi>
-        <div class="stat-item">
-          <span class="stat-label">下载次数</span>
-          <span class="stat-value">{{ statistics.downloadCount || 0 }}</span>
-        </div>
-      </n-gi>
-      <n-gi>
-        <div class="stat-item">
-          <span class="stat-label">编辑次数</span>
-          <span class="stat-value">{{ statistics.editCount || 0 }}</span>
-        </div>
-      </n-gi>
-      <n-gi>
-        <div class="stat-item">
-          <span class="stat-label">总记录数</span>
-          <span class="stat-value">{{ statistics.totalCount || 0 }}</span>
-        </div>
-      </n-gi>
-    </n-grid>
-
-    <!-- 日志列表 -->
-    <!-- ✅ 20260604-100%对齐：添加目标文件列（#目标文件名称#） -->
-    <n-spin :show="loading">
-      <n-data-table
-        :columns="tableColumns"
-        :data="logs"
-        :max-height="400"
-        :pagination="false"
-        :bordered="true"
-        size="small"
-      />
-    </n-spin>
-
-    <!-- 分页 -->
-    <div class="log-pagination">
-      <n-pagination
-        v-model:page="pageNo"
-        v-model:page-size="pageSize"
-        :page-count="Math.ceil(total / pageSize)"
-        :page-sizes="[10, 20, 50, 100]"
-        show-size-picker
-        @update:page="handlePageChange"
-        @update:page-size="handleSizeChange"
-      />
-    </div>
-  </n-modal>
-</template>
-
 <script setup lang="ts">
-import { ref, watch, computed, h } from 'vue';
-import { NModal, NRadioGroup, NRadioButton, NGrid, NGi, NDataTable, NSpin, NPagination, NTag, useMessage } from 'naive-ui';
-
+import { computed, h, ref, watch } from 'vue';
+import { NDataTable, NGi, NGrid, NModal, NPagination, NRadioButton, NRadioGroup, NSpin, NTag, useMessage } from 'naive-ui';
 import {
   // ✅ 20260604-100%对齐：使用旧系统API
   getFileLog,
@@ -90,6 +9,17 @@ import {
   getLogStatistics,
   checkLogPermission
 } from '@/service/api/filemanager';
+
+const props = defineProps<{
+  modelValue: boolean;
+  fileId?: number | null;
+  isFolder?: boolean;  // ✅ 20260604-100%对齐：区分文件日志和目录日志
+  title?: string;
+}>();
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: boolean): void;
+}>();
 
 const message = useMessage();
 
@@ -135,17 +65,6 @@ const LOG_TYPE_TAG_MAP: Record<string, string> = {
   '6': 'warning',   // 粘贴 - 橙色
   '7': 'danger'     // 删除 - 红色
 };
-
-const props = defineProps<{
-  modelValue: boolean;
-  fileId?: number | null;
-  isFolder?: boolean;  // ✅ 20260604-100%对齐：区分文件日志和目录日志
-  title?: string;
-}>();
-
-const emit = defineEmits<{
-  (e: 'update:modelValue', value: boolean): void;
-}>();
 
 // 弹窗可见性
 const visible = computed({
@@ -328,6 +247,86 @@ const handlePageChange = () => {
   loadLogs();
 };
 </script>
+
+<template>
+  <NModal
+    v-model:show="visible"
+    preset="card"
+    <!-- ✅ 20260604-100%对齐：根据类型显示不同标题 -->
+    :title="isFolderLog ? '目录操作日志' : '文件操作日志'"
+    style="width: 950px"
+    :mask-closable="false"
+  >
+    <!-- 操作类型筛选 -->
+    <div class="log-filter">
+      <NRadioGroup v-model:value="currentLogType" @update:value="handleTypeChange">
+        <NRadioButton :value="0">全部</NRadioButton>
+        <NRadioButton :value="1">访问</NRadioButton>
+        <NRadioButton :value="2">下载</NRadioButton>
+        <NRadioButton :value="3">创建</NRadioButton>
+        <NRadioButton :value="4">编辑</NRadioButton>
+        <NRadioButton :value="5">权限更新</NRadioButton>
+        <!-- ✅ 20260604-100%对齐：改为"粘贴"（旧系统标签） -->
+        <NRadioButton :value="6">粘贴</NRadioButton>
+        <NRadioButton :value="7">删除</NRadioButton>
+      </NRadioGroup>
+    </div>
+
+    <!-- 日志统计信息 -->
+    <NGrid v-if="statistics" :cols="4" :x-gap="20" :y-gap="12" class="log-stats">
+      <NGi>
+        <div class="stat-item">
+          <span class="stat-label">访问次数</span>
+          <span class="stat-value">{{ statistics.accessCount || 0 }}</span>
+        </div>
+      </NGi>
+      <NGi>
+        <div class="stat-item">
+          <span class="stat-label">下载次数</span>
+          <span class="stat-value">{{ statistics.downloadCount || 0 }}</span>
+        </div>
+      </NGi>
+      <NGi>
+        <div class="stat-item">
+          <span class="stat-label">编辑次数</span>
+          <span class="stat-value">{{ statistics.editCount || 0 }}</span>
+        </div>
+      </NGi>
+      <NGi>
+        <div class="stat-item">
+          <span class="stat-label">总记录数</span>
+          <span class="stat-value">{{ statistics.totalCount || 0 }}</span>
+        </div>
+      </NGi>
+    </NGrid>
+
+    <!-- 日志列表 -->
+    <!-- ✅ 20260604-100%对齐：添加目标文件列（#目标文件名称#） -->
+    <NSpin :show="loading">
+      <NDataTable
+        :columns="tableColumns"
+        :data="logs"
+        :max-height="400"
+        :pagination="false"
+        :bordered="true"
+        size="small"
+      />
+    </NSpin>
+
+    <!-- 分页 -->
+    <div class="log-pagination">
+      <NPagination
+        v-model:page="pageNo"
+        v-model:page-size="pageSize"
+        :page-count="Math.ceil(total / pageSize)"
+        :page-sizes="[10, 20, 50, 100]"
+        show-size-picker
+        @update:page="handlePageChange"
+        @update:page-size="handleSizeChange"
+      />
+    </div>
+  </NModal>
+</template>
 
 <style scoped lang="scss">
 .log-filter {

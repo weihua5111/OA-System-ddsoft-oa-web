@@ -3,20 +3,32 @@
  * 人力管理标签页
  * 功能：项目人力资源管理页面，包含统计卡片、工时排行、成本趋势、角色分布
  */
-import { ref, computed, h } from 'vue';
-import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NTabs, NTabPane, NGrid, NGi, NProgress, useMessage } from 'naive-ui';
-
+import { computed, h, ref } from 'vue';
 import {
+  NButton,
+  NCard,
+  NDataTable,
+  NGi,
+  NGrid,
+  NIcon,
+  NProgress,
+  NSpace,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import {
+  BarChartOutline,
+  CashOutline,
+  DownloadOutline,
   PeopleOutline,
+  PersonOutline,
+  PieChartOutline,
+  RefreshOutline,
   TimeOutline,
   TrendingUpOutline,
-  CashOutline,
-  PieChartOutline,
-  TrophyOutline,
-  RefreshOutline,
-  DownloadOutline,
-  BarChartOutline,
-  PersonOutline
+  TrophyOutline
 } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 
@@ -26,18 +38,138 @@ const message = useMessage();
 
 /** 成员工时数据 */
 const memberWorkhourData = [
-  { rank: 1, name: '超级用户', role: '项目经理', dept: '项目一部', totalHours: 328, normalHours: 280, overtimeHours: 48, cost: 65600, utilization: 95 },
-  { rank: 2, name: '卜祥辉', role: '项目主管', dept: '项目部', totalHours: 312, normalHours: 272, overtimeHours: 40, cost: 56160, utilization: 91 },
-  { rank: 3, name: '技术部负责人', role: '技术经理', dept: '技术部', totalHours: 296, normalHours: 260, overtimeHours: 36, cost: 53280, utilization: 87 },
-  { rank: 4, name: '吴佳怡', role: '高级开发工程师', dept: '技术部', totalHours: 284, normalHours: 248, overtimeHours: 36, cost: 48280, utilization: 84 },
-  { rank: 5, name: '马三术', role: '高级开发工程师', dept: '技术部', totalHours: 272, normalHours: 240, overtimeHours: 32, cost: 46240, utilization: 80 },
-  { rank: 6, name: '赵天瑜', role: '测试工程师', dept: '测试部', totalHours: 256, normalHours: 224, overtimeHours: 32, cost: 38400, utilization: 75 },
-  { rank: 7, name: '皮成刚', role: '前端开发', dept: '技术部', totalHours: 248, normalHours: 220, overtimeHours: 28, cost: 39680, utilization: 73 },
-  { rank: 8, name: '市场部负责人', role: 'UI设计师', dept: '设计部', totalHours: 232, normalHours: 208, overtimeHours: 24, cost: 37120, utilization: 68 },
-  { rank: 9, name: '周强', role: '运维工程师', dept: '运维部', totalHours: 220, normalHours: 200, overtimeHours: 20, cost: 33000, utilization: 65 },
-  { rank: 10, name: '李娜', role: '后端开发', dept: '技术部', totalHours: 208, normalHours: 192, overtimeHours: 16, cost: 33280, utilization: 61 },
-  { rank: 11, name: '王磊', role: '测试工程师', dept: '测试部', totalHours: 196, normalHours: 180, overtimeHours: 16, cost: 29400, utilization: 58 },
-  { rank: 12, name: '张芳', role: '产品经理', dept: '产品部', totalHours: 188, normalHours: 176, overtimeHours: 12, cost: 33840, utilization: 55 }
+  {
+    rank: 1,
+    name: '超级用户',
+    role: '项目经理',
+    dept: '项目一部',
+    totalHours: 328,
+    normalHours: 280,
+    overtimeHours: 48,
+    cost: 65600,
+    utilization: 95
+  },
+  {
+    rank: 2,
+    name: '卜祥辉',
+    role: '项目主管',
+    dept: '项目部',
+    totalHours: 312,
+    normalHours: 272,
+    overtimeHours: 40,
+    cost: 56160,
+    utilization: 91
+  },
+  {
+    rank: 3,
+    name: '技术部负责人',
+    role: '技术经理',
+    dept: '技术部',
+    totalHours: 296,
+    normalHours: 260,
+    overtimeHours: 36,
+    cost: 53280,
+    utilization: 87
+  },
+  {
+    rank: 4,
+    name: '吴佳怡',
+    role: '高级开发工程师',
+    dept: '技术部',
+    totalHours: 284,
+    normalHours: 248,
+    overtimeHours: 36,
+    cost: 48280,
+    utilization: 84
+  },
+  {
+    rank: 5,
+    name: '马三术',
+    role: '高级开发工程师',
+    dept: '技术部',
+    totalHours: 272,
+    normalHours: 240,
+    overtimeHours: 32,
+    cost: 46240,
+    utilization: 80
+  },
+  {
+    rank: 6,
+    name: '赵天瑜',
+    role: '测试工程师',
+    dept: '测试部',
+    totalHours: 256,
+    normalHours: 224,
+    overtimeHours: 32,
+    cost: 38400,
+    utilization: 75
+  },
+  {
+    rank: 7,
+    name: '皮成刚',
+    role: '前端开发',
+    dept: '技术部',
+    totalHours: 248,
+    normalHours: 220,
+    overtimeHours: 28,
+    cost: 39680,
+    utilization: 73
+  },
+  {
+    rank: 8,
+    name: '市场部负责人',
+    role: 'UI设计师',
+    dept: '设计部',
+    totalHours: 232,
+    normalHours: 208,
+    overtimeHours: 24,
+    cost: 37120,
+    utilization: 68
+  },
+  {
+    rank: 9,
+    name: '周强',
+    role: '运维工程师',
+    dept: '运维部',
+    totalHours: 220,
+    normalHours: 200,
+    overtimeHours: 20,
+    cost: 33000,
+    utilization: 65
+  },
+  {
+    rank: 10,
+    name: '李娜',
+    role: '后端开发',
+    dept: '技术部',
+    totalHours: 208,
+    normalHours: 192,
+    overtimeHours: 16,
+    cost: 33280,
+    utilization: 61
+  },
+  {
+    rank: 11,
+    name: '王磊',
+    role: '测试工程师',
+    dept: '测试部',
+    totalHours: 196,
+    normalHours: 180,
+    overtimeHours: 16,
+    cost: 29400,
+    utilization: 58
+  },
+  {
+    rank: 12,
+    name: '张芳',
+    role: '产品经理',
+    dept: '产品部',
+    totalHours: 188,
+    normalHours: 176,
+    overtimeHours: 12,
+    cost: 33840,
+    utilization: 55
+  }
 ];
 
 /** 近6个月人力成本趋势数据 */
@@ -62,18 +194,126 @@ const roleDistribution = [
 
 /** 成员列表数据（子Tab） */
 const memberListData = [
-  { id: 1, name: '超级用户', role: '项目经理', dept: '项目一部', phone: '13800138001', email: 'admin@ddsoft.com', joinDate: '2024-01-15', status: '在职' },
-  { id: 2, name: '卜祥辉', role: '项目主管', dept: '项目部', phone: '13800138002', email: 'bxh@ddsoft.com', joinDate: '2024-02-20', status: '在职' },
-  { id: 3, name: '技术部负责人', role: '技术经理', dept: '技术部', phone: '13800138003', email: 'tech@ddsoft.com', joinDate: '2024-03-01', status: '在职' },
-  { id: 4, name: '吴佳怡', role: '高级开发工程师', dept: '技术部', phone: '13800138004', email: 'wjy@ddsoft.com', joinDate: '2024-03-15', status: '在职' },
-  { id: 5, name: '马三术', role: '高级开发工程师', dept: '技术部', phone: '13800138005', email: 'mss@ddsoft.com', joinDate: '2024-04-01', status: '在职' },
-  { id: 6, name: '赵天瑜', role: '测试工程师', dept: '测试部', phone: '13800138006', email: 'zty@ddsoft.com', joinDate: '2024-04-10', status: '在职' },
-  { id: 7, name: '皮成刚', role: '前端开发', dept: '技术部', phone: '13800138007', email: 'pcg@ddsoft.com', joinDate: '2024-05-01', status: '在职' },
-  { id: 8, name: '市场部负责人', role: 'UI设计师', dept: '设计部', phone: '13800138008', email: 'design@ddsoft.com', joinDate: '2024-05-15', status: '在职' },
-  { id: 9, name: '周强', role: '运维工程师', dept: '运维部', phone: '13800138009', email: 'zq@ddsoft.com', joinDate: '2024-06-01', status: '在职' },
-  { id: 10, name: '李娜', role: '后端开发', dept: '技术部', phone: '13800138010', email: 'ln@ddsoft.com', joinDate: '2024-06-15', status: '在职' },
-  { id: 11, name: '王磊', role: '测试工程师', dept: '测试部', phone: '13800138011', email: 'wl@ddsoft.com', joinDate: '2024-07-01', status: '在职' },
-  { id: 12, name: '张芳', role: '产品经理', dept: '产品部', phone: '13800138012', email: 'zf@ddsoft.com', joinDate: '2024-07-15', status: '在职' }
+  {
+    id: 1,
+    name: '超级用户',
+    role: '项目经理',
+    dept: '项目一部',
+    phone: '13800138001',
+    email: 'admin@ddsoft.com',
+    joinDate: '2024-01-15',
+    status: '在职'
+  },
+  {
+    id: 2,
+    name: '卜祥辉',
+    role: '项目主管',
+    dept: '项目部',
+    phone: '13800138002',
+    email: 'bxh@ddsoft.com',
+    joinDate: '2024-02-20',
+    status: '在职'
+  },
+  {
+    id: 3,
+    name: '技术部负责人',
+    role: '技术经理',
+    dept: '技术部',
+    phone: '13800138003',
+    email: 'tech@ddsoft.com',
+    joinDate: '2024-03-01',
+    status: '在职'
+  },
+  {
+    id: 4,
+    name: '吴佳怡',
+    role: '高级开发工程师',
+    dept: '技术部',
+    phone: '13800138004',
+    email: 'wjy@ddsoft.com',
+    joinDate: '2024-03-15',
+    status: '在职'
+  },
+  {
+    id: 5,
+    name: '马三术',
+    role: '高级开发工程师',
+    dept: '技术部',
+    phone: '13800138005',
+    email: 'mss@ddsoft.com',
+    joinDate: '2024-04-01',
+    status: '在职'
+  },
+  {
+    id: 6,
+    name: '赵天瑜',
+    role: '测试工程师',
+    dept: '测试部',
+    phone: '13800138006',
+    email: 'zty@ddsoft.com',
+    joinDate: '2024-04-10',
+    status: '在职'
+  },
+  {
+    id: 7,
+    name: '皮成刚',
+    role: '前端开发',
+    dept: '技术部',
+    phone: '13800138007',
+    email: 'pcg@ddsoft.com',
+    joinDate: '2024-05-01',
+    status: '在职'
+  },
+  {
+    id: 8,
+    name: '市场部负责人',
+    role: 'UI设计师',
+    dept: '设计部',
+    phone: '13800138008',
+    email: 'design@ddsoft.com',
+    joinDate: '2024-05-15',
+    status: '在职'
+  },
+  {
+    id: 9,
+    name: '周强',
+    role: '运维工程师',
+    dept: '运维部',
+    phone: '13800138009',
+    email: 'zq@ddsoft.com',
+    joinDate: '2024-06-01',
+    status: '在职'
+  },
+  {
+    id: 10,
+    name: '李娜',
+    role: '后端开发',
+    dept: '技术部',
+    phone: '13800138010',
+    email: 'ln@ddsoft.com',
+    joinDate: '2024-06-15',
+    status: '在职'
+  },
+  {
+    id: 11,
+    name: '王磊',
+    role: '测试工程师',
+    dept: '测试部',
+    phone: '13800138011',
+    email: 'wl@ddsoft.com',
+    joinDate: '2024-07-01',
+    status: '在职'
+  },
+  {
+    id: 12,
+    name: '张芳',
+    role: '产品经理',
+    dept: '产品部',
+    phone: '13800138012',
+    email: 'zf@ddsoft.com',
+    joinDate: '2024-07-15',
+    status: '在职'
+  }
 ];
 
 /** 成本分析数据（子Tab） */
@@ -102,7 +342,7 @@ const subTabOptions = [
 /** 格式化金额 */
 function formatAmount(amount: number): string {
   if (amount >= 10000) {
-    return (amount / 10000).toFixed(2) + '万';
+    return `${(amount / 10000).toFixed(2)}万`;
   }
   return amount.toLocaleString(getLocale());
 }
@@ -178,38 +418,35 @@ const rankingColumns = [
     align: 'center' as const,
     render: (row: any) => {
       const rankClass = row.rank <= 3 ? 'rank-top' : '';
-      return h(
-        'div',
-        { class: `rank-badge ${rankClass}`, 'data-rank': row.rank },
-        row.rank
-      );
+      return h('div', { class: `rank-badge ${rankClass}`, 'data-rank': row.rank }, row.rank);
     }
   },
   {
     title: '姓名',
     key: 'name',
     width: 120,
-    render: (row: any) => h(
-      'div',
-      { style: 'display: flex; align-items: center; gap: 8px;' },
-      [
-        h('div', {
-          style: {
-            width: '28px',
-            height: '28px',
-            borderRadius: '50%',
-            background: '#1890ff',
-            color: '#fff',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '12px',
-            fontWeight: 500
-          }
-        }, row.name.charAt(0)),
+    render: (row: any) =>
+      h('div', { style: 'display: flex; align-items: center; gap: 8px;' }, [
+        h(
+          'div',
+          {
+            style: {
+              width: '28px',
+              height: '28px',
+              borderRadius: '50%',
+              background: '#1890ff',
+              color: '#fff',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: '12px',
+              fontWeight: 500
+            }
+          },
+          row.name.charAt(0)
+        ),
         h('span', { style: 'font-size: 13px; color: #374151;' }, row.name)
-      ]
-    )
+      ])
   },
   {
     title: '角色',
@@ -247,16 +484,15 @@ const rankingColumns = [
     key: 'cost',
     width: 110,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'color: #722ed1; font-weight: 500;' }, `¥${row.cost.toLocaleString(getLocale())}`)
+    render: (row: any) =>
+      h('span', { style: 'color: #722ed1; font-weight: 500;' }, `¥${row.cost.toLocaleString(getLocale())}`)
   },
   {
     title: '利用率',
     key: 'utilization',
     width: 150,
-    render: (row: any) => h(
-      'div',
-      { style: 'display: flex; align-items: center; gap: 8px;' },
-      [
+    render: (row: any) =>
+      h('div', { style: 'display: flex; align-items: center; gap: 8px;' }, [
         h(
           'div',
           {
@@ -280,9 +516,12 @@ const rankingColumns = [
             })
           ]
         ),
-        h('span', { style: 'font-size: 12px; color: #6b7280; min-width: 36px; text-align: right;' }, `${row.utilization}%`)
-      ]
-    )
+        h(
+          'span',
+          { style: 'font-size: 12px; color: #6b7280; min-width: 36px; text-align: right;' },
+          `${row.utilization}%`
+        )
+      ])
   }
 ];
 
@@ -312,7 +551,9 @@ const costTrendChart = computed(() => {
   const pathD = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
 
   // 填充区域路径
-  const areaPathD = pathD + ` L ${points[points.length - 1].x} ${padding.top + chartHeight} L ${points[0].x} ${padding.top + chartHeight} Z`;
+  const areaPathD = `${
+    pathD
+  } L ${points[points.length - 1].x} ${padding.top + chartHeight} L ${points[0].x} ${padding.top + chartHeight} Z`;
 
   // Y轴刻度
   const yTicks = [];
@@ -385,27 +626,28 @@ const memberListColumns = [
     title: '姓名',
     key: 'name',
     width: 120,
-    render: (row: any) => h(
-      'div',
-      { style: 'display: flex; align-items: center; gap: 8px;' },
-      [
-        h('div', {
-          style: {
-            width: '28px',
-            height: '28px',
-            borderRadius: '50%',
-            background: '#1890ff',
-            color: '#fff',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '12px',
-            fontWeight: 500
-          }
-        }, row.name.charAt(0)),
+    render: (row: any) =>
+      h('div', { style: 'display: flex; align-items: center; gap: 8px;' }, [
+        h(
+          'div',
+          {
+            style: {
+              width: '28px',
+              height: '28px',
+              borderRadius: '50%',
+              background: '#1890ff',
+              color: '#fff',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: '12px',
+              fontWeight: 500
+            }
+          },
+          row.name.charAt(0)
+        ),
         h('span', { style: 'font-size: 13px; color: #374151;' }, row.name)
-      ]
-    )
+      ])
   },
   { title: '角色', key: 'role', width: 120 },
   { title: '部门', key: 'dept', width: 100 },
@@ -417,11 +659,8 @@ const memberListColumns = [
     key: 'status',
     width: 80,
     align: 'center' as const,
-    render: (row: any) => h(
-      NTag,
-      { type: row.status === '在职' ? 'success' : 'default', size: 'small' },
-      { default: () => row.status }
-    )
+    render: (row: any) =>
+      h(NTag, { type: row.status === '在职' ? 'success' : 'default', size: 'small' }, { default: () => row.status })
   }
 ];
 
@@ -453,7 +692,8 @@ const costAnalysisColumns = [
     key: 'totalCost',
     width: 120,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'color: #722ed1; font-weight: 600;' }, `¥${row.totalCost.toLocaleString(getLocale())}`)
+    render: (row: any) =>
+      h('span', { style: 'color: #722ed1; font-weight: 600;' }, `¥${row.totalCost.toLocaleString(getLocale())}`)
   },
   {
     title: '人均成本',
@@ -466,10 +706,8 @@ const costAnalysisColumns = [
     title: '成本占比',
     key: 'costRatio',
     width: 150,
-    render: (row: any) => h(
-      'div',
-      { style: 'display: flex; align-items: center; gap: 8px;' },
-      [
+    render: (row: any) =>
+      h('div', { style: 'display: flex; align-items: center; gap: 8px;' }, [
         h(
           'div',
           {
@@ -493,9 +731,12 @@ const costAnalysisColumns = [
             })
           ]
         ),
-        h('span', { style: 'font-size: 12px; color: #6b7280; min-width: 40px; text-align: right;' }, `${row.costRatio}%`)
-      ]
-    )
+        h(
+          'span',
+          { style: 'font-size: 12px; color: #6b7280; min-width: 40px; text-align: right;' },
+          `${row.costRatio}%`
+        )
+      ])
   }
 ];
 
@@ -515,7 +756,7 @@ function handleExport() {
     <!-- 顶部标题栏 -->
     <div class="page-header">
       <div class="page-title">
-        <NIcon :component="PeopleOutline" size="20" style="color: #1890ff;" aria-hidden="true" />
+        <NIcon :component="PeopleOutline" size="20" style="color: #1890ff" aria-hidden="true" />
         <span>项目人力管理</span>
       </div>
       <NSpace size="small">
@@ -536,11 +777,7 @@ function handleExport() {
 
     <!-- 统计卡片 -->
     <div class="stat-cards">
-      <div
-        v-for="card in statCards"
-        :key="card.key"
-        class="stat-card"
-      >
+      <div v-for="card in statCards" :key="card.key" class="stat-card">
         <div class="stat-card-icon" :style="{ background: card.color + '15', color: card.color }">
           <NIcon :component="card.icon" size="20" aria-hidden="true" />
         </div>
@@ -559,7 +796,7 @@ function handleExport() {
       <template #header>
         <div class="card-header">
           <div class="card-title-wrap">
-            <NIcon :component="TrophyOutline" size="16" style="color: #faad14;" aria-hidden="true" />
+            <NIcon :component="TrophyOutline" size="16" style="color: #faad14" aria-hidden="true" />
             <span class="card-title">成员工时排行</span>
           </div>
           <NTag type="info" size="small">共 {{ memberWorkhourData.length }} 人</NTag>
@@ -582,19 +819,23 @@ function handleExport() {
           <template #header>
             <div class="card-header">
               <div class="card-title-wrap">
-                <NIcon :component="TrendingUpOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
+                <NIcon :component="TrendingUpOutline" size="16" style="color: #1890ff" aria-hidden="true" />
                 <span class="card-title">人力成本趋势</span>
               </div>
               <div class="line-legend">
                 <span class="legend-item-line">
-                  <span class="legend-line" style="background: #1890ff;"></span>
+                  <span class="legend-line" style="background: #1890ff"></span>
                   人力成本
                 </span>
               </div>
             </div>
           </template>
           <div class="line-chart-container">
-            <svg :width="costTrendChart.width" :height="costTrendChart.height" :viewBox="`0 0 ${costTrendChart.width} ${costTrendChart.height}`">
+            <svg
+              :width="costTrendChart.width"
+              :height="costTrendChart.height"
+              :viewBox="`0 0 ${costTrendChart.width} ${costTrendChart.height}`"
+            >
               <!-- 网格线 -->
               <g class="grid-lines">
                 <line
@@ -637,14 +878,11 @@ function handleExport() {
               <!-- 渐变填充区域 -->
               <defs>
                 <linearGradient id="costGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" style="stop-color:#1890ff;stop-opacity:0.3" />
-                  <stop offset="100%" style="stop-color:#1890ff;stop-opacity:0.05" />
+                  <stop offset="0%" style="stop-color: #1890ff; stop-opacity: 0.3" />
+                  <stop offset="100%" style="stop-color: #1890ff; stop-opacity: 0.05" />
                 </linearGradient>
               </defs>
-              <path
-                :d="costTrendChart.areaPathD"
-                fill="url(#costGradient)"
-              />
+              <path :d="costTrendChart.areaPathD" fill="url(#costGradient)" />
               <!-- 折线 -->
               <path
                 :d="costTrendChart.pathD"
@@ -676,14 +914,18 @@ function handleExport() {
           <template #header>
             <div class="card-header">
               <div class="card-title-wrap">
-                <NIcon :component="PieChartOutline" size="16" style="color: #52c41a;" aria-hidden="true" />
+                <NIcon :component="PieChartOutline" size="16" style="color: #52c41a" aria-hidden="true" />
                 <span class="card-title">角色分布</span>
               </div>
             </div>
           </template>
           <div class="donut-chart-container">
             <div class="donut-chart">
-              <svg :width="roleDonutChart.size" :height="roleDonutChart.size" :viewBox="`0 0 ${roleDonutChart.size} ${roleDonutChart.size}`">
+              <svg
+                :width="roleDonutChart.size"
+                :height="roleDonutChart.size"
+                :viewBox="`0 0 ${roleDonutChart.size} ${roleDonutChart.size}`"
+              >
                 <circle
                   :cx="roleDonutChart.size / 2"
                   :cy="roleDonutChart.size / 2"
@@ -728,11 +970,7 @@ function handleExport() {
               </svg>
             </div>
             <div class="donut-legend">
-              <div
-                v-for="item in roleDistribution"
-                :key="item.name"
-                class="legend-item"
-              >
+              <div v-for="item in roleDistribution" :key="item.name" class="legend-item">
                 <span class="legend-dot" :style="{ background: item.color }"></span>
                 <span class="legend-name">{{ item.name }}</span>
                 <span class="legend-value">{{ item.value }}人</span>
@@ -837,7 +1075,13 @@ function handleExport() {
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
   border: 1px solid #e8ecf0;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .stat-card:hover {
@@ -924,15 +1168,15 @@ function handleExport() {
   color: #fff;
 }
 
-.rank-badge[data-rank="1"] {
+.rank-badge[data-rank='1'] {
   background: linear-gradient(135deg, #ffd700, #ffb800);
 }
 
-.rank-badge[data-rank="2"] {
+.rank-badge[data-rank='2'] {
   background: linear-gradient(135deg, #c0c0c0, #a8a8a8);
 }
 
-.rank-badge[data-rank="3"] {
+.rank-badge[data-rank='3'] {
   background: linear-gradient(135deg, #cd7f32, #b87333);
 }
 

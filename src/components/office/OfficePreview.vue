@@ -18,12 +18,33 @@
  * />
  * ```
  */
-import { ref, computed, watch, onMounted, onBeforeUnmount, shallowRef } from 'vue';
-import { NButton, NButtonGroup, NSpin, NEmpty, NTooltip, NModal, NCard, useMessage, NIcon, NSpace } from 'naive-ui';
-
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { NButton, NButtonGroup, NCard, NEmpty, NIcon, NModal, NSpace, NSpin, NTooltip, useMessage } from 'naive-ui';
 import { Icon } from '@iconify/vue';
-import EmbedPreview from './EmbedPreview.vue';
 import { getOfficePreviewConfig } from '@/service/api/office/preview';
+import EmbedPreview from './EmbedPreview.vue';
+
+const props = withDefaults(defineProps<Props>(), {
+  fileId: '',
+  url: '',
+  fileName: '',
+  fileType: undefined,
+  mode: 'embed',
+  showToolbar: true,
+  showDownload: true,
+  showFullscreen: true,
+  showModeSwitch: true,
+  height: '100%',
+  onlyOfficeApiUrl: '',
+  onlyOfficeEditorVersion: '7.4'
+});
+
+const emit = defineEmits<{
+  (e: 'load', info: OfficePreviewInfo): void;
+  (e: 'error', error: Error): void;
+  (e: 'pageChange', mode: PreviewMode): void;
+  (e: 'download'): void;
+}>();
 
 defineOptions({ name: 'OfficePreview' });
 
@@ -59,28 +80,6 @@ interface Props {
   /** OnlyOffice 编辑器版本 */
   onlyOfficeEditorVersion?: string;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  fileId: '',
-  url: '',
-  fileName: '',
-  fileType: undefined,
-  mode: 'embed',
-  showToolbar: true,
-  showDownload: true,
-  showFullscreen: true,
-  showModeSwitch: true,
-  height: '100%',
-  onlyOfficeApiUrl: '',
-  onlyOfficeEditorVersion: '7.4'
-});
-
-const emit = defineEmits<{
-  (e: 'load', info: OfficePreviewInfo): void;
-  (e: 'error', error: Error): void;
-  (e: 'pageChange', mode: PreviewMode): void;
-  (e: 'download'): void;
-}>();
 
 const message = useMessage();
 
@@ -222,17 +221,26 @@ function downloadFile() {
 }
 
 // 监听属性变化
-watch(() => props.mode, (newMode) => {
-  currentMode.value = newMode;
-});
+watch(
+  () => props.mode,
+  newMode => {
+    currentMode.value = newMode;
+  }
+);
 
-watch(() => props.fileId, () => {
-  loadPreview();
-});
+watch(
+  () => props.fileId,
+  () => {
+    loadPreview();
+  }
+);
 
-watch(() => props.url, () => {
-  loadPreview();
-});
+watch(
+  () => props.url,
+  () => {
+    loadPreview();
+  }
+);
 
 // 组件挂载
 onMounted(() => {
@@ -265,11 +273,7 @@ defineExpose({
         <NButtonGroup v-if="showModeSwitch" size="small">
           <NTooltip :delay="300">
             <template #trigger>
-              <NButton
-                :type="currentMode === 'embed' ? 'primary' : 'default'"
-                quaternary
-                @click="switchMode('embed')"
-              >
+              <NButton :type="currentMode === 'embed' ? 'primary' : 'default'" quaternary @click="switchMode('embed')">
                 <template #icon>
                   <Icon icon="material-symbols:integration-instructions" aria-hidden="true" />
                 </template>
@@ -295,11 +299,7 @@ defineExpose({
 
           <NTooltip :delay="300">
             <template #trigger>
-              <NButton
-                :type="currentMode === 'pdf' ? 'primary' : 'default'"
-                quaternary
-                @click="switchMode('pdf')"
-              >
+              <NButton :type="currentMode === 'pdf' ? 'primary' : 'default'" quaternary @click="switchMode('pdf')">
                 <template #icon>
                   <Icon icon="material-symbols:picture-as-pdf" aria-hidden="true" />
                 </template>
@@ -312,7 +312,7 @@ defineExpose({
         <NSpace :size="8">
           <NTooltip v-if="showDownload" :delay="300">
             <template #trigger>
-              <NButton size="small" quaternary @click="downloadFile" :aria-label="$t('common.ariaLabel.download')">
+              <NButton size="small" quaternary :aria-label="$t('common.ariaLabel.download')" @click="downloadFile">
                 <template #icon>
                   <Icon icon="material-symbols:download" aria-hidden="true" />
                 </template>
@@ -323,7 +323,12 @@ defineExpose({
 
           <NTooltip v-if="showFullscreen" :delay="300">
             <template #trigger>
-              <NButton size="small" quaternary @click="toggleFullscreen" :aria-label="$t('common.ariaLabel.fullscreen')">
+              <NButton
+                size="small"
+                quaternary
+                :aria-label="$t('common.ariaLabel.fullscreen')"
+                @click="toggleFullscreen"
+              >
                 <template #icon>
                   <Icon icon="material-symbols:fullscreen" aria-hidden="true" />
                 </template>
@@ -347,17 +352,15 @@ defineExpose({
           :embed-config="previewInfo.embedConfig"
           :only-office-api-url="onlyOfficeApiUrl"
           :editor-version="onlyOfficeEditorVersion"
-          @load="(info) => emit('load', info)"
-          @error="(err) => emit('error', err)"
+          @load="info => emit('load', info)"
+          @error="err => emit('error', err)"
         />
 
         <!-- 转换预览模式 -->
         <div v-else-if="currentMode === 'conversion'" class="conversion-preview">
           <NEmpty description="转换预览模式">
             <template #extra>
-              <p style="color: var(--n-text-color-3); font-size: 12px;">
-                正在调用后端服务转换文档，请稍候...
-              </p>
+              <p style="color: var(--n-text-color-3); font-size: 12px">正在调用后端服务转换文档，请稍候...</p>
             </template>
           </NEmpty>
         </div>
@@ -366,31 +369,21 @@ defineExpose({
         <div v-else-if="currentMode === 'pdf'" class="pdf-preview">
           <NEmpty description="PDF预览模式">
             <template #extra>
-              <p style="color: var(--n-text-color-3); font-size: 12px;">
-                请使用 PdfPreview 组件进行PDF预览
-              </p>
+              <p style="color: var(--n-text-color-3); font-size: 12px">请使用 PdfPreview 组件进行PDF预览</p>
             </template>
           </NEmpty>
         </div>
 
         <!-- 错误提示 -->
-        <NEmpty
-          v-if="errorMessage"
-          description="加载失败"
-          style="margin-top: 100px"
-        >
+        <NEmpty v-if="errorMessage" description="加载失败" style="margin-top: 100px">
           <template #extra>
-            <p style="color: #999; font-size: 12px; margin-bottom: 8px;">{{ errorMessage }}</p>
+            <p style="color: #999; font-size: 12px; margin-bottom: 8px">{{ errorMessage }}</p>
             <NButton size="small" @click="loadPreview">重新加载</NButton>
           </template>
         </NEmpty>
 
         <!-- 空状态 -->
-        <NEmpty
-          v-if="!loading && !previewInfo && !errorMessage"
-          description="无预览内容"
-          style="margin-top: 100px"
-        />
+        <NEmpty v-if="!loading && !previewInfo && !errorMessage" description="无预览内容" style="margin-top: 100px" />
       </NSpin>
     </div>
 
@@ -404,7 +397,7 @@ defineExpose({
       @after-leave="closeFullscreen"
     >
       <template #header-extra>
-        <NButton size="small" quaternary @click="closeFullscreen" :aria-label="$t('common.ariaLabel.close')">
+        <NButton size="small" quaternary :aria-label="$t('common.ariaLabel.close')" @click="closeFullscreen">
           <template #icon>
             <Icon icon="material-symbols:close" aria-hidden="true" />
           </template>
@@ -419,8 +412,8 @@ defineExpose({
           :embed-config="previewInfo.embedConfig"
           :only-office-api-url="onlyOfficeApiUrl"
           :editor-version="onlyOfficeEditorVersion"
-          @load="(info) => emit('load', info)"
-          @error="(err) => emit('error', err)"
+          @load="info => emit('load', info)"
+          @error="err => emit('error', err)"
         />
       </div>
     </NModal>

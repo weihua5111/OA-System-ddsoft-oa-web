@@ -5,9 +5,17 @@
  * 选中后向上 emit，父页面根据 columnId/classId 过滤文章列表
  * 对齐旧系统 DiszLeftMenu.vue：每个栏目/分类带未读/总数角标
  */
-import { ref, watch, onMounted } from 'vue';
-import type { InfoColumn, InfoColumnCount, InfoClassCount } from '@/service/api/info/types';
-import { fetchInfoColumnCounts, fetchInfoClassCounts } from '@/service/api/info/interaction';
+import { onMounted, ref, watch } from 'vue';
+import type { InfoClassCount, InfoColumn, InfoColumnCount } from '@/service/api/info/types';
+import { fetchInfoClassCounts, fetchInfoColumnCounts } from '@/service/api/info/interaction';
+
+const props = defineProps<Props>();
+
+/** 事件：栏目/分类选择变化 */
+const emit = defineEmits<{
+  (e: 'update:columnId', value: string): void;
+  (e: 'update:classId', value: string): void;
+}>();
 
 defineOptions({ name: 'InfoColumnTree' });
 
@@ -22,14 +30,6 @@ interface Props {
   /** 是否视频模式（视频 tab 下角标按视频文章过滤） */
   videoFlag?: boolean;
 }
-
-const props = defineProps<Props>();
-
-/** 事件：栏目/分类选择变化 */
-const emit = defineEmits<{
-  (e: 'update:columnId', value: string): void;
-  (e: 'update:classId', value: string): void;
-}>();
 
 /** 栏目角标数据 Map<columnId, {total, unRead}> */
 const columnCountsMap = ref<Map<string, InfoColumnCount>>(new Map());
@@ -101,9 +101,12 @@ onMounted(() => {
 });
 
 /** 栏目数据变化时重新加载角标 */
-watch(() => props.columns, () => {
-  loadCounts();
-});
+watch(
+  () => props.columns,
+  () => {
+    loadCounts();
+  }
+);
 </script>
 
 <template>
@@ -112,20 +115,24 @@ watch(() => props.columns, () => {
     <div
       class="tree-item"
       :class="{ active: !columnId && !classId }"
+      role="button"
+      tabindex="0"
       @click="selectColumn()"
-     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+      @keydown.enter.prevent="$event.currentTarget?.click()"
+      @keydown.space.prevent="$event.currentTarget?.click()"
+    >
       <span class="tree-item-label">全部文章</span>
     </div>
-    <div
-      v-for="col in columns"
-      :key="col.id"
-      class="tree-group"
-    >
+    <div v-for="col in columns" :key="col.id" class="tree-group">
       <div
         class="tree-item tree-column"
         :class="{ active: columnId === String(col.id) && !classId }"
+        role="button"
+        tabindex="0"
         @click="selectColumn(String(col.id))"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         <span class="tree-item-label">{{ col.name || '未命名栏目' }}</span>
         <span v-if="getColumnBadge(String(col.id))" class="tree-badge">{{ getColumnBadge(String(col.id)) }}</span>
       </div>
@@ -134,8 +141,12 @@ watch(() => props.columns, () => {
         :key="cls.id"
         class="tree-item tree-class"
         :class="{ active: classId === String(cls.id) }"
+        role="button"
+        tabindex="0"
         @click="selectClass(String(col.id), String(cls.id))"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         <span class="tree-class-dot" />
         <span class="tree-item-label">{{ cls.name || '未命名分类' }}</span>
         <span v-if="getClassBadge(String(cls.id))" class="tree-badge">{{ getClassBadge(String(cls.id)) }}</span>

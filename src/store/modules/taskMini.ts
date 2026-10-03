@@ -1,43 +1,43 @@
-﻿/**
+/**
  * TaskMini 待办任务状态管理
  * @author chenweihua
  * @version 1.0.0
  */
+import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
-import { ref, computed } from 'vue';
 import {
-  fetchTaskMiniList,
-  fetchTaskMiniDetail,
-  fetchTaskMiniSave,
-  fetchTaskMiniCountStat,
-  fetchTaskMiniStart,
-  fetchTaskMiniPause,
-  fetchTaskMiniResume,
-  fetchTaskMiniFinish,
-  fetchTaskMiniCancelFinish,
-  fetchTaskMiniFav,
-  fetchTaskMiniCancelFav,
-  fetchTaskMiniSubscribe,
-  fetchTaskMiniCancelSubscribe,
+  type TaskMini,
+  type TaskMiniAssignDTO,
+  type TaskMiniCategory,
+  type TaskMiniConfig,
+  type TaskMiniQuery,
+  type TaskMiniSaveDTO,
+  type TaskMiniUrgeDTO,
   fetchTaskMiniAssign,
-  fetchTaskMiniUrge,
-  fetchTaskMiniConfig,
-  fetchTaskMiniConfigSave,
+  fetchTaskMiniCancelFav,
+  fetchTaskMiniCancelFinish,
+  fetchTaskMiniCancelSubscribe,
+  fetchTaskMiniCategoryDelete,
   fetchTaskMiniCategoryList,
   fetchTaskMiniCategorySave,
-  fetchTaskMiniCategoryDelete,
-  fetchTaskMiniWeek,
-  fetchTaskMiniTree,
+  fetchTaskMiniConfig,
+  fetchTaskMiniConfigSave,
+  fetchTaskMiniCountStat,
+  fetchTaskMiniDetail,
+  fetchTaskMiniFav,
+  fetchTaskMiniFinish,
+  fetchTaskMiniList,
+  fetchTaskMiniPause,
+  fetchTaskMiniResume,
+  fetchTaskMiniSave,
   fetchTaskMiniSetChild,
   fetchTaskMiniSetPredecessor,
   fetchTaskMiniSetSuccessor,
-  type TaskMini,
-  type TaskMiniQuery,
-  type TaskMiniSaveDTO,
-  type TaskMiniConfig,
-  type TaskMiniAssignDTO,
-  type TaskMiniUrgeDTO,
-  type TaskMiniCategory
+  fetchTaskMiniStart,
+  fetchTaskMiniSubscribe,
+  fetchTaskMiniTree,
+  fetchTaskMiniUrge,
+  fetchTaskMiniWeek
 } from '@/service/api/oa';
 
 /** TaskMini侧边栏项 */

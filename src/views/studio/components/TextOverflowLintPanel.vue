@@ -8,19 +8,15 @@
  */
 
 import { computed, nextTick } from 'vue';
-import {
-  TEXT_OVERFLOW_REASON_LABEL,
-  scanTextOverflow,
-  type TextOverflowIssue
-} from '../core/textOverflowLint';
+import { TEXT_OVERFLOW_REASON_LABEL, type TextOverflowIssue, scanTextOverflow } from '../core/textOverflowLint';
 import { requestStructureSubTab } from '../core/structureNavIntent';
 import { useDocumentStore, useSelectionStore, useUiStore, useViewportStore } from '../stores';
-
-defineOptions({ name: 'StudioTextOverflowLintPanel' });
 
 const emit = defineEmits<{
   (e: 'close'): void;
 }>();
+
+defineOptions({ name: 'StudioTextOverflowLintPanel' });
 
 const document = useDocumentStore();
 const selection = useSelectionStore();
@@ -68,7 +64,7 @@ function locate(issue: TextOverflowIssue) {
 <template>
   <aside class="studio-text-overflow-lint" role="dialog" aria-label="文字溢出检查">
     <header class="studio-text-overflow-lint__head">
-      <span class="i-lucide-wrap-text studio-text-overflow-lint__icon" aria-hidden="true" />
+      <span class="studio-text-overflow-lint__icon i-lucide-wrap-text" aria-hidden="true" />
       <span class="studio-text-overflow-lint__title">文字溢出</span>
       <span class="studio-text-overflow-lint__count">{{ summary.total }}</span>
       <button type="button" class="studio-text-overflow-lint__close" title="关闭" @click="emit('close')">

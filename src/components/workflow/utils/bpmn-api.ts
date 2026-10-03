@@ -1,4 +1,4 @@
-﻿/**
+/**
  * BPMN 模型 API 调用封装
  * 复用现有的 ModelController 接口，不修改后端代码
  */
@@ -77,7 +77,7 @@ export interface SaveModelParams {
 export function getModelEditorJson(modelId: string): Promise<ModelEditorJsonResp> {
   return request<ModelEditorJsonResp>({
     url: `/flowable/rest/models/${modelId}/editor/json`,
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -89,7 +89,7 @@ export function getModel(modelId: string): Promise<ModelInfo> {
   return request<ModelInfo>({
     url: '/model/findOne',
     method: 'get',
-    params: { id: modelId },
+    params: { id: modelId }
   });
 }
 
@@ -97,17 +97,14 @@ export function getModel(modelId: string): Promise<ModelInfo> {
  * 保存模型编辑器 JSON 数据
  * 调用后端接口: PUT /flowable/rest/models/{modelId}/editor/json
  */
-export function saveModelEditorJson(
-  modelId: string,
-  editorJsonNode: any
-): Promise<void> {
+export function saveModelEditorJson(modelId: string, editorJsonNode: any): Promise<void> {
   return request<void>({
     url: `/flowable/rest/models/${modelId}/editor/json`,
     method: 'put',
     data: editorJsonNode,
     headers: {
-      'Content-Type': 'application/json;charset=UTF-8',
-    },
+      'Content-Type': 'application/json;charset=UTF-8'
+    }
   });
 }
 
@@ -121,8 +118,8 @@ export function saveModelInfo(params: SaveModelParams): Promise<void> {
     method: 'post',
     data: params,
     headers: {
-      'Content-Type': 'application/json;charset=UTF-8',
-    },
+      'Content-Type': 'application/json;charset=UTF-8'
+    }
   });
 }
 
@@ -134,7 +131,7 @@ export function getModelList(params?: ModelListQuery): Promise<ModelListResp> {
   return request<ModelListResp>({
     url: '/model/list',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -146,7 +143,7 @@ export function deleteModel(modelId: string): Promise<void> {
   return request<void>({
     url: '/model/deleteModel',
     method: 'post',
-    params: { modelId },
+    params: { modelId }
   });
 }
 
@@ -158,6 +155,6 @@ export function deployModel(modelId: string): Promise<void> {
   return request<void>({
     url: '/model/deploy',
     method: 'post',
-    params: { modelid: modelId },
+    params: { modelid: modelId }
   });
 }

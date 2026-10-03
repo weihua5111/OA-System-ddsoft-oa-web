@@ -4,14 +4,14 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 describe('ApplicationStyle - 样式配置测试', () => {
   it('应正确初始化样式配置', () => {
     const styleConfig = {
       theme: 'default',
       primaryColor: '#1890ff',
-      fontSize: '14px',
+      fontSize: '14px'
     };
     expect(styleConfig.theme).toBe('default');
   });
@@ -20,7 +20,7 @@ describe('ApplicationStyle - 样式配置测试', () => {
     const applyTheme = (theme: string) => {
       const themes: Record<string, Record<string, string>> = {
         dark: { background: '#1a1a1a', color: '#fff' },
-        light: { background: '#fff', color: '#333' },
+        light: { background: '#fff', color: '#333' }
       };
       return themes[theme] || themes.light;
     };

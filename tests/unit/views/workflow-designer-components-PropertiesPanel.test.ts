@@ -4,7 +4,7 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 describe('PropertiesPanel - 面板初始化测试', () => {
   it('应正确初始化属性数据', () => {
@@ -13,7 +13,7 @@ describe('PropertiesPanel - 面板初始化测试', () => {
       nodeName: '',
       nodeType: '',
       assignee: '',
-      dueDate: '',
+      dueDate: ''
     };
     expect(properties.nodeId).toBe('');
   });
@@ -23,7 +23,7 @@ describe('PropertiesPanel - 面板初始化测试', () => {
       id: 'task1',
       name: '审批任务',
       type: 'userTask',
-      assignee: 'user1',
+      assignee: 'user1'
     };
     expect(node.name).toBe('审批任务');
   });
@@ -38,7 +38,7 @@ describe('PropertiesPanel - 属性编辑测试', () => {
 
   it('应正确验证必填属性', () => {
     const validateProperties = (props: { name?: string; assignee?: string }) => {
-      return !!(props.name && props.assignee);
+      return Boolean(props.name && props.assignee);
     };
     expect(validateProperties({ name: '任务', assignee: 'user1' })).toBe(true);
     expect(validateProperties({ name: '任务' })).toBe(false);

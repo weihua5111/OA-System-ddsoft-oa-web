@@ -1,9 +1,24 @@
 <script setup lang="ts">
-import { reactive, ref, h } from 'vue';
-import { NButton, NCard, NDataTable, NForm, NFormItem, NGrid, NInput, NPagination, NPopconfirm, NSelect, NSpace, NTag, NText, NTooltip, NAlert, NIcon } from 'naive-ui';
+import { h, reactive, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NForm,
+  NFormItem,
+  NGrid,
+  NIcon,
+  NInput,
+  NPagination,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NTag,
+  NText,
+  NTooltip
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import { useBoolean, useLoading } from '@sa/hooks';
 import {
   fetchCreateDomainConfig,
@@ -45,11 +60,15 @@ function renderIndex(_: any, index: number) {
 }
 
 function renderPrimaryDomain(row: Api.Cms.DomainConfig) {
-  return h('a', {
-    href: `https://${row.primaryDomain}`,
-    target: '_blank',
-    class: 'text-primary hover:underline font-mono'
-  }, row.primaryDomain);
+  return h(
+    'a',
+    {
+      href: `https://${row.primaryDomain}`,
+      target: '_blank',
+      class: 'text-primary hover:underline font-mono'
+    },
+    row.primaryDomain
+  );
 }
 
 function renderDomainType(row: Api.Cms.DomainConfig) {
@@ -92,42 +111,62 @@ function renderActions(row: Api.Cms.DomainConfig) {
 
   if (hasAuth('cms:domain:verify')) {
     actions.push(
-      h(NTooltip, null, {
-        default: () => '验证域名'
-      }, h(ButtonIcon, {
-        text: true,
-        type: 'info',
-        icon: 'material-symbols:verified-outline',
-        onClick: () => handleVerify(row.id!)
-      }))
+      h(
+        NTooltip,
+        null,
+        {
+          default: () => '验证域名'
+        },
+        h(ButtonIcon, {
+          text: true,
+          type: 'info',
+          icon: 'material-symbols:verified-outline',
+          onClick: () => handleVerify(row.id!)
+        })
+      )
     );
   }
 
   if (hasAuth('cms:domain:edit')) {
     actions.push(
-      h(NTooltip, null, {
-        default: () => $t('common.edit')
-      }, h(ButtonIcon, {
-        text: true,
-        type: 'primary',
-        icon: 'material-symbols:drive-file-rename-outline',
-        onClick: () => handleEdit(row)
-      }))
+      h(
+        NTooltip,
+        null,
+        {
+          default: () => $t('common.edit')
+        },
+        h(ButtonIcon, {
+          text: true,
+          type: 'primary',
+          icon: 'material-symbols:drive-file-rename-outline',
+          onClick: () => handleEdit(row)
+        })
+      )
     );
   }
 
   if (hasAuth('cms:domain:remove')) {
     actions.push(
-      h(NPopconfirm, { onPositiveClick: () => handleDelete(row.id!) }, {
-        trigger: () => h(NTooltip, null, {
-          default: () => $t('common.delete')
-        }, h(ButtonIcon, {
-          text: true,
-          type: 'error',
-          icon: 'material-symbols:delete-outline'
-        })),
-        default: () => $t('common.confirmDelete')
-      })
+      h(
+        NPopconfirm,
+        { onPositiveClick: () => handleDelete(row.id!) },
+        {
+          trigger: () =>
+            h(
+              NTooltip,
+              null,
+              {
+                default: () => $t('common.delete')
+              },
+              h(ButtonIcon, {
+                text: true,
+                type: 'error',
+                icon: 'material-symbols:delete-outline'
+              })
+            ),
+          default: () => $t('common.confirmDelete')
+        }
+      )
     );
   }
 
@@ -243,11 +282,15 @@ fetchData();
           <NFormItem>
             <NSpace>
               <NButton type="primary" @click="handleSearch">
-                <template #icon><NIcon aria-hidden="true"><i class="i-material-symbols:search" /></NIcon></template>
+                <template #icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols:search" /></NIcon>
+                </template>
                 {{ $t('common.search') }}
               </NButton>
               <NButton @click="handleReset">
-                <template #icon><NIcon aria-hidden="true"><i class="i-material-symbols:refresh" /></NIcon></template>
+                <template #icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols:refresh" /></NIcon>
+                </template>
                 {{ $t('common.reset') }}
               </NButton>
             </NSpace>
@@ -256,7 +299,7 @@ fetchData();
       </NForm>
     </NCard>
 
-    <NCard :bordered="false" size="small" class="card-wrapper flex-1 overflow-auto">
+    <NCard :bordered="false" size="small" class="flex-1 overflow-auto card-wrapper">
       <template #header>
         <NSpace align="center">
           <span>{{ $t('page.cms.domain.title') || '域名配置' }}</span>
@@ -265,7 +308,9 @@ fetchData();
       </template>
       <template #header-extra>
         <NButton v-if="hasAuth('cms:domain:add')" type="primary" size="small" @click="handleAdd">
-          <template #icon><NIcon aria-hidden="true"><i class="i-material-symbols:add-rounded" /></NIcon></template>
+          <template #icon>
+            <NIcon aria-hidden="true"><i class="i-material-symbols:add-rounded" /></NIcon>
+          </template>
           {{ $t('common.add') }}
         </NButton>
       </template>

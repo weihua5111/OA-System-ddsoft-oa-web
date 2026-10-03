@@ -1,139 +1,22 @@
-<template>
-  <div class="college-container">
-    <!-- 顶部导航 -->
-    <div class="college-header">
-      <div class="header-content">
-        <n-input
-          v-model:value="searchKeyword"
-          placeholder="搜索课程名称、讲师..."
-          clearable
-          @keyup.enter="handleSearch"
-          size="large"
-        >
-          <template #prefix>
-            <n-icon aria-hidden="true"><search-icon /></n-icon>
-          </template>
-        </n-input>
-        <n-button type="primary" size="large" @click="handleSearch">搜索</n-button>
-      </div>
-    </div>
-
-    <!-- 学习进度 -->
-    <n-card class="progress-card" v-if="myProgress">
-      <div class="progress-content">
-        <div class="progress-info">
-          <h3>我的学习进度</h3>
-          <n-progress
-            type="line"
-            :percentage="myProgress.percentage"
-            :show-indicator="true"
-            indicator-placement="inside"
-            status="success"
-          />
-        </div>
-        <div class="progress-stats">
-          <div class="stat-item">
-            <span class="stat-value">{{ myProgress.courseCount }}</span>
-            <span class="stat-label">学习中</span>
-          </div>
-          <div class="stat-item">
-            <span class="stat-value">{{ myProgress.completedCount }}</span>
-            <span class="stat-label">已完结</span>
-          </div>
-          <div class="stat-item">
-            <span class="stat-value">{{ myProgress.totalHours }}</span>
-            <span class="stat-label">总时长(h)</span>
-          </div>
-        </div>
-      </div>
-    </n-card>
-
-    <!-- 内容区域 -->
-    <n-grid :cols="4" :x-gap="24" :y-gap="24">
-      <!-- 左侧分类 -->
-      <n-gi :span="1">
-        <n-card class="sidebar-card" title="课程分类">
-          <div class="category-list">
-            <div
-              v-for="item in categoryList"
-              :key="item.id"
-              :class="['category-item', { active: activeCategory === item.id }]"
-              @click="handleCategoryChange(item.id)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <n-icon aria-hidden="true"><folder-icon /></n-icon>
-              <span>{{ item.name }}</span>
-              <span class="count">({{ item.count }})</span>
-            </div>
-          </div>
-        </n-card>
-      </n-gi>
-
-      <!-- 右侧内容 -->
-      <n-gi :span="3">
-        <!-- 标签页 -->
-        <n-tabs v-model:value="activeTab" type="line" class="content-tabs">
-          <n-tab-pane name="courses" tab="专业课程" />
-          <n-tab-pane name="columns" tab="专栏管理" />
-          <n-tab-pane name="training" tab="内部培训" />
-        </n-tabs>
-
-        <!-- 课程网格 -->
-        <div class="course-grid" v-loading="loading">
-          <n-empty v-if="!loading && courseList.length === 0" description="暂无课程" />
-          <div v-else class="grid-container">
-            <n-card
-              v-for="item in courseList"
-              :key="item.id"
-              class="course-card"
-              hoverable
-              @click="goToCourseDetail(item.id)"
-            >
-              <template #header>
-                <div class="course-cover">
-                  <img :src="item.coverUrl || '/placeholder.png'" :alt="item.courseName" />
-                  <div class="course-overlay">
-                    <n-icon size="32" color="#fff" aria-hidden="true"><play-icon /></n-icon>
-                  </div>
-                  <n-tag class="course-tag" :type="item.isFree ? 'success' : 'warning'" size="small">
-                    {{ item.isFree ? '免费' : '付费' }}
-                  </n-tag>
-                </div>
-              </template>
-              <div class="course-info">
-                <h4 class="course-name">{{ item.courseName }}</h4>
-                <div class="course-meta">
-                  <span><n-icon aria-hidden="true"><person-icon /></n-icon> {{ item.teacherName }}</span>
-                  <span><n-icon aria-hidden="true"><time-icon /></n-icon> {{ item.duration || 0 }}分钟</span>
-                </div>
-                <div class="course-stats">
-                  <span><n-icon aria-hidden="true"><people-icon /></n-icon> {{ item.studentCount || 0 }}</span>
-                  <span><n-icon aria-hidden="true"><star-icon /></n-icon> {{ formatRating(item.rating) }}</span>
-                </div>
-              </div>
-            </n-card>
-          </div>
-        </div>
-
-        <!-- 分页 -->
-        <div class="pagination" v-if="totalCount > 0">
-          <n-pagination
-            v-model:page="pageNo"
-            :page-count="totalPages"
-            :page-slot="7"
-            show-quick-jumper
-            @update:page="handlePageChange"
-          />
-        </div>
-      </n-gi>
-    </n-grid>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NInput, NInputGroup, NButton, NIcon, NGrid, NGi, NCard, NTabs, NTabPane, NProgress, NTag, NPagination, NEmpty, useMessage } from 'naive-ui';
-
+import {
+  NButton,
+  NCard,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NPagination,
+  NProgress,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import { fetchCourseList } from '@/service/api/market';
 
 const router = useRouter();
@@ -213,6 +96,154 @@ const formatRating = (rating?: number) => {
   return (rating || 0).toFixed(1);
 };
 </script>
+
+<template>
+  <div class="college-container">
+    <!-- 顶部导航 -->
+    <div class="college-header">
+      <div class="header-content">
+        <NInput
+          v-model:value="searchKeyword"
+          placeholder="搜索课程名称、讲师..."
+          clearable
+          size="large"
+          @keyup.enter="handleSearch"
+        >
+          <template #prefix>
+            <NIcon aria-hidden="true"><SearchIcon /></NIcon>
+          </template>
+        </NInput>
+        <NButton type="primary" size="large" @click="handleSearch">搜索</NButton>
+      </div>
+    </div>
+
+    <!-- 学习进度 -->
+    <NCard v-if="myProgress" class="progress-card">
+      <div class="progress-content">
+        <div class="progress-info">
+          <h3>我的学习进度</h3>
+          <NProgress
+            type="line"
+            :percentage="myProgress.percentage"
+            :show-indicator="true"
+            indicator-placement="inside"
+            status="success"
+          />
+        </div>
+        <div class="progress-stats">
+          <div class="stat-item">
+            <span class="stat-value">{{ myProgress.courseCount }}</span>
+            <span class="stat-label">学习中</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-value">{{ myProgress.completedCount }}</span>
+            <span class="stat-label">已完结</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-value">{{ myProgress.totalHours }}</span>
+            <span class="stat-label">总时长(h)</span>
+          </div>
+        </div>
+      </div>
+    </NCard>
+
+    <!-- 内容区域 -->
+    <NGrid :cols="4" :x-gap="24" :y-gap="24">
+      <!-- 左侧分类 -->
+      <NGi :span="1">
+        <NCard class="sidebar-card" title="课程分类">
+          <div class="category-list">
+            <div
+              v-for="item in categoryList"
+              :key="item.id"
+              class="category-item"
+              :class="[{ active: activeCategory === item.id }]"
+              role="button"
+              tabindex="0"
+              @click="handleCategoryChange(item.id)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <NIcon aria-hidden="true"><FolderIcon /></NIcon>
+              <span>{{ item.name }}</span>
+              <span class="count">({{ item.count }})</span>
+            </div>
+          </div>
+        </NCard>
+      </NGi>
+
+      <!-- 右侧内容 -->
+      <NGi :span="3">
+        <!-- 标签页 -->
+        <NTabs v-model:value="activeTab" type="line" class="content-tabs">
+          <NTabPane name="courses" tab="专业课程" />
+          <NTabPane name="columns" tab="专栏管理" />
+          <NTabPane name="training" tab="内部培训" />
+        </NTabs>
+
+        <!-- 课程网格 -->
+        <div v-loading="loading" class="course-grid">
+          <NEmpty v-if="!loading && courseList.length === 0" description="暂无课程" />
+          <div v-else class="grid-container">
+            <NCard
+              v-for="item in courseList"
+              :key="item.id"
+              class="course-card"
+              hoverable
+              @click="goToCourseDetail(item.id)"
+            >
+              <template #header>
+                <div class="course-cover">
+                  <img :src="item.coverUrl || '/placeholder.png'" :alt="item.courseName" />
+                  <div class="course-overlay">
+                    <NIcon size="32" color="#fff" aria-hidden="true"><PlayIcon /></NIcon>
+                  </div>
+                  <NTag class="course-tag" :type="item.isFree ? 'success' : 'warning'" size="small">
+                    {{ item.isFree ? '免费' : '付费' }}
+                  </NTag>
+                </div>
+              </template>
+              <div class="course-info">
+                <h4 class="course-name">{{ item.courseName }}</h4>
+                <div class="course-meta">
+                  <span>
+                    <NIcon aria-hidden="true"><PersonIcon /></NIcon>
+                    {{ item.teacherName }}
+                  </span>
+                  <span>
+                    <NIcon aria-hidden="true"><TimeIcon /></NIcon>
+                    {{ item.duration || 0 }}分钟
+                  </span>
+                </div>
+                <div class="course-stats">
+                  <span>
+                    <NIcon aria-hidden="true"><PeopleIcon /></NIcon>
+                    {{ item.studentCount || 0 }}
+                  </span>
+                  <span>
+                    <NIcon aria-hidden="true"><StarIcon /></NIcon>
+                    {{ formatRating(item.rating) }}
+                  </span>
+                </div>
+              </div>
+            </NCard>
+          </div>
+        </div>
+
+        <!-- 分页 -->
+        <div v-if="totalCount > 0" class="pagination">
+          <NPagination
+            v-model:page="pageNo"
+            :page-count="totalPages"
+            :page-slot="7"
+            show-quick-jumper
+            @update:page="handlePageChange"
+          />
+        </div>
+      </NGi>
+    </NGrid>
+  </div>
+</template>
 
 <style scoped>
 .college-container {
@@ -297,7 +328,13 @@ const formatRating = (rating?: number) => {
   padding: 10px 12px;
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   color: #666;
 }
 
@@ -332,7 +369,13 @@ const formatRating = (rating?: number) => {
 
 .course-card {
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   border-radius: 8px;
   overflow: hidden;
 }

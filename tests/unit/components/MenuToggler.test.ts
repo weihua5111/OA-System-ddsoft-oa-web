@@ -2,14 +2,14 @@
  * MenuToggler 菜单切换组件单元测试
  * @description 测试侧边栏菜单折叠切换按钮的图标和提示文本
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import MenuToggler from '@/components/common/menu-toggler.vue';
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
 }));
-
-import MenuToggler from '@/components/common/menu-toggler.vue';
 
 describe('MenuToggler 菜单切换组件测试', () => {
   let wrapper: VueWrapper<any>;

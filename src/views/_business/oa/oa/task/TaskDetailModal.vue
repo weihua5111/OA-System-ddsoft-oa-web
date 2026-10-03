@@ -4,31 +4,46 @@
  * @author chenweihua
  * @description 任务详情页面，包含基本信息、评论、汇报、操作按钮等
  */
-import { ref, reactive, computed, watch, onMounted } from 'vue';
-import { NModal, NCard, NTabs, NTabPane, NButton, NIcon, NSpace, NTag, NAvatar, NDivider, NScrollbar, NEmpty, NSpin, NTooltip, NForm, NFormItem, NInput, NDatePicker, useMessage, useDialog } from 'naive-ui';
-
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import {
-  TrashOutline,
-  PersonOutline,
-  PlayOutline,
-  PauseOutline
-} from '@vicons/ionicons5';;;
+  NAvatar,
+  NButton,
+  NCard,
+  NDatePicker,
+  NDivider,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NModal,
+  NScrollbar,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTooltip,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import { PauseOutline, PersonOutline, PlayOutline, TrashOutline } from '@vicons/ionicons5';
 import {
-  fetchTaskDetail,
-  fetchTaskFinish,
-  fetchTaskPause,
-  fetchTaskResume,
-  fetchTaskFinishApply,
-  fetchTaskAssign,
-  fetchTaskUrge,
-  fetchTaskDelete,
+  EMERGENCY_LEVEL_MAP,
+  TASK_PRIORITY_MAP,
+  TASK_STATUS_MAP,
   type Task,
+  type TaskMember,
   type TaskStatus,
   type TaskWorker,
-  type TaskMember,
-  TASK_STATUS_MAP,
-  TASK_PRIORITY_MAP,
-  EMERGENCY_LEVEL_MAP
+  fetchTaskAssign,
+  fetchTaskDelete,
+  fetchTaskDetail,
+  fetchTaskFinish,
+  fetchTaskFinishApply,
+  fetchTaskPause,
+  fetchTaskResume,
+  fetchTaskUrge
 } from './api';
 import TaskComment from './components/TaskComment.vue';
 import TaskReport from './components/TaskReport.vue';
@@ -78,13 +93,9 @@ const finishApplyForm = reactive({
 });
 
 // 计算属性
-const handleUserList = computed(() => 
-  taskDetail.value?.oaTaskTeamWorkerList?.filter(w => w.type === 1) || []
-);
+const handleUserList = computed(() => taskDetail.value?.oaTaskTeamWorkerList?.filter(w => w.type === 1) || []);
 
-const copyUserList = computed(() => 
-  taskDetail.value?.oaTaskTeamWorkerList?.filter(w => w.type === 2) || []
-);
+const copyUserList = computed(() => taskDetail.value?.oaTaskTeamWorkerList?.filter(w => w.type === 2) || []);
 
 const statusInfo = computed(() => {
   if (!taskDetail.value) return null;
@@ -313,19 +324,25 @@ function getTaskStatusTag(status: string) {
 }
 
 // 监听 props
-watch(() => props.show, (val) => {
-  if (val) {
-    loadDetail();
-  } else {
-    taskDetail.value = null;
+watch(
+  () => props.show,
+  val => {
+    if (val) {
+      loadDetail();
+    } else {
+      taskDetail.value = null;
+    }
   }
-});
+);
 
-watch(() => props.taskId, () => {
-  if (props.show) {
-    loadDetail();
+watch(
+  () => props.taskId,
+  () => {
+    if (props.show) {
+      loadDetail();
+    }
   }
-});
+);
 </script>
 
 <template>
@@ -339,7 +356,7 @@ watch(() => props.taskId, () => {
     @update:show="emit('update:show', $event)"
   >
     <NSpin :show="loading">
-      <NScrollbar style="max-height: calc(85vh - 180px);">
+      <NScrollbar style="max-height: calc(85vh - 180px)">
         <!-- 任务头部信息 -->
         <div v-if="taskDetail" class="task-header">
           <div class="task-info">
@@ -355,68 +372,44 @@ watch(() => props.taskId, () => {
               </NTag>
             </div>
           </div>
-          
+
           <!-- 操作按钮 -->
           <div v-if="canOperate" class="task-actions">
             <NSpace>
-              <NButton
-                v-if="canFinish"
-                type="success"
-                size="small"
-                @click="handleFinish"
-              >
+              <NButton v-if="canFinish" type="success" size="small" @click="handleFinish">
                 <template #icon><Icon icon="ion:-checkmark-done-outline" aria-hidden="true" /></template>
                 完成
               </NButton>
-              <NButton
-                v-if="canPause"
-                type="warning"
-                size="small"
-                @click="handlePause"
-              >
-                <template #icon><NIcon aria-hidden="true"><PauseOutline /></NIcon></template>
+              <NButton v-if="canPause" type="warning" size="small" @click="handlePause">
+                <template #icon>
+                  <NIcon aria-hidden="true"><PauseOutline /></NIcon>
+                </template>
                 暂停
               </NButton>
-              <NButton
-                v-if="canResume"
-                type="info"
-                size="small"
-                @click="handleResume"
-              >
-                <template #icon><NIcon aria-hidden="true"><PlayOutline /></NIcon></template>
+              <NButton v-if="canResume" type="info" size="small" @click="handleResume">
+                <template #icon>
+                  <NIcon aria-hidden="true"><PlayOutline /></NIcon>
+                </template>
                 恢复
               </NButton>
-              <NButton
-                v-if="canFinishApply"
-                type="primary"
-                size="small"
-                @click="showFinishApplyModal = true"
-              >
+              <NButton v-if="canFinishApply" type="primary" size="small" @click="showFinishApplyModal = true">
                 <template #icon><Icon icon="ion:-checkmark-done-outline" aria-hidden="true" /></template>
                 完工申请
               </NButton>
-              <NButton
-                v-if="canAssign"
-                size="small"
-                @click="showAssignModal = true"
-              >
-                <template #icon><NIcon aria-hidden="true"><PersonOutline /></NIcon></template>
+              <NButton v-if="canAssign" size="small" @click="showAssignModal = true">
+                <template #icon>
+                  <NIcon aria-hidden="true"><PersonOutline /></NIcon>
+                </template>
                 指派
               </NButton>
-              <NButton
-                v-if="canUrge"
-                size="small"
-                @click="showUrgeModal = true"
-              >
+              <NButton v-if="canUrge" size="small" @click="showUrgeModal = true">
                 <template #icon><Icon icon="ion:-notifications-outline" aria-hidden="true" /></template>
                 催办
               </NButton>
-              <NButton
-                type="error"
-                size="small"
-                @click="handleDelete"
-              >
-                <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
+              <NButton type="error" size="small" @click="handleDelete">
+                <template #icon>
+                  <NIcon aria-hidden="true"><TrashOutline /></NIcon>
+                </template>
               </NButton>
             </NSpace>
           </div>
@@ -429,11 +422,7 @@ watch(() => props.taskId, () => {
           <!-- 左侧主内容区 -->
           <div class="content-main">
             <!-- 任务描述 -->
-            <div
-              v-if="taskDetail?.comment"
-              class="task-comment"
-              v-html="taskDetail.comment"
-            ></div>
+            <div v-if="taskDetail?.comment" class="task-comment" v-html="taskDetail.comment"></div>
 
             <!-- 检查列表 -->
             <TaskCheckList
@@ -447,15 +436,9 @@ watch(() => props.taskId, () => {
             <NTabs type="line" animated>
               <NTabPane name="handlers" tab="办理人员">
                 <div class="tab-content">
-                  <div v-if="handleUserList.length === 0" class="empty-text">
-                    暂无办理人员
-                  </div>
+                  <div v-if="handleUserList.length === 0" class="empty-text">暂无办理人员</div>
                   <div v-else class="user-list">
-                    <div
-                      v-for="worker in handleUserList"
-                      :key="worker.id"
-                      class="user-item"
-                    >
+                    <div v-for="worker in handleUserList" :key="worker.id" class="user-item">
                       <NAvatar
                         :src="worker.user?.photo"
                         :size="40"
@@ -476,15 +459,9 @@ watch(() => props.taskId, () => {
 
               <NTabPane name="copyUsers" tab="抄送人员">
                 <div class="tab-content">
-                  <div v-if="copyUserList.length === 0" class="empty-text">
-                    暂无抄送人员
-                  </div>
+                  <div v-if="copyUserList.length === 0" class="empty-text">暂无抄送人员</div>
                   <div v-else class="user-list">
-                    <div
-                      v-for="worker in copyUserList"
-                      :key="worker.id"
-                      class="user-item"
-                    >
+                    <div v-for="worker in copyUserList" :key="worker.id" class="user-item">
                       <NAvatar
                         :src="worker.user?.photo"
                         :size="40"
@@ -502,9 +479,7 @@ watch(() => props.taskId, () => {
 
               <NTabPane name="attachments" tab="附件">
                 <div class="tab-content">
-                  <div v-if="!taskDetail?.dataFileList?.length" class="empty-text">
-                    暂无附件
-                  </div>
+                  <div v-if="!taskDetail?.dataFileList?.length" class="empty-text">暂无附件</div>
                   <div v-else class="file-list">
                     <a
                       v-for="file in taskDetail.dataFileList"
@@ -528,10 +503,7 @@ watch(() => props.taskId, () => {
               </NTabPane>
 
               <NTabPane name="history" tab="日志">
-                <TaskHistory
-                  :log-list="taskDetail?.oaLogList"
-                  :finish-list="taskDetail?.oaTaskFinishRecordList"
-                />
+                <TaskHistory :log-list="taskDetail?.oaLogList" :finish-list="taskDetail?.oaTaskFinishRecordList" />
               </NTabPane>
             </NTabs>
           </div>
@@ -578,7 +550,9 @@ watch(() => props.taskId, () => {
                 </div>
                 <div class="info-item">
                   <span class="info-label">已用工时</span>
-                  <span class="info-value">{{ taskDetail?.workHourCost ? taskDetail.workHourCost + ' 小时' : '-' }}</span>
+                  <span class="info-value">
+                    {{ taskDetail?.workHourCost ? taskDetail.workHourCost + ' 小时' : '-' }}
+                  </span>
                 </div>
               </div>
             </NCard>
@@ -588,20 +562,10 @@ watch(() => props.taskId, () => {
     </NSpin>
 
     <!-- 指派任务弹窗 -->
-    <NModal
-      v-model:show="showAssignModal"
-      preset="card"
-      title="指派任务"
-      :style="{ width: '500px' }"
-    >
+    <NModal v-model:show="showAssignModal" preset="card" title="指派任务" :style="{ width: '500px' }">
       <NForm label-placement="top">
         <NFormItem label="指派说明">
-          <NInput
-            v-model:value="assignForm.memo"
-            type="textarea"
-            :rows="3"
-            placeholder="请输入指派说明"
-          />
+          <NInput v-model:value="assignForm.memo" type="textarea" :rows="3" placeholder="请输入指派说明" />
         </NFormItem>
       </NForm>
       <template #footer>
@@ -613,20 +577,10 @@ watch(() => props.taskId, () => {
     </NModal>
 
     <!-- 催办任务弹窗 -->
-    <NModal
-      v-model:show="showUrgeModal"
-      preset="card"
-      title="催办任务"
-      :style="{ width: '500px' }"
-    >
+    <NModal v-model:show="showUrgeModal" preset="card" title="催办任务" :style="{ width: '500px' }">
       <NForm label-placement="top">
         <NFormItem label="催办内容">
-          <NInput
-            v-model:value="urgeForm.content"
-            type="textarea"
-            :rows="4"
-            placeholder="请输入催办内容"
-          />
+          <NInput v-model:value="urgeForm.content" type="textarea" :rows="4" placeholder="请输入催办内容" />
         </NFormItem>
       </NForm>
       <template #footer>
@@ -638,35 +592,15 @@ watch(() => props.taskId, () => {
     </NModal>
 
     <!-- 完工申请弹窗 -->
-    <NModal
-      v-model:show="showFinishApplyModal"
-      preset="card"
-      title="完工申请"
-      :style="{ width: '600px' }"
-    >
+    <NModal v-model:show="showFinishApplyModal" preset="card" title="完工申请" :style="{ width: '600px' }">
       <NForm label-placement="top">
         <NFormItem label="完工说明">
-          <NInput
-            v-model:value="finishApplyForm.content"
-            type="textarea"
-            :rows="4"
-            placeholder="请输入完工说明"
-          />
+          <NInput v-model:value="finishApplyForm.content" type="textarea" :rows="4" placeholder="请输入完工说明" />
         </NFormItem>
         <NFormItem label="是否完成">
           <NSpace>
-            <NRadio
-              v-model:checked="finishApplyForm.isFinish"
-              value="1"
-            >
-              已完成
-            </NRadio>
-            <NRadio
-              v-model:checked="finishApplyForm.isFinish"
-              value="0"
-            >
-              未完成
-            </NRadio>
+            <NRadio v-model:checked="finishApplyForm.isFinish" value="1">已完成</NRadio>
+            <NRadio v-model:checked="finishApplyForm.isFinish" value="0">未完成</NRadio>
           </NSpace>
         </NFormItem>
       </NForm>

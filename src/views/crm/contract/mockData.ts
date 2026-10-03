@@ -5,14 +5,14 @@
  */
 
 import type {
+  CrmCollectionRecord,
   CrmContract,
   CrmContractQuery,
   CrmContractStatistics,
-  CrmPaymentPlan,
-  CrmCollectionRecord,
+  CrmContractStatus,
   CrmInvoiceRecord,
   CrmPaymentCycle,
-  CrmContractStatus,
+  CrmPaymentPlan,
   CrmPaymentPlanStatus
 } from './types';
 
@@ -22,20 +22,53 @@ const ownerNames = ['张三', '李四', '王五', '赵六', '孙七', '周八'];
 const ownerIds = ['owner_001', 'owner_002', 'owner_003', 'owner_004', 'owner_005', 'owner_006'];
 
 const companyNames = [
-  '北京华盛科技有限公司', '上海鼎新信息技术有限公司', '深圳前海创新科技集团', '广州云智数据服务有限公司',
-  '杭州数字未来网络科技', '成都天府智能科技有限公司', '武汉光谷创新软件股份', '南京紫金山软件集团',
-  '西安古都信息技术有限公司', '苏州工业园区智造科技', '北京中科软信息技术研究院', '上海浦东软件园股份',
-  '深圳腾讯云科技有限公司', '广州网易网络有限公司', '杭州阿里巴巴云计算', '成都华为技术有限公司',
-  '武汉小米科技有限公司', '南京苏宁易购集团', '西安比亚迪汽车工业', '苏州京东物流有限公司',
-  '北京联想科技集团', '上海百度在线网络技术', '深圳大疆创新科技', '广州恒大集团',
-  '杭州海康威视数字技术', '成都京东方科技集团', '武汉长江存储技术', '南京中兴通讯股份',
-  '西安三星电子技术研究所', '苏州华大半导体有限公司', '北京字节跳动网络技术', '上海拼多多网络科技'
+  '北京华盛科技有限公司',
+  '上海鼎新信息技术有限公司',
+  '深圳前海创新科技集团',
+  '广州云智数据服务有限公司',
+  '杭州数字未来网络科技',
+  '成都天府智能科技有限公司',
+  '武汉光谷创新软件股份',
+  '南京紫金山软件集团',
+  '西安古都信息技术有限公司',
+  '苏州工业园区智造科技',
+  '北京中科软信息技术研究院',
+  '上海浦东软件园股份',
+  '深圳腾讯云科技有限公司',
+  '广州网易网络有限公司',
+  '杭州阿里巴巴云计算',
+  '成都华为技术有限公司',
+  '武汉小米科技有限公司',
+  '南京苏宁易购集团',
+  '西安比亚迪汽车工业',
+  '苏州京东物流有限公司',
+  '北京联想科技集团',
+  '上海百度在线网络技术',
+  '深圳大疆创新科技',
+  '广州恒大集团',
+  '杭州海康威视数字技术',
+  '成都京东方科技集团',
+  '武汉长江存储技术',
+  '南京中兴通讯股份',
+  '西安三星电子技术研究所',
+  '苏州华大半导体有限公司',
+  '北京字节跳动网络技术',
+  '上海拼多多网络科技'
 ];
 
 const contractNames = [
-  '企业数字化转型项目合同', 'CRM系统采购合同', 'ERP系统实施合同', 'OA办公系统开发合同',
-  '数据分析平台建设合同', '智能客服系统合同', '营销自动化平台合同', '人力资源管理系统合同',
-  '供应链管理系统合同', '财务共享中心合同', '云计算服务合同', '信息安全服务合同'
+  '企业数字化转型项目合同',
+  'CRM系统采购合同',
+  'ERP系统实施合同',
+  'OA办公系统开发合同',
+  '数据分析平台建设合同',
+  '智能客服系统合同',
+  '营销自动化平台合同',
+  '人力资源管理系统合同',
+  '供应链管理系统合同',
+  '财务共享中心合同',
+  '云计算服务合同',
+  '信息安全服务合同'
 ];
 
 // ==================== 工具函数 ====================
@@ -89,7 +122,11 @@ function generatePaymentPlan(contractId: string, contractAmount: number, signedD
     const planDate = new Date(signedTime + (i + 1) * 30 * 24 * 60 * 60 * 1000);
     const isPast = planDate.getTime() < Date.now();
     const isCompleted = Math.random() > 0.3;
-    const actualAmount = isCompleted ? planAmount : (isPast && Math.random() > 0.5 ? Math.floor(planAmount * Math.random()) : 0);
+    const actualAmount = isCompleted
+      ? planAmount
+      : isPast && Math.random() > 0.5
+        ? Math.floor(planAmount * Math.random())
+        : 0;
 
     let status: CrmPaymentPlanStatus = 'pending';
     if (isCompleted && actualAmount >= planAmount) status = 'completed';
@@ -147,7 +184,9 @@ function generateContract(index: number): CrmContract {
   const ownerIdx = randomInt(0, ownerIds.length - 1);
   const signedDate = randomDate(new Date(Date.now() - 2 * 365 * 24 * 60 * 60 * 1000), new Date());
   const contractAmount = randomInt(10, 500) * 10000;
-  const expireDate = new Date(new Date(signedDate).getTime() + randomInt(1, 3) * 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+  const expireDate = new Date(new Date(signedDate).getTime() + randomInt(1, 3) * 365 * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .split('T')[0];
   const contractAmountNum = new Date(expireDate) < new Date() ? 0 : Math.random() * contractAmount;
   const receivedAmount = Math.floor(contractAmountNum);
   const id = generateId('contract');
@@ -215,10 +254,11 @@ export function getMockContractList(query: CrmContractQuery): { rows: CrmContrac
 
   if (query.keyword) {
     const keyword = query.keyword.toLowerCase();
-    filtered = filtered.filter(c =>
-      c.contractNo.toLowerCase().includes(keyword) ||
-      c.customerName.toLowerCase().includes(keyword) ||
-      c.contractName.toLowerCase().includes(keyword)
+    filtered = filtered.filter(
+      c =>
+        c.contractNo.toLowerCase().includes(keyword) ||
+        c.customerName.toLowerCase().includes(keyword) ||
+        c.contractName.toLowerCase().includes(keyword)
     );
   }
 

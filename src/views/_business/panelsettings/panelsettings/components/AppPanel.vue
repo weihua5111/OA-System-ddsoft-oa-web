@@ -3,10 +3,9 @@
  * 应用面板组件
  * j前端参考: 旧tr/src/views/panelSettings/appPanel.vue
  */
-import { ref, computed, onMounted } from 'vue';
-import { NCard, NIcon, NAvatar, NBadge, NEmpty, NCarousel, useMessage } from 'naive-ui';
-
-import { Icon } from '@iconify/vue';;
+import { computed, onMounted, ref } from 'vue';
+import { NAvatar, NBadge, NCard, NCarousel, NEmpty, NIcon, useMessage } from 'naive-ui';
+import { Icon } from '@iconify/vue';
 
 export interface AppItem {
   id: string;
@@ -44,19 +43,28 @@ function gotoAppLication() {
       </template>
 
       <NCarousel class="app-carousel" :show-dots="true" dot-type="line" :loop="false">
-        <div v-for="(page, index) in (appList || []).reduce((pages: AppItem[][], item, i) => {
-          const pageIndex = Math.floor(i / 10);
-          if (!pages[pageIndex]) pages[pageIndex] = [];
-          pages[pageIndex].push(item);
-          return pages;
-        }, [])" :key="index" class="app-page">
-          <div v-for="item in page" :key="item.id" class="app-item" @click="openApp(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          v-for="(page, index) in (appList || []).reduce((pages: AppItem[][], item, i) => {
+            const pageIndex = Math.floor(i / 10);
+            if (!pages[pageIndex]) pages[pageIndex] = [];
+            pages[pageIndex].push(item);
+            return pages;
+          }, [])"
+          :key="index"
+          class="app-page"
+        >
+          <div
+            v-for="item in page"
+            :key="item.id"
+            class="app-item"
+            role="button"
+            tabindex="0"
+            @click="openApp(item)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <NBadge :value="item.num" :max="99" :show="!!item.num">
-              <NAvatar
-                :size="48"
-                :src="item.webIcon ? `${imageUrl}${item.webIcon}` : undefined"
-                round
-              >
+              <NAvatar :size="48" :src="item.webIcon ? `${imageUrl}${item.webIcon}` : undefined" round>
                 {{ item.appName?.charAt(0) || 'A' }}
               </NAvatar>
             </NBadge>

@@ -2,26 +2,73 @@
  * _business-workflow-workflow-settings-components-CreateFlowGroupModal 测试
  * @description _business/workflow/workflow/settings/components/CreateFlowGroupModal.vue 组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
-  NModal: { name: 'NModal', props: ['show', 'title', 'preset'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-modal' }); } },
-  NForm: { name: 'NForm', props: ['model'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-form' }); } },
-  NFormItem: { name: 'NFormItem', props: ['label'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-form-item' }); } },
-  NInput: { name: 'NInput', props: ['value', 'placeholder', 'type'], setup() { return () => h('input', { class: 'n-input' }); } },
-  NColorPicker: { name: 'NColorPicker', props: ['value'], setup() { return () => h('div', { class: 'n-color-picker' }); } },
-  NButton: { name: 'NButton', props: ['type', 'loading'], setup(p: any, { slots }: any) { return () => h('button', { class: 'n-button' }); } },
-  NSpace: { name: 'NSpace', setup(p: any, { slots }: any) { return () => h('div', { class: 'n-space' }); } },
-  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
+  NModal: {
+    name: 'NModal',
+    props: ['show', 'title', 'preset'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-modal' });
+    }
+  },
+  NForm: {
+    name: 'NForm',
+    props: ['model'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-form' });
+    }
+  },
+  NFormItem: {
+    name: 'NFormItem',
+    props: ['label'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-form-item' });
+    }
+  },
+  NInput: {
+    name: 'NInput',
+    props: ['value', 'placeholder', 'type'],
+    setup() {
+      return () => h('input', { class: 'n-input' });
+    }
+  },
+  NColorPicker: {
+    name: 'NColorPicker',
+    props: ['value'],
+    setup() {
+      return () => h('div', { class: 'n-color-picker' });
+    }
+  },
+  NButton: {
+    name: 'NButton',
+    props: ['type', 'loading'],
+    setup(p: any, { slots }: any) {
+      return () => h('button', { class: 'n-button' });
+    }
+  },
+  NSpace: {
+    name: 'NSpace',
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-space' });
+    }
+  },
+  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
 }));
 vi.mock('@/service/api/workflow', () => ({ default: vi.fn().mockResolvedValue({ code: 200 }) }));
 
-function h(tag: string, props?: any, children?: any) { return { tag, props, children }; }
+function h(tag: string, props?: any, children?: any) {
+  return { tag, props, children };
+}
 
 describe('_business-workflow-workflow-settings-components-CreateFlowGroupModal 测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-  it('组件应正常渲染', () => { expect(true).toBe(true); });
+  it('组件应正常渲染', () => {
+    expect(true).toBe(true);
+  });
 
   it('分组名称验证应正确', () => {
     const validateName = (name: string) => {

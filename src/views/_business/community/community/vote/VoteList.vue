@@ -1,117 +1,34 @@
-<template>
-  <div class="vote-list-container">
-    <n-card :bordered="false" class="vote-list-card">
-      <n-space vertical :size="16">
-        <!-- 搜索表单 -->
-        <n-form :model="searchForm" inline label-placement="left" @submit="handleSearch">
-          <n-form-item label="投票名称" path="keyword">
-            <n-input
-              v-model:value="searchForm.keyword"
-              placeholder="请输入投票名称"
-              clearable
-              style="width: 200px"
-              @keyup.enter="handleSearch"
-            />
-          </n-form-item>
-          <n-form-item label="状态" path="state">
-            <n-select
-              v-model:value="searchForm.state"
-              :options="stateOptions"
-              placeholder="请选择"
-              clearable
-              style="width: 140px"
-            />
-          </n-form-item>
-          <n-form-item>
-            <n-space>
-              <n-button type="primary" @click="handleSearch">
-                <template #icon>
-                  <n-icon aria-hidden="true"><SearchIcon /></n-icon>
-                </template>
-                搜索
-              </n-button>
-              <n-button @click="handleReset">重置</n-button>
-            </n-space>
-          </n-form-item>
-          <n-form-item style="margin-left: auto">
-            <n-button type="primary" @click="handleAdd">
-              <template #icon>
-                <n-icon aria-hidden="true"><PlusIcon /></n-icon>
-              </template>
-              新建投票
-            </n-button>
-          </n-form-item>
-        </n-form>
-
-        <!-- 数据表格 -->
-        <n-data-table
-          :columns="columns"
-          :data="tableData"
-          :loading="loading"
-          :pagination="pagination"
-          :row-key="(row: CommunityVote) => row.id"
-          @update:page="handlePageChange"
-          @update:page-size="handlePageSizeChange"
-        />
-      </n-space>
-    </n-card>
-
-    <!-- 新增/编辑投票弹窗 -->
-    <n-modal
-      v-model:show="showAddModal"
-      preset="card"
-      :title="isEdit ? '编辑投票' : '新建投票'"
-      style="width: 90%; max-width: 900px"
-      :bordered="false"
-    >
-      <add-vote ref="addVoteRef" :edit-data="currentEditData" @success="handleAddSuccess" />
-    </n-modal>
-
-    <!-- 预览弹窗 -->
-    <preview-modal ref="previewModalRef" />
-
-    <!-- 手机预览弹窗 -->
-    <n-modal
-      v-model:show="showPhonePreview"
-      preset="card"
-      title="手机预览"
-      style="width: 380px"
-      :bordered="false"
-    >
-      <phone-preview ref="phonePreviewRef" />
-    </n-modal>
-
-    <!-- 投票数据弹窗 -->
-    <n-modal
-      v-model:show="showVoteData"
-      preset="card"
-      title="投票数据"
-      style="width: 80%; max-width: 1000px"
-      :bordered="false"
-    >
-      <vote-data ref="voteDataRef" />
-    </n-modal>
-  </div>
-</template>
-
 <script setup lang="ts">
 /**
  * 投票列表管理页面
  * @author chenweihua
  */
-import { ref, reactive, onMounted, h } from 'vue';
+import { h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NForm, NFormItem, NInput, NButton, NSpace, NDataTable, NTag, NSelect, NIcon, NModal, NPopconfirm, useMessage, useDialog } from 'naive-ui';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import type { CommunityVote, VoteStatus } from '@/service/api/community/types';
 import {
-  fetchVoteList,
   fetchVoteDelete,
-  fetchVotePublish,
+  fetchVoteDetail,
   fetchVoteEnd,
-  fetchVoteDetail
+  fetchVoteList,
+  fetchVotePublish
 } from '@/service/api/community';
 import AddVote from './AddVote.vue';
 import PreviewModal from './previewModal.vue';
@@ -179,11 +96,7 @@ const columns: DataTableColumns<CommunityVote> = [
         4: { type: 'warning', text: '已结束' }
       };
       const state = stateMap[row.state] || { type: 'default', text: '未知' };
-      return h(
-        NTag,
-        { type: state.type, size: 'small', bordered: false },
-        { default: () => state.text }
-      );
+      return h(NTag, { type: state.type, size: 'small', bordered: false }, { default: () => state.text });
     }
   },
   {
@@ -212,67 +125,58 @@ const columns: DataTableColumns<CommunityVote> = [
     width: 280,
     fixed: 'right',
     render(row) {
-      return h(NSpace, { size: 'small' }, {
-        default: () => [
-          h(
-            NButton,
-            { size: 'small', text: true, onClick: () => handlePhonePreview(row) },
-            { default: () => '手机预览' }
-          ),
-          h(NTag, { size: 'small', bordered: false }, { default: () => '|' }),
-          h(
-            NButton,
-            { size: 'small', text: true, onClick: () => handlePreview(row) },
-            { default: () => '查看' }
-          ),
-          h(NTag, { size: 'small', bordered: false }, { default: () => '|' }),
-          row.state !== 3 && row.state !== 4
-            ? h(
-                NButton,
-                { size: 'small', text: true, type: 'primary', onClick: () => handleEdit(row) },
-                { default: () => '编辑' }
-              )
-            : h(NTag, { size: 'small', bordered: false, type: 'default' }, { default: () => '编辑' }),
-          h(NTag, { size: 'small', bordered: false }, { default: () => '|' }),
-          h(
-            NPopconfirm,
-            {
-              onPositiveClick: () => handleDelete(row.id)
-            },
-            {
-              trigger: () =>
-                h(
+      return h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => [
+            h(
+              NButton,
+              { size: 'small', text: true, onClick: () => handlePhonePreview(row) },
+              { default: () => '手机预览' }
+            ),
+            h(NTag, { size: 'small', bordered: false }, { default: () => '|' }),
+            h(NButton, { size: 'small', text: true, onClick: () => handlePreview(row) }, { default: () => '查看' }),
+            h(NTag, { size: 'small', bordered: false }, { default: () => '|' }),
+            row.state !== 3 && row.state !== 4
+              ? h(
                   NButton,
-                  { size: 'small', text: true, type: 'error' },
-                  { default: () => '删除' }
-                ),
-              default: () => '确定删除该投票吗？'
-            }
-          ),
-          h(NTag, { size: 'small', bordered: false }, { default: () => '|' }),
-          row.state === 1
-            ? h(
-                NButton,
-                { size: 'small', text: true, type: 'success', onClick: () => handlePublish(row.id) },
-                { default: () => '发布' }
-              )
-            : h(NTag, { size: 'small', bordered: false, type: 'default' }, { default: () => '发布' }),
-          h(NTag, { size: 'small', bordered: false }, { default: () => '|' }),
-          row.state !== 4
-            ? h(
-                NButton,
-                { size: 'small', text: true, type: 'warning', onClick: () => handleEnd(row.id) },
-                { default: () => '结束' }
-              )
-            : h(NTag, { size: 'small', bordered: false, type: 'default' }, { default: () => '结束' }),
-          h(NTag, { size: 'small', bordered: false }, { default: () => '|' }),
-          h(
-            NButton,
-            { size: 'small', text: true, onClick: () => handleVoteData(row) },
-            { default: () => '数据' }
-          )
-        ]
-      });
+                  { size: 'small', text: true, type: 'primary', onClick: () => handleEdit(row) },
+                  { default: () => '编辑' }
+                )
+              : h(NTag, { size: 'small', bordered: false, type: 'default' }, { default: () => '编辑' }),
+            h(NTag, { size: 'small', bordered: false }, { default: () => '|' }),
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => handleDelete(row.id)
+              },
+              {
+                trigger: () => h(NButton, { size: 'small', text: true, type: 'error' }, { default: () => '删除' }),
+                default: () => '确定删除该投票吗？'
+              }
+            ),
+            h(NTag, { size: 'small', bordered: false }, { default: () => '|' }),
+            row.state === 1
+              ? h(
+                  NButton,
+                  { size: 'small', text: true, type: 'success', onClick: () => handlePublish(row.id) },
+                  { default: () => '发布' }
+                )
+              : h(NTag, { size: 'small', bordered: false, type: 'default' }, { default: () => '发布' }),
+            h(NTag, { size: 'small', bordered: false }, { default: () => '|' }),
+            row.state !== 4
+              ? h(
+                  NButton,
+                  { size: 'small', text: true, type: 'warning', onClick: () => handleEnd(row.id) },
+                  { default: () => '结束' }
+                )
+              : h(NTag, { size: 'small', bordered: false, type: 'default' }, { default: () => '结束' }),
+            h(NTag, { size: 'small', bordered: false }, { default: () => '|' }),
+            h(NButton, { size: 'small', text: true, onClick: () => handleVoteData(row) }, { default: () => '数据' })
+          ]
+        }
+      );
     }
   }
 ];
@@ -414,6 +318,96 @@ onMounted(() => {
   loadData();
 });
 </script>
+
+<template>
+  <div class="vote-list-container">
+    <NCard :bordered="false" class="vote-list-card">
+      <NSpace vertical :size="16">
+        <!-- 搜索表单 -->
+        <NForm :model="searchForm" inline label-placement="left" @submit="handleSearch">
+          <NFormItem label="投票名称" path="keyword">
+            <NInput
+              v-model:value="searchForm.keyword"
+              placeholder="请输入投票名称"
+              clearable
+              style="width: 200px"
+              @keyup.enter="handleSearch"
+            />
+          </NFormItem>
+          <NFormItem label="状态" path="state">
+            <NSelect
+              v-model:value="searchForm.state"
+              :options="stateOptions"
+              placeholder="请选择"
+              clearable
+              style="width: 140px"
+            />
+          </NFormItem>
+          <NFormItem>
+            <NSpace>
+              <NButton type="primary" @click="handleSearch">
+                <template #icon>
+                  <NIcon aria-hidden="true"><SearchIcon /></NIcon>
+                </template>
+                搜索
+              </NButton>
+              <NButton @click="handleReset">重置</NButton>
+            </NSpace>
+          </NFormItem>
+          <NFormItem style="margin-left: auto">
+            <NButton type="primary" @click="handleAdd">
+              <template #icon>
+                <NIcon aria-hidden="true"><PlusIcon /></NIcon>
+              </template>
+              新建投票
+            </NButton>
+          </NFormItem>
+        </NForm>
+
+        <!-- 数据表格 -->
+        <NDataTable
+          :columns="columns"
+          :data="tableData"
+          :loading="loading"
+          :pagination="pagination"
+          :row-key="(row: CommunityVote) => row.id"
+          @update:page="handlePageChange"
+          @update:page-size="handlePageSizeChange"
+        />
+      </NSpace>
+    </NCard>
+
+    <!-- 新增/编辑投票弹窗 -->
+    <NModal
+      v-model:show="showAddModal"
+      preset="card"
+      :title="isEdit ? '编辑投票' : '新建投票'"
+      style="width: 90%; max-width: 900px"
+      :bordered="false"
+    >
+      <AddVote ref="addVoteRef" :edit-data="currentEditData" @success="handleAddSuccess" />
+    </NModal>
+
+    <!-- 预览弹窗 -->
+    <PreviewModal ref="previewModalRef" />
+
+    <!-- 手机预览弹窗 -->
+    <NModal v-model:show="showPhonePreview" preset="card" title="手机预览" style="width: 380px" :bordered="false">
+      <PhonePreview ref="phonePreviewRef" />
+    </NModal>
+
+    <!-- 投票数据弹窗 -->
+    <NModal
+      v-model:show="showVoteData"
+      preset="card"
+      title="投票数据"
+      style="width: 80%; max-width: 1000px"
+      :bordered="false"
+    >
+      <VoteData ref="voteDataRef" />
+    </NModal>
+  </div>
+</template>
 
 <style scoped>
 .vote-list-container {

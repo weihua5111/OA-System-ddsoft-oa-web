@@ -4,8 +4,8 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ref, reactive, markRaw } from 'vue';
+import { markRaw, reactive, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('Module - 页面加载测试', () => {
   beforeEach(() => {
@@ -106,8 +106,8 @@ describe('Module - 图标处理测试', () => {
   it('应正确获取图标组件', () => {
     const getIcon = (key: string) => {
       const iconMap: Record<string, any> = {
-        'college': markRaw({ name: 'SchoolIcon' }),
-        'answer': markRaw({ name: 'ChatboxIcon' })
+        college: markRaw({ name: 'SchoolIcon' }),
+        answer: markRaw({ name: 'ChatboxIcon' })
       };
       return iconMap[key];
     };
@@ -178,10 +178,10 @@ describe('Module - 统计卡片样式测试', () => {
   it('应正确配置统计卡片颜色', () => {
     const getColor = (key: string) => {
       const colorMap: Record<string, string> = {
-        'college': '#18a058',
-        'answer': '#2080f0',
-        'wiki': '#f0a020',
-        'forum': '#d03050'
+        college: '#18a058',
+        answer: '#2080f0',
+        wiki: '#f0a020',
+        forum: '#d03050'
       };
       return colorMap[key] || '#1890ff';
     };

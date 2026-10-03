@@ -2,19 +2,18 @@
  * 部门管理 API 测试
  * @description 测试 system/dept.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchGetDeptList,
-  fetchGetExcludeDeptList,
-  fetchCreateDept,
-  fetchUpdateDept,
   fetchBatchDeleteDept,
-  fetchImportDept,
+  fetchCreateDept,
   fetchDownloadDeptTemplate,
+  fetchGetDeptList,
   fetchGetDeptSelect,
+  fetchGetExcludeDeptList,
+  fetchImportDept,
+  fetchUpdateDept
 } from '@/service/api/system/dept';
 
 const BASE_URL = '/api';
@@ -29,7 +28,7 @@ describe('fetchGetDeptList - 获取部门列表', () => {
   it('should return department list', async () => {
     const mockData = [
       { deptId: 1, deptName: '总公司', parentId: 0 },
-      { deptId: 2, deptName: '分公司', parentId: 1 },
+      { deptId: 2, deptName: '分公司', parentId: 1 }
     ];
     mock.onGet(`${BASE_URL}/system/dept/list`).reply(200, mockData);
 
@@ -137,7 +136,7 @@ describe('fetchGetDeptSelect - 获取部门选择框列表', () => {
   it('should return select options', async () => {
     const mockData = [
       { deptId: 1, deptName: '总公司' },
-      { deptId: 2, deptName: '分公司' },
+      { deptId: 2, deptName: '分公司' }
     ];
     mock.onGet(`${BASE_URL}/system/dept/optionselect`).reply(200, mockData);
 

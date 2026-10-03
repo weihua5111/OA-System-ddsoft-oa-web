@@ -1,167 +1,10 @@
-<template>
-  <n-modal
-    v-model:show="visible"
-    preset="card"
-    :title="isEdit ? '编辑电子书' : '新建电子书'"
-    style="width: 70%; max-width: 900px"
-    :mask-closable="false"
-  >
-    <n-form
-      ref="formRef"
-      :model="formData"
-      :rules="rules"
-      label-placement="top"
-      require-mark-placement="right-hanging"
-    >
-      <n-grid :cols="2" :x-gap="24">
-        <!-- 标题 -->
-        <n-gi>
-          <n-form-item label="标题" path="title">
-            <n-input
-              v-model:value="formData.title"
-              placeholder="请输入电子书标题"
-              maxlength="199"
-              show-count
-            />
-          </n-form-item>
-        </n-gi>
-        <!-- 副标题 -->
-        <n-gi>
-          <n-form-item label="副标题" path="subTitle">
-            <n-input
-              v-model:value="formData.subTitle"
-              placeholder="请输入副标题（可选）"
-              maxlength="199"
-              show-count
-            />
-          </n-form-item>
-        </n-gi>
-      </n-grid>
-
-      <!-- 封面 -->
-      <n-form-item label="封面图片">
-        <div class="cover-upload-wrapper">
-          <n-upload
-            action="/api/flow/FileUploadServer/uploadFile"
-            :headers="uploadHeaders"
-            :data="{ direName: 'ebook' }"
-            list-type="picture-card"
-            :file-list="coverFileList"
-            :show-file-list="coverFileList.length > 0"
-            @preview="handleCoverPreview"
-            @change="handleCoverChange"
-            @remove="handleCoverRemove"
-            :max="1"
-          >
-            <div v-if="!formData.coverPath">
-              <n-icon :size="24" aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
-              <div style="margin-top: 8px">上传封面</div>
-            </div>
-          </n-upload>
-          <div class="cover-tip">
-            <p>支持 JPG、PNG 格式</p>
-            <p>建议尺寸 300x400 像素</p>
-          </div>
-        </div>
-      </n-form-item>
-
-      <n-grid :cols="2" :x-gap="24">
-        <!-- 栏目 -->
-        <n-gi>
-          <n-form-item label="栏目" path="columnId">
-            <n-select
-              v-model:value="formData.columnId"
-              :options="columnOptions"
-              placeholder="请选择栏目"
-              filterable
-              @update:value="handleColumnChange"
-            />
-          </n-form-item>
-        </n-gi>
-        <!-- 分类 -->
-        <n-gi>
-          <n-form-item label="分类" path="classId">
-            <n-select
-              v-model:value="formData.classId"
-              :options="classOptions"
-              placeholder="请选择分类"
-              filterable
-              :loading="classLoading"
-            />
-          </n-form-item>
-        </n-gi>
-      </n-grid>
-
-      <!-- 附件 -->
-      <n-form-item label="添加附件">
-        <n-upload
-          action="/api/flow/FileUploadServer/uploadFile"
-          :headers="uploadHeaders"
-          :data="{ direName: 'ebook' }"
-          :file-list="attachFileList"
-          @change="handleAttachChange"
-          @remove="handleAttachRemove"
-          multiple
-        >
-          <n-button>
-            <template #icon>
-              <n-icon aria-hidden="true"><Icon icon="ion:-attach-outline" aria-hidden="true" /></n-icon>
-            </template>
-            选择文件
-          </n-button>
-        </n-upload>
-      </n-form-item>
-
-      <!-- 链接 -->
-      <n-form-item label="阅读链接">
-        <n-input
-          v-model:value="formData.url"
-          placeholder="请输入电子书阅读链接"
-          maxlength="499"
-          show-count
-        />
-      </n-form-item>
-
-      <!-- 内容简介 -->
-      <n-form-item label="内容简介" path="content">
-        <n-input
-          v-model:value="formData.content"
-          type="textarea"
-          placeholder="请输入内容简介..."
-          :rows="4"
-          maxlength="400"
-          show-count
-        />
-      </n-form-item>
-    </n-form>
-
-    <template #footer>
-      <div class="modal-footer">
-        <n-button @click="handleCancel">取消</n-button>
-        <n-button type="primary" :loading="submitting" @click="handleSubmit">
-          {{ isEdit ? '保存修改' : '确定创建' }}
-        </n-button>
-      </div>
-    </template>
-  </n-modal>
-
-  <!-- 封面预览 -->
-  <n-modal v-model:show="previewVisible" preset="card" title="封面预览" style="max-width: 500px;">
-    <img :src="previewImage" alt="Preview" style="width: 100%;" />
-  </n-modal>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, computed, watch } from 'vue';
-import { useMessage, NModal, NForm, NFormItem, NGrid, NGi, NInput, NSelect, NUpload, NButton, NIcon } from 'naive-ui';
+import { computed, reactive, ref, watch } from 'vue';
+import { NButton, NForm, NFormItem, NGi, NGrid, NIcon, NInput, NModal, NSelect, NUpload, useMessage } from 'naive-ui';
 import type { UploadFile, UploadFileStatus } from 'naive-ui';
-
-
-import {
-  AddOutline
-} from '@vicons/ionicons5';;;
+import { AddOutline } from '@vicons/ionicons5';
 import type { EBook, EBookFormData } from './api';
-import { fetchEBookSave, fetchEBookColumnList, fetchEBookClassList } from './api';
+import { fetchEBookClassList, fetchEBookColumnList, fetchEBookSave } from './api';
 
 interface FileItem {
   id?: string | number;
@@ -185,7 +28,7 @@ const submitting = ref(false);
 const classLoading = ref(false);
 const previewVisible = ref(false);
 const previewImage = ref('');
-const isEdit = computed(() => !!props.editData);
+const isEdit = computed(() => Boolean(props.editData));
 
 const uploadHeaders = {
   userAccessToken: localStorage.getItem('userAccessToken') || ''
@@ -224,13 +67,16 @@ const rules = {
   }
 };
 
-watch(() => props.editData, (newVal) => {
-  if (newVal) {
-    initFormData(newVal);
-  } else {
-    resetFormData();
+watch(
+  () => props.editData,
+  newVal => {
+    if (newVal) {
+      initFormData(newVal);
+    } else {
+      resetFormData();
+    }
   }
-});
+);
 
 const initFormData = (data: EBook) => {
   formData.id = data.id;
@@ -241,21 +87,23 @@ const initFormData = (data: EBook) => {
   formData.coverPath = data.coverPath || '';
   formData.url = data.url || '';
   formData.content = data.content || '';
-  
+
   if (data.coverPath) {
-    coverFileList.value = [{
-      id: data.id,
-      name: 'cover',
-      url: '/api' + data.coverPath,
-      status: 'done' as UploadFileStatus
-    }];
+    coverFileList.value = [
+      {
+        id: data.id,
+        name: 'cover',
+        url: `/api${data.coverPath}`,
+        status: 'done' as UploadFileStatus
+      }
+    ];
   }
-  
+
   if (data.fileList && data.fileList.length > 0) {
     attachFileList.value = data.fileList.map((f, index) => ({
       id: f.id || index,
       name: f.fileName,
-      url: '/api' + f.filePath,
+      url: `/api${f.filePath}`,
       relativeUrl: f.filePath,
       status: 'done' as UploadFileStatus
     }));
@@ -264,7 +112,7 @@ const initFormData = (data: EBook) => {
       filePath: f.filePath
     }));
   }
-  
+
   if (data.columnId) {
     loadClassOptions(data.columnId as number);
   }
@@ -293,14 +141,10 @@ const loadColumnOptions = async () => {
         value: item.id
       }));
     } else {
-      columnOptions.value = [
-        { label: '电子书', value: 6 }
-      ];
+      columnOptions.value = [{ label: '电子书', value: 6 }];
     }
   } catch (error) {
-    columnOptions.value = [
-      { label: '电子书', value: 6 }
-    ];
+    columnOptions.value = [{ label: '电子书', value: 6 }];
   }
 };
 
@@ -383,9 +227,7 @@ const handleAttachChange = (options: { file: UploadFile; fileList: UploadFile[] 
 
 const handleAttachRemove = (file: UploadFile) => {
   if (formData.fileList) {
-    formData.fileList = formData.fileList.filter(
-      f => f.fileName !== file.name
-    );
+    formData.fileList = formData.fileList.filter(f => f.fileName !== file.name);
   }
   return true;
 };
@@ -419,7 +261,7 @@ const handleCancel = () => {
 const show = (data?: EBook | null) => {
   visible.value = true;
   loadColumnOptions();
-  
+
   if (data) {
     initFormData(data);
   } else {
@@ -430,6 +272,140 @@ const show = (data?: EBook | null) => {
 const formRef = ref();
 defineExpose({ show });
 </script>
+
+<template>
+  <NModal
+    v-model:show="visible"
+    preset="card"
+    :title="isEdit ? '编辑电子书' : '新建电子书'"
+    style="width: 70%; max-width: 900px"
+    :mask-closable="false"
+  >
+    <NForm ref="formRef" :model="formData" :rules="rules" label-placement="top" require-mark-placement="right-hanging">
+      <NGrid :cols="2" :x-gap="24">
+        <!-- 标题 -->
+        <NGi>
+          <NFormItem label="标题" path="title">
+            <NInput v-model:value="formData.title" placeholder="请输入电子书标题" maxlength="199" show-count />
+          </NFormItem>
+        </NGi>
+        <!-- 副标题 -->
+        <NGi>
+          <NFormItem label="副标题" path="subTitle">
+            <NInput v-model:value="formData.subTitle" placeholder="请输入副标题（可选）" maxlength="199" show-count />
+          </NFormItem>
+        </NGi>
+      </NGrid>
+
+      <!-- 封面 -->
+      <NFormItem label="封面图片">
+        <div class="cover-upload-wrapper">
+          <NUpload
+            action="/api/flow/FileUploadServer/uploadFile"
+            :headers="uploadHeaders"
+            :data="{ direName: 'ebook' }"
+            list-type="picture-card"
+            :file-list="coverFileList"
+            :show-file-list="coverFileList.length > 0"
+            :max="1"
+            @preview="handleCoverPreview"
+            @change="handleCoverChange"
+            @remove="handleCoverRemove"
+          >
+            <div v-if="!formData.coverPath">
+              <NIcon :size="24" aria-hidden="true">
+                <NIcon aria-hidden="true"><AddOutline /></NIcon>
+              </NIcon>
+              <div style="margin-top: 8px">上传封面</div>
+            </div>
+          </NUpload>
+          <div class="cover-tip">
+            <p>支持 JPG、PNG 格式</p>
+            <p>建议尺寸 300x400 像素</p>
+          </div>
+        </div>
+      </NFormItem>
+
+      <NGrid :cols="2" :x-gap="24">
+        <!-- 栏目 -->
+        <NGi>
+          <NFormItem label="栏目" path="columnId">
+            <NSelect
+              v-model:value="formData.columnId"
+              :options="columnOptions"
+              placeholder="请选择栏目"
+              filterable
+              @update:value="handleColumnChange"
+            />
+          </NFormItem>
+        </NGi>
+        <!-- 分类 -->
+        <NGi>
+          <NFormItem label="分类" path="classId">
+            <NSelect
+              v-model:value="formData.classId"
+              :options="classOptions"
+              placeholder="请选择分类"
+              filterable
+              :loading="classLoading"
+            />
+          </NFormItem>
+        </NGi>
+      </NGrid>
+
+      <!-- 附件 -->
+      <NFormItem label="添加附件">
+        <NUpload
+          action="/api/flow/FileUploadServer/uploadFile"
+          :headers="uploadHeaders"
+          :data="{ direName: 'ebook' }"
+          :file-list="attachFileList"
+          multiple
+          @change="handleAttachChange"
+          @remove="handleAttachRemove"
+        >
+          <NButton>
+            <template #icon>
+              <NIcon aria-hidden="true"><Icon icon="ion:-attach-outline" aria-hidden="true" /></NIcon>
+            </template>
+            选择文件
+          </NButton>
+        </NUpload>
+      </NFormItem>
+
+      <!-- 链接 -->
+      <NFormItem label="阅读链接">
+        <NInput v-model:value="formData.url" placeholder="请输入电子书阅读链接" maxlength="499" show-count />
+      </NFormItem>
+
+      <!-- 内容简介 -->
+      <NFormItem label="内容简介" path="content">
+        <NInput
+          v-model:value="formData.content"
+          type="textarea"
+          placeholder="请输入内容简介..."
+          :rows="4"
+          maxlength="400"
+          show-count
+        />
+      </NFormItem>
+    </NForm>
+
+    <template #footer>
+      <div class="modal-footer">
+        <NButton @click="handleCancel">取消</NButton>
+        <NButton type="primary" :loading="submitting" @click="handleSubmit">
+          {{ isEdit ? '保存修改' : '确定创建' }}
+        </NButton>
+      </div>
+    </template>
+  </NModal>
+
+  <!-- 封面预览 -->
+  <NModal v-model:show="previewVisible" preset="card" title="封面预览" style="max-width: 500px">
+    <img :src="previewImage" alt="Preview" style="width: 100%" />
+  </NModal>
+</template>
 
 <style scoped>
 .cover-upload-wrapper {

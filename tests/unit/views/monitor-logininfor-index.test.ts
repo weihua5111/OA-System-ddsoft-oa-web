@@ -4,14 +4,14 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ref, reactive } from 'vue';
+import { reactive, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/monitor/loginlog', () => ({
   fetchLoginLogList: vi.fn(),
   fetchDeleteLoginLog: vi.fn(),
   fetchCleanLoginLog: vi.fn(),
-  fetchExportLoginLog: vi.fn(),
+  fetchExportLoginLog: vi.fn()
 }));
 
 describe('Monitor LoginLog - 页面加载测试', () => {
@@ -48,9 +48,7 @@ describe('Monitor LoginLog - 搜索筛选测试', () => {
       { ipaddr: '192.168.1.2', userName: '李四' }
     ];
 
-    const filtered = data.filter(d =>
-      !searchParams.value.ipaddr || d.ipaddr.includes(searchParams.value.ipaddr)
-    );
+    const filtered = data.filter(d => !searchParams.value.ipaddr || d.ipaddr.includes(searchParams.value.ipaddr));
 
     expect(filtered).toHaveLength(1);
   });
@@ -62,9 +60,7 @@ describe('Monitor LoginLog - 搜索筛选测试', () => {
       { userName: '李四', ipaddr: '192.168.1.2' }
     ];
 
-    const filtered = data.filter(d =>
-      !searchParams.value.userName || d.userName.includes(searchParams.value.userName)
-    );
+    const filtered = data.filter(d => !searchParams.value.userName || d.userName.includes(searchParams.value.userName));
 
     expect(filtered).toHaveLength(1);
   });
@@ -76,9 +72,7 @@ describe('Monitor LoginLog - 搜索筛选测试', () => {
       { status: '1', msg: '登录失败' }
     ];
 
-    const filtered = data.filter(d =>
-      !searchParams.value.status || d.status === searchParams.value.status
-    );
+    const filtered = data.filter(d => !searchParams.value.status || d.status === searchParams.value.status);
 
     expect(filtered).toHaveLength(1);
   });

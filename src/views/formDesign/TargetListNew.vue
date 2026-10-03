@@ -1,151 +1,3 @@
-<template>
-  <n-layout has-sider class="target-list-container">
-    <!-- 左侧分类树 -->
-    <n-layout-sider
-      class="pcate"
-      content-style="padding: 12px;"
-      :width="200"
-    >
-      <n-tree
-        block-line
-        :data="treeData"
-        :expanded-keys="expandedKeys"
-        :selected-keys="selectedKeys"
-        :cancelable="false"
-        @update:expanded-keys="onExpand"
-        @update:selected-keys="onSelect"
-      />
-    </n-layout-sider>
-
-    <!-- 右侧内容区 -->
-    <n-layout-content class="plist">
-      <!-- 搜索表单 -->
-      <div class="table-page-search-wrapper tableToolbar">
-        <n-form inline>
-          <n-grid :cols="3" :x-gap="24">
-            <n-gi>
-              <n-form-item label="指标名称">
-                <n-input
-                  v-model:value="queryParam.formName"
-                  placeholder="输入指标名称"
-                  clearable
-                  @keyup.enter="handleSearch"
-                />
-              </n-form-item>
-            </n-gi>
-            <n-gi>
-              <n-form-item label="指标描述">
-                <n-input
-                  v-model:value="queryParam.description"
-                  placeholder="输入指标描述"
-                  clearable
-                  @keyup.enter="handleSearch"
-                />
-              </n-form-item>
-            </n-gi>
-            <n-gi>
-              <n-space>
-                <n-button type="primary" @click="handleSearch">查询</n-button>
-                <n-button @click="handleReset">重置</n-button>
-                <n-button type="primary" @click="handleCreate">
-                  <template #icon>
-                    <n-icon aria-hidden="true"><add-icon /></n-icon>
-                  </template>
-                  新建
-                </n-button>
-              </n-space>
-            </n-gi>
-          </n-grid>
-        </n-form>
-      </div>
-
-      <!-- 表格 -->
-      <n-data-table
-        ref="tableRef"
-        :columns="columns"
-        :data="tableData"
-        :loading="loading"
-        :pagination="pagination"
-        :row-key="(row: any) => row.formId"
-        :scroll-x="1200"
-        striped
-      />
-
-      <!-- 数据明细弹窗 -->
-      <n-modal
-        v-model:show="showModalFlag"
-        preset="card"
-        title="数据明细"
-        :style="{ width: '100vw', top: '0', paddingBottom: '0' }"
-        :mask-closable="false"
-        :bordered="false"
-        class="detail-modal"
-      >
-        <n-card :bordered="false" :content-style="{ padding: '11px 30px' }" style="border-radius: 12px">
-          <n-form inline>
-            <n-form-item label="选择用户">
-              <n-input
-                v-model:value="userName"
-                placeholder="选择用户"
-                readonly
-                style="width: 200px"
-                @click="getUser"
-              />
-            </n-form-item>
-            <n-form-item label="部门">
-              <n-tree-select
-                v-model:value="searchForm.paramDeptId"
-                :options="companyList"
-                placeholder="选择部门"
-                style="width: 200px"
-                clearable
-                show-path
-                @update:value="handleChangeCompanyId"
-              />
-            </n-form-item>
-            <n-form-item label="统计时间">
-              <n-date-picker
-                v-model:value="contrachDate"
-                type="daterange"
-                clearable
-                @update:value="onChangeDate"
-              />
-            </n-form-item>
-          </n-form>
-        </n-card>
-
-        <n-data-table
-          :columns="columnData"
-          :data="tableData"
-          :row-key="(row: any) => row.id"
-          :scroll-x="1200"
-        />
-      </n-modal>
-    </n-layout-content>
-
-    <!-- 创建目标弹窗 -->
-    <create-target-new
-      ref="createModal"
-      @ok="handleOk"
-      :tree-data="treeData"
-      :industry-options="industryOptions"
-      :types-options="typesOptions"
-      :market-class-options="marketClassOptions"
-    />
-
-    <!-- 权限设置 -->
-    <authority-set
-      ref="AuthoritySet"
-      :authority-show-flag="authorityShowFlag"
-      :authority-obj="formData"
-      @close="close"
-    />
-
-    <!-- 用户选择器 -->
-    <user-selector ref="usrselector" @ok="selectusr" :limit="1" />
-  </n-layout>
-</template>
-
 <script setup lang="ts">
 /**
  * 指标目标列表页面 - Vue3版本
@@ -156,14 +8,34 @@
  * @迁移日期 2026-05-28
  * @适配说明 已从Ant Design Vue + Options API迁移到Naive UI + Composition API
  */
-import { ref, reactive, onMounted, h } from 'vue';
-import { NLayout, NLayoutSider, NLayoutContent, NCard, NForm, NFormItem, NInput, NButton, NSpace, NIcon, NTree, NTreeSelect, NDataTable, NModal, NGrid, NGi, NDatePicker, useMessage, useDialog, NButtonGroup, NDropdown, NTag, NPopconfirm } from 'naive-ui';
-import type { DropdownOption, DataTableColumns, PaginationProps } from 'naive-ui';
-
-
-
-
-import { getFormDesignPage, deleteFormDesign, getFormDetailData } from '@/service/api/formDesign/formDesign';
+import { h, onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NButtonGroup,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDropdown,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NLayout,
+  NLayoutContent,
+  NLayoutSider,
+  NModal,
+  NPopconfirm,
+  NSpace,
+  NTag,
+  NTree,
+  NTreeSelect,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, DropdownOption, PaginationProps } from 'naive-ui';
+import { deleteFormDesign, getFormDesignPage, getFormDetailData } from '@/service/api/formDesign/formDesign';
 import { getTreeData } from '@/service/api/formDesign/formGroup';
 
 defineOptions({ name: 'TargetListNew' });
@@ -230,22 +102,38 @@ const columns: DataTableColumns<any> = [
     key: 'actions',
     width: 500,
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       const buttons: any[] = [];
 
       if (row.startSwitch === 1) {
         buttons.push(
-          h(NButton, { size: 'small', text: true, type: 'primary', onClick: () => getDataDetail(row) }, { default: () => '数据明细' }),
+          h(
+            NButton,
+            { size: 'small', text: true, type: 'primary', onClick: () => getDataDetail(row) },
+            { default: () => '数据明细' }
+          ),
           h('span', { style: 'margin: 0 8px; color: #e8e8e8;' }, '|'),
-          h(NButton, { size: 'small', text: true, type: 'primary', onClick: () => analysis(row) }, { default: () => '指标分析' }),
+          h(
+            NButton,
+            { size: 'small', text: true, type: 'primary', onClick: () => analysis(row) },
+            { default: () => '指标分析' }
+          ),
           h('span', { style: 'margin: 0 8px; color: #e8e8e8;' }, '|')
         );
       }
 
       buttons.push(
-        h(NButton, { size: 'small', text: true, type: 'primary', onClick: () => handleEdit(row) }, { default: () => '编辑' }),
+        h(
+          NButton,
+          { size: 'small', text: true, type: 'primary', onClick: () => handleEdit(row) },
+          { default: () => '编辑' }
+        ),
         h('span', { style: 'margin: 0 8px; color: #e8e8e8;' }, '|'),
-        h(NButton, { size: 'small', text: true, type: 'error', onClick: () => handleDelete(row) }, { default: () => '删除' }),
+        h(
+          NButton,
+          { size: 'small', text: true, type: 'error', onClick: () => handleDelete(row) },
+          { default: () => '删除' }
+        ),
         h('span', { style: 'margin: 0 8px; color: #e8e8e8;' }, '|'),
         h(NButton, { size: 'small', text: true, onClick: () => handleFormDesign(row) }, { default: () => '设计指标' }),
         h('span', { style: 'margin: 0 8px; color: #e8e8e8;' }, '|'),
@@ -261,9 +149,18 @@ const columns: DataTableColumns<any> = [
       ];
 
       buttons.push(
-        h(NDropdown, { options: moreOptions, trigger: 'click' }, {
-          default: () => h(NButton, { size: 'small', text: true }, { default: () => ['更多 ', h(NIcon, null, { default: () => h(DownIcon) })] })
-        })
+        h(
+          NDropdown,
+          { options: moreOptions, trigger: 'click' },
+          {
+            default: () =>
+              h(
+                NButton,
+                { size: 'small', text: true },
+                { default: () => ['更多 ', h(NIcon, null, { default: () => h(DownIcon) })] }
+              )
+          }
+        )
       );
 
       return h(NButtonGroup, { size: 'small' }, { default: () => buttons });
@@ -324,15 +221,17 @@ async function loadData() {
 
 // 获取树数据
 function getTreeData() {
-  getTreeData().then((res: any) => {
-    if (res.code === 200 || res.code === '0') {
-      treeData.value = res.data || [];
-    } else {
-      message.error(res.message || '获取分类失败');
-    }
-  }).catch(() => {
-    message.error('系统异常');
-  });
+  getTreeData()
+    .then((res: any) => {
+      if (res.code === 200 || res.code === '0') {
+        treeData.value = res.data || [];
+      } else {
+        message.error(res.message || '获取分类失败');
+      }
+    })
+    .catch(() => {
+      message.error('系统异常');
+    });
 }
 
 // 展开
@@ -442,7 +341,7 @@ function getFormData() {
           for (const key in col) {
             arr.push({
               title: col[key],
-              key: key,
+              key,
               width: 120,
               ellipsis: { tooltip: true }
             });
@@ -544,7 +443,9 @@ function selectusr(data: any[]) {
 
 // 跳转到明细
 function goToDetail(record: any) {
-  window.open(`/form-create/designer?formId=${formId.value}&preview=true&version=${formVersion.value}&seqId=${record.SEQID}`);
+  window.open(
+    `/form-create/designer?formId=${formId.value}&preview=true&version=${formVersion.value}&seqId=${record.SEQID}`
+  );
 }
 
 // 新建
@@ -565,6 +466,134 @@ onMounted(() => {
   // 且匿名箭头函数无法 removeEventListener，页面反复进出会在 window 上累积监听造成泄漏。
 });
 </script>
+
+<template>
+  <NLayout has-sider class="target-list-container">
+    <!-- 左侧分类树 -->
+    <NLayoutSider class="pcate" content-style="padding: 12px;" :width="200">
+      <NTree
+        block-line
+        :data="treeData"
+        :expanded-keys="expandedKeys"
+        :selected-keys="selectedKeys"
+        :cancelable="false"
+        @update:expanded-keys="onExpand"
+        @update:selected-keys="onSelect"
+      />
+    </NLayoutSider>
+
+    <!-- 右侧内容区 -->
+    <NLayoutContent class="plist">
+      <!-- 搜索表单 -->
+      <div class="table-page-search-wrapper tableToolbar">
+        <NForm inline>
+          <NGrid :cols="3" :x-gap="24">
+            <NGi>
+              <NFormItem label="指标名称">
+                <NInput
+                  v-model:value="queryParam.formName"
+                  placeholder="输入指标名称"
+                  clearable
+                  @keyup.enter="handleSearch"
+                />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem label="指标描述">
+                <NInput
+                  v-model:value="queryParam.description"
+                  placeholder="输入指标描述"
+                  clearable
+                  @keyup.enter="handleSearch"
+                />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NSpace>
+                <NButton type="primary" @click="handleSearch">查询</NButton>
+                <NButton @click="handleReset">重置</NButton>
+                <NButton type="primary" @click="handleCreate">
+                  <template #icon>
+                    <NIcon aria-hidden="true"><AddIcon /></NIcon>
+                  </template>
+                  新建
+                </NButton>
+              </NSpace>
+            </NGi>
+          </NGrid>
+        </NForm>
+      </div>
+
+      <!-- 表格 -->
+      <NDataTable
+        ref="tableRef"
+        :columns="columns"
+        :data="tableData"
+        :loading="loading"
+        :pagination="pagination"
+        :row-key="(row: any) => row.formId"
+        :scroll-x="1200"
+        striped
+      />
+
+      <!-- 数据明细弹窗 -->
+      <NModal
+        v-model:show="showModalFlag"
+        preset="card"
+        title="数据明细"
+        :style="{ width: '100vw', top: '0', paddingBottom: '0' }"
+        :mask-closable="false"
+        :bordered="false"
+        class="detail-modal"
+      >
+        <NCard :bordered="false" :content-style="{ padding: '11px 30px' }" style="border-radius: 12px">
+          <NForm inline>
+            <NFormItem label="选择用户">
+              <NInput v-model:value="userName" placeholder="选择用户" readonly style="width: 200px" @click="getUser" />
+            </NFormItem>
+            <NFormItem label="部门">
+              <NTreeSelect
+                v-model:value="searchForm.paramDeptId"
+                :options="companyList"
+                placeholder="选择部门"
+                style="width: 200px"
+                clearable
+                show-path
+                @update:value="handleChangeCompanyId"
+              />
+            </NFormItem>
+            <NFormItem label="统计时间">
+              <NDatePicker v-model:value="contrachDate" type="daterange" clearable @update:value="onChangeDate" />
+            </NFormItem>
+          </NForm>
+        </NCard>
+
+        <NDataTable :columns="columnData" :data="tableData" :row-key="(row: any) => row.id" :scroll-x="1200" />
+      </NModal>
+    </NLayoutContent>
+
+    <!-- 创建目标弹窗 -->
+    <CreateTargetNew
+      ref="createModal"
+      :tree-data="treeData"
+      :industry-options="industryOptions"
+      :types-options="typesOptions"
+      :market-class-options="marketClassOptions"
+      @ok="handleOk"
+    />
+
+    <!-- 权限设置 -->
+    <AuthoritySet
+      ref="AuthoritySet"
+      :authority-show-flag="authorityShowFlag"
+      :authority-obj="formData"
+      @close="close"
+    />
+
+    <!-- 用户选择器 -->
+    <UserSelector ref="usrselector" :limit="1" @ok="selectusr" />
+  </NLayout>
+</template>
 
 <style scoped>
 .target-list-container {

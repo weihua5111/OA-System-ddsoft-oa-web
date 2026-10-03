@@ -3,6 +3,8 @@
  * 20260923-chenweihua
  */
 import { describe, expect, it } from 'vitest';
+import type { StudioPage } from '../../types';
+import type { StudioEventRecord } from '../../repository/remote/studioEventHttp';
 import {
   applyEventRecordsToPage,
   collectPageEvents,
@@ -11,8 +13,6 @@ import {
   recordToVariable,
   remapEventIds
 } from './persistBridge';
-import type { StudioPage } from '../../types';
-import type { StudioEventRecord } from '../../repository/remote/studioEventHttp';
 
 describe('isSnowflakeId', () => {
   it('接受 15–20 位纯数字', () => {
@@ -43,28 +43,32 @@ describe('recordToEvent / recordToVariable', () => {
   });
 
   it('变量 boolean / number', () => {
-    expect(recordToVariable({
-      id: '1',
-      projectId: 'p',
-      pageId: null,
-      scope: 'global',
-      name: 'on',
-      value: 'true',
-      valueType: 'boolean',
-      sortNo: 0,
-      revision: 0
-    }).defaultValue).toBe(true);
-    expect(recordToVariable({
-      id: '2',
-      projectId: 'p',
-      pageId: 'pg',
-      scope: 'page',
-      name: 'n',
-      value: '3.5',
-      valueType: 'number',
-      sortNo: 0,
-      revision: 0
-    }).defaultValue).toBe(3.5);
+    expect(
+      recordToVariable({
+        id: '1',
+        projectId: 'p',
+        pageId: null,
+        scope: 'global',
+        name: 'on',
+        value: 'true',
+        valueType: 'boolean',
+        sortNo: 0,
+        revision: 0
+      }).defaultValue
+    ).toBe(true);
+    expect(
+      recordToVariable({
+        id: '2',
+        projectId: 'p',
+        pageId: 'pg',
+        scope: 'page',
+        name: 'n',
+        value: '3.5',
+        valueType: 'number',
+        sortNo: 0,
+        revision: 0
+      }).defaultValue
+    ).toBe(3.5);
   });
 });
 
@@ -82,8 +86,8 @@ describe('collect / apply / remap', () => {
           name: 'F',
           geometry: { x: 0, y: 0, width: 10, height: 10 },
           events: [{ id: 'ev_old', trigger: 'click', actions: [] }]
-        } as StudioPage['components'][number],
-        ],
+        } as StudioPage['components'][number]
+      ],
       comments: [],
       view: { x: 0, y: 0, zoom: 1 },
       events: [{ id: 'ev_page', trigger: 'pageLoad', actions: [] }]
@@ -133,7 +137,13 @@ describe('collect / apply / remap', () => {
 
   it('remapEventIds 替换临时 id', () => {
     const p = page();
-    remapEventIds(p, new Map([['ev_old', '999'], ['ev_page', '888']]));
+    remapEventIds(
+      p,
+      new Map([
+        ['ev_old', '999'],
+        ['ev_page', '888']
+      ])
+    );
     expect(p.events?.[0]?.id).toBe('888');
     expect(p.components[0]?.events?.[0]?.id).toBe('999');
   });

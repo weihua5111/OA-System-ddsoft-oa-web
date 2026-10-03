@@ -2,142 +2,214 @@
  * CMS市场HHY E2E 测试
  * @description 测试CMS文章、分类、链接、留言、消息、备案、域名、SEO、站点、轮播、合作伙伴、友情链接、党员、人物档案、HHY所有子页面和市场所有子页面
  */
-import { test, expect, Page } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS } from './utils/test-helpers';
-import { waitForLoadingSpinner, waitForModalOpen, waitForModalClose, waitForNotification } from './utils/wait-helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
+import { waitForLoadingSpinner, waitForModalClose, waitForModalOpen, waitForNotification } from './utils/wait-helpers';
 
 /** 页面对象：CMS文章 */
 class CmsArticlePage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/cms/article'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/cms/article');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：CMS分类 */
 class CmsCategoryPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/cms/category'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/cms/category');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：CMS链接 */
 class CmsLinkPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/cms/link'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/cms/link');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：CMS留言板 */
 class CmsGuestbookPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/cms/guestbook'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/cms/guestbook');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：CMS消息 */
 class CmsMessagePage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/cms/message'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/cms/message');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：CMS备案 */
 class CmsBeianPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/cms/beian'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/cms/beian');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：CMS域名 */
 class CmsDomainPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/cms/domain'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/cms/domain');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：CMS SEO */
 class CmsSeoPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/cms/seo'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/cms/seo');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：CMS站点 */
 class CmsSitePage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/cms/site'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/cms/site');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：CMS轮播 */
 class CmsCarouselPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/cms/carousel'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/cms/carousel');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：CMS合作伙伴 */
 class CmsPartnerPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/cms/partner'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/cms/partner');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：CMS友情链接 */
 class CmsFriendshipLinkPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/cms/friendship-link'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/cms/friendship-link');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：CMS党员 */
 class CmsPartyMemberPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/cms/party-member'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/cms/party-member');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：CMS人物档案 */
 class CmsPersonArchivePage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/cms/person-archive'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/cms/person-archive');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：HHY首页 */
 class HhyHomePage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/hhy'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/hhy');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：市场首页 */
 class MarketHomePage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/market'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/market');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：招标列表 */
 class MarketTenderListPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/market/tender/list'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/market/tender/list');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：招标详情 */
 class MarketTenderDetailPage {
   constructor(private page: Page) {}
-  async goto(id = '1') { await this.page.goto(`/market/tender/detail/${id}`); await waitForLoadingSpinner(this.page); }
+  async goto(id = '1') {
+    await this.page.goto(`/market/tender/detail/${id}`);
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：发布招标 */
 class MarketTenderPublishPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/market/tender/publish'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/market/tender/publish');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：市场论坛 */
 class MarketForumPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/market/forum'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/market/forum');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：市场模块 */
 class MarketModulePage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/market/module'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/market/module');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 const checkTableOrEmpty = async (page: Page, route: string) => {
   await page.goto(route);
   await waitForLoadingSpinner(page);
-  const isTable = await page.locator('.n-data-table, [class*="data-table"]').first().isVisible({ timeout: 5000 }).catch(() => false);
+  const isTable = await page
+    .locator('.n-data-table, [class*="data-table"]')
+    .first()
+    .isVisible({ timeout: 5000 })
+    .catch(() => false);
   if (isTable) return;
-  const isEmpty = await page.locator('.n-empty, [class*="empty"]').first().isVisible({ timeout: 3000 }).catch(() => false);
+  const isEmpty = await page
+    .locator('.n-empty, [class*="empty"]')
+    .first()
+    .isVisible({ timeout: 3000 })
+    .catch(() => false);
   expect(isEmpty).toBeTruthy();
 };
 
@@ -162,7 +234,9 @@ test.describe('CMS市场HHY测试', () => {
     test('边界条件测试 - 文章搜索功能', async ({ page }) => {
       await page.goto('/cms/article');
       await waitForLoadingSpinner(page);
-      const searchInput = page.locator('input[placeholder*="搜索"], input[placeholder*="标题"], .n-input input').first();
+      const searchInput = page
+        .locator('input[placeholder*="搜索"], input[placeholder*="标题"], .n-input input')
+        .first();
       if (await searchInput.isVisible({ timeout: 3000 }).catch(() => false)) {
         await searchInput.fill('测试');
         await page.waitForTimeout(800);
@@ -184,7 +258,11 @@ test.describe('CMS市场HHY测试', () => {
       await page.goto('/cms/category');
       await waitForLoadingSpinner(page);
       const treeSelector = '.n-tree, [class*="tree"], .n-data-table';
-      const isTreeVisible = await page.locator(treeSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isTreeVisible = await page
+        .locator(treeSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isTreeVisible).toBeTruthy();
     });
 
@@ -210,7 +288,11 @@ test.describe('CMS市场HHY测试', () => {
       await page.goto('/cms/link');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
@@ -236,7 +318,11 @@ test.describe('CMS市场HHY测试', () => {
       await page.goto('/cms/guestbook');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
@@ -262,7 +348,11 @@ test.describe('CMS市场HHY测试', () => {
       await page.goto('/cms/message');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"], [class*="message"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
@@ -312,7 +402,11 @@ test.describe('CMS市场HHY测试', () => {
       await page.goto('/cms/domain');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
@@ -338,7 +432,11 @@ test.describe('CMS市场HHY测试', () => {
       await page.goto('/cms/seo');
       await waitForLoadingSpinner(page);
       const formSelector = '.n-form, form, [class*="form"]';
-      const isFormVisible = await page.locator(formSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isFormVisible = await page
+        .locator(formSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isFormVisible).toBeTruthy();
     });
 
@@ -363,7 +461,11 @@ test.describe('CMS市场HHY测试', () => {
       await page.goto('/cms/site');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"], [class*="site"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
@@ -389,7 +491,11 @@ test.describe('CMS市场HHY测试', () => {
       await page.goto('/cms/carousel');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"], [class*="carousel"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
@@ -415,7 +521,11 @@ test.describe('CMS市场HHY测试', () => {
       await page.goto('/cms/partner');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"], [class*="card"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
@@ -441,7 +551,11 @@ test.describe('CMS市场HHY测试', () => {
       await page.goto('/cms/friendship-link');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
@@ -467,7 +581,11 @@ test.describe('CMS市场HHY测试', () => {
       await page.goto('/cms/party-member');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"], [class*="card"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
@@ -493,7 +611,11 @@ test.describe('CMS市场HHY测试', () => {
       await page.goto('/cms/person-archive');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"], [class*="card"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
@@ -531,7 +653,11 @@ test.describe('CMS市场HHY测试', () => {
       await page.goto('/hhy');
       await waitForLoadingSpinner(page);
       const contentSelector = '.n-card, [class*="content"], .n-data-table';
-      const isContentVisible = await page.locator(contentSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isContentVisible = await page
+        .locator(contentSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isContentVisible).toBeTruthy();
     });
   });
@@ -559,7 +685,11 @@ test.describe('CMS市场HHY测试', () => {
       await page.goto('/market');
       await waitForLoadingSpinner(page);
       const contentSelector = '.n-card, [class*="content"], .n-data-table';
-      const isContentVisible = await page.locator(contentSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isContentVisible = await page
+        .locator(contentSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isContentVisible).toBeTruthy();
     });
   });
@@ -577,7 +707,11 @@ test.describe('CMS市场HHY测试', () => {
       await page.goto('/market/tender');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"], [class*="tender-list"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
@@ -608,7 +742,9 @@ test.describe('CMS市场HHY测试', () => {
     test('核心交互测试 - 招标列表搜索', async ({ page }) => {
       await page.goto('/market/tender/list');
       await waitForLoadingSpinner(page);
-      const searchInput = page.locator('input[placeholder*="搜索"], input[placeholder*="招标"], .n-input input').first();
+      const searchInput = page
+        .locator('input[placeholder*="搜索"], input[placeholder*="招标"], .n-input input')
+        .first();
       if (await searchInput.isVisible({ timeout: 3000 }).catch(() => false)) {
         await searchInput.fill('测试');
         await page.waitForTimeout(800);
@@ -643,14 +779,20 @@ test.describe('CMS市场HHY测试', () => {
       await page.goto('/market/tender/detail/1');
       await waitForLoadingSpinner(page);
       const contentSelector = '.n-card, [class*="detail"], [class*="content"]';
-      const isContentVisible = await page.locator(contentSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isContentVisible = await page
+        .locator(contentSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isContentVisible).toBeTruthy();
     });
 
     test('边界条件测试 - 招标报名功能', async ({ page }) => {
       await page.goto('/market/tender/detail/1');
       await waitForLoadingSpinner(page);
-      const applyBtn = page.locator('button:has-text("报名"), button:has-text("参与投标"), button:has-text("投标")').first();
+      const applyBtn = page
+        .locator('button:has-text("报名"), button:has-text("参与投标"), button:has-text("投标")')
+        .first();
       if (await applyBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await applyBtn.click();
         await waitForModalOpen(page);
@@ -681,7 +823,9 @@ test.describe('CMS市场HHY测试', () => {
     test('边界条件测试 - 招标发布提交', async ({ page }) => {
       await page.goto('/market/tender/publish');
       await waitForLoadingSpinner(page);
-      const submitBtn = page.locator('button:has-text("发布"), button:has-text("提交"), button:has-text("创建")').first();
+      const submitBtn = page
+        .locator('button:has-text("发布"), button:has-text("提交"), button:has-text("创建")')
+        .first();
       if (await submitBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await submitBtn.click();
         await page.waitForTimeout(1000);
@@ -702,7 +846,11 @@ test.describe('CMS市场HHY测试', () => {
       await page.goto('/market/forum');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"], [class*="post"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
@@ -731,7 +879,11 @@ test.describe('CMS市场HHY测试', () => {
       await page.goto('/market/module');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"], [class*="card"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 

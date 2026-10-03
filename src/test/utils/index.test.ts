@@ -1,11 +1,11 @@
-﻿/**
+/**
  * Utils 工具函数测试
  * 测试 @/utils 目录下的常用工具函数
  *
  * @description 包含 common、storage、crypto、copy 等工具函数测试
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * ==================== common.ts 工具函数测试 ====================
@@ -250,7 +250,7 @@ describe('Common 通用工具函数测试', () => {
     });
 
     it('应该正确处理空值和 null', () => {
-      const obj = { name: 'test', empty: '', nullVal: null, undefined: undefined };
+      const obj = { name: 'test', empty: '', nullVal: null, undefined };
       const result = transformToURLSearchParams(obj);
 
       expect(result.get('name')).toBe('test');
@@ -412,7 +412,12 @@ describe('Crypto 加密工具函数测试', () => {
       },
       Base64: {
         stringify: (wordArray: any) => btoa(wordArray.words.map((w: number) => String.fromCharCode(w)).join('')),
-        parse: (str: string) => ({ type: 'WordArray', words: atob(str).split('').map(c => c.charCodeAt(0)) })
+        parse: (str: string) => ({
+          type: 'WordArray',
+          words: atob(str)
+            .split('')
+            .map(c => c.charCodeAt(0))
+        })
       }
     },
     AES: {
@@ -654,25 +659,25 @@ describe('Storage 存储工具函数测试', () => {
       expect(localStorage.getItem('key')).toBeNull();
     });
 
-  it('应该只清除指定前缀的值', () => {
-    const prefix = 'app_';
-    // 直接操作存储
-    localStorage.setItem('other_key', 'value1');
-    localStorage.setItem(`${prefix}key`, 'value2');
+    it('应该只清除指定前缀的值', () => {
+      const prefix = 'app_';
+      // 直接操作存储
+      localStorage.setItem('other_key', 'value1');
+      localStorage.setItem(`${prefix}key`, 'value2');
 
-    // 清除带前缀的值（手动实现）
-    const keysToRemove: string[] = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (key && key.startsWith(prefix)) {
-        keysToRemove.push(key);
+      // 清除带前缀的值（手动实现）
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith(prefix)) {
+          keysToRemove.push(key);
+        }
       }
-    }
-    keysToRemove.forEach(k => localStorage.removeItem(k));
+      keysToRemove.forEach(k => localStorage.removeItem(k));
 
-    expect(localStorage.getItem('other_key')).toBe('value1');
-    expect(localStorage.getItem(`${prefix}key`)).toBeNull();
-  });
+      expect(localStorage.getItem('other_key')).toBe('value1');
+      expect(localStorage.getItem(`${prefix}key`)).toBeNull();
+    });
   });
 });
 
@@ -798,10 +803,10 @@ describe('Number 数字处理工具函数测试', () => {
 
     it('should handle large numbers correctly', () => {
       const formatLargeNumber = (num: number) => {
-        if (num >= 1e12) return (num / 1e12).toFixed(1) + 'T';
-        if (num >= 1e9) return (num / 1e9).toFixed(1) + 'B';
-        if (num >= 1e6) return (num / 1e6).toFixed(1) + 'M';
-        if (num >= 1e3) return (num / 1e3).toFixed(1) + 'K';
+        if (num >= 1e12) return `${(num / 1e12).toFixed(1)}T`;
+        if (num >= 1e9) return `${(num / 1e9).toFixed(1)}B`;
+        if (num >= 1e6) return `${(num / 1e6).toFixed(1)}M`;
+        if (num >= 1e3) return `${(num / 1e3).toFixed(1)}K`;
         return num.toString();
       };
 
@@ -853,10 +858,7 @@ describe('Date 日期处理工具函数测试', () => {
         const month = String(d.getMonth() + 1).padStart(2, '0');
         const day = String(d.getDate()).padStart(2, '0');
 
-        return format
-          .replace('YYYY', String(year))
-          .replace('MM', month)
-          .replace('DD', day);
+        return format.replace('YYYY', String(year)).replace('MM', month).replace('DD', day);
       };
 
       expect(formatDate('2024-03-20')).toBe('2024-03-20');

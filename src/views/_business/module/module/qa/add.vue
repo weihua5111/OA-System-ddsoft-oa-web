@@ -1,142 +1,22 @@
-<template>
-  <div class="add-qa-container">
-    <!-- 页面标题 -->
-    <div class="page-header">
-      <n-button @click="handleBack">
-        <template #icon>
-          <n-icon aria-hidden="true"><arrow-back-icon /></n-icon>
-        </template>
-        返回列表
-      </n-button>
-      <h2>{{ isEdit ? '编辑问题' : '发布问题' }}</h2>
-    </div>
-
-    <div class="form-content" v-loading="loading">
-      <n-grid :cols="1" :y-gap="20">
-        <!-- 问题基本信息 -->
-        <n-gi>
-          <n-card title="问题信息" class="form-card">
-            <n-form ref="formRef" :model="formData" :rules="rules" label-placement="top">
-              <n-grid :cols="1" :x-gap="24">
-                <n-gi>
-                  <n-form-item label="问题标题" path="questionTitle">
-                    <n-input
-                      v-model:value="formData.questionTitle"
-                      placeholder="请输入问题标题，简洁明了地描述您的问题"
-                      maxlength="100"
-                      show-count
-                    />
-                  </n-form-item>
-                </n-gi>
-                <n-gi>
-                  <n-form-item label="问题分类" path="categoryId">
-                    <n-select
-                      v-model:value="formData.categoryId"
-                      :options="categoryOptions"
-                      placeholder="请选择问题分类"
-                    />
-                  </n-form-item>
-                </n-gi>
-                <n-gi>
-                  <n-form-item label="问题详情" path="questionContent">
-                    <div class="rich-editor">
-                      <n-input
-                        v-model:value="formData.questionContent"
-                        type="textarea"
-                        :rows="8"
-                        placeholder="请详细描述您的问题，支持富文本格式"
-                      />
-                    </div>
-                  </n-form-item>
-                </n-gi>
-              </n-grid>
-            </n-form>
-          </n-card>
-        </n-gi>
-
-        <!-- 标签设置 -->
-        <n-gi>
-          <n-card title="标签设置" class="form-card">
-            <n-form-item label="问题标签">
-              <div class="tag-input-wrapper">
-                <n-dynamic-tags
-                  v-model:value="formData.tags"
-                  @add="handleAddTag"
-                  @remove="handleRemoveTag"
-                />
-                <span class="tag-tip">按 Enter 添加标签，最多添加 5 个标签</span>
-              </div>
-            </n-form-item>
-            <div class="recommended-tags">
-              <span class="label">推荐标签：</span>
-              <n-tag
-                v-for="tag in recommendedTags"
-                :key="tag"
-                :bordered="false"
-                class="recommend-tag"
-                @click="handleSelectRecommendTag(tag)"
-              >
-                {{ tag }}
-              </n-tag>
-            </div>
-          </n-card>
-        </n-gi>
-
-        <!-- 悬赏设置 -->
-        <n-gi>
-          <n-card title="悬赏设置" class="form-card">
-            <n-form-item label="悬赏积分">
-              <div class="reward-setting">
-                <n-switch v-model:value="formData.hasReward" />
-                <span class="switch-label">{{ formData.hasReward ? '设置悬赏' : '无悬赏' }}</span>
-              </div>
-            </n-form-item>
-            <n-form-item v-if="formData.hasReward" label="悬赏积分数量">
-              <n-input-number
-                v-model:value="formData.rewardPoints"
-                :min="0"
-                :max="1000"
-                :step="10"
-                placeholder="请输入悬赏积分"
-              >
-                <template #suffix>积分</template>
-              </n-input-number>
-              <div class="reward-tips">
-                <n-icon aria-hidden="true"><information-circle-icon /></n-icon>
-                <span>悬赏积分越高，回答者积极性越高</span>
-              </div>
-            </n-form-item>
-          </n-card>
-        </n-gi>
-
-        <!-- 操作按钮 -->
-        <n-gi>
-          <div class="form-actions">
-            <n-button size="large" @click="handleBack">取消</n-button>
-            <n-button
-              type="primary"
-              size="large"
-              :loading="submitting"
-              @click="handleSubmit"
-            >
-              {{ isEdit ? '保存修改' : '发布问题' }}
-            </n-button>
-          </div>
-        </n-gi>
-      </n-grid>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { NButton, NIcon, NCard, NForm, NFormItem, NInput, NInputNumber, NSelect, NSwitch, NDynamicTags, NTag, useMessage, useLoadingBar } from 'naive-ui';
-
+import { computed, onMounted, reactive, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import {
-  fetchAnswerQuestionDetail,
-  fetchAnswerCategoryList
-} from '@/service/api/market';
+  NButton,
+  NCard,
+  NDynamicTags,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NSelect,
+  NSwitch,
+  NTag,
+  useLoadingBar,
+  useMessage
+} from 'naive-ui';
+import { fetchAnswerCategoryList, fetchAnswerQuestionDetail } from '@/service/api/market';
 
 const router = useRouter();
 const route = useRoute();
@@ -147,7 +27,7 @@ const formRef = ref();
 const loading = ref(false);
 const submitting = ref(false);
 
-const isEdit = computed(() => !!route.query.id);
+const isEdit = computed(() => Boolean(route.query.id));
 const questionId = computed(() => route.query.id as string | undefined);
 
 const formData = reactive({
@@ -162,8 +42,18 @@ const formData = reactive({
 const categoryOptions = ref<{ label: string; value: number }[]>([]);
 
 const recommendedTags = ref([
-  'Java', 'Vue', 'Spring', 'MySQL', '分布式', '微服务',
-  '前端', '后端', '数据库', '架构', 'DevOps', '云原生'
+  'Java',
+  'Vue',
+  'Spring',
+  'MySQL',
+  '分布式',
+  '微服务',
+  '前端',
+  '后端',
+  '数据库',
+  '架构',
+  'DevOps',
+  '云原生'
 ]);
 
 const rules = {
@@ -294,6 +184,127 @@ const handleBack = () => {
   router.push('/module/qa');
 };
 </script>
+
+<template>
+  <div class="add-qa-container">
+    <!-- 页面标题 -->
+    <div class="page-header">
+      <NButton @click="handleBack">
+        <template #icon>
+          <NIcon aria-hidden="true"><ArrowBackIcon /></NIcon>
+        </template>
+        返回列表
+      </NButton>
+      <h2>{{ isEdit ? '编辑问题' : '发布问题' }}</h2>
+    </div>
+
+    <div v-loading="loading" class="form-content">
+      <NGrid :cols="1" :y-gap="20">
+        <!-- 问题基本信息 -->
+        <NGi>
+          <NCard title="问题信息" class="form-card">
+            <NForm ref="formRef" :model="formData" :rules="rules" label-placement="top">
+              <NGrid :cols="1" :x-gap="24">
+                <NGi>
+                  <NFormItem label="问题标题" path="questionTitle">
+                    <NInput
+                      v-model:value="formData.questionTitle"
+                      placeholder="请输入问题标题，简洁明了地描述您的问题"
+                      maxlength="100"
+                      show-count
+                    />
+                  </NFormItem>
+                </NGi>
+                <NGi>
+                  <NFormItem label="问题分类" path="categoryId">
+                    <NSelect
+                      v-model:value="formData.categoryId"
+                      :options="categoryOptions"
+                      placeholder="请选择问题分类"
+                    />
+                  </NFormItem>
+                </NGi>
+                <NGi>
+                  <NFormItem label="问题详情" path="questionContent">
+                    <div class="rich-editor">
+                      <NInput
+                        v-model:value="formData.questionContent"
+                        type="textarea"
+                        :rows="8"
+                        placeholder="请详细描述您的问题，支持富文本格式"
+                      />
+                    </div>
+                  </NFormItem>
+                </NGi>
+              </NGrid>
+            </NForm>
+          </NCard>
+        </NGi>
+
+        <!-- 标签设置 -->
+        <NGi>
+          <NCard title="标签设置" class="form-card">
+            <NFormItem label="问题标签">
+              <div class="tag-input-wrapper">
+                <NDynamicTags v-model:value="formData.tags" @add="handleAddTag" @remove="handleRemoveTag" />
+                <span class="tag-tip">按 Enter 添加标签，最多添加 5 个标签</span>
+              </div>
+            </NFormItem>
+            <div class="recommended-tags">
+              <span class="label">推荐标签：</span>
+              <NTag
+                v-for="tag in recommendedTags"
+                :key="tag"
+                :bordered="false"
+                class="recommend-tag"
+                @click="handleSelectRecommendTag(tag)"
+              >
+                {{ tag }}
+              </NTag>
+            </div>
+          </NCard>
+        </NGi>
+
+        <!-- 悬赏设置 -->
+        <NGi>
+          <NCard title="悬赏设置" class="form-card">
+            <NFormItem label="悬赏积分">
+              <div class="reward-setting">
+                <NSwitch v-model:value="formData.hasReward" />
+                <span class="switch-label">{{ formData.hasReward ? '设置悬赏' : '无悬赏' }}</span>
+              </div>
+            </NFormItem>
+            <NFormItem v-if="formData.hasReward" label="悬赏积分数量">
+              <NInputNumber
+                v-model:value="formData.rewardPoints"
+                :min="0"
+                :max="1000"
+                :step="10"
+                placeholder="请输入悬赏积分"
+              >
+                <template #suffix>积分</template>
+              </NInputNumber>
+              <div class="reward-tips">
+                <NIcon aria-hidden="true"><InformationCircleIcon /></NIcon>
+                <span>悬赏积分越高，回答者积极性越高</span>
+              </div>
+            </NFormItem>
+          </NCard>
+        </NGi>
+
+        <!-- 操作按钮 -->
+        <NGi>
+          <div class="form-actions">
+            <NButton size="large" @click="handleBack">取消</NButton>
+            <NButton type="primary" size="large" :loading="submitting" @click="handleSubmit">
+              {{ isEdit ? '保存修改' : '发布问题' }}
+            </NButton>
+          </div>
+        </NGi>
+      </NGrid>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .add-qa-container {

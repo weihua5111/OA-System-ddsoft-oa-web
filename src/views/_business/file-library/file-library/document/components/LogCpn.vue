@@ -3,14 +3,19 @@
  * 文件操作日志组件
  * 显示文件的操作历史记录
  */
-import { ref, computed, onMounted, h } from 'vue';
-import { NCard, NDataTable, NButton, NSpace, NTag, NIcon, NEmpty, NText, NAvatar, useMessage } from 'naive-ui';
+import { computed, h, onMounted, ref } from 'vue';
+import { NAvatar, NButton, NCard, NDataTable, NEmpty, NIcon, NSpace, NTag, NText, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-import { Icon } from '@iconify/vue';;
+import { Icon } from '@iconify/vue';
 import { fetchGetFileLog } from '@/service/api/file';
 import type { FileLogItem } from '@/types/api/file';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'close'): void;
+}>();
 
 defineOptions({
   name: 'LogCpn'
@@ -23,13 +28,6 @@ interface Props {
   visible: boolean;
 }
 
-const props = defineProps<Props>();
-
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  (e: 'close'): void;
-}>();
-
 const message = useMessage();
 
 // 状态
@@ -39,11 +37,15 @@ const logList = ref<FileLogItem[]>([]);
 // 渲染操作用户单元格
 function renderUserName(row: FileLogItem) {
   return h('div', { class: 'user-cell' }, [
-    h(NAvatar, {
-      size: 'small',
-      round: true,
-      src: row.avatar || undefined
-    }, () => row.userName?.charAt(0) || 'U'),
+    h(
+      NAvatar,
+      {
+        size: 'small',
+        round: true,
+        src: row.avatar || undefined
+      },
+      () => row.userName?.charAt(0) || 'U'
+    ),
     h('span', {}, row.userName || '-')
   ]);
 }
@@ -51,13 +53,13 @@ function renderUserName(row: FileLogItem) {
 // 渲染操作类型单元格
 function renderAction(row: FileLogItem) {
   const actionMap = {
-    'view': { label: '查看', type: 'info' as const },
-    'download': { label: '下载', type: 'success' as const },
-    'edit': { label: '编辑', type: 'warning' as const },
-    'delete': { label: '删除', type: 'error' as const },
-    'share': { label: '分享', type: 'default' as const },
-    'upload': { label: '上传', type: 'info' as const },
-    'rename': { label: '重命名', type: 'warning' as const }
+    view: { label: '查看', type: 'info' as const },
+    download: { label: '下载', type: 'success' as const },
+    edit: { label: '编辑', type: 'warning' as const },
+    delete: { label: '删除', type: 'error' as const },
+    share: { label: '分享', type: 'default' as const },
+    upload: { label: '上传', type: 'info' as const },
+    rename: { label: '重命名', type: 'warning' as const }
   };
   const action = actionMap[row.action as keyof typeof actionMap] || { label: row.action, type: 'default' as const };
   return h(NTag, { size: 'small', type: action.type }, () => action.label);
@@ -152,15 +154,18 @@ function handleClose() {
 }
 
 // 监听显示状态
-watch(() => props.visible, (visible) => {
-  if (visible) {
-    loadLogData();
+watch(
+  () => props.visible,
+  visible => {
+    if (visible) {
+      loadLogData();
+    }
   }
-});
+);
 </script>
 
 <template>
-  <n-modal
+  <NModal
     :show="props.visible"
     preset="card"
     title="文件操作日志"
@@ -171,7 +176,7 @@ watch(() => props.visible, (visible) => {
     <!-- 工具栏 -->
     <div class="toolbar">
       <NSpace>
-        <NButton size="small" @click="handleRefresh" :loading="loading">
+        <NButton size="small" :loading="loading" @click="handleRefresh">
           <template #icon>
             <Icon icon="ion:-refresh" aria-hidden="true" />
           </template>
@@ -187,7 +192,7 @@ watch(() => props.visible, (visible) => {
     </div>
 
     <!-- 日志列表 -->
-    <n-data-table
+    <NDataTable
       v-if="logList.length > 0"
       :columns="columns"
       :data="logList"
@@ -196,14 +201,14 @@ watch(() => props.visible, (visible) => {
     />
 
     <!-- 空状态 -->
-    <n-empty v-if="!loading && logList.length === 0" description="暂无操作日志" />
+    <NEmpty v-if="!loading && logList.length === 0" description="暂无操作日志" />
 
     <template #footer>
       <NSpace justify="end">
         <NButton @click="handleClose">关闭</NButton>
       </NSpace>
     </template>
-  </n-modal>
+  </NModal>
 </template>
 
 <style scoped lang="scss">

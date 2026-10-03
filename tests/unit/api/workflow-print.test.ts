@@ -2,19 +2,18 @@
  * 流程打印 API 测试
  * @description 测试 modules/workflow/print.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchPrintData,
-  fetchPrintProfile,
-  fetchPrintFormData,
-  fetchPrintOpinions,
-  fetchPrintAttachments,
-  exportPrintPdf,
   FONT_SIZE_OPTIONS,
   PRINT_CONTENT_OPTIONS,
+  exportPrintPdf,
+  fetchPrintAttachments,
+  fetchPrintData,
+  fetchPrintFormData,
+  fetchPrintOpinions,
+  fetchPrintProfile
 } from '@/service/api/workflow/print';
 
 const BASE_URL = '/api';
@@ -33,25 +32,21 @@ describe('fetchPrintData - 获取打印数据', () => {
         processDefinitionName: '请假申请',
         startUserName: '张三',
         startTime: '2024-01-15 10:00:00',
-        currentStepName: '部门经理审批',
+        currentStepName: '部门经理审批'
       },
       formConfig: { fields: [] },
       formData: { applicant: '张三', leaveType: '年假', days: 5 },
-      opinions: [
-        { stepName: '部门经理审批', approver: '李四', opinion: '同意', createTime: '2024-01-15 14:00:00' },
-      ],
-      attachments: [
-        { fileName: '证明材料.pdf', fileUrl: '/uploads/proof.pdf', fileSize: 1024000 },
-      ],
+      opinions: [{ stepName: '部门经理审批', approver: '李四', opinion: '同意', createTime: '2024-01-15 14:00:00' }],
+      attachments: [{ fileName: '证明材料.pdf', fileUrl: '/uploads/proof.pdf', fileSize: 1024000 }],
       steps: [
         { stepId: 1, stepName: '提交申请', status: 'completed', createTime: '2024-01-15 10:00:00' },
-        { stepId: 2, stepName: '部门经理审批', status: 'pending', createTime: '2024-01-15 10:05:00' },
+        { stepId: 2, stepName: '部门经理审批', status: 'pending', createTime: '2024-01-15 10:05:00' }
       ],
       headFieldList: [
         { label: '申请单号', value: 'LEAVE-2024-001' },
-        { label: '申请时间', value: '2024-01-15 10:00:00' },
+        { label: '申请时间', value: '2024-01-15 10:00:00' }
       ],
-      variables: { approvalStatus: 'pending' },
+      variables: { approvalStatus: 'pending' }
     };
     mock.onGet(`${BASE_URL}/workflow/print/data`).reply(200, mockData);
 
@@ -64,7 +59,9 @@ describe('fetchPrintData - 获取打印数据', () => {
   });
 
   it('should pass instanceId and optional parameters', async () => {
-    mock.onGet(`${BASE_URL}/workflow/print/data`).reply(200, { profile: {}, opinions: [], attachments: [], steps: [], headFieldList: [] });
+    mock
+      .onGet(`${BASE_URL}/workflow/print/data`)
+      .reply(200, { profile: {}, opinions: [], attachments: [], steps: [], headFieldList: [] });
 
     await fetchPrintData({ instanceId: 'inst-002', stepId: 'step-1', taskId: 'task-1' });
     expect(mock.history.get[0].params.instanceId).toBe('inst-002');
@@ -88,7 +85,7 @@ describe('fetchPrintProfile - 获取流程概况', () => {
       currentStepName: '部门经理审批',
       currentStepId: 'step-2',
       businessKey: 'LEAVE-2024-001',
-      priority: 'normal',
+      priority: 'normal'
     };
     mock.onGet(`${BASE_URL}/workflow/instance/inst-001/profile`).reply(200, mockData);
 
@@ -114,7 +111,7 @@ describe('fetchPrintProfile - 获取流程概况', () => {
       startUserName: '王五',
       startTime: '2024-01-10 09:00:00',
       endTime: '2024-01-10 17:00:00',
-      currentStepName: null,
+      currentStepName: null
     };
     mock.onGet(`${BASE_URL}/workflow/instance/inst-003/profile`).reply(200, mockData);
 
@@ -132,8 +129,8 @@ describe('fetchPrintFormData - 获取打印表单数据', () => {
         fields: [
           { id: 'field-1', type: 'input', label: '申请人', name: 'applicant' },
           { id: 'field-2', type: 'select', label: '请假类型', name: 'leaveType', options: [] },
-          { id: 'field-3', type: 'number', label: '请假天数', name: 'days' },
-        ],
+          { id: 'field-3', type: 'number', label: '请假天数', name: 'days' }
+        ]
       },
       formData: {
         applicant: '张三',
@@ -141,12 +138,12 @@ describe('fetchPrintFormData - 获取打印表单数据', () => {
         days: 5,
         startDate: '2024-01-20',
         endDate: '2024-01-24',
-        reason: '回家探亲',
+        reason: '回家探亲'
       },
       variables: {
         approvalStatus: 'pending',
-        autoApprove: false,
-      },
+        autoApprove: false
+      }
     };
     mock.onGet(`${BASE_URL}/workflow/print/form-data`).reply(200, mockData);
 
@@ -164,7 +161,7 @@ describe('fetchPrintFormData - 获取打印表单数据', () => {
       stepId: 'step-1',
       taskId: 'task-1',
       formId: 'form-custom',
-      formVersion: '2.0',
+      formVersion: '2.0'
     });
     expect(mock.history.get[0].params.instanceId).toBe('inst-002');
     expect(mock.history.get[0].params.formId).toBe('form-custom');
@@ -182,7 +179,7 @@ describe('fetchPrintOpinions - 获取打印意见列表', () => {
         approverDept: '技术部',
         opinion: '申请请假5天，请领导审批。',
         createTime: '2024-01-15 10:00:00',
-        duration: '0分钟',
+        duration: '0分钟'
       },
       {
         opinionId: 'op-002',
@@ -191,8 +188,8 @@ describe('fetchPrintOpinions - 获取打印意见列表', () => {
         approverDept: '技术部',
         opinion: '同意，假期期间工作已安排妥当。',
         createTime: '2024-01-15 14:00:00',
-        duration: '4小时',
-      },
+        duration: '4小时'
+      }
     ];
     mock.onGet(`${BASE_URL}/workflow/print/opinions`).reply(200, mockData);
 
@@ -229,7 +226,7 @@ describe('fetchPrintAttachments - 获取打印附件列表', () => {
         fileType: 'pdf',
         uploadUser: '张三',
         uploadTime: '2024-01-15 10:05:00',
-        downloadCount: 0,
+        downloadCount: 0
       },
       {
         fileId: 'file-002',
@@ -239,8 +236,8 @@ describe('fetchPrintAttachments - 获取打印附件列表', () => {
         fileType: 'jpg',
         uploadUser: '张三',
         uploadTime: '2024-01-15 10:06:00',
-        downloadCount: 1,
-      },
+        downloadCount: 1
+      }
     ];
     mock.onGet(`${BASE_URL}/workflow/print/attachments`).reply(200, mockData);
 
@@ -262,13 +259,13 @@ describe('fetchPrintAttachments - 获取打印附件列表', () => {
     const mockData = [
       { fileId: '1', fileName: 'doc.docx', fileType: 'docx' },
       { fileId: '2', fileName: 'xls.xlsx', fileType: 'xlsx' },
-      { fileId: '3', fileName: 'img.png', fileType: 'png' },
+      { fileId: '3', fileName: 'img.png', fileType: 'png' }
     ];
     mock.onGet(`${BASE_URL}/workflow/print/attachments`).reply(200, mockData);
 
     const result = await fetchPrintAttachments({ instanceId: 'inst-types' });
     expect(result.data).toHaveLength(3);
-    expect(result.data.map((f) => f.fileType)).toContain('png');
+    expect(result.data.map(f => f.fileType)).toContain('png');
   });
 });
 
@@ -296,8 +293,8 @@ describe('exportPrintPdf - 导出打印数据为PDF', () => {
         showRelatedData: false,
         showFeedback: true,
         showHeadField: true,
-        fontSize: '14px',
-      },
+        fontSize: '14px'
+      }
     });
 
     const requestData = JSON.parse(mock.history.post[0].data);
@@ -322,8 +319,8 @@ describe('Font Size Options', () => {
 
   it('should have correct font size values', () => {
     const expectedSizes = ['12px', '14px', '16px', '18px', '20px', '22px'];
-    expectedSizes.forEach((size) => {
-      expect(FONT_SIZE_OPTIONS.some((opt) => opt.value === size)).toBe(true);
+    expectedSizes.forEach(size => {
+      expect(FONT_SIZE_OPTIONS.some(opt => opt.value === size)).toBe(true);
     });
   });
 });
@@ -340,11 +337,11 @@ describe('Print Content Options', () => {
       { value: 'attachment', defaultChecked: true },
       { value: 'relatedData', defaultChecked: true },
       { value: 'feedback', defaultChecked: true },
-      { value: 'headField', defaultChecked: true },
+      { value: 'headField', defaultChecked: true }
     ];
 
-    expectedOptions.forEach((expected) => {
-      const option = PRINT_CONTENT_OPTIONS.find((opt) => opt.value === expected.value);
+    expectedOptions.forEach(expected => {
+      const option = PRINT_CONTENT_OPTIONS.find(opt => opt.value === expected.value);
       expect(option).toBeDefined();
       expect(option!.defaultChecked).toBe(expected.defaultChecked);
     });

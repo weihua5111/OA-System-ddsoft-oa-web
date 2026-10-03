@@ -2,8 +2,8 @@
  * 日历面板组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
 import CalendarPanel from '@/views/portal/panel-settings/components/CalendarPanel.vue';
 
 describe('CalendarPanel - 页面加载', () => {

@@ -3,24 +3,38 @@
  * 任务管理标签页
  * 功能：项目任务管理页面，包含任务统计、任务列表、搜索筛选、分页等
  */
-import { ref, computed, h } from 'vue';
-import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NTabs, NTabPane, NProgress, NInput, NSelect, NCheckbox, useMessage, useDialog } from 'naive-ui';
-
+import { computed, h, ref } from 'vue';
 import {
-  ListOutline,
-  TimeOutline,
-  PlayCircleOutline,
-  CheckmarkCircleOutline,
-  AlertCircleOutline,
-  TrendingUpOutline,
-  SearchOutline,
+  NButton,
+  NCard,
+  NCheckbox,
+  NDataTable,
+  NIcon,
+  NInput,
+  NProgress,
+  NSelect,
+  NSpace,
+  NTabPane,
+  NTabs,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import {
   AddOutline,
-  RefreshOutline,
-  FilterOutline,
-  TrashOutline,
-  EyeOutline,
+  AlertCircleOutline,
+  CheckmarkCircleOutline,
   CreateOutline,
-  PeopleOutline
+  EyeOutline,
+  FilterOutline,
+  ListOutline,
+  PeopleOutline,
+  PlayCircleOutline,
+  RefreshOutline,
+  SearchOutline,
+  TimeOutline,
+  TrashOutline,
+  TrendingUpOutline
 } from '@vicons/ionicons5';
 
 const message = useMessage();
@@ -30,24 +44,258 @@ const dialog = useDialog();
 
 /** 任务列表数据 (18条) */
 const taskList = ref([
-  { id: 1, name: '项目启动会', assignee: '超级用户', priority: '高', status: '已完成', planStart: '2024-06-15', planEnd: '2024-06-15', actualStart: '2024-06-15', actualEnd: '2024-06-15', progress: 100, stage: '项目启动', creator: '超级用户' },
-  { id: 2, name: '需求调研与分析', assignee: '技术部负责人', priority: '高', status: '已完成', planStart: '2024-06-18', planEnd: '2024-07-10', actualStart: '2024-06-18', actualEnd: '2024-07-12', progress: 100, stage: '需求调研', creator: '超级用户' },
-  { id: 3, name: '需求规格说明书编写', assignee: '吴佳怡', priority: '高', status: '已完成', planStart: '2024-07-01', planEnd: '2024-07-15', actualStart: '2024-07-01', actualEnd: '2024-07-18', progress: 100, stage: '需求调研', creator: '超级用户' },
-  { id: 4, name: '系统架构设计', assignee: '技术部负责人', priority: '高', status: '已完成', planStart: '2024-07-15', planEnd: '2024-07-30', actualStart: '2024-07-16', actualEnd: '2024-07-28', progress: 100, stage: '设计阶段', creator: '超级用户' },
-  { id: 5, name: '数据库设计', assignee: '马三术', priority: '中', status: '已完成', planStart: '2024-07-20', planEnd: '2024-08-05', actualStart: '2024-07-21', actualEnd: '2024-08-03', progress: 100, stage: '设计阶段', creator: '技术部负责人' },
-  { id: 6, name: 'UI原型设计', assignee: '吴佳怡', priority: '中', status: '进行中', planStart: '2024-07-25', planEnd: '2024-08-15', actualStart: '2024-07-26', actualEnd: '-', progress: 75, stage: '设计阶段', creator: '技术部负责人' },
-  { id: 7, name: '用户模块开发', assignee: '马三术', priority: '高', status: '进行中', planStart: '2024-08-01', planEnd: '2024-08-20', actualStart: '2024-08-02', actualEnd: '-', progress: 60, stage: '开发阶段', creator: '技术部负责人' },
-  { id: 8, name: '权限管理模块开发', assignee: '卜祥辉', priority: '高', status: '进行中', planStart: '2024-08-05', planEnd: '2024-08-25', actualStart: '2024-08-06', actualEnd: '-', progress: 45, stage: '开发阶段', creator: '技术部负责人' },
-  { id: 9, name: '数据报表模块开发', assignee: '卜祥辉', priority: '中', status: '待开始', planStart: '2024-08-20', planEnd: '2024-09-10', actualStart: '-', actualEnd: '-', progress: 0, stage: '开发阶段', creator: '技术部负责人' },
-  { id: 10, name: '系统集成模块开发', assignee: '马三术', priority: '高', status: '待开始', planStart: '2024-08-25', planEnd: '2024-09-20', actualStart: '-', actualEnd: '-', progress: 0, stage: '开发阶段', creator: '技术部负责人' },
-  { id: 11, name: '接口联调测试', assignee: '技术部负责人', priority: '高', status: '待开始', planStart: '2024-09-15', planEnd: '2024-09-30', actualStart: '-', actualEnd: '-', progress: 0, stage: '测试阶段', creator: '超级用户' },
-  { id: 12, name: '功能测试', assignee: '吴佳怡', priority: '中', status: '待开始', planStart: '2024-09-20', planEnd: '2024-10-15', actualStart: '-', actualEnd: '-', progress: 0, stage: '测试阶段', creator: '技术部负责人' },
-  { id: 13, name: '性能测试', assignee: '马三术', priority: '中', status: '待开始', planStart: '2024-10-01', planEnd: '2024-10-10', actualStart: '-', actualEnd: '-', progress: 0, stage: '测试阶段', creator: '技术部负责人' },
-  { id: 14, name: '用户培训', assignee: '卜祥辉', priority: '低', status: '待开始', planStart: '2024-10-15', planEnd: '2024-10-20', actualStart: '-', actualEnd: '-', progress: 0, stage: '上线验收', creator: '超级用户' },
-  { id: 15, name: '系统上线部署', assignee: '技术部负责人', priority: '高', status: '待开始', planStart: '2024-10-20', planEnd: '2024-10-25', actualStart: '-', actualEnd: '-', progress: 0, stage: '上线验收', creator: '超级用户' },
-  { id: 16, name: '项目验收', assignee: '超级用户', priority: '高', status: '待开始', planStart: '2024-10-28', planEnd: '2024-11-01', actualStart: '-', actualEnd: '-', progress: 0, stage: '上线验收', creator: '超级用户' },
-  { id: 17, name: '前端页面开发', assignee: '吴佳怡', priority: '高', status: '已逾期', planStart: '2024-07-28', planEnd: '2024-08-18', actualStart: '2024-08-01', actualEnd: '-', progress: 50, stage: '开发阶段', creator: '技术部负责人' },
-  { id: 18, name: '技术方案评审', assignee: '超级用户', priority: '中', status: '已完成', planStart: '2024-07-30', planEnd: '2024-08-02', actualStart: '2024-07-30', actualEnd: '2024-08-01', progress: 100, stage: '设计阶段', creator: '超级用户' }
+  {
+    id: 1,
+    name: '项目启动会',
+    assignee: '超级用户',
+    priority: '高',
+    status: '已完成',
+    planStart: '2024-06-15',
+    planEnd: '2024-06-15',
+    actualStart: '2024-06-15',
+    actualEnd: '2024-06-15',
+    progress: 100,
+    stage: '项目启动',
+    creator: '超级用户'
+  },
+  {
+    id: 2,
+    name: '需求调研与分析',
+    assignee: '技术部负责人',
+    priority: '高',
+    status: '已完成',
+    planStart: '2024-06-18',
+    planEnd: '2024-07-10',
+    actualStart: '2024-06-18',
+    actualEnd: '2024-07-12',
+    progress: 100,
+    stage: '需求调研',
+    creator: '超级用户'
+  },
+  {
+    id: 3,
+    name: '需求规格说明书编写',
+    assignee: '吴佳怡',
+    priority: '高',
+    status: '已完成',
+    planStart: '2024-07-01',
+    planEnd: '2024-07-15',
+    actualStart: '2024-07-01',
+    actualEnd: '2024-07-18',
+    progress: 100,
+    stage: '需求调研',
+    creator: '超级用户'
+  },
+  {
+    id: 4,
+    name: '系统架构设计',
+    assignee: '技术部负责人',
+    priority: '高',
+    status: '已完成',
+    planStart: '2024-07-15',
+    planEnd: '2024-07-30',
+    actualStart: '2024-07-16',
+    actualEnd: '2024-07-28',
+    progress: 100,
+    stage: '设计阶段',
+    creator: '超级用户'
+  },
+  {
+    id: 5,
+    name: '数据库设计',
+    assignee: '马三术',
+    priority: '中',
+    status: '已完成',
+    planStart: '2024-07-20',
+    planEnd: '2024-08-05',
+    actualStart: '2024-07-21',
+    actualEnd: '2024-08-03',
+    progress: 100,
+    stage: '设计阶段',
+    creator: '技术部负责人'
+  },
+  {
+    id: 6,
+    name: 'UI原型设计',
+    assignee: '吴佳怡',
+    priority: '中',
+    status: '进行中',
+    planStart: '2024-07-25',
+    planEnd: '2024-08-15',
+    actualStart: '2024-07-26',
+    actualEnd: '-',
+    progress: 75,
+    stage: '设计阶段',
+    creator: '技术部负责人'
+  },
+  {
+    id: 7,
+    name: '用户模块开发',
+    assignee: '马三术',
+    priority: '高',
+    status: '进行中',
+    planStart: '2024-08-01',
+    planEnd: '2024-08-20',
+    actualStart: '2024-08-02',
+    actualEnd: '-',
+    progress: 60,
+    stage: '开发阶段',
+    creator: '技术部负责人'
+  },
+  {
+    id: 8,
+    name: '权限管理模块开发',
+    assignee: '卜祥辉',
+    priority: '高',
+    status: '进行中',
+    planStart: '2024-08-05',
+    planEnd: '2024-08-25',
+    actualStart: '2024-08-06',
+    actualEnd: '-',
+    progress: 45,
+    stage: '开发阶段',
+    creator: '技术部负责人'
+  },
+  {
+    id: 9,
+    name: '数据报表模块开发',
+    assignee: '卜祥辉',
+    priority: '中',
+    status: '待开始',
+    planStart: '2024-08-20',
+    planEnd: '2024-09-10',
+    actualStart: '-',
+    actualEnd: '-',
+    progress: 0,
+    stage: '开发阶段',
+    creator: '技术部负责人'
+  },
+  {
+    id: 10,
+    name: '系统集成模块开发',
+    assignee: '马三术',
+    priority: '高',
+    status: '待开始',
+    planStart: '2024-08-25',
+    planEnd: '2024-09-20',
+    actualStart: '-',
+    actualEnd: '-',
+    progress: 0,
+    stage: '开发阶段',
+    creator: '技术部负责人'
+  },
+  {
+    id: 11,
+    name: '接口联调测试',
+    assignee: '技术部负责人',
+    priority: '高',
+    status: '待开始',
+    planStart: '2024-09-15',
+    planEnd: '2024-09-30',
+    actualStart: '-',
+    actualEnd: '-',
+    progress: 0,
+    stage: '测试阶段',
+    creator: '超级用户'
+  },
+  {
+    id: 12,
+    name: '功能测试',
+    assignee: '吴佳怡',
+    priority: '中',
+    status: '待开始',
+    planStart: '2024-09-20',
+    planEnd: '2024-10-15',
+    actualStart: '-',
+    actualEnd: '-',
+    progress: 0,
+    stage: '测试阶段',
+    creator: '技术部负责人'
+  },
+  {
+    id: 13,
+    name: '性能测试',
+    assignee: '马三术',
+    priority: '中',
+    status: '待开始',
+    planStart: '2024-10-01',
+    planEnd: '2024-10-10',
+    actualStart: '-',
+    actualEnd: '-',
+    progress: 0,
+    stage: '测试阶段',
+    creator: '技术部负责人'
+  },
+  {
+    id: 14,
+    name: '用户培训',
+    assignee: '卜祥辉',
+    priority: '低',
+    status: '待开始',
+    planStart: '2024-10-15',
+    planEnd: '2024-10-20',
+    actualStart: '-',
+    actualEnd: '-',
+    progress: 0,
+    stage: '上线验收',
+    creator: '超级用户'
+  },
+  {
+    id: 15,
+    name: '系统上线部署',
+    assignee: '技术部负责人',
+    priority: '高',
+    status: '待开始',
+    planStart: '2024-10-20',
+    planEnd: '2024-10-25',
+    actualStart: '-',
+    actualEnd: '-',
+    progress: 0,
+    stage: '上线验收',
+    creator: '超级用户'
+  },
+  {
+    id: 16,
+    name: '项目验收',
+    assignee: '超级用户',
+    priority: '高',
+    status: '待开始',
+    planStart: '2024-10-28',
+    planEnd: '2024-11-01',
+    actualStart: '-',
+    actualEnd: '-',
+    progress: 0,
+    stage: '上线验收',
+    creator: '超级用户'
+  },
+  {
+    id: 17,
+    name: '前端页面开发',
+    assignee: '吴佳怡',
+    priority: '高',
+    status: '已逾期',
+    planStart: '2024-07-28',
+    planEnd: '2024-08-18',
+    actualStart: '2024-08-01',
+    actualEnd: '-',
+    progress: 50,
+    stage: '开发阶段',
+    creator: '技术部负责人'
+  },
+  {
+    id: 18,
+    name: '技术方案评审',
+    assignee: '超级用户',
+    priority: '中',
+    status: '已完成',
+    planStart: '2024-07-30',
+    planEnd: '2024-08-02',
+    actualStart: '2024-07-30',
+    actualEnd: '2024-08-01',
+    progress: 100,
+    stage: '设计阶段',
+    creator: '超级用户'
+  }
 ]);
 
 // ============== 状态 ==============
@@ -85,7 +333,7 @@ const taskStats = computed(() => {
   const inProgress = list.filter(t => t.status === '进行中').length;
   const completed = list.filter(t => t.status === '已完成').length;
   const overdue = list.filter(t => t.status === '已逾期').length;
-  const completionRate = total > 0 ? Math.round((completed / total) * 100) + '%' : '0%';
+  const completionRate = total > 0 ? `${Math.round((completed / total) * 100)}%` : '0%';
   return { total, pending, inProgress, completed, overdue, completionRate };
 });
 
@@ -143,17 +391,17 @@ const statCards = computed(() => [
 
 /** 优先级标签类型映射 */
 const priorityTagType: Record<string, 'error' | 'warning' | 'info' | 'default'> = {
-  '高': 'error',
-  '中': 'warning',
-  '低': 'info'
+  高: 'error',
+  中: 'warning',
+  低: 'info'
 };
 
 /** 状态标签类型映射 */
 const statusTagType: Record<string, 'default' | 'info' | 'success' | 'error'> = {
-  '待开始': 'default',
-  '进行中': 'info',
-  '已完成': 'success',
-  '已逾期': 'error'
+  待开始: 'default',
+  进行中: 'info',
+  已完成: 'success',
+  已逾期: 'error'
 };
 
 /** 过滤后的任务列表 */
@@ -172,10 +420,7 @@ const filteredTaskList = computed(() => {
   // 搜索关键词过滤
   if (searchKeyword.value) {
     const keyword = searchKeyword.value.toLowerCase();
-    list = list.filter(t =>
-      t.name.toLowerCase().includes(keyword) ||
-      t.assignee.toLowerCase().includes(keyword)
-    );
+    list = list.filter(t => t.name.toLowerCase().includes(keyword) || t.assignee.toLowerCase().includes(keyword));
   }
 
   // 阶段筛选
@@ -215,22 +460,24 @@ const taskColumns = [
     key: 'priority',
     width: 80,
     align: 'center' as const,
-    render: (row: any) => h(
-      NTag,
-      { type: priorityTagType[row.priority] || 'default', size: 'small', round: true },
-      { default: () => row.priority }
-    )
+    render: (row: any) =>
+      h(
+        NTag,
+        { type: priorityTagType[row.priority] || 'default', size: 'small', round: true },
+        { default: () => row.priority }
+      )
   },
   {
     title: '状态',
     key: 'status',
     width: 90,
     align: 'center' as const,
-    render: (row: any) => h(
-      NTag,
-      { type: statusTagType[row.status] || 'default', size: 'small', round: true },
-      { default: () => row.status }
-    )
+    render: (row: any) =>
+      h(
+        NTag,
+        { type: statusTagType[row.status] || 'default', size: 'small', round: true },
+        { default: () => row.status }
+      )
   },
   {
     title: '计划开始',
@@ -256,16 +503,14 @@ const taskColumns = [
     title: '进度',
     key: 'progress',
     width: 120,
-    render: (row: any) => h(
-      NProgress,
-      {
+    render: (row: any) =>
+      h(NProgress, {
         percentage: row.progress,
         'show-indicator': true,
         height: 6,
         color: row.progress === 100 ? '#52c41a' : '#1890ff',
         'rail-color': '#e6f4ff'
-      }
-    )
+      })
   },
   {
     title: '所属阶段',
@@ -277,40 +522,41 @@ const taskColumns = [
     key: 'action',
     width: 120,
     align: 'center' as const,
-    render: (row: any) => h(
-      NSpace,
-      { size: 'small' },
-      {
-        default: () => [
-          h(
-            NButton,
-            {
-              size: 'tiny',
-              quaternary: true,
-              type: 'primary',
-              onClick: () => handleViewTask(row)
-            },
-            {
-              icon: () => h(NIcon, { size: 14 }, { default: () => h(EyeOutline) }),
-              default: () => '查看'
-            }
-          ),
-          h(
-            NButton,
-            {
-              size: 'tiny',
-              quaternary: true,
-              type: 'primary',
-              onClick: () => handleEditTask(row)
-            },
-            {
-              icon: () => h(NIcon, { size: 14 }, { default: () => h(CreateOutline) }),
-              default: () => '编辑'
-            }
-          )
-        ]
-      }
-    )
+    render: (row: any) =>
+      h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => [
+            h(
+              NButton,
+              {
+                size: 'tiny',
+                quaternary: true,
+                type: 'primary',
+                onClick: () => handleViewTask(row)
+              },
+              {
+                icon: () => h(NIcon, { size: 14 }, { default: () => h(EyeOutline) }),
+                default: () => '查看'
+              }
+            ),
+            h(
+              NButton,
+              {
+                size: 'tiny',
+                quaternary: true,
+                type: 'primary',
+                onClick: () => handleEditTask(row)
+              },
+              {
+                icon: () => h(NIcon, { size: 14 }, { default: () => h(CreateOutline) }),
+                default: () => '编辑'
+              }
+            )
+          ]
+        }
+      )
   }
 ];
 
@@ -366,7 +612,7 @@ function handleReset() {
     <div class="page-header">
       <div class="page-title">
         <div class="title-left">
-          <NIcon :component="ListOutline" size="20" style="color: #1890ff;" aria-hidden="true" />
+          <NIcon :component="ListOutline" size="20" style="color: #1890ff" aria-hidden="true" />
           <span>任务管理</span>
         </div>
       </div>
@@ -388,11 +634,7 @@ function handleReset() {
 
     <!-- 统计卡片 -->
     <div class="stat-cards">
-      <div
-        v-for="card in statCards"
-        :key="card.key"
-        class="stat-card"
-      >
+      <div v-for="card in statCards" :key="card.key" class="stat-card">
         <div class="stat-card-icon" :style="{ background: card.color + '15', color: card.color }">
           <NIcon :component="card.icon" size="22" aria-hidden="true" />
         </div>
@@ -400,7 +642,7 @@ function handleReset() {
           <div class="stat-card-label">{{ card.label }}</div>
           <div class="stat-card-value">
             <span class="stat-number" :style="{ color: card.color }">{{ card.value }}</span>
-            <span class="stat-unit" v-if="card.unit">{{ card.unit }}</span>
+            <span v-if="card.unit" class="stat-unit">{{ card.unit }}</span>
           </div>
         </div>
       </div>
@@ -411,7 +653,7 @@ function handleReset() {
       <template #header>
         <div class="card-header">
           <div class="card-title-wrap">
-            <NIcon :component="ListOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
+            <NIcon :component="ListOutline" size="16" style="color: #1890ff" aria-hidden="true" />
             <span class="card-title">任务列表</span>
           </div>
           <NTabs v-model:value="activeTab" type="line" size="small" class="task-tabs">
@@ -431,7 +673,7 @@ function handleReset() {
             placeholder="搜索任务名称/负责人"
             clearable
             size="small"
-            style="width: 220px;"
+            style="width: 220px"
             @keyup.enter="handleSearch"
           >
             <template #prefix>
@@ -444,7 +686,7 @@ function handleReset() {
             :options="stageOptions"
             placeholder="所属阶段"
             size="small"
-            style="width: 140px;"
+            style="width: 140px"
             clearable
           />
 
@@ -455,9 +697,7 @@ function handleReset() {
             筛选
           </NButton>
 
-          <NButton size="small" quaternary @click="handleReset">
-            重置
-          </NButton>
+          <NButton size="small" quaternary @click="handleReset">重置</NButton>
         </NSpace>
 
         <NSpace size="small">
@@ -478,12 +718,12 @@ function handleReset() {
 
       <!-- 任务表格 -->
       <NDataTable
+        v-model:checked-row-keys="checkedRowKeys"
         :columns="taskColumns"
         :data="filteredTaskList"
         :bordered="false"
         :single-line="false"
         size="small"
-        v-model:checked-row-keys="checkedRowKeys"
         :pagination="{
           pageSize: 10,
           showSizePicker: true,
@@ -542,7 +782,13 @@ function handleReset() {
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
   border: 1px solid #e8ecf0;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .stat-card:hover {

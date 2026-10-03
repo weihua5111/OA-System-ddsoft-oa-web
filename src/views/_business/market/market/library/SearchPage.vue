@@ -1,158 +1,7 @@
-<template>
-  <div class="search-page">
-    <!-- 搜索区域 -->
-    <div class="search-header">
-      <div class="search-container">
-        <div class="search-box">
-          <n-input
-            v-model:value="searchKeyword"
-            placeholder="搜索书名、作者..."
-            size="large"
-            clearable
-            @keyup.enter="handleSearch"
-          >
-            <template #prefix>
-              <n-icon aria-hidden="true"><SearchIcon /></n-icon>
-            </template>
-          </n-input>
-          <n-button type="primary" size="large" @click="handleSearch">搜索</n-button>
-        </div>
-      </div>
-    </div>
-
-    <div class="search-content">
-      <!-- 搜索历史 -->
-      <n-card v-if="showHistory" class="history-card" :bordered="false">
-        <template #header>
-          <div class="card-header">
-            <span>搜索历史</span>
-            <n-button text type="error" size="small" @click="clearHistory">清空</n-button>
-          </div>
-        </template>
-        <div class="history-list">
-          <n-tag
-            v-for="(item, index) in searchHistory"
-            :key="index"
-            :bordered="false"
-            class="history-tag"
-            @click="handleHistorySearch(item)"
-          >
-            {{ item }}
-          </n-tag>
-          <n-empty v-if="searchHistory.length === 0" description="暂无搜索历史" size="small" />
-        </div>
-      </n-card>
-
-      <!-- 热门搜索 -->
-      <n-card v-if="showHistory" class="hot-card" :bordered="false">
-        <template #header>
-          <div class="card-header">
-            <span>🔥 热门搜索</span>
-          </div>
-        </template>
-        <div class="hot-list">
-          <div
-            v-for="(item, index) in hotSearchList"
-            :key="index"
-            :class="['hot-item', { top: index < 3 }]"
-            @click="handleHistorySearch(item.keyword)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <span :class="['hot-rank', `rank-${index + 1}`]">{{ index + 1 }}</span>
-            <span class="hot-keyword">{{ item.keyword }}</span>
-            <span class="hot-count">{{ item.count }}次搜索</span>
-          </div>
-        </div>
-      </n-card>
-
-      <!-- 搜索结果 -->
-      <n-card v-if="hasSearched" class="result-card" :bordered="false">
-        <template #header>
-          <div class="result-header">
-            <span class="result-title">搜索结果</span>
-            <span class="result-count">找到 <strong>{{ total }}</strong> 个结果</span>
-          </div>
-        </template>
-
-        <!-- 筛选排序 -->
-        <div class="result-toolbar">
-          <div class="sort-tabs">
-            <span
-              v-for="tab in sortTabs"
-              :key="tab.value"
-              :class="['sort-tab', { active: sortBy === tab.value }]"
-              @click="handleSortChange(tab.value)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              {{ tab.label }}
-            </span>
-          </div>
-          <div class="filter-tags">
-            <n-tag v-if="selectedCategory" closable @close="selectedCategory = ''">
-              {{ selectedCategory }}
-            </n-tag>
-            <n-tag v-if="minRating > 0" closable @close="minRating = 0">
-              评分 {{ minRating }}+
-            </n-tag>
-          </div>
-        </div>
-
-        <!-- 结果列表 -->
-        <div v-if="!loading" class="result-list">
-          <div
-            v-for="book in bookList"
-            :key="book.id"
-            class="result-item"
-            @click="goToDetail(book.id)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <div class="item-cover">
-              <img :src="book.coverImage || '/placeholder-book.png'" :alt="book.bookName" />
-            </div>
-            <div class="item-info">
-              <h3 class="item-title">{{ book.bookName }}</h3>
-              <p class="item-author">{{ book.author || '未知作者' }}</p>
-              <div class="item-rating">
-                <n-rate :value="book.rating || 0" readonly size="small" />
-                <span>{{ formatRating(book.rating) }}</span>
-              </div>
-              <p class="item-desc">{{ book.description || '暂无简介' }}</p>
-              <div class="item-meta">
-                <span><n-icon aria-hidden="true"><eye-icon /></n-icon> {{ formatCount(book.readCount) }} 阅读</span>
-                <span><n-icon aria-hidden="true"><heart-icon /></n-icon> {{ formatCount(book.favoriteCount) }} 收藏</span>
-                <n-tag v-if="book.categoryName" size="small" type="info">{{ book.categoryName }}</n-tag>
-              </div>
-            </div>
-            <div class="item-actions">
-              <n-button type="primary" @click.stop="handleRead(book.id)">立即阅读</n-button>
-              <n-button @click.stop="handleFavorite(book)">收藏</n-button>
-            </div>
-          </div>
-          <n-empty v-if="bookList.length === 0" description="未找到相关图书" />
-        </div>
-
-        <!-- 加载状态 -->
-        <div v-else class="loading-wrapper">
-          <n-spin size="large" />
-          <span>搜索中...</span>
-        </div>
-
-        <!-- 分页 -->
-        <div class="pagination-wrapper" v-if="total > 0">
-          <n-pagination
-            v-model:page="pageNum"
-            :page-size="pageSize"
-            :total="total"
-            @update:page="handlePageChange"
-          />
-        </div>
-      </n-card>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { NInput, NButton, NIcon, NCard, NTag, NEmpty, NRate, NPagination, NSpin, useMessage } from 'naive-ui';
-
+import { computed, onMounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { NButton, NCard, NEmpty, NIcon, NInput, NPagination, NRate, NSpin, NTag, useMessage } from 'naive-ui';
 import { fetchLibraryBookList, fetchLibrarySearchHot } from '@/service/api/market';
 
 interface Book {
@@ -318,8 +167,8 @@ const generateMockResults = (): Book[] => {
 
 const formatCount = (count?: number) => {
   if (!count) return '0';
-  if (count >= 10000) return (count / 10000).toFixed(1) + 'w';
-  if (count >= 1000) return (count / 1000).toFixed(1) + 'k';
+  if (count >= 10000) return `${(count / 10000).toFixed(1)}w`;
+  if (count >= 1000) return `${(count / 1000).toFixed(1)}k`;
   return count.toString();
 };
 
@@ -352,7 +201,7 @@ const handleFavorite = (book: Book) => {
 
 watch(
   () => route.query.keyword,
-  (keyword) => {
+  keyword => {
     if (keyword) {
       searchKeyword.value = keyword as string;
       handleSearch();
@@ -366,6 +215,173 @@ onMounted(() => {
   loadSearchHistory();
 });
 </script>
+
+<template>
+  <div class="search-page">
+    <!-- 搜索区域 -->
+    <div class="search-header">
+      <div class="search-container">
+        <div class="search-box">
+          <NInput
+            v-model:value="searchKeyword"
+            placeholder="搜索书名、作者..."
+            size="large"
+            clearable
+            @keyup.enter="handleSearch"
+          >
+            <template #prefix>
+              <NIcon aria-hidden="true"><SearchIcon /></NIcon>
+            </template>
+          </NInput>
+          <NButton type="primary" size="large" @click="handleSearch">搜索</NButton>
+        </div>
+      </div>
+    </div>
+
+    <div class="search-content">
+      <!-- 搜索历史 -->
+      <NCard v-if="showHistory" class="history-card" :bordered="false">
+        <template #header>
+          <div class="card-header">
+            <span>搜索历史</span>
+            <NButton text type="error" size="small" @click="clearHistory">清空</NButton>
+          </div>
+        </template>
+        <div class="history-list">
+          <NTag
+            v-for="(item, index) in searchHistory"
+            :key="index"
+            :bordered="false"
+            class="history-tag"
+            @click="handleHistorySearch(item)"
+          >
+            {{ item }}
+          </NTag>
+          <NEmpty v-if="searchHistory.length === 0" description="暂无搜索历史" size="small" />
+        </div>
+      </NCard>
+
+      <!-- 热门搜索 -->
+      <NCard v-if="showHistory" class="hot-card" :bordered="false">
+        <template #header>
+          <div class="card-header">
+            <span>🔥 热门搜索</span>
+          </div>
+        </template>
+        <div class="hot-list">
+          <div
+            v-for="(item, index) in hotSearchList"
+            :key="index"
+            class="hot-item"
+            :class="[{ top: index < 3 }]"
+            role="button"
+            tabindex="0"
+            @click="handleHistorySearch(item.keyword)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <span class="hot-rank" :class="[`rank-${index + 1}`]">{{ index + 1 }}</span>
+            <span class="hot-keyword">{{ item.keyword }}</span>
+            <span class="hot-count">{{ item.count }}次搜索</span>
+          </div>
+        </div>
+      </NCard>
+
+      <!-- 搜索结果 -->
+      <NCard v-if="hasSearched" class="result-card" :bordered="false">
+        <template #header>
+          <div class="result-header">
+            <span class="result-title">搜索结果</span>
+            <span class="result-count">
+              找到
+              <strong>{{ total }}</strong>
+              个结果
+            </span>
+          </div>
+        </template>
+
+        <!-- 筛选排序 -->
+        <div class="result-toolbar">
+          <div class="sort-tabs">
+            <span
+              v-for="tab in sortTabs"
+              :key="tab.value"
+              class="sort-tab"
+              :class="[{ active: sortBy === tab.value }]"
+              role="button"
+              tabindex="0"
+              @click="handleSortChange(tab.value)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              {{ tab.label }}
+            </span>
+          </div>
+          <div class="filter-tags">
+            <NTag v-if="selectedCategory" closable @close="selectedCategory = ''">
+              {{ selectedCategory }}
+            </NTag>
+            <NTag v-if="minRating > 0" closable @close="minRating = 0">评分 {{ minRating }}+</NTag>
+          </div>
+        </div>
+
+        <!-- 结果列表 -->
+        <div v-if="!loading" class="result-list">
+          <div
+            v-for="book in bookList"
+            :key="book.id"
+            class="result-item"
+            role="button"
+            tabindex="0"
+            @click="goToDetail(book.id)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <div class="item-cover">
+              <img :src="book.coverImage || '/placeholder-book.png'" :alt="book.bookName" />
+            </div>
+            <div class="item-info">
+              <h3 class="item-title">{{ book.bookName }}</h3>
+              <p class="item-author">{{ book.author || '未知作者' }}</p>
+              <div class="item-rating">
+                <NRate :value="book.rating || 0" readonly size="small" />
+                <span>{{ formatRating(book.rating) }}</span>
+              </div>
+              <p class="item-desc">{{ book.description || '暂无简介' }}</p>
+              <div class="item-meta">
+                <span>
+                  <NIcon aria-hidden="true"><EyeIcon /></NIcon>
+                  {{ formatCount(book.readCount) }} 阅读
+                </span>
+                <span>
+                  <NIcon aria-hidden="true"><HeartIcon /></NIcon>
+                  {{ formatCount(book.favoriteCount) }} 收藏
+                </span>
+                <NTag v-if="book.categoryName" size="small" type="info">{{ book.categoryName }}</NTag>
+              </div>
+            </div>
+            <div class="item-actions">
+              <NButton type="primary" @click.stop="handleRead(book.id)">立即阅读</NButton>
+              <NButton @click.stop="handleFavorite(book)">收藏</NButton>
+            </div>
+          </div>
+          <NEmpty v-if="bookList.length === 0" description="未找到相关图书" />
+        </div>
+
+        <!-- 加载状态 -->
+        <div v-else class="loading-wrapper">
+          <NSpin size="large" />
+          <span>搜索中...</span>
+        </div>
+
+        <!-- 分页 -->
+        <div v-if="total > 0" class="pagination-wrapper">
+          <NPagination v-model:page="pageNum" :page-size="pageSize" :total="total" @update:page="handlePageChange" />
+        </div>
+      </NCard>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .search-page {
@@ -426,7 +442,13 @@ onMounted(() => {
   cursor: pointer;
   background: var(--hover-bg-color);
   color: #666;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .history-tag:hover {
@@ -448,7 +470,13 @@ onMounted(() => {
   background: var(--hover-bg-color);
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .hot-item:hover {
@@ -538,7 +566,13 @@ onMounted(() => {
   font-size: 13px;
   color: #666;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .sort-tab:hover {
@@ -568,7 +602,13 @@ onMounted(() => {
   background: var(--hover-bg-color);
   border-radius: 12px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .result-item:hover {

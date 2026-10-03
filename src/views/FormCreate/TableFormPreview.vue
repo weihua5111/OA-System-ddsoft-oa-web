@@ -1,69 +1,5 @@
-<template>
-  <div class="element-table-form-preview">
-    <el-form ref="formRef" :model="tableData[0] || {}" label-width="120px">
-      <el-table
-        ref="tableRef"
-        :data="tableData"
-        border
-        style="width: 100%"
-      >
-        <el-table-column
-          v-for="col in tableOption.column"
-          :key="col.prop"
-          :prop="col.prop"
-          :label="col.label"
-          :align="tableOption.align || 'center'"
-        >
-          <template #default="{ row, $index }">
-            <el-form-item
-              v-if="isEditing($index)"
-              :prop="`${$index}.${col.prop}`"
-              :rules="col.rules"
-              style="margin-bottom: 0"
-            >
-              <el-input
-                v-model="row[col.prop]"
-                :type="col.type === 'number' ? 'number' : 'text'"
-                size="small"
-              />
-            </el-form-item>
-            <span v-else>{{ row[col.prop] }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" :align="tableOption.align || 'center'" width="180">
-          <template #default="{ row, $index }">
-            <template v-if="isEditing($index)">
-              <el-button type="primary" size="small" @click="confirmEdit(row, $index)">确定</el-button>
-              <el-button size="small" @click="cancelEdit($index)">取消</el-button>
-            </template>
-            <template v-else>
-              <el-button
-                v-if="tableOption.editBtn !== false"
-                type="primary"
-                link
-                size="small"
-                @click="startEdit(row, $index)"
-              >编辑</el-button>
-              <el-button
-                v-if="tableOption.delBtn !== false"
-                type="danger"
-                link
-                size="small"
-                @click="handleRowDel(row, $index)"
-              >删除</el-button>
-            </template>
-          </template>
-        </el-table-column>
-      </el-table>
-      <el-form-item style="margin-top: 16px" v-if="tableOption.addBtn !== false">
-        <el-button type="primary" @click="addRow">新增</el-button>
-      </el-form-item>
-    </el-form>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive } from 'vue';
+import { reactive, ref } from 'vue';
 import { ElMessage } from 'element-plus';
 
 const props = defineProps<{
@@ -162,6 +98,65 @@ const handleRowDel = (form: any, index: number) => {
   ElMessage.success('删除成功');
 };
 </script>
+
+<template>
+  <div class="element-table-form-preview">
+    <ElForm ref="formRef" :model="tableData[0] || {}" label-width="120px">
+      <ElTable ref="tableRef" :data="tableData" border style="width: 100%">
+        <ElTableColumn
+          v-for="col in tableOption.column"
+          :key="col.prop"
+          :prop="col.prop"
+          :label="col.label"
+          :align="tableOption.align || 'center'"
+        >
+          <template #default="{ row, $index }">
+            <ElFormItem
+              v-if="isEditing($index)"
+              :prop="`${$index}.${col.prop}`"
+              :rules="col.rules"
+              style="margin-bottom: 0"
+            >
+              <ElInput v-model="row[col.prop]" :type="col.type === 'number' ? 'number' : 'text'" size="small" />
+            </ElFormItem>
+            <span v-else>{{ row[col.prop] }}</span>
+          </template>
+        </ElTableColumn>
+        <ElTableColumn label="操作" :align="tableOption.align || 'center'" width="180">
+          <template #default="{ row, $index }">
+            <template v-if="isEditing($index)">
+              <ElButton type="primary" size="small" @click="confirmEdit(row, $index)">确定</ElButton>
+              <ElButton size="small" @click="cancelEdit($index)">取消</ElButton>
+            </template>
+            <template v-else>
+              <ElButton
+                v-if="tableOption.editBtn !== false"
+                type="primary"
+                link
+                size="small"
+                @click="startEdit(row, $index)"
+              >
+                编辑
+              </ElButton>
+              <ElButton
+                v-if="tableOption.delBtn !== false"
+                type="danger"
+                link
+                size="small"
+                @click="handleRowDel(row, $index)"
+              >
+                删除
+              </ElButton>
+            </template>
+          </template>
+        </ElTableColumn>
+      </ElTable>
+      <ElFormItem v-if="tableOption.addBtn !== false" style="margin-top: 16px">
+        <ElButton type="primary" @click="addRow">新增</ElButton>
+      </ElFormItem>
+    </ElForm>
+  </div>
+</template>
 
 <style scoped>
 .element-table-form-preview {

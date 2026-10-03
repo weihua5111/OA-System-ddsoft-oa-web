@@ -4,14 +4,14 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 describe('FlowModal - 弹窗初始化测试', () => {
   it('应正确初始化弹窗状态', () => {
     const modalState = {
       visible: false,
       type: 'approve',
-      data: null,
+      data: null
     };
     expect(modalState.visible).toBe(false);
   });

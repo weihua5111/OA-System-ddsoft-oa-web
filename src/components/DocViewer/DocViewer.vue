@@ -1,33 +1,15 @@
-﻿/**
- * DocViewer - 文档预览组件
- *
- * 支持的文档格式：
- * - PDF: pdf
- * - Word: doc, docx
- * - Excel: xls, xlsx
- * - PPT: ppt, pptx
- * - 文本: txt
- * - Markdown: md, markdown
- */
+/** * DocViewer - 文档预览组件 * * 支持的文档格式： * - PDF: pdf * - Word: doc, docx * - Excel: xls, xlsx * - PPT: ppt,
+pptx * - 文本: txt * - Markdown: md, markdown */
 <script setup lang="ts">
-import { ref, computed, onMounted, watch, shallowRef } from 'vue';
-import { NButton, NSpin, NEmpty, NTooltip, NModal, useMessage, NCard } from 'naive-ui';
-
-import {
-  DocViewerProps,
-  DocType,
-  DocInfo,
-  detectDocType,
-  formatFileSize,
-  SUPPORTED_TYPES
-} from './types';
+import { computed, onMounted, ref, shallowRef, watch } from 'vue';
+import { NButton, NCard, NEmpty, NModal, NSpin, NTooltip, useMessage } from 'naive-ui';
+import type { DocInfo, DocType, DocViewerProps } from './types';
+import { SUPPORTED_TYPES, detectDocType, formatFileSize } from './types';
 import PdfViewer from './PdfViewer.vue';
 import WordViewer from './WordViewer.vue';
 import ExcelViewer from './ExcelViewer.vue';
 import PptViewer from './PptViewer.vue';
 import TextViewer from './TextViewer.vue';
-
-defineOptions({ name: 'DocViewer' });
 
 const props = withDefaults(defineProps<DocViewerProps>(), {
   url: '',
@@ -46,6 +28,8 @@ const emit = defineEmits<{
   (e: 'pageChange', currentPage: number): void;
   (e: 'typeDetected', type: DocType): void;
 }>();
+
+defineOptions({ name: 'DocViewer' });
 
 const message = useMessage();
 
@@ -202,7 +186,7 @@ async function fetchFileSize(): Promise<number> {
   try {
     const response = await fetch(props.url, { method: 'HEAD' });
     const contentLength = response.headers.get('content-length');
-    return contentLength ? parseInt(contentLength, 10) : 0;
+    return contentLength ? Number.parseInt(contentLength, 10) : 0;
   } catch {
     return 0;
   }
@@ -238,13 +222,19 @@ defineExpose({
 });
 
 // 监听属性变化
-watch(() => props.url, () => {
-  if (props.url) loadDocument();
-});
+watch(
+  () => props.url,
+  () => {
+    if (props.url) loadDocument();
+  }
+);
 
-watch(() => props.data, () => {
-  if (props.data) loadDocument();
-});
+watch(
+  () => props.data,
+  () => {
+    if (props.data) loadDocument();
+  }
+);
 
 // 组件挂载
 onMounted(() => {
@@ -255,7 +245,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div :class="['doc-viewer', { 'fullscreen': isFullscreen }]">
+  <div class="doc-viewer" :class="[{ fullscreen: isFullscreen }]">
     <!-- 工具栏 -->
     <div v-if="showToolbar" class="viewer-toolbar">
       <div class="toolbar-left">
@@ -266,7 +256,7 @@ onMounted(() => {
       <div class="toolbar-right">
         <NTooltip :delay="300">
           <template #trigger>
-            <NButton size="small" quaternary @click="printDocument" :aria-label="$t('common.ariaLabel.print')">
+            <NButton size="small" quaternary :aria-label="$t('common.ariaLabel.print')" @click="printDocument">
               <template #icon>
                 <Icon icon="material-symbols:print" aria-hidden="true" />
               </template>
@@ -277,7 +267,7 @@ onMounted(() => {
 
         <NTooltip v-if="showDownload" :delay="300">
           <template #trigger>
-            <NButton size="small" quaternary @click="downloadDocument" :aria-label="$t('common.ariaLabel.download')">
+            <NButton size="small" quaternary :aria-label="$t('common.ariaLabel.download')" @click="downloadDocument">
               <template #icon>
                 <Icon icon="material-symbols:download" aria-hidden="true" />
               </template>
@@ -288,9 +278,12 @@ onMounted(() => {
 
         <NTooltip v-if="showFullscreen" :delay="300">
           <template #trigger>
-            <NButton size="small" quaternary @click="toggleFullscreen" :aria-label="$t('common.ariaLabel.fullscreen')">
+            <NButton size="small" quaternary :aria-label="$t('common.ariaLabel.fullscreen')" @click="toggleFullscreen">
               <template #icon>
-                <Icon :icon="isFullscreen ? 'material-symbols:fullscreen-exit' : 'material-symbols:fullscreen'" aria-hidden="true" />
+                <Icon
+                  :icon="isFullscreen ? 'material-symbols:fullscreen-exit' : 'material-symbols:fullscreen'"
+                  aria-hidden="true"
+                />
               </template>
             </NButton>
           </template>
@@ -373,24 +366,18 @@ onMounted(() => {
         >
           <template #extra>
             <div v-if="!isSupported">
-              <p style="color: #999; font-size: 12px; margin-bottom: 16px;">
+              <p style="color: #999; font-size: 12px; margin-bottom: 16px">
                 支持的格式：PDF, Word(doc/docx), Excel(xls/xlsx), PPT(ppt/pptx), TXT, Markdown(md)
               </p>
-              <NButton size="small" @click="downloadDocument" v-if="url">
-                下载文件
-              </NButton>
+              <NButton v-if="url" size="small" @click="downloadDocument">下载文件</NButton>
             </div>
           </template>
         </NEmpty>
 
         <!-- 错误提示 -->
-        <NEmpty
-          v-if="errorMessage"
-          description="加载失败"
-          style="margin-top: 100px"
-        >
+        <NEmpty v-if="errorMessage" description="加载失败" style="margin-top: 100px">
           <template #extra>
-            <p style="color: #999; font-size: 12px; margin-bottom: 8px;">{{ errorMessage }}</p>
+            <p style="color: #999; font-size: 12px; margin-bottom: 8px">{{ errorMessage }}</p>
             <NButton size="small" @click="loadDocument">重新加载</NButton>
           </template>
         </NEmpty>
@@ -407,7 +394,7 @@ onMounted(() => {
       @after-leave="closeFullscreen"
     >
       <template #header-extra>
-        <NButton size="small" quaternary @click="closeFullscreen" :aria-label="$t('common.ariaLabel.close')">
+        <NButton size="small" quaternary :aria-label="$t('common.ariaLabel.close')" @click="closeFullscreen">
           <template #icon>
             <Icon icon="material-symbols:close" aria-hidden="true" />
           </template>

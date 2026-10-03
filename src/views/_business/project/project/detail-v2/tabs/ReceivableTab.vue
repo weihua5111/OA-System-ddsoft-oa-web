@@ -3,18 +3,17 @@
  * 收款管理标签页
  * 功能：项目收款管理页面，包含收款统计、收款计划、收款记录
  */
-import { ref, computed, h } from 'vue';
-import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NTabs, NTabPane, useMessage } from 'naive-ui';
-
+import { computed, h, ref } from 'vue';
+import { NButton, NCard, NDataTable, NIcon, NSpace, NTabPane, NTabs, NTag, useMessage } from 'naive-ui';
 import {
-  CashOutline,
-  TrendingDownOutline,
-  TrendingUpOutline,
-  PieChartOutline,
-  DownloadOutline,
   AddOutline,
+  CashOutline,
+  DownloadOutline,
+  PieChartOutline,
+  ReceiptOutline,
   RefreshOutline,
-  ReceiptOutline
+  TrendingDownOutline,
+  TrendingUpOutline
 } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 
@@ -37,7 +36,7 @@ const subTabOptions = [
  */
 function formatAmount(amount: number): string {
   if (amount >= 10000) {
-    return (amount / 10000).toFixed(2) + '万';
+    return `${(amount / 10000).toFixed(2)}万`;
   }
   return amount.toLocaleString(getLocale());
 }
@@ -89,7 +88,7 @@ const statCards = computed(() => [
   {
     key: 'rate',
     label: '收款率',
-    value: receivableStats.value.receiveRate + '%',
+    value: `${receivableStats.value.receiveRate}%`,
     fullValue: receivableStats.value.receiveRate,
     color: '#722ed1',
     icon: PieChartOutline
@@ -149,9 +148,9 @@ const planColumns = [
     align: 'center' as const,
     render: (row: any) => {
       const typeMap: Record<string, 'success' | 'warning' | 'default'> = {
-        '已收款': 'success',
-        '待收款': 'warning',
-        '未到期': 'default'
+        已收款: 'success',
+        待收款: 'warning',
+        未到期: 'default'
       };
       return h(NTag, { type: typeMap[row.status] || 'default', size: 'small', round: true }, () => row.status);
     }
@@ -214,7 +213,8 @@ const recordColumns = [
     key: 'amount',
     width: 120,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'color: #52c41a; font-weight: 500;' }, `¥${row.amount.toLocaleString(getLocale())}`)
+    render: (row: any) =>
+      h('span', { style: 'color: #52c41a; font-weight: 500;' }, `¥${row.amount.toLocaleString(getLocale())}`)
   },
   {
     title: '收款日期',
@@ -259,7 +259,7 @@ const subTableColumns: Record<string, any[]> = {
     <!-- 顶部标题栏 -->
     <div class="page-header">
       <div class="page-title">
-        <NIcon :component="ReceiptOutline" size="20" style="color: #1890ff;" aria-hidden="true" />
+        <NIcon :component="ReceiptOutline" size="20" style="color: #1890ff" aria-hidden="true" />
         <span>收款管理</span>
       </div>
       <NSpace size="small">
@@ -286,11 +286,7 @@ const subTableColumns: Record<string, any[]> = {
 
     <!-- 统计卡片 -->
     <div class="stat-cards">
-      <div
-        v-for="card in statCards"
-        :key="card.key"
-        class="stat-card"
-      >
+      <div v-for="card in statCards" :key="card.key" class="stat-card">
         <div class="stat-card-icon" :style="{ background: card.color + '15', color: card.color }">
           <NIcon :component="card.icon" size="22" aria-hidden="true" />
         </div>
@@ -306,12 +302,7 @@ const subTableColumns: Record<string, any[]> = {
     <!-- 子Tab区域 -->
     <NCard class="sub-tab-card" content-style="padding: 0;">
       <NTabs v-model:value="activeSubTab" type="line" size="small" class="sub-tabs">
-        <NTabPane
-          v-for="tab in subTabOptions"
-          :key="tab.key"
-          :name="tab.key"
-          :tab="tab.label"
-        >
+        <NTabPane v-for="tab in subTabOptions" :key="tab.key" :name="tab.key" :tab="tab.label">
           <div class="sub-tab-content">
             <NDataTable
               :columns="subTableColumns[tab.key]"
@@ -374,7 +365,13 @@ const subTableColumns: Record<string, any[]> = {
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
   border: 1px solid #e8ecf0;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .stat-card:hover {

@@ -3,7 +3,7 @@
  * 创建问卷页面
  * @author chenweihua
  */
-import { ref, reactive } from 'vue';
+import { reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { fetchQuestionnaireCreate } from '@/service/api/community';
 import type { CommunityQuestionnaireQuestionDTO, QuestionnaireQuestionType } from '@/service/api/community/types';
@@ -43,10 +43,7 @@ function addQuestion() {
   formData.questions.push({
     questionContent: '',
     questionType: 'radio',
-    options: [
-      { optionContent: '' },
-      { optionContent: '' }
-    ],
+    options: [{ optionContent: '' }, { optionContent: '' }],
     required: true,
     sort: formData.questions.length + 1
   });
@@ -130,133 +127,88 @@ function handleCancel() {
 
 <template>
   <div class="questionnaire-create">
-    <n-card title="创建问卷">
-      <n-form
-        ref="formRef"
-        :model="formData"
-        label-placement="top"
-      >
-        <n-form-item label="问卷标题" required>
-          <n-input
-            v-model:value="formData.title"
-            placeholder="请输入问卷标题"
-            maxlength="100"
-            show-count
-          />
-        </n-form-item>
+    <NCard title="创建问卷">
+      <NForm ref="formRef" :model="formData" label-placement="top">
+        <NFormItem label="问卷标题" required>
+          <NInput v-model:value="formData.title" placeholder="请输入问卷标题" maxlength="100" show-count />
+        </NFormItem>
 
-        <n-form-item label="问卷说明">
-          <n-input
-            v-model:value="formData.description"
-            type="textarea"
-            placeholder="请输入问卷说明（可选）"
-            :rows="3"
-          />
-        </n-form-item>
+        <NFormItem label="问卷说明">
+          <NInput v-model:value="formData.description" type="textarea" placeholder="请输入问卷说明（可选）" :rows="3" />
+        </NFormItem>
 
-        <n-grid :cols="2" :x-gap="16">
-          <n-gi>
-            <n-form-item label="开始时间">
-              <n-date-picker
-                v-model:value="formData.startTime"
-                type="datetime"
-                clearable
-                style="width: 100%"
-              />
-            </n-form-item>
-          </n-gi>
-          <n-gi>
-            <n-form-item label="结束时间">
-              <n-date-picker
-                v-model:value="formData.endTime"
-                type="datetime"
-                clearable
-                style="width: 100%"
-              />
-            </n-form-item>
-          </n-gi>
-        </n-grid>
+        <NGrid :cols="2" :x-gap="16">
+          <NGi>
+            <NFormItem label="开始时间">
+              <NDatePicker v-model:value="formData.startTime" type="datetime" clearable style="width: 100%" />
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="结束时间">
+              <NDatePicker v-model:value="formData.endTime" type="datetime" clearable style="width: 100%" />
+            </NFormItem>
+          </NGi>
+        </NGrid>
 
-        <n-form-item label="是否匿名">
-          <n-switch v-model:value="formData.anonymous" />
-        </n-form-item>
+        <NFormItem label="是否匿名">
+          <NSwitch v-model:value="formData.anonymous" />
+        </NFormItem>
 
-        <n-divider title-text="问卷题目" />
+        <NDivider title-text="问卷题目" />
 
         <div class="questions">
-          <div
-            v-for="(question, qIndex) in formData.questions"
-            :key="qIndex"
-            class="question-item"
-          >
+          <div v-for="(question, qIndex) in formData.questions" :key="qIndex" class="question-item">
             <div class="question-header">
               <span class="question-label">题目 {{ qIndex + 1 }}</span>
-              <n-space>
-                <n-select
-                  v-model:value="question.questionType"
-                  :options="questionTypeOptions"
-                  style="width: 120px"
-                />
-                <n-checkbox v-model:checked="question.required">必填</n-checkbox>
-                <n-button
+              <NSpace>
+                <NSelect v-model:value="question.questionType" :options="questionTypeOptions" style="width: 120px" />
+                <NCheckbox v-model:checked="question.required">必填</NCheckbox>
+                <NButton
                   quaternary
                   circle
                   type="error"
-                  @click="removeQuestion(qIndex)"
                   :disabled="formData.questions.length <= 1"
+                  @click="removeQuestion(qIndex)"
                 >
                   <icon-park-outline-delete />
-                </n-button>
-              </n-space>
+                </NButton>
+              </NSpace>
             </div>
 
-            <n-input
-              v-model:value="question.questionContent"
-              placeholder="请输入题目内容"
-              style="margin-bottom: 12px"
-            />
+            <NInput v-model:value="question.questionContent" placeholder="请输入题目内容" style="margin-bottom: 12px" />
 
             <!-- 选择题选项 -->
             <div v-if="isChoiceType(question.questionType)" class="options">
-              <div
-                v-for="(option, oIndex) in question.options"
-                :key="oIndex"
-                class="option-item"
-              >
-                <n-input
-                  v-model:value="option.optionContent"
-                  :placeholder="`选项${oIndex + 1}`"
-                />
-                <n-button
+              <div v-for="(option, oIndex) in question.options" :key="oIndex" class="option-item">
+                <NInput v-model:value="option.optionContent" :placeholder="`选项${oIndex + 1}`" />
+                <NButton
                   quaternary
                   circle
-                  @click="removeOption(qIndex, oIndex)"
                   :disabled="question.options.length <= 2"
+                  @click="removeOption(qIndex, oIndex)"
                 >
                   <icon-park-outline-close />
-                </n-button>
+                </NButton>
               </div>
-              <n-button dashed @click="addOption(qIndex)">
+              <NButton dashed @click="addOption(qIndex)">
                 <icon-park-outline-add />
                 添加选项
-              </n-button>
+              </NButton>
             </div>
           </div>
 
-          <n-button dashed block @click="addQuestion">
+          <NButton dashed block @click="addQuestion">
             <icon-park-outline-add />
             添加题目
-          </n-button>
+          </NButton>
         </div>
 
-        <n-space style="margin-top: 24px">
-          <n-button type="primary" :loading="submitting" @click="handleSubmit">
-            创建问卷
-          </n-button>
-          <n-button @click="handleCancel">取消</n-button>
-        </n-space>
-      </n-form>
-    </n-card>
+        <NSpace style="margin-top: 24px">
+          <NButton type="primary" :loading="submitting" @click="handleSubmit">创建问卷</NButton>
+          <NButton @click="handleCancel">取消</NButton>
+        </NSpace>
+      </NForm>
+    </NCard>
   </div>
 </template>
 

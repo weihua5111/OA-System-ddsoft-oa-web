@@ -12,37 +12,56 @@
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + ECharts
  */
 import { defineOptions } from 'vue';
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
-import { NCard, NGrid, NGi, NButton, NSpace, NSpin, NSelect, NDatePicker, NModal, NTabs, NTabPane, NTag, NProgress, NEmpty, useMessage, useDialog, NAlert, NTooltip, NDropdown, NBadge } from 'naive-ui';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import {
+  NAlert,
+  NBadge,
+  NButton,
+  NCard,
+  NDatePicker,
+  NDropdown,
+  NEmpty,
+  NGi,
+  NGrid,
+  NModal,
+  NProgress,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTooltip,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import type { SelectOption } from 'naive-ui';
-
-
 import {
-  RefreshOutline,
   AddOutline,
-  ChevronDownOutline,
-  SettingsOutline,
-  DownloadOutline,
   AlertCircleOutline,
+  ChevronDownOutline,
+  DownloadOutline,
+  RefreshOutline,
+  SettingsOutline,
   SpeedometerOutline
-} from '@vicons/ionicons5';;;
-import { getLocale } from '@/utils/format';
-import { $t } from '@/locales';
+} from '@vicons/ionicons5';
 import {
-  fetchSystemList,
-  fetchSelectedSystems,
-  fetchAddSystem,
-  fetchRemoveSystem,
-  fetchBatchSystemMetrics,
-  fetchAlertThresholds,
-  fetchExportReport,
-  fetchCompareConfig,
+  type AlertThreshold,
+  type ProjectType,
   type SystemInfo,
   type SystemMetrics,
-  type AlertThreshold,
   type TimeRange,
-  type ProjectType
+  fetchAddSystem,
+  fetchAlertThresholds,
+  fetchBatchSystemMetrics,
+  fetchCompareConfig,
+  fetchExportReport,
+  fetchRemoveSystem,
+  fetchSelectedSystems,
+  fetchSystemList
 } from '@/service/api/system-compare';
+import { getLocale } from '@/utils/format';
+import { $t } from '@/locales';
 import CompareChart from './components/CompareChart.vue';
 import SystemCard from './components/SystemCard.vue';
 import MetricTable from './components/MetricTable.vue';
@@ -122,9 +141,7 @@ const canAddMore = computed(() => selectedSystems.value.length < MAX_COMPARE_SYS
 
 /** 选中的系统性能数据列表 */
 const metricsList = computed(() => {
-  return selectedSystems.value
-    .map(s => systemMetrics.value.get(s.id))
-    .filter(Boolean) as SystemMetrics[];
+  return selectedSystems.value.map(s => systemMetrics.value.get(s.id)).filter(Boolean) as SystemMetrics[];
 });
 
 /** 告警状态统计 */
@@ -415,9 +432,10 @@ function getMockThresholds(): AlertThreshold[] {
 }
 
 function generateMockMetrics(system: SystemInfo): SystemMetrics {
-  const baseValues = system.type === 'flowsvc'
-    ? { cpu: 35, memory: 55, disk: 45, response: 80 }
-    : { cpu: 45, memory: 65, disk: 50, response: 120 };
+  const baseValues =
+    system.type === 'flowsvc'
+      ? { cpu: 35, memory: 55, disk: 45, response: 80 }
+      : { cpu: 45, memory: 65, disk: 50, response: 120 };
 
   return {
     systemId: system.id,
@@ -439,12 +457,7 @@ function generateMockMetrics(system: SystemInfo): SystemMetrics {
 
 // ==================== 生命周期 ====================
 onMounted(async () => {
-  await Promise.all([
-    loadAvailableSystems(),
-    loadSelectedSystems(),
-    loadConfig(),
-    loadAlertThresholds()
-  ]);
+  await Promise.all([loadAvailableSystems(), loadSelectedSystems(), loadConfig(), loadAlertThresholds()]);
 
   await loadMetrics();
 
@@ -458,7 +471,7 @@ onUnmounted(() => {
 });
 
 // 监听自动刷新
-watch(autoRefresh, (value) => {
+watch(autoRefresh, value => {
   if (value) {
     startAutoRefresh();
   } else {
@@ -467,9 +480,13 @@ watch(autoRefresh, (value) => {
 });
 
 // 监听系统变化
-watch(selectedSystems, () => {
-  loadMetrics();
-}, { deep: true });
+watch(
+  selectedSystems,
+  () => {
+    loadMetrics();
+  },
+  { deep: true }
+);
 
 // ==================== 自动刷新 ====================
 
@@ -504,9 +521,7 @@ function stopAutoRefresh() {
               <NTooltip>
                 <template #trigger>
                   <NBadge :value="selectedSystems.length" :max="99">
-                    <NTag type="info" size="small">
-                      {{ selectedSystems.length }}/{{ MAX_COMPARE_SYSTEMS }}
-                    </NTag>
+                    <NTag type="info" size="small">{{ selectedSystems.length }}/{{ MAX_COMPARE_SYSTEMS }}</NTag>
                   </NBadge>
                 </template>
                 已选择对比系统数量
@@ -658,11 +673,7 @@ function stopAutoRefresh() {
 
                 <!-- 图表类型切换 -->
                 <div class="chart-type-switch">
-                  <NButton
-                    :type="chartType === 'bar' ? 'primary' : 'default'"
-                    size="small"
-                    @click="chartType = 'bar'"
-                  >
+                  <NButton :type="chartType === 'bar' ? 'primary' : 'default'" size="small" @click="chartType = 'bar'">
                     柱状图
                   </NButton>
                   <NButton
@@ -677,10 +688,7 @@ function stopAutoRefresh() {
             </NTabPane>
 
             <NTabPane name="table" tab="数据表格">
-              <MetricTable
-                :systems="metricsList"
-                :thresholds="alertThresholds"
-              />
+              <MetricTable :systems="metricsList" :thresholds="alertThresholds" />
             </NTabPane>
           </NTabs>
         </template>
@@ -708,33 +716,19 @@ function stopAutoRefresh() {
       @positive-click="handleSaveThresholds"
     >
       <div class="threshold-list">
-        <div
-          v-for="(threshold, index) in thresholdEditData"
-          :key="threshold.metricName"
-          class="threshold-item"
-        >
+        <div v-for="(threshold, index) in thresholdEditData" :key="threshold.metricName" class="threshold-item">
           <NGrid :cols="4" :x-gap="16">
             <NGi>
               <div class="threshold-label">{{ threshold.label }}</div>
             </NGi>
             <NGi>
-              <NInputNumber
-                v-model:value="thresholdEditData[index].warning"
-                :min="0"
-                :max="100"
-                size="small"
-              >
+              <NInputNumber v-model:value="thresholdEditData[index].warning" :min="0" :max="100" size="small">
                 <template #suffix>%</template>
               </NInputNumber>
               <div class="threshold-hint">警告阈值</div>
             </NGi>
             <NGi>
-              <NInputNumber
-                v-model:value="thresholdEditData[index].danger"
-                :min="0"
-                :max="100"
-                size="small"
-              >
+              <NInputNumber v-model:value="thresholdEditData[index].danger" :min="0" :max="100" size="small">
                 <template #suffix>%</template>
               </NInputNumber>
               <div class="threshold-hint">危险阈值</div>

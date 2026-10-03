@@ -40,7 +40,7 @@
     - 仅在内容 scrollTop===0 时才识别下拉，避免与列表内部滚动冲突
 -->
 <script setup lang="ts">
-import { ref, computed, onBeforeUnmount } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 
 interface IndicatorText {
   pull: string; // 静止时
@@ -239,17 +239,15 @@ defineExpose({
           class="pull-refresh__arrow"
           :class="{ 'is-spinning': refreshing }"
           :style="{ transform: `rotate(${indicatorRotate})` }"
-        >↓</span>
+        >
+          ↓
+        </span>
         <span class="pull-refresh__text">{{ currentIndicator }}</span>
       </div>
     </div>
 
     <!-- 内容区：自身可滚动 -->
-    <div
-      ref="scrollEl"
-      class="pull-refresh__scroll"
-      :style="{ transform: `translateY(${pullDistance}px)` }"
-    >
+    <div ref="scrollEl" class="pull-refresh__scroll" :style="{ transform: `translateY(${pullDistance}px)` }">
       <slot />
     </div>
   </div>

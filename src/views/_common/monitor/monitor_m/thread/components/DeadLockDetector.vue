@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 死锁检测组件 - Dead Lock Detector
  *
@@ -7,32 +7,29 @@
  * 2. 可视化展示死锁线程和锁关系
  * 3. 显示死锁详细信息
  */
-import { defineOptions, ref, computed, watch } from 'vue';
-import { NCard, NButton, NSpace, NSpin, NAlert, NTag, NEmpty, NDataTable, NDivider, useMessage } from 'naive-ui';
+import { computed, defineOptions, ref, watch } from 'vue';
+import { h, onMounted, onUnmounted } from 'vue';
+import { NAlert, NButton, NCard, NDataTable, NDivider, NEmpty, NSpace, NSpin, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-import {
-  RefreshOutline,
-  AlertCircleOutline
-} from '@vicons/ionicons5';;;
-import type { ProjectType } from '@/service/api/monitor';
-import {
-  fetchDeadLockDetection,
-  threadStateMap,
-  type DeadLockResult,
-  type DeadLockThread,
-  type ThreadState
-} from '@/service/api/monitor/thread';
+import { AlertCircleOutline, RefreshOutline } from '@vicons/ionicons5';
 import * as echarts from 'echarts';
 import type { TooltipComponentFormatterCallbackParameters } from 'echarts';
+import type { ProjectType } from '@/service/api/monitor';
+import {
+  type DeadLockResult,
+  type DeadLockThread,
+  type ThreadState,
+  fetchDeadLockDetection,
+  threadStateMap
+} from '@/service/api/monitor/thread';
 
-defineOptions({ name: 'DeadLockDetector' });
-
+// 生命周期
 const props = defineProps<{
   project: ProjectType;
   loading: boolean;
 }>();
+
+defineOptions({ name: 'DeadLockDetector' });
 
 const message = useMessage();
 
@@ -239,7 +236,7 @@ function updateChart() {
         edgeSymbol: ['circle', 'arrow'],
         edgeSymbolSize: [4, 10],
         data: nodes,
-        links: links,
+        links,
         lineStyle: {
           width: 2,
           curveness: 0.2
@@ -285,31 +282,35 @@ const columns: DataTableColumns<DeadLockThread> = [
     title: '状态',
     key: 'threadState',
     width: 100,
-    render: (row) => {
+    render: row => {
       const state = threadStateMap[row.threadState];
-      return h(NTag, {
-        type: getStateTagType(row.threadState),
-        size: 'small'
-      }, () => state?.label || row.threadState);
+      return h(
+        NTag,
+        {
+          type: getStateTagType(row.threadState),
+          size: 'small'
+        },
+        () => state?.label || row.threadState
+      );
     }
   },
   {
     title: '等待锁',
     key: 'waitingOnLock',
     ellipsis: { tooltip: true },
-    render: (row) => row.waitingOnLock || '-'
+    render: row => row.waitingOnLock || '-'
   },
   {
     title: '等待位置',
     key: 'waitingOnLockLocation',
     ellipsis: { tooltip: true },
-    render: (row) => row.waitingOnLockLocation || '-'
+    render: row => row.waitingOnLockLocation || '-'
   },
   {
     title: '持有锁数',
     key: 'lockedSynchronizers',
     width: 100,
-    render: (row) => row.lockedSynchronizers?.length || 0
+    render: row => row.lockedSynchronizers?.length || 0
   }
 ];
 
@@ -323,9 +324,6 @@ watch(
 
 // 初始化检测
 detectDeadLock();
-
-// 生命周期
-import { onMounted, onUnmounted, h } from 'vue';
 
 onMounted(() => {
   initChart();
@@ -350,12 +348,7 @@ onUnmounted(() => {
           死锁线程数: {{ deadLockResult.deadLockThreads.length }}
         </NTag>
       </NSpace>
-      <NButton
-        size="small"
-        type="primary"
-        :loading="detectLoading"
-        @click="detectDeadLock"
-      >
+      <NButton size="small" type="primary" :loading="detectLoading" @click="detectDeadLock">
         <template #icon>
           <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
         </template>
@@ -364,12 +357,7 @@ onUnmounted(() => {
     </div>
 
     <!-- 死锁警告 -->
-    <NAlert
-      v-if="hasDeadLock"
-      type="error"
-      class="mb-4"
-      show-icon
-    >
+    <NAlert v-if="hasDeadLock" type="error" class="mb-4" show-icon>
       <template #header>
         <div class="flex items-center gap-2">
           <NIcon aria-hidden="true"><AlertCircleOutline /></NIcon>
@@ -377,9 +365,7 @@ onUnmounted(() => {
         </div>
       </template>
       <p>系统中存在 {{ deadLockResult.deadLockThreads.length }} 个线程构成了死锁，请及时处理。</p>
-      <p class="text-sm mt-2">
-        死锁原因：多个线程相互等待对方持有的锁，形成循环等待。
-      </p>
+      <p class="mt-2 text-sm">死锁原因：多个线程相互等待对方持有的锁，形成循环等待。</p>
     </NAlert>
 
     <NAlert v-else type="success" class="mb-4" show-icon>
@@ -424,21 +410,25 @@ onUnmounted(() => {
             </NTag>
             持有锁
             <NTag type="primary" size="small" class="mx-1">
-            {{ getClassShortName(deadLockResult.deadLockThreads[0]?.lockedSynchronizers[0]?.lockedClassName) || '未知' }}
+              {{
+                getClassShortName(deadLockResult.deadLockThreads[0]?.lockedSynchronizers[0]?.lockedClassName) || '未知'
+              }}
             </NTag>
             等待锁
             <NTag type="warning" size="small" class="mx-1">
               {{ getClassShortName(deadLockResult.deadLockThreads[0]?.waitingOnLock) || '未知' }}
             </NTag>
           </p>
-          <p class="text-sm mt-2">
+          <p class="mt-2 text-sm">
             线程
             <NTag type="error" size="small" class="mx-1">
               {{ deadLockResult.deadLockThreads[1]?.threadName }}
             </NTag>
             持有锁
             <NTag type="primary" size="small" class="mx-1">
-              {{ getClassShortName(deadLockResult.deadLockThreads[1]?.lockedSynchronizers[0]?.lockedClassName) || '未知' }}
+              {{
+                getClassShortName(deadLockResult.deadLockThreads[1]?.lockedSynchronizers[0]?.lockedClassName) || '未知'
+              }}
             </NTag>
             等待锁
             <NTag type="warning" size="small" class="mx-1">

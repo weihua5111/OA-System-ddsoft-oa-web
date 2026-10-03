@@ -12,16 +12,16 @@ import FcUmoEditor from '../../component/FcUmoEditor.vue';
 // import FcTiptap from '../../component/FcTiptap.vue';
 import '../style/icon.css';
 
-const install = (formCreate) => {
-    formCreate.component('FcEditor', FcEditor);
-    formCreate.component('FcTitle', FcTitle);
-    formCreate.component('SignaturePad', SignaturePad);
-    formCreate.component('TableForm', TableForm);
-    formCreate.component('FcTable', Table);
-    // 20260629-陈伟华-新增：Umo Editor 运行时组件。
-    // tyeditor/ckeditor/tiptap 对应依赖未装，暂不注册。
-    formCreate.component('FcUmoEditor', FcUmoEditor);
-}
+const install = formCreate => {
+  formCreate.component('FcEditor', FcEditor);
+  formCreate.component('FcTitle', FcTitle);
+  formCreate.component('SignaturePad', SignaturePad);
+  formCreate.component('TableForm', TableForm);
+  formCreate.component('FcTable', Table);
+  // 20260629-陈伟华-新增：Umo Editor 运行时组件。
+  // tyeditor/ckeditor/tiptap 对应依赖未装，暂不注册。
+  formCreate.component('FcUmoEditor', FcUmoEditor);
+};
 
 install(formCreate);
 

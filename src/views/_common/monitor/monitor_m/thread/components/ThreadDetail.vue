@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 线程详情组件 - Thread Detail
  *
@@ -7,23 +7,28 @@
  * 3. 显示锁信息
  * */
 import { defineOptions, ref, watch } from 'vue';
-import { NCard, NDescriptions, NDescriptionsItem, NTag, NButton, NSpace, NSpin, NAlert, NEmpty, useMessage } from 'naive-ui';
-
 import {
-  RefreshOutline,
-  CopyOutline
-} from '@vicons/ionicons5';;;
+  NAlert,
+  NButton,
+  NCard,
+  NDescriptions,
+  NDescriptionsItem,
+  NEmpty,
+  NSpace,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import { CopyOutline, RefreshOutline } from '@vicons/ionicons5';
 import type { ProjectType } from '@/service/api/monitor';
 import {
-  fetchThreadDetail,
-  fetchThreadStack,
-  threadStateMap,
   type ThreadInfo,
   type ThreadStackInfo,
-  type ThreadState
+  type ThreadState,
+  fetchThreadDetail,
+  fetchThreadStack,
+  threadStateMap
 } from '@/service/api/monitor/thread';
-
-defineOptions({ name: 'ThreadDetail' });
 
 const props = defineProps<{
   project: ProjectType;
@@ -35,6 +40,8 @@ const emit = defineEmits<{
   close: [];
 }>();
 
+defineOptions({ name: 'ThreadDetail' });
+
 const message = useMessage();
 
 const detailLoading = ref(false);
@@ -43,7 +50,7 @@ const threadDetail = ref<ThreadInfo | null>(null);
 const threadStack = ref<ThreadStackInfo | null>(null);
 const errorMsg = ref('');
 
-/** 获取线程详情和堆栈*/
+/** 获取线程详情和堆栈 */
 async function loadThreadDetail() {
   if (!props.threadId) return;
 
@@ -103,16 +110,41 @@ function useMockStack() {
     stackFrames: [
       { className: 'java.lang.Object', methodName: 'wait', lineNumber: -2, nativeMethod: true },
       { className: 'java.lang.Object', methodName: 'wait', fileName: 'Object.java', lineNumber: 502 },
-      { className: 'com.example.service.UserService', methodName: 'process', fileName: 'UserService.java', lineNumber: 123 },
-      { className: 'com.example.service.UserService', methodName: 'handleRequest', fileName: 'UserService.java', lineNumber: 89 },
-      { className: 'com.example.controller.UserController', methodName: 'handle', fileName: 'UserController.java', lineNumber: 45 },
-      { className: 'org.springframework.web.servlet.DispatcherServlet', methodName: 'doDispatch', fileName: 'DispatcherServlet.java', lineNumber: 1018 },
-      { className: 'org.springframework.web.servlet.DispatcherServlet', methodName: 'doService', fileName: 'DispatcherServlet.java', lineNumber: 943 }
+      {
+        className: 'com.example.service.UserService',
+        methodName: 'process',
+        fileName: 'UserService.java',
+        lineNumber: 123
+      },
+      {
+        className: 'com.example.service.UserService',
+        methodName: 'handleRequest',
+        fileName: 'UserService.java',
+        lineNumber: 89
+      },
+      {
+        className: 'com.example.controller.UserController',
+        methodName: 'handle',
+        fileName: 'UserController.java',
+        lineNumber: 45
+      },
+      {
+        className: 'org.springframework.web.servlet.DispatcherServlet',
+        methodName: 'doDispatch',
+        fileName: 'DispatcherServlet.java',
+        lineNumber: 1018
+      },
+      {
+        className: 'org.springframework.web.servlet.DispatcherServlet',
+        methodName: 'doService',
+        fileName: 'DispatcherServlet.java',
+        lineNumber: 943
+      }
     ]
   };
 }
 
-/** 获取状态标签类型*/
+/** 获取状态标签类型 */
 function getStateTagType(state: string): 'success' | 'warning' | 'error' | 'info' | 'default' {
   const typeMap: Record<string, 'success' | 'warning' | 'error' | 'info' | 'default'> = {
     RUNNABLE: 'success',
@@ -129,7 +161,10 @@ function copyStack() {
   if (!threadStack.value) return;
 
   const stackText = threadStack.value.stackFrames
-    .map((frame, index) => `  at ${frame.className}.${frame.methodName}(${frame.fileName || 'Unknown'}:${frame.lineNumber || '?'})`)
+    .map(
+      (frame, index) =>
+        `  at ${frame.className}.${frame.methodName}(${frame.fileName || 'Unknown'}:${frame.lineNumber || '?'})`
+    )
     .join('\n');
 
   const text = `Thread: ${threadStack.value.threadName} (ID: ${threadStack.value.threadId})
@@ -137,11 +172,14 @@ State: ${threadStack.value.threadState}
 Stack:
 ${stackText}`;
 
-  navigator.clipboard.writeText(text).then(() => {
-    message.success('已复制到剪贴板');
-  }).catch(() => {
-    message.error('复制失败');
-  });
+  navigator.clipboard
+    .writeText(text)
+    .then(() => {
+      message.success('已复制到剪贴板');
+    })
+    .catch(() => {
+      message.error('复制失败');
+    });
 }
 
 /** 刷新 */
@@ -149,11 +187,14 @@ function handleRefresh() {
   loadThreadDetail();
 }
 
-watch(() => props.threadId, () => {
-  if (props.threadId) {
-    loadThreadDetail();
+watch(
+  () => props.threadId,
+  () => {
+    if (props.threadId) {
+      loadThreadDetail();
+    }
   }
-});
+);
 
 if (props.threadId) {
   loadThreadDetail();
@@ -161,7 +202,7 @@ if (props.threadId) {
 
 const formatCpuTime = (cpuTimeNanos?: number) => {
   if (!cpuTimeNanos) return '-';
-  return (cpuTimeNanos / 1000000).toFixed(2) + ' ms';
+  return `${(cpuTimeNanos / 1000000).toFixed(2)} ms`;
 };
 </script>
 
@@ -231,9 +272,7 @@ const formatCpuTime = (cpuTimeNanos?: number) => {
 
         <div v-if="threadStack" class="stack-container">
           <div class="stack-header">
-            <NTag type="info" size="small">
-              线程: {{ threadStack.threadName }}
-            </NTag>
+            <NTag type="info" size="small">线程: {{ threadStack.threadName }}</NTag>
             <NTag :type="getStateTagType(threadStack.threadState)" size="small">
               {{ threadStateMap[threadStack.threadState as ThreadState]?.label || threadStack.threadState }}
             </NTag>
@@ -247,7 +286,9 @@ const formatCpuTime = (cpuTimeNanos?: number) => {
             >
               <span class="frame-index">{{ index + 1 }}</span>
               <span class="frame-content">
-                at <span class="frame-class">{{ frame.className }}</span>.
+                at
+                <span class="frame-class">{{ frame.className }}</span>
+                .
                 <span class="frame-method">{{ frame.methodName }}</span>
                 <span class="frame-location">({{ frame.fileName || 'Unknown' }}:{{ frame.lineNumber || '?' }})</span>
               </span>

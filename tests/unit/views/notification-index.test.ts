@@ -4,8 +4,8 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ref, computed, reactive } from 'vue';
+import { computed, reactive, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/notification', () => ({
   fetchBatchDeleteNotice: vi.fn(),
@@ -19,7 +19,7 @@ vi.mock('@/service/api/notification', () => ({
   fetchFindUnreadCountList: vi.fn(),
   fetchInitUserNoticeOption: vi.fn(),
   fetchReadAllNotice: vi.fn(),
-  fetchReadNotice: vi.fn(),
+  fetchReadNotice: vi.fn()
 }));
 
 describe('Notification Center - 页面加载测试', () => {
@@ -51,7 +51,7 @@ describe('Notification Center - Tab配置测试', () => {
       { key: 'read', label: '已读', code: '10001' },
       { key: 'carbonCopy', label: '抄送', code: '204' },
       { key: 'flowTodo', label: '流程待办', code: '01-201' },
-      { key: 'system', label: '系统', code: '9999' },
+      { key: 'system', label: '系统', code: '9999' }
     ];
 
     expect(messageTabs).toHaveLength(6);
@@ -70,8 +70,8 @@ describe('Notification Center - 选择状态测试', () => {
     const checkedMessages = ref([{ id: '1' }]);
     const messageList = ref([{ id: '1' }, { id: '2' }, { id: '3' }]);
 
-    const isIndeterminate = computed(() =>
-      checkedMessages.value.length > 0 && checkedMessages.value.length < messageList.value.length
+    const isIndeterminate = computed(
+      () => checkedMessages.value.length > 0 && checkedMessages.value.length < messageList.value.length
     );
 
     expect(isIndeterminate.value).toBe(true);
@@ -81,8 +81,8 @@ describe('Notification Center - 选择状态测试', () => {
     const checkedMessages = ref([{ id: '1' }, { id: '2' }]);
     const messageList = ref([{ id: '1' }, { id: '2' }]);
 
-    const isAllSelected = computed(() =>
-      checkedMessages.value.length === messageList.value.length && messageList.value.length > 0
+    const isAllSelected = computed(
+      () => checkedMessages.value.length === messageList.value.length && messageList.value.length > 0
     );
 
     expect(isAllSelected.value).toBe(true);
@@ -92,8 +92,8 @@ describe('Notification Center - 选择状态测试', () => {
     const checkedMessages = ref<any[]>([]);
     const messageList = ref<any[]>([]);
 
-    const isAllSelected = computed(() =>
-      checkedMessages.value.length === messageList.value.length && messageList.value.length > 0
+    const isAllSelected = computed(
+      () => checkedMessages.value.length === messageList.value.length && messageList.value.length > 0
     );
 
     expect(isAllSelected.value).toBe(false);
@@ -127,7 +127,7 @@ describe('Notification Center - 消息操作测试', () => {
 
   it('应正确全选/取消全选', () => {
     const messageList = ref([{ id: '1' }, { id: '2' }, { id: '3' }]);
-    let checkedMessages = ref<any[]>([]);
+    const checkedMessages = ref<any[]>([]);
 
     // 全选
     checkedMessages.value = [...messageList.value];
@@ -213,9 +213,7 @@ describe('Notification Center - 搜索功能测试', () => {
       { id: '3', content: '测试消息2' }
     ]);
 
-    const filtered = messageList.value.filter(m =>
-      !searchKeyword.value || m.content.includes(searchKeyword.value)
-    );
+    const filtered = messageList.value.filter(m => !searchKeyword.value || m.content.includes(searchKeyword.value));
 
     expect(filtered).toHaveLength(2);
   });
@@ -261,9 +259,7 @@ describe('Notification Center - 消息已读测试', () => {
       { id: '3', readFlag: '1' }
     ]);
 
-    const unreadIds = messages.value
-      .filter(m => m.readFlag === '0')
-      .map(m => m.id);
+    const unreadIds = messages.value.filter(m => m.readFlag === '0').map(m => m.id);
 
     expect(unreadIds).toEqual(['1', '2']);
   });

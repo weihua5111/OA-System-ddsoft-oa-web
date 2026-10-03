@@ -2,20 +2,20 @@
  * 任务详情页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse } from './mocks';
 
 vi.mock('@/service/api/oa', () => ({
   fetchTaskDetail: vi.fn(),
   fetchTaskUpdate: vi.fn(),
   fetchTaskDelete: vi.fn(),
-  fetchTaskComment: vi.fn(),
+  fetchTaskComment: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/oa/task/:id', name: 'task-detail', component: { template: '<div>TaskDetail</div>' } },
+  { path: '/oa/task/:id', name: 'task-detail', component: { template: '<div>TaskDetail</div>' } }
 ];
 
 const mockTaskDetail = {
@@ -29,8 +29,8 @@ const mockTaskDetail = {
     deadline: '2024-12-31',
     assignee: '张三',
     creator: '李四',
-    createTime: '2024-01-01',
-  },
+    createTime: '2024-01-01'
+  }
 };
 
 describe('任务详情 - 页面加载', () => {
@@ -160,7 +160,7 @@ describe('任务详情 - 数据显示', () => {
         pending: '待处理',
         processing: '进行中',
         completed: '已完成',
-        cancelled: '已取消',
+        cancelled: '已取消'
       };
       return map[status] || '未知';
     };
@@ -174,7 +174,7 @@ describe('任务详情 - 数据显示', () => {
         low: '低',
         medium: '中',
         high: '高',
-        urgent: '紧急',
+        urgent: '紧急'
       };
       return map[priority] || '未知';
     };

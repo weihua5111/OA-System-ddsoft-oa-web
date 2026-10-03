@@ -5,16 +5,9 @@
  * 重构要点：复用 useMessageList + MessageListPanel，与 FlowTodoTab 保持一致。
  */
 import { onMounted, watch } from 'vue';
+import type { SysMessage } from '@/service/api/notification';
 import { useMessageList } from '@/composables/use-message-list';
 import MessageListPanel from './MessageListPanel.vue';
-import type { SysMessage } from '@/service/api/notification';
-
-defineOptions({ name: 'CarbonCopyTab' });
-
-interface Props {
-  showRead?: boolean;
-  pageSize?: number;
-}
 
 const props = withDefaults(defineProps<Props>(), {
   showRead: true,
@@ -25,6 +18,13 @@ const emit = defineEmits<{
   (e: 'unreadCountChange', count: number): void;
   (e: 'viewDetails', message: SysMessage): void;
 }>();
+
+defineOptions({ name: 'CarbonCopyTab' });
+
+interface Props {
+  showRead?: boolean;
+  pageSize?: number;
+}
 
 const {
   messageList,

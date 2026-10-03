@@ -2,8 +2,9 @@
  * 流程附件/数据选择器组件测试
  * @description 测试 AttachmentManager, RelatedDataSelector, StampManager 组件
  */
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
   fetchAttachmentList: vi.fn(),
@@ -41,7 +42,18 @@ describe('AttachmentManager 附件管理组件', () => {
         emit('update:attachments', newList);
       });
       const getHeaders = vi.fn(() => ({}));
-      return { isImageFile, isPdfFile, isOfficeFile, getFileIcon, formatFileSize, handleUpload, handlePreview, handleDownload, handleDelete, getHeaders };
+      return {
+        isImageFile,
+        isPdfFile,
+        isOfficeFile,
+        getFileIcon,
+        formatFileSize,
+        handleUpload,
+        handlePreview,
+        handleDownload,
+        handleDelete,
+        getHeaders
+      };
     },
     template: '<div class="attachment-manager"><span class="count">{{ (attachments || []).length }}</span></div>'
   };
@@ -111,7 +123,14 @@ describe('AttachmentManager 附件管理组件', () => {
     });
 
     it('handleDelete 触发 update:attachments 事件', () => {
-      wrapper = mount(AttachmentManager, { props: { attachments: [{ fileId: '1', fileName: 'a.pdf' }, { fileId: '2', fileName: 'b.pdf' }] } });
+      wrapper = mount(AttachmentManager, {
+        props: {
+          attachments: [
+            { fileId: '1', fileName: 'a.pdf' },
+            { fileId: '2', fileName: 'b.pdf' }
+          ]
+        }
+      });
       wrapper.vm.handleDelete('1');
       expect(wrapper.emitted('update:attachments')).toBeTruthy();
     });

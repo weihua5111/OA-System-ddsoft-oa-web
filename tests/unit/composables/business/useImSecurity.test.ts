@@ -2,7 +2,7 @@
  * useImSecurity Hook 测试
  * 测试 IM 加密与云同步功能
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('useImSecurity Hook', () => {
   beforeEach(() => {
@@ -229,7 +229,7 @@ describe('useImSecurity Hook', () => {
         encryptionType: 'NORMAL',
         fromId: 'user1',
         toUserId: 'user2',
-        msgSourceId: 'session1',
+        msgSourceId: 'session1'
       } as any;
 
       const result = await imSecurity.decryptMessage(message);
@@ -250,7 +250,7 @@ describe('useImSecurity Hook', () => {
         encryptionType: 'E2EE',
         fromId: 'user1',
         toUserId: 'user2',
-        msgSourceId: 'session1',
+        msgSourceId: 'session1'
       } as any;
 
       const result = await imSecurity.decryptMessage(message);

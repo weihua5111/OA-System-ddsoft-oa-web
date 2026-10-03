@@ -2,19 +2,18 @@
  * 工作纪实 API 测试
  * @description 测试 adAndDocSum.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
   getDayAdAndDocSumList,
-  updateDayDocSum,
-  getWeekAdAndDocSumList,
-  updateWeekDocSum,
   getMonthAdAndDocSumList,
-  updateMonthDocSum,
   getQuarterAdAndDocSumList,
+  getWeekAdAndDocSumList,
+  updateDayDocSum,
+  updateMonthDocSum,
   updateQuarterDocSum,
+  updateWeekDocSum
 } from '@/service/api/adAndDocSum';
 
 const BASE_URL = '/api';
@@ -89,9 +88,7 @@ describe('getWeekAdAndDocSumList - 获取周工作纪实列表', () => {
     const mockData = {
       code: 200,
       msg: 'success',
-      data: [
-        { id: '1', userName: '张三', year: '2024', zhou: '01', content: '周总结1' }
-      ],
+      data: [{ id: '1', userName: '张三', year: '2024', zhou: '01', content: '周总结1' }],
       totalCount: 1
     };
     mock.onPost(`${BASE_URL}/oa/doc-sum/week/list`).reply(200, mockData);
@@ -135,9 +132,7 @@ describe('getMonthAdAndDocSumList - 获取月工作纪实列表', () => {
     const mockData = {
       code: 200,
       msg: 'success',
-      data: [
-        { id: '1', userName: '张三', year: '2024', moth: '01', content: '月总结1' }
-      ],
+      data: [{ id: '1', userName: '张三', year: '2024', moth: '01', content: '月总结1' }],
       totalCount: 1
     };
     mock.onPost(`${BASE_URL}/oa/doc-sum/month/list`).reply(200, mockData);
@@ -181,9 +176,7 @@ describe('getQuarterAdAndDocSumList - 获取季度工作纪实列表', () => {
     const mockData = {
       code: 200,
       msg: 'success',
-      data: [
-        { id: '1', userName: '张三', year: '2024', quarter: 'Q1', content: '季度总结1' }
-      ],
+      data: [{ id: '1', userName: '张三', year: '2024', quarter: 'Q1', content: '季度总结1' }],
       totalCount: 1
     };
     mock.onPost(`${BASE_URL}/oa/doc-sum/quarter/list`).reply(200, mockData);

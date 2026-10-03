@@ -1,94 +1,20 @@
-<template>
-  <div class="report-grid">
-    <n-spin :show="loading">
-      <n-grid :cols="5" :x-gap="16" :y-gap="16">
-        <n-gi v-for="item in dataList" :key="item.ureportId">
-          <n-card
-            class="report-card"
-            :class="{ selected: selectedKeys.includes(item.ureportId) }"
-            hoverable
-            @click="handleCardClick(item)"
-          >
-            <template #header>
-              <div class="card-header">
-                <n-checkbox
-                  :checked="selectedKeys.includes(item.ureportId)"
-                  @click.stop
-                  @update:checked="handleCheckboxChange(item)"
-                />
-                <n-image
-                  v-if="item.imagesUrl"
-                  :src="item.imagesUrl"
-                  width="100%"
-                  height="140"
-                  object-fit="cover"
-                  style="border-radius: 4px"
-                  preview-disabled
-                />
-                <div v-else class="default-cover">
-                  <n-icon :component="GridOutline" size="48" aria-hidden="true" />
-                </div>
-              </div>
-            </template>
-
-            <div class="card-body">
-              <div class="report-name" :title="item.ureportName">
-                {{ item.ureportName }}
-              </div>
-              <div class="report-meta">
-                <n-tag size="tiny" type="info">
-                  {{ reportTypeMap[item.ureportType] || item.ureportType }}
-                </n-tag>
-              </div>
-              <div class="report-stats">
-                <span class="stat-item">
-                  <n-icon :component="HeartOutline" aria-hidden="true" />
-                  {{ item.likeCount || 0 }}
-                </span>
-                <span class="stat-item">
-                  <n-icon :component="EyeOutline" aria-hidden="true" />
-                  {{ item.viewCount || 0 }}
-                </span>
-              </div>
-            </div>
-
-            <template #footer>
-              <n-space justify="space-between" align="center">
-                <span class="create-time">{{ item.createTime?.slice(0, 10) }}</span>
-                <n-space size="small">
-                  <n-button size="tiny" quaternary @click.stop="emit('preview', item)">
-                    预览
-                  </n-button>
-                  <n-button size="tiny" quaternary type="primary" @click.stop="emit('edit', item)">
-                    编辑
-                  </n-button>
-                </n-space>
-              </n-space>
-            </template>
-          </n-card>
-        </n-gi>
-      </n-grid>
-
-      <div v-if="dataList.length === 0" class="empty-wrapper">
-        <n-empty description="暂无报表数据" size="large" />
-      </div>
-
-      <div class="pagination-wrapper">
-        <n-pagination
-          v-model:page="pagination.page"
-          :page-count="totalPages"
-          :page-slot="5"
-          @update:page="loadData"
-        />
-      </div>
-    </n-spin>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, onMounted, computed } from 'vue';
-import { NCard, NGrid, NGi, NImage, NIcon, NTag, NSpace, NButton, NCheckbox, NEmpty, NSpin, NPagination, useMessage } from 'naive-ui';
-
+import { computed, onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NCheckbox,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NPagination,
+  NSpace,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import { getLocale } from '@/utils/format';
 
 interface ReportItem {
@@ -201,6 +127,84 @@ onMounted(() => {
 });
 </script>
 
+<template>
+  <div class="report-grid">
+    <NSpin :show="loading">
+      <NGrid :cols="5" :x-gap="16" :y-gap="16">
+        <NGi v-for="item in dataList" :key="item.ureportId">
+          <NCard
+            class="report-card"
+            :class="{ selected: selectedKeys.includes(item.ureportId) }"
+            hoverable
+            @click="handleCardClick(item)"
+          >
+            <template #header>
+              <div class="card-header">
+                <NCheckbox
+                  :checked="selectedKeys.includes(item.ureportId)"
+                  @click.stop
+                  @update:checked="handleCheckboxChange(item)"
+                />
+                <NImage
+                  v-if="item.imagesUrl"
+                  :src="item.imagesUrl"
+                  width="100%"
+                  height="140"
+                  object-fit="cover"
+                  style="border-radius: 4px"
+                  preview-disabled
+                />
+                <div v-else class="default-cover">
+                  <NIcon :component="GridOutline" size="48" aria-hidden="true" />
+                </div>
+              </div>
+            </template>
+
+            <div class="card-body">
+              <div class="report-name" :title="item.ureportName">
+                {{ item.ureportName }}
+              </div>
+              <div class="report-meta">
+                <NTag size="tiny" type="info">
+                  {{ reportTypeMap[item.ureportType] || item.ureportType }}
+                </NTag>
+              </div>
+              <div class="report-stats">
+                <span class="stat-item">
+                  <NIcon :component="HeartOutline" aria-hidden="true" />
+                  {{ item.likeCount || 0 }}
+                </span>
+                <span class="stat-item">
+                  <NIcon :component="EyeOutline" aria-hidden="true" />
+                  {{ item.viewCount || 0 }}
+                </span>
+              </div>
+            </div>
+
+            <template #footer>
+              <NSpace justify="space-between" align="center">
+                <span class="create-time">{{ item.createTime?.slice(0, 10) }}</span>
+                <NSpace size="small">
+                  <NButton size="tiny" quaternary @click.stop="emit('preview', item)">预览</NButton>
+                  <NButton size="tiny" quaternary type="primary" @click.stop="emit('edit', item)">编辑</NButton>
+                </NSpace>
+              </NSpace>
+            </template>
+          </NCard>
+        </NGi>
+      </NGrid>
+
+      <div v-if="dataList.length === 0" class="empty-wrapper">
+        <NEmpty description="暂无报表数据" size="large" />
+      </div>
+
+      <div class="pagination-wrapper">
+        <NPagination v-model:page="pagination.page" :page-count="totalPages" :page-slot="5" @update:page="loadData" />
+      </div>
+    </NSpin>
+  </div>
+</template>
+
 <style scoped>
 .report-grid {
   margin-top: 16px;
@@ -208,7 +212,13 @@ onMounted(() => {
 
 .report-card {
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .report-card.selected {

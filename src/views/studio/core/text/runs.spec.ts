@@ -48,9 +48,11 @@ describe('core/text/runs', () => {
   });
 
   it('resolveSpanVisual 继承基样式', () => {
-    expect(
-      resolveSpanVisual({ color: '#333', fontSize: 16, fontWeight: 400 }, { fontWeight: 700 })
-    ).toMatchObject({ color: '#333', fontSize: 16, fontWeight: 700 });
+    expect(resolveSpanVisual({ color: '#333', fontSize: 16, fontWeight: 400 }, { fontWeight: 700 })).toMatchObject({
+      color: '#333',
+      fontSize: 16,
+      fontWeight: 700
+    });
   });
 
   it('spanStyleInRange 取选区交集', () => {

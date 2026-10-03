@@ -2,8 +2,8 @@
  * 合同详情页面 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ContractDetail from '@/views/personnelManagement/contract/ContractDetail.vue';
 
 vi.mock('@/service/api/modules/personnel', () => ({
@@ -45,7 +45,7 @@ describe('ContractDetail - 数据加载', () => {
     };
     const { fetchContractDetail } = await import('@/service/api/modules/personnel');
     fetchContractDetail.mockResolvedValue({ data: mockData });
-    
+
     const wrapper = mount(ContractDetail, {
       props: { contractId: 1 },
       global: { stubs: { 'n-card': true, 'n-spin': true, 'n-descriptions': true, 'n-button': true } }

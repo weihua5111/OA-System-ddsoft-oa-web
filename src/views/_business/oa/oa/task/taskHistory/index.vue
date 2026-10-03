@@ -4,9 +4,9 @@
  * @author chenweihua
  * @description 完成历史独立页面路由
  */
-import CompletionHistory from '../CompletionHistory.vue';
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import CompletionHistory from '../CompletionHistory.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -24,10 +24,7 @@ function handleRefresh() {
 
 <template>
   <div class="task-history-page">
-    <CompletionHistory
-      :task-id="taskId"
-      @refresh="handleRefresh"
-    />
+    <CompletionHistory :task-id="taskId" @refresh="handleRefresh" />
   </div>
 </template>
 

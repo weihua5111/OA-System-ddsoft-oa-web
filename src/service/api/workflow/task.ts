@@ -3,13 +3,13 @@
  */
 import { request } from '@/service/request';
 import type {
-  FlowTask,
-  FlowTaskQuery,
-  FlowTaskListResp,
-  FlowTaskCount,
-  PageResp,
-  FlowOpinion,
   FlowAttachment,
+  FlowOpinion,
+  FlowTask,
+  FlowTaskCount,
+  FlowTaskListResp,
+  FlowTaskQuery,
+  PageResp
 } from './types';
 
 // ============================================================
@@ -99,7 +99,7 @@ export interface TaskActionParams {
 export function fetchTaskCount() {
   return request<FlowTaskCount>({
     url: '/workflow/task/count',
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -111,7 +111,7 @@ export function fetchTodoTaskList(params?: TaskPageQuery) {
   return request<FlowTaskListResp>({
     url: '/workflow/task/todo',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -123,7 +123,7 @@ export function fetchDoneTaskList(params?: TaskPageQuery) {
   return request<FlowTaskListResp>({
     url: '/workflow/task/done',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -141,7 +141,7 @@ export function fetchCcTaskList(params?: {
   return request<PageResp<FlowTask>>({
     url: '/workflow/task/cc',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -153,7 +153,7 @@ export function fetchMyLaunchTaskList(params?: TaskPageQuery) {
   return request<FlowTaskListResp>({
     url: '/workflow/task/my-launch',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -163,8 +163,8 @@ export function fetchMyLaunchTaskList(params?: TaskPageQuery) {
  */
 export function fetchTaskDetail(id: string) {
   return request<TaskDetail>({
-    url: '/workflow/task/' + id,
-    method: 'get',
+    url: `/workflow/task/${id}`,
+    method: 'get'
   });
 }
 
@@ -174,8 +174,8 @@ export function fetchTaskDetail(id: string) {
  */
 export function fetchTaskNodeUsers(instanceId: string, stepId: string) {
   return request<{ userId: string; userName: string }[]>({
-    url: '/workflow/task/' + instanceId + '/' + stepId + '/users',
-    method: 'get',
+    url: `/workflow/task/${instanceId}/${stepId}/users`,
+    method: 'get'
   });
 }
 
@@ -191,7 +191,7 @@ export function fetchCompleteTask(data: TaskActionParams) {
   return request<void>({
     url: '/workflow/task/complete',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -199,15 +199,11 @@ export function fetchCompleteTask(data: TaskActionParams) {
  * 同意任务
  * @description 同意任务（快捷操作）
  */
-export function fetchApproveTask(data: {
-  taskId: string;
-  opinion?: string;
-  variables?: Record<string, any>;
-}) {
+export function fetchApproveTask(data: { taskId: string; opinion?: string; variables?: Record<string, any> }) {
   return request<void>({
     url: '/workflow/task/approve',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -215,14 +211,11 @@ export function fetchApproveTask(data: {
  * 退回任务
  * @description 退回任务到发起人
  */
-export function fetchRejectTask(data: {
-  taskId: string;
-  opinion?: string;
-}) {
+export function fetchRejectTask(data: { taskId: string; opinion?: string }) {
   return request<void>({
     url: '/workflow/task/reject',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -230,15 +223,11 @@ export function fetchRejectTask(data: {
  * 退回到任务
  * @description 退回到任务到指定步骤
  */
-export function fetchReturnTask(data: {
-  taskId: string;
-  targetStepId?: string;
-  opinion?: string;
-}) {
+export function fetchReturnTask(data: { taskId: string; targetStepId?: string; opinion?: string }) {
   return request<void>({
     url: '/workflow/task/return',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -247,8 +236,8 @@ export function fetchReturnTask(data: {
  */
 export function fetchRejectableSteps(taskId: string) {
   return request<{ stepId: string; stepName: string }[]>({
-    url: '/workflow/task/' + taskId + '/rejectable-steps',
-    method: 'get',
+    url: `/workflow/task/${taskId}/rejectable-steps`,
+    method: 'get'
   });
 }
 
@@ -256,15 +245,11 @@ export function fetchRejectableSteps(taskId: string) {
  * 转派任务
  * @description 将任务转派给其他人
  */
-export function fetchTransferTask(data: {
-  taskId: string;
-  targetUserId: string;
-  opinion?: string;
-}) {
+export function fetchTransferTask(data: { taskId: string; targetUserId: string; opinion?: string }) {
   return request<void>({
     url: '/workflow/task/transfer',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -272,14 +257,11 @@ export function fetchTransferTask(data: {
  * 委托任务
  * @description 将任务委托给其他人办理
  */
-export function fetchDelegateTask(data: {
-  taskId: string;
-  targetUserId: string;
-}) {
+export function fetchDelegateTask(data: { taskId: string; targetUserId: string }) {
   return request<void>({
     url: '/workflow/task/delegate',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -287,16 +269,11 @@ export function fetchDelegateTask(data: {
  * 加签任务
  * @description 会签时增加办理人
  */
-export function fetchAddSign(data: {
-  instanceId: string;
-  stepId: string;
-  targetUserId: string;
-  signType?: string;
-}) {
+export function fetchAddSign(data: { instanceId: string; stepId: string; targetUserId: string; signType?: string }) {
   return request<string>({
     url: '/workflow/task/add-sign',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -304,15 +281,11 @@ export function fetchAddSign(data: {
  * 减签任务
  * @description 会签时减少办理人
  */
-export function fetchRemoveSign(data: {
-  taskId: string;
-  targetUserId: string;
-  opinion?: string;
-}) {
+export function fetchRemoveSign(data: { taskId: string; targetUserId: string; opinion?: string }) {
   return request<string>({
     url: '/workflow/task/remove-sign',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -322,8 +295,8 @@ export function fetchRemoveSign(data: {
  */
 export function fetchClaimTask(taskId: string) {
   return request<void>({
-    url: '/workflow/task/' + taskId + '/claim',
-    method: 'post',
+    url: `/workflow/task/${taskId}/claim`,
+    method: 'post'
   });
 }
 
@@ -333,8 +306,8 @@ export function fetchClaimTask(taskId: string) {
  */
 export function fetchUnclaimTask(taskId: string) {
   return request<void>({
-    url: '/workflow/task/' + taskId + '/unclaim',
-    method: 'post',
+    url: `/workflow/task/${taskId}/unclaim`,
+    method: 'post'
   });
 }
 
@@ -343,8 +316,8 @@ export function fetchUnclaimTask(taskId: string) {
  */
 export function fetchNextSteps(taskId: string) {
   return request<{ stepId: string; stepName: string }[]>({
-    url: '/workflow/task/' + taskId + '/next-steps',
-    method: 'get',
+    url: `/workflow/task/${taskId}/next-steps`,
+    method: 'get'
   });
 }
 
@@ -365,7 +338,7 @@ export function fetchFlowDiagnose(instId: string) {
  */
 export function fetchPreviousSourceStep(taskId: string) {
   return request<{ stepId?: string; stepName?: string; assignee?: string }>({
-    url: '/workflow/task/' + taskId + '/previous-source-step',
+    url: `/workflow/task/${taskId}/previous-source-step`,
     method: 'get'
   });
 }
@@ -375,7 +348,7 @@ export function fetchPreviousSourceStep(taskId: string) {
  */
 export function fetchAllSubmitSteps(taskId: string) {
   return request<{ stepId: string; stepName: string }[]>({
-    url: '/workflow/task/' + taskId + '/all-submit-steps',
+    url: `/workflow/task/${taskId}/all-submit-steps`,
     method: 'get'
   });
 }
@@ -383,14 +356,11 @@ export function fetchAllSubmitSteps(taskId: string) {
 /**
  * 撤回流程
  */
-export function fetchWithdrawProcess(data: {
-  instanceId: string;
-  opinion?: string;
-}) {
+export function fetchWithdrawProcess(data: { instanceId: string; opinion?: string }) {
   return request<void>({
     url: '/workflow/task/withdraw',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -399,8 +369,8 @@ export function fetchWithdrawProcess(data: {
  */
 export function fetchConfirmCc(id: string | number) {
   return request<void>({
-    url: '/workflow/task/cc/' + id + '/confirm',
-    method: 'put',
+    url: `/workflow/task/cc/${id}/confirm`,
+    method: 'put'
   });
 }
 
@@ -409,8 +379,8 @@ export function fetchConfirmCc(id: string | number) {
  */
 export function fetchDeleteCc(id: string | number) {
   return request<void>({
-    url: '/workflow/task/cc/' + id,
-    method: 'delete',
+    url: `/workflow/task/cc/${id}`,
+    method: 'delete'
   });
 }
 
@@ -421,24 +391,18 @@ export function fetchDeleteCc(id: string | number) {
 /**
  * 获取会签用户
  */
-export function fetchSignUsers(params: {
-  instanceId: string;
-  stepId: string;
-}) {
+export function fetchSignUsers(params: { instanceId: string; stepId: string }) {
   return request<string[]>({
     url: '/workflow/task/sign/users',
     method: 'get',
-    params,
+    params
   });
 }
 
 /**
  * 获取会签进度
  */
-export function fetchSignProgress(params: {
-  instanceId: string;
-  stepId: string;
-}) {
+export function fetchSignProgress(params: { instanceId: string; stepId: string }) {
   return request<{
     total: number;
     completed: number;
@@ -447,7 +411,7 @@ export function fetchSignProgress(params: {
   }>({
     url: '/workflow/task/sign/progress',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -463,22 +427,18 @@ export function fetchAddSignTyped(data: {
   return request<string>({
     url: '/workflow/task/add-sign/typed',
     method: 'post',
-    data,
+    data
   });
 }
 
 /**
  * 减签指定类型
  */
-export function fetchRemoveSignTyped(data: {
-  taskId: string;
-  targetUserId: string;
-  opinion?: string;
-}) {
+export function fetchRemoveSignTyped(data: { taskId: string; targetUserId: string; opinion?: string }) {
   return request<string>({
     url: '/workflow/task/remove-sign/typed',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -489,10 +449,7 @@ export function fetchRemoveSignTyped(data: {
 /**
  * 获取流程意见列表
  */
-export function fetchOpinionList(params: {
-  instanceId: string;
-  stepId?: string;
-}) {
+export function fetchOpinionList(params: { instanceId: string; stepId?: string }) {
   return request<FlowOpinion[]>({
     url: '/workflow/step/opinions',
     method: 'get',
@@ -503,16 +460,11 @@ export function fetchOpinionList(params: {
 /**
  * 新增意见
  */
-export function fetchAddOpinion(data: {
-  instanceId: string;
-  stepId?: string;
-  content: string;
-  type?: string;
-}) {
+export function fetchAddOpinion(data: { instanceId: string; stepId?: string; content: string; type?: string }) {
   return request<void>({
     url: '/workflow/opinion',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -522,7 +474,7 @@ export function fetchAddOpinion(data: {
 export function fetchQuickOpinionList() {
   return request<{ id: string; content: string }[]>({
     url: '/workflow/opinion/quick-list',
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -537,7 +489,7 @@ export function fetchTaskAttachmentList(instanceId: string, stepId?: string) {
   return request<FlowAttachment[]>({
     url: '/workflow/attachment/list',
     method: 'get',
-    params: { instanceId, stepId },
+    params: { instanceId, stepId }
   });
 }
 
@@ -550,8 +502,8 @@ export function fetchUploadAttachment(data: FormData) {
     method: 'post',
     data,
     headers: {
-      'Content-Type': 'multipart/form-data',
-    },
+      'Content-Type': 'multipart/form-data'
+    }
   });
 }
 
@@ -560,8 +512,8 @@ export function fetchUploadAttachment(data: FormData) {
  */
 export function fetchDeleteAttachment(id: string | number) {
   return request<void>({
-    url: '/workflow/attachment/' + id,
-    method: 'delete',
+    url: `/workflow/attachment/${id}`,
+    method: 'delete'
   });
 }
 
@@ -593,8 +545,8 @@ export function getTaskDetail(taskId: string) {
     allowBack?: boolean;
     allowReject?: boolean;
   }>({
-    url: '/workflow/task/' + taskId,
-    method: 'get',
+    url: `/workflow/task/${taskId}`,
+    method: 'get'
   });
 }
 
@@ -604,8 +556,8 @@ export function getTaskDetail(taskId: string) {
  */
 export function getTaskForm(taskId: string) {
   return request<string>({
-    url: '/workflow/task/' + taskId + '/form',
-    method: 'get',
+    url: `/workflow/task/${taskId}/form`,
+    method: 'get'
   });
 }
 
@@ -615,8 +567,8 @@ export function getTaskForm(taskId: string) {
  */
 export function getTaskVariables(taskId: string) {
   return request<Record<string, any>>({
-    url: '/workflow/task/' + taskId + '/variables',
-    method: 'get',
+    url: `/workflow/task/${taskId}/variables`,
+    method: 'get'
   });
 }
 
@@ -625,19 +577,21 @@ export function getTaskVariables(taskId: string) {
  * @description 获取任务的审核历史，用于展示时间线
  */
 export function getTaskHistory(taskId: string) {
-  return request<Array<{
-    stepKey: string;
-    stepName: string;
-    assignee: string;
-    assigneeName: string;
-    status: string;
-    result?: string;
-    comment?: string;
-    startTime?: string;
-    endTime?: string;
-  }>>({
-    url: '/workflow/task/' + taskId + '/history',
-    method: 'get',
+  return request<
+    Array<{
+      stepKey: string;
+      stepName: string;
+      assignee: string;
+      assigneeName: string;
+      status: string;
+      result?: string;
+      comment?: string;
+      startTime?: string;
+      endTime?: string;
+    }>
+  >({
+    url: `/workflow/task/${taskId}/history`,
+    method: 'get'
   });
 }
 
@@ -645,18 +599,21 @@ export function getTaskHistory(taskId: string) {
  * 完成任务
  * @description 完成任务并提交表单数据
  */
-export function completeTask(taskId: string, data?: {
-  comment?: string;
-  formData?: Record<string, any>;
-  variables?: Record<string, any>;
-  approvalResult?: string;
-  nextStepId?: string;
-  targetUserId?: string;
-}) {
+export function completeTask(
+  taskId: string,
+  data?: {
+    comment?: string;
+    formData?: Record<string, any>;
+    variables?: Record<string, any>;
+    approvalResult?: string;
+    nextStepId?: string;
+    targetUserId?: string;
+  }
+) {
   return request<void>({
     url: '/workflow/task/complete',
     method: 'post',
-    data: { taskId, ...data },
+    data: { taskId, ...data }
   });
 }
 
@@ -666,8 +623,8 @@ export function completeTask(taskId: string, data?: {
  */
 export function claimTask(taskId: string) {
   return request<void>({
-    url: '/workflow/task/' + taskId + '/claim',
-    method: 'post',
+    url: `/workflow/task/${taskId}/claim`,
+    method: 'post'
   });
 }
 
@@ -679,7 +636,7 @@ export function delegateTask(taskId: string, userId: string, reason?: string) {
   return request<void>({
     url: '/workflow/task/delegate',
     method: 'post',
-    data: { taskId, userId, opinion: reason },
+    data: { taskId, userId, opinion: reason }
   });
 }
 
@@ -691,7 +648,7 @@ export function backTask(taskId: string, targetStepKey?: string, reason?: string
   return request<void>({
     url: '/workflow/task/reject',
     method: 'post',
-    data: { taskId, opinion: reason, targetStepId: targetStepKey },
+    data: { taskId, opinion: reason, targetStepId: targetStepKey }
   });
 }
 
@@ -703,7 +660,7 @@ export function rejectTask(taskId: string, opinion?: string, targetStepId?: stri
   return request<void>({
     url: '/workflow/task/reject',
     method: 'post',
-    data: { taskId, opinion, targetStepId },
+    data: { taskId, opinion, targetStepId }
   });
 }
 
@@ -713,8 +670,8 @@ export function rejectTask(taskId: string, opinion?: string, targetStepId?: stri
  */
 export function getProcessTrace(instanceId: string) {
   return request<{ svg: string }>({
-    url: '/workflow/instance/' + instanceId + '/trace',
-    method: 'get',
+    url: `/workflow/instance/${instanceId}/trace`,
+    method: 'get'
   });
 }
 
@@ -768,7 +725,7 @@ export function getCcTaskList(params?: {
   }>({
     url: '/workflow/task/copy',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -778,9 +735,9 @@ export function getCcTaskList(params?: {
  */
 export function updateCcReadTime(instId: string, userId?: string) {
   return request<void>({
-    url: '/workflow/task/cc/' + instId + '/read',
+    url: `/workflow/task/cc/${instId}/read`,
     method: 'put',
-    params: { instId, userId },
+    params: { instId, userId }
   });
 }
 
@@ -790,8 +747,8 @@ export function updateCcReadTime(instId: string, userId?: string) {
  */
 export function deleteCcTask(id: string | number) {
   return request<void>({
-    url: '/workflow/task/cc/' + id,
-    method: 'delete',
+    url: `/workflow/task/cc/${id}`,
+    method: 'delete'
   });
 }
 
@@ -829,18 +786,13 @@ export function fetchMySentCcList(params?: {
  * 委托流程实例
  * @description 将流程实例委托给指定用户
  */
-export function entrustInstance(params: {
-  instId: string;
-  stepId?: string;
-  participant: string;
-  message?: string;
-}) {
+export function entrustInstance(params: { instId: string; stepId?: string; participant: string; message?: string }) {
   return request<void>({
     url: '/workflow/task/delegate',
     method: 'post',
-    data: params,
+    data: params
   });
-};
+}
 
 /**
  * 转交流程实例
@@ -857,23 +809,25 @@ export function transferInstance(params: {
   return request<void>({
     url: '/workflow/task/transfer',
     method: 'post',
-    data: params,
+    data: params
   });
-};
+}
 
 /**
  * 获取下一步骤信息
  * @description 获取任务完成后的下一步骤列表
  */
 export function getNextStepInfos(taskId: string, variables?: Record<string, any>) {
-  return request<Array<{
-    stepId: string;
-    stepName: string;
-    stepType: string;
-  }>>({
-    url: '/workflow/task/' + taskId + '/next-steps',
+  return request<
+    Array<{
+      stepId: string;
+      stepName: string;
+      stepType: string;
+    }>
+  >({
+    url: `/workflow/task/${taskId}/next-steps`,
     method: 'get',
-    params: variables,
+    params: variables
   });
 }
 
@@ -885,14 +839,11 @@ export function getNextStepInfos(taskId: string, variables?: Record<string, any>
  * 修改紧急程度
  * @description 修改流程实例的紧急程度
  */
-export function fetchChangeUrgency(params: {
-  instId: string;
-  urgency: string;
-}) {
+export function fetchChangeUrgency(params: { instId: string; urgency: string }) {
   return request<void>({
-    url: '/workflow/instance/' + params.instId + '/urgency',
+    url: `/workflow/instance/${params.instId}/urgency`,
     method: 'put',
-    data: { urgency: params.urgency },
+    data: { urgency: params.urgency }
   });
 }
 
@@ -905,14 +856,16 @@ export function fetchChangeUrgency(params: {
  * @description 获取流程定义的头部字段显示配置
  */
 export function fetchHeaderFieldConfig(definitionId: string) {
-  return request<Array<{
-    fieldKey: string;
-    label: string;
-    visible: boolean;
-    order: number;
-  }>>({
-    url: '/workflow/definition/' + definitionId + '/header-fields',
-    method: 'get',
+  return request<
+    Array<{
+      fieldKey: string;
+      label: string;
+      visible: boolean;
+      order: number;
+    }>
+  >({
+    url: `/workflow/definition/${definitionId}/header-fields`,
+    method: 'get'
   });
 }
 
@@ -925,14 +878,16 @@ export function fetchHeaderFieldConfig(definitionId: string) {
  * @description 获取表单的Tab分组配置
  */
 export function fetchTabFormConfig(formId: string) {
-  return request<Array<{
-    tabKey: string;
-    tabTitle: string;
-    fields: any[];
-    order: number;
-  }>>({
-    url: '/workflow/form/' + formId + '/tabs',
-    method: 'get',
+  return request<
+    Array<{
+      tabKey: string;
+      tabTitle: string;
+      fields: any[];
+      order: number;
+    }>
+  >({
+    url: `/workflow/form/${formId}/tabs`,
+    method: 'get'
   });
 }
 
@@ -962,7 +917,7 @@ export function fetchMyLaunchList(params?: {
   }>({
     url: '/workflow/task/my-launch',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -974,15 +929,11 @@ export function fetchMyLaunchList(params?: {
  * 收藏流程
  * @description 收藏指定的流程定义
  */
-export function fetchFavoriteProcess(data: {
-  procKey: string;
-  instId?: string;
-  userId?: string;
-}) {
+export function fetchFavoriteProcess(data: { procKey: string; instId?: string; userId?: string }) {
   return request<void>({
     url: '/workflow/task/favorite',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -990,15 +941,11 @@ export function fetchFavoriteProcess(data: {
  * 取消收藏流程
  * @description 取消对指定流程的收藏
  */
-export function fetchCancelFavoriteProcess(data: {
-  procKey?: string;
-  instId?: string;
-  userId?: string;
-}) {
+export function fetchCancelFavoriteProcess(data: { procKey?: string; instId?: string; userId?: string }) {
   return request<void>({
     url: '/workflow/task/unfavorite',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -1006,12 +953,7 @@ export function fetchCancelFavoriteProcess(data: {
  * 获取收藏列表
  * @description 获取当前用户的收藏列表
  */
-export function fetchFavoriteList(params?: {
-  userId?: string;
-  keyword?: string;
-  page?: number;
-  pageSize?: number;
-}) {
+export function fetchFavoriteList(params?: { userId?: string; keyword?: string; page?: number; pageSize?: number }) {
   return request<{
     list: Array<{
       favoriteId: string;
@@ -1025,7 +967,7 @@ export function fetchFavoriteList(params?: {
   }>({
     url: '/workflow/task/favorites',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -1048,7 +990,7 @@ export function fetchFlowStatisticsOverview(userId?: string) {
   }>({
     url: '/workflow/task/statistics/overview',
     method: 'get',
-    params: { userId },
+    params: { userId }
   });
 }
 
@@ -1056,19 +998,17 @@ export function fetchFlowStatisticsOverview(userId?: string) {
  * 按流程分类统计
  * @description 按流程类型统计数量
  */
-export function fetchFlowStatisticsByCategory(params?: {
-  userId?: string;
-  startDate?: string;
-  endDate?: string;
-}) {
-  return request<Array<{
-    procKey: string;
-    procName?: string;
-    count: number;
-  }>>({
+export function fetchFlowStatisticsByCategory(params?: { userId?: string; startDate?: string; endDate?: string }) {
+  return request<
+    Array<{
+      procKey: string;
+      procName?: string;
+      count: number;
+    }>
+  >({
     url: '/workflow/task/statistics/by-category',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -1076,17 +1016,17 @@ export function fetchFlowStatisticsByCategory(params?: {
  * 按部门统计
  * @description 按部门统计流程数量
  */
-export function fetchFlowStatisticsByDept(params?: {
-  deptId?: string;
-}) {
-  return request<Array<{
-    deptId: string;
-    deptName?: string;
-    count: number;
-  }>>({
+export function fetchFlowStatisticsByDept(params?: { deptId?: string }) {
+  return request<
+    Array<{
+      deptId: string;
+      deptName?: string;
+      count: number;
+    }>
+  >({
     url: '/workflow/task/statistics/by-dept',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -1094,18 +1034,17 @@ export function fetchFlowStatisticsByDept(params?: {
  * 按发起人统计
  * @description 按发起人统计流程数量
  */
-export function fetchFlowStatisticsByStarter(params?: {
-  startDate?: string;
-  endDate?: string;
-}) {
-  return request<Array<{
-    starter: string;
-    starterName?: string;
-    count: number;
-  }>>({
+export function fetchFlowStatisticsByStarter(params?: { startDate?: string; endDate?: string }) {
+  return request<
+    Array<{
+      starter: string;
+      starterName?: string;
+      count: number;
+    }>
+  >({
     url: '/workflow/task/statistics/by-starter',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -1113,11 +1052,7 @@ export function fetchFlowStatisticsByStarter(params?: {
  * 流程效率统计
  * @description 获取流程的效率统计数据
  */
-export function fetchFlowStatisticsEfficiency(params?: {
-  procKey?: string;
-  startDate?: string;
-  endDate?: string;
-}) {
+export function fetchFlowStatisticsEfficiency(params?: { procKey?: string; startDate?: string; endDate?: string }) {
   return request<{
     totalCount: number;
     runningCount: number;
@@ -1128,7 +1063,7 @@ export function fetchFlowStatisticsEfficiency(params?: {
   }>({
     url: '/workflow/task/statistics/efficiency',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -1140,14 +1075,10 @@ export function fetchFlowStatisticsEfficiency(params?: {
  * 删除流程实例
  * @description 删除指定的流程实例
  */
-export function fetchDeleteProcessInstance(params: {
-  instId: string;
-  reason?: string;
-  operatorId?: string;
-}) {
+export function fetchDeleteProcessInstance(params: { instId: string; reason?: string; operatorId?: string }) {
   return request<void>({
     url: '/workflow/task/instance/delete',
     method: 'delete',
-    params,
+    params
   });
 }

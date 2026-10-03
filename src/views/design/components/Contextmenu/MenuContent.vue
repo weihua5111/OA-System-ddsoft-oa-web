@@ -1,50 +1,50 @@
-﻿<template>
+<script lang="ts" setup>
+import type { PropType } from 'vue';
+import type { ContextMenu } from './types';
+
+defineProps({
+  menus: {
+    type: Array as PropType<ContextMenu[]>,
+    required: true
+  },
+  handleClickMenuItem: {
+    type: Function,
+    required: true
+  }
+});
+</script>
+
+<template>
   <ul class="menu-content">
     <template v-for="(menu, index) in menus" :key="menu.text || index">
       <li
         v-if="!menu.hide"
         class="menu-item"
+        :class="{ divider: menu.divider, disable: menu.disable }"
         @click.stop="handleClickMenuItem(menu)"
-        :class="{'divider': menu.divider, 'disable': menu.disable}"
       >
-        <div 
-          class="menu-item-content" 
+        <div
+          v-if="!menu.divider"
+          class="menu-item-content"
           :class="{
             'has-children': menu.children,
-            'has-handler': menu.handler,
-          }" 
-          v-if="!menu.divider"
+            'has-handler': menu.handler
+          }"
         >
-          <span class="text">{{menu.text}}</span>
-          <span class="sub-text" v-if="menu.subText && !menu.children">{{menu.subText}}</span>
+          <span class="text">{{ menu.text }}</span>
+          <span v-if="menu.subText && !menu.children" class="sub-text">{{ menu.subText }}</span>
 
-          <menu-content 
-            class="sub-menu"
-            :menus="menu.children" 
+          <MenuContent
             v-if="menu.children && menu.children.length"
-            :handleClickMenuItem="handleClickMenuItem" 
+            class="sub-menu"
+            :menus="menu.children"
+            :handle-click-menu-item="handleClickMenuItem"
           />
         </div>
       </li>
     </template>
   </ul>
 </template>
-
-<script lang="ts" setup>
-import { PropType } from 'vue'
-import { ContextMenu } from './types'
-
-defineProps({
-  menus: {
-    type: Array as PropType<ContextMenu[]>,
-    required: true,
-  },
-  handleClickMenuItem: {
-    type: Function,
-    required: true,
-  },
-})
-</script>
 
 <style lang="scss" scoped>
 $menuWidth: 170px;
@@ -81,7 +81,7 @@ $subMenuWidth: 120px;
   }
 
   &:hover:not(.disable) {
-    background-color: rgba($color: $themeColor, $alpha: .2);
+    background-color: rgba($color: $themeColor, $alpha: 0.2);
   }
 
   &.divider {

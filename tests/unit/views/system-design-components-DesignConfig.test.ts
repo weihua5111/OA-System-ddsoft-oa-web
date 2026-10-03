@@ -4,24 +4,24 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/system-design', () => ({
   fetchCreateSystemDesign: vi.fn(),
   fetchUpdateSystemDesign: vi.fn(),
   fetchDeleteSystemDesign: vi.fn(),
   fetchGetSystemDesignList: vi.fn(),
-  fetchBatchDeleteSystemDesign: vi.fn(),
+  fetchBatchDeleteSystemDesign: vi.fn()
 }));
 
 vi.mock('@/hooks/business/dict', () => ({
-  useDict: vi.fn(() => ({ value: [] })),
+  useDict: vi.fn(() => ({ value: [] }))
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/system-design', name: 'systemDesign', component: { template: '<div>Design</div>' } },
+  { path: '/system-design', name: 'systemDesign', component: { template: '<div>Design</div>' } }
 ];
 
 describe('DesignConfig - 页面加载测试', () => {
@@ -37,7 +37,7 @@ describe('DesignConfig - 页面加载测试', () => {
       layout: 'default',
       components: [],
       styles: {},
-      menuItems: [],
+      menuItems: []
     };
     expect(defaultConfig.layout).toBe('default');
     expect(defaultConfig.components).toHaveLength(0);
@@ -56,7 +56,10 @@ describe('DesignConfig - 页面加载测试', () => {
   });
 
   it('应正确移除组件配置', () => {
-    const components = [{ id: '1', name: 'Button' }, { id: '2', name: 'Input' }];
+    const components = [
+      { id: '1', name: 'Button' },
+      { id: '2', name: 'Input' }
+    ];
     const filtered = components.filter(c => c.id !== '1');
     expect(filtered).toHaveLength(1);
   });
@@ -97,7 +100,7 @@ describe('DesignConfig - 菜单配置测试', () => {
   it('应正确处理菜单层级', () => {
     const menuWithChildren = {
       name: '父菜单',
-      children: [{ name: '子菜单', code: 'child' }],
+      children: [{ name: '子菜单', code: 'child' }]
     };
     expect(menuWithChildren.children).toHaveLength(1);
   });

@@ -2,16 +2,18 @@
  * DeptTreeSelect 部门树选择组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import DeptTreeSelect from '@/components/custom/dept-tree-select.vue';
 
 vi.mock('@/service/api/system', () => ({
-  fetchGetDeptTree: vi.fn(() => Promise.resolve({
-    error: null,
-    data: [
-      { id: 1, label: '总公司', children: [{ id: 2, label: '分公司' }] }
-    ]
-  }))
+  fetchGetDeptTree: vi.fn(() =>
+    Promise.resolve({
+      error: null,
+      data: [{ id: 1, label: '总公司', children: [{ id: 2, label: '分公司' }] }]
+    })
+  )
 }));
 
 vi.mock('@sa/hooks', () => ({
@@ -26,8 +28,6 @@ vi.mock('naive-ui', () => ({
   }
 }));
 
-import DeptTreeSelect from '@/components/custom/dept-tree-select.vue';
-
 describe('DeptTreeSelect', () => {
   let wrapper: VueWrapper<any>;
 
@@ -38,7 +38,9 @@ describe('DeptTreeSelect', () => {
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   describe('组件挂载', () => {
     it('应该正确挂载', () => {

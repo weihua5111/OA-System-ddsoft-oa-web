@@ -1,11 +1,29 @@
-﻿<script setup lang="ts">
-import { reactive, ref, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NSelect, NSwitch, NButton, NSpace, NSpin, NTabs, NTabPane, NAlert, NDataTable, NTag, NPopconfirm, NInputNumber, NModal } from 'naive-ui';
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-import { $t } from '@/locales';
 import { request } from '@/service/request';
+import { $t } from '@/locales';
 
 defineOptions({
   name: 'ImSettingsSetting'
@@ -54,27 +72,31 @@ const helperColumns: DataTableColumns<HelperItem> = [
     title: $t('page.personalSetting.im.noLogin'),
     key: 'isNoLogin',
     align: 'center',
-    render: (row) => row.isNoLogin === '1' ? '是' : '否'
+    render: row => (row.isNoLogin === '1' ? '是' : '否')
   },
   {
     title: $t('page.personalSetting.im.historyInput'),
     key: 'isHistory',
     align: 'center',
-    render: (row) => row.isHistory === '1' ? '是' : '否'
+    render: row => (row.isHistory === '1' ? '是' : '否')
   },
   {
     title: $t('common.operate'),
     key: 'actions',
     align: 'center',
     width: 120,
-    render: (row) =>
+    render: row =>
       h(NSpace, { size: 'small' }, () => [
-        h(NPopconfirm, {
-          onPositiveClick: () => deleteHelper(row)
-        }, {
-          trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
-          default: () => $t('common.confirmDelete')
-        })
+        h(
+          NPopconfirm,
+          {
+            onPositiveClick: () => deleteHelper(row)
+          },
+          {
+            trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
+            default: () => $t('common.confirmDelete')
+          }
+        )
       ])
   }
 ];
@@ -102,14 +124,18 @@ const prologueColumns: DataTableColumns<PrologueItem> = [
     key: 'actions',
     align: 'center',
     width: 120,
-    render: (row) =>
+    render: row =>
       h(NSpace, { size: 'small' }, () => [
-        h(NPopconfirm, {
-          onPositiveClick: () => deletePrologue(row)
-        }, {
-          trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
-          default: () => $t('common.confirmDelete')
-        })
+        h(
+          NPopconfirm,
+          {
+            onPositiveClick: () => deletePrologue(row)
+          },
+          {
+            trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
+            default: () => $t('common.confirmDelete')
+          }
+        )
       ])
   }
 ];
@@ -130,7 +156,7 @@ const chatReplyColumns: DataTableColumns<ChatReplyItem> = [
     title: $t('page.personalSetting.im.matchType'),
     key: 'patternName',
     align: 'center',
-    render: (row) => row.pattern === 0 ? '完全匹配' : '部分匹配'
+    render: row => (row.pattern === 0 ? '完全匹配' : '部分匹配')
   },
   { title: $t('page.personalSetting.im.keywords'), key: 'patternType', align: 'center' },
   { title: $t('page.personalSetting.im.priority'), key: 'priorityLevel', align: 'center' },
@@ -139,14 +165,18 @@ const chatReplyColumns: DataTableColumns<ChatReplyItem> = [
     key: 'actions',
     align: 'center',
     width: 120,
-    render: (row) =>
+    render: row =>
       h(NSpace, { size: 'small' }, () => [
-        h(NPopconfirm, {
-          onPositiveClick: () => deleteChatReply(row)
-        }, {
-          trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
-          default: () => $t('common.confirmDelete')
-        })
+        h(
+          NPopconfirm,
+          {
+            onPositiveClick: () => deleteChatReply(row)
+          },
+          {
+            trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
+            default: () => $t('common.confirmDelete')
+          }
+        )
       ])
   }
 ];
@@ -166,7 +196,7 @@ const promptColumns: DataTableColumns<PromptItem> = [
     title: $t('page.personalSetting.im.matchType'),
     key: 'patternName',
     align: 'center',
-    render: (row) => row.pattern === 0 ? '完全匹配' : '部分匹配'
+    render: row => (row.pattern === 0 ? '完全匹配' : '部分匹配')
   },
   { title: $t('page.personalSetting.im.keywords'), key: 'patternType', align: 'center' },
   { title: $t('page.personalSetting.im.priority'), key: 'priorityLevel', align: 'center' },
@@ -176,14 +206,18 @@ const promptColumns: DataTableColumns<PromptItem> = [
     key: 'actions',
     align: 'center',
     width: 120,
-    render: (row) =>
+    render: row =>
       h(NSpace, { size: 'small' }, () => [
-        h(NPopconfirm, {
-          onPositiveClick: () => deletePrompt(row)
-        }, {
-          trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
-          default: () => $t('common.confirmDelete')
-        })
+        h(
+          NPopconfirm,
+          {
+            onPositiveClick: () => deletePrompt(row)
+          },
+          {
+            trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
+            default: () => $t('common.confirmDelete')
+          }
+        )
       ])
   }
 ];
@@ -216,15 +250,17 @@ async function loadAllData() {
       if (basicRes.data.recallSet) basicConfigData.recallSet = basicRes.data.recallSet;
     }
     if (helperRes.data) helperList.value = helperRes.data;
-    if (prologueRes.data) prologueList.value = prologueRes.data.map((p: any) => ({
-      ...p,
-      judgeTypeName: judgeTypeOptions.find(j => j.value === p.judgeType)?.label || '',
-      conditionText: p.conditionType !== undefined ? conditionTypeOptions.find(c => c.value === p.conditionType)?.label || '' : ''
-    }));
+    if (prologueRes.data)
+      prologueList.value = prologueRes.data.map((p: any) => ({
+        ...p,
+        judgeTypeName: judgeTypeOptions.find(j => j.value === p.judgeType)?.label || '',
+        conditionText:
+          p.conditionType !== undefined ? conditionTypeOptions.find(c => c.value === p.conditionType)?.label || '' : ''
+      }));
     if (replyRes.data) chatReplyList.value = replyRes.data;
     if (promptRes.data) promptList.value = promptRes.data;
-  } catch {}
-  finally {
+  } catch {
+  } finally {
     loading.value = false;
   }
 }
@@ -232,28 +268,28 @@ async function loadAllData() {
 async function deleteHelper(row: HelperItem) {
   if (!row.imAssistantSettingId) return;
   await request({ url: `/system/im/assistant/delete/${row.imAssistantSettingId}`, method: 'delete' });
-  helperList.value = helperList.value.filter((item) => item.imAssistantSettingId !== row.imAssistantSettingId);
+  helperList.value = helperList.value.filter(item => item.imAssistantSettingId !== row.imAssistantSettingId);
   window.$message?.success($t('common.deleteSuccess'));
 }
 
 async function deletePrologue(row: PrologueItem) {
   if (!row.id) return;
   await request({ url: `/system/im/prologue/delete/${row.id}`, method: 'delete' });
-  prologueList.value = prologueList.value.filter((item) => item.id !== row.id);
+  prologueList.value = prologueList.value.filter(item => item.id !== row.id);
   window.$message?.success($t('common.deleteSuccess'));
 }
 
 async function deleteChatReply(row: ChatReplyItem) {
   if (!row.id) return;
   await request({ url: `/system/im/reply/delete/${row.id}`, method: 'delete' });
-  chatReplyList.value = chatReplyList.value.filter((item) => item.id !== row.id);
+  chatReplyList.value = chatReplyList.value.filter(item => item.id !== row.id);
   window.$message?.success($t('common.deleteSuccess'));
 }
 
 async function deletePrompt(row: PromptItem) {
   if (!row.id) return;
   await request({ url: `/system/im/prompt/delete/${row.id}`, method: 'delete' });
-  promptList.value = promptList.value.filter((item) => item.id !== row.id);
+  promptList.value = promptList.value.filter(item => item.id !== row.id);
   window.$message?.success($t('common.deleteSuccess'));
 }
 
@@ -274,7 +310,11 @@ onMounted(() => {
           <NForm :label-width="140" :y-gap="16">
             <NFormItem :label="$t('page.personalSetting.im.windowRightDisplay')">
               <div class="flex flex-col gap-8px">
-                <div v-for="(item, index) in basicConfigData.imMsgSetting" :key="index" class="flex items-center gap-8px">
+                <div
+                  v-for="(item, index) in basicConfigData.imMsgSetting"
+                  :key="index"
+                  class="flex items-center gap-8px"
+                >
                   <NSelect
                     v-model:value="item.xianshi"
                     :options="[
@@ -313,7 +353,11 @@ onMounted(() => {
           <template #header>
             <NSpace align="center">
               <span class="text-16px font-500">{{ $t('page.personalSetting.im.prologue') }}</span>
-              <NButton size="small" type="primary" @click="prologueList.push({ judgeType: 0, selectedId: [], conditionType: 2 })">
+              <NButton
+                size="small"
+                type="primary"
+                @click="prologueList.push({ judgeType: 0, selectedId: [], conditionType: 2 })"
+              >
                 <span class="i-ant-design-plus-outlined" />
                 {{ $t('common.add') }}
               </NButton>

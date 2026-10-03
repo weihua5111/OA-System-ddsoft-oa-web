@@ -2,49 +2,48 @@
  * FreeFlow 自由流程模块 API 测试
  * @description 测试 freeflow/index.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchAppGroupTree,
-  fetchSaveAppGroup,
-  fetchDeleteAppGroup,
+  fetchAllTableDetailsParameter,
+  fetchAllTableInfo,
+  fetchAllTableTotalNum,
   fetchAppGroupDetail,
-  fetchListByIds,
+  fetchAppGroupTree,
+  fetchAppUserList,
+  fetchApplicationDetail,
   fetchApplicationList,
   fetchApplicationPage,
-  fetchApplicationDetail,
-  fetchSaveApplication,
-  fetchDeleteApplication,
   fetchApplicationsByIds,
-  fetchSubscriptAppList,
   fetchBadgeCount,
-  fetchRecentApps,
-  fetchInitApp,
-  fetchAllTableTotalNum,
-  fetchAllTableInfo,
-  fetchAllTableDetailsParameter,
-  fetchProfessionalAppDetail,
-  fetchQuickAppDetail,
-  fetchMyQuickApps,
-  fetchSaveQuickApp,
+  fetchBadgesByParams,
+  fetchDataOptionList,
+  fetchDeleteAppGroup,
+  fetchDeleteAppUser,
+  fetchDeleteApplication,
   fetchDeleteQuickApp,
   fetchDictList,
-  fetchTableDesignList,
   fetchFlowList,
-  fetchDataOptionList,
-  fetchAppUserList,
+  fetchIndexByUserId,
+  fetchIndexSetting,
+  fetchInitApp,
+  fetchListByIds,
+  fetchMyQuickApps,
+  fetchPersonalPanelApplication,
+  fetchProfessionalAppDetail,
+  fetchQuickAppDetail,
+  fetchRecentApps,
+  fetchSaveAppGroup,
   fetchSaveAppUser,
-  fetchDeleteAppUser,
-  fetchUserBtnConfig,
+  fetchSaveApplication,
+  fetchSaveIndexSetting,
+  fetchSaveQuickApp,
   fetchSaveUserBtnConfig,
   fetchSubclassListValue,
-  fetchBadgesByParams,
-  fetchIndexSetting,
-  fetchSaveIndexSetting,
-  fetchIndexByUserId,
-  fetchPersonalPanelApplication,
+  fetchSubscriptAppList,
+  fetchTableDesignList,
+  fetchUserBtnConfig
 } from '@/service/api/freeflow';
 
 const BASE_URL = '/api';
@@ -57,9 +56,7 @@ beforeEach(() => {
 
 describe('fetchAppGroupTree - 查询分类列表树形', () => {
   it('应成功返回分类树形数据', async () => {
-    const mockData = [
-      { id: '1', title: '分类1', children: [{ id: '2', title: '子分类' }] },
-    ];
+    const mockData = [{ id: '1', title: '分类1', children: [{ id: '2', title: '子分类' }] }];
     mock.onPost(`${BASE_URL}/sys/appClassify/getTree`).reply(200, mockData);
 
     const result = await fetchAppGroupTree();
@@ -148,7 +145,7 @@ describe('fetchApplicationList - 查询应用列表', () => {
   it('应成功返回应用列表', async () => {
     const mockData = [
       { id: '1', appName: '应用1', appGroup: 'group1' },
-      { id: '2', appName: '应用2', appGroup: 'group1' },
+      { id: '2', appName: '应用2', appGroup: 'group1' }
     ];
     mock.onPost(`${BASE_URL}/sys/app/list`).reply(200, mockData);
 
@@ -362,7 +359,10 @@ describe('fetchDeleteQuickApp - 删除快捷应用', () => {
 
 describe('fetchDictList - 获取字典值列表', () => {
   it('应成功返回字典值', async () => {
-    const mockData = [{ value: '1', name: '选项1' }, { value: '2', name: '选项2' }];
+    const mockData = [
+      { value: '1', name: '选项1' },
+      { value: '2', name: '选项2' }
+    ];
     mock.onGet(`${BASE_URL}/dict/data/list`).reply(200, mockData);
 
     const result = await fetchDictList({ type: 'status' });
@@ -447,7 +447,9 @@ describe('fetchSaveUserBtnConfig - 保存用户按钮配置', () => {
   it('应成功保存', async () => {
     mock.onPost(`${BASE_URL}/bus/application/saveUserAppBtnConfig`).reply(200);
 
-    await expect(fetchSaveUserBtnConfig({ userIds: [{ id: '1', name: '用户' }], btnConfig: '{}' })).resolves.toBeDefined();
+    await expect(
+      fetchSaveUserBtnConfig({ userIds: [{ id: '1', name: '用户' }], btnConfig: '{}' })
+    ).resolves.toBeDefined();
   });
 });
 

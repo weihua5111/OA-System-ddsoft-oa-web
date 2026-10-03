@@ -18,7 +18,7 @@
  * ⚠️ 数据说明：本页当前为「静态演示数据」，后续对接后台时替换下方数据数组
  *              （categories / services ...）并保留界面结构与交互即可。
  */
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { Icon } from '@iconify/vue';
 
 defineOptions({ name: 'ServiceItems' });
@@ -298,9 +298,7 @@ const tagLabelMap: Record<string, string> = {
  * ========================================================================== */
 
 /** 当前分类名称（用于区块标题统计展示） */
-const activeCategoryName = computed(
-  () => categories.find(c => c.key === activeCategory.value)?.name || '全部事项'
-);
+const activeCategoryName = computed(() => categories.find(c => c.key === activeCategory.value)?.name || '全部事项');
 
 /** 全部事项清单表过滤：按分类 + 关键词（名称/描述任一命中） */
 const filteredServices = computed(() => {
@@ -376,11 +374,7 @@ onUnmounted(() => {
             <!-- 关键词搜索（独立页内搜索，无需依赖外部顶栏） -->
             <div class="si-search">
               <Icon icon="mdi:magnify" :width="16" class="si-search-icon" aria-hidden="true" />
-              <input
-                v-model="searchText"
-                class="si-search-input"
-                placeholder="搜索事项 / 业务..."
-              />
+              <input v-model="searchText" class="si-search-input" placeholder="搜索事项 / 业务..." />
             </div>
             <span class="si-section-tip">
               <Icon icon="mdi:information-outline" :width="14" aria-hidden="true" />
@@ -413,11 +407,20 @@ onUnmounted(() => {
                   <h4 class="si-wall-name">{{ s.name }}</h4>
                   <p class="si-wall-desc">{{ s.desc }}</p>
                 </div>
-                <span v-if="s.hot" class="si-wall-hot"><Icon icon="mdi:fire" :width="12" aria-hidden="true" />热门</span>
+                <span v-if="s.hot" class="si-wall-hot">
+                  <Icon icon="mdi:fire" :width="12" aria-hidden="true" />
+                  热门
+                </span>
               </div>
               <div class="si-wall-meta">
-                <span><Icon icon="mdi:clock-outline" :width="13" aria-hidden="true" />{{ s.time }}</span>
-                <span><Icon icon="mdi:file-document-outline" :width="13" aria-hidden="true" />{{ s.materials }} 份材料</span>
+                <span>
+                  <Icon icon="mdi:clock-outline" :width="13" aria-hidden="true" />
+                  {{ s.time }}
+                </span>
+                <span>
+                  <Icon icon="mdi:file-document-outline" :width="13" aria-hidden="true" />
+                  {{ s.materials }} 份材料
+                </span>
               </div>
               <div class="si-wall-foot">
                 <span class="si-wall-tag" :class="'si-tag-' + s.type">{{ tagLabelMap[s.type] }}</span>
@@ -449,7 +452,13 @@ onUnmounted(() => {
             >
               <span
                 class="si-cat-icon"
-                :style="activeCategory === c.key ? { color: '#fff', background: '#2563eb' } : c.color ? { color: c.color, background: c.bg } : { color: '#2563eb', background: '#eff6ff' }"
+                :style="
+                  activeCategory === c.key
+                    ? { color: '#fff', background: '#2563eb' }
+                    : c.color
+                      ? { color: c.color, background: c.bg }
+                      : { color: '#2563eb', background: '#eff6ff' }
+                "
               >
                 <Icon :icon="c.icon" :width="18" aria-hidden="true" />
               </span>
@@ -533,11 +542,22 @@ onUnmounted(() => {
   height: 100%;
   overflow-y: auto;
   background: #f5f6fa;
-  font-family: 'PingFang SC', 'Microsoft YaHei', -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family:
+    'PingFang SC',
+    'Microsoft YaHei',
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
   color: #1f2937;
 }
-.service-items::-webkit-scrollbar { width: 6px; }
-.service-items::-webkit-scrollbar-thumb { background: #d7dbe4; border-radius: 4px; }
+.service-items::-webkit-scrollbar {
+  width: 6px;
+}
+.service-items::-webkit-scrollbar-thumb {
+  background: #d7dbe4;
+  border-radius: 4px;
+}
 
 /* 通用：内容最大宽度并居中 */
 .si-main {
@@ -550,7 +570,9 @@ onUnmounted(() => {
 /* ============================================================
  * 区块
  * ============================================================ */
-.si-section { padding: 44px 0 64px; }
+.si-section {
+  padding: 44px 0 64px;
+}
 .si-section-head {
   display: flex;
   align-items: flex-end;
@@ -565,8 +587,18 @@ onUnmounted(() => {
   color: #111827;
   margin: 0 0 6px;
 }
-.si-section-sub { font-size: 13px; color: #9ca3af; margin: 0; }
-.si-head-right { display: flex; align-items: center; gap: 12px; flex-shrink: 0; flex-wrap: wrap; }
+.si-section-sub {
+  font-size: 13px;
+  color: #9ca3af;
+  margin: 0;
+}
+.si-head-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
 .si-section-tip {
   display: inline-flex;
   align-items: center;
@@ -590,10 +622,22 @@ onUnmounted(() => {
   border: 1px solid #e5e7eb;
   border-radius: 10px;
   background: rgb(var(--container-bg-color));
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
-.si-search:focus-within { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
-.si-search-icon { color: #9ca3af; flex-shrink: 0; }
+.si-search:focus-within {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+.si-search-icon {
+  color: #9ca3af;
+  flex-shrink: 0;
+}
 .si-search-input {
   flex: 1;
   min-width: 0;
@@ -619,7 +663,9 @@ onUnmounted(() => {
   padding: 12px 16px;
 }
 /* 热门服务块头部：更紧凑 */
-.si-block-hot .si-block-head { margin-bottom: 10px; }
+.si-block-hot .si-block-head {
+  margin-bottom: 10px;
+}
 .si-block-head {
   display: flex;
   align-items: flex-end;
@@ -636,7 +682,11 @@ onUnmounted(() => {
   color: #1f2937;
   margin: 0 0 4px;
 }
-.si-block-sub { font-size: 12px; color: #9ca3af; margin: 0; }
+.si-block-sub {
+  font-size: 12px;
+  color: #9ca3af;
+  margin: 0;
+}
 .si-block-tip {
   font-size: 12px;
   color: #9ca3af;
@@ -663,7 +713,13 @@ onUnmounted(() => {
   flex-direction: column;
   /* 关键：网格项允许收缩，避免被内部 nowrap 内容撑宽导致卡片溢出容器 */
   min-width: 0;
-  transition: transform 0.22s, opacity 0.22s, background-color 0.22s, border-color 0.22s, color 0.22s, box-shadow 0.22s;
+  transition:
+    transform 0.22s,
+    opacity 0.22s,
+    background-color 0.22s,
+    border-color 0.22s,
+    color 0.22s,
+    box-shadow 0.22s;
 }
 .si-wall-card:hover {
   border-color: #2563eb;
@@ -735,19 +791,43 @@ onUnmounted(() => {
   background: #f9fafb;
   margin-bottom: 8px;
 }
-.si-wall-meta span { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #6b7280; }
-.si-wall-meta span svg { color: #9ca3af; }
-.si-wall-foot { display: flex; align-items: center; justify-content: space-between; }
+.si-wall-meta span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #6b7280;
+}
+.si-wall-meta span svg {
+  color: #9ca3af;
+}
+.si-wall-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
 .si-wall-tag {
   font-size: 11px;
   font-weight: 600;
   border-radius: 6px;
   padding: 3px 8px;
 }
-.si-tag-online { color: #dc2626; background: #fef2f2; }
-.si-tag-material { color: #d97706; background: #fffbeb; }
-.si-tag-query { color: #059669; background: #ecfdf5; }
-.si-tag-window { color: #7c3aed; background: #f5f3ff; }
+.si-tag-online {
+  color: #dc2626;
+  background: #fef2f2;
+}
+.si-tag-material {
+  color: #d97706;
+  background: #fffbeb;
+}
+.si-tag-query {
+  color: #059669;
+  background: #ecfdf5;
+}
+.si-tag-window {
+  color: #7c3aed;
+  background: #f5f3ff;
+}
 .si-wall-btn {
   display: inline-flex;
   align-items: center;
@@ -758,9 +838,17 @@ onUnmounted(() => {
   font-weight: 600;
   color: #2563eb;
   cursor: pointer;
-  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+  transition:
+    transform 0.15s,
+    opacity 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
 }
-.si-wall-btn:hover { gap: 7px; }
+.si-wall-btn:hover {
+  gap: 7px;
+}
 
 /* ============================================================
  * 下方一行：左侧分类导航 + 右侧全部事项清单表
@@ -796,10 +884,21 @@ onUnmounted(() => {
   background: transparent;
   cursor: pointer;
   text-align: left;
-  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+  transition:
+    transform 0.15s,
+    opacity 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
 }
-.si-cat-item:hover { background: #f6f8fd; }
-.si-cat-item.active { background: #eff6ff; box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.18); }
+.si-cat-item:hover {
+  background: #f6f8fd;
+}
+.si-cat-item.active {
+  background: #eff6ff;
+  box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.18);
+}
 .si-cat-icon {
   width: 38px;
   height: 38px;
@@ -809,10 +908,28 @@ onUnmounted(() => {
   justify-content: center;
   flex-shrink: 0;
 }
-.si-cat-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.si-cat-name { font-size: 14px; font-weight: 700; color: #1f2937; }
-.si-cat-item.active .si-cat-name { color: #2563eb; }
-.si-cat-desc { font-size: 11px; color: #9ca3af; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.si-cat-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.si-cat-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1f2937;
+}
+.si-cat-item.active .si-cat-name {
+  color: #2563eb;
+}
+.si-cat-desc {
+  font-size: 11px;
+  color: #9ca3af;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 /* 右侧内容区 */
 .si-main-col {
@@ -853,13 +970,32 @@ onUnmounted(() => {
   border-bottom: 1px solid #f2f4f8;
   transition: background 0.15s;
 }
-.si-list-row:last-child { border-bottom: none; }
-.si-list-row:hover { background: #f6f8fd; }
-.si-list-col-no { font-size: 12px; color: #9ca3af; }
-.si-row-no { font-family: monospace; }
-.si-list-col-name { min-width: 0; }
-.si-row-name { display: flex; flex-direction: column; gap: 4px; }
-.si-row-name b { font-size: 14px; font-weight: 700; color: #1f2937; }
+.si-list-row:last-child {
+  border-bottom: none;
+}
+.si-list-row:hover {
+  background: #f6f8fd;
+}
+.si-list-col-no {
+  font-size: 12px;
+  color: #9ca3af;
+}
+.si-row-no {
+  font-family: monospace;
+}
+.si-list-col-name {
+  min-width: 0;
+}
+.si-row-name {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.si-row-name b {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1f2937;
+}
 .si-row-name i {
   font-style: normal;
   font-size: 12px;
@@ -868,7 +1004,11 @@ onUnmounted(() => {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.si-row-time, .si-row-material { font-size: 13px; color: #4b5563; }
+.si-row-time,
+.si-row-material {
+  font-size: 13px;
+  color: #4b5563;
+}
 .si-type-badge {
   display: inline-flex;
   font-size: 11px;
@@ -877,10 +1017,18 @@ onUnmounted(() => {
   padding: 3px 9px;
   background: #f3f4f6;
 }
-.si-type-online { background: #fef2f2; }
-.si-type-material { background: #fffbeb; }
-.si-type-query { background: #ecfdf5; }
-.si-type-window { background: #f5f3ff; }
+.si-type-online {
+  background: #fef2f2;
+}
+.si-type-material {
+  background: #fffbeb;
+}
+.si-type-query {
+  background: #ecfdf5;
+}
+.si-type-window {
+  background: #f5f3ff;
+}
 .si-go-btn {
   display: inline-flex;
   align-items: center;
@@ -894,9 +1042,18 @@ onUnmounted(() => {
   color: #fff;
   background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
   cursor: pointer;
-  transition: transform 0.18s, opacity 0.18s, background-color 0.18s, border-color 0.18s, color 0.18s, box-shadow 0.18s;
+  transition:
+    transform 0.18s,
+    opacity 0.18s,
+    background-color 0.18s,
+    border-color 0.18s,
+    color 0.18s,
+    box-shadow 0.18s;
 }
-.si-go-btn:hover { gap: 7px; box-shadow: 0 6px 14px rgba(37, 99, 235, 0.3); }
+.si-go-btn:hover {
+  gap: 7px;
+  box-shadow: 0 6px 14px rgba(37, 99, 235, 0.3);
+}
 
 /* 空结果 */
 .si-empty {
@@ -905,8 +1062,13 @@ onUnmounted(() => {
   padding: 40px 0;
   font-size: 14px;
 }
-.si-empty svg { color: #d1d5db; margin-bottom: 8px; }
-.si-empty p { margin: 0; }
+.si-empty svg {
+  color: #d1d5db;
+  margin-bottom: 8px;
+}
+.si-empty p {
+  margin: 0;
+}
 
 /* ============================================================
  * 返回顶部
@@ -927,36 +1089,86 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   z-index: 200;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
-.si-backtop:hover { background: #2563eb; color: #fff; transform: translateY(-2px); }
-.si-fade-enter-active, .si-fade-leave-active { transition: opacity 0.25s, transform 0.25s; }
-.si-fade-enter-from, .si-fade-leave-to { opacity: 0; transform: translateY(10px); }
+.si-backtop:hover {
+  background: #2563eb;
+  color: #fff;
+  transform: translateY(-2px);
+}
+.si-fade-enter-active,
+.si-fade-leave-active {
+  transition:
+    opacity 0.25s,
+    transform 0.25s;
+}
+.si-fade-enter-from,
+.si-fade-leave-to {
+  opacity: 0;
+  transform: translateY(10px);
+}
 
 /* ============================================================
  * 响应式适配（主流浏览器 + 常见分辨率）
  * ============================================================ */
 @media (max-width: 1080px) {
-  .si-wrap { flex-direction: column; }
+  .si-wrap {
+    flex-direction: column;
+  }
   .si-side {
     width: 100%;
     position: static;
     flex-direction: row;
     flex-wrap: wrap;
   }
-  .si-cat-item { width: calc(50% - 6px); }
-  .si-card-wall { grid-template-columns: repeat(2, 1fr); }
-  .si-list-head, .si-list-row { grid-template-columns: 56px 1fr 120px 110px; }
-  .si-list-col-time, .si-list-col-material, .si-row-time, .si-row-material { display: none; }
+  .si-cat-item {
+    width: calc(50% - 6px);
+  }
+  .si-card-wall {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .si-list-head,
+  .si-list-row {
+    grid-template-columns: 56px 1fr 120px 110px;
+  }
+  .si-list-col-time,
+  .si-list-col-material,
+  .si-row-time,
+  .si-row-material {
+    display: none;
+  }
 }
 @media (max-width: 720px) {
-  .si-cat-item { width: 100%; }
-  .si-card-wall { grid-template-columns: 1fr; }
-  .si-search { width: 100%; }
-  .si-head-right { width: 100%; }
-  .si-list-head { display: none; }
-  .si-list-row { grid-template-columns: 48px 1fr 100px; }
-  .si-list-col-name, .si-row-name { display: block; }
-  .si-section { padding: 28px 0 40px; }
+  .si-cat-item {
+    width: 100%;
+  }
+  .si-card-wall {
+    grid-template-columns: 1fr;
+  }
+  .si-search {
+    width: 100%;
+  }
+  .si-head-right {
+    width: 100%;
+  }
+  .si-list-head {
+    display: none;
+  }
+  .si-list-row {
+    grid-template-columns: 48px 1fr 100px;
+  }
+  .si-list-col-name,
+  .si-row-name {
+    display: block;
+  }
+  .si-section {
+    padding: 28px 0 40px;
+  }
 }
 </style>

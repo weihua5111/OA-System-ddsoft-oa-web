@@ -2,8 +2,8 @@
  * 合同文件预览 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
 import ContractFilePreview from '@/views/personnelManagement/contract/ContractFilePreview.vue';
 
 describe('ContractFilePreview - 页面加载', () => {

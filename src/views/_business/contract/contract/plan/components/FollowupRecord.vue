@@ -5,23 +5,40 @@
  * 显示合同的付款记录和履约跟踪
  */
 import { ref } from 'vue';
+import { h } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import { getLocale } from '@/utils/format';
+import type { PaymentRecord } from '../../types';
+import { addPaymentRecord, deletePaymentRecord, fetchPaymentRecordList } from '../../api';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  (e: 'refresh'): void;
+}>();
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import { NButton, NIcon, NDataTable, NTag, NSpace, NPopconfirm, NModal, NForm, NFormItem, NInput, NInputNumber, NDatePicker, NSelect, useMessage, NEmpty, NCard } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-import { h } from 'vue';
-import { getLocale } from '@/utils/format';
-import type { PaymentRecord } from '../../types';
-import {
-  fetchPaymentRecordList,
-  addPaymentRecord,
-  deletePaymentRecord
-} from '../../api';
 
 interface Props {
   /** 合同ID */
@@ -29,12 +46,6 @@ interface Props {
   /** 记录列表 */
   list: PaymentRecord[];
 }
-
-const props = defineProps<Props>();
-
-const emit = defineEmits<{
-  (e: 'refresh'): void;
-}>();
 
 const message = useMessage();
 
@@ -109,16 +120,24 @@ const columns: DataTableColumns<PaymentRecord> = [
     width: 100,
     fixed: 'right',
     render(row) {
-      return h(NSpace, { size: 'small' }, {
-        default: () => [
-          h(NPopconfirm, {
-            onPositiveClick: () => handleDelete(row.id!)
-          }, {
-            trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
-            default: () => '确定删除该记录？'
-          })
-        ]
-      });
+      return h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => [
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => handleDelete(row.id!)
+              },
+              {
+                trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
+                default: () => '确定删除该记录？'
+              }
+            )
+          ]
+        }
+      );
     }
   }
 ];
@@ -217,20 +236,10 @@ const totalAmount = () => {
     <NEmpty v-if="list.length === 0" description="暂无付款记录" />
 
     <!-- 添加弹窗 -->
-    <NModal
-      v-model:show="editModalVisible"
-      preset="card"
-      title="添加付款记录"
-      style="width: 500px;"
-    >
+    <NModal v-model:show="editModalVisible" preset="card" title="添加付款记录" style="width: 500px">
       <NForm label-placement="left" label-width="80">
         <NFormItem label="付款金额" required>
-          <NInputNumber
-            v-model:value="editForm.amount"
-            :min="0"
-            :precision="2"
-            style="width: 100%;"
-          >
+          <NInputNumber v-model:value="editForm.amount" :min="0" :precision="2" style="width: 100%">
             <template #suffix>元</template>
           </NInputNumber>
         </NFormItem>
@@ -240,8 +249,8 @@ const totalAmount = () => {
             v-model:formatted-value="editForm.paymentTime"
             type="date"
             clearable
-            style="width: 100%;"
-            @update:formatted-value="(v: string) => editForm.paymentTime = v"
+            style="width: 100%"
+            @update:formatted-value="(v: string) => (editForm.paymentTime = v)"
           />
         </NFormItem>
 
@@ -251,7 +260,7 @@ const totalAmount = () => {
             :options="paymentMethodOptions"
             placeholder="请选择"
             clearable
-            style="width: 100%;"
+            style="width: 100%"
           />
         </NFormItem>
 

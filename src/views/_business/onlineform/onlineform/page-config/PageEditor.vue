@@ -1,237 +1,8 @@
-<template>
-  <div class="page-editor">
-    <!-- 工具栏 -->
-    <div class="editor-toolbar">
-      <n-space>
-        <n-button type="primary" :loading="saving" @click="handleSave">
-          <template #icon>
-            <n-icon aria-hidden="true"><save /></n-icon>
-          </template>
-          保存
-        </n-button>
-        <n-button @click="handlePreview">
-          <template #icon>
-            <n-icon aria-hidden="true"><eye /></n-icon>
-          </template>
-          预览
-        </n-button>
-        <n-button @click="handleReset">
-          <template #icon>
-            <n-icon aria-hidden="true"><refresh /></n-icon>
-          </template>
-          重置
-        </n-button>
-      </n-space>
-      <n-space>
-        <n-text depth="3">页面编码: {{ pageCode || '新建' }}</n-text>
-      </n-space>
-    </div>
-
-    <!-- 编辑器主体 -->
-    <div class="editor-body">
-      <!-- 左侧组件面板 -->
-      <div class="component-palette">
-        <n-tabs type="line" animated>
-          <n-tab-pane name="layout" tab="布局组件">
-            <div class="component-list">
-              <div
-                v-for="comp in layoutComponents"
-                :key="comp.componentCode"
-                class="component-item"
-                draggable="true"
-                @dragstart="handleDragStart($event, comp)"
-              >
-                <n-icon size="24" aria-hidden="true"><component :is="getIcon(comp.icon)" /></n-icon>
-                <span>{{ comp.componentName }}</span>
-              </div>
-            </div>
-          </n-tab-pane>
-          <n-tab-pane name="content" tab="内容组件">
-            <div class="component-list">
-              <div
-                v-for="comp in contentComponents"
-                :key="comp.componentCode"
-                class="component-item"
-                draggable="true"
-                @dragstart="handleDragStart($event, comp)"
-              >
-                <n-icon size="24" aria-hidden="true"><component :is="getIcon(comp.icon)" /></n-icon>
-                <span>{{ comp.componentName }}</span>
-              </div>
-            </div>
-          </n-tab-pane>
-          <n-tab-pane name="chart" tab="图表组件">
-            <div class="component-list">
-              <div
-                v-for="comp in chartComponents"
-                :key="comp.componentCode"
-                class="component-item"
-                draggable="true"
-                @dragstart="handleDragStart($event, comp)"
-              >
-                <n-icon size="24" aria-hidden="true"><component :is="getIcon(comp.icon)" /></n-icon>
-                <span>{{ comp.componentName }}</span>
-              </div>
-            </div>
-          </n-tab-pane>
-          <n-tab-pane name="func" tab="功能组件">
-            <div class="component-list">
-              <div
-                v-for="comp in funcComponents"
-                :key="comp.componentCode"
-                class="component-item"
-                draggable="true"
-                @dragstart="handleDragStart($event, comp)"
-              >
-                <n-icon size="24" aria-hidden="true"><component :is="getIcon(comp.icon)" /></n-icon>
-                <span>{{ comp.componentName }}</span>
-              </div>
-            </div>
-          </n-tab-pane>
-          <n-tab-pane name="other" tab="其他组件">
-            <div class="component-list">
-              <div
-                v-for="comp in otherComponents"
-                :key="comp.componentCode"
-                class="component-item"
-                draggable="true"
-                @dragstart="handleDragStart($event, comp)"
-              >
-                <n-icon size="24" aria-hidden="true"><component :is="getIcon(comp.icon)" /></n-icon>
-                <span>{{ comp.componentName }}</span>
-              </div>
-            </div>
-          </n-tab-pane>
-        </n-tabs>
-      </div>
-
-      <!-- 中间画布区域 -->
-      <div
-        class="canvas-area"
-        @drop="handleDrop"
-        @dragover="handleDragOver"
-      >
-        <div class="canvas-header">
-          <n-text strong>画布区域</n-text>
-          <n-space size="small">
-            <n-button size="tiny" @click="addGridRow">
-              <template #icon><n-icon aria-hidden="true"><add-row-bottom /></n-icon></template>
-              添加行
-            </n-button>
-          </n-space>
-        </div>
-        <div class="canvas-content" :style="{ gridTemplateColumns: `repeat(${gridColumns}, 1fr)` }">
-          <div
-            v-for="(row, rowIndex) in canvasRows"
-            :key="rowIndex"
-            class="canvas-row"
-          >
-            <div
-              v-for="(col, colIndex) in row"
-              :key="colIndex"
-              class="canvas-cell"
-              :class="{ 'has-component': col }"
-              @click="selectComponent(col)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <template v-if="col">
-                <div class="canvas-component">
-                  <div class="component-header">
-                    <n-icon size="16" aria-hidden="true"><component :is="getIcon(col.icon)" /></n-icon>
-                    <span>{{ col.componentName }}</span>
-                    <n-space size="small" class="component-actions">
-                      <n-button size="tiny" quaternary @click.stop="editComponentConfig(col)">
-                        <template #icon><n-icon aria-hidden="true"><settings /></n-icon></template>
-                      </n-button>
-                      <n-button size="tiny" quaternary type="error" @click.stop="removeComponent(rowIndex, colIndex)">
-                        <template #icon><n-icon aria-hidden="true"><close /></n-icon></template>
-                      </n-button>
-                    </n-space>
-                  </div>
-                </div>
-              </template>
-              <template v-else>
-                <n-text depth="3" style="font-size: 12px">拖拽组件到此处</n-text>
-              </template>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 右侧属性面板 -->
-      <div class="property-panel">
-        <n-tabs type="line">
-          <n-tab-pane name="props" tab="属性配置">
-            <div v-if="selectedComponent" class="props-content">
-              <n-form label-placement="left" label-width="80" size="small">
-                <n-form-item label="组件编码">
-                  <n-input :value="selectedComponent.componentCode" disabled />
-                </n-form-item>
-                <n-form-item label="组件名称">
-                  <n-input v-model:value="selectedComponent.componentName" />
-                </n-form-item>
-                <n-form-item label="组件类型">
-                  <n-input :value="selectedComponent.componentType" disabled />
-                </n-form-item>
-                <n-divider>组件配置</n-divider>
-                <div v-if="componentConfig" class="config-json-editor">
-                  <n-input
-                    v-model:value="componentConfigText"
-                    type="textarea"
-                    :rows="15"
-                    placeholder="组件配置JSON"
-                  />
-                </div>
-              </n-form>
-            </div>
-            <div v-else class="empty-props">
-              <n-empty description="请选择组件进行配置" />
-            </div>
-          </n-tab-pane>
-          <n-tab-pane name="layout" tab="布局设置">
-            <n-form label-placement="left" label-width="80" size="small">
-              <n-form-item label="列数">
-                <n-input-number v-model:value="gridColumns" :min="1" :max="12" />
-              </n-form-item>
-              <n-form-item label="行数">
-                <n-input-number v-model:value="gridRows" :min="1" :max="10" />
-              </n-form-item>
-              <n-form-item label="间距">
-                <n-input-number v-model:value="gridGap" :min="0" :max="48" />
-              </n-form-item>
-            </n-form>
-          </n-tab-pane>
-        </n-tabs>
-      </div>
-    </div>
-
-    <!-- 配置弹窗 -->
-    <n-modal v-model:show="showConfigModal" preset="card" title="组件配置" style="width: 500px">
-      <n-input
-        v-model:value="tempConfigJson"
-        type="textarea"
-        :rows="15"
-        placeholder="请输入JSON配置"
-      />
-      <template #footer>
-        <n-space justify="end">
-          <n-button @click="showConfigModal = false">取消</n-button>
-          <n-button type="primary" @click="saveComponentConfig">确定</n-button>
-        </n-space>
-      </template>
-    </n-modal>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, watch } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
-
-import {
-  fetchComponentTree,
-  fetchPageConfigByCode,
-  savePageComponents
-} from '@/service/api/onlineform/page-config';
-import type { PageComponentTemplate, ComponentItem } from '@/service/api/onlineform/page-config-types';
+import { fetchComponentTree, fetchPageConfigByCode, savePageComponents } from '@/service/api/onlineform/page-config';
+import type { ComponentItem, PageComponentTemplate } from '@/service/api/onlineform/page-config-types';
 
 const props = defineProps<{
   pageCode?: string;
@@ -262,11 +33,11 @@ const tempConfigJson = ref('');
 const draggedComponent = ref<PageComponentTemplate | null>(null);
 
 // 分类组件
-const layoutComponents = computed(() => allComponents.value['layout'] || []);
-const contentComponents = computed(() => allComponents.value['content'] || []);
-const chartComponents = computed(() => allComponents.value['chart'] || []);
-const funcComponents = computed(() => allComponents.value['func'] || []);
-const otherComponents = computed(() => allComponents.value['other'] || []);
+const layoutComponents = computed(() => allComponents.value.layout || []);
+const contentComponents = computed(() => allComponents.value.content || []);
+const chartComponents = computed(() => allComponents.value.chart || []);
+const funcComponents = computed(() => allComponents.value.func || []);
+const otherComponents = computed(() => allComponents.value.other || []);
 
 // 图标映射
 const iconMap: Record<string, any> = {
@@ -334,7 +105,9 @@ function rebuildCanvas(components: ComponentItem[]) {
   gridRows.value = maxRow;
   gridColumns.value = maxCol;
 
-  canvasRows.value = Array(maxRow).fill(null).map(() => Array(maxCol).fill(null));
+  canvasRows.value = Array(maxRow)
+    .fill(null)
+    .map(() => Array(maxCol).fill(null));
   for (const comp of components) {
     const template = findTemplateByType(comp.type);
     if (template && canvasRows.value[comp.position.row]) {
@@ -387,7 +160,9 @@ function handleDrop(event: DragEvent) {
   const cell = target.closest('.canvas-cell');
   if (!cell) return;
 
-  const rowIndex = Array.from(cell.parentElement?.parentElement?.children || []).indexOf(cell.parentElement as HTMLElement);
+  const rowIndex = Array.from(cell.parentElement?.parentElement?.children || []).indexOf(
+    cell.parentElement as HTMLElement
+  );
   const colIndex = Array.from(cell.parentElement?.children || []).indexOf(cell as HTMLElement);
 
   // 确保行存在
@@ -463,7 +238,9 @@ async function handleSave() {
           let config = {};
           try {
             config = JSON.parse(col.defaultConfig || '{}');
-          } catch { /* ignore */ }
+          } catch {
+            /* ignore */
+          }
           components.push({
             id: `comp_${rowIndex}_${colIndex}`,
             type: col.componentCode,
@@ -512,7 +289,7 @@ function handleReset() {
 }
 
 // 监听列数变化
-watch(gridColumns, (newVal) => {
+watch(gridColumns, newVal => {
   for (const row of canvasRows.value) {
     while (row.length < newVal) {
       row.push(null);
@@ -528,6 +305,222 @@ onMounted(() => {
   loadPageConfig();
 });
 </script>
+
+<template>
+  <div class="page-editor">
+    <!-- 工具栏 -->
+    <div class="editor-toolbar">
+      <NSpace>
+        <NButton type="primary" :loading="saving" @click="handleSave">
+          <template #icon>
+            <NIcon aria-hidden="true"><Save /></NIcon>
+          </template>
+          保存
+        </NButton>
+        <NButton @click="handlePreview">
+          <template #icon>
+            <NIcon aria-hidden="true"><Eye /></NIcon>
+          </template>
+          预览
+        </NButton>
+        <NButton @click="handleReset">
+          <template #icon>
+            <NIcon aria-hidden="true"><Refresh /></NIcon>
+          </template>
+          重置
+        </NButton>
+      </NSpace>
+      <NSpace>
+        <NText depth="3">页面编码: {{ pageCode || '新建' }}</NText>
+      </NSpace>
+    </div>
+
+    <!-- 编辑器主体 -->
+    <div class="editor-body">
+      <!-- 左侧组件面板 -->
+      <div class="component-palette">
+        <NTabs type="line" animated>
+          <NTabPane name="layout" tab="布局组件">
+            <div class="component-list">
+              <div
+                v-for="comp in layoutComponents"
+                :key="comp.componentCode"
+                class="component-item"
+                draggable="true"
+                @dragstart="handleDragStart($event, comp)"
+              >
+                <NIcon size="24" aria-hidden="true"><component :is="getIcon(comp.icon)" /></NIcon>
+                <span>{{ comp.componentName }}</span>
+              </div>
+            </div>
+          </NTabPane>
+          <NTabPane name="content" tab="内容组件">
+            <div class="component-list">
+              <div
+                v-for="comp in contentComponents"
+                :key="comp.componentCode"
+                class="component-item"
+                draggable="true"
+                @dragstart="handleDragStart($event, comp)"
+              >
+                <NIcon size="24" aria-hidden="true"><component :is="getIcon(comp.icon)" /></NIcon>
+                <span>{{ comp.componentName }}</span>
+              </div>
+            </div>
+          </NTabPane>
+          <NTabPane name="chart" tab="图表组件">
+            <div class="component-list">
+              <div
+                v-for="comp in chartComponents"
+                :key="comp.componentCode"
+                class="component-item"
+                draggable="true"
+                @dragstart="handleDragStart($event, comp)"
+              >
+                <NIcon size="24" aria-hidden="true"><component :is="getIcon(comp.icon)" /></NIcon>
+                <span>{{ comp.componentName }}</span>
+              </div>
+            </div>
+          </NTabPane>
+          <NTabPane name="func" tab="功能组件">
+            <div class="component-list">
+              <div
+                v-for="comp in funcComponents"
+                :key="comp.componentCode"
+                class="component-item"
+                draggable="true"
+                @dragstart="handleDragStart($event, comp)"
+              >
+                <NIcon size="24" aria-hidden="true"><component :is="getIcon(comp.icon)" /></NIcon>
+                <span>{{ comp.componentName }}</span>
+              </div>
+            </div>
+          </NTabPane>
+          <NTabPane name="other" tab="其他组件">
+            <div class="component-list">
+              <div
+                v-for="comp in otherComponents"
+                :key="comp.componentCode"
+                class="component-item"
+                draggable="true"
+                @dragstart="handleDragStart($event, comp)"
+              >
+                <NIcon size="24" aria-hidden="true"><component :is="getIcon(comp.icon)" /></NIcon>
+                <span>{{ comp.componentName }}</span>
+              </div>
+            </div>
+          </NTabPane>
+        </NTabs>
+      </div>
+
+      <!-- 中间画布区域 -->
+      <div class="canvas-area" @drop="handleDrop" @dragover="handleDragOver">
+        <div class="canvas-header">
+          <NText strong>画布区域</NText>
+          <NSpace size="small">
+            <NButton size="tiny" @click="addGridRow">
+              <template #icon>
+                <NIcon aria-hidden="true"><AddRowBottom /></NIcon>
+              </template>
+              添加行
+            </NButton>
+          </NSpace>
+        </div>
+        <div class="canvas-content" :style="{ gridTemplateColumns: `repeat(${gridColumns}, 1fr)` }">
+          <div v-for="(row, rowIndex) in canvasRows" :key="rowIndex" class="canvas-row">
+            <div
+              v-for="(col, colIndex) in row"
+              :key="colIndex"
+              class="canvas-cell"
+              :class="{ 'has-component': col }"
+              role="button"
+              tabindex="0"
+              @click="selectComponent(col)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <template v-if="col">
+                <div class="canvas-component">
+                  <div class="component-header">
+                    <NIcon size="16" aria-hidden="true"><component :is="getIcon(col.icon)" /></NIcon>
+                    <span>{{ col.componentName }}</span>
+                    <NSpace size="small" class="component-actions">
+                      <NButton size="tiny" quaternary @click.stop="editComponentConfig(col)">
+                        <template #icon>
+                          <NIcon aria-hidden="true"><Settings /></NIcon>
+                        </template>
+                      </NButton>
+                      <NButton size="tiny" quaternary type="error" @click.stop="removeComponent(rowIndex, colIndex)">
+                        <template #icon>
+                          <NIcon aria-hidden="true"><Close /></NIcon>
+                        </template>
+                      </NButton>
+                    </NSpace>
+                  </div>
+                </div>
+              </template>
+              <template v-else>
+                <NText depth="3" style="font-size: 12px">拖拽组件到此处</NText>
+              </template>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧属性面板 -->
+      <div class="property-panel">
+        <NTabs type="line">
+          <NTabPane name="props" tab="属性配置">
+            <div v-if="selectedComponent" class="props-content">
+              <NForm label-placement="left" label-width="80" size="small">
+                <NFormItem label="组件编码">
+                  <NInput :value="selectedComponent.componentCode" disabled />
+                </NFormItem>
+                <NFormItem label="组件名称">
+                  <NInput v-model:value="selectedComponent.componentName" />
+                </NFormItem>
+                <NFormItem label="组件类型">
+                  <NInput :value="selectedComponent.componentType" disabled />
+                </NFormItem>
+                <NDivider>组件配置</NDivider>
+                <div v-if="componentConfig" class="config-json-editor">
+                  <NInput v-model:value="componentConfigText" type="textarea" :rows="15" placeholder="组件配置JSON" />
+                </div>
+              </NForm>
+            </div>
+            <div v-else class="empty-props">
+              <NEmpty description="请选择组件进行配置" />
+            </div>
+          </NTabPane>
+          <NTabPane name="layout" tab="布局设置">
+            <NForm label-placement="left" label-width="80" size="small">
+              <NFormItem label="列数">
+                <NInputNumber v-model:value="gridColumns" :min="1" :max="12" />
+              </NFormItem>
+              <NFormItem label="行数">
+                <NInputNumber v-model:value="gridRows" :min="1" :max="10" />
+              </NFormItem>
+              <NFormItem label="间距">
+                <NInputNumber v-model:value="gridGap" :min="0" :max="48" />
+              </NFormItem>
+            </NForm>
+          </NTabPane>
+        </NTabs>
+      </div>
+    </div>
+
+    <!-- 配置弹窗 -->
+    <NModal v-model:show="showConfigModal" preset="card" title="组件配置" style="width: 500px">
+      <NInput v-model:value="tempConfigJson" type="textarea" :rows="15" placeholder="请输入JSON配置" />
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="showConfigModal = false">取消</NButton>
+          <NButton type="primary" @click="saveComponentConfig">确定</NButton>
+        </NSpace>
+      </template>
+    </NModal>
+  </div>
+</template>
 
 <style scoped>
 .page-editor {
@@ -573,7 +566,13 @@ onMounted(() => {
   border: 1px solid #e0e0e0;
   border-radius: 4px;
   cursor: grab;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .component-item:hover {
@@ -622,7 +621,13 @@ onMounted(() => {
   background: var(--hover-bg-color);
   border: 2px dashed #d0d0d0;
   border-radius: 4px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .canvas-cell:hover {

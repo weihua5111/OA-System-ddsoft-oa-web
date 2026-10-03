@@ -1,298 +1,28 @@
-<template>
-  <div class="book-detail">
-    <!-- 面包屑 -->
-    <div class="breadcrumb-wrapper">
-      <div class="breadcrumb-container">
-        <n-breadcrumb>
-          <n-breadcrumb-item @click="goHome">图书馆</n-breadcrumb-item>
-          <n-breadcrumb-item @click="goList">图书列表</n-breadcrumb-item>
-          <n-breadcrumb-item>{{ bookInfo.bookName }}</n-breadcrumb-item>
-        </n-breadcrumb>
-      </div>
-    </div>
-
-    <div class="detail-container">
-      <!-- 左侧内容 -->
-      <main class="detail-main">
-        <!-- 图书信息卡片 -->
-        <n-card class="info-card" :bordered="false">
-          <div class="book-header">
-            <div class="book-cover">
-              <img
-                :src="bookInfo.coverImage || '/placeholder-book.png'"
-                :alt="bookInfo.bookName"
-              />
-              <div class="cover-tag" v-if="bookInfo.isNew">新书上架</div>
-            </div>
-            <div class="book-info">
-              <div class="book-tags">
-                <n-tag v-if="bookInfo.categoryName" type="info">{{ bookInfo.categoryName }}</n-tag>
-                <n-tag v-for="tag in bookInfo.tags" :key="tag" :bordered="false">{{ tag }}</n-tag>
-              </div>
-              <h1 class="book-title">{{ bookInfo.bookName }}</h1>
-              <p class="book-author">
-                <n-icon aria-hidden="true"><PersonIcon /></n-icon>
-                {{ bookInfo.author || '未知作者' }}
-              </p>
-              <div class="book-meta">
-                <span><n-icon aria-hidden="true"><BusinessIcon /></n-icon> {{ bookInfo.publisher || '出版社信息' }}</span>
-                <span><n-icon aria-hidden="true"><CalendarIcon /></n-icon> {{ bookInfo.publishDate || '出版日期' }}</span>
-                <span><n-icon aria-hidden="true"><BookIcon /></n-icon> {{ bookInfo.chapterCount || 0 }} 章节</span>
-              </div>
-
-              <div class="book-stats">
-                <div class="stat-item">
-                  <div class="stat-value">{{ formatRating(bookInfo.rating) }}</div>
-                  <n-rate :value="bookInfo.rating || 0" readonly size="small" />
-                  <div class="stat-label">评分</div>
-                </div>
-                <div class="stat-item">
-                  <div class="stat-value">{{ formatCount(bookInfo.readCount) }}</div>
-                  <div class="stat-label">阅读</div>
-                </div>
-                <div class="stat-item">
-                  <div class="stat-value">{{ formatCount(bookInfo.favoriteCount) }}</div>
-                  <div class="stat-label">收藏</div>
-                </div>
-                <div class="stat-item">
-                  <div class="stat-value">{{ formatCount(bookInfo.downloadCount) }}</div>
-                  <div class="stat-label">下载</div>
-                </div>
-              </div>
-
-              <div class="book-actions">
-                <n-button type="primary" size="large" @click="handleRead">
-                  <template #icon>
-                    <n-icon aria-hidden="true"><BookIcon /></n-icon>
-                  </template>
-                  开始阅读
-                </n-button>
-                <n-button size="large" @click="handleFavorite">
-                  <template #icon>
-                    <n-icon aria-hidden="true">
-                      <HeartOutlineIcon v-if="!isFavorite" />
-                      <HeartIcon v-else />
-                    </n-icon>
-                  </template>
-                  {{ isFavorite ? '已收藏' : '收藏' }}
-                </n-button>
-                <n-button size="large" @click="handleDownload">
-                  <template #icon>
-                    <n-icon aria-hidden="true"><DownloadIcon /></n-icon>
-                  </template>
-                  下载
-                </n-button>
-                <n-button size="large" @click="handleShare">
-                  <template #icon>
-                    <n-icon aria-hidden="true"><ShareIcon /></n-icon>
-                  </template>
-                  分享
-                </n-button>
-              </div>
-            </div>
-          </div>
-        </n-card>
-
-        <!-- 简介 -->
-        <n-card class="intro-card" :bordered="false">
-          <template #header>
-            <div class="card-header">
-              <span class="icon">📖</span>
-              <span>内容简介</span>
-            </div>
-          </template>
-          <template #header-extra>
-            <n-button text @click="showFullIntro = !showFullIntro">
-              {{ showFullIntro ? '收起' : '展开' }}
-              <template #icon>
-                <n-icon aria-hidden="true">
-                  <ChevronUpIcon v-if="showFullIntro" />
-                  <ChevronDownIcon v-else />
-                </n-icon>
-              </template>
-            </n-button>
-          </template>
-          <div :class="['intro-content', { expanded: showFullIntro }]">
-            <p>{{ bookInfo.description || '暂无简介' }}</p>
-          </div>
-        </n-card>
-
-        <!-- 目录 -->
-        <n-card class="chapter-card" :bordered="false">
-          <template #header>
-            <div class="card-header">
-              <span class="icon">📑</span>
-              <span>目录</span>
-              <span class="chapter-count">({{ chapterList.length }})</span>
-            </div>
-          </template>
-          <template #header-extra>
-            <n-button text @click="expandAll = !expandAll">
-              {{ expandAll ? '收起全部' : '展开全部' }}
-            </n-button>
-          </template>
-          <div class="chapter-list">
-            <div
-              v-for="(chapter, index) in chapterList"
-              :key="chapter.id"
-              :class="['chapter-item', { expanded: expandAll }]"
-              @click="handleChapterClick(chapter, index)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <div class="chapter-number">{{ String(index + 1).padStart(2, '0') }}</div>
-              <div class="chapter-info">
-                <h4 class="chapter-title">{{ chapter.chapterTitle }}</h4>
-                <div class="chapter-meta">
-                  <span v-if="chapter.pageCount">{{ chapter.pageCount }}页</span>
-                  <span v-if="chapter.duration">{{ chapter.duration }}</span>
-                </div>
-              </div>
-              <n-button size="small" type="primary" ghost>阅读</n-button>
-            </div>
-            <n-empty v-if="chapterList.length === 0" description="暂无目录信息" />
-          </div>
-        </n-card>
-
-        <!-- 相关推荐 -->
-        <n-card class="related-card" :bordered="false">
-          <template #header>
-            <div class="card-header">
-              <span class="icon">📚</span>
-              <span>相关推荐</span>
-            </div>
-          </template>
-          <div class="related-grid">
-            <BookCard
-              v-for="book in relatedBooks"
-              :key="book.id"
-              :book="book"
-              compact
-              @click="goToDetail(book.id)"
-            />
-            <n-empty v-if="relatedBooks.length === 0" description="暂无相关推荐" />
-          </div>
-        </n-card>
-      </main>
-
-      <!-- 右侧边栏 -->
-      <aside class="detail-sidebar">
-        <!-- 作者信息 -->
-        <n-card class="author-card" :bordered="false">
-          <template #header>
-            <div class="card-header">
-              <span class="icon">👤</span>
-              <span>作者简介</span>
-            </div>
-          </template>
-          <div class="author-info">
-            <div class="author-avatar">
-              <img :src="bookInfo.authorAvatar || '/avatar-default.png'" :alt="bookInfo.author" />
-            </div>
-            <div class="author-detail">
-              <h4 class="author-name">{{ bookInfo.author || '未知作者' }}</h4>
-              <p class="author-title">{{ bookInfo.authorTitle || '资深作者' }}</p>
-            </div>
-          </div>
-          <p class="author-bio">{{ bookInfo.authorBio || '该作者暂无简介' }}</p>
-          <template #footer>
-            <n-button block @click="viewAuthorBooks">查看作者全部作品</n-button>
-          </template>
-        </n-card>
-
-        <!-- 热门图书 -->
-        <n-card class="hot-card" :bordered="false">
-          <template #header>
-            <div class="card-header">
-              <span class="icon">🔥</span>
-              <span>同类热门</span>
-            </div>
-          </template>
-          <div class="hot-list">
-            <div
-              v-for="(book, index) in hotBooks"
-              :key="book.id"
-              class="hot-item"
-              @click="goToDetail(book.id)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <div :class="['hot-rank', `rank-${index + 1}`]">{{ index + 1 }}</div>
-              <div class="hot-info">
-                <h5 class="hot-title">{{ book.bookName }}</h5>
-                <p class="hot-author">{{ book.author }}</p>
-              </div>
-            </div>
-          </div>
-        </n-card>
-      </aside>
-    </div>
-
-    <!-- 阅读弹窗 -->
-    <n-modal
-      v-model:show="showReaderModal"
-      preset="card"
-      title="阅读"
-      :style="{ width: '90%', maxWidth: '1200px', height: '90vh' }"
-      :mask-closable="false"
-    >
-      <div class="reader-container">
-        <n-spin v-if="readingLoading" />
-        <iframe
-          v-else-if="currentChapterUrl"
-          :src="currentChapterUrl"
-          frameborder="0"
-          class="reader-frame"
-        ></iframe>
-        <n-empty v-else description="暂无内容" />
-      </div>
-      <template #footer>
-        <div class="reader-footer">
-          <n-button :disabled="!hasPrevChapter" @click="prevChapter">上一章</n-button>
-          <span class="chapter-indicator">{{ currentChapterIndex + 1 }} / {{ chapterList.length }}</span>
-          <n-button :disabled="!hasNextChapter" type="primary" @click="nextChapter">下一章</n-button>
-        </div>
-      </template>
-    </n-modal>
-
-    <!-- 分享弹窗 -->
-    <n-modal
-      v-model:show="showShareModal"
-      preset="card"
-      title="分享到"
-      style="width: 400px"
-    >
-      <div class="share-options">
-        <div class="share-item" @click="shareTo('wechat')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <span class="share-icon">💬</span>
-          <span>微信</span>
-        </div>
-        <div class="share-item" @click="shareTo('weibo')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <span class="share-icon">📱</span>
-          <span>微博</span>
-        </div>
-        <div class="share-item" @click="shareTo('qq')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <span class="share-icon">💬</span>
-          <span>QQ</span>
-        </div>
-        <div class="share-item" @click="copyLink" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <span class="share-icon">🔗</span>
-          <span>复制链接</span>
-        </div>
-      </div>
-    </n-modal>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { NCard, NButton, NIcon, NTag, NRate, NEmpty, NBreadcrumb, NBreadcrumbItem, NModal, NSpin, useMessage, useDialog } from 'naive-ui';
-
-import BookCard from './BookCard.vue';
+import { computed, onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import {
+  NBreadcrumb,
+  NBreadcrumbItem,
+  NButton,
+  NCard,
+  NEmpty,
+  NIcon,
+  NModal,
+  NRate,
+  NSpin,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import {
   fetchLibraryBookDetail,
-  fetchLibraryChapterList,
-  fetchLibraryBookList,
   fetchLibraryBookFavorite,
-  fetchLibraryBookUnfavorite
+  fetchLibraryBookList,
+  fetchLibraryBookUnfavorite,
+  fetchLibraryChapterList
 } from '@/service/api/market';
+import BookCard from './BookCard.vue';
 
 interface BookInfo {
   id: string | number;
@@ -355,8 +85,8 @@ const hasNextChapter = computed(() => currentChapterIndex.value < chapterList.va
 
 const formatCount = (count?: number) => {
   if (!count) return '0';
-  if (count >= 10000) return (count / 10000).toFixed(1) + 'w';
-  if (count >= 1000) return (count / 1000).toFixed(1) + 'k';
+  if (count >= 10000) return `${(count / 10000).toFixed(1)}w`;
+  if (count >= 1000) return `${(count / 1000).toFixed(1)}k`;
   return count.toString();
 };
 
@@ -452,10 +182,19 @@ const generateMockBookInfo = (): BookInfo => ({
 
 const generateMockChapters = (): Chapter[] => {
   const names = [
-    '走近Java', 'Java内存区域与内存溢出异常', '垃圾收集器与内存分配策略',
-    '虚拟机性能监控与故障处理工具', '调优案例分析与实战', '类文件结构',
-    '虚拟机类加载机制', '虚拟机字节码执行引擎', '类加载及执行子系统的案例与实战',
-    '前端编译与优化', '后端编译与优化', 'Java内存模型', '线程安全与锁优化'
+    '走近Java',
+    'Java内存区域与内存溢出异常',
+    '垃圾收集器与内存分配策略',
+    '虚拟机性能监控与故障处理工具',
+    '调优案例分析与实战',
+    '类文件结构',
+    '虚拟机类加载机制',
+    '虚拟机字节码执行引擎',
+    '类加载及执行子系统的案例与实战',
+    '前端编译与优化',
+    '后端编译与优化',
+    'Java内存模型',
+    '线程安全与锁优化'
   ];
 
   return names.map((name, index) => ({
@@ -573,6 +312,315 @@ const formatRating = (rating?: number) => {
   return (rating || 0).toFixed(1);
 };
 </script>
+
+<template>
+  <div class="book-detail">
+    <!-- 面包屑 -->
+    <div class="breadcrumb-wrapper">
+      <div class="breadcrumb-container">
+        <NBreadcrumb>
+          <NBreadcrumbItem @click="goHome">图书馆</NBreadcrumbItem>
+          <NBreadcrumbItem @click="goList">图书列表</NBreadcrumbItem>
+          <NBreadcrumbItem>{{ bookInfo.bookName }}</NBreadcrumbItem>
+        </NBreadcrumb>
+      </div>
+    </div>
+
+    <div class="detail-container">
+      <!-- 左侧内容 -->
+      <main class="detail-main">
+        <!-- 图书信息卡片 -->
+        <NCard class="info-card" :bordered="false">
+          <div class="book-header">
+            <div class="book-cover">
+              <img :src="bookInfo.coverImage || '/placeholder-book.png'" :alt="bookInfo.bookName" />
+              <div v-if="bookInfo.isNew" class="cover-tag">新书上架</div>
+            </div>
+            <div class="book-info">
+              <div class="book-tags">
+                <NTag v-if="bookInfo.categoryName" type="info">{{ bookInfo.categoryName }}</NTag>
+                <NTag v-for="tag in bookInfo.tags" :key="tag" :bordered="false">{{ tag }}</NTag>
+              </div>
+              <h1 class="book-title">{{ bookInfo.bookName }}</h1>
+              <p class="book-author">
+                <NIcon aria-hidden="true"><PersonIcon /></NIcon>
+                {{ bookInfo.author || '未知作者' }}
+              </p>
+              <div class="book-meta">
+                <span>
+                  <NIcon aria-hidden="true"><BusinessIcon /></NIcon>
+                  {{ bookInfo.publisher || '出版社信息' }}
+                </span>
+                <span>
+                  <NIcon aria-hidden="true"><CalendarIcon /></NIcon>
+                  {{ bookInfo.publishDate || '出版日期' }}
+                </span>
+                <span>
+                  <NIcon aria-hidden="true"><BookIcon /></NIcon>
+                  {{ bookInfo.chapterCount || 0 }} 章节
+                </span>
+              </div>
+
+              <div class="book-stats">
+                <div class="stat-item">
+                  <div class="stat-value">{{ formatRating(bookInfo.rating) }}</div>
+                  <NRate :value="bookInfo.rating || 0" readonly size="small" />
+                  <div class="stat-label">评分</div>
+                </div>
+                <div class="stat-item">
+                  <div class="stat-value">{{ formatCount(bookInfo.readCount) }}</div>
+                  <div class="stat-label">阅读</div>
+                </div>
+                <div class="stat-item">
+                  <div class="stat-value">{{ formatCount(bookInfo.favoriteCount) }}</div>
+                  <div class="stat-label">收藏</div>
+                </div>
+                <div class="stat-item">
+                  <div class="stat-value">{{ formatCount(bookInfo.downloadCount) }}</div>
+                  <div class="stat-label">下载</div>
+                </div>
+              </div>
+
+              <div class="book-actions">
+                <NButton type="primary" size="large" @click="handleRead">
+                  <template #icon>
+                    <NIcon aria-hidden="true"><BookIcon /></NIcon>
+                  </template>
+                  开始阅读
+                </NButton>
+                <NButton size="large" @click="handleFavorite">
+                  <template #icon>
+                    <NIcon aria-hidden="true">
+                      <HeartOutlineIcon v-if="!isFavorite" />
+                      <HeartIcon v-else />
+                    </NIcon>
+                  </template>
+                  {{ isFavorite ? '已收藏' : '收藏' }}
+                </NButton>
+                <NButton size="large" @click="handleDownload">
+                  <template #icon>
+                    <NIcon aria-hidden="true"><DownloadIcon /></NIcon>
+                  </template>
+                  下载
+                </NButton>
+                <NButton size="large" @click="handleShare">
+                  <template #icon>
+                    <NIcon aria-hidden="true"><ShareIcon /></NIcon>
+                  </template>
+                  分享
+                </NButton>
+              </div>
+            </div>
+          </div>
+        </NCard>
+
+        <!-- 简介 -->
+        <NCard class="intro-card" :bordered="false">
+          <template #header>
+            <div class="card-header">
+              <span class="icon">📖</span>
+              <span>内容简介</span>
+            </div>
+          </template>
+          <template #header-extra>
+            <NButton text @click="showFullIntro = !showFullIntro">
+              {{ showFullIntro ? '收起' : '展开' }}
+              <template #icon>
+                <NIcon aria-hidden="true">
+                  <ChevronUpIcon v-if="showFullIntro" />
+                  <ChevronDownIcon v-else />
+                </NIcon>
+              </template>
+            </NButton>
+          </template>
+          <div class="intro-content" :class="[{ expanded: showFullIntro }]">
+            <p>{{ bookInfo.description || '暂无简介' }}</p>
+          </div>
+        </NCard>
+
+        <!-- 目录 -->
+        <NCard class="chapter-card" :bordered="false">
+          <template #header>
+            <div class="card-header">
+              <span class="icon">📑</span>
+              <span>目录</span>
+              <span class="chapter-count">({{ chapterList.length }})</span>
+            </div>
+          </template>
+          <template #header-extra>
+            <NButton text @click="expandAll = !expandAll">
+              {{ expandAll ? '收起全部' : '展开全部' }}
+            </NButton>
+          </template>
+          <div class="chapter-list">
+            <div
+              v-for="(chapter, index) in chapterList"
+              :key="chapter.id"
+              class="chapter-item"
+              :class="[{ expanded: expandAll }]"
+              role="button"
+              tabindex="0"
+              @click="handleChapterClick(chapter, index)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <div class="chapter-number">{{ String(index + 1).padStart(2, '0') }}</div>
+              <div class="chapter-info">
+                <h4 class="chapter-title">{{ chapter.chapterTitle }}</h4>
+                <div class="chapter-meta">
+                  <span v-if="chapter.pageCount">{{ chapter.pageCount }}页</span>
+                  <span v-if="chapter.duration">{{ chapter.duration }}</span>
+                </div>
+              </div>
+              <NButton size="small" type="primary" ghost>阅读</NButton>
+            </div>
+            <NEmpty v-if="chapterList.length === 0" description="暂无目录信息" />
+          </div>
+        </NCard>
+
+        <!-- 相关推荐 -->
+        <NCard class="related-card" :bordered="false">
+          <template #header>
+            <div class="card-header">
+              <span class="icon">📚</span>
+              <span>相关推荐</span>
+            </div>
+          </template>
+          <div class="related-grid">
+            <BookCard v-for="book in relatedBooks" :key="book.id" :book="book" compact @click="goToDetail(book.id)" />
+            <NEmpty v-if="relatedBooks.length === 0" description="暂无相关推荐" />
+          </div>
+        </NCard>
+      </main>
+
+      <!-- 右侧边栏 -->
+      <aside class="detail-sidebar">
+        <!-- 作者信息 -->
+        <NCard class="author-card" :bordered="false">
+          <template #header>
+            <div class="card-header">
+              <span class="icon">👤</span>
+              <span>作者简介</span>
+            </div>
+          </template>
+          <div class="author-info">
+            <div class="author-avatar">
+              <img :src="bookInfo.authorAvatar || '/avatar-default.png'" :alt="bookInfo.author" />
+            </div>
+            <div class="author-detail">
+              <h4 class="author-name">{{ bookInfo.author || '未知作者' }}</h4>
+              <p class="author-title">{{ bookInfo.authorTitle || '资深作者' }}</p>
+            </div>
+          </div>
+          <p class="author-bio">{{ bookInfo.authorBio || '该作者暂无简介' }}</p>
+          <template #footer>
+            <NButton block @click="viewAuthorBooks">查看作者全部作品</NButton>
+          </template>
+        </NCard>
+
+        <!-- 热门图书 -->
+        <NCard class="hot-card" :bordered="false">
+          <template #header>
+            <div class="card-header">
+              <span class="icon">🔥</span>
+              <span>同类热门</span>
+            </div>
+          </template>
+          <div class="hot-list">
+            <div
+              v-for="(book, index) in hotBooks"
+              :key="book.id"
+              class="hot-item"
+              role="button"
+              tabindex="0"
+              @click="goToDetail(book.id)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <div class="hot-rank" :class="[`rank-${index + 1}`]">{{ index + 1 }}</div>
+              <div class="hot-info">
+                <h5 class="hot-title">{{ book.bookName }}</h5>
+                <p class="hot-author">{{ book.author }}</p>
+              </div>
+            </div>
+          </div>
+        </NCard>
+      </aside>
+    </div>
+
+    <!-- 阅读弹窗 -->
+    <NModal
+      v-model:show="showReaderModal"
+      preset="card"
+      title="阅读"
+      :style="{ width: '90%', maxWidth: '1200px', height: '90vh' }"
+      :mask-closable="false"
+    >
+      <div class="reader-container">
+        <NSpin v-if="readingLoading" />
+        <iframe v-else-if="currentChapterUrl" :src="currentChapterUrl" frameborder="0" class="reader-frame"></iframe>
+        <NEmpty v-else description="暂无内容" />
+      </div>
+      <template #footer>
+        <div class="reader-footer">
+          <NButton :disabled="!hasPrevChapter" @click="prevChapter">上一章</NButton>
+          <span class="chapter-indicator">{{ currentChapterIndex + 1 }} / {{ chapterList.length }}</span>
+          <NButton :disabled="!hasNextChapter" type="primary" @click="nextChapter">下一章</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 分享弹窗 -->
+    <NModal v-model:show="showShareModal" preset="card" title="分享到" style="width: 400px">
+      <div class="share-options">
+        <div
+          class="share-item"
+          role="button"
+          tabindex="0"
+          @click="shareTo('wechat')"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <span class="share-icon">💬</span>
+          <span>微信</span>
+        </div>
+        <div
+          class="share-item"
+          role="button"
+          tabindex="0"
+          @click="shareTo('weibo')"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <span class="share-icon">📱</span>
+          <span>微博</span>
+        </div>
+        <div
+          class="share-item"
+          role="button"
+          tabindex="0"
+          @click="shareTo('qq')"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <span class="share-icon">💬</span>
+          <span>QQ</span>
+        </div>
+        <div
+          class="share-item"
+          role="button"
+          tabindex="0"
+          @click="copyLink"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <span class="share-icon">🔗</span>
+          <span>复制链接</span>
+        </div>
+      </div>
+    </NModal>
+  </div>
+</template>
 
 <style scoped>
 .book-detail {
@@ -786,7 +834,13 @@ const formatRating = (rating?: number) => {
   background: var(--hover-bg-color);
   border-radius: 10px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .chapter-item:hover {
@@ -896,7 +950,13 @@ const formatRating = (rating?: number) => {
   align-items: center;
   gap: 12px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .hot-item:hover {
@@ -994,7 +1054,13 @@ const formatRating = (rating?: number) => {
   padding: 16px;
   border-radius: 12px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .share-item:hover {

@@ -1,15 +1,15 @@
-﻿/**
+/**
  * FlowEngine IM 加密与同步 Composable
  * 端到端加密 + 云同步集合
  * @author chenweihua
  * @version 1.0.0
  */
 
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
+import * as imCloudSyncApi from '@/service/api/im-cloud-sync';
 import { imEncryption } from '@/utils/im-encryption';
 import { imCloudSync } from '@/utils/im-cloud-sync';
 import { localStg } from '@/utils/storage';
-import * as imCloudSyncApi from '@/service/api/im-cloud-sync';
 import type { Message } from '@/views/_business/im/im/types/im';
 
 /** IM 安全服务状态 */
@@ -51,7 +51,7 @@ export function useImSecurity() {
     syncEnabled: syncEnabled.value,
     syncStatus: syncStatus.value,
     lastSyncTime: lastSyncTime.value,
-    deviceId: deviceId.value,
+    deviceId: deviceId.value
   }));
 
   /**
@@ -189,7 +189,7 @@ export function useImSecurity() {
           type: 'E2EE',
           data: result.encryptedData,
           iv: result.iv,
-          pk: result.senderPublicKey,
+          pk: result.senderPublicKey
         });
         return { encrypted: true, content: encryptedContent, encryptionType: 'E2EE' };
       }
@@ -237,13 +237,7 @@ export function useImSecurity() {
       }
 
       const sessionId = message.msgSourceId || message.toUserId;
-      const decrypted = await imEncryption.decryptMessage(
-        encryptedData,
-        iv,
-        senderPublicKey,
-        sessionId,
-        message.msgId
-      );
+      const decrypted = await imEncryption.decryptMessage(encryptedData, iv, senderPublicKey, sessionId, message.msgId);
 
       return decrypted || message.content;
     } catch (error) {
@@ -308,7 +302,7 @@ export function useImSecurity() {
         const device = deviceId.value;
 
         // 转换为API格式
-        const syncMessages = messages.map((msg) => ({
+        const syncMessages = messages.map(msg => ({
           msgId: msg.msgId,
           fromId: msg.fromId,
           toUserId: msg.toUserId,
@@ -320,14 +314,14 @@ export function useImSecurity() {
           readState: msg.readState,
           msgReceiveType: msg.msgReceiveType,
           msgSourceType: msg.msgSourceType,
-          isWithdraw: msg.isWithdraw,
+          isWithdraw: msg.isWithdraw
         }));
 
         // 调用API
         await imCloudSyncApi.syncMessages({
           userId,
           deviceId: device,
-          uploadMessages: syncMessages,
+          uploadMessages: syncMessages
         });
       });
 
@@ -340,11 +334,11 @@ export function useImSecurity() {
           userId,
           deviceId: device,
           sessionId,
-          lastMsgId,
+          lastMsgId
         });
 
         // 转换为Message格式
-        return response.downloadMessages.map((msg) => ({
+        return response.downloadMessages.map(msg => ({
           msgId: msg.msgId,
           fromId: msg.fromId,
           fromName: '',
@@ -360,12 +354,12 @@ export function useImSecurity() {
           msgSourceType: msg.msgSourceType as 1 | 2 | 3,
           isWithdraw: msg.isWithdraw,
           mine: msg.fromId === userId,
-          status: 'ok' as const,
+          status: 'ok' as const
         }));
       });
 
       // 设置同步回调
-      imCloudSync.onSync((result) => {
+      imCloudSync.onSync(result => {
         syncStatus.value = result.success ? 'success' : 'error';
         if (result.success) {
           lastSyncTime.value = result.syncTime;
@@ -430,10 +424,7 @@ export function useImSecurity() {
    * 初始化所有安全功能
    */
   async function initialize(): Promise<void> {
-    await Promise.all([
-      initEncryption(),
-      initCloudSync(),
-    ]);
+    await Promise.all([initEncryption(), initCloudSync()]);
   }
 
   // 导出
@@ -465,6 +456,6 @@ export function useImSecurity() {
     triggerSync,
 
     // 初始化
-    initialize,
+    initialize
   };
 }

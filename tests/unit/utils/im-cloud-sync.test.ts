@@ -2,7 +2,7 @@
  * IM Cloud Sync 云同步服务测试
  * 测试 src/utils/im-cloud-sync.ts 中的 IM 消息云同步服务
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type SyncStatus = 'idle' | 'syncing' | 'error' | 'success';
 
@@ -46,7 +46,7 @@ const SYNC_CONFIG = {
   SESSION_SYNC_STORE: 'session_sync',
   SYNC_BATCH_SIZE: 100,
   SYNC_INTERVAL: 30000,
-  LOCAL_RETENTION_DAYS: 30,
+  LOCAL_RETENTION_DAYS: 30
 } as const;
 
 describe('工具: im-cloud-sync IM 云同步服务', () => {
@@ -83,7 +83,7 @@ describe('工具: im-cloud-sync IM 云同步服务', () => {
       const metadata: SyncMetadata = {
         userId: 'user-123',
         lastSyncTime: Date.now(),
-        syncStatus: 'success',
+        syncStatus: 'success'
       };
 
       expect(metadata.userId).toBe('user-123');
@@ -96,7 +96,7 @@ describe('工具: im-cloud-sync IM 云同步服务', () => {
         userId: 'user-123',
         lastSyncTime: Date.now(),
         syncStatus: 'error',
-        errorMessage: 'Network failure',
+        errorMessage: 'Network failure'
       };
 
       expect(metadata.syncStatus).toBe('error');
@@ -110,7 +110,7 @@ describe('工具: im-cloud-sync IM 云同步服务', () => {
         sessionId: 'session-001',
         sessionType: 'friend',
         lastSyncTime: Date.now(),
-        pendingCount: 0,
+        pendingCount: 0
       };
 
       expect(state.sessionId).toBe('session-001');
@@ -122,7 +122,7 @@ describe('工具: im-cloud-sync IM 云同步服务', () => {
         sessionId: 'group-001',
         sessionType: 'group',
         lastSyncTime: Date.now(),
-        pendingCount: 5,
+        pendingCount: 5
       };
 
       expect(state.sessionType).toBe('group');
@@ -136,7 +136,7 @@ describe('工具: im-cloud-sync IM 云同步服务', () => {
         lastLocalMsgId: 'local-msg-001',
         lastServerMsgId: 'server-msg-001',
         lastSyncTime: Date.now(),
-        pendingCount: 0,
+        pendingCount: 0
       };
 
       expect(state.lastLocalMsgId).toBe('local-msg-001');
@@ -150,7 +150,7 @@ describe('工具: im-cloud-sync IM 云同步服务', () => {
         msgId: 'msg-001',
         sessionId: 'session-001',
         syncState: 'pending',
-        createdAt: Date.now(),
+        createdAt: Date.now()
       };
 
       expect(record.msgId).toBe('msg-001');
@@ -163,7 +163,7 @@ describe('工具: im-cloud-sync IM 云同步服务', () => {
         sessionId: 'session-001',
         syncState: 'synced',
         createdAt: Date.now(),
-        syncedAt: Date.now(),
+        syncedAt: Date.now()
       };
 
       expect(record.syncState).toBe('synced');
@@ -176,7 +176,7 @@ describe('工具: im-cloud-sync IM 云同步服务', () => {
         sessionId: 'session-001',
         syncState: 'failed',
         createdAt: Date.now(),
-        errorMessage: 'Upload failed',
+        errorMessage: 'Upload failed'
       };
 
       expect(record.syncState).toBe('failed');
@@ -190,7 +190,7 @@ describe('工具: im-cloud-sync IM 云同步服务', () => {
         success: true,
         uploadedCount: 10,
         downloadedCount: 20,
-        syncTime: Date.now(),
+        syncTime: Date.now()
       };
 
       expect(result.success).toBe(true);
@@ -204,7 +204,7 @@ describe('工具: im-cloud-sync IM 云同步服务', () => {
         uploadedCount: 0,
         downloadedCount: 0,
         errorMessage: 'Sync timeout',
-        syncTime: Date.now(),
+        syncTime: Date.now()
       };
 
       expect(result.success).toBe(false);
@@ -217,7 +217,7 @@ describe('工具: im-cloud-sync IM 云同步服务', () => {
         success: true,
         uploadedCount: 0,
         downloadedCount: 0,
-        syncTime: Date.now(),
+        syncTime: Date.now()
       };
       const after = Date.now();
 
@@ -249,11 +249,11 @@ describe('工具: im-cloud-sync IM 云同步服务', () => {
       const mockDB = {
         transaction: vi.fn().mockReturnValue({
           objectStore: vi.fn().mockReturnValue({
-            clear: vi.fn(),
+            clear: vi.fn()
           }),
           oncomplete: null,
-          onerror: null,
-        }),
+          onerror: null
+        })
       };
 
       const transaction = mockDB.transaction(['messages', 'session_sync'], 'readwrite');
@@ -268,7 +268,7 @@ describe('工具: im-cloud-sync IM 云同步服务', () => {
       const records: SyncMessageRecord[] = [
         { msgId: 'msg-1', sessionId: 's1', syncState: 'pending', createdAt: Date.now() },
         { msgId: 'msg-2', sessionId: 's1', syncState: 'pending', createdAt: Date.now() },
-        { msgId: 'msg-3', sessionId: 's2', syncState: 'pending', createdAt: Date.now() },
+        { msgId: 'msg-3', sessionId: 's2', syncState: 'pending', createdAt: Date.now() }
       ];
 
       expect(records.length).toBe(3);
@@ -308,7 +308,7 @@ describe('工具: im-cloud-sync IM 云同步服务', () => {
         sessionId: 'session-003',
         sessionType: 'friend',
         lastSyncTime: Date.now(),
-        pendingCount: 10,
+        pendingCount: 10
       };
 
       state.pendingCount = 0;
@@ -323,7 +323,7 @@ describe('工具: im-cloud-sync IM 云同步服务', () => {
         sessionId: 'session-004',
         sessionType: 'group',
         lastSyncTime: 0,
-        pendingCount: 0,
+        pendingCount: 0
       };
 
       expect(state.lastSyncTime).toBe(0);
@@ -340,7 +340,7 @@ describe('工具: im-cloud-sync IM 云同步服务', () => {
         success: true,
         uploadedCount: 15,
         downloadedCount: 25,
-        syncTime: Date.now(),
+        syncTime: Date.now()
       };
 
       expect(result.uploadedCount + result.downloadedCount).toBe(40);
@@ -352,7 +352,7 @@ describe('工具: im-cloud-sync IM 云同步服务', () => {
         uploadedCount: 0,
         downloadedCount: 0,
         errorMessage: 'Network error: ECONNABORTED',
-        syncTime: Date.now(),
+        syncTime: Date.now()
       };
 
       expect(result.errorMessage).toContain('Network error');
@@ -365,7 +365,7 @@ describe('工具: im-cloud-sync IM 云同步服务', () => {
         success: true,
         uploadedCount: 0,
         downloadedCount: 0,
-        syncTime: Date.now(),
+        syncTime: Date.now()
       };
 
       expect(result.uploadedCount).toBe(0);
@@ -377,7 +377,7 @@ describe('工具: im-cloud-sync IM 云同步服务', () => {
         msgId: `msg-${i}`,
         sessionId: 'session-large',
         syncState: 'pending' as const,
-        createdAt: Date.now(),
+        createdAt: Date.now()
       }));
 
       expect(largeBatch.length).toBe(SYNC_CONFIG.SYNC_BATCH_SIZE);
@@ -390,7 +390,7 @@ describe('工具: im-cloud-sync IM 云同步服务', () => {
         sessionId: 'session-old',
         syncState: 'synced',
         createdAt: oldTime,
-        syncedAt: oldTime,
+        syncedAt: oldTime
       };
 
       const now = Date.now();

@@ -2,23 +2,15 @@
 /**
  * 个人信息面板组件 One
  * j前端参考: PersonalDetails.vue
- * 
+ *
  * 功能说明：
  * 1. 展示用户头像、姓名、职位、部门信息
  * 2. 支持未读消息徽章显示
  * 3. 简洁卡片风格布局
  */
-import { ref, computed, onMounted } from 'vue';
-import { NCard, NAvatar, NBadge, NSpin, useMessage } from 'naive-ui';
-
+import { computed, onMounted, ref } from 'vue';
+import { NAvatar, NBadge, NCard, NSpin, useMessage } from 'naive-ui';
 import PanelContainer from '../components/PanelContainer.vue';
-
-const message = useMessage();
-
-interface Props {
-  config?: Record<string, any>;
-  panelData?: Record<string, any>;
-}
 
 const props = withDefaults(defineProps<Props>(), {
   config: () => ({}),
@@ -28,6 +20,13 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   (e: 'refresh'): void;
 }>();
+
+const message = useMessage();
+
+interface Props {
+  config?: Record<string, any>;
+  panelData?: Record<string, any>;
+}
 
 // 用户信息类型
 interface UserInfo {
@@ -104,12 +103,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <PanelContainer 
-    :title="'个人信息'" 
-    icon="i-carbon:user" 
-    :loading="loading" 
-    @refresh="handleRefresh"
-  >
+  <PanelContainer title="个人信息" icon="i-carbon:user" :loading="loading" @refresh="handleRefresh">
     <div class="user-info-one-panel">
       <NCard :bordered="false" :body-style="{ padding: '20px' }">
         <div class="user-card">
@@ -118,12 +112,7 @@ onMounted(() => {
             <!-- 头像区域 -->
             <div class="avatar-section">
               <NBadge :value="unreadCount" :max="99" :show="unreadCount > 0">
-                <NAvatar
-                  :src="userInfo.photo"
-                  :size="72"
-                  round
-                  @error="handleAvatarError"
-                >
+                <NAvatar :src="userInfo.photo" :size="72" round @error="handleAvatarError">
                   {{ userInfo.name?.charAt(0) || 'U' }}
                 </NAvatar>
               </NBadge>
@@ -132,11 +121,12 @@ onMounted(() => {
             <!-- 信息区域 -->
             <div class="info-section">
               <div class="user-name">{{ userInfo.name || '未登录' }}</div>
-              <div class="user-position" v-if="userInfo.positionName">
+              <div v-if="userInfo.positionName" class="user-position">
                 {{ userInfo.positionName }}
               </div>
-              <div class="user-department" v-if="userInfo.companyName || userInfo.officeName">
-                {{ userInfo.companyName }}{{ userInfo.companyName && userInfo.officeName ? ' - ' : '' }}{{ userInfo.officeName }}
+              <div v-if="userInfo.companyName || userInfo.officeName" class="user-department">
+                {{ userInfo.companyName }}{{ userInfo.companyName && userInfo.officeName ? ' - ' : ''
+                }}{{ userInfo.officeName }}
               </div>
             </div>
           </div>

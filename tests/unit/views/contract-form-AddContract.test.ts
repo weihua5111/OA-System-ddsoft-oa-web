@@ -2,9 +2,10 @@
  * 新建/编辑合同页面测试
  * @description 合同表单测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { ref, reactive, computed, h } from 'vue';
+import { computed, h, reactive, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/store/modules/user', () => ({
   useUserStore: () => ({
@@ -22,7 +23,7 @@ describe('AddContract 组件测试', () => {
         const loading = ref(false);
         const saving = ref(false);
         const currentTab = ref('basic');
-        const contractId = computed(() => props.isEdit ? '123' : undefined);
+        const contractId = computed(() => (props.isEdit ? '123' : undefined));
 
         const formData = reactive({
           name: '',
@@ -44,10 +45,12 @@ describe('AddContract 组件测试', () => {
 
         const reminderEnabled = computed({
           get: () => formData.reminder === '1',
-          set: (val) => { formData.reminder = val ? '1' : '0'; }
+          set: val => {
+            formData.reminder = val ? '1' : '0';
+          }
         });
 
-        const pageTitle = computed(() => props.isEdit ? '编辑合同' : '新建合同');
+        const pageTitle = computed(() => (props.isEdit ? '编辑合同' : '新建合同'));
 
         const remindNumTypeOptions = [
           { label: '仅一次', value: '1' },
@@ -70,7 +73,9 @@ describe('AddContract 组件测试', () => {
 
         async function initForm() {
           loading.value = true;
-          setTimeout(() => { loading.value = false; }, 50);
+          setTimeout(() => {
+            loading.value = false;
+          }, 50);
         }
 
         function goBack() {
@@ -79,7 +84,9 @@ describe('AddContract 组件测试', () => {
 
         async function handleSave() {
           saving.value = true;
-          setTimeout(() => { saving.value = false; }, 50);
+          setTimeout(() => {
+            saving.value = false;
+          }, 50);
         }
 
         function handleAddRelated(data: any) {
@@ -112,11 +119,14 @@ describe('AddContract 组件测试', () => {
           handleRemoveRelated
         };
       },
-      template: '<div class="add-contract-page"><button @click="goBack">返回</button><button @click="handleSave">保存</button></div>'
+      template:
+        '<div class="add-contract-page"><button @click="goBack">返回</button><button @click="handleSave">保存</button></div>'
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
   afterEach(() => wrapper?.unmount());
 
   describe('状态管理', () => {

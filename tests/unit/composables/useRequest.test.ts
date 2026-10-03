@@ -2,7 +2,7 @@
  * useRequest 单元测试
  * 测试请求封装功能
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useRequest } from '@/composables/useRequest';
 
 describe('useRequest', () => {
@@ -35,7 +35,7 @@ describe('useRequest', () => {
     it('应该正确执行请求', async () => {
       const mockRequest = vi.fn().mockResolvedValue({ name: 'test' });
       const { data, execute, loading } = useRequest(mockRequest, {
-        transform: (res) => res.name
+        transform: res => res.name
       });
 
       await execute();
@@ -46,7 +46,7 @@ describe('useRequest', () => {
 
     it('请求中应该设置 loading 为 true', async () => {
       let resolveFn: (value: unknown) => void;
-      const mockRequest = vi.fn().mockImplementation(() => new Promise(r => resolveFn = r));
+      const mockRequest = vi.fn().mockImplementation(() => new Promise(r => (resolveFn = r)));
       const { loading, execute } = useRequest(mockRequest as any);
 
       const executePromise = execute();
@@ -77,7 +77,9 @@ describe('useRequest', () => {
     });
 
     it('应该触发防重复提交', async () => {
-      const mockRequest = vi.fn().mockImplementation(() => new Promise(r => setTimeout(() => r({ data: 'test' }), 100)));
+      const mockRequest = vi
+        .fn()
+        .mockImplementation(() => new Promise(r => setTimeout(() => r({ data: 'test' }), 100)));
       const { loading, execute } = useRequest(mockRequest as any);
 
       const promise1 = execute();
@@ -235,10 +237,12 @@ describe('useRequest', () => {
       const statusHistory: string[] = [];
       const mockRequest = vi.fn().mockImplementation(() => {
         statusHistory.push('loading');
-        return new Promise(r => setTimeout(() => {
-          statusHistory.push('success');
-          r({ data: 'test' });
-        }, 20));
+        return new Promise(r =>
+          setTimeout(() => {
+            statusHistory.push('success');
+            r({ data: 'test' });
+          }, 20)
+        );
       });
 
       const { status, execute } = useRequest(mockRequest as any, {

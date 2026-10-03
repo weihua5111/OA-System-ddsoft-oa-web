@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 幂等 Token 拦截器
  * @description 自动处理 POST/PUT/PATCH 请求的幂等性，防止重复提交
  * @module utils/idempotent
@@ -39,7 +39,7 @@ export function createIdempotentInterceptor(config: IdempotentConfig = {}) {
     cacheTime = 5000,
     tokenHeader = 'X-Idempotent-Token',
     uuidGenerator = () => crypto.randomUUID(),
-    enabled = true,
+    enabled = true
   } = config;
 
   const cacheMap = new Map<string, IdempotentCache>();
@@ -89,7 +89,7 @@ export function createIdempotentInterceptor(config: IdempotentConfig = {}) {
           status: 200,
           statusText: 'OK',
           headers: {},
-          config: axiosConfig,
+          config: axiosConfig
         });
       return axiosConfig;
     }
@@ -107,9 +107,7 @@ export function createIdempotentInterceptor(config: IdempotentConfig = {}) {
     return axiosConfig;
   };
 
-  const responseInterceptor = (
-    response: { config: InternalAxiosRequestConfig; data: unknown }
-  ): unknown => {
+  const responseInterceptor = (response: { config: InternalAxiosRequestConfig; data: unknown }): unknown => {
     const method = response.config.method?.toLowerCase() ?? '';
     if (!['post', 'put', 'patch'].includes(method)) {
       return response;
@@ -152,7 +150,7 @@ export function createIdempotentInterceptor(config: IdempotentConfig = {}) {
     requestInterceptor,
     responseInterceptor,
     errorInterceptor,
-    clearCache,
+    clearCache
   };
 }
 

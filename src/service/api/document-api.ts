@@ -1,17 +1,17 @@
-﻿/**
+/**
  * 文件管理系统 API 扩展
  * 对接前端后端 D:\20250122\oa\flowengine-reborn\RuoYi-Vue-Plus-5.X
  * 补充 document 模块需要的 API
  */
 import { request } from '@/service/request';
 import type {
+  FileAuthRel,
   FileItem,
   FileLogItem,
+  FolderFileData,
   RecycleFileItem,
   RootFileData,
-  FolderFileData,
-  ShareResponseData,
-  FileAuthRel
+  ShareResponseData
 } from '@/types/api/file';
 
 /** 文件上传（直接上传） */
@@ -24,7 +24,7 @@ export function fetchFileUpload(formData: FormData) {
   });
 }
 
-/** 获取文件详情（用于预览）*/
+/** 获取文件详情（用于预览） */
 export function fetchGetFileInfoToById(params: { fileId: string | number }) {
   return request<{
     id: string | number;
@@ -48,7 +48,7 @@ export function fetchGetFileInfoToById(params: { fileId: string | number }) {
   });
 }
 
-/** 文件预览（用于 PDF/Office 预览）*/
+/** 文件预览（用于 PDF/Office 预览） */
 export function fetchOnlinePreview(params: { fileId: string | number; pageRange?: string }) {
   return request<ArrayBuffer>({
     url: '/fe/file/office/preview',
@@ -74,7 +74,7 @@ export function fetchShareList() {
   });
 }
 
-/** 获取分享给我的文件*/
+/** 获取分享给我的文件 */
 export function fetchSharedToMeList() {
   return request<{
     fileDatas: Array<{
@@ -90,7 +90,7 @@ export function fetchSharedToMeList() {
   });
 }
 
-/** 文件预览权限检查*/
+/** 文件预览权限检查 */
 export function fetchPreviewAccess(params: { fileId: string | number }) {
   return request<{
     hasAccess: boolean;

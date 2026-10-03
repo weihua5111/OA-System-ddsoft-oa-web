@@ -4,19 +4,19 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/service', () => ({
   fetchServiceDetail: vi.fn(),
   updateService: vi.fn(),
   fetchServiceComments: vi.fn(),
-  submitComment: vi.fn(),
+  submitComment: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/service/detail', name: 'servicedetail', component: { template: '<div>Service Detail</div>' } },
+  { path: '/service/detail', name: 'servicedetail', component: { template: '<div>Service Detail</div>' } }
 ];
 
 const mockServiceDetail = {
@@ -32,8 +32,8 @@ const mockServiceDetail = {
     rating: 4.8,
     tags: ['IT', '技术支持', '24小时'],
     createTime: '2024-01-15 10:00:00',
-    updateTime: '2024-01-20 10:00:00',
-  },
+    updateTime: '2024-01-20 10:00:00'
+  }
 };
 
 const mockComments = {
@@ -45,18 +45,18 @@ const mockComments = {
         userName: '张三',
         content: '服务很好，响应及时',
         rating: 5,
-        createTime: '2024-01-18 10:00:00',
+        createTime: '2024-01-18 10:00:00'
       },
       {
         id: '2',
         userName: '李四',
         content: '专业水准高',
         rating: 4,
-        createTime: '2024-01-17 10:00:00',
-      },
+        createTime: '2024-01-17 10:00:00'
+      }
     ],
-    total: 2,
-  },
+    total: 2
+  }
 };
 
 describe('Service Detail - 页面加载测试', () => {
@@ -141,7 +141,7 @@ describe('Service Detail - 评论功能测试', () => {
     const result = await submitComment({
       serviceId: '1',
       content: '服务很好',
-      rating: 5,
+      rating: 5
     });
     expect(result.code).toBe(200);
   });
@@ -192,7 +192,7 @@ describe('Service Detail - 状态映射测试', () => {
       const map: Record<string, string> = {
         active: '运行中',
         inactive: '已停止',
-        draft: '草稿',
+        draft: '草稿'
       };
       return map[status] || '未知';
     };
@@ -206,7 +206,7 @@ describe('Service Detail - 状态映射测试', () => {
       const map: Record<string, string> = {
         active: 'success',
         inactive: 'warning',
-        draft: 'info',
+        draft: 'info'
       };
       return map[status] || 'default';
     };
@@ -266,12 +266,7 @@ describe('Service Detail - 统计计算测试', () => {
   });
 
   it('应正确计算好评率', () => {
-    const comments = [
-      { rating: 5 },
-      { rating: 4 },
-      { rating: 5 },
-      { rating: 3 },
-    ];
+    const comments = [{ rating: 5 }, { rating: 4 }, { rating: 5 }, { rating: 3 }];
 
     const goodCount = comments.filter(c => c.rating >= 4).length;
     const goodRate = (goodCount / comments.length) * 100;

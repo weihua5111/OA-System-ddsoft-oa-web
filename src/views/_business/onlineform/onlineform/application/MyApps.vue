@@ -1,106 +1,7 @@
-<template>
-  <div class="my-apps-container">
-    <n-tabs v-model:value="activeTab" type="line" @update:value="handleTabChange">
-      <n-tab-pane name="myApps" tab="我的应用">
-        <n-card :bordered="false" class="card-container">
-          <template #header>
-            <n-space justify="space-between">
-              <n-text strong>我的收藏应用</n-text>
-              <n-button size="small" @click="handleRefresh">
-                <template #icon>
-                  <n-icon aria-hidden="true"><refresh /></n-icon>
-                </template>
-                刷新
-              </n-button>
-            </n-space>
-          </template>
-          <n-empty v-if="myApps.length === 0" description="暂无收藏的应用">
-            <template #extra>
-              <n-button size="small" type="primary" @click="handleGoToMarket">去应用市场</n-button>
-            </template>
-          </n-empty>
-          <n-grid v-else :cols="4" :x-gap="16" :y-gap="16" responsive="screen" item-responsive>
-            <n-gi v-for="app in myApps" :key="app.id">
-              <n-card hoverable class="app-card" @click="handleOpenApp(app)">
-                <div class="app-card-content">
-                  <div class="app-icon">
-                    <img v-if="app.icon" :src="app.icon" :alt="app.appName" />
-                    <n-icon v-else size="40" aria-hidden="true"><apps /></n-icon>
-                  </div>
-                  <div class="app-info">
-                    <n-text strong class="app-name">{{ app.appName }}</n-text>
-                    <n-text depth="3" class="app-desc">{{ app.description || '暂无描述' }}</n-text>
-                    <n-badge v-if="app.badgeCount && app.badgeCount > 0" :value="app.badgeCount" :max="99" />
-                  </div>
-                </div>
-                <template #footer>
-                  <n-space justify="end">
-                    <n-button size="tiny" quaternary type="error" @click.stop="handleRemoveMyApp(app)">
-                      取消收藏
-                    </n-button>
-                  </n-space>
-                </template>
-              </n-card>
-            </n-gi>
-          </n-grid>
-        </n-card>
-      </n-tab-pane>
-
-      <n-tab-pane name="recentApps" tab="最近使用">
-        <n-card :bordered="false" class="card-container">
-          <template #header>
-            <n-space justify="space-between">
-              <n-text strong>最近使用的应用</n-text>
-              <n-button size="small" @click="handleRefresh">
-                <template #icon>
-                  <n-icon aria-hidden="true"><refresh /></n-icon>
-                </template>
-                刷新
-              </n-button>
-            </n-space>
-          </template>
-          <n-empty v-if="recentApps.length === 0" description="暂无最近使用的应用" />
-          <n-grid v-else :cols="4" :x-gap="16" :y-gap="16" responsive="screen" item-responsive>
-            <n-gi v-for="app in recentApps" :key="app.id">
-              <n-card hoverable class="app-card" @click="handleOpenApp(app)">
-                <div class="app-card-content">
-                  <div class="app-icon">
-                    <img v-if="app.icon" :src="app.icon" :alt="app.appName" />
-                    <n-icon v-else size="40" aria-hidden="true"><apps /></n-icon>
-                  </div>
-                  <div class="app-info">
-                    <n-text strong class="app-name">{{ app.appName }}</n-text>
-                    <n-text depth="3" class="app-desc">{{ app.description || '暂无描述' }}</n-text>
-                    <n-badge v-if="app.badgeCount && app.badgeCount > 0" :value="app.badgeCount" :max="99" />
-                  </div>
-                </div>
-                <template #footer>
-                  <n-space justify="space-between">
-                    <n-text depth="3" style="font-size: 12px">{{ app.createTime }}</n-text>
-                    <n-button size="tiny" quaternary type="primary" @click.stop="handleAddToMyApps(app)">
-                      收藏
-                    </n-button>
-                  </n-space>
-                </template>
-              </n-card>
-            </n-gi>
-          </n-grid>
-        </n-card>
-      </n-tab-pane>
-    </n-tabs>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useMessage } from 'naive-ui';
-
-import {
-  fetchMyAppList,
-  fetchUsedApplication,
-  saveMyApp,
-  deleteMyApp
-} from '@/service/api/onlineform/application';
+import { deleteMyApp, fetchMyAppList, fetchUsedApplication, saveMyApp } from '@/service/api/onlineform/application';
 import type { FormApplication } from '@/service/api/onlineform/application-types';
 
 const message = useMessage();
@@ -187,6 +88,95 @@ onMounted(() => {
   loadMyApps();
 });
 </script>
+
+<template>
+  <div class="my-apps-container">
+    <NTabs v-model:value="activeTab" type="line" @update:value="handleTabChange">
+      <NTabPane name="myApps" tab="我的应用">
+        <NCard :bordered="false" class="card-container">
+          <template #header>
+            <NSpace justify="space-between">
+              <NText strong>我的收藏应用</NText>
+              <NButton size="small" @click="handleRefresh">
+                <template #icon>
+                  <NIcon aria-hidden="true"><Refresh /></NIcon>
+                </template>
+                刷新
+              </NButton>
+            </NSpace>
+          </template>
+          <NEmpty v-if="myApps.length === 0" description="暂无收藏的应用">
+            <template #extra>
+              <NButton size="small" type="primary" @click="handleGoToMarket">去应用市场</NButton>
+            </template>
+          </NEmpty>
+          <NGrid v-else :cols="4" :x-gap="16" :y-gap="16" responsive="screen" item-responsive>
+            <NGi v-for="app in myApps" :key="app.id">
+              <NCard hoverable class="app-card" @click="handleOpenApp(app)">
+                <div class="app-card-content">
+                  <div class="app-icon">
+                    <img v-if="app.icon" :src="app.icon" :alt="app.appName" />
+                    <NIcon v-else size="40" aria-hidden="true"><Apps /></NIcon>
+                  </div>
+                  <div class="app-info">
+                    <NText strong class="app-name">{{ app.appName }}</NText>
+                    <NText depth="3" class="app-desc">{{ app.description || '暂无描述' }}</NText>
+                    <NBadge v-if="app.badgeCount && app.badgeCount > 0" :value="app.badgeCount" :max="99" />
+                  </div>
+                </div>
+                <template #footer>
+                  <NSpace justify="end">
+                    <NButton size="tiny" quaternary type="error" @click.stop="handleRemoveMyApp(app)">取消收藏</NButton>
+                  </NSpace>
+                </template>
+              </NCard>
+            </NGi>
+          </NGrid>
+        </NCard>
+      </NTabPane>
+
+      <NTabPane name="recentApps" tab="最近使用">
+        <NCard :bordered="false" class="card-container">
+          <template #header>
+            <NSpace justify="space-between">
+              <NText strong>最近使用的应用</NText>
+              <NButton size="small" @click="handleRefresh">
+                <template #icon>
+                  <NIcon aria-hidden="true"><Refresh /></NIcon>
+                </template>
+                刷新
+              </NButton>
+            </NSpace>
+          </template>
+          <NEmpty v-if="recentApps.length === 0" description="暂无最近使用的应用" />
+          <NGrid v-else :cols="4" :x-gap="16" :y-gap="16" responsive="screen" item-responsive>
+            <NGi v-for="app in recentApps" :key="app.id">
+              <NCard hoverable class="app-card" @click="handleOpenApp(app)">
+                <div class="app-card-content">
+                  <div class="app-icon">
+                    <img v-if="app.icon" :src="app.icon" :alt="app.appName" />
+                    <NIcon v-else size="40" aria-hidden="true"><Apps /></NIcon>
+                  </div>
+                  <div class="app-info">
+                    <NText strong class="app-name">{{ app.appName }}</NText>
+                    <NText depth="3" class="app-desc">{{ app.description || '暂无描述' }}</NText>
+                    <NBadge v-if="app.badgeCount && app.badgeCount > 0" :value="app.badgeCount" :max="99" />
+                  </div>
+                </div>
+                <template #footer>
+                  <NSpace justify="space-between">
+                    <NText depth="3" style="font-size: 12px">{{ app.createTime }}</NText>
+                    <NButton size="tiny" quaternary type="primary" @click.stop="handleAddToMyApps(app)">收藏</NButton>
+                  </NSpace>
+                </template>
+              </NCard>
+            </NGi>
+          </NGrid>
+        </NCard>
+      </NTabPane>
+    </NTabs>
+  </div>
+</template>
 
 <style scoped>
 .my-apps-container {

@@ -2,8 +2,8 @@
  * 头像上传弹窗 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
 import AvatarUploadModal from '@/views/personnelManagement/components/AvatarUploadModal.vue';
 
 vi.mock('@/service/api/modules/personnel', () => ({

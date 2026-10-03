@@ -1,120 +1,7 @@
-<template>
-  <div class="tag-filter">
-    <!-- 标签云视图 -->
-    <div class="tag-cloud" v-if="viewMode === 'cloud'">
-      <div
-        v-for="(tag, index) in displayTags"
-        :key="tag.id || tag.name"
-        :class="[
-          'tag-item',
-          `heat-${getTagHeat(tag.count, index)}`,
-          { active: isSelected(tag) }
-        ]"
-        :style="{ fontSize: getTagSize(tag.count, index) + 'px' }"
-        @click="handleTagClick(tag)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <span class="tag-name">{{ tag.name }}</span>
-        <span class="tag-count" v-if="showCount">{{ formatCount(tag.count) }}</span>
-      </div>
-    </div>
-
-    <!-- 标签列表视图 -->
-    <div class="tag-list" v-else-if="viewMode === 'list'">
-      <div
-        v-for="tag in displayTags"
-        :key="tag.id || tag.name"
-        :class="['tag-list-item', { active: isSelected(tag) }]"
-        @click="handleTagClick(tag)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <span class="tag-name">{{ tag.name }}</span>
-        <span class="tag-count" v-if="showCount">{{ formatCount(tag.count) }}</span>
-      </div>
-    </div>
-
-    <!-- 多选标签视图 -->
-    <div class="tag-checkbox" v-else-if="viewMode === 'checkbox'">
-      <n-checkbox-group v-model:value="selectedValues">
-        <n-space>
-          <n-checkbox
-            v-for="tag in displayTags"
-            :key="tag.id || tag.name"
-            :value="tag.name"
-            :label="tag.name"
-          />
-        </n-space>
-      </n-checkbox-group>
-    </div>
-
-    <!-- 热门标签快捷入口 -->
-    <div class="hot-tags" v-if="showHotTags">
-      <div class="hot-tags-header">
-        <span class="hot-title">热门标签</span>
-        <n-button text type="primary" size="small" @click="handleMoreTags">
-          查看更多
-          <template #icon>
-            <n-icon aria-hidden="true"><NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon></n-icon>
-          </template>
-        </n-button>
-      </div>
-      <div class="hot-tags-list">
-        <n-tag
-          v-for="(tag, index) in hotTags"
-          :key="index"
-          type="info"
-          size="small"
-          :bordered="false"
-          @click="handleTagClick(tag)"
-        >
-          <template #icon>
-            <n-icon size="12" aria-hidden="true"><NIcon aria-hidden="true"><FlameOutline /></NIcon></n-icon>
-          </template>
-          {{ tag }}
-        </n-tag>
-      </div>
-    </div>
-
-    <!-- 已选标签 -->
-    <div class="selected-tags" v-if="selectedTags.length > 0">
-      <div class="selected-header">
-        <span class="selected-title">已选标签</span>
-        <n-button text type="primary" size="tiny" @click="handleClearAll">
-          清除全部
-        </n-button>
-      </div>
-      <div class="selected-list">
-        <n-tag
-          v-for="tag in selectedTags"
-          :key="tag.id || tag.name"
-          closable
-          @close="handleTagRemove(tag)"
-        >
-          {{ tag.name }}
-        </n-tag>
-      </div>
-    </div>
-
-    <!-- 加载更多 -->
-    <div class="load-more" v-if="hasMore && showLoadMore">
-      <n-button
-        text
-        type="primary"
-        :loading="loading"
-        @click="handleLoadMore"
-      >
-        加载更多标签
-      </n-button>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
-import { NIcon, NTag, NButton, NCheckbox, NCheckboxGroup, NSpace } from 'naive-ui';
-
-import {
-  ChevronForwardOutline,
-  FlameOutline
-} from '@vicons/ionicons5';;;
+import { computed, ref, watch } from 'vue';
+import { NButton, NCheckbox, NCheckboxGroup, NIcon, NSpace, NTag } from 'naive-ui';
+import { ChevronForwardOutline, FlameOutline } from '@vicons/ionicons5';
 
 export interface TagItem {
   id?: string | number;
@@ -123,29 +10,32 @@ export interface TagItem {
   color?: string;
 }
 
-const props = withDefaults(defineProps<{
-  tags: TagItem[];
-  modelValue?: string[];
-  viewMode?: 'cloud' | 'list' | 'checkbox';
-  showCount?: boolean;
-  showHotTags?: boolean;
-  showLoadMore?: boolean;
-  hotTags?: string[];
-  maxSelect?: number;
-  multiple?: boolean;
-}>(), {
-  viewMode: 'cloud',
-  showCount: true,
-  showHotTags: false,
-  showLoadMore: false,
-  hotTags: () => ['JavaScript', 'Vue', 'TypeScript', 'React', 'Node.js'],
-  maxSelect: 5,
-  multiple: true
-});
+const props = withDefaults(
+  defineProps<{
+    tags: TagItem[];
+    modelValue?: string[];
+    viewMode?: 'cloud' | 'list' | 'checkbox';
+    showCount?: boolean;
+    showHotTags?: boolean;
+    showLoadMore?: boolean;
+    hotTags?: string[];
+    maxSelect?: number;
+    multiple?: boolean;
+  }>(),
+  {
+    viewMode: 'cloud',
+    showCount: true,
+    showHotTags: false,
+    showLoadMore: false,
+    hotTags: () => ['JavaScript', 'Vue', 'TypeScript', 'React', 'Node.js'],
+    maxSelect: 5,
+    multiple: true
+  }
+);
 
 const emit = defineEmits<{
   'update:modelValue': [value: string[]];
-  'change': [tags: TagItem[]];
+  change: [tags: TagItem[]];
   'tag-click': [tag: TagItem];
   'more-click': [];
 }>();
@@ -170,15 +60,23 @@ const selectedTags = computed(() => {
 });
 
 // 监听选中值变化
-watch(selectedValues, (newVal) => {
-  emit('update:modelValue', newVal);
-  emit('change', selectedTags.value);
-}, { deep: true });
+watch(
+  selectedValues,
+  newVal => {
+    emit('update:modelValue', newVal);
+    emit('change', selectedTags.value);
+  },
+  { deep: true }
+);
 
 // 监听外部值变化
-watch(() => props.modelValue, (newVal) => {
-  selectedValues.value = newVal || [];
-}, { deep: true });
+watch(
+  () => props.modelValue,
+  newVal => {
+    selectedValues.value = newVal || [];
+  },
+  { deep: true }
+);
 
 // 计算标签热度
 const getTagHeat = (count: number | undefined, index: number): string => {
@@ -271,6 +169,106 @@ defineExpose({
 });
 </script>
 
+<template>
+  <div class="tag-filter">
+    <!-- 标签云视图 -->
+    <div v-if="viewMode === 'cloud'" class="tag-cloud">
+      <div
+        v-for="(tag, index) in displayTags"
+        :key="tag.id || tag.name"
+        class="tag-item"
+        :class="[`heat-${getTagHeat(tag.count, index)}`, { active: isSelected(tag) }]"
+        :style="{ fontSize: getTagSize(tag.count, index) + 'px' }"
+        role="button"
+        tabindex="0"
+        @click="handleTagClick(tag)"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        <span class="tag-name">{{ tag.name }}</span>
+        <span v-if="showCount" class="tag-count">{{ formatCount(tag.count) }}</span>
+      </div>
+    </div>
+
+    <!-- 标签列表视图 -->
+    <div v-else-if="viewMode === 'list'" class="tag-list">
+      <div
+        v-for="tag in displayTags"
+        :key="tag.id || tag.name"
+        class="tag-list-item"
+        :class="[{ active: isSelected(tag) }]"
+        role="button"
+        tabindex="0"
+        @click="handleTagClick(tag)"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        <span class="tag-name">{{ tag.name }}</span>
+        <span v-if="showCount" class="tag-count">{{ formatCount(tag.count) }}</span>
+      </div>
+    </div>
+
+    <!-- 多选标签视图 -->
+    <div v-else-if="viewMode === 'checkbox'" class="tag-checkbox">
+      <NCheckboxGroup v-model:value="selectedValues">
+        <NSpace>
+          <NCheckbox v-for="tag in displayTags" :key="tag.id || tag.name" :value="tag.name" :label="tag.name" />
+        </NSpace>
+      </NCheckboxGroup>
+    </div>
+
+    <!-- 热门标签快捷入口 -->
+    <div v-if="showHotTags" class="hot-tags">
+      <div class="hot-tags-header">
+        <span class="hot-title">热门标签</span>
+        <NButton text type="primary" size="small" @click="handleMoreTags">
+          查看更多
+          <template #icon>
+            <NIcon aria-hidden="true">
+              <NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon>
+            </NIcon>
+          </template>
+        </NButton>
+      </div>
+      <div class="hot-tags-list">
+        <NTag
+          v-for="(tag, index) in hotTags"
+          :key="index"
+          type="info"
+          size="small"
+          :bordered="false"
+          @click="handleTagClick(tag)"
+        >
+          <template #icon>
+            <NIcon size="12" aria-hidden="true">
+              <NIcon aria-hidden="true"><FlameOutline /></NIcon>
+            </NIcon>
+          </template>
+          {{ tag }}
+        </NTag>
+      </div>
+    </div>
+
+    <!-- 已选标签 -->
+    <div v-if="selectedTags.length > 0" class="selected-tags">
+      <div class="selected-header">
+        <span class="selected-title">已选标签</span>
+        <NButton text type="primary" size="tiny" @click="handleClearAll">清除全部</NButton>
+      </div>
+      <div class="selected-list">
+        <NTag v-for="tag in selectedTags" :key="tag.id || tag.name" closable @close="handleTagRemove(tag)">
+          {{ tag.name }}
+        </NTag>
+      </div>
+    </div>
+
+    <!-- 加载更多 -->
+    <div v-if="hasMore && showLoadMore" class="load-more">
+      <NButton text type="primary" :loading="loading" @click="handleLoadMore">加载更多标签</NButton>
+    </div>
+  </div>
+</template>
+
 <style scoped>
 .tag-filter {
   padding: 8px 0;
@@ -291,7 +289,13 @@ defineExpose({
   padding: 6px 14px;
   border-radius: 18px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   background: var(--hover-bg-color);
   user-select: none;
 }
@@ -354,7 +358,13 @@ defineExpose({
   padding: 10px 14px;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .tag-list-item:hover {

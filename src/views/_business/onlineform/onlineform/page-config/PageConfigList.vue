@@ -1,122 +1,14 @@
-<template>
-  <div class="page-config-container">
-    <n-card :bordered="false" class="search-card">
-      <n-form ref="searchFormRef" :model="searchParams" label-placement="left" :show-feedback="false">
-        <n-grid :cols="4" :x-gap="16" :y-gap="12" responsive="screen" item-responsive>
-          <n-form-item-gi span="1" label="页面编码">
-            <n-input v-model:value="searchParams.pageCode" placeholder="请输入页面编码" clearable />
-          </n-form-item-gi>
-          <n-form-item-gi span="1" label="页面名称">
-            <n-input v-model:value="searchParams.pageName" placeholder="请输入页面名称" clearable />
-          </n-form-item-gi>
-          <n-form-item-gi span="1" label="配置类型">
-            <n-select v-model:value="searchParams.configType" :options="configTypeOptions" placeholder="请选择配置类型" clearable />
-          </n-form-item-gi>
-          <n-form-item-gi span="4">
-            <n-space>
-              <n-button type="primary" @click="handleSearch">
-                <template #icon>
-                  <n-icon aria-hidden="true"><search /></n-icon>
-                </template>
-                查询
-              </n-button>
-              <n-button @click="handleReset">
-                <template #icon>
-                  <n-icon aria-hidden="true"><refresh /></n-icon>
-                </template>
-                重置
-              </n-button>
-            </n-space>
-          </n-form-item-gi>
-        </n-grid>
-      </n-form>
-    </n-card>
-
-    <n-card :bordered="false" class="table-card">
-      <template #header>
-        <n-space justify="space-between">
-          <n-text strong>页面配置列表</n-text>
-          <n-space>
-            <n-button type="primary" size="small" @click="handleAdd">
-              <template #icon>
-                <n-icon aria-hidden="true"><add /></n-icon>
-              </template>
-              新建配置
-            </n-button>
-            <n-button size="small" @click="handleOpenEditor">
-              <template #icon>
-                <n-icon aria-hidden="true"><color-palette /></n-icon>
-              </template>
-              可视化编辑
-            </n-button>
-          </n-space>
-        </n-space>
-      </template>
-      <n-data-table
-        v-model:checked-row-keys="checkedRows"
-        :columns="columns"
-        :data="tableData"
-        :loading="loading"
-        :pagination="pagination"
-        :row-key="(row: PageConfig) => row.id"
-        @update:page="handlePageChange"
-        @update:page-size="handlePageSizeChange"
-      />
-    </n-card>
-
-    <!-- 新建/编辑弹窗 -->
-    <n-modal v-model:show="showModal" preset="card" :title="modalTitle" style="width: 600px; max-width: 90vw" :bordered="false">
-      <n-form ref="formRef" :model="formData" label-placement="left" label-width="100">
-        <n-form-item label="页面编码" path="pageCode" required>
-          <n-input v-model:value="formData.pageCode" placeholder="请输入页面编码" />
-        </n-form-item>
-        <n-form-item label="页面名称" path="pageName">
-          <n-input v-model:value="formData.pageName" placeholder="请输入页面名称" />
-        </n-form-item>
-        <n-form-item label="配置类型" path="configType">
-          <n-select v-model:value="formData.configType" :options="configTypeOptions" placeholder="请选择配置类型" />
-        </n-form-item>
-        <n-form-item label="配置描述" path="configDesc">
-          <n-input v-model:value="formData.configDesc" type="textarea" placeholder="请输入配置描述" :rows="3" />
-        </n-form-item>
-        <n-form-item label="备注" path="remark">
-          <n-input v-model:value="formData.remark" type="textarea" placeholder="请输入备注" :rows="2" />
-        </n-form-item>
-      </n-form>
-      <template #footer>
-        <n-space justify="end">
-          <n-button @click="showModal = false">取消</n-button>
-          <n-button type="primary" :loading="submitLoading" @click="handleSubmit">确定</n-button>
-        </n-space>
-      </template>
-    </n-modal>
-
-    <!-- 可视化编辑器 -->
-    <n-modal
-      v-model:show="showEditor"
-      preset="card"
-      title="页面可视化编辑器"
-      style="width: 95vw; height: 85vh; max-width: 1600px"
-      :bordered="false"
-    >
-      <page-editor ref="pageEditorRef" :page-code="currentPageCode" />
-    </n-modal>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, onMounted, h } from 'vue';
-import { useMessage, useDialog, NIcon } from 'naive-ui';
-import type { FormInstance, DataTableColumns } from 'naive-ui';
-
-
+import { h, onMounted, reactive, ref } from 'vue';
+import { NIcon, useDialog, useMessage } from 'naive-ui';
+import type { DataTableColumns, FormInstance } from 'naive-ui';
 import {
-  fetchPageConfigPage,
-  fetchPageConfigDetail,
   createPageConfig,
-  updatePageConfig,
   deletePageConfig,
-  deletePageConfigBatch
+  deletePageConfigBatch,
+  fetchPageConfigDetail,
+  fetchPageConfigPage,
+  updatePageConfig
 } from '@/service/api/onlineform/page-config';
 import type { PageConfig } from '@/service/api/onlineform/page-config-types';
 
@@ -158,8 +50,13 @@ const pagination = reactive({
   pageSize: 10,
   showSizePicker: true,
   pageSizes: [10, 20, 50, 100],
-  onChange: (page: number) => { pagination.page = page; },
-  onUpdatePageSize: (pageSize: number) => { pagination.pageSize = pageSize; pagination.page = 1; }
+  onChange: (page: number) => {
+    pagination.page = page;
+  },
+  onUpdatePageSize: (pageSize: number) => {
+    pagination.pageSize = pageSize;
+    pagination.page = 1;
+  }
 });
 
 const configTypeOptions = [
@@ -167,7 +64,7 @@ const configTypeOptions = [
   { label: '组件', value: 'component' }
 ];
 
-const modalTitle = computed(() => isEdit.value ? '编辑配置' : '新建配置');
+const modalTitle = computed(() => (isEdit.value ? '编辑配置' : '新建配置'));
 
 const columns: DataTableColumns<PageConfig> = [
   { type: 'selection' },
@@ -187,8 +84,8 @@ const columns: DataTableColumns<PageConfig> = [
     title: '配置类型',
     key: 'configType',
     width: 100,
-    render: (row) => {
-      const typeMap: Record<string, string> = { 'layout': '布局', 'component': '组件' };
+    render: row => {
+      const typeMap: Record<string, string> = { layout: '布局', component: '组件' };
       return typeMap[row.configType || ''] || '-';
     }
   },
@@ -213,26 +110,30 @@ const columns: DataTableColumns<PageConfig> = [
     key: 'actions',
     width: 200,
     fixed: 'right',
-    render: (row) => {
-      return h('n-space', { size: 'small' }, {
-        default: () => [
-          h(
-            'n-button',
-            { size: 'small', type: 'primary', quaternary: true, onClick: () => handleEdit(row) },
-            { default: () => '编辑' }
-          ),
-          h(
-            'n-button',
-            { size: 'small', type: 'info', quaternary: true, onClick: () => handleOpenEditorWith(row) },
-            { default: () => '编辑页面' }
-          ),
-          h(
-            'n-button',
-            { size: 'small', type: 'error', quaternary: true, onClick: () => handleDelete(row) },
-            { default: () => '删除' }
-          )
-        ]
-      });
+    render: row => {
+      return h(
+        'n-space',
+        { size: 'small' },
+        {
+          default: () => [
+            h(
+              'n-button',
+              { size: 'small', type: 'primary', quaternary: true, onClick: () => handleEdit(row) },
+              { default: () => '编辑' }
+            ),
+            h(
+              'n-button',
+              { size: 'small', type: 'info', quaternary: true, onClick: () => handleOpenEditorWith(row) },
+              { default: () => '编辑页面' }
+            ),
+            h(
+              'n-button',
+              { size: 'small', type: 'error', quaternary: true, onClick: () => handleDelete(row) },
+              { default: () => '删除' }
+            )
+          ]
+        }
+      );
     }
   }
 ];
@@ -349,6 +250,123 @@ onMounted(() => {
   loadData();
 });
 </script>
+
+<template>
+  <div class="page-config-container">
+    <NCard :bordered="false" class="search-card">
+      <NForm ref="searchFormRef" :model="searchParams" label-placement="left" :show-feedback="false">
+        <NGrid :cols="4" :x-gap="16" :y-gap="12" responsive="screen" item-responsive>
+          <NFormItemGi span="1" label="页面编码">
+            <NInput v-model:value="searchParams.pageCode" placeholder="请输入页面编码" clearable />
+          </NFormItemGi>
+          <NFormItemGi span="1" label="页面名称">
+            <NInput v-model:value="searchParams.pageName" placeholder="请输入页面名称" clearable />
+          </NFormItemGi>
+          <NFormItemGi span="1" label="配置类型">
+            <NSelect
+              v-model:value="searchParams.configType"
+              :options="configTypeOptions"
+              placeholder="请选择配置类型"
+              clearable
+            />
+          </NFormItemGi>
+          <NFormItemGi span="4">
+            <NSpace>
+              <NButton type="primary" @click="handleSearch">
+                <template #icon>
+                  <NIcon aria-hidden="true"><Search /></NIcon>
+                </template>
+                查询
+              </NButton>
+              <NButton @click="handleReset">
+                <template #icon>
+                  <NIcon aria-hidden="true"><Refresh /></NIcon>
+                </template>
+                重置
+              </NButton>
+            </NSpace>
+          </NFormItemGi>
+        </NGrid>
+      </NForm>
+    </NCard>
+
+    <NCard :bordered="false" class="table-card">
+      <template #header>
+        <NSpace justify="space-between">
+          <NText strong>页面配置列表</NText>
+          <NSpace>
+            <NButton type="primary" size="small" @click="handleAdd">
+              <template #icon>
+                <NIcon aria-hidden="true"><Add /></NIcon>
+              </template>
+              新建配置
+            </NButton>
+            <NButton size="small" @click="handleOpenEditor">
+              <template #icon>
+                <NIcon aria-hidden="true"><ColorPalette /></NIcon>
+              </template>
+              可视化编辑
+            </NButton>
+          </NSpace>
+        </NSpace>
+      </template>
+      <NDataTable
+        v-model:checked-row-keys="checkedRows"
+        :columns="columns"
+        :data="tableData"
+        :loading="loading"
+        :pagination="pagination"
+        :row-key="(row: PageConfig) => row.id"
+        @update:page="handlePageChange"
+        @update:page-size="handlePageSizeChange"
+      />
+    </NCard>
+
+    <!-- 新建/编辑弹窗 -->
+    <NModal
+      v-model:show="showModal"
+      preset="card"
+      :title="modalTitle"
+      style="width: 600px; max-width: 90vw"
+      :bordered="false"
+    >
+      <NForm ref="formRef" :model="formData" label-placement="left" label-width="100">
+        <NFormItem label="页面编码" path="pageCode" required>
+          <NInput v-model:value="formData.pageCode" placeholder="请输入页面编码" />
+        </NFormItem>
+        <NFormItem label="页面名称" path="pageName">
+          <NInput v-model:value="formData.pageName" placeholder="请输入页面名称" />
+        </NFormItem>
+        <NFormItem label="配置类型" path="configType">
+          <NSelect v-model:value="formData.configType" :options="configTypeOptions" placeholder="请选择配置类型" />
+        </NFormItem>
+        <NFormItem label="配置描述" path="configDesc">
+          <NInput v-model:value="formData.configDesc" type="textarea" placeholder="请输入配置描述" :rows="3" />
+        </NFormItem>
+        <NFormItem label="备注" path="remark">
+          <NInput v-model:value="formData.remark" type="textarea" placeholder="请输入备注" :rows="2" />
+        </NFormItem>
+      </NForm>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="showModal = false">取消</NButton>
+          <NButton type="primary" :loading="submitLoading" @click="handleSubmit">确定</NButton>
+        </NSpace>
+      </template>
+    </NModal>
+
+    <!-- 可视化编辑器 -->
+    <NModal
+      v-model:show="showEditor"
+      preset="card"
+      title="页面可视化编辑器"
+      style="width: 95vw; height: 85vh; max-width: 1600px"
+      :bordered="false"
+    >
+      <PageEditor ref="pageEditorRef" :page-code="currentPageCode" />
+    </NModal>
+  </div>
+</template>
 
 <style scoped>
 .page-config-container {

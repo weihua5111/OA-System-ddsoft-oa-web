@@ -4,23 +4,23 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/contract', () => ({
   fetchContractDetail: vi.fn(),
   saveContract: vi.fn(),
-  submitContract: vi.fn(),
+  submitContract: vi.fn()
 }));
 
 vi.mock('@/service/api/modules/contract', () => ({
   fetchContractTypes: vi.fn(),
-  fetchPartyList: vi.fn(),
+  fetchPartyList: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/contract/add', name: 'addcontract', component: { template: '<div>Add Contract</div>' } },
+  { path: '/contract/add', name: 'addcontract', component: { template: '<div>Add Contract</div>' } }
 ];
 
 const mockContractDetail = {
@@ -36,8 +36,8 @@ const mockContractDetail = {
     startDate: '2024-01-20',
     endDate: '2024-12-31',
     status: 0,
-    attachments: [],
-  },
+    attachments: []
+  }
 };
 
 describe('Contract Form - 页面加载测试', () => {
@@ -87,7 +87,7 @@ describe('Contract Form - 表单数据测试', () => {
       signDate: '',
       startDate: '',
       endDate: '',
-      status: 0,
+      status: 0
     };
 
     expect(formData.name).toBe('');
@@ -209,7 +209,7 @@ describe('Contract Form - 金额计算测试', () => {
   it('应正确计算合同总额', () => {
     const items = [
       { quantity: 10, unitPrice: 100 },
-      { quantity: 5, unitPrice: 200 },
+      { quantity: 5, unitPrice: 200 }
     ];
 
     const total = items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);

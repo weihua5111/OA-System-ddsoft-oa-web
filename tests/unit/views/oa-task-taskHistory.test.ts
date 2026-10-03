@@ -2,26 +2,29 @@
  * 任务历史页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/oa', () => ({
   fetchTaskHistory: vi.fn(),
   fetchTaskHistoryDetail: vi.fn(),
-  fetchTaskHistoryExport: vi.fn(),
+  fetchTaskHistoryExport: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/oa/task/history/:taskId', name: 'task-history', component: { template: '<div>TaskHistory</div>' } },
+  { path: '/oa/task/history/:taskId', name: 'task-history', component: { template: '<div>TaskHistory</div>' } }
 ];
 
-const mockHistoryList = createPaginatedResponse([
-  { id: '1', taskId: '1', action: 'create', operator: '张三', createTime: '2024-01-01' },
-  { id: '2', taskId: '1', action: 'update', operator: '李四', createTime: '2024-01-02' },
-  { id: '3', taskId: '1', action: 'complete', operator: '王五', createTime: '2024-01-03' },
-], 3);
+const mockHistoryList = createPaginatedResponse(
+  [
+    { id: '1', taskId: '1', action: 'create', operator: '张三', createTime: '2024-01-01' },
+    { id: '2', taskId: '1', action: 'update', operator: '李四', createTime: '2024-01-02' },
+    { id: '3', taskId: '1', action: 'complete', operator: '王五', createTime: '2024-01-03' }
+  ],
+  3
+);
 
 describe('任务历史 - 页面加载', () => {
   let router: ReturnType<typeof createRouter>;
@@ -91,7 +94,7 @@ describe('任务历史 - 数据显示', () => {
         update: '更新',
         complete: '完成',
         cancel: '取消',
-        comment: '评论',
+        comment: '评论'
       };
       return map[action] || '未知';
     };

@@ -1,215 +1,28 @@
-<template>
-  <div class="linetable-container">
-    <!-- 标题栏 -->
-    <div class="page-header">
-      <div class="header-left">
-        <h2 class="page-title">行表管理</h2>
-        <span class="page-desc">管理系统数据表结构配置</span>
-      </div>
-      <n-button type="primary" @click="openModal('add')">
-        <template #icon><n-icon aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon></template>
-        新建行表
-      </n-button>
-    </div>
-
-    <!-- 搜索栏 -->
-    <n-card class="search-card" :bordered="false">
-      <n-space align="center">
-        <n-input
-          v-model:value="searchKey"
-          placeholder="搜索行表名称"
-          clearable
-          style="width: 280px"
-          @keyup.enter="handleSearch"
-        >
-          <template #prefix>
-            <n-icon aria-hidden="true"><NIcon aria-hidden="true"><SearchOutline /></NIcon></n-icon>
-          </template>
-        </n-input>
-        <n-select
-          v-model:value="statusFilter"
-          :options="statusOptions"
-          placeholder="状态筛选"
-          style="width: 140px"
-          clearable
-        />
-        <n-button @click="handleSearch">查询</n-button>
-        <n-button @click="handleReset">重置</n-button>
-      </n-space>
-    </n-card>
-
-    <!-- 数据表格 -->
-    <n-card class="table-card" :bordered="false">
-      <n-data-table
-        :columns="columns"
-        :data="tableList"
-        :loading="loading"
-        :bordered="false"
-        :row-key="(row: LineTable) => row.id"
-      />
-
-      <div class="pagination-wrapper">
-        <n-pagination
-          v-model:page="pagination.page"
-          :page-size="pagination.pageSize"
-          :page-sizes="[10, 20, 50]"
-          :total="pagination.total"
-          show-size-picker
-          @update:page="handlePageChange"
-          @update:page-size="handlePageSizeChange"
-        />
-      </div>
-    </n-card>
-
-    <!-- 新建/编辑弹窗 -->
-    <n-modal
-      v-model:show="modalVisible"
-      preset="card"
-      :title="modalTitle"
-      style="width: 700px"
-      :bordered="false"
-    >
-      <n-form
-        ref="formRef"
-        :model="formData"
-        :rules="formRules"
-        label-placement="left"
-        label-width="100"
-      >
-        <n-form-item label="行表名称" path="name">
-          <n-input v-model:value="formData.name" placeholder="请输入行表名称" />
-        </n-form-item>
-        <n-form-item label="行表描述" path="description">
-          <n-input
-            v-model:value="formData.description"
-            type="textarea"
-            placeholder="请输入行表描述"
-            :rows="2"
-          />
-        </n-form-item>
-        <n-form-item label="字段配置" path="fields">
-          <template #label>
-            <span>字段配置 <span class="required">*</span></span>
-          </template>
-
-          <div class="field-config">
-            <div class="field-header">
-              <span class="field-col">字段名</span>
-              <span class="field-col">类型</span>
-              <span class="field-col">长度</span>
-              <span class="field-col">必填</span>
-              <span class="field-col">默认值</span>
-              <span class="field-col action">操作</span>
-            </div>
-
-            <div v-for="(field, index) in formData.fields" :key="index" class="field-row">
-              <div class="field-col">
-                <n-input v-model:value="field.name" placeholder="字段名" size="small" />
-              </div>
-              <div class="field-col">
-                <n-select
-                  v-model:value="field.type"
-                  :options="fieldTypeOptions"
-                  size="small"
-                  style="width: 100%"
-                />
-              </div>
-              <div class="field-col">
-                <n-input-number
-                  v-model:value="field.length"
-                  :min="1"
-                  :max="255"
-                  size="small"
-                  style="width: 100%"
-                />
-              </div>
-              <div class="field-col">
-                <n-switch v-model:value="field.required" size="small" />
-              </div>
-              <div class="field-col">
-                <n-input v-model:value="field.defaultValue" placeholder="默认值" size="small" />
-              </div>
-              <div class="field-col action">
-                <n-button size="small" quaternary type="error" @click="removeField(index)">
-                  <template #icon><n-icon aria-hidden="true"><NIcon aria-hidden="true"><TrashOutline /></NIcon></n-icon></template>
-                </n-button>
-              </div>
-            </div>
-
-            <n-button size="small" dashed @click="addField">
-              <template #icon><n-icon aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon></template>
-              添加字段
-            </n-button>
-          </div>
-        </n-form-item>
-      </n-form>
-
-      <template #footer>
-        <n-space justify="end">
-          <n-button @click="modalVisible = false">取消</n-button>
-          <n-button type="primary" @click="handleSubmit">保存</n-button>
-        </n-space>
-      </template>
-    </n-modal>
-
-    <!-- 详情弹窗 -->
-    <n-modal
-      v-model:show="detailVisible"
-      preset="card"
-      title="行表详情"
-      style="width: 600px"
-      :bordered="false"
-    >
-      <n-descriptions :column="1" bordered label-placement="left">
-        <n-descriptions-item label="行表名称">{{ currentRow?.name }}</n-descriptions-item>
-        <n-descriptions-item label="行表描述">{{ currentRow?.description || '无' }}</n-descriptions-item>
-        <n-descriptions-item label="状态">
-          <n-tag :type="currentRow?.status ? 'success' : 'default'" size="small">
-            {{ currentRow?.status ? '启用' : '禁用' }}
-          </n-tag>
-        </n-descriptions-item>
-        <n-descriptions-item label="创建时间">{{ currentRow?.createTime }}</n-descriptions-item>
-      </n-descriptions>
-
-      <n-divider>字段列表</n-divider>
-
-      <n-table :bordered="false" size="small">
-        <thead>
-          <tr>
-            <th>字段名</th>
-            <th>类型</th>
-            <th>长度</th>
-            <th>必填</th>
-            <th>默认值</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="(field, index) in currentRow?.fields" :key="index">
-            <td>{{ field.name }}</td>
-            <td>{{ field.type }}</td>
-            <td>{{ field.length }}</td>
-            <td>{{ field.required ? '是' : '否' }}</td>
-            <td>{{ field.defaultValue || '-' }}</td>
-          </tr>
-        </tbody>
-      </n-table>
-    </n-modal>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue';
-import { NButton, NIcon, NInput, NSelect, NCard, NSpace, NDataTable, NPagination, NModal, NForm, NFormItem, NSwitch, NInputNumber, NTag, NDivider, NTable, NDescriptions, NDescriptionsItem } from 'naive-ui';
-import type { DataTableColumns, FormInst } from 'naive-ui';
-
-
-;;;
+import { computed, onMounted, reactive, ref } from 'vue';
 import {
-  TrashOutline,
-  AddOutline,
-  SearchOutline
-} from '@vicons/ionicons5';;;
-import { fetchLineTableList, fetchLineTableConfig } from '@/service/api/market';
+  NButton,
+  NCard,
+  NDataTable,
+  NDescriptions,
+  NDescriptionsItem,
+  NDivider,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPagination,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTable,
+  NTag
+} from 'naive-ui';
+import type { DataTableColumns, FormInst } from 'naive-ui';
+import { AddOutline, SearchOutline, TrashOutline } from '@vicons/ionicons5';
+import { fetchLineTableConfig, fetchLineTableList } from '@/service/api/market';
 import { getLocale } from '@/utils/format';
 
 interface FieldConfig {
@@ -287,22 +100,49 @@ const columns: DataTableColumns<LineTable> = [
     title: '状态',
     key: 'status',
     width: 90,
-    render: (row) => h(NTag, { type: row.status ? 'success' : 'default', size: 'small' }, { default: () => row.status ? '启用' : '禁用' })
+    render: row =>
+      h(
+        NTag,
+        { type: row.status ? 'success' : 'default', size: 'small' },
+        { default: () => (row.status ? '启用' : '禁用') }
+      )
   },
-  { title: '字段数', key: 'fieldCount', width: 90, render: (row) => row.fields?.length || 0 },
+  { title: '字段数', key: 'fieldCount', width: 90, render: row => row.fields?.length || 0 },
   { title: '创建时间', key: 'createTime', width: 180 },
   {
     title: '操作',
     key: 'actions',
     width: 200,
     fixed: 'right',
-    render: (row) => h(NSpace, { size: 'small' }, {
-      default: () => [
-        h(NButton, { size: 'small', quaternary: true, type: 'info', onClick: () => showDetail(row) }, { default: () => '详情' }),
-        h(NButton, { size: 'small', quaternary: true, onClick: () => openModal('edit', row) }, { default: () => '编辑' }),
-        h(NButton, { size: 'small', quaternary: true, type: row.status ? 'warning' : 'success', onClick: () => toggleStatus(row) }, { default: () => row.status ? '禁用' : '启用' })
-      ]
-    })
+    render: row =>
+      h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => [
+            h(
+              NButton,
+              { size: 'small', quaternary: true, type: 'info', onClick: () => showDetail(row) },
+              { default: () => '详情' }
+            ),
+            h(
+              NButton,
+              { size: 'small', quaternary: true, onClick: () => openModal('edit', row) },
+              { default: () => '编辑' }
+            ),
+            h(
+              NButton,
+              {
+                size: 'small',
+                quaternary: true,
+                type: row.status ? 'warning' : 'success',
+                onClick: () => toggleStatus(row)
+              },
+              { default: () => (row.status ? '禁用' : '启用') }
+            )
+          ]
+        }
+      )
   }
 ];
 
@@ -343,7 +183,7 @@ const showDetail = (row: LineTable) => {
 };
 
 const handleSubmit = () => {
-  formRef.value?.validate((errors) => {
+  formRef.value?.validate(errors => {
     if (errors) return;
 
     if (formData.fields.length === 0) {
@@ -479,6 +319,188 @@ onMounted(async () => {
   }
 });
 </script>
+
+<template>
+  <div class="linetable-container">
+    <!-- 标题栏 -->
+    <div class="page-header">
+      <div class="header-left">
+        <h2 class="page-title">行表管理</h2>
+        <span class="page-desc">管理系统数据表结构配置</span>
+      </div>
+      <NButton type="primary" @click="openModal('add')">
+        <template #icon>
+          <NIcon aria-hidden="true">
+            <NIcon aria-hidden="true"><AddOutline /></NIcon>
+          </NIcon>
+        </template>
+        新建行表
+      </NButton>
+    </div>
+
+    <!-- 搜索栏 -->
+    <NCard class="search-card" :bordered="false">
+      <NSpace align="center">
+        <NInput
+          v-model:value="searchKey"
+          placeholder="搜索行表名称"
+          clearable
+          style="width: 280px"
+          @keyup.enter="handleSearch"
+        >
+          <template #prefix>
+            <NIcon aria-hidden="true">
+              <NIcon aria-hidden="true"><SearchOutline /></NIcon>
+            </NIcon>
+          </template>
+        </NInput>
+        <NSelect
+          v-model:value="statusFilter"
+          :options="statusOptions"
+          placeholder="状态筛选"
+          style="width: 140px"
+          clearable
+        />
+        <NButton @click="handleSearch">查询</NButton>
+        <NButton @click="handleReset">重置</NButton>
+      </NSpace>
+    </NCard>
+
+    <!-- 数据表格 -->
+    <NCard class="table-card" :bordered="false">
+      <NDataTable
+        :columns="columns"
+        :data="tableList"
+        :loading="loading"
+        :bordered="false"
+        :row-key="(row: LineTable) => row.id"
+      />
+
+      <div class="pagination-wrapper">
+        <NPagination
+          v-model:page="pagination.page"
+          :page-size="pagination.pageSize"
+          :page-sizes="[10, 20, 50]"
+          :total="pagination.total"
+          show-size-picker
+          @update:page="handlePageChange"
+          @update:page-size="handlePageSizeChange"
+        />
+      </div>
+    </NCard>
+
+    <!-- 新建/编辑弹窗 -->
+    <NModal v-model:show="modalVisible" preset="card" :title="modalTitle" style="width: 700px" :bordered="false">
+      <NForm ref="formRef" :model="formData" :rules="formRules" label-placement="left" label-width="100">
+        <NFormItem label="行表名称" path="name">
+          <NInput v-model:value="formData.name" placeholder="请输入行表名称" />
+        </NFormItem>
+        <NFormItem label="行表描述" path="description">
+          <NInput v-model:value="formData.description" type="textarea" placeholder="请输入行表描述" :rows="2" />
+        </NFormItem>
+        <NFormItem label="字段配置" path="fields">
+          <template #label>
+            <span>
+              字段配置
+              <span class="required">*</span>
+            </span>
+          </template>
+
+          <div class="field-config">
+            <div class="field-header">
+              <span class="field-col">字段名</span>
+              <span class="field-col">类型</span>
+              <span class="field-col">长度</span>
+              <span class="field-col">必填</span>
+              <span class="field-col">默认值</span>
+              <span class="field-col action">操作</span>
+            </div>
+
+            <div v-for="(field, index) in formData.fields" :key="index" class="field-row">
+              <div class="field-col">
+                <NInput v-model:value="field.name" placeholder="字段名" size="small" />
+              </div>
+              <div class="field-col">
+                <NSelect v-model:value="field.type" :options="fieldTypeOptions" size="small" style="width: 100%" />
+              </div>
+              <div class="field-col">
+                <NInputNumber v-model:value="field.length" :min="1" :max="255" size="small" style="width: 100%" />
+              </div>
+              <div class="field-col">
+                <NSwitch v-model:value="field.required" size="small" />
+              </div>
+              <div class="field-col">
+                <NInput v-model:value="field.defaultValue" placeholder="默认值" size="small" />
+              </div>
+              <div class="field-col action">
+                <NButton size="small" quaternary type="error" @click="removeField(index)">
+                  <template #icon>
+                    <NIcon aria-hidden="true">
+                      <NIcon aria-hidden="true"><TrashOutline /></NIcon>
+                    </NIcon>
+                  </template>
+                </NButton>
+              </div>
+            </div>
+
+            <NButton size="small" dashed @click="addField">
+              <template #icon>
+                <NIcon aria-hidden="true">
+                  <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                </NIcon>
+              </template>
+              添加字段
+            </NButton>
+          </div>
+        </NFormItem>
+      </NForm>
+
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="modalVisible = false">取消</NButton>
+          <NButton type="primary" @click="handleSubmit">保存</NButton>
+        </NSpace>
+      </template>
+    </NModal>
+
+    <!-- 详情弹窗 -->
+    <NModal v-model:show="detailVisible" preset="card" title="行表详情" style="width: 600px" :bordered="false">
+      <NDescriptions :column="1" bordered label-placement="left">
+        <NDescriptionsItem label="行表名称">{{ currentRow?.name }}</NDescriptionsItem>
+        <NDescriptionsItem label="行表描述">{{ currentRow?.description || '无' }}</NDescriptionsItem>
+        <NDescriptionsItem label="状态">
+          <NTag :type="currentRow?.status ? 'success' : 'default'" size="small">
+            {{ currentRow?.status ? '启用' : '禁用' }}
+          </NTag>
+        </NDescriptionsItem>
+        <NDescriptionsItem label="创建时间">{{ currentRow?.createTime }}</NDescriptionsItem>
+      </NDescriptions>
+
+      <NDivider>字段列表</NDivider>
+
+      <NTable :bordered="false" size="small">
+        <thead>
+          <tr>
+            <th>字段名</th>
+            <th>类型</th>
+            <th>长度</th>
+            <th>必填</th>
+            <th>默认值</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(field, index) in currentRow?.fields" :key="index">
+            <td>{{ field.name }}</td>
+            <td>{{ field.type }}</td>
+            <td>{{ field.length }}</td>
+            <td>{{ field.required ? '是' : '否' }}</td>
+            <td>{{ field.defaultValue || '-' }}</td>
+          </tr>
+        </tbody>
+      </NTable>
+    </NModal>
+  </div>
+</template>
 
 <style scoped>
 .linetable-container {

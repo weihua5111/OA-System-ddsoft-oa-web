@@ -67,12 +67,7 @@ function onChange(event: Event) {
     <div class="studio-prop__body">
       <select class="studio-select" :value="currentId" :title="`绑定${label}`" @change="onChange">
         <option value="">无</option>
-        <option
-          v-for="token in options"
-          :key="token.id"
-          :value="token.id"
-          :class="{ 'is-broken': token.broken }"
-        >
+        <option v-for="token in options" :key="token.id" :value="token.id" :class="{ 'is-broken': token.broken }">
           {{ token.name }}
         </option>
       </select>

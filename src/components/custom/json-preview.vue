@@ -1,8 +1,14 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed } from 'vue';
 import hljs from 'highlight.js/lib/core';
 import json from 'highlight.js/lib/languages/json';
 import { twMerge } from 'tailwind-merge';
+
+const props = withDefaults(defineProps<Props>(), {
+  class: '',
+  code: '',
+  showLineNumbers: false
+});
 
 hljs.registerLanguage('json', json);
 
@@ -15,12 +21,6 @@ interface Props {
   code?: string;
   showLineNumbers?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  class: '',
-  code: '',
-  showLineNumbers: false
-});
 
 const DEFAULT_CLASS = 'max-h-500px';
 

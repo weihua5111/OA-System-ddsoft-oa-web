@@ -4,11 +4,11 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
   fetchDefinitionList: vi.fn(),
-  fetchDeployDefinition: vi.fn(),
+  fetchDeployDefinition: vi.fn()
 }));
 
 describe('DefinitionTable - 表格初始化测试', () => {
@@ -20,9 +20,7 @@ describe('DefinitionTable - 表格初始化测试', () => {
     const { fetchDefinitionList } = await import('@/service/api/workflow');
     (fetchDefinitionList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: [
-        { id: '1', name: '请假流程', version: '1.0', status: 'active' },
-      ],
+      data: [{ id: '1', name: '请假流程', version: '1.0', status: 'active' }]
     });
 
     const result = await fetchDefinitionList();

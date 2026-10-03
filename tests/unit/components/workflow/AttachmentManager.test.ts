@@ -2,8 +2,10 @@
  * AttachmentManager 组件单元测试
  * @description 附件管理组件
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import AttachmentManager from '@/components/workflow/AttachmentManager.vue';
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
@@ -13,8 +15,6 @@ vi.mock('@/service/api/workflow', () => ({
   fetchUploadAttachment: vi.fn().mockResolvedValue({ code: 200, data: { id: 'file-1' } }),
   fetchDeleteAttachment: vi.fn().mockResolvedValue({ code: 200 })
 }));
-
-import AttachmentManager from '@/components/workflow/AttachmentManager.vue';
 
 describe('AttachmentManager 组件测试', () => {
   let wrapper: VueWrapper<any>;

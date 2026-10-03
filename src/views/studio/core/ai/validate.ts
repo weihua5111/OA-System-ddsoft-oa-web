@@ -6,14 +6,14 @@
 
 import {
   AI_NODE_WHITELIST,
-  MAX_AI_COPY,
-  MAX_AI_NODES,
   type AiCopyCandidate,
   type AiGeneratedNode,
   type AiGenerationResult,
   type AiNodeType,
   type AiTaskType,
-  type AiUiGenerationMode
+  type AiUiGenerationMode,
+  MAX_AI_COPY,
+  MAX_AI_NODES
 } from './types';
 
 function isFiniteNumber(value: unknown): value is number {
@@ -89,10 +89,7 @@ function parseCopy(raw: unknown): AiCopyCandidate {
 }
 
 /** 校验并归一化后端/模型结构化结果 */
-export function validateAiGenerationResult(
-  raw: unknown,
-  expectedTask: AiTaskType
-): AiGenerationResult {
+export function validateAiGenerationResult(raw: unknown, expectedTask: AiTaskType): AiGenerationResult {
   const root = asRecord(raw);
   const taskType = String(root.taskType ?? expectedTask).toUpperCase() as AiTaskType;
   if (taskType !== expectedTask) throw new Error('结果任务类型与请求不一致');

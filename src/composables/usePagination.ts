@@ -1,9 +1,9 @@
-﻿/**
+/**
  * usePagination - 分页状态管理
  *
  * 提供列表分页的完整状态管理，支持页码切换、每页大小调整、数据重置等功能
  */
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
 
 export interface PaginationOptions<T = unknown> {
   /** 默认每页大小 */
@@ -52,13 +52,7 @@ export interface UsePaginationReturn<T = unknown> {
 }
 
 export function usePagination<T = unknown>(options: PaginationOptions<T> = {}): UsePaginationReturn<T> {
-  const {
-    defaultPageSize = 10,
-    pageSizeOptions = [10, 20, 50, 100],
-    immediate = false,
-    fetchFn,
-    onChange,
-  } = options;
+  const { defaultPageSize = 10, pageSizeOptions = [10, 20, 50, 100], immediate = false, fetchFn, onChange } = options;
 
   /** 列表数据 */
   const list = ref<T[]>([]);
@@ -191,6 +185,6 @@ export function usePagination<T = unknown>(options: PaginationOptions<T> = {}): 
     nextPage,
     prevPage,
     isFirstPage,
-    isLastPage,
+    isLastPage
   };
 }

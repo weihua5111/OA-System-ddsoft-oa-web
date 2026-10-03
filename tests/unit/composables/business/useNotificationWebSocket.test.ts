@@ -2,7 +2,7 @@
  * useNotificationWebSocket Hook 测试
  * 测试消息通知 WebSocket 功能
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('useNotificationWebSocket Hook', () => {
   beforeEach(() => {
@@ -17,7 +17,7 @@ describe('useNotificationWebSocket Hook', () => {
     autoConnect: false,
     heartbeatInterval: 30000,
     reconnectInterval: 5000,
-    maxReconnectAttempts: 5,
+    maxReconnectAttempts: 5
   };
 
   describe('初始化', () => {
@@ -103,9 +103,7 @@ describe('useNotificationWebSocket Hook', () => {
       const { useNotificationWebSocket } = await import('@/composables/useNotificationWebSocket');
       const ws = useNotificationWebSocket(defaultOptions);
 
-      ws.messageList.value = [
-        { id: 1, title: 'Test', content: 'Content', createDate: '2024-01-01' } as any,
-      ];
+      ws.messageList.value = [{ id: 1, title: 'Test', content: 'Content', createDate: '2024-01-01' } as any];
 
       ws.disconnect();
 
@@ -125,8 +123,8 @@ describe('useNotificationWebSocket Hook', () => {
           title: 'Test Title',
           content: 'Test Content',
           moduleName: 'Test Module',
-          createDate: '2024-01-01',
-        },
+          createDate: '2024-01-01'
+        }
       };
 
       ws.handleMessage(message);
@@ -140,14 +138,11 @@ describe('useNotificationWebSocket Hook', () => {
       const { useNotificationWebSocket } = await import('@/composables/useNotificationWebSocket');
       const ws = useNotificationWebSocket({ ...defaultOptions, autoConnect: false });
 
-      ws.messageList.value = [
-        { id: 'msg-1', readFlag: '0' } as any,
-        { id: 'msg-2', readFlag: '0' } as any,
-      ];
+      ws.messageList.value = [{ id: 'msg-1', readFlag: '0' } as any, { id: 'msg-2', readFlag: '0' } as any];
 
       ws.handleMessage({
         type: 'read' as const,
-        data: [{ id: 'msg-1' }],
+        data: [{ id: 'msg-1' }]
       });
 
       expect(ws.messageList.value[0].readFlag).toBe('1');
@@ -157,14 +152,11 @@ describe('useNotificationWebSocket Hook', () => {
       const { useNotificationWebSocket } = await import('@/composables/useNotificationWebSocket');
       const ws = useNotificationWebSocket({ ...defaultOptions, autoConnect: false });
 
-      ws.messageList.value = [
-        { id: 'msg-1' } as any,
-        { id: 'msg-2' } as any,
-      ];
+      ws.messageList.value = [{ id: 'msg-1' } as any, { id: 'msg-2' } as any];
 
       ws.handleMessage({
         type: 'delete' as const,
-        data: [{ id: 'msg-1' }],
+        data: [{ id: 'msg-1' }]
       });
 
       expect(ws.messageList.value).toHaveLength(1);
@@ -177,7 +169,7 @@ describe('useNotificationWebSocket Hook', () => {
 
       ws.handleMessage({
         type: 'count' as const,
-        data: 5,
+        data: 5
       });
 
       expect(ws.unreadCount.value).toBe(5);
@@ -198,10 +190,7 @@ describe('useNotificationWebSocket Hook', () => {
       const { useNotificationWebSocket } = await import('@/composables/useNotificationWebSocket');
       const ws = useNotificationWebSocket({ ...defaultOptions, autoConnect: false });
 
-      ws.messageList.value = [
-        { id: 'msg-1', readFlag: '0' } as any,
-        { id: 'msg-2', readFlag: '0' } as any,
-      ];
+      ws.messageList.value = [{ id: 'msg-1', readFlag: '0' } as any, { id: 'msg-2', readFlag: '0' } as any];
       ws.unreadCount.value = 2;
 
       await ws.markAsRead('msg-1');
@@ -213,9 +202,7 @@ describe('useNotificationWebSocket Hook', () => {
       const { useNotificationWebSocket } = await import('@/composables/useNotificationWebSocket');
       const ws = useNotificationWebSocket({ ...defaultOptions, autoConnect: false });
 
-      ws.messageList.value = [
-        { id: 'msg-1', readFlag: '0' } as any,
-      ];
+      ws.messageList.value = [{ id: 'msg-1', readFlag: '0' } as any];
       ws.unreadCount.value = 1;
 
       await ws.markAsRead('msg-1');
@@ -240,10 +227,7 @@ describe('useNotificationWebSocket Hook', () => {
       const { useNotificationWebSocket } = await import('@/composables/useNotificationWebSocket');
       const ws = useNotificationWebSocket({ ...defaultOptions, autoConnect: false });
 
-      ws.messageList.value = [
-        { id: 'msg-1', readFlag: '0' } as any,
-        { id: 'msg-2', readFlag: '0' } as any,
-      ];
+      ws.messageList.value = [{ id: 'msg-1', readFlag: '0' } as any, { id: 'msg-2', readFlag: '0' } as any];
       ws.unreadCount.value = 2;
 
       ws.markAllAsRead();
@@ -290,7 +274,7 @@ describe('useNotificationWebSocket Hook', () => {
       const ws = useNotificationWebSocket({
         ...defaultOptions,
         autoConnect: false,
-        maxReconnectAttempts: 2,
+        maxReconnectAttempts: 2
       });
 
       ws.attemptReconnect();

@@ -1,148 +1,8 @@
-<template>
-  <div class="column-content">
-    <div class="content-container">
-      <!-- 返回按钮 -->
-      <div class="back-nav">
-        <n-button text @click="$router.back()">
-          <template #icon>
-            <n-icon aria-hidden="true"><arrow-back /></n-icon>
-          </template>
-          返回专栏
-        </n-button>
-      </div>
-
-      <!-- 专栏基本信息 -->
-      <n-card class="column-header-card">
-        <div class="column-header">
-          <div class="column-cover">
-            <img :src="columnDetail.coverImage || '/placeholder.png'" :alt="columnDetail.courseName" />
-          </div>
-          <div class="column-info">
-            <h1 class="column-title">{{ columnDetail.courseName }}</h1>
-            <p class="column-desc">{{ columnDetail.courseDesc || '暂无简介' }}</p>
-            <div class="column-tags">
-              <n-tag v-if="columnDetail.categoryName" type="primary" size="small">
-                {{ columnDetail.categoryName }}
-              </n-tag>
-              <n-tag v-if="columnDetail.isFree" type="success" size="small">免费</n-tag>
-              <n-tag v-else type="warning" size="small">付费</n-tag>
-            </div>
-            <div class="column-stats">
-              <div class="stat-item">
-                <n-icon size="20" aria-hidden="true"><people-icon /></n-icon>
-                <span>{{ columnDetail.studentCount || 0 }} 订阅</span>
-              </div>
-              <div class="stat-item">
-                <n-icon size="20" aria-hidden="true"><book-icon /></n-icon>
-                <span>{{ chapters.length }} 节课程</span>
-              </div>
-              <div class="stat-item">
-                <n-icon size="20" aria-hidden="true"><time-icon /></n-icon>
-                <span>{{ totalDuration }} 分钟</span>
-              </div>
-            </div>
-            <div class="teacher-info">
-              <n-avatar :size="48" :src="columnDetail.teacherAvatar" />
-              <div class="teacher-detail">
-                <span class="teacher-name">{{ columnDetail.teacherName || '未知讲师' }}</span>
-                <span class="teacher-title">专栏作者</span>
-              </div>
-            </div>
-            <div class="column-action">
-              <div class="price-info" v-if="!columnDetail.isFree">
-                <span class="current-price">￥{{ columnDetail.price || 0 }}</span>
-              </div>
-              <n-button
-                type="primary"
-                size="large"
-                :disabled="isSubscribed"
-                @click="handleSubscribe"
-              >
-                {{ isSubscribed ? '已订阅' : '立即订阅' }}
-              </n-button>
-              <n-button size="large" @click="handleTrial">免费试看</n-button>
-            </div>
-          </div>
-        </div>
-      </n-card>
-
-      <!-- 课程目录 -->
-      <div class="chapter-section">
-        <n-card class="chapter-card">
-          <template #header>
-            <div class="section-title">
-              <span>课程目录</span>
-              <span class="chapter-count">共 {{ chapters.length }} 节</span>
-            </div>
-          </template>
-          <div class="chapter-list">
-            <div
-              v-for="(chapter, index) in chapters"
-              :key="chapter.id"
-              :class="['chapter-item', { locked: !isSubscribed && !chapter.isFree }]"
-              @click="handleChapterClick(chapter)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <div class="chapter-index">{{ index + 1 }}</div>
-              <div class="chapter-info">
-                <h4 class="chapter-name">{{ chapter.chapterName }}</h4>
-                <div class="chapter-meta">
-                  <span><n-icon size="14" aria-hidden="true"><time-icon /></n-icon> {{ chapter.duration || 0 }}分钟</span>
-                  <span v-if="chapter.progress" class="progress-tag">
-                    已学习 {{ chapter.progress }}%
-                  </span>
-                </div>
-              </div>
-              <div class="chapter-action">
-                <n-button
-                  v-if="isSubscribed || chapter.isFree"
-                  type="primary"
-                  size="small"
-                  circle
-                >
-                  <template #icon>
-                    <n-icon aria-hidden="true"><play-icon /></n-icon>
-                  </template>
-                </n-button>
-                <n-icon v-else size="20" color="#999" aria-hidden="true"><lock-icon /></n-icon>
-              </div>
-            </div>
-          </div>
-        </n-card>
-      </div>
-
-      <!-- 相关推荐 -->
-      <div class="related-section">
-        <n-card class="related-card">
-          <template #header>
-            <span>相关专栏</span>
-          </template>
-          <div class="related-list">
-            <div
-              v-for="item in relatedColumns"
-              :key="item.id"
-              class="related-item"
-              @click="goToColumn(item)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <img :src="item.coverImage || '/placeholder.png'" :alt="item.courseName" />
-              <div class="related-info">
-                <span class="related-title">{{ item.courseName }}</span>
-                <span class="related-price" v-if="!item.isFree">￥{{ item.price || 0 }}</span>
-                <span class="related-price free" v-else>免费</span>
-              </div>
-            </div>
-          </div>
-        </n-card>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { NCard, NButton, NIcon, NTag, NAvatar, useMessage, useDialog } from 'naive-ui';
-
-import { fetchCollegeCourseDetail, fetchCollegeChapterList, fetchCollegeCourseList } from '@/service/api/market';
+import { computed, onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { NAvatar, NButton, NCard, NIcon, NTag, useDialog, useMessage } from 'naive-ui';
+import { fetchCollegeChapterList, fetchCollegeCourseDetail, fetchCollegeCourseList } from '@/service/api/market';
 
 const router = useRouter();
 const route = useRoute();
@@ -163,10 +23,7 @@ const loadColumnDetail = async () => {
   loading.value = true;
   try {
     const id = route.params.id as string;
-    const [detailRes, chapterRes] = await Promise.all([
-      fetchCollegeCourseDetail(id),
-      fetchCollegeChapterList(id)
-    ]);
+    const [detailRes, chapterRes] = await Promise.all([fetchCollegeCourseDetail(id), fetchCollegeChapterList(id)]);
     if (detailRes) {
       columnDetail.value = detailRes;
     }
@@ -184,9 +41,7 @@ const loadRelatedColumns = async () => {
   try {
     const res = await fetchCollegeCourseList({ pageNo: 1, pageSize: 4 });
     if (res) {
-      relatedColumns.value = (res.list || []).filter(
-        (item: any) => item.id !== route.params.id
-      ).slice(0, 4);
+      relatedColumns.value = (res.list || []).filter((item: any) => item.id !== route.params.id).slice(0, 4);
     }
   } catch (error) {
     console.error('加载相关专栏失败', error);
@@ -230,6 +85,145 @@ onMounted(() => {
   loadRelatedColumns();
 });
 </script>
+
+<template>
+  <div class="column-content">
+    <div class="content-container">
+      <!-- 返回按钮 -->
+      <div class="back-nav">
+        <NButton text @click="$router.back()">
+          <template #icon>
+            <NIcon aria-hidden="true"><ArrowBack /></NIcon>
+          </template>
+          返回专栏
+        </NButton>
+      </div>
+
+      <!-- 专栏基本信息 -->
+      <NCard class="column-header-card">
+        <div class="column-header">
+          <div class="column-cover">
+            <img :src="columnDetail.coverImage || '/placeholder.png'" :alt="columnDetail.courseName" />
+          </div>
+          <div class="column-info">
+            <h1 class="column-title">{{ columnDetail.courseName }}</h1>
+            <p class="column-desc">{{ columnDetail.courseDesc || '暂无简介' }}</p>
+            <div class="column-tags">
+              <NTag v-if="columnDetail.categoryName" type="primary" size="small">
+                {{ columnDetail.categoryName }}
+              </NTag>
+              <NTag v-if="columnDetail.isFree" type="success" size="small">免费</NTag>
+              <NTag v-else type="warning" size="small">付费</NTag>
+            </div>
+            <div class="column-stats">
+              <div class="stat-item">
+                <NIcon size="20" aria-hidden="true"><PeopleIcon /></NIcon>
+                <span>{{ columnDetail.studentCount || 0 }} 订阅</span>
+              </div>
+              <div class="stat-item">
+                <NIcon size="20" aria-hidden="true"><BookIcon /></NIcon>
+                <span>{{ chapters.length }} 节课程</span>
+              </div>
+              <div class="stat-item">
+                <NIcon size="20" aria-hidden="true"><TimeIcon /></NIcon>
+                <span>{{ totalDuration }} 分钟</span>
+              </div>
+            </div>
+            <div class="teacher-info">
+              <NAvatar :size="48" :src="columnDetail.teacherAvatar" />
+              <div class="teacher-detail">
+                <span class="teacher-name">{{ columnDetail.teacherName || '未知讲师' }}</span>
+                <span class="teacher-title">专栏作者</span>
+              </div>
+            </div>
+            <div class="column-action">
+              <div v-if="!columnDetail.isFree" class="price-info">
+                <span class="current-price">￥{{ columnDetail.price || 0 }}</span>
+              </div>
+              <NButton type="primary" size="large" :disabled="isSubscribed" @click="handleSubscribe">
+                {{ isSubscribed ? '已订阅' : '立即订阅' }}
+              </NButton>
+              <NButton size="large" @click="handleTrial">免费试看</NButton>
+            </div>
+          </div>
+        </div>
+      </NCard>
+
+      <!-- 课程目录 -->
+      <div class="chapter-section">
+        <NCard class="chapter-card">
+          <template #header>
+            <div class="section-title">
+              <span>课程目录</span>
+              <span class="chapter-count">共 {{ chapters.length }} 节</span>
+            </div>
+          </template>
+          <div class="chapter-list">
+            <div
+              v-for="(chapter, index) in chapters"
+              :key="chapter.id"
+              class="chapter-item"
+              :class="[{ locked: !isSubscribed && !chapter.isFree }]"
+              role="button"
+              tabindex="0"
+              @click="handleChapterClick(chapter)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <div class="chapter-index">{{ index + 1 }}</div>
+              <div class="chapter-info">
+                <h4 class="chapter-name">{{ chapter.chapterName }}</h4>
+                <div class="chapter-meta">
+                  <span>
+                    <NIcon size="14" aria-hidden="true"><TimeIcon /></NIcon>
+                    {{ chapter.duration || 0 }}分钟
+                  </span>
+                  <span v-if="chapter.progress" class="progress-tag">已学习 {{ chapter.progress }}%</span>
+                </div>
+              </div>
+              <div class="chapter-action">
+                <NButton v-if="isSubscribed || chapter.isFree" type="primary" size="small" circle>
+                  <template #icon>
+                    <NIcon aria-hidden="true"><PlayIcon /></NIcon>
+                  </template>
+                </NButton>
+                <NIcon v-else size="20" color="#999" aria-hidden="true"><LockIcon /></NIcon>
+              </div>
+            </div>
+          </div>
+        </NCard>
+      </div>
+
+      <!-- 相关推荐 -->
+      <div class="related-section">
+        <NCard class="related-card">
+          <template #header>
+            <span>相关专栏</span>
+          </template>
+          <div class="related-list">
+            <div
+              v-for="item in relatedColumns"
+              :key="item.id"
+              class="related-item"
+              role="button"
+              tabindex="0"
+              @click="goToColumn(item)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <img :src="item.coverImage || '/placeholder.png'" :alt="item.courseName" />
+              <div class="related-info">
+                <span class="related-title">{{ item.courseName }}</span>
+                <span v-if="!item.isFree" class="related-price">￥{{ item.price || 0 }}</span>
+                <span v-else class="related-price free">免费</span>
+              </div>
+            </div>
+          </div>
+        </NCard>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .column-content {
@@ -390,7 +384,13 @@ onMounted(() => {
   background: var(--hover-bg-color);
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .chapter-item:hover {

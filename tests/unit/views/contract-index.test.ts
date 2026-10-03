@@ -2,16 +2,16 @@
  * Contract Index 合同管理模块入口页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('vue-router', () => ({
   useRouter: () => ({
-    push: vi.fn(),
+    push: vi.fn()
   }),
   useRoute: () => ({
-    name: 'contractindex',
-  }),
+    name: 'contractindex'
+  })
 }));
 
 const routes = [
@@ -20,14 +20,42 @@ const routes = [
   { path: '/contract/dashboard', name: 'contractdashboard', component: { template: '<div>Dashboard</div>' } },
   { path: '/contract/list', name: 'contractlist', component: { template: '<div>List</div>' } },
   { path: '/contract/add', name: 'addcontract', component: { template: '<div>Add</div>' } },
-  { path: '/contract/plan', name: 'contractplan', component: { template: '<div>Plan</div>' } },
+  { path: '/contract/plan', name: 'contractplan', component: { template: '<div>Plan</div>' } }
 ];
 
 const mockQuickEntries = [
-  { key: 'dashboard', title: '合同首页', description: '查看合同统计数据和仪表盘', routeName: 'contractdashboard', color: '#0088fe', bgColor: '#e6f7ff' },
-  { key: 'list', title: '合同列表', description: '管理所有合同列表', routeName: 'contractlist', color: '#67c23a', bgColor: '#f0f9eb' },
-  { key: 'add', title: '新建合同', description: '创建新的合同', routeName: 'addcontract', color: '#e6a23c', bgColor: '#fdf6ec' },
-  { key: 'plan', title: '合同计划', description: '管理合同收付款计划', routeName: 'contractplan', color: '#722ed1', bgColor: '#f9f0ff' },
+  {
+    key: 'dashboard',
+    title: '合同首页',
+    description: '查看合同统计数据和仪表盘',
+    routeName: 'contractdashboard',
+    color: '#0088fe',
+    bgColor: '#e6f7ff'
+  },
+  {
+    key: 'list',
+    title: '合同列表',
+    description: '管理所有合同列表',
+    routeName: 'contractlist',
+    color: '#67c23a',
+    bgColor: '#f0f9eb'
+  },
+  {
+    key: 'add',
+    title: '新建合同',
+    description: '创建新的合同',
+    routeName: 'addcontract',
+    color: '#e6a23c',
+    bgColor: '#fdf6ec'
+  },
+  {
+    key: 'plan',
+    title: '合同计划',
+    description: '管理合同收付款计划',
+    routeName: 'contractplan',
+    color: '#722ed1',
+    bgColor: '#f9f0ff'
+  }
 ];
 
 describe('Contract Index - 页面加载测试', () => {
@@ -133,7 +161,7 @@ describe('Contract Index - 合同状态说明测试', () => {
     { status: '已违约', type: 'error', desc: '合同条款未按约定履行' },
     { status: '已到期', type: 'warning', desc: '合同已超过约定期限' },
     { status: '已完成', type: 'success', desc: '合同约定的义务已全部履行' },
-    { status: '已归档', type: 'default', desc: '历史合同已归档保存' },
+    { status: '已归档', type: 'default', desc: '历史合同已归档保存' }
   ];
 
   it('应包含所有状态说明', () => {
@@ -161,7 +189,7 @@ describe('Contract Index - 合同状态说明测试', () => {
         info: 'info',
         error: 'error',
         warning: 'warning',
-        success: 'success',
+        success: 'success'
       };
       return typeMap[type] || 'default';
     };
@@ -192,7 +220,7 @@ describe('Contract Index - 入口卡片测试', () => {
   });
 
   it('入口卡片应有hover效果配置', () => {
-    const hasHoverEffect = (entry: typeof mockQuickEntries[0]) => {
+    const hasHoverEffect = (entry: (typeof mockQuickEntries)[0]) => {
       return entry.color && entry.bgColor;
     };
     expect(hasHoverEffect(mockQuickEntries[0])).toBe(true);
@@ -214,8 +242,12 @@ describe('Contract Index - 布局测试', () => {
 
   it('状态说明应正确分列', () => {
     const statusGuide = [
-      { status: '草稿' }, { status: '履行中' }, { status: '已违约' },
-      { status: '已到期' }, { status: '已完成' }, { status: '已归档' },
+      { status: '草稿' },
+      { status: '履行中' },
+      { status: '已违约' },
+      { status: '已到期' },
+      { status: '已完成' },
+      { status: '已归档' }
     ];
     const cols = 3;
     const rows = Math.ceil(statusGuide.length / cols);

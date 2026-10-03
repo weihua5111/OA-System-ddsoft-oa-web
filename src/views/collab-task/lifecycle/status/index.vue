@@ -4,10 +4,29 @@
  * 启动/暂停/恢复/结束(填原因)/作废/软删除进回收站/手动改状态（操作留痕）
  * + 回收站（恢复/彻底删除）
  */
-import { NCard, NDataTable, NButton, NSpace, NTag, NModal, NInput, NSelect, useMessage, NText, NEmpty, NDivider } from 'naive-ui';
-
 import { computed, h, onMounted, ref, watch } from 'vue';
-import { fetchTaskPage, updateTaskStatus, deleteTask, fetchRecycleList, restoreTask, purgeTask } from '@/service/api/collab-task';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDivider,
+  NEmpty,
+  NInput,
+  NModal,
+  NSelect,
+  NSpace,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
+import {
+  deleteTask,
+  fetchRecycleList,
+  fetchTaskPage,
+  purgeTask,
+  restoreTask,
+  updateTaskStatus
+} from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
 import type { Task } from '@/types/api/collab-task';
 import { TASK_STATUS_LABEL } from '@/types/api/collab-task';
@@ -87,29 +106,67 @@ const columns = computed(() => [
     width: 300,
     fixed: 'right',
     render: (r: Task) =>
-      h(NSpace, { size: 4, wrap: false }, {
-        default: () => [
-          r.status === 'TODO' || r.status === 'PAUSED' ? h(NButton, { size: 'tiny', type: 'primary', secondary: true, onClick: () => act(r, 'DOING') }, { default: () => '启动' }) : null,
-          r.status === 'DOING' || r.status === 'SUBMITTED' ? h(NButton, { size: 'tiny', type: 'warning', secondary: true, onClick: () => act(r, 'PAUSED') }, { default: () => '暂停' }) : null,
-          r.status === 'PAUSED' ? h(NButton, { size: 'tiny', type: 'success', secondary: true, onClick: () => act(r, 'DOING') }, { default: () => '恢复' }) : null,
-          !['DONE', 'CANCELLED', 'VOID'].includes(r.status) ? h(NButton, { size: 'tiny', type: 'success', secondary: true, onClick: () => act(r, 'DONE') }, { default: () => '结束' }) : null,
-          !['CANCELLED', 'VOID'].includes(r.status) ? h(NButton, { size: 'tiny', secondary: true, onClick: () => act(r, 'CANCELLED') }, { default: () => '作废' }) : null,
-          h(NButton, { size: 'tiny', type: 'error', text: true, onClick: () => del(r) }, { default: () => '删除' })
-        ]
-      })
+      h(
+        NSpace,
+        { size: 4, wrap: false },
+        {
+          default: () => [
+            r.status === 'TODO' || r.status === 'PAUSED'
+              ? h(
+                  NButton,
+                  { size: 'tiny', type: 'primary', secondary: true, onClick: () => act(r, 'DOING') },
+                  { default: () => '启动' }
+                )
+              : null,
+            r.status === 'DOING' || r.status === 'SUBMITTED'
+              ? h(
+                  NButton,
+                  { size: 'tiny', type: 'warning', secondary: true, onClick: () => act(r, 'PAUSED') },
+                  { default: () => '暂停' }
+                )
+              : null,
+            r.status === 'PAUSED'
+              ? h(
+                  NButton,
+                  { size: 'tiny', type: 'success', secondary: true, onClick: () => act(r, 'DOING') },
+                  { default: () => '恢复' }
+                )
+              : null,
+            !['DONE', 'CANCELLED', 'VOID'].includes(r.status)
+              ? h(
+                  NButton,
+                  { size: 'tiny', type: 'success', secondary: true, onClick: () => act(r, 'DONE') },
+                  { default: () => '结束' }
+                )
+              : null,
+            !['CANCELLED', 'VOID'].includes(r.status)
+              ? h(
+                  NButton,
+                  { size: 'tiny', secondary: true, onClick: () => act(r, 'CANCELLED') },
+                  { default: () => '作废' }
+                )
+              : null,
+            h(NButton, { size: 'tiny', type: 'error', text: true, onClick: () => del(r) }, { default: () => '删除' })
+          ]
+        }
+      )
   }
 ]);
 </script>
 
 <template>
   <NCard size="small" :bordered="true" title="任务状态管理（全部操作留痕）">
-    <NDataTable :columns="columns" :data="tasks" :row-key="(r) => r.id" :pagination="{ pageSize: 12 }" size="small" />
+    <NDataTable :columns="columns" :data="tasks" :row-key="r => r.id" :pagination="{ pageSize: 12 }" size="small" />
   </NCard>
 
   <NDivider style="margin: 16px 0 8px" />
   <NCard size="small" :bordered="true" title="回收站（软删除，可恢复）">
     <NEmpty v-if="!recycle.length" description="回收站为空" />
-    <div v-for="r in recycle" :key="r.id" style="display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed #f0f0f0">
+    <div
+      v-for="r in recycle"
+      :key="r.id"
+      style="display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed #f0f0f0"
+    >
       <NText depth="3" style="font-size: 13px">{{ r.code }}</NText>
       <NText depth="2" ellipsis style="max-width: 300px">{{ r.title }}</NText>
       <NTag size="small" :bordered="false" type="error">{{ TASK_STATUS_LABEL[r.status] }}</NTag>
@@ -122,7 +179,9 @@ const columns = computed(() => [
 
   <!-- 结束/作废原因 -->
   <NModal v-model:show="showReason" preset="card" title="操作确认" style="width: 440px">
-    <NText depth="2" style="display: block; margin-bottom: 12px">任务「{{ current?.title }}」将变更为「{{ TASK_STATUS_LABEL[nextStatus] }}」</NText>
+    <NText depth="2" style="display: block; margin-bottom: 12px">
+      任务「{{ current?.title }}」将变更为「{{ TASK_STATUS_LABEL[nextStatus] }}」
+    </NText>
     <NInput v-model:value="reason" type="textarea" :rows="3" placeholder="操作原因（必填，将记录到审计日志）" />
     <template #footer>
       <NSpace justify="end">

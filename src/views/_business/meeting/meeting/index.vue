@@ -4,12 +4,36 @@
  *
  * 会议管理主页面，包含列表视图、日历视图等
  */
-import { ref, computed, onMounted, h } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { NCard, NButton, NIcon, NTabs, NTabPane, NSpace, NTag, NDataTable, NAvatar, NEmpty, NSpin, useMessage, NPopconfirm, NGrid, NGi, NDropdown, NPagination, NDatePicker, NSelect, NInput, NLayout, NLayoutSider, NLayoutContent, NMenu, NText } from 'naive-ui';
+import { computed, h, onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDropdown,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NLayout,
+  NLayoutContent,
+  NLayoutSider,
+  NMenu,
+  NPagination,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns, DropdownOption } from 'naive-ui';
-
-
 import ListView from './meeting-list/components/ListView.vue';
 import CardView from './meeting-list/components/CardView.vue';
 import CalendarView from './meeting-list/components/CalendarView.vue';
@@ -17,9 +41,9 @@ import MeetingFilters from './meeting-list/components/MeetingFilters.vue';
 import MeetingAddModal from './meeting-add/index.vue';
 import type { MeetingDetail, MeetingRoom } from './types';
 import {
-  fetchMeetingList,
   deleteMeeting,
   fetchMeetingCount,
+  fetchMeetingList,
   fetchMeetingRoomSelectList,
   fetchMeetingTypeDict
 } from './api';
@@ -90,10 +114,7 @@ const roomOptions = computed(() => [
 ]);
 
 /** 会议类型选项 */
-const meetingTypeOptions = computed(() => [
-  { label: '全部类型', value: '' },
-  ...meetingTypeList.value
-]);
+const meetingTypeOptions = computed(() => [{ label: '全部类型', value: '' }, ...meetingTypeList.value]);
 
 /** 编辑弹窗 */
 const showEditModal = ref(false);
@@ -105,10 +126,7 @@ const calendarMenus = computed(() => {
     key: room.id as unknown as string,
     label: room.name
   }));
-  return [
-    { key: '-1', label: '全部会议日程' },
-    ...menus
-  ];
+  return [{ key: '-1', label: '全部会议日程' }, ...menus];
 });
 
 /** 状态选项映射 */
@@ -123,10 +141,10 @@ const statusOptions = [
 /** 获取状态类型 */
 function getStatusType(status?: string): 'default' | 'info' | 'success' | 'warning' | 'error' {
   const map: Record<string, 'default' | 'info' | 'success' | 'warning' | 'error'> = {
-    '未开始': 'default',
-    '即将开始': 'warning',
-    '进行中': 'info',
-    '已完成': 'success'
+    未开始: 'default',
+    即将开始: 'warning',
+    进行中: 'info',
+    已完成: 'success'
   };
   return map[status || ''] || 'default';
 }
@@ -134,10 +152,10 @@ function getStatusType(status?: string): 'default' | 'info' | 'success' | 'warni
 /** 获取状态颜色 */
 function getStatusColor(status?: string): string {
   const map: Record<string, string> = {
-    '未开始': '#8c8c8c',
-    '即将开始': '#FF685E',
-    '进行中': '#1890FF',
-    '已完成': '#52C41A'
+    未开始: '#8c8c8c',
+    即将开始: '#FF685E',
+    进行中: '#1890FF',
+    已完成: '#52C41A'
   };
   return map[status || ''] || '#8c8c8c';
 }
@@ -151,10 +169,14 @@ const columns: DataTableColumns<MeetingDetail> = [
     ellipsis: { tooltip: true },
     render(row) {
       return h('div', { class: 'meeting-title-cell' }, [
-        h('span', {
-          class: 'meeting-title-link',
-          onClick: () => goToDetail(row)
-        }, row.title)
+        h(
+          'span',
+          {
+            class: 'meeting-title-link',
+            onClick: () => goToDetail(row)
+          },
+          row.title
+        )
       ]);
     }
   },
@@ -169,11 +191,15 @@ const columns: DataTableColumns<MeetingDetail> = [
     width: 100,
     align: 'center',
     render(row) {
-      return h(NTag, {
-        type: getStatusType(row.status),
-        size: 'small',
-        round: true
-      }, { default: () => row.status || '' });
+      return h(
+        NTag,
+        {
+          type: getStatusType(row.status),
+          size: 'small',
+          round: true
+        },
+        { default: () => row.status || '' }
+      );
     }
   },
   {
@@ -207,25 +233,41 @@ const columns: DataTableColumns<MeetingDetail> = [
     fixed: 'right',
     align: 'center',
     render(row) {
-      return h(NSpace, { size: 'small' }, {
-        default: () => [
-          ...(row._action1 || []).map((action: string) =>
-            h(NButton, {
-              size: 'small',
-              type: 'primary',
-              text: true,
-              onClick: () => handleAction(action, row)
-            }, { default: () => action })
-          ),
-          ...(row._action2?.length > 0 ? [h(NDropdown, {
-            options: row._action2.map((a: string) => ({ label: a, key: a })),
-            onSelect: (key: string) => handleAction(key, row),
-            trigger: 'click'
-          }, {
-            default: () => h(NButton, { size: 'small', text: true }, { default: () => '更多' })
-          })] : [])
-        ]
-      });
+      return h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => [
+            ...(row._action1 || []).map((action: string) =>
+              h(
+                NButton,
+                {
+                  size: 'small',
+                  type: 'primary',
+                  text: true,
+                  onClick: () => handleAction(action, row)
+                },
+                { default: () => action }
+              )
+            ),
+            ...(row._action2?.length > 0
+              ? [
+                  h(
+                    NDropdown,
+                    {
+                      options: row._action2.map((a: string) => ({ label: a, key: a })),
+                      onSelect: (key: string) => handleAction(key, row),
+                      trigger: 'click'
+                    },
+                    {
+                      default: () => h(NButton, { size: 'small', text: true }, { default: () => '更多' })
+                    }
+                  )
+                ]
+              : [])
+          ]
+        }
+      );
     }
   }
 ];
@@ -281,10 +323,18 @@ async function loadStatistics() {
       data.forEach((d: { status: string; count: number }) => {
         all += d.count;
         switch (d.status) {
-          case '未开始': statistics.value.notStarted = d.count; break;
-          case '即将开始': statistics.value.starting = d.count; break;
-          case '进行中': statistics.value.ongoing = d.count; break;
-          case '已完成': statistics.value.completed = d.count; break;
+          case '未开始':
+            statistics.value.notStarted = d.count;
+            break;
+          case '即将开始':
+            statistics.value.starting = d.count;
+            break;
+          case '进行中':
+            statistics.value.ongoing = d.count;
+            break;
+          case '已完成':
+            statistics.value.completed = d.count;
+            break;
         }
       });
       statistics.value.all = all;
@@ -336,7 +386,8 @@ function getMeetingActions(meeting: MeetingDetail): string[] {
   }
 
   // 可编辑/删除
-  if (meeting.createBy?.id === 1) { // TODO: 替换为当前用户ID
+  if (meeting.createBy?.id === 1) {
+    // TODO: 替换为当前用户ID
     actions.push('编辑');
     actions.push('删除');
   }
@@ -488,12 +539,7 @@ function getCalendarEvents() {
 }
 
 onMounted(async () => {
-  await Promise.all([
-    loadMeetingList(),
-    loadStatistics(),
-    loadRoomList(),
-    loadMeetingTypeList()
-  ]);
+  await Promise.all([loadMeetingList(), loadStatistics(), loadRoomList(), loadMeetingTypeList()]);
 });
 </script>
 
@@ -507,7 +553,7 @@ onMounted(async () => {
             v-model:value="filters.title"
             placeholder="搜索会议名称"
             clearable
-            style="width: 200px;"
+            style="width: 200px"
             @keyup.enter="handleFiltersChange"
           />
 
@@ -516,7 +562,7 @@ onMounted(async () => {
             :options="roomOptions"
             placeholder="选择会议室"
             clearable
-            style="width: 150px;"
+            style="width: 150px"
             @update:value="handleFiltersChange"
           />
 
@@ -525,36 +571,28 @@ onMounted(async () => {
             type="datetime"
             placeholder="开始时间"
             clearable
-            style="width: 180px;"
+            style="width: 180px"
             @update:value="handleFiltersChange"
           />
-          <span style="padding: 0 8px;">-</span>
+          <span style="padding: 0 8px">-</span>
           <NDatePicker
             v-model:value="filters.endBeginDate"
             type="datetime"
             placeholder="结束时间"
             clearable
-            style="width: 180px;"
+            style="width: 180px"
             @update:value="handleFiltersChange"
           />
         </div>
 
         <div class="toolbar-right">
           <NSpace>
-            <NButton
-              :type="viewMode === 'list' ? 'primary' : 'default'"
-              quaternary
-              @click="toggleViewMode('list')"
-            >
+            <NButton :type="viewMode === 'list' ? 'primary' : 'default'" quaternary @click="toggleViewMode('list')">
               <template #icon>
                 <NIcon :component="ListOutline" aria-hidden="true" />
               </template>
             </NButton>
-            <NButton
-              :type="viewMode === 'card' ? 'primary' : 'default'"
-              quaternary
-              @click="toggleViewMode('card')"
-            >
+            <NButton :type="viewMode === 'card' ? 'primary' : 'default'" quaternary @click="toggleViewMode('card')">
               <template #icon>
                 <NIcon :component="GridOutline" aria-hidden="true" />
               </template>
@@ -622,27 +660,24 @@ onMounted(async () => {
         />
 
         <!-- 日历视图 -->
-        <NLayout v-else-if="viewMode === 'calendar'" style="height: calc(100vh - 300px);">
+        <NLayout v-else-if="viewMode === 'calendar'" style="height: calc(100vh - 300px)">
           <NLayoutSider
             width="200"
             :collapsed-width="64"
             collapse-mode="width"
             bordered
-            style="background: rgb(var(--container-bg-color)); border-radius: 8px;"
+            style="background: rgb(var(--container-bg-color)); border-radius: 8px"
           >
             <NMenu
               :collapsed-width="64"
               :collapsed-icon-size="22"
               :options="calendarMenus"
-              :default-value="'-1'"
+              default-value="-1"
               @update:value="handleCalendarMenuSelect"
             />
           </NLayoutSider>
-          <NLayoutContent style="padding-left: 16px; background: rgb(var(--container-bg-color)); border-radius: 8px;">
-            <CalendarView
-              :events="getCalendarEvents()"
-              @event-click="handleCalendarEventClick"
-            />
+          <NLayoutContent style="padding-left: 16px; background: rgb(var(--container-bg-color)); border-radius: 8px">
+            <CalendarView :events="getCalendarEvents()" @event-click="handleCalendarEventClick" />
           </NLayoutContent>
         </NLayout>
 

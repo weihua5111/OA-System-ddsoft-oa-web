@@ -2,16 +2,18 @@
  * MenuTree 菜单树组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import MenuTree from '@/components/custom/menu-tree.vue';
 
 vi.mock('@/service/api/system', () => ({
-  fetchGetMenuTreeSelect: vi.fn(() => Promise.resolve({
-    error: null,
-    data: [
-      { id: 1, label: '系统管理', children: [{ id: 2, label: '用户管理' }] }
-    ]
-  }))
+  fetchGetMenuTreeSelect: vi.fn(() =>
+    Promise.resolve({
+      error: null,
+      data: [{ id: 1, label: '系统管理', children: [{ id: 2, label: '用户管理' }] }]
+    })
+  )
 }));
 
 vi.mock('@/locales', () => ({
@@ -48,8 +50,6 @@ vi.mock('@/components/custom/svg-icon.vue', () => ({
   }
 }));
 
-import MenuTree from '@/components/custom/menu-tree.vue';
-
 describe('MenuTree', () => {
   let wrapper: VueWrapper<any>;
 
@@ -64,7 +64,9 @@ describe('MenuTree', () => {
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   describe('组件挂载', () => {
     it('应该正确挂载', () => {

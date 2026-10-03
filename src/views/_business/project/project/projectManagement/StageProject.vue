@@ -3,11 +3,21 @@
  * 项目阶段选择弹窗
  * 从 Vue 2 + Ant Design Vue 迁移到 Vue 3 + Naive UI + TypeScript
  */
-import { ref, onMounted } from 'vue';
-import { NModal, NCard, NButton, NInput, NForm, NFormItem, NDataTable, NSpace, NTag, useMessage, NPagination } from 'naive-ui';
+import { onMounted, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NForm,
+  NFormItem,
+  NInput,
+  NModal,
+  NPagination,
+  NSpace,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import { fetchProjectPage, fetchProjectTypeDict } from './api';
 import type { Project } from './types';
 import { PROJECT_STATUS_MAP } from './types';
@@ -94,13 +104,29 @@ const columns: DataTableColumns<Project> = [
     width: 200,
     align: 'center',
     render(row) {
-      return h(NSpace, { size: 'small' }, {
-        default: () => [
-          h(NButton, { size: 'small', text: true, type: 'primary', onClick: () => handlePreview(row.id) }, { default: () => '预览' }),
-          h(NButton, { size: 'small', text: true, type: 'warning', onClick: () => handleEdit(row) }, { default: () => '编辑' }),
-          h(NButton, { size: 'small', text: true, type: 'error', onClick: () => handleDelete(row.id) }, { default: () => '删除' })
-        ]
-      });
+      return h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => [
+            h(
+              NButton,
+              { size: 'small', text: true, type: 'primary', onClick: () => handlePreview(row.id) },
+              { default: () => '预览' }
+            ),
+            h(
+              NButton,
+              { size: 'small', text: true, type: 'warning', onClick: () => handleEdit(row) },
+              { default: () => '编辑' }
+            ),
+            h(
+              NButton,
+              { size: 'small', text: true, type: 'error', onClick: () => handleDelete(row.id) },
+              { default: () => '删除' }
+            )
+          ]
+        }
+      );
     }
   }
 ];
@@ -237,13 +263,7 @@ defineExpose({ open, close });
 </script>
 
 <template>
-  <NModal
-    v-model:show="visible"
-    preset="card"
-    title="选择项目"
-    style="width: 70%"
-    :mask-closable="false"
-  >
+  <NModal v-model:show="visible" preset="card" title="选择项目" style="width: 70%" :mask-closable="false">
     <NCard :bordered="false" style="margin-bottom: 16px">
       <NForm inline>
         <NFormItem label="项目名称">
@@ -267,7 +287,7 @@ defineExpose({ open, close });
       :columns="columns"
       :data="tableData"
       :loading="loading"
-      :row-key="(row) => row.id"
+      :row-key="row => row.id"
       :pagination="false"
       :row-selection="{
         checkedRowKeys: selectedRowKeys,

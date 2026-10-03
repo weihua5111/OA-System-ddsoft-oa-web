@@ -3,10 +3,9 @@
  * 成员面板
  * FlowEngine Reborn 前端项目
  */
-import { ref, onMounted } from 'vue';
-import { NCard, NSpin, NEmpty, NButton, NIcon, NAvatar, NTag, NSpace, NScrollbar } from 'naive-ui';
-
-import { Icon } from '@iconify/vue';;
+import { onMounted, ref } from 'vue';
+import { NAvatar, NButton, NCard, NEmpty, NIcon, NScrollbar, NSpace, NSpin, NTag } from 'naive-ui';
+import { Icon } from '@iconify/vue';
 import type { ProjectMember } from '../../types';
 import { fetchProjectMemberList } from '../../api';
 
@@ -31,7 +30,7 @@ const roleConfig: Record<string, { type: 'error' | 'warning' | 'info' | 'default
 /** 加载成员列表 */
 async function loadMembers() {
   if (!props.projectId) return;
-  
+
   loading.value = true;
   try {
     const res = await fetchProjectMemberList(props.projectId);
@@ -65,11 +64,11 @@ onMounted(() => {
         添加
       </NButton>
     </template>
-    
+
     <NSpin :show="loading">
       <NEmpty v-if="members.length === 0" description="暂无成员" size="small" />
-      
-      <NScrollbar v-else style="max-height: 300px;">
+
+      <NScrollbar v-else style="max-height: 300px">
         <div class="member-list">
           <div v-for="member in members" :key="member.id" class="member-item">
             <NAvatar :size="40" :src="member.userAvatar" round>

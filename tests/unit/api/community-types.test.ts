@@ -2,76 +2,76 @@
  * 社区模块类型测试
  * @description 测试 community/types.ts 中的类型定义
  */
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type {
-  CommunityQuestion,
-  CommunityQuestionQuery,
-  CommunityQuestionListResp,
-  CommunityQuestionCreateDTO,
   CommunityAnswer,
   CommunityAnswerCreateDTO,
-  CommunityVoteItem,
-  CommunityVote,
-  CommunityVoteQuery,
-  CommunityVoteListResp,
-  CommunityVoteCreateDTO,
-  CommunityVoteItemDTO,
-  CommunityVoteSubmitDTO,
-  CommunityVoteStatisticsItem,
-  CommunityVoteStatistics,
-  CommunityVoteHomeTotalNum,
-  CommunityVoteParticipant,
-  CommunityVoteParticipantsResp,
-  CommunityVoteUpdateStateDTO,
-  CommunityVoteEditData,
-  CommunityQuestionnaireQuestion,
-  CommunityQuestionnaireOption,
-  CommunityQuestionnaire,
-  CommunityQuestionnaireQuery,
-  CommunityQuestionnaireListResp,
-  CommunityQuestionnaireCreateDTO,
-  CommunityQuestionnaireQuestionDTO,
-  CommunityQuestionnaireSubmitDTO,
-  CommunityQuestionnaireAnswerDTO,
   CommunityArticle,
-  CommunityArticleQuery,
-  CommunityArticleListResp,
   CommunityArticleCreateDTO,
+  CommunityArticleListResp,
+  CommunityArticleQuery,
+  CommunityBookshelfItem,
+  CommunityCollectedWork,
+  CommunityCollectedWorkChapter,
+  CommunityCollectedWorkChapterCreateDTO,
+  CommunityCollectedWorkChapterListResp,
+  CommunityCollectedWorkCreateDTO,
+  CommunityCollectedWorkFavoriteResp,
+  CommunityCollectedWorkListResp,
+  CommunityCollectedWorkQuery,
   CommunityComment,
   CommunityCommentCreateDTO,
   CommunityEbook,
   CommunityEbookChapter,
-  CommunityBookshelfItem,
-  CommunityEbookQuery,
   CommunityEbookListResp,
-  CommunityUserInfo,
+  CommunityEbookQuery,
   CommunityFollow,
+  CommunityQuestion,
+  CommunityQuestionCreateDTO,
+  CommunityQuestionListResp,
+  CommunityQuestionQuery,
+  CommunityQuestionnaire,
+  CommunityQuestionnaireAnswerDTO,
+  CommunityQuestionnaireAnswerDetail,
+  CommunityQuestionnaireCreateDTO,
+  CommunityQuestionnaireHomeStats,
+  CommunityQuestionnaireListResp,
+  CommunityQuestionnaireOption,
+  CommunityQuestionnaireOptionStat,
+  CommunityQuestionnaireParticipant,
+  CommunityQuestionnaireParticipantListResp,
+  CommunityQuestionnaireParticipantQuery,
+  CommunityQuestionnairePreviewData,
+  CommunityQuestionnaireQuery,
+  CommunityQuestionnaireQuestion,
+  CommunityQuestionnaireQuestionDTO,
+  CommunityQuestionnaireQuestionPreview,
+  CommunityQuestionnaireQuestionStat,
+  CommunityQuestionnaireStatisticsResp,
+  CommunityQuestionnaireSubmitDTO,
+  CommunityQuestionnaireUpdateDTO,
+  CommunityUserInfo,
+  CommunityVote,
+  CommunityVoteCreateDTO,
+  CommunityVoteEditData,
+  CommunityVoteHomeTotalNum,
+  CommunityVoteItem,
+  CommunityVoteItemDTO,
+  CommunityVoteListResp,
+  CommunityVoteParticipant,
+  CommunityVoteParticipantsResp,
+  CommunityVoteQuery,
+  CommunityVoteStatistics,
+  CommunityVoteStatisticsItem,
+  CommunityVoteSubmitDTO,
+  CommunityVoteUpdateStateDTO,
   CommunityWeibo,
-  CommunityWeiboQuery,
-  CommunityWeiboListResp,
-  CommunityWeiboPublishDTO,
-  CommunityWeiboLikeResp,
   CommunityWeiboComment,
   CommunityWeiboCommentListResp,
-  CommunityCollectedWork,
-  CommunityCollectedWorkQuery,
-  CommunityCollectedWorkListResp,
-  CommunityCollectedWorkCreateDTO,
-  CommunityCollectedWorkFavoriteResp,
-  CommunityCollectedWorkChapter,
-  CommunityCollectedWorkChapterListResp,
-  CommunityCollectedWorkChapterCreateDTO,
-  CommunityQuestionnaireHomeStats,
-  CommunityQuestionnaireParticipant,
-  CommunityQuestionnaireAnswerDetail,
-  CommunityQuestionnaireParticipantQuery,
-  CommunityQuestionnaireParticipantListResp,
-  CommunityQuestionnaireQuestionStat,
-  CommunityQuestionnaireOptionStat,
-  CommunityQuestionnaireStatisticsResp,
-  CommunityQuestionnaireUpdateDTO,
-  CommunityQuestionnairePreviewData,
-  CommunityQuestionnaireQuestionPreview,
+  CommunityWeiboLikeResp,
+  CommunityWeiboListResp,
+  CommunityWeiboPublishDTO,
+  CommunityWeiboQuery
 } from '@/service/api/community/types';
 
 describe('CommunityQuestion 类型定义', () => {
@@ -80,7 +80,7 @@ describe('CommunityQuestion 类型定义', () => {
       id: 'q-1',
       title: '测试问题',
       comment: '问题内容',
-      userId: 'user-1',
+      userId: 'user-1'
     };
     expect(q.id).toBe('q-1');
     expect(q.title).toBe('测试问题');
@@ -105,7 +105,7 @@ describe('CommunityQuestion 类型定义', () => {
       rewardPoints: 50,
       accepted: true,
       acceptedAnswerId: 'ans-1',
-      createTime: '2024-01-01 10:00:00',
+      createTime: '2024-01-01 10:00:00'
     };
     expect(q.tag).toBe('javascript');
     expect(q.answerCount).toBe(5);
@@ -123,7 +123,7 @@ describe('CommunityQuestionQuery 类型定义', () => {
       topFlag: '1',
       eliteFlag: '1',
       pageNo: 1,
-      pageSize: 20,
+      pageSize: 20
     };
     expect(query.keyword).toBe('测试');
     expect(query.pageNo).toBe(1);
@@ -141,7 +141,7 @@ describe('CommunityQuestionListResp 类型定义', () => {
       list: [],
       total: 0,
       pageNo: 1,
-      pageSize: 10,
+      pageSize: 10
     };
     expect(resp.total).toBe(0);
     expect(resp.pageSize).toBe(10);
@@ -152,7 +152,7 @@ describe('CommunityQuestionCreateDTO 类型定义', () => {
   it('应该包含创建必填字段', () => {
     const dto: CommunityQuestionCreateDTO = {
       title: '新问题',
-      content: '问题内容',
+      content: '问题内容'
     };
     expect(dto.title).toBe('新问题');
     expect(dto.content).toBe('问题内容');
@@ -165,7 +165,7 @@ describe('CommunityQuestionCreateDTO 类型定义', () => {
       tag: 'react',
       columnId: 'col-1',
       classId: 'class-1',
-      accessFlag: 'public',
+      accessFlag: 'public'
     };
     expect(dto.tag).toBe('react');
   });
@@ -177,7 +177,7 @@ describe('CommunityAnswer 类型定义', () => {
       id: 'a-1',
       questionId: 'q-1',
       comment: '这是回答内容',
-      userId: 'user-1',
+      userId: 'user-1'
     };
     expect(a.id).toBe('a-1');
     expect(a.comment).toBe('这是回答内容');
@@ -194,7 +194,7 @@ describe('CommunityAnswer 类型定义', () => {
       likeCount: 3,
       topFlag: '1',
       eliteFlag: '1',
-      accepted: true,
+      accepted: true
     };
     expect(a.parentId).toBe('a-1');
     expect(a.accepted).toBe(true);
@@ -208,7 +208,7 @@ describe('CommunityVote 类型定义', () => {
       title: '投票标题',
       state: 2,
       voteCount: 0,
-      createUser: 'user-1',
+      createUser: 'user-1'
     };
     expect(v.id).toBe('v-1');
     expect(v.state).toBe(2);
@@ -224,7 +224,7 @@ describe('CommunityVote 类型定义', () => {
       startTime: '2024-01-01 00:00:00',
       endTime: '2024-12-31 23:59:59',
       authAllUser: '1',
-      everydayMaxNum: 5,
+      everydayMaxNum: 5
     };
     expect(v.startTime).toBeDefined();
     expect(v.everydayMaxNum).toBe(5);
@@ -235,7 +235,7 @@ describe('CommunityVoteSubmitDTO 类型定义', () => {
   it('应该包含投票提交数据', () => {
     const dto: CommunityVoteSubmitDTO = {
       voteId: 'v-1',
-      voteListIds: ['item-1', 'item-2'],
+      voteListIds: ['item-1', 'item-2']
     };
     expect(dto.voteId).toBe('v-1');
     expect(dto.voteListIds).toHaveLength(2);
@@ -247,7 +247,7 @@ describe('CommunityQuestionnaire 类型定义', () => {
     const q: CommunityQuestionnaire = {
       id: 'q-1',
       title: '问卷标题',
-      state: 'published',
+      state: 'published'
     };
     expect(q.id).toBe('q-1');
     expect(q.state).toBe('published');
@@ -266,7 +266,7 @@ describe('CommunityQuestionnaire 类型定义', () => {
       submittedCount: 80,
       createUser: 'admin',
       createTime: '2024-01-01 00:00:00',
-      questions: [],
+      questions: []
     };
     expect(q.anonymous).toBe(true);
     expect(q.submittedCount).toBe(80);
@@ -279,8 +279,8 @@ describe('CommunityQuestionnaireSubmitDTO 类型定义', () => {
       questionnaireId: 'q-1',
       answers: [
         { questionId: 'q1', answerContent: '选项A' },
-        { questionId: 'q2', answerContent: '选项B' },
-      ],
+        { questionId: 'q2', answerContent: '选项B' }
+      ]
     };
     expect(dto.answers).toHaveLength(2);
   });
@@ -293,7 +293,7 @@ describe('CommunityArticle 类型定义', () => {
       articleTitle: '文章标题',
       articleContent: '文章内容',
       userId: 'user-1',
-      auditStatus: 'approved',
+      auditStatus: 'approved'
     };
     expect(a.id).toBe('a-1');
     expect(a.auditStatus).toBe('approved');
@@ -313,7 +313,7 @@ describe('CommunityArticle 类型定义', () => {
       topFlag: '1',
       eliteFlag: '1',
       liked: true,
-      favorited: false,
+      favorited: false
     };
     expect(a.readCount).toBe(1000);
     expect(a.liked).toBe(true);
@@ -326,7 +326,7 @@ describe('CommunityComment 类型定义', () => {
       id: 'c-1',
       articleId: 'a-1',
       comment: '评论内容',
-      userId: 'user-1',
+      userId: 'user-1'
     };
     expect(c.id).toBe('c-1');
     expect(c.comment).toBe('评论内容');
@@ -340,7 +340,7 @@ describe('CommunityComment 类型定义', () => {
       comment: '回复内容',
       userId: 'user-2',
       userName: '李四',
-      children: [],
+      children: []
     };
     expect(c.replyId).toBe('c-1');
     expect(Array.isArray(c.children)).toBe(true);
@@ -352,7 +352,7 @@ describe('CommunityEbook 类型定义', () => {
     const e: CommunityEbook = {
       id: 'e-1',
       ebookName: 'JavaScript高级程序设计',
-      author: 'Nicholas C. Zakas',
+      author: 'Nicholas C. Zakas'
     };
     expect(e.id).toBe('e-1');
     expect(e.ebookName).toBe('JavaScript高级程序设计');
@@ -369,7 +369,7 @@ describe('CommunityEbook 类型定义', () => {
       categoryName: '计算机科学',
       chapterCount: 35,
       readCount: 5000,
-      favoriteCount: 300,
+      favoriteCount: 300
     };
     expect(e.categoryName).toBe('计算机科学');
     expect(e.chapterCount).toBe(35);
@@ -382,7 +382,7 @@ describe('CommunityEbookChapter 类型定义', () => {
       id: 'ch-1',
       ebookId: 'e-1',
       chapterTitle: '第一章：变量',
-      chapterNo: 1,
+      chapterNo: 1
     };
     expect(ch.chapterNo).toBe(1);
     expect(ch.chapterTitle).toBe('第一章：变量');
@@ -396,7 +396,7 @@ describe('CommunityEbookChapter 类型定义', () => {
       chapterNo: 2,
       prevChapterId: 'ch-1',
       nextChapterId: 'ch-3',
-      readProgress: 50,
+      readProgress: 50
     };
     expect(ch.prevChapterId).toBe('ch-1');
     expect(ch.readProgress).toBe(50);
@@ -409,7 +409,7 @@ describe('CommunityWeibo 类型定义', () => {
       id: 'w-1',
       userId: 'user-1',
       content: '发布了一条微博',
-      status: 'published',
+      status: 'published'
     };
     expect(w.id).toBe('w-1');
     expect(w.status).toBe('published');
@@ -432,7 +432,7 @@ describe('CommunityWeibo 类型定义', () => {
       status: 'published',
       liked: true,
       commented: false,
-      forwarded: false,
+      forwarded: false
     };
     expect(w.imageUrls).toBeDefined();
     expect(w.topicNames).toBe('前端,javascript');
@@ -446,7 +446,7 @@ describe('CommunityCollectedWork 类型定义', () => {
       id: 'w-1',
       userId: 'user-1',
       title: '我的小说',
-      status: 'published',
+      status: 'published'
     };
     expect(w.id).toBe('w-1');
     expect(w.title).toBe('我的小说');
@@ -472,7 +472,7 @@ describe('CommunityCollectedWork 类型定义', () => {
       isPublic: '1',
       isRecommend: '1',
       topFlag: '1',
-      favorited: true,
+      favorited: true
     };
     expect(w.category).toBe('小说');
     expect(w.scoreAvg).toBe(4.5);
@@ -485,7 +485,7 @@ describe('CommunityQuestionnaireHomeStats 类型定义', () => {
     const stats: CommunityQuestionnaireHomeStats = {
       notSubmit: 10,
       submitComplete: 50,
-      myCreate: 5,
+      myCreate: 5
     };
     expect(stats.notSubmit).toBe(10);
     expect(stats.submitComplete).toBe(50);
@@ -502,7 +502,7 @@ describe('CommunityQuestionnaireParticipant 类型定义', () => {
       submitTime: '2024-01-01 10:00:00',
       ipAddress: '192.168.1.1',
       duration: 300,
-      score: 85,
+      score: 85
     };
     expect(p.submitState).toBe(1);
     expect(p.duration).toBe(300);
@@ -516,7 +516,7 @@ describe('CommunityQuestionnaireStatisticsResp 类型定义', () => {
       totalParticipants: 100,
       submittedCount: 80,
       completionRate: 0.8,
-      questionStats: [],
+      questionStats: []
     };
     expect(stats.totalParticipants).toBe(100);
     expect(stats.completionRate).toBe(0.8);

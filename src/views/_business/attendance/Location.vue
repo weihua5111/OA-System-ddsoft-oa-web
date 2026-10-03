@@ -3,19 +3,33 @@
  * 考勤地点管理
  * @author chenweihua
  */
-import { ref, reactive, onMounted } from 'vue';
-import { NCard, NButton, NDataTable, NModal, NForm, NFormItem, NInput, NInputNumber, NSelect, NSpace, NTag, NIcon, NPopconfirm, NGrid, NGi, useMessage, NText } from 'naive-ui';
+import { onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
+import { AddOutline } from '@vicons/ionicons5';
 import {
-  AddOutline
-} from '@vicons/ionicons5';;;
-import {
-  fetchLocationList,
   fetchCreateLocation,
-  fetchUpdateLocation,
-  fetchDeleteLocation
+  fetchDeleteLocation,
+  fetchLocationList,
+  fetchUpdateLocation
 } from '@/service/api/modules/attendance';
 
 defineOptions({ name: 'AttendanceLocation' });
@@ -64,27 +78,59 @@ const columns: DataTableColumns<any> = [
   { title: '地址', key: 'address', minWidth: 200, ellipsis: { tooltip: true } },
   { title: '经度', key: 'longitude', width: 100 },
   { title: '纬度', key: 'latitude', width: 100 },
-  { title: '打卡半径', key: 'radius', width: 100,
-    render: (row) => `${row.radius || 100}m` },
-  { title: '类型', key: 'type', width: 100,
-    render: (row) => h(NTag, { type: row.type === '1' ? 'success' : 'warning', size: 'small' },
-      { default: () => row.type === '1' ? '公司' : '外勤' }) },
-  { title: '状态', key: 'status', width: 80,
-    render: (row) => h(NTag, { type: row.status === '1' ? 'success' : 'error', size: 'small' },
-      { default: () => row.status === '1' ? '启用' : '禁用' }) },
+  { title: '打卡半径', key: 'radius', width: 100, render: row => `${row.radius || 100}m` },
+  {
+    title: '类型',
+    key: 'type',
+    width: 100,
+    render: row =>
+      h(
+        NTag,
+        { type: row.type === '1' ? 'success' : 'warning', size: 'small' },
+        { default: () => (row.type === '1' ? '公司' : '外勤') }
+      )
+  },
+  {
+    title: '状态',
+    key: 'status',
+    width: 80,
+    render: row =>
+      h(
+        NTag,
+        { type: row.status === '1' ? 'success' : 'error', size: 'small' },
+        { default: () => (row.status === '1' ? '启用' : '禁用') }
+      )
+  },
   { title: '备注', key: 'remark', minWidth: 100, ellipsis: { tooltip: true } },
-  { title: '操作', key: 'actions', width: 150, fixed: 'right',
-    render: (row) => h(NSpace, { size: 'small' }, { default: () => [
-      h(NButton, { size: 'small', text: true, type: 'primary', onClick: () => handleEdit(row) },
-        { default: () => '编辑' }),
-      h(NPopconfirm, {
-        onPositiveClick: () => handleDelete(row.id)
-      }, {
-        trigger: () => h(NButton, { size: 'small', text: true, type: 'error' },
-          { default: () => '删除' }),
-        default: () => '确定删除该地点？'
-      })
-    ]})
+  {
+    title: '操作',
+    key: 'actions',
+    width: 150,
+    fixed: 'right',
+    render: row =>
+      h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => [
+            h(
+              NButton,
+              { size: 'small', text: true, type: 'primary', onClick: () => handleEdit(row) },
+              { default: () => '编辑' }
+            ),
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => handleDelete(row.id)
+              },
+              {
+                trigger: () => h(NButton, { size: 'small', text: true, type: 'error' }, { default: () => '删除' }),
+                default: () => '确定删除该地点？'
+              }
+            )
+          ]
+        }
+      )
   }
 ];
 
@@ -191,10 +237,12 @@ onMounted(() => {
   <div class="attendance-location p-16px">
     <NCard>
       <template #header>
-        <div class="flex justify-between items-center">
+        <div class="flex items-center justify-between">
           <span class="text-16px font-medium">考勤地点管理</span>
           <NButton type="primary" @click="handleAdd">
-            <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
+            <template #icon>
+              <NIcon aria-hidden="true"><AddOutline /></NIcon>
+            </template>
             新建地点
           </NButton>
         </div>
@@ -212,7 +260,11 @@ onMounted(() => {
           showQuickJumper: true,
           total: pagination.total,
           onUpdatePage: handlePageChange,
-          onUpdatePageSize: (size: number) => { pagination.pageSize = size; pagination.page = 1; loadLocationList(); }
+          onUpdatePageSize: (size: number) => {
+            pagination.pageSize = size;
+            pagination.page = 1;
+            loadLocationList();
+          }
         }"
         :row-key="(row: any) => row.id"
         :bordered="true"

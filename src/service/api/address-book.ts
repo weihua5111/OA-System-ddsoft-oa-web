@@ -1,11 +1,11 @@
-﻿/**
+/**
  * 通讯录 API 接口封装
  * @performance 使用 shallowRef 优化大对象，useRequest 统一管理loading状态
  */
 import { request } from '@/service/request';
 import type { Api } from '@/types';
 
-/** 通讯录用户信息*/
+/** 通讯录用户信息 */
 export interface AddressBookUser {
   id: number;
   userId?: number;
@@ -73,7 +73,7 @@ export interface AddressBookUser {
   [key: string]: unknown;
 }
 
-/** 通讯录搜索参数*/
+/** 通讯录搜索参数 */
 export interface AddressBookSearchParams {
   pageNum?: number;
   pageSize?: number;
@@ -90,7 +90,7 @@ export interface AddressBookSearchParams {
   onTheJob?: string;
 }
 
-/** 通讯录用户列表响应*/
+/** 通讯录用户列表响应 */
 export interface AddressBookListResponse {
   code: number;
   msg?: string;
@@ -100,14 +100,14 @@ export interface AddressBookListResponse {
   totalCount?: number;
 }
 
-/** 通讯录用户详情响应*/
+/** 通讯录用户详情响应 */
 export interface AddressBookUserResponse {
   code: number;
   msg?: string;
   data?: AddressBookUser;
 }
 
-/** 获取通讯录用户列表（分页）*/
+/** 获取通讯录用户列表（分页） */
 export function fetchGetAddressBookList(params?: AddressBookSearchParams) {
   return request<AddressBookListResponse>({
     url: '/fe/home/contact/list',
@@ -125,7 +125,7 @@ export function fetchSearchAddressBook(keyword: string) {
   });
 }
 
-/** 获取通讯录用户详情*/
+/** 获取通讯录用户详情 */
 export function fetchGetAddressBookUser(userId: number | string) {
   return request<AddressBookUserResponse>({
     url: `/fe/home/contact/${userId}`,
@@ -133,7 +133,7 @@ export function fetchGetAddressBookUser(userId: number | string) {
   });
 }
 
-/** 新增通讯录用户*/
+/** 新增通讯录用户 */
 export function fetchCreateAddressBookUser(data: Partial<AddressBookUser>) {
   return request<{ code: number; msg?: string }>({
     url: '/fe/home/contact',
@@ -142,7 +142,7 @@ export function fetchCreateAddressBookUser(data: Partial<AddressBookUser>) {
   });
 }
 
-/** 更新通讯录用户*/
+/** 更新通讯录用户 */
 export function fetchUpdateAddressBookUser(data: Partial<AddressBookUser>) {
   return request<{ code: number; msg?: string }>({
     url: '/fe/home/contact',
@@ -151,7 +151,7 @@ export function fetchUpdateAddressBookUser(data: Partial<AddressBookUser>) {
   });
 }
 
-/** 删除通讯录用户*/
+/** 删除通讯录用户 */
 export function fetchDeleteAddressBookUser(userId: number | string) {
   return request<{ code: number; msg?: string }>({
     url: `/fe/home/contact/${userId}`,
@@ -159,7 +159,7 @@ export function fetchDeleteAddressBookUser(userId: number | string) {
   });
 }
 
-/** 批量删除通讯录用户*/
+/** 批量删除通讯录用户 */
 export function fetchBatchDeleteAddressBookUser(userIds: (number | string)[]) {
   return request<{ code: number; msg?: string }>({
     url: `/fe/home/contact/batch/${userIds.join(',')}`,
@@ -167,7 +167,7 @@ export function fetchBatchDeleteAddressBookUser(userIds: (number | string)[]) {
   });
 }
 
-/** 导出通讯录*/
+/** 导出通讯录 */
 export function fetchExportAddressBook(params?: AddressBookSearchParams) {
   return request<Blob>({
     url: '/addressBook/export',

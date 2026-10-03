@@ -1,7 +1,6 @@
-﻿<script setup lang="ts">
-import { computed, ref, watch, shallowRef } from 'vue';
-import { NButton, NCard, NDivider, NIcon, NSpace, NSelect, NInput, NForm, NFormItem, NPopconfirm } from 'naive-ui';
-
+<script setup lang="ts">
+import { computed, ref, shallowRef, watch } from 'vue';
+import { NButton, NCard, NDivider, NForm, NFormItem, NIcon, NInput, NPopconfirm, NSelect, NSpace } from 'naive-ui';
 import { jsonClone } from '@sa/utils';
 import { useBoolean, useLoading } from '@sa/hooks';
 import {
@@ -10,10 +9,14 @@ import {
   fetchGetContextMenuItems,
   fetchUpdateContextMenu
 } from '@/service/api/system/context-menu';
-import type { ContextMenu, ContextMenuItem, ContextMenuActionType } from '@/service/api/system/context-menu';
+import type { ContextMenu, ContextMenuActionType, ContextMenuItem } from '@/service/api/system/context-menu';
 import { useFormRules, useNaiveForm } from '@/hooks/common/form';
 import ButtonIcon from '@/components/custom/button-icon.vue';
 import SvgIcon from '@/components/custom/svg-icon.vue';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'ContextMenuOperateModal'
@@ -26,13 +29,9 @@ interface Props {
   rowData?: ContextMenu | null;
 }
 
-const props = defineProps<Props>();
-
 interface Emits {
   (e: 'submitted'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const visible = defineModel<boolean>('visible', {
   default: false
@@ -150,7 +149,7 @@ function handleItemSubmit(item: ContextMenuItem) {
     // 新增模式
     const newItem: ContextMenuItem = {
       ...item,
-      id: -(Date.now()),
+      id: -Date.now(),
       menuId: props.rowData?.id || 0,
       orderNum: menuItems.value.length + 1
     };
@@ -199,12 +198,7 @@ watch(visible, () => {
           <NInput v-model:value="model.code" placeholder="请输入菜单编码" />
         </NFormItem>
         <NFormItem label="描述" path="description">
-          <NInput
-            v-model:value="model.description"
-            type="textarea"
-            :rows="3"
-            placeholder="请输入描述信息"
-          />
+          <NInput v-model:value="model.description" type="textarea" :rows="3" placeholder="请输入描述信息" />
         </NFormItem>
         <NFormItem label="状态" path="status">
           <NSelect
@@ -222,11 +216,11 @@ watch(visible, () => {
 
       <!-- 菜单栏列表 -->
       <div class="mb-16px">
-        <div class="flex items-center justify-between mb-12px">
+        <div class="mb-12px flex items-center justify-between">
           <span class="text-16px font-500">菜单栏列表</span>
           <NButton type="primary" size="small" @click="handleAddItem">
             <template #icon>
-              <n-icon aria-hidden="true"><i class="i-material-symbols-add" /></n-icon>
+              <NIcon aria-hidden="true"><i class="i-material-symbols-add" /></NIcon>
             </template>
             添加菜单项
           </NButton>
@@ -237,21 +231,15 @@ watch(visible, () => {
             暂无菜单项，请点击添加按钮添加
           </div>
           <div v-else class="menu-items-container">
-            <NCard
-              v-for="(item, index) in menuItems"
-              :key="item.id"
-              size="small"
-              class="mb-8px"
-              :bordered="true"
-            >
+            <NCard v-for="(item, index) in menuItems" :key="item.id" size="small" class="mb-8px" :bordered="true">
               <div class="flex items-center justify-between">
-                <div class="flex items-center gap-12px flex-1 overflow-hidden">
-                  <div class="flex items-center justify-center w-32px h-32px bg-gray-100 rounded">
+                <div class="flex flex-1 items-center gap-12px overflow-hidden">
+                  <div class="h-32px w-32px flex items-center justify-center rounded bg-gray-100">
                     <SvgIcon :icon="item.icon || 'material-symbols:radio-button-unchecked'" class="text-18px" />
                   </div>
                   <div class="flex-1 overflow-hidden">
-                    <div class="font-500 truncate">{{ item.name }}</div>
-                    <div class="text-12px text-gray-500 flex items-center gap-8px">
+                    <div class="truncate font-500">{{ item.name }}</div>
+                    <div class="flex items-center gap-8px text-12px text-gray-500">
                       <NTag size="small" :bordered="false">
                         {{ getActionTypeLabel(item.actionType) }}
                       </NTag>
@@ -264,15 +252,11 @@ watch(visible, () => {
                     text
                     type="primary"
                     icon="material-symbols:drive-file-rename-outline-outline"
-                    tooltipContent="编辑"
+                    tooltip-content="编辑"
                     @click="handleEditItem(item)"
                   />
-                  <NPopconfirm @positive-click="handleDeleteItem(item)"><ButtonIcon
-  text
-  type="error"
-  icon="material-symbols:delete-outline"
-  tooltipContent="删除"
-/>
+                  <NPopconfirm @positive-click="handleDeleteItem(item)">
+                    <ButtonIcon text type="error" icon="material-symbols:delete-outline" tooltip-content="删除" />
                     确定要删除该菜单项吗？
                   </NPopconfirm>
                 </NSpace>
@@ -292,11 +276,7 @@ watch(visible, () => {
   </NDrawer>
 
   <!-- 菜单项表单弹窗 -->
-  <ContextMenuItemForm
-    v-model:visible="itemFormVisible"
-    :row-data="editingItem"
-    @submitted="handleItemSubmit"
-  />
+  <ContextMenuItemForm v-model:visible="itemFormVisible" :row-data="editingItem" @submitted="handleItemSubmit" />
 </template>
 
 <style scoped lang="scss">

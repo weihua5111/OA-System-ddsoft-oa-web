@@ -1,12 +1,12 @@
-﻿import request from '@/views/design/utils/request'
-import { QueryPgaes, QueryCategory, ImagePageResult, ImageCategoryResult } from './types'
-import { AxiosPromise } from 'axios'
+import type { AxiosPromise } from 'axios';
+import request from '@/views/design/utils/request';
+import type { ImageCategoryResult, ImagePageResult, QueryCategory, QueryPgaes } from './types';
 
 export function getImagePages(params?: QueryPgaes): AxiosPromise<ImagePageResult> {
   return request({
     url: '/api/design/image/page',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -22,7 +22,7 @@ export function getIllustrationPages(params?: QueryPgaes): AxiosPromise<ImagePag
   return request({
     url: '/api/design/illustration/page',
     method: 'get',
-    params,
+    params
   });
 }
 

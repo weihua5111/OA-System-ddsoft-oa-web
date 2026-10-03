@@ -4,11 +4,33 @@
  * @author chenweihua
  * 功能：复杂树形配置结构，用于配置表单组合关系
  */
-import { ref, computed, watch, h } from 'vue';
-import { NModal, NCard, NTree, NButton, NIcon, NSpace, NText, NTag, NSwitch, NInput, NGrid, NGi, NDivider, NAlert, NEmpty, NPopconfirm, NInputNumber, NSelect, NTabs, NTabPane, NCollapse, NCollapseItem, useMessage } from 'naive-ui';
+import { computed, h, ref, watch } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NCollapse,
+  NCollapseItem,
+  NDivider,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  NText,
+  NTree,
+  useMessage
+} from 'naive-ui';
 import type { TreeOption } from 'naive-ui';
-
-
 
 interface Props {
   visible: boolean;
@@ -264,7 +286,7 @@ function addFieldNode() {
     name: '新建字段',
     fieldName: `field_${Date.now()}`,
     nodeType: 'field',
-    parentId: parentId,
+    parentId,
     fieldType: 'text',
     required: false,
     readonly: false
@@ -530,74 +552,77 @@ function handleClose() {
 }
 
 // 监听visible变化
-watch(() => props.visible, (val) => {
-  if (val) {
-    // 加载数据
-    if (props.configData) {
-      formTreeData.value = JSON.parse(JSON.stringify(props.configData.formTree));
-      ruleList.value = JSON.parse(JSON.stringify(props.configData.rules));
-      mappingList.value = JSON.parse(JSON.stringify(props.configData.formMappings));
-    } else {
-      // 默认数据
-      formTreeData.value = [
-        {
-          id: 'group_1',
-          name: '基础信息分组',
-          code: 'basic_group',
-          nodeType: 'group',
-          enabled: true,
-          order: 1,
-          children: [
-            {
-              id: 'form_1',
-              name: '客户信息表单',
-              code: 'customer_form',
-              nodeType: 'form',
-              formId: 'form_customer',
-              formName: '客户信息表单',
-              enabled: true,
-              order: 1,
-              children: [
-                {
-                  id: 'field_1',
-                  name: '客户名称',
-                  fieldName: 'customerName',
-                  nodeType: 'field',
-                  fieldType: 'text',
-                  required: true,
-                  order: 1
-                },
-                {
-                  id: 'field_2',
-                  name: '联系电话',
-                  fieldName: 'phone',
-                  nodeType: 'field',
-                  fieldType: 'text',
-                  required: true,
-                  order: 2
-                }
-              ]
-            }
-          ]
-        },
-        {
-          id: 'group_2',
-          name: '业务信息分组',
-          code: 'business_group',
-          nodeType: 'group',
-          enabled: true,
-          order: 2,
-          children: []
-        }
-      ];
-      ruleList.value = [];
-      mappingList.value = [];
-    }
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      // 加载数据
+      if (props.configData) {
+        formTreeData.value = JSON.parse(JSON.stringify(props.configData.formTree));
+        ruleList.value = JSON.parse(JSON.stringify(props.configData.rules));
+        mappingList.value = JSON.parse(JSON.stringify(props.configData.formMappings));
+      } else {
+        // 默认数据
+        formTreeData.value = [
+          {
+            id: 'group_1',
+            name: '基础信息分组',
+            code: 'basic_group',
+            nodeType: 'group',
+            enabled: true,
+            order: 1,
+            children: [
+              {
+                id: 'form_1',
+                name: '客户信息表单',
+                code: 'customer_form',
+                nodeType: 'form',
+                formId: 'form_customer',
+                formName: '客户信息表单',
+                enabled: true,
+                order: 1,
+                children: [
+                  {
+                    id: 'field_1',
+                    name: '客户名称',
+                    fieldName: 'customerName',
+                    nodeType: 'field',
+                    fieldType: 'text',
+                    required: true,
+                    order: 1
+                  },
+                  {
+                    id: 'field_2',
+                    name: '联系电话',
+                    fieldName: 'phone',
+                    nodeType: 'field',
+                    fieldType: 'text',
+                    required: true,
+                    order: 2
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            id: 'group_2',
+            name: '业务信息分组',
+            code: 'business_group',
+            nodeType: 'group',
+            enabled: true,
+            order: 2,
+            children: []
+          }
+        ];
+        ruleList.value = [];
+        mappingList.value = [];
+      }
 
-    // 默认展开
-    expandedKeys.value = formTreeData.value.map(n => n.id);
+      // 默认展开
+      expandedKeys.value = formTreeData.value.map(n => n.id);
+    }
   }
-});
+);
 </script>
 
 <template>
@@ -608,7 +633,7 @@ watch(() => props.visible, (val) => {
     :style="{ width: '1100px', maxHeight: '90vh' }"
     :bordered="false"
     :segmented="{ content: true, footer: true }"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="val => emit('update:visible', val)"
   >
     <template #header-extra>
       <NTag type="success">树形配置</NTag>
@@ -624,22 +649,28 @@ watch(() => props.visible, (val) => {
               <template #header-extra>
                 <NSpace :size="4">
                   <NButton size="tiny" @click="addGroupNode">
-                    <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-folder-add-outlined" /></NIcon></template>
+                    <template #icon>
+                      <NIcon aria-hidden="true"><i class="i-ant-design-folder-add-outlined" /></NIcon>
+                    </template>
                     分组
                   </NButton>
                   <NButton size="tiny" @click="addFormNode">
-                    <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-file-add-outlined" /></NIcon></template>
+                    <template #icon>
+                      <NIcon aria-hidden="true"><i class="i-ant-design-file-add-outlined" /></NIcon>
+                    </template>
                     表单
                   </NButton>
                   <NButton size="tiny" @click="addFieldNode">
-                    <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
+                    <template #icon>
+                      <NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon>
+                    </template>
                     字段
                   </NButton>
                 </NSpace>
               </template>
 
               <NSpace vertical :size="8" style="width: 100%">
-                <NAlert type="info" :show-icon="false" v-if="formTreeData.length === 0">
+                <NAlert v-if="formTreeData.length === 0" type="info" :show-icon="false">
                   <template #header>提示</template>
                   <NText depth="3">点击上方按钮添加分组、表单或字段节点</NText>
                 </NAlert>
@@ -681,7 +712,12 @@ watch(() => props.visible, (val) => {
                       :value="findNodeById(selectedKeys[0])?.name || ''"
                       placeholder="请输入节点名称"
                       style="margin-top: 4px"
-                      @update:value="(val: string) => { const node = findNodeById(selectedKeys[0]); if (node) node.name = val; }"
+                      @update:value="
+                        (val: string) => {
+                          const node = findNodeById(selectedKeys[0]);
+                          if (node) node.name = val;
+                        }
+                      "
                     />
                   </NGi>
 
@@ -691,7 +727,12 @@ watch(() => props.visible, (val) => {
                       :value="findNodeById(selectedKeys[0])?.code || ''"
                       placeholder="请输入节点标识"
                       style="margin-top: 4px"
-                      @update:value="(val: string) => { const node = findNodeById(selectedKeys[0]); if (node) node.code = val; }"
+                      @update:value="
+                        (val: string) => {
+                          const node = findNodeById(selectedKeys[0]);
+                          if (node) node.code = val;
+                        }
+                      "
                     />
                   </NGi>
 
@@ -717,7 +758,12 @@ watch(() => props.visible, (val) => {
                           :value="findNodeById(selectedKeys[0])?.fieldName || ''"
                           placeholder="字段标识"
                           style="margin-top: 4px"
-                          @update:value="(val: string) => { const node = findNodeById(selectedKeys[0]); if (node) node.fieldName = val; }"
+                          @update:value="
+                            (val: string) => {
+                              const node = findNodeById(selectedKeys[0]);
+                              if (node) node.fieldName = val;
+                            }
+                          "
                         />
                       </NGi>
                       <NGi>
@@ -727,7 +773,12 @@ watch(() => props.visible, (val) => {
                           :options="fieldTypeOptions"
                           placeholder="选择类型"
                           style="margin-top: 4px"
-                          @update:value="(val: string) => { const node = findNodeById(selectedKeys[0]); if (node) node.fieldType = val; }"
+                          @update:value="
+                            (val: string) => {
+                              const node = findNodeById(selectedKeys[0]);
+                              if (node) node.fieldType = val;
+                            }
+                          "
                         />
                       </NGi>
                       <NGi>
@@ -735,7 +786,12 @@ watch(() => props.visible, (val) => {
                         <NSwitch
                           :value="findNodeById(selectedKeys[0])?.required || false"
                           style="margin-top: 4px"
-                          @update:value="(val: boolean) => { const node = findNodeById(selectedKeys[0]); if (node) node.required = val; }"
+                          @update:value="
+                            (val: boolean) => {
+                              const node = findNodeById(selectedKeys[0]);
+                              if (node) node.required = val;
+                            }
+                          "
                         />
                       </NGi>
                       <NGi>
@@ -743,7 +799,12 @@ watch(() => props.visible, (val) => {
                         <NSwitch
                           :value="findNodeById(selectedKeys[0])?.readonly || false"
                           style="margin-top: 4px"
-                          @update:value="(val: boolean) => { const node = findNodeById(selectedKeys[0]); if (node) node.readonly = val; }"
+                          @update:value="
+                            (val: boolean) => {
+                              const node = findNodeById(selectedKeys[0]);
+                              if (node) node.readonly = val;
+                            }
+                          "
                         />
                       </NGi>
                     </NGrid>
@@ -754,7 +815,12 @@ watch(() => props.visible, (val) => {
                     <NSwitch
                       :value="findNodeById(selectedKeys[0])?.enabled ?? true"
                       style="margin-top: 4px"
-                      @update:value="(val: boolean) => { const node = findNodeById(selectedKeys[0]); if (node) node.enabled = val; }"
+                      @update:value="
+                        (val: boolean) => {
+                          const node = findNodeById(selectedKeys[0]);
+                          if (node) node.enabled = val;
+                        }
+                      "
                     />
                   </NGi>
                 </NGrid>
@@ -780,8 +846,17 @@ watch(() => props.visible, (val) => {
             <NCard title="配置预览" size="small" style="height: 100%">
               <NSpace vertical :size="8" style="width: 100%">
                 <NText depth="3">分组数量：{{ formTreeData.length }}</NText>
-                <NText depth="3">表单数量：{{ formTreeData.reduce((sum, g) => sum + (g.children?.length || 0), 0) }}</NText>
-                <NText depth="3">字段数量：{{ formTreeData.reduce((sum, g) => sum + (g.children?.reduce((s, f) => s + (f.children?.length || 0), 0) || 0), 0) }}</NText>
+                <NText depth="3">
+                  表单数量：{{ formTreeData.reduce((sum, g) => sum + (g.children?.length || 0), 0) }}
+                </NText>
+                <NText depth="3">
+                  字段数量：{{
+                    formTreeData.reduce(
+                      (sum, g) => sum + (g.children?.reduce((s, f) => s + (f.children?.length || 0), 0) || 0),
+                      0
+                    )
+                  }}
+                </NText>
 
                 <NDivider style="margin: 8px 0" />
 
@@ -799,11 +874,7 @@ watch(() => props.visible, (val) => {
                         {{ form.name }}
                         <NTag size="tiny" type="success">表单</NTag>
                       </div>
-                      <div
-                        v-for="field in form.children || []"
-                        :key="field.id"
-                        class="preview-item field"
-                      >
+                      <div v-for="field in form.children || []" :key="field.id" class="preview-item field">
                         <NIcon aria-hidden="true"><i class="i-ant-design-appstore-outlined" /></NIcon>
                         {{ field.name }}
                         <NTag size="tiny" type="info">字段</NTag>
@@ -822,27 +893,29 @@ watch(() => props.visible, (val) => {
         <NCard size="small">
           <template #header-extra>
             <NButton type="primary" size="small" @click="addRule">
-              <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
+              <template #icon>
+                <NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon>
+              </template>
               添加规则
             </NButton>
           </template>
 
           <NSpace vertical :size="12" style="width: 100%">
-            <NAlert type="info" :show-icon="false" v-if="ruleList.length === 0">
+            <NAlert v-if="ruleList.length === 0" type="info" :show-icon="false">
               <template #header>组合规则说明</template>
               <NText depth="3">配置表单之间的组合规则，包括条件判断、动作执行和数据关联</NText>
             </NAlert>
 
             <NCollapse v-if="ruleList.length > 0">
-              <NCollapseItem
-                v-for="rule in ruleList"
-                :key="rule.id"
-                :title="rule.name"
-                :name="rule.id"
-              >
+              <NCollapseItem v-for="rule in ruleList" :key="rule.id" :title="rule.name" :name="rule.id">
                 <template #header-extra>
                   <NSpace :size="8">
-                    <NTag size="small" :type="rule.ruleType === 'condition' ? 'info' : rule.ruleType === 'action' ? 'warning' : 'success'">
+                    <NTag
+                      size="small"
+                      :type="
+                        rule.ruleType === 'condition' ? 'info' : rule.ruleType === 'action' ? 'warning' : 'success'
+                      "
+                    >
                       {{ rule.ruleType === 'condition' ? '条件' : rule.ruleType === 'action' ? '动作' : '关联' }}
                     </NTag>
                     <NSwitch v-model:value="rule.enabled" size="small" />
@@ -860,19 +933,11 @@ watch(() => props.visible, (val) => {
                 <NGrid :cols="2" :x-gap="16">
                   <NGi>
                     <NText depth="3">规则类型</NText>
-                    <NSelect
-                      v-model:value="rule.ruleType"
-                      :options="ruleTypeOptions"
-                      style="margin-top: 4px"
-                    />
+                    <NSelect v-model:value="rule.ruleType" :options="ruleTypeOptions" style="margin-top: 4px" />
                   </NGi>
                   <NGi>
                     <NText depth="3">规则表达式</NText>
-                    <NInput
-                      v-model:value="rule.expression"
-                      placeholder="请输入规则表达式"
-                      style="margin-top: 4px"
-                    />
+                    <NInput v-model:value="rule.expression" placeholder="请输入规则表达式" style="margin-top: 4px" />
                   </NGi>
                 </NGrid>
               </NCollapseItem>
@@ -892,13 +957,15 @@ watch(() => props.visible, (val) => {
         <NCard size="small">
           <template #header-extra>
             <NButton type="primary" size="small" @click="addMapping">
-              <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
+              <template #icon>
+                <NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon>
+              </template>
               添加映射
             </NButton>
           </template>
 
           <NSpace vertical :size="12" style="width: 100%">
-            <NAlert type="info" :show-icon="false" v-if="mappingList.length === 0">
+            <NAlert v-if="mappingList.length === 0" type="info" :show-icon="false">
               <template #header>表单映射说明</template>
               <NText depth="3">配置表单之间的字段映射关系，支持直接映射、计算转换和常量值</NText>
             </NAlert>
@@ -924,11 +991,7 @@ watch(() => props.visible, (val) => {
                 <NGrid :cols="2" :x-gap="16">
                   <NGi>
                     <NText depth="3">源表单</NText>
-                    <NInput
-                      v-model:value="mapping.sourceFormId"
-                      placeholder="请输入源表单ID"
-                      style="margin-top: 4px"
-                    />
+                    <NInput v-model:value="mapping.sourceFormId" placeholder="请输入源表单ID" style="margin-top: 4px" />
                   </NGi>
                   <NGi>
                     <NText depth="3">目标表单</NText>
@@ -944,7 +1007,9 @@ watch(() => props.visible, (val) => {
 
                 <NSpace vertical :size="8" style="width: 100%">
                   <NButton size="small" @click="addFieldMapping">
-                    <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
+                    <template #icon>
+                      <NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon>
+                    </template>
                     添加字段映射
                   </NButton>
 
@@ -973,13 +1038,7 @@ watch(() => props.visible, (val) => {
                           />
                         </NGi>
                       </NGrid>
-                      <NButton
-                        size="tiny"
-                        type="error"
-                        text
-                        style="margin-top: 8px"
-                        @click="removeFieldMapping(index)"
-                      >
+                      <NButton size="tiny" type="error" text style="margin-top: 8px" @click="removeFieldMapping(index)">
                         删除此映射
                       </NButton>
                     </NCollapseItem>
@@ -1096,9 +1155,7 @@ watch(() => props.visible, (val) => {
     <template #footer>
       <NSpace justify="end">
         <NButton @click="handleClose">取消</NButton>
-        <NButton type="primary" :loading="loading" @click="handleConfirm">
-          保存配置
-        </NButton>
+        <NButton type="primary" :loading="loading" @click="handleConfirm">保存配置</NButton>
       </NSpace>
     </template>
   </NModal>

@@ -1,10 +1,10 @@
-﻿/**
+/**
  * 门户面板类型定义
  * FlowEngine 门户模块
  * 生成时间：2026-04-02
  */
 
-/** 面板项配置*/
+/** 面板项配置 */
 export interface PanelItem {
   instanceId: string;
   panelId: string;

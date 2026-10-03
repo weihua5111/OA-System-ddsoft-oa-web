@@ -2,24 +2,23 @@
  * 个人设置 API 测试
  * @description 测试 modules/system/personal-setting.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
+  fetchGetFlowNotifyConfig,
+  fetchGetHomePageConfig,
+  fetchGetPersonalFlowConfig,
+  fetchGetQuickComments,
+  fetchGetSignPreference,
   fetchGetSystemConfig,
   fetchSaveBasicsConfig,
-  fetchUpdateSystemConfig,
-  fetchGetHomePageConfig,
-  fetchSaveHomePageConfig,
-  fetchGetPersonalFlowConfig,
-  fetchSavePersonalFlowConfig,
-  fetchGetQuickComments,
-  fetchSaveQuickComments,
-  fetchGetFlowNotifyConfig,
   fetchSaveFlowNotifyConfig,
-  fetchGetSignPreference,
+  fetchSaveHomePageConfig,
+  fetchSavePersonalFlowConfig,
+  fetchSaveQuickComments,
   fetchSaveSignPreference,
+  fetchUpdateSystemConfig
 } from '@/service/api/system/personal-setting';
 
 const BASE_URL = '/api';
@@ -35,7 +34,7 @@ describe('fetchGetSystemConfig - 获取系统设置数据', () => {
     const mockData = {
       systemName: 'OA系统',
       logo: '/logo.png',
-      userLimit: 100,
+      userLimit: 100
     };
     mock.onGet(`${BASE_URL}/system/config/getSystemConfig`).reply(200, mockData);
 
@@ -76,7 +75,7 @@ describe('fetchGetHomePageConfig - 获取首页导航配置', () => {
   it('should return home page config', async () => {
     const mockData = {
       navigation: [{ name: '首页', url: '/' }],
-      shortcuts: [],
+      shortcuts: []
     };
     mock.onGet(`${BASE_URL}/system/homePage/get`).reply(200, mockData);
 
@@ -100,7 +99,7 @@ describe('fetchGetPersonalFlowConfig - 获取个人流程设置', () => {
     const mockData = {
       defaultStartFlow: 'flow-001',
       autoSaveInterval: 30,
-      showProcessDiagram: true,
+      showProcessDiagram: true
     };
     mock.onGet(`${BASE_URL}/system/personal/flow/getConfig`).reply(200, mockData);
 
@@ -123,7 +122,7 @@ describe('fetchGetQuickComments - 获取快捷意见列表', () => {
   it('should return quick comments list', async () => {
     const mockData = [
       { id: 1, content: '同意', type: 1 },
-      { id: 2, content: '不同意', type: 1 },
+      { id: 2, content: '不同意', type: 1 }
     ];
     mock.onGet(`${BASE_URL}/system/personal/flow/quickComments`).reply(200, mockData);
 
@@ -148,7 +147,7 @@ describe('fetchGetFlowNotifyConfig - 获取流程通知配置', () => {
       enableLetter: true,
       enableEmail: false,
       notifyOnStart: true,
-      notifyOnComplete: true,
+      notifyOnComplete: true
     };
     mock.onGet(`${BASE_URL}/system/personal/flow/notifyConfig`).reply(200, mockData);
 
@@ -172,7 +171,7 @@ describe('fetchGetSignPreference - 获取加签/减签偏好', () => {
     const mockData = {
       allowAddSign: true,
       allowRemoveSign: false,
-      maxAddSignCount: 3,
+      maxAddSignCount: 3
     };
     mock.onGet(`${BASE_URL}/system/personal/flow/signPreference`).reply(200, mockData);
 

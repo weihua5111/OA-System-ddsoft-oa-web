@@ -4,9 +4,21 @@
  * @description 用于显示iframe内容，支持自定义标题、尺寸和加载状态
  */
 import { defineOptions } from 'vue';
-import { ref, watch, computed } from 'vue';
-import { NModal, NSpin, NResult, NButton } from 'naive-ui';
+import { computed, ref, watch } from 'vue';
+import { NButton, NModal, NResult, NSpin } from 'naive-ui';
 
+const props = withDefaults(defineProps<Props>(), {
+  visible: false,
+  title: '',
+  src: '',
+  width: '80%',
+  height: '70vh',
+  showClose: true,
+  showFullscreen: true,
+  loading: false
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'FreeFlowModal' });
 
@@ -35,19 +47,6 @@ interface Emits {
   (e: 'close'): void;
   (e: 'fullscreen'): void;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  visible: false,
-  title: '',
-  src: '',
-  width: '80%',
-  height: '70vh',
-  showClose: true,
-  showFullscreen: true,
-  loading: false
-});
-
-const emit = defineEmits<Emits>();
 
 // ==================== 状态 ====================
 const isFullscreen = ref(false);
@@ -112,7 +111,7 @@ function handleClose() {
 /** 监听显示状态变化，重置全屏状态 */
 watch(
   () => props.visible,
-  (val) => {
+  val => {
     if (!val) {
       isFullscreen.value = false;
     }
@@ -132,7 +131,8 @@ watch(
       maxWidth: '100vw',
       maxHeight: '100vh'
     }"
-    :class="['freeflow-modal', { 'fullscreen-modal': isFullscreen }]"
+    class="freeflow-modal"
+    :class="[{ 'fullscreen-modal': isFullscreen }]"
     @update:show="handleClose"
   >
     <!-- 工具栏 -->
@@ -172,7 +172,9 @@ watch(
 
 <style scoped>
 .freeflow-modal {
-  transition: width 0.3s ease, height 0.3s ease;
+  transition:
+    width 0.3s ease,
+    height 0.3s ease;
 }
 
 .fullscreen-modal {

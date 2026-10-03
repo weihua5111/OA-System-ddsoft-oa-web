@@ -1,39 +1,34 @@
-﻿<template>
-  <div class="oauth-container">
-    
-  </div>
-</template>
-
-
 <script setup lang="ts">
 import { onMounted } from 'vue';
-import { useRouter } from "vue-router";
-import { oauthCallbackGithub } from "@/views/design/api/oauth";
+import { useRouter } from 'vue-router';
+import { oauthCallbackGithub } from '@/views/design/api/oauth';
 import { useUserStore } from '@/views/design/store';
 
 const getQueryParams = (name: string) => {
-  const reg = new RegExp('(^|&)' + name + '=([^&]*)(&|$)', 'i');
+  const reg = new RegExp(`(^|&)${name}=([^&]*)(&|$)`, 'i');
   const r = window.location.search.substr(1).match(reg);
   if (r != null) {
     return decodeURI(r[2]);
   }
   return null;
-}
+};
 
 const oauthCallback = async (code: string) => {
-  const res = await oauthCallbackGithub({code})
+  const res = await oauthCallbackGithub({ code });
   if (res.data && res.data.data) {
     window.opener.postMessage(res.data.data, '*');
   }
-}
+};
 
 onMounted(() => {
-  const code = getQueryParams('code')
-  if (!code) return
-  oauthCallback(code)
-})
-
+  const code = getQueryParams('code');
+  if (!code) return;
+  oauthCallback(code);
+});
 </script>
 
-<style lang="scss" scoped>
-</style>
+<template>
+  <div class="oauth-container"></div>
+</template>
+
+<style lang="scss" scoped></style>

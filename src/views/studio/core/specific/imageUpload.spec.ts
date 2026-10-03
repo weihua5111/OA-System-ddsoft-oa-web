@@ -2,15 +2,6 @@
  * Studio 图片上传单测。20260922-chenweihua
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-vi.mock('@/service/api/system/personal-setting', () => ({
-  uploadFile: vi.fn()
-}));
-
-vi.mock('@/views/_business/im/im/utils/media-url', () => ({
-  resolveImStaticUrl: (href: string) => (href.startsWith('/') ? `/dev-api${href}` : href)
-}));
-
 import { uploadFile } from '@/service/api/system/personal-setting';
 import {
   STUDIO_UPLOAD_MODULE,
@@ -19,6 +10,14 @@ import {
   uploadStudioImage
 } from './imageUpload';
 import { readImageSrc } from './read';
+
+vi.mock('@/service/api/system/personal-setting', () => ({
+  uploadFile: vi.fn()
+}));
+
+vi.mock('@/views/_business/im/im/utils/media-url', () => ({
+  resolveImStaticUrl: (href: string) => (href.startsWith('/') ? `/dev-api${href}` : href)
+}));
 
 describe('uploadStudioImage', () => {
   beforeEach(() => {

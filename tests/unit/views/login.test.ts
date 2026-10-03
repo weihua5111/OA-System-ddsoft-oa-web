@@ -2,24 +2,24 @@
  * 登录页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse } from './mocks';
 
 vi.mock('@/service/api/auth', () => ({
   fetchLogin: vi.fn(),
   fetchLogout: vi.fn(),
   fetchCaptcha: vi.fn(),
-  fetchToken: vi.fn(),
+  fetchToken: vi.fn()
 }));
 
 vi.mock('@/service/api/user', () => ({
-  fetchUserInfo: vi.fn(),
+  fetchUserInfo: vi.fn()
 }));
 
 const routes = [
   { path: '/login', name: 'login', component: { template: '<div>Login</div>' } },
-  { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
+  { path: '/', name: 'home', component: { template: '<div>Home</div>' } }
 ];
 
 // ==================== 测试数据 ====================
@@ -33,17 +33,18 @@ const mockLoginResponse = {
       id: '1',
       username: 'admin',
       nickName: '管理员',
-      avatar: 'https://example.com/avatar.jpg',
-    },
-  },
+      avatar: 'https://example.com/avatar.jpg'
+    }
+  }
 };
 
 const mockCaptchaResponse = {
   code: 200,
   data: {
     uuid: 'captcha-uuid-123',
-    image: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-  },
+    image:
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+  }
 };
 
 // ==================== 测试用例 ====================
@@ -53,7 +54,7 @@ describe('登录页面 - 页面加载测试', () => {
   beforeEach(() => {
     router = createRouter({
       history: createWebHistory(),
-      routes,
+      routes
     });
     vi.clearAllMocks();
   });
@@ -123,7 +124,7 @@ describe('登录页面 - 登录功能测试', () => {
       username: 'admin',
       password: 'admin123',
       captcha: 'abcd',
-      uuid: 'captcha-uuid-123',
+      uuid: 'captcha-uuid-123'
     };
 
     const result = await fetchLogin(loginForm);
@@ -143,7 +144,7 @@ describe('登录页面 - 登录功能测试', () => {
     const { fetchLogin } = await import('@/service/api/auth');
     (fetchLogin as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 401,
-      msg: '用户名或密码错误',
+      msg: '用户名或密码错误'
     });
 
     const result = await fetchLogin({ username: 'admin', password: 'wrong' });
@@ -156,7 +157,7 @@ describe('登录页面 - 登录功能测试', () => {
 
     const loginForm = {
       username: 'admin',
-      password: 'admin123',
+      password: 'admin123'
     };
 
     await expect(fetchLogin(loginForm)).rejects.toThrow('Network Error');
@@ -185,7 +186,7 @@ describe('登录页面 - 路由跳转测试', () => {
   it('应正确跳转到首页', async () => {
     const router = createRouter({
       history: createWebHistory(),
-      routes,
+      routes
     });
 
     await router.push('/');
@@ -197,7 +198,7 @@ describe('登录页面 - 路由跳转测试', () => {
   it('应正确处理登录后跳转', async () => {
     const router = createRouter({
       history: createWebHistory(),
-      routes,
+      routes
     });
 
     const redirectPath = '/workflow/task';
@@ -299,7 +300,7 @@ describe('登录页面 - 国际化测试', () => {
       password: '密码',
       captcha: '验证码',
       loginButton: '登录',
-      forgotPassword: '忘记密码',
+      forgotPassword: '忘记密码'
     };
 
     expect(texts.loginTitle).toBe('欢迎登录');

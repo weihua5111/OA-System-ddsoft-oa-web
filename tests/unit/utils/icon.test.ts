@@ -2,7 +2,7 @@
  * Icon 工具测试
  * 测试 src/utils/icon.ts 中的图标获取工具
  */
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { getLocalIcons, getLocalMenuIcons } from '@/utils/icon';
 
 describe('工具: icon 图标获取', () => {

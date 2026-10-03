@@ -1,5 +1,28 @@
+<script setup lang="ts">
+import { NButton, NIcon, NModal } from 'naive-ui';
+
+const props = defineProps<{
+  show: boolean;
+  questionnaireData?: any;
+}>();
+
+const emit = defineEmits<{
+  (e: 'update:show', value: boolean): void;
+}>();
+
+const formatOption = (option: string): string => {
+  // 移除HTML标签
+  const text = option.replace(/<[^>]+>/g, '');
+  return text;
+};
+
+const handleClose = () => {
+  emit('update:show', false);
+};
+</script>
+
 <template>
-  <n-modal
+  <NModal
     :show="show"
     preset="card"
     title="问卷预览"
@@ -7,42 +30,32 @@
     :mask-closable="false"
     @update:show="handleClose"
   >
-    <div class="preview-container" v-if="questionnaireData">
+    <div v-if="questionnaireData" class="preview-container">
       <div class="preview-header">
         <h1 class="preview-title">{{ questionnaireData.title }}</h1>
         <p class="preview-desc">{{ questionnaireData.explain }}</p>
       </div>
 
       <div class="preview-questions">
-        <div
-          v-for="(question, index) in questionnaireData.questionList"
-          :key="index"
-          class="preview-question"
-        >
+        <div v-for="(question, index) in questionnaireData.questionList" :key="index" class="preview-question">
           <div class="question-text">
             <span class="question-num">{{ index + 1 }}.</span>
             <span class="question-content">{{ question.problem }}</span>
-            <span class="question-type">
-              ({{ question.choiceType === '1' ? '单选' : '多选' }})
-            </span>
+            <span class="question-type">({{ question.choiceType === '1' ? '单选' : '多选' }})</span>
           </div>
 
           <div class="question-options">
-            <div
-              v-for="(option, optIndex) in question.choiceValue"
-              :key="optIndex"
-              class="option-preview"
-            >
-              <span class="option-label">
-                {{ String.fromCharCode(65 + optIndex) }}.
-              </span>
+            <div v-for="(option, optIndex) in question.choiceValue" :key="optIndex" class="option-preview">
+              <span class="option-label">{{ String.fromCharCode(65 + optIndex) }}.</span>
               <span class="option-content">{{ formatOption(option) }}</span>
             </div>
           </div>
 
           <div class="question-meta">
             <span>最少选 {{ question.minChoiceNum || 1 }}</span>
-            <span v-if="question.choiceType === '2'">，最多选 {{ question.maxChoiceNum || question.choiceValue.length }}</span>
+            <span v-if="question.choiceType === '2'">
+              ，最多选 {{ question.maxChoiceNum || question.choiceValue.length }}
+            </span>
           </div>
         </div>
       </div>
@@ -54,36 +67,11 @@
 
     <template #footer>
       <div class="modal-footer">
-        <n-button @click="handleClose">关闭</n-button>
+        <NButton @click="handleClose">关闭</NButton>
       </div>
     </template>
-  </n-modal>
+  </NModal>
 </template>
-
-<script setup lang="ts">
-import { NModal, NButton, NIcon } from 'naive-ui';
-
-
-
-const props = defineProps<{
-  show: boolean
-  questionnaireData?: any
-}>()
-
-const emit = defineEmits<{
-  (e: 'update:show', value: boolean): void
-}>()
-
-const formatOption = (option: string): string => {
-  // 移除HTML标签
-  const text = option.replace(/<[^>]+>/g, '')
-  return text
-}
-
-const handleClose = () => {
-  emit('update:show', false)
-}
-</script>
 
 <style scoped>
 .preview-container {

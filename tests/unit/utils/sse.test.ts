@@ -2,7 +2,7 @@
  * SSE 服务器发送事件测试
  * 测试 src/utils/sse.ts 中的 SSE 初始化工具
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 function initSSE(url: string) {
   const token = 'mock-token';
@@ -66,7 +66,7 @@ describe('工具: sse 服务器发送事件', () => {
       const reconnectConfig = {
         retries: 5,
         delay: 5000,
-        onFailed: () => {},
+        onFailed: () => {}
       };
 
       expect(reconnectConfig.retries).toBe(5);
@@ -137,7 +137,7 @@ describe('工具: sse 服务器发送事件', () => {
       const noticeData = {
         message: 'Test message',
         read: false,
-        time: new Date().toLocaleString(),
+        time: new Date().toLocaleString()
       };
 
       expect(noticeData.message).toBe('Test message');
@@ -150,7 +150,7 @@ describe('工具: sse 服务器发送事件', () => {
         title: '消息',
         content: 'Test content',
         type: 'success',
-        duration: 3000,
+        duration: 3000
       };
 
       expect(notification.title).toBe('消息');
@@ -210,7 +210,7 @@ describe('工具: sse 服务器发送事件', () => {
 
     it('应该处理空数据', () => {
       const data = '';
-      const hasData = !!data;
+      const hasData = Boolean(data);
       expect(hasData).toBe(false);
     });
   });
@@ -223,7 +223,7 @@ describe('工具: sse 服务器发送事件', () => {
     });
 
     it('应该处理超长 URL', () => {
-      const longPath = '/sse/' + 'a'.repeat(1000);
+      const longPath = `/sse/${'a'.repeat(1000)}`;
       const url = `https://example.com${longPath}`;
       expect(url.length).toBeGreaterThan(1000);
     });

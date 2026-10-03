@@ -4,23 +4,32 @@
  * @author chenweihua
  * @description 任务完成历史记录，包含完工申请和审批记录
  */
-import { ref, computed, onMounted, h } from 'vue';
-import { NCard, NButton, NIcon, NSpace, NTag, NAvatar, NEmpty, NSpin, NBackTop, NDataTable, useMessage, useDialog } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
+import { computed, h, onMounted, ref } from 'vue';
 import {
-  fetchTaskFinishList,
-  type TaskFinishRecord,
-  type TaskFile
-} from './api';
+  NAvatar,
+  NBackTop,
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NIcon,
+  NSpace,
+  NSpin,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import { type TaskFile, type TaskFinishRecord, fetchTaskFinishList } from './api';
 
-const props = withDefaults(defineProps<{
-  taskId?: string;
-}>(), {
-  taskId: ''
-});
+const props = withDefaults(
+  defineProps<{
+    taskId?: string;
+  }>(),
+  {
+    taskId: ''
+  }
+);
 
 const emit = defineEmits<{
   (e: 'refresh'): void;
@@ -39,7 +48,7 @@ const columns = computed<DataTableColumns<TaskFinishRecord>>(() => [
     title: '申请人',
     key: 'userName',
     width: 120,
-    render: (row) => {
+    render: row => {
       return h('div', { class: 'user-cell' }, [
         h(NAvatar, {
           src: row.photo,
@@ -55,20 +64,21 @@ const columns = computed<DataTableColumns<TaskFinishRecord>>(() => [
     title: '申请时间',
     key: 'createDate',
     width: 160,
-    render: (row) => {
-      return h(NSpace, { align: 'center', size: 6 }, {
-        default: () => [
-          h(NIcon, null, { default: () => h(TimeOutline) }),
-          h('span', null, row.createDate || '-')
-        ]
-      });
+    render: row => {
+      return h(
+        NSpace,
+        { align: 'center', size: 6 },
+        {
+          default: () => [h(NIcon, null, { default: () => h(TimeOutline) }), h('span', null, row.createDate || '-')]
+        }
+      );
     }
   },
   {
     title: '申请内容',
     key: 'content',
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       return h('div', {
         class: 'content-cell',
         innerHTML: row.content || '-'
@@ -79,19 +89,23 @@ const columns = computed<DataTableColumns<TaskFinishRecord>>(() => [
     title: '完成情况',
     key: 'isFinish',
     width: 100,
-    render: (row) => {
+    render: row => {
       const isFinish = row.isFinish === '1';
-      return h(NTag, {
-        type: isFinish ? 'success' : 'warning',
-        size: 'small'
-      }, { default: () => isFinish ? '已完成' : '未完成' });
+      return h(
+        NTag,
+        {
+          type: isFinish ? 'success' : 'warning',
+          size: 'small'
+        },
+        { default: () => (isFinish ? '已完成' : '未完成') }
+      );
     }
   },
   {
     title: '审批状态',
     key: 'status',
     width: 100,
-    render: (row) => {
+    render: row => {
       const statusMap: Record<string, { type: 'success' | 'warning' | 'error' | 'info'; label: string }> = {
         '10': { type: 'info', label: '待审批' },
         '20': { type: 'success', label: '已通过' },
@@ -105,7 +119,7 @@ const columns = computed<DataTableColumns<TaskFinishRecord>>(() => [
     title: '审批人',
     key: 'auditUser',
     width: 120,
-    render: (row) => {
+    render: row => {
       if (!row.auditUser) return '-';
       return h('div', { class: 'user-cell' }, [
         h(NAvatar, {
@@ -122,13 +136,13 @@ const columns = computed<DataTableColumns<TaskFinishRecord>>(() => [
     title: '审批时间',
     key: 'auditDate',
     width: 160,
-    render: (row) => row.auditDate || '-'
+    render: row => row.auditDate || '-'
   },
   {
     title: '评分',
     key: 'totalPoint',
     width: 120,
-    render: (row) => {
+    render: row => {
       if (!row.totalPoint) return '-';
       return h('div', { class: 'score-cell' }, [
         h(NTag, { type: 'success', size: 'small' }, { default: () => `效率 ${row.effPoint || 0}分` }),
@@ -141,9 +155,9 @@ const columns = computed<DataTableColumns<TaskFinishRecord>>(() => [
     title: '附件',
     key: 'dataFileList',
     width: 80,
-    render: (row) => {
+    render: row => {
       if (!row.dataFileList?.length) return '-';
-      return h(NTag, { type: 'info', size: 'small' }, { default: () => row.dataFileList.length + '个' });
+      return h(NTag, { type: 'info', size: 'small' }, { default: () => `${row.dataFileList.length}个` });
     }
   }
 ]);
@@ -154,7 +168,7 @@ const stats = computed(() => {
   const passed = finishList.value.filter(r => r.status === '20').length;
   const rejected = finishList.value.filter(r => r.status === '30').length;
   const pending = finishList.value.filter(r => r.status === '10').length;
-  
+
   return { total, passed, rejected, pending };
 });
 
@@ -182,10 +196,7 @@ function handleViewDetail(record: TaskFinishRecord) {
     title: '完工申请详情',
     content: () => {
       const contentChildren: ReturnType<typeof h>[] = [
-        h('div', { style: 'margin-bottom: 12px;' }, [
-          h('strong', null, '申请人: '),
-          h('span', null, record.userName)
-        ]),
+        h('div', { style: 'margin-bottom: 12px;' }, [h('strong', null, '申请人: '), h('span', null, record.userName)]),
         h('div', { style: 'margin-bottom: 12px;' }, [
           h('strong', null, '申请时间: '),
           h('span', null, record.createDate)
@@ -277,15 +288,13 @@ onMounted(() => {
 
     <!-- 操作栏 -->
     <div class="action-bar">
-      <NButton size="small" @click="loadFinishList">
-        刷新
-      </NButton>
+      <NButton size="small" @click="loadFinishList">刷新</NButton>
     </div>
 
     <!-- 表格 -->
     <NSpin :show="loading">
       <NEmpty v-if="finishList.length === 0" description="暂无完工申请记录" />
-      
+
       <NDataTable
         v-else
         :columns="columns"
@@ -295,7 +304,7 @@ onMounted(() => {
         :scroll-x="1200"
         striped
         :expanded-row-keys="expandedRowKeys"
-        @update:expanded-row-keys="(keys: string[]) => expandedRowKeys = keys"
+        @update:expanded-row-keys="(keys: string[]) => (expandedRowKeys = keys)"
       >
         <template #empty>
           <NEmpty description="暂无完工申请记录" />

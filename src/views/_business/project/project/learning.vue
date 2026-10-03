@@ -2,14 +2,13 @@
 /**
  * 学习视图
  * j前端参考: learning.vue
- * 
+ *
  * 功能说明：
  * 1. 学习资源展示
  * 2. 课程列表
  */
-import { ref, onMounted } from 'vue';
-import { NCard, NTag, NButton, NIcon, NEmpty, NProgress, useMessage } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NButton, NCard, NEmpty, NIcon, NProgress, NTag, useMessage } from 'naive-ui';
 
 const message = useMessage();
 
@@ -39,9 +38,18 @@ onMounted(() => {
 
 <template>
   <div class="learning-view">
-    <NCard title="学习中心" :bordered="false" style="border-radius: 8px;">
+    <NCard title="学习中心" :bordered="false" style="border-radius: 8px">
       <div class="course-grid">
-        <div v-for="course in courses" :key="course.id" class="course-card" @click="startLearning(course)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          v-for="course in courses"
+          :key="course.id"
+          class="course-card"
+          role="button"
+          tabindex="0"
+          @click="startLearning(course)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="course-cover">
             <div class="cover-placeholder">
               <NIcon :component="BookOutline" :size="48" aria-hidden="true" />
@@ -50,7 +58,7 @@ onMounted(() => {
               <NIcon :component="PlayCircleOutline" :size="32" aria-hidden="true" />
             </div>
           </div>
-          
+
           <div class="course-content">
             <div class="course-title">{{ course.title }}</div>
             <div class="course-desc">{{ course.description }}</div>
@@ -90,7 +98,13 @@ onMounted(() => {
   border-radius: 12px;
   overflow: hidden;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .course-card:hover {

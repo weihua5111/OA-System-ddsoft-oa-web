@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import type { RouteKey } from '@elegant-router/types';
@@ -147,7 +147,10 @@ watch(
         <DarkModeContainer
           class="absolute-lt h-full flex-col-stretch nowrap-hidden shadow-sm transition-all-300"
           :inverted="inverted"
-          :style="{ width: showDrawer ? themeStore.sider.mixChildMenuWidth + 'px' : '0px', ...themeStore.menuBackgroundStyle }"
+          :style="{
+            width: showDrawer ? themeStore.sider.mixChildMenuWidth + 'px' : '0px',
+            ...themeStore.menuBackgroundStyle
+          }"
         >
           <header class="flex-y-center justify-between px-12px" :style="{ height: themeStore.header.height + 'px' }">
             <h2 class="text-16px text-primary font-bold">{{ $t('system.title') }}</h2>

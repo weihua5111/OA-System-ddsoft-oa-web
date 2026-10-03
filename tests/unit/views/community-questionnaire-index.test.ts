@@ -2,30 +2,50 @@
  * Community Questionnaire Index 社区问卷列表页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/community', () => ({
   fetchQuestionnaireList: vi.fn(),
   fetchQuestionnaireDetail: vi.fn(),
   fetchQuestionnaireDelete: vi.fn(),
-  fetchQuestionnairePublish: vi.fn(),
+  fetchQuestionnairePublish: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/community/questionnaire', name: 'communityquestionnaire', component: { template: '<div>Questionnaire</div>' } },
+  {
+    path: '/community/questionnaire',
+    name: 'communityquestionnaire',
+    component: { template: '<div>Questionnaire</div>' }
+  }
 ];
 
 const mockQuestionnaireList = {
   code: 200,
   data: {
     list: [
-      { id: '1', title: '满意度调查', description: '客户满意度调查问卷', state: 'published', startTime: '2024-01-01', endTime: '2024-12-31', submittedCount: 100 },
-      { id: '2', title: '产品反馈', description: '产品使用反馈', state: 'draft', startTime: '2024-02-01', endTime: '2024-06-30', submittedCount: 0 },
+      {
+        id: '1',
+        title: '满意度调查',
+        description: '客户满意度调查问卷',
+        state: 'published',
+        startTime: '2024-01-01',
+        endTime: '2024-12-31',
+        submittedCount: 100
+      },
+      {
+        id: '2',
+        title: '产品反馈',
+        description: '产品使用反馈',
+        state: 'draft',
+        startTime: '2024-02-01',
+        endTime: '2024-06-30',
+        submittedCount: 0
+      }
     ],
-    total: 2,
-  },
+    total: 2
+  }
 };
 
 describe('Community Questionnaire - 页面加载测试', () => {
@@ -53,7 +73,10 @@ describe('Community Questionnaire - 页面加载测试', () => {
 
   it('应正确加载问卷详情', async () => {
     const { fetchQuestionnaireDetail } = await import('@/service/api/community');
-    (fetchQuestionnaireDetail as ReturnType<typeof vi.fn>).mockResolvedValue({ code: 200, data: mockQuestionnaireList.data.list[0] });
+    (fetchQuestionnaireDetail as ReturnType<typeof vi.fn>).mockResolvedValue({
+      code: 200,
+      data: mockQuestionnaireList.data.list[0]
+    });
     const result = await fetchQuestionnaireDetail('1');
     expect(result.data.title).toBe('满意度调查');
   });
@@ -132,7 +155,7 @@ describe('Community Questionnaire - 数据显示测试', () => {
         published: { type: 'success', text: '收集中' },
         1: { type: 'success', text: '收集中' },
         closed: { type: 'warning', text: '已结束' },
-        2: { type: 'warning', text: '已结束' },
+        2: { type: 'warning', text: '已结束' }
       };
       return stateMap[String(state)] || { type: 'default', text: '未知' };
     };

@@ -2,18 +2,22 @@
  * 指标概览页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse } from './mocks';
 
 vi.mock('@/service/api/onlineform/indicator', () => ({
   fetchIndicatorOverview: vi.fn(),
-  toggleIndicatorFollow: vi.fn(),
+  toggleIndicatorFollow: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/onlineform/indicator/overview', name: 'indicator-overview', component: { template: '<div>IndicatorOverview</div>' } },
+  {
+    path: '/onlineform/indicator/overview',
+    name: 'indicator-overview',
+    component: { template: '<div>IndicatorOverview</div>' }
+  }
 ];
 
 const mockOverview = {
@@ -22,13 +26,13 @@ const mockOverview = {
     indicators: [
       { id: '1', formName: '指标A', currentValue: 100, warningStatus: 0, isFollowed: true },
       { id: '2', formName: '指标B', currentValue: 80, warningStatus: 1, isFollowed: false },
-      { id: '3', formName: '指标C', currentValue: 120, warningStatus: 2, isFollowed: false },
+      { id: '3', formName: '指标C', currentValue: 120, warningStatus: 2, isFollowed: false }
     ],
     treeData: [],
     warningStats: { normal: 1, warning: 1, exceed: 1 },
     followCount: 5,
-    categoryCount: 3,
-  },
+    categoryCount: 3
+  }
 };
 
 describe('指标概览 - 页面加载', () => {
@@ -54,7 +58,10 @@ describe('指标概览 - 页面加载', () => {
 
   it('应处理空指标列表', async () => {
     const { fetchIndicatorOverview } = await import('@/service/api/onlineform/indicator');
-    (fetchIndicatorOverview as ReturnType<typeof vi.fn>).mockResolvedValue({ code: 200, data: { indicators: [], treeData: [] } });
+    (fetchIndicatorOverview as ReturnType<typeof vi.fn>).mockResolvedValue({
+      code: 200,
+      data: { indicators: [], treeData: [] }
+    });
     const result = await fetchIndicatorOverview({});
     expect(result.data.indicators).toHaveLength(0);
   });

@@ -4,7 +4,7 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 describe('ColumnConfigItem - 列配置初始化测试', () => {
   it('应正确初始化列配置', () => {
@@ -13,7 +13,7 @@ describe('ColumnConfigItem - 列配置初始化测试', () => {
       label: '',
       width: 100,
       visible: true,
-      sortable: false,
+      sortable: false
     };
     expect(config.visible).toBe(true);
   });
@@ -22,7 +22,7 @@ describe('ColumnConfigItem - 列配置初始化测试', () => {
     const column = {
       field: 'createTime',
       label: '创建时间',
-      type: 'date',
+      type: 'date'
     };
     expect(column.field).toBe('createTime');
   });

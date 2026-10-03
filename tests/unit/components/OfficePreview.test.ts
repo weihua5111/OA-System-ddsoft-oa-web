@@ -2,9 +2,11 @@
  * OfficePreview 组件单元测试
  * @description Office文档预览组件测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { ref, nextTick } from 'vue';
+import { nextTick, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import OfficePreview from '@/components/office/OfficePreview.vue';
 
 vi.mock('@/service/api/office/preview', () => ({
   getOfficePreviewConfig: vi.fn(() => Promise.resolve(null))
@@ -17,8 +19,6 @@ vi.mock('@/components/office/EmbedPreview.vue', () => ({
 vi.mock('@iconify/vue', () => ({
   Icon: { name: 'Icon', props: ['icon'], template: '<span class="icon">{{ icon }}</span>' }
 }));
-
-import OfficePreview from '@/components/office/OfficePreview.vue';
 
 describe('OfficePreview 组件测试', () => {
   let wrapper: VueWrapper<any>;
@@ -39,8 +39,14 @@ describe('OfficePreview 组件测试', () => {
           'n-spin': { template: '<div class="n-spin"><slot /></div>', props: ['show', 'description'] },
           'n-empty': { template: '<div class="n-empty"></div>', props: ['description'] },
           'n-tooltip': { template: '<div class="n-tooltip"><slot /></div>' },
-          'n-modal': { template: '<div class="n-modal"><slot /></div>', props: ['show', 'preset', 'title', 'maskClosable'] },
-          'n-card': { template: '<div class="n-card"><slot /><slot name="header-extra" /></div>', props: ['title', 'bordered'] },
+          'n-modal': {
+            template: '<div class="n-modal"><slot /></div>',
+            props: ['show', 'preset', 'title', 'maskClosable']
+          },
+          'n-card': {
+            template: '<div class="n-card"><slot /><slot name="header-extra" /></div>',
+            props: ['title', 'bordered']
+          },
           'n-space': { template: '<div class="n-space"><slot /></div>' }
         },
         mocks: {

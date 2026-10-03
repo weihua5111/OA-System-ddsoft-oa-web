@@ -2,7 +2,7 @@
  * useEcharts Hook 测试
  * 测试 ECharts 图表功能
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock echarts
 vi.mock('echarts/core', () => ({
@@ -278,10 +278,7 @@ describe('useEcharts', () => {
       const { useEcharts } = await import('@/hooks/common/echarts');
       const onRender = vi.fn();
 
-      const echarts = useEcharts(
-        () => ({}),
-        { onRender }
-      );
+      const echarts = useEcharts(() => ({}), { onRender });
 
       echarts.domRef.value = document.createElement('div');
 
@@ -294,10 +291,7 @@ describe('useEcharts', () => {
       const { useEcharts } = await import('@/hooks/common/echarts');
       const onUpdated = vi.fn();
 
-      const echarts = useEcharts(
-        () => ({}),
-        { onUpdated }
-      );
+      const echarts = useEcharts(() => ({}), { onUpdated });
 
       echarts.domRef.value = document.createElement('div');
       echarts.chart.value = {
@@ -316,10 +310,7 @@ describe('useEcharts', () => {
       const { useEcharts } = await import('@/hooks/common/echarts');
       const onDestroy = vi.fn();
 
-      const echarts = useEcharts(
-        () => ({}),
-        { onDestroy }
-      );
+      const echarts = useEcharts(() => ({}), { onDestroy });
 
       echarts.chart.value = {
         dispose: vi.fn()

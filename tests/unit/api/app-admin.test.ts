@@ -2,24 +2,23 @@
  * 应用管理 API 测试
  * @description 测试 app-admin.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import axios from 'axios';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchGetAppSystemList,
-  fetchGetAppSystemDetail,
-  fetchSaveAppSystem,
-  fetchUpdateAppSystem,
-  fetchDeleteAppSystem,
   fetchBatchDeleteAppSystems,
-  fetchExportAppSystemConfig,
-  fetchGetLoginPageConfig,
-  fetchSaveLoginPageConfig,
-  fetchGetSystemConfig,
-  fetchGetLogoList,
-  fetchSaveLogo,
+  fetchDeleteAppSystem,
   fetchDeleteLogo,
+  fetchExportAppSystemConfig,
+  fetchGetAppSystemDetail,
+  fetchGetAppSystemList,
+  fetchGetLoginPageConfig,
+  fetchGetLogoList,
+  fetchGetSystemConfig,
+  fetchSaveAppSystem,
+  fetchSaveLoginPageConfig,
+  fetchSaveLogo,
+  fetchUpdateAppSystem
 } from '@/service/api/app-admin';
 
 const BASE_URL = '/api';
@@ -39,11 +38,11 @@ describe('fetchGetAppSystemList - 获取应用系统列表', () => {
     const mockData = {
       records: [
         { id: '1', systemName: '系统A', systemType: 'web' },
-        { id: '2', systemName: '系统B', systemType: 'mobile' },
+        { id: '2', systemName: '系统B', systemType: 'mobile' }
       ],
       total: 2,
       pageNum: 1,
-      pageSize: 10,
+      pageSize: 10
     };
     mock.onGet(`${BASE_URL}/app-system/list`).reply(200, mockData);
 
@@ -111,7 +110,7 @@ describe('fetchGetAppSystemDetail - 获取应用系统详情', () => {
       systemName: '详情系统',
       systemType: 'web',
       layout: 1,
-      router: '/home',
+      router: '/home'
     };
     mock.onGet(`${BASE_URL}/app-system/sys-1`).reply(200, mockData);
 
@@ -164,7 +163,7 @@ describe('fetchSaveAppSystem - 保存应用系统', () => {
       typeName: 'web',
       layout: 1,
       css: '.test{}',
-      tag: ['tag1', 'tag2'],
+      tag: ['tag1', 'tag2']
     };
     await fetchSaveAppSystem(data);
     const sent = JSON.parse(mock.history.post[0].data);
@@ -322,7 +321,7 @@ describe('fetchExportAppSystemConfig - 导出应用系统配置', () => {
     mock.onGet(`${BASE_URL}/app-system/export`).reply(200, blobData);
 
     await fetchExportAppSystemConfig();
-    expect(mock.history.get[0].headers['Accept']).toBeUndefined();
+    expect(mock.history.get[0].headers.Accept).toBeUndefined();
   });
 
   it('应处理500错误', async () => {
@@ -346,7 +345,7 @@ describe('fetchGetLoginPageConfig - 获取登录页面配置', () => {
     const mockData = {
       background: '#fff',
       logo: '/logo.png',
-      title: '管理系统',
+      title: '管理系统'
     };
     mock.onGet(`${BASE_URL}/app-system/login-config/sys-1`).reply(200, mockData);
 
@@ -455,11 +454,11 @@ describe('fetchGetLogoList - 获取Logo列表', () => {
     const mockData = {
       records: [
         { id: 'logo-1', name: 'Logo A', url: '/logo-a.png', type: 'system' },
-        { id: 'logo-2', name: 'Logo B', url: '/logo-b.png', type: 'custom' },
+        { id: 'logo-2', name: 'Logo B', url: '/logo-b.png', type: 'custom' }
       ],
       total: 2,
       pageNum: 1,
-      pageSize: 10,
+      pageSize: 10
     };
     mock.onGet(`${BASE_URL}/logo/list`).reply(200, mockData);
 

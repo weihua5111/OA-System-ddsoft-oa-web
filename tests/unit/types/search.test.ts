@@ -2,18 +2,18 @@
  * 全局搜索类型定义测试
  * @vitest-environment jsdom
  */
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type {
+  DocumentSearchItem,
+  FavoriteParams,
+  OtherSearchItem,
   SEARCH_TYPE,
   SEARCH_TYPE_OPTIONS,
-  SearchParams,
-  WorkflowSearchItem,
-  DocumentSearchItem,
-  OtherSearchItem,
-  SearchResult,
-  SearchHistory,
   SearchFavorite,
-  FavoriteParams,
+  SearchHistory,
+  SearchParams,
+  SearchResult,
+  WorkflowSearchItem
 } from '@/types/api/search';
 
 describe('search.ts 类型定义测试', () => {
@@ -28,7 +28,7 @@ describe('search.ts 类型定义测试', () => {
       expect(SEARCH_TYPE).toEqual({
         ALL: 'all',
         WORKFLOW: 'workflow',
-        DOCUMENT: 'document',
+        DOCUMENT: 'document'
       });
     });
   });
@@ -49,7 +49,7 @@ describe('search.ts 类型定义测试', () => {
         searchType: 'workflow',
         userId: 'U001',
         pageNum: 1,
-        pageSize: 20,
+        pageSize: 20
       };
 
       expect(params.keyword).toBe('FlowEngine');
@@ -58,7 +58,7 @@ describe('search.ts 类型定义测试', () => {
 
     it('应该支持最小化创建', () => {
       const params: SearchParams = {
-        keyword: '搜索关键词',
+        keyword: '搜索关键词'
       };
 
       expect(params.keyword).toBe('搜索关键词');
@@ -68,7 +68,7 @@ describe('search.ts 类型定义测试', () => {
     it('应该支持全部类型搜索', () => {
       const params: SearchParams = {
         keyword: '搜索',
-        searchType: 'all',
+        searchType: 'all'
       };
 
       expect(params.searchType).toBe('all');
@@ -84,7 +84,7 @@ describe('search.ts 类型定义测试', () => {
         procCategory: 'leave',
         status: 'running',
         createTime: '2026-04-01 00:00:00',
-        updateTime: '2026-04-07 00:00:00',
+        updateTime: '2026-04-07 00:00:00'
       };
 
       expect(item.procName).toBe('请假申请流程');
@@ -102,7 +102,7 @@ describe('search.ts 类型定义测试', () => {
         docType: 'markdown',
         createBy: 'admin',
         createTime: '2026-04-01 00:00:00',
-        viewCount: 100,
+        viewCount: 100
       };
 
       expect(item.title).toBe('FlowEngine开发文档');
@@ -117,7 +117,7 @@ describe('search.ts 类型定义测试', () => {
         module: 'project',
         title: 'FlowEngine项目',
         summary: '项目概述...',
-        url: '/project/detail/1',
+        url: '/project/detail/1'
       };
 
       expect(item.module).toBe('project');
@@ -132,15 +132,29 @@ describe('search.ts 类型定义测试', () => {
         searchType: 'all',
         totalCount: 100,
         workflows: [
-          { procId: 'P001', procName: '请假流程', procKey: 'leave', procCategory: 'leave', status: 'running', createTime: '', updateTime: '' },
+          {
+            procId: 'P001',
+            procName: '请假流程',
+            procKey: 'leave',
+            procCategory: 'leave',
+            status: 'running',
+            createTime: '',
+            updateTime: ''
+          }
         ],
         documents: [
-          { id: 1, title: '开发文档', content: '内容...', docType: 'md', createBy: 'admin', createTime: '', viewCount: 50 },
+          {
+            id: 1,
+            title: '开发文档',
+            content: '内容...',
+            docType: 'md',
+            createBy: 'admin',
+            createTime: '',
+            viewCount: 50
+          }
         ],
-        others: [
-          { module: 'project', title: '项目', summary: '项目', url: '/project/1' },
-        ],
-        costTime: 125,
+        others: [{ module: 'project', title: '项目', summary: '项目', url: '/project/1' }],
+        costTime: 125
       };
 
       expect(result.keyword).toBe('FlowEngine');
@@ -159,7 +173,7 @@ describe('search.ts 类型定义测试', () => {
         workflows: [],
         documents: [],
         others: [],
-        costTime: 50,
+        costTime: 50
       };
 
       expect(result.totalCount).toBe(0);
@@ -177,7 +191,7 @@ describe('search.ts 类型定义测试', () => {
         sourceModule: 'search',
         resultCount: 50,
         clickCount: 10,
-        createTime: '2026-04-07 10:00:00',
+        createTime: '2026-04-07 10:00:00'
       };
 
       expect(history.keyword).toBe('FlowEngine');
@@ -198,7 +212,7 @@ describe('search.ts 类型定义测试', () => {
         remark: '收藏备注',
         sortOrder: 1,
         createTime: '2026-04-01 00:00:00',
-        updateTime: '2026-04-07 00:00:00',
+        updateTime: '2026-04-07 00:00:00'
       };
 
       expect(favorite.name).toBe('FlowEngine相关搜索');
@@ -213,7 +227,7 @@ describe('search.ts 类型定义测试', () => {
         keyword: 'FlowEngine',
         name: '我的收藏',
         searchType: 'workflow',
-        remark: '收藏备注',
+        remark: '收藏备注'
       };
 
       expect(params.keyword).toBe('FlowEngine');
@@ -223,7 +237,7 @@ describe('search.ts 类型定义测试', () => {
     it('应该支持最小化创建', () => {
       const params: FavoriteParams = {
         userId: 'U001',
-        keyword: '搜索词',
+        keyword: '搜索词'
       };
 
       expect(params.name).toBeUndefined();

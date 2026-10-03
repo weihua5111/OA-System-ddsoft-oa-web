@@ -1,19 +1,42 @@
-﻿<script setup lang="ts">
-import { shallowRef, shallowReactive, ref, computed, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NInputNumber, NSwitch, NButton, NSpin, NSelect, NSpace, NColorPicker, NModal, NDataTable, NImage, NImageGroup, NUpload, NPopconfirm, NEmpty, NDivider, NTag, useMessage, useDialog, NScrollbar } from 'naive-ui';
-import type { DataTableColumns, UploadFileInfo, FormItemRule } from 'naive-ui';
-
-
-import { h } from 'vue';
-import { $t } from '@/locales';
+<script setup lang="ts">
+import { computed, h, onMounted, ref, shallowReactive, shallowRef } from 'vue';
 import {
-  fetchGetCarouselList,
-  fetchGetCarouselDetail,
+  NButton,
+  NCard,
+  NColorPicker,
+  NDataTable,
+  NDivider,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NImage,
+  NImageGroup,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTag,
+  NUpload,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, FormItemRule, UploadFileInfo } from 'naive-ui';
+import {
   fetchAddCarousel,
-  fetchUpdateCarousel,
   fetchDeleteCarousel,
-  fetchGetApplicationList
+  fetchGetApplicationList,
+  fetchGetCarouselDetail,
+  fetchGetCarouselList,
+  fetchUpdateCarousel
 } from '@/service/api/system/personal-setting';
+import { $t } from '@/locales';
 
 defineOptions({
   name: 'CarouselSetting'
@@ -30,8 +53,8 @@ const applicationList = shallowRef<defs.flowengine.Application[]>([]);
 
 // ========== 模板框状态 ==========
 const modalVisible = ref(false);
-const modalTitle = computed(() => editingCarousel.value.id ? $t('common.edit') : $t('common.add'));
-const isEdit = computed(() => !!editingCarousel.value.id);
+const modalTitle = computed(() => (editingCarousel.value.id ? $t('common.edit') : $t('common.add')));
+const isEdit = computed(() => Boolean(editingCarousel.value.id));
 
 // ========== 编辑中的轮播图数据 ==========
 const editingCarousel = shallowReactive<defs.flowengine.Carousel>({
@@ -79,7 +102,7 @@ const columns: DataTableColumns<defs.flowengine.Carousel> = [
     title: $t('page.personalSetting.carousel.carouselStyle'),
     key: 'carouselStyle',
     width: 120,
-    render: (row) => {
+    render: row => {
       const styleMap: Record<number, string> = { 0: '左右展开', 1: '合并轮播', 2: '宫格' };
       return styleMap[row.carouselStyle ?? 0] || '-';
     }
@@ -89,38 +112,51 @@ const columns: DataTableColumns<defs.flowengine.Carousel> = [
     title: $t('page.personalSetting.carousel.application'),
     key: 'selectedApp',
     width: 80,
-    render: (row) => row.selectedApp ? $t('common.yesOrNo.yes') : '-'
+    render: row => (row.selectedApp ? $t('common.yesOrNo.yes') : '-')
   },
   {
     title: $t('page.personalSetting.carousel.imageCount'),
     key: 'imgList',
     width: 100,
-    render: (row) => (row.imgList?.length || 0) + $t('page.personalSetting.carousel.images')
+    render: row => (row.imgList?.length || 0) + $t('page.personalSetting.carousel.images')
   },
   {
     title: $t('common.operate'),
     key: 'actions',
     width: 200,
     fixed: 'right',
-    render: (row) => h(NSpace, { size: 'small' }, () => [
-      h(NButton, {
-        size: 'small',
-        type: 'primary',
-        onClick: () => handleEdit(row)
-      }, { default: () => $t('common.edit') }),
-      h(NButton, {
-        size: 'small',
-        type: 'warning',
-        onClick: () => handleCopyUrl(row)
-      }, { default: () => $t('page.personalSetting.carousel.copyUrl') }),
-      h(NPopconfirm, {
-        onPositiveClick: () => handleDelete(row)
-      }, {
-        trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
-        positiveText: $t('common.confirm'),
-        negativeText: $t('common.cancel')
-      })
-    ])
+    render: row =>
+      h(NSpace, { size: 'small' }, () => [
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            onClick: () => handleEdit(row)
+          },
+          { default: () => $t('common.edit') }
+        ),
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'warning',
+            onClick: () => handleCopyUrl(row)
+          },
+          { default: () => $t('page.personalSetting.carousel.copyUrl') }
+        ),
+        h(
+          NPopconfirm,
+          {
+            onPositiveClick: () => handleDelete(row)
+          },
+          {
+            trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
+            positiveText: $t('common.confirm'),
+            negativeText: $t('common.cancel')
+          }
+        )
+      ])
   }
 ];
 
@@ -131,19 +167,22 @@ const imageColumns: DataTableColumns<any> = [
     title: $t('page.personalSetting.carousel.imagePreview'),
     key: 'imgUrl',
     width: 120,
-    render: (row) => row.imgUrl ? h(NImage, {
-      src: row.imgUrl,
-      width: 80,
-      height: 50,
-      objectFit: 'cover'
-    }) : '-'
+    render: row =>
+      row.imgUrl
+        ? h(NImage, {
+            src: row.imgUrl,
+            width: 80,
+            height: 50,
+            objectFit: 'cover'
+          })
+        : '-'
   },
   { title: $t('page.personalSetting.carousel.imageTitle'), key: 'title', width: 120 },
   {
     title: $t('page.personalSetting.carousel.titleFontSize'),
     key: 'titleFontSize',
     width: 100,
-    render: (row) => row.titleFontSize ? `${row.titleFontSize}px` : '-'
+    render: row => (row.titleFontSize ? `${row.titleFontSize}px` : '-')
   },
   { title: $t('page.personalSetting.carousel.titleColor'), key: 'titleColor', width: 100 },
   { title: $t('page.personalSetting.carousel.titlePosition'), key: 'titlePosition', width: 100 },
@@ -153,25 +192,38 @@ const imageColumns: DataTableColumns<any> = [
     title: $t('common.operate'),
     key: 'actions',
     width: 150,
-    render: (row, index) => h(NSpace, { size: 'small' }, () => [
-      h(NButton, {
-        size: 'small',
-        type: 'info',
-        onClick: () => handlePreviewImage(row)
-      }, { default: () => $t('common.check') }),
-      h(NButton, {
-        size: 'small',
-        type: 'primary',
-        onClick: () => handleEditImage(row)
-      }, { default: () => $t('common.edit') }),
-      h(NPopconfirm, {
-        onPositiveClick: () => handleDeleteImage(index)
-      }, {
-        trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
-        positiveText: $t('common.confirm'),
-        negativeText: $t('common.cancel')
-      })
-    ])
+    render: (row, index) =>
+      h(NSpace, { size: 'small' }, () => [
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'info',
+            onClick: () => handlePreviewImage(row)
+          },
+          { default: () => $t('common.check') }
+        ),
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            onClick: () => handleEditImage(row)
+          },
+          { default: () => $t('common.edit') }
+        ),
+        h(
+          NPopconfirm,
+          {
+            onPositiveClick: () => handleDeleteImage(index)
+          },
+          {
+            trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
+            positiveText: $t('common.confirm'),
+            negativeText: $t('common.cancel')
+          }
+        )
+      ])
   }
 ];
 
@@ -306,11 +358,14 @@ async function handleDelete(row: defs.flowengine.Carousel) {
 
 function handleCopyUrl(row: defs.flowengine.Carousel) {
   const url = `${window.location.origin}/project/Carousel?id=${row.id}`;
-  navigator.clipboard.writeText(url).then(() => {
-    message.success($t('common.saveSuccess'));
-  }).catch(() => {
-    message.error('复制失败，请手动复制');
-  });
+  navigator.clipboard
+    .writeText(url)
+    .then(() => {
+      message.success($t('common.saveSuccess'));
+    })
+    .catch(() => {
+      message.error('复制失败，请手动复制');
+    });
 }
 
 // ========== 应用选择 ==========
@@ -323,7 +378,7 @@ const selectedAppList = computed({
       return [];
     }
   },
-  set: (val) => {
+  set: val => {
     editingCarousel.selectedApp = JSON.stringify(val);
   }
 });
@@ -461,30 +516,39 @@ onMounted(() => {
             <NGrid :cols="2" :x-gap="24" :y-gap="16">
               <NGi>
                 <NFormItem :label="$t('page.personalSetting.carousel.carouselName')" path="name">
-                  <NInput v-model:value="editingCarousel.name" :placeholder="$t('page.personalSetting.carousel.carouselNamePlaceholder')" />
-                </NFormItem>
-              </NGi>
-              <NGi>
-                <NFormItem :label="$t('page.personalSetting.carousel.carouselStyle')">
-                  <NSelect
-                    v-model:value="editingCarousel.carouselStyle"
-                    :options="carouselStyleOptions"
+                  <NInput
+                    v-model:value="editingCarousel.name"
+                    :placeholder="$t('page.personalSetting.carousel.carouselNamePlaceholder')"
                   />
                 </NFormItem>
               </NGi>
               <NGi>
+                <NFormItem :label="$t('page.personalSetting.carousel.carouselStyle')">
+                  <NSelect v-model:value="editingCarousel.carouselStyle" :options="carouselStyleOptions" />
+                </NFormItem>
+              </NGi>
+              <NGi>
                 <NFormItem :label="$t('page.personalSetting.carousel.carouselWidth')">
-                  <NInput v-model:value="editingCarousel.carouselWidth" :placeholder="$t('page.personalSetting.carousel.carouselWidthPlaceholder')" />
+                  <NInput
+                    v-model:value="editingCarousel.carouselWidth"
+                    :placeholder="$t('page.personalSetting.carousel.carouselWidthPlaceholder')"
+                  />
                 </NFormItem>
               </NGi>
               <NGi>
                 <NFormItem :label="$t('page.personalSetting.carousel.broadcastColumn')">
-                  <NInput v-model:value="editingCarousel.broadcastColumnId" :placeholder="$t('page.personalSetting.carousel.columnPlaceholder')" />
+                  <NInput
+                    v-model:value="editingCarousel.broadcastColumnId"
+                    :placeholder="$t('page.personalSetting.carousel.columnPlaceholder')"
+                  />
                 </NFormItem>
               </NGi>
               <NGi>
                 <NFormItem :label="$t('page.personalSetting.carousel.informationColumn')">
-                  <NInput v-model:value="editingCarousel.informationColumnId" :placeholder="$t('page.personalSetting.carousel.columnPlaceholder')" />
+                  <NInput
+                    v-model:value="editingCarousel.informationColumnId"
+                    :placeholder="$t('page.personalSetting.carousel.columnPlaceholder')"
+                  />
                 </NFormItem>
               </NGi>
             </NGrid>
@@ -497,12 +561,18 @@ onMounted(() => {
             <NGrid :cols="2" :x-gap="24" :y-gap="16">
               <NGi>
                 <NFormItem :label="$t('page.personalSetting.carousel.firstMenu')">
-                  <NInput v-model:value="editingCarousel.selectedMenuOne" :placeholder="$t('page.personalSetting.carousel.menuPlaceholder')" />
+                  <NInput
+                    v-model:value="editingCarousel.selectedMenuOne"
+                    :placeholder="$t('page.personalSetting.carousel.menuPlaceholder')"
+                  />
                 </NFormItem>
               </NGi>
               <NGi>
                 <NFormItem :label="$t('page.personalSetting.carousel.secondMenu')">
-                  <NInput v-model:value="editingCarousel.selectedMenuTwo" :placeholder="$t('page.personalSetting.carousel.menuPlaceholder')" />
+                  <NInput
+                    v-model:value="editingCarousel.selectedMenuTwo"
+                    :placeholder="$t('page.personalSetting.carousel.menuPlaceholder')"
+                  />
                 </NFormItem>
               </NGi>
               <NGi>
@@ -583,7 +653,10 @@ onMounted(() => {
         <NGrid :cols="2" :x-gap="24" :y-gap="16">
           <NGi>
             <NFormItem :label="$t('page.personalSetting.carousel.imageName')" required>
-              <NInput v-model:value="editingImage.name" :placeholder="$t('page.personalSetting.carousel.imageNamePlaceholder')" />
+              <NInput
+                v-model:value="editingImage.name"
+                :placeholder="$t('page.personalSetting.carousel.imageNamePlaceholder')"
+              />
             </NFormItem>
           </NGi>
           <NGi>
@@ -593,7 +666,10 @@ onMounted(() => {
           </NGi>
           <NGi>
             <NFormItem :label="$t('page.personalSetting.carousel.imageTitle')">
-              <NInput v-model:value="editingImage.title" :placeholder="$t('page.personalSetting.carousel.imageTitlePlaceholder')" />
+              <NInput
+                v-model:value="editingImage.title"
+                :placeholder="$t('page.personalSetting.carousel.imageTitlePlaceholder')"
+              />
             </NFormItem>
           </NGi>
           <NGi>
@@ -613,7 +689,10 @@ onMounted(() => {
           </NGi>
           <NGi :span="2">
             <NFormItem :label="$t('page.personalSetting.carousel.subtitle')">
-              <NInput v-model:value="editingImage.subtitle" :placeholder="$t('page.personalSetting.carousel.subtitlePlaceholder')" />
+              <NInput
+                v-model:value="editingImage.subtitle"
+                :placeholder="$t('page.personalSetting.carousel.subtitlePlaceholder')"
+              />
             </NFormItem>
           </NGi>
           <NGi :span="2">

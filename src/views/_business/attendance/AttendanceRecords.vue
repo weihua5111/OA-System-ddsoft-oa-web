@@ -4,16 +4,28 @@
  * 支持日/周/月/季度考勤汇总
  * @author chenweihua
  */
-import { ref, reactive, computed, watch } from 'vue';
-import { NCard, NTabs, NTabPane, NDataTable, NButton, NSpace, NDatePicker, NTag, NGrid, NGi, NStatistic, NDescriptions, NDescriptionsItem, NSelect, NInput, NSpin, useMessage } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
+import { computed, reactive, ref, watch } from 'vue';
 import {
-  fetchMonthRecords,
-  fetchOutsideRecords,
-  fetchUserLocation
-} from '@/service/api/modules/attendance';
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDescriptions,
+  NDescriptionsItem,
+  NGi,
+  NGrid,
+  NInput,
+  NSelect,
+  NSpace,
+  NSpin,
+  NStatistic,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import { fetchMonthRecords, fetchOutsideRecords, fetchUserLocation } from '@/service/api/modules/attendance';
 
 defineOptions({ name: 'AttendanceRecords' });
 
@@ -48,26 +60,37 @@ const dayColumns: DataTableColumns<any> = [
   { title: '公司', key: 'companyName', width: 150 },
   { title: '部门', key: 'detName', width: 120 },
   { title: '姓名', key: 'userName', width: 100 },
-  { title: '日期', key: 'clockInDate', width: 120, render: (row) => row.clockInDate?.substring(0, 10) || '-' },
+  { title: '日期', key: 'clockInDate', width: 120, render: row => row.clockInDate?.substring(0, 10) || '-' },
   { title: '上班打卡', key: 'workStartTime', width: 100 },
-  { title: '上班状态', key: 'workStartStatus', width: 100,
-    render: (row) => {
+  {
+    title: '上班状态',
+    key: 'workStartStatus',
+    width: 100,
+    render: row => {
       const status = row.workStartStatus || row.status;
       return h(NTag, { type: getStatusType(status), size: 'small' }, { default: () => status || '正常' });
     }
   },
   { title: '下班打卡', key: 'workEndTime', width: 100 },
-  { title: '下班状态', key: 'workEndStatus', width: 100,
-    render: (row) => {
+  {
+    title: '下班状态',
+    key: 'workEndStatus',
+    width: 100,
+    render: row => {
       const status = row.workEndStatus || row.status;
       return h(NTag, { type: getStatusType(status), size: 'small' }, { default: () => status || '正常' });
     }
   },
-  { title: '考勤结果', key: 'result', width: 100,
-    render: (row) => {
+  {
+    title: '考勤结果',
+    key: 'result',
+    width: 100,
+    render: row => {
       if (row.absent === '1') return h(NTag, { type: 'error', size: 'small' }, { default: () => '旷工' });
-      if (row.lateMinutes > 0) return h(NTag, { type: 'warning', size: 'small' }, { default: () => `迟到${row.lateMinutes}分钟` });
-      if (row.earlyLeaveMinutes > 0) return h(NTag, { type: 'warning', size: 'small' }, { default: () => `早退${row.earlyLeaveMinutes}分钟` });
+      if (row.lateMinutes > 0)
+        return h(NTag, { type: 'warning', size: 'small' }, { default: () => `迟到${row.lateMinutes}分钟` });
+      if (row.earlyLeaveMinutes > 0)
+        return h(NTag, { type: 'warning', size: 'small' }, { default: () => `早退${row.earlyLeaveMinutes}分钟` });
       return h(NTag, { type: 'success', size: 'small' }, { default: () => '正常' });
     }
   }
@@ -77,14 +100,26 @@ const dayColumns: DataTableColumns<any> = [
 const otherColumns: DataTableColumns<any> = [
   { title: '姓名', key: 'userName', width: 100 },
   { title: '部门', key: 'deptName', width: 150 },
-  { title: '日期', key: 'checkInDate', width: 120, render: (row) => row.checkInDate?.substring(0, 10) || '-' },
+  { title: '日期', key: 'checkInDate', width: 120, render: row => row.checkInDate?.substring(0, 10) || '-' },
   { title: '上班打卡', key: 'workStartTime', width: 100 },
   { title: '下班打卡', key: 'workEndTime', width: 100 },
-  { title: '上班状态', key: 'workStartStatus', width: 100,
-    render: (row) => h(NTag, { type: getStatusType(row.workStartStatus), size: 'small' }, { default: () => row.workStartStatus || '正常' })
+  {
+    title: '上班状态',
+    key: 'workStartStatus',
+    width: 100,
+    render: row =>
+      h(
+        NTag,
+        { type: getStatusType(row.workStartStatus), size: 'small' },
+        { default: () => row.workStartStatus || '正常' }
+      )
   },
-  { title: '下班状态', key: 'workEndStatus', width: 100,
-    render: (row) => h(NTag, { type: getStatusType(row.workEndStatus), size: 'small' }, { default: () => row.workEndStatus || '正常' })
+  {
+    title: '下班状态',
+    key: 'workEndStatus',
+    width: 100,
+    render: row =>
+      h(NTag, { type: getStatusType(row.workEndStatus), size: 'small' }, { default: () => row.workEndStatus || '正常' })
   },
   { title: '迟到(分钟)', key: 'lateMinutes', width: 100 },
   { title: '早退(分钟)', key: 'earlyLeaveMinutes', width: 100 }
@@ -104,12 +139,8 @@ function getStatusType(status: string) {
 async function loadRecords() {
   loading.value = true;
   try {
-    const startDate = searchForm.startDate
-      ? new Date(searchForm.startDate).toISOString().substring(0, 10)
-      : '';
-    const endDate = searchForm.endDate
-      ? new Date(searchForm.endDate).toISOString().substring(0, 10)
-      : '';
+    const startDate = searchForm.startDate ? new Date(searchForm.startDate).toISOString().substring(0, 10) : '';
+    const endDate = searchForm.endDate ? new Date(searchForm.endDate).toISOString().substring(0, 10) : '';
     const res = await fetchMonthRecords(startDate, endDate);
     records.value = res || [];
     // 统计
@@ -199,11 +230,23 @@ loadRecords();
       </NTabs>
 
       <!-- 筛选栏 -->
-      <div class="flex items-center gap-12px mb-16px">
+      <div class="mb-16px flex items-center gap-12px">
         <NInput v-model:value="searchForm.keyword" placeholder="搜索姓名/部门" clearable style="width: 200px" />
-        <NDatePicker v-model:value="searchForm.startDate" type="date" placeholder="开始日期" clearable style="width: 150px" />
+        <NDatePicker
+          v-model:value="searchForm.startDate"
+          type="date"
+          placeholder="开始日期"
+          clearable
+          style="width: 150px"
+        />
         <span>-</span>
-        <NDatePicker v-model:value="searchForm.endDate" type="date" placeholder="结束日期" clearable style="width: 150px" />
+        <NDatePicker
+          v-model:value="searchForm.endDate"
+          type="date"
+          placeholder="结束日期"
+          clearable
+          style="width: 150px"
+        />
         <NButton type="primary" @click="handleSearch">查询</NButton>
         <NButton @click="handleReset">重置</NButton>
         <NButton type="info" ghost @click="handleExport">导出</NButton>

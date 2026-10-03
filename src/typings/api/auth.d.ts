@@ -1,4 +1,4 @@
-﻿declare namespace Api {
+declare namespace Api {
   /**
    * namespace Auth
    *
@@ -13,7 +13,7 @@
       grantType?: string;
       /** 租户ID */
       tenantId?: string;
-      /** 验证码*/
+      /** 验证码 */
       code?: string;
       /** 唯一标识 */
       uuid?: string;
@@ -21,7 +21,7 @@
 
     /** password login form */
     interface PwdLoginForm extends LoginForm {
-      /** 用户名*/
+      /** 用户名 */
       username?: string;
       /** 密码 */
       password?: string;
@@ -33,9 +33,9 @@
 
     /** social login form */
     interface SocialLoginForm extends LoginForm {
-      /** 授权码*/
+      /** 授权码 */
       socialCode?: string;
-      /** 授权状态*/
+      /** 授权状态 */
       socialState?: string;
       /** 来源 */
       source?: string;
@@ -43,7 +43,7 @@
 
     /** register form */
     interface RegisterForm extends LoginForm {
-      /** 用户名*/
+      /** 用户名 */
       username?: string;
       /** 密码 */
       password?: string;
@@ -75,7 +75,7 @@
     interface UserInfo {
       /** 用户信息 */
       user?: Api.System.User & {
-        /** 所属角色*/
+        /** 所属角色 */
         roles: Api.System.Role[];
       };
       /** 角色列表 */
@@ -96,7 +96,7 @@
 
     /** login tenant */
     interface LoginTenant {
-      /** 租户开通*/
+      /** 租户开通 */
       tenantEnabled: boolean;
       /** 租户列表 */
       voList: Tenant[];
@@ -107,7 +107,7 @@
       captchaEnabled: boolean;
       /** 唯一标识 */
       uuid?: string;
-      /** 验证码图形*/
+      /** 验证码图形 */
       img?: string;
       /** 验证码有效期（秒） */
       expireIn?: number;

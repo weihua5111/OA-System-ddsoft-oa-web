@@ -2,10 +2,11 @@
  * ExcelViewer Excel文档预览组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import ExcelViewer from '@/components/DocViewer/ExcelViewer.vue';
 import { nextTick } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import ExcelViewer from '@/components/DocViewer/ExcelViewer.vue';
 
 function waitForUpdate() {
   return nextTick();
@@ -20,7 +21,8 @@ vi.mock('naive-ui', () => ({
   NSpin: {
     name: 'NSpin',
     props: ['show', 'description'],
-    template: '<div class="n-spin" :class="{ loading: show }"><slot v-if="!show" /><span v-if="show && description">{{ description }}</span></div>'
+    template:
+      '<div class="n-spin" :class="{ loading: show }"><slot v-if="!show" /><span v-if="show && description">{{ description }}</span></div>'
   },
   NEmpty: {
     name: 'NEmpty',
@@ -54,7 +56,10 @@ vi.mock('xlsx', () => ({
   utils: {
     sheet_to_json: vi.fn((sheet: any, opts?: { header?: number }) => {
       if (opts?.header === 1) {
-        return [['Header1', 'Header2'], ['Data1', 'Data2']];
+        return [
+          ['Header1', 'Header2'],
+          ['Data1', 'Data2']
+        ];
       }
       return [{ Header1: 'Data1', Header2: 'Data2' }];
     })
@@ -405,7 +410,10 @@ describe('ExcelViewer - parseSheet 方法', () => {
     wrapper = createWrapper();
     const mockXLSX = {
       utils: {
-        sheet_to_json: vi.fn(() => [['Header1', 'Header2'], ['Data1', 'Data2']])
+        sheet_to_json: vi.fn(() => [
+          ['Header1', 'Header2'],
+          ['Data1', 'Data2']
+        ])
       }
     };
     const mockWorkbook = {

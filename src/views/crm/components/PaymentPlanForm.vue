@@ -4,18 +4,41 @@
  * @author chenweihua
  * @date 2026-04-24
  */
-import { ref, computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { h } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NDivider,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import { getLocale } from '@/utils/format';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  'update:modelValue': [value: PaymentPlanItem[]];
+  'open-editor': [index: number | null];
+  'delete-item': [index: number];
+}>();
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import { NButton, NIcon, NDataTable, NTag, NSpace, NPopconfirm, NCard, NForm, NFormItem, NInput, NInputNumber, NSelect, NDivider, useMessage, NEmpty, NAlert } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-import { h } from 'vue';
-import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'PaymentPlanForm' });
 
@@ -35,27 +58,23 @@ interface Props {
   readonly?: boolean;
 }
 
-const props = defineProps<Props>();
-
-const emit = defineEmits<{
-  'update:modelValue': [value: PaymentPlanItem[]];
-  'open-editor': [index: number | null];
-  'delete-item': [index: number];
-}>();
-
 const message = useMessage();
 
 /** 内部计划列表 */
 const planList = ref<PaymentPlanItem[]>([]);
 
 /** 初始化列表 */
-watch(() => props.modelValue, (val) => {
-  if (!val || !Array.isArray(val)) {
-    planList.value = [];
-    return;
-  }
-  planList.value = JSON.parse(JSON.stringify(val));
-}, { immediate: true, deep: true });
+watch(
+  () => props.modelValue,
+  val => {
+    if (!val || !Array.isArray(val)) {
+      planList.value = [];
+      return;
+    }
+    planList.value = JSON.parse(JSON.stringify(val));
+  },
+  { immediate: true, deep: true }
+);
 
 /** 状态颜色 */
 const statusColors: Record<string, string> = {
@@ -122,12 +141,16 @@ const columns: DataTableColumns<PaymentPlanItem> = [
     align: 'center',
     render(row) {
       const color = statusColors[row.status] || '#6b7280';
-      return h(NTag, {
-        size: 'small',
-        bordered: false,
-        round: true,
-        style: { backgroundColor: color + '15', color }
-      }, { default: () => statusLabels[row.status] || row.status });
+      return h(
+        NTag,
+        {
+          size: 'small',
+          bordered: false,
+          round: true,
+          style: { backgroundColor: `${color}15`, color }
+        },
+        { default: () => statusLabels[row.status] || row.status }
+      );
     }
   },
   {
@@ -147,28 +170,45 @@ const actionColumn: DataTableColumns<PaymentPlanItem> = {
   width: 100,
   fixed: 'right',
   render(_row, index) {
-    return h(NSpace, { size: 'small' }, {
-      default: () => [
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          text: true,
-          disabled: props.readonly,
-          onClick: () => emit('open-editor', index)
-        }, { default: () => '编辑' }),
-        h(NPopconfirm, {
-          onPositiveClick: () => emit('delete-item', index)
-        }, {
-          trigger: () => h(NButton, {
-            size: 'small',
-            type: 'error',
-            text: true,
-            disabled: props.readonly
-          }, { default: () => '删除' }),
-          default: () => '确定删除该回款计划？'
-        })
-      ]
-    });
+    return h(
+      NSpace,
+      { size: 'small' },
+      {
+        default: () => [
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'primary',
+              text: true,
+              disabled: props.readonly,
+              onClick: () => emit('open-editor', index)
+            },
+            { default: () => '编辑' }
+          ),
+          h(
+            NPopconfirm,
+            {
+              onPositiveClick: () => emit('delete-item', index)
+            },
+            {
+              trigger: () =>
+                h(
+                  NButton,
+                  {
+                    size: 'small',
+                    type: 'error',
+                    text: true,
+                    disabled: props.readonly
+                  },
+                  { default: () => '删除' }
+                ),
+              default: () => '确定删除该回款计划？'
+            }
+          )
+        ]
+      }
+    );
   }
 };
 
@@ -192,7 +232,7 @@ defineExpose({
     <NDivider>回款计划</NDivider>
 
     <!-- 汇总信息 -->
-    <div v-if="planList.length > 0" class="flex gap-4 mb-3">
+    <div v-if="planList.length > 0" class="mb-3 flex gap-4">
       <NAlert type="info" :show-icon="false" size="small" class="flex-1">
         <span class="text-gray-500">计划总额：</span>
         <span class="font-medium">¥{{ formatNumber(totalPlanAmount) }}</span>
@@ -220,13 +260,7 @@ defineExpose({
     />
 
     <!-- 添加按钮 -->
-    <NButton
-      v-if="!readonly"
-      type="primary"
-      ghost
-      size="small"
-      @click="handleAdd"
-    >
+    <NButton v-if="!readonly" type="primary" ghost size="small" @click="handleAdd">
       <template #icon>
         <NIcon :component="AddOutline" aria-hidden="true" />
       </template>

@@ -4,11 +4,11 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/file', () => ({
   fetchExcelData: vi.fn(),
-  fetchExcelSheets: vi.fn(),
+  fetchExcelSheets: vi.fn()
 }));
 
 describe('ExcelPreview - Excel加载测试', () => {
@@ -22,8 +22,8 @@ describe('ExcelPreview - Excel加载测试', () => {
       code: 200,
       data: {
         sheets: [{ name: 'Sheet1', rows: 100, cols: 10 }],
-        currentSheet: 'Sheet1',
-      },
+        currentSheet: 'Sheet1'
+      }
     });
 
     const result = await fetchExcelData('excel-1');
@@ -35,7 +35,7 @@ describe('ExcelPreview - Excel加载测试', () => {
     const { fetchExcelSheets } = await import('@/service/api/file');
     (fetchExcelSheets as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: ['Sheet1', 'Sheet2', 'Sheet3'],
+      data: ['Sheet1', 'Sheet2', 'Sheet3']
     });
 
     const result = await fetchExcelSheets('excel-1');
@@ -64,7 +64,7 @@ describe('ExcelPreview - 单元格操作测试', () => {
   it('应正确获取单元格值', () => {
     const data = [
       ['A1', 'B1', 'C1'],
-      ['A2', 'B2', 'C2'],
+      ['A2', 'B2', 'C2']
     ];
     const getCellValue = (row: number, col: number) => data[row]?.[col] || '';
 

@@ -2,8 +2,10 @@
  * BpmnEditor 组件完整单元测试
  * @description BPMN流程编辑器组件完整测试，基于 bpmn-js 的流程设计器
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import BpmnEditor from '@/components/workflow/BpmnEditor.vue';
 
 vi.mock('@/service/api/workflow', () => ({
   fetchProcessDetail: vi.fn(() => Promise.resolve(null)),
@@ -13,8 +15,6 @@ vi.mock('@/service/api/workflow', () => ({
 vi.mock('@/utils/bpmn/i18n', () => ({
   customTranslate: vi.fn((text: string) => text)
 }));
-
-import BpmnEditor from '@/components/workflow/BpmnEditor.vue';
 
 describe('BpmnEditor 组件完整测试', () => {
   let wrapper: VueWrapper<any>;
@@ -33,7 +33,8 @@ describe('BpmnEditor 组件完整测试', () => {
           'n-button': {
             name: 'NButton',
             props: ['type', 'size', 'loading', 'disabled', 'quaternary', 'tag'],
-            template: '<button class="n-button" :class="type" :disabled="disabled || loading"><slot name="icon" /><slot /></button>',
+            template:
+              '<button class="n-button" :class="type" :disabled="disabled || loading"><slot name="icon" /><slot /></button>',
             emits: ['click']
           },
           'n-button-group': {
@@ -69,7 +70,8 @@ describe('BpmnEditor 组件完整测试', () => {
           'n-input': {
             name: 'NInput',
             props: ['value', 'placeholder', 'type', 'disabled'],
-            template: '<input class="n-input" :value="value" :placeholder="placeholder" :type="type" :disabled="disabled" />',
+            template:
+              '<input class="n-input" :value="value" :placeholder="placeholder" :type="type" :disabled="disabled" />',
             emits: ['update:value']
           },
           'n-icon': {
@@ -96,7 +98,8 @@ describe('BpmnEditor 组件完整测试', () => {
           'n-checkbox': {
             name: 'NCheckbox',
             props: ['checked', 'label'],
-            template: '<label class="n-checkbox"><input type="checkbox" :checked="checked" /><span>{{ label }}</span></label>',
+            template:
+              '<label class="n-checkbox"><input type="checkbox" :checked="checked" /><span>{{ label }}</span></label>',
             emits: ['update:checked', 'change']
           },
           'n-slider': {

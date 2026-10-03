@@ -1,4 +1,4 @@
-﻿/**
+/**
  * OA模块 API 接口
  * @author chenweihua
  * @version 1.0.0
@@ -9,13 +9,13 @@ import { request } from '@/service/request';
 // 任务管理 API
 // ============================================================
 
-/** 任务状态枚举*/
+/** 任务状态枚举 */
 export type TaskStatus = 0 | 1 | 2 | 3 | 4 | 5 | 9;
 
-/** 优先级别*/
+/** 优先级别 */
 export type Priority = 1 | 2 | 3 | 4 | 5;
 
-/** 紧急程度*/
+/** 紧急程度 */
 export type EmergencyLevel = 'normal' | 'urgent' | 'critical';
 
 /** 任务查询参数 */
@@ -174,7 +174,7 @@ export function fetchTaskCountStat(params?: Partial<TaskQuery>) {
   return request<TaskCountStat[]>({ url: '/oa/task/count/stat', method: 'get', params });
 }
 
-/** 获取任务状态字典*/
+/** 获取任务状态字典 */
 export function fetchTaskStatusDict() {
   return request<{ label: string; value: string }[]>({ url: '/oa/task/status/dict', method: 'get' });
 }
@@ -184,12 +184,12 @@ export function fetchTaskTypeDict() {
   return request<{ label: string; value: string }[]>({ url: '/oa/task/type/dict', method: 'get' });
 }
 
-/** 获取紧急程度字典*/
+/** 获取紧急程度字典 */
 export function fetchTaskEmergencyDict() {
   return request<{ label: string; value: string }[]>({ url: '/oa/task/emergency/dict', method: 'get' });
 }
 
-/** 完成子任务*/
+/** 完成子任务 */
 export function fetchTaskCompleteSub(id: string, resultId: string) {
   return request<void>({ url: '/oa/task/complete/sub', method: 'post', params: { id, resultId } });
 }
@@ -198,7 +198,7 @@ export function fetchTaskCompleteSub(id: string, resultId: string) {
 // 项目管理 API
 // ============================================================
 
-/** 项目状态*/
+/** 项目状态 */
 export type ProjectStatus = 'planning' | 'inProgress' | 'completed' | 'suspended';
 
 /** 项目数据 */
@@ -232,7 +232,12 @@ export interface ProjectListResp {
 }
 
 /** 获取项目列表 */
-export function fetchProjectList(params?: { keyword?: string; status?: ProjectStatus; pageNo?: number; pageSize?: number }) {
+export function fetchProjectList(params?: {
+  keyword?: string;
+  status?: ProjectStatus;
+  pageNo?: number;
+  pageSize?: number;
+}) {
   return request<ProjectListResp>({ url: '/oa/project/list', method: 'get', params });
 }
 
@@ -250,13 +255,13 @@ export function fetchProjectStageList(projectId: string) {
 // 会议管理 API（完整实现）
 // ============================================================
 
-/** 会议状态枚举*/
+/** 会议状态枚举 */
 export type MeetingStatus = 'scheduled' | 'inProgress' | 'completed' | 'cancelled';
 
-/** 会议签到状态*/
+/** 会议签到状态 */
 export type SignStatus = 'unsigned' | 'signed';
 
-/** 会议报名状态*/
+/** 会议报名状态 */
 export type JoinStatus = 'notJoin' | 'joined';
 
 /** 会议状态选项 */
@@ -268,7 +273,7 @@ export const MEETING_STATUS_OPTIONS = [
   { label: '已取消', value: 'cancelled' }
 ];
 
-/** 会议状态映射*/
+/** 会议状态映射 */
 export const MEETING_STATUS_MAP: Record<MeetingStatus, { label: string; color: string }> = {
   scheduled: { label: '未开始', color: 'default' },
   inProgress: { label: '进行中', color: 'processing' },
@@ -276,7 +281,7 @@ export const MEETING_STATUS_MAP: Record<MeetingStatus, { label: string; color: s
   cancelled: { label: '已取消', color: 'error' }
 };
 
-/** 会议室数据*/
+/** 会议室数据 */
 export interface MeetingRoom {
   id: string;
   name: string;
@@ -296,7 +301,7 @@ export interface MeetingRoom {
   picList?: MeetingRoomPic[];
 }
 
-/** 会议室图片*/
+/** 会议室图片 */
 export interface MeetingRoomPic {
   id: string;
   fileName: string;
@@ -349,14 +354,14 @@ export interface Meeting {
   _duration?: number;
   /** 报名截止时间是否临近 */
   _deadlineUrgent?: boolean;
-  /** 可执行操作*/
+  /** 可执行操作 */
   _action1?: string[];
   _action2?: string[];
-  /** 用户数*/
+  /** 用户数 */
   userCount?: number;
 }
 
-/** 会议参与人*/
+/** 会议参与人 */
 export interface MeetingPerson {
   id?: string;
   userId?: string;
@@ -455,7 +460,7 @@ export interface SysData {
   dataSources?: string;
 }
 
-/** 会议室占用信息*/
+/** 会议室占用信息 */
 export interface MeetingRoomUsage {
   id: string;
   meetingId: string;
@@ -508,7 +513,7 @@ export interface MeetingCreateDTO {
   appContentUrl?: string;
 }
 
-/** 会议室查询参数*/
+/** 会议室查询参数 */
 export interface MeetingRoomQuery {
   name?: string;
   device?: string;
@@ -595,7 +600,7 @@ export function fetchMeetingDetail(id: string) {
   return request<Meeting>({ url: `/fe/community/oa/meeting/detail/${id}`, method: 'get' });
 }
 
-/** 获取会议室列表*/
+/** 获取会议室列表 */
 export function fetchMeetingRoomList(params?: MeetingRoomQuery) {
   return request<MeetingRoom[]>({ url: '/fe/community/oa/meeting/room/list', method: 'get', params });
 }
@@ -630,32 +635,32 @@ export function fetchMeetingSignin(id: string) {
   return request<void>({ url: `/fe/community/oa/meeting/signin/${id}`, method: 'post' });
 }
 
-/** 获取会议室详情*/
+/** 获取会议室详情 */
 export function fetchMeetingRoomDetail(id: string) {
   return request<MeetingRoom>({ url: `/fe/community/oa/meeting/room/detail/${id}`, method: 'get' });
 }
 
-/** 创建会议室*/
+/** 创建会议室 */
 export function fetchMeetingRoomCreate(data: Partial<MeetingRoom>) {
   return request<string>({ url: '/fe/community/oa/meeting/room/create', method: 'post', data });
 }
 
-/** 更新会议室*/
+/** 更新会议室 */
 export function fetchMeetingRoomUpdate(id: string, data: Partial<MeetingRoom>) {
   return request<void>({ url: `/fe/community/oa/meeting/room/update/${id}`, method: 'put', data });
 }
 
-/** 删除会议室*/
+/** 删除会议室 */
 export function fetchMeetingRoomDelete(id: string) {
   return request<void>({ url: `/fe/community/oa/meeting/room/delete/${id}`, method: 'delete' });
 }
 
-/** 获取会议室占用列表*/
+/** 获取会议室占用列表 */
 export function fetchMeetingRoomUsage(roomId: string) {
   return request<MeetingRoomUsage[]>({ url: `/fe/community/oa/meeting/room/usage/${roomId}`, method: 'get' });
 }
 
-/** 获取会议参与人列表*/
+/** 获取会议参与人列表 */
 export function fetchMeetingPersonList(meetingId: string) {
   return request<MeetingPerson[]>({ url: `/fe/community/oa/meeting/person/list/${meetingId}`, method: 'get' });
 }
@@ -728,10 +733,7 @@ export function fetchMeetingVote(id: string) {
 }
 
 /** 新增会议投票 */
-export function fetchMeetingVoteAdd(data: {
-  agendaId: string;
-  content: string;
-}) {
+export function fetchMeetingVoteAdd(data: { agendaId: string; content: string }) {
   return request<string>({ url: '/fe/community/oa/meeting/vote/add', method: 'post', data });
 }
 
@@ -741,11 +743,7 @@ export function fetchMeetingVoteDelete(id: string) {
 }
 
 /** 用户投票 */
-export function fetchMeetingVoteUser(data: {
-  voteId: string;
-  voteResult: '0' | '1' | '2';
-  userId?: string;
-}) {
+export function fetchMeetingVoteUser(data: { voteId: string; voteResult: '0' | '1' | '2'; userId?: string }) {
   return request<void>({ url: '/fe/community/oa/meeting/vote/user', method: 'post', data });
 }
 
@@ -784,7 +782,7 @@ export function fetchMeetingTypeDict() {
   return request<{ label: string; value: string }[]>({ url: '/fe/community/oa/meeting/type/dict', method: 'get' });
 }
 
-/** 获取会议室类型字典*/
+/** 获取会议室类型字典 */
 export function fetchMeetingRoomTypeDict() {
   return request<{ label: string; value: string }[]>({ url: '/fe/community/oa/meeting/room/type/dict', method: 'get' });
 }
@@ -835,20 +833,12 @@ export function fetchMeetingMatterList(agendaId: string) {
 }
 
 /** 新增交办事项 */
-export function fetchMeetingMatterAdd(data: {
-  agendaId: string;
-  content: string;
-  personList?: string[];
-}) {
+export function fetchMeetingMatterAdd(data: { agendaId: string; content: string; personList?: string[] }) {
   return request<string>({ url: '/fe/community/oa/meeting/matter/add', method: 'post', data });
 }
 
 /** 更新交办事项 */
-export function fetchMeetingMatterUpdate(data: {
-  id: string;
-  content: string;
-  personList?: string[];
-}) {
+export function fetchMeetingMatterUpdate(data: { id: string; content: string; personList?: string[] }) {
   return request<void>({ url: '/fe/community/oa/meeting/matter/update', method: 'put', data });
 }
 
@@ -866,7 +856,7 @@ export function fetchMeetingWechatSignin(meetingId: string, code?: string) {
 // 合同管理 API
 // ============================================================
 
-/** 合同状态枚举*/
+/** 合同状态枚举 */
 export type ContractStatus = 'draft' | 'pending' | 'approved' | 'signed' | 'expired' | 'terminated';
 
 /** 合同类型枚举 */
@@ -875,7 +865,7 @@ export type ContractType = 1 | 2 | 3;
 /** 付款类型枚举 */
 export type PaymentType = 1 | 2;
 
-/** 签约状态枚举*/
+/** 签约状态枚举 */
 export type SignStatus = 'unsigned' | 'signed' | 'cancelled';
 
 /** 合同状态选项 */
@@ -889,7 +879,7 @@ export const CONTRACT_STATUS_OPTIONS = [
   { label: '已终止', value: 'terminated' }
 ];
 
-/** 合同状态映射*/
+/** 合同状态映射 */
 export const CONTRACT_STATUS_MAP: Record<ContractStatus, { label: string; color: string }> = {
   draft: { label: '草稿', color: 'default' },
   pending: { label: '待审核', color: 'warning' },
@@ -943,7 +933,7 @@ export interface ContractCCPerson {
   userImage: string;
 }
 
-/** 付款计划项*/
+/** 付款计划项 */
 export interface PaymentPlanItem {
   id?: string;
   contractId?: string;
@@ -1097,7 +1087,7 @@ export interface ContractCreateDTO {
   tabSet?: string[];
 }
 
-/** 合同统计项*/
+/** 合同统计项 */
 export interface ContractStatItem {
   id: number;
   name: string;
@@ -1114,13 +1104,13 @@ export interface ContractMoneyStat {
   quarter: number;
 }
 
-/** 合同健康度指标*/
+/** 合同健康度指标 */
 export interface ContractHealthStat {
   name: string;
   num: number;
 }
 
-/** 年度合同数统计*/
+/** 年度合同数统计 */
 export interface ContractYearStat {
   year: string;
   month: number[];
@@ -1203,17 +1193,17 @@ export function fetchContractHomeStat() {
   return request<ContractHomeStat>({ url: '/oa/contract/stat/home', method: 'get' });
 }
 
-/** 获取合同健康度指标*/
+/** 获取合同健康度指标 */
 export function fetchContractHealthStat(params?: { year?: string; quarter?: number }) {
   return request<ContractHealthStat[]>({ url: '/oa/contract/stat/health', method: 'get', params });
 }
 
-/** 获取年度合同数统计*/
+/** 获取年度合同数统计 */
 export function fetchContractYearStat(params?: { year?: string }) {
   return request<ContractYearStat>({ url: '/oa/contract/stat/year', method: 'get', params });
 }
 
-/** 获取合同状态字典*/
+/** 获取合同状态字典 */
 export function fetchContractStatusDict() {
   return request<{ label: string; value: string }[]>({ url: '/oa/contract/status/dict', method: 'get' });
 }
@@ -1280,7 +1270,7 @@ export function fetchContractImport(data: FormData) {
 /** 专题类型 */
 export type TopicType = 'application' | 'work' | 'service';
 
-/** 专题状态*/
+/** 专题状态 */
 export type TopicStatus = 'draft' | 'published' | 'archived';
 
 /** 专题数据 */
@@ -1307,7 +1297,13 @@ export interface TopicListResp {
 }
 
 /** 获取专题列表 */
-export function fetchTopicList(params?: { keyword?: string; type?: TopicType; status?: TopicStatus; pageNo?: number; pageSize?: number }) {
+export function fetchTopicList(params?: {
+  keyword?: string;
+  type?: TopicType;
+  status?: TopicStatus;
+  pageNo?: number;
+  pageSize?: number;
+}) {
   return request<TopicListResp>({ url: '/oa/topic/list', method: 'get', params });
 }
 
@@ -1320,7 +1316,7 @@ export function fetchTopicDetail(id: string) {
 // TaskMini 待办任务模块 API
 // ============================================================
 
-/** TaskMini任务状态*/
+/** TaskMini任务状态 */
 export type TaskMiniStatus = '0' | '1' | '2' | '3' | '4' | '5' | '9';
 
 /** TaskMini任务统计 */
@@ -1433,7 +1429,7 @@ export interface TaskMiniListResp {
   pageSize: number;
 }
 
-/** TaskMini周任务统计*/
+/** TaskMini周任务统计 */
 export interface TaskMiniWeekStat {
   date: string;
   count: number;
@@ -1677,12 +1673,12 @@ export function fetchTaskMiniSetSuccessor(orderId: string, relatedId: string) {
   return request<void>({ url: `/oa/task/mini/successor/${orderId}/${relatedId}`, method: 'post' });
 }
 
-/** TaskMini设置子任务*/
+/** TaskMini设置子任务 */
 export function fetchTaskMiniSetChild(id: string, parentId: string) {
   return request<void>({ url: `/oa/task/mini/child/${id}/${parentId}`, method: 'post' });
 }
 
-/** 获取TaskMini任务树*/
+/** 获取TaskMini任务树 */
 export function fetchTaskMiniTree(params?: { relatedType?: string }) {
   return request<TaskMini[]>({ url: '/oa/task/mini/tree', method: 'get', params });
 }

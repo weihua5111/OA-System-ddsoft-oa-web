@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 样式设置组件
  * 功能完全对齐j前端Style.vue
@@ -8,16 +8,37 @@
  * - 菜单折叠样式（自带上边框、列表模式/图标应用/块应用 + 折叠图标上传 + 菜单位置配置）
  * @performance shallowRef/shallowReactive优化、loading骨架屏、防重复提交
  */
-import { ref, reactive, shallowRef, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NInputNumber, NSwitch, NButton, NSpin, NSelect, NSpace, NAvatar, NImage, NModal, NUpload, NPopconfirm, NTag, NDivider, useMessage, useDialog } from 'naive-ui';
-
-import { $t } from '@/locales';
+import { onMounted, reactive, ref, shallowRef } from 'vue';
 import {
+  NAvatar,
+  NButton,
+  NCard,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NImage,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTag,
+  NUpload,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import {
+  fetchDeleteSkinConfig,
   fetchGetStyleConfig,
-  fetchSaveStyleConfig,
   fetchSaveSkinConfig,
-  fetchDeleteSkinConfig
+  fetchSaveStyleConfig
 } from '@/service/api/system/personal-setting';
+import { $t } from '@/locales';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
 
@@ -378,12 +399,7 @@ onMounted(() => {
                 <div v-for="(user, userIndex) in item.useMemberList" :key="user.id" class="user-tag-item">
                   <NAvatar :size="32" :src="user.photo" round />
                   <span class="user-tag-name">{{ user.nickName || user.userName || user.name }}</span>
-                  <NButton
-                    quaternary
-                    circle
-                    size="tiny"
-                    @click="removeUser(index, userIndex)"
-                  >
+                  <NButton quaternary circle size="tiny" @click="removeUser(index, userIndex)">
                     <template #icon><span class="i-tabler-x" /></template>
                   </NButton>
                 </div>
@@ -396,7 +412,12 @@ onMounted(() => {
           <NGi :span="3">
             <NFormItem :label="$t('page.personalSetting.style.effectiveDepts')">
               <NSpace :size="12" align="center" :wrap="true">
-                <NTag v-for="(dept, deptIndex) in item.departmentList" :key="dept.key || dept.id" closable @close="removeDept(index, deptIndex)">
+                <NTag
+                  v-for="(dept, deptIndex) in item.departmentList"
+                  :key="dept.key || dept.id"
+                  closable
+                  @close="removeDept(index, deptIndex)"
+                >
                   {{ dept.title || dept.deptName }}
                 </NTag>
                 <NButton size="small" @click="openDeptSelector(index)">
@@ -421,7 +442,7 @@ onMounted(() => {
         </div>
       </div>
 
-      <div v-if="skinList.length === 0" class="text-center p-24px">
+      <div v-if="skinList.length === 0" class="p-24px text-center">
         <NButton type="primary" @click="addSkinItem">
           <template #icon><span class="i-ant-design-plus-outlined" /></template>
           {{ $t('page.personalSetting.style.addSkin') }}
@@ -437,20 +458,12 @@ onMounted(() => {
       <NGrid :cols="2" :x-gap="24" :y-gap="16">
         <NGi>
           <NFormItem :label="$t('page.personalSetting.style.flowCss')">
-            <NSelect
-              v-model:value="styleConfig.flowCss"
-              :options="flowCssOptions"
-              style="width: 200px"
-            />
+            <NSelect v-model:value="styleConfig.flowCss" :options="flowCssOptions" style="width: 200px" />
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem :label="$t('page.personalSetting.style.workCss')">
-            <NSelect
-              v-model:value="styleConfig.workCss"
-              :options="workCssOptions"
-              style="width: 200px"
-            />
+            <NSelect v-model:value="styleConfig.workCss" :options="workCssOptions" style="width: 200px" />
           </NFormItem>
         </NGi>
       </NGrid>
@@ -470,11 +483,7 @@ onMounted(() => {
       <NGrid :cols="2" :x-gap="24" :y-gap="16">
         <NGi>
           <NFormItem :label="$t('page.personalSetting.style.menuCss')">
-            <NSelect
-              v-model:value="styleConfig.menuCss"
-              :options="menuCssOptions"
-              style="width: 200px"
-            />
+            <NSelect v-model:value="styleConfig.menuCss" :options="menuCssOptions" style="width: 200px" />
           </NFormItem>
         </NGi>
         <NGi>
@@ -497,26 +506,28 @@ onMounted(() => {
       <NFormItem :label="$t('page.personalSetting.style.collapseIcon')">
         <div class="collapse-icon-upload">
           <NUpload
-            :action="'/api/flow/FileUploadServer/uploadFile'"
+            action="/api/flow/FileUploadServer/uploadFile"
             :headers="{ userAccessToken: localStorage.getItem('satoken') }"
             :data="{ direName: 'style' }"
             :show-file-list="false"
             accept="image/jpeg,image/png"
             :custom-request="handleIconUpload as any"
-            @before-upload="(options: any) => {
-              const file = options.file;
-              const isJpgOrPng = file.type === 'image/jpeg' || file.type === 'image/png';
-              if (!isJpgOrPng) {
-                message.warning('只能上传 JPG/PNG 图片');
-                return false;
+            @before-upload="
+              (options: any) => {
+                const file = options.file;
+                const isJpgOrPng = file.type === 'image/jpeg' || file.type === 'image/png';
+                if (!isJpgOrPng) {
+                  message.warning('只能上传 JPG/PNG 图片');
+                  return false;
+                }
+                const isLt256k = file.size / 1024 < 256;
+                if (!isLt256k) {
+                  message.warning('图片不能超过 256KB');
+                  return false;
+                }
+                return true;
               }
-              const isLt256k = file.size / 1024 < 256;
-              if (!isLt256k) {
-                message.warning('图片不能超过 256KB');
-                return false;
-              }
-              return true;
-            }"
+            "
           >
             <div v-if="styleConfig.collapseIcon" class="icon-preview">
               <img :src="styleConfig.collapseIcon" alt="collapse-icon" />
@@ -546,11 +557,7 @@ onMounted(() => {
       <NGrid :cols="4" :x-gap="16" :y-gap="16">
         <NGi>
           <NFormItem :label="$t('page.personalSetting.style.menuAlign')">
-            <NSelect
-              v-model:value="styleConfig.menuAddress"
-              :options="menuAddressOptions"
-              style="width: 120px"
-            />
+            <NSelect v-model:value="styleConfig.menuAddress" :options="menuAddressOptions" style="width: 120px" />
           </NFormItem>
         </NGi>
         <NGi>
@@ -592,11 +599,7 @@ onMounted(() => {
     </NCard>
 
     <!-- 用户选择器 -->
-    <UserSelector
-      ref="userSelectorRef"
-      :limit="0"
-      @confirm="handleUserConfirm"
-    />
+    <UserSelector ref="userSelectorRef" :limit="0" @confirm="handleUserConfirm" />
 
     <!-- 部门选择器 -->
     <DeptSelectorModal

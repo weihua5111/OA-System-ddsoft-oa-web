@@ -1,16 +1,10 @@
-﻿/**
+/**
  * 全局搜索 API 服务
  * FlowEngine 工具与配置模块 *
  * 生成时间：2026-04-02
  */
 import { request } from '@/service/request';
-import type {
-  SearchParams,
-  SearchResult,
-  SearchHistory,
-  SearchFavorite,
-  FavoriteParams
-} from '@/types/api/search';
+import type { FavoriteParams, SearchFavorite, SearchHistory, SearchParams, SearchResult } from '@/types/api/search';
 
 /**
  * 全局搜索

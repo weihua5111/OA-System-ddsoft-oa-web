@@ -3,12 +3,23 @@
  * Excel数据面板组件
  * 导入Excel数据并展示的面板组件
  */
-import { ref, computed, onMounted, h } from 'vue';
-import { NDataTable, NCard, NButton, NIcon, NInput, NSpace, NUpload, useMessage, NModal, NLayoutSider, NLayout, NTag } from 'naive-ui';
-import type { UploadFileInfo, DataTableColumns } from 'naive-ui';
-
-
-import { Icon } from '@iconify/vue';;
+import { computed, h, onMounted, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NIcon,
+  NInput,
+  NLayout,
+  NLayoutSider,
+  NModal,
+  NSpace,
+  NTag,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, UploadFileInfo } from 'naive-ui';
+import { Icon } from '@iconify/vue';
 import PanelContainer from '../../components/PanelContainer.vue';
 
 interface ColumnCondition {
@@ -24,13 +35,6 @@ interface ExcelRow {
   [key: string]: any;
 }
 
-const message = useMessage();
-
-interface Props {
-  config?: Record<string, any>;
-  panelData?: Record<string, any>;
-}
-
 const props = withDefaults(defineProps<Props>(), {
   config: () => ({}),
   panelData: () => ({})
@@ -40,6 +44,13 @@ const emit = defineEmits<{
   (e: 'refresh'): void;
   (e: 'select', rows: ExcelRow[], columns: ColumnCondition[]): void;
 }>();
+
+const message = useMessage();
+
+interface Props {
+  config?: Record<string, any>;
+  panelData?: Record<string, any>;
+}
 
 // 状态
 const loading = ref(false);
@@ -118,10 +129,42 @@ function loadMockData() {
   selectorName.value = props.config?.selectorName || '数据选择器';
 
   excelData.value = [
-    { $index: 0, name: '张三', department: '技术部', position: '高级工程师', email: 'zhangsan@example.com', phone: '13800138000', status: '在职' },
-    { $index: 1, name: '李四', department: '市场部', position: '市场经理', email: 'lisi@example.com', phone: '13800138001', status: '在职' },
-    { $index: 2, name: '王五', department: '财务部', position: '财务主管', email: 'wangwu@example.com', phone: '13800138002', status: '在职' },
-    { $index: 3, name: '赵六', department: '人力资源', position: '招聘专员', email: 'zhaoliu@example.com', phone: '13800138003', status: '在职' }
+    {
+      $index: 0,
+      name: '张三',
+      department: '技术部',
+      position: '高级工程师',
+      email: 'zhangsan@example.com',
+      phone: '13800138000',
+      status: '在职'
+    },
+    {
+      $index: 1,
+      name: '李四',
+      department: '市场部',
+      position: '市场经理',
+      email: 'lisi@example.com',
+      phone: '13800138001',
+      status: '在职'
+    },
+    {
+      $index: 2,
+      name: '王五',
+      department: '财务部',
+      position: '财务主管',
+      email: 'wangwu@example.com',
+      phone: '13800138002',
+      status: '在职'
+    },
+    {
+      $index: 3,
+      name: '赵六',
+      department: '人力资源',
+      position: '招聘专员',
+      email: 'zhaoliu@example.com',
+      phone: '13800138003',
+      status: '在职'
+    }
   ];
 
   pagination.value.total = excelData.value.length;
@@ -133,9 +176,7 @@ function handleSearch() {
     loading.value = false;
     if (searchValue.value) {
       excelData.value = excelData.value.filter(row =>
-        Object.values(row).some(val =>
-          String(val).toLowerCase().includes(searchValue.value.toLowerCase())
-        )
+        Object.values(row).some(val => String(val).toLowerCase().includes(searchValue.value.toLowerCase()))
       );
     } else {
       loadMockData();
@@ -198,14 +239,14 @@ onMounted(() => {
 </script>
 
 <template>
-  <PanelContainer :title="modalTitle || 'Excel数据面板'" icon="i-carbon-table" :loading="loading" @refresh="handleRefresh">
+  <PanelContainer
+    :title="modalTitle || 'Excel数据面板'"
+    icon="i-carbon-table"
+    :loading="loading"
+    @refresh="handleRefresh"
+  >
     <template #actions>
-      <NUpload
-        :show-file-list="false"
-        :custom-request="handleUpload"
-        accept=".xlsx,.xls"
-        :show-upload-button="false"
-      >
+      <NUpload :show-file-list="false" :custom-request="handleUpload" accept=".xlsx,.xls" :show-upload-button="false">
         <NButton size="small" quaternary>
           <template #icon>
             <NIcon :component="CloudUploadOutline" aria-hidden="true" />
@@ -217,20 +258,20 @@ onMounted(() => {
 
     <div class="excel-data-panel">
       <!-- 侧边栏（多选择器时显示） -->
-      <NLayout has-sider v-if="showSider" class="excel-layout">
-        <NLayoutSider
-          bordered
-          :width="200"
-          class="selector-sider"
-        >
+      <NLayout v-if="showSider" has-sider class="excel-layout">
+        <NLayoutSider bordered :width="200" class="selector-sider">
           <div class="sider-menu">
             <div
               v-for="menu in sourceMenus"
               :key="menu.orderId"
               class="sider-item"
               :class="{ active: selectorName === menu.selectorName }"
+              role="button"
+              tabindex="0"
               @click="menuSelect(menu)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               {{ menu.selectorName || '选择器' }}
             </div>
           </div>
@@ -250,9 +291,7 @@ onMounted(() => {
                   <NIcon :component="SearchOutline" aria-hidden="true" />
                 </template>
               </NInput>
-              <NButton size="small" type="primary" @click="handleSearch">
-                搜索
-              </NButton>
+              <NButton size="small" type="primary" @click="handleSearch">搜索</NButton>
               <NButton size="small" quaternary @click="handleReset">
                 <template #icon>
                   <NIcon :component="ReloadOutline" aria-hidden="true" />
@@ -261,34 +300,30 @@ onMounted(() => {
               </NButton>
             </NSpace>
             <NSpace>
-              <NTag v-if="selectedRows.length > 0" type="info">
-                已选择 {{ selectedRows.length }} 项
-              </NTag>
+              <NTag v-if="selectedRows.length > 0" type="info">已选择 {{ selectedRows.length }} 项</NTag>
             </NSpace>
           </div>
 
           <!-- 数据表格 -->
           <div class="excel-table">
             <NDataTable
+              v-model:checked-row-keys="rowSelection.selectedRowKeys"
               :columns="columns"
               :data="excelData"
               :loading="loading"
               :pagination="pagination"
               :row-key="(row: ExcelRow) => row.$index"
-              v-model:checked-row-keys="rowSelection.selectedRowKeys"
+              striped
+              :scroll-x="columns.length * 150 + 50"
               @update:page="handlePageChange"
               @update:page-size="handlePageSizeChange"
               @update:checked-row-keys="handleSelectionChange"
-              striped
-              :scroll-x="columns.length * 150 + 50"
             />
           </div>
 
           <!-- 提交按钮 -->
           <div v-if="selectedRows.length > 0" class="excel-footer">
-            <NButton type="primary" @click="handleSubmit">
-              确认选择 ({{ selectedRows.length }})
-            </NButton>
+            <NButton type="primary" @click="handleSubmit">确认选择 ({{ selectedRows.length }})</NButton>
           </div>
         </NLayoutContent>
       </NLayout>
@@ -309,9 +344,7 @@ onMounted(() => {
                 <NIcon :component="SearchOutline" aria-hidden="true" />
               </template>
             </NInput>
-            <NButton size="small" type="primary" @click="handleSearch">
-              搜索
-            </NButton>
+            <NButton size="small" type="primary" @click="handleSearch">搜索</NButton>
             <NButton size="small" quaternary @click="handleReset">
               <template #icon>
                 <NIcon :component="ReloadOutline" aria-hidden="true" />
@@ -320,34 +353,30 @@ onMounted(() => {
             </NButton>
           </NSpace>
           <NSpace>
-            <NTag v-if="selectedRows.length > 0" type="info">
-              已选择 {{ selectedRows.length }} 项
-            </NTag>
+            <NTag v-if="selectedRows.length > 0" type="info">已选择 {{ selectedRows.length }} 项</NTag>
           </NSpace>
         </div>
 
         <!-- 数据表格 -->
         <div class="excel-table">
           <NDataTable
+            v-model:checked-row-keys="rowSelection.selectedRowKeys"
             :columns="columns"
             :data="excelData"
             :loading="loading"
             :pagination="pagination"
             :row-key="(row: ExcelRow) => row.$index"
-            v-model:checked-row-keys="rowSelection.selectedRowKeys"
+            striped
+            :scroll-x="columns.length * 150 + 50"
             @update:page="handlePageChange"
             @update:page-size="handlePageSizeChange"
             @update:checked-row-keys="handleSelectionChange"
-            striped
-            :scroll-x="columns.length * 150 + 50"
           />
         </div>
 
         <!-- 提交按钮 -->
         <div v-if="selectedRows.length > 0" class="excel-footer">
-          <NButton type="primary" @click="handleSubmit">
-            确认选择 ({{ selectedRows.length }})
-          </NButton>
+          <NButton type="primary" @click="handleSubmit">确认选择 ({{ selectedRows.length }})</NButton>
         </div>
       </NLayout>
 
@@ -390,7 +419,13 @@ onMounted(() => {
   padding: 10px 16px;
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   color: #333;
 }
 

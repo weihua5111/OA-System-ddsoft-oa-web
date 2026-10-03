@@ -65,7 +65,7 @@ export interface TimingSubmitRuleResponse {
 export function fetchTimingSubmitRule(definitionId: string) {
   return request<TimingSubmitRuleResponse>({
     url: `/workflow/timing-submit-rule/${definitionId}`,
-    method: 'get',
+    method: 'get'
   }).then(res => res?.data ?? null);
 }
 
@@ -78,7 +78,7 @@ export function saveTimingSubmitRule(data: TimingSubmitRuleRequest) {
   return request<void>({
     url: '/workflow/timing-submit-rule',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -90,7 +90,7 @@ export function saveTimingSubmitRule(data: TimingSubmitRuleRequest) {
 export function deleteTimingSubmitRule(definitionId: string) {
   return request<void>({
     url: `/workflow/timing-submit-rule/${definitionId}`,
-    method: 'delete',
+    method: 'delete'
   });
 }
 
@@ -104,6 +104,6 @@ export function toggleTimingSubmit(definitionId: string, enabled: number) {
   return request<void>({
     url: `/workflow/timing-submit-rule/${definitionId}/toggle`,
     method: 'put',
-    params: { enabled },
+    params: { enabled }
   });
 }

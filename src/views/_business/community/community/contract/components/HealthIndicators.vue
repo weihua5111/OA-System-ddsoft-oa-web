@@ -6,6 +6,11 @@
 import { computed } from 'vue';
 import type { ContractHealthIndicator } from '@/service/api/contract-types';
 
+const props = withDefaults(defineProps<Props>(), {
+  year: new Date().getFullYear().toString(),
+  indicators: () => []
+});
+
 defineOptions({ name: 'HealthIndicators' });
 
 interface Props {
@@ -13,19 +18,7 @@ interface Props {
   year?: string;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  year: new Date().getFullYear().toString(),
-  indicators: () => []
-});
-
-const indicatorColors = [
-  '#52c41a',
-  '#1890ff',
-  '#faad14',
-  '#eb2f96',
-  '#722ed1',
-  '#13c2c2'
-];
+const indicatorColors = ['#52c41a', '#1890ff', '#faad14', '#eb2f96', '#722ed1', '#13c2c2'];
 
 function getIndicatorColor(index: number): string {
   return indicatorColors[index % indicatorColors.length];
@@ -36,34 +29,28 @@ function getIndicatorColor(index: number): string {
   <div class="health-indicators">
     <div class="indicators-header">
       <span class="title">合同健康度指标</span>
-      <n-dropdown trigger="click" :options="[2024, 2025, 2026].map(y => ({ label: y + '年', key: y }))" @select="(y) => $emit('year-change', y)">
-        <n-button text size="small">
+      <NDropdown
+        trigger="click"
+        :options="[2024, 2025, 2026].map(y => ({ label: y + '年', key: y }))"
+        @select="y => $emit('year-change', y)"
+      >
+        <NButton text size="small">
           {{ year }}年
           <template #icon>
             <icon-park-outline-down />
           </template>
-        </n-button>
-      </n-dropdown>
+        </NButton>
+      </NDropdown>
     </div>
 
     <div class="indicators-grid">
-      <div
-        v-for="(item, index) in indicators"
-        :key="item.id"
-        class="indicator-item"
-      >
-        <n-progress
-          type="circle"
-          :percentage="item.num"
-          :color="getIndicatorColor(index)"
-          :stroke-width="10"
-          :size="90"
-        >
+      <div v-for="(item, index) in indicators" :key="item.id" class="indicator-item">
+        <NProgress type="circle" :percentage="item.num" :color="getIndicatorColor(index)" :stroke-width="10" :size="90">
           <div class="indicator-value">
             <span class="value">{{ item.num }}</span>
             <span class="unit">%</span>
           </div>
-        </n-progress>
+        </NProgress>
         <div class="indicator-name">{{ item.name }}</div>
       </div>
     </div>

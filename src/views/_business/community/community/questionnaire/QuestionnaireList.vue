@@ -5,18 +5,27 @@
  * 功能：问卷列表展示、搜索、分页、创建/编辑/删除/发布/结束
  */
 import { defineOptions } from 'vue';
+import { h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { ref, reactive, onMounted, h } from 'vue';
-import { NCard, NDataTable, NButton, NInput, NSpace, NTag, NIcon, NPopconfirm, NSelect, NModal, useMessage } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
 import {
-  fetchQuestionnaireList,
+  NButton,
+  NCard,
+  NDataTable,
+  NIcon,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import {
+  closeQuestionnaire,
   deleteQuestionnaire,
-  publishQuestionnaire,
-  closeQuestionnaire
+  fetchQuestionnaireList,
+  publishQuestionnaire
 } from '@/service/api/community';
 import type { CommunityQuestionnaire } from '@/service/api/community/types';
 import { getLocale } from '@/utils/format';
@@ -78,7 +87,7 @@ const columns: DataTableColumns<CommunityQuestionnaire> = [
     title: '状态',
     key: 'state',
     width: 100,
-    render: (row) => {
+    render: row => {
       const stateMap: Record<string, { type: 'default' | 'success' | 'warning'; text: string }> = {
         draft: { type: 'default', text: '草稿' },
         0: { type: 'default', text: '草稿' },
@@ -95,14 +104,14 @@ const columns: DataTableColumns<CommunityQuestionnaire> = [
     title: '参与人数',
     key: 'submittedCount',
     width: 100,
-    render: (row) => row.submittedCount || 0
+    render: row => row.submittedCount || 0
   },
   {
     title: '截止时间',
     key: 'endTime',
     width: 170,
     ellipsis: { tooltip: true },
-    render: (row) => row.endTime ? new Date(row.endTime).toLocaleString(getLocale()) : '无限制'
+    render: row => (row.endTime ? new Date(row.endTime).toLocaleString(getLocale()) : '无限制')
   },
   {
     title: '创建时间',
@@ -115,15 +124,15 @@ const columns: DataTableColumns<CommunityQuestionnaire> = [
     key: 'actions',
     width: 280,
     fixed: 'right',
-    render: (row) =>
+    render: row =>
       h(NSpace, { size: 'small' }, () => [
         h(NButton, { size: 'small', type: 'primary', onClick: () => handleEdit(row) }, () => '编辑'),
         h(NButton, { size: 'small', type: 'info', onClick: () => handlePreview(row) }, () => '预览'),
         row.state === 0 || row.state === 'draft'
           ? h(NButton, { size: 'small', type: 'success', onClick: () => handlePublish(row) }, () => '发布')
           : row.state === 1 || row.state === 'published'
-          ? h(NButton, { size: 'small', type: 'warning', onClick: () => handleClose(row) }, () => '结束')
-          : null,
+            ? h(NButton, { size: 'small', type: 'warning', onClick: () => handleClose(row) }, () => '结束')
+            : null,
         h(
           NPopconfirm,
           {

@@ -2,9 +2,10 @@
  * DebounceButton 防抖按钮组件单元测试
  * @description 防抖按钮组件测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
 import { ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('DebounceButton 组件测试', () => {
   let wrapper: VueWrapper<any>;
@@ -31,8 +32,12 @@ describe('DebounceButton 组件测试', () => {
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
-  afterEach(() => { wrapper?.unmount(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+  afterEach(() => {
+    wrapper?.unmount();
+  });
 
   describe('渲染测试', () => {
     it('组件正常挂载', () => {
@@ -54,7 +59,7 @@ describe('DebounceButton 组件测试', () => {
 
     it('disabled=true 时按钮禁用', () => {
       wrapper = createWrapper({ disabled: true });
-      expect((wrapper.find('button').attributes('disabled'))).toBeDefined();
+      expect(wrapper.find('button').attributes('disabled')).toBeDefined();
     });
 
     it('默认 loading 为 false', () => {
@@ -64,14 +69,14 @@ describe('DebounceButton 组件测试', () => {
 
     it('loading=true 时按钮禁用', () => {
       wrapper = createWrapper({ loading: true });
-      expect((wrapper.find('button').attributes('disabled'))).toBeDefined();
+      expect(wrapper.find('button').attributes('disabled')).toBeDefined();
     });
   });
 
   describe('点击事件', () => {
     it('正常状态可点击', () => {
       wrapper = createWrapper();
-      expect((wrapper.find('button').attributes('disabled'))).toBeUndefined();
+      expect(wrapper.find('button').attributes('disabled')).toBeUndefined();
     });
 
     it('handleClick 方法存在', () => {
@@ -94,7 +99,7 @@ describe('DebounceButton 组件测试', () => {
   describe('边界条件', () => {
     it('disabled 和 loading 同时为 true', () => {
       wrapper = createWrapper({ disabled: true, loading: true });
-      expect((wrapper.find('button').attributes('disabled'))).toBeDefined();
+      expect(wrapper.find('button').attributes('disabled')).toBeDefined();
     });
 
     it('连续点击不重复触发', () => {

@@ -2,30 +2,29 @@
  * 流程模型管理 API 测试
  * @description 测试 workflow/model.ts 中的所有 API 方法
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchModelList,
-  fetchModelDetail,
-  fetchModelXml,
-  fetchCreateModel,
-  fetchUpdateModel,
-  fetchSaveModelXml,
-  fetchDeployModel,
-  fetchDeleteModel,
-  fetchModelVersions,
-  fetchExportModel,
-  fetchImportModel,
-  fetchCopyModel,
   fetchCategoryList,
   fetchCategoryTree,
-  fetchModelBpmnXml,
-  fetchSaveModelBpmnXml,
+  fetchCopyModel,
+  fetchCreateModel,
+  fetchDeleteModel,
+  fetchDeployModel,
   fetchDeployProc,
+  fetchExportModel,
   fetchExportProcModel,
+  fetchImportModel,
   fetchImportProcModel,
+  fetchModelBpmnXml,
+  fetchModelDetail,
+  fetchModelList,
+  fetchModelVersions,
+  fetchModelXml,
+  fetchSaveModelBpmnXml,
+  fetchSaveModelXml,
+  fetchUpdateModel
 } from '@/service/api/workflow/model';
 
 const BASE_URL = '/api';
@@ -41,9 +40,9 @@ describe('fetchModelList - 获取模型列表', () => {
     const mockData = {
       rows: [
         { id: '1', name: '请假模型', key: 'leave', version: 1 },
-        { id: '2', name: '报销模型', key: 'expense', version: 1 },
+        { id: '2', name: '报销模型', key: 'expense', version: 1 }
       ],
-      total: 2,
+      total: 2
     };
     mock.onGet(`${BASE_URL}/workflow/model/page`).reply(200, mockData);
 
@@ -94,7 +93,7 @@ describe('fetchCreateModel - 新增模型', () => {
     const result = await fetchCreateModel({
       name: '新模型',
       key: 'new-model',
-      description: '描述',
+      description: '描述'
     });
     expect(result.data).toBeDefined();
   });
@@ -104,9 +103,7 @@ describe('fetchUpdateModel - 更新模型基本信息', () => {
   it('should update model successfully', async () => {
     mock.onPut(`${BASE_URL}/workflow/model/1`).reply(200);
 
-    await expect(
-      fetchUpdateModel('1', { name: '更新模型', description: '新描述' })
-    ).resolves.toBeDefined();
+    await expect(fetchUpdateModel('1', { name: '更新模型', description: '新描述' })).resolves.toBeDefined();
   });
 });
 
@@ -141,7 +138,7 @@ describe('fetchModelVersions - 获取模型版本列表', () => {
   it('should return model versions', async () => {
     const mockData = [
       { id: '1', version: 1, name: 'v1' },
-      { id: '2', version: 2, name: 'v2' },
+      { id: '2', version: 2, name: 'v2' }
     ];
     mock.onGet(`${BASE_URL}/workflow/model/1/versions`).reply(200, mockData);
 
@@ -177,7 +174,7 @@ describe('fetchCategoryList - 获取模型分类列表', () => {
   it('should return category list', async () => {
     const mockData = [
       { id: '1', name: '审批类' },
-      { id: '2', name: '知会类' },
+      { id: '2', name: '知会类' }
     ];
     mock.onGet(`${BASE_URL}/workflow/category/list`).reply(200, mockData);
 
@@ -188,9 +185,7 @@ describe('fetchCategoryList - 获取模型分类列表', () => {
 
 describe('fetchCategoryTree - 获取模型分类树', () => {
   it('should return category tree', async () => {
-    const mockData = [
-      { id: '1', name: '根分类', children: [{ id: '2', name: '子分类' }] },
-    ];
+    const mockData = [{ id: '1', name: '根分类', children: [{ id: '2', name: '子分类' }] }];
     mock.onGet(`${BASE_URL}/workflow/category/tree`).reply(200, mockData);
 
     const result = await fetchCategoryTree();
@@ -212,9 +207,7 @@ describe('fetchSaveModelBpmnXml - 保存BPMN XML', () => {
   it('should save bpmn xml successfully', async () => {
     mock.onPost(`${BASE_URL}/workflow/bpmn/model/saveBpmnXml`).reply(200, 'success');
 
-    await expect(
-      fetchSaveModelBpmnXml({ modelId: 'model-1', bpmnXml: '<bpmn/>' })
-    ).resolves.toBeDefined();
+    await expect(fetchSaveModelBpmnXml({ modelId: 'model-1', bpmnXml: '<bpmn/>' })).resolves.toBeDefined();
   });
 });
 

@@ -16,13 +16,39 @@
  * 【对齐旧tr ProcessDefSet.vue: setAssignUser方法 - 用户选择器接入】
  */
 import { defineOptions } from 'vue';
-import { ref, computed } from 'vue';
-import { NCard, NInput, NInputNumber, NCheckbox, NButton, NSpace, NPopover, NGrid, NGi, NFormItem, NRadio, NRadioGroup, NSelect, NText, useMessage } from 'naive-ui';
-
-import type { OpinionConfig, BasicOptions, StepInfo } from '../types';
+import { computed, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NCheckbox,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NPopover,
+  NRadio,
+  NRadioGroup,
+  NSelect,
+  NSpace,
+  NText,
+  useMessage
+} from 'naive-ui';
 import Icon from '@/components/common/Icon.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
+import type { BasicOptions, OpinionConfig, StepInfo } from '../types';
 import ExpressionEditor from './ExpressionEditor.vue';
+
+const props = withDefaults(defineProps<Props>(), {
+  steps: () => [],
+  menuList: () => [],
+  currentStepKey: ''
+});
+
+const emit = defineEmits<{
+  (e: 'update:opinionConfig', value: OpinionConfig): void;
+  (e: 'update:basicOptions', value: BasicOptions): void;
+}>();
 
 defineOptions({ name: 'OpinionConfigPanel' });
 
@@ -47,17 +73,6 @@ interface Props {
   /** 当前选中的步骤key */
   currentStepKey?: string;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  steps: () => [],
-  menuList: () => [],
-  currentStepKey: ''
-});
-
-const emit = defineEmits<{
-  (e: 'update:opinionConfig', value: OpinionConfig): void;
-  (e: 'update:basicOptions', value: BasicOptions): void;
-}>();
 
 const message = useMessage();
 
@@ -246,16 +261,10 @@ function getStepLabel(key: string): string {
     <div class="config-section">
       <div class="section-title">显示选项</div>
       <div class="checkbox-wrap">
-        <NCheckbox
-          :checked="basicOptions.showQuick"
-          @update:checked="val => updateBasicOptions('showQuick', val)"
-        >
+        <NCheckbox :checked="basicOptions.showQuick" @update:checked="val => updateBasicOptions('showQuick', val)">
           显示快捷意见
         </NCheckbox>
-        <NCheckbox
-          :checked="basicOptions.showAgree"
-          @update:checked="val => updateBasicOptions('showAgree', val)"
-        >
+        <NCheckbox :checked="basicOptions.showAgree" @update:checked="val => updateBasicOptions('showAgree', val)">
           显示同意不同意
         </NCheckbox>
         <NCheckbox
@@ -315,9 +324,7 @@ function getStepLabel(key: string): string {
             :value="opinionConfig.noticeTime"
             @update:value="val => updateOpinionConfig('noticeTime', val)"
           />
-          <NButton text @click="openExpressionEditor('noticeExpression')">
-            通知表达式
-          </NButton>
+          <NButton text @click="openExpressionEditor('noticeExpression')">通知表达式</NButton>
         </div>
         <div class="config-row">
           <span class="label">自动@人员:</span>
@@ -338,9 +345,7 @@ function getStepLabel(key: string): string {
             :value="timeOutFeedbackUserText"
             @click="openUserSelector('timeOutFeedbackUserList')"
           />
-          <NButton text @click="openExpressionEditor('timeOutNoticeExpression')">
-            超时通知表达式
-          </NButton>
+          <NButton text @click="openExpressionEditor('timeOutNoticeExpression')">超时通知表达式</NButton>
         </div>
       </div>
     </div>
@@ -486,11 +491,7 @@ function getStepLabel(key: string): string {
 
     <!-- 用户选择器组件 -->
     <!-- 【对齐旧tr ProcessDefSet.vue: $refs.userSelectorModel.show()】 -->
-    <UserSelector
-      ref="userSelectorRef"
-      :limit="0"
-      @confirm="handleUserConfirm"
-    />
+    <UserSelector ref="userSelectorRef" :limit="0" @confirm="handleUserConfirm" />
 
     <!-- 表达式编辑器组件 -->
     <!-- 【对齐旧tr ProcessDefSet.vue: setContentExpression方法】 -->

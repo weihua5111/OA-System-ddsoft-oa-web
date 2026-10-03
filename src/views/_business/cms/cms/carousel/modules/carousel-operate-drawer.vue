@@ -1,9 +1,24 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
-import { NButton, NDrawer, NDrawerContent, NForm, NFormItem, NGrid, NInput, NInputNumber, NSwitch, NScrollbar, NTabs, NTabPane, NDatePicker, NUpload, NImage, NSpace } from 'naive-ui';
+import {
+  NButton,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NForm,
+  NFormItem,
+  NGrid,
+  NImage,
+  NInput,
+  NInputNumber,
+  NScrollbar,
+  NSpace,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NUpload
+} from 'naive-ui';
 import type { FormRule, UploadFileInfo } from 'naive-ui';
-
-
 import { useBoolean } from '@sa/hooks';
 import { fetchCreateCarousel, fetchUpdateCarousel } from '@/service/api/cms';
 import { $t } from '@/locales';
@@ -167,15 +182,17 @@ function handlePreviewImage() {
                       <NUpload
                         :max="1"
                         accept="image/*"
-                        @finish="handleUploadFinish"
                         :default-file-list="
                           formModel.imageUrl
                             ? [{ id: '1', name: 'image', url: formModel.imageUrl, status: 'finished' }]
                             : []
                         "
+                        @finish="handleUploadFinish"
                       >
                         <NButton type="primary" size="small">
-                          <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols:add-photo-alternate" /></n-icon></template>
+                          <template #icon>
+                            <NIcon aria-hidden="true"><i class="i-material-symbols:add-photo-alternate" /></NIcon>
+                          </template>
                           上传图片
                         </NButton>
                       </NUpload>
@@ -208,7 +225,7 @@ function handlePreviewImage() {
                   </NFormItem>
 
                   <NFormItem label="是否启用">
-                    <NSwitch v-model:value="formModel.isEnabled" :checked-value="'1'" :unchecked-value="'0'" />
+                    <NSwitch v-model:value="formModel.isEnabled" checked-value="1" unchecked-value="0" />
                   </NFormItem>
                 </NGrid>
               </NTabPane>

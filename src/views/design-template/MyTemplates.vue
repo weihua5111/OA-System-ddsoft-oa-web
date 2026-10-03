@@ -1,137 +1,12 @@
-﻿<template>
-  <div class="my-templates-container">
-    <n-tabs v-model:value="activeTab" type="line" @update:value="handleTabChange">
-      <!-- 我创建的模板 -->
-      <n-tab-pane name="created" tab="我创建的模板">
-        <template #tab>
-          <n-space align="center">
-            <span>我创建的模板</span>
-            <n-badge :value="myTemplates.length" :max="99" />
-          </n-space>
-        </template>
-
-        <n-card :bordered="false">
-          <template #header>
-            <n-space justify="space-between">
-              <n-text strong>我创建的模板</n-text>
-              <n-button type="primary" size="small" @click="handleCreate">
-                <template #icon>
-                  <n-icon aria-hidden="true"><add /></n-icon>
-                </template>
-                创建模板
-              </n-button>
-            </n-space>
-          </template>
-
-          <n-spin :show="loading">
-            <n-empty v-if="myTemplates.length === 0 && !loading" description="暂无创建的模板">
-              <template #extra>
-                <n-button size="small" type="primary" @click="handleCreate">
-                  立即创建
-                </n-button>
-              </template>
-            </n-empty>
-
-            <n-grid v-else :cols="4" :x-gap="16" :y-gap="16" responsive="screen" item-responsive>
-              <n-gi v-for="template in myTemplates" :key="template.id">
-                <template-card
-                  :template="template"
-                  @click="handleTemplateClick"
-                  @collect="handleCollect"
-                  @preview="handlePreview"
-                  @use="handleUse"
-                >
-                  <template #extra>
-                    <n-space>
-                      <n-button size="tiny" @click="handleEdit(template)">编辑</n-button>
-                      <n-button size="tiny" type="error" @click="handleDelete(template)">
-                        删除
-                      </n-button>
-                    </n-space>
-                  </template>
-                </template-card>
-              </n-gi>
-            </n-grid>
-          </n-spin>
-        </n-card>
-      </n-tab-pane>
-
-      <!-- 我收藏的模板 -->
-      <n-tab-pane name="collected" tab="我收藏的模板">
-        <template #tab>
-          <n-space align="center">
-            <span>我收藏的模板</span>
-            <n-badge :value="collectedTemplates.length" :max="99" />
-          </n-space>
-        </template>
-
-        <n-card :bordered="false">
-          <template #header>
-            <n-space justify="space-between">
-              <n-text strong>我收藏的模板</n-text>
-              <n-button size="small" @click="loadCollectedTemplates">
-                <template #icon>
-                  <n-icon aria-hidden="true"><refresh /></n-icon>
-                </template>
-                刷新
-              </n-button>
-            </n-space>
-          </template>
-
-          <n-spin :show="loading">
-            <n-empty
-              v-if="collectedTemplates.length === 0 && !loading"
-              description="暂无收藏的模板"
-            >
-              <template #extra>
-                <n-button size="small" type="primary" @click="goToMarket">
-                  前往模板市场
-                </n-button>
-              </template>
-            </n-empty>
-
-            <n-grid v-else :cols="4" :x-gap="16" :y-gap="16" responsive="screen" item-responsive>
-              <n-gi v-for="template in collectedTemplates" :key="template.id">
-                <template-card
-                  :template="template"
-                  @click="handleTemplateClick"
-                  @collect="handleCollect"
-                  @preview="handlePreview"
-                  @use="handleUse"
-                />
-              </n-gi>
-            </n-grid>
-          </n-spin>
-        </n-card>
-      </n-tab-pane>
-    </n-tabs>
-
-    <!-- 创建/编辑窗口 -->
-    <create-modal
-      v-model:show="showCreateModal"
-      :template="currentTemplate"
-      @success="handleSaveSuccess"
-    />
-
-    <!-- 详情窗口 -->
-    <detail-modal
-      v-model:show="showDetail"
-      :template-id="currentTemplateId"
-      @use="handleUseTemplate"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import { useMessage, useDialog } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { useDialog, useMessage } from 'naive-ui';
 import {
-  getMyTemplates,
-  getCollectedTemplates,
-  toggleCollect,
-  deleteTemplate,
   type DesignTemplate,
+  deleteTemplate,
+  getCollectedTemplates,
+  getMyTemplates,
+  toggleCollect
 } from './api/designTemplate';
 import TemplateCard from './components/TemplateCard.vue';
 import CreateModal from './components/CreateModal.vue';
@@ -206,7 +81,7 @@ const handleDelete = (template: DesignTemplate) => {
       } catch (error: any) {
         message.error(error.message || '删除失败');
       }
-    },
+    }
   });
 };
 
@@ -252,6 +127,115 @@ onMounted(() => {
   loadMyTemplates();
 });
 </script>
+
+<template>
+  <div class="my-templates-container">
+    <NTabs v-model:value="activeTab" type="line" @update:value="handleTabChange">
+      <!-- 我创建的模板 -->
+      <NTabPane name="created" tab="我创建的模板">
+        <template #tab>
+          <NSpace align="center">
+            <span>我创建的模板</span>
+            <NBadge :value="myTemplates.length" :max="99" />
+          </NSpace>
+        </template>
+
+        <NCard :bordered="false">
+          <template #header>
+            <NSpace justify="space-between">
+              <NText strong>我创建的模板</NText>
+              <NButton type="primary" size="small" @click="handleCreate">
+                <template #icon>
+                  <NIcon aria-hidden="true"><Add /></NIcon>
+                </template>
+                创建模板
+              </NButton>
+            </NSpace>
+          </template>
+
+          <NSpin :show="loading">
+            <NEmpty v-if="myTemplates.length === 0 && !loading" description="暂无创建的模板">
+              <template #extra>
+                <NButton size="small" type="primary" @click="handleCreate">立即创建</NButton>
+              </template>
+            </NEmpty>
+
+            <NGrid v-else :cols="4" :x-gap="16" :y-gap="16" responsive="screen" item-responsive>
+              <NGi v-for="template in myTemplates" :key="template.id">
+                <TemplateCard
+                  :template="template"
+                  @click="handleTemplateClick"
+                  @collect="handleCollect"
+                  @preview="handlePreview"
+                  @use="handleUse"
+                >
+                  <template #extra>
+                    <NSpace>
+                      <NButton size="tiny" @click="handleEdit(template)">编辑</NButton>
+                      <NButton size="tiny" type="error" @click="handleDelete(template)">
+                        删除
+                      </NButton>
+                    </NSpace>
+                  </template>
+                </TemplateCard>
+              </NGi>
+            </NGrid>
+          </NSpin>
+        </NCard>
+      </NTabPane>
+
+      <!-- 我收藏的模板 -->
+      <NTabPane name="collected" tab="我收藏的模板">
+        <template #tab>
+          <NSpace align="center">
+            <span>我收藏的模板</span>
+            <NBadge :value="collectedTemplates.length" :max="99" />
+          </NSpace>
+        </template>
+
+        <NCard :bordered="false">
+          <template #header>
+            <NSpace justify="space-between">
+              <NText strong>我收藏的模板</NText>
+              <NButton size="small" @click="loadCollectedTemplates">
+                <template #icon>
+                  <NIcon aria-hidden="true"><Refresh /></NIcon>
+                </template>
+                刷新
+              </NButton>
+            </NSpace>
+          </template>
+
+          <NSpin :show="loading">
+            <NEmpty v-if="collectedTemplates.length === 0 && !loading" description="暂无收藏的模板">
+              <template #extra>
+                <NButton size="small" type="primary" @click="goToMarket">前往模板市场</NButton>
+              </template>
+            </NEmpty>
+
+            <NGrid v-else :cols="4" :x-gap="16" :y-gap="16" responsive="screen" item-responsive>
+              <NGi v-for="template in collectedTemplates" :key="template.id">
+                <TemplateCard
+                  :template="template"
+                  @click="handleTemplateClick"
+                  @collect="handleCollect"
+                  @preview="handlePreview"
+                  @use="handleUse"
+                />
+              </NGi>
+            </NGrid>
+          </NSpin>
+        </NCard>
+      </NTabPane>
+    </NTabs>
+
+    <!-- 创建/编辑窗口 -->
+    <CreateModal v-model:show="showCreateModal" :template="currentTemplate" @success="handleSaveSuccess" />
+
+    <!-- 详情窗口 -->
+    <DetailModal v-model:show="showDetail" :template-id="currentTemplateId" @use="handleUseTemplate" />
+  </div>
+</template>
 
 <style scoped>
 .my-templates-container {

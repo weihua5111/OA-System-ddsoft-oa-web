@@ -9,12 +9,35 @@
  * 4. 表达式说明（可插入各种变量）
  */
 import { defineOptions } from 'vue';
-import { ref, computed } from 'vue';
-import { NCard, NForm, NFormItem, NInput, NInputNumber, NButton, NSelect, NSpace, NGrid, NGi, NAlert, useMessage } from 'naive-ui';
-
+import { computed, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NSelect,
+  NSpace,
+  useMessage
+} from 'naive-ui';
+import {
+  fetchFormFieldList,
+  fetchSaveWorkNameExpression,
+  fetchStepFormList,
+  fetchWorkNameExpression
+} from '@/service/api/workflow';
 import Icon from '@/components/common/Icon.vue';
 import type { StepInfo } from '../types';
-import { fetchWorkNameExpression, fetchSaveWorkNameExpression, fetchStepFormList, fetchFormFieldList } from '@/service/api/workflow';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  (e: 'success', data: any): void;
+}>();
 
 defineOptions({ name: 'NumberConfig' });
 
@@ -22,12 +45,6 @@ interface Props {
   flowId: string;
   modelId: string;
 }
-
-const props = defineProps<Props>();
-
-const emit = defineEmits<{
-  (e: 'success', data: any): void;
-}>();
 
 const message = useMessage();
 
@@ -268,23 +285,13 @@ loadConfig();
       <NForm label-placement="left" :label-width="140">
         <!-- 自动编号计数器 -->
         <NFormItem label="自动编号计数器">
-          <NInputNumber
-            v-model:value="autoBeginNumber"
-            :min="1"
-            :max="100"
-            style="width: 120px"
-          />
+          <NInputNumber v-model:value="autoBeginNumber" :min="1" :max="100" style="width: 120px" />
           <span class="tip">表示从什么数值开始计数</span>
         </NFormItem>
 
         <!-- 自动编号显示长度 -->
         <NFormItem label="自动编号显示长度">
-          <NInputNumber
-            v-model:value="autoNumberLength"
-            :min="0"
-            :max="100"
-            style="width: 120px"
-          />
+          <NInputNumber v-model:value="autoNumberLength" :min="0" :max="100" style="width: 120px" />
           <span class="tip">为0表示按实际编号位数显示</span>
         </NFormItem>
 
@@ -352,9 +359,7 @@ loadConfig();
         <!-- 编号变量 -->
         <div class="var-group">
           <span class="group-label">编号变量：</span>
-          <NButton text @click="insertExpression('{N}')">
-            {N}表示编号，通过编号计数器取值并自动增加计数值
-          </NButton>
+          <NButton text @click="insertExpression('{N}')">{N}表示编号，通过编号计数器取值并自动增加计数值</NButton>
         </div>
 
         <!-- 表单字段 -->
@@ -387,24 +392,14 @@ loadConfig();
               :disabled="!formVal"
               @update:value="onFieldChange"
             />
-            <NButton
-              type="primary"
-              :disabled="!formFieldVal"
-              @click="insertFormField"
-            >
-              插入表单字段
-            </NButton>
+            <NButton type="primary" :disabled="!formFieldVal" @click="insertFormField">插入表单字段</NButton>
           </NSpace>
         </div>
       </div>
 
       <!-- 保存按钮 -->
       <div class="save-section">
-        <NButton
-          type="primary"
-          :loading="saveLoading"
-          @click="saveConfig"
-        >
+        <NButton type="primary" :loading="saveLoading" @click="saveConfig">
           <template #icon>
             <Icon icon="material-symbols:save" aria-hidden="true" />
           </template>

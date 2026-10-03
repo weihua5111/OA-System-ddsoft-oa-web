@@ -2,15 +2,28 @@
 /**
  * 项目统计页面
  * 源文件: 旧tr/src/views/project/statistical.vue
- * 
+ *
  * 功能说明：
  * 1. 雷达图展示统计数据
  * 2. 数据可视化展示
  */
-import { ref, onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
+import { h } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NGrid, NGi, NStatistic, NProgress, NTag, NButton, NIcon, NTabs, NTabPane, NEmpty, useMessage } from 'naive-ui';
-
+import {
+  NButton,
+  NCard,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NProgress,
+  NStatistic,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
 
 const router = useRouter();
 const message = useMessage();
@@ -57,8 +70,6 @@ function getDimensionLabel(type: string): string {
   return labels[type] || type;
 }
 
-import { h } from 'vue';
-
 onMounted(() => {
   // 初始化雷达图数据
 });
@@ -67,20 +78,25 @@ onMounted(() => {
 <template>
   <div class="project-statistical-page">
     <!-- 雷达图卡片 -->
-    <NCard title="统计指数" :bordered="false" style="border-radius: 8px;">
+    <NCard title="统计指数" :bordered="false" style="border-radius: 8px">
       <div class="radar-chart-container">
         <div class="radar-chart">
           <!-- 雷达图主体 -->
           <div class="radar-main">
             <!-- 背景网格 -->
             <div class="radar-grid">
-              <div v-for="level in 5" :key="level" class="grid-circle" :style="{ transform: `scale(${level * 0.2})` }"></div>
+              <div
+                v-for="level in 5"
+                :key="level"
+                class="grid-circle"
+                :style="{ transform: `scale(${level * 0.2})` }"
+              ></div>
             </div>
-            
+
             <!-- 维度轴 -->
-            <div 
-              v-for="(dim, index) in radarDimensions" 
-              :key="dim" 
+            <div
+              v-for="(dim, index) in radarDimensions"
+              :key="dim"
               class="radar-axis"
               :style="{ transform: `rotate(${index * 72 - 90}deg)` }"
             >
@@ -91,12 +107,16 @@ onMounted(() => {
             <!-- 数据区域 - 个人 -->
             <div class="radar-data-layer personal">
               <svg viewBox="0 0 200 200" class="radar-svg">
-                <polygon 
-                  :points="radarPoints.map((p, i) => {
-                    const angle = (i * 72 - 90) * Math.PI / 180;
-                    const radius = p.personal / 100 * 80;
-                    return `${100 + radius * Math.cos(angle)},${100 + radius * Math.sin(angle)}`;
-                  }).join(' ')"
+                <polygon
+                  :points="
+                    radarPoints
+                      .map((p, i) => {
+                        const angle = ((i * 72 - 90) * Math.PI) / 180;
+                        const radius = (p.personal / 100) * 80;
+                        return `${100 + radius * Math.cos(angle)},${100 + radius * Math.sin(angle)}`;
+                      })
+                      .join(' ')
+                  "
                   fill="rgba(24, 144, 255, 0.2)"
                   stroke="#1890ff"
                   stroke-width="2"
@@ -107,12 +127,16 @@ onMounted(() => {
             <!-- 数据区域 - 团队 -->
             <div class="radar-data-layer team">
               <svg viewBox="0 0 200 200" class="radar-svg">
-                <polygon 
-                  :points="radarPoints.map((p, i) => {
-                    const angle = (i * 72 - 90) * Math.PI / 180;
-                    const radius = p.team / 100 * 80;
-                    return `${100 + radius * Math.cos(angle)},${100 + radius * Math.sin(angle)}`;
-                  }).join(' ')"
+                <polygon
+                  :points="
+                    radarPoints
+                      .map((p, i) => {
+                        const angle = ((i * 72 - 90) * Math.PI) / 180;
+                        const radius = (p.team / 100) * 80;
+                        return `${100 + radius * Math.cos(angle)},${100 + radius * Math.sin(angle)}`;
+                      })
+                      .join(' ')
+                  "
                   fill="rgba(82, 196, 26, 0.2)"
                   stroke="#52c41a"
                   stroke-width="2"
@@ -123,12 +147,16 @@ onMounted(() => {
             <!-- 数据区域 - 部门 -->
             <div class="radar-data-layer department">
               <svg viewBox="0 0 200 200" class="radar-svg">
-                <polygon 
-                  :points="radarPoints.map((p, i) => {
-                    const angle = (i * 72 - 90) * Math.PI / 180;
-                    const radius = p.department / 100 * 80;
-                    return `${100 + radius * Math.cos(angle)},${100 + radius * Math.sin(angle)}`;
-                  }).join(' ')"
+                <polygon
+                  :points="
+                    radarPoints
+                      .map((p, i) => {
+                        const angle = ((i * 72 - 90) * Math.PI) / 180;
+                        const radius = (p.department / 100) * 80;
+                        return `${100 + radius * Math.cos(angle)},${100 + radius * Math.sin(angle)}`;
+                      })
+                      .join(' ')
+                  "
                   fill="rgba(250, 173, 20, 0.2)"
                   stroke="#faad14"
                   stroke-width="2"
@@ -143,15 +171,15 @@ onMounted(() => {
           <!-- 图例 -->
           <div class="radar-legend">
             <div class="legend-item">
-              <span class="legend-dot" style="background: #1890ff;"></span>
+              <span class="legend-dot" style="background: #1890ff"></span>
               <span>个人</span>
             </div>
             <div class="legend-item">
-              <span class="legend-dot" style="background: #52c41a;"></span>
+              <span class="legend-dot" style="background: #52c41a"></span>
               <span>团队</span>
             </div>
             <div class="legend-item">
-              <span class="legend-dot" style="background: #faad14;"></span>
+              <span class="legend-dot" style="background: #faad14"></span>
               <span>部门</span>
             </div>
           </div>
@@ -165,30 +193,21 @@ onMounted(() => {
               <div class="bar-row">
                 <span class="bar-label">个人</span>
                 <div class="bar-track">
-                  <div 
-                    class="bar-fill personal" 
-                    :style="{ width: `${point.personal}%` }"
-                  ></div>
+                  <div class="bar-fill personal" :style="{ width: `${point.personal}%` }"></div>
                 </div>
                 <span class="bar-value">{{ point.personal }}</span>
               </div>
               <div class="bar-row">
                 <span class="bar-label">团队</span>
                 <div class="bar-track">
-                  <div 
-                    class="bar-fill team" 
-                    :style="{ width: `${point.team}%` }"
-                  ></div>
+                  <div class="bar-fill team" :style="{ width: `${point.team}%` }"></div>
                 </div>
                 <span class="bar-value">{{ point.team }}</span>
               </div>
               <div class="bar-row">
                 <span class="bar-label">部门</span>
                 <div class="bar-track">
-                  <div 
-                    class="bar-fill department" 
-                    :style="{ width: `${point.department}%` }"
-                  ></div>
+                  <div class="bar-fill department" :style="{ width: `${point.department}%` }"></div>
                 </div>
                 <span class="bar-value">{{ point.department }}</span>
               </div>

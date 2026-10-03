@@ -4,45 +4,69 @@
  * @author chenweihua
  * @description 任务管理主入口，包含多视图切换、筛选、新建任务等功能
  */
-import { ref, reactive, computed, onMounted, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import { NCard, NTabs, NTabPane, NButton, NIcon, NSpace, NSelect, NInput, NDataTable, NTag, NAvatar, NBadge, NModal, NForm, NFormItem, NGrid, NGridItem, NInputNumber, NSwitch, NDatePicker, NPopconfirm, NRadio, NRadioGroup, NColorPicker, NSpin, NEmpty, NScrollbar, useMessage, useDialog } from 'naive-ui';
-
-import {
-  AddOutline,
-  PersonOutline,
-  GridOutline,
-  ListOutline
-} from '@vicons/ionicons5';;;
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { h } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import {
+  NAvatar,
+  NBadge,
+  NButton,
+  NCard,
+  NColorPicker,
+  NDataTable,
+  NDatePicker,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGrid,
+  NGridItem,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NRadio,
+  NRadioGroup,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import { AddOutline, GridOutline, ListOutline, PersonOutline } from '@vicons/ionicons5';
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import TaskList from './TaskList.vue';
 import TaskKanban from './TaskKanban.vue';
 import TaskDetail from './TaskDetail.vue';
 import TaskDetailModal from './TaskDetailModal.vue';
-import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import {
-  fetchTaskList,
-  fetchTaskCountStat,
-  fetchTaskDetail,
-  fetchTaskCreate,
-  fetchTaskUpdate,
-  fetchTaskDelete,
-  fetchTaskStatusDict,
-  fetchTaskTypeDict,
-  fetchTaskEmergencyDict,
-  fetchProjectList,
-  fetchProjectStageList,
-  fetchTaskSerial,
+  type EmergencyLevel,
+  type Priority,
+  TASK_STATUS_MAP,
+  TASK_STATUS_OPTIONS,
   type Task,
-  type TaskQuery,
   type TaskCountStat,
   type TaskCreateDTO,
+  type TaskQuery,
   type TaskStatus,
-  type Priority,
-  type EmergencyLevel,
   type TaskViewMode,
-  TASK_STATUS_OPTIONS,
-  TASK_STATUS_MAP
+  fetchProjectList,
+  fetchProjectStageList,
+  fetchTaskCountStat,
+  fetchTaskCreate,
+  fetchTaskDelete,
+  fetchTaskDetail,
+  fetchTaskEmergencyDict,
+  fetchTaskList,
+  fetchTaskSerial,
+  fetchTaskStatusDict,
+  fetchTaskTypeDict,
+  fetchTaskUpdate
 } from './api';
 
 // 消息和对话框
@@ -122,8 +146,16 @@ const dateRange = ref<[number, number] | null>(null);
 
 // 预定义颜色
 const predefineColors = [
-  '#ff4500', '#ff6b6b', '#ffa500', '#ffd700', '#90ee90',
-  '#00ced1', '#1e90ff', '#9370db', '#ff69b4', '#595959'
+  '#ff4500',
+  '#ff6b6b',
+  '#ffa500',
+  '#ffd700',
+  '#90ee90',
+  '#00ced1',
+  '#1e90ff',
+  '#9370db',
+  '#ff69b4',
+  '#595959'
 ];
 
 // 任务状态角标映射
@@ -153,27 +185,46 @@ const columns = [
     render: (row: Task) => {
       const levelMap: Record<string, string> = { normal: '普通', urgent: '紧急', critical: '非常紧急' };
       const colorMap: Record<string, string> = { normal: '#1890ff', urgent: '#ff7a45', critical: '#f5212d' };
-      return h(NTag, { size: 'small', color: { color: colorMap[row.emergenry] || '#1890ff', textColor: '#fff' } },
-        { default: () => levelMap[row.emergenry] || row.emergenry });
+      return h(
+        NTag,
+        { size: 'small', color: { color: colorMap[row.emergenry] || '#1890ff', textColor: '#fff' } },
+        { default: () => levelMap[row.emergenry] || row.emergenry }
+      );
     }
   },
   {
     title: '优先级',
     key: 'priority',
     width: 100,
-    render: (row: Task) => h(NTag, { size: 'small', type: row.priority >= 4 ? 'error' : row.priority >= 2 ? 'warning' : 'default' },
-        { default: () => `P${row.priority}` })
+    render: (row: Task) =>
+      h(
+        NTag,
+        { size: 'small', type: row.priority >= 4 ? 'error' : row.priority >= 2 ? 'warning' : 'default' },
+        { default: () => `P${row.priority}` }
+      )
   },
   {
     title: '负责人',
     key: 'executor',
     width: 120,
-    render: (row: Task) => row.executor ? h(NSpace, { size: 6, align: 'center' }, {
-      default: () => [
-        h(NAvatar, { size: 'small', src: row.executor?.photo, round: true, fallbackSrc: 'https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg' }),
-        h('span', null, row.executor?.name)
-      ]
-    }) : h('span', { style: { color: '#999' } }, '未指派')
+    render: (row: Task) =>
+      row.executor
+        ? h(
+            NSpace,
+            { size: 6, align: 'center' },
+            {
+              default: () => [
+                h(NAvatar, {
+                  size: 'small',
+                  src: row.executor?.photo,
+                  round: true,
+                  fallbackSrc: 'https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg'
+                }),
+                h('span', null, row.executor?.name)
+              ]
+            }
+          )
+        : h('span', { style: { color: '#999' } }, '未指派')
   },
   {
     title: '开始时间',
@@ -196,8 +247,11 @@ const columns = [
     width: 100,
     render: (row: Task) => {
       const statusInfo = TASK_STATUS_MAP[row.status as TaskStatus];
-      return h(NTag, { type: statusInfo?.type || 'default', size: 'small' },
-        { default: () => statusInfo?.label || row.status });
+      return h(
+        NTag,
+        { type: statusInfo?.type || 'default', size: 'small' },
+        { default: () => statusInfo?.label || row.status }
+      );
     }
   },
   {
@@ -205,31 +259,44 @@ const columns = [
     key: 'actions',
     width: 150,
     fixed: 'right',
-    render: (row: Task) => h(NSpace, { size: 6 }, {
-      default: () => [
-        h(NButton, { size: 'tiny', onClick: () => openDetail(row.id) }, { default: () => '查看' }),
-        h(NButton, { size: 'tiny', onClick: () => openEdit(row) }, { default: () => '编辑' }),
-        h(NPopconfirm, {
-          onPositiveClick: () => handleDelete(row.id),
-          positiveButtonProps: { type: 'error' }
-        }, {
-          trigger: () => h(NButton, { size: 'tiny', type: 'error' }, { default: () => '删除' }),
-          default: () => '确定删除该任务?'
-        })
-      ]
-    })
+    render: (row: Task) =>
+      h(
+        NSpace,
+        { size: 6 },
+        {
+          default: () => [
+            h(NButton, { size: 'tiny', onClick: () => openDetail(row.id) }, { default: () => '查看' }),
+            h(NButton, { size: 'tiny', onClick: () => openEdit(row) }, { default: () => '编辑' }),
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => handleDelete(row.id),
+                positiveButtonProps: { type: 'error' }
+              },
+              {
+                trigger: () => h(NButton, { size: 'tiny', type: 'error' }, { default: () => '删除' }),
+                default: () => '确定删除该任务?'
+              }
+            )
+          ]
+        }
+      )
   }
 ];
 
 // 监听路由参数
-watch(() => route.query, (query) => {
-  if (query.status) {
-    currentStatus.value = Number(query.status) as TaskStatus;
-  }
-  if (query.viewMode) {
-    viewMode.value = query.viewMode as TaskViewMode;
-  }
-}, { immediate: true });
+watch(
+  () => route.query,
+  query => {
+    if (query.status) {
+      currentStatus.value = Number(query.status) as TaskStatus;
+    }
+    if (query.viewMode) {
+      viewMode.value = query.viewMode as TaskViewMode;
+    }
+  },
+  { immediate: true }
+);
 
 // 加载任务列表
 async function loadTaskList() {
@@ -251,7 +318,7 @@ async function loadTaskList() {
     if (joinType.value) {
       params.joinType = joinType.value;
     }
-    
+
     const res = await fetchTaskList(params);
     taskList.value = res.list;
     pagination.itemCount = res.total;
@@ -420,7 +487,7 @@ async function openEdit(task: Task) {
       color: res.color,
       taskNo: res.taskNo
     });
-    
+
     // 设置关联数据
     if (res.executor) {
       selectedExecutor.value = res.executor;
@@ -437,7 +504,7 @@ async function openEdit(task: Task) {
     if (res.label) {
       tags.value = res.label.split('|').filter(Boolean);
     }
-    
+
     showModal.value = true;
   } catch (error) {
     message.error('加载任务详情失败');
@@ -452,7 +519,7 @@ async function handleSubmit() {
     message.error('请输入任务标题');
     return;
   }
-  
+
   modalLoading.value = true;
   try {
     // 处理日期
@@ -460,10 +527,10 @@ async function handleSubmit() {
       formData.startDate = new Date(dateRange.value[0]).toISOString();
       formData.deadline = new Date(dateRange.value[1]).toISOString();
     }
-    
+
     // 处理标签
     formData.label = tags.value.join('|');
-    
+
     // 处理负责人
     if (selectedExecutor.value) {
       formData.executorId = selectedExecutor.value.id;
@@ -473,7 +540,7 @@ async function handleSubmit() {
       formData.operatorId = selectedOperator.value.id;
       formData.operator = selectedOperator.value as any;
     }
-    
+
     // 处理抄送和参与人
     const teamWorkerList: any[] = [];
     participantList.value.forEach(p => {
@@ -483,7 +550,7 @@ async function handleSubmit() {
       teamWorkerList.push({ type: 2, teamWorker: { id: c.id } });
     });
     formData.oaTaskTeamWorkerList = teamWorkerList;
-    
+
     if (isEdit.value && currentTaskId.value) {
       await fetchTaskUpdate(currentTaskId.value, formData);
       message.success('更新成功');
@@ -493,7 +560,7 @@ async function handleSubmit() {
       await fetchTaskCreate(formData);
       message.success('创建成功');
     }
-    
+
     showModal.value = false;
     loadTaskList();
     loadStats();
@@ -587,9 +654,13 @@ function openUserSelector(type: 'executor' | 'operator' | 'participant' | 'copyU
 function getPreselectedUsers(type: 'executor' | 'operator' | 'participant' | 'copyUser') {
   switch (type) {
     case 'executor':
-      return selectedExecutor.value ? [{ id: selectedExecutor.value.id, name: selectedExecutor.value.name, photo: selectedExecutor.value.photo }] : [];
+      return selectedExecutor.value
+        ? [{ id: selectedExecutor.value.id, name: selectedExecutor.value.name, photo: selectedExecutor.value.photo }]
+        : [];
     case 'operator':
-      return selectedOperator.value ? [{ id: selectedOperator.value.id, name: selectedOperator.value.name, photo: selectedOperator.value.photo }] : [];
+      return selectedOperator.value
+        ? [{ id: selectedOperator.value.id, name: selectedOperator.value.name, photo: selectedOperator.value.photo }]
+        : [];
     case 'participant':
       return participantList.value.map(p => ({ id: p.id, name: p.name, photo: p.photo }));
     case 'copyUser':
@@ -603,14 +674,22 @@ function getPreselectedUsers(type: 'executor' | 'operator' | 'participant' | 'co
 function getStatusCount(status: number): number {
   if (!taskStats.value) return 0;
   switch (status) {
-    case 0: return taskStats.value.countAll;
-    case 1: return taskStats.value.countUnAssign;
-    case 2: return taskStats.value.countUnstarted;
-    case 3: return taskStats.value.countOngoing;
-    case 4: return taskStats.value.countTimeOut;
-    case 5: return taskStats.value.countFinished;
-    case 9: return taskStats.value.countPause;
-    default: return 0;
+    case 0:
+      return taskStats.value.countAll;
+    case 1:
+      return taskStats.value.countUnAssign;
+    case 2:
+      return taskStats.value.countUnstarted;
+    case 3:
+      return taskStats.value.countOngoing;
+    case 4:
+      return taskStats.value.countTimeOut;
+    case 5:
+      return taskStats.value.countFinished;
+    case 9:
+      return taskStats.value.countPause;
+    default:
+      return 0;
   }
 }
 
@@ -658,9 +737,9 @@ onMounted(() => {
                 看板
               </NRadioButton>
             </NRadioGroup>
-            
+
             <NDivider vertical />
-            
+
             <!-- 筛选 -->
             <NSelect
               v-model:value="priority"
@@ -689,9 +768,11 @@ onMounted(() => {
                 <NIcon aria-hidden="true"><ListOutline /></NIcon>
               </template>
             </NInput>
-            
+
             <NButton type="primary" @click="openCreate">
-              <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
+              <template #icon>
+                <NIcon aria-hidden="true"><AddOutline /></NIcon>
+              </template>
               新建任务
             </NButton>
           </NSpace>
@@ -700,19 +781,11 @@ onMounted(() => {
 
       <!-- 状态标签页 -->
       <NTabs type="line" :value="String(currentStatus || 0)" @update:value="handleStatusChange">
-        <NTabPane
-          v-for="option in TASK_STATUS_OPTIONS"
-          :key="option.value"
-          :name="String(option.value)"
-        >
+        <NTabPane v-for="option in TASK_STATUS_OPTIONS" :key="option.value" :name="String(option.value)">
           <template #tab>
             <span class="status-tab">
               {{ option.label }}
-              <NBadge
-                :value="getStatusCount(option.value)"
-                :max="99"
-                :type="statusBadgeMap[option.value]"
-              />
+              <NBadge :value="getStatusCount(option.value)" :max="99" :type="statusBadgeMap[option.value]" />
             </span>
           </template>
         </NTabPane>
@@ -761,11 +834,7 @@ onMounted(() => {
             <!-- 任务标题 -->
             <NGridItem :span="2">
               <NFormItem label="任务标题" path="title" required>
-                <NInput
-                  v-model:value="formData.title"
-                  placeholder="请输入任务标题"
-                  :style="{ color: formData.color }"
-                >
+                <NInput v-model:value="formData.title" placeholder="请输入任务标题" :style="{ color: formData.color }">
                   <template #suffix>
                     <NColorPicker
                       v-model:value="formData.color"
@@ -782,35 +851,21 @@ onMounted(() => {
             <!-- 任务类型 -->
             <NGridItem>
               <NFormItem label="任务类型">
-                <NSelect
-                  v-model:value="formData.type"
-                  :options="typeDict"
-                  placeholder="请选择"
-                  clearable
-                />
+                <NSelect v-model:value="formData.type" :options="typeDict" placeholder="请选择" clearable />
               </NFormItem>
             </NGridItem>
 
             <!-- 紧急程度 -->
             <NGridItem>
               <NFormItem label="紧急程度">
-                <NSelect
-                  v-model:value="formData.emergenry"
-                  :options="emergencyDict"
-                  placeholder="请选择"
-                  clearable
-                />
+                <NSelect v-model:value="formData.emergenry" :options="emergencyDict" placeholder="请选择" clearable />
               </NFormItem>
             </NGridItem>
 
             <!-- 优先级 -->
             <NGridItem>
               <NFormItem label="优先级">
-                <NSelect
-                  v-model:value="formData.priority"
-                  :options="priorityOptions"
-                  placeholder="请选择"
-                />
+                <NSelect v-model:value="formData.priority" :options="priorityOptions" placeholder="请选择" />
               </NFormItem>
             </NGridItem>
 
@@ -855,12 +910,7 @@ onMounted(() => {
             <!-- 工时 -->
             <NGridItem>
               <NFormItem label="工时（小时）">
-                <NInputNumber
-                  v-model:value="formData.workHour"
-                  :min="0"
-                  :max="9999"
-                  style="width: 100%"
-                />
+                <NInputNumber v-model:value="formData.workHour" :min="0" :max="9999" style="width: 100%" />
               </NFormItem>
             </NGridItem>
 
@@ -880,8 +930,9 @@ onMounted(() => {
                     <span>{{ selectedExecutor.name }}</span>
                     <NIcon
                       :component="CloseOutline"
+                      style="cursor: pointer; margin-left: 8px"
+                      aria-hidden="true"
                       @click="selectedExecutor = null"
-                      style="cursor: pointer; margin-left: 8px" aria-hidden="true"
                     />
                   </div>
                   <NButton v-else size="small" @click="openUserSelector('executor')">
@@ -901,8 +952,9 @@ onMounted(() => {
                     <span>{{ selectedOperator.name }}</span>
                     <NIcon
                       :component="CloseOutline"
+                      style="cursor: pointer; margin-left: 8px"
+                      aria-hidden="true"
                       @click="selectedOperator = null"
-                      style="cursor: pointer; margin-left: 8px" aria-hidden="true"
                     />
                   </div>
                   <NButton v-else size="small" @click="openUserSelector('operator')">
@@ -922,8 +974,8 @@ onMounted(() => {
                     <span>{{ user.name }}</span>
                     <NIcon
                       :component="CloseOutline"
-                      @click="participantList = participantList.filter(p => p.id !== user.id)"
                       style="cursor: pointer"
+                      @click="participantList = participantList.filter(p => p.id !== user.id)"
                     />
                   </div>
                   <NButton size="small" @click="openUserSelector('participant')">
@@ -943,8 +995,8 @@ onMounted(() => {
                     <span>{{ user.name }}</span>
                     <NIcon
                       :component="CloseOutline"
-                      @click="copyUserList = copyUserList.filter(c => c.id !== user.id)"
                       style="cursor: pointer"
+                      @click="copyUserList = copyUserList.filter(c => c.id !== user.id)"
                     />
                   </div>
                   <NButton size="small" @click="openUserSelector('copyUser')">
@@ -966,12 +1018,7 @@ onMounted(() => {
             <NGridItem :span="2">
               <NFormItem label="标签">
                 <div class="tag-wrapper">
-                  <NTag
-                    v-for="tag in tags"
-                    :key="tag"
-                    closable
-                    @close="handleTagClose(tag)"
-                  >
+                  <NTag v-for="tag in tags" :key="tag" closable @close="handleTagClose(tag)">
                     {{ tag }}
                   </NTag>
                   <NInput
@@ -994,24 +1041,14 @@ onMounted(() => {
             <!-- 任务描述 -->
             <NGridItem :span="2">
               <NFormItem label="任务描述">
-                <NInput
-                  v-model:value="formData.comment"
-                  type="textarea"
-                  :rows="4"
-                  placeholder="请输入任务描述"
-                />
+                <NInput v-model:value="formData.comment" type="textarea" :rows="4" placeholder="请输入任务描述" />
               </NFormItem>
             </NGridItem>
 
             <!-- 备注 -->
             <NGridItem :span="2">
               <NFormItem label="备注">
-                <NInput
-                  v-model:value="formData.memo"
-                  type="textarea"
-                  :rows="3"
-                  placeholder="请输入备注"
-                />
+                <NInput v-model:value="formData.memo" type="textarea" :rows="3" placeholder="请输入备注" />
               </NFormItem>
             </NGridItem>
           </NGrid>
@@ -1020,11 +1057,7 @@ onMounted(() => {
     </NModal>
 
     <!-- 任务详情弹窗 -->
-    <TaskDetailModal
-      v-model:show="showDetailModal"
-      :task-id="detailTaskId"
-      @refresh="loadTaskList"
-    />
+    <TaskDetailModal v-model:show="showDetailModal" :task-id="detailTaskId" @refresh="loadTaskList" />
 
     <!-- 用户选择器 -->
     <UserSelector

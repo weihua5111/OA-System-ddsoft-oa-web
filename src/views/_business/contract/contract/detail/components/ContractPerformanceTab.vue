@@ -12,12 +12,35 @@
  * 7. Acceptance Management - Acceptance criteria, applications, results
  * 8. KPI Achievement - Visual charts
  */
-import { h, ref, computed, reactive } from 'vue';
-import { NCard, NGrid, NGi, NButton, NIcon, NSpace, NTag, NDataTable, NEmpty, NDrawer, NDrawerContent, NTabs, NTabPane, NTimeline, NTimelineItem, NProgress, NAlert, NDescriptions, NDescriptionsItem, NStatistic, useMessage, NModal, NBadge, NRate, NSpin } from 'naive-ui';
+import { computed, h, reactive, ref } from 'vue';
+import {
+  NAlert,
+  NBadge,
+  NButton,
+  NCard,
+  NDataTable,
+  NDescriptions,
+  NDescriptionsItem,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NModal,
+  NProgress,
+  NRate,
+  NSpace,
+  NSpin,
+  NStatistic,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTimeline,
+  NTimelineItem,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-
 
 // ==================== Type Definitions ====================
 
@@ -104,6 +127,32 @@ interface PerformanceStats {
   qualityScore: number;
 }
 
+const props = withDefaults(defineProps<Props>(), {
+  milestones: () => [],
+  records: () => [],
+  evaluations: () => [],
+  acceptances: () => [],
+  kpis: () => [],
+  editable: false,
+  stats: () => ({
+    totalMilestones: 0,
+    completedMilestones: 0,
+    overdueMilestones: 0,
+    inProgressMilestones: 0,
+    avgProgress: 0,
+    qualityScore: 0
+  })
+});
+
+const emit = defineEmits<{
+  (e: 'addMilestone'): void;
+  (e: 'viewMilestone', milestone: Milestone): void;
+  (e: 'addRecord', data: { content: string; type: RecordType }): void;
+  (e: 'evaluate'): void;
+  (e: 'applyAcceptance'): void;
+  (e: 'extendWarranty'): void;
+}>();
+
 // ==================== Constants ====================
 
 /** Milestone Status Map */
@@ -123,7 +172,10 @@ const RECORD_TYPE_MAP: Record<RecordType, { label: string; color: string }> = {
 };
 
 /** Acceptance Status Map */
-const ACCEPTANCE_STATUS_MAP: Record<AcceptanceItem['status'], { label: string; type: 'default' | 'success' | 'error' | 'warning' }> = {
+const ACCEPTANCE_STATUS_MAP: Record<
+  AcceptanceItem['status'],
+  { label: string; type: 'default' | 'success' | 'error' | 'warning' }
+> = {
   pending: { label: 'Pending', type: 'warning' },
   passed: { label: 'Passed', type: 'success' },
   failed: { label: 'Failed', type: 'error' },
@@ -152,32 +204,6 @@ interface Props {
   /** Is editable */
   editable?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  milestones: () => [],
-  records: () => [],
-  evaluations: () => [],
-  acceptances: () => [],
-  kpis: () => [],
-  editable: false,
-  stats: () => ({
-    totalMilestones: 0,
-    completedMilestones: 0,
-    overdueMilestones: 0,
-    inProgressMilestones: 0,
-    avgProgress: 0,
-    qualityScore: 0
-  })
-});
-
-const emit = defineEmits<{
-  (e: 'addMilestone'): void;
-  (e: 'viewMilestone', milestone: Milestone): void;
-  (e: 'addRecord', data: { content: string; type: RecordType }): void;
-  (e: 'evaluate'): void;
-  (e: 'applyAcceptance'): void;
-  (e: 'extendWarranty'): void;
-}>();
 
 // ==================== Reactive Data ====================
 
@@ -217,7 +243,8 @@ const totalDays = computed(() => {
 const ganttMilestones = computed(() => {
   return props.milestones.map(m => {
     const planDate = new Date(m.planDate);
-    const startOffset = Math.max(0,
+    const startOffset = Math.max(
+      0,
       Math.floor((planDate.getTime() - timelineRange.value.start.getTime()) / (1000 * 60 * 60 * 24))
     );
     const duration = 14;
@@ -239,9 +266,7 @@ const monthLabels = computed(() => {
   current.setDate(1);
 
   while (current <= timelineRange.value.end) {
-    const offset = Math.max(0,
-      (current.getTime() - timelineRange.value.start.getTime()) / (1000 * 60 * 60 * 24)
-    );
+    const offset = Math.max(0, (current.getTime() - timelineRange.value.start.getTime()) / (1000 * 60 * 60 * 24));
     const position = (offset / totalDays.value) * 100;
 
     if (position >= 0 && position <= 100) {
@@ -314,11 +339,15 @@ const milestoneColumns = computed<DataTableColumns<Milestone>>(() => [
     align: 'center',
     render(row) {
       const statusInfo = MILESTONE_STATUS_MAP[row.status];
-      return h(NTag, {
-        size: 'small',
-        bordered: false,
-        color: { color: statusInfo.bgColor, textColor: statusInfo.color }
-      }, { default: () => statusInfo.label });
+      return h(
+        NTag,
+        {
+          size: 'small',
+          bordered: false,
+          color: { color: statusInfo.bgColor, textColor: statusInfo.color }
+        },
+        { default: () => statusInfo.label }
+      );
     }
   },
   {
@@ -342,18 +371,26 @@ const milestoneColumns = computed<DataTableColumns<Milestone>>(() => [
     width: 120,
     fixed: 'right',
     render(row) {
-      return h(NSpace, { size: 'small' }, {
-        default: () => [
-          h(NButton, {
-            size: 'small',
-            type: 'primary',
-            text: true,
-            onClick: () => handleViewMilestone(row)
-          }, {
-            default: () => 'View'
-          })
-        ]
-      });
+      return h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => [
+            h(
+              NButton,
+              {
+                size: 'small',
+                type: 'primary',
+                text: true,
+                onClick: () => handleViewMilestone(row)
+              },
+              {
+                default: () => 'View'
+              }
+            )
+          ]
+        }
+      );
     }
   }
 ]);
@@ -378,10 +415,14 @@ const acceptanceColumns = computed<DataTableColumns<AcceptanceItem>>(() => [
     align: 'center',
     render(row) {
       const statusInfo = ACCEPTANCE_STATUS_MAP[row.status];
-      return h(NTag, {
-        type: statusInfo.type,
-        size: 'small'
-      }, { default: () => statusInfo.label });
+      return h(
+        NTag,
+        {
+          type: statusInfo.type,
+          size: 'small'
+        },
+        { default: () => statusInfo.label }
+      );
     }
   },
   {
@@ -469,7 +510,9 @@ const passedAcceptanceCount = computed(() => props.acceptances.filter(a => a.sta
 
 // 计算属性 - 替换模板中的toFixed方法调用
 const qualityScoreDisplay = computed(() => props.stats.qualityScore.toFixed(1));
-const achievementRateDisplay = computed(() => ((props.latestEvaluation?.totalScore || 0) / (props.latestEvaluation?.maxScore || 1) * 100).toFixed(0));
+const achievementRateDisplay = computed(() =>
+  (((props.latestEvaluation?.totalScore || 0) / (props.latestEvaluation?.maxScore || 1)) * 100).toFixed(0)
+);
 const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
 </script>
 
@@ -532,9 +575,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
               <span class="stat-suffix">%</span>
             </template>
           </NStatistic>
-          <div class="stat-value" :style="{ color: getProgressColor(overallProgress) }">
-            {{ overallProgress }}%
-          </div>
+          <div class="stat-value" :style="{ color: getProgressColor(overallProgress) }">{{ overallProgress }}%</div>
         </NCard>
       </NGi>
     </NGrid>
@@ -579,12 +620,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
             </div>
             <!-- Grid lines -->
             <div class="timeline-grid">
-              <div
-                v-for="i in 12"
-                :key="i"
-                class="timeline-line"
-                :style="{ left: `${(i - 1) * 8.33}%` }"
-              />
+              <div v-for="i in 12" :key="i" class="timeline-line" :style="{ left: `${(i - 1) * 8.33}%` }" />
             </div>
           </div>
         </div>
@@ -652,9 +688,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
         <NTabPane name="records" tab="Performance Records">
           <div class="records-container">
             <div class="records-header">
-              <NAlert type="info" :show-icon="false" :bordered="false">
-                Total {{ records.length }} records
-              </NAlert>
+              <NAlert type="info" :show-icon="false" :bordered="false">Total {{ records.length }} records</NAlert>
             </div>
 
             <NTimeline v-if="records.length > 0" class="records-timeline">
@@ -669,7 +703,10 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
                   <div class="record-header">
                     <NTag
                       size="small"
-                      :color="{ color: RECORD_TYPE_MAP[record.type].color + '20', textColor: RECORD_TYPE_MAP[record.type].color }"
+                      :color="{
+                        color: RECORD_TYPE_MAP[record.type].color + '20',
+                        textColor: RECORD_TYPE_MAP[record.type].color
+                      }"
                     >
                       {{ RECORD_TYPE_MAP[record.type].label }}
                     </NTag>
@@ -719,11 +756,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
 
               <!-- Dimension Scores -->
               <div class="dimension-scores">
-                <div
-                  v-for="dim in latestEvaluation.dimensions"
-                  :key="dim.dimension"
-                  class="dimension-item"
-                >
+                <div v-for="dim in latestEvaluation.dimensions" :key="dim.dimension" class="dimension-item">
                   <div class="dimension-info">
                     <span class="dimension-name">{{ dim.dimension }}</span>
                     <span class="dimension-score">{{ dim.score }}/{{ dim.maxScore }}</span>
@@ -740,7 +773,8 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
               </div>
 
               <div v-if="latestEvaluation.comment" class="eval-comment">
-                <strong>Comment:</strong> {{ latestEvaluation.comment }}
+                <strong>Comment:</strong>
+                {{ latestEvaluation.comment }}
               </div>
             </NCard>
 
@@ -751,9 +785,25 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
               <NDataTable
                 :columns="[
                   { title: 'Evaluator', key: 'evaluator', width: 120 },
-                  { title: 'Time', key: 'evaluateTime', width: 160, render: (row) => row.evaluateTime.substring(0, 16) },
-                  { title: 'Total Score', key: 'totalScore', width: 120, render: (row) => `${row.totalScore}/${row.maxScore}` },
-                  { title: 'Rate', key: 'rate', width: 150, render: (row) => h(NProgress, { type: 'line', percentage: (row.totalScore / row.maxScore) * 100, height: 8, showIndicator: false }) },
+                  { title: 'Time', key: 'evaluateTime', width: 160, render: row => row.evaluateTime.substring(0, 16) },
+                  {
+                    title: 'Total Score',
+                    key: 'totalScore',
+                    width: 120,
+                    render: row => `${row.totalScore}/${row.maxScore}`
+                  },
+                  {
+                    title: 'Rate',
+                    key: 'rate',
+                    width: 150,
+                    render: row =>
+                      h(NProgress, {
+                        type: 'line',
+                        percentage: (row.totalScore / row.maxScore) * 100,
+                        height: 8,
+                        showIndicator: false
+                      })
+                  },
                   { title: 'Comment', key: 'comment', ellipsis: { tooltip: true } }
                 ]"
                 :data="evaluations"
@@ -764,9 +814,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
             </NCard>
 
             <div class="eval-actions">
-              <NButton v-if="editable" type="primary" @click="showEvaluationModal = true">
-                New Evaluation
-              </NButton>
+              <NButton v-if="editable" type="primary" @click="showEvaluationModal = true">New Evaluation</NButton>
             </div>
           </div>
         </NTabPane>
@@ -804,7 +852,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
                 v-if="getWarrantyStatus()"
                 :type="getWarrantyStatus()?.type as 'info' | 'warning' | 'error'"
                 :bordered="false"
-                style="margin-bottom: 16px;"
+                style="margin-bottom: 16px"
               >
                 {{ getWarrantyStatus()?.message }}
               </NAlert>
@@ -838,9 +886,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
               </NGrid>
 
               <div class="warranty-actions">
-                <NButton v-if="editable" type="warning" @click="emit('extendWarranty')">
-                  Extend Warranty
-                </NButton>
+                <NButton v-if="editable" type="warning" @click="emit('extendWarranty')">Extend Warranty</NButton>
               </div>
             </NCard>
 
@@ -856,7 +902,12 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
                 <NCard size="small" :bordered="false" class="kpi-card">
                   <div class="kpi-header">
                     <span class="kpi-label">{{ kpi.label }}</span>
-                    <NIcon :component="TrendingUpOutline" :size="16" :color="getKpiColor(kpi.value, kpi.target)" aria-hidden="true" />
+                    <NIcon
+                      :component="TrendingUpOutline"
+                      :size="16"
+                      :color="getKpiColor(kpi.value, kpi.target)"
+                      aria-hidden="true"
+                    />
                   </div>
                   <div class="kpi-body">
                     <span class="kpi-value" :style="{ color: getKpiColor(kpi.value, kpi.target) }">
@@ -897,7 +948,9 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
 
 .stat-card {
   text-align: center;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .stat-card:hover {
@@ -1288,7 +1341,9 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
 
 .kpi-card {
   border-radius: 8px;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .kpi-card:hover {

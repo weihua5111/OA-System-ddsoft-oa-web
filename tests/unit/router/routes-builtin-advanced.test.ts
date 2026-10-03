@@ -2,7 +2,7 @@
  * 内置路由高级集成测试
  * @description 测试 src/router/routes/builtin.ts 的 createBuiltinVueRoutes 与 transformElegantRoutesToVueRoutes 集成
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockLayouts: Record<string, any> = {
   base: vi.fn(),
@@ -200,11 +200,7 @@ describe('routes/builtin - 高级集成测试', () => {
           meta: { constant: true }
         }
       ];
-      const result = transformElegantRoutesToVueRoutes(
-        builtinRoutes as any,
-        layouts,
-        views
-      );
+      const result = transformElegantRoutesToVueRoutes(builtinRoutes as any, layouts, views);
       expect(result.length).toBeGreaterThan(0);
     });
 

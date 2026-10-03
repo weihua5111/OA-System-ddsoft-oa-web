@@ -1,237 +1,31 @@
-<template>
-  <div class="wiki-add-container">
-    <!-- 面包屑导航 -->
-    <div class="breadcrumb-section">
-      <n-breadcrumb>
-        <n-breadcrumb-item>
-          <router-link to="/wiki">百科</router-link>
-        </n-breadcrumb-item>
-        <n-breadcrumb-item>{{ isEdit ? '编辑词条' : '创建词条' }}</n-breadcrumb-item>
-      </n-breadcrumb>
-    </div>
-
-    <!-- 主内容 -->
-    <n-grid :cols="3" :x-gap="24" class="main-content">
-      <!-- 左侧表单 -->
-      <n-gi :span="2">
-        <n-card class="form-card" :bordered="false">
-          <template #header>
-            <div class="card-header">
-              <n-icon size="24" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><DocumentTextOutline /></NIcon></n-icon>
-              <span>{{ isEdit ? '编辑词条' : '创建新词条' }}</span>
-            </div>
-          </template>
-
-          <n-form
-            ref="formRef"
-            :model="formData"
-            :rules="rules"
-            label-placement="top"
-            require-mark-placement="right-hanging"
-          >
-            <!-- 基本信息 -->
-            <n-divider title-text="基本信息" />
-
-            <n-grid :cols="2" :x-gap="24">
-              <n-gi>
-                <n-form-item label="词条标题" path="entryTitle">
-                  <n-input
-                    v-model:value="formData.entryTitle"
-                    placeholder="请输入词条标题"
-                    maxlength="100"
-                    show-count
-                  />
-                </n-form-item>
-              </n-gi>
-              <n-gi>
-                <n-form-item label="词条分类" path="categoryId">
-                  <n-select
-                    v-model:value="formData.categoryId"
-                    :options="categoryOptions"
-                    placeholder="请选择分类"
-                    filterable
-                  />
-                </n-form-item>
-              </n-gi>
-            </n-grid>
-
-            <!-- 标签 -->
-            <n-form-item label="标签" path="tags">
-              <div class="tags-input">
-                <n-tag
-                  v-for="tag in formData.tags"
-                  :key="tag"
-                  closable
-                  @close="handleRemoveTag(tag)"
-                >
-                  {{ tag }}
-                </n-tag>
-                <n-input
-                  v-model:value="tagInput"
-                  placeholder="输入标签后按回车添加"
-                  style="width: 180px"
-                  @keyup.enter="handleAddTag"
-                />
-              </div>
-            </n-form-item>
-
-            <!-- 词条内容 -->
-            <n-divider title-text="词条内容" />
-
-            <n-form-item label="正文内容" path="entryContent">
-              <n-input
-                v-model:value="formData.entryContent"
-                type="textarea"
-                placeholder="请输入词条正文内容..."
-                :rows="20"
-                maxlength="50000"
-                show-count
-                class="content-textarea"
-              />
-            </n-form-item>
-
-            <!-- 参考资料 -->
-            <n-divider title-text="参考资料" />
-
-            <div class="references-section">
-              <div class="references-header">
-                <span>参考资料</span>
-                <n-button text type="primary" size="small" @click="handleAddReference">
-                  <template #icon>
-                    <n-icon aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
-                  </template>
-                  添加引用
-                </n-button>
-              </div>
-
-              <div v-if="formData.references.length === 0" class="empty-references">
-                <n-empty description="暂无参考资料" size="small" />
-              </div>
-
-              <div v-else class="references-list">
-                <div
-                  v-for="(ref, index) in formData.references"
-                  :key="index"
-                  class="reference-item"
-                >
-                  <div class="reference-index">{{ index + 1 }}</div>
-                  <n-input
-                    v-model:value="ref.url"
-                    placeholder="请输入参考链接"
-                    class="reference-url"
-                  />
-                  <n-input
-                    v-model:value="ref.description"
-                    placeholder="请输入说明"
-                    class="reference-desc"
-                  />
-                  <n-button text type="error" @click="handleRemoveReference(index)">
-                    <template #icon>
-                      <n-icon aria-hidden="true"><NIcon aria-hidden="true"><TrashOutline /></NIcon></n-icon>
-                    </template>
-                  </n-button>
-                </div>
-              </div>
-            </div>
-
-            <!-- 版本说明 -->
-            <n-divider title-text="版本说明" v-if="isEdit" />
-
-            <n-form-item v-if="isEdit" label="本次修改说明" path="changeContent">
-              <n-input
-                v-model:value="formData.changeContent"
-                type="textarea"
-                placeholder="请简要说明本次修改内容..."
-                :rows="3"
-                maxlength="500"
-                show-count
-              />
-            </n-form-item>
-          </n-form>
-
-          <!-- 操作按钮 -->
-          <div class="form-actions">
-            <n-button size="large" @click="handleCancel">取消</n-button>
-            <n-button type="primary" size="large" :loading="submitting" @click="handleSubmit">
-              {{ isEdit ? '保存修改' : '发布词条' }}
-            </n-button>
-          </div>
-        </n-card>
-      </n-gi>
-
-      <!-- 右侧提示 -->
-      <n-gi :span="1">
-        <n-card class="tips-card" :bordered="false">
-          <template #header>
-            <div class="tips-header">
-              <n-icon size="20" color="#667eea" aria-hidden="true"><Icon icon="ion:-bulb-outline" aria-hidden="true" /></n-icon>
-              <span>编辑指南</span>
-            </div>
-          </template>
-
-          <div class="tips-content">
-            <div class="tips-item">
-              <h4>标题规范</h4>
-              <ul>
-                <li>使用标准全称或通用简称</li>
-                <li>避免使用不规范的缩写</li>
-                <li>一个词条一个主题</li>
-              </ul>
-            </div>
-
-            <div class="tips-item">
-              <h4>内容规范</h4>
-              <ul>
-                <li>使用客观、中性的语言</li>
-                <li>内容需有可靠来源支持</li>
-                <li>避免原创研究或观点</li>
-                <li>图文并茂更佳</li>
-              </ul>
-            </div>
-
-            <div class="tips-item">
-              <h4>格式建议</h4>
-              <ul>
-                <li>结构清晰，层次分明</li>
-                <li>重要信息放在开头</li>
-                <li>适当使用列表和表格</li>
-              </ul>
-            </div>
-          </div>
-        </n-card>
-
-        <!-- 分类说明 -->
-        <n-card class="category-info-card" :bordered="false">
-          <template #header>
-            <div class="tips-header">
-              <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><FolderOutline /></NIcon></n-icon>
-              <span>分类说明</span>
-            </div>
-          </template>
-
-          <div class="category-list">
-            <div v-for="cat in categoryOptions" :key="cat.value" class="category-item">
-              <n-tag size="small">{{ cat.label }}</n-tag>
-            </div>
-          </div>
-        </n-card>
-      </n-gi>
-    </n-grid>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { useMessage, useDialog, NInput, NButton, NIcon, NGrid, NGi, NCard, NForm, NFormItem, NSelect, NTag, NDivider, NBreadcrumb, NBreadcrumbItem, NEmpty } from 'naive-ui';
-
+import { computed, onMounted, reactive, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import {
-  TrashOutline,
-  AddOutline,
-  DocumentTextOutline,
-  FolderOutline
-} from '@vicons/ionicons5';;;
-import { fetchWikiEntryCreate, fetchWikiEntryUpdate, fetchWikiEntryDetail, fetchWikiCategoryList } from '@/service/api/market';
+  NBreadcrumb,
+  NBreadcrumbItem,
+  NButton,
+  NCard,
+  NDivider,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NSelect,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import { AddOutline, DocumentTextOutline, FolderOutline, TrashOutline } from '@vicons/ionicons5';
+import {
+  fetchWikiCategoryList,
+  fetchWikiEntryCreate,
+  fetchWikiEntryDetail,
+  fetchWikiEntryUpdate
+} from '@/service/api/market';
 
 const router = useRouter();
 const route = useRoute();
@@ -239,7 +33,7 @@ const message = useMessage();
 const dialog = useDialog();
 
 // 状态
-const isEdit = computed(() => !!route.query.id);
+const isEdit = computed(() => Boolean(route.query.id));
 const submitting = ref(false);
 const formRef = ref();
 const tagInput = ref('');
@@ -406,6 +200,221 @@ const handleCancel = () => {
   });
 };
 </script>
+
+<template>
+  <div class="wiki-add-container">
+    <!-- 面包屑导航 -->
+    <div class="breadcrumb-section">
+      <NBreadcrumb>
+        <NBreadcrumbItem>
+          <RouterLink to="/wiki">百科</RouterLink>
+        </NBreadcrumbItem>
+        <NBreadcrumbItem>{{ isEdit ? '编辑词条' : '创建词条' }}</NBreadcrumbItem>
+      </NBreadcrumb>
+    </div>
+
+    <!-- 主内容 -->
+    <NGrid :cols="3" :x-gap="24" class="main-content">
+      <!-- 左侧表单 -->
+      <NGi :span="2">
+        <NCard class="form-card" :bordered="false">
+          <template #header>
+            <div class="card-header">
+              <NIcon size="24" color="#667eea" aria-hidden="true">
+                <NIcon aria-hidden="true"><DocumentTextOutline /></NIcon>
+              </NIcon>
+              <span>{{ isEdit ? '编辑词条' : '创建新词条' }}</span>
+            </div>
+          </template>
+
+          <NForm
+            ref="formRef"
+            :model="formData"
+            :rules="rules"
+            label-placement="top"
+            require-mark-placement="right-hanging"
+          >
+            <!-- 基本信息 -->
+            <NDivider title-text="基本信息" />
+
+            <NGrid :cols="2" :x-gap="24">
+              <NGi>
+                <NFormItem label="词条标题" path="entryTitle">
+                  <NInput
+                    v-model:value="formData.entryTitle"
+                    placeholder="请输入词条标题"
+                    maxlength="100"
+                    show-count
+                  />
+                </NFormItem>
+              </NGi>
+              <NGi>
+                <NFormItem label="词条分类" path="categoryId">
+                  <NSelect
+                    v-model:value="formData.categoryId"
+                    :options="categoryOptions"
+                    placeholder="请选择分类"
+                    filterable
+                  />
+                </NFormItem>
+              </NGi>
+            </NGrid>
+
+            <!-- 标签 -->
+            <NFormItem label="标签" path="tags">
+              <div class="tags-input">
+                <NTag v-for="tag in formData.tags" :key="tag" closable @close="handleRemoveTag(tag)">
+                  {{ tag }}
+                </NTag>
+                <NInput
+                  v-model:value="tagInput"
+                  placeholder="输入标签后按回车添加"
+                  style="width: 180px"
+                  @keyup.enter="handleAddTag"
+                />
+              </div>
+            </NFormItem>
+
+            <!-- 词条内容 -->
+            <NDivider title-text="词条内容" />
+
+            <NFormItem label="正文内容" path="entryContent">
+              <NInput
+                v-model:value="formData.entryContent"
+                type="textarea"
+                placeholder="请输入词条正文内容..."
+                :rows="20"
+                maxlength="50000"
+                show-count
+                class="content-textarea"
+              />
+            </NFormItem>
+
+            <!-- 参考资料 -->
+            <NDivider title-text="参考资料" />
+
+            <div class="references-section">
+              <div class="references-header">
+                <span>参考资料</span>
+                <NButton text type="primary" size="small" @click="handleAddReference">
+                  <template #icon>
+                    <NIcon aria-hidden="true">
+                      <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                    </NIcon>
+                  </template>
+                  添加引用
+                </NButton>
+              </div>
+
+              <div v-if="formData.references.length === 0" class="empty-references">
+                <NEmpty description="暂无参考资料" size="small" />
+              </div>
+
+              <div v-else class="references-list">
+                <div v-for="(ref, index) in formData.references" :key="index" class="reference-item">
+                  <div class="reference-index">{{ index + 1 }}</div>
+                  <NInput v-model:value="ref.url" placeholder="请输入参考链接" class="reference-url" />
+                  <NInput v-model:value="ref.description" placeholder="请输入说明" class="reference-desc" />
+                  <NButton text type="error" @click="handleRemoveReference(index)">
+                    <template #icon>
+                      <NIcon aria-hidden="true">
+                        <NIcon aria-hidden="true"><TrashOutline /></NIcon>
+                      </NIcon>
+                    </template>
+                  </NButton>
+                </div>
+              </div>
+            </div>
+
+            <!-- 版本说明 -->
+            <NDivider v-if="isEdit" title-text="版本说明" />
+
+            <NFormItem v-if="isEdit" label="本次修改说明" path="changeContent">
+              <NInput
+                v-model:value="formData.changeContent"
+                type="textarea"
+                placeholder="请简要说明本次修改内容..."
+                :rows="3"
+                maxlength="500"
+                show-count
+              />
+            </NFormItem>
+          </NForm>
+
+          <!-- 操作按钮 -->
+          <div class="form-actions">
+            <NButton size="large" @click="handleCancel">取消</NButton>
+            <NButton type="primary" size="large" :loading="submitting" @click="handleSubmit">
+              {{ isEdit ? '保存修改' : '发布词条' }}
+            </NButton>
+          </div>
+        </NCard>
+      </NGi>
+
+      <!-- 右侧提示 -->
+      <NGi :span="1">
+        <NCard class="tips-card" :bordered="false">
+          <template #header>
+            <div class="tips-header">
+              <NIcon size="20" color="#667eea" aria-hidden="true">
+                <Icon icon="ion:-bulb-outline" aria-hidden="true" />
+              </NIcon>
+              <span>编辑指南</span>
+            </div>
+          </template>
+
+          <div class="tips-content">
+            <div class="tips-item">
+              <h4>标题规范</h4>
+              <ul>
+                <li>使用标准全称或通用简称</li>
+                <li>避免使用不规范的缩写</li>
+                <li>一个词条一个主题</li>
+              </ul>
+            </div>
+
+            <div class="tips-item">
+              <h4>内容规范</h4>
+              <ul>
+                <li>使用客观、中性的语言</li>
+                <li>内容需有可靠来源支持</li>
+                <li>避免原创研究或观点</li>
+                <li>图文并茂更佳</li>
+              </ul>
+            </div>
+
+            <div class="tips-item">
+              <h4>格式建议</h4>
+              <ul>
+                <li>结构清晰，层次分明</li>
+                <li>重要信息放在开头</li>
+                <li>适当使用列表和表格</li>
+              </ul>
+            </div>
+          </div>
+        </NCard>
+
+        <!-- 分类说明 -->
+        <NCard class="category-info-card" :bordered="false">
+          <template #header>
+            <div class="tips-header">
+              <NIcon size="20" color="#667eea" aria-hidden="true">
+                <NIcon aria-hidden="true"><FolderOutline /></NIcon>
+              </NIcon>
+              <span>分类说明</span>
+            </div>
+          </template>
+
+          <div class="category-list">
+            <div v-for="cat in categoryOptions" :key="cat.value" class="category-item">
+              <NTag size="small">{{ cat.label }}</NTag>
+            </div>
+          </div>
+        </NCard>
+      </NGi>
+    </NGrid>
+  </div>
+</template>
 
 <style scoped>
 .wiki-add-container {

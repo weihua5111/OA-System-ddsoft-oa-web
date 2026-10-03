@@ -1,60 +1,60 @@
-﻿<template>
-  <div>
-    <el-popover
-      placement="right"
-      trigger="click"
-      :popper-style="{ padding: 0 }"
-      @before-enter="setHelp(true)"
-      @hide="setHelp(false)"
-      :ref="props.helpPopoverRef"
-      :virtual-ref="props.helpRef"
-      virtual-triggering
-    >
-      <el-row class="help-pop-row">
-        <IconGuideBoard class="help-pop-icon" />
-        <span class="help-pop-text">{{ $t("message.BeginnerGuide") }}</span>
-      </el-row>
-      <el-row class="help-pop-row">
-        <IconVideoTwo class="help-pop-icon" />
-        <span class="help-pop-text">{{ $t("message.UserGuide") }}</span>
-      </el-row>
-      <el-row class="help-pop-row" @click="hasHotkey = true">
-        <IconKeyboardOne class="help-pop-icon" />
-        <span class="help-pop-text">{{ $t("message.Shortcuts") }}</span>
-      </el-row>
-      <el-row class="help-pop-row">
-        <IconEdit class="help-pop-icon" />
-        <span class="help-pop-text">{{ $t("message.Suggestions") }}</span>
-      </el-row>
-      <el-row class="help-pop-row">
-        <IconHeadsetOne class="help-pop-icon" />
-        <span class="help-pop-text">{{ $t("message.OnlineSupport") }}</span>
-      </el-row>
-    </el-popover>
-  </div>
-</template>
 <script lang="ts" setup>
-import { ref } from "vue";
-const hasHelp = ref(false);
-const hasHotkey = ref(false);
-
+import { ref } from 'vue';
 const props = defineProps({
   helpRef: {
-    type: null,
+    type: null
   },
   helpPopoverRef: {
-    type: null,
-  },
+    type: null
+  }
 });
-
 const emit = defineEmits<{
-  (event: "change", payload: FileList): void;
+  (event: 'change', payload: FileList): void;
 }>();
+const hasHelp = ref(false);
+const hasHotkey = ref(false);
 
 const setHelp = (val: boolean) => {
   hasHelp.value = val;
 };
 </script>
+
+<template>
+  <div>
+    <ElPopover
+      :ref="props.helpPopoverRef"
+      placement="right"
+      trigger="click"
+      :popper-style="{ padding: 0 }"
+      :virtual-ref="props.helpRef"
+      virtual-triggering
+      @before-enter="setHelp(true)"
+      @hide="setHelp(false)"
+    >
+      <ElRow class="help-pop-row">
+        <IconGuideBoard class="help-pop-icon" />
+        <span class="help-pop-text">{{ $t('message.BeginnerGuide') }}</span>
+      </ElRow>
+      <ElRow class="help-pop-row">
+        <IconVideoTwo class="help-pop-icon" />
+        <span class="help-pop-text">{{ $t('message.UserGuide') }}</span>
+      </ElRow>
+      <ElRow class="help-pop-row" @click="hasHotkey = true">
+        <IconKeyboardOne class="help-pop-icon" />
+        <span class="help-pop-text">{{ $t('message.Shortcuts') }}</span>
+      </ElRow>
+      <ElRow class="help-pop-row">
+        <IconEdit class="help-pop-icon" />
+        <span class="help-pop-text">{{ $t('message.Suggestions') }}</span>
+      </ElRow>
+      <ElRow class="help-pop-row">
+        <IconHeadsetOne class="help-pop-icon" />
+        <span class="help-pop-text">{{ $t('message.OnlineSupport') }}</span>
+      </ElRow>
+    </ElPopover>
+  </div>
+</template>
+
 <style lang="scss" scoped>
 .help-pop-row {
   font-size: 12px;

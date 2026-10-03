@@ -1,4 +1,4 @@
-﻿import { request } from '@/service/request';
+import { request } from '@/service/request';
 
 /** 获取部门列表 */
 export function fetchGetDeptList(params?: Api.System.DeptSearchParams) {

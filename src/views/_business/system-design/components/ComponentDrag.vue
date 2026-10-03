@@ -3,8 +3,7 @@
  * 组件拖拽配置组件
  */
 import { ref } from 'vue';
-import { NButton, NCard, NEmpty, NGrid, NGridItem, NIcon, NInput, NSpace, NScrollbar, NTag } from 'naive-ui';
-
+import { NButton, NCard, NEmpty, NGrid, NGridItem, NIcon, NInput, NScrollbar, NSpace, NTag } from 'naive-ui';
 
 interface ComponentItem {
   id: string;
@@ -103,12 +102,7 @@ function getComponentsByCategory(category: ComponentCategory): ComponentItem[] {
   <div class="component-drag">
     <!-- 组件搜索 -->
     <NCard title="组件库" :bordered="false" size="small" class="mb-16px">
-      <NInput
-        v-model:value="searchKeyword"
-        placeholder="搜索组件..."
-        clearable
-        @update:value="handleSearch"
-      >
+      <NInput v-model:value="searchKeyword" placeholder="搜索组件..." clearable @update:value="handleSearch">
         <template #prefix>
           <i class="material-symbols:search" />
         </template>
@@ -118,17 +112,14 @@ function getComponentsByCategory(category: ComponentCategory): ComponentItem[] {
     <!-- 组件分类 -->
     <NCard :bordered="false" size="small" class="mb-16px">
       <NScrollbar style="max-height: 400px">
-        <div
-          v-for="category in componentCategories"
-          :key="category.key"
-          class="component-category"
-        >
+        <div v-for="category in componentCategories" :key="category.key" class="component-category">
           <h4 class="category-title">{{ category.label }}</h4>
           <div class="component-grid">
             <div
               v-for="component in getComponentsByCategory(category)"
               :key="component.id"
-              :class="['component-card', { 'is-dragging': draggingId === component.id }]"
+              class="component-card"
+              :class="[{ 'is-dragging': draggingId === component.id }]"
               draggable="true"
               @dragstart="handleDragStart($event, component)"
               @dragend="handleDragEnd"
@@ -197,7 +188,13 @@ function getComponentsByCategory(category: ComponentCategory): ComponentItem[] {
     border: 1px solid var(--n-border-color);
     border-radius: 8px;
     cursor: grab;
-    transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+    transition:
+      transform 0.3s,
+      opacity 0.3s,
+      background-color 0.3s,
+      border-color 0.3s,
+      color 0.3s,
+      box-shadow 0.3s;
 
     &:hover {
       border-color: var(--primary-color);

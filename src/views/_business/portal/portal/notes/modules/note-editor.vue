@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
-import { NInput, NSpace, NButton, NTag } from 'naive-ui';
-
+import { computed, ref } from 'vue';
+import { NButton, NInput, NSpace, NTag } from 'naive-ui';
 import type { Note } from '@/types/api/note';
 
 const props = defineProps<{
@@ -52,12 +51,7 @@ function handleClose() {
 <template>
   <div class="note-editor">
     <NSpace vertical :size="16" style="width: 100%">
-      <NInput
-        v-model:value="title"
-        placeholder="请输入笔记标题"
-        size="large"
-        :autofocus="true"
-      />
+      <NInput v-model:value="title" placeholder="请输入笔记标题" size="large" :autofocus="true" />
 
       <NSpace align="center">
         <NInput
@@ -71,21 +65,12 @@ function handleClose() {
       </NSpace>
 
       <NSpace v-if="labels.length > 0">
-        <NTag
-          v-for="label in labels"
-          :key="label"
-          closable
-          @close="removeLabel(label)"
-        >
+        <NTag v-for="label in labels" :key="label" closable @close="removeLabel(label)">
           {{ label }}
         </NTag>
       </NSpace>
 
-      <textarea
-        v-model="content"
-        class="content-editor"
-        placeholder="请输入笔记内容..."
-      ></textarea>
+      <textarea v-model="content" class="content-editor" placeholder="请输入笔记内容..."></textarea>
 
       <NSpace justify="end">
         <NButton @click="handleClose">取消</NButton>

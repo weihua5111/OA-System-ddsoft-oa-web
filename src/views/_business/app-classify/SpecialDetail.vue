@@ -1,17 +1,16 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NSpin, NResult, NButton, useMessage } from 'naive-ui';
-
+import { NButton, NResult, NSpin, useMessage } from 'naive-ui';
 import {
-  StyleOne,
-  StyleTwo,
-  StyleThree,
-  StyleFour,
+  StyleEight,
   StyleFive,
-  StyleSix,
+  StyleFour,
+  StyleOne,
   StyleSeven,
-  StyleEight
+  StyleSix,
+  StyleThree,
+  StyleTwo
 } from './components/StyleTemplates';
 
 defineOptions({
@@ -188,7 +187,9 @@ async function fetchDetail() {
 
     // 获取推荐专题
     const recommendList: any[] = [];
-    const allSpecials = await fetch(`/api/appSpecial/list`).then(r => r.json()).catch(() => ({ code: 0, data: [] }));
+    const allSpecials = await fetch(`/api/appSpecial/list`)
+      .then(r => r.json())
+      .catch(() => ({ code: 0, data: [] }));
     if (allSpecials.code === 0 && allSpecials.data) {
       for (const s of allSpecials.data) {
         if (appIds.includes(String(s.id)) && String(s.id) !== String(id)) {
@@ -309,12 +310,7 @@ defineExpose({
 <template>
   <div class="special-detail">
     <NSpin :show="loading">
-      <NResult
-        v-if="!detailData.id && !loading"
-        status="warning"
-        title="未找到专题"
-        description="专题不存在或已被删除"
-      >
+      <NResult v-if="!detailData.id && !loading" status="warning" title="未找到专题" description="专题不存在或已被删除">
         <template #footer>
           <NButton @click="goBack">返回</NButton>
         </template>
@@ -323,7 +319,7 @@ defineExpose({
       <template v-else>
         <!-- 返回按钮 -->
         <div class="mb-16px">
-          <NButton @click="goBack" quaternary>
+          <NButton quaternary @click="goBack">
             <template #icon>
               <span class="i-material-symbols:arrow-back-rounded" />
             </template>

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 专题系统 API
  * @author chenweihua
  * @description 与后端 RuoYi-Vue-Plus-5.X SpecialController 接口对齐
@@ -618,8 +618,8 @@ export function downloadFile(fileName: string, filePath: string): Promise<any> {
  */
 export function checkSpecialPermission(special: Special): boolean {
   try {
-    const authStore = (window as any).__pinia?.state?.value?.['auth'] ||
-      JSON.parse(localStorage.getItem('pinia') || '{}')?.auth;
+    const authStore =
+      (window as any).__pinia?.state?.value?.auth || JSON.parse(localStorage.getItem('pinia') || '{}')?.auth;
 
     if (!authStore) {
       return true;
@@ -638,9 +638,7 @@ export function checkSpecialPermission(special: Special): boolean {
     }
 
     if (special.specialUserList && special.specialUserList.length > 0) {
-      const hasUserPermission = special.specialUserList.some(
-        user => String(user.userId) === String(currentUserId)
-      );
+      const hasUserPermission = special.specialUserList.some(user => String(user.userId) === String(currentUserId));
       if (hasUserPermission) return true;
     }
 
@@ -680,5 +678,5 @@ export function filterSpecialsByPermission(specials: Special[]): Special[] {
  * @deprecated 使用 system/dict/data/type 接口
  */
 export function getSubclassListValue(dictType: string): Promise<any> {
-  return request.get('/system/dict/data/type/' + dictType);
+  return request.get(`/system/dict/data/type/${dictType}`);
 }

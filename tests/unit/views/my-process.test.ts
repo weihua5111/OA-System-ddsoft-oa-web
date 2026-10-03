@@ -4,19 +4,19 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
   fetchMyProcess: vi.fn(),
   fetchMyProcessDetail: vi.fn(),
   fetchProcessHistory: vi.fn(),
-  fetchWithdrawProcess: vi.fn(),
+  fetchWithdrawProcess: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/workflow/myProcess', name: 'myProcess', component: { template: '<div>My Process</div>' } },
+  { path: '/workflow/myProcess', name: 'myProcess', component: { template: '<div>My Process</div>' } }
 ];
 
 const mockProcessList = {
@@ -31,7 +31,7 @@ const mockProcessList = {
         currentStepName: '部门审批',
         status: 'running',
         createTime: '2024-01-15 09:00:00',
-        createBy: '张三',
+        createBy: '张三'
       },
       {
         id: 'proc-2',
@@ -41,11 +41,11 @@ const mockProcessList = {
         currentStepName: '财务审批',
         status: 'completed',
         createTime: '2024-01-14 14:00:00',
-        createBy: '李四',
-      },
+        createBy: '李四'
+      }
     ],
-    total: 2,
-  },
+    total: 2
+  }
 };
 
 describe('My Process - 页面加载测试', () => {
@@ -69,7 +69,7 @@ describe('My Process - 页面加载测试', () => {
     const { fetchMyProcess } = await import('@/service/api/workflow');
     (fetchMyProcess as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [], total: 0 },
+      data: { list: [], total: 0 }
     });
 
     const result = await fetchMyProcess({});
@@ -90,7 +90,7 @@ describe('My Process - 状态筛选测试', () => {
     const processes = [
       { id: '1', status: 'running' },
       { id: '2', status: 'completed' },
-      { id: '3', status: 'running' },
+      { id: '3', status: 'running' }
     ];
 
     const running = processes.filter(p => p.status === 'running');
@@ -101,7 +101,7 @@ describe('My Process - 状态筛选测试', () => {
     const processes = [
       { id: '1', status: 'running' },
       { id: '2', status: 'completed' },
-      { id: '3', status: 'completed' },
+      { id: '3', status: 'completed' }
     ];
 
     const completed = processes.filter(p => p.status === 'completed');
@@ -111,7 +111,7 @@ describe('My Process - 状态筛选测试', () => {
   it('应正确筛选已取消的流程', () => {
     const processes = [
       { id: '1', status: 'running' },
-      { id: '2', status: 'cancelled' },
+      { id: '2', status: 'cancelled' }
     ];
 
     const cancelled = processes.filter(p => p.status === 'cancelled');
@@ -134,7 +134,7 @@ describe('My Process - 流程操作测试', () => {
     const { fetchMyProcessDetail } = await import('@/service/api/workflow');
     (fetchMyProcessDetail as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { id: 'proc-1', title: '请假申请' },
+      data: { id: 'proc-1', title: '请假申请' }
     });
 
     const result = await fetchMyProcessDetail('proc-1');
@@ -147,8 +147,8 @@ describe('My Process - 流程操作测试', () => {
       code: 200,
       data: [
         { stepName: '提交申请', time: '2024-01-15 09:00', assignee: '张三', opinion: '发起申请' },
-        { stepName: '部门审批', time: '2024-01-15 10:00', assignee: '王经理', opinion: '同意' },
-      ],
+        { stepName: '部门审批', time: '2024-01-15 10:00', assignee: '王经理', opinion: '同意' }
+      ]
     });
 
     const result = await fetchProcessHistory('proc-1');
@@ -183,7 +183,7 @@ describe('My Process - 数据格式化测试', () => {
         running: '进行中',
         completed: '已完成',
         cancelled: '已取消',
-        terminated: '已终止',
+        terminated: '已终止'
       };
       return map[status] || '未知';
     };
@@ -198,7 +198,7 @@ describe('My Process - 数据格式化测试', () => {
         running: 'warning',
         completed: 'success',
         cancelled: 'info',
-        terminated: 'error',
+        terminated: 'error'
       };
       return map[status] || 'default';
     };
@@ -219,32 +219,21 @@ describe('My Process - 数据格式化测试', () => {
 
 describe('My Process - 搜索功能测试', () => {
   it('应正确按流程名称搜索', () => {
-    const processes = [
-      { title: '请假申请' },
-      { title: '采购申请' },
-      { title: '请假流程' },
-    ];
+    const processes = [{ title: '请假申请' }, { title: '采购申请' }, { title: '请假流程' }];
 
     const filtered = processes.filter(p => p.title.includes('请假'));
     expect(filtered).toHaveLength(2);
   });
 
   it('应正确按流水号搜索', () => {
-    const processes = [
-      { businessKey: 'QJSQ-20240115-001' },
-      { businessKey: 'CGSQ-20240114-001' },
-    ];
+    const processes = [{ businessKey: 'QJSQ-20240115-001' }, { businessKey: 'CGSQ-20240114-001' }];
 
     const filtered = processes.filter(p => p.businessKey.startsWith('QJSQ'));
     expect(filtered).toHaveLength(1);
   });
 
   it('应正确按日期范围筛选', () => {
-    const processes = [
-      { createTime: '2024-01-10' },
-      { createTime: '2024-01-15' },
-      { createTime: '2024-01-20' },
-    ];
+    const processes = [{ createTime: '2024-01-10' }, { createTime: '2024-01-15' }, { createTime: '2024-01-20' }];
 
     const startDate = new Date('2024-01-14');
     const endDate = new Date('2024-01-16');

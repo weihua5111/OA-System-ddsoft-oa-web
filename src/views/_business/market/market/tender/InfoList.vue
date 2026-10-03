@@ -1,89 +1,8 @@
-<template>
-  <div class="info-list-container">
-    <!-- 资讯分类标签 -->
-    <div class="category-tabs">
-      <n-tabs v-model:value="activeCategory" type="line" @update:value="handleCategoryChange">
-        <n-tab-pane name="all" tab="全部资讯" />
-        <n-tab-pane name="policy" tab="政策法规" />
-        <n-tab-pane name="law" tab="法律法规" />
-        <n-tab-pane name="practice" tab="实务操作" />
-        <n-tab-pane name="guide" tab="操作指南" />
-      </n-tabs>
-    </div>
-
-    <!-- 资讯列表 -->
-    <div class="info-content" v-loading="loading">
-      <div class="info-grid" v-if="infoList.length > 0">
-        <div
-          v-for="item in infoList"
-          :key="item.id"
-          class="info-card"
-          @click="handleCardClick(item)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <!-- 封面图 -->
-          <div class="card-cover">
-            <img :src="item.coverImage || defaultCover" :alt="item.title" />
-            <div class="category-tag">
-              <n-tag :type="getCategoryType(item.category)" size="small" :bordered="false">
-                {{ item.categoryName }}
-              </n-tag>
-            </div>
-          </div>
-
-          <!-- 内容 -->
-          <div class="card-body">
-            <h3 class="card-title">{{ item.title }}</h3>
-            <p class="card-summary" v-if="item.summary">{{ item.summary }}</p>
-
-            <div class="card-footer">
-              <div class="author" v-if="item.author">
-                <n-icon size="14" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><PersonOutline /></NIcon></n-icon>
-                <span>{{ item.author }}</span>
-              </div>
-              <div class="publish-time">
-                <n-icon size="14" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><TimeOutline /></NIcon></n-icon>
-                <span>{{ formatDate(item.publishTime) }}</span>
-              </div>
-              <div class="read-count">
-                <n-icon size="14" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
-                <span>{{ item.readCount || 0 }}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 空状态 -->
-      <n-empty v-else-if="!loading" description="暂无资讯" class="empty-state">
-        <template #extra>
-          <n-button type="primary" @click="goToHome">返回首页</n-button>
-        </template>
-      </n-empty>
-
-      <!-- 分页 -->
-      <div class="pagination" v-if="totalCount > pageSize">
-        <n-pagination
-          v-model:page="pageNo"
-          :page-count="totalPages"
-          :page-slot="7"
-          show-quick-jumper
-          @update:page="handlePageChange"
-        />
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NTabs, NTabPane, NEmpty, NPagination, NButton, NTag, NIcon } from 'naive-ui';
-
-import {
-  PersonOutline,
-  EyeOutline,
-  TimeOutline
-} from '@vicons/ionicons5';;;
+import { NButton, NEmpty, NIcon, NPagination, NTabPane, NTabs, NTag } from 'naive-ui';
+import { EyeOutline, PersonOutline, TimeOutline } from '@vicons/ionicons5';
 import { fetchInfoList } from '@/service/api/market';
 import type { InfoItem } from '@/service/api/market';
 
@@ -176,6 +95,92 @@ onMounted(() => {
 });
 </script>
 
+<template>
+  <div class="info-list-container">
+    <!-- 资讯分类标签 -->
+    <div class="category-tabs">
+      <NTabs v-model:value="activeCategory" type="line" @update:value="handleCategoryChange">
+        <NTabPane name="all" tab="全部资讯" />
+        <NTabPane name="policy" tab="政策法规" />
+        <NTabPane name="law" tab="法律法规" />
+        <NTabPane name="practice" tab="实务操作" />
+        <NTabPane name="guide" tab="操作指南" />
+      </NTabs>
+    </div>
+
+    <!-- 资讯列表 -->
+    <div v-loading="loading" class="info-content">
+      <div v-if="infoList.length > 0" class="info-grid">
+        <div
+          v-for="item in infoList"
+          :key="item.id"
+          class="info-card"
+          role="button"
+          tabindex="0"
+          @click="handleCardClick(item)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <!-- 封面图 -->
+          <div class="card-cover">
+            <img :src="item.coverImage || defaultCover" :alt="item.title" />
+            <div class="category-tag">
+              <NTag :type="getCategoryType(item.category)" size="small" :bordered="false">
+                {{ item.categoryName }}
+              </NTag>
+            </div>
+          </div>
+
+          <!-- 内容 -->
+          <div class="card-body">
+            <h3 class="card-title">{{ item.title }}</h3>
+            <p v-if="item.summary" class="card-summary">{{ item.summary }}</p>
+
+            <div class="card-footer">
+              <div v-if="item.author" class="author">
+                <NIcon size="14" color="#999" aria-hidden="true">
+                  <NIcon aria-hidden="true"><PersonOutline /></NIcon>
+                </NIcon>
+                <span>{{ item.author }}</span>
+              </div>
+              <div class="publish-time">
+                <NIcon size="14" color="#999" aria-hidden="true">
+                  <NIcon aria-hidden="true"><TimeOutline /></NIcon>
+                </NIcon>
+                <span>{{ formatDate(item.publishTime) }}</span>
+              </div>
+              <div class="read-count">
+                <NIcon size="14" color="#999" aria-hidden="true">
+                  <NIcon aria-hidden="true"><EyeOutline /></NIcon>
+                </NIcon>
+                <span>{{ item.readCount || 0 }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 空状态 -->
+      <NEmpty v-else-if="!loading" description="暂无资讯" class="empty-state">
+        <template #extra>
+          <NButton type="primary" @click="goToHome">返回首页</NButton>
+        </template>
+      </NEmpty>
+
+      <!-- 分页 -->
+      <div v-if="totalCount > pageSize" class="pagination">
+        <NPagination
+          v-model:page="pageNo"
+          :page-count="totalPages"
+          :page-slot="7"
+          show-quick-jumper
+          @update:page="handlePageChange"
+        />
+      </div>
+    </div>
+  </div>
+</template>
+
 <style scoped>
 .info-list-container {
   padding: 24px;
@@ -207,7 +212,13 @@ onMounted(() => {
   border-radius: 12px;
   overflow: hidden;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   border: 1px solid #f0f0f0;
 }
 

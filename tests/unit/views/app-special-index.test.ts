@@ -4,32 +4,32 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/modules/businessSpecial', () => ({
   fetchAppSpecialList: vi.fn(),
   fetchAppSpecial: vi.fn(),
   saveAppSpecial: vi.fn(),
-  deleteAppSpecial: vi.fn(),
+  deleteAppSpecial: vi.fn()
 }));
 
 vi.mock('@/service/api/module', () => ({
   fetchGetColumnList: vi.fn(),
-  fetchGetClassList: vi.fn(),
+  fetchGetClassList: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/app-special', name: 'appSpecial', component: { template: '<div>AppSpecial</div>' } },
+  { path: '/app-special', name: 'appSpecial', component: { template: '<div>AppSpecial</div>' } }
 ];
 
 const mockSpecialList = {
   code: 200,
   data: [
     { id: '1', name: '专题A', title: '专题标题A', columnId: '1', columnName: '栏目A' },
-    { id: '2', name: '专题B', title: '专题标题B', columnId: '2', columnName: '栏目B' },
-  ],
+    { id: '2', name: '专题B', title: '专题标题B', columnId: '2', columnName: '栏目B' }
+  ]
 };
 
 describe('AppSpecial - 页面加载测试', () => {
@@ -88,14 +88,14 @@ describe('AppSpecial - CRUD操作测试', () => {
 
 describe('AppSpecial - 表单验证测试', () => {
   it('应正确验证专题名称必填', () => {
-    const validateName = (name: string) => !!name.trim();
+    const validateName = (name: string) => Boolean(name.trim());
     expect(validateName('')).toBe(false);
     expect(validateName('  ')).toBe(false);
     expect(validateName('专题名称')).toBe(true);
   });
 
   it('应正确验证专题标题必填', () => {
-    const validateTitle = (title: string) => !!title.trim();
+    const validateTitle = (title: string) => Boolean(title.trim());
     expect(validateTitle('')).toBe(false);
     expect(validateTitle('专题标题')).toBe(true);
   });
@@ -105,7 +105,10 @@ describe('AppSpecial - 栏目联动测试', () => {
   it('应正确加载栏目列表', async () => {
     const { fetchGetColumnList } = await import('@/service/api/module');
     (fetchGetColumnList as ReturnType<typeof vi.fn>).mockResolvedValue({
-      data: [{ id: '1', name: '栏目1' }, { id: '2', name: '栏目2' }],
+      data: [
+        { id: '1', name: '栏目1' },
+        { id: '2', name: '栏目2' }
+      ]
     });
 
     const result = await fetchGetColumnList({ moduleId: 13 });
@@ -115,7 +118,10 @@ describe('AppSpecial - 栏目联动测试', () => {
   it('应正确加载分类列表', async () => {
     const { fetchGetClassList } = await import('@/service/api/module');
     (fetchGetClassList as ReturnType<typeof vi.fn>).mockResolvedValue({
-      data: [{ id: '1', name: '分类1' }, { id: '2', name: '分类2' }],
+      data: [
+        { id: '1', name: '分类1' },
+        { id: '2', name: '分类2' }
+      ]
     });
 
     const result = await fetchGetClassList({ columnId: '1' });
@@ -145,10 +151,7 @@ describe('AppSpecial - 上传处理测试', () => {
     };
 
     const result = handleCoverChange({
-      fileList: [
-        { status: 'done', response: { data: { relativeUrl: '/uploads/cover.jpg' } } },
-        { status: 'uploading' },
-      ],
+      fileList: [{ status: 'done', response: { data: { relativeUrl: '/uploads/cover.jpg' } } }, { status: 'uploading' }]
     });
     expect(result).toBe('/uploads/cover.jpg');
   });
@@ -162,7 +165,7 @@ describe('AppSpecial - 上传处理测试', () => {
     };
 
     const result = handleImageChange({
-      fileList: [{ status: 'done', response: { data: { relativeUrl: '/uploads/bg.png' } } }],
+      fileList: [{ status: 'done', response: { data: { relativeUrl: '/uploads/bg.png' } } }]
     });
     expect(result).toBe('/uploads/bg.png');
   });
@@ -171,7 +174,7 @@ describe('AppSpecial - 上传处理测试', () => {
 describe('AppSpecial - 分类管理测试', () => {
   it('应正确添加分类项', () => {
     const formData = {
-      classificationName: [{ className: '', appName: '', id: '', idList: [] }],
+      classificationName: [{ className: '', appName: '', id: '', idList: [] }]
     };
 
     formData.classificationName.push({ className: '', appName: '', id: '', idList: [] });
@@ -182,8 +185,8 @@ describe('AppSpecial - 分类管理测试', () => {
     const formData = {
       classificationName: [
         { className: '分类1', appName: '', id: '1', idList: [] },
-        { className: '分类2', appName: '', id: '2', idList: [] },
-      ],
+        { className: '分类2', appName: '', id: '2', idList: [] }
+      ]
     };
 
     if (formData.classificationName.length > 1) {
@@ -194,7 +197,7 @@ describe('AppSpecial - 分类管理测试', () => {
 
   it('应防止删除最后一个分类项', () => {
     const formData = {
-      classificationName: [{ className: '唯一分类', appName: '', id: '1', idList: [] }],
+      classificationName: [{ className: '唯一分类', appName: '', id: '1', idList: [] }]
     };
 
     if (formData.classificationName.length > 1) {
@@ -212,7 +215,7 @@ describe('AppSpecial - 专题编辑测试', () => {
       title: '专题标题',
       serviceId: '{"name":"应用名称","id":"app1"}',
       classificationName: '[{"className":"分类名称"}]',
-      applicationId: '["app1","app2"]',
+      applicationId: '["app1","app2"]'
     };
 
     const formData: any = {};
@@ -220,7 +223,7 @@ describe('AppSpecial - 专题编辑测试', () => {
       ...row,
       serviceId: row.serviceId ? JSON.parse(row.serviceId) : { name: '', id: '' },
       classificationName: row.classificationName ? JSON.parse(row.classificationName) : [],
-      applicationId: row.applicationId ? JSON.parse(row.applicationId) : [],
+      applicationId: row.applicationId ? JSON.parse(row.applicationId) : []
     });
 
     expect(formData.serviceId.name).toBe('应用名称');

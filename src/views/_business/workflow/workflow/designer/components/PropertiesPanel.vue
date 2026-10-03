@@ -20,17 +20,44 @@
  * ```
  */
 import { defineOptions } from 'vue';
-import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
-import { NCard, NForm, NFormItem, NInput, NTabs, NTabPane, NDivider, NEmpty, NButton, NInputGroup, NScrollbar, NPopconfirm, NCollapse, NCollapseItem, NSelect, NRadio, NRadioGroup, NCheckbox, NSpace, NText, NAlert, NInputNumber, NIcon, NSwitch, NDatePicker, NModal, NTag, useMessage } from 'naive-ui';
-
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
-  AddOutline
-} from '@vicons/ionicons5';;;
-import type { BpmnModeler as BpmnModelerType } from 'bpmn-js';
-import type { Element as BpmnElement, Modeling } from 'bpmn-js';
+  NAlert,
+  NButton,
+  NCard,
+  NCheckbox,
+  NCollapse,
+  NCollapseItem,
+  NDatePicker,
+  NDivider,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NRadio,
+  NRadioGroup,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
+import { AddOutline } from '@vicons/ionicons5';
+import type { Element as BpmnElement, BpmnModeler as BpmnModelerType, Modeling } from 'bpmn-js';
 import { getFormList } from '@/service/api/workflow/form';
 import { fetchGetRoleSelect } from '@/service/api/system/role';
 import { fetchProcessDefinitionList } from '@/service/api/workflow/processDefinition';
+
+const props = defineProps<Props>();
 
 defineOptions({ name: 'PropertiesPanel' });
 
@@ -38,8 +65,6 @@ interface Props {
   /** bpmn.js modeler 实例 */
   modeler: BpmnModelerType | null;
 }
-
-const props = defineProps<Props>();
 
 // ==================== 消息提示 ====================
 const message = useMessage();
@@ -62,7 +87,7 @@ const elementName = ref<string>('');
 const documentation = ref<string>('');
 
 /** 监听选择变化 */
-let isSelectionChanging = false;
+const isSelectionChanging = false;
 
 // ==================== 用户任务属性状态 ====================
 
@@ -184,7 +209,7 @@ const listenerEventOptions = [
   { label: '创建', value: 'create' },
   { label: '激活', value: 'activation' },
   { label: '完成', value: 'complete' },
-  { label: '删除', value: 'delete' },
+  { label: '删除', value: 'delete' }
 ];
 
 /** 监听器事件选项 - 任务事件 */
@@ -195,7 +220,7 @@ const taskEventOptions = [
   { label: '删除', value: 'delete' },
   { label: '分配', value: 'assignment' },
   { label: '委派', value: 'delegate' },
-  { label: '超时', value: 'timeout' },
+  { label: '超时', value: 'timeout' }
 ];
 
 /** 监听器事件选项 - 服务任务事件 */
@@ -204,7 +229,7 @@ const serviceTaskEventOptions = [
   { label: '激活', value: 'activation' },
   { label: '完成', value: 'complete' },
   { label: '删除', value: 'delete' },
-  { label: '执行', value: 'execute' },
+  { label: '执行', value: 'execute' }
 ];
 
 /** 监听器事件选项 - 事件监听器事件 */
@@ -216,7 +241,7 @@ const executionEventOptions = [
   { label: '完成', value: 'complete' },
   { label: '删除', value: 'delete' },
   { label: '执行', value: 'execute' },
-  { label: '采取', value: 'take' },
+  { label: '采取', value: 'take' }
 ];
 
 // ==================== 服务任务配置状态 ====================
@@ -333,12 +358,9 @@ const isParallelGateway = computed(() => elementType.value === 'bpmn:ParallelGat
 
 /** 是否为网关 */
 const isGateway = computed(() => {
-  return [
-    'bpmn:ExclusiveGateway',
-    'bpmn:ParallelGateway',
-    'bpmn:InclusiveGateway',
-    'bpmn:EventGateway'
-  ].includes(elementType.value);
+  return ['bpmn:ExclusiveGateway', 'bpmn:ParallelGateway', 'bpmn:InclusiveGateway', 'bpmn:EventGateway'].includes(
+    elementType.value
+  );
 });
 
 /** 是否为顺序流/连线 */
@@ -419,7 +441,7 @@ onBeforeUnmount(() => {
 
 watch(
   () => props.modeler,
-  (newModeler) => {
+  newModeler => {
     if (newModeler) {
       removeEventListeners();
       setupEventListeners();
@@ -628,9 +650,7 @@ function loadUserTaskProperties(businessObject: any) {
   } else if (businessObject.candidateGroups) {
     assignType.value = 'candidateGroups';
     const groups = businessObject.candidateGroups;
-    candidateGroups.value = Array.isArray(groups)
-      ? groups.map((g: string) => g.replace('flowable:', ''))
-      : [groups];
+    candidateGroups.value = Array.isArray(groups) ? groups.map((g: string) => g.replace('flowable:', '')) : [groups];
   } else if (businessObject.expression) {
     assignType.value = 'expression';
     expression.value = businessObject.expression || '';
@@ -652,11 +672,11 @@ function loadUserTaskProperties(businessObject: any) {
       allowReject.value = (ext as any).allowReject !== 'false';
       hasTimeLimit.value = (ext as any).hasTimeLimit === 'true';
       timeLimitType.value = (ext as any).timeLimitType || 'hours';
-      timeLimitValue.value = parseInt((ext as any).timeLimitValue) || 24;
+      timeLimitValue.value = Number.parseInt((ext as any).timeLimitValue) || 24;
       timeLimitAction.value = (ext as any).timeLimitAction || 'notify';
       multiInstanceType.value = (ext as any).multiInstanceType || 'none';
       loopCharacteristicsType.value = (ext as any).loopCharacteristicsType || 'num';
-      loopCharacteristicsValue.value = parseInt((ext as any).loopCharacteristicsValue) || 0;
+      loopCharacteristicsValue.value = Number.parseInt((ext as any).loopCharacteristicsValue) || 0;
       completionCondition.value = (ext as any).completionCondition || '';
       break;
     }
@@ -943,7 +963,7 @@ function updateCandidateUsers() {
   if (assignType.value !== 'candidateUsers') return;
   const users = candidateUsersStr.value
     .split(',')
-    .map((u) => u.trim())
+    .map(u => u.trim())
     .filter(Boolean);
   updateProperty('candidateUsers', users.join(','));
 }
@@ -953,7 +973,7 @@ function updateCandidateUsers() {
  */
 function updateCandidateGroups() {
   if (assignType.value !== 'candidateGroups') return;
-  updateProperty('candidateGroups', candidateGroups.value.map((g) => 'flowable:' + g).join(','));
+  updateProperty('candidateGroups', candidateGroups.value.map(g => `flowable:${g}`).join(','));
 }
 
 /**
@@ -1041,7 +1061,7 @@ function updateFlowableExtensionProperties() {
     };
 
     // 查找或创建扩展元素容器
-    let extensionElements = businessObject.extensionElements;
+    const extensionElements = businessObject.extensionElements;
     if (!extensionElements) {
       modeling.updateProperties(element, {
         extensionElements: {
@@ -1347,13 +1367,15 @@ function addListener() {
  * 打开监听器编辑弹窗
  */
 function openListenerModal(listener?: typeof currentListener.value, index?: number) {
-  currentListener.value = listener ? { ...listener } : {
-    event: 'create',
-    type: 'class',
-    class: '',
-    expression: '',
-    delegateExpression: ''
-  };
+  currentListener.value = listener
+    ? { ...listener }
+    : {
+        event: 'create',
+        type: 'class',
+        class: '',
+        expression: '',
+        delegateExpression: ''
+      };
   editingListenerIndex.value = index ?? null;
   listenerModalVisible.value = true;
 }
@@ -1443,7 +1465,7 @@ function updateListenerProperties() {
     const element = selectedElement.value;
 
     // 构建监听器配置
-    const listenerConfigs = listeners.value.map((listener) => {
+    const listenerConfigs = listeners.value.map(listener => {
       const config: Record<string, any> = {
         $type: isServiceTask.value ? 'flowable:ExecutionListener' : 'flowable:TaskListener',
         event: listener.event
@@ -1494,7 +1516,7 @@ defineExpose({
       </div>
 
       <!-- 面板内容 -->
-      <div class="panel-content" v-if="selectedElement">
+      <div v-if="selectedElement" class="panel-content">
         <NScrollbar>
           <!-- 元素类型 -->
           <div class="element-type">
@@ -1516,11 +1538,7 @@ defineExpose({
 
               <!-- 元素名称 -->
               <NFormItem label="名称">
-                <NInput
-                  v-model:value="elementName"
-                  placeholder="请输入名称"
-                  @change="updateElementName"
-                />
+                <NInput v-model:value="elementName" placeholder="请输入名称" @change="updateElementName" />
               </NFormItem>
 
               <!-- 文档说明 -->
@@ -1560,11 +1578,7 @@ defineExpose({
 
                 <!-- 指定用户 -->
                 <NFormItem v-if="assignType === 'user'" label="办理人">
-                  <NInput
-                    v-model:value="assignee"
-                    placeholder="例如: ${assignee}"
-                    @change="updateAssignee"
-                  />
+                  <NInput v-model:value="assignee" placeholder="例如: ${assignee}" @change="updateAssignee" />
                 </NFormItem>
 
                 <!-- 候选用户 -->
@@ -1699,8 +1713,10 @@ defineExpose({
                 <template v-if="multiInstanceType !== 'none'">
                   <NAlert type="info" :show-icon="false" style="margin-bottom: 12px">
                     <span style="font-size: 12px">
-                      <b>多实例说明：</b><br>
-                      并行：所有实例同时执行，等待全部完成后继续<br>
+                      <b>多实例说明：</b>
+                      <br />
+                      并行：所有实例同时执行，等待全部完成后继续
+                      <br />
                       串行：实例按顺序执行，一个完成后才开始下一个
                     </span>
                   </NAlert>
@@ -1746,14 +1762,21 @@ defineExpose({
 
                   <NAlert type="info" :show-icon="false">
                     <span style="font-size: 12px">
-                      <b>表达式说明：</b><br>
-                      ${nrOfInstances} - 总实例数<br>
-                      ${nrOfCompletedInstances} - 已完成实例数<br>
-                      ${nrOfActiveInstances} - 进行中实例数<br>
-                      <br>
-                      <b>常用完成条件：</b><br>
-                      全部完成：${nrOfCompletedInstances == nrOfInstances}<br>
-                      完成60%：${nrOfCompletedInstances/nrOfInstances >= 0.6}<br>
+                      <b>表达式说明：</b>
+                      <br />
+                      ${nrOfInstances} - 总实例数
+                      <br />
+                      ${nrOfCompletedInstances} - 已完成实例数
+                      <br />
+                      ${nrOfActiveInstances} - 进行中实例数
+                      <br />
+                      <br />
+                      <b>常用完成条件：</b>
+                      <br />
+                      全部完成：${nrOfCompletedInstances == nrOfInstances}
+                      <br />
+                      完成60%：${nrOfCompletedInstances/nrOfInstances >= 0.6}
+                      <br />
                       完成1个：${nrOfCompletedInstances >= 1}
                     </span>
                   </NAlert>
@@ -1798,9 +1821,7 @@ defineExpose({
                           @update:value="updateFlowableExtensionProperties"
                         />
                       </NSpace>
-                      <NText depth="3" style="font-size: 12px">
-                        设置任务的最长处理时间，超时后将执行指定动作
-                      </NText>
+                      <NText depth="3" style="font-size: 12px">设置任务的最长处理时间，超时后将执行指定动作</NText>
                     </NSpace>
                   </NFormItem>
 
@@ -1822,13 +1843,20 @@ defineExpose({
 
                   <NAlert type="info" :show-icon="false" style="margin-top: 8px">
                     <span style="font-size: 12px">
-                      <b>超时动作说明：</b><br>
-                      发送通知：提醒办理人有待处理任务<br>
-                      自动通过：自动完成审批操作<br>
-                      自动拒绝：自动驳回申请<br>
-                      转交主管：转给上级处理<br>
-                      挂起流程：暂停流程执行<br>
-                      发送邮件：发送邮件通知<br>
+                      <b>超时动作说明：</b>
+                      <br />
+                      发送通知：提醒办理人有待处理任务
+                      <br />
+                      自动通过：自动完成审批操作
+                      <br />
+                      自动拒绝：自动驳回申请
+                      <br />
+                      转交主管：转给上级处理
+                      <br />
+                      挂起流程：暂停流程执行
+                      <br />
+                      发送邮件：发送邮件通知
+                      <br />
                       执行脚本：执行自定义处理逻辑
                     </span>
                   </NAlert>
@@ -1864,9 +1892,7 @@ defineExpose({
                             @update:value="updateFlowableExtensionProperties"
                           />
                         </NSpace>
-                        <NText depth="3" style="font-size: 12px">
-                          在时限到达前定期发送提醒
-                        </NText>
+                        <NText depth="3" style="font-size: 12px">在时限到达前定期发送提醒</NText>
                       </NSpace>
                     </NFormItem>
                   </template>
@@ -1874,7 +1900,8 @@ defineExpose({
                   <!-- 时限警告 -->
                   <NAlert type="warning" :show-icon="false" style="margin-top: 8px">
                     <span style="font-size: 12px">
-                      <b>注意：</b><br>
+                      <b>注意：</b>
+                      <br />
                       超时动作需要后端服务支持，请确保已配置相应的定时任务或监听器。
                     </span>
                   </NAlert>
@@ -1889,64 +1916,57 @@ defineExpose({
               <div class="section-title">监听器</div>
 
               <NForm label-placement="top" :show-feedback="false">
-                <NButton block @click="addListener" style="margin-bottom: 12px">
-                  <template #icon><NIcon><AddOutline /></NIcon></template>
+                <NButton block style="margin-bottom: 12px" @click="addListener">
+                  <template #icon>
+                    <NIcon><AddOutline /></NIcon>
+                  </template>
                   添加监听器
                 </NButton>
 
                 <template v-if="listeners.length > 0">
                   <!-- 监听器列表 -->
                   <div class="listener-list">
-                    <div
-                      v-for="(listener, index) in listeners"
-                      :key="index"
-                      class="listener-item"
-                    >
+                    <div v-for="(listener, index) in listeners" :key="index" class="listener-item">
                       <div class="listener-item-header">
                         <NTag size="small" type="info">{{ listener.event }}</NTag>
                         <NText depth="3" style="font-size: 12px">{{ listener.type }}</NText>
                       </div>
                       <div class="listener-item-content">
                         <NText>
-                          {{ listener.type === 'class' ? listener.class :
-                             listener.type === 'expression' ? listener.expression :
-                             listener.delegateExpression }}
+                          {{
+                            listener.type === 'class'
+                              ? listener.class
+                              : listener.type === 'expression'
+                                ? listener.expression
+                                : listener.delegateExpression
+                          }}
                         </NText>
                       </div>
                       <div class="listener-item-actions">
-                        <NButton
-                          size="tiny"
-                          quaternary
-                          @click="moveListener(index, 'up')"
-                          :disabled="index === 0"
-                        >
+                        <NButton size="tiny" quaternary :disabled="index === 0" @click="moveListener(index, 'up')">
                           上移
                         </NButton>
                         <NButton
                           size="tiny"
                           quaternary
-                          @click="moveListener(index, 'down')"
                           :disabled="index === listeners.length - 1"
+                          @click="moveListener(index, 'down')"
                         >
                           下移
                         </NButton>
-                        <NButton size="tiny" quaternary type="info" @click="editListener(index)">
-                          编辑
-                        </NButton>
-            <NPopconfirm @positive-click="removeListener(index)">
-              <template #trigger>
-                <NButton size="tiny" quaternary type="error">删除</NButton>
-              </template>
-              <template #default><span>确定删除此监听器？</span></template>
-            </NPopconfirm>
+                        <NButton size="tiny" quaternary type="info" @click="editListener(index)">编辑</NButton>
+                        <NPopconfirm @positive-click="removeListener(index)">
+                          <template #trigger>
+                            <NButton size="tiny" quaternary type="error">删除</NButton>
+                          </template>
+                          <template #default><span>确定删除此监听器？</span></template>
+                        </NPopconfirm>
                       </div>
                     </div>
                   </div>
                 </template>
 
-                <NText v-else depth="3" style="display: block; text-align: center">
-                  暂无监听器
-                </NText>
+                <NText v-else depth="3" style="display: block; text-align: center">暂无监听器</NText>
               </NForm>
             </div>
           </template>
@@ -1984,11 +2004,16 @@ defineExpose({
 
                   <NAlert type="info" :show-icon="false">
                     <span style="font-size: 12px">
-                      <b>常用变量：</b><br>
-                      ${initiator} - 发起人<br>
-                      ${assignee} - 当前办理人<br>
-                      ${startUser} - 启动用户<br>
-                      ${now} - 当前时间<br>
+                      <b>常用变量：</b>
+                      <br />
+                      ${initiator} - 发起人
+                      <br />
+                      ${assignee} - 当前办理人
+                      <br />
+                      ${startUser} - 启动用户
+                      <br />
+                      ${now} - 当前时间
+                      <br />
                       ${variables.xxx} - 流程变量
                     </span>
                   </NAlert>
@@ -2033,7 +2058,8 @@ return days > 3;"
                 <!-- 排他网关配置 -->
                 <template v-if="isExclusiveGateway">
                   <NAlert type="info">
-                    <b>排他网关（XOR）</b><br>
+                    <b>排他网关（XOR）</b>
+                    <br />
                     根据条件只选择一条分支执行。当有多条分支条件为true时，
                     按照在BPMN图中的顺序，第一个满足条件的分支被执行。
                   </NAlert>
@@ -2046,18 +2072,16 @@ return days > 3;"
                       clearable
                       @update:value="updateGatewayProperties"
                     />
-                    <NText depth="3" style="font-size: 12px">
-                      当所有条件都不满足时，走默认路径
-                    </NText>
+                    <NText depth="3" style="font-size: 12px">当所有条件都不满足时，走默认路径</NText>
                   </NFormItem>
                 </template>
 
                 <!-- 包容网关配置 -->
                 <template v-if="isInclusiveGateway">
                   <NAlert type="info">
-                    <b>包容网关（OR）</b><br>
-                    根据条件选择多条满足条件的分支执行。
-                    只有当所有分支都完成时，网关后续节点才会执行。
+                    <b>包容网关（OR）</b>
+                    <br />
+                    根据条件选择多条满足条件的分支执行。 只有当所有分支都完成时，网关后续节点才会执行。
                   </NAlert>
 
                   <NFormItem label="默认流出路径" style="margin-top: 12px">
@@ -2086,9 +2110,9 @@ return days > 3;"
                 <!-- 并行网关配置 -->
                 <template v-if="isParallelGateway">
                   <NAlert type="success">
-                    <b>并行网关（AND）</b><br>
-                    无条件地分流或合流所有分支。
-                    分支数量取决于连接到网关的连线数量。
+                    <b>并行网关（AND）</b>
+                    <br />
+                    无条件地分流或合流所有分支。 分支数量取决于连接到网关的连线数量。
                   </NAlert>
 
                   <NFormItem label="网关方向" style="margin-top: 12px">
@@ -2116,9 +2140,7 @@ return days > 3;"
 
               <!-- 开始事件配置 -->
               <NForm v-if="isStartEvent" label-placement="top" :show-feedback="false">
-                <NAlert type="info">
-                  开始事件是流程的入口点，流程从开始事件启动
-                </NAlert>
+                <NAlert type="info">开始事件是流程的入口点，流程从开始事件启动</NAlert>
 
                 <NFormItem label="开始类型" style="margin-top: 12px">
                   <NRadioGroup v-model:value="startEventType" @update:value="updateStartEventProperties">
@@ -2170,42 +2192,28 @@ return days > 3;"
                 <!-- 信号配置 -->
                 <template v-if="startEventType === 'signal'">
                   <NFormItem label="信号编码">
-                    <NInput
-                      v-model:value="signalRef"
-                      placeholder="mySignal"
-                      @blur="updateStartEventProperties"
-                    />
+                    <NInput v-model:value="signalRef" placeholder="mySignal" @blur="updateStartEventProperties" />
                   </NFormItem>
                 </template>
 
                 <!-- 消息配置 -->
                 <template v-if="startEventType === 'message'">
                   <NFormItem label="消息编码">
-                    <NInput
-                      v-model:value="messageRef"
-                      placeholder="myMessage"
-                      @blur="updateStartEventProperties"
-                    />
+                    <NInput v-model:value="messageRef" placeholder="myMessage" @blur="updateStartEventProperties" />
                   </NFormItem>
                 </template>
 
                 <!-- 错误配置 -->
                 <template v-if="startEventType === 'error'">
                   <NFormItem label="错误编码">
-                    <NInput
-                      v-model:value="errorRef"
-                      placeholder="myError"
-                      @blur="updateStartEventProperties"
-                    />
+                    <NInput v-model:value="errorRef" placeholder="myError" @blur="updateStartEventProperties" />
                   </NFormItem>
                 </template>
               </NForm>
 
               <!-- 结束事件配置 -->
               <NForm v-else label-placement="top" :show-feedback="false">
-                <NAlert type="info">
-                  结束事件表示流程的结束
-                </NAlert>
+                <NAlert type="info">结束事件表示流程的结束</NAlert>
 
                 <NFormItem label="结束类型" style="margin-top: 12px">
                   <NRadioGroup v-model:value="endEventType" @update:value="updateEndEventProperties">
@@ -2221,11 +2229,7 @@ return days > 3;"
                 <!-- 错误结束 -->
                 <template v-if="endEventType === 'error'">
                   <NFormItem label="错误编码">
-                    <NInput
-                      v-model:value="errorRef"
-                      placeholder="myError"
-                      @blur="updateEndEventProperties"
-                    />
+                    <NInput v-model:value="errorRef" placeholder="myError" @blur="updateEndEventProperties" />
                   </NFormItem>
                 </template>
               </NForm>
@@ -2240,9 +2244,7 @@ return days > 3;"
               <div class="section-title">服务配置</div>
 
               <NForm label-placement="top" :show-feedback="false">
-                <NAlert type="info">
-                  服务任务用于自动化执行 Java 代码或 Web 服务
-                </NAlert>
+                <NAlert type="info">服务任务用于自动化执行 Java 代码或 Web 服务</NAlert>
 
                 <NFormItem label="实现类型" style="margin-top: 12px">
                   <NSelect
@@ -2322,16 +2324,12 @@ return days > 3;"
 
                 <NFormItem label="异步执行">
                   <NSwitch v-model:value="async" @update:value="updateServiceTaskProperties" />
-                  <NText depth="3" style="margin-left: 8px; font-size: 12px">
-                    异步执行可在后台运行
-                  </NText>
+                  <NText depth="3" style="margin-left: 8px; font-size: 12px">异步执行可在后台运行</NText>
                 </NFormItem>
 
                 <NFormItem label="排除不尽人意">
                   <NSwitch v-model:value="exclusive" @update:value="updateServiceTaskProperties" />
-                  <NText depth="3" style="margin-left: 8px; font-size: 12px">
-                    避免与其他异步任务冲突
-                  </NText>
+                  <NText depth="3" style="margin-left: 8px; font-size: 12px">避免与其他异步任务冲突</NText>
                 </NFormItem>
               </NForm>
             </div>
@@ -2343,64 +2341,57 @@ return days > 3;"
               <div class="section-title">执行监听器</div>
 
               <NForm label-placement="top" :show-feedback="false">
-                <NButton block @click="addListener" style="margin-bottom: 12px">
-                  <template #icon><NIcon><AddOutline /></NIcon></template>
+                <NButton block style="margin-bottom: 12px" @click="addListener">
+                  <template #icon>
+                    <NIcon><AddOutline /></NIcon>
+                  </template>
                   添加监听器
                 </NButton>
 
                 <template v-if="listeners.length > 0">
                   <!-- 监听器列表 -->
                   <div class="listener-list">
-                    <div
-                      v-for="(listener, index) in listeners"
-                      :key="index"
-                      class="listener-item"
-                    >
+                    <div v-for="(listener, index) in listeners" :key="index" class="listener-item">
                       <div class="listener-item-header">
                         <NTag size="small" type="success">{{ listener.event }}</NTag>
                         <NText depth="3" style="font-size: 12px">{{ listener.type }}</NText>
                       </div>
                       <div class="listener-item-content">
                         <NText>
-                          {{ listener.type === 'class' ? listener.class :
-                             listener.type === 'expression' ? listener.expression :
-                             listener.delegateExpression }}
+                          {{
+                            listener.type === 'class'
+                              ? listener.class
+                              : listener.type === 'expression'
+                                ? listener.expression
+                                : listener.delegateExpression
+                          }}
                         </NText>
                       </div>
                       <div class="listener-item-actions">
-                        <NButton
-                          size="tiny"
-                          quaternary
-                          @click="moveListener(index, 'up')"
-                          :disabled="index === 0"
-                        >
+                        <NButton size="tiny" quaternary :disabled="index === 0" @click="moveListener(index, 'up')">
                           上移
                         </NButton>
                         <NButton
                           size="tiny"
                           quaternary
-                          @click="moveListener(index, 'down')"
                           :disabled="index === listeners.length - 1"
+                          @click="moveListener(index, 'down')"
                         >
                           下移
                         </NButton>
-                        <NButton size="tiny" quaternary type="info" @click="editListener(index)">
-                          编辑
-                        </NButton>
-            <NPopconfirm @positive-click="removeListener(index)">
-              <template #trigger>
-                <NButton size="tiny" quaternary type="error">删除</NButton>
-              </template>
-              <template #default><span>确定删除此监听器？</span></template>
-            </NPopconfirm>
+                        <NButton size="tiny" quaternary type="info" @click="editListener(index)">编辑</NButton>
+                        <NPopconfirm @positive-click="removeListener(index)">
+                          <template #trigger>
+                            <NButton size="tiny" quaternary type="error">删除</NButton>
+                          </template>
+                          <template #default><span>确定删除此监听器？</span></template>
+                        </NPopconfirm>
                       </div>
                     </div>
                   </div>
                 </template>
 
-                <NText v-else depth="3" style="display: block; text-align: center">
-                  暂无监听器
-                </NText>
+                <NText v-else depth="3" style="display: block; text-align: center">暂无监听器</NText>
               </NForm>
             </div>
           </template>
@@ -2441,43 +2432,20 @@ return days > 3;"
             />
           </NFormItem>
 
-          <NFormItem
-            v-if="currentListener?.type === 'class'"
-            label="Java类"
-            required
-          >
-            <NInput
-              v-model:value="currentListener!.class"
-              placeholder="com.example.MyListener"
-            />
+          <NFormItem v-if="currentListener?.type === 'class'" label="Java类" required>
+            <NInput v-model:value="currentListener!.class" placeholder="com.example.MyListener" />
             <NText depth="3" style="font-size: 12px; display: block; margin-top: 4px">
               输入完整的类名，需实现对应的监听器接口
             </NText>
           </NFormItem>
 
-          <NFormItem
-            v-if="currentListener?.type === 'expression'"
-            label="表达式"
-            required
-          >
-            <NInput
-              v-model:value="currentListener!.expression"
-              placeholder="${myBean}"
-            />
-            <NText depth="3" style="font-size: 12px; display: block; margin-top: 4px">
-              输入Spring Bean表达式
-            </NText>
+          <NFormItem v-if="currentListener?.type === 'expression'" label="表达式" required>
+            <NInput v-model:value="currentListener!.expression" placeholder="${myBean}" />
+            <NText depth="3" style="font-size: 12px; display: block; margin-top: 4px">输入Spring Bean表达式</NText>
           </NFormItem>
 
-          <NFormItem
-            v-if="currentListener?.type === 'delegateExpression'"
-            label="委托表达式"
-            required
-          >
-            <NInput
-              v-model:value="currentListener!.delegateExpression"
-              placeholder="${myDelegate}"
-            />
+          <NFormItem v-if="currentListener?.type === 'delegateExpression'" label="委托表达式" required>
+            <NInput v-model:value="currentListener!.delegateExpression" placeholder="${myDelegate}" />
             <NText depth="3" style="font-size: 12px; display: block; margin-top: 4px">
               输入委托表达式，需实现Delegate接口
             </NText>
@@ -2619,7 +2587,13 @@ return days > 3;"
   border-radius: 4px;
   padding: 8px 12px;
   background: var(--hover-bg-color);
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 
   &:hover {
     border-color: #1890ff;

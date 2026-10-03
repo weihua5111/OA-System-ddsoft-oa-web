@@ -12,17 +12,30 @@
  * - first=7: 左侧分类+右侧应用
  */
 import { defineOptions } from 'vue';
-import { ref, computed, onMounted, watch } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { NCard, NTabs, NTabPane, NGrid, NGi, NSpin, NEmpty, NAvatar, NBadge, NImage, NButton, NSpace, NScrollbar, NIcon, NCarousel, NText, NPopover, useMessage } from 'naive-ui';
-
-import type { AppGroup, Application, IndexSetting } from '@/service/api/freeflow';
+import { computed, onMounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import {
-  fetchAppGroupTree,
-  fetchApplicationList,
-  fetchRecentApps,
-  fetchIndexSetting
-} from '@/service/api/freeflow';
+  NAvatar,
+  NBadge,
+  NButton,
+  NCard,
+  NCarousel,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NPopover,
+  NScrollbar,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NText,
+  useMessage
+} from 'naive-ui';
+import type { AppGroup, Application, IndexSetting } from '@/service/api/freeflow';
+import { fetchAppGroupTree, fetchApplicationList, fetchIndexSetting, fetchRecentApps } from '@/service/api/freeflow';
 
 /** 组件名称 */
 defineOptions({ name: 'FreeFlowAppPage' });
@@ -99,7 +112,7 @@ const hasMoreGroups = computed(() => {
 function parseFirstParam() {
   const first = route.query.first;
   if (first) {
-    firstStyle.value = parseInt(first as string, 10) || 0;
+    firstStyle.value = Number.parseInt(first as string, 10) || 0;
   } else {
     firstStyle.value = 0;
   }
@@ -132,7 +145,7 @@ function processGroupData(groups: AppGroup[]) {
 
 /** 递归构建子分类ID字符串 */
 function buildChildIds(key: string, children: AppGroup[]): string {
-  let ids = key + ',';
+  let ids = `${key},`;
   for (const child of children) {
     childrenApp.value[key]?.push(child);
     child.type = 'classIfy';
@@ -186,9 +199,7 @@ async function loadRecentApps() {
 async function loadBannerSettings() {
   try {
     const res = await fetchIndexSetting();
-    bannerList.value = (res.data || []).filter(
-      (item: IndexSetting) => item.content === 'PC'
-    );
+    bannerList.value = (res.data || []).filter((item: IndexSetting) => item.content === 'PC');
   } catch {
     console.error('加载首页设置失败');
   }
@@ -201,10 +212,7 @@ function handleTabChange(key: string) {
 
 /** 加载更多分组 */
 function loadMoreGroups() {
-  visibleGroupCount.value = Math.min(
-    visibleGroupCount.value + 2,
-    groupList.value.length
-  );
+  visibleGroupCount.value = Math.min(visibleGroupCount.value + 2, groupList.value.length);
 }
 
 /** 打开应用 */
@@ -286,9 +294,12 @@ onMounted(() => {
   window.addEventListener('resize', handleResize);
 });
 
-watch(() => route.query.first, () => {
-  parseFirstParam();
-});
+watch(
+  () => route.query.first,
+  () => {
+    parseFirstParam();
+  }
+);
 </script>
 
 <template>
@@ -313,7 +324,14 @@ watch(() => route.query.first, () => {
         </template>
         <NGrid v-else :cols="appColumns" :x-gap="16" :y-gap="16">
           <NGi v-for="app in recentAppList" :key="app.id">
-            <div class="app-card" @click="openApp(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div
+              class="app-card"
+              role="button"
+              tabindex="0"
+              @click="openApp(app)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <NBadge :value="app.num || 0" :max="99" :show="!!app.num">
                 <NAvatar :src="getAppIconUrl(app.webIcon)" :size="54" round />
               </NBadge>
@@ -344,7 +362,14 @@ watch(() => route.query.first, () => {
             />
             <NGrid v-else :cols="appColumns" :x-gap="16" :y-gap="16" class="mt-4">
               <NGi v-for="app in appObject[group.key!]" :key="app.id">
-                <div class="app-card" @click="openApp(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                <div
+                  class="app-card"
+                  role="button"
+                  tabindex="0"
+                  @click="openApp(app)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <NBadge :value="app.num || 0" :max="99" :show="!!app.num">
                     <NAvatar :src="getAppIconUrl(app.webIcon)" :size="54" round />
                   </NBadge>
@@ -376,7 +401,13 @@ watch(() => route.query.first, () => {
   background: rgb(var(--container-bg-color));
   border-radius: 12px;
   cursor: pointer;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .app-card:hover {
@@ -433,7 +464,13 @@ watch(() => route.query.first, () => {
   background: rgb(var(--container-bg-color));
   border-radius: 12px;
   cursor: pointer;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .style-5-card:hover {
@@ -517,7 +554,13 @@ watch(() => route.query.first, () => {
   color: #666;
   border-radius: 20px;
   cursor: pointer;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .style-6-category-item:hover {
@@ -556,7 +599,13 @@ watch(() => route.query.first, () => {
   color: #666;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   margin-bottom: 4px;
 }
 

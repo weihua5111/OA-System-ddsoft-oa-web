@@ -4,22 +4,21 @@
  *
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/oa', () => ({
   fetchTopicList: vi.fn(),
   fetchTopicDetail: vi.fn(),
   fetchTopicCreate: vi.fn(),
   fetchTopicUpdate: vi.fn(),
-  fetchTopicDelete: vi.fn(),
+  fetchTopicDelete: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/oa/topic', name: 'oatopic', component: { template: '<div>Topic</div>' } },
+  { path: '/oa/topic', name: 'oatopic', component: { template: '<div>Topic</div>' } }
 ];
 
 const mockTopicList = {
@@ -133,31 +132,19 @@ describe('OA Topic - 状态管理测试', () => {
 
 describe('OA Topic - 类型筛选测试', () => {
   it('应正确筛选应用专题', () => {
-    const topics = [
-      { type: 'application' },
-      { type: 'work' },
-      { type: 'application' }
-    ];
+    const topics = [{ type: 'application' }, { type: 'work' }, { type: 'application' }];
     const filtered = topics.filter(t => t.type === 'application');
     expect(filtered).toHaveLength(2);
   });
 
   it('应正确筛选办事专题', () => {
-    const topics = [
-      { type: 'work' },
-      { type: 'service' },
-      { type: 'work' }
-    ];
+    const topics = [{ type: 'work' }, { type: 'service' }, { type: 'work' }];
     const filtered = topics.filter(t => t.type === 'work');
     expect(filtered).toHaveLength(2);
   });
 
   it('应正确筛选服务专题', () => {
-    const topics = [
-      { type: 'service' },
-      { type: 'application' },
-      { type: 'service' }
-    ];
+    const topics = [{ type: 'service' }, { type: 'application' }, { type: 'service' }];
     const filtered = topics.filter(t => t.type === 'service');
     expect(filtered).toHaveLength(2);
   });
@@ -165,20 +152,13 @@ describe('OA Topic - 类型筛选测试', () => {
 
 describe('OA Topic - 状态筛选测试', () => {
   it('应正确筛选已发布专题', () => {
-    const topics = [
-      { status: 'published' },
-      { status: 'draft' },
-      { status: 'published' }
-    ];
+    const topics = [{ status: 'published' }, { status: 'draft' }, { status: 'published' }];
     const filtered = topics.filter(t => t.status === 'published');
     expect(filtered).toHaveLength(2);
   });
 
   it('应正确筛选草稿专题', () => {
-    const topics = [
-      { status: 'published' },
-      { status: 'draft' }
-    ];
+    const topics = [{ status: 'published' }, { status: 'draft' }];
     const filtered = topics.filter(t => t.status === 'draft');
     expect(filtered).toHaveLength(1);
   });
@@ -186,11 +166,7 @@ describe('OA Topic - 状态筛选测试', () => {
 
 describe('OA Topic - 搜索功能测试', () => {
   it('应正确按关键词搜索', () => {
-    const topics = [
-      { title: '安全生产专题' },
-      { title: '节能减排专题' },
-      { title: '安全培训' }
-    ];
+    const topics = [{ title: '安全生产专题' }, { title: '节能减排专题' }, { title: '安全培训' }];
     const filtered = topics.filter(t => t.title.includes('安全'));
     expect(filtered).toHaveLength(2);
   });
@@ -251,7 +227,7 @@ describe('OA Topic - 数据格式化测试', () => {
 
 describe('OA Topic - 封面图片测试', () => {
   it('应正确渲染封面图片', () => {
-    const hasCoverImage = (topic: { coverImage: string | null }) => !!topic.coverImage;
+    const hasCoverImage = (topic: { coverImage: string | null }) => Boolean(topic.coverImage);
     expect(hasCoverImage({ coverImage: '/images/test.jpg' })).toBe(true);
     expect(hasCoverImage({ coverImage: null })).toBe(false);
   });

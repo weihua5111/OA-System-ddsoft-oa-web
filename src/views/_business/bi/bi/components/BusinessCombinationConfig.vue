@@ -4,11 +4,34 @@
  * @author chenweihua
  * 功能：复杂树形配置结构，用于配置业务组合关系
  */
-import { ref, computed, watch, h } from 'vue';
-import { NModal, NCard, NTree, NButton, NIcon, NSpace, NText, NTag, NSwitch, NInput, NGrid, NGi, NDivider, NAlert, NEmpty, NPopconfirm, NInputNumber, NSelect, NTabs, NTabPane, NCollapse, NCollapseItem, NDataTable, useMessage } from 'naive-ui';
-import type { TreeOption, DataTableColumns } from 'naive-ui';
-
-
+import { computed, h, ref, watch } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NCollapse,
+  NCollapseItem,
+  NDataTable,
+  NDivider,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  NText,
+  NTree,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, TreeOption } from 'naive-ui';
 
 interface Props {
   visible: boolean;
@@ -192,11 +215,16 @@ function convertToTreeOption(node: BusinessTreeNode): TreeOption {
 
   const option: TreeOption = {
     key: node.id,
-    label: () => h('div', { class: 'tree-node-label' }, [
-      h(NIcon, { class: node.icon || iconMap[node.nodeType] || 'i-ant-design-file-outlined' }),
-      h('span', {}, node.name),
-      h(NTag, { size: 'tiny', type: getNodeTypeTag(node.nodeType), style: 'margin-left: 8px' }, { default: () => getNodeTypeLabel(node.nodeType) })
-    ]),
+    label: () =>
+      h('div', { class: 'tree-node-label' }, [
+        h(NIcon, { class: node.icon || iconMap[node.nodeType] || 'i-ant-design-file-outlined' }),
+        h('span', {}, node.name),
+        h(
+          NTag,
+          { size: 'tiny', type: getNodeTypeTag(node.nodeType), style: 'margin-left: 8px' },
+          { default: () => getNodeTypeLabel(node.nodeType) }
+        )
+      ]),
     nodeType: node.nodeType,
     data: node
   };
@@ -270,7 +298,7 @@ function addChildNode() {
     name: `新建${getNodeTypeLabel(allowedTypes[0] || 'node')}`,
     code: `${allowedTypes[0] || 'node'}_${Date.now()}`,
     nodeType: allowedTypes[0] || 'module',
-    parentId: parentId,
+    parentId,
     enabled: true,
     order: parentNode.children?.length || 1
   };
@@ -450,10 +478,18 @@ const statistics = computed(() => {
   function countNodes(nodes: BusinessTreeNode[]) {
     for (const node of nodes) {
       switch (node.nodeType) {
-        case 'root': rootCount++; break;
-        case 'module': moduleCount++; break;
-        case 'service': serviceCount++; break;
-        case 'process': processCount++; break;
+        case 'root':
+          rootCount++;
+          break;
+        case 'module':
+          moduleCount++;
+          break;
+        case 'service':
+          serviceCount++;
+          break;
+        case 'process':
+          processCount++;
+          break;
       }
       if (node.children) {
         countNodes(node.children);
@@ -496,74 +532,77 @@ function handleClose() {
 }
 
 // 监听visible变化
-watch(() => props.visible, (val) => {
-  if (val) {
-    // 加载数据
-    if (props.configData) {
-      businessTreeData.value = JSON.parse(JSON.stringify(props.configData.businessTree));
-      ruleList.value = JSON.parse(JSON.stringify(props.configData.combinationRules));
-      dependencyList.value = JSON.parse(JSON.stringify(props.configData.dependencies));
-    } else {
-      // 默认数据
-      businessTreeData.value = [
-        {
-          id: 'root_1',
-          name: '企业业务平台',
-          code: 'enterprise_platform',
-          nodeType: 'root',
-          enabled: true,
-          order: 1,
-          children: [
-            {
-              id: 'module_1',
-              name: '客户管理模块',
-              code: 'customer_module',
-              nodeType: 'module',
-              enabled: true,
-              order: 1,
-              children: [
-                {
-                  id: 'service_1',
-                  name: '客户信息服务',
-                  code: 'customer_service',
-                  nodeType: 'service',
-                  businessId: 'biz_customer',
-                  businessName: '客户信息管理',
-                  enabled: true,
-                  order: 1,
-                  children: [
-                    {
-                      id: 'process_1',
-                      name: '客户建档流程',
-                      code: 'customer_create_process',
-                      nodeType: 'process',
-                      enabled: true,
-                      order: 1
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              id: 'module_2',
-              name: '订单管理模块',
-              code: 'order_module',
-              nodeType: 'module',
-              enabled: true,
-              order: 2,
-              children: []
-            }
-          ]
-        }
-      ];
-      ruleList.value = [];
-      dependencyList.value = [];
-    }
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      // 加载数据
+      if (props.configData) {
+        businessTreeData.value = JSON.parse(JSON.stringify(props.configData.businessTree));
+        ruleList.value = JSON.parse(JSON.stringify(props.configData.combinationRules));
+        dependencyList.value = JSON.parse(JSON.stringify(props.configData.dependencies));
+      } else {
+        // 默认数据
+        businessTreeData.value = [
+          {
+            id: 'root_1',
+            name: '企业业务平台',
+            code: 'enterprise_platform',
+            nodeType: 'root',
+            enabled: true,
+            order: 1,
+            children: [
+              {
+                id: 'module_1',
+                name: '客户管理模块',
+                code: 'customer_module',
+                nodeType: 'module',
+                enabled: true,
+                order: 1,
+                children: [
+                  {
+                    id: 'service_1',
+                    name: '客户信息服务',
+                    code: 'customer_service',
+                    nodeType: 'service',
+                    businessId: 'biz_customer',
+                    businessName: '客户信息管理',
+                    enabled: true,
+                    order: 1,
+                    children: [
+                      {
+                        id: 'process_1',
+                        name: '客户建档流程',
+                        code: 'customer_create_process',
+                        nodeType: 'process',
+                        enabled: true,
+                        order: 1
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                id: 'module_2',
+                name: '订单管理模块',
+                code: 'order_module',
+                nodeType: 'module',
+                enabled: true,
+                order: 2,
+                children: []
+              }
+            ]
+          }
+        ];
+        ruleList.value = [];
+        dependencyList.value = [];
+      }
 
-    // 默认展开
-    expandedKeys.value = businessTreeData.value.map(n => n.id);
+      // 默认展开
+      expandedKeys.value = businessTreeData.value.map(n => n.id);
+    }
   }
-});
+);
 </script>
 
 <template>
@@ -574,7 +613,7 @@ watch(() => props.visible, (val) => {
     :style="{ width: '1100px', maxHeight: '90vh' }"
     :bordered="false"
     :segmented="{ content: true, footer: true }"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="val => emit('update:visible', val)"
   >
     <template #header-extra>
       <NTag type="success">业务建模</NTag>
@@ -590,18 +629,22 @@ watch(() => props.visible, (val) => {
               <template #header-extra>
                 <NSpace :size="4">
                   <NButton size="tiny" type="primary" @click="addRootNode">
-                    <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
+                    <template #icon>
+                      <NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon>
+                    </template>
                     根节点
                   </NButton>
-                  <NButton size="tiny" @click="addChildNode" :disabled="selectedKeys.length === 0">
-                    <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-node-index-outlined" /></NIcon></template>
+                  <NButton size="tiny" :disabled="selectedKeys.length === 0" @click="addChildNode">
+                    <template #icon>
+                      <NIcon aria-hidden="true"><i class="i-ant-design-node-index-outlined" /></NIcon>
+                    </template>
                     子节点
                   </NButton>
                 </NSpace>
               </template>
 
               <NSpace vertical :size="8" style="width: 100%">
-                <NAlert type="info" :show-icon="false" v-if="businessTreeData.length === 0">
+                <NAlert v-if="businessTreeData.length === 0" type="info" :show-icon="false">
                   <template #header>提示</template>
                   <NText depth="3">点击"根节点"按钮创建业务组合根节点</NText>
                 </NAlert>
@@ -639,20 +682,12 @@ watch(() => props.visible, (val) => {
                 <NGrid :cols="1" :y-gap="12">
                   <NGi>
                     <NText depth="3">节点名称</NText>
-                    <NInput
-                      v-model:value="selectedNode.name"
-                      placeholder="请输入节点名称"
-                      style="margin-top: 4px"
-                    />
+                    <NInput v-model:value="selectedNode.name" placeholder="请输入节点名称" style="margin-top: 4px" />
                   </NGi>
 
                   <NGi>
                     <NText depth="3">节点标识</NText>
-                    <NInput
-                      v-model:value="selectedNode.code"
-                      placeholder="请输入节点标识"
-                      style="margin-top: 4px"
-                    />
+                    <NInput v-model:value="selectedNode.code" placeholder="请输入节点标识" style="margin-top: 4px" />
                   </NGi>
 
                   <NGi>
@@ -680,10 +715,7 @@ watch(() => props.visible, (val) => {
 
                   <NGi>
                     <NText depth="3">启用状态</NText>
-                    <NSwitch
-                      v-model:value="selectedNode.enabled"
-                      style="margin-top: 4px"
-                    />
+                    <NSwitch v-model:value="selectedNode.enabled" style="margin-top: 4px" />
                   </NGi>
 
                   <NGi>
@@ -766,15 +798,11 @@ watch(() => props.visible, (val) => {
                         <div class="preview-node service">
                           <NIcon aria-hidden="true"><i class="i-ant-design-setting-outlined" /></NIcon>
                           {{ service.name }}
-                          <NTag size="tiny" v-if="service.businessName" style="margin-left: 4px">
+                          <NTag v-if="service.businessName" size="tiny" style="margin-left: 4px">
                             {{ service.businessName }}
                           </NTag>
                         </div>
-                        <div
-                          v-for="process in service.children || []"
-                          :key="process.id"
-                          class="preview-node process"
-                        >
+                        <div v-for="process in service.children || []" :key="process.id" class="preview-node process">
                           <NIcon aria-hidden="true"><i class="i-ant-design-play-circle-outlined" /></NIcon>
                           {{ process.name }}
                         </div>
@@ -793,27 +821,29 @@ watch(() => props.visible, (val) => {
         <NCard size="small">
           <template #header-extra>
             <NButton type="primary" size="small" @click="addRule">
-              <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
+              <template #icon>
+                <NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon>
+              </template>
               添加规则
             </NButton>
           </template>
 
           <NSpace vertical :size="12" style="width: 100%">
-            <NAlert type="info" :show-icon="false" v-if="ruleList.length === 0">
+            <NAlert v-if="ruleList.length === 0" type="info" :show-icon="false">
               <template #header>组合规则说明</template>
               <NText depth="3">配置业务之间的组合规则，包括关联关系、触发条件和验证逻辑</NText>
             </NAlert>
 
             <NCollapse v-if="ruleList.length > 0">
-              <NCollapseItem
-                v-for="rule in ruleList"
-                :key="rule.id"
-                :title="rule.name"
-                :name="rule.id"
-              >
+              <NCollapseItem v-for="rule in ruleList" :key="rule.id" :title="rule.name" :name="rule.id">
                 <template #header-extra>
                   <NSpace :size="8">
-                    <NTag size="small" :type="rule.ruleType === 'relation' ? 'success' : rule.ruleType === 'trigger' ? 'warning' : 'info'">
+                    <NTag
+                      size="small"
+                      :type="
+                        rule.ruleType === 'relation' ? 'success' : rule.ruleType === 'trigger' ? 'warning' : 'info'
+                      "
+                    >
                       {{ rule.ruleType === 'relation' ? '关联' : rule.ruleType === 'trigger' ? '触发' : '验证' }}
                     </NTag>
                     <NSwitch v-model:value="rule.enabled" size="small" />
@@ -831,11 +861,7 @@ watch(() => props.visible, (val) => {
                 <NGrid :cols="2" :x-gap="16">
                   <NGi>
                     <NText depth="3">规则类型</NText>
-                    <NSelect
-                      v-model:value="rule.ruleType"
-                      :options="ruleTypeOptions"
-                      style="margin-top: 4px"
-                    />
+                    <NSelect v-model:value="rule.ruleType" :options="ruleTypeOptions" style="margin-top: 4px" />
                   </NGi>
                   <NGi>
                     <NText depth="3">触发方式</NText>
@@ -889,13 +915,15 @@ watch(() => props.visible, (val) => {
         <NCard size="small">
           <template #header-extra>
             <NButton type="primary" size="small" @click="addDependency">
-              <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
+              <template #icon>
+                <NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon>
+              </template>
               添加依赖
             </NButton>
           </template>
 
           <NSpace vertical :size="12" style="width: 100%">
-            <NAlert type="info" :show-icon="false" v-if="dependencyList.length === 0">
+            <NAlert v-if="dependencyList.length === 0" type="info" :show-icon="false">
               <template #header>依赖关系说明</template>
               <NText depth="3">配置业务之间的依赖关系，包括必需依赖、可选依赖和冲突关系</NText>
             </NAlert>
@@ -904,10 +932,45 @@ watch(() => props.visible, (val) => {
               v-if="dependencyList.length > 0"
               :columns="[
                 { title: '源业务ID', key: 'sourceId', width: 200 },
-                { title: '依赖类型', key: 'dependencyType', width: 120, render: (row) => h(NTag, { size: 'small', type: row.dependencyType === 'required' ? 'error' : row.dependencyType === 'optional' ? 'info' : 'warning' }, { default: () => row.dependencyType === 'required' ? '必需' : row.dependencyType === 'optional' ? '可选' : '冲突' }) },
+                {
+                  title: '依赖类型',
+                  key: 'dependencyType',
+                  width: 120,
+                  render: row =>
+                    h(
+                      NTag,
+                      {
+                        size: 'small',
+                        type:
+                          row.dependencyType === 'required'
+                            ? 'error'
+                            : row.dependencyType === 'optional'
+                              ? 'info'
+                              : 'warning'
+                      },
+                      {
+                        default: () =>
+                          row.dependencyType === 'required'
+                            ? '必需'
+                            : row.dependencyType === 'optional'
+                              ? '可选'
+                              : '冲突'
+                      }
+                    )
+                },
                 { title: '目标业务ID', key: 'targetId', width: 200 },
                 { title: '依赖条件', key: 'condition', ellipsis: { tooltip: true } },
-                { title: '操作', key: 'actions', width: 100, render: (row) => h(NButton, { size: 'tiny', type: 'error', text: true, onClick: () => deleteDependency(row.id) }, { default: () => '删除' }) }
+                {
+                  title: '操作',
+                  key: 'actions',
+                  width: 100,
+                  render: row =>
+                    h(
+                      NButton,
+                      { size: 'tiny', type: 'error', text: true, onClick: () => deleteDependency(row.id) },
+                      { default: () => '删除' }
+                    )
+                }
               ]"
               :data="dependencyList"
               :pagination="false"
@@ -979,7 +1042,11 @@ watch(() => props.visible, (val) => {
         </NGi>
         <NGi>
           <NText depth="3">触发方式</NText>
-          <NSelect v-model:value="currentRule.ruleConfig!.triggerMode" :options="triggerModeOptions" style="margin-top: 4px" />
+          <NSelect
+            v-model:value="currentRule.ruleConfig!.triggerMode"
+            :options="triggerModeOptions"
+            style="margin-top: 4px"
+          />
         </NGi>
         <NGi>
           <NText depth="3">源业务ID</NText>
@@ -1002,9 +1069,7 @@ watch(() => props.visible, (val) => {
     <template #footer>
       <NSpace justify="end">
         <NButton @click="handleClose">取消</NButton>
-        <NButton type="primary" :loading="loading" @click="handleConfirm">
-          保存配置
-        </NButton>
+        <NButton type="primary" :loading="loading" @click="handleConfirm">保存配置</NButton>
       </NSpace>
     </template>
   </NModal>

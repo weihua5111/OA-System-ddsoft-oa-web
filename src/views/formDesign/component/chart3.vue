@@ -1,79 +1,55 @@
-﻿<template>
-  <div>
-    <div class="chart-header">
-      <span class="header-title">趋势分析</span>
-      <n-tooltip placement="right">
-        <template #trigger>
-          <n-icon v-if="chartObj.documentsPrompt" class="cursor-pointer" aria-hidden="true">
-            <NIcon aria-hidden="true"><InformationCircleOutline /></NIcon>
-          </n-icon>
-        </template>
-        {{ chartObj.documentsPrompt }}
-      </n-tooltip>
-      <div class="header-right"></div>
-    </div>
-    <div class="chart-content">
-      <canvas ref="lineChart"></canvas>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount, watch, nextTick, computed } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { NIcon, NTooltip } from 'naive-ui';
-
-
+import { InformationCircleOutline } from '@vicons/ionicons5';
 import {
-  InformationCircleOutline
-} from '@vicons/ionicons5';;
-import {
+  CategoryScale,
   Chart,
+  Tooltip as ChartTooltip,
+  Filler,
+  Legend,
   LineController,
   LineElement,
-  PointElement,
   LinearScale,
-  CategoryScale,
-  Tooltip as ChartTooltip,
-  Legend,
-  Filler
-} from 'chart.js'
-
-Chart.register(LineController, LineElement, PointElement, LinearScale, CategoryScale, ChartTooltip, Legend, Filler)
-
-defineOptions({ name: 'ChartTrend' })
-
-interface DataItem {
-  month: string
-  '本年累计': number
-  '本年当期': number
-  '同比': number
-  '环比': number
-}
-
-interface Props {
-  mapAccumulate: DataItem[]
-  chartObj: {
-    documentsPrompt?: string
-  }
-}
+  PointElement
+} from 'chart.js';
 
 const props = withDefaults(defineProps<Props>(), {
   mapAccumulate: () => [],
   chartObj: () => ({})
-})
+});
 
-const lineChart = ref<HTMLCanvasElement | null>(null)
-let chartInstance: Chart | null = null
+Chart.register(LineController, LineElement, PointElement, LinearScale, CategoryScale, ChartTooltip, Legend, Filler);
+
+defineOptions({ name: 'ChartTrend' });
+
+interface DataItem {
+  month: string;
+  本年累计: number;
+  本年当期: number;
+  同比: number;
+  环比: number;
+}
+
+interface Props {
+  mapAccumulate: DataItem[];
+  chartObj: {
+    documentsPrompt?: string;
+  };
+}
+
+const lineChart = ref<HTMLCanvasElement | null>(null);
+let chartInstance: Chart | null = null;
 
 const chartData = computed(() => {
   if (!props.mapAccumulate || props.mapAccumulate.length === 0) {
     return {
       labels: [],
       datasets: []
-    }
+    };
   }
 
-  const labels = props.mapAccumulate.map(item => item.month)
+  const labels = props.mapAccumulate.map(item => item.month);
   const datasets = [
     {
       label: '同比',
@@ -107,17 +83,17 @@ const chartData = computed(() => {
       fill: true,
       tension: 0.4
     }
-  ]
+  ];
 
-  return { labels, datasets }
-})
+  return { labels, datasets };
+});
 
 function initChart() {
-  if (!lineChart.value) return
+  if (!lineChart.value) return;
 
   if (chartInstance) {
-    chartInstance.destroy()
-    chartInstance = null
+    chartInstance.destroy();
+    chartInstance = null;
   }
 
   chartInstance = new Chart(lineChart.value, {
@@ -146,39 +122,63 @@ function initChart() {
         intersect: false
       }
     }
-  })
+  });
 }
 
 function updateChart() {
   if (!chartInstance) {
-    initChart()
-    return
+    initChart();
+    return;
   }
-  chartInstance.data = chartData.value
-  chartInstance.update()
+  chartInstance.data = chartData.value;
+  chartInstance.update();
 }
 
 onMounted(() => {
   nextTick(() => {
     if (props.mapAccumulate && props.mapAccumulate.length > 0) {
-      initChart()
+      initChart();
     }
-  })
-})
+  });
+});
 
 onBeforeUnmount(() => {
   if (chartInstance) {
-    chartInstance.destroy()
-    chartInstance = null
+    chartInstance.destroy();
+    chartInstance = null;
   }
-})
+});
 
-watch(() => props.mapAccumulate, () => {
-  nextTick(() => {
-    updateChart()
-  })
-}, { deep: true })
+watch(
+  () => props.mapAccumulate,
+  () => {
+    nextTick(() => {
+      updateChart();
+    });
+  },
+  { deep: true }
+);
 </script>
+
+<template>
+  <div>
+    <div class="chart-header">
+      <span class="header-title">趋势分析</span>
+      <NTooltip placement="right">
+        <template #trigger>
+          <NIcon v-if="chartObj.documentsPrompt" class="cursor-pointer" aria-hidden="true">
+            <NIcon aria-hidden="true"><InformationCircleOutline /></NIcon>
+          </NIcon>
+        </template>
+        {{ chartObj.documentsPrompt }}
+      </NTooltip>
+      <div class="header-right"></div>
+    </div>
+    <div class="chart-content">
+      <canvas ref="lineChart"></canvas>
+    </div>
+  </div>
+</template>
 
 <style lang="scss" scoped>
 .chart-header {

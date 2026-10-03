@@ -1,24 +1,32 @@
-﻿<script setup lang="ts">
-import { ref, h, type VNode } from 'vue';
-import { NButton, NSpace, NTag, NPopconfirm, NDrawer, NDrawerContent, NDatePicker, useMessage, useDialog } from 'naive-ui';
-import type { DataTableColumns, NTagType } from 'naive-ui';
-
-
+<script setup lang="ts">
+import { type VNode, h, ref } from 'vue';
 import {
-  fetchSnailJobList,
+  NButton,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NPopconfirm,
+  NSpace,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, NTagType } from 'naive-ui';
+import {
+  type SnailJob,
+  type SnailJobQuery,
   fetchDeleteSnailJob,
-  fetchRunSnailJob,
   fetchPauseSnailJob,
   fetchResumeSnailJob,
-  type SnailJob,
-  type SnailJobQuery
+  fetchRunSnailJob,
+  fetchSnailJobList
 } from '@/service/api/monitor/snailjob';
 import {
-  SNAIL_JOB_STATUS_MAP,
   EXECUTOR_TYPE_MAP,
-  TASK_TYPE_MAP,
-  STATUS_LIST,
   EXECUTOR_TYPE_SELECT,
+  SNAIL_JOB_STATUS_MAP,
+  STATUS_LIST,
+  TASK_TYPE_MAP,
   TASK_TYPE_SELECT
 } from '@/service/api/monitor/snailjob-types';
 import { useAppStore } from '@/store/modules/app';
@@ -29,11 +37,11 @@ import { $t } from '@/locales';
 import ButtonIcon from '@/components/custom/button-icon.vue';
 import SnailJobForm from './SnailJobForm.vue';
 
-defineOptions({ name: 'SnailJobList' });
-
 const emit = defineEmits<{
   refresh: [];
 }>();
+
+defineOptions({ name: 'SnailJobList' });
 
 const appStore = useAppStore();
 const message = useMessage();
@@ -51,175 +59,163 @@ const searchParams = ref<SnailJobQuery>({
   taskType: undefined
 });
 
-const {
-  columns,
-  columnChecks,
-  data,
-  getData,
-  getDataByPage,
-  loading,
-  mobilePagination,
-  scrollX,
-  checkedRowKeys
-} = useNaivePaginatedTable({
-  api: () => fetchSnailJobList(searchParams.value),
-  transform: response => defaultTransform(response),
-  onPaginationParamsChange: params => {
-    searchParams.value.pageNum = params.page;
-    searchParams.value.pageSize = params.pageSize;
-  },
-  columns: () => [
-    {
-      type: 'selection',
-      align: 'center',
-      width: 48
+const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagination, scrollX, checkedRowKeys } =
+  useNaivePaginatedTable({
+    api: () => fetchSnailJobList(searchParams.value),
+    transform: response => defaultTransform(response),
+    onPaginationParamsChange: params => {
+      searchParams.value.pageNum = params.page;
+      searchParams.value.pageSize = params.pageSize;
     },
-    {
-      type: 'index',
-      title: $t('common.index'),
-      align: 'center',
-      width: 64
-    },
-    {
-      title: '任务名称',
-      key: 'jobName',
-      align: 'center',
-      minWidth: 150,
-      ellipsis: { tooltip: true }
-    },
-    {
-      title: '任务组',
-      key: 'jobGroup',
-      align: 'center',
-      width: 120,
-      ellipsis: { tooltip: true }
-    },
-    {
-      title: '执行器类型',
-      key: 'executorType',
-      align: 'center',
-      width: 120,
-      render: (row: SnailJob) => {
-        const config = EXECUTOR_TYPE_MAP[row.executorType as string] || { label: row.executorType, icon: '' };
-        return h('span', { class: 'flex items-center gap-4px' }, [
-          h('i', { class: config.icon }),
-          config.label
-        ]);
-      }
-    },
-    {
-      title: '任务类型',
-      key: 'taskType',
-      align: 'center',
-      width: 100,
-      render: (row: SnailJob) => {
-        const config = TASK_TYPE_MAP[row.taskType as string] || { label: row.taskType, description: '' };
-        return h(NTag, { type: 'info', size: 'small' }, () => config.label);
-      }
-    },
-    {
-      title: 'Cron表达式',
-      key: 'cronExpression',
-      align: 'center',
-      width: 140,
-      ellipsis: { tooltip: true }
-    },
-    {
-      title: '状态',
-      key: 'status',
-      align: 'center',
-      width: 90,
-      render: (row: SnailJob) => {
-        const config = SNAIL_JOB_STATUS_MAP[row.status as string] || { label: row.status, type: 'default' };
-        return h(NTag, { type: config.type as NTagType, size: 'small' }, () => config.label);
-      }
-    },
-    {
-      title: '下次执行',
-      key: 'nextFireTime',
-      align: 'center',
-      width: 170,
-      ellipsis: { tooltip: true }
-    },
-    {
-      title: '操作',
-      key: 'operate',
-      align: 'center',
-      width: 220,
-      fixed: 'right',
-      render: (row: SnailJob) => {
-        const btns: VNode[] = [];
-
-        if (hasAuth('snailjob:task:run')) {
-          btns.push(
-            h(ButtonIcon, {
-              type: 'success',
-              text: true,
-              icon: 'material-symbols:play-arrow-rounded',
-              tooltipContent: '立即执行',
-              onClick: () => handleRun(row.jobId!)
-            })
-          );
+    columns: () => [
+      {
+        type: 'selection',
+        align: 'center',
+        width: 48
+      },
+      {
+        type: 'index',
+        title: $t('common.index'),
+        align: 'center',
+        width: 64
+      },
+      {
+        title: '任务名称',
+        key: 'jobName',
+        align: 'center',
+        minWidth: 150,
+        ellipsis: { tooltip: true }
+      },
+      {
+        title: '任务组',
+        key: 'jobGroup',
+        align: 'center',
+        width: 120,
+        ellipsis: { tooltip: true }
+      },
+      {
+        title: '执行器类型',
+        key: 'executorType',
+        align: 'center',
+        width: 120,
+        render: (row: SnailJob) => {
+          const config = EXECUTOR_TYPE_MAP[row.executorType as string] || { label: row.executorType, icon: '' };
+          return h('span', { class: 'flex items-center gap-4px' }, [h('i', { class: config.icon }), config.label]);
         }
-
-        if (hasAuth('snailjob:task:edit')) {
-          btns.push(
-            h(ButtonIcon, {
-              type: 'primary',
-              text: true,
-              icon: 'material-symbols:edit-outline',
-              tooltipContent: $t('common.edit'),
-              onClick: () => openFormDrawer(row.jobId!)
-            })
-          );
+      },
+      {
+        title: '任务类型',
+        key: 'taskType',
+        align: 'center',
+        width: 100,
+        render: (row: SnailJob) => {
+          const config = TASK_TYPE_MAP[row.taskType as string] || { label: row.taskType, description: '' };
+          return h(NTag, { type: 'info', size: 'small' }, () => config.label);
         }
-
-        if (row.status === '1' && hasAuth('snailjob:task:pause')) {
-          btns.push(
-            h(ButtonIcon, {
-              type: 'warning',
-              text: true,
-              icon: 'material-symbols:pause-outline-rounded',
-              tooltipContent: '暂停',
-              onClick: () => handlePause(row.jobId!)
-            })
-          );
-        } else if (row.status === '2' && hasAuth('snailjob:task:resume')) {
-          btns.push(
-            h(ButtonIcon, {
-              type: 'info',
-              text: true,
-              icon: 'material-symbols:play-outline-rounded',
-              tooltipContent: '恢复',
-              onClick: () => handleResume(row.jobId!)
-            })
-          );
+      },
+      {
+        title: 'Cron表达式',
+        key: 'cronExpression',
+        align: 'center',
+        width: 140,
+        ellipsis: { tooltip: true }
+      },
+      {
+        title: '状态',
+        key: 'status',
+        align: 'center',
+        width: 90,
+        render: (row: SnailJob) => {
+          const config = SNAIL_JOB_STATUS_MAP[row.status as string] || { label: row.status, type: 'default' };
+          return h(NTag, { type: config.type as NTagType, size: 'small' }, () => config.label);
         }
+      },
+      {
+        title: '下次执行',
+        key: 'nextFireTime',
+        align: 'center',
+        width: 170,
+        ellipsis: { tooltip: true }
+      },
+      {
+        title: '操作',
+        key: 'operate',
+        align: 'center',
+        width: 220,
+        fixed: 'right',
+        render: (row: SnailJob) => {
+          const btns: VNode[] = [];
 
-        if (hasAuth('snailjob:task:remove')) {
-          btns.push(
-            h(
-              NPopconfirm,
-              { onPositiveClick: () => handleDelete(row.jobId!) },
-              {
-                trigger: () =>
-                  h(ButtonIcon, {
-                    type: 'error',
-                    text: true,
-                    icon: 'material-symbols:delete-outline-rounded',
-                    tooltipContent: $t('common.delete')
-                  }),
-                default: () => '确定要删除该任务吗？'
-              }
-            )
-          );
+          if (hasAuth('snailjob:task:run')) {
+            btns.push(
+              h(ButtonIcon, {
+                type: 'success',
+                text: true,
+                icon: 'material-symbols:play-arrow-rounded',
+                tooltipContent: '立即执行',
+                onClick: () => handleRun(row.jobId!)
+              })
+            );
+          }
+
+          if (hasAuth('snailjob:task:edit')) {
+            btns.push(
+              h(ButtonIcon, {
+                type: 'primary',
+                text: true,
+                icon: 'material-symbols:edit-outline',
+                tooltipContent: $t('common.edit'),
+                onClick: () => openFormDrawer(row.jobId!)
+              })
+            );
+          }
+
+          if (row.status === '1' && hasAuth('snailjob:task:pause')) {
+            btns.push(
+              h(ButtonIcon, {
+                type: 'warning',
+                text: true,
+                icon: 'material-symbols:pause-outline-rounded',
+                tooltipContent: '暂停',
+                onClick: () => handlePause(row.jobId!)
+              })
+            );
+          } else if (row.status === '2' && hasAuth('snailjob:task:resume')) {
+            btns.push(
+              h(ButtonIcon, {
+                type: 'info',
+                text: true,
+                icon: 'material-symbols:play-outline-rounded',
+                tooltipContent: '恢复',
+                onClick: () => handleResume(row.jobId!)
+              })
+            );
+          }
+
+          if (hasAuth('snailjob:task:remove')) {
+            btns.push(
+              h(
+                NPopconfirm,
+                { onPositiveClick: () => handleDelete(row.jobId!) },
+                {
+                  trigger: () =>
+                    h(ButtonIcon, {
+                      type: 'error',
+                      text: true,
+                      icon: 'material-symbols:delete-outline-rounded',
+                      tooltipContent: $t('common.delete')
+                    }),
+                  default: () => '确定要删除该任务吗？'
+                }
+              )
+            );
+          }
+
+          return h(NSpace, { align: 'center', size: 'small' }, () => btns);
         }
-
-        return h(NSpace, { align: 'center', size: 'small' }, () => btns);
       }
-    }
-  ]
-});
+    ]
+  });
 
 const formDrawerVisible = ref(false);
 const formJobId = ref<number | null>(null);
@@ -368,11 +364,11 @@ function handleExport() {
         <NFormItem>
           <NSpace>
             <NButton type="primary" @click="handleSearch">
-              <icon class="mr-4px" icon="material-symbols:search" />
+              <Icon class="mr-4px" icon="material-symbols:search" />
               {{ $t('common.search') }}
             </NButton>
             <NButton @click="handleReset">
-              <icon class="mr-4px" icon="material-symbols:refresh" />
+              <Icon class="mr-4px" icon="material-symbols:refresh" />
               {{ $t('common.reset') }}
             </NButton>
           </NSpace>

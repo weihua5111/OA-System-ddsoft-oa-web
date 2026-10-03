@@ -2,16 +2,16 @@
  * SnailJob类型测试
  * @description 测试 snailjob-types.ts 中的类型定义和常量
  */
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type {
+  ExecuteStatus,
+  ExecutorType,
   SnailJob,
-  SnailJobQuery,
   SnailJobLog,
   SnailJobLogQuery,
+  SnailJobQuery,
   SnailJobStatus,
-  ExecutorType,
-  TaskType,
-  ExecuteStatus,
+  TaskType
 } from '@/service/api/monitor/snailjob-types';
 
 describe('SnailJob 类型定义', () => {
@@ -20,7 +20,7 @@ describe('SnailJob 类型定义', () => {
       jobId: 1,
       jobName: '测试任务',
       jobGroup: 'default',
-      description: '这是一个测试任务',
+      description: '这是一个测试任务'
     };
     expect(job.jobId).toBe(1);
     expect(job.jobName).toBe('测试任务');
@@ -51,7 +51,7 @@ describe('SnailJob 类型定义', () => {
       createTime: '2023-12-01 10:00:00',
       updateBy: 'admin',
       updateTime: '2023-12-01 10:00:00',
-      remark: '备注信息',
+      remark: '备注信息'
     };
     expect(job.executorHandler).toBe('com.example.TaskHandler');
     expect(job.cronExpression).toBe('0 0 * * * ?');
@@ -70,7 +70,7 @@ describe('SnailJobQuery 类型定义', () => {
       executorType: '1',
       taskType: '1',
       startDate: '2024-01-01',
-      endDate: '2024-12-31',
+      endDate: '2024-12-31'
     };
     expect(query.jobName).toBe('搜索任务');
     expect(query.pageNum).toBe(1);
@@ -100,7 +100,7 @@ describe('SnailJobLog 类型定义', () => {
       retryCount: 0,
       machineAddress: '192.168.1.100',
       createTime: '2024-01-01 10:00:00',
-      remark: '日志备注',
+      remark: '日志备注'
     };
     expect(log.logId).toBe(1);
     expect(log.executeStatus).toBe('0');
@@ -116,7 +116,7 @@ describe('SnailJobLogQuery 类型定义', () => {
       jobId: 1,
       executeStatus: '1',
       startDate: '2024-01-01',
-      endDate: '2024-01-31',
+      endDate: '2024-01-31'
     };
     expect(query.jobId).toBe(1);
     expect(query.executeStatus).toBe('1');

@@ -7,10 +7,14 @@
  * 调用方（设置页、编辑器、登录页）代码无需改动。
  */
 
-import { ref, onMounted, onBeforeUnmount } from 'vue';
-import type { LoginSettings, LoginTemplateConfig, LoginTemplateId, LoginTemplateMeta } from '../types';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
+import {
+  fetchGetLoginSettings,
+  fetchResetLoginSettings,
+  fetchSaveLoginSettings
+} from '@/service/api/system/login-settings';
 import { localStorage } from '@/views/design/utils/storage';
-import { fetchGetLoginSettings, fetchSaveLoginSettings, fetchResetLoginSettings } from '@/service/api/system/login-settings';
+import type { LoginSettings, LoginTemplateConfig, LoginTemplateId, LoginTemplateMeta } from '../types';
 
 const STORAGE_KEY = 'login_page_settings_v1';
 const STORAGE_EVENT_NAME = 'storage';

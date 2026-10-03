@@ -2,14 +2,14 @@
 /**
  * 任务面板组件
  * j前端参考: 旧tr\src\views\project\taskPanel.vue
- * 
+ *
  * 功能说明：
  * 1. Tab筛选（全部任务、进行中、已超时）
  * 2. 表格形式展示任务列表
  * 3. 任务角标数量显示
  * 4. 点击任务名称查看详情
  * 5. 点击更多跳转到任务列表
- * 
+ *
  * 状态对应：
  * - 0/1: 待分配 (statusA - 橙#ff9933)
  * - 2: 未开始 (statusA - 橙#ff9933)
@@ -18,16 +18,27 @@
  * - 5: 已完成 (statusC - 绿#17d117)
  * - 9: 已暂停 (statusA - 橙#ff9933)
  */
-import { ref, onMounted, h, computed } from 'vue';
-import { NCard, NButton, NIcon, NTag, NAvatar, NEmpty, NSpin, NTabs, NTabPane, NBadge, NDataTable, NTooltip, useMessage } from 'naive-ui';
+import { computed, h, onMounted, ref } from 'vue';
+import {
+  NAvatar,
+  NBadge,
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NIcon,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
-import PanelContainer from '../components/PanelContainer.vue';
-import { fetchTaskList, fetchTaskCount, fetchDictList } from '@/service/api/project';
+import { fetchDictList, fetchTaskCount, fetchTaskList } from '@/service/api/project';
 import type { Task, TaskQuery } from '@/types/api/project';
-import { mockTaskList, mockTaskCount } from './mock-data';
+import PanelContainer from '../components/PanelContainer.vue';
+import { mockTaskCount, mockTaskList } from './mock-data';
 
 const message = useMessage();
 
@@ -57,7 +68,7 @@ const tabOptions = [
 /**
  * 获取Tab角标数量
  */
-function getBadgeCount(tab: typeof tabOptions[0]): number {
+function getBadgeCount(tab: (typeof tabOptions)[0]): number {
   return countList.value[tab.countField as keyof typeof countList.value] || 0;
 }
 
@@ -82,7 +93,7 @@ function getTabBadgeType(value: string): 'info' | 'warning' | 'error' | 'success
  */
 function getStatusInfo(status: string | number) {
   const key = status?.toString();
-  
+
   // 优先使用字典映射
   if (statusMap.value[key]) {
     const info = statusMap.value[key];
@@ -91,7 +102,7 @@ function getStatusInfo(status: string | number) {
       class: info.class
     };
   }
-  
+
   // j前端状态值映射
   const statusConfig: Record<string, { text: string; class: string }> = {
     '0': { text: '待分配', class: 'statusA' },
@@ -101,12 +112,12 @@ function getStatusInfo(status: string | number) {
     '4': { text: '已超时', class: 'statusD' },
     '5': { text: '已完成', class: 'statusC' },
     '9': { text: '已暂停', class: 'statusA' },
-    'unstarted': { text: '未开始', class: 'statusA' },
-    'ongoing': { text: '进行中', class: 'statusB' },
-    'completed': { text: '已完成', class: 'statusC' },
-    'timeout': { text: '已超时', class: 'statusD' }
+    unstarted: { text: '未开始', class: 'statusA' },
+    ongoing: { text: '进行中', class: 'statusB' },
+    completed: { text: '已完成', class: 'statusC' },
+    timeout: { text: '已超时', class: 'statusD' }
   };
-  
+
   return statusConfig[key] || { text: '未知', class: '' };
 }
 
@@ -115,12 +126,12 @@ function getStatusInfo(status: string | number) {
  */
 function getStatusClass(status: string | number): string {
   const key = status?.toString();
-  
+
   // 优先使用字典映射
   if (statusMap.value[key]) {
     return statusMap.value[key].class;
   }
-  
+
   // j前端状态值映射
   const classMap: Record<string, string> = {
     '0': 'statusA',
@@ -130,12 +141,12 @@ function getStatusClass(status: string | number): string {
     '4': 'statusD',
     '5': 'statusC',
     '9': 'statusA',
-    'unstarted': 'statusA',
-    'ongoing': 'statusB',
-    'completed': 'statusC',
-    'timeout': 'statusD'
+    unstarted: 'statusA',
+    ongoing: 'statusB',
+    completed: 'statusC',
+    timeout: 'statusD'
   };
-  
+
   return classMap[key] || '';
 }
 
@@ -163,25 +174,25 @@ function getStatusIcon(status: string | number) {
  */
 function getTimeoutStr(deadline: string): string {
   if (!deadline) return '';
-  
+
   const now = new Date();
   const end = new Date(deadline);
   const diff = end.getTime() - now.getTime();
-  
+
   if (diff > 0) return '';
-  
+
   const absDiff = Math.abs(diff);
   const days = Math.floor(absDiff / (24 * 3600 * 1000));
   const hours = Math.floor((absDiff % (24 * 3600 * 1000)) / (3600 * 1000));
   const minutes = Math.floor((absDiff % (3600 * 1000)) / (60 * 1000));
   const seconds = Math.floor((absDiff % (60 * 1000)) / 1000);
-  
+
   let str = '超时 ';
-  if (days > 0) str += days + '天';
-  if (hours > 0) str += hours + '小时';
-  if (minutes > 0) str += minutes + '分钟';
-  if (days === 0 && hours === 0) str += seconds + '秒';
-  
+  if (days > 0) str += `${days}天`;
+  if (hours > 0) str += `${hours}小时`;
+  if (minutes > 0) str += `${minutes}分钟`;
+  if (days === 0 && hours === 0) str += `${seconds}秒`;
+
   return str;
 }
 
@@ -214,30 +225,30 @@ async function handleTabChange(tab: string) {
  */
 async function loadTasks() {
   loading.value = true;
-  
+
   try {
     if (useMockData.value) {
       // 使用Mock数据
       let filteredTasks = [...mockTaskList];
-      
+
       // 根据Tab筛选
       if (activeTab.value === 'ongoing') {
         filteredTasks = filteredTasks.filter(t => t.status === '3' || t.status === 3);
       } else if (activeTab.value === 'timeout') {
         filteredTasks = filteredTasks.filter(t => t.status === '4' || t.status === 4);
       }
-      
+
       tasks.value = filteredTasks.slice(0, 8);
     } else {
       // 真实API调用
       const params: TaskQuery = {
         pageSize: 8
       };
-      
+
       if (activeTab.value !== 'all') {
         params.status = activeTab.value;
       }
-      
+
       const res = await fetchTaskList(params);
       if (res?.data) {
         tasks.value = res.data;
@@ -256,7 +267,7 @@ async function loadTasks() {
  */
 async function loadTaskCount() {
   countLoading.value = true;
-  
+
   try {
     if (useMockData.value) {
       countList.value = mockTaskCount;
@@ -315,14 +326,18 @@ const columns: DataTableColumns<Task> = [
     width: '42%',
     ellipsis: { tooltip: true },
     render(row) {
-      return h('div', {
-        class: 'task-title-cell',
-        onClick: () => openTaskDetail(row.id || (row as any).taskId),
-        style: { 
-          color: (row as any).color || '#333', 
-          cursor: 'pointer' 
-        }
-      }, row.title);
+      return h(
+        'div',
+        {
+          class: 'task-title-cell',
+          onClick: () => openTaskDetail(row.id || (row as any).taskId),
+          style: {
+            color: (row as any).color || '#333',
+            cursor: 'pointer'
+          }
+        },
+        row.title
+      );
     }
   },
   {
@@ -354,10 +369,12 @@ const columns: DataTableColumns<Task> = [
       const statusIcon = getStatusIcon(row.status);
       const children: ReturnType<typeof h>[] = [];
       if (statusIcon) {
-        children.push(h(NIcon, {
-          component: statusIcon,
-          style: { marginRight: '4px', verticalAlign: 'middle' }
-        }));
+        children.push(
+          h(NIcon, {
+            component: statusIcon,
+            style: { marginRight: '4px', verticalAlign: 'middle' }
+          })
+        );
       }
       children.push(h('span', {}, statusInfo.text));
       return h('div', { class: statusInfo.class }, children);
@@ -372,9 +389,7 @@ const columns: DataTableColumns<Task> = [
       const isTimeout = row.status === '4' || row.status === 4 || row.status === 'timeout';
       const deadlineStr = (row as any).deadline || (row as any).endDate || '-';
 
-      const children: ReturnType<typeof h>[] = [
-        h('div', { style: { fontSize: '13px' } }, deadlineStr)
-      ];
+      const children: ReturnType<typeof h>[] = [h('div', { style: { fontSize: '13px' } }, deadlineStr)];
       if (isTimeout && deadlineStr !== '-') {
         children.push(h('div', { class: 'timeout-tip' }, getTimeoutStr(deadlineStr)));
       }
@@ -392,36 +407,29 @@ onMounted(() => {
 
 <template>
   <div class="task-panel">
-    <NCard 
-      :bordered="false" 
-      :body-style="{ padding: '0' }" 
-      style="border-radius: 8px;"
-    >
+    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 8px">
       <template #header>
         <div class="panel-header">
-          <NTabs 
-            :value="activeTab" 
-            type="line"
-            size="small"
-            @update:value="handleTabChange"
-          >
-            <NTabPane 
-              v-for="tab in tabOptions" 
+          <NTabs :value="activeTab" type="line" size="small" @update:value="handleTabChange">
+            <NTabPane
+              v-for="tab in tabOptions"
               :key="tab.value"
               :name="tab.value"
-              :tab="h('span', { class: 'tab-label' }, [
-                h('span', { class: 'tab-text' }, tab.label),
-                h(NBadge, { 
-                  value: getBadgeCount(tab), 
-                  max: 999, 
-                  type: getTabBadgeType(tab.value),
-                  class: 'tab-badge'
-                })
-              ])"
+              :tab="
+                h('span', { class: 'tab-label' }, [
+                  h('span', { class: 'tab-text' }, tab.label),
+                  h(NBadge, {
+                    value: getBadgeCount(tab),
+                    max: 999,
+                    type: getTabBadgeType(tab.value),
+                    class: 'tab-badge'
+                  })
+                ])
+              "
             />
           </NTabs>
-          
-          <NButton text type="primary" @click="goToTaskList" class="more-btn">
+
+          <NButton text type="primary" class="more-btn" @click="goToTaskList">
             <template #icon>
               <NIcon :component="EllipsisHorizontalOutline" aria-hidden="true" />
             </template>
@@ -433,7 +441,7 @@ onMounted(() => {
       <NSpin :show="loading">
         <div class="table-container">
           <NEmpty v-if="!loading && tasks.length === 0" description="暂无任务" />
-          
+
           <NDataTable
             v-else
             :columns="columns"
@@ -441,7 +449,7 @@ onMounted(() => {
             :bordered="false"
             :single-line="false"
             size="small"
-            :row-key="(row: Task) => (row.id || (row as any).taskId)"
+            :row-key="(row: Task) => row.id || (row as any).taskId"
             :row-class-name="() => 'task-table-row'"
             @click-row="(row: Task) => openTaskDetail(row.id || (row as any).taskId)"
           />

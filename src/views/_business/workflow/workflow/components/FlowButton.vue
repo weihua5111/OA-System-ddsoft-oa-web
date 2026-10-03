@@ -1,13 +1,37 @@
-/**
- * FlowButton - 流程按钮配置组件
- * @description 工作流按钮配置组件，用于配置流程应用的按钮设置
- */
+/** * FlowButton - 流程按钮配置组件 * @description 工作流按钮配置组件，用于配置流程应用的按钮设置 */
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue';
-import { NCard, NForm, NFormItem, NInput, NInputNumber, NSelect, NSwitch, NButton, NSpace, NCheckbox, NGrid, NGridItem, NIcon, NPopover, useMessage } from 'naive-ui';
-
-import { Icon } from '@iconify/vue';;
+import { computed, onMounted, ref, watch } from 'vue';
+import {
+  NButton,
+  NCard,
+  NCheckbox,
+  NForm,
+  NFormItem,
+  NGrid,
+  NGridItem,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NPopover,
+  NSelect,
+  NSpace,
+  NSwitch,
+  useMessage
+} from 'naive-ui';
+import { Icon } from '@iconify/vue';
 import AppSelector from '@/views/_business/workflow/workflow/components/Selector/AppSelector.vue';
+
+const props = defineProps<{
+  /** 流程ID */
+  procId?: string;
+  /** 初始配置数据 */
+  config?: ButtonConfig;
+}>();
+
+const emit = defineEmits<{
+  (e: 'save', config: ButtonConfig): void;
+  (e: 'update:config', config: ButtonConfig): void;
+}>();
 
 defineOptions({ name: 'FlowButton' });
 
@@ -49,18 +73,6 @@ export interface ButtonConfig {
   originalAngle: string;
 }
 
-const props = defineProps<{
-  /** 流程ID */
-  procId?: string;
-  /** 初始配置数据 */
-  config?: ButtonConfig;
-}>();
-
-const emit = defineEmits<{
-  (e: 'save', config: ButtonConfig): void;
-  (e: 'update:config', config: ButtonConfig): void;
-}>();
-
 const message = useMessage();
 
 // 加载状态
@@ -83,9 +95,7 @@ const actionList = ref<ActionButton[]>([
 ]);
 
 // 自定义按钮列表
-const customButton = ref<CustomButton[]>([
-  { label: '', value: false, scene: '0', type: '0', default: true }
-]);
+const customButton = ref<CustomButton[]>([{ label: '', value: false, scene: '0', type: '0', default: true }]);
 
 // 基础配置
 const startFlowAppButton = ref(false);
@@ -108,11 +118,15 @@ const buttonTypeOptions = [
 ];
 
 // 监听props变化
-watch(() => props.config, (val) => {
-  if (val) {
-    applyConfig(val);
-  }
-}, { immediate: true, deep: true });
+watch(
+  () => props.config,
+  val => {
+    if (val) {
+      applyConfig(val);
+    }
+  },
+  { immediate: true, deep: true }
+);
 
 // 应用配置
 function applyConfig(config: ButtonConfig) {
@@ -121,11 +135,11 @@ function applyConfig(config: ButtonConfig) {
   headPosition.value = config.headPosition || 'center';
   upAndDownSpacing.value = config.upAndDownSpacing || '';
   originalAngle.value = config.originalAngle || '';
-  
+
   if (config.actionList?.length) {
     actionList.value = config.actionList;
   }
-  
+
   if (config.customButton?.length) {
     customButton.value = config.customButton;
   }
@@ -203,17 +217,11 @@ function handleInputChange() {
     <NForm label-placement="left" label-width="120">
       <!-- 基础配置 -->
       <NFormItem label="启动流程应用按钮">
-        <NSwitch
-          v-model:value="startFlowAppButton"
-          @update:value="handleInputChange"
-        />
+        <NSwitch v-model:value="startFlowAppButton" @update:value="handleInputChange" />
       </NFormItem>
 
       <NFormItem label="不在公共待办中显示">
-        <NSwitch
-          v-model:value="isDisplay"
-          @update:value="handleInputChange"
-        />
+        <NSwitch v-model:value="isDisplay" @update:value="handleInputChange" />
       </NFormItem>
 
       <!-- 常规按钮配置 -->
@@ -221,10 +229,7 @@ function handleInputChange() {
       <NGrid :cols="2" :x-gap="16" :y-gap="12">
         <NGridItem v-for="(btn, index) in actionList" :key="btn.key">
           <div class="action-button-item">
-            <NSwitch
-              v-model:value="btn.value"
-              @update:value="handleInputChange"
-            />
+            <NSwitch v-model:value="btn.value" @update:value="handleInputChange" />
             <span class="button-label">{{ btn.label }}</span>
             <NInput
               v-model:value="btn.label"
@@ -238,24 +243,13 @@ function handleInputChange() {
 
       <!-- 自定义按钮配置 -->
       <div class="section-title">自定义按钮配置</div>
-      <div
-        v-for="(btn, index) in customButton"
-        :key="index"
-        class="custom-button-item"
-      >
+      <div v-for="(btn, index) in customButton" :key="index" class="custom-button-item">
         <NGrid :cols="4" :x-gap="12" :y-gap="12">
           <NGridItem>
-            <NSwitch
-              v-model:value="btn.value"
-              @update:value="handleInputChange"
-            />
+            <NSwitch v-model:value="btn.value" @update:value="handleInputChange" />
           </NGridItem>
           <NGridItem>
-            <NInput
-              v-model:value="btn.label"
-              placeholder="按钮文案"
-              @update:value="handleInputChange"
-            />
+            <NInput v-model:value="btn.label" placeholder="按钮文案" @update:value="handleInputChange" />
           </NGridItem>
           <NGridItem>
             <NSelect
@@ -274,39 +268,19 @@ function handleInputChange() {
             />
           </NGridItem>
           <NGridItem v-if="btn.type === '0'">
-            <NInput
-              v-model:value="btn.appName"
-              placeholder="选择应用"
-              readonly
-              @click="handleSelectApp(index)"
-            />
+            <NInput v-model:value="btn.appName" placeholder="选择应用" readonly @click="handleSelectApp(index)" />
           </NGridItem>
           <NGridItem v-if="btn.type === '1'">
-            <NInput
-              v-model:value="btn.url"
-              placeholder="输入URL"
-              @update:value="handleInputChange"
-            />
+            <NInput v-model:value="btn.url" placeholder="输入URL" @update:value="handleInputChange" />
           </NGridItem>
           <NGridItem>
             <NSpace>
-              <NButton
-                size="small"
-                type="primary"
-                ghost
-                @click="addCustomButton"
-              >
+              <NButton size="small" type="primary" ghost @click="addCustomButton">
                 <template #icon>
                   <Icon icon="ion:-plus-outlined" aria-hidden="true" />
                 </template>
               </NButton>
-              <NButton
-                v-if="!btn.default"
-                size="small"
-                type="error"
-                ghost
-                @click="deleteCustomButton(index)"
-              >
+              <NButton v-if="!btn.default" size="small" type="error" ghost @click="deleteCustomButton(index)">
                 <template #icon>
                   <NIcon aria-hidden="true"><MinusOutlined /></NIcon>
                 </template>
@@ -333,38 +307,24 @@ function handleInputChange() {
         </NGridItem>
         <NGridItem>
           <NFormItem label="页面上下间距">
-            <NInput
-              v-model:value="upAndDownSpacing"
-              placeholder="如: 20px"
-              @update:value="handleInputChange"
-            />
+            <NInput v-model:value="upAndDownSpacing" placeholder="如: 20px" @update:value="handleInputChange" />
           </NFormItem>
         </NGridItem>
         <NGridItem>
           <NFormItem label="圆角度">
-            <NInput
-              v-model:value="originalAngle"
-              placeholder="如: 8px"
-              @update:value="handleInputChange"
-            />
+            <NInput v-model:value="originalAngle" placeholder="如: 8px" @update:value="handleInputChange" />
           </NFormItem>
         </NGridItem>
       </NGrid>
 
       <!-- 保存按钮 -->
       <div class="form-actions">
-        <NButton type="primary" :loading="loading" @click="handleSave">
-          保存配置
-        </NButton>
+        <NButton type="primary" :loading="loading" @click="handleSave">保存配置</NButton>
       </div>
     </NForm>
 
     <!-- 应用选择器 -->
-    <AppSelector
-      ref="appSelectorRef"
-      :limit="1"
-      @ok="handleAppSelected"
-    />
+    <AppSelector ref="appSelectorRef" :limit="1" @ok="handleAppSelected" />
   </NCard>
 </template>
 

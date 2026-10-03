@@ -1,26 +1,34 @@
-/**
- * GuideConfig - 引导配置页面
- * 与j前端 旧tr/src/views/flow/guideConfig/index.vue 100%功能对齐
- */
+/** * GuideConfig - 引导配置页面 * 与j前端 旧tr/src/views/flow/guideConfig/index.vue 100%功能对齐 */
 <script setup lang="ts">
-import { defineOptions } from 'vue';
-import { reactive, ref, watch, computed, nextTick } from 'vue';
-import { useMessage, NModal, NCard, NButton, NInput, NCheckbox, NSelect, NUpload, NTabs, NTabPane, NForm, NFormItem, NIcon, NSpace } from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
-
-
+import { computed, defineOptions, nextTick, reactive, ref, watch } from 'vue';
 import {
-  AddCircleOutline,
-  RemoveCircleOutline
-} from '@vicons/ionicons5';;
+  NButton,
+  NCard,
+  NCheckbox,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NModal,
+  NSelect,
+  NSpace,
+  NTabPane,
+  NTabs,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+import { AddCircleOutline, RemoveCircleOutline } from '@vicons/ionicons5';
+import { type BootSettingsParams, fetchGuideConfigList, fetchSaveGuideConfig } from '@/service/api/workflow';
+import { localStg } from '@/utils/storage';
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'saved'): void;
+}>();
 
 defineOptions({ name: 'GuideConfig' });
-import { localStg } from '@/utils/storage';
-import {
-  fetchGuideConfigList,
-  fetchSaveGuideConfig,
-  type BootSettingsParams
-} from '@/service/api/workflow';
 
 // ==================== Props & Emits ====================
 interface Props {
@@ -28,18 +36,12 @@ interface Props {
   definitionId: string;
 }
 
-const props = defineProps<Props>();
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  (e: 'saved'): void;
-}>();
-
 const message = useMessage();
 
 // 内部可见状态
 const internalVisible = computed({
   get: () => props.visible,
-  set: (val) => emit('update:visible', val)
+  set: val => emit('update:visible', val)
 });
 
 // ==================== 数据结构（与j前端完全一致） ====================
@@ -577,7 +579,7 @@ watch(
   (newVal, oldVal) => {
     // 每次打开弹窗（从 false 变为 true）都重新加载数据
     if (newVal && props.definitionId) {
-      //console.log('[GuideConfig] Modal opened, loading data for:', props.definitionId);
+      // console.log('[GuideConfig] Modal opened, loading data for:', props.definitionId);
       // 强制重置数据后再加载
       resetFormData(props.definitionId);
       loadData(props.definitionId);
@@ -588,10 +590,10 @@ watch(
 /** 监听 definitionId 变化 */
 watch(
   () => props.definitionId,
-  (newVal) => {
+  newVal => {
     // 如果弹窗已经打开，definitionId 变化时重新加载
     if (newVal && props.visible) {
-      //console.log('[GuideConfig] definitionId changed to:', newVal);
+      // console.log('[GuideConfig] definitionId changed to:', newVal);
       resetFormData(newVal);
       loadData(newVal);
     }
@@ -617,10 +619,7 @@ watch(
       </NSpace>
     </template>
     <div class="guide-config-content">
-      <NTabs
-        type="line"
-        v-model:value="tabKey"
-      >
+      <NTabs v-model:value="tabKey" type="line">
         <!-- Tab 1: 头部设置 -->
         <NTabPane name="1" tab="头部设置">
           <div class="tab-content">
@@ -630,16 +629,16 @@ watch(
                 <!-- 引导新建复选框 - 与j前端完全一致 -->
                 <NCheckbox
                   :checked="Number(formData.bootCreateStatus) === 1"
-                  @update:checked="(val) => { formData.bootCreateStatus = val ? 1 : 0; }"
                   style="margin-right: 10px"
+                  @update:checked="
+                    val => {
+                      formData.bootCreateStatus = val ? 1 : 0;
+                    }
+                  "
                 />
                 <div style="display: flex; align-items: center; margin-right: 20px">
                   <span style="color: #ee0a24; margin-right: 2px">*</span>
-                  <NInput
-                    v-model:value="formData.bootCreateValue"
-                    placeholder="引导新建"
-                    style="width: 150px"
-                  />
+                  <NInput v-model:value="formData.bootCreateValue" placeholder="引导新建" style="width: 150px" />
                 </div>
 
                 <!-- 选择样式 -->
@@ -670,16 +669,16 @@ watch(
                 <!-- 传统新建复选框 -->
                 <NCheckbox
                   :checked="Number(formData.traditionCreateStatus) === 1"
-                  @update:checked="(val) => { formData.traditionCreateStatus = val ? 1 : 0; }"
                   style="margin-right: 10px"
+                  @update:checked="
+                    val => {
+                      formData.traditionCreateStatus = val ? 1 : 0;
+                    }
+                  "
                 />
                 <div style="display: flex; align-items: center">
                   <span style="color: #ee0a24; margin-right: 2px">*</span>
-                  <NInput
-                    v-model:value="formData.traditionCreateValue"
-                    placeholder="传统新建"
-                    style="width: 150px"
-                  />
+                  <NInput v-model:value="formData.traditionCreateValue" placeholder="传统新建" style="width: 150px" />
                 </div>
               </div>
             </NFormItem>
@@ -690,25 +689,17 @@ watch(
                 <!-- 按钮名称 -->
                 <div class="head-item">
                   <span style="color: #ee0a24; margin-right: 4px">*</span>
-                  <NInput
-                    v-model:value="item.title"
-                    placeholder="按钮名称"
-                    style="width: 200px; margin-right: 5px"
-                  />
+                  <NInput v-model:value="item.title" placeholder="按钮名称" style="width: 200px; margin-right: 5px" />
 
                   <!-- 添加按钮（仅第一个显示） -->
-                  <NIcon
-                    v-if="index === 0"
-                    :size="20"
-                    class="circle"
-                    @click="copyList('btn')"
-                   aria-hidden="true">
+                  <NIcon v-if="index === 0" :size="20" class="circle" aria-hidden="true" @click="copyList('btn')">
                     <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
                   </NIcon>
 
                   <!-- 删除按钮 -->
                   <NIcon
-                    v-if="formData.headSetting.length > 1" aria-hidden="true"
+                    v-if="formData.headSetting.length > 1"
+                    aria-hidden="true"
                     :size="20"
                     class="circle"
                     @click="removeList(index, 'btn')"
@@ -739,11 +730,7 @@ watch(
             <!-- 标题 -->
             <NFormItem label="标题" :show-feedback="false" class="form-item-row">
               <span style="color: #ee0a24; margin-right: 4px">*</span>
-              <NInput
-                v-model:value="formData.title"
-                placeholder="标题"
-                style="width: 100%"
-              />
+              <NInput v-model:value="formData.title" placeholder="标题" style="width: 100%" />
             </NFormItem>
 
             <!-- 内容 -->
@@ -799,18 +786,14 @@ watch(
                   />
 
                   <!-- 添加Tab按钮（仅第一个显示） -->
-                  <NIcon
-                    v-if="tabIndex === 0"
-                    :size="20"
-                    class="circle"
-                    @click="copyList('tab')"
-                   aria-hidden="true">
+                  <NIcon v-if="tabIndex === 0" :size="20" class="circle" aria-hidden="true" @click="copyList('tab')">
                     <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
                   </NIcon>
 
                   <!-- 删除Tab按钮 -->
                   <NIcon
-                    v-if="formData.tabSetting.length > 1" aria-hidden="true"
+                    v-if="formData.tabSetting.length > 1"
+                    aria-hidden="true"
                     :size="20"
                     class="circle"
                     @click="removeList(tabIndex, 'tab')"
@@ -823,25 +806,23 @@ watch(
                 <div v-for="(stepItem, index) in tab.tabList" :key="index" class="step-item">
                   <!-- 步骤标题 -->
                   <div class="step-header-row">
-                    <NInput
-                      v-model:value="stepItem.title"
-                      placeholder="标题"
-                      style="width: 400px; margin-right: 5px"
-                    />
+                    <NInput v-model:value="stepItem.title" placeholder="标题" style="width: 400px; margin-right: 5px" />
 
                     <!-- 添加步骤按钮（仅第一个显示） -->
                     <NIcon
                       v-if="index === 0"
                       :size="20"
                       class="circle"
+                      aria-hidden="true"
                       @click="copyTabList(tabIndex)"
-                     aria-hidden="true">
+                    >
                       <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
                     </NIcon>
 
                     <!-- 删除步骤按钮 -->
                     <NIcon
-                      v-if="tab.tabList.length > 1" aria-hidden="true"
+                      v-if="tab.tabList.length > 1"
+                      aria-hidden="true"
                       :size="20"
                       class="circle"
                       @click="removeTabList(tabIndex, index)"
@@ -896,14 +877,16 @@ watch(
                     v-if="rightIndex === 0"
                     :size="20"
                     class="circle"
+                    aria-hidden="true"
                     @click="copyList('right')"
-                   aria-hidden="true">
+                  >
                     <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
                   </NIcon>
 
                   <!-- 删除按钮 -->
                   <NIcon
-                    v-if="formData.rightSetting.length > 1" aria-hidden="true"
+                    v-if="formData.rightSetting.length > 1"
+                    aria-hidden="true"
                     :size="20"
                     class="circle"
                     @click="removeList(rightIndex, 'right')"
@@ -922,17 +905,9 @@ watch(
                 />
 
                 <!-- 按钮设置 -->
-                <div
-                  v-for="(btn, btnIdx) in right.btnList"
-                  :key="btnIdx"
-                  class="btn-item"
-                >
+                <div v-for="(btn, btnIdx) in right.btnList" :key="btnIdx" class="btn-item">
                   <!-- 按钮文案 -->
-                  <NInput
-                    v-model:value="btn.btnName"
-                    placeholder="按钮文案"
-                    style="width: 200px; margin-right: 5px"
-                  />
+                  <NInput v-model:value="btn.btnName" placeholder="按钮文案" style="width: 200px; margin-right: 5px" />
 
                   <!-- 事件类型 -->
                   <NSelect
@@ -951,14 +926,16 @@ watch(
                     v-if="btnIdx === 0"
                     :size="20"
                     class="circle"
+                    aria-hidden="true"
                     @click="copybtnList(rightIndex)"
-                   aria-hidden="true">
+                  >
                     <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
                   </NIcon>
 
                   <!-- 删除按钮 -->
                   <NIcon
-                    v-if="right.btnList.length > 1" aria-hidden="true"
+                    v-if="right.btnList.length > 1"
+                    aria-hidden="true"
                     :size="20"
                     class="circle"
                     @click="removebtnList(rightIndex, btnIdx)"

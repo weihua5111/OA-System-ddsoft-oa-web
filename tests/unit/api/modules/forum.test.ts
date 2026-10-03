@@ -2,20 +2,19 @@
  * 论坛 API 测试
  * @description 测试 modules/forum.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchForumPostList,
-  fetchForumPostDetail,
-  fetchForumPostCreate,
-  fetchForumPostUpdate,
-  fetchForumPostDelete,
-  fetchForumPostLike,
-  fetchForumCategoryList,
-  fetchForumAnnouncementList,
   fetchForumAnnouncementDetail,
+  fetchForumAnnouncementList,
+  fetchForumCategoryList,
+  fetchForumPostCreate,
+  fetchForumPostDelete,
+  fetchForumPostDetail,
+  fetchForumPostLike,
+  fetchForumPostList,
+  fetchForumPostUpdate
 } from '@/service/api/modules/forum';
 
 const BASE_URL = '/api';

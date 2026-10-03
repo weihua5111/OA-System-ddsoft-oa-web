@@ -3,27 +3,25 @@
  * 知识问答平台首页
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const mockQuestionList = [
   { id: '1', title: 'Vue3如何实现响应式', content: '请教一下', answerCount: 5, viewCount: 100 },
-  { id: '2', title: 'Spring Boot配置问题', content: '配置不生效', answerCount: 3, viewCount: 80 },
+  { id: '2', title: 'Spring Boot配置问题', content: '配置不生效', answerCount: 3, viewCount: 80 }
 ];
 
 const mockStats = {
   questionCount: 1000,
   answerCount: 5000,
   userCount: 2000,
-  acceptedCount: 800,
+  acceptedCount: 800
 };
 
 const mockHotTags = ['Vue', 'React', 'Spring', 'Java', 'Python'];
 
 describe('问答首页 - Banner展示', () => {
   it('应正确显示Banner列表', () => {
-    const bannerList = [
-      { image: '/banner1.jpg', title: '专业问答', subtitle: '解决疑难问题' },
-    ];
+    const bannerList = [{ image: '/banner1.jpg', title: '专业问答', subtitle: '解决疑难问题' }];
     expect(bannerList).toHaveLength(1);
   });
 
@@ -56,7 +54,7 @@ describe('问答首页 - 分类标签', () => {
   it('应包含全部分类', () => {
     const categoryList = [
       { label: '全部', value: 'all' },
-      { label: 'IT技术', value: 'it' },
+      { label: 'IT技术', value: 'it' }
     ];
     expect(categoryList).toContainEqual({ label: '全部', value: 'all' });
   });
@@ -167,17 +165,19 @@ describe('问答首页 - 分页功能', () => {
 
 describe('问答首页 - 数字格式化', () => {
   it('万级数字应格式化', () => {
-    const formatNumber = (num: number) => num >= 10000 ? `${(num / 10000).toFixed(1)}w` : num.toString();
+    const formatNumber = (num: number) => (num >= 10000 ? `${(num / 10000).toFixed(1)}w` : num.toString());
     expect(formatNumber(15000)).toBe('1.5w');
   });
 
   it('千级数字应格式化', () => {
-    const formatNumber = (num: number) => num >= 10000 ? `${(num / 10000).toFixed(1)}w` : num >= 1000 ? `${(num / 1000).toFixed(1)}k` : num.toString();
+    const formatNumber = (num: number) =>
+      num >= 10000 ? `${(num / 10000).toFixed(1)}w` : num >= 1000 ? `${(num / 1000).toFixed(1)}k` : num.toString();
     expect(formatNumber(1500)).toBe('1.5k');
   });
 
   it('小数字应保持原样', () => {
-    const formatNumber = (num: number) => num >= 10000 ? `${(num / 10000).toFixed(1)}w` : num >= 1000 ? `${(num / 1000).toFixed(1)}k` : num.toString();
+    const formatNumber = (num: number) =>
+      num >= 10000 ? `${(num / 10000).toFixed(1)}w` : num >= 1000 ? `${(num / 1000).toFixed(1)}k` : num.toString();
     expect(formatNumber(500)).toBe('500');
   });
 });

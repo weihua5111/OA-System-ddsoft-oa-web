@@ -2,14 +2,13 @@
 /**
  * 食堂配置视图
  * j前端参考: mealConfigure.vue
- * 
+ *
  * 功能说明：
  * 1. 食堂配置管理
  * 2. 菜单管理
  */
-import { ref, onMounted } from 'vue';
-import { NCard, NButton, NIcon, NForm, NFormItem, NInput, NSwitch, useMessage } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NButton, NCard, NForm, NFormItem, NIcon, NInput, NSwitch, useMessage } from 'naive-ui';
 
 const message = useMessage();
 
@@ -38,7 +37,7 @@ onMounted(() => {
 
 <template>
   <div class="meal-configure-view">
-    <NCard title="食堂配置" :bordered="false" style="border-radius: 8px; max-width: 600px;">
+    <NCard title="食堂配置" :bordered="false" style="border-radius: 8px; max-width: 600px">
       <NForm label-placement="left" label-width="120">
         <NFormItem label="午餐开始时间">
           <NInput v-model:value="config.mealStartTime" />
@@ -62,7 +61,7 @@ onMounted(() => {
           <NSwitch v-model:value="config.enableNotification" />
         </NFormItem>
       </NForm>
-      
+
       <div class="form-actions">
         <NButton @click="handleReset">重置</NButton>
         <NButton type="primary" @click="handleSave">

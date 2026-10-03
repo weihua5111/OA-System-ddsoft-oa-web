@@ -9,12 +9,40 @@
  * 4. Archive Statistics - archived count, pending, borrowing
  * 5. Electronic Archive - PDF full-text search, tag management
  */
-import { h, ref, computed, reactive } from 'vue';
-import { NCard, NGrid, NGi, NButton, NIcon, NSpace, NTag, NDataTable, NEmpty, NDrawer, NDrawerContent, NForm, NFormItem, NInput, NSelect, NDatePicker, NTabs, NTabPane, NStatistic, NAlert, NModal, NDescriptions, NDescriptionsItem, NDivider, NBadge, NTooltip, NInputGroup, NInputGroupLabel, NSplit, useMessage } from 'naive-ui';
-import type { DataTableColumns, SelectOption, FormItemRule } from 'naive-ui';
-
-
-;;;
+import { computed, h, reactive, ref } from 'vue';
+import {
+  NAlert,
+  NBadge,
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDescriptions,
+  NDescriptionsItem,
+  NDivider,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NInputGroupLabel,
+  NModal,
+  NSelect,
+  NSpace,
+  NSplit,
+  NStatistic,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, FormItemRule, SelectOption } from 'naive-ui';
 
 // ==================== Type Definitions ====================
 
@@ -90,57 +118,6 @@ interface TagFormData {
   description: string;
 }
 
-// ==================== Constant Definitions ====================
-
-/** Archive status mapping */
-const ARCHIVE_STATUS_MAP: Record<ArchiveStatus, { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }> = {
-  not_archived: { label: 'Not Archived', type: 'default' },
-  pending: { label: 'Pending', type: 'warning' },
-  archived: { label: 'Archived', type: 'success' }
-};
-
-/** Archive type mapping */
-const ARCHIVE_TYPE_MAP: Record<ArchiveType, { label: string; color: string }> = {
-  electronic: { label: 'Electronic', color: '#0088fe' },
-  physical: { label: 'Physical', color: '#67c23a' },
-  both: { label: 'Both', color: '#e6a23c' }
-};
-
-/** Borrow status mapping */
-const BORROW_STATUS_MAP: Record<BorrowStatus, { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }> = {
-  borrowed: { label: 'Borrowed', type: 'warning' },
-  returned: { label: 'Returned', type: 'success' },
-  overdue: { label: 'Overdue', type: 'error' }
-};
-
-/** Approval status mapping */
-const APPROVE_STATUS_MAP: Record<ApproveStatus, { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }> = {
-  pending: { label: 'Pending', type: 'warning' },
-  approved: { label: 'Approved', type: 'success' },
-  rejected: { label: 'Rejected', type: 'error' }
-};
-
-/** Tag color options */
-const TAG_COLORS: string[] = [
-  '#0088fe', '#67c23a', '#e6a23c', '#f56c6c', '#909399',
-  '#7c3aed', '#db2777', '#0891b2', '#65a30d', '#ca8a04'
-];
-
-// ==================== Props & Emits ====================
-
-interface Props {
-  /** Archive information data */
-  archiveInfo?: ArchiveInfo | null;
-  /** Borrow records list */
-  borrowRecords?: BorrowRecord[];
-  /** Archive statistics */
-  stats?: ArchiveStats | null;
-  /** Contract ID */
-  contractId: string;
-  /** Editable flag */
-  editable?: boolean;
-}
-
 const props = withDefaults(defineProps<Props>(), {
   archiveInfo: null,
   borrowRecords: () => [],
@@ -158,6 +135,74 @@ const emit = defineEmits<{
   (e: 'manageTags'): void;
   (e: 'searchContent', keyword: string): void;
 }>();
+
+// ==================== Constant Definitions ====================
+
+/** Archive status mapping */
+const ARCHIVE_STATUS_MAP: Record<
+  ArchiveStatus,
+  { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }
+> = {
+  not_archived: { label: 'Not Archived', type: 'default' },
+  pending: { label: 'Pending', type: 'warning' },
+  archived: { label: 'Archived', type: 'success' }
+};
+
+/** Archive type mapping */
+const ARCHIVE_TYPE_MAP: Record<ArchiveType, { label: string; color: string }> = {
+  electronic: { label: 'Electronic', color: '#0088fe' },
+  physical: { label: 'Physical', color: '#67c23a' },
+  both: { label: 'Both', color: '#e6a23c' }
+};
+
+/** Borrow status mapping */
+const BORROW_STATUS_MAP: Record<
+  BorrowStatus,
+  { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }
+> = {
+  borrowed: { label: 'Borrowed', type: 'warning' },
+  returned: { label: 'Returned', type: 'success' },
+  overdue: { label: 'Overdue', type: 'error' }
+};
+
+/** Approval status mapping */
+const APPROVE_STATUS_MAP: Record<
+  ApproveStatus,
+  { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }
+> = {
+  pending: { label: 'Pending', type: 'warning' },
+  approved: { label: 'Approved', type: 'success' },
+  rejected: { label: 'Rejected', type: 'error' }
+};
+
+/** Tag color options */
+const TAG_COLORS: string[] = [
+  '#0088fe',
+  '#67c23a',
+  '#e6a23c',
+  '#f56c6c',
+  '#909399',
+  '#7c3aed',
+  '#db2777',
+  '#0891b2',
+  '#65a30d',
+  '#ca8a04'
+];
+
+// ==================== Props & Emits ====================
+
+interface Props {
+  /** Archive information data */
+  archiveInfo?: ArchiveInfo | null;
+  /** Borrow records list */
+  borrowRecords?: BorrowRecord[];
+  /** Archive statistics */
+  stats?: ArchiveStats | null;
+  /** Contract ID */
+  contractId: string;
+  /** Editable flag */
+  editable?: boolean;
+}
 
 // ==================== Reactive Data ====================
 
@@ -214,9 +259,7 @@ const activeBorrows = computed(() =>
   props.borrowRecords.filter(r => r.status === 'borrowed' || r.status === 'overdue')
 );
 
-const returnedBorrows = computed(() =>
-  props.borrowRecords.filter(r => r.status === 'returned')
-);
+const returnedBorrows = computed(() => props.borrowRecords.filter(r => r.status === 'returned'));
 
 // ==================== Table Column Definitions ====================
 
@@ -257,11 +300,15 @@ const borrowColumns = computed<DataTableColumns<BorrowRecord>>(() => [
     align: 'center',
     render(row) {
       const statusInfo = BORROW_STATUS_MAP[row.status];
-      return h(NTag, {
-        type: statusInfo.type,
-        size: 'small',
-        round: true
-      }, { default: () => statusInfo.label });
+      return h(
+        NTag,
+        {
+          type: statusInfo.type,
+          size: 'small',
+          round: true
+        },
+        { default: () => statusInfo.label }
+      );
     }
   },
   {
@@ -271,11 +318,15 @@ const borrowColumns = computed<DataTableColumns<BorrowRecord>>(() => [
     align: 'center',
     render(row) {
       const statusInfo = APPROVE_STATUS_MAP[row.approveStatus];
-      return h(NTag, {
-        type: statusInfo.type,
-        size: 'small',
-        bordered: false
-      }, { default: () => statusInfo.label });
+      return h(
+        NTag,
+        {
+          type: statusInfo.type,
+          size: 'small',
+          bordered: false
+        },
+        { default: () => statusInfo.label }
+      );
     }
   },
   {
@@ -285,26 +336,34 @@ const borrowColumns = computed<DataTableColumns<BorrowRecord>>(() => [
     fixed: 'right',
     render(row) {
       const actions: unknown[] = [
-        h(NButton, {
-          size: 'small',
-          type: 'info',
-          text: true,
-          onClick: () => handleViewBorrow(row)
-        }, {
-          default: () => 'View'
-        })
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'info',
+            text: true,
+            onClick: () => handleViewBorrow(row)
+          },
+          {
+            default: () => 'View'
+          }
+        )
       ];
 
       if (row.status === 'borrowed' || row.status === 'overdue') {
         actions.push(
-          h(NButton, {
-            size: 'small',
-            type: 'success',
-            text: true,
-            onClick: () => handleReturn(row)
-          }, {
-            default: () => 'Return'
-          })
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'success',
+              text: true,
+              onClick: () => handleReturn(row)
+            },
+            {
+              default: () => 'Return'
+            }
+          )
         );
       }
 
@@ -407,9 +466,12 @@ function handleRemoveTag(tag: string) {
 /** Get status badge type */
 function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'info' {
   switch (status) {
-    case 'archived': return 'success';
-    case 'pending': return 'warning';
-    default: return 'info';
+    case 'archived':
+      return 'success';
+    case 'pending':
+      return 'warning';
+    default:
+      return 'info';
   }
 }
 </script>
@@ -500,19 +562,34 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
           <NCard :bordered="false" class="content-card">
             <template #header-extra>
               <NSpace>
-                <NButton v-if="archiveInfo?.archiveStatus === 'archived'" type="info" size="small" @click="handleViewArchive">
+                <NButton
+                  v-if="archiveInfo?.archiveStatus === 'archived'"
+                  type="info"
+                  size="small"
+                  @click="handleViewArchive"
+                >
                   <template #icon>
                     <NIcon :component="EyeOutline" aria-hidden="true" />
                   </template>
                   View Archive
                 </NButton>
-                <NButton v-if="archiveInfo?.archiveStatus === 'archived' && archiveInfo?.electronicFileId" type="default" size="small" @click="handleDownloadFile">
+                <NButton
+                  v-if="archiveInfo?.archiveStatus === 'archived' && archiveInfo?.electronicFileId"
+                  type="default"
+                  size="small"
+                  @click="handleDownloadFile"
+                >
                   <template #icon>
                     <NIcon :component="DocumentAttachOutline" aria-hidden="true" />
                   </template>
                   Download
                 </NButton>
-                <NButton v-if="editable && archiveInfo?.archiveStatus !== 'archived'" type="primary" size="small" @click="handleApplyArchive">
+                <NButton
+                  v-if="editable && archiveInfo?.archiveStatus !== 'archived'"
+                  type="primary"
+                  size="small"
+                  @click="handleApplyArchive"
+                >
                   <template #icon>
                     <NIcon :component="ArchiveOutline" aria-hidden="true" />
                   </template>
@@ -527,10 +604,19 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
                   <NTag type="info" size="small">{{ archiveInfo.archiveNo }}</NTag>
                 </NDescriptionsItem>
                 <NDescriptionsItem label="Archive Status">
-                  <NBadge :type="getStatusBadgeType(archiveInfo.archiveStatus)" :value="ARCHIVE_STATUS_MAP[archiveInfo.archiveStatus].label" />
+                  <NBadge
+                    :type="getStatusBadgeType(archiveInfo.archiveStatus)"
+                    :value="ARCHIVE_STATUS_MAP[archiveInfo.archiveStatus].label"
+                  />
                 </NDescriptionsItem>
                 <NDescriptionsItem label="Archive Type">
-                  <NTag :color="{ color: ARCHIVE_TYPE_MAP[archiveInfo.archiveType].color + '20', textColor: ARCHIVE_TYPE_MAP[archiveInfo.archiveType].color }" size="small">
+                  <NTag
+                    :color="{
+                      color: ARCHIVE_TYPE_MAP[archiveInfo.archiveType].color + '20',
+                      textColor: ARCHIVE_TYPE_MAP[archiveInfo.archiveType].color
+                    }"
+                    size="small"
+                  >
                     {{ ARCHIVE_TYPE_MAP[archiveInfo.archiveType].label }}
                   </NTag>
                 </NDescriptionsItem>
@@ -590,7 +676,11 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
         <NTabPane name="borrow-apply" tab="Borrow Application">
           <NCard :bordered="false" class="content-card">
             <template #header-extra>
-              <NButton v-if="editable && archiveInfo?.archiveStatus === 'archived'" type="primary" @click="openBorrowDrawer">
+              <NButton
+                v-if="editable && archiveInfo?.archiveStatus === 'archived'"
+                type="primary"
+                @click="openBorrowDrawer"
+              >
                 <template #icon>
                   <NIcon :component="BookOutline" aria-hidden="true" />
                 </template>
@@ -601,9 +691,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
             <!-- Current Borrowing Info -->
             <div v-if="activeBorrows.length > 0" class="active-borrows">
               <NAlert type="warning" :bordered="false" show-icon>
-                <template #header>
-                  Currently {{ activeBorrows.length }} active borrow(s)
-                </template>
+                <template #header>Currently {{ activeBorrows.length }} active borrow(s)</template>
                 <template #default>
                   <NSpace vertical :size="12">
                     <div v-for="borrow in activeBorrows" :key="borrow.id" class="borrow-item">
@@ -634,9 +722,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
             <!-- Borrow Application Form Info -->
             <div class="apply-info">
               <NAlert type="info" :bordered="false">
-                <template #header>
-                  How to Apply for Borrow
-                </template>
+                <template #header>How to Apply for Borrow</template>
                 <template #default>
                   <ul class="info-list">
                     <li>Select the archive materials you need to borrow</li>
@@ -654,9 +740,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
         <NTabPane name="borrow-records" tab="Borrow Records">
           <NCard :bordered="false" class="content-card">
             <template #header-extra>
-              <NTag type="info" size="small">
-                Total {{ borrowRecords.length }} records
-              </NTag>
+              <NTag type="info" size="small">Total {{ borrowRecords.length }} records</NTag>
             </template>
 
             <NDataTable
@@ -698,9 +782,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
                     clearable
                     @keyup.enter="handleSearch"
                   />
-                  <NButton type="primary" @click="handleSearch">
-                    Search
-                  </NButton>
+                  <NButton type="primary" @click="handleSearch">Search</NButton>
                 </NInputGroup>
               </div>
 
@@ -730,12 +812,8 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
                     <NDescriptionsItem label="File ID">
                       {{ archiveInfo.electronicFileId || '-' }}
                     </NDescriptionsItem>
-                    <NDescriptionsItem label="File Size">
-                      -
-                    </NDescriptionsItem>
-                    <NDescriptionsItem label="Pages">
-                      -
-                    </NDescriptionsItem>
+                    <NDescriptionsItem label="File Size">-</NDescriptionsItem>
+                    <NDescriptionsItem label="Pages">-</NDescriptionsItem>
                     <NDescriptionsItem label="Last Modified">
                       {{ archiveInfo.archiveDate?.substring(0, 10) || '-' }}
                     </NDescriptionsItem>
@@ -756,7 +834,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
         <template #header>
           <div class="drawer-header">
             <NIcon :component="BookOutline" :size="20" aria-hidden="true" />
-            <span style="margin-left: 8px;">Apply for Borrow</span>
+            <span style="margin-left: 8px">Apply for Borrow</span>
           </div>
         </template>
 
@@ -788,9 +866,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
               style="width: 100%"
             />
             <template #feedback>
-              <span style="font-size: 12px; color: #909399;">
-                Borrow period should be between 7 and 30 days
-              </span>
+              <span style="font-size: 12px; color: #909399">Borrow period should be between 7 and 30 days</span>
             </template>
           </NFormItem>
 
@@ -830,13 +906,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
     </NDrawer>
 
     <!-- Tag Management Modal -->
-    <NModal
-      v-model:show="tagModalVisible"
-      preset="card"
-      title="Manage Tags"
-      style="width: 480px;"
-      :bordered="false"
-    >
+    <NModal v-model:show="tagModalVisible" preset="card" title="Manage Tags" style="width: 480px" :bordered="false">
       <div class="tag-management">
         <NForm :model="tagFormData" label-placement="top">
           <NGrid :cols="3" :x-gap="12">
@@ -850,10 +920,17 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
                 <NSelect
                   v-model:value="tagFormData.color"
                   :options="TAG_COLORS.map(c => ({ label: '', value: c }))"
-                  style="width: 100%;"
+                  style="width: 100%"
                 >
                   <template #render-label>
-                    <div :style="{ width: '100%', height: '24px', backgroundColor: tagFormData.color, borderRadius: '4px' }" />
+                    <div
+                      :style="{
+                        width: '100%',
+                        height: '24px',
+                        backgroundColor: tagFormData.color,
+                        borderRadius: '4px'
+                      }"
+                    />
                   </template>
                 </NSelect>
               </NFormItem>
@@ -874,7 +951,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
 
         <div class="current-tags">
           <div class="tags-label">Current Tags:</div>
-          <NSpace :size="8" v-if="currentTags.length > 0">
+          <NSpace v-if="currentTags.length > 0" :size="8">
             <NTooltip v-for="tag in currentTags" :key="tag">
               <NTag type="info" closable @close="handleRemoveTag(tag)">
                 {{ tag }}
@@ -889,7 +966,13 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
       <template #footer>
         <NSpace justify="end">
           <NButton @click="tagModalVisible = false">Close</NButton>
-          <NButton type="primary" @click="emit('manageTags', currentTags); tagModalVisible = false">
+          <NButton
+            type="primary"
+            @click="
+              emit('manageTags', currentTags);
+              tagModalVisible = false;
+            "
+          >
             Save
           </NButton>
         </NSpace>
@@ -911,7 +994,9 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
 
 .stat-card {
   text-align: center;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .stat-card:hover {

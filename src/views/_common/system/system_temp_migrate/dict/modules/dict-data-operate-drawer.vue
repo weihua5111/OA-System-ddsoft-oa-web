@@ -1,13 +1,14 @@
-﻿<script setup lang="tsx">
+<script setup lang="tsx">
 import { computed, ref, watch } from 'vue';
 import { NTag } from 'naive-ui';
-
 import { jsonClone } from '@sa/utils';
 import { fetchCreateDictData, fetchUpdateDictData } from '@/service/api/system/dict-data';
 import { useFormRules, useNaiveForm } from '@/hooks/common/form';
 import { useDict } from '@/hooks/business/dict';
 import { $t } from '@/locales';
 
+const props = defineProps<Props>();
+const emit = defineEmits<Emits>();
 defineOptions({
   name: 'DictDataOperateDrawer'
 });
@@ -20,13 +21,9 @@ interface Props {
   dictType: string;
 }
 
-const props = defineProps<Props>();
-
 interface Emits {
   (e: 'submitted'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const visible = defineModel<boolean>('visible', {
   default: false

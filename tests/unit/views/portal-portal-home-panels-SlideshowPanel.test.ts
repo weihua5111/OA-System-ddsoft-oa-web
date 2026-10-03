@@ -2,24 +2,42 @@
  * SlideshowPanel 幻灯片面板测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock naive-ui
 vi.mock('naive-ui', () => ({
   NIcon: { name: 'NIcon', props: ['component', 'size', 'depth'], template: '<span class="n-icon"></span>' },
-  NCarousel: { name: 'NCarousel', props: ['loop', 'autoplay', 'interval', 'arrow', 'dotType'], template: '<div class="n-carousel"></div>' },
-  NButton: { name: 'NButton', props: ['type', 'size', 'text', 'circle'], emits: ['click'], template: '<button @click="$emit(\'click\')"><slot /></button>' },
+  NCarousel: {
+    name: 'NCarousel',
+    props: ['loop', 'autoplay', 'interval', 'arrow', 'dotType'],
+    template: '<div class="n-carousel"></div>'
+  },
+  NButton: {
+    name: 'NButton',
+    props: ['type', 'size', 'text', 'circle'],
+    emits: ['click'],
+    template: '<button @click="$emit(\'click\')"><slot /></button>'
+  },
   NImage: { name: 'NImage', props: ['src', 'alt', 'objectFit', 'previewDisabled'], template: '<img />' }
 }));
 
 vi.mock('../../components/PanelContainer.vue', () => ({
-  default: { name: 'PanelContainer', props: ['title', 'icon', 'loading'], emits: ['refresh'], template: '<div class="panel-container"><slot /></div>' }
+  default: {
+    name: 'PanelContainer',
+    props: ['title', 'icon', 'loading'],
+    emits: ['refresh'],
+    template: '<div class="panel-container"><slot /></div>'
+  }
 }));
 
 describe('SlideshowPanel 幻灯片面板测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
-  afterEach(() => { vi.restoreAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   describe('状态管理测试', () => {
     it('应正确管理加载状态', () => {
@@ -57,12 +75,10 @@ describe('SlideshowPanel 幻灯片面板测试', () => {
 
   describe('分页计算测试', () => {
     it('应正确计算分页', () => {
-      const slides = ref([
-        { id: '1' }, { id: '2' }, { id: '3' }, { id: '4' }, { id: '5' }, { id: '6' }
-      ]);
+      const slides = ref([{ id: '1' }, { id: '2' }, { id: '3' }, { id: '4' }, { id: '5' }, { id: '6' }]);
       const pageSize = ref(3);
       const pages = computed(() => {
-        const result: typeof slides.value[] = [];
+        const result: (typeof slides.value)[] = [];
         for (let i = 0; i < slides.value.length; i += pageSize.value) {
           result.push(slides.value.slice(i, i + pageSize.value));
         }
@@ -77,7 +93,7 @@ describe('SlideshowPanel 幻灯片面板测试', () => {
       const slides = ref([{ id: '1' }, { id: '2' }]);
       const pageSize = ref(3);
       const pages = computed(() => {
-        const result: typeof slides.value[] = [];
+        const result: (typeof slides.value)[] = [];
         for (let i = 0; i < slides.value.length; i += pageSize.value) {
           result.push(slides.value.slice(i, i + pageSize.value));
         }

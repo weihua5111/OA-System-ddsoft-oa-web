@@ -2,33 +2,36 @@
  * 合同计划跟踪页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/contract', () => ({
   fetchContractPlanList: vi.fn(),
   fetchFollowupRecord: vi.fn(),
   fetchAddFollowup: vi.fn(),
-  fetchReminderSettings: vi.fn(),
+  fetchReminderSettings: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/contract/plan', name: 'contractplan', component: { template: '<div>ContractPlan</div>' } },
+  { path: '/contract/plan', name: 'contractplan', component: { template: '<div>ContractPlan</div>' } }
 ];
 
-const mockPlanList = createPaginatedResponse([
-  { id: 1, contractId: 1, contractName: '测试合同A', amount: 100000, paidAmount: 50000, status: 'partial' },
-  { id: 2, contractId: 2, contractName: '测试合同B', amount: 200000, paidAmount: 200000, status: 'completed' },
-], 2);
+const mockPlanList = createPaginatedResponse(
+  [
+    { id: 1, contractId: 1, contractName: '测试合同A', amount: 100000, paidAmount: 50000, status: 'partial' },
+    { id: 2, contractId: 2, contractName: '测试合同B', amount: 200000, paidAmount: 200000, status: 'completed' }
+  ],
+  2
+);
 
 const mockFollowupRecords = {
   code: 200,
   data: [
     { id: 1, contractId: 1, content: '已完成首期付款', createTime: '2024-01-10', creator: '张三' },
-    { id: 2, contractId: 1, content: '催收第二期款项', createTime: '2024-01-12', creator: '李四' },
-  ],
+    { id: 2, contractId: 1, content: '催收第二期款项', createTime: '2024-01-12', creator: '李四' }
+  ]
 };
 
 describe('合同计划跟踪 - 页面加载', () => {
@@ -62,7 +65,9 @@ describe('合同计划跟踪 - 页面加载', () => {
 });
 
 describe('合同计划跟踪 - 数据请求', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('应正确添加跟进记录', async () => {
     const { fetchAddFollowup } = await import('@/service/api/contract');
@@ -73,7 +78,10 @@ describe('合同计划跟踪 - 数据请求', () => {
 
   it('应正确加载提醒设置', async () => {
     const { fetchReminderSettings } = await import('@/service/api/contract');
-    (fetchReminderSettings as ReturnType<typeof vi.fn>).mockResolvedValue({ code: 200, data: { enabled: true, days: 7 } });
+    (fetchReminderSettings as ReturnType<typeof vi.fn>).mockResolvedValue({
+      code: 200,
+      data: { enabled: true, days: 7 }
+    });
     const result = await fetchReminderSettings();
     expect(result.data.enabled).toBe(true);
   });
@@ -115,7 +123,7 @@ describe('合同计划跟踪 - 数据显示', () => {
         pending: '待付款',
         partial: '部分付款',
         completed: '已完成',
-        overdue: '已逾期',
+        overdue: '已逾期'
       };
       return map[status] || '未知';
     };

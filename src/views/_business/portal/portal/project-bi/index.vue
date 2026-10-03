@@ -3,9 +3,8 @@
  * 项目BI分析页面
  * 展示项目统计数据和图表
  */
-import { ref, onMounted, onUnmounted } from 'vue';
-import { NCard, NGrid, NGi, NStatistic, NProgress, NButton, NSelect, NEmpty } from 'naive-ui';
-
+import { onMounted, onUnmounted, ref } from 'vue';
+import { NButton, NCard, NEmpty, NGi, NGrid, NProgress, NSelect, NStatistic } from 'naive-ui';
 
 // 项目选项
 const projectOptions = ref([
@@ -57,7 +56,12 @@ function updateCharts() {
     { name: '待开始', value: pending, percent: (pending / total) * 100, color: '#C0C4CC' },
     { name: '进行中', value: inProgress, percent: (inProgress / total) * 100, color: '#409EFF' },
     { name: '已完成(延期)', value: completedDelayed, percent: (completedDelayed / total) * 100, color: '#67C23A' },
-    { name: '已完成(及时)', value: Math.max(0, completed - completedDelayed), percent: ((Math.max(0, completed - completedDelayed)) / total) * 100, color: '#18A058' },
+    {
+      name: '已完成(及时)',
+      value: Math.max(0, completed - completedDelayed),
+      percent: (Math.max(0, completed - completedDelayed) / total) * 100,
+      color: '#18A058'
+    },
     { name: '延期中', value: delayed, percent: (delayed / total) * 100, color: '#E6A23C' }
   ];
 }
@@ -216,7 +220,9 @@ const formatPercent = (value?: number) => {
                     stroke-linecap="round"
                   />
                 </template>
-                <text x="100" y="95" text-anchor="middle" font-size="24" font-weight="bold" fill="#303133">{{ summaryData.total }}</text>
+                <text x="100" y="95" text-anchor="middle" font-size="24" font-weight="bold" fill="#303133">
+                  {{ summaryData.total }}
+                </text>
                 <text x="100" y="115" text-anchor="middle" font-size="12" fill="#909399">总事项</text>
               </svg>
             </div>
@@ -238,9 +244,18 @@ const formatPercent = (value?: number) => {
           <div class="bar-chart">
             <div class="bar-chart-header">
               <div class="bar-legend">
-                <span class="legend-item"><span class="legend-dot" style="background: #409EFF"></span>进行中</span>
-                <span class="legend-item"><span class="legend-dot" style="background: #67C23A"></span>已完成</span>
-                <span class="legend-item"><span class="legend-dot" style="background: #E6A23C"></span>已超时</span>
+                <span class="legend-item">
+                  <span class="legend-dot" style="background: #409eff"></span>
+                  进行中
+                </span>
+                <span class="legend-item">
+                  <span class="legend-dot" style="background: #67c23a"></span>
+                  已完成
+                </span>
+                <span class="legend-item">
+                  <span class="legend-dot" style="background: #e6a23c"></span>
+                  已超时
+                </span>
               </div>
             </div>
             <div class="bar-chart-content">
@@ -305,27 +320,27 @@ const formatPercent = (value?: number) => {
 }
 
 .color-purple {
-  color: #9C27B0;
+  color: #9c27b0;
 }
 
 .color-blue {
-  color: #409EFF;
+  color: #409eff;
 }
 
 .color-green {
-  color: #67C23A;
+  color: #67c23a;
 }
 
 .color-teal {
-  color: #26A69A;
+  color: #26a69a;
 }
 
 .color-pink {
-  color: #EC407A;
+  color: #ec407a;
 }
 
 .color-orange {
-  color: #E6A23C;
+  color: #e6a23c;
 }
 
 .donut-container {
@@ -445,15 +460,15 @@ const formatPercent = (value?: number) => {
 }
 
 .bar-1 {
-  background: #409EFF;
+  background: #409eff;
 }
 
 .bar-2 {
-  background: #67C23A;
+  background: #67c23a;
 }
 
 .bar-3 {
-  background: #E6A23C;
+  background: #e6a23c;
 }
 
 .bar-label {

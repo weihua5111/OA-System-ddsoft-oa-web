@@ -2,12 +2,19 @@
  * DictCheckbox 字典复选框组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import DictCheckbox from '@/components/custom/dict-checkbox.vue';
 
 vi.mock('@/hooks/business/dict', () => ({
   useDict: vi.fn(() => ({
-    options: { value: [{ label: '选项1', value: '1' }, { label: '选项2', value: '2' }] }
+    options: {
+      value: [
+        { label: '选项1', value: '1' },
+        { label: '选项2', value: '2' }
+      ]
+    }
   }))
 }));
 
@@ -29,8 +36,6 @@ vi.mock('naive-ui', () => ({
   }
 }));
 
-import DictCheckbox from '@/components/custom/dict-checkbox.vue';
-
 describe('DictCheckbox', () => {
   let wrapper: VueWrapper<any>;
 
@@ -45,7 +50,9 @@ describe('DictCheckbox', () => {
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   describe('组件挂载', () => {
     it('应该正确挂载', () => {

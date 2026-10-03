@@ -2,9 +2,10 @@
  * 流程任务 E2E 测试
  * @description 测试工作流任务中心、流程定义、流程发起全链路 E2E 测试
  */
-import { test, expect, Page } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS } from './utils/test-helpers';
-import { waitForLoadingSpinner, waitForModalOpen, waitForModalClose } from './utils/wait-helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
+import { waitForLoadingSpinner, waitForModalClose, waitForModalOpen } from './utils/wait-helpers';
 
 /** 流程任务页面对象 */
 class WorkflowTaskPage {
@@ -17,7 +18,9 @@ class WorkflowTaskPage {
   }
 
   async waitForReady() {
-    await this.page.waitForSelector('[class*="task"], [class*="workflow"], [class*="process"]', { timeout: 10000 }).catch(() => {});
+    await this.page
+      .waitForSelector('[class*="task"], [class*="workflow"], [class*="process"]', { timeout: 10000 })
+      .catch(() => {});
   }
 
   async switchTab(tabName: string) {
@@ -37,7 +40,9 @@ class WorkflowTaskPage {
   }
 
   async submitTask() {
-    const submitBtn = this.page.locator('button:has-text("提交"), button:has-text("同意"), button:has-text("办理"), button:has-text("通过")').first();
+    const submitBtn = this.page
+      .locator('button:has-text("提交"), button:has-text("同意"), button:has-text("办理"), button:has-text("通过")')
+      .first();
     if (await submitBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
       await submitBtn.click();
       await waitForLoadingSpinner(this.page);
@@ -125,7 +130,11 @@ test.describe('流程定义管理', () => {
   test('流程定义列表加载', async ({ page }) => {
     await page.goto('/workflow/definition');
     await waitForLoadingSpinner(page);
-    const isVisible = await page.locator('tbody, [class*="table"], [class*="data-table"]').first().isVisible({ timeout: 8000 }).catch(() => false);
+    const isVisible = await page
+      .locator('tbody, [class*="table"], [class*="data-table"]')
+      .first()
+      .isVisible({ timeout: 8000 })
+      .catch(() => false);
     expect(isVisible).toBeTruthy();
   });
 
@@ -140,7 +149,9 @@ test.describe('流程定义管理', () => {
   test('新建流程定义', async ({ page }) => {
     await page.goto('/workflow/definition');
     await waitForLoadingSpinner(page);
-    const createBtn = page.locator('button:has-text("新建"), button:has-text("新建流程"), button:has-text("创建")').first();
+    const createBtn = page
+      .locator('button:has-text("新建"), button:has-text("新建流程"), button:has-text("创建")')
+      .first();
     if (await createBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
       await createBtn.click();
       await waitForModalOpen(page);
@@ -160,7 +171,9 @@ test.describe('流程定义管理', () => {
   test('流程编辑器', async ({ page }) => {
     await page.goto('/workflow/definition');
     await waitForLoadingSpinner(page);
-    const editorBtn = page.locator('button:has-text("设计"), button:has-text("编辑器"), button:has-text("Edit")').first();
+    const editorBtn = page
+      .locator('button:has-text("设计"), button:has-text("编辑器"), button:has-text("Edit")')
+      .first();
     if (await editorBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
       await editorBtn.click();
       await waitForLoadingSpinner(page);
@@ -202,7 +215,9 @@ test.describe('流程发起', () => {
       await waitForLoadingSpinner(page);
       const form = page.locator('form, .n-form, [class*="form"]').first();
       if (await form.isVisible({ timeout: 5000 }).catch(() => false)) {
-        const submitBtn = page.locator('button:has-text("提交"), button:has-text("发起"), button:has-text("申请")').first();
+        const submitBtn = page
+          .locator('button:has-text("提交"), button:has-text("发起"), button:has-text("申请")')
+          .first();
         if (await submitBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
           await submitBtn.click();
           await waitForLoadingSpinner(page);
@@ -220,7 +235,11 @@ test.describe('流程监控', () => {
   test('流程监控页面加载', async ({ page }) => {
     await page.goto('/workflow/monitor');
     await waitForLoadingSpinner(page);
-    const isVisible = await page.locator('[class*="monitor"], [class*="chart"], [class*="statistics"]').first().isVisible({ timeout: 8000 }).catch(() => false);
+    const isVisible = await page
+      .locator('[class*="monitor"], [class*="chart"], [class*="statistics"]')
+      .first()
+      .isVisible({ timeout: 8000 })
+      .catch(() => false);
     expect(isVisible).toBeTruthy();
   });
 

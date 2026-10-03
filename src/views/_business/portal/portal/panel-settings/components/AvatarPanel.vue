@@ -3,9 +3,8 @@
  * 头像面板配置组件
  * 用户头像+待办消息面板
  */
-import { ref, onMounted } from 'vue';
-import { NFormItem, NInput, NSelect, NSwitch, NGrid, NGi, NButton, NSpace, NIcon, NCard, useMessage } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NButton, NCard, NFormItem, NGi, NGrid, NIcon, NInput, NSelect, NSpace, NSwitch, useMessage } from 'naive-ui';
 import AppSelector from './AppSelector.vue';
 
 interface CustomItem {
@@ -177,12 +176,7 @@ onMounted(() => {
             </NGi>
             <NGi>
               <NFormItem label="打开应用">
-                <NInput
-                  :value="item.appName"
-                  placeholder="选择应用"
-                  readonly
-                  @click="handleSelectApp(index)"
-                />
+                <NInput :value="item.appName" placeholder="选择应用" readonly @click="handleSelectApp(index)" />
               </NFormItem>
             </NGi>
           </NGrid>
@@ -198,11 +192,7 @@ onMounted(() => {
     </div>
 
     <!-- 应用选择器 -->
-    <AppSelector
-      v-model:show="showAppSelector"
-      :multiple="false"
-      @confirm="handleAppSelect"
-    />
+    <AppSelector v-model:show="showAppSelector" :multiple="false" @confirm="handleAppSelect" />
   </div>
 </template>
 

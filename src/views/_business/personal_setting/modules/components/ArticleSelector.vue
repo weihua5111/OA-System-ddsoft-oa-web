@@ -4,19 +4,16 @@
  * - 真实调用 /system/cms/article/list，删除全部示例数据回填
  * - 对齐j前端 emit('ok', selected) 用法不变
  */
-import { ref, watch, h } from 'vue';
-import { NModal, NDataTable, NButton, NInput, NSpin, NEmpty, NImage } from 'naive-ui';
+import { h, ref, watch } from 'vue';
+import { NButton, NDataTable, NEmpty, NImage, NInput, NModal, NSpin } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
 import { fetchListCmsArticle } from '@/service/api/system/personal-setting';
-
-defineOptions({ name: 'ArticleSelector' });
 
 const emit = defineEmits<{
   (e: 'ok', selected: ArticleItem[]): void;
 }>();
+
+defineOptions({ name: 'ArticleSelector' });
 
 interface ArticleItem {
   id: string | number;
@@ -47,9 +44,8 @@ const columns: DataTableColumns<ArticleItem> = [
     title: '封面图',
     key: 'coverImage',
     width: 80,
-    render: row => row.coverImage
-      ? h(NImage, { src: row.coverImage, width: 40, height: 40, previewDisabled: true })
-      : '-'
+    render: row =>
+      row.coverImage ? h(NImage, { src: row.coverImage, width: 40, height: 40, previewDisabled: true }) : '-'
   },
   { title: '作者', key: 'author', width: 100, ellipsis: { tooltip: true } },
   { title: '发布时间', key: 'createTime', width: 170 }
@@ -124,13 +120,7 @@ defineExpose({ show, close });
 </script>
 
 <template>
-  <NModal
-    v-model:show="visible"
-    preset="card"
-    title="选择文章"
-    :style="{ width: '900px' }"
-    :mask-closable="false"
-  >
+  <NModal v-model:show="visible" preset="card" title="选择文章" :style="{ width: '900px' }" :mask-closable="false">
     <div style="margin-bottom: 16px; display: flex; gap: 12px; justify-content: flex-end">
       <NInput
         v-model:value="searchKeyword"
@@ -147,13 +137,15 @@ defineExpose({ show, close });
         :columns="columns"
         :data="tableData"
         :row-key="(row: ArticleItem) => row.id"
-        :row-props="(row: ArticleItem) => ({
-          style: 'cursor: pointer',
-          onClick: () => handleRowClick(row)
-        })"
+        :row-props="
+          (row: ArticleItem) => ({
+            style: 'cursor: pointer',
+            onClick: () => handleRowClick(row)
+          })
+        "
         :checked-row-keys="selectedRowKeys"
-        @update:checked-row-keys="(keys: (string | number)[]) => selectedRowKeys = keys"
         striped
+        @update:checked-row-keys="(keys: (string | number)[]) => (selectedRowKeys = keys)"
       />
     </NSpin>
 

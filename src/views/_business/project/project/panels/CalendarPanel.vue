@@ -2,7 +2,7 @@
 /**
  * 日程面板组件
  * j前端参考: 旧tr\src\views\project\calendar.vue
- * 
+ *
  * 功能说明：
  * 1. 日历月视图（fullscreen=false）
  * 2. 点击日期选择
@@ -11,12 +11,25 @@
  * 5. 点击查看日程详情
  * 6. 添加日程功能
  */
-import { ref, computed, onMounted, watch } from 'vue';
-import { NCard, NButton, NIcon, NTag, NEmpty, NSpin, NScrollbar, NList, NListItem, NPopover, NAvatar, NBadge, useMessage } from 'naive-ui';
-
+import { computed, onMounted, ref, watch } from 'vue';
+import {
+  NAvatar,
+  NBadge,
+  NButton,
+  NCard,
+  NEmpty,
+  NIcon,
+  NList,
+  NListItem,
+  NPopover,
+  NScrollbar,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import { fetchScheduleList, fetchTaskListNum } from '@/service/api/project';
-import { mockScheduleList } from './mock-data';
 import type { Schedule } from '@/types/api/project';
+import { mockScheduleList } from './mock-data';
 
 /** 组件配置 */
 interface CalendarPanelProps {
@@ -141,20 +154,22 @@ const calendarWeeks = computed(() => {
   const month = currentDate.value.getMonth();
   const firstDay = new Date(year, month, 1);
   const lastDay = new Date(year, month + 1, 0);
-  
-  const weeks: Array<Array<{
-    date: Date;
-    isCurrentMonth: boolean;
-    isToday: boolean;
-    isSelected: boolean;
-    day: number;
-    hasSchedule: boolean;
-    dateStr: string;
-  }>> = [];
-  
+
+  const weeks: Array<
+    Array<{
+      date: Date;
+      isCurrentMonth: boolean;
+      isToday: boolean;
+      isSelected: boolean;
+      day: number;
+      hasSchedule: boolean;
+      dateStr: string;
+    }>
+  > = [];
+
   const today = new Date();
-  let currentWeek: typeof weeks[0] = [];
-  
+  let currentWeek: (typeof weeks)[0] = [];
+
   // 填充第一周之前的空白（上月末尾日期）
   const startWeekday = firstDay.getDay();
   const prevMonthLastDay = new Date(year, month, 0).getDate();
@@ -172,14 +187,14 @@ const calendarWeeks = computed(() => {
       dateStr
     });
   }
-  
+
   // 填充当月日期
   for (let i = 1; i <= lastDay.getDate(); i++) {
     const date = new Date(year, month, i);
     const dateStr = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
     const todayStr = `${today.getFullYear()}-${today.getMonth() + 1}-${today.getDate()}`;
     const selectedStr = `${selectedDate.value.getFullYear()}-${selectedDate.value.getMonth() + 1}-${selectedDate.value.getDate()}`;
-    
+
     currentWeek.push({
       date,
       isCurrentMonth: true,
@@ -189,13 +204,13 @@ const calendarWeeks = computed(() => {
       hasSchedule: dotDates.value.includes(`${year}-${month + 1}-${i}`),
       dateStr
     });
-    
+
     if (currentWeek.length === 7) {
       weeks.push(currentWeek);
       currentWeek = [];
     }
   }
-  
+
   // 填充最后一周的空白（次月初日期）
   if (currentWeek.length > 0) {
     let nextDay = 1;
@@ -214,7 +229,7 @@ const calendarWeeks = computed(() => {
     }
     weeks.push(currentWeek);
   }
-  
+
   return weeks;
 });
 
@@ -258,7 +273,7 @@ async function loadDotDates() {
   try {
     const year = currentDate.value.getFullYear();
     const month = currentDate.value.getMonth() + 1;
-    
+
     const res = await fetchTaskListNum({ year, month });
     if (res?.data) {
       dotDates.value = Object.keys(res.data).filter(key => res.data[key] > 0);
@@ -273,15 +288,15 @@ async function loadDotDates() {
  */
 async function loadScheduleList() {
   scheduleLoading.value = true;
-  
+
   const dateStr = selectedDateStr.value;
-  
+
   try {
     if (useMockData.value) {
       // 使用Mock数据
       schedules.value = defaultSchedules;
     } else {
-      const res = await fetchScheduleList({ 
+      const res = await fetchScheduleList({
         startDate: dateStr,
         endDate: dateStr
       });
@@ -393,58 +408,62 @@ onMounted(() => {
 <template>
   <div class="calendar-panel">
     <!-- 顶部：日历视图 -->
-    <NCard 
-      :bordered="false" 
-      :body-style="{ padding: '20px', paddingBottom: '0' }" 
-      style="border-radius: 8px 8px 0 0; overflow: hidden;"
+    <NCard
+      :bordered="false"
+      :body-style="{ padding: '20px', paddingBottom: '0' }"
+      style="border-radius: 8px 8px 0 0; overflow: hidden"
     >
       <div class="calendar-wrapper">
         <!-- 月份导航 - 与j前端对齐：居中显示月份，左右导航按钮 -->
         <div class="calendar-header">
           <div class="header-left">
-            <NButton text size="small" @click="prevMonth" title="上个月">
+            <NButton text size="small" title="上个月" @click="prevMonth">
               <template #icon>
                 <NIcon :component="ChevronBackOutline" aria-hidden="true" />
               </template>
             </NButton>
           </div>
-          
+
           <div class="header-center">
             <span class="month-label">{{ currentMonthYear }}</span>
-            <NButton text size="tiny" @click="goToToday" class="today-btn">
-              今天
-            </NButton>
+            <NButton text size="tiny" class="today-btn" @click="goToToday">今天</NButton>
           </div>
-          
+
           <div class="header-right">
-            <NButton text size="small" @click="nextMonth" title="下个月">
+            <NButton text size="small" title="下个月" @click="nextMonth">
               <template #icon>
                 <NIcon :component="ChevronForward" aria-hidden="true" />
               </template>
             </NButton>
           </div>
         </div>
-        
+
         <!-- 星期标题 - 与j前端对齐 -->
         <div class="weekday-row">
-          <span v-for="day in ['日', '一', '二', '三', '四', '五', '六']" :key="day" class="weekday-cell">{{ day }}</span>
+          <span v-for="day in ['日', '一', '二', '三', '四', '五', '六']" :key="day" class="weekday-cell">
+            {{ day }}
+          </span>
         </div>
-        
+
         <!-- 日历网格 - 与j前端对齐：紧凑网格 -->
         <div class="calendar-grid">
           <div v-for="(week, wi) in calendarWeeks" :key="wi" class="calendar-week">
-            <div 
-              v-for="day in week" 
+            <div
+              v-for="day in week"
               :key="day.dateStr"
               class="calendar-day"
               :class="{
                 'other-month': !day.isCurrentMonth,
-                'today': day.isToday,
-                'selected': day.isSelected,
+                today: day.isToday,
+                selected: day.isSelected,
                 'has-schedule': day.hasSchedule
               }"
+              role="button"
+              tabindex="0"
               @click="selectDate(day)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <span class="day-text">{{ day.day }}</span>
               <!-- 日程红点标记 - 与j前端一致 -->
               <span v-if="day.hasSchedule" class="schedule-dot"></span>
@@ -453,44 +472,26 @@ onMounted(() => {
         </div>
       </div>
     </NCard>
-    
+
     <!-- 底部：日程列表 - 与j前端对齐 -->
-    <NCard 
-      :bordered="false" 
-      :body-style="{ padding: '20px', paddingTop: '0' }" 
-      style="border-radius: 0 0 8px 8px; overflow: hidden; height: 330px;"
+    <NCard
+      :bordered="false"
+      :body-style="{ padding: '20px', paddingTop: '0' }"
+      style="border-radius: 0 0 8px 8px; overflow: hidden; height: 330px"
     >
       <template #header>
         <div class="schedule-header">
           <div class="header-left">
             <span class="schedule-label">今日日程</span>
-            <NBadge 
-              :value="schedules.length" 
-              :max="99" 
-              type="info"
-              class="schedule-count"
-            />
+            <NBadge :value="schedules.length" :max="99" type="info" class="schedule-count" />
           </div>
           <div class="header-right">
-            <NButton 
-              v-if="showRefresh" 
-              text 
-              circle 
-              size="small"
-              @click="handleRefresh"
-              title="刷新"
-            >
+            <NButton v-if="showRefresh" text circle size="small" title="刷新" @click="handleRefresh">
               <template #icon>
                 <NIcon :component="RefreshOutline" aria-hidden="true" />
               </template>
             </NButton>
-            <NButton 
-              v-if="showAdd" 
-              text 
-              type="primary" 
-              size="small"
-              @click="addSchedule"
-            >
+            <NButton v-if="showAdd" text type="primary" size="small" @click="addSchedule">
               <template #icon>
                 <NIcon :component="AddOutline" aria-hidden="true" />
               </template>
@@ -499,28 +500,29 @@ onMounted(() => {
           </div>
         </div>
       </template>
-      
+
       <NSpin :show="scheduleLoading">
-        <NScrollbar style="max-height: 260px;">
+        <NScrollbar style="max-height: 260px">
           <NEmpty v-if="schedules.length === 0" description="暂无日程" size="small" />
-          
+
           <!-- 日程列表 - 与j前端对齐：a-list样式 -->
           <div v-else class="schedule-list">
-            <div 
-              v-for="schedule in schedules" 
+            <div
+              v-for="schedule in schedules"
               :key="schedule.id"
               class="schedule-item"
               :style="{
                 background: getScheduleTypeConfig(schedule.type).bgcolor,
                 borderLeftColor: getScheduleTypeConfig(schedule.type).color
               }"
+              role="button"
+              tabindex="0"
               @click="handleScheduleClick(schedule)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="item-header">
-                <span 
-                  class="item-title" 
-                  :style="{ color: getScheduleTypeConfig(schedule.type).color }"
-                >
+                <span class="item-title" :style="{ color: getScheduleTypeConfig(schedule.type).color }">
                   {{ schedule.title }}
                 </span>
                 <NIcon :component="RightOutline" class="arrow-icon" aria-hidden="true" />
@@ -532,7 +534,7 @@ onMounted(() => {
             </div>
           </div>
         </NScrollbar>
-        
+
         <!-- 底部：查看更多 - 与j前端对齐 -->
         <div v-if="showMore" class="panel-footer">
           <NButton text type="primary" @click="handleViewMore">
@@ -629,7 +631,13 @@ onMounted(() => {
   padding: 8px 0;
   cursor: pointer;
   border-radius: 50%;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   min-height: 36px;
 }
 
@@ -646,7 +654,7 @@ onMounted(() => {
 }
 
 .calendar-day.today .day-text {
-  background: #0376F5;
+  background: #0376f5;
   color: #fff;
   border-radius: 50%;
   width: 28px;
@@ -662,7 +670,7 @@ onMounted(() => {
 
 .calendar-day.selected .day-text {
   font-weight: 600;
-  color: #0376F5;
+  color: #0376f5;
 }
 
 .day-text {
@@ -723,7 +731,13 @@ onMounted(() => {
   margin-top: 10px;
   border-radius: 3px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   border-left: 3px solid;
 }
 

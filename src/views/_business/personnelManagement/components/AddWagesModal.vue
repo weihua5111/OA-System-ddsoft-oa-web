@@ -5,12 +5,21 @@
  * 功能：录入员工薪资信息
  */
 import { defineOptions } from 'vue';
-import { ref, reactive, watch } from 'vue';
-import { NModal, NCard, NForm, NFormItem, NInput, NInputNumber, NSelect, NButton, NSpace, NDatePicker, useMessage } from 'naive-ui';
-
+import { reactive, ref, watch } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDatePicker,
+  NForm,
+  NFormItem,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSelect,
+  NSpace,
+  useMessage
+} from 'naive-ui';
 import { createSalary } from '@/service/api/modules/personnel';
-
-defineOptions({ name: 'AddWagesModal' });
 
 const props = defineProps<{
   visible: boolean;
@@ -22,6 +31,8 @@ const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void;
   (e: 'success'): void;
 }>();
+
+defineOptions({ name: 'AddWagesModal' });
 
 const message = useMessage();
 const submitting = ref(false);
@@ -46,13 +57,15 @@ const formData = reactive({
 
 // 计算实发工资
 function calculateActualSalary() {
-  const income = (formData.baseSalary || 0) +
+  const income =
+    (formData.baseSalary || 0) +
     (formData.positionSalary || 0) +
     (formData.performanceSalary || 0) +
     (formData.allowance || 0) +
     (formData.overtimePay || 0);
 
-  const deduction = (formData.deduction || 0) +
+  const deduction =
+    (formData.deduction || 0) +
     (formData.socialSecurity || 0) +
     (formData.housingFund || 0) +
     (formData.personalIncomeTax || 0);
@@ -62,35 +75,46 @@ function calculateActualSalary() {
 
 // 监听数值变化，自动计算实发工资
 watch(
-  () => [formData.baseSalary, formData.positionSalary, formData.performanceSalary,
-         formData.allowance, formData.overtimePay, formData.deduction,
-         formData.socialSecurity, formData.housingFund, formData.personalIncomeTax],
+  () => [
+    formData.baseSalary,
+    formData.positionSalary,
+    formData.performanceSalary,
+    formData.allowance,
+    formData.overtimePay,
+    formData.deduction,
+    formData.socialSecurity,
+    formData.housingFund,
+    formData.personalIncomeTax
+  ],
   () => calculateActualSalary(),
   { deep: true }
 );
 
 // 监听props变化
-watch(() => props.visible, (val) => {
-  if (val) {
-    formData.employeeId = props.employeeId || '';
-    formData.employeeName = props.employeeName || '';
-    // 重置表单
-    Object.assign(formData, {
-      salaryMonth: Date.now(),
-      baseSalary: 0,
-      positionSalary: 0,
-      performanceSalary: 0,
-      allowance: 0,
-      overtimePay: 0,
-      deduction: 0,
-      socialSecurity: 0,
-      housingFund: 0,
-      personalIncomeTax: 0,
-      actualSalary: 0,
-      remark: ''
-    });
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      formData.employeeId = props.employeeId || '';
+      formData.employeeName = props.employeeName || '';
+      // 重置表单
+      Object.assign(formData, {
+        salaryMonth: Date.now(),
+        baseSalary: 0,
+        positionSalary: 0,
+        performanceSalary: 0,
+        allowance: 0,
+        overtimePay: 0,
+        deduction: 0,
+        socialSecurity: 0,
+        housingFund: 0,
+        personalIncomeTax: 0,
+        actualSalary: 0,
+        remark: ''
+      });
+    }
   }
-});
+);
 
 /** 提交保存 */
 async function handleSubmit() {
@@ -134,13 +158,7 @@ const formatMoney = (value?: number) => {
 </script>
 
 <template>
-  <NModal
-    :show="visible"
-    preset="card"
-    title="新增薪资"
-    style="width: 700px"
-    @update:show="handleClose"
-  >
+  <NModal :show="visible" preset="card" title="新增薪资" style="width: 700px" @update:show="handleClose">
     <NForm :model="formData" label-placement="top">
       <NGrid :cols="2" :x-gap="16">
         <NGi>
@@ -150,12 +168,7 @@ const formatMoney = (value?: number) => {
         </NGi>
         <NGi>
           <NFormItem label="薪资月份" required>
-            <NDatePicker
-              v-model:value="formData.salaryMonth"
-              type="month"
-              style="width: 100%"
-              placeholder="选择月份"
-            />
+            <NDatePicker v-model:value="formData.salaryMonth" type="month" style="width: 100%" placeholder="选择月份" />
           </NFormItem>
         </NGi>
       </NGrid>
@@ -273,12 +286,7 @@ const formatMoney = (value?: number) => {
       </div>
 
       <NFormItem label="备注">
-        <NInput
-          v-model:value="formData.remark"
-          type="textarea"
-          :rows="2"
-          placeholder="请输入备注信息"
-        />
+        <NInput v-model:value="formData.remark" type="textarea" :rows="2" placeholder="请输入备注信息" />
       </NFormItem>
     </NForm>
 

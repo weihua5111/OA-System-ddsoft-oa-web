@@ -21,13 +21,7 @@ export function ellipsePath(w: number, h: number): string {
  * innerRatio=0 为扇形；>0 为环扇；扫角≈360° 且内径=0 退回整椭圆。
  * 20260924-chenweihua（D3.15）
  */
-export function ellipseArcPath(
-  w: number,
-  h: number,
-  startDeg: number,
-  endDeg: number,
-  innerRatio = 0
-): string {
+export function ellipseArcPath(w: number, h: number, startDeg: number, endDeg: number, innerRatio = 0): string {
   const start = ((startDeg % 360) + 360) % 360;
   const end = ((endDeg % 360) + 360) % 360;
   let sweep = end - start;

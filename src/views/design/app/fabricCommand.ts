@@ -1,11 +1,10 @@
-﻿
-import { Object as FabricObject } from "fabric";
+import type { Object as FabricObject } from 'fabric';
 
 class FabricCommand {
-  public receiver: FabricObject
-  public state: any
-  public prevState: any
-  public stateProperties: any
+  public receiver: FabricObject;
+  public state: any;
+  public prevState: any;
+  public stateProperties: any;
   constructor(receiver: FabricObject) {
     this.receiver = receiver;
 

@@ -2,9 +2,8 @@
 /**
  * 参与人选择组件
  */
-import { ref, computed } from 'vue';
-import { NButton, NSpace, NTag, NAvatar, NIcon, NPopover } from 'naive-ui';
-
+import { computed, ref } from 'vue';
+import { NAvatar, NButton, NIcon, NPopover, NSpace, NTag } from 'naive-ui';
 
 const props = defineProps<{
   modelValue: Array<{ id: number; name: string; photo?: string }>;
@@ -20,7 +19,7 @@ const emit = defineEmits<{
 /** 参与人列表 */
 const selectedList = computed({
   get: () => props.modelValue,
-  set: (val) => emit('update:modelValue', val)
+  set: val => emit('update:modelValue', val)
 });
 
 /** 显示用户选择器 */
@@ -50,31 +49,15 @@ function handleAvatarError(e: Event) {
 <template>
   <div class="participant-select">
     <NSpace>
-      <div
-        v-for="(user, index) in selectedList"
-        :key="user.id"
-        class="user-item"
-      >
-        <NAvatar
-          :size="32"
-          :src="imgUrl + user.photo"
-          @error="handleAvatarError"
-        >
+      <div v-for="(user, index) in selectedList" :key="user.id" class="user-item">
+        <NAvatar :size="32" :src="imgUrl + user.photo" @error="handleAvatarError">
           {{ user.name?.charAt(0) }}
         </NAvatar>
         <span class="user-name">{{ user.name }}</span>
-        <NIcon
-          :component="CloseOutline"
-          class="remove-icon"
-          @click="handleRemove(index)" aria-hidden="true"
-        />
+        <NIcon :component="CloseOutline" class="remove-icon" aria-hidden="true" @click="handleRemove(index)" />
       </div>
 
-      <NButton
-        v-if="!multiple || selectedList.length === 0"
-        quaternary
-        @click="handleAdd"
-      >
+      <NButton v-if="!multiple || selectedList.length === 0" quaternary @click="handleAdd">
         <template #icon>
           <NIcon :component="AddOutline" aria-hidden="true" />
         </template>

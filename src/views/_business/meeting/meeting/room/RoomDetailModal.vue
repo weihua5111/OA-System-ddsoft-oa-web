@@ -5,8 +5,7 @@
  * 展示会议室的详细信息，包括图片轮播
  */
 import { computed } from 'vue';
-import { NModal, NCard, NDescriptions, NDescriptionsItem, NCarousel, NImage } from 'naive-ui';
-
+import { NCard, NCarousel, NDescriptions, NDescriptionsItem, NImage, NModal } from 'naive-ui';
 import type { MeetingRoom } from '../types';
 
 const props = defineProps<{
@@ -35,7 +34,7 @@ const openDaysText = computed(() => {
   const days = props.roomData.openDays.split(',');
   return days
     .map(d => {
-      const dayNum = parseInt(d);
+      const dayNum = Number.parseInt(d);
       return weekDayMap[dayNum] || d;
     })
     .join('、');
@@ -60,7 +59,7 @@ const picList = computed(() => {
   }
   return props.roomData.picList.map(pic => ({
     id: pic.id,
-    url: '/api' + pic.filePath
+    url: `/api${pic.filePath}`
   }));
 });
 
@@ -70,14 +69,8 @@ function handleClose() {
 </script>
 
 <template>
-  <NModal
-    :show="visible"
-    preset="card"
-    title="会议室详情"
-    style="width: 800px;"
-    @close="handleClose"
-  >
-    <div class="room-detail-content" v-if="roomData">
+  <NModal :show="visible" preset="card" title="会议室详情" style="width: 800px" @close="handleClose">
+    <div v-if="roomData" class="room-detail-content">
       <div class="detail-grid">
         <!-- 左侧信息 -->
         <div class="info-section">
@@ -94,9 +87,7 @@ function handleClose() {
             <NDescriptionsItem label="会议室类型">
               {{ typeName }}
             </NDescriptionsItem>
-            <NDescriptionsItem label="会议室容量">
-              {{ roomData.capacity || 0 }} 人
-            </NDescriptionsItem>
+            <NDescriptionsItem label="会议室容量">{{ roomData.capacity || 0 }} 人</NDescriptionsItem>
             <NDescriptionsItem label="会议室设备">
               {{ roomData.device || '-' }}
             </NDescriptionsItem>
@@ -113,19 +104,19 @@ function handleClose() {
         </div>
 
         <!-- 右侧图片轮播 -->
-        <div class="image-section" v-if="picList.length > 0">
+        <div v-if="picList.length > 0" class="image-section">
           <NCarousel autoplay :dots="picList.length > 1 ? 'outside' : false">
             <div v-for="pic in picList" :key="pic.id" class="carousel-item">
               <NImage
                 :src="pic.url"
                 object-fit="cover"
                 alt="会议室图片"
-                style="width: 100%; height: 280px; border-radius: 8px;"
+                style="width: 100%; height: 280px; border-radius: 8px"
               />
             </div>
           </NCarousel>
         </div>
-        <div class="image-section empty" v-else>
+        <div v-else class="image-section empty">
           <div class="empty-placeholder">
             <span>暂无会议室图片</span>
           </div>

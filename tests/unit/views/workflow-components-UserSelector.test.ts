@@ -4,10 +4,10 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
-  fetchUserList: vi.fn(),
+  fetchUserList: vi.fn()
 }));
 
 describe('UserSelector - 组件初始化测试', () => {
@@ -26,8 +26,8 @@ describe('UserSelector - 组件初始化测试', () => {
       code: 200,
       data: [
         { id: '1', name: '张三', dept: '技术部' },
-        { id: '2', name: '李四', dept: '产品部' },
-      ],
+        { id: '2', name: '李四', dept: '产品部' }
+      ]
     });
 
     const result = await fetchUserList();
@@ -52,11 +52,7 @@ describe('UserSelector - 多选功能测试', () => {
 
 describe('UserSelector - 搜索功能测试', () => {
   it('应正确按姓名搜索', () => {
-    const users = [
-      { name: '张三' },
-      { name: '李四' },
-      { name: '王五' },
-    ];
+    const users = [{ name: '张三' }, { name: '李四' }, { name: '王五' }];
     const keyword = '张';
     const filtered = users.filter(u => u.name.includes(keyword));
     expect(filtered).toHaveLength(1);
@@ -66,7 +62,7 @@ describe('UserSelector - 搜索功能测试', () => {
     const users = [
       { name: '张三', dept: '技术部' },
       { name: '李四', dept: '产品部' },
-      { name: '王五', dept: '技术部' },
+      { name: '王五', dept: '技术部' }
     ];
     const techUsers = users.filter(u => u.dept === '技术部');
     expect(techUsers).toHaveLength(2);

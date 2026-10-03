@@ -2,8 +2,8 @@
  * 轮播图表单抽屉 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
 import CarouselFormDrawer from '@/views/portal/carousel/modules/carousel-form-drawer.vue';
 
 describe('CarouselFormDrawer - 页面加载', () => {

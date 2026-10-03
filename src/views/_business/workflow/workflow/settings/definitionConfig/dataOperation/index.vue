@@ -1,31 +1,26 @@
 <script setup lang="ts">
 /**
  * DataOperation - 数据操作组件
- * 
+ *
  * 【对齐旧tr src/views/flow/dataOperation/index.vue 100%】
- * 
+ *
  * 功能：
  * 1. 动作类型选择（指定按钮、业务被阅读/到达/离开/超时/首次提交意见时）
  * 2. 条件配置 - 当某步骤某表单某字段的值满足条件时执行动作
  * 3. 选择动作（新建一行数据库数据、编辑数据库数据、新建业务实体、编辑业务实体、创建数据库表）
  * 4. 数据库连接配置
  * 5. 表格数据编辑（字段映射、条件设置等）
- * 
+ *
  * 【20250624】重新实现，修复空白问题，100%对齐旧tr
  */
-import { ref, watch, h, type VNode, computed } from 'vue';
-import { useMessage, NIcon, NInput, NSelect, NButton, NDataTable, NCard, NForm } from 'naive-ui';
-
+import { type VNode, computed, h, ref, watch } from 'vue';
+import { NButton, NCard, NDataTable, NForm, NIcon, NInput, NSelect, useMessage } from 'naive-ui';
 import { AddOutline, RemoveOutline } from '@vicons/ionicons5';
+import debounce from 'lodash/debounce';
+import { getCloums, getTables } from '@/api-legacy/databaseApi';
 import { operators } from '../common/dict';
 import DatabaseConnectionConfig from '../components/DatabaseConnectionConfig.vue';
 import LinkExpression from '../components/LinkExpression.vue';
-import { getTables, getCloums } from '@/api-legacy/databaseApi';
-import debounce from 'lodash/debounce';
-
-defineOptions({ name: 'DataOperation' });
-
-const message = useMessage();
 
 // ==================== Props定义 ====================
 /**
@@ -49,6 +44,10 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'update:flowSet', val: any[]): void;
 }>();
+
+defineOptions({ name: 'DataOperation' });
+
+const message = useMessage();
 
 // ==================== 响应式数据 ====================
 // 【对齐旧tr: flowSet数据流】
@@ -76,7 +75,7 @@ watch(
 let _emitTimer: ReturnType<typeof setTimeout> | null = null;
 watch(
   flowSet,
-  (val) => {
+  val => {
     if (val.length === 0) {
       flowSet.value = [createEmptyFlowSetItem()];
       return;
@@ -263,13 +262,9 @@ function createEmptyFlowSetItem() {
       { title: '操作', dataIndex: 'action', key: 'action', width: 80 }
     ],
     // 【对齐旧tr: conditionList - 条件配置列表】
-    conditionList: [
-      createEmptyConditionItem()
-    ],
+    conditionList: [createEmptyConditionItem()],
     // 【对齐旧tr: tableData - 表格数据列表】
-    tableData: [
-      createEmptyTableDataItem()
-    ]
+    tableData: [createEmptyTableDataItem()]
   };
 }
 
@@ -543,7 +538,7 @@ const changeSheet = (value: string, index: number) => {
  * 【对齐旧tr: changeMotion - 选择动作】
  * @param val - 动作类型值
  * @param idx - 卡片索引
- * 
+ *
  * 根据动作类型切换表格列配置：
  * 1-新建一行数据库数据：formFields + sqlField + action
  * 2-编辑数据库数据：formFields + sqlField + setDataScreen + action
@@ -643,13 +638,13 @@ const changeStep = (stepId: string, index: number, idx: number) => {
   flowSet.value[idx].conditionList[index].formId = '';
   const flowNodeData = allFlowNodeData.value[stepId];
   if (flowNodeData == undefined) return;
-  const formArr = flowNodeData['form']?.formList;
+  const formArr = flowNodeData.form?.formList;
   if (formArr != undefined && formArr != null) {
     const formList: any[] = [];
     const formFieldList: any[] = [];
     for (const i in formArr) {
       if (formArr[i].defaultForm) {
-        const key = formArr[i].formId + '.' + formArr[i].formVersion;
+        const key = `${formArr[i].formId}.${formArr[i].formVersion}`;
         if (i == '0') {
           flowSet.value[idx].conditionList[index].formId = key;
           const fields = formArr[i].fields;
@@ -688,13 +683,13 @@ const changeStepValTwo = (stepId: string, index: number, idx: number) => {
   flowSet.value[idx].conditionList[index].formIdTwo = '';
   const flowNodeData = allFlowNodeData.value[stepId];
   if (flowNodeData == undefined) return;
-  const formArr = flowNodeData['form']?.formList;
+  const formArr = flowNodeData.form?.formList;
   if (formArr != undefined && formArr != null) {
     const formList: any[] = [];
     const formFieldList: any[] = [];
     for (const i in formArr) {
       if (formArr[i].defaultForm) {
-        const key = formArr[i].formId + '.' + formArr[i].formVersion;
+        const key = `${formArr[i].formId}.${formArr[i].formVersion}`;
         if (i == '0') {
           flowSet.value[idx].conditionList[index].formIdTwo = key;
           const fields = formArr[i].fields;
@@ -724,13 +719,13 @@ const changeStepValBetween = (stepId: string, index: number, idx: number) => {
   flowSet.value[idx].conditionList[index].formIdBetween = '';
   const flowNodeData = allFlowNodeData.value[stepId];
   if (flowNodeData == undefined) return;
-  const formArr = flowNodeData['form']?.formList;
+  const formArr = flowNodeData.form?.formList;
   if (formArr != undefined && formArr != null) {
     const formList: any[] = [];
     const formFieldList: any[] = [];
     for (const i in formArr) {
       if (formArr[i].defaultForm) {
-        const key = formArr[i].formId + '.' + formArr[i].formVersion;
+        const key = `${formArr[i].formId}.${formArr[i].formVersion}`;
         if (i == '0') {
           flowSet.value[idx].conditionList[index].formIdBetween = key;
           const fields = formArr[i].fields;
@@ -794,7 +789,7 @@ const changeTableStep = (stepId: string, index: number, type: number | string, i
   } else if (type == 'Between') {
     flowSet.value[idx].tableData[index].stepFormIdBetween = '';
   }
-  
+
   const flowNodeData = allFlowNodeData.value[stepId];
   if (flowNodeData == undefined) {
     // 【对齐旧tr: 如果节点数据为空，清空相关字段并返回】
@@ -826,14 +821,14 @@ const changeTableStep = (stepId: string, index: number, type: number | string, i
     }
     return;
   }
-  
-  const formArr = flowNodeData['form']?.formList;
+
+  const formArr = flowNodeData.form?.formList;
   if (formArr != undefined && formArr != null) {
     const formList: any[] = [];
     const formFieldList: any[] = [];
     for (const i in formArr) {
       if (formArr[i].defaultForm) {
-        const key = formArr[i].formId + '.' + formArr[i].formVersion;
+        const key = `${formArr[i].formId}.${formArr[i].formVersion}`;
         if (i == '0') {
           // 【对齐旧tr: 根据type设置对应的表单ID】
           if (type == 1) {
@@ -847,7 +842,7 @@ const changeTableStep = (stepId: string, index: number, type: number | string, i
           } else if (type == 'Between') {
             flowSet.value[idx].tableData[index].stepFormIdBetween = key;
           }
-          
+
           const fields = formArr[i].fields;
           if (fields && fields.length > 0) {
             for (const j in fields) {
@@ -856,31 +851,31 @@ const changeTableStep = (stepId: string, index: number, type: number | string, i
             // 【对齐旧tr: 根据type设置对应的表单字段ID】
             if (type == 1) {
               const stepFormFieldId = flowSet.value[idx].tableData[index].stepFormFieldId;
-              if (stepFormFieldId == '' || typeof stepFormFieldId == 'undefined') {
+              if (stepFormFieldId == '' || typeof stepFormFieldId === 'undefined') {
                 flowSet.value[idx].tableData[index].stepFormFieldId = fields[0].fieldId;
               }
               flowSet.value[idx].tableData[index].formFieldList = formFieldList;
             } else if (type == 2) {
               const stepFormFieldIdTwo = flowSet.value[idx].tableData[index].stepFormFieldIdTwo;
-              if (stepFormFieldIdTwo == '' || typeof stepFormFieldIdTwo == 'undefined') {
+              if (stepFormFieldIdTwo == '' || typeof stepFormFieldIdTwo === 'undefined') {
                 flowSet.value[idx].tableData[index].stepFormFieldIdTwo = fields[0].fieldId;
               }
               flowSet.value[idx].tableData[index].formFieldListTwo = formFieldList;
             } else if (type == 3) {
               const stepFormFieldIdThree = flowSet.value[idx].tableData[index].stepFormFieldIdThree;
-              if (stepFormFieldIdThree == '' || typeof stepFormFieldIdThree == 'undefined') {
+              if (stepFormFieldIdThree == '' || typeof stepFormFieldIdThree === 'undefined') {
                 flowSet.value[idx].tableData[index].stepFormFieldIdThree = fields[0].fieldId;
               }
               flowSet.value[idx].tableData[index].stepFormFieldListThree = formFieldList;
             } else if (type == 4) {
               const fieldStepFormFieldId = flowSet.value[idx].tableData[index].fieldStepFormFieldId;
-              if (fieldStepFormFieldId == '' || typeof fieldStepFormFieldId == 'undefined') {
+              if (fieldStepFormFieldId == '' || typeof fieldStepFormFieldId === 'undefined') {
                 flowSet.value[idx].tableData[index].fieldStepFormFieldId = fields[0].fieldId;
               }
               flowSet.value[idx].tableData[index].stepFormFieldListThree = formFieldList;
             } else if (type == 'Between') {
               const stepFormFieldIdBetween = flowSet.value[idx].tableData[index].stepFormFieldIdBetween;
-              if (stepFormFieldIdBetween == '' || typeof stepFormFieldIdBetween == 'undefined') {
+              if (stepFormFieldIdBetween == '' || typeof stepFormFieldIdBetween === 'undefined') {
                 flowSet.value[idx].tableData[index].stepFormFieldIdBetween = fields[0].fieldId;
               }
               flowSet.value[idx].tableData[index].stepFormFieldListBetween = formFieldList;
@@ -933,8 +928,8 @@ function updateRowField(row: any, field: string, value: any) {
  * @param values - 表达式数据，包含index和linkExpression
  */
 const setLinkExp = (values: any) => {
-  const index = values['index'];
-  const linkExpressionValue = values['linkExpression'];
+  const index = values.index;
+  const linkExpressionValue = values.linkExpression;
   if (selectType.value == 'condition') {
     flowSet.value[selectIdx.value].conditionList[index].expression = linkExpressionValue;
   } else if (selectType.value == 'expressionTwo') {
@@ -981,7 +976,7 @@ const selectBusiness = (value: any, idx: number) => {
  * 【对齐旧tr: filterOption - 过滤选项】
  */
 const filterOption = (input: string, option: any) => {
-  return (option.label as string).toLowerCase().indexOf(input.toLowerCase()) >= 0;
+  return (option.label as string).toLowerCase().includes(input.toLowerCase());
 };
 
 // ==================== 表格列渲染函数 ====================
@@ -997,7 +992,10 @@ function renderFormFields(row: any, index: number, idx: number) {
       style: { width: '120px' },
       value: row.stepId,
       options: stepList.value,
-      'on-update:value': (val: string) => { updateRowField(row, 'stepId', val); changeTableStep(val, index, 1, idx); },
+      'on-update:value': (val: string) => {
+        updateRowField(row, 'stepId', val);
+        changeTableStep(val, index, 1, idx);
+      },
       clearable: true,
       filterable: true,
       size: 'small'
@@ -1007,7 +1005,9 @@ function renderFormFields(row: any, index: number, idx: number) {
       style: { width: '120px' },
       value: row.stepFormId,
       options: row.formList || [],
-      'on-update:value': (val: string) => { updateRowField(row, 'stepFormId', val); },
+      'on-update:value': (val: string) => {
+        updateRowField(row, 'stepFormId', val);
+      },
       clearable: true,
       filterable: true,
       size: 'small'
@@ -1017,7 +1017,9 @@ function renderFormFields(row: any, index: number, idx: number) {
       style: { width: '120px' },
       value: row.stepFormFieldId,
       options: row.formFieldList || [],
-      'on-update:value': (val: string) => { updateRowField(row, 'stepFormFieldId', val); },
+      'on-update:value': (val: string) => {
+        updateRowField(row, 'stepFormFieldId', val);
+      },
       clearable: true,
       filterable: true,
       size: 'small'
@@ -1037,7 +1039,9 @@ function renderSqlField(row: any) {
       label: i['COLUMNS.COLUMN_NAME'],
       value: i['COLUMNS.COLUMN_NAME']
     })),
-    'on-update:value': (val: any) => { updateRowField(row, 'sqlfieldVal', val); },
+    'on-update:value': (val: any) => {
+      updateRowField(row, 'sqlfieldVal', val);
+    },
     clearable: true,
     filterable: true,
     size: 'small'
@@ -1056,7 +1060,10 @@ function renderAssignment(row: any, index: number, idx: number) {
         style: { width: '120px' },
         value: row.fieldStepId,
         options: stepList.value,
-        'on-update:value': (val: string) => { updateRowField(row, 'fieldStepId', val); changeTableStep(val, index, 4, idx); },
+        'on-update:value': (val: string) => {
+          updateRowField(row, 'fieldStepId', val);
+          changeTableStep(val, index, 4, idx);
+        },
         clearable: true,
         filterable: true,
         size: 'small'
@@ -1066,7 +1073,9 @@ function renderAssignment(row: any, index: number, idx: number) {
         style: { width: '120px' },
         value: row.fieldStepFormId,
         options: row.fieldFormList || [],
-        'on-update:value': (val: string) => { updateRowField(row, 'fieldStepFormId', val); },
+        'on-update:value': (val: string) => {
+          updateRowField(row, 'fieldStepFormId', val);
+        },
         clearable: true,
         filterable: true,
         size: 'small'
@@ -1076,7 +1085,10 @@ function renderAssignment(row: any, index: number, idx: number) {
         style: { width: '120px' },
         value: row.fieldStepFormFieldId,
         options: row.fieldFormFieldList || [],
-        'on-update:value': (val: string) => { updateRowField(row, 'fieldStepFormFieldId', val); changeField(); },
+        'on-update:value': (val: string) => {
+          updateRowField(row, 'fieldStepFormFieldId', val);
+          changeField();
+        },
         clearable: true,
         filterable: true,
         size: 'small'
@@ -1088,7 +1100,9 @@ function renderAssignment(row: any, index: number, idx: number) {
     style: { width: '140px' },
     value: row.fieldVal,
     options: row.fieldList || [],
-    'on-update:value': (val: string) => { updateRowField(row, 'fieldVal', val); },
+    'on-update:value': (val: string) => {
+      updateRowField(row, 'fieldVal', val);
+    },
     clearable: true,
     filterable: true,
     size: 'small'
@@ -1106,7 +1120,10 @@ function renderSetDataScreen(row: any, index: number, idx: number, movement: num
       style: { width: '120px' },
       value: row.stepIdTwo,
       options: stepList.value,
-      'on-update:value': (val: string) => { updateRowField(row, 'stepIdTwo', val); changeTableStep(val, index, 2, idx); },
+      'on-update:value': (val: string) => {
+        updateRowField(row, 'stepIdTwo', val);
+        changeTableStep(val, index, 2, idx);
+      },
       clearable: true,
       filterable: true,
       size: 'small'
@@ -1117,7 +1134,9 @@ function renderSetDataScreen(row: any, index: number, idx: number, movement: num
       style: { width: '120px' },
       value: row.stepFormIdTwo,
       options: row.formListTwo || [],
-      'on-update:value': (val: string) => { updateRowField(row, 'stepFormIdTwo', val); },
+      'on-update:value': (val: string) => {
+        updateRowField(row, 'stepFormIdTwo', val);
+      },
       clearable: true,
       filterable: true,
       size: 'small'
@@ -1128,7 +1147,10 @@ function renderSetDataScreen(row: any, index: number, idx: number, movement: num
       style: { width: '100px' },
       value: row.stepFormFieldIdTwo,
       options: row.formFieldListTwo || [],
-      'on-update:value': (val: string) => { updateRowField(row, 'stepFormFieldIdTwo', val); changeField(); },
+      'on-update:value': (val: string) => {
+        updateRowField(row, 'stepFormFieldIdTwo', val);
+        changeField();
+      },
       clearable: true,
       filterable: true,
       size: 'small'
@@ -1141,7 +1163,10 @@ function renderSetDataScreen(row: any, index: number, idx: number, movement: num
       style: { width: '100px', marginLeft: '4px' },
       value: row.operator,
       options: operators,
-      'on-update:value': (val: string) => { updateRowField(row, 'operator', val); changeOperators('stepRouter', val, index); },
+      'on-update:value': (val: string) => {
+        updateRowField(row, 'operator', val);
+        changeOperators('stepRouter', val, index);
+      },
       clearable: true,
       filterable: true,
       size: 'small'
@@ -1152,7 +1177,10 @@ function renderSetDataScreen(row: any, index: number, idx: number, movement: num
       style: { width: '100px' },
       value: row.valType,
       options: movement == 2 ? editValueTypes.value : valueTypes.value,
-      'on-update:value': (val: string) => { updateRowField(row, 'valType', val); changeValueTypes('stepRouter', val, index); },
+      'on-update:value': (val: string) => {
+        updateRowField(row, 'valType', val);
+        changeValueTypes('stepRouter', val, index);
+      },
       clearable: true,
       filterable: true,
       size: 'small'
@@ -1163,32 +1191,44 @@ function renderSetDataScreen(row: any, index: number, idx: number, movement: num
   if (row.operator == 'BETWEEN') {
     children.push(h('span', { style: { marginLeft: '4px' } }, ' 值1： '));
   }
-  
+
   // 【对齐旧tr: 根据valType渲染值输入】
   if (row.valType == 'fixedVal') {
-    children.push(h(NInput, {
-      placeholder: '输入固定值',
-      style: { width: '120px' },
-      value: row.fixedVal,
-      'on-update:value': (val: string) => { updateRowField(row, 'fixedVal', val); },
-      size: 'small'
-    }));
+    children.push(
+      h(NInput, {
+        placeholder: '输入固定值',
+        style: { width: '120px' },
+        value: row.fixedVal,
+        'on-update:value': (val: string) => {
+          updateRowField(row, 'fixedVal', val);
+        },
+        size: 'small'
+      })
+    );
   } else if (row.valType == 'sql') {
-    children.push(h(NInput, {
-      placeholder: '输入SQL值',
-      style: { width: '120px' },
-      value: row.sqlVal,
-      'on-update:value': (val: string) => { updateRowField(row, 'sqlVal', val); },
-      size: 'small'
-    }));
+    children.push(
+      h(NInput, {
+        placeholder: '输入SQL值',
+        style: { width: '120px' },
+        value: row.sqlVal,
+        'on-update:value': (val: string) => {
+          updateRowField(row, 'sqlVal', val);
+        },
+        size: 'small'
+      })
+    );
   } else if (row.valType == 'Interface') {
-    children.push(h(NInput, {
-      placeholder: '输入接口值',
-      style: { width: '120px' },
-      value: row.InterfaceVal,
-      'on-update:value': (val: string) => { updateRowField(row, 'InterfaceVal', val); },
-      size: 'small'
-    }));
+    children.push(
+      h(NInput, {
+        placeholder: '输入接口值',
+        style: { width: '120px' },
+        value: row.InterfaceVal,
+        'on-update:value': (val: string) => {
+          updateRowField(row, 'InterfaceVal', val);
+        },
+        size: 'small'
+      })
+    );
   }
 
   // 【对齐旧tr: 表单字段类型 - 显示步骤/表单/字段选择】
@@ -1200,7 +1240,10 @@ function renderSetDataScreen(row: any, index: number, idx: number, movement: num
           style: { width: '120px' },
           value: row.stepIdThree,
           options: stepList.value,
-          'on-update:value': (val: string) => { updateRowField(row, 'stepIdThree', val); changeTableStep(val, index, 3, idx); },
+          'on-update:value': (val: string) => {
+            updateRowField(row, 'stepIdThree', val);
+            changeTableStep(val, index, 3, idx);
+          },
           clearable: true,
           filterable: true,
           size: 'small'
@@ -1210,7 +1253,9 @@ function renderSetDataScreen(row: any, index: number, idx: number, movement: num
           style: { width: '120px' },
           value: row.stepFormIdThree,
           options: row.formListThree || [],
-          'on-update:value': (val: string) => { updateRowField(row, 'stepFormIdThree', val); },
+          'on-update:value': (val: string) => {
+            updateRowField(row, 'stepFormIdThree', val);
+          },
           clearable: true,
           filterable: true,
           size: 'small'
@@ -1220,7 +1265,9 @@ function renderSetDataScreen(row: any, index: number, idx: number, movement: num
           style: { width: '100px' },
           value: row.stepFormFieldIdThree,
           options: row.stepFormFieldListThree || [],
-          'on-update:value': (val: string) => { updateRowField(row, 'stepFormFieldIdThree', val); },
+          'on-update:value': (val: string) => {
+            updateRowField(row, 'stepFormFieldIdThree', val);
+          },
           clearable: true,
           filterable: true,
           size: 'small'
@@ -1254,7 +1301,9 @@ function renderSetDataScreen(row: any, index: number, idx: number, movement: num
           label: i['COLUMNS.COLUMN_NAME'],
           value: i['COLUMNS.COLUMN_NAME']
         })),
-        'on-update:value': (val: string) => { updateRowField(row, 'entityFieldVal', val); },
+        'on-update:value': (val: string) => {
+          updateRowField(row, 'entityFieldVal', val);
+        },
         clearable: true,
         filterable: true,
         size: 'small'
@@ -1267,29 +1316,41 @@ function renderSetDataScreen(row: any, index: number, idx: number, movement: num
     children.push(h('span', { style: { marginLeft: '4px' } }, ' 与 值2： '));
 
     if (row.valType == 'fixedVal') {
-      children.push(h(NInput, {
-        placeholder: '输入固定值',
-        style: { width: '120px' },
-        value: row.fixedValTwo,
-        'on-update:value': (val: string) => { updateRowField(row, 'fixedValTwo', val); },
-        size: 'small'
-      }));
+      children.push(
+        h(NInput, {
+          placeholder: '输入固定值',
+          style: { width: '120px' },
+          value: row.fixedValTwo,
+          'on-update:value': (val: string) => {
+            updateRowField(row, 'fixedValTwo', val);
+          },
+          size: 'small'
+        })
+      );
     } else if (row.valType == 'sql') {
-      children.push(h(NInput, {
-        placeholder: '输入SQL值',
-        style: { width: '120px' },
-        value: row.sqlValTwo,
-        'on-update:value': (val: string) => { updateRowField(row, 'sqlValTwo', val); },
-        size: 'small'
-      }));
+      children.push(
+        h(NInput, {
+          placeholder: '输入SQL值',
+          style: { width: '120px' },
+          value: row.sqlValTwo,
+          'on-update:value': (val: string) => {
+            updateRowField(row, 'sqlValTwo', val);
+          },
+          size: 'small'
+        })
+      );
     } else if (row.valType == 'Interface') {
-      children.push(h(NInput, {
-        placeholder: '输入接口值',
-        style: { width: '120px' },
-        value: row.InterfaceValTwo,
-        'on-update:value': (val: string) => { updateRowField(row, 'InterfaceValTwo', val); },
-        size: 'small'
-      }));
+      children.push(
+        h(NInput, {
+          placeholder: '输入接口值',
+          style: { width: '120px' },
+          value: row.InterfaceValTwo,
+          'on-update:value': (val: string) => {
+            updateRowField(row, 'InterfaceValTwo', val);
+          },
+          size: 'small'
+        })
+      );
     }
 
     if (row.valType == 'formComponent') {
@@ -1300,7 +1361,10 @@ function renderSetDataScreen(row: any, index: number, idx: number, movement: num
             style: { width: '120px' },
             value: row.stepIdBetween,
             options: stepList.value,
-            'on-update:value': (val: string) => { updateRowField(row, 'stepIdBetween', val); changeTableStep(val, index, 'Between', idx); },
+            'on-update:value': (val: string) => {
+              updateRowField(row, 'stepIdBetween', val);
+              changeTableStep(val, index, 'Between', idx);
+            },
             clearable: true,
             filterable: true,
             size: 'small'
@@ -1310,7 +1374,9 @@ function renderSetDataScreen(row: any, index: number, idx: number, movement: num
             style: { width: '120px' },
             value: row.stepFormIdBetween,
             options: row.formListBetween || [],
-            'on-update:value': (val: string) => { updateRowField(row, 'stepFormIdBetween', val); },
+            'on-update:value': (val: string) => {
+              updateRowField(row, 'stepFormIdBetween', val);
+            },
             clearable: true,
             filterable: true,
             size: 'small'
@@ -1320,7 +1386,10 @@ function renderSetDataScreen(row: any, index: number, idx: number, movement: num
             style: { width: '100px' },
             value: row.stepFormFieldIdBetween,
             options: row.stepFormFieldListBetween || [],
-            'on-update:value': (val: string) => { updateRowField(row, 'stepFormFieldIdBetween', val); changeField(); },
+            'on-update:value': (val: string) => {
+              updateRowField(row, 'stepFormFieldIdBetween', val);
+              changeField();
+            },
             clearable: true,
             filterable: true,
             size: 'small'
@@ -1352,7 +1421,9 @@ function renderSetDataScreen(row: any, index: number, idx: number, movement: num
             label: i['COLUMNS.COLUMN_NAME'],
             value: i['COLUMNS.COLUMN_NAME']
           })),
-          'on-update:value': (val: string) => { updateRowField(row, 'entityFieldValBetween', val); },
+          'on-update:value': (val: string) => {
+            updateRowField(row, 'entityFieldValBetween', val);
+          },
           clearable: true,
           filterable: true,
           size: 'small'
@@ -1397,7 +1468,9 @@ function renderFieldType(row: any) {
     style: { width: '100px' },
     value: row.fieldType,
     options: fieldTypeList.value,
-    'on-update:value': (val: string) => { updateRowField(row, 'fieldType', val); },
+    'on-update:value': (val: string) => {
+      updateRowField(row, 'fieldType', val);
+    },
     clearable: true,
     filterable: true,
     size: 'small'
@@ -1454,7 +1527,7 @@ function renderAction(row: any, index: number, idx: number) {
 function getColumnsWithRender(items: any, idx: number) {
   return items.columns.map((col: any) => {
     const newCol = { ...col };
-    
+
     switch (col.key) {
       case 'formFields':
         newCol.render = (row: any, _rowIndex: number) => renderFormFields(row, _rowIndex, idx);
@@ -1487,34 +1560,36 @@ function getColumnsWithRender(items: any, idx: number) {
         newCol.render = (row: any, rowIndex: number) => renderAction(row, rowIndex, idx);
         break;
     }
-    
+
     return newCol;
   });
 }
 </script>
 
 <template>
-  <n-form label-placement="left" label-width="auto">
+  <NForm label-placement="left" label-width="auto">
     <!-- 【对齐旧tr: 遍历flowSet数据操作卡片】 -->
-    <n-card v-for="(items, idx) in flowSet" :key="idx" style="margin-top: 10px">
+    <NCard v-for="(items, idx) in flowSet" :key="idx" style="margin-top: 10px">
       <!-- ========== 动作类型选择 ========== -->
-      <div style="margin-left: 20px; margin-bottom: 15px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
+      <div
+        style="margin-left: 20px; margin-bottom: 15px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px"
+      >
         <span>动作类型：</span>
-        <n-select
+        <NSelect
+          v-model:value="items.action"
           style="width: 150px"
           placeholder="请选择"
-          v-model:value="items.action"
           :options="actionList"
           clearable
           filterable
           :filter="filterOption"
         />
         <!-- 【对齐旧tr: 当动作类型为"指定按钮"时，显示按钮选择】 -->
-        <n-select
+        <NSelect
           v-if="items.action == 1"
+          v-model:value="items.button"
           style="width: 150px"
           placeholder="选择按钮"
-          v-model:value="items.button"
           :options="stepAppendFunDefineList"
           clearable
           filterable
@@ -1527,126 +1602,285 @@ function getColumnsWithRender(items: any, idx: number) {
       <div
         v-for="(item, index) in items.conditionList"
         :key="index"
-        style="margin-left: 20px; margin-bottom: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;"
+        style="margin-left: 20px; margin-bottom: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px"
       >
         <span>是否需要条件:</span>
-        <n-select style="width: 100px" v-model:value="item.isNeed" :options="needList" clearable filterable :filter="filterOption" />
+        <NSelect
+          v-model:value="item.isNeed"
+          style="width: 100px"
+          :options="needList"
+          clearable
+          filterable
+          :filter="filterOption"
+        />
         <span>当</span>
-        <n-select placeholder="选择步骤" style="width: 120px" v-model:value="item.stepId" :options="stepList" @update:value="(val: string) => changeStep(val, index, idx)" clearable filterable :filter="filterOption" />
+        <NSelect
+          v-model:value="item.stepId"
+          placeholder="选择步骤"
+          style="width: 120px"
+          :options="stepList"
+          clearable
+          filterable
+          :filter="filterOption"
+          @update:value="(val: string) => changeStep(val, index, idx)"
+        />
         <!-- 表单层 NSelect：选表单后通过 updateConfig 保存（字段列表由 changeStep 提前拉好） -->
-        <n-select placeholder="请选择表单" style="width: 120px" v-model:value="item.formId" :options="item.formList" @update:value="updateConfig" clearable filterable :filter="filterOption" />
+        <NSelect
+          v-model:value="item.formId"
+          placeholder="请选择表单"
+          style="width: 120px"
+          :options="item.formList"
+          clearable
+          filterable
+          :filter="filterOption"
+          @update:value="updateConfig"
+        />
         <!-- 字段层 NSelect：选字段后只触发 updateConfig 保存，不再调 changeStep（避免清空字段ID） -->
-        <n-select placeholder="请选择字段" style="width: 120px" v-model:value="item.formFieldId" :options="item.formFieldList" @update:value="updateConfig" clearable filterable :filter="filterOption" />
+        <NSelect
+          v-model:value="item.formFieldId"
+          placeholder="请选择字段"
+          style="width: 120px"
+          :options="item.formFieldList"
+          clearable
+          filterable
+          :filter="filterOption"
+          @update:value="updateConfig"
+        />
         <span>的值</span>
-        <n-select placeholder="请选择运算符" style="width: 120px" v-model:value="item.operator" :options="operators" @update:value="changeOperators('stepRouter', item.operator, index)" clearable filterable :filter="filterOption" />
+        <NSelect
+          v-model:value="item.operator"
+          placeholder="请选择运算符"
+          style="width: 120px"
+          :options="operators"
+          clearable
+          filterable
+          :filter="filterOption"
+          @update:value="changeOperators('stepRouter', item.operator, index)"
+        />
         <template v-if="item.operator == 'BETWEEN'"><span>值1：</span></template>
-        <n-select placeholder="请选择表达式" style="width: 120px" v-model:value="item.valType" :options="valueTypes" @update:value="changeValueTypes('stepRouter', item.valType, index, idx)" clearable filterable :filter="filterOption" />
-        <n-input v-if="item.valType == 'fixedVal'" placeholder="输入固定值" style="width: 120px" v-model:value="item.fixedVal"></n-input>
-        <n-input v-if="item.valType == 'sql'" placeholder="输入SQL值" style="width: 120px" v-model:value="item.sqlVal"></n-input>
-        <n-input v-if="item.valType == 'Interface'" placeholder="输入接口值" style="width: 120px" v-model:value="item.InterfaceVal"></n-input>
+        <NSelect
+          v-model:value="item.valType"
+          placeholder="请选择表达式"
+          style="width: 120px"
+          :options="valueTypes"
+          clearable
+          filterable
+          :filter="filterOption"
+          @update:value="changeValueTypes('stepRouter', item.valType, index, idx)"
+        />
+        <NInput
+          v-if="item.valType == 'fixedVal'"
+          v-model:value="item.fixedVal"
+          placeholder="输入固定值"
+          style="width: 120px"
+        ></NInput>
+        <NInput
+          v-if="item.valType == 'sql'"
+          v-model:value="item.sqlVal"
+          placeholder="输入SQL值"
+          style="width: 120px"
+        ></NInput>
+        <NInput
+          v-if="item.valType == 'Interface'"
+          v-model:value="item.InterfaceVal"
+          placeholder="输入接口值"
+          style="width: 120px"
+        ></NInput>
         <template v-if="item.valType == 'expression'">
-          <n-input placeholder="输入表达式" style="width: 120px" v-model:value="item.expression" readonly @click="showLinkExpression(index, 'condition', idx)"></n-input>
+          <NInput
+            v-model:value="item.expression"
+            placeholder="输入表达式"
+            style="width: 120px"
+            readonly
+            @click="showLinkExpression(index, 'condition', idx)"
+          ></NInput>
         </template>
         <template v-if="item.valType == 'formComponent'">
-          <n-select placeholder="选择步骤" style="width: 120px" v-model:value="item.stepIdTwo" :options="stepList" @update:value="(val: string) => changeStepValTwo(val, index, idx)" clearable filterable :filter="filterOption" />
+          <NSelect
+            v-model:value="item.stepIdTwo"
+            placeholder="选择步骤"
+            style="width: 120px"
+            :options="stepList"
+            clearable
+            filterable
+            :filter="filterOption"
+            @update:value="(val: string) => changeStepValTwo(val, index, idx)"
+          />
           <!-- 表单层 NSelect -->
-          <n-select placeholder="请选择表单" style="width: 120px" v-model:value="item.formIdTwo" :options="item.formListTwo" @update:value="updateConfig" clearable filterable :filter="filterOption" />
+          <NSelect
+            v-model:value="item.formIdTwo"
+            placeholder="请选择表单"
+            style="width: 120px"
+            :options="item.formListTwo"
+            clearable
+            filterable
+            :filter="filterOption"
+            @update:value="updateConfig"
+          />
           <!-- 字段层 NSelect -->
-          <n-select placeholder="请选择字段" style="width: 100px" v-model:value="item.formFieldIdTwo" :options="item.formFieldListTwo" @update:value="updateConfig" clearable filterable :filter="filterOption" />
+          <NSelect
+            v-model:value="item.formFieldIdTwo"
+            placeholder="请选择字段"
+            style="width: 100px"
+            :options="item.formFieldListTwo"
+            clearable
+            filterable
+            :filter="filterOption"
+            @update:value="updateConfig"
+          />
         </template>
         <template v-if="item.operator == 'BETWEEN'">
           <span>与 值2：</span>
-          <n-input v-if="item.valType == 'fixedVal'" placeholder="输入固定值" style="width: 120px" v-model:value="item.fixedValTwo"></n-input>
-          <n-input v-if="item.valType == 'sql'" placeholder="输入SQL值" style="width: 120px" v-model:value="item.sqlValTwo"></n-input>
-          <n-input v-if="item.valType == 'Interface'" placeholder="输入接口值" style="width: 120px" v-model:value="item.InterfaceValTwo"></n-input>
+          <NInput
+            v-if="item.valType == 'fixedVal'"
+            v-model:value="item.fixedValTwo"
+            placeholder="输入固定值"
+            style="width: 120px"
+          ></NInput>
+          <NInput
+            v-if="item.valType == 'sql'"
+            v-model:value="item.sqlValTwo"
+            placeholder="输入SQL值"
+            style="width: 120px"
+          ></NInput>
+          <NInput
+            v-if="item.valType == 'Interface'"
+            v-model:value="item.InterfaceValTwo"
+            placeholder="输入接口值"
+            style="width: 120px"
+          ></NInput>
           <template v-if="item.valType == 'expression'">
-            <n-input placeholder="输入表达式" style="width: 120px" v-model:value="item.expressionTwo" readonly @click="showLinkExpression(index, 'expressionTwo', idx)"></n-input>
+            <NInput
+              v-model:value="item.expressionTwo"
+              placeholder="输入表达式"
+              style="width: 120px"
+              readonly
+              @click="showLinkExpression(index, 'expressionTwo', idx)"
+            ></NInput>
           </template>
           <template v-if="item.valType == 'formComponent'">
-            <n-select placeholder="选择步骤" style="width: 120px" v-model:value="item.stepIdBetween" :options="stepList" @update:value="(val: string) => changeStepValBetween(val, index, idx)" clearable filterable :filter="filterOption" />
+            <NSelect
+              v-model:value="item.stepIdBetween"
+              placeholder="选择步骤"
+              style="width: 120px"
+              :options="stepList"
+              clearable
+              filterable
+              :filter="filterOption"
+              @update:value="(val: string) => changeStepValBetween(val, index, idx)"
+            />
             <!-- 表单层 NSelect -->
-            <n-select placeholder="请选择表单" style="width: 120px" v-model:value="item.formIdBetween" :options="item.formListBetween" @update:value="updateConfig" clearable filterable :filter="filterOption" />
+            <NSelect
+              v-model:value="item.formIdBetween"
+              placeholder="请选择表单"
+              style="width: 120px"
+              :options="item.formListBetween"
+              clearable
+              filterable
+              :filter="filterOption"
+              @update:value="updateConfig"
+            />
             <!-- 字段层 NSelect -->
-            <n-select placeholder="请选择字段" style="width: 100px" v-model:value="item.formFieldIdBetween" :options="item.formFieldListBetween" @update:value="updateConfig" clearable filterable :filter="filterOption" />
+            <NSelect
+              v-model:value="item.formFieldIdBetween"
+              placeholder="请选择字段"
+              style="width: 100px"
+              :options="item.formFieldListBetween"
+              clearable
+              filterable
+              :filter="filterOption"
+              @update:value="updateConfig"
+            />
           </template>
         </template>
-        <n-icon :component="AddOutline" style="cursor: pointer; font-size: 18px" @click="copyOperation(idx, index)" aria-hidden="true" />
-        <n-icon v-if="items.conditionList.length > 1" aria-hidden="true" :component="RemoveOutline" style="cursor: pointer; font-size: 18px; color: red" @click="deleteStepRouter(idx, index)" />
+        <NIcon
+          :component="AddOutline"
+          style="cursor: pointer; font-size: 18px"
+          aria-hidden="true"
+          @click="copyOperation(idx, index)"
+        />
+        <NIcon
+          v-if="items.conditionList.length > 1"
+          aria-hidden="true"
+          :component="RemoveOutline"
+          style="cursor: pointer; font-size: 18px; color: red"
+          @click="deleteStepRouter(idx, index)"
+        />
       </div>
 
       <!-- ========== 选择动作 ========== -->
-      <div style="margin-left: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
+      <div style="margin-left: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
         <span>选择动作：</span>
-        <n-select
+        <NSelect
+          v-model:value="items.movement"
           placeholder="请选择"
           style="width: 200px"
-          v-model:value="items.movement"
           :options="movementList"
           clearable
           filterable
-          @update:value="changeMotion(items.movement, idx)"
           :filter="filterOption"
+          @update:value="changeMotion(items.movement, idx)"
         />
-        
+
         <!-- 【对齐旧tr: 当动作不为新建业务实体/编辑业务实体时，显示数据库配置】 -->
         <template v-if="items.movement != 3 && items.movement != 4">
           <span>设置连接：</span>
-          <n-input
+          <NInput
             readonly
             :value="items.databaseConnectionConfig?.database || ''"
             placeholder="点击设置"
             style="width: 200px"
             @click="showConfigModal(idx)"
           />
-          
+
           <!-- 【对齐旧tr: 选择表】 -->
           <template v-if="items.databaseConnectionConfig && items.movement != 5">
             <span>选择表</span>
-            <n-select
+            <NSelect
+              v-model:value="items.sheet"
               placeholder="请输入表名"
               style="width: 200px"
-              v-model:value="items.sheet"
               :options="dataSheet.map(i => ({ label: i['TABLES.TABLE_NAME'], value: i['TABLES.TABLE_NAME'] }))"
               clearable
               filterable
               :show-arrow="false"
               :filter="() => false"
+              :loading="fetching"
               @search="fetchBankName"
               @focus="sheetFocus(idx)"
               @update:value="changeSheet(items.sheet, idx)"
-              :loading="fetching"
             />
           </template>
-          
+
           <!-- 【对齐旧tr: 创建数据库表时显示表名和表说明输入】 -->
           <template v-if="items.databaseConnectionConfig && items.movement == 5">
             <span>设置表名</span>
-            <n-input placeholder="输入表名" style="width: 200px" v-model:value="items.sheet"></n-input>
+            <NInput v-model:value="items.sheet" placeholder="输入表名" style="width: 200px"></NInput>
             <span>设置表说明</span>
-            <n-input placeholder="输入表说明" style="width: 200px" v-model:value="items.explain"></n-input>
+            <NInput v-model:value="items.explain" placeholder="输入表说明" style="width: 200px"></NInput>
           </template>
         </template>
-        
+
         <!-- 【对齐旧tr: 当动作为新建业务实体/编辑业务实体时，显示业务实体选择】 -->
         <template v-else>
           <span>选择新建业务实体：</span>
-          <n-select
+          <NSelect
+            v-model:value="items.businessType"
             placeholder="请选择"
             style="width: 200px"
-            v-model:value="items.businessType"
             :options="businessList"
             clearable
             filterable
-            @update:value="selectBusiness(items.businessType, idx)"
             :filter="filterOption"
+            @update:value="selectBusiness(items.businessType, idx)"
           />
           <!-- 【对齐旧tr: 当业务类型为"新建业务业务"时，显示启动业务时发起人设置】 -->
           <template v-if="items.businessType == 6">
             <span>设置启动业务时发起人：</span>
-            <n-select
+            <NSelect
+              v-model:value="items.valueType"
               placeholder="请选择值来源类型"
               style="width: 200px"
-              v-model:value="items.valueType"
               :options="valueTypeList"
               clearable
               filterable
@@ -1657,8 +1891,8 @@ function getColumnsWithRender(items: any, idx: number) {
       </div>
 
       <!-- ========== 表格 ========== -->
-      <div style="margin-left: 20px; margin-top: 20px; overflow-x: auto;">
-        <n-data-table
+      <div style="margin-left: 20px; margin-top: 20px; overflow-x: auto">
+        <NDataTable
           bordered
           :columns="getColumnsWithRender(items, idx)"
           :data="items.tableData"
@@ -1669,37 +1903,53 @@ function getColumnsWithRender(items: any, idx: number) {
           <!-- action列自定义渲染 -->
           <template #action="{ row, index }">
             <div>
-              <n-icon :component="AddOutline" style="margin-right: 8px; cursor: pointer; font-size: 18px" @click="copyTableData(idx, index)" aria-hidden="true" />
-              <n-icon :component="RemoveOutline" style="cursor: pointer; font-size: 18px; color: red" @click="deleteTableData(idx, index)" aria-hidden="true" />
+              <NIcon
+                :component="AddOutline"
+                style="margin-right: 8px; cursor: pointer; font-size: 18px"
+                aria-hidden="true"
+                @click="copyTableData(idx, index)"
+              />
+              <NIcon
+                :component="RemoveOutline"
+                style="cursor: pointer; font-size: 18px; color: red"
+                aria-hidden="true"
+                @click="deleteTableData(idx, index)"
+              />
             </div>
           </template>
-        </n-data-table>
+        </NDataTable>
       </div>
 
       <!-- ========== 数据库连接配置组件 ========== -->
-      <database-connection-config
-        @confirm="confirm"
+      <DatabaseConnectionConfig
         :visible="items.showConnectConfigModal"
         :data="items.databaseConnectionConfig"
-        @update:visible="(val: boolean) => items.showConnectConfigModal = val"
+        @confirm="confirm"
+        @update:visible="(val: boolean) => (items.showConnectConfigModal = val)"
       />
 
       <!-- ========== 添加/删除数据操作卡片 ========== -->
       <div style="margin-top: 20px">
-        <n-icon :component="AddOutline" style="margin-left: 5px; cursor: pointer; font-size: 18px" @click="copyFlowSet" aria-hidden="true" />
-        <n-icon
+        <NIcon
+          :component="AddOutline"
+          style="margin-left: 5px; cursor: pointer; font-size: 18px"
+          aria-hidden="true"
+          @click="copyFlowSet"
+        />
+        <NIcon
+          v-if="flowSet.length > 1"
           :component="RemoveOutline"
           style="margin-left: 5px; cursor: pointer; font-size: 18px; color: red"
-          v-if="flowSet.length > 1" aria-hidden="true"
+          aria-hidden="true"
           @click="deleteflowSet(idx)"
         />
       </div>
-    </n-card>
+    </NCard>
 
     <!-- ========== 表达式弹窗 ========== -->
     <!-- 【对齐旧tr: linkExpression @ok事件】 -->
     <LinkExpression ref="linkExpressionModal" @ok="setLinkExp" />
-  </n-form>
+  </NForm>
 </template>
 
 <style lang="less" scoped>

@@ -1,12 +1,22 @@
-﻿<script setup lang="tsx">
+<script setup lang="tsx">
 import { computed, defineComponent, useAttrs } from 'vue';
 import type { UploadFileInfo, UploadProps } from 'naive-ui';
-
 import type { JSX } from 'vue/jsx-runtime';
 import { fetchBatchDeleteOss } from '@/service/api/system/oss';
 import { getToken } from '@/store/modules/auth/shared';
 import { getServiceBaseURL } from '@/utils/service';
 import { AcceptType } from '@/enum/business';
+
+const props = withDefaults(defineProps<Props>(), {
+  action: `/resource/oss/upload`,
+  data: undefined,
+  defaultUpload: true,
+  showTip: true,
+  max: 5,
+  accept: undefined,
+  fileSize: 5,
+  uploadType: 'file'
+});
 
 defineOptions({
   name: 'FileUpload'
@@ -22,17 +32,6 @@ interface Props {
   fileSize?: number;
   uploadType?: 'file' | 'image';
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  action: `/resource/oss/upload`,
-  data: undefined,
-  defaultUpload: true,
-  showTip: true,
-  max: 5,
-  accept: undefined,
-  fileSize: 5,
-  uploadType: 'file'
-});
 
 const accept = computed(() => {
   if (props.accept) {

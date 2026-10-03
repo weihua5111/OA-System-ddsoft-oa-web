@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NAvatar, NBadge, NEmpty, NSpin, useMessage } from 'naive-ui';
+import { computed, onMounted, ref } from 'vue';
+import { NAvatar, NBadge, NCard, NEmpty, NGi, NGrid, NSpin, useMessage } from 'naive-ui';
 
+const props = withDefaults(defineProps<Props>(), {
+  data: null
+});
 
 defineOptions({
   name: 'StyleFive'
@@ -18,10 +21,6 @@ interface AppItem {
 interface Props {
   data?: any;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  data: null
-});
 
 const message = useMessage();
 
@@ -101,8 +100,12 @@ onMounted(() => {
           :key="category.key"
           class="nav-item"
           :class="{ active: activeCategory === category.key }"
+          role="button"
+          tabindex="0"
           @click="handleCategoryChange(category.key)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           {{ category.title }}
         </div>
       </div>
@@ -118,8 +121,12 @@ onMounted(() => {
               v-for="app in appList"
               :key="app.id"
               class="app-item"
+              role="button"
+              tabindex="0"
               @click="openApp(app)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <NCard hoverable class="app-card">
                 <div class="app-icon">
                   <NBadge :value="app.num || 0" :max="99">
@@ -187,7 +194,13 @@ onMounted(() => {
   background: rgba(255, 255, 255, 0.2);
   color: #fff;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   font-size: 16px;
   font-weight: 500;
 }
@@ -220,7 +233,13 @@ onMounted(() => {
 .app-card {
   border-radius: 16px;
   text-align: center;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   overflow: hidden;
 }
 

@@ -2,13 +2,12 @@
 /**
  * 轮播应用面板组件
  * j前端参考: CarouselAppPanel.vue
- * 
+ *
  * 功能说明：
  * 1. 应用轮播展示
  */
-import { ref, onMounted } from 'vue';
-import { NCard, NIcon, NGrid, NGi, useMessage } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NCard, NGi, NGrid, NIcon, useMessage } from 'naive-ui';
 import PanelContainer from '../components/PanelContainer.vue';
 
 const message = useMessage();
@@ -20,7 +19,7 @@ const apps = ref([
   { id: '4', name: '文档', icon: 'i-ant-design:file-text-outlined', color: '#7c3aed' }
 ]);
 
-function handleClick(app: typeof apps.value[0]) {
+function handleClick(app: (typeof apps.value)[0]) {
   message.info(`打开应用: ${app.name}`);
 }
 
@@ -31,7 +30,7 @@ function handleRefresh() {
 
 <template>
   <div class="carousel-app-panel">
-    <NCard :bordered="false" :body-style="{ padding: '16px' }" style="border-radius: 8px;">
+    <NCard :bordered="false" :body-style="{ padding: '16px' }" style="border-radius: 8px">
       <template #header>
         <div class="panel-header">
           <span class="panel-title">应用中心</span>
@@ -40,11 +39,15 @@ function handleRefresh() {
 
       <NGrid :cols="4" :x-gap="12" :y-gap="12">
         <NGi v-for="app in apps" :key="app.id">
-          <div 
+          <div
             class="app-item"
             :style="{ '--app-color': app.color }"
+            role="button"
+            tabindex="0"
             @click="handleClick(app)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="app-icon">
               <i :class="app.icon" :style="{ color: app.color }"></i>
             </div>
@@ -82,7 +85,13 @@ function handleRefresh() {
   background: var(--hover-bg-color);
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .app-item:hover {

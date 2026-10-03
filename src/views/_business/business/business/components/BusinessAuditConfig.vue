@@ -4,11 +4,34 @@
  * @author chenweihua
  * 功能：配置业务审核流程、自由审核模式
  */
-import { ref, watch, computed } from 'vue';
-import { NModal, NCard, NForm, NFormItem, NGrid, NGi, NSwitch, NInput, NButton, NIcon, NSpace, NText, NDivider, NSelect, NInputNumber, NRadioGroup, NRadioButton, NRadio, NTabs, NTabPane, NTag, NAlert, NEmpty, useMessage } from 'naive-ui';
+import { computed, ref, watch } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDivider,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NRadio,
+  NRadioButton,
+  NRadioGroup,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
 import type { SelectOption } from 'naive-ui';
-
-
 
 interface Props {
   visible: boolean;
@@ -57,13 +80,16 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void;
-  (e: 'confirm', data: {
-    enableBusinessAudit: boolean;
-    auditType: 'workflow' | 'free';
-    workflowId: string;
-    workflowName: string;
-    freeAuditConfig: FreeAuditConfig;
-  }): void;
+  (
+    e: 'confirm',
+    data: {
+      enableBusinessAudit: boolean;
+      auditType: 'workflow' | 'free';
+      workflowId: string;
+      workflowName: string;
+      freeAuditConfig: FreeAuditConfig;
+    }
+  ): void;
   (e: 'cancel'): void;
   (e: 'selectWorkflow'): void;
 }>();
@@ -104,7 +130,9 @@ const timeoutActionOptions: SelectOption[] = [
 ];
 
 // 是否显示流程配置
-const showWorkflowConfig = computed(() => formData.value.enableBusinessAudit && formData.value.auditType === 'workflow');
+const showWorkflowConfig = computed(
+  () => formData.value.enableBusinessAudit && formData.value.auditType === 'workflow'
+);
 
 // 是否显示自由审核配置
 const showFreeAuditConfig = computed(() => formData.value.enableBusinessAudit && formData.value.auditType === 'free');
@@ -157,17 +185,20 @@ function handleClose() {
 }
 
 // 监听visible变化，重置/加载数据
-watch(() => props.visible, (val) => {
-  if (val) {
-    formData.value = {
-      enableBusinessAudit: props.enableBusinessAudit,
-      auditType: props.auditType,
-      workflowId: props.workflowId,
-      workflowName: props.workflowName,
-      freeAuditConfig: { ...props.freeAuditConfig }
-    };
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      formData.value = {
+        enableBusinessAudit: props.enableBusinessAudit,
+        auditType: props.auditType,
+        workflowId: props.workflowId,
+        workflowName: props.workflowName,
+        freeAuditConfig: { ...props.freeAuditConfig }
+      };
+    }
   }
-});
+);
 </script>
 
 <template>
@@ -178,7 +209,7 @@ watch(() => props.visible, (val) => {
     :style="{ width: '700px' }"
     :bordered="false"
     :segmented="{ content: true, footer: true }"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="val => emit('update:visible', val)"
   >
     <template #header-extra>
       <NTag :type="formData.enableBusinessAudit ? 'success' : 'default'">
@@ -192,10 +223,8 @@ watch(() => props.visible, (val) => {
         <NCard size="small">
           <NForm label-placement="left" label-width="120">
             <NFormItem label="启用业务审核">
-              <NSwitch
-                v-model:value="formData.enableBusinessAudit"
-              />
-              <NText depth="3" style="margin-left: 12px;">
+              <NSwitch v-model:value="formData.enableBusinessAudit" />
+              <NText depth="3" style="margin-left: 12px">
                 {{ formData.enableBusinessAudit ? '开启后，提交业务需要经过审核流程' : '关闭后，提交业务直接生效' }}
               </NText>
             </NFormItem>
@@ -206,10 +235,7 @@ watch(() => props.visible, (val) => {
       <!-- 审核类型选择 -->
       <NGi v-if="formData.enableBusinessAudit">
         <NCard title="审核方式" size="small">
-          <NRadioGroup
-            v-model:value="formData.auditType"
-            name="auditType"
-          >
+          <NRadioGroup v-model:value="formData.auditType" name="auditType">
             <NRadioButton value="free">
               <NSpace align="center" :size="6">
                 <NIcon aria-hidden="true"><i class="i-ant-design-edit-outlined" /></NIcon>
@@ -246,7 +272,9 @@ watch(() => props.visible, (val) => {
 
             <NFormItem>
               <NButton type="primary" dashed @click="handleSelectWorkflow">
-                <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-search-outlined" /></NIcon></template>
+                <template #icon>
+                  <NIcon aria-hidden="true"><i class="i-ant-design-search-outlined" /></NIcon>
+                </template>
                 打开工作流选择器
               </NButton>
             </NFormItem>
@@ -303,11 +331,13 @@ watch(() => props.visible, (val) => {
           </NGrid>
         </NCard>
 
-        <NAlert type="info" style="margin-top: 12px;">
+        <NAlert type="info" style="margin-top: 12px">
           <template #header>自由审核说明</template>
-          <div style="font-size: 12px;">
-            <NText depth="3">1. 自由审核允许用户自行选择审核人，无需预定义流程</NText><br/>
-            <NText depth="3">2. 允许多人审核时，设置的审核人必须全部同意才能通过</NText><br/>
+          <div style="font-size: 12px">
+            <NText depth="3">1. 自由审核允许用户自行选择审核人，无需预定义流程</NText>
+            <br />
+            <NText depth="3">2. 允许多人审核时，设置的审核人必须全部同意才能通过</NText>
+            <br />
             <NText depth="3">3. 设置审核时限后，超时将按指定方式自动处理</NText>
           </div>
         </NAlert>
@@ -317,8 +347,9 @@ watch(() => props.visible, (val) => {
       <NGi v-if="!formData.enableBusinessAudit">
         <NAlert type="warning">
           <template #header>温馨提示</template>
-          <div style="font-size: 12px;">
-            <NText depth="3">关闭业务审核后，提交的业务数据将直接生效，无需等待审核流程。</NText><br/>
+          <div style="font-size: 12px">
+            <NText depth="3">关闭业务审核后，提交的业务数据将直接生效，无需等待审核流程。</NText>
+            <br />
             <NText depth="3">适用于内部管理类应用或测试环境。</NText>
           </div>
         </NAlert>
@@ -328,13 +359,10 @@ watch(() => props.visible, (val) => {
     <template #footer>
       <NSpace justify="end">
         <NButton @click="handleClose">取消</NButton>
-        <NButton type="primary" :loading="loading" @click="handleConfirm">
-          保存配置
-        </NButton>
+        <NButton type="primary" :loading="loading" @click="handleConfirm">保存配置</NButton>
       </NSpace>
     </template>
   </NModal>
 </template>
 
-<style scoped>
-</style>
+<style scoped></style>

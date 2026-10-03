@@ -3,15 +3,15 @@
  * 问答详情页面
  * @author chenweihua
  */
-import { ref, reactive, onMounted, computed } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
-  fetchQuestionDetail,
-  fetchQuestionAnswer,
   fetchQuestionAcceptAnswer,
+  fetchQuestionAnswer,
+  fetchQuestionDetail,
   fetchQuestionLike
 } from '@/service/api/community';
-import type { CommunityQuestion, CommunityAnswer } from '@/service/api/community/types';
+import type { CommunityAnswer, CommunityQuestion } from '@/service/api/community/types';
 import { useAuthStore } from '@/store/modules/auth';
 import { getLocale } from '@/utils/format';
 
@@ -103,64 +103,59 @@ onMounted(() => {
 
 <template>
   <div class="question-detail">
-    <n-spin :show="loading">
+    <NSpin :show="loading">
       <!-- 返回按钮 -->
       <div class="back-bar">
-        <n-button text @click="goBack">
+        <NButton text @click="goBack">
           <template #icon>
             <icon-park-outline-left />
           </template>
           返回列表
-        </n-button>
+        </NButton>
       </div>
 
       <!-- 问题内容 -->
-      <n-card class="question-card">
+      <NCard class="question-card">
         <div class="question-header">
           <h1 class="question-title">
-            <n-tag v-if="question.topFlag === '1'" type="warning">置顶</n-tag>
-            <n-tag v-if="question.eliteFlag === '1'" type="success">精华</n-tag>
+            <NTag v-if="question.topFlag === '1'" type="warning">置顶</NTag>
+            <NTag v-if="question.eliteFlag === '1'" type="success">精华</NTag>
             {{ question.title }}
           </h1>
           <div class="question-meta">
-            <n-avatar
-              v-if="question.userPhoto"
-              :src="question.userPhoto"
-              :size="32"
-              round
-            />
-            <n-avatar v-else :size="32" round>
+            <NAvatar v-if="question.userPhoto" :src="question.userPhoto" :size="32" round />
+            <NAvatar v-else :size="32" round>
               <icon-park-outline-user />
-            </n-avatar>
+            </NAvatar>
             <span class="author">{{ question.userName }}</span>
             <span class="time">发布于 {{ formatTime(question.createTime) }}</span>
-            <n-tag v-if="question.tag" size="small">{{ question.tag }}</n-tag>
+            <NTag v-if="question.tag" size="small">{{ question.tag }}</NTag>
           </div>
         </div>
-        <n-divider />
+        <NDivider />
         <div class="question-body">
           <div v-html="question.comment"></div>
         </div>
         <div class="question-actions">
-          <n-space>
-            <n-button size="small" @click="handleLikeQuestion">
+          <NSpace>
+            <NButton size="small" @click="handleLikeQuestion">
               <template #icon>
                 <icon-park-outline-like />
               </template>
               点赞 {{ question.likeCount || 0 }}
-            </n-button>
-            <n-button size="small" @click="goBack">
+            </NButton>
+            <NButton size="small" @click="goBack">
               <template #icon>
                 <icon-park-outline-comment />
               </template>
               回复
-            </n-button>
-          </n-space>
+            </NButton>
+          </NSpace>
         </div>
-      </n-card>
+      </NCard>
 
       <!-- 回答列表 -->
-      <n-card class="answers-card">
+      <NCard class="answers-card">
         <template #header>
           <div class="answers-header">
             <span>{{ question.answers?.length || 0 }} 个回答</span>
@@ -171,83 +166,64 @@ onMounted(() => {
           <p>暂无回答，来发表你的见解吧</p>
         </div>
         <div v-else class="answer-list">
-          <div
-            v-for="answer in question.answers"
-            :key="answer.id"
-            class="answer-item"
-          >
+          <div v-for="answer in question.answers" :key="answer.id" class="answer-item">
             <div class="answer-header">
-              <n-avatar
-                v-if="answer.userPhoto"
-                :src="answer.userPhoto"
-                :size="32"
-                round
-              />
-              <n-avatar v-else :size="32" round>
+              <NAvatar v-if="answer.userPhoto" :src="answer.userPhoto" :size="32" round />
+              <NAvatar v-else :size="32" round>
                 <icon-park-outline-user />
-              </n-avatar>
+              </NAvatar>
               <div class="answer-info">
                 <span class="author">{{ answer.userName }}</span>
                 <span class="time">{{ formatTime(answer.createTime) }}</span>
               </div>
               <div class="answer-badges">
-                <n-tag v-if="answer.accepted" type="success" size="small">
+                <NTag v-if="answer.accepted" type="success" size="small">
                   <template #icon>
                     <icon-park-outline-check-circle />
                   </template>
                   已采纳
-                </n-tag>
-                <n-tag v-if="answer.topFlag === '1'" type="warning" size="small">置顶</n-tag>
+                </NTag>
+                <NTag v-if="answer.topFlag === '1'" type="warning" size="small">置顶</NTag>
               </div>
             </div>
             <div class="answer-body">
               <div v-html="answer.comment"></div>
             </div>
             <div class="answer-actions">
-              <n-space>
-                <n-button size="tiny" @click="handleLikeQuestion">
+              <NSpace>
+                <NButton size="tiny" @click="handleLikeQuestion">
                   <icon-park-outline-like />
                   {{ answer.likeCount || 0 }}
-                </n-button>
-                <n-button
+                </NButton>
+                <NButton
                   v-if="isAuthor && !answer.accepted"
                   size="tiny"
                   type="success"
                   @click="handleAcceptAnswer(answer.id)"
                 >
                   采纳答案
-                </n-button>
-              </n-space>
+                </NButton>
+              </NSpace>
             </div>
           </div>
         </div>
-      </n-card>
+      </NCard>
 
       <!-- 回答输入框 -->
-      <n-card class="answer-form-card">
+      <NCard class="answer-form-card">
         <template #header>
           <span>发表回答</span>
         </template>
-        <n-input
-          v-model:value="answerContent"
-          type="textarea"
-          placeholder="请输入你的回答..."
-          :rows="4"
-        />
+        <NInput v-model:value="answerContent" type="textarea" placeholder="请输入你的回答..." :rows="4" />
         <template #footer>
           <div class="form-footer">
-            <n-button
-              type="primary"
-              :loading="submitting"
-              :disabled="!answerContent.trim()"
-              @click="handleSubmitAnswer"
-            >
+            <NButton type="primary" :loading="submitting" :disabled="!answerContent.trim()" @click="handleSubmitAnswer">
               提交回答
-            </n-button>
+            </NButton>
           </div>
         </template>
-      </n-card>
-    </n-spin>
+      </NCard>
+    </NSpin>
   </div>
 </template>
 

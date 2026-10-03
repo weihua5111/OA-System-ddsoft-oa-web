@@ -1,9 +1,28 @@
-﻿<template>
+<script setup lang="ts">
+import { Search } from '@element-plus/icons-vue';
+
+interface Props {
+  keyword?: string;
+}
+
+interface Emits {
+  (e: 'clear'): void;
+}
+
+defineProps<Props>();
+const emit = defineEmits<Emits>();
+
+const handleClear = () => {
+  emit('clear');
+};
+</script>
+
+<template>
   <div class="empty-state">
     <div class="empty-content">
-      <el-icon :size="120" color="#c0c4cc">
+      <ElIcon :size="120" color="#c0c4cc">
         <Search />
-      </el-icon>
+      </ElIcon>
       <h3>未找到相关结果</h3>
       <p v-if="keyword">没有找到与"{{ keyword }}"相关的内容</p>
       <div class="empty-suggestions">
@@ -15,31 +34,10 @@
           <li>减少筛选条件</li>
         </ul>
       </div>
-      <el-button type="primary" @click="handleClear">
-        清除搜索
-      </el-button>
+      <ElButton type="primary" @click="handleClear">清除搜索</ElButton>
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { Search } from '@element-plus/icons-vue'
-
-interface Props {
-  keyword?: string
-}
-
-interface Emits {
-  (e: 'clear'): void
-}
-
-defineProps<Props>()
-const emit = defineEmits<Emits>()
-
-const handleClear = () => {
-  emit('clear')
-}
-</script>
 
 <style scoped lang="scss">
 .empty-state {

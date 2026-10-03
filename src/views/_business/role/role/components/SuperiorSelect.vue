@@ -1,10 +1,16 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { NModal, NCard, NSpace, NInput, NForm, NFormItem, NButton, NIcon } from 'naive-ui';
-
+import { NButton, NCard, NForm, NFormItem, NIcon, NInput, NModal, NSpace } from 'naive-ui';
 import { $t } from '@/locales';
 import { fetchGetUserListForSelect } from '../api';
 import type { UserItem } from '../types';
+
+const props = withDefaults(defineProps<Props>(), {
+  userList: () => [],
+  limit: 1
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'SuperiorSelect'
@@ -15,17 +21,10 @@ interface Props {
   limit?: number;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  userList: () => [],
-  limit: 1
-});
-
 interface Emits {
   (e: 'ok', users: UserItem[]): void;
   (e: 'update:visible', value: boolean): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const visible = defineModel<boolean>('visible', { default: false });
 
@@ -109,11 +108,7 @@ function handlePageSizeChange(pageSize: number) {
     :mask-closable="false"
   >
     <NSpace vertical :size="16">
-      <NCard title="搜索条件"
-        v-model:value="searchParams"
-        :disabled="loading"
-        @update:value="handleSearch"
-      >
+      <NCard v-model:value="searchParams" title="搜索条件" :disabled="loading" @update:value="handleSearch">
         <NFormItem label="用户名称">
           <NInput v-model:value="searchParams.userName" placeholder="请输入用户名称" clearable />
         </NFormItem>
@@ -129,7 +124,7 @@ function handlePageSizeChange(pageSize: number) {
         <template #trigger>
           <NButton type="primary" @click="handleSearch">
             <template #icon>
-              <n-icon aria-hidden="true"><search-outline /></n-icon>
+              <NIcon aria-hidden="true"><SearchOutline /></NIcon>
             </template>
             搜索
           </NButton>
@@ -143,10 +138,10 @@ function handlePageSizeChange(pageSize: number) {
         :loading="loading"
         :row-key="row => row.userId"
         :pagination="pagination"
-        @update:page="handlePageChange"
-        @update:page-size="handlePageSizeChange"
         :max-height="400"
         :min-height="300"
+        @update:page="handlePageChange"
+        @update:page-size="handlePageSizeChange"
       />
     </NSpace>
 

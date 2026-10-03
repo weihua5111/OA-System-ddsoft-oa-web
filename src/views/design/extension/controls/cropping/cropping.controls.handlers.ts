@@ -1,14 +1,20 @@
-﻿import * as fabric from 'fabric';
+import * as fabric from 'fabric';
 import { normalizePoint } from '../../controls/util';
 
 export function fireCropImageEvent(target: fabric.Object) {
   target.canvas?.fire('object:modified', <any>{
     action: 'cropImage',
-    target,
+    target
   });
 }
 
-export function calcScale(newPoint: { x: number, y: number }, height: number, width: number, flipX?: boolean, flipY?: boolean) {
+export function calcScale(
+  newPoint: { x: number; y: number },
+  height: number,
+  width: number,
+  flipX?: boolean,
+  flipY?: boolean
+) {
   const scaleX = Math.abs(newPoint.x / width);
   const scaleY = Math.abs(newPoint.y / height);
   if (flipX || flipY) {
@@ -18,13 +24,13 @@ export function calcScale(newPoint: { x: number, y: number }, height: number, wi
 }
 
 /**
-* Crops image dragging left to right.
-* @private
-* @param {Object} eventData
-* @param {Number} x pointer's x coordinate
-* @param {Number} y pointer's y coordinate
-* @return {Boolean} true if the cropping occurred
-*/
+ * Crops image dragging left to right.
+ * @private
+ * @param {Object} eventData
+ * @param {Number} x pointer's x coordinate
+ * @param {Number} y pointer's y coordinate
+ * @return {Boolean} true if the cropping occurred
+ */
 // @ts-ignore
 function cropFromLeft(eventData, transform, x, y) {
   const t = transform;
@@ -39,8 +45,8 @@ function cropFromLeft(eventData, transform, x, y) {
   let changeX = newLeft.x / t.target.scaleX - left;
   let newWidth = width - changeX;
 
-  if ((t.target.cropX + changeX) < 0) {
-    changeX = -(t.target.cropX);
+  if (t.target.cropX + changeX < 0) {
+    changeX = -t.target.cropX;
     newWidth = width + t.target.cropX;
   }
   if (newWidth <= 0) {
@@ -65,7 +71,7 @@ function cropFromLeftFlig(eventData, transform, x, y) {
   const newLeft = normalizePoint(t.target, new fabric.Point(x, y), 'center', 'center');
   const constraint = t.target.translateToOriginPoint(centerPoint, anchorPoint, t.originY);
 
-  let newWidth = width - ( newLeft.x / t.target.scaleX - left);
+  let newWidth = width - (newLeft.x / t.target.scaleX - left);
   if (newWidth + t.target.cropX > naturalWidth) {
     newWidth = naturalWidth - t.target.cropX;
   }
@@ -124,8 +130,8 @@ function cropFromRightFlig(eventData, transform, x, y) {
   let changeX = right - newRight.x / t.target.scaleX;
   let newWidth = width - changeX;
 
-  if ((t.target.cropX + changeX) < 0) {
-    changeX = -(t.target.cropX);
+  if (t.target.cropX + changeX < 0) {
+    changeX = -t.target.cropX;
     newWidth = width + t.target.cropX;
   }
   if (newWidth <= 0) {
@@ -160,8 +166,8 @@ function cropFromTop(eventData, transform, x, y) {
   let changeY = newTop.y / t.target.scaleY - top;
   let newHeight = height - changeY;
 
-  if ((t.target.cropY + changeY) < 0) {
-    changeY = -(t.target.cropY);
+  if (t.target.cropY + changeY < 0) {
+    changeY = -t.target.cropY;
     newHeight = height + t.target.cropY;
   }
   if (newHeight <= 0) {
@@ -243,11 +249,11 @@ function cropFromBottomFlig(eventData, transform, x, y) {
   const newBottom = fabric.controlsUtils.getLocalPoint(transform, 'center', 'center', x, y);
   const constraint = t.target.translateToOriginPoint(centerPoint, t.originX, anchorPoint);
 
-  let changeY = bottom - newBottom.y / t.target.scaleY
+  let changeY = bottom - newBottom.y / t.target.scaleY;
   let newHeight = height - changeY;
 
-  if ((t.target.cropY + changeY) < 0) {
-    changeY = -(t.target.cropY);
+  if (t.target.cropY + changeY < 0) {
+    changeY = -t.target.cropY;
     newHeight = height + t.target.cropY;
   }
   if (newHeight <= 0) {
@@ -262,39 +268,47 @@ function cropFromBottomFlig(eventData, transform, x, y) {
 }
 
 // @ts-ignore
-const withReadapatingTheShape = (handler) => (eventData, transform, x, y) => {
+const withReadapatingTheShape = handler => (eventData, transform, x, y) => {
   const returned = handler(eventData, transform, x, y);
   return returned;
 };
 
 // @ts-ignore
 const cropFromTopLeft = withReadapatingTheShape((eventData, transform, x, y) => {
-  const { target } =  transform;
-  const left = target.flipX ?  cropFromLeftFlig(eventData, transform, x, y) : cropFromLeft(eventData, transform, x, y);
+  const { target } = transform;
+  const left = target.flipX ? cropFromLeftFlig(eventData, transform, x, y) : cropFromLeft(eventData, transform, x, y);
   const top = target.flipY ? cropFromTopFlig(eventData, transform, x, y) : cropFromTop(eventData, transform, x, y);
   return left || top;
 });
 
 // @ts-ignore
 const cropFromBottomRight = withReadapatingTheShape((eventData, transform, x, y) => {
-  const { target } =  transform;
-  const right = target.flipX ? cropFromRightFlig(eventData, transform, x, y) : cropFromRight(eventData, transform, x, y);
-  const bottom = target.flipY ? cropFromBottomFlig(eventData, transform, x, y) : cropFromBottom(eventData, transform, x, y);
+  const { target } = transform;
+  const right = target.flipX
+    ? cropFromRightFlig(eventData, transform, x, y)
+    : cropFromRight(eventData, transform, x, y);
+  const bottom = target.flipY
+    ? cropFromBottomFlig(eventData, transform, x, y)
+    : cropFromBottom(eventData, transform, x, y);
   return right || bottom;
 });
 
 // @ts-ignore
 const cropFromBottomLeft = withReadapatingTheShape((eventData, transform, x, y) => {
-  const { target } =  transform;
+  const { target } = transform;
   const left = target.flipX ? cropFromLeftFlig(eventData, transform, x, y) : cropFromLeft(eventData, transform, x, y);
-  const bottom = target.flipY ? cropFromBottomFlig(eventData, transform, x, y) : cropFromBottom(eventData, transform, x, y);
+  const bottom = target.flipY
+    ? cropFromBottomFlig(eventData, transform, x, y)
+    : cropFromBottom(eventData, transform, x, y);
   return left || bottom;
 });
 
 // @ts-ignore
 const cropFromTopRight = withReadapatingTheShape((eventData, transform, x, y) => {
-  const { target } =  transform;
-  const right = target.flipX ? cropFromRightFlig(eventData, transform, x, y) : cropFromRight(eventData, transform, x, y);
+  const { target } = transform;
+  const right = target.flipX
+    ? cropFromRightFlig(eventData, transform, x, y)
+    : cropFromRight(eventData, transform, x, y);
   const top = target.flipY ? cropFromTopFlig(eventData, transform, x, y) : cropFromTop(eventData, transform, x, y);
   return right || top;
 });
@@ -305,9 +319,9 @@ function imageCornerTL(dim, finalMatrix, fabricObject /* currentControl */) {
   const vpt = fabricObject.getViewportTransform();
   const _finalMatrix = fabric.util.multiplyTransformMatrices(vpt, matrix);
   const point = {
-    x: (-fabricObject.width / 2 - fabricObject.cropX),
-    y: (-fabricObject.height / 2 - fabricObject.cropY),
-  }
+    x: -fabricObject.width / 2 - fabricObject.cropX,
+    y: -fabricObject.height / 2 - fabricObject.cropY
+  };
   return fabric.util.transformPoint(point, _finalMatrix);
 }
 
@@ -318,9 +332,9 @@ function imageCornerTR(dim, finalMatrix, fabricObject /* currentControl */) {
   const _finalMatrix = fabric.util.multiplyTransformMatrices(vpt, matrix);
   const fullWidth = fabricObject.getOriginalElementWidth();
   const point = {
-    x: (fullWidth - fabricObject.width / 2 - fabricObject.cropX),
-    y: (-fabricObject.height / 2 - fabricObject.cropY),
-  }
+    x: fullWidth - fabricObject.width / 2 - fabricObject.cropX,
+    y: -fabricObject.height / 2 - fabricObject.cropY
+  };
   return fabric.util.transformPoint(point, _finalMatrix);
 }
 
@@ -332,9 +346,9 @@ function imageCornerBR(dim, finalMatrix, fabricObject /* currentControl */) {
   const fullWidth = fabricObject.getOriginalElementWidth();
   const fullHeight = fabricObject.getOriginalElementHeight();
   const point = {
-    x: (fullWidth - fabricObject.width / 2 - fabricObject.cropX),
-    y: (fullHeight - fabricObject.height / 2 - fabricObject.cropY),
-  }
+    x: fullWidth - fabricObject.width / 2 - fabricObject.cropX,
+    y: fullHeight - fabricObject.height / 2 - fabricObject.cropY
+  };
   return fabric.util.transformPoint(point, _finalMatrix);
 }
 
@@ -345,9 +359,9 @@ function imageCornerBL(dim, finalMatrix, fabricObject /* currentControl */) {
   const _finalMatrix = fabric.util.multiplyTransformMatrices(vpt, matrix);
   const fullHeight = fabricObject.getOriginalElementHeight();
   const point = {
-    x: (-fabricObject.width / 2 - fabricObject.cropX),
-    y: (fullHeight - fabricObject.height / 2 - fabricObject.cropY),
-  }
+    x: -fabricObject.width / 2 - fabricObject.cropX,
+    y: fullHeight - fabricObject.height / 2 - fabricObject.cropY
+  };
   // @ts-ignore
   return fabric.util.transformPoint(point, _finalMatrix);
 }
@@ -620,8 +634,8 @@ function scaleEquallyCropTL(eventData, transform, x, y) {
   const fullHeight = target.getOriginalElementHeight();
   const remainderX = fullWidth - target.width - target.cropX;
   const remainderY = fullHeight - target.height - target.cropY;
-  const anchorOriginX = 1 + (remainderX / target.width);
-  const anchorOriginY = 1 + (remainderY / target.height);
+  const anchorOriginX = 1 + remainderX / target.width;
+  const anchorOriginY = 1 + remainderY / target.height;
   const centerPoint = target.getRelativeCenterPoint();
   const constraint = target.translateToOriginPoint(centerPoint, anchorOriginX, anchorOriginY);
   // const newPoint = normalizePoint(target, new fabric.Point(x, y), anchorOriginX, anchorOriginY);
@@ -652,10 +666,10 @@ function scaleEquallyCropTL(eventData, transform, x, y) {
     target.clippingPath.scaleX /= scaleChangeX;
     target.clippingPath.scaleY /= scaleChangeY;
   }
-  const newAnchorOriginX = 1 + (scaledRemainderX / newWidth);
-  const newAnchorOriginY = 1 + (scaledRemainderY / newHeight);
+  const newAnchorOriginX = 1 + scaledRemainderX / newWidth;
+  const newAnchorOriginY = 1 + scaledRemainderY / newHeight;
   target.setPositionByOrigin(constraint, newAnchorOriginX, newAnchorOriginY);
-  //console.log(target, 'target');
+  // console.log(target, 'target');
   return true;
 }
 
@@ -664,8 +678,8 @@ function scaleEquallyCropTLFlig(eventData, transform, x, y) {
   const { target } = transform;
   const fullWidth = target.getOriginalElementWidth();
   const fullHeight = target.getOriginalElementHeight();
-  const extraOriginX = 1 + (target.cropX / target.width);
-  const extraOriginY = 1 + (target.cropY / target.height);
+  const extraOriginX = 1 + target.cropX / target.width;
+  const extraOriginY = 1 + target.cropY / target.height;
   const centerPoint = target.getRelativeCenterPoint();
   const constraint = target.translateToOriginPoint(centerPoint, extraOriginX, extraOriginY);
   // const newPoint = normalizePoint(target, new fabric.Point(x, y), extraOriginX, extraOriginY);
@@ -695,8 +709,8 @@ function scaleEquallyCropTLFlig(eventData, transform, x, y) {
     target.clippingPath.scaleX /= scaleChangeX;
     target.clippingPath.scaleY /= scaleChangeY;
   }
-  const newExtraOriginX = 1 + (target.cropX / target.width);
-  const newExtraOriginY = 1 + (target.cropY / target.height);
+  const newExtraOriginX = 1 + target.cropX / target.width;
+  const newExtraOriginY = 1 + target.cropY / target.height;
   target.setPositionByOrigin(constraint, newExtraOriginX, newExtraOriginY);
   return true;
 }
@@ -725,5 +739,5 @@ export {
   scaleEquallyCropTLFlig,
   scaleEquallyCropBRFlig,
   scaleEquallyCropTRFlig,
-  scaleEquallyCropBLFlig,
+  scaleEquallyCropBLFlig
 };

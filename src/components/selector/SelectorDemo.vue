@@ -1,15 +1,10 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 选择器组件使用示例
  * 高性能弹窗式选择器组件 */
-import { ref, h } from 'vue';
-import { NButton, NSpace, NCard, NDescriptions, NDescriptionsItem, NAlert } from 'naive-ui';
-
-import {
-  DeptSelectorModal,
-  RoleSelectorModal,
-  UserSelectorModal
-} from '@/components/selector';
+import { h, ref } from 'vue';
+import { NAlert, NButton, NCard, NDescriptions, NDescriptionsItem, NSpace } from 'naive-ui';
+import { DeptSelectorModal, RoleSelectorModal, UserSelectorModal } from '@/components/selector';
 
 /** 部门列表类型 */
 interface DeptItem {
@@ -97,83 +92,78 @@ function removeUser(userId: number) {
     <NAlert type="info" title="高性能选择器组件使用示例" style="margin-bottom: 16px">
       这些组件功能完全对齐前端j前端，支持单选/多选模式，具有高性能优化
     </NAlert>
-    
+
     <!-- ==================== 弹窗选择器 ==================== -->
     <NCard title="弹窗选择器" size="small" style="margin-bottom: 16px">
       <NSpace vertical>
         <!-- 部门选择 -->
         <NSpace align="center">
-          <NButton type="primary" @click="openDeptSelector">
-            选择部门
-          </NButton>
-          <span v-if="selectedDepts.length > 0">
-            已选: {{ selectedDepts.map(d => d.name).join(', ') }}
-          </span>
+          <NButton type="primary" @click="openDeptSelector">选择部门</NButton>
+          <span v-if="selectedDepts.length > 0">已选: {{ selectedDepts.map(d => d.name).join(', ') }}</span>
         </NSpace>
-        
+
         <!-- 角色选择 -->
         <NSpace align="center">
-          <NButton type="primary" @click="openRoleSelector">
-            选择角色
-          </NButton>
+          <NButton type="primary" @click="openRoleSelector">选择角色</NButton>
           <span v-if="selectedRoles.length > 0">
             已选: {{ selectedRoles.map(r => r.roleName || r.name).join(', ') }}
           </span>
         </NSpace>
-        
+
         <!-- 用户选择 -->
         <NSpace align="center">
-          <NButton type="primary" @click="openUserSelector">
-            选择用户
-          </NButton>
+          <NButton type="primary" @click="openUserSelector">选择用户</NButton>
           <span v-if="selectedUsers.length > 0">
             已选: {{ selectedUsers.map(u => u.nickName || u.userName || u.name).join(', ') }}
           </span>
         </NSpace>
       </NSpace>
     </NCard>
-    
+
     <!-- ==================== 组件属性说明 ==================== -->
     <NCard title="组件属性说明" size="small">
       <NDescriptions bordered column="1" label-placement="top">
         <NDescriptionsItem label="DeptSelectorModal">
-          <b>功能:</b> 部门选择，支持树形结构、搜索、全选、清空<br/>
-          <b>属性:</b> single(单选), limit(最大数量), modelValue(绑定值)<br/>
-          <b>事件:</b> confirm(确认), cancel(取消)
+          <b>功能:</b>
+          部门选择，支持树形结构、搜索、全选、清空
+          <br />
+          <b>属性:</b>
+          single(单选), limit(最大数量), modelValue(绑定值)
+          <br />
+          <b>事件:</b>
+          confirm(确认), cancel(取消)
         </NDescriptionsItem>
-        
+
         <NDescriptionsItem label="RoleSelectorModal">
-          <b>功能:</b> 角色选择，支持表格显示、多选<br/>
-          <b>属性:</b> single(单选), modelValue(绑定值)<br/>
-          <b>事件:</b> confirm(确认), cancel(取消)
+          <b>功能:</b>
+          角色选择，支持表格显示、多选
+          <br />
+          <b>属性:</b>
+          single(单选), modelValue(绑定值)
+          <br />
+          <b>事件:</b>
+          confirm(确认), cancel(取消)
         </NDescriptionsItem>
-        
+
         <NDescriptionsItem label="UserSelectorModal">
-          <b>功能:</b> 用户选择，支持搜索、分页、全选、头像显示<br/>
-          <b>属性:</b> single(单选), limit(最大数量), modelValue(绑定值)<br/>
-          <b>事件:</b> confirm(确认), cancel(取消)
+          <b>功能:</b>
+          用户选择，支持搜索、分页、全选、头像显示
+          <br />
+          <b>属性:</b>
+          single(单选), limit(最大数量), modelValue(绑定值)
+          <br />
+          <b>事件:</b>
+          confirm(确认), cancel(取消)
         </NDescriptionsItem>
       </NDescriptions>
     </NCard>
-    
+
     <!-- ==================== 弹窗组件 ==================== -->
-    <DeptSelectorModal
-      v-model:visible="deptModalVisible"
-      v-model="selectedDepts"
-      @confirm="handleDeptConfirm"
-    />
-    
-    <RoleSelectorModal
-      v-model:visible="roleModalVisible"
-      v-model="selectedRoles"
-      @confirm="handleRoleConfirm"
-    />
-    
-    <UserSelectorModal
-      v-model:visible="userModalVisible"
-      v-model="selectedUsers"
-      @confirm="handleUserConfirm"
-    />
+    <DeptSelectorModal v-model:visible="deptModalVisible" v-model="selectedDepts" @confirm="handleDeptConfirm" />
+
+    <RoleSelectorModal v-model:visible="roleModalVisible" v-model="selectedRoles" @confirm="handleRoleConfirm" />
+
+    <UserSelectorModal v-model:visible="userModalVisible" v-model="selectedUsers" @confirm="handleUserConfirm" />
   </div>
 </template>
 

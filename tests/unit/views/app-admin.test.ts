@@ -2,8 +2,8 @@
  * 应用管理页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/system/app-admin', () => ({
   fetchGetAppClassifyTree: vi.fn(),
@@ -16,9 +16,7 @@ vi.mock('@/service/api/system/app-admin', () => ({
   fetchGetAppDetail: vi.fn()
 }));
 
-const routes = [
-  { path: '/app-admin', name: 'app-admin', component: { template: '<div>App Admin</div>' } }
-];
+const routes = [{ path: '/app-admin', name: 'app-admin', component: { template: '<div>App Admin</div>' } }];
 
 const mockClassifyTree = {
   code: 200,
@@ -32,9 +30,36 @@ const mockClassifyTree = {
 const mockAppList = {
   code: 200,
   data: [
-    { id: 1, uuid: 'app-001', appName: '审批流程', appNoun: '流程审批应用', linkType: 'bussProcess', appShowStatus: 1, sortNo: 1, num: 5 },
-    { id: 2, uuid: 'app-002', appName: '通知公告', appNoun: '公告发布应用', linkType: 'url', appShowStatus: 1, sortNo: 2, num: 0 },
-    { id: 3, uuid: 'app-003', appName: '文档管理', appNoun: '文档管理系统', linkType: 'file', appShowStatus: 0, sortNo: 3, num: 12 }
+    {
+      id: 1,
+      uuid: 'app-001',
+      appName: '审批流程',
+      appNoun: '流程审批应用',
+      linkType: 'bussProcess',
+      appShowStatus: 1,
+      sortNo: 1,
+      num: 5
+    },
+    {
+      id: 2,
+      uuid: 'app-002',
+      appName: '通知公告',
+      appNoun: '公告发布应用',
+      linkType: 'url',
+      appShowStatus: 1,
+      sortNo: 2,
+      num: 0
+    },
+    {
+      id: 3,
+      uuid: 'app-003',
+      appName: '文档管理',
+      appNoun: '文档管理系统',
+      linkType: 'file',
+      appShowStatus: 0,
+      sortNo: 3,
+      num: 12
+    }
   ]
 };
 
@@ -118,18 +143,16 @@ describe('应用管理 - 应用列表测试', () => {
       linkTypeGroups[app.linkType] = (linkTypeGroups[app.linkType] || 0) + 1;
     });
 
-    expect(linkTypeGroups['bussProcess']).toBe(1);
-    expect(linkTypeGroups['url']).toBe(1);
-    expect(linkTypeGroups['file']).toBe(1);
+    expect(linkTypeGroups.bussProcess).toBe(1);
+    expect(linkTypeGroups.url).toBe(1);
+    expect(linkTypeGroups.file).toBe(1);
   });
 });
 
 describe('应用管理 - 搜索功能测试', () => {
   it('应正确按应用名称搜索', () => {
     const searchName = '审批';
-    const filtered = mockAppList.data.filter(app =>
-      app.appName.toLowerCase().includes(searchName.toLowerCase())
-    );
+    const filtered = mockAppList.data.filter(app => app.appName.toLowerCase().includes(searchName.toLowerCase()));
     expect(filtered).toHaveLength(1);
   });
 
@@ -145,9 +168,7 @@ describe('应用管理 - 搜索功能测试', () => {
 
   it('应处理空搜索结果', () => {
     const searchName = '不存在的应用';
-    const filtered = mockAppList.data.filter(app =>
-      app.appName.toLowerCase().includes(searchName.toLowerCase())
-    );
+    const filtered = mockAppList.data.filter(app => app.appName.toLowerCase().includes(searchName.toLowerCase()));
     expect(filtered).toHaveLength(0);
   });
 });
@@ -262,9 +283,9 @@ describe('应用管理 - 链接类型测试', () => {
       menu: '菜单'
     };
 
-    expect(typeMap['url']).toBe('内部链接');
-    expect(typeMap['bussProcess']).toBe('业务流程');
-    expect(typeMap['table']).toBe('数据表格');
+    expect(typeMap.url).toBe('内部链接');
+    expect(typeMap.bussProcess).toBe('业务流程');
+    expect(typeMap.table).toBe('数据表格');
   });
 
   it('应正确切换链接类型时重置字段', () => {

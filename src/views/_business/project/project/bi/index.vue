@@ -2,28 +2,24 @@
 /**
  * 项目统计BI页面
  * 源文件: 旧tr/src/views/project/bi/index.vue
- * 
+ *
  * 功能说明：
  * 1. 事项数据统计（事项量、未完成、已完成、延期等）
  * 2. 项目统计环形图展示
  * 3. 项目年报柱状图展示
- * 
+ *
  * API对接：
  * - 项目列表: /oa/project/list
  * - 项目统计: /oa/project/statistics
  * - BI统计: /bi/project/statistics
  * - 项目趋势: /bi/project/trend
  */
-import { ref, onMounted, onBeforeUnmount } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NGrid, NGi, NStatistic, NSelect, NButton, NIcon, NEmpty, useMessage, useLoadingBar } from 'naive-ui';
+import { NButton, NCard, NEmpty, NGi, NGrid, NIcon, NSelect, NStatistic, useLoadingBar, useMessage } from 'naive-ui';
 
 // 引入API服务
-import {
-  fetchProjectManagementList,
-  fetchProjectBiStatistics,
-  fetchProjectTrend
-} from '../projectManagement/api';
+import { fetchProjectBiStatistics, fetchProjectManagementList, fetchProjectTrend } from '../projectManagement/api';
 
 const router = useRouter();
 const message = useMessage();
@@ -36,9 +32,7 @@ const loading = ref(false);
 const currentProject = ref('all');
 
 /** 项目选项列表 */
-const projectOptions = ref([
-  { label: '所有项目', value: 'all' }
-]);
+const projectOptions = ref([{ label: '所有项目', value: 'all' }]);
 
 /** 事项统计数据 */
 interface SummaryData {
@@ -96,11 +90,7 @@ async function handleRefresh() {
   loading.value = true;
   loadingBar.start();
   try {
-    await Promise.all([
-      loadProjectOptions(),
-      loadSummaryData(),
-      loadTrendData()
-    ]);
+    await Promise.all([loadProjectOptions(), loadSummaryData(), loadTrendData()]);
     message.success('刷新成功');
   } catch (error) {
     console.error('刷新失败:', error);
@@ -141,7 +131,7 @@ async function loadSummaryData() {
     if (currentProject.value !== 'all') {
       params.projectId = currentProject.value;
     }
-    
+
     const res = await fetchProjectBiStatistics(params);
     if (res?.code === 0 && res.data) {
       const data = res.data as any;
@@ -156,7 +146,7 @@ async function loadSummaryData() {
         todayCompleted: summary.todayCompleted || 0,
         delayed: summary.delayed || 0
       };
-      
+
       // 更新环形图数据
       const donut = data.donut || [];
       if (donut.length > 0) {
@@ -180,7 +170,7 @@ async function loadTrendData() {
     if (currentProject.value !== 'all') {
       params.projectId = currentProject.value;
     }
-    
+
     const res = await fetchProjectTrend(params);
     if (res?.code === 0 && res.data) {
       const data = res.data as any[];
@@ -199,11 +189,7 @@ async function loadTrendData() {
 }
 
 onMounted(async () => {
-  await Promise.all([
-    loadProjectOptions(),
-    loadSummaryData(),
-    loadTrendData()
-  ]);
+  await Promise.all([loadProjectOptions(), loadSummaryData(), loadTrendData()]);
 });
 
 const formatPercent = (value?: number) => {
@@ -217,7 +203,7 @@ const formatPercent = (value?: number) => {
     <NGrid :cols="24" :x-gap="16" :y-gap="16" class="data-summary-row">
       <!-- 事项数据统计 -->
       <NGi :span="16">
-        <NCard :bordered="false" style="border-radius: 8px;">
+        <NCard :bordered="false" style="border-radius: 8px">
           <template #header>
             <div class="card-header">
               <span class="card-title">事项数据</span>
@@ -227,14 +213,14 @@ const formatPercent = (value?: number) => {
                   :options="projectOptions"
                   size="small"
                   placeholder="所有项目"
-                  style="width: 180px;"
+                  style="width: 180px"
                   @update:value="handleProjectChange"
                 />
                 <NButton size="small" @click="openProjectList">详情</NButton>
               </div>
             </div>
           </template>
-          
+
           <NGrid :cols="8" :x-gap="12" :y-gap="12">
             <NGi>
               <div class="summary-item">
@@ -290,19 +276,15 @@ const formatPercent = (value?: number) => {
 
       <!-- 项目统计环形图 -->
       <NGi :span="8">
-        <NCard :bordered="false" style="border-radius: 8px; height: 100%;">
+        <NCard :bordered="false" style="border-radius: 8px; height: 100%">
           <template #header>
             <span class="card-title">项目统计</span>
           </template>
-          
+
           <div class="donut-chart-container">
             <div class="donut-center-text">{{ summaryData.total }}</div>
             <div class="donut-chart">
-              <div 
-                v-for="(item, index) in donutData" 
-                :key="item.name" 
-                class="donut-legend-item"
-              >
+              <div v-for="(item, index) in donutData" :key="item.name" class="donut-legend-item">
                 <span class="legend-dot" :style="{ background: item.color }"></span>
                 <span class="legend-label">{{ item.name }}</span>
                 <span class="legend-value">{{ formatPercent(item.percent) }}%</span>
@@ -316,7 +298,7 @@ const formatPercent = (value?: number) => {
     <!-- 第二行：项目年报 -->
     <NGrid :cols="24" :x-gap="16" :y-gap="16" class="annual-report-row">
       <NGi :span="24">
-        <NCard :bordered="false" style="border-radius: 8px;">
+        <NCard :bordered="false" style="border-radius: 8px">
           <template #header>
             <div class="card-header">
               <span class="card-title">项目年报</span>
@@ -328,32 +310,37 @@ const formatPercent = (value?: number) => {
               </NButton>
             </div>
           </template>
-          
+
           <div class="annual-chart">
             <div class="chart-legend">
-              <span class="legend-item"><span class="legend-dot" style="background:#409EFF"></span>进行中</span>
-              <span class="legend-item"><span class="legend-dot" style="background:#67C23A"></span>已完成</span>
-              <span class="legend-item"><span class="legend-dot" style="background:#E6A23C"></span>已超时</span>
+              <span class="legend-item">
+                <span class="legend-dot" style="background: #409eff"></span>
+                进行中
+              </span>
+              <span class="legend-item">
+                <span class="legend-dot" style="background: #67c23a"></span>
+                已完成
+              </span>
+              <span class="legend-item">
+                <span class="legend-dot" style="background: #e6a23c"></span>
+                已超时
+              </span>
             </div>
             <div class="bar-chart-container">
-              <div 
-                v-for="(month, index) in annualData.months" 
-                :key="month" 
-                class="bar-group"
-              >
+              <div v-for="(month, index) in annualData.months" :key="month" class="bar-group">
                 <div class="bar-wrapper">
-                  <div 
-                    class="bar bar-1" 
+                  <div
+                    class="bar bar-1"
                     :style="{ height: `${annualData.data1[index] / 2.5}%` }"
                     :title="`进行中: ${annualData.data1[index]}`"
                   ></div>
-                  <div 
-                    class="bar bar-2" 
+                  <div
+                    class="bar bar-2"
                     :style="{ height: `${annualData.data2[index] / 2.5}%` }"
                     :title="`已完成: ${annualData.data2[index]}`"
                   ></div>
-                  <div 
-                    class="bar bar-3" 
+                  <div
+                    class="bar bar-3"
                     :style="{ height: `${annualData.data3[index] / 2.5}%` }"
                     :title="`已超时: ${annualData.data3[index]}`"
                   ></div>
@@ -423,27 +410,27 @@ const formatPercent = (value?: number) => {
 }
 
 .color-purple {
-  color: #9C27B0;
+  color: #9c27b0;
 }
 
 .color-blue {
-  color: #409EFF;
+  color: #409eff;
 }
 
 .color-green {
-  color: #67C23A;
+  color: #67c23a;
 }
 
 .color-teal {
-  color: #26A69A;
+  color: #26a69a;
 }
 
 .color-pink {
-  color: #EC407A;
+  color: #ec407a;
 }
 
 .color-orange {
-  color: #E6A23C;
+  color: #e6a23c;
 }
 
 .donut-chart-container {
@@ -553,15 +540,15 @@ const formatPercent = (value?: number) => {
 }
 
 .bar-1 {
-  background: #409EFF;
+  background: #409eff;
 }
 
 .bar-2 {
-  background: #67C23A;
+  background: #67c23a;
 }
 
 .bar-3 {
-  background: #E6A23C;
+  background: #e6a23c;
 }
 
 .bar-label {

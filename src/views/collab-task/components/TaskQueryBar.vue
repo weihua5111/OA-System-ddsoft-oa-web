@@ -2,10 +2,15 @@
 /**
  * 任务查询条（§6.5.4 高级筛选）：关键词/状态/优先级/负责人/仅逾期/仅阻塞
  */
-import { NInput, NSelect, NButton, NSpace, NCheckbox } from 'naive-ui';
-
 import { ref } from 'vue';
-import { TASK_STATUS_LABEL, PRIORITY_LABEL, type TaskQuery, type TaskStatus, type Priority } from '@/types/api/collab-task';
+import { NButton, NCheckbox, NInput, NSelect, NSpace } from 'naive-ui';
+import {
+  PRIORITY_LABEL,
+  type Priority,
+  TASK_STATUS_LABEL,
+  type TaskQuery,
+  type TaskStatus
+} from '@/types/api/collab-task';
 import UserSelect from './UserSelect.vue';
 
 const emit = defineEmits<{ (e: 'search', query: TaskQuery): void }>();
@@ -18,7 +23,10 @@ const overdueOnly = ref(false);
 const blockedOnly = ref(false);
 
 const statusOptions = Object.entries(TASK_STATUS_LABEL).map(([value, label]) => ({ label, value }));
-const priorityOptions = (Object.entries(PRIORITY_LABEL) as [string, string][]).map(([value, label]) => ({ label, value: Number(value) as Priority }));
+const priorityOptions = (Object.entries(PRIORITY_LABEL) as [string, string][]).map(([value, label]) => ({
+  label,
+  value: Number(value) as Priority
+}));
 
 /** 触发查询 */
 function doSearch() {
@@ -38,7 +46,13 @@ defineExpose({ doSearch });
 
 <template>
   <NSpace :wrap="true" align="center">
-    <NInput v-model:value="keyword" placeholder="搜索标题/编号" clearable style="width: 200px" @keyup.enter="doSearch" />
+    <NInput
+      v-model:value="keyword"
+      placeholder="搜索标题/编号"
+      clearable
+      style="width: 200px"
+      @keyup.enter="doSearch"
+    />
     <NSelect v-model:value="status" :options="statusOptions" placeholder="状态" clearable style="width: 130px" />
     <NSelect v-model:value="priority" :options="priorityOptions" placeholder="优先级" clearable style="width: 110px" />
     <UserSelect v-model:value="assigneeId" placeholder="负责人" style="width: 140px" />

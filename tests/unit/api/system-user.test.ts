@@ -2,26 +2,25 @@
  * 用户管理 API 测试
  * @description 测试 system/user.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchGetUserList,
-  fetchGetDeptUserList,
-  fetchCreateUser,
-  fetchUpdateUser,
-  fetchGetUserSelect,
-  fetchUpdateUserStatus,
-  fetchBatchDeleteUser,
-  fetchGetUserInfo,
-  fetchGetDeptTree,
-  fetchResetUserPassword,
-  fetchGetAuthRole,
   fetchAuthUserRole,
-  fetchUpdateUserProfile,
-  fetchUpdateUserPassword,
+  fetchBatchDeleteUser,
+  fetchCreateUser,
+  fetchGetAuthRole,
+  fetchGetDeptTree,
+  fetchGetDeptUserList,
+  fetchGetUserInfo,
+  fetchGetUserList,
+  fetchGetUserSelect,
+  fetchResetUserPassword,
+  fetchUpdateUser,
   fetchUpdateUserAvatar,
+  fetchUpdateUserPassword,
+  fetchUpdateUserProfile,
+  fetchUpdateUserStatus
 } from '@/service/api/system/user';
 
 const BASE_URL = '/api';
@@ -37,9 +36,9 @@ describe('fetchGetUserList - 获取用户信息列表', () => {
     const mockData = {
       rows: [
         { userId: 1, userName: '张三', deptName: '技术部' },
-        { userId: 2, userName: '李四', deptName: '运营部' },
+        { userId: 2, userName: '李四', deptName: '运营部' }
       ],
-      total: 2,
+      total: 2
     };
     mock.onGet(`${BASE_URL}/system/user/list`).reply(200, mockData);
 
@@ -70,7 +69,10 @@ describe('fetchGetUserList - 获取用户信息列表', () => {
 
 describe('fetchGetDeptUserList - 获取部门用户信息列表', () => {
   it('should return dept user list', async () => {
-    const mockData = [{ userId: 1, userName: '张三' }, { userId: 2, userName: '李四' }];
+    const mockData = [
+      { userId: 1, userName: '张三' },
+      { userId: 2, userName: '李四' }
+    ];
     mock.onGet(`${BASE_URL}/system/user/list/dept/1`).reply(200, mockData);
 
     const result = await fetchGetDeptUserList(1);
@@ -82,12 +84,14 @@ describe('fetchCreateUser - 新增用户信息', () => {
   it('should create user successfully', async () => {
     mock.onPost(`${BASE_URL}/system/user`).reply(200, true);
 
-    await expect(fetchCreateUser({
-      userName: '新用户',
-      nickName: '昵称',
-      email: 'test@example.com',
-      phonenumber: '13800138000',
-    })).resolves.toBeDefined();
+    await expect(
+      fetchCreateUser({
+        userName: '新用户',
+        nickName: '昵称',
+        email: 'test@example.com',
+        phonenumber: '13800138000'
+      })
+    ).resolves.toBeDefined();
   });
 });
 
@@ -103,7 +107,7 @@ describe('fetchGetUserSelect - 获取用户选择框列表', () => {
   it('should return user select list', async () => {
     const mockData = [
       { userId: 1, userName: '张三' },
-      { userId: 2, userName: '李四' },
+      { userId: 2, userName: '李四' }
     ];
     mock.onGet(`${BASE_URL}/system/user/optionselect`).reply(200, mockData);
 
@@ -141,7 +145,7 @@ describe('fetchGetUserInfo - 获取用户详细信息', () => {
       userId: 1,
       userName: '张三',
       email: 'zhangsan@example.com',
-      deptName: '技术部',
+      deptName: '技术部'
     };
     mock.onGet(`${BASE_URL}/system/user/1`).reply(200, mockData);
 
@@ -152,9 +156,7 @@ describe('fetchGetUserInfo - 获取用户详细信息', () => {
 
 describe('fetchGetDeptTree - 获取部门树列表', () => {
   it('should return dept tree', async () => {
-    const mockData = [
-      { id: 1, name: '总公司', children: [{ id: 2, name: '分公司' }] },
-    ];
+    const mockData = [{ id: 1, name: '总公司', children: [{ id: 2, name: '分公司' }] }];
     mock.onGet(`${BASE_URL}/system/user/deptTree`).reply(200, mockData);
 
     const result = await fetchGetDeptTree();
@@ -181,7 +183,7 @@ describe('fetchGetAuthRole - 获取授权角色', () => {
   it('should return auth role', async () => {
     const mockData = {
       roles: [{ roleId: 1, roleName: '管理员' }],
-      user: { userId: 1, userName: '张三' },
+      user: { userId: 1, userName: '张三' }
     };
     mock.onGet(`${BASE_URL}/system/user/authRole/1`).reply(200, mockData);
 
@@ -217,10 +219,12 @@ describe('fetchUpdateUserPassword - 修改用户密码', () => {
   it('should update password successfully', async () => {
     mock.onPut(`${BASE_URL}/system/user/profile/updatePwd`).reply(200, true);
 
-    await expect(fetchUpdateUserPassword({
-      oldPassword: 'old123',
-      newPassword: 'new123',
-    })).resolves.toBeDefined();
+    await expect(
+      fetchUpdateUserPassword({
+        oldPassword: 'old123',
+        newPassword: 'new123'
+      })
+    ).resolves.toBeDefined();
   });
 
   it('should send encrypted data', async () => {

@@ -8,11 +8,42 @@
  * 3. 用印申请 - 用印事由、文件名称、份数
  * 4. 用印记录 - 所有用印操作记录
  */
-import { h, ref, computed, reactive } from 'vue';
-import { NCard, NGrid, NGi, NButton, NIcon, NSpace, NTag, NTabs, NTabPane, NDataTable, NAvatar, NEmpty, NDrawer, NDrawerContent, NForm, NFormItem, NInput, NSelect, NSwitch, NModal, NPopconfirm, useMessage, NTimeline, NTimelineItem, NDescriptions, NDescriptionsItem, NDivider, NAlert, NImage, NImageGroup, NNumberAnimation, NStatistic } from 'naive-ui';
-import type { DataTableColumns, SelectOption, FormItemRule } from 'naive-ui';
-
-
+import { computed, h, reactive, ref } from 'vue';
+import {
+  NAlert,
+  NAvatar,
+  NButton,
+  NCard,
+  NDataTable,
+  NDescriptions,
+  NDescriptionsItem,
+  NDivider,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NImageGroup,
+  NInput,
+  NModal,
+  NNumberAnimation,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NStatistic,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTimeline,
+  NTimelineItem,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, FormItemRule, SelectOption } from 'naive-ui';
 
 // ==================== 类型定义 ====================
 
@@ -119,55 +150,6 @@ interface ApplyStatistics {
   rejected: number;
 }
 
-// ==================== 常量定义 ====================
-
-/** 印章类型映射 */
-const STAMP_TYPE_MAP: Record<StampType, { label: string; color: string }> = {
-  official: { label: '公章', color: '#0088fe' },
-  financial: { label: '财务章', color: '#00c48c' },
-  contract: { label: '合同章', color: '#ff9800' },
-  legal: { label: '法人章', color: '#9c27b0' },
-  other: { label: '其他', color: '#607d8b' }
-};
-
-/** 印章状态映射 */
-const STAMP_STATUS_MAP: Record<string, { label: string; type: 'success' | 'warning' | 'error' | 'info' | 'default' }> = {
-  active: { label: '正常使用', type: 'success' },
-  inactive: { label: '已停用', type: 'default' },
-  borrowed: { label: '外借中', type: 'warning' },
-  lost: { label: '已挂失', type: 'error' }
-};
-
-/** 申请状态映射 */
-const APPLY_STATUS_MAP: Record<string, { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }> = {
-  pending: { label: '待审批', type: 'warning' },
-  approved: { label: '已通过', type: 'success' },
-  rejected: { label: '已拒绝', type: 'error' },
-  completed: { label: '已完成', type: 'info' },
-  cancelled: { label: '已取消', type: 'default' }
-};
-
-// ==================== Props & Emits ====================
-
-interface Props {
-  /** 印章列表 */
-  stampList?: StampInfo[];
-  /** 用印申请列表 */
-  applyList?: StampApply[];
-  /** 用印记录列表 */
-  recordList?: StampRecord[];
-  /** 印章统计 */
-  stampStatistics?: StampStatistics;
-  /** 申请统计 */
-  applyStatistics?: ApplyStatistics;
-  /** 是否可编辑 */
-  editable?: boolean;
-  /** 印章选项 */
-  stampOptions?: Array<{ label: string; value: number; typeName?: string }>;
-  /** 用户选项 */
-  userOptions?: Array<{ label: string; value: number; avatar?: string; department?: string }>;
-}
-
 const props = withDefaults(defineProps<Props>(), {
   stampList: () => [],
   applyList: () => [],
@@ -202,6 +184,57 @@ const emit = defineEmits<{
   (e: 'return-stamp', stamp: StampInfo): void;
   (e: 'export-records', filters?: RecordExportFilters): void;
 }>();
+
+// ==================== 常量定义 ====================
+
+/** 印章类型映射 */
+const STAMP_TYPE_MAP: Record<StampType, { label: string; color: string }> = {
+  official: { label: '公章', color: '#0088fe' },
+  financial: { label: '财务章', color: '#00c48c' },
+  contract: { label: '合同章', color: '#ff9800' },
+  legal: { label: '法人章', color: '#9c27b0' },
+  other: { label: '其他', color: '#607d8b' }
+};
+
+/** 印章状态映射 */
+const STAMP_STATUS_MAP: Record<string, { label: string; type: 'success' | 'warning' | 'error' | 'info' | 'default' }> =
+  {
+    active: { label: '正常使用', type: 'success' },
+    inactive: { label: '已停用', type: 'default' },
+    borrowed: { label: '外借中', type: 'warning' },
+    lost: { label: '已挂失', type: 'error' }
+  };
+
+/** 申请状态映射 */
+const APPLY_STATUS_MAP: Record<string, { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }> =
+  {
+    pending: { label: '待审批', type: 'warning' },
+    approved: { label: '已通过', type: 'success' },
+    rejected: { label: '已拒绝', type: 'error' },
+    completed: { label: '已完成', type: 'info' },
+    cancelled: { label: '已取消', type: 'default' }
+  };
+
+// ==================== Props & Emits ====================
+
+interface Props {
+  /** 印章列表 */
+  stampList?: StampInfo[];
+  /** 用印申请列表 */
+  applyList?: StampApply[];
+  /** 用印记录列表 */
+  recordList?: StampRecord[];
+  /** 印章统计 */
+  stampStatistics?: StampStatistics;
+  /** 申请统计 */
+  applyStatistics?: ApplyStatistics;
+  /** 是否可编辑 */
+  editable?: boolean;
+  /** 印章选项 */
+  stampOptions?: Array<{ label: string; value: number; typeName?: string }>;
+  /** 用户选项 */
+  userOptions?: Array<{ label: string; value: number; avatar?: string; department?: string }>;
+}
 
 /** 导出记录过滤器 */
 interface RecordExportFilters {
@@ -296,12 +329,13 @@ const applyColumns = computed<DataTableColumns<StampApply>>(() => [
     key: 'stampName',
     width: 140,
     render(row) {
-      return h(NSpace, { align: 'center', size: 4 }, {
-        default: () => [
-          h(NIcon, { component: StampOutline, size: 14 }),
-          h('span', null, row.stampName)
-        ]
-      });
+      return h(
+        NSpace,
+        { align: 'center', size: 4 },
+        {
+          default: () => [h(NIcon, { component: StampOutline, size: 14 }), h('span', null, row.stampName)]
+        }
+      );
     }
   },
   {
@@ -310,11 +344,15 @@ const applyColumns = computed<DataTableColumns<StampApply>>(() => [
     width: 120,
     render(row) {
       return h('div', { class: 'user-cell' }, [
-        h(NAvatar, {
-          size: 'small',
-          src: row.applicantAvatar,
-          round: true
-        }, { default: () => row.applicantName.charAt(0) }),
+        h(
+          NAvatar,
+          {
+            size: 'small',
+            src: row.applicantAvatar,
+            round: true
+          },
+          { default: () => row.applicantName.charAt(0) }
+        ),
         h('span', { class: 'user-name' }, row.applicantName)
       ]);
     }
@@ -344,11 +382,15 @@ const applyColumns = computed<DataTableColumns<StampApply>>(() => [
     align: 'center',
     render(row) {
       const statusInfo = APPLY_STATUS_MAP[row.status];
-      return h(NTag, {
-        type: statusInfo.type,
-        size: 'small',
-        round: true
-      }, { default: () => statusInfo.label });
+      return h(
+        NTag,
+        {
+          type: statusInfo.type,
+          size: 'small',
+          round: true
+        },
+        { default: () => statusInfo.label }
+      );
     }
   },
   {
@@ -368,36 +410,52 @@ const applyColumns = computed<DataTableColumns<StampApply>>(() => [
       const actions: unknown[] = [];
       if (row.status === 'pending' && props.editable) {
         actions.push(
-          h(NButton, {
-            size: 'small',
-            type: 'primary',
-            text: true,
-            onClick: () => handleApproveApply(row)
-          }, { default: () => 'Approve' }),
-          h(NButton, {
-            size: 'small',
-            type: 'error',
-            text: true,
-            onClick: () => openRejectModal(row)
-          }, { default: () => 'Reject' })
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'primary',
+              text: true,
+              onClick: () => handleApproveApply(row)
+            },
+            { default: () => 'Approve' }
+          ),
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'error',
+              text: true,
+              onClick: () => openRejectModal(row)
+            },
+            { default: () => 'Reject' }
+          )
         );
       } else if (row.status === 'approved' && props.editable) {
         actions.push(
-          h(NButton, {
-            size: 'small',
-            type: 'success',
-            text: true,
-            onClick: () => handleCompleteApply(row)
-          }, { default: () => 'Complete' })
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'success',
+              text: true,
+              onClick: () => handleCompleteApply(row)
+            },
+            { default: () => 'Complete' }
+          )
         );
       } else if (row.status === 'pending') {
         actions.push(
-          h(NButton, {
-            size: 'small',
-            type: 'warning',
-            text: true,
-            onClick: () => handleCancelApply(row)
-          }, { default: () => 'Cancel' })
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'warning',
+              text: true,
+              onClick: () => handleCancelApply(row)
+            },
+            { default: () => 'Cancel' }
+          )
         );
       }
       return h(NSpace, { size: 'small' }, { default: () => actions });
@@ -420,12 +478,13 @@ const recordColumns = computed<DataTableColumns<StampRecord>>(() => [
     key: 'stampName',
     width: 120,
     render(row) {
-      return h(NSpace, { align: 'center', size: 4 }, {
-        default: () => [
-          h(NIcon, { component: StampOutline, size: 14 }),
-          h('span', null, row.stampName)
-        ]
-      });
+      return h(
+        NSpace,
+        { align: 'center', size: 4 },
+        {
+          default: () => [h(NIcon, { component: StampOutline, size: 14 }), h('span', null, row.stampName)]
+        }
+      );
     }
   },
   {
@@ -434,11 +493,15 @@ const recordColumns = computed<DataTableColumns<StampRecord>>(() => [
     width: 120,
     render(row) {
       return h('div', { class: 'user-cell' }, [
-        h(NAvatar, {
-          size: 'small',
-          src: row.userAvatar,
-          round: true
-        }, { default: () => row.userName.charAt(0) }),
+        h(
+          NAvatar,
+          {
+            size: 'small',
+            src: row.userAvatar,
+            round: true
+          },
+          { default: () => row.userName.charAt(0) }
+        ),
         h('span', { class: 'user-name' }, row.userName)
       ]);
     }
@@ -482,12 +545,16 @@ const recordColumns = computed<DataTableColumns<StampRecord>>(() => [
     width: 80,
     fixed: 'right',
     render(row) {
-      return h(NButton, {
-        size: 'small',
-        text: true,
-        type: 'info',
-        onClick: () => viewRecordDetail(row)
-      }, { default: () => 'View' });
+      return h(
+        NButton,
+        {
+          size: 'small',
+          text: true,
+          type: 'info',
+          onClick: () => viewRecordDetail(row)
+        },
+        { default: () => 'View' }
+      );
     }
   }
 ]);
@@ -743,11 +810,9 @@ function exportAllRecords() {
           <div class="tab-content">
             <div class="action-bar">
               <div class="action-bar__left">
-                <NAlert type="info" :show-icon="false" :bordered="false">
-                  {{ stampList.length }} stamps in total
-                </NAlert>
+                <NAlert type="info" :show-icon="false" :bordered="false">{{ stampList.length }} stamps in total</NAlert>
               </div>
-              <div class="action-bar__right" v-if="editable">
+              <div v-if="editable" class="action-bar__right">
                 <NButton type="primary" @click="handleAddStamp">
                   <template #icon>
                     <NIcon :component="AddOutline" aria-hidden="true" />
@@ -759,28 +824,24 @@ function exportAllRecords() {
 
             <!-- Stamp Type Groups -->
             <div class="stamp-groups">
-              <div
-                v-for="(stamps, type) in stampsByType"
-                :key="type"
-                class="stamp-group"
-                v-show="stamps.length > 0"
-              >
+              <div v-for="(stamps, type) in stampsByType" v-show="stamps.length > 0" :key="type" class="stamp-group">
                 <div class="group-header">
                   <NSpace align="center" :size="8">
-                    <NTag :color="{ color: STAMP_TYPE_MAP[type as StampType]?.color + '20', textColor: STAMP_TYPE_MAP[type as StampType]?.color }" size="small" round>
+                    <NTag
+                      :color="{
+                        color: STAMP_TYPE_MAP[type as StampType]?.color + '20',
+                        textColor: STAMP_TYPE_MAP[type as StampType]?.color
+                      }"
+                      size="small"
+                      round
+                    >
                       {{ STAMP_TYPE_MAP[type as StampType]?.label }}
                     </NTag>
                     <span class="group-count">{{ stamps.length }} stamps</span>
                   </NSpace>
                 </div>
                 <div class="stamp-cards">
-                  <NCard
-                    v-for="stamp in stamps"
-                    :key="stamp.id"
-                    :bordered="false"
-                    class="stamp-card"
-                    hoverable
-                  >
+                  <NCard v-for="stamp in stamps" :key="stamp.id" :bordered="false" class="stamp-card" hoverable>
                     <div class="stamp-card-content">
                       <div class="stamp-image" :class="{ 'stamp-image--borrowed': stamp.status === 'borrowed' }">
                         <NImage
@@ -800,10 +861,7 @@ function exportAllRecords() {
                         <div v-else class="stamp-placeholder">
                           <NIcon :component="StampOutline" :size="32" aria-hidden="true" />
                         </div>
-                        <div
-                          class="stamp-status-dot"
-                          :style="{ backgroundColor: getStampStatusColor(stamp.status) }"
-                        />
+                        <div class="stamp-status-dot" :style="{ backgroundColor: getStampStatusColor(stamp.status) }" />
                       </div>
                       <div class="stamp-info">
                         <div class="stamp-name">{{ stamp.name }}</div>
@@ -822,7 +880,7 @@ function exportAllRecords() {
                             {{ STAMP_STATUS_MAP[stamp.status]?.label }}
                           </NTag>
                         </div>
-                        <div class="stamp-scope" v-if="stamp.usageScopeName">
+                        <div v-if="stamp.usageScopeName" class="stamp-scope">
                           {{ stamp.usageScopeName }}
                         </div>
                       </div>
@@ -833,13 +891,25 @@ function exportAllRecords() {
                           </template>
                           View
                         </NButton>
-                        <NButton v-if="editable && stamp.status === 'active'" size="small" text type="warning" @click="handleBorrowStamp(stamp)">
+                        <NButton
+                          v-if="editable && stamp.status === 'active'"
+                          size="small"
+                          text
+                          type="warning"
+                          @click="handleBorrowStamp(stamp)"
+                        >
                           <template #icon>
                             <NIcon :component="RemoveOutline" aria-hidden="true" />
                           </template>
                           Borrow
                         </NButton>
-                        <NButton v-if="editable && stamp.status === 'borrowed'" size="small" text type="success" @click="handleReturnStamp(stamp)">
+                        <NButton
+                          v-if="editable && stamp.status === 'borrowed'"
+                          size="small"
+                          text
+                          type="success"
+                          @click="handleReturnStamp(stamp)"
+                        >
                           <template #icon>
                             <NIcon :component="CheckmarkCircleOutline" aria-hidden="true" />
                           </template>
@@ -860,9 +930,7 @@ function exportAllRecords() {
 
             <NEmpty v-if="stampList.length === 0" description="No stamps configured">
               <template #extra>
-                <NButton v-if="editable" type="primary" size="small" @click="handleAddStamp">
-                  Add First Stamp
-                </NButton>
+                <NButton v-if="editable" type="primary" size="small" @click="handleAddStamp">Add First Stamp</NButton>
               </template>
             </NEmpty>
           </div>
@@ -883,9 +951,7 @@ function exportAllRecords() {
           <div class="tab-content">
             <div class="action-bar">
               <div class="action-bar__left">
-                <NAlert type="info" :show-icon="false" :bordered="false">
-                  {{ applyList.length }} applications
-                </NAlert>
+                <NAlert type="info" :show-icon="false" :bordered="false">{{ applyList.length }} applications</NAlert>
               </div>
               <div class="action-bar__right">
                 <NButton type="primary" @click="openApplyDrawer">
@@ -909,9 +975,7 @@ function exportAllRecords() {
 
             <NEmpty v-if="applyList.length === 0" description="No applications" class="empty-state">
               <template #extra>
-                <NButton type="primary" size="small" @click="openApplyDrawer">
-                  Create First Application
-                </NButton>
+                <NButton type="primary" size="small" @click="openApplyDrawer">Create First Application</NButton>
               </template>
             </NEmpty>
           </div>
@@ -932,12 +996,10 @@ function exportAllRecords() {
           <div class="tab-content">
             <div class="action-bar">
               <div class="action-bar__left">
-                <NAlert type="info" :show-icon="false" :bordered="false">
-                  {{ recordList.length }} usage records
-                </NAlert>
+                <NAlert type="info" :show-icon="false" :bordered="false">{{ recordList.length }} usage records</NAlert>
               </div>
               <div class="action-bar__right">
-                <NButton @click="openExportModal" :disabled="recordList.length === 0">
+                <NButton :disabled="recordList.length === 0" @click="openExportModal">
                   <template #icon>
                     <NIcon :component="DownloadOutline" aria-hidden="true" />
                   </template>
@@ -1005,32 +1067,18 @@ function exportAllRecords() {
           <NGrid :cols="2" :x-gap="16">
             <NGi>
               <NFormItem label="File Count" path="fileCount">
-                <NInput
-                  v-model:value="applyFormData.fileCount"
-                  type="number"
-                  placeholder="Number of files"
-                  :min="1"
-                />
+                <NInput v-model:value="applyFormData.fileCount" type="number" placeholder="Number of files" :min="1" />
               </NFormItem>
             </NGi>
             <NGi>
               <NFormItem label="Copy Count" path="copyCount">
-                <NInput
-                  v-model:value="applyFormData.copyCount"
-                  type="number"
-                  placeholder="Number of copies"
-                  :min="1"
-                />
+                <NInput v-model:value="applyFormData.copyCount" type="number" placeholder="Number of copies" :min="1" />
               </NFormItem>
             </NGi>
           </NGrid>
 
           <NFormItem label="Usage Date" path="useDate">
-            <NInput
-              v-model:value="applyFormData.useDate"
-              type="text"
-              placeholder="YYYY-MM-DD"
-            />
+            <NInput v-model:value="applyFormData.useDate" type="text" placeholder="YYYY-MM-DD" />
           </NFormItem>
 
           <NFormItem label="Remarks">
@@ -1083,7 +1131,14 @@ function exportAllRecords() {
 
           <NDescriptions :column="1" label-placement="left" size="large">
             <NDescriptionsItem label="Type">
-              <NTag :color="{ color: STAMP_TYPE_MAP[currentStamp.type]?.color + '20', textColor: STAMP_TYPE_MAP[currentStamp.type]?.color }" size="small" round>
+              <NTag
+                :color="{
+                  color: STAMP_TYPE_MAP[currentStamp.type]?.color + '20',
+                  textColor: STAMP_TYPE_MAP[currentStamp.type]?.color
+                }"
+                size="small"
+                round
+              >
                 {{ currentStamp.typeName }}
               </NTag>
             </NDescriptionsItem>
@@ -1125,9 +1180,7 @@ function exportAllRecords() {
           <div class="drawer-footer">
             <NSpace justify="end">
               <NButton @click="stampDetailVisible = false">Close</NButton>
-              <NButton v-if="editable" type="primary" @click="handleEditStamp(currentStamp!)">
-                Edit Stamp
-              </NButton>
+              <NButton v-if="editable" type="primary" @click="handleEditStamp(currentStamp!)">Edit Stamp</NButton>
             </NSpace>
           </div>
         </template>
@@ -1179,22 +1232,12 @@ function exportAllRecords() {
           />
         </NFormItem>
         <NFormItem label="开始日期">
-          <NInput
-            v-model:value="exportFilters.startDate"
-            type="text"
-            placeholder="YYYY-MM-DD"
-          />
+          <NInput v-model:value="exportFilters.startDate" type="text" placeholder="YYYY-MM-DD" />
         </NFormItem>
         <NFormItem label="结束日期">
-          <NInput
-            v-model:value="exportFilters.endDate"
-            type="text"
-            placeholder="YYYY-MM-DD"
-          />
+          <NInput v-model:value="exportFilters.endDate" type="text" placeholder="YYYY-MM-DD" />
         </NFormItem>
-        <NAlert type="info" :show-icon="false" :bordered="false">
-          将导出符合条件的印章使用记录为Excel文件
-        </NAlert>
+        <NAlert type="info" :show-icon="false" :bordered="false">将导出符合条件的印章使用记录为Excel文件</NAlert>
       </div>
     </NModal>
   </div>

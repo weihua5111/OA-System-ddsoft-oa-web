@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 系统对比组件 - System Compare
  *
@@ -9,19 +9,18 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + ECharts
  */
-import { defineOptions, ref, watch, onMounted, onUnmounted } from 'vue';
-import { NCard, NGrid, NGi, NProgress, NTag, NEmpty, NSpin } from 'naive-ui';
-
+import { defineOptions, onMounted, onUnmounted, ref, watch } from 'vue';
+import { NCard, NEmpty, NGi, NGrid, NProgress, NSpin, NTag } from 'naive-ui';
 import * as echarts from 'echarts';
-import type { SystemPerformanceData, DruidPoolData, HikariPoolData } from '../api';
-
-defineOptions({ name: 'SystemCompare' });
+import type { DruidPoolData, HikariPoolData, SystemPerformanceData } from '../api';
 
 const props = defineProps<{
   flowsvcData: SystemPerformanceData | null;
   srjeepingData: SystemPerformanceData | null;
   loading?: boolean;
 }>();
+
+defineOptions({ name: 'SystemCompare' });
 
 // 图表引用
 const compareChartRef = ref<HTMLDivElement | null>(null);
@@ -276,9 +275,13 @@ function handleResize() {
 }
 
 // 监听数据变化
-watch([() => props.flowsvcData, () => props.srjeepingData], () => {
-  updateChart();
-}, { deep: true });
+watch(
+  [() => props.flowsvcData, () => props.srjeepingData],
+  () => {
+    updateChart();
+  },
+  { deep: true }
+);
 
 // 生命周期
 onMounted(() => {
@@ -321,9 +324,7 @@ onUnmounted(() => {
 
               <div class="compare-item">
                 <div class="compare-label">活跃连接</div>
-                <div class="compare-value">
-                  {{ getFlowsvcActiveConnections() }} / {{ getFlowsvcMaxConnections() }}
-                </div>
+                <div class="compare-value">{{ getFlowsvcActiveConnections() }} / {{ getFlowsvcMaxConnections() }}</div>
               </div>
 
               <div class="compare-item">
@@ -377,7 +378,7 @@ onUnmounted(() => {
 
       <!-- 性能对比图表 -->
       <NCard title="性能对比" :bordered="false" class="mb-4">
-        <div ref="compareChartRef" style="width: 100%; height: 350px;"></div>
+        <div ref="compareChartRef" style="width: 100%; height: 350px"></div>
       </NCard>
 
       <!-- 健康度评分 -->

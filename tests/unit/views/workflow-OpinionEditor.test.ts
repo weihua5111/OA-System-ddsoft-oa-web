@@ -4,60 +4,60 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
-import { ref, nextTick } from 'vue';
+import { nextTick, ref } from 'vue';
+import { flushPromises, mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock naive-ui
 vi.mock('naive-ui', () => ({
   NModal: {
     name: 'NModal',
     props: ['show', 'width', 'loading', 'preset', 'title', 'positiveText', 'negativeText'],
-    template: '<div class="n-modal"><slot /></div>',
+    template: '<div class="n-modal"><slot /></div>'
   },
   NCard: {
     name: 'NCard',
     props: ['bordered', 'contentStyle'],
-    template: '<div class="n-card"><slot /></div>',
+    template: '<div class="n-card"><slot /></div>'
   },
   NInput: {
     name: 'NInput',
     props: ['value', 'type', 'rows', 'placeholder', 'showCount', 'maxlength', 'disabled'],
-    template: '<textarea class="n-input" :value="value" :placeholder="placeholder" />',
+    template: '<textarea class="n-input" :value="value" :placeholder="placeholder" />'
   },
   NButton: {
     name: 'NButton',
     props: ['size', 'type', 'loading', 'quaternary'],
-    template: '<button class="n-button" :class="type" @click="$emit(\'click\')"><slot /></button>',
+    template: '<button class="n-button" :class="type" @click="$emit(\'click\')"><slot /></button>'
   },
   NSpace: {
     name: 'NSpace',
-    template: '<div class="n-space"><slot /></div>',
+    template: '<div class="n-space"><slot /></div>'
   },
   NUpload: {
     name: 'NUpload',
     props: ['fileList', 'action', 'headers', 'multiple', 'max', 'accept'],
-    template: '<div class="n-upload"><slot /></div>',
+    template: '<div class="n-upload"><slot /></div>'
   },
   NIcon: {
     name: 'NIcon',
-    template: '<span class="n-icon"></span>',
+    template: '<span class="n-icon"></span>'
   },
   useMessage: () => ({
     success: vi.fn(),
     error: vi.fn(),
     warning: vi.fn(),
-    info: vi.fn(),
-  }),
+    info: vi.fn()
+  })
 }));
 
 vi.mock('@/utils/auth', () => ({
-  getAccessToken: () => 'mock-token',
+  getAccessToken: () => 'mock-token'
 }));
 
 vi.mock('@/service/api/file', () => ({
   uploadFile: vi.fn(),
-  deleteFile: vi.fn(),
+  deleteFile: vi.fn()
 }));
 
 // ==================== 测试数据 ====================
@@ -68,12 +68,12 @@ const mockAttachment = {
   url: 'https://example.com/test.pdf',
   relativeUrl: '/files/test.pdf',
   size: 1024 * 100,
-  status: 'done',
+  status: 'done'
 };
 
 const mockOpinionData = {
   content: '同意该申请',
-  attachments: [mockAttachment],
+  attachments: [mockAttachment]
 };
 
 // ==================== 测试用例 ====================
@@ -85,7 +85,7 @@ describe('OpinionEditor - 组件渲染测试', () => {
   });
 
   it('应正确渲染附件列表', () => {
-    const fileList = ref<typeof mockAttachment[]>([]);
+    const fileList = ref<(typeof mockAttachment)[]>([]);
     fileList.value.push(mockAttachment);
     expect(fileList.value).toHaveLength(1);
     expect(fileList.value[0].name).toBe('test.pdf');
@@ -118,7 +118,7 @@ describe('OpinionEditor - 状态管理测试', () => {
   });
 
   it('应正确管理附件列表', () => {
-    const fileList = ref<typeof mockAttachment[]>([]);
+    const fileList = ref<(typeof mockAttachment)[]>([]);
     fileList.value.push(mockAttachment);
     fileList.value.push({ ...mockAttachment, id: 'att-2', name: 'test2.pdf' });
     expect(fileList.value).toHaveLength(2);
@@ -160,14 +160,14 @@ describe('OpinionEditor - 数据验证测试', () => {
     };
 
     expect(validateAttachmentCount([], 10)).toBe(true);
-    expect(validateAttachmentCount(new Array(9), 10)).toBe(true);
-    expect(validateAttachmentCount(new Array(10), 10)).toBe(false);
+    expect(validateAttachmentCount(Array.from({ length: 9 }), 10)).toBe(true);
+    expect(validateAttachmentCount(Array.from({ length: 10 }), 10)).toBe(false);
   });
 });
 
 describe('OpinionEditor - 附件操作测试', () => {
   it('应正确添加附件', () => {
-    const fileList = ref<typeof mockAttachment[]>([]);
+    const fileList = ref<(typeof mockAttachment)[]>([]);
     const newFile = { ...mockAttachment };
     fileList.value.push(newFile);
     expect(fileList.value).toHaveLength(1);
@@ -198,9 +198,9 @@ describe('OpinionEditor - 文件大小格式化测试', () => {
   it('应正确格式化字节', () => {
     const formatFileSize = (size?: number): string => {
       if (!size) return '';
-      if (size < 1024) return size + ' B';
-      if (size < 1024 * 1024) return (size / 1024).toFixed(2) + ' KB';
-      return (size / (1024 * 1024)).toFixed(2) + ' MB';
+      if (size < 1024) return `${size} B`;
+      if (size < 1024 * 1024) return `${(size / 1024).toFixed(2)} KB`;
+      return `${(size / (1024 * 1024)).toFixed(2)} MB`;
     };
 
     expect(formatFileSize(500)).toBe('500 B');
@@ -211,9 +211,9 @@ describe('OpinionEditor - 文件大小格式化测试', () => {
   it('应正确格式化KB', () => {
     const formatFileSize = (size?: number): string => {
       if (!size) return '';
-      if (size < 1024) return size + ' B';
-      if (size < 1024 * 1024) return (size / 1024).toFixed(2) + ' KB';
-      return (size / (1024 * 1024)).toFixed(2) + ' MB';
+      if (size < 1024) return `${size} B`;
+      if (size < 1024 * 1024) return `${(size / 1024).toFixed(2)} KB`;
+      return `${(size / (1024 * 1024)).toFixed(2)} MB`;
     };
 
     expect(formatFileSize(1024 * 50)).toBe('50.00 KB');
@@ -222,9 +222,9 @@ describe('OpinionEditor - 文件大小格式化测试', () => {
   it('应正确格式化MB', () => {
     const formatFileSize = (size?: number): string => {
       if (!size) return '';
-      if (size < 1024) return size + ' B';
-      if (size < 1024 * 1024) return (size / 1024).toFixed(2) + ' KB';
-      return (size / (1024 * 1024)).toFixed(2) + ' MB';
+      if (size < 1024) return `${size} B`;
+      if (size < 1024 * 1024) return `${(size / 1024).toFixed(2)} KB`;
+      return `${(size / (1024 * 1024)).toFixed(2)} MB`;
     };
 
     expect(formatFileSize(1024 * 1024 * 5)).toBe('5.00 MB');
@@ -272,7 +272,7 @@ describe('OpinionEditor - 数据选择器测试', () => {
     const content = ref('原始内容');
     const data = [
       { url: 'https://example.com/1', title: '文档1' },
-      { url: 'https://example.com/2', title: '文档2' },
+      { url: 'https://example.com/2', title: '文档2' }
     ];
 
     data.forEach(item => {
@@ -304,7 +304,7 @@ describe('OpinionEditor - 初始数据测试', () => {
   });
 
   it('应正确监听附件变化', () => {
-    const initialAttachments = ref<typeof mockAttachment[]>([]);
+    const initialAttachments = ref<(typeof mockAttachment)[]>([]);
     initialAttachments.value.push(mockAttachment);
     expect(initialAttachments.value).toHaveLength(1);
   });
@@ -319,11 +319,11 @@ describe('OpinionEditor - 权限测试', () => {
   });
 
   it('应正确判断是否可上传附件', () => {
-    const fileList = ref<typeof mockAttachment[]>(new Array(9));
+    const fileList = ref<(typeof mockAttachment)[]>(Array.from({ length: 9 }));
     const canUpload = fileList.value.length < 10;
     expect(canUpload).toBe(true);
 
-    fileList.value = new Array(10);
+    fileList.value = Array.from({ length: 10 });
     const canUpload2 = fileList.value.length < 10;
     expect(canUpload2).toBe(false);
   });

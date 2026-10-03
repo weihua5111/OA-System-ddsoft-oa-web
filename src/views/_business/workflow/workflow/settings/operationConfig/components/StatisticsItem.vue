@@ -1,11 +1,7 @@
-/**
- * StatisticsItem - 单个统计项配置组件
- * @description 统计项配置，包含数据来源、样式、图表等配置
- */
+/** * StatisticsItem - 单个统计项配置组件 * @description 统计项配置，包含数据来源、样式、图表等配置 */
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import { NCard, NForm, NFormItem, NSelect, NInput, NInputNumber, NColorPicker, NCheckbox, NButton } from 'naive-ui';
-
+import { NButton, NCard, NCheckbox, NColorPicker, NForm, NFormItem, NInput, NInputNumber, NSelect } from 'naive-ui';
 import Icon from '@/components/Icon';
 
 interface StatItem {
@@ -126,9 +122,7 @@ const trendList = [
   { id: '3', name: '变化趋势' }
 ];
 
-const predefineColors = [
-  '#ff4500', '#ff8c00', '#ffd700', '#90ee90', '#1e90ff', '#c71585'
-];
+const predefineColors = ['#ff4500', '#ff8c00', '#ffd700', '#90ee90', '#1e90ff', '#c71585'];
 
 // 步骤变更 - 更新表单列表
 function handleStepChange() {
@@ -246,12 +240,7 @@ function handleOpenPermission() {
       <!-- SQL数据源 -->
       <template v-if="item.dataSource === 'sql'">
         <NFormItem label="SQL语句：">
-          <NInput
-            v-model:value="item.sql"
-            placeholder="输入SQL语句"
-            style="width: 400px"
-            @update:value="updateItem"
-          />
+          <NInput v-model:value="item.sql" placeholder="输入SQL语句" style="width: 400px" @update:value="updateItem" />
         </NFormItem>
       </template>
 
@@ -270,12 +259,7 @@ function handleOpenPermission() {
       <!-- 固定值数据源 -->
       <template v-if="item.dataSource === 'fixed'">
         <NFormItem label="固定值：">
-          <NInput
-            v-model:value="item.fixed"
-            placeholder="输入固定值"
-            style="width: 200px"
-            @update:value="updateItem"
-          />
+          <NInput v-model:value="item.fixed" placeholder="输入固定值" style="width: 200px" @update:value="updateItem" />
         </NFormItem>
       </template>
 
@@ -328,8 +312,20 @@ function handleOpenPermission() {
 
       <!-- 图表和趋势 -->
       <NFormItem label="图表趋势：">
-        <NSelect v-model:value="item.chart" :options="chartList" placeholder="配套图表" style="width: 160px" clearable />
-        <NSelect v-model:value="item.trend" :options="trendList" placeholder="趋势情况" style="width: 120px; margin-left: 10px" clearable />
+        <NSelect
+          v-model:value="item.chart"
+          :options="chartList"
+          placeholder="配套图表"
+          style="width: 160px"
+          clearable
+        />
+        <NSelect
+          v-model:value="item.trend"
+          :options="trendList"
+          placeholder="趋势情况"
+          style="width: 120px; margin-left: 10px"
+          clearable
+        />
         <NColorPicker v-model:value="item.chartColor" :swatches="predefineColors" style="margin-left: 10px" />
         <NInput v-model:value="item.tips" placeholder="提示内容" style="width: 120px; margin-left: 10px" />
       </NFormItem>
@@ -337,9 +333,27 @@ function handleOpenPermission() {
       <!-- 操作按钮 -->
       <NFormItem label="操作：">
         <NCheckbox v-model:checked="item.lightUpOpen" class="mr-2">亮灯预警</NCheckbox>
-        <NButton size="small" quaternary type="primary" @click="handleOpenLightUp" class="mr-2" :aria-label="$t('common.ariaLabel.delete')">亮灯预警设置</NButton>
-        <NButton size="small" quaternary type="primary" @click="handleOpenPermission" class="mr-2" :aria-label="$t('common.ariaLabel.delete')">权限设置</NButton>
-        <NButton size="small" quaternary type="error" @click="handleDelete" :aria-label="$t('common.ariaLabel.delete')">
+        <NButton
+          size="small"
+          quaternary
+          type="primary"
+          class="mr-2"
+          :aria-label="$t('common.ariaLabel.delete')"
+          @click="handleOpenLightUp"
+        >
+          亮灯预警设置
+        </NButton>
+        <NButton
+          size="small"
+          quaternary
+          type="primary"
+          class="mr-2"
+          :aria-label="$t('common.ariaLabel.delete')"
+          @click="handleOpenPermission"
+        >
+          权限设置
+        </NButton>
+        <NButton size="small" quaternary type="error" :aria-label="$t('common.ariaLabel.delete')" @click="handleDelete">
           <template #icon><Icon icon="material-symbols:remove" aria-hidden="true" /></template>
         </NButton>
       </NFormItem>

@@ -2,8 +2,8 @@
  * 会议面板组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
 import ConferencePanel from '@/views/portal/portal-home/panels/ConferencePanel.vue';
 
 describe('ConferencePanel - 页面加载', () => {

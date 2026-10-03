@@ -1,9 +1,7 @@
-﻿<script setup lang="tsx">
+<script setup lang="tsx">
 import { onMounted, ref } from 'vue';
 import { NButton, NDivider, NEllipsis, NImage, NTag, NTooltip } from 'naive-ui';
 import type { DataTableSortState } from 'naive-ui';
-
-
 import { useBoolean, useLoading } from '@sa/hooks';
 import { fetchBatchDeleteOss, fetchGetOssList } from '@/service/api/system/oss';
 import { fetchGetConfigByKey, fetchUpdateConfigByKey } from '@/service/api/system/config';
@@ -317,19 +315,19 @@ function handleToOssConfig() {
 
             <NButton size="small" ghost @click="handleUpload('file')">
               <template #icon>
-                <n-icon aria-hidden="true"><i class="i-material-symbols-upload-rounded" /></n-icon>
+                <NIcon aria-hidden="true"><i class="i-material-symbols-upload-rounded" /></NIcon>
               </template>
               上传文件
             </NButton>
             <NButton size="small" ghost @click="handleUpload('image')">
               <template #icon>
-                <n-icon aria-hidden="true"><i class="i-material-symbols-image-outline" /></n-icon>
+                <NIcon aria-hidden="true"><i class="i-material-symbols-image-outline" /></NIcon>
               </template>
               上传图片
             </NButton>
             <NButton type="primary" size="small" ghost @click="handleToOssConfig">
               <template #icon>
-                <n-icon aria-hidden="true"><i class="i-hugeicons-configuration-01" /></n-icon>
+                <NIcon aria-hidden="true"><i class="i-hugeicons-configuration-01" /></NIcon>
               </template>
               配置管理
             </NButton>

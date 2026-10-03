@@ -1,73 +1,3 @@
-<template>
-  <n-space :size="16" :wrap="false" class="group-list-container">
-    <!-- 左侧分类树 -->
-    <n-card
-      class="tree-sider"
-      :bordered="false"
-      content-style="padding: 12px;"
-    >
-      <n-tree
-        block-line
-        :data="treeData"
-        :expanded-keys="expandedKeys"
-        :selected-keys="selectedKeys"
-        :default-expand-all="true"
-        @update:expanded-keys="handleExpand"
-        @update:selected-keys="handleSelect"
-      />
-    </n-card>
-
-    <!-- 右侧分类列表 -->
-    <n-card class="list-content" :bordered="false" content-style="padding: 0;">
-      <!-- 搜索工具栏 -->
-      <div class="toolbar">
-        <n-space :size="12" align="center">
-          <n-form-item label="分类名称" :show-feedback="false">
-            <n-input
-              v-model:value="queryParam.name"
-              placeholder="输入分类名称"
-              clearable
-              style="width: 200px"
-              @keyup.enter="handleQuery"
-            />
-          </n-form-item>
-          <n-button type="primary" @click="handleQuery">查询</n-button>
-          <n-button @click="handleReset">重置</n-button>
-        </n-space>
-
-        <n-button
-          type="primary"
-          @click="openCreateModal"
-        >
-          <template #icon>
-            <n-icon aria-hidden="true"><add-icon /></n-icon>
-          </template>
-          新建表单分类
-        </n-button>
-      </div>
-
-      <!-- 表格 -->
-      <n-data-table
-        ref="tableRef"
-        :columns="columns"
-        :data="tableData"
-        :loading="loading"
-        :pagination="pagination"
-        :row-key="(row: FormGroupVo) => row.id"
-        :scroll-x="800"
-        striped
-      />
-    </n-card>
-  </n-space>
-
-  <!-- 新建/编辑分类弹窗 -->
-  <create-group-modal
-    v-model:visible="modalVisible"
-    :group-data="editingGroup"
-    @success="handleSuccess"
-  />
-</template>
-
 <script setup lang="ts">
 /**
  * 表单分类列表页面 - Vue3版本
@@ -78,14 +8,23 @@
  * @迁移日期 2026-05-28
  * @适配说明 已从Ant Design Vue + Options API迁移到Naive UI + Composition API
  */
-import { ref, reactive, onMounted, h } from 'vue';
-import { NSpace, NCard, NTree, NButton, NInput, NFormItem, NDataTable, NIcon, NPopconfirm, useMessage, useDialog } from 'naive-ui';
+import { h, onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NFormItem,
+  NIcon,
+  NInput,
+  NPopconfirm,
+  NSpace,
+  NTree,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns, PaginationProps, TreeOption } from 'naive-ui';
-
-
-;;;
-import { getTreeData, getFormGroupPage, deleteGroup } from '@/service/api/formDesign/formGroup';
-import type { FormGroupVo, FormGroupTreeNode, FormGroupQuery } from '@/service/api/formDesign/formGroup';
+import { deleteGroup, getFormGroupPage, getTreeData } from '@/service/api/formDesign/formGroup';
+import type { FormGroupQuery, FormGroupTreeNode, FormGroupVo } from '@/service/api/formDesign/formGroup';
 import CreateGroupModal from './CreateGroupModal.vue';
 
 defineOptions({ name: 'FormGroupList' });
@@ -174,29 +113,46 @@ const columns: DataTableColumns<FormGroupVo> = [
     key: 'actions',
     width: 280,
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       return h(NSpace, { size: 'small' }, () => [
-        h(NButton, {
-          size: 'small',
-          text: true,
-          type: 'primary',
-          onClick: () => handleEdit(row)
-        }, { default: () => '编辑' }),
-        h(NPopconfirm, {
-          onPositiveClick: () => handleDelete(row)
-        }, {
-          trigger: () => h(NButton, {
+        h(
+          NButton,
+          {
             size: 'small',
             text: true,
-            type: 'error'
-          }, { default: () => '删除' }),
-          default: () => `确定要删除分类[${row.name}]吗？删除分类的同时也会删除子分类？`
-        }),
-        h(NButton, {
-          size: 'small',
-          text: true,
-          onClick: () => handleAddChild(row)
-        }, { default: () => '新增子分类' })
+            type: 'primary',
+            onClick: () => handleEdit(row)
+          },
+          { default: () => '编辑' }
+        ),
+        h(
+          NPopconfirm,
+          {
+            onPositiveClick: () => handleDelete(row)
+          },
+          {
+            trigger: () =>
+              h(
+                NButton,
+                {
+                  size: 'small',
+                  text: true,
+                  type: 'error'
+                },
+                { default: () => '删除' }
+              ),
+            default: () => `确定要删除分类[${row.name}]吗？删除分类的同时也会删除子分类？`
+          }
+        ),
+        h(
+          NButton,
+          {
+            size: 'small',
+            text: true,
+            onClick: () => handleAddChild(row)
+          },
+          { default: () => '新增子分类' }
+        )
       ]);
     }
   }
@@ -222,9 +178,7 @@ function convertToTreeOptions(data: FormGroupTreeNode[]): TreeOption[] {
   return data.map(item => ({
     key: String(item.id),
     label: item.groupName || item.name || '',
-    children: item.children && item.children.length > 0
-      ? convertToTreeOptions(item.children)
-      : undefined
+    children: item.children && item.children.length > 0 ? convertToTreeOptions(item.children) : undefined
   }));
 }
 
@@ -342,6 +296,65 @@ onMounted(() => {
   loadData();
 });
 </script>
+
+<template>
+  <NSpace :size="16" :wrap="false" class="group-list-container">
+    <!-- 左侧分类树 -->
+    <NCard class="tree-sider" :bordered="false" content-style="padding: 12px;">
+      <NTree
+        block-line
+        :data="treeData"
+        :expanded-keys="expandedKeys"
+        :selected-keys="selectedKeys"
+        :default-expand-all="true"
+        @update:expanded-keys="handleExpand"
+        @update:selected-keys="handleSelect"
+      />
+    </NCard>
+
+    <!-- 右侧分类列表 -->
+    <NCard class="list-content" :bordered="false" content-style="padding: 0;">
+      <!-- 搜索工具栏 -->
+      <div class="toolbar">
+        <NSpace :size="12" align="center">
+          <NFormItem label="分类名称" :show-feedback="false">
+            <NInput
+              v-model:value="queryParam.name"
+              placeholder="输入分类名称"
+              clearable
+              style="width: 200px"
+              @keyup.enter="handleQuery"
+            />
+          </NFormItem>
+          <NButton type="primary" @click="handleQuery">查询</NButton>
+          <NButton @click="handleReset">重置</NButton>
+        </NSpace>
+
+        <NButton type="primary" @click="openCreateModal">
+          <template #icon>
+            <NIcon aria-hidden="true"><AddIcon /></NIcon>
+          </template>
+          新建表单分类
+        </NButton>
+      </div>
+
+      <!-- 表格 -->
+      <NDataTable
+        ref="tableRef"
+        :columns="columns"
+        :data="tableData"
+        :loading="loading"
+        :pagination="pagination"
+        :row-key="(row: FormGroupVo) => row.id"
+        :scroll-x="800"
+        striped
+      />
+    </NCard>
+  </NSpace>
+
+  <!-- 新建/编辑分类弹窗 -->
+  <CreateGroupModal v-model:visible="modalVisible" :group-data="editingGroup" @success="handleSuccess" />
+</template>
 
 <style scoped>
 .group-list-container {

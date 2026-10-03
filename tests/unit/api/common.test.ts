@@ -2,10 +2,9 @@
  * 公共 API 测试
  * @description 测试 common.ts 中的所有 API 方法
  */
-import { describe, it, expect } from 'vitest';
 import axios from 'axios';
+import { describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import { getExcelId, getExcelNameAndSheetList, getFileSystemExcelName } from '@/service/api/common';
 
 const BASE_URL = '/api';
@@ -63,7 +62,9 @@ describe('getExcelNameAndSheetList - 获取Excel文件名和Sheet列表', () => 
 
   it('应正确传递fileFid参数', async () => {
     mock = new MockAdapter(axios, { delayResponse: 50 });
-    mock.onPost(`${BASE_URL}/fileContentReading/findExcelNameAndSheetList`).reply(200, { data: { name: '', sheetList: [] } });
+    mock
+      .onPost(`${BASE_URL}/fileContentReading/findExcelNameAndSheetList`)
+      .reply(200, { data: { name: '', sheetList: [] } });
 
     await getExcelNameAndSheetList('fid-abc-999');
     expect(mock.history.post[0].params.fileFid).toBe('fid-abc-999');

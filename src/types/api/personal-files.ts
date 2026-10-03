@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 个人档案类型定义
  * @author chenweihua
  */
@@ -72,7 +72,7 @@ export interface UserJobInfo {
   remarks?: string;
 }
 
-/** 家庭联系人*/
+/** 家庭联系人 */
 export interface UserContactPerson {
   id?: string;
   userId?: string;
@@ -136,7 +136,7 @@ export interface UserJobInfoSaveParams {
   userJobInfoList: UserJobInfo[];
 }
 
-/** 家庭联系人保存参数*/
+/** 家庭联系人保存参数 */
 export interface UserContactPersonSaveParams {
   userContactPersonList: UserContactPerson[];
 }
@@ -160,7 +160,7 @@ export interface SelectData {
   degreeOptions: SelectOption[];
 }
 
-/** 词典项*/
+/** 词典项 */
 export interface DictItem {
   value: string | number;
   name: string;

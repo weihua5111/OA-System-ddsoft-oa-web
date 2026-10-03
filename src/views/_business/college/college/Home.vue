@@ -1,245 +1,22 @@
-<template>
-  <div class="college-home">
-    <!-- 顶部搜索区域 -->
-    <div class="home-header">
-      <div class="header-content">
-        <h1 class="header-title">培训学院</h1>
-        <p class="header-subtitle">海量课程，助您成长</p>
-        <div class="search-box">
-          <n-input
-            v-model:value="searchKeyword"
-            placeholder="搜索课程名称、讲师..."
-            clearable
-            @keyup.enter="handleSearch"
-            size="large"
-          >
-            <template #prefix>
-              <n-icon aria-hidden="true"><search-icon /></n-icon>
-            </template>
-          </n-input>
-          <n-button type="primary" size="large" @click="handleSearch">搜索</n-button>
-        </div>
-      </div>
-    </div>
-
-    <!-- 内容区域 -->
-    <div class="home-content">
-      <!-- Tab 切换 -->
-      <div class="tab-section">
-        <n-tabs v-model:value="activeTab" type="line" animated class="main-tabs">
-          <n-tab-pane name="courses" tab="专业课程" />
-          <n-tab-pane name="columns" tab="专栏管理" />
-          <n-tab-pane name="training" tab="内部培训" />
-        </n-tabs>
-      </div>
-
-      <!-- 课程分类筛选 -->
-      <div class="category-filter">
-        <div class="filter-label">专业分类：</div>
-        <div class="filter-tags">
-          <n-tag
-            v-for="item in categoryList"
-            :key="item.id"
-            :bordered="activeCategory !== item.id"
-            :type="activeCategory === item.id ? 'primary' : 'default'"
-            :checked="activeCategory === item.id"
-            checkable
-            @update:checked="handleCategoryChange(item.id)"
-          >
-            {{ item.name }}
-          </n-tag>
-        </div>
-      </div>
-
-      <!-- 课程列表 -->
-      <div class="section">
-        <div class="section-header">
-          <h3 class="section-title">
-            <n-icon aria-hidden="true"><book-icon /></n-icon>
-            {{ activeTabName }}课程
-          </h3>
-          <n-button text type="primary" @click="goToList">
-            查看更多
-            <template #icon>
-              <n-icon aria-hidden="true"><arrow-forward-icon /></n-icon>
-            </template>
-          </n-button>
-        </div>
-        <div class="course-grid" v-loading="loading">
-          <n-empty v-if="!loading && courseList.length === 0" description="暂无课程" />
-          <div v-else class="grid-container">
-            <n-card
-              v-for="item in courseList"
-              :key="item.id"
-              class="course-card"
-              hoverable
-              @click="goToCourseDetail(item.id)"
-            >
-              <template #header>
-                <div class="course-cover">
-                  <img :src="item.coverUrl || '/placeholder.png'" :alt="item.courseName" />
-                  <div class="course-overlay">
-                    <n-icon size="40" color="#fff" aria-hidden="true"><play-icon /></n-icon>
-                  </div>
-                  <n-tag class="course-tag" :type="item.isFree ? 'success' : 'warning'" size="small">
-                    {{ item.isFree ? '免费' : '付费' }}
-                  </n-tag>
-                  <div class="course-duration">
-                    <n-icon size="12" aria-hidden="true"><time-icon /></n-icon>
-                    {{ item.duration || 0 }}分钟
-                  </div>
-                </div>
-              </template>
-              <div class="course-info">
-                <h4 class="course-name">{{ item.courseName }}</h4>
-                <div class="course-intro">{{ item.description || '暂无简介' }}</div>
-                <div class="course-meta">
-                  <span class="teacher">
-                    <n-avatar :size="20" :src="item.teacherAvatar" round />
-                    {{ item.teacherName || '未知讲师' }}
-                  </span>
-                </div>
-                <div class="course-stats">
-                  <span><n-icon aria-hidden="true"><people-icon /></n-icon> {{ item.studentCount || 0 }}</span>
-                  <span><n-icon aria-hidden="true"><star-icon /></n-icon> {{ formatRating(item.rating) }}</span>
-                  <span v-if="item.chapterCount"><n-icon aria-hidden="true"><list-icon /></n-icon> {{ item.chapterCount }}章</span>
-                </div>
-              </div>
-            </n-card>
-          </div>
-        </div>
-      </div>
-
-      <!-- 名师推荐 -->
-      <div class="section">
-        <div class="section-header">
-          <h3 class="section-title">
-            <n-icon aria-hidden="true"><person-icon /></n-icon>
-            名师推荐
-          </h3>
-        </div>
-        <n-grid :cols="4" :x-gap="20" class="teacher-grid">
-          <n-gi v-for="teacher in teacherList" :key="teacher.id">
-            <n-card class="teacher-card" hoverable @click="goToTeacherDetail(teacher.id)">
-              <div class="teacher-avatar">
-                <img :src="teacher.avatar || '/avatar-default.png'" :alt="teacher.name" />
-              </div>
-              <div class="teacher-info">
-                <h4 class="teacher-name">{{ teacher.name }}</h4>
-                <p class="teacher-title">{{ teacher.title || '资深讲师' }}</p>
-                <div class="teacher-stats">
-                  <span>{{ teacher.courseCount || 0 }}课程</span>
-                  <span>{{ teacher.studentCount || 0 }}学员</span>
-                </div>
-              </div>
-            </n-card>
-          </n-gi>
-        </n-grid>
-      </div>
-
-      <!-- 课程排行榜 -->
-      <div class="section ranking-section">
-        <div class="section-header">
-          <h3 class="section-title">
-            <n-icon aria-hidden="true"><trophy-icon /></n-icon>
-            课程排行榜
-          </h3>
-        </div>
-        <div class="ranking-container">
-          <div class="ranking-tabs">
-            <n-tag
-              v-for="type in rankingTypes"
-              :key="type.value"
-              :bordered="activeRankingType !== type.value"
-              :type="activeRankingType === type.value ? 'warning' : 'default'"
-              :checked="activeRankingType === type.value"
-              checkable
-              @update:checked="handleRankingTypeChange(type.value)"
-            >
-              {{ type.label }}
-            </n-tag>
-          </div>
-          <div class="ranking-list">
-            <div
-              v-for="(item, index) in rankingList"
-              :key="item.id"
-              :class="['ranking-item', `rank-${index + 1}`]"
-              @click="goToCourseDetail(item.id)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <div class="rank-number">{{ index + 1 }}</div>
-              <div class="rank-cover">
-                <img :src="item.coverUrl || '/placeholder.png'" :alt="item.courseName" />
-              </div>
-              <div class="rank-info">
-                <h4 class="rank-name">{{ item.courseName }}</h4>
-                <div class="rank-meta">
-                  <span><n-icon aria-hidden="true"><people-icon /></n-icon> {{ item.studentCount || 0 }}</span>
-                  <span><n-icon aria-hidden="true"><star-icon /></n-icon> {{ formatRating(item.rating) }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 最新课程 -->
-      <div class="section">
-        <div class="section-header">
-          <h3 class="section-title">
-            <n-icon aria-hidden="true"><rocket-icon /></n-icon>
-            最新课程
-          </h3>
-        </div>
-        <div class="course-grid">
-          <div class="grid-container">
-            <n-card
-              v-for="item in latestCourseList"
-              :key="item.id"
-              class="course-card"
-              hoverable
-              @click="goToCourseDetail(item.id)"
-            >
-              <template #header>
-                <div class="course-cover">
-                  <img :src="item.coverUrl || '/placeholder.png'" :alt="item.courseName" />
-                  <div class="course-overlay">
-                    <n-icon size="40" color="#fff" aria-hidden="true"><play-icon /></n-icon>
-                  </div>
-                  <n-tag class="course-tag" type="info" size="small">
-                    最新
-                  </n-tag>
-                </div>
-              </template>
-              <div class="course-info">
-                <h4 class="course-name">{{ item.courseName }}</h4>
-                <div class="course-meta">
-                  <span class="teacher">
-                    <n-avatar :size="20" :src="item.teacherAvatar" round />
-                    {{ item.teacherName || '未知讲师' }}
-                  </span>
-                </div>
-                <div class="course-stats">
-                  <span><n-icon aria-hidden="true"><time-icon /></n-icon> {{ item.duration || 0 }}分钟</span>
-                </div>
-              </div>
-            </n-card>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { NInput, NButton, NIcon, NGrid, NGi, NCard, NTabs, NTabPane, NTag, NAvatar, NEmpty, NProgress, useMessage } from 'naive-ui';
-
 import {
-  fetchCollegeCourseList,
-  fetchCollegeCategoryList,
-  fetchCollegeColumnList
-} from '@/service/api/market';
+  NAvatar,
+  NButton,
+  NCard,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NProgress,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import { fetchCollegeCategoryList, fetchCollegeColumnList, fetchCollegeCourseList } from '@/service/api/market';
 
 const router = useRouter();
 const message = useMessage();
@@ -395,6 +172,259 @@ const formatRating = (rating?: number) => {
 };
 </script>
 
+<template>
+  <div class="college-home">
+    <!-- 顶部搜索区域 -->
+    <div class="home-header">
+      <div class="header-content">
+        <h1 class="header-title">培训学院</h1>
+        <p class="header-subtitle">海量课程，助您成长</p>
+        <div class="search-box">
+          <NInput
+            v-model:value="searchKeyword"
+            placeholder="搜索课程名称、讲师..."
+            clearable
+            size="large"
+            @keyup.enter="handleSearch"
+          >
+            <template #prefix>
+              <NIcon aria-hidden="true"><SearchIcon /></NIcon>
+            </template>
+          </NInput>
+          <NButton type="primary" size="large" @click="handleSearch">搜索</NButton>
+        </div>
+      </div>
+    </div>
+
+    <!-- 内容区域 -->
+    <div class="home-content">
+      <!-- Tab 切换 -->
+      <div class="tab-section">
+        <NTabs v-model:value="activeTab" type="line" animated class="main-tabs">
+          <NTabPane name="courses" tab="专业课程" />
+          <NTabPane name="columns" tab="专栏管理" />
+          <NTabPane name="training" tab="内部培训" />
+        </NTabs>
+      </div>
+
+      <!-- 课程分类筛选 -->
+      <div class="category-filter">
+        <div class="filter-label">专业分类：</div>
+        <div class="filter-tags">
+          <NTag
+            v-for="item in categoryList"
+            :key="item.id"
+            :bordered="activeCategory !== item.id"
+            :type="activeCategory === item.id ? 'primary' : 'default'"
+            :checked="activeCategory === item.id"
+            checkable
+            @update:checked="handleCategoryChange(item.id)"
+          >
+            {{ item.name }}
+          </NTag>
+        </div>
+      </div>
+
+      <!-- 课程列表 -->
+      <div class="section">
+        <div class="section-header">
+          <h3 class="section-title">
+            <NIcon aria-hidden="true"><BookIcon /></NIcon>
+            {{ activeTabName }}课程
+          </h3>
+          <NButton text type="primary" @click="goToList">
+            查看更多
+            <template #icon>
+              <NIcon aria-hidden="true"><ArrowForwardIcon /></NIcon>
+            </template>
+          </NButton>
+        </div>
+        <div v-loading="loading" class="course-grid">
+          <NEmpty v-if="!loading && courseList.length === 0" description="暂无课程" />
+          <div v-else class="grid-container">
+            <NCard
+              v-for="item in courseList"
+              :key="item.id"
+              class="course-card"
+              hoverable
+              @click="goToCourseDetail(item.id)"
+            >
+              <template #header>
+                <div class="course-cover">
+                  <img :src="item.coverUrl || '/placeholder.png'" :alt="item.courseName" />
+                  <div class="course-overlay">
+                    <NIcon size="40" color="#fff" aria-hidden="true"><PlayIcon /></NIcon>
+                  </div>
+                  <NTag class="course-tag" :type="item.isFree ? 'success' : 'warning'" size="small">
+                    {{ item.isFree ? '免费' : '付费' }}
+                  </NTag>
+                  <div class="course-duration">
+                    <NIcon size="12" aria-hidden="true"><TimeIcon /></NIcon>
+                    {{ item.duration || 0 }}分钟
+                  </div>
+                </div>
+              </template>
+              <div class="course-info">
+                <h4 class="course-name">{{ item.courseName }}</h4>
+                <div class="course-intro">{{ item.description || '暂无简介' }}</div>
+                <div class="course-meta">
+                  <span class="teacher">
+                    <NAvatar :size="20" :src="item.teacherAvatar" round />
+                    {{ item.teacherName || '未知讲师' }}
+                  </span>
+                </div>
+                <div class="course-stats">
+                  <span>
+                    <NIcon aria-hidden="true"><PeopleIcon /></NIcon>
+                    {{ item.studentCount || 0 }}
+                  </span>
+                  <span>
+                    <NIcon aria-hidden="true"><StarIcon /></NIcon>
+                    {{ formatRating(item.rating) }}
+                  </span>
+                  <span v-if="item.chapterCount">
+                    <NIcon aria-hidden="true"><ListIcon /></NIcon>
+                    {{ item.chapterCount }}章
+                  </span>
+                </div>
+              </div>
+            </NCard>
+          </div>
+        </div>
+      </div>
+
+      <!-- 名师推荐 -->
+      <div class="section">
+        <div class="section-header">
+          <h3 class="section-title">
+            <NIcon aria-hidden="true"><PersonIcon /></NIcon>
+            名师推荐
+          </h3>
+        </div>
+        <NGrid :cols="4" :x-gap="20" class="teacher-grid">
+          <NGi v-for="teacher in teacherList" :key="teacher.id">
+            <NCard class="teacher-card" hoverable @click="goToTeacherDetail(teacher.id)">
+              <div class="teacher-avatar">
+                <img :src="teacher.avatar || '/avatar-default.png'" :alt="teacher.name" />
+              </div>
+              <div class="teacher-info">
+                <h4 class="teacher-name">{{ teacher.name }}</h4>
+                <p class="teacher-title">{{ teacher.title || '资深讲师' }}</p>
+                <div class="teacher-stats">
+                  <span>{{ teacher.courseCount || 0 }}课程</span>
+                  <span>{{ teacher.studentCount || 0 }}学员</span>
+                </div>
+              </div>
+            </NCard>
+          </NGi>
+        </NGrid>
+      </div>
+
+      <!-- 课程排行榜 -->
+      <div class="section ranking-section">
+        <div class="section-header">
+          <h3 class="section-title">
+            <NIcon aria-hidden="true"><TrophyIcon /></NIcon>
+            课程排行榜
+          </h3>
+        </div>
+        <div class="ranking-container">
+          <div class="ranking-tabs">
+            <NTag
+              v-for="type in rankingTypes"
+              :key="type.value"
+              :bordered="activeRankingType !== type.value"
+              :type="activeRankingType === type.value ? 'warning' : 'default'"
+              :checked="activeRankingType === type.value"
+              checkable
+              @update:checked="handleRankingTypeChange(type.value)"
+            >
+              {{ type.label }}
+            </NTag>
+          </div>
+          <div class="ranking-list">
+            <div
+              v-for="(item, index) in rankingList"
+              :key="item.id"
+              class="ranking-item"
+              :class="[`rank-${index + 1}`]"
+              role="button"
+              tabindex="0"
+              @click="goToCourseDetail(item.id)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <div class="rank-number">{{ index + 1 }}</div>
+              <div class="rank-cover">
+                <img :src="item.coverUrl || '/placeholder.png'" :alt="item.courseName" />
+              </div>
+              <div class="rank-info">
+                <h4 class="rank-name">{{ item.courseName }}</h4>
+                <div class="rank-meta">
+                  <span>
+                    <NIcon aria-hidden="true"><PeopleIcon /></NIcon>
+                    {{ item.studentCount || 0 }}
+                  </span>
+                  <span>
+                    <NIcon aria-hidden="true"><StarIcon /></NIcon>
+                    {{ formatRating(item.rating) }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 最新课程 -->
+      <div class="section">
+        <div class="section-header">
+          <h3 class="section-title">
+            <NIcon aria-hidden="true"><RocketIcon /></NIcon>
+            最新课程
+          </h3>
+        </div>
+        <div class="course-grid">
+          <div class="grid-container">
+            <NCard
+              v-for="item in latestCourseList"
+              :key="item.id"
+              class="course-card"
+              hoverable
+              @click="goToCourseDetail(item.id)"
+            >
+              <template #header>
+                <div class="course-cover">
+                  <img :src="item.coverUrl || '/placeholder.png'" :alt="item.courseName" />
+                  <div class="course-overlay">
+                    <NIcon size="40" color="#fff" aria-hidden="true"><PlayIcon /></NIcon>
+                  </div>
+                  <NTag class="course-tag" type="info" size="small">最新</NTag>
+                </div>
+              </template>
+              <div class="course-info">
+                <h4 class="course-name">{{ item.courseName }}</h4>
+                <div class="course-meta">
+                  <span class="teacher">
+                    <NAvatar :size="20" :src="item.teacherAvatar" round />
+                    {{ item.teacherName || '未知讲师' }}
+                  </span>
+                </div>
+                <div class="course-stats">
+                  <span>
+                    <NIcon aria-hidden="true"><TimeIcon /></NIcon>
+                    {{ item.duration || 0 }}分钟
+                  </span>
+                </div>
+              </div>
+            </NCard>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
 <style scoped>
 .college-home {
   min-height: 100vh;
@@ -506,7 +536,13 @@ const formatRating = (rating?: number) => {
 
 .course-card {
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   border-radius: 12px;
   overflow: hidden;
 }
@@ -622,7 +658,13 @@ const formatRating = (rating?: number) => {
 .teacher-card {
   border-radius: 12px;
   text-align: center;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .teacher-card:hover {
@@ -696,7 +738,13 @@ const formatRating = (rating?: number) => {
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .ranking-item:hover {

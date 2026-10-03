@@ -1,27 +1,87 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import { ArrowDown, ArrowUp, Check, Clock, Close, Document } from '@element-plus/icons-vue';
+
+// 20260429-支持动态标题配置
+withDefaults(
+  defineProps<{
+    showBuiltinTitle?: boolean;
+    builtinTitle?: string;
+    builtinMore?: {
+      enabled?: boolean;
+      text?: string;
+      url?: string;
+      openMode?: 'modal' | 'newWindow';
+      modalSize?: {
+        sizeMode?: 'default' | 'custom';
+        width?: number;
+        height?: number;
+      };
+    };
+  }>(),
+  {
+    showBuiltinTitle: true,
+    builtinMore: () => ({ enabled: true })
+  }
+);
+
+const timeRange = ref('month');
+
+const colors = ['#1890ff', '#52c41a', '#faad14', '#f5222d', '#722ed1', '#13c2c2'];
+
+const overviewStats = ref([
+  { label: '发起总数', value: 1256, icon: 'Document', bgColor: '#1890ff', trend: 12 },
+  { label: '待审批', value: 48, icon: 'Clock', bgColor: '#faad14', trend: -5 },
+  { label: '已完成', value: 1189, icon: 'Check', bgColor: '#52c41a', trend: 8 },
+  { label: '已驳回', value: 19, icon: 'Close', bgColor: '#f5222d', trend: -2 }
+]);
+
+const barData = ref([
+  { name: '请假申请', value: 356, percent: 85, color: '#1890ff' },
+  { name: '费用报销', value: 289, percent: 69, color: '#52c41a' },
+  { name: '采购审批', value: 198, percent: 47, color: '#faad14' },
+  { name: '公文审批', value: 156, percent: 37, color: '#722ed1' },
+  { name: '出差申请', value: 98, percent: 23, color: '#13c2c2' },
+  { name: '其他', value: 159, percent: 38, color: '#8c8c8c' }
+]);
+
+const pieData = ref([
+  { name: '产品研发部', value: 35 },
+  { name: '市场营销部', value: 25 },
+  { name: '财务部', value: 18 },
+  { name: '人力资源部', value: 12 },
+  { name: '其他', value: 10 }
+]);
+
+const formatAbs = (value: number) => {
+  return Math.abs(value);
+};
+</script>
+
 <template>
   <div class="flow-report-viewer">
     <!-- 20260429-显示内置标题：根据配置控制标题栏显示 -->
     <div v-if="showBuiltinTitle !== false" class="panel-header">
       <span class="title">{{ builtinTitle || '流程统计' }}</span>
-      <el-select v-model="timeRange" size="small" style="width: 120px;">
-        <el-option label="本周" value="week" />
-        <el-option label="本月" value="month" />
-        <el-option label="本季度" value="quarter" />
-        <el-option label="本年" value="year" />
-      </el-select>
+      <ElSelect v-model="timeRange" size="small" style="width: 120px">
+        <ElOption label="本周" value="week" />
+        <ElOption label="本月" value="month" />
+        <ElOption label="本季度" value="quarter" />
+        <ElOption label="本年" value="year" />
+      </ElSelect>
     </div>
     <div class="panel-content">
       <div class="stat-overview">
         <div v-for="stat in overviewStats" :key="stat.label" class="stat-card">
           <div class="stat-icon" :style="{ background: stat.bgColor }">
-            <el-icon :size="20"><component :is="stat.icon" /></el-icon>
+            <ElIcon :size="20"><component :is="stat.icon" /></ElIcon>
           </div>
           <div class="stat-info">
             <div class="stat-value">{{ stat.value }}</div>
             <div class="stat-label">{{ stat.label }}</div>
           </div>
           <div class="stat-trend" :class="stat.trend > 0 ? 'up' : 'down'">
-            <el-icon><component :is="stat.trend > 0 ? 'ArrowUp' : 'ArrowDown'" /></el-icon>
+            <ElIcon><component :is="stat.trend > 0 ? 'ArrowUp' : 'ArrowDown'" /></ElIcon>
             {{ formatAbs(stat.trend) }}%
           </div>
         </div>
@@ -54,69 +114,12 @@
   </div>
 </template>
 
-<script setup lang="ts">
-import { ref } from 'vue'
-import { Document, Clock, Check, Close, ArrowUp, ArrowDown } from '@element-plus/icons-vue'
-
-// 20260429-支持动态标题配置
-withDefaults(defineProps<{
-  showBuiltinTitle?: boolean
-  builtinTitle?: string
-  builtinMore?: {
-    enabled?: boolean
-    text?: string
-    url?: string
-    openMode?: 'modal' | 'newWindow'
-    modalSize?: {
-      sizeMode?: 'default' | 'custom'
-      width?: number
-      height?: number
-    }
-  }
-}>(), {
-  showBuiltinTitle: true,
-  builtinMore: () => ({ enabled: true })
-})
-
-const timeRange = ref('month')
-
-const colors = ['#1890ff', '#52c41a', '#faad14', '#f5222d', '#722ed1', '#13c2c2']
-
-const overviewStats = ref([
-  { label: '发起总数', value: 1256, icon: 'Document', bgColor: '#1890ff', trend: 12 },
-  { label: '待审批', value: 48, icon: 'Clock', bgColor: '#faad14', trend: -5 },
-  { label: '已完成', value: 1189, icon: 'Check', bgColor: '#52c41a', trend: 8 },
-  { label: '已驳回', value: 19, icon: 'Close', bgColor: '#f5222d', trend: -2 }
-])
-
-const barData = ref([
-  { name: '请假申请', value: 356, percent: 85, color: '#1890ff' },
-  { name: '费用报销', value: 289, percent: 69, color: '#52c41a' },
-  { name: '采购审批', value: 198, percent: 47, color: '#faad14' },
-  { name: '公文审批', value: 156, percent: 37, color: '#722ed1' },
-  { name: '出差申请', value: 98, percent: 23, color: '#13c2c2' },
-  { name: '其他', value: 159, percent: 38, color: '#8c8c8c' }
-])
-
-const pieData = ref([
-  { name: '产品研发部', value: 35 },
-  { name: '市场营销部', value: 25 },
-  { name: '财务部', value: 18 },
-  { name: '人力资源部', value: 12 },
-  { name: '其他', value: 10 }
-])
-
-const formatAbs = (value: number) => {
-  return Math.abs(value);
-};
-</script>
-
 <style scoped>
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 .flow-report-viewer {
   width: 100%;

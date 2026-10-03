@@ -4,15 +4,10 @@
  * FlowEngine - 合同管理模块
  * 功能：设置合同到期提前提醒天数和提醒人员
  */
-import { ref, computed, watch } from 'vue';
-import { NCard, NForm, NFormItem, NInput, NInputNumber, NButton, NSpace, NIcon, NTag, useMessage } from 'naive-ui';
-
-import {
-  AddOutline
-} from '@vicons/ionicons5';;;
+import { computed, ref, watch } from 'vue';
+import { NButton, NCard, NForm, NFormItem, NIcon, NInput, NInputNumber, NSpace, NTag, useMessage } from 'naive-ui';
+import { AddOutline } from '@vicons/ionicons5';
 import type { ContractMemberPO } from '@/types/api/personnel';
-
-defineOptions({ name: 'ExpireReminderSettings' });
 
 const props = defineProps<{
   expireDay?: number;
@@ -25,6 +20,8 @@ const emit = defineEmits<{
   (e: 'update:expireNumber', value: string): void;
   (e: 'update:expireContractMember', value: ContractMemberPO[]): void;
 }>();
+
+defineOptions({ name: 'ExpireReminderSettings' });
 
 const message = useMessage();
 
@@ -46,17 +43,27 @@ const frequencyOptions = [
 ];
 
 // 监听props变化
-watch(() => props.expireDay, (val) => {
-  localExpireDay.value = val || 30;
-});
+watch(
+  () => props.expireDay,
+  val => {
+    localExpireDay.value = val || 30;
+  }
+);
 
-watch(() => props.expireNumber, (val) => {
-  localExpireNumber.value = val || '1';
-});
+watch(
+  () => props.expireNumber,
+  val => {
+    localExpireNumber.value = val || '1';
+  }
+);
 
-watch(() => props.expireContractMember, (val) => {
-  localMembers.value = val ? [...val] : [];
-}, { immediate: true, deep: true });
+watch(
+  () => props.expireContractMember,
+  val => {
+    localMembers.value = val ? [...val] : [];
+  },
+  { immediate: true, deep: true }
+);
 
 // 更新数据
 function updateExpireDay(val: number) {

@@ -1,7 +1,6 @@
-﻿<script setup lang="tsx">
+<script setup lang="tsx">
 import { ref } from 'vue';
 import { NDivider } from 'naive-ui';
-
 import { jsonClone } from '@sa/utils';
 import { fetchBatchDeleteTree, fetchGetTreeList } from '@/service/api/demo/tree';
 import { useAppStore } from '@/store/modules/app';
@@ -195,13 +194,13 @@ function handleExport() {
           <template #prefix>
             <NButton v-if="!isCollapse" :disabled="!data.length" size="small" @click="expandAll">
               <template #icon>
-                <n-icon aria-hidden="true"><i class="i-quill-expand" /></n-icon>
+                <NIcon aria-hidden="true"><i class="i-quill-expand" /></NIcon>
               </template>
               全部展开
             </NButton>
             <NButton v-if="isCollapse" :disabled="!data.length" size="small" @click="collapseAll">
               <template #icon>
-                <n-icon aria-hidden="true"><i class="i-quill-collapse" /></n-icon>
+                <NIcon aria-hidden="true"><i class="i-quill-collapse" /></NIcon>
               </template>
               全部收起
             </NButton>

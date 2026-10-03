@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Workflow Utils 工具模块
  * 导出 BPMN 编辑器相关的工具函数
  */
@@ -10,7 +10,7 @@ export {
   getDefaultBpmnXml,
   getDefaultFlowableJson,
   validateBpmnXml,
-  validateFlowableJson,
+  validateFlowableJson
 } from './bpmn-converter';
 
 export type {
@@ -21,7 +21,7 @@ export type {
   FlowableShapeProperties,
   FlowableShape,
   FlowableProcessProperties,
-  FlowableJson,
+  FlowableJson
 } from './bpmn-converter';
 
 // 中文翻译
@@ -38,13 +38,7 @@ export {
   saveModelInfo,
   getModelList,
   deleteModel,
-  deployModel,
+  deployModel
 } from './bpmn-api';
 
-export type {
-  ModelEditorJsonResp,
-  ModelInfo,
-  ModelListQuery,
-  ModelListResp,
-  SaveModelParams,
-} from './bpmn-api';
+export type { ModelEditorJsonResp, ModelInfo, ModelListQuery, ModelListResp, SaveModelParams } from './bpmn-api';

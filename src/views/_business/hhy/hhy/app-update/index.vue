@@ -1,66 +1,9 @@
-<template>
-  <div class="app-update-container">
-    <n-card :bordered="false" class="page-card" v-if="mounted">
-      <template #header>
-        <div class="card-header">
-          <span class="page-title">APP版本更新管理</span>
-          <n-space>
-            <n-input
-              v-model:value="searchKeyword"
-              placeholder="搜索版本号或平台..."
-              clearable
-              style="width: 200px"
-              @keyup.enter="handleSearch"
-            >
-              <template #prefix>
-                <n-icon :component="SearchOutline" aria-hidden="true" />
-              </template>
-            </n-input>
-            <n-button type="primary" @click="handleAdd">
-              <template #icon><n-icon :component="AddOutline" aria-hidden="true" /></template>
-              新增版本
-            </n-button>
-          </n-space>
-        </div>
-      </template>
-
-      <n-tabs v-model:value="activePlatform" @update:value="handlePlatformChange">
-        <n-tab name="all">全部平台</n-tab>
-        <n-tab name="android">Android</n-tab>
-        <n-tab name="ios">iOS</n-tab>
-        <n-tab name="windows">Windows</n-tab>
-        <n-tab name="mac">macOS</n-tab>
-      </n-tabs>
-
-      <version-list
-        ref="versionListRef"
-        :platform="activePlatform"
-        :keyword="searchKeyword"
-        @edit="handleEdit"
-        @delete="handleDelete"
-        @refresh="handleRefresh"
-      />
-    </n-card>
-
-    <!-- 版本表单弹窗 -->
-    <version-form
-      v-model:visible="formVisible"
-      :edit-data="currentVersion"
-      @success="handleFormSuccess"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import { NCard, NButton, NInput, NIcon, NSpace, NTabs, NTab } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NButton, NCard, NIcon, NInput, NSpace, NTab, NTabs } from 'naive-ui';
+import { AddOutline, SearchOutline } from '@vicons/ionicons5';
 import VersionList from './components/VersionList.vue';
 import VersionForm from './components/VersionForm.vue';
-import {
-  SearchOutline,
-  AddOutline
-} from '@vicons/ionicons5';
 
 const mounted = ref(false);
 const versionListRef = ref<InstanceType<typeof VersionList> | null>(null);
@@ -104,6 +47,55 @@ onMounted(() => {
   mounted.value = true;
 });
 </script>
+
+<template>
+  <div class="app-update-container">
+    <NCard v-if="mounted" :bordered="false" class="page-card">
+      <template #header>
+        <div class="card-header">
+          <span class="page-title">APP版本更新管理</span>
+          <NSpace>
+            <NInput
+              v-model:value="searchKeyword"
+              placeholder="搜索版本号或平台..."
+              clearable
+              style="width: 200px"
+              @keyup.enter="handleSearch"
+            >
+              <template #prefix>
+                <NIcon :component="SearchOutline" aria-hidden="true" />
+              </template>
+            </NInput>
+            <NButton type="primary" @click="handleAdd">
+              <template #icon><NIcon :component="AddOutline" aria-hidden="true" /></template>
+              新增版本
+            </NButton>
+          </NSpace>
+        </div>
+      </template>
+
+      <NTabs v-model:value="activePlatform" @update:value="handlePlatformChange">
+        <NTab name="all">全部平台</NTab>
+        <NTab name="android">Android</NTab>
+        <NTab name="ios">iOS</NTab>
+        <NTab name="windows">Windows</NTab>
+        <NTab name="mac">macOS</NTab>
+      </NTabs>
+
+      <VersionList
+        ref="versionListRef"
+        :platform="activePlatform"
+        :keyword="searchKeyword"
+        @edit="handleEdit"
+        @delete="handleDelete"
+        @refresh="handleRefresh"
+      />
+    </NCard>
+
+    <!-- 版本表单弹窗 -->
+    <VersionForm v-model:visible="formVisible" :edit-data="currentVersion" @success="handleFormSuccess" />
+  </div>
+</template>
 
 <style scoped>
 .app-update-container {

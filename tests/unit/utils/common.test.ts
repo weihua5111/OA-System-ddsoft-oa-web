@@ -2,7 +2,22 @@
  * 通用工具函数测试
  * 测试 src/utils/common.ts 中所有导出函数
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+// 导入真实实现（路径别名在 vitest.config.ts 中已配置）
+import {
+  arraysEqualSet,
+  handleTree,
+  humpToLine,
+  isImage,
+  isNotNull,
+  isNull,
+  toggleHtmlClass,
+  transformRecordToNumberOption,
+  transformRecordToOption,
+  transformToURLSearchParams,
+  translateOptions
+} from '@/utils/common';
 
 // Mock $t
 vi.mock('@/locales', () => ({
@@ -16,21 +31,6 @@ vi.mock('@/enum/business', () => ({
     File: '.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.pdf,.zip,.rar,.7z'
   }
 }));
-
-// 导入真实实现（路径别名在 vitest.config.ts 中已配置）
-import {
-  transformRecordToOption,
-  transformRecordToNumberOption,
-  translateOptions,
-  toggleHtmlClass,
-  humpToLine,
-  isNotNull,
-  isNull,
-  isImage,
-  handleTree,
-  transformToURLSearchParams,
-  arraysEqualSet
-} from '@/utils/common';
 
 describe('transformRecordToOption', () => {
   it('应将 record 转换为 {value, label} 数组', () => {

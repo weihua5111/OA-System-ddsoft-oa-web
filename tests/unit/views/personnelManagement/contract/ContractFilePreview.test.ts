@@ -2,10 +2,11 @@
  * 合同文件预览页测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { ref, nextTick, computed } from 'vue';
+import { computed, nextTick, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
 import { useRoute, useRouter } from 'vue-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/modules/personnel', () => ({
   fetchContractFile: vi.fn().mockResolvedValue({
@@ -47,8 +48,9 @@ describe('合同文件预览页 - 页面加载', () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
-    wrapper = mount({
-      template: `
+    wrapper = mount(
+      {
+        template: `
         <div class="contract-file-preview">
           <div class="preview-header">
             <h3>{{ fileName || '加载中...' }}</h3>
@@ -77,74 +79,87 @@ describe('合同文件预览页 - 页面加载', () => {
           </div>
         </div>
       `,
-      setup() {
-        const loading = ref(true);
-        const fileUrl = ref<string | null>(null);
-        const fileName = ref('');
-        const fileType = ref('pdf');
-        const error = ref<string | null>(null);
-        const zoomLevel = ref(100);
-        const currentPage = ref(1);
-        const totalPages = ref(1);
-        const route = useRoute();
-        const router = useRouter();
+        setup() {
+          const loading = ref(true);
+          const fileUrl = ref<string | null>(null);
+          const fileName = ref('');
+          const fileType = ref('pdf');
+          const error = ref<string | null>(null);
+          const zoomLevel = ref(100);
+          const currentPage = ref(1);
+          const totalPages = ref(1);
+          const route = useRoute();
+          const router = useRouter();
 
-        const isImage = computed(() => ['jpg', 'jpeg', 'png', 'gif', 'bmp'].includes(fileType.value));
+          const isImage = computed(() => ['jpg', 'jpeg', 'png', 'gif', 'bmp'].includes(fileType.value));
 
-        const loadFile = async () => {
-          loading.value = true;
-          error.value = null;
-          try {
-            await new Promise(resolve => setTimeout(resolve, 100));
-            fileName.value = '合同.pdf';
-            fileUrl.value = '/files/contract.pdf';
-            fileType.value = 'pdf';
-            loading.value = false;
-          } catch (e) {
-            error.value = '文件加载失败';
-            loading.value = false;
-          }
-        };
+          const loadFile = async () => {
+            loading.value = true;
+            error.value = null;
+            try {
+              await new Promise(resolve => setTimeout(resolve, 100));
+              fileName.value = '合同.pdf';
+              fileUrl.value = '/files/contract.pdf';
+              fileType.value = 'pdf';
+              loading.value = false;
+            } catch (e) {
+              error.value = '文件加载失败';
+              loading.value = false;
+            }
+          };
 
-        const handleDownload = () => {
-          if (fileUrl.value) {
-            window.open(fileUrl.value);
-          }
-        };
+          const handleDownload = () => {
+            if (fileUrl.value) {
+              window.open(fileUrl.value);
+            }
+          };
 
-        const handlePrint = () => {
-          window.print();
-        };
+          const handlePrint = () => {
+            window.print();
+          };
 
-        const handleZoomIn = () => {
-          if (zoomLevel.value < 200) {
-            zoomLevel.value += 10;
-          }
-        };
+          const handleZoomIn = () => {
+            if (zoomLevel.value < 200) {
+              zoomLevel.value += 10;
+            }
+          };
 
-        const handleZoomOut = () => {
-          if (zoomLevel.value > 50) {
-            zoomLevel.value -= 10;
-          }
-        };
+          const handleZoomOut = () => {
+            if (zoomLevel.value > 50) {
+              zoomLevel.value -= 10;
+            }
+          };
 
-        const handleBack = () => {
-          router.back();
-        };
+          const handleBack = () => {
+            router.back();
+          };
 
-        loadFile();
+          loadFile();
 
-        return {
-          loading, fileUrl, fileName, fileType, error,
-          zoomLevel, currentPage, totalPages, isImage,
-          handleDownload, handlePrint, handleZoomIn, handleZoomOut, handleBack
-        };
+          return {
+            loading,
+            fileUrl,
+            fileName,
+            fileType,
+            error,
+            zoomLevel,
+            currentPage,
+            totalPages,
+            isImage,
+            handleDownload,
+            handlePrint,
+            handleZoomIn,
+            handleZoomOut,
+            handleBack
+          };
+        }
+      },
+      {
+        global: {
+          mocks: { $route: mockRoute, $router: mockRouter }
+        }
       }
-    }, {
-      global: {
-        mocks: { $route: mockRoute, $router: mockRouter }
-      }
-    });
+    );
   });
 
   afterEach(() => {
@@ -234,9 +249,9 @@ describe('合同文件预览页 - 数据加载', () => {
 
   it('文件大小格式化正确', () => {
     const formatSize = (bytes: number) => {
-      if (bytes < 1024) return bytes + ' B';
-      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + ' KB';
-      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
     };
     expect(formatSize(1024)).toBe('1.00 KB');
     expect(formatSize(1048576)).toBe('1.00 MB');
@@ -277,7 +292,9 @@ describe('合同文件预览页 - 数据加载', () => {
         return { timeout };
       }
     });
-    setTimeout(() => { timeout.value = true; }, 100);
+    setTimeout(() => {
+      timeout.value = true;
+    }, 100);
     await new Promise(resolve => setTimeout(resolve, 150));
     expect(wrapper.text()).toBe('加载超时');
   });
@@ -349,7 +366,9 @@ describe('合同文件预览页 - 组件交互', () => {
       setup() {
         return {
           zoomLevel,
-          zoomIn: () => { if (zoomLevel.value < 200) zoomLevel.value += 10; }
+          zoomIn: () => {
+            if (zoomLevel.value < 200) zoomLevel.value += 10;
+          }
         };
       }
     });
@@ -364,7 +383,9 @@ describe('合同文件预览页 - 组件交互', () => {
       setup() {
         return {
           zoomLevel,
-          zoomOut: () => { if (zoomLevel.value > 50) zoomLevel.value -= 10; }
+          zoomOut: () => {
+            if (zoomLevel.value > 50) zoomLevel.value -= 10;
+          }
         };
       }
     });
@@ -379,7 +400,9 @@ describe('合同文件预览页 - 组件交互', () => {
       setup() {
         return {
           zoomLevel,
-          zoomIn: () => { if (zoomLevel.value < 200) zoomLevel.value += 10; }
+          zoomIn: () => {
+            if (zoomLevel.value < 200) zoomLevel.value += 10;
+          }
         };
       }
     });
@@ -394,7 +417,9 @@ describe('合同文件预览页 - 组件交互', () => {
       setup() {
         return {
           zoomLevel,
-          zoomOut: () => { if (zoomLevel.value > 50) zoomLevel.value -= 10; }
+          zoomOut: () => {
+            if (zoomLevel.value > 50) zoomLevel.value -= 10;
+          }
         };
       }
     });
@@ -720,7 +745,10 @@ describe('合同文件预览页 - 错误处理', () => {
       setup() {
         return {
           hasError,
-          reload: () => { reloadCount.value++; hasError.value = false; }
+          reload: () => {
+            reloadCount.value++;
+            hasError.value = false;
+          }
         };
       }
     });

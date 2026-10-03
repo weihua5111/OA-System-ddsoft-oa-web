@@ -16,19 +16,28 @@
  * Emits:
  *  - update:modelValue  返回 MenuIconConfig
  */
-import { ref, computed, watch } from 'vue';
-import { NUpload, NSpace, NButton, NInput, NIcon, NTooltip, NModal, NTabs, NTab, NColorPicker, NGrid, NGi, useMessage } from 'naive-ui';
+import { computed, ref, watch } from 'vue';
+import {
+  NButton,
+  NColorPicker,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NSpace,
+  NTab,
+  NTabs,
+  NTooltip,
+  NUpload,
+  useMessage
+} from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
-
-
-;;;
-import { ImageOutline, LibraryOutline, GlobeOutline, TrashOutline, SearchOutline } from '@vicons/ionicons5';
+import { GlobeOutline, ImageOutline, LibraryOutline, SearchOutline, TrashOutline } from '@vicons/ionicons5';
 import { Icon } from '@iconify/vue';
 import { uploadFile } from '@/service/api/system/personal-setting';
-import IconLibrarySelector, {
-  getIconUrl
-} from '@/components/business/icon-library/IconLibrarySelector.vue';
 import type { SysIcon } from '@/service/api/system/icon';
+import IconLibrarySelector, { getIconUrl } from '@/components/business/icon-library/IconLibrarySelector.vue';
 import { COMMON_ICONIFY_ICONS, ICON_SET_CATEGORIES } from './iconify-icons-data';
 
 export interface MenuIconConfig {
@@ -106,10 +115,13 @@ const iconifyCategories = ICON_SET_CATEGORIES.map((cat, idx) => ({
 /**
  * 分类过滤：iconifyCategory 存的是前缀（如 'mdi:'），'all' 表示全部
  */
-const iconSetPrefixes: Record<string, string> = ICON_SET_CATEGORIES.reduce((acc, cat) => {
-  if (cat.prefix) acc[cat.prefix] = cat.prefix;
-  return acc;
-}, {} as Record<string, string>);
+const iconSetPrefixes: Record<string, string> = ICON_SET_CATEGORIES.reduce(
+  (acc, cat) => {
+    if (cat.prefix) acc[cat.prefix] = cat.prefix;
+    return acc;
+  },
+  {} as Record<string, string>
+);
 
 /** 过滤后的图标列表 */
 const filteredIconifyIcons = computed(() => {
@@ -121,7 +133,7 @@ const filteredIconifyIcons = computed(() => {
       const lowerName = name.toLowerCase();
       if (lowerName.includes(kw)) return true;
       // 支持 "set:name" 格式的前缀搜索（如 "mdi" 匹配所有 mdi: 图标）
-      const setPrefix = kw.endsWith(':') ? kw : kw + ':';
+      const setPrefix = kw.endsWith(':') ? kw : `${kw}:`;
       if (lowerName.startsWith(setPrefix)) return true;
       return false;
     });
@@ -138,8 +150,8 @@ const filteredIconifyIcons = computed(() => {
 /** 当前是否有有效图标可预览 */
 const hasPreview = computed(() => {
   const c = config.value;
-  if (c.type === 'upload' || c.type === 'library') return !!c.url;
-  if (c.type === 'iconify') return !!validIconifyName.value;
+  if (c.type === 'upload' || c.type === 'library') return Boolean(c.url);
+  if (c.type === 'iconify') return Boolean(validIconifyName.value);
   return false;
 });
 
@@ -281,7 +293,7 @@ function handleClear() {
 
 watch(
   () => props.modelValue,
-  (v) => {
+  v => {
     if (!v) {
       activeType.value = 'upload';
       uploadFileList.value = [];
@@ -315,24 +327,36 @@ watch(
       <div
         class="source-tab"
         :class="{ active: activeType === 'upload' }"
+        role="button"
+        tabindex="0"
         @click="switchType('upload')"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         <NIcon size="14" aria-hidden="true"><ImageOutline /></NIcon>
         <span>本地上传</span>
       </div>
       <div
         class="source-tab"
         :class="{ active: activeType === 'library' }"
+        role="button"
+        tabindex="0"
         @click="switchType('library')"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         <NIcon size="14" aria-hidden="true"><LibraryOutline /></NIcon>
         <span>图标库</span>
       </div>
       <div
         class="source-tab"
         :class="{ active: activeType === 'iconify' }"
+        role="button"
+        tabindex="0"
         @click="switchType('iconify')"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         <NIcon size="14" aria-hidden="true"><GlobeOutline /></NIcon>
         <span>在线图标</span>
       </div>
@@ -343,10 +367,10 @@ watch(
       <!-- 本地上传 -->
       <div v-if="activeType === 'upload'" class="upload-area">
         <NUpload
+          v-model:file-list="uploadFileList"
           list-type="image-card"
           :max="1"
           accept="image/*"
-          v-model:file-list="uploadFileList"
           :custom-request="handleUpload"
         />
       </div>
@@ -356,16 +380,24 @@ watch(
         <div v-if="hasPreview" class="preview-wrap">
           <img :src="previewUrl" class="preview-img" alt="图标" />
           <div class="preview-actions">
-            <NButton size="tiny" text type="primary" @click="libraryVisible = true">
-              更换图标
-            </NButton>
+            <NButton size="tiny" text type="primary" @click="libraryVisible = true">更换图标</NButton>
             <NButton size="tiny" text type="error" @click="handleClear">
-              <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
+              <template #icon>
+                <NIcon aria-hidden="true"><TrashOutline /></NIcon>
+              </template>
               清除
             </NButton>
           </div>
         </div>
-        <div v-else class="empty-library" @click="libraryVisible = true" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          v-else
+          class="empty-library"
+          role="button"
+          tabindex="0"
+          @click="libraryVisible = true"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <NIcon size="32" :depth="3" aria-hidden="true"><LibraryOutline /></NIcon>
           <span class="empty-text">点击从图标库选择</span>
         </div>
@@ -373,7 +405,7 @@ watch(
 
       <!-- 在线图标 -->
       <div v-else-if="activeType === 'iconify'" class="iconify-area">
-        <NSpace vertical :size="12" style="width: 100%;">
+        <NSpace vertical :size="12" style="width: 100%">
           <div class="iconify-input-wrap">
             <NInput
               v-model:value="iconifyInput"
@@ -386,7 +418,9 @@ watch(
               </template>
               <template #suffix>
                 <NButton size="tiny" text type="primary" @click="openIconifyPicker">
-                  <template #icon><NIcon aria-hidden="true"><SearchOutline /></NIcon></template>
+                  <template #icon>
+                    <NIcon aria-hidden="true"><SearchOutline /></NIcon>
+                  </template>
                   图标库
                 </NButton>
               </template>
@@ -394,11 +428,7 @@ watch(
           </div>
           <div v-if="hasPreview" class="iconify-preview-wrap">
             <div class="iconify-preview" :style="{ color: iconifyColor }">
-              <Icon
-                :icon="validIconifyName"
-                :width="48"
-                :height="48" aria-hidden="true"
-              />
+              <Icon :icon="validIconifyName" :width="48" :height="48" aria-hidden="true" />
             </div>
             <NColorPicker
               v-model:value="iconifyColor"
@@ -408,7 +438,9 @@ watch(
               @update:value="onIconifyColorChange"
             />
             <NButton size="tiny" text type="error" @click="handleClear">
-              <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
+              <template #icon>
+                <NIcon aria-hidden="true"><TrashOutline /></NIcon>
+              </template>
               清除
             </NButton>
           </div>
@@ -434,30 +466,16 @@ watch(
       preset="card"
       style="width: 720px; max-width: 96vw"
     >
-      <NSpace vertical :size="16" style="width: 100%;">
+      <NSpace vertical :size="16" style="width: 100%">
         <!-- 搜索 + 分类 -->
         <div class="iconify-picker-header">
-          <NInput
-            v-model:value="iconifySearch"
-            placeholder="搜索图标..."
-            clearable
-            style="width: 220px"
-          >
+          <NInput v-model:value="iconifySearch" placeholder="搜索图标..." clearable style="width: 220px">
             <template #prefix>
               <NIcon aria-hidden="true"><SearchOutline /></NIcon>
             </template>
           </NInput>
-          <NTabs
-            v-model:value="iconifyCategory"
-            type="line"
-            size="small"
-            style="flex: 1"
-          >
-            <NTab
-              v-for="cat in iconifyCategories"
-              :key="cat.value"
-              :name="cat.value"
-            >
+          <NTabs v-model:value="iconifyCategory" type="line" size="small" style="flex: 1">
+            <NTab v-for="cat in iconifyCategories" :key="cat.value" :name="cat.value">
               {{ cat.label }}
             </NTab>
           </NTabs>
@@ -470,8 +488,12 @@ watch(
             :key="name"
             class="iconify-picker-item"
             :class="{ active: validIconifyName === name }"
+            role="button"
+            tabindex="0"
             @click="selectIconifyIcon(name)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <Icon :icon="name" width="28" height="28" aria-hidden="true" />
             <span class="iconify-picker-label">{{ name.split(':')[1] || name }}</span>
           </div>
@@ -508,7 +530,13 @@ watch(
   cursor: pointer;
   font-size: 13px;
   color: var(--n-text-color-2);
-  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
   user-select: none;
 }
 
@@ -575,7 +603,13 @@ watch(
   border: 1px dashed var(--n-border-color);
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
   color: var(--n-text-color-3);
   width: fit-content;
 }
@@ -654,7 +688,13 @@ watch(
   padding: 10px 6px;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
   border: 1px solid transparent;
 }
 

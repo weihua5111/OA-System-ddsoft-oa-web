@@ -3,11 +3,9 @@
  * 项目列表简化版（用于选择器）
  * 从 Vue 2 + Ant Design Vue 迁移到 Vue 3 + Naive UI + TypeScript
  */
-import { ref, onMounted, h } from 'vue';
-import { NCard, NDataTable, NButton, NIcon, NSpace, NTag, useMessage, NPagination } from 'naive-ui';
+import { h, onMounted, ref } from 'vue';
+import { NButton, NCard, NDataTable, NIcon, NPagination, NSpace, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import { fetchProjectPage } from './api';
 import type { Project } from './types';
 import { PROJECT_STATUS_MAP } from './types';
@@ -86,7 +84,7 @@ const columns: DataTableColumns<Project> = [
 // 表格行选择配置
 const rowSelection = {
   checkedRowKeys: selectedRowKeys.value,
-  onUpdate:checkedRowKeys((keys: string[]) => {
+  onUpdate: checkedRowKeys((keys: string[]) => {
     // 验证选择
     if (props.details?.limit !== undefined) {
       if (props.details.limit === 1) {

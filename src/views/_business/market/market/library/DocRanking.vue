@@ -1,124 +1,14 @@
-<template>
-  <div class="doc-ranking">
-    <!-- 收藏排行 + Tab切换 + 评分卡片 + 右侧排行榜 -->
-    <div class="section-card">
-      <!-- 标题区 -->
-      <div class="section-header">
-        <div class="section-title">
-          <span class="icon">🏆</span>
-          <span>{{ sectionTitle || '收藏排行' }}</span>
-        </div>
-        <div class="tab-nav">
-          <span
-            v-for="tab in tabList"
-            :key="tab.id"
-            :class="['tab-btn', { active: activeTabId === tab.id }]"
-            @click="handleTabClick(tab)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            {{ tab.name }}
-          </span>
-        </div>
-      </div>
-
-      <!-- 内容区 -->
-      <div class="section-body">
-        <!-- 左侧文档卡片 -->
-        <div class="content-left">
-          <div class="doc-card-list" v-if="docList.length">
-            <div
-              class="doc-card"
-              v-for="(item, i) in docList"
-              :key="item.id"
-              @click="goToDetail(item.id)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <div class="doc-cover">
-                <img
-                  v-if="item.cover || item.thumbnailPath"
-                  :src="buildImgUrl(item.cover || item.thumbnailPath)"
-                  :alt="item.title || item.fileName"
-                />
-                <div class="doc-placeholder" v-else>
-                  <n-icon size="28" aria-hidden="true"><DocumentIcon /></n-icon>
-                </div>
-                <div class="file-badge">
-                  <FileTypeIcon :type="item.fileShowNames || item.fileType" />
-                </div>
-              </div>
-              <div class="doc-info">
-                <div class="doc-name">{{ item.title || item.fileName }}</div>
-                <div class="doc-meta">
-                  <div class="meta-rating">
-                    <n-rate :value="Number(item.score || 0) / 2" readonly size="small" />
-                    <span class="rating-val">{{ formatRating(item.score) }}</span>
-                  </div>
-                  <div class="meta-download">
-                    <span class="dl-icon">⬇</span>
-                    <span>{{ formatNum(item.download as number) }}下载</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="empty-state" v-else>
-            <n-empty description="暂无文档内容" />
-          </div>
-        </div>
-
-        <!-- 右侧热门文档排行榜 -->
-        <div class="content-right">
-          <div class="rank-title">热门文档排行榜</div>
-          <div
-            class="rank-item"
-            v-for="(item, i) in rankingList"
-            :key="item.id"
-            @click="goToDetail(item.id)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <template v-if="i === 0">
-              <!-- 第一名特殊布局 -->
-              <div class="rank-first">
-                <div class="rank-first-num">{{ i + 1 }}</div>
-                <div class="rank-first-img">
-                  <img
-                    v-if="item.cover"
-                    :src="buildImgUrl(item.cover)"
-                    :alt="item.title"
-                  />
-                  <div class="rank-first-icon">
-                    <FileTypeIcon :type="item.fileShowNames || item.fileType" />
-                  </div>
-                </div>
-                <div class="rank-first-info">
-                  <div class="rank-first-name">{{ item.title || item.fileName }}</div>
-                  <div class="rank-first-stats">
-                    <span>⭐ {{ formatRating(item.score) }}</span>
-                    <span>⬇ {{ formatNum(item.download as number) }}</span>
-                  </div>
-                </div>
-              </div>
-            </template>
-            <template v-else>
-              <div class="rank-num" :class="`rank-${i >= 3 ? 'other' : i + 1}`">{{ i + 1 }}</div>
-              <div class="rank-name">{{ item.title || item.fileName }}</div>
-            </template>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NIcon, NEmpty, NRate } from 'naive-ui';
-
+import { NEmpty, NIcon, NRate } from 'naive-ui';
 import {
-  fetchLibraryColumns,
-  fetchLibraryClasses,
-  fetchLibraryFileList,
-  fetchLibraryRanking,
   type LibraryClassItem,
-  type LibraryFileItem
+  type LibraryFileItem,
+  fetchLibraryClasses,
+  fetchLibraryColumns,
+  fetchLibraryFileList,
+  fetchLibraryRanking
 } from '@/service/api/market';
 import FileTypeIcon from './FileTypeIcon.vue';
 
@@ -143,8 +33,8 @@ const buildImgUrl = (path: string) => {
 
 const formatNum = (num?: number) => {
   if (!num) return '0';
-  if (num >= 10000) return (num / 10000).toFixed(1) + 'w';
-  if (num >= 1000) return (num / 1000).toFixed(1) + 'k';
+  if (num >= 10000) return `${(num / 10000).toFixed(1)}w`;
+  if (num >= 1000) return `${(num / 1000).toFixed(1)}k`;
   return num.toString();
 };
 
@@ -192,13 +82,131 @@ const goToDetail = (id: string | number) => {
 };
 
 const formatRating = (score?: number | string) => {
-  const num = typeof score === 'string' ? parseFloat(score) : score;
+  const num = typeof score === 'string' ? Number.parseFloat(score) : score;
   return ((num as number) || 0).toFixed(1);
 };
 
 // 默认加载
 loadTabs('');
 </script>
+
+<template>
+  <div class="doc-ranking">
+    <!-- 收藏排行 + Tab切换 + 评分卡片 + 右侧排行榜 -->
+    <div class="section-card">
+      <!-- 标题区 -->
+      <div class="section-header">
+        <div class="section-title">
+          <span class="icon">🏆</span>
+          <span>{{ sectionTitle || '收藏排行' }}</span>
+        </div>
+        <div class="tab-nav">
+          <span
+            v-for="tab in tabList"
+            :key="tab.id"
+            class="tab-btn"
+            :class="[{ active: activeTabId === tab.id }]"
+            role="button"
+            tabindex="0"
+            @click="handleTabClick(tab)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            {{ tab.name }}
+          </span>
+        </div>
+      </div>
+
+      <!-- 内容区 -->
+      <div class="section-body">
+        <!-- 左侧文档卡片 -->
+        <div class="content-left">
+          <div v-if="docList.length" class="doc-card-list">
+            <div
+              v-for="(item, i) in docList"
+              :key="item.id"
+              class="doc-card"
+              role="button"
+              tabindex="0"
+              @click="goToDetail(item.id)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <div class="doc-cover">
+                <img
+                  v-if="item.cover || item.thumbnailPath"
+                  :src="buildImgUrl(item.cover || item.thumbnailPath)"
+                  :alt="item.title || item.fileName"
+                />
+                <div v-else class="doc-placeholder">
+                  <NIcon size="28" aria-hidden="true"><DocumentIcon /></NIcon>
+                </div>
+                <div class="file-badge">
+                  <FileTypeIcon :type="item.fileShowNames || item.fileType" />
+                </div>
+              </div>
+              <div class="doc-info">
+                <div class="doc-name">{{ item.title || item.fileName }}</div>
+                <div class="doc-meta">
+                  <div class="meta-rating">
+                    <NRate :value="Number(item.score || 0) / 2" readonly size="small" />
+                    <span class="rating-val">{{ formatRating(item.score) }}</span>
+                  </div>
+                  <div class="meta-download">
+                    <span class="dl-icon">⬇</span>
+                    <span>{{ formatNum(item.download as number) }}下载</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div v-else class="empty-state">
+            <NEmpty description="暂无文档内容" />
+          </div>
+        </div>
+
+        <!-- 右侧热门文档排行榜 -->
+        <div class="content-right">
+          <div class="rank-title">热门文档排行榜</div>
+          <div
+            v-for="(item, i) in rankingList"
+            :key="item.id"
+            class="rank-item"
+            role="button"
+            tabindex="0"
+            @click="goToDetail(item.id)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <template v-if="i === 0">
+              <!-- 第一名特殊布局 -->
+              <div class="rank-first">
+                <div class="rank-first-num">{{ i + 1 }}</div>
+                <div class="rank-first-img">
+                  <img v-if="item.cover" :src="buildImgUrl(item.cover)" :alt="item.title" />
+                  <div class="rank-first-icon">
+                    <FileTypeIcon :type="item.fileShowNames || item.fileType" />
+                  </div>
+                </div>
+                <div class="rank-first-info">
+                  <div class="rank-first-name">{{ item.title || item.fileName }}</div>
+                  <div class="rank-first-stats">
+                    <span>⭐ {{ formatRating(item.score) }}</span>
+                    <span>⬇ {{ formatNum(item.download as number) }}</span>
+                  </div>
+                </div>
+              </div>
+            </template>
+            <template v-else>
+              <div class="rank-num" :class="`rank-${i >= 3 ? 'other' : i + 1}`">{{ i + 1 }}</div>
+              <div class="rank-name">{{ item.title || item.fileName }}</div>
+            </template>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .doc-ranking {
@@ -246,7 +254,13 @@ loadTabs('');
   font-size: 14px;
   color: #222;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .tab-btn.active {
@@ -462,9 +476,16 @@ loadTabs('');
   vertical-align: middle;
 }
 
-.rank-num.rank-1 { background: #ffd700; }
-.rank-num.rank-2 { background: #c0c0c0; }
-.rank-num.rank-other { background: #eee; color: #666; }
+.rank-num.rank-1 {
+  background: #ffd700;
+}
+.rank-num.rank-2 {
+  background: #c0c0c0;
+}
+.rank-num.rank-other {
+  background: #eee;
+  color: #666;
+}
 
 .rank-name {
   display: inline;

@@ -1,5 +1,7 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { $t } from '@/locales';
+
+defineProps<Props>();
 
 defineOptions({
   name: 'ReloadButton'
@@ -8,8 +10,6 @@ defineOptions({
 interface Props {
   loading?: boolean;
 }
-
-defineProps<Props>();
 </script>
 
 <template>

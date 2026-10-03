@@ -2,8 +2,8 @@
  * 项目设置 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ProjectSetting from '@/views/personal-setting/modules/project-setting.vue';
 
 const mockApi = {
@@ -80,7 +80,16 @@ describe('ProjectSetting - 数据加载', () => {
   it('应该调用API获取项目配置', async () => {
     mockApi.getProjectConfig.mockResolvedValue({ data: { projectName: 'My Project' } });
     const wrapper = mount(ProjectSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(mockApi.getProjectConfig).toHaveBeenCalled();
@@ -89,7 +98,16 @@ describe('ProjectSetting - 数据加载', () => {
   it('应该正确解析项目名称', async () => {
     mockApi.getProjectConfig.mockResolvedValue({ data: { projectName: 'New Project' } });
     const wrapper = mount(ProjectSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.projectName).toBe('New Project');
@@ -98,7 +116,16 @@ describe('ProjectSetting - 数据加载', () => {
   it('应该正确解析项目描述', async () => {
     mockApi.getProjectConfig.mockResolvedValue({ data: { projectDescription: 'New description' } });
     const wrapper = mount(ProjectSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.projectDescription).toBe('New description');
@@ -107,7 +134,16 @@ describe('ProjectSetting - 数据加载', () => {
   it('应该正确解析启用状态', async () => {
     mockApi.getProjectConfig.mockResolvedValue({ data: { enableProject: true } });
     const wrapper = mount(ProjectSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.enableProject).toBe(true);
@@ -116,7 +152,16 @@ describe('ProjectSetting - 数据加载', () => {
   it('应该正确解析默认视图', async () => {
     mockApi.getProjectConfig.mockResolvedValue({ data: { defaultView: 'list' } });
     const wrapper = mount(ProjectSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.defaultView).toBe('list');
@@ -125,7 +170,16 @@ describe('ProjectSetting - 数据加载', () => {
   it('应该正确解析自动保存设置', async () => {
     mockApi.getProjectConfig.mockResolvedValue({ data: { enableAutoSave: true } });
     const wrapper = mount(ProjectSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.enableAutoSave).toBe(true);
@@ -134,7 +188,16 @@ describe('ProjectSetting - 数据加载', () => {
   it('应该处理空配置数据', async () => {
     mockApi.getProjectConfig.mockResolvedValue({ data: null });
     const wrapper = mount(ProjectSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData).toBeDefined();
@@ -143,7 +206,16 @@ describe('ProjectSetting - 数据加载', () => {
   it('应该处理加载状态', async () => {
     mockApi.getProjectConfig.mockImplementation(() => new Promise(() => {}));
     const wrapper = mount(ProjectSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     expect(wrapper.vm.loading).toBe(true);
   });
@@ -153,7 +225,16 @@ describe('ProjectSetting - 表单操作', () => {
   it('应该允许修改项目名称', async () => {
     mockApi.getProjectConfig.mockResolvedValue({ data: { projectName: 'Old Name' } });
     const wrapper = mount(ProjectSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.projectName = 'New Name';
@@ -163,7 +244,16 @@ describe('ProjectSetting - 表单操作', () => {
   it('应该允许修改项目描述', async () => {
     mockApi.getProjectConfig.mockResolvedValue({ data: { projectDescription: 'Old' } });
     const wrapper = mount(ProjectSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.projectDescription = 'New description';
@@ -173,7 +263,16 @@ describe('ProjectSetting - 表单操作', () => {
   it('应该允许修改默认视图', async () => {
     mockApi.getProjectConfig.mockResolvedValue({ data: { defaultView: 'kanban' } });
     const wrapper = mount(ProjectSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.defaultView = 'timeline';
@@ -183,7 +282,16 @@ describe('ProjectSetting - 表单操作', () => {
   it('修改配置后应该启用保存按钮', async () => {
     mockApi.getProjectConfig.mockResolvedValue({ data: { projectName: 'Project' } });
     const wrapper = mount(ProjectSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.projectName = 'New Project';
@@ -194,7 +302,16 @@ describe('ProjectSetting - 表单操作', () => {
     mockApi.getProjectConfig.mockResolvedValue({ data: {} });
     mockApi.saveProjectConfig.mockResolvedValue({ data: true });
     const wrapper = mount(ProjectSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleSave();
@@ -205,7 +322,16 @@ describe('ProjectSetting - 表单操作', () => {
 describe('ProjectSetting - 状态管理', () => {
   it('应该正确初始化状态', () => {
     const wrapper = mount(ProjectSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     expect(wrapper.vm.loading).toBe(false);
     expect(wrapper.vm.saveDisabled).toBe(true);
@@ -214,7 +340,16 @@ describe('ProjectSetting - 状态管理', () => {
   it('应该正确追踪加载状态', async () => {
     mockApi.getProjectConfig.mockImplementation(() => new Promise(() => {}));
     const wrapper = mount(ProjectSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     expect(wrapper.vm.loading).toBe(true);
   });
@@ -222,7 +357,16 @@ describe('ProjectSetting - 状态管理', () => {
   it('修改数据应该标记为脏数据', async () => {
     mockApi.getProjectConfig.mockResolvedValue({ data: { projectName: 'Project' } });
     const wrapper = mount(ProjectSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.projectName = 'New Project';
@@ -234,7 +378,16 @@ describe('ProjectSetting - 错误处理', () => {
   it('应该处理API请求失败', async () => {
     mockApi.getProjectConfig.mockRejectedValue(new Error('Network error'));
     const wrapper = mount(ProjectSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.error).toBeDefined();
@@ -243,7 +396,16 @@ describe('ProjectSetting - 错误处理', () => {
   it('应该显示错误消息', async () => {
     mockApi.getProjectConfig.mockRejectedValue(new Error('Failed to load'));
     const wrapper = mount(ProjectSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.errorMessage).toBeDefined();
@@ -253,7 +415,16 @@ describe('ProjectSetting - 错误处理', () => {
     mockApi.getProjectConfig.mockResolvedValue({ data: {} });
     mockApi.saveProjectConfig.mockRejectedValue(new Error('Save failed'));
     const wrapper = mount(ProjectSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleSave();
@@ -263,7 +434,16 @@ describe('ProjectSetting - 错误处理', () => {
   it('应该处理网络错误', async () => {
     mockApi.getProjectConfig.mockRejectedValue(new Error('Network connection failed'));
     const wrapper = mount(ProjectSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.errorMessage).toContain('网络');
@@ -272,7 +452,16 @@ describe('ProjectSetting - 错误处理', () => {
   it('应该处理超时时情况', async () => {
     mockApi.getProjectConfig.mockRejectedValue(new Error('Timeout'));
     const wrapper = mount(ProjectSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.error).toBeDefined();
@@ -281,7 +470,16 @@ describe('ProjectSetting - 错误处理', () => {
   it('错误状态应该允许重试', async () => {
     mockApi.getProjectConfig.mockRejectedValueOnce(new Error('Error')).mockResolvedValueOnce({ data: {} });
     const wrapper = mount(ProjectSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.retry();

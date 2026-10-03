@@ -4,17 +4,17 @@
  * @description 用于管理和删除应用分类，支持树形结构展示
  */
 import { defineOptions } from 'vue';
-import { ref, computed, watch } from 'vue';
-import { NModal, NCard, NTree, NButton, NSpace, NPopconfirm, NSpin, NEmpty, NText, NAlert, useMessage } from 'naive-ui';
+import { computed, ref, watch } from 'vue';
+import { NAlert, NButton, NCard, NEmpty, NModal, NPopconfirm, NSpace, NSpin, NText, NTree, useMessage } from 'naive-ui';
 import type { TreeOption } from 'naive-ui';
-
-
+import { type AppGroup, fetchAppGroupTree, fetchDeleteAppGroup } from '@/service/api/freeflow';
 import { $t } from '@/locales';
-import {
-  fetchAppGroupTree,
-  fetchDeleteAppGroup,
-  type AppGroup
-} from '@/service/api/freeflow';
+
+const props = withDefaults(defineProps<Props>(), {
+  visible: false
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'FreeFlowDelApplication' });
 
@@ -27,12 +27,6 @@ interface Emits {
   (e: 'update:visible', value: boolean): void;
   (e: 'success'): void;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  visible: false
-});
-
-const emit = defineEmits<Emits>();
 
 // ==================== 状态 ====================
 const message = useMessage();
@@ -53,7 +47,7 @@ const expandedKeys = ref<string[]>([]);
 /** 当前选中的节点信息 */
 const selectedNode = computed(() => {
   if (!selectedKey.value) return null;
-  
+
   function findNode(nodes: TreeOption[]): TreeOption | null {
     for (const node of nodes) {
       if (node.key === selectedKey.value) return node;
@@ -64,14 +58,14 @@ const selectedNode = computed(() => {
     }
     return null;
   }
-  
+
   return findNode(treeData.value);
 });
 
 /** 是否有子节点 */
 const hasChildren = computed(() => {
   if (!selectedNode.value) return false;
-  return !!(selectedNode.value as any).children?.length;
+  return Boolean((selectedNode.value as any).children?.length);
 });
 
 // ==================== 方法 ====================
@@ -84,10 +78,10 @@ async function loadGroupTree() {
   try {
     const res = await fetchAppGroupTree({ typeStatus: 1 });
     const data = res.data || [];
-    
+
     // 转换为树形结构
     treeData.value = convertToTree(data);
-    
+
     // 默认展开第一层
     if (treeData.value.length > 0) {
       expandedKeys.value = treeData.value.map(item => item.key as string);
@@ -161,7 +155,7 @@ function handleClose() {
 /** 监听弹窗打开 */
 watch(
   () => props.visible,
-  (val) => {
+  val => {
     if (val) {
       selectedKey.value = null;
       loadGroupTree();
@@ -199,23 +193,19 @@ watch(
             @update:expanded-keys="handleExpand"
           />
 
-          <NEmpty v-else :description="'暂无分类数据'" />
+          <NEmpty v-else description="暂无分类数据" />
         </div>
 
         <!-- 选中信息 -->
-        <div v-if="selectedNode" class="selected-info w-48 p-4 bg-gray-50 rounded">
+        <div v-if="selectedNode" class="selected-info w-48 rounded bg-gray-50 p-4">
           <NText strong>当前选择：</NText>
           <div class="mt-2">
             <NText>{{ (selectedNode as any).title || selectedNode.label }}</NText>
           </div>
-          
+
           <template v-if="hasChildren">
-            <NText type="warning" class="mt-2 block">
-              该分类包含子分类
-            </NText>
-            <NText depth="3" class="mt-1 block text-sm">
-              删除将同时删除所有子分类
-            </NText>
+            <NText type="warning" class="mt-2 block">该分类包含子分类</NText>
+            <NText depth="3" class="mt-1 block text-sm">删除将同时删除所有子分类</NText>
           </template>
         </div>
       </div>
@@ -224,18 +214,9 @@ watch(
     <template #footer>
       <NSpace justify="end">
         <NButton @click="handleClose">取消</NButton>
-        <NPopconfirm
-          :disabled="!selectedKey"
-          @positive-click="handleDelete"
-        >
+        <NPopconfirm :disabled="!selectedKey" @positive-click="handleDelete">
           <template #trigger>
-            <NButton
-              type="error"
-              :disabled="!selectedKey"
-              :loading="submitting"
-            >
-              删除
-            </NButton>
+            <NButton type="error" :disabled="!selectedKey" :loading="submitting">删除</NButton>
           </template>
           <template #default><span>确定删除选中的分类吗？</span></template>
         </NPopconfirm>

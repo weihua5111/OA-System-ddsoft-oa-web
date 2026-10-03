@@ -3,7 +3,7 @@
  * 投票数据统计页面
  * @author chenweihua
  */
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import type { CommunityVoteStatistics } from '@/service/api/community/types';
 import { getLocale } from '@/utils/format';
@@ -68,92 +68,88 @@ onMounted(() => {
 
 <template>
   <div class="vote-data">
-    <n-spin :show="loading">
+    <NSpin :show="loading">
       <!-- 页面头部 -->
       <div class="page-header">
-        <n-button text @click="goBack">
+        <NButton text @click="goBack">
           <template #icon>
             <icon-park-outline-left />
           </template>
           返回
-        </n-button>
+        </NButton>
         <h1 class="page-title">投票数据统计</h1>
       </div>
 
       <!-- 投票基本信息 -->
-      <n-card class="info-card" v-if="data?.vote">
+      <NCard v-if="data?.vote" class="info-card">
         <template #header>
           <div class="card-header">
             <span class="vote-title">{{ data.vote.title }}</span>
-            <n-tag :type="data.vote.state === 3 ? 'success' : 'default'">
+            <NTag :type="data.vote.state === 3 ? 'success' : 'default'">
               {{ getStateText(data.vote.state) }}
-            </n-tag>
+            </NTag>
           </div>
         </template>
-        <n-descriptions :column="2">
-          <n-descriptions-item label="发起人">
+        <NDescriptions :column="2">
+          <NDescriptionsItem label="发起人">
             {{ data.vote.createUserName || '匿名' }}
-          </n-descriptions-item>
-          <n-descriptions-item label="总参与人数">
-            <n-statistic :value="data.totalParticipants">
+          </NDescriptionsItem>
+          <NDescriptionsItem label="总参与人数">
+            <NStatistic :value="data.totalParticipants">
               <template #suffix>人</template>
-            </n-statistic>
-          </n-descriptions-item>
-          <n-descriptions-item label="开始时间">
+            </NStatistic>
+          </NDescriptionsItem>
+          <NDescriptionsItem label="开始时间">
             {{ formatTime(data.vote.startTime) }}
-          </n-descriptions-item>
-          <n-descriptions-item label="结束时间">
+          </NDescriptionsItem>
+          <NDescriptionsItem label="结束时间">
             {{ formatTime(data.vote.endTime) }}
-          </n-descriptions-item>
-          <n-descriptions-item label="投票说明" :span="2">
+          </NDescriptionsItem>
+          <NDescriptionsItem label="投票说明" :span="2">
             {{ data.vote.explainText || '无' }}
-          </n-descriptions-item>
-        </n-descriptions>
-      </n-card>
+          </NDescriptionsItem>
+        </NDescriptions>
+      </NCard>
 
       <!-- 投票选项统计 -->
-      <n-card title="投票选项统计" class="stats-card">
+      <NCard title="投票选项统计" class="stats-card">
         <div class="stats-list">
-          <div
-            v-for="(item, index) in data?.itemStats"
-            :key="item.id"
-            class="stats-item"
-          >
+          <div v-for="(item, index) in data?.itemStats" :key="item.id" class="stats-item">
             <div class="stats-header">
               <span class="stats-index">{{ index + 1 }}</span>
               <span class="stats-name">{{ item.itemName }}</span>
               <span class="stats-count">{{ item.voteCount }} 票</span>
               <span class="stats-percent">{{ getPercent(item.voteCount) }}%</span>
             </div>
-            <n-progress
+            <NProgress
               type="line"
               :percentage="getPercent(item.voteCount)"
               :height="24"
               :show-indicator="false"
               :color="getProgressColor(index)"
             />
-            <p class="stats-content" v-if="item.itemContent">
+            <p v-if="item.itemContent" class="stats-content">
               {{ item.itemContent }}
             </p>
           </div>
         </div>
-      </n-card>
+      </NCard>
 
       <!-- 统计汇总 -->
-      <n-card title="统计汇总" class="summary-card">
-        <n-grid :cols="3" x-gap="16">
-          <n-gi>
-            <n-statistic label="投票选项数" :value="data?.totalItems || 0" />
-          </n-gi>
-          <n-gi>
-            <n-statistic label="总投票次数" :value="totalVotes" />
-          </n-gi>
-          <n-gi>
-            <n-statistic label="参与人数" :value="data?.totalParticipants || 0" />
-          </n-gi>
-        </n-grid>
-      </n-card>
-    </n-spin>
+      <NCard title="统计汇总" class="summary-card">
+        <NGrid :cols="3" x-gap="16">
+          <NGi>
+            <NStatistic label="投票选项数" :value="data?.totalItems || 0" />
+          </NGi>
+          <NGi>
+            <NStatistic label="总投票次数" :value="totalVotes" />
+          </NGi>
+          <NGi>
+            <NStatistic label="参与人数" :value="data?.totalParticipants || 0" />
+          </NGi>
+        </NGrid>
+      </NCard>
+    </NSpin>
   </div>
 </template>
 

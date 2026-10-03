@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 业务配置 API
  * 覆盖：业务组混合配置 + 接口/SQL配置
  * @author chenweihua
@@ -183,7 +183,7 @@ export function testBusinessInterface(id: string) {
 
 // ==================== 业务配置扩展 API ====================
 
-/** 业务配置详情（含扩展配置）*/
+/** 业务配置详情（含扩展配置） */
 export interface BusinessConfigDetailDTO extends BusinessConfigDTO {
   /** 权限配置 */
   authUsers?: Array<{ id: string; name: string }>;
@@ -292,12 +292,14 @@ export function fetchBusinessFormList() {
 
 /** 获取表单字段列表 */
 export function fetchFormFields(formId: string, version?: number) {
-  return request<Array<{
-    fieldId: string;
-    fieldName: string;
-    fieldType: string;
-    parentId?: string;
-  }>>({
+  return request<
+    Array<{
+      fieldId: string;
+      fieldName: string;
+      fieldType: string;
+      parentId?: string;
+    }>
+  >({
     url: `/business/form/${formId}/fields`,
     method: 'get',
     params: { version }

@@ -2,8 +2,8 @@
  * 表单设计器测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/workflow-form', () => ({
@@ -12,17 +12,17 @@ vi.mock('@/service/api/workflow-form', () => ({
   fetchFormSave: vi.fn(),
   fetchFormUpdate: vi.fn(),
   fetchFormDelete: vi.fn(),
-  fetchFormPublish: vi.fn(),
+  fetchFormPublish: vi.fn()
 }));
 
 vi.mock('@/service/api/file', () => ({
   fetchUploadUrl: vi.fn(),
-  fetchFileUpload: vi.fn(),
+  fetchFileUpload: vi.fn()
 }));
 
 const routes = [
   { path: '/form-designer', name: 'form-designer', component: { template: '<div>Form Designer</div>' } },
-  { path: '/form-designer/:id', name: 'form-designer-edit', component: { template: '<div>Form Designer Edit</div>' } },
+  { path: '/form-designer/:id', name: 'form-designer-edit', component: { template: '<div>Form Designer Edit</div>' } }
 ];
 
 // ==================== 测试数据 ====================
@@ -36,17 +36,29 @@ const mockFormSchema = {
       { id: 'f2', type: 'date', label: '开始日期', fieldName: 'startDate' },
       { id: 'f3', type: 'date', label: '结束日期', fieldName: 'endDate' },
       { id: 'f4', type: 'textarea', label: '请假原因', fieldName: 'reason' },
-      { id: 'f5', type: 'select', label: '请假类型', fieldName: 'leaveType', options: [{ label: '年假', value: 'annual' }, { label: '病假', value: 'sick' }] },
+      {
+        id: 'f5',
+        type: 'select',
+        label: '请假类型',
+        fieldName: 'leaveType',
+        options: [
+          { label: '年假', value: 'annual' },
+          { label: '病假', value: 'sick' }
+        ]
+      }
     ],
-    layout: { type: 'grid', cols: 2 },
-  },
+    layout: { type: 'grid', cols: 2 }
+  }
 };
 
-const mockFormList = createPaginatedResponse([
-  { id: '1', name: '请假申请表单', status: 1, createTime: '2024-01-01' },
-  { id: '2', name: '费用报销表单', status: 1, createTime: '2024-01-02' },
-  { id: '3', name: '出差申请表单', status: 0, createTime: '2024-01-03' },
-], 3);
+const mockFormList = createPaginatedResponse(
+  [
+    { id: '1', name: '请假申请表单', status: 1, createTime: '2024-01-01' },
+    { id: '2', name: '费用报销表单', status: 1, createTime: '2024-01-02' },
+    { id: '3', name: '出差申请表单', status: 0, createTime: '2024-01-03' }
+  ],
+  3
+);
 
 // ==================== 测试用例 ====================
 describe('表单设计器 - 页面加载测试', () => {
@@ -55,7 +67,7 @@ describe('表单设计器 - 页面加载测试', () => {
   beforeEach(() => {
     router = createRouter({
       history: createWebHistory(),
-      routes,
+      routes
     });
     vi.clearAllMocks();
   });
@@ -236,7 +248,7 @@ describe('表单设计器 - 预览模式测试', () => {
       startDate: '2024-01-15',
       endDate: '2024-01-20',
       reason: '年假休息',
-      leaveType: 'annual',
+      leaveType: 'annual'
     };
 
     expect(previewData.applicant).toBe('张三');

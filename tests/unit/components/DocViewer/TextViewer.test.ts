@@ -2,10 +2,11 @@
  * TextViewer 文本预览组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import TextViewer from '@/components/DocViewer/TextViewer.vue';
 import { nextTick } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import TextViewer from '@/components/DocViewer/TextViewer.vue';
 
 vi.mock('naive-ui', () => ({
   NButton: {
@@ -16,7 +17,8 @@ vi.mock('naive-ui', () => ({
   NSpin: {
     name: 'NSpin',
     props: ['show', 'description'],
-    template: '<div class="n-spin" :class="{ loading: show }"><slot v-if="!show" /><span v-if="show && description">{{ description }}</span></div>'
+    template:
+      '<div class="n-spin" :class="{ loading: show }"><slot v-if="!show" /><span v-if="show && description">{{ description }}</span></div>'
   },
   NEmpty: {
     name: 'NEmpty',
@@ -468,7 +470,10 @@ describe('TextViewer - printDocument 方法', () => {
       },
       print: vi.fn()
     };
-    vi.stubGlobal('open', vi.fn(() => mockWindow));
+    vi.stubGlobal(
+      'open',
+      vi.fn(() => mockWindow)
+    );
   });
 
   afterEach(() => {

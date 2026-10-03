@@ -3,9 +3,8 @@
  * 消息面板配置组件
  * 消息通知面板
  */
-import { ref, onMounted } from 'vue';
-import { NFormItem, NInput, NSelect, NGrid, NGi, NButton, NCheckbox, useMessage } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NButton, NCheckbox, NFormItem, NGi, NGrid, NInput, NSelect, useMessage } from 'naive-ui';
 import FlowSelector from './FlowSelector.vue';
 
 interface Props {
@@ -104,12 +103,7 @@ onMounted(() => {
       <!-- 选择流程（当选择了"指定流程"时显示） -->
       <NGi v-if="formData.dataSource === '2'">
         <NFormItem label="选择流程">
-          <NInput
-            :value="formData.processName"
-            placeholder="选择流程（可多选）"
-            readonly
-            @click="handleSelectFlow"
-          />
+          <NInput :value="formData.processName" placeholder="选择流程（可多选）" readonly @click="handleSelectFlow" />
         </NFormItem>
       </NGi>
 
@@ -131,19 +125,27 @@ onMounted(() => {
     <div class="type-description">
       <div class="desc-title">说明</div>
       <ul class="desc-list">
-        <li><strong>全部</strong>：显示所有类型的消息通知</li>
-        <li><strong>指定流程</strong>：只显示指定流程的消息</li>
-        <li><strong>指定分类</strong>：只显示指定分类的消息</li>
-        <li><strong>任务/项目/会议</strong>：只显示相关类型的消息</li>
+        <li>
+          <strong>全部</strong>
+          ：显示所有类型的消息通知
+        </li>
+        <li>
+          <strong>指定流程</strong>
+          ：只显示指定流程的消息
+        </li>
+        <li>
+          <strong>指定分类</strong>
+          ：只显示指定分类的消息
+        </li>
+        <li>
+          <strong>任务/项目/会议</strong>
+          ：只显示相关类型的消息
+        </li>
       </ul>
     </div>
 
     <!-- 流程选择器 -->
-    <FlowSelector
-      v-model:show="showFlowSelector"
-      :multiple="true"
-      @confirm="handleFlowSelect"
-    />
+    <FlowSelector v-model:show="showFlowSelector" :multiple="true" @confirm="handleFlowSelect" />
   </div>
 </template>
 

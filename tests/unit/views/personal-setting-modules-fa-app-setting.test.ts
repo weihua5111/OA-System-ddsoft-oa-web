@@ -2,8 +2,8 @@
  * FA应用设置 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import FaAppSetting from '@/views/personal-setting/modules/fa-app-setting.vue';
 
 const mockApi = {
@@ -88,7 +88,16 @@ describe('FaAppSetting - 数据加载', () => {
   it('应该调用API获取FA应用配置', async () => {
     mockApi.getFaAppConfig.mockResolvedValue({ data: { enabled: true } });
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(mockApi.getFaAppConfig).toHaveBeenCalled();
@@ -97,7 +106,16 @@ describe('FaAppSetting - 数据加载', () => {
   it('应该正确解析启用状态', async () => {
     mockApi.getFaAppConfig.mockResolvedValue({ data: { enabled: true } });
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.enabled).toBe(true);
@@ -106,7 +124,16 @@ describe('FaAppSetting - 数据加载', () => {
   it('应该正确解析应用ID', async () => {
     mockApi.getFaAppConfig.mockResolvedValue({ data: { appId: 'fa-app-456' } });
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.appId).toBe('fa-app-456');
@@ -115,7 +142,16 @@ describe('FaAppSetting - 数据加载', () => {
   it('应该正确解析应用密钥', async () => {
     mockApi.getFaAppConfig.mockResolvedValue({ data: { appSecret: 'my-secret' } });
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.appSecret).toBe('my-secret');
@@ -124,7 +160,16 @@ describe('FaAppSetting - 数据加载', () => {
   it('应该正确解析API端点', async () => {
     mockApi.getFaAppConfig.mockResolvedValue({ data: { apiEndpoint: 'https://custom.api.com' } });
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.apiEndpoint).toBe('https://custom.api.com');
@@ -133,7 +178,16 @@ describe('FaAppSetting - 数据加载', () => {
   it('应该正确解析同步间隔', async () => {
     mockApi.getFaAppConfig.mockResolvedValue({ data: { syncInterval: 600 } });
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.syncInterval).toBe(600);
@@ -142,7 +196,16 @@ describe('FaAppSetting - 数据加载', () => {
   it('应该处理禁用状态的配置', async () => {
     mockApi.getFaAppConfig.mockResolvedValue({ data: { enabled: false } });
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.enabled).toBe(false);
@@ -151,7 +214,16 @@ describe('FaAppSetting - 数据加载', () => {
   it('应该处理空配置数据的默认值', async () => {
     mockApi.getFaAppConfig.mockResolvedValue({ data: null });
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData).toBeDefined();
@@ -160,7 +232,16 @@ describe('FaAppSetting - 数据加载', () => {
   it('应该处理加载状态', async () => {
     mockApi.getFaAppConfig.mockImplementation(() => new Promise(() => {}));
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     expect(wrapper.vm.loading).toBe(true);
   });
@@ -175,7 +256,16 @@ describe('FaAppSetting - 数据加载', () => {
     };
     mockApi.getFaAppConfig.mockResolvedValue({ data: config });
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData).toMatchObject(config);
@@ -186,7 +276,16 @@ describe('FaAppSetting - 表单操作', () => {
   it('应该允许修改启用状态', async () => {
     mockApi.getFaAppConfig.mockResolvedValue({ data: { enabled: false } });
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.enabled = true;
@@ -196,7 +295,16 @@ describe('FaAppSetting - 表单操作', () => {
   it('应该允许修改应用ID', async () => {
     mockApi.getFaAppConfig.mockResolvedValue({ data: { appId: 'old-app' } });
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.appId = 'new-app';
@@ -206,7 +314,16 @@ describe('FaAppSetting - 表单操作', () => {
   it('应该允许修改应用密钥', async () => {
     mockApi.getFaAppConfig.mockResolvedValue({ data: { appSecret: 'old-secret' } });
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.appSecret = 'new-secret';
@@ -216,7 +333,16 @@ describe('FaAppSetting - 表单操作', () => {
   it('应该允许修改API端点', async () => {
     mockApi.getFaAppConfig.mockResolvedValue({ data: { apiEndpoint: 'https://old.api.com' } });
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.apiEndpoint = 'https://new.api.com';
@@ -226,7 +352,16 @@ describe('FaAppSetting - 表单操作', () => {
   it('应该允许修改同步间隔', async () => {
     mockApi.getFaAppConfig.mockResolvedValue({ data: { syncInterval: 300 } });
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.syncInterval = 600;
@@ -236,7 +371,16 @@ describe('FaAppSetting - 表单操作', () => {
   it('修改配置后应该启用保存按钮', async () => {
     mockApi.getFaAppConfig.mockResolvedValue({ data: { appId: 'app' } });
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.appId = 'new-app';
@@ -247,7 +391,16 @@ describe('FaAppSetting - 表单操作', () => {
     mockApi.getFaAppConfig.mockResolvedValue({ data: {} });
     mockApi.saveFaAppConfig.mockResolvedValue({ data: true });
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleSave();
@@ -257,7 +410,16 @@ describe('FaAppSetting - 表单操作', () => {
   it('应该禁用保存按钮当没有修改时', async () => {
     mockApi.getFaAppConfig.mockResolvedValue({ data: { appId: 'app' } });
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.saveDisabled).toBe(true);
@@ -265,14 +427,32 @@ describe('FaAppSetting - 表单操作', () => {
 
   it('应该测试API连接', () => {
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     expect(wrapper.vm.testConnection).toBeDefined();
   });
 
   it('应该验证API端点格式', () => {
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     const result = wrapper.vm.validateEndpoint('https://api.example.com');
     expect(typeof result).toBe('boolean');
@@ -282,7 +462,16 @@ describe('FaAppSetting - 表单操作', () => {
 describe('FaAppSetting - 状态管理', () => {
   it('应该正确初始化状态', () => {
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     expect(wrapper.vm.loading).toBe(false);
     expect(wrapper.vm.saveDisabled).toBe(true);
@@ -292,7 +481,16 @@ describe('FaAppSetting - 状态管理', () => {
   it('应该正确追踪加载状态', async () => {
     mockApi.getFaAppConfig.mockImplementation(() => new Promise(() => {}));
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     expect(wrapper.vm.loading).toBe(true);
   });
@@ -301,7 +499,16 @@ describe('FaAppSetting - 状态管理', () => {
     mockApi.getFaAppConfig.mockResolvedValue({ data: {} });
     mockApi.saveFaAppConfig.mockResolvedValue({ data: true });
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleSave();
@@ -311,7 +518,16 @@ describe('FaAppSetting - 状态管理', () => {
   it('修改数据应该标记为脏数据', async () => {
     mockApi.getFaAppConfig.mockResolvedValue({ data: { appId: 'app' } });
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.appId = 'new-app';
@@ -322,7 +538,16 @@ describe('FaAppSetting - 状态管理', () => {
     const originalData = { appId: 'original-app' };
     mockApi.getFaAppConfig.mockResolvedValue({ data: originalData });
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.originalData).toEqual(originalData);
@@ -332,7 +557,16 @@ describe('FaAppSetting - 状态管理', () => {
     mockApi.getFaAppConfig.mockResolvedValue({ data: {} });
     mockApi.saveFaAppConfig.mockImplementation(() => new Promise(() => {}));
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.handleSave();
@@ -341,7 +575,16 @@ describe('FaAppSetting - 状态管理', () => {
 
   it('应该追踪连接测试状态', () => {
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     expect(wrapper.vm.testing).toBeDefined();
   });
@@ -349,7 +592,16 @@ describe('FaAppSetting - 状态管理', () => {
   it('组件卸载应该清理状态', async () => {
     mockApi.getFaAppConfig.mockResolvedValue({ data: {} });
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     wrapper.unmount();
@@ -361,7 +613,16 @@ describe('FaAppSetting - 错误处理', () => {
   it('应该处理API请求失败', async () => {
     mockApi.getFaAppConfig.mockRejectedValue(new Error('Network error'));
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.error).toBeDefined();
@@ -370,7 +631,16 @@ describe('FaAppSetting - 错误处理', () => {
   it('应该显示错误消息', async () => {
     mockApi.getFaAppConfig.mockRejectedValue(new Error('Failed to load'));
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.errorMessage).toBeDefined();
@@ -380,7 +650,16 @@ describe('FaAppSetting - 错误处理', () => {
     mockApi.getFaAppConfig.mockResolvedValue({ data: {} });
     mockApi.saveFaAppConfig.mockRejectedValue(new Error('Save failed'));
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleSave();
@@ -390,7 +669,16 @@ describe('FaAppSetting - 错误处理', () => {
   it('应该处理网络错误', async () => {
     mockApi.getFaAppConfig.mockRejectedValue(new Error('Network connection failed'));
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.errorMessage).toContain('网络');
@@ -399,7 +687,16 @@ describe('FaAppSetting - 错误处理', () => {
   it('应该处理超时时情况', async () => {
     mockApi.getFaAppConfig.mockRejectedValue(new Error('Timeout'));
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.error).toBeDefined();
@@ -408,7 +705,16 @@ describe('FaAppSetting - 错误处理', () => {
   it('应该处理无效的API端点格式', async () => {
     mockApi.getFaAppConfig.mockResolvedValue({ data: { apiEndpoint: 'not-a-url' } });
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.isValidEndpoint).toBe(false);
@@ -417,7 +723,16 @@ describe('FaAppSetting - 错误处理', () => {
   it('应该处理缺失的必要字段', async () => {
     mockApi.getFaAppConfig.mockResolvedValue({ data: { appId: null } });
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.appId).toBeNull();
@@ -426,7 +741,16 @@ describe('FaAppSetting - 错误处理', () => {
   it('应该处理无效的同步间隔值', async () => {
     mockApi.getFaAppConfig.mockResolvedValue({ data: { syncInterval: -100 } });
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.syncInterval).toBe(-100);
@@ -436,7 +760,16 @@ describe('FaAppSetting - 错误处理', () => {
     mockApi.getFaAppConfig.mockResolvedValue({ data: {} });
     mockApi.saveFaAppConfig.mockRejectedValue(new Error('Test failed'));
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleSave();
@@ -446,7 +779,16 @@ describe('FaAppSetting - 错误处理', () => {
   it('错误状态应该允许重试', async () => {
     mockApi.getFaAppConfig.mockRejectedValueOnce(new Error('Error')).mockResolvedValueOnce({ data: {} });
     const wrapper = mount(FaAppSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-input-number': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-input-number': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.retry();

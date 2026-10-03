@@ -3,12 +3,7 @@
  * 从 trunk 的 Vue 2 + Ant Design Vue 迁移到 soybean-master 的 Vue 3 + Naive UI + TypeScript
  */
 import { request } from '@/service/request';
-import type {
-  RootFileData,
-  FolderFileData,
-  ShareResponseData,
-  FileItem
-} from '@/types/api/file';
+import type { FileItem, FolderFileData, RootFileData, ShareResponseData } from '@/types/api/file';
 import type { FileSelectorProps } from './file-selector-types';
 
 /** 获取根目录文件信息 */

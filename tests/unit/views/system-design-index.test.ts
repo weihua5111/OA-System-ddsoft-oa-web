@@ -4,24 +4,24 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/system-design', () => ({
   fetchGetSystemDesignList: vi.fn(),
   fetchCreateSystemDesign: vi.fn(),
   fetchUpdateSystemDesign: vi.fn(),
   fetchDeleteSystemDesign: vi.fn(),
-  fetchBatchDeleteSystemDesign: vi.fn(),
+  fetchBatchDeleteSystemDesign: vi.fn()
 }));
 
 vi.mock('@/hooks/business/dict', () => ({
-  useDict: vi.fn(() => ({ value: [] })),
+  useDict: vi.fn(() => ({ value: [] }))
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/system-design', name: 'systemDesign', component: { template: '<div>Design</div>' } },
+  { path: '/system-design', name: 'systemDesign', component: { template: '<div>Design</div>' } }
 ];
 
 describe('SystemDesign - 页面加载测试', () => {
@@ -36,7 +36,7 @@ describe('SystemDesign - 页面加载测试', () => {
     const { fetchGetSystemDesignList } = await import('@/service/api/system-design');
     (fetchGetSystemDesignList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [{ id: 1, name: 'Design1' }], total: 1 },
+      data: { list: [{ id: 1, name: 'Design1' }], total: 1 }
     });
 
     const result = await fetchGetSystemDesignList({ pageNum: 1, pageSize: 10 });
@@ -48,7 +48,7 @@ describe('SystemDesign - 页面加载测试', () => {
     const { fetchGetSystemDesignList } = await import('@/service/api/system-design');
     (fetchGetSystemDesignList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [], total: 0 },
+      data: { list: [], total: 0 }
     });
 
     const result = await fetchGetSystemDesignList({});
@@ -61,7 +61,7 @@ describe('SystemDesign - 设计类型测试', () => {
     const designTypeMap: Record<number, { label: string }> = {
       1: { label: '右键菜单' },
       2: { label: '页面设计' },
-      3: { label: '组件配置' },
+      3: { label: '组件配置' }
     };
     expect(designTypeMap[1].label).toBe('右键菜单');
     expect(designTypeMap[2].label).toBe('页面设计');
@@ -71,7 +71,7 @@ describe('SystemDesign - 设计类型测试', () => {
     const designs = [
       { type: 1, name: 'Menu1' },
       { type: 2, name: 'Page1' },
-      { type: 1, name: 'Menu2' },
+      { type: 1, name: 'Menu2' }
     ];
     const filtered = designs.filter(d => d.type === 1);
     expect(filtered).toHaveLength(2);
@@ -85,7 +85,7 @@ describe('SystemDesign - CRUD操作测试', () => {
     const { fetchCreateSystemDesign } = await import('@/service/api/system-design');
     (fetchCreateSystemDesign as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { id: 1 },
+      data: { id: 1 }
     });
 
     const result = await fetchCreateSystemDesign({ name: 'New Design' });

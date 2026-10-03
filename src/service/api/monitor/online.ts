@@ -1,4 +1,4 @@
-﻿import { request } from '@/service/request';
+import { request } from '@/service/request';
 
 /** 获取在线用户列表 */
 export function fetchGetOnlineUserList(params?: Api.Monitor.OnlineUserSearchParams) {

@@ -4,9 +4,8 @@
  * @author chenweihua
  * @description 展示多个饼图的组合展示
  */
-import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue';
-import { NCard, NText, NIcon, NSpace } from 'naive-ui';
-
+import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { NCard, NIcon, NSpace, NText } from 'naive-ui';
 import * as echarts from 'echarts';
 
 interface ChartData {
@@ -130,31 +129,29 @@ function handleResize() {
 </script>
 
 <template>
-  <n-card class="many-chart-card" :content-style="{ padding: '12px' }">
+  <NCard class="many-chart-card" :content-style="{ padding: '12px' }">
     <template #header>
-      <n-space align="center">
-        <n-icon size="18" color="#1890ff" aria-hidden="true">
-          <pie-icon />
-        </n-icon>
-        <n-text strong>组成分析</n-text>
-      </n-space>
+      <NSpace align="center">
+        <NIcon size="18" color="#1890ff" aria-hidden="true">
+          <PieIcon />
+        </NIcon>
+        <NText strong>组成分析</NText>
+      </NSpace>
     </template>
 
     <div ref="containerRef" class="charts-container">
-      <div
-        v-for="(_, index) in chartData"
-        :key="index"
-        class="chart-item"
-      >
+      <div v-for="(_, index) in chartData" :key="index" class="chart-item">
         <div
-          :ref="(el) => {
-            if (el) chartRefs[index] = el as HTMLDivElement;
-          }"
+          :ref="
+            el => {
+              if (el) chartRefs[index] = el as HTMLDivElement;
+            }
+          "
           class="chart-wrapper"
         ></div>
       </div>
     </div>
-  </n-card>
+  </NCard>
 </template>
 
 <style scoped>

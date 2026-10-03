@@ -2,14 +2,13 @@
 /**
  * 动态视图
  * j前端参考: dynamicState.vue
- * 
+ *
  * 功能说明：
  * 1. 动态列表展示
  * 2. 动态时间线
  */
-import { ref, onMounted } from 'vue';
-import { NCard, NAvatar, NTag, NButton, NIcon, NEmpty, NSpin, useMessage } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NAvatar, NButton, NCard, NEmpty, NIcon, NSpin, NTag, useMessage } from 'naive-ui';
 
 const message = useMessage();
 const loading = ref(false);
@@ -27,8 +26,28 @@ interface Dynamic {
 }
 
 const dynamics = ref<Dynamic[]>([
-  { id: '1', userName: '张三', userAvatar: '/image/touxiang.svg', action: '创建了', target: '项目管理任务', content: '完成了FlowEngine项目管理系统开发任务', time: '2小时前', likes: 5, comments: 2 },
-  { id: '2', userName: '李四', userAvatar: '/image/touxiang.svg', action: '更新了', target: '项目进度', content: '项目进度更新至80%', time: '5小时前', likes: 3, comments: 1 }
+  {
+    id: '1',
+    userName: '张三',
+    userAvatar: '/image/touxiang.svg',
+    action: '创建了',
+    target: '项目管理任务',
+    content: '完成了FlowEngine项目管理系统开发任务',
+    time: '2小时前',
+    likes: 5,
+    comments: 2
+  },
+  {
+    id: '2',
+    userName: '李四',
+    userAvatar: '/image/touxiang.svg',
+    action: '更新了',
+    target: '项目进度',
+    content: '项目进度更新至80%',
+    time: '5小时前',
+    likes: 3,
+    comments: 1
+  }
 ]);
 
 function handleLike(dynamic: Dynamic) {
@@ -47,13 +66,13 @@ onMounted(() => {
 
 <template>
   <div class="dynamic-state-view">
-    <NCard title="动态" :bordered="false" style="border-radius: 8px;">
+    <NCard title="动态" :bordered="false" style="border-radius: 8px">
       <div class="dynamic-list">
         <NEmpty v-if="dynamics.length === 0" description="暂无动态" />
-        
+
         <div v-for="dynamic in dynamics" :key="dynamic.id" class="dynamic-item">
           <NAvatar :size="40" :src="dynamic.userAvatar" round />
-          
+
           <div class="dynamic-content">
             <div class="dynamic-header">
               <span class="user-name">{{ dynamic.userName }}</span>

@@ -4,16 +4,14 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/system-design', () => ({
-  fetchUpdateSystemDesign: vi.fn(),
+  fetchUpdateSystemDesign: vi.fn()
 }));
 
-const routes = [
-  { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-];
+const routes = [{ path: '/', name: 'home', component: { template: '<div>Home</div>' } }];
 
 describe('StyleConfig - 样式配置初始化测试', () => {
   let router: ReturnType<typeof createRouter>;
@@ -28,7 +26,7 @@ describe('StyleConfig - 样式配置初始化测试', () => {
       color: '#333333',
       fontSize: '14px',
       backgroundColor: '#ffffff',
-      borderRadius: '4px',
+      borderRadius: '4px'
     };
     expect(config.color).toBe('#333333');
   });
@@ -38,7 +36,7 @@ describe('StyleConfig - 样式配置初始化测试', () => {
       color: '#333',
       fontSize: '14px',
       padding: '8px',
-      margin: '0',
+      margin: '0'
     };
     expect(defaultStyle.fontSize).toBe('14px');
   });
@@ -60,7 +58,9 @@ describe('StyleConfig - 颜色配置测试', () => {
   it('应正确处理颜色透明度', () => {
     const setOpacity = (color: string, opacity: number) => {
       if (color.startsWith('#')) {
-        return `${color}${Math.round(opacity * 255).toString(16).padStart(2, '0')}`;
+        return `${color}${Math.round(opacity * 255)
+          .toString(16)
+          .padStart(2, '0')}`;
       }
       return color;
     };
@@ -72,7 +72,7 @@ describe('StyleConfig - 颜色配置测试', () => {
       primary: '#1890ff',
       success: '#52c41a',
       warning: '#faad14',
-      error: '#ff4d4f',
+      error: '#ff4d4f'
     };
     expect(themeColors.primary).toBe('#1890ff');
   });
@@ -159,7 +159,7 @@ describe('StyleConfig - 预设样式测试', () => {
   it('应正确应用预设样式', () => {
     const applyPreset = (preset: string) => {
       const presetStyles: Record<string, Record<string, string>> = {
-        primary: { backgroundColor: '#1890ff', color: '#fff' },
+        primary: { backgroundColor: '#1890ff', color: '#fff' }
       };
       return presetStyles[preset] || {};
     };

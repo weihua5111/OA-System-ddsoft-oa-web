@@ -1,11 +1,15 @@
-﻿<script setup lang="tsx">
+<script setup lang="tsx">
 import { onMounted, ref, useAttrs, watch } from 'vue';
 import type { TreeOption, TreeSelectInst, TreeSelectProps } from 'naive-ui';
-
 import { useBoolean } from '@sa/hooks';
 import { fetchGetMenuTreeSelect } from '@/service/api/system';
 import SvgIcon from '@/components/custom/svg-icon.vue';
 import { $t } from '@/locales';
+
+const props = withDefaults(defineProps<Props>(), {
+  immediate: true,
+  showHeader: true
+});
 
 defineOptions({ name: 'MenuTree' });
 
@@ -14,11 +18,6 @@ interface Props {
   showHeader?: boolean;
   [key: string]: any;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  immediate: true,
-  showHeader: true
-});
 
 const { bool: expandAll } = useBoolean();
 const { bool: checkAll } = useBoolean();

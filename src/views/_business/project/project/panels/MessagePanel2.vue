@@ -2,7 +2,7 @@
 /**
  * 消息面板组件 - 变体2
  * j前端参考: Message.vue (完整消息页面)
- * 
+ *
  * 功能说明：
  * 1. Tab切换（未读/已读/系统消息）
  * 2. 消息列表展示（头像、用户名、模块、功能标签、内容、时间）
@@ -12,9 +12,21 @@
  * 6. 点击查看详情
  * 7. 分页展示
  */
-import { ref, onMounted, computed } from 'vue';
-import { NCard, NTabs, NTabPane, NButton, NIcon, NEmpty, NSpin, NBadge, NCheckbox, NCheckboxGroup, useMessage, useDialog } from 'naive-ui';
-
+import { computed, onMounted, ref } from 'vue';
+import {
+  NBadge,
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NEmpty,
+  NIcon,
+  NSpin,
+  NTabPane,
+  NTabs,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 
 // 消息类型
 interface MessageItem {
@@ -198,11 +210,11 @@ function handleTabChange(tabCode: string) {
  */
 async function loadMessageList() {
   loading.value = true;
-  
+
   try {
     // 模拟API延迟
     await new Promise(resolve => setTimeout(resolve, 300));
-    
+
     switch (activeTab.value) {
       case 'unread':
         messageList.value = mockUnreadMessages;
@@ -216,7 +228,7 @@ async function loadMessageList() {
       default:
         messageList.value = [];
     }
-    
+
     // 更新未读数
     tabList.value[0].count = mockUnreadMessages.length;
     totalUnreadCount.value = mockUnreadMessages.length;
@@ -281,7 +293,7 @@ function handleViewDetails(item: MessageItem) {
     message.warning('无法查看已删除的消息');
     return;
   }
-  
+
   if (item.contentUrl) {
     window.open(item.contentUrl, '_blank');
   }
@@ -295,7 +307,7 @@ function handleMarkAsRead() {
     message.warning('请先选择要标记的消息');
     return;
   }
-  
+
   dialog.warning({
     title: '确认操作',
     content: `确定要将 ${checkedList.value.length} 条消息标记为已读吗？`,
@@ -342,33 +354,15 @@ onMounted(() => {
 
 <template>
   <div class="message-panel-2">
-    <NCard 
-      :bordered="false" 
-      :body-style="{ padding: '0' }" 
-      style="border-radius: 8px;"
-    >
+    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 8px">
       <template #header>
         <div class="panel-header">
-          <NTabs 
-            :value="activeTab" 
-            type="line"
-            @update:value="handleTabChange"
-          >
-            <NTabPane 
-              v-for="tab in tabList" 
-              :key="tab.code"
-              :name="tab.code"
-              :tab="tab.name"
-            />
+          <NTabs :value="activeTab" type="line" @update:value="handleTabChange">
+            <NTabPane v-for="tab in tabList" :key="tab.code" :name="tab.code" :tab="tab.name" />
           </NTabs>
 
           <div class="header-actions">
-            <NButton 
-              v-if="activeTab === 'unread'" 
-              quaternary 
-              size="small"
-              @click="handleMarkAllAsRead"
-            >
+            <NButton v-if="activeTab === 'unread'" quaternary size="small" @click="handleMarkAllAsRead">
               <template #icon>
                 <NIcon :component="CheckmarkDoneOutline" aria-hidden="true" />
               </template>
@@ -386,44 +380,42 @@ onMounted(() => {
       <NSpin :show="loading">
         <!-- 操作栏 -->
         <div v-if="messageList.length > 0" class="action-bar">
-          <NCheckbox
-            :checked="checkedAll"
-            :indeterminate="checkedIndeterminate"
-            @update:checked="checkedAll = $event"
-          >
+          <NCheckbox :checked="checkedAll" :indeterminate="checkedIndeterminate" @update:checked="checkedAll = $event">
             全选
           </NCheckbox>
-          <NButton 
-            v-if="checkedList.length > 0" 
-            size="small" 
-            type="info"
-            @click="handleMarkAsRead"
-          >
+          <NButton v-if="checkedList.length > 0" size="small" type="info" @click="handleMarkAsRead">
             标记已读 ({{ checkedList.length }})
           </NButton>
         </div>
 
         <div class="message-list-container">
           <NEmpty v-if="!loading && messageList.length === 0" description="暂无消息" />
-          
+
           <div v-else class="message-list">
-            <div 
-              v-for="item in messageList" 
+            <div
+              v-for="item in messageList"
               :key="item.id"
               class="message-item"
               :class="{ unread: item.readFlag === '0' }"
             >
               <!-- 复选框 -->
-              <div class="message-checkbox" @click.stop="handleCheck(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              <div
+                class="message-checkbox"
+                role="button"
+                tabindex="0"
+                @click.stop="handleCheck(item)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <NCheckbox :checked="isChecked(item)" />
               </div>
 
               <!-- 头像 -->
               <div class="user-avatar">
-                <img 
-                  v-if="item.userName === '小助理'" 
-                  src="/image/xiaozhulitouxiang_nan.svg" 
-                  alt="头像" 
+                <img
+                  v-if="item.userName === '小助理'"
+                  src="/image/xiaozhulitouxiang_nan.svg"
+                  alt="头像"
                   class="avatar-img"
                 />
                 <div v-else class="avatar-placeholder">
@@ -434,16 +426,19 @@ onMounted(() => {
               </div>
 
               <!-- 消息内容 -->
-              <div class="message-info" @click="handleViewDetails(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              <div
+                class="message-info"
+                role="button"
+                tabindex="0"
+                @click="handleViewDetails(item)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <div class="message-top">
                   <div class="top-left">
                     <span class="username">{{ item.userName }}</span>
                     <span class="module-name">{{ item.moduleName }}</span>
-                    <span 
-                      v-if="item.functionName" 
-                      class="function-tag"
-                      :class="{ urge: item.functionName === '催办' }"
-                    >
+                    <span v-if="item.functionName" class="function-tag" :class="{ urge: item.functionName === '催办' }">
                       {{ item.functionName }}
                     </span>
                   </div>

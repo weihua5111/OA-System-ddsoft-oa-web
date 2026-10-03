@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed } from 'vue';
 import { GLOBAL_SIDER_MENU_ID } from '@/constants/app';
 import { useAppStore } from '@/store/modules/app';
@@ -23,7 +23,11 @@ const menuWrapperClass = computed(() => (showLogo.value ? 'flex-1-hidden' : 'h-f
 </script>
 
 <template>
-  <DarkModeContainer class="size-full flex-col-stretch shadow-sider" :inverted="darkMenu" :style="themeStore.menuBackgroundStyle">
+  <DarkModeContainer
+    class="size-full flex-col-stretch shadow-sider"
+    :inverted="darkMenu"
+    :style="themeStore.menuBackgroundStyle"
+  >
     <GlobalLogo
       v-if="showLogo"
       :show-title="!appStore.siderCollapse"

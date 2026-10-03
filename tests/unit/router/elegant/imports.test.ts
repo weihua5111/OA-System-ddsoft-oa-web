@@ -5,7 +5,7 @@
  * 策略：直接 mock 源文件，避免 Vite 无法解析真实 .vue 文件的问题。
  * 验证 layouts/views 的导出结构符合预期格式。
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const mockLayouts = {
   base: { name: 'BaseLayout' },
@@ -16,16 +16,16 @@ const mockViews: Record<string, any> = {
   '403': { name: 'NotFound403' },
   '404': { name: 'NotFound404' },
   '500': { name: 'ServerError500' },
-  'login': { name: 'LoginView' },
+  login: { name: 'LoginView' },
   'user-center': { name: 'UserCenterView' },
   'social-callback': { name: 'SocialCallbackView' },
   'iframe-page': { name: 'IframePageView' },
-  'about': { name: 'AboutView' },
-  'home': { name: 'HomeView' },
-  'system_user': { name: 'SystemUserView' },
-  'system_role': { name: 'SystemRoleView' },
-  'system_menu': { name: 'SystemMenuView' },
-  'system_dept': { name: 'SystemDeptView' },
+  about: { name: 'AboutView' },
+  home: { name: 'HomeView' },
+  system_user: { name: 'SystemUserView' },
+  system_role: { name: 'SystemRoleView' },
+  system_menu: { name: 'SystemMenuView' },
+  system_dept: { name: 'SystemDeptView' },
   'system_oss-config': { name: 'SystemOssConfigView' },
   'system_tenant-package': { name: 'SystemTenantPackageView' },
   'design-entry': { name: 'DesignEntryView' },
@@ -39,31 +39,31 @@ const mockViews: Record<string, any> = {
   'design-entry_Github': { name: 'DesignGithubView' },
   'design-entry_Error401': { name: 'DesignError401View' },
   'design-entry_Error404': { name: 'DesignError404View' },
-  'system_role_auth_user': { name: 'AuthUserView' },
+  system_role_auth_user: { name: 'AuthUserView' },
   'system_role_auth-user': { name: 'AuthUserView' },
-  'system_user_auth_role': { name: 'AuthRoleView' },
+  system_user_auth_role: { name: 'AuthRoleView' },
   'system_user_auth-role': { name: 'AuthRoleView' },
   'tool_gen_edit-table': { name: 'ToolGenEditTableView' },
-  'system_dict_data': { name: 'DictDataView' },
-  'monitor_admin': { name: 'MonitorAdminView' },
-  'monitor_snailjob': { name: 'MonitorSnailJobView' },
-  'workrecord_index': { name: 'WorkrecordIndexView' },
-  'service_service_detail': { name: 'ServiceDetailView' },
-  'service_platform_platform_detail': { name: 'PlatformDetailView' },
-  'onlineform_onlineform_edit': { name: 'OnlineformEditView' },
+  system_dict_data: { name: 'DictDataView' },
+  monitor_admin: { name: 'MonitorAdminView' },
+  monitor_snailjob: { name: 'MonitorSnailJobView' },
+  workrecord_index: { name: 'WorkrecordIndexView' },
+  service_service_detail: { name: 'ServiceDetailView' },
+  service_platform_platform_detail: { name: 'PlatformDetailView' },
+  onlineform_onlineform_edit: { name: 'OnlineformEditView' },
   'commerce-menu_commerce-menu': { name: 'CommerceMenuView' },
-  'onlineform_onlineform': { name: 'OnlineformView' },
+  onlineform_onlineform: { name: 'OnlineformView' },
   'onlineform_onlineform_form-demo': { name: 'OnlineformFormDemoView' },
   'onlineform_onlineform_page-config': { name: 'OnlineformPageConfigView' },
-  'system_oss_config': { name: 'SystemOssConfigView' },
-  'oa': { name: 'OaView' },
-  'oa_meeting': { name: 'OaMeetingView' },
-  'oa_task': { name: 'OaTaskView' },
-  'oa_worklist': { name: 'OaWorklistView' },
-  'workflow': { name: 'WorkflowView' },
-  'workflow_definition': { name: 'WorkflowDefinitionView' },
-  'workflow_task': { name: 'WorkflowTaskView' },
-  'workflow_start': { name: 'WorkflowStartView' }
+  system_oss_config: { name: 'SystemOssConfigView' },
+  oa: { name: 'OaView' },
+  oa_meeting: { name: 'OaMeetingView' },
+  oa_task: { name: 'OaTaskView' },
+  oa_worklist: { name: 'OaWorklistView' },
+  workflow: { name: 'WorkflowView' },
+  workflow_definition: { name: 'WorkflowDefinitionView' },
+  workflow_task: { name: 'WorkflowTaskView' },
+  workflow_start: { name: 'WorkflowStartView' }
 };
 
 vi.mock('@/router/elegant/imports', () => ({
@@ -72,7 +72,6 @@ vi.mock('@/router/elegant/imports', () => ({
 }));
 
 describe('router/elegant/imports - 动态导入', () => {
-
   describe('layouts', () => {
     it('应该导出 base 和 blank 两种布局', async () => {
       const { layouts } = await import('@/router/elegant/imports');
@@ -124,7 +123,7 @@ describe('router/elegant/imports - 动态导入', () => {
       expect(views['403']).toBeDefined();
       expect(views['404']).toBeDefined();
       expect(views['500']).toBeDefined();
-      expect(views['login']).toBeDefined();
+      expect(views.login).toBeDefined();
       expect(views['user-center']).toBeDefined();
       expect(views['social-callback']).toBeDefined();
     });
@@ -136,11 +135,11 @@ describe('router/elegant/imports - 动态导入', () => {
 
     it('应该导出常见业务视图', async () => {
       const { views } = await import('@/router/elegant/imports');
-      expect(views['home']).toBeDefined();
-      expect(views['system_user']).toBeDefined();
-      expect(views['system_role']).toBeDefined();
-      expect(views['system_menu']).toBeDefined();
-      expect(views['system_dept']).toBeDefined();
+      expect(views.home).toBeDefined();
+      expect(views.system_user).toBeDefined();
+      expect(views.system_role).toBeDefined();
+      expect(views.system_menu).toBeDefined();
+      expect(views.system_dept).toBeDefined();
     });
 
     it('应该导出含连字符的视图键（后端动态路由兼容）', async () => {
@@ -159,26 +158,26 @@ describe('router/elegant/imports - 动态导入', () => {
 
     it('应该导出 auth-role 双版本视图（snake_case 和 kebab-case）', async () => {
       const { views } = await import('@/router/elegant/imports');
-      expect(views['system_role_auth_user']).toBeDefined();
+      expect(views.system_role_auth_user).toBeDefined();
       expect(views['system_role_auth-user']).toBeDefined();
-      expect(views['system_user_auth_role']).toBeDefined();
+      expect(views.system_user_auth_role).toBeDefined();
       expect(views['system_user_auth-role']).toBeDefined();
     });
 
     it('应该导出 oa 相关视图', async () => {
       const { views } = await import('@/router/elegant/imports');
-      expect(views['oa']).toBeDefined();
-      expect(views['oa_meeting']).toBeDefined();
-      expect(views['oa_task']).toBeDefined();
-      expect(views['oa_worklist']).toBeDefined();
+      expect(views.oa).toBeDefined();
+      expect(views.oa_meeting).toBeDefined();
+      expect(views.oa_task).toBeDefined();
+      expect(views.oa_worklist).toBeDefined();
     });
 
     it('应该导出 workflow 相关视图', async () => {
       const { views } = await import('@/router/elegant/imports');
-      expect(views['workflow']).toBeDefined();
-      expect(views['workflow_definition']).toBeDefined();
-      expect(views['workflow_task']).toBeDefined();
-      expect(views['workflow_start']).toBeDefined();
+      expect(views.workflow).toBeDefined();
+      expect(views.workflow_definition).toBeDefined();
+      expect(views.workflow_task).toBeDefined();
+      expect(views.workflow_start).toBeDefined();
     });
 
     it('所有视图应该是组件或异步组件', async () => {
@@ -194,14 +193,7 @@ describe('router/elegant/imports - 动态导入', () => {
 
     it('关键视图如果是异步的应该能成功解析', async () => {
       const { views } = await import('@/router/elegant/imports');
-      const keysToTest = [
-        'home',
-        'login',
-        '404',
-        'system_user',
-        'workflow',
-        'design-entry'
-      ];
+      const keysToTest = ['home', 'login', '404', 'system_user', 'workflow', 'design-entry'];
 
       for (const key of keysToTest) {
         const view = views[key as keyof typeof views] as any;

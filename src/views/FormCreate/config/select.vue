@@ -1,130 +1,5 @@
-<template>
-  <div>
-    <el-form-item label="占位内容">
-      <el-input v-model="data.placeholder" placeholder="占位内容"></el-input>
-    </el-form-item>
-    <el-form-item label="默认值">
-      <el-input v-model="data.valueDefault" placeholder="默认值"></el-input>
-    </el-form-item>
-    <el-form-item label="是否多选">
-      <el-switch v-model="data.multiple"></el-switch>
-    </el-form-item>
-    <el-form-item label="是否可拖拽（需引入sortable.js）" v-if="data.multiple">
-      <el-switch v-model="data.drag"></el-switch>
-    </el-form-item>
-    <el-form-item label="多选数量限制" v-if="data.multiple">
-      <el-input-number
-        v-model="data.limit"
-        controls-position="right"
-        placeholder="多选限制"
-        :min="0"
-        :max="data.dicData.length"
-      ></el-input-number>
-    </el-form-item>
-    <el-form-item label="字典配置">
-      <br />
-      <el-tabs v-model="dicOption" stretch @tab-click="handleTabClick">
-        <el-tab-pane label="静态数据" name="1">
-          <draggable
-            tag="ul"
-            :list="data.dicData"
-            :group="{ name: 'dic' }"
-            ghost-class="ghost"
-            handle=".drag-item"
-          >
-            <li v-for="(item, index) in data.dicData" :key="index">
-              <i
-                class="drag-item el-icon-s-operation"
-                style="font-size: 16px; margin: 0 5px; cursor: move;"
-              ></i>
-              <el-input
-                style="margin-right: 5px;"
-                size="mini"
-                v-model="item.label"
-                placeholder="label"
-              ></el-input>
-              <el-input size="mini" v-model="item.value" placeholder="value"></el-input>
-              <el-button
-                @click="handleRemoveFields(index)"
-                circle
-                plain
-                type="danger"
-                size="mini"
-                icon="el-icon-minus"
-                style="padding: 4px;margin-left: 5px;"
-              ></el-button>
-            </li>
-          </draggable>
-          <div style="margin-left: 22px;">
-            <el-button link @click="handleAddFields">添加列</el-button>
-          </div>
-        </el-tab-pane>
-        <el-tab-pane label="远端数据" name="2">
-          网址
-          <el-input v-model="data.dicUrl" placeholder="远端数据字典网址"></el-input>请求方法
-          <el-select v-model="data.dicMethod" placeholder="请求方法" style="width: 100%;">
-            <el-option label="POST" value="post"></el-option>
-            <el-option label="GET" value="get"></el-option>
-          </el-select>
-        </el-tab-pane>
-      </el-tabs>
-    </el-form-item>
-    <el-form-item label="尺寸">
-      <el-radio-group v-model="data.size" size="mini">
-        <el-radio-button label="medium">正常</el-radio-button>
-        <el-radio-button label="small">小</el-radio-button>
-        <el-radio-button label="mini">超小</el-radio-button>
-      </el-radio-group>
-    </el-form-item>
-       <el-form-item label="是否动态显示">
-      <el-switch v-model="data.isShowCondition"></el-switch>
-    </el-form-item>
-    <el-form-item v-if="data.isShowCondition">
-      <div>
-        显隐字段
-      </div>
-      <div v-for="(item, index) in data.condition" :key="index">
-        <el-input v-model="item.conditionValue" placeholder="条件值" style="width: 89%;margin-bottom:5px"></el-input>
-        <el-select v-model="item.controlFields" value-key="key" style="width: 89%;margin-bottom:5px" multiple placeholder="请选择显隐字段" @change="handleChange(item.controlFields)">
-          <el-option v-for="i in controlElement" :key="i.key" :label="i.value" :value="i"></el-option>
-        </el-select>
-        <a-icon type="plus-circle" style="margin-left: 5px" theme="twoTone" @click="copyCondition()" />
-        <a-icon
-          type="minus-circle"
-          style="margin-left: 5px"
-          theme="twoTone"
-          twoToneColor="red"
-          v-if="data.condition.length > 1"
-          @click="delCondition(index)"
-        />
-      </div>
-    </el-form-item>
-    <el-form-item label="是否可清空">
-      <el-switch v-model="data.clearable"></el-switch>
-    </el-form-item>
-    <el-form-item label="是否可搜索">
-      <el-switch v-model="data.filterable"></el-switch>
-    </el-form-item>
-    <el-form-item label="是否只读">
-      <el-switch v-model="data.readonly"></el-switch>
-    </el-form-item>
-    <el-form-item label="是否禁用">
-      <el-switch v-model="data.disabled"></el-switch>
-    </el-form-item>
-    <el-form-item label="是否可见">
-      <el-switch v-model="data.display"></el-switch>
-    </el-form-item>
-    <el-form-item label="详情是否显示边框">
-      <el-switch v-model="data.showBorder"></el-switch>
-    </el-form-item>
-    <el-form-item label="是否必填">
-      <el-switch v-model="data.required"></el-switch>
-    </el-form-item>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import Draggable from 'vuedraggable';
 import { resetControlData } from '../widget/index';
 
@@ -190,7 +65,7 @@ const handleTabClick = (tab: any) => {
 const copyCondition = () => {
   props.data.condition.push({
     conditionValue: '',
-    controlFields: [],
+    controlFields: []
   });
 };
 
@@ -203,13 +78,137 @@ const handleChange = (controlFields: any) => {
   emit('changeCondition', controlFields);
 };
 
-watch(() => props.data.required, (val) => {
-  if (val) validator.value.required = { required: true, message: `请选择${props.data.label}` };
-  else validator.value.required = null;
-  generateRule();
-});
+watch(
+  () => props.data.required,
+  val => {
+    if (val) validator.value.required = { required: true, message: `请选择${props.data.label}` };
+    else validator.value.required = null;
+    generateRule();
+  }
+);
 
-watch(() => props.data.dicData, (val) => {
-  if (val && val.length > 0 && !Object.is(val, dicCopy.value)) dicCopy.value = JSON.parse(JSON.stringify(val));
-}, { deep: true });
+watch(
+  () => props.data.dicData,
+  val => {
+    if (val && val.length > 0 && !Object.is(val, dicCopy.value)) dicCopy.value = JSON.parse(JSON.stringify(val));
+  },
+  { deep: true }
+);
 </script>
+
+<template>
+  <div>
+    <ElFormItem label="占位内容">
+      <ElInput v-model="data.placeholder" placeholder="占位内容"></ElInput>
+    </ElFormItem>
+    <ElFormItem label="默认值">
+      <ElInput v-model="data.valueDefault" placeholder="默认值"></ElInput>
+    </ElFormItem>
+    <ElFormItem label="是否多选">
+      <ElSwitch v-model="data.multiple"></ElSwitch>
+    </ElFormItem>
+    <ElFormItem v-if="data.multiple" label="是否可拖拽（需引入sortable.js）">
+      <ElSwitch v-model="data.drag"></ElSwitch>
+    </ElFormItem>
+    <ElFormItem v-if="data.multiple" label="多选数量限制">
+      <ElInputNumber
+        v-model="data.limit"
+        controls-position="right"
+        placeholder="多选限制"
+        :min="0"
+        :max="data.dicData.length"
+      ></ElInputNumber>
+    </ElFormItem>
+    <ElFormItem label="字典配置">
+      <br />
+      <ElTabs v-model="dicOption" stretch @tab-click="handleTabClick">
+        <ElTabPane label="静态数据" name="1">
+          <Draggable tag="ul" :list="data.dicData" :group="{ name: 'dic' }" ghost-class="ghost" handle=".drag-item">
+            <li v-for="(item, index) in data.dicData" :key="index">
+              <i class="drag-item el-icon-s-operation" style="font-size: 16px; margin: 0 5px; cursor: move"></i>
+              <ElInput v-model="item.label" style="margin-right: 5px" size="mini" placeholder="label"></ElInput>
+              <ElInput v-model="item.value" size="mini" placeholder="value"></ElInput>
+              <ElButton
+                circle
+                plain
+                type="danger"
+                size="mini"
+                @click="handleRemoveFields(index)"
+                icon="el-icon-minus"
+                style="padding: 4px; margin-left: 5px"
+              ></ElButton>
+            </li>
+          </Draggable>
+          <div style="margin-left: 22px">
+            <ElButton link @click="handleAddFields">添加列</ElButton>
+          </div>
+        </ElTabPane>
+        <ElTabPane label="远端数据" name="2">
+          网址
+          <ElInput v-model="data.dicUrl" placeholder="远端数据字典网址"></ElInput>
+          请求方法
+          <ElSelect v-model="data.dicMethod" placeholder="请求方法" style="width: 100%">
+            <ElOption label="POST" value="post"></ElOption>
+            <ElOption label="GET" value="get"></ElOption>
+          </ElSelect>
+        </ElTabPane>
+      </ElTabs>
+    </ElFormItem>
+    <ElFormItem label="尺寸">
+      <ElRadioGroup v-model="data.size" size="mini">
+        <ElRadioButton label="medium">正常</ElRadioButton>
+        <ElRadioButton label="small">小</ElRadioButton>
+        <ElRadioButton label="mini">超小</ElRadioButton>
+      </ElRadioGroup>
+    </ElFormItem>
+    <ElFormItem label="是否动态显示">
+      <ElSwitch v-model="data.isShowCondition"></ElSwitch>
+    </ElFormItem>
+    <ElFormItem v-if="data.isShowCondition">
+      <div>显隐字段</div>
+      <div v-for="(item, index) in data.condition" :key="index">
+        <ElInput v-model="item.conditionValue" placeholder="条件值" style="width: 89%; margin-bottom: 5px"></ElInput>
+        <ElSelect
+          v-model="item.controlFields"
+          value-key="key"
+          style="width: 89%; margin-bottom: 5px"
+          multiple
+          placeholder="请选择显隐字段"
+          @change="handleChange(item.controlFields)"
+        >
+          <ElOption v-for="i in controlElement" :key="i.key" :label="i.value" :value="i"></ElOption>
+        </ElSelect>
+        <AIcon type="plus-circle" style="margin-left: 5px" theme="twoTone" @click="copyCondition()" />
+        <AIcon
+          v-if="data.condition.length > 1"
+          type="minus-circle"
+          style="margin-left: 5px"
+          theme="twoTone"
+          two-tone-color="red"
+          @click="delCondition(index)"
+        />
+      </div>
+    </ElFormItem>
+    <ElFormItem label="是否可清空">
+      <ElSwitch v-model="data.clearable"></ElSwitch>
+    </ElFormItem>
+    <ElFormItem label="是否可搜索">
+      <ElSwitch v-model="data.filterable"></ElSwitch>
+    </ElFormItem>
+    <ElFormItem label="是否只读">
+      <ElSwitch v-model="data.readonly"></ElSwitch>
+    </ElFormItem>
+    <ElFormItem label="是否禁用">
+      <ElSwitch v-model="data.disabled"></ElSwitch>
+    </ElFormItem>
+    <ElFormItem label="是否可见">
+      <ElSwitch v-model="data.display"></ElSwitch>
+    </ElFormItem>
+    <ElFormItem label="详情是否显示边框">
+      <ElSwitch v-model="data.showBorder"></ElSwitch>
+    </ElFormItem>
+    <ElFormItem label="是否必填">
+      <ElSwitch v-model="data.required"></ElSwitch>
+    </ElFormItem>
+  </div>
+</template>

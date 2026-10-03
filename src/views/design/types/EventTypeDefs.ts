@@ -1,22 +1,20 @@
-﻿import type { 
-  Control,
-  StaticCanvas,
+import type {
   Canvas,
+  Control,
+  Object as FabricObject,
   IText,
   Point,
-  Object as FabricObject,
+  StaticCanvas,
   Object as StaticFabricObject
 } from 'fabric';
 // import type { FabricObjectSVGExportMixin } from 'fabric';
 import type { Group } from 'fabric';
-import type { TOriginX, TOriginY, TRadian } from './typedefs';
 import type { saveObjectTransform } from '@/views/design/utils/objectTransforms';
-
+import type { TOriginX, TOriginY, TRadian } from './typedefs';
 
 // eslint-disable-next-line @typescript-eslint/no-empty-interface, @typescript-eslint/no-unused-vars
-export interface BaseFabricObject
-  extends StaticFabricObject {}
-    // FabricObjectSVGExportMixin {}
+export interface BaseFabricObject extends StaticFabricObject {}
+// FabricObjectSVGExportMixin {}
 
 export type ModifierKey = keyof Pick<
   MouseEvent | PointerEvent | TouchEvent,
@@ -38,8 +36,7 @@ export type TransformAction<T extends Transform = Transform, R = void> = (
  * Control handlers that define a transformation
  * Those handlers run when the user starts a transform and during a transform
  */
-export type TransformActionHandler<T extends Transform = Transform> =
-  TransformAction<T, boolean>;
+export type TransformActionHandler<T extends Transform = Transform> = TransformAction<T, boolean>;
 
 /**
  * Control handlers that run on control click/down/up
@@ -47,11 +44,7 @@ export type TransformActionHandler<T extends Transform = Transform> =
  */
 export type ControlActionHandler = TransformAction<Transform, any>;
 
-export type ControlCallback<R = void> = (
-  eventData: TPointerEvent,
-  control: Control,
-  fabricObject: FabricObject
-) => R;
+export type ControlCallback<R = void> = (eventData: TPointerEvent, control: Control, fabricObject: FabricObject) => R;
 
 export type ControlCursorCallback = ControlCallback<string>;
 
@@ -105,12 +98,7 @@ export type BasicTransformEvent<E extends Event = TPointerEvent> = TEvent<E> & {
   pointer: Point;
 };
 
-export type TModificationEvents =
-  | 'moving'
-  | 'scaling'
-  | 'rotating'
-  | 'skewing'
-  | 'resizing';
+export type TModificationEvents = 'moving' | 'scaling' | 'rotating' | 'skewing' | 'resizing';
 
 export type ModifiedEvent<E extends Event = TPointerEvent> = TEvent<E> & {
   transform: Transform;
@@ -122,8 +110,7 @@ type ModificationEventsSpec<
   Prefix extends string = '',
   Modification = BasicTransformEvent,
   Modified = ModifiedEvent | never
-> = Record<`${Prefix}${TModificationEvents}`, Modification> &
-  Record<`${Prefix}modified`, Modified>;
+> = Record<`${Prefix}${TModificationEvents}`, Modification> & Record<`${Prefix}modified`, Modified>;
 
 type ObjectModificationEvents = ModificationEventsSpec;
 
@@ -135,18 +122,17 @@ type CanvasModificationEvents = ModificationEventsSpec<
   'before:transform': TEvent & { transform: Transform };
 };
 
-export type TPointerEventInfo<E extends TPointerEvent = TPointerEvent> =
-  TEvent<E> & {
-    target?: FabricObject;
-    subTargets?: FabricObject[];
-    button?: number;
-    isClick: boolean;
-    pointer: Point;
-    transform?: Transform | null;
-    absolutePointer: Point;
-    currentSubTargets?: FabricObject[];
-    currentTarget?: FabricObject | null;
-  };
+export type TPointerEventInfo<E extends TPointerEvent = TPointerEvent> = TEvent<E> & {
+  target?: FabricObject;
+  subTargets?: FabricObject[];
+  button?: number;
+  isClick: boolean;
+  pointer: Point;
+  transform?: Transform | null;
+  absolutePointer: Point;
+  currentSubTargets?: FabricObject[];
+  currentTarget?: FabricObject | null;
+};
 
 type SimpleEventHandler<T extends Event = TPointerEvent> = TEvent<T> & {
   target?: FabricObject;
@@ -214,11 +200,7 @@ type BeforeSuffix<T extends string> = `${T}:before`;
 type WithBeforeSuffix<T extends string> = T | BeforeSuffix<T>;
 
 type TPointerEvents<Prefix extends string> = Record<
-  `${Prefix}${
-    | WithBeforeSuffix<'down'>
-    | WithBeforeSuffix<'move'>
-    | WithBeforeSuffix<'up'>
-    | 'dblclick'}`,
+  `${Prefix}${WithBeforeSuffix<'down'> | WithBeforeSuffix<'move'> | WithBeforeSuffix<'up'> | 'dblclick'}`,
   TPointerEventInfo
 > &
   Record<`${Prefix}wheel`, TPointerEventInfo<WheelEvent>> &
@@ -226,11 +208,7 @@ type TPointerEvents<Prefix extends string> = Record<
   Record<`${Prefix}out`, TPointerEventInfo & OutEvent>;
 
 export type TPointerEventNames =
-  | WithBeforeSuffix<'down'>
-  | WithBeforeSuffix<'move'>
-  | WithBeforeSuffix<'up'>
-  | 'dblclick'
-  | 'wheel';
+  WithBeforeSuffix<'down'> | WithBeforeSuffix<'move'> | WithBeforeSuffix<'up'> | 'dblclick' | 'wheel';
 
 export type ObjectPointerEvents = TPointerEvents<'mouse'>;
 export type CanvasPointerEvents = TPointerEvents<'mouse:'>;

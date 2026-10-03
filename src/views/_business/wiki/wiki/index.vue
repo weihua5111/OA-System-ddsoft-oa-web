@@ -1,138 +1,15 @@
-<template>
-  <div class="wiki-container">
-    <!-- 搜索区域 -->
-    <div class="wiki-header">
-      <h2 class="header-title">知识百科</h2>
-      <div class="header-actions">
-        <div class="search-bar">
-          <n-input
-            v-model:value="searchKeyword"
-            placeholder="搜索词条..."
-            size="large"
-            clearable
-            @keyup.enter="handleSearch"
-          >
-            <template #prefix>
-              <n-icon aria-hidden="true"><SearchOutlined /></n-icon>
-            </template>
-          </n-input>
-          <n-button type="primary" size="large" @click="handleSearch">搜索</n-button>
-        </div>
-        <n-button type="primary" size="large" @click="goToCreate">
-          <template #icon>
-            <PlusOutlined />
-          </template>
-          创建词条
-        </n-button>
-      </div>
-    </div>
-
-    <n-grid :cols="4" :x-gap="24" :y-gap="24">
-      <!-- 左侧分类 -->
-      <n-gi :span="1">
-        <div class="sidebar-wrapper">
-        <n-card class="sidebar-card" title="百科分类">
-          <div class="category-list">
-            <div
-              v-for="item in categoryList"
-              :key="item.id"
-              :class="['category-item', { active: activeCategory === item.id }]"
-              @click="handleCategoryChange(item.id)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <span>{{ item.name }}</span>
-              <span class="count">({{ item.count }})</span>
-            </div>
-          </div>
-        </n-card>
-
-        <!-- 贡献榜 -->
-        <n-card class="sidebar-card" title="贡献榜" style="margin-top: 16px;">
-          <div class="contributor-list">
-            <div
-              v-for="(item, index) in contributorList"
-              :key="item.id"
-              class="contributor-item"
-            >
-              <n-badge :value="index + 1" :show="index < 3" :color="getBadgeColor(index)" />
-              <n-avatar :src="item.avatar" size="small" />
-              <span class="contributor-name">{{ item.name }}</span>
-              <span class="contributor-count">{{ item.entryCount }} 词条</span>
-            </div>
-          </div>
-        </n-card>
-        </div>
-      </n-gi>
-
-      <!-- 右侧内容 -->
-      <n-gi :span="3">
-        <!-- 词条列表 -->
-        <div class="wiki-list" v-loading="loading">
-          <n-empty v-if="!loading && wikiList.length === 0" description="暂无词条" />
-          <div v-else class="list-grid">
-            <n-card
-              v-for="item in wikiList"
-              :key="item.id"
-              class="wiki-card"
-              hoverable
-              @click="goToDetail(item.id)"
-            >
-              <div class="wiki-content">
-                <h3 class="wiki-title">{{ item.entryTitle }}</h3>
-                <div class="wiki-summary">{{ item.entryContent }}</div>
-                <div class="wiki-meta">
-                  <span class="category" v-if="item.categoryName">
-                    <n-icon aria-hidden="true"><FolderOutlined /></n-icon> {{ item.categoryName }}
-                  </span>
-                  <span class="editor">
-                    <n-avatar :src="item.editorAvatar" size="tiny" />
-                    {{ item.editorName }}
-                  </span>
-                </div>
-                <div class="wiki-stats">
-                  <span><n-icon aria-hidden="true"><EyeOutlined /></n-icon> {{ item.readCount || 0 }}</span>
-                  <span><n-icon aria-hidden="true"><HeartOutlined /></n-icon> {{ item.favoriteCount || 0 }}</span>
-                  <span><n-icon aria-hidden="true"><EditOutlined /></n-icon> v{{ item.version || 1 }}</span>
-                </div>
-              </div>
-            </n-card>
-          </div>
-        </div>
-
-        <!-- 分页 -->
-        <div class="pagination" v-if="totalCount > 0">
-          <n-pagination
-            v-model:page="pageNo"
-            :page-count="totalPages"
-            :page-slot="7"
-            show-quick-jumper
-            @update:page="handlePageChange"
-          />
-        </div>
-      </n-gi>
-    </n-grid>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NInput, NButton, NIcon, NGrid, NGi, NCard, NAvatar, NBadge, NPagination, NEmpty, useMessage } from 'naive-ui';
-
+import { NAvatar, NBadge, NButton, NCard, NEmpty, NGi, NGrid, NIcon, NInput, NPagination, useMessage } from 'naive-ui';
+import { EditOutlined, EyeOutlined, FolderOutlined, HeartOutlined, PlusOutlined, SearchOutlined } from '@vicons/antd';
 import {
-  SearchOutlined,
-  PlusOutlined,
-  FolderOutlined,
-  EyeOutlined,
-  HeartOutlined,
-  EditOutlined
-} from '@vicons/antd';
-import {
-  fetchWikiList,
+  type WikiCategory,
+  type WikiContributor,
+  type WikiItem,
   fetchWikiCategories,
   fetchWikiContributors,
-  type WikiItem,
-  type WikiCategory,
-  type WikiContributor
+  fetchWikiList
 } from './api';
 
 const router = useRouter();
@@ -238,11 +115,130 @@ const goToCreate = () => {
 };
 </script>
 
+<template>
+  <div class="wiki-container">
+    <!-- 搜索区域 -->
+    <div class="wiki-header">
+      <h2 class="header-title">知识百科</h2>
+      <div class="header-actions">
+        <div class="search-bar">
+          <NInput
+            v-model:value="searchKeyword"
+            placeholder="搜索词条..."
+            size="large"
+            clearable
+            @keyup.enter="handleSearch"
+          >
+            <template #prefix>
+              <NIcon aria-hidden="true"><SearchOutlined /></NIcon>
+            </template>
+          </NInput>
+          <NButton type="primary" size="large" @click="handleSearch">搜索</NButton>
+        </div>
+        <NButton type="primary" size="large" @click="goToCreate">
+          <template #icon>
+            <PlusOutlined />
+          </template>
+          创建词条
+        </NButton>
+      </div>
+    </div>
+
+    <NGrid :cols="4" :x-gap="24" :y-gap="24">
+      <!-- 左侧分类 -->
+      <NGi :span="1">
+        <div class="sidebar-wrapper">
+          <NCard class="sidebar-card" title="百科分类">
+            <div class="category-list">
+              <div
+                v-for="item in categoryList"
+                :key="item.id"
+                class="category-item"
+                :class="[{ active: activeCategory === item.id }]"
+                role="button"
+                tabindex="0"
+                @click="handleCategoryChange(item.id)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <span>{{ item.name }}</span>
+                <span class="count">({{ item.count }})</span>
+              </div>
+            </div>
+          </NCard>
+
+          <!-- 贡献榜 -->
+          <NCard class="sidebar-card" title="贡献榜" style="margin-top: 16px">
+            <div class="contributor-list">
+              <div v-for="(item, index) in contributorList" :key="item.id" class="contributor-item">
+                <NBadge :value="index + 1" :show="index < 3" :color="getBadgeColor(index)" />
+                <NAvatar :src="item.avatar" size="small" />
+                <span class="contributor-name">{{ item.name }}</span>
+                <span class="contributor-count">{{ item.entryCount }} 词条</span>
+              </div>
+            </div>
+          </NCard>
+        </div>
+      </NGi>
+
+      <!-- 右侧内容 -->
+      <NGi :span="3">
+        <!-- 词条列表 -->
+        <div v-loading="loading" class="wiki-list">
+          <NEmpty v-if="!loading && wikiList.length === 0" description="暂无词条" />
+          <div v-else class="list-grid">
+            <NCard v-for="item in wikiList" :key="item.id" class="wiki-card" hoverable @click="goToDetail(item.id)">
+              <div class="wiki-content">
+                <h3 class="wiki-title">{{ item.entryTitle }}</h3>
+                <div class="wiki-summary">{{ item.entryContent }}</div>
+                <div class="wiki-meta">
+                  <span v-if="item.categoryName" class="category">
+                    <NIcon aria-hidden="true"><FolderOutlined /></NIcon>
+                    {{ item.categoryName }}
+                  </span>
+                  <span class="editor">
+                    <NAvatar :src="item.editorAvatar" size="tiny" />
+                    {{ item.editorName }}
+                  </span>
+                </div>
+                <div class="wiki-stats">
+                  <span>
+                    <NIcon aria-hidden="true"><EyeOutlined /></NIcon>
+                    {{ item.readCount || 0 }}
+                  </span>
+                  <span>
+                    <NIcon aria-hidden="true"><HeartOutlined /></NIcon>
+                    {{ item.favoriteCount || 0 }}
+                  </span>
+                  <span>
+                    <NIcon aria-hidden="true"><EditOutlined /></NIcon>
+                    v{{ item.version || 1 }}
+                  </span>
+                </div>
+              </div>
+            </NCard>
+          </div>
+        </div>
+
+        <!-- 分页 -->
+        <div v-if="totalCount > 0" class="pagination">
+          <NPagination
+            v-model:page="pageNo"
+            :page-count="totalPages"
+            :page-slot="7"
+            show-quick-jumper
+            @update:page="handlePageChange"
+          />
+        </div>
+      </NGi>
+    </NGrid>
+  </div>
+</template>
+
 <style scoped>
 .wiki-container {
   padding: 20px;
   max-width: 1400px;
-  
 }
 
 .wiki-header {
@@ -294,7 +290,13 @@ const goToCreate = () => {
   padding: 10px 12px;
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   color: #666;
 }
 
@@ -347,7 +349,13 @@ const goToCreate = () => {
 
 .wiki-card {
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   border-radius: 8px;
 }
 

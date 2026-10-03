@@ -6,33 +6,60 @@
  *       轮播/审核开关 + 可见范围白名单 + 14 项 CMS 兼容字段（外链/封面/颜色/SEO/权重/推荐位/生效期/自定义视图）；
  *       有 id 走更新，无 id 走发布
  */
-import { ref, computed, onMounted, watch, nextTick } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NForm, NFormItem, NInput, NSelect, NInputNumber, NButton, NCheckbox, NCheckboxGroup, NRadioGroup, NRadio, NSpin, NUpload, NIcon, NAlert, NDatePicker, NTag, NAvatar, NSpace, NModal, NList, NListItem, NColorPicker, NGrid, NGridItem, NCard, NDivider, NTabs, NTabPane } from 'naive-ui';
+import {
+  NAlert,
+  NAvatar,
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NColorPicker,
+  NDatePicker,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGrid,
+  NGridItem,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NList,
+  NListItem,
+  NModal,
+  NRadio,
+  NRadioGroup,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  NUpload
+} from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
-
-
-import Ckeditor from '@/components/Ckeditor.vue';
 import {
   fetchInfoArticleDetail,
   fetchInfoArticlePage,
   saveInfoArticlePublish,
   saveInfoArticleUpdate
 } from '@/service/api/info/article';
-import { fetchInfoColumnTree, fetchInfoClassOptions } from '@/service/api/info/column';
+import { fetchInfoClassOptions, fetchInfoColumnTree } from '@/service/api/info/column';
 import { uploadFile } from '@/service/api/system/personal-setting';
 import { fetchGetMenuTreeSelect } from '@/service/api/system/menu';
 import { fetchPublishedCarousels } from '@/service/api/carousel';
+import type { InfoArticleSave, InfoClass, InfoColumn } from '@/service/api/info/types';
+import { resolveMediaUrl } from '@/utils/info';
 import {
   AppSelectorModal,
   ArticleSelectorModal,
-  UserSelectorModal,
   DeptSelectorModal,
-  RoleSelectorModal
+  RoleSelectorModal,
+  UserSelectorModal
 } from '@/components/selector';
 import type { AppItem, ArticleItem } from '@/components/selector';
-import type { InfoColumn, InfoClass, InfoArticleSave } from '@/service/api/info/types';
-import { resolveMediaUrl } from '@/utils/info';
+import Ckeditor from '@/components/Ckeditor.vue';
 
 defineOptions({ name: 'InfoArticleEditor' });
 
@@ -40,7 +67,7 @@ const route = useRoute();
 const router = useRouter();
 /** 编辑模式：路由带 :id 则为编辑，否则新增 */
 const articleId = computed(() => (route.params.id as string) || '');
-const isEdit = computed(() => !!articleId.value);
+const isEdit = computed(() => Boolean(articleId.value));
 
 const loading = ref(false);
 const submitting = ref(false);
@@ -107,7 +134,9 @@ const posidOptions = [
 /** posid 双向同步：选中数组 ↔ 逗号分隔字符串 */
 const posidArray = computed<string[]>({
   get: () => (form.value.posid ? form.value.posid.split(',').filter(Boolean) : []),
-  set: (v: string[]) => { form.value.posid = v.join(','); }
+  set: (v: string[]) => {
+    form.value.posid = v.join(',');
+  }
 });
 
 /** 当前栏目下可选分类 */
@@ -117,11 +146,7 @@ const currentClasses = computed(() =>
 
 /** 本地上传的视频预览地址（第三方嵌入取链接，轮播图无直链） */
 const videoPreview = computed(() =>
-  resolveMediaUrl(
-    form.value.videoUrl ||
-    (form.value.newVideoType === '2' ? form.value.newVideoTypeContent : '') ||
-    ''
-  )
+  resolveMediaUrl(form.value.videoUrl || (form.value.newVideoType === '2' ? form.value.newVideoTypeContent : '') || '')
 );
 
 /** 本地上传的封面图预览 */
@@ -134,7 +159,10 @@ const tagInputVisible = ref(false);
 const tagInputValue = ref('');
 
 /** 标签列表（与 form.tags JSON 双向同步） */
-interface TagItem { id: string; name: string }
+interface TagItem {
+  id: string;
+  name: string;
+}
 const tagList = ref<TagItem[]>([]);
 
 /** 显示标签输入框 */
@@ -154,7 +182,7 @@ function onTagInputConfirm() {
 
 /** 标签输入框引用，用于自动聚焦 */
 const tagInputRef = ref<InstanceType<typeof NInput> | null>(null);
-watch(tagInputVisible, async (v) => {
+watch(tagInputVisible, async v => {
   if (v) {
     await nextTick();
     tagInputRef.value?.focus();
@@ -169,14 +197,17 @@ watch(tagInputVisible, async (v) => {
 const needCoverImage = computed(() => form.value.coverType !== 'none');
 
 /** 封面类型切换联动：无图自动清空封面图/封面背景 */
-watch(() => form.value.coverType, (v) => {
-  if (v === 'none') {
-    form.value.image = '';
-    form.value.coverBgColor = '';
-    form.value.coverBgImage = '';
-    form.value.coverBgType = '1';
+watch(
+  () => form.value.coverType,
+  v => {
+    if (v === 'none') {
+      form.value.image = '';
+      form.value.coverBgColor = '';
+      form.value.coverBgImage = '';
+      form.value.coverBgType = '1';
+    }
   }
-});
+);
 
 /** 应用样式 → 选择应用列表的展示方式 */
 const appListVariant = computed<'grid' | 'row' | 'inline'>(() => {
@@ -186,7 +217,12 @@ const appListVariant = computed<'grid' | 'row' | 'inline'>(() => {
 });
 
 /** 附件列表（与 form.files JSON 双向同步） */
-interface AttachmentItem { name: string; url: string; size?: number; type?: string }
+interface AttachmentItem {
+  name: string;
+  url: string;
+  size?: number;
+  type?: string;
+}
 const attachmentList = ref<AttachmentItem[]>([]);
 
 /** 当前管理员（从全局 userStore 读取） */
@@ -204,7 +240,9 @@ const appListArray = computed<string[]>({
       return [];
     }
   },
-  set: (v: string[]) => { form.value.appList = JSON.stringify(v); }
+  set: (v: string[]) => {
+    form.value.appList = JSON.stringify(v);
+  }
 });
 
 /** 真实模块下拉（从菜单树拉，作为文章归属模块） */
@@ -311,7 +349,10 @@ const releaseScopeOptions = [
 
 /** 同步 JSON 字符串到本地列表（表单回填用） */
 function syncJsonToList<T>(json: string | undefined, target: Ref<T[]>, parse: (raw: any) => T) {
-  if (!json) { target.value = []; return; }
+  if (!json) {
+    target.value = [];
+    return;
+  }
   try {
     const parsed = JSON.parse(json);
     if (Array.isArray(parsed)) {
@@ -372,10 +413,7 @@ async function handleAttachmentUpload({ file }: { file: UploadFileInfo }) {
 /** 加载栏目与分类选项 */
 async function loadOptions() {
   try {
-    const [columns, classes] = await Promise.all([
-      fetchInfoColumnTree(),
-      fetchInfoClassOptions()
-    ]);
+    const [columns, classes] = await Promise.all([fetchInfoColumnTree(), fetchInfoClassOptions()]);
     columnList.value = columns || [];
     classOptions.value = classes || [];
     // 分类选项中含 columnId，用于联动过滤
@@ -390,7 +428,7 @@ async function loadOptions() {
 async function loadCarouselOptions() {
   try {
     const list = await fetchPublishedCarousels();
-    carouselOptions.value = (list || []).map((c) => ({
+    carouselOptions.value = (list || []).map(c => ({
       label: c.title || c.imageUrl || `轮播${c.id}`,
       value: String(c.id)
     }));
@@ -454,8 +492,13 @@ async function loadArticle() {
       newVideoTypeContent: detail.newVideoTypeContent || ''
     };
     // JSON 字段同步到本地列表（UI 操作后回写 form）
-    syncJsonToList<TagItem>(detail.tags, tagList, (r) => ({ id: String(r.id || ''), name: String(r.name || r) }));
-    syncJsonToList<AttachmentItem>(detail.files, attachmentList, (r) => ({ name: String(r.name || ''), url: String(r.url || ''), size: r.size, type: r.type }));
+    syncJsonToList<TagItem>(detail.tags, tagList, r => ({ id: String(r.id || ''), name: String(r.name || r) }));
+    syncJsonToList<AttachmentItem>(detail.files, attachmentList, r => ({
+      name: String(r.name || ''),
+      url: String(r.url || ''),
+      size: r.size,
+      type: r.type
+    }));
     // 审批人回填：auditUserList 可能是 [{id,name,photo}]、纯 id 数组或旧版单 ID，统一归一化
     try {
       const parsedAudit = JSON.parse(detail.auditUserList || '');
@@ -476,7 +519,7 @@ async function loadArticle() {
     try {
       const parsedSelect = JSON.parse(detail.selectArticle || '');
       selectedArticles.value = Array.isArray(parsedSelect)
-        ? parsedSelect.map((r) => ({
+        ? parsedSelect.map(r => ({
             id: r.id,
             articleTitle: String(r.articleTitle || r.name || r.id),
             userName: r.userName || ''
@@ -566,9 +609,7 @@ async function handleSubmit() {
     const vc = (form.value.newVideoTypeContent || '').trim();
     const legacyUrl = (form.value.videoUrl || '').trim();
     if (!vc && !legacyUrl) {
-      window.$message.warning(
-        form.value.newVideoType === '3' ? '请选择轮播图' : '请填写视频 URL 或上传视频文件'
-      );
+      window.$message.warning(form.value.newVideoType === '3' ? '请选择轮播图' : '请填写视频 URL 或上传视频文件');
       return;
     }
   }
@@ -576,20 +617,30 @@ async function handleSubmit() {
   const payload: InfoArticleSave = {
     ...form.value,
     // 20260826-选择器选中的列表同步到 JSON
-    tags: syncListToJson<TagItem>(tagList.value, (t) => ({ id: t.id, name: t.name })),
+    tags: syncListToJson<TagItem>(tagList.value, t => ({ id: t.id, name: t.name })),
     showCompanyUser: selectedUsers.value.map(u => String(u.id)).join(','),
     showCompanyDept: selectedDepts.value.map(d => String(d.id)).join(','),
     showCompanyRole: selectedRoles.value.map(r => String(r.id)).join(','),
-    appList: syncListToJson<AppItem>(selectedApps.value, (a) => ({
-      id: a.id, name: a.appName, webIcon: a.webIcon, appName: a.appName
+    appList: syncListToJson<AppItem>(selectedApps.value, a => ({
+      id: a.id,
+      name: a.appName,
+      webIcon: a.webIcon,
+      appName: a.appName
     })),
-    files: syncListToJson<AttachmentItem>(attachmentList.value, (f) => ({ name: f.name, url: f.url, size: f.size, type: f.type })),
+    files: syncListToJson<AttachmentItem>(attachmentList.value, f => ({
+      name: f.name,
+      url: f.url,
+      size: f.size,
+      type: f.type
+    })),
     // ========== 20260827-二次对齐旧 article_info 字段 ==========
     // 审批人：id 数组 JSON（与旧系统 auditUserList 一致）
-    auditUserList: syncListToJson<{ id: number }>(selectedAuditors.value, (a) => ({ id: a.id })),
+    auditUserList: syncListToJson<{ id: number }>(selectedAuditors.value, a => ({ id: a.id })),
     // 关联文章多选：JSON 数组（含标题，供详情页聚合展示）
-    selectArticle: syncListToJson<ArticleItem>(selectedArticles.value, (a) => ({
-      id: a.id, articleTitle: a.articleTitle, userName: a.userName || ''
+    selectArticle: syncListToJson<ArticleItem>(selectedArticles.value, a => ({
+      id: a.id,
+      articleTitle: a.articleTitle,
+      userName: a.userName || ''
     }))
   };
   submitting.value = true;
@@ -600,7 +651,7 @@ async function handleSubmit() {
       window.$message.success('保存成功');
     } else {
       // 发布返回新文章 id（后端返回 { id, ... }），有 id 则直接跳详情页
-      const result = await saveInfoArticlePublish(payload) as any;
+      const result = (await saveInfoArticlePublish(payload)) as any;
       savedId = result?.id || result?.data?.id || savedId;
       window.$message.success('发布成功');
     }
@@ -627,7 +678,8 @@ function onMobilePreview() {
   // 占位：把当前表单 JSON 写入 sessionStorage，新窗口读取渲染
   const previewData = {
     title: form.value.articleTitle,
-    content: form.value.articleContent,    coverType: form.value.coverType,
+    content: form.value.articleContent,
+    coverType: form.value.coverType,
     image: form.value.image,
     color: form.value.color,
     author: currentUserName.value || '当前用户',
@@ -649,7 +701,7 @@ function onVideoToggle(v: boolean) {
   // 兼容旧字段：videoType 非空时详情页 isVideo 才成立
   form.value.videoType = v ? 'local' : '';
   // 新级联字段：newVideoType 为空表示整段视频未启用
-  form.value.newVideoType = v ? (form.value.newVideoType || '1') : '';
+  form.value.newVideoType = v ? form.value.newVideoType || '1' : '';
   if (!v) form.value.newVideoTypeContent = '';
 }
 
@@ -659,11 +711,14 @@ function onVideoTypeChange() {
 }
 
 /** 视频类型内容联动：本地上传→videoUrl、第三方嵌入→onlineVideo（详情页旧渲染兼容） */
-watch(() => form.value.newVideoTypeContent, (v) => {
-  if (!v) return;
-  if (form.value.newVideoType === '1') form.value.videoUrl = v;
-  else if (form.value.newVideoType === '2') form.value.onlineVideo = v;
-});
+watch(
+  () => form.value.newVideoTypeContent,
+  v => {
+    if (!v) return;
+    if (form.value.newVideoType === '1') form.value.videoUrl = v;
+    else if (form.value.newVideoType === '2') form.value.onlineVideo = v;
+  }
+);
 
 /** 栏目切换联动清空分类 */
 function onColumnChange() {
@@ -715,48 +770,46 @@ onMounted(async () => {
 
 <template>
   <div class="editor-page">
-    <n-spin :show="loading">
+    <NSpin :show="loading">
       <div class="editor-card">
         <header class="editor-header">
           <h1 class="editor-title">{{ isEdit ? '编辑文章' : '发布文章' }}</h1>
           <div class="admin-info">
-            <n-avatar round size="small" :src="resolveMediaUrl(currentUserPhoto || '')" />
+            <NAvatar round size="small" :src="resolveMediaUrl(currentUserPhoto || '')" />
             <span class="admin-name">{{ currentUserName || '当前用户' }}</span>
-            <n-tag size="small" type="info">管理员</n-tag>
+            <NTag size="small" type="info">管理员</NTag>
           </div>
         </header>
 
-        <n-form label-placement="top" size="medium" :show-feedback="false">
+        <NForm label-placement="top" size="medium" :show-feedback="false">
           <!-- ============ 卡片 1：封面与归属 ============ -->
-          <n-card title="封面与归属" size="small" class="section-card">
-            <n-grid :cols="24" :x-gap="16" :y-gap="12" responsive="screen">
+          <NCard title="封面与归属" size="small" class="section-card">
+            <NGrid :cols="24" :x-gap="16" :y-gap="12" responsive="screen">
               <!-- 封面类型 -->
-              <n-grid-item :span="24">
-                <n-form-item label="封面类型">
-                  <n-radio-group v-model:value="form.coverType">
-                    <n-radio value="none">无图</n-radio>
-                    <n-radio value="attach">附图</n-radio>
-                    <n-radio value="big">大图</n-radio>
-                    <n-radio value="three">三图</n-radio>
-                    <n-radio value="cover_big">封面大图</n-radio>
-                    <n-radio value="title_h">标题横图</n-radio>
-                  </n-radio-group>
+              <NGridItem :span="24">
+                <NFormItem label="封面类型">
+                  <NRadioGroup v-model:value="form.coverType">
+                    <NRadio value="none">无图</NRadio>
+                    <NRadio value="attach">附图</NRadio>
+                    <NRadio value="big">大图</NRadio>
+                    <NRadio value="three">三图</NRadio>
+                    <NRadio value="cover_big">封面大图</NRadio>
+                    <NRadio value="title_h">标题横图</NRadio>
+                  </NRadioGroup>
                   <div v-if="needCoverImage && !form.image" class="field-hint">
                     当前封面类型需要上传封面图（见下方"封面图"字段）
                   </div>
-                </n-form-item>
-              </n-grid-item>
+                </NFormItem>
+              </NGridItem>
 
               <!-- 20260827-评论设置：关闭开关 + 审批人（对齐旧系统评论审批/评论关闭） -->
-              <n-grid-item :span="24">
-                <n-space align="center" :wrap-item="true">
-                  <n-checkbox v-model:checked="form.commentSwitch" :checked-value="'1'" :unchecked-value="'0'">
+              <NGridItem :span="24">
+                <NSpace align="center" :wrap-item="true">
+                  <NCheckbox v-model:checked="form.commentSwitch" checked-value="1" unchecked-value="0">
                     评论关闭
-                  </n-checkbox>
-                  <span class="field-hint" style="margin: 0">
-                    审批人（评论审批场景的审核人，可多选）：
-                  </span>
-                  <n-avatar
+                  </NCheckbox>
+                  <span class="field-hint" style="margin: 0">审批人（评论审批场景的审核人，可多选）：</span>
+                  <NAvatar
                     v-for="a in selectedAuditors"
                     :key="a.id"
                     round
@@ -765,52 +818,45 @@ onMounted(async () => {
                     style="margin-right: 4px"
                   >
                     {{ a.name?.slice(0, 1) }}
-                  </n-avatar>
+                  </NAvatar>
                   <span v-if="selectedAuditors.length === 0" class="field-hint">未选择</span>
-                  <n-button size="small" dashed @click="showAuditorSelector = true">
-                    + 选择审批人
-                  </n-button>
-                </n-space>
-              </n-grid-item>
+                  <NButton size="small" dashed @click="showAuditorSelector = true">+ 选择审批人</NButton>
+                </NSpace>
+              </NGridItem>
 
               <!-- 模块 / 栏目 / 分类 -->
-              <n-grid-item :span="8">
-                <n-form-item label="所属模块">
-                  <n-select
-                    v-model:value="form.moduleId"
-                    placeholder="选择模块"
-                    :options="moduleOptions"
-                    clearable
-                  />
-                </n-form-item>
-              </n-grid-item>
-              <n-grid-item :span="8">
-                <n-form-item label="栏目" required>
-                  <n-select
+              <NGridItem :span="8">
+                <NFormItem label="所属模块">
+                  <NSelect v-model:value="form.moduleId" placeholder="选择模块" :options="moduleOptions" clearable />
+                </NFormItem>
+              </NGridItem>
+              <NGridItem :span="8">
+                <NFormItem label="栏目" required>
+                  <NSelect
                     v-model:value="form.columnId"
                     placeholder="选择栏目"
                     :options="columnList.map(c => ({ label: c.name, value: c.id }))"
                     clearable
                     @update:value="onColumnChange"
                   />
-                </n-form-item>
-              </n-grid-item>
-              <n-grid-item :span="8">
-                <n-form-item label="分类">
-                  <n-select
+                </NFormItem>
+              </NGridItem>
+              <NGridItem :span="8">
+                <NFormItem label="分类">
+                  <NSelect
                     v-model:value="form.classId"
                     placeholder="选择分类"
                     :options="currentClasses.map(c => ({ label: c.name, value: c.id }))"
                     clearable
                   />
-                </n-form-item>
-              </n-grid-item>
+                </NFormItem>
+              </NGridItem>
 
               <!-- 标签 inline 输入 -->
-              <n-grid-item :span="24">
-                <n-form-item label="标签">
-                  <n-space :wrap-item="true" align="center">
-                    <n-tag
+              <NGridItem :span="24">
+                <NFormItem label="标签">
+                  <NSpace :wrap-item="true" align="center">
+                    <NTag
                       v-for="(t, i) in tagList"
                       :key="t.id"
                       closable
@@ -818,8 +864,8 @@ onMounted(async () => {
                       @close="tagList.splice(tagList.indexOf(t), 1)"
                     >
                       {{ t.name }}
-                    </n-tag>
-                    <n-input
+                    </NTag>
+                    <NInput
                       v-if="tagInputVisible"
                       ref="tagInputRef"
                       v-model:value="tagInputValue"
@@ -829,34 +875,27 @@ onMounted(async () => {
                       @blur="onTagInputConfirm"
                       @keyup.enter="onTagInputConfirm"
                     />
-                    <n-button v-else size="small" dashed @click="onAddTag">
-                      + 新标签
-                    </n-button>
-                  </n-space>
-                </n-form-item>
-              </n-grid-item>
-            </n-grid>
-          </n-card>
+                    <NButton v-else size="small" dashed @click="onAddTag">+ 新标签</NButton>
+                  </NSpace>
+                </NFormItem>
+              </NGridItem>
+            </NGrid>
+          </NCard>
 
           <!-- ============ 卡片 2：标题与正文 ============ -->
-          <n-card title="标题与正文" size="small" class="section-card">
-            <n-form-item label="文章标题" required>
-              <n-input
-                v-model:value="form.articleTitle"
-                placeholder="请输入文章标题"
-                maxlength="200"
-                show-count
-              />
-            </n-form-item>
-            <n-form-item label="正文内容" required>
+          <NCard title="标题与正文" size="small" class="section-card">
+            <NFormItem label="文章标题" required>
+              <NInput v-model:value="form.articleTitle" placeholder="请输入文章标题" maxlength="200" show-count />
+            </NFormItem>
+            <NFormItem label="正文内容" required>
               <Ckeditor v-model="form.articleContent" placeholder="请输入文章正文" />
-            </n-form-item>
+            </NFormItem>
 
             <!-- 标题颜色用颜色选择器 -->
-            <n-grid :cols="3" :x-gap="16">
-              <n-grid-item>
-                <n-form-item label="标题颜色">
-                  <n-color-picker
+            <NGrid :cols="3" :x-gap="16">
+              <NGridItem>
+                <NFormItem label="标题颜色">
+                  <NColorPicker
                     v-model:value="form.color"
                     :show-alpha="false"
                     :modes="['hex', 'rgb', 'hsl']"
@@ -864,50 +903,50 @@ onMounted(async () => {
                     clearable
                     style="width: 100%"
                   />
-                </n-form-item>
-              </n-grid-item>
-              <n-grid-item>
-                <n-form-item label="封面图">
-                  <n-input v-model:value="form.image" placeholder="图片URL" />
-                </n-form-item>
-              </n-grid-item>
-              <n-grid-item>
-                <n-form-item label="上传封面图">
-                  <n-upload :show-file-list="false" accept="image/*" :custom-request="handleImageUpload">
-                    <n-button>选择图片</n-button>
-                  </n-upload>
-                </n-form-item>
-              </n-grid-item>
-            </n-grid>
+                </NFormItem>
+              </NGridItem>
+              <NGridItem>
+                <NFormItem label="封面图">
+                  <NInput v-model:value="form.image" placeholder="图片URL" />
+                </NFormItem>
+              </NGridItem>
+              <NGridItem>
+                <NFormItem label="上传封面图">
+                  <NUpload :show-file-list="false" accept="image/*" :custom-request="handleImageUpload">
+                    <NButton>选择图片</NButton>
+                  </NUpload>
+                </NFormItem>
+              </NGridItem>
+            </NGrid>
 
-            <n-image
+            <NImage
               v-if="imagePreview"
               :src="imagePreview"
               width="180"
               style="margin-top: 8px; border-radius: 4px"
               preview-disabled
             />
-          </n-card>
+          </NCard>
 
           <!-- ============ 卡片 3：扩展设置（外链 / SEO / 推荐位）============ -->
-          <n-card title="扩展设置" size="small" class="section-card">
-            <n-grid :cols="2" :x-gap="16" :y-gap="12">
-              <n-grid-item>
-                <n-form-item label="外部链接">
-                  <n-input v-model:value="form.link" placeholder="https:// 优先级最高" clearable />
-                  <n-alert v-if="form.link" type="warning" :show-icon="false" style="margin-top: 6px">
+          <NCard title="扩展设置" size="small" class="section-card">
+            <NGrid :cols="2" :x-gap="16" :y-gap="12">
+              <NGridItem>
+                <NFormItem label="外部链接">
+                  <NInput v-model:value="form.link" placeholder="https:// 优先级最高" clearable />
+                  <NAlert v-if="form.link" type="warning" :show-icon="false" style="margin-top: 6px">
                     外部链接优先级最高
-                  </n-alert>
-                </n-form-item>
-              </n-grid-item>
-              <n-grid-item>
-                <n-form-item label="SEO 关键字">
-                  <n-input v-model:value="form.keywords" placeholder="多个用逗号分隔" maxlength="255" show-count />
-                </n-form-item>
-              </n-grid-item>
-              <n-grid-item :span="2">
-                <n-form-item label="描述/摘要">
-                  <n-input
+                  </NAlert>
+                </NFormItem>
+              </NGridItem>
+              <NGridItem>
+                <NFormItem label="SEO 关键字">
+                  <NInput v-model:value="form.keywords" placeholder="多个用逗号分隔" maxlength="255" show-count />
+                </NFormItem>
+              </NGridItem>
+              <NGridItem :span="2">
+                <NFormItem label="描述/摘要">
+                  <NInput
                     v-model:value="form.description"
                     type="textarea"
                     placeholder="用于 SEO 摘要与列表预览"
@@ -915,55 +954,53 @@ onMounted(async () => {
                     maxlength="500"
                     show-count
                   />
-                </n-form-item>
-              </n-grid-item>
-              <n-grid-item :span="2">
-                <n-form-item label="推荐位">
-                  <n-checkbox-group v-model:value="posidArray">
-                    <n-space>
-                      <n-checkbox v-for="opt in posidOptions" :key="opt.value" :value="opt.value">
+                </NFormItem>
+              </NGridItem>
+              <NGridItem :span="2">
+                <NFormItem label="推荐位">
+                  <NCheckboxGroup v-model:value="posidArray">
+                    <NSpace>
+                      <NCheckbox v-for="opt in posidOptions" :key="opt.value" :value="opt.value">
                         {{ opt.label }}
-                      </n-checkbox>
-                    </n-space>
-                  </n-checkbox-group>
-                </n-form-item>
-              </n-grid-item>
-            </n-grid>
-          </n-card>
+                      </NCheckbox>
+                    </NSpace>
+                  </NCheckboxGroup>
+                </NFormItem>
+              </NGridItem>
+            </NGrid>
+          </NCard>
 
           <!-- ============ 卡片 4：置顶 / 应用 / 活动 / 视频 ============ -->
-          <n-card title="展示 & 互动" size="small" class="section-card">
-            <n-grid :cols="24" :x-gap="16" :y-gap="12">
-              <n-grid-item :span="6">
-                <n-form-item label="置顶滚动">
-                  <n-checkbox v-model:checked="form.isSticky" :checked-value="'1'" :unchecked-value="'0'">
-                    启用
-                  </n-checkbox>
-                </n-form-item>
-              </n-grid-item>
-              <n-grid-item :span="9">
-                <n-form-item label="选择应用">
-                  <n-button size="small" type="primary" ghost @click="showAppSelector = true">
+          <NCard title="展示 & 互动" size="small" class="section-card">
+            <NGrid :cols="24" :x-gap="16" :y-gap="12">
+              <NGridItem :span="6">
+                <NFormItem label="置顶滚动">
+                  <NCheckbox v-model:checked="form.isSticky" checked-value="1" unchecked-value="0">启用</NCheckbox>
+                </NFormItem>
+              </NGridItem>
+              <NGridItem :span="9">
+                <NFormItem label="选择应用">
+                  <NButton size="small" type="primary" ghost @click="showAppSelector = true">
                     {{ selectedApps.length > 0 ? `已选 ${selectedApps.length} 个` : '选择应用' }}
-                  </n-button>
-                </n-form-item>
-              </n-grid-item>
-              <n-grid-item :span="9">
-                <n-form-item label="应用样式">
-                  <n-select
+                  </NButton>
+                </NFormItem>
+              </NGridItem>
+              <NGridItem :span="9">
+                <NFormItem label="应用样式">
+                  <NSelect
                     v-model:value="form.appType"
                     :options="appTypeOptions"
                     placeholder="选择展示样式"
                     clearable
                   />
-                </n-form-item>
-              </n-grid-item>
+                </NFormItem>
+              </NGridItem>
 
               <!-- 已选应用展示 -->
-              <n-grid-item v-if="selectedApps.length > 0" :span="24">
-                <n-form-item>
-                  <n-space :wrap-item="true">
-                    <n-tag
+              <NGridItem v-if="selectedApps.length > 0" :span="24">
+                <NFormItem>
+                  <NSpace :wrap-item="true">
+                    <NTag
                       v-for="app in selectedApps"
                       :key="String(app.id)"
                       closable
@@ -971,50 +1008,48 @@ onMounted(async () => {
                       @close="removeSelectedApp(app.id)"
                     >
                       {{ app.appName }}
-                    </n-tag>
-                  </n-space>
-                </n-form-item>
-              </n-grid-item>
+                    </NTag>
+                  </NSpace>
+                </NFormItem>
+              </NGridItem>
 
               <!-- 活动联动 -->
-              <n-grid-item :span="24">
-                <n-form-item>
-                  <n-checkbox v-model:checked="form.activityFlag" :checked-value="'1'" :unchecked-value="'0'">
+              <NGridItem :span="24">
+                <NFormItem>
+                  <NCheckbox v-model:checked="form.activityFlag" checked-value="1" unchecked-value="0">
                     启用活动
-                  </n-checkbox>
-                  <span v-if="form.activityFlag === '1'" class="field-hint">
-                    勾选后下方展开活动表单
-                  </span>
-                </n-form-item>
-              </n-grid-item>
+                  </NCheckbox>
+                  <span v-if="form.activityFlag === '1'" class="field-hint">勾选后下方展开活动表单</span>
+                </NFormItem>
+              </NGridItem>
 
               <template v-if="form.activityFlag === '1'">
-                <n-grid-item :span="8">
-                  <n-form-item label="活动名称">
-                    <n-input v-model:value="form.activityName" placeholder="例：党员座谈" />
-                  </n-form-item>
-                </n-grid-item>
-                <n-grid-item :span="8">
-                  <n-form-item label="活动地点">
-                    <n-input v-model:value="form.activityLocation" placeholder="例：党员活动室" />
-                  </n-form-item>
-                </n-grid-item>
+                <NGridItem :span="8">
+                  <NFormItem label="活动名称">
+                    <NInput v-model:value="form.activityName" placeholder="例：党员座谈" />
+                  </NFormItem>
+                </NGridItem>
+                <NGridItem :span="8">
+                  <NFormItem label="活动地点">
+                    <NInput v-model:value="form.activityLocation" placeholder="例：党员活动室" />
+                  </NFormItem>
+                </NGridItem>
                 <!-- 20260827-对齐旧系统：活动表单内的"允许上传作品"开关 -->
-                <n-grid-item :span="8">
-                  <n-form-item label="允许上传作品">
-                    <n-checkbox v-model:checked="form.uploadWorksFlag" :checked-value="'1'" :unchecked-value="'0'">
+                <NGridItem :span="8">
+                  <NFormItem label="允许上传作品">
+                    <NCheckbox v-model:checked="form.uploadWorksFlag" checked-value="1" unchecked-value="0">
                       允许
-                    </n-checkbox>
-                  </n-form-item>
-                </n-grid-item>
-                <n-grid-item :span="8">
-                  <n-form-item label="活动奖励">
-                    <n-input v-model:value="form.activityReward" placeholder="例：积分+10" />
-                  </n-form-item>
-                </n-grid-item>
-                <n-grid-item :span="8">
-                  <n-form-item label="活动开始时间">
-                    <n-date-picker
+                    </NCheckbox>
+                  </NFormItem>
+                </NGridItem>
+                <NGridItem :span="8">
+                  <NFormItem label="活动奖励">
+                    <NInput v-model:value="form.activityReward" placeholder="例：积分+10" />
+                  </NFormItem>
+                </NGridItem>
+                <NGridItem :span="8">
+                  <NFormItem label="活动开始时间">
+                    <NDatePicker
                       v-model:formatted-value="form.activityStart"
                       value-format="yyyy-MM-dd HH:mm:ss"
                       type="datetime"
@@ -1022,11 +1057,11 @@ onMounted(async () => {
                       clearable
                       style="width: 100%"
                     />
-                  </n-form-item>
-                </n-grid-item>
-                <n-grid-item :span="8">
-                  <n-form-item label="活动结束时间">
-                    <n-date-picker
+                  </NFormItem>
+                </NGridItem>
+                <NGridItem :span="8">
+                  <NFormItem label="活动结束时间">
+                    <NDatePicker
                       v-model:formatted-value="form.activityEnd"
                       value-format="yyyy-MM-dd HH:mm:ss"
                       type="datetime"
@@ -1034,11 +1069,11 @@ onMounted(async () => {
                       clearable
                       style="width: 100%"
                     />
-                  </n-form-item>
-                </n-grid-item>
-                <n-grid-item :span="8">
-                  <n-form-item label="报名截止">
-                    <n-date-picker
+                  </NFormItem>
+                </NGridItem>
+                <NGridItem :span="8">
+                  <NFormItem label="报名截止">
+                    <NDatePicker
                       v-model:formatted-value="form.activityJoinDeadline"
                       value-format="yyyy-MM-dd HH:mm:ss"
                       type="datetime"
@@ -1046,39 +1081,37 @@ onMounted(async () => {
                       clearable
                       style="width: 100%"
                     />
-                  </n-form-item>
-                </n-grid-item>
-                <n-grid-item :span="8">
-                  <n-form-item label="最多参与人数">
-                    <n-input-number
+                  </NFormItem>
+                </NGridItem>
+                <NGridItem :span="8">
+                  <NFormItem label="最多参与人数">
+                    <NInputNumber
                       v-model:value="form.activityMaxJoin"
                       :min="0"
                       :max="9999"
                       placeholder="0=不限"
                       style="width: 100%"
                     />
-                  </n-form-item>
-                </n-grid-item>
+                  </NFormItem>
+                </NGridItem>
               </template>
 
               <!-- 视频联动 -->
-              <n-grid-item :span="24">
-                <n-form-item>
-                  <n-checkbox v-model:checked="hasVideo" @update:checked="onVideoToggle">
-                    启用视频
-                  </n-checkbox>
-                </n-form-item>
-              </n-grid-item>
+              <NGridItem :span="24">
+                <NFormItem>
+                  <NCheckbox v-model:checked="hasVideo" @update:checked="onVideoToggle">启用视频</NCheckbox>
+                </NFormItem>
+              </NGridItem>
               <template v-if="hasVideo">
                 <!-- 20260827-视频级联（对齐旧系统）：详情样式 + 选择菜单 + 视频类型 -->
-                <n-grid-item :span="8">
-                  <n-form-item label="详情样式">
-                    <n-select v-model:value="form.layoutStyle" :options="layoutStyleOptions" style="width: 100%" />
-                  </n-form-item>
-                </n-grid-item>
-                <n-grid-item :span="8">
-                  <n-form-item label="选择菜单">
-                    <n-select
+                <NGridItem :span="8">
+                  <NFormItem label="详情样式">
+                    <NSelect v-model:value="form.layoutStyle" :options="layoutStyleOptions" style="width: 100%" />
+                  </NFormItem>
+                </NGridItem>
+                <NGridItem :span="8">
+                  <NFormItem label="选择菜单">
+                    <NSelect
                       v-model:value="form.selectedMenu"
                       :options="moduleOptions"
                       placeholder="选择视频归属菜单"
@@ -1086,42 +1119,46 @@ onMounted(async () => {
                       filterable
                       style="width: 100%"
                     />
-                  </n-form-item>
-                </n-grid-item>
-                <n-grid-item :span="8">
-                  <n-form-item label="视频类型">
-                    <n-select
+                  </NFormItem>
+                </NGridItem>
+                <NGridItem :span="8">
+                  <NFormItem label="视频类型">
+                    <NSelect
                       v-model:value="form.newVideoType"
                       :options="videoTypeOptions"
-                      @update:value="onVideoTypeChange"
                       style="width: 100%"
+                      @update:value="onVideoTypeChange"
                     />
-                  </n-form-item>
-                </n-grid-item>
+                  </NFormItem>
+                </NGridItem>
                 <!-- 内容按类型级联：1本地上传 / 2第三方嵌入 / 3轮播图 -->
-                <n-grid-item v-if="form.newVideoType === '1'" :span="12">
-                  <n-form-item label="本地上传视频">
-                    <n-space>
-                      <n-upload :show-file-list="false" accept="video/*" :custom-request="handleVideoUpload">
-                        <n-button>选择视频文件</n-button>
-                      </n-upload>
-                      <n-input
+                <NGridItem v-if="form.newVideoType === '1'" :span="12">
+                  <NFormItem label="本地上传视频">
+                    <NSpace>
+                      <NUpload :show-file-list="false" accept="video/*" :custom-request="handleVideoUpload">
+                        <NButton>选择视频文件</NButton>
+                      </NUpload>
+                      <NInput
                         v-model:value="form.newVideoTypeContent"
                         placeholder="上传后自动回填URL"
                         clearable
                         style="width: 260px"
                       />
-                    </n-space>
-                  </n-form-item>
-                </n-grid-item>
-                <n-grid-item v-else-if="form.newVideoType === '2'" :span="12">
-                  <n-form-item label="第三方嵌入链接">
-                    <n-input v-model:value="form.newVideoTypeContent" placeholder="https:// 视频播放页或直链" clearable />
-                  </n-form-item>
-                </n-grid-item>
-                <n-grid-item v-else-if="form.newVideoType === '3'" :span="12">
-                  <n-form-item label="选择轮播图">
-                    <n-select
+                    </NSpace>
+                  </NFormItem>
+                </NGridItem>
+                <NGridItem v-else-if="form.newVideoType === '2'" :span="12">
+                  <NFormItem label="第三方嵌入链接">
+                    <NInput
+                      v-model:value="form.newVideoTypeContent"
+                      placeholder="https:// 视频播放页或直链"
+                      clearable
+                    />
+                  </NFormItem>
+                </NGridItem>
+                <NGridItem v-else-if="form.newVideoType === '3'" :span="12">
+                  <NFormItem label="选择轮播图">
+                    <NSelect
                       v-model:value="form.newVideoTypeContent"
                       :options="carouselOptions"
                       placeholder="选择已发布轮播"
@@ -1129,56 +1166,56 @@ onMounted(async () => {
                       filterable
                       style="width: 100%"
                     />
-                  </n-form-item>
-                </n-grid-item>
-                <n-grid-item :span="6">
-                  <n-form-item label="视频时长（秒）">
-                    <n-input-number v-model:value="form.videoDuration" :min="0" :max="99999" style="width: 100%" />
-                  </n-form-item>
-                </n-grid-item>
-                <n-grid-item :span="6">
-                  <n-form-item label="视频封面">
-                    <n-input v-model:value="form.videoCover" placeholder="封面图URL" />
-                  </n-form-item>
-                </n-grid-item>
-                <n-grid-item :span="12">
-                  <n-form-item label="视频简介">
-                    <n-input v-model:value="form.videoIntro" placeholder="用于视频卡片展示" maxlength="200" show-count />
-                  </n-form-item>
-                </n-grid-item>
-                <n-grid-item v-if="videoPreview" :span="24">
+                  </NFormItem>
+                </NGridItem>
+                <NGridItem :span="6">
+                  <NFormItem label="视频时长（秒）">
+                    <NInputNumber v-model:value="form.videoDuration" :min="0" :max="99999" style="width: 100%" />
+                  </NFormItem>
+                </NGridItem>
+                <NGridItem :span="6">
+                  <NFormItem label="视频封面">
+                    <NInput v-model:value="form.videoCover" placeholder="封面图URL" />
+                  </NFormItem>
+                </NGridItem>
+                <NGridItem :span="12">
+                  <NFormItem label="视频简介">
+                    <NInput v-model:value="form.videoIntro" placeholder="用于视频卡片展示" maxlength="200" show-count />
+                  </NFormItem>
+                </NGridItem>
+                <NGridItem v-if="videoPreview" :span="24">
                   <video :src="videoPreview" controls style="max-width: 360px; max-height: 200px; border-radius: 4px" />
-                </n-grid-item>
+                </NGridItem>
               </template>
-            </n-grid>
-          </n-card>
+            </NGrid>
+          </NCard>
 
           <!-- ============ 卡片 5：发布范围与权限 ============ -->
-          <n-card title="发布范围与权限" size="small" class="section-card">
-            <n-grid :cols="24" :x-gap="16" :y-gap="12">
-              <n-grid-item :span="6">
-                <n-form-item label="需要审核">
-                  <n-radio-group v-model:value="form.needAudit">
-                    <n-radio value="1">需要</n-radio>
-                    <n-radio value="0">免审</n-radio>
-                  </n-radio-group>
-                </n-form-item>
-              </n-grid-item>
-              <n-grid-item :span="6">
-                <n-form-item label="首页轮播">
-                  <n-checkbox v-model:checked="form.bannerFlag" :checked-value="'1'" :unchecked-value="'0'">
+          <NCard title="发布范围与权限" size="small" class="section-card">
+            <NGrid :cols="24" :x-gap="16" :y-gap="12">
+              <NGridItem :span="6">
+                <NFormItem label="需要审核">
+                  <NRadioGroup v-model:value="form.needAudit">
+                    <NRadio value="1">需要</NRadio>
+                    <NRadio value="0">免审</NRadio>
+                  </NRadioGroup>
+                </NFormItem>
+              </NGridItem>
+              <NGridItem :span="6">
+                <NFormItem label="首页轮播">
+                  <NCheckbox v-model:checked="form.bannerFlag" checked-value="1" unchecked-value="0">
                     推荐到轮播
-                  </n-checkbox>
-                </n-form-item>
-              </n-grid-item>
-              <n-grid-item :span="6">
-                <n-form-item label="权重">
-                  <n-input-number v-model:value="form.weight" :min="0" :max="9999" style="width: 100%" />
-                </n-form-item>
-              </n-grid-item>
-              <n-grid-item :span="6">
-                <n-form-item label="权重期限">
-                  <n-date-picker
+                  </NCheckbox>
+                </NFormItem>
+              </NGridItem>
+              <NGridItem :span="6">
+                <NFormItem label="权重">
+                  <NInputNumber v-model:value="form.weight" :min="0" :max="9999" style="width: 100%" />
+                </NFormItem>
+              </NGridItem>
+              <NGridItem :span="6">
+                <NFormItem label="权重期限">
+                  <NDatePicker
                     v-model:formatted-value="form.weightDate"
                     value-format="yyyy-MM-dd HH:mm:ss"
                     type="datetime"
@@ -1186,132 +1223,114 @@ onMounted(async () => {
                     clearable
                     style="width: 100%"
                   />
-                </n-form-item>
-              </n-grid-item>
+                </NFormItem>
+              </NGridItem>
 
-              <n-grid-item :span="8">
-                <n-form-item label="生效开始">
-                  <n-date-picker
+              <NGridItem :span="8">
+                <NFormItem label="生效开始">
+                  <NDatePicker
                     v-model:formatted-value="form.beginDate"
                     value-format="yyyy-MM-dd HH:mm:ss"
                     type="datetime"
                     clearable
                     style="width: 100%"
                   />
-                </n-form-item>
-              </n-grid-item>
-              <n-grid-item :span="8">
-                <n-form-item label="生效结束">
-                  <n-date-picker
+                </NFormItem>
+              </NGridItem>
+              <NGridItem :span="8">
+                <NFormItem label="生效结束">
+                  <NDatePicker
                     v-model:formatted-value="form.endDate"
                     value-format="yyyy-MM-dd HH:mm:ss"
                     type="datetime"
                     clearable
                     style="width: 100%"
                   />
-                </n-form-item>
-              </n-grid-item>
-              <n-grid-item :span="8">
-                <n-form-item label="发布范围">
-                  <n-select
+                </NFormItem>
+              </NGridItem>
+              <NGridItem :span="8">
+                <NFormItem label="发布范围">
+                  <NSelect
                     v-model:value="form.releaseScope"
                     :options="releaseScopeOptions"
                     placeholder="全部/部门/角色/用户"
                     clearable
                   />
-                </n-form-item>
-              </n-grid-item>
+                </NFormItem>
+              </NGridItem>
 
               <!-- 三种选择器按钮 -->
-              <n-grid-item :span="8">
-                <n-form-item label="可见用户">
-                  <n-button size="small" @click="showUserSelector = true">
+              <NGridItem :span="8">
+                <NFormItem label="可见用户">
+                  <NButton size="small" @click="showUserSelector = true">
                     {{ selectedUsers.length > 0 ? `已选 ${selectedUsers.length} 人` : '选择用户' }}
-                  </n-button>
-                </n-form-item>
-              </n-grid-item>
-              <n-grid-item :span="8">
-                <n-form-item label="可见部门">
-                  <n-button size="small" @click="showDeptSelector = true">
+                  </NButton>
+                </NFormItem>
+              </NGridItem>
+              <NGridItem :span="8">
+                <NFormItem label="可见部门">
+                  <NButton size="small" @click="showDeptSelector = true">
                     {{ selectedDepts.length > 0 ? `已选 ${selectedDepts.length} 部门` : '选择部门' }}
-                  </n-button>
-                </n-form-item>
-              </n-grid-item>
-              <n-grid-item :span="8">
-                <n-form-item label="可见角色">
-                  <n-button size="small" @click="showRoleSelector = true">
+                  </NButton>
+                </NFormItem>
+              </NGridItem>
+              <NGridItem :span="8">
+                <NFormItem label="可见角色">
+                  <NButton size="small" @click="showRoleSelector = true">
                     {{ selectedRoles.length > 0 ? `已选 ${selectedRoles.length} 角色` : '选择角色' }}
-                  </n-button>
-                </n-form-item>
-              </n-grid-item>
+                  </NButton>
+                </NFormItem>
+              </NGridItem>
 
               <!-- 已选展示 -->
-              <n-grid-item v-if="selectedUsers.length > 0" :span="24">
-                <n-form-item label="已选用户">
-                  <n-space :wrap-item="true">
-                    <n-tag
-                      v-for="u in selectedUsers"
-                      :key="u.id"
-                      closable
-                      type="info"
-                      @close="removeSelectedUser(u.id)"
-                    >
+              <NGridItem v-if="selectedUsers.length > 0" :span="24">
+                <NFormItem label="已选用户">
+                  <NSpace :wrap-item="true">
+                    <NTag v-for="u in selectedUsers" :key="u.id" closable type="info" @close="removeSelectedUser(u.id)">
                       {{ u.nickName || u.userName || u.name }}
-                    </n-tag>
-                  </n-space>
-                </n-form-item>
-              </n-grid-item>
-              <n-grid-item v-if="selectedDepts.length > 0" :span="24">
-                <n-form-item label="已选部门">
-                  <n-space :wrap-item="true">
-                    <n-tag
-                      v-for="d in selectedDepts"
-                      :key="d.id"
-                      closable
-                      type="info"
-                      @close="removeSelectedDept(d.id)"
-                    >
+                    </NTag>
+                  </NSpace>
+                </NFormItem>
+              </NGridItem>
+              <NGridItem v-if="selectedDepts.length > 0" :span="24">
+                <NFormItem label="已选部门">
+                  <NSpace :wrap-item="true">
+                    <NTag v-for="d in selectedDepts" :key="d.id" closable type="info" @close="removeSelectedDept(d.id)">
                       {{ d.deptName || d.name }}
-                    </n-tag>
-                  </n-space>
-                </n-form-item>
-              </n-grid-item>
-              <n-grid-item v-if="selectedRoles.length > 0" :span="24">
-                <n-form-item label="已选角色">
-                  <n-space :wrap-item="true">
-                    <n-tag
-                      v-for="r in selectedRoles"
-                      :key="r.id"
-                      closable
-                      type="info"
-                      @close="removeSelectedRole(r.id)"
-                    >
+                    </NTag>
+                  </NSpace>
+                </NFormItem>
+              </NGridItem>
+              <NGridItem v-if="selectedRoles.length > 0" :span="24">
+                <NFormItem label="已选角色">
+                  <NSpace :wrap-item="true">
+                    <NTag v-for="r in selectedRoles" :key="r.id" closable type="info" @close="removeSelectedRole(r.id)">
                       {{ r.roleName || r.name }}
-                    </n-tag>
-                  </n-space>
-                </n-form-item>
-              </n-grid-item>
-            </n-grid>
-          </n-card>
+                    </NTag>
+                  </NSpace>
+                </NFormItem>
+              </NGridItem>
+            </NGrid>
+          </NCard>
 
           <!-- ============ 卡片 6：专题关联 ============ -->
-          <n-card title="专题关联" size="small" class="section-card">
-            <n-grid :cols="24" :x-gap="16" :y-gap="12">
-              <n-grid-item :span="6">
-                <n-form-item label="封面背景">
-                  <n-radio-group v-model:value="form.coverBgType">
-                    <n-radio value="1">颜色</n-radio>
-                    <n-radio value="2">图片</n-radio>
-                  </n-radio-group>
-                </n-form-item>
-              </n-grid-item>
-              <n-grid-item v-if="form.coverBgType === '1'" :span="9">
-                <n-form-item label="背景颜色">
-                  <n-space align="center" :wrap-item="true">
-                    <n-checkbox v-model:checked="coverGradientOn">渐变</n-checkbox>
+          <NCard title="专题关联" size="small" class="section-card">
+            <NGrid :cols="24" :x-gap="16" :y-gap="12">
+              <NGridItem :span="6">
+                <NFormItem label="封面背景">
+                  <NRadioGroup v-model:value="form.coverBgType">
+                    <NRadio value="1">颜色</NRadio>
+                    <NRadio value="2">图片</NRadio>
+                  </NRadioGroup>
+                </NFormItem>
+              </NGridItem>
+              <NGridItem v-if="form.coverBgType === '1'" :span="9">
+                <NFormItem label="背景颜色">
+                  <NSpace align="center" :wrap-item="true">
+                    <NCheckbox v-model:checked="coverGradientOn">渐变</NCheckbox>
                     <!-- 20260827-渐变模式：角度 + 起止色合成 linear-gradient 写入 coverBgColor（对齐旧系统颜色设置） -->
                     <template v-if="coverGradientOn">
-                      <n-input-number
+                      <NInputNumber
                         v-model:value="coverGradientAngle"
                         :min="0"
                         :max="360"
@@ -1319,112 +1338,117 @@ onMounted(async () => {
                         style="width: 80px"
                       />
                       <span class="field-hint" style="margin: 0">°</span>
-                      <n-color-picker v-model:value="coverGradientStart" :show-alpha="false" size="small" style="width: 120px" />
-                      <n-color-picker v-model:value="coverGradientEnd" :show-alpha="false" size="small" style="width: 120px" />
+                      <NColorPicker
+                        v-model:value="coverGradientStart"
+                        :show-alpha="false"
+                        size="small"
+                        style="width: 120px"
+                      />
+                      <NColorPicker
+                        v-model:value="coverGradientEnd"
+                        :show-alpha="false"
+                        size="small"
+                        style="width: 120px"
+                      />
                     </template>
-                    <n-color-picker
+                    <NColorPicker
                       v-else
                       v-model:value="form.coverBgColor"
                       :show-alpha="false"
                       placeholder="选择背景色"
                       style="width: 160px"
                     />
-                  </n-space>
-                </n-form-item>
-              </n-grid-item>
-              <n-grid-item v-else :span="9">
-                <n-form-item label="背景图片">
-                  <n-upload :show-file-list="false" accept="image/*" :custom-request="handleCoverBgUpload">
-                    <n-button>上传背景图</n-button>
-                  </n-upload>
-                </n-form-item>
-              </n-grid-item>
-              <n-grid-item :span="9">
-                <n-form-item label="关联文章">
-                  <n-button type="error" ghost size="small" @click="showArticleSelector = true">
+                  </NSpace>
+                </NFormItem>
+              </NGridItem>
+              <NGridItem v-else :span="9">
+                <NFormItem label="背景图片">
+                  <NUpload :show-file-list="false" accept="image/*" :custom-request="handleCoverBgUpload">
+                    <NButton>上传背景图</NButton>
+                  </NUpload>
+                </NFormItem>
+              </NGridItem>
+              <NGridItem :span="9">
+                <NFormItem label="关联文章">
+                  <NButton type="error" ghost size="small" @click="showArticleSelector = true">
                     {{ selectedArticles.length > 0 ? `已选 ${selectedArticles.length}` : '选择文章' }}
-                  </n-button>
-                </n-form-item>
-              </n-grid-item>
+                  </NButton>
+                </NFormItem>
+              </NGridItem>
 
-              <n-grid-item v-if="selectedArticles.length > 0" :span="24">
-                <n-form-item label="已选文章">
-                  <n-space :wrap-item="true">
-                    <n-tag
+              <NGridItem v-if="selectedArticles.length > 0" :span="24">
+                <NFormItem label="已选文章">
+                  <NSpace :wrap-item="true">
+                    <NTag
                       v-for="a in selectedArticles"
                       :key="String(a.id)"
                       closable
                       @close="removeSelectedArticle(a.id)"
                     >
                       {{ a.articleTitle }}
-                    </n-tag>
-                  </n-space>
-                </n-form-item>
-              </n-grid-item>
-            </n-grid>
-          </n-card>
+                    </NTag>
+                  </NSpace>
+                </NFormItem>
+              </NGridItem>
+            </NGrid>
+          </NCard>
 
           <!-- ============ 卡片 7：附件 ============ -->
-          <n-card title="附件" size="small" class="section-card">
-            <n-form-item>
-              <n-upload :show-file-list="false" :custom-request="handleAttachmentUpload" multiple>
-                <n-button type="primary" size="small">+ 上传附件</n-button>
-              </n-upload>
-            </n-form-item>
-            <n-form-item v-if="attachmentList.length > 0">
-              <n-space :wrap-item="true">
-                <n-tag
+          <NCard title="附件" size="small" class="section-card">
+            <NFormItem>
+              <NUpload :show-file-list="false" :custom-request="handleAttachmentUpload" multiple>
+                <NButton type="primary" size="small">+ 上传附件</NButton>
+              </NUpload>
+            </NFormItem>
+            <NFormItem v-if="attachmentList.length > 0">
+              <NSpace :wrap-item="true">
+                <NTag
                   v-for="(f, i) in attachmentList"
                   :key="`${f.url}-${i}`"
                   closable
                   @close="attachmentList.splice(i, 1)"
                 >
                   {{ f.name }}
-                </n-tag>
-              </n-space>
-            </n-form-item>
-          </n-card>
+                </NTag>
+              </NSpace>
+            </NFormItem>
+          </NCard>
 
           <!-- ============ 卡片 8：高级（自定义视图）============ -->
-          <n-card title="高级（可选）" size="small" class="section-card">
-            <n-grid :cols="2" :x-gap="16">
-              <n-grid-item>
-                <n-form-item label="自定义内容视图">
-                  <n-input v-model:value="form.customContentView" placeholder="模板路径" />
-                </n-form-item>
-              </n-grid-item>
-              <n-grid-item>
-                <n-form-item label="视图参数">
-                  <n-input
+          <NCard title="高级（可选）" size="small" class="section-card">
+            <NGrid :cols="2" :x-gap="16">
+              <NGridItem>
+                <NFormItem label="自定义内容视图">
+                  <NInput v-model:value="form.customContentView" placeholder="模板路径" />
+                </NFormItem>
+              </NGridItem>
+              <NGridItem>
+                <NFormItem label="视图参数">
+                  <NInput
                     v-model:value="form.viewConfig"
                     type="textarea"
                     placeholder='JSON 例：{"showAuthor":true}'
                     :autosize="{ minRows: 2, maxRows: 4 }"
                   />
-                </n-form-item>
-              </n-grid-item>
-            </n-grid>
-          </n-card>
+                </NFormItem>
+              </NGridItem>
+            </NGrid>
+          </NCard>
 
           <!-- ============ 操作 ============ -->
           <div class="form-actions">
-            <n-button @click="router.back()">取消</n-button>
-            <n-button @click="onMobilePreview">手机预览</n-button>
-            <n-button type="error" :loading="submitting" @click="handleSubmit">
+            <NButton @click="router.back()">取消</NButton>
+            <NButton @click="onMobilePreview">手机预览</NButton>
+            <NButton type="error" :loading="submitting" @click="handleSubmit">
               {{ isEdit ? '保存修改' : '立即发布' }}
-            </n-button>
+            </NButton>
           </div>
-        </n-form>
+        </NForm>
       </div>
-    </n-spin>
+    </NSpin>
 
     <!-- 选择器弹窗 -->
-    <AppSelectorModal
-      v-model:visible="showAppSelector"
-      v-model="selectedApps"
-      :limit="20"
-      @confirm="onAppConfirm"
-    />
+    <AppSelectorModal v-model:visible="showAppSelector" v-model="selectedApps" :limit="20" @confirm="onAppConfirm" />
     <!-- 20260827-关联文章改为多选（对齐旧系统 selectArticle 存 JSON 数组） -->
     <ArticleSelectorModal
       v-model:visible="showArticleSelector"
@@ -1435,26 +1459,26 @@ onMounted(async () => {
       v-model:visible="showUserSelector"
       v-model="selectedUsers"
       :limit="50"
-      @confirm="(users) => window.$message.success(`已选 ${users.length} 名用户`)"
+      @confirm="users => window.$message.success(`已选 ${users.length} 名用户`)"
     />
     <DeptSelectorModal
       v-model:visible="showDeptSelector"
       v-model="selectedDepts"
       :limit="20"
-      @confirm="(depts) => window.$message.success(`已选 ${depts.length} 个部门`)"
+      @confirm="depts => window.$message.success(`已选 ${depts.length} 个部门`)"
     />
     <RoleSelectorModal
       v-model:visible="showRoleSelector"
       v-model="selectedRoles"
       :limit="20"
-      @confirm="(roles) => window.$message.success(`已选 ${roles.length} 个角色`)"
+      @confirm="roles => window.$message.success(`已选 ${roles.length} 个角色`)"
     />
     <!-- 20260827-审批人选择器（评论审批场景，不限数量） -->
     <UserSelectorModal
       v-model:visible="showAuditorSelector"
       v-model="selectedAuditors"
       :limit="0"
-      @confirm="(users) => window.$message.success(`已选 ${users.length} 名审批人`)"
+      @confirm="users => window.$message.success(`已选 ${users.length} 名审批人`)"
     />
   </div>
 </template>

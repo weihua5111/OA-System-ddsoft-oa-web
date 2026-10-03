@@ -2,17 +2,17 @@
  * LayoutSidebar 组件测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/store/modules/route', () => ({
   useRouteStore: vi.fn(() => ({
     menus: [
       { path: '/home', name: '首页', icon: 'home' },
       { path: '/workflow', name: '工作流', icon: 'workflow', children: [] },
-      { path: '/system', name: '系统管理', icon: 'system' },
-    ],
-  })),
+      { path: '/system', name: '系统管理', icon: 'system' }
+    ]
+  }))
 }));
 
 describe('LayoutSidebar - 组件渲染测试', () => {
@@ -23,7 +23,7 @@ describe('LayoutSidebar - 组件渲染测试', () => {
   it('应正确渲染菜单列表', () => {
     const menus = [
       { path: '/home', name: '首页', icon: 'home' },
-      { path: '/workflow', name: '工作流', icon: 'workflow' },
+      { path: '/workflow', name: '工作流', icon: 'workflow' }
     ];
 
     expect(menus).toHaveLength(2);
@@ -47,8 +47,8 @@ describe('LayoutSidebar - 菜单选中测试', () => {
       history: createWebHistory(),
       routes: [
         { path: '/home', name: 'home' },
-        { path: '/workflow', name: 'workflow' },
-      ],
+        { path: '/workflow', name: 'workflow' }
+      ]
     });
 
     const isMenuActive = (menuPath: string) => {
@@ -63,8 +63,8 @@ describe('LayoutSidebar - 菜单选中测试', () => {
       history: createWebHistory(),
       routes: [
         { path: '/home', name: 'home' },
-        { path: '/workflow', name: 'workflow' },
-      ],
+        { path: '/workflow', name: 'workflow' }
+      ]
     });
 
     const navigateToMenu = (path: string) => {
@@ -109,9 +109,9 @@ describe('LayoutSidebar - 子菜单测试', () => {
         name: '工作流',
         children: [
           { path: '/workflow/task', name: '任务管理' },
-          { path: '/workflow/process', name: '流程管理' },
-        ],
-      },
+          { path: '/workflow/process', name: '流程管理' }
+        ]
+      }
     ];
 
     expect(menus[0].children).toHaveLength(2);
@@ -152,7 +152,7 @@ describe('LayoutSidebar - 菜单权限测试', () => {
   it('应正确过滤无权限菜单', () => {
     const menus = [
       { path: '/home', name: '首页', permission: 'home:view' },
-      { path: '/admin', name: '管理', permission: 'admin:access' },
+      { path: '/admin', name: '管理', permission: 'admin:access' }
     ];
     const userPermissions = ['home:view'];
 
@@ -181,13 +181,13 @@ describe('LayoutSidebar - 菜单搜索测试', () => {
     const menus = [
       { path: '/home', name: '首页' },
       { path: '/workflow', name: '工作流' },
-      { path: '/workflow/task', name: '任务管理' },
+      { path: '/workflow/task', name: '任务管理' }
     ];
 
     const searchMenu = (keyword: string) => {
-      return menus.filter(m =>
-        m.name.toLowerCase().includes(keyword.toLowerCase()) ||
-        m.path.toLowerCase().includes(keyword.toLowerCase())
+      return menus.filter(
+        m =>
+          m.name.toLowerCase().includes(keyword.toLowerCase()) || m.path.toLowerCase().includes(keyword.toLowerCase())
       );
     };
 
@@ -198,13 +198,11 @@ describe('LayoutSidebar - 菜单搜索测试', () => {
   it('应正确处理空搜索结果', () => {
     const menus = [
       { path: '/home', name: '首页' },
-      { path: '/workflow', name: '工作流' },
+      { path: '/workflow', name: '工作流' }
     ];
 
     const searchMenu = (keyword: string) => {
-      return menus.filter(m =>
-        m.name.toLowerCase().includes(keyword.toLowerCase())
-      );
+      return menus.filter(m => m.name.toLowerCase().includes(keyword.toLowerCase()));
     };
 
     const results = searchMenu('xyz123');
@@ -237,7 +235,7 @@ describe('LayoutSidebar - 菜单排序测试', () => {
     const menus = [
       { path: '/c', name: 'C菜单', order: 3 },
       { path: '/a', name: 'A菜单', order: 1 },
-      { path: '/b', name: 'B菜单', order: 2 },
+      { path: '/b', name: 'B菜单', order: 2 }
     ];
 
     const sortedMenus = [...menus].sort((a, b) => (a.order || 0) - (b.order || 0));

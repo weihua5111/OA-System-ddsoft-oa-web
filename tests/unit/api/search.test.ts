@@ -2,19 +2,18 @@
  * 全局搜索 API 测试
  * @description 测试 search/index.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchSearch,
-  fetchSearchHistory,
-  fetchSearchFavorites,
   addSearchFavorite,
-  removeSearchFavorite,
-  deleteSearchHistory,
+  clearSearchFavorites,
   clearSearchHistory,
-  clearSearchFavorites
+  deleteSearchHistory,
+  fetchSearch,
+  fetchSearchFavorites,
+  fetchSearchHistory,
+  removeSearchFavorite
 } from '@/service/api/search';
 
 const BASE_URL = '/api';

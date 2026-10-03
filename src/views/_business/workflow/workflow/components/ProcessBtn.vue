@@ -1,209 +1,32 @@
-<template>
-  <div class="process-btn">
-    <!-- 发起流程按钮 -->
-    <NButton
-      v-if="type === 'start'"
-      type="primary"
-      :loading="loading"
-      :disabled="disabled"
-      @click="handleStart"
-    >
-      <template #icon>
-        <Icon :icon="icon || 'carbon:play'" aria-hidden="true" />
-      </template>
-      {{ text || '发起流程' }}
-    </NButton>
-
-    <!-- 提交按钮 -->
-    <NButton
-      v-if="type === 'submit'"
-      type="primary"
-      :loading="loading"
-      :disabled="disabled"
-      @click="handleSubmit"
-    >
-      <template #icon>
-        <Icon :icon="icon || 'carbon:checkmark'" aria-hidden="true" />
-      </template>
-      {{ text || '提交' }}
-    </NButton>
-
-    <!-- 同意按钮 -->
-    <NButton
-      v-if="type === 'approve'"
-      type="primary"
-      :loading="loading"
-      :disabled="disabled"
-      @click="handleApprove"
-    >
-      <template #icon>
-        <Icon :icon="icon || 'carbon:checkmark-filled'" aria-hidden="true" />
-      </template>
-      {{ text || '同意' }}
-    </NButton>
-
-    <!-- 拒绝按钮 -->
-    <NButton
-      v-if="type === 'reject'"
-      type="error"
-      :loading="loading"
-      :disabled="disabled"
-      @click="handleReject"
-    >
-      <template #icon>
-        <Icon :icon="icon || 'carbon:close'" aria-hidden="true" />
-      </template>
-      {{ text || '拒绝' }}
-    </NButton>
-
-    <!-- 转交按钮 -->
-    <NDropdown
-      v-if="type === 'transfer'"
-      :options="transferOptions"
-      @select="handleTransferSelect"
-    >
-      <NButton :loading="loading" :disabled="disabled">
-        <template #icon>
-          <Icon :icon="icon || 'carbon:arrows-horizontal'" aria-hidden="true" />
-        </template>
-        {{ text || '转交' }}
-      </NButton>
-    </NDropdown>
-
-    <!-- 退回按钮 -->
-    <NDropdown
-      v-if="type === 'back'"
-      :options="backOptionsList"
-      @select="handleBackSelect"
-    >
-      <NButton :loading="loading" :disabled="disabled">
-        <template #icon>
-          <Icon :icon="icon || 'carbon:undo'" aria-hidden="true" />
-        </template>
-        {{ text || '退回' }}
-      </NButton>
-    </NDropdown>
-
-    <!-- 意见弹窗 -->
-    <NModal v-model:show="opinionModalVisible">
-      <NCard
-        :title="opinionModalTitle"
-        style="width: 500px"
-        :bordered="false"
-        role="dialog"
-        aria-modal="true"
-      >
-        <NForm>
-          <NFormItem label="审批意见">
-            <NSpace vertical>
-              <!-- 快捷意见 -->
-              <NSpace :wrap="false">
-                <NTag
-                  v-for="opinion in quickOpinions"
-                  :key="opinion"
-                  closable
-                  @click="appendOpinion(opinion)"
-                >
-                  {{ opinion }}
-                </NTag>
-              </NSpace>
-
-              <NInput
-                v-model:value="opinionText"
-                type="textarea"
-                :rows="4"
-                placeholder="请输入审批意见"
-              />
-            </NSpace>
-          </NFormItem>
-        </NForm>
-
-        <template #footer>
-          <NSpace justify="end">
-            <NButton @click="opinionModalVisible = false">取消</NButton>
-            <NButton type="primary" @click="confirmOpinion">确定</NButton>
-          </NSpace>
-        </template>
-      </NCard>
-    </NModal>
-
-    <!-- 转交弹窗 -->
-    <NModal v-model:show="transferModalVisible">
-      <NCard title="转交任务" style="width: 500px" :bordered="false" role="dialog" aria-modal="true">
-        <NForm>
-          <NFormItem label="转交给">
-            <NSelect
-              v-model:value="transferUserId"
-              placeholder="请选择转交对象"
-              filterable
-              clearable
-              :options="userOptions"
-            />
-          </NFormItem>
-
-          <NFormItem label="转交原因">
-            <NInput v-model="transferReason" type="textarea" :rows="3" placeholder="请输入转交原因" />
-          </NFormItem>
-        </NForm>
-
-        <template #footer>
-          <NSpace justify="end">
-            <NButton @click="transferModalVisible = false">取消</NButton>
-            <NButton type="primary" @click="confirmTransfer">确定转交</NButton>
-          </NSpace>
-        </template>
-      </NCard>
-    </NModal>
-
-    <!-- 退回弹窗 -->
-    <NModal v-model:show="backModalVisible">
-      <NCard title="退回任务" style="width: 500px" :bordered="false" role="dialog" aria-modal="true">
-        <NForm>
-          <NFormItem label="退回环节">
-            <NSelect
-              v-model:value="backStepKey"
-              :options="backStepOptions"
-              placeholder="请选择退回环节"
-              clearable
-            />
-          </NFormItem>
-
-          <NFormItem label="退回原因">
-            <NInput v-model="backReason" type="textarea" :rows="3" placeholder="请输入退回原因" />
-          </NFormItem>
-        </NForm>
-
-        <template #footer>
-          <NSpace justify="end">
-            <NButton @click="backModalVisible = false">取消</NButton>
-            <NButton type="error" @click="confirmBack">确定退回</NButton>
-          </NSpace>
-        </template>
-      </NCard>
-    </NModal>
-  </div>
-</template>
-
 <script setup lang="ts">
 /**
  * 流程按钮组件
  * 支持发起、提交、审批、拒绝、转交、退回等操作
  */
-import { ref, computed } from 'vue';
-import { NButton, NDropdown, NModal, NCard, NForm, NFormItem, NInput, NSpace, NSelect, NTag, useMessage } from 'naive-ui';
-import type { DropdownOption } from 'naive-ui';
-
-
-;;;
-import Icon from '@/components/common/Icon.vue';
+import { computed, ref } from 'vue';
 import {
-  fetchStartProcess,
+  NButton,
+  NCard,
+  NDropdown,
+  NForm,
+  NFormItem,
+  NInput,
+  NModal,
+  NSelect,
+  NSpace,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DropdownOption } from 'naive-ui';
+import {
+  fetchBackPrevStep,
   fetchCompleteTask,
   fetchDelegateTask,
   fetchRejectToStep,
   fetchRejectableSteps,
-  fetchBackPrevStep
+  fetchStartProcess
 } from '@/service/api/workflow';
+import Icon from '@/components/common/Icon.vue';
 
 interface Props {
   /** 按钮类型 */
@@ -365,7 +188,7 @@ async function handleBackToPrev() {
 async function handleBackToInitiator() {
   if (!props.taskId) return;
   try {
-    await fetchRejectableSteps(props.taskId).then(async (res) => {
+    await fetchRejectableSteps(props.taskId).then(async res => {
       const steps = res.data || [];
       const initiatorStep = steps.find((s: any) => s.isInitiator);
       if (initiatorStep) {
@@ -388,9 +211,7 @@ async function handleBackToInitiator() {
 
 // ==================== 弹窗操作 ====================
 function appendOpinion(text: string) {
-  opinionText.value = opinionText.value
-    ? `${opinionText.value}\n${text}`
-    : text;
+  opinionText.value = opinionText.value ? `${opinionText.value}\n${text}` : text;
 }
 
 function confirmOpinion() {
@@ -442,6 +263,139 @@ async function confirmBack() {
   }
 }
 </script>
+
+<template>
+  <div class="process-btn">
+    <!-- 发起流程按钮 -->
+    <NButton v-if="type === 'start'" type="primary" :loading="loading" :disabled="disabled" @click="handleStart">
+      <template #icon>
+        <Icon :icon="icon || 'carbon:play'" aria-hidden="true" />
+      </template>
+      {{ text || '发起流程' }}
+    </NButton>
+
+    <!-- 提交按钮 -->
+    <NButton v-if="type === 'submit'" type="primary" :loading="loading" :disabled="disabled" @click="handleSubmit">
+      <template #icon>
+        <Icon :icon="icon || 'carbon:checkmark'" aria-hidden="true" />
+      </template>
+      {{ text || '提交' }}
+    </NButton>
+
+    <!-- 同意按钮 -->
+    <NButton v-if="type === 'approve'" type="primary" :loading="loading" :disabled="disabled" @click="handleApprove">
+      <template #icon>
+        <Icon :icon="icon || 'carbon:checkmark-filled'" aria-hidden="true" />
+      </template>
+      {{ text || '同意' }}
+    </NButton>
+
+    <!-- 拒绝按钮 -->
+    <NButton v-if="type === 'reject'" type="error" :loading="loading" :disabled="disabled" @click="handleReject">
+      <template #icon>
+        <Icon :icon="icon || 'carbon:close'" aria-hidden="true" />
+      </template>
+      {{ text || '拒绝' }}
+    </NButton>
+
+    <!-- 转交按钮 -->
+    <NDropdown v-if="type === 'transfer'" :options="transferOptions" @select="handleTransferSelect">
+      <NButton :loading="loading" :disabled="disabled">
+        <template #icon>
+          <Icon :icon="icon || 'carbon:arrows-horizontal'" aria-hidden="true" />
+        </template>
+        {{ text || '转交' }}
+      </NButton>
+    </NDropdown>
+
+    <!-- 退回按钮 -->
+    <NDropdown v-if="type === 'back'" :options="backOptionsList" @select="handleBackSelect">
+      <NButton :loading="loading" :disabled="disabled">
+        <template #icon>
+          <Icon :icon="icon || 'carbon:undo'" aria-hidden="true" />
+        </template>
+        {{ text || '退回' }}
+      </NButton>
+    </NDropdown>
+
+    <!-- 意见弹窗 -->
+    <NModal v-model:show="opinionModalVisible">
+      <NCard :title="opinionModalTitle" style="width: 500px" :bordered="false" role="dialog" aria-modal="true">
+        <NForm>
+          <NFormItem label="审批意见">
+            <NSpace vertical>
+              <!-- 快捷意见 -->
+              <NSpace :wrap="false">
+                <NTag v-for="opinion in quickOpinions" :key="opinion" closable @click="appendOpinion(opinion)">
+                  {{ opinion }}
+                </NTag>
+              </NSpace>
+
+              <NInput v-model:value="opinionText" type="textarea" :rows="4" placeholder="请输入审批意见" />
+            </NSpace>
+          </NFormItem>
+        </NForm>
+
+        <template #footer>
+          <NSpace justify="end">
+            <NButton @click="opinionModalVisible = false">取消</NButton>
+            <NButton type="primary" @click="confirmOpinion">确定</NButton>
+          </NSpace>
+        </template>
+      </NCard>
+    </NModal>
+
+    <!-- 转交弹窗 -->
+    <NModal v-model:show="transferModalVisible">
+      <NCard title="转交任务" style="width: 500px" :bordered="false" role="dialog" aria-modal="true">
+        <NForm>
+          <NFormItem label="转交给">
+            <NSelect
+              v-model:value="transferUserId"
+              placeholder="请选择转交对象"
+              filterable
+              clearable
+              :options="userOptions"
+            />
+          </NFormItem>
+
+          <NFormItem label="转交原因">
+            <NInput v-model="transferReason" type="textarea" :rows="3" placeholder="请输入转交原因" />
+          </NFormItem>
+        </NForm>
+
+        <template #footer>
+          <NSpace justify="end">
+            <NButton @click="transferModalVisible = false">取消</NButton>
+            <NButton type="primary" @click="confirmTransfer">确定转交</NButton>
+          </NSpace>
+        </template>
+      </NCard>
+    </NModal>
+
+    <!-- 退回弹窗 -->
+    <NModal v-model:show="backModalVisible">
+      <NCard title="退回任务" style="width: 500px" :bordered="false" role="dialog" aria-modal="true">
+        <NForm>
+          <NFormItem label="退回环节">
+            <NSelect v-model:value="backStepKey" :options="backStepOptions" placeholder="请选择退回环节" clearable />
+          </NFormItem>
+
+          <NFormItem label="退回原因">
+            <NInput v-model="backReason" type="textarea" :rows="3" placeholder="请输入退回原因" />
+          </NFormItem>
+        </NForm>
+
+        <template #footer>
+          <NSpace justify="end">
+            <NButton @click="backModalVisible = false">取消</NButton>
+            <NButton type="error" @click="confirmBack">确定退回</NButton>
+          </NSpace>
+        </template>
+      </NCard>
+    </NModal>
+  </div>
+</template>
 
 <style scoped>
 .process-btn {

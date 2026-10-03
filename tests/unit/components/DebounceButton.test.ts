@@ -2,15 +2,15 @@
  * DebounceButton 组件单元测试
  * @description 防抖按钮组件测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
 import { nextTick } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import DebounceButton from '@/components/DebounceButton/DebounceButton.vue';
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
 }));
-
-import DebounceButton from '@/components/DebounceButton/DebounceButton.vue';
 
 describe('DebounceButton 组件测试', () => {
   let wrapper: VueWrapper<any>;

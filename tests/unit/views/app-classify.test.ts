@@ -2,8 +2,8 @@
  * 应用分类页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/app-classify', () => ({
   fetchGetAppClassifyList: vi.fn(),
@@ -14,9 +14,7 @@ vi.mock('@/service/api/app-classify', () => ({
   fetchBatchDeleteAppClassifies: vi.fn()
 }));
 
-const routes = [
-  { path: '/app-classify', name: 'app-classify', component: { template: '<div>App Classify</div>' } }
-];
+const routes = [{ path: '/app-classify', name: 'app-classify', component: { template: '<div>App Classify</div>' } }];
 
 const mockClassifyList = {
   code: 200,
@@ -192,25 +190,19 @@ describe('应用分类 - 删除功能测试', () => {
 describe('应用分类 - 搜索功能测试', () => {
   it('应正确按名称搜索', () => {
     const searchName = '管理';
-    const filtered = mockClassifyList.data.filter(item =>
-      item.name.includes(searchName)
-    );
+    const filtered = mockClassifyList.data.filter(item => item.name.includes(searchName));
     expect(filtered).toHaveLength(3);
   });
 
   it('应正确按编码搜索', () => {
     const searchCode = 'sys';
-    const filtered = mockClassifyList.data.filter(item =>
-      item.code?.toLowerCase().includes(searchCode.toLowerCase())
-    );
+    const filtered = mockClassifyList.data.filter(item => item.code?.toLowerCase().includes(searchCode.toLowerCase()));
     expect(filtered).toHaveLength(1);
   });
 
   it('应处理空搜索结果', () => {
     const searchName = '不存在';
-    const filtered = mockClassifyList.data.filter(item =>
-      item.name.includes(searchName)
-    );
+    const filtered = mockClassifyList.data.filter(item => item.name.includes(searchName));
     expect(filtered).toHaveLength(0);
   });
 });

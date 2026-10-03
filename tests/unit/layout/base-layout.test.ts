@@ -2,8 +2,8 @@
  * BaseLayout 组件测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/store/modules/app', () => ({
   useAppStore: vi.fn(() => ({
@@ -174,13 +174,13 @@ describe('BaseLayout - IM弹框测试', () => {
 describe('BaseLayout - 响应式布局测试', () => {
   it('应正确处理移动端视图', () => {
     const isMobile = false;
-    const siderVisible = isMobile ? false : true;
+    const siderVisible = !isMobile;
     expect(siderVisible).toBe(true);
   });
 
   it('应正确处理桌面端视图', () => {
     const isMobile = false;
-    const siderVisible = isMobile ? false : true;
+    const siderVisible = !isMobile;
     expect(siderVisible).toBe(true);
   });
 

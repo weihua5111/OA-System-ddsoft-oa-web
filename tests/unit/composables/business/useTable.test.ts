@@ -2,8 +2,8 @@
  * useTable Hook 测试
  * 测试表格操作和分页功能
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ref, nextTick } from 'vue';
+import { nextTick, ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock 依赖
 vi.mock('@sa/hooks', () => ({

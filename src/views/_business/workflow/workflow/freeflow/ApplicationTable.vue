@@ -4,16 +4,13 @@
  * 显示用户提交的自由流程申请记录
  */
 import { defineOptions } from 'vue';
+import { computed, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { reactive, ref, computed, onMounted, h } from 'vue';
-import { NCard, NDataTable, NButton, NInput, NSpace, NTag, NEmpty, NSpin, useMessage } from 'naive-ui';
+import { NButton, NCard, NDataTable, NEmpty, NInput, NSpace, NSpin, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
-import { $t } from '@/locales';
 import { fetchFreeFlowApplyList } from '@/service/api/workflow';
 import type { FlowInstance } from '@/service/api/workflow/types';
+import { $t } from '@/locales';
 
 defineOptions({ name: 'WorkflowFreeFlowApplicationTable' });
 
@@ -81,7 +78,7 @@ const columns = computed<DataTableColumns<FlowInstance>>(() => [
     title: $t('workflow.processStatus'),
     key: 'status',
     width: 100,
-    render: (row) => {
+    render: row => {
       const statusMap: Record<string, { type: 'success' | 'warning' | 'error' | 'info' | 'default'; label: string }> = {
         running: { type: 'success', label: $t('workflow.status.running') },
         pending: { type: 'warning', label: $t('workflow.status.pending') },
@@ -103,7 +100,7 @@ const columns = computed<DataTableColumns<FlowInstance>>(() => [
     key: 'actions',
     width: 120,
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       return h(
         NButton,
         {
@@ -237,11 +234,7 @@ onMounted(() => {
         striped
       />
 
-      <NEmpty
-        v-if="!loading && tableData.length === 0"
-        :description="$t('workflow.noData')"
-        class="mt-8"
-      />
+      <NEmpty v-if="!loading && tableData.length === 0" :description="$t('workflow.noData')" class="mt-8" />
     </NCard>
   </div>
 </template>

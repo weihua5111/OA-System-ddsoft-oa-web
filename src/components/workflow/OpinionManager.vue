@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * OpinionManager - 快捷意见管理组件
  *
@@ -14,25 +14,24 @@
  * - 局部更新
  */
 import { defineOptions } from 'vue';
-import { ref, computed, watch } from 'vue';
-import { NCard, NInput, NButton, NSpace, NPopconfirm, NRadioGroup, NRadio, NRate, NScrollbar, NEmpty, NModal, NForm, NFormItem, useMessage } from 'naive-ui';
-
+import { computed, ref, watch } from 'vue';
+import {
+  NButton,
+  NCard,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NRadio,
+  NRadioGroup,
+  NRate,
+  NScrollbar,
+  NSpace,
+  useMessage
+} from 'naive-ui';
 import { $t } from '@/locales';
-
-defineOptions({ name: 'OpinionManager' });
-
-interface Props {
-  /** 实例ID */
-  instId: string;
-  /** 步骤ID */
-  stepId?: string;
-  /** 是否只读 */
-  readonly?: boolean;
-  /** 意见列表 */
-  opinions?: QuickOpinion[];
-  /** 选中的意见 */
-  modelValue?: string;
-}
 
 const props = withDefaults(defineProps<Props>(), {
   instId: '',
@@ -48,6 +47,21 @@ const emit = defineEmits<{
   (e: 'save', opinions: QuickOpinion[]): void;
   (e: 'score', opinion: QuickOpinion, score: number): void;
 }>();
+
+defineOptions({ name: 'OpinionManager' });
+
+interface Props {
+  /** 实例ID */
+  instId: string;
+  /** 步骤ID */
+  stepId?: string;
+  /** 是否只读 */
+  readonly?: boolean;
+  /** 意见列表 */
+  opinions?: QuickOpinion[];
+  /** 选中的意见 */
+  modelValue?: string;
+}
 
 const message = useMessage();
 
@@ -216,13 +230,20 @@ function handleCancelAdd() {
 
 // ==================== 监听器 ====================
 
-watch(() => props.modelValue, (val) => {
-  selectedOpinion.value = val;
-});
+watch(
+  () => props.modelValue,
+  val => {
+    selectedOpinion.value = val;
+  }
+);
 
-watch(() => props.opinions, (val) => {
-  opinionList.value = [...val];
-}, { immediate: true, deep: true });
+watch(
+  () => props.opinions,
+  val => {
+    opinionList.value = [...val];
+  },
+  { immediate: true, deep: true }
+);
 
 // ==================== 类型定义 ====================
 
@@ -257,28 +278,19 @@ defineExpose({
 
 <template>
   <div class="opinion-manager">
-    <NCard
-      :title="$t('workflow.form.quickOpinion')"
-      :bordered="true"
-      size="small"
-      class="opinion-card"
-    >
+    <NCard :title="$t('workflow.form.quickOpinion')" :bordered="true" size="small" class="opinion-card">
       <template #header-extra>
         <NSpace v-if="!readonly" :size="12">
-          <NButton
-            v-if="opinionList.length > 0"
-            size="tiny"
-            quaternary
-            @click="handleResetToDefault"
-          >
+          <NButton v-if="opinionList.length > 0" size="tiny" quaternary @click="handleResetToDefault">
             {{ $t('common.reset') }}
           </NButton>
           <NButton
             size="tiny"
             quaternary
             type="primary"
+            :aria-label="$t('common.ariaLabel.add')"
             @click="showAddInput = !showAddInput"
-           :aria-label="$t('common.ariaLabel.add')">
+          >
             <template #icon>
               <Icon icon="material-symbols:add" aria-hidden="true" />
             </template>
@@ -319,29 +331,19 @@ defineExpose({
               'opinion-item--pass': opinion.type === 'pass',
               'opinion-item--reject': opinion.type === 'reject'
             }"
+            role="button"
+            tabindex="0"
             @click="handleSelect(opinion)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="opinion-content">
-              <NRadio
-                :checked="selectedOpinion === opinion.content"
-                :disabled="readonly"
-                class="opinion-radio"
-              />
+              <NRadio :checked="selectedOpinion === opinion.content" :disabled="readonly" class="opinion-radio" />
               <span class="opinion-text">{{ opinion.content }}</span>
-              <NTag
-                v-if="opinion.type === 'pass'"
-                type="success"
-                size="tiny"
-                class="ml-2"
-              >
+              <NTag v-if="opinion.type === 'pass'" type="success" size="tiny" class="ml-2">
                 {{ $t('workflow.form.agree') }}
               </NTag>
-              <NTag
-                v-else-if="opinion.type === 'reject'"
-                type="error"
-                size="tiny"
-                class="ml-2"
-              >
+              <NTag v-else-if="opinion.type === 'reject'" type="error" size="tiny" class="ml-2">
                 {{ $t('workflow.form.disagree') }}
               </NTag>
             </div>
@@ -356,28 +358,24 @@ defineExpose({
                 @click.stop="handleScore(opinion)"
               >
                 <template #icon>
-                  <Icon icon="material-symbols:star" :class="{ 'star-active': opinion.score && opinion.score > 0 }" aria-hidden="true" />
+                  <Icon
+                    icon="material-symbols:star"
+                    :class="{ 'star-active': opinion.score && opinion.score > 0 }"
+                    aria-hidden="true"
+                  />
                 </template>
                 <span v-if="opinion.score" class="score-text">{{ opinion.score }}分</span>
               </NButton>
 
               <!-- 编辑 -->
-              <NButton
-                v-if="!opinion.isDefault"
-                text
-                size="tiny"
-                @click.stop="handleEdit(opinion)"
-              >
+              <NButton v-if="!opinion.isDefault" text size="tiny" @click.stop="handleEdit(opinion)">
                 <template #icon>
                   <Icon icon="material-symbols:edit" aria-hidden="true" />
                 </template>
               </NButton>
 
               <!-- 删除 -->
-              <NPopconfirm
-                v-if="!opinion.isDefault"
-                @positive-click="handleDelete(opinion)"
-              >
+              <NPopconfirm v-if="!opinion.isDefault" @positive-click="handleDelete(opinion)">
                 <template #trigger>
                   <NButton text size="tiny" type="error">
                     <template #icon>
@@ -391,11 +389,7 @@ defineExpose({
           </div>
         </div>
 
-        <NEmpty
-          v-else
-          :description="$t('workflow.noData')"
-          class="opinion-empty"
-        />
+        <NEmpty v-else :description="$t('workflow.noData')" class="opinion-empty" />
       </NScrollbar>
     </NCard>
 
@@ -409,17 +403,9 @@ defineExpose({
       @positive-click="handleSaveEdit"
       @negative-click="editModalVisible = false"
     >
-      <NForm
-        ref="editFormRef"
-        :model="opinionForm"
-        label-placement="top"
-      >
+      <NForm ref="editFormRef" :model="opinionForm" label-placement="top">
         <NFormItem :label="$t('workflow.form.opinionPlaceholder')" path="content">
-          <NInput
-            v-model:value="opinionForm.content"
-            type="textarea"
-            :rows="3"
-          />
+          <NInput v-model:value="opinionForm.content" type="textarea" :rows="3" />
         </NFormItem>
         <NFormItem :label="$t('workflow.step.type')" path="type">
           <NRadioGroup v-model:value="opinionForm.type">
@@ -482,7 +468,13 @@ defineExpose({
   padding: 10px 12px;
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
   border: 1px solid transparent;
 }
 

@@ -2,37 +2,113 @@
  * 门户首页测试
  * @description 门户首页测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { defineComponent, h } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => {
-  const NLayout = defineComponent({ name: 'NLayout', props: ['position'], setup(p, { slots }) { return () => h('div', { class: 'n-layout' }); } });
-  const NLayoutHeader = defineComponent({ name: 'NLayoutHeader', setup(p, { slots }) { return () => h('div', { class: 'n-layout-header' }); } });
-  const NLayoutContent = defineComponent({ name: 'NLayoutContent', setup(p, { slots }) { return () => h('div', { class: 'n-layout-content' }); } });
-  const NGrid = defineComponent({ name: 'NGrid', props: ['cols', 'xGap', 'yGap'], setup(p, { slots }) { return () => h('div', { class: 'n-grid' }); } });
-  const NGi = defineComponent({ name: 'NGi', props: ['span'], setup(p, { slots }) { return () => h('div', { class: 'n-gi' }); } });
-  const NCard = defineComponent({ name: 'NCard', props: ['title', 'bordered', 'content-style'], setup(p, { slots }) { return () => h('div', { class: 'n-card' }); } });
-  const NButton = defineComponent({ name: 'NButton', props: ['type', 'size', 'quaternary'], setup(p, { slots }) { return () => h('button', { class: 'n-button' }, slots.default?.()); } });
-  const NSpace = defineComponent({ name: 'NSpace', setup(p, { slots }) { return () => h('div', { class: 'n-space' }); } });
-  const NAvatar = defineComponent({ name: 'NAvatar', props: ['src', 'size', 'round'], setup() { return () => h('div', { class: 'n-avatar' }); } });
-  const NText = defineComponent({ name: 'NText', props: ['depth'], setup(p, { slots }) { return () => h('span', { class: 'n-text' }); } });
-  const NBadge = defineComponent({ name: 'NBadge', props: ['value', 'show', 'type'], setup(p) { return () => h('span', { class: 'n-badge' }); } });
+  const NLayout = defineComponent({
+    name: 'NLayout',
+    props: ['position'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-layout' });
+    }
+  });
+  const NLayoutHeader = defineComponent({
+    name: 'NLayoutHeader',
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-layout-header' });
+    }
+  });
+  const NLayoutContent = defineComponent({
+    name: 'NLayoutContent',
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-layout-content' });
+    }
+  });
+  const NGrid = defineComponent({
+    name: 'NGrid',
+    props: ['cols', 'xGap', 'yGap'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-grid' });
+    }
+  });
+  const NGi = defineComponent({
+    name: 'NGi',
+    props: ['span'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-gi' });
+    }
+  });
+  const NCard = defineComponent({
+    name: 'NCard',
+    props: ['title', 'bordered', 'content-style'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-card' });
+    }
+  });
+  const NButton = defineComponent({
+    name: 'NButton',
+    props: ['type', 'size', 'quaternary'],
+    setup(p, { slots }) {
+      return () => h('button', { class: 'n-button' }, slots.default?.());
+    }
+  });
+  const NSpace = defineComponent({
+    name: 'NSpace',
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-space' });
+    }
+  });
+  const NAvatar = defineComponent({
+    name: 'NAvatar',
+    props: ['src', 'size', 'round'],
+    setup() {
+      return () => h('div', { class: 'n-avatar' });
+    }
+  });
+  const NText = defineComponent({
+    name: 'NText',
+    props: ['depth'],
+    setup(p, { slots }) {
+      return () => h('span', { class: 'n-text' });
+    }
+  });
+  const NBadge = defineComponent({
+    name: 'NBadge',
+    props: ['value', 'show', 'type'],
+    setup(p) {
+      return () => h('span', { class: 'n-badge' });
+    }
+  });
   const useMessage = () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() });
-  return { NLayout, NLayoutHeader, NLayoutContent, NGrid, NGi, NCard, NButton, NSpace, NAvatar, NText, NBadge, useMessage };
+  return {
+    NLayout,
+    NLayoutHeader,
+    NLayoutContent,
+    NGrid,
+    NGi,
+    NCard,
+    NButton,
+    NSpace,
+    NAvatar,
+    NText,
+    NBadge,
+    useMessage
+  };
 });
 
 vi.mock('@vicons/ionicons5', () => ({
   HomeOutline: defineComponent({ name: 'HomeOutline', setup: () => () => h('span') }),
   NotificationsOutline: defineComponent({ name: 'NotificationsOutline', setup: () => () => h('span') }),
-  PersonOutline: defineComponent({ name: 'PersonOutline', setup: () => () => h('span') }),
+  PersonOutline: defineComponent({ name: 'PersonOutline', setup: () => () => h('span') })
 }));
 
 vi.mock('@/service/api/portal', () => ({
   getPortalConfig: vi.fn().mockResolvedValue({ data: {} }),
   getPortalWidgets: vi.fn().mockResolvedValue({ data: [] }),
   getUserInfo: vi.fn().mockResolvedValue({ data: { name: '张三' } }),
-  getNotifications: vi.fn().mockResolvedValue({ data: [] }),
+  getNotifications: vi.fn().mockResolvedValue({ data: [] })
 }));
 
 vi.mock('@/hooks/business/auth', () => ({ useAuth: () => ({ hasAuth: () => true }) }));
@@ -85,8 +161,8 @@ describe('门户首页测试', () => {
       gap: 16,
       widgets: [
         { id: 'w1', type: 'notice', x: 0, y: 0, w: 6, h: 2 },
-        { id: 'w2', type: 'task', x: 6, y: 0, w: 6, h: 2 },
-      ],
+        { id: 'w2', type: 'task', x: 6, y: 0, w: 6, h: 2 }
+      ]
     };
     expect(layoutConfig.cols).toBe(12);
     expect(layoutConfig.widgets).toHaveLength(2);

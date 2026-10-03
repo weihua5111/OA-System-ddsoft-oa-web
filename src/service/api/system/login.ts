@@ -29,15 +29,17 @@ export function saveLoginConfig(data: {
  * 获取登录配置(所有)
  * trunk: login.js getLoginConfig
  */
-export function getLoginConfig(): Promise<ApiResult<{
-  config: {
-    accountFlag: number;
-    mobileFlag: number;
-    wxLogin: number;
-    qqLogin: number;
-  };
-  styleList: LoginStyle[];
-}>> {
+export function getLoginConfig(): Promise<
+  ApiResult<{
+    config: {
+      accountFlag: number;
+      mobileFlag: number;
+      wxLogin: number;
+      qqLogin: number;
+    };
+    styleList: LoginStyle[];
+  }>
+> {
   return request({
     url: '/admin/loginConfig/form',
     method: 'get'

@@ -1,84 +1,7 @@
-<template>
-  <n-card hoverable class="form-market-card" @click="handleClick">
-    <div class="card-cover">
-      <img v-if="form.coverImage" :src="form.coverImage" :alt="form.formName" />
-      <n-icon v-else size="48" class="default-icon" aria-hidden="true"><Apps /></n-icon>
-
-      <!-- 市场属性标签 -->
-      <div class="card-tags">
-        <n-tag v-if="form.isFree" type="success" size="small">免费</n-tag>
-        <n-tag v-else type="warning" size="small">付费</n-tag>
-        <n-tag v-if="form.canTry && form.canTry > 0" type="info" size="small">
-          试用 {{ form.canTry }} 天
-        </n-tag>
-        <n-tag v-if="form.recommend === '1'" type="warning" size="small">推荐</n-tag>
-        <n-tag v-if="form.boutique === '1'" type="info" size="small">精品</n-tag>
-        <n-tag v-if="form.selected === '1'" type="error" size="small">精选</n-tag>
-        <n-tag v-if="form.justIn === '1'" type="success" size="small">新</n-tag>
-        <n-tag v-if="form.useMost === '1'" type="warning" size="small">热</n-tag>
-      </div>
-
-      <!-- 收藏按钮 -->
-      <div class="favorite-btn" @click.stop="handleFavorite" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <n-icon :size="20" :class="{ 'is-favorited': form.isFavorited }" aria-hidden="true">
-          <Heart v-if="form.isFavorited" />
-          <HeartOutline v-else />
-        </n-icon>
-      </div>
-
-      <!-- 评分角标 -->
-      <div v-if="form.score && form.score > 0" class="card-score">
-        <n-icon size="14" aria-hidden="true"><Star /></n-icon>
-        {{ formatScore(form.score) }}
-      </div>
-    </div>
-
-    <div class="card-content">
-      <n-text strong class="form-name" :ellipsis="{ tooltip: true }">
-        {{ form.formName }}
-      </n-text>
-      <n-text depth="3" class="form-desc" :ellipsis="{ tooltip: true, lineClamp: 2 }">
-        {{ form.description || form.introduce || '暂无描述' }}
-      </n-text>
-      <div class="card-meta">
-        <n-text depth="3" style="font-size: 12px">
-          <n-icon aria-hidden="true"><EyeOutline /></n-icon>
-          {{ form.viewCount || 0 }}
-        </n-text>
-        <n-text depth="3" style="font-size: 12px">
-          <n-icon aria-hidden="true"><ReorderTwoOutline /></n-icon>
-          {{ form.useCount || 0 }}
-        </n-text>
-        <n-text depth="3" style="font-size: 12px">
-          <n-icon aria-hidden="true"><HeartOutline /></n-icon>
-          {{ form.favoriteCount || 0 }}
-        </n-text>
-      </div>
-    </div>
-
-    <template #action>
-      <n-space justify="space-between" align="center">
-        <n-text strong :type="form.isFree ? 'success' : 'warning'" style="font-size: 14px">
-          {{ form.isFree ? '免费' : `¥${formatPrice(form.price)}` }}
-        </n-text>
-        <n-space :size="4" align="center">
-          <n-tag v-if="form.pricingTime === '1'" size="tiny" type="info">每年</n-tag>
-          <n-button type="primary" size="small" @click.stop="handleUse">立即使用</n-button>
-        </n-space>
-      </n-space>
-    </template>
-  </n-card>
-</template>
-
 <script setup lang="ts">
-import { EyeOutline, ReorderTwoOutline, Heart, HeartOutline, Star, Apps } from '@vicons/ionicons5';
 import { useMessage } from 'naive-ui';
-
-import {
-  favoriteFormMarket,
-  unfavoriteFormMarket,
-  useFormFromMarket
-} from '@/service/api/onlineform/formMarket';
+import { Apps, EyeOutline, Heart, HeartOutline, ReorderTwoOutline, Star } from '@vicons/ionicons5';
+import { favoriteFormMarket, unfavoriteFormMarket, useFormFromMarket } from '@/service/api/onlineform/formMarket';
 import type { FormMarketVo } from '@/service/api/onlineform/formMarket';
 
 interface Props {
@@ -138,10 +61,89 @@ const formatPrice = (price?: number) => {
 };
 </script>
 
+<template>
+  <NCard hoverable class="form-market-card" @click="handleClick">
+    <div class="card-cover">
+      <img v-if="form.coverImage" :src="form.coverImage" :alt="form.formName" />
+      <NIcon v-else size="48" class="default-icon" aria-hidden="true"><Apps /></NIcon>
+
+      <!-- 市场属性标签 -->
+      <div class="card-tags">
+        <NTag v-if="form.isFree" type="success" size="small">免费</NTag>
+        <NTag v-else type="warning" size="small">付费</NTag>
+        <NTag v-if="form.canTry && form.canTry > 0" type="info" size="small">试用 {{ form.canTry }} 天</NTag>
+        <NTag v-if="form.recommend === '1'" type="warning" size="small">推荐</NTag>
+        <NTag v-if="form.boutique === '1'" type="info" size="small">精品</NTag>
+        <NTag v-if="form.selected === '1'" type="error" size="small">精选</NTag>
+        <NTag v-if="form.justIn === '1'" type="success" size="small">新</NTag>
+        <NTag v-if="form.useMost === '1'" type="warning" size="small">热</NTag>
+      </div>
+
+      <!-- 收藏按钮 -->
+      <div
+        class="favorite-btn"
+        role="button"
+        tabindex="0"
+        @click.stop="handleFavorite"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        <NIcon :size="20" :class="{ 'is-favorited': form.isFavorited }" aria-hidden="true">
+          <Heart v-if="form.isFavorited" />
+          <HeartOutline v-else />
+        </NIcon>
+      </div>
+
+      <!-- 评分角标 -->
+      <div v-if="form.score && form.score > 0" class="card-score">
+        <NIcon size="14" aria-hidden="true"><Star /></NIcon>
+        {{ formatScore(form.score) }}
+      </div>
+    </div>
+
+    <div class="card-content">
+      <NText strong class="form-name" :ellipsis="{ tooltip: true }">
+        {{ form.formName }}
+      </NText>
+      <NText depth="3" class="form-desc" :ellipsis="{ tooltip: true, lineClamp: 2 }">
+        {{ form.description || form.introduce || '暂无描述' }}
+      </NText>
+      <div class="card-meta">
+        <NText depth="3" style="font-size: 12px">
+          <NIcon aria-hidden="true"><EyeOutline /></NIcon>
+          {{ form.viewCount || 0 }}
+        </NText>
+        <NText depth="3" style="font-size: 12px">
+          <NIcon aria-hidden="true"><ReorderTwoOutline /></NIcon>
+          {{ form.useCount || 0 }}
+        </NText>
+        <NText depth="3" style="font-size: 12px">
+          <NIcon aria-hidden="true"><HeartOutline /></NIcon>
+          {{ form.favoriteCount || 0 }}
+        </NText>
+      </div>
+    </div>
+
+    <template #action>
+      <NSpace justify="space-between" align="center">
+        <NText strong :type="form.isFree ? 'success' : 'warning'" style="font-size: 14px">
+          {{ form.isFree ? '免费' : `¥${formatPrice(form.price)}` }}
+        </NText>
+        <NSpace :size="4" align="center">
+          <NTag v-if="form.pricingTime === '1'" size="tiny" type="info">每年</NTag>
+          <NButton type="primary" size="small" @click.stop="handleUse">立即使用</NButton>
+        </NSpace>
+      </NSpace>
+    </template>
+  </NCard>
+</template>
+
 <style scoped>
 .form-market-card {
   cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
 }
 
 .form-market-card:hover {

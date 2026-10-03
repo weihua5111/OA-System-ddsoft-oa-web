@@ -3,22 +3,23 @@
  * 点赞列表组件
  * @author chenweihua
  */
-import { ref, onMounted } from 'vue';
-import { NModal, NEmpty, NSpin, NAvatar, NButton } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NAvatar, NButton, NEmpty, NModal, NSpin } from 'naive-ui';
 
 defineOptions({ name: 'LikeList' });
 
 const visible = ref(false);
 const loading = ref(false);
 const weiboId = ref<string | number>('');
-const likeList = ref<{
-  id: string | number;
-  userId: string;
-  name: string;
-  photo: string;
-  createTime: string;
-}[]>([]);
+const likeList = ref<
+  {
+    id: string | number;
+    userId: string;
+    name: string;
+    photo: string;
+    createTime: string;
+  }[]
+>([]);
 
 // 打开
 function open(id: string | number) {
@@ -59,7 +60,7 @@ function formatTime(time: string): string {
   const date = new Date(time);
   const now = new Date();
   const diff = now.getTime() - date.getTime();
-  
+
   if (diff < 60000) return '刚刚';
   if (diff < 3600000) return `${Math.floor(diff / 60000)}分钟前`;
   if (diff < 86400000) return `${Math.floor(diff / 3600000)}小时前`;
@@ -70,27 +71,23 @@ defineExpose({ open, close });
 </script>
 
 <template>
-  <n-modal
-    v-model:show="visible"
-    preset="card"
-    title="点赞列表"
-    style="width: 400px"
-    :mask-closable="false"
-  >
+  <NModal v-model:show="visible" preset="card" title="点赞列表" style="width: 400px" :mask-closable="false">
     <div class="like-list">
-      <n-spin :show="loading">
+      <NSpin :show="loading">
         <div class="like-items">
           <div v-for="item in likeList" :key="item.id" class="like-item">
-            <div class="user-info" @click="goToUserPage(item.userId)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <n-avatar
-                v-if="item.photo"
-                :src="item.photo"
-                :size="40"
-                round
-              />
-              <n-avatar v-else :size="40" round>
+            <div
+              class="user-info"
+              role="button"
+              tabindex="0"
+              @click="goToUserPage(item.userId)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <NAvatar v-if="item.photo" :src="item.photo" :size="40" round />
+              <NAvatar v-else :size="40" round>
                 <icon-park-outline-user />
-              </n-avatar>
+              </NAvatar>
               <div class="user-detail">
                 <div class="user-name">{{ item.name }}</div>
                 <div class="like-time">{{ formatTime(item.createTime) }} 点赞</div>
@@ -98,17 +95,17 @@ defineExpose({ open, close });
             </div>
           </div>
 
-          <n-empty v-if="likeList.length === 0 && !loading" description="暂无点赞" />
+          <NEmpty v-if="likeList.length === 0 && !loading" description="暂无点赞" />
         </div>
-      </n-spin>
+      </NSpin>
     </div>
 
     <template #footer>
-      <n-space justify="end">
-        <n-button @click="close">关闭</n-button>
-      </n-space>
+      <NSpace justify="end">
+        <NButton @click="close">关闭</NButton>
+      </NSpace>
     </template>
-  </n-modal>
+  </NModal>
 </template>
 
 <style scoped>

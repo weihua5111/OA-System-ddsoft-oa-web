@@ -15,21 +15,30 @@
  * - 缓存分类树
  */
 import { defineOptions } from 'vue';
+import { computed, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { reactive, ref, computed, onMounted, h } from 'vue';
-import { NCard, NDataTable, NButton, NInput, NSpace, NTag, NPopconfirm, NSpin, NTree, NDatePicker, useMessage } from 'naive-ui';
-import type { DataTableColumns, TreeOption } from 'naive-ui';
-
-
-;;;
-import { $t } from '@/locales';
 import {
-  fetchCategoryApplyTree,
-  fetchGetMyInstList,
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NInput,
+  NPopconfirm,
+  NSpace,
+  NSpin,
+  NTag,
+  NTree,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, TreeOption } from 'naive-ui';
+import {
   fetchBackPrevStep,
-  fetchDeleteProcess
+  fetchCategoryApplyTree,
+  fetchDeleteProcess,
+  fetchGetMyInstList
 } from '@/service/api/workflow';
 import type { FlowCategory } from '@/service/api/workflow/types';
+import { $t } from '@/locales';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
 
 defineOptions({ name: 'WorkflowMineIndex' });
@@ -127,7 +136,7 @@ const columns = computed<DataTableColumns<any>>(() => [
     title: '紧急程度',
     key: 'urgency',
     width: 100,
-    render: (row) => {
+    render: row => {
       const isGeneral = row.urgency === '一般';
       return h(NTag, { type: isGeneral ? 'info' : 'error', size: 'small' }, () => row.urgency);
     }
@@ -149,16 +158,18 @@ const columns = computed<DataTableColumns<any>>(() => [
     key: 'abstractInFo',
     width: 400,
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       const abstractText = row.abstractInFo;
       if (!abstractText) {
         return null;
       }
       try {
         const arr = JSON.parse(abstractText);
-        return h('div', { style: { width: '370px', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' } },
+        return h(
+          'div',
+          { style: { width: '370px', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' } },
           arr.map((item: any, index: number) =>
-            h('span', { key: index, style: { color: item.color || 'inherit' } }, item.content + ' ')
+            h('span', { key: index, style: { color: item.color || 'inherit' } }, `${item.content} `)
           )
         );
       } catch {
@@ -170,7 +181,7 @@ const columns = computed<DataTableColumns<any>>(() => [
     title: '状态',
     key: 'status',
     width: 100,
-    render: (row) => {
+    render: row => {
       // 20260803-统一状态映射：与 approval/index.vue 对齐
       let statusText = '';
       let statusType: 'info' | 'success' | 'warning' | 'error' = 'info';
@@ -214,39 +225,43 @@ const columns = computed<DataTableColumns<any>>(() => [
     key: 'actions',
     width: 200,
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       const buttons = [];
 
       // 收回
       if (row.takeBack === 0) {
         buttons.push(
-          h(NPopconfirm, {
-            onPositiveClick: () => handleBackPrevStep(row)
-          }, {
-            trigger: () => h(NButton, { size: 'small', type: 'warning' }, () => '收回'),
-            default: () => '确认收回该流程？'
-          })
+          h(
+            NPopconfirm,
+            {
+              onPositiveClick: () => handleBackPrevStep(row)
+            },
+            {
+              trigger: () => h(NButton, { size: 'small', type: 'warning' }, () => '收回'),
+              default: () => '确认收回该流程？'
+            }
+          )
         );
       } else {
-        buttons.push(
-          h(NButton, { size: 'small', disabled: true, type: 'warning' }, () => '收回')
-        );
+        buttons.push(h(NButton, { size: 'small', disabled: true, type: 'warning' }, () => '收回'));
       }
 
       // 查看
-      buttons.push(
-        h(NButton, { size: 'small', type: 'primary', onClick: () => handleView(row) }, () => '查看')
-      );
+      buttons.push(h(NButton, { size: 'small', type: 'primary', onClick: () => handleView(row) }, () => '查看'));
 
       // 删除
       if (row.status === 1 || row.deletePower) {
         buttons.push(
-          h(NPopconfirm, {
-            onPositiveClick: () => handleDelete(row)
-          }, {
-            trigger: () => h(NButton, { size: 'small', type: 'error' }, () => '删除'),
-            default: () => '确认删除该流程？'
-          })
+          h(
+            NPopconfirm,
+            {
+              onPositiveClick: () => handleDelete(row)
+            },
+            {
+              trigger: () => h(NButton, { size: 'small', type: 'error' }, () => '删除'),
+              default: () => '确认删除该流程？'
+            }
+          )
         );
       }
 
@@ -336,23 +351,11 @@ function handleReset() {
 
 /** 查看流程 */
 function handleView(row: any) {
-  const url =
-    '/flow/task/detail?flowId=' +
-    row.procid +
-    '&stepId=' +
-    row.stepid +
-    '&formId=' +
-    row.formid +
-    '&frmVer=' +
-    row.frmver +
-    '&instId=' +
-    row.instid +
-    '&taskId=' +
-    row.taskid +
-    '&stepName=' +
-    row.curstep +
-    '&start=' + (row.status === 1 ? 'true' : 'false') +
-    '&readOnly=' + (row.status === 3 ? 'true' : 'false');
+  const url = `/flow/task/detail?flowId=${row.procid}&stepId=${row.stepid}&formId=${row.formid}&frmVer=${
+    row.frmver
+  }&instId=${row.instid}&taskId=${row.taskid}&stepName=${row.curstep}&start=${
+    row.status === 1 ? 'true' : 'false'
+  }&readOnly=${row.status === 3 ? 'true' : 'false'}`;
   window.open(url, '_blank');
 }
 
@@ -405,17 +408,13 @@ onMounted(() => {
           selectable
           @update:selected-keys="handleTreeSelect"
         />
-        <NEmpty
-          v-else-if="!treeLoading"
-          :description="$t('workflow.noCategoryData')"
-          class="py-8"
-        />
+        <NEmpty v-else-if="!treeLoading" :description="$t('workflow.noCategoryData')" class="py-8" />
       </NSpin>
     </template>
 
     <!-- 标题栏右侧操作按钮 -->
     <template #header-extra>
-      <NButton size="tiny" quaternary @click="loadCategoryTree" :aria-label="$t('common.ariaLabel.refresh')">
+      <NButton size="tiny" quaternary :aria-label="$t('common.ariaLabel.refresh')" @click="loadCategoryTree">
         <template #icon>
           <Icon icon="material-symbols:refresh" aria-hidden="true" />
         </template>
@@ -439,17 +438,17 @@ onMounted(() => {
       </template>
 
       <!-- 筛选表单 -->
-      <div class="mb-4 flex flex-wrap gap-3 items-center">
+      <div class="mb-4 flex flex-wrap items-center gap-3">
         <NInput
           v-model:value="searchForm.name"
-          :placeholder="'标题'"
+          placeholder="标题"
           clearable
           style="width: 150px"
           @keyup.enter="handleSearch"
         />
         <NInput
           v-model:value="searchForm.sn"
-          :placeholder="'流水号'"
+          placeholder="流水号"
           clearable
           style="width: 200px"
           @keyup.enter="handleSearch"

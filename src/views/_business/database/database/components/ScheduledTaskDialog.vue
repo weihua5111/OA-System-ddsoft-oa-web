@@ -3,14 +3,33 @@
  * 定时任务管理弹框
  * 支持：备份任务、导出任务、SQL任务、定时清理
  */
-import { ref, reactive, watch, onMounted, computed, h } from 'vue';
-import { NModal, NSpace, NButton, NInput, NSelect, NDataTable, NPopconfirm, NTabs, NTabPane, useMessage, NTag, NSwitch, NForm, NFormItem, NCard, NDivider } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
+import { computed, h, onMounted, reactive, ref, watch } from 'vue';
 import {
-  fetchScheduledTaskList, fetchCreateScheduledTask, fetchUpdateScheduledTask,
-  fetchDeleteScheduledTask, fetchToggleScheduledTask, fetchRunScheduledTask
+  NButton,
+  NCard,
+  NDataTable,
+  NDivider,
+  NForm,
+  NFormItem,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import {
+  fetchCreateScheduledTask,
+  fetchDeleteScheduledTask,
+  fetchRunScheduledTask,
+  fetchScheduledTaskList,
+  fetchToggleScheduledTask,
+  fetchUpdateScheduledTask
 } from '@/service/api/database';
 import type { ScheduledTask } from '@/service/api/database';
 
@@ -54,48 +73,78 @@ const cronPresets = [
 const taskColumns: DataTableColumns<ScheduledTask> = [
   { title: '任务名', key: 'taskName', ellipsis: { tooltip: true } },
   {
-    title: '类型', key: 'taskType', width: 100,
-    render: (r) => {
+    title: '类型',
+    key: 'taskType',
+    width: 100,
+    render: r => {
       const map: Record<string, string> = { BACKUP: '备份', EXPORT: '导出', SQL: 'SQL', CLEAN: '清理' };
       return h(NTag, { size: 'small', type: 'info' }, { default: () => map[r.taskType || 'BACKUP'] });
     }
   },
   { title: 'Cron', key: 'cron', width: 130 },
   {
-    title: '启用', key: 'enabled', width: 70,
-    render: (r) => h(NSwitch, {
-      value: r.enabled,
-      size: 'small',
-      onUpdateValue: (v: boolean) => handleToggle(r, v)
-    })
+    title: '启用',
+    key: 'enabled',
+    width: 70,
+    render: r =>
+      h(NSwitch, {
+        value: r.enabled,
+        size: 'small',
+        onUpdateValue: (v: boolean) => handleToggle(r, v)
+      })
   },
   { title: '上次执行', key: 'lastRunTime', width: 160 },
   {
-    title: '上次结果', key: 'lastRunStatus', width: 90,
-    render: (r) => r.lastRunStatus ? h(NTag, {
-      size: 'small',
-      type: r.lastRunStatus === 'SUCCESS' ? 'success' : 'error'
-    }, { default: () => r.lastRunStatus === 'SUCCESS' ? '成功' : '失败' }) : '-'
+    title: '上次结果',
+    key: 'lastRunStatus',
+    width: 90,
+    render: r =>
+      r.lastRunStatus
+        ? h(
+            NTag,
+            {
+              size: 'small',
+              type: r.lastRunStatus === 'SUCCESS' ? 'success' : 'error'
+            },
+            { default: () => (r.lastRunStatus === 'SUCCESS' ? '成功' : '失败') }
+          )
+        : '-'
   },
   {
-    title: '操作', key: 'op', width: 240, fixed: 'right',
-    render: (r) => h(NSpace, { size: 4 }, {
-      default: () => [
-        h(NPopconfirm, {
-          onPositiveClick: () => handleRun(r)
-        }, {
-          trigger: () => h(NButton, { size: 'tiny', type: 'primary' }, { default: () => '执行' }),
-          default: () => '立即执行一次？'
-        }),
-        h(NButton, { size: 'tiny', onClick: () => handleEdit(r) }, { default: () => '编辑' }),
-        h(NPopconfirm, {
-          onPositiveClick: () => handleDelete(r)
-        }, {
-          trigger: () => h(NButton, { size: 'tiny', type: 'error' }, { default: () => '删除' }),
-          default: () => '确定删除？'
-        })
-      ]
-    })
+    title: '操作',
+    key: 'op',
+    width: 240,
+    fixed: 'right',
+    render: r =>
+      h(
+        NSpace,
+        { size: 4 },
+        {
+          default: () => [
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => handleRun(r)
+              },
+              {
+                trigger: () => h(NButton, { size: 'tiny', type: 'primary' }, { default: () => '执行' }),
+                default: () => '立即执行一次？'
+              }
+            ),
+            h(NButton, { size: 'tiny', onClick: () => handleEdit(r) }, { default: () => '编辑' }),
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => handleDelete(r)
+              },
+              {
+                trigger: () => h(NButton, { size: 'tiny', type: 'error' }, { default: () => '删除' }),
+                default: () => '确定删除？'
+              }
+            )
+          ]
+        }
+      )
   }
 ];
 
@@ -141,10 +190,12 @@ function handleEdit(r: ScheduledTask) {
 
 function handleDelete(r: ScheduledTask) {
   if (!r.id) return;
-  fetchDeleteScheduledTask(r.id).then(() => {
-    message.success('已删除');
-    loadTasks();
-  }).catch(() => message.error('删除失败'));
+  fetchDeleteScheduledTask(r.id)
+    .then(() => {
+      message.success('已删除');
+      loadTasks();
+    })
+    .catch(() => message.error('删除失败'));
 }
 
 function openCreate() {
@@ -185,9 +236,12 @@ async function handleSave() {
   }
 }
 
-watch(() => props.visible, (v) => {
-  if (v) loadTasks();
-});
+watch(
+  () => props.visible,
+  v => {
+    if (v) loadTasks();
+  }
+);
 </script>
 
 <template>
@@ -201,21 +255,19 @@ watch(() => props.visible, (v) => {
     <NSpace vertical>
       <NSpace>
         <NButton type="primary" @click="openCreate">
-          <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-add" /></n-icon></template>
+          <template #icon>
+            <NIcon aria-hidden="true"><i class="i-material-symbols-add" /></NIcon>
+          </template>
           新建定时任务
         </NButton>
         <NButton @click="loadTasks">
-          <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-refresh" /></n-icon></template>
+          <template #icon>
+            <NIcon aria-hidden="true"><i class="i-material-symbols-refresh" /></NIcon>
+          </template>
           刷新
         </NButton>
       </NSpace>
-      <NDataTable
-        :columns="taskColumns"
-        :data="taskList"
-        :bordered="true"
-        size="small"
-        :max-height="500"
-      />
+      <NDataTable :columns="taskColumns" :data="taskList" :bordered="true" size="small" :max-height="500" />
     </NSpace>
 
     <!-- 编辑/新建弹框 -->

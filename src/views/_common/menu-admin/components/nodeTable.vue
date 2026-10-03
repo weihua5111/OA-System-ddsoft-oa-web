@@ -1,13 +1,29 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 节点树表格
  */
-import { ref, watch, h } from 'vue';
-import { NTree, NButton, NPopconfirm, NInput, NModal, NCard, NDescriptions, NDescriptionsItem, NSpin, NIcon, useMessage } from 'naive-ui';
+import { h, ref, watch } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDescriptions,
+  NDescriptionsItem,
+  NIcon,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSpin,
+  NTree,
+  useMessage
+} from 'naive-ui';
 import type { TreeOption } from 'naive-ui';
-
-
-import { fetchGetMenuByMenuType, fetchDeleteMenu, fetchGetMenu, fetchUpdateSort, fetchSaveMenuNode } from '@/service/api/system/menu-admin';
+import {
+  fetchDeleteMenu,
+  fetchGetMenu,
+  fetchGetMenuByMenuType,
+  fetchSaveMenuNode,
+  fetchUpdateSort
+} from '@/service/api/system/menu-admin';
 
 const props = defineProps<{
   /** 当前菜单类型ID */
@@ -80,27 +96,28 @@ function loadData() {
     });
 }
 
-
 /** 根据返回数据构建树形结构，若已是嵌套则直接返回；若为平铺则按 parentId 组装成嵌套列表 */
 function buildTree(data: any[]): TreeOption[] {
   const list = Array.isArray(data) ? data : [];
   const hasNestedChildren = list.some(item => Array.isArray(item?.children) && item.children.length > 0);
 
   if (!hasNestedChildren) {
-    const normalized = list.map(item => {
-      const idRaw = item?.id ?? item?.menuId ?? item?.idLong;
-      const parentRaw = item?.parentId ?? item?.parentIdLong ?? item?.parent?.id ?? item?.parent?.menuId ?? null;
-      const id = idRaw == null ? '' : String(idRaw);
-      const parentId = parentRaw == null || parentRaw === '' ? '0' : String(parentRaw);
-      const menuName = item?.name ?? item?.menuName ?? item?.menu_name ?? '';
-      return {
-        raw: item,
-        id,
-        parentId,
-        label: menuName,
-        sort: Number(item?.sort ?? item?.orderNum ?? 0)
-      };
-    }).filter(item => !!item.id && item.id !== 'undefined' && item.id !== 'null');
+    const normalized = list
+      .map(item => {
+        const idRaw = item?.id ?? item?.menuId ?? item?.idLong;
+        const parentRaw = item?.parentId ?? item?.parentIdLong ?? item?.parent?.id ?? item?.parent?.menuId ?? null;
+        const id = idRaw == null ? '' : String(idRaw);
+        const parentId = parentRaw == null || parentRaw === '' ? '0' : String(parentRaw);
+        const menuName = item?.name ?? item?.menuName ?? item?.menu_name ?? '';
+        return {
+          raw: item,
+          id,
+          parentId,
+          label: menuName,
+          sort: Number(item?.sort ?? item?.orderNum ?? 0)
+        };
+      })
+      .filter(item => Boolean(item.id) && item.id !== 'undefined' && item.id !== 'null');
 
     const byId = new Map<string, (typeof normalized)[number]>();
     normalized.forEach(item => byId.set(item.id, item));
@@ -157,14 +174,17 @@ function buildTree(data: any[]): TreeOption[] {
     const orphans = normalized
       .filter(item => !visited.has(item.id))
       .sort((a, b) => a.sort - b.sort)
-      .map(item => ({
-        key: item.id,
-        label: item.label,
-        sort: item.sort,
-        children: undefined,
-        isLeaf: true,
-        data: item.raw
-      } as TreeOption));
+      .map(
+        item =>
+          ({
+            key: item.id,
+            label: item.label,
+            sort: item.sort,
+            children: undefined,
+            isLeaf: true,
+            data: item.raw
+          }) as TreeOption
+      );
 
     const unique = new Map<string, TreeOption>();
     [...roots, ...orphans].forEach(node => unique.set(String(node.key), node));
@@ -181,16 +201,22 @@ function buildTree(data: any[]): TreeOption[] {
   }));
 }
 
-
 /** 监听idMenu变化 */
-watch(() => props.idMenu, () => {
-  loadData();
-}, { immediate: true });
+watch(
+  () => props.idMenu,
+  () => {
+    loadData();
+  },
+  { immediate: true }
+);
 
 /** 监听外部刷新新节点标识 */
-watch(() => props.refreshToken, () => {
-  loadData();
-});
+watch(
+  () => props.refreshToken,
+  () => {
+    loadData();
+  }
+);
 
 /** 开始编辑名称 */
 function startEditName(node: TreeOption) {
@@ -215,7 +241,7 @@ function setEditing(key: string, field: 'editingName', value: boolean) {
 /** 是否在编辑 */
 function isEditing(key: string, field: 'editingName'): boolean {
   const node = editingNodes.value.get(key);
-  return !!(node && (node as any)[field]);
+  return Boolean(node && (node as any)[field]);
 }
 
 /** 取消编辑 */
@@ -230,24 +256,28 @@ function saveName(node: TreeOption) {
     message.warning('名称不能为空');
     return;
   }
-  fetchGetMenu(node.key as string).then((res: any) => {
-    const data = res?.data || res;
-    if (data) {
-      data.menuName = editingName.value;
-      fetchSaveMenuNode(data).then((saveRes: any) => {
-        if (isApiSuccess(saveRes)) {
-          message.success('名称已更新');
-          loadData();
-        } else {
-          message.error(saveRes?.msg || saveRes?.message || '保存失败');
-        }
-      }).catch(() => {
-        message.error('保存失败');
-      });
-    }
-  }).catch(() => {
-    message.error('获取数据失败');
-  });
+  fetchGetMenu(node.key as string)
+    .then((res: any) => {
+      const data = res?.data || res;
+      if (data) {
+        data.menuName = editingName.value;
+        fetchSaveMenuNode(data)
+          .then((saveRes: any) => {
+            if (isApiSuccess(saveRes)) {
+              message.success('名称已更新');
+              loadData();
+            } else {
+              message.error(saveRes?.msg || saveRes?.message || '保存失败');
+            }
+          })
+          .catch(() => {
+            message.error('保存失败');
+          });
+      }
+    })
+    .catch(() => {
+      message.error('获取数据失败');
+    });
   cancelEdit(node.key as string);
 }
 
@@ -294,7 +324,7 @@ function startEditSortFn(node: TreeOption) {
 
 function isEditingSort(key: string): boolean {
   const node = editingNodes.value.get(key);
-  return !!(node && node.editingSort);
+  return Boolean(node && node.editingSort);
 }
 
 function saveSort(node: TreeOption) {
@@ -303,16 +333,18 @@ function saveSort(node: TreeOption) {
     message.warning('排序值必须是数字');
     return;
   }
-  fetchUpdateSort(node.key as string, sortNum).then((res: any) => {
-    if (isApiSuccess(res)) {
-      message.success('排序已更新');
-      loadData();
-    } else {
-      message.error(res?.msg || res?.message || '更新排序失败');
-    }
-  }).catch(() => {
-    message.error('更新排序失败');
-  });
+  fetchUpdateSort(node.key as string, sortNum)
+    .then((res: any) => {
+      if (isApiSuccess(res)) {
+        message.success('排序已更新');
+        loadData();
+      } else {
+        message.error(res?.msg || res?.message || '更新排序失败');
+      }
+    })
+    .catch(() => {
+      message.error('更新排序失败');
+    });
   cancelEdit(node.key as string);
 }
 
@@ -325,20 +357,23 @@ function handlePreview(node: TreeOption) {
   previewVisible.value = true;
   previewLoading.value = true;
   previewData.value = null;
-  fetchGetMenu(node.key as string).then((res: any) => {
-    const data = res?.data || res;
-    if (data) {
-      // 兼容 orderNum 与 sort 字段名
-      if (data.orderNum != null && data.sort == null) {
-        data.sort = data.orderNum;
+  fetchGetMenu(node.key as string)
+    .then((res: any) => {
+      const data = res?.data || res;
+      if (data) {
+        // 兼容 orderNum 与 sort 字段名
+        if (data.orderNum != null && data.sort == null) {
+          data.sort = data.orderNum;
+        }
       }
-    }
-    previewData.value = data;
-  }).catch(() => {
-    message.error('获取数据失败');
-  }).finally(() => {
-    previewLoading.value = false;
-  });
+      previewData.value = data;
+    })
+    .catch(() => {
+      message.error('获取数据失败');
+    })
+    .finally(() => {
+      previewLoading.value = false;
+    });
 }
 
 function closePreview() {
@@ -371,27 +406,43 @@ function renderLabel({ option }: { option: TreeOption }) {
         h(NInput, {
           size: 'small',
           value: editingName.value,
-          'onUpdate:value': (v: string) => { editingName.value = v; },
+          'onUpdate:value': (v: string) => {
+            editingName.value = v;
+          },
           style: { width: '180px', marginRight: '4px' },
           onKeyup: (e: KeyboardEvent) => {
             if (e.key === 'Enter') saveName(option);
             if (e.key === 'Escape') cancelEdit(key);
           }
         }),
-        h(NButton, {
-          size: 'tiny',
-          type: 'primary',
-          onClick: (e: MouseEvent) => { e.stopPropagation(); saveName(option); }
-        }, { default: () => '确认' })
+        h(
+          NButton,
+          {
+            size: 'tiny',
+            type: 'primary',
+            onClick: (e: MouseEvent) => {
+              e.stopPropagation();
+              saveName(option);
+            }
+          },
+          { default: () => '确认' }
+        )
       ])
     ]);
   }
 
   return h('div', { class: 'node-label-wrap' }, [
-    h('span', {
-      class: 'node-name',
-      onClick: (e: MouseEvent) => { e.stopPropagation(); startEditName(option); }
-    }, String(option.label || ''))
+    h(
+      'span',
+      {
+        class: 'node-name',
+        onClick: (e: MouseEvent) => {
+          e.stopPropagation();
+          startEditName(option);
+        }
+      },
+      String(option.label || '')
+    )
   ]);
 }
 
@@ -400,49 +451,74 @@ function renderSuffix({ option }: { option: TreeOption }) {
   const rawData = (option as any).data;
   const hasLink = rawData?.path || rawData?.url;
   const children: ReturnType<typeof h>[] = [
-    h(NButton, {
-      size: 'tiny',
-      quaternary: true,
-      type: 'default',
-      onClick: () => handleAppend(option)
-    }, { default: () => '新建子节点' }),
-    h(NButton, {
-      size: 'tiny',
-      quaternary: true,
-      type: 'primary',
-      onClick: () => handleEdit(option)
-    }, { default: () => '编辑' }),
-    h(NButton, {
-      size: 'tiny',
-      quaternary: true,
-      type: 'info',
-      onClick: () => handlePreview(option)
-    }, { default: () => '预览' })
+    h(
+      NButton,
+      {
+        size: 'tiny',
+        quaternary: true,
+        type: 'default',
+        onClick: () => handleAppend(option)
+      },
+      { default: () => '新建子节点' }
+    ),
+    h(
+      NButton,
+      {
+        size: 'tiny',
+        quaternary: true,
+        type: 'primary',
+        onClick: () => handleEdit(option)
+      },
+      { default: () => '编辑' }
+    ),
+    h(
+      NButton,
+      {
+        size: 'tiny',
+        quaternary: true,
+        type: 'info',
+        onClick: () => handlePreview(option)
+      },
+      { default: () => '预览' }
+    )
   ];
 
   if (hasLink) {
     children.push(
-      h(NButton, {
-        size: 'tiny',
-        quaternary: true,
-        type: 'success',
-        onClick: () => openNodeLink(rawData)
-      }, { default: () => '跳转' })
+      h(
+        NButton,
+        {
+          size: 'tiny',
+          quaternary: true,
+          type: 'success',
+          onClick: () => openNodeLink(rawData)
+        },
+        { default: () => '跳转' }
+      )
     );
   }
 
   if (option.isLeaf) {
     children.push(
-      h(NPopconfirm, {
-        onPositiveClick: () => handleDelete(option)
-      }, {
-        trigger: () => h(NButton, {
-          size: 'tiny',
-          quaternary: true,
-          type: 'error'
-        }, { default: () => '删除' }),
-        default: () => '确认删除了此节点吗'
-      })
+      h(
+        NPopconfirm,
+        {
+          onPositiveClick: () => handleDelete(option)
+        },
+        {
+          trigger: () =>
+            h(
+              NButton,
+              {
+                size: 'tiny',
+                quaternary: true,
+                type: 'error'
+              },
+              { default: () => '删除' }
+            ),
+          default: () => '确认删除了此节点吗'
+        }
+      )
     );
   }
 
@@ -476,19 +552,19 @@ function getUrlTypeLabel(type: string | undefined) {
     '10': '系统',
     '11': '视频号'
   };
-  return type ? (map[type] || type) : '-';
+  return type ? map[type] || type : '-';
 }
 
 function getUrlOpenLabel(val: string | undefined) {
   const map: Record<string, string> = {
     '1': '当前页面',
-    'newPage': '新窗口页面',
-    'modalWindow': '弹窗',
+    newPage: '新窗口页面',
+    modalWindow: '弹窗',
     '4': '抽屉',
     '5': '新窗口',
-    'popupBox': '气泡通知'
+    popupBox: '气泡通知'
   };
-  return val ? (map[val] || val) : '-';
+  return val ? map[val] || val : '-';
 }
 
 function getStructureLabel(val: number | undefined) {
@@ -497,7 +573,7 @@ function getStructureLabel(val: number | undefined) {
     1: '图片',
     2: '图标'
   };
-  return val !== undefined ? (map[val] || String(val)) : '-';
+  return val !== undefined ? map[val] || String(val) : '-';
 }
 </script>
 
@@ -511,9 +587,7 @@ function getStructureLabel(val: number | undefined) {
       :render-suffix="renderSuffix"
       expand-on-click
     />
-    <div v-if="treeData.length === 0" class="empty-tip">
-      暂无节点，可点击上方"新建节点"按钮新增
-    </div>
+    <div v-if="treeData.length === 0" class="empty-tip">暂无节点，可点击上方"新建节点"按钮新增</div>
 
     <!-- 预览弹窗 -->
     <NModal
@@ -535,7 +609,15 @@ function getStructureLabel(val: number | undefined) {
             {{ previewData.isShow === 1 ? '是' : '否' }}
           </NDescriptionsItem>
           <NDescriptionsItem label="请求类型">
-            {{ previewData.reqType === '0' ? 'GET' : previewData.reqType === '1' ? 'POST' : previewData.reqType === '2' ? '文件认证' : '-' }}
+            {{
+              previewData.reqType === '0'
+                ? 'GET'
+                : previewData.reqType === '1'
+                  ? 'POST'
+                  : previewData.reqType === '2'
+                    ? '文件认证'
+                    : '-'
+            }}
           </NDescriptionsItem>
           <NDescriptionsItem label="副名称1" :span="2">
             {{ previewData.subNameOne || '-' }}
@@ -587,19 +669,11 @@ function getStructureLabel(val: number | undefined) {
             <span v-else>-</span>
           </NDescriptionsItem>
         </NDescriptions>
-        <div v-else style="text-align: center; padding: 20px; color: #999;">
-          加载中...
-        </div>
+        <div v-else style="text-align: center; padding: 20px; color: #999">加载中...</div>
       </NSpin>
       <template #footer>
         <NSpace justify="end">
-          <NButton
-            v-if="previewData?.href"
-            type="primary"
-            @click="handleOpenLink"
-          >
-            跳转
-          </NButton>
+          <NButton v-if="previewData?.href" type="primary" @click="handleOpenLink">跳转</NButton>
           <NButton @click="closePreview">关闭</NButton>
         </NSpace>
       </template>

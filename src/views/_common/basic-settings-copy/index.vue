@@ -1,38 +1,3 @@
-<template>
-  <div class="settings-app">
-    <div class="settings-window">
-      <!-- 窗口顶部栏 -->
-      <div class="window-header">
-        <span class="title">基础设置</span>
-      </div>
-
-      <div class="settings-body">
-        <!-- 左侧侧边栏菜单 -->
-        <aside class="sidebar">
-          <ul class="menu-list">
-            <li
-              v-for="item in menuList"
-              :key="item.key"
-              :class="{ active: item.key === activeKey }"
-              @click="onMenuClick(item)"
-            >
-              <span class="menu-icon" v-html="item.icon"></span>
-              <span class="menu-text">{{ item.name }}</span>
-            </li>
-          </ul>
-        </aside>
-
-        <!-- 右侧内容区：动态渲染当前选中的监控页面（原生组件，无 iframe） -->
-        <main class="content-area">
-          <div class="content-view" :class="{ 'framed-view': isFramedView }">
-            <component :is="viewMap[activeKey]" />
-          </div>
-        </main>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup>
 /**
  * 基础设置（副本）
@@ -45,7 +10,7 @@
  * 替换为系统监控/运维导航项，点击后在右侧内容区动态渲染对应监控页面
  * （原生 Vue 组件，无 iframe、无整页跳转、无系统导航）。
  */
-import { ref, computed, defineAsyncComponent } from 'vue'
+import { computed, defineAsyncComponent, ref } from 'vue';
 
 // 左侧菜单项（key 对应下方 viewMap 的视图组件）
 const menuList = [
@@ -89,7 +54,7 @@ const menuList = [
     name: '线程管理',
     icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>'
   }
-]
+];
 
 // 视图组件映射：点击菜单后直接在当前页右侧 content-area 内原生渲染（无 iframe、无整页跳转、无系统导航）
 const viewMap = {
@@ -101,21 +66,56 @@ const viewMap = {
   'resource-leak': defineAsyncComponent(() => import('@/views/_business/workflow/monitor/resource-leak/index.vue')),
   operlog: defineAsyncComponent(() => import('@/views/_common/monitor/monitor_m/operlog/index.vue')),
   thread: defineAsyncComponent(() => import('@/views/_common/monitor/monitor_m/thread/index.vue'))
-}
+};
 
 /** 当前右侧内容区显示的监控页面（默认加载第一项） */
-const activeKey = ref('performance')
+const activeKey = ref('performance');
 
 /** 原页面本身无边框的视图（Redis控制台/操作日志 内部全是 :bordered="false"），
  *  在副本页里套一层页面边框，使其与其它带卡片边框的监控页观感一致。不改原页面文件。 */
-const framedViewKeys = ['redis-console', 'operlog']
-const isFramedView = computed(() => framedViewKeys.includes(activeKey))
+const framedViewKeys = ['redis-console', 'operlog'];
+const isFramedView = computed(() => framedViewKeys.includes(activeKey));
 
 /** 点击菜单项 → 在右侧内容区渲染对应监控页面 */
 function onMenuClick(item) {
-  activeKey.value = item.key
+  activeKey.value = item.key;
 }
 </script>
+
+<template>
+  <div class="settings-app">
+    <div class="settings-window">
+      <!-- 窗口顶部栏 -->
+      <div class="window-header">
+        <span class="title">基础设置</span>
+      </div>
+
+      <div class="settings-body">
+        <!-- 左侧侧边栏菜单 -->
+        <aside class="sidebar">
+          <ul class="menu-list">
+            <li
+              v-for="item in menuList"
+              :key="item.key"
+              :class="{ active: item.key === activeKey }"
+              @click="onMenuClick(item)"
+            >
+              <span class="menu-icon" v-html="item.icon"></span>
+              <span class="menu-text">{{ item.name }}</span>
+            </li>
+          </ul>
+        </aside>
+
+        <!-- 右侧内容区：动态渲染当前选中的监控页面（原生组件，无 iframe） -->
+        <main class="content-area">
+          <div class="content-view" :class="{ 'framed-view': isFramedView }">
+            <component :is="viewMap[activeKey]" />
+          </div>
+        </main>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .settings-app {
@@ -127,7 +127,7 @@ function onMenuClick(item) {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   overflow: hidden;
 
   /* 20260812-主题色联动：把根 --primary-color（空格分隔的 rgb 三元组，如 "22 93 255"）派发给整个设置页子树。
@@ -136,9 +136,9 @@ function onMenuClick(item) {
      页面内所有 var(--app-primary*) 会自动继承新颜色，从而 li.active 背景/文字/图标都会同步改变。
      为避免"写 rgba(var(--pc), 0.10)"造成语法错（项目里 --pc 是空格分隔，须用 level4 斜杠语法），
      这里同时给 color-mix 回退 + rgb( / 10% ) 双层，保证浅底永不消失。 */
-  --app-primary:        rgb(var(--primary-color, 22 93 255));
-  --app-primary-soft:   color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 10%, #ffffff); /* fb */
-  --app-primary-soft-alpha: rgb(var(--primary-color, 22 93 255) / 10%);                        /* 覆盖写 */
+  --app-primary: rgb(var(--primary-color, 22 93 255));
+  --app-primary-soft: color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 10%, #ffffff); /* fb */
+  --app-primary-soft-alpha: rgb(var(--primary-color, 22 93 255) / 10%); /* 覆盖写 */
 }
 
 /* 窗口容器 — 全屏版：取消圆角/阴影/最大宽高限制，直接撑满 .settings-app */
@@ -204,7 +204,13 @@ function onMenuClick(item) {
   cursor: pointer;
   font-size: 14.5px;
   color: #1d1d1f;
-  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
   /* SVG 用 stroke="currentColor"，这里把 color 继承到 .menu-icon → .menu-text → svg，
      主题色一改，图标和文字立即同步变色，无需给 svg 单独写样式。 */
 }

@@ -4,20 +4,28 @@
  *
  * 提供合同的创建和编辑功能
  */
-import { ref, onMounted, computed, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { useAuthStore } from '@/store/modules/auth';
-import { NCard, NButton, NIcon, NSpace, NSpin, useMessage, NTabs, NTabPane, NGrid, NGi, NSwitch, NInputNumber, NSelect, NDivider } from 'naive-ui';
-
-import { BasicInfoForm, ParticipantForm, PaymentPlanForm, AttachmentUpload } from './components';
-import type { ContractFormData, ContractDetail, ContractFile, ContractMember } from '../types';
 import {
-  fetchContractDetail,
-  fetchContractNo,
-  saveContract,
-  fetchProjectList,
-  fetchSimpleContractList
-} from '../api';
+  NButton,
+  NCard,
+  NDivider,
+  NGi,
+  NGrid,
+  NIcon,
+  NInputNumber,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  useMessage
+} from 'naive-ui';
+import { useAuthStore } from '@/store/modules/auth';
+import type { ContractDetail, ContractFile, ContractFormData, ContractMember } from '../types';
+import { fetchContractDetail, fetchContractNo, fetchProjectList, fetchSimpleContractList, saveContract } from '../api';
+import { AttachmentUpload, BasicInfoForm, ParticipantForm, PaymentPlanForm } from './components';
 
 const route = useRoute();
 const router = useRouter();
@@ -67,7 +75,7 @@ const relatedList = ref<Array<{ moduleName: string; dataContent?: string }>>([])
 /** 是否启用提醒 */
 const reminderEnabled = computed({
   get: () => formData.value.reminder === '1',
-  set: (val) => {
+  set: val => {
     formData.value.reminder = val ? '1' : '0';
   }
 });
@@ -124,11 +132,13 @@ async function initForm() {
       // 新建模式，初始化负责人为当前用户
       const userInfo = authStore.userInfo.user;
       if (userInfo) {
-        formData.value.principalList = [{
-          id: userInfo.userId,
-          name: userInfo.nickName || userInfo.username,
-          photo: userInfo.avatar
-        }];
+        formData.value.principalList = [
+          {
+            id: userInfo.userId,
+            name: userInfo.nickName || userInfo.username,
+            photo: userInfo.avatar
+          }
+        ];
       }
     }
   } catch (error) {
@@ -151,21 +161,27 @@ async function loadContractDetail() {
         formData.value = {
           ...formData.value,
           ...data,
-          principalList: data.principalName ? [{
-            id: data.principal as string | number,
-            name: data.principalName,
-            photo: data.principalImage
-          }] : [],
-          contractMember: data.contractMember?.map((m: ContractMember) => ({
-            id: m.userId,
-            name: m.userName,
-            photo: m.userImage
-          })) || [],
-          cCpersonnel: data.cCpersonnel?.map((m: ContractMember) => ({
-            id: m.userId,
-            name: m.userName,
-            photo: m.userImage
-          })) || []
+          principalList: data.principalName
+            ? [
+                {
+                  id: data.principal as string | number,
+                  name: data.principalName,
+                  photo: data.principalImage
+                }
+              ]
+            : [],
+          contractMember:
+            data.contractMember?.map((m: ContractMember) => ({
+              id: m.userId,
+              name: m.userName,
+              photo: m.userImage
+            })) || [],
+          cCpersonnel:
+            data.cCpersonnel?.map((m: ContractMember) => ({
+              id: m.userId,
+              name: m.userName,
+              photo: m.userImage
+            })) || []
         };
 
         // 子合同
@@ -254,11 +270,15 @@ function handleRemoveRelated(index: number) {
 }
 
 /** 监听路由变化 */
-watch(() => route.query, () => {
-  if (route.name === 'addcontract') {
-    initForm();
-  }
-}, { immediate: false });
+watch(
+  () => route.query,
+  () => {
+    if (route.name === 'addcontract') {
+      initForm();
+    }
+  },
+  { immediate: false }
+);
 
 onMounted(() => {
   initForm();
@@ -335,7 +355,7 @@ onMounted(() => {
                           :min="1"
                           :max="365"
                           size="small"
-                          style="width: 80px; margin: 0 8px;"
+                          style="width: 80px; margin: 0 8px"
                         />
                         <span>天</span>
                       </div>
@@ -350,7 +370,7 @@ onMounted(() => {
                         :options="reminderMemberOptions"
                         placeholder="请选择"
                         size="small"
-                        style="width: 100%;"
+                        style="width: 100%"
                       />
                     </div>
                   </NGi>
@@ -363,7 +383,7 @@ onMounted(() => {
                         :options="remindNumTypeOptions"
                         placeholder="请选择"
                         size="small"
-                        style="width: 100%;"
+                        style="width: 100%"
                       />
                     </div>
                   </NGi>
@@ -383,7 +403,7 @@ onMounted(() => {
                         :options="reminderMemberOptions"
                         placeholder="请选择"
                         size="small"
-                        style="width: 100%;"
+                        style="width: 100%"
                       />
                     </div>
                   </NGi>
@@ -392,17 +412,12 @@ onMounted(() => {
                     <div class="reminder-item">
                       <div class="item-label">质保期</div>
                       <NSpace>
-                        <NInputNumber
-                          v-model:value="formData.qualityCount"
-                          :min="0"
-                          size="small"
-                          style="width: 80px;"
-                        />
+                        <NInputNumber v-model:value="formData.qualityCount" :min="0" size="small" style="width: 80px" />
                         <NSelect
                           v-model:value="formData.qualityUnit"
                           :options="qualityUnitOptions"
                           size="small"
-                          style="width: 80px;"
+                          style="width: 80px"
                         />
                       </NSpace>
                     </div>

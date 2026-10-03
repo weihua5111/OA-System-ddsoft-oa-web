@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * WebSocket 监控页面
  *
@@ -10,39 +10,47 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + ECharts
  */
-import { defineOptions, ref, computed, onMounted, onUnmounted, reactive, watch, h } from 'vue';
-import { NCard, NGrid, NGi, NStatistic, NTag, NButton, NSpace, NAlert, NSpin, NSwitch, NIcon, NInputNumber, NDivider, NGridItem, NTabs, NTabPane, NDataTable, NPopconfirm, useMessage, useDialog, useNotification, NModal, NInput, NGrid as NGrid2 } from 'naive-ui';
+import { computed, defineOptions, h, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NDivider,
+  NGi,
+  NGrid,
+  NGrid as NGrid2,
+  NGridItem,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSpace,
+  NSpin,
+  NStatistic,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  useDialog,
+  useMessage,
+  useNotification
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
+import { ChatbubblesOutline, LinkOutline, RefreshOutline, RocketOutline, TrashOutline } from '@vicons/ionicons5';
+import { cleanupWebSocketConnections, fetchWebSocketStats } from '@/service/api/monitor/alert';
 import {
-  RefreshOutline,
-  TrashOutline,
-  ChatbubblesOutline,
-  RocketOutline,
-  LinkOutline
-} from '@vicons/ionicons5';;;
-import { useEcharts } from '@/hooks/common/echarts';
-import {
-  fetchWebSocketStats,
-  cleanupWebSocketConnections
-} from '@/service/api/monitor/alert';
-import {
-  fetchWebsocketConfigList,
-  fetchUpdateWebsocketConfig,
-  fetchResetWebsocketConfig,
-  fetchResetAllWebsocketConfig,
+  type WebsocketConfig,
   fetchRefreshWebsocketConfigCache,
-  type WebsocketConfig
+  fetchResetAllWebsocketConfig,
+  fetchResetWebsocketConfig,
+  fetchUpdateWebsocketConfig,
+  fetchWebsocketConfigList
 } from '@/service/api/monitor/websocket-config';
-import {
-  fetchForceLogout,
-  fetchGetOnlineUserList
-} from '@/service/api/monitor/online';
-import {
-  fetchWebSocketLogList,
-  type WebSocketLogItem
-} from '@/service/api/monitor/websocket-log';
+import { fetchForceLogout, fetchGetOnlineUserList } from '@/service/api/monitor/online';
+import { type WebSocketLogItem, fetchWebSocketLogList } from '@/service/api/monitor/websocket-log';
+import { useEcharts } from '@/hooks/common/echarts';
 import { useAuth } from '@/hooks/business/auth';
 import { getBrowserIcon, getOsIcon } from '@/utils/icon-tag-format';
 import SvgIcon from '@/components/custom/svg-icon.vue';
@@ -89,35 +97,43 @@ const userDetailSearch = ref('');
 const userDetailModalTitle = ref('用户连接明细');
 
 const userDetailColumns: DataTableColumns<any> = [
-  { key: 'index', title: '序号', align: 'center', width: 60,
-    render: (_, index) => index + 1
-  },
+  { key: 'index', title: '序号', align: 'center', width: 60, render: (_, index) => index + 1 },
   { key: 'userId', title: '用户ID', align: 'center', width: 80 },
   { key: 'userName', title: '用户账号', align: 'center', width: 120 },
   { key: 'ipAddress', title: 'IP地址', align: 'center', width: 140 },
-  { key: 'deviceType', title: '设备类型', align: 'center', width: 100,
-    render: (row) => h(DictTag, { size: 'small', value: row.deviceType, dictCode: 'sys_device_type' })
+  {
+    key: 'deviceType',
+    title: '设备类型',
+    align: 'center',
+    width: 100,
+    render: row => h(DictTag, { size: 'small', value: row.deviceType, dictCode: 'sys_device_type' })
   },
   { key: 'browser', title: '浏览器', align: 'center', width: 100 },
-  { key: 'os', title: '操作系统', align: 'center', width: 100,
-    render: (row) => row.os?.split(' or ')[0] ?? ''
-  },
-  { key: 'connectTime', title: '连接时间', align: 'center', width: 160,
-    render: (row) => row.connectTime ? formatTime(new Date(row.connectTime).getTime()) : '-'
+  { key: 'os', title: '操作系统', align: 'center', width: 100, render: row => row.os?.split(' or ')[0] ?? '' },
+  {
+    key: 'connectTime',
+    title: '连接时间',
+    align: 'center',
+    width: 160,
+    render: row => (row.connectTime ? formatTime(new Date(row.connectTime).getTime()) : '-')
   },
   {
     key: 'actions',
     title: '操作',
     align: 'center',
     width: 100,
-    render: (row) => {
+    render: row => {
       if (!hasAuth('monitor:online:forceLogout')) return null;
-      return h(NPopconfirm, {
-        onPositiveClick: () => handleKickoutSession(row.tokenId)
-      }, {
-        trigger: () => h('button', { class: 'text-red-500 cursor-pointer' }, '下线'),
-        default: () => '确认要强制下线该连接吗？'
-      });
+      return h(
+        NPopconfirm,
+        {
+          onPositiveClick: () => handleKickoutSession(row.tokenId)
+        },
+        {
+          trigger: () => h('button', { class: 'text-red-500 cursor-pointer' }, '下线'),
+          default: () => '确认要强制下线该连接吗？'
+        }
+      );
     }
   }
 ];
@@ -134,10 +150,11 @@ const filteredUserDetailData = computed(() => {
     return userDetailData.value;
   }
   const search = userDetailSearch.value.toLowerCase();
-  return userDetailData.value.filter((item: any) =>
-    item.userName?.toLowerCase().includes(search) ||
-    item.ipAddress?.includes(search) ||
-    item.browser?.toLowerCase().includes(search)
+  return userDetailData.value.filter(
+    (item: any) =>
+      item.userName?.toLowerCase().includes(search) ||
+      item.ipAddress?.includes(search) ||
+      item.browser?.toLowerCase().includes(search)
   );
 });
 
@@ -273,8 +290,12 @@ const onlineData = ref<any[]>([]);
 const onlineColumns: DataTableColumns<any> = [
   { key: 'userId', title: '用户ID', align: 'center', width: 80 },
   { key: 'userName', title: '用户账号', align: 'center', width: 120 },
-  { key: 'deviceType', title: '设备类型', align: 'center', width: 120,
-    render: (row) => h(DictTag, { size: 'small', value: row.deviceType, dictCode: 'sys_device_type' })
+  {
+    key: 'deviceType',
+    title: '设备类型',
+    align: 'center',
+    width: 120,
+    render: row => h(DictTag, { size: 'small', value: row.deviceType, dictCode: 'sys_device_type' })
   },
   { key: 'ipaddr', title: '登录IP地址', align: 'center', width: 140 },
   { key: 'loginLocation', title: '登录地点', align: 'center', width: 140 },
@@ -283,17 +304,18 @@ const onlineColumns: DataTableColumns<any> = [
     title: '浏览器',
     align: 'center',
     width: 150,
-    render: (row) => h('div', { class: 'flex items-center justify-center gap-2' }, [
-      h(SvgIcon, { icon: getBrowserIcon(row.browser) }),
-      row.browser
-    ])
+    render: row =>
+      h('div', { class: 'flex items-center justify-center gap-2' }, [
+        h(SvgIcon, { icon: getBrowserIcon(row.browser) }),
+        row.browser
+      ])
   },
   {
     key: 'os',
     title: '操作系统',
     align: 'center',
     width: 150,
-    render: (row) => {
+    render: row => {
       const osName = row.os?.split(' or ')[0] ?? '';
       return h('div', { class: 'flex items-center justify-center gap-2' }, [
         h(SvgIcon, { icon: getOsIcon(osName) }),
@@ -307,14 +329,18 @@ const onlineColumns: DataTableColumns<any> = [
     title: '操作',
     align: 'center',
     width: 100,
-    render: (row) => {
+    render: row => {
       if (!hasAuth('monitor:online:forceLogout')) return null;
-      return h(NPopconfirm, {
-        onPositiveClick: () => handleForceLogout(row.tokenId)
-      }, {
-        trigger: () => h('button', { class: 'text-red-500 cursor-pointer' }, '强制下线'),
-        default: () => '确认要强制下线吗？'
-      });
+      return h(
+        NPopconfirm,
+        {
+          onPositiveClick: () => handleForceLogout(row.tokenId)
+        },
+        {
+          trigger: () => h('button', { class: 'text-red-500 cursor-pointer' }, '强制下线'),
+          default: () => '确认要强制下线吗？'
+        }
+      );
     }
   }
 ];
@@ -341,13 +367,15 @@ async function handleForceLogout(tokenId: string) {
 }
 
 // 连接历史
-const connectionHistory = ref<Array<{
-  timestamp: number;
-  imChat: number;
-  notification: number;
-  proxy: number;
-  total: number;
-}>>([]);
+const connectionHistory = ref<
+  Array<{
+    timestamp: number;
+    imChat: number;
+    notification: number;
+    proxy: number;
+    total: number;
+  }>
+>([]);
 
 // ECharts 配置工厂
 const chartOptionsFactory = () => {
@@ -422,10 +450,10 @@ const chartOptionsFactory = () => {
 };
 
 const { domRef, updateOptions } = useEcharts(chartOptionsFactory, {
-  onRender: (instance) => {
+  onRender: instance => {
     instance.showLoading({ text: '加载中...', color: '#1890ff' });
   },
-  onUpdated: (instance) => {
+  onUpdated: instance => {
     instance.hideLoading();
     chartLoaded.value = true;
   }
@@ -515,9 +543,7 @@ function useMockData() {
     totalCount: 0
   };
   wsStats.value.totalCount =
-    wsStats.value.imChatCount +
-    wsStats.value.messageNotificationCount +
-    wsStats.value.proxyCount;
+    wsStats.value.imChatCount + wsStats.value.messageNotificationCount + wsStats.value.proxyCount;
   recordConnectionHistory();
   updateChartOptions();
 }
@@ -775,13 +801,13 @@ onUnmounted(() => {
             <NGi :span="12">
               <div class="header-actions">
                 <NSpace>
-                  <NButton @click="handleRefresh" :loading="loading" size="small">
+                  <NButton :loading="loading" size="small" @click="handleRefresh">
                     <template #icon>
                       <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
                     </template>
                     刷新
                   </NButton>
-                  <NButton type="error" @click="handleCleanup" :loading="cleanupLoading" size="small">
+                  <NButton type="error" :loading="cleanupLoading" size="small" @click="handleCleanup">
                     <template #icon>
                       <NIcon aria-hidden="true"><TrashOutline /></NIcon>
                     </template>
@@ -876,7 +902,12 @@ onUnmounted(() => {
         <!-- 连接趋势图 -->
         <NCard title="连接趋势（最近一小时）" class="mb-4">
           <NSpin :show="loading">
-            <div ref="domRef" :class="['h-350px', { 'opacity-0': !chartLoaded }]" style="transition: opacity 0.3s"></div>
+            <div
+              ref="domRef"
+              class="h-350px"
+              :class="[{ 'opacity-0': !chartLoaded }]"
+              style="transition: opacity 0.3s"
+            ></div>
           </NSpin>
         </NCard>
 
@@ -891,7 +922,7 @@ onUnmounted(() => {
       <NTabPane name="online" tab="在线用户">
         <NCard :bordered="false" size="small">
           <template #header-extra>
-            <NButton size="small" @click="loadOnlineUsers" :loading="onlineLoading">
+            <NButton size="small" :loading="onlineLoading" @click="loadOnlineUsers">
               <template #icon>
                 <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
               </template>
@@ -919,19 +950,19 @@ onUnmounted(() => {
               <p class="header-desc">控制 WebSocket 连接限流策略，修改后实时生效</p>
             </div>
             <NSpace>
-              <NButton @click="loadConfigList" :loading="configLoading" secondary>
+              <NButton :loading="configLoading" secondary @click="loadConfigList">
                 <template #icon>
                   <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
                 </template>
                 刷新
               </NButton>
-              <NButton @click="handleRefreshCache" :loading="refreshing" secondary type="info">
+              <NButton :loading="refreshing" secondary type="info" @click="handleRefreshCache">
                 <template #icon>
                   <Icon icon="ion:-refresh-circle-outline" aria-hidden="true" />
                 </template>
                 刷新缓存
               </NButton>
-              <NButton type="warning" secondary @click="handleResetAll" :loading="resetting">
+              <NButton type="warning" secondary :loading="resetting" @click="handleResetAll">
                 <template #icon>
                   <NIcon aria-hidden="true"><RocketOutline /></NIcon>
                 </template>
@@ -942,246 +973,360 @@ onUnmounted(() => {
         </NCard>
 
         <!-- 配置说明 -->
-        <NAlert type="info" class="mt-4 mb-4">
+        <NAlert type="info" class="mb-4 mt-4">
           <template #header>配置说明</template>
-          <ul style="margin: 8px 0 0 0; padding-left: 20px;">
-            <li><b>全局最大连接数</b>：系统允许的最大 WebSocket 连接总数</li>
-            <li><b>单用户最大连接数</b>：同一用户最大允许的 WebSocket 连接数</li>
-            <li><b>单IP最大连接数</b>：同一 IP 地址最大允许的 WebSocket 连接数</li>
-            <li><b>每分钟最大连接次数</b>：同一用户每分钟最大连接次数（防止频繁重连攻击）</li>
+          <ul style="margin: 8px 0 0 0; padding-left: 20px">
+            <li>
+              <b>全局最大连接数</b>
+              ：系统允许的最大 WebSocket 连接总数
+            </li>
+            <li>
+              <b>单用户最大连接数</b>
+              ：同一用户最大允许的 WebSocket 连接数
+            </li>
+            <li>
+              <b>单IP最大连接数</b>
+              ：同一 IP 地址最大允许的 WebSocket 连接数
+            </li>
+            <li>
+              <b>每分钟最大连接次数</b>
+              ：同一用户每分钟最大连接次数（防止频繁重连攻击）
+            </li>
           </ul>
         </NAlert>
 
         <!-- 配置卡片 -->
         <NSpace vertical :size="16" class="config-cards">
           <!-- 全局最大连接数 -->
-          <NCard class="cursor-pointer hover:border-blue-400 transition-colors" @click="showUserDetailModal('全局连接明细')">
+          <NCard
+            class="cursor-pointer transition-colors hover:border-blue-400"
+            @click="showUserDetailModal('全局连接明细')"
+          >
             <NGrid2 :cols="3" y-gap="16">
               <NGridItem>
                 <div class="config-item">
-                  <div class="config-label">全局最大连接数 <NTag size="small" type="info">可点击查看明细</NTag></div>
+                  <div class="config-label">
+                    全局最大连接数
+                    <NTag size="small" type="info">可点击查看明细</NTag>
+                  </div>
                   <div class="config-code">websocket.max_global_connections</div>
                 </div>
               </NGridItem>
-          <NGridItem>
-            <div class="config-item">
-              <div class="config-label">当前值/默认值</div>
-              <div class="config-value">
-                <NInputNumber
-                  v-if="editingConfig['websocket.max_global_connections']"
-                  :value="getEditValue('websocket.max_global_connections')"
-                  :min="getConfig('websocket.max_global_connections')?.minValue || 0"
-                  :max="getConfig('websocket.max_global_connections')?.maxValue || 100000"
-                  size="large"
-                  style="width: 200px"
-                  @update:value="(val) => editValues['websocket.max_global_connections'] = val ?? 0"
-                  @click.stop
-                />
-                <span v-else class="value-display">
-                  <span class="current-usage">{{ currentUsage.globalConnections }}</span>
-                  <span class="usage-separator">/</span>
-                  {{ getConfig('websocket.max_global_connections')?.configValue ?? '-' }}
-                </span>
-              </div>
-            </div>
-          </NGridItem>
-          <NGridItem>
-            <div class="config-item">
-              <div class="config-label">有效范围 / 默认值</div>
-              <div class="config-range">
-                {{ getConfig('websocket.max_global_connections')?.minValue }} ~ {{ getConfig('websocket.max_global_connections')?.maxValue }}
-                <span v-if="isDefault('websocket.max_global_connections')" class="tag-default">默认</span>
-                <span class="default-value">/ {{ getConfig('websocket.max_global_connections')?.defaultValue }}</span>
-              </div>
-            </div>
-          </NGridItem>
-        </NGrid2>
-        <NDivider />
-        <NSpace>
-          <template v-if="editingConfig['websocket.max_global_connections']">
-            <NButton type="primary" :loading="saving" @click.stop="saveConfig('websocket.max_global_connections')">保存</NButton>
-            <NButton @click.stop="cancelEdit('websocket.max_global_connections')">取消</NButton>
-          </template>
-          <template v-else>
-            <NButton type="primary" quaternary size="small" @click.stop="startEdit('websocket.max_global_connections')">编辑</NButton>
-            <NButton size="small" @click.stop="resetConfig('websocket.max_global_connections')" :disabled="isDefault('websocket.max_global_connections')">重置</NButton>
-          </template>
-        </NSpace>
-      </NCard>
+              <NGridItem>
+                <div class="config-item">
+                  <div class="config-label">当前值/默认值</div>
+                  <div class="config-value">
+                    <NInputNumber
+                      v-if="editingConfig['websocket.max_global_connections']"
+                      :value="getEditValue('websocket.max_global_connections')"
+                      :min="getConfig('websocket.max_global_connections')?.minValue || 0"
+                      :max="getConfig('websocket.max_global_connections')?.maxValue || 100000"
+                      size="large"
+                      style="width: 200px"
+                      @update:value="val => (editValues['websocket.max_global_connections'] = val ?? 0)"
+                      @click.stop
+                    />
+                    <span v-else class="value-display">
+                      <span class="current-usage">{{ currentUsage.globalConnections }}</span>
+                      <span class="usage-separator">/</span>
+                      {{ getConfig('websocket.max_global_connections')?.configValue ?? '-' }}
+                    </span>
+                  </div>
+                </div>
+              </NGridItem>
+              <NGridItem>
+                <div class="config-item">
+                  <div class="config-label">有效范围 / 默认值</div>
+                  <div class="config-range">
+                    {{ getConfig('websocket.max_global_connections')?.minValue }} ~
+                    {{ getConfig('websocket.max_global_connections')?.maxValue }}
+                    <span v-if="isDefault('websocket.max_global_connections')" class="tag-default">默认</span>
+                    <span class="default-value">
+                      / {{ getConfig('websocket.max_global_connections')?.defaultValue }}
+                    </span>
+                  </div>
+                </div>
+              </NGridItem>
+            </NGrid2>
+            <NDivider />
+            <NSpace>
+              <template v-if="editingConfig['websocket.max_global_connections']">
+                <NButton type="primary" :loading="saving" @click.stop="saveConfig('websocket.max_global_connections')">
+                  保存
+                </NButton>
+                <NButton @click.stop="cancelEdit('websocket.max_global_connections')">取消</NButton>
+              </template>
+              <template v-else>
+                <NButton
+                  type="primary"
+                  quaternary
+                  size="small"
+                  @click.stop="startEdit('websocket.max_global_connections')"
+                >
+                  编辑
+                </NButton>
+                <NButton
+                  size="small"
+                  :disabled="isDefault('websocket.max_global_connections')"
+                  @click.stop="resetConfig('websocket.max_global_connections')"
+                >
+                  重置
+                </NButton>
+              </template>
+            </NSpace>
+          </NCard>
 
-        <!-- 单用户最大连接数 -->
-          <NCard class="cursor-pointer hover:border-blue-400 transition-colors" @click="showUserDetailModal('单用户连接明细')">
+          <!-- 单用户最大连接数 -->
+          <NCard
+            class="cursor-pointer transition-colors hover:border-blue-400"
+            @click="showUserDetailModal('单用户连接明细')"
+          >
             <NGrid2 :cols="3" y-gap="16">
               <NGridItem>
                 <div class="config-item">
-                  <div class="config-label">单用户最大连接数 <NTag size="small" type="info">可点击查看明细</NTag></div>
-              <div class="config-code">websocket.max_user_connections</div>
-            </div>
-          </NGridItem>
-          <NGridItem>
-            <div class="config-item">
-              <div class="config-label">当前值/默认值</div>
-              <div class="config-value">
-                <NInputNumber
-                  v-if="editingConfig['websocket.max_user_connections']"
-                  :value="getEditValue('websocket.max_user_connections')"
-                  :min="getConfig('websocket.max_user_connections')?.minValue || 0"
-                  :max="getConfig('websocket.max_user_connections')?.maxValue || 100"
-                  size="large"
-                  style="width: 200px"
-                  @update:value="(val) => editValues['websocket.max_user_connections'] = val ?? 0"
-                  @click.stop
-                />
-                <span v-else class="value-display">
-                  <span class="current-usage">{{ currentUsage.userConnections }}</span>
-                  <span class="usage-separator">/</span>
-                  {{ getConfig('websocket.max_user_connections')?.configValue ?? '-' }}
-                </span>
-              </div>
-            </div>
-          </NGridItem>
-          <NGridItem>
-            <div class="config-item">
-              <div class="config-label">有效范围 / 默认值</div>
-              <div class="config-range">
-                {{ getConfig('websocket.max_user_connections')?.minValue }} ~ {{ getConfig('websocket.max_user_connections')?.maxValue }}
-                <span v-if="isDefault('websocket.max_user_connections')" class="tag-default">默认</span>
-                <span class="default-value">/ {{ getConfig('websocket.max_user_connections')?.defaultValue }}</span>
-              </div>
-            </div>
-          </NGridItem>
-        </NGrid2>
-        <NDivider />
-        <NSpace>
-          <template v-if="editingConfig['websocket.max_user_connections']">
-            <NButton type="primary" :loading="saving" @click.stop="saveConfig('websocket.max_user_connections')">保存</NButton>
-            <NButton @click.stop="cancelEdit('websocket.max_user_connections')">取消</NButton>
-          </template>
-          <template v-else>
-            <NButton type="primary" quaternary size="small" @click.stop="startEdit('websocket.max_user_connections')">编辑</NButton>
-            <NButton size="small" @click.stop="resetConfig('websocket.max_user_connections')" :disabled="isDefault('websocket.max_user_connections')">重置</NButton>
-          </template>
-        </NSpace>
-      </NCard>
+                  <div class="config-label">
+                    单用户最大连接数
+                    <NTag size="small" type="info">可点击查看明细</NTag>
+                  </div>
+                  <div class="config-code">websocket.max_user_connections</div>
+                </div>
+              </NGridItem>
+              <NGridItem>
+                <div class="config-item">
+                  <div class="config-label">当前值/默认值</div>
+                  <div class="config-value">
+                    <NInputNumber
+                      v-if="editingConfig['websocket.max_user_connections']"
+                      :value="getEditValue('websocket.max_user_connections')"
+                      :min="getConfig('websocket.max_user_connections')?.minValue || 0"
+                      :max="getConfig('websocket.max_user_connections')?.maxValue || 100"
+                      size="large"
+                      style="width: 200px"
+                      @update:value="val => (editValues['websocket.max_user_connections'] = val ?? 0)"
+                      @click.stop
+                    />
+                    <span v-else class="value-display">
+                      <span class="current-usage">{{ currentUsage.userConnections }}</span>
+                      <span class="usage-separator">/</span>
+                      {{ getConfig('websocket.max_user_connections')?.configValue ?? '-' }}
+                    </span>
+                  </div>
+                </div>
+              </NGridItem>
+              <NGridItem>
+                <div class="config-item">
+                  <div class="config-label">有效范围 / 默认值</div>
+                  <div class="config-range">
+                    {{ getConfig('websocket.max_user_connections')?.minValue }} ~
+                    {{ getConfig('websocket.max_user_connections')?.maxValue }}
+                    <span v-if="isDefault('websocket.max_user_connections')" class="tag-default">默认</span>
+                    <span class="default-value">/ {{ getConfig('websocket.max_user_connections')?.defaultValue }}</span>
+                  </div>
+                </div>
+              </NGridItem>
+            </NGrid2>
+            <NDivider />
+            <NSpace>
+              <template v-if="editingConfig['websocket.max_user_connections']">
+                <NButton type="primary" :loading="saving" @click.stop="saveConfig('websocket.max_user_connections')">
+                  保存
+                </NButton>
+                <NButton @click.stop="cancelEdit('websocket.max_user_connections')">取消</NButton>
+              </template>
+              <template v-else>
+                <NButton
+                  type="primary"
+                  quaternary
+                  size="small"
+                  @click.stop="startEdit('websocket.max_user_connections')"
+                >
+                  编辑
+                </NButton>
+                <NButton
+                  size="small"
+                  :disabled="isDefault('websocket.max_user_connections')"
+                  @click.stop="resetConfig('websocket.max_user_connections')"
+                >
+                  重置
+                </NButton>
+              </template>
+            </NSpace>
+          </NCard>
 
-      <!-- 单IP最大连接数 -->
-          <NCard class="cursor-pointer hover:border-blue-400 transition-colors" @click="showUserDetailModal('单IP连接明细')">
+          <!-- 单IP最大连接数 -->
+          <NCard
+            class="cursor-pointer transition-colors hover:border-blue-400"
+            @click="showUserDetailModal('单IP连接明细')"
+          >
             <NGrid2 :cols="3" y-gap="16">
               <NGridItem>
                 <div class="config-item">
-                  <div class="config-label">单IP最大连接数 <NTag size="small" type="info">可点击查看明细</NTag></div>
-              <div class="config-code">websocket.max_ip_connections</div>
-            </div>
-          </NGridItem>
-          <NGridItem>
-            <div class="config-item">
-              <div class="config-label">当前值/默认值</div>
-              <div class="config-value">
-                <NInputNumber
-                  v-if="editingConfig['websocket.max_ip_connections']"
-                  :value="getEditValue('websocket.max_ip_connections')"
-                  :min="getConfig('websocket.max_ip_connections')?.minValue || 0"
-                  :max="getConfig('websocket.max_ip_connections')?.maxValue || 1000"
-                  size="large"
-                  style="width: 200px"
-                  @update:value="(val) => editValues['websocket.max_ip_connections'] = val ?? 0"
-                  @click.stop
-                />
-                <span v-else class="value-display">
-                  <span class="current-usage">{{ currentUsage.ipConnections }}</span>
-                  <span class="usage-separator">/</span>
-                  {{ getConfig('websocket.max_ip_connections')?.configValue ?? '-' }}
-                </span>
-              </div>
-            </div>
-          </NGridItem>
-          <NGridItem>
-            <div class="config-item">
-              <div class="config-label">有效范围 / 默认值</div>
-              <div class="config-range">
-                {{ getConfig('websocket.max_ip_connections')?.minValue }} ~ {{ getConfig('websocket.max_ip_connections')?.maxValue }}
-                <span v-if="isDefault('websocket.max_ip_connections')" class="tag-default">默认</span>
-                <span class="default-value">/ {{ getConfig('websocket.max_ip_connections')?.defaultValue }}</span>
-              </div>
-            </div>
-          </NGridItem>
-        </NGrid2>
-        <NDivider />
-        <NSpace>
-          <template v-if="editingConfig['websocket.max_ip_connections']">
-            <NButton type="primary" :loading="saving" @click.stop="saveConfig('websocket.max_ip_connections')">保存</NButton>
-            <NButton @click.stop="cancelEdit('websocket.max_ip_connections')">取消</NButton>
-          </template>
-          <template v-else>
-            <NButton type="primary" quaternary size="small" @click.stop="startEdit('websocket.max_ip_connections')">编辑</NButton>
-            <NButton size="small" @click.stop="resetConfig('websocket.max_ip_connections')" :disabled="isDefault('websocket.max_ip_connections')">重置</NButton>
-          </template>
-        </NSpace>
-      </NCard>
+                  <div class="config-label">
+                    单IP最大连接数
+                    <NTag size="small" type="info">可点击查看明细</NTag>
+                  </div>
+                  <div class="config-code">websocket.max_ip_connections</div>
+                </div>
+              </NGridItem>
+              <NGridItem>
+                <div class="config-item">
+                  <div class="config-label">当前值/默认值</div>
+                  <div class="config-value">
+                    <NInputNumber
+                      v-if="editingConfig['websocket.max_ip_connections']"
+                      :value="getEditValue('websocket.max_ip_connections')"
+                      :min="getConfig('websocket.max_ip_connections')?.minValue || 0"
+                      :max="getConfig('websocket.max_ip_connections')?.maxValue || 1000"
+                      size="large"
+                      style="width: 200px"
+                      @update:value="val => (editValues['websocket.max_ip_connections'] = val ?? 0)"
+                      @click.stop
+                    />
+                    <span v-else class="value-display">
+                      <span class="current-usage">{{ currentUsage.ipConnections }}</span>
+                      <span class="usage-separator">/</span>
+                      {{ getConfig('websocket.max_ip_connections')?.configValue ?? '-' }}
+                    </span>
+                  </div>
+                </div>
+              </NGridItem>
+              <NGridItem>
+                <div class="config-item">
+                  <div class="config-label">有效范围 / 默认值</div>
+                  <div class="config-range">
+                    {{ getConfig('websocket.max_ip_connections')?.minValue }} ~
+                    {{ getConfig('websocket.max_ip_connections')?.maxValue }}
+                    <span v-if="isDefault('websocket.max_ip_connections')" class="tag-default">默认</span>
+                    <span class="default-value">/ {{ getConfig('websocket.max_ip_connections')?.defaultValue }}</span>
+                  </div>
+                </div>
+              </NGridItem>
+            </NGrid2>
+            <NDivider />
+            <NSpace>
+              <template v-if="editingConfig['websocket.max_ip_connections']">
+                <NButton type="primary" :loading="saving" @click.stop="saveConfig('websocket.max_ip_connections')">
+                  保存
+                </NButton>
+                <NButton @click.stop="cancelEdit('websocket.max_ip_connections')">取消</NButton>
+              </template>
+              <template v-else>
+                <NButton type="primary" quaternary size="small" @click.stop="startEdit('websocket.max_ip_connections')">
+                  编辑
+                </NButton>
+                <NButton
+                  size="small"
+                  :disabled="isDefault('websocket.max_ip_connections')"
+                  @click.stop="resetConfig('websocket.max_ip_connections')"
+                >
+                  重置
+                </NButton>
+              </template>
+            </NSpace>
+          </NCard>
 
-      <!-- 每分钟最大连接次数 -->
-          <NCard class="cursor-pointer hover:border-blue-400 transition-colors" @click="showUserDetailModal('每分钟连接明细')">
+          <!-- 每分钟最大连接次数 -->
+          <NCard
+            class="cursor-pointer transition-colors hover:border-blue-400"
+            @click="showUserDetailModal('每分钟连接明细')"
+          >
             <NGrid2 :cols="3" y-gap="16">
               <NGridItem>
                 <div class="config-item">
-                  <div class="config-label">每分钟最大连接次数 <NTag size="small" type="info">可点击查看明细</NTag></div>
+                  <div class="config-label">
+                    每分钟最大连接次数
+                    <NTag size="small" type="info">可点击查看明细</NTag>
+                  </div>
                   <div class="config-code">websocket.max_connections_per_minute</div>
                 </div>
               </NGridItem>
-          <NGridItem>
-            <div class="config-item">
-              <div class="config-label">当前值/默认值</div>
-              <div class="config-value">
-                <NInputNumber
-                  v-if="editingConfig['websocket.max_connections_per_minute']"
-                  :value="getEditValue('websocket.max_connections_per_minute')"
-                  :min="getConfig('websocket.max_connections_per_minute')?.minValue || 0"
-                  :max="getConfig('websocket.max_connections_per_minute')?.maxValue || 1000"
-                  size="large"
-                  style="width: 200px"
-                  @update:value="(val) => editValues['websocket.max_connections_per_minute'] = val ?? 0"
-                  @click.stop
-                />
-                <span v-else class="value-display">
-                  <span class="current-usage">{{ currentUsage.connectionsPerMinute }}</span>
-                  <span class="usage-separator">/</span>
-                  {{ getConfig('websocket.max_connections_per_minute')?.configValue ?? '-' }}
-                </span>
-              </div>
-            </div>
-          </NGridItem>
-          <NGridItem>
-            <div class="config-item">
-              <div class="config-label">有效范围 / 默认值</div>
-              <div class="config-range">
-                {{ getConfig('websocket.max_connections_per_minute')?.minValue }} ~ {{ getConfig('websocket.max_connections_per_minute')?.maxValue }}
-                <span v-if="isDefault('websocket.max_connections_per_minute')" class="tag-default">默认</span>
-                <span class="default-value">/ {{ getConfig('websocket.max_connections_per_minute')?.defaultValue }}</span>
-              </div>
-            </div>
-          </NGridItem>
-        </NGrid2>
-        <NDivider />
-        <NSpace>
-          <template v-if="editingConfig['websocket.max_connections_per_minute']">
-            <NButton type="primary" :loading="saving" @click.stop="saveConfig('websocket.max_connections_per_minute')">保存</NButton>
-            <NButton @click.stop="cancelEdit('websocket.max_connections_per_minute')">取消</NButton>
-          </template>
-          <template v-else>
-            <NButton type="primary" quaternary size="small" @click.stop="startEdit('websocket.max_connections_per_minute')">编辑</NButton>
-            <NButton size="small" @click.stop="resetConfig('websocket.max_connections_per_minute')" :disabled="isDefault('websocket.max_connections_per_minute')">重置</NButton>
-          </template>
-        </NSpace>
-      </NCard>
+              <NGridItem>
+                <div class="config-item">
+                  <div class="config-label">当前值/默认值</div>
+                  <div class="config-value">
+                    <NInputNumber
+                      v-if="editingConfig['websocket.max_connections_per_minute']"
+                      :value="getEditValue('websocket.max_connections_per_minute')"
+                      :min="getConfig('websocket.max_connections_per_minute')?.minValue || 0"
+                      :max="getConfig('websocket.max_connections_per_minute')?.maxValue || 1000"
+                      size="large"
+                      style="width: 200px"
+                      @update:value="val => (editValues['websocket.max_connections_per_minute'] = val ?? 0)"
+                      @click.stop
+                    />
+                    <span v-else class="value-display">
+                      <span class="current-usage">{{ currentUsage.connectionsPerMinute }}</span>
+                      <span class="usage-separator">/</span>
+                      {{ getConfig('websocket.max_connections_per_minute')?.configValue ?? '-' }}
+                    </span>
+                  </div>
+                </div>
+              </NGridItem>
+              <NGridItem>
+                <div class="config-item">
+                  <div class="config-label">有效范围 / 默认值</div>
+                  <div class="config-range">
+                    {{ getConfig('websocket.max_connections_per_minute')?.minValue }} ~
+                    {{ getConfig('websocket.max_connections_per_minute')?.maxValue }}
+                    <span v-if="isDefault('websocket.max_connections_per_minute')" class="tag-default">默认</span>
+                    <span class="default-value">
+                      / {{ getConfig('websocket.max_connections_per_minute')?.defaultValue }}
+                    </span>
+                  </div>
+                </div>
+              </NGridItem>
+            </NGrid2>
+            <NDivider />
+            <NSpace>
+              <template v-if="editingConfig['websocket.max_connections_per_minute']">
+                <NButton
+                  type="primary"
+                  :loading="saving"
+                  @click.stop="saveConfig('websocket.max_connections_per_minute')"
+                >
+                  保存
+                </NButton>
+                <NButton @click.stop="cancelEdit('websocket.max_connections_per_minute')">取消</NButton>
+              </template>
+              <template v-else>
+                <NButton
+                  type="primary"
+                  quaternary
+                  size="small"
+                  @click.stop="startEdit('websocket.max_connections_per_minute')"
+                >
+                  编辑
+                </NButton>
+                <NButton
+                  size="small"
+                  :disabled="isDefault('websocket.max_connections_per_minute')"
+                  @click.stop="resetConfig('websocket.max_connections_per_minute')"
+                >
+                  重置
+                </NButton>
+              </template>
+            </NSpace>
+          </NCard>
         </NSpace>
       </NTabPane>
     </NTabs>
 
     <!-- 用户连接明细弹窗 -->
-    <NModal v-model:show="userDetailModalVisible" preset="card" :title="userDetailModalTitle" style="width: 90%; max-width: 1200px;" :max-height="700">
-      <div class="mb-4 flex justify-between items-center">
-        <NInput v-model:value="userDetailSearch" placeholder="搜索账号、IP地址或浏览器" clearable style="width: 300px;" />
-        <div class="text-gray-500 text-sm">共 {{ filteredUserDetailData.length }} 条连接记录</div>
+    <NModal
+      v-model:show="userDetailModalVisible"
+      preset="card"
+      :title="userDetailModalTitle"
+      style="width: 90%; max-width: 1200px"
+      :max-height="700"
+    >
+      <div class="mb-4 flex items-center justify-between">
+        <NInput
+          v-model:value="userDetailSearch"
+          placeholder="搜索账号、IP地址或浏览器"
+          clearable
+          style="width: 300px"
+        />
+        <div class="text-sm text-gray-500">共 {{ filteredUserDetailData.length }} 条连接记录</div>
       </div>
       <NDataTable
         :columns="userDetailColumns"

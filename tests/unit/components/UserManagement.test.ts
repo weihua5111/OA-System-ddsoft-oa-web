@@ -2,8 +2,8 @@
  * 用户管理组件测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ref, reactive } from 'vue';
+import { reactive, ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock naive-ui
 vi.mock('naive-ui', () => ({
@@ -66,10 +66,14 @@ describe('用户管理组件 - 数据验证测试', () => {
 
   it('应正确处理部门选择', () => {
     const deptTree = [
-      { id: 1, label: '总公司', children: [
-        { id: 2, label: '技术部' },
-        { id: 3, label: '产品部' }
-      ]}
+      {
+        id: 1,
+        label: '总公司',
+        children: [
+          { id: 2, label: '技术部' },
+          { id: 3, label: '产品部' }
+        ]
+      }
     ];
     const getDepts = () => deptTree;
     expect(getDepts()).toHaveLength(1);

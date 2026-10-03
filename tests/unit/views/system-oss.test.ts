@@ -2,31 +2,60 @@
  * OSS对象存储管理测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/system/oss', () => ({
   fetchGetOssList: vi.fn(),
   fetchBatchDeleteOss: vi.fn(),
-  fetchDownloadOss: vi.fn(),
+  fetchDownloadOss: vi.fn()
 }));
 
 vi.mock('@/service/api/system/config', () => ({
   fetchGetConfigByKey: vi.fn(),
-  fetchUpdateConfigByKey: vi.fn(),
+  fetchUpdateConfigByKey: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/system/oss', name: 'system_oss', component: { template: '<div>OSS</div>' } },
+  { path: '/system/oss', name: 'system_oss', component: { template: '<div>OSS</div>' } }
 ];
 
-const mockOssList = createPaginatedResponse([
-  { ossId: 1, fileName: 'avatar.png', originalName: '用户头像.png', fileSuffix: 'png', url: 'https://cdn.example.com/avatar.png', service: 'minio', createByName: 'admin', createTime: '2024-01-01' },
-  { ossId: 2, fileName: 'document.pdf', originalName: '文档.pdf', fileSuffix: 'pdf', url: 'https://cdn.example.com/document.pdf', service: 'minio', createByName: 'admin', createTime: '2024-01-02' },
-  { ossId: 3, fileName: 'image.jpg', originalName: '图片.jpg', fileSuffix: 'jpg', url: 'https://cdn.example.com/image.jpg', service: 'aliyun', createTime: '2024-01-03' },
-], 3);
+const mockOssList = createPaginatedResponse(
+  [
+    {
+      ossId: 1,
+      fileName: 'avatar.png',
+      originalName: '用户头像.png',
+      fileSuffix: 'png',
+      url: 'https://cdn.example.com/avatar.png',
+      service: 'minio',
+      createByName: 'admin',
+      createTime: '2024-01-01'
+    },
+    {
+      ossId: 2,
+      fileName: 'document.pdf',
+      originalName: '文档.pdf',
+      fileSuffix: 'pdf',
+      url: 'https://cdn.example.com/document.pdf',
+      service: 'minio',
+      createByName: 'admin',
+      createTime: '2024-01-02'
+    },
+    {
+      ossId: 3,
+      fileName: 'image.jpg',
+      originalName: '图片.jpg',
+      fileSuffix: 'jpg',
+      url: 'https://cdn.example.com/image.jpg',
+      service: 'aliyun',
+      createTime: '2024-01-03'
+    }
+  ],
+  3
+);
 
 describe('OSS对象存储 - 页面加载', () => {
   let router: ReturnType<typeof createRouter>;
@@ -59,7 +88,9 @@ describe('OSS对象存储 - 页面加载', () => {
 });
 
 describe('OSS对象存储 - 数据操作', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('应正确删除OSS文件', async () => {
     const { fetchBatchDeleteOss } = await import('@/service/api/system/oss');

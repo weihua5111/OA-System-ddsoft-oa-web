@@ -2,9 +2,9 @@
  * DarkModeContainer 组件单元测试
  * @description 暗色模式容器组件
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import DarkModeContainer from '@/components/common/dark-mode-container.vue';
 
 describe('DarkModeContainer 组件测试', () => {

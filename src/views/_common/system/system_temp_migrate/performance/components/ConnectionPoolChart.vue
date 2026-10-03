@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 连接池图表组件 - Connection Pool Chart
  *
@@ -7,12 +7,9 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + ECharts
  */
-import { defineOptions, ref, watch, onMounted, onUnmounted } from 'vue';
+import { defineOptions, onMounted, onUnmounted, ref, watch } from 'vue';
 import { NSpin } from 'naive-ui';
-
 import * as echarts from 'echarts';
-
-defineOptions({ name: 'ConnectionPoolChart' });
 
 const props = defineProps<{
   data?: {
@@ -24,6 +21,8 @@ const props = defineProps<{
   loading?: boolean;
   height?: string;
 }>();
+
+defineOptions({ name: 'ConnectionPoolChart' });
 
 // 图表引用
 const chartRef = ref<HTMLDivElement | null>(null);
@@ -59,10 +58,16 @@ function updateChart() {
     const now = new Date();
     for (let i = 19; i >= 0; i--) {
       const time = new Date(now.getTime() - i * 30000);
-      data.time.push(`${String(time.getHours()).padStart(2, '0')}:${String(time.getMinutes()).padStart(2, '0')}:${String(time.getSeconds()).padStart(2, '0')}`);
+      data.time.push(
+        `${String(time.getHours()).padStart(2, '0')}:${String(time.getMinutes()).padStart(2, '0')}:${String(time.getSeconds()).padStart(2, '0')}`
+      );
     }
-    data.active = Array(20).fill(0).map(() => Math.floor(Math.random() * 20) + 5);
-    data.idle = Array(20).fill(0).map(() => Math.floor(Math.random() * 30) + 10);
+    data.active = Array(20)
+      .fill(0)
+      .map(() => Math.floor(Math.random() * 20) + 5);
+    data.idle = Array(20)
+      .fill(0)
+      .map(() => Math.floor(Math.random() * 30) + 10);
     data.usage = data.active.map((a, i) => Math.round((a / (a + data.idle[i])) * 100));
   }
 
@@ -154,9 +159,13 @@ function handleResize() {
 }
 
 // 监听数据变化
-watch(() => props.data, () => {
-  updateChart();
-}, { deep: true });
+watch(
+  () => props.data,
+  () => {
+    updateChart();
+  },
+  { deep: true }
+);
 
 // 生命周期
 onMounted(() => {
@@ -179,5 +188,4 @@ onUnmounted(() => {
   </NSpin>
 </template>
 
-<style scoped>
-</style>
+<style scoped></style>

@@ -1,24 +1,40 @@
 <script setup lang="ts">
 /**
  * 项目编辑弹窗组件
- * 
+ *
  * 功能说明：
  * 1. 新建/编辑项目
  * 2. 项目信息填写
  * 3. 成员选择
  * 4. 目标设置
  */
-import { ref, watch, computed } from 'vue';
-import { NModal, NForm, NFormItem, NInput, NSelect, NDatePicker, NButton, NSpace, NUpload, NSwitch, NSpin, NColorPicker, NRate, NIcon, useMessage, NAvatar, NTag } from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
-
-
-import type { ProjectFormData, UserSelectorResult, ProjectTarget, DictItem } from '../types';
+import { computed, ref, watch } from 'vue';
 import {
-  saveProjectManagement,
-  fetchDictData,
+  NAvatar,
+  NButton,
+  NColorPicker,
+  NDatePicker,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NModal,
+  NRate,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTag,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+import type { DictItem, ProjectFormData, ProjectTarget, UserSelectorResult } from '../types';
+import {
   fetchCustomerCategoryList,
+  fetchDictData,
   fetchTaskSerial,
+  saveProjectManagement,
   uploadProjectFile
 } from '../api';
 
@@ -97,8 +113,16 @@ const coverPreview = ref<string>('');
 
 /** 预定义颜色 */
 const predefineColors = [
-  '#0088fe', '#67c23a', '#e6a23c', '#f56c6c', '#909399',
-  '#19a058', '#d03050', '#0a48b8', '#7c4dff', '#00bcd4'
+  '#0088fe',
+  '#67c23a',
+  '#e6a23c',
+  '#f56c6c',
+  '#909399',
+  '#19a058',
+  '#d03050',
+  '#0a48b8',
+  '#7c4dff',
+  '#00bcd4'
 ];
 
 /** 计算总时长 */
@@ -108,12 +132,12 @@ const totalTime = computed(() => {
   }
   const [start, end] = formData.value.date;
   if (!start || !end) return '';
-  
+
   const diff = end - start;
   const days = Math.floor(diff / (24 * 60 * 60 * 1000));
   const hours = Math.floor((diff % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
   const minutes = Math.floor((diff % (60 * 60 * 1000)) / (60 * 1000));
-  
+
   return `${days}天 ${hours}小时 ${minutes}分钟`;
 });
 
@@ -125,7 +149,7 @@ async function loadDictData() {
       fetchDictData('project_label'),
       fetchCustomerCategoryList()
     ]);
-    
+
     if (typeRes?.code === '0') {
       projectTypeOptions.value = typeRes.data || [];
     }
@@ -155,7 +179,7 @@ async function loadSerialNumber() {
 /** 初始化表单 */
 async function initForm() {
   await loadDictData();
-  
+
   if (props.projectData) {
     // 编辑模式 - 填充数据
     formData.value = { ...props.projectData };
@@ -224,15 +248,15 @@ function validateForm(): boolean {
 /** 提交表单 */
 async function handleSubmit() {
   if (!validateForm()) return;
-  
+
   submitting.value = true;
-  
+
   try {
     const [beginDate, endDate] = formData.value.date || [null, null];
-    
+
     // 处理标签
     const labelStr = formData.value.label?.join('|') || '';
-    
+
     // 处理成员
     const memberList = [
       ...(formData.value.directors?.map(d => ({ userId: d.id, type: '2' })) || []),
@@ -240,7 +264,7 @@ async function handleSubmit() {
       ...(formData.value.monitors?.map(m => ({ userId: m.id, type: '5' })) || []),
       ...(formData.value.copyUsers?.map(c => ({ userId: c.id, type: '10' })) || [])
     ];
-    
+
     const submitData = {
       id: formData.value.id,
       serialNo: formData.value.serialNo,
@@ -269,7 +293,7 @@ async function handleSubmit() {
       })),
       isNewRecord: !props.projectData
     };
-    
+
     await saveProjectManagement(submitData);
     message.success(props.projectData ? '更新成功' : '创建成功');
     emit('success');
@@ -292,33 +316,37 @@ function handleClose() {
 function handleCoverUpload(options: { file: UploadFileInfo }) {
   const file = options.file.file;
   if (!file) return;
-  
-  uploadProjectFile(file as File).then(res => {
-    if (res?.code === '0') {
-      coverPreview.value = res.data?.relativeUrl || '';
-      message.success('封面上传成功');
-    }
-  }).catch(() => {
-    message.error('封面上传失败');
-  });
+
+  uploadProjectFile(file as File)
+    .then(res => {
+      if (res?.code === '0') {
+        coverPreview.value = res.data?.relativeUrl || '';
+        message.success('封面上传成功');
+      }
+    })
+    .catch(() => {
+      message.error('封面上传失败');
+    });
 }
 
 /** 文件上传 */
 function handleFileUpload(options: { file: UploadFileInfo }) {
   const file = options.file.file;
   if (!file) return;
-  
-  uploadProjectFile(file as File).then(res => {
-    if (res?.code === '0') {
-      fileList.value.push({
-        ...options.file,
-        url: res.data?.url || '',
-        status: 'done'
-      });
-    }
-  }).catch(() => {
-    message.error('文件上传失败');
-  });
+
+  uploadProjectFile(file as File)
+    .then(res => {
+      if (res?.code === '0') {
+        fileList.value.push({
+          ...options.file,
+          url: res.data?.url || '',
+          status: 'done'
+        });
+      }
+    })
+    .catch(() => {
+      message.error('文件上传失败');
+    });
 }
 
 /** 删除文件 */
@@ -360,11 +388,15 @@ function selectDirectors() {
 }
 
 /** 监听 visible 变化 */
-watch(() => props.visible, (val) => {
-  if (val) {
-    initForm();
-  }
-}, { immediate: true });
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      initForm();
+    }
+  },
+  { immediate: true }
+);
 </script>
 
 <template>
@@ -372,23 +404,18 @@ watch(() => props.visible, (val) => {
     :show="visible"
     preset="dialog"
     :title="title"
-    style="width: 1200px; max-height: 90vh;"
+    style="width: 1200px; max-height: 90vh"
     positive-text="确定"
     negative-text="取消"
     :loading="submitting"
     :mask-closable="false"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="val => emit('update:visible', val)"
     @positive-click="handleSubmit"
     @negative-click="handleClose"
   >
     <div class="project-modal-content">
       <NSpin :show="submitting">
-        <NForm
-          :model="formData"
-          label-placement="left"
-          label-width="100"
-          require-mark-placement="right-hanging"
-        >
+        <NForm :model="formData" label-placement="left" label-width="100" require-mark-placement="right-hanging">
           <!-- 左侧表单 -->
           <div class="form-left">
             <!-- 标题 -->
@@ -404,7 +431,7 @@ watch(() => props.visible, (val) => {
                   :swatches="predefineColors"
                   show-alpha
                   size="small"
-                  style="width: 60px; margin-left: 8px;"
+                  style="width: 60px; margin-left: 8px"
                 />
               </div>
             </NFormItem>
@@ -425,7 +452,7 @@ watch(() => props.visible, (val) => {
                 v-model:value="formData.date"
                 type="daterange"
                 clearable
-                style="width: 100%;"
+                style="width: 100%"
                 @update:value="() => {}"
               />
             </NFormItem>
@@ -437,22 +464,12 @@ watch(() => props.visible, (val) => {
 
             <!-- 项目内容 -->
             <NFormItem label="项目内容">
-              <NInput
-                v-model:value="formData.content"
-                type="textarea"
-                :rows="4"
-                placeholder="请输入项目内容"
-              />
+              <NInput v-model:value="formData.content" type="textarea" :rows="4" placeholder="请输入项目内容" />
             </NFormItem>
 
             <!-- 备注 -->
             <NFormItem label="备注">
-              <NInput
-                v-model:value="formData.remarks"
-                type="textarea"
-                :rows="2"
-                placeholder="请输入备注"
-              />
+              <NInput v-model:value="formData.remarks" type="textarea" :rows="2" placeholder="请输入备注" />
             </NFormItem>
 
             <!-- 负责人 -->
@@ -544,28 +561,13 @@ watch(() => props.visible, (val) => {
               <div class="target-list">
                 <div v-for="(target, index) in targetList" :key="index" class="target-item">
                   <div class="target-row">
-                    <NInput
-                      v-model:value="target.target"
-                      placeholder="请输入目标"
-                      class="target-input"
-                    />
-                    <NButton
-                      v-if="index === targetList.length - 1"
-                      size="small"
-                      quaternary
-                      @click="addTarget"
-                    >
+                    <NInput v-model:value="target.target" placeholder="请输入目标" class="target-input" />
+                    <NButton v-if="index === targetList.length - 1" size="small" quaternary @click="addTarget">
                       <template #icon>
                         <NIcon :component="AddOutline" aria-hidden="true" />
                       </template>
                     </NButton>
-                    <NButton
-                      v-else
-                      size="small"
-                      quaternary
-                      type="error"
-                      @click="removeTarget(index)"
-                    >
+                    <NButton v-else size="small" quaternary type="error" @click="removeTarget(index)">
                       <template #icon>
                         <NIcon :component="CloseOutline" aria-hidden="true" />
                       </template>
@@ -578,11 +580,7 @@ watch(() => props.visible, (val) => {
                       :key="subIndex"
                       class="sub-target-row"
                     >
-                      <NInput
-                        v-model:value="subTarget.value"
-                        placeholder="请输入工作项"
-                        size="small"
-                      />
+                      <NInput v-model:value="subTarget.value" placeholder="请输入工作项" size="small" />
                       <NButton
                         v-if="subIndex === target.oaProjectTargetResultList!.length - 1"
                         size="tiny"
@@ -593,13 +591,7 @@ watch(() => props.visible, (val) => {
                           <NIcon :component="AddOutline" aria-hidden="true" />
                         </template>
                       </NButton>
-                      <NButton
-                        v-else
-                        size="tiny"
-                        quaternary
-                        type="error"
-                        @click="removeSubTarget(index, subIndex)"
-                      >
+                      <NButton v-else size="tiny" quaternary type="error" @click="removeSubTarget(index, subIndex)">
                         <template #icon>
                           <NIcon :component="CloseOutline" aria-hidden="true" />
                         </template>
@@ -615,11 +607,7 @@ watch(() => props.visible, (val) => {
           <div class="form-right">
             <!-- 紧急程度 -->
             <NFormItem label="紧急程度">
-              <NSelect
-                v-model:value="formData.emergency"
-                :options="emergencyOptions"
-                placeholder="请选择紧急程度"
-              />
+              <NSelect v-model:value="formData.emergency" :options="emergencyOptions" placeholder="请选择紧急程度" />
             </NFormItem>
 
             <!-- 优先级 -->
@@ -660,7 +648,12 @@ watch(() => props.visible, (val) => {
                   :file-list="coverPreview ? [{ name: 'cover', url: coverPreview, status: 'done' }] : []"
                   :max="1"
                   accept="image/*"
-                  @update:file-list="(list) => { if (list.length > 0) handleCoverUpload({ file: list[0] }); else coverPreview = ''; }"
+                  @update:file-list="
+                    list => {
+                      if (list.length > 0) handleCoverUpload({ file: list[0] });
+                      else coverPreview = '';
+                    }
+                  "
                 >
                   <NButton size="small">
                     <template #icon>
@@ -675,11 +668,7 @@ watch(() => props.visible, (val) => {
 
             <!-- 附件 -->
             <NFormItem label="附件">
-              <NUpload
-                v-model:file-list="fileList"
-                multiple
-                @update:file-list="handleFileUpload"
-              >
+              <NUpload v-model:file-list="fileList" multiple @update:file-list="handleFileUpload">
                 <NButton size="small">
                   <template #icon>
                     <NIcon :component="AddOutline" aria-hidden="true" />

@@ -1,18 +1,34 @@
 <script setup lang="ts">
-import { ref, h } from 'vue';
-import { NButton, NCard, NDataTable, NForm, NFormItem, NInput, NInputNumber, NColorPicker, NPopconfirm, NSpace, NTag, NSelect, NIcon, NEmpty, NSpin, NModal, useMessage } from 'naive-ui';
+import { h, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NColorPicker,
+  NDataTable,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import { AddOutline } from '@vicons/ionicons5';
 import { useLoading } from '@sa/hooks';
 import {
-  fetchGetBusinessTypeList,
-  fetchCreateBusinessType,
-  fetchUpdateBusinessType,
-  fetchDeleteBusinessType,
   type BusinessType,
-  type BusinessTypeOperateParams
+  type BusinessTypeOperateParams,
+  fetchCreateBusinessType,
+  fetchDeleteBusinessType,
+  fetchGetBusinessTypeList,
+  fetchUpdateBusinessType
 } from '@/service/api/app-classify';
 
 defineOptions({
@@ -94,9 +110,7 @@ async function handleSave() {
     return;
   }
 
-  const exists = businessTypes.value.some(
-    (item) => item.code === editingForm.value.code && item.id !== editingId.value
-  );
+  const exists = businessTypes.value.some(item => item.code === editingForm.value.code && item.id !== editingId.value);
   if (exists) {
     message.error('业务类型编码已存在');
     return;
@@ -145,7 +159,7 @@ const columns: DataTableColumns<BusinessType> = [
     title: '颜色',
     key: 'color',
     width: 80,
-    render: (row) =>
+    render: row =>
       h('div', {
         style: {
           width: '20px',
@@ -160,14 +174,16 @@ const columns: DataTableColumns<BusinessType> = [
     key: 'icon',
     width: 180,
     ellipsis: { tooltip: true },
-    render: (row) => row.icon || '-'
+    render: row => row.icon || '-'
   },
   {
     title: '状态',
     key: 'status',
     width: 80,
-    render: (row) =>
-      h(NTag, { type: row.status === 1 ? 'success' : 'error', size: 'small' }, () => (row.status === 1 ? '启用' : '禁用'))
+    render: row =>
+      h(NTag, { type: row.status === 1 ? 'success' : 'error', size: 'small' }, () =>
+        row.status === 1 ? '启用' : '禁用'
+      )
   },
   {
     title: '备注',
@@ -179,13 +195,16 @@ const columns: DataTableColumns<BusinessType> = [
     key: 'actions',
     width: 120,
     fixed: 'right',
-    render: (row) =>
+    render: row =>
       h(NSpace, { size: 'small' }, () => [
         h(NButton, { size: 'small', text: true, type: 'primary', onClick: () => handleEdit(row) }, () => '编辑'),
         h(
           NPopconfirm,
           { onPositiveClick: () => handleDelete(row.id) },
-          { trigger: () => h(NButton, { size: 'small', text: true, type: 'error' }, () => '删除'), default: () => '确定删除该业务类型？' }
+          {
+            trigger: () => h(NButton, { size: 'small', text: true, type: 'error' }, () => '删除'),
+            default: () => '确定删除该业务类型？'
+          }
         )
       ])
   }
@@ -194,33 +213,33 @@ const columns: DataTableColumns<BusinessType> = [
 
 <template>
   <div class="business-type-page">
-    <n-spin :show="loading">
+    <NSpin :show="loading">
       <!-- 新增/编辑弹框 -->
-      <n-modal
+      <NModal
         v-model:show="showForm"
         preset="card"
         :title="isEdit ? '编辑业务类型' : '新增业务类型'"
         :width="380"
         :mask-closable="false"
       >
-        <n-form label-placement="left" label-width="80">
-          <n-form-item label="名称" required>
-            <n-input v-model:value="editingForm.name" placeholder="请输入业务类型名称" />
-          </n-form-item>
-          <n-form-item label="编码" required>
-            <n-input v-model:value="editingForm.code" placeholder="请输入业务类型编码" :disabled="isEdit" />
-          </n-form-item>
-          <n-form-item label="颜色">
-            <n-color-picker
+        <NForm label-placement="left" label-width="80">
+          <NFormItem label="名称" required>
+            <NInput v-model:value="editingForm.name" placeholder="请输入业务类型名称" />
+          </NFormItem>
+          <NFormItem label="编码" required>
+            <NInput v-model:value="editingForm.code" placeholder="请输入业务类型编码" :disabled="isEdit" />
+          </NFormItem>
+          <NFormItem label="颜色">
+            <NColorPicker
               v-model:value="editingForm.color"
               :swatches="['#667eea', '#10b981', '#f59e0b', '#3b82f6', '#ec4899', '#ef4444']"
             />
-          </n-form-item>
-          <n-form-item label="排序">
-            <n-input-number v-model:value="editingForm.sort" :min="0" :max="999" style="width: 100%" />
-          </n-form-item>
-          <n-form-item label="状态">
-            <n-select
+          </NFormItem>
+          <NFormItem label="排序">
+            <NInputNumber v-model:value="editingForm.sort" :min="0" :max="999" style="width: 100%" />
+          </NFormItem>
+          <NFormItem label="状态">
+            <NSelect
               v-model:value="editingForm.status"
               :options="[
                 { label: '启用', value: 1 },
@@ -228,41 +247,47 @@ const columns: DataTableColumns<BusinessType> = [
               ]"
               style="width: 100%"
             />
-          </n-form-item>
-          <n-form-item label="图标">
-            <n-input v-model:value="editingForm.icon" placeholder="请输入图标名称，如 material-symbols:apps" />
-          </n-form-item>
-          <n-form-item label="备注">
-            <n-input v-model:value="editingForm.remark" type="textarea" placeholder="请输入备注" :rows="2" />
-          </n-form-item>
-        </n-form>
+          </NFormItem>
+          <NFormItem label="图标">
+            <NInput v-model:value="editingForm.icon" placeholder="请输入图标名称，如 material-symbols:apps" />
+          </NFormItem>
+          <NFormItem label="备注">
+            <NInput v-model:value="editingForm.remark" type="textarea" placeholder="请输入备注" :rows="2" />
+          </NFormItem>
+        </NForm>
         <template #footer>
-          <n-space justify="end">
-            <n-button @click="showForm = false">取消</n-button>
-            <n-button type="primary" @click="handleSave">保存</n-button>
-          </n-space>
+          <NSpace justify="end">
+            <NButton @click="showForm = false">取消</NButton>
+            <NButton type="primary" @click="handleSave">保存</NButton>
+          </NSpace>
         </template>
-      </n-modal>
+      </NModal>
 
       <!-- 数据表格 -->
-      <n-card :bordered="false">
+      <NCard :bordered="false">
         <template #header>
           <div class="table-header">
             <span>业务类型列表</span>
-            <n-button type="primary" @click="handleAdd">
+            <NButton type="primary" @click="handleAdd">
               <template #icon>
-                <n-icon :component="AddOutline" aria-hidden="true" />
+                <NIcon :component="AddOutline" aria-hidden="true" />
               </template>
               新增
-            </n-button>
+            </NButton>
           </div>
         </template>
 
-        <n-data-table :columns="columns" :data="businessTypes" :pagination="{ pageSize: 10 }" :bordered="false" :scroll-x="800" />
+        <NDataTable
+          :columns="columns"
+          :data="businessTypes"
+          :pagination="{ pageSize: 10 }"
+          :bordered="false"
+          :scroll-x="800"
+        />
 
-        <n-empty v-if="businessTypes.length === 0 && !loading" description="暂无业务类型" />
-      </n-card>
-    </n-spin>
+        <NEmpty v-if="businessTypes.length === 0 && !loading" description="暂无业务类型" />
+      </NCard>
+    </NSpin>
   </div>
 </template>
 

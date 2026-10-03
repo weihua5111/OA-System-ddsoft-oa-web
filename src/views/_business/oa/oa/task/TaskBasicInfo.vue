@@ -4,18 +4,31 @@
  * @author chenweihua
  * @description 任务基本信息编辑表单
  */
-import { ref, reactive, watch, computed } from 'vue';
-import { NForm, NFormItem, NInput, NInputNumber, NSelect, NDatePicker, NSwitch, NColorPicker, NButton, NSpace, NGrid, NGridItem, useMessage } from 'naive-ui';
-
+import { computed, reactive, ref, watch } from 'vue';
 import {
-  fetchTaskDetail,
-  fetchTaskCreate,
-  fetchTaskUpdate,
+  NButton,
+  NColorPicker,
+  NDatePicker,
+  NForm,
+  NFormItem,
+  NGrid,
+  NGridItem,
+  NInput,
+  NInputNumber,
+  NSelect,
+  NSpace,
+  NSwitch,
+  useMessage
+} from 'naive-ui';
+import {
   type Task,
   type TaskCreateDTO,
-  type TaskStatus,
+  type TaskEmergencyLevel,
   type TaskPriority,
-  type TaskEmergencyLevel
+  type TaskStatus,
+  fetchTaskCreate,
+  fetchTaskDetail,
+  fetchTaskUpdate
 } from './api';
 
 const props = defineProps<{
@@ -34,7 +47,7 @@ const message = useMessage();
 // 状态
 const loading = ref(false);
 const submitting = ref(false);
-const isEdit = computed(() => !!props.taskId);
+const isEdit = computed(() => Boolean(props.taskId));
 
 // 表单数据
 const formData = reactive<TaskCreateDTO>({
@@ -130,45 +143,44 @@ function handleCancel() {
 }
 
 // 监听任务ID变化
-watch(() => props.taskId, () => {
-  if (props.taskId) {
-    loadDetail();
-  } else if (props.defaultData) {
-    Object.assign(formData, props.defaultData);
-  }
-}, { immediate: true });
+watch(
+  () => props.taskId,
+  () => {
+    if (props.taskId) {
+      loadDetail();
+    } else if (props.defaultData) {
+      Object.assign(formData, props.defaultData);
+    }
+  },
+  { immediate: true }
+);
 
 // 监听默认数据变化
-watch(() => props.defaultData, (data) => {
-  if (data) {
-    Object.assign(formData, data);
-  }
-}, { deep: true });
+watch(
+  () => props.defaultData,
+  data => {
+    if (data) {
+      Object.assign(formData, data);
+    }
+  },
+  { deep: true }
+);
 </script>
 
 <template>
   <div class="task-basic-info">
-    <NForm
-      ref="formRef"
-      :model="formData"
-      label-placement="top"
-      require-mark-placement="right-hanging"
-    >
+    <NForm ref="formRef" :model="formData" label-placement="top" require-mark-placement="right-hanging">
       <NGrid :cols="2" :x-gap="24">
         <!-- 任务名称 -->
         <NGridItem :span="2">
           <NFormItem label="任务名称" path="title" required>
             <NSpace align="center" :wrap="false">
-              <NInput
-                v-model:value="formData.title"
-                placeholder="请输入任务名称"
-                :disabled="loading"
-              />
+              <NInput v-model:value="formData.title" placeholder="请输入任务名称" :disabled="loading" />
               <NColorPicker
                 v-model:value="formData.titleColor"
                 :swatches="['#1890ff', '#52c41a', '#faad14', '#f5222d', '#722ed1', '#eb2f96']"
                 :show-alpha="false"
-                @update:value="(v: string) => formData.titleColor = v"
+                @update:value="(v: string) => (formData.titleColor = v)"
               />
             </NSpace>
           </NFormItem>
@@ -234,7 +246,7 @@ watch(() => props.defaultData, (data) => {
               :disabled="loading"
               style="width: 100%"
               clearable
-              @update:value="(v: number) => formData.planStartTime = v ? new Date(v).toISOString() : ''"
+              @update:value="(v: number) => (formData.planStartTime = v ? new Date(v).toISOString() : '')"
             />
           </NFormItem>
         </NGridItem>
@@ -249,7 +261,7 @@ watch(() => props.defaultData, (data) => {
               :disabled="loading"
               style="width: 100%"
               clearable
-              @update:value="(v: number) => formData.planEndTime = v ? new Date(v).toISOString() : ''"
+              @update:value="(v: number) => (formData.planEndTime = v ? new Date(v).toISOString() : '')"
             />
           </NFormItem>
         </NGridItem>

@@ -1,4 +1,4 @@
-﻿import { reNum } from '../../parser/constants';
+import { reNum } from '../../parser/constants';
 
 export const cleanupSvgAttribute = (attributeValue: string) =>
   attributeValue

@@ -3,14 +3,33 @@
  * 备份/转存弹框（Navicat 风格）
  * 支持：在线备份、转存 SQL、恢复
  */
-import { ref, reactive, watch, onMounted, computed, h } from 'vue';
-import { NModal, NCard, NSpace, NButton, NInput, NSelect, NCheckbox, NCheckboxGroup, NDataTable, NPopconfirm, NTabs, NTabPane, useMessage, NTag, NSpin, NInputNumber } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
+import { computed, h, onMounted, reactive, ref, watch } from 'vue';
 import {
-  fetchCreateBackup, fetchBackupList, fetchDownloadBackup, fetchDeleteBackup,
-  fetchRestoreBackup, fetchDumpDatabase
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NDataTable,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import {
+  fetchBackupList,
+  fetchCreateBackup,
+  fetchDeleteBackup,
+  fetchDownloadBackup,
+  fetchDumpDatabase,
+  fetchRestoreBackup
 } from '@/service/api/database';
 import type { BackupTask } from '@/service/api/database';
 
@@ -55,13 +74,20 @@ const backupTypeOptions = [
 
 const backupColumns: DataTableColumns<BackupTask> = [
   { title: '备份名', key: 'backupName', ellipsis: { tooltip: true } },
-  { title: '类型', key: 'backupType', width: 100, render: (r) => {
+  {
+    title: '类型',
+    key: 'backupType',
+    width: 100,
+    render: r => {
       const map: Record<string, string> = { FULL: '完整', STRUCTURE: '结构', DATA: '数据' };
       return h(NTag, { size: 'small', type: 'info' }, { default: () => map[r.backupType || 'FULL'] });
     }
   },
   {
-    title: '状态', key: 'status', width: 90, render: (r) => {
+    title: '状态',
+    key: 'status',
+    width: 90,
+    render: r => {
       const map: Record<string, { type: string; label: string }> = {
         PENDING: { type: 'default', label: '等待' },
         RUNNING: { type: 'warning', label: '进行中' },
@@ -73,33 +99,59 @@ const backupColumns: DataTableColumns<BackupTask> = [
     }
   },
   {
-    title: '大小', key: 'fileSize', width: 100,
-    render: (r) => r.fileSize ? `${(r.fileSize / 1024 / 1024).toFixed(2)} MB` : '-'
+    title: '大小',
+    key: 'fileSize',
+    width: 100,
+    render: r => (r.fileSize ? `${(r.fileSize / 1024 / 1024).toFixed(2)} MB` : '-')
   },
   {
-    title: '开始时间', key: 'startTime', width: 160
+    title: '开始时间',
+    key: 'startTime',
+    width: 160
   },
   {
-    title: '操作', key: 'op', width: 220, fixed: 'right',
-    render: (r) => h(NSpace, { size: 4 }, {
-      default: () => [
-        h(NButton, {
-          size: 'tiny', type: 'primary', onClick: () => handleDownload(r)
-        }, { default: () => '下载' }),
-        h(NPopconfirm, {
-          onPositiveClick: () => handleRestore(r)
-        }, {
-          trigger: () => h(NButton, { size: 'tiny' }, { default: () => '恢复' }),
-          default: () => '确定要恢复该备份吗？将覆盖当前数据库！'
-        }),
-        h(NPopconfirm, {
-          onPositiveClick: () => handleDelete(r)
-        }, {
-          trigger: () => h(NButton, { size: 'tiny', type: 'error' }, { default: () => '删除' }),
-          default: () => '确定删除该备份？'
-        })
-      ]
-    })
+    title: '操作',
+    key: 'op',
+    width: 220,
+    fixed: 'right',
+    render: r =>
+      h(
+        NSpace,
+        { size: 4 },
+        {
+          default: () => [
+            h(
+              NButton,
+              {
+                size: 'tiny',
+                type: 'primary',
+                onClick: () => handleDownload(r)
+              },
+              { default: () => '下载' }
+            ),
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => handleRestore(r)
+              },
+              {
+                trigger: () => h(NButton, { size: 'tiny' }, { default: () => '恢复' }),
+                default: () => '确定要恢复该备份吗？将覆盖当前数据库！'
+              }
+            ),
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => handleDelete(r)
+              },
+              {
+                trigger: () => h(NButton, { size: 'tiny', type: 'error' }, { default: () => '删除' }),
+                default: () => '确定删除该备份？'
+              }
+            )
+          ]
+        }
+      )
   }
 ];
 
@@ -207,9 +259,12 @@ async function handleDelete(record: BackupTask) {
   }
 }
 
-watch(() => props.visible, (v) => {
-  if (v) loadBackups();
-});
+watch(
+  () => props.visible,
+  v => {
+    if (v) loadBackups();
+  }
+);
 </script>
 
 <template>
@@ -235,7 +290,9 @@ watch(() => props.visible, (v) => {
           </NSpace>
           <NSpace>
             <NButton type="primary" :loading="creating" :disabled="!databaseName" @click="handleCreateBackup">
-              <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-backup" /></n-icon></template>
+              <template #icon>
+                <NIcon aria-hidden="true"><i class="i-material-symbols-backup" /></NIcon>
+              </template>
               立即备份
             </NButton>
             <NTag :bordered="false" type="warning">提示：备份文件存储于服务器，备份完成后可下载</NTag>
@@ -250,14 +307,16 @@ watch(() => props.visible, (v) => {
             <NTag :bordered="false" type="info">将导出 {{ databaseName || '请选择' }} 的完整 DDL + DML</NTag>
           </div>
           <NSpace>
-              <NCheckbox v-model:checked="dumpForm.includeStructure">包含结构（建表语句）</NCheckbox>
-              <NCheckbox v-model:checked="dumpForm.includeData">包含数据（INSERT）</NCheckbox>
-              <NCheckbox v-model:checked="dumpForm.includeRoutines">包含函数/存储过程</NCheckbox>
-              <NCheckbox v-model:checked="dumpForm.includeTriggers">包含触发器</NCheckbox>
-            </NSpace>
+            <NCheckbox v-model:checked="dumpForm.includeStructure">包含结构（建表语句）</NCheckbox>
+            <NCheckbox v-model:checked="dumpForm.includeData">包含数据（INSERT）</NCheckbox>
+            <NCheckbox v-model:checked="dumpForm.includeRoutines">包含函数/存储过程</NCheckbox>
+            <NCheckbox v-model:checked="dumpForm.includeTriggers">包含触发器</NCheckbox>
+          </NSpace>
           <NSpace>
             <NButton type="primary" :loading="dumping" :disabled="!databaseName" @click="handleDump">
-              <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-download" /></n-icon></template>
+              <template #icon>
+                <NIcon aria-hidden="true"><i class="i-material-symbols-download" /></NIcon>
+              </template>
               下载 .sql 文件
             </NButton>
           </NSpace>
@@ -269,18 +328,14 @@ watch(() => props.visible, (v) => {
         <NSpace vertical>
           <NSpace>
             <NButton size="small" @click="loadBackups">
-              <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-refresh" /></n-icon></template>
+              <template #icon>
+                <NIcon aria-hidden="true"><i class="i-material-symbols-refresh" /></NIcon>
+              </template>
               刷新
             </NButton>
           </NSpace>
           <NSpin :show="loading">
-            <NDataTable
-              :columns="backupColumns"
-              :data="backupList"
-              :bordered="true"
-              size="small"
-              :max-height="400"
-            />
+            <NDataTable :columns="backupColumns" :data="backupList" :bordered="true" size="small" :max-height="400" />
             <div v-if="!loading && !backupList.length" class="empty-tip">暂无备份记录</div>
           </NSpin>
         </NSpace>
@@ -296,6 +351,12 @@ watch(() => props.visible, (v) => {
 </template>
 
 <style scoped>
-.info-bar { padding: 4px 0; }
-.empty-tip { text-align: center; color: #999; padding: 24px 0; }
+.info-bar {
+  padding: 4px 0;
+}
+.empty-tip {
+  text-align: center;
+  color: #999;
+  padding: 24px 0;
+}
 </style>

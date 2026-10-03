@@ -2,44 +2,43 @@
  * 工作流 API 测试
  * @description 测试 workflow/index.ts 中缺失测试的 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchCategoryTree,
-  fetchCategoryList,
-  fetchSaveCategory,
-  fetchDeleteCategory,
-  fetchBookmarkList,
-  fetchAllBookmarkList,
   fetchAddBookmark,
-  fetchDeleteBookmark,
-  fetchGuideConfigList,
-  fetchSaveGuideConfig,
-  fetchDeleteGuideStep,
+  fetchAllBookmarkList,
   fetchBatchSaveGuideSteps,
-  fetchReportValue,
-  fetchExportFlowData,
-  fetchWorkflowBadgeByProcId,
-  fetchWorkflowBadgeBatch,
-  fetchWorkflowBadgeTotal,
-  fetchFavoriteProcessDefinition,
+  fetchBookmarkList,
   fetchCancelFavoriteProcessDefinition,
-  fetchIsFavoriteProcessDefinition,
+  fetchCategoryList,
+  fetchCategoryTree,
+  fetchDeleteBookmark,
+  fetchDeleteCategory,
+  fetchDeleteGuideStep,
+  fetchDeleteStamp,
+  fetchDeleteStampUsage,
+  fetchExportFlowData,
+  fetchFavoriteProcessDefinition,
   fetchFavoriteProcessDefinitionCount,
   fetchFavoriteProcessDefinitionList,
-  fetchStampList,
-  fetchStampDetail,
-  fetchUploadStamp,
-  fetchUpdateStamp,
-  fetchDeleteStamp,
-  fetchSetDefaultStamp,
-  fetchUseStamp,
-  fetchStampUsageList,
-  fetchDeleteStampUsage,
+  fetchGuideConfigList,
   fetchInstStampList,
+  fetchIsFavoriteProcessDefinition,
+  fetchReportValue,
+  fetchSaveCategory,
+  fetchSaveGuideConfig,
+  fetchSetDefaultStamp,
+  fetchStampDetail,
+  fetchStampList,
+  fetchStampUsageList,
   fetchStepStampList,
+  fetchUpdateStamp,
+  fetchUploadStamp,
+  fetchUseStamp,
+  fetchWorkflowBadgeBatch,
+  fetchWorkflowBadgeByProcId,
+  fetchWorkflowBadgeTotal
 } from '@/service/api/workflow';
 
 const BASE_URL = '/api';
@@ -158,7 +157,10 @@ describe('流程徽章', () => {
   });
 
   it('fetchWorkflowBadgeBatch - 批量获取徽章', async () => {
-    const mockData = [{ procId: 'proc-1', count: 3 }, { procId: 'proc-2', count: 7 }];
+    const mockData = [
+      { procId: 'proc-1', count: 3 },
+      { procId: 'proc-2', count: 7 }
+    ];
     mock.onGet(`${BASE_URL}/workflow/badge/getBatchByProcIds`).reply(200, mockData);
     const result = await fetchWorkflowBadgeBatch(['proc-1', 'proc-2']);
     expect(result.data).toHaveLength(2);

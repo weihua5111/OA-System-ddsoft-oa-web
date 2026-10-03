@@ -2,14 +2,31 @@
 /**
  * 会议新增/编辑弹窗
  */
-import { ref, computed, watch } from 'vue';
-import { NModal, NCard, NForm, NFormItem, NInput, NSelect, NDatePicker, NButton, NSpace, NSpin, NGrid, NGi, NIcon, NAvatar, NTag, NDataTable, NUpload, useMessage } from 'naive-ui';
+import { computed, ref, watch } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  NUpload,
+  useMessage
+} from 'naive-ui';
 import type { FormItemRule, FormRules } from 'naive-ui';
-
-
 import moment from 'dayjs';
-import type { MeetingDetail, MeetingRoom, MeetingSaveRequest, MeetingAgenda } from '../types';
-import { saveMeeting, uploadMeetingFile, deleteUploadedFile } from '../api';
+import type { MeetingAgenda, MeetingDetail, MeetingRoom, MeetingSaveRequest } from '../types';
+import { deleteUploadedFile, saveMeeting, uploadMeetingFile } from '../api';
 import BasicInfoForm from './components/BasicInfoForm.vue';
 // 修复：显式使用 .vue 默认导入，避免 Vite 在当前配置下无法解析同名组件模块
 import AgendaForm from './components/AgendaForm.vue';
@@ -31,7 +48,7 @@ const emit = defineEmits<{
 const message = useMessage();
 
 /** 弹窗标题 */
-const title = computed(() => props.meetingData ? '编辑会议' : '新建会议');
+const title = computed(() => (props.meetingData ? '编辑会议' : '新建会议'));
 
 /** 提交状态 */
 const loading = ref(false);
@@ -58,14 +75,10 @@ const formData = ref<Partial<MeetingSaveRequest>>({
 });
 
 /** 会议室选项 */
-const roomOptions = computed(() =>
-  props.roomList.map(r => ({ label: r.name, value: r.id }))
-);
+const roomOptions = computed(() => props.roomList.map(r => ({ label: r.name, value: r.id })));
 
 /** 会议类型选项 */
-const typeOptions = computed(() =>
-  props.typeList.map(t => ({ label: t.label, value: t.value }))
-);
+const typeOptions = computed(() => props.typeList.map(t => ({ label: t.label, value: t.value })));
 
 /** 表单规则 */
 const rules: FormRules = {
@@ -206,35 +219,44 @@ async function handleSubmit() {
 }
 
 /** 监听编辑数据 */
-watch(() => props.meetingData, (data) => {
-  if (data) {
-    formData.value = {
-      title: data.title,
-      type: data.type,
-      beginDate: data.beginDate ? new Date(data.beginDate).getTime() : undefined,
-      endDate: data.endDate ? new Date(data.endDate).getTime() : undefined,
-      deadline: data.deadline ? new Date(data.deadline).getTime() : undefined,
-      roomId: data.roomId,
-      content: data.content,
-      noticeText: data.noticeText,
-      noticeType: data.noticeType,
-      noticeBeforeMinutes: data.noticeBeforeMinutes,
-      noticeTimes: data.noticeTimes,
-      noticeTimeInterval: data.noticeTimeInterval
-    };
-    hostUserList.value = data.hostUser ? [{ id: data.hostUser.id as number, name: data.hostUser.name!, photo: data.hostUser.photo }] : [];
-    logUserList.value = data.logUser ? [{ id: data.logUser.id as number, name: data.logUser.name!, photo: data.logUser.photo }] : [];
-    agendaList.value = data.oaMeetingAgendaList || [];
-    fileList.value = data.dataFileList?.map(f => ({
-      id: f.id,
-      name: f.fileName,
-      url: f.url,
-      relativeUrl: f.filePath
-    })) || [];
-  } else {
-    resetForm();
-  }
-}, { immediate: true });
+watch(
+  () => props.meetingData,
+  data => {
+    if (data) {
+      formData.value = {
+        title: data.title,
+        type: data.type,
+        beginDate: data.beginDate ? new Date(data.beginDate).getTime() : undefined,
+        endDate: data.endDate ? new Date(data.endDate).getTime() : undefined,
+        deadline: data.deadline ? new Date(data.deadline).getTime() : undefined,
+        roomId: data.roomId,
+        content: data.content,
+        noticeText: data.noticeText,
+        noticeType: data.noticeType,
+        noticeBeforeMinutes: data.noticeBeforeMinutes,
+        noticeTimes: data.noticeTimes,
+        noticeTimeInterval: data.noticeTimeInterval
+      };
+      hostUserList.value = data.hostUser
+        ? [{ id: data.hostUser.id as number, name: data.hostUser.name!, photo: data.hostUser.photo }]
+        : [];
+      logUserList.value = data.logUser
+        ? [{ id: data.logUser.id as number, name: data.logUser.name!, photo: data.logUser.photo }]
+        : [];
+      agendaList.value = data.oaMeetingAgendaList || [];
+      fileList.value =
+        data.dataFileList?.map(f => ({
+          id: f.id,
+          name: f.fileName,
+          url: f.url,
+          relativeUrl: f.filePath
+        })) || [];
+    } else {
+      resetForm();
+    }
+  },
+  { immediate: true }
+);
 
 /** 重置表单 */
 function resetForm() {
@@ -272,24 +294,15 @@ function resetForm() {
     :mask-closable="false"
     preset="card"
     :title="title"
-    style="width: 90%; max-width: 900px;"
+    style="width: 90%; max-width: 900px"
     @close="handleClose"
   >
     <NSpin :show="loading">
-      <NForm
-        ref="formRef"
-        :model="formData"
-        :rules="rules"
-        label-placement="left"
-        label-width="100"
-      >
+      <NForm ref="formRef" :model="formData" :rules="rules" label-placement="left" label-width="100">
         <NGrid :cols="3" :x-gap="16">
           <NGi :span="3">
             <NFormItem label="会议名称" path="title">
-              <NInput
-                v-model:value="formData.title"
-                placeholder="请输入会议名称"
-              />
+              <NInput v-model:value="formData.title" placeholder="请输入会议名称" />
             </NFormItem>
           </NGi>
 
@@ -299,7 +312,7 @@ function resetForm() {
                 v-model:value="formData.beginDate"
                 type="datetime"
                 placeholder="选择开始时间"
-                style="width: 100%;"
+                style="width: 100%"
               />
             </NFormItem>
           </NGi>
@@ -310,7 +323,7 @@ function resetForm() {
                 v-model:value="formData.endDate"
                 type="datetime"
                 placeholder="选择结束时间"
-                style="width: 100%;"
+                style="width: 100%"
               />
             </NFormItem>
           </NGi>
@@ -321,58 +334,38 @@ function resetForm() {
                 v-model:value="formData.deadline"
                 type="datetime"
                 placeholder="选择截止时间"
-                style="width: 100%;"
+                style="width: 100%"
               />
             </NFormItem>
           </NGi>
 
           <NGi>
             <NFormItem label="会议类型" prop="type">
-              <NSelect
-                v-model:value="formData.type"
-                :options="typeOptions"
-                placeholder="选择会议类型"
-              />
+              <NSelect v-model:value="formData.type" :options="typeOptions" placeholder="选择会议类型" />
             </NFormItem>
           </NGi>
 
           <NGi :span="2">
             <NFormItem label="会议室" prop="roomId">
-              <NSelect
-                v-model:value="formData.roomId"
-                :options="roomOptions"
-                placeholder="选择会议室"
-              />
+              <NSelect v-model:value="formData.roomId" :options="roomOptions" placeholder="选择会议室" />
             </NFormItem>
           </NGi>
 
           <NGi>
             <NFormItem label="主持人">
-              <ParticipantSelect
-                v-model="hostUserList"
-                :multiple="false"
-                placeholder="选择主持人"
-              />
+              <ParticipantSelect v-model="hostUserList" :multiple="false" placeholder="选择主持人" />
             </NFormItem>
           </NGi>
 
           <NGi>
             <NFormItem label="记录人">
-              <ParticipantSelect
-                v-model="logUserList"
-                :multiple="false"
-                placeholder="选择记录人"
-              />
+              <ParticipantSelect v-model="logUserList" :multiple="false" placeholder="选择记录人" />
             </NFormItem>
           </NGi>
 
           <NGi :span="3">
             <NFormItem label="参与人">
-              <ParticipantSelect
-                v-model="participantList"
-                :multiple="true"
-                placeholder="选择参与人"
-              />
+              <ParticipantSelect v-model="participantList" :multiple="true" placeholder="选择参与人" />
             </NFormItem>
           </NGi>
 

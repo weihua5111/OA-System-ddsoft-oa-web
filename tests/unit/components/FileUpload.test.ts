@@ -2,8 +2,8 @@
  * FileUpload 文件上传组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
 import FileUpload from '@/components/custom/file-upload.vue';
 
 vi.mock('@/service/api/system/oss', () => ({
@@ -43,7 +43,11 @@ const stubComponents = {
   'n-upload': { name: 'NUpload', template: '<div class="n-upload"><slot /></div>' },
   'n-upload-dragger': { name: 'NUploadDragger', template: '<div class="n-upload-dragger"><slot /></div>' },
   'n-text': { name: 'NText', template: '<span class="n-text"><slot /></span>' },
-  'n-tooltip': { name: 'NTooltip', props: ['trigger'], template: '<div class="n-tooltip" :trigger="trigger"><slot name="default" /><slot name="trigger" /></div>' }
+  'n-tooltip': {
+    name: 'NTooltip',
+    props: ['trigger'],
+    template: '<div class="n-tooltip" :trigger="trigger"><slot name="default" /><slot name="trigger" /></div>'
+  }
 };
 
 describe('FileUpload - 组件挂载', () => {

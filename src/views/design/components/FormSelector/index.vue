@@ -1,91 +1,17 @@
-<template>
-  <el-dialog
-    v-model="dialogVisible"
-    title="表单选择器"
-    width="900px"
-    :z-index="5000"
-    :close-on-click-modal="false"
-    append-to-body
-    @close="handleClose"
-  >
-    <div class="form-selector">
-      <!-- 搜索区域 -->
-      <div class="search-area">
-        <el-input
-          v-model="searchKeyword"
-          placeholder="搜索表单名称"
-          clearable
-          style="width: 280px"
-          @clear="handleSearchClear"
-          @keyup.enter="handleSearch"
-        >
-          <template #append>
-            <el-button @click="handleSearch">
-              <el-icon><Search /></el-icon>
-            </el-button>
-          </template>
-        </el-input>
-      </div>
-
-      <!-- 表格区域 -->
-      <div class="table-area">
-        <el-table
-          ref="tableRef"
-          v-loading="loading"
-          :data="tableData"
-          height="400"
-          row-key="id"
-          highlight-current-row
-          @row-click="handleRowClick"
-        >
-          <el-table-column label="选择" width="60" align="center">
-            <template #default="scope">
-              <el-radio
-                v-model="selectedId"
-                :value="scope.row.id"
-                @click.stop
-                @change="handleRadioChange(scope.row)"
-              >
-                &nbsp;
-              </el-radio>
-            </template>
-          </el-table-column>
-          <el-table-column prop="name" label="表单名称" min-width="150" show-overflow-tooltip />
-          <el-table-column prop="code" label="表单编码" width="150" show-overflow-tooltip />
-          <el-table-column prop="version" label="版本" width="80" align="center" />
-          <el-table-column prop="createByName" label="创建人" width="120" show-overflow-tooltip />
-          <el-table-column prop="createTime" label="创建时间" width="180" />
-        </el-table>
-
-        <!-- 分页 -->
-        <div class="pagination-area">
-          <el-pagination
-            v-model:current-page="pagination.current"
-            v-model:page-size="pagination.pageSize"
-            :total="pagination.total"
-            :page-sizes="[10, 20, 50]"
-            layout="total, sizes, prev, pager, next, jumper"
-            @current-change="handlePageChange"
-            @size-change="handleSizeChange"
-          />
-        </div>
-      </div>
-    </div>
-
-    <template #footer>
-      <el-button @click="handleCancel">取消</el-button>
-      <el-button type="primary" @click="handleConfirm">确定</el-button>
-    </template>
-  </el-dialog>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, watch } from "vue";
-import { Search } from "@element-plus/icons-vue";
-import { ElMessage } from "element-plus";
-import { fetchGetFormDesignPage } from "@/service/api/formDesign";
+import { reactive, ref, watch } from 'vue';
+import { ElMessage } from 'element-plus';
+import { Search } from '@element-plus/icons-vue';
+import { fetchGetFormDesignPage } from '@/service/api/formDesign';
 
-defineOptions({ name: "FormSelector" });
+const props = withDefaults(defineProps<Props>(), { limit: 1 });
+
+const emit = defineEmits<{
+  (e: 'confirm', form: FormItem): void;
+  (e: 'cancel'): void;
+}>();
+
+defineOptions({ name: 'FormSelector' });
 
 // ==================== Props & Emits ====================
 
@@ -102,20 +28,13 @@ interface Props {
   limit?: number;
 }
 
-const props = withDefaults(defineProps<Props>(), { limit: 1 });
-
-const emit = defineEmits<{
-  (e: "confirm", form: FormItem): void;
-  (e: "cancel"): void;
-}>();
-
 // ==================== 状态 ====================
 
 const dialogVisible = ref(false);
 const loading = ref(false);
-const searchKeyword = ref("");
+const searchKeyword = ref('');
 const tableData = ref<FormItem[]>([]);
-const selectedId = ref<string>("");
+const selectedId = ref<string>('');
 const selectedForm = ref<FormItem | null>(null);
 const tableRef = ref();
 
@@ -136,13 +55,13 @@ async function loadData() {
       name: searchKeyword.value || undefined
     });
 
-    if (res.code === 0 || res.code === "0") {
+    if (res.code === 0 || res.code === '0') {
       tableData.value = res.data?.records || [];
       pagination.total = res.data?.total || 0;
     }
   } catch (err) {
-    console.error("加载表单列表失败:", err);
-    ElMessage.error("加载表单列表失败");
+    console.error('加载表单列表失败:', err);
+    ElMessage.error('加载表单列表失败');
   } finally {
     loading.value = false;
   }
@@ -154,7 +73,7 @@ function handleSearch() {
 }
 
 function handleSearchClear() {
-  searchKeyword.value = "";
+  searchKeyword.value = '';
   handleSearch();
 }
 
@@ -180,23 +99,23 @@ function handleRadioChange(row: FormItem) {
 
 function handleConfirm() {
   if (!selectedForm.value) {
-    ElMessage.warning("请选择表单");
+    ElMessage.warning('请选择表单');
     return;
   }
-  emit("confirm", selectedForm.value);
+  emit('confirm', selectedForm.value);
   handleClose();
 }
 
 function handleCancel() {
   handleClose();
-  emit("cancel");
+  emit('cancel');
 }
 
 function handleClose() {
   dialogVisible.value = false;
-  selectedId.value = "";
+  selectedId.value = '';
   selectedForm.value = null;
-  searchKeyword.value = "";
+  searchKeyword.value = '';
   pagination.current = 1;
 }
 
@@ -215,6 +134,82 @@ function show(preSelectedForm?: FormItem) {
 
 defineExpose({ show });
 </script>
+
+<template>
+  <ElDialog
+    v-model="dialogVisible"
+    title="表单选择器"
+    width="900px"
+    :z-index="5000"
+    :close-on-click-modal="false"
+    append-to-body
+    @close="handleClose"
+  >
+    <div class="form-selector">
+      <!-- 搜索区域 -->
+      <div class="search-area">
+        <ElInput
+          v-model="searchKeyword"
+          placeholder="搜索表单名称"
+          clearable
+          style="width: 280px"
+          @clear="handleSearchClear"
+          @keyup.enter="handleSearch"
+        >
+          <template #append>
+            <ElButton @click="handleSearch">
+              <ElIcon><Search /></ElIcon>
+            </ElButton>
+          </template>
+        </ElInput>
+      </div>
+
+      <!-- 表格区域 -->
+      <div class="table-area">
+        <ElTable
+          ref="tableRef"
+          v-loading="loading"
+          :data="tableData"
+          height="400"
+          row-key="id"
+          highlight-current-row
+          @row-click="handleRowClick"
+        >
+          <ElTableColumn label="选择" width="60" align="center">
+            <template #default="scope">
+              <ElRadio v-model="selectedId" :value="scope.row.id" @click.stop @change="handleRadioChange(scope.row)">
+                &nbsp;
+              </ElRadio>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn prop="name" label="表单名称" min-width="150" show-overflow-tooltip />
+          <ElTableColumn prop="code" label="表单编码" width="150" show-overflow-tooltip />
+          <ElTableColumn prop="version" label="版本" width="80" align="center" />
+          <ElTableColumn prop="createByName" label="创建人" width="120" show-overflow-tooltip />
+          <ElTableColumn prop="createTime" label="创建时间" width="180" />
+        </ElTable>
+
+        <!-- 分页 -->
+        <div class="pagination-area">
+          <ElPagination
+            v-model:current-page="pagination.current"
+            v-model:page-size="pagination.pageSize"
+            :total="pagination.total"
+            :page-sizes="[10, 20, 50]"
+            layout="total, sizes, prev, pager, next, jumper"
+            @current-change="handlePageChange"
+            @size-change="handleSizeChange"
+          />
+        </div>
+      </div>
+    </div>
+
+    <template #footer>
+      <ElButton @click="handleCancel">取消</ElButton>
+      <ElButton type="primary" @click="handleConfirm">确定</ElButton>
+    </template>
+  </ElDialog>
+</template>
 
 <style scoped lang="scss">
 .form-selector {

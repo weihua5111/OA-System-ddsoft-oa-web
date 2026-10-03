@@ -4,10 +4,10 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
-  fetchProcessImage: vi.fn(),
+  fetchProcessImage: vi.fn()
 }));
 
 describe('BpmnViewer - 组件初始化测试', () => {
@@ -20,7 +20,7 @@ describe('BpmnViewer - 组件初始化测试', () => {
       processId: '',
       xml: '',
       svg: '',
-      status: 'idle',
+      status: 'idle'
     };
     expect(viewerData.status).toBe('idle');
   });
@@ -29,7 +29,7 @@ describe('BpmnViewer - 组件初始化测试', () => {
     const { fetchProcessImage } = await import('@/service/api/workflow');
     (fetchProcessImage as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { svg: '<svg>...</svg>' },
+      data: { svg: '<svg>...</svg>' }
     });
 
     const result = await fetchProcessImage('process1');

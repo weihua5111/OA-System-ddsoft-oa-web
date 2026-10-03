@@ -11,10 +11,10 @@ export type MeetingStatus = '未开始' | '即将开始' | '进行中' | '已完
 
 /** 会议状态映射 */
 export const MEETING_STATUS_MAP: Record<MeetingStatus, { label: string; color: string; bgColor: string }> = {
-  '未开始': { label: '未开始', color: '#8c8c8c', bgColor: '#f5f5f5' },
-  '即将开始': { label: '即将开始', color: '#FF685E', bgColor: '#fff1f0' },
-  '进行中': { label: '进行中', color: '#1890FF', bgColor: '#e6f7ff' },
-  '已完成': { label: '已完成', color: '#52C41A', bgColor: '#f6ffed' }
+  未开始: { label: '未开始', color: '#8c8c8c', bgColor: '#f5f5f5' },
+  即将开始: { label: '即将开始', color: '#FF685E', bgColor: '#fff1f0' },
+  进行中: { label: '进行中', color: '#1890FF', bgColor: '#e6f7ff' },
+  已完成: { label: '已完成', color: '#52C41A', bgColor: '#f6ffed' }
 };
 
 /** ========== 会议基本类型 ========== */

@@ -2,7 +2,7 @@
  * useRequestCancellator Hook 测试
  * 测试请求取消管理器功能
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('useRequestCancellator Hook', () => {
   beforeEach(() => {
@@ -165,7 +165,7 @@ describe('useRequestCancellator Hook', () => {
 
       const signal = cancellator.createToken();
       let receivedSignal: AbortSignal | null = null;
-      signal.addEventListener('abort', (e) => {
+      signal.addEventListener('abort', e => {
         receivedSignal = e.target as AbortSignal;
       });
 

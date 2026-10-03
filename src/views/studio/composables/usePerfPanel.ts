@@ -10,16 +10,16 @@
  *   3. 渲染耗时由调用方 markRender 写入，本文件不 watch 文档。
  */
 
-import { getCurrentScope, onScopeDispose, shallowRef, watch, type Ref, type ShallowRef } from 'vue';
+import { type Ref, type ShallowRef, getCurrentScope, onScopeDispose, shallowRef, watch } from 'vue';
 import {
   PERF_HEAVY_INTERVAL_MS,
   PERF_LIGHT_INTERVAL_MS,
+  type PerfSnapshot,
   countCanvasDom,
   createFrameRing,
   emptyPerfSnapshot,
   readJsHeapMb,
-  roundPerf,
-  type PerfSnapshot
+  roundPerf
 } from '../core/perfMonitor';
 
 export interface UsePerfPanelOptions {

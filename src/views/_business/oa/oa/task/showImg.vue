@@ -4,18 +4,17 @@
  * @author chenweihua
  * @description 支持多图预览、缩略图展示和图片放大查看
  */
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { NButton, NIcon, NSpin } from 'naive-ui';
-
 import {
-  RefreshOutline,
-  CloseOutline,
-  ChevronForwardOutline,
   ChevronBackOutline,
+  ChevronForwardOutline,
+  CloseOutline,
   CloudDownloadOutline,
   ContractOutline,
-  ExpandOutline
-} from '@vicons/ionicons5';;;
+  ExpandOutline,
+  RefreshOutline
+} from '@vicons/ionicons5';
 import type { TaskFile } from '../api';
 
 const props = defineProps<{
@@ -159,21 +158,27 @@ function handleDragEnd() {
 }
 
 // 监听 props.initialIndex 变化
-watch(() => props.initialIndex, (val) => {
-  if (val !== undefined) {
-    currentIndex.value = val;
-    resetTransform();
+watch(
+  () => props.initialIndex,
+  val => {
+    if (val !== undefined) {
+      currentIndex.value = val;
+      resetTransform();
+    }
   }
-});
+);
 
 // 监听 visible 变化
-watch(() => props.visible, (val) => {
-  if (val) {
-    document.addEventListener('keydown', handleKeyDown);
-  } else {
-    document.removeEventListener('keydown', handleKeyDown);
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      document.addEventListener('keydown', handleKeyDown);
+    } else {
+      document.removeEventListener('keydown', handleKeyDown);
+    }
   }
-});
+);
 
 onMounted(() => {
   if (props.visible) {
@@ -193,7 +198,15 @@ const formatPercent = (value: number) => {
 <template>
   <Teleport to="body">
     <Transition name="fade">
-      <div v-if="visible" class="image-preview-overlay" @click.self="handleClose" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+      <div
+        v-if="visible"
+        class="image-preview-overlay"
+        role="button"
+        tabindex="0"
+        @click.self="handleClose"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         <div class="preview-container">
           <!-- 工具栏 -->
           <div class="preview-toolbar">
@@ -201,48 +214,64 @@ const formatPercent = (value: number) => {
               <span class="image-counter">{{ currentIndex + 1 }} / {{ files.length }}</span>
               <span class="image-name">{{ currentImage?.fileName }}</span>
             </div>
-            
+
             <div class="toolbar-center">
               <NButton quaternary circle size="small" :disabled="!hasPrev" @click="handlePrev">
-                <template #icon><NIcon aria-hidden="true"><ChevronBackOutline /></NIcon></template>
+                <template #icon>
+                  <NIcon aria-hidden="true"><ChevronBackOutline /></NIcon>
+                </template>
               </NButton>
-              
-              <NButton quaternary circle size="small" @click="handleZoomOut" :disabled="scale <= 0.25">
-                <template #icon><NIcon aria-hidden="true"><ContractOutline /></NIcon></template>
+
+              <NButton quaternary circle size="small" :disabled="scale <= 0.25" @click="handleZoomOut">
+                <template #icon>
+                  <NIcon aria-hidden="true"><ContractOutline /></NIcon>
+                </template>
               </NButton>
-              
+
               <span class="scale-text">{{ formatPercent(scale) }}%</span>
-              
-              <NButton quaternary circle size="small" @click="handleZoomIn" :disabled="scale >= 5">
-                <template #icon><NIcon aria-hidden="true"><ExpandOutline /></NIcon></template>
+
+              <NButton quaternary circle size="small" :disabled="scale >= 5" @click="handleZoomIn">
+                <template #icon>
+                  <NIcon aria-hidden="true"><ExpandOutline /></NIcon>
+                </template>
               </NButton>
-              
+
               <NButton quaternary circle size="small" @click="handleRotate('left')">
-                <template #icon><NIcon aria-hidden="true"><RefreshOutline /></NIcon></template>
+                <template #icon>
+                  <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
+                </template>
               </NButton>
-              
+
               <NButton quaternary circle size="small" @click="handleReset">
-                <template #icon><NIcon aria-hidden="true"><ContractOutline /></NIcon></template>
+                <template #icon>
+                  <NIcon aria-hidden="true"><ContractOutline /></NIcon>
+                </template>
                 重置
               </NButton>
-              
+
               <NButton quaternary circle size="small" :disabled="!hasNext" @click="handleNext">
-                <template #icon><NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon></template>
+                <template #icon>
+                  <NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon>
+                </template>
               </NButton>
             </div>
-            
+
             <div class="toolbar-right">
               <NButton quaternary circle size="small" @click="handleDownload">
-                <template #icon><NIcon aria-hidden="true"><CloudDownloadOutline /></NIcon></template>
+                <template #icon>
+                  <NIcon aria-hidden="true"><CloudDownloadOutline /></NIcon>
+                </template>
               </NButton>
               <NButton quaternary circle size="small" @click="handleClose">
-                <template #icon><NIcon aria-hidden="true"><CloseOutline /></NIcon></template>
+                <template #icon>
+                  <NIcon aria-hidden="true"><CloseOutline /></NIcon>
+                </template>
               </NButton>
             </div>
           </div>
 
           <!-- 图片区域 -->
-          <div 
+          <div
             class="preview-image-wrapper"
             @wheel="handleWheel"
             @mousedown="handleDragStart"
@@ -272,8 +301,15 @@ const formatPercent = (value: number) => {
               :key="file.id"
               class="thumbnail-item"
               :class="{ active: index === currentIndex }"
-              @click="currentIndex = index; resetTransform()"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              role="button"
+              tabindex="0"
+              @click="
+                currentIndex = index;
+                resetTransform();
+              "
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <img :src="file.filePath" :alt="file.fileName" />
             </div>
           </div>
@@ -407,7 +443,13 @@ const formatPercent = (value: number) => {
   overflow: hidden;
   cursor: pointer;
   opacity: 0.5;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   border: 2px solid transparent;
   flex-shrink: 0;
 }

@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { mount, flushPromises } from '@vue/test-utils'
-import { ref, reactive, shallowRef } from 'vue'
-import StyleSettingVue from '@/views/personal-setting/modules/style-setting.vue'
+import { reactive, ref, shallowRef } from 'vue';
+import { flushPromises, mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import StyleSettingVue from '@/views/personal-setting/modules/style-setting.vue';
 
 // Mock naive-ui
 vi.mock('naive-ui', () => ({
@@ -100,22 +100,22 @@ vi.mock('naive-ui', () => ({
   useDialog: () => ({
     create: vi.fn()
   })
-}))
+}));
 
 // Mock locales
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
-}))
+}));
 
 // Mock UserSelectorModal
 vi.mock('@/components/UserSelectorModal.vue', () => ({
   default: { name: 'UserSelectorModal', template: '<div class="user-selector-modal"></div>' }
-}))
+}));
 
 // Mock DeptSelectorModal
 vi.mock('@/components/DeptSelectorModal.vue', () => ({
   default: { name: 'DeptSelectorModal', template: '<div class="dept-selector-modal"></div>' }
-}))
+}));
 
 // Mock API
 vi.mock('@/service/api/system/personal-setting', () => ({
@@ -137,7 +137,7 @@ vi.mock('@/service/api/system/personal-setting', () => ({
   fetchSaveStyleConfig: vi.fn().mockResolvedValue({ error: null }),
   fetchSaveSkinConfig: vi.fn().mockResolvedValue({ error: null }),
   fetchDeleteSkinConfig: vi.fn().mockResolvedValue({ error: null })
-}))
+}));
 
 describe('StyleSetting 组件测试', () => {
   const createWrapper = () => {
@@ -165,219 +165,219 @@ describe('StyleSetting 组件测试', () => {
           'dept-selector-modal': { template: '<div class="dept-selector-modal"></div>' }
         }
       }
-    })
-  }
+    });
+  };
 
   beforeEach(() => {
-    vi.clearAllMocks()
-  })
+    vi.clearAllMocks();
+  });
 
   afterEach(() => {
-    vi.restoreAllMocks()
-  })
+    vi.restoreAllMocks();
+  });
 
   describe('组件挂载测试', () => {
     it('应该正确挂载组件', () => {
-      const wrapper = createWrapper()
-      expect(wrapper.exists()).toBe(true)
-      expect(wrapper.find('.n-spin').exists()).toBe(true)
-    })
+      const wrapper = createWrapper();
+      expect(wrapper.exists()).toBe(true);
+      expect(wrapper.find('.n-spin').exists()).toBe(true);
+    });
 
     it('应该渲染 3 个 n-card', () => {
-      const wrapper = createWrapper()
-      expect(wrapper.findAll('.n-card').length).toBeGreaterThanOrEqual(3)
-    })
-  })
+      const wrapper = createWrapper();
+      expect(wrapper.findAll('.n-card').length).toBeGreaterThanOrEqual(3);
+    });
+  });
 
   describe('样式配置状态测试', () => {
     it('styleConfig 应该有默认值', async () => {
-      const wrapper = createWrapper()
-      await flushPromises()
-      const instance = wrapper.vm as any
-      expect(instance.styleConfig.flowCss).toBe('1')
-      expect(instance.styleConfig.workCss).toBe('1')
-      expect(instance.styleConfig.menuCss).toBe('1')
-    })
+      const wrapper = createWrapper();
+      await flushPromises();
+      const instance = wrapper.vm as any;
+      expect(instance.styleConfig.flowCss).toBe('1');
+      expect(instance.styleConfig.workCss).toBe('1');
+      expect(instance.styleConfig.menuCss).toBe('1');
+    });
 
     it('menuWidth 默认值应该为 200', async () => {
-      const wrapper = createWrapper()
-      await flushPromises()
-      const instance = wrapper.vm as any
-      expect(instance.styleConfig.menuWidth).toBe(200)
-    })
+      const wrapper = createWrapper();
+      await flushPromises();
+      const instance = wrapper.vm as any;
+      expect(instance.styleConfig.menuWidth).toBe(200);
+    });
 
     it('loading 初始状态应该为 false', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.loading).toBe(false)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.loading).toBe(false);
+    });
 
     it('saving 初始状态应该为 false', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.saving).toBe(false)
-    })
-  })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.saving).toBe(false);
+    });
+  });
 
   describe('皮肤列表测试', () => {
     it('skinList 初始应该包含一个空项', async () => {
-      const wrapper = createWrapper()
-      await flushPromises()
-      const instance = wrapper.vm as any
-      expect(instance.skinList.length).toBeGreaterThanOrEqual(1)
-    })
+      const wrapper = createWrapper();
+      await flushPromises();
+      const instance = wrapper.vm as any;
+      expect(instance.skinList.length).toBeGreaterThanOrEqual(1);
+    });
 
     it('addSkinItem 应该添加新的皮肤项', async () => {
-      const wrapper = createWrapper()
-      await flushPromises()
-      const instance = wrapper.vm as any
-      const initialLength = instance.skinList.length
-      instance.addSkinItem()
-      expect(instance.skinList.length).toBe(initialLength + 1)
-    })
+      const wrapper = createWrapper();
+      await flushPromises();
+      const instance = wrapper.vm as any;
+      const initialLength = instance.skinList.length;
+      instance.addSkinItem();
+      expect(instance.skinList.length).toBe(initialLength + 1);
+    });
 
     it('addSkinItem 新项应该包含正确的结构', async () => {
-      const wrapper = createWrapper()
-      await flushPromises()
-      const instance = wrapper.vm as any
-      instance.addSkinItem()
-      const newItem = instance.skinList[instance.skinList.length - 1]
-      expect(newItem).toHaveProperty('name')
-      expect(newItem).toHaveProperty('useMemberList')
-      expect(newItem).toHaveProperty('departmentList')
-    })
-  })
+      const wrapper = createWrapper();
+      await flushPromises();
+      const instance = wrapper.vm as any;
+      instance.addSkinItem();
+      const newItem = instance.skinList[instance.skinList.length - 1];
+      expect(newItem).toHaveProperty('name');
+      expect(newItem).toHaveProperty('useMemberList');
+      expect(newItem).toHaveProperty('departmentList');
+    });
+  });
 
   describe('选择器状态测试', () => {
     it('userSelectorVisible 初始为 false', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.userSelectorVisible).toBe(false)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.userSelectorVisible).toBe(false);
+    });
 
     it('deptSelectorVisible 初始为 false', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.deptSelectorVisible).toBe(false)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.deptSelectorVisible).toBe(false);
+    });
 
     it('openUserSelector 应该打开用户选择器', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      instance.openUserSelector(0)
-      expect(instance.userSelectorVisible).toBe(true)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      instance.openUserSelector(0);
+      expect(instance.userSelectorVisible).toBe(true);
+    });
 
     it('openDeptSelector 应该打开部门选择器', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      instance.openDeptSelector(0)
-      expect(instance.deptSelectorVisible).toBe(true)
-    })
-  })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      instance.openDeptSelector(0);
+      expect(instance.deptSelectorVisible).toBe(true);
+    });
+  });
 
   describe('选项配置测试', () => {
     it('flowCssOptions 应该包含 3 个选项', () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.flowCssOptions.length).toBe(3)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.flowCssOptions.length).toBe(3);
+    });
 
     it('workCssOptions 应该包含 3 个选项', () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.workCssOptions.length).toBe(3)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.workCssOptions.length).toBe(3);
+    });
 
     it('menuCssOptions 应该包含 4 个选项', () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.menuCssOptions.length).toBe(4)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.menuCssOptions.length).toBe(4);
+    });
 
     it('menuAddressOptions 应该包含 2 个选项', () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.menuAddressOptions.length).toBe(2)
-    })
-  })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.menuAddressOptions.length).toBe(2);
+    });
+  });
 
   describe('方法测试', () => {
     it('handleUserConfirm 应该更新用户列表', async () => {
-      const wrapper = createWrapper()
-      await flushPromises()
-      const instance = wrapper.vm as any
-      instance.currentSkinIndex = 0
-      const users = [{ id: 1, nickName: '张三' }]
-      instance.handleUserConfirm(users)
-      expect(instance.skinList[0].useMemberList.length).toBe(1)
-    })
+      const wrapper = createWrapper();
+      await flushPromises();
+      const instance = wrapper.vm as any;
+      instance.currentSkinIndex = 0;
+      const users = [{ id: 1, nickName: '张三' }];
+      instance.handleUserConfirm(users);
+      expect(instance.skinList[0].useMemberList.length).toBe(1);
+    });
 
     it('handleDeptConfirm 应该更新部门列表', async () => {
-      const wrapper = createWrapper()
-      await flushPromises()
-      const instance = wrapper.vm as any
-      instance.currentSkinIndex = 0
-      const depts = [{ id: 1, deptName: '技术部' }]
-      instance.handleDeptConfirm(depts)
-      expect(instance.skinList[0].departmentList.length).toBe(1)
-    })
+      const wrapper = createWrapper();
+      await flushPromises();
+      const instance = wrapper.vm as any;
+      instance.currentSkinIndex = 0;
+      const depts = [{ id: 1, deptName: '技术部' }];
+      instance.handleDeptConfirm(depts);
+      expect(instance.skinList[0].departmentList.length).toBe(1);
+    });
 
     it('removeUser 应该删除用户', async () => {
-      const wrapper = createWrapper()
-      await flushPromises()
-      const instance = wrapper.vm as any
-      instance.skinList[0].useMemberList = [{ id: 1, name: '张三' }]
-      instance.removeUser(0, 0)
-      expect(instance.skinList[0].useMemberList.length).toBe(0)
-    })
+      const wrapper = createWrapper();
+      await flushPromises();
+      const instance = wrapper.vm as any;
+      instance.skinList[0].useMemberList = [{ id: 1, name: '张三' }];
+      instance.removeUser(0, 0);
+      expect(instance.skinList[0].useMemberList.length).toBe(0);
+    });
 
     it('removeDept 应该删除部门', async () => {
-      const wrapper = createWrapper()
-      await flushPromises()
-      const instance = wrapper.vm as any
-      instance.skinList[0].departmentList = [{ id: 1, title: '技术部' }]
-      instance.removeDept(0, 0)
-      expect(instance.skinList[0].departmentList.length).toBe(0)
-    })
+      const wrapper = createWrapper();
+      await flushPromises();
+      const instance = wrapper.vm as any;
+      instance.skinList[0].departmentList = [{ id: 1, title: '技术部' }];
+      instance.removeDept(0, 0);
+      expect(instance.skinList[0].departmentList.length).toBe(0);
+    });
 
     it('handleIconPreview 在有图标时应该打开新窗口', async () => {
-      const wrapper = createWrapper()
-      await flushPromises()
-      const instance = wrapper.vm as any
-      instance.styleConfig.collapseIcon = 'http://example.com/icon.png'
-      const openSpy = vi.spyOn(window, 'open')
-      instance.handleIconPreview()
-      expect(openSpy).toHaveBeenCalledWith('http://example.com/icon.png', '_blank')
-    })
+      const wrapper = createWrapper();
+      await flushPromises();
+      const instance = wrapper.vm as any;
+      instance.styleConfig.collapseIcon = 'http://example.com/icon.png';
+      const openSpy = vi.spyOn(window, 'open');
+      instance.handleIconPreview();
+      expect(openSpy).toHaveBeenCalledWith('http://example.com/icon.png', '_blank');
+    });
 
     it('handleDeleteIcon 应该清除图标', async () => {
-      const wrapper = createWrapper()
-      await flushPromises()
-      const instance = wrapper.vm as any
-      instance.styleConfig.collapseIcon = 'http://example.com/icon.png'
-      instance.handleDeleteIcon()
-      expect(instance.styleConfig.collapseIcon).toBe('')
-    })
-  })
+      const wrapper = createWrapper();
+      await flushPromises();
+      const instance = wrapper.vm as any;
+      instance.styleConfig.collapseIcon = 'http://example.com/icon.png';
+      instance.handleDeleteIcon();
+      expect(instance.styleConfig.collapseIcon).toBe('');
+    });
+  });
 
   describe('边界条件测试', () => {
     it('removeSkinItem 无 id 时直接删除', async () => {
-      const wrapper = createWrapper()
-      await flushPromises()
-      const instance = wrapper.vm as any
-      const initialLength = instance.skinList.length
-      instance.removeSkinItem(0, undefined)
-      expect(instance.skinList.length).toBe(initialLength - 1)
-    })
+      const wrapper = createWrapper();
+      await flushPromises();
+      const instance = wrapper.vm as any;
+      const initialLength = instance.skinList.length;
+      instance.removeSkinItem(0, undefined);
+      expect(instance.skinList.length).toBe(initialLength - 1);
+    });
 
     it('handleSaveSkin 名称为空时显示警告', async () => {
-      const wrapper = createWrapper()
-      await flushPromises()
-      const instance = wrapper.vm as any
-      const item = { name: '', useMemberList: [], departmentList: [] }
-      instance.handleSaveSkin(item, 0)
-      expect(instance.saving).toBe(false)
-    })
-  })
-})
+      const wrapper = createWrapper();
+      await flushPromises();
+      const instance = wrapper.vm as any;
+      const item = { name: '', useMemberList: [], departmentList: [] };
+      instance.handleSaveSkin(item, 0);
+      expect(instance.saving).toBe(false);
+    });
+  });
+});

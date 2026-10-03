@@ -1,4 +1,130 @@
-﻿<template>
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue';
+import { getFormDesignPage } from '@/service/api/formDesign/formDesign';
+
+defineOptions({
+  name: 'FormMarket'
+});
+
+const searchOptions = ref([
+  { label: 'Apples', value: 'Apples' },
+  { label: 'Nails', value: 'Nails' },
+  { label: 'Bananas', value: 'Bananas' },
+  { label: 'Helicopters', value: 'Helicopters' }
+]);
+
+const selectedItems = ref<string[]>([]);
+
+const category = ref([
+  { lable: '全部' },
+  { lable: '小编推荐' },
+  { lable: '精品表单' },
+  { lable: '行业表单' },
+  { lable: '使用最多' },
+  { lable: '最新' }
+]);
+
+const label = ref([
+  { lable: '全部' },
+  { lable: '通用' },
+  { lable: '政府' },
+  { lable: '国企' },
+  { lable: '科技' },
+  { lable: '制造' },
+  { lable: '服务' },
+  { lable: '流通' },
+  { lable: '电商' },
+  { lable: '文化' },
+  { lable: '能源' },
+  { lable: '地产' },
+  { lable: '工程' }
+]);
+
+const type = ref([
+  { lable: '全部' },
+  { lable: '行政' },
+  { lable: '人事' },
+  { lable: '财务' },
+  { lable: '费控' },
+  { lable: '服务' },
+  { lable: '市场' },
+  { lable: '业务' },
+  { lable: '办公' },
+  { lable: '资产' },
+  { lable: '工单' },
+  { lable: '项目' },
+  { lable: '合同' }
+]);
+
+const pay = ref([{ lable: '全部' }, { lable: '免费' }, { lable: '付费' }, { lable: '限免' }]);
+
+const imgUrl = '/api';
+
+const categoryIndex = ref(0);
+const labelIndex = ref(0);
+const typeIndex = ref(0);
+const payIndex = ref(0);
+
+const categoryList = ref<any[]>([]);
+const expanded = ref(true);
+
+const pagination = reactive({
+  pageSize: 3,
+  pageNo: 1,
+  total: 0
+});
+
+const getData = () => {
+  const params = {
+    pageSize: pagination.pageSize,
+    pageNo: pagination.pageNo
+  };
+  getFormDesignPage(params).then((res: any) => {
+    if (res.code === 200) {
+      categoryList.value = res.data || [];
+      pagination.pageSize = res.pageSize || 3;
+      pagination.pageNo = res.pageNo || 1;
+      pagination.total = res.totalCount || 0;
+    }
+  });
+};
+
+const handlePageChange = (page: number) => {
+  pagination.pageNo = page;
+  getData();
+};
+
+const handleSizeChange = (pageSize: number) => {
+  pagination.pageSize = pageSize;
+  getData();
+};
+
+const toggleExpand = () => {
+  expanded.value = !expanded.value;
+};
+
+const selectCategory = (index: number) => {
+  categoryIndex.value = index;
+};
+
+const selectLabel = (index: number) => {
+  labelIndex.value = index;
+};
+
+const selectType = (index: number) => {
+  typeIndex.value = index;
+};
+
+const selectPay = (index: number) => {
+  payIndex.value = index;
+};
+
+onMounted(() => {
+  getData();
+});
+</script>
+
+<template>
   <div class="form-market">
     <NCard :bordered="false">
       <template #header>
@@ -100,7 +226,14 @@
       </div>
 
       <div class="border"></div>
-      <div class="expand" @click="toggleExpand" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+      <div
+        class="expand"
+        role="button"
+        tabindex="0"
+        @click="toggleExpand"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         <span class="expand-text">
           {{ expanded ? '收起选项' : '展开选项' }}
           <NIcon :component="expanded ? CaretUpOutline : CaretDownOutline" aria-hidden="true" />
@@ -123,7 +256,7 @@
       </template>
 
       <div class="content">
-        <div class="list" v-for="(item, index) in categoryList" :key="index">
+        <div v-for="(item, index) in categoryList" :key="index" class="list">
           <NCard hoverable style="width: 240px; margin-bottom: 20px" content-style="padding: 12px">
             <template #cover>
               <img :src="imgUrl + item.cover" alt="" width="208px" height="312px" style="object-fit: cover" />
@@ -154,137 +287,6 @@
     </NCard>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
-import { getFormDesignPage } from '@/service/api/formDesign/formDesign'
-
-defineOptions({
-  name: 'FormMarket'
-})
-
-const searchOptions = ref([
-  { label: 'Apples', value: 'Apples' },
-  { label: 'Nails', value: 'Nails' },
-  { label: 'Bananas', value: 'Bananas' },
-  { label: 'Helicopters', value: 'Helicopters' }
-])
-
-const selectedItems = ref<string[]>([])
-
-const category = ref([
-  { lable: '全部' },
-  { lable: '小编推荐' },
-  { lable: '精品表单' },
-  { lable: '行业表单' },
-  { lable: '使用最多' },
-  { lable: '最新' }
-])
-
-const label = ref([
-  { lable: '全部' },
-  { lable: '通用' },
-  { lable: '政府' },
-  { lable: '国企' },
-  { lable: '科技' },
-  { lable: '制造' },
-  { lable: '服务' },
-  { lable: '流通' },
-  { lable: '电商' },
-  { lable: '文化' },
-  { lable: '能源' },
-  { lable: '地产' },
-  { lable: '工程' }
-])
-
-const type = ref([
-  { lable: '全部' },
-  { lable: '行政' },
-  { lable: '人事' },
-  { lable: '财务' },
-  { lable: '费控' },
-  { lable: '服务' },
-  { lable: '市场' },
-  { lable: '业务' },
-  { lable: '办公' },
-  { lable: '资产' },
-  { lable: '工单' },
-  { lable: '项目' },
-  { lable: '合同' }
-])
-
-const pay = ref([
-  { lable: '全部' },
-  { lable: '免费' },
-  { lable: '付费' },
-  { lable: '限免' }
-])
-
-const imgUrl = '/api'
-
-const categoryIndex = ref(0)
-const labelIndex = ref(0)
-const typeIndex = ref(0)
-const payIndex = ref(0)
-
-const categoryList = ref<any[]>([])
-const expanded = ref(true)
-
-const pagination = reactive({
-  pageSize: 3,
-  pageNo: 1,
-  total: 0
-})
-
-const getData = () => {
-  const params = {
-    pageSize: pagination.pageSize,
-    pageNo: pagination.pageNo
-  }
-  getFormDesignPage(params).then((res: any) => {
-    if (res.code === 200) {
-      categoryList.value = res.data || []
-      pagination.pageSize = res.pageSize || 3
-      pagination.pageNo = res.pageNo || 1
-      pagination.total = res.totalCount || 0
-    }
-  })
-}
-
-const handlePageChange = (page: number) => {
-  pagination.pageNo = page
-  getData()
-}
-
-const handleSizeChange = (pageSize: number) => {
-  pagination.pageSize = pageSize
-  getData()
-}
-
-const toggleExpand = () => {
-  expanded.value = !expanded.value
-}
-
-const selectCategory = (index: number) => {
-  categoryIndex.value = index
-}
-
-const selectLabel = (index: number) => {
-  labelIndex.value = index
-}
-
-const selectType = (index: number) => {
-  typeIndex.value = index
-}
-
-const selectPay = (index: number) => {
-  payIndex.value = index
-}
-
-onMounted(() => {
-  getData()
-})
-</script>
 
 <style lang="less" scoped>
 .border {

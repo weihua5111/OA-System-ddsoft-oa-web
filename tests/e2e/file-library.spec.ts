@@ -2,7 +2,8 @@
  * 文件库管理 E2E 测试
  * @description 测试文件上传、下载、分享和权限管理功能
  */
-import { test, expect, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 /** 测试数据 */
 const testData = {
@@ -31,12 +32,16 @@ class FileLibraryPage {
 
   /** 获取搜索输入框 */
   getSearchInput() {
-    return this.page.locator('input[placeholder*="文件"], input[placeholder*="名称"], input[placeholder*="搜索"]').first();
+    return this.page
+      .locator('input[placeholder*="文件"], input[placeholder*="名称"], input[placeholder*="搜索"]')
+      .first();
   }
 
   /** 获取上传按钮 */
   getUploadButton() {
-    return this.page.locator('button:has-text("上传"), button:has-text("上传文件"), .upload-btn, [aria-label*="上传"]').first();
+    return this.page
+      .locator('button:has-text("上传"), button:has-text("上传文件"), .upload-btn, [aria-label*="上传"]')
+      .first();
   }
 
   /** 获取新建文件夹按钮 */
@@ -46,18 +51,25 @@ class FileLibraryPage {
 
   /** 获取编辑按钮 */
   getEditButton(name: string) {
-    return this.page.locator(`tr:has-text("${name}") button:has-text("编辑"), tr:has-text("${name}") .edit-btn`).first();
+    return this.page
+      .locator(`tr:has-text("${name}") button:has-text("编辑"), tr:has-text("${name}") .edit-btn`)
+      .first();
   }
 
   /** 获取删除按钮 */
   getDeleteButton(name: string) {
-    return this.page.locator(`tr:has-text("${name}") button:has-text("删除"), tr:has-text("${name}") .delete-btn`).first();
+    return this.page
+      .locator(`tr:has-text("${name}") button:has-text("删除"), tr:has-text("${name}") .delete-btn`)
+      .first();
   }
 
   /** 填写表单 */
   async fillForm(data: { name?: string }) {
     if (data.name) {
-      await this.page.fill('input[placeholder*="文件夹名称"], input[placeholder*="名称"], input[placeholder*="名称"]', data.name);
+      await this.page.fill(
+        'input[placeholder*="文件夹名称"], input[placeholder*="名称"], input[placeholder*="名称"]',
+        data.name
+      );
     }
   }
 
@@ -131,7 +143,9 @@ describe('文件库管理 E2E 测试', () => {
       if (await listBtn.isVisible()) {
         await listBtn.click();
         await page.waitForTimeout(500);
-        await expect(page.locator('table, .file-list')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('table, .file-list'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
@@ -140,7 +154,9 @@ describe('文件库管理 E2E 测试', () => {
       if (await gridBtn.isVisible()) {
         await gridBtn.click();
         await page.waitForTimeout(500);
-        await expect(page.locator('.file-grid, .grid-container')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('.file-grid, .grid-container'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
@@ -159,7 +175,10 @@ describe('文件库管理 E2E 测试', () => {
 
     test('应该能够查看存储统计', async ({ page }) => {
       const statsCards = page.locator('.stat-card, .n-card, [class*="stat"]');
-      const isVisible = await statsCards.first().isVisible().catch(() => false);
+      const isVisible = await statsCards
+        .first()
+        .isVisible()
+        .catch(() => false);
       if (isVisible) {
         const count = await statsCards.count();
         expect(count).toBeGreaterThan(0);
@@ -172,7 +191,7 @@ describe('文件库管理 E2E 测试', () => {
       const uploadBtn = fileLibraryPage.getUploadButton();
       await uploadBtn.waitFor({ state: 'visible', timeout: 10000 });
       await uploadBtn.click();
-      
+
       await page.waitForTimeout(1000);
     });
 
@@ -180,7 +199,7 @@ describe('文件库管理 E2E 测试', () => {
       const uploadBtn = fileLibraryPage.getUploadButton();
       await uploadBtn.waitFor({ state: 'visible', timeout: 10000 });
       await uploadBtn.click();
-      
+
       await page.waitForTimeout(1000);
       await fileLibraryPage.selectFile();
       await page.waitForTimeout(2000);
@@ -190,7 +209,7 @@ describe('文件库管理 E2E 测试', () => {
       const uploadBtn = fileLibraryPage.getUploadButton();
       await uploadBtn.waitFor({ state: 'visible', timeout: 10000 });
       await uploadBtn.click();
-      
+
       const folderUploadBtn = page.locator('button:has-text("上传文件夹"), button:has-text("文件夹")');
       if (await folderUploadBtn.isVisible()) {
         await folderUploadBtn.click();
@@ -210,25 +229,29 @@ describe('文件库管理 E2E 测试', () => {
       const uploadBtn = fileLibraryPage.getUploadButton();
       await uploadBtn.waitFor({ state: 'visible', timeout: 10000 });
       await uploadBtn.click();
-      
+
       await page.waitForTimeout(1000);
       await fileLibraryPage.selectFile();
-      
+
       const progressBar = page.locator('.progress-bar, .n-progress, [class*="progress"]');
-      await expect(progressBar).toBeVisible({ timeout: 5000 }).catch(() => {});
+      await expect(progressBar)
+        .toBeVisible({ timeout: 5000 })
+        .catch(() => {});
     });
 
     test('上传应该显示成功提示', async ({ page }) => {
       const uploadBtn = fileLibraryPage.getUploadButton();
       await uploadBtn.waitFor({ state: 'visible', timeout: 10000 });
       await uploadBtn.click();
-      
+
       await page.waitForTimeout(1000);
       await fileLibraryPage.selectFile();
       await page.waitForTimeout(3000);
-      
+
       const successMessage = page.locator('.n-message, .n-notification, text:has-text("上传成功")');
-      await expect(successMessage).toBeVisible({ timeout: 5000 }).catch(() => {});
+      await expect(successMessage)
+        .toBeVisible({ timeout: 5000 })
+        .catch(() => {});
     });
   });
 
@@ -237,21 +260,23 @@ describe('文件库管理 E2E 测试', () => {
       const createBtn = fileLibraryPage.getCreateFolderButton();
       await createBtn.waitFor({ state: 'visible', timeout: 10000 });
       await createBtn.click();
-      
+
       await page.waitForSelector('.n-dialog, [role="dialog"], input', { timeout: 5000 });
       await fileLibraryPage.fillForm({ name: testData.folderName });
       await fileLibraryPage.submitForm();
       await page.waitForTimeout(2000);
-      
+
       const successMessage = page.locator('.n-message, text:has-text("成功")');
-      await expect(successMessage.or(page.locator(`text:has-text("${testData.folderName}")`))).toBeVisible({ timeout: 5000 });
+      await expect(successMessage.or(page.locator(`text:has-text("${testData.folderName}")`))).toBeVisible({
+        timeout: 5000
+      });
     });
 
     test('应该能够打开编辑文件夹对话框', async ({ page }) => {
       const editBtn = page.locator('.folder-item:first-child .edit-btn, .file-item:first-child .edit-btn').first();
       await editBtn.waitFor({ state: 'visible', timeout: 10000 });
       await editBtn.click();
-      
+
       await expect(page.locator('.n-dialog, .n-modal, [role="dialog"]')).toBeVisible({ timeout: 5000 });
     });
 
@@ -259,21 +284,23 @@ describe('文件库管理 E2E 测试', () => {
       const editBtn = page.locator('.folder-item:first-child .edit-btn, .file-item:first-child .edit-btn').first();
       await editBtn.waitFor({ state: 'visible', timeout: 10000 });
       await editBtn.click();
-      
+
       await page.waitForSelector('.n-dialog, [role="dialog"]', { timeout: 5000 });
       await fileLibraryPage.fillForm({ name: testData.editName });
       await fileLibraryPage.submitForm();
       await page.waitForTimeout(2000);
-      
+
       await expect(page.locator(`text:has-text("${testData.editName}")`)).toBeVisible({ timeout: 5000 });
     });
 
     test('应该能够移动文件夹', async ({ page }) => {
-      const moveBtn = page.locator('.folder-item:first-child button:has-text("移动"), .file-item:first-child button:has-text("移动")').first();
+      const moveBtn = page
+        .locator('.folder-item:first-child button:has-text("移动"), .file-item:first-child button:has-text("移动")')
+        .first();
       if (await moveBtn.isVisible()) {
         await moveBtn.click();
         await page.waitForSelector('.n-dialog, [role="dialog"]', { timeout: 5000 });
-        
+
         const folderTree = page.locator('.folder-tree, .n-tree, .folder-select');
         if (await folderTree.isVisible()) {
           await folderTree.click();
@@ -283,7 +310,9 @@ describe('文件库管理 E2E 测试', () => {
     });
 
     test('应该能够复制文件夹', async ({ page }) => {
-      const copyBtn = page.locator('.folder-item:first-child button:has-text("复制"), .file-item:first-child button:has-text("复制")').first();
+      const copyBtn = page
+        .locator('.folder-item:first-child button:has-text("复制"), .file-item:first-child button:has-text("复制")')
+        .first();
       if (await copyBtn.isVisible()) {
         await copyBtn.click();
         await page.waitForTimeout(1000);
@@ -293,7 +322,9 @@ describe('文件库管理 E2E 测试', () => {
 
   describe('文件操作', () => {
     test('应该能够下载文件', async ({ page }) => {
-      const downloadBtn = page.locator('.file-item:first-child button:has-text("下载"), .file-item:first-child .download-btn').first();
+      const downloadBtn = page
+        .locator('.file-item:first-child button:has-text("下载"), .file-item:first-child .download-btn')
+        .first();
       if (await downloadBtn.isVisible()) {
         await downloadBtn.click();
         await page.waitForTimeout(2000);
@@ -301,31 +332,41 @@ describe('文件库管理 E2E 测试', () => {
     });
 
     test('应该能够预览文件', async ({ page }) => {
-      const previewBtn = page.locator('.file-item:first-child button:has-text("预览"), .file-item:first-child .preview-btn').first();
+      const previewBtn = page
+        .locator('.file-item:first-child button:has-text("预览"), .file-item:first-child .preview-btn')
+        .first();
       if (await previewBtn.isVisible()) {
         await previewBtn.click();
         await page.waitForTimeout(1500);
-        
-        await expect(page.locator('.preview-container, .n-drawer, [role="dialog"]')).toBeVisible({ timeout: 5000 }).catch(() => {});
+
+        await expect(page.locator('.preview-container, .n-drawer, [role="dialog"]'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
     test('应该能够分享文件', async ({ page }) => {
-      const shareBtn = page.locator('.file-item:first-child button:has-text("分享"), .file-item:first-child .share-btn').first();
+      const shareBtn = page
+        .locator('.file-item:first-child button:has-text("分享"), .file-item:first-child .share-btn')
+        .first();
       if (await shareBtn.isVisible()) {
         await shareBtn.click();
         await page.waitForTimeout(1500);
-        
-        await expect(page.locator('.share-dialog, .n-dialog, [role="dialog"]')).toBeVisible({ timeout: 5000 }).catch(() => {});
+
+        await expect(page.locator('.share-dialog, .n-dialog, [role="dialog"]'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
     test('应该能够复制文件链接', async ({ page }) => {
-      const shareBtn = page.locator('.file-item:first-child button:has-text("分享"), .file-item:first-child .share-btn').first();
+      const shareBtn = page
+        .locator('.file-item:first-child button:has-text("分享"), .file-item:first-child .share-btn')
+        .first();
       if (await shareBtn.isVisible()) {
         await shareBtn.click();
         await page.waitForTimeout(1500);
-        
+
         const copyLinkBtn = page.locator('button:has-text("复制链接"), button:has-text("复制")');
         if (await copyLinkBtn.isVisible()) {
           await copyLinkBtn.click();
@@ -339,7 +380,7 @@ describe('文件库管理 E2E 测试', () => {
       if (await editBtn.isVisible()) {
         await editBtn.click();
         await page.waitForSelector('.n-dialog, [role="dialog"], input', { timeout: 5000 });
-        
+
         await fileLibraryPage.fillForm({ name: 'renamed-file.txt' });
         await fileLibraryPage.submitForm();
         await page.waitForTimeout(2000);
@@ -347,7 +388,9 @@ describe('文件库管理 E2E 测试', () => {
     });
 
     test('应该能够复制文件', async ({ page }) => {
-      const copyBtn = page.locator('.file-item:first-child button:has-text("复制"), .file-item:first-child .copy-btn').first();
+      const copyBtn = page
+        .locator('.file-item:first-child button:has-text("复制"), .file-item:first-child .copy-btn')
+        .first();
       if (await copyBtn.isVisible()) {
         await copyBtn.click();
         await page.waitForTimeout(1000);
@@ -357,41 +400,53 @@ describe('文件库管理 E2E 测试', () => {
 
   describe('删除操作', () => {
     test('应该能够点击删除按钮', async ({ page }) => {
-      const deleteBtn = page.locator('.folder-item:first-child .delete-btn, .file-item:first-child .delete-btn, .folder-item:first-child button:has-text("删除")').first();
+      const deleteBtn = page
+        .locator(
+          '.folder-item:first-child .delete-btn, .file-item:first-child .delete-btn, .folder-item:first-child button:has-text("删除")'
+        )
+        .first();
       await deleteBtn.waitFor({ state: 'visible', timeout: 10000 });
       await deleteBtn.click();
-      
+
       await expect(page.locator('.n-dialog, .n-modal, .n-popconfirm')).toBeVisible({ timeout: 3000 });
     });
 
     test('删除应该弹出确认提示', async ({ page }) => {
-      const deleteBtn = page.locator('.folder-item:first-child .delete-btn, .file-item:first-child .delete-btn').first();
+      const deleteBtn = page
+        .locator('.folder-item:first-child .delete-btn, .file-item:first-child .delete-btn')
+        .first();
       await deleteBtn.waitFor({ state: 'visible', timeout: 10000 });
       await deleteBtn.click();
       await page.waitForTimeout(500);
-      
-      await expect(page.locator('text:has-text("确认"), text:has-text("确定"), text:has-text("删除")')).toBeVisible({ timeout: 3000 });
+
+      await expect(page.locator('text:has-text("确认"), text:has-text("确定"), text:has-text("删除")')).toBeVisible({
+        timeout: 3000
+      });
     });
 
     test('应该能够确认删除', async ({ page }) => {
-      const deleteBtn = page.locator('.folder-item:first-child .delete-btn, .file-item:first-child .delete-btn').first();
+      const deleteBtn = page
+        .locator('.folder-item:first-child .delete-btn, .file-item:first-child .delete-btn')
+        .first();
       await deleteBtn.waitFor({ state: 'visible', timeout: 10000 });
       await deleteBtn.click();
       await page.waitForTimeout(500);
-      
+
       await page.click('.n-popconfirm button:has-text("确认"), .n-dialog button:has-text("确定")');
       await page.waitForTimeout(2000);
     });
 
     test('应该能够取消删除', async ({ page }) => {
-      const deleteBtn = page.locator('.folder-item:first-child .delete-btn, .file-item:first-child .delete-btn').first();
+      const deleteBtn = page
+        .locator('.folder-item:first-child .delete-btn, .file-item:first-child .delete-btn')
+        .first();
       await deleteBtn.waitFor({ state: 'visible', timeout: 10000 });
       await deleteBtn.click();
       await page.waitForTimeout(500);
-      
+
       await page.click('.n-popconfirm button:has-text("取消"), .n-dialog button:has-text("取消")');
       await page.waitForTimeout(1000);
-      
+
       await expect(page.locator('.n-dialog, .n-popconfirm')).not.toBeVisible({ timeout: 3000 });
     });
   });
@@ -402,13 +457,17 @@ describe('文件库管理 E2E 测试', () => {
       if (await folder.isVisible()) {
         await folder.dblclick();
         await page.waitForTimeout(1500);
-        
-        await expect(page.locator('.file-list, .folder-view')).toBeVisible({ timeout: 5000 }).catch(() => {});
+
+        await expect(page.locator('.file-list, .folder-view'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
     test('应该能够返回上级目录', async ({ page }) => {
-      const backBtn = page.locator('button:has-text("返回"), button:has-text("上级"), .back-btn, .breadcrumb-item:first-child').first();
+      const backBtn = page
+        .locator('button:has-text("返回"), button:has-text("上级"), .back-btn, .breadcrumb-item:first-child')
+        .first();
       if (await backBtn.isVisible()) {
         await backBtn.click();
         await page.waitForTimeout(1500);
@@ -431,7 +490,7 @@ describe('文件库管理 E2E 测试', () => {
       if (await favoriteTab.isVisible()) {
         await favoriteTab.click();
         await page.waitForTimeout(1500);
-        
+
         await expect(page.locator('.file-list, table')).toBeVisible({ timeout: 5000 });
       }
     });
@@ -441,7 +500,7 @@ describe('文件库管理 E2E 测试', () => {
       if (await recentTab.isVisible()) {
         await recentTab.click();
         await page.waitForTimeout(1500);
-        
+
         await expect(page.locator('.file-list, table')).toBeVisible({ timeout: 5000 });
       }
     });
@@ -451,7 +510,7 @@ describe('文件库管理 E2E 测试', () => {
       if (await recycleTab.isVisible()) {
         await recycleTab.click();
         await page.waitForTimeout(1500);
-        
+
         await expect(page.locator('.file-list, table')).toBeVisible({ timeout: 5000 });
       }
     });
@@ -459,26 +518,32 @@ describe('文件库管理 E2E 测试', () => {
 
   describe('文件权限管理', () => {
     test('应该能够设置文件权限', async ({ page }) => {
-      const permissionBtn = page.locator('.file-item:first-child button:has-text("权限"), .file-item:first-child .permission-btn').first();
+      const permissionBtn = page
+        .locator('.file-item:first-child button:has-text("权限"), .file-item:first-child .permission-btn')
+        .first();
       if (await permissionBtn.isVisible()) {
         await permissionBtn.click();
         await page.waitForTimeout(1500);
-        
-        await expect(page.locator('.permission-dialog, .n-dialog, [role="dialog"]')).toBeVisible({ timeout: 5000 }).catch(() => {});
+
+        await expect(page.locator('.permission-dialog, .n-dialog, [role="dialog"]'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
     test('应该能够添加权限用户', async ({ page }) => {
-      const permissionBtn = page.locator('.file-item:first-child button:has-text("权限"), .file-item:first-child .permission-btn').first();
+      const permissionBtn = page
+        .locator('.file-item:first-child button:has-text("权限"), .file-item:first-child .permission-btn')
+        .first();
       if (await permissionBtn.isVisible()) {
         await permissionBtn.click();
         await page.waitForTimeout(1500);
-        
+
         const addUserBtn = page.locator('button:has-text("添加用户"), button:has-text("添加成员")');
         if (await addUserBtn.isVisible()) {
           await addUserBtn.click();
           await page.waitForTimeout(1000);
-          
+
           const userInput = page.locator('input[placeholder*="用户"], input[placeholder*="人员"]');
           if (await userInput.isVisible()) {
             await userInput.fill(testData.shareUser);
@@ -489,11 +554,13 @@ describe('文件库管理 E2E 测试', () => {
     });
 
     test('应该能够设置只读权限', async ({ page }) => {
-      const permissionBtn = page.locator('.file-item:first-child button:has-text("权限"), .file-item:first-child .permission-btn').first();
+      const permissionBtn = page
+        .locator('.file-item:first-child button:has-text("权限"), .file-item:first-child .permission-btn')
+        .first();
       if (await permissionBtn.isVisible()) {
         await permissionBtn.click();
         await page.waitForTimeout(1500);
-        
+
         const readOnlyOption = page.locator('button:has-text("只读"), .permission-option:has-text("只读")');
         if (await readOnlyOption.isVisible()) {
           await readOnlyOption.click();
@@ -503,11 +570,13 @@ describe('文件库管理 E2E 测试', () => {
     });
 
     test('应该能够移除权限用户', async ({ page }) => {
-      const permissionBtn = page.locator('.file-item:first-child button:has-text("权限"), .file-item:first-child .permission-btn').first();
+      const permissionBtn = page
+        .locator('.file-item:first-child button:has-text("权限"), .file-item:first-child .permission-btn')
+        .first();
       if (await permissionBtn.isVisible()) {
         await permissionBtn.click();
         await page.waitForTimeout(1500);
-        
+
         const removeBtn = page.locator('.user-item:first-child .remove-btn, button:has-text("移除")').first();
         if (await removeBtn.isVisible()) {
           await removeBtn.click();

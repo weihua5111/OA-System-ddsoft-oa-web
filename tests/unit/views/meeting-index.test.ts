@@ -2,9 +2,10 @@
  * MeetingIndex 视图单元测试
  * @description 会议管理首页测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { nextTick, h, ref, reactive } from 'vue';
+import { h, nextTick, reactive, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/meeting', () => ({
   fetchMeetingList: vi.fn(() => Promise.resolve({ rows: [], total: 0 })),
@@ -39,103 +40,107 @@ describe('MeetingIndex 组件测试', () => {
   ];
 
   const createWrapper = (props = {}) => {
-    return mount({
-      props: {
-        ...props
+    return mount(
+      {
+        props: {
+          ...props
+        },
+        setup() {
+          const loading = ref(false);
+          const meetingList = ref<any[]>([]);
+          const selectedMeeting = ref<any>(null);
+          const activeTab = ref('upcoming');
+          const searchKeyword = ref('');
+          const pagination = reactive({
+            page: 1,
+            pageSize: 10,
+            total: 0
+          });
+
+          const tabs = ref([
+            { label: '即将开始', value: 'upcoming' },
+            { label: '进行中', value: 'ongoing' },
+            { label: '已结束', value: 'completed' }
+          ]);
+
+          const loadData = vi.fn(async () => {
+            loading.value = true;
+            let data = [...mockMeetings];
+            if (activeTab.value !== 'all') {
+              data = data.filter(m => m.status === activeTab.value);
+            }
+            if (searchKeyword.value) {
+              data = data.filter(m => m.title.includes(searchKeyword.value));
+            }
+            meetingList.value = data;
+            pagination.total = data.length;
+            loading.value = false;
+          });
+
+          const handleSelectMeeting = vi.fn((meeting: any) => {
+            selectedMeeting.value = meeting;
+          });
+
+          const handleTabChange = vi.fn((tab: string) => {
+            activeTab.value = tab;
+            pagination.page = 1;
+            loadData();
+          });
+
+          const handleSearch = vi.fn((keyword: string) => {
+            searchKeyword.value = keyword;
+            pagination.page = 1;
+            loadData();
+          });
+
+          const handleCreate = vi.fn(() => {
+            console.log('创建会议');
+          });
+
+          const handleEdit = vi.fn((meeting: any) => {
+            console.log('编辑会议', meeting);
+          });
+
+          const handleDelete = vi.fn((meeting: any) => {
+            meetingList.value = meetingList.value.filter(m => m.id !== meeting.id);
+            pagination.total--;
+          });
+
+          const handleCancel = vi.fn((meeting: any) => {
+            const index = meetingList.value.findIndex(m => m.id === meeting.id);
+            if (index !== -1) {
+              meetingList.value[index].status = 'cancelled';
+            }
+          });
+
+          const handleRefresh = vi.fn(() => {
+            loadData();
+          });
+
+          return {
+            loading,
+            meetingList,
+            selectedMeeting,
+            activeTab,
+            searchKeyword,
+            pagination,
+            tabs,
+            loadData,
+            handleSelectMeeting,
+            handleTabChange,
+            handleSearch,
+            handleCreate,
+            handleEdit,
+            handleDelete,
+            handleCancel,
+            handleRefresh
+          };
+        },
+        template:
+          '<div class="meeting-index"><button @click="handleCreate">创建</button><button @click="handleRefresh">刷新</button></div>'
       },
-      setup() {
-        const loading = ref(false);
-        const meetingList = ref<any[]>([]);
-        const selectedMeeting = ref<any>(null);
-        const activeTab = ref('upcoming');
-        const searchKeyword = ref('');
-        const pagination = reactive({
-          page: 1,
-          pageSize: 10,
-          total: 0
-        });
-
-        const tabs = ref([
-          { label: '即将开始', value: 'upcoming' },
-          { label: '进行中', value: 'ongoing' },
-          { label: '已结束', value: 'completed' }
-        ]);
-
-        const loadData = vi.fn(async () => {
-          loading.value = true;
-          let data = [...mockMeetings];
-          if (activeTab.value !== 'all') {
-            data = data.filter(m => m.status === activeTab.value);
-          }
-          if (searchKeyword.value) {
-            data = data.filter(m => m.title.includes(searchKeyword.value));
-          }
-          meetingList.value = data;
-          pagination.total = data.length;
-          loading.value = false;
-        });
-
-        const handleSelectMeeting = vi.fn((meeting: any) => {
-          selectedMeeting.value = meeting;
-        });
-
-        const handleTabChange = vi.fn((tab: string) => {
-          activeTab.value = tab;
-          pagination.page = 1;
-          loadData();
-        });
-
-        const handleSearch = vi.fn((keyword: string) => {
-          searchKeyword.value = keyword;
-          pagination.page = 1;
-          loadData();
-        });
-
-        const handleCreate = vi.fn(() => {
-          console.log('创建会议');
-        });
-
-        const handleEdit = vi.fn((meeting: any) => {
-          console.log('编辑会议', meeting);
-        });
-
-        const handleDelete = vi.fn((meeting: any) => {
-          meetingList.value = meetingList.value.filter(m => m.id !== meeting.id);
-          pagination.total--;
-        });
-
-        const handleCancel = vi.fn((meeting: any) => {
-          const index = meetingList.value.findIndex(m => m.id === meeting.id);
-          if (index !== -1) {
-            meetingList.value[index].status = 'cancelled';
-          }
-        });
-
-        const handleRefresh = vi.fn(() => {
-          loadData();
-        });
-
-        return {
-          loading,
-          meetingList,
-          selectedMeeting,
-          activeTab,
-          searchKeyword,
-          pagination,
-          tabs,
-          loadData,
-          handleSelectMeeting,
-          handleTabChange,
-          handleSearch,
-          handleCreate,
-          handleEdit,
-          handleDelete,
-          handleCancel,
-          handleRefresh
-        };
-      },
-      template: '<div class="meeting-index"><button @click="handleCreate">创建</button><button @click="handleRefresh">刷新</button></div>'
-    }, { props });
+      { props }
+    );
   };
 
   beforeEach(() => {
@@ -348,29 +353,32 @@ describe('MeetingIndex 数据加载测试', () => {
   ];
 
   const createWrapper = (props = {}) => {
-    return mount({
-      props,
-      setup() {
-        const loading = ref(false);
-        const meetingList = ref<any[]>([]);
-        const activeTab = ref('upcoming');
-        const pagination = reactive({ page: 1, pageSize: 10, total: 0 });
+    return mount(
+      {
+        props,
+        setup() {
+          const loading = ref(false);
+          const meetingList = ref<any[]>([]);
+          const activeTab = ref('upcoming');
+          const pagination = reactive({ page: 1, pageSize: 10, total: 0 });
 
-        const loadData = vi.fn(async () => {
-          loading.value = true;
-          let data = [...mockMeetings];
-          if (activeTab.value !== 'all') {
-            data = data.filter(m => m.status === activeTab.value);
-          }
-          meetingList.value = data;
-          pagination.total = data.length;
-          loading.value = false;
-        });
+          const loadData = vi.fn(async () => {
+            loading.value = true;
+            let data = [...mockMeetings];
+            if (activeTab.value !== 'all') {
+              data = data.filter(m => m.status === activeTab.value);
+            }
+            meetingList.value = data;
+            pagination.total = data.length;
+            loading.value = false;
+          });
 
-        return { loading, meetingList, activeTab, pagination, loadData };
+          return { loading, meetingList, activeTab, pagination, loadData };
+        },
+        template: '<div class="meeting-index"></div>'
       },
-      template: '<div class="meeting-index"></div>'
-    }, { props });
+      { props }
+    );
   };
 
   afterEach(() => {

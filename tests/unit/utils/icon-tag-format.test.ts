@@ -2,8 +2,8 @@
  * Icon Tag Format 图标标签格式化工具测试
  * 测试 src/utils/icon-tag-format.ts 中的工具函数
  */
-import { describe, it, expect } from 'vitest';
-import { getRequestMethodTagType, getBrowserIcon, getOsIcon } from '@/utils/icon-tag-format';
+import { describe, expect, it } from 'vitest';
+import { getBrowserIcon, getOsIcon, getRequestMethodTagType } from '@/utils/icon-tag-format';
 
 describe('工具: icon-tag-format 图标标签格式化', () => {
   describe('getRequestMethodTagType', () => {

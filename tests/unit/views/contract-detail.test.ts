@@ -2,8 +2,8 @@
  * 合同详情页测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse } from './mocks';
 
 vi.mock('@/service/api/contract', () => ({
@@ -11,12 +11,12 @@ vi.mock('@/service/api/contract', () => ({
   fetchContractUpdate: vi.fn(),
   fetchPaymentPlan: vi.fn(),
   fetchPaymentRecord: vi.fn(),
-  fetchParticipantList: vi.fn(),
+  fetchParticipantList: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/contract/detail', name: 'contractdetail', component: { template: '<div>Detail</div>' } },
+  { path: '/contract/detail', name: 'contractdetail', component: { template: '<div>Detail</div>' } }
 ];
 
 const mockContractDetail = {
@@ -32,24 +32,24 @@ const mockContractDetail = {
     startDate: '2024-01-01',
     endDate: '2024-12-31',
     createTime: '2024-01-01 10:00:00',
-    files: [{ id: 1, name: '合同扫描件.pdf', url: '/files/1.pdf' }],
-  },
+    files: [{ id: 1, name: '合同扫描件.pdf', url: '/files/1.pdf' }]
+  }
 };
 
 const mockPaymentPlan = {
   code: 200,
   data: [
     { id: 1, period: 1, amount: 50000, dueDate: '2024-06-30', status: 'paid' },
-    { id: 2, period: 2, amount: 50000, dueDate: '2024-12-31', status: 'unpaid' },
-  ],
+    { id: 2, period: 2, amount: 50000, dueDate: '2024-12-31', status: 'unpaid' }
+  ]
 };
 
 const mockParticipantList = {
   code: 200,
   data: [
     { id: 1, name: '张三', role: '甲方代表', phone: '13800138000' },
-    { id: 2, name: '李四', role: '乙方代表', phone: '13900139000' },
-  ],
+    { id: 2, name: '李四', role: '乙方代表', phone: '13900139000' }
+  ]
 };
 
 describe('合同详情 - 页面加载', () => {
@@ -83,7 +83,9 @@ describe('合同详情 - 页面加载', () => {
 });
 
 describe('合同详情 - 数据请求', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('应正确更新合同信息', async () => {
     const { fetchContractUpdate } = await import('@/service/api/contract');

@@ -3,14 +3,7 @@
  * 对应后端 InfoInteractionController（/fe/info-c/interact/*）
  */
 import { request } from '@/service/request';
-import type {
-  InfoArticle,
-  InfoClassCount,
-  InfoColumnCount,
-  InfoNotice,
-  InfoNoticeSave,
-  InfoPageResult
-} from './types';
+import type { InfoArticle, InfoClassCount, InfoColumnCount, InfoNotice, InfoNoticeSave, InfoPageResult } from './types';
 
 /** 我的收藏（文章，按收藏时间倒序） */
 export function fetchInfoCollections(pageNo = 1, pageSize = 20) {

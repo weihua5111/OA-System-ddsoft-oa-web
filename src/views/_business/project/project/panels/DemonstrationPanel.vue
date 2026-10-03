@@ -2,14 +2,13 @@
 /**
  * 演示面板组件
  * j前端参考: demonstration.vue
- * 
+ *
  * 功能说明：
  * 1. 演示/展示内容面板
  * 2. 支持图表、统计数据等展示
  */
-import { ref, onMounted } from 'vue';
-import { NCard, NButton, NIcon, NEmpty, NSpin, useMessage } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NButton, NCard, NEmpty, NIcon, NSpin, useMessage } from 'naive-ui';
 import PanelContainer from '../components/PanelContainer.vue';
 
 const message = useMessage();
@@ -37,11 +36,7 @@ onMounted(() => {
 
 <template>
   <div class="demonstration-panel">
-    <NCard 
-      :bordered="false" 
-      :body-style="{ padding: '16px' }" 
-      style="border-radius: 8px; min-height: 300px;"
-    >
+    <NCard :bordered="false" :body-style="{ padding: '16px' }" style="border-radius: 8px; min-height: 300px">
       <template #header>
         <div class="panel-header">
           <span class="panel-title">数据演示</span>
@@ -53,9 +48,7 @@ onMounted(() => {
           <div class="demo-placeholder">
             <NIcon :component="PlayOutline" :size="64" class="demo-icon" aria-hidden="true" />
             <div class="demo-text">点击开始演示</div>
-            <NButton type="primary" @click="handleStartDemo">
-              开始演示
-            </NButton>
+            <NButton type="primary" @click="handleStartDemo">开始演示</NButton>
           </div>
         </div>
       </NSpin>

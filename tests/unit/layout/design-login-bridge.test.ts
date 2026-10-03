@@ -2,7 +2,7 @@
  * DesignLoginBridge 组件测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/views/design/composables/useDesignLoginBootstrap', () => ({
   useDesignLoginBootstrap: vi.fn(() => ({

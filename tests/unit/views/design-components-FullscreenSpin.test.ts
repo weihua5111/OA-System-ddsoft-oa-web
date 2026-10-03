@@ -2,9 +2,8 @@
  * 全屏加载组件测试
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('全屏加载 - 基础功能测试', () => {
   beforeEach(() => {

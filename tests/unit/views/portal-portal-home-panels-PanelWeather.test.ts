@@ -2,14 +2,14 @@
  * 天气面板测试
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const mockWeatherData = {
   city: '北京',
   temperature: 25,
   weather: '晴',
   humidity: 45,
-  wind: '北风3级',
+  wind: '北风3级'
 };
 
 describe('天气面板 - 数据加载', () => {
@@ -42,7 +42,7 @@ describe('天气面板 - 数据显示', () => {
 
   it('应正确显示天气图标', () => {
     const getWeatherIcon = (weather: string) => {
-      const map: Record<string, string> = { '晴': 'sunny', '阴': 'cloudy', '雨': 'rainy' };
+      const map: Record<string, string> = { 晴: 'sunny', 阴: 'cloudy', 雨: 'rainy' };
       return map[weather] || 'default';
     };
     expect(getWeatherIcon('晴')).toBe('sunny');

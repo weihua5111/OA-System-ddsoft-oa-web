@@ -1,133 +1,6 @@
-<template>
-  <div class="order-box">
-    <div class="order-left">
-      <div class="order-top">
-        <div
-          class="order-top-img"
-          v-for="(item, i) in arrayListTemplate"
-          :key="i"
-          @click="goDetail(item.id)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <img :src="getImageUrl(item.cover || item.thumbnailPath)" :alt="item.title" />
-        </div>
-      </div>
-      <div class="order-bom">
-        <div class="order-bom-box">
-          <div class="title">
-            <span class="icon-shijian"></span>
-            <span style="margin-left:8px">{{ objectTemplate2?.name }}</span>
-          </div>
-          <div class="order-banner">
-            <div class="left-circle" @click="handlePrev" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <n-icon aria-hidden="true"><chevron-back-icon /></n-icon>
-            </div>
-            <n-carousel
-              :loop="true"
-              :show-dots="dotsBollan"
-              ref="carouselRef"
-            >
-              <div
-                class="banner-img"
-                v-for="(item, i) in contentBannerList"
-                :key="i"
-              >
-                <div class="img-box">
-                  <div class="img" v-for="(items, is) in item" :key="is" @click="goDetail(items.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                    <div class="imgs">
-                      <img
-                        :style="{ width: is !== 2 ? '240px' : '172px' }"
-                        :src="getImageUrl(items.cover || items.thumbnailPath)"
-                        :alt="items.title"
-                      />
-                      <span class="imgs-span" v-if="items.label">{{ items.label }}</span>
-                    </div>
-                    <div class="imgs-text" v-if="is !== 2">{{ items.title }}</div>
-                  </div>
-                </div>
-              </div>
-            </n-carousel>
-            <div class="right-circle" @click="handleNext" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <n-icon aria-hidden="true"><chevron-forward-icon /></n-icon>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="order-right">
-      <div class="mone">
-        <div class="mone-img">
-          <img :src="getImageUrl(userOrder?.photo)" :alt="userOrder?.name" />
-        </div>
-        <div class="mone-text">
-          <div class="text">{{ userOrder?.name }}</div>
-          <div class="meg">
-            {{ userOrder?.company }}
-            <span v-if="userOrder?.company && userOrder?.postName">- {{ userOrder?.postName }}</span>
-          </div>
-        </div>
-      </div>
-      <div class="vip"></div>
-      <div class="order-mone">
-        <div class="order-mone-num">
-          <div class="order-mone-num-name">粉丝</div>
-          <div>{{ userObject?.fansCount || 0 }}</div>
-          <div style="position: relative; margin-top:18px">
-            <span
-              @mouseenter="clickShoucangOver"
-              @mouseleave="clickShoucangLeave"
-              :class="['icon-shoucang', { 'icon-shoucang-hover': !shoucang }]"
-            ></span>
-          </div>
-        </div>
-        <div class="order-mone-num">
-          <div class="order-mone-num-name">关注</div>
-          <div>{{ userObject?.followCount || 0 }}</div>
-          <div style="position: relative; margin-top:18px">
-            <span
-              @mouseenter="clickLiaotOver"
-              @mouseleave="clickLiaotLeave"
-              :class="['icon-liaot', { 'icon-liaot-hover': !liaot }]"
-            ></span>
-          </div>
-        </div>
-        <div class="order-mone-num">
-          <div class="order-mone-num-name">浏览记录</div>
-          <div>{{ userObject?.browseCount || 0 }}</div>
-          <div style="position: relative; margin-top:18px">
-            <span
-              @click="clickZhuye"
-              @mouseenter="clickZhuyeOver"
-              @mouseleave="clickZhuyeLeave"
-              :class="['icon-zhuye', { 'icon-zhuye-hover': !zhuye }]"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></span>
-          </div>
-        </div>
-      </div>
-      <div class="order-message">
-        <div class="order-message-box" @click="shoucangClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <span class="icon-shangchung"></span>
-          <span class="order-message-text">我上传</span>
-        </div>
-        <div class="order-message-box">
-          <span class="icon-moneshouc"></span>
-          <span class="order-message-text">我收藏</span>
-        </div>
-        <div class="order-message-box">
-          <span class="icon-monexiaz"></span>
-          <span class="order-message-text">我下载</span>
-        </div>
-      </div>
-      <div class="ad-imgs">
-        <span class="icon-ad"></span>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { ref } from 'vue';
-import { NIcon, NCarousel } from 'naive-ui';
-
+import { NCarousel, NIcon } from 'naive-ui';
 
 const props = defineProps<{
   arrayListTemplate?: any[];
@@ -165,18 +38,189 @@ const shoucangClick = () => {
   emit('shoucangClick', 'val');
 };
 
-const clickLiaotOver = () => { liaot.value = false; };
-const clickLiaotLeave = () => { liaot.value = true; };
-const clickShoucangOver = () => { shoucang.value = false; };
-const clickShoucangLeave = () => { shoucang.value = true; };
-const clickZhuyeOver = () => { zhuye.value = false; };
-const clickZhuyeLeave = () => { zhuye.value = true; };
+const clickLiaotOver = () => {
+  liaot.value = false;
+};
+const clickLiaotLeave = () => {
+  liaot.value = true;
+};
+const clickShoucangOver = () => {
+  shoucang.value = false;
+};
+const clickShoucangLeave = () => {
+  shoucang.value = true;
+};
+const clickZhuyeOver = () => {
+  zhuye.value = false;
+};
+const clickZhuyeLeave = () => {
+  zhuye.value = true;
+};
 const clickZhuye = () => {};
 
 const goDetail = (id: string) => {
   window.open(`/library/detail/${id}`, '_blank');
 };
 </script>
+
+<template>
+  <div class="order-box">
+    <div class="order-left">
+      <div class="order-top">
+        <div
+          v-for="(item, i) in arrayListTemplate"
+          :key="i"
+          class="order-top-img"
+          role="button"
+          tabindex="0"
+          @click="goDetail(item.id)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <img :src="getImageUrl(item.cover || item.thumbnailPath)" :alt="item.title" />
+        </div>
+      </div>
+      <div class="order-bom">
+        <div class="order-bom-box">
+          <div class="title">
+            <span class="icon-shijian"></span>
+            <span style="margin-left: 8px">{{ objectTemplate2?.name }}</span>
+          </div>
+          <div class="order-banner">
+            <div
+              class="left-circle"
+              role="button"
+              tabindex="0"
+              @click="handlePrev"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <NIcon aria-hidden="true"><ChevronBackIcon /></NIcon>
+            </div>
+            <NCarousel ref="carouselRef" :loop="true" :show-dots="dotsBollan">
+              <div v-for="(item, i) in contentBannerList" :key="i" class="banner-img">
+                <div class="img-box">
+                  <div
+                    v-for="(items, is) in item"
+                    :key="is"
+                    class="img"
+                    role="button"
+                    tabindex="0"
+                    @click="goDetail(items.id)"
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
+                    <div class="imgs">
+                      <img
+                        :style="{ width: is !== 2 ? '240px' : '172px' }"
+                        :src="getImageUrl(items.cover || items.thumbnailPath)"
+                        :alt="items.title"
+                      />
+                      <span v-if="items.label" class="imgs-span">{{ items.label }}</span>
+                    </div>
+                    <div v-if="is !== 2" class="imgs-text">{{ items.title }}</div>
+                  </div>
+                </div>
+              </div>
+            </NCarousel>
+            <div
+              class="right-circle"
+              role="button"
+              tabindex="0"
+              @click="handleNext"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <NIcon aria-hidden="true"><ChevronForwardIcon /></NIcon>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="order-right">
+      <div class="mone">
+        <div class="mone-img">
+          <img :src="getImageUrl(userOrder?.photo)" :alt="userOrder?.name" />
+        </div>
+        <div class="mone-text">
+          <div class="text">{{ userOrder?.name }}</div>
+          <div class="meg">
+            {{ userOrder?.company }}
+            <span v-if="userOrder?.company && userOrder?.postName">- {{ userOrder?.postName }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="vip"></div>
+      <div class="order-mone">
+        <div class="order-mone-num">
+          <div class="order-mone-num-name">粉丝</div>
+          <div>{{ userObject?.fansCount || 0 }}</div>
+          <div style="position: relative; margin-top: 18px">
+            <span
+              class="icon-shoucang"
+              :class="[{ 'icon-shoucang-hover': !shoucang }]"
+              @mouseenter="clickShoucangOver"
+              @mouseleave="clickShoucangLeave"
+            ></span>
+          </div>
+        </div>
+        <div class="order-mone-num">
+          <div class="order-mone-num-name">关注</div>
+          <div>{{ userObject?.followCount || 0 }}</div>
+          <div style="position: relative; margin-top: 18px">
+            <span
+              class="icon-liaot"
+              :class="[{ 'icon-liaot-hover': !liaot }]"
+              @mouseenter="clickLiaotOver"
+              @mouseleave="clickLiaotLeave"
+            ></span>
+          </div>
+        </div>
+        <div class="order-mone-num">
+          <div class="order-mone-num-name">浏览记录</div>
+          <div>{{ userObject?.browseCount || 0 }}</div>
+          <div style="position: relative; margin-top: 18px">
+            <span
+              class="icon-zhuye"
+              :class="[{ 'icon-zhuye-hover': !zhuye }]"
+              role="button"
+              tabindex="0"
+              @click="clickZhuye"
+              @mouseenter="clickZhuyeOver"
+              @mouseleave="clickZhuyeLeave"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            ></span>
+          </div>
+        </div>
+      </div>
+      <div class="order-message">
+        <div
+          class="order-message-box"
+          role="button"
+          tabindex="0"
+          @click="shoucangClick"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <span class="icon-shangchung"></span>
+          <span class="order-message-text">我上传</span>
+        </div>
+        <div class="order-message-box">
+          <span class="icon-moneshouc"></span>
+          <span class="order-message-text">我收藏</span>
+        </div>
+        <div class="order-message-box">
+          <span class="icon-monexiaz"></span>
+          <span class="order-message-text">我下载</span>
+        </div>
+      </div>
+      <div class="ad-imgs">
+        <span class="icon-ad"></span>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .order-box {
@@ -433,7 +477,7 @@ const goDetail = (id: string) => {
   border-radius: 10px 0 0 10px;
   width: 33px;
   height: 41px;
-  background: #E6E6E6;
+  background: #e6e6e6;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -452,7 +496,7 @@ const goDetail = (id: string) => {
   top: 24px;
   width: 33px;
   height: 41px;
-  background: #E6E6E6;
+  background: #e6e6e6;
   display: flex;
   justify-content: center;
   align-items: center;

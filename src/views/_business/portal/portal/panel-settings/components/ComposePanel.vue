@@ -3,9 +3,8 @@
  * 组合面板配置组件
  * 多面板组合布局
  */
-import { ref, onMounted } from 'vue';
-import { NFormItem, NInput, NSelect, NSwitch, NGrid, NGi, NButton, NSpace, NIcon, useMessage } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NButton, NFormItem, NGi, NGrid, NIcon, NInput, NSelect, NSpace, NSwitch, useMessage } from 'naive-ui';
 import AppSelector from './AppSelector.vue';
 import ImageUpload from './ImageUpload.vue';
 
@@ -132,22 +131,14 @@ onMounted(() => {
       <!-- tab布局 -->
       <NGi>
         <NFormItem label="tab布局">
-          <NSelect
-            v-model:value="formData.layout"
-            :options="layoutOptions"
-            placeholder="选择布局"
-          />
+          <NSelect v-model:value="formData.layout" :options="layoutOptions" placeholder="选择布局" />
         </NFormItem>
       </NGi>
 
       <!-- tab样式 -->
       <NGi>
         <NFormItem label="tab样式">
-          <NSelect
-            v-model:value="formData.style"
-            :options="styleOptions"
-            placeholder="选择样式"
-          />
+          <NSelect v-model:value="formData.style" :options="styleOptions" placeholder="选择样式" />
         </NFormItem>
       </NGi>
     </NGrid>
@@ -181,8 +172,8 @@ onMounted(() => {
               :value="formData.moreAppName"
               placeholder="选择应用"
               readonly
-              @click="handleSelectMoreApp"
               style="margin-left: 8px; width: 100px"
+              @click="handleSelectMoreApp"
             />
             <NInput
               v-else
@@ -196,11 +187,7 @@ onMounted(() => {
 
         <NGi :span="2">
           <NFormItem label="更多图标">
-            <ImageUpload
-              :model-value="formData.moreIcon"
-              :limit="1"
-              @change="handleMoreIconChange"
-            />
+            <ImageUpload :model-value="formData.moreIcon" :limit="1" @change="handleMoreIconChange" />
           </NFormItem>
         </NGi>
       </NGrid>
@@ -215,8 +202,12 @@ onMounted(() => {
           :key="opt.value"
           class="preview-item"
           :class="{ active: formData.layout === opt.value }"
+          role="button"
+          tabindex="0"
           @click="formData.layout = opt.value"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="preview-icon">
             <template v-if="opt.value === '1'">
               <!-- 上左布局 -->
@@ -242,22 +233,14 @@ onMounted(() => {
     <div v-if="formData.selectedPanels.length > 0" class="selected-preview">
       <div class="preview-label">已选面板</div>
       <div class="selected-tags">
-        <span
-          v-for="panelId in formData.selectedPanels"
-          :key="panelId"
-          class="selected-tag"
-        >
+        <span v-for="panelId in formData.selectedPanels" :key="panelId" class="selected-tag">
           {{ availablePanels.find(p => p.id === panelId)?.name || panelId }}
         </span>
       </div>
     </div>
 
     <!-- 应用选择器 -->
-    <AppSelector
-      v-model:show="showAppSelector"
-      :multiple="false"
-      @confirm="handleAppSelect"
-    />
+    <AppSelector v-model:show="showAppSelector" :multiple="false" @confirm="handleAppSelect" />
   </div>
 </template>
 
@@ -312,7 +295,13 @@ onMounted(() => {
   border-radius: 8px;
   cursor: pointer;
   border: 2px solid transparent;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .preview-item:hover {

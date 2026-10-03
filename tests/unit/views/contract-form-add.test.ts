@@ -2,21 +2,21 @@
  * 合同表单页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse } from './mocks';
 
 vi.mock('@/service/api/contract', () => ({
   fetchContractSave: vi.fn(),
   fetchContractUpdate: vi.fn(),
   fetchPartyList: vi.fn(),
-  fetchContractTemplateList: vi.fn(),
+  fetchContractTemplateList: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
   { path: '/contract/form', name: 'contractform', component: { template: '<div>Form</div>' } },
-  { path: '/contract/list', name: 'contractlist', component: { template: '<div>List</div>' } },
+  { path: '/contract/list', name: 'contractlist', component: { template: '<div>List</div>' } }
 ];
 
 const mockFormData = {
@@ -27,7 +27,7 @@ const mockFormData = {
   amount: 0,
   startDate: '',
   endDate: '',
-  paymentPlan: [],
+  paymentPlan: []
 };
 
 const mockPartyList = {
@@ -36,8 +36,8 @@ const mockPartyList = {
     { id: 1, name: '甲方公司A', type: 'party_a' },
     { id: 2, name: '甲方公司B', type: 'party_a' },
     { id: 3, name: '乙方公司A', type: 'party_b' },
-    { id: 4, name: '乙方公司B', type: 'party_b' },
-  ],
+    { id: 4, name: '乙方公司B', type: 'party_b' }
+  ]
 };
 
 describe('合同表单 - 页面加载', () => {
@@ -63,7 +63,9 @@ describe('合同表单 - 页面加载', () => {
 });
 
 describe('合同表单 - 保存操作', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('应正确保存合同', async () => {
     const { fetchContractSave } = await import('@/service/api/contract');
@@ -150,7 +152,7 @@ describe('合同表单 - 付款计划管理', () => {
   it('应正确计算付款计划总额', () => {
     const paymentPlan = [
       { period: 1, amount: 50000 },
-      { period: 2, amount: 50000 },
+      { period: 2, amount: 50000 }
     ];
     const total = paymentPlan.reduce((sum, item) => sum + item.amount, 0);
     expect(total).toBe(100000);
@@ -211,7 +213,9 @@ describe('合同表单 - 数据格式化', () => {
       const year = date.getFullYear();
       const month = String(date.getMonth() + 1).padStart(2, '0');
       const day = String(date.getDate()).padStart(2, '0');
-      const random = Math.floor(Math.random() * 1000).toString().padStart(3, '0');
+      const random = Math.floor(Math.random() * 1000)
+        .toString()
+        .padStart(3, '0');
       return `${prefix}${year}${month}${day}${random}`;
     };
     const no = generateNo('HT');

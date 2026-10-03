@@ -2,8 +2,8 @@
  * 消息通知中心首页测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ref, reactive, computed, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock naive-ui 组件
 vi.mock('naive-ui', () => ({
@@ -244,11 +244,7 @@ describe('消息通知中心 - 状态管理测试', () => {
 
   it('应正确计算半选状态', () => {
     const checkedMessages = ref<any[]>([]);
-    const messageList = ref<any[]>([
-      { id: '1' },
-      { id: '2' },
-      { id: '3' }
-    ]);
+    const messageList = ref<any[]>([{ id: '1' }, { id: '2' }, { id: '3' }]);
 
     const isIndeterminate = computed(() => {
       return checkedMessages.value.length > 0 && checkedMessages.value.length < messageList.value.length;
@@ -262,10 +258,7 @@ describe('消息通知中心 - 状态管理测试', () => {
 
   it('应正确计算全选状态', () => {
     const checkedMessages = ref<any[]>([]);
-    const messageList = ref<any[]>([
-      { id: '1' },
-      { id: '2' }
-    ]);
+    const messageList = ref<any[]>([{ id: '1' }, { id: '2' }]);
 
     const isAllSelected = computed(() => {
       return checkedMessages.value.length === messageList.value.length && messageList.value.length > 0;
@@ -327,11 +320,7 @@ describe('消息通知中心 - 用户交互测试', () => {
 
   it('应正确处理全选操作', () => {
     const checkedMessages = ref<any[]>([]);
-    const messageList = ref<any[]>([
-      { id: '1' },
-      { id: '2' },
-      { id: '3' }
-    ]);
+    const messageList = ref<any[]>([{ id: '1' }, { id: '2' }, { id: '3' }]);
 
     const isAllSelected = computed(() => {
       return checkedMessages.value.length === messageList.value.length;

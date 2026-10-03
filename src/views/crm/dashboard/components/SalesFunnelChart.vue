@@ -4,14 +4,17 @@
  * @author chenweihua
  * @date 2026-04-23
  */
-import { ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { NEmpty } from 'naive-ui';
-
 import * as echarts from 'echarts/core';
 import { FunnelChart } from 'echarts/charts';
 import { TooltipComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import type { CrmSalesFunnel } from '../../types';
+
+const props = withDefaults(defineProps<Props>(), {
+  loading: false
+});
 
 echarts.use([FunnelChart, TooltipComponent, CanvasRenderer]);
 
@@ -19,10 +22,6 @@ interface Props {
   data: CrmSalesFunnel[];
   loading?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  loading: false
-});
 
 defineOptions({ name: 'SalesFunnelChart' });
 
@@ -77,16 +76,16 @@ function updateChart() {
         maxSize: '100%',
         sort: 'none',
         gap: 3,
-      label: {
-        show: true,
-        position: 'inside',
-        formatter: (params: any) => {
-          return `${params.name}\n${params.value}个`;
+        label: {
+          show: true,
+          position: 'inside',
+          formatter: (params: any) => {
+            return `${params.name}\n${params.value}个`;
+          },
+          fontSize: 12,
+          color: '#fff',
+          fontWeight: 500
         },
-        fontSize: 12,
-        color: '#fff',
-        fontWeight: 500
-      },
         labelLine: {
           show: false
         },

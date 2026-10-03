@@ -4,10 +4,25 @@
  * 功能：实时预览应用分类的样式效果，支持多种展示样式
  */
 import { computed, ref } from 'vue';
-import { NSlider, NInputNumber, NSwitch, NSelect, NButton, NSpace } from 'naive-ui';
-
+import { NButton, NInputNumber, NSelect, NSlider, NSpace, NSwitch } from 'naive-ui';
 import { useAppStore } from '@/store/modules/app';
 import SvgIcon from '@/components/custom/svg-icon.vue';
+
+const props = withDefaults(defineProps<Props>(), {
+  icon: 'material-symbols:folder-outline',
+  name: '',
+  color: '#333333',
+  backgroundColor: '#ffffff',
+  styleType: 'default',
+  iconSize: 48,
+  showIcon: true,
+  showName: true,
+  showBackground: true,
+  borderRadius: 8,
+  padding: 16
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'StylePreview'
@@ -34,20 +49,6 @@ interface Props {
   padding?: number;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  icon: 'material-symbols:folder-outline',
-  name: '',
-  color: '#333333',
-  backgroundColor: '#ffffff',
-  styleType: 'default',
-  iconSize: 48,
-  showIcon: true,
-  showName: true,
-  showBackground: true,
-  borderRadius: 8,
-  padding: 16
-});
-
 interface Emits {
   (e: 'update:iconSize', value: number): void;
   (e: 'update:showIcon', value: boolean): void;
@@ -56,8 +57,6 @@ interface Emits {
   (e: 'update:borderRadius', value: number): void;
   (e: 'update:padding', value: number): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const zhStyleOptions = [
   { label: '默认样式', value: 'default' },
@@ -121,7 +120,7 @@ const iconCardStyle = computed(() => ({
   justifyContent: 'center',
   width: '120px',
   height: '120px',
-  backgroundColor: props.showBackground ? (props.backgroundColor || '#ffffff') : 'transparent',
+  backgroundColor: props.showBackground ? props.backgroundColor || '#ffffff' : 'transparent',
   borderRadius: `${props.borderRadius || 8}px`,
   padding: `${props.padding || 16}px`,
   boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)',
@@ -134,7 +133,7 @@ const listItemStyle = computed(() => ({
   alignItems: 'center',
   gap: '12px',
   padding: `${props.padding || 16}px`,
-  backgroundColor: props.showBackground ? (props.backgroundColor || '#ffffff') : 'transparent',
+  backgroundColor: props.showBackground ? props.backgroundColor || '#ffffff' : 'transparent',
   borderRadius: `${props.borderRadius || 8}px`
 }));
 
@@ -145,7 +144,7 @@ const bannerStyle = computed(() => ({
   gap: '16px',
   width: '100%',
   padding: `${props.padding || 16}px`,
-  backgroundColor: props.showBackground ? (props.backgroundColor || '#ffffff') : 'transparent',
+  backgroundColor: props.showBackground ? props.backgroundColor || '#ffffff' : 'transparent',
   borderRadius: `${props.borderRadius || 8}px`
 }));
 
@@ -157,7 +156,7 @@ const gridItemStyle = computed(() => ({
   justifyContent: 'center',
   width: '80px',
   height: '80px',
-  backgroundColor: props.showBackground ? (props.backgroundColor || '#ffffff') : 'transparent',
+  backgroundColor: props.showBackground ? props.backgroundColor || '#ffffff' : 'transparent',
   borderRadius: `${props.borderRadius || 8}px`,
   padding: `${props.padding || 16}px`
 }));
@@ -208,7 +207,9 @@ const gridItemStyle = computed(() => ({
         <template v-else>
           <div class="preview-item grid-style" :style="gridItemStyle">
             <SvgIcon v-if="showIcon && icon" :icon="icon" :style="{ ...iconStyle, fontSize: '28px' }" />
-            <span v-if="showName" :style="{ ...textStyle, fontSize: '12px' }">{{ name || tr('分类名称', 'Classify Name') }}</span>
+            <span v-if="showName" :style="{ ...textStyle, fontSize: '12px' }">
+              {{ name || tr('分类名称', 'Classify Name') }}
+            </span>
           </div>
         </template>
       </div>
@@ -220,24 +221,13 @@ const gridItemStyle = computed(() => ({
 
       <div class="config-item">
         <span class="config-label">{{ tr('样式类型', 'Style Type') }}</span>
-        <NSelect
-          :value="styleType"
-          :options="styleTypeOptions"
-          class="config-input"
-          disabled
-        />
+        <NSelect :value="styleType" :options="styleTypeOptions" class="config-input" disabled />
       </div>
 
       <div class="config-item">
         <span class="config-label">{{ tr('图标大小', 'Icon Size') }}</span>
         <div class="config-slider">
-          <NSlider
-            :value="iconSize"
-            :min="16"
-            :max="96"
-            :step="4"
-            @update:value="emit('update:iconSize', $event)"
-          />
+          <NSlider :value="iconSize" :min="16" :max="96" :step="4" @update:value="emit('update:iconSize', $event)" />
           <NInputNumber
             :value="iconSize"
             :min="16"
@@ -251,26 +241,17 @@ const gridItemStyle = computed(() => ({
 
       <div class="config-item">
         <span class="config-label">{{ tr('显示图标', 'Show Icon') }}</span>
-        <NSwitch
-          :value="showIcon"
-          @update:value="emit('update:showIcon', $event)"
-        />
+        <NSwitch :value="showIcon" @update:value="emit('update:showIcon', $event)" />
       </div>
 
       <div class="config-item">
         <span class="config-label">{{ tr('显示名称', 'Show Name') }}</span>
-        <NSwitch
-          :value="showName"
-          @update:value="emit('update:showName', $event)"
-        />
+        <NSwitch :value="showName" @update:value="emit('update:showName', $event)" />
       </div>
 
       <div class="config-item">
         <span class="config-label">{{ tr('显示背景', 'Show Background') }}</span>
-        <NSwitch
-          :value="showBackground"
-          @update:value="emit('update:showBackground', $event)"
-        />
+        <NSwitch :value="showBackground" @update:value="emit('update:showBackground', $event)" />
       </div>
 
       <div class="config-item">
@@ -297,13 +278,7 @@ const gridItemStyle = computed(() => ({
       <div class="config-item">
         <span class="config-label">{{ tr('内边距', 'Padding') }}</span>
         <div class="config-slider">
-          <NSlider
-            :value="padding"
-            :min="4"
-            :max="32"
-            :step="4"
-            @update:value="emit('update:padding', $event)"
-          />
+          <NSlider :value="padding" :min="4" :max="32" :step="4" @update:value="emit('update:padding', $event)" />
           <NInputNumber
             :value="padding"
             :min="4"
@@ -349,7 +324,13 @@ const gridItemStyle = computed(() => ({
     align-items: center;
 
     .preview-item {
-      transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+      transition:
+        transform 0.3s ease,
+        opacity 0.3s ease,
+        background-color 0.3s ease,
+        border-color 0.3s ease,
+        color 0.3s ease,
+        box-shadow 0.3s ease;
 
       &:hover {
         transform: scale(1.02);

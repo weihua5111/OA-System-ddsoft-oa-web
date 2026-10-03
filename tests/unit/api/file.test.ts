@@ -2,45 +2,44 @@
  * 文件管理 API 测试
  * @description 测试 file.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import axios from 'axios';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchGetRoot,
-  fetchGetFileInfoById,
-  fetchRename,
-  fetchCreateFile,
-  fetchGetMeShareFile,
-  fetchGetToMeShare,
-  fetchReadShareDir,
-  fetchFindLog,
-  fetchShareToUser,
-  fetchOperation,
-  fetchBatchOperation,
-  fetchGetFileInfo,
-  fetchPaste,
-  fetchDel,
-  fetchCreateFileDoc,
-  fetchGetRecycleList,
-  fetchRestoreRecycle,
-  fetchDeleteRecycle,
-  fetchGetFileUserRecently,
-  fetchAddFileUserRecently,
-  fetchGetFileInCommonUse,
-  fetchAddFileInCommonUse,
-  fetchGetFileInCollect,
   fetchAddFileInCollect,
-  fetchUpdateFileTemplate,
-  fetchGetFolderLog,
-  fetchGetTreeCatalog,
-  fetchDownload,
-  fetchAddLogByFileId,
-  fetchChangeThumbnail,
-  fetchBatchGeneratePdfCover,
-  fetchGetByhaoFileManagerId,
+  fetchAddFileInCommonUse,
   fetchAddFileManagerSetting,
+  fetchAddFileUserRecently,
+  fetchAddLogByFileId,
+  fetchBatchGeneratePdfCover,
+  fetchBatchOperation,
+  fetchChangeThumbnail,
+  fetchCreateFile,
+  fetchCreateFileDoc,
+  fetchDel,
+  fetchDeleteRecycle,
+  fetchDownload,
+  fetchFindLog,
+  fetchGetByhaoFileManagerId,
+  fetchGetFileInCollect,
+  fetchGetFileInCommonUse,
+  fetchGetFileInfo,
+  fetchGetFileInfoById,
+  fetchGetFileUserRecently,
+  fetchGetFolderLog,
+  fetchGetMeShareFile,
+  fetchGetRecycleList,
+  fetchGetRoot,
   fetchGetSystemConfig,
+  fetchGetToMeShare,
+  fetchGetTreeCatalog,
+  fetchOperation,
+  fetchPaste,
+  fetchReadShareDir,
+  fetchRename,
+  fetchRestoreRecycle,
+  fetchShareToUser,
+  fetchUpdateFileTemplate
 } from '@/service/api/file';
 
 const BASE_URL = '/api';
@@ -61,7 +60,7 @@ describe('fetchGetRoot - 获取根目录文件信息', () => {
       rootPath: '/',
       rootId: 0,
       fileDatas: [{ id: 1, fileName: '文件1' }],
-      authRel: { readAuth: true },
+      authRel: { readAuth: true }
     };
     mock.onGet(`${BASE_URL}/admin/file_manager/`).reply(200, mockData);
 
@@ -104,7 +103,7 @@ describe('fetchGetFileInfoById - 根据ID获取文件/夹信息', () => {
       rootPath: '/root',
       fileDatas: [{ id: 10, fileName: 'test.txt' }],
       authRel: { readAuth: true },
-      allParents: [],
+      allParents: []
     };
     mock.onGet(`${BASE_URL}/admin/file_manager/getFileInfoById`).reply(200, mockData);
 
@@ -230,7 +229,7 @@ describe('fetchGetMeShareFile - 获取我分享的文件', () => {
   it('应正确返回我分享的文件', async () => {
     const mockData = {
       fileDatas: [{ id: 1, fileManager: { fileName: '我分享的文件' } }],
-      hasUnRead: '0',
+      hasUnRead: '0'
     };
     mock.onGet(`${BASE_URL}/admin/file_manager/private/getMeShareFile`).reply(200, mockData);
 
@@ -265,7 +264,7 @@ describe('fetchGetToMeShare - 获取分享给我的文件', () => {
   it('应正确返回分享给我的文件', async () => {
     const mockData = {
       fileDatas: [{ id: 2, fileManager: { fileName: '分享给我的文件' }, isRead: false }],
-      hasUnRead: '1',
+      hasUnRead: '1'
     };
     mock.onGet(`${BASE_URL}/admin/file_manager/private/getToMeShare`).reply(200, mockData);
 
@@ -331,9 +330,7 @@ describe('fetchReadShareDir - 清除分享未读标记', () => {
 describe('fetchFindLog - 查看日志文件', () => {
   it('应正确返回日志数据', async () => {
     const mockData = {
-      data: [
-        { id: 1, operationType: '下载', operationUser: 'admin', operationDate: '2024-01-01' },
-      ],
+      data: [{ id: 1, operationType: '下载', operationUser: 'admin', operationDate: '2024-01-01' }]
     };
     mock.onGet(`${BASE_URL}/admin/file_manager_log/getFileLog`).reply(200, mockData);
 
@@ -527,7 +524,7 @@ describe('fetchPaste - 文件/文件夹粘贴', () => {
     const result = await fetchPaste({
       copyOrMoveSourcePath: ['/a.txt'],
       copyOrMoveDescPath: '/dest',
-      fileOperType: 'copy',
+      fileOperType: 'copy'
     });
     expect(result).toBeDefined();
   });
@@ -538,7 +535,7 @@ describe('fetchPaste - 文件/文件夹粘贴', () => {
     const result = await fetchPaste({
       copyOrMoveSourcePath: ['/source/file.txt'],
       copyOrMoveDescPath: '/dest',
-      fileOperType: 'move',
+      fileOperType: 'move'
     });
     expect(result).toBeDefined();
   });
@@ -549,7 +546,7 @@ describe('fetchPaste - 文件/文件夹粘贴', () => {
     await fetchPaste({
       copyOrMoveSourcePath: ['/path1', '/path2'],
       copyOrMoveDescPath: '/new/path',
-      fileOperType: 'copy',
+      fileOperType: 'copy'
     });
     const data = JSON.parse(mock.history.post[0].data);
     expect(data.copyOrMoveSourcePath).toHaveLength(2);
@@ -558,17 +555,23 @@ describe('fetchPaste - 文件/文件夹粘贴', () => {
 
   it('应处理500错误', async () => {
     mock.onPost(`${BASE_URL}/admin/file_manager/paste`).reply(500);
-    await expect(fetchPaste({ copyOrMoveSourcePath: [], copyOrMoveDescPath: '/', fileOperType: 'copy' })).rejects.toThrow();
+    await expect(
+      fetchPaste({ copyOrMoveSourcePath: [], copyOrMoveDescPath: '/', fileOperType: 'copy' })
+    ).rejects.toThrow();
   });
 
   it('应处理超时错误', async () => {
     mock.onPost(`${BASE_URL}/admin/file_manager/paste`).timeout();
-    await expect(fetchPaste({ copyOrMoveSourcePath: [], copyOrMoveDescPath: '/', fileOperType: 'copy' })).rejects.toThrow();
+    await expect(
+      fetchPaste({ copyOrMoveSourcePath: [], copyOrMoveDescPath: '/', fileOperType: 'copy' })
+    ).rejects.toThrow();
   });
 
   it('应处理网络错误', async () => {
     mock.onPost(`${BASE_URL}/admin/file_manager/paste`).networkError();
-    await expect(fetchPaste({ copyOrMoveSourcePath: [], copyOrMoveDescPath: '/', fileOperType: 'copy' })).rejects.toThrow();
+    await expect(
+      fetchPaste({ copyOrMoveSourcePath: [], copyOrMoveDescPath: '/', fileOperType: 'copy' })
+    ).rejects.toThrow();
   });
 });
 
@@ -620,7 +623,7 @@ describe('fetchCreateFileDoc - 创建新文档类型文件', () => {
       parentPath: '/root',
       fileType: 'doc',
       type: 'ueditor',
-      ueditorTemplateContent: '<p>初始内容</p>',
+      ueditorTemplateContent: '<p>初始内容</p>'
     });
     const data = JSON.parse(mock.history.post[0].data);
     expect(data.fileName).toBe('测试.doc');
@@ -645,9 +648,7 @@ describe('fetchCreateFileDoc - 创建新文档类型文件', () => {
 
 describe('fetchGetRecycleList - 获取回收站文件列表', () => {
   it('应正确返回回收站列表', async () => {
-    const mockData = [
-      { id: 1, fileShowName: '已删除文件.txt', fileType: 'file', deleteDate: '2024-01-01' },
-    ];
+    const mockData = [{ id: 1, fileShowName: '已删除文件.txt', fileType: 'file', deleteDate: '2024-01-01' }];
     mock.onGet(`${BASE_URL}/admin/file_manager_del/getRecycleList`).reply(200, mockData);
 
     const result = await fetchGetRecycleList();
@@ -745,7 +746,7 @@ describe('fetchGetFileUserRecently - 获取最近使用的文件', () => {
   it('应正确返回最近文件列表', async () => {
     const mockData = [
       { id: 1, fileName: '最近文件1.txt' },
-      { id: 2, fileName: '最近文件2.doc' },
+      { id: 2, fileName: '最近文件2.doc' }
     ];
     mock.onGet(`${BASE_URL}/admin/file_manager/getFileUserRecently`).reply(200, mockData);
 
@@ -809,9 +810,7 @@ describe('fetchAddFileUserRecently - 添加最近使用的文件', () => {
 
 describe('fetchGetFileInCommonUse - 获取常用的文件', () => {
   it('应正确返回常用文件列表', async () => {
-    const mockData = [
-      { id: 1, fileName: '常用文件.txt', commonUseType: 1 },
-    ];
+    const mockData = [{ id: 1, fileName: '常用文件.txt', commonUseType: 1 }];
     mock.onGet(`${BASE_URL}/admin/file_manager/getFileInCommonUse`).reply(200, mockData);
 
     const result = await fetchGetFileInCommonUse();
@@ -875,9 +874,7 @@ describe('fetchAddFileInCommonUse - 添加常用的文件', () => {
 
 describe('fetchGetFileInCollect - 获取收藏的文件', () => {
   it('应正确返回收藏文件列表', async () => {
-    const mockData = [
-      { id: 1, fileName: '收藏文件.txt', collectType: 1 },
-    ];
+    const mockData = [{ id: 1, fileName: '收藏文件.txt', collectType: 1 }];
     mock.onGet(`${BASE_URL}/admin/file_manager/getFileInCollect`).reply(200, mockData);
 
     const result = await fetchGetFileInCollect();
@@ -946,7 +943,7 @@ describe('fetchUpdateFileTemplate - 修改ueditor文档', () => {
     const result = await fetchUpdateFileTemplate({
       fileName: '文档.doc',
       id: 1,
-      ueditorTemplateContent: '<p>新内容</p>',
+      ueditorTemplateContent: '<p>新内容</p>'
     });
     expect(result).toBeDefined();
   });
@@ -957,7 +954,7 @@ describe('fetchUpdateFileTemplate - 修改ueditor文档', () => {
     await fetchUpdateFileTemplate({
       fileName: '测试.doc',
       id: 5,
-      ueditorTemplateContent: '<p>更新内容</p>',
+      ueditorTemplateContent: '<p>更新内容</p>'
     });
     const data = JSON.parse(mock.history.post[0].data);
     expect(data.fileName).toBe('测试.doc');
@@ -1065,7 +1062,7 @@ describe('fetchDownload - 文件下载', () => {
     mock.onGet(`${BASE_URL}/admin/file_manager/download`).reply(200, blobData);
 
     await fetchDownload({ path: '/test' });
-    expect(mock.history.get[0].headers['Accept']).toBeUndefined();
+    expect(mock.history.get[0].headers.Accept).toBeUndefined();
   });
 
   it('应处理500错误', async () => {

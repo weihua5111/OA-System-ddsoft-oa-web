@@ -2,22 +2,21 @@
  * 门户轮播图 API 测试
  * @description 测试 carousel/index.ts 中的所有 API 方法（门户端轮播图）
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
+  batchDeleteCarousel,
+  batchUpdateSortOrder,
+  createCarousel,
+  deleteCarousel,
   fetchActiveCarousels,
   fetchAllCarousels,
-  fetchCarouselList,
   fetchCarouselById,
-  createCarousel,
-  updateCarousel,
-  deleteCarousel,
-  batchDeleteCarousel,
-  toggleCarouselStatus,
-  batchUpdateSortOrder,
+  fetchCarouselList,
   saveCarousel,
+  toggleCarouselStatus,
+  updateCarousel
 } from '@/service/api/carousel/index';
 
 const BASE_URL = '/api';
@@ -32,7 +31,7 @@ describe('fetchActiveCarousels - 获取已启用轮播图列表', () => {
   it('should return active carousels', async () => {
     const mockData = [
       { id: 1, name: 'Banner1', title: '首页Banner1', image: '/img/banner1.jpg', status: 1 },
-      { id: 2, name: 'Banner2', title: '首页Banner2', image: '/img/banner2.jpg', status: 1 },
+      { id: 2, name: 'Banner2', title: '首页Banner2', image: '/img/banner2.jpg', status: 1 }
     ];
     mock.onGet(`${BASE_URL}/portal/carousel/list`).reply(200, mockData);
 
@@ -62,7 +61,7 @@ describe('fetchCarouselList (portal) - 分页获取轮播图列表', () => {
   it('should return paged carousel list', async () => {
     const mockData = [
       { id: 1, name: '轮播图1' },
-      { id: 2, name: '轮播图2' },
+      { id: 2, name: '轮播图2' }
     ];
     mock.onGet(`${BASE_URL}/portal/carousel/list/paged`).reply(200, mockData);
 

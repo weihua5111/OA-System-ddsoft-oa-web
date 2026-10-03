@@ -2,7 +2,7 @@
  * useCollaboration Hook 测试
  * 测试在线表格实时协作功能
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('useCollaboration Hook', () => {
   beforeEach(() => {
@@ -21,7 +21,7 @@ describe('useCollaboration Hook', () => {
     autoConnect: false,
     heartbeatInterval: 30000,
     reconnectInterval: 3000,
-    maxReconnectAttempts: 10,
+    maxReconnectAttempts: 10
   };
 
   describe('初始化', () => {
@@ -98,9 +98,7 @@ describe('useCollaboration Hook', () => {
       const { useCollaboration } = await import('@/composables/useCollaboration');
       const collaboration = useCollaboration(defaultOptions);
 
-      collaboration.onlineUsers.value = [
-        { userId: 'user1', userName: 'User 1', color: '#FF0000' },
-      ];
+      collaboration.onlineUsers.value = [{ userId: 'user1', userName: 'User 1', color: '#FF0000' }];
 
       collaboration.disconnect();
 
@@ -138,7 +136,7 @@ describe('useCollaboration Hook', () => {
         column: 2,
         userId: 'user1',
         userName: 'User 1',
-        color: '#FF0000',
+        color: '#FF0000'
       });
 
       collaboration.disconnect();
@@ -176,7 +174,7 @@ describe('useCollaboration Hook', () => {
         column: 2,
         userId: 'other-user',
         userName: 'Other User',
-        color: '#00FF00',
+        color: '#00FF00'
       });
 
       const result = collaboration.updateCell(1, 2, 'new value');
@@ -194,7 +192,7 @@ describe('useCollaboration Hook', () => {
         column: 2,
         userId: 'current-user',
         userName: 'Current User',
-        color: '#FF0000',
+        color: '#FF0000'
       });
 
       const result = collaboration.updateCell(1, 2, 'new value');
@@ -255,7 +253,7 @@ describe('useCollaboration Hook', () => {
         column: 2,
         userId: 'other-user',
         userName: 'Other User',
-        color: '#00FF00',
+        color: '#00FF00'
       });
 
       // 解锁操作不会改变锁的状态
@@ -285,7 +283,7 @@ describe('useCollaboration Hook', () => {
         column: 2,
         userId: 'other-user',
         userName: 'Other User',
-        color: '#00FF00',
+        color: '#00FF00'
       });
 
       const result = collaboration.isCellLocked(1, 2);
@@ -303,7 +301,7 @@ describe('useCollaboration Hook', () => {
         column: 2,
         userId: 'current-user',
         userName: 'Current User',
-        color: '#FF0000',
+        color: '#FF0000'
       });
 
       const result = collaboration.isCellLocked(1, 2);
@@ -321,8 +319,8 @@ describe('useCollaboration Hook', () => {
         type: 'onlineUsers',
         onlineUsers: [
           { userId: 'user1', userName: 'User 1', color: '#FF0000' },
-          { userId: 'user2', userName: 'User 2', color: '#00FF00' },
-        ],
+          { userId: 'user2', userName: 'User 2', color: '#00FF00' }
+        ]
       });
 
       expect(collaboration.onlineUsers.value).toHaveLength(2);
@@ -336,7 +334,7 @@ describe('useCollaboration Hook', () => {
         type: 'userJoined',
         userId: 'user1',
         userName: 'User 1',
-        cursor: { row: 1, column: 2, color: '#FF0000' },
+        cursor: { row: 1, column: 2, color: '#FF0000' }
       });
 
       expect(collaboration.onlineUsers.value).toHaveLength(1);
@@ -346,14 +344,12 @@ describe('useCollaboration Hook', () => {
       const { useCollaboration } = await import('@/composables/useCollaboration');
       const collaboration = useCollaboration({ ...defaultOptions, autoConnect: false });
 
-      collaboration.onlineUsers.value = [
-        { userId: 'user1', userName: 'User 1', color: '#FF0000' },
-      ];
+      collaboration.onlineUsers.value = [{ userId: 'user1', userName: 'User 1', color: '#FF0000' }];
 
       collaboration.handleMessage({
         type: 'userLeft',
         userId: 'user1',
-        userName: 'User 1',
+        userName: 'User 1'
       });
 
       expect(collaboration.onlineUsers.value).toHaveLength(0);
@@ -373,8 +369,8 @@ describe('useCollaboration Hook', () => {
           row: 1,
           column: 2,
           oldValue: 'old',
-          newValue: 'new',
-        },
+          newValue: 'new'
+        }
       });
 
       expect(onCellUpdate).toHaveBeenCalled();
@@ -387,7 +383,7 @@ describe('useCollaboration Hook', () => {
       collaboration.handleMessage({
         type: 'cursorMove',
         userId: 'user1',
-        cursor: { row: 5, column: 10 },
+        cursor: { row: 5, column: 10 }
       });
 
       expect(collaboration.remoteCursors.value.has('user1')).toBe(true);
@@ -413,7 +409,7 @@ describe('useCollaboration Hook', () => {
 
       collaboration.handleMessage({
         type: 'scroll',
-        data: { scrollLeft: 100, scrollTop: 200 },
+        data: { scrollLeft: 100, scrollTop: 200 }
       });
 
       expect(onScroll).toHaveBeenCalled();

@@ -2,29 +2,63 @@
  * 岗位管理测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/system/post', () => ({
   fetchGetPostList: vi.fn(),
   fetchBatchDeletePost: vi.fn(),
-  fetchGetPostDeptSelect: vi.fn(),
+  fetchGetPostDeptSelect: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/system/post', name: 'system_post', component: { template: '<div>Post</div>' } },
+  { path: '/system/post', name: 'system_post', component: { template: '<div>Post</div>' } }
 ];
 
-const mockPostList = createPaginatedResponse([
-  { postId: 1, postCode: 'CEO', postName: '首席执行官', postCategory: '高层管理', postSort: 1, status: '0', createTime: '2024-01-01' },
-  { postId: 2, postCode: 'CTO', postName: '首席技术官', postCategory: '高层管理', postSort: 2, status: '0', createTime: '2024-01-02' },
-  { postId: 3, postCode: 'DEV', postName: '开发工程师', postCategory: '技术岗位', postSort: 3, status: '1', createTime: '2024-01-03' },
-], 3);
+const mockPostList = createPaginatedResponse(
+  [
+    {
+      postId: 1,
+      postCode: 'CEO',
+      postName: '首席执行官',
+      postCategory: '高层管理',
+      postSort: 1,
+      status: '0',
+      createTime: '2024-01-01'
+    },
+    {
+      postId: 2,
+      postCode: 'CTO',
+      postName: '首席技术官',
+      postCategory: '高层管理',
+      postSort: 2,
+      status: '0',
+      createTime: '2024-01-02'
+    },
+    {
+      postId: 3,
+      postCode: 'DEV',
+      postName: '开发工程师',
+      postCategory: '技术岗位',
+      postSort: 3,
+      status: '1',
+      createTime: '2024-01-03'
+    }
+  ],
+  3
+);
 
 const mockDeptTree = [
-  { id: '1', label: '总公司', children: [{ id: '100', label: '技术部' }, { id: '101', label: '运营部' }] },
+  {
+    id: '1',
+    label: '总公司',
+    children: [
+      { id: '100', label: '技术部' },
+      { id: '101', label: '运营部' }
+    ]
+  },
   { id: '2', label: '分公司', children: [{ id: '200', label: '销售部' }] }
 ];
 
@@ -60,7 +94,9 @@ describe('岗位管理 - 页面加载', () => {
 });
 
 describe('岗位管理 - 数据操作', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('应正确删除岗位', async () => {
     const { fetchBatchDeletePost } = await import('@/service/api/system/post');

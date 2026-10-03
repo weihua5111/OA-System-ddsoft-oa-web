@@ -1,8 +1,14 @@
-﻿<script setup lang="ts">
-import { ref, computed, watch } from 'vue';
-import { NModal, NGrid, NGridItem, NInput, NButton, NScrollbar, NEmpty } from 'naive-ui';
+<script setup lang="ts">
+import { computed, defineComponent, h, ref, watch } from 'vue';
+import { NButton, NEmpty, NGrid, NGridItem, NInput, NModal, NScrollbar } from 'naive-ui';
+defineOptions(
+  defineComponent({
+    name: 'IconSelectorScript'
+  })
+);
+</script>
 
-
+<script lang="ts">
 defineOptions({
   name: 'IconSelector'
 });
@@ -96,9 +102,7 @@ const filteredIcons = computed(() => {
   const result: Record<string, string[]> = {};
 
   for (const [setName, icons] of Object.entries(iconSets)) {
-    const filtered = icons.filter(icon =>
-      icon.toLowerCase().includes(searchValue.value.toLowerCase())
-    );
+    const filtered = icons.filter(icon => icon.toLowerCase().includes(searchValue.value.toLowerCase()));
     if (filtered.length > 0) {
       result[setName] = filtered;
     }
@@ -136,6 +140,11 @@ watch(
     }
   }
 );
+
+export function getIconComponent(iconName: string) {
+  // Return a simple span with icon class for rendering
+  return () => h('span', { class: ['icon-display', iconName] });
+}
 </script>
 
 <template>
@@ -148,13 +157,9 @@ watch(
     @update:show="val => emit('update:visible', val)"
   >
     <NSpace vertical :size="16">
-      <NInput
-        v-model:value="searchValue"
-        placeholder="搜索图标..."
-        clearable
-      >
+      <NInput v-model:value="searchValue" placeholder="搜索图标..." clearable>
         <template #prefix>
-          <n-icon aria-hidden="true"><i class="i-material-symbols:search" /></n-icon>
+          <NIcon aria-hidden="true"><i class="i-material-symbols:search" /></NIcon>
         </template>
       </NInput>
 
@@ -194,19 +199,6 @@ watch(
   </NModal>
 </template>
 
-<script lang="ts">
-import { defineComponent, h } from 'vue';
-
-export default defineComponent({
-  name: 'IconSelectorScript'
-});
-
-export function getIconComponent(iconName: string) {
-  // Return a simple span with icon class for rendering
-  return () => h('span', { class: ['icon-display', iconName] });
-}
-</script>
-
 <style scoped lang="scss">
 .icon-set {
   margin-bottom: 24px;
@@ -227,7 +219,13 @@ export function getIconComponent(iconName: string) {
   padding: 12px 8px;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   border: 2px solid transparent;
 
   &:hover {

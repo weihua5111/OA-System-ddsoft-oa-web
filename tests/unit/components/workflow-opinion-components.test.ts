@@ -2,8 +2,9 @@
  * 流程意见管理组件族测试
  * @description 测试 OpinionManager, OpinionTimeline, RichTextEditor 组件
  */
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
   fetchOpinionList: vi.fn(() => Promise.resolve({ data: [] }))
@@ -32,7 +33,17 @@ describe('OpinionManager 意见管理组件', () => {
       const handleSaveScore = vi.fn();
       const handleResetToDefault = vi.fn();
       const handleCancelAdd = vi.fn();
-      return { handleSelect, handleAddOpinion, handleEdit, handleSaveEdit, handleDelete, handleScore, handleSaveScore, handleResetToDefault, handleCancelAdd };
+      return {
+        handleSelect,
+        handleAddOpinion,
+        handleEdit,
+        handleSaveEdit,
+        handleDelete,
+        handleScore,
+        handleSaveScore,
+        handleResetToDefault,
+        handleCancelAdd
+      };
     },
     template: '<div class="opinion-manager"><button @click="handleAddOpinion">保存意见</button></div>'
   };
@@ -182,7 +193,8 @@ describe('RichTextEditor 富文本编辑器组件', () => {
       const getButtonStyle = vi.fn(() => ({}));
       return { isActive, runCommand, getToolbarConfig, handleToolbarClick, getButtonStyle };
     },
-    template: '<div class="rich-text-editor"><div class="editor-content" contenteditable="true">{{ modelValue }}</div></div>'
+    template:
+      '<div class="rich-text-editor"><div class="editor-content" contenteditable="true">{{ modelValue }}</div></div>'
   };
 
   afterEach(() => wrapper?.unmount());

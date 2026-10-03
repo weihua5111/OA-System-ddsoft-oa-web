@@ -2,7 +2,7 @@
  * 路由守卫 SSO 登录恢复测试
  * @description 测试 src/router/guard/route.ts 中 restoreSSOLoginFromUrl 和 restoreSSOLogin
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockRouteStore = {
   isInitConstantRoute: false,

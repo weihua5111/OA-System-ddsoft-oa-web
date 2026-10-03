@@ -2,7 +2,7 @@
 /**
  * 响应内容设置弹窗组件
  * 功能对照j前端 resContentModal.vue 实现
- * 
+ *
  * 功能清单（完全对齐）：
  * 1. 选择应用 - 调用 AppSelector 组件
  * 2. 选择文章 - 调用 ArticleSelector 组件
@@ -13,8 +13,8 @@
  * 7. 富文本编辑
  */
 import { ref, watch } from 'vue';
-import { NModal, NCard, NButton, NSpace, NGrid, NGi, NFormItem, NInput, NTag, useMessage } from 'naive-ui';
-
+import { NButton, NCard, NFormItem, NGi, NGrid, NInput, NModal, NSpace, NTag, useMessage } from 'naive-ui';
+import { fetchGetOssAccessUrl } from '@/service/api/system/personal-setting';
 import Ckeditor from '@/components/Ckeditor.vue';
 import FileSelector from '@/views/_business/file-library/file-library/selector/FileSelector.vue';
 import dataSelector from '@/views/_business/workflow/workflow/freeflow/dataSelector.vue';
@@ -22,7 +22,10 @@ import AppSelector from '@/views/_business/workflow/workflow/components/Selector
 import FlowSelector from '@/views/_business/workflow/workflow/components/FlowSelector.vue';
 import menuSelector from '@/views/_common/menu-admin/components/menuSelector.vue';
 import ArticleSelector from './components/ArticleSelector.vue';
-import { fetchGetOssAccessUrl } from '@/service/api/system/personal-setting';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'ResContentModal' });
 
@@ -43,19 +46,19 @@ interface Props {
 
 interface Emits {
   (e: 'update:show', value: boolean): void;
-  (e: 'ok', data: {
-    appList: Array<{ appName: string; id: string | number; webIcon: string }>;
-    relevantDataList: Array<{ moduleName: string; dataContent: string }>;
-    flowList: Array<{ name: string }>;
-    fileList: Array<{ fileShowName: string }>;
-    menuList: Array<{ name: string }>;
-    articleList: Array<{ name: string }>;
-    wordContent: string;
-  }): void;
+  (
+    e: 'ok',
+    data: {
+      appList: Array<{ appName: string; id: string | number; webIcon: string }>;
+      relevantDataList: Array<{ moduleName: string; dataContent: string }>;
+      flowList: Array<{ name: string }>;
+      fileList: Array<{ fileShowName: string }>;
+      menuList: Array<{ name: string }>;
+      articleList: Array<{ name: string }>;
+      wordContent: string;
+    }
+  ): void;
 }
-
-const props = defineProps<Props>();
-const emit = defineEmits<Emits>();
 
 const message = useMessage();
 
@@ -66,7 +69,7 @@ const message = useMessage();
  */
 function showModal(rec: any) {
   console.log(rec, 'recccccccccccccc');
-  
+
   // 加载富文本内容
   wordContent.value = rec.wordContent || '';
 
@@ -247,16 +250,16 @@ function getUserApp() {
 function apptusr(apps: Array<{ appName: string; id: string | number; webIcon?: string }>) {
   const nameList: string[] = [];
   const arr: Array<{ appName: string; id: string | number; webIcon?: string }> = [];
-  
+
   for (const i in apps) {
     nameList.push(apps[i].appName);
-    arr.push({ 
-      appName: apps[i].appName, 
-      id: apps[i].id, 
-      webIcon: apps[i].webIcon 
+    arr.push({
+      appName: apps[i].appName,
+      id: apps[i].id,
+      webIcon: apps[i].webIcon
     });
   }
-  
+
   appList.value = arr;
 }
 
@@ -291,23 +294,9 @@ async function selectData(row: any, obj: { module: string; detailUrl?: string; d
     const link = obj.detailUrl;
     for (const i in row) {
       // 构建完整的流程跳转URL
-      row[i].urlHerf =
-        link +
-        'flowId=' +
-        row[i].procid +
-        '&stepId=' +
-        row[i].stepid +
-        '&formId=' +
-        row[i].formid +
-        '&frmVer=' +
-        row[i].frmver +
-        '&instId=' +
-        row[i].instid +
-        '&taskId=' +
-        row[i].taskid +
-        '&stepName=' +
-        row[i].curstep +
-        '&readOnly=true&open=link';
+      row[i].urlHerf = `${link}flowId=${row[i].procid}&stepId=${row[i].stepid}&formId=${row[i].formid}&frmVer=${
+        row[i].frmver
+      }&instId=${row[i].instid}&taskId=${row[i].taskid}&stepName=${row[i].curstep}&readOnly=true&open=link`;
       arr.push(row[i].urlHerf);
       arrName.push(row[i].name);
     }
@@ -318,19 +307,19 @@ async function selectData(row: any, obj: { module: string; detailUrl?: string; d
         // 非最后一项使用换行标签
         relevantDataList.value.push({
           moduleName: '业务流程',
-          dataContent: '<a href="' + arr[j] + '" rel="noopener noreferrer" target="_blank">' + arrName[j] + '</a></br>'
+          dataContent: `<a href="${arr[j]}" rel="noopener noreferrer" target="_blank">${arrName[j]}</a></br>`
         });
       } else {
         // 最后一项不使用换行
         relevantDataList.value.push({
           moduleName: '业务流程',
-          dataContent: '<a href="' + arr[j] + '" rel="noopener noreferrer" target="_blank">' + arrName[j] + '</a>'
+          dataContent: `<a href="${arr[j]}" rel="noopener noreferrer" target="_blank">${arrName[j]}</a>`
         });
       }
     }
   } else if (obj.module === '文件系统') {
     // 文件系统模块：根据 fileId 调用 /system/oss/accessUrl 拼出永久可访问链接
-    const requests = (row as any[]).map(async (file) => {
+    const requests = (row as any[]).map(async file => {
       const fileId = file.id;
       const fileName = file.name || '文件';
       try {
@@ -338,20 +327,19 @@ async function selectData(row: any, obj: { module: string; detailUrl?: string; d
         const url = res?.data?.url || `/resource/${fileId}`;
         relevantDataList.value.push({
           moduleName: '文件系统',
-          dataContent:
-            '<a href="' + url + '" target="_blank">' + fileName + '</a>'
+          dataContent: `<a href="${url}" target="_blank">${fileName}</a>`
         });
       } catch {
         relevantDataList.value.push({
           moduleName: '文件系统',
-          dataContent: '<span>' + fileName + ' (ID: ' + fileId + ')</span>'
+          dataContent: `<span>${fileName} (ID: ${fileId})</span>`
         });
       }
     });
     await Promise.all(requests);
   } else {
     // 其他模块处理 - 通用数据模块
-    const link = obj.detailUrl + obj.detailArg + '=';
+    const link = `${obj.detailUrl + obj.detailArg}=`;
     for (const i in row) {
       row[i].id = link + row[i].id;
       arr.push(row[i].id);
@@ -363,12 +351,12 @@ async function selectData(row: any, obj: { module: string; detailUrl?: string; d
       if (Number(j) < arr.length - 1) {
         relevantDataList.value.push({
           moduleName: obj.module,
-          dataContent: '<a href="' + arr[j] + '" rel="noopener noreferrer" target="_blank">' + arrName[j] + '</a></br>'
+          dataContent: `<a href="${arr[j]}" rel="noopener noreferrer" target="_blank">${arrName[j]}</a></br>`
         });
       } else {
         relevantDataList.value.push({
           moduleName: obj.module,
-          dataContent: '<a href="' + arr[j] + '" rel="noopener noreferrer" target="_blank">' + arrName[j] + '</a>'
+          dataContent: `<a href="${arr[j]}" rel="noopener noreferrer" target="_blank">${arrName[j]}</a>`
         });
       }
     }
@@ -466,7 +454,8 @@ function removeArticle(index: number) {
  */
 function handleSubmit() {
   // 对齐j前端: $emit('ok', ...) 传递7个独立参数
-  emit('ok', 
+  emit(
+    'ok',
     appList.value,
     relevantDataList.value,
     flowList.value,
@@ -492,83 +481,87 @@ function handleCancel() {
  * 监听显示状态变化，初始化数据
  * 对应j前端 showModal(rec) 方法中的数据加载逻辑
  */
-watch(() => props.show, (newVal) => {
-  if (newVal && props.currentItem) {
-    // 打印日志用于调试
-    console.log(props.currentItem, 'recccccccccccccc');
-    
-    // 加载富文本内容
-    wordContent.value = props.currentItem.wordContent || '';
+watch(
+  () => props.show,
+  newVal => {
+    if (newVal && props.currentItem) {
+      // 打印日志用于调试
+      console.log(props.currentItem, 'recccccccccccccc');
 
-    // 解析菜单列表
-    if (props.currentItem.menus) {
-      try {
-        menuList.value = JSON.parse(props.currentItem.menus);
-      } catch {
+      // 加载富文本内容
+      wordContent.value = props.currentItem.wordContent || '';
+
+      // 解析菜单列表
+      if (props.currentItem.menus) {
+        try {
+          menuList.value = JSON.parse(props.currentItem.menus);
+        } catch {
+          menuList.value = [];
+        }
+      } else {
         menuList.value = [];
       }
-    } else {
-      menuList.value = [];
-    }
 
-    // 解析相关数据列表
-    if (props.currentItem.datas) {
-      try {
-        relevantDataList.value = JSON.parse(props.currentItem.datas);
-      } catch {
+      // 解析相关数据列表
+      if (props.currentItem.datas) {
+        try {
+          relevantDataList.value = JSON.parse(props.currentItem.datas);
+        } catch {
+          relevantDataList.value = [];
+        }
+      } else {
         relevantDataList.value = [];
       }
-    } else {
-      relevantDataList.value = [];
-    }
 
-    // 解析应用列表
-    if (props.currentItem.applactions) {
-      try {
-        appList.value = JSON.parse(props.currentItem.applactions);
-      } catch {
+      // 解析应用列表
+      if (props.currentItem.applactions) {
+        try {
+          appList.value = JSON.parse(props.currentItem.applactions);
+        } catch {
+          appList.value = [];
+        }
+      } else {
         appList.value = [];
       }
-    } else {
-      appList.value = [];
-    }
 
-    // 解析流程列表
-    if (props.currentItem.flows) {
-      try {
-        flowList.value = JSON.parse(props.currentItem.flows);
-      } catch {
+      // 解析流程列表
+      if (props.currentItem.flows) {
+        try {
+          flowList.value = JSON.parse(props.currentItem.flows);
+        } catch {
+          flowList.value = [];
+        }
+      } else {
         flowList.value = [];
       }
-    } else {
-      flowList.value = [];
-    }
 
-    // 解析文章列表
-    if (props.currentItem.articles) {
-      try {
-        articleList.value = JSON.parse(props.currentItem.articles);
-      } catch {
+      // 解析文章列表
+      if (props.currentItem.articles) {
+        try {
+          articleList.value = JSON.parse(props.currentItem.articles);
+        } catch {
+          articleList.value = [];
+        }
+      } else {
         articleList.value = [];
       }
-    } else {
-      articleList.value = [];
-    }
 
-    // 解析文件列表
-    if (props.currentItem.files) {
-      try {
-        fileList.value = JSON.parse(props.currentItem.files);
-      } catch {
+      // 解析文件列表
+      if (props.currentItem.files) {
+        try {
+          fileList.value = JSON.parse(props.currentItem.files);
+        } catch {
+          fileList.value = [];
+        }
+      } else {
         fileList.value = [];
       }
-    } else {
-      fileList.value = [];
+    } else if (!newVal) {
+      resetForm();
     }
-  } else if (!newVal) {
-    resetForm();
-  }
-}, { immediate: true });
+  },
+  { immediate: true }
+);
 </script>
 
 <template>
@@ -587,7 +580,11 @@ watch(() => props.show, (newVal) => {
         <NFormItem label="选择应用" :show-feedback="false">
           <NButton type="primary" @click="getUserApp">选择应用</NButton>
           <div v-if="appList.length > 0" style="margin-top: 8px; margin-left: 16px">
-            <div v-for="(item, index) in appList" :key="index" style="display: inline-block; margin-right: 8px; margin-bottom: 8px">
+            <div
+              v-for="(item, index) in appList"
+              :key="index"
+              style="display: inline-block; margin-right: 8px; margin-bottom: 8px"
+            >
               <span class="titleNowrap" v-html="item.appName"></span>
               <a class="deleteIcon" @click="removeApp(index)">
                 <NTag type="error" size="small" closable @close="removeApp(index)">×</NTag>
@@ -602,7 +599,11 @@ watch(() => props.show, (newVal) => {
         <NFormItem label="选择文章" :show-feedback="false">
           <NButton type="primary" @click="getArticle">选择文章</NButton>
           <div v-if="articleList.length > 0" style="margin-top: 8px; margin-left: 16px">
-            <div v-for="(item, index) in articleList" :key="index" style="display: inline-block; margin-right: 8px; margin-bottom: 8px">
+            <div
+              v-for="(item, index) in articleList"
+              :key="index"
+              style="display: inline-block; margin-right: 8px; margin-bottom: 8px"
+            >
               <span class="titleNowrap" v-html="item.name"></span>
               <a class="deleteIcon" @click="removeArticle(index)">
                 <NTag type="error" size="small" closable @close="removeArticle(index)">×</NTag>
@@ -617,7 +618,11 @@ watch(() => props.show, (newVal) => {
         <NFormItem label="选择菜单" :show-feedback="false">
           <NButton type="primary" @click="getMenu">选择菜单</NButton>
           <div v-if="menuList.length > 0" style="margin-top: 8px; margin-left: 16px">
-            <div v-for="(item, index) in menuList" :key="index" style="display: inline-block; margin-right: 8px; margin-bottom: 8px">
+            <div
+              v-for="(item, index) in menuList"
+              :key="index"
+              style="display: inline-block; margin-right: 8px; margin-bottom: 8px"
+            >
               <span class="titleNowrap" v-html="item.name"></span>
               <a class="deleteIcon" @click="removeMenu(index)">
                 <NTag type="error" size="small" closable @close="removeMenu(index)">×</NTag>
@@ -632,7 +637,11 @@ watch(() => props.show, (newVal) => {
         <NFormItem label="选择文件" :show-feedback="false">
           <NButton type="primary" @click="fsOpen">选择文件</NButton>
           <div v-if="fileList.length > 0" style="margin-top: 8px; margin-left: 16px">
-            <div v-for="(item, index) in fileList" :key="index" style="display: inline-block; margin-right: 8px; margin-bottom: 8px">
+            <div
+              v-for="(item, index) in fileList"
+              :key="index"
+              style="display: inline-block; margin-right: 8px; margin-bottom: 8px"
+            >
               <span class="titleNowrap" v-html="item.fileShowName"></span>
               <a class="deleteIcon" @click="removeFile(index)">
                 <NTag type="error" size="small" closable @close="removeFile(index)">×</NTag>
@@ -649,7 +658,11 @@ watch(() => props.show, (newVal) => {
           <div v-if="relevantDataList.length > 0" style="margin-top: 8px; margin-left: 16px">
             <div v-for="(item, index) in relevantDataList" :key="index" style="margin-bottom: 8px">
               <NTag color="blue">{{ item.moduleName }}</NTag>
-              <span class="titleNowrap" v-html="item.dataContent" style="padding-bottom: 10px; display: inline-block"></span>
+              <span
+                class="titleNowrap"
+                style="padding-bottom: 10px; display: inline-block"
+                v-html="item.dataContent"
+              ></span>
               <a class="deleteIcon" @click="removeRelevant(index)">
                 <NTag type="error" size="small" closable @close="removeRelevant(index)">×</NTag>
               </a>
@@ -663,7 +676,11 @@ watch(() => props.show, (newVal) => {
         <NFormItem label="新建流程" :show-feedback="false">
           <NButton type="primary" @click="getFlow">选择流程</NButton>
           <div v-if="flowList.length > 0" style="margin-top: 8px; margin-left: 16px">
-            <div v-for="(item, index) in flowList" :key="index" style="display: inline-block; margin-right: 8px; margin-bottom: 8px">
+            <div
+              v-for="(item, index) in flowList"
+              :key="index"
+              style="display: inline-block; margin-right: 8px; margin-bottom: 8px"
+            >
               <span class="titleNowrap" v-html="item.name"></span>
               <a class="deleteIcon" @click="removeFlow(index)">
                 <NTag type="error" size="small" closable @close="removeFlow(index)">×</NTag>
@@ -679,8 +696,8 @@ watch(() => props.show, (newVal) => {
           v-if="show"
           v-model="wordContent"
           :configs="true"
-          :type="'ClassicEditor'"
-          :placeholder="'响应内容'"
+          type="ClassicEditor"
+          placeholder="响应内容"
           :border="true"
         />
       </NGi>
@@ -698,33 +715,19 @@ watch(() => props.show, (newVal) => {
     <FileSelector :visible="fsFlag" @selected="selectedFile" @update:visible="fsClose" />
 
     <!-- 数据选择器组件 -->
-    <dataSelector ref="dataSelectorRef" />
+    <DataSelector ref="dataSelectorRef" />
 
     <!-- 应用选择器组件 -->
-    <AppSelector
-      :visible="false"
-      @confirm="apptusr"
-    />
+    <AppSelector :visible="false" @confirm="apptusr" />
 
     <!-- 流程选择器组件 -->
-    <FlowSelector
-      ref="flowSelectorRef"
-      :visible="false"
-      @confirm="selectFlow"
-    />
+    <FlowSelector ref="flowSelectorRef" :visible="false" @confirm="selectFlow" />
 
     <!-- 菜单选择器组件 -->
-    <menuSelector
-      ref="menuSelectorRef"
-      :visible="false"
-      @ok="selectMenu"
-    />
+    <MenuSelector ref="menuSelectorRef" :visible="false" @ok="selectMenu" />
 
     <!-- 文章选择器组件 -->
-    <ArticleSelector
-      :visible="false"
-      @ok="selectArticle"
-    />
+    <ArticleSelector :visible="false" @ok="selectArticle" />
   </NModal>
 </template>
 

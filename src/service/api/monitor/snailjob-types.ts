@@ -1,15 +1,15 @@
-﻿/**
+/**
  * SnailJob任务常量定义
  */
 import type {
+  ExecuteStatus,
+  ExecutorType,
   SnailJob,
-  SnailJobQuery,
   SnailJobLog,
   SnailJobLogQuery,
+  SnailJobQuery,
   SnailJobStatus,
-  ExecutorType,
-  TaskType,
-  ExecuteStatus
+  TaskType
 } from './snailjob';
 
 export {

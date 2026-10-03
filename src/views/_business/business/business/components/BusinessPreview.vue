@@ -4,11 +4,26 @@
  * @author chenweihua
  * 功能：预览业务组合器的配置效果，包括主表、副表、字段摘要等
  */
-import { ref, watch, computed } from 'vue';
-import { NModal, NCard, NTabs, NTabPane, NGrid, NGi, NSpace, NTag, NText, NDivider, NButton, NIcon, NEmpty, NAlert, NDataTable, useMessage } from 'naive-ui';
+import { computed, ref, watch } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NDivider,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NModal,
+  NSpace,
+  NTabPane,
+  NTabs,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 
 interface Props {
   visible: boolean;
@@ -116,43 +131,39 @@ const mockSummaryFields: SummaryField[] = [
 // 副表列配置
 const getSubTableColumns = (data: Record<string, any>[]): DataTableColumns<Record<string, any>> => {
   if (data.length === 0) return [];
-  
+
   const firstRow = data[0];
   const columns: DataTableColumns<Record<string, any>> = Object.keys(firstRow).map(key => ({
     title: key,
-    key: key,
+    key,
     width: 120,
     ellipsis: { tooltip: true }
   }));
-  
+
   return columns;
 };
 
 // 当前展示的主表数据
 const displayMainData = computed(() => {
-  return Object.keys(props.mainTableData).length > 0 
-    ? props.mainTableData 
-    : mockMainTableData;
+  return Object.keys(props.mainTableData).length > 0 ? props.mainTableData : mockMainTableData;
 });
 
 // 当前展示的副表列表
 const displaySubTableList = computed(() => {
-  return props.subTableList.length > 0 
-    ? props.subTableList 
-    : mockSubTableList;
+  return props.subTableList.length > 0 ? props.subTableList : mockSubTableList;
 });
 
 // 当前展示的摘要字段
 const displaySummaryFields = computed(() => {
-  return props.summaryFields.length > 0 
-    ? props.summaryFields 
-    : mockSummaryFields;
+  return props.summaryFields.length > 0 ? props.summaryFields : mockSummaryFields;
 });
 
 // 摘要预览HTML
 const summaryPreviewHtml = computed(() => {
   return displaySummaryFields.value
-    .map(field => `<span style="color: ${field.color || '#333'}; font-weight: 500;">${field.label}：${field.value}</span>`)
+    .map(
+      field => `<span style="color: ${field.color || '#333'}; font-weight: 500;">${field.label}：${field.value}</span>`
+    )
     .join('&nbsp;&nbsp;&nbsp;&nbsp;');
 });
 
@@ -163,11 +174,14 @@ function handleClose() {
 }
 
 // 监听visible变化
-watch(() => props.visible, (val) => {
-  if (val) {
-    activeTab.value = 'summary';
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      activeTab.value = 'summary';
+    }
   }
-});
+);
 </script>
 
 <template>
@@ -178,7 +192,7 @@ watch(() => props.visible, (val) => {
     :style="{ width: '1000px', maxHeight: '80vh' }"
     :bordered="false"
     :segmented="{ content: true, footer: true }"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="val => emit('update:visible', val)"
   >
     <template #header-extra>
       <NSpace :size="12">
@@ -229,7 +243,7 @@ watch(() => props.visible, (val) => {
                 <NText depth="3">{{ Object.keys(displayMainData).length }} 个字段</NText>
               </NSpace>
             </template>
-            
+
             <NGrid :cols="3" :x-gap="16" :y-gap="12">
               <NGi v-for="(value, key) in displayMainData" :key="key">
                 <div class="field-item">
@@ -242,12 +256,7 @@ watch(() => props.visible, (val) => {
         </NTabPane>
 
         <!-- 副表 -->
-        <NTabPane
-          v-for="subTable in displaySubTableList"
-          :key="subTable.id"
-          :name="subTable.id"
-          :tab="subTable.name"
-        >
+        <NTabPane v-for="subTable in displaySubTableList" :key="subTable.id" :name="subTable.id" :tab="subTable.name">
           <NCard size="small">
             <template #header-extra>
               <NSpace>
@@ -255,7 +264,7 @@ watch(() => props.visible, (val) => {
                 <NText depth="3">{{ subTable.data.length }} 条记录</NText>
               </NSpace>
             </template>
-            
+
             <NDataTable
               :columns="getSubTableColumns(subTable.data)"
               :data="subTable.data"

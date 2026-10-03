@@ -4,12 +4,12 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const routes = [
   { path: '/404', name: '404', component: { template: '<div>404</div>' } },
-  { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
+  { path: '/', name: 'home', component: { template: '<div>Home</div>' } }
 ];
 
 describe('Design Error 404 - 页面加载测试', () => {
@@ -40,8 +40,7 @@ describe('Design Error 404 - 组件配置测试', () => {
   });
 
   it('组件名称应符合命名规范', () => {
-    const validateComponentName = (name: string) =>
-      /^[A-Z][a-zA-Z0-9]*$/.test(name);
+    const validateComponentName = (name: string) => /^[A-Z][a-zA-Z0-9]*$/.test(name);
 
     expect(validateComponentName('Page404')).toBe(true);
     expect(validateComponentName('404Page')).toBe(false);
@@ -51,8 +50,7 @@ describe('Design Error 404 - 组件配置测试', () => {
 
 describe('Design Error 404 - 消息函数测试', () => {
   it('应返回正确的错误消息', () => {
-    const message = () =>
-      'The webmaster said that you can not enter this page...';
+    const message = () => 'The webmaster said that you can not enter this page...';
 
     expect(message()).toContain('webmaster');
     expect(message()).toContain('can not enter');
@@ -123,7 +121,7 @@ describe('Design Error 404 - 绝对定位测试', () => {
       position: 'absolute',
       top: '40%',
       left: '50%',
-      transform: 'translate(-50%, -50%)',
+      transform: 'translate(-50%, -50%)'
     };
 
     expect(positionStyles.position).toBe('absolute');

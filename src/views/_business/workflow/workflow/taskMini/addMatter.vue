@@ -5,9 +5,14 @@
  */
 import { defineOptions } from 'vue';
 import { ref } from 'vue';
-import { NModal, NForm, NFormItem, NInput, NButton, NSpace, NColorPicker, useMessage } from 'naive-ui';
-
+import { NButton, NColorPicker, NForm, NFormItem, NInput, NModal, NSpace, useMessage } from 'naive-ui';
 import { fetchTaskMiniCategorySave } from '@/service/api/oa';
+
+// ==================== 事件 ====================
+
+const emit = defineEmits<{
+  (e: 'saved'): void;
+}>();
 
 defineOptions({ name: 'TaskMiniAddMatter' });
 
@@ -31,17 +36,7 @@ const formData = ref({
 });
 
 /** 预设颜色列表 */
-const colorList = [
-  '#3186FB',
-  '#3BCFAD',
-  '#FF782B',
-  '#777AFC',
-  '#FCB91A',
-  '#009EB9',
-  '#F7618E',
-  '#00A8E2',
-  '#2A53A7'
-];
+const colorList = ['#3186FB', '#3BCFAD', '#FF782B', '#777AFC', '#FCB91A', '#009EB9', '#F7618E', '#00A8E2', '#2A53A7'];
 
 // ==================== 方法 ====================
 
@@ -103,12 +98,6 @@ async function handleSubmit() {
 function handleCancel() {
   visible.value = false;
 }
-
-// ==================== 事件 ====================
-
-const emit = defineEmits<{
-  (e: 'saved'): void;
-}>();
 </script>
 
 <template>
@@ -121,12 +110,7 @@ const emit = defineEmits<{
   >
     <NForm label-placement="left" label-width="80">
       <NFormItem label="分类名称">
-        <NInput
-          v-model:value="formData.matter"
-          placeholder="请输入分类名称"
-          :maxlength="14"
-          show-count
-        />
+        <NInput v-model:value="formData.matter" placeholder="请输入分类名称" :maxlength="14" show-count />
       </NFormItem>
 
       <NFormItem label="颜色">
@@ -137,14 +121,13 @@ const emit = defineEmits<{
             class="color-item"
             :class="{ active: formData.color === color }"
             :style="{ background: color }"
-            @click="selectColor(color)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"
+            role="button"
+            tabindex="0"
+            @click="selectColor(color)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
           />
-          <NColorPicker
-            v-model:pure-color="formData.color"
-            :swatches="[]"
-            :show-alpha="true"
-            size="small"
-          />
+          <NColorPicker v-model:pure-color="formData.color" :swatches="[]" :show-alpha="true" size="small" />
         </NSpace>
       </NFormItem>
     </NForm>
@@ -152,9 +135,7 @@ const emit = defineEmits<{
     <template #footer>
       <NSpace justify="end">
         <NButton @click="handleCancel">取消</NButton>
-        <NButton type="primary" :loading="submitLoading" @click="handleSubmit">
-          确定
-        </NButton>
+        <NButton type="primary" :loading="submitLoading" @click="handleSubmit">确定</NButton>
       </NSpace>
     </template>
   </NModal>
@@ -167,7 +148,13 @@ const emit = defineEmits<{
   border-radius: 4px;
   cursor: pointer;
   border: 2px solid transparent;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .color-item:hover {

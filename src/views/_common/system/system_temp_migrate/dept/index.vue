@@ -1,7 +1,6 @@
-﻿<script setup lang="tsx">
+<script setup lang="tsx">
 import { ref } from 'vue';
 import { NButton, NDivider } from 'naive-ui';
-
 import { jsonClone } from '@sa/utils';
 import { fetchBatchDeleteDept, fetchGetDeptList } from '@/service/api/system/dept';
 import { useAppStore } from '@/store/modules/app';
@@ -55,15 +54,19 @@ const {
   scrollX
 } = useNaiveTreeTable({
   keyField: 'deptId',
-    // 【2026-08-09 调试日志】打印从后端拿到的完整列表
-    api: async () => {
-      const res = await fetchGetDeptList(searchParams.value);
-      if (res.data) {
-        console.log('[DEPT-DEBUG][list api] 后端返回部门数 =', res.data.length);
-        res.data.forEach((d: any) => console.log(`[DEPT-DEBUG][list api]   id=${d.deptId} name=${d.deptName} parent=${d.parentId} ancestors=${d.ancestors} delFlag=${d.delFlag} status=${d.status}`));
-      }
-      return res;
-    },
+  // 【2026-08-09 调试日志】打印从后端拿到的完整列表
+  api: async () => {
+    const res = await fetchGetDeptList(searchParams.value);
+    if (res.data) {
+      console.log('[DEPT-DEBUG][list api] 后端返回部门数 =', res.data.length);
+      res.data.forEach((d: any) =>
+        console.log(
+          `[DEPT-DEBUG][list api]   id=${d.deptId} name=${d.deptName} parent=${d.parentId} ancestors=${d.ancestors} delFlag=${d.delFlag} status=${d.status}`
+        )
+      );
+    }
+    return res;
+  },
   transform: response => treeTransform(response, { idField: 'deptId' }),
   columns: () => [
     {
@@ -213,13 +216,13 @@ function addInRow(row: Api.System.Dept) {
           <template #prefix>
             <NButton v-if="!isCollapse" :disabled="!data.length" size="small" @click="expandAll">
               <template #icon>
-                <n-icon aria-hidden="true"><i class="i-quill-expand" /></n-icon>
+                <NIcon aria-hidden="true"><i class="i-quill-expand" /></NIcon>
               </template>
               {{ $t('page.system.dept.expandAll') }}
             </NButton>
             <NButton v-if="isCollapse" :disabled="!data.length" size="small" @click="collapseAll">
               <template #icon>
-                <n-icon aria-hidden="true"><i class="i-quill-collapse" /></n-icon>
+                <NIcon aria-hidden="true"><i class="i-quill-collapse" /></NIcon>
               </template>
               {{ $t('page.system.dept.collapseAll') }}
             </NButton>
@@ -227,7 +230,7 @@ function addInRow(row: Api.System.Dept) {
           <template #suffix>
             <NButton v-if="hasAuth('system:dept:import')" size="small" @click="openImportModal">
               <template #icon>
-                <n-icon aria-hidden="true"><i class="i-material-symbols-upload" /></n-icon>
+                <NIcon aria-hidden="true"><i class="i-material-symbols-upload" /></NIcon>
               </template>
               {{ $t('common.import') }}
             </NButton>
@@ -251,10 +254,7 @@ function addInRow(row: Api.System.Dept) {
         :row-data="editingData"
         @submitted="getData"
       />
-      <DeptImportModal
-        v-model:visible="importModalVisible"
-        @submitted="handleImportSuccess"
-      />
+      <DeptImportModal v-model:visible="importModalVisible" @submitted="handleImportSuccess" />
     </NCard>
   </div>
 </template>

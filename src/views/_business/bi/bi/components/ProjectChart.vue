@@ -4,17 +4,11 @@
  * 展示项目相关的统计图表
  * 包含：柱状图、饼图、趋势折线图
  */
-import { ref, computed, onMounted, watch, onUnmounted } from 'vue';
-import { NCard, NGrid, NGi, NSpin, NEmpty, NTabs, NTabPane } from 'naive-ui';
-
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { NCard, NEmpty, NGi, NGrid, NSpin, NTabPane, NTabs } from 'naive-ui';
 import * as echarts from 'echarts';
 import type { TooltipComponentFormatterCallbackParameters } from 'echarts';
-import type {
-  ProjectStatusStats,
-  ProjectTrendData,
-  ProjectCategoryStats,
-  ProjectProgressStats
-} from '@/types/api/bi';
+import type { ProjectCategoryStats, ProjectProgressStats, ProjectStatusStats, ProjectTrendData } from '@/types/api/bi';
 
 interface Props {
   statusData: ProjectStatusStats[];
@@ -350,7 +344,7 @@ watch(
 </script>
 
 <template>
-  <NCard title="项目统计" :bordered="false" style="border-radius: 12px;">
+  <NCard title="项目统计" :bordered="false" style="border-radius: 12px">
     <template #header-extra>
       <NTabs v-model:value="activeTab" type="line" size="small">
         <NTabPane name="status" tab="状态分布" />

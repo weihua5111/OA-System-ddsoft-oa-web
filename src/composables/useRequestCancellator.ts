@@ -1,26 +1,26 @@
-﻿/**
+/**
  * useRequestCancellator - 请求取消管理器
  * 用于管理 AbortController 生命周期，防止请求竞态条件
  * 组件卸载时自动取消所有进行中的请求
  * @see {@link https://developer.mozilla.org/en-US/docs/Web/API/AbortController}
  */
-import { ref, onUnmounted, readonly, type Ref, type UnwrapRef } from 'vue'
+import { type Ref, type UnwrapRef, onUnmounted, readonly, ref } from 'vue';
 
 /** 请求取消令牌 */
-export type RequestCancelToken = AbortSignal
+export type RequestCancelToken = AbortSignal;
 
 /** 请求取消器接口 */
 export interface RequestCancellator {
   /** 当前取消信号 */
-  readonly signal: UnwrapRef<RequestCancelToken | null>
+  readonly signal: UnwrapRef<RequestCancelToken | null>;
   /** 是否已取消 */
-  readonly isCancelled: Ref<boolean>
+  readonly isCancelled: Ref<boolean>;
   /** 创建新的取消令牌 */
-  createToken: () => RequestCancelToken
+  createToken: () => RequestCancelToken;
   /** 取消当前请求 */
-  cancel: () => void
+  cancel: () => void;
   /** 重置取消状态 */
-  reset: () => void
+  reset: () => void;
 }
 
 /**
@@ -51,24 +51,24 @@ export interface RequestCancellator {
  */
 export function useRequestCancellator(): RequestCancellator {
   /** 当前 AbortController */
-  const controller = ref<AbortController | null>(null)
+  const controller = ref<AbortController | null>(null);
 
   /** 当前取消信号 */
-  const signal = ref<AbortSignal | null>(null)
+  const signal = ref<AbortSignal | null>(null);
 
   /** 是否已取消 */
-  const isCancelled = ref(false)
+  const isCancelled = ref(false);
 
   /**
    * 创建新的取消令牌
    * 会先取消之前的请求，再创建新的 AbortController
    */
   function createToken(): RequestCancelSignal {
-    cancel()
-    controller.value = new AbortController()
-    signal.value = controller.value.signal
-    isCancelled.value = false
-    return signal.value
+    cancel();
+    controller.value = new AbortController();
+    signal.value = controller.value.signal;
+    isCancelled.value = false;
+    return signal.value;
   }
 
   /**
@@ -76,25 +76,25 @@ export function useRequestCancellator(): RequestCancellator {
    */
   function cancel(): void {
     if (controller.value) {
-      controller.value.abort()
+      controller.value.abort();
     }
-    isCancelled.value = true
+    isCancelled.value = true;
   }
 
   /**
    * 重置取消状态
    */
   function reset(): void {
-    controller.value = null
-    signal.value = null
-    isCancelled.value = false
+    controller.value = null;
+    signal.value = null;
+    isCancelled.value = false;
   }
 
   // 组件卸载时自动取消请求
   onUnmounted(() => {
-    cancel()
-    reset()
-  })
+    cancel();
+    reset();
+  });
 
   return {
     signal: readonly(signal) as Ref<AbortSignal | null>,
@@ -102,8 +102,8 @@ export function useRequestCancellator(): RequestCancellator {
     createToken,
     cancel,
     reset
-  }
+  };
 }
 
 /** 取消信号类型别名（兼容旧写法） */
-type AbortCancelSignal = AbortSignal
+type AbortCancelSignal = AbortSignal;

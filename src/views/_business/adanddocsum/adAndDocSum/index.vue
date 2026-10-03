@@ -5,14 +5,8 @@
  * 支持日/周/月/季度工作纪实的标签页切换
  */
 import { ref } from 'vue';
-import { NCard, NTabs, NTabPane, NIcon } from 'naive-ui';
-
-import {
-  DocumentTextOutline,
-  TimeOutline,
-  CalendarOutline,
-  BarChartOutline
-} from '@vicons/ionicons5';;;
+import { NCard, NIcon, NTabPane, NTabs } from 'naive-ui';
+import { BarChartOutline, CalendarOutline, DocumentTextOutline, TimeOutline } from '@vicons/ionicons5';
 import Day from './Day.vue';
 import Week from './Week.vue';
 import Month from './Month.vue';

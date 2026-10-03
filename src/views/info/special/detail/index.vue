@@ -4,15 +4,14 @@
  * 路由：/info/special/detail/:id
  * 功能：专题头部展示 + 该专题下文章列表（分页加载）
  */
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NSpin, NEmpty, NButton } from 'naive-ui';
-
+import { NButton, NEmpty, NSpin } from 'naive-ui';
 import { fetchInfoSpecialDetail } from '@/service/api/info/special';
 import { fetchInfoArticlePage } from '@/service/api/info/article';
-import InfoArticleCard from '@/components/Info/InfoArticleCard.vue';
-import type { InfoSpecial, InfoArticle } from '@/service/api/info/types';
+import type { InfoArticle, InfoSpecial } from '@/service/api/info/types';
 import { resolveMediaUrl } from '@/utils/info';
+import InfoArticleCard from '@/components/Info/InfoArticleCard.vue';
 
 defineOptions({ name: 'InfoSpecialDetail' });
 
@@ -29,7 +28,9 @@ const loading = ref(true);
 const listLoading = ref(false);
 
 /** 专题头图 */
-const headerBg = computed(() => resolveMediaUrl(special.value?.titleBackgroundImageUrl || special.value?.coverImageUrl || ''));
+const headerBg = computed(() =>
+  resolveMediaUrl(special.value?.titleBackgroundImageUrl || special.value?.coverImageUrl || '')
+);
 
 /** 加载专题信息与文章列表 */
 async function loadSpecial() {
@@ -79,7 +80,7 @@ onMounted(async () => {
 
 <template>
   <div class="special-detail-page">
-    <n-spin :show="loading">
+    <NSpin :show="loading">
       <template v-if="special">
         <!-- 专题头 -->
         <div class="special-header" :style="headerBg ? { backgroundImage: `url(${headerBg})` } : undefined">
@@ -92,26 +93,24 @@ onMounted(async () => {
 
         <!-- 文章列表 -->
         <div class="article-panel">
-          <div class="panel-title">
-            专题文章（{{ total }}）
-          </div>
-          <n-spin :show="listLoading && articleList.length === 0">
-            <n-empty v-if="articleList.length === 0 && !listLoading" description="该专题暂无文章" />
+          <div class="panel-title">专题文章（{{ total }}）</div>
+          <NSpin :show="listLoading && articleList.length === 0">
+            <NEmpty v-if="articleList.length === 0 && !listLoading" description="该专题暂无文章" />
             <div v-else class="article-list">
               <InfoArticleCard v-for="item in articleList" :key="item.id" :article="item" />
               <div v-if="articleList.length < total" class="load-more">
-                <n-button :loading="listLoading" @click="handleLoadMore">加载更多</n-button>
+                <NButton :loading="listLoading" @click="handleLoadMore">加载更多</NButton>
               </div>
             </div>
-          </n-spin>
+          </NSpin>
         </div>
       </template>
-      <n-empty v-else-if="!loading" description="专题不存在">
+      <NEmpty v-else-if="!loading" description="专题不存在">
         <template #extra>
-          <n-button @click="router.push('/info/special')">返回专题列表</n-button>
+          <NButton @click="router.push('/info/special')">返回专题列表</NButton>
         </template>
-      </n-empty>
-    </n-spin>
+      </NEmpty>
+    </NSpin>
   </div>
 </template>
 

@@ -1,15 +1,28 @@
-/**
- * 菜单管理页面
- * 提供菜单的增删改查和排序功能
- */
+/** * 菜单管理页面 * 提供菜单的增删改查和排序功能 */
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NCard, NDataTable, NIcon, NInput, NModal, NPopconfirm, NSpace, NSpin, NTag, NTree, NTreeSelect, useMessage } from 'naive-ui';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NIcon,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSpace,
+  NSpin,
+  NTag,
+  NTree,
+  NTreeSelect,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-import { fetchGetDesignModuleDataList, fetchSaveDesignModuleData, fetchDeleteDesignModuleData } from '@/service/api/menuManagement';
+import {
+  fetchDeleteDesignModuleData,
+  fetchGetDesignModuleDataList,
+  fetchSaveDesignModuleData
+} from '@/service/api/menuManagement';
 
 defineOptions({ name: 'MenuManagement' });
 
@@ -52,11 +65,15 @@ const columns: DataTableColumns<MenuItem> = [
     key: 'isShow',
     width: 80,
     align: 'center',
-    render: (row) => {
-      return h(NTag, {
-        type: row.isShow ? 'success' : 'error',
-        size: 'small'
-      }, { default: () => row.isShow ? '是' : '否' });
+    render: row => {
+      return h(
+        NTag,
+        {
+          type: row.isShow ? 'success' : 'error',
+          size: 'small'
+        },
+        { default: () => (row.isShow ? '是' : '否') }
+      );
     }
   },
   {
@@ -70,47 +87,75 @@ const columns: DataTableColumns<MenuItem> = [
     key: 'actions',
     width: 320,
     align: 'center',
-    render: (row) => {
-      return h(NSpace, { justify: 'center', size: 'small' }, {
-        default: () => [
-          h(NButton, {
-            size: 'small',
-            text: true,
-            type: 'info',
-            onClick: () => handlePreview(row)
-          }, { default: () => '预览' }),
-          h(NButton, {
-            size: 'small',
-            text: true,
-            type: 'primary',
-            onClick: () => handleEdit(row)
-          }, { default: () => '编辑' }),
-          h(NButton, {
-            size: 'small',
-            text: true,
-            type: 'info',
-            onClick: () => handleCopy(row)
-          }, { default: () => '复制' }),
-          h(NButton, {
-            size: 'small',
-            text: true,
-            type: 'primary',
-            onClick: () => handleDesign(row)
-          }, { default: () => '设计' }),
-          h(NButton, {
-            size: 'small',
-            text: true,
-            type: 'success',
-            onClick: () => handleAddChild(row)
-          }, { default: () => '添加子级' }),
-          h(NPopconfirm, {
-            onPositiveClick: () => handleDelete(row)
-          }, {
-            trigger: () => h(NButton, { size: 'small', text: true, type: 'error' }, { default: () => '删除' }),
-            default: () => '确认删除?'
-          })
-        ]
-      });
+    render: row => {
+      return h(
+        NSpace,
+        { justify: 'center', size: 'small' },
+        {
+          default: () => [
+            h(
+              NButton,
+              {
+                size: 'small',
+                text: true,
+                type: 'info',
+                onClick: () => handlePreview(row)
+              },
+              { default: () => '预览' }
+            ),
+            h(
+              NButton,
+              {
+                size: 'small',
+                text: true,
+                type: 'primary',
+                onClick: () => handleEdit(row)
+              },
+              { default: () => '编辑' }
+            ),
+            h(
+              NButton,
+              {
+                size: 'small',
+                text: true,
+                type: 'info',
+                onClick: () => handleCopy(row)
+              },
+              { default: () => '复制' }
+            ),
+            h(
+              NButton,
+              {
+                size: 'small',
+                text: true,
+                type: 'primary',
+                onClick: () => handleDesign(row)
+              },
+              { default: () => '设计' }
+            ),
+            h(
+              NButton,
+              {
+                size: 'small',
+                text: true,
+                type: 'success',
+                onClick: () => handleAddChild(row)
+              },
+              { default: () => '添加子级' }
+            ),
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => handleDelete(row)
+              },
+              {
+                trigger: () => h(NButton, { size: 'small', text: true, type: 'error' }, { default: () => '删除' }),
+                default: () => '确认删除?'
+              }
+            )
+          ]
+        }
+      );
     }
   }
 ];

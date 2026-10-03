@@ -1,12 +1,15 @@
-﻿<script setup lang="tsx">
+<script setup lang="tsx">
 import { onMounted, useAttrs } from 'vue';
 import type { TreeOption, TreeSelectProps } from 'naive-ui';
-
 import { useLoading } from '@sa/hooks';
 import { fetchGetMenuList } from '@/service/api/system';
 import { handleTree } from '@/utils/common';
 import SvgIcon from '@/components/custom/svg-icon.vue';
 import { $t } from '@/locales';
+
+const props = withDefaults(defineProps<Props>(), {
+  immediate: true
+});
 
 defineOptions({ name: 'MenuTreeSelect' });
 
@@ -14,10 +17,6 @@ interface Props {
   immediate?: boolean;
   [key: string]: any;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  immediate: true
-});
 
 const value = defineModel<CommonType.IdType | null>('value', { required: false });
 const options = defineModel<Api.System.MenuList>('options', { required: false, default: [] });

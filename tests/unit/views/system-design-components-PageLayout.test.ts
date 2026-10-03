@@ -4,16 +4,16 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/system-design', () => ({
-  fetchGetSystemDesignList: vi.fn(),
+  fetchGetSystemDesignList: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/system-design', name: 'systemDesign', component: { template: '<div>Design</div>' } },
+  { path: '/system-design', name: 'systemDesign', component: { template: '<div>Design</div>' } }
 ];
 
 describe('PageLayout - 布局初始化测试', () => {
@@ -36,7 +36,7 @@ describe('PageLayout - 布局初始化测试', () => {
   });
 
   it('应正确处理响应式布局', () => {
-    const handleResponsive = (width: number) => width < 768 ? 'mobile' : 'desktop';
+    const handleResponsive = (width: number) => (width < 768 ? 'mobile' : 'desktop');
     expect(handleResponsive(600)).toBe('mobile');
     expect(handleResponsive(1024)).toBe('desktop');
   });
@@ -108,7 +108,7 @@ describe('PageLayout - 数据获取测试', () => {
     const { fetchGetSystemDesignList } = await import('@/service/api/system-design');
     (fetchGetSystemDesignList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [{ id: 1, name: 'Layout1' }] },
+      data: { list: [{ id: 1, name: 'Layout1' }] }
     });
 
     const result = await fetchGetSystemDesignList({ pageNum: 1, pageSize: 10 });

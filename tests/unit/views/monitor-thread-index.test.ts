@@ -4,18 +4,18 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/monitor/thread', () => ({
   fetchThreadOverview: vi.fn(),
   fetchDeadLockDetection: vi.fn(),
-  fetchThreadDump: vi.fn(),
+  fetchThreadDump: vi.fn()
 }));
 
 vi.mock('@/service/api/monitor', () => ({
   fetchMonitorStatus: vi.fn(),
-  fetchMonitorReport: vi.fn(),
+  fetchMonitorReport: vi.fn()
 }));
 
 describe('Monitor Thread - 页面加载测试', () => {
@@ -63,7 +63,7 @@ describe('Monitor Thread - 线程概览测试', () => {
       peakThreads: 200,
       stateStats: [
         { state: 'RUNNABLE', count: 85, percent: 59.86 },
-        { state: 'WAITING', count: 42, percent: 29.58 },
+        { state: 'WAITING', count: 42, percent: 29.58 }
       ]
     };
 
@@ -85,9 +85,7 @@ describe('Monitor Thread - 死锁检测测试', () => {
 
   it('应正确判断无死锁状态', () => {
     const deadLockResult = ref({ hasDeadLock: false, deadLockThreads: [] });
-    const healthStatusColor = computed(() =>
-      deadLockResult.value.hasDeadLock ? '#f5222d' : '#52c41a'
-    );
+    const healthStatusColor = computed(() => (deadLockResult.value.hasDeadLock ? '#f5222d' : '#52c41a'));
     expect(healthStatusColor.value).toBe('#52c41a');
   });
 
@@ -96,9 +94,7 @@ describe('Monitor Thread - 死锁检测测试', () => {
       hasDeadLock: true,
       deadLockThreads: [{ id: '1' }, { id: '2' }]
     });
-    const healthStatusColor = computed(() =>
-      deadLockResult.value.hasDeadLock ? '#f5222d' : '#52c41a'
-    );
+    const healthStatusColor = computed(() => (deadLockResult.value.hasDeadLock ? '#f5222d' : '#52c41a'));
     expect(healthStatusColor.value).toBe('#f5222d');
   });
 });
@@ -107,12 +103,12 @@ describe('Monitor Thread - 线程状态测试', () => {
   it('应正确获取状态标签', () => {
     const getStateLabel = (state: string) => {
       const threadStateMap: Record<string, string> = {
-        'RUNNABLE': '运行中',
-        'WAITING': '等待中',
-        'TIMED_WAITING': '定时等待',
-        'BLOCKED': '阻塞中',
-        'NEW': '新建',
-        'TERMINATED': '已终止'
+        RUNNABLE: '运行中',
+        WAITING: '等待中',
+        TIMED_WAITING: '定时等待',
+        BLOCKED: '阻塞中',
+        NEW: '新建',
+        TERMINATED: '已终止'
       };
       return threadStateMap[state] || state;
     };
@@ -125,11 +121,11 @@ describe('Monitor Thread - 线程状态测试', () => {
   it('应正确获取状态颜色', () => {
     const getStateColor = (state: string) => {
       const colorMap: Record<string, string> = {
-        'RUNNABLE': '#52c41a',
-        'WAITING': '#faad14',
-        'TIMED_WAITING': '#8c8c8c',
-        'BLOCKED': '#f5222d',
-        'NEW': '#1890ff'
+        RUNNABLE: '#52c41a',
+        WAITING: '#faad14',
+        TIMED_WAITING: '#8c8c8c',
+        BLOCKED: '#f5222d',
+        NEW: '#1890ff'
       };
       return colorMap[state] || '#909399';
     };
@@ -141,11 +137,11 @@ describe('Monitor Thread - 线程状态测试', () => {
   it('应正确获取状态标签类型', () => {
     const getStateTagType = (state: string) => {
       const typeMap: Record<string, string> = {
-        'RUNNABLE': 'success',
-        'WAITING': 'warning',
-        'TIMED_WAITING': 'default',
-        'BLOCKED': 'error',
-        'NEW': 'info'
+        RUNNABLE: 'success',
+        WAITING: 'warning',
+        TIMED_WAITING: 'default',
+        BLOCKED: 'error',
+        NEW: 'info'
       };
       return typeMap[state] || 'default';
     };
@@ -217,7 +213,7 @@ describe('Monitor Thread - 统计数据百分比测试', () => {
   it('应正确计算百分比', () => {
     const calculatePercent = (count: number, total: number) => {
       if (total === 0) return 0;
-      return (count / total * 100).toFixed(1);
+      return ((count / total) * 100).toFixed(1);
     };
 
     expect(calculatePercent(85, 142)).toBe('59.9');

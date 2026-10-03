@@ -2,18 +2,17 @@
  * 字典管理 API 测试
  * @description 测试 system/dict.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchGetDictDataByType,
-  fetchGetDictTypeOption,
-  fetchGetDictTypeList,
-  fetchCreateDictType,
-  fetchUpdateDictType,
   fetchBatchDeleteDictType,
+  fetchCreateDictType,
+  fetchGetDictDataByType,
+  fetchGetDictTypeList,
+  fetchGetDictTypeOption,
   fetchRefreshCache,
+  fetchUpdateDictType
 } from '@/service/api/system/dict';
 
 const BASE_URL = '/api';
@@ -28,7 +27,7 @@ describe('fetchGetDictDataByType - 根据字典类型查询字典数据', () => 
   it('should return dict data list', async () => {
     const mockData = [
       { dictCode: 1, dictLabel: '男', dictValue: '0', cssClass: '' },
-      { dictCode: 2, dictLabel: '女', dictValue: '1', cssClass: '' },
+      { dictCode: 2, dictLabel: '女', dictValue: '1', cssClass: '' }
     ];
     mock.onGet(`${BASE_URL}/system/dict/data/type/sys_user_sex`).reply(200, mockData);
 
@@ -61,7 +60,7 @@ describe('fetchGetDictTypeOption - 获取字典选择框列表', () => {
   it('should return dict type options', async () => {
     const mockData = [
       { dictId: 1, dictName: '用户性别' },
-      { dictId: 2, dictName: '用户状态' },
+      { dictId: 2, dictName: '用户状态' }
     ];
     mock.onGet(`${BASE_URL}/system/dict/type/optionselect`).reply(200, mockData);
 
@@ -75,11 +74,11 @@ describe('fetchGetDictTypeList - 获取字典类型列表', () => {
     const mockData = {
       rows: [
         { dictId: 1, dictName: '用户性别', dictType: 'sys_user_sex' },
-        { dictId: 2, dictName: '用户状态', dictType: 'sys_normal_disable' },
+        { dictId: 2, dictName: '用户状态', dictType: 'sys_normal_disable' }
       ],
       total: 2,
       pageNo: 1,
-      pageSize: 10,
+      pageSize: 10
     };
     mock.onGet(`${BASE_URL}/system/dict/type/list`).reply(200, mockData);
 
@@ -99,11 +98,13 @@ describe('fetchCreateDictType - 新增字典类型', () => {
   it('should create dict type successfully', async () => {
     mock.onPost(`${BASE_URL}/system/dict/type`).reply(200, true);
 
-    await expect(fetchCreateDictType({
-      dictName: '新字典',
-      dictType: 'new_dict',
-      status: '0',
-    })).resolves.toBeDefined();
+    await expect(
+      fetchCreateDictType({
+        dictName: '新字典',
+        dictType: 'new_dict',
+        status: '0'
+      })
+    ).resolves.toBeDefined();
   });
 
   it('should send complete data', async () => {
@@ -114,7 +115,7 @@ describe('fetchCreateDictType - 新增字典类型', () => {
       dictType: 'complete_dict',
       cssClass: 'danger',
       listClass: 'default',
-      isDefault: 'Y',
+      isDefault: 'Y'
     });
     expect(mock.history.post[0].data).toBeDefined();
   });

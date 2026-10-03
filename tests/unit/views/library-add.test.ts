@@ -4,12 +4,12 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/library/add', name: 'libraryAdd', component: { template: '<div>Add</div>' } },
+  { path: '/library/add', name: 'libraryAdd', component: { template: '<div>Add</div>' } }
 ];
 
 describe('LibraryAdd - 表单验证测试', () => {
@@ -25,14 +25,14 @@ describe('LibraryAdd - 表单验证测试', () => {
   });
 
   it('应正确验证标题必填', () => {
-    const validateTitle = (title: string) => !!title.trim();
+    const validateTitle = (title: string) => Boolean(title.trim());
     expect(validateTitle('')).toBe(false);
     expect(validateTitle('  ')).toBe(false);
     expect(validateTitle('文档标题')).toBe(true);
   });
 
   it('应正确验证简介必填', () => {
-    const validateBriefing = (briefing: string) => !!briefing.trim();
+    const validateBriefing = (briefing: string) => Boolean(briefing.trim());
     expect(validateBriefing('')).toBe(false);
     expect(validateBriefing('内容简介')).toBe(true);
   });
@@ -151,11 +151,11 @@ describe('LibraryAdd - 分类描述测试', () => {
       operation: '运营活动、方案文档',
       management: '公司制度、管理规范',
       training: '培训教程、学习资料',
-      other: '其他类型文档',
+      other: '其他类型文档'
     };
 
-    expect(categoryDescMap['tech']).toBe('编程、架构等技术类文档');
-    expect(categoryDescMap['unknown']).toBeUndefined();
+    expect(categoryDescMap.tech).toBe('编程、架构等技术类文档');
+    expect(categoryDescMap.unknown).toBeUndefined();
   });
 });
 
@@ -180,12 +180,12 @@ describe('LibraryAdd - 提交表单测试', () => {
       folderId: 1,
       categoryId: 'tech',
       briefing: '内容简介',
-      tags: ['标签1', '标签2'],
+      tags: ['标签1', '标签2']
     };
 
     const buildSubmitData = (data: any) => ({
       ...data,
-      tags: JSON.stringify(data.tags),
+      tags: JSON.stringify(data.tags)
     });
 
     const submitData = buildSubmitData(formData);
@@ -236,7 +236,7 @@ describe('LibraryAdd - 取消操作测试', () => {
   it('应正确处理取消确认', () => {
     const formData = { title: '已有内容' };
     const hasUnsavedChanges = (data: any) => {
-      return !!(data.title || data.briefing);
+      return Boolean(data.title || data.briefing);
     };
 
     expect(hasUnsavedChanges(formData)).toBe(true);

@@ -1,17 +1,38 @@
 <script setup lang="ts">
-import { ref, reactive, computed, watch } from 'vue';
-import { NModal, NForm, NFormItem, NInput, NRadioGroup, NRadio, NCheckboxGroup, NCheckbox, NSelect, NInputNumber, NButton, NSpace, NUpload, NTag, NGrid, NGi, useMessage } from 'naive-ui';
+import { computed, reactive, ref, watch } from 'vue';
+import {
+  NButton,
+  NCheckbox,
+  NCheckboxGroup,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NModal,
+  NRadio,
+  NRadioGroup,
+  NSelect,
+  NSpace,
+  NTag,
+  NUpload,
+  useMessage
+} from 'naive-ui';
 import type { FormRules, UploadFileInfo } from 'naive-ui';
-
-
-;;;
-import { fetchGetColumnList, fetchGetClassList } from '@/service/api/module';
-import { fetchSaveVideo, fetchUpdateVideo } from '@/service/api/module';
-import { fetchGetMenuTypeList, fetchGetMenuByType } from '@/service/api/menu';
-import type FileUpload from '@/components/custom/file-upload.vue';
-import { $t } from '@/locales';
+import { fetchGetClassList, fetchGetColumnList, fetchSaveVideo, fetchUpdateVideo } from '@/service/api/module';
+import { fetchGetMenuByType, fetchGetMenuTypeList } from '@/service/api/menu';
 import { getToken } from '@/store/modules/auth/shared';
 import { getServiceBaseURL } from '@/utils/service';
+import type FileUpload from '@/components/custom/file-upload.vue';
+import { $t } from '@/locales';
+
+const props = withDefaults(defineProps<Props>(), {
+  visible: false,
+  data: null
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'AddVideoModal'
@@ -48,13 +69,6 @@ interface VideoFormData {
   catalogue: string;
   menuId: string;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  visible: false,
-  data: null
-});
-
-const emit = defineEmits<Emits>();
 
 const message = useMessage();
 const { baseURL } = getServiceBaseURL(import.meta.env);
@@ -316,14 +330,7 @@ watch(
     :trap-focus="true"
     @update:show="val => emit('update:visible', val)"
   >
-    <NForm
-      ref="formRef"
-      :model="formData"
-      :rules="rules"
-      label-placement="left"
-      label-width="100"
-      class="pt-16px"
-    >
+    <NForm ref="formRef" :model="formData" :rules="rules" label-placement="left" label-width="100" class="pt-16px">
       <NGrid :cols="2" :x-gap="24">
         <NGi>
           <NFormItem :label="$t('page.module.title')" path="articleTitle">
@@ -396,12 +403,7 @@ watch(
       </NFormItem>
 
       <NFormItem :label="$t('page.module.attachments')">
-        <NUpload
-          :action="uploadAction"
-          :headers="headers"
-          :data="document"
-          @change="handleFileChange"
-        >
+        <NUpload :action="uploadAction" :headers="headers" :data="document" @change="handleFileChange">
           <NButton>{{ $t('page.module.selectFile') }}</NButton>
         </NUpload>
         <div v-if="formData.files.length > 0" class="mt-8px">
@@ -409,8 +411,8 @@ watch(
             v-for="(file, index) in formData.files"
             :key="index"
             closable
+            class="mb-4px mr-8px"
             @close="removeFile(index)"
-            class="mr-8px mb-4px"
           >
             {{ file.fileName }}
           </NTag>
@@ -474,7 +476,7 @@ watch(
 
       <NFormItem :label="$t('page.module.tags')">
         <div class="flex-wrap">
-          <NTag v-for="tag in formData.articleLabel" :key="tag" closable @close="closeTag(tag)" class="mr-8px mb-4px">
+          <NTag v-for="tag in formData.articleLabel" :key="tag" closable class="mb-4px mr-8px" @close="closeTag(tag)">
             {{ tag }}
           </NTag>
           <NInput

@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 部门选择器组件（高性能版）
  * 功能完全对齐前端j前端DeptSelector.vue
@@ -10,27 +10,10 @@
  * - 支持传入初始值
  * @performance 虚拟滚动、shallowRef、防抖、useRequest
  */
-import { ref, shallowRef, computed, watch, onMounted, nextTick } from 'vue';
-import { NModal, NCard, NInput, NButton, NTree, NTag, NEmpty, NSpin, NGrid, NGridItem, useMessage } from 'naive-ui';
-
+import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
 import { useDebounceFn } from '@vueuse/core';
-import { fetchGetDeptTree } from '@/service/api/system/dept';
-import { fetchGetDeptSelect } from '@/service/api/system/dept';
-
-defineOptions({ name: 'DeptSelectorModal' });
-
-interface Props {
-  /** 弹窗是否可见 */
-  visible: boolean;
-  /** 绑定值 - 已选中的部门列表 */
-  modelValue?: DeptItem[];
-  /** 是否单选 */
-  single?: boolean;
-  /** 最大选择数量，0表示不限制 */
-  limit?: number;
-  /** 弹窗层级 */
-  zIndex?: number;
-}
+import { NButton, NCard, NEmpty, NGrid, NGridItem, NInput, NModal, NSpin, NTag, NTree, useMessage } from 'naive-ui';
+import { fetchGetDeptSelect, fetchGetDeptTree } from '@/service/api/system/dept';
 
 const props = withDefaults(defineProps<Props>(), {
   visible: false,
@@ -46,6 +29,21 @@ const emit = defineEmits<{
   (e: 'confirm', value: DeptItem[]): void;
   (e: 'cancel'): void;
 }>();
+
+defineOptions({ name: 'DeptSelectorModal' });
+
+interface Props {
+  /** 弹窗是否可见 */
+  visible: boolean;
+  /** 绑定值 - 已选中的部门列表 */
+  modelValue?: DeptItem[];
+  /** 是否单选 */
+  single?: boolean;
+  /** 最大选择数量，0表示不限制 */
+  limit?: number;
+  /** 弹窗层级 */
+  zIndex?: number;
+}
 
 interface DeptItem {
   id: number;
@@ -104,7 +102,7 @@ function transformDeptTree(data: RawDeptItem[]): DeptItem[] {
     name: item.deptName || item.label || item.name || '',
     parentId: item.parentId,
     hasChildren: item.hasChildren !== false && (!item.children || item.children.length === 0),
-    isLeaf: item.isLeaf ?? (item.hasChildren === false || (!item.children || item.children.length === 0)),
+    isLeaf: item.isLeaf ?? (item.hasChildren === false || !item.children || item.children.length === 0),
     children: item.children ? transformDeptTree(item.children) : undefined
   }));
 }
@@ -124,7 +122,7 @@ async function loadDeptTree() {
 
 /** 懒加载子部门 */
 async function loadNode(node: { level: number; id: number; deptId?: number }, resolve: (data: DeptItem[]) => void) {
-  const parentId = node.level === 0 ? 0 : (node.id || node.deptId);
+  const parentId = node.level === 0 ? 0 : node.id || node.deptId;
 
   try {
     loadingKeys.value.push(parentId);
@@ -179,7 +177,7 @@ async function handleSelectAll() {
     message.warning('单选模式下不支持全选');
     return;
   }
-  
+
   selectAllLoading.value = true;
   try {
     // 递归获取所有部门
@@ -192,22 +190,22 @@ async function handleSelectAll() {
         }
       });
     };
-    
+
     // 先加载完整树
     const { data } = await fetchGetDeptTree();
     if (data) {
       const fullTree = transformDeptTree(data);
       collectNodes(fullTree);
-      
+
       selectedDepts.value = allDepts;
       const keys = allDepts.map(d => d.id);
-      
+
       nextTick(() => {
         if (treeRef.value) {
           treeRef.value.setCheckedKeys(keys);
         }
       });
-      
+
       message.success(`已选中 ${allDepts.length} 个部门`);
     }
   } catch (err) {
@@ -298,22 +296,29 @@ function initSelectedDepts() {
 }
 
 /** 监听visible变化 */
-watch(() => props.visible, (newVal) => {
-  if (newVal) {
-    searchText.value = '';
-    initSelectedDepts();
-    if (treeData.value.length === 0) {
-      loadDeptTree();
+watch(
+  () => props.visible,
+  newVal => {
+    if (newVal) {
+      searchText.value = '';
+      initSelectedDepts();
+      if (treeData.value.length === 0) {
+        loadDeptTree();
+      }
     }
   }
-});
+);
 
 /** 监听外部modelValue变化 */
-watch(() => props.modelValue, () => {
-  if (props.visible) {
-    initSelectedDepts();
-  }
-}, { deep: true });
+watch(
+  () => props.modelValue,
+  () => {
+    if (props.visible) {
+      initSelectedDepts();
+    }
+  },
+  { deep: true }
+);
 
 onMounted(() => {
   loadDeptTree();
@@ -325,7 +330,7 @@ onMounted(() => {
     :show="visible"
     :z-index="zIndex"
     preset="card"
-    :title="'选择部门'"
+    title="选择部门"
     class="dept-selector-modal"
     :style="{ width: '800px' }"
     :bordered="false"
@@ -358,12 +363,10 @@ onMounted(() => {
               >
                 全选
               </NButton>
-              <NButton size="small" :disabled="single" @click="handleClearAll">
-                清空
-              </NButton>
+              <NButton size="small" :disabled="single" @click="handleClearAll">清空</NButton>
             </div>
           </template>
-          
+
           <div class="dept-tree-container">
             <NSpin :show="loadingKeys.length > 0">
               <NTree
@@ -377,7 +380,7 @@ onMounted(() => {
                 :selected-keys="[]"
                 :filter="filterTreeNode"
                 virtual-scroll
-                :render-suffix="({ option }) => option.hasChildren ? '' : ''"
+                :render-suffix="({ option }) => (option.hasChildren ? '' : '')"
                 @load-data="loadNode"
                 @update:checked-keys="handleCheck"
               />
@@ -385,28 +388,18 @@ onMounted(() => {
           </div>
         </NCard>
       </NGridItem>
-      
+
       <!-- 右侧已选部门 -->
       <NGridItem :span="14">
         <NCard title="已选部门" :bordered="false" size="small" class="dept-selected-card">
           <template #header-extra>
-            <NTag type="info" size="small">
-              {{ selectedDepts.length }} 个
-            </NTag>
+            <NTag type="info" size="small">{{ selectedDepts.length }} 个</NTag>
           </template>
-          
+
           <div class="dept-selected-container">
             <template v-if="selectedDepts.length > 0">
-              <div
-                v-for="dept in selectedDepts"
-                :key="dept.id"
-                class="dept-tag-item"
-              >
-                <NTag
-                  type="primary"
-                  closable
-                  @close="handleRemoveDept(dept.id)"
-                >
+              <div v-for="dept in selectedDepts" :key="dept.id" class="dept-tag-item">
+                <NTag type="primary" closable @close="handleRemoveDept(dept.id)">
                   {{ dept.name }}
                 </NTag>
               </div>
@@ -416,7 +409,7 @@ onMounted(() => {
         </NCard>
       </NGridItem>
     </NGrid>
-    
+
     <template #footer>
       <div class="modal-footer">
         <NButton @click="handleCancel">取消</NButton>

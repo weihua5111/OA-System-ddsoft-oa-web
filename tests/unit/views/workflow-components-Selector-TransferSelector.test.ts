@@ -4,10 +4,10 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
-  fetchUserList: vi.fn(),
+  fetchUserList: vi.fn()
 }));
 
 describe('TransferSelector - 组件初始化测试', () => {
@@ -18,7 +18,7 @@ describe('TransferSelector - 组件初始化测试', () => {
   it('应正确初始化转交数据', () => {
     const transferData = {
       targetUser: null as string | null,
-      reason: '',
+      reason: ''
     };
     expect(transferData.targetUser).toBeNull();
   });
@@ -29,8 +29,8 @@ describe('TransferSelector - 组件初始化测试', () => {
       code: 200,
       data: [
         { id: '1', name: '张三' },
-        { id: '2', name: '李四' },
-      ],
+        { id: '2', name: '李四' }
+      ]
     });
 
     const result = await fetchUserList();

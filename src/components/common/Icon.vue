@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 图标组件 - 使用 iconify 图标
  * 提供统一的图标渲染方式
@@ -11,16 +11,16 @@
  */
 import { Icon as IconifyIcon } from '@iconify/vue';
 
+const props = withDefaults(defineProps<Props>(), {
+  icon: ''
+});
+
 defineOptions({ name: 'Icon' });
 
 interface Props {
   /** 图标名称 (iconify格式: collection:name) */
   icon?: string;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  icon: ''
-});
 </script>
 
 <template>

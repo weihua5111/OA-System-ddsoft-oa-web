@@ -1,74 +1,7 @@
-<template>
-  <div class="nav-left">
-    <!-- 分类导航 -->
-    <div class="nav-section">
-      <div class="section-title">
-        <n-icon size="16" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><AppsOutline /></NIcon></n-icon>
-        <span>分类导航</span>
-      </div>
-      <div class="nav-list">
-        <div
-          v-for="item in categoryList"
-          :key="item.id"
-          :class="['nav-item', { active: selectedCategory === item.id }]"
-          @click="handleCategoryClick(item)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <span class="nav-text">{{ item.name }}</span>
-          <span class="nav-count" v-if="item.count">{{ item.count }}</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- 地区导航 -->
-    <div class="nav-section">
-      <div class="section-title">
-        <n-icon size="16" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><LocationOutline /></NIcon></n-icon>
-        <span>地区导航</span>
-      </div>
-      <div class="nav-list">
-        <div
-          v-for="item in regionList"
-          :key="item.id"
-          :class="['nav-item', { active: selectedRegion === item.id }]"
-          @click="handleRegionClick(item)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <span class="nav-text">{{ item.name }}</span>
-          <span class="nav-count" v-if="item.count">{{ item.count }}</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- 热门标签 -->
-    <div class="nav-section">
-      <div class="section-title">
-        <n-icon size="16" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><FlameOutline /></NIcon></n-icon>
-        <span>热门标签</span>
-      </div>
-      <div class="tag-list">
-        <n-tag
-          v-for="tag in hotTags"
-          :key="tag"
-          :bordered="false"
-          :type="selectedTags.includes(tag) ? 'primary' : 'default'"
-          @click="handleTagClick(tag)"
-          class="hot-tag"
-        >
-          {{ tag }}
-        </n-tag>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { NIcon, NTag } from 'naive-ui';
-
-import {
-  AppsOutline,
-  FlameOutline,
-  LocationOutline
-} from '@vicons/ionicons5';;;
+import { AppsOutline, FlameOutline, LocationOutline } from '@vicons/ionicons5';
 import { fetchCategoryList, fetchRegionList } from '@/service/api/market';
 
 interface NavItem {
@@ -122,13 +55,19 @@ const selectedCategory = ref(props.category);
 const selectedRegion = ref(props.region);
 const selectedTags = ref<string[]>([...props.tags]);
 
-watch(() => props.category, (val) => {
-  selectedCategory.value = val;
-});
+watch(
+  () => props.category,
+  val => {
+    selectedCategory.value = val;
+  }
+);
 
-watch(() => props.region, (val) => {
-  selectedRegion.value = val;
-});
+watch(
+  () => props.region,
+  val => {
+    selectedRegion.value = val;
+  }
+);
 
 const handleCategoryClick = (item: NavItem) => {
   selectedCategory.value = item.id;
@@ -155,10 +94,7 @@ const handleTagClick = (tag: string) => {
 
 const loadData = async () => {
   try {
-    const [categories, regions] = await Promise.all([
-      fetchCategoryList(),
-      fetchRegionList()
-    ]);
+    const [categories, regions] = await Promise.all([fetchCategoryList(), fetchRegionList()]);
     if (categories.length > 0) {
       categoryList.value = categories;
     }
@@ -172,6 +108,84 @@ const loadData = async () => {
 
 loadData();
 </script>
+
+<template>
+  <div class="nav-left">
+    <!-- 分类导航 -->
+    <div class="nav-section">
+      <div class="section-title">
+        <NIcon size="16" color="#667eea" aria-hidden="true">
+          <NIcon aria-hidden="true"><AppsOutline /></NIcon>
+        </NIcon>
+        <span>分类导航</span>
+      </div>
+      <div class="nav-list">
+        <div
+          v-for="item in categoryList"
+          :key="item.id"
+          class="nav-item"
+          :class="[{ active: selectedCategory === item.id }]"
+          role="button"
+          tabindex="0"
+          @click="handleCategoryClick(item)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <span class="nav-text">{{ item.name }}</span>
+          <span v-if="item.count" class="nav-count">{{ item.count }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 地区导航 -->
+    <div class="nav-section">
+      <div class="section-title">
+        <NIcon size="16" color="#667eea" aria-hidden="true">
+          <NIcon aria-hidden="true"><LocationOutline /></NIcon>
+        </NIcon>
+        <span>地区导航</span>
+      </div>
+      <div class="nav-list">
+        <div
+          v-for="item in regionList"
+          :key="item.id"
+          class="nav-item"
+          :class="[{ active: selectedRegion === item.id }]"
+          role="button"
+          tabindex="0"
+          @click="handleRegionClick(item)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <span class="nav-text">{{ item.name }}</span>
+          <span v-if="item.count" class="nav-count">{{ item.count }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 热门标签 -->
+    <div class="nav-section">
+      <div class="section-title">
+        <NIcon size="16" color="#667eea" aria-hidden="true">
+          <NIcon aria-hidden="true"><FlameOutline /></NIcon>
+        </NIcon>
+        <span>热门标签</span>
+      </div>
+      <div class="tag-list">
+        <NTag
+          v-for="tag in hotTags"
+          :key="tag"
+          :bordered="false"
+          :type="selectedTags.includes(tag) ? 'primary' : 'default'"
+          class="hot-tag"
+          @click="handleTagClick(tag)"
+        >
+          {{ tag }}
+        </NTag>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .nav-left {
@@ -214,7 +228,13 @@ loadData();
   padding: 10px 12px;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   font-size: 14px;
   color: #666;
 }
@@ -251,7 +271,13 @@ loadData();
 
 .hot-tag {
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .hot-tag:hover {

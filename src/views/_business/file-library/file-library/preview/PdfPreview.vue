@@ -7,26 +7,10 @@
  * - Office 文档转 PDF 预览
  * - 自适应缩放
  */
-import { ref, shallowRef, onMounted, nextTick, computed } from 'vue';
-import { NSpin, NEmpty, NButton, useMessage } from 'naive-ui';
-
+import { computed, nextTick, onMounted, ref, shallowRef } from 'vue';
+import { NButton, NEmpty, NSpin, useMessage } from 'naive-ui';
 import { request } from '@/service/request';
-import type { FileInfo, PdfPageItem, PdfLoadConfig } from './file-preview-types';
-
-defineOptions({
-  name: 'PdfPreview'
-});
-
-interface Props {
-  /** 文件ID */
-  fileId: string | number;
-  /** 文件信息 */
-  fileInfo?: FileInfo;
-  /** 加载配置 */
-  config?: PdfLoadConfig;
-  /** 高度 */
-  height?: string | number;
-}
+import type { FileInfo, PdfLoadConfig, PdfPageItem } from './file-preview-types';
 
 const props = withDefaults(defineProps<Props>(), {
   config: () => ({
@@ -42,6 +26,21 @@ const emit = defineEmits<{
   (e: 'loaded'): void;
   (e: 'error', error: Error): void;
 }>();
+
+defineOptions({
+  name: 'PdfPreview'
+});
+
+interface Props {
+  /** 文件ID */
+  fileId: string | number;
+  /** 文件信息 */
+  fileInfo?: FileInfo;
+  /** 加载配置 */
+  config?: PdfLoadConfig;
+  /** 高度 */
+  height?: string | number;
+}
 
 const message = useMessage();
 
@@ -73,7 +72,7 @@ declare global {
  * 加载 PDF.js 库
  */
 async function loadPdfJs(): Promise<boolean> {
-  return new Promise(async (resolve) => {
+  return new Promise(async resolve => {
     // 如果已加载，直接返回
     if (window.pdfjsLib && window.pdfjsLib.getDocument) {
       resolve(true);
@@ -256,9 +255,7 @@ async function loadPdfBatch(fileId: string | number, startPage: number) {
       let msg = '预览加载失败，将切换为兼容模式';
       if (error.response?.data) {
         try {
-          const json = typeof error.response.data === 'string'
-            ? JSON.parse(error.response.data)
-            : error.response.data;
+          const json = typeof error.response.data === 'string' ? JSON.parse(error.response.data) : error.response.data;
           msg = json.message || json.msg || msg;
         } catch (_) {}
       }
@@ -284,7 +281,8 @@ async function renderPdfPage(pageItem: PdfPageItem) {
     const viewport = page.getViewport({ scale });
 
     // 获取 canvas
-    const canvas = canvasRefs.value[uniqueId] || document.querySelector(`[data-canvas-id="${uniqueId}"]`) as HTMLCanvasElement;
+    const canvas =
+      canvasRefs.value[uniqueId] || (document.querySelector(`[data-canvas-id="${uniqueId}"]`) as HTMLCanvasElement);
     if (!canvas) return;
 
     const context = canvas.getContext('2d');
@@ -293,7 +291,7 @@ async function renderPdfPage(pageItem: PdfPageItem) {
 
     const renderContext = {
       canvasContext: context,
-      viewport: viewport
+      viewport
     };
 
     await page.render(renderContext).promise;
@@ -310,7 +308,7 @@ function handleCoverError(e: Event) {
 
 // 计算内容高度样式
 const contentHeightStyle = computed(() => {
-  const h = typeof props.height === 'number' ? props.height : parseInt(props.height) || 600;
+  const h = typeof props.height === 'number' ? props.height : Number.parseInt(props.height) || 600;
   return {
     height: `${h}px`
   };
@@ -329,20 +327,11 @@ defineExpose({
 <template>
   <div class="pdf-preview-container">
     <!-- PDF 预览区域 -->
-    <div
-      v-if="pdfPages.length > 0 || pdfLoading"
-      ref="pdfViewerRef"
-      class="pdf-viewer"
-      :style="contentHeightStyle"
-    >
+    <div v-if="pdfPages.length > 0 || pdfLoading" ref="pdfViewerRef" class="pdf-viewer" :style="contentHeightStyle">
       <!-- 加载状态 -->
       <div v-if="pdfLoading && pdfPages.length === 0" class="pdf-loading">
-        <div class="loading-cover" v-if="showCover && fileInfo?.libraryThumbnailPath">
-          <img
-            :src="fileInfo.libraryThumbnailPath"
-            @error="handleCoverError"
-            alt="封面"
-          />
+        <div v-if="showCover && fileInfo?.libraryThumbnailPath" class="loading-cover">
+          <img :src="fileInfo.libraryThumbnailPath" alt="封面" @error="handleCoverError" />
         </div>
         <div class="loading-tip">
           <NSpin size="large" />

@@ -4,19 +4,30 @@
  * @description 从j前端旧tr完整迁移100%功能
  * @author 2026-06-08
  */
-import { ref, reactive, watch } from 'vue';
+import { reactive, ref, watch } from 'vue';
 import { h } from 'vue';
-import { NModal, NInput, NButton, NSpace, NTree, NTable, NPagination, NSpin, NTag, NCheckbox, useMessage, NGrid, NGi, NIcon, NEmpty } from 'naive-ui';
-import type { TreeOption } from 'naive-ui';
-
-
 import {
-  CloseCircleOutline
-} from '@vicons/ionicons5';;;
+  NButton,
+  NCheckbox,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NPagination,
+  NSpace,
+  NSpin,
+  NTable,
+  NTag,
+  NTree,
+  useMessage
+} from 'naive-ui';
+import type { TreeOption } from 'naive-ui';
+import { CloseCircleOutline } from '@vicons/ionicons5';
+import { fetchAppGroupTree, fetchApplicationList } from '@/service/api/freeflow';
 import { $t } from '@/locales';
 // 2026-06-08 从j前端旧tr迁移：引入真实API（之前是mock数据）
-import { fetchAppGroupTree, fetchApplicationList } from '@/service/api/freeflow';
-
 interface AppItem {
   id: string;
   appName: string;
@@ -33,23 +44,26 @@ interface AppCategory {
   id?: string;
 }
 
-defineOptions({ name: 'AppSelector' });
-
-const props = withDefaults(defineProps<{
-  visible?: boolean;
-  limit?: number;
-  zIndex?: number;
-}>(), {
-  visible: false,
-  limit: 0,
-  zIndex: 3000
-});
+const props = withDefaults(
+  defineProps<{
+    visible?: boolean;
+    limit?: number;
+    zIndex?: number;
+  }>(),
+  {
+    visible: false,
+    limit: 0,
+    zIndex: 3000
+  }
+);
 
 const emit = defineEmits<{
   'update:visible': [val: boolean];
   confirm: [items: AppItem[]];
   cancel: [];
 }>();
+
+defineOptions({ name: 'AppSelector' });
 
 const message = useMessage();
 const loading = ref(false);
@@ -185,7 +199,7 @@ function handleRemoveApp(appId: string) {
 
 function handleClearAll() {
   selectedApps.value = [];
-  appList.value.forEach(app => app.isChecked = false);
+  appList.value.forEach(app => (app.isChecked = false));
 }
 
 function handleConfirm() {
@@ -222,10 +236,11 @@ function getColumns() {
       title: $t('workflow.appSelector.select'),
       key: 'checked',
       width: 50,
-      render: (row: AppItem) => h(NCheckbox, {
-        checked: row.isChecked,
-        'onUpdate:checked': (v: boolean) => handleAppCheck(row, v)
-      })
+      render: (row: AppItem) =>
+        h(NCheckbox, {
+          checked: row.isChecked,
+          'onUpdate:checked': (v: boolean) => handleAppCheck(row, v)
+        })
     },
     { title: $t('workflow.appSelector.appName'), key: 'appName' },
     { title: $t('workflow.appSelector.category'), key: 'appGroupName', width: 100 }
@@ -235,22 +250,23 @@ function getColumns() {
 // 2026-06-08 从j前端旧tr迁移：渲染分类树标签（带数量标签）
 function renderLabel(option: TreeOption) {
   const cat = option as AppCategory;
-  const children: ReturnType<typeof h>[] = [
-    h('span', {}, option.label as string)
-  ];
+  const children: ReturnType<typeof h>[] = [h('span', {}, option.label as string)];
   if (cat.num) {
     children.push(h(NTag, { size: 'small', type: 'info', round: true, style: 'margin-left: 4px' }, () => cat.num));
   }
   return h('span', children);
 }
 
-watch(() => props.visible, (v) => {
-  if (v) {
-    searchKeyword.value = '';
-    selectedCategory.value = null;
-    pagination.current = 1;
+watch(
+  () => props.visible,
+  v => {
+    if (v) {
+      searchKeyword.value = '';
+      selectedCategory.value = null;
+      pagination.current = 1;
+    }
   }
-});
+);
 
 defineExpose({ show });
 </script>
@@ -264,7 +280,7 @@ defineExpose({ show });
     :title="$t('workflow.appSelector.title')"
     @update:show="handleClose"
   >
-    <NGrid :cols="'180 1fr 220'" :gap="12">
+    <NGrid cols="180 1fr 220" :gap="12">
       <NGi>
         <div class="category-panel" style="border-right: 1px solid #f0f0f0; padding-right: 12px">
           <!-- 2026-06-08 从j前端旧tr迁移：分类树，支持展开和选择 -->
@@ -273,8 +289,8 @@ defineExpose({ show });
             :data="appCategories"
             selectable
             default-expand-all
-            @update:selected-keys="handleCategorySelect"
             :render-label="renderLabel"
+            @update:selected-keys="handleCategorySelect"
           />
         </div>
       </NGi>
@@ -308,7 +324,10 @@ defineExpose({ show });
         </div>
       </NGi>
       <NGi>
-        <div class="selected-panel" style="background: var(--hover-bg-color); padding: 12px; border-radius: 8px; height: 100%">
+        <div
+          class="selected-panel"
+          style="background: var(--hover-bg-color); padding: 12px; border-radius: 8px; height: 100%"
+        >
           <div style="font-weight: 600; margin-bottom: 12px">
             {{ $t('workflow.appSelector.selectedApps') }}
             <NTag v-if="selectedApps.length > 0" size="small" type="info" style="margin-left: 8px">
@@ -321,12 +340,28 @@ defineExpose({ show });
               v-for="app in selectedApps"
               :key="app.id"
               class="selected-item"
-              style="display: flex; align-items: center; justify-content: space-between; padding: 8px; background: rgb(var(--container-bg-color)); margin-bottom: 8px; border-radius: 4px"
+              style="
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 8px;
+                background: rgb(var(--container-bg-color));
+                margin-bottom: 8px;
+                border-radius: 4px;
+              "
             >
               <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ app.appName }}</span>
               <NIcon aria-hidden="true"><CloseCircleOutline /></NIcon>
             </div>
-            <NButton v-if="selectedApps.length > 0" text type="error" size="small" block style="margin-top: 12px" @click="handleClearAll">
+            <NButton
+              v-if="selectedApps.length > 0"
+              text
+              type="error"
+              size="small"
+              block
+              style="margin-top: 12px"
+              @click="handleClearAll"
+            >
               清空全部
             </NButton>
           </template>

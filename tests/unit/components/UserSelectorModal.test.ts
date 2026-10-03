@@ -2,9 +2,10 @@
  * UserSelectorModal 组件单元测试
  * @description 用户选择器弹窗组件测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { nextTick, h } from 'vue';
+import { h, nextTick } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
@@ -34,102 +35,104 @@ describe('UserSelectorModal 组件测试', () => {
   ];
 
   const createWrapper = (props = {}) => {
-    return mount({
-      props: {
-        visible: false,
-        modelValue: () => [],
-        single: false,
-        limit: 0,
-        zIndex: 4000,
-        ...props
-      },
-      emits: ['update:visible', 'update:modelValue', 'confirm', 'cancel'],
-      setup(props: any, { emit }: any) {
-        const activeTab = { value: 'often' };
-        const searchText = { value: '' };
-        const userTableData = { value: [] };
-        const selectedUsers = { value: [] };
-        const selectedRowKeys = { value: [] };
-        const tableLoading = { value: false };
-        const selectAll = { value: false };
+    return mount(
+      {
+        props: {
+          visible: false,
+          modelValue: () => [],
+          single: false,
+          limit: 0,
+          zIndex: 4000,
+          ...props
+        },
+        emits: ['update:visible', 'update:modelValue', 'confirm', 'cancel'],
+        setup(props: any, { emit }: any) {
+          const activeTab = { value: 'often' };
+          const searchText = { value: '' };
+          const userTableData = { value: [] };
+          const selectedUsers = { value: [] };
+          const selectedRowKeys = { value: [] };
+          const tableLoading = { value: false };
+          const selectAll = { value: false };
 
-        const pagination = {
-          value: {
-            page: 1,
-            pageSize: 8,
-            total: 0,
-            pageSizes: [6, 10, 20, 50, 100]
-          }
-        };
-
-        const handleRowSelect = vi.fn((keys: any[], rows: any[]) => {
-          selectedRowKeys.value = keys;
-          if (props.single) {
-            if (rows.length > 1) {
-              const lastRow = rows[rows.length - 1];
-              selectedUsers.value = [lastRow];
-              selectedRowKeys.value = [lastRow.id];
-            } else {
-              selectedUsers.value = rows;
+          const pagination = {
+            value: {
+              page: 1,
+              pageSize: 8,
+              total: 0,
+              pageSizes: [6, 10, 20, 50, 100]
             }
-          } else {
-            if (props.limit > 0 && rows.length > props.limit) {
+          };
+
+          const handleRowSelect = vi.fn((keys: any[], rows: any[]) => {
+            selectedRowKeys.value = keys;
+            if (props.single) {
+              if (rows.length > 1) {
+                const lastRow = rows[rows.length - 1];
+                selectedUsers.value = [lastRow];
+                selectedRowKeys.value = [lastRow.id];
+              } else {
+                selectedUsers.value = rows;
+              }
+            } else if (props.limit > 0 && rows.length > props.limit) {
               selectedUsers.value = rows.slice(0, props.limit);
               selectedRowKeys.value = selectedUsers.value.map((r: any) => r.id);
             } else {
               selectedUsers.value = rows;
             }
-          }
-        });
+          });
 
-        const handleRemoveUser = vi.fn((userId: number) => {
-          selectedUsers.value = selectedUsers.value.filter((u: any) => u.id !== userId);
-          selectedRowKeys.value = selectedUsers.value.map((u: any) => u.id);
-        });
+          const handleRemoveUser = vi.fn((userId: number) => {
+            selectedUsers.value = selectedUsers.value.filter((u: any) => u.id !== userId);
+            selectedRowKeys.value = selectedUsers.value.map((u: any) => u.id);
+          });
 
-        const handleConfirm = vi.fn(() => {
-          emit('update:modelValue', [...selectedUsers.value]);
-          emit('confirm', [...selectedUsers.value]);
-          emit('update:visible', false);
-        });
+          const handleConfirm = vi.fn(() => {
+            emit('update:modelValue', [...selectedUsers.value]);
+            emit('confirm', [...selectedUsers.value]);
+            emit('update:visible', false);
+          });
 
-        const handleClose = vi.fn(() => {
-          emit('update:visible', false);
-          emit('cancel');
-        });
+          const handleClose = vi.fn(() => {
+            emit('update:visible', false);
+            emit('cancel');
+          });
 
-        const handleCancel = vi.fn(() => {
-          emit('update:visible', false);
-          emit('cancel');
-        });
+          const handleCancel = vi.fn(() => {
+            emit('update:visible', false);
+            emit('cancel');
+          });
 
-        return {
-          activeTab,
-          searchText,
-          userTableData,
-          selectedUsers,
-          selectedRowKeys,
-          tableLoading,
-          selectAll,
-          pagination,
-          handleRowSelect,
-          handleRemoveUser,
-          handleConfirm,
-          handleClose,
-          handleCancel
-        };
+          return {
+            activeTab,
+            searchText,
+            userTableData,
+            selectedUsers,
+            selectedRowKeys,
+            tableLoading,
+            selectAll,
+            pagination,
+            handleRowSelect,
+            handleRemoveUser,
+            handleConfirm,
+            handleClose,
+            handleCancel
+          };
+        },
+        template:
+          '<div class="user-selector-modal"><button @click="handleConfirm">确认</button><button @click="handleCancel">取消</button></div>'
       },
-      template: '<div class="user-selector-modal"><button @click="handleConfirm">确认</button><button @click="handleCancel">取消</button></div>'
-    }, {
-      props: {
-        visible: false,
-        modelValue: () => [],
-        single: false,
-        limit: 0,
-        zIndex: 4000,
-        ...props
+      {
+        props: {
+          visible: false,
+          modelValue: () => [],
+          single: false,
+          limit: 0,
+          zIndex: 4000,
+          ...props
+        }
       }
-    });
+    );
   };
 
   beforeEach(() => {
@@ -260,40 +263,67 @@ describe('UserSelectorModal 用户数据测试', () => {
   let wrapper: VueWrapper<any>;
 
   const createWrapper = (props = {}) => {
-    return mount({
-      props: {
-        single: false,
-        ...props
-      },
-      setup() {
-        const mockUsers = [
-          { id: 1, userId: 1, nickName: '张三', deptName: '技术部', position: '工程师', status: 'online', onTheJob: '1' },
-          { id: 2, userId: 2, nickName: '李四', deptName: '销售部', position: '经理', status: 'offline', onTheJob: '1' },
-          { id: 3, userId: 3, nickName: '王五', deptName: '人事部', position: '专员', status: 'online', onTheJob: '0' }
-        ];
-
-        const columns = [
-          {
-            title: '姓名',
-            key: 'name',
-            render: (row: any) => {
-              const name = row.nickName || row.userName || row.name || '-';
-              const status = row.status && row.status !== 'offline';
-              return name + (row.onTheJob === '0' ? '(离职)' : '');
+    return mount(
+      {
+        props: {
+          single: false,
+          ...props
+        },
+        setup() {
+          const mockUsers = [
+            {
+              id: 1,
+              userId: 1,
+              nickName: '张三',
+              deptName: '技术部',
+              position: '工程师',
+              status: 'online',
+              onTheJob: '1'
+            },
+            {
+              id: 2,
+              userId: 2,
+              nickName: '李四',
+              deptName: '销售部',
+              position: '经理',
+              status: 'offline',
+              onTheJob: '1'
+            },
+            {
+              id: 3,
+              userId: 3,
+              nickName: '王五',
+              deptName: '人事部',
+              position: '专员',
+              status: 'online',
+              onTheJob: '0'
             }
-          },
-          { title: '部门', key: 'dept', render: (row: any) => row.deptName || '-' },
-          { title: '岗位', key: 'position' }
-        ];
+          ];
 
-        const rowProps = (row: any) => ({ disabled: row.onTheJob === '0' });
+          const columns = [
+            {
+              title: '姓名',
+              key: 'name',
+              render: (row: any) => {
+                const name = row.nickName || row.userName || row.name || '-';
+                const status = row.status && row.status !== 'offline';
+                return name + (row.onTheJob === '0' ? '(离职)' : '');
+              }
+            },
+            { title: '部门', key: 'dept', render: (row: any) => row.deptName || '-' },
+            { title: '岗位', key: 'position' }
+          ];
 
-        return { mockUsers, columns, rowProps };
+          const rowProps = (row: any) => ({ disabled: row.onTheJob === '0' });
+
+          return { mockUsers, columns, rowProps };
+        },
+        template: '<div class="user-selector-modal"></div>'
       },
-      template: '<div class="user-selector-modal"></div>'
-    }, {
-      props
-    });
+      {
+        props
+      }
+    );
   };
 
   afterEach(() => {
@@ -358,24 +388,27 @@ describe('UserSelectorModal 分页测试', () => {
   let wrapper: VueWrapper<any>;
 
   const createWrapper = (props = {}) => {
-    return mount({
-      props,
-      setup() {
-        const pagination = {
-          value: {
-            page: 1,
-            pageSize: 8,
-            total: 100,
-            pageSizes: [6, 10, 20, 50, 100]
-          }
-        };
+    return mount(
+      {
+        props,
+        setup() {
+          const pagination = {
+            value: {
+              page: 1,
+              pageSize: 8,
+              total: 100,
+              pageSizes: [6, 10, 20, 50, 100]
+            }
+          };
 
-        return { pagination };
+          return { pagination };
+        },
+        template: '<div class="user-selector-modal"></div>'
       },
-      template: '<div class="user-selector-modal"></div>'
-    }, {
-      props
-    });
+      {
+        props
+      }
+    );
   };
 
   afterEach(() => {

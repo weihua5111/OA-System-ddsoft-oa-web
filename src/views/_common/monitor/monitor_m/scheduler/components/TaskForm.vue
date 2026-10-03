@@ -1,31 +1,35 @@
-﻿<script setup lang="ts">
-import { ref, computed, watch } from 'vue';
-import { NForm, NFormItem, NInput, NInputNumber, NSelect, NSwitch, NButton, NSpace, NGrid, NGi, NAlert, NTabs, NTabPane, NCollapse, NCollapseItem, useMessage } from 'naive-ui';
-import type { FormInst, FormRules } from 'naive-ui';
-
-
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue';
 import {
-  fetchSchedulerTaskDetail,
+  NAlert,
+  NButton,
+  NCollapse,
+  NCollapseItem,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  useMessage
+} from 'naive-ui';
+import type { FormInst, FormRules } from 'naive-ui';
+import {
+  type SchedulerTask,
+  type TaskType,
   fetchAddSchedulerTask,
+  fetchSchedulerTaskDetail,
   fetchUpdateSchedulerTask,
   fetchValidateCronExpression,
-  getCronDescription,
-  type SchedulerTask,
-  type TaskType
+  getCronDescription
 } from '@/service/api/monitor/scheduler';
-import {
-  TASK_TYPE_OPTIONS,
-  CRON_PRESETS,
-  HTTP_METHOD_OPTIONS,
-  TASK_FORM_DEFAULTS
-} from '@/service/api/monitor/types';
+import { CRON_PRESETS, HTTP_METHOD_OPTIONS, TASK_FORM_DEFAULTS, TASK_TYPE_OPTIONS } from '@/service/api/monitor/types';
 import { $t } from '@/locales';
-
-defineOptions({ name: 'SchedulerTaskForm' });
-
-interface Props {
-  taskId?: string | null;
-}
 
 const props = defineProps<Props>();
 
@@ -33,6 +37,12 @@ const emit = defineEmits<{
   success: [];
   cancel: [];
 }>();
+
+defineOptions({ name: 'SchedulerTaskForm' });
+
+interface Props {
+  taskId?: string | null;
+}
 
 const message = useMessage();
 const formRef = ref<FormInst | null>(null);
@@ -42,7 +52,7 @@ const cronDescription = ref('');
 const nextExecTimes = ref<string[]>([]);
 const activeTab = ref('basic');
 
-const isEdit = computed(() => !!props.taskId);
+const isEdit = computed(() => Boolean(props.taskId));
 const title = computed(() => (isEdit.value ? '编辑任务' : '新增任务'));
 
 const formData = ref<Partial<SchedulerTask>>({
@@ -122,14 +132,14 @@ async function validateCron() {
   }
 }
 
-function applyCronPreset(preset: typeof CRON_PRESETS[number]) {
+function applyCronPreset(preset: (typeof CRON_PRESETS)[number]) {
   formData.value.cronExpression = preset.value;
   cronDescription.value = preset.description;
 }
 
 async function handleSubmit() {
   if (!formRef.value) return;
-  await formRef.value.validate(async (errors) => {
+  await formRef.value.validate(async errors => {
     if (errors) return;
     submitting.value = true;
     try {
@@ -188,11 +198,7 @@ watch(
             <NGrid :cols="1" :x-gap="16" :y-gap="16">
               <NGi>
                 <NFormItem label="任务名称" path="taskName">
-                  <NInput
-                    v-model:value="formData.taskName"
-                    placeholder="请输入任务名称"
-                    :disabled="isEdit"
-                  />
+                  <NInput v-model:value="formData.taskName" placeholder="请输入任务名称" :disabled="isEdit" />
                 </NFormItem>
               </NGi>
 
@@ -258,9 +264,7 @@ watch(
 
               <NGi>
                 <NAlert v-if="cronDescription" :title="cronDescription" type="info" class="mb-16px">
-                  <template v-if="nextExecTimes.length > 0">
-                    下次执行时间：{{ nextExecTimes[0] }}
-                  </template>
+                  <template v-if="nextExecTimes.length > 0">下次执行时间：{{ nextExecTimes[0] }}</template>
                 </NAlert>
               </NGi>
 
@@ -299,12 +303,7 @@ watch(
 
               <NGi>
                 <NFormItem label="重试次数" path="retryCount">
-                  <NInputNumber
-                    v-model:value="formData.retryCount"
-                    :min="0"
-                    :max="10"
-                    placeholder="任务失败重试次数"
-                  />
+                  <NInputNumber v-model:value="formData.retryCount" :min="0" :max="10" placeholder="任务失败重试次数" />
                 </NFormItem>
               </NGi>
 
@@ -351,7 +350,7 @@ watch(
     </NForm>
 
     <!-- 底部操作栏 -->
-    <div class="flex justify-end gap-12px pt-16px border-t border-gray-200">
+    <div class="flex justify-end gap-12px border-t border-gray-200 pt-16px">
       <NButton @click="handleCancel">{{ $t('common.cancel') }}</NButton>
       <NButton type="primary" :loading="submitting" @click="handleSubmit">
         {{ $t('common.confirm') }}

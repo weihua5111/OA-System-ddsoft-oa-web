@@ -1,164 +1,6 @@
-<template>
-  <n-card class="book-filter" :bordered="false">
-    <template #header>
-      <div class="filter-title">
-        <span class="icon">🔍</span>
-        <span>筛选条件</span>
-        <n-button text size="small" @click="handleReset">重置</n-button>
-      </div>
-    </template>
-
-    <div class="filter-content">
-      <!-- 分类选择 -->
-      <div class="filter-section">
-        <div class="section-header" @click="toggleSection('category')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <span class="section-label">分类</span>
-          <n-icon aria-hidden="true">
-            <ChevronDownIcon v-if="!collapsedSections.category" />
-            <ChevronUpIcon v-else />
-          </n-icon>
-        </div>
-        <div v-show="!collapsedSections.category" class="section-content">
-          <div
-            v-for="cat in categories"
-            :key="cat.value"
-            :class="['filter-option', { active: selectedCategory === cat.value }]"
-            @click="handleCategorySelect(cat.value)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            {{ cat.label }}
-          </div>
-        </div>
-      </div>
-
-      <!-- 作者搜索 -->
-      <div class="filter-section">
-        <div class="section-header" @click="toggleSection('author')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <span class="section-label">作者</span>
-          <n-icon aria-hidden="true">
-            <ChevronDownIcon v-if="!collapsedSections.author" />
-            <ChevronUpIcon v-else />
-          </n-icon>
-        </div>
-        <div v-show="!collapsedSections.author" class="section-content">
-          <n-input
-            v-model:value="authorKeyword"
-            placeholder="输入作者名"
-            size="small"
-            clearable
-            @keyup.enter="handleAuthorSearch"
-          />
-          <n-button size="small" type="primary" block @click="handleAuthorSearch" style="margin-top: 8px;">
-            搜索
-          </n-button>
-        </div>
-      </div>
-
-      <!-- 出版社选择 -->
-      <div class="filter-section">
-        <div class="section-header" @click="toggleSection('publisher')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <span class="section-label">出版社</span>
-          <n-icon aria-hidden="true">
-            <ChevronDownIcon v-if="!collapsedSections.publisher" />
-            <ChevronUpIcon v-else />
-          </n-icon>
-        </div>
-        <div v-show="!collapsedSections.publisher" class="section-content">
-          <n-select
-            v-model:value="selectedPublisher"
-            :options="publisherOptions"
-            placeholder="选择出版社"
-            size="small"
-            clearable
-          />
-        </div>
-      </div>
-
-      <!-- 价格区间 -->
-      <div class="filter-section">
-        <div class="section-header" @click="toggleSection('price')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <span class="section-label">价格区间</span>
-          <n-icon aria-hidden="true">
-            <ChevronDownIcon v-if="!collapsedSections.price" />
-            <ChevronUpIcon v-else />
-          </n-icon>
-        </div>
-        <div v-show="!collapsedSections.price" class="section-content">
-          <div class="price-range">
-            <n-input-number
-              v-model:value="minPrice"
-              :min="0"
-              :precision="0"
-              placeholder="最低价"
-              size="small"
-            />
-            <span class="range-separator">-</span>
-            <n-input-number
-              v-model:value="maxPrice"
-              :min="0"
-              :precision="0"
-              placeholder="最高价"
-              size="small"
-            />
-          </div>
-        </div>
-      </div>
-
-      <!-- 评分筛选 -->
-      <div class="filter-section">
-        <div class="section-header" @click="toggleSection('rating')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <span class="section-label">评分</span>
-          <n-icon aria-hidden="true">
-            <ChevronDownIcon v-if="!collapsedSections.rating" />
-            <ChevronUpIcon v-else />
-          </n-icon>
-        </div>
-        <div v-show="!collapsedSections.rating" class="section-content">
-          <div class="rating-options">
-            <div
-              v-for="option in ratingOptions"
-              :key="option.value"
-              :class="['rating-option', { active: selectedRating === option.value }]"
-              @click="handleRatingSelect(option.value)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <n-rate :value="option.value" readonly size="small" />
-              <span class="rating-label">{{ option.label }}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 出版年份 -->
-      <div class="filter-section">
-        <div class="section-header" @click="toggleSection('year')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <span class="section-label">出版年份</span>
-          <n-icon aria-hidden="true">
-            <ChevronDownIcon v-if="!collapsedSections.year" />
-            <ChevronUpIcon v-else />
-          </n-icon>
-        </div>
-        <div v-show="!collapsedSections.year" class="section-content">
-          <n-select
-            v-model:value="selectedYear"
-            :options="yearOptions"
-            placeholder="选择年份"
-            size="small"
-            clearable
-          />
-        </div>
-      </div>
-    </div>
-
-    <!-- 应用按钮 -->
-    <template #footer>
-      <n-button type="primary" block @click="handleApply">应用筛选</n-button>
-    </template>
-  </n-card>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, watch } from 'vue';
-import { NCard, NInput, NInputNumber, NButton, NIcon, NSelect, NRate } from 'naive-ui';
-
+import { reactive, ref, watch } from 'vue';
+import { NButton, NCard, NIcon, NInput, NInputNumber, NRate, NSelect } from 'naive-ui';
 
 const emit = defineEmits(['filter', 'reset']);
 
@@ -256,6 +98,195 @@ const handleReset = () => {
 };
 </script>
 
+<template>
+  <NCard class="book-filter" :bordered="false">
+    <template #header>
+      <div class="filter-title">
+        <span class="icon">🔍</span>
+        <span>筛选条件</span>
+        <NButton text size="small" @click="handleReset">重置</NButton>
+      </div>
+    </template>
+
+    <div class="filter-content">
+      <!-- 分类选择 -->
+      <div class="filter-section">
+        <div
+          class="section-header"
+          role="button"
+          tabindex="0"
+          @click="toggleSection('category')"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <span class="section-label">分类</span>
+          <NIcon aria-hidden="true">
+            <ChevronDownIcon v-if="!collapsedSections.category" />
+            <ChevronUpIcon v-else />
+          </NIcon>
+        </div>
+        <div v-show="!collapsedSections.category" class="section-content">
+          <div
+            v-for="cat in categories"
+            :key="cat.value"
+            class="filter-option"
+            :class="[{ active: selectedCategory === cat.value }]"
+            role="button"
+            tabindex="0"
+            @click="handleCategorySelect(cat.value)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            {{ cat.label }}
+          </div>
+        </div>
+      </div>
+
+      <!-- 作者搜索 -->
+      <div class="filter-section">
+        <div
+          class="section-header"
+          role="button"
+          tabindex="0"
+          @click="toggleSection('author')"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <span class="section-label">作者</span>
+          <NIcon aria-hidden="true">
+            <ChevronDownIcon v-if="!collapsedSections.author" />
+            <ChevronUpIcon v-else />
+          </NIcon>
+        </div>
+        <div v-show="!collapsedSections.author" class="section-content">
+          <NInput
+            v-model:value="authorKeyword"
+            placeholder="输入作者名"
+            size="small"
+            clearable
+            @keyup.enter="handleAuthorSearch"
+          />
+          <NButton size="small" type="primary" block style="margin-top: 8px" @click="handleAuthorSearch">搜索</NButton>
+        </div>
+      </div>
+
+      <!-- 出版社选择 -->
+      <div class="filter-section">
+        <div
+          class="section-header"
+          role="button"
+          tabindex="0"
+          @click="toggleSection('publisher')"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <span class="section-label">出版社</span>
+          <NIcon aria-hidden="true">
+            <ChevronDownIcon v-if="!collapsedSections.publisher" />
+            <ChevronUpIcon v-else />
+          </NIcon>
+        </div>
+        <div v-show="!collapsedSections.publisher" class="section-content">
+          <NSelect
+            v-model:value="selectedPublisher"
+            :options="publisherOptions"
+            placeholder="选择出版社"
+            size="small"
+            clearable
+          />
+        </div>
+      </div>
+
+      <!-- 价格区间 -->
+      <div class="filter-section">
+        <div
+          class="section-header"
+          role="button"
+          tabindex="0"
+          @click="toggleSection('price')"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <span class="section-label">价格区间</span>
+          <NIcon aria-hidden="true">
+            <ChevronDownIcon v-if="!collapsedSections.price" />
+            <ChevronUpIcon v-else />
+          </NIcon>
+        </div>
+        <div v-show="!collapsedSections.price" class="section-content">
+          <div class="price-range">
+            <NInputNumber v-model:value="minPrice" :min="0" :precision="0" placeholder="最低价" size="small" />
+            <span class="range-separator">-</span>
+            <NInputNumber v-model:value="maxPrice" :min="0" :precision="0" placeholder="最高价" size="small" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 评分筛选 -->
+      <div class="filter-section">
+        <div
+          class="section-header"
+          role="button"
+          tabindex="0"
+          @click="toggleSection('rating')"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <span class="section-label">评分</span>
+          <NIcon aria-hidden="true">
+            <ChevronDownIcon v-if="!collapsedSections.rating" />
+            <ChevronUpIcon v-else />
+          </NIcon>
+        </div>
+        <div v-show="!collapsedSections.rating" class="section-content">
+          <div class="rating-options">
+            <div
+              v-for="option in ratingOptions"
+              :key="option.value"
+              class="rating-option"
+              :class="[{ active: selectedRating === option.value }]"
+              role="button"
+              tabindex="0"
+              @click="handleRatingSelect(option.value)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <NRate :value="option.value" readonly size="small" />
+              <span class="rating-label">{{ option.label }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 出版年份 -->
+      <div class="filter-section">
+        <div
+          class="section-header"
+          role="button"
+          tabindex="0"
+          @click="toggleSection('year')"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <span class="section-label">出版年份</span>
+          <NIcon aria-hidden="true">
+            <ChevronDownIcon v-if="!collapsedSections.year" />
+            <ChevronUpIcon v-else />
+          </NIcon>
+        </div>
+        <div v-show="!collapsedSections.year" class="section-content">
+          <NSelect v-model:value="selectedYear" :options="yearOptions" placeholder="选择年份" size="small" clearable />
+        </div>
+      </div>
+    </div>
+
+    <!-- 应用按钮 -->
+    <template #footer>
+      <NButton type="primary" block @click="handleApply">应用筛选</NButton>
+    </template>
+  </NCard>
+</template>
+
 <style scoped>
 .book-filter {
   border-radius: 12px;
@@ -319,7 +350,13 @@ const handleReset = () => {
   font-size: 13px;
   color: #666;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .filter-option:hover {
@@ -359,7 +396,13 @@ const handleReset = () => {
   padding: 8px 12px;
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .rating-option:hover {

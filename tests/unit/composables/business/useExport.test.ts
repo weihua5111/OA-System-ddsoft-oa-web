@@ -2,7 +2,7 @@
  * useExport Hook 测试
  * 测试导出功能
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('useExport Hook', () => {
   beforeEach(() => {
@@ -67,7 +67,7 @@ describe('useExport Hook', () => {
         format: 'xlsx' as const,
         fileName: 'test',
         sheetName: 'Sheet1',
-        includeHeaders: true,
+        includeHeaders: true
       };
 
       const promise = exportHook.exportData(config, [{ id: 1, name: 'Test' }]);
@@ -92,7 +92,7 @@ describe('useExport Hook', () => {
 
       const items = [
         { id: '1', name: 'File 1', data: [{ id: 1 }] },
-        { id: '2', name: 'File 2', data: [{ id: 2 }] },
+        { id: '2', name: 'File 2', data: [{ id: 2 }] }
       ];
 
       const promise = exportHook.batchExportData(items, 'xlsx');
@@ -106,9 +106,7 @@ describe('useExport Hook', () => {
       const { useExport } = await import('@/composables/useExport');
       const exportHook = useExport();
 
-      const items = [
-        { id: '1', name: 'File 1', data: [{ id: 1 }] },
-      ];
+      const items = [{ id: '1', name: 'File 1', data: [{ id: 1 }] }];
 
       await exportHook.batchExportData(items, 'xlsx');
 
@@ -126,7 +124,7 @@ describe('useExport Hook', () => {
         formName: 'Test Form',
         format: 'xlsx',
         fileName: 'test.xlsx',
-        rowCount: 100,
+        rowCount: 100
       });
 
       expect(exportHook.exportHistory.value).toHaveLength(1);
@@ -141,7 +139,7 @@ describe('useExport Hook', () => {
         formName: 'Test Form',
         format: 'xlsx',
         fileName: 'test.xlsx',
-        rowCount: 100,
+        rowCount: 100
       });
 
       const historyItem = exportHook.exportHistory.value[0];
@@ -161,7 +159,7 @@ describe('useExport Hook', () => {
         format: 'xlsx',
         fileName: 'test.xlsx',
         rowCount: 1,
-        time: new Date().toISOString(),
+        time: new Date().toISOString()
       }));
 
       // 添加新记录
@@ -171,7 +169,7 @@ describe('useExport Hook', () => {
           formName: 'New Form',
           format: 'xlsx',
           fileName: `new-${i}.xlsx`,
-          rowCount: 1,
+          rowCount: 1
         });
       }
 
@@ -187,7 +185,7 @@ describe('useExport Hook', () => {
         formName: 'Test Form',
         format: 'xlsx',
         fileName: 'test.xlsx',
-        rowCount: 100,
+        rowCount: 100
       });
 
       exportHook.clearExportHistory();
@@ -219,7 +217,7 @@ describe('导出函数', () => {
       expect(() =>
         exportToExcel({
           data: [],
-          fileName: 'empty',
+          fileName: 'empty'
         })
       ).toThrow('没有数据可导出');
     });
@@ -238,7 +236,7 @@ describe('导出函数', () => {
       expect(() =>
         exportToCsv({
           data: [],
-          fileName: 'empty',
+          fileName: 'empty'
         })
       ).toThrow('没有数据可导出');
     });
@@ -257,7 +255,7 @@ describe('导出函数', () => {
       expect(() =>
         exportToPdf({
           data: [],
-          fileName: 'empty',
+          fileName: 'empty'
         })
       ).toThrow('没有数据可导出');
     });
@@ -276,7 +274,7 @@ describe('导出函数', () => {
       expect(() =>
         exportToHtml({
           data: [],
-          fileName: 'empty',
+          fileName: 'empty'
         })
       ).toThrow('没有数据可导出');
     });
@@ -296,7 +294,7 @@ describe('导出函数', () => {
         exportByConfig(
           {
             format: 'unknown' as any,
-            fileName: 'test',
+            fileName: 'test'
           },
           [{ id: 1 }]
         )

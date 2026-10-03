@@ -2,21 +2,21 @@
  * 合同类型定义 API 测试
  * @description 测试 contract-types.ts 中的类型定义和枚举
  */
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type {
   ContractBase,
   ContractDetail,
-  ContractQuery,
+  ContractExportParams,
+  ContractFile,
   ContractFormData,
+  ContractQuery,
   ContractStatistics,
   ContractStatus,
-  WorkflowNode,
-  WorkflowConfig,
-  ContractFile,
-  SignResult,
-  ContractExportParams,
   ContractStatusEnum,
   ContractTermUnit,
+  SignResult,
+  WorkflowConfig,
+  WorkflowNode
 } from '@/service/api/contract-types';
 
 describe('ContractStatusEnum - 合同状态枚举', () => {
@@ -61,7 +61,7 @@ describe('ContractBase - 合同基础信息', () => {
       startDate: '2024-01-15',
       endDate: '2025-01-14',
       status: ContractStatusEnum.EXECUTING,
-      amount: 100000,
+      amount: 100000
     };
 
     expect(contract.contractNo).toBe('HT2024001');
@@ -70,7 +70,7 @@ describe('ContractBase - 合同基础信息', () => {
 
   it('should work with partial data', () => {
     const contract: ContractBase = {
-      contractNo: 'HT2024001',
+      contractNo: 'HT2024001'
     };
 
     expect(contract.contractNo).toBe('HT2024001');
@@ -94,11 +94,11 @@ describe('ContractDetail - 合同详细信息', () => {
       amount: 100000,
       files: [
         { fileId: 'file-1', fileName: '合同正文.pdf' },
-        { fileId: 'file-2', fileName: '附件1.docx' },
+        { fileId: 'file-2', fileName: '附件1.docx' }
       ],
       workflowId: 'wf-1',
       createTime: '2024-01-01 10:00:00',
-      updateTime: '2024-01-01 10:00:00',
+      updateTime: '2024-01-01 10:00:00'
     };
 
     expect(detail.files).toHaveLength(2);
@@ -116,7 +116,7 @@ describe('ContractQuery - 合同查询参数', () => {
       contractType: 'labor',
       status: ContractStatusEnum.EXECUTING,
       startDate: '2024-01-01',
-      endDate: '2024-12-31',
+      endDate: '2024-12-31'
     };
 
     expect(query.pageNum).toBe(1);
@@ -141,7 +141,7 @@ describe('ContractFormData - 合同表单数据', () => {
       startDate: '2024-01-15',
       endDate: '2025-01-14',
       amount: 100000,
-      remark: '备注信息',
+      remark: '备注信息'
     };
 
     expect(formData.contractName).toBe('新劳动合同');
@@ -161,7 +161,7 @@ describe('ContractStatistics - 合同统计', () => {
       terminated: 3,
       expired30Days: 5,
       expired90Days: 2,
-      amount: 10000000,
+      amount: 10000000
     };
 
     expect(stats.total).toBe(100);
@@ -174,7 +174,7 @@ describe('ContractStatus - 合同状态', () => {
     const status: ContractStatus = {
       value: 3,
       label: '执行中',
-      type: 'success',
+      type: 'success'
     };
 
     expect(status.value).toBe(3);
@@ -193,7 +193,7 @@ describe('WorkflowNode - 工作流节点', () => {
       assigneeName: '张三',
       status: 'pending',
       createTime: '2024-01-01 10:00:00',
-      completeTime: '2024-01-02 10:00:00',
+      completeTime: '2024-01-02 10:00:00'
     };
 
     expect(node.nodeName).toBe('部门审批');
@@ -208,8 +208,8 @@ describe('WorkflowConfig - 工作流配置', () => {
       workflowName: '合同审批流程',
       nodes: [
         { nodeId: 'node-1', nodeName: '部门审批', nodeType: 'approval', status: 'pending' },
-        { nodeId: 'node-2', nodeName: 'HR审批', nodeType: 'approval', status: 'pending' },
-      ],
+        { nodeId: 'node-2', nodeName: 'HR审批', nodeType: 'approval', status: 'pending' }
+      ]
     };
 
     expect(config.nodes).toHaveLength(2);
@@ -225,7 +225,7 @@ describe('ContractFile - 合同附件', () => {
       fileSize: 1024000,
       fileType: 'pdf',
       fileUrl: '/files/contract.pdf',
-      uploadTime: '2024-01-01 10:00:00',
+      uploadTime: '2024-01-01 10:00:00'
     };
 
     expect(file.fileName).toBe('合同正文.pdf');
@@ -239,7 +239,7 @@ describe('SignResult - 签署结果', () => {
       success: true,
       signTime: '2024-01-01 10:00:00',
       signPlatform: 'web',
-      signMethod: 'password',
+      signMethod: 'password'
     };
 
     expect(result.success).toBe(true);
@@ -249,7 +249,7 @@ describe('SignResult - 签署结果', () => {
   it('should handle sign failure', () => {
     const result: SignResult = {
       success: false,
-      errorMessage: '签署失败：密码错误',
+      errorMessage: '签署失败：密码错误'
     };
 
     expect(result.success).toBe(false);
@@ -265,7 +265,7 @@ describe('ContractExportParams - 合同导出参数', () => {
       contractType: 'labor',
       status: ContractStatusEnum.EXECUTING,
       startDate: '2024-01-01',
-      endDate: '2024-12-31',
+      endDate: '2024-12-31'
     };
 
     expect(params.ids).toHaveLength(2);

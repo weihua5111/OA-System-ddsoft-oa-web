@@ -3,24 +3,46 @@
  * 合同管理主页面
  * @author chenweihua
  */
-import { ref, reactive, computed, onMounted, h } from 'vue';
+import { computed, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDescriptions,
+  NDescriptionsItem,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSplit,
+  NStatistic,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import {
+  fetchContractCreate,
+  fetchContractDelete,
+  fetchContractDetail,
+  fetchContractList
+} from '@/service/api/community';
+import { getLocale } from '@/utils/format';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import { NCard, NButton, NGrid, NGi, NSpace, NTag, NStatistic, NDataTable, NDescriptions, NDescriptionsItem, NModal, NForm, NFormItem, NSelect, NInput, NDatePicker, NInputNumber, NSplit, NIcon, NEmpty, NSpin, useMessage, useDialog } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-import {
-  fetchContractList,
-  fetchContractCreate,
-  fetchContractDetail,
-  fetchContractDelete
-} from '@/service/api/community';
-import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CommunityContractIndex' });
 
@@ -95,22 +117,17 @@ const statusOptions = [
 // 表格列
 const columns: DataTableColumns<any> = [
   { title: '合同编号', key: 'contractNo', width: 150 },
-  { title: '合同名称', key: 'name', minWidth: 200,
-    ellipsis: { tooltip: true }
-  },
+  { title: '合同名称', key: 'name', minWidth: 200, ellipsis: { tooltip: true } },
   { title: '甲方', key: 'partyA', width: 150, ellipsis: true },
   { title: '乙方', key: 'partyB', width: 150, ellipsis: true },
-  { title: '合同金额', key: 'amount', width: 120,
-    render: (row) => `¥${(row.amount || 0).toLocaleString(getLocale())}`
-  },
-  { title: '签订日期', key: 'signDate', width: 120,
-    render: (row) => row.signDate?.substring(0, 10) || '-'
-  },
-  { title: '到期日期', key: 'endDate', width: 120,
-    render: (row) => row.endDate?.substring(0, 10) || '-'
-  },
-  { title: '状态', key: 'status', width: 100,
-    render: (row) => {
+  { title: '合同金额', key: 'amount', width: 120, render: row => `¥${(row.amount || 0).toLocaleString(getLocale())}` },
+  { title: '签订日期', key: 'signDate', width: 120, render: row => row.signDate?.substring(0, 10) || '-' },
+  { title: '到期日期', key: 'endDate', width: 120, render: row => row.endDate?.substring(0, 10) || '-' },
+  {
+    title: '状态',
+    key: 'status',
+    width: 100,
+    render: row => {
       const statusMap: Record<string, { type: string; label: string }> = {
         draft: { type: 'default', label: '草稿' },
         active: { type: 'success', label: '履约中' },
@@ -121,11 +138,30 @@ const columns: DataTableColumns<any> = [
       return h(NTag, { type: s.type as any, size: 'small' }, { default: () => s.label });
     }
   },
-  { title: '操作', key: 'actions', width: 150, fixed: 'right',
-    render: (row) => h(NSpace, { size: 'small' }, { default: () => [
-      h(NButton, { size: 'small', text: true, type: 'primary', onClick: () => handleViewDetail(row.id) }, { default: () => '查看' }),
-      h(NButton, { size: 'small', text: true, type: 'error', onClick: () => handleDelete(row.id) }, { default: () => '删除' })
-    ]})
+  {
+    title: '操作',
+    key: 'actions',
+    width: 150,
+    fixed: 'right',
+    render: row =>
+      h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => [
+            h(
+              NButton,
+              { size: 'small', text: true, type: 'primary', onClick: () => handleViewDetail(row.id) },
+              { default: () => '查看' }
+            ),
+            h(
+              NButton,
+              { size: 'small', text: true, type: 'error', onClick: () => handleDelete(row.id) },
+              { default: () => '删除' }
+            )
+          ]
+        }
+      )
   }
 ];
 
@@ -188,7 +224,15 @@ async function handleCreateSubmit() {
     });
     message.success('创建成功');
     createModalVisible.value = false;
-    Object.assign(createForm, { name: '', paymentType: '1', type: '1', startDate: null, endDate: null, contractMoney: 0, remark: '' });
+    Object.assign(createForm, {
+      name: '',
+      paymentType: '1',
+      type: '1',
+      startDate: null,
+      endDate: null,
+      contractMoney: 0,
+      remark: ''
+    });
     loadContractList();
   } catch (e: any) {
     message.error(e.message || '创建失败');
@@ -254,21 +298,21 @@ onMounted(() => {
       <NGi>
         <NCard size="small" hoverable>
           <NStatistic label="履约中">
-            <div class="text-20px font-bold text-green">{{ statsData.activeCount }}</div>
+            <div class="text-20px text-green font-bold">{{ statsData.activeCount }}</div>
           </NStatistic>
         </NCard>
       </NGi>
       <NGi>
         <NCard size="small" hoverable>
           <NStatistic label="即将到期">
-            <div class="text-20px font-bold text-orange">{{ statsData.expiringCount }}</div>
+            <div class="text-20px text-orange font-bold">{{ statsData.expiringCount }}</div>
           </NStatistic>
         </NCard>
       </NGi>
       <NGi>
         <NCard size="small" hoverable>
           <NStatistic label="已逾期">
-            <div class="text-20px font-bold text-red">{{ statsData.overdueCount }}</div>
+            <div class="text-20px text-red font-bold">{{ statsData.overdueCount }}</div>
           </NStatistic>
         </NCard>
       </NGi>
@@ -277,7 +321,7 @@ onMounted(() => {
     <!-- 合同列表 -->
     <NCard>
       <template #header>
-        <div class="flex justify-between items-center">
+        <div class="flex items-center justify-between">
           <span class="text-16px font-medium">合同列表</span>
           <NSpace>
             <NButton type="primary" @click="handleCreate">
@@ -291,10 +335,28 @@ onMounted(() => {
       </template>
 
       <!-- 搜索栏 -->
-      <div class="flex items-center gap-12px mb-16px">
-        <NInput v-model:value="searchForm.keyword" placeholder="搜索合同名称/编号" clearable style="width: 200px" @keyup.enter="handleSearch" />
-        <NSelect v-model:value="searchForm.type" :options="contractTypeOptions" placeholder="合同类型" clearable style="width: 140px" />
-        <NSelect v-model:value="searchForm.status" :options="statusOptions" placeholder="合同状态" clearable style="width: 140px" />
+      <div class="mb-16px flex items-center gap-12px">
+        <NInput
+          v-model:value="searchForm.keyword"
+          placeholder="搜索合同名称/编号"
+          clearable
+          style="width: 200px"
+          @keyup.enter="handleSearch"
+        />
+        <NSelect
+          v-model:value="searchForm.type"
+          :options="contractTypeOptions"
+          placeholder="合同类型"
+          clearable
+          style="width: 140px"
+        />
+        <NSelect
+          v-model:value="searchForm.status"
+          :options="statusOptions"
+          placeholder="合同状态"
+          clearable
+          style="width: 140px"
+        />
         <NButton type="primary" @click="handleSearch">搜索</NButton>
         <NButton @click="handleReset">重置</NButton>
       </div>
@@ -312,7 +374,11 @@ onMounted(() => {
             showQuickJumper: true,
             total: pagination.total,
             onUpdatePage: handlePageChange,
-            onUpdatePageSize: (size: number) => { pagination.pageSize = size; pagination.page = 1; loadContractList(); }
+            onUpdatePageSize: (size: number) => {
+              pagination.pageSize = size;
+              pagination.page = 1;
+              loadContractList();
+            }
           }"
           :row-key="(row: any) => row.id"
           :bordered="true"
@@ -367,21 +433,19 @@ onMounted(() => {
     </NModal>
 
     <!-- 详情弹窗 -->
-    <NModal
-      v-model:show="detailVisible"
-      preset="card"
-      title="合同详情"
-      style="width: 700px"
-    >
+    <NModal v-model:show="detailVisible" preset="card" title="合同详情" style="width: 700px">
       <NDescriptions v-if="detailData" :column="2" label-placement="left" bordered>
         <NDescriptionsItem label="合同名称">{{ detailData.name }}</NDescriptionsItem>
         <NDescriptionsItem label="合同编号">{{ detailData.contractNo }}</NDescriptionsItem>
         <NDescriptionsItem label="合同金额">
-          <span class="font-bold text-16px text-primary">¥{{ formatNumber(detailData.amount || 0) }}</span>
+          <span class="text-16px text-primary font-bold">¥{{ formatNumber(detailData.amount || 0) }}</span>
         </NDescriptionsItem>
         <NDescriptionsItem label="合同状态">
           <NTag :type="detailData.status === 'active' ? 'success' : 'default'" size="small">
-            {{ { draft: '草稿', active: '履约中', completed: '已完成', terminated: '已终止' }[detailData.status] || detailData.status }}
+            {{
+              { draft: '草稿', active: '履约中', completed: '已完成', terminated: '已终止' }[detailData.status] ||
+              detailData.status
+            }}
           </NTag>
         </NDescriptionsItem>
         <NDescriptionsItem label="甲方">{{ detailData.partyA || '-' }}</NDescriptionsItem>

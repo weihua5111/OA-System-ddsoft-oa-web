@@ -5,15 +5,26 @@
  * 功能：创建或编辑问卷，包含问卷标题、说明、时间设置、题目编辑
  */
 import { defineOptions } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ref, reactive, computed, onMounted } from 'vue';
-import { NCard, NForm, NFormItem, NInput, NButton, NSpace, NGrid, NGi, NDatePicker, NSwitch, NDivider, NIcon, NCheckbox, NSelect, useMessage } from 'naive-ui';
-
 import {
-  fetchQuestionnaireDetail,
-  fetchQuestionnaireCreate,
-  fetchQuestionnaireUpdate
-} from '@/service/api/community';
+  NButton,
+  NCard,
+  NCheckbox,
+  NDatePicker,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NSelect,
+  NSpace,
+  NSwitch,
+  useMessage
+} from 'naive-ui';
+import { fetchQuestionnaireCreate, fetchQuestionnaireDetail, fetchQuestionnaireUpdate } from '@/service/api/community';
 import type { CommunityQuestionnaireQuestionDTO, QuestionnaireQuestionType } from '@/service/api/community/types';
 
 defineOptions({ name: 'CommunityAddQuestionnaire' });
@@ -24,7 +35,7 @@ const message = useMessage();
 
 const loading = ref(false);
 const submitting = ref(false);
-const isEdit = computed(() => !!route.query.id);
+const isEdit = computed(() => Boolean(route.query.id));
 const questionnaireId = computed(() => route.query.id as string);
 
 interface OptionItem {
@@ -140,8 +151,7 @@ async function handleSubmit() {
   }
 
   const invalidQuestion = formData.questions.some(
-    q => !q.questionContent.trim() ||
-      (isChoiceType(q.questionType) && q.options.some(o => !o.optionContent.trim()))
+    q => !q.questionContent.trim() || (isChoiceType(q.questionType) && q.options.some(o => !o.optionContent.trim()))
   );
 
   if (invalidQuestion) {
@@ -156,10 +166,12 @@ async function handleSubmit() {
       questionContent: q.questionContent,
       questionType: q.questionType,
       options: isChoiceType(q.questionType)
-        ? q.options.filter(o => o.optionContent.trim()).map((o, i) => ({
-            optionContent: o.optionContent,
-            sort: i + 1
-          }))
+        ? q.options
+            .filter(o => o.optionContent.trim())
+            .map((o, i) => ({
+              optionContent: o.optionContent,
+              sort: i + 1
+            }))
         : undefined,
       required: q.required,
       sort: index + 1
@@ -224,12 +236,7 @@ onMounted(() => {
           <NGrid :cols="2" :x-gap="16">
             <NGi>
               <NFormItem label="问卷标题" required>
-                <NInput
-                  v-model:value="formData.title"
-                  placeholder="请输入问卷标题"
-                  maxlength="100"
-                  show-count
-                />
+                <NInput v-model:value="formData.title" placeholder="请输入问卷标题" maxlength="100" show-count />
               </NFormItem>
             </NGi>
           </NGrid>
@@ -279,28 +286,21 @@ onMounted(() => {
         <!-- 题目设置 -->
         <NCard title="问卷题目" class="section-card">
           <div class="questions">
-            <div
-              v-for="(question, qIndex) in formData.questions"
-              :key="qIndex"
-              class="question-item"
-            >
+            <div v-for="(question, qIndex) in formData.questions" :key="qIndex" class="question-item">
               <div class="question-header">
                 <span class="question-label">题目 {{ qIndex + 1 }}</span>
                 <NSpace>
-                  <NSelect
-                    v-model:value="question.questionType"
-                    :options="questionTypeOptions"
-                    style="width: 120px"
-                  />
+                  <NSelect v-model:value="question.questionType" :options="questionTypeOptions" style="width: 120px" />
                   <NCheckbox v-model:checked="question.required">必填</NCheckbox>
                   <NButton
                     quaternary
                     circle
                     type="error"
                     size="small"
-                    @click="removeQuestion(qIndex)"
                     :disabled="formData.questions.length <= 1"
-                   :aria-label="$t('common.ariaLabel.delete')">
+                    :aria-label="$t('common.ariaLabel.delete')"
+                    @click="removeQuestion(qIndex)"
+                  >
                     <template #icon>
                       <Icon icon="material-symbols:delete" aria-hidden="true" />
                     </template>
@@ -316,24 +316,17 @@ onMounted(() => {
 
               <!-- 选择题选项 -->
               <div v-if="isChoiceType(question.questionType)" class="options">
-                <div
-                  v-for="(option, oIndex) in question.options"
-                  :key="oIndex"
-                  class="option-item"
-                >
+                <div v-for="(option, oIndex) in question.options" :key="oIndex" class="option-item">
                   <span class="option-prefix">{{ question.questionType === 'radio' ? '○' : '□' }}</span>
-                  <NInput
-                    v-model:value="option.optionContent"
-                    :placeholder="`选项${oIndex + 1}`"
-                    style="flex: 1"
-                  />
+                  <NInput v-model:value="option.optionContent" :placeholder="`选项${oIndex + 1}`" style="flex: 1" />
                   <NButton
                     quaternary
                     circle
                     size="small"
-                    @click="removeOption(qIndex, oIndex)"
                     :disabled="question.options.length <= 2"
-                   :aria-label="$t('common.ariaLabel.close')">
+                    :aria-label="$t('common.ariaLabel.close')"
+                    @click="removeOption(qIndex, oIndex)"
+                  >
                     <template #icon>
                       <Icon icon="material-symbols:close" aria-hidden="true" />
                     </template>

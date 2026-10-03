@@ -2,7 +2,7 @@
 /**
  * 树形节点组件
  * 用于甘特图树形表格的节点展示
- * 
+ *
  * 功能说明：
  * 1. 树形节点展示
  * 2. 展开/收起
@@ -10,8 +10,20 @@
  */
 import { computed } from 'vue';
 import { NIcon } from 'naive-ui';
-
 import type { ProjectTreeNode } from '../types';
+const props = withDefaults(defineProps<Props>(), {
+  num: 0,
+  root: 0,
+  nodes: 1
+});
+
+const emit = defineEmits<{
+  (e: 'handlerExpand', model: ProjectTreeNode): void;
+}>();
+
+defineOptions({
+  name: 'TreeItem'
+});
 
 interface Props {
   /** 树形节点数据 */
@@ -25,16 +37,6 @@ interface Props {
   /** 完整树数据 */
   trees?: ProjectTreeNode[];
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  num: 0,
-  root: 0,
-  nodes: 1
-});
-
-const emit = defineEmits<{
-  (e: 'handlerExpand', model: ProjectTreeNode): void;
-}>();
 
 /** 节点样式类 */
 const tdClass = computed(() => {
@@ -116,14 +118,14 @@ const leftOffset = computed(() => {
 
       <!-- 数据行 -->
       <tr
-        v-for="(item, index) in (model.oaTasks?.length === 0 && !model.oaProject?.length) ? [1] : model.oaTasks"
+        v-for="(item, index) in model.oaTasks?.length === 0 && !model.oaProject?.length ? [1] : model.oaTasks"
         :key="'task-' + index"
         :class="levelClass"
       >
         <!-- 节点名称 -->
         <td
-          class="td1"
           v-if="(model.oaTasks?.length && index === 0) || item === 1"
+          class="td1"
           :rowspan="(model.oaTasks?.length || 0) + (model.oaProject?.length || 0) || 1"
         >
           <div class="td-title" @dblclick="handlerExpand">
@@ -131,8 +133,12 @@ const leftOffset = computed(() => {
               v-if="model.children?.length"
               class="tree-icon"
               :class="{ 'tree-open': model.isExpand }"
+              role="button"
+              tabindex="0"
               @click.stop="handlerExpand"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <NIcon :component="model.isExpand ? ChevronDownOutline : ChevronForwardOutline" aria-hidden="true" />
             </span>
             <span class="node-name" :title="model.name">{{ model.name }}</span>
@@ -141,8 +147,8 @@ const leftOffset = computed(() => {
 
         <!-- 负责人 -->
         <td
-          class="name"
           v-if="(model.oaTasks?.length && index === 0) || item === 1"
+          class="name"
           :rowspan="(model.oaTasks?.length || 0) + (model.oaProject?.length || 0) || 1"
         >
           {{ model.managerName || '-' }}
@@ -150,8 +156,8 @@ const leftOffset = computed(() => {
 
         <!-- 开始时间 -->
         <td
-          class="time"
           v-if="(model.oaTasks?.length && index === 0) || item === 1"
+          class="time"
           :rowspan="(model.oaTasks?.length || 0) + (model.oaProject?.length || 0) || 1"
         >
           {{ formatDate(model.startDate) }}
@@ -159,8 +165,8 @@ const leftOffset = computed(() => {
 
         <!-- 结束时间 -->
         <td
-          class="time"
           v-if="(model.oaTasks?.length && index === 0) || item === 1"
+          class="time"
           :rowspan="(model.oaTasks?.length || 0) + (model.oaProject?.length || 0) || 1"
         >
           {{ formatDate(model.endDate) }}
@@ -177,47 +183,31 @@ const leftOffset = computed(() => {
       </tr>
 
       <!-- 项目行 -->
-      <tr
-        v-for="(item, index) in model.oaProject || []"
-        :key="'project-' + index"
-        :class="levelClass"
-      >
-        <td
-          class="td1"
-          v-if="index === 0"
-          :rowspan="model.oaProject?.length || 1"
-        >
+      <tr v-for="(item, index) in model.oaProject || []" :key="'project-' + index" :class="levelClass">
+        <td v-if="index === 0" class="td1" :rowspan="model.oaProject?.length || 1">
           <div class="td-title" @dblclick="handlerExpand">
             <span
               v-if="model.children?.length"
               class="tree-icon"
               :class="{ 'tree-open': model.isExpand }"
+              role="button"
+              tabindex="0"
               @click.stop="handlerExpand"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <NIcon :component="model.isExpand ? ChevronDownOutline : ChevronForwardOutline" aria-hidden="true" />
             </span>
             <span class="node-name" :title="model.name">{{ model.name }}</span>
           </div>
         </td>
-        <td
-          class="name"
-          v-if="index === 0"
-          :rowspan="model.oaProject?.length || 1"
-        >
+        <td v-if="index === 0" class="name" :rowspan="model.oaProject?.length || 1">
           {{ model.managerName || '-' }}
         </td>
-        <td
-          class="time"
-          v-if="index === 0"
-          :rowspan="model.oaProject?.length || 1"
-        >
+        <td v-if="index === 0" class="time" :rowspan="model.oaProject?.length || 1">
           {{ formatDate(model.startDate) }}
         </td>
-        <td
-          class="time"
-          v-if="index === 0"
-          :rowspan="model.oaProject?.length || 1"
-        >
+        <td v-if="index === 0" class="time" :rowspan="model.oaProject?.length || 1">
           {{ formatDate(model.endDate) }}
         </td>
         <td class="td2">
@@ -240,17 +230,11 @@ const leftOffset = computed(() => {
         :nodes="model.children?.length || 0"
         :trees="trees"
         :model="child"
-        @handler-expand="(m) => emit('handlerExpand', m)"
+        @handler-expand="m => emit('handlerExpand', m)"
       />
     </div>
   </div>
 </template>
-
-<script lang="ts">
-export default {
-  name: 'TreeItem'
-};
-</script>
 
 <style scoped>
 .tree-item {
@@ -339,7 +323,13 @@ td {
   width: 20px;
   height: 20px;
   border-radius: 4px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   color: #666;
 }
 
@@ -371,22 +361,43 @@ td {
   font-weight: 500;
 }
 
-.status-default { color: #909399; }
-.status-primary { color: #0088fe; }
-.status-danger { color: #f56c6c; }
-.status-success { color: #67c23a; }
+.status-default {
+  color: #909399;
+}
+.status-primary {
+  color: #0088fe;
+}
+.status-danger {
+  color: #f56c6c;
+}
+.status-success {
+  color: #67c23a;
+}
 
-.leve-0 { background: var(--hover-bg-color); font-weight: 600; }
-.leve-1 { background: var(--hover-bg-color); }
-.leve-2 { background: rgb(var(--container-bg-color)); }
+.leve-0 {
+  background: var(--hover-bg-color);
+  font-weight: 600;
+}
+.leve-1 {
+  background: var(--hover-bg-color);
+}
+.leve-2 {
+  background: rgb(var(--container-bg-color));
+}
 
 .other-node {
   margin-left: 24px;
 }
 
-.other-node-other-node-0 { margin-left: 24px; }
-.other-node-other-node-1 { margin-left: 48px; }
-.other-node-other-node-2 { margin-left: 72px; }
+.other-node-other-node-0 {
+  margin-left: 24px;
+}
+.other-node-other-node-1 {
+  margin-left: 48px;
+}
+.other-node-other-node-2 {
+  margin-left: 72px;
+}
 
 .not-border .td-title::before {
   content: '';

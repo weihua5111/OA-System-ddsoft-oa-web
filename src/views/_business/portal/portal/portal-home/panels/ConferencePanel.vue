@@ -3,11 +3,13 @@
  * 会议面板组件
  * 展示会议信息
  */
-import { ref, computed, onMounted } from 'vue';
-import { NIcon, NTabs, NTabPane, NBadge, NDataTable, NTag, NButton, NEmpty, useMessage } from 'naive-ui';
-
+import { computed, h, onMounted, ref } from 'vue';
+import { NBadge, NButton, NDataTable, NEmpty, NIcon, NTabPane, NTabs, NTag, useMessage } from 'naive-ui';
 import PanelContainer from '../../components/PanelContainer.vue';
+defineOptions({});
+</script>
 
+<script lang="ts">
 interface Props {
   config?: Record<string, any>;
   panelData?: Record<string, any>;
@@ -31,10 +33,10 @@ const activeTab = ref('all');
 // 统计数据
 const countList = ref({
   all: 4,
-  '未开始': 1,
-  '即将开始': 1,
-  '进行中': 1,
-  '已完成': 1
+  未开始: 1,
+  即将开始: 1,
+  进行中: 1,
+  已完成: 1
 });
 
 // 会议状态列表
@@ -47,10 +49,38 @@ const mStatuList = [
 
 // 会议数据
 const dataList = ref([
-  { id: '1', title: '项目进度会议', room: { name: '会议室A' }, status: '未开始', beginDate: '2026-04-07 10:00', deadline: '2026-04-06 18:00' },
-  { id: '2', title: '技术方案评审', room: { name: '会议室B' }, status: '即将开始', beginDate: '2026-04-06 15:00', deadline: '2026-04-06 10:00' },
-  { id: '3', title: '周例会', room: { name: '会议室C' }, status: '进行中', beginDate: '2026-04-06 14:00', deadline: '2026-04-06 12:00' },
-  { id: '4', title: '培训会议', room: { name: '会议室A' }, status: '已完成', beginDate: '2026-04-05 09:00', deadline: '2026-04-04 18:00' }
+  {
+    id: '1',
+    title: '项目进度会议',
+    room: { name: '会议室A' },
+    status: '未开始',
+    beginDate: '2026-04-07 10:00',
+    deadline: '2026-04-06 18:00'
+  },
+  {
+    id: '2',
+    title: '技术方案评审',
+    room: { name: '会议室B' },
+    status: '即将开始',
+    beginDate: '2026-04-06 15:00',
+    deadline: '2026-04-06 10:00'
+  },
+  {
+    id: '3',
+    title: '周例会',
+    room: { name: '会议室C' },
+    status: '进行中',
+    beginDate: '2026-04-06 14:00',
+    deadline: '2026-04-06 12:00'
+  },
+  {
+    id: '4',
+    title: '培训会议',
+    room: { name: '会议室A' },
+    status: '已完成',
+    beginDate: '2026-04-05 09:00',
+    deadline: '2026-04-04 18:00'
+  }
 ]);
 
 // 表格列
@@ -77,21 +107,31 @@ function loadData() {
 
 function getStatusClass(status: string) {
   switch (status) {
-    case '未开始': return 'status-a';
-    case '即将开始': return 'status-b';
-    case '进行中': return 'status-c';
-    case '已完成': return 'status-d';
-    default: return '';
+    case '未开始':
+      return 'status-a';
+    case '即将开始':
+      return 'status-b';
+    case '进行中':
+      return 'status-c';
+    case '已完成':
+      return 'status-d';
+    default:
+      return '';
   }
 }
 
 function getStatusType(status: string): 'default' | 'warning' | 'info' | 'success' {
   switch (status) {
-    case '未开始': return 'default';
-    case '即将开始': return 'warning';
-    case '进行中': return 'info';
-    case '已完成': return 'success';
-    default: return 'default';
+    case '未开始':
+      return 'default';
+    case '即将开始':
+      return 'warning';
+    case '进行中':
+      return 'info';
+    case '已完成':
+      return 'success';
+    default:
+      return 'default';
   }
 }
 
@@ -121,23 +161,29 @@ onMounted(() => {
     <div class="conference-panel">
       <!-- 顶部Tab -->
       <div class="panel-header">
-        <NTabs type="line" :value="activeTab" @update:value="handleTabChange" size="small">
-          <NTabPane name="all" :tab="() => h('span', {}, [
+        <NTabs type="line" :value="activeTab" size="small" @update:value="handleTabChange">
+          <NTabPane
+            name="all"
+            :tab="() => h('span', {}, [
             '全部会议',
             h(NBadge, { count: countList.all, overflowCount: 999, offset: [6, -4] })
-          ])" />
+            "
+          />
           <NTabPane
             v-for="ms in mStatuList"
             :key="ms.value"
             :name="ms.value"
-            :tab="() => h('span', {}, [
-              ms.label,
-              h(NBadge, { count: countList[ms.label] || 0, overflowCount: 999, offset: [6, -4] })
-            ])"
+            :tab="
+              () =>
+                h('span', {}, [
+                  ms.label,
+                  h(NBadge, { count: countList[ms.label] || 0, overflowCount: 999, offset: [6, -4] })
+                ])
+            "
           />
         </NTabs>
 
-        <NButton text @click="goToMeeting" class="more-btn">
+        <NButton text class="more-btn" @click="goToMeeting">
           <template #icon>
             <NIcon :component="EllipsisHorizontalOutline" :size="20" aria-hidden="true" />
           </template>
@@ -147,14 +193,18 @@ onMounted(() => {
       <!-- 会议列表 -->
       <div class="meeting-list">
         <NEmpty v-if="dataList.length === 0" description="暂无会议数据" size="small" />
-        
+
         <div
-          v-else
           v-for="item in dataList"
+          v-else
           :key="item.id"
           class="meeting-item"
+          role="button"
+          tabindex="0"
           @click="viewMeeting(item)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="meeting-info">
             <div class="meeting-title">{{ item.title }}</div>
             <div class="meeting-meta">
@@ -176,11 +226,6 @@ onMounted(() => {
     </div>
   </PanelContainer>
 </template>
-
-<script lang="ts">
-import { h } from 'vue';
-export default {};
-</script>
 
 <style scoped>
 .conference-panel {
@@ -224,7 +269,13 @@ export default {};
   background: var(--hover-bg-color);
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .meeting-item:hover {

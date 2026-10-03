@@ -3,8 +3,8 @@
  * 议程表单组件
  */
 import { ref } from 'vue';
-import { NButton, NCard, NForm, NFormItem, NInput, NSpace, NGrid, NGi, NIcon, NDataTable } from 'naive-ui';
-
+import { computed } from 'vue';
+import { NButton, NCard, NDataTable, NForm, NFormItem, NGi, NGrid, NIcon, NInput, NSpace } from 'naive-ui';
 import type { MeetingAgenda } from '../../types';
 
 const props = defineProps<{
@@ -18,7 +18,7 @@ const emit = defineEmits<{
 /** 议程列表 */
 const agendaList = computed({
   get: () => props.modelValue,
-  set: (val) => emit('update:modelValue', val)
+  set: val => emit('update:modelValue', val)
 });
 
 /** 议程表单 */
@@ -43,8 +43,6 @@ const columns = [
   { title: '汇报人', key: 'reportUser', width: 100 },
   { title: '操作', key: 'action', width: 120 }
 ];
-
-import { computed } from 'vue';
 
 /** 新增议程 */
 function addAgenda() {
@@ -122,12 +120,7 @@ function renderUser(user?: { name?: string }) {
     </div>
 
     <!-- 议程列表 -->
-    <NDataTable
-      :columns="columns"
-      :data="agendaList"
-      :pagination="false"
-      size="small"
-    >
+    <NDataTable :columns="columns" :data="agendaList" :pagination="false" size="small">
       <template #reportDept="{ row }">
         {{ renderDept(row.reportDept) }}
       </template>
@@ -143,12 +136,7 @@ function renderUser(user?: { name?: string }) {
     </NDataTable>
 
     <!-- 议程表单弹窗 -->
-    <NCard
-      v-if="showAgendaForm"
-      title="会议议题"
-      size="small"
-      style="margin-top: 16px;"
-    >
+    <NCard v-if="showAgendaForm" title="会议议题" size="small" style="margin-top: 16px">
       <NForm label-placement="left" label-width="80">
         <NFormItem label="标题" required>
           <NInput
@@ -169,19 +157,11 @@ function renderUser(user?: { name?: string }) {
         </NFormItem>
 
         <NFormItem label="汇报部门">
-          <NInput
-            :value="renderDept(agendaForm.reportDept)"
-            placeholder="选择汇报部门"
-            readonly
-          />
+          <NInput :value="renderDept(agendaForm.reportDept)" placeholder="选择汇报部门" readonly />
         </NFormItem>
 
         <NFormItem label="汇报人">
-          <NInput
-            :value="renderUser(agendaForm.reportUser)"
-            placeholder="选择汇报人"
-            readonly
-          />
+          <NInput :value="renderUser(agendaForm.reportUser)" placeholder="选择汇报人" readonly />
         </NFormItem>
       </NForm>
 

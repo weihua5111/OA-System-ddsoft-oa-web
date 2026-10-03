@@ -2,8 +2,10 @@
  * ExceptionBase 组件单元测试
  * @description 异常页面基础组件
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import ExceptionBase from '@/components/common/exception-base.vue';
 
 vi.mock('@/hooks/common/router', () => ({
   useRouterPush: () => ({
@@ -14,8 +16,6 @@ vi.mock('@/hooks/common/router', () => ({
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
 }));
-
-import ExceptionBase from '@/components/common/exception-base.vue';
 
 describe('ExceptionBase 组件测试', () => {
   let wrapper: VueWrapper<any>;

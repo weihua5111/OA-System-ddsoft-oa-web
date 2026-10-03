@@ -2,10 +2,11 @@
  * 人员管理主页测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { ref, nextTick, computed } from 'vue';
+import { computed, nextTick, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
 import { useRouter } from 'vue-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/modules/personnel', () => ({
   fetchPersonnelStats: vi.fn().mockResolvedValue({
@@ -50,8 +51,9 @@ describe('人员管理主页 - 页面加载', () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
-    wrapper = mount({
-      template: `
+    wrapper = mount(
+      {
+        template: `
         <div class="personnel-management">
           <div class="page-header">
             <h1>人员管理</h1>
@@ -105,40 +107,42 @@ describe('人员管理主页 - 页面加载', () => {
           </div>
         </div>
       `,
-      setup() {
-        const loading = ref(true);
-        const stats = ref({
-          totalEmployees: 0,
-          activeEmployees: 0,
-          onBoardThisMonth: 0,
-          contractExpiring: 0
-        });
-        const activeTab = ref('employees');
-        const router = useRouter();
+        setup() {
+          const loading = ref(true);
+          const stats = ref({
+            totalEmployees: 0,
+            activeEmployees: 0,
+            onBoardThisMonth: 0,
+            contractExpiring: 0
+          });
+          const activeTab = ref('employees');
+          const router = useRouter();
 
-        const loadStats = async () => {
-          loading.value = true;
-          await new Promise(resolve => setTimeout(resolve, 100));
-          stats.value = {
-            totalEmployees: 100,
-            activeEmployees: 95,
-            onBoardThisMonth: 5,
-            contractExpiring: 3
+          const loadStats = async () => {
+            loading.value = true;
+            await new Promise(resolve => setTimeout(resolve, 100));
+            stats.value = {
+              totalEmployees: 100,
+              activeEmployees: 95,
+              onBoardThisMonth: 5,
+              contractExpiring: 3
+            };
+            loading.value = false;
           };
-          loading.value = false;
-        };
 
-        const handleAdd = () => {
-          router.push('/personnel/add');
-        };
-        const handleImport = () => {};
-        const handleExport = () => {};
+          const handleAdd = () => {
+            router.push('/personnel/add');
+          };
+          const handleImport = () => {};
+          const handleExport = () => {};
 
-        loadStats();
+          loadStats();
 
-        return { loading, stats, activeTab, handleAdd, handleImport, handleExport };
-      }
-    }, { global: { mocks: { $router: mockRouter } } });
+          return { loading, stats, activeTab, handleAdd, handleImport, handleExport };
+        }
+      },
+      { global: { mocks: { $router: mockRouter } } }
+    );
   });
 
   afterEach(() => {
@@ -227,7 +231,7 @@ describe('人员管理主页 - 数据加载', () => {
 
   it('在职率计算正确', () => {
     const stats = { totalEmployees: 100, activeEmployees: 95 };
-    const rate = computed(() => ((stats.activeEmployees / stats.totalEmployees) * 100).toFixed(1) + '%');
+    const rate = computed(() => `${((stats.activeEmployees / stats.totalEmployees) * 100).toFixed(1)}%`);
     expect(rate.value).toBe('95.0%');
   });
 
@@ -686,7 +690,10 @@ describe('人员管理主页 - 错误处理', () => {
       setup() {
         return {
           hasError,
-          retry: () => { retryCount.value++; hasError.value = false; }
+          retry: () => {
+            retryCount.value++;
+            hasError.value = false;
+          }
         };
       }
     });
@@ -707,7 +714,9 @@ describe('人员管理主页 - 错误处理', () => {
       setup() {
         return {
           showError,
-          close: () => { showError.value = false; }
+          close: () => {
+            showError.value = false;
+          }
         };
       }
     });

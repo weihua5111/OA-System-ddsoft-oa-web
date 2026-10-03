@@ -4,11 +4,35 @@
  * @author chenweihua
  * 功能：需要较多关联逻辑的动态表格配置
  */
-import { ref, computed, watch, h } from 'vue';
-import { NModal, NCard, NButton, NIcon, NSpace, NText, NTag, NSwitch, NInput, NGrid, NGi, NDivider, NAlert, NEmpty, NPopconfirm, NInputNumber, NSelect, NTabs, NTabPane, NCollapse, NCollapseItem, NDataTable, NTransfer, NColorPicker, useMessage } from 'naive-ui';
+import { computed, h, ref, watch } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NCollapse,
+  NCollapseItem,
+  NColorPicker,
+  NDataTable,
+  NDivider,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  NText,
+  NTransfer,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 
 interface Props {
   visible: boolean;
@@ -248,7 +272,7 @@ const columnColumns: DataTableColumns<DynamicColumn> = [
     title: '排序',
     key: 'order',
     width: 70,
-    render: (row) => h('span', { class: 'order-index' }, row.order || 1)
+    render: row => h('span', { class: 'order-index' }, row.order || 1)
   },
   {
     title: '列名称',
@@ -266,7 +290,7 @@ const columnColumns: DataTableColumns<DynamicColumn> = [
     title: '类型',
     key: 'columnType',
     width: 100,
-    render: (row) => {
+    render: row => {
       const typeMap: Record<string, string> = {
         text: '文本',
         number: '数字',
@@ -276,78 +300,112 @@ const columnColumns: DataTableColumns<DynamicColumn> = [
         action: '操作',
         custom: '自定义'
       };
-      return h(NTag, { size: 'small', type: getColumnTypeTag(row.columnType) }, {
-        default: () => typeMap[row.columnType] || row.columnType
-      });
+      return h(
+        NTag,
+        { size: 'small', type: getColumnTypeTag(row.columnType) },
+        {
+          default: () => typeMap[row.columnType] || row.columnType
+        }
+      );
     }
   },
   {
     title: '宽度',
     key: 'width',
     width: 80,
-    render: (row) => row.width ? `${row.width}px` : '-'
+    render: row => (row.width ? `${row.width}px` : '-')
   },
   {
     title: '排序',
     key: 'sortable',
     width: 70,
-    render: (row) => h(NSwitch, {
-      value: row.sortable,
-      disabled: true,
-      size: 'small'
-    })
+    render: row =>
+      h(NSwitch, {
+        value: row.sortable,
+        disabled: true,
+        size: 'small'
+      })
   },
   {
     title: '筛选',
     key: 'filterable',
     width: 70,
-    render: (row) => h(NSwitch, {
-      value: row.filterable,
-      disabled: true,
-      size: 'small'
-    })
+    render: row =>
+      h(NSwitch, {
+        value: row.filterable,
+        disabled: true,
+        size: 'small'
+      })
   },
   {
     title: '固定',
     key: 'fixed',
     width: 80,
-    render: (row) => row.fixed ? h(NTag, { size: 'small', type: 'info' }, {
-      default: () => row.fixed === 'left' ? '左固定' : '右固定'
-    }) : '-'
+    render: row =>
+      row.fixed
+        ? h(
+            NTag,
+            { size: 'small', type: 'info' },
+            {
+              default: () => (row.fixed === 'left' ? '左固定' : '右固定')
+            }
+          )
+        : '-'
   },
   {
     title: '操作',
     key: 'actions',
     width: 160,
     fixed: 'right',
-    render: (row) => h(NSpace, { size: 8 }, {
-      default: () => [
-        h(NButton, {
-          size: 'tiny',
-          type: 'primary',
-          text: true,
-          onClick: () => editColumn(row)
-        }, { default: () => '编辑' }),
-        h(NButton, {
-          size: 'tiny',
-          text: true,
-          onClick: () => moveColumn(row.id, -1),
-          disabled: columnList.value.findIndex(c => c.id === row.id) === 0
-        }, { default: () => '上移' }),
-        h(NButton, {
-          size: 'tiny',
-          text: true,
-          onClick: () => moveColumn(row.id, 1),
-          disabled: columnList.value.findIndex(c => c.id === row.id) === columnList.value.length - 1
-        }, { default: () => '下移' }),
-        h(NPopconfirm, {
-          onPositiveClick: () => deleteColumn(row.id)
-        }, {
-          trigger: () => h(NButton, { size: 'tiny', type: 'error', text: true }, { default: () => '删除' }),
-          default: () => `确认删除「${row.label}」？`
-        })
-      ]
-    })
+    render: row =>
+      h(
+        NSpace,
+        { size: 8 },
+        {
+          default: () => [
+            h(
+              NButton,
+              {
+                size: 'tiny',
+                type: 'primary',
+                text: true,
+                onClick: () => editColumn(row)
+              },
+              { default: () => '编辑' }
+            ),
+            h(
+              NButton,
+              {
+                size: 'tiny',
+                text: true,
+                onClick: () => moveColumn(row.id, -1),
+                disabled: columnList.value.findIndex(c => c.id === row.id) === 0
+              },
+              { default: () => '上移' }
+            ),
+            h(
+              NButton,
+              {
+                size: 'tiny',
+                text: true,
+                onClick: () => moveColumn(row.id, 1),
+                disabled: columnList.value.findIndex(c => c.id === row.id) === columnList.value.length - 1
+              },
+              { default: () => '下移' }
+            ),
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => deleteColumn(row.id)
+              },
+              {
+                trigger: () => h(NButton, { size: 'tiny', type: 'error', text: true }, { default: () => '删除' }),
+                default: () => `确认删除「${row.label}」？`
+              }
+            )
+          ]
+        }
+      )
   }
 ];
 
@@ -520,121 +578,124 @@ function handleClose() {
 }
 
 // 监听visible变化
-watch(() => props.visible, (val) => {
-  if (val) {
-    // 加载数据
-    if (props.configData) {
-      baseConfig.value = { ...props.configData.baseConfig };
-      columnList.value = [...props.configData.columns];
-      dataSource.value = { ...props.configData.dataSource };
-      eventList.value = [...props.configData.events];
-      styleConfig.value = { ...props.configData.styles };
-    } else {
-      // 默认数据
-      baseConfig.value = {
-        id: `table_${Date.now()}`,
-        name: '数据表格',
-        code: 'data_table',
-        dataSourceType: 'api',
-        pagination: true,
-        defaultPageSize: 20,
-        pageSizeOptions: [10, 20, 50, 100],
-        showHeader: true,
-        striped: true,
-        bordered: true,
-        rowHeight: 48
-      };
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      // 加载数据
+      if (props.configData) {
+        baseConfig.value = { ...props.configData.baseConfig };
+        columnList.value = [...props.configData.columns];
+        dataSource.value = { ...props.configData.dataSource };
+        eventList.value = [...props.configData.events];
+        styleConfig.value = { ...props.configData.styles };
+      } else {
+        // 默认数据
+        baseConfig.value = {
+          id: `table_${Date.now()}`,
+          name: '数据表格',
+          code: 'data_table',
+          dataSourceType: 'api',
+          pagination: true,
+          defaultPageSize: 20,
+          pageSizeOptions: [10, 20, 50, 100],
+          showHeader: true,
+          striped: true,
+          bordered: true,
+          rowHeight: 48
+        };
 
-      columnList.value = [
-        {
-          id: 'col_1',
-          label: '编号',
-          fieldName: 'id',
-          columnType: 'text',
-          width: 80,
-          sortable: true,
-          filterable: false,
-          align: 'center',
-          fixed: 'left',
-          order: 1
-        },
-        {
-          id: 'col_2',
-          label: '名称',
-          fieldName: 'name',
-          columnType: 'text',
-          width: 150,
-          sortable: true,
-          filterable: true,
-          align: 'left',
-          order: 2
-        },
-        {
-          id: 'col_3',
-          label: '金额',
-          fieldName: 'amount',
-          columnType: 'number',
-          width: 120,
-          sortable: true,
-          filterable: true,
-          align: 'right',
-          format: '¥{value}',
-          order: 3
-        },
-        {
-          id: 'col_4',
-          label: '创建时间',
-          fieldName: 'createTime',
-          columnType: 'date',
-          width: 160,
-          sortable: true,
-          filterable: true,
-          align: 'center',
-          format: 'YYYY-MM-DD HH:mm',
-          order: 4
-        },
-        {
-          id: 'col_5',
-          label: '状态',
-          fieldName: 'status',
-          columnType: 'select',
-          width: 100,
-          sortable: false,
-          filterable: true,
-          align: 'center',
-          order: 5
-        },
-        {
-          id: 'col_6',
-          label: '操作',
-          fieldName: 'action',
-          columnType: 'action',
-          width: 150,
-          sortable: false,
-          filterable: false,
-          align: 'center',
-          fixed: 'right',
-          order: 6
-        }
-      ];
+        columnList.value = [
+          {
+            id: 'col_1',
+            label: '编号',
+            fieldName: 'id',
+            columnType: 'text',
+            width: 80,
+            sortable: true,
+            filterable: false,
+            align: 'center',
+            fixed: 'left',
+            order: 1
+          },
+          {
+            id: 'col_2',
+            label: '名称',
+            fieldName: 'name',
+            columnType: 'text',
+            width: 150,
+            sortable: true,
+            filterable: true,
+            align: 'left',
+            order: 2
+          },
+          {
+            id: 'col_3',
+            label: '金额',
+            fieldName: 'amount',
+            columnType: 'number',
+            width: 120,
+            sortable: true,
+            filterable: true,
+            align: 'right',
+            format: '¥{value}',
+            order: 3
+          },
+          {
+            id: 'col_4',
+            label: '创建时间',
+            fieldName: 'createTime',
+            columnType: 'date',
+            width: 160,
+            sortable: true,
+            filterable: true,
+            align: 'center',
+            format: 'YYYY-MM-DD HH:mm',
+            order: 4
+          },
+          {
+            id: 'col_5',
+            label: '状态',
+            fieldName: 'status',
+            columnType: 'select',
+            width: 100,
+            sortable: false,
+            filterable: true,
+            align: 'center',
+            order: 5
+          },
+          {
+            id: 'col_6',
+            label: '操作',
+            fieldName: 'action',
+            columnType: 'action',
+            width: 150,
+            sortable: false,
+            filterable: false,
+            align: 'center',
+            fixed: 'right',
+            order: 6
+          }
+        ];
 
-      dataSource.value = {
-        apiUrl: '/api/data/list',
-        method: 'GET',
-        headers: {},
-        params: {},
-        dataPath: 'data.list',
-        totalPath: 'data.total'
-      };
+        dataSource.value = {
+          apiUrl: '/api/data/list',
+          method: 'GET',
+          headers: {},
+          params: {},
+          dataPath: 'data.list',
+          totalPath: 'data.total'
+        };
 
-      eventList.value = [];
-      styleConfig.value = {
-        themeColor: '#667eea',
-        compact: false
-      };
+        eventList.value = [];
+        styleConfig.value = {
+          themeColor: '#667eea',
+          compact: false
+        };
+      }
     }
   }
-});
+);
 </script>
 
 <template>
@@ -645,7 +706,7 @@ watch(() => props.visible, (val) => {
     :style="{ width: '1000px', maxHeight: '90vh' }"
     :bordered="false"
     :segmented="{ content: true, footer: true }"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="val => emit('update:visible', val)"
   >
     <template #header-extra>
       <NTag type="success">动态建模</NTag>
@@ -658,19 +719,11 @@ watch(() => props.visible, (val) => {
           <NGrid :cols="3" :x-gap="16" :y-gap="16">
             <NGi>
               <NText depth="3">表格名称</NText>
-              <NInput
-                v-model:value="baseConfig.name"
-                placeholder="请输入表格名称"
-                style="margin-top: 4px"
-              />
+              <NInput v-model:value="baseConfig.name" placeholder="请输入表格名称" style="margin-top: 4px" />
             </NGi>
             <NGi>
               <NText depth="3">表格标识</NText>
-              <NInput
-                v-model:value="baseConfig.code"
-                placeholder="请输入表格标识"
-                style="margin-top: 4px"
-              />
+              <NInput v-model:value="baseConfig.code" placeholder="请输入表格标识" style="margin-top: 4px" />
             </NGi>
             <NGi>
               <NText depth="3">数据源类型</NText>
@@ -723,7 +776,9 @@ watch(() => props.visible, (val) => {
         <NCard size="small">
           <template #header-extra>
             <NButton type="primary" size="small" @click="addColumn">
-              <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
+              <template #icon>
+                <NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon>
+              </template>
               添加列
             </NButton>
           </template>
@@ -767,22 +822,14 @@ watch(() => props.visible, (val) => {
               </NGi>
               <NGi>
                 <NText depth="3">请求方法</NText>
-                <NSelect
-                  v-model:value="dataSource.method"
-                  :options="methodOptions"
-                  style="margin-top: 4px"
-                />
+                <NSelect v-model:value="dataSource.method" :options="methodOptions" style="margin-top: 4px" />
               </NGi>
             </NGrid>
 
             <NGi>
               <NText depth="3">接口地址</NText>
               <NSpace style="margin-top: 4px">
-                <NInput
-                  v-model:value="dataSource.apiUrl"
-                  placeholder="请输入API接口地址"
-                  style="width: 500px"
-                />
+                <NInput v-model:value="dataSource.apiUrl" placeholder="请输入API接口地址" style="width: 500px" />
                 <NButton @click="handleSelectApi">选择</NButton>
               </NSpace>
             </NGi>
@@ -790,19 +837,11 @@ watch(() => props.visible, (val) => {
             <NGrid :cols="2" :x-gap="16">
               <NGi>
                 <NText depth="3">数据路径</NText>
-                <NInput
-                  v-model:value="dataSource.dataPath"
-                  placeholder="如: data.list"
-                  style="margin-top: 4px"
-                />
+                <NInput v-model:value="dataSource.dataPath" placeholder="如: data.list" style="margin-top: 4px" />
               </NGi>
               <NGi>
                 <NText depth="3">总数路径</NText>
-                <NInput
-                  v-model:value="dataSource.totalPath"
-                  placeholder="如: data.total"
-                  style="margin-top: 4px"
-                />
+                <NInput v-model:value="dataSource.totalPath" placeholder="如: data.total" style="margin-top: 4px" />
               </NGi>
             </NGrid>
 
@@ -810,7 +849,9 @@ watch(() => props.visible, (val) => {
 
             <NSpace vertical :size="8">
               <NButton size="small" @click="addParam">
-                <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
+                <template #icon>
+                  <NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon>
+                </template>
                 添加参数
               </NButton>
 
@@ -820,28 +861,27 @@ watch(() => props.visible, (val) => {
                     :value="String(key)"
                     placeholder="参数名"
                     style="width: 150px"
-                    @update:value="(newKey) => {
-                      const params = { ...dataSource.params };
-                      delete params[key as string];
-                      params[newKey] = value;
-                      dataSource.params = params;
-                    }"
+                    @update:value="
+                      newKey => {
+                        const params = { ...dataSource.params };
+                        delete params[key as string];
+                        params[newKey] = value;
+                        dataSource.params = params;
+                      }
+                    "
                   />
                   <NText>=</NText>
                   <NInput
                     :value="String(value)"
                     placeholder="参数值"
                     style="width: 200px"
-                    @update:value="(newValue) => {
-                      dataSource.params = { ...dataSource.params, [key as string]: newValue };
-                    }"
+                    @update:value="
+                      newValue => {
+                        dataSource.params = { ...dataSource.params, [key as string]: newValue };
+                      }
+                    "
                   />
-                  <NButton
-                    size="tiny"
-                    type="error"
-                    text
-                    @click="removeParam(String(key))"
-                  >
+                  <NButton size="tiny" type="error" text @click="removeParam(String(key))">
                     <NIcon aria-hidden="true"><i class="i-ant-design-close-outlined" /></NIcon>
                   </NButton>
                 </div>
@@ -856,7 +896,9 @@ watch(() => props.visible, (val) => {
         <NCard size="small">
           <template #header-extra>
             <NButton type="primary" size="small" @click="addEvent">
-              <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
+              <template #icon>
+                <NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon>
+              </template>
               添加事件
             </NButton>
           </template>
@@ -868,12 +910,7 @@ watch(() => props.visible, (val) => {
             </NAlert>
 
             <NCollapse v-if="eventList.length > 0">
-              <NCollapseItem
-                v-for="event in eventList"
-                :key="event.id"
-                :title="event.name"
-                :name="event.id"
-              >
+              <NCollapseItem v-for="event in eventList" :key="event.id" :title="event.name" :name="event.id">
                 <template #header-extra>
                   <NSpace :size="8">
                     <NTag size="small" type="info">
@@ -894,19 +931,11 @@ watch(() => props.visible, (val) => {
                 <NGrid :cols="2" :x-gap="16">
                   <NGi>
                     <NText depth="3">事件名称</NText>
-                    <NInput
-                      v-model:value="event.name"
-                      placeholder="请输入事件名称"
-                      style="margin-top: 4px"
-                    />
+                    <NInput v-model:value="event.name" placeholder="请输入事件名称" style="margin-top: 4px" />
                   </NGi>
                   <NGi>
                     <NText depth="3">事件类型</NText>
-                    <NSelect
-                      v-model:value="event.eventType"
-                      :options="eventTypeOptions"
-                      style="margin-top: 4px"
-                    />
+                    <NSelect v-model:value="event.eventType" :options="eventTypeOptions" style="margin-top: 4px" />
                   </NGi>
                   <NGi span="2">
                     <NText depth="3">事件处理函数</NText>
@@ -937,11 +966,7 @@ watch(() => props.visible, (val) => {
           <NGrid :cols="2" :x-gap="16" :y-gap="16">
             <NGi>
               <NText depth="3">主题颜色</NText>
-              <NColorPicker
-                v-model:value="styleConfig.themeColor"
-                style="margin-top: 4px"
-                :show-alpha="false"
-              />
+              <NColorPicker v-model:value="styleConfig.themeColor" style="margin-top: 4px" :show-alpha="false" />
             </NGi>
             <NGi>
               <NSpace vertical :size="8" style="margin-top: 4px">
@@ -986,35 +1011,19 @@ watch(() => props.visible, (val) => {
         <NGrid :cols="2" :x-gap="12">
           <NGi>
             <NText depth="3">列名称</NText>
-            <NInput
-              v-model:value="currentColumn.label"
-              placeholder="请输入列名称"
-              style="margin-top: 4px"
-            />
+            <NInput v-model:value="currentColumn.label" placeholder="请输入列名称" style="margin-top: 4px" />
           </NGi>
           <NGi>
             <NText depth="3">列字段</NText>
-            <NInput
-              v-model:value="currentColumn.fieldName"
-              placeholder="请输入列字段"
-              style="margin-top: 4px"
-            />
+            <NInput v-model:value="currentColumn.fieldName" placeholder="请输入列字段" style="margin-top: 4px" />
           </NGi>
           <NGi>
             <NText depth="3">列类型</NText>
-            <NSelect
-              v-model:value="currentColumn.columnType"
-              :options="columnTypeOptions"
-              style="margin-top: 4px"
-            />
+            <NSelect v-model:value="currentColumn.columnType" :options="columnTypeOptions" style="margin-top: 4px" />
           </NGi>
           <NGi>
             <NText depth="3">对齐方式</NText>
-            <NSelect
-              v-model:value="currentColumn.align"
-              :options="alignOptions"
-              style="margin-top: 4px"
-            />
+            <NSelect v-model:value="currentColumn.align" :options="alignOptions" style="margin-top: 4px" />
           </NGi>
           <NGi>
             <NText depth="3">列宽度</NText>
@@ -1038,11 +1047,7 @@ watch(() => props.visible, (val) => {
           </NGi>
           <NGi>
             <NText depth="3">格式化</NText>
-            <NInput
-              v-model:value="currentColumn.format"
-              placeholder='如: ¥{value}'
-              style="margin-top: 4px"
-            />
+            <NInput v-model:value="currentColumn.format" placeholder="如: ¥{value}" style="margin-top: 4px" />
           </NGi>
           <NGi>
             <NText depth="3">固定列</NText>
@@ -1083,29 +1088,15 @@ watch(() => props.visible, (val) => {
     </NModal>
 
     <!-- 事件编辑弹窗 -->
-    <NModal
-      v-model:show="showEventEditor"
-      preset="card"
-      title="编辑事件"
-      :style="{ width: '500px' }"
-      :bordered="false"
-    >
+    <NModal v-model:show="showEventEditor" preset="card" title="编辑事件" :style="{ width: '500px' }" :bordered="false">
       <NSpace vertical :size="16">
         <NGi>
           <NText depth="3">事件名称</NText>
-          <NInput
-            v-model:value="currentEvent.name"
-            placeholder="请输入事件名称"
-            style="margin-top: 4px"
-          />
+          <NInput v-model:value="currentEvent.name" placeholder="请输入事件名称" style="margin-top: 4px" />
         </NGi>
         <NGi>
           <NText depth="3">事件类型</NText>
-          <NSelect
-            v-model:value="currentEvent.eventType"
-            :options="eventTypeOptions"
-            style="margin-top: 4px"
-          />
+          <NSelect v-model:value="currentEvent.eventType" :options="eventTypeOptions" style="margin-top: 4px" />
         </NGi>
         <NGi>
           <NText depth="3">处理函数</NText>
@@ -1136,9 +1127,7 @@ watch(() => props.visible, (val) => {
     <template #footer>
       <NSpace justify="end">
         <NButton @click="handleClose">取消</NButton>
-        <NButton type="primary" :loading="loading" @click="handleConfirm">
-          保存配置
-        </NButton>
+        <NButton type="primary" :loading="loading" @click="handleConfirm">保存配置</NButton>
       </NSpace>
     </template>
   </NModal>

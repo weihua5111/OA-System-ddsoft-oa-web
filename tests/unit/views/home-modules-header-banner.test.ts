@@ -3,20 +3,20 @@
  * 首页头部信息展示组件
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const mockUserInfo = {
   user: {
     nickName: '张三',
     userName: 'zhangsan',
-    avatar: '/image/avatar.jpg',
-  },
+    avatar: '/image/avatar.jpg'
+  }
 };
 
 const mockStatisticData = [
   { id: 0, label: '项目数量', value: '25' },
   { id: 1, label: '待办任务', value: '4/16' },
-  { id: 2, label: '消息', value: '12' },
+  { id: 2, label: '消息', value: '12' }
 ];
 
 describe('头部横幅 - 用户信息', () => {
@@ -38,7 +38,7 @@ describe('头部横幅 - 用户信息', () => {
 
 describe('头部横幅 - 问候语', () => {
   it('应正确拼接问候语', () => {
-    const greeting = '你好，' + mockUserInfo.user.nickName;
+    const greeting = `你好，${mockUserInfo.user.nickName}`;
     expect(greeting).toBe('你好，张三');
   });
 
@@ -72,19 +72,19 @@ describe('头部横幅 - 统计数据', () => {
 describe('头部横幅 - 统计数据格式', () => {
   it('项目数量应为数字字符串', () => {
     const projectCount = mockStatisticData[0].value;
-    expect(parseInt(projectCount)).toBe(25);
+    expect(Number.parseInt(projectCount)).toBe(25);
   });
 
   it('待办任务应为比例格式', () => {
     const todoRatio = mockStatisticData[1].value;
     expect(todoRatio).toContain('/');
     const [done, total] = todoRatio.split('/');
-    expect(parseInt(done)).toBeLessThanOrEqual(parseInt(total));
+    expect(Number.parseInt(done)).toBeLessThanOrEqual(Number.parseInt(total));
   });
 
   it('消息数量应为数字', () => {
     const msgCount = mockStatisticData[2].value;
-    expect(parseInt(msgCount)).toBeGreaterThanOrEqual(0);
+    expect(Number.parseInt(msgCount)).toBeGreaterThanOrEqual(0);
   });
 });
 

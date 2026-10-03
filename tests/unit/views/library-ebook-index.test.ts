@@ -4,19 +4,19 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/library', () => ({
   fetchEbookList: vi.fn(),
   fetchEbookDetail: vi.fn(),
   addEbook: vi.fn(),
-  deleteEbook: vi.fn(),
+  deleteEbook: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/library/ebook', name: 'libraryebook', component: { template: '<div>Ebook</div>' } },
+  { path: '/library/ebook', name: 'libraryebook', component: { template: '<div>Ebook</div>' } }
 ];
 
 const mockEbookList = {
@@ -31,7 +31,7 @@ const mockEbookList = {
         cover: 'https://example.com/cover.jpg',
         category: '编程',
         readCount: 5000,
-        createTime: '2024-01-15 10:00:00',
+        createTime: '2024-01-15 10:00:00'
       },
       {
         id: '2',
@@ -41,11 +41,11 @@ const mockEbookList = {
         cover: 'https://example.com/cover2.jpg',
         category: '计算机基础',
         readCount: 3000,
-        createTime: '2024-01-10 10:00:00',
-      },
+        createTime: '2024-01-10 10:00:00'
+      }
     ],
-    total: 2,
-  },
+    total: 2
+  }
 };
 
 describe('Library Ebook - 页面加载测试', () => {
@@ -69,7 +69,7 @@ describe('Library Ebook - 页面加载测试', () => {
     const { fetchEbookList } = await import('@/service/api/library');
     (fetchEbookList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [], total: 0 },
+      data: { list: [], total: 0 }
     });
 
     const result = await fetchEbookList({});
@@ -123,20 +123,13 @@ describe('Library Ebook - 数据格式化测试', () => {
 
 describe('Library Ebook - 搜索功能测试', () => {
   it('应正确按书名搜索', () => {
-    const ebooks = [
-      { title: 'Java编程' },
-      { title: 'Python入门' },
-      { title: 'JavaScript高级' },
-    ];
+    const ebooks = [{ title: 'Java编程' }, { title: 'Python入门' }, { title: 'JavaScript高级' }];
     const filtered = ebooks.filter(e => e.title.includes('Java'));
     expect(filtered).toHaveLength(2);
   });
 
   it('应正确按作者搜索', () => {
-    const ebooks = [
-      { author: 'Bruce Eckel' },
-      { author: '张三' },
-    ];
+    const ebooks = [{ author: 'Bruce Eckel' }, { author: '张三' }];
     const filtered = ebooks.filter(e => e.author.includes('Bruce'));
     expect(filtered).toHaveLength(1);
   });
@@ -144,11 +137,7 @@ describe('Library Ebook - 搜索功能测试', () => {
 
 describe('Library Ebook - 分类筛选测试', () => {
   it('应正确按分类筛选', () => {
-    const ebooks = [
-      { category: '编程' },
-      { category: '计算机基础' },
-      { category: '编程' },
-    ];
+    const ebooks = [{ category: '编程' }, { category: '计算机基础' }, { category: '编程' }];
     const filtered = ebooks.filter(e => e.category === '编程');
     expect(filtered).toHaveLength(2);
   });

@@ -1,7 +1,6 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { ref, useAttrs, watch } from 'vue';
 import type { UploadFileInfo } from 'naive-ui';
-
 import { useLoading } from '@sa/hooks';
 import { fetchGetOssListByIds } from '@/service/api/system/oss';
 import { isNotNull } from '@/utils/common';

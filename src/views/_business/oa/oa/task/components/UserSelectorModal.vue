@@ -4,12 +4,9 @@
  * @author chenweihua
  * @description 用于任务管理模块的用户选择，支持单选/多选模式
  */
-import { ref, computed, watch } from 'vue';
-import { NModal, NCard, NInput, NButton, NSpace, NSpin, NEmpty, NTree, NTag, useMessage } from 'naive-ui';
+import { computed, ref, watch } from 'vue';
+import { NButton, NCard, NEmpty, NInput, NModal, NSpace, NSpin, NTag, NTree, useMessage } from 'naive-ui';
 import type { TreeOption } from 'naive-ui';
-
-
-;;;
 import { fetchGetUserTree } from '@/service/api/system';
 
 interface UserItem {
@@ -47,20 +44,27 @@ const treeData = ref<TreeOption[]>([]);
 const selectedUsers = ref<SelectedUser[]>([]);
 
 // 监听默认值变化
-watch(() => props.defaultValues, (newValues) => {
-  if (newValues && newValues.length > 0) {
-    selectedUsers.value = [...newValues];
-  } else {
-    selectedUsers.value = [];
-  }
-}, { immediate: true, deep: true });
+watch(
+  () => props.defaultValues,
+  newValues => {
+    if (newValues && newValues.length > 0) {
+      selectedUsers.value = [...newValues];
+    } else {
+      selectedUsers.value = [];
+    }
+  },
+  { immediate: true, deep: true }
+);
 
 // 监听弹窗关闭
-watch(() => props.show, (val) => {
-  if (!val) {
-    searchKeyword.value = '';
+watch(
+  () => props.show,
+  val => {
+    if (!val) {
+      searchKeyword.value = '';
+    }
   }
-});
+);
 
 // 加载用户树数据
 async function loadUserTree() {
@@ -81,7 +85,7 @@ const filteredTreeData = computed(() => {
     return treeData.value;
   }
   const keyword = searchKeyword.value.toLowerCase();
-  
+
   const filterNode = (nodes: TreeOption[]): TreeOption[] => {
     return nodes
       .map(node => {
@@ -99,7 +103,7 @@ const filteredTreeData = computed(() => {
       })
       .filter(Boolean) as TreeOption[];
   };
-  
+
   return filterNode(treeData.value);
 });
 
@@ -159,11 +163,15 @@ function isSelected(key: string | number): boolean {
 }
 
 // 监听 show 变化
-watch(() => props.show, (val) => {
-  if (val) {
-    loadUserTree();
-  }
-}, { immediate: true });
+watch(
+  () => props.show,
+  val => {
+    if (val) {
+      loadUserTree();
+    }
+  },
+  { immediate: true }
+);
 </script>
 
 <template>
@@ -178,11 +186,7 @@ watch(() => props.show, (val) => {
     <div class="user-selector-content">
       <!-- 搜索框 -->
       <div class="search-bar">
-        <NInput
-          v-model:value="searchKeyword"
-          placeholder="搜索用户..."
-          clearable
-        >
+        <NInput v-model:value="searchKeyword" placeholder="搜索用户..." clearable>
           <template #prefix>
             <i class="i-ant-design:search-outlined" />
           </template>
@@ -196,12 +200,7 @@ watch(() => props.show, (val) => {
           <NButton text size="small" @click="handleClear">清空</NButton>
         </div>
         <div class="selected-tags">
-          <NTag
-            v-for="user in selectedUsers"
-            :key="user.id"
-            closable
-            @close="handleRemove(user.id)"
-          >
+          <NTag v-for="user in selectedUsers" :key="user.id" closable @close="handleRemove(user.id)">
             {{ user.name }}
           </NTag>
         </div>
@@ -217,7 +216,7 @@ watch(() => props.show, (val) => {
             :selected-keys="[]"
             :default-expand-all="true"
             :selectable="true"
-            blockNode
+            block-node
             @click="handleNodeClick"
           />
         </NSpin>

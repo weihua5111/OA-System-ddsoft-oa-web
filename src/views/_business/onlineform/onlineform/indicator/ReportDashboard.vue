@@ -4,20 +4,37 @@
  * @author chenweihua
  * @description 指标数据报表展示，包含多种图表类型
  */
-import { ref, reactive, onMounted, computed, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import { NCard, NInput, NInputGroup, NButton, NIcon, NSpace, NSelect, NDatePicker, NGrid, NGridItem, NTag, NText, NAlert, useMessage, NSpin, NModal, NDataTable, NPagination } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import type { VNode } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NGrid,
+  NGridItem,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NModal,
+  NPagination,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
 import * as echarts from 'echarts';
 import {
+  type IndicatorReport,
+  type WarningHistory,
   fetchIndicatorReport,
   fetchWarningHistory,
-  toggleIndicatorFollow,
-  type IndicatorReport,
-  type WarningHistory
+  toggleIndicatorFollow
 } from '@/service/api/onlineform/indicator';
 import { getLocale } from '@/utils/format';
 import { $t } from '@/locales';
@@ -527,56 +544,46 @@ const warningHistoryColumns: DataTableColumns<WarningHistory> = [
 
 <template>
   <div class="report-dashboard-container">
-    <n-spin :show="loading">
+    <NSpin :show="loading">
       <!-- 顶部工具栏 -->
-      <n-card class="toolbar-card">
-        <n-space justify="space-between" align="center">
-          <n-space align="center">
-            <n-button quaternary @click="handleBack">
+      <NCard class="toolbar-card">
+        <NSpace justify="space-between" align="center">
+          <NSpace align="center">
+            <NButton quaternary @click="handleBack">
               <template #icon>
-                <n-icon aria-hidden="true"><back-icon /></n-icon>
+                <NIcon aria-hidden="true"><BackIcon /></NIcon>
               </template>
-            </n-button>
-            <n-text strong style="font-size: 18px">
+            </NButton>
+            <NText strong style="font-size: 18px">
               {{ reportData.formName || '数据报表' }}
-            </n-text>
-            <n-tooltip v-if="reportData.introduce">
+            </NText>
+            <NTooltip v-if="reportData.introduce">
               <template #trigger>
-                <n-icon size="18" color="#999" style="cursor: pointer" aria-hidden="true">
-                  <component :is="'info-circle'" />
-                </n-icon>
+                <NIcon size="18" color="#999" style="cursor: pointer" aria-hidden="true">
+                  <component is="info-circle" />
+                </NIcon>
               </template>
               <div v-html="reportData.introduce"></div>
-            </n-tooltip>
-            <n-button
-              v-if="formId"
-              :loading="followLoading"
-              quaternary
-              @click="handleToggleFollow"
-            >
+            </NTooltip>
+            <NButton v-if="formId" :loading="followLoading" quaternary @click="handleToggleFollow">
               <template #icon>
-                <n-icon aria-hidden="true">
-                  <heart-filled-icon v-if="isFollowed" style="color: #f5222d" />
-                  <heart-icon v-else />
-                </n-icon>
+                <NIcon aria-hidden="true">
+                  <HeartFilledIcon v-if="isFollowed" style="color: #f5222d" />
+                  <HeartIcon v-else />
+                </NIcon>
               </template>
-            </n-button>
-          </n-space>
+            </NButton>
+          </NSpace>
 
-          <n-space align="center" :size="12">
+          <NSpace align="center" :size="12">
             <!-- 人员选择 -->
-            <n-input-group>
-              <n-input
-                v-model:value="searchParams.userName"
-                placeholder="选择人员"
-                readonly
-                style="width: 120px"
-              />
-              <n-button>选择</n-button>
-            </n-input-group>
+            <NInputGroup>
+              <NInput v-model:value="searchParams.userName" placeholder="选择人员" readonly style="width: 120px" />
+              <NButton>选择</NButton>
+            </NInputGroup>
 
             <!-- 部门选择 -->
-            <n-select
+            <NSelect
               v-model:value="searchParams.deptId"
               :options="deptOptions"
               placeholder="选择部门"
@@ -585,7 +592,7 @@ const warningHistoryColumns: DataTableColumns<WarningHistory> = [
             />
 
             <!-- 时间范围 -->
-            <n-select
+            <NSelect
               v-model:value="selectedTimeRange"
               :options="timeRangeOptions"
               placeholder="时间范围"
@@ -594,7 +601,7 @@ const warningHistoryColumns: DataTableColumns<WarningHistory> = [
             />
 
             <!-- 自定义时间 -->
-            <n-date-picker
+            <NDatePicker
               v-if="selectedTimeRange === 'custom'"
               v-model:formatted-value="searchParams.startTime"
               type="daterange"
@@ -602,98 +609,96 @@ const warningHistoryColumns: DataTableColumns<WarningHistory> = [
               style="width: 240px"
             />
 
-            <n-button @click="handleRefresh">
+            <NButton @click="handleRefresh">
               <template #icon>
-                <n-icon aria-hidden="true"><refresh-icon /></n-icon>
+                <NIcon aria-hidden="true"><RefreshIcon /></NIcon>
               </template>
-            </n-button>
+            </NButton>
 
-            <n-button type="primary" @click="handleExport">
+            <NButton type="primary" @click="handleExport">
               <template #icon>
-                <n-icon aria-hidden="true"><download-icon /></n-icon>
+                <NIcon aria-hidden="true"><DownloadIcon /></NIcon>
               </template>
               导出
-            </n-button>
-          </n-space>
-        </n-space>
-      </n-card>
+            </NButton>
+          </NSpace>
+        </NSpace>
+      </NCard>
 
       <!-- 图表区域 -->
       <div class="charts-container">
-        <n-grid :cols="3" :x-gap="16" :y-gap="16">
+        <NGrid :cols="3" :x-gap="16" :y-gap="16">
           <!-- 单值指标卡片 -->
-          <n-grid-item v-if="reportData.oneFieldData">
-            <n-card class="chart-card">
+          <NGridItem v-if="reportData.oneFieldData">
+            <NCard class="chart-card">
               <div ref="chart1Ref" class="chart-content"></div>
-            </n-card>
-          </n-grid-item>
+            </NCard>
+          </NGridItem>
 
           <!-- 预警监控 -->
-          <n-grid-item v-if="reportData.warningFieldValue !== undefined">
-            <n-card class="chart-card">
+          <NGridItem v-if="reportData.warningFieldValue !== undefined">
+            <NCard class="chart-card">
               <div ref="chart2Ref" class="chart-content"></div>
-            </n-card>
-          </n-grid-item>
+            </NCard>
+          </NGridItem>
 
           <!-- 风险提示 -->
-          <n-grid-item v-if="reportData.riskWarning">
-            <n-card class="chart-card">
+          <NGridItem v-if="reportData.riskWarning">
+            <NCard class="chart-card">
               <template #header>
-                <n-space justify="space-between" align="center">
-                  <n-text strong>风险提示</n-text>
-                  <n-button size="tiny" text type="primary" @click="handleShowWarningHistory">
-                    历史提示
-                  </n-button>
-                </n-space>
+                <NSpace justify="space-between" align="center">
+                  <NText strong>风险提示</NText>
+                  <NButton size="tiny" text type="primary" @click="handleShowWarningHistory">历史提示</NButton>
+                </NSpace>
               </template>
-              <n-alert :type="'warning'" :show-icon="true">
+              <NAlert type="warning" :show-icon="true">
                 {{ reportData.riskWarning }}
-              </n-alert>
-            </n-card>
-          </n-grid-item>
+              </NAlert>
+            </NCard>
+          </NGridItem>
 
           <!-- 关联数据 -->
-          <n-grid-item v-if="reportData.associationData?.length">
-            <n-card class="chart-card">
+          <NGridItem v-if="reportData.associationData?.length">
+            <NCard class="chart-card">
               <div ref="chart5Ref" class="chart-content"></div>
-            </n-card>
-          </n-grid-item>
+            </NCard>
+          </NGridItem>
 
           <!-- 办件分析 -->
-          <n-grid-item>
-            <n-card class="chart-card">
+          <NGridItem>
+            <NCard class="chart-card">
               <div ref="chart6Ref" class="chart-content"></div>
-            </n-card>
-          </n-grid-item>
+            </NCard>
+          </NGridItem>
 
           <!-- 组成分析 -->
-          <n-grid-item v-if="reportData.compositionList?.length">
-            <n-card class="chart-card">
+          <NGridItem v-if="reportData.compositionList?.length">
+            <NCard class="chart-card">
               <div ref="manyChartRef" class="chart-content"></div>
-            </n-card>
-          </n-grid-item>
-        </n-grid>
+            </NCard>
+          </NGridItem>
+        </NGrid>
 
         <!-- 年度趋势 - 全宽 -->
-        <n-grid :cols="1" :y-gap="16" style="margin-top: 16px" v-if="reportData.mapAccumulate?.length">
-          <n-grid-item>
-            <n-card class="chart-card full-width">
+        <NGrid v-if="reportData.mapAccumulate?.length" :cols="1" :y-gap="16" style="margin-top: 16px">
+          <NGridItem>
+            <NCard class="chart-card full-width">
               <div ref="chart3Ref" class="chart-content full-height"></div>
-            </n-card>
-          </n-grid-item>
-        </n-grid>
+            </NCard>
+          </NGridItem>
+        </NGrid>
       </div>
-    </n-spin>
+    </NSpin>
 
     <!-- 预警历史弹窗 -->
-    <n-modal
+    <NModal
       v-model:show="showWarningHistory"
       preset="card"
       title="历史提示"
       :style="{ width: '800px' }"
       :mask-closable="false"
     >
-      <n-data-table
+      <NDataTable
         :columns="warningHistoryColumns"
         :data="warningHistoryData"
         :loading="warningHistoryLoading"
@@ -707,7 +712,7 @@ const warningHistoryColumns: DataTableColumns<WarningHistory> = [
           }
         }"
       />
-    </n-modal>
+    </NModal>
   </div>
 </template>
 

@@ -2,14 +2,13 @@
 /**
  * 数据图表视图
  * j前端参考: chart.vue
- * 
+ *
  * 功能说明：
  * 1. 数据图表展示
  * 2. 图表类型切换
  */
-import { ref, onMounted } from 'vue';
-import { NCard, NButton, NIcon, NSelect, NGrid, NGi, useMessage } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NButton, NCard, NGi, NGrid, NIcon, NSelect, useMessage } from 'naive-ui';
 
 const message = useMessage();
 const chartType = ref('line');
@@ -28,14 +27,9 @@ onMounted(() => {
 
 <template>
   <div class="chart-view">
-    <NCard title="数据图表" :bordered="false" style="border-radius: 8px;">
+    <NCard title="数据图表" :bordered="false" style="border-radius: 8px">
       <template #header-extra>
-        <NSelect
-          v-model:value="chartType"
-          :options="chartOptions"
-          placeholder="图表类型"
-          style="width: 120px;"
-        />
+        <NSelect v-model:value="chartType" :options="chartOptions" placeholder="图表类型" style="width: 120px" />
       </template>
 
       <div class="chart-container">

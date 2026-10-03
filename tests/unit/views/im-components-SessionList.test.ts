@@ -3,12 +3,42 @@
  * 高性能会话列表组件
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const mockSessions = [
-  { id: 's1', name: '张三', avatar: '/img/1.jpg', unRead: 3, isTop: false, notDisturb: false, lastChatTime: Date.now() - 60000, type: 'friend', message: [{ content: '你好', contentType: 'TEXT' }] },
-  { id: 's2', name: '李四', avatar: '', unRead: 0, isTop: true, notDisturb: true, lastChatTime: Date.now() - 3600000, type: 'friend', message: [{ content: '图片', contentType: 'IMAGE' }] },
-  { id: 's3', name: '产品群', avatar: '/img/group.jpg', unRead: 10, isTop: false, notDisturb: false, lastChatTime: Date.now() - 86400000, type: 'group', message: [{ content: '群公告', contentType: 'article' }] },
+  {
+    id: 's1',
+    name: '张三',
+    avatar: '/img/1.jpg',
+    unRead: 3,
+    isTop: false,
+    notDisturb: false,
+    lastChatTime: Date.now() - 60000,
+    type: 'friend',
+    message: [{ content: '你好', contentType: 'TEXT' }]
+  },
+  {
+    id: 's2',
+    name: '李四',
+    avatar: '',
+    unRead: 0,
+    isTop: true,
+    notDisturb: true,
+    lastChatTime: Date.now() - 3600000,
+    type: 'friend',
+    message: [{ content: '图片', contentType: 'IMAGE' }]
+  },
+  {
+    id: 's3',
+    name: '产品群',
+    avatar: '/img/group.jpg',
+    unRead: 10,
+    isTop: false,
+    notDisturb: false,
+    lastChatTime: Date.now() - 86400000,
+    type: 'group',
+    message: [{ content: '群公告', contentType: 'article' }]
+  }
 ];
 
 describe('会话列表 - 数据展示', () => {

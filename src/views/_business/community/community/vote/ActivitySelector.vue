@@ -1,65 +1,18 @@
-<template>
-  <div class="activity-selector-container">
-    <n-modal
-      v-model:show="showModal"
-      preset="card"
-      title="选择活动"
-      style="width: 80%; max-width: 900px"
-      :bordered="false"
-    >
-      <n-space vertical :size="16">
-        <!-- 搜索 -->
-        <n-form-item label="搜索活动">
-          <n-input
-            v-model:value="keyword"
-            placeholder="请输入活动名称搜索"
-            clearable
-            @keyup.enter="handleSearch"
-          >
-            <template #prefix>
-              <n-icon aria-hidden="true"><SearchIcon /></n-icon>
-            </template>
-          </n-input>
-        </n-form-item>
-
-        <!-- 活动列表 -->
-        <n-data-table
-          :columns="columns"
-          :data="tableData"
-          :loading="loading"
-          :pagination="false"
-          :row-key="(row: ActivityItem) => row.infoId"
-          @click:row="handleRowClick"
-          :row-class-name="() => 'clickable-row'"
-        />
-
-        <!-- 分页 -->
-        <div class="pagination-wrapper">
-          <n-pagination
-            v-model:page="pagination.pageNo"
-            :page-size="pagination.pageSize"
-            :page-count="pagination.totalPage"
-            simple
-            @update:page="handlePageChange"
-          />
-        </div>
-      </n-space>
-    </n-modal>
-  </div>
-</template>
-
 <script setup lang="ts">
 /**
  * 活动选择器组件
  * @author chenweihua
  */
-import { ref, reactive, watch } from 'vue';
-import { NModal, NSpace, NFormItem, NInput, NIcon, NDataTable, NPagination, NTag, useMessage } from 'naive-ui';
+import { h, reactive, ref, watch } from 'vue';
+import { NDataTable, NFormItem, NIcon, NInput, NModal, NPagination, NSpace, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import { request } from '@/service/request';
+defineOptions({
+  inheritAttrs: false
+});
+</script>
 
+<script lang="ts">
 defineOptions({ name: 'ActivitySelector' });
 
 /** 活动项接口 */
@@ -122,20 +75,24 @@ const columns: DataTableColumns<ActivityItem> = [
       return h(
         NTag,
         { type: row.status === 1 ? 'success' : 'warning', size: 'small', bordered: false },
-        { default: () => row.status === 1 ? '进行中' : '已结束' }
+        { default: () => (row.status === 1 ? '进行中' : '已结束') }
       );
     }
   }
 ];
 
-watch(() => props.visible, (val) => {
-  showModal.value = val;
-  if (val) {
-    loadData();
-  }
-}, { immediate: true });
+watch(
+  () => props.visible,
+  val => {
+    showModal.value = val;
+    if (val) {
+      loadData();
+    }
+  },
+  { immediate: true }
+);
 
-watch(showModal, (val) => {
+watch(showModal, val => {
   emit('update:visible', val);
 });
 
@@ -143,11 +100,14 @@ watch(showModal, (val) => {
 async function loadData() {
   loading.value = true;
   try {
-    const res = await request.post<{ rows?: ActivityItem[]; list?: ActivityItem[]; total?: number }>('/fe/vote/activity/list', {
-      keyword: keyword.value || undefined,
-      pageNo: pagination.pageNo,
-      pageSize: pagination.pageSize
-    });
+    const res = await request.post<{ rows?: ActivityItem[]; list?: ActivityItem[]; total?: number }>(
+      '/fe/vote/activity/list',
+      {
+        keyword: keyword.value || undefined,
+        pageNo: pagination.pageNo,
+        pageSize: pagination.pageSize
+      }
+    );
     tableData.value = res.rows || res.list || [];
     pagination.total = res.total || 0;
     pagination.totalPage = Math.ceil(pagination.total / pagination.pageSize);
@@ -192,12 +152,50 @@ function handleCancel() {
 }
 </script>
 
-<script lang="ts">
-import { h } from 'vue';
-export default {
-  inheritAttrs: false
-};
-</script>
+<template>
+  <div class="activity-selector-container">
+    <NModal
+      v-model:show="showModal"
+      preset="card"
+      title="选择活动"
+      style="width: 80%; max-width: 900px"
+      :bordered="false"
+    >
+      <NSpace vertical :size="16">
+        <!-- 搜索 -->
+        <NFormItem label="搜索活动">
+          <NInput v-model:value="keyword" placeholder="请输入活动名称搜索" clearable @keyup.enter="handleSearch">
+            <template #prefix>
+              <NIcon aria-hidden="true"><SearchIcon /></NIcon>
+            </template>
+          </NInput>
+        </NFormItem>
+
+        <!-- 活动列表 -->
+        <NDataTable
+          :columns="columns"
+          :data="tableData"
+          :loading="loading"
+          :pagination="false"
+          :row-key="(row: ActivityItem) => row.infoId"
+          :row-class-name="() => 'clickable-row'"
+          @click:row="handleRowClick"
+        />
+
+        <!-- 分页 -->
+        <div class="pagination-wrapper">
+          <NPagination
+            v-model:page="pagination.pageNo"
+            :page-size="pagination.pageSize"
+            :page-count="pagination.totalPage"
+            simple
+            @update:page="handlePageChange"
+          />
+        </div>
+      </NSpace>
+    </NModal>
+  </div>
+</template>
 
 <style scoped>
 .activity-selector-container {

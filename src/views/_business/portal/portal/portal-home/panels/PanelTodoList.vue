@@ -2,12 +2,9 @@
 /**
  * 待办任务面板组件
  */
-import { ref, computed, onMounted } from 'vue';
-import { NIcon, NButton, NTag, NEmpty, NProgress } from 'naive-ui';
-
-import {
-  TimeOutline
-} from '@vicons/ionicons5';;;
+import { computed, onMounted, ref } from 'vue';
+import { NButton, NEmpty, NIcon, NProgress, NTag } from 'naive-ui';
+import { TimeOutline } from '@vicons/ionicons5';
 import PanelContainer from '../../components/PanelContainer.vue';
 
 interface Props {
@@ -113,7 +110,16 @@ onMounted(() => {
         <NEmpty v-if="pendingTodos.length === 0" size="small" description="暂无待办任务" />
 
         <div v-else class="todo-items">
-          <div v-for="todo in pendingTodos" :key="todo.id" class="todo-item" @click="toggleTodo(todo.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <div
+            v-for="todo in pendingTodos"
+            :key="todo.id"
+            class="todo-item"
+            role="button"
+            tabindex="0"
+            @click="toggleTodo(todo.id)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="todo-checkbox">
               <NIcon :size="20" :depth="3" aria-hidden="true">
                 <component :is="CircleOutline" />
@@ -122,7 +128,10 @@ onMounted(() => {
             <div class="todo-content">
               <div class="todo-title">{{ todo.title }}</div>
               <div class="todo-meta">
-                <NTag size="tiny" :color="{ color: getPriorityColor(todo.priority) + '20', textColor: getPriorityColor(todo.priority) }">
+                <NTag
+                  size="tiny"
+                  :color="{ color: getPriorityColor(todo.priority) + '20', textColor: getPriorityColor(todo.priority) }"
+                >
                   {{ getPriorityText(todo.priority) }}优先
                 </NTag>
                 <span class="todo-deadline">
@@ -138,7 +147,16 @@ onMounted(() => {
       <!-- 已完成列表 -->
       <div v-if="showCompleted && completedTodos.length > 0" class="completed-list">
         <div class="completed-header">已完成</div>
-        <div v-for="todo in completedTodos" :key="todo.id" class="todo-item completed" @click="toggleTodo(todo.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          v-for="todo in completedTodos"
+          :key="todo.id"
+          class="todo-item completed"
+          role="button"
+          tabindex="0"
+          @click="toggleTodo(todo.id)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="todo-checkbox">
             <NIcon :size="20" color="#18a058" aria-hidden="true">
               <component :is="CheckmarkCircleOutline" />
@@ -223,7 +241,13 @@ onMounted(() => {
   border: 1px solid #f0f0f0;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .todo-item:hover {

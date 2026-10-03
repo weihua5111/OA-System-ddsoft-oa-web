@@ -2,7 +2,7 @@
  * 路由配置高级测试
  * @description 测试 src/router/routes/index.ts 的高级场景和边界情况
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockLayouts: Record<string, any> = {
   base: vi.fn(),
@@ -12,7 +12,7 @@ const mockLayouts: Record<string, any> = {
 const mockViews: Record<string, any> = {
   home: vi.fn(),
   '403': vi.fn(),
-  'login': vi.fn(),
+  login: vi.fn(),
   about: vi.fn()
 };
 
@@ -22,9 +22,7 @@ vi.mock('@/router/elegant/imports', () => ({
 }));
 
 vi.mock('@/router/elegant/transform', () => ({
-  transformElegantRoutesToVueRoutes: vi.fn((routes) =>
-    routes.map((r: any) => ({ ...r, component: vi.fn() }))
-  ),
+  transformElegantRoutesToVueRoutes: vi.fn(routes => routes.map((r: any) => ({ ...r, component: vi.fn() }))),
   getRouteName: vi.fn((path: string) => {
     const map: Record<string, string> = {
       '/login': 'login',
@@ -44,9 +42,9 @@ vi.mock('@/router/elegant/transform', () => ({
   }),
   getRoutePath: vi.fn((name: string) => {
     const map: Record<string, string> = {
-      'home': '/home',
-      'login': '/login',
-      'root': '/',
+      home: '/home',
+      login: '/login',
+      root: '/',
       'not-found': '/:pathMatch(.*)*'
     };
     return map[name] || `/${name}`;
@@ -159,11 +157,7 @@ describe('routes/index 高级场景', () => {
     it('getAuthVueRoutes 应该使用 layouts 和 views 进行转换', async () => {
       const { getAuthVueRoutes, transformElegantRoutesToVueRoutes } = await import('@/router/routes/index');
       getAuthVueRoutes([] as any);
-      expect(transformElegantRoutesToVueRoutes).toHaveBeenCalledWith(
-        expect.any(Array),
-        mockLayouts,
-        mockViews
-      );
+      expect(transformElegantRoutesToVueRoutes).toHaveBeenCalledWith(expect.any(Array), mockLayouts, mockViews);
     });
   });
 

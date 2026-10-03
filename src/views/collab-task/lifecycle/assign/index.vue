@@ -3,10 +3,24 @@
  * 任务分配（§6.2.3）
  * 分配方式：单人/多人/角色/抢单池/智能分配；阅读状态追踪（已读/未读/首读时间/24h 二次提醒/批量已读）
  */
-import { NCard, NDataTable, NButton, NSpace, NTag, NModal, NForm, NFormItem, NSelect, NRadioGroup, NRadioButton, useMessage, NText, NProgress } from 'naive-ui';
-
 import { computed, h, onMounted, ref, watch } from 'vue';
-import { fetchTaskPage, assignTask, fetchUsers } from '@/service/api/collab-task';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NForm,
+  NFormItem,
+  NModal,
+  NProgress,
+  NRadioButton,
+  NRadioGroup,
+  NSelect,
+  NSpace,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
+import { assignTask, fetchTaskPage, fetchUsers } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
 import type { Task, UserInfo } from '@/types/api/collab-task';
 import UserSelect from '@/views/collab-task/components/UserSelect.vue';
@@ -37,7 +51,9 @@ watch(() => store.version, load);
 const readMap = computed(() => {
   const map: Record<string, { read: boolean; time?: string }> = {};
   tasks.value.forEach(t => {
-    map[t.id] = ['DOING', 'SUBMITTED', 'AUDITING', 'DONE'].includes(t.status) ? { read: true, time: t.actualStart || t.updateTime || t.createTime } : { read: false };
+    map[t.id] = ['DOING', 'SUBMITTED', 'AUDITING', 'DONE'].includes(t.status)
+      ? { read: true, time: t.actualStart || t.updateTime || t.createTime }
+      : { read: false };
   });
   return map;
 });
@@ -80,28 +96,70 @@ async function confirmAssign() {
 
 const columns = computed(() => [
   { title: '编号', key: 'code', width: 100 },
-  { title: '任务', key: 'title', ellipsis: { tooltip: true }, render: (r: Task) => h('a', { style: 'cursor:pointer;color:#2080f0', onClick: () => { detailId.value = r.id; showDetail.value = true; } }, r.title) },
+  {
+    title: '任务',
+    key: 'title',
+    ellipsis: { tooltip: true },
+    render: (r: Task) =>
+      h(
+        'a',
+        {
+          style: 'cursor:pointer;color:#2080f0',
+          onClick: () => {
+            detailId.value = r.id;
+            showDetail.value = true;
+          }
+        },
+        r.title
+      )
+  },
   { title: '状态', key: 'status', width: 90, render: (r: Task) => h(TaskStatusTag, { status: r.status }) },
-  { title: '负责人', key: 'assigneeName', width: 90, render: (r: Task) => h(NText, { depth: 3 }, { default: () => r.assigneeName || '未分配' }) },
+  {
+    title: '负责人',
+    key: 'assigneeName',
+    width: 90,
+    render: (r: Task) => h(NText, { depth: 3 }, { default: () => r.assigneeName || '未分配' })
+  },
   {
     title: '阅读情况',
     key: 'read',
     width: 160,
     render: (r: Task) =>
-      h(NSpace, { size: 4, wrap: false }, {
-        default: () => [
-          h(NTag, { size: 'small', bordered: false, type: readMap.value[r.id].read ? 'success' : 'default' }, { default: () => readMap.value[r.id].read ? '已读' : '未读' }),
-          needRemind(r) ? h(NTag, { size: 'small', bordered: false, type: 'warning' }, { default: () => '24h提醒' }) : null
-        ]
-      })
+      h(
+        NSpace,
+        { size: 4, wrap: false },
+        {
+          default: () => [
+            h(
+              NTag,
+              { size: 'small', bordered: false, type: readMap.value[r.id].read ? 'success' : 'default' },
+              { default: () => (readMap.value[r.id].read ? '已读' : '未读') }
+            ),
+            needRemind(r)
+              ? h(NTag, { size: 'small', bordered: false, type: 'warning' }, { default: () => '24h提醒' })
+              : null
+          ]
+        }
+      )
   },
-  { title: '首读时间', key: 'readTime', width: 140, render: (r: Task) => h(NText, { depth: 3, style: 'font-size:12px' }, { default: () => readMap.value[r.id].time || '-' }) },
+  {
+    title: '首读时间',
+    key: 'readTime',
+    width: 140,
+    render: (r: Task) =>
+      h(NText, { depth: 3, style: 'font-size:12px' }, { default: () => readMap.value[r.id].time || '-' })
+  },
   {
     title: '操作',
     key: 'actions',
     width: 120,
     fixed: 'right',
-    render: (r: Task) => h(NButton, { size: 'tiny', type: 'primary', secondary: true, onClick: () => openAssign(r) }, { default: () => '分配' })
+    render: (r: Task) =>
+      h(
+        NButton,
+        { size: 'tiny', type: 'primary', secondary: true, onClick: () => openAssign(r) },
+        { default: () => '分配' }
+      )
   }
 ]);
 
@@ -119,7 +177,7 @@ function batchRead() {
         <NButton size="small" secondary @click="batchRead">批量标记已读</NButton>
       </NSpace>
     </template>
-    <NDataTable :columns="columns" :data="tasks" :row-key="(r) => r.id" :pagination="{ pageSize: 15 }" size="small" />
+    <NDataTable :columns="columns" :data="tasks" :row-key="r => r.id" :pagination="{ pageSize: 15 }" size="small" />
   </NCard>
 
   <!-- 分配弹窗 -->
@@ -138,11 +196,21 @@ function batchRead() {
         <UserSelect v-model:value="assignee" :multiple="assignMode === 'MULTI'" />
       </NFormItem>
       <NFormItem v-if="assignMode === 'ROLE'" label="岗位角色">
-        <NSelect :value="null" placeholder="开发组长 / 测试负责人 / 产品经理" :options="[{ label: '开发组长', value: 'dev' }, { label: '测试负责人', value: 'qa' }, { label: '产品经理', value: 'pm' }]" />
+        <NSelect
+          :value="null"
+          placeholder="开发组长 / 测试负责人 / 产品经理"
+          :options="[
+            { label: '开发组长', value: 'dev' },
+            { label: '测试负责人', value: 'qa' },
+            { label: '产品经理', value: 'pm' }
+          ]"
+        />
       </NFormItem>
       <NFormItem v-if="assignMode === 'SMART'" label="智能推荐">
         <NSpace :wrap="true">
-          <NTag v-for="u in smartCandidates" :key="u.id" size="small" :bordered="false" type="primary">{{ u.name }}（负载低）</NTag>
+          <NTag v-for="u in smartCandidates" :key="u.id" size="small" :bordered="false" type="primary">
+            {{ u.name }}（负载低）
+          </NTag>
           <NText depth="3" style="font-size: 12px">基于成员负载/技能/历史效率自动推荐（§6.2.3）</NText>
         </NSpace>
       </NFormItem>

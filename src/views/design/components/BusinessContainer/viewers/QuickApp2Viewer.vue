@@ -1,90 +1,61 @@
-<template>
-  <div class="quick-app2-viewer">
-    <!-- 20260429-显示内置标题：根据配置控制标题栏显示 -->
-    <div v-if="showBuiltinTitle !== false" class="panel-header">
-      <span class="title">{{ builtinTitle || '应用中心' }}</span>
-      <div class="header-right">
-        <el-input v-model="searchText" placeholder="搜索应用" size="small" prefix-icon="Search" style="width: 160px;" />
-        <el-button
-          v-if="builtinMore?.enabled !== false"
-          type="primary"
-          link
-          size="small"
-          @click="handleBuiltinMore"
-        >{{ builtinMore?.text || '更多' }}<i class="el-icon-arrow-right"></i></el-button>
-      </div>
-    </div>
-    <div class="panel-content">
-      <el-tabs v-model="activeTab" @tab-change="handleTabChange">
-        <el-tab-pane v-for="tab in categoryList" :key="tab.id" :label="tab.name" :name="tab.id">
-          <template #label>
-            <span class="tab-label">
-              <el-icon><component :is="tab.icon" /></el-icon>
-              {{ tab.name }}
-              <el-badge :value="tab.count" :hidden="tab.count === 0" />
-            </span>
-          </template>
-        </el-tab-pane>
-      </el-tabs>
-      <el-carousel :interval="4000" indicator-position="outside" height="180px" arrow="always">
-        <el-carousel-item v-for="batch in appBatches" :key="batch">
-          <div class="app-carousel-content">
-            <div v-for="app in getAppsByBatch(batch)" :key="app.id" class="app-card" @click="handleClick(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <div class="app-icon" :style="{ background: app.bgColor }">
-                <el-icon :size="24"><component :is="app.icon" /></el-icon>
-              </div>
-              <div class="app-name">{{ app.name }}</div>
-              <div class="app-desc">{{ app.desc }}</div>
-            </div>
-          </div>
-        </el-carousel-item>
-      </el-carousel>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { Document, Folder, Calendar, Mail, ChatDotRound, Setting, User, ShoppingCart, Wallet, Ticket, VideoCamera, Printer } from '@element-plus/icons-vue'
+import { computed, ref } from 'vue';
+import {
+  Calendar,
+  ChatDotRound,
+  Document,
+  Folder,
+  Mail,
+  Printer,
+  Setting,
+  ShoppingCart,
+  Ticket,
+  User,
+  VideoCamera,
+  Wallet
+} from '@element-plus/icons-vue';
 
 // 20260429-支持动态标题配置
-withDefaults(defineProps<{
-  showBuiltinTitle?: boolean
-  builtinTitle?: string
-  builtinMore?: {
-    enabled?: boolean
-    text?: string
-    url?: string
-    openMode?: 'modal' | 'newWindow'
-    modalSize?: {
-      sizeMode?: 'default' | 'custom'
-      width?: number
-      height?: number
-    }
+withDefaults(
+  defineProps<{
+    showBuiltinTitle?: boolean;
+    builtinTitle?: string;
+    builtinMore?: {
+      enabled?: boolean;
+      text?: string;
+      url?: string;
+      openMode?: 'modal' | 'newWindow';
+      modalSize?: {
+        sizeMode?: 'default' | 'custom';
+        width?: number;
+        height?: number;
+      };
+    };
+  }>(),
+  {
+    showBuiltinTitle: true,
+    builtinMore: () => ({ enabled: true })
   }
-}>(), {
-  showBuiltinTitle: true,
-  builtinMore: () => ({ enabled: true })
-})
+);
 
 interface AppItem {
-  id: number
-  name: string
-  icon: string
-  bgColor: string
-  desc: string
-  categoryId: number
+  id: number;
+  name: string;
+  icon: string;
+  bgColor: string;
+  desc: string;
+  categoryId: number;
 }
 
 interface CategoryItem {
-  id: number
-  name: string
-  icon: string
-  count: number
+  id: number;
+  name: string;
+  icon: string;
+  count: number;
 }
 
-const searchText = ref('')
-const activeTab = ref(0)
+const searchText = ref('');
+const activeTab = ref(0);
 
 const categoryList = ref<CategoryItem[]>([
   { id: 0, name: '全部', icon: 'Grid', count: 12 },
@@ -92,7 +63,7 @@ const categoryList = ref<CategoryItem[]>([
   { id: 2, name: '办公协作', icon: 'ChatDotRound', count: 3 },
   { id: 3, name: '人事行政', icon: 'User', count: 3 },
   { id: 4, name: '财务报销', icon: 'Wallet', count: 2 }
-])
+]);
 
 const appList = ref<AppItem[]>([
   { id: 1, name: '公文审批', icon: 'Document', bgColor: '#1890ff', desc: '电子公文流转', categoryId: 1 },
@@ -107,57 +78,108 @@ const appList = ref<AppItem[]>([
   { id: 10, name: '系统设置', icon: 'Setting', bgColor: '#8c8c8c', desc: '系统参数配置', categoryId: 0 },
   { id: 11, name: '视频会议', icon: 'VideoCamera', bgColor: '#faad14', desc: '远程视频会议', categoryId: 2 },
   { id: 12, name: '打印管理', icon: 'Printer', bgColor: '#d9f7be', desc: '打印机管理', categoryId: 3 }
-])
+]);
 
 const filteredApps = computed(() => {
-  let result = appList.value
+  let result = appList.value;
   if (activeTab.value !== 0) {
-    result = result.filter(app => app.categoryId === activeTab.value)
+    result = result.filter(app => app.categoryId === activeTab.value);
   }
   if (searchText.value) {
-    result = result.filter(app => app.name.includes(searchText.value) || app.desc.includes(searchText.value))
+    result = result.filter(app => app.name.includes(searchText.value) || app.desc.includes(searchText.value));
   }
-  return result
-})
+  return result;
+});
 
 const appBatches = computed(() => {
-  return Math.ceil(filteredApps.value.length / 8)
-})
+  return Math.ceil(filteredApps.value.length / 8);
+});
 
 const getAppsByBatch = (batch: number) => {
-  const start = (batch - 1) * 8
-  const end = start + 8
-  return filteredApps.value.slice(start, end)
-}
+  const start = (batch - 1) * 8;
+  const end = start + 8;
+  return filteredApps.value.slice(start, end);
+};
 
 const handleTabChange = (tabId: number | string) => {
-  console.log('切换分类:', tabId)
-}
+  console.log('切换分类:', tabId);
+};
 
 const handleClick = (app: AppItem) => {
-  console.log('打开应用:', app.name)
-}
+  console.log('打开应用:', app.name);
+};
 
 // 20260429-更多按钮点击处理
 const handleBuiltinMore = () => {
   if (builtinMore?.url) {
     if (builtinMore?.openMode === 'newWindow') {
-      window.open(builtinMore.url, '_blank')
+      window.open(builtinMore.url, '_blank');
     } else {
-      console.log('跳转至:', builtinMore.url)
+      console.log('跳转至:', builtinMore.url);
     }
   } else {
-    console.log('更多按钮点击')
+    console.log('更多按钮点击');
   }
-}
+};
 </script>
+
+<template>
+  <div class="quick-app2-viewer">
+    <!-- 20260429-显示内置标题：根据配置控制标题栏显示 -->
+    <div v-if="showBuiltinTitle !== false" class="panel-header">
+      <span class="title">{{ builtinTitle || '应用中心' }}</span>
+      <div class="header-right">
+        <ElInput v-model="searchText" placeholder="搜索应用" size="small" prefix-icon="Search" style="width: 160px" />
+        <ElButton v-if="builtinMore?.enabled !== false" type="primary" link size="small" @click="handleBuiltinMore">
+          {{ builtinMore?.text || '更多' }}
+          <i class="el-icon-arrow-right"></i>
+        </ElButton>
+      </div>
+    </div>
+    <div class="panel-content">
+      <ElTabs v-model="activeTab" @tab-change="handleTabChange">
+        <ElTabPane v-for="tab in categoryList" :key="tab.id" :label="tab.name" :name="tab.id">
+          <template #label>
+            <span class="tab-label">
+              <ElIcon><component :is="tab.icon" /></ElIcon>
+              {{ tab.name }}
+              <ElBadge :value="tab.count" :hidden="tab.count === 0" />
+            </span>
+          </template>
+        </ElTabPane>
+      </ElTabs>
+      <ElCarousel :interval="4000" indicator-position="outside" height="180px" arrow="always">
+        <ElCarouselItem v-for="batch in appBatches" :key="batch">
+          <div class="app-carousel-content">
+            <div
+              v-for="app in getAppsByBatch(batch)"
+              :key="app.id"
+              class="app-card"
+              role="button"
+              tabindex="0"
+              @click="handleClick(app)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <div class="app-icon" :style="{ background: app.bgColor }">
+                <ElIcon :size="24"><component :is="app.icon" /></ElIcon>
+              </div>
+              <div class="app-name">{{ app.name }}</div>
+              <div class="app-desc">{{ app.desc }}</div>
+            </div>
+          </div>
+        </ElCarouselItem>
+      </ElCarousel>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 .quick-app2-viewer {
   width: 100%;

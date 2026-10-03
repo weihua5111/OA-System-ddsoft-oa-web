@@ -3,12 +3,29 @@
  * 部门配置
  * 真实调用 /system/deptScopeSetting；删除原 mock + TODO + Promise.resolve。
  */
-import { ref, reactive, onMounted } from 'vue';
-import { NCard, NGi, NForm, NFormItem, NButton, NSpace, NInput, NSelect, NSwitch, NIcon, NSpin, NEmpty, NAlert, NDivider, NPopconfirm, NGrid, useMessage } from 'naive-ui';
-
+import { onMounted, reactive, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDivider,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  useMessage
+} from 'naive-ui';
 import { AddCircleOutline, BusinessOutline } from '@vicons/ionicons5';
+import { type DeptScopeSettingItem, deptScopeSettingApi } from '@/service/api/system/personal-setting';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
-import { deptScopeSettingApi, type DeptScopeSettingItem } from '@/service/api/system/personal-setting';
 
 defineOptions({ name: 'DepartmentSetting' });
 
@@ -55,7 +72,14 @@ function onDeptConfirm(depts: Array<{ key: string | number; title: string }>) {
   deptSelectorVisible.value = false;
 }
 function addDeptPermission() {
-  deptPermissionList.value.push({ scopeType: 'permission', deptId: '', deptName: '', permissionLevel: '1', isEnabled: '1', sort: 0 });
+  deptPermissionList.value.push({
+    scopeType: 'permission',
+    deptId: '',
+    deptName: '',
+    permissionLevel: '1',
+    isEnabled: '1',
+    sort: 0
+  });
 }
 function deleteDeptPermission(index: number) {
   deptPermissionList.value.splice(index, 1);
@@ -159,13 +183,7 @@ onMounted(loadData);
                 <NIcon aria-hidden="true"><BusinessOutline /></NIcon>
               </template>
             </NInput>
-            <NButton
-              type="primary"
-              size="small"
-              :loading="saving"
-              style="margin-left: 16px"
-              @click="onSaveDefaultDept"
-            >
+            <NButton type="primary" size="small" :loading="saving" style="margin-left: 16px" @click="onSaveDefaultDept">
               保存
             </NButton>
           </NFormItem>
@@ -177,7 +195,9 @@ onMounted(loadData);
       <div class="section-header">
         <span class="section-title">部门权限配置</span>
         <NButton type="primary" size="small" @click="addDeptPermission">
-          <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
+          <template #icon>
+            <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
+          </template>
           添加部门权限
         </NButton>
       </div>
@@ -216,7 +236,9 @@ onMounted(loadData);
             <NGi>
               <NFormItem label="操作" label-placement="top">
                 <NSpace>
-                  <NButton type="primary" size="small" :loading="saving" @click="onSaveDeptPermission(index)">保存</NButton>
+                  <NButton type="primary" size="small" :loading="saving" @click="onSaveDeptPermission(index)">
+                    保存
+                  </NButton>
                   <NPopconfirm @positive-click="onDeleteDeptPermission(index)">
                     <template #trigger>
                       <NButton type="error" size="small">删除</NButton>
@@ -236,10 +258,32 @@ onMounted(loadData);
 </template>
 
 <style scoped>
-.dept-setting-card { max-width: 1200px; }
-.section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-.section-title { font-size: 16px; font-weight: 600; }
-.empty-state { padding: 40px 0; text-align: center; }
-.permission-list { display: flex; flex-direction: column; gap: 16px; }
-.permission-item { padding: 16px; background: var(--hover-bg-color); border-radius: 8px; border: 1px solid var(--n-border-color); }
+.dept-setting-card {
+  max-width: 1200px;
+}
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.section-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+.empty-state {
+  padding: 40px 0;
+  text-align: center;
+}
+.permission-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.permission-item {
+  padding: 16px;
+  background: var(--hover-bg-color);
+  border-radius: 8px;
+  border: 1px solid var(--n-border-color);
+}
 </style>

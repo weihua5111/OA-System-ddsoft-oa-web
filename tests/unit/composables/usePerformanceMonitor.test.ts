@@ -2,8 +2,8 @@
  * usePerformanceMonitor 单元测试
  * 覆盖 RUM 真实用户性能监控 composable 的所有返回值和代码路径
  */
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { usePerformanceMonitor, ReportPayload } from '@/composables/usePerformanceMonitor';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ReportPayload, usePerformanceMonitor } from '@/composables/usePerformanceMonitor';
 
 describe('usePerformanceMonitor', () => {
   beforeEach(() => {
@@ -54,7 +54,7 @@ describe('usePerformanceMonitor', () => {
         rating: 'good',
         delta: 1500,
         id: 'test-id-1',
-        entries: [],
+        entries: []
       };
 
       sendToAnalytics(payload);
@@ -86,7 +86,7 @@ describe('usePerformanceMonitor', () => {
         rating: 'good',
         delta: 0.05,
         id: 'test-id',
-        entries: [],
+        entries: []
       };
 
       sendToAnalytics(payload);
@@ -109,7 +109,7 @@ describe('usePerformanceMonitor', () => {
       const originalHref = window.location.href;
       Object.defineProperty(window, 'location', {
         value: { href: 'https://app.example.com/page' },
-        writable: true,
+        writable: true
       });
 
       sendToAnalytics({ name: 'INP', value: 100, rating: 'good', delta: 100, id: 'id', entries: [] });
@@ -118,7 +118,7 @@ describe('usePerformanceMonitor', () => {
 
       Object.defineProperty(window, 'location', {
         value: { href: originalHref },
-        writable: true,
+        writable: true
       });
     });
 
@@ -132,7 +132,7 @@ describe('usePerformanceMonitor', () => {
         delta: 200,
         id: 'id',
         entries: [],
-        url: 'https://custom.url/page',
+        url: 'https://custom.url/page'
       };
 
       sendToAnalytics(payload);
@@ -179,7 +179,7 @@ describe('usePerformanceMonitor', () => {
         delta: 0.1,
         id: 'id',
         entries: [],
-        timestamp: customTimestamp,
+        timestamp: customTimestamp
       };
 
       sendToAnalytics(payload);
@@ -216,11 +216,11 @@ describe('usePerformanceMonitor', () => {
       Object.defineProperty(navigator, 'sendBeacon', {
         value: sendBeaconMock,
         writable: true,
-        configurable: true,
+        configurable: true
       });
 
       const { sendToAnalytics } = usePerformanceMonitor({
-        endpoint: 'https://analytics.example.com/report',
+        endpoint: 'https://analytics.example.com/report'
       });
 
       sendToAnalytics({ name: 'LCP', value: 1500, rating: 'good', delta: 1500, id: 'id', entries: [] });
@@ -237,7 +237,7 @@ describe('usePerformanceMonitor', () => {
       Object.defineProperty(navigator, 'sendBeacon', {
         value: sendBeaconMock,
         writable: true,
-        configurable: true,
+        configurable: true
       });
 
       const { sendToAnalytics } = usePerformanceMonitor({ endpoint: undefined });
@@ -257,7 +257,7 @@ describe('usePerformanceMonitor', () => {
       sendToAnalytics({ name: 'LCP', value: 1500, rating: 'good', delta: 1500, id: 'id3', entries: [] });
 
       expect(metrics.value).toHaveLength(3);
-      expect(metrics.value.map((m) => m.name)).toEqual(['FCP', 'TTFB', 'LCP']);
+      expect(metrics.value.map(m => m.name)).toEqual(['FCP', 'TTFB', 'LCP']);
     });
 
     it('应该保留 entries 内容', () => {
@@ -268,8 +268,8 @@ describe('usePerformanceMonitor', () => {
           name: 'first-contentful-paint',
           entryType: 'paint',
           startTime: 800,
-          duration: 0,
-        } as PerformanceEntry,
+          duration: 0
+        } as PerformanceEntry
       ];
 
       sendToAnalytics({
@@ -278,7 +278,7 @@ describe('usePerformanceMonitor', () => {
         rating: 'good',
         delta: 800,
         id: 'id',
-        entries,
+        entries
       });
 
       expect(metrics.value[0].entries).toHaveLength(1);
@@ -296,7 +296,7 @@ describe('usePerformanceMonitor', () => {
         id: 'id',
         entries: [],
         deviceType: 'mobile',
-        networkType: '4g',
+        networkType: '4g'
       };
 
       sendToAnalytics(payload);
@@ -361,8 +361,8 @@ describe('usePerformanceMonitor', () => {
 
       const summary = getSummary();
 
-      expect(summary['LCP']).toBeDefined();
-      expect(summary['LCP'].value).toBe(1500);
+      expect(summary.LCP).toBeDefined();
+      expect(summary.LCP.value).toBe(1500);
     });
 
     it('同名称多条指标应保留最大值', () => {
@@ -374,9 +374,9 @@ describe('usePerformanceMonitor', () => {
 
       const summary = getSummary();
 
-      expect(summary['LCP'].value).toBe(3000);
-      expect(summary['LCP'].rating).toBe('needs-improvement');
-      expect(summary['LCP'].id).toBe('id3');
+      expect(summary.LCP.value).toBe(3000);
+      expect(summary.LCP.rating).toBe('needs-improvement');
+      expect(summary.LCP.id).toBe('id3');
     });
 
     it('不同名称的指标都应出现在汇总中', () => {
@@ -389,9 +389,9 @@ describe('usePerformanceMonitor', () => {
       const summary = getSummary();
 
       expect(Object.keys(summary)).toHaveLength(3);
-      expect(summary['FCP']).toBeDefined();
-      expect(summary['LCP']).toBeDefined();
-      expect(summary['CLS']).toBeDefined();
+      expect(summary.FCP).toBeDefined();
+      expect(summary.LCP).toBeDefined();
+      expect(summary.CLS).toBeDefined();
     });
 
     it('小值指标不被大值同名指标覆盖', () => {
@@ -402,7 +402,7 @@ describe('usePerformanceMonitor', () => {
 
       const summary = getSummary();
 
-      expect(summary['resource'].value).toBe(5000);
+      expect(summary.resource.value).toBe(5000);
     });
   });
 
@@ -423,7 +423,7 @@ describe('usePerformanceMonitor', () => {
         cls: { good: 0.05, needsImprovement: 0.15 },
         fcp: { good: 500, needsImprovement: 1500 },
         ttfb: { good: 200, needsImprovement: 500 },
-        longTask: { threshold: 30 },
+        longTask: { threshold: 30 }
       };
 
       const monitor = usePerformanceMonitor({ thresholds: customThresholds });
@@ -434,7 +434,7 @@ describe('usePerformanceMonitor', () => {
 
     it('partial thresholds 部分覆盖默认阈值', () => {
       const partialThresholds = {
-        lcp: { good: 2000, needsImprovement: 3000 },
+        lcp: { good: 2000, needsImprovement: 3000 }
       };
 
       const monitor = usePerformanceMonitor({ thresholds: partialThresholds });
@@ -465,8 +465,8 @@ describe('usePerformanceMonitor', () => {
           cls: { good: 0.05, needsImprovement: 0.15 },
           fcp: { good: 1000, needsImprovement: 2000 },
           ttfb: { good: 500, needsImprovement: 1000 },
-          longTask: { threshold: 50 },
-        },
+          longTask: { threshold: 50 }
+        }
       });
 
       expect(monitor).toBeDefined();
@@ -489,7 +489,7 @@ describe('usePerformanceMonitor', () => {
       Object.defineProperty(navigator, 'userAgent', {
         value: 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36',
         writable: true,
-        configurable: true,
+        configurable: true
       });
 
       sendToAnalytics({ name: 'LCP', value: 1500, rating: 'good', delta: 1500, id: 'id', entries: [] });
@@ -501,9 +501,10 @@ describe('usePerformanceMonitor', () => {
       const { metrics, sendToAnalytics } = usePerformanceMonitor();
 
       Object.defineProperty(navigator, 'userAgent', {
-        value: 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/604.1',
+        value:
+          'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/604.1',
         writable: true,
-        configurable: true,
+        configurable: true
       });
 
       sendToAnalytics({ name: 'LCP', value: 1500, rating: 'good', delta: 1500, id: 'id', entries: [] });
@@ -517,7 +518,7 @@ describe('usePerformanceMonitor', () => {
       Object.defineProperty(navigator, 'userAgent', {
         value: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36',
         writable: true,
-        configurable: true,
+        configurable: true
       });
 
       sendToAnalytics({ name: 'LCP', value: 1500, rating: 'good', delta: 1500, id: 'id', entries: [] });
@@ -533,7 +534,7 @@ describe('usePerformanceMonitor', () => {
       Object.defineProperty(navigator, 'connection', {
         value: { effectiveType: '4g' },
         writable: true,
-        configurable: true,
+        configurable: true
       });
 
       sendToAnalytics({ name: 'LCP', value: 1500, rating: 'good', delta: 1500, id: 'id', entries: [] });
@@ -547,7 +548,7 @@ describe('usePerformanceMonitor', () => {
       Object.defineProperty(navigator, 'connection', {
         value: undefined,
         writable: true,
-        configurable: true,
+        configurable: true
       });
 
       sendToAnalytics({ name: 'LCP', value: 1500, rating: 'good', delta: 1500, id: 'id', entries: [] });
@@ -561,7 +562,7 @@ describe('usePerformanceMonitor', () => {
       Object.defineProperty(navigator, 'connection', {
         value: { effectiveType: '' },
         writable: true,
-        configurable: true,
+        configurable: true
       });
 
       sendToAnalytics({ name: 'LCP', value: 1500, rating: 'good', delta: 1500, id: 'id', entries: [] });
@@ -582,7 +583,7 @@ describe('usePerformanceMonitor', () => {
         rating: 'good',
         delta: 1500,
         id: 'test-id',
-        entries: [],
+        entries: []
       };
 
       expect(payload.name).toBe('LCP');
@@ -605,7 +606,7 @@ describe('usePerformanceMonitor', () => {
         userId: 'user-123',
         deviceType: 'desktop',
         networkType: 'wifi',
-        timestamp: 1234567890,
+        timestamp: 1234567890
       };
 
       expect(payload.url).toBe('https://example.com');

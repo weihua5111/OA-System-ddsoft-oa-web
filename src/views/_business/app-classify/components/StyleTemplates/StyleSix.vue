@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NAvatar, NBadge, NEmpty, NSpin, NTabs, NTabPane, useMessage } from 'naive-ui';
+import { computed, onMounted, ref } from 'vue';
+import { NAvatar, NBadge, NCard, NEmpty, NGi, NGrid, NSpin, NTabPane, NTabs, useMessage } from 'naive-ui';
 
+const props = withDefaults(defineProps<Props>(), {
+  data: null
+});
 
 defineOptions({
   name: 'StyleSix'
@@ -18,10 +21,6 @@ interface AppItem {
 interface Props {
   data?: any;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  data: null
-});
 
 const message = useMessage();
 
@@ -102,8 +101,12 @@ onMounted(() => {
           :key="category.key"
           class="tab-item"
           :class="{ active: activeCategory === category.key }"
+          role="button"
+          tabindex="0"
           @click="handleCategoryChange(category.key)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <span class="tab-icon">
             <svg viewBox="0 0 24 24" width="20" height="20">
               <rect x="3" y="3" width="7" height="7" rx="1" fill="currentColor" opacity="0.8" />
@@ -127,18 +130,17 @@ onMounted(() => {
               v-for="app in appList"
               :key="app.id"
               class="app-item"
+              role="button"
+              tabindex="0"
               @click="openApp(app)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <NCard hoverable class="app-card">
                 <div class="app-content">
                   <div class="app-left">
                     <NBadge :value="app.num || 0" :max="99">
-                      <NAvatar
-                        :size="56"
-                        :src="app.webIcon"
-                        shape="square"
-                        fallback-src="https://placeholder.com/56"
-                      />
+                      <NAvatar :size="56" :src="app.webIcon" shape="square" fallback-src="https://placeholder.com/56" />
                     </NBadge>
                   </div>
                   <div class="app-right">
@@ -200,7 +202,13 @@ onMounted(() => {
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
@@ -241,7 +249,13 @@ onMounted(() => {
 
 .app-card {
   border-radius: 12px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .app-card:hover {

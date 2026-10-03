@@ -2,43 +2,42 @@
  * 市场/招标/文库 API 测试
  * @description 测试 modules/market.ts 中的所有 API 方法
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  fetchTenderList,
-  fetchTenderDetail,
-  fetchTenderStats,
-  fetchTenderFavorite,
-  fetchTenderUnfavorite,
-  fetchTenderMyFavorites,
-  fetchNoticeList,
-  fetchNoticeDetail,
-  fetchInfoList,
-  fetchInfoDetail,
-  fetchBannerList,
-  fetchCategoryList,
-  fetchRegionList,
-  fetchLibraryColumns,
-  fetchLibraryClasses,
-  fetchLibraryFileList,
-  fetchAnswerStats,
-  fetchAnswerQuestionList,
-  fetchAnswerQuestionDetail,
-  createAnswerQuestion,
-  updateAnswerQuestion,
-  deleteAnswerQuestion,
-  fetchAnswerList,
-  createAnswer,
-  updateAnswer,
-  deleteAnswer,
   acceptAnswer,
-  likeAnswer,
+  createAnswer,
+  createAnswerQuestion,
+  deleteAnswer,
+  deleteAnswerQuestion,
   dislikeAnswer,
   favoriteAnswer,
-  fetchQuestionRanking,
-  fetchUserRanking,
-  fetchAnswerHotTags,
   fetchAnswerExperts,
+  fetchAnswerHotTags,
+  fetchAnswerList,
+  fetchAnswerQuestionDetail,
+  fetchAnswerQuestionList,
+  fetchAnswerStats,
+  fetchBannerList,
+  fetchCategoryList,
+  fetchInfoDetail,
+  fetchInfoList,
+  fetchLibraryClasses,
+  fetchLibraryColumns,
+  fetchLibraryFileList,
+  fetchNoticeDetail,
+  fetchNoticeList,
+  fetchQuestionRanking,
+  fetchRegionList,
+  fetchTenderDetail,
+  fetchTenderFavorite,
+  fetchTenderList,
+  fetchTenderMyFavorites,
+  fetchTenderStats,
+  fetchTenderUnfavorite,
+  fetchUserRanking,
+  likeAnswer,
+  updateAnswer,
+  updateAnswerQuestion
 } from '@/service/api/market';
 
 describe('招标 API - fetchTenderList', () => {
@@ -305,7 +304,7 @@ describe('createAnswerQuestion - 创建问题', () => {
       categoryId: 'it',
       title: '测试问题',
       content: '<p>这是问题内容</p>',
-      tags: ['JavaScript'],
+      tags: ['JavaScript']
     };
     const result = await createAnswerQuestion(data);
 
@@ -338,7 +337,7 @@ describe('回答 API - fetchAnswerList', () => {
     const result = await fetchAnswerList({
       questionId: 'q_1',
       pageNo: 1,
-      pageSize: 10,
+      pageSize: 10
     });
 
     expect(result.list).toBeDefined();
@@ -350,7 +349,7 @@ describe('createAnswer - 创建回答', () => {
   it('should create answer successfully', async () => {
     const data = {
       questionId: 'q_1',
-      content: '<p>这是我的回答</p>',
+      content: '<p>这是我的回答</p>'
     };
     const result = await createAnswer(data);
 
@@ -490,7 +489,7 @@ describe('使用 vi.spyOn 模拟 Promise 函数', () => {
       list: [{ id: 'mock_1', tenderTitle: '模拟招标' }],
       total: 1,
       pageNo: 1,
-      pageSize: 10,
+      pageSize: 10
     };
     const spy = vi.spyOn({ fetchTenderList }, 'fetchTenderList').mockResolvedValue(mockData);
 
@@ -505,7 +504,7 @@ describe('使用 vi.spyOn 模拟 Promise 函数', () => {
       total: 100,
       todayNew: 10,
       totalBudget: 1000000,
-      opportunities: 50,
+      opportunities: 50
     };
     const spy = vi.spyOn({ fetchTenderStats }, 'fetchTenderStats').mockResolvedValue(mockData);
 
@@ -521,7 +520,7 @@ describe('使用 vi.spyOn 模拟 Promise 函数', () => {
       answerCount: 500,
       userCount: 100,
       acceptedCount: 150,
-      todayNewQuestions: 20,
+      todayNewQuestions: 20
     };
     const spy = vi.spyOn({ fetchAnswerStats }, 'fetchAnswerStats').mockResolvedValue(mockData);
 
@@ -534,7 +533,7 @@ describe('使用 vi.spyOn 模拟 Promise 函数', () => {
   it('should mock fetchBannerList', async () => {
     const mockData = [
       { id: 1, image: 'banner1.jpg', title: 'Banner 1' },
-      { id: 2, image: 'banner2.jpg', title: 'Banner 2' },
+      { id: 2, image: 'banner2.jpg', title: 'Banner 2' }
     ];
     const spy = vi.spyOn({ fetchBannerList }, 'fetchBannerList').mockResolvedValue(mockData);
 

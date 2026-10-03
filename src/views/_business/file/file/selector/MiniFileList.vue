@@ -2,14 +2,25 @@
 /**
  * 迷你文件列表组件
  */
-import { ref, computed } from 'vue';
-import { NSpin, NEmpty, NButton, NIcon, NCheckbox } from 'naive-ui';
-
-import {
-  RefreshOutline
-} from '@vicons/ionicons5';;;
-import MiniFile from './MiniFile.vue';
+import { computed, ref } from 'vue';
+import { NButton, NCheckbox, NEmpty, NIcon, NSpin } from 'naive-ui';
+import { RefreshOutline } from '@vicons/ionicons5';
 import type { FileItem } from '@/types/api/file';
+import MiniFile from './MiniFile.vue';
+const props = withDefaults(defineProps<Props>(), {
+  files: () => [],
+  loading: false,
+  showCheckbox: false,
+  selectedIds: () => [],
+  showActions: true
+});
+
+const emit = defineEmits<{
+  (e: 'refresh'): void;
+  (e: 'select', file: FileItem): void;
+  (e: 'dblclick', file: FileItem): void;
+  (e: 'selectionChange', ids: (string | number)[]): void;
+}>();
 
 defineOptions({
   name: 'MiniFileList'
@@ -27,21 +38,6 @@ interface Props {
   /** 是否显示操作按钮 */
   showActions?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  files: () => [],
-  loading: false,
-  showCheckbox: false,
-  selectedIds: () => [],
-  showActions: true
-});
-
-const emit = defineEmits<{
-  (e: 'refresh'): void;
-  (e: 'select', file: FileItem): void;
-  (e: 'dblclick', file: FileItem): void;
-  (e: 'selectionChange', ids: (string | number)[]): void;
-}>();
 
 // 内部选中状态
 const internalSelectedIds = ref<(string | number)[]>([]);
@@ -114,17 +110,11 @@ function handleRefresh() {
   <div class="mini-file-list">
     <!-- 工具栏 -->
     <div v-if="showCheckbox && files.length > 0" class="toolbar">
-      <NCheckbox
-        :checked="isAllSelected"
-        :indeterminate="isIndeterminate"
-        @update:checked="handleSelectAll"
-      >
+      <NCheckbox :checked="isAllSelected" :indeterminate="isIndeterminate" @update:checked="handleSelectAll">
         全选
       </NCheckbox>
-      <span v-if="allSelectedIds.length > 0" class="selected-count">
-        已选择 {{ allSelectedIds.length }} 项
-      </span>
-      
+      <span v-if="allSelectedIds.length > 0" class="selected-count">已选择 {{ allSelectedIds.length }} 项</span>
+
       <div class="toolbar-actions">
         <NButton v-if="showActions" size="tiny" @click="handleRefresh">
           <template #icon>
@@ -150,11 +140,7 @@ function handleRefresh() {
             :checked="isSelected(file)"
             @update:checked="(checked: boolean) => handleCheckboxChange(file, checked)"
           />
-          <MiniFile
-            :file="file"
-            @click="handleClick"
-            @dblclick="handleDblClick"
-          />
+          <MiniFile :file="file" @click="handleClick" @dblclick="handleDblClick" />
         </div>
       </template>
     </div>
@@ -171,27 +157,27 @@ function handleRefresh() {
     background: var(--hover-bg-color);
     border-radius: 6px;
     margin-bottom: 8px;
-    
+
     .selected-count {
       font-size: 12px;
       color: #666;
     }
-    
+
     .toolbar-actions {
       margin-left: auto;
     }
   }
-  
+
   .file-list {
     max-height: 400px;
     overflow-y: auto;
-    
+
     .file-item-wrapper {
       display: flex;
       align-items: center;
       gap: 8px;
       border-radius: 6px;
-      
+
       &.is-selected {
         background: #e8f4fd;
       }

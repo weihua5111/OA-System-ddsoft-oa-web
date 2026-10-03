@@ -4,10 +4,10 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
-  fetchUrgent: vi.fn(),
+  fetchUrgent: vi.fn()
 }));
 
 describe('UrgeButton - 按钮初始化测试', () => {
@@ -19,7 +19,7 @@ describe('UrgeButton - 按钮初始化测试', () => {
     const btnState = {
       disabled: false,
       loading: false,
-      lastUrgeTime: null as number | null,
+      lastUrgeTime: null as number | null
     };
     expect(btnState.disabled).toBe(false);
   });

@@ -2,20 +2,19 @@
 /**
  * 项目甘特图视图
  * j前端参考: task.vue
- * 
+ *
  * 功能说明：
  * 1. 甘特图展示
  * 2. 时间轴导航
  * 3. 任务依赖关系
  */
-import { ref, onMounted, computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NButton, NIcon, NTag, NAvatar, NEmpty, NSpin, NSelect, NDatePicker, useMessage } from 'naive-ui';
-
-import PanelContainer from './components/PanelContainer.vue';
+import { NAvatar, NButton, NCard, NDatePicker, NEmpty, NIcon, NSelect, NSpin, NTag, useMessage } from 'naive-ui';
 import { fetchGanttData } from '@/service/api/project';
-import type { GanttTask, GanttConfig } from '@/types/api/project';
 import { getLocale } from '@/utils/format';
+import type { GanttConfig, GanttTask } from '@/types/api/project';
+import PanelContainer from './components/PanelContainer.vue';
 
 const router = useRouter();
 const message = useMessage();
@@ -56,9 +55,9 @@ function getTaskBarStyle(task: GanttTask) {
   const startDate = new Date(task.startDate);
   const endDate = task.deadline ? new Date(task.deadline) : new Date(startDate.getTime() + 7 * 24 * 60 * 60 * 1000);
   const progress = task.progress || 0;
-  
+
   return {
-    width: `${Math.max((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24) * 40, 60)}px`,
+    width: `${Math.max(((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) * 40, 60)}px`,
     background: getStatusColor(task.status),
     opacity: task.isCritical ? 1 : 0.8
   };
@@ -69,7 +68,7 @@ function getTaskBarStyle(task: GanttTask) {
  */
 async function loadGanttData() {
   loading.value = true;
-  
+
   try {
     const res = await fetchGanttData();
     if (res?.data) {
@@ -134,7 +133,7 @@ onMounted(() => {
       <div class="toolbar-left">
         <h3 class="toolbar-title">甘特图</h3>
       </div>
-      
+
       <div class="toolbar-center">
         <NButton quaternary circle @click="prevMonth">
           <template #icon>
@@ -154,13 +153,13 @@ onMounted(() => {
           今天
         </NButton>
       </div>
-      
+
       <div class="toolbar-right">
         <NSelect
           v-model:value="config.viewMode"
           :options="viewModeOptions"
           placeholder="视图模式"
-          style="width: 100px;"
+          style="width: 100px"
           @update:value="handleViewModeChange"
         />
         <NButton @click="handleRefresh">
@@ -173,12 +172,12 @@ onMounted(() => {
     </div>
 
     <!-- 甘特图主体 -->
-    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 8px;">
+    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 8px">
       <NSpin :show="loading">
         <div v-if="ganttTasks.length === 0" class="gantt-empty">
           <NEmpty description="暂无甘特图数据" />
         </div>
-        
+
         <div v-else class="gantt-container">
           <!-- 表头 -->
           <div class="gantt-header">
@@ -197,14 +196,10 @@ onMounted(() => {
               </div>
             </div>
           </div>
-          
+
           <!-- 任务列表 -->
           <div class="gantt-body">
-            <div 
-              v-for="task in ganttTasks" 
-              :key="task.id"
-              class="gantt-row"
-            >
+            <div v-for="task in ganttTasks" :key="task.id" class="gantt-row">
               <!-- 任务名称列 -->
               <div class="row-left">
                 <div class="task-name-cell">
@@ -213,23 +208,18 @@ onMounted(() => {
                   <span class="task-name">{{ task.title }}</span>
                 </div>
               </div>
-              
+
               <!-- 时间轴 -->
               <div class="row-right">
                 <div class="time-axis">
                   <!-- 进度条 -->
-                  <div 
-                    class="task-bar"
-                    :style="getTaskBarStyle(task)"
-                  >
-                    <div 
-                      v-if="config.showProgress" 
+                  <div class="task-bar" :style="getTaskBarStyle(task)">
+                    <div
+                      v-if="config.showProgress"
                       class="progress-fill"
                       :style="{ width: `${task.progress || 0}%` }"
                     ></div>
-                    <span v-if="config.showProgress" class="progress-text">
-                      {{ task.progress || 0 }}%
-                    </span>
+                    <span v-if="config.showProgress" class="progress-text">{{ task.progress || 0 }}%</span>
                   </div>
                 </div>
               </div>

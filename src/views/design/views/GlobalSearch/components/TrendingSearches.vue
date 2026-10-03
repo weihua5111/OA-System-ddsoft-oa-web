@@ -1,12 +1,50 @@
-﻿<template>
+<script setup lang="ts">
+import { onMounted, ref } from 'vue';
+import { TrendCharts } from '@element-plus/icons-vue';
+import { getTrendingSearches } from '@/views/design/api/globalSearch';
+
+interface Emits {
+  (e: 'select', keyword: string): void;
+}
+
+const emit = defineEmits<Emits>();
+
+const loading = ref(false);
+const trendingList = ref<string[]>([]);
+
+const getTagType = (index: number) => {
+  if (index < 3) return 'danger';
+  if (index < 6) return 'warning';
+  return '';
+};
+
+const handleSelect = (keyword: string) => {
+  emit('select', keyword);
+};
+
+const loadTrending = async () => {
+  loading.value = true;
+  try {
+    trendingList.value = await getTrendingSearches(10);
+  } finally {
+    loading.value = false;
+  }
+};
+
+onMounted(() => {
+  loadTrending();
+});
+</script>
+
+<template>
   <div class="trending-searches">
     <div class="section-header">
-      <el-icon :size="20"><TrendCharts /></el-icon>
+      <ElIcon :size="20"><TrendCharts /></ElIcon>
       <h3>鐑棬鎼滅储</h3>
     </div>
-    
+
     <div v-loading="loading" class="trending-list">
-      <el-tag
+      <ElTag
         v-for="(item, index) in trendingList"
         :key="index"
         class="trending-item"
@@ -16,48 +54,10 @@
       >
         <span class="trending-rank">{{ index + 1 }}</span>
         {{ item }}
-      </el-tag>
+      </ElTag>
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import { TrendCharts } from '@element-plus/icons-vue'
-import { getTrendingSearches } from '@/views/design/api/globalSearch'
-
-interface Emits {
-  (e: 'select', keyword: string): void
-}
-
-const emit = defineEmits<Emits>()
-
-const loading = ref(false)
-const trendingList = ref<string[]>([])
-
-const getTagType = (index: number) => {
-  if (index < 3) return 'danger'
-  if (index < 6) return 'warning'
-  return ''
-}
-
-const handleSelect = (keyword: string) => {
-  emit('select', keyword)
-}
-
-const loadTrending = async () => {
-  loading.value = true
-  try {
-    trendingList.value = await getTrendingSearches(10)
-  } finally {
-    loading.value = false
-  }
-}
-
-onMounted(() => {
-  loadTrending()
-})
-</script>
 
 <style scoped lang="scss">
 .trending-searches {

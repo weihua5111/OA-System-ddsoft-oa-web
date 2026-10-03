@@ -2,8 +2,8 @@
  * 添加合同弹窗 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
 import AddContractModal from '@/views/personnelManagement/components/AddContractModal.vue';
 
 vi.mock('@/service/api/modules/personnel', () => ({

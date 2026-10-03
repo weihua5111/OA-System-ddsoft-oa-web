@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 角色选择器组件（高性能版）
  * 功能完全对齐前端j前端RoleSelector.vue
@@ -7,24 +7,10 @@
  * - 支持传入初始值
  * @performance shallowRef、useRequest、AbortController
  */
-import { ref, shallowRef, watch, onMounted, nextTick, h } from 'vue';
-import { NModal, NCard, NDataTable, NButton, NTag, NEmpty, NGrid, NGridItem, useMessage } from 'naive-ui';
-
+import { h, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
 import { useDebounceFn } from '@vueuse/core';
+import { NButton, NCard, NDataTable, NEmpty, NGrid, NGridItem, NModal, NTag, useMessage } from 'naive-ui';
 import { fetchGetRoleList } from '@/service/api/system/role';
-
-defineOptions({ name: 'RoleSelectorModal' });
-
-interface Props {
-  /** 弹窗是否可见 */
-  visible: boolean;
-  /** 绑定值 - 已选中的角色列表 */
-  modelValue?: RoleItem[];
-  /** 是否单选 */
-  single?: boolean;
-  /** 弹窗层级 */
-  zIndex?: number;
-}
 
 const props = withDefaults(defineProps<Props>(), {
   visible: false,
@@ -39,6 +25,19 @@ const emit = defineEmits<{
   (e: 'confirm', value: RoleItem[]): void;
   (e: 'cancel'): void;
 }>();
+
+defineOptions({ name: 'RoleSelectorModal' });
+
+interface Props {
+  /** 弹窗是否可见 */
+  visible: boolean;
+  /** 绑定值 - 已选中的角色列表 */
+  modelValue?: RoleItem[];
+  /** 是否单选 */
+  single?: boolean;
+  /** 弹窗层级 */
+  zIndex?: number;
+}
 
 interface RoleItem {
   roleId?: number;
@@ -112,7 +111,7 @@ async function loadRoleList() {
   try {
     const { error, data } = await fetchGetRoleList();
     if (error) return;
-    
+
     if (data) {
       if ('list' in data && Array.isArray(data.list)) {
         roleTableData.value = data.list.map((item: any) => ({
@@ -136,7 +135,7 @@ async function loadRoleList() {
 /** 行选择变化 */
 function handleRowSelect(keys: (number | string)[], rows: RoleItem[]) {
   selectedRowKeys.value = keys;
-  
+
   if (props.single) {
     // 单选模式：只保存最后一个
     if (rows.length > 1) {
@@ -205,21 +204,28 @@ function initSelectedRoles() {
 }
 
 /** 监听visible变化 */
-watch(() => props.visible, (newVal) => {
-  if (newVal) {
-    initSelectedRoles();
-    if (roleTableData.value.length === 0) {
-      loadRoleList();
+watch(
+  () => props.visible,
+  newVal => {
+    if (newVal) {
+      initSelectedRoles();
+      if (roleTableData.value.length === 0) {
+        loadRoleList();
+      }
     }
   }
-});
+);
 
 /** 监听外部modelValue变化 */
-watch(() => props.modelValue, () => {
-  if (props.visible) {
-    initSelectedRoles();
-  }
-}, { deep: true });
+watch(
+  () => props.modelValue,
+  () => {
+    if (props.visible) {
+      initSelectedRoles();
+    }
+  },
+  { deep: true }
+);
 
 onMounted(() => {
   loadRoleList();
@@ -260,28 +266,18 @@ onMounted(() => {
           />
         </NCard>
       </NGridItem>
-      
+
       <!-- 右侧已选角色 -->
       <NGridItem :span="10">
         <NCard title="已选角色" :bordered="false" size="small" class="role-selected-card">
           <template #header-extra>
-            <NTag type="info" size="small">
-              {{ selectedRoles.length }} 个
-            </NTag>
+            <NTag type="info" size="small">{{ selectedRoles.length }} 个</NTag>
           </template>
-          
+
           <div class="role-selected-container">
             <template v-if="selectedRoles.length > 0">
-              <div
-                v-for="role in selectedRoles"
-                :key="role.roleId || role.id"
-                class="role-tag-item"
-              >
-                <NTag
-                  type="primary"
-                  closable
-                  @close="handleRemoveRole(getRoleId(role))"
-                >
+              <div v-for="role in selectedRoles" :key="role.roleId || role.id" class="role-tag-item">
+                <NTag type="primary" closable @close="handleRemoveRole(getRoleId(role))">
                   {{ role.roleName || role.name }}
                 </NTag>
               </div>
@@ -291,7 +287,7 @@ onMounted(() => {
         </NCard>
       </NGridItem>
     </NGrid>
-    
+
     <template #footer>
       <div class="modal-footer">
         <NButton @click="handleCancel">取消</NButton>

@@ -1,67 +1,7 @@
-<template>
-  <div class="price-detail-container">
-    <div class="detail-main" v-if="priceData.priceId">
-      <!-- 商品信息卡片 -->
-      <n-card title="商品信息" class="info-card">
-        <n-descriptions :column="3" label-placement="left">
-          <n-descriptions-item label="商品名称">{{ priceData.name || '-' }}</n-descriptions-item>
-          <n-descriptions-item label="关联产品">{{ priceData.productName || '-' }}</n-descriptions-item>
-          <n-descriptions-item label="版本">{{ priceData.selectedVersionName || '-' }}</n-descriptions-item>
-          <n-descriptions-item label="状态">
-            <n-tag :type="priceData.state === 0 ? 'success' : 'warning'" size="small">
-              {{ priceData.state === 0 ? '上线' : '下线' }}
-            </n-tag>
-          </n-descriptions-item>
-          <n-descriptions-item label="新建人">{{ priceData.createBy || '-' }}</n-descriptions-item>
-          <n-descriptions-item label="创建时间">{{ formatDate(priceData.createDate) }}</n-descriptions-item>
-        </n-descriptions>
-      </n-card>
-
-      <!-- 规格参数 -->
-      <n-card title="规格参数" class="info-card" v-if="priceData.params?.length">
-        <el-table :data="priceData.params" :bordered="false" size="small">
-          <el-table-column title="规格名称" key="paramName" />
-          <el-table-column title="单价" key="paramPrice">
-            <template #default="{ row }">¥{{ row.paramPrice || 0 }}</template>
-          </el-table-column>
-          <el-table-column title="单位" key="paramUnit" />
-        </el-table>
-      </n-card>
-
-      <!-- 用户价格等级 -->
-      <n-card title="用户价格等级" class="info-card" v-if="priceData.userCoefficient?.length">
-        <el-table :data="priceData.userCoefficient" :bordered="false" size="small">
-          <el-table-column title="等级名称" key="userStarLevel" />
-          <el-table-column title="单价">
-            <template #default="{ row }">¥{{ row.userLevelPrice || 0 }}</template>
-          </el-table-column>
-        </el-table>
-      </n-card>
-
-      <!-- 商品文案 -->
-      <n-card title="商品文案" class="info-card" v-if="priceData.copywriting">
-        <div v-if="priceData.copywriting.title" class="copywriting-title">{{ priceData.copywriting.title }}</div>
-        <div v-if="priceData.copywriting.content" class="copywriting-content" v-html="priceData.copywriting.content"></div>
-      </n-card>
-
-      <!-- 操作 -->
-      <div class="action-bar">
-        <n-space>
-          <n-button @click="$router.back()">返回</n-button>
-          <n-button type="primary" @click="goToProduct">查看产品</n-button>
-        </n-space>
-      </div>
-    </div>
-
-    <n-empty v-else description="加载中..." style="margin-top: 80px" />
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { NCard, NDescriptions, NDescriptionsItem, NTag, NTable, NSpace, NButton, NEmpty, useMessage } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { NButton, NCard, NDescriptions, NDescriptionsItem, NEmpty, NSpace, NTable, NTag, useMessage } from 'naive-ui';
 import { fetchPriceDetail } from '@/service/api/modules/product';
 import type { PriceDetail } from '@/types/api/product';
 
@@ -72,7 +12,7 @@ const message = useMessage();
 const priceData = ref<PriceDetail>({});
 
 const loadData = async () => {
-  const priceId = route.params.priceId as string || route.query.priceId as string;
+  const priceId = (route.params.priceId as string) || (route.query.priceId as string);
   if (!priceId) {
     message.error('参数错误');
     return;
@@ -102,6 +42,69 @@ onMounted(() => {
   loadData();
 });
 </script>
+
+<template>
+  <div class="price-detail-container">
+    <div v-if="priceData.priceId" class="detail-main">
+      <!-- 商品信息卡片 -->
+      <NCard title="商品信息" class="info-card">
+        <NDescriptions :column="3" label-placement="left">
+          <NDescriptionsItem label="商品名称">{{ priceData.name || '-' }}</NDescriptionsItem>
+          <NDescriptionsItem label="关联产品">{{ priceData.productName || '-' }}</NDescriptionsItem>
+          <NDescriptionsItem label="版本">{{ priceData.selectedVersionName || '-' }}</NDescriptionsItem>
+          <NDescriptionsItem label="状态">
+            <NTag :type="priceData.state === 0 ? 'success' : 'warning'" size="small">
+              {{ priceData.state === 0 ? '上线' : '下线' }}
+            </NTag>
+          </NDescriptionsItem>
+          <NDescriptionsItem label="新建人">{{ priceData.createBy || '-' }}</NDescriptionsItem>
+          <NDescriptionsItem label="创建时间">{{ formatDate(priceData.createDate) }}</NDescriptionsItem>
+        </NDescriptions>
+      </NCard>
+
+      <!-- 规格参数 -->
+      <NCard v-if="priceData.params?.length" title="规格参数" class="info-card">
+        <ElTable :data="priceData.params" :bordered="false" size="small">
+          <ElTableColumn key="paramName" title="规格名称" />
+          <ElTableColumn key="paramPrice" title="单价">
+            <template #default="{ row }">¥{{ row.paramPrice || 0 }}</template>
+          </ElTableColumn>
+          <ElTableColumn key="paramUnit" title="单位" />
+        </ElTable>
+      </NCard>
+
+      <!-- 用户价格等级 -->
+      <NCard v-if="priceData.userCoefficient?.length" title="用户价格等级" class="info-card">
+        <ElTable :data="priceData.userCoefficient" :bordered="false" size="small">
+          <ElTableColumn key="userStarLevel" title="等级名称" />
+          <ElTableColumn title="单价">
+            <template #default="{ row }">¥{{ row.userLevelPrice || 0 }}</template>
+          </ElTableColumn>
+        </ElTable>
+      </NCard>
+
+      <!-- 商品文案 -->
+      <NCard v-if="priceData.copywriting" title="商品文案" class="info-card">
+        <div v-if="priceData.copywriting.title" class="copywriting-title">{{ priceData.copywriting.title }}</div>
+        <div
+          v-if="priceData.copywriting.content"
+          class="copywriting-content"
+          v-html="priceData.copywriting.content"
+        ></div>
+      </NCard>
+
+      <!-- 操作 -->
+      <div class="action-bar">
+        <NSpace>
+          <NButton @click="$router.back()">返回</NButton>
+          <NButton type="primary" @click="goToProduct">查看产品</NButton>
+        </NSpace>
+      </div>
+    </div>
+
+    <NEmpty v-else description="加载中..." style="margin-top: 80px" />
+  </div>
+</template>
 
 <style scoped>
 .price-detail-container {

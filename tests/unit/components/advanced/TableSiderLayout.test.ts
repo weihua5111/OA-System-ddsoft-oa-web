@@ -2,29 +2,34 @@
  * TableSiderLayout 组件单元测试
  * @description 表格侧边栏布局组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('TableSiderLayout 组件测试', () => {
   let wrapper: VueWrapper<any>;
 
   const createWrapper = (props = {}) => {
-    return mount({
-      props: {
-        siderWidth: 300,
-        siderCollapsed: false,
-        showSider: true,
-        ...props
-      },
-      setup(props: any) {
-        const siderWidth = { value: props.siderCollapsed ? 64 : props.siderWidth };
+    return mount(
+      {
+        props: {
+          siderWidth: 300,
+          siderCollapsed: false,
+          showSider: true,
+          ...props
+        },
+        setup(props: any) {
+          const siderWidth = { value: props.siderCollapsed ? 64 : props.siderWidth };
 
-        return { siderWidth };
+          return { siderWidth };
+        },
+        template:
+          '<div class="table-sider-layout" :class="{ collapsed: siderCollapsed }"><div class="main-content"></div><div class="sider-content"></div></div>'
       },
-      template: '<div class="table-sider-layout" :class="{ collapsed: siderCollapsed }"><div class="main-content"></div><div class="sider-content"></div></div>'
-    }, {
-      props
-    });
+      {
+        props
+      }
+    );
   };
 
   beforeEach(() => {

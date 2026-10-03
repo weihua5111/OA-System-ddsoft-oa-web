@@ -1,11 +1,7 @@
-/**
- * ListStepConfig - 列表步骤条配置组件
- * @description 列表步骤条配置，包含启用开关、步骤选择、样式/角标选择
- */
+/** * ListStepConfig - 列表步骤条配置组件 * @description 列表步骤条配置，包含启用开关、步骤选择、样式/角标选择 */
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
 import { NCheckbox, NSelect, NSpace } from 'naive-ui';
-
 
 interface StepItem {
   key: string;
@@ -79,9 +75,12 @@ function toggleMain() {
 function toggleStep(index: number) {
   const step = mergedStepList.value[index];
   step.value = !step.value;
-  
+
   const selected = mergedStepList.value.filter(s => s.value);
-  emit('update:listStepIdList', selected.map(s => ({ ...s })));
+  emit(
+    'update:listStepIdList',
+    selected.map(s => ({ ...s }))
+  );
 }
 
 // 更新样式
@@ -101,23 +100,21 @@ function updatePosition(value: string) {
 <template>
   <div class="list-step-config">
     <div class="config-row">
-      <NCheckbox :checked="modelValue" @change="toggleMain" class="mr-2">
-        启用列表步骤条
-      </NCheckbox>
-      
+      <NCheckbox :checked="modelValue" class="mr-2" @change="toggleMain">启用列表步骤条</NCheckbox>
+
       <NSpace align="center" :wrap="false">
         <NCheckbox
           v-for="(item, index) in mergedStepList"
           :key="item.key"
           :checked="item.value"
-          @change="toggleStep(index)"
           :disabled="index === 0"
           class="mr-2"
+          @change="toggleStep(index)"
         >
           {{ item.label }}
         </NCheckbox>
       </NSpace>
-      
+
       <NSelect
         :value="listStepStyle"
         :options="styleOptions"
@@ -125,7 +122,7 @@ function updatePosition(value: string) {
         style="width: 200px; margin-left: 10px"
         @update:value="updateStyle"
       />
-      
+
       <NSelect
         :value="badgeStyle"
         :options="badgeOptions"
@@ -133,7 +130,7 @@ function updatePosition(value: string) {
         style="width: 150px; margin-left: 10px"
         @update:value="updateBadge"
       />
-      
+
       <NSelect
         :value="listPosition"
         :options="positionOptions"

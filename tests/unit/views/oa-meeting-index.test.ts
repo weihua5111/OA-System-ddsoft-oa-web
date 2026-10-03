@@ -4,8 +4,8 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ref, reactive, computed } from 'vue';
+import { computed, reactive, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/oa', () => ({
   fetchMeetingList: vi.fn(),
@@ -15,7 +15,7 @@ vi.mock('@/service/api/oa', () => ({
   fetchMeetingUpdate: vi.fn(),
   fetchMeetingCancel: vi.fn(),
   fetchMeetingDelete: vi.fn(),
-  fetchMeetingCount: vi.fn(),
+  fetchMeetingCount: vi.fn()
 }));
 
 describe('OA Meeting - 页面加载测试', () => {
@@ -94,8 +94,8 @@ describe('OA Meeting - 搜索筛选测试', () => {
       { title: '周例会', roomName: '会议室B' }
     ]);
 
-    const filtered = meetingList.value.filter(m =>
-      !searchParams.keyword || m.title.toLowerCase().includes(searchParams.keyword.toLowerCase())
+    const filtered = meetingList.value.filter(
+      m => !searchParams.keyword || m.title.toLowerCase().includes(searchParams.keyword.toLowerCase())
     );
 
     expect(filtered).toHaveLength(1);
@@ -108,9 +108,7 @@ describe('OA Meeting - 搜索筛选测试', () => {
       { title: '会议B', status: 'completed' }
     ]);
 
-    const filtered = meetingList.value.filter(m =>
-      !searchParams.status || m.status === searchParams.status
-    );
+    const filtered = meetingList.value.filter(m => !searchParams.status || m.status === searchParams.status);
 
     expect(filtered).toHaveLength(1);
   });

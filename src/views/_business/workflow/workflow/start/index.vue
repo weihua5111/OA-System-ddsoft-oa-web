@@ -10,30 +10,53 @@
  * 20260527: 新增自定义按钮(scene==2)支持
  */
 import { defineOptions } from 'vue';
+import { type Component, computed, h, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { reactive, ref, computed, onMounted, onBeforeUnmount, h, type Component } from 'vue';
-import { getServiceBaseURL } from '@/utils/service';
-import { NCard, NTabs, NTabPane, NGrid, NGi, NButton, NInput, NSpace, NSpin, NTree, NModal, NForm, NFormItem, NSelect, NEmpty, NImage, NImageGroup, NTag, NStatistic, NAlert, NDataTable, NIcon, useMessage, useDialog, NImagePreview } from 'naive-ui';
-import type { TreeOption } from 'naive-ui';
-
-
-;;;
-import Icon from '@/components/common/Icon.vue';
-import { $t } from '@/locales';
 import {
-  fetchCategoryDeployTree,
-  fetchLoadProcs,
-  fetchStartProcess,
-  fetchFavoriteProcess,
-  fetchCancelFavoriteProcess,
-  fetchFavoriteByProcKey,
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NImageGroup,
+  NImagePreview,
+  NInput,
+  NModal,
+  NSelect,
+  NSpace,
+  NSpin,
+  NStatistic,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTree,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { TreeOption } from 'naive-ui';
+import {
   fetchCancelFavoriteByProcKey,
+  fetchCancelFavoriteProcess,
+  fetchCategoryDeployTree,
+  fetchFavoriteByProcKey,
+  fetchFavoriteProcess,
+  fetchFlowSubscribe,
   fetchGetListNum,
-  fetchFlowSubscribe
+  fetchLoadProcs,
+  fetchStartProcess
 } from '@/service/api/workflow';
 import { request } from '@/service/request';
 import { fetchGetDeptList } from '@/service/api/system/dept';
-import type { FlowDefinition, FlowCategory } from '@/service/api/workflow/types';
+import type { FlowCategory, FlowDefinition } from '@/service/api/workflow/types';
+import { getServiceBaseURL } from '@/utils/service';
+import Icon from '@/components/common/Icon.vue';
+import { $t } from '@/locales';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
 // FlowEngine 流程模块样式 - 与j前端 100% 对齐
 import '../styles/flow-module.scss';
@@ -260,8 +283,7 @@ const flowTableColumns = computed(() => [
     key: 'name',
     minWidth: 200,
     ellipsis: { tooltip: true },
-    render: (row: FlowDefinition) =>
-      h('span', { class: 'font-medium' }, row.name || '-')
+    render: (row: FlowDefinition) => h('span', { class: 'font-medium' }, row.name || '-')
   },
   {
     title: '版本',
@@ -323,11 +345,7 @@ const flowTableColumns = computed(() => [
           () => '在线办理'
         ),
         // 查看流程图
-        h(
-          NButton,
-          { size: 'small', onClick: () => handleViewImage(row, new MouseEvent('click')) },
-          () => '流程图'
-        ),
+        h(NButton, { size: 'small', onClick: () => handleViewImage(row, new MouseEvent('click')) }, () => '流程图'),
         // 收藏/取消收藏
         h(
           NButton,
@@ -342,15 +360,10 @@ const flowTableColumns = computed(() => [
           {
             icon: () =>
               h(NIcon, {}, () =>
-                h(
-                  Icon,
-                  {
-                    icon: row.collection
-                      ? 'material-symbols:star'
-                      : 'material-symbols:star-outline',
-                    class: row.collection ? 'text-yellow-500' : 'text-gray-400'
-                  }
-                )
+                h(Icon, {
+                  icon: row.collection ? 'material-symbols:star' : 'material-symbols:star-outline',
+                  class: row.collection ? 'text-yellow-500' : 'text-gray-400'
+                })
               )
           }
         )
@@ -390,7 +403,7 @@ const processImageLoading = ref(false);
  */
 function safeRevokeObjectUrl(url: string) {
   if (!url) return;
-  const u = (typeof window !== 'undefined' ? window.URL : (globalThis as any)?.URL);
+  const u = typeof window !== 'undefined' ? window.URL : (globalThis as any)?.URL;
   if (u && typeof u.revokeObjectURL === 'function') {
     u.revokeObjectURL(url);
   }
@@ -423,9 +436,7 @@ function getCustomButtons(flow: FlowDefinition): CustomButtonItem[] {
   const extra = flow as FlowDefinition & FlowDefinitionExtra;
   if (!extra.customButton) return [];
   try {
-    const buttons = typeof extra.customButton === 'string'
-      ? JSON.parse(extra.customButton)
-      : extra.customButton;
+    const buttons = typeof extra.customButton === 'string' ? JSON.parse(extra.customButton) : extra.customButton;
     // 只返回 scene==2 的按钮（发起列表场景）
     return Array.isArray(buttons) ? buttons.filter((btn: CustomButtonItem) => btn.scene === 2) : [];
   } catch {
@@ -437,9 +448,7 @@ const filteredFlowList = computed(() => {
   if (!searchKeyword.value) return flowList.value;
   const keyword = searchKeyword.value.toLowerCase();
   return flowList.value.filter(
-    flow =>
-      flow.name.toLowerCase().includes(keyword) ||
-      flow.description?.toLowerCase().includes(keyword)
+    flow => flow.name.toLowerCase().includes(keyword) || flow.description?.toLowerCase().includes(keyword)
   );
 });
 
@@ -607,7 +616,10 @@ async function handleConfirmStart() {
     message.success($t('workflow.form.submitSuccess'));
 
     const recentIds = JSON.parse(localStorage.getItem('recent_flows') || '[]');
-    const newIds = [startForm.definitionId, ...recentIds.filter((id: string) => id !== startForm.definitionId)].slice(0, 20);
+    const newIds = [startForm.definitionId, ...recentIds.filter((id: string) => id !== startForm.definitionId)].slice(
+      0,
+      20
+    );
     localStorage.setItem('recent_flows', JSON.stringify(newIds));
 
     if (startForm.subscribe && res.data) {
@@ -820,9 +832,11 @@ function handleConsult(flow: FlowDefinition) {
       // 打开IM聊天窗口，对应j前端的 openImChat 方法
       message.info(`正在向【${consultUserName.value}】发起咨询...`);
       // 触发全局事件打开IM聊天
-      window.dispatchEvent(new CustomEvent('open-im-chat', {
-        detail: { userId: consultUserId.value }
-      }));
+      window.dispatchEvent(
+        new CustomEvent('open-im-chat', {
+          detail: { userId: consultUserId.value }
+        })
+      );
     }
   });
 }
@@ -843,9 +857,11 @@ function handleCustomButtonClick(button: CustomButtonItem, flow: FlowDefinition)
     if (parts[0] === 'showIm') {
       // 打开IM聊天，与办事咨询类似
       const userId = parts[1];
-      window.dispatchEvent(new CustomEvent('open-im-chat', {
-        detail: { userId }
-      }));
+      window.dispatchEvent(
+        new CustomEvent('open-im-chat', {
+          detail: { userId }
+        })
+      );
     } else {
       window.open(button.url, '_blank');
     }
@@ -940,17 +956,13 @@ function removeAriaHiddenFocusGuard() {
           selectable
           @update:selected-keys="handleTreeSelect"
         />
-        <NEmpty
-          v-else-if="!treeLoading"
-          :description="$t('workflow.noCategoryData')"
-          class="py-8"
-        />
+        <NEmpty v-else-if="!treeLoading" :description="$t('workflow.noCategoryData')" class="py-8" />
       </NSpin>
     </template>
 
     <!-- 标题栏右侧操作按钮 -->
     <template #header-extra>
-      <NButton size="tiny" quaternary @click="loadCategoryTree" :aria-label="$t('common.ariaLabel.refresh')">
+      <NButton size="tiny" quaternary :aria-label="$t('common.ariaLabel.refresh')" @click="loadCategoryTree">
         <template #icon>
           <Icon icon="material-symbols:refresh" aria-hidden="true" />
         </template>
@@ -964,11 +976,19 @@ function removeAriaHiddenFocusGuard() {
         <!-- 20260728-临时隐藏顶部统计卡片（最近使用 / 全部业务 / 我的收藏 / 订阅动态 四张卡片） -->
         <NGrid v-if="false" :cols="4" :x-gap="16" :y-gap="16" class="mb-4">
           <NGi>
-            <NCard size="small" hoverable class="stat-card stat-card-recent" @click="activeTab = 'recent'; loadFlowList();">
+            <NCard
+              size="small"
+              hoverable
+              class="stat-card stat-card-recent"
+              @click="
+                activeTab = 'recent';
+                loadFlowList();
+              "
+            >
               <div class="flex items-center justify-between">
                 <div>
-                  <div class="text-xs text-gray-500 mb-1">最近使用</div>
-                  <div class="text-2xl font-bold text-primary">{{ counts.recent }}</div>
+                  <div class="mb-1 text-xs text-gray-500">最近使用</div>
+                  <div class="text-2xl text-primary font-bold">{{ counts.recent }}</div>
                 </div>
                 <div class="text-3xl opacity-20">
                   <Icon icon="material-symbols:history" aria-hidden="true" />
@@ -977,11 +997,19 @@ function removeAriaHiddenFocusGuard() {
             </NCard>
           </NGi>
           <NGi>
-            <NCard size="small" hoverable class="stat-card stat-card-all" @click="activeTab = 'all'; loadFlowList();">
+            <NCard
+              size="small"
+              hoverable
+              class="stat-card stat-card-all"
+              @click="
+                activeTab = 'all';
+                loadFlowList();
+              "
+            >
               <div class="flex items-center justify-between">
                 <div>
-                  <div class="text-xs text-gray-500 mb-1">全部业务</div>
-                  <div class="text-2xl font-bold text-info">{{ counts.query }}</div>
+                  <div class="mb-1 text-xs text-gray-500">全部业务</div>
+                  <div class="text-2xl text-info font-bold">{{ counts.query }}</div>
                 </div>
                 <div class="text-3xl opacity-20">
                   <Icon icon="material-symbols:apps" aria-hidden="true" />
@@ -990,11 +1018,19 @@ function removeAriaHiddenFocusGuard() {
             </NCard>
           </NGi>
           <NGi>
-            <NCard size="small" hoverable class="stat-card stat-card-favorite" @click="activeTab = 'favorite'; loadFlowList();">
+            <NCard
+              size="small"
+              hoverable
+              class="stat-card stat-card-favorite"
+              @click="
+                activeTab = 'favorite';
+                loadFlowList();
+              "
+            >
               <div class="flex items-center justify-between">
                 <div>
-                  <div class="text-xs text-gray-500 mb-1">我的收藏</div>
-                  <div class="text-2xl font-bold text-warning">{{ counts.favorite }}</div>
+                  <div class="mb-1 text-xs text-gray-500">我的收藏</div>
+                  <div class="text-2xl text-warning font-bold">{{ counts.favorite }}</div>
                 </div>
                 <div class="text-3xl opacity-20">
                   <Icon icon="material-symbols:star" aria-hidden="true" />
@@ -1006,8 +1042,8 @@ function removeAriaHiddenFocusGuard() {
             <NCard size="small" hoverable class="stat-card stat-card-subscribe" @click="handleSubscribedFlows">
               <div class="flex items-center justify-between">
                 <div>
-                  <div class="text-xs text-gray-500 mb-1">订阅动态</div>
-                  <div class="text-2xl font-bold text-success">订阅</div>
+                  <div class="mb-1 text-xs text-gray-500">订阅动态</div>
+                  <div class="text-2xl text-success font-bold">订阅</div>
                 </div>
                 <div class="text-3xl opacity-20">
                   <Icon icon="material-symbols:notifications-outline" aria-hidden="true" />
@@ -1018,14 +1054,8 @@ function removeAriaHiddenFocusGuard() {
         </NGrid>
 
         <!-- 顶部Tab + 搜索操作栏（同一行） -->
-        <div class="mt-0 flex items-center justify-between gap-3 no-tabs-underline">
-          <NTabs
-            v-model:value="activeTab"
-            type="line"
-            animated
-            class="flex-1 min-w-0"
-            @update:value="handleTabChange"
-          >
+        <div class="no-tabs-underline mt-0 flex items-center justify-between gap-3">
+          <NTabs v-model:value="activeTab" type="line" animated class="min-w-0 flex-1" @update:value="handleTabChange">
             <NTabPane name="recent">
               <template #tab>
                 <span class="flex items-center gap-1">
@@ -1094,11 +1124,7 @@ function removeAriaHiddenFocusGuard() {
             size="medium"
           />
 
-          <NEmpty
-            v-else
-            :description="$t('workflow.noProcesses')"
-            class="mt-8"
-          />
+          <NEmpty v-else :description="$t('workflow.noProcesses')" class="mt-8" />
         </div>
       </NCard>
 
@@ -1118,17 +1144,10 @@ function removeAriaHiddenFocusGuard() {
             <div class="text-base font-medium">{{ selectedFlowDetail?.name }}</div>
           </NFormItem>
           <NFormItem :label="$t('workflow.form.title')" required>
-            <NInput
-              v-model:value="startForm.title"
-              :placeholder="'请输入业务标题'"
-            />
+            <NInput v-model:value="startForm.title" placeholder="请输入业务标题" />
           </NFormItem>
           <NFormItem :label="$t('workflow.urgency.general')">
-            <NSelect
-              v-model:value="startForm.urgency"
-              :options="urgencyOptions"
-              style="width: 100%"
-            />
+            <NSelect v-model:value="startForm.urgency" :options="urgencyOptions" style="width: 100%" />
           </NFormItem>
           <NFormItem label="发起后订阅">
             <NSwitch v-model="startForm.subscribe" />
@@ -1142,7 +1161,7 @@ function removeAriaHiddenFocusGuard() {
         v-model:show="processImageVisible"
         preset="card"
         title="业务图"
-        style="width: 1100px; max-width: 95vw;"
+        style="width: 1100px; max-width: 95vw"
         :bordered="false"
         content-style="padding: 12px;"
         @update:show="handleProcessImageUpdateShow"
@@ -1150,12 +1169,12 @@ function removeAriaHiddenFocusGuard() {
         @after-leave="handleProcessImageLeave"
       >
         <NSpin :show="processImageLoading">
-          <div style="margin: 0; padding: 0; text-align: center;">
+          <div style="margin: 0; padding: 0; text-align: center">
             <img
               v-if="processImageObjectUrl"
               :src="processImageObjectUrl"
               alt="业务图"
-              style="display: block; max-width: 100%; width: auto; height: auto; margin: 0 auto; padding: 0;"
+              style="display: block; max-width: 100%; width: auto; height: auto; margin: 0 auto; padding: 0"
             />
             <NEmpty v-else-if="!processImageLoading" description="暂无流程图，请确认流程已部署" />
           </div>
@@ -1167,7 +1186,13 @@ function removeAriaHiddenFocusGuard() {
 
 <style scoped>
 .flow-card {
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .flow-card:hover {
@@ -1185,12 +1210,20 @@ function removeAriaHiddenFocusGuard() {
 /* 统计卡片样式 */
 .stat-card {
   cursor: pointer;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 /* 统计卡片 hover 效果（与其他卡片一致） */
 .stat-card {
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .stat-card:hover {

@@ -4,7 +4,7 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ==================== Mock 模块 ====================
 vi.mock('@/constants/app', () => ({
@@ -41,7 +41,8 @@ vi.mock('@/store/modules/theme', () => ({
 }));
 
 // ==================== 测试数据 ====================
-const mockSsoCallbackUrl = 'http://localhost:3000/login?token=abc123&user={"userId":"1","userName":"admin"}&backend=ruoyi';
+const mockSsoCallbackUrl =
+  'http://localhost:3000/login?token=abc123&user={"userId":"1","userName":"admin"}&backend=ruoyi';
 
 const mockUserInfo = {
   userId: '1',
@@ -85,7 +86,7 @@ describe('Builtin Login Index - 登录模块切换测试', () => {
       'reset-pwd': { label: '重置密码' }
     };
 
-    const activeModule = moduleMap['register'];
+    const activeModule = moduleMap.register;
     expect(activeModule.label).toBe('注册');
   });
 
@@ -195,29 +196,35 @@ describe('Builtin Login Index - SSO自动跳转测试', () => {
       );
     };
 
-    expect(shouldSsoRedirect({
-      hasToken: false,
-      hasError: false,
-      ssoBase: 'https://sso.example.com',
-      ssoAutoOff: false,
-      module: 'pwd-login'
-    })).toBe(true);
+    expect(
+      shouldSsoRedirect({
+        hasToken: false,
+        hasError: false,
+        ssoBase: 'https://sso.example.com',
+        ssoAutoOff: false,
+        module: 'pwd-login'
+      })
+    ).toBe(true);
 
-    expect(shouldSsoRedirect({
-      hasToken: true,
-      hasError: false,
-      ssoBase: 'https://sso.example.com',
-      ssoAutoOff: false,
-      module: 'pwd-login'
-    })).toBe(false);
+    expect(
+      shouldSsoRedirect({
+        hasToken: true,
+        hasError: false,
+        ssoBase: 'https://sso.example.com',
+        ssoAutoOff: false,
+        module: 'pwd-login'
+      })
+    ).toBe(false);
 
-    expect(shouldSsoRedirect({
-      hasToken: false,
-      hasError: false,
-      ssoBase: 'https://sso.example.com',
-      ssoAutoOff: true,
-      module: 'pwd-login'
-    })).toBe(false);
+    expect(
+      shouldSsoRedirect({
+        hasToken: false,
+        hasError: false,
+        ssoBase: 'https://sso.example.com',
+        ssoAutoOff: true,
+        module: 'pwd-login'
+      })
+    ).toBe(false);
   });
 
   it('应正确构建SSO跳转URL', () => {
@@ -233,7 +240,7 @@ describe('Builtin Login Index - SSO自动跳转测试', () => {
 
   it('应正确识别需要跳过的模块', () => {
     const skipModules = ['register', 'reset-pwd', 'code-login', 'bind-wechat'];
-    
+
     expect(skipModules.includes('register')).toBe(true);
     expect(skipModules.includes('pwd-login')).toBe(false);
     expect(skipModules.includes('reset-pwd')).toBe(true);

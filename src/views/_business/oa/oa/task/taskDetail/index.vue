@@ -28,11 +28,7 @@ function handleRefresh() {
 
 <template>
   <div class="task-detail-page">
-    <TaskDetailModal
-      v-model:show="showModal"
-      :task-id="taskId"
-      @refresh="handleRefresh"
-    />
+    <TaskDetailModal v-model:show="showModal" :task-id="taskId" @refresh="handleRefresh" />
   </div>
 </template>
 

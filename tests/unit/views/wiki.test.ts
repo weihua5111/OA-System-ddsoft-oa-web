@@ -2,9 +2,9 @@
  * 知识百科首页测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
-import { ref, reactive, nextTick } from 'vue';
+import { nextTick, reactive, ref } from 'vue';
+import { flushPromises, mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock naive-ui 组件
 vi.mock('naive-ui', () => ({
@@ -12,7 +12,8 @@ vi.mock('naive-ui', () => ({
     name: 'NInput',
     props: ['value', 'placeholder', 'size', 'clearable'],
     emits: ['update:value', 'keyup'],
-    template: '<input class="n-input" :value="value" :placeholder="placeholder" @input="$emit(\'update:value\', $event.target.value)" @keyup="$emit(\'keyup\', $event)" />'
+    template:
+      '<input class="n-input" :value="value" :placeholder="placeholder" @input="$emit(\'update:value\', $event.target.value)" @keyup="$emit(\'keyup\', $event)" />'
   },
   NButton: {
     name: 'NButton',
@@ -73,8 +74,24 @@ vi.mock('@/service/api/wiki', () => ({
     code: 200,
     data: {
       list: [
-        { id: 1, entryTitle: '测试词条1', entryContent: '内容1', categoryName: '技术', readCount: 100, favoriteCount: 10, version: 1 },
-        { id: 2, entryTitle: '测试词条2', entryContent: '内容2', categoryName: '产品', readCount: 200, favoriteCount: 20, version: 2 }
+        {
+          id: 1,
+          entryTitle: '测试词条1',
+          entryContent: '内容1',
+          categoryName: '技术',
+          readCount: 100,
+          favoriteCount: 10,
+          version: 1
+        },
+        {
+          id: 2,
+          entryTitle: '测试词条2',
+          entryContent: '内容2',
+          categoryName: '产品',
+          readCount: 200,
+          favoriteCount: 20,
+          version: 2
+        }
       ],
       total: 100
     }
@@ -283,7 +300,7 @@ describe('知识百科 - 数据格式化测试', () => {
     const formatReadCount = (count: number | undefined) => {
       if (!count) return '0';
       if (count >= 10000) {
-        return (count / 10000).toFixed(1) + '万';
+        return `${(count / 10000).toFixed(1)}万`;
       }
       return count.toString();
     };

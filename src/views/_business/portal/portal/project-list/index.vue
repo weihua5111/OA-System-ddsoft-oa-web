@@ -3,11 +3,23 @@
  * 项目列表页面
  * 展示项目列表，支持搜索、筛选和新建
  */
-import { ref, computed, onMounted } from 'vue';
-import { NCard, NButton, NInput, NSelect, NDatePicker, NDataTable, NTag, NProgress, NSpace, useMessage } from 'naive-ui';
+import { computed, onMounted, ref } from 'vue';
+import { h } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NInput,
+  NProgress,
+  NSelect,
+  NSpace,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 
-
+// 导入h函数
 
 // 项目类型选项
 const typeOptions = [
@@ -112,7 +124,7 @@ const columns: DataTableColumns<ProjectRow> = [
     key: 'name',
     width: 180,
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       return h(NButton, { text: true, type: 'primary', onClick: () => view(row) }, { default: () => row.name });
     }
   },
@@ -123,11 +135,11 @@ const columns: DataTableColumns<ProjectRow> = [
     title: '紧急程度',
     key: 'priority',
     width: 100,
-    render: (row) => {
+    render: row => {
       const typeMap: Record<string, 'default' | 'success' | 'warning' | 'error' | 'info'> = {
-        '高': 'error',
-        '中': 'warning',
-        '低': 'info'
+        高: 'error',
+        中: 'warning',
+        低: 'info'
       };
       return h(NTag, { type: typeMap[row.priority] || 'default', size: 'small' }, { default: () => row.priority });
     }
@@ -136,7 +148,7 @@ const columns: DataTableColumns<ProjectRow> = [
     title: '整体进度',
     key: 'progress',
     width: 140,
-    render: (row) => {
+    render: row => {
       return h(NProgress, {
         type: 'line',
         percentage: row.progress,
@@ -151,19 +163,23 @@ const columns: DataTableColumns<ProjectRow> = [
     title: '是否延期',
     key: 'delay',
     width: 100,
-    render: (row) => {
-      return h(NTag, { type: row.delay ? 'error' : 'success', size: 'small' }, { default: () => row.delay ? '是' : '否' });
+    render: row => {
+      return h(
+        NTag,
+        { type: row.delay ? 'error' : 'success', size: 'small' },
+        { default: () => (row.delay ? '是' : '否') }
+      );
     }
   },
   {
     title: '审核状态',
     key: 'audit',
     width: 110,
-    render: (row) => {
+    render: row => {
       const typeMap: Record<string, 'default' | 'success' | 'warning' | 'error' | 'info'> = {
-        '已通过': 'success',
-        '待审核': 'warning',
-        '已拒绝': 'error'
+        已通过: 'success',
+        待审核: 'warning',
+        已拒绝: 'error'
       };
       return h(NTag, { type: typeMap[row.audit] || 'info', size: 'small' }, { default: () => row.audit });
     }
@@ -173,20 +189,33 @@ const columns: DataTableColumns<ProjectRow> = [
     key: 'actions',
     width: 150,
     fixed: 'right',
-    render: (row) => {
-      return h(NSpace, { size: 'small' }, {
-        default: () => [
-          h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => view(row) }, { default: () => '查看' }),
-          h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => edit(row) }, { default: () => '编辑' }),
-          h(NButton, { text: true, type: 'error', size: 'tiny', onClick: () => remove(row) }, { default: () => '删除' })
-        ]
-      });
+    render: row => {
+      return h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => [
+            h(
+              NButton,
+              { text: true, type: 'primary', size: 'tiny', onClick: () => view(row) },
+              { default: () => '查看' }
+            ),
+            h(
+              NButton,
+              { text: true, type: 'primary', size: 'tiny', onClick: () => edit(row) },
+              { default: () => '编辑' }
+            ),
+            h(
+              NButton,
+              { text: true, type: 'error', size: 'tiny', onClick: () => remove(row) },
+              { default: () => '删除' }
+            )
+          ]
+        }
+      );
     }
   }
 ];
-
-// 导入h函数
-import { h } from 'vue';
 
 // 加载数据
 async function fetchData() {
@@ -194,15 +223,75 @@ async function fetchData() {
   try {
     // 模拟数据
     const mockData: ProjectRow[] = [
-      { id: 1, name: '企业官网重构项目', type: '研发', manager: '张三', members: '李四、王五', priority: '高', progress: 85, start: '2026-03-01', end: '2026-05-01', delay: false, audit: '已通过' },
-      { id: 2, name: '移动端APP开发', type: '研发', manager: '李四', members: '赵六、钱七', priority: '中', progress: 60, start: '2026-02-15', end: '2026-06-15', delay: false, audit: '已通过' },
-      { id: 3, name: '数据中心建设项目', type: '实施', manager: '王五', members: '孙八', priority: '高', progress: 100, start: '2025-12-01', end: '2026-03-30', delay: true, audit: '已通过' },
-      { id: 4, name: 'CRM系统升级', type: '内部项目', manager: '赵六', members: '周九、吴十', priority: '中', progress: 45, start: '2026-01-15', end: '2026-07-15', delay: false, audit: '待审核' },
-      { id: 5, name: '供应链优化项目', type: '外部项目', manager: '钱七', members: '郑十一', priority: '低', progress: 30, start: '2026-03-01', end: '2026-09-01', delay: false, audit: '已通过' }
+      {
+        id: 1,
+        name: '企业官网重构项目',
+        type: '研发',
+        manager: '张三',
+        members: '李四、王五',
+        priority: '高',
+        progress: 85,
+        start: '2026-03-01',
+        end: '2026-05-01',
+        delay: false,
+        audit: '已通过'
+      },
+      {
+        id: 2,
+        name: '移动端APP开发',
+        type: '研发',
+        manager: '李四',
+        members: '赵六、钱七',
+        priority: '中',
+        progress: 60,
+        start: '2026-02-15',
+        end: '2026-06-15',
+        delay: false,
+        audit: '已通过'
+      },
+      {
+        id: 3,
+        name: '数据中心建设项目',
+        type: '实施',
+        manager: '王五',
+        members: '孙八',
+        priority: '高',
+        progress: 100,
+        start: '2025-12-01',
+        end: '2026-03-30',
+        delay: true,
+        audit: '已通过'
+      },
+      {
+        id: 4,
+        name: 'CRM系统升级',
+        type: '内部项目',
+        manager: '赵六',
+        members: '周九、吴十',
+        priority: '中',
+        progress: 45,
+        start: '2026-01-15',
+        end: '2026-07-15',
+        delay: false,
+        audit: '待审核'
+      },
+      {
+        id: 5,
+        name: '供应链优化项目',
+        type: '外部项目',
+        manager: '钱七',
+        members: '郑十一',
+        priority: '低',
+        progress: 30,
+        start: '2026-03-01',
+        end: '2026-09-01',
+        delay: false,
+        audit: '已通过'
+      }
     ];
-    
+
     allProjects.value = mockData;
-    
+
     // 简单过滤
     let filtered = [...mockData];
     if (query.value.name) {
@@ -217,7 +306,7 @@ async function fetchData() {
     if (query.value.member) {
       filtered = filtered.filter(p => p.members.includes(query.value.member));
     }
-    
+
     list.value = filtered;
     page.value.total = filtered.length;
   } catch (error) {
@@ -283,31 +372,17 @@ onMounted(() => {
     <NCard class="mb-12">
       <NGrid :cols="4" :x-gap="12" :y-gap="12" responsive="screen" :item-responsive="true">
         <NGi span="0:24,48:12,72:12,96:12">
-          <NInput
-            v-model:value="query.name"
-            placeholder="请输入项目名称"
-            clearable
-            @keyup.enter="onSearch"
-          >
+          <NInput v-model:value="query.name" placeholder="请输入项目名称" clearable @keyup.enter="onSearch">
             <template #prefix>
               <span class="input-prefix">项目名称</span>
             </template>
           </NInput>
         </NGi>
         <NGi span="0:24,48:12,72:12,96:12">
-          <NSelect
-            v-model:value="query.type"
-            :options="typeOptions"
-            placeholder="项目类型"
-            clearable
-          />
+          <NSelect v-model:value="query.type" :options="typeOptions" placeholder="项目类型" clearable />
         </NGi>
         <NGi span="0:24,48:12,72:12,96:12">
-          <NInput
-            v-model:value="query.manager"
-            placeholder="项目经理"
-            clearable
-          />
+          <NInput v-model:value="query.manager" placeholder="项目经理" clearable />
         </NGi>
         <NGi span="0:24,48:12,72:12,96:12">
           <NSpace>
@@ -332,8 +407,14 @@ onMounted(() => {
           page: page.current,
           showSizePicker: true,
           pageSizes: [10, 15, 20, 30],
-          'onUpdate:page': (p: number) => { page.current = p; fetchData(); },
-          'onUpdate:pageSize': (s: number) => { page.size = s; fetchData(); }
+          'onUpdate:page': (p: number) => {
+            page.current = p;
+            fetchData();
+          },
+          'onUpdate:pageSize': (s: number) => {
+            page.size = s;
+            fetchData();
+          }
         }"
         scroll-x="1400"
       />
@@ -371,23 +452,23 @@ onMounted(() => {
 }
 
 .color-purple {
-  color: #9C27B0;
+  color: #9c27b0;
 }
 
 .color-blue {
-  color: #409EFF;
+  color: #409eff;
 }
 
 .color-green {
-  color: #67C23A;
+  color: #67c23a;
 }
 
 .color-pink {
-  color: #EC407A;
+  color: #ec407a;
 }
 
 .color-orange {
-  color: #E6A23C;
+  color: #e6a23c;
 }
 
 .input-prefix {

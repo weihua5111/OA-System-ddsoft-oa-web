@@ -5,7 +5,29 @@
  * @date 2026-04-22
  */
 import { defineOptions } from 'vue';
-import { ref, onMounted, computed, h } from 'vue';
+import { computed, h, onMounted, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDivider,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NIcon,
+  NInput,
+  NProgress,
+  NSelect,
+  NSpace,
+  NStep,
+  NSteps,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, PaginationProps, SelectOption } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
@@ -15,11 +37,6 @@ function formatNumber(value: number | undefined | null): string {
 function isPurchaseExecutionStatus(status: string): boolean {
   return ['approved', 'purchasing', 'received', 'completed'].includes(status);
 }
-import { NCard, NButton, NDataTable, NIcon, NSpace, NTag, NInput, NSelect, NDatePicker, NDrawer, NDrawerContent, NEmpty, NProgress, NSteps, NStep, NDivider, useMessage, useDialog } from 'naive-ui';
-import type { DataTableColumns, PaginationProps, SelectOption } from 'naive-ui';
-
-
-import { getLocale } from '@/utils/format';
 
 // ==================== 类型定义 ====================
 
@@ -141,7 +158,15 @@ const PurchaseStatusOptions: SelectOption[] = [
 // ==================== Mock数据 ====================
 
 function generateMockData(): Purchase[] {
-  const statuses: PurchaseStatus[] = ['draft', 'submitted', 'approved', 'purchasing', 'received', 'completed', 'cancelled'];
+  const statuses: PurchaseStatus[] = [
+    'draft',
+    'submitted',
+    'approved',
+    'purchasing',
+    'received',
+    'completed',
+    'cancelled'
+  ];
   const paymentStatuses: PurchasePaymentStatus[] = ['unpaid', 'partial', 'paid'];
   const invoiceStatuses: InvoiceStatus[] = ['none', 'requested', 'issued'];
 
@@ -274,7 +299,8 @@ function generateMockData(): Purchase[] {
     const invoiceStatus = invoiceStatuses[i % invoiceStatuses.length];
     const items = generateItems();
     const totalAmount = items.reduce((sum, item) => sum + item.subtotal, 0);
-    const paidAmount = paymentStatus === 'paid' ? totalAmount : paymentStatus === 'partial' ? Math.floor(totalAmount * 0.5) : 0;
+    const paidAmount =
+      paymentStatus === 'paid' ? totalAmount : paymentStatus === 'partial' ? Math.floor(totalAmount * 0.5) : 0;
 
     data.push({
       id: `purchase_${i + 1}`,
@@ -290,7 +316,9 @@ function generateMockData(): Purchase[] {
       status,
       approverName: approvers[i % approvers.length],
       createByName: creators[i % creators.length],
-      createTime: randomDate(new Date('2026-01-01'), new Date()) + ' ' + `${String(randomInt(8, 18)).padStart(2, '0')}:${String(randomInt(0, 59)).padStart(2, '0')}`,
+      createTime:
+        `${randomDate(new Date('2026-01-01'), new Date())} ` +
+        `${String(randomInt(8, 18)).padStart(2, '0')}:${String(randomInt(0, 59)).padStart(2, '0')}`,
       items,
       paymentAmount: totalAmount,
       paidAmount,
@@ -396,7 +424,11 @@ const columns: DataTableColumns<Purchase> = [
     width: 120,
     align: 'right',
     render(row) {
-      return h('span', { style: { color: '#f59e0b', fontWeight: 600 } }, '¥' + row.totalAmount.toLocaleString(getLocale()));
+      return h(
+        'span',
+        { style: { color: '#f59e0b', fontWeight: 600 } },
+        `¥${row.totalAmount.toLocaleString(getLocale())}`
+      );
     }
   },
   {
@@ -405,11 +437,15 @@ const columns: DataTableColumns<Purchase> = [
     width: 100,
     render(row) {
       const color = PaymentStatusColors[row.paymentStatus];
-      return h(NTag, {
-        size: 'small',
-        bordered: false,
-        style: { backgroundColor: color + '20', color: color }
-      }, { default: () => PaymentStatusLabels[row.paymentStatus] });
+      return h(
+        NTag,
+        {
+          size: 'small',
+          bordered: false,
+          style: { backgroundColor: `${color}20`, color }
+        },
+        { default: () => PaymentStatusLabels[row.paymentStatus] }
+      );
     }
   },
   {
@@ -418,11 +454,15 @@ const columns: DataTableColumns<Purchase> = [
     width: 100,
     render(row) {
       const color = PurchaseStatusColors[row.status];
-      return h(NTag, {
-        size: 'small',
-        bordered: false,
-        style: { backgroundColor: color + '20', color: color }
-      }, { default: () => PurchaseStatusLabels[row.status] });
+      return h(
+        NTag,
+        {
+          size: 'small',
+          bordered: false,
+          style: { backgroundColor: `${color}20`, color }
+        },
+        { default: () => PurchaseStatusLabels[row.status] }
+      );
     }
   },
   {
@@ -440,33 +480,45 @@ const columns: DataTableColumns<Purchase> = [
       const btns = [];
 
       btns.push(
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          ghost: true,
-          onClick: () => handleViewDetail(row)
-        }, { default: () => '查看详情' })
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            ghost: true,
+            onClick: () => handleViewDetail(row)
+          },
+          { default: () => '查看详情' }
+        )
       );
 
       if (row.status === 'draft') {
         btns.push(
-          h(NButton, {
-            size: 'small',
-            type: 'success',
-            ghost: true,
-            onClick: () => handleSubmit(row)
-          }, { default: () => '提交审批' })
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'success',
+              ghost: true,
+              onClick: () => handleSubmit(row)
+            },
+            { default: () => '提交审批' }
+          )
         );
       }
 
       if (row.status === 'draft' || row.status === 'submitted') {
         btns.push(
-          h(NButton, {
-            size: 'small',
-            type: 'error',
-            ghost: true,
-            onClick: () => handleCancel(row)
-          }, { default: () => '取消' })
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'error',
+              ghost: true,
+              onClick: () => handleCancel(row)
+            },
+            { default: () => '取消' }
+          )
         );
       }
 
@@ -481,13 +533,31 @@ const detailItemColumns: DataTableColumns<PurchaseItem> = [
   { title: '产品名称', key: 'productName', width: 200, ellipsis: { tooltip: true } },
   { title: '数量', key: 'quantity', width: 80, align: 'center' },
   { title: '单位', key: 'unit', width: 60, align: 'center' },
-  { title: '单价', key: 'unitPrice', width: 100, align: 'right', render: (row) => '¥' + row.unitPrice.toLocaleString(getLocale()) },
-  { title: '小计', key: 'subtotal', width: 120, align: 'right', render: (row) => '¥' + row.subtotal.toLocaleString(getLocale()) }
+  {
+    title: '单价',
+    key: 'unitPrice',
+    width: 100,
+    align: 'right',
+    render: row => `¥${row.unitPrice.toLocaleString(getLocale())}`
+  },
+  {
+    title: '小计',
+    key: 'subtotal',
+    width: 120,
+    align: 'right',
+    render: row => `¥${row.subtotal.toLocaleString(getLocale())}`
+  }
 ];
 
 const paymentRecordColumns: DataTableColumns<PaymentRecord> = [
   { title: '付款时间', key: 'paymentTime', width: 160 },
-  { title: '付款金额', key: 'paymentAmount', width: 120, align: 'right', render: (row) => '¥' + row.paymentAmount.toLocaleString(getLocale()) },
+  {
+    title: '付款金额',
+    key: 'paymentAmount',
+    width: 120,
+    align: 'right',
+    render: row => `¥${row.paymentAmount.toLocaleString(getLocale())}`
+  },
   { title: '付款方式', key: 'paymentMethod', width: 100 },
   { title: '付款单号', key: 'paymentNo', width: 160, ellipsis: { tooltip: true } },
   { title: '备注', key: 'remark', width: 120, ellipsis: { tooltip: true } }
@@ -502,10 +572,11 @@ async function loadData() {
 
     if (searchKeyword.value) {
       const keyword = searchKeyword.value.toLowerCase();
-      filtered = filtered.filter(d =>
-        d.purchaseNo.toLowerCase().includes(keyword) ||
-        d.supplierName.toLowerCase().includes(keyword) ||
-        d.customerName.toLowerCase().includes(keyword)
+      filtered = filtered.filter(
+        d =>
+          d.purchaseNo.toLowerCase().includes(keyword) ||
+          d.supplierName.toLowerCase().includes(keyword) ||
+          d.customerName.toLowerCase().includes(keyword)
       );
     }
 
@@ -612,8 +683,8 @@ function handleAdd() {
 }
 
 function formatMoney(amount: number): string {
-  if (amount >= 100000000) return (amount / 100000000).toFixed(2) + '亿';
-  if (amount >= 10000) return (amount / 10000).toFixed(2) + '万';
+  if (amount >= 100000000) return `${(amount / 100000000).toFixed(2)}亿`;
+  if (amount >= 10000) return `${(amount / 10000).toFixed(2)}万`;
   return amount.toLocaleString(getLocale());
 }
 
@@ -640,47 +711,50 @@ const formatPaymentRate = (paid: number, total: number) => {
     <div class="!p-0">
       <!-- 页面标题 -->
       <div class="mb-4">
-        <h1 class="text-xl font-bold text-gray-800">客户采购 <span class="text-sm font-normal text-gray-500 ml-2">管理客户采购订单，跟踪采购进度和付款状态</span></h1>
+        <h1 class="text-xl text-gray-800 font-bold">
+          客户采购
+          <span class="ml-2 text-sm text-gray-500 font-normal">管理客户采购订单，跟踪采购进度和付款状态</span>
+        </h1>
       </div>
 
       <!-- 统计卡片 -->
-      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-6">
-        <div class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition">
+      <div class="grid grid-cols-2 mb-6 gap-4 lg:grid-cols-5 sm:grid-cols-3">
+        <div class="rounded-xl bg-white p-4 shadow-sm transition hover:shadow-md">
           <p class="text-xs text-blue-600 font-medium">采购单总数</p>
-          <p class="text-xl font-bold mt-1 text-gray-800">{{ statistics.totalCount }}</p>
-          <p class="text-xs text-gray-400 mt-1">个</p>
+          <p class="mt-1 text-xl text-gray-800 font-bold">{{ statistics.totalCount }}</p>
+          <p class="mt-1 text-xs text-gray-400">个</p>
         </div>
-        <div class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition">
+        <div class="rounded-xl bg-white p-4 shadow-sm transition hover:shadow-md">
           <p class="text-xs text-orange-600 font-medium">待审批</p>
-          <p class="text-xl font-bold mt-1 text-gray-800">{{ statistics.pendingApproval }}</p>
-          <p class="text-xs text-gray-400 mt-1">个</p>
+          <p class="mt-1 text-xl text-gray-800 font-bold">{{ statistics.pendingApproval }}</p>
+          <p class="mt-1 text-xs text-gray-400">个</p>
         </div>
-        <div class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition">
+        <div class="rounded-xl bg-white p-4 shadow-sm transition hover:shadow-md">
           <p class="text-xs text-purple-600 font-medium">采购中</p>
-          <p class="text-xl font-bold mt-1 text-gray-800">{{ statistics.purchasing }}</p>
-          <p class="text-xs text-gray-400 mt-1">个</p>
+          <p class="mt-1 text-xl text-gray-800 font-bold">{{ statistics.purchasing }}</p>
+          <p class="mt-1 text-xs text-gray-400">个</p>
         </div>
-        <div class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition">
+        <div class="rounded-xl bg-white p-4 shadow-sm transition hover:shadow-md">
           <p class="text-xs text-green-600 font-medium">已完成</p>
-          <p class="text-xl font-bold mt-1 text-gray-800">{{ statistics.completed }}</p>
-          <p class="text-xs text-gray-400 mt-1">个</p>
+          <p class="mt-1 text-xl text-gray-800 font-bold">{{ statistics.completed }}</p>
+          <p class="mt-1 text-xs text-gray-400">个</p>
         </div>
-        <div class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition">
+        <div class="rounded-xl bg-white p-4 shadow-sm transition hover:shadow-md">
           <p class="text-xs text-red-600 font-medium">采购总金额</p>
-          <p class="text-xl font-bold mt-1 text-gray-800">{{ formatMoney(statistics.totalAmount) }}</p>
-          <p class="text-xs text-gray-400 mt-1">元</p>
+          <p class="mt-1 text-xl text-gray-800 font-bold">{{ formatMoney(statistics.totalAmount) }}</p>
+          <p class="mt-1 text-xs text-gray-400">元</p>
         </div>
       </div>
 
       <!-- 主内容卡片 -->
-      <div class="bg-white rounded-xl shadow-sm p-6">
+      <div class="rounded-xl bg-white p-6 shadow-sm">
         <!-- 搜索筛选区域 -->
-        <div class="flex flex-wrap items-center gap-3 mb-4">
+        <div class="mb-4 flex flex-wrap items-center gap-3">
           <NInput
             v-model:value="searchKeyword"
             placeholder="搜索采购单号、供应商..."
             clearable
-            style="width: 200px;"
+            style="width: 200px"
             @keyup.enter="handleSearch"
           />
           <NSelect
@@ -688,20 +762,20 @@ const formatPaymentRate = (paid: number, total: number) => {
             :options="PaymentStatusOptions"
             placeholder="付款状态"
             clearable
-            style="width: 120px;"
+            style="width: 120px"
           />
           <NSelect
             v-model:value="filterPurchaseStatus"
             :options="PurchaseStatusOptions"
             placeholder="采购状态"
             clearable
-            style="width: 120px;"
+            style="width: 120px"
           />
           <NDatePicker
             v-model:value="dateRange"
             type="daterange"
             clearable
-            style="width: 260px;"
+            style="width: 260px"
             placeholder="采购日期范围"
           />
           <NButton type="primary" @click="handleSearch">搜索</NButton>
@@ -719,8 +793,18 @@ const formatPaymentRate = (paid: number, total: number) => {
           :row-key="(row: Purchase) => row.id"
           striped
           scroll-x="1500"
-          @update:page="(page: number) => { pagination.page = page; loadData(); }"
-          @update:page-size="(size: number) => { pagination.pageSize = size; loadData(); }"
+          @update:page="
+            (page: number) => {
+              pagination.page = page;
+              loadData();
+            }
+          "
+          @update:page-size="
+            (size: number) => {
+              pagination.pageSize = size;
+              loadData();
+            }
+          "
         />
 
         <!-- 空状态 -->
@@ -734,62 +818,82 @@ const formatPaymentRate = (paid: number, total: number) => {
         <template v-if="currentPurchase">
           <!-- 基本信息 -->
           <div class="mb-6">
-            <h3 class="text-base font-semibold text-gray-800 mb-3">基本信息</h3>
+            <h3 class="mb-3 text-base text-gray-800 font-semibold">基本信息</h3>
             <div class="grid grid-cols-2 gap-4">
               <div>
-                <span class="text-gray-500 text-sm">采购单号：</span>
+                <span class="text-sm text-gray-500">采购单号：</span>
                 <span class="text-gray-800 font-medium">{{ currentPurchase.purchaseNo }}</span>
               </div>
               <div>
-                <span class="text-gray-500 text-sm">客户名称：</span>
+                <span class="text-sm text-gray-500">客户名称：</span>
                 <span class="text-gray-800">{{ currentPurchase.customerName }}</span>
               </div>
               <div>
-                <span class="text-gray-500 text-sm">供应商：</span>
+                <span class="text-sm text-gray-500">供应商：</span>
                 <span class="text-gray-800">{{ currentPurchase.supplierName }}</span>
               </div>
               <div>
-                <span class="text-gray-500 text-sm">采购日期：</span>
+                <span class="text-sm text-gray-500">采购日期：</span>
                 <span class="text-gray-800">{{ currentPurchase.purchaseDate }}</span>
               </div>
               <div>
-                <span class="text-gray-500 text-sm">预计到货：</span>
+                <span class="text-sm text-gray-500">预计到货：</span>
                 <span class="text-gray-800">{{ currentPurchase.expectedDate }}</span>
               </div>
               <div>
-                <span class="text-gray-500 text-sm">创建人：</span>
+                <span class="text-sm text-gray-500">创建人：</span>
                 <span class="text-gray-800">{{ currentPurchase.createByName }}</span>
               </div>
             </div>
           </div>
 
           <!-- 状态标签 -->
-          <div class="flex gap-3 mb-6">
-            <NTag :color="{ color: PurchaseStatusColors[currentPurchase.status] + '20', textColor: PurchaseStatusColors[currentPurchase.status], borderColor: 'transparent' }">
+          <div class="mb-6 flex gap-3">
+            <NTag
+              :color="{
+                color: PurchaseStatusColors[currentPurchase.status] + '20',
+                textColor: PurchaseStatusColors[currentPurchase.status],
+                borderColor: 'transparent'
+              }"
+            >
               {{ PurchaseStatusLabels[currentPurchase.status] }}
             </NTag>
-            <NTag :color="{ color: PaymentStatusColors[currentPurchase.paymentStatus] + '20', textColor: PaymentStatusColors[currentPurchase.paymentStatus], borderColor: 'transparent' }">
+            <NTag
+              :color="{
+                color: PaymentStatusColors[currentPurchase.paymentStatus] + '20',
+                textColor: PaymentStatusColors[currentPurchase.paymentStatus],
+                borderColor: 'transparent'
+              }"
+            >
               {{ PaymentStatusLabels[currentPurchase.paymentStatus] }}
             </NTag>
-            <NTag :color="{ color: InvoiceStatusColors[currentPurchase.invoiceStatus] + '20', textColor: InvoiceStatusColors[currentPurchase.invoiceStatus], borderColor: 'transparent' }">
+            <NTag
+              :color="{
+                color: InvoiceStatusColors[currentPurchase.invoiceStatus] + '20',
+                textColor: InvoiceStatusColors[currentPurchase.invoiceStatus],
+                borderColor: 'transparent'
+              }"
+            >
               {{ InvoiceStatusLabels[currentPurchase.invoiceStatus] }}
             </NTag>
           </div>
 
           <!-- 金额信息 -->
-          <div class="bg-gray-50 rounded-lg p-4 mb-6">
+          <div class="mb-6 rounded-lg bg-gray-50 p-4">
             <div class="grid grid-cols-3 gap-4 text-center">
               <div>
                 <p class="text-xs text-gray-500">采购总额</p>
-                <p class="text-lg font-bold text-orange-600">¥{{ formatNumber(currentPurchase.totalAmount) }}</p>
+                <p class="text-lg text-orange-600 font-bold">¥{{ formatNumber(currentPurchase.totalAmount) }}</p>
               </div>
               <div>
                 <p class="text-xs text-gray-500">已付款</p>
-                <p class="text-lg font-bold text-green-600">¥{{ formatNumber(currentPurchase.paidAmount) }}</p>
+                <p class="text-lg text-green-600 font-bold">¥{{ formatNumber(currentPurchase.paidAmount) }}</p>
               </div>
               <div>
                 <p class="text-xs text-gray-500">未付款</p>
-                <p class="text-lg font-bold text-red-600">¥{{ formatNumber(currentPurchase.paymentAmount - currentPurchase.paidAmount) }}</p>
+                <p class="text-lg text-red-600 font-bold">
+                  ¥{{ formatNumber(currentPurchase.paymentAmount - currentPurchase.paidAmount) }}
+                </p>
               </div>
             </div>
             <div class="mt-3">
@@ -798,22 +902,24 @@ const formatPaymentRate = (paid: number, total: number) => {
                 :percentage="Math.round((currentPurchase.paidAmount / currentPurchase.paymentAmount) * 100)"
                 :height="8"
                 :show-indicator="false"
-                :rail-color="'#e5e7eb'"
-                :fill-color="'#22c55e'"
+                rail-color="#e5e7eb"
+                fill-color="#22c55e"
               />
-              <p class="text-xs text-gray-400 mt-1 text-center">付款进度：{{ formatPaymentRate(currentPurchase.paidAmount, currentPurchase.paymentAmount) }}%</p>
+              <p class="mt-1 text-center text-xs text-gray-400">
+                付款进度：{{ formatPaymentRate(currentPurchase.paidAmount, currentPurchase.paymentAmount) }}%
+              </p>
             </div>
           </div>
 
           <!-- 审批流程 -->
-          <div class="mb-6" v-if="currentPurchase.approvalRecords.length > 0">
-            <h3 class="text-base font-semibold text-gray-800 mb-3">审批流程</h3>
+          <div v-if="currentPurchase.approvalRecords.length > 0" class="mb-6">
+            <h3 class="mb-3 text-base text-gray-800 font-semibold">审批流程</h3>
             <NSteps :current="getApprovalStepIndex(currentPurchase.status)" size="small">
               <NStep title="提交申请" :description="currentPurchase.createTime.split(' ')[0]" />
               <NStep title="主管审批" :description="currentPurchase.approvalRecords[0]?.approveTime || ''" />
               <NStep title="经理审批" :description="currentPurchase.approvalRecords[1]?.approveTime || ''" />
-              <NStep title="采购执行" v-if="isPurchaseExecutionStatus(currentPurchase.status)" />
-              <NStep title="已完成" v-if="currentPurchase.status === 'completed'" />
+              <NStep v-if="isPurchaseExecutionStatus(currentPurchase.status)" title="采购执行" />
+              <NStep v-if="currentPurchase.status === 'completed'" title="已完成" />
             </NSteps>
           </div>
 
@@ -821,7 +927,7 @@ const formatPaymentRate = (paid: number, total: number) => {
 
           <!-- 采购明细 -->
           <div class="mb-6">
-            <h3 class="text-base font-semibold text-gray-800 mb-3">采购明细</h3>
+            <h3 class="mb-3 text-base text-gray-800 font-semibold">采购明细</h3>
             <NDataTable
               :columns="detailItemColumns"
               :data="currentPurchase.items"
@@ -832,8 +938,8 @@ const formatPaymentRate = (paid: number, total: number) => {
           </div>
 
           <!-- 付款记录 -->
-          <div class="mb-6" v-if="currentPurchase.paymentRecords.length > 0">
-            <h3 class="text-base font-semibold text-gray-800 mb-3">付款记录</h3>
+          <div v-if="currentPurchase.paymentRecords.length > 0" class="mb-6">
+            <h3 class="mb-3 text-base text-gray-800 font-semibold">付款记录</h3>
             <NDataTable
               :columns="paymentRecordColumns"
               :data="currentPurchase.paymentRecords"
@@ -847,11 +953,7 @@ const formatPaymentRate = (paid: number, total: number) => {
         <template #footer>
           <div class="flex justify-end gap-3">
             <NButton @click="closeDetail">关闭</NButton>
-            <NButton
-              v-if="currentPurchase?.status === 'draft'"
-              type="success"
-              @click="handleSubmit(currentPurchase!)"
-            >
+            <NButton v-if="currentPurchase?.status === 'draft'" type="success" @click="handleSubmit(currentPurchase!)">
               提交审批
             </NButton>
           </div>

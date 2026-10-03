@@ -3,7 +3,7 @@
  * 微博/微播发布页面
  * @author chenweihua
  */
-import { ref, reactive, computed } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { fetchWeiboPublish } from '@/service/api/community';
 import type { CommunityWeiboPublishDTO } from '@/service/api/community/types';
@@ -54,12 +54,8 @@ const videoInputVisible = ref(false);
 const videoFile = ref<File | null>(null);
 
 // 转发原微博ID
-const forwardId = ref<string | number | undefined>(
-  (router.currentRoute.value.query.forwardId as string) || undefined
-);
-const forwardContent = ref<string | undefined>(
-  (router.currentRoute.value.query.forwardContent as string) || undefined
-);
+const forwardId = ref<string | number | undefined>((router.currentRoute.value.query.forwardId as string) || undefined);
+const forwardContent = ref<string | undefined>((router.currentRoute.value.query.forwardContent as string) || undefined);
 
 // 转发评论
 const forwardComment = ref('');
@@ -136,7 +132,7 @@ function removeAtUser(index: number) {
 function handleLocation() {
   if (navigator.geolocation) {
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
+      pos => {
         locationText.value = `${pos.coords.latitude.toFixed(2)},${pos.coords.longitude.toFixed(2)}`;
         formData.location = locationText.value;
       },
@@ -177,7 +173,7 @@ function handleTagsChange(tags: { id: string | number; title: string }[]) {
   // 可以将标签添加到内容中
   if (tags.length > 0) {
     const tagText = tags.map(t => `#${t.title}#`).join(' ');
-    insertText(' ' + tagText);
+    insertText(` ${tagText}`);
   }
 }
 
@@ -243,7 +239,10 @@ async function handleSubmit() {
   submitting.value = true;
   try {
     formData.imageUrls = JSON.stringify(imageList.value.map(i => i.url));
-    formData.atUserIds = selectedAtUsers.value.map(u => u.id).filter(Boolean).join(',');
+    formData.atUserIds = selectedAtUsers.value
+      .map(u => u.id)
+      .filter(Boolean)
+      .join(',');
     formData.atUserNames = selectedAtUsers.value.map(u => u.name).join(',');
 
     const id = await fetchWeiboPublish(formData);
@@ -263,7 +262,7 @@ function handleCancel() {
 
 <template>
   <div class="microblog-publish">
-    <n-card title="发布动态" class="publish-card">
+    <NCard title="发布动态" class="publish-card">
       <!-- 内容输入区 -->
       <div class="content-area">
         <textarea
@@ -285,9 +284,16 @@ function handleCancel() {
       <div class="toolbar">
         <div class="toolbar-left">
           <!-- 图片 -->
-          <n-tooltip trigger="hover">
+          <NTooltip trigger="hover">
             <template #trigger>
-              <div class="tool-btn" @click="$refs.imageInput?.click()" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              <div
+                class="tool-btn"
+                role="button"
+                tabindex="0"
+                @click="$refs.imageInput?.click()"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <icon-park-outline-pic />
                 <span>图片</span>
                 <input
@@ -301,12 +307,19 @@ function handleCancel() {
               </div>
             </template>
             <span>上传图片（最多9张）</span>
-          </n-tooltip>
+          </NTooltip>
 
           <!-- 视频 -->
-          <n-tooltip trigger="hover">
+          <NTooltip trigger="hover">
             <template #trigger>
-              <div class="tool-btn" @click="$refs.videoInput?.click()" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              <div
+                class="tool-btn"
+                role="button"
+                tabindex="0"
+                @click="$refs.videoInput?.click()"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <icon-park-outline-video-two />
                 <span>视频</span>
                 <input
@@ -319,111 +332,119 @@ function handleCancel() {
               </div>
             </template>
             <span>上传视频</span>
-          </n-tooltip>
+          </NTooltip>
 
           <!-- 话题 -->
-          <n-tooltip trigger="hover">
+          <NTooltip trigger="hover">
             <template #trigger>
-              <div class="tool-btn" @click="topicInputVisible = !topicInputVisible" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              <div
+                class="tool-btn"
+                role="button"
+                tabindex="0"
+                @click="topicInputVisible = !topicInputVisible"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <icon-park-outline-hashtag />
                 <span>话题</span>
               </div>
             </template>
             <span>添加话题</span>
-          </n-tooltip>
+          </NTooltip>
 
           <!-- @ 提及 -->
-          <n-tooltip trigger="hover">
+          <NTooltip trigger="hover">
             <template #trigger>
-              <div class="tool-btn" @click="atInputVisible = !atInputVisible" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              <div
+                class="tool-btn"
+                role="button"
+                tabindex="0"
+                @click="atInputVisible = !atInputVisible"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <icon-park-outline-at-sign />
                 <span>@提及</span>
               </div>
             </template>
             <span>提及用户</span>
-          </n-tooltip>
+          </NTooltip>
 
           <!-- 位置 -->
-          <n-tooltip trigger="hover">
+          <NTooltip trigger="hover">
             <template #trigger>
-              <div class="tool-btn" @click="handleLocation" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              <div
+                class="tool-btn"
+                role="button"
+                tabindex="0"
+                @click="handleLocation"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <icon-park-outline-location />
                 <span>位置</span>
               </div>
             </template>
             <span>添加位置</span>
-          </n-tooltip>
+          </NTooltip>
         </div>
       </div>
 
       <!-- 已选标签展示 -->
       <div class="selected-tags">
         <!-- 话题标签 -->
-        <n-tag
-          v-if="selectedTopic"
-          closable
-          @close="removeTopic"
-          type="warning"
-          class="tag-item"
-        >
+        <NTag v-if="selectedTopic" closable type="warning" class="tag-item" @close="removeTopic">
           #{{ selectedTopic.name }}#
-        </n-tag>
+        </NTag>
 
         <!-- @ 提及标签 -->
-        <n-tag
+        <NTag
           v-for="(user, idx) in selectedAtUsers"
           :key="idx"
           closable
-          @close="removeAtUser(idx)"
           type="info"
           class="tag-item"
+          @close="removeAtUser(idx)"
         >
           @{{ user.name }}
-        </n-tag>
+        </NTag>
 
         <!-- 位置标签 -->
-        <n-tag
-          v-if="locationText"
-          closable
-          @close="handleRemoveLocation"
-          type="default"
-          class="tag-item"
-        >
+        <NTag v-if="locationText" closable type="default" class="tag-item" @close="handleRemoveLocation">
           📍 {{ locationText }}
-        </n-tag>
+        </NTag>
       </div>
 
       <!-- 弹出输入框 -->
       <div v-if="topicInputVisible || atInputVisible" class="popup-input">
-        <n-input-group v-if="topicInputVisible">
-          <n-input
-            v-model:value="topicInput"
-            placeholder="输入话题名称"
-            @keyup.enter="addTopic"
-          />
-          <n-button type="primary" @click="addTopic">添加</n-button>
-        </n-input-group>
-        <n-input-group v-else-if="atInputVisible">
-          <n-input
-            v-model:value="atInput"
-            placeholder="输入用户名"
-            @keyup.enter="addAtUser"
-          />
-          <n-button type="primary" @click="addAtUser">添加</n-button>
-        </n-input-group>
+        <NInputGroup v-if="topicInputVisible">
+          <NInput v-model:value="topicInput" placeholder="输入话题名称" @keyup.enter="addTopic" />
+          <NButton type="primary" @click="addTopic">添加</NButton>
+        </NInputGroup>
+        <NInputGroup v-else-if="atInputVisible">
+          <NInput v-model:value="atInput" placeholder="输入用户名" @keyup.enter="addAtUser" />
+          <NButton type="primary" @click="addAtUser">添加</NButton>
+        </NInputGroup>
       </div>
 
       <!-- 图片预览区 -->
       <div v-if="imageList.length > 0" class="image-preview-area">
         <div class="preview-title">已上传图片（{{ imageList.length }}/9）</div>
-        <n-space>
+        <NSpace>
           <div v-for="(img, idx) in imageList" :key="idx" class="preview-image-wrapper">
-            <n-image :src="img.url" width="80" height="80" object-fit="cover" />
-            <div class="remove-btn" @click="removeImage(idx)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <NImage :src="img.url" width="80" height="80" object-fit="cover" />
+            <div
+              class="remove-btn"
+              role="button"
+              tabindex="0"
+              @click="removeImage(idx)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <icon-park-outline-close />
             </div>
           </div>
-        </n-space>
+        </NSpace>
       </div>
 
       <!-- 视频预览区 -->
@@ -431,7 +452,14 @@ function handleCancel() {
         <div class="preview-title">已上传视频</div>
         <div class="video-wrapper">
           <video :src="videoUrl" controls width="240" height="160" />
-          <div class="remove-btn video-remove" @click="removeVideo" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <div
+            class="remove-btn video-remove"
+            role="button"
+            tabindex="0"
+            @click="removeVideo"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <icon-park-outline-close />
           </div>
         </div>
@@ -449,20 +477,20 @@ function handleCancel() {
       <!-- 提交按钮 -->
       <template #footer>
         <div class="form-footer">
-          <n-space>
-            <n-button @click="handleCancel">取消</n-button>
-            <n-button
+          <NSpace>
+            <NButton @click="handleCancel">取消</NButton>
+            <NButton
               type="primary"
               :loading="submitting"
               :disabled="!formData.content.trim() || contentLength > maxContentLength"
               @click="handleSubmit"
             >
               发布动态
-            </n-button>
-          </n-space>
+            </NButton>
+          </NSpace>
         </div>
       </template>
-    </n-card>
+    </NCard>
   </div>
 </template>
 
@@ -545,7 +573,9 @@ function handleCancel() {
   cursor: pointer;
   font-size: 13px;
   color: var(--n-text-color-2);
-  transition: background-color 0.2s, color 0.2s;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
   user-select: none;
 }
 

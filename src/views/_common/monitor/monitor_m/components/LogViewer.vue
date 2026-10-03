@@ -10,20 +10,12 @@
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI
  */
 import { defineOptions, ref, watch } from 'vue';
-import { NCard, NDataTable, NButton, NAlert, NSpin, NTag, NSpace, useMessage } from 'naive-ui';
+import { NAlert, NButton, NCard, NDataTable, NSpace, NSpin, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
-import {
-  RefreshOutline,
-  HomeOutline
-} from '@vicons/ionicons5';;;
+import { HomeOutline, RefreshOutline } from '@vicons/ionicons5';
 import type { ProjectType } from '@/service/api/monitor';
 import type { LogFile } from '@/service/api/monitor/alert';
-import { fetchLogFiles, downloadLogFile } from '@/service/api/monitor/alert';
-
-defineOptions({ name: 'LogViewer' });
+import { downloadLogFile, fetchLogFiles } from '@/service/api/monitor/alert';
 
 const props = defineProps<{
   currentProject?: ProjectType;
@@ -33,6 +25,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   'update:modalVisible': [value: boolean];
 }>();
+
+defineOptions({ name: 'LogViewer' });
 
 const message = useMessage();
 
@@ -52,7 +46,7 @@ const columns: DataTableColumns<LogFile> = [
     title: '类型',
     key: 'type',
     width: 60,
-    render: (row) => {
+    render: row => {
       return h(
         NTag,
         {
@@ -67,7 +61,7 @@ const columns: DataTableColumns<LogFile> = [
     title: '文件名',
     key: 'name',
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       return h(
         'a',
         {
@@ -83,20 +77,20 @@ const columns: DataTableColumns<LogFile> = [
     title: '大小',
     key: 'sizeText',
     width: 120,
-    render: (row) => row.isDirectory ? '-' : (row.sizeText || '-')
+    render: row => (row.isDirectory ? '-' : row.sizeText || '-')
   },
   {
     title: '修改时间',
     key: 'lastModified',
     width: 180,
-    render: (row) => formatTime(row.lastModified)
+    render: row => formatTime(row.lastModified)
   },
   {
     title: '操作',
     key: 'actions',
     width: 100,
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       if (row.isDirectory) {
         return h(NTag, { size: 'small', type: 'info' }, () => '文件夹');
       }
@@ -130,7 +124,7 @@ const pathBreadcrumbs = computed(() => {
   const breadcrumbs = [{ name: 'root', path: '' }];
   let accumulatedPath = '';
   for (const part of parts) {
-    accumulatedPath += '/' + part;
+    accumulatedPath += `/${part}`;
     breadcrumbs.push({ name: part, path: accumulatedPath });
   }
   return breadcrumbs;
@@ -214,7 +208,7 @@ function handleGoBack() {
   const parts = currentPath.value.split('/').filter(Boolean);
   if (parts.length > 0) {
     parts.pop();
-    const newPath = parts.length > 0 ? '/' + parts.join('/') : '';
+    const newPath = parts.length > 0 ? `/${parts.join('/')}` : '';
     loadLogFiles(newPath);
   }
 }
@@ -252,28 +246,27 @@ function handleRefresh() {
 }
 
 // 监听对话框显示状态
-watch(() => props.modalVisible, (newVal) => {
-  if (newVal && !currentPath.value) {
-    loadLogFiles();
+watch(
+  () => props.modalVisible,
+  newVal => {
+    if (newVal && !currentPath.value) {
+      loadLogFiles();
+    }
   }
-});
+);
 </script>
 
 <template>
   <NCard title="日志文件查看" size="small">
     <template #header-extra>
       <NSpace>
-        <NButton
-          v-if="currentPath"
-          size="tiny"
-          @click="handleGoBack"
-        >
+        <NButton v-if="currentPath" size="tiny" @click="handleGoBack">
           <template #icon>
             <NIcon aria-hidden="true"><HomeOutline /></NIcon>
           </template>
           返回上级
         </NButton>
-        <NButton size="tiny" @click="handleRefresh" :loading="loading">
+        <NButton size="tiny" :loading="loading" @click="handleRefresh">
           <template #icon>
             <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
           </template>
@@ -291,16 +284,8 @@ watch(() => props.modalVisible, (newVal) => {
 
       <!-- 路径导航 -->
       <div v-if="pathBreadcrumbs.length > 0" class="path-breadcrumbs mb-4">
-        <span
-          v-for="(crumb, index) in pathBreadcrumbs"
-          :key="crumb.path"
-          class="breadcrumb-item"
-        >
-          <a
-            v-if="index < pathBreadcrumbs.length - 1"
-            href="javascript:void(0)"
-            @click="navigateTo(crumb.path)"
-          >
+        <span v-for="(crumb, index) in pathBreadcrumbs" :key="crumb.path" class="breadcrumb-item">
+          <a v-if="index < pathBreadcrumbs.length - 1" href="javascript:void(0)" @click="navigateTo(crumb.path)">
             {{ crumb.name === 'root' ? '根目录' : crumb.name }}
           </a>
           <span v-else>{{ crumb.name === 'root' ? '根目录' : crumb.name }}</span>

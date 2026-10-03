@@ -2,7 +2,7 @@
  * 路由转换工具测试
  * @description 测试 src/router/elegant/transform.ts 的路由转换逻辑
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockViews: Record<string, any> = {
   home: vi.fn(),
@@ -200,9 +200,7 @@ describe('elegant/transform', () => {
           name: 'parent',
           path: '/parent',
           component: 'layout.base',
-          children: [
-            { name: 'parent_child', path: '/parent/child', component: 'view.parent_child' }
-          ]
+          children: [{ name: 'parent_child', path: '/parent/child', component: 'view.parent_child' }]
         }
       ];
       const result = transformElegantRoutesToVueRoutes(inputRoutes as any, mockLayouts, mockViews);

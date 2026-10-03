@@ -2,9 +2,10 @@
  * 知识库 E2E 测试
  * @description 测试知识库列表、创建文档、编辑文档全链路 E2E 测试
  */
-import { test, expect, Page } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS } from './utils/test-helpers';
-import { waitForLoadingSpinner, waitForModalOpen, waitForModalClose } from './utils/wait-helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
+import { waitForLoadingSpinner, waitForModalClose, waitForModalOpen } from './utils/wait-helpers';
 
 /** 知识库页面对象 */
 class WikiPage {
@@ -21,7 +22,11 @@ class WikiPage {
   }
 
   async clickCreateEntry() {
-    const addBtn = this.page.locator('button:has-text("创建词条"), button:has-text("新建文档"), button:has-text("新建"), button:has-text("创建")').first();
+    const addBtn = this.page
+      .locator(
+        'button:has-text("创建词条"), button:has-text("新建文档"), button:has-text("新建"), button:has-text("创建")'
+      )
+      .first();
     if (await addBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
       await addBtn.click();
       await waitForLoadingSpinner(this.page);
@@ -29,7 +34,9 @@ class WikiPage {
   }
 
   async searchWiki(keyword: string) {
-    const searchInput = this.page.locator('input[placeholder*="搜索"], input[placeholder*="词条"], input[placeholder*="文档"], .n-input input').first();
+    const searchInput = this.page
+      .locator('input[placeholder*="搜索"], input[placeholder*="词条"], input[placeholder*="文档"], .n-input input')
+      .first();
     if (await searchInput.isVisible({ timeout: 3000 }).catch(() => false)) {
       await searchInput.fill(keyword);
       const searchBtn = this.page.locator('button:has-text("搜索"), button:has-text("查询")').first();
@@ -51,7 +58,11 @@ class WikiPage {
   }
 
   async switchCategory(categoryName: string) {
-    const categoryItem = this.page.locator(`[class*="category-item"]:has-text("${categoryName}"), [class*="sidebar"] [class*="item"]:has-text("${categoryName}")`).first();
+    const categoryItem = this.page
+      .locator(
+        `[class*="category-item"]:has-text("${categoryName}"), [class*="sidebar"] [class*="item"]:has-text("${categoryName}")`
+      )
+      .first();
     if (await categoryItem.isVisible({ timeout: 3000 }).catch(() => false)) {
       await categoryItem.click();
       await waitForLoadingSpinner(this.page);
@@ -116,7 +127,7 @@ test.describe('知识库搜索与筛选', () => {
     const categories = page.locator('[class*="category-item"]');
     const count = await categories.count();
     if (count > 1) {
-      await wikiPage.switchCategory(await categories.nth(1).textContent() || '');
+      await wikiPage.switchCategory((await categories.nth(1).textContent()) || '');
     }
   });
 
@@ -152,7 +163,9 @@ test.describe('文档创建', () => {
     const count = await inputs.count();
     expect(count).toBeGreaterThan(0);
 
-    const titleInput = page.locator('input[placeholder*="标题"], input[placeholder*="词条"], input[placeholder*="名称"]').first();
+    const titleInput = page
+      .locator('input[placeholder*="标题"], input[placeholder*="词条"], input[placeholder*="名称"]')
+      .first();
     if (await titleInput.isVisible({ timeout: 3000 }).catch(() => false)) {
       await titleInput.fill(`自动化测试词条_${Date.now()}`);
     }

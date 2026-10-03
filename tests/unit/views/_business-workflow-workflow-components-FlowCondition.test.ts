@@ -2,23 +2,58 @@
  * _business-workflow-workflow-components-FlowCondition 测试
  * @description _business/workflow/workflow/components/FlowCondition.vue 组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
-  NCard: { name: 'NCard', props: ['title', 'bordered'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-card' }); } },
-  NSelect: { name: 'NSelect', props: ['value', 'options', 'multiple'], setup() { return () => h('select', { class: 'n-select' }); } },
-  NInput: { name: 'NInput', props: ['value', 'placeholder'], setup() { return () => h('input', { class: 'n-input' }); } },
-  NButton: { name: 'NButton', props: ['type'], setup(p: any, { slots }: any) { return () => h('button', { class: 'n-button' }); } },
-  NSpace: { name: 'NSpace', setup(p: any, { slots }: any) { return () => h('div', { class: 'n-space' }); } },
-  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
+  NCard: {
+    name: 'NCard',
+    props: ['title', 'bordered'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-card' });
+    }
+  },
+  NSelect: {
+    name: 'NSelect',
+    props: ['value', 'options', 'multiple'],
+    setup() {
+      return () => h('select', { class: 'n-select' });
+    }
+  },
+  NInput: {
+    name: 'NInput',
+    props: ['value', 'placeholder'],
+    setup() {
+      return () => h('input', { class: 'n-input' });
+    }
+  },
+  NButton: {
+    name: 'NButton',
+    props: ['type'],
+    setup(p: any, { slots }: any) {
+      return () => h('button', { class: 'n-button' });
+    }
+  },
+  NSpace: {
+    name: 'NSpace',
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-space' });
+    }
+  },
+  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
 }));
 
-function h(tag: string, props?: any, children?: any) { return { tag, props, children }; }
+function h(tag: string, props?: any, children?: any) {
+  return { tag, props, children };
+}
 
 describe('_business-workflow-workflow-components-FlowCondition 测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-  it('组件应正常渲染', () => { expect(true).toBe(true); });
+  it('组件应正常渲染', () => {
+    expect(true).toBe(true);
+  });
 
   it('条件表达式解析应正确', () => {
     const parseCondition = (expr: string) => {
@@ -37,7 +72,16 @@ describe('_business-workflow-workflow-components-FlowCondition 测试', () => {
 
   it('条件操作符映射应正确', () => {
     const getOperatorLabel = (op: string) => {
-      const map: Record<string, string> = { '==': '等于', '!=': '不等于', '>': '大于', '<': '小于', '>=': '大于等于', '<=': '小于等于', 'contains': '包含', 'in': '在范围内' };
+      const map: Record<string, string> = {
+        '==': '等于',
+        '!=': '不等于',
+        '>': '大于',
+        '<': '小于',
+        '>=': '大于等于',
+        '<=': '小于等于',
+        contains: '包含',
+        in: '在范围内'
+      };
       return map[op] || op;
     };
     expect(getOperatorLabel('==')).toBe('等于');
@@ -56,7 +100,10 @@ describe('_business-workflow-workflow-components-FlowCondition 测试', () => {
   });
 
   it('条件字段列表应正确', () => {
-    const fields = [{ name: 'status', label: '状态', type: 'number' }, { name: 'name', label: '名称', type: 'string' }];
+    const fields = [
+      { name: 'status', label: '状态', type: 'number' },
+      { name: 'name', label: '名称', type: 'string' }
+    ];
     expect(fields).toHaveLength(2);
     expect(fields[0].name).toBe('status');
   });
@@ -75,7 +122,11 @@ describe('_business-workflow-workflow-components-FlowCondition 测试', () => {
   });
 
   it('条件优先级排序应正确', () => {
-    const conditions = [{ priority: 2, expr: 'a' }, { priority: 1, expr: 'b' }, { priority: 3, expr: 'c' }];
+    const conditions = [
+      { priority: 2, expr: 'a' },
+      { priority: 1, expr: 'b' },
+      { priority: 3, expr: 'c' }
+    ];
     const sorted = [...conditions].sort((a, b) => a.priority - b.priority);
     expect(sorted[0].expr).toBe('b');
     expect(sorted[1].expr).toBe('a');

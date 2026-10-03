@@ -4,11 +4,29 @@
  * @author chenweihua
  * 功能：配置自定义Tab页签、动态表格列、组合动态表格
  */
-import { ref, watch, h } from 'vue';
-import { NModal, NCard, NDataTable, NButton, NIcon, NSpace, NText, NTag, NSwitch, NInput, NGrid, NGi, NDivider, NAlert, NEmpty, NPopconfirm, NInputNumber, NSelect, useMessage } from 'naive-ui';
+import { h, ref, watch } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NDivider,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 
 interface Props {
   visible: boolean;
@@ -92,7 +110,7 @@ const columns: DataTableColumns<TabItem> = [
     title: '排序',
     key: 'order',
     width: 70,
-    render: (row) => h('span', { class: 'order-index' }, row.order || 1)
+    render: row => h('span', { class: 'order-index' }, row.order || 1)
   },
   {
     title: 'Tab名称',
@@ -110,15 +128,19 @@ const columns: DataTableColumns<TabItem> = [
     title: '类型',
     key: 'type',
     width: 100,
-    render: (row) => {
+    render: row => {
       const typeMap: Record<string, string> = {
         main: '主表',
         sub: '副表',
         custom: '自定义'
       };
-      return h(NTag, { type: row.type === 'main' ? 'success' : row.type === 'sub' ? 'info' : 'warning', size: 'small' }, {
-        default: () => typeMap[row.type] || row.type
-      });
+      return h(
+        NTag,
+        { type: row.type === 'main' ? 'success' : row.type === 'sub' ? 'info' : 'warning', size: 'small' },
+        {
+          default: () => typeMap[row.type] || row.type
+        }
+      );
     }
   },
   {
@@ -126,53 +148,75 @@ const columns: DataTableColumns<TabItem> = [
     key: 'sourceName',
     width: 160,
     ellipsis: { tooltip: true },
-    render: (row) => row.sourceName || h(NText, { depth: 3 }, { default: () => '（未设置）' })
+    render: row => row.sourceName || h(NText, { depth: 3 }, { default: () => '（未设置）' })
   },
   {
     title: '启用',
     key: 'enabled',
     width: 80,
-    render: (row) => h(NSwitch, {
-      value: row.enabled,
-      'onUpdate:value': (val: boolean) => {
-        const tab = tabData.value.find(t => t.id === row.id);
-        if (tab) tab.enabled = val;
-      }
-    })
+    render: row =>
+      h(NSwitch, {
+        value: row.enabled,
+        'onUpdate:value': (val: boolean) => {
+          const tab = tabData.value.find(t => t.id === row.id);
+          if (tab) tab.enabled = val;
+        }
+      })
   },
   {
     title: '操作',
     key: 'actions',
     width: 160,
     fixed: 'right',
-    render: (row) => h(NSpace, { size: 8 }, {
-      default: () => [
-        h(NButton, {
-          size: 'tiny',
-          type: 'primary',
-          text: true,
-          onClick: () => openTabEditor(row)
-        }, { default: () => '编辑' }),
-        h(NButton, {
-          size: 'tiny',
-          text: true,
-          onClick: () => moveTab(row.id, -1),
-          disabled: tabData.value.findIndex(t => t.id === row.id) === 0
-        }, { default: () => '上移' }),
-        h(NButton, {
-          size: 'tiny',
-          text: true,
-          onClick: () => moveTab(row.id, 1),
-          disabled: tabData.value.findIndex(t => t.id === row.id) === tabData.value.length - 1
-        }, { default: () => '下移' }),
-        h(NPopconfirm, {
-          onPositiveClick: () => deleteTab(row.id)
-        }, {
-          trigger: () => h(NButton, { size: 'tiny', type: 'error', text: true }, { default: () => '删除' }),
-          default: () => `确认删除「${row.name}」？`
-        })
-      ]
-    })
+    render: row =>
+      h(
+        NSpace,
+        { size: 8 },
+        {
+          default: () => [
+            h(
+              NButton,
+              {
+                size: 'tiny',
+                type: 'primary',
+                text: true,
+                onClick: () => openTabEditor(row)
+              },
+              { default: () => '编辑' }
+            ),
+            h(
+              NButton,
+              {
+                size: 'tiny',
+                text: true,
+                onClick: () => moveTab(row.id, -1),
+                disabled: tabData.value.findIndex(t => t.id === row.id) === 0
+              },
+              { default: () => '上移' }
+            ),
+            h(
+              NButton,
+              {
+                size: 'tiny',
+                text: true,
+                onClick: () => moveTab(row.id, 1),
+                disabled: tabData.value.findIndex(t => t.id === row.id) === tabData.value.length - 1
+              },
+              { default: () => '下移' }
+            ),
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => deleteTab(row.id)
+              },
+              {
+                trigger: () => h(NButton, { size: 'tiny', type: 'error', text: true }, { default: () => '删除' }),
+                default: () => `确认删除「${row.name}」？`
+              }
+            )
+          ]
+        }
+      )
   }
 ];
 
@@ -273,16 +317,36 @@ function handleClose() {
 }
 
 // 监听visible变化，重置/加载数据
-watch(() => props.visible, (val) => {
-  if (val) {
-    tabData.value = props.tabList.length > 0
-      ? [...props.tabList]
-      : [
-          { id: 'tab_default_1', name: '主表', code: 'main', type: 'main', sourceName: '主表单', enabled: true, order: 1 },
-          { id: 'tab_default_2', name: '副表1', code: 'sub_1', type: 'sub', sourceName: '副表单1', enabled: true, order: 2 }
-        ];
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      tabData.value =
+        props.tabList.length > 0
+          ? [...props.tabList]
+          : [
+              {
+                id: 'tab_default_1',
+                name: '主表',
+                code: 'main',
+                type: 'main',
+                sourceName: '主表单',
+                enabled: true,
+                order: 1
+              },
+              {
+                id: 'tab_default_2',
+                name: '副表1',
+                code: 'sub_1',
+                type: 'sub',
+                sourceName: '副表单1',
+                enabled: true,
+                order: 2
+              }
+            ];
+    }
   }
-});
+);
 </script>
 
 <template>
@@ -293,7 +357,7 @@ watch(() => props.visible, (val) => {
     :style="{ width: '900px' }"
     :bordered="false"
     :segmented="{ content: true, footer: true }"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="val => emit('update:visible', val)"
   >
     <template #header-extra>
       <NTag type="info">{{ tabData.length }} 个Tab</NTag>
@@ -303,9 +367,11 @@ watch(() => props.visible, (val) => {
       <!-- 说明 -->
       <NAlert type="info" :show-icon="false">
         <template #header>自定义Tab说明</template>
-        <div style="font-size: 12px;">
-          <NText depth="3">1. 配置业务详情页的Tab页签，可以关联主表/副表表单或自定义内容</NText><br/>
-          <NText depth="3">2. 主表Tab会显示主表单数据，副表Tab会显示关联的副表数据</NText><br/>
+        <div style="font-size: 12px">
+          <NText depth="3">1. 配置业务详情页的Tab页签，可以关联主表/副表表单或自定义内容</NText>
+          <br />
+          <NText depth="3">2. 主表Tab会显示主表单数据，副表Tab会显示关联的副表数据</NText>
+          <br />
           <NText depth="3">3. 自定义Tab可以用于显示统计图表、附件列表等自定义内容</NText>
         </div>
       </NAlert>
@@ -316,7 +382,9 @@ watch(() => props.visible, (val) => {
           <NTag type="success">共 {{ tabData.length }} 个Tab</NTag>
         </NSpace>
         <NButton type="primary" @click="addTab">
-          <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
+          <template #icon>
+            <NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon>
+          </template>
           新建Tab
         </NButton>
       </NSpace>
@@ -353,19 +421,11 @@ watch(() => props.visible, (val) => {
             <NGrid :cols="2" :x-gap="16">
               <NGi>
                 <NText depth="3">Tab名称</NText>
-                <NInput
-                  v-model:value="currentTab.name"
-                  placeholder="请输入Tab名称"
-                  style="margin-top: 4px"
-                />
+                <NInput v-model:value="currentTab.name" placeholder="请输入Tab名称" style="margin-top: 4px" />
               </NGi>
               <NGi>
                 <NText depth="3">Tab标识</NText>
-                <NInput
-                  v-model:value="currentTab.code"
-                  placeholder="请输入Tab标识"
-                  style="margin-top: 4px"
-                />
+                <NInput v-model:value="currentTab.code" placeholder="请输入Tab标识" style="margin-top: 4px" />
               </NGi>
               <NGi>
                 <NText depth="3">Tab类型</NText>
@@ -378,10 +438,7 @@ watch(() => props.visible, (val) => {
               </NGi>
               <NGi>
                 <NText depth="3">是否启用</NText>
-                <NSwitch
-                  v-model:value="currentTab.enabled"
-                  style="margin-top: 4px"
-                />
+                <NSwitch v-model:value="currentTab.enabled" style="margin-top: 4px" />
               </NGi>
               <NGi span="2">
                 <NText depth="3">关联数据源</NText>
@@ -393,7 +450,9 @@ watch(() => props.visible, (val) => {
                     style="width: 260px"
                   />
                   <NButton @click="handleSelectSource">
-                    <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-search-outlined" /></NIcon></template>
+                    <template #icon>
+                      <NIcon aria-hidden="true"><i class="i-ant-design-search-outlined" /></NIcon>
+                    </template>
                     选择
                   </NButton>
                 </NSpace>
@@ -414,9 +473,7 @@ watch(() => props.visible, (val) => {
     <template #footer>
       <NSpace justify="end">
         <NButton @click="handleClose">取消</NButton>
-        <NButton type="primary" :loading="loading" @click="handleConfirm">
-          保存配置
-        </NButton>
+        <NButton type="primary" :loading="loading" @click="handleConfirm">保存配置</NButton>
       </NSpace>
     </template>
   </NModal>

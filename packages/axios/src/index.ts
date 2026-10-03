@@ -131,14 +131,23 @@ export function createRequest<ResponseData, ApiData, State extends Record<string
   // Shortcut methods: request.get(...) instead of request({ url, method: 'get' })
   (request as any).get = (url: string, config?: Omit<CustomAxiosRequestConfig, 'url' | 'method'>) =>
     request({ url, method: 'get', ...config });
-  (request as any).post = (url: string, data?: unknown, config?: Omit<CustomAxiosRequestConfig, 'url' | 'method' | 'data'>) =>
-    request({ url, method: 'post', data, ...config });
-  (request as any).put = (url: string, data?: unknown, config?: Omit<CustomAxiosRequestConfig, 'url' | 'method' | 'data'>) =>
-    request({ url, method: 'put', data, ...config });
+  (request as any).post = (
+    url: string,
+    data?: unknown,
+    config?: Omit<CustomAxiosRequestConfig, 'url' | 'method' | 'data'>
+  ) => request({ url, method: 'post', data, ...config });
+  (request as any).put = (
+    url: string,
+    data?: unknown,
+    config?: Omit<CustomAxiosRequestConfig, 'url' | 'method' | 'data'>
+  ) => request({ url, method: 'put', data, ...config });
   (request as any).delete = (url: string, config?: Omit<CustomAxiosRequestConfig, 'url' | 'method'>) =>
     request({ url, method: 'delete', ...config });
-  (request as any).patch = (url: string, data?: unknown, config?: Omit<CustomAxiosRequestConfig, 'url' | 'method' | 'data'>) =>
-    request({ url, method: 'patch', data, ...config });
+  (request as any).patch = (
+    url: string,
+    data?: unknown,
+    config?: Omit<CustomAxiosRequestConfig, 'url' | 'method' | 'data'>
+  ) => request({ url, method: 'patch', data, ...config });
   (request as any).head = (url: string, config?: Omit<CustomAxiosRequestConfig, 'url' | 'method'>) =>
     request({ url, method: 'head', ...config });
   (request as any).options = (url: string, config?: Omit<CustomAxiosRequestConfig, 'url' | 'method'>) =>
@@ -196,14 +205,23 @@ export function createFlatRequest<ResponseData, ApiData, State extends Record<st
   // Shortcut methods: request.get(...) instead of request({ url, method: 'get' })
   (flatRequest as any).get = (url: string, config?: Omit<CustomAxiosRequestConfig, 'url' | 'method'>) =>
     flatRequest({ url, method: 'get', ...config });
-  (flatRequest as any).post = (url: string, data?: unknown, config?: Omit<CustomAxiosRequestConfig, 'url' | 'method' | 'data'>) =>
-    flatRequest({ url, method: 'post', data, ...config });
-  (flatRequest as any).put = (url: string, data?: unknown, config?: Omit<CustomAxiosRequestConfig, 'url' | 'method' | 'data'>) =>
-    flatRequest({ url, method: 'put', data, ...config });
+  (flatRequest as any).post = (
+    url: string,
+    data?: unknown,
+    config?: Omit<CustomAxiosRequestConfig, 'url' | 'method' | 'data'>
+  ) => flatRequest({ url, method: 'post', data, ...config });
+  (flatRequest as any).put = (
+    url: string,
+    data?: unknown,
+    config?: Omit<CustomAxiosRequestConfig, 'url' | 'method' | 'data'>
+  ) => flatRequest({ url, method: 'put', data, ...config });
   (flatRequest as any).delete = (url: string, config?: Omit<CustomAxiosRequestConfig, 'url' | 'method'>) =>
     flatRequest({ url, method: 'delete', ...config });
-  (flatRequest as any).patch = (url: string, data?: unknown, config?: Omit<CustomAxiosRequestConfig, 'url' | 'method' | 'data'>) =>
-    flatRequest({ url, method: 'patch', data, ...config });
+  (flatRequest as any).patch = (
+    url: string,
+    data?: unknown,
+    config?: Omit<CustomAxiosRequestConfig, 'url' | 'method' | 'data'>
+  ) => flatRequest({ url, method: 'patch', data, ...config });
   (flatRequest as any).head = (url: string, config?: Omit<CustomAxiosRequestConfig, 'url' | 'method'>) =>
     flatRequest({ url, method: 'head', ...config });
   (flatRequest as any).options = (url: string, config?: Omit<CustomAxiosRequestConfig, 'url' | 'method'>) =>

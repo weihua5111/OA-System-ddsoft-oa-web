@@ -3,10 +3,10 @@
  * 任务查询（§6.5.4）
  * 高级筛选 / 全文检索 / 保存筛选方案为视图 / 跨项目查询
  */
-import { NCard, NDataTable, NButton, NSpace, NModal, NInput, NTag, useMessage } from 'naive-ui';
 
 import { computed, h, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
+import { NButton, NCard, NDataTable, NInput, NModal, NSpace, NTag, useMessage } from 'naive-ui';
 import { fetchTaskPage } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
 import type { Task, TaskQuery } from '@/types/api/collab-task';
@@ -25,7 +25,9 @@ const query = ref<TaskQuery>({ page: 1, pageSize: 20 });
 const loading = ref(false);
 
 /** 保存的筛选视图（localStorage 持久化） */
-const savedViews = ref<{ name: string; query: TaskQuery }[]>(JSON.parse(localStorage.getItem('collab-task-views') || '[]'));
+const savedViews = ref<{ name: string; query: TaskQuery }[]>(
+  JSON.parse(localStorage.getItem('collab-task-views') || '[]')
+);
 const showSave = ref(false);
 const viewName = ref('');
 
@@ -51,7 +53,10 @@ function applyView(v: { query: TaskQuery }) {
 
 function saveView() {
   if (!viewName.value.trim()) return message.warning('请输入视图名称');
-  savedViews.value = [...savedViews.value.filter(v => v.name !== viewName.value), { name: viewName.value.trim(), query: { ...query.value } }];
+  savedViews.value = [
+    ...savedViews.value.filter(v => v.name !== viewName.value),
+    { name: viewName.value.trim(), query: { ...query.value } }
+  ];
   localStorage.setItem('collab-task-views', JSON.stringify(savedViews.value));
   viewName.value = '';
   showSave.value = false;
@@ -65,7 +70,21 @@ function removeView(name: string) {
 
 const columns = computed(() => [
   { title: '编号', key: 'code', width: 110 },
-  { title: '标题', key: 'title', minWidth: 220, ellipsis: { tooltip: true }, render: (r: Task) => h('a', { style: 'cursor:pointer;color:#2080f0', onClick: () => router.push({ name: 'collab-task_report_detail', params: { id: r.id } }) }, r.title) },
+  {
+    title: '标题',
+    key: 'title',
+    minWidth: 220,
+    ellipsis: { tooltip: true },
+    render: (r: Task) =>
+      h(
+        'a',
+        {
+          style: 'cursor:pointer;color:#2080f0',
+          onClick: () => router.push({ name: 'collab-task_report_detail', params: { id: r.id } })
+        },
+        r.title
+      )
+  },
   { title: '状态', key: 'status', width: 100, render: (r: Task) => h(TaskStatusTag, { status: r.status }) },
   { title: '优先级', key: 'priority', width: 90, render: (r: Task) => h(TaskPriorityTag, { priority: r.priority }) },
   { title: '负责人', key: 'assigneeName', width: 90 },
@@ -82,7 +101,16 @@ const columns = computed(() => [
         <NSpace align="center" wrap>
           <NButton size="small" secondary @click="showSave = true">保存为视图</NButton>
           <template v-for="v in savedViews" :key="v.name">
-            <NTag size="small" :bordered="false" closable @close="removeView(v.name)" @click="applyView(v)" style="cursor: pointer">{{ v.name }}</NTag>
+            <NTag
+              size="small"
+              :bordered="false"
+              closable
+              style="cursor: pointer"
+              @close="removeView(v.name)"
+              @click="applyView(v)"
+            >
+              {{ v.name }}
+            </NTag>
           </template>
           <span style="font-size: 12px; color: #999">共 {{ total }} 条（跨项目全文检索：搜索标题/编号）</span>
         </NSpace>
@@ -90,7 +118,24 @@ const columns = computed(() => [
     </NCard>
 
     <NCard size="small" :bordered="true">
-      <NDataTable :columns="columns" :data="tasks" :loading="loading" :row-key="(r) => r.id" :pagination="{ page: query.page, pageSize: query.pageSize, itemCount: total, onChange: (p) => { query.page = p; load(); }, showSizePicker: true, pageSizes: [10, 20, 50] }" size="small" />
+      <NDataTable
+        :columns="columns"
+        :data="tasks"
+        :loading="loading"
+        :row-key="r => r.id"
+        :pagination="{
+          page: query.page,
+          pageSize: query.pageSize,
+          itemCount: total,
+          onChange: p => {
+            query.page = p;
+            load();
+          },
+          showSizePicker: true,
+          pageSizes: [10, 20, 50]
+        }"
+        size="small"
+      />
     </NCard>
 
     <NModal v-model:show="showSave" preset="card" title="保存筛选方案" style="width: 400px">

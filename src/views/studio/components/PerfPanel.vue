@@ -11,8 +11,6 @@
 import { computed } from 'vue';
 import type { PerfSnapshot } from '../core/perfMonitor';
 
-defineOptions({ name: 'StudioPerfPanel' });
-
 const props = defineProps<{
   snapshot: PerfSnapshot;
 }>();
@@ -20,6 +18,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'close'): void;
 }>();
+
+defineOptions({ name: 'StudioPerfPanel' });
 
 const fpsClass = computed(() => {
   const fps = props.snapshot.fps;
@@ -37,7 +37,7 @@ const memoryText = computed(() => {
 <template>
   <aside class="studio-perf" role="status" aria-label="性能面板">
     <header class="studio-perf__head">
-      <span class="i-lucide-gauge studio-perf__icon" aria-hidden="true" />
+      <span class="studio-perf__icon i-lucide-gauge" aria-hidden="true" />
       <span class="studio-perf__title">性能</span>
       <kbd class="studio-perf__chord">Shift+3</kbd>
       <button type="button" class="studio-perf__close" title="关闭性能面板" @click="emit('close')">

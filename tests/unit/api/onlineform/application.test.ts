@@ -2,31 +2,30 @@
  * 业务应用 API 测试
  * @description 测试 src/service/api/onlineform/application.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import axios from 'axios';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchApplicationList,
-  fetchApplicationDetail,
-  fetchApplicationPage,
   createApplication,
-  updateApplication,
+  createApplicationGroup,
   deleteApplication,
   deleteApplicationBatch,
-  updateApplicationSortNo,
+  deleteApplicationGroup,
+  deleteMyApp,
+  fetchApplicationBadge,
+  fetchApplicationBadgeCount,
+  fetchApplicationDetail,
+  fetchApplicationGroupDetail,
+  fetchApplicationGroupTree,
+  fetchApplicationList,
+  fetchApplicationPage,
+  fetchMyAppList,
   fetchUsedApplication,
   insertUsedApplication,
-  fetchMyAppList,
   saveMyApp,
-  deleteMyApp,
-  fetchApplicationBadgeCount,
-  fetchApplicationBadge,
-  fetchApplicationGroupTree,
-  fetchApplicationGroupDetail,
-  createApplicationGroup,
+  updateApplication,
   updateApplicationGroup,
-  deleteApplicationGroup,
+  updateApplicationSortNo
 } from '@/service/api/onlineform/application';
 
 const BASE_URL = '/api';
@@ -48,7 +47,7 @@ describe('fetchApplicationList - 查询应用列表', () => {
   it('应返回应用列表', async () => {
     const mockData = [
       { id: '1', appName: '应用1', appCode: 'app1' },
-      { id: '2', appName: '应用2', appCode: 'app2' },
+      { id: '2', appName: '应用2', appCode: 'app2' }
     ];
     mock.onGet(`${BASE_URL}/fe/formApplication/list`).reply(200, mockData);
 
@@ -116,7 +115,7 @@ describe('fetchApplicationDetail - 获取应用详情', () => {
       appName: '审批应用',
       tableFormId: 'form-123',
       busFlowId: 'flow-456',
-      busFlowStepId: 'step-789',
+      busFlowStepId: 'step-789'
     };
     mock.onGet(`${BASE_URL}/fe/formApplication/1`).reply(200, mockData);
 
@@ -136,8 +135,11 @@ describe('fetchApplicationDetail - 获取应用详情', () => {
 describe('fetchApplicationPage - 分页查询应用', () => {
   it('应返回分页应用列表', async () => {
     const mockData = {
-      records: [{ id: '1', appName: '应用1' }, { id: '2', appName: '应用2' }],
-      total: 50,
+      records: [
+        { id: '1', appName: '应用1' },
+        { id: '2', appName: '应用2' }
+      ],
+      total: 50
     };
     mock.onPost(`${BASE_URL}/fe/formApplication/page`).reply(200, mockData);
 
@@ -360,7 +362,10 @@ describe('updateApplicationSortNo - 更新排序号', () => {
 
 describe('fetchUsedApplication - 查询最近使用应用', () => {
   it('应返回最近使用应用列表', async () => {
-    const mockData = [{ id: '1', appName: '最近使用1' }, { id: '2', appName: '最近使用2' }];
+    const mockData = [
+      { id: '1', appName: '最近使用1' },
+      { id: '2', appName: '最近使用2' }
+    ];
     mock.onGet(`${BASE_URL}/fe/formApplication/findUsedApplication`).reply(200, mockData);
 
     const result = await fetchUsedApplication();
@@ -422,7 +427,7 @@ describe('fetchMyAppList - 获取我的应用列表', () => {
   it('应返回我的应用列表', async () => {
     const mockData = [
       { id: '1', appName: '我的应用1', icon: 'icon1.png' },
-      { id: '2', appName: '我的应用2', icon: 'icon2.png' },
+      { id: '2', appName: '我的应用2', icon: 'icon2.png' }
     ];
     mock.onGet(`${BASE_URL}/fe/formApplication/myAppList`).reply(200, mockData);
 
@@ -571,7 +576,7 @@ describe('fetchApplicationGroupTree - 获取分组树形结构', () => {
   it('应返回分组树', async () => {
     const mockData = [
       { id: '1', groupName: '分组1', children: [{ id: '2', groupName: '子分组' }] },
-      { id: '3', groupName: '分组2', children: [] },
+      { id: '3', groupName: '分组2', children: [] }
     ];
     mock.onGet(`${BASE_URL}/fe/formApplication/group/treeData`).reply(200, mockData);
 
@@ -630,7 +635,10 @@ describe('fetchApplicationGroupDetail - 获取分组详情', () => {
     const mockData = {
       id: '1',
       groupName: '父分组',
-      children: [{ id: '2', groupName: '子分组1' }, { id: '3', groupName: '子分组2' }],
+      children: [
+        { id: '2', groupName: '子分组1' },
+        { id: '3', groupName: '子分组2' }
+      ]
     };
     mock.onGet(`${BASE_URL}/fe/formApplication/group/1`).reply(200, mockData);
 

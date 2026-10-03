@@ -1,70 +1,14 @@
-<template>
-  <div>
-    <n-form inline :show-feedback="false">
-      <div style="margin-left: 28px">
-        <n-form-item label="默认权限">
-          <n-select
-            v-model:value="dataLevel"
-            :options="dataLevelOptions"
-            style="width: 180px; margin-right: 10px"
-          />
-          <n-button type="primary" :loading="submitLoading" @click="onSubmit('dataLevel')">保存</n-button>
-        </n-form-item>
-      </div>
-
-      <div>
-        <n-form-item label="仅查看本部门">
-          <n-input
-            placeholder="选择人员"
-            readonly
-            :value="deptUserName"
-            style="width: 400px; margin-right: 10px"
-            @click="setUser('deptUser')"
-          />
-          <n-button type="primary" :loading="submitLoading" @click="onSubmit('deptUser')">保存</n-button>
-        </n-form-item>
-      </div>
-      <div>
-        <n-form-item label="仅查看本公司">
-          <n-input
-            placeholder="选择人员"
-            readonly
-            :value="companyUserName"
-            style="width: 400px; margin-right: 10px"
-            @click="setUser('companyUser')"
-          />
-          <n-button type="primary" :loading="submitLoading" @click="onSubmit('companyUser')">保存</n-button>
-        </n-form-item>
-      </div>
-      <div>
-        <n-form-item label="查看所有组织">
-          <n-input
-            placeholder="选择人员"
-            readonly
-            :value="organizationUserName"
-            style="width: 400px; margin-right: 10px"
-            @click="setUser('organizationUser')"
-          />
-          <n-button type="primary" :loading="submitLoading" @click="onSubmit('organizationUser')">保存</n-button>
-        </n-form-item>
-      </div>
-    </n-form>
-    <user-selector ref="userSelectorRef" :limit="0" @ok="userSelectorFun" />
-  </div>
-</template>
-
 <script setup lang="ts">
 /**
  * 通讯录权限设置
  * 真实调用 /system/addressSetting 接口；删除原 Promise.resolve 占位。
  */
-import { ref, onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useMessage } from 'naive-ui';
-
 import {
+  type AddressSettingItem,
   fetchGetAddressSetting,
-  fetchSaveAddressSetting,
-  type AddressSettingItem
+  fetchSaveAddressSetting
 } from '@/service/api/system/personal-setting';
 
 defineOptions({ name: 'AddressConfigSetting' });
@@ -204,6 +148,57 @@ function userSelectorFun(data: any[]) {
 
 onMounted(getAddressSetting);
 </script>
+
+<template>
+  <div>
+    <NForm inline :show-feedback="false">
+      <div style="margin-left: 28px">
+        <NFormItem label="默认权限">
+          <NSelect v-model:value="dataLevel" :options="dataLevelOptions" style="width: 180px; margin-right: 10px" />
+          <NButton type="primary" :loading="submitLoading" @click="onSubmit('dataLevel')">保存</NButton>
+        </NFormItem>
+      </div>
+
+      <div>
+        <NFormItem label="仅查看本部门">
+          <NInput
+            placeholder="选择人员"
+            readonly
+            :value="deptUserName"
+            style="width: 400px; margin-right: 10px"
+            @click="setUser('deptUser')"
+          />
+          <NButton type="primary" :loading="submitLoading" @click="onSubmit('deptUser')">保存</NButton>
+        </NFormItem>
+      </div>
+      <div>
+        <NFormItem label="仅查看本公司">
+          <NInput
+            placeholder="选择人员"
+            readonly
+            :value="companyUserName"
+            style="width: 400px; margin-right: 10px"
+            @click="setUser('companyUser')"
+          />
+          <NButton type="primary" :loading="submitLoading" @click="onSubmit('companyUser')">保存</NButton>
+        </NFormItem>
+      </div>
+      <div>
+        <NFormItem label="查看所有组织">
+          <NInput
+            placeholder="选择人员"
+            readonly
+            :value="organizationUserName"
+            style="width: 400px; margin-right: 10px"
+            @click="setUser('organizationUser')"
+          />
+          <NButton type="primary" :loading="submitLoading" @click="onSubmit('organizationUser')">保存</NButton>
+        </NFormItem>
+      </div>
+    </NForm>
+    <UserSelector ref="userSelectorRef" :limit="0" @ok="userSelectorFun" />
+  </div>
+</template>
 
 <style lang="scss" scoped>
 .mgr10 {

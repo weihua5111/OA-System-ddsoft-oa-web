@@ -1,103 +1,24 @@
-<template>
-  <div class="my-question-container">
-    <!-- 页面标题 -->
-    <div class="page-header">
-      <h1 class="page-title">我的提问</h1>
-      <n-button type="primary" @click="handleCreate">
-        <template #icon>
-          <n-icon aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
-        </template>
-        发起提问
-      </n-button>
-    </div>
-
-    <!-- Tabs 切换 -->
-    <div class="tabs-section">
-      <n-tabs v-model:value="activeTab" type="line" @update:value="handleTabChange">
-        <n-tab name="all">全部</n-tab>
-        <n-tab name="pending">待回答</n-tab>
-        <n-tab name="answered">已回答</n-tab>
-        <n-tab name="accepted">已采纳</n-tab>
-      </n-tabs>
-    </div>
-
-    <!-- 搜索区域 -->
-    <div class="search-section">
-      <n-card :bordered="false">
-        <n-space align="center" justify="space-between">
-          <n-input
-            v-model:value="searchKeyword"
-            placeholder="搜索我的问题..."
-            clearable
-            style="width: 300px"
-            @keyup.enter="handleSearch"
-          >
-            <template #prefix>
-              <n-icon aria-hidden="true"><NIcon aria-hidden="true"><SearchOutline /></NIcon></n-icon>
-            </template>
-          </n-input>
-          <n-button type="primary" @click="handleSearch">
-            搜索
-          </n-button>
-        </n-space>
-      </n-card>
-    </div>
-
-    <!-- 问题列表 -->
-    <div class="list-section">
-      <n-card :bordered="false" v-loading="loading">
-        <n-empty v-if="!loading && filteredQuestions.length === 0" description="暂无相关问题">
-          <template #extra>
-            <n-button size="small" type="primary" @click="handleCreate">立即提问</n-button>
-          </template>
-        </n-empty>
-
-        <n-data-table
-          v-else
-          :columns="columns"
-          :data="paginatedQuestions"
-          :bordered="false"
-          :row-key="(row: Question) => row.id"
-        />
-
-        <!-- 分页 -->
-        <div class="pagination" v-if="filteredQuestions.length > 0">
-          <n-pagination
-            v-model:page="pageNo"
-            :page-count="totalPages"
-            :page-slot="5"
-            show-quick-jumper
-            @update:page="handlePageChange"
-          />
-        </div>
-      </n-card>
-    </div>
-
-    <!-- 删除确认弹窗 -->
-    <n-modal
-      v-model:show="showDeleteModal"
-      preset="dialog"
-      title="确认删除"
-      content="确定要删除这个问题吗？删除后无法恢复。"
-      positive-text="确定删除"
-      negative-text="取消"
-      @positive-click="confirmDelete"
-      @negative-click="showDeleteModal = false"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, h } from 'vue';
+import { computed, h, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { useMessage, NTag, NCard, NTabs, NTab, NInput, NButton, NIcon, NSpace, NDataTable, NPagination, NEmpty, NModal, NPopconfirm } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
 import {
-  AddOutline,
-  SearchOutline
-} from '@vicons/ionicons5';;;
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NIcon,
+  NInput,
+  NModal,
+  NPagination,
+  NPopconfirm,
+  NSpace,
+  NTab,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import { AddOutline, SearchOutline } from '@vicons/ionicons5';
 
 interface Question {
   id: string;
@@ -113,9 +34,30 @@ const message = useMessage();
 
 // Mock 数据
 const mockQuestions = ref<Question[]>([
-  { id: '1', title: 'Flowable流程变量如何跨节点传递？', category: 'IT技术', status: '已采纳', answerCount: 3, createTime: '2026-03-28' },
-  { id: '2', title: 'PostgreSQL 锁等待超时如何排查？', category: '数据分析', status: '已回答', answerCount: 2, createTime: '2026-03-25' },
-  { id: '3', title: 'Vue3 项目首屏加载优化方案', category: 'IT技术', status: '待回答', answerCount: 0, createTime: '2026-03-20' },
+  {
+    id: '1',
+    title: 'Flowable流程变量如何跨节点传递？',
+    category: 'IT技术',
+    status: '已采纳',
+    answerCount: 3,
+    createTime: '2026-03-28'
+  },
+  {
+    id: '2',
+    title: 'PostgreSQL 锁等待超时如何排查？',
+    category: '数据分析',
+    status: '已回答',
+    answerCount: 2,
+    createTime: '2026-03-25'
+  },
+  {
+    id: '3',
+    title: 'Vue3 项目首屏加载优化方案',
+    category: 'IT技术',
+    status: '待回答',
+    answerCount: 0,
+    createTime: '2026-03-20'
+  }
 ]);
 
 // 状态
@@ -130,10 +72,14 @@ const currentDeleteId = ref<string | null>(null);
 // 根据状态获取标签类型
 const getStatusType = (status: string): 'success' | 'info' | 'warning' => {
   switch (status) {
-    case '已采纳': return 'success';
-    case '已回答': return 'info';
-    case '待回答': return 'warning';
-    default: return 'info';
+    case '已采纳':
+      return 'success';
+    case '已回答':
+      return 'info';
+    case '待回答':
+      return 'warning';
+    default:
+      return 'info';
   }
 };
 
@@ -178,28 +124,34 @@ const columns: DataTableColumns<Question> = [
     align: 'center',
     render(row) {
       return h(NSpace, { size: 'small', justify: 'center' }, () => [
-        h(NButton, {
-          size: 'small',
-          quaternary: true,
-          onClick: () => handleView(row)
-        }, () => [
-          h(NIcon, () => h(EyeOutline))
-        ]),
-        h(NButton, {
-          size: 'small',
-          quaternary: true,
-          onClick: () => handleEdit(row)
-        }, () => [
-          h(NIcon, () => h(CreateOutline))
-        ]),
-        h(NButton, {
-          size: 'small',
-          quaternary: true,
-          type: 'error',
-          onClick: () => handleDelete(row)
-        }, () => [
-          h(NIcon, () => h(TrashOutline))
-        ])
+        h(
+          NButton,
+          {
+            size: 'small',
+            quaternary: true,
+            onClick: () => handleView(row)
+          },
+          () => [h(NIcon, () => h(EyeOutline))]
+        ),
+        h(
+          NButton,
+          {
+            size: 'small',
+            quaternary: true,
+            onClick: () => handleEdit(row)
+          },
+          () => [h(NIcon, () => h(CreateOutline))]
+        ),
+        h(
+          NButton,
+          {
+            size: 'small',
+            quaternary: true,
+            type: 'error',
+            onClick: () => handleDelete(row)
+          },
+          () => [h(NIcon, () => h(TrashOutline))]
+        )
       ]);
     }
   }
@@ -222,10 +174,7 @@ const filteredQuestions = computed(() => {
   // 搜索过滤
   if (searchKeyword.value) {
     const keyword = searchKeyword.value.toLowerCase();
-    result = result.filter(q =>
-      q.title.toLowerCase().includes(keyword) ||
-      q.category.toLowerCase().includes(keyword)
-    );
+    result = result.filter(q => q.title.toLowerCase().includes(keyword) || q.category.toLowerCase().includes(keyword));
   }
 
   return result;
@@ -288,6 +237,97 @@ const handleCreate = () => {
   router.push('/market/answer/ask');
 };
 </script>
+
+<template>
+  <div class="my-question-container">
+    <!-- 页面标题 -->
+    <div class="page-header">
+      <h1 class="page-title">我的提问</h1>
+      <NButton type="primary" @click="handleCreate">
+        <template #icon>
+          <NIcon aria-hidden="true">
+            <NIcon aria-hidden="true"><AddOutline /></NIcon>
+          </NIcon>
+        </template>
+        发起提问
+      </NButton>
+    </div>
+
+    <!-- Tabs 切换 -->
+    <div class="tabs-section">
+      <NTabs v-model:value="activeTab" type="line" @update:value="handleTabChange">
+        <NTab name="all">全部</NTab>
+        <NTab name="pending">待回答</NTab>
+        <NTab name="answered">已回答</NTab>
+        <NTab name="accepted">已采纳</NTab>
+      </NTabs>
+    </div>
+
+    <!-- 搜索区域 -->
+    <div class="search-section">
+      <NCard :bordered="false">
+        <NSpace align="center" justify="space-between">
+          <NInput
+            v-model:value="searchKeyword"
+            placeholder="搜索我的问题..."
+            clearable
+            style="width: 300px"
+            @keyup.enter="handleSearch"
+          >
+            <template #prefix>
+              <NIcon aria-hidden="true">
+                <NIcon aria-hidden="true"><SearchOutline /></NIcon>
+              </NIcon>
+            </template>
+          </NInput>
+          <NButton type="primary" @click="handleSearch">搜索</NButton>
+        </NSpace>
+      </NCard>
+    </div>
+
+    <!-- 问题列表 -->
+    <div class="list-section">
+      <NCard v-loading="loading" :bordered="false">
+        <NEmpty v-if="!loading && filteredQuestions.length === 0" description="暂无相关问题">
+          <template #extra>
+            <NButton size="small" type="primary" @click="handleCreate">立即提问</NButton>
+          </template>
+        </NEmpty>
+
+        <NDataTable
+          v-else
+          :columns="columns"
+          :data="paginatedQuestions"
+          :bordered="false"
+          :row-key="(row: Question) => row.id"
+        />
+
+        <!-- 分页 -->
+        <div v-if="filteredQuestions.length > 0" class="pagination">
+          <NPagination
+            v-model:page="pageNo"
+            :page-count="totalPages"
+            :page-slot="5"
+            show-quick-jumper
+            @update:page="handlePageChange"
+          />
+        </div>
+      </NCard>
+    </div>
+
+    <!-- 删除确认弹窗 -->
+    <NModal
+      v-model:show="showDeleteModal"
+      preset="dialog"
+      title="确认删除"
+      content="确定要删除这个问题吗？删除后无法恢复。"
+      positive-text="确定删除"
+      negative-text="取消"
+      @positive-click="confirmDelete"
+      @negative-click="showDeleteModal = false"
+    />
+  </div>
+</template>
 
 <style scoped>
 .my-question-container {

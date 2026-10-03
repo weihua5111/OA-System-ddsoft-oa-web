@@ -2,7 +2,6 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useMessage } from 'naive-ui';
-
 import ProcessDefSet from '../settings/definitionConfig/ProcessDefSet.vue';
 
 defineOptions({ name: 'StepSettings' });

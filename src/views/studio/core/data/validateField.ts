@@ -107,7 +107,7 @@ export function validateField(value: unknown, rules: FieldValidation | null | un
   }
 
   // number 规则之外的 min/max 数字范围
-  if (rules.rules.includes('number') || (rules.min != null || rules.max != null)) {
+  if (rules.rules.includes('number') || rules.min != null || rules.max != null) {
     const n = Number(str);
     if (Number.isFinite(n)) {
       if (rules.min != null && n < rules.min) return { ok: false, message: custom || DEFAULT_MSG.number };
@@ -152,12 +152,7 @@ export function validateFormTree(
     const rules = readFieldValidation(node.props);
     if (!rules) continue;
     const runtime = getRuntimeText?.(id);
-    const value =
-      runtime !== undefined
-        ? runtime
-        : node.props.value !== undefined
-          ? node.props.value
-          : node.props.text;
+    const value = runtime !== undefined ? runtime : node.props.value !== undefined ? node.props.value : node.props.text;
     const r = validateField(value, rules);
     if (!r.ok) failures.push({ nodeId: id, message: r.message });
   }

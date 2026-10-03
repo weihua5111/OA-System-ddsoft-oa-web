@@ -1,11 +1,20 @@
-﻿<template>
+<script lang="ts" setup>
+import { defineAsyncComponent } from 'vue';
+import PageVersionAutoSave from '@/views/design/components/PageVersion/PageVersionAutoSave.vue';
+// 20260810-陈伟华-性能优化：Mobile 内的 CanvasHeader/Center/Footer 改为异步加载。
+const CanvasHeader = defineAsyncComponent(() => import('./CanvasHeader/index.vue'));
+const CanvasCenter = defineAsyncComponent(() => import('./CanvasCenter/index.vue'));
+const CanvasFooter = defineAsyncComponent(() => import('./CanvasFooter/index.vue'));
+</script>
+
+<template>
   <div class="yft-design">
     <div class="layout-content">
       <!-- <MobileThumb class="layout-mobile-thumb" />  -->
       <div class="layout-mobile-center">
         <CanvasHeader class="center-header" />
-        <CanvasCenter class="center-body"/>
-        <CanvasFooter class="center-footer"/>
+        <CanvasCenter class="center-body" />
+        <CanvasFooter class="center-footer" />
       </div>
     </div>
     <div class="layout-barcode">
@@ -15,16 +24,6 @@
     <PageVersionAutoSave />
   </div>
 </template>
-
-<script lang="ts" setup>
-import { defineAsyncComponent } from 'vue'
-import PageVersionAutoSave from "@/views/design/components/PageVersion/PageVersionAutoSave.vue";
-// 20260810-陈伟华-性能优化：Mobile 内的 CanvasHeader/Center/Footer 改为异步加载。
-const CanvasHeader = defineAsyncComponent(() => import('./CanvasHeader/index.vue'))
-const CanvasCenter = defineAsyncComponent(() => import('./CanvasCenter/index.vue'))
-const CanvasFooter = defineAsyncComponent(() => import('./CanvasFooter/index.vue'))
-
-</script>
 
 <style lang="scss" scoped>
 .yft-design {
@@ -45,7 +44,9 @@ const CanvasFooter = defineAsyncComponent(() => import('./CanvasFooter/index.vue
   background-color: #fff;
   flex-direction: column;
   user-select: none;
-  transition: left 0.5s linear, right 0.5s linear;
+  transition:
+    left 0.5s linear,
+    right 0.5s linear;
 }
 .layout-mobile-center {
   width: 100%;

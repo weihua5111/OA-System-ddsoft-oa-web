@@ -1,20 +1,20 @@
-﻿/**
+/**
  * SnailJob分布式任务调度- API接口
  */
 import { request } from '@/service/request';
 
 // ============= 类型定义 =============
 
-/** 任务状态（0-停止 1-启动 2-暂停）*/
+/** 任务状态（0-停止 1-启动 2-暂停） */
 export type SnailJobStatus = '0' | '1' | '2';
 
-/** 执行器类型（1-bean 2-spring bean 3-python 4-http）*/
+/** 执行器类型（1-bean 2-spring bean 3-python 4-http） */
 export type ExecutorType = '1' | '2' | '3' | '4';
 
-/** 任务类型（1-简单 2-广播 3-失败重试 4-延迟 5-分片 6-工作流）*/
+/** 任务类型（1-简单 2-广播 3-失败重试 4-延迟 5-分片 6-工作流） */
 export type TaskType = '1' | '2' | '3' | '4' | '5' | '6';
 
-/** 执行状态（0-成功 1-失败 2-取消）*/
+/** 执行状态（0-成功 1-失败 2-取消） */
 export type ExecuteStatus = '0' | '1' | '2';
 
 /** 任务信息 */
@@ -31,17 +31,17 @@ export interface SnailJob {
   executorHandler?: string;
   /** 执行参数 */
   executorParam?: string;
-  /** 执行器类型（1-bean 2-spring bean 3-python 4-http）*/
+  /** 执行器类型（1-bean 2-spring bean 3-python 4-http） */
   executorType?: ExecutorType | string;
-  /** 任务类型（1-简单 2-广播 3-失败重试 4-延迟 5-分片 6-工作流）*/
+  /** 任务类型（1-简单 2-广播 3-失败重试 4-延迟 5-分片 6-工作流） */
   taskType?: TaskType | string;
-  /** 任务状态（0-停止 1-启动 2-暂停）*/
+  /** 任务状态（0-停止 1-启动 2-暂停） */
   status?: SnailJobStatus | string;
-  /** Cron表达式*/
+  /** Cron表达式 */
   cronExpression?: string;
   /** 失败重试次数 */
   retryCount?: number;
-  /** 超时时间（秒）*/
+  /** 超时时间（秒） */
   timeout?: number;
   /** 分片参数 */
   shardingParam?: string;
@@ -51,17 +51,17 @@ export interface SnailJob {
   maxThreadNum?: number;
   /** 客户端ID */
   clientId?: string;
-  /** 下次执行时间*/
+  /** 下次执行时间 */
   nextFireTime?: string;
-  /** 最后执行时间*/
+  /** 最后执行时间 */
   lastFireTime?: string;
-  /** 最后执行状态（0-成功 1-失败）*/
+  /** 最后执行状态（0-成功 1-失败） */
   lastExecuteStatus?: ExecuteStatus | string;
-  /** 创建人*/
+  /** 创建人 */
   createBy?: string;
   /** 创建时间 */
   createTime?: string;
-  /** 更新人*/
+  /** 更新人 */
   updateBy?: string;
   /** 更新时间 */
   updateTime?: string;
@@ -79,13 +79,13 @@ export interface SnailJobQuery {
   jobName?: string;
   /** 任务组名 */
   jobGroup?: string;
-  /** 任务状态*/
+  /** 任务状态 */
   status?: SnailJobStatus | string;
-  /** 执行器类型*/
+  /** 执行器类型 */
   executorType?: ExecutorType | string;
   /** 任务类型 */
   taskType?: TaskType | string;
-  /** 开始日期*/
+  /** 开始日期 */
   startDate?: string;
   /** 结束日期 */
   endDate?: string;
@@ -103,7 +103,7 @@ export interface SnailJobLog {
   jobGroup?: string;
   /** 执行器处理器 */
   executorHandler?: string;
-  /** 执行器类型*/
+  /** 执行器类型 */
   executorType?: string;
   /** 任务类型 */
   taskType?: string;
@@ -111,9 +111,9 @@ export interface SnailJobLog {
   executorParam?: string;
   /** 执行时间 */
   executeTime?: string;
-  /** 执行状态（0-成功 1-失败 2-取消）*/
+  /** 执行状态（0-成功 1-失败 2-取消） */
   executeStatus?: ExecuteStatus | string;
-  /** 执行耗时（毫秒）*/
+  /** 执行耗时（毫秒） */
   executeDuration?: number;
   /** 失败原因 */
   failReason?: string;
@@ -135,9 +135,9 @@ export interface SnailJobLogQuery {
   pageSize?: number;
   /** 任务ID */
   jobId?: number;
-  /** 执行状态*/
+  /** 执行状态 */
   executeStatus?: ExecuteStatus | string;
-  /** 开始日期*/
+  /** 开始日期 */
   startDate?: string;
   /** 结束日期 */
   endDate?: string;
@@ -329,7 +329,7 @@ export const SNAIL_JOB_STATUS_OPTIONS: Record<string, { label: string; type: str
   '2': { label: '暂停', type: 'warning' }
 };
 
-/** 任务状态列表（下拉选择）*/
+/** 任务状态列表（下拉选择） */
 export const SNAIL_JOB_STATUS_LIST = [
   { label: '停止', value: '0' },
   { label: '启动', value: '1' },
@@ -344,7 +344,7 @@ export const EXECUTOR_TYPE_OPTIONS: Record<string, { label: string; icon: string
   '4': { label: 'HTTP', icon: 'carbon:request' }
 };
 
-/** 执行器类型列表*/
+/** 执行器类型列表 */
 export const EXECUTOR_TYPE_LIST = [
   { label: 'Bean', value: '1' },
   { label: 'Spring Bean', value: '2' },
@@ -379,7 +379,7 @@ export const EXECUTE_STATUS_OPTIONS: Record<string, { label: string; type: strin
   '2': { label: '取消', type: 'warning' }
 };
 
-/** 执行状态列表*/
+/** 执行状态列表 */
 export const EXECUTE_STATUS_LIST = [
   { label: '成功', value: '0' },
   { label: '失败', value: '1' },

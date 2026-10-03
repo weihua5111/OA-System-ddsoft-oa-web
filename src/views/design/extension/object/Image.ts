@@ -1,72 +1,67 @@
-﻿import { ClipPathType } from '@/views/design/configs/key'
-import { strokeImage } from '@/views/design/extension/effects/image.stroke'
-import { setMaskCanvas } from '@/views/design/extension/effects/image.mask'
-import { addCropImageInteractions, isolateObjectForEdit } from '@/views/design/extension/mixins/cropping.mixin'
-import { 
-  croppingControlSet, 
-  flipXCropControls, 
-  flipXYCropControls, 
-  flipYCropControls 
-} from '@/views/design/extension/controls/cropping/cropping.controls'
-import { 
-  Image as OriginImage, 
-  Point, 
-  Object as FabricObject, 
-  util, 
-  classRegistry,
-  TPointerEventInfo, 
-  TPointerEvent, 
-  ImageProps, 
-  TClassProperties, 
-  ImageSource, 
-  TOptions 
-} from 'fabric'
-import { EffectItem } from '@/views/design/types/common'
-import { Mask } from '@/views/design/types/elements'
-import type { Abortable } from 'fabric'
-
+import { Object as FabricObject, Image as OriginImage, Point, classRegistry, util } from 'fabric';
+import type {
+  Abortable,
+  ImageProps,
+  ImageSource,
+  TClassProperties,
+  TOptions,
+  TPointerEvent,
+  TPointerEventInfo
+} from 'fabric';
+import type { ClipPathType } from '@/views/design/configs/key';
+import { strokeImage } from '@/views/design/extension/effects/image.stroke';
+import { setMaskCanvas } from '@/views/design/extension/effects/image.mask';
+import { addCropImageInteractions, isolateObjectForEdit } from '@/views/design/extension/mixins/cropping.mixin';
+import {
+  croppingControlSet,
+  flipXCropControls,
+  flipXYCropControls,
+  flipYCropControls
+} from '@/views/design/extension/controls/cropping/cropping.controls';
+import type { EffectItem } from '@/views/design/types/common';
+import type { Mask } from '@/views/design/types/elements';
 
 export class Image extends OriginImage {
-  public isCropping?: false
-  public cropKey?: ClipPathType
-  public cropPath?: string
-  public cropSize?: number
-  public originWidth?: number
-  public originHeight?: number
-  public effects?: EffectItem[]
-  public groupMask?: Mask
+  public isCropping?: false;
+  public cropKey?: ClipPathType;
+  public cropPath?: string;
+  public cropSize?: number;
+  public originWidth?: number;
+  public originHeight?: number;
+  public effects?: EffectItem[];
+  public groupMask?: Mask;
   constructor(element: ImageSource, options?: any) {
     super(element, { filters: [], ...options });
-    this.effects = options?.effects
-    this.groupMask = options?.groupMask
-    this.renderEffects()
-    this.on('mousedblclick', this.doubleClickHandler.bind(this))
+    this.effects = options?.effects;
+    this.groupMask = options?.groupMask;
+    this.renderEffects();
+    this.on('mousedblclick', this.doubleClickHandler.bind(this));
   }
 
   public doubleClickHandler(e: TPointerEventInfo<TPointerEvent>) {
-    if (!this.canvas || !e.target || e.target !== this || (e.target.lockMovementX && e.target.lockMovementY)) return
-    this.set({__isCropping: true, clipPath: undefined})
-    this.canvas.setActiveObject(this as any)
-    this.canvas.requestRenderAll()
+    if (!this.canvas || !e.target || e.target !== this || (e.target.lockMovementX && e.target.lockMovementY)) return;
+    this.set({ __isCropping: true, clipPath: undefined });
+    this.canvas.setActiveObject(this as any);
+    this.canvas.requestRenderAll();
   }
 
   public get __isCropping() {
-    return this.isCropping
+    return this.isCropping;
   }
 
   public set __isCropping(value) {
-    this.isCropping = value
+    this.isCropping = value;
     if (this.__isCropping) {
-      this.onMousedbclickEvent()
+      this.onMousedbclickEvent();
     }
   }
 
   public onMousedbclickEvent() {
-    const fabricCanvas = this.canvas
-    if (!fabricCanvas) return
+    const fabricCanvas = this.canvas;
+    if (!fabricCanvas) return;
     fabricCanvas.defaultCursor = 'move';
-    isolateObjectForEdit(this as any)
-    this.lastEventTop = this.top
+    isolateObjectForEdit(this as any);
+    this.lastEventTop = this.top;
     this.lastEventLeft = this.left;
     this.setupDragMatrix();
     this.bindCropModeHandlers();
@@ -81,10 +76,9 @@ export class Image extends OriginImage {
       this.controls = flipXYCropControls;
     }
     if (this.scaleX != this.scaleY) {
-      this.setControlsVisibility({tlS: false, trS: false, blS: false, brS: false});
-    } 
-    else {
-      this.setControlsVisibility({tlS: true, trS: true, blS: true, brS: true});
+      this.setControlsVisibility({ tlS: false, trS: false, blS: false, brS: false });
+    } else {
+      this.setControlsVisibility({ tlS: true, trS: true, blS: true, brS: true });
     }
     this.setCoords();
     fabricCanvas.centeredKey = null;
@@ -93,35 +87,35 @@ export class Image extends OriginImage {
   }
 
   get _cropKey() {
-    return this.cropKey
+    return this.cropKey;
   }
 
   set _cropKey(key) {
-    this.cropSize = Math.min(this.width, this.height)
+    this.cropSize = Math.min(this.width, this.height);
     if (this.cropKey !== key && key) {
-      this.clipPath = undefined
+      this.clipPath = undefined;
     }
-    this.cropKey = key
-    this.setCropCoords(this.cropSize, this.cropSize)
+    this.cropKey = key;
+    this.setCropCoords(this.cropSize, this.cropSize);
   }
 
   // 初始化效果
   initEffects() {
     // 缓存原始字符创，用于恢复以及从原图绘制新图
-    if (!this.effects) return
-    this.originWidth = this.width
-    this.originHeight = this.height
-    this.originSrc = this.getSrc()
+    if (!this.effects) return;
+    this.originWidth = this.width;
+    this.originHeight = this.height;
+    this.originSrc = this.getSrc();
   }
 
   setCropCoords(width: number, height: number) {
     if (!this.clipPath) {
-      const left = this.left + this.getOriginalElementWidth() / 2 - width / 2
-      const top = this.top + this.getOriginalElementHeight() / 2 - height / 2
-      this.cropX = left - this.left
-      this.cropY = top - this.top
-      this.width = width
-      this.height = height
+      const left = this.left + this.getOriginalElementWidth() / 2 - width / 2;
+      const top = this.top + this.getOriginalElementHeight() / 2 - height / 2;
+      this.cropX = left - this.left;
+      this.cropY = top - this.top;
+      this.width = width;
+      this.height = height;
     }
   }
 
@@ -154,24 +148,24 @@ export class Image extends OriginImage {
       width: this.getOriginalElementWidth(),
       height: this.getOriginalElementHeight(),
       strokeWidth: this.strokeWidth,
-      ...options,
+      ...options
     };
     // stroke is applied before/after transformations are applied according to `strokeUniform`
     const strokeWidth = dimOptions.strokeWidth;
-    let preScalingStrokeValue = strokeWidth, postScalingStrokeValue = 0;
+    let preScalingStrokeValue = strokeWidth;
+    let postScalingStrokeValue = 0;
 
     if (this.strokeUniform) {
       preScalingStrokeValue = 0;
       postScalingStrokeValue = strokeWidth;
     }
-    const dimX = dimOptions.width + preScalingStrokeValue,
-      dimY = dimOptions.height + preScalingStrokeValue,
-      noSkew = dimOptions.skewX === 0 && dimOptions.skewY === 0;
+    const dimX = dimOptions.width + preScalingStrokeValue;
+    const dimY = dimOptions.height + preScalingStrokeValue;
+    const noSkew = dimOptions.skewX === 0 && dimOptions.skewY === 0;
     let finalDimensions;
     if (noSkew) {
       finalDimensions = new Point(dimX * dimOptions.scaleX, dimY * dimOptions.scaleY);
-    } 
-    else {
+    } else {
       finalDimensions = util.sizeAfterTransform(dimX, dimY, dimOptions);
     }
 
@@ -194,40 +188,34 @@ export class Image extends OriginImage {
       const elHeight = this.getElementHeight();
       const imageCopyX = -(this.cropX || 0) - width / 2;
       const imageCopyY = -(this.cropY || 0) - height / 2;
-      ctx.drawImage(
-        elementToDraw,
-        imageCopyX,
-        imageCopyY,
-        elWidth,
-        elHeight,
-      );
+      ctx.drawImage(elementToDraw, imageCopyX, imageCopyY, elWidth, elHeight);
       ctx.globalAlpha = 1;
     }
     super._render(ctx);
-    this._drawCroppingLines(ctx)
-    this._drawCroppingPath(ctx)
+    this._drawCroppingLines(ctx);
+    this._drawCroppingPath(ctx);
     ctx.restore();
   }
 
-  drawBorders(ctx: CanvasRenderingContext2D, options:any, styleOverride:any) {
+  drawBorders(ctx: CanvasRenderingContext2D, options: any, styleOverride: any) {
     this._renderCroppingBorders(ctx);
     super.drawBorders(ctx, options, styleOverride);
   }
 
   async renderEffects(type?: string) {
     if (this.effects) {
-      this.initEffects()
-      if (this.originSrc) await this.setSrc(this.originSrc)
+      this.initEffects();
+      if (this.originSrc) await this.setSrc(this.originSrc);
       for (let i = 0; i < this.effects.length; i++) {
-        const item = this.effects[i]
-        await strokeImage(item.stroke, item.strokeWidth, item.strokeLineJoin, this, type)
+        const item = this.effects[i];
+        await strokeImage(item.stroke, item.strokeWidth, item.strokeLineJoin, this, type);
       }
     }
   }
 
   async renderMask() {
     if (this.mask || this.groupMask) {
-      await setMaskCanvas(this)
+      await setMaskCanvas(this);
     }
   }
 
@@ -243,8 +231,8 @@ export class Image extends OriginImage {
       if (this.flipY) {
         scaling.y *= -1;
       }
-      const elWidth = (this.getElementWidth()) * multX * scaling.x;
-      const elHeight = (this.getElementHeight()) * multY * scaling.y;
+      const elWidth = this.getElementWidth() * multX * scaling.x;
+      const elHeight = this.getElementHeight() * multY * scaling.y;
       const { width, height } = this;
       const imageCopyX = (-this.cropX - width / 2) * multX * scaling.x;
       const imageCopyY = (-this.cropY - height / 2) * multY * scaling.y;
@@ -253,23 +241,28 @@ export class Image extends OriginImage {
       ctx.restore();
     }
   }
-  
-  static async fromURL<T extends TOptions<ImageProps>>(url: string, { crossOrigin, signal }: any | undefined, imageOptions: T): Promise<Image> {
+
+  static async fromURL<T extends TOptions<ImageProps>>(
+    url: string,
+    { crossOrigin, signal }: any | undefined,
+    imageOptions: T
+  ): Promise<Image> {
     // return util.loadImage(url, options).then((img) => new this(img, options));
-    return util.loadImage(url, { crossOrigin, signal, ...imageOptions }).then(
-      (img) => new this(img, imageOptions)
-    );
+    return util.loadImage(url, { crossOrigin, signal, ...imageOptions }).then(img => new this(img, imageOptions));
   }
 
-  static async fromObject({ filters: f, resizeFilter: rf, src, crossOrigin, ...object }: any, options?: { signal: AbortSignal }): Promise<Image> {
-    if (object.originSrc && object.effects) src = object.originSrc
-    if (object.originWidth && object.effects) object.width = object.originWidth
-    if (object.originHeight && object.effects) object.height = object.originHeight
+  static async fromObject(
+    { filters: f, resizeFilter: rf, src, crossOrigin, ...object }: any,
+    options?: { signal: AbortSignal }
+  ): Promise<Image> {
+    if (object.originSrc && object.effects) src = object.originSrc;
+    if (object.originWidth && object.effects) object.width = object.originWidth;
+    if (object.originHeight && object.effects) object.height = object.originHeight;
     return Promise.all([
       util.loadImage(src, { ...options, crossOrigin }),
       f && util.enlivenObjects(f, options),
       rf && util.enlivenObjects([rf], options),
-      util.enlivenObjectEnlivables(object, options),
+      util.enlivenObjectEnlivables(object, options)
     ]).then(([el, filters = [], [resizeFilter] = [], hydratedProps = {}]) => {
       const image = new this(el, {
         ...object,
@@ -277,13 +270,12 @@ export class Image extends OriginImage {
         crossOrigin,
         filters,
         resizeFilter,
-        ...hydratedProps,
+        ...hydratedProps
       });
-      image.renderMask()
-      return image
+      image.renderMask();
+      return image;
     });
   }
-
 }
 
 /** 必须在 prototype 中设置type，否则 fabric 会对 Image 打印 "Setting type has no effect" */
@@ -293,16 +285,14 @@ const imageDefaultValues: Partial<TClassProperties<Image>> = {
   minimumScaleTrigger: 0.5,
   cropX: 0,
   cropY: 0,
-  imageSmoothing: true,
+  imageSmoothing: true
 };
 
 Object.assign(Image.prototype, {
   cacheProperties: [...FabricObject.cacheProperties, 'cropX', 'cropY'],
   ...imageDefaultValues,
   ...addCropImageInteractions()
-})
+});
 
-classRegistry.setClass(Image)
-classRegistry.setSVGClass(Image)
-
-
+classRegistry.setClass(Image);
+classRegistry.setSVGClass(Image);

@@ -2,14 +2,13 @@
 /**
  * 个人详情视图
  * j前端参考: personalDetails.vue, MissionProfile.vue
- * 
+ *
  * 功能说明：
  * 1. 个人详细信息展示
  * 2. 编辑个人资料
  */
 import { ref } from 'vue';
-import { NCard, NForm, NFormItem, NInput, NButton, NIcon, NAvatar, NSpace, useMessage } from 'naive-ui';
-
+import { NAvatar, NButton, NCard, NForm, NFormItem, NIcon, NInput, NSpace, useMessage } from 'naive-ui';
 
 const message = useMessage();
 
@@ -32,7 +31,7 @@ function handleSave() {
 
 <template>
   <div class="personal-details-view">
-    <NCard title="个人资料" :bordered="false" style="border-radius: 8px;">
+    <NCard title="个人资料" :bordered="false" style="border-radius: 8px">
       <div class="profile-header">
         <NAvatar :size="80" src="/image/touxiang.svg" round />
         <div class="profile-info">
@@ -41,7 +40,7 @@ function handleSave() {
         </div>
       </div>
 
-      <NForm :model="formData" label-placement="left" label-width="80" style="margin-top: 24px;">
+      <NForm :model="formData" label-placement="left" label-width="80" style="margin-top: 24px">
         <NFormItem label="姓名">
           <NInput v-model:value="formData.name" placeholder="请输入姓名" />
         </NFormItem>

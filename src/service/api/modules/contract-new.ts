@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 合同管理 API - Contract Management API (FlowEngine 新后端)
  *
  * 对接新后端: D:\20250122\oa\flowengine-reborn\RuoYi-Vue-Plus-5.X
@@ -265,13 +265,15 @@ export function deleteContractFile(fileId: number) {
  * 获取合同附件列表
  */
 export function fetchContractFiles(contractId: number) {
-  return request<{
-    id: number;
-    fileName: string;
-    filePath: string;
-    fileSize: number;
-    uploadTime: string;
-  }[]>({
+  return request<
+    {
+      id: number;
+      fileName: string;
+      filePath: string;
+      fileSize: number;
+      uploadTime: string;
+    }[]
+  >({
     url: `/system/contract/${contractId}/files`,
     method: 'get'
   });
@@ -280,11 +282,14 @@ export function fetchContractFiles(contractId: number) {
 /**
  * 合同提醒设置 - 保存
  */
-export function saveContractReminder(contractId: number, data: {
-  reminderDays?: number;
-  reminderEnabled?: boolean;
-  reminderEmail?: string;
-}) {
+export function saveContractReminder(
+  contractId: number,
+  data: {
+    reminderDays?: number;
+    reminderEnabled?: boolean;
+    reminderEmail?: string;
+  }
+) {
   return request<void>({
     url: `/system/contract/reminder/${contractId}`,
     method: 'post',
@@ -296,13 +301,15 @@ export function saveContractReminder(contractId: number, data: {
  * 获取合同日志
  */
 export function fetchContractLogs(contractId: number) {
-  return request<{
-    id: number;
-    operation: string;
-    operator: string;
-    operateTime: string;
-    details: string;
-  }[]>({
+  return request<
+    {
+      id: number;
+      operation: string;
+      operator: string;
+      operateTime: string;
+      details: string;
+    }[]
+  >({
     url: `/system/contract/${contractId}/logs`,
     method: 'get'
   });

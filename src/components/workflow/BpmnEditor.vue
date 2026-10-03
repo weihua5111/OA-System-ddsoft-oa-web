@@ -1,15 +1,53 @@
-﻿/**
- * BpmnEditor - BPMN流程设计器
- *
- * 功能:
- * 1. 基于bpmn-js的BPMN流程设计器，支持可视化设计流程
- * 2. 支持属性面板配置Flowable扩展属性
- * 3. 支持导入导出Flowable JSON格式
- * 4. 支持拖拽元素创建
- */
+/** * BpmnEditor - BPMN流程设计器 * * 功能: * 1. 基于bpmn-js的BPMN流程设计器，支持可视化设计流程 * 2.
+支持属性面板配置Flowable扩展属性 * 3. 支持导入导出Flowable JSON格式 * 4. 支持拖拽元素创建 */
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick, markRaw } from 'vue';
-import { NButton, NButtonGroup, NSlider, NSpace, NTooltip, NSpin, NEmpty, NModal, NInput, useMessage, NIcon, NPopover, NTag, NSelect, NCheckbox } from 'naive-ui';
+import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import {
+  NButton,
+  NButtonGroup,
+  NCheckbox,
+  NEmpty,
+  NIcon,
+  NInput,
+  NModal,
+  NPopover,
+  NSelect,
+  NSlider,
+  NSpace,
+  NSpin,
+  NTag,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
+
+// 自定义翻译模块（用于BpmnJS国际化）
+import customTranslate from './utils/custom-translate';
+// 自定义 ContextPadProvider（把"Append task"改为"Append user task"）
+import customContextPad from './utils/custom-context-pad';
+
+// BPMN与Flowable格式转换器
+import { bpmnXmlToFlowableJson, flowableJsonToBpmnXml } from './utils/bpmn-converter';
+
+// Flowable 扩展（使用 lowerCase 避免 UserTask 被保存为 task）
+import flowableModdle from './moddle/flowable.json?raw';
+
+const props = withDefaults(defineProps<Props>(), {
+  xml: '',
+  isFlowableJson: false,
+  readonly: false,
+  showToolbar: true,
+  showPropertiesPanel: false,
+  processName: '流程设计',
+  showFlowableProperties: true
+});
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: string): void;
+  (e: 'save', xml: string, flowableJson?: string): void;
+  (e: 'change', element: any): void;
+  (e: 'error', error: Error): void;
+  (e: 'import', xml: string): void;
+}>();
 
 // 20260822-性能优化：bpmn-js（约 600KB）及其样式改为“初始化编辑器时按需加载”。
 // 原实现在组件模块顶层静态引入：任何引入本组件的页面都会把整个 bpmn 内核打进依赖链，
@@ -24,17 +62,6 @@ async function loadBpmnModeler() {
   ]);
   return BpmnModeler;
 }
-
-// 自定义翻译模块（用于BpmnJS国际化）
-import customTranslate from './utils/custom-translate';
-// 自定义 ContextPadProvider（把"Append task"改为"Append user task"）
-import customContextPad from './utils/custom-context-pad';
-
-// BPMN与Flowable格式转换器
-import { flowableJsonToBpmnXml, bpmnXmlToFlowableJson } from './utils/bpmn-converter';
-
-// Flowable 扩展（使用 lowerCase 避免 UserTask 被保存为 task）
-import flowableModdle from './moddle/flowable.json?raw';
 
 defineOptions({ name: 'BpmnEditor' });
 
@@ -54,24 +81,6 @@ interface Props {
   /** 是否显示Flowable扩展属性面板 */
   showFlowableProperties?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  xml: '',
-  isFlowableJson: false,
-  readonly: false,
-  showToolbar: true,
-  showPropertiesPanel: false,
-  processName: '流程设计',
-  showFlowableProperties: true
-});
-
-const emit = defineEmits<{
-  (e: 'update:modelValue', value: string): void;
-  (e: 'save', xml: string, flowableJson?: string): void;
-  (e: 'change', element: any): void;
-  (e: 'error', error: Error): void;
-  (e: 'import', xml: string): void;
-}>();
 
 const message = useMessage();
 
@@ -285,9 +294,11 @@ async function initEditor() {
     // 创建BpmnModeler实例
     bpmnModeler = new BpmnModeler({
       container: containerRef.value,
-      keyboard: props.readonly ? null : {
-        bindTo: document
-      },
+      keyboard: props.readonly
+        ? null
+        : {
+            bindTo: document
+          },
       additionalModules: [
         // 翻译模块：把按钮文字从英文替换为中文/友好文字
         customTranslate,
@@ -327,8 +338,14 @@ async function initEditor() {
     // 在 saveXML.serialized 事件中将所有自闭合的 Flowable 扩展标签改为显式闭合。
     bpmnModeler.on('saveXML.serialized', ({ xml }: { xml: string }) => {
       return xml
-        .replace(/<(bpmn:(?:userTask|serviceTask|scriptTask|sendTask|receiveTask|manualTask|businessRuleTask|callActivity|subProcess|transaction)[^>]*)\/>/gi, '<$1></$1>')
-        .replace(/<(flowable:(?:executionListener|taskListener|field|candidateStarter|formProperty|activitiOn|activitiExecutionEvent|activitiTaskEvent|activitiProcessEvent|activitiVariableEvent|activitiFormEvent|activitiHistoryEvent|activitiMembershipEvent)[^>]*)\/>/gi, '<$1></$1>');
+        .replace(
+          /<(bpmn:(?:userTask|serviceTask|scriptTask|sendTask|receiveTask|manualTask|businessRuleTask|callActivity|subProcess|transaction)[^>]*)\/>/gi,
+          '<$1></$1>'
+        )
+        .replace(
+          /<(flowable:(?:executionListener|taskListener|field|candidateStarter|formProperty|activitiOn|activitiExecutionEvent|activitiTaskEvent|activitiProcessEvent|activitiVariableEvent|activitiFormEvent|activitiHistoryEvent|activitiMembershipEvent)[^>]*)\/>/gi,
+          '<$1></$1>'
+        );
     });
 
     bpmnModeler.on('selection.changed', (event: { newSelection: any[] }) => {
@@ -361,7 +378,6 @@ async function initEditor() {
     bpmnModeler.on('viewbox.changed', (event: { viewbox: { scale: number } }) => {
       zoom.value = event.viewbox.scale;
     });
-
   } catch (error) {
     console.error('初始化BPMN设计器失败:', error);
     isReady.value = false;
@@ -415,7 +431,15 @@ function loadFlowableProperties(element: any) {
   for (const ed of eventDefinitions) {
     if (ed.$type === 'bpmn:TimerEventDefinition') {
       foundTimer = true;
-      timerType.value = ed.timeDate ? 'timeDate' : ed.timeDuration ? 'timeDuration' : ed.timeCycle ? 'timeCycle' : ed.timeRepeat ? 'repeat' : 'timeDuration';
+      timerType.value = ed.timeDate
+        ? 'timeDate'
+        : ed.timeDuration
+          ? 'timeDuration'
+          : ed.timeCycle
+            ? 'timeCycle'
+            : ed.timeRepeat
+              ? 'repeat'
+              : 'timeDuration';
       timerTimeDate.value = ed.timeDate?.get?.('body') || ed.timeDate || '';
       timerDuration.value = ed.timeDuration?.get?.('body') || ed.timeDuration || '';
       timerCycle.value = ed.timeCycle?.get?.('body') || ed.timeCycle || '';
@@ -499,7 +523,7 @@ function applyFlowableProperties() {
   // 定时器属性（适用于开始事件和边界事件）
   const elementType = selectedElementType.value;
   if ((elementType === 'bpmn:StartEvent' || elementType === 'bpmn:BoundaryEvent') && timerType.value !== 'None') {
-    updates['eventDefinitionType'] = 'bpmn:TimerEventDefinition';
+    updates.eventDefinitionType = 'bpmn:TimerEventDefinition';
     if (timerType.value === 'timeDate') {
       updates['flowable:timeDate'] = timerTimeDate.value;
     } else if (timerType.value === 'timeDuration') {
@@ -530,10 +554,12 @@ const isUserTask = computed(() => {
 // 计算是否为网关
 const isGateway = computed(() => {
   const type = selectedElementType.value;
-  return type === 'bpmn:ExclusiveGateway' ||
-         type === 'bpmn:ParallelGateway' ||
-         type === 'bpmn:InclusiveGateway' ||
-         type === 'bpmn:EventBasedGateway';
+  return (
+    type === 'bpmn:ExclusiveGateway' ||
+    type === 'bpmn:ParallelGateway' ||
+    type === 'bpmn:InclusiveGateway' ||
+    type === 'bpmn:EventBasedGateway'
+  );
 });
 
 // 导入流程图
@@ -613,12 +639,14 @@ async function getXml(): Promise<string> {
  * 自闭合标签 <bpmn:userTask .../>，但 Flowable XML parser 要求必须配对闭合。
  */
 function fixSelfClosingTags(xml: string): string {
-  return xml
-    // 【关键修复】捕获组只含标签名，属性在外层。
-    // 错误写法: <(bpmn:userTask ...)/> → <$1></$1> 导致属性在闭标签里重复出现。
-    // 正确写法: <(bpmn:...)([^/]*)/>   → <$1$2></$1> 属性不重复。
-    .replace(/<(bpmn:[a-zA-Z]+)([^/]*)\/>/g, '<$1$2></$1>')
-    .replace(/<(flowable:[a-zA-Z]+)([^/]*)\/>/g, '<$1$2></$1>');
+  return (
+    xml
+      // 【关键修复】捕获组只含标签名，属性在外层。
+      // 错误写法: <(bpmn:userTask ...)/> → <$1></$1> 导致属性在闭标签里重复出现。
+      // 正确写法: <(bpmn:...)([^/]*)/>   → <$1$2></$1> 属性不重复。
+      .replace(/<(bpmn:[a-zA-Z]+)([^/]*)\/>/g, '<$1$2></$1>')
+      .replace(/<(flowable:[a-zA-Z]+)([^/]*)\/>/g, '<$1$2></$1>')
+  );
 }
 
 // 从 bpmn-js elementRegistry 提取流程步骤（不解析 XML，最准确）
@@ -633,7 +661,7 @@ async function getSteps(): Promise<{ stepId: string; stepName: string; stepType:
     if (!flowElements) return [];
 
     // 从 XML 提取 id->name 映射，作为 element.name 为空时的 fallback
-    let xmlNameMap: Record<string, string> = {};
+    const xmlNameMap: Record<string, string> = {};
     try {
       const xml = await getXml();
       if (xml) {
@@ -686,7 +714,7 @@ async function getSteps(): Promise<{ stepId: string; stepName: string; stepType:
       const elName = el.name || '';
       const xmlName = xmlNameMap[el.id] || '';
       const defaultName = stepType === 'startEvent' ? '开始' : stepType === 'endEvent' ? '结束' : '';
-      const stepName = elName && elName !== el.id ? elName : (xmlName || defaultName);
+      const stepName = elName && elName !== el.id ? elName : xmlName || defaultName;
       steps.push({
         stepId: el.id || '',
         stepName,
@@ -764,7 +792,7 @@ async function handleFileImport(event: Event) {
   if (!file) return;
 
   const reader = new FileReader();
-  reader.onload = async (e) => {
+  reader.onload = async e => {
     const content = e.target?.result as string;
     if (!content) {
       message.error('读取文件失败');
@@ -872,16 +900,16 @@ function createShapeOnCanvas(type: string, name: string, extraProps: Record<stri
   // plane（BPMNDiagram 图形根）导致 createShape 出来的 shape 不在 process.flowElements
   // 里 —— 节点能画出来但移不动、存不进 XML（bpmn-js rules 拒绝移动"游离"shape）。
   const elementRegistry = bpmnModeler.get('elementRegistry');
-  const rootProcess = elementRegistry?.find((e: any) => e.type === 'bpmn:Process')
-    || bpmnModeler.get('canvas').getRootElements().find((e: any) => e.type === 'bpmn:Process');
+  const rootProcess =
+    elementRegistry?.find((e: any) => e.type === 'bpmn:Process') ||
+    bpmnModeler
+      .get('canvas')
+      .getRootElements()
+      .find((e: any) => e.type === 'bpmn:Process');
 
   // 如果用户当前选中的是子流程/参与者，把节点加到它的父容器里（target.parent）。
   // 否则直接加到根 process。
-  if (
-    target &&
-    target.parent &&
-    ['bpmn:Process', 'bpmn:SubProcess', 'bpmn:Participant'].includes(target.parent.type)
-  ) {
+  if (target && target.parent && ['bpmn:Process', 'bpmn:SubProcess', 'bpmn:Participant'].includes(target.parent.type)) {
     target = target.parent;
   } else {
     target = rootProcess;
@@ -906,12 +934,7 @@ function createShapeOnCanvas(type: string, name: string, extraProps: Record<stri
   const prev = gridSnapping?.isActive?.() ?? false;
   if (gridSnapping) gridSnapping.setActive(false);
 
-  modeling.createShape(
-    shape,
-    position,
-    target,
-    { attach: false }
-  );
+  modeling.createShape(shape, position, target, { attach: false });
 
   // 恢复网格吸附状态（不破坏用户之前的设置）
   if (gridSnapping) gridSnapping.setActive(prev);
@@ -1023,11 +1046,14 @@ function toggleFlowableProps() {
 }
 
 // 监听XML变化，自动导入
-watch(() => props.xml, async (newXml) => {
-  if (newXml && newXml !== currentXml.value) {
-    await importDiagram(newXml);
+watch(
+  () => props.xml,
+  async newXml => {
+    if (newXml && newXml !== currentXml.value) {
+      await importDiagram(newXml);
+    }
   }
-});
+);
 
 // 组件挂载时初始化
 onMounted(async () => {
@@ -1090,7 +1116,7 @@ defineExpose({
         <NButtonGroup size="small">
           <NTooltip :delay="300">
             <template #trigger>
-              <NButton quaternary @click="save" :disabled="readonly" :aria-label="$t('common.ariaLabel.save')">
+              <NButton quaternary :disabled="readonly" :aria-label="$t('common.ariaLabel.save')" @click="save">
                 <template #icon>
                   <Icon icon="material-symbols:save" aria-hidden="true" />
                 </template>
@@ -1101,7 +1127,7 @@ defineExpose({
 
           <NTooltip :delay="300">
             <template #trigger>
-              <NButton quaternary @click="triggerFileInput" :aria-label="$t('common.ariaLabel.upload')">
+              <NButton quaternary :aria-label="$t('common.ariaLabel.upload')" @click="triggerFileInput">
                 <template #icon>
                   <Icon icon="material-symbols:upload" aria-hidden="true" />
                 </template>
@@ -1112,7 +1138,7 @@ defineExpose({
 
           <NTooltip :delay="300">
             <template #trigger>
-              <NButton quaternary @click="downloadXml" :aria-label="$t('common.ariaLabel.download')">
+              <NButton quaternary :aria-label="$t('common.ariaLabel.download')" @click="downloadXml">
                 <template #icon>
                   <Icon icon="material-symbols:download" aria-hidden="true" />
                 </template>
@@ -1123,7 +1149,7 @@ defineExpose({
 
           <NTooltip v-if="showFlowableProperties" :delay="300">
             <template #trigger>
-              <NButton quaternary @click="exportFlowableJson" :aria-label="$t('common.ariaLabel.download')">
+              <NButton quaternary :aria-label="$t('common.ariaLabel.download')" @click="exportFlowableJson">
                 <template #icon>
                   <Icon icon="material-symbols:file-download-outline" aria-hidden="true" />
                 </template>
@@ -1141,8 +1167,8 @@ defineExpose({
             <NButton
               quaternary
               :type="flowablePropsVisible ? 'primary' : 'default'"
-              @click="toggleFlowableProps"
               :disabled="!element"
+              @click="toggleFlowableProps"
             >
               <template #icon>
                 <Icon icon="material-symbols:tune" aria-hidden="true" />
@@ -1159,7 +1185,7 @@ defineExpose({
         <NButtonGroup size="small">
           <NTooltip :delay="300">
             <template #trigger>
-              <NButton quaternary :disabled="readonly" @click="undo" :aria-label="$t('common.ariaLabel.reset')">
+              <NButton quaternary :disabled="readonly" :aria-label="$t('common.ariaLabel.reset')" @click="undo">
                 <template #icon>
                   <Icon icon="material-symbols:undo" aria-hidden="true" />
                 </template>
@@ -1219,7 +1245,7 @@ defineExpose({
 
           <NTooltip :delay="300">
             <template #trigger>
-              <NButton quaternary @click="addParallelUserTask" :aria-label="$t('common.ariaLabel.add')">
+              <NButton quaternary :aria-label="$t('common.ariaLabel.add')" @click="addParallelUserTask">
                 <template #icon>
                   <Icon icon="material-symbols:group-add" aria-hidden="true" />
                 </template>
@@ -1241,7 +1267,7 @@ defineExpose({
 
           <NTooltip :delay="300">
             <template #trigger>
-              <NButton quaternary @click="addServiceTask" :aria-label="$t('common.ariaLabel.settings')">
+              <NButton quaternary :aria-label="$t('common.ariaLabel.settings')" @click="addServiceTask">
                 <template #icon>
                   <Icon icon="material-symbols:settings" aria-hidden="true" />
                 </template>
@@ -1369,7 +1395,7 @@ defineExpose({
 
           <NTooltip :delay="300">
             <template #trigger>
-              <NButton quaternary @click="zoomReset" :aria-label="$t('common.ariaLabel.star')">
+              <NButton quaternary :aria-label="$t('common.ariaLabel.star')" @click="zoomReset">
                 <template #icon>
                   <Icon icon="material-symbols:restart-alt" aria-hidden="true" />
                 </template>
@@ -1403,22 +1429,30 @@ defineExpose({
               quaternary
               type="error"
               :disabled="!element || element.type === 'bpmn:Process' || element.type === 'bpmn:Participant'"
+              :aria-label="$t('common.ariaLabel.delete')"
               @click="deleteElement"
-             :aria-label="$t('common.ariaLabel.delete')">
+            >
               <template #icon>
                 <Icon icon="material-symbols:delete-outline" aria-hidden="true" />
               </template>
             </NButton>
           </template>
-          {{ element && (element.type === 'bpmn:Process' || element.type === 'bpmn:Participant') ? '无法删除根节点' : '删除选中元素' }}
+          {{
+            element && (element.type === 'bpmn:Process' || element.type === 'bpmn:Participant')
+              ? '无法删除根节点'
+              : '删除选中元素'
+          }}
         </NTooltip>
 
         <!-- 全屏切换按钮 -->
         <NTooltip :delay="300">
           <template #trigger>
-            <NButton quaternary @click="toggleFullscreen" :aria-label="$t('common.ariaLabel.fullscreen')">
+            <NButton quaternary :aria-label="$t('common.ariaLabel.fullscreen')" @click="toggleFullscreen">
               <template #icon>
-                <Icon :icon="isFullscreen ? 'material-symbols:fullscreen-exit' : 'material-symbols:fullscreen'" aria-hidden="true" />
+                <Icon
+                  :icon="isFullscreen ? 'material-symbols:fullscreen-exit' : 'material-symbols:fullscreen'"
+                  aria-hidden="true"
+                />
               </template>
             </NButton>
           </template>
@@ -1458,26 +1492,22 @@ defineExpose({
             v-show 隐藏则保留 DOM + 子节点，折叠时 wrapper 0 宽，面板区不可见，
             但 bpmn-js 内部状态稳定。
           -->
-          <div
-            v-show="!propertiesPanelCollapsed"
-            ref="propertiesPanelRef"
-            class="properties-panel"
-          />
+          <div v-show="!propertiesPanelCollapsed" ref="propertiesPanelRef" class="properties-panel" />
           <button
             type="button"
             class="properties-panel-toggle"
             :title="propertiesPanelCollapsed ? '展开属性面板' : '收起属性面板'"
             @click="togglePropertiesPanel"
           >
-            <Icon :icon="propertiesPanelCollapsed ? 'material-symbols:chevron-left' : 'material-symbols:chevron-right'" aria-hidden="true" />
+            <Icon
+              :icon="propertiesPanelCollapsed ? 'material-symbols:chevron-left' : 'material-symbols:chevron-right'"
+              aria-hidden="true"
+            />
           </button>
         </div>
 
         <!-- Flowable扩展属性快捷设置面板 -->
-        <div
-          v-if="flowablePropsVisible && !readonly"
-          class="flowable-panel"
-        >
+        <div v-if="flowablePropsVisible && !readonly" class="flowable-panel">
           <div class="flowable-panel-header">
             <span>Flowable扩展属性</span>
             <NButton text @click="flowablePropsVisible = false">
@@ -1485,167 +1515,111 @@ defineExpose({
             </NButton>
           </div>
           <div class="flowable-panel-content">
-              <div class="flowable-tip" v-if="!element">
-                请先选择要设置属性的元素
+            <div v-if="!element" class="flowable-tip">请先选择要设置属性的元素</div>
+            <template v-else>
+              <div class="prop-group">
+                <div class="prop-label">办理人</div>
+                <NInput v-model:value="assignee" placeholder="请输入办理人用户名" size="small" />
               </div>
-              <template v-else>
+              <div class="prop-group">
+                <div class="prop-label">候选用户</div>
+                <NInput v-model:value="candidateUsers" placeholder="请输入候选用户，多个用逗号分隔" size="small" />
+              </div>
+              <div class="prop-group">
+                <div class="prop-label">候选组</div>
+                <NInput v-model:value="candidateGroups" placeholder="请输入候选组，多个用逗号分隔" size="small" />
+              </div>
+              <div class="prop-group">
+                <div class="prop-label">表单Key</div>
+                <NInput v-model:value="formKey" placeholder="请输入表单标识KEY" size="small" />
+              </div>
+              <div class="prop-group">
+                <div class="prop-label">到期时间表达式</div>
+                <NInput v-model:value="dueDate" placeholder="格式: ${now()+7d}" size="small" />
+              </div>
+              <div class="prop-group">
+                <div class="prop-label">优先级</div>
+                <NSelect
+                  v-model:value="priority"
+                  :options="priorityOptions"
+                  placeholder="请选择优先级"
+                  size="small"
+                  clearable
+                />
+              </div>
+              <div class="prop-group-inline">
+                <NCheckbox v-model:checked="asyncBefore" size="small">异步执行前</NCheckbox>
+                <NCheckbox v-model:checked="asyncAfter" size="small">异步执行后</NCheckbox>
+              </div>
+              <!-- 多实例配置 -->
+              <div class="prop-group">
+                <div class="prop-label">多实例类型</div>
+                <NSelect
+                  v-model:value="multiInstanceType"
+                  :options="multiInstanceTypeOptions"
+                  placeholder="请选择多实例类型"
+                  size="small"
+                  clearable
+                />
+              </div>
+              <template v-if="multiInstanceType !== 'None'">
                 <div class="prop-group">
-                  <div class="prop-label">办理人</div>
+                  <div class="prop-label">会签人员集合表达式</div>
+                  <NInput v-model:value="multiInstanceCollection" placeholder="如: ${candidateUsers}" size="small" />
+                </div>
+                <div class="prop-group">
+                  <div class="prop-label">会签数量（固定值）</div>
+                  <NInput v-model:value="multiInstanceCardinality" placeholder="如: 3" size="small" />
+                </div>
+                <div class="prop-group">
+                  <div class="prop-label">迭代变量名</div>
+                  <NInput v-model:value="multiInstanceVariable" placeholder="默认: item" size="small" />
+                </div>
+                <div class="prop-group">
+                  <div class="prop-label">完成条件表达式</div>
                   <NInput
-                    v-model:value="assignee"
-                    placeholder="请输入办理人用户名"
+                    v-model:value="multiInstanceCondition"
+                    placeholder="默认: ${nrOfCompletedInstances/nrOfInstances >= 1}"
                     size="small"
                   />
-                </div>
-                <div class="prop-group">
-                  <div class="prop-label">候选用户</div>
-                  <NInput
-                    v-model:value="candidateUsers"
-                    placeholder="请输入候选用户，多个用逗号分隔"
-                    size="small"
-                  />
-                </div>
-                <div class="prop-group">
-                  <div class="prop-label">候选组</div>
-                  <NInput
-                    v-model:value="candidateGroups"
-                    placeholder="请输入候选组，多个用逗号分隔"
-                    size="small"
-                  />
-                </div>
-                <div class="prop-group">
-                  <div class="prop-label">表单Key</div>
-                  <NInput
-                    v-model:value="formKey"
-                    placeholder="请输入表单标识KEY"
-                    size="small"
-                  />
-                </div>
-                <div class="prop-group">
-                  <div class="prop-label">到期时间表达式</div>
-                  <NInput
-                    v-model:value="dueDate"
-                    placeholder="格式: ${now()+7d}"
-                    size="small"
-                  />
-                </div>
-                <div class="prop-group">
-                  <div class="prop-label">优先级</div>
-                  <NSelect
-                    v-model:value="priority"
-                    :options="priorityOptions"
-                    placeholder="请选择优先级"
-                    size="small"
-                    clearable
-                  />
-                </div>
-                <div class="prop-group-inline">
-                  <NCheckbox v-model:checked="asyncBefore" size="small">
-                    异步执行前
-                  </NCheckbox>
-                  <NCheckbox v-model:checked="asyncAfter" size="small">
-                    异步执行后
-                  </NCheckbox>
-                </div>
-                <!-- 多实例配置 -->
-                <div class="prop-group">
-                  <div class="prop-label">多实例类型</div>
-                  <NSelect
-                    v-model:value="multiInstanceType"
-                    :options="multiInstanceTypeOptions"
-                    placeholder="请选择多实例类型"
-                    size="small"
-                    clearable
-                  />
-                </div>
-                <template v-if="multiInstanceType !== 'None'">
-                  <div class="prop-group">
-                    <div class="prop-label">会签人员集合表达式</div>
-                    <NInput
-                      v-model:value="multiInstanceCollection"
-                      placeholder="如: ${candidateUsers}"
-                      size="small"
-                    />
-                  </div>
-                  <div class="prop-group">
-                    <div class="prop-label">会签数量（固定值）</div>
-                    <NInput
-                      v-model:value="multiInstanceCardinality"
-                      placeholder="如: 3"
-                      size="small"
-                    />
-                  </div>
-                  <div class="prop-group">
-                    <div class="prop-label">迭代变量名</div>
-                    <NInput
-                      v-model:value="multiInstanceVariable"
-                      placeholder="默认: item"
-                      size="small"
-                    />
-                  </div>
-                  <div class="prop-group">
-                    <div class="prop-label">完成条件表达式</div>
-                    <NInput
-                      v-model:value="multiInstanceCondition"
-                      placeholder="默认: ${nrOfCompletedInstances/nrOfInstances >= 1}"
-                      size="small"
-                    />
-                  </div>
-                </template>
-                <!-- 定时器配置（适用于开始事件和边界事件） -->
-                <div class="prop-group">
-                  <div class="prop-label">定时器类型</div>
-                  <NSelect
-                    v-model:value="timerType"
-                    :options="timerTypeOptions"
-                    placeholder="请选择定时器类型"
-                    size="small"
-                    clearable
-                  />
-                </div>
-                <template v-if="timerType !== 'None'">
-                  <div class="prop-group" v-if="timerType === 'timeDate'">
-                    <div class="prop-label">触发时间点（ISO 8601）</div>
-                    <NInput
-                      v-model:value="timerTimeDate"
-                      placeholder="如: 2025-12-31T23:59:59"
-                      size="small"
-                    />
-                  </div>
-                  <div class="prop-group" v-if="timerType === 'timeDuration'">
-                    <div class="prop-label">持续时间</div>
-                    <NInput
-                      v-model:value="timerDuration"
-                      placeholder="如: PT5M（5分钟）, PT1H（1小时）"
-                      size="small"
-                    />
-                  </div>
-                  <div class="prop-group" v-if="timerType === 'timeCycle'">
-                    <div class="prop-label">循环周期（CRON）</div>
-                    <NInput
-                      v-model:value="timerCycle"
-                      placeholder="如: R3/PT10M（第10分钟执行3次）"
-                      size="small"
-                    />
-                  </div>
-                  <div class="prop-group" v-if="timerType === 'repeat'">
-                    <div class="prop-label">重复次数</div>
-                    <NInput
-                      v-model:value="timerRepeat"
-                      placeholder="如: PT30S（每30秒）"
-                      size="small"
-                    />
-                  </div>
-                </template>
-                <div class="prop-actions">
-                  <NButton type="primary" size="small" @click="applyFlowableProperties">
-                    应用属性
-                  </NButton>
                 </div>
               </template>
-            </div>
+              <!-- 定时器配置（适用于开始事件和边界事件） -->
+              <div class="prop-group">
+                <div class="prop-label">定时器类型</div>
+                <NSelect
+                  v-model:value="timerType"
+                  :options="timerTypeOptions"
+                  placeholder="请选择定时器类型"
+                  size="small"
+                  clearable
+                />
+              </div>
+              <template v-if="timerType !== 'None'">
+                <div v-if="timerType === 'timeDate'" class="prop-group">
+                  <div class="prop-label">触发时间点（ISO 8601）</div>
+                  <NInput v-model:value="timerTimeDate" placeholder="如: 2025-12-31T23:59:59" size="small" />
+                </div>
+                <div v-if="timerType === 'timeDuration'" class="prop-group">
+                  <div class="prop-label">持续时间</div>
+                  <NInput v-model:value="timerDuration" placeholder="如: PT5M（5分钟）, PT1H（1小时）" size="small" />
+                </div>
+                <div v-if="timerType === 'timeCycle'" class="prop-group">
+                  <div class="prop-label">循环周期（CRON）</div>
+                  <NInput v-model:value="timerCycle" placeholder="如: R3/PT10M（第10分钟执行3次）" size="small" />
+                </div>
+                <div v-if="timerType === 'repeat'" class="prop-group">
+                  <div class="prop-label">重复次数</div>
+                  <NInput v-model:value="timerRepeat" placeholder="如: PT30S（每30秒）" size="small" />
+                </div>
+              </template>
+              <div class="prop-actions">
+                <NButton type="primary" size="small" @click="applyFlowableProperties">应用属性</NButton>
+              </div>
+            </template>
           </div>
         </div>
+      </div>
 
       <!-- 用于导入文件的隐藏input -->
       <input
@@ -1858,7 +1832,9 @@ defineExpose({
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
   cursor: pointer;
   color: #555;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
   font-size: 14px;
   line-height: 1;
 }

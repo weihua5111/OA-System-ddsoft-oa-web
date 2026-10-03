@@ -14,14 +14,15 @@
     <CarbonIcon name="face-activated" :size="18" />
     <CarbonIcon name="stop-filled" :size="20" />
 -->
-<template>
-  <component :is="resolvedIcon" v-if="resolvedIcon" :style="iconStyle" />
-  <span v-else :style="iconStyle" class="carbon-icon-placeholder">?</span>
-</template>
-
 <script setup lang="ts">
 import { computed } from 'vue';
 import * as CarbonIcons from '@vicons/carbon';
+
+const props = withDefaults(defineProps<Props>(), {
+  size: 18,
+  color: undefined,
+  depth: undefined
+});
 
 // 把 kebab-case 转为 PascalCase，例如 "face-activated" -> "FaceActivated"
 function toPascal(name: string): string {
@@ -38,12 +39,6 @@ interface Props {
   color?: string;
   depth?: 1 | 2 | 3 | 4 | 5;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  size: 18,
-  color: undefined,
-  depth: undefined
-});
 
 const resolvedIcon = computed(() => {
   // 用户可能传入 "i-carbon-search" 或 "search" 或 "Search"，统一归一
@@ -67,6 +62,11 @@ const iconStyle = computed(() => ({
   height: typeof props.size === 'number' ? `${props.size}px` : props.size
 }));
 </script>
+
+<template>
+  <component :is="resolvedIcon" v-if="resolvedIcon" :style="iconStyle" />
+  <span v-else :style="iconStyle" class="carbon-icon-placeholder">?</span>
+</template>
 
 <style scoped>
 .carbon-icon-placeholder {

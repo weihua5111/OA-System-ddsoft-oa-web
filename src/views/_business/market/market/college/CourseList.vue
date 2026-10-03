@@ -1,84 +1,7 @@
-<template>
-  <div class="course-list-container">
-    <!-- 筛选工具栏 -->
-    <div class="filter-toolbar">
-      <n-input
-        v-model:value="searchKeyword"
-        placeholder="搜索课程..."
-        clearable
-        @keyup.enter="handleSearch"
-        style="width: 240px"
-      >
-        <template #prefix>
-          <n-icon aria-hidden="true"><search-icon /></n-icon>
-        </template>
-      </n-input>
-
-      <n-select
-        v-model:value="filterCategory"
-        :options="categoryOptions"
-        placeholder="课程分类"
-        clearable
-        style="width: 140px"
-      />
-
-      <n-select
-        v-model:value="filterSort"
-        :options="sortOptions"
-        placeholder="排序方式"
-        style="width: 130px"
-      />
-
-      <n-select
-        v-model:value="filterFree"
-        :options="freeOptions"
-        placeholder="价格筛选"
-        clearable
-        style="width: 110px"
-      />
-
-      <n-button @click="handleReset">重置</n-button>
-    </div>
-
-    <!-- 课程数量统计 -->
-    <div class="course-count">
-      共找到 <span class="count-number">{{ totalCount }}</span> 个课程
-    </div>
-
-    <!-- 课程网格 -->
-    <div class="course-grid" v-loading="loading">
-      <n-empty v-if="!loading && courseList.length === 0" description="暂无课程" />
-      <div v-else class="grid-container">
-        <CourseCard
-          v-for="item in courseList"
-          :key="item.id"
-          :course="item"
-          @click="handleCardClick(item)"
-        />
-      </div>
-    </div>
-
-    <!-- 分页 -->
-    <div class="pagination-wrapper" v-if="totalCount > 0">
-      <n-pagination
-        v-model:page="pageNo"
-        :page-count="totalPages"
-        :page-slot="7"
-        show-quick-jumper
-        show-size-picker
-        :page-sizes="[12, 24, 36, 48]"
-        @update:page="handlePageChange"
-        @update:page-size="handlePageSizeChange"
-      />
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { NInput, NIcon, NSelect, NButton, NEmpty, NPagination, useMessage } from 'naive-ui';
-
+import { NButton, NEmpty, NIcon, NInput, NPagination, NSelect, useMessage } from 'naive-ui';
 import { fetchCollegeCourseList } from '@/service/api/market';
 import CourseCard from './CourseCard.vue';
 
@@ -184,10 +107,13 @@ watch([filterCategory, filterSort, filterFree], () => {
   loadCourseList();
 });
 
-watch(() => props.categoryId, () => {
-  filterCategory.value = props.categoryId as string | null;
-  loadCourseList();
-});
+watch(
+  () => props.categoryId,
+  () => {
+    filterCategory.value = props.categoryId as string | null;
+    loadCourseList();
+  }
+);
 
 onMounted(() => {
   if (props.categoryId) {
@@ -196,6 +122,74 @@ onMounted(() => {
   loadCourseList();
 });
 </script>
+
+<template>
+  <div class="course-list-container">
+    <!-- 筛选工具栏 -->
+    <div class="filter-toolbar">
+      <NInput
+        v-model:value="searchKeyword"
+        placeholder="搜索课程..."
+        clearable
+        style="width: 240px"
+        @keyup.enter="handleSearch"
+      >
+        <template #prefix>
+          <NIcon aria-hidden="true"><SearchIcon /></NIcon>
+        </template>
+      </NInput>
+
+      <NSelect
+        v-model:value="filterCategory"
+        :options="categoryOptions"
+        placeholder="课程分类"
+        clearable
+        style="width: 140px"
+      />
+
+      <NSelect v-model:value="filterSort" :options="sortOptions" placeholder="排序方式" style="width: 130px" />
+
+      <NSelect
+        v-model:value="filterFree"
+        :options="freeOptions"
+        placeholder="价格筛选"
+        clearable
+        style="width: 110px"
+      />
+
+      <NButton @click="handleReset">重置</NButton>
+    </div>
+
+    <!-- 课程数量统计 -->
+    <div class="course-count">
+      共找到
+      <span class="count-number">{{ totalCount }}</span>
+      个课程
+    </div>
+
+    <!-- 课程网格 -->
+    <div v-loading="loading" class="course-grid">
+      <NEmpty v-if="!loading && courseList.length === 0" description="暂无课程" />
+      <div v-else class="grid-container">
+        <CourseCard v-for="item in courseList" :key="item.id" :course="item" @click="handleCardClick(item)" />
+      </div>
+    </div>
+
+    <!-- 分页 -->
+    <div v-if="totalCount > 0" class="pagination-wrapper">
+      <NPagination
+        v-model:page="pageNo"
+        :page-count="totalPages"
+        :page-slot="7"
+        show-quick-jumper
+        show-size-picker
+        :page-sizes="[12, 24, 36, 48]"
+        @update:page="handlePageChange"
+        @update:page-size="handlePageSizeChange"
+      />
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .course-list-container {

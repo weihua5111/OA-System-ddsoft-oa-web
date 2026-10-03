@@ -4,9 +4,8 @@
  * 统一的面板卡片包装组件
  * 提供统一的标题栏、刷新、折叠等功能
  */
-import { ref, computed } from 'vue';
-import { NCard, NButton, NIcon, NSpin, NEmpty, NTooltip } from 'naive-ui';
-
+import { computed, ref } from 'vue';
+import { NButton, NCard, NEmpty, NIcon, NSpin, NTooltip } from 'naive-ui';
 
 interface Props {
   title?: string;
@@ -66,12 +65,7 @@ function handleClose() {
 </script>
 
 <template>
-  <NCard
-    :bordered="false"
-    :hoverable="hoverable"
-    class="panel-card"
-    :class="{ 'panel-collapsed': actualCollapsed }"
-  >
+  <NCard :bordered="false" :hoverable="hoverable" class="panel-card" :class="{ 'panel-collapsed': actualCollapsed }">
     <template v-if="title || $slots.header" #header>
       <div class="panel-header">
         <div class="panel-header-left">
@@ -86,7 +80,7 @@ function handleClose() {
           <slot name="actions" />
           <NTooltip v-if="showRefresh" trigger="hover">
             <template #trigger>
-              <NButton text @click="handleRefresh" :loading="loading" size="small">
+              <NButton text :loading="loading" size="small" @click="handleRefresh">
                 <template #icon>
                   <NIcon :component="RefreshOutline" aria-hidden="true" />
                 </template>
@@ -130,7 +124,13 @@ function handleClose() {
 .panel-card {
   /* 圆角跟随主题设置，避免各页硬编码 8px/12px */
   border-radius: var(--app-radius, var(--n-border-radius, 8px));
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .panel-card:hover {

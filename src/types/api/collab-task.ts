@@ -189,14 +189,33 @@ export interface RolePerm {
 /** 角色 → 权限矩阵（§4；对接真实后端后替换为服务端下发） */
 export const ROLE_PERM: Record<Role, RolePerm> = {
   SYSTEM: {
-    actions: ['task:create', 'task:update', 'task:delete', 'task:assign', 'task:batch', 'task:accept', 'task:audit', 'task:export', 'task:share'],
+    actions: [
+      'task:create',
+      'task:update',
+      'task:delete',
+      'task:assign',
+      'task:batch',
+      'task:accept',
+      'task:audit',
+      'task:export',
+      'task:share'
+    ],
     dataScope: 'ALL',
     fields: { cost: true, worklog: true, project: true },
     externalComment: true,
     externalFile: true
   },
   LEADER: {
-    actions: ['task:create', 'task:update', 'task:assign', 'task:batch', 'task:accept', 'task:audit', 'task:export', 'task:share'],
+    actions: [
+      'task:create',
+      'task:update',
+      'task:assign',
+      'task:batch',
+      'task:accept',
+      'task:audit',
+      'task:export',
+      'task:share'
+    ],
     dataScope: 'DEPT',
     fields: { cost: true, worklog: true, project: true },
     externalComment: true,

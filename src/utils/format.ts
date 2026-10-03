@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 20260903-陈伟华-日期/数字格式化工具
  *
  * 背景：项目内约 213 个文件直接调用 toLocaleString/toLocaleDateString/toLocaleTimeString，

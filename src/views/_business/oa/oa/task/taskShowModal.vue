@@ -4,28 +4,39 @@
  * @author chenweihua
  * @description 快速查看任务详情的弹窗组件
  */
-import { ref, computed, watch, onMounted } from 'vue';
-import { NModal, NCard, NButton, NIcon, NSpace, NTag, NAvatar, NDivider, NScrollbar, NEmpty, NSpin, NTooltip, useMessage } from 'naive-ui';
-
+import { computed, onMounted, ref, watch } from 'vue';
 import {
-  EyeOutline
-} from '@vicons/ionicons5';;;
+  NAvatar,
+  NButton,
+  NCard,
+  NDivider,
+  NEmpty,
+  NIcon,
+  NModal,
+  NScrollbar,
+  NSpace,
+  NSpin,
+  NTag,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
+import { EyeOutline } from '@vicons/ionicons5';
 import TaskCheckList from './components/TaskCheckList.vue';
 import TaskComment from './components/TaskComment.vue';
 import TaskReport from './components/TaskReport.vue';
 import {
-  fetchTaskDetail,
-  fetchTaskFav,
-  fetchTaskCancelFav,
-  fetchTaskSubscribe,
-  fetchTaskCancelSubscribe,
-  fetchTaskFinish,
-  fetchTaskPause,
-  fetchTaskResume,
+  TASK_STATUS_MAP,
   type Task,
   type TaskStatus,
   type TaskWorker,
-  TASK_STATUS_MAP
+  fetchTaskCancelFav,
+  fetchTaskCancelSubscribe,
+  fetchTaskDetail,
+  fetchTaskFav,
+  fetchTaskFinish,
+  fetchTaskPause,
+  fetchTaskResume,
+  fetchTaskSubscribe
 } from './api';
 
 const props = defineProps<{
@@ -51,18 +62,14 @@ const statusInfo = computed(() => {
   return TASK_STATUS_MAP[taskDetail.value.status as TaskStatus];
 });
 
-const handleUserList = computed(() => 
-  taskDetail.value?.oaTaskTeamWorkerList?.filter(w => w.type === 1) || []
-);
+const handleUserList = computed(() => taskDetail.value?.oaTaskTeamWorkerList?.filter(w => w.type === 1) || []);
 
-const copyUserList = computed(() =>
-  taskDetail.value?.oaTaskTeamWorkerList?.filter(w => w.type === 2) || []
-);
+const copyUserList = computed(() => taskDetail.value?.oaTaskTeamWorkerList?.filter(w => w.type === 2) || []);
 
 // 加载详情
 async function loadDetail() {
   if (!props.taskId) return;
-  
+
   loading.value = true;
   try {
     taskDetail.value = await fetchTaskDetail(props.taskId);
@@ -77,7 +84,7 @@ async function loadDetail() {
 // 完成任务
 async function handleFinish() {
   if (!taskDetail.value) return;
-  
+
   try {
     await fetchTaskFinish(taskDetail.value.id);
     message.success('任务已完成');
@@ -91,7 +98,7 @@ async function handleFinish() {
 // 暂停任务
 async function handlePause() {
   if (!taskDetail.value) return;
-  
+
   try {
     await fetchTaskPause(taskDetail.value.id);
     message.success('任务已暂停');
@@ -105,7 +112,7 @@ async function handlePause() {
 // 启用任务
 async function handleResume() {
   if (!taskDetail.value) return;
-  
+
   try {
     await fetchTaskResume(taskDetail.value.id);
     message.success('任务已启用');
@@ -119,7 +126,7 @@ async function handleResume() {
 // 收藏
 async function handleToggleFav() {
   if (!taskDetail.value) return;
-  
+
   try {
     if (taskDetail.value.favorites) {
       await fetchTaskCancelFav(taskDetail.value.id);
@@ -138,7 +145,7 @@ async function handleToggleFav() {
 // 订阅
 async function handleToggleSubscribe() {
   if (!taskDetail.value) return;
-  
+
   try {
     if (taskDetail.value.subscribed) {
       await fetchTaskCancelSubscribe(taskDetail.value.id);
@@ -176,17 +183,23 @@ function getTaskStatusTag(status: string) {
 }
 
 // 监听 props
-watch(() => props.show, (val) => {
-  if (val) {
-    loadDetail();
+watch(
+  () => props.show,
+  val => {
+    if (val) {
+      loadDetail();
+    }
   }
-});
+);
 
-watch(() => props.taskId, () => {
-  if (props.show) {
-    loadDetail();
+watch(
+  () => props.taskId,
+  () => {
+    if (props.show) {
+      loadDetail();
+    }
   }
-});
+);
 </script>
 
 <template>
@@ -207,9 +220,7 @@ watch(() => props.taskId, () => {
             <NTag v-if="statusInfo" :type="statusInfo.type" size="small">
               {{ statusInfo.label }}
             </NTag>
-            <NTag v-if="taskDetail.taskNo" size="small">
-              流水号: {{ taskDetail.taskNo }}
-            </NTag>
+            <NTag v-if="taskDetail.taskNo" size="small">流水号: {{ taskDetail.taskNo }}</NTag>
             <NTooltip>
               <template #trigger>
                 <NButton quaternary circle size="small" @click="handleToggleFav">
@@ -237,11 +248,7 @@ watch(() => props.taskId, () => {
         </div>
 
         <!-- 任务描述 -->
-        <div
-          v-if="taskDetail?.comment"
-          class="task-comment"
-          v-html="taskDetail.comment"
-        />
+        <div v-if="taskDetail?.comment" class="task-comment" v-html="taskDetail.comment" />
 
         <!-- 检查列表 -->
         <TaskCheckList
@@ -359,37 +366,16 @@ watch(() => props.taskId, () => {
     <template #footer>
       <NSpace justify="space-between">
         <NSpace>
-          <NButton
-            v-if="taskDetail?.status === 1"
-            type="success"
-            size="small"
-            @click="handleFinish"
-          >
+          <NButton v-if="taskDetail?.status === 1" type="success" size="small" @click="handleFinish">
             <template #icon><Icon icon="ion:-checkmark-done-outline" aria-hidden="true" /></template>
             完成
           </NButton>
-          <NButton
-            v-if="taskDetail?.status === 1"
-            type="warning"
-            size="small"
-            @click="handlePause"
-          >
-            暂停
-          </NButton>
-          <NButton
-            v-if="taskDetail?.status === 9"
-            type="info"
-            size="small"
-            @click="handleResume"
-          >
-            启用
-          </NButton>
+          <NButton v-if="taskDetail?.status === 1" type="warning" size="small" @click="handlePause">暂停</NButton>
+          <NButton v-if="taskDetail?.status === 9" type="info" size="small" @click="handleResume">启用</NButton>
         </NSpace>
         <NSpace>
           <NButton size="small" @click="emit('update:show', false)">关闭</NButton>
-          <NButton type="primary" size="small" @click="handleOpenDetail">
-            查看详情
-          </NButton>
+          <NButton type="primary" size="small" @click="handleOpenDetail">查看详情</NButton>
         </NSpace>
       </NSpace>
     </template>

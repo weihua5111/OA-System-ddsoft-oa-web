@@ -1,14 +1,22 @@
-﻿import { transformedDrawImage } from '../helpers/domHelper'
-import { initDrawingListeners } from '../helpers/initDrawingListeners'
-import { initDragListener, initScaleListener } from '../helpers/initTransformListener'
-import { BoardRect } from '../types/common'
-import { ImageSources, MattingProps, UseInitListenersConfig } from '../types/initMatting'
-import { onBeforeUnmount, watch, watchEffect } from 'vue'
+import { onBeforeUnmount, watch, watchEffect } from 'vue';
+import { transformedDrawImage } from '../helpers/domHelper';
+import { initDrawingListeners } from '../helpers/initDrawingListeners';
+import { initDragListener, initScaleListener } from '../helpers/initTransformListener';
+import type { BoardRect } from '../types/common';
+import type { ImageSources, MattingProps, UseInitListenersConfig } from '../types/initMatting';
 
 export function useInitDrawingListeners(props: MattingProps, config: UseInitListenersConfig) {
-  const { radius, hardness, isErasing } = props
-  const { boardContexts, transformConfig, mattingSources, draggingInputBoard, initialized, boardRect, listenerManager } = config
-  const { inputCtx } = boardContexts
+  const { radius, hardness, isErasing } = props;
+  const {
+    boardContexts,
+    transformConfig,
+    mattingSources,
+    draggingInputBoard,
+    initialized,
+    boardRect,
+    listenerManager
+  } = config;
+  const { inputCtx } = boardContexts;
   watchEffect(() => {
     if (initialized.value) {
       initDrawingListeners({
@@ -18,18 +26,18 @@ export function useInitDrawingListeners(props: MattingProps, config: UseInitList
         initDrawingConfig: { radius, hardness, transformConfig },
         isErasing: isErasing.value,
         draggingInputBoard: draggingInputBoard.value,
-        boardRect: boardRect.value as BoardRect,
-      })
+        boardRect: boardRect.value as BoardRect
+      });
     }
-  })
+  });
   onBeforeUnmount(() => {
-    listenerManager.removeMouseListeners((inputCtx.value as CanvasRenderingContext2D).canvas)
-  })
+    listenerManager.removeMouseListeners((inputCtx.value as CanvasRenderingContext2D).canvas);
+  });
 }
 
 export function useInitTransformListener(config: UseInitListenersConfig) {
-  const { boardContexts, initialized, draggingInputBoard, transformConfig, isDrawing, listenerManager } = config
-  const { inputCtx, inputHiddenCtx, outputCtx, outputHiddenCtx } = boardContexts
+  const { boardContexts, initialized, draggingInputBoard, transformConfig, isDrawing, listenerManager } = config;
+  const { inputCtx, inputHiddenCtx, outputCtx, outputHiddenCtx } = boardContexts;
   watch(
     [initialized, draggingInputBoard, isDrawing],
     () => {
@@ -39,39 +47,39 @@ export function useInitTransformListener(config: UseInitListenersConfig) {
           outputContexts: { ctx: outputCtx.value as CanvasRenderingContext2D, hiddenCtx: outputHiddenCtx.value },
           draggingInputBoard: draggingInputBoard.value,
           listenerManager,
-          transformConfig,
-        }
-        initDragListener(initConfig)
-        initScaleListener(initConfig)
+          transformConfig
+        };
+        initDragListener(initConfig);
+        initScaleListener(initConfig);
         // 触发重新绑定绘制监听器，必须输入板拖拽结束时才能重新绑定，否则绘制监听器会覆盖拖拽监听器
         if (!draggingInputBoard.value) {
-          transformConfig.positionRange = { ...transformConfig.positionRange }
+          transformConfig.positionRange = { ...transformConfig.positionRange };
         }
       }
     },
-    { deep: true },
-  )
+    { deep: true }
+  );
   watch([transformConfig], async () => {
     if (initialized.value) {
-      const { positionRange, scaleRatio } = transformConfig
-      const commonConfig = { positionRange, scaleRatio }
+      const { positionRange, scaleRatio } = transformConfig;
+      const commonConfig = { positionRange, scaleRatio };
       transformedDrawImage({
         ctx: inputCtx.value as CanvasRenderingContext2D,
         hiddenCtx: inputHiddenCtx.value,
-        ...commonConfig,
-      })
+        ...commonConfig
+      });
       transformedDrawImage({
         ctx: outputCtx.value as CanvasRenderingContext2D,
         hiddenCtx: outputHiddenCtx.value,
         withBorder: true,
-        ...commonConfig,
-      })
+        ...commonConfig
+      });
     }
-  })
+  });
   onBeforeUnmount(() => {
     if (initialized.value) {
-      listenerManager.removeMouseListeners((outputCtx.value as CanvasRenderingContext2D).canvas)
-      listenerManager.removeWheelListeners()
+      listenerManager.removeMouseListeners((outputCtx.value as CanvasRenderingContext2D).canvas);
+      listenerManager.removeWheelListeners();
     }
-  })
+  });
 }

@@ -101,11 +101,7 @@ defineExpose({ focusSearch: focusSearchInput });
     </button>
   </div>
 
-  <ComponentLibraryPanel
-    v-show="section === 'components'"
-    :keyword="keyword"
-    hide-search
-  />
+  <ComponentLibraryPanel v-show="section === 'components'" :keyword="keyword" hide-search />
   <div v-show="section === 'variables'" class="studio-assets__section">
     <TokenLibraryPanel :keyword="keyword" />
   </div>

@@ -1,14 +1,8 @@
-/**
- * StartProcessDialog - 发起流程弹窗
- * @description 新建业务发起流程弹窗组件
- */
+/** * StartProcessDialog - 发起流程弹窗 * @description 新建业务发起流程弹窗组件 */
 <script setup lang="ts">
-import { ref, computed } from 'vue';
-import { NModal, NCard, NForm, NFormItem, NInput, NSelect, NButton, NSpace, NSpin, useMessage } from 'naive-ui';
-
+import { computed, ref } from 'vue';
+import { NButton, NCard, NForm, NFormItem, NInput, NModal, NSelect, NSpace, NSpin, useMessage } from 'naive-ui';
 import { getTimeUUID } from '@/utils';
-
-defineOptions({ name: 'StartProcessDialog' });
 
 const props = defineProps<{
   /** 流程定义信息 */
@@ -22,6 +16,8 @@ const emit = defineEmits<{
   (e: 'ok', values: Record<string, unknown>, flowInfo: typeof props.flowInfo): void;
   (e: 'cancel'): void;
 }>();
+
+defineOptions({ name: 'StartProcessDialog' });
 
 const message = useMessage();
 
@@ -49,7 +45,7 @@ function show(flowInfo?: typeof props.flowInfo) {
   if (flowInfo) {
     formData.value.name = flowInfo.name;
   }
-  formData.value.sn = 'NO' + getTimeUUID();
+  formData.value.sn = `NO${getTimeUUID()}`;
   formData.value.urgency = 'general';
   visible.value = true;
 }
@@ -101,11 +97,7 @@ defineExpose({
     <NSpin :show="confirmLoading">
       <NForm :model="formData" label-placement="left" label-width="80">
         <NFormItem label="工作名称" path="name">
-          <NInput
-            v-model:value="formData.name"
-            placeholder="请输入工作名称"
-            :disabled="!!flowInfo"
-          />
+          <NInput v-model:value="formData.name" placeholder="请输入工作名称" :disabled="!!flowInfo" />
         </NFormItem>
 
         <NFormItem label="流水号" path="sn">
@@ -113,11 +105,7 @@ defineExpose({
         </NFormItem>
 
         <NFormItem label="紧急程度" path="urgency">
-          <NSelect
-            v-model:value="formData.urgency"
-            :options="urgencyOptions"
-            placeholder="请选择紧急程度"
-          />
+          <NSelect v-model:value="formData.urgency" :options="urgencyOptions" placeholder="请选择紧急程度" />
         </NFormItem>
       </NForm>
     </NSpin>

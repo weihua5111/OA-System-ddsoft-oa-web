@@ -2,9 +2,10 @@
  * 表单设计器 E2E 测试
  * @description 测试表单设计器、表单预览、表单列表全链路 E2E 测试
  */
-import { test, expect, Page } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS } from './utils/test-helpers';
-import { waitForLoadingSpinner, waitForModalOpen, waitForModalClose } from './utils/wait-helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
+import { waitForLoadingSpinner, waitForModalClose, waitForModalOpen } from './utils/wait-helpers';
 
 /** 表单设计器页面对象 */
 class FormDesignerPage {
@@ -30,7 +31,9 @@ class FormDesignerPage {
   }
 
   async waitForReady() {
-    await this.page.waitForSelector('[class*="designer"], [class*="form"], [class*="canvas"]', { timeout: 10000 }).catch(() => {});
+    await this.page
+      .waitForSelector('[class*="designer"], [class*="form"], [class*="canvas"]', { timeout: 10000 })
+      .catch(() => {});
   }
 
   async clickNewForm() {
@@ -44,7 +47,9 @@ class FormDesignerPage {
   async dragFieldToCanvas(fieldType: string) {
     const fieldPalette = this.page.locator('[class*="palette"], [class*="field-list"], [class*="component"]').first();
     if (await fieldPalette.isVisible({ timeout: 3000 }).catch(() => false)) {
-      const fieldItem = this.page.locator(`[class*="field"]:has-text("${fieldType}"), [class*="component"]:has-text("${fieldType}")`).first();
+      const fieldItem = this.page
+        .locator(`[class*="field"]:has-text("${fieldType}"), [class*="component"]:has-text("${fieldType}")`)
+        .first();
       if (await fieldItem.isVisible({ timeout: 2000 }).catch(() => false)) {
         const canvas = this.page.locator('[class*="canvas"], [class*="design-area"]').first();
         if (await canvas.isVisible({ timeout: 2000 }).catch(() => false)) {

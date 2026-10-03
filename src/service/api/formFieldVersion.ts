@@ -11,7 +11,7 @@ export default {
     return axios({
       url: '/admin/formdesign/fieldVersion/save',
       method: 'post',
-      data: params,
+      data: params
     });
   },
 
@@ -20,7 +20,7 @@ export default {
     return axios({
       url: '/admin/formdesign/fieldVersion/list',
       method: 'get',
-      params: params,
+      params
     });
   },
 
@@ -29,7 +29,7 @@ export default {
     return axios({
       url: '/admin/formdesign/fieldVersion/get',
       method: 'get',
-      params: params,
+      params
     });
   },
 
@@ -38,7 +38,7 @@ export default {
     return axios({
       url: '/admin/formdesign/fieldVersion/delete',
       method: 'post',
-      params: { id },
+      params: { id }
     });
-  },
+  }
 };

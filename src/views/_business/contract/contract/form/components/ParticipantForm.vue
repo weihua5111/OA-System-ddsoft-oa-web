@@ -4,10 +4,9 @@
  *
  * 提供合同负责人、成员和抄送人的选择管理
  */
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
+import { NAvatar, NButton, NCard, NEmpty, NGi, NGrid, NIcon, NPopconfirm, NSpace, NTag, NText } from 'naive-ui';
 import { useAuthStore } from '@/store/modules/auth';
-import { NCard, NButton, NIcon, NSpace, NAvatar, NPopconfirm, NEmpty, NGrid, NGi, NTag, NText } from 'naive-ui';
-
 import type { ContractFormData } from '../../types';
 
 interface Props {
@@ -26,7 +25,7 @@ const authStore = useAuthStore();
 /** 负责人列表 */
 const principalList = computed({
   get: () => props.modelValue.principalList || [],
-  set: (val) => {
+  set: val => {
     emit('update:modelValue', {
       ...props.modelValue,
       principalList: val
@@ -37,7 +36,7 @@ const principalList = computed({
 /** 成员列表 */
 const contractMember = computed({
   get: () => props.modelValue.contractMember || [],
-  set: (val) => {
+  set: val => {
     emit('update:modelValue', {
       ...props.modelValue,
       contractMember: val
@@ -48,7 +47,7 @@ const contractMember = computed({
 /** 抄送成员列表 */
 const ccPersonnel = computed({
   get: () => props.modelValue.cCpersonnel || [],
-  set: (val) => {
+  set: val => {
     emit('update:modelValue', {
       ...props.modelValue,
       cCpersonnel: val
@@ -109,7 +108,7 @@ function handleCancelSelect() {
 }
 
 /** 添加用户到选择列表 */
-function handleAddUser(user: typeof mockUserList.value[0]) {
+function handleAddUser(user: (typeof mockUserList.value)[0]) {
   if (currentSelectType.value === 'principal') {
     // 负责人只能选一个
     selectedUsers.value = [user];
@@ -180,17 +179,11 @@ function isUserSelected(userId: string): boolean {
             </div>
 
             <div v-for="(user, index) in principalList" :key="user.id" class="user-item">
-              <NAvatar
-                :size="40"
-                round
-                :src="getAvatarUrl(user.photo)"
-              />
+              <NAvatar :size="40" round :src="getAvatarUrl(user.photo)" />
               <div class="user-info">
                 <div class="user-name">{{ user.name }}</div>
               </div>
-              <NPopconfirm
-                @positive-click="handleDeletePrincipal(index)"
-              >
+              <NPopconfirm @positive-click="handleDeletePrincipal(index)">
                 <template #trigger>
                   <NButton size="tiny" text type="error">
                     <template #icon>
@@ -223,17 +216,11 @@ function isUserSelected(userId: string): boolean {
             </div>
 
             <div v-for="(user, index) in contractMember" :key="user.id" class="user-item">
-              <NAvatar
-                :size="40"
-                round
-                :src="getAvatarUrl(user.photo)"
-              />
+              <NAvatar :size="40" round :src="getAvatarUrl(user.photo)" />
               <div class="user-info">
                 <div class="user-name">{{ user.name }}</div>
               </div>
-              <NPopconfirm
-                @positive-click="handleDeleteMember(index)"
-              >
+              <NPopconfirm @positive-click="handleDeleteMember(index)">
                 <template #trigger>
                   <NButton size="tiny" text type="error">
                     <template #icon>
@@ -266,17 +253,11 @@ function isUserSelected(userId: string): boolean {
             </div>
 
             <div v-for="(user, index) in ccPersonnel" :key="user.id" class="user-item">
-              <NAvatar
-                :size="40"
-                round
-                :src="getAvatarUrl(user.photo)"
-              />
+              <NAvatar :size="40" round :src="getAvatarUrl(user.photo)" />
               <div class="user-info">
                 <div class="user-name">{{ user.name }}</div>
               </div>
-              <NPopconfirm
-                @positive-click="handleDeleteCC(index)"
-              >
+              <NPopconfirm @positive-click="handleDeleteCC(index)">
                 <template #trigger>
                   <NButton size="tiny" text type="error">
                     <template #icon>
@@ -334,8 +315,12 @@ function isUserSelected(userId: string): boolean {
               :key="user.id"
               class="user-card"
               :class="{ selected: isUserSelected(user.id) }"
+              role="button"
+              tabindex="0"
               @click="handleAddUser(user)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <NAvatar :size="48" round :src="getAvatarUrl(user.photo)" />
               <div class="user-card-info">
                 <div class="user-card-name">{{ user.name }}</div>
@@ -466,7 +451,13 @@ function isUserSelected(userId: string): boolean {
   border: 1px solid #f0f0f0;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .user-card:hover {

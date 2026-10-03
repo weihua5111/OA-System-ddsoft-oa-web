@@ -4,11 +4,8 @@
  * @description 流程定义列表的数据表格和操作列
  */
 import { computed, h } from 'vue';
-import { NDataTable, NButton, NTag, NPopconfirm, NSwitch, NSpace } from 'naive-ui';
+import { NButton, NDataTable, NPopconfirm, NSpace, NSwitch, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
 import type { FlowDefinition } from '@/service/api/workflow/types';
 
 interface Props {
@@ -53,7 +50,7 @@ const columns = computed<DataTableColumns<FlowDefinition>>(() => [
     key: 'name',
     minWidth: 180,
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       return h('span', { style: { color: row.isDeleted ? 'red' : 'inherit' } }, row.name);
     }
   },
@@ -61,7 +58,7 @@ const columns = computed<DataTableColumns<FlowDefinition>>(() => [
     title: '版本号',
     key: 'version',
     width: 80,
-    render: (row) => {
+    render: row => {
       return h('span', { style: { color: row.isDeleted ? 'red' : 'inherit' } }, `v${row.version}`);
     }
   },
@@ -69,7 +66,7 @@ const columns = computed<DataTableColumns<FlowDefinition>>(() => [
     title: '业务状态',
     key: 'status',
     width: 100,
-    render: (row) => {
+    render: row => {
       if (row.isDeleted) {
         return h(NTag, { type: 'default', size: 'small' }, () => '已删除');
       }
@@ -107,24 +104,28 @@ const columns = computed<DataTableColumns<FlowDefinition>>(() => [
     title: '外部使用',
     key: 'externalUse',
     width: 120,
-    render: (row) => {
+    render: row => {
       if (row.isDeleted) return h('span', {}, '-');
       const children = [
         h(NSwitch, {
-          modelValue: !!row.externalUse,
+          modelValue: Boolean(row.externalUse),
           size: 'small',
           onUpdateValue: () => props.onToggleExternalUse(row)
         })
       ];
       if (row.externalUse === 1) {
         children.push(
-          h('a', {
-            class: 'ml-2 text-primary cursor-pointer',
-            onClick: (e: Event) => {
-              e.stopPropagation();
-              props.onGetExternalUseAddress(row);
-            }
-          }, '获取地址')
+          h(
+            'a',
+            {
+              class: 'ml-2 text-primary cursor-pointer',
+              onClick: (e: Event) => {
+                e.stopPropagation();
+                props.onGetExternalUseAddress(row);
+              }
+            },
+            '获取地址'
+          )
         );
       }
       return h('div', { class: 'flex items-center' }, children);
@@ -135,18 +136,14 @@ const columns = computed<DataTableColumns<FlowDefinition>>(() => [
     key: 'actions',
     width: 400,
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       const buttons = [];
 
       // 属性设置
-      buttons.push(
-        h(NButton, { size: 'small', onClick: () => props.onPropertySettings(row) }, () => '属性')
-      );
+      buttons.push(h(NButton, { size: 'small', onClick: () => props.onPropertySettings(row) }, () => '属性'));
 
       // 步骤设置
-      buttons.push(
-        h(NButton, { size: 'small', type: 'info', onClick: () => props.onStepSetting(row) }, () => '步骤')
-      );
+      buttons.push(h(NButton, { size: 'small', type: 'info', onClick: () => props.onStepSetting(row) }, () => '步骤'));
 
       // 引导
       buttons.push(
@@ -154,9 +151,7 @@ const columns = computed<DataTableColumns<FlowDefinition>>(() => [
       );
 
       // BPMN编辑器
-      buttons.push(
-        h(NButton, { size: 'small', onClick: () => props.onBpmnEditor(row) }, () => '编辑器')
-      );
+      buttons.push(h(NButton, { size: 'small', onClick: () => props.onBpmnEditor(row) }, () => '编辑器'));
 
       // 权限
       buttons.push(
@@ -164,28 +159,34 @@ const columns = computed<DataTableColumns<FlowDefinition>>(() => [
       );
 
       // 编辑
-      buttons.push(
-        h(NButton, { size: 'small', onClick: () => props.onEdit(row) }, () => '编辑')
-      );
+      buttons.push(h(NButton, { size: 'small', onClick: () => props.onEdit(row) }, () => '编辑'));
 
       // 删除/恢复
       if (row.isDeleted) {
         buttons.push(
-          h(NPopconfirm, {
-            onPositiveClick: () => props.onRestore(row)
-          }, {
-            trigger: () => h(NButton, { size: 'small', type: 'success' }, () => '恢复'),
-            default: () => '确认恢复该流程？'
-          })
+          h(
+            NPopconfirm,
+            {
+              onPositiveClick: () => props.onRestore(row)
+            },
+            {
+              trigger: () => h(NButton, { size: 'small', type: 'success' }, () => '恢复'),
+              default: () => '确认恢复该流程？'
+            }
+          )
         );
       } else {
         buttons.push(
-          h(NPopconfirm, {
-            onPositiveClick: () => props.onDelete(row)
-          }, {
-            trigger: () => h(NButton, { size: 'small', type: 'error' }, () => '删除'),
-            default: () => '确认删除该流程？'
-          })
+          h(
+            NPopconfirm,
+            {
+              onPositiveClick: () => props.onDelete(row)
+            },
+            {
+              trigger: () => h(NButton, { size: 'small', type: 'error' }, () => '删除'),
+              default: () => '确认删除该流程？'
+            }
+          )
         );
       }
 

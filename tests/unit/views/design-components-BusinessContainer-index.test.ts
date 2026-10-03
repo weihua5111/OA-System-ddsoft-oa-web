@@ -2,15 +2,23 @@
  * 业务容器组件测试
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock element-plus 组件
 vi.mock('element-plus', () => ({
   ElDialog: {
     name: 'ElDialog',
-    props: ['modelValue', 'title', 'width', 'closeOnClickModal', 'modal', 'draggable', 'appendToBody', 'destroyOnClose'],
+    props: [
+      'modelValue',
+      'title',
+      'width',
+      'closeOnClickModal',
+      'modal',
+      'draggable',
+      'appendToBody',
+      'destroyOnClose'
+    ],
     emits: ['update:modelValue'],
     template: '<div class="el-dialog"><slot /></div>'
   },
@@ -90,10 +98,7 @@ describe('业务容器 - 基础功能测试', () => {
   it('应正确处理轮播图类型', () => {
     const contentType = 'carousel';
     const config = {
-      images: [
-        { url: 'https://example.com/1.jpg' },
-        { url: 'https://example.com/2.jpg' }
-      ]
+      images: [{ url: 'https://example.com/1.jpg' }, { url: 'https://example.com/2.jpg' }]
     };
 
     const overlay = {
@@ -205,7 +210,7 @@ describe('业务容器 - URL处理测试', () => {
   it('应正确添加协议前缀', () => {
     const addProtocol = (url: string) => {
       if (!/^https?:\/\//i.test(url)) {
-        return 'https://' + url;
+        return `https://${url}`;
       }
       return url;
     };
@@ -351,7 +356,7 @@ describe('业务容器 - 保存功能测试', () => {
     const handleOpenUrl = (url: string) => {
       let fullUrl = url;
       if (!/^https?:\/\//i.test(url)) {
-        fullUrl = 'http://' + url;
+        fullUrl = `http://${url}`;
       }
       hoverContainer.businessContainerData.businessConfig.pageConfig.primary.url = fullUrl;
       hoverContainer.businessContainerData.businessConfig.pageConfig.primary.mode = 'url';

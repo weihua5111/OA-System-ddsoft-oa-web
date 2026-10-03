@@ -1,9 +1,13 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed } from 'vue';
 import { createReusableTemplate } from '@vueuse/core';
 import { SimpleScrollbar } from '@sa/materials';
 import { transformColorWithOpacity } from '@sa/color';
 import type { RouteKey } from '@elegant-router/types';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'FirstLevelMenu'
@@ -18,14 +22,10 @@ interface Props {
   themeColor: string;
 }
 
-const props = defineProps<Props>();
-
 interface Emits {
   (e: 'select', menuKey: RouteKey): boolean;
   (e: 'toggleSiderCollapse'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 interface MixMenuItemProps {
   /** Menu item label */

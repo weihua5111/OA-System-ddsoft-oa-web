@@ -2,7 +2,8 @@
  * Copy 复制工具测试
  * 测试 src/utils/copy.ts 中的复制功能
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { handleCopy } from '@/utils/copy';
 
 const mockCopy = vi.fn().mockResolvedValue(undefined);
 let mockIsSupported = true;
@@ -21,8 +22,6 @@ vi.stubGlobal('window', {
     success: vi.fn()
   }
 });
-
-import { handleCopy } from '@/utils/copy';
 
 describe('工具: copy 复制', () => {
   beforeEach(() => {

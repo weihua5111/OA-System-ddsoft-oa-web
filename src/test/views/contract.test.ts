@@ -1,13 +1,22 @@
-﻿/**
+/**
  * 合同管理页面集成测试
  * 测试合同模块的页面加载、数据请求、用户交互等功能
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { defineComponent, h, reactive, ref } from 'vue';
+import { flushPromises, mount } from '@vue/test-utils';
 import { createRouter, createWebHistory } from 'vue-router';
-import { defineComponent, h, ref, reactive } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+// Import after mocks
+import {
+  fetchContractDetail,
+  fetchContractHomeStats,
+  fetchContractList,
+  fetchContractSave
+} from '@/service/api/contract';
+import { getLocale } from '@/utils/format';
 
 // Mock API
 vi.mock('@/service/api/contract', () => ({
@@ -97,15 +106,6 @@ vi.mock('@/store', () => ({
     getDictData: vi.fn().mockResolvedValue([])
   })
 }));
-
-// Import after mocks
-import {
-  fetchContractList,
-  fetchContractDetail,
-  fetchContractSave,
-  fetchContractHomeStats
-} from '@/service/api/contract';
-import { getLocale } from '@/utils/format';
 
 // ==================== 测试数据 ====================
 const mockContractList = {

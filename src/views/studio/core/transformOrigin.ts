@@ -22,10 +22,7 @@ export interface OriginBox {
 const DEFAULT_ORIGIN = 0.5;
 
 /** 读节点原点；缺省中心 */
-export function resolveOrigin(node: {
-  transformOriginX?: number;
-  transformOriginY?: number;
-}): OriginNorm {
+export function resolveOrigin(node: { transformOriginX?: number; transformOriginY?: number }): OriginNorm {
   return {
     x: Number.isFinite(node.transformOriginX) ? (node.transformOriginX as number) : DEFAULT_ORIGIN,
     y: Number.isFinite(node.transformOriginY) ? (node.transformOriginY as number) : DEFAULT_ORIGIN

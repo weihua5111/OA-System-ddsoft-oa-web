@@ -10,17 +10,34 @@
  * - 导出通讯录
  * @performance shallowRef、防抖、useRequest、虚拟滚动
  */
-import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount } from 'vue';
-import { useI18n } from 'vue-i18n';
-import { NCard, NInput, NButton, NButtonGroup, NTree, NGrid, NGridItem, NSpin, NEmpty, NAvatar, NSpace, NTag, NPagination, NDrawer, NDivider, useMessage, useDialog } from 'naive-ui';
-
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useDebounceFn } from '@vueuse/core';
-import { $t } from '@/locales';
+import {
+  NAvatar,
+  NButton,
+  NButtonGroup,
+  NCard,
+  NDivider,
+  NDrawer,
+  NEmpty,
+  NGrid,
+  NGridItem,
+  NInput,
+  NPagination,
+  NSpace,
+  NSpin,
+  NTag,
+  NTree,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import { useI18n } from 'vue-i18n';
 import { fetchGetDeptTree } from '@/service/api/address-book';
 import { fetchGetUserList } from '@/service/api/system/user';
 import type { AddressBookUser } from '@/service/api/address-book';
-import { getDefaultAvatarBySex } from '@/utils/avatar';
 import { useDict } from '@/hooks/business/dict';
+import { getDefaultAvatarBySex } from '@/utils/avatar';
+import { $t } from '@/locales';
 import DictTag from '@/components/custom/dict-tag.vue';
 import UserModal from './UserModal.vue';
 import AddUserModal from './AddUserModal.vue';
@@ -166,7 +183,10 @@ function getDisplayPosition(user: AddressBookUser | Api.System.UserInfo): string
 }
 
 /** 计算用户在职状态 */
-function getJobStatus(user: AddressBookUser | Api.System.UserInfo): { text: string; type: 'success' | 'warning' | 'error' } {
+function getJobStatus(user: AddressBookUser | Api.System.UserInfo): {
+  text: string;
+  type: 'success' | 'warning' | 'error';
+} {
   if (!('onTheJob' in user)) return { text: '在职', type: 'success' };
   const status = user.onTheJob;
   if (status === '1' || status === 1) {
@@ -346,7 +366,7 @@ async function handleExport() {
     if (params.name) queryParams.set('name', params.name);
     if (params.deptId) queryParams.set('deptId', String(params.deptId));
 
-    const url = `/api/addressBook/export${queryParams.toString() ? '?' + queryParams.toString() : ''}`;
+    const url = `/api/addressBook/export${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
     const response = await fetch(url, {
       headers: {
         Authorization: `Bearer ${token}`
@@ -412,7 +432,7 @@ onMounted(() => {
               </template>
             </NButton>
           </template>
-          
+
           <NSpin :show="deptLoading">
             <NTree
               :data="deptTreeData"
@@ -435,7 +455,7 @@ onMounted(() => {
                 </div>
               </template>
             </NTree>
-            
+
             <NEmpty v-if="!deptLoading && deptTreeData.length === 0" description="暂无部门数据" size="small" />
           </NSpin>
         </NCard>
@@ -447,7 +467,7 @@ onMounted(() => {
           <template #header>
             <span>{{ t('page.system.user.title') }}</span>
           </template>
-          
+
           <template #header-extra>
             <NSpace :size="12">
               <NInput
@@ -512,14 +532,14 @@ onMounted(() => {
                 v-for="user in userListData"
                 :key="user.id || user.userId"
                 class="user-card"
+                role="button"
+                tabindex="0"
                 @click="handleViewUser(user)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <div class="user-card-header">
-                  <NAvatar
-                    :src="getAvatarSrc(user)"
-                    :size="60"
-                    round
-                  />
+                  <NAvatar :src="getAvatarSrc(user)" :size="60" round />
                   <NTag :type="getJobStatus(user).type" size="small" class="user-status-tag">
                     {{ getJobStatus(user).text }}
                   </NTag>
@@ -560,13 +580,14 @@ onMounted(() => {
                 v-for="user in userListData"
                 :key="user.id || user.userId"
                 class="user-list-item"
+                role="button"
+                tabindex="0"
                 @click="handleViewUser(user)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <NAvatar
-                  :src="getAvatarSrc(user)"
-                  :size="40"
-                  round
-                />
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                >
+                <NAvatar :src="getAvatarSrc(user)" :size="40" round />
                 <div class="user-list-info">
                   <div class="user-list-name-row">
                     <span class="user-list-name">{{ getDisplayName(user) }}</span>
@@ -578,10 +599,12 @@ onMounted(() => {
                 </div>
                 <div class="user-list-contact">
                   <span v-if="user.phonenumber || user.mobile">
-                    <i class="i-tabler:phone" /> {{ user.phonenumber || user.mobile }}
+                    <i class="i-tabler:phone" />
+                    {{ user.phonenumber || user.mobile }}
                   </span>
                   <span v-if="user.email">
-                    <i class="i-tabler:mail" /> {{ user.email }}
+                    <i class="i-tabler:mail" />
+                    {{ user.email }}
                   </span>
                 </div>
                 <NTag :type="getJobStatus(user).type" size="small">{{ getJobStatus(user).text }}</NTag>
@@ -619,20 +642,16 @@ onMounted(() => {
       <NSpin :show="detailLoading" class="detail-content">
         <template v-if="detailData">
           <div class="detail-header">
-            <NAvatar
-              :src="getAvatarSrc(detailData)"
-              :size="80"
-              round
-            />
+            <NAvatar :src="getAvatarSrc(detailData)" :size="80" round />
             <div class="detail-name">{{ getDisplayName(detailData) }}</div>
             <div class="detail-position">{{ getDisplayPosition(detailData) }}</div>
             <NTag :type="getJobStatus(detailData).type">
               {{ getJobStatus(detailData).text }}
             </NTag>
           </div>
-          
+
           <NDivider />
-          
+
           <div class="detail-section">
             <div class="detail-section-title">{{ t('common.contact') }}</div>
             <div class="detail-item">
@@ -648,9 +667,9 @@ onMounted(() => {
               <span>{{ detailData.wechatId || '-' }}</span>
             </div>
           </div>
-          
+
           <NDivider />
-          
+
           <div class="detail-section">
             <div class="detail-section-title">{{ t('common.position_info') }}</div>
             <div class="detail-item">
@@ -666,18 +685,14 @@ onMounted(() => {
               <span>{{ t('common.company') }}: {{ detailData.companyName || '-' }}</span>
             </div>
           </div>
-          
+
           <NDivider />
         </template>
       </NSpin>
     </NDrawer>
 
     <!-- 添加/编辑用户弹窗 -->
-    <AddUserModal
-      v-model:visible="addUserVisible"
-      :user-data="editingUser"
-      @submitted="handleUserSaved"
-    />
+    <AddUserModal v-model:visible="addUserVisible" :user-data="editingUser" @submitted="handleUserSaved" />
   </div>
 </template>
 
@@ -697,7 +712,7 @@ onMounted(() => {
 
 .dept-tree-card {
   height: 100%;
-  
+
   :deep(.n-card__content) {
     height: calc(100% - 40px);
     overflow: auto;
@@ -708,7 +723,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  
+
   .dept-name {
     flex: 1;
     overflow: hidden;
@@ -733,7 +748,7 @@ onMounted(() => {
   :deep(.view-mode-button-group .n-button.n-button--small-type) {
     --n-height: 34px;
   }
-  
+
   :deep(.n-card__content) {
     flex: 1;
     display: flex;
@@ -769,7 +784,13 @@ onMounted(() => {
     background: var(--hover-bg-color);
     border-radius: 8px;
     cursor: pointer;
-    transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+    transition:
+      transform 0.2s ease,
+      opacity 0.2s ease,
+      background-color 0.2s ease,
+      border-color 0.2s ease,
+      color 0.2s ease,
+      box-shadow 0.2s ease;
 
     &:hover {
       background: #f0f4f8;
@@ -830,8 +851,14 @@ onMounted(() => {
   border-radius: 12px;
   padding: 20px;
   cursor: pointer;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
-  
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
+
   &:hover {
     background: #f0f4f8;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
@@ -844,7 +871,7 @@ onMounted(() => {
   align-items: flex-start;
   justify-content: space-between;
   margin-bottom: 16px;
-  
+
   .user-status-tag {
     margin-top: 4px;
   }
@@ -870,7 +897,7 @@ onMounted(() => {
     height: 20px;
     line-height: 18px;
   }
-  
+
   .user-dept,
   .user-position {
     display: flex;
@@ -879,17 +906,17 @@ onMounted(() => {
     color: #666;
     font-size: 13px;
     margin-bottom: 6px;
-    
+
     i {
       color: #999;
     }
   }
-  
+
   .user-contact {
     margin-top: 12px;
     padding-top: 12px;
     border-top: 1px solid #eee;
-    
+
     .contact-item {
       display: flex;
       align-items: center;
@@ -897,7 +924,7 @@ onMounted(() => {
       color: #666;
       font-size: 13px;
       margin-bottom: 4px;
-      
+
       i {
         color: #999;
       }
@@ -919,14 +946,14 @@ onMounted(() => {
 .detail-header {
   text-align: center;
   padding: 20px 0;
-  
+
   .detail-name {
     font-size: 20px;
     font-weight: 600;
     color: #34365f;
     margin: 12px 0 8px;
   }
-  
+
   .detail-position {
     color: #666;
     margin-bottom: 12px;
@@ -940,7 +967,7 @@ onMounted(() => {
     color: #34365f;
     margin-bottom: 12px;
   }
-  
+
   .detail-item {
     display: flex;
     align-items: center;
@@ -948,7 +975,7 @@ onMounted(() => {
     padding: 8px 0;
     color: #666;
     font-size: 13px;
-    
+
     i {
       color: #999;
       width: 20px;

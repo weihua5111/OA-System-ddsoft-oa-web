@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 系统对比模块 API
  *
  * 功能：
@@ -204,7 +204,7 @@ export function fetchBatchAddSystems(systemIds: string[]) {
  */
 export function fetchRemoveSystem(systemId: string) {
   return request<void>({
-    url: '/system-compare/selected/' + systemId,
+    url: `/system-compare/selected/${systemId}`,
     method: 'delete'
   });
 }
@@ -225,7 +225,7 @@ export function fetchClearSelected() {
  */
 export function fetchSystemMetrics(systemId: string) {
   return request<SystemMetrics>({
-    url: '/system-compare/metrics/' + systemId,
+    url: `/system-compare/metrics/${systemId}`,
     method: 'get'
   });
 }

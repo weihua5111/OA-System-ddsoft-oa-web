@@ -1,4 +1,4 @@
-﻿<script lang="ts" setup>
+<script lang="ts" setup>
 /**
  * 20260328-——测试——, soybean 集成，design/* 使用 BlankLayout 不挂载 design/App.vue
  * Home 等页面 dispatch show-login-dialog 无需监听。本组件接收全局 LoginDialog + 自动登录。
@@ -39,12 +39,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <el-config-provider :locale="messages.el">
+  <ElConfigProvider :locale="messages.el">
     <LoginDialog
       :visible="loginDialogVisible"
       :target-route="targetRoute"
       @close="handleLoginDialogClose"
       @login-success="handleDesignLoginSuccess"
     />
-  </el-config-provider>
+  </ElConfigProvider>
 </template>

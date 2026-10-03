@@ -7,11 +7,26 @@
  * - 网格/列表两种展示模式（与文章应用样式联动）
  * @performance shallowRef、防抖、useDebounceFn
  */
-import { ref, shallowRef, watch, computed, onMounted } from 'vue';
-import { NModal, NCard, NInput, NButton, NTag, NEmpty, NSpace, useMessage, NSpin, NRadioGroup, NRadio } from 'naive-ui';
-
+import { computed, onMounted, ref, shallowRef, watch } from 'vue';
 import { useDebounceFn } from '@vueuse/core';
+import { NButton, NCard, NEmpty, NInput, NModal, NRadio, NRadioGroup, NSpace, NSpin, NTag, useMessage } from 'naive-ui';
 import { getAppList } from '@/service/api/application';
+
+const props = withDefaults(defineProps<Props>(), {
+  visible: false,
+  modelValue: () => [],
+  single: false,
+  limit: 0,
+  zIndex: 4000,
+  variant: 'grid'
+});
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'update:modelValue', value: AppItem[]): void;
+  (e: 'confirm', value: AppItem[]): void;
+  (e: 'cancel'): void;
+}>();
 
 defineOptions({ name: 'AppSelectorModal' });
 
@@ -29,22 +44,6 @@ interface Props {
   /** 展示模式 grid=九宫格 list=列表 inline=横向 */
   variant?: 'grid' | 'list' | 'inline';
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  visible: false,
-  modelValue: () => [],
-  single: false,
-  limit: 0,
-  zIndex: 4000,
-  variant: 'grid'
-});
-
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  (e: 'update:modelValue', value: AppItem[]): void;
-  (e: 'confirm', value: AppItem[]): void;
-  (e: 'cancel'): void;
-}>();
 
 export interface AppItem {
   id: string | number;
@@ -67,8 +66,13 @@ const selectedApps = ref<AppItem[]>([]);
 const loading = ref(false);
 /** 内部展示模式（与 props.variant 双向同步） */
 const innerVariant = ref(props.variant);
-watch(() => props.variant, (v) => { innerVariant.value = v; });
-watch(innerVariant, (v) => {
+watch(
+  () => props.variant,
+  v => {
+    innerVariant.value = v;
+  }
+);
+watch(innerVariant, v => {
   // 联动回写到外部（如果需要让父组件同步）
   // 实际使用中一般父组件通过 visible=false 触发确认后才会把 variant 应用到 form.appType
 });
@@ -76,7 +80,9 @@ watch(innerVariant, (v) => {
 /** 把 props.modelValue 同步到本地已选 */
 watch(
   () => props.modelValue,
-  (val) => { selectedApps.value = Array.isArray(val) ? [...val] : []; },
+  val => {
+    selectedApps.value = Array.isArray(val) ? [...val] : [];
+  },
   { immediate: true, deep: true }
 );
 
@@ -84,10 +90,11 @@ watch(
 const filteredApps = computed(() => {
   const k = searchText.value.trim().toLowerCase();
   if (!k) return appOptions.value;
-  return appOptions.value.filter(a =>
-    a.appName?.toLowerCase().includes(k) ||
-    a.appNoun?.toLowerCase().includes(k) ||
-    a.category?.toLowerCase().includes(k)
+  return appOptions.value.filter(
+    a =>
+      a.appName?.toLowerCase().includes(k) ||
+      a.appNoun?.toLowerCase().includes(k) ||
+      a.category?.toLowerCase().includes(k)
   );
 });
 
@@ -116,11 +123,15 @@ async function loadApps() {
   }
 }
 
-onMounted(() => { loadApps(); });
+onMounted(() => {
+  loadApps();
+});
 
 /** 防抖搜索 */
 const debouncedSearch = useDebounceFn(() => {}, 300);
-function handleSearchInput() { debouncedSearch(); }
+function handleSearchInput() {
+  debouncedSearch();
+}
 
 /** 应用是否已选 */
 function isSelected(app: AppItem): boolean {
@@ -132,16 +143,14 @@ function toggleApp(app: AppItem) {
   const idx = selectedApps.value.findIndex(a => String(a.id) === String(app.id));
   if (idx >= 0) {
     selectedApps.value.splice(idx, 1);
+  } else if (props.single) {
+    selectedApps.value = [app];
   } else {
-    if (props.single) {
-      selectedApps.value = [app];
-    } else {
-      if (props.limit > 0 && selectedApps.value.length >= props.limit) {
-        message.warning(`最多选择 ${props.limit} 个应用`);
-        return;
-      }
-      selectedApps.value.push(app);
+    if (props.limit > 0 && selectedApps.value.length >= props.limit) {
+      message.warning(`最多选择 ${props.limit} 个应用`);
+      return;
     }
+    selectedApps.value.push(app);
   }
   emit('update:modelValue', [...selectedApps.value]);
 }
@@ -180,7 +189,7 @@ function handleCancel() {
     title="选择应用"
     :style="{ width: '780px', maxWidth: '95vw' }"
     :z-index="zIndex"
-    @update:show="(v) => emit('update:visible', v)"
+    @update:show="v => emit('update:visible', v)"
   >
     <NSpace vertical size="medium">
       <!-- 搜索 + 视图切换 -->
@@ -217,23 +226,20 @@ function handleCancel() {
       <!-- 应用列表 -->
       <NSpin :show="loading">
         <!-- 九宫格模式 -->
-        <div
-          v-if="innerVariant === 'grid'"
-          class="app-grid"
-        >
+        <div v-if="innerVariant === 'grid'" class="app-grid">
           <div
             v-for="app in filteredApps"
             :key="String(app.id)"
             class="app-card"
             :class="{ active: isSelected(app) }"
+            role="button"
+            tabindex="0"
             @click="toggleApp(app)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <img
-              v-if="app.webIcon"
-              :src="resolveIcon(app.webIcon)"
-              class="app-icon"
-              alt=""
-            />
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            >
+            <img v-if="app.webIcon" :src="resolveIcon(app.webIcon)" class="app-icon" alt="" />
             <div v-else class="app-icon app-icon-placeholder">
               {{ app.appName?.substring(0, 1) }}
             </div>
@@ -249,14 +255,14 @@ function handleCancel() {
             :key="String(app.id)"
             class="app-list-item"
             :class="{ active: isSelected(app) }"
+            role="button"
+            tabindex="0"
             @click="toggleApp(app)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <img
-              v-if="app.webIcon"
-              :src="resolveIcon(app.webIcon)"
-              class="app-list-icon"
-              alt=""
-            />
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            >
+            <img v-if="app.webIcon" :src="resolveIcon(app.webIcon)" class="app-list-icon" alt="" />
             <div class="app-list-info">
               <div class="app-name">{{ app.appName }}</div>
               <div v-if="app.appNoun" class="app-meta">{{ app.appNoun }}</div>
@@ -272,8 +278,12 @@ function handleCancel() {
             :key="String(app.id)"
             class="app-inline-item"
             :class="{ active: isSelected(app) }"
+            role="button"
+            tabindex="0"
             @click="toggleApp(app)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             {{ app.appName }}
           </div>
         </NSpace>
@@ -317,7 +327,13 @@ function handleCancel() {
   border-radius: 8px;
   background: rgb(var(--container-bg-color));
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 .app-card:hover {
   border-color: #2080f0;
@@ -386,10 +402,21 @@ function handleCancel() {
   border-radius: 6px;
   cursor: pointer;
   background: rgb(var(--container-bg-color));
-  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+  transition:
+    transform 0.15s,
+    opacity 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
 }
-.app-list-item:hover { border-color: #2080f0; }
-.app-list-item.active { background: #e6f0ff; border-color: #2080f0; }
+.app-list-item:hover {
+  border-color: #2080f0;
+}
+.app-list-item.active {
+  background: #e6f0ff;
+  border-color: #2080f0;
+}
 
 .app-list-icon {
   width: 36px;
@@ -397,8 +424,15 @@ function handleCancel() {
   border-radius: 6px;
   object-fit: cover;
 }
-.app-list-info { flex: 1; min-width: 0; }
-.app-meta { font-size: 12px; color: #909399; margin-top: 2px; }
+.app-list-info {
+  flex: 1;
+  min-width: 0;
+}
+.app-meta {
+  font-size: 12px;
+  color: #909399;
+  margin-top: 2px;
+}
 .app-check-text {
   color: #2080f0;
   font-size: 13px;
@@ -416,8 +450,21 @@ function handleCancel() {
   cursor: pointer;
   font-size: 13px;
   background: rgb(var(--container-bg-color));
-  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+  transition:
+    transform 0.15s,
+    opacity 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
 }
-.app-inline-item:hover { border-color: #2080f0; color: #2080f0; }
-.app-inline-item.active { background: #2080f0; color: #fff; border-color: #2080f0; }
+.app-inline-item:hover {
+  border-color: #2080f0;
+  color: #2080f0;
+}
+.app-inline-item.active {
+  background: #2080f0;
+  color: #fff;
+  border-color: #2080f0;
+}
 </style>

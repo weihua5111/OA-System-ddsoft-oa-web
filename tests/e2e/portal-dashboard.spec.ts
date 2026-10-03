@@ -2,9 +2,10 @@
  * 门户面板 E2E 测试
  * @description 测试门户首页、仪表盘、数据展示、快捷入口、通知公告全链路 E2E 测试
  */
-import { test, expect, Page } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS } from './utils/test-helpers';
-import { waitForLoadingSpinner, waitForModalOpen, waitForModalClose } from './utils/wait-helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
+import { waitForLoadingSpinner, waitForModalClose, waitForModalOpen } from './utils/wait-helpers';
 
 /** 门户面板页面对象 */
 class PortalPage {
@@ -17,11 +18,17 @@ class PortalPage {
   }
 
   async waitForReady() {
-    await this.page.waitForSelector('.n-layout, [class*="home"], [class*="dashboard"]', { timeout: 10000 }).catch(() => {});
+    await this.page
+      .waitForSelector('.n-layout, [class*="home"], [class*="dashboard"]', { timeout: 10000 })
+      .catch(() => {});
   }
 
   async clickQuickEntry(name: string) {
-    const entry = this.page.locator(`[class*="quick-item"]:has-text("${name}"), [class*="shortcut"]:has-text("${name}"), a:has-text("${name}")`).first();
+    const entry = this.page
+      .locator(
+        `[class*="quick-item"]:has-text("${name}"), [class*="shortcut"]:has-text("${name}"), a:has-text("${name}")`
+      )
+      .first();
     if (await entry.isVisible({ timeout: 3000 }).catch(() => false)) {
       await entry.click();
       await waitForLoadingSpinner(this.page);
@@ -37,7 +44,9 @@ class PortalPage {
   }
 
   async searchGlobal(keyword: string) {
-    const searchInput = this.page.locator('input[placeholder*="搜索"], input[placeholder*="查询"], .n-input input').first();
+    const searchInput = this.page
+      .locator('input[placeholder*="搜索"], input[placeholder*="查询"], .n-input input')
+      .first();
     if (await searchInput.isVisible({ timeout: 3000 }).catch(() => false)) {
       await searchInput.fill(keyword);
       await searchInput.press('Enter');
@@ -94,7 +103,9 @@ test.describe('门户首页', () => {
   test('全局搜索框可见', async ({ page }) => {
     const portalPage = new PortalPage(page);
     await portalPage.goto('/home');
-    const searchInput = page.locator('input[placeholder*="搜索"], input[placeholder*="查询"], [class*="search"]').first();
+    const searchInput = page
+      .locator('input[placeholder*="搜索"], input[placeholder*="查询"], [class*="search"]')
+      .first();
     const isVisible = await searchInput.isVisible({ timeout: 5000 }).catch(() => false);
     expect(isVisible).toBeTruthy();
   });
@@ -594,7 +605,9 @@ test.describe('门户首页快捷小组件', () => {
   test('快捷方式自定义按钮可见', async ({ page }) => {
     const portalPage = new PortalPage(page);
     await portalPage.goto('/home');
-    const customizeBtn = page.locator('button:has-text("自定义"), button:has-text("编辑"), [class*="customize"]').first();
+    const customizeBtn = page
+      .locator('button:has-text("自定义"), button:has-text("编辑"), [class*="customize"]')
+      .first();
     const isVisible = await customizeBtn.isVisible({ timeout: 3000 }).catch(() => false);
     expect(isVisible).toBeTruthy();
   });

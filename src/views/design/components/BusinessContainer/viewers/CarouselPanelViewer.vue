@@ -1,3 +1,125 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import type { CarouselInstance } from 'element-plus';
+
+// 20260429-支持动态标题配置
+withDefaults(
+  defineProps<{
+    showBuiltinTitle?: boolean;
+    builtinTitle?: string;
+    builtinMore?: {
+      enabled?: boolean;
+      text?: string;
+      url?: string;
+      openMode?: 'modal' | 'newWindow';
+      modalSize?: {
+        sizeMode?: 'default' | 'custom';
+        width?: number;
+        height?: number;
+      };
+    };
+    title?: string;
+    images?: CarouselImage[];
+    autoplay?: boolean;
+    interval?: number;
+    type?: 'default' | 'card';
+    arrow?: 'always' | 'hover' | 'never';
+    indicatorPosition?: '' | 'outside' | 'none';
+    showThumbnails?: boolean;
+  }>(),
+  {
+    showBuiltinTitle: true,
+    builtinMore: () => ({ enabled: true }),
+    title: '图片轮播',
+    images: () => [
+      {
+        id: 1,
+        title: '企业年度会议盛况',
+        description: '2024年度总结大会圆满召开，回顾过去一年的发展成果，展望新一年的战略规划。',
+        image:
+          'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400"><rect width="800" height="400" fill="%23667eea"/><text x="400" y="200" text-anchor="middle" font-size="48" fill="white">年度会议</text><text x="400" y="250" text-anchor="middle" font-size="24" fill="white" opacity="0.8">2024</text></svg>',
+        category: '公司动态',
+        date: '2024-04-15',
+        views: 1234
+      },
+      {
+        id: 2,
+        title: '团队拓展训练',
+        description: '市场部团队前往郊外开展为期两天的拓展训练，增强团队凝聚力。',
+        image:
+          'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400"><rect width="800" height="400" fill="%23764ba2"/><text x="400" y="200" text-anchor="middle" font-size="48" fill="white">团队拓展</text><text x="400" y="250" text-anchor="middle" font-size="24" fill="white" opacity="0.8">训练营</text></svg>',
+        category: '团队活动',
+        date: '2024-04-10',
+        views: 856
+      },
+      {
+        id: 3,
+        title: '新产品发布会',
+        description: '公司最新产品正式发布，引领行业技术创新潮流。',
+        image:
+          'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400"><rect width="800" height="400" fill="%234facfe"/><text x="400" y="200" text-anchor="middle" font-size="48" fill="white">产品发布</text><text x="400" y="250" text-anchor="middle" font-size="24" fill="white" opacity="0.8">新品上市</text></svg>',
+        category: '产品发布',
+        date: '2024-04-05',
+        views: 2341
+      },
+      {
+        id: 4,
+        title: '客户答谢晚宴',
+        description: '举办年度客户答谢晚宴，感谢合作伙伴一直以来的支持与信任。',
+        image:
+          'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400"><rect width="800" height="400" fill="%2300f2fe"/><text x="400" y="200" text-anchor="middle" font-size="48" fill="white">答谢晚宴</text><text x="400" y="250" text-anchor="middle" font-size="24" fill="white" opacity="0.8">感谢有您</text></svg>',
+        category: '客户活动',
+        date: '2024-03-28',
+        views: 967
+      }
+    ],
+    autoplay: true,
+    interval: 4000,
+    type: 'default',
+    arrow: 'hover',
+    indicatorPosition: '',
+    showThumbnails: true
+  }
+);
+
+interface CarouselImage {
+  id: number;
+  title: string;
+  description: string;
+  image: string;
+  thumbnail?: string;
+  category?: string;
+  date?: string;
+  views?: number;
+  link?: string;
+}
+
+const carouselRef = ref<CarouselInstance>();
+const currentIndex = ref(0);
+
+const handleChange = (index: number) => {
+  currentIndex.value = index;
+};
+
+const prevSlide = () => {
+  carouselRef.value?.prev();
+};
+
+const nextSlide = () => {
+  carouselRef.value?.next();
+};
+
+const goToSlide = (index: number) => {
+  carouselRef.value?.setActiveItem(index);
+};
+
+const handleClick = (item: CarouselImage) => {
+  if (item.link) {
+    window.open(item.link, '_blank');
+  }
+};
+</script>
+
 <template>
   <div class="carousel-panel-viewer">
     <!-- 20260429-显示内置标题：根据配置控制标题栏显示 -->
@@ -9,7 +131,7 @@
       </div>
     </div>
     <div class="panel-content">
-      <el-carousel
+      <ElCarousel
         ref="carouselRef"
         :interval="interval"
         :autoplay="autoplay"
@@ -17,56 +139,81 @@
         :arrow="arrow"
         :indicator-position="indicatorPosition"
         height="280px"
-        @change="handleChange"
         class="image-carousel"
+        @change="handleChange"
       >
-        <el-carousel-item v-for="item in images" :key="item.id">
-          <div class="carousel-slide" @click="handleClick(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <ElCarouselItem v-for="item in images" :key="item.id">
+          <div
+            class="carousel-slide"
+            role="button"
+            tabindex="0"
+            @click="handleClick(item)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="slide-image">
               <img :src="item.image" :alt="item.title" />
               <div class="slide-overlay"></div>
             </div>
             <div class="slide-info">
-              <div class="slide-category" v-if="item.category">{{ item.category }}</div>
+              <div v-if="item.category" class="slide-category">{{ item.category }}</div>
               <h3 class="slide-title">{{ item.title }}</h3>
               <p class="slide-desc">{{ item.description }}</p>
               <div class="slide-meta">
                 <span class="meta-date">{{ item.date }}</span>
                 <span class="meta-views">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                    <circle cx="12" cy="12" r="3" />
                   </svg>
                   {{ item.views }}
                 </span>
               </div>
             </div>
           </div>
-        </el-carousel-item>
-      </el-carousel>
+        </ElCarouselItem>
+      </ElCarousel>
 
-      <div class="carousel-thumbnails" v-if="showThumbnails">
+      <div v-if="showThumbnails" class="carousel-thumbnails">
         <div
           v-for="(item, index) in images"
           :key="'thumb-' + item.id"
           class="thumbnail"
           :class="{ active: index === currentIndex }"
+          role="button"
+          tabindex="0"
           @click="goToSlide(index)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <img :src="item.thumbnail || item.image" :alt="item.title" />
           <div class="thumbnail-overlay"></div>
         </div>
       </div>
 
       <div class="carousel-controls">
-        <div class="control-btn prev" @click="prevSlide" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="control-btn prev"
+          role="button"
+          tabindex="0"
+          @click="prevSlide"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polyline points="15 18 9 12 15 6"/>
+            <polyline points="15 18 9 12 15 6" />
           </svg>
         </div>
-        <div class="control-btn next" @click="nextSlide" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="control-btn next"
+          role="button"
+          tabindex="0"
+          @click="nextSlide"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polyline points="9 18 15 12 9 6"/>
+            <polyline points="9 18 15 12 9 6" />
           </svg>
         </div>
       </div>
@@ -74,127 +221,12 @@
   </div>
 </template>
 
-<script setup lang="ts">
-import { ref, computed } from 'vue'
-import type { CarouselInstance } from 'element-plus'
-
-// 20260429-支持动态标题配置
-withDefaults(defineProps<{
-  showBuiltinTitle?: boolean
-  builtinTitle?: string
-  builtinMore?: {
-    enabled?: boolean
-    text?: string
-    url?: string
-    openMode?: 'modal' | 'newWindow'
-    modalSize?: {
-      sizeMode?: 'default' | 'custom'
-      width?: number
-      height?: number
-    }
-  }
-  title?: string
-  images?: CarouselImage[]
-  autoplay?: boolean
-  interval?: number
-  type?: 'default' | 'card'
-  arrow?: 'always' | 'hover' | 'never'
-  indicatorPosition?: '' | 'outside' | 'none'
-  showThumbnails?: boolean
-}>(), {
-  showBuiltinTitle: true,
-  builtinMore: () => ({ enabled: true }),
-  title: '图片轮播',
-  images: () => [
-    {
-      id: 1,
-      title: '企业年度会议盛况',
-      description: '2024年度总结大会圆满召开，回顾过去一年的发展成果，展望新一年的战略规划。',
-      image: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400"><rect width="800" height="400" fill="%23667eea"/><text x="400" y="200" text-anchor="middle" font-size="48" fill="white">年度会议</text><text x="400" y="250" text-anchor="middle" font-size="24" fill="white" opacity="0.8">2024</text></svg>',
-      category: '公司动态',
-      date: '2024-04-15',
-      views: 1234
-    },
-    {
-      id: 2,
-      title: '团队拓展训练',
-      description: '市场部团队前往郊外开展为期两天的拓展训练，增强团队凝聚力。',
-      image: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400"><rect width="800" height="400" fill="%23764ba2"/><text x="400" y="200" text-anchor="middle" font-size="48" fill="white">团队拓展</text><text x="400" y="250" text-anchor="middle" font-size="24" fill="white" opacity="0.8">训练营</text></svg>',
-      category: '团队活动',
-      date: '2024-04-10',
-      views: 856
-    },
-    {
-      id: 3,
-      title: '新产品发布会',
-      description: '公司最新产品正式发布，引领行业技术创新潮流。',
-      image: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400"><rect width="800" height="400" fill="%234facfe"/><text x="400" y="200" text-anchor="middle" font-size="48" fill="white">产品发布</text><text x="400" y="250" text-anchor="middle" font-size="24" fill="white" opacity="0.8">新品上市</text></svg>',
-      category: '产品发布',
-      date: '2024-04-05',
-      views: 2341
-    },
-    {
-      id: 4,
-      title: '客户答谢晚宴',
-      description: '举办年度客户答谢晚宴，感谢合作伙伴一直以来的支持与信任。',
-      image: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400"><rect width="800" height="400" fill="%2300f2fe"/><text x="400" y="200" text-anchor="middle" font-size="48" fill="white">答谢晚宴</text><text x="400" y="250" text-anchor="middle" font-size="24" fill="white" opacity="0.8">感谢有您</text></svg>',
-      category: '客户活动',
-      date: '2024-03-28',
-      views: 967
-    }
-  ],
-  autoplay: true,
-  interval: 4000,
-  type: 'default',
-  arrow: 'hover',
-  indicatorPosition: '',
-  showThumbnails: true
-})
-
-interface CarouselImage {
-  id: number
-  title: string
-  description: string
-  image: string
-  thumbnail?: string
-  category?: string
-  date?: string
-  views?: number
-  link?: string
-}
-
-const carouselRef = ref<CarouselInstance>()
-const currentIndex = ref(0)
-
-const handleChange = (index: number) => {
-  currentIndex.value = index
-}
-
-const prevSlide = () => {
-  carouselRef.value?.prev()
-}
-
-const nextSlide = () => {
-  carouselRef.value?.next()
-}
-
-const goToSlide = (index: number) => {
-  carouselRef.value?.setActiveItem(index)
-}
-
-const handleClick = (item: CarouselImage) => {
-  if (item.link) {
-    window.open(item.link, '_blank')
-  }
-}
-</script>
-
 <style lang="scss" scoped>
 .carousel-panel-viewer {
   width: 100%;
   min-height: 100%;
   background: #fff;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
 .panel-header {

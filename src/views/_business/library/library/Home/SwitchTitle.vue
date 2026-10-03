@@ -1,33 +1,6 @@
-<template>
-  <div class="switch-title">
-    <div class="title-left">
-      <span class="line"></span>
-      <span class="title-text">{{ titleName }}</span>
-    </div>
-    <div class="title-right">
-      <div
-        v-for="(item, i) in switchList"
-        :key="i"
-        :class="['title-right-box', { active: activeIndex === i }]"
-        @click="switchTab(i, item)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        {{ item.name }}
-      </div>
-      <div
-        class="title-right-more"
-        @click="goMore"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        更多
-        <n-icon size="14" aria-hidden="true"><chevron-forward /></n-icon>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { ref } from 'vue';
 import { NIcon } from 'naive-ui';
-
 
 interface SwitchItem {
   id?: string;
@@ -58,6 +31,41 @@ const goMore = () => {
   emit('moreClick');
 };
 </script>
+
+<template>
+  <div class="switch-title">
+    <div class="title-left">
+      <span class="line"></span>
+      <span class="title-text">{{ titleName }}</span>
+    </div>
+    <div class="title-right">
+      <div
+        v-for="(item, i) in switchList"
+        :key="i"
+        class="title-right-box"
+        :class="[{ active: activeIndex === i }]"
+        role="button"
+        tabindex="0"
+        @click="switchTab(i, item)"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        {{ item.name }}
+      </div>
+      <div
+        class="title-right-more"
+        role="button"
+        tabindex="0"
+        @click="goMore"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        更多
+        <NIcon size="14" aria-hidden="true"><ChevronForward /></NIcon>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .switch-title {
@@ -97,7 +105,13 @@ const goMore = () => {
   color: #666666;
   cursor: pointer;
   border-radius: 16px;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .title-right-box:hover {

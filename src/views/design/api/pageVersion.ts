@@ -1,8 +1,8 @@
-﻿/**
+/**
  * 20260321-陈伟华-页面版本快照后台接口
  * 前端优先本地（IndexedDB），后台为可选镜像；切换本地时功能不受影响
  */
-import request from '@/views/design/utils/request'
+import request from '@/views/design/utils/request';
 
 /**
  * 20260321-陈伟华-保存单页版本到服务端
@@ -10,21 +10,21 @@ import request from '@/views/design/utils/request'
  * 返回：{ success, data: { id, remoteId } }
  */
 export function savePageVersionRemote(data: {
-  pageId: string
-  label: string
-  payload: string
-  createdAt: number
-  source: 'manual' | 'auto'
+  pageId: string;
+  label: string;
+  payload: string;
+  createdAt: number;
+  source: 'manual' | 'auto';
 }) {
   return request({
     url: '/menu/savePageVersion',
     method: 'post',
     data: JSON.stringify(data),
     headers: {
-      'Content-Type': 'application/json;charset=utf-8',
+      'Content-Type': 'application/json;charset=utf-8'
     },
-    withCredentials: true,
-  })
+    withCredentials: true
+  });
 }
 
 /**
@@ -36,8 +36,8 @@ export function getPageVersionListRemote(pageId: string) {
     url: '/menu/getPageVersionList',
     method: 'get',
     params: { pageId },
-    withCredentials: true,
-  })
+    withCredentials: true
+  });
 }
 
 /** 20260321-陈伟华-删除服务端单版本 */
@@ -47,8 +47,8 @@ export function deletePageVersionRemote(data: { remoteId: string }) {
     method: 'post',
     data: JSON.stringify(data),
     headers: {
-      'Content-Type': 'application/json;charset=utf-8',
+      'Content-Type': 'application/json;charset=utf-8'
     },
-    withCredentials: true,
-  })
+    withCredentials: true
+  });
 }

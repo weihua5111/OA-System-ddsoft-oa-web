@@ -1,32 +1,32 @@
-﻿<template>
+<script lang="ts" setup>
+import { computed, onMounted } from 'vue';
+import useCanvasExport from '@/views/design/hooks/useCanvasExport';
+
+const emit = defineEmits<{ (event: 'close'): void }>();
+
+// 20260328-陈伟华-延迟到 onMounted，避免 Pinia 未就绪
+let _getSVGData: () => string = () => '';
+let _exportSVG: () => void = () => {};
+
+onMounted(() => {
+  const ce = useCanvasExport();
+  _getSVGData = ce.getSVGData;
+  _exportSVG = ce.exportSVG;
+});
+
+const svgHtml = computed(() => _getSVGData());
+const exportSVG = () => _exportSVG();
+</script>
+
+<template>
   <div class="export-svg-dialog">
     <div class="preview" v-html="svgHtml"></div>
     <div class="btns">
-      <el-button class="btn export" type="primary" @click="exportSVG()">导出 SVG</el-button>
-      <el-button class="btn close" @click="emit('close')">关闭</el-button>
+      <ElButton class="btn export" type="primary" @click="exportSVG()">导出 SVG</ElButton>
+      <ElButton class="btn close" @click="emit('close')">关闭</ElButton>
     </div>
   </div>
 </template>
-
-<script lang="ts" setup>
-import { computed, onMounted } from 'vue'
-import useCanvasExport from '@/views/design/hooks/useCanvasExport'
-
-const emit = defineEmits<{(event: 'close'): void}>()
-
-// 20260328-陈伟华-延迟到 onMounted，避免 Pinia 未就绪
-let _getSVGData: () => string = () => ''
-let _exportSVG: () => void = () => {}
-
-onMounted(() => {
-  const ce = useCanvasExport()
-  _getSVGData = ce.getSVGData
-  _exportSVG = ce.exportSVG
-})
-
-const svgHtml = computed(() => _getSVGData())
-const exportSVG = () => _exportSVG()
-</script>
 
 <style lang="scss" scoped>
 .export-svg-dialog {
@@ -71,6 +71,7 @@ const exportSVG = () => _exportSVG()
   background-color: #c1c1c1;
 }
 </style>
+
 <style>
 .preview svg {
   width: 100%;

@@ -17,50 +17,66 @@
  * - 按需加载数据
  */
 import { defineOptions } from 'vue';
+import { computed, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { reactive, ref, computed, onMounted, h } from 'vue';
-import { NCard, NTabs, NTabPane, NDataTable, NButton, NInput, NDatePicker, NSpace, NPopconfirm, NTag, NBadge, NEmpty, NSelect, NSpin, NTree, NDropdown, NIcon, NModal, NForm, NFormItem, NInputNumber, useMessage, useDialog } from 'naive-ui';
-import type { DropdownOption, DataTableColumns, TreeOption } from 'naive-ui';
-
-
-;;;
 import {
+  NBadge,
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDropdown,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTree,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, DropdownOption, TreeOption } from 'naive-ui';
+import {
+  BellOutlined,
   CheckCircleOutlined,
   ClockCircleOutlined,
   ExclamationCircleOutlined,
   EyeOutlined,
   MoreOutlined,
   SendOutlined,
-  UserAddOutlined,
   UndoOutlined,
-  BellOutlined
+  UserAddOutlined
 } from '@vicons/antd';
-import { $t } from '@/locales';
 import {
-  fetchTodoTasks,
+  fetchAddSign,
+  fetchAddSignTyped,
+  fetchBackPrevStep,
+  fetchBackProcess,
+  fetchCategoryInstTree,
+  fetchDelegateTask,
   fetchDoneTasks,
   fetchMyApplyTasks,
   fetchMyCC,
-  fetchCategoryInstTree,
+  fetchSubmitTask,
   fetchTaskCounts,
-  fetchWithdrawProcess,
-  fetchBackPrevStep,
-  fetchAddSign,
-  fetchAddSignTyped,
-  fetchUrgeProcess,
-  fetchDelegateTask,
+  fetchTodoTasks,
   fetchTransferTask,
-  fetchBackProcess,
-  fetchSubmitTask
+  fetchUrgeProcess,
+  fetchWithdrawProcess
 } from '@/service/api/workflow';
-import UserSelector from '../components/UserSelector.vue';
-import type {
-  FlowTask,
-  FlowCategory,
-  FlowTaskCount,
-  FlowTaskListItem
-} from '@/service/api/workflow/types';
+import type { FlowCategory, FlowTask, FlowTaskCount, FlowTaskListItem } from '@/service/api/workflow/types';
+import { $t } from '@/locales';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
+import UserSelector from '../components/UserSelector.vue';
 // FlowEngine 流程模块样式 - 与j前端 100% 对齐
 import '../styles/flow-module.scss';
 
@@ -175,13 +191,13 @@ const columns = computed<DataTableColumns<FlowTask>>(() => [
     }
   },
   {
-    title: $t("workflow.processName"),
+    title: $t('workflow.processName'),
     key: 'definitionName',
     minWidth: 150,
     ellipsis: { tooltip: true }
   },
   {
-    title: $t("workflow.form.title"),
+    title: $t('workflow.form.title'),
     key: 'title',
     minWidth: 200,
     ellipsis: { tooltip: true }
@@ -193,7 +209,7 @@ const columns = computed<DataTableColumns<FlowTask>>(() => [
     ellipsis: { tooltip: true }
   },
   {
-    title: $t("workflow.step.name"),
+    title: $t('workflow.step.name'),
     key: 'stepName',
     width: 120,
     ellipsis: { tooltip: true }
@@ -203,7 +219,7 @@ const columns = computed<DataTableColumns<FlowTask>>(() => [
     key: 'currentAssignee',
     width: 120,
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       const assignee = row.currentAssignee || (row as FlowTaskListItem).curhandler || '-';
       return h('span', { title: assignee }, assignee);
     }
@@ -213,35 +229,41 @@ const columns = computed<DataTableColumns<FlowTask>>(() => [
     key: 'abstractInFo',
     width: 180,
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       const text = row.abstractInFo;
       if (!text) return '-';
       try {
         const parts = typeof text === 'string' ? JSON.parse(text) : text;
         if (Array.isArray(parts)) {
-          return h('span', {}, parts.map((item: { content: string; color?: string }, idx: number) =>
-            h('span', { key: idx, style: { color: item.color || 'inherit' } }, item.content + ' ')
-          ));
+          return h(
+            'span',
+            {},
+            parts.map((item: { content: string; color?: string }, idx: number) =>
+              h('span', { key: idx, style: { color: item.color || 'inherit' } }, `${item.content} `)
+            )
+          );
         }
-      } catch { /* not JSON */ }
+      } catch {
+        /* not JSON */
+      }
       return h('span', { title: String(text) }, String(text));
     }
   },
   {
-    title: $t("common.createTime"),
+    title: $t('common.createTime'),
     key: 'createTime',
     width: 170,
     ellipsis: { tooltip: true }
   },
   {
-    title: $t("workflow.urgency.general"),
+    title: $t('workflow.urgency.general'),
     key: 'urgency',
     width: 100,
-    render: (row) => {
+    render: row => {
       const urgencyMap: Record<string, { type: 'default' | 'warning' | 'error'; label: string }> = {
-        general: { type: 'default', label: $t("workflow.urgency.general") },
-        urgent: { type: 'warning', label: $t("workflow.urgency.urgent") },
-        very_urgent: { type: 'error', label: $t("workflow.urgency.veryUrgent") }
+        general: { type: 'default', label: $t('workflow.urgency.general') },
+        urgent: { type: 'warning', label: $t('workflow.urgency.urgent') },
+        very_urgent: { type: 'error', label: $t('workflow.urgency.veryUrgent') }
       };
       const config = urgencyMap[row.urgency as string] || urgencyMap.general;
       return h(NTag, { type: config.type, size: 'small' }, () => config.label);
@@ -252,7 +274,7 @@ const columns = computed<DataTableColumns<FlowTask>>(() => [
     key: 'actions',
     width: 380,
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       const buttons = [];
 
       // 待办任务显示办理按钮
@@ -265,7 +287,7 @@ const columns = computed<DataTableColumns<FlowTask>>(() => [
               type: 'primary',
               onClick: () => handleTask(row)
             },
-            () => $t("workflow.handle")
+            () => $t('workflow.handle')
           )
         );
 
@@ -278,17 +300,29 @@ const columns = computed<DataTableColumns<FlowTask>>(() => [
           { label: '退回', key: 'back', icon: () => h(NIcon, null, { default: () => h(UndoOutlined) }) }
         ];
 
-        buttons.push(
-          h(NButton, { size: 'small', onClick: () => handleOpenAddSign(row) }, () => '加签')
-        );
+        buttons.push(h(NButton, { size: 'small', onClick: () => handleOpenAddSign(row) }, () => '加签'));
+
+        buttons.push(h(NButton, { size: 'small', onClick: () => handleOpenTransfer(row) }, () => '转派'));
 
         buttons.push(
-          h(NButton, { size: 'small', onClick: () => handleOpenTransfer(row) }, () => '转派')
-        );
-
-        buttons.push(
-          h(NDropdown, { trigger: 'click', options: moreOptions, onSelect: (key: string) => handleDropdownAction(key, row) },
-            { default: () => h(NButton, { size: 'small' }, { default: () => h(NSpace, { align: 'center', size: 'small' }, { default: () => [h('span', '更多'), h(NIcon, null, { default: () => h(MoreOutlined) })] }) }) }
+          h(
+            NDropdown,
+            { trigger: 'click', options: moreOptions, onSelect: (key: string) => handleDropdownAction(key, row) },
+            {
+              default: () =>
+                h(
+                  NButton,
+                  { size: 'small' },
+                  {
+                    default: () =>
+                      h(
+                        NSpace,
+                        { align: 'center', size: 'small' },
+                        { default: () => [h('span', '更多'), h(NIcon, null, { default: () => h(MoreOutlined) })] }
+                      )
+                  }
+                )
+            }
           )
         );
       }
@@ -303,7 +337,7 @@ const columns = computed<DataTableColumns<FlowTask>>(() => [
               type: 'default',
               onClick: () => handleView(row)
             },
-            () => $t("workflow.view")
+            () => $t('workflow.view')
           )
         );
       }
@@ -318,7 +352,7 @@ const columns = computed<DataTableColumns<FlowTask>>(() => [
               type: 'primary',
               onClick: () => handleView(row)
             },
-            () => $t("workflow.view")
+            () => $t('workflow.view')
           )
         );
 
@@ -330,13 +364,8 @@ const columns = computed<DataTableColumns<FlowTask>>(() => [
                 onPositiveClick: () => handleWithdraw(row)
               },
               {
-                trigger: () =>
-                  h(
-                    NButton,
-                    { size: 'small', type: 'warning' },
-                    () => $t("workflow.withdraw")
-                  ),
-                default: () => $t("workflow.confirmWithdraw")
+                trigger: () => h(NButton, { size: 'small', type: 'warning' }, () => $t('workflow.withdraw')),
+                default: () => $t('workflow.confirmWithdraw')
               }
             )
           );
@@ -353,7 +382,7 @@ const columns = computed<DataTableColumns<FlowTask>>(() => [
               type: 'default',
               onClick: () => handleView(row)
             },
-            () => $t("workflow.view")
+            () => $t('workflow.view')
           )
         );
       }
@@ -389,7 +418,7 @@ async function loadCategoryTree() {
     const res = await fetchCategoryInstTree({ me: 'true' });
     categoryTree.value = res.data || [];
   } catch {
-    message.error($t("workflow.fail"));
+    message.error($t('workflow.fail'));
   } finally {
     treeLoading.value = false;
   }
@@ -431,7 +460,8 @@ async function loadData() {
       case 'todo':
         res = await fetchTodoTasks(commonParams as Record<string, string>);
         {
-          const todoData = (res as { data?: FlowTask[] | { list?: FlowTask[]; total?: number; totalCount?: number } }).data;
+          const todoData = (res as { data?: FlowTask[] | { list?: FlowTask[]; total?: number; totalCount?: number } })
+            .data;
           // 兼容策略：后端已切换为分页对象返回（list/total），同时兼容旧数组口径，
           // 避免前端把分页对象误当数组导致“列表空白但接口成功”的假可用。
           if (Array.isArray(todoData)) {
@@ -463,7 +493,9 @@ async function loadData() {
           categoryId: commonParams.categoryId as string | undefined
         });
         {
-          const myApplyData = (res as { data?: FlowTask[] | { list?: FlowTask[]; total?: number; totalCount?: number } }).data;
+          const myApplyData = (
+            res as { data?: FlowTask[] | { list?: FlowTask[]; total?: number; totalCount?: number } }
+          ).data;
           if (Array.isArray(myApplyData)) {
             tableData.value = myApplyData;
             total.value = myApplyData.length;
@@ -483,7 +515,8 @@ async function loadData() {
           pageSize: pagination.pageSize
         });
         {
-          const ccSentData = (res as { data?: FlowTask[] | { list?: FlowTask[]; total?: number; totalCount?: number } }).data;
+          const ccSentData = (res as { data?: FlowTask[] | { list?: FlowTask[]; total?: number; totalCount?: number } })
+            .data;
           if (Array.isArray(ccSentData)) {
             tableData.value = ccSentData;
             total.value = ccSentData.length;
@@ -503,7 +536,9 @@ async function loadData() {
           pageSize: pagination.pageSize
         });
         {
-          const ccReceivedData = (res as { data?: FlowTask[] | { list?: FlowTask[]; total?: number; totalCount?: number } }).data;
+          const ccReceivedData = (
+            res as { data?: FlowTask[] | { list?: FlowTask[]; total?: number; totalCount?: number } }
+          ).data;
           if (Array.isArray(ccReceivedData)) {
             tableData.value = ccReceivedData;
             total.value = ccReceivedData.length;
@@ -515,7 +550,7 @@ async function loadData() {
         break;
     }
   } catch {
-    message.error($t("workflow.fail"));
+    message.error($t('workflow.fail'));
   } finally {
     loading.value = false;
   }
@@ -629,11 +664,11 @@ function resolveWorkflowErrorMessage(error: unknown, fallback: string) {
 async function handleWithdraw(row: FlowTask) {
   try {
     await fetchWithdrawProcess({ instId: row.instanceId });
-    message.success($t("workflow.form.withdrawSuccess"));
+    message.success($t('workflow.form.withdrawSuccess'));
     loadData();
     loadTaskCounts();
   } catch (error) {
-    message.error(resolveWorkflowErrorMessage(error, $t("workflow.fail")));
+    message.error(resolveWorkflowErrorMessage(error, $t('workflow.fail')));
   }
 }
 
@@ -641,9 +676,9 @@ async function handleWithdraw(row: FlowTask) {
 async function handleUrge(row: FlowTask) {
   try {
     await fetchUrgeProcess({ instanceId: row.instanceId });
-    message.success($t("workflow.form.urgeSuccess"));
+    message.success($t('workflow.form.urgeSuccess'));
   } catch {
-    message.error($t("workflow.fail"));
+    message.error($t('workflow.fail'));
   }
 }
 
@@ -842,11 +877,7 @@ onMounted(() => {
           selectable
           @update:selected-keys="handleTreeSelect"
         />
-        <NEmpty
-          v-else-if="!treeLoading"
-          :description="$t('workflow.noCategoryData')"
-          class="py-8"
-        />
+        <NEmpty v-else-if="!treeLoading" :description="$t('workflow.noCategoryData')" class="py-8" />
       </NSpin>
     </template>
 
@@ -861,124 +892,130 @@ onMounted(() => {
 
     <!-- 右侧主内容 -->
     <NCard :bordered="false" class="h-full">
-        <!-- 顶部Tab -->
-        <NTabs
-          v-model:value="activeTab"
-          type="line"
-          animated
-          @update:value="handleTabChange"
-        >
-          <NTabPane
-            name="todo"
-            :tab="() => h('span', { class: 'flex items-center gap-1' }, [
-              h('span', $t('workflow.todo')),
-              h(NBadge, { value: taskCounts.todoCount, max: 99, type: 'error' })
-            ])"
-          />
-          <NTabPane
-            name="done"
-            :tab="() => h('span', { class: 'flex items-center gap-1' }, [
-              h('span', $t('workflow.done')),
-              h(NBadge, { value: taskCounts.doneCount, max: 99, type: 'success' })
-            ])"
-          />
-          <NTabPane
-            name="myApply"
-            :tab="() => h('span', { class: 'flex items-center gap-1' }, [
-              h('span', $t('workflow.myApply')),
-              h(NBadge, { value: taskCounts.myApplyCount, max: 99, type: 'info' })
-            ])"
-          />
-          <NTabPane
-            name="ccSent"
-            :tab="() => h('span', { class: 'flex items-center gap-1' }, [
-              h('span', $t('workflow.ccSent')),
-              h(NBadge, { value: taskCounts.ccCount, max: 99, type: 'warning' })
-            ])"
-          />
-          <NTabPane
-            name="ccReceived"
-            :tab="() => h('span', { class: 'flex items-center gap-1' }, [
-              h('span', $t('workflow.ccReceived')),
-              h(NBadge, { value: taskCounts.ccMeCount, max: 99, type: 'default' })
-            ])"
-          />
-        </NTabs>
+      <!-- 顶部Tab -->
+      <NTabs v-model:value="activeTab" type="line" animated @update:value="handleTabChange">
+        <NTabPane
+          name="todo"
+          :tab="
+            () =>
+              h('span', { class: 'flex items-center gap-1' }, [
+                h('span', $t('workflow.todo')),
+                h(NBadge, { value: taskCounts.todoCount, max: 99, type: 'error' })
+              ])
+          "
+        />
+        <NTabPane
+          name="done"
+          :tab="
+            () =>
+              h('span', { class: 'flex items-center gap-1' }, [
+                h('span', $t('workflow.done')),
+                h(NBadge, { value: taskCounts.doneCount, max: 99, type: 'success' })
+              ])
+          "
+        />
+        <NTabPane
+          name="myApply"
+          :tab="
+            () =>
+              h('span', { class: 'flex items-center gap-1' }, [
+                h('span', $t('workflow.myApply')),
+                h(NBadge, { value: taskCounts.myApplyCount, max: 99, type: 'info' })
+              ])
+          "
+        />
+        <NTabPane
+          name="ccSent"
+          :tab="
+            () =>
+              h('span', { class: 'flex items-center gap-1' }, [
+                h('span', $t('workflow.ccSent')),
+                h(NBadge, { value: taskCounts.ccCount, max: 99, type: 'warning' })
+              ])
+          "
+        />
+        <NTabPane
+          name="ccReceived"
+          :tab="
+            () =>
+              h('span', { class: 'flex items-center gap-1' }, [
+                h('span', $t('workflow.ccReceived')),
+                h(NBadge, { value: taskCounts.ccMeCount, max: 99, type: 'default' })
+              ])
+          "
+        />
+      </NTabs>
 
-        <!-- 筛选表单 -->
-        <div class="mt-4 flex flex-wrap gap-3">
-          <NInput
-            v-model:value="searchForm.keyword"
-            :placeholder="$t('workflow.searchPlaceholder')"
-            clearable
-            style="width: 200px"
-            @keyup.enter="handleSearch"
-          />
-          <NInput
-            v-model:value="searchForm.sn"
-            :placeholder="$t('workflow.serialNumber')"
-            clearable
-            style="width: 150px"
-            @keyup.enter="handleSearch"
-          />
-          <NDatePicker
-            v-model:value="searchForm.startDateFrom"
-            type="daterange"
-            clearable
-            style="width: 240px"
-            :placeholder="$t('workflow.dateRangePlaceholder')"
-          />
-          <NSpace>
-            <NButton type="primary" @click="handleSearch">
-              <template #icon>
-                <NIcon aria-hidden="true"><ClockCircleOutlined /></NIcon>
-              </template>
-              {{ $t("common.search") }}
-            </NButton>
-            <NButton @click="handleReset">
-              <template #icon>
-                <NIcon aria-hidden="true"><UndoOutlined /></NIcon>
-              </template>
-              {{ $t("common.reset") }}
-            </NButton>
-            <NButton @click="handleRefresh">
-              <template #icon>
-                <NIcon aria-hidden="true"><ClockCircleOutlined /></NIcon>
-              </template>
-              {{ $t("common.refresh") }}
-            </NButton>
-          </NSpace>
-          <NSpace class="ml-auto">
-            <NButton type="primary" @click="handleCreate">
-              <template #icon>
-                <NIcon aria-hidden="true"><SendOutlined /></NIcon>
-              </template>
-              {{ $t("workflow.startProcess") }}
-            </NButton>
-          </NSpace>
-        </div>
+      <!-- 筛选表单 -->
+      <div class="mt-4 flex flex-wrap gap-3">
+        <NInput
+          v-model:value="searchForm.keyword"
+          :placeholder="$t('workflow.searchPlaceholder')"
+          clearable
+          style="width: 200px"
+          @keyup.enter="handleSearch"
+        />
+        <NInput
+          v-model:value="searchForm.sn"
+          :placeholder="$t('workflow.serialNumber')"
+          clearable
+          style="width: 150px"
+          @keyup.enter="handleSearch"
+        />
+        <NDatePicker
+          v-model:value="searchForm.startDateFrom"
+          type="daterange"
+          clearable
+          style="width: 240px"
+          :placeholder="$t('workflow.dateRangePlaceholder')"
+        />
+        <NSpace>
+          <NButton type="primary" @click="handleSearch">
+            <template #icon>
+              <NIcon aria-hidden="true"><ClockCircleOutlined /></NIcon>
+            </template>
+            {{ $t('common.search') }}
+          </NButton>
+          <NButton @click="handleReset">
+            <template #icon>
+              <NIcon aria-hidden="true"><UndoOutlined /></NIcon>
+            </template>
+            {{ $t('common.reset') }}
+          </NButton>
+          <NButton @click="handleRefresh">
+            <template #icon>
+              <NIcon aria-hidden="true"><ClockCircleOutlined /></NIcon>
+            </template>
+            {{ $t('common.refresh') }}
+          </NButton>
+        </NSpace>
+        <NSpace class="ml-auto">
+          <NButton type="primary" @click="handleCreate">
+            <template #icon>
+              <NIcon aria-hidden="true"><SendOutlined /></NIcon>
+            </template>
+            {{ $t('workflow.startProcess') }}
+          </NButton>
+        </NSpace>
+      </div>
 
-        <!-- 数据表格 -->
-        <div class="mt-4">
-          <NDataTable
-            v-model:loading="loading"
-            :columns="columns"
-            :data="tableData"
-            :pagination="pagination"
-            :row-key="row => row.id"
-            :scroll-x="1200"
-            striped
-          />
+      <!-- 数据表格 -->
+      <div class="mt-4">
+        <NDataTable
+          v-model:loading="loading"
+          :columns="columns"
+          :data="tableData"
+          :pagination="pagination"
+          :row-key="row => row.id"
+          :scroll-x="1200"
+          striped
+        />
 
-          <NEmpty
-            v-if="!loading && tableData.length === 0"
-            :description="$t('workflow.noData')"
-            class="mt-8"
-          />
-        </div>
-      </NCard>
+        <NEmpty v-if="!loading && tableData.length === 0" :description="$t('workflow.noData')" class="mt-8" />
+      </div>
+    </NCard>
 
-      <!-- 用户选择器 -->
+    <!-- 用户选择器 -->
     <UserSelector ref="userSelectorRef" @confirm="handleSelectAddSignUser" />
 
     <!-- 加签弹窗 -->
@@ -995,15 +1032,8 @@ onMounted(() => {
       <NForm :model="addSignForm" label-placement="top">
         <NFormItem label="加签用户" required>
           <div class="flex items-center gap-3">
-            <NInput
-              :value="addSignForm.userName"
-              placeholder="请选择用户"
-              disabled
-              style="flex: 1"
-            />
-            <NButton type="primary" @click="openAddSignUserSelector">
-              选择用户
-            </NButton>
+            <NInput :value="addSignForm.userName" placeholder="请选择用户" disabled style="flex: 1" />
+            <NButton type="primary" @click="openAddSignUserSelector">选择用户</NButton>
           </div>
         </NFormItem>
         <NFormItem label="加签方式">
@@ -1033,15 +1063,8 @@ onMounted(() => {
       <NForm :model="transferForm" label-placement="top">
         <NFormItem label="转派给" required>
           <div class="flex items-center gap-3">
-            <NInput
-              :value="transferForm.userName"
-              placeholder="请选择用户"
-              disabled
-              style="flex: 1"
-            />
-            <NButton type="primary" @click="openTransferUserSelector">
-              选择用户
-            </NButton>
+            <NInput :value="transferForm.userName" placeholder="请选择用户" disabled style="flex: 1" />
+            <NButton type="primary" @click="openTransferUserSelector">选择用户</NButton>
           </div>
         </NFormItem>
       </NForm>
@@ -1060,12 +1083,7 @@ onMounted(() => {
     >
       <NForm :model="backForm" label-placement="top">
         <NFormItem label="退回原因">
-          <NInput
-            v-model:value="backForm.opinion"
-            type="textarea"
-            placeholder="请输入退回原因（选填）"
-            :rows="3"
-          />
+          <NInput v-model:value="backForm.opinion" type="textarea" placeholder="请输入退回原因（选填）" :rows="3" />
         </NFormItem>
       </NForm>
     </NModal>

@@ -1,14 +1,15 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { useLoading } from '@sa/hooks';
 import { dataScopeOptions } from '@/constants/business';
-import {
-  fetchGetRoleDeptTree,
-  fetchUpdateDataScope
-} from '@/service/api/system/role';
+import { fetchGetRoleDeptTree, fetchUpdateDataScope } from '@/service/api/system/role';
 import { useFormRules, useNaiveForm } from '@/hooks/common/form';
 import { $t } from '@/locales';
 import DeptTree from '@/components/custom/dept-tree.vue';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'RoleDataScopeDrawer'
@@ -19,13 +20,9 @@ interface Props {
   rowData?: Api.System.Role | null;
 }
 
-const props = defineProps<Props>();
-
 interface Emits {
   (e: 'submitted'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const deptTreeRef = ref<InstanceType<typeof DeptTree> | null>(null);
 

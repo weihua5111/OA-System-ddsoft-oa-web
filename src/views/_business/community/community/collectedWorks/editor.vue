@@ -4,10 +4,20 @@
  * 支持：创建作品 + 章节管理
  * @author chenweihua
  */
-import { ref, reactive, onMounted } from 'vue';
+import { onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { fetchWorkSave, fetchWorkDetail, fetchWorkChapterList, fetchWorkChapterSave, fetchWorkChapterDelete } from '@/service/api/community';
-import type { CommunityCollectedWork, CommunityCollectedWorkChapter, CommunityCollectedWorkChapterCreateDTO } from '@/service/api/community/types';
+import {
+  fetchWorkChapterDelete,
+  fetchWorkChapterList,
+  fetchWorkChapterSave,
+  fetchWorkDetail,
+  fetchWorkSave
+} from '@/service/api/community';
+import type {
+  CommunityCollectedWork,
+  CommunityCollectedWorkChapter,
+  CommunityCollectedWorkChapterCreateDTO
+} from '@/service/api/community/types';
 
 defineOptions({ name: 'CommunityCollectedWorkEditor' });
 
@@ -15,7 +25,7 @@ const route = useRoute();
 const router = useRouter();
 
 const workId = route.params.id as string | undefined;
-const isEdit = !!workId;
+const isEdit = Boolean(workId);
 
 const submitting = ref(false);
 const chapterSubmitting = ref(false);
@@ -205,50 +215,40 @@ onMounted(async () => {
 <template>
   <div class="work-editor">
     <!-- 作品信息编辑 -->
-    <n-card title="作品信息" class="work-card">
-      <n-form :model="workForm" :rules="workRules" label-placement="top">
-        <n-grid :cols="2" :x-gap="16">
+    <NCard title="作品信息" class="work-card">
+      <NForm :model="workForm" :rules="workRules" label-placement="top">
+        <NGrid :cols="2" :x-gap="16">
           <!-- 标题 -->
-          <n-gi :span="2">
-            <n-form-item label="作品标题" path="title">
-              <n-input
-                v-model:value="workForm.title"
-                placeholder="请输入作品标题（必填）"
-                maxlength="200"
-                show-count
-              />
-            </n-form-item>
-          </n-gi>
+          <NGi :span="2">
+            <NFormItem label="作品标题" path="title">
+              <NInput v-model:value="workForm.title" placeholder="请输入作品标题（必填）" maxlength="200" show-count />
+            </NFormItem>
+          </NGi>
 
           <!-- 分类 -->
-          <n-gi>
-            <n-form-item label="作品分类" path="category">
-              <n-select
-                v-model:value="workForm.category"
-                placeholder="选择分类"
-                :options="categories"
-                clearable
-              />
-            </n-form-item>
-          </n-gi>
+          <NGi>
+            <NFormItem label="作品分类" path="category">
+              <NSelect v-model:value="workForm.category" placeholder="选择分类" :options="categories" clearable />
+            </NFormItem>
+          </NGi>
 
           <!-- 状态 -->
-          <n-gi>
-            <n-form-item label="发布状态" path="status">
-              <n-select
+          <NGi>
+            <NFormItem label="发布状态" path="status">
+              <NSelect
                 v-model:value="workForm.status"
                 :options="[
                   { label: '草稿', value: 'draft' },
                   { label: '已发布', value: 'published' }
                 ]"
               />
-            </n-form-item>
-          </n-gi>
+            </NFormItem>
+          </NGi>
 
           <!-- 简介 -->
-          <n-gi :span="2">
-            <n-form-item label="作品简介" path="description">
-              <n-input
+          <NGi :span="2">
+            <NFormItem label="作品简介" path="description">
+              <NInput
                 v-model:value="workForm.description"
                 type="textarea"
                 placeholder="请输入作品简介..."
@@ -256,64 +256,56 @@ onMounted(async () => {
                 maxlength="1000"
                 show-count
               />
-            </n-form-item>
-          </n-gi>
+            </NFormItem>
+          </NGi>
 
           <!-- 封面图 -->
-          <n-gi :span="2">
-            <n-form-item label="封面图片URL" path="coverImage">
-              <n-input
-                v-model:value="workForm.coverImage"
-                placeholder="输入封面图片URL（可选）"
-              />
+          <NGi :span="2">
+            <NFormItem label="封面图片URL" path="coverImage">
+              <NInput v-model:value="workForm.coverImage" placeholder="输入封面图片URL（可选）" />
               <div v-if="workForm.coverImage" class="cover-preview">
-                <n-image :src="workForm.coverImage" width="120" height="160" object-fit="cover" />
+                <NImage :src="workForm.coverImage" width="120" height="160" object-fit="cover" />
               </div>
-            </n-form-item>
-          </n-gi>
+            </NFormItem>
+          </NGi>
 
           <!-- 标签 -->
-          <n-gi :span="2">
-            <n-form-item label="标签">
-              <n-space>
-                <n-tag
-                  v-for="(tag, index) in workForm.tags"
-                  :key="index"
-                  closable
-                  @close="handleRemoveTag(index)"
-                >
+          <NGi :span="2">
+            <NFormItem label="标签">
+              <NSpace>
+                <NTag v-for="(tag, index) in workForm.tags" :key="index" closable @close="handleRemoveTag(index)">
                   {{ tag }}
-                </n-tag>
-              </n-space>
-              <n-input-group style="margin-top: 8px; max-width: 300px;">
-                <n-input v-model:value="tagInput" placeholder="输入标签后回车添加" @keyup.enter="handleAddTag" />
-                <n-button type="primary" @click="handleAddTag">添加</n-button>
-              </n-input-group>
-            </n-form-item>
-          </n-gi>
-        </n-grid>
-      </n-form>
+                </NTag>
+              </NSpace>
+              <NInputGroup style="margin-top: 8px; max-width: 300px">
+                <NInput v-model:value="tagInput" placeholder="输入标签后回车添加" @keyup.enter="handleAddTag" />
+                <NButton type="primary" @click="handleAddTag">添加</NButton>
+              </NInputGroup>
+            </NFormItem>
+          </NGi>
+        </NGrid>
+      </NForm>
 
       <template #footer>
-        <n-space justify="end">
-          <n-button @click="handleCancel">取消</n-button>
-          <n-button type="primary" :loading="submitting" @click="handleSaveWork">
+        <NSpace justify="end">
+          <NButton @click="handleCancel">取消</NButton>
+          <NButton type="primary" :loading="submitting" @click="handleSaveWork">
             {{ isEdit ? '保存作品' : '创建作品' }}
-          </n-button>
-        </n-space>
+          </NButton>
+        </NSpace>
       </template>
-    </n-card>
+    </NCard>
 
     <!-- 章节管理（仅编辑模式可见） -->
-    <n-card v-if="isEdit" title="章节管理" class="chapter-card">
+    <NCard v-if="isEdit" title="章节管理" class="chapter-card">
       <template #header-extra>
-        <n-button type="primary" size="small" @click="openChapterDialog()">
+        <NButton type="primary" size="small" @click="openChapterDialog()">
           <template #icon><icon-park-outline-plus /></template>
           添加章节
-        </n-button>
+        </NButton>
       </template>
 
-      <n-spin :show="chapterLoading">
+      <NSpin :show="chapterLoading">
         <div v-if="chapters.length === 0 && !chapterLoading" class="empty-chapters">
           <icon-park-outline-book-one class="empty-icon" />
           <p>暂无章节，点击上方按钮添加第一章</p>
@@ -326,77 +318,78 @@ onMounted(async () => {
               <span class="chapter-title">{{ chapter.title }}</span>
               <span class="chapter-meta">
                 {{ chapter.wordCount || 0 }}字
-                <n-tag v-if="chapter.isFree === '1'" type="success" size="small">免费</n-tag>
-                <n-tag v-else type="warning" size="small">付费</n-tag>
-                <n-tag v-if="chapter.status === 'published'" type="info" size="small">已发布</n-tag>
-                <n-tag v-else type="default" size="small">草稿</n-tag>
+                <NTag v-if="chapter.isFree === '1'" type="success" size="small">免费</NTag>
+                <NTag v-else type="warning" size="small">付费</NTag>
+                <NTag v-if="chapter.status === 'published'" type="info" size="small">已发布</NTag>
+                <NTag v-else type="default" size="small">草稿</NTag>
               </span>
             </div>
             <div class="chapter-actions">
-              <n-button text size="small" type="primary" @click="openChapterDialog(chapter)">
-                <icon-park-outline-edit-one /> 编辑
-              </n-button>
-              <n-button text size="small" type="error" @click="handleDeleteChapter(chapter, $event)">
-                <icon-park-outline-delete /> 删除
-              </n-button>
+              <NButton text size="small" type="primary" @click="openChapterDialog(chapter)">
+                <icon-park-outline-edit-one />
+                编辑
+              </NButton>
+              <NButton text size="small" type="error" @click="handleDeleteChapter(chapter, $event)">
+                <icon-park-outline-delete />
+                删除
+              </NButton>
             </div>
           </div>
         </div>
-      </n-spin>
-    </n-card>
+      </NSpin>
+    </NCard>
 
     <!-- 章节编辑弹窗 -->
-    <n-modal v-model:show="chapterDialogVisible" preset="card" :title="chapterEditId ? '编辑章节' : '添加章节'" style="max-width: 800px; width: 90vw;" :bordered="false">
-      <n-form :model="chapterForm" label-placement="top">
-        <n-grid :cols="3" :x-gap="12">
-          <n-gi :span="2">
-            <n-form-item label="章节标题" path="title">
-              <n-input v-model:value="chapterForm.title" placeholder="请输入章节标题" maxlength="200" />
-            </n-form-item>
-          </n-gi>
-          <n-gi>
-            <n-form-item label="是否免费">
-              <n-select
+    <NModal
+      v-model:show="chapterDialogVisible"
+      preset="card"
+      :title="chapterEditId ? '编辑章节' : '添加章节'"
+      style="max-width: 800px; width: 90vw"
+      :bordered="false"
+    >
+      <NForm :model="chapterForm" label-placement="top">
+        <NGrid :cols="3" :x-gap="12">
+          <NGi :span="2">
+            <NFormItem label="章节标题" path="title">
+              <NInput v-model:value="chapterForm.title" placeholder="请输入章节标题" maxlength="200" />
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="是否免费">
+              <NSelect
                 v-model:value="chapterForm.isFree"
                 :options="[
                   { label: '免费试读', value: '1' },
                   { label: '付费章节', value: '0' }
                 ]"
               />
-            </n-form-item>
-          </n-gi>
-          <n-gi>
-            <n-form-item label="发布状态">
-              <n-select
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="发布状态">
+              <NSelect
                 v-model:value="chapterForm.status"
                 :options="[
                   { label: '已发布', value: 'published' },
                   { label: '草稿', value: 'draft' }
                 ]"
               />
-            </n-form-item>
-          </n-gi>
-          <n-gi :span="3">
-            <n-form-item label="章节内容" path="content">
-              <n-input
-                v-model:value="chapterForm.content"
-                type="textarea"
-                placeholder="请输入章节内容..."
-                :rows="12"
-              />
-            </n-form-item>
-          </n-gi>
-        </n-grid>
-      </n-form>
+            </NFormItem>
+          </NGi>
+          <NGi :span="3">
+            <NFormItem label="章节内容" path="content">
+              <NInput v-model:value="chapterForm.content" type="textarea" placeholder="请输入章节内容..." :rows="12" />
+            </NFormItem>
+          </NGi>
+        </NGrid>
+      </NForm>
       <template #footer>
-        <n-space justify="end">
-          <n-button @click="chapterDialogVisible = false">取消</n-button>
-          <n-button type="primary" :loading="chapterSubmitting" @click="handleSaveChapter">
-            保存章节
-          </n-button>
-        </n-space>
+        <NSpace justify="end">
+          <NButton @click="chapterDialogVisible = false">取消</NButton>
+          <NButton type="primary" :loading="chapterSubmitting" @click="handleSaveChapter">保存章节</NButton>
+        </NSpace>
       </template>
-    </n-modal>
+    </NModal>
   </div>
 </template>
 

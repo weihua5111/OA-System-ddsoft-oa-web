@@ -1,5 +1,5 @@
-﻿import { request } from '@/service/request';
-import { projects, type ProjectType } from './index';
+import { request } from '@/service/request';
+import { type ProjectType, projects } from './index';
 
 /** 线程信息 */
 export interface ThreadInfo {
@@ -185,9 +185,13 @@ export function fetchThreadOverview(project: ProjectType = 'srjeeping') {
 /** 获取线程列表 */
 export function fetchThreadList(project: ProjectType = 'srjeeping', state?: ThreadState) {
   const config = projects[project];
-  return request.get<ThreadInfo[]>(`${config.apiPrefix}/thread/list`, { state }, {
-    baseURL: config.baseUrl || undefined
-  });
+  return request.get<ThreadInfo[]>(
+    `${config.apiPrefix}/thread/list`,
+    { state },
+    {
+      baseURL: config.baseUrl || undefined
+    }
+  );
 }
 
 /** 获取线程详情 */
@@ -218,9 +222,13 @@ export function fetchDeadLockDetection(project: ProjectType = 'srjeeping') {
 /** 获取热点线程 */
 export function fetchHotThreads(project: ProjectType = 'srjeeping', limit: number = 10) {
   const config = projects[project];
-  return request.get<HotThreadInfo[]>(`${config.apiPrefix}/thread/hot`, { limit }, {
-    baseURL: config.baseUrl || undefined
-  });
+  return request.get<HotThreadInfo[]>(
+    `${config.apiPrefix}/thread/hot`,
+    { limit },
+    {
+      baseURL: config.baseUrl || undefined
+    }
+  );
 }
 
 /** 导出线程Dump */

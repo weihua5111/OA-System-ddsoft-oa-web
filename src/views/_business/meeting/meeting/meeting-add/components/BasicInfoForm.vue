@@ -2,9 +2,8 @@
 /**
  * 基础信息表单组件
  */
-import { ref, computed } from 'vue';
-import { NForm, NFormItem, NInput, NSelect, NDatePicker, NInputNumber } from 'naive-ui';
-
+import { computed, ref } from 'vue';
+import { NDatePicker, NForm, NFormItem, NInput, NInputNumber, NSelect } from 'naive-ui';
 
 const props = defineProps<{
   modelValue: {
@@ -31,18 +30,14 @@ const emit = defineEmits<{
 /** 表单数据 */
 const formData = computed({
   get: () => props.modelValue,
-  set: (val) => emit('update:modelValue', val)
+  set: val => emit('update:modelValue', val)
 });
 
 /** 会议类型选项 */
-const typeOptions = computed(() =>
-  props.typeList.map(t => ({ label: t.label, value: t.value }))
-);
+const typeOptions = computed(() => props.typeList.map(t => ({ label: t.label, value: t.value })));
 
 /** 会议室选项 */
-const roomOptions = computed(() =>
-  props.roomList.map(r => ({ label: r.name, value: r.id }))
-);
+const roomOptions = computed(() => props.roomList.map(r => ({ label: r.name, value: r.id })));
 
 /** 通知类型 */
 const noticeTypeList = [
@@ -55,53 +50,27 @@ const noticeTypeList = [
 <template>
   <NForm :model="formData" label-placement="left" label-width="100">
     <NFormItem label="会议名称" path="title">
-      <NInput
-        v-model:value="formData.title"
-        placeholder="请输入会议名称"
-      />
+      <NInput v-model:value="formData.title" placeholder="请输入会议名称" />
     </NFormItem>
 
     <NFormItem label="会议类型" path="type">
-      <NSelect
-        v-model:value="formData.type"
-        :options="typeOptions"
-        placeholder="请选择会议类型"
-      />
+      <NSelect v-model:value="formData.type" :options="typeOptions" placeholder="请选择会议类型" />
     </NFormItem>
 
     <NFormItem label="会议室" path="roomId">
-      <NSelect
-        v-model:value="formData.roomId"
-        :options="roomOptions"
-        placeholder="请选择会议室"
-      />
+      <NSelect v-model:value="formData.roomId" :options="roomOptions" placeholder="请选择会议室" />
     </NFormItem>
 
     <NFormItem label="开始时间" path="beginDate">
-      <NDatePicker
-        v-model:value="formData.beginDate"
-        type="datetime"
-        placeholder="选择开始时间"
-        style="width: 100%;"
-      />
+      <NDatePicker v-model:value="formData.beginDate" type="datetime" placeholder="选择开始时间" style="width: 100%" />
     </NFormItem>
 
     <NFormItem label="结束时间" path="endDate">
-      <NDatePicker
-        v-model:value="formData.endDate"
-        type="datetime"
-        placeholder="选择结束时间"
-        style="width: 100%;"
-      />
+      <NDatePicker v-model:value="formData.endDate" type="datetime" placeholder="选择结束时间" style="width: 100%" />
     </NFormItem>
 
     <NFormItem label="报名截止" path="deadline">
-      <NDatePicker
-        v-model:value="formData.deadline"
-        type="datetime"
-        placeholder="选择截止时间"
-        style="width: 100%;"
-      />
+      <NDatePicker v-model:value="formData.deadline" type="datetime" placeholder="选择截止时间" style="width: 100%" />
     </NFormItem>
 
     <NFormItem label="通知文本">
@@ -115,23 +84,11 @@ const noticeTypeList = [
 
     <NFormItem label="通知设置">
       <div class="notice-settings">
-        <NInputNumber
-          v-model:value="formData.noticeBeforeMinutes"
-          :min="1"
-          style="width: 80px;"
-        />
+        <NInputNumber v-model:value="formData.noticeBeforeMinutes" :min="1" style="width: 80px" />
         <span>分钟前提醒</span>
-        <NInputNumber
-          v-model:value="formData.noticeTimes"
-          :min="1"
-          style="width: 80px; margin-left: 16px;"
-        />
+        <NInputNumber v-model:value="formData.noticeTimes" :min="1" style="width: 80px; margin-left: 16px" />
         <span>次，间隔</span>
-        <NInputNumber
-          v-model:value="formData.noticeTimeInterval"
-          :min="1"
-          style="width: 80px; margin-left: 16px;"
-        />
+        <NInputNumber v-model:value="formData.noticeTimeInterval" :min="1" style="width: 80px; margin-left: 16px" />
         <span>分钟</span>
       </div>
     </NFormItem>

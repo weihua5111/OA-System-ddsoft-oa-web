@@ -2,21 +2,20 @@
 /**
  * 待办数据面板组件
  * j前端参考: backlog.vue, dataBacklog.vue
- * 
+ *
  * 功能说明：
  * 1. 待办/已办/待阅 快捷入口卡片（对齐j前端BusinessPanel样式）
  * 2. 统计数据展示
  * 3. 点击跳转到相应列表
- * 
+ *
  * 待办数据统计：
  * - doNum: 待办数量
  * - dealNum: 已办数量
  * - ccMyNum: 待阅数量（抄送我）
  */
-import { ref, onMounted, computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NRow, NCol, NStatistic, NButton, NIcon, NEmpty, NSpin, useMessage, NTooltip } from 'naive-ui';
-
+import { NButton, NCard, NCol, NEmpty, NIcon, NRow, NSpin, NStatistic, NTooltip, useMessage } from 'naive-ui';
 import PanelContainer from '../components/PanelContainer.vue';
 import { fetchTableCountMock } from './mock-data';
 
@@ -71,7 +70,7 @@ const cardConfig = [
 /**
  * 跳转业务列表
  */
-function goToBusiness(card: typeof cardConfig[0]) {
+function goToBusiness(card: (typeof cardConfig)[0]) {
   // 根据卡片类型跳转到不同的业务页面
   const routeMap: Record<string, string> = {
     do: '/workflow/task?key=do',
@@ -86,7 +85,7 @@ function goToBusiness(card: typeof cardConfig[0]) {
  */
 async function loadStats() {
   loading.value = true;
-  
+
   try {
     // 使用Mock数据
     const res = await fetchTableCountMock({});
@@ -115,7 +114,7 @@ function handleRefresh() {
 /**
  * 获取卡片统计数据
  */
-function getCardStats(card: typeof cardConfig[0]): number {
+function getCardStats(card: (typeof cardConfig)[0]): number {
   return stats.value[card.countField] || 0;
 }
 
@@ -126,17 +125,19 @@ onMounted(() => {
 
 <template>
   <div class="backlog-panel">
-    <NCard 
-      :bordered="false" 
-      :body-style="{ padding: '0' }" 
-      style="border-radius: 8px;"
-    >
+    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 8px">
       <template #header>
         <div class="panel-header">
           <span class="panel-title">待办已办抄送</span>
-          <NButton text type="primary" size="small" @click="handleRefresh" class="refresh-btn">
+          <NButton text type="primary" size="small" class="refresh-btn" @click="handleRefresh">
             <template #icon>
-              <NIcon aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M480 256c0 115-93 208-208 208S64 371 64 256 157 48 272 48c65 0 124 30 166 78l-60-8c-36-5-69 22-69 59 0 33 27 60 60 60l0-2c-17 0-32-10-40-25l-53-7c-15 32-48 54-87 54-54 0-97-43-97-97s43-97 97-97c27 0 52 11 71 29l80-42c-22-25-52-43-85-53v67c0 38 31 68 69 68 39 0 70-31 70-69 0-33-23-61-54-67v-2l0 0c31-5 54-31 54-63 0-35-29-64-64-64s-64 29-64 64c0 20 9 37 23 48l-62 33 34 14 29-16-18-8 0 0 0 0c0 0 0 0 0 0l63-33c0 0 0 0 0 0l0 0c5-3 10-6 14-9l-50-20-31 13 20 8 0 0 0 0 0 0c0 0 0 0 0 0l-21 9 45 18c-8 8-12 17-12 28 0 24 20 43 43 43 24 0 43-20 43-43 0-14-7-27-18-36l44 18c5 2 10 4 16 5v82c-31-8-54-38-54-73 0-42 34-75 75-75 42 0 75 34 75 75 0 42-34 75-75 75-17 0-34-6-48-16l-4 64c0 6 5 10 10 10h95c6 0 10-4 10-10V290c0-6-5-10-10-10h-51l-3 49c24 17 52 27 82 27 67 0 122-55 122-122z"/></svg></NIcon>
+              <NIcon aria-hidden="true">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+                  <path
+                    d="M480 256c0 115-93 208-208 208S64 371 64 256 157 48 272 48c65 0 124 30 166 78l-60-8c-36-5-69 22-69 59 0 33 27 60 60 60l0-2c-17 0-32-10-40-25l-53-7c-15 32-48 54-87 54-54 0-97-43-97-97s43-97 97-97c27 0 52 11 71 29l80-42c-22-25-52-43-85-53v67c0 38 31 68 69 68 39 0 70-31 70-69 0-33-23-61-54-67v-2l0 0c31-5 54-31 54-63 0-35-29-64-64-64s-64 29-64 64c0 20 9 37 23 48l-62 33 34 14 29-16-18-8 0 0 0 0c0 0 0 0 0 0l63-33c0 0 0 0 0 0l0 0c5-3 10-6 14-9l-50-20-31 13 20 8 0 0 0 0 0 0c0 0 0 0 0 0l-21 9 45 18c-8 8-12 17-12 28 0 24 20 43 43 43 24 0 43-20 43-43 0-14-7-27-18-36l44 18c5 2 10 4 16 5v82c-31-8-54-38-54-73 0-42 34-75 75-75 42 0 75 34 75 75 0 42-34 75-75 75-17 0-34-6-48-16l-4 64c0 6 5 10 10 10h95c6 0 10-4 10-10V290c0-6-5-10-10-10h-51l-3 49c24 17 52 27 82 27 67 0 122-55 122-122z"
+                  />
+                </svg>
+              </NIcon>
             </template>
           </NButton>
         </div>
@@ -145,13 +146,16 @@ onMounted(() => {
       <NSpin :show="loading">
         <div class="backlog-cards">
           <!-- 待办事项卡片 -->
-          <div 
-            v-for="card in cardConfig" 
+          <div
+            v-for="card in cardConfig"
             :key="card.key"
-            class="backlog-card"
-            :class="{ 'backlog-card-hover': true }"
+            class="backlog-card backlog-card-hover"
+            role="button"
+            tabindex="0"
             @click="goToBusiness(card)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="card-icon" :style="{ background: card.iconBg }">
               <span class="icon-text">{{ card.label.charAt(0) }}</span>
               <div class="icon-overlay">
@@ -169,11 +173,11 @@ onMounted(() => {
             </div>
           </div>
         </div>
-        
+
         <!-- 空状态 -->
-        <NEmpty 
-          v-if="!loading && stats.doNum === 0 && stats.dealNum === 0 && stats.ccMyNum === 0" 
-          description="暂无待办数据" 
+        <NEmpty
+          v-if="!loading && stats.doNum === 0 && stats.dealNum === 0 && stats.ccMyNum === 0"
+          description="暂无待办数据"
           class="empty-state"
         />
       </NSpin>
@@ -223,7 +227,13 @@ onMounted(() => {
   background: var(--hover-bg-color);
   border-radius: 12px;
   cursor: pointer;
-  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), color 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
   overflow: hidden;
 }
@@ -235,7 +245,7 @@ onMounted(() => {
   left: 0;
   right: 0;
   bottom: 0;
-  background: linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0));
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0));
   pointer-events: none;
 }
 
@@ -305,7 +315,13 @@ onMounted(() => {
   color: #ccc;
   opacity: 0;
   transform: translateX(-8px);
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .backlog-card:hover .card-arrow {

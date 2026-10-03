@@ -39,10 +39,7 @@ function sameParent(a: ComponentSchema, b: ComponentSchema): boolean {
  * 为 target 找生效蒙版：同 parent、未隐藏、isMask、zIndex 严格更低，取 z 最高者。
  * 自身是蒙版时返回 null（蒙版层不被自己裁）。
  */
-export function findMaskFor(
-  target: ComponentSchema,
-  siblings: readonly ComponentSchema[]
-): ComponentSchema | null {
+export function findMaskFor(target: ComponentSchema, siblings: readonly ComponentSchema[]): ComponentSchema | null {
   if (isActiveMask(target)) return null;
   let best: ComponentSchema | null = null;
   let bestZ = -Infinity;

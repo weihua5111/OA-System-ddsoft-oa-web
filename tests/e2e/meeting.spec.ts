@@ -2,9 +2,10 @@
  * 会议管理 E2E 测试
  * @description 测试会议列表、会议创建、编辑、取消全链路 E2E 测试
  */
-import { test, expect, Page } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS } from './utils/test-helpers';
-import { waitForLoadingSpinner, waitForModalOpen, waitForModalClose } from './utils/wait-helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
+import { waitForLoadingSpinner, waitForModalClose, waitForModalOpen } from './utils/wait-helpers';
 
 /** 会议管理页面对象 */
 class MeetingPage {
@@ -17,11 +18,17 @@ class MeetingPage {
   }
 
   async waitForReady() {
-    await this.page.waitForSelector('.n-card, [class*="meeting"], [class*="toolbar"]', { timeout: 10000 }).catch(() => {});
+    await this.page
+      .waitForSelector('.n-card, [class*="meeting"], [class*="toolbar"]', { timeout: 10000 })
+      .catch(() => {});
   }
 
   async switchViewMode(mode: 'list' | 'card' | 'calendar') {
-    const modeBtn = this.page.locator(`button:has-text("${mode === 'list' ? '列表' : mode === 'card' ? '卡片' : '日历'}"), [class*="view-mode"]`).first();
+    const modeBtn = this.page
+      .locator(
+        `button:has-text("${mode === 'list' ? '列表' : mode === 'card' ? '卡片' : '日历'}"), [class*="view-mode"]`
+      )
+      .first();
     if (await modeBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
       await modeBtn.click();
       await waitForLoadingSpinner(this.page);
@@ -29,7 +36,9 @@ class MeetingPage {
   }
 
   async clickNewMeeting() {
-    const addBtn = this.page.locator('button:has-text("新建会议"), button:has-text("新增会议"), button:has-text("创建会议")').first();
+    const addBtn = this.page
+      .locator('button:has-text("新建会议"), button:has-text("新增会议"), button:has-text("创建会议")')
+      .first();
     if (await addBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
       await addBtn.click();
       await waitForModalOpen(this.page);
@@ -37,7 +46,9 @@ class MeetingPage {
   }
 
   async searchMeeting(keyword: string) {
-    const searchInput = this.page.locator('input[placeholder*="搜索"], input[placeholder*="会议名称"], .n-input input').first();
+    const searchInput = this.page
+      .locator('input[placeholder*="搜索"], input[placeholder*="会议名称"], .n-input input')
+      .first();
     if (await searchInput.isVisible({ timeout: 3000 }).catch(() => false)) {
       await searchInput.fill(keyword);
       await searchInput.press('Enter');
@@ -142,7 +153,9 @@ test.describe('会议搜索与筛选', () => {
   test('按会议室筛选', async ({ page }) => {
     const meetingPage = new MeetingPage(page);
     await meetingPage.goto();
-    const roomSelect = page.locator('[class*="n-select"]:has-text("会议室"), [class*="n-select"]:has-text("选择会议室")').first();
+    const roomSelect = page
+      .locator('[class*="n-select"]:has-text("会议室"), [class*="n-select"]:has-text("选择会议室")')
+      .first();
     if (await roomSelect.isVisible({ timeout: 3000 }).catch(() => false)) {
       await roomSelect.click();
       const option = page.locator('.n-base-select-option, [class*="select-option"]').first();
@@ -188,7 +201,9 @@ test.describe('会议创建', () => {
     expect(count).toBeGreaterThan(0);
 
     // 填写会议名称
-    const nameInput = page.locator('input[placeholder*="名称"], input[placeholder*="标题"], input[placeholder*="主题"]').first();
+    const nameInput = page
+      .locator('input[placeholder*="名称"], input[placeholder*="标题"], input[placeholder*="主题"]')
+      .first();
     if (await nameInput.isVisible({ timeout: 3000 }).catch(() => false)) {
       await nameInput.fill(`自动化测试会议_${Date.now()}`);
     }

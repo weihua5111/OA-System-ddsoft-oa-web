@@ -2,7 +2,7 @@
  * useCollaboration 单元测试
  * 测试在线表格实时协作功能
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useCollaboration } from '@/composables/useCollaboration';
 
 // Mock naive-ui

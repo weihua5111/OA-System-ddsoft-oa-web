@@ -10,10 +10,31 @@
  * 与j前端 ProcessDefSet.vue 中的可见性设置 100%对齐
  */
 import { defineOptions } from 'vue';
-import { ref, computed, watch } from 'vue';
-import { NCard, NGrid, NGi, NFormItem, NRadio, NRadioGroup, NSelect, NCheckboxGroup, NCheckbox, NText, NAlert, useMessage } from 'naive-ui';
+import { computed, ref, watch } from 'vue';
+import {
+  NAlert,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NFormItem,
+  NGi,
+  NGrid,
+  NRadio,
+  NRadioGroup,
+  NSelect,
+  NText,
+  useMessage
+} from 'naive-ui';
+import type { StepInfo, VisibilityConfig } from '../types';
 
-import type { VisibilityConfig, StepInfo } from '../types';
+const props = withDefaults(defineProps<Props>(), {
+  steps: () => [],
+  currentStepKey: ''
+});
+
+const emit = defineEmits<{
+  (e: 'update:visibilityConfig', value: VisibilityConfig): void;
+}>();
 
 defineOptions({ name: 'VisibilityConfigPanel' });
 
@@ -25,15 +46,6 @@ interface Props {
   /** 当前步骤key */
   currentStepKey: string;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  steps: () => [],
-  currentStepKey: ''
-});
-
-const emit = defineEmits<{
-  (e: 'update:visibilityConfig', value: VisibilityConfig): void;
-}>();
 
 const message = useMessage();
 
@@ -51,20 +63,17 @@ const visibilityModeOptions = [
 
 /** 是否显示步骤选择器（本步骤可见性） */
 const showStepSelector = computed(() => {
-  return props.visibilityConfig.stepShow === 'assignStep' ||
-         props.visibilityConfig.stepShow === 'noAssignStep';
+  return props.visibilityConfig.stepShow === 'assignStep' || props.visibilityConfig.stepShow === 'noAssignStep';
 });
 
 /** 是否显示附件步骤选择器 */
 const showAttStepSelector = computed(() => {
-  return props.visibilityConfig.stepAttShow === 'assignStep' ||
-         props.visibilityConfig.stepAttShow === 'noAssignStep';
+  return props.visibilityConfig.stepAttShow === 'assignStep' || props.visibilityConfig.stepAttShow === 'noAssignStep';
 });
 
 /** 是否显示意见步骤选择器 */
 const showOpinionStepSelector = computed(() => {
-  return props.visibilityConfig.opinionShow === 'assignStep' ||
-         props.visibilityConfig.opinionShow === 'noAssignStep';
+  return props.visibilityConfig.opinionShow === 'assignStep' || props.visibilityConfig.opinionShow === 'noAssignStep';
 });
 
 /** 可选择的步骤列表（排除当前步骤） */
@@ -148,11 +157,7 @@ function getStepLabel(key: string): string {
         <NCard title="步骤可见性" size="small" class="visibility-card">
           <div class="visibility-item">
             <div class="visibility-title">本步骤对以下步骤可见</div>
-            <NRadioGroup
-              :value="visibilityConfig.stepShow"
-              @update:value="updateStepShow"
-              class="radio-group"
-            >
+            <NRadioGroup :value="visibilityConfig.stepShow" class="radio-group" @update:value="updateStepShow">
               <div v-for="option in visibilityModeOptions" :key="option.value" class="radio-item">
                 <NRadio :value="option.value">{{ option.label }}</NRadio>
               </div>
@@ -178,11 +183,7 @@ function getStepLabel(key: string): string {
         <NCard title="附件可见性" size="small" class="visibility-card">
           <div class="visibility-item">
             <div class="visibility-title">本步骤的附件对以下步骤可见</div>
-            <NRadioGroup
-              :value="visibilityConfig.stepAttShow"
-              @update:value="updateAttShow"
-              class="radio-group"
-            >
+            <NRadioGroup :value="visibilityConfig.stepAttShow" class="radio-group" @update:value="updateAttShow">
               <div v-for="option in visibilityModeOptions" :key="option.value" class="radio-item">
                 <NRadio :value="option.value">{{ option.label }}</NRadio>
               </div>
@@ -210,8 +211,8 @@ function getStepLabel(key: string): string {
             <div class="visibility-title">审批意见可见</div>
             <NRadioGroup
               :value="visibilityConfig.opinionShow"
-              @update:value="updateOpinionShow"
               class="radio-group horizontal"
+              @update:value="updateOpinionShow"
             >
               <NRadio value="allStep">总是可见</NRadio>
               <NRadio value="curStep">仅本步骤可见</NRadio>
@@ -241,10 +242,22 @@ function getStepLabel(key: string): string {
         <span>可见性说明</span>
       </template>
       <ul class="tips-list">
-        <li><strong>所有步骤可见：</strong>所有步骤都可以看到当前步骤的内容</li>
-        <li><strong>仅本步骤可见：</strong>只有当前步骤可以看到</li>
-        <li><strong>指定步骤可见：</strong>只有选中的步骤可以看到</li>
-        <li><strong>除指定步骤外可见：</strong>除选中的步骤外，其他步骤都可以看到</li>
+        <li>
+          <strong>所有步骤可见：</strong>
+          所有步骤都可以看到当前步骤的内容
+        </li>
+        <li>
+          <strong>仅本步骤可见：</strong>
+          只有当前步骤可以看到
+        </li>
+        <li>
+          <strong>指定步骤可见：</strong>
+          只有选中的步骤可以看到
+        </li>
+        <li>
+          <strong>除指定步骤外可见：</strong>
+          除选中的步骤外，其他步骤都可以看到
+        </li>
       </ul>
     </NAlert>
   </div>

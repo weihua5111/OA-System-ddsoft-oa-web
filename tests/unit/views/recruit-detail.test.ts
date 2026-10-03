@@ -2,19 +2,19 @@
  * 招聘详情页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse } from './mocks';
 
 vi.mock('@/service/api/recruit', () => ({
   fetchPositionDetail: vi.fn(),
   fetchResumeList: vi.fn(),
-  fetchInterviewList: vi.fn(),
+  fetchInterviewList: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/recruit/detail', name: 'recruitdetail', component: { template: '<div>Detail</div>' } },
+  { path: '/recruit/detail', name: 'recruitdetail', component: { template: '<div>Detail</div>' } }
 ];
 
 const mockPositionDetail = {
@@ -29,16 +29,16 @@ const mockPositionDetail = {
     description: '负责前端开发工作',
     headcount: 2,
     hiredCount: 0,
-    createTime: '2024-01-01 10:00:00',
-  },
+    createTime: '2024-01-01 10:00:00'
+  }
 };
 
 const mockResumeList = {
   code: 200,
   data: [
     { id: 1, name: '张三', position: '前端工程师', status: 'interview', applyTime: '2024-01-10' },
-    { id: 2, name: '李四', position: '前端工程师', status: 'screening', applyTime: '2024-01-12' },
-  ],
+    { id: 2, name: '李四', position: '前端工程师', status: 'screening', applyTime: '2024-01-12' }
+  ]
 };
 
 describe('招聘详情 - 页面加载', () => {

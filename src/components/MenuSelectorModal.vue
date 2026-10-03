@@ -5,13 +5,30 @@
  * - 搜索功能
  * - 单选/多选模式
  */
-import { ref, shallowRef, computed, watch, onMounted, nextTick } from 'vue';
-import { NModal, NCard, NInput, NButton, NTree, NTag, NEmpty, NSpin, NGrid, NGridItem } from 'naive-ui';
-import type { TreeOption } from 'naive-ui';
-
-
+import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
 import { useDebounceFn } from '@vueuse/core';
-import { fetchGetMenuTypeList, fetchGetMenuByMenuType, DEFAULT_MENU_CHANGED_EVENT } from '@/service/api/system/menu-admin';
+import { NButton, NCard, NEmpty, NGrid, NGridItem, NInput, NModal, NSpin, NTag, NTree } from 'naive-ui';
+import type { TreeOption } from 'naive-ui';
+import {
+  DEFAULT_MENU_CHANGED_EVENT,
+  fetchGetMenuByMenuType,
+  fetchGetMenuTypeList
+} from '@/service/api/system/menu-admin';
+
+const props = withDefaults(defineProps<Props>(), {
+  visible: false,
+  modelValue: () => [],
+  single: false,
+  limit: 0,
+  zIndex: 1200
+});
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'update:modelValue', value: MenuItem[]): void;
+  (e: 'confirm', value: MenuItem[]): void;
+  (e: 'cancel'): void;
+}>();
 
 defineOptions({ name: 'MenuSelectorModal' });
 
@@ -45,21 +62,6 @@ interface Props {
   zIndex?: number;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  visible: false,
-  modelValue: () => [],
-  single: false,
-  limit: 0,
-  zIndex: 1200
-});
-
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  (e: 'update:modelValue', value: MenuItem[]): void;
-  (e: 'confirm', value: MenuItem[]): void;
-  (e: 'cancel'): void;
-}>();
-
 interface MenuItem {
   id: string | number;
   menuId?: string | number;
@@ -72,11 +74,14 @@ interface MenuItem {
   isLeaf?: boolean;
 }
 
-const message = window.$message || (console.warn('message not available'), {
-  warning: (msg: string) => alert(msg),
-  success: (msg: string) => console.log(msg),
-  error: (msg: string) => console.error(msg)
-});
+const message =
+  window.$message ||
+  (console.warn('message not available'),
+  {
+    warning: (msg: string) => alert(msg),
+    success: (msg: string) => console.log(msg),
+    error: (msg: string) => console.error(msg)
+  });
 
 /** 搜索关键字 */
 const searchText = ref('');
@@ -98,14 +103,16 @@ function buildMenuTree(data: any[]): TreeOption[] {
   const hasNestedChildren = list.some(item => Array.isArray(item?.children) && item.children.length > 0);
 
   if (!hasNestedChildren) {
-    const normalized = list.map(item => {
-      const idRaw = item?.id ?? item?.menuId ?? item?.idLong;
-      const parentRaw = item?.parentId ?? item?.parentIdLong ?? item?.parent?.id ?? item?.parent?.menuId ?? null;
-      const id = idRaw == null ? '' : String(idRaw);
-      const parentId = parentRaw == null || parentRaw === '' ? '0' : String(parentRaw);
-      const menuName = item?.name ?? item?.menuName ?? item?.menu_name ?? '';
-      return { raw: item, id, parentId, label: menuName, sort: Number(item?.sort ?? item?.orderNum ?? 0) };
-    }).filter(item => !!item.id && item.id !== 'undefined' && item.id !== 'null');
+    const normalized = list
+      .map(item => {
+        const idRaw = item?.id ?? item?.menuId ?? item?.idLong;
+        const parentRaw = item?.parentId ?? item?.parentIdLong ?? item?.parent?.id ?? item?.parent?.menuId ?? null;
+        const id = idRaw == null ? '' : String(idRaw);
+        const parentId = parentRaw == null || parentRaw === '' ? '0' : String(parentRaw);
+        const menuName = item?.name ?? item?.menuName ?? item?.menu_name ?? '';
+        return { raw: item, id, parentId, label: menuName, sort: Number(item?.sort ?? item?.orderNum ?? 0) };
+      })
+      .filter(item => Boolean(item.id) && item.id !== 'undefined' && item.id !== 'null');
 
     const byId = new Map<string, (typeof normalized)[number]>();
     normalized.forEach(item => byId.set(item.id, item));
@@ -132,7 +139,13 @@ function buildMenuTree(data: any[]): TreeOption[] {
       return bucket.map(item => {
         visited.add(item.id);
         const children = buildByParent(item.id);
-        return { key: item.id, label: item.label, children: children.length > 0 ? children : undefined, isLeaf: children.length === 0, data: item.raw } as TreeOption;
+        return {
+          key: item.id,
+          label: item.label,
+          children: children.length > 0 ? children : undefined,
+          isLeaf: children.length === 0,
+          data: item.raw
+        } as TreeOption;
       });
     };
 
@@ -142,13 +155,19 @@ function buildMenuTree(data: any[]): TreeOption[] {
       if (!rootItem) return;
       visited.add(rootItem.id);
       const children = buildByParent(rootItem.id);
-      roots.push({ key: rootItem.id, label: rootItem.label, children: children.length > 0 ? children : undefined, isLeaf: children.length === 0, data: rootItem.raw } as TreeOption);
+      roots.push({
+        key: rootItem.id,
+        label: rootItem.label,
+        children: children.length > 0 ? children : undefined,
+        isLeaf: children.length === 0,
+        data: rootItem.raw
+      } as TreeOption);
     });
 
     const orphans = normalized
       .filter(item => !visited.has(item.id))
       .sort((a, b) => a.sort - b.sort)
-      .map(item => ({ key: item.id, label: item.label, isLeaf: true, data: item.raw } as TreeOption));
+      .map(item => ({ key: item.id, label: item.label, isLeaf: true, data: item.raw }) as TreeOption);
 
     const unique = new Map<string, TreeOption>();
     [...roots, ...orphans].forEach(node => unique.set(String(node.key), node));
@@ -287,16 +306,14 @@ function handleCheck(keys: (string | number)[], options: TreeOption[]) {
       } else {
         selectedMenus.value = menuOptions;
       }
-    } else {
-      if (props.limit > 0 && menuOptions.length > props.limit) {
-        const limitedOptions = menuOptions.slice(0, props.limit);
-        selectedMenus.value = limitedOptions;
-        if (treeRef.value) {
-          treeRef.value.setCheckedKeys(limitedOptions.map(o => o.id));
-        }
-      } else {
-        selectedMenus.value = menuOptions;
+    } else if (props.limit > 0 && menuOptions.length > props.limit) {
+      const limitedOptions = menuOptions.slice(0, props.limit);
+      selectedMenus.value = limitedOptions;
+      if (treeRef.value) {
+        treeRef.value.setCheckedKeys(limitedOptions.map(o => o.id));
       }
+    } else {
+      selectedMenus.value = menuOptions;
     }
   }, 100);
 }
@@ -342,20 +359,27 @@ function initSelectedMenus() {
 }
 
 /** 监听visible变化 - 每次打开重新加载菜单数据，确保最新 */
-watch(() => props.visible, (newVal) => {
-  if (newVal) {
-    searchText.value = '';
-    initSelectedMenus();
-    loadMenuTree();
+watch(
+  () => props.visible,
+  newVal => {
+    if (newVal) {
+      searchText.value = '';
+      initSelectedMenus();
+      loadMenuTree();
+    }
   }
-});
+);
 
 /** 监听外部modelValue变化 */
-watch(() => props.modelValue, () => {
-  if (props.visible) {
-    initSelectedMenus();
-  }
-}, { deep: true });
+watch(
+  () => props.modelValue,
+  () => {
+    if (props.visible) {
+      initSelectedMenus();
+    }
+  },
+  { deep: true }
+);
 
 onMounted(() => {
   loadMenuTree();
@@ -391,9 +415,7 @@ onMounted(() => {
                   <i class="i-tabler-search" />
                 </template>
               </NInput>
-              <NButton size="small" :disabled="single" @click="handleClearAll">
-                清空
-              </NButton>
+              <NButton size="small" :disabled="single" @click="handleClearAll">清空</NButton>
             </div>
           </template>
 
@@ -402,8 +424,8 @@ onMounted(() => {
               <NTree
                 ref="treeRef"
                 :data="treeData"
-                :label-field="'label'"
-                :key-field="'key'"
+                label-field="label"
+                key-field="key"
                 block-line
                 checkable
                 expand-on-click
@@ -420,23 +442,13 @@ onMounted(() => {
       <NGridItem :span="14">
         <NCard title="已选菜单" :bordered="false" size="small" class="menu-selected-card">
           <template #header-extra>
-            <NTag type="info" size="small">
-              {{ selectedMenus.length }} 个
-            </NTag>
+            <NTag type="info" size="small">{{ selectedMenus.length }} 个</NTag>
           </template>
 
           <div class="menu-selected-container">
             <template v-if="selectedMenus.length > 0">
-              <div
-                v-for="menu in selectedMenus"
-                :key="menu.id"
-                class="menu-tag-item"
-              >
-                <NTag
-                  type="primary"
-                  closable
-                  @close="handleRemoveMenu(menu.id)"
-                >
+              <div v-for="menu in selectedMenus" :key="menu.id" class="menu-tag-item">
+                <NTag type="primary" closable @close="handleRemoveMenu(menu.id)">
                   {{ menu.name }}
                 </NTag>
               </div>

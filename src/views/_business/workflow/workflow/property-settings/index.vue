@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { useMessage, NCard, NButton, NSpace, NAlert } from 'naive-ui';
-
+import { NAlert, NButton, NCard, NSpace, useMessage } from 'naive-ui';
 import Icon from '@/components/common/Icon.vue';
 // 使用完整版 ProcessDefSet（13个Tab），对应j前端 setAttribute 方法
 import ProcessDefSet from '../settings/definitionConfig/ProcessDefSet.vue';
@@ -51,7 +50,7 @@ function handleSaveSuccess() {
     <NCard :bordered="false" class="header-card">
       <div class="header-bar">
         <div class="header-left">
-          <NButton quaternary @click="handleBack" :aria-label="$t('common.ariaLabel.back')">
+          <NButton quaternary :aria-label="$t('common.ariaLabel.back')" @click="handleBack">
             <template #icon>
               <Icon icon="material-symbols:arrow-back" aria-hidden="true" />
             </template>

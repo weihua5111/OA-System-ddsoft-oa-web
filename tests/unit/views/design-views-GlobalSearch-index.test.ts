@@ -4,19 +4,17 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/search', () => ({
   fetchSearchResults: vi.fn(),
   fetchTrendingSearches: vi.fn(),
   fetchSearchHistory: vi.fn(),
-  saveSearchHistory: vi.fn(),
+  saveSearchHistory: vi.fn()
 }));
 
-const routes = [
-  { path: '/search', name: 'search', component: { template: '<div>Search</div>' } },
-];
+const routes = [{ path: '/search', name: 'search', component: { template: '<div>Search</div>' } }];
 
 describe('Design GlobalSearch - 搜索功能测试', () => {
   let router: ReturnType<typeof createRouter>;
@@ -56,10 +54,10 @@ describe('Design GlobalSearch - 搜索结果加载测试', () => {
       data: {
         list: [
           { id: '1', title: '模板1', type: 'template' },
-          { id: '2', title: '模板2', type: 'template' },
+          { id: '2', title: '模板2', type: 'template' }
         ],
-        total: 100,
-      },
+        total: 100
+      }
     });
 
     const result = await fetchSearchResults({ keyword: '模板' });
@@ -72,7 +70,7 @@ describe('Design GlobalSearch - 搜索结果加载测试', () => {
     const { fetchSearchResults } = await import('@/service/api/search');
     (fetchSearchResults as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [], total: 0 },
+      data: { list: [], total: 0 }
     });
 
     const result = await fetchSearchResults({ keyword: '不存在的关键词' });
@@ -96,8 +94,8 @@ describe('Design GlobalSearch - 热门搜索测试', () => {
       data: [
         { keyword: '春节海报', count: 1000 },
         { keyword: '招聘', count: 800 },
-        { keyword: '周年庆', count: 600 },
-      ],
+        { keyword: '周年庆', count: 600 }
+      ]
     });
 
     const result = await fetchTrendingSearches();
@@ -108,7 +106,7 @@ describe('Design GlobalSearch - 热门搜索测试', () => {
   it('应正确选择热门搜索项', () => {
     const trendingSearches = [
       { keyword: '春节海报', count: 1000 },
-      { keyword: '招聘', count: 800 },
+      { keyword: '招聘', count: 800 }
     ];
 
     const selectedKeyword = trendingSearches[0].keyword;
@@ -123,8 +121,8 @@ describe('Design GlobalSearch - 搜索历史测试', () => {
       code: 200,
       data: [
         { keyword: '模板', timestamp: 1640000000 },
-        { keyword: '海报', timestamp: 1640001000 },
-      ],
+        { keyword: '海报', timestamp: 1640001000 }
+      ]
     });
 
     const result = await fetchSearchHistory();
@@ -136,7 +134,7 @@ describe('Design GlobalSearch - 搜索历史测试', () => {
     const { saveSearchHistory } = await import('@/service/api/search');
     (saveSearchHistory as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { success: true },
+      data: { success: true }
     });
 
     const result = await saveSearchHistory({ keyword: '新搜索' });
@@ -147,7 +145,7 @@ describe('Design GlobalSearch - 搜索历史测试', () => {
   it('应正确清空搜索历史', () => {
     const history = [
       { keyword: '模板', timestamp: 1640000000 },
-      { keyword: '海报', timestamp: 1640001000 },
+      { keyword: '海报', timestamp: 1640001000 }
     ];
 
     const clearHistory = () => {
@@ -203,7 +201,7 @@ describe('Design GlobalSearch - 筛选功能测试', () => {
     const results = [
       { id: '1', type: 'template', title: '模板1' },
       { id: '2', type: 'component', title: '组件1' },
-      { id: '3', type: 'template', title: '模板2' },
+      { id: '3', type: 'template', title: '模板2' }
     ];
 
     const filterType = 'template';
@@ -246,11 +244,7 @@ describe('Design GlobalSearch - 分页功能测试', () => {
 
 describe('Design GlobalSearch - 结果统计测试', () => {
   it('应正确统计结果总数', () => {
-    const results = [
-      { id: '1' },
-      { id: '2' },
-      { id: '3' },
-    ];
+    const results = [{ id: '1' }, { id: '2' }, { id: '3' }];
 
     const total = results.length;
     expect(total).toBe(3);

@@ -2,8 +2,8 @@
  * 工作流发起流程测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/workflow', () => ({
@@ -12,27 +12,30 @@ vi.mock('@/service/api/workflow', () => ({
   fetchProcessDetail: vi.fn(),
   fetchCategoryList: vi.fn(),
   fetchFormFields: vi.fn(),
-  fetchSaveDraft: vi.fn(),
+  fetchSaveDraft: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
   { path: '/workflow/start', name: 'workflowstart', component: { template: '<div>Start</div>' } },
-  { path: '/workflow/task', name: 'workflowtask', component: { template: '<div>Task</div>' } },
+  { path: '/workflow/task', name: 'workflowtask', component: { template: '<div>Task</div>' } }
 ];
 
-const mockProcessList = createPaginatedResponse([
-  { id: 'proc-1', name: '请假申请', key: 'leave', version: 1, category: '行政', status: 'active' },
-  { id: 'proc-2', name: '采购申请', key: 'purchase', version: 2, category: '财务', status: 'active' },
-], 2);
+const mockProcessList = createPaginatedResponse(
+  [
+    { id: 'proc-1', name: '请假申请', key: 'leave', version: 1, category: '行政', status: 'active' },
+    { id: 'proc-2', name: '采购申请', key: 'purchase', version: 2, category: '财务', status: 'active' }
+  ],
+  2
+);
 
 const mockCategoryList = {
   code: 200,
   data: [
     { id: 'cat-1', name: '行政流程', count: 5 },
     { id: 'cat-2', name: '财务流程', count: 3 },
-    { id: 'cat-3', name: '人事流程', count: 2 },
-  ],
+    { id: 'cat-3', name: '人事流程', count: 2 }
+  ]
 };
 
 const mockFormFields = {
@@ -40,8 +43,8 @@ const mockFormFields = {
   data: [
     { fieldName: 'startDate', label: '开始日期', type: 'date', required: true },
     { fieldName: 'endDate', label: '结束日期', type: 'date', required: true },
-    { fieldName: 'reason', label: '请假原因', type: 'textarea', required: true },
-  ],
+    { fieldName: 'reason', label: '请假原因', type: 'textarea', required: true }
+  ]
 };
 
 describe('工作流发起 - 页面加载', () => {
@@ -82,11 +85,16 @@ describe('工作流发起 - 页面加载', () => {
 });
 
 describe('工作流发起 - 发起流程', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('应正确发起流程', async () => {
     const { fetchStartProcess } = await import('@/service/api/workflow');
-    (fetchStartProcess as ReturnType<typeof vi.fn>).mockResolvedValue({ code: 200, data: { instanceId: 'inst-new-001' } });
+    (fetchStartProcess as ReturnType<typeof vi.fn>).mockResolvedValue({
+      code: 200,
+      data: { instanceId: 'inst-new-001' }
+    });
     const result = await fetchStartProcess({ processKey: 'leave', variables: { startDate: '2024-01-20' } });
     expect(result.code).toBe(200);
     expect(result.data.instanceId).toBe('inst-new-001');
@@ -94,7 +102,10 @@ describe('工作流发起 - 发起流程', () => {
 
   it('应正确获取流程详情', async () => {
     const { fetchProcessDetail } = await import('@/service/api/workflow');
-    (fetchProcessDetail as ReturnType<typeof vi.fn>).mockResolvedValue({ code: 200, data: { id: 'proc-1', name: '请假申请' } });
+    (fetchProcessDetail as ReturnType<typeof vi.fn>).mockResolvedValue({
+      code: 200,
+      data: { id: 'proc-1', name: '请假申请' }
+    });
     const result = await fetchProcessDetail('proc-1');
     expect(result.data.name).toBe('请假申请');
   });

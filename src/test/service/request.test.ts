@@ -1,12 +1,12 @@
-﻿/**
+/**
  * Request 封装测试
  * 使用 Mock Adapter 模拟 axios 请求
  *
  * @description 测试 axios 请求封装的各种场景
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import axios from 'axios';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
 
 // 创建 axios 实例用于测试
@@ -22,7 +22,7 @@ const createAxiosInstance = () => {
     config => {
       const token = localStorage.getItem('token');
       if (token && config.headers) {
-        config.headers['Authorization'] = `Bearer ${token}`;
+        config.headers.Authorization = `Bearer ${token}`;
       }
       return config;
     },
@@ -197,7 +197,7 @@ describe('Request 封装测试', () => {
 
       const instance = createAxiosInstance();
       mock.onGet('/api/protected').reply(config => {
-        return [200, { code: 200, data: { authorized: !!config.headers?.['Authorization'] } }];
+        return [200, { code: 200, data: { authorized: Boolean(config.headers?.Authorization) } }];
       });
 
       const response = await instance.get('/api/protected');
@@ -210,7 +210,7 @@ describe('Request 封装测试', () => {
 
       const instance = createAxiosInstance();
       mock.onGet('/api/no-auth').reply(config => {
-        return [200, { code: 200, data: { hasToken: !!config.headers?.['Authorization'] } }];
+        return [200, { code: 200, data: { hasToken: Boolean(config.headers?.Authorization) } }];
       });
 
       const response = await instance.get('/api/no-auth');
@@ -330,15 +330,22 @@ describe('Request 封装测试', () => {
 
     it('应该支持自定义 headers', async () => {
       mock.onPost('/api/custom-header').reply(config => {
-        return [200, {
-          code: 200,
-          data: { hasCustom: config.headers?.['X-Custom-Header'] === 'custom-value' }
-        }];
+        return [
+          200,
+          {
+            code: 200,
+            data: { hasCustom: config.headers?.['X-Custom-Header'] === 'custom-value' }
+          }
+        ];
       });
 
-      const response = await request.post('/api/custom-header', {}, {
-        headers: { 'X-Custom-Header': 'custom-value' }
-      });
+      const response = await request.post(
+        '/api/custom-header',
+        {},
+        {
+          headers: { 'X-Custom-Header': 'custom-value' }
+        }
+      );
 
       expect(response.hasCustom).toBe(true);
     });

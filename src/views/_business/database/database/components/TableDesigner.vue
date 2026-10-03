@@ -7,13 +7,36 @@
  * - DDL 预览
  * - 字段上移/下移
  */
-import { ref, reactive, computed, watch, h } from 'vue';
-import { NModal, NCard, NSpace, NButton, NInput, NSelect, NInputNumber, NSwitch, NDataTable, NPopconfirm, NTabs, NTabPane, NDivider, NTag, useMessage, NTooltip } from 'naive-ui';
+import { computed, h, reactive, ref, watch } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDivider,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-import { fetchTableStructure, fetchCreateTable, fetchAlterTable, fetchAddIndex, fetchDropIndex, fetchAddForeignKey, fetchDropForeignKey } from '@/service/api/database';
-import type { TableColumn, TableIndex, IndexDefinition, ForeignKeyDefinition } from '@/service/api/database';
+import {
+  fetchAddForeignKey,
+  fetchAddIndex,
+  fetchAlterTable,
+  fetchCreateTable,
+  fetchDropForeignKey,
+  fetchDropIndex,
+  fetchTableStructure
+} from '@/service/api/database';
+import type { ForeignKeyDefinition, IndexDefinition, TableColumn, TableIndex } from '@/service/api/database';
 
 interface Props {
   visible: boolean;
@@ -121,8 +144,8 @@ async function loadStructure() {
       length: extractLength(c.columnType || ''),
       nullable: c.nullable !== false,
       defaultValue: c.defaultValue as string | undefined,
-      isPrimaryKey: !!c.isPrimaryKey,
-      isAutoIncrement: !!c.isAutoIncrement,
+      isPrimaryKey: Boolean(c.isPrimaryKey),
+      isAutoIncrement: Boolean(c.isAutoIncrement),
       comment: c.comment || '',
       charset: c.characterSet,
       unsigned: /unsigned/i.test(c.columnType || ''),
@@ -174,7 +197,7 @@ async function loadStructure() {
 
 function extractLength(type: string): number | undefined {
   const match = type.match(/\(([\d,]+)\)/);
-  return match ? parseInt(match[1].split(',')[0]) : undefined;
+  return match ? Number.parseInt(match[1].split(',')[0]) : undefined;
 }
 
 let keySeed = 0;
@@ -218,8 +241,12 @@ function createDefaultFk(): ForeignKeyDefinition {
   };
 }
 
-function addColumn() { columnList.value.push(createDefaultColumn(false)); }
-function removeColumn(key: string) { columnList.value = columnList.value.filter(c => c.key !== key); }
+function addColumn() {
+  columnList.value.push(createDefaultColumn(false));
+}
+function removeColumn(key: string) {
+  columnList.value = columnList.value.filter(c => c.key !== key);
+}
 function moveColumn(idx: number, dir: -1 | 1) {
   const newIdx = idx + dir;
   if (newIdx < 0 || newIdx >= columnList.value.length) return;
@@ -227,148 +254,389 @@ function moveColumn(idx: number, dir: -1 | 1) {
   [arr[idx], arr[newIdx]] = [arr[newIdx], arr[idx]];
 }
 
-function addIndex() { indexList.value.push(createDefaultIndex()); }
-function removeIndex(key: string) { indexList.value = indexList.value.filter(i => i.key !== key); }
+function addIndex() {
+  indexList.value.push(createDefaultIndex());
+}
+function removeIndex(key: string) {
+  indexList.value = indexList.value.filter(i => i.key !== key);
+}
 
-function addForeignKey() { foreignKeyList.value.push(createDefaultFk()); }
-function removeForeignKey(key: string) { foreignKeyList.value = foreignKeyList.value.filter(f => f.key !== key); }
+function addForeignKey() {
+  foreignKeyList.value.push(createDefaultFk());
+}
+function removeForeignKey(key: string) {
+  foreignKeyList.value = foreignKeyList.value.filter(f => f.key !== key);
+}
 
 /** 字段表列 */
 const colColumns: DataTableColumns<ColumnDef> = [
   {
-    title: '#', key: 'index', width: 70,
-    render: (_row, index) => h(NSpace, { size: 2, align: 'center' }, {
-      default: () => [
-        h(NButton, { size: 'tiny', quaternary: true, onClick: () => moveColumn(index, -1) }, () => '↑'),
-        h(NButton, { size: 'tiny', quaternary: true, onClick: () => moveColumn(index, 1) }, () => '↓')
-      ]
-    })
+    title: '#',
+    key: 'index',
+    width: 70,
+    render: (_row, index) =>
+      h(
+        NSpace,
+        { size: 2, align: 'center' },
+        {
+          default: () => [
+            h(NButton, { size: 'tiny', quaternary: true, onClick: () => moveColumn(index, -1) }, () => '↑'),
+            h(NButton, { size: 'tiny', quaternary: true, onClick: () => moveColumn(index, 1) }, () => '↓')
+          ]
+        }
+      )
   },
   {
-    title: '名', key: 'name', width: 160,
-    render: (row) => h(NInput, { value: row.name, size: 'small', onUpdateValue: (v: string) => { row.name = v; } })
+    title: '名',
+    key: 'name',
+    width: 160,
+    render: row =>
+      h(NInput, {
+        value: row.name,
+        size: 'small',
+        onUpdateValue: (v: string) => {
+          row.name = v;
+        }
+      })
   },
   {
-    title: '类型', key: 'type', width: 130,
-    render: (row) => h(NSelect, {
-      value: row.type, size: 'small', options: COMMON_TYPES,
-      onUpdateValue: (v: string) => { row.type = v; }
-    })
+    title: '类型',
+    key: 'type',
+    width: 130,
+    render: row =>
+      h(NSelect, {
+        value: row.type,
+        size: 'small',
+        options: COMMON_TYPES,
+        onUpdateValue: (v: string) => {
+          row.type = v;
+        }
+      })
   },
   {
-    title: '长度', key: 'length', width: 80,
-    render: (row) => h(NInputNumber, {
-      value: row.length, size: 'small', showButton: false, min: 0,
-      onUpdateValue: (v) => { row.length = v || undefined; }
-    })
+    title: '长度',
+    key: 'length',
+    width: 80,
+    render: row =>
+      h(NInputNumber, {
+        value: row.length,
+        size: 'small',
+        showButton: false,
+        min: 0,
+        onUpdateValue: v => {
+          row.length = v || undefined;
+        }
+      })
   },
   {
-    title: '主键', key: 'isPrimaryKey', width: 60, align: 'center',
-    render: (row) => h(NSwitch, {
-      value: row.isPrimaryKey, size: 'small',
-      onUpdateValue: (v: boolean) => { row.isPrimaryKey = v; if (v) { row.nullable = false; } }
-    })
+    title: '主键',
+    key: 'isPrimaryKey',
+    width: 60,
+    align: 'center',
+    render: row =>
+      h(NSwitch, {
+        value: row.isPrimaryKey,
+        size: 'small',
+        onUpdateValue: (v: boolean) => {
+          row.isPrimaryKey = v;
+          if (v) {
+            row.nullable = false;
+          }
+        }
+      })
   },
   {
-    title: '自增', key: 'isAutoIncrement', width: 60, align: 'center',
-    render: (row) => h(NSwitch, { value: row.isAutoIncrement, size: 'small', onUpdateValue: (v: boolean) => { row.isAutoIncrement = v; } })
+    title: '自增',
+    key: 'isAutoIncrement',
+    width: 60,
+    align: 'center',
+    render: row =>
+      h(NSwitch, {
+        value: row.isAutoIncrement,
+        size: 'small',
+        onUpdateValue: (v: boolean) => {
+          row.isAutoIncrement = v;
+        }
+      })
   },
   {
-    title: '非空', key: 'nullable', width: 60, align: 'center',
-    render: (row) => h(NSwitch, { value: !row.nullable, size: 'small', onUpdateValue: (v: boolean) => { row.nullable = !v; } })
+    title: '非空',
+    key: 'nullable',
+    width: 60,
+    align: 'center',
+    render: row =>
+      h(NSwitch, {
+        value: !row.nullable,
+        size: 'small',
+        onUpdateValue: (v: boolean) => {
+          row.nullable = !v;
+        }
+      })
   },
   {
-    title: '无符号', key: 'unsigned', width: 70, align: 'center',
-    render: (row) => h(NSwitch, { value: !!row.unsigned, size: 'small', onUpdateValue: (v: boolean) => { row.unsigned = v; } })
+    title: '无符号',
+    key: 'unsigned',
+    width: 70,
+    align: 'center',
+    render: row =>
+      h(NSwitch, {
+        value: Boolean(row.unsigned),
+        size: 'small',
+        onUpdateValue: (v: boolean) => {
+          row.unsigned = v;
+        }
+      })
   },
   {
-    title: '默认值', key: 'defaultValue', width: 110,
-    render: (row) => h(NInput, { value: row.defaultValue, size: 'small', placeholder: 'NULL', onUpdateValue: (v: string) => { row.defaultValue = v; } })
+    title: '默认值',
+    key: 'defaultValue',
+    width: 110,
+    render: row =>
+      h(NInput, {
+        value: row.defaultValue,
+        size: 'small',
+        placeholder: 'NULL',
+        onUpdateValue: (v: string) => {
+          row.defaultValue = v;
+        }
+      })
   },
   {
-    title: '注释', key: 'comment', minWidth: 160,
-    render: (row) => h(NInput, { value: row.comment, size: 'small', onUpdateValue: (v: string) => { row.comment = v; } })
+    title: '注释',
+    key: 'comment',
+    minWidth: 160,
+    render: row =>
+      h(NInput, {
+        value: row.comment,
+        size: 'small',
+        onUpdateValue: (v: string) => {
+          row.comment = v;
+        }
+      })
   },
   {
-    title: '操作', key: 'op', width: 50, align: 'center',
-    render: (row) => h(NPopconfirm, {
-      onPositiveClick: () => removeColumn(row.key)
-    }, {
-      trigger: () => h(NButton, { size: 'tiny', quaternary: true, type: 'error' }, () => '删'),
-      default: () => '确定删除该字段？'
-    })
+    title: '操作',
+    key: 'op',
+    width: 50,
+    align: 'center',
+    render: row =>
+      h(
+        NPopconfirm,
+        {
+          onPositiveClick: () => removeColumn(row.key)
+        },
+        {
+          trigger: () => h(NButton, { size: 'tiny', quaternary: true, type: 'error' }, () => '删'),
+          default: () => '确定删除该字段？'
+        }
+      )
   }
 ];
 
 const idxColumns: DataTableColumns<IndexDefinition> = [
   {
-    title: '索引名', key: 'name', width: 160,
-    render: (row) => h(NInput, { value: row.name, size: 'small', onUpdateValue: (v: string) => { row.name = v; } })
+    title: '索引名',
+    key: 'name',
+    width: 160,
+    render: row =>
+      h(NInput, {
+        value: row.name,
+        size: 'small',
+        onUpdateValue: (v: string) => {
+          row.name = v;
+        }
+      })
   },
   {
-    title: '列(逗号分隔)', key: 'columns', minWidth: 200,
-    render: (row) => h(NInput, { value: row.columns.join(','), size: 'small', placeholder: 'col1,col2', onUpdateValue: (v: string) => { row.columns = v.split(',').map(s => s.trim()).filter(Boolean); } })
+    title: '列(逗号分隔)',
+    key: 'columns',
+    minWidth: 200,
+    render: row =>
+      h(NInput, {
+        value: row.columns.join(','),
+        size: 'small',
+        placeholder: 'col1,col2',
+        onUpdateValue: (v: string) => {
+          row.columns = v
+            .split(',')
+            .map(s => s.trim())
+            .filter(Boolean);
+        }
+      })
   },
   {
-    title: '类型', key: 'type', width: 130,
-    render: (row) => h(NSelect, { value: row.type, size: 'small', options: INDEX_TYPES, onUpdateValue: (v: any) => { row.type = v; } })
+    title: '类型',
+    key: 'type',
+    width: 130,
+    render: row =>
+      h(NSelect, {
+        value: row.type,
+        size: 'small',
+        options: INDEX_TYPES,
+        onUpdateValue: (v: any) => {
+          row.type = v;
+        }
+      })
   },
   {
-    title: '唯一', key: 'unique', width: 70, align: 'center',
-    render: (row) => h(NSwitch, { value: row.unique, size: 'small', onUpdateValue: (v: boolean) => { row.unique = v; } })
+    title: '唯一',
+    key: 'unique',
+    width: 70,
+    align: 'center',
+    render: row =>
+      h(NSwitch, {
+        value: row.unique,
+        size: 'small',
+        onUpdateValue: (v: boolean) => {
+          row.unique = v;
+        }
+      })
   },
   {
-    title: '注释', key: 'comment', minWidth: 140,
-    render: (row) => h(NInput, { value: row.comment, size: 'small', onUpdateValue: (v: string) => { row.comment = v; } })
+    title: '注释',
+    key: 'comment',
+    minWidth: 140,
+    render: row =>
+      h(NInput, {
+        value: row.comment,
+        size: 'small',
+        onUpdateValue: (v: string) => {
+          row.comment = v;
+        }
+      })
   },
   {
-    title: '操作', key: 'op', width: 70, align: 'center',
-    render: (row) => h(NSpace, { size: 2 }, {
-      default: () => [
-        h(NPopconfirm, {
-          onPositiveClick: () => removeIndex(row.key)
-        }, {
-          trigger: () => h(NButton, { size: 'tiny', quaternary: true, type: 'error' }, () => '删'),
-          default: () => '确定删除该索引？'
-        })
-      ]
-    })
+    title: '操作',
+    key: 'op',
+    width: 70,
+    align: 'center',
+    render: row =>
+      h(
+        NSpace,
+        { size: 2 },
+        {
+          default: () => [
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => removeIndex(row.key)
+              },
+              {
+                trigger: () => h(NButton, { size: 'tiny', quaternary: true, type: 'error' }, () => '删'),
+                default: () => '确定删除该索引？'
+              }
+            )
+          ]
+        }
+      )
   }
 ];
 
 const fkColumns: DataTableColumns<ForeignKeyDefinition> = [
   {
-    title: '外键名', key: 'name', width: 140,
-    render: (row) => h(NInput, { value: row.name, size: 'small', onUpdateValue: (v: string) => { row.name = v; } })
+    title: '外键名',
+    key: 'name',
+    width: 140,
+    render: row =>
+      h(NInput, {
+        value: row.name,
+        size: 'small',
+        onUpdateValue: (v: string) => {
+          row.name = v;
+        }
+      })
   },
   {
-    title: '本表列', key: 'columns', width: 140,
-    render: (row) => h(NInput, { value: row.columns.join(','), size: 'small', placeholder: 'col1,col2', onUpdateValue: (v: string) => { row.columns = v.split(',').map(s => s.trim()).filter(Boolean); } })
+    title: '本表列',
+    key: 'columns',
+    width: 140,
+    render: row =>
+      h(NInput, {
+        value: row.columns.join(','),
+        size: 'small',
+        placeholder: 'col1,col2',
+        onUpdateValue: (v: string) => {
+          row.columns = v
+            .split(',')
+            .map(s => s.trim())
+            .filter(Boolean);
+        }
+      })
   },
   {
-    title: '引用表', key: 'referencedTable', width: 140,
-    render: (row) => h(NInput, { value: row.referencedTable, size: 'small', onUpdateValue: (v: string) => { row.referencedTable = v; } })
+    title: '引用表',
+    key: 'referencedTable',
+    width: 140,
+    render: row =>
+      h(NInput, {
+        value: row.referencedTable,
+        size: 'small',
+        onUpdateValue: (v: string) => {
+          row.referencedTable = v;
+        }
+      })
   },
   {
-    title: '引用列', key: 'referencedColumns', width: 140,
-    render: (row) => h(NInput, { value: row.referencedColumns.join(','), size: 'small', placeholder: 'id', onUpdateValue: (v: string) => { row.referencedColumns = v.split(',').map(s => s.trim()).filter(Boolean); } })
+    title: '引用列',
+    key: 'referencedColumns',
+    width: 140,
+    render: row =>
+      h(NInput, {
+        value: row.referencedColumns.join(','),
+        size: 'small',
+        placeholder: 'id',
+        onUpdateValue: (v: string) => {
+          row.referencedColumns = v
+            .split(',')
+            .map(s => s.trim())
+            .filter(Boolean);
+        }
+      })
   },
   {
-    title: 'ON UPDATE', key: 'onUpdate', width: 120,
-    render: (row) => h(NSelect, { value: row.onUpdate, size: 'small', options: CASCADE_OPTIONS.map(o => ({ label: o, value: o })), onUpdateValue: (v: any) => { row.onUpdate = v; } })
+    title: 'ON UPDATE',
+    key: 'onUpdate',
+    width: 120,
+    render: row =>
+      h(NSelect, {
+        value: row.onUpdate,
+        size: 'small',
+        options: CASCADE_OPTIONS.map(o => ({ label: o, value: o })),
+        onUpdateValue: (v: any) => {
+          row.onUpdate = v;
+        }
+      })
   },
   {
-    title: 'ON DELETE', key: 'onDelete', width: 120,
-    render: (row) => h(NSelect, { value: row.onDelete, size: 'small', options: CASCADE_OPTIONS.map(o => ({ label: o, value: o })), onUpdateValue: (v: any) => { row.onDelete = v; } })
+    title: 'ON DELETE',
+    key: 'onDelete',
+    width: 120,
+    render: row =>
+      h(NSelect, {
+        value: row.onDelete,
+        size: 'small',
+        options: CASCADE_OPTIONS.map(o => ({ label: o, value: o })),
+        onUpdateValue: (v: any) => {
+          row.onDelete = v;
+        }
+      })
   },
   {
-    title: '操作', key: 'op', width: 60, align: 'center',
-    render: (row) => h(NPopconfirm, {
-      onPositiveClick: () => removeForeignKey(row.key)
-    }, {
-      trigger: () => h(NButton, { size: 'tiny', quaternary: true, type: 'error' }, () => '删'),
-      default: () => '确定删除该外键？'
-    })
+    title: '操作',
+    key: 'op',
+    width: 60,
+    align: 'center',
+    render: row =>
+      h(
+        NPopconfirm,
+        {
+          onPositiveClick: () => removeForeignKey(row.key)
+        },
+        {
+          trigger: () => h(NButton, { size: 'tiny', quaternary: true, type: 'error' }, () => '删'),
+          default: () => '确定删除该外键？'
+        }
+      )
   }
 ];
 
@@ -403,7 +671,9 @@ const ddlPreview = computed(() => {
     });
 
     // 外键
-    const fks = foreignKeyList.value.filter(f => f.name && f.columns.length && f.referencedTable && f.referencedColumns.length);
+    const fks = foreignKeyList.value.filter(
+      f => f.name && f.columns.length && f.referencedTable && f.referencedColumns.length
+    );
     const fkSql = fks.map(f => {
       return `CONSTRAINT \`${f.name}\` FOREIGN KEY (${f.columns.map(c => `\`${c}\``).join(', ')}) REFERENCES \`${f.referencedTable}\` (${f.referencedColumns.map(c => `\`${c}\``).join(', ')}) ON UPDATE ${f.onUpdate} ON DELETE ${f.onDelete}`;
     });
@@ -416,9 +686,8 @@ const ddlPreview = computed(() => {
     }
     ddl += ';';
     return ddl;
-  } else {
-    return `ALTER TABLE \`${currentTableName.value}\`\n-- 修改字段/索引/外键等`;
   }
+  return `ALTER TABLE \`${currentTableName.value}\`\n-- 修改字段/索引/外键等`;
 });
 
 /** 保存 */
@@ -485,12 +754,15 @@ async function handleSave() {
   }
 }
 
-watch(() => props.visible, (v) => {
-  if (v) {
-    currentTableName.value = props.tableName;
-    loadStructure();
+watch(
+  () => props.visible,
+  v => {
+    if (v) {
+      currentTableName.value = props.tableName;
+      loadStructure();
+    }
   }
-});
+);
 </script>
 
 <template>
@@ -536,7 +808,9 @@ watch(() => props.visible, (v) => {
           <NSpace vertical>
             <NSpace>
               <NButton type="primary" size="small" @click="addColumn">
-                <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-add" /></n-icon></template>
+                <template #icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols-add" /></NIcon>
+                </template>
                 添加字段
               </NButton>
               <NTag :bordered="false" type="info">共 {{ columnList.length }} 个字段</NTag>
@@ -556,18 +830,14 @@ watch(() => props.visible, (v) => {
           <NSpace vertical>
             <NSpace>
               <NButton type="primary" size="small" @click="addIndex">
-                <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-add" /></n-icon></template>
+                <template #icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols-add" /></NIcon>
+                </template>
                 添加索引
               </NButton>
               <NTag :bordered="false" type="info">共 {{ indexList.length }} 个索引</NTag>
             </NSpace>
-            <NDataTable
-              :columns="idxColumns"
-              :data="indexList"
-              :bordered="true"
-              size="small"
-              :max-height="350"
-            />
+            <NDataTable :columns="idxColumns" :data="indexList" :bordered="true" size="small" :max-height="350" />
           </NSpace>
         </NTabPane>
 
@@ -575,7 +845,9 @@ watch(() => props.visible, (v) => {
           <NSpace vertical>
             <NSpace>
               <NButton type="primary" size="small" @click="addForeignKey">
-                <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-add" /></n-icon></template>
+                <template #icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols-add" /></NIcon>
+                </template>
                 添加外键
               </NButton>
               <NTag :bordered="false" type="info">共 {{ foreignKeyList.length }} 个外键</NTag>

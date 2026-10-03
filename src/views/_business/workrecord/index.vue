@@ -9,9 +9,8 @@
  * 3. 统一的搜索和筛选功能
  */
 import { defineOptions } from 'vue';
-import { ref, onMounted, watch } from 'vue';
-import { NCard, NScrollbar, NTabs, NTabPane } from 'naive-ui';
-
+import { onMounted, ref, watch } from 'vue';
+import { NCard, NScrollbar, NTabPane, NTabs } from 'naive-ui';
 import { $t } from '@/locales';
 import DayRecord from './DayRecord.vue';
 import WeekRecord from './WeekRecord.vue';
@@ -66,9 +65,14 @@ function handleTabChange(key: TabKey) {
               <div
                 v-for="tab in tabOptions"
                 :key="tab.key"
-                :class="['tab-item', { active: activeTab === tab.key }]"
+                class="tab-item"
+                :class="[{ active: activeTab === tab.key }]"
+                role="button"
+                tabindex="0"
                 @click="handleTabChange(tab.key)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <span class="tab-label">{{ tab.label }}</span>
               </div>
             </div>
@@ -128,7 +132,13 @@ function handleTabChange(key: TabKey) {
   padding: 12px 16px;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
   color: #606266;
   font-size: 14px;
 }

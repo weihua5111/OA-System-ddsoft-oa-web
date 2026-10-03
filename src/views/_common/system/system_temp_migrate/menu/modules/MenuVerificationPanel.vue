@@ -1,13 +1,29 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 菜单验证配置面板组件
  * 支持：密码验证、用户验证、部门验证、角色验证
  */
 import { computed, ref, watch } from 'vue';
-import { NFormItem, NRadioGroup, NRadio, NInput, NInputNumber, NSwitch, NGrid, NFormItemGi, NAlert } from 'naive-ui';
-
-import { fetchGetMenuVerifyConfig, fetchSaveMenuVerifyConfig, VerifyType } from '@/service/api/system/menu-verify';
+import { NAlert, NFormItem, NFormItemGi, NGrid, NInput, NInputNumber, NRadio, NRadioGroup, NSwitch } from 'naive-ui';
+import { VerifyType, fetchGetMenuVerifyConfig, fetchSaveMenuVerifyConfig } from '@/service/api/system/menu-verify';
 import { $t } from '@/locales';
+
+const props = withDefaults(defineProps<Props>(), {
+  menuId: undefined,
+  modelValue: () => ({
+    verifyType: 0,
+    verifyPassword: '',
+    verifyUsers: [],
+    verifyDepts: [],
+    verifyRoles: [],
+    verifyCacheMinutes: 60
+  })
+});
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: MenuVerifyConfig): void;
+  (e: 'change', value: MenuVerifyConfig): void;
+}>();
 
 defineOptions({
   name: 'MenuVerificationPanel'
@@ -26,23 +42,6 @@ interface MenuVerifyConfig {
   verifyRoles?: number[];
   verifyCacheMinutes?: number;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  menuId: undefined,
-  modelValue: () => ({
-    verifyType: 0,
-    verifyPassword: '',
-    verifyUsers: [],
-    verifyDepts: [],
-    verifyRoles: [],
-    verifyCacheMinutes: 60
-  })
-});
-
-const emit = defineEmits<{
-  (e: 'update:modelValue', value: MenuVerifyConfig): void;
-  (e: 'change', value: MenuVerifyConfig): void;
-}>();
 
 const localConfig = ref<MenuVerifyConfig>({
   verifyType: 0,

@@ -14,33 +14,46 @@
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI
  */
 import { defineOptions } from 'vue';
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue';
-import { NCard, NGrid, NGi, NSpace, NButton, NIcon, NSpin, NEmpty, NTabs, NTabPane, NTag, NTooltip, NStatistic, NProgress, NDataTable, NDescriptions, NDescriptionsItem, useMessage, useDialog } from 'naive-ui';
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDescriptions,
+  NDescriptionsItem,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NProgress,
+  NSpace,
+  NSpin,
+  NStatistic,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTooltip,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
+import { AlertCircleOutline, RefreshOutline, TrashOutline } from '@vicons/ionicons5';
 import {
-  RefreshOutline,
-  TrashOutline,
-  AlertCircleOutline
-} from '@vicons/ionicons5';;;
-import {
-  fetchMonitorConfig,
-  saveMonitorConfig,
-  fetchSystemInfo,
-  fetchResourceStats,
-  fetchAlerts,
-  fetchUnresolvedAlerts,
-  resolveAlert,
-  clearAllAlerts,
-  triggerCleanup,
-  fetchCleanupHistory,
-  type SysMonitorConfig,
-  type SystemInfo,
   type ResourceStats,
   type SysMonitorAlert,
-  type SysMonitorCleanupHistory
+  type SysMonitorCleanupHistory,
+  type SysMonitorConfig,
+  type SystemInfo,
+  clearAllAlerts,
+  fetchAlerts,
+  fetchCleanupHistory,
+  fetchMonitorConfig,
+  fetchResourceStats,
+  fetchSystemInfo,
+  fetchUnresolvedAlerts,
+  resolveAlert,
+  saveMonitorConfig,
+  triggerCleanup
 } from '@/service/api/monitor/flowengine-monitor';
 
 defineOptions({ name: 'FlowEngineMonitor' });
@@ -71,7 +84,7 @@ const alertColumns: DataTableColumns<SysMonitorAlert> = [
     title: '级别',
     key: 'severity',
     width: 100,
-    render: (row) => {
+    render: row => {
       const severityMap: Record<string, { type: 'success' | 'warning' | 'error' | 'info'; text: string }> = {
         LOW: { type: 'info', text: '低' },
         MEDIUM: { type: 'warning', text: '中' },
@@ -90,11 +103,9 @@ const alertColumns: DataTableColumns<SysMonitorAlert> = [
     title: '状态',
     key: 'resolved',
     width: 80,
-    render: (row) => {
-      return h(
-        NTag,
-        { type: row.resolved ? 'success' : 'warning', size: 'small' },
-        () => row.resolved ? '已处理' : '待处理'
+    render: row => {
+      return h(NTag, { type: row.resolved ? 'success' : 'warning', size: 'small' }, () =>
+        row.resolved ? '已处理' : '待处理'
       );
     }
   },
@@ -103,13 +114,9 @@ const alertColumns: DataTableColumns<SysMonitorAlert> = [
     title: '操作',
     key: 'actions',
     width: 100,
-    render: (row) => {
+    render: row => {
       if (!row.resolved) {
-        return h(
-          NButton,
-          { size: 'small', type: 'primary', onClick: () => handleResolveAlert(row) },
-          () => '处理'
-        );
+        return h(NButton, { size: 'small', type: 'primary', onClick: () => handleResolveAlert(row) }, () => '处理');
       }
       return null;
     }
@@ -128,7 +135,7 @@ const cleanupColumns: DataTableColumns<SysMonitorCleanupHistory> = [
     title: '状态',
     key: 'status',
     width: 80,
-    render: (row) => {
+    render: row => {
       const statusMap: Record<string, { type: 'success' | 'warning' | 'error'; text: string }> = {
         SUCCESS: { type: 'success', text: '成功' },
         FAILED: { type: 'error', text: '失败' },
@@ -144,19 +151,19 @@ const cleanupColumns: DataTableColumns<SysMonitorCleanupHistory> = [
 // ==================== 计算属性 ====================
 const memoryUsagePercent = computed(() => {
   if (!resourceStats.value) return 0;
-  return Math.round((resourceStats.value.memoryUsed || 0) / (resourceStats.value.memoryMax || 1) * 100);
+  return Math.round(((resourceStats.value.memoryUsed || 0) / (resourceStats.value.memoryMax || 1)) * 100);
 });
 
 const connectionUsagePercent = computed(() => {
   if (!resourceStats.value) return 0;
   const active = resourceStats.value.activeConnections || 0;
   const max = resourceStats.value.maxConnections || 1;
-  return Math.round(active / max * 100);
+  return Math.round((active / max) * 100);
 });
 
 const threadUsagePercent = computed(() => {
   if (!resourceStats.value) return 0;
-  return Math.round((resourceStats.value.threadCount || 0) / (resourceStats.value.maxThreadCount || 1) * 100);
+  return Math.round(((resourceStats.value.threadCount || 0) / (resourceStats.value.maxThreadCount || 1)) * 100);
 });
 
 const hasUnresolvedAlerts = computed(() => unresolvedCount.value > 0);
@@ -339,7 +346,7 @@ function formatBytes(bytes: number): string {
   const k = 1024;
   const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  return `${Number.parseFloat((bytes / k ** i).toFixed(2))} ${sizes[i]}`;
 }
 
 /**
@@ -436,9 +443,14 @@ const formatMB = (value?: number) => {
               <!-- 内存使用 -->
               <NGi>
                 <NCard hoverable>
-                  <NStatistic label="内存使用" :value="resourceStats?.memoryUsed ? `${Math.round(resourceStats.memoryUsed)} MB` : '-'">
+                  <NStatistic
+                    label="内存使用"
+                    :value="resourceStats?.memoryUsed ? `${Math.round(resourceStats.memoryUsed)} MB` : '-'"
+                  >
                     <template #suffix>
-                      <span class="stat-suffix">/ {{ resourceStats?.memoryMax ? formatMB(resourceStats.memoryMax) : '' }}</span>
+                      <span class="stat-suffix">
+                        / {{ resourceStats?.memoryMax ? formatMB(resourceStats.memoryMax) : '' }}
+                      </span>
                     </template>
                   </NStatistic>
                   <NProgress
@@ -461,7 +473,9 @@ const formatMB = (value?: number) => {
                   <NProgress
                     type="line"
                     :percentage="connectionUsagePercent"
-                    :color="connectionUsagePercent > 80 ? '#d03050' : connectionUsagePercent > 60 ? '#f0a020' : '#18a058'"
+                    :color="
+                      connectionUsagePercent > 80 ? '#d03050' : connectionUsagePercent > 60 ? '#f0a020' : '#18a058'
+                    "
                     class="mt-2"
                   />
                 </NCard>
@@ -491,7 +505,8 @@ const formatMB = (value?: number) => {
                 <NDescriptionsItem label="JVM版本">{{ systemInfo?.jvmVersion || '-' }}</NDescriptionsItem>
                 <NDescriptionsItem label="启动时间">{{ systemInfo?.startTime || '-' }}</NDescriptionsItem>
                 <NDescriptionsItem label="磁盘使用">
-                  {{ systemInfo?.diskUsed ? `${systemInfo.diskUsed} GB` : '-' }} / {{ systemInfo?.diskTotal ? `${systemInfo.diskTotal} GB` : '-' }}
+                  {{ systemInfo?.diskUsed ? `${systemInfo.diskUsed} GB` : '-' }} /
+                  {{ systemInfo?.diskTotal ? `${systemInfo.diskTotal} GB` : '-' }}
                 </NDescriptionsItem>
               </NDescriptions>
             </NCard>
@@ -505,7 +520,7 @@ const formatMB = (value?: number) => {
                   </template>
                   执行清理
                 </NButton>
-                <NButton type="error" @click="handleClearAllAlerts" :disabled="alertList.length === 0">
+                <NButton type="error" :disabled="alertList.length === 0" @click="handleClearAllAlerts">
                   <template #icon>
                     <NIcon aria-hidden="true"><AlertCircleOutline /></NIcon>
                   </template>
@@ -525,7 +540,7 @@ const formatMB = (value?: number) => {
             </NTag>
           </template>
           <NSpace class="mb-4">
-            <NButton type="error" @click="handleClearAllAlerts" :disabled="alertList.length === 0">
+            <NButton type="error" :disabled="alertList.length === 0" @click="handleClearAllAlerts">
               清除所有告警
             </NButton>
             <NButton @click="loadAlerts">
@@ -575,11 +590,9 @@ const formatMB = (value?: number) => {
 
         <!-- 配置管理 -->
         <NTabPane name="config" tab="配置管理">
-          <NCard title="监控配置" v-if="monitorConfig">
+          <NCard v-if="monitorConfig" title="监控配置">
             <NDescriptions :column="2" label-placement="left">
-              <NDescriptionsItem label="检测间隔">
-                {{ monitorConfig.detectionInterval || 30 }} 秒
-              </NDescriptionsItem>
+              <NDescriptionsItem label="检测间隔">{{ monitorConfig.detectionInterval || 30 }} 秒</NDescriptionsItem>
               <NDescriptionsItem label="线程增长阈值">
                 {{ monitorConfig.threadGrowthThreshold || 50 }}
               </NDescriptionsItem>

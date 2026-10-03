@@ -2,8 +2,8 @@
  * 在线表单页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/onlineform', () => ({
   fetchOnlineFormList: vi.fn(),
@@ -13,15 +13,43 @@ vi.mock('@/service/api/onlineform', () => ({
   importOnlineFormExcel: vi.fn()
 }));
 
-const routes = [
-  { path: '/onlineform', name: 'onlineform', component: { template: '<div>Online Form</div>' } }
-];
+const routes = [{ path: '/onlineform', name: 'onlineform', component: { template: '<div>Online Form</div>' } }];
 
 const mockOnlineFormList = {
   list: [
-    { id: '1', formName: '员工信息表', formType: 'normal', permissionType: 'private', status: '0', viewCount: 100, collectCount: 5, createByName: '张三', createTime: '2024-01-01' },
-    { id: '2', formName: '会议记录表', formType: 'collect', permissionType: 'org', status: '0', viewCount: 50, collectCount: 3, createByName: '李四', createTime: '2024-01-02' },
-    { id: '3', formName: '项目进度表', formType: 'project', permissionType: 'public', status: '1', viewCount: 200, collectCount: 10, createByName: '王五', createTime: '2024-01-03' }
+    {
+      id: '1',
+      formName: '员工信息表',
+      formType: 'normal',
+      permissionType: 'private',
+      status: '0',
+      viewCount: 100,
+      collectCount: 5,
+      createByName: '张三',
+      createTime: '2024-01-01'
+    },
+    {
+      id: '2',
+      formName: '会议记录表',
+      formType: 'collect',
+      permissionType: 'org',
+      status: '0',
+      viewCount: 50,
+      collectCount: 3,
+      createByName: '李四',
+      createTime: '2024-01-02'
+    },
+    {
+      id: '3',
+      formName: '项目进度表',
+      formType: 'project',
+      permissionType: 'public',
+      status: '1',
+      viewCount: 200,
+      collectCount: 10,
+      createByName: '王五',
+      createTime: '2024-01-03'
+    }
   ],
   total: 3
 };
@@ -59,9 +87,9 @@ describe('在线表单 - 表单类型测试', () => {
       project: '项目管理'
     };
 
-    expect(typeMap['normal']).toBe('普通表格');
-    expect(typeMap['collect']).toBe('数据收集');
-    expect(typeMap['project']).toBe('项目管理');
+    expect(typeMap.normal).toBe('普通表格');
+    expect(typeMap.collect).toBe('数据收集');
+    expect(typeMap.project).toBe('项目管理');
   });
 
   it('应正确筛选指定类型', () => {
@@ -78,8 +106,8 @@ describe('在线表单 - 权限类型测试', () => {
       public: { label: '公开', type: 'info' }
     };
 
-    expect(permMap['private'].label).toBe('私有');
-    expect(permMap['org'].type).toBe('warning');
+    expect(permMap.private.label).toBe('私有');
+    expect(permMap.org.type).toBe('warning');
   });
 
   it('应正确筛选指定权限', () => {
@@ -152,7 +180,7 @@ describe('在线表单 - 编辑表单测试', () => {
 
   it('应正确区分新增和编辑', () => {
     const isNew = (id: string | undefined) => !id;
-    const isEdit = (id: string | undefined) => !!id;
+    const isEdit = (id: string | undefined) => Boolean(id);
 
     expect(isNew(undefined)).toBe(true);
     expect(isEdit('1')).toBe(true);
@@ -183,9 +211,7 @@ describe('在线表单 - 删除表单测试', () => {
 describe('在线表单 - 搜索功能测试', () => {
   it('应正确按名称搜索', () => {
     const searchName = '员工';
-    const filtered = mockOnlineFormList.list.filter(f =>
-      f.formName.toLowerCase().includes(searchName.toLowerCase())
-    );
+    const filtered = mockOnlineFormList.list.filter(f => f.formName.toLowerCase().includes(searchName.toLowerCase()));
 
     expect(filtered).toHaveLength(1);
   });
@@ -197,9 +223,7 @@ describe('在线表单 - 搜索功能测试', () => {
 
   it('应处理无匹配结果', () => {
     const searchName = '不存在的表格';
-    const filtered = mockOnlineFormList.list.filter(f =>
-      f.formName.toLowerCase().includes(searchName.toLowerCase())
-    );
+    const filtered = mockOnlineFormList.list.filter(f => f.formName.toLowerCase().includes(searchName.toLowerCase()));
 
     expect(filtered).toHaveLength(0);
   });

@@ -2,9 +2,10 @@
  * WorkflowProcessAppHome 视图单元测试
  * @description 流程应用首页测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { nextTick, h, ref, reactive } from 'vue';
+import { h, nextTick, reactive, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
   fetchProcessAppList: vi.fn(() => Promise.resolve({ rows: [], total: 0 })),
@@ -37,56 +38,59 @@ describe('WorkflowProcessAppHome 组件测试', () => {
   ];
 
   const createWrapper = (props = {}) => {
-    return mount({
-      props: {
-        ...props
+    return mount(
+      {
+        props: {
+          ...props
+        },
+        setup() {
+          const loading = ref(false);
+          const appList = ref<any[]>([]);
+          const selectedApp = ref<any>(null);
+          const activeCategory = ref<string | null>(null);
+
+          const categories = ref([
+            { label: '全部', value: null },
+            { label: '人力资源', value: 'hr' },
+            { label: '财务', value: 'finance' },
+            { label: '采购', value: 'procurement' }
+          ]);
+
+          const loadData = vi.fn(async () => {
+            loading.value = true;
+            appList.value = [...mockApps];
+            loading.value = false;
+          });
+
+          const handleSelectApp = vi.fn((app: any) => {
+            selectedApp.value = app;
+          });
+
+          const handleCategoryChange = vi.fn((category: string | null) => {
+            activeCategory.value = category;
+            loadData();
+          });
+
+          const handleRefresh = vi.fn(() => {
+            loadData();
+          });
+
+          return {
+            loading,
+            appList,
+            selectedApp,
+            activeCategory,
+            categories,
+            loadData,
+            handleSelectApp,
+            handleCategoryChange,
+            handleRefresh
+          };
+        },
+        template: '<div class="workflow-process-app-home"><button @click="handleRefresh">刷新</button></div>'
       },
-      setup() {
-        const loading = ref(false);
-        const appList = ref<any[]>([]);
-        const selectedApp = ref<any>(null);
-        const activeCategory = ref<string | null>(null);
-
-        const categories = ref([
-          { label: '全部', value: null },
-          { label: '人力资源', value: 'hr' },
-          { label: '财务', value: 'finance' },
-          { label: '采购', value: 'procurement' }
-        ]);
-
-        const loadData = vi.fn(async () => {
-          loading.value = true;
-          appList.value = [...mockApps];
-          loading.value = false;
-        });
-
-        const handleSelectApp = vi.fn((app: any) => {
-          selectedApp.value = app;
-        });
-
-        const handleCategoryChange = vi.fn((category: string | null) => {
-          activeCategory.value = category;
-          loadData();
-        });
-
-        const handleRefresh = vi.fn(() => {
-          loadData();
-        });
-
-        return {
-          loading,
-          appList,
-          selectedApp,
-          activeCategory,
-          categories,
-          loadData,
-          handleSelectApp,
-          handleCategoryChange,
-          handleRefresh
-        };
-      },
-      template: '<div class="workflow-process-app-home"><button @click="handleRefresh">刷新</button></div>'
-    }, { props });
+      { props }
+    );
   };
 
   beforeEach(() => {
@@ -200,22 +204,25 @@ describe('WorkflowProcessAppHome 数据加载测试', () => {
   ];
 
   const createWrapper = (props = {}) => {
-    return mount({
-      props,
-      setup() {
-        const loading = ref(false);
-        const appList = ref<any[]>([]);
+    return mount(
+      {
+        props,
+        setup() {
+          const loading = ref(false);
+          const appList = ref<any[]>([]);
 
-        const loadData = vi.fn(async () => {
-          loading.value = true;
-          appList.value = [...mockApps];
-          loading.value = false;
-        });
+          const loadData = vi.fn(async () => {
+            loading.value = true;
+            appList.value = [...mockApps];
+            loading.value = false;
+          });
 
-        return { loading, appList, loadData };
+          return { loading, appList, loadData };
+        },
+        template: '<div class="workflow-process-app-home"></div>'
       },
-      template: '<div class="workflow-process-app-home"></div>'
-    }, { props });
+      { props }
+    );
   };
 
   afterEach(() => {

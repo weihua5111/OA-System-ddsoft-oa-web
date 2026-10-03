@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { NFormItem, NInput, NSpace, NButton } from 'naive-ui';
-
+import { NButton, NFormItem, NInput, NSpace } from 'naive-ui';
 
 interface Props {
   name?: string;

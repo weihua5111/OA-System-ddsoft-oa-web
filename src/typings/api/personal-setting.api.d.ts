@@ -53,7 +53,7 @@ interface SystemConfig {
   downloadHost?: string;
   domain?: string;
   modifier?: string;
-  /** 文件服务器*/
+  /** 文件服务器 */
   fileServerFlag?: boolean;
   fileServerIp?: string;
   fileServerPort?: string;
@@ -62,7 +62,7 @@ interface SystemConfig {
   fileServerRouteThree?: string;
 }
 
-/** 引导页开关*/
+/** 引导页开关 */
 interface BootPageSwitch {
   id?: string | number;
   bootSwitch?: boolean;
@@ -146,7 +146,7 @@ interface HomeLogo {
   appLoading?: boolean;
 }
 
-/** 导航配置项*/
+/** 导航配置项 */
 interface NavigationItem {
   id?: string | number;
   itemName?: string;
@@ -155,7 +155,7 @@ interface NavigationItem {
   sortOrder?: number;
 }
 
-/** 微博默认关注项（前端使用）*/
+/** 微博默认关注项（前端使用） */
 interface WeiboFollowItem {
   id?: string | number;
   followList?: Array<{ id?: string | number; name?: string; photo?: string }>;
@@ -208,7 +208,7 @@ interface UserPlanning {
   startRow?: number;
 }
 
-/** 字段映射项*/
+/** 字段映射项 */
 interface ZdItem {
   zd?: string;
   col?: string;
@@ -254,7 +254,7 @@ interface TaskAuth {
   jkList?: TaskAuthItem[];
 }
 
-/** 任务权限项*/
+/** 任务权限项 */
 interface TaskAuthItem {
   id?: string | number;
   userType?: string;
@@ -305,7 +305,7 @@ interface CheckInGroupOption {
   flag?: boolean;
 }
 
-/** 考勤组*/
+/** 考勤组 */
 interface CheckInGroup {
   timeList?: TimeSlot[];
   userList?: CheckInUser[];
@@ -458,7 +458,7 @@ interface WeiboConfig {
   beingFollowedRoleList?: string;
 }
 
-/** 轮播图*/
+/** 轮播图 */
 interface Carousel {
   id?: string | number;
   imgUrl?: string;
@@ -470,7 +470,7 @@ interface Application {
   appName?: string;
 }
 
-/** 引导页开关*/
+/** 引导页开关 */
 interface BootPageSwitch {
   id?: string | number;
   bootSwitch?: boolean;

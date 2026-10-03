@@ -2,7 +2,7 @@
  * GlobalSearch 组件测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/store/modules/theme', () => ({
   useThemeStore: vi.fn(() => ({
@@ -110,21 +110,33 @@ describe('GlobalSearch - useBoolean钩子测试', () => {
 
   it('应正确使用toggle方法', () => {
     const bool = { value: false };
-    const { toggle } = { toggle: () => { bool.value = !bool.value; } };
+    const { toggle } = {
+      toggle: () => {
+        bool.value = !bool.value;
+      }
+    };
     toggle();
     expect(bool.value).toBe(true);
   });
 
   it('应正确使用setTrue方法', () => {
     const bool = { value: false };
-    const { setTrue } = { setTrue: () => { bool.value = true; } };
+    const { setTrue } = {
+      setTrue: () => {
+        bool.value = true;
+      }
+    };
     setTrue();
     expect(bool.value).toBe(true);
   });
 
   it('应正确使用setFalse方法', () => {
     const bool = { value: true };
-    const { setFalse } = { setFalse: () => { bool.value = false; } };
+    const { setFalse } = {
+      setFalse: () => {
+        bool.value = false;
+      }
+    };
     setFalse();
     expect(bool.value).toBe(false);
   });

@@ -4,19 +4,17 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/system-design', () => ({
   fetchGetSystemDesignList: vi.fn(),
   fetchCreateSystemDesign: vi.fn(),
   fetchUpdateSystemDesign: vi.fn(),
-  fetchDeleteSystemDesign: vi.fn(),
+  fetchDeleteSystemDesign: vi.fn()
 }));
 
-const routes = [
-  { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-];
+const routes = [{ path: '/', name: 'home', component: { template: '<div>Home</div>' } }];
 
 describe('MenuManagement - 菜单初始化测试', () => {
   let router: ReturnType<typeof createRouter>;
@@ -29,7 +27,7 @@ describe('MenuManagement - 菜单初始化测试', () => {
   it('应正确初始化菜单数据', () => {
     const menus = [
       { id: 1, name: '首页', parentId: null, path: '/' },
-      { id: 2, name: '系统', parentId: null, path: '/system' },
+      { id: 2, name: '系统', parentId: null, path: '/system' }
     ];
     expect(menus).toHaveLength(2);
   });
@@ -39,11 +37,12 @@ describe('MenuManagement - 菜单初始化测试', () => {
       { id: 1, name: '根菜单', parentId: null },
       { id: 2, name: '子菜单1', parentId: 1 },
       { id: 3, name: '子菜单2', parentId: 1 },
-      { id: 4, name: '孙菜单', parentId: 2 },
+      { id: 4, name: '孙菜单', parentId: 2 }
     ];
 
     const buildTree = (list: typeof menuList, parentId: number | null = null) => {
-      return list.filter(item => item.parentId === parentId)
+      return list
+        .filter(item => item.parentId === parentId)
         .map(item => ({
           ...item,
           children: buildTree(list, item.id)
@@ -82,7 +81,7 @@ describe('MenuManagement - 菜单排序测试', () => {
     const menus = [
       { id: 1, orderNum: 3 },
       { id: 2, orderNum: 1 },
-      { id: 3, orderNum: 2 },
+      { id: 3, orderNum: 2 }
     ];
     const sorted = [...menus].sort((a, b) => a.orderNum - b.orderNum);
     expect(sorted[0].id).toBe(2);
@@ -126,7 +125,7 @@ describe('MenuManagement - 菜单权限测试', () => {
   it('应正确关联菜单权限', () => {
     const menuPermission = {
       menuId: 1,
-      permissions: ['add', 'edit', 'delete'],
+      permissions: ['add', 'edit', 'delete']
     };
     expect(menuPermission.permissions).toHaveLength(3);
   });

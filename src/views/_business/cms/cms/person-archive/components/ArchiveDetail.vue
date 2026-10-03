@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { NModal, NCard, NGrid, NGridItem, NScrollbar, NDivider, NSpace, NButton, NTag } from 'naive-ui';
-
+import { NButton, NCard, NDivider, NGrid, NGridItem, NModal, NScrollbar, NSpace, NTag } from 'naive-ui';
 import SvgIcon from '@/components/custom/svg-icon.vue';
 
 interface Props {
@@ -125,11 +124,7 @@ function handleClose() {
         <!-- 人物履历 -->
         <NCard title="人物履历" size="small">
           <div v-if="data.resumeList && data.resumeList.length > 0" class="resume-list">
-            <div
-              v-for="(item, index) in data.resumeList"
-              :key="index"
-              class="resume-item"
-            >
+            <div v-for="(item, index) in data.resumeList" :key="index" class="resume-item">
               <span class="resume-period">{{ item.period }}</span>
               <span class="resume-content">{{ item.content }}</span>
             </div>

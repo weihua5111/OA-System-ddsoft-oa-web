@@ -3,24 +3,23 @@
  * 统计报表标签页
  * 功能：项目统计分析页面，包含项目筛选、核心指标、状态分布、月度趋势、成员排行、利润分析、成本构成
  */
-import { ref, computed, h } from 'vue';
-import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NGrid, NGi, NSelect, useMessage } from 'naive-ui';
-
+import { computed, h, ref } from 'vue';
+import { NButton, NCard, NDataTable, NGi, NGrid, NIcon, NSelect, NSpace, NTag, useMessage } from 'naive-ui';
 import {
-  BarChartOutline,
-  PieChartOutline,
-  TrendingUpOutline,
-  WalletOutline,
-  PeopleOutline,
-  FlagOutline,
-  CheckmarkCircleOutline,
   AlertCircleOutline,
-  TimeOutline,
-  RefreshOutline,
-  FilterOutline,
-  TrophyOutline,
+  BarChartOutline,
   CashOutline,
-  PieChartOutline as PieChartIcon
+  CheckmarkCircleOutline,
+  FilterOutline,
+  FlagOutline,
+  PeopleOutline,
+  PieChartOutline as PieChartIcon,
+  PieChartOutline,
+  RefreshOutline,
+  TimeOutline,
+  TrendingUpOutline,
+  TrophyOutline,
+  WalletOutline
 } from '@vicons/ionicons5';
 
 const message = useMessage();
@@ -74,14 +73,86 @@ const monthlyTrendData = [
 
 /** 成员工作量排行数据 */
 const memberWorkloadRanking = [
-  { rank: 1, name: '超级用户', role: '项目经理', dept: '项目一部', totalTasks: 45, completedTasks: 38, workHours: 320, completionRate: 84.4 },
-  { rank: 2, name: '卜祥辉', role: '项目主管', dept: '项目部', totalTasks: 38, completedTasks: 32, workHours: 280, completionRate: 84.2 },
-  { rank: 3, name: '技术部负责人', role: '技术经理', dept: '技术部', totalTasks: 35, completedTasks: 30, workHours: 260, completionRate: 85.7 },
-  { rank: 4, name: '吴佳怡', role: '解决方案工程师', dept: '解决方案部', totalTasks: 32, completedTasks: 28, workHours: 240, completionRate: 87.5 },
-  { rank: 5, name: '马三术', role: '解决方案工程师', dept: '解决方案部', totalTasks: 28, completedTasks: 24, workHours: 210, completionRate: 85.7 },
-  { rank: 6, name: '赵天瑜', role: '商务专员', dept: '商务部', totalTasks: 25, completedTasks: 22, workHours: 180, completionRate: 88.0 },
-  { rank: 7, name: '皮成刚', role: '采购专员', dept: '采购部', totalTasks: 22, completedTasks: 20, workHours: 160, completionRate: 90.9 },
-  { rank: 8, name: '市场部负责人', role: '市场经理', dept: '市场部', totalTasks: 20, completedTasks: 18, workHours: 150, completionRate: 90.0 }
+  {
+    rank: 1,
+    name: '超级用户',
+    role: '项目经理',
+    dept: '项目一部',
+    totalTasks: 45,
+    completedTasks: 38,
+    workHours: 320,
+    completionRate: 84.4
+  },
+  {
+    rank: 2,
+    name: '卜祥辉',
+    role: '项目主管',
+    dept: '项目部',
+    totalTasks: 38,
+    completedTasks: 32,
+    workHours: 280,
+    completionRate: 84.2
+  },
+  {
+    rank: 3,
+    name: '技术部负责人',
+    role: '技术经理',
+    dept: '技术部',
+    totalTasks: 35,
+    completedTasks: 30,
+    workHours: 260,
+    completionRate: 85.7
+  },
+  {
+    rank: 4,
+    name: '吴佳怡',
+    role: '解决方案工程师',
+    dept: '解决方案部',
+    totalTasks: 32,
+    completedTasks: 28,
+    workHours: 240,
+    completionRate: 87.5
+  },
+  {
+    rank: 5,
+    name: '马三术',
+    role: '解决方案工程师',
+    dept: '解决方案部',
+    totalTasks: 28,
+    completedTasks: 24,
+    workHours: 210,
+    completionRate: 85.7
+  },
+  {
+    rank: 6,
+    name: '赵天瑜',
+    role: '商务专员',
+    dept: '商务部',
+    totalTasks: 25,
+    completedTasks: 22,
+    workHours: 180,
+    completionRate: 88.0
+  },
+  {
+    rank: 7,
+    name: '皮成刚',
+    role: '采购专员',
+    dept: '采购部',
+    totalTasks: 22,
+    completedTasks: 20,
+    workHours: 160,
+    completionRate: 90.9
+  },
+  {
+    rank: 8,
+    name: '市场部负责人',
+    role: '市场经理',
+    dept: '市场部',
+    totalTasks: 20,
+    completedTasks: 18,
+    workHours: 150,
+    completionRate: 90.0
+  }
 ];
 
 /** 项目利润分析数据 */
@@ -425,10 +496,8 @@ const rankingColumns = [
     title: '完成率',
     key: 'completionRate',
     width: 120,
-    render: (row: any) => h(
-      'div',
-      { style: { display: 'flex', alignItems: 'center', gap: '8px' } },
-      [
+    render: (row: any) =>
+      h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
         h(
           'div',
           {
@@ -453,8 +522,7 @@ const rankingColumns = [
           ]
         ),
         h('span', { style: { fontSize: '12px', color: '#6b7280', minWidth: '40px' } }, `${row.completionRate}%`)
-      ]
-    )
+      ])
   }
 ];
 
@@ -475,16 +543,16 @@ function handleExport() {
     <div class="filter-bar">
       <div class="filter-left">
         <div class="page-title">
-          <NIcon :component="BarChartOutline" size="20" style="color: #1890ff;" aria-hidden="true" />
+          <NIcon :component="BarChartOutline" size="20" style="color: #1890ff" aria-hidden="true" />
           <span>统计报表</span>
         </div>
         <div class="filter-select">
-          <NIcon :component="FilterOutline" size="14" style="color: #6b7280;" aria-hidden="true" />
+          <NIcon :component="FilterOutline" size="14" style="color: #6b7280" aria-hidden="true" />
           <NSelect
             v-model:value="selectedProject"
             :options="projectOptions"
             size="small"
-            style="width: 220px;"
+            style="width: 220px"
             placeholder="选择项目"
           />
         </div>
@@ -507,11 +575,7 @@ function handleExport() {
 
     <!-- 核心指标卡片 -->
     <div class="metric-cards">
-      <div
-        v-for="card in metricCards"
-        :key="card.key"
-        class="metric-card"
-      >
+      <div v-for="card in metricCards" :key="card.key" class="metric-card">
         <div class="metric-card-icon" :style="{ background: card.color + '15', color: card.color }">
           <NIcon :component="card.icon" size="24" aria-hidden="true" />
         </div>
@@ -532,7 +596,7 @@ function handleExport() {
           <template #header>
             <div class="card-header">
               <div class="card-title-wrap">
-                <NIcon :component="PieChartOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
+                <NIcon :component="PieChartOutline" size="16" style="color: #1890ff" aria-hidden="true" />
                 <span class="card-title">项目状态分布</span>
               </div>
             </div>
@@ -553,11 +617,7 @@ function handleExport() {
               </svg>
             </div>
             <div class="pie-legend">
-              <div
-                v-for="item in statusDistribution"
-                :key="item.name"
-                class="legend-item"
-              >
+              <div v-for="item in statusDistribution" :key="item.name" class="legend-item">
                 <span class="legend-dot" :style="{ background: item.color }"></span>
                 <span class="legend-name">{{ item.name }}</span>
                 <span class="legend-value">{{ item.value }}个</span>
@@ -571,27 +631,31 @@ function handleExport() {
           <template #header>
             <div class="card-header">
               <div class="card-title-wrap">
-                <NIcon :component="TrendingUpOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
+                <NIcon :component="TrendingUpOutline" size="16" style="color: #1890ff" aria-hidden="true" />
                 <span class="card-title">月度项目趋势</span>
               </div>
               <div class="bar-legend">
                 <span class="legend-item-mini">
-                  <span class="legend-bar" style="background: #1890ff;"></span>
+                  <span class="legend-bar" style="background: #1890ff"></span>
                   新增
                 </span>
                 <span class="legend-item-mini">
-                  <span class="legend-bar" style="background: #52c41a;"></span>
+                  <span class="legend-bar" style="background: #52c41a"></span>
                   完成
                 </span>
                 <span class="legend-item-mini">
-                  <span class="legend-bar" style="background: #f5222d;"></span>
+                  <span class="legend-bar" style="background: #f5222d"></span>
                   延期
                 </span>
               </div>
             </div>
           </template>
           <div class="bar-chart-container">
-            <svg :width="barChart.width" :height="barChart.height" :viewBox="`0 0 ${barChart.width} ${barChart.height}`">
+            <svg
+              :width="barChart.width"
+              :height="barChart.height"
+              :viewBox="`0 0 ${barChart.width} ${barChart.height}`"
+            >
               <!-- 网格线 -->
               <g class="grid-lines">
                 <line
@@ -675,7 +739,7 @@ function handleExport() {
       <template #header>
         <div class="card-header">
           <div class="card-title-wrap">
-            <NIcon :component="TrophyOutline" size="16" style="color: #faad14;" aria-hidden="true" />
+            <NIcon :component="TrophyOutline" size="16" style="color: #faad14" aria-hidden="true" />
             <span class="card-title">成员工作量排行</span>
           </div>
           <NTag size="small" type="info">共 {{ memberWorkloadRanking.length }} 人</NTag>
@@ -698,27 +762,31 @@ function handleExport() {
           <template #header>
             <div class="card-header">
               <div class="card-title-wrap">
-                <NIcon :component="CashOutline" size="16" style="color: #52c41a;" aria-hidden="true" />
+                <NIcon :component="CashOutline" size="16" style="color: #52c41a" aria-hidden="true" />
                 <span class="card-title">项目利润分析</span>
               </div>
               <div class="line-legend">
                 <span class="legend-item-line">
-                  <span class="legend-line" style="background: #52c41a;"></span>
+                  <span class="legend-line" style="background: #52c41a"></span>
                   利润
                 </span>
                 <span class="legend-item-line">
-                  <span class="legend-line" style="background: #faad14;"></span>
+                  <span class="legend-line" style="background: #faad14"></span>
                   成本
                 </span>
                 <span class="legend-item-line">
-                  <span class="legend-line" style="background: #1890ff;"></span>
+                  <span class="legend-line" style="background: #1890ff"></span>
                   营收
                 </span>
               </div>
             </div>
           </template>
           <div class="line-chart-container">
-            <svg :width="profitLineChart.width" :height="profitLineChart.height" :viewBox="`0 0 ${profitLineChart.width} ${profitLineChart.height}`">
+            <svg
+              :width="profitLineChart.width"
+              :height="profitLineChart.height"
+              :viewBox="`0 0 ${profitLineChart.width} ${profitLineChart.height}`"
+            >
               <!-- 网格线 -->
               <g class="grid-lines">
                 <line
@@ -831,14 +899,18 @@ function handleExport() {
           <template #header>
             <div class="card-header">
               <div class="card-title-wrap">
-                <NIcon :component="WalletOutline" size="16" style="color: #722ed1;" aria-hidden="true" />
+                <NIcon :component="WalletOutline" size="16" style="color: #722ed1" aria-hidden="true" />
                 <span class="card-title">成本构成分析</span>
               </div>
             </div>
           </template>
           <div class="donut-chart-container">
             <div class="donut-chart">
-              <svg :width="costDonutChart.size" :height="costDonutChart.size" :viewBox="`0 0 ${costDonutChart.size} ${costDonutChart.size}`">
+              <svg
+                :width="costDonutChart.size"
+                :height="costDonutChart.size"
+                :viewBox="`0 0 ${costDonutChart.size} ${costDonutChart.size}`"
+              >
                 <circle
                   :cx="costDonutChart.size / 2"
                   :cy="costDonutChart.size / 2"
@@ -883,14 +955,10 @@ function handleExport() {
               </svg>
             </div>
             <div class="donut-legend">
-              <div
-                v-for="item in costComposition"
-                :key="item.name"
-                class="legend-item"
-              >
+              <div v-for="item in costComposition" :key="item.name" class="legend-item">
                 <span class="legend-dot" :style="{ background: item.color }"></span>
                 <span class="legend-name">{{ item.name }}</span>
-                <span class="legend-value">{{ item.percentage || (item.value + '%') }}</span>
+                <span class="legend-value">{{ item.percentage || item.value + '%' }}</span>
               </div>
             </div>
           </div>
@@ -954,7 +1022,13 @@ function handleExport() {
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
   border: 1px solid #e8ecf0;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .metric-card:hover {

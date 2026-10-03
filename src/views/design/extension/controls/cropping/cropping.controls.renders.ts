@@ -1,4 +1,4 @@
-﻿import { util } from 'fabric';
+import { util } from 'fabric';
 
 const degreesToRadians = util.degreesToRadians;
 
@@ -52,7 +52,6 @@ function renderCropMiddle(ctx, left, top, styleOverride, fabricObject) {
   ctx.restore();
 }
 
-
 function renderWithShadows(x: number, y: number, fn: Function) {
   // @ts-ignore
   return function (ctx, left, top, styleOverride, fabricObject) {
@@ -60,16 +59,11 @@ function renderWithShadows(x: number, y: number, fn: Function) {
     ctx.shadowColor = 'rgba(12, 18, 28, 0.38)';
     ctx.shadowBlur = 4;
     ctx.shadowOffsetX = x;
-    ctx.shadowOffsetY = y
+    ctx.shadowOffsetY = y;
     // @ts-ignore
     fn.call(this, ctx, left, top, styleOverride, fabricObject);
     ctx.restore();
   };
 }
 
-
-export {
-  renderCropCorner,
-  renderCropMiddle,
-  renderWithShadows
-}
+export { renderCropCorner, renderCropMiddle, renderWithShadows };

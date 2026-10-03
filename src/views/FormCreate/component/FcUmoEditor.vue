@@ -1,4 +1,5 @@
-<!-- 20260629-陈伟华-专业编辑器（Umo Editor）运行时壳子组件
+<!--
+ 20260629-陈伟华-专业编辑器（Umo Editor）运行时壳子组件
 
 设计原则：
 1. 把 Umo Editor 当作"非受控"的富文本 —— Umo 不支持 v-model，必须手动 watch props.value 调 setContent。
@@ -14,35 +15,16 @@
 - 所有自定义样式都用 :deep(.fc-umo-editor...) 限定作用域
 - 不动 .umo-editor-container 的全局样式（Umo 自带 tdesign 皮肤）
 -->
-<template>
-  <div ref="containerRef" class="fc-umo-editor" :style="{ height: containerHeight }">
-    <!-- 20260802-修复：原来 :options="editorOptions" 会被 Vue 当作非 prop 属性落到 UmoEditor 根节点 <TConfigProvider>(fragment) 上，触发
-         "Extraneous non-props attributes (options) were passed to component" 警告。
-         现在改用 v-bind="editorOptions"，把内部配置的每个键平铺成 UmoEditor 的真实 props（cdnUrl/locale/theme/toolbar/document 等都是 Qa 注册过的顶层 prop）。 -->
-    <UmoEditor
-      v-if="ready"
-      ref="editorRef"
-      v-bind="editorOptions"
-      @changed="handleChanged"
-    />
-    <!-- 占位：Umo 没 ready 之前显示一个 loader，给用户"加载中"反馈 -->
-    <div v-else class="fc-umo-editor__loading">
-      <el-icon class="is-loading"><Loading /></el-icon>
-      <span>编辑器加载中...</span>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 // 20260629-陈伟华-调试：引入 Umo Editor 主包（已经装好在 node_modules 中，版本 9.0.1）
 // 因为 UmoEditor 是 default export，必须用 default import
-import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
-import { Loading } from '@element-plus/icons-vue'
-import UmoEditor from '@umoteam/editor'
-import '@umoteam/editor/style'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { Loading } from '@element-plus/icons-vue';
+import UmoEditor from '@umoteam/editor';
+import '@umoteam/editor/style';
 // 20260629-陈伟华-OSS 上传接口，exportPdf 进度条
-import { fetchUploadFileToUrl } from '@/service/api/system/oss'
-import { ElMessage } from 'element-plus'
+import { fetchUploadFileToUrl } from '@/service/api/system/oss';
+import { ElMessage } from 'element-plus';
 
 const props = defineProps({
   /** HTML 内容 */
@@ -124,7 +106,12 @@ const props = defineProps({
     type: [String, Object],
     default: () => ({})
   }
-})
+});
+
+const emit = defineEmits<{
+  (e: 'input', val: string): void;
+  (e: 'change', val: string): void;
+}>();
 
 // 20260801-修复：用户没传 cdnUrl 时默认指向本地 public 目录，避免 unpkg.com 外网不通
 function resolveCdnUrl() {
@@ -142,45 +129,39 @@ function resolveCdnUrl() {
 //   3) 模板里用 v-bind="editorOptions" 把内部配置平铺成 UmoEditor 的真实 props。
 defineOptions({
   inheritAttrs: false
-})
-
-const emit = defineEmits<{
-  (e: 'input', val: string): void
-  (e: 'change', val: string): void
-}>()
+});
 
 /** Umo 编辑器实例引用，用于调 setContent / getHTML / setReadOnly */
-const editorRef = ref<any>(null)
+const editorRef = ref<any>(null);
 /** 容器引用，用于 auto 模式下计算剩余高度 */
-const containerRef = ref<HTMLElement | null>(null)
+const containerRef = ref<HTMLElement | null>(null);
 /**
  * 20260629-陈伟华-关键：Umo 不能在组件 mount 后立刻渲染。
  * 因为 Umo 内部依赖 tdesign-vue-next 的 t-config-provider，且要异步创建 tiptap 实例；
  * 如果 v-if=true 在 onMounted 之前，可能因为父组件尺寸还没确定导致 Umo 初次测量出错。
  * 用 onMounted + nextTick 切换 ready 标记，确保 layout 已稳定再渲染 Umo。
  */
-const ready = ref(false)
+const ready = ref(false);
 /** 防抖锁：onChanged 触发的 emit('input') 会让 form-create 反向把 value 写回去，可能造成 setContent 循环 */
-const internalUpdate = ref(false)
+const internalUpdate = ref(false);
 
 /**
  * 计算容器最终高度
  * auto：填满到视口底部
  * fixed：按 props.height
  */
-const containerHeight = ref('500px')
+const containerHeight = ref('500px');
 
 function updateContainerHeight() {
   if (props.heightMode === 'auto') {
     if (containerRef.value) {
-      const rect = containerRef.value.getBoundingClientRect()
-      const windowHeight = window.innerHeight
-      const bottomPadding = 20
-      containerHeight.value = Math.max(300, windowHeight - rect.top - bottomPadding) + 'px'
+      const rect = containerRef.value.getBoundingClientRect();
+      const windowHeight = window.innerHeight;
+      const bottomPadding = 20;
+      containerHeight.value = `${Math.max(300, windowHeight - rect.top - bottomPadding)}px`;
     }
   } else {
-    containerHeight.value =
-      typeof props.height === 'number' ? props.height + 'px' : String(props.height || 500)
+    containerHeight.value = typeof props.height === 'number' ? `${props.height}px` : String(props.height || 500);
   }
 }
 
@@ -205,38 +186,38 @@ function updateContainerHeight() {
  */
 const editorOptions = computed(() => {
   // 20260629-陈伟华-扩展点三：构建文件上传配置
-  const fileConfig: Record<string, any> = {}
+  const fileConfig: Record<string, any> = {};
   if (props.enableFileUpload && props.fileUploadUrl) {
     fileConfig.allowedMimeTypes = Array.isArray(props.allowedMimeTypes)
       ? props.allowedMimeTypes
-      : ['image/*', 'video/*', 'audio/*', '.pdf', '.doc', '.docx', '.xls', '.xlsx']
-    fileConfig.maxSize = props.maxFileSize || 10485760
-    fileConfig.preview = [{ extensions: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf'] }]
+      : ['image/*', 'video/*', 'audio/*', '.pdf', '.doc', '.docx', '.xls', '.xlsx'];
+    fileConfig.maxSize = props.maxFileSize || 10485760;
+    fileConfig.preview = [{ extensions: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf'] }];
     fileConfig.onFileUpload = async (file: File) => {
       // 20260629-陈伟华-走项目 OSS 接口上传，返回 { id, url } 供 Umo 插入到文档
       try {
         // 优先用用户配置的 uploadUrl，否则降级到内置 /resource/oss/upload
-        const uploadUrl = props.fileUploadUrl || '/resource/oss/upload'
-        const { error, data } = await fetchUploadFileToUrl(file, uploadUrl)
+        const uploadUrl = props.fileUploadUrl || '/resource/oss/upload';
+        const { error, data } = await fetchUploadFileToUrl(file, uploadUrl);
         if (error) {
-          ElMessage.error('文件上传失败：' + (error.message || '未知错误'))
-          throw new Error(error.message || '上传失败')
+          ElMessage.error(`文件上传失败：${error.message || '未知错误'}`);
+          throw new Error(error.message || '上传失败');
         }
         return {
           id: String(data.ossId || data.id || ''),
           url: data.url || ''
-        }
+        };
       } catch (err: any) {
         if (err.message !== 'canceled') {
-          ElMessage.error('文件上传失败：' + err.message)
+          ElMessage.error(`文件上传失败：${err.message}`);
         }
-        throw err
+        throw err;
       }
-    }
+    };
     fileConfig.onFileDelete = (_id: string, url: string) => {
       // 20260629-陈伟华-删除文件时通知后端回收 OSS（目前 Umo 暂未暴露此回调，先留空）
-      console.debug('[FcUmoEditor] 文件删除 URL:', url)
-    }
+      console.debug('[FcUmoEditor] 文件删除 URL:', url);
+    };
   }
 
   return {
@@ -300,60 +281,64 @@ const editorOptions = computed(() => {
     onSave: props.enableExportPdfProgress
       ? async (content: any, page: any, document: any) => {
           // 导出是异步流程，这里只是记录，不做实际保存（实际保存由外层 form-create 处理）
-          console.debug('[FcUmoEditor] onSave 触发，内容长度:', content.html?.length)
+          console.debug('[FcUmoEditor] onSave 触发，内容长度:', content.html?.length);
         }
       : undefined
-  }
-})
+  };
+});
 
 /** Umo 内容变化：把当前 HTML 抛给 form-create */
 function handleChanged() {
-  const inst = editorRef.value
-  if (!inst) return
-  let html = ''
+  const inst = editorRef.value;
+  if (!inst) return;
+  let html = '';
   try {
     if (typeof inst.getHTML === 'function') {
-      html = inst.getHTML()
+      html = inst.getHTML();
     } else if (typeof inst.getContent === 'function') {
-      html = inst.getContent('html')
+      html = inst.getContent('html');
     }
   } catch (e) {
     // Umo 可能在切菜单时临时抛错，忽略
-    return
+    return;
   }
-  if (typeof html !== 'string') html = ''
+  if (typeof html !== 'string') html = '';
   // 20260629-陈伟华-关键：用 internalUpdate 锁避免循环（见 watch(props.value) 注释）
-  internalUpdate.value = true
-  emit('input', html)
-  emit('change', html)
+  internalUpdate.value = true;
+  emit('input', html);
+  emit('change', html);
   nextTick(() => {
-    internalUpdate.value = false
-  })
+    internalUpdate.value = false;
+  });
 }
 
 /**
  * 监听外部 value 变化（form-create 反向 setContent）
  * 只在 value 和内部缓存不一致时才同步，避免 onChanged → emit('input') → 反向 value 更新 导致的循环
  */
-let lastEmittedHtml = ''
+let lastEmittedHtml = '';
 watch(
   () => props.value,
-  (val) => {
-    if (internalUpdate.value) return
-    if (val === lastEmittedHtml) return
-    const inst = editorRef.value
-    if (!inst) return
+  val => {
+    if (internalUpdate.value) return;
+    if (val === lastEmittedHtml) return;
+    const inst = editorRef.value;
+    if (!inst) return;
     try {
       if (typeof inst.setContent === 'function') {
         // 20260629-陈伟华-传参：emitUpdate=false 避免触发 onChanged（从而避免循环）；focusPosition 不需要
-        inst.setContent(val || '', { emitUpdate: false, focusPosition: false, focusOptions: { scrollIntoView: false } })
-        lastEmittedHtml = val || ''
+        inst.setContent(val || '', {
+          emitUpdate: false,
+          focusPosition: false,
+          focusOptions: { scrollIntoView: false }
+        });
+        lastEmittedHtml = val || '';
       }
     } catch (e) {
       // setContent 在编辑器未完全 ready 时可能抛错，吞掉
     }
   }
-)
+);
 
 /**
  * 监听 readonly/disabled 变化（form-create "是否只读"开关）
@@ -361,26 +346,26 @@ watch(
  */
 watch(
   () => props.readonly || props.disabled,
-  (val) => {
-    const inst = editorRef.value
-    if (!inst) return
+  val => {
+    const inst = editorRef.value;
+    if (!inst) return;
     try {
       if (typeof inst.setReadOnly === 'function') {
-        inst.setReadOnly(!!val)
+        inst.setReadOnly(Boolean(val));
       }
     } catch (e) {
       // ignore
     }
   }
-)
+);
 
 /** 监听高度模式/具体高度变化 */
 watch(
   () => [props.heightMode, props.height] as const,
   () => {
-    updateContainerHeight()
+    updateContainerHeight();
   }
-)
+);
 
 /** 20260629-陈伟华-以下 props 影响编辑器初始化，修改后需刷新才能生效 */
 // disableExtensions / cdnUrl / enableFileUpload / fileUploadUrl / maxFileSize
@@ -388,21 +373,29 @@ watch(
 // 当这些 props 变化时会自动重新计算（computed 的 lazy 特性保证了只在依赖变化时重算）。
 // 不过 Umo 实例只在 onMounted 时创建一次，以下 watch 仅做提示用。
 watch(
-  () => [props.disableExtensions, props.cdnUrl, props.enableFileUpload, props.fileUploadUrl, props.allowedMimeTypes, props.maxFileSize] as const,
+  () =>
+    [
+      props.disableExtensions,
+      props.cdnUrl,
+      props.enableFileUpload,
+      props.fileUploadUrl,
+      props.allowedMimeTypes,
+      props.maxFileSize
+    ] as const,
   () => {
     // 仅在编辑器已初始化时提示（提示用户修改这些选项需要刷新设计器）
     if (editorRef.value) {
       console.debug(
-        '[FcUmoEditor] 编辑器初始化后修改了以下配置项：disableExtensions / cdnUrl / enableFileUpload 等。'
-        + '这些选项需要在编辑器重新加载后才能生效（关闭并重新打开表单设计器即可）。'
-      )
+        '[FcUmoEditor] 编辑器初始化后修改了以下配置项：disableExtensions / cdnUrl / enableFileUpload 等。' +
+          '这些选项需要在编辑器重新加载后才能生效（关闭并重新打开表单设计器即可）。'
+      );
     }
   }
-)
+);
 
 function handleResize() {
   if (props.heightMode === 'auto') {
-    updateContainerHeight()
+    updateContainerHeight();
   }
 }
 
@@ -412,7 +405,7 @@ onMounted(() => {
     // 20260629-陈伟华-等 main.ts 动态 import 的 useUmoEditor plugin 安装完毕
     // 全 window 上挂的 promise 是 main.ts 启动后的真实进度
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const win = window as any
+    const win = window as any;
     /**
      * 20260802-修复：try/catch 包住 ready=true 的赋值，避免 UmoEditor setup 抛错时
      * 把 ready 永远卡在 false、整个组件无法渲染成"加载中"占位符。
@@ -421,41 +414,57 @@ onMounted(() => {
      */
     const finalizeReady = () => {
       try {
-        ready.value = true
-        updateContainerHeight()
+        ready.value = true;
+        updateContainerHeight();
       } catch (e) {
-        console.error('[FcUmoEditor] ready=true 失败：', e)
+        console.error('[FcUmoEditor] ready=true 失败：', e);
       }
-    }
-    const bootstrapPromise: Promise<void> | undefined = win.__umoBootstrapPromise
+    };
+    const bootstrapPromise: Promise<void> | undefined = win.__umoBootstrapPromise;
     if (bootstrapPromise && typeof bootstrapPromise.then === 'function') {
-      bootstrapPromise.finally(finalizeReady)
+      bootstrapPromise.finally(finalizeReady);
     } else {
       // 20260629-陈伟华-未找到 bootstrap promise（可能 main.ts 已跳过加载），允许直接渲染
       // UmoEditor 不需要 dialog API 时也能工作
-      finalizeReady()
+      finalizeReady();
     }
-  })
+  });
   if (props.heightMode === 'auto') {
-    window.addEventListener('resize', handleResize)
+    window.addEventListener('resize', handleResize);
   }
-})
+});
 
 onBeforeUnmount(() => {
   if (props.heightMode === 'auto') {
-    window.removeEventListener('resize', handleResize)
+    window.removeEventListener('resize', handleResize);
   }
   // 20260629-陈伟华-销毁 Umo 实例，避免内存泄漏（Umo 内部有 tiptap + yjs 等长连接）
   try {
-    const inst = editorRef.value
+    const inst = editorRef.value;
     if (inst && typeof inst.destroy === 'function') {
-      inst.destroy()
+      inst.destroy();
     }
   } catch (e) {
     // ignore
   }
-})
+});
 </script>
+
+<template>
+  <div ref="containerRef" class="fc-umo-editor" :style="{ height: containerHeight }">
+    <!--
+ 20260802-修复：原来 :options="editorOptions" 会被 Vue 当作非 prop 属性落到 UmoEditor 根节点 <TConfigProvider>(fragment) 上，触发
+         "Extraneous non-props attributes (options) were passed to component" 警告。
+         现在改用 v-bind="editorOptions"，把内部配置的每个键平铺成 UmoEditor 的真实 props（cdnUrl/locale/theme/toolbar/document 等都是 Qa 注册过的顶层 prop）。 
+-->
+    <UmoEditor v-if="ready" ref="editorRef" v-bind="editorOptions" @changed="handleChanged" />
+    <!-- 占位：Umo 没 ready 之前显示一个 loader，给用户"加载中"反馈 -->
+    <div v-else class="fc-umo-editor__loading">
+      <ElIcon class="is-loading"><Loading /></ElIcon>
+      <span>编辑器加载中...</span>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 /* 20260629-陈伟华-容器：宽度撑满父元素，避免被 fc-form-item 的 flex 子项规则压缩 */

@@ -2,37 +2,37 @@
  * useAuthStore 单元测试
  * 测试认证状态管理
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { setActivePinia, createPinia, getActivePinia } from 'pinia';
+import { createPinia, getActivePinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '@/store/modules/auth';
 
 // Mock @/store/modules/auth/shared
 vi.mock('@/store/modules/auth/shared', () => ({
   getToken: vi.fn(() => 'mock-token'),
   setToken: vi.fn(),
-  clearAuthStorage: vi.fn(),
+  clearAuthStorage: vi.fn()
 }));
 
 // Mock @/store/modules/route
 vi.mock('@/store/modules/route', () => ({
   useRouteStore: vi.fn(() => ({
-    resetStore: vi.fn(),
-  })),
+    resetStore: vi.fn()
+  }))
 }));
 
 // Mock @/store/modules/tab
 vi.mock('@/store/modules/tab', () => ({
   useTabStore: vi.fn(() => ({
     cacheTabs: vi.fn(),
-    clearTabs: vi.fn(),
-  })),
+    clearTabs: vi.fn()
+  }))
 }));
 
 // Mock @/store/modules/notice
 vi.mock('@/store/modules/notice', () => ({
   default: vi.fn(() => ({
-    clearNotice: vi.fn(),
-  })),
+    clearNotice: vi.fn()
+  }))
 }));
 
 // Mock useRouterPush
@@ -41,8 +41,8 @@ vi.mock('@/hooks/common/router', () => ({
     toLogin: vi.fn().mockResolvedValue(undefined),
     redirectFromLogin: vi.fn().mockResolvedValue(undefined),
     routerPush: vi.fn().mockResolvedValue(false),
-    routerPushByKey: vi.fn().mockResolvedValue(false),
-  })),
+    routerPushByKey: vi.fn().mockResolvedValue(false)
+  }))
 }));
 
 // Mock vue-router
@@ -52,8 +52,8 @@ vi.mock('vue-router', () => ({
     name: 'home',
     meta: { constant: false },
     params: {},
-    query: {},
-  }),
+    query: {}
+  })
 }));
 
 // Mock @sa/hooks
@@ -61,20 +61,20 @@ vi.mock('@sa/hooks', () => ({
   useLoading: vi.fn(() => ({
     loading: { value: false },
     startLoading: vi.fn(),
-    endLoading: vi.fn(),
-  })),
+    endLoading: vi.fn()
+  }))
 }));
 
 // Mock service API
 vi.mock('@/service/api', () => ({
   fetchLogin: vi.fn(),
   fetchLogout: vi.fn(),
-  fetchGetUserInfo: vi.fn(),
+  fetchGetUserInfo: vi.fn()
 }));
 
 // Mock ssoApi
 vi.mock('@/utils/ssoApi', () => ({
-  ssoLogout: vi.fn().mockResolvedValue(undefined),
+  ssoLogout: vi.fn().mockResolvedValue(undefined)
 }));
 
 // Mock SSO_KEYS
@@ -84,8 +84,8 @@ vi.mock('@/utils/sso', () => ({
     USER: 'sso_user',
     BACKEND: 'sso_backend',
     LOGIN_TYPE: 'login_type',
-    LOGIN_APP: 'login_app_id',
-  },
+    LOGIN_APP: 'login_app_id'
+  }
 }));
 
 // Mock storage
@@ -94,13 +94,13 @@ vi.mock('@/utils/storage', () => ({
     get: vi.fn((key: string) => {
       const mockData: Record<string, unknown> = {
         token: 'mock-token',
-        refreshToken: 'mock-refresh-token',
+        refreshToken: 'mock-refresh-token'
       };
       return mockData[key];
     }),
     set: vi.fn(),
-    remove: vi.fn(),
-  },
+    remove: vi.fn()
+  }
 }));
 
 describe('useAuthStore', () => {
@@ -144,9 +144,9 @@ describe('useAuthStore', () => {
       const mockResponse = {
         data: {
           access_token: 'new-token',
-          refresh_token: 'new-refresh',
+          refresh_token: 'new-refresh'
         },
-        error: null,
+        error: null
       };
 
       vi.mocked(store.loginLoading);

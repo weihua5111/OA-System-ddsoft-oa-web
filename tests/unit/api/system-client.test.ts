@@ -2,16 +2,15 @@
  * 客户端管理 API 测试
  * @description 测试 modules/system/client.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchGetClientList,
-  fetchCreateClient,
-  fetchUpdateClient,
   fetchBatchDeleteClient,
-  fetchUpdateClientStatus,
+  fetchCreateClient,
+  fetchGetClientList,
+  fetchUpdateClient,
+  fetchUpdateClientStatus
 } from '@/service/api/system/client';
 
 const BASE_URL = '/api';
@@ -26,7 +25,7 @@ describe('fetchGetClientList - 获取客户端列表', () => {
   it('should return client list', async () => {
     const mockData = {
       rows: [{ id: 1, clientId: 'client-001', clientName: '客户端1' }],
-      total: 10,
+      total: 10
     };
     mock.onGet(`${BASE_URL}/system/client/list`).reply(200, mockData);
 

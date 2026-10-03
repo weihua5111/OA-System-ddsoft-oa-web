@@ -1,15 +1,16 @@
-﻿import { Object as OriginObject, FabricObjectProps, classRegistry, Image } from "fabric";
-import { Color } from './Color'
+import type { FabricObjectProps, Image } from 'fabric';
+import { Object as OriginObject, classRegistry } from 'fabric';
+import { Color } from './Color';
 
 export class Object extends OriginObject {
   declare mask?: Image;
   constructor(options: FabricObjectProps) {
-    super()
-    this.setOptions(options)
+    super();
+    this.setOptions(options);
   }
 
   render(ctx: CanvasRenderingContext2D, options?: Record<string, any>): void {
-    //console.log('object:', this.type)
+    // console.log('object:', this.type)
     if (this.isNotVisible()) {
       return;
     }
@@ -34,7 +35,7 @@ export class Object extends OriginObject {
   }
 
   renderCache(options?: any): void {
-    options = options || {};
+    options ||= {};
     if (!this._cacheCanvas || !this._cacheContext) {
       this._createCacheCanvas();
     }
@@ -46,7 +47,7 @@ export class Object extends OriginObject {
 
   drawMaskOnCache(ctx: CanvasRenderingContext2D) {
     const mask = this.mask;
-    if (!mask) return
+    if (!mask) return;
     ctx.save();
     ctx.globalCompositeOperation = 'destination-in';
     mask.transform(ctx);
@@ -57,7 +58,7 @@ export class Object extends OriginObject {
 
   _drawMask(ctx: CanvasRenderingContext2D) {
     const mask = this.mask;
-    if (!mask) return
+    if (!mask) return;
     mask.canvas = this.canvas;
     mask.shouldCache();
     mask._transformDone = true;
@@ -66,18 +67,16 @@ export class Object extends OriginObject {
   }
 
   drawObject(ctx: CanvasRenderingContext2D, options?: any): void {
-    options = options || {};
-    const originalFill = this.fill,
-      originalStroke = this.stroke;
+    options ||= {};
+    const originalFill = this.fill;
+    const originalStroke = this.stroke;
     if (options.forClipping) {
       this.fill = 'black';
       this.stroke = '';
       this._setClippingProperties(ctx);
-    } 
-    else if (options.forMasking) {
+    } else if (options.forMasking) {
       this._setMaskingProperties(ctx);
-    }
-    else {
+    } else {
       this._renderBackground(ctx);
     }
     this._render(ctx);
@@ -88,17 +87,17 @@ export class Object extends OriginObject {
   }
 
   _setMaskingProperties(ctx: CanvasRenderingContext2D) {
-    ctx.strokeStyle = (new Color(this.stroke as string)).toMaskWhite();
-    ctx.fillStyle = (new Color(this.fill as string)).toMaskWhite();
+    ctx.strokeStyle = new Color(this.stroke as string).toMaskWhite();
+    ctx.fillStyle = new Color(this.fill as string).toMaskWhite();
   }
 
   toObject(propertiesToInclude?: any[] | undefined) {
-    const object = super.toObject(propertiesToInclude)
+    const object = super.toObject(propertiesToInclude);
     if (this.mask) {
-      object.mask = this.mask.toObject(propertiesToInclude)
+      object.mask = this.mask.toObject(propertiesToInclude);
     }
-    return object
+    return object;
   }
 }
 
-classRegistry.setClass(Object)
+classRegistry.setClass(Object);

@@ -3,14 +3,34 @@
  * 分享组件
  * 用于分享文件给其他用户
  */
-import { ref, computed, onMounted, h } from 'vue';
-import { NCard, NDataTable, NButton, NSpace, NTag, NIcon, NEmpty, NText, NInput, NAlert, useMessage, useDialog } from 'naive-ui';
+import { computed, h, onMounted, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NIcon,
+  NInput,
+  NSpace,
+  NTag,
+  NText,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-import { Icon } from '@iconify/vue';;
-import { fetchShareToUser, fetchGetMeShareFile, fetchGetToMeShare } from '@/service/api/file';
+import { Icon } from '@iconify/vue';
+import { fetchGetMeShareFile, fetchGetToMeShare, fetchShareToUser } from '@/service/api/file';
 import type { FileItem, ShareFileItem } from '@/types/api/file';
+
+const props = withDefaults(defineProps<Props>(), {
+  readonly: false
+});
+
+const emit = defineEmits<{
+  (e: 'success'): void;
+  (e: 'close'): void;
+}>();
 
 defineOptions({
   name: 'ShareCpn'
@@ -22,15 +42,6 @@ interface Props {
   /** 是否为只读模式（查看已分享列表） */
   readonly?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  readonly: false
-});
-
-const emit = defineEmits<{
-  (e: 'success'): void;
-  (e: 'close'): void;
-}>();
 
 const message = useMessage();
 const dialog = useDialog();
@@ -44,11 +55,15 @@ const showUserSelector = ref(false);
 
 // 渲染移除按钮
 function renderRemoveButton(row: any) {
-  return h(NButton, {
-    size: 'small',
-    type: 'error',
-    onClick: () => handleRemove(row.id)
-  }, () => '移除');
+  return h(
+    NButton,
+    {
+      size: 'small',
+      type: 'error',
+      onClick: () => handleRemove(row.id)
+    },
+    () => '移除'
+  );
 }
 
 // 用户表格列定义
@@ -146,15 +161,9 @@ onMounted(() => {
   <div class="share-cpn">
     <!-- 只读模式：显示已分享用户列表 -->
     <template v-if="props.readonly">
-      <n-empty v-if="sharedUsers.length === 0" description="暂无分享记录" />
-      
-      <n-data-table
-        v-else
-        :columns="columns"
-        :data="sharedUsers"
-        :pagination="false"
-        size="small"
-      />
+      <NEmpty v-if="sharedUsers.length === 0" description="暂无分享记录" />
+
+      <NDataTable v-else :columns="columns" :data="sharedUsers" :pagination="false" size="small" />
     </template>
 
     <!-- 编辑模式：分享功能 -->
@@ -164,16 +173,16 @@ onMounted(() => {
         <div class="form-item">
           <div class="form-label">选择用户</div>
           <div class="form-content">
-            <n-button type="primary" @click="openUserSelector">
+            <NButton type="primary" @click="openUserSelector">
               <template #icon>
-                <n-icon aria-hidden="true"><Icon icon="ion:-plus" aria-hidden="true" /></n-icon>
+                <NIcon aria-hidden="true"><Icon icon="ion:-plus" aria-hidden="true" /></NIcon>
               </template>
               添加用户
-            </n-button>
-            
-            <n-alert v-if="selectedUserIds.length > 0" type="info" class="selected-info">
+            </NButton>
+
+            <NAlert v-if="selectedUserIds.length > 0" type="info" class="selected-info">
               已选择 {{ selectedUserIds.length }} 个用户
-            </n-alert>
+            </NAlert>
           </div>
         </div>
       </div>
@@ -182,9 +191,9 @@ onMounted(() => {
     <!-- 底部操作（父级是普通 div 而非组件，不能用具名插槽，改为普通容器） -->
     <!-- 底部操作 -->
     <div class="share-footer">
-      <n-space justify="end">
-        <n-button @click="emit('close')">关闭</n-button>
-        <n-button
+      <NSpace justify="end">
+        <NButton @click="emit('close')">关闭</NButton>
+        <NButton
           v-if="!props.readonly"
           type="primary"
           :loading="loading"
@@ -192,8 +201,8 @@ onMounted(() => {
           @click="handleShare"
         >
           确认分享
-        </n-button>
-      </n-space>
+        </NButton>
+      </NSpace>
     </div>
   </div>
 </template>
@@ -203,13 +212,13 @@ onMounted(() => {
   .share-form {
     .form-item {
       margin-bottom: 16px;
-      
+
       .form-label {
         font-weight: 500;
         margin-bottom: 8px;
         color: #666;
       }
-      
+
       .form-content {
         display: flex;
         flex-direction: column;
@@ -217,7 +226,7 @@ onMounted(() => {
       }
     }
   }
-  
+
   .selected-info {
     margin-top: 8px;
   }

@@ -2,23 +2,17 @@
  * 全局搜索页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createMockResponse } from './mocks';
 
 vi.mock('@/service/api/search', () => ({
-  fetchGlobalSearch: vi.fn(),
+  fetchGlobalSearch: vi.fn()
 }));
 
 const mockSearchResults = {
-  users: [
-    { id: '1', name: '张三', type: 'user' },
-  ],
-  projects: [
-    { id: '1', name: '项目A', type: 'project' },
-  ],
-  documents: [
-    { id: '1', name: '文档A', type: 'document' },
-  ],
+  users: [{ id: '1', name: '张三', type: 'user' }],
+  projects: [{ id: '1', name: '项目A', type: 'project' }],
+  documents: [{ id: '1', name: '文档A', type: 'document' }]
 };
 
 describe('全局搜索 - 数据加载', () => {
@@ -31,7 +25,10 @@ describe('全局搜索 - 数据加载', () => {
 
   it('应处理空搜索结果', async () => {
     const { fetchGlobalSearch } = await import('@/service/api/search');
-    (fetchGlobalSearch as ReturnType<typeof vi.fn>).mockResolvedValue({ code: 200, data: { users: [], projects: [], documents: [] } });
+    (fetchGlobalSearch as ReturnType<typeof vi.fn>).mockResolvedValue({
+      code: 200,
+      data: { users: [], projects: [], documents: [] }
+    });
     const result = await fetchGlobalSearch('不存在');
     expect(result.data.users).toHaveLength(0);
   });

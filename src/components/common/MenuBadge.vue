@@ -1,11 +1,11 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed, onMounted, onUnmounted, shallowRef, watch } from 'vue';
 import { fetchRefreshBadge } from '@/service/api/system/menu-badge';
 
 interface Props {
   /** 菜单ID */
   menuId: number;
-  /** 徽标格式：number-数字 dot-红点 custom-自定义*/
+  /** 徽标格式：number-数字 dot-红点 custom-自定义 */
   format?: 'number' | 'dot' | 'custom';
   /** 自定义显示文案 */
   customText?: string;
@@ -241,7 +241,15 @@ defineExpose({
 </script>
 
 <template>
-  <div class="menu-badge" :class="{ 'menu-badge--dot': format === 'dot' }" @click="handleClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+  <div
+    class="menu-badge"
+    :class="{ 'menu-badge--dot': format === 'dot' }"
+    role="button"
+    tabindex="0"
+    @click="handleClick"
+    @keydown.enter.prevent="$event.currentTarget?.click()"
+    @keydown.space.prevent="$event.currentTarget?.click()"
+  >
     <slot></slot>
     <span
       v-if="showBadge"

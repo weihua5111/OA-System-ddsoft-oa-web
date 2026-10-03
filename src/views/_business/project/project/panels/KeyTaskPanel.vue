@@ -14,12 +14,26 @@
  * 8. 点击查看任务详情
  * 9. 筛选功能（全部/待分配/未开始/进行中/已超时/已完成）
  */
-import { ref, computed, onMounted, h } from 'vue';
-import { NCard, NTag, NButton, NIcon, NEmpty, NSpin, useMessage, NAvatar, NBadge, NProgress, NDropdown, NPopover, NRate, NTooltip } from 'naive-ui';
-
-import PanelContainer from '../components/PanelContainer.vue';
+import { computed, h, onMounted, ref } from 'vue';
+import {
+  NAvatar,
+  NBadge,
+  NButton,
+  NCard,
+  NDropdown,
+  NEmpty,
+  NIcon,
+  NPopover,
+  NProgress,
+  NRate,
+  NSpin,
+  NTag,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
 import { fetchTaskList } from '@/service/api/project';
 import type { Task, TaskQuery } from '@/types/api/project';
+import PanelContainer from '../components/PanelContainer.vue';
 
 interface Props {
   /** 显示数量 */
@@ -91,9 +105,9 @@ const urgencyOptions = [
  * 紧急程度标签类型
  */
 const urgencyTypeMap: Record<string, 'default' | 'info' | 'warning' | 'error'> = {
-  '普通': 'info',
-  '紧急': 'warning',
-  '非常紧急': 'error'
+  普通: 'info',
+  紧急: 'warning',
+  非常紧急: 'error'
 };
 
 /**
@@ -113,9 +127,9 @@ const statusConfig: Record<string, { label: string; color: string }> = {
  */
 function getPriorityColor(priority: string | number | undefined): string {
   const num = Number(priority);
-  if (num >= 4) return '#d03050';  // 高优先级 - 红色
-  if (num >= 3) return '#f0a020';  // 中优先级 - 橙色
-  return '#18a058';                  // 低优先级 - 绿色
+  if (num >= 4) return '#d03050'; // 高优先级 - 红色
+  if (num >= 3) return '#f0a020'; // 中优先级 - 橙色
+  return '#18a058'; // 低优先级 - 绿色
 }
 
 /**
@@ -209,7 +223,7 @@ function getStatusInfo(status: string | number): { label: string; color: string;
   const config = statusConfig[key] || { label: '未知', color: '#999', bgColor: '#f5f5f5' };
   return {
     ...config,
-    bgColor: config.color + '15'
+    bgColor: `${config.color}15`
   };
 }
 
@@ -348,11 +362,21 @@ function updateStats(taskList: Task[]) {
   taskList.forEach(task => {
     const status = String(task.status);
     switch (status) {
-      case '0': newStats.unAssign++; break;
-      case '1': newStats.unStarted++; break;
-      case '2': newStats.ongoing++; break;
-      case '3': newStats.completed++; break;
-      case '4': newStats.timeout++; break;
+      case '0':
+        newStats.unAssign++;
+        break;
+      case '1':
+        newStats.unStarted++;
+        break;
+      case '2':
+        newStats.ongoing++;
+        break;
+      case '3':
+        newStats.completed++;
+        break;
+      case '4':
+        newStats.timeout++;
+        break;
     }
   });
 
@@ -405,137 +429,171 @@ function renderTaskItem(task: Task) {
   const remainingTime = getRemainingTime(task.deadline);
   const taskId = task.id || task.taskId || '';
 
-  return h('div', {
-    class: 'task-item',
-    onClick: () => goToTaskDetail(task)
-  }, [
-    // 优先级边框
-    h('div', {
-      class: 'task-priority',
-      style: { background: getPriorityColor(priority) }
-    }),
-
-    // 任务内容
-    h('div', { class: 'task-content' }, [
-      // 标题行
-      h('div', { class: 'task-title-row' }, [
-        // 紧急程度标签
-        h(NTag, {
-          size: 'small',
-          type: urgency.type,
-          style: { marginRight: '8px' }
-        }, { default: () => urgency.text }),
-
-        // 任务标题
-        h('span', {
-          class: 'task-title',
-          style: { color: task.color || '#333' }
-        }, task.title || '')
-      ]),
-
-      // 描述
-      ...(task.description ? [h('div', { class: 'task-desc' }, task.description)] : []),
-
-      // 元信息行
-      h('div', { class: 'task-meta' }, () => {
-        const metaChildren: ReturnType<typeof h>[] = [
-          // 优先级星级
-          h('div', { class: 'task-priority-stars' }, [
-            h('span', { class: 'priority-label' }, '优先级:'),
-            h(NRate, {
-              size: 'small',
-              value: priority,
-              readonly: true,
-              allowHalf: false
-            })
-          ])
-        ];
-
-        // 截止时间
-        if (task.deadline) {
-          const deadlineChildren: ReturnType<typeof h>[] = [
-            h(NIcon, { component: TimeOutline, size: 14 }),
-            h('span', formatDate(task.deadline))
-          ];
-          if (remainingTime) {
-            deadlineChildren.push(h('span', { class: 'remaining-time' }, `(${remainingTime})`));
-          }
-          if (overdue) {
-            deadlineChildren.push(
-              h(NTag, {
-                size: 'tiny',
-                type: 'error',
-                style: { marginLeft: '4px' }
-              }, { default: () => '已超期' })
-            );
-          }
-          metaChildren.push(
-            h('div', {
-              class: ['task-deadline', { 'is-overdue': overdue }]
-            }, deadlineChildren)
-          );
-        }
-
-        return metaChildren;
+  return h(
+    'div',
+    {
+      class: 'task-item',
+      onClick: () => goToTaskDetail(task)
+    },
+    [
+      // 优先级边框
+      h('div', {
+        class: 'task-priority',
+        style: { background: getPriorityColor(priority) }
       }),
 
-      // 底部信息行
-      h('div', { class: 'task-footer' }, () => {
-        const footerChildren: ReturnType<typeof h>[] = [];
+      // 任务内容
+      h('div', { class: 'task-content' }, [
+        // 标题行
+        h('div', { class: 'task-title-row' }, [
+          // 紧急程度标签
+          h(
+            NTag,
+            {
+              size: 'small',
+              type: urgency.type,
+              style: { marginRight: '8px' }
+            },
+            { default: () => urgency.text }
+          ),
 
-        // 负责人
-        if (task.executor) {
-          footerChildren.push(
-            h(NPopover, { trigger: 'hover', placement: 'top' }, {
-              trigger: () => h('div', { class: 'task-executor' }, [
-                h('img', {
-                  src: avatarErrors.value[taskId + '_executor'] ? '/image/touxiang.svg' : getAvatarUrl(task.executor.photo),
-                  class: 'executor-avatar',
-                  onError: () => { avatarErrors.value[taskId + '_executor'] = true; }
-                }),
-                h('span', { class: 'executor-name' }, task.executor.name)
-              ]),
-              default: () => h('div', { style: { padding: '8px' } }, [
-                h('div', { style: { fontWeight: 500 } }, task.executor.name),
-                h('div', { style: { fontSize: '12px', color: '#666' } }, `负责人 ID: ${task.executor.id}`)
-              ])
-            })
-          );
-        }
+          // 任务标题
+          h(
+            'span',
+            {
+              class: 'task-title',
+              style: { color: task.color || '#333' }
+            },
+            task.title || ''
+          )
+        ]),
 
-        // 状态标签
-        footerChildren.push(
-          h(NTag, {
-            size: 'small',
-            style: {
-              background: statusInfo.bgColor,
-              color: statusInfo.color,
-              borderColor: 'transparent'
-            }
-          }, { default: () => statusInfo.label })
-        );
+        // 描述
+        ...(task.description ? [h('div', { class: 'task-desc' }, task.description)] : []),
 
-        // 进度
-        if (typeof task.progress === 'number') {
-          footerChildren.push(
-            h('div', { class: 'task-progress' }, [
-              h(NProgress, {
-                type: 'line',
-                percentage: task.progress,
-                showIndicator: false,
-                height: 6,
-                railColor: '#e8e8e8',
-                fillColor: task.progress === 100 ? '#52c41a' : '#1890ff'
-              }),
-              h('span', { class: 'progress-text' }, `${task.progress}%`)
+        // 元信息行
+        h('div', { class: 'task-meta' }, () => {
+          const metaChildren: ReturnType<typeof h>[] = [
+            // 优先级星级
+            h('div', { class: 'task-priority-stars' }, [
+              h('span', { class: 'priority-label' }, '优先级:'),
+              h(NRate, {
+                size: 'small',
+                value: priority,
+                readonly: true,
+                allowHalf: false
+              })
             ])
-          );
-        }
+          ];
 
-        return footerChildren;
-      })
-    ])
-  ]);
+          // 截止时间
+          if (task.deadline) {
+            const deadlineChildren: ReturnType<typeof h>[] = [
+              h(NIcon, { component: TimeOutline, size: 14 }),
+              h('span', formatDate(task.deadline))
+            ];
+            if (remainingTime) {
+              deadlineChildren.push(h('span', { class: 'remaining-time' }, `(${remainingTime})`));
+            }
+            if (overdue) {
+              deadlineChildren.push(
+                h(
+                  NTag,
+                  {
+                    size: 'tiny',
+                    type: 'error',
+                    style: { marginLeft: '4px' }
+                  },
+                  { default: () => '已超期' }
+                )
+              );
+            }
+            metaChildren.push(
+              h(
+                'div',
+                {
+                  class: ['task-deadline', { 'is-overdue': overdue }]
+                },
+                deadlineChildren
+              )
+            );
+          }
+
+          return metaChildren;
+        }),
+
+        // 底部信息行
+        h('div', { class: 'task-footer' }, () => {
+          const footerChildren: ReturnType<typeof h>[] = [];
+
+          // 负责人
+          if (task.executor) {
+            footerChildren.push(
+              h(
+                NPopover,
+                { trigger: 'hover', placement: 'top' },
+                {
+                  trigger: () =>
+                    h('div', { class: 'task-executor' }, [
+                      h('img', {
+                        src: avatarErrors.value[`${taskId}_executor`]
+                          ? '/image/touxiang.svg'
+                          : getAvatarUrl(task.executor.photo),
+                        class: 'executor-avatar',
+                        onError: () => {
+                          avatarErrors.value[`${taskId}_executor`] = true;
+                        }
+                      }),
+                      h('span', { class: 'executor-name' }, task.executor.name)
+                    ]),
+                  default: () =>
+                    h('div', { style: { padding: '8px' } }, [
+                      h('div', { style: { fontWeight: 500 } }, task.executor.name),
+                      h('div', { style: { fontSize: '12px', color: '#666' } }, `负责人 ID: ${task.executor.id}`)
+                    ])
+                }
+              )
+            );
+          }
+
+          // 状态标签
+          footerChildren.push(
+            h(
+              NTag,
+              {
+                size: 'small',
+                style: {
+                  background: statusInfo.bgColor,
+                  color: statusInfo.color,
+                  borderColor: 'transparent'
+                }
+              },
+              { default: () => statusInfo.label }
+            )
+          );
+
+          // 进度
+          if (typeof task.progress === 'number') {
+            footerChildren.push(
+              h('div', { class: 'task-progress' }, [
+                h(NProgress, {
+                  type: 'line',
+                  percentage: task.progress,
+                  showIndicator: false,
+                  height: 6,
+                  railColor: '#e8e8e8',
+                  fillColor: task.progress === 100 ? '#52c41a' : '#1890ff'
+                }),
+                h('span', { class: 'progress-text' }, `${task.progress}%`)
+              ])
+            );
+          }
+
+          return footerChildren;
+        })
+      ])
+    ]
+  );
 }
 
 onMounted(() => {
@@ -545,42 +603,23 @@ onMounted(() => {
 
 <template>
   <div class="key-task-panel">
-    <NCard
-      :bordered="false"
-      :body-style="{ padding: '0' }"
-      style="border-radius: 12px;"
-    >
+    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 12px">
       <template #header>
         <div class="panel-header">
           <div class="header-left">
             <NIcon :component="StarOutline" :size="18" color="#f0a020" aria-hidden="true" />
             <span class="panel-title">{{ title }}</span>
-            <NBadge
-              :value="stats.all"
-              :max="99"
-              type="warning"
-              :offset="[12, -2]"
-            />
+            <NBadge :value="stats.all" :max="99" type="warning" :offset="[12, -2]" />
           </div>
 
           <div class="header-actions">
-            <NButton
-              v-if="showRefreshButton"
-              text
-              type="primary"
-              @click="handleRefresh"
-            >
+            <NButton v-if="showRefreshButton" text type="primary" @click="handleRefresh">
               <template #icon>
                 <NIcon :component="RefreshOutline" aria-hidden="true" />
               </template>
             </NButton>
 
-            <NButton
-              v-if="showMoreButton"
-              text
-              type="default"
-              @click="handleMore"
-            >
+            <NButton v-if="showMoreButton" text type="default" @click="handleMore">
               <NIcon :component="EllipsisHorizontalOutline" :size="20" aria-hidden="true" />
             </NButton>
           </div>
@@ -592,14 +631,21 @@ onMounted(() => {
         <div
           v-for="opt in urgencyOptions"
           :key="opt.value"
-          :class="['status-tab', { active: activeStatus === opt.value }]"
+          class="status-tab"
+          :class="[{ active: activeStatus === opt.value }]"
+          role="button"
+          tabindex="0"
           @click="handleStatusChange(opt.value)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <span class="status-text">{{ opt.label }}</span>
           <NBadge
             :value="stats[opt.countKey]"
             :max="99"
-            :type="opt.value === 'all' ? 'warning' : opt.value === '4' ? 'error' : opt.value === '3' ? 'success' : 'default'"
+            :type="
+              opt.value === 'all' ? 'warning' : opt.value === '4' ? 'error' : opt.value === '3' ? 'success' : 'default'
+            "
             :offset="[0, 0]"
           />
         </div>
@@ -611,38 +657,28 @@ onMounted(() => {
           <NEmpty v-if="!loading && tasks.length === 0" description="暂无关键任务" />
 
           <template v-else>
-            <div
-              v-for="task in tasks"
-              :key="task.id"
-              class="task-item-wrapper"
-            >
+            <div v-for="task in tasks" :key="task.id" class="task-item-wrapper">
               <div
                 class="task-item"
                 :class="{ 'is-completed': task.status === '3' }"
+                role="button"
+                tabindex="0"
                 @click="goToTaskDetail(task)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <!-- 优先级左边框 -->
-                <div
-                  class="task-priority-bar"
-                  :style="{ background: getPriorityColor(task.priority) }"
-                />
+                <div class="task-priority-bar" :style="{ background: getPriorityColor(task.priority) }" />
 
                 <!-- 主要内容 -->
                 <div class="task-main">
                   <!-- 标题和紧急程度 -->
                   <div class="task-header">
                     <div class="task-title-wrapper">
-                      <NTag
-                        v-if="task.emergenry"
-                        size="small"
-                        :type="getUrgencyTag(task.emergenry).type"
-                      >
+                      <NTag v-if="task.emergenry" size="small" :type="getUrgencyTag(task.emergenry).type">
                         {{ task.emergenry }}
                       </NTag>
-                      <span
-                        class="task-title"
-                        :style="{ color: task.color || '#333' }"
-                      >
+                      <span class="task-title" :style="{ color: task.color || '#333' }">
                         {{ task.title }}
                       </span>
                     </div>
@@ -658,11 +694,7 @@ onMounted(() => {
                     <!-- 优先级星级 -->
                     <div class="task-priority-wrapper">
                       <span class="meta-label">优先级</span>
-                      <NRate
-                        :value="Number(task.priority) || 0"
-                        readonly
-                        size="small"
-                      />
+                      <NRate :value="Number(task.priority) || 0" readonly size="small" />
                     </div>
 
                     <!-- 截止时间 -->
@@ -676,31 +708,17 @@ onMounted(() => {
                       <span v-if="getRemainingTime(task.deadline)" class="remaining-text">
                         ({{ getRemainingTime(task.deadline) }})
                       </span>
-                      <NTag
-                        v-if="isOverdue(task.deadline, task.status)"
-                        size="tiny"
-                        type="error"
-                      >
-                        已超期
-                      </NTag>
+                      <NTag v-if="isOverdue(task.deadline, task.status)" size="tiny" type="error">已超期</NTag>
                     </div>
                   </div>
 
                   <!-- 底部信息 -->
                   <div class="task-footer-row">
                     <!-- 负责人 -->
-                    <NPopover
-                      v-if="task.executor"
-                      trigger="hover"
-                      placement="top"
-                    >
+                    <NPopover v-if="task.executor" trigger="hover" placement="top">
                       <template #trigger>
                         <div class="task-executor">
-                          <NAvatar
-                            :size="24"
-                            :src="getAvatarUrl(task.executor.photo)"
-                            round
-                          />
+                          <NAvatar :size="24" :src="getAvatarUrl(task.executor.photo)" round />
                           <span class="executor-name">{{ task.executor.name }}</span>
                         </div>
                       </template>
@@ -729,7 +747,7 @@ onMounted(() => {
                         :percentage="task.progress"
                         :show-indicator="false"
                         :height="6"
-                        :rail-color="'#e8e8e8'"
+                        rail-color="#e8e8e8"
                         :fill-color="task.progress === 100 ? '#52c41a' : '#1890ff'"
                         style="width: 80px"
                       />
@@ -791,7 +809,13 @@ onMounted(() => {
   padding: 4px 12px;
   border-radius: 16px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   background: var(--hover-bg-color);
   font-size: 13px;
   color: #666;
@@ -831,7 +855,13 @@ onMounted(() => {
   border-radius: 8px;
   overflow: hidden;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .task-item:hover {

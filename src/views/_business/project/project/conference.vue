@@ -2,16 +2,17 @@
 /**
  * 会议管理视图
  * 源文件: 旧tr/src/views/project/conference.vue
- * 
+ *
  * 功能说明：
  * 1. 会议室日历视图
  * 2. 会议室选择
  * 3. 会议预约
  */
-import { ref, onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
+import { h } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NTabs, NTabPane, NButton, NIcon, NCalendar, NEmpty, NTag, useMessage, NGrid, NGi } from 'naive-ui';
-
+import { NButton, NCalendar, NCard, NEmpty, NGi, NGrid, NIcon, NTabPane, NTabs, NTag, useMessage } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 
 const router = useRouter();
 const message = useMessage();
@@ -76,9 +77,6 @@ function goToToday() {
   message.success('已回到今天');
 }
 
-import { h } from 'vue';
-import { getLocale } from '@/utils/format';
-
 onMounted(() => {
   selectedDate.value = new Date();
 });
@@ -87,23 +85,14 @@ onMounted(() => {
 <template>
   <div class="conference-view">
     <!-- 会议室Tab -->
-    <NCard :bordered="false" style="border-radius: 8px; margin-bottom: 16px;">
-      <NTabs 
-        v-model:value="activeTab" 
-        type="line" 
-        @update:value="handleTabChange"
-      >
-        <NTabPane 
-          v-for="room in meetingRooms" 
-          :key="room.key" 
-          :name="room.key" 
-          :tab="room.tab"
-        />
+    <NCard :bordered="false" style="border-radius: 8px; margin-bottom: 16px">
+      <NTabs v-model:value="activeTab" type="line" @update:value="handleTabChange">
+        <NTabPane v-for="room in meetingRooms" :key="room.key" :name="room.key" :tab="room.tab" />
       </NTabs>
     </NCard>
 
     <!-- 日历视图 -->
-    <NCard :bordered="false" style="border-radius: 8px;">
+    <NCard :bordered="false" style="border-radius: 8px">
       <!-- 工具栏 -->
       <template #header>
         <div class="toolbar">
@@ -133,23 +122,23 @@ onMounted(() => {
       </template>
 
       <!-- 日历 -->
-      <NCalendar
-        v-model:value="selectedDate"
-        @update:value="onDateSelect"
-        class="meeting-calendar"
-      />
+      <NCalendar v-model:value="selectedDate" class="meeting-calendar" @update:value="onDateSelect" />
 
       <!-- 会议事件列表 -->
       <div class="meeting-events">
         <div class="events-title">今日会议</div>
         <NEmpty v-if="meetingEvents.length === 0" description="今日暂无会议安排" size="small" />
         <div v-else class="events-list">
-          <div 
-            v-for="event in meetingEvents" 
-            :key="event.id" 
+          <div
+            v-for="event in meetingEvents"
+            :key="event.id"
             class="event-item"
+            role="button"
+            tabindex="0"
             @click="onEventClick(event)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="event-time">{{ event.start }} - {{ event.end }}</div>
             <div class="event-title">{{ event.title }}</div>
             <NTag :color="event.color" size="small">{{ event.color === 'orange' ? '已预定' : '进行中' }}</NTag>
@@ -214,7 +203,13 @@ onMounted(() => {
   background: var(--hover-bg-color);
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .event-item:hover {

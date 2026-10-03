@@ -1,10 +1,10 @@
-﻿/**
+/**
  * 图集管理 API 服务
  * FlowEngine 工具与配置模块 *
  * 生成时间：2026-04-02
  */
 import { request } from '@/service/request';
-import type { PortalAtlas, AtlasSaveParams } from '@/types/api/atlas';
+import type { AtlasSaveParams, PortalAtlas } from '@/types/api/atlas';
 
 /**
  * 获取图集列表

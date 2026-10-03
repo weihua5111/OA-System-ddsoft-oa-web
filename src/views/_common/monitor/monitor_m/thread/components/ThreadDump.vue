@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 线程堆栈组件 - Thread Dump
  *
@@ -8,35 +8,42 @@
  * 3. 导出线程dump
  * 4. 查看完整dump文本
  */
-import { defineOptions, ref, computed, watch, onMounted, onUnmounted } from 'vue';
-import { NCard, NInput, NButton, NSpace, NSpin, NAlert, NTag, NEmpty, NCollapse, NCollapseItem, NModal, NSwitch, useMessage } from 'naive-ui';
-import type { NTagType } from 'naive-ui';
-
-
+import { computed, defineOptions, onMounted, onUnmounted, ref, watch } from 'vue';
 import {
-  RefreshOutline,
-  CopyOutline,
-  SearchOutline,
-  DownloadOutline
-} from '@vicons/ionicons5';;;
+  NAlert,
+  NButton,
+  NCard,
+  NCollapse,
+  NCollapseItem,
+  NEmpty,
+  NInput,
+  NModal,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { NTagType } from 'naive-ui';
+import { CopyOutline, DownloadOutline, RefreshOutline, SearchOutline } from '@vicons/ionicons5';
+import * as echarts from 'echarts';
 import type { ProjectType } from '@/service/api/monitor';
 import {
-  fetchThreadStack,
-  fetchThreadDump,
-  fetchHotThreads,
-  threadStateMap,
-  type ThreadStackInfo,
   type ThreadInfo,
-  type ThreadState
+  type ThreadStackInfo,
+  type ThreadState,
+  fetchHotThreads,
+  fetchThreadDump,
+  fetchThreadStack,
+  threadStateMap
 } from '@/service/api/monitor/thread';
-import * as echarts from 'echarts';
-
-defineOptions({ name: 'ThreadDump' });
 
 const props = defineProps<{
   project: ProjectType;
   loading: boolean;
 }>();
+
+defineOptions({ name: 'ThreadDump' });
 
 const message = useMessage();
 
@@ -64,9 +71,7 @@ const filteredStacks = computed(() => {
       stack =>
         stack.threadName?.toLowerCase().includes(keyword) ||
         stack.stackFrames.some(
-          frame =>
-            frame.className?.toLowerCase().includes(keyword) ||
-            frame.methodName?.toLowerCase().includes(keyword)
+          frame => frame.className?.toLowerCase().includes(keyword) || frame.methodName?.toLowerCase().includes(keyword)
         )
     );
   }
@@ -147,8 +152,18 @@ function useMockData() {
       stackFrames: [
         { className: 'java.lang.Object', methodName: 'wait', lineNumber: -2, nativeMethod: true },
         { className: 'java.lang.ref.Reference', methodName: 'wait', fileName: 'Reference.java', lineNumber: 449 },
-        { className: 'java.lang.ref.ReferenceQueue', methodName: 'remove', fileName: 'ReferenceQueue.java', lineNumber: 146 },
-        { className: 'java.lang.ref.ReferenceQueue', methodName: 'remove', fileName: 'ReferenceQueue.java', lineNumber: 292 }
+        {
+          className: 'java.lang.ref.ReferenceQueue',
+          methodName: 'remove',
+          fileName: 'ReferenceQueue.java',
+          lineNumber: 146
+        },
+        {
+          className: 'java.lang.ref.ReferenceQueue',
+          methodName: 'remove',
+          fileName: 'ReferenceQueue.java',
+          lineNumber: 292
+        }
       ]
     },
     {
@@ -158,7 +173,12 @@ function useMockData() {
       stackFrames: [
         { className: 'java.lang.Object', methodName: 'wait', lineNumber: -2, nativeMethod: true },
         { className: 'java.lang.ref.Finalizer', methodName: 'access$200', fileName: 'Finalizer.java', lineNumber: 85 },
-        { className: 'java.lang.ref.Finalizer', methodName: 'runFinalizer', fileName: 'Finalizer.java', lineNumber: 578 }
+        {
+          className: 'java.lang.ref.Finalizer',
+          methodName: 'runFinalizer',
+          fileName: 'Finalizer.java',
+          lineNumber: 578
+        }
       ]
     },
     {
@@ -168,8 +188,18 @@ function useMockData() {
       stackFrames: [
         { className: 'java.lang.Object', methodName: 'wait', lineNumber: -2, nativeMethod: true },
         { className: 'java.lang.Object', methodName: 'wait', fileName: 'Object.java', lineNumber: 502 },
-        { className: 'com.example.service.OrderService', methodName: 'processOrder', fileName: 'OrderService.java', lineNumber: 145 },
-        { className: 'com.example.controller.OrderController', methodName: 'create', fileName: 'OrderController.java', lineNumber: 67 }
+        {
+          className: 'com.example.service.OrderService',
+          methodName: 'processOrder',
+          fileName: 'OrderService.java',
+          lineNumber: 145
+        },
+        {
+          className: 'com.example.controller.OrderController',
+          methodName: 'create',
+          fileName: 'OrderController.java',
+          lineNumber: 67
+        }
       ]
     },
     {
@@ -179,8 +209,18 @@ function useMockData() {
       stackFrames: [
         { className: 'java.lang.Object', methodName: 'wait', lineNumber: -2, nativeMethod: true },
         { className: 'java.lang.Object', methodName: 'wait', fileName: 'Object.java', lineNumber: 502 },
-        { className: 'com.example.service.InventoryService', methodName: 'checkStock', fileName: 'InventoryService.java', lineNumber: 89 },
-        { className: 'com.example.controller.InventoryController', methodName: 'check', fileName: 'InventoryController.java', lineNumber: 45 }
+        {
+          className: 'com.example.service.InventoryService',
+          methodName: 'checkStock',
+          fileName: 'InventoryService.java',
+          lineNumber: 89
+        },
+        {
+          className: 'com.example.controller.InventoryController',
+          methodName: 'check',
+          fileName: 'InventoryController.java',
+          lineNumber: 45
+        }
       ]
     },
     {
@@ -189,7 +229,12 @@ function useMockData() {
       threadState: 'TIMED_WAITING',
       stackFrames: [
         { className: 'java.lang.Thread', methodName: 'sleep', lineNumber: -2, nativeMethod: true },
-        { className: 'java.util.concurrent.Executors', methodName: 'DelegatedScheduledExecutorService', fileName: 'Executors.java', lineNumber: 1185 }
+        {
+          className: 'java.util.concurrent.Executors',
+          methodName: 'DelegatedScheduledExecutorService',
+          fileName: 'Executors.java',
+          lineNumber: 1185
+        }
       ]
     },
     {
@@ -198,7 +243,12 @@ function useMockData() {
       threadState: 'RUNNABLE',
       stackFrames: [
         { className: 'sun.nio.ch.ServerSocketChannelImpl', methodName: 'accept', lineNumber: -2, nativeMethod: true },
-        { className: 'sun.nio.ch.ServerSocketAdaptor', methodName: 'accept', fileName: 'ServerSocketAdaptor.java', lineNumber: 62 }
+        {
+          className: 'sun.nio.ch.ServerSocketAdaptor',
+          methodName: 'accept',
+          fileName: 'ServerSocketAdaptor.java',
+          lineNumber: 62
+        }
       ]
     },
     {
@@ -207,7 +257,12 @@ function useMockData() {
       threadState: 'RUNNABLE',
       stackFrames: [
         { className: 'sun.nio.ch.EPollArrayWrapper', methodName: 'epollWait', lineNumber: -2, nativeMethod: true },
-        { className: 'sun.nio.ch.EPollArrayWrapper', methodName: 'poll', fileName: 'EPollArrayWrapper.java', lineNumber: 223 }
+        {
+          className: 'sun.nio.ch.EPollArrayWrapper',
+          methodName: 'poll',
+          fileName: 'EPollArrayWrapper.java',
+          lineNumber: 223
+        }
       ]
     }
   ];
@@ -302,11 +357,14 @@ async function handleExportDump() {
 
 /** 复制Dump */
 function copyDump() {
-  navigator.clipboard.writeText(dumpText.value).then(() => {
-    message.success('已复制到剪贴板');
-  }).catch(() => {
-    message.error('复制失败');
-  });
+  navigator.clipboard
+    .writeText(dumpText.value)
+    .then(() => {
+      message.success('已复制到剪贴板');
+    })
+    .catch(() => {
+      message.error('复制失败');
+    });
 }
 
 /** 下载Dump */
@@ -347,7 +405,7 @@ onUnmounted(() => {
 
 const formatCpuTime = (cpuTimeNanos?: number) => {
   if (!cpuTimeNanos) return '-';
-  return (cpuTimeNanos / 1000000).toFixed(0) + 'ms';
+  return `${(cpuTimeNanos / 1000000).toFixed(0)}ms`;
 };
 </script>
 
@@ -356,12 +414,7 @@ const formatCpuTime = (cpuTimeNanos?: number) => {
     <!-- 控制栏 -->
     <div class="control-bar">
       <NSpace>
-        <NInput
-          v-model:value="searchKeyword"
-          placeholder="搜索类名/方法名/线程名"
-          clearable
-          style="width: 250px"
-        >
+        <NInput v-model:value="searchKeyword" placeholder="搜索类名/方法名/线程名" clearable style="width: 250px">
           <template #prefix>
             <NIcon aria-hidden="true"><SearchOutline /></NIcon>
           </template>
@@ -389,15 +442,8 @@ const formatCpuTime = (cpuTimeNanos?: number) => {
 
     <!-- 统计信息 -->
     <div class="stats-info">
-      <NTag type="info" size="small">
-        共 {{ filteredStacks.length }} 个线程
-      </NTag>
-      <NTag
-        v-for="stat in stateStats"
-        :key="stat.state"
-        :type="getStateTagType(stat.state) as NTagType"
-        size="small"
-      >
+      <NTag type="info" size="small">共 {{ filteredStacks.length }} 个线程</NTag>
+      <NTag v-for="stat in stateStats" :key="stat.state" :type="getStateTagType(stat.state) as NTagType" size="small">
         {{ stat.label }}: {{ stat.count }}
       </NTag>
     </div>
@@ -420,7 +466,7 @@ const formatCpuTime = (cpuTimeNanos?: number) => {
                 :name="stack.threadId"
               >
                 <template #header>
-                  <div class="flex items-center gap-2 w-full">
+                  <div class="w-full flex items-center gap-2">
                     <NTag :type="getStateTagType(stack.threadState) as NTagType" size="small">
                       {{ threadStateMap[stack.threadState as ThreadState]?.label || stack.threadState }}
                     </NTag>
@@ -438,7 +484,9 @@ const formatCpuTime = (cpuTimeNanos?: number) => {
                     >
                       <span class="frame-index">{{ index + 1 }}</span>
                       <span class="frame-content">
-                        at <span class="frame-class">{{ frame.className }}</span>.
+                        at
+                        <span class="frame-class">{{ frame.className }}</span>
+                        .
                         <span class="frame-method">{{ frame.methodName }}</span>
                         <span class="frame-location">
                           ({{ frame.fileName || 'Unknown' }}:{{ frame.lineNumber || '?' }})
@@ -462,11 +510,7 @@ const formatCpuTime = (cpuTimeNanos?: number) => {
           <!-- 热点线程 -->
           <NCard title="热点线程 TOP10" size="small" class="mt-4">
             <div v-if="hotThreads.length > 0" class="hot-threads">
-              <div
-                v-for="(thread, index) in hotThreads.slice(0, 10)"
-                :key="thread.threadId"
-                class="hot-thread-item"
-              >
+              <div v-for="(thread, index) in hotThreads.slice(0, 10)" :key="thread.threadId" class="hot-thread-item">
                 <span class="rank">{{ index + 1 }}</span>
                 <NTag :type="getStateTagType(thread.state) as NTagType" size="small">
                   {{ threadStateMap[thread.state as ThreadState]?.label || thread.state }}
@@ -484,12 +528,7 @@ const formatCpuTime = (cpuTimeNanos?: number) => {
     </NSpin>
 
     <!-- Dump文本窗口 -->
-    <NModal
-      v-model:show="showDumpModal"
-      preset="dialog"
-      title="线程Dump文本"
-      style="width: 800px; max-height: 80vh"
-    >
+    <NModal v-model:show="showDumpModal" preset="dialog" title="线程Dump文本" style="width: 800px; max-height: 80vh">
       <div class="dump-content">
         <pre>{{ dumpText }}</pre>
       </div>

@@ -2,8 +2,9 @@
  * 系统设置 E2E 测试
  * @description 测试系统配置、菜单管理、角色管理、用户管理等系统功能
  */
-import { test, expect, Page } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS } from './utils/test-helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
 import { waitForLoadingSpinner } from './utils/wait-helpers';
 
 /** 测试数据 */
@@ -29,7 +30,9 @@ class SystemSettingsPage {
   /** 等待页面加载完成 */
   async waitForPageLoad() {
     await this.page.waitForLoadState('networkidle');
-    await this.page.waitForSelector('.system-container, .setting-container, [class*="system"]', { timeout: 10000 }).catch(() => {});
+    await this.page
+      .waitForSelector('.system-container, .setting-container, [class*="system"]', { timeout: 10000 })
+      .catch(() => {});
   }
 
   /** 获取搜索输入框 */
@@ -39,17 +42,23 @@ class SystemSettingsPage {
 
   /** 获取添加按钮 */
   getAddButton() {
-    return this.page.locator('button:has-text("新增"), button:has-text("添加"), button:has-text("创建"), .add-btn').first();
+    return this.page
+      .locator('button:has-text("新增"), button:has-text("添加"), button:has-text("创建"), .add-btn')
+      .first();
   }
 
   /** 获取编辑按钮 */
   getEditButton(name: string) {
-    return this.page.locator(`tr:has-text("${name}") button:has-text("编辑"), .item:has-text("${name}") .edit-btn`).first();
+    return this.page
+      .locator(`tr:has-text("${name}") button:has-text("编辑"), .item:has-text("${name}") .edit-btn`)
+      .first();
   }
 
   /** 获取删除按钮 */
   getDeleteButton(name: string) {
-    return this.page.locator(`tr:has-text("${name}") button:has-text("删除"), .item:has-text("${name}") .delete-btn`).first();
+    return this.page
+      .locator(`tr:has-text("${name}") button:has-text("删除"), .item:has-text("${name}") .delete-btn`)
+      .first();
   }
 
   /** 提交表单 */
@@ -75,7 +84,9 @@ describe('系统设置 E2E 测试', () => {
   describe('系统设置首页', () => {
     test('应该能够加载系统设置首页', async ({ page }) => {
       await settingsPage.goto();
-      await expect(page.locator('.setting-container, .system-container, [class*="setting"]')).toBeVisible({ timeout: 15000 });
+      await expect(page.locator('.setting-container, .system-container, [class*="setting"]')).toBeVisible({
+        timeout: 15000
+      });
     });
 
     test('应该能够显示设置菜单项', async ({ page }) => {
@@ -92,7 +103,9 @@ describe('系统设置 E2E 测试', () => {
       if (await menuManageLink.isVisible({ timeout: 3000 }).catch(() => false)) {
         await menuManageLink.click();
         await page.waitForTimeout(1000);
-        await expect(page.locator('.menu-tree, .menu-list, table')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('.menu-tree, .menu-list, table'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
@@ -102,7 +115,9 @@ describe('系统设置 E2E 测试', () => {
       if (await roleManageLink.isVisible({ timeout: 3000 }).catch(() => false)) {
         await roleManageLink.click();
         await page.waitForTimeout(1000);
-        await expect(page.locator('.role-list, table, .n-data-table')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('.role-list, table, .n-data-table'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
@@ -112,7 +127,9 @@ describe('系统设置 E2E 测试', () => {
       if (await userManageLink.isVisible({ timeout: 3000 }).catch(() => false)) {
         await userManageLink.click();
         await page.waitForTimeout(1000);
-        await expect(page.locator('.user-list, table, .n-data-table')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('.user-list, table, .n-data-table'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
@@ -122,7 +139,9 @@ describe('系统设置 E2E 测试', () => {
       if (await deptManageLink.isVisible({ timeout: 3000 }).catch(() => false)) {
         await deptManageLink.click();
         await page.waitForTimeout(1000);
-        await expect(page.locator('.dept-tree, .dept-list, table')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('.dept-tree, .dept-list, table'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
@@ -132,7 +151,9 @@ describe('系统设置 E2E 测试', () => {
       if (await postManageLink.isVisible({ timeout: 3000 }).catch(() => false)) {
         await postManageLink.click();
         await page.waitForTimeout(1000);
-        await expect(page.locator('.post-list, table, .n-data-table')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('.post-list, table, .n-data-table'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
@@ -142,7 +163,9 @@ describe('系统设置 E2E 测试', () => {
       if (await dictManageLink.isVisible({ timeout: 3000 }).catch(() => false)) {
         await dictManageLink.click();
         await page.waitForTimeout(1000);
-        await expect(page.locator('.dict-list, table')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('.dict-list, table'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
@@ -152,7 +175,9 @@ describe('系统设置 E2E 测试', () => {
       if (await configManageLink.isVisible({ timeout: 3000 }).catch(() => false)) {
         await configManageLink.click();
         await page.waitForTimeout(1000);
-        await expect(page.locator('.config-list, .setting-form')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('.config-list, .setting-form'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
@@ -190,7 +215,9 @@ describe('系统设置 E2E 测试', () => {
       if (await addBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await addBtn.click();
         await page.waitForTimeout(500);
-        await expect(page.locator('.n-dialog, .n-drawer, [role="dialog"]')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('.n-dialog, .n-drawer, [role="dialog"]'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
@@ -201,7 +228,9 @@ describe('系统设置 E2E 测试', () => {
       if (await addChildBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await addChildBtn.click();
         await page.waitForTimeout(500);
-        await expect(page.locator('.n-dialog, .n-drawer, [role="dialog"]')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('.n-dialog, .n-drawer, [role="dialog"]'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
@@ -212,7 +241,9 @@ describe('系统设置 E2E 测试', () => {
       if (await editBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await editBtn.click();
         await page.waitForTimeout(500);
-        await expect(page.locator('.n-dialog, .n-drawer')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('.n-dialog, .n-drawer'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
@@ -223,7 +254,9 @@ describe('系统设置 E2E 测试', () => {
       if (await deleteBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await deleteBtn.click();
         await page.waitForTimeout(500);
-        await expect(page.locator('.n-popconfirm, .n-dialog, text:has-text("确认")')).toBeVisible({ timeout: 3000 }).catch(() => {});
+        await expect(page.locator('.n-popconfirm, .n-dialog, text:has-text("确认")'))
+          .toBeVisible({ timeout: 3000 })
+          .catch(() => {});
       }
     });
 
@@ -234,7 +267,9 @@ describe('系统设置 E2E 测试', () => {
       if (await deleteBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await deleteBtn.click();
         await page.waitForTimeout(500);
-        await expect(page.locator('text:has-text("确认"), text:has-text("删除")')).toBeVisible({ timeout: 3000 }).catch(() => {});
+        await expect(page.locator('text:has-text("确认"), text:has-text("删除")'))
+          .toBeVisible({ timeout: 3000 })
+          .catch(() => {});
       }
     });
 
@@ -257,7 +292,9 @@ describe('系统设置 E2E 测试', () => {
         await page.waitForTimeout(500);
         await settingsPage.submitForm();
         await page.waitForTimeout(1000);
-        await expect(page.locator('.n-form-item-feedback-wrapper, .error-tip')).toBeVisible({ timeout: 3000 }).catch(() => {});
+        await expect(page.locator('.n-form-item-feedback-wrapper, .error-tip'))
+          .toBeVisible({ timeout: 3000 })
+          .catch(() => {});
       }
     });
   });
@@ -287,7 +324,9 @@ describe('系统设置 E2E 测试', () => {
       if (await addBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await addBtn.click();
         await page.waitForTimeout(500);
-        await expect(page.locator('.n-dialog, .n-drawer')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('.n-dialog, .n-drawer'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
@@ -298,7 +337,9 @@ describe('系统设置 E2E 测试', () => {
       if (await editBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await editBtn.click();
         await page.waitForTimeout(500);
-        await expect(page.locator('.n-dialog, .n-drawer')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('.n-dialog, .n-drawer'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
@@ -309,36 +350,48 @@ describe('系统设置 E2E 测试', () => {
       if (await deleteBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await deleteBtn.click();
         await page.waitForTimeout(500);
-        await expect(page.locator('.n-popconfirm, .n-dialog, text:has-text("确认")')).toBeVisible({ timeout: 3000 }).catch(() => {});
+        await expect(page.locator('.n-popconfirm, .n-dialog, text:has-text("确认")'))
+          .toBeVisible({ timeout: 3000 })
+          .catch(() => {});
       }
     });
 
     test('应该能够分配角色权限', async ({ page }) => {
       await settingsPage.goto('/system/role');
       await page.waitForTimeout(1000);
-      const permissionBtn = page.locator('table tr:first-child button:has-text("权限"), button:has-text("分配权限")').first();
+      const permissionBtn = page
+        .locator('table tr:first-child button:has-text("权限"), button:has-text("分配权限")')
+        .first();
       if (await permissionBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await permissionBtn.click();
         await page.waitForTimeout(500);
-        await expect(page.locator('.n-drawer, .n-dialog, [class*="permission"]')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('.n-drawer, .n-dialog, [class*="permission"]'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
     test('权限分配应该显示菜单树', async ({ page }) => {
       await settingsPage.goto('/system/role');
       await page.waitForTimeout(1000);
-      const permissionBtn = page.locator('table tr:first-child button:has-text("权限"), button:has-text("分配权限")').first();
+      const permissionBtn = page
+        .locator('table tr:first-child button:has-text("权限"), button:has-text("分配权限")')
+        .first();
       if (await permissionBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await permissionBtn.click();
         await page.waitForTimeout(500);
-        await expect(page.locator('.n-tree, .menu-tree, [class*="permission"]')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('.n-tree, .menu-tree, [class*="permission"]'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
     test('应该能够勾选菜单权限', async ({ page }) => {
       await settingsPage.goto('/system/role');
       await page.waitForTimeout(1000);
-      const permissionBtn = page.locator('table tr:first-child button:has-text("权限"), button:has-text("分配权限")').first();
+      const permissionBtn = page
+        .locator('table tr:first-child button:has-text("权限"), button:has-text("分配权限")')
+        .first();
       if (await permissionBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await permissionBtn.click();
         await page.waitForTimeout(500);
@@ -353,7 +406,9 @@ describe('系统设置 E2E 测试', () => {
     test('应该能够保存权限设置', async ({ page }) => {
       await settingsPage.goto('/system/role');
       await page.waitForTimeout(1000);
-      const permissionBtn = page.locator('table tr:first-child button:has-text("权限"), button:has-text("分配权限")').first();
+      const permissionBtn = page
+        .locator('table tr:first-child button:has-text("权限"), button:has-text("分配权限")')
+        .first();
       if (await permissionBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await permissionBtn.click();
         await page.waitForTimeout(500);
@@ -391,7 +446,9 @@ describe('系统设置 E2E 测试', () => {
       if (await addBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await addBtn.click();
         await page.waitForTimeout(500);
-        await expect(page.locator('.n-dialog, .n-drawer, form')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('.n-dialog, .n-drawer, form'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
@@ -402,25 +459,33 @@ describe('系统设置 E2E 测试', () => {
       if (await editBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await editBtn.click();
         await page.waitForTimeout(500);
-        await expect(page.locator('.n-dialog, .n-drawer')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('.n-dialog, .n-drawer'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
     test('应该能够重置用户密码', async ({ page }) => {
       await settingsPage.goto('/system/user');
       await page.waitForTimeout(1000);
-      const resetBtn = page.locator('table tr:first-child button:has-text("重置密码"), button:has-text("密码")').first();
+      const resetBtn = page
+        .locator('table tr:first-child button:has-text("重置密码"), button:has-text("密码")')
+        .first();
       if (await resetBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await resetBtn.click();
         await page.waitForTimeout(500);
-        await expect(page.locator('.n-dialog, text:has-text("确认")')).toBeVisible({ timeout: 3000 }).catch(() => {});
+        await expect(page.locator('.n-dialog, text:has-text("确认")'))
+          .toBeVisible({ timeout: 3000 })
+          .catch(() => {});
       }
     });
 
     test('应该能够启用禁用用户', async ({ page }) => {
       await settingsPage.goto('/system/user');
       await page.waitForTimeout(1000);
-      const statusSwitch = page.locator('table tr:first-child .n-switch, table tr:first-child [class*="switch"]').first();
+      const statusSwitch = page
+        .locator('table tr:first-child .n-switch, table tr:first-child [class*="switch"]')
+        .first();
       if (await statusSwitch.isVisible({ timeout: 3000 }).catch(() => false)) {
         await statusSwitch.click();
         await page.waitForTimeout(500);
@@ -434,7 +499,9 @@ describe('系统设置 E2E 测试', () => {
       if (await deleteBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await deleteBtn.click();
         await page.waitForTimeout(500);
-        await expect(page.locator('.n-popconfirm, .n-dialog, text:has-text("确认")')).toBeVisible({ timeout: 3000 }).catch(() => {});
+        await expect(page.locator('.n-popconfirm, .n-dialog, text:has-text("确认")'))
+          .toBeVisible({ timeout: 3000 })
+          .catch(() => {});
       }
     });
 
@@ -447,18 +514,24 @@ describe('系统设置 E2E 测试', () => {
         await page.waitForTimeout(500);
         await settingsPage.submitForm();
         await page.waitForTimeout(1000);
-        await expect(page.locator('.n-form-item-feedback-wrapper, .error-tip')).toBeVisible({ timeout: 3000 }).catch(() => {});
+        await expect(page.locator('.n-form-item-feedback-wrapper, .error-tip'))
+          .toBeVisible({ timeout: 3000 })
+          .catch(() => {});
       }
     });
 
     test('应该能够分配用户角色', async ({ page }) => {
       await settingsPage.goto('/system/user');
       await page.waitForTimeout(1000);
-      const assignRoleBtn = page.locator('table tr:first-child button:has-text("分配角色"), button:has-text("角色")').first();
+      const assignRoleBtn = page
+        .locator('table tr:first-child button:has-text("分配角色"), button:has-text("角色")')
+        .first();
       if (await assignRoleBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await assignRoleBtn.click();
         await page.waitForTimeout(500);
-        await expect(page.locator('.n-dialog, .n-drawer, [class*="role"]')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('.n-dialog, .n-drawer, [class*="role"]'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
   });
@@ -477,7 +550,9 @@ describe('系统设置 E2E 测试', () => {
       if (await addBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await addBtn.click();
         await page.waitForTimeout(500);
-        await expect(page.locator('.n-dialog, .n-drawer')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('.n-dialog, .n-drawer'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
@@ -488,7 +563,9 @@ describe('系统设置 E2E 测试', () => {
       if (await editBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await editBtn.click();
         await page.waitForTimeout(500);
-        await expect(page.locator('.n-dialog, .n-drawer')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('.n-dialog, .n-drawer'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
@@ -499,7 +576,9 @@ describe('系统设置 E2E 测试', () => {
       if (await deleteBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await deleteBtn.click();
         await page.waitForTimeout(500);
-        await expect(page.locator('.n-popconfirm, .n-dialog, text:has-text("确认")')).toBeVisible({ timeout: 3000 }).catch(() => {});
+        await expect(page.locator('.n-popconfirm, .n-dialog, text:has-text("确认")'))
+          .toBeVisible({ timeout: 3000 })
+          .catch(() => {});
       }
     });
   });
@@ -518,7 +597,9 @@ describe('系统设置 E2E 测试', () => {
       if (await editBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await editBtn.click();
         await page.waitForTimeout(500);
-        await expect(page.locator('.n-dialog, form')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('.n-dialog, form'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
@@ -529,9 +610,11 @@ describe('系统设置 E2E 测试', () => {
       if (await editBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await editBtn.click();
         await page.waitForTimeout(500);
-        const valueInput = page.locator('input[placeholder*="值"], textarea[placeholder*="值"], input[placeholder*="config"]');
+        const valueInput = page.locator(
+          'input[placeholder*="值"], textarea[placeholder*="值"], input[placeholder*="config"]'
+        );
         if (await valueInput.isVisible({ timeout: 2000 }).catch(() => false)) {
-          await valueInput.fill('test_value_' + Date.now());
+          await valueInput.fill(`test_value_${Date.now()}`);
           await settingsPage.submitForm();
           await page.waitForTimeout(1000);
         }
@@ -553,7 +636,9 @@ describe('系统设置 E2E 测试', () => {
       if (await addBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await addBtn.click();
         await page.waitForTimeout(500);
-        await expect(page.locator('.n-dialog, .n-drawer')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('.n-dialog, .n-drawer'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
@@ -564,7 +649,9 @@ describe('系统设置 E2E 测试', () => {
       if (await viewBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await viewBtn.click();
         await page.waitForTimeout(1000);
-        await expect(page.locator('.dict-data-list, table')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('.dict-data-list, table'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
   });

@@ -1,164 +1,7 @@
-<template>
-  <div class="text-wrapper">
-    <n-card :bordered="false" title="发布学院文章">
-      <n-form label-placement="left" label-width="100">
-        <!-- 文件夹选择 -->
-        <n-form-item label="文件夹名称">
-          <n-cascader
-            v-model:value="formData.parentPath"
-            :options="folderOptions"
-            placeholder="请选择文件夹名称"
-            clearable
-            check-strategy="child"
-            @change="handleFolderChange"
-          />
-        </n-form-item>
-
-        <!-- 标题 -->
-        <n-form-item label="标题">
-          <n-input
-            v-model:value="formData.articleTitle"
-            placeholder="请输入文章标题"
-            :maxlength="199"
-            show-count
-          />
-        </n-form-item>
-
-        <!-- 副标题 -->
-        <n-form-item label="副标题">
-          <n-input
-            v-model:value="formData.subtitle"
-            placeholder="请输入副标题"
-            :maxlength="199"
-            show-count
-          />
-        </n-form-item>
-
-        <!-- 添加文件 -->
-        <n-form-item label="添加文件">
-          <n-upload
-            action="/api/admin/FileUploadServer/uploadFile"
-            :headers="headers"
-            :data="{ direName: 'fly' }"
-            :default-file-list="defaultFileList"
-            @change="handleFileChange"
-          >
-            <n-button :disabled="docFileListState">
-              <template #icon>
-                <n-icon aria-hidden="true"><Upload /></n-icon>
-              </template>
-              选择文件
-            </n-button>
-          </n-upload>
-        </n-form-item>
-
-        <!-- 内容编辑器 -->
-        <n-form-item label="内容">
-          <div class="editor-wrapper">
-            <n-input
-              v-model:value="formData.content"
-              type="textarea"
-              placeholder="请输入文章内容"
-              :rows="10"
-            />
-          </div>
-        </n-form-item>
-
-        <!-- 封面 -->
-        <n-form-item label="封面">
-          <n-upload
-            action="/api/admin/FileUploadServer/uploadFile"
-            list-type="image-card"
-            :file-list="fileList"
-            :headers="headers"
-            :data="{ direName: 'fly' }"
-            @preview="handlePreview"
-            @change="handleCoverChange"
-          >
-            <n-button v-if="fileList.length < 1">
-              <template #icon>
-                <n-icon aria-hidden="true"><Plus /></n-icon>
-              </template>
-              上传封面
-            </n-button>
-          </n-upload>
-          <n-modal
-            v-model:show="previewVisible"
-            preset="card"
-            title="预览"
-            style="width: 600px;"
-            :bordered="false"
-          >
-            <img :src="previewImage" style="width: 100%;" alt="" />
-          </n-modal>
-        </n-form-item>
-
-        <!-- 栏目 + 分类 + 标签 -->
-        <n-grid :cols="3" :x-gap="16">
-          <n-gi>
-            <n-form-item label="栏目">
-              <n-select
-                v-model:value="formData.columnId"
-                :options="columnOptions"
-                placeholder="请选择栏目"
-                clearable
-                @update:value="handleColumnChange"
-              />
-            </n-form-item>
-          </n-gi>
-          <n-gi>
-            <n-form-item label="分类">
-              <n-select
-                v-model:value="formData.classId"
-                :options="classifyOptions"
-                placeholder="请选择分类"
-                clearable
-                @update:value="handleClassifyChange"
-              />
-            </n-form-item>
-          </n-gi>
-          <n-gi>
-            <n-form-item label="标签">
-              <div class="tags-wrapper">
-                <n-tag
-                  v-for="tag in tags"
-                  :key="tag"
-                  closable
-                  @close="handleTagClose(tag)"
-                >
-                  {{ tag.length > 20 ? tag.slice(0, 20) + '...' : tag }}
-                </n-tag>
-                <n-input
-                  v-if="inputVisible"
-                  ref="tagInputRef"
-                  v-model:value="inputValue"
-                  size="small"
-                  style="width: 80px;"
-                  @blur="confirmTag"
-                  @keyup.enter="confirmTag"
-                />
-                <n-button v-else size="small" text @click="showTagInput">
-                  <n-icon aria-hidden="true"><Add /></n-icon>
-                  新标签
-                </n-button>
-              </div>
-            </n-form-item>
-          </n-gi>
-        </n-grid>
-
-        <!-- 提交按钮 -->
-        <div class="form-actions">
-          <n-button type="primary" @click="handleSubmit">{{ edit ? '确定修改' : '立即发布' }}</n-button>
-        </div>
-      </n-form>
-    </n-card>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, nextTick } from 'vue';
-import type { LibraryColumn, LibraryClassItem } from '@/service/api/market';
-import { fetchLibraryColumns, fetchLibraryClasses } from '@/service/api/market';
+import { nextTick, reactive, ref } from 'vue';
+import type { LibraryClassItem, LibraryColumn } from '@/service/api/market';
+import { fetchLibraryClasses, fetchLibraryColumns } from '@/service/api/market';
 
 interface FolderOption {
   value: string;
@@ -253,7 +96,7 @@ const handleFileChange = (options: { fileList: any[] }) => {
   if (options.fileList.length > 0) {
     const file = options.fileList[0];
     formData.fileName = file.name;
-    formData.fileType = '.' + file.name.split('.').pop();
+    formData.fileType = `.${file.name.split('.').pop()}`;
     docFileListState.value = true;
   } else {
     docFileListState.value = false;
@@ -307,6 +150,137 @@ const handleSubmit = () => {
 // 初始化
 loadColumns();
 </script>
+
+<template>
+  <div class="text-wrapper">
+    <NCard :bordered="false" title="发布学院文章">
+      <NForm label-placement="left" label-width="100">
+        <!-- 文件夹选择 -->
+        <NFormItem label="文件夹名称">
+          <NCascader
+            v-model:value="formData.parentPath"
+            :options="folderOptions"
+            placeholder="请选择文件夹名称"
+            clearable
+            check-strategy="child"
+            @change="handleFolderChange"
+          />
+        </NFormItem>
+
+        <!-- 标题 -->
+        <NFormItem label="标题">
+          <NInput v-model:value="formData.articleTitle" placeholder="请输入文章标题" :maxlength="199" show-count />
+        </NFormItem>
+
+        <!-- 副标题 -->
+        <NFormItem label="副标题">
+          <NInput v-model:value="formData.subtitle" placeholder="请输入副标题" :maxlength="199" show-count />
+        </NFormItem>
+
+        <!-- 添加文件 -->
+        <NFormItem label="添加文件">
+          <NUpload
+            action="/api/admin/FileUploadServer/uploadFile"
+            :headers="headers"
+            :data="{ direName: 'fly' }"
+            :default-file-list="defaultFileList"
+            @change="handleFileChange"
+          >
+            <NButton :disabled="docFileListState">
+              <template #icon>
+                <NIcon aria-hidden="true"><Upload /></NIcon>
+              </template>
+              选择文件
+            </NButton>
+          </NUpload>
+        </NFormItem>
+
+        <!-- 内容编辑器 -->
+        <NFormItem label="内容">
+          <div class="editor-wrapper">
+            <NInput v-model:value="formData.content" type="textarea" placeholder="请输入文章内容" :rows="10" />
+          </div>
+        </NFormItem>
+
+        <!-- 封面 -->
+        <NFormItem label="封面">
+          <NUpload
+            action="/api/admin/FileUploadServer/uploadFile"
+            list-type="image-card"
+            :file-list="fileList"
+            :headers="headers"
+            :data="{ direName: 'fly' }"
+            @preview="handlePreview"
+            @change="handleCoverChange"
+          >
+            <NButton v-if="fileList.length < 1">
+              <template #icon>
+                <NIcon aria-hidden="true"><Plus /></NIcon>
+              </template>
+              上传封面
+            </NButton>
+          </NUpload>
+          <NModal v-model:show="previewVisible" preset="card" title="预览" style="width: 600px" :bordered="false">
+            <img :src="previewImage" style="width: 100%" alt="" />
+          </NModal>
+        </NFormItem>
+
+        <!-- 栏目 + 分类 + 标签 -->
+        <NGrid :cols="3" :x-gap="16">
+          <NGi>
+            <NFormItem label="栏目">
+              <NSelect
+                v-model:value="formData.columnId"
+                :options="columnOptions"
+                placeholder="请选择栏目"
+                clearable
+                @update:value="handleColumnChange"
+              />
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="分类">
+              <NSelect
+                v-model:value="formData.classId"
+                :options="classifyOptions"
+                placeholder="请选择分类"
+                clearable
+                @update:value="handleClassifyChange"
+              />
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="标签">
+              <div class="tags-wrapper">
+                <NTag v-for="tag in tags" :key="tag" closable @close="handleTagClose(tag)">
+                  {{ tag.length > 20 ? tag.slice(0, 20) + '...' : tag }}
+                </NTag>
+                <NInput
+                  v-if="inputVisible"
+                  ref="tagInputRef"
+                  v-model:value="inputValue"
+                  size="small"
+                  style="width: 80px"
+                  @blur="confirmTag"
+                  @keyup.enter="confirmTag"
+                />
+                <NButton v-else size="small" text @click="showTagInput">
+                  <NIcon aria-hidden="true"><Add /></NIcon>
+                  新标签
+                </NButton>
+              </div>
+            </NFormItem>
+          </NGi>
+        </NGrid>
+
+        <!-- 提交按钮 -->
+        <div class="form-actions">
+          <NButton type="primary" @click="handleSubmit">{{ edit ? '确定修改' : '立即发布' }}</NButton>
+        </div>
+      </NForm>
+    </NCard>
+  </div>
+</template>
 
 <style scoped>
 .text-wrapper {

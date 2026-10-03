@@ -4,18 +4,16 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
   fetchFavoriteList: vi.fn(),
   fetchAddFavorite: vi.fn(),
-  fetchRemoveFavorite: vi.fn(),
+  fetchRemoveFavorite: vi.fn()
 }));
 
-const routes = [
-  { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-];
+const routes = [{ path: '/', name: 'home', component: { template: '<div>Home</div>' } }];
 
 describe('Workflow Favorite - 页面加载测试', () => {
   let router: ReturnType<typeof createRouter>;
@@ -29,9 +27,7 @@ describe('Workflow Favorite - 页面加载测试', () => {
     const { fetchFavoriteList } = await import('@/service/api/workflow');
     (fetchFavoriteList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: [
-        { id: '1', processName: '请假流程', addTime: '2024-01-15' },
-      ],
+      data: [{ id: '1', processName: '请假流程', addTime: '2024-01-15' }]
     });
 
     const result = await fetchFavoriteList();

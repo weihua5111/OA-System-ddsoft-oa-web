@@ -4,45 +4,32 @@
  * 对应j前端 taskMini/log.vue
  */
 import { defineOptions } from 'vue';
-import { NTimeline, NTimelineItem, NAvatar, NIcon } from 'naive-ui';
-
+import { NAvatar, NIcon, NTimeline, NTimelineItem } from 'naive-ui';
 import type { TaskMiniLog } from '@/service/api/oa';
-
-defineOptions({ name: 'TaskMiniLog' });
 
 defineProps<{
   list: TaskMiniLog[];
 }>();
+
+defineOptions({ name: 'TaskMiniLog' });
 </script>
 
 <template>
   <div class="taskmini-log">
     <NTimeline v-if="list.length > 0">
-      <NTimelineItem
-        v-for="(item, index) in list"
-        :key="index"
-        :content="item.memo"
-        :time="item.createDate"
-      >
+      <NTimelineItem v-for="(item, index) in list" :key="index" :content="item.memo" :time="item.createDate">
         <template #avatar>
-          <NAvatar
-            :size="24"
-            :src="item.userId ? `/api/user/avatar/${item.userId}` : undefined"
-          />
+          <NAvatar :size="24" :src="item.userId ? `/api/user/avatar/${item.userId}` : undefined" />
         </template>
         <div class="log-item">
           <span class="log-date">{{ item.createDate }}</span>
           <span class="log-user">{{ item.userName }}</span>
         </div>
-        <div class="log-ip">
-          IP：{{ item.loginIp }}
-        </div>
+        <div class="log-ip">IP：{{ item.loginIp }}</div>
       </NTimelineItem>
     </NTimeline>
 
-    <div v-else class="no-data">
-      暂无日志记录
-    </div>
+    <div v-else class="no-data">暂无日志记录</div>
   </div>
 </template>
 

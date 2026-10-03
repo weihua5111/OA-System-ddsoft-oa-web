@@ -5,13 +5,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref } from 'vue';
-import { NModal, NForm, NFormItem, NInput, NButton, NSpace, NAvatar, NIcon, NCheckbox, useMessage } from 'naive-ui';
-
+import { NAvatar, NButton, NCheckbox, NForm, NFormItem, NIcon, NInput, NModal, NSpace, useMessage } from 'naive-ui';
 import { fetchTaskMiniUrge } from '@/service/api/oa';
-
-defineOptions({ name: 'TaskMiniUrge' });
-
-const message = useMessage();
 
 // ==================== 属性 ====================
 
@@ -23,6 +18,10 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'success'): void;
 }>();
+
+defineOptions({ name: 'TaskMiniUrge' });
+
+const message = useMessage();
 
 // ==================== 状态 ====================
 
@@ -57,9 +56,7 @@ function toggleCheck(index: number) {
 
 /** 提交催办 */
 async function handleSubmit() {
-  const selectedIds = selectedUsers.value
-    .filter(u => u.check)
-    .map(u => u.id);
+  const selectedIds = selectedUsers.value.filter(u => u.check).map(u => u.id);
 
   if (selectedIds.length === 0) {
     message.error('请选择催办人员');
@@ -95,13 +92,7 @@ function handleCancel() {
 </script>
 
 <template>
-  <NModal
-    v-model:show="visible"
-    preset="card"
-    title="催办"
-    style="width: 500px"
-    :mask-closable="false"
-  >
+  <NModal v-model:show="visible" preset="card" title="催办" style="width: 500px" :mask-closable="false">
     <NForm label-placement="left" label-width="80">
       <NFormItem label="选择人员">
         <div class="user-list">
@@ -109,18 +100,16 @@ function handleCancel() {
             v-for="(user, index) in selectedUsers"
             :key="user.id"
             class="user-item"
+            role="button"
+            tabindex="0"
             @click="toggleCheck(index)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="checkbox-wrapper">
-              <NCheckbox
-                :checked="user.check"
-                @click.stop="toggleCheck(index)"
-              />
+              <NCheckbox :checked="user.check" @click.stop="toggleCheck(index)" />
             </div>
-            <NAvatar
-              :size="40"
-              :src="user.photo ? `/api${user.photo}` : undefined"
-            />
+            <NAvatar :size="40" :src="user.photo ? `/api${user.photo}` : undefined" />
             <span class="user-name">{{ user.name }}</span>
             <span v-if="user.check" class="check-icon">
               <NIcon name="check-circle" aria-hidden="true" />
@@ -130,25 +119,14 @@ function handleCancel() {
       </NFormItem>
 
       <NFormItem label="催办内容">
-        <NInput
-          v-model:value="content"
-          type="textarea"
-          :rows="4"
-          placeholder="请输入催办内容"
-        />
+        <NInput v-model:value="content" type="textarea" :rows="4" placeholder="请输入催办内容" />
       </NFormItem>
     </NForm>
 
     <template #footer>
       <NSpace justify="end">
         <NButton @click="handleCancel">取消</NButton>
-        <NButton
-          type="primary"
-          :loading="submitLoading"
-          @click="handleSubmit"
-        >
-          确定
-        </NButton>
+        <NButton type="primary" :loading="submitLoading" @click="handleSubmit">确定</NButton>
       </NSpace>
     </template>
   </NModal>

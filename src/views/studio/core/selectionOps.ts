@@ -9,10 +9,7 @@ import { buildInheritMap, inheritOf } from './lockHideInherit';
 import { buildParentMap } from './selectionDepth';
 
 /** 可参与选择的节点：非隐藏、非选中拦截。 */
-export function selectableIds(
-  nodes: readonly ComponentSchema[],
-  depthTop: string | null
-): string[] {
+export function selectableIds(nodes: readonly ComponentSchema[], depthTop: string | null): string[] {
   const inherit = buildInheritMap(nodes as ComponentSchema[]);
   const parentOf = depthTop ? buildParentMap(nodes as ComponentSchema[]) : null;
   const out: string[] = [];
@@ -38,10 +35,7 @@ export function selectableIds(
 }
 
 /** 全选：深度内全部可选。 */
-export function planSelectAll(
-  nodes: readonly ComponentSchema[],
-  depthTop: string | null
-): string[] {
+export function planSelectAll(nodes: readonly ComponentSchema[], depthTop: string | null): string[] {
   return selectableIds(nodes, depthTop);
 }
 
@@ -56,10 +50,7 @@ export function planInvertSelection(
 }
 
 /** 选择父级：单选时取 parentId；多选取公共父（若有）。 */
-export function planSelectParent(
-  nodes: readonly ComponentSchema[],
-  selectedIds: readonly string[]
-): string | null {
+export function planSelectParent(nodes: readonly ComponentSchema[], selectedIds: readonly string[]): string | null {
   if (selectedIds.length === 0) return null;
   const parentOf = buildParentMap(nodes as ComponentSchema[]);
   const parents = selectedIds.map(id => parentOf.get(id) ?? null);
@@ -81,9 +72,7 @@ export function planSelectSiblings(
   if (parents.size !== 1) return [...selectedIds];
   const parentId = [...parents][0] ?? null;
   const pool = new Set(selectableIds(nodes, depthTop));
-  return nodes
-    .filter(n => (n.parentId ?? null) === parentId && pool.has(n.id))
-    .map(n => n.id);
+  return nodes.filter(n => (n.parentId ?? null) === parentId && pool.has(n.id)).map(n => n.id);
 }
 
 /**

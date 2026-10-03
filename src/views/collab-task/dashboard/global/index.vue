@@ -3,20 +3,30 @@
  * 全局数据看板（§6.1.3）
  * 任务总量 / 完成率趋势 / 类型分布饼图 / 平均完成周期 / 新增vs完成对比曲线
  */
-import { NCard, NGrid, NGi, NStatistic, NText } from 'naive-ui';
-
 import { computed, onMounted, ref, watch } from 'vue';
+import { NCard, NGi, NGrid, NStatistic, NText } from 'naive-ui';
 import { fetchStatistics } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
-import type { TaskStatistics } from '@/types/api/collab-task';
 import type { ECOption } from '@/hooks/common/echarts';
+import type { TaskStatistics } from '@/types/api/collab-task';
 import EChartBox from '@/views/collab-task/components/EChartBox.vue';
 
 defineOptions({ name: 'CollabTaskDashboardGlobal' });
 
 const store = useCollabTaskStore();
 const days = ref(14);
-const stats = ref<TaskStatistics>({ total: 0, doing: 0, done: 0, overdue: 0, doneRate: 0, avgCycleDays: 0, byStatus: {}, byType: {}, trend: [], memberLoad: [] });
+const stats = ref<TaskStatistics>({
+  total: 0,
+  doing: 0,
+  done: 0,
+  overdue: 0,
+  doneRate: 0,
+  avgCycleDays: 0,
+  byStatus: {},
+  byType: {},
+  trend: [],
+  memberLoad: []
+});
 
 async function load() {
   stats.value = (await fetchStatistics('global', days.value)).data;
@@ -28,7 +38,14 @@ watch(() => store.version, load);
 const pieOption = computed<ECOption>(() => ({
   tooltip: { trigger: 'item' },
   legend: { bottom: 0, textStyle: { fontSize: 11 } },
-  series: [{ type: 'pie', radius: ['38%', '64%'], data: Object.entries(stats.value.byType).map(([name, value]) => ({ name, value })), label: { fontSize: 11 } }]
+  series: [
+    {
+      type: 'pie',
+      radius: ['38%', '64%'],
+      data: Object.entries(stats.value.byType).map(([name, value]) => ({ name, value })),
+      label: { fontSize: 11 }
+    }
+  ]
 }));
 
 /** 完成率趋势 + 新增vs完成对比曲线 */
@@ -40,7 +57,13 @@ const trendOption = computed<ECOption>(() => ({
   yAxis: { type: 'value', minInterval: 1 },
   series: [
     { name: '新增任务', type: 'bar', data: stats.value.trend.map(t => t.created), itemStyle: { color: '#2080f0' } },
-    { name: '完成任务', type: 'line', smooth: true, data: stats.value.trend.map(t => t.done), itemStyle: { color: '#18a058' } }
+    {
+      name: '完成任务',
+      type: 'line',
+      smooth: true,
+      data: stats.value.trend.map(t => t.done),
+      itemStyle: { color: '#18a058' }
+    }
   ]
 }));
 </script>
@@ -49,22 +72,42 @@ const trendOption = computed<ECOption>(() => ({
   <div style="display: flex; flex-direction: column; gap: 12px">
     <!-- 核心指标 -->
     <NGrid :cols="5" :x-gap="12">
-      <NGi><NCard size="small"><NStatistic label="任务总量" :value="stats.total" /></NCard></NGi>
-      <NGi><NCard size="small"><NStatistic label="进行中" :value="stats.doing"><template #suffix><NText depth="3" style="font-size: 12px">项</NText></template></NStatistic></NCard></NGi>
-      <NGi><NCard size="small"><NStatistic label="已完成" :value="stats.done" /></NCard></NGi>
-      <NGi><NCard size="small"><NStatistic label="逾期" :value="stats.overdue"><template #prefix><span style="color: #d03050">!</span></template></NStatistic></NCard></NGi>
-      <NGi><NCard size="small"><NStatistic label="完成率" :value="stats.doneRate"><template #suffix>%</template></NStatistic></NCard></NGi>
+      <NGi>
+        <NCard size="small"><NStatistic label="任务总量" :value="stats.total" /></NCard>
+      </NGi>
+      <NGi>
+        <NCard size="small">
+          <NStatistic label="进行中" :value="stats.doing">
+            <template #suffix><NText depth="3" style="font-size: 12px">项</NText></template>
+          </NStatistic>
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard size="small"><NStatistic label="已完成" :value="stats.done" /></NCard>
+      </NGi>
+      <NGi>
+        <NCard size="small">
+          <NStatistic label="逾期" :value="stats.overdue">
+            <template #prefix><span style="color: #d03050">!</span></template>
+          </NStatistic>
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard size="small">
+          <NStatistic label="完成率" :value="stats.doneRate"><template #suffix>%</template></NStatistic>
+        </NCard>
+      </NGi>
     </NGrid>
 
     <NGrid :cols="2" :x-gap="12" :y-gap="12">
       <NGi>
         <NCard title="新增 vs 完成 对比曲线（近 14 天）" size="small">
-          <EChartBox :option="trendOption" :height="'280px'" />
+          <EChartBox :option="trendOption" height="280px" />
         </NCard>
       </NGi>
       <NGi>
         <NCard title="任务类型分布" size="small">
-          <EChartBox :option="pieOption" :height="'280px'" />
+          <EChartBox :option="pieOption" height="280px" />
         </NCard>
       </NGi>
       <NGi :span="2">

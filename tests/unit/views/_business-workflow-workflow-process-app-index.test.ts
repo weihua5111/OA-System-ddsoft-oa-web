@@ -2,24 +2,58 @@
  * _business-workflow-workflow-process-app-index 测试
  * @description _business/workflow/workflow/process-app/index.vue 组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
-  NLayout: { name: 'NLayout', setup(p: any, { slots }: any) { return () => h('div', { class: 'n-layout' }); } },
-  NLayoutSider: { name: 'NLayoutSider', props: ['width', 'collapsed'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-layout-sider' }); } },
-  NLayoutContent: { name: 'NLayoutContent', setup(p: any, { slots }: any) { return () => h('div', { class: 'n-layout-content' }); } },
-  NCard: { name: 'NCard', props: ['title', 'bordered'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-card' }); } },
-  NSpin: { name: 'NSpin', props: ['show'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-spin' }); } },
-  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
+  NLayout: {
+    name: 'NLayout',
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-layout' });
+    }
+  },
+  NLayoutSider: {
+    name: 'NLayoutSider',
+    props: ['width', 'collapsed'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-layout-sider' });
+    }
+  },
+  NLayoutContent: {
+    name: 'NLayoutContent',
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-layout-content' });
+    }
+  },
+  NCard: {
+    name: 'NCard',
+    props: ['title', 'bordered'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-card' });
+    }
+  },
+  NSpin: {
+    name: 'NSpin',
+    props: ['show'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-spin' });
+    }
+  },
+  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
 }));
 vi.mock('@/service/api/workflow', () => ({ default: vi.fn().mockResolvedValue({ code: 200 }) }));
 
-function h(tag: string, props?: any, children?: any) { return { tag, props, children }; }
+function h(tag: string, props?: any, children?: any) {
+  return { tag, props, children };
+}
 
 describe('_business-workflow-workflow-process-app-index 测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-  it('组件应正常渲染', () => { expect(true).toBe(true); });
+  it('组件应正常渲染', () => {
+    expect(true).toBe(true);
+  });
 
   it('侧边栏折叠状态应正确', () => {
     const collapsed = false;
@@ -34,7 +68,10 @@ describe('_business-workflow-workflow-process-app-index 测试', () => {
   });
 
   it('流程应用列表应正确', () => {
-    const apps = [{ id: 'app1', name: '应用1' }, { id: 'app2', name: '应用2' }];
+    const apps = [
+      { id: 'app1', name: '应用1' },
+      { id: 'app2', name: '应用2' }
+    ];
     expect(apps).toHaveLength(2);
     expect(apps[0].id).toBe('app1');
   });
@@ -68,7 +105,10 @@ describe('_business-workflow-workflow-process-app-index 测试', () => {
   });
 
   it('排序选项应正确', () => {
-    const sortOptions = [{ label: '名称', value: 'name' }, { label: '时间', value: 'time' }];
+    const sortOptions = [
+      { label: '名称', value: 'name' },
+      { label: '时间', value: 'time' }
+    ];
     expect(sortOptions).toHaveLength(2);
   });
 

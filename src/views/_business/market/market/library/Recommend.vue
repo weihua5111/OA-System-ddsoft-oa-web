@@ -1,3 +1,88 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { NIcon } from 'naive-ui';
+import {
+  type LibraryFileItem,
+  type LibraryUserInfo,
+  fetchLibraryFileList,
+  fetchLibraryUserInfo
+} from '@/service/api/market';
+
+interface FollowItem {
+  id: string;
+  name: string;
+  desc: string;
+  photo?: string;
+}
+
+const router = useRouter();
+const API_BASE = '/api';
+
+const userInfo = ref<LibraryUserInfo>({
+  fansCount: 0,
+  followCount: 0,
+  browseCount: 0,
+  user: { name: '', photo: '' }
+});
+const authorDocs = ref<LibraryFileItem[]>([]);
+const followRecommend = ref<FollowItem[]>([]);
+const showActions = ref(true);
+const favoriteActive = ref(false);
+const followActive = ref(false);
+const favoriteBadge = ref('1');
+const followBadge = ref('1');
+const fileCount = ref(0);
+
+const buildImgUrl = (path: string) => {
+  if (!path) return '';
+  return path.startsWith('http') ? path : `${API_BASE}${path}`;
+};
+
+const formatCount = (num?: number) => {
+  if (!num) return '0';
+  if (num >= 10000) return `${(num / 10000).toFixed(1)}w`;
+  if (num >= 1000) return `${(num / 1000).toFixed(1)}k`;
+  return num.toString();
+};
+
+const userLevel = ref(1);
+
+const handleAction = (type: string) => {
+  if (type === 'favorite') {
+    favoriteActive.value = !favoriteActive.value;
+    if (favoriteActive.value) favoriteBadge.value = '';
+  } else if (type === 'follow') {
+    followActive.value = !followActive.value;
+    if (followActive.value) followBadge.value = '';
+  }
+};
+
+const goToDetail = (id: string | number) => {
+  router.push(`/market/library/detail/${id}`);
+};
+
+const formatRating = (score?: number | string) => {
+  const num = typeof score === 'string' ? Number.parseFloat(score) : score;
+  return ((num as number) || 0).toFixed(1);
+};
+
+const loadData = async () => {
+  try {
+    const [userRes, fileRes] = await Promise.all([fetchLibraryUserInfo(), fetchLibraryFileList({ pageSize: 2 })]);
+    userInfo.value = userRes;
+    authorDocs.value = fileRes.fileDatas || [];
+    fileCount.value = fileRes.fileDatas?.length || 0;
+  } catch (e) {
+    console.error('loadData error', e);
+  }
+};
+
+onMounted(() => {
+  loadData();
+});
+</script>
+
 <template>
   <div class="recommend">
     <!-- 优质作者推荐侧边栏（对应旧 recommend.vue） -->
@@ -6,20 +91,16 @@
       <!-- 作者信息 -->
       <div class="author-profile">
         <div class="author-avatar">
-          <img
-            v-if="userInfo.user?.photo"
-            :src="buildImgUrl(userInfo.user.photo)"
-            alt="avatar"
-          />
-          <div class="avatar-placeholder" v-else>
-            <n-icon size="20" aria-hidden="true"><PersonIcon /></n-icon>
+          <img v-if="userInfo.user?.photo" :src="buildImgUrl(userInfo.user.photo)" alt="avatar" />
+          <div v-else class="avatar-placeholder">
+            <NIcon size="20" aria-hidden="true"><PersonIcon /></NIcon>
           </div>
         </div>
         <div class="author-info">
           <div class="author-name">{{ userInfo.user?.name || '未登录' }}</div>
           <div class="author-company">
             {{ userInfo.user?.company?.name || '' }}
-            <span v-if="userInfo.user?.postName"> - {{ userInfo.user.postName }}</span>
+            <span v-if="userInfo.user?.postName">- {{ userInfo.user.postName }}</span>
           </div>
         </div>
       </div>
@@ -41,28 +122,53 @@
       </div>
 
       <!-- 操作图标行 -->
-      <div class="action-icons" v-if="showActions">
-        <div class="icon-btn" @click="handleAction('favorite')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <span :class="['action-icon', favoriteActive ? 'active' : '']">⭐</span>
-          <span class="icon-badge" v-if="favoriteBadge">{{ favoriteBadge }}</span>
+      <div v-if="showActions" class="action-icons">
+        <div
+          class="icon-btn"
+          role="button"
+          tabindex="0"
+          @click="handleAction('favorite')"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <span class="action-icon" :class="[favoriteActive ? 'active' : '']">⭐</span>
+          <span v-if="favoriteBadge" class="icon-badge">{{ favoriteBadge }}</span>
         </div>
-        <div class="icon-btn" @click="handleAction('follow')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <span :class="['action-icon', followActive ? 'active' : '']">👤</span>
-          <span class="icon-badge" v-if="followBadge">{{ followBadge }}</span>
+        <div
+          class="icon-btn"
+          role="button"
+          tabindex="0"
+          @click="handleAction('follow')"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <span class="action-icon" :class="[followActive ? 'active' : '']">👤</span>
+          <span v-if="followBadge" class="icon-badge">{{ followBadge }}</span>
         </div>
-        <div class="icon-btn" @click="handleAction('browse')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="icon-btn"
+          role="button"
+          tabindex="0"
+          @click="handleAction('browse')"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <span class="action-icon">🏠</span>
         </div>
       </div>
 
       <!-- 作者文档列表 -->
-      <div class="author-docs" v-if="authorDocs.length">
+      <div v-if="authorDocs.length" class="author-docs">
         <div
-          class="doc-item"
           v-for="doc in authorDocs"
           :key="doc.id"
+          class="doc-item"
+          role="button"
+          tabindex="0"
           @click="goToDetail(doc.id)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="doc-left">
             <div class="doc-title">{{ doc.title || doc.fileName }}</div>
             <div class="doc-meta">
@@ -71,27 +177,19 @@
             </div>
           </div>
           <div class="doc-cover">
-            <img
-              v-if="doc.cover"
-              :src="buildImgUrl(doc.cover)"
-              :alt="doc.title"
-            />
+            <img v-if="doc.cover" :src="buildImgUrl(doc.cover)" :alt="doc.title" />
           </div>
         </div>
       </div>
 
       <!-- 关注推荐 -->
-      <div class="follow-recommend" v-if="followRecommend.length">
+      <div v-if="followRecommend.length" class="follow-recommend">
         <div class="follow-title">你可能感兴趣</div>
-        <div
-          class="follow-item"
-          v-for="item in followRecommend"
-          :key="item.id"
-        >
+        <div v-for="item in followRecommend" :key="item.id" class="follow-item">
           <div class="follow-avatar">
             <img v-if="item.photo" :src="buildImgUrl(item.photo)" alt="avatar" />
-            <div class="avatar-placeholder" v-else>
-              <n-icon size="14" aria-hidden="true"><PersonIcon /></n-icon>
+            <div v-else class="avatar-placeholder">
+              <NIcon size="14" aria-hidden="true"><PersonIcon /></NIcon>
             </div>
           </div>
           <div class="follow-info">
@@ -104,93 +202,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
-import { NIcon } from 'naive-ui';
-
-import {
-  fetchLibraryUserInfo,
-  fetchLibraryFileList,
-  type LibraryUserInfo,
-  type LibraryFileItem
-} from '@/service/api/market';
-
-interface FollowItem {
-  id: string;
-  name: string;
-  desc: string;
-  photo?: string;
-}
-
-const router = useRouter();
-const API_BASE = '/api';
-
-const userInfo = ref<LibraryUserInfo>({
-  fansCount: 0, followCount: 0, browseCount: 0,
-  user: { name: '', photo: '' }
-});
-const authorDocs = ref<LibraryFileItem[]>([]);
-const followRecommend = ref<FollowItem[]>([]);
-const showActions = ref(true);
-const favoriteActive = ref(false);
-const followActive = ref(false);
-const favoriteBadge = ref('1');
-const followBadge = ref('1');
-const fileCount = ref(0);
-
-const buildImgUrl = (path: string) => {
-  if (!path) return '';
-  return path.startsWith('http') ? path : `${API_BASE}${path}`;
-};
-
-const formatCount = (num?: number) => {
-  if (!num) return '0';
-  if (num >= 10000) return (num / 10000).toFixed(1) + 'w';
-  if (num >= 1000) return (num / 1000).toFixed(1) + 'k';
-  return num.toString();
-};
-
-const userLevel = ref(1);
-
-const handleAction = (type: string) => {
-  if (type === 'favorite') {
-    favoriteActive.value = !favoriteActive.value;
-    if (favoriteActive.value) favoriteBadge.value = '';
-  } else if (type === 'follow') {
-    followActive.value = !followActive.value;
-    if (followActive.value) followBadge.value = '';
-  }
-};
-
-const goToDetail = (id: string | number) => {
-  router.push(`/market/library/detail/${id}`);
-};
-
-const formatRating = (score?: number | string) => {
-  const num = typeof score === 'string' ? parseFloat(score) : score;
-  return ((num as number) || 0).toFixed(1);
-};
-
-const loadData = async () => {
-  try {
-    const [userRes, fileRes] = await Promise.all([
-      fetchLibraryUserInfo(),
-      fetchLibraryFileList({ pageSize: 2 })
-    ]);
-    userInfo.value = userRes;
-    authorDocs.value = fileRes.fileDatas || [];
-    fileCount.value = fileRes.fileDatas?.length || 0;
-  } catch (e) {
-    console.error('loadData error', e);
-  }
-};
-
-onMounted(() => {
-  loadData();
-});
-</script>
 
 <style scoped>
 .recommend {

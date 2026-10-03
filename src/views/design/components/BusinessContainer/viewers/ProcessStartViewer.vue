@@ -1,104 +1,54 @@
-<template>
-  <div class="process-start-viewer">
-    <!-- 20260429-显示内置标题：根据配置控制标题栏显示 -->
-    <div v-if="showBuiltinTitle !== false" class="panel-header">
-      <span class="title">{{ builtinTitle || '发起流程' }}</span>
-      <div class="header-right">
-        <el-input v-model="searchText" placeholder="搜索流程" size="small" prefix-icon="Search" style="width: 140px;" />
-        <el-button
-          v-if="builtinMore?.enabled !== false"
-          type="primary"
-          link
-          size="small"
-          @click="handleBuiltinMore"
-        >{{ builtinMore?.text || '更多' }}<i class="el-icon-arrow-right"></i></el-button>
-      </div>
-    </div>
-    <div class="panel-content">
-      <div class="process-tree">
-        <el-tree :data="treeData" :props="treeProps" node-key="id" default-expand-all @node-click="handleNodeClick">
-          <template #default="{ node, data }">
-            <span class="tree-node">
-              <el-icon><component :is="data.icon || 'Document'" /></el-icon>
-              <span>{{ node.label }}</span>
-              <el-tag v-if="data.count" size="small" type="info" style="margin-left: 8px;">{{ data.count }}</el-tag>
-            </span>
-          </template>
-        </el-tree>
-      </div>
-      <div class="process-list">
-        <div v-for="process in filteredProcessList" :key="process.id" class="process-item" @click="handleClick(process)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <div class="process-icon" :style="{ background: process.bgColor }">
-            <el-icon :size="24"><component :is="process.icon" /></el-icon>
-          </div>
-          <div class="process-info">
-            <div class="process-name">{{ process.name }}</div>
-            <div class="process-meta">
-              <span>{{ process.category }}</span>
-              <span>·</span>
-              <span>{{ process.usedCount }}次使用</span>
-            </div>
-          </div>
-          <div class="process-actions">
-            <el-button type="primary" size="small" @click.stop="handleStart(process)">发起</el-button>
-            <el-button size="small" @click.stop="handleFavorite(process)">
-              <el-icon :color="process.isFavorite ? '#ff4d4f' : '#999'"><Star /></el-icon>
-            </el-button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { Document, Calendar, Wallet, ShoppingCart, Folder, User, Car, Ticket, Star } from '@element-plus/icons-vue'
+import { computed, ref } from 'vue';
+import { Calendar, Car, Document, Folder, ShoppingCart, Star, Ticket, User, Wallet } from '@element-plus/icons-vue';
 
 // 20260429-支持动态标题配置
-withDefaults(defineProps<{
-  showBuiltinTitle?: boolean
-  builtinTitle?: string
-  builtinMore?: {
-    enabled?: boolean
-    text?: string
-    url?: string
-    openMode?: 'modal' | 'newWindow'
-    modalSize?: {
-      sizeMode?: 'default' | 'custom'
-      width?: number
-      height?: number
-    }
+withDefaults(
+  defineProps<{
+    showBuiltinTitle?: boolean;
+    builtinTitle?: string;
+    builtinMore?: {
+      enabled?: boolean;
+      text?: string;
+      url?: string;
+      openMode?: 'modal' | 'newWindow';
+      modalSize?: {
+        sizeMode?: 'default' | 'custom';
+        width?: number;
+        height?: number;
+      };
+    };
+  }>(),
+  {
+    showBuiltinTitle: true,
+    builtinMore: () => ({ enabled: true })
   }
-}>(), {
-  showBuiltinTitle: true,
-  builtinMore: () => ({ enabled: true })
-})
+);
 
 // 20260429-更多按钮点击处理
 const handleBuiltinMore = () => {
   if (builtinMore?.url) {
     if (builtinMore?.openMode === 'newWindow') {
-      window.open(builtinMore.url, '_blank')
+      window.open(builtinMore.url, '_blank');
     } else {
-      console.log('跳转至:', builtinMore.url)
+      console.log('跳转至:', builtinMore.url);
     }
   } else {
-    console.log('更多按钮点击')
+    console.log('更多按钮点击');
   }
-}
+};
 
 interface ProcessItem {
-  id: number
-  name: string
-  icon: string
-  bgColor: string
-  category: string
-  usedCount: number
-  isFavorite: boolean
+  id: number;
+  name: string;
+  icon: string;
+  bgColor: string;
+  category: string;
+  usedCount: number;
+  isFavorite: boolean;
 }
 
-const searchText = ref('')
+const searchText = ref('');
 
 const treeData = ref([
   {
@@ -138,52 +88,141 @@ const treeData = ref([
       { id: 42, label: '会议室预定', icon: 'Calendar', count: 0 }
     ]
   }
-])
+]);
 
 const treeProps = {
   children: 'children',
   label: 'label'
-}
+};
 
 const processList = ref<ProcessItem[]>([
-  { id: 1, name: '请假申请', icon: 'Calendar', bgColor: '#52c41a', category: '人事行政', usedCount: 156, isFavorite: true },
-  { id: 2, name: '费用报销', icon: 'Wallet', bgColor: '#fa8c16', category: '财务报销', usedCount: 89, isFavorite: false },
-  { id: 3, name: '公文审批', icon: 'Document', bgColor: '#1890ff', category: '日常办公', usedCount: 234, isFavorite: true },
-  { id: 4, name: '采购申请', icon: 'ShoppingCart', bgColor: '#f5222d', category: '采购管理', usedCount: 45, isFavorite: false },
+  {
+    id: 1,
+    name: '请假申请',
+    icon: 'Calendar',
+    bgColor: '#52c41a',
+    category: '人事行政',
+    usedCount: 156,
+    isFavorite: true
+  },
+  {
+    id: 2,
+    name: '费用报销',
+    icon: 'Wallet',
+    bgColor: '#fa8c16',
+    category: '财务报销',
+    usedCount: 89,
+    isFavorite: false
+  },
+  {
+    id: 3,
+    name: '公文审批',
+    icon: 'Document',
+    bgColor: '#1890ff',
+    category: '日常办公',
+    usedCount: 234,
+    isFavorite: true
+  },
+  {
+    id: 4,
+    name: '采购申请',
+    icon: 'ShoppingCart',
+    bgColor: '#f5222d',
+    category: '采购管理',
+    usedCount: 45,
+    isFavorite: false
+  },
   { id: 5, name: '离职申请', icon: 'User', bgColor: '#722ed1', category: '人事行政', usedCount: 23, isFavorite: false },
   { id: 6, name: '差旅报销', icon: 'Car', bgColor: '#13c2c2', category: '财务报销', usedCount: 67, isFavorite: true }
-])
+]);
 
 const filteredProcessList = computed(() => {
-  if (!searchText.value) return processList.value
-  return processList.value.filter(p => 
-    p.name.includes(searchText.value) || p.category.includes(searchText.value)
-  )
-})
+  if (!searchText.value) return processList.value;
+  return processList.value.filter(p => p.name.includes(searchText.value) || p.category.includes(searchText.value));
+});
 
 const handleNodeClick = (data: any) => {
-  console.log('点击节点:', data.label)
-}
+  console.log('点击节点:', data.label);
+};
 
 const handleClick = (process: ProcessItem) => {
-  console.log('点击流程:', process.name)
-}
+  console.log('点击流程:', process.name);
+};
 
 const handleStart = (process: ProcessItem) => {
-  console.log('发起流程:', process.name)
-}
+  console.log('发起流程:', process.name);
+};
 
 const handleFavorite = (process: ProcessItem) => {
-  process.isFavorite = !process.isFavorite
-}
+  process.isFavorite = !process.isFavorite;
+};
 </script>
+
+<template>
+  <div class="process-start-viewer">
+    <!-- 20260429-显示内置标题：根据配置控制标题栏显示 -->
+    <div v-if="showBuiltinTitle !== false" class="panel-header">
+      <span class="title">{{ builtinTitle || '发起流程' }}</span>
+      <div class="header-right">
+        <ElInput v-model="searchText" placeholder="搜索流程" size="small" prefix-icon="Search" style="width: 140px" />
+        <ElButton v-if="builtinMore?.enabled !== false" type="primary" link size="small" @click="handleBuiltinMore">
+          {{ builtinMore?.text || '更多' }}
+          <i class="el-icon-arrow-right"></i>
+        </ElButton>
+      </div>
+    </div>
+    <div class="panel-content">
+      <div class="process-tree">
+        <ElTree :data="treeData" :props="treeProps" node-key="id" default-expand-all @node-click="handleNodeClick">
+          <template #default="{ node, data }">
+            <span class="tree-node">
+              <ElIcon><component :is="data.icon || 'Document'" /></ElIcon>
+              <span>{{ node.label }}</span>
+              <ElTag v-if="data.count" size="small" type="info" style="margin-left: 8px">{{ data.count }}</ElTag>
+            </span>
+          </template>
+        </ElTree>
+      </div>
+      <div class="process-list">
+        <div
+          v-for="process in filteredProcessList"
+          :key="process.id"
+          class="process-item"
+          role="button"
+          tabindex="0"
+          @click="handleClick(process)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <div class="process-icon" :style="{ background: process.bgColor }">
+            <ElIcon :size="24"><component :is="process.icon" /></ElIcon>
+          </div>
+          <div class="process-info">
+            <div class="process-name">{{ process.name }}</div>
+            <div class="process-meta">
+              <span>{{ process.category }}</span>
+              <span>·</span>
+              <span>{{ process.usedCount }}次使用</span>
+            </div>
+          </div>
+          <div class="process-actions">
+            <ElButton type="primary" size="small" @click.stop="handleStart(process)">发起</ElButton>
+            <ElButton size="small" @click.stop="handleFavorite(process)">
+              <ElIcon :color="process.isFavorite ? '#ff4d4f' : '#999'"><Star /></ElIcon>
+            </ElButton>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 .process-start-viewer {
   width: 100%;

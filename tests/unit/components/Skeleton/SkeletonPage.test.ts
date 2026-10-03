@@ -2,8 +2,9 @@
  * SkeletonPage 骨架屏页面组件单元测试
  * @description 骨架屏页面容器组件测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/components/Skeleton/skeleton.vue', () => ({
   default: {
@@ -17,20 +18,21 @@ describe('SkeletonPage 组件测试', () => {
   let wrapper: VueWrapper<any>;
 
   const createWrapper = (props = {}) => {
-    return mount({
-      props: {
-        loading: false,
-        rows: 4,
-        showAvatar: false,
-        showActions: false,
-        skeletonHeight: '16px',
-        ...props
-      },
-      setup(props: any) {
-        const rowList = Array.from({ length: props.rows }, (_, i) => i);
-        return { rowList };
-      },
-      template: `<div class="skeleton-page" v-if="loading">
+    return mount(
+      {
+        props: {
+          loading: false,
+          rows: 4,
+          showAvatar: false,
+          showActions: false,
+          skeletonHeight: '16px',
+          ...props
+        },
+        setup(props: any) {
+          const rowList = Array.from({ length: props.rows }, (_, i) => i);
+          return { rowList };
+        },
+        template: `<div class="skeleton-page" v-if="loading">
         <div class="skeleton-card">
           <div class="skeleton-card__header">
             <Skeleton v-if="showAvatar" type="circle" height="40px" width="40px" />
@@ -49,18 +51,24 @@ describe('SkeletonPage 组件测试', () => {
         </div>
       </div>
       <slot v-else />`
-    }, {
-      props: props,
-      global: {
-        stubs: {
-          Skeleton: { template: '<div class="skeleton-mock"></div>' }
+      },
+      {
+        props,
+        global: {
+          stubs: {
+            Skeleton: { template: '<div class="skeleton-mock"></div>' }
+          }
         }
       }
-    });
+    );
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
-  afterEach(() => { wrapper?.unmount(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+  afterEach(() => {
+    wrapper?.unmount();
+  });
 
   describe('渲染测试', () => {
     it('loading=false 时渲染插槽内容', () => {

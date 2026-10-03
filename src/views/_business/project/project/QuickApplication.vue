@@ -2,15 +2,14 @@
 /**
  * 快捷应用组件（完整版）
  * j前端参考: QuickApplication.vue
- * 
+ *
  * 功能说明：
  * 1. 可配置的快捷应用入口
  * 2. 支持自定义应用
  */
-import { ref, onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NButton, NIcon, NPopover, useMessage } from 'naive-ui';
-
+import { NButton, NCard, NIcon, NPopover, useMessage } from 'naive-ui';
 
 const router = useRouter();
 const message = useMessage();
@@ -116,27 +115,25 @@ onMounted(() => {
   <div class="quick-application">
     <!-- 主要应用 -->
     <div class="app-grid">
-      <div 
-        v-for="app in apps" 
+      <div
+        v-for="app in apps"
         :key="app.key"
         class="app-item"
+        role="button"
+        tabindex="0"
         @click="handleAppClick(app)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <div 
-          class="app-icon" 
-          :style="{ backgroundColor: app.color + '15', color: app.color }"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         >
+        <div class="app-icon" :style="{ backgroundColor: app.color + '15', color: app.color }">
           <NIcon :component="app.icon" :size="28" aria-hidden="true" />
         </div>
         <div class="app-name">{{ app.name }}</div>
       </div>
-      
+
       <!-- 更多应用 -->
-      <NPopover 
-        trigger="hover"
-        placement="bottom"
-        :show-arrow="false"
-      >
+      <NPopover trigger="hover" placement="bottom" :show-arrow="false">
         <template #trigger>
           <div class="app-item more-item">
             <div class="app-icon more-icon">
@@ -146,16 +143,18 @@ onMounted(() => {
           </div>
         </template>
         <div class="more-apps">
-          <div 
-            v-for="app in moreApps" 
+          <div
+            v-for="app in moreApps"
             :key="app.key"
             class="more-app-item"
+            role="button"
+            tabindex="0"
             @click="handleAppClick(app)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <div 
-              class="more-icon-wrap" 
-              :style="{ backgroundColor: app.color + '15', color: app.color }"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             >
+            <div class="more-icon-wrap" :style="{ backgroundColor: app.color + '15', color: app.color }">
               <NIcon :component="app.icon" :size="18" aria-hidden="true" />
             </div>
             <span>{{ app.name }}</span>
@@ -184,7 +183,13 @@ onMounted(() => {
   padding: 16px 8px;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .app-item:hover {

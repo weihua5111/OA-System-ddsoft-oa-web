@@ -4,10 +4,9 @@
  * 路由：/info/special
  * 功能：卡片式展示启用中的专题，点击进入专题详情
  */
-import { ref, onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NSpin, NEmpty, NButton, NTag } from 'naive-ui';
-
+import { NButton, NEmpty, NSpin, NTag } from 'naive-ui';
 import { fetchInfoSpecialList } from '@/service/api/info/special';
 import type { InfoSpecial } from '@/service/api/info/types';
 import { resolveMediaUrl } from '@/utils/info';
@@ -43,20 +42,27 @@ onMounted(async () => {
       <span class="page-sub">聚合专题内容，一站浏览</span>
     </div>
 
-    <n-spin :show="loading">
-      <n-empty v-if="list.length === 0 && !loading" description="暂无专题" />
+    <NSpin :show="loading">
+      <NEmpty v-if="list.length === 0 && !loading" description="暂无专题" />
       <div v-else class="special-grid">
         <div
           v-for="item in list"
           :key="item.id"
           class="special-card"
+          role="button"
+          tabindex="0"
           @click="router.push(`/info/special/detail/${item.id}`)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <div class="special-cover" :style="{ backgroundImage: coverUrl(item) ? `url(${coverUrl(item)})` : undefined }">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <div
+            class="special-cover"
+            :style="{ backgroundImage: coverUrl(item) ? `url(${coverUrl(item)})` : undefined }"
+          >
             <div v-if="!coverUrl(item)" class="cover-fallback">
               {{ (item.specialName || '专题').slice(0, 1) }}
             </div>
-            <n-tag v-if="item.status !== '1'" size="small" type="default">停用</n-tag>
+            <NTag v-if="item.status !== '1'" size="small" type="default">停用</NTag>
           </div>
           <div class="special-body">
             <div class="special-name">{{ item.specialName }}</div>
@@ -68,7 +74,7 @@ onMounted(async () => {
           </div>
         </div>
       </div>
-    </n-spin>
+    </NSpin>
   </div>
 </template>
 

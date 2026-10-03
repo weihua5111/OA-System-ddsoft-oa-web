@@ -1,13 +1,11 @@
-﻿<script setup lang="tsx">
-import { computed, shallowRef, ref } from 'vue';
-import { NButton, NDivider, NIcon, NInput, NPopconfirm, NModal, NCard, NFormItem, NInputGroup } from 'naive-ui';
-import type { DataTableColumns, TreeInst, TreeOption } from 'naive-ui';
-
-
-import { useBoolean, useLoading } from '@sa/hooks';
+<script setup lang="tsx">
+import { computed, ref, shallowRef } from 'vue';
 import { useDebounceFn } from '@vueuse/core';
+import { NButton, NCard, NDivider, NFormItem, NIcon, NInput, NInputGroup, NModal, NPopconfirm } from 'naive-ui';
+import type { DataTableColumns, TreeInst, TreeOption } from 'naive-ui';
+import { useBoolean, useLoading } from '@sa/hooks';
 import { menuIsFrameRecord, menuTypeRecord } from '@/constants/business';
-import { fetchDeleteMenu, fetchGetMenuList, fetchCopyMenu } from '@/service/api/system';
+import { fetchCopyMenu, fetchDeleteMenu, fetchGetMenuList } from '@/service/api/system';
 import { useAppStore } from '@/store/modules/app';
 import { useDict } from '@/hooks/business/dict';
 import { useAuth } from '@/hooks/business/auth';
@@ -282,7 +280,13 @@ const btnColumns: DataTableColumns<Api.System.Menu> = [
     align: 'center',
     title() {
       return (
-        <NButton circle type="primary" size="small" aria-label={$t('common.ariaLabel.add')} onClick={() => addBtnMenu()}>
+        <NButton
+          circle
+          type="primary"
+          size="small"
+          aria-label={$t('common.ariaLabel.add')}
+          onClick={() => addBtnMenu()}
+        >
           {{
             icon: () => (
               <NIcon aria-hidden="true">
@@ -475,26 +479,20 @@ const renderIframeQuery = (queryParam: string) => {
                 @click="handleAddMenu(currentMenu.menuId!)"
               >
                 <template #icon>
-                  <n-icon aria-hidden="true"><i class="i-material-symbols-add-rounded" /></n-icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols-add-rounded" /></NIcon>
                 </template>
                 {{ $t('page.system.menu.addChildMenu') }}
               </NButton>
               <!-- 新增复制菜单按钮 -->
-              <NButton
-                v-if="hasAuth('system:menu:add')"
-                size="small"
-                ghost
-                type="info"
-                @click="handleOpenCopyMenu"
-              >
+              <NButton v-if="hasAuth('system:menu:add')" size="small" ghost type="info" @click="handleOpenCopyMenu">
                 <template #icon>
-                  <n-icon aria-hidden="true"><i class="i-material-symbols-content-copy" /></n-icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols-content-copy" /></NIcon>
                 </template>
                 {{ $t('page.system.menu.copyMenu') }}
               </NButton>
               <NButton v-if="hasAuth('system:menu:edit')" size="small" ghost type="primary" @click="handleUpdateMenu">
                 <template #icon>
-                  <n-icon aria-hidden="true"><i class="i-material-symbols-drive-file-rename-outline-outline" /></n-icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols-drive-file-rename-outline-outline" /></NIcon>
                 </template>
                 {{ $t('common.edit') }}
               </NButton>
@@ -508,7 +506,7 @@ const renderIframeQuery = (queryParam: string) => {
                     :disabled="btnData.length > 0 || btnLoading"
                   >
                     <template #icon>
-                      <n-icon aria-hidden="true"><i class="i-material-symbols-delete-outline" /></n-icon>
+                      <NIcon aria-hidden="true"><i class="i-material-symbols-delete-outline" /></NIcon>
                     </template>
                     {{ $t('common.delete') }}
                   </NButton>
@@ -617,10 +615,7 @@ const renderIframeQuery = (queryParam: string) => {
     >
       <NForm label-placement="left" label-width="100">
         <NFormItem :label="$t('page.system.menu.copyNewName')">
-          <NInput
-            v-model:value="copyNewName"
-            :placeholder="$t('page.system.menu.copyNewNamePlaceholder')"
-          />
+          <NInput v-model:value="copyNewName" :placeholder="$t('page.system.menu.copyNewNamePlaceholder')" />
         </NFormItem>
       </NForm>
       <template #footer>

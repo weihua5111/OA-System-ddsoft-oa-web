@@ -7,7 +7,7 @@
  * 20260919-chenweihua
  */
 
-import { cssFontFamily, DEFAULT_TEXT_FONT } from './fontStack';
+import { DEFAULT_TEXT_FONT, cssFontFamily } from './fontStack';
 
 export interface TextWrapStyle {
   fontFamily?: string;

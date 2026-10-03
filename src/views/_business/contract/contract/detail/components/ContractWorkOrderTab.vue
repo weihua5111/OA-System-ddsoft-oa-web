@@ -10,27 +10,68 @@
  * 5. 满意度评价 - 星级评分 + 评价内容
  * 6. SLA超时预警 - 超时标签高亮
  */
-import { ref, computed, h } from 'vue';
-import { NCard, NDataTable, NTag, NButton, NIcon, NSpace, NEmpty, NDrawer, NDrawerContent, NForm, NFormItem, NInput, NSelect, NDatePicker, NButtonGroup, NPagination, NAvatar, NRate, NText, NSpin, useMessage, NAlert, NPopconfirm, NDivider, NInputGroup, NInputGroupLabel } from 'naive-ui';
+import { computed, h, ref } from 'vue';
+import {
+  NAlert,
+  NAvatar,
+  NButton,
+  NButtonGroup,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDivider,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NInputGroupLabel,
+  NPagination,
+  NPopconfirm,
+  NRate,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import type {
-  WorkOrderItem,
   WorkOrderComment,
   WorkOrderFormData,
-  WorkOrderStatus,
-  WorkOrderPriority
+  WorkOrderItem,
+  WorkOrderPriority,
+  WorkOrderStatus
 } from '../../types';
-import {
-  WORK_ORDER_STATUS_MAP,
-  WORK_ORDER_PRIORITY_MAP,
-  WORK_ORDER_TYPE_OPTIONS
-} from '../../types';
+import { WORK_ORDER_PRIORITY_MAP, WORK_ORDER_STATUS_MAP, WORK_ORDER_TYPE_OPTIONS } from '../../types';
+
+const props = withDefaults(defineProps<Props>(), {
+  list: () => [],
+  loading: false,
+  total: 0,
+  canCreate: true
+});
+
+const emit = defineEmits<{
+  (e: 'reload'): void;
+  (e: 'create', data: WorkOrderFormData): void;
+  (e: 'process', item: WorkOrderItem, action: 'accept' | 'handle' | 'complete' | 'close'): void;
+  (e: 'comment', workOrderId: string, content: string): void;
+  (e: 'rate', workOrderId: string, score: number, comment?: string): void;
+  (e: 'view', item: WorkOrderItem): void;
+}>();
 
 /** ========== 优先级选项 ========== */
 
-const PRIORITY_OPTIONS: Array<{ label: string; value: WorkOrderPriority; type: 'default' | 'info' | 'warning' | 'error' }> = [
+const PRIORITY_OPTIONS: Array<{
+  label: string;
+  value: WorkOrderPriority;
+  type: 'default' | 'info' | 'warning' | 'error';
+}> = [
   { label: '低', value: 'low', type: 'default' },
   { label: '中', value: 'medium', type: 'info' },
   { label: '高', value: 'high', type: 'warning' },
@@ -51,22 +92,6 @@ interface Props {
   /** 是否可新建工单 */
   canCreate?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  list: () => [],
-  loading: false,
-  total: 0,
-  canCreate: true
-});
-
-const emit = defineEmits<{
-  (e: 'reload'): void;
-  (e: 'create', data: WorkOrderFormData): void;
-  (e: 'process', item: WorkOrderItem, action: 'accept' | 'handle' | 'complete' | 'close'): void;
-  (e: 'comment', workOrderId: string, content: string): void;
-  (e: 'rate', workOrderId: string, score: number, comment?: string): void;
-  (e: 'view', item: WorkOrderItem): void;
-}>();
 
 /** ========== 状态 ========== */
 
@@ -136,7 +161,7 @@ const columns: DataTableColumns<WorkOrderItem> = [
     width: 100,
     ellipsis: { tooltip: true },
     render(row) {
-      return h('span', { class: 'work-order-id' }, row.id.substring(0, 8) + '...');
+      return h('span', { class: 'work-order-id' }, `${row.id.substring(0, 8)}...`);
     }
   },
   {
@@ -158,12 +183,16 @@ const columns: DataTableColumns<WorkOrderItem> = [
     align: 'center',
     render(row) {
       const status = WORK_ORDER_STATUS_MAP[row.status];
-      return h(NTag, {
-        type: status.type,
-        size: 'small',
-        round: true,
-        bordered: false
-      }, { default: () => status.label });
+      return h(
+        NTag,
+        {
+          type: status.type,
+          size: 'small',
+          round: true,
+          bordered: false
+        },
+        { default: () => status.label }
+      );
     }
   },
   {
@@ -173,12 +202,16 @@ const columns: DataTableColumns<WorkOrderItem> = [
     align: 'center',
     render(row) {
       const priority = WORK_ORDER_PRIORITY_MAP[row.priority];
-      return h(NTag, {
-        type: priority.type,
-        size: 'small',
-        round: true,
-        bordered: false
-      }, { default: () => priority.label });
+      return h(
+        NTag,
+        {
+          type: priority.type,
+          size: 'small',
+          round: true,
+          bordered: false
+        },
+        { default: () => priority.label }
+      );
     }
   },
   {
@@ -188,14 +221,22 @@ const columns: DataTableColumns<WorkOrderItem> = [
     align: 'center',
     render(row) {
       if (row.handlerName) {
-        return h(NSpace, { size: 'small', align: 'center' }, {
-          default: () => [
-            h(NAvatar, { size: 'small', src: row.handlerAvatar, round: true }, {
-              default: () => h(NIcon, { component: PersonOutline, size: 14 })
-            }),
-            h('span', {}, row.handlerName)
-          ]
-        });
+        return h(
+          NSpace,
+          { size: 'small', align: 'center' },
+          {
+            default: () => [
+              h(
+                NAvatar,
+                { size: 'small', src: row.handlerAvatar, round: true },
+                {
+                  default: () => h(NIcon, { component: PersonOutline, size: 14 })
+                }
+              ),
+              h('span', {}, row.handlerName)
+            ]
+          }
+        );
       }
       return h(NText, { depth: 3 }, { default: () => '待分配' });
     }
@@ -208,12 +249,16 @@ const columns: DataTableColumns<WorkOrderItem> = [
       if (!row.expectTime) return '-';
       const time = row.expectTime.substring(0, 16);
       if (row.slaOverdue) {
-        return h(NSpace, { size: 'small', align: 'center' }, {
-          default: () => [
-            h(NIcon, { component: AlertCircleOutline, color: '#f56c6c', size: 14 }),
-            h('span', { class: 'sla-overdue' }, time)
-          ]
-        });
+        return h(
+          NSpace,
+          { size: 'small', align: 'center' },
+          {
+            default: () => [
+              h(NIcon, { component: AlertCircleOutline, color: '#f56c6c', size: 14 }),
+              h('span', { class: 'sla-overdue' }, time)
+            ]
+          }
+        );
       }
       return time;
     }
@@ -236,12 +281,16 @@ const columns: DataTableColumns<WorkOrderItem> = [
     width: 70,
     align: 'center',
     render(row) {
-      return h(NSpace, { size: 'small', align: 'center' }, {
-        default: () => [
-          h(NIcon, { component: ChatbubbleOutline, size: 14, depth: 3 }),
-          h('span', { depth: 3 }, row.commentCount || 0)
-        ]
-      });
+      return h(
+        NSpace,
+        { size: 'small', align: 'center' },
+        {
+          default: () => [
+            h(NIcon, { component: ChatbubbleOutline, size: 14, depth: 3 }),
+            h('span', { depth: 3 }, row.commentCount || 0)
+          ]
+        }
+      );
     }
   },
   {
@@ -250,66 +299,90 @@ const columns: DataTableColumns<WorkOrderItem> = [
     width: 180,
     fixed: 'right',
     render(row) {
-      return h(NSpace, { size: 'small' }, {
-        default: () => {
-          const actions: Array<ReturnType<typeof h>> = [];
+      return h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => {
+            const actions: Array<ReturnType<typeof h>> = [];
 
-          actions.push(
-            h(NButton, {
-              size: 'small',
-              type: 'info',
-              text: true,
-              onClick: () => handleViewDetail(row)
-            }, { default: () => '查看' })
-          );
-
-          if (row.status === 'assigned') {
             actions.push(
-              h(NButton, {
-                size: 'small',
-                type: 'success',
-                text: true,
-                onClick: () => handleProcess(row, 'accept')
-              }, { default: () => '接单' })
+              h(
+                NButton,
+                {
+                  size: 'small',
+                  type: 'info',
+                  text: true,
+                  onClick: () => handleViewDetail(row)
+                },
+                { default: () => '查看' }
+              )
             );
-          }
 
-          if (row.status === 'processing') {
-            actions.push(
-              h(NButton, {
-                size: 'small',
-                type: 'warning',
-                text: true,
-                onClick: () => handleProcess(row, 'complete')
-              }, { default: () => '完成' })
-            );
-          }
+            if (row.status === 'assigned') {
+              actions.push(
+                h(
+                  NButton,
+                  {
+                    size: 'small',
+                    type: 'success',
+                    text: true,
+                    onClick: () => handleProcess(row, 'accept')
+                  },
+                  { default: () => '接单' }
+                )
+              );
+            }
 
-          if (row.status === 'completed' && !row.satisfactionScore) {
-            actions.push(
-              h(NButton, {
-                size: 'small',
-                type: 'primary',
-                text: true,
-                onClick: () => handleOpenRate(row)
-              }, { default: () => '评价' })
-            );
-          }
+            if (row.status === 'processing') {
+              actions.push(
+                h(
+                  NButton,
+                  {
+                    size: 'small',
+                    type: 'warning',
+                    text: true,
+                    onClick: () => handleProcess(row, 'complete')
+                  },
+                  { default: () => '完成' }
+                )
+              );
+            }
 
-          if (!['closed', 'cancelled', 'completed'].includes(row.status)) {
-            actions.push(
-              h(NPopconfirm, {
-                onPositiveClick: () => handleProcess(row, 'close')
-              }, {
-                trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '关闭' }),
-                default: () => '确定关闭该工单？'
-              })
-            );
-          }
+            if (row.status === 'completed' && !row.satisfactionScore) {
+              actions.push(
+                h(
+                  NButton,
+                  {
+                    size: 'small',
+                    type: 'primary',
+                    text: true,
+                    onClick: () => handleOpenRate(row)
+                  },
+                  { default: () => '评价' }
+                )
+              );
+            }
 
-          return actions;
+            if (!['closed', 'cancelled', 'completed'].includes(row.status)) {
+              actions.push(
+                h(
+                  NPopconfirm,
+                  {
+                    onPositiveClick: () => handleProcess(row, 'close')
+                  },
+                  {
+                    trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '关闭' }),
+                    default: () => '确定关闭该工单？'
+                  }
+                )
+              );
+            }
+
+            return actions;
+          }
         }
-      });
+      );
     }
   }
 ];
@@ -471,10 +544,7 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
     <div class="action-bar">
       <NSpace>
         <NButtonGroup size="small">
-          <NButton
-            :type="statusFilter === 'all' ? 'primary' : 'default'"
-            @click="handleStatusFilterChange('all')"
-          >
+          <NButton :type="statusFilter === 'all' ? 'primary' : 'default'" @click="handleStatusFilterChange('all')">
             全部
           </NButton>
           <NButton
@@ -540,27 +610,13 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
         </template>
         <!-- 新建工单表单 -->
         <template v-if="!currentWorkOrder">
-          <NForm
-            ref="formRef"
-            :model="formData"
-            :rules="formRules"
-            label-placement="top"
-          >
+          <NForm ref="formRef" :model="formData" :rules="formRules" label-placement="top">
             <NFormItem label="工单类型" path="type">
-              <NSelect
-                v-model:value="formData.type"
-                :options="WORK_ORDER_TYPE_OPTIONS"
-                placeholder="请选择工单类型"
-              />
+              <NSelect v-model:value="formData.type" :options="WORK_ORDER_TYPE_OPTIONS" placeholder="请选择工单类型" />
             </NFormItem>
 
             <NFormItem label="工单标题" path="title">
-              <NInput
-                v-model:value="formData.title"
-                placeholder="请输入工单标题"
-                maxlength="100"
-                show-count
-              />
+              <NInput v-model:value="formData.title" placeholder="请输入工单标题" maxlength="100" show-count />
             </NFormItem>
 
             <NFormItem label="工单描述" path="description">
@@ -674,7 +730,7 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
           <NSpin :show="commentLoading">
             <div class="comment-list">
               <div v-for="comment in commentList" :key="comment.id" class="comment-item">
-                <NAvatar :size="32" round src={comment.userAvatar}>
+                <NAvatar :size="32" round src="{comment.userAvatar}">
                   {{ comment.userName?.charAt(0) }}
                 </NAvatar>
                 <div class="comment-content">
@@ -693,11 +749,7 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
           <!-- 发表评论 -->
           <div class="comment-input">
             <NInputGroup>
-              <NInput
-                v-model:value="newComment"
-                placeholder="输入评论内容..."
-                @keydown.enter="handleSubmitComment"
-              />
+              <NInput v-model:value="newComment" placeholder="输入评论内容..." @keydown.enter="handleSubmitComment" />
               <NButton type="primary" @click="handleSubmitComment">
                 <template #icon>
                   <NIcon :component="SendOutline" aria-hidden="true" />

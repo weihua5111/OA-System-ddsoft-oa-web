@@ -5,13 +5,24 @@
  * 功能：编辑工资单主信息（标题、月份、说明等）
  */
 import { defineOptions } from 'vue';
-import { ref, reactive, watch, computed } from 'vue';
-import { NModal, NCard, NForm, NFormItem, NInput, NInputNumber, NSelect, NButton, NSpace, NGrid, NGi, NDatePicker, useMessage } from 'naive-ui';
-
-import {  saveWage } from '@/service/api/modules/personnel';
+import { computed, reactive, ref, watch } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDatePicker,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSelect,
+  NSpace,
+  useMessage
+} from 'naive-ui';
+import { saveWage } from '@/service/api/modules/personnel';
 import type { WagePO } from '@/types/api/personnel';
-
-defineOptions({ name: 'EditWageModal' });
 
 const props = defineProps<{
   visible: boolean;
@@ -22,6 +33,8 @@ const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void;
   (e: 'success'): void;
 }>();
+
+defineOptions({ name: 'EditWageModal' });
 
 const message = useMessage();
 const submitting = ref(false);
@@ -37,16 +50,19 @@ const formData = reactive({
 });
 
 // 监听props变化
-watch(() => props.visible, (val) => {
-  if (val && props.wage) {
-    formData.id = props.wage.id || '';
-    formData.wageNo = props.wage.wageNo || '';
-    formData.title = props.wage.title || '';
-    formData.wageMonth = props.wage.wageMonth || '';
-    formData.description = props.wage.description || '';
-    formData.status = props.wage.status || '0';
+watch(
+  () => props.visible,
+  val => {
+    if (val && props.wage) {
+      formData.id = props.wage.id || '';
+      formData.wageNo = props.wage.wageNo || '';
+      formData.title = props.wage.title || '';
+      formData.wageMonth = props.wage.wageMonth || '';
+      formData.description = props.wage.description || '';
+      formData.status = props.wage.status || '0';
+    }
   }
-});
+);
 
 // 提交保存
 async function handleSubmit() {
@@ -87,13 +103,7 @@ function handleClose() {
 </script>
 
 <template>
-  <NModal
-    :show="visible"
-    preset="card"
-    title="编辑工资单"
-    style="width: 500px"
-    @update:show="handleClose"
-  >
+  <NModal :show="visible" preset="card" title="编辑工资单" style="width: 500px" @update:show="handleClose">
     <NForm :model="formData" label-placement="left" label-width="100">
       <NFormItem label="工资单号">
         <NInput v-model:value="formData.wageNo" disabled placeholder="系统自动生成" />
@@ -119,12 +129,7 @@ function handleClose() {
       </NFormItem>
 
       <NFormItem label="发放说明">
-        <NInput
-          v-model:value="formData.description"
-          type="textarea"
-          :rows="3"
-          placeholder="填写本次工资发放说明..."
-        />
+        <NInput v-model:value="formData.description" type="textarea" :rows="3" placeholder="填写本次工资发放说明..." />
       </NFormItem>
     </NForm>
 
@@ -137,5 +142,4 @@ function handleClose() {
   </NModal>
 </template>
 
-<style scoped>
-</style>
+<style scoped></style>

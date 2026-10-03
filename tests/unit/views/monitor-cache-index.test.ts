@@ -4,15 +4,15 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/monitor/cache', () => ({
   fetchCacheList: vi.fn(),
   fetchCacheKeys: vi.fn(),
   fetchCacheContent: vi.fn(),
   fetchClearCache: vi.fn(),
-  fetchClearCacheKey: vi.fn(),
+  fetchClearCacheKey: vi.fn()
 }));
 
 describe('Monitor Cache - 页面加载测试', () => {
@@ -43,11 +43,7 @@ describe('Monitor Cache - 缓存数据测试', () => {
   });
 
   it('应正确获取缓存数量', () => {
-    const cacheList = ref([
-      { cacheName: 'cache1' },
-      { cacheName: 'cache2' },
-      { cacheName: 'cache3' }
-    ]);
+    const cacheList = ref([{ cacheName: 'cache1' }, { cacheName: 'cache2' }, { cacheName: 'cache3' }]);
 
     expect(cacheList.value).toHaveLength(3);
   });
@@ -57,10 +53,10 @@ describe('Monitor Cache - 缓存类型测试', () => {
   it('应正确显示缓存类型', () => {
     const getCacheTypeLabel = (type: string) => {
       const typeMap: Record<string, string> = {
-        'Redis': 'Redis缓存',
-        'Memory': '内存缓存',
-        'Ehcache': 'Ehcache缓存',
-        'Caffeine': 'Caffeine缓存'
+        Redis: 'Redis缓存',
+        Memory: '内存缓存',
+        Ehcache: 'Ehcache缓存',
+        Caffeine: 'Caffeine缓存'
       };
       return typeMap[type] || type;
     };
@@ -72,9 +68,9 @@ describe('Monitor Cache - 缓存类型测试', () => {
   it('应正确获取缓存类型颜色', () => {
     const getCacheTypeColor = (type: string) => {
       const colorMap: Record<string, string> = {
-        'Redis': '#dc3545',
-        'Memory': '#28a745',
-        'Ehcache': '#17a2b8'
+        Redis: '#dc3545',
+        Memory: '#28a745',
+        Ehcache: '#17a2b8'
       };
       return colorMap[type] || '#6c757d';
     };
@@ -126,9 +122,7 @@ describe('Monitor Cache - 缓存键测试', () => {
     const searchKeyword = ref('user');
     const cacheKeys = ref(['user:1001', 'user:1002', 'session:abc123']);
 
-    const filtered = cacheKeys.value.filter(key =>
-      !searchKeyword.value || key.includes(searchKeyword.value)
-    );
+    const filtered = cacheKeys.value.filter(key => !searchKeyword.value || key.includes(searchKeyword.value));
 
     expect(filtered).toHaveLength(2);
   });
@@ -210,7 +204,7 @@ describe('Monitor Cache - TTL测试', () => {
 describe('Monitor Cache - 统计信息测试', () => {
   it('应正确计算缓存命中率', () => {
     const stats = { hits: 900, misses: 100 };
-    const hitRate = (stats.hits / (stats.hits + stats.misses) * 100).toFixed(2);
+    const hitRate = ((stats.hits / (stats.hits + stats.misses)) * 100).toFixed(2);
     expect(hitRate).toBe('90.00');
   });
 

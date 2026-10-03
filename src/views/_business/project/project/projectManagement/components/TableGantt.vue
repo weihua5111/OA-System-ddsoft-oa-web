@@ -2,21 +2,21 @@
 /**
  * 甘特图表格组件
  * 树形表格展示任务结构
- * 
+ *
  * 功能说明：
  * 1. 树形结构展示
  * 2. 懒加载子节点
  * 3. 状态颜色区分
  * 4. 点击跳转详情
  */
-import { ref, computed, watch } from 'vue';
-import { NDataTable, NTag, NButton, NEmpty, NSpin, useMessage } from 'naive-ui';
+import { computed, h, ref, watch } from 'vue';
+import { NButton, NDataTable, NEmpty, NSpin, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import type { GanttTableRow } from '../types';
 import { fetchGanttTableData } from '../api';
+</script>
 
+<script lang="ts">
 interface Props {
   /** 项目模型ID */
   modelId?: string | null;
@@ -96,11 +96,15 @@ const columns: DataTableColumns<GanttTableRow> = [
     width: 100,
     align: 'center',
     render(row) {
-      return h(NTag, {
-        type: getStatusType(row.status),
-        size: 'small',
-        round: true
-      }, { default: () => getStatusText(row.status) });
+      return h(
+        NTag,
+        {
+          type: getStatusType(row.status),
+          size: 'small',
+          round: true
+        },
+        { default: () => getStatusText(row.status) }
+      );
     }
   },
   {
@@ -135,15 +139,15 @@ const columns: DataTableColumns<GanttTableRow> = [
       const tasks = row.oaTasks || [];
       const projects = row.oaProject || [];
       const items: string[] = [];
-      
+
       tasks.forEach(task => {
         items.push(`【任务】${task.title}`);
       });
-      
+
       projects.forEach(proj => {
         items.push(`【项目】${proj.title || proj.name}`);
       });
-      
+
       return items.length > 0 ? items.join('；') : '-';
     }
   },
@@ -154,20 +158,24 @@ const columns: DataTableColumns<GanttTableRow> = [
     align: 'center',
     render(row) {
       const buttons: unknown[] = [];
-      
+
       if (row.oaProject && row.oaProject.length > 0) {
         row.oaProject.forEach(proj => {
           buttons.push(
-            h(NButton, {
-              size: 'tiny',
-              type: 'primary',
-              text: true,
-              onClick: () => handleProjectClick(proj)
-            }, { default: () => '查看' })
+            h(
+              NButton,
+              {
+                size: 'tiny',
+                type: 'primary',
+                text: true,
+                onClick: () => handleProjectClick(proj)
+              },
+              { default: () => '查看' }
+            )
           );
         });
       }
-      
+
       return buttons;
     }
   }
@@ -176,15 +184,15 @@ const columns: DataTableColumns<GanttTableRow> = [
 /** 加载表格数据 */
 async function loadTableData() {
   if (!props.modelId) return;
-  
+
   localLoading.value = true;
-  
+
   try {
     const res = await fetchGanttTableData({
       modelId: props.modelId,
       option: '0'
     });
-    
+
     if (res?.code === '0' || res?.code === 0) {
       tableData.value = res.data || [];
     }
@@ -201,13 +209,13 @@ async function loadChildren(row: GanttTableRow) {
   if (loadedChildren.value[row.id]) {
     return;
   }
-  
+
   try {
     const res = await fetchGanttTableData({
       modelId: row.id,
       option: '1'
     });
-    
+
     if (res?.code === '0' || res?.code === 0) {
       // 将子节点添加到父节点
       if (!row.children) {
@@ -215,7 +223,7 @@ async function loadChildren(row: GanttTableRow) {
       }
       row.children!.push(...(res.data || []));
       loadedChildren.value[row.id] = true;
-      
+
       // 触发更新
       tableData.value = [...tableData.value];
     }
@@ -241,9 +249,13 @@ function getRowClassName(row: GanttTableRow): string {
 }
 
 /** 监听 modelId 变化 */
-watch(() => props.modelId, () => {
-  loadTableData();
-}, { immediate: true });
+watch(
+  () => props.modelId,
+  () => {
+    loadTableData();
+  },
+  { immediate: true }
+);
 
 /** 暴露方法 */
 defineExpose({
@@ -257,11 +269,11 @@ defineExpose({
       <div v-if="!modelId" class="gantt-empty">
         <NEmpty description="暂无项目ID" />
       </div>
-      
+
       <div v-else-if="tableData.length === 0 && !localLoading" class="gantt-empty">
         <NEmpty description="暂无数据" />
       </div>
-      
+
       <div v-else class="table-wrapper">
         <NDataTable
           :columns="columns"
@@ -269,7 +281,7 @@ defineExpose({
           :loading="localLoading"
           :row-key="(row: GanttTableRow) => row.id"
           :row-class-name="getRowClassName"
-          :expand-column-key="'name'"
+          expand-column-key="name"
           :default-expand-all="false"
           striped
           @click-row="handleRowClick"
@@ -278,10 +290,6 @@ defineExpose({
     </NSpin>
   </div>
 </template>
-
-<script lang="ts">
-import { h } from 'vue';
-</script>
 
 <style scoped>
 .table-gantt-container {

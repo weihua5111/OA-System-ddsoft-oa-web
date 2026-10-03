@@ -4,10 +4,10 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow/freeflow', () => ({
-  fetchAppList: vi.fn(),
+  fetchAppList: vi.fn()
 }));
 
 describe('AppAlicationSelector - 应用列表测试', () => {
@@ -21,8 +21,8 @@ describe('AppAlicationSelector - 应用列表测试', () => {
       code: 200,
       data: [
         { id: '1', name: '审批应用', icon: 'approval' },
-        { id: '2', name: '知会应用', icon: 'notify' },
-      ],
+        { id: '2', name: '知会应用', icon: 'notify' }
+      ]
     });
 
     const result = await fetchAppList();

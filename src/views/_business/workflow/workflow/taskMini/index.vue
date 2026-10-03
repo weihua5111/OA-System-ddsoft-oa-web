@@ -11,10 +11,9 @@
  */
 import { defineOptions } from 'vue';
 import { onMounted, onUnmounted } from 'vue';
-import { NCard, NBadge, NSpace, NScrollbar, NDivider } from 'naive-ui';
-
-import { $t } from '@/locales';
+import { NBadge, NCard, NDivider, NScrollbar, NSpace } from 'naive-ui';
 import { useTaskMiniStore } from '@/store/modules/taskMini';
+import { $t } from '@/locales';
 import TaskMiniMain from './main.vue';
 import TaskMiniViewWeek from './viewWeek.vue';
 import TaskMiniViewCalendar from './viewCalendar.vue';
@@ -95,9 +94,14 @@ function getComponentName() {
                 <div
                   v-for="item in group.children"
                   :key="item.key"
-                  :class="['sider-item', { active: taskMiniStore.siderActive === item.key }]"
+                  class="sider-item"
+                  :class="[{ active: taskMiniStore.siderActive === item.key }]"
+                  role="button"
+                  tabindex="0"
                   @click="handleSelectSider({ key: item.key, value: item.value, title: group.title })"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <span class="sider-item-text">
                     {{ item.value }}
                     <span v-if="item.num && item.num !== '0'" class="sider-item-num">({{ item.num }})</span>
@@ -168,7 +172,13 @@ function getComponentName() {
   padding: 8px 12px;
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   color: #606266;
   font-size: 14px;
 }

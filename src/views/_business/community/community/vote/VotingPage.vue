@@ -1,121 +1,30 @@
-<template>
-  <div class="voting-page-container">
-    <voting-back-log />
-    
-    <n-card class="voting-card">
-      <n-tabs v-model:value="activeTab" @update:value="handleTabChange">
-        <n-tab-pane name="participate" tab="我参与的"></n-tab-pane>
-        <n-tab-pane name="create" tab="我发起的"></n-tab-pane>
-      </n-tabs>
-
-      <div class="voting-list">
-        <n-empty v-if="listData.length === 0 && !loading" description="暂无数据" />
-        
-        <div v-else>
-          <n-card
-            v-for="item in listData"
-            :key="item.id"
-            class="vote-item-card mb-16"
-            :body-style="{ padding: '20px' }"
-          >
-            <template #header>
-              <n-space align="center">
-                <n-tag v-if="item.submitState === 0" type="warning" size="small">未投票</n-tag>
-                <n-tag v-else type="default" size="small">已投票</n-tag>
-                <n-h3 style="margin: 0">{{ item.title }}</n-h3>
-              </n-space>
-            </template>
-
-            <template #header-extra>
-              <n-button type="primary" size="small" @click="handleVoteDetail(item)">
-                投票详情
-              </n-button>
-            </template>
-
-            <n-descriptions :column="2" label-placement="left">
-              <n-descriptions-item label="创建人">
-                <n-space align="center">
-                  <n-avatar
-                    :size="24"
-                    :src="item.createUserPhoto"
-                    @error="handleAvatarError"
-                  />
-                  <span>{{ item.createUserName }}</span>
-                </n-space>
-              </n-descriptions-item>
-              <n-descriptions-item label="参与人数">
-                {{ item.userVotes || 0 }} 人
-              </n-descriptions-item>
-              <n-descriptions-item label="开始时间" :span="2">
-                {{ item.startTime || '-' }}
-              </n-descriptions-item>
-              <n-descriptions-item label="结束时间" :span="2">
-                {{ item.endTime || '-' }}
-              </n-descriptions-item>
-            </n-descriptions>
-
-            <template #footer>
-              <n-space justify="space-between" align="center">
-                <span class="vote-desc">{{ item.explain || '暂无说明' }}</span>
-              </n-space>
-            </template>
-          </n-card>
-        </div>
-
-        <div class="pagination-wrapper">
-          <n-pagination
-            v-model:page="pagination.pageNo"
-            :page-size="pagination.pageSize"
-            :page-sizes="[10, 20, 30, 50]"
-            :item-count="pagination.total"
-            show-size-picker
-            show-quick-jumper
-            @update:page="handlePageChange"
-            @update:page-size="handlePageSizeChange"
-          />
-        </div>
-      </div>
-    </n-card>
-
-    <!-- 投票详情/参与弹窗 -->
-    <n-modal
-      v-model:show="showVotingModal"
-      preset="card"
-      title="投票"
-      style="width: 90%; max-width: 600px"
-      :bordered="false"
-    >
-      <voting-content
-        v-if="currentVote"
-        :vote-id="currentVote.id"
-        :vote-data="currentVote"
-        @success="handleVotingSuccess"
-        @close="showVotingModal = false"
-      />
-    </n-modal>
-
-    <!-- 预览弹窗 -->
-    <preview-modal ref="previewModalRef" />
-  </div>
-</template>
-
 <script setup lang="ts">
 /**
  * 投票页面 - 用户参与投票
  * @author chenweihua
  */
-import { ref, reactive, onMounted } from 'vue';
-import { NCard, NTabs, NTabPane, NButton, NSpace, NH3, NTag, NAvatar, NDescriptions, NDescriptionsItem, NEmpty, NPagination, NModal, useMessage } from 'naive-ui';
-
+import { onMounted, reactive, ref } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NDescriptions,
+  NDescriptionsItem,
+  NEmpty,
+  NH3,
+  NModal,
+  NPagination,
+  NSpace,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { CommunityVote } from '@/service/api/community/types';
+import { fetchVoteDetail, fetchVoteHomeMyCreate, fetchVoteHomeMyParticipate } from '@/service/api/community';
 import VotingBackLog from './votingBackLog.vue';
 import VotingContent from './VotingContent.vue';
 import PreviewModal from './previewModal.vue';
-import type { CommunityVote } from '@/service/api/community/types';
-import {
-  fetchVoteHomeMyParticipate,
-  fetchVoteHomeMyCreate,
-  fetchVoteDetail
-} from '@/service/api/community';
 
 defineOptions({ name: 'VotingPage' });
 
@@ -206,6 +115,94 @@ onMounted(() => {
   loadData();
 });
 </script>
+
+<template>
+  <div class="voting-page-container">
+    <VotingBackLog />
+
+    <NCard class="voting-card">
+      <NTabs v-model:value="activeTab" @update:value="handleTabChange">
+        <NTabPane name="participate" tab="我参与的"></NTabPane>
+        <NTabPane name="create" tab="我发起的"></NTabPane>
+      </NTabs>
+
+      <div class="voting-list">
+        <NEmpty v-if="listData.length === 0 && !loading" description="暂无数据" />
+
+        <div v-else>
+          <NCard v-for="item in listData" :key="item.id" class="vote-item-card mb-16" :body-style="{ padding: '20px' }">
+            <template #header>
+              <NSpace align="center">
+                <NTag v-if="item.submitState === 0" type="warning" size="small">未投票</NTag>
+                <NTag v-else type="default" size="small">已投票</NTag>
+                <NH3 style="margin: 0">{{ item.title }}</NH3>
+              </NSpace>
+            </template>
+
+            <template #header-extra>
+              <NButton type="primary" size="small" @click="handleVoteDetail(item)">投票详情</NButton>
+            </template>
+
+            <NDescriptions :column="2" label-placement="left">
+              <NDescriptionsItem label="创建人">
+                <NSpace align="center">
+                  <NAvatar :size="24" :src="item.createUserPhoto" @error="handleAvatarError" />
+                  <span>{{ item.createUserName }}</span>
+                </NSpace>
+              </NDescriptionsItem>
+              <NDescriptionsItem label="参与人数">{{ item.userVotes || 0 }} 人</NDescriptionsItem>
+              <NDescriptionsItem label="开始时间" :span="2">
+                {{ item.startTime || '-' }}
+              </NDescriptionsItem>
+              <NDescriptionsItem label="结束时间" :span="2">
+                {{ item.endTime || '-' }}
+              </NDescriptionsItem>
+            </NDescriptions>
+
+            <template #footer>
+              <NSpace justify="space-between" align="center">
+                <span class="vote-desc">{{ item.explain || '暂无说明' }}</span>
+              </NSpace>
+            </template>
+          </NCard>
+        </div>
+
+        <div class="pagination-wrapper">
+          <NPagination
+            v-model:page="pagination.pageNo"
+            :page-size="pagination.pageSize"
+            :page-sizes="[10, 20, 30, 50]"
+            :item-count="pagination.total"
+            show-size-picker
+            show-quick-jumper
+            @update:page="handlePageChange"
+            @update:page-size="handlePageSizeChange"
+          />
+        </div>
+      </div>
+    </NCard>
+
+    <!-- 投票详情/参与弹窗 -->
+    <NModal
+      v-model:show="showVotingModal"
+      preset="card"
+      title="投票"
+      style="width: 90%; max-width: 600px"
+      :bordered="false"
+    >
+      <VotingContent
+        v-if="currentVote"
+        :vote-id="currentVote.id"
+        :vote-data="currentVote"
+        @success="handleVotingSuccess"
+        @close="showVotingModal = false"
+      />
+    </NModal>
+
+    <!-- 预览弹窗 -->
+    <PreviewModal ref="previewModalRef" />
+  </div>
+</template>
 
 <style scoped>
 .voting-page-container {

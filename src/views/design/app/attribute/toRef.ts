@@ -1,12 +1,11 @@
-﻿import { reactive } from 'vue'
-import { Object as FabricObject, ObjectRef } from 'fabric'
-
+import { reactive } from 'vue';
+import type { Object as FabricObject, ObjectRef } from 'fabric';
 
 /**
  * 元素添加相应属性
  */
 const toRef = (object: FabricObject) => {
-  if (object.ref) return object
+  if (object.ref) return object;
 
   const keyArr: (keyof ObjectRef)[] = [
     'id',
@@ -76,11 +75,11 @@ const toRef = (object: FabricObject) => {
     'activeOn',
     'colorProperties',
     'inverted',
-    'absolutePositioned',
-  ]
+    'absolutePositioned'
+  ];
 
   if (object.isType('Rect')) {
-    keyArr.push('rx', 'ry')
+    keyArr.push('rx', 'ry');
   }
 
   if (object.isType('Text', 'Textbox')) {
@@ -98,27 +97,27 @@ const toRef = (object: FabricObject) => {
       'overline',
       'linethrough',
       'textAlign',
-      'direction',
-    )
+      'direction'
+    );
   }
 
-  object.ref = reactive({}) as ObjectRef
+  object.ref = reactive({}) as ObjectRef;
 
   keyArr.forEach(<K extends keyof ObjectRef>(key: K) => {
-    object.ref[key] = object[key]
+    object.ref[key] = object[key];
 
     Object.defineProperty(object, key, {
       get() {
-        return this.ref[key]
+        return this.ref[key];
       },
       set(value) {
-        if (this.ref[key] === value) return
-        this.ref[key] = value
-      },
-    })
-  })
+        if (this.ref[key] === value) return;
+        this.ref[key] = value;
+      }
+    });
+  });
 
-  return object
-}
+  return object;
+};
 
-export { toRef }
+export { toRef };

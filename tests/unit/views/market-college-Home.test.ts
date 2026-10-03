@@ -3,18 +3,18 @@
  * 在线学习平台首页
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const mockCourses = [
   { id: '1', courseName: 'Vue3实战', teacherName: '李老师', progress: 50, coverImage: '/img/vue.jpg' },
-  { id: '2', courseName: 'Spring Cloud微服务', teacherName: '王老师', progress: 30, coverImage: '/img/spring.jpg' },
+  { id: '2', courseName: 'Spring Cloud微服务', teacherName: '王老师', progress: 30, coverImage: '/img/spring.jpg' }
 ];
 
 const mockProgressData = {
   percentage: 35,
   courseCount: 3,
   completedCount: 2,
-  weekHours: 8,
+  weekHours: 8
 };
 
 describe('培训学院 - Banner展示', () => {
@@ -74,7 +74,7 @@ describe('培训学院 - 子分类', () => {
     const subCategories = [
       { id: 'all', name: '全部' },
       { id: 'frontend', name: '前端开发' },
-      { id: 'backend', name: '后端开发' },
+      { id: 'backend', name: '后端开发' }
     ];
     expect(subCategories).toHaveLength(3);
   });
@@ -82,7 +82,7 @@ describe('培训学院 - 子分类', () => {
   it('专栏应包含子分类', () => {
     const subCategories = [
       { id: 'all', name: '全部' },
-      { id: 'tech', name: '技术专栏' },
+      { id: 'tech', name: '技术专栏' }
     ];
     expect(subCategories.some(c => c.id === 'tech')).toBe(true);
   });

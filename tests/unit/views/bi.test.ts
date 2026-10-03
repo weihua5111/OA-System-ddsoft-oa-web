@@ -4,13 +4,13 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock API
 vi.mock('@/service/api/bi', () => ({
   fetchBiOverview: vi.fn(),
-  fetchBiStats: vi.fn(),
+  fetchBiStats: vi.fn()
 }));
 
 // ==================== 测试数据 ====================
@@ -22,9 +22,9 @@ const mockBiOverview = {
     totalExports: 500,
     recentReports: [
       { id: 1, name: '销售报表', views: 100 },
-      { id: 2, name: '财务报表', views: 80 },
-    ],
-  },
+      { id: 2, name: '财务报表', views: 80 }
+    ]
+  }
 };
 
 const mockBiStats = {
@@ -32,8 +32,8 @@ const mockBiStats = {
   data: [
     { category: '销售', count: 15 },
     { category: '财务', count: 10 },
-    { category: '运营', count: 25 },
-  ],
+    { category: '运营', count: 25 }
+  ]
 };
 
 // ==================== 路由配置 ====================
@@ -42,18 +42,18 @@ const routes = [
   {
     path: '/bi',
     name: 'bi',
-    component: { template: '<div>BI</div>' },
+    component: { template: '<div>BI</div>' }
   },
   {
     path: '/bi/dashboard',
     name: 'bidashboard',
-    component: { template: '<div>BI Dashboard</div>' },
+    component: { template: '<div>BI Dashboard</div>' }
   },
   {
     path: '/bi/report',
     name: 'bireport',
-    component: { template: '<div>BI Report</div>' },
-  },
+    component: { template: '<div>BI Report</div>' }
+  }
 ];
 
 // ==================== 测试用例 ====================
@@ -63,7 +63,7 @@ describe('BI报表 - 页面加载测试', () => {
   beforeEach(() => {
     router = createRouter({
       history: createWebHistory(),
-      routes,
+      routes
     });
     vi.clearAllMocks();
   });
@@ -91,7 +91,7 @@ describe('BI报表 - 快捷入口测试', () => {
   it('应正确定义快捷入口', () => {
     const quickEntries = [
       { key: 'dashboard', title: '仪表盘', routeName: 'bidashboard' },
-      { key: 'report', title: '报表中心', routeName: 'bireport' },
+      { key: 'report', title: '报表中心', routeName: 'bireport' }
     ];
 
     expect(quickEntries).toHaveLength(2);
@@ -100,7 +100,7 @@ describe('BI报表 - 快捷入口测试', () => {
   it('应正确导航到仪表盘', async () => {
     const router = createRouter({
       history: createWebHistory(),
-      routes,
+      routes
     });
 
     await router.push({ name: 'bidashboard' });
@@ -112,7 +112,7 @@ describe('BI报表 - 快捷入口测试', () => {
   it('应正确导航到报表中心', async () => {
     const router = createRouter({
       history: createWebHistory(),
-      routes,
+      routes
     });
 
     await router.push({ name: 'bireport' });
@@ -133,7 +133,7 @@ describe('BI报表 - 状态管理测试', () => {
     const stats = {
       totalReports: 0,
       totalViews: 0,
-      totalExports: 0,
+      totalExports: 0
     };
 
     stats.totalReports = 50;
@@ -144,7 +144,7 @@ describe('BI报表 - 状态管理测试', () => {
 describe('BI报表 - 数据计算测试', () => {
   it('应正确计算总浏览量', () => {
     const stats = {
-      totalViews: 10000,
+      totalViews: 10000
     };
 
     expect(stats.totalViews).toBe(10000);
@@ -153,7 +153,7 @@ describe('BI报表 - 数据计算测试', () => {
   it('应正确计算导出率', () => {
     const stats = {
       totalViews: 10000,
-      totalExports: 500,
+      totalExports: 500
     };
 
     const exportRate = (stats.totalExports / stats.totalViews) * 100;
@@ -167,7 +167,7 @@ describe('BI报表 - 状态映射测试', () => {
       const map: Record<string, string> = {
         sales: '销售报表',
         finance: '财务报表',
-        operation: '运营报表',
+        operation: '运营报表'
       };
       return map[type] || '未知';
     };

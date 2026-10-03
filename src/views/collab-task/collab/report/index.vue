@@ -3,12 +3,25 @@
  * 任务汇报（§6.4.4 / §6.4.6⑤）
  * 日报/周报/阶段性/自定义；与任务关联自动填充；上级批阅；整改转检查项闭环
  */
-import { NCard, NDataTable, NButton, NSpace, NModal, NForm, NFormItem, NSelect, NInput, NTag, NText, useMessage, NEmpty } from 'naive-ui';
-
 import { computed, h, onMounted, ref, watch } from 'vue';
-import { fetchReports, submitReport, reviewReport, fetchTaskPage, addCheckItem } from '@/service/api/collab-task';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NInput,
+  NModal,
+  NSelect,
+  NSpace,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
+import { addCheckItem, fetchReports, fetchTaskPage, reviewReport, submitReport } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
-import type { TaskReport, Task, ReportType } from '@/types/api/collab-task';
+import type { ReportType, Task, TaskReport } from '@/types/api/collab-task';
 import { REPORT_TYPE_LABEL } from '@/types/api/collab-task';
 
 defineOptions({ name: 'CollabTaskCollabReport' });
@@ -36,7 +49,11 @@ const taskName = (id: string) => tasks.value.find(t => t.id === id)?.title || id
 
 async function doSubmit() {
   if (!form.value.taskId || !form.value.title.trim()) return message.warning('请选择任务并填写标题');
-  await submitReport(form.value.taskId, { type: form.value.type, title: form.value.title, content: form.value.content });
+  await submitReport(form.value.taskId, {
+    type: form.value.type,
+    title: form.value.title,
+    content: form.value.content
+  });
   message.success('汇报已提交，内容自动同步任务日志（§6.4.6⑤）');
   showSubmit.value = false;
   form.value = { taskId: '', type: 'WEEKLY', title: '', content: '' };
@@ -66,24 +83,69 @@ async function doReview() {
 }
 
 const columns = computed(() => [
-  { title: '类型', key: 'type', width: 100, render: (r: TaskReport) => h(NTag, { size: 'small', bordered: false, color: '#e8f3ff', 'text-color': '#2080f0' }, { default: () => REPORT_TYPE_LABEL[r.type] }) },
+  {
+    title: '类型',
+    key: 'type',
+    width: 100,
+    render: (r: TaskReport) =>
+      h(
+        NTag,
+        { size: 'small', bordered: false, color: '#e8f3ff', 'text-color': '#2080f0' },
+        { default: () => REPORT_TYPE_LABEL[r.type] }
+      )
+  },
   { title: '标题', key: 'title', minWidth: 180, ellipsis: { tooltip: true } },
-  { title: '任务', key: 'taskId', width: 180, ellipsis: { tooltip: true }, render: (r: TaskReport) => taskName(r.taskId) },
+  {
+    title: '任务',
+    key: 'taskId',
+    width: 180,
+    ellipsis: { tooltip: true },
+    render: (r: TaskReport) => taskName(r.taskId)
+  },
   { title: '提交人', key: 'submitterName', width: 90 },
   { title: '提交时间', key: 'submitTime', width: 140 },
-  { title: '批阅', key: 'reviewed', width: 90, render: (r: TaskReport) => h(NTag, { size: 'small', bordered: false, type: r.reviewed ? 'success' : 'warning' }, { default: () => r.reviewed ? '已批阅' : '待批阅' }) },
+  {
+    title: '批阅',
+    key: 'reviewed',
+    width: 90,
+    render: (r: TaskReport) =>
+      h(
+        NTag,
+        { size: 'small', bordered: false, type: r.reviewed ? 'success' : 'warning' },
+        { default: () => (r.reviewed ? '已批阅' : '待批阅') }
+      )
+  },
   {
     title: '操作',
     key: 'actions',
     width: 160,
     fixed: 'right',
     render: (r: TaskReport) =>
-      h(NSpace, { size: 4, wrap: false }, {
-        default: () => [
-          h(NButton, { size: 'tiny', type: 'primary', secondary: true, onClick: () => openReview(r) }, { default: () => '批阅' }),
-          h(NButton, { size: 'tiny', text: true, onClick: () => { current.value = r; showReview.value = true; } }, { default: () => '详情' })
-        ]
-      })
+      h(
+        NSpace,
+        { size: 4, wrap: false },
+        {
+          default: () => [
+            h(
+              NButton,
+              { size: 'tiny', type: 'primary', secondary: true, onClick: () => openReview(r) },
+              { default: () => '批阅' }
+            ),
+            h(
+              NButton,
+              {
+                size: 'tiny',
+                text: true,
+                onClick: () => {
+                  current.value = r;
+                  showReview.value = true;
+                }
+              },
+              { default: () => '详情' }
+            )
+          ]
+        }
+      )
   }
 ]);
 </script>
@@ -96,7 +158,7 @@ const columns = computed(() => [
         <NButton type="primary" size="small" secondary @click="showSubmit = true">提交汇报</NButton>
       </NSpace>
     </template>
-    <NDataTable :columns="columns" :data="reports" :row-key="(r) => r.id" :pagination="{ pageSize: 10 }" size="small" />
+    <NDataTable :columns="columns" :data="reports" :row-key="r => r.id" :pagination="{ pageSize: 10 }" size="small" />
   </NCard>
 
   <!-- 提交汇报 -->
@@ -106,13 +168,21 @@ const columns = computed(() => [
         <NSelect v-model:value="form.taskId" :options="tasks.map(t => ({ label: t.title, value: t.id }))" filterable />
       </NFormItem>
       <NFormItem label="汇报类型">
-        <NSelect v-model:value="form.type" :options="(Object.entries(REPORT_TYPE_LABEL)).map(([v, l]) => ({ label: l, value: v }))" />
+        <NSelect
+          v-model:value="form.type"
+          :options="Object.entries(REPORT_TYPE_LABEL).map(([v, l]) => ({ label: l, value: v }))"
+        />
       </NFormItem>
       <NFormItem label="标题" required>
         <NInput v-model:value="form.title" placeholder="如：第 30 周周报" />
       </NFormItem>
       <NFormItem label="内容">
-        <NInput v-model:value="form.content" type="textarea" :rows="5" placeholder="工作完成情况、明日/下周计划、风险与求助" />
+        <NInput
+          v-model:value="form.content"
+          type="textarea"
+          :rows="5"
+          placeholder="工作完成情况、明日/下周计划、风险与求助"
+        />
       </NFormItem>
     </NForm>
     <template #footer>

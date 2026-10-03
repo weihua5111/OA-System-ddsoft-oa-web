@@ -2,8 +2,8 @@
  * 笔记分享弹窗 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
 import NoteShareModal from '@/views/portal/notes/modules/note-share-modal.vue';
 
 describe('NoteShareModal - 页面加载', () => {

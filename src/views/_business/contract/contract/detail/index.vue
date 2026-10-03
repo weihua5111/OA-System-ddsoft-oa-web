@@ -8,19 +8,73 @@
  * 3. 收付款统计概览
  * 4. 快捷操作
  */
-import { ref, computed, onMounted, watch, defineAsyncComponent } from 'vue';
+import type { defineAsyncComponent } from 'vue';
+import { computed, h, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NCard, NButton, NIcon, NSpace, NGrid, NGi, NSpin, NEmpty, NTag, NTabs, NDivider, NCollapse, NCollapseItem, useMessage, NStatistic, NAlert, NScrollbar } from 'naive-ui';
-
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NCollapse,
+  NCollapseItem,
+  NDivider,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NScrollbar,
+  NSpace,
+  NSpin,
+  NStatistic,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import { getLocale } from '@/utils/format';
 import type {
   ContractDetail,
   ContractStatus,
   ContractType,
-  PaymentType
+  PaymentPlanItem,
+  PaymentRecord,
+  PaymentType,
+  TaskItem
 } from '../types';
 // 20260825-修复：fetchContractDetail 实际定义在同级 api.ts（types.ts 仅有类型与 mapBackendToContractDetail）
 import { fetchContractDetail } from '../api';
 import { mapBackendToContractDetail } from '../types';
+
+// ==================== 组件导入 ====================
+
+import { fetchPaymentPlanList, fetchPaymentRecordList } from '../api';
+import {
+  BasicInfo,
+  ContractAiTab,
+  ContractArchiveTab,
+  ContractChangeTab,
+  ContractCounterpartyTab,
+  ContractDisputeTab,
+  ContractExecutingTab,
+  ContractLifecycleTab,
+  ContractOwnerTab,
+  ContractPerformanceTab,
+  ContractPermissionTab,
+  ContractPostFulfillTab,
+  ContractPreSignTab,
+  ContractPurchaseTab,
+  ContractReportTab,
+  ContractRiskTab,
+  ContractSettlementTab,
+  ContractSignEntryTab,
+  ContractSignTab,
+  ContractStampTab,
+  ContractSupplyTab,
+  ContractTaskTab,
+  ContractTemplateTab,
+  ContractWorkOrderTab,
+  InvoiceTab,
+  PaymentTab
+} from './components';
 
 // ==================== 类型定义 ====================
 
@@ -78,7 +132,10 @@ const TAB_LIST = [
 ];
 
 /** 状态映射 */
-const STATUS_MAP: Record<ContractStatus, { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }> = {
+const STATUS_MAP: Record<
+  ContractStatus,
+  { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }
+> = {
   '0': { label: '草稿', type: 'default' },
   '1': { label: '履行中', type: 'info' },
   '2': { label: '已违约', type: 'error' },
@@ -99,44 +156,6 @@ const PAYMENT_TYPE_MAP: Record<PaymentType, { label: string; color: string }> = 
   '1': { label: '收款', color: '#67c23a' },
   '2': { label: '付款', color: '#0088fe' }
 };
-
-// ==================== 组件导入 ====================
-
-import { h } from 'vue';
-import { getLocale } from '@/utils/format';
-import {
-  BasicInfo,
-  PaymentTab,
-  InvoiceTab,
-  ContractTaskTab,
-  ContractWorkOrderTab,
-  ContractChangeTab,
-  ContractSettlementTab,
-  ContractPerformanceTab,
-  ContractRiskTab,
-  ContractArchiveTab,
-  ContractPreSignTab,
-  ContractExecutingTab,
-  ContractPostFulfillTab,
-  ContractReportTab,
-  ContractSupplyTab,
-  ContractPurchaseTab,
-  ContractOwnerTab,
-  ContractPermissionTab,
-  ContractTemplateTab,
-  ContractCounterpartyTab,
-  ContractLifecycleTab,
-  ContractSignTab,
-  ContractDisputeTab,
-  ContractStampTab,
-  ContractSignEntryTab,
-  ContractAiTab
-} from './components';
-import {
-  fetchPaymentPlanList,
-  fetchPaymentRecordList
-} from '../api';
-import type { PaymentPlanItem, PaymentRecord, TaskItem } from '../types';
 
 // ==================== 响应式数据 ====================
 
@@ -192,22 +211,22 @@ const recentActivities = ref<RecentActivity[]>([
 
 /** 获取状态标签类型 */
 function getStatusType(status?: ContractStatus): 'default' | 'info' | 'success' | 'warning' | 'error' {
-  return status ? STATUS_MAP[status]?.type ?? 'default' : 'default';
+  return status ? (STATUS_MAP[status]?.type ?? 'default') : 'default';
 }
 
 /** 获取状态标签文本 */
 function getStatusText(status?: ContractStatus): string {
-  return status ? STATUS_MAP[status]?.label ?? '未知' : '未知';
+  return status ? (STATUS_MAP[status]?.label ?? '未知') : '未知';
 }
 
 /** 获取类型标签文本 */
 function getTypeText(type?: ContractType): string {
-  return type ? TYPE_MAP[type]?.label ?? '正式合同' : '正式合同';
+  return type ? (TYPE_MAP[type]?.label ?? '正式合同') : '正式合同';
 }
 
 /** 获取付款类型文本 */
 function getPaymentTypeText(paymentType?: PaymentType): string {
-  return paymentType ? PAYMENT_TYPE_MAP[paymentType]?.label ?? '收款' : '收款';
+  return paymentType ? (PAYMENT_TYPE_MAP[paymentType]?.label ?? '收款') : '收款';
 }
 
 /** 格式化金额 */
@@ -338,7 +357,7 @@ function handleCreateTask(data: unknown): void {
     title: (data as { title: string }).title,
     description: (data as { description?: string }).description,
     status: 'pending',
-    priority: (data as { priority?: string }).priority as TaskItem['priority'] || 'medium',
+    priority: ((data as { priority?: string }).priority as TaskItem['priority']) || 'medium',
     progress: 0,
     commentCount: 0,
     createTime: new Date().toLocaleString(getLocale())
@@ -390,11 +409,15 @@ function handleComplete(): void {
 }
 
 /** 监听路由参数变化 */
-watch(contractId, () => {
-  loadContractDetail();
-  loadPaymentData();
-  loadTaskData();
-}, { immediate: true });
+watch(
+  contractId,
+  () => {
+    loadContractDetail();
+    loadPaymentData();
+    loadTaskData();
+  },
+  { immediate: true }
+);
 
 /** 组件挂载时加载数据 */
 onMounted(() => {
@@ -413,9 +436,7 @@ onMounted(() => {
       <div v-if="!contractId" class="no-contract">
         <NEmpty description="缺少合同ID，请从合同列表进入">
           <template #extra>
-            <NButton type="primary" @click="goBack">
-              返回合同列表
-            </NButton>
+            <NButton type="primary" @click="goBack">返回合同列表</NButton>
           </template>
         </NEmpty>
       </div>
@@ -424,9 +445,7 @@ onMounted(() => {
       <div v-else-if="!contractDetail && !loading" class="no-contract">
         <NEmpty description="未找到合同信息">
           <template #extra>
-            <NButton type="primary" @click="handleRefresh">
-              刷新
-            </NButton>
+            <NButton type="primary" @click="handleRefresh">刷新</NButton>
           </template>
         </NEmpty>
       </div>
@@ -444,24 +463,26 @@ onMounted(() => {
                 返回
               </NButton>
               <span class="contract-id">合同编号：{{ contractDetail?.no || contractDetail?.contractNo || '-' }}</span>
-              <NTag
-                v-if="contractDetail?.status"
-                :type="getStatusType(contractDetail?.status)"
-                round
-              >
+              <NTag v-if="contractDetail?.status" :type="getStatusType(contractDetail?.status)" round>
                 {{ getStatusText(contractDetail?.status) }}
               </NTag>
               <NTag
                 v-if="contractDetail?.type"
                 size="small"
-                :style="{ backgroundColor: TYPE_MAP[contractDetail.type]?.color + '20', color: TYPE_MAP[contractDetail.type]?.color }"
+                :style="{
+                  backgroundColor: TYPE_MAP[contractDetail.type]?.color + '20',
+                  color: TYPE_MAP[contractDetail.type]?.color
+                }"
               >
                 {{ getTypeText(contractDetail?.type) }}
               </NTag>
               <NTag
                 v-if="contractDetail?.paymentType"
                 size="small"
-                :style="{ backgroundColor: PAYMENT_TYPE_MAP[contractDetail.paymentType]?.color + '20', color: PAYMENT_TYPE_MAP[contractDetail.paymentType]?.color }"
+                :style="{
+                  backgroundColor: PAYMENT_TYPE_MAP[contractDetail.paymentType]?.color + '20',
+                  color: PAYMENT_TYPE_MAP[contractDetail.paymentType]?.color
+                }"
               >
                 {{ getPaymentTypeText(contractDetail?.paymentType) }}
               </NTag>
@@ -475,12 +496,7 @@ onMounted(() => {
                   </template>
                   刷新
                 </NButton>
-                <NButton
-                  v-if="contractDetail?.status !== '4'"
-                  size="small"
-                  type="success"
-                  @click="handleComplete"
-                >
+                <NButton v-if="contractDetail?.status !== '4'" size="small" type="success" @click="handleComplete">
                   <template #icon>
                     <NIcon :component="CheckmarkCircleOutline" aria-hidden="true" />
                   </template>
@@ -512,7 +528,7 @@ onMounted(() => {
                 </div>
               </template>
 
-              <NCollapse-transition :show="!basicInfoCollapsed">
+              <NCollapseTransition :show="!basicInfoCollapsed">
                 <div class="contract-header" :style="{ borderLeftColor: '#0088fe' }">
                   <h2 class="contract-title">
                     {{ contractDetail?.name || contractDetail?.contractName || '-' }}
@@ -522,11 +538,27 @@ onMounted(() => {
                 <div class="contract-meta">
                   <div class="meta-item">
                     <NIcon :component="TimeOutline" aria-hidden="true" />
-                    <span>签署日期：{{ contractDetail?.signTime?.substring(0, 10) || contractDetail?.signingDate?.substring(0, 10) || '-' }}</span>
+                    <span>
+                      签署日期：{{
+                        contractDetail?.signTime?.substring(0, 10) ||
+                        contractDetail?.signingDate?.substring(0, 10) ||
+                        '-'
+                      }}
+                    </span>
                     <span class="meta-separator">|</span>
-                    <span>开始：{{ contractDetail?.startTime?.substring(0, 10) || contractDetail?.startDate?.substring(0, 10) || '-' }}</span>
+                    <span>
+                      开始：{{
+                        contractDetail?.startTime?.substring(0, 10) ||
+                        contractDetail?.startDate?.substring(0, 10) ||
+                        '-'
+                      }}
+                    </span>
                     <span class="meta-separator">|</span>
-                    <span>结束：{{ contractDetail?.endTime?.substring(0, 10) || contractDetail?.endDate?.substring(0, 10) || '-' }}</span>
+                    <span>
+                      结束：{{
+                        contractDetail?.endTime?.substring(0, 10) || contractDetail?.endDate?.substring(0, 10) || '-'
+                      }}
+                    </span>
                   </div>
                   <div class="meta-item">
                     <NIcon :component="PersonOutline" aria-hidden="true" />
@@ -563,23 +595,13 @@ onMounted(() => {
                     <span class="amount-value warning">{{ formatMoney(statistics.pendingAmount) }}</span>
                   </div>
                 </div>
-              </NCollapse-transition>
+              </NCollapseTransition>
             </NCard>
 
             <!-- Tab页签区 -->
-            <NCard :bordered="false" style="margin-top: 16px;">
-              <NTabs
-                v-model:value="currentTab"
-                type="line"
-                :tabs-padding="8"
-                animated
-              >
-                <NTabPane
-                  v-for="tab in TAB_LIST"
-                  :key="tab.key"
-                  :name="tab.key"
-                  :tab="tab.label"
-                >
+            <NCard :bordered="false" style="margin-top: 16px">
+              <NTabs v-model:value="currentTab" type="line" :tabs-padding="8" animated>
+                <NTabPane v-for="tab in TAB_LIST" :key="tab.key" :name="tab.key" :tab="tab.label">
                   <!-- 收付款Tab使用实际组件 -->
                   <PaymentTab
                     v-if="tab.key === 'payment'"
@@ -602,8 +624,8 @@ onMounted(() => {
                   />
                   <!-- 其他Tab使用动态组件或占位 -->
                   <component
-                    v-else-if="tab.component"
                     :is="tab.component"
+                    v-else-if="tab.component"
                     :contract-id="contractId"
                     :contract-data="contractDetail"
                   />
@@ -643,9 +665,13 @@ onMounted(() => {
                   <div class="progress-wrapper">
                     <NProgress
                       type="line"
-                      :percentage="statistics.totalAmount > 0 ? Math.round((statistics.receivedAmount / statistics.totalAmount) * 100) : 0"
-                      :indicator-text-color="'#67c23a'"
-                      :fill-color="'#67c23a'"
+                      :percentage="
+                        statistics.totalAmount > 0
+                          ? Math.round((statistics.receivedAmount / statistics.totalAmount) * 100)
+                          : 0
+                      "
+                      indicator-text-color="#67c23a"
+                      fill-color="#67c23a"
                     />
                   </div>
                 </div>
@@ -653,27 +679,27 @@ onMounted(() => {
             </NCard>
 
             <!-- 快捷操作 -->
-            <NCard title="快捷操作" :bordered="false" style="margin-top: 16px;">
+            <NCard title="快捷操作" :bordered="false" style="margin-top: 16px">
               <div class="quick-actions">
-                <NButton block style="margin-bottom: 8px;">
+                <NButton block style="margin-bottom: 8px">
                   <template #icon>
                     <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
                   新建任务
                 </NButton>
-                <NButton block style="margin-bottom: 8px;">
+                <NButton block style="margin-bottom: 8px">
                   <template #icon>
                     <NIcon :component="CashOutline" aria-hidden="true" />
                   </template>
                   添加收款记录
                 </NButton>
-                <NButton block style="margin-bottom: 8px;">
+                <NButton block style="margin-bottom: 8px">
                   <template #icon>
                     <NIcon :component="CardOutline" aria-hidden="true" />
                   </template>
                   添加付款记录
                 </NButton>
-                <NButton block style="margin-bottom: 8px;">
+                <NButton block style="margin-bottom: 8px">
                   <template #icon>
                     <NIcon :component="ReceiptOutline" aria-hidden="true" />
                   </template>
@@ -689,16 +715,12 @@ onMounted(() => {
             </NCard>
 
             <!-- 最近动态 -->
-            <NCard title="最近动态" :bordered="false" style="margin-top: 16px;">
+            <NCard title="最近动态" :bordered="false" style="margin-top: 16px">
               <template #extra>
                 <NButton text type="primary" size="tiny">查看全部</NButton>
               </template>
               <div class="recent-activities">
-                <div
-                  v-for="activity in recentActivities"
-                  :key="activity.id"
-                  class="activity-item"
-                >
+                <div v-for="activity in recentActivities" :key="activity.id" class="activity-item">
                   <div class="activity-dot"></div>
                   <div class="activity-content">
                     <div class="activity-action">{{ activity.action }}</div>
@@ -709,11 +731,7 @@ onMounted(() => {
                     </div>
                   </div>
                 </div>
-                <NEmpty
-                  v-if="recentActivities.length === 0"
-                  description="暂无动态"
-                  size="small"
-                />
+                <NEmpty v-if="recentActivities.length === 0" description="暂无动态" size="small" />
               </div>
             </NCard>
           </NGi>

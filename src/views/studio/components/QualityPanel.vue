@@ -7,28 +7,28 @@
  * 被依赖：editor/index.vue
  */
 
-import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
   COLOR_BLIND_OPTIONS,
   COLOR_BLIND_SVG_DEFS,
+  type ColorBlindMode,
+  QUALITY_RULE_LABEL,
+  type QualityIssue,
+  type QualityRuleId,
   colorBlindCssFilter,
   countByRule,
   filterQualityIssues,
-  QUALITY_RULE_LABEL,
   scanQuality,
-  scoreQuality,
-  type ColorBlindMode,
-  type QualityIssue,
-  type QualityRuleId
+  scoreQuality
 } from '../core/quality/scan';
 import { requestStructureSubTab } from '../core/structureNavIntent';
 import { useDocumentStore, useSelectionStore, useUiStore, useViewportStore } from '../stores';
 
-defineOptions({ name: 'StudioQualityPanel' });
-
 const emit = defineEmits<{
   (e: 'close'): void;
 }>();
+
+defineOptions({ name: 'StudioQualityPanel' });
 
 const document = useDocumentStore();
 const selection = useSelectionStore();
@@ -40,12 +40,14 @@ const colorBlind = ref<ColorBlindMode>('off');
 const settingsOpen = ref(false);
 
 const score = computed(() => scoreQuality(issues.value, ui.prefs.qualityRules));
-const scanSettings = computed(() => Object.fromEntries(
-  (Object.keys(QUALITY_RULE_LABEL) as QualityRuleId[]).map(rule => [
-    rule,
-    { enabled: ui.prefs.qualityRules[rule].enabled }
-  ])
-));
+const scanSettings = computed(() =>
+  Object.fromEntries(
+    (Object.keys(QUALITY_RULE_LABEL) as QualityRuleId[]).map(rule => [
+      rule,
+      { enabled: ui.prefs.qualityRules[rule].enabled }
+    ])
+  )
+);
 
 function updateRule(rule: QualityRuleId, patch: { enabled?: boolean; weight?: number }) {
   const current = ui.prefs.qualityRules[rule];
@@ -56,9 +58,11 @@ function updateRule(rule: QualityRuleId, patch: { enabled?: boolean; weight?: nu
       [rule]: {
         ...current,
         ...patch,
-        ...(weight === undefined ? {} : {
-          weight: Number.isFinite(weight) ? Math.min(10, Math.max(0, weight)) : current.weight
-        })
+        ...(weight === undefined
+          ? {}
+          : {
+              weight: Number.isFinite(weight) ? Math.min(10, Math.max(0, weight)) : current.weight
+            })
       }
     }
   });
@@ -164,7 +168,7 @@ onBeforeUnmount(() => {
 <template>
   <aside class="studio-quality" role="dialog" aria-label="质量检查">
     <header class="studio-quality__head">
-      <span class="i-lucide-shield-check studio-quality__icon" aria-hidden="true" />
+      <span class="studio-quality__icon i-lucide-shield-check" aria-hidden="true" />
       <span class="studio-quality__title">质量检查</span>
       <span class="studio-quality__score" :class="score < 60 ? 'is-low' : score < 85 ? 'is-mid' : 'is-high'">
         {{ score }} 分

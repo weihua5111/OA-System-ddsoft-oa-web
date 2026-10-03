@@ -5,16 +5,37 @@
  * @date 2026-04-23
  */
 import { defineOptions } from 'vue';
-import { ref, onMounted, onUnmounted, computed, h } from 'vue';
+import { computed, h, onMounted, onUnmounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NCard, NButton, NDataTable, NIcon, NSpace, NTag, NInput, NSelect, NDatePicker, NDrawer, NDrawerContent, NEmpty, NScrollbar, NPopover, NTabs, NTabPane, NForm, NFormItem, NDivider, useMessage, useDialog, NSwitch, NUpload, NUploadDragger, NIconWrapper } from 'naive-ui';
-import type { DataTableColumns, PaginationProps } from 'naive-ui';
-
-
 import {
-  AddOutline,
-  SearchOutline
-} from '@vicons/ionicons5';;;
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDivider,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NIcon,
+  NIconWrapper,
+  NInput,
+  NPopover,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  NUpload,
+  NUploadDragger,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, PaginationProps } from 'naive-ui';
+import { AddOutline, SearchOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 import FollowupRecordForm from '../components/FollowupRecordForm.vue';
 import FollowupDetailDrawer from '../components/FollowupDetailDrawer.vue';
@@ -32,7 +53,8 @@ const router = useRouter();
 export type FollowupMethod = 'phone' | 'wechat' | 'qq' | 'visit' | 'meeting' | 'email' | 'sms' | 'other';
 
 /** 沟通结果 */
-export type CommunicationResult = 'initial_intent' | 'clear_demand' | 'rejected' | 'not_consider' | 'deal_closed' | 'need_contact';
+export type CommunicationResult =
+  'initial_intent' | 'clear_demand' | 'rejected' | 'not_consider' | 'deal_closed' | 'need_contact';
 
 /** 重要程度 */
 export type ImportanceLevel = 'normal' | 'important' | 'very_important';
@@ -81,20 +103,20 @@ export interface FollowupRecord {
   createTime: string;
   updateTime: string;
   // 客户详细信息
-  creditCode?: string;            // 统一社会信用代码
-  legalPerson?: string;            // 法人
-  cooperationProducts?: string[];  // 合作意向产品/服务
-  registeredAddress?: string;     // 注册地址
-  businessAddress?: string;       // 经营地址
-  ownerName?: string;             // 负责人
-  teamName?: string;              // 所属团队
-  contactPhone?: string;          // 联系电话
+  creditCode?: string; // 统一社会信用代码
+  legalPerson?: string; // 法人
+  cooperationProducts?: string[]; // 合作意向产品/服务
+  registeredAddress?: string; // 注册地址
+  businessAddress?: string; // 经营地址
+  ownerName?: string; // 负责人
+  teamName?: string; // 所属团队
+  contactPhone?: string; // 联系电话
   // 新增字段
-  publicPoolStatus?: string;      // 公海状态
-  customerLevel?: string;         // 级别 1-5级
-  scale?: string;                 // 规模
-  website?: string;               // 网站
-  customerTags?: string[];        // 客户标签
+  publicPoolStatus?: string; // 公海状态
+  customerLevel?: string; // 级别 1-5级
+  scale?: string; // 规模
+  website?: string; // 网站
+  customerTags?: string[]; // 客户标签
 }
 
 /** 规模类型 */
@@ -332,10 +354,10 @@ function generateMockFollowupRecords(): FollowupRecord[] {
       contactPhone: `1414112${String(4468 + i).padStart(4, '0')}`,
       // 新增字段
       publicPoolStatus: i % 5 === 0 ? '公海池' : '私海客户',
-      customerLevel: String((i % 5) + 1) + '级',
+      customerLevel: `${String((i % 5) + 1)}级`,
       scale: ['微型', '小型', '中型', '中大型', '大型', '超大型'][i % 6],
       website: `www.company${i + 1}.com`,
-      customerTags: i % 2 === 0 ? ['重点客户', '高潜力'] : ['老客户'],
+      customerTags: i % 2 === 0 ? ['重点客户', '高潜力'] : ['老客户']
     });
   }
   return records;
@@ -383,10 +405,16 @@ function generateMockFollowupPlans(): FollowupPlan[] {
       planContent: `准备与客户沟通${purposes[i % purposes.length]}相关事项，确认客户当前需求和反馈。`,
       priority: priorities[i % priorities.length],
       planStatus: status,
-      reminderTime: i % 2 === 0 ? new Date(planTime.getTime() - 30 * 60 * 1000).toISOString().replace('T', ' ').substring(0, 16) : undefined,
+      reminderTime:
+        i % 2 === 0
+          ? new Date(planTime.getTime() - 30 * 60 * 1000).toISOString().replace('T', ' ').substring(0, 16)
+          : undefined,
       opportunityId: i % 4 === 0 ? `opp_${String(i + 1).padStart(4, '0')}` : undefined,
       completionNote: status === 'completed' ? '已完成当面沟通，客户表示需要内部讨论后回复' : undefined,
-      actualCompleteTime: status === 'completed' ? new Date(planTime.getTime() + 2 * 60 * 60 * 1000).toISOString().replace('T', ' ').substring(0, 16) : undefined,
+      actualCompleteTime:
+        status === 'completed'
+          ? new Date(planTime.getTime() + 2 * 60 * 60 * 1000).toISOString().replace('T', ' ').substring(0, 16)
+          : undefined,
       remarks: i % 5 === 0 ? '客户近期较忙，注意选择合适时间联系' : undefined,
       createTime: createTime.toISOString().replace('T', ' ').substring(0, 19)
     });
@@ -494,9 +522,13 @@ const drawerWidth = computed(() => {
 });
 
 // 计算属性 - 替换模板中的filter方法调用
-const dealClosedCount = computed(() => allFollowupRecords.value.filter(r => r.communicationResult === 'deal_closed').length);
+const dealClosedCount = computed(
+  () => allFollowupRecords.value.filter(r => r.communicationResult === 'deal_closed').length
+);
 const hasOpportunityCount = computed(() => allFollowupRecords.value.filter(r => r.hasOpportunity).length);
-const veryImportantCount = computed(() => allFollowupRecords.value.filter(r => r.importance === 'very_important').length);
+const veryImportantCount = computed(
+  () => allFollowupRecords.value.filter(r => r.importance === 'very_important').length
+);
 const pendingPlanCount = computed(() => allFollowupPlans.value.filter(p => p.planStatus === 'pending').length);
 const overduePlanCount = computed(() => allFollowupPlans.value.filter(p => p.planStatus === 'overdue').length);
 const completedPlanCount = computed(() => allFollowupPlans.value.filter(p => p.planStatus === 'completed').length);
@@ -643,11 +675,15 @@ const recordColumns: DataTableColumns<FollowupRecord> = [
     width: 80,
     render(row) {
       const color = methodColors[row.followMethod];
-      return h(NTag, {
-        bordered: false,
-        size: 'small',
-        style: { backgroundColor: color + '15', color: color }
-      }, { default: () => methodLabels[row.followMethod] });
+      return h(
+        NTag,
+        {
+          bordered: false,
+          size: 'small',
+          style: { backgroundColor: `${color}15`, color }
+        },
+        { default: () => methodLabels[row.followMethod] }
+      );
     }
   },
   {
@@ -662,11 +698,15 @@ const recordColumns: DataTableColumns<FollowupRecord> = [
     width: 90,
     render(row) {
       const color = resultColors[row.communicationResult];
-      return h(NTag, {
-        bordered: false,
-        size: 'small',
-        style: { backgroundColor: color + '15', color: color }
-      }, { default: () => resultLabels[row.communicationResult] });
+      return h(
+        NTag,
+        {
+          bordered: false,
+          size: 'small',
+          style: { backgroundColor: `${color}15`, color }
+        },
+        { default: () => resultLabels[row.communicationResult] }
+      );
     }
   },
   {
@@ -675,11 +715,15 @@ const recordColumns: DataTableColumns<FollowupRecord> = [
     width: 90,
     render(row) {
       const color = importanceColors[row.importance];
-      return h(NTag, {
-        bordered: false,
-        size: 'small',
-        style: { backgroundColor: color + '15', color: color }
-      }, { default: () => importanceLabels[row.importance] });
+      return h(
+        NTag,
+        {
+          bordered: false,
+          size: 'small',
+          style: { backgroundColor: `${color}15`, color }
+        },
+        { default: () => importanceLabels[row.importance] }
+      );
     }
   },
   {
@@ -697,29 +741,46 @@ const recordColumns: DataTableColumns<FollowupRecord> = [
     fixed: 'right',
     render(row) {
       const children: ReturnType<typeof h>[] = [
-        h(NButton, {
-          size: 'small',
-          type: 'info',
-          ghost: true,
-          onClick: () => handleViewRecord(row)
-        }, { default: () => '查看' }),
-        h(NButton, {
-          size: 'small',
-          type: 'warning',
-          ghost: true,
-          onClick: () => handleEditRecord(row)
-        }, { default: () => '编辑' }),
-        h(NPopover, { trigger: 'hover' }, {
-          trigger: () => h(NButton, {
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'info',
+            ghost: true,
+            onClick: () => handleViewRecord(row)
+          },
+          { default: () => '查看' }
+        ),
+        h(
+          NButton,
+          {
             size: 'small',
             type: 'warning',
             ghost: true,
-            onClick: () => handleDeleteRecord(row)
-          }, {
-            default: () => h(NIcon, null, { default: () => h(TrashOutline) })
-          }),
-          default: () => h('span', null, '删除')
-        })
+            onClick: () => handleEditRecord(row)
+          },
+          { default: () => '编辑' }
+        ),
+        h(
+          NPopover,
+          { trigger: 'hover' },
+          {
+            trigger: () =>
+              h(
+                NButton,
+                {
+                  size: 'small',
+                  type: 'warning',
+                  ghost: true,
+                  onClick: () => handleDeleteRecord(row)
+                },
+                {
+                  default: () => h(NIcon, null, { default: () => h(TrashOutline) })
+                }
+              ),
+            default: () => h('span', null, '删除')
+          }
+        )
       ];
       return h(NSpace, { size: 'small' }, { default: () => children });
     }
@@ -737,9 +798,13 @@ const planColumns: DataTableColumns<FollowupPlan> = [
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       const isOverdue = date < today && row.planStatus === 'pending';
-      return h('span', {
-        class: isOverdue ? 'text-red-500' : row.planStatus === 'completed' ? 'text-green-500' : 'text-gray-700'
-      }, row.planFollowTime);
+      return h(
+        'span',
+        {
+          class: isOverdue ? 'text-red-500' : row.planStatus === 'completed' ? 'text-green-500' : 'text-gray-700'
+        },
+        row.planFollowTime
+      );
     }
   },
   {
@@ -757,11 +822,15 @@ const planColumns: DataTableColumns<FollowupPlan> = [
     width: 80,
     render(row) {
       const color = methodColors[row.planFollowMethod];
-      return h(NTag, {
-        bordered: false,
-        size: 'small',
-        style: { backgroundColor: color + '15', color: color }
-      }, { default: () => methodLabels[row.planFollowMethod] });
+      return h(
+        NTag,
+        {
+          bordered: false,
+          size: 'small',
+          style: { backgroundColor: `${color}15`, color }
+        },
+        { default: () => methodLabels[row.planFollowMethod] }
+      );
     }
   },
   {
@@ -776,11 +845,15 @@ const planColumns: DataTableColumns<FollowupPlan> = [
     width: 70,
     render(row) {
       const color = priorityColors[row.priority];
-      return h(NTag, {
-        bordered: false,
-        size: 'small',
-        style: { backgroundColor: color + '15', color: color }
-      }, { default: () => priorityLabels[row.priority] });
+      return h(
+        NTag,
+        {
+          bordered: false,
+          size: 'small',
+          style: { backgroundColor: `${color}15`, color }
+        },
+        { default: () => priorityLabels[row.priority] }
+      );
     }
   },
   {
@@ -789,11 +862,15 @@ const planColumns: DataTableColumns<FollowupPlan> = [
     width: 80,
     render(row) {
       const color = planStatusColors[row.planStatus];
-      return h(NTag, {
-        bordered: false,
-        size: 'small',
-        style: { backgroundColor: color + '15', color: color }
-      }, { default: () => planStatusLabels[row.planStatus] });
+      return h(
+        NTag,
+        {
+          bordered: false,
+          size: 'small',
+          style: { backgroundColor: `${color}15`, color }
+        },
+        { default: () => planStatusLabels[row.planStatus] }
+      );
     }
   },
   {
@@ -813,32 +890,49 @@ const planColumns: DataTableColumns<FollowupPlan> = [
       const children: ReturnType<typeof h>[] = [];
       if (row.planStatus === 'pending') {
         children.push(
-          h(NButton, {
-            size: 'small',
-            type: 'success',
-            ghost: true,
-            onClick: () => handleCompletePlan(row)
-          }, { default: () => '完成' })
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'success',
+              ghost: true,
+              onClick: () => handleCompletePlan(row)
+            },
+            { default: () => '完成' }
+          )
         );
       }
       children.push(
-        h(NButton, {
-          size: 'small',
-          type: 'warning',
-          ghost: true,
-          onClick: () => handleEditPlan(row)
-        }, { default: () => '编辑' }),
-        h(NPopover, { trigger: 'hover' }, {
-          trigger: () => h(NButton, {
+        h(
+          NButton,
+          {
             size: 'small',
             type: 'warning',
             ghost: true,
-            onClick: () => handleDeletePlan(row)
-          }, {
-            default: () => h(NIcon, null, { default: () => h(TrashOutline) })
-          }),
-          default: () => h('span', null, '删除')
-        })
+            onClick: () => handleEditPlan(row)
+          },
+          { default: () => '编辑' }
+        ),
+        h(
+          NPopover,
+          { trigger: 'hover' },
+          {
+            trigger: () =>
+              h(
+                NButton,
+                {
+                  size: 'small',
+                  type: 'warning',
+                  ghost: true,
+                  onClick: () => handleDeletePlan(row)
+                },
+                {
+                  default: () => h(NIcon, null, { default: () => h(TrashOutline) })
+                }
+              ),
+            default: () => h('span', null, '删除')
+          }
+        )
       );
       return h(NSpace, { size: 'small' }, { default: () => children });
     }
@@ -854,10 +948,11 @@ async function loadRecordData() {
 
     if (searchKeyword.value) {
       const keyword = searchKeyword.value.toLowerCase();
-      filtered = filtered.filter(r =>
-        r.customerName.toLowerCase().includes(keyword) ||
-        r.followByName.includes(keyword) ||
-        r.followSubject.toLowerCase().includes(keyword)
+      filtered = filtered.filter(
+        r =>
+          r.customerName.toLowerCase().includes(keyword) ||
+          r.followByName.includes(keyword) ||
+          r.followSubject.toLowerCase().includes(keyword)
       );
     }
 
@@ -916,10 +1011,11 @@ async function loadPlanData() {
 
     if (searchKeyword.value) {
       const keyword = searchKeyword.value.toLowerCase();
-      filtered = filtered.filter(r =>
-        r.customerName.toLowerCase().includes(keyword) ||
-        r.planOwnerName.includes(keyword) ||
-        r.planSubject.toLowerCase().includes(keyword)
+      filtered = filtered.filter(
+        r =>
+          r.customerName.toLowerCase().includes(keyword) ||
+          r.planOwnerName.includes(keyword) ||
+          r.planSubject.toLowerCase().includes(keyword)
       );
     }
 
@@ -970,7 +1066,7 @@ function handleViewRecord(row: FollowupRecord) {
   // 使用统一详情抽屉组件
   currentDetailRecord.value = {
     ...row,
-    followTime: typeof row.followTime === 'string' ? new Date(row.followTime).getTime() : row.followTime,
+    followTime: typeof row.followTime === 'string' ? new Date(row.followTime).getTime() : row.followTime
   };
   detailDrawerVisible.value = true;
 }
@@ -1052,9 +1148,7 @@ function handleEditRecord(row: FollowupRecord) {
     customerFeedback: row.customerFeedback,
     communicationResult: row.communicationResult,
     unresolvedIssue: row.unresolvedIssue,
-    nextFollowPlanTime: row.nextFollowPlanTime
-      ? new Date(row.nextFollowPlanTime).getTime()
-      : null,
+    nextFollowPlanTime: row.nextFollowPlanTime ? new Date(row.nextFollowPlanTime).getTime() : null,
     nextFollowGoal: row.nextFollowGoal,
     nextFollowSuggestion: row.nextFollowSuggestion,
     importance: row.importance,
@@ -1183,10 +1277,14 @@ async function handleSaveRecord() {
       customerId: recordFormData.value.customerId,
       customerName,
       contactId: recordFormData.value.contactId,
-      contactName: recordFormData.value.contactId ? mockContacts.find((_, idx) => `contact_${idx + 1}` === recordFormData.value.contactId)?.name : undefined,
+      contactName: recordFormData.value.contactId
+        ? mockContacts.find((_, idx) => `contact_${idx + 1}` === recordFormData.value.contactId)?.name
+        : undefined,
       followBy: recordFormData.value.followBy || owner.value,
       followByName: recordFormData.value.followByName || owner.label,
-      followTime: recordFormData.value.followTime ? new Date(recordFormData.value.followTime).toISOString().replace('T', ' ').substring(0, 16) : new Date().toISOString().replace('T', ' ').substring(0, 16),
+      followTime: recordFormData.value.followTime
+        ? new Date(recordFormData.value.followTime).toISOString().replace('T', ' ').substring(0, 16)
+        : new Date().toISOString().replace('T', ' ').substring(0, 16),
       followMethod: recordFormData.value.followMethod,
       followSubject: recordFormData.value.followSubject,
       followContent: recordFormData.value.followContent,
@@ -1321,7 +1419,9 @@ async function handleSavePlan() {
       customerId: planFormData.value.customerId,
       customerName,
       contactId: planFormData.value.contactId,
-      contactName: planFormData.value.contactId ? mockContacts.find((_, idx) => `contact_${idx + 1}` === planFormData.value.contactId)?.name : undefined,
+      contactName: planFormData.value.contactId
+        ? mockContacts.find((_, idx) => `contact_${idx + 1}` === planFormData.value.contactId)?.name
+        : undefined,
       planCreator: owner.value,
       planCreatorName: owner.label,
       planOwner: planFormData.value.planOwner,
@@ -1333,7 +1433,9 @@ async function handleSavePlan() {
       planContent: planFormData.value.planContent,
       priority: planFormData.value.priority,
       planStatus: 'pending',
-      reminderTime: planFormData.value.reminderTime ? new Date(planFormData.value.reminderTime).toISOString().replace('T', ' ').substring(0, 16) : undefined,
+      reminderTime: planFormData.value.reminderTime
+        ? new Date(planFormData.value.reminderTime).toISOString().replace('T', ' ').substring(0, 16)
+        : undefined,
       opportunityId: planFormData.value.opportunityId,
       remarks: planFormData.value.remarks,
       createTime: new Date().toISOString().replace('T', ' ').substring(0, 19)
@@ -1409,21 +1511,24 @@ onUnmounted(() => {
     <div class="!p-0">
       <!-- 页面标题 -->
       <div class="mb-4">
-        <h1 class="text-xl font-bold text-gray-800">客户跟进 <span class="text-sm font-normal text-gray-500 ml-2">管理跟进记录和跟进计划</span></h1>
+        <h1 class="text-xl text-gray-800 font-bold">
+          客户跟进
+          <span class="ml-2 text-sm text-gray-500 font-normal">管理跟进记录和跟进计划</span>
+        </h1>
       </div>
 
       <!-- Tab切换 -->
       <NTabs v-model:value="activeTab" type="line" animated @update:value="handleTabChange">
         <NTabPane name="record" tab="跟进记录">
           <!-- 跟进记录内容 -->
-          <div class="bg-white rounded-xl shadow-sm p-6 mb-4">
+          <div class="mb-4 rounded-xl bg-white p-6 shadow-sm">
             <!-- 搜索筛选区 -->
-            <div class="flex flex-wrap items-center gap-3 mb-4">
+            <div class="mb-4 flex flex-wrap items-center gap-3">
               <NInput
                 v-model:value="searchKeyword"
                 placeholder="搜索客户名称、跟进人..."
                 clearable
-                style="width: 200px;"
+                style="width: 200px"
                 @keyup.enter="handleSearch"
               >
                 <template #prefix>
@@ -1436,7 +1541,7 @@ onUnmounted(() => {
                 :options="followupMethodOptions"
                 placeholder="跟进方式"
                 clearable
-                style="width: 120px;"
+                style="width: 120px"
               />
 
               <NSelect
@@ -1444,7 +1549,7 @@ onUnmounted(() => {
                 :options="communicationResultOptions"
                 placeholder="沟通结果"
                 clearable
-                style="width: 120px;"
+                style="width: 120px"
               />
 
               <NSelect
@@ -1452,7 +1557,7 @@ onUnmounted(() => {
                 :options="importanceOptions"
                 placeholder="重要程度"
                 clearable
-                style="width: 110px;"
+                style="width: 110px"
               />
 
               <NSelect
@@ -1460,14 +1565,14 @@ onUnmounted(() => {
                 :options="followupOwnerOptions"
                 placeholder="跟进人"
                 clearable
-                style="width: 110px;"
+                style="width: 110px"
               />
 
               <NDatePicker
                 v-model:value="filterDateRange"
                 type="daterange"
                 clearable
-                style="width: 240px;"
+                style="width: 240px"
                 @update:value="handleSearch"
               />
 
@@ -1485,22 +1590,22 @@ onUnmounted(() => {
             </div>
 
             <!-- 统计卡片 -->
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-              <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg p-4">
-                <div class="text-2xl font-bold text-blue-600">{{ allFollowupRecords.length }}</div>
-                <div class="text-sm text-blue-500 mt-1">总记录数</div>
+            <div class="grid grid-cols-2 mb-4 gap-4 md:grid-cols-4">
+              <div class="rounded-lg from-blue-50 to-blue-100 bg-gradient-to-br p-4">
+                <div class="text-2xl text-blue-600 font-bold">{{ allFollowupRecords.length }}</div>
+                <div class="mt-1 text-sm text-blue-500">总记录数</div>
               </div>
-              <div class="bg-gradient-to-br from-green-50 to-green-100 rounded-lg p-4">
-                <div class="text-2xl font-bold text-green-600">{{ dealClosedCount }}</div>
-                <div class="text-sm text-green-500 mt-1">已成交</div>
+              <div class="rounded-lg from-green-50 to-green-100 bg-gradient-to-br p-4">
+                <div class="text-2xl text-green-600 font-bold">{{ dealClosedCount }}</div>
+                <div class="mt-1 text-sm text-green-500">已成交</div>
               </div>
-              <div class="bg-gradient-to-br from-purple-50 to-purple-100 rounded-lg p-4">
-                <div class="text-2xl font-bold text-purple-600">{{ hasOpportunityCount }}</div>
-                <div class="text-sm text-purple-500 mt-1">产生商机</div>
+              <div class="rounded-lg from-purple-50 to-purple-100 bg-gradient-to-br p-4">
+                <div class="text-2xl text-purple-600 font-bold">{{ hasOpportunityCount }}</div>
+                <div class="mt-1 text-sm text-purple-500">产生商机</div>
               </div>
-              <div class="bg-gradient-to-br from-orange-50 to-orange-100 rounded-lg p-4">
-                <div class="text-2xl font-bold text-orange-600">{{ veryImportantCount }}</div>
-                <div class="text-sm text-orange-500 mt-1">非常重要</div>
+              <div class="rounded-lg from-orange-50 to-orange-100 bg-gradient-to-br p-4">
+                <div class="text-2xl text-orange-600 font-bold">{{ veryImportantCount }}</div>
+                <div class="mt-1 text-sm text-orange-500">非常重要</div>
               </div>
             </div>
 
@@ -1512,22 +1617,32 @@ onUnmounted(() => {
               :pagination="pagination"
               :row-key="(row: FollowupRecord) => row.id"
               striped
-              @update:page="(page: number) => { pagination.page = page; loadRecordData(); }"
-              @update:page-size="(size: number) => { pagination.pageSize = size; loadRecordData(); }"
+              @update:page="
+                (page: number) => {
+                  pagination.page = page;
+                  loadRecordData();
+                }
+              "
+              @update:page-size="
+                (size: number) => {
+                  pagination.pageSize = size;
+                  loadRecordData();
+                }
+              "
             />
           </div>
         </NTabPane>
 
         <NTabPane name="plan" tab="跟进计划">
           <!-- 跟进计划内容 -->
-          <div class="bg-white rounded-xl shadow-sm p-6 mb-4">
+          <div class="mb-4 rounded-xl bg-white p-6 shadow-sm">
             <!-- 搜索筛选区 -->
-            <div class="flex flex-wrap items-center gap-3 mb-4">
+            <div class="mb-4 flex flex-wrap items-center gap-3">
               <NInput
                 v-model:value="searchKeyword"
                 placeholder="搜索客户名称、负责人..."
                 clearable
-                style="width: 200px;"
+                style="width: 200px"
                 @keyup.enter="handleSearch"
               >
                 <template #prefix>
@@ -1540,7 +1655,7 @@ onUnmounted(() => {
                 :options="followupMethodOptions"
                 placeholder="计划方式"
                 clearable
-                style="width: 120px;"
+                style="width: 120px"
               />
 
               <NSelect
@@ -1548,7 +1663,7 @@ onUnmounted(() => {
                 :options="planStatusOptions"
                 placeholder="计划状态"
                 clearable
-                style="width: 110px;"
+                style="width: 110px"
               />
 
               <NSelect
@@ -1556,7 +1671,7 @@ onUnmounted(() => {
                 :options="priorityOptions"
                 placeholder="优先级"
                 clearable
-                style="width: 100px;"
+                style="width: 100px"
               />
 
               <NSelect
@@ -1564,14 +1679,14 @@ onUnmounted(() => {
                 :options="followupOwnerOptions"
                 placeholder="负责人"
                 clearable
-                style="width: 110px;"
+                style="width: 110px"
               />
 
               <NDatePicker
                 v-model:value="filterDateRange"
                 type="daterange"
                 clearable
-                style="width: 240px;"
+                style="width: 240px"
                 @update:value="handleSearch"
               />
 
@@ -1589,22 +1704,22 @@ onUnmounted(() => {
             </div>
 
             <!-- 统计卡片 -->
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-              <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg p-4">
-                <div class="text-2xl font-bold text-blue-600">{{ allFollowupPlans.length }}</div>
-                <div class="text-sm text-blue-500 mt-1">总计划数</div>
+            <div class="grid grid-cols-2 mb-4 gap-4 md:grid-cols-4">
+              <div class="rounded-lg from-blue-50 to-blue-100 bg-gradient-to-br p-4">
+                <div class="text-2xl text-blue-600 font-bold">{{ allFollowupPlans.length }}</div>
+                <div class="mt-1 text-sm text-blue-500">总计划数</div>
               </div>
-              <div class="bg-gradient-to-br from-orange-50 to-orange-100 rounded-lg p-4">
-                <div class="text-2xl font-bold text-orange-600">{{ pendingPlanCount }}</div>
-                <div class="text-sm text-orange-500 mt-1">待跟进</div>
+              <div class="rounded-lg from-orange-50 to-orange-100 bg-gradient-to-br p-4">
+                <div class="text-2xl text-orange-600 font-bold">{{ pendingPlanCount }}</div>
+                <div class="mt-1 text-sm text-orange-500">待跟进</div>
               </div>
-              <div class="bg-gradient-to-br from-red-50 to-red-100 rounded-lg p-4">
-                <div class="text-2xl font-bold text-red-600">{{ overduePlanCount }}</div>
-                <div class="text-sm text-red-500 mt-1">已逾期</div>
+              <div class="rounded-lg from-red-50 to-red-100 bg-gradient-to-br p-4">
+                <div class="text-2xl text-red-600 font-bold">{{ overduePlanCount }}</div>
+                <div class="mt-1 text-sm text-red-500">已逾期</div>
               </div>
-              <div class="bg-gradient-to-br from-green-50 to-green-100 rounded-lg p-4">
-                <div class="text-2xl font-bold text-green-600">{{ completedPlanCount }}</div>
-                <div class="text-sm text-green-500 mt-1">已完成</div>
+              <div class="rounded-lg from-green-50 to-green-100 bg-gradient-to-br p-4">
+                <div class="text-2xl text-green-600 font-bold">{{ completedPlanCount }}</div>
+                <div class="mt-1 text-sm text-green-500">已完成</div>
               </div>
             </div>
 
@@ -1616,8 +1731,18 @@ onUnmounted(() => {
               :pagination="pagination"
               :row-key="(row: FollowupPlan) => row.id"
               striped
-              @update:page="(page: number) => { pagination.page = page; loadPlanData(); }"
-              @update:page-size="(size: number) => { pagination.pageSize = size; loadPlanData(); }"
+              @update:page="
+                (page: number) => {
+                  pagination.page = page;
+                  loadPlanData();
+                }
+              "
+              @update:page-size="
+                (size: number) => {
+                  pagination.pageSize = size;
+                  loadPlanData();
+                }
+              "
             />
           </div>
         </NTabPane>
@@ -1656,18 +1781,14 @@ onUnmounted(() => {
 
             <div class="grid grid-cols-2 gap-4">
               <NFormItem label="负责人" required>
-                <NSelect
-                  v-model:value="planFormData.planOwner"
-                  :options="followupOwnerOptions"
-                  placeholder="请选择"
-                />
+                <NSelect v-model:value="planFormData.planOwner" :options="followupOwnerOptions" placeholder="请选择" />
               </NFormItem>
 
               <NFormItem label="计划跟进时间" required>
                 <NDatePicker
                   v-model:value="planFormData.planFollowTime"
                   type="date"
-                  style="width: 100%;"
+                  style="width: 100%"
                   placeholder="选择日期"
                 />
               </NFormItem>
@@ -1683,11 +1804,7 @@ onUnmounted(() => {
               </NFormItem>
 
               <NFormItem label="优先级" required>
-                <NSelect
-                  v-model:value="planFormData.priority"
-                  :options="priorityOptions"
-                  placeholder="请选择"
-                />
+                <NSelect v-model:value="planFormData.priority" :options="priorityOptions" placeholder="请选择" />
               </NFormItem>
             </div>
 
@@ -1700,10 +1817,7 @@ onUnmounted(() => {
             </NFormItem>
 
             <NFormItem label="计划主题 / 标题" required>
-              <NInput
-                v-model:value="planFormData.planSubject"
-                placeholder="如：电话回访确认需求、安排线下演示"
-              />
+              <NInput v-model:value="planFormData.planSubject" placeholder="如：电话回访确认需求、安排线下演示" />
             </NFormItem>
 
             <NFormItem label="计划内容（准备做什么）">
@@ -1720,17 +1834,14 @@ onUnmounted(() => {
               <NDatePicker
                 v-model:value="planFormData.reminderTime"
                 type="datetime"
-                style="width: 100%;"
+                style="width: 100%"
                 placeholder="提前设置提醒"
                 clearable
               />
             </NFormItem>
 
             <NFormItem label="关联商机ID">
-              <NInput
-                v-model:value="planFormData.opportunityId"
-                placeholder="请输入商机ID"
-              />
+              <NInput v-model:value="planFormData.opportunityId" placeholder="请输入商机ID" />
             </NFormItem>
 
             <NFormItem label="备注">
@@ -1885,7 +1996,7 @@ onUnmounted(() => {
 
 /* 分隔符标题样式 */
 .n-divider:not(.n-divider--no-title) {
-  background:#0073ff14;
+  background: #0073ff14;
   border-radius: 6px;
   margin: 16px 0;
   padding: 8px 16px;

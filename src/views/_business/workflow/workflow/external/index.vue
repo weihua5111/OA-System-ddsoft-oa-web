@@ -4,26 +4,31 @@
  * 功能：显示外部可发起的流程列表，支持分类筛选、搜索、列表/宫格切换
  */
 import { defineOptions } from 'vue';
+import { computed, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { reactive, ref, computed, onMounted, h } from 'vue';
-import { NCard, NButton, NInput, NSpin, NEmpty, NTag, NImage, NImageGroup, NIcon, NPagination, useMessage, NText, NDataTable, NPopover, NTooltip, NSpace } from 'naive-ui';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NIcon,
+  NImage,
+  NImageGroup,
+  NInput,
+  NPagination,
+  NPopover,
+  NSpace,
+  NSpin,
+  NTag,
+  NText,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-import {
-  AddOutline,
-  SearchOutline,
-  ListOutline,
-  GridOutline,
-  ReloadOutline
-} from '@vicons/ionicons5';
+import { AddOutline, GridOutline, ListOutline, ReloadOutline, SearchOutline } from '@vicons/ionicons5';
+import { fetchCategoryTree, fetchLoadProcs, fetchStartProcess } from '@/service/api/workflow';
+import type { FlowCategory, FlowDefinition } from '@/service/api/workflow/types';
 import { $t } from '@/locales';
-import {
-  fetchCategoryTree,
-  fetchLoadProcs,
-  fetchStartProcess
-} from '@/service/api/workflow';
-import type { FlowDefinition, FlowCategory } from '@/service/api/workflow/types';
 
 defineOptions({ name: 'WorkflowExternalIndex' });
 
@@ -101,7 +106,7 @@ const tableColumns: DataTableColumns<FlowDefinition> = [
     key: 'name',
     width: 200,
     ellipsis: { tooltip: true },
-    render: (row) => h('span', { style: { fontWeight: 600 } }, row.name)
+    render: row => h('span', { style: { fontWeight: 600 } }, row.name)
   },
   {
     title: '描述',
@@ -113,8 +118,7 @@ const tableColumns: DataTableColumns<FlowDefinition> = [
     key: 'actions',
     width: 120,
     fixed: 'right',
-    render: (row) =>
-      h(NButton, { size: 'small', type: 'primary', onClick: () => handleStartFlow(row) }, () => '在线办理')
+    render: row => h(NButton, { size: 'small', type: 'primary', onClick: () => handleStartFlow(row) }, () => '在线办理')
   }
 ];
 
@@ -347,13 +351,7 @@ onMounted(() => {
           <!-- 宫格模式 -->
           <div v-if="viewMode === 'grid'" class="grid-view">
             <div v-if="flowList.length > 0" class="flow-grid">
-              <NCard
-                v-for="flow in flowList"
-                :key="flow.id"
-                class="flow-card"
-                hoverable
-                @click="handleStartFlow(flow)"
-              >
+              <NCard v-for="flow in flowList" :key="flow.id" class="flow-card" hoverable @click="handleStartFlow(flow)">
                 <div class="flow-card-content">
                   <!-- 流程图标 -->
                   <div class="flow-icon">
@@ -366,11 +364,7 @@ onMounted(() => {
                         :preview-src="flow.icon"
                         fallback-src="/placeholder-icon.png"
                       />
-                      <div
-                        v-else
-                        class="icon-default"
-                        :style="{ backgroundColor: flow.color || '#1890ff' }"
-                      >
+                      <div v-else class="icon-default" :style="{ backgroundColor: flow.color || '#1890ff' }">
                         {{ flow.name?.charAt(0) || 'W' }}
                       </div>
                     </NImageGroup>
@@ -513,7 +507,13 @@ onMounted(() => {
 .flow-card {
   height: 100%;
   cursor: pointer;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .flow-card:hover {

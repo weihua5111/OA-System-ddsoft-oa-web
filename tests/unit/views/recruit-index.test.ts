@@ -4,19 +4,19 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/recruit', () => ({
   fetchRecruitOverview: vi.fn(),
-  fetchRecruitStats: vi.fn(),
+  fetchRecruitStats: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
   { path: '/recruit', name: 'recruit', component: { template: '<div>Recruit</div>' } },
   { path: '/recruit/posts', name: 'recruitposts', component: { template: '<div>Posts</div>' } },
-  { path: '/recruit/resumes', name: 'recruitresumes', component: { template: '<div>Resumes</div>' } },
+  { path: '/recruit/resumes', name: 'recruitresumes', component: { template: '<div>Resumes</div>' } }
 ];
 
 const mockRecruitOverview = {
@@ -25,8 +25,8 @@ const mockRecruitOverview = {
     totalPositions: 10,
     activePositions: 5,
     totalApplicants: 100,
-    newThisWeek: 15,
-  },
+    newThisWeek: 15
+  }
 };
 
 const mockRecruitStats = {
@@ -34,8 +34,8 @@ const mockRecruitStats = {
   data: [
     { status: 'open', label: '招聘中', count: 5 },
     { status: 'closed', label: '已结束', count: 3 },
-    { status: 'paused', label: '暂停中', count: 2 },
-  ],
+    { status: 'paused', label: '暂停中', count: 2 }
+  ]
 };
 
 describe('Recruit Index - 页面加载测试', () => {
@@ -68,7 +68,7 @@ describe('Recruit Index - 页面加载测试', () => {
     const { fetchRecruitOverview } = await import('@/service/api/recruit');
     (fetchRecruitOverview as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: null,
+      data: null
     });
 
     const result = await fetchRecruitOverview();
@@ -100,7 +100,7 @@ describe('Recruit Index - 状态管理测试', () => {
     const stats = {
       totalPositions: 0,
       activePositions: 0,
-      totalApplicants: 0,
+      totalApplicants: 0
     };
 
     stats.totalPositions = 10;
@@ -130,7 +130,7 @@ describe('Recruit Index - 数据计算测试', () => {
   it('应正确计算招聘完成率', () => {
     const stats = {
       totalPositions: 10,
-      closedPositions: 3,
+      closedPositions: 3
     };
 
     const completionRate = (stats.closedPositions / stats.totalPositions) * 100;
@@ -140,7 +140,7 @@ describe('Recruit Index - 数据计算测试', () => {
   it('应正确计算本周新增占比', () => {
     const stats = {
       totalApplicants: 100,
-      newThisWeek: 15,
+      newThisWeek: 15
     };
 
     const newRatio = (stats.newThisWeek / stats.totalApplicants) * 100;
@@ -152,7 +152,7 @@ describe('Recruit Index - 快捷入口测试', () => {
   it('应正确定义快捷入口', () => {
     const quickEntries = [
       { key: 'posts', title: '岗位管理' },
-      { key: 'resumes', title: '简历管理' },
+      { key: 'resumes', title: '简历管理' }
     ];
 
     expect(quickEntries).toHaveLength(2);
@@ -166,7 +166,7 @@ describe('Recruit Index - 状态映射测试', () => {
         open: '招聘中',
         closed: '已结束',
         paused: '暂停中',
-        draft: '草稿',
+        draft: '草稿'
       };
       return map[status] || '未知';
     };
@@ -194,7 +194,7 @@ describe('Recruit Index - 统计图表测试', () => {
   it('应正确生成饼图数据', () => {
     const chartData = mockRecruitStats.data.map(item => ({
       name: item.label,
-      value: item.count,
+      value: item.count
     }));
 
     expect(chartData).toHaveLength(3);

@@ -1,30 +1,30 @@
 /**
  * 流程实例 API 测试
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import MockAdapter from 'axios-mock-adapter';
 import axios from 'axios';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import MockAdapter from 'axios-mock-adapter';
 import {
-  fetchInstanceList,
-  fetchMyApplyList,
-  fetchFlowProfile,
-  fetchInstanceDetail,
-  fetchStartInstance,
-  fetchWithdrawInstance,
+  fetchActivateInstance,
   fetchCancelInstance,
   fetchDeleteInstance,
-  fetchTimeline,
-  fetchUrgeInstance,
-  fetchSuspendInstance,
-  fetchActivateInstance,
-  fetchTerminateInstance,
-  fetchInstanceTrace,
-  fetchUpdateWorkName,
-  fetchUpdateUrgency,
   fetchFavoriteInstance,
-  fetchUnfavoriteInstance,
+  fetchFlowProfile,
   fetchInstanceData,
-  fetchRunningInstanceList
+  fetchInstanceDetail,
+  fetchInstanceList,
+  fetchInstanceTrace,
+  fetchMyApplyList,
+  fetchRunningInstanceList,
+  fetchStartInstance,
+  fetchSuspendInstance,
+  fetchTerminateInstance,
+  fetchTimeline,
+  fetchUnfavoriteInstance,
+  fetchUpdateUrgency,
+  fetchUpdateWorkName,
+  fetchUrgeInstance,
+  fetchWithdrawInstance
 } from '@/service/api/workflow/instance';
 
 describe('流程实例 API', () => {
@@ -136,9 +136,7 @@ describe('流程实例 API', () => {
 
   describe('fetchTimeline', () => {
     it('应正确获取流程时间线', async () => {
-      const mockData = [
-        { stepKey: 'step1', stepName: '步骤1', status: 'completed' }
-      ];
+      const mockData = [{ stepKey: 'step1', stepName: '步骤1', status: 'completed' }];
       mock.onGet('/workflow/instance/inst1/timeline').reply(200, mockData);
       const result = await fetchTimeline('inst1');
       expect(result.data).toHaveLength(1);
@@ -179,9 +177,7 @@ describe('流程实例 API', () => {
 
   describe('fetchInstanceTrace', () => {
     it('应正确获取流程追溯信息', async () => {
-      const mockData = [
-        { stepKey: 'step1', status: 'completed' as const }
-      ];
+      const mockData = [{ stepKey: 'step1', status: 'completed' as const }];
       mock.onGet('/workflow/instance/inst1/trace').reply(200, mockData);
       const result = await fetchInstanceTrace('inst1');
       expect(result.data).toHaveLength(1);

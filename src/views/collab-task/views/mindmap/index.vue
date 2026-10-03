@@ -3,10 +3,10 @@
  * 思维导图页（§6.3.2）与 上下级结构图页（§6.3.3）共用入口
  * 本页 = 思维导图视图；结构图见 /collab-task/views/chart
  */
-import { NCard, NSpace, NButton, NTag, useMessage } from 'naive-ui';
 
 import { onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
+import { NButton, NCard, NSpace, NTag, useMessage } from 'naive-ui';
 import { fetchViewTree } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
 import { usePerms } from '@/views/collab-task/composables/usePerms';
@@ -50,7 +50,7 @@ function exportPng() {
     a.href = canvas.toDataURL('image/png');
     a.click();
   };
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(xml)}`;
   message.success('已导出 PNG');
 }
 </script>

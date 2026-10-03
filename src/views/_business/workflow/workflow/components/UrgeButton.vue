@@ -4,20 +4,17 @@
  * 支持催办单个审批人和催办所有待审批人
  */
 import { defineOptions } from 'vue';
-import { ref, onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
 import { NButton, NDropdown, NIcon, NPopover, useMessage } from 'naive-ui';
+import { ChevronDownOutline, ListOutline, TimeOutline } from '@vicons/ionicons5';
+import { type UrgeStatus, fetchUrgeStatus, fetchUrgent, fetchUrgentAll } from '@/service/api/workflow/tableFlowData';
 
-import {
-  ChevronDownOutline,
-  TimeOutline,
-  ListOutline
-} from '@vicons/ionicons5';;;
-import {
-  fetchUrgent,
-  fetchUrgentAll,
-  fetchUrgeStatus,
-  type UrgeStatus
-} from '@/service/api/workflow/tableFlowData';
+const props = withDefaults(defineProps<Props>(), {
+  showUrgeAll: false,
+  showHistory: true
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'UrgeButton' });
 
@@ -39,12 +36,6 @@ interface Emits {
   (e: 'history'): void;
   (e: 'error', message: string): void;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  showUrgeAll: false,
-  showHistory: true
-});
-const emit = defineEmits<Emits>();
 
 // ==================== 状态 ====================
 
@@ -164,11 +155,7 @@ onMounted(() => {
 <template>
   <div class="urge-button-container">
     <!-- 催办状态提示 -->
-    <NPopover
-      v-if="urgeStatus && !urgeStatus.canUrge && urgeStatus.remainTime > 0"
-      trigger="hover"
-      placement="top"
-    >
+    <NPopover v-if="urgeStatus && !urgeStatus.canUrge && urgeStatus.remainTime > 0" trigger="hover" placement="top">
       <template #trigger>
         <span class="urge-timer">
           <NIcon aria-hidden="true"><TimeOutline /></NIcon>
@@ -196,12 +183,7 @@ onMounted(() => {
       </NButton>
 
       <!-- 催办单个按钮（默认） -->
-      <NDropdown
-        v-if="!showUrgeAll"
-        :options="urgeOptions"
-        trigger="click"
-        @select="handleDropdownSelect"
-      >
+      <NDropdown v-if="!showUrgeAll" :options="urgeOptions" trigger="click" @select="handleDropdownSelect">
         <NButton
           type="warning"
           size="small"
@@ -219,12 +201,7 @@ onMounted(() => {
       </NDropdown>
 
       <!-- 催办历史按钮 -->
-      <NButton
-        v-if="showHistory"
-        size="small"
-        quaternary
-        @click="emit('history')"
-      >
+      <NButton v-if="showHistory" size="small" quaternary @click="emit('history')">
         <template #icon>
           <NIcon aria-hidden="true"><ListOutline /></NIcon>
         </template>

@@ -2,16 +2,15 @@
 /**
  * 项目面板组件
  * 展示项目管理相关信息
- * 
+ *
  * API对接：
  * - 项目列表: /oa/project/list
  */
-import { ref, onMounted } from 'vue';
-import { NIcon, NProgress, NTable, NEmpty, NButton, NTag, useLoadingBar } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NButton, NEmpty, NIcon, NProgress, NTable, NTag, useLoadingBar } from 'naive-ui';
+import { fetchProjectManagementList } from '@/views/_business/project/project/projectManagement/api';
 import PanelContainer from '../../components/PanelContainer.vue';
 // 引入API服务
-import { fetchProjectManagementList } from '@/views/_business/project/project/projectManagement/api';
 
 interface Props {
   config?: Record<string, any>;
@@ -31,13 +30,15 @@ const loading = ref(false);
 const loadingBar = useLoadingBar();
 
 // 项目数据
-const projects = ref<Array<{
-  id: string;
-  title: string;
-  name: string;
-  progress: number;
-  updateDate: string;
-}>>([]);
+const projects = ref<
+  Array<{
+    id: string;
+    title: string;
+    name: string;
+    progress: number;
+    updateDate: string;
+  }>
+>([]);
 
 // 表格列
 const columns = [
@@ -109,14 +110,18 @@ onMounted(async () => {
   <PanelContainer title="项目管理" icon="i-carbon-folder-details" :loading="loading" @refresh="handleRefresh">
     <div class="project-panel">
       <NEmpty v-if="projects.length === 0" description="暂无项目数据" />
-      
+
       <div v-else class="project-list">
         <div
           v-for="project in projects"
           :key="project.id"
           class="project-item"
+          role="button"
+          tabindex="0"
           @click="viewProject(project)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="project-info">
             <div class="project-title">{{ project.title }}</div>
             <div class="project-meta">
@@ -144,9 +149,7 @@ onMounted(async () => {
       </div>
 
       <div class="panel-footer">
-        <NButton text type="primary" size="small" @click="goToProject">
-          查看全部项目
-        </NButton>
+        <NButton text type="primary" size="small" @click="goToProject">查看全部项目</NButton>
       </div>
     </div>
   </PanelContainer>
@@ -173,7 +176,13 @@ onMounted(async () => {
   background: var(--hover-bg-color);
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .project-item:hover {

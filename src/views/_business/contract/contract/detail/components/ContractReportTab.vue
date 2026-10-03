@@ -12,17 +12,38 @@
  * 7. 自定义报表 - 字段筛选、图表类型选择
  * 8. 报表导出 - Excel、PDF
  */
-import { ref, computed, reactive } from 'vue';
-import { NCard, NGrid, NGi, NButton, NIcon, NSpace, NSelect, NDatePicker, NStatistic, NProgress, NTag, NEmpty, NDataTable, NModal, NForm, NFormItem, NCheckbox, NCheckboxGroup, NDropdown, NPopconfirm, useMessage, NSkeleton } from 'naive-ui';
-import type { DataTableColumns, SelectOption } from 'naive-ui';
-
-
+import { computed, reactive, ref } from 'vue';
 import {
-  RefreshOutline,
-  ChevronDownOutline,
-  DownloadOutline
-} from '@vicons/ionicons5';;;
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NDataTable,
+  NDatePicker,
+  NDropdown,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NModal,
+  NPopconfirm,
+  NProgress,
+  NSelect,
+  NSkeleton,
+  NSpace,
+  NStatistic,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, SelectOption } from 'naive-ui';
 import dayjs from 'dayjs';
+import { ChevronDownOutline, DownloadOutline, RefreshOutline } from '@vicons/ionicons5';
+
+const props = withDefaults(defineProps<Props>(), {
+  loading: false
+});
 
 /** 时间范围选项 */
 const TIME_RANGE_OPTIONS: SelectOption[] = [
@@ -96,10 +117,6 @@ interface Props {
   /** 加载状态 */
   loading?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  loading: false
-});
 
 const message = useMessage();
 
@@ -175,10 +192,34 @@ const paymentData = computed<PaymentData[]>(() => [
 
 /** 到期预警列表 */
 const expiryWarnings = computed<ExpiryWarning[]>(() => [
-  { id: '1', contractName: 'XX项目设备采购合同', expiryDate: Date.now() + 3 * 86400000, daysRemaining: 3, status: 'urgent' },
-  { id: '2', contractName: 'YY项目服务协议', expiryDate: Date.now() + 7 * 86400000, daysRemaining: 7, status: 'warning' },
-  { id: '3', contractName: 'ZZ项目施工合同', expiryDate: Date.now() + 15 * 86400000, daysRemaining: 15, status: 'warning' },
-  { id: '4', contractName: 'AA项目咨询合同', expiryDate: Date.now() + 30 * 86400000, daysRemaining: 30, status: 'normal' }
+  {
+    id: '1',
+    contractName: 'XX项目设备采购合同',
+    expiryDate: Date.now() + 3 * 86400000,
+    daysRemaining: 3,
+    status: 'urgent'
+  },
+  {
+    id: '2',
+    contractName: 'YY项目服务协议',
+    expiryDate: Date.now() + 7 * 86400000,
+    daysRemaining: 7,
+    status: 'warning'
+  },
+  {
+    id: '3',
+    contractName: 'ZZ项目施工合同',
+    expiryDate: Date.now() + 15 * 86400000,
+    daysRemaining: 15,
+    status: 'warning'
+  },
+  {
+    id: '4',
+    contractName: 'AA项目咨询合同',
+    expiryDate: Date.now() + 30 * 86400000,
+    daysRemaining: 30,
+    status: 'normal'
+  }
 ]);
 
 /** 履约评分排行 */
@@ -199,7 +240,7 @@ const scoreRankings = computed<ScoreRanking[]>(() => [
 const pieChartGradient = computed(() => {
   let gradient = '';
   let currentDeg = 0;
-  statusDistribution.value.forEach((item) => {
+  statusDistribution.value.forEach(item => {
     const percentage = item.value;
     gradient += `${item.color} ${currentDeg}% ${currentDeg + percentage}%`;
     currentDeg += percentage;
@@ -212,7 +253,7 @@ const pieChartGradient = computed(() => {
 
 /** 计算柱状图最大值 */
 const barChartMaxValue = computed(() => {
-  const allValues = paymentData.value.flatMap((item) => [item.receivable, item.received, item.pending]);
+  const allValues = paymentData.value.flatMap(item => [item.receivable, item.received, item.pending]);
   return Math.max(...allValues);
 });
 
@@ -225,7 +266,7 @@ const scoreTableColumns = computed<DataTableColumns<ScoreRanking>>(() => [
     title: '评分条',
     key: 'scoreBar',
     width: 150,
-    render: (row) => {
+    render: row => {
       return h(NProgress, {
         type: 'line',
         percentage: row.score,
@@ -273,10 +314,10 @@ function getWarningTagLabel(status: ExpiryWarning['status']): string {
 /** 格式化金额 */
 function formatAmount(amount: number): string {
   if (amount >= 100000000) {
-    return (amount / 100000000).toFixed(2) + '亿';
+    return `${(amount / 100000000).toFixed(2)}亿`;
   }
   if (amount >= 10000) {
-    return (amount / 10000).toFixed(2) + '万';
+    return `${(amount / 10000).toFixed(2)}万`;
   }
   return amount.toFixed(2);
 }
@@ -330,35 +371,19 @@ function handleExportSelect(key: string): void {
         <NGi span="1">
           <div class="filter-item">
             <span class="filter-label">时间范围</span>
-            <NSelect
-              v-model:value="timeRange"
-              :options="TIME_RANGE_OPTIONS"
-              size="small"
-              style="width: 120px"
-            />
+            <NSelect v-model:value="timeRange" :options="TIME_RANGE_OPTIONS" size="small" style="width: 120px" />
           </div>
         </NGi>
         <NGi v-if="timeRange === 'custom'" span="2">
           <div class="filter-item">
             <span class="filter-label">自定义范围</span>
-            <NDatePicker
-              v-model:value="customDateRange"
-              type="daterange"
-              size="small"
-              clearable
-              style="width: 240px"
-            />
+            <NDatePicker v-model:value="customDateRange" type="daterange" size="small" clearable style="width: 240px" />
           </div>
         </NGi>
         <NGi span="1">
           <div class="filter-item">
             <span class="filter-label">图表类型</span>
-            <NSelect
-              v-model:value="trendChartType"
-              :options="CHART_TYPE_OPTIONS"
-              size="small"
-              style="width: 100px"
-            />
+            <NSelect v-model:value="trendChartType" :options="CHART_TYPE_OPTIONS" size="small" style="width: 100px" />
           </div>
         </NGi>
         <NGi span="4" class="filter-actions">
@@ -369,10 +394,7 @@ function handleExportSelect(key: string): void {
               </template>
               刷新
             </NButton>
-            <NDropdown
-              :options="exportDropdownOptions"
-              @select="handleExportSelect"
-            >
+            <NDropdown :options="exportDropdownOptions" @select="handleExportSelect">
               <NButton size="small" type="primary">
                 <template #icon>
                   <NIcon aria-hidden="true"><DownloadOutline /></NIcon>
@@ -437,7 +459,14 @@ function handleExportSelect(key: string): void {
                     <line x1="0" y1="90" x2="400" y2="90" class="grid-line" />
                     <!-- 折线 -->
                     <polyline
-                      :points="amountTrendData.values.map((v, i) => `${(i * 400) / (amountTrendData.values.length - 1)},${120 - (v / Math.max(...amountTrendData.values)) * 100}`).join(' ')"
+                      :points="
+                        amountTrendData.values
+                          .map(
+                            (v, i) =>
+                              `${(i * 400) / (amountTrendData.values.length - 1)},${120 - (v / Math.max(...amountTrendData.values)) * 100}`
+                          )
+                          .join(' ')
+                      "
                       fill="none"
                       stroke="#2080f0"
                       stroke-width="2"
@@ -536,20 +565,13 @@ function handleExportSelect(key: string): void {
               <NEmpty description="暂无到期预警" />
             </div>
             <div v-else class="warning-items">
-              <div
-                v-for="item in expiryWarnings"
-                :key="item.id"
-                class="warning-item"
-                :class="`warning-${item.status}`"
-              >
+              <div v-for="item in expiryWarnings" :key="item.id" class="warning-item" :class="`warning-${item.status}`">
                 <div class="warning-info">
                   <span class="warning-name">{{ item.contractName }}</span>
                   <span class="warning-date">到期: {{ formatDate(item.expiryDate) }}</span>
                 </div>
                 <div class="warning-action">
-                  <NTag :type="getWarningTagType(item.status)" size="small">
-                    {{ item.daysRemaining }}天后
-                  </NTag>
+                  <NTag :type="getWarningTagType(item.status)" size="small">{{ item.daysRemaining }}天后</NTag>
                 </div>
               </div>
             </div>

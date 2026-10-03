@@ -1,23 +1,22 @@
-﻿<template>
+<script lang="ts" setup>
+import useCanvasExport from '@/views/design/hooks/useCanvasExport';
+
+const emit = defineEmits<{ (event: 'close'): void }>();
+
+const { exportJSON, getJSONData } = useCanvasExport();
+</script>
+
+<template>
   <div class="export-json-dialog">
     <div class="preview">
       <pre>{{ getJSONData() }}</pre>
     </div>
     <div class="btns">
-      <el-button class="btn export" type="primary" @click="exportJSON()">导出 JSON</el-button>
-      <el-button class="btn close" @click="emit('close')">关闭</el-button>
+      <ElButton class="btn export" type="primary" @click="exportJSON()">导出 JSON</ElButton>
+      <ElButton class="btn close" @click="emit('close')">关闭</ElButton>
     </div>
   </div>
 </template>
-
-<script lang="ts" setup>
-import useCanvasExport from '@/views/design/hooks/useCanvasExport'
-
-const emit = defineEmits<{(event: 'close'): void}>()
-
-const { exportJSON, getJSONData } = useCanvasExport()
-
-</script>
 
 <style lang="scss" scoped>
 .export-json-dialog {
@@ -65,6 +64,7 @@ const { exportJSON, getJSONData } = useCanvasExport()
   background-color: #c1c1c1;
 }
 </style>
+
 <style>
 .preview svg {
   width: 100%;

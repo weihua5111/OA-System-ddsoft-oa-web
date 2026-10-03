@@ -1,22 +1,44 @@
 <script setup lang="ts">
 /**
  * 会议报名组件 - 100%对齐j前端
- * 
+ *
  * 功能清单（与j前端完全一致）：
  * 1. 报名方式选择：个人报名/单位报名
  * 2. 个人报名：填写备注
  * 3. 单位报名：选择参会人员、请假人员
  * 4. 用户选择器集成
- * 
+ *
  * @author chenweihua (对齐j前端 meetingSignup.vue)
  */
-import { ref, reactive, watch, computed } from 'vue';
-import { NModal, NCard, NForm, NFormItem, NInput, NRadioGroup, NRadio, NButton, NSpace, NIcon, NAvatar, useMessage } from 'naive-ui';
-
+import { computed, reactive, ref, watch } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NModal,
+  NRadio,
+  NRadioGroup,
+  NSpace,
+  useMessage
+} from 'naive-ui';
 import type { TaskMember } from '@/service/api/oa';
-import { fetchMeetingSingleSignup, fetchMeetingDeptSignup, fetchMeetingDeptPersonList } from '@/service/api/oa';
+import { fetchMeetingDeptPersonList, fetchMeetingDeptSignup, fetchMeetingSingleSignup } from '@/service/api/oa';
 // 引入选择器组件
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
+
+const props = withDefaults(defineProps<Props>(), {
+  show: false,
+  meetingId: null
+});
+
+const emit = defineEmits<{
+  (e: 'update:show', value: boolean): void;
+  (e: 'success'): void;
+}>();
 
 // 消息实例
 const message = useMessage();
@@ -30,22 +52,12 @@ interface Props {
   meetingId?: string | null;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  show: false,
-  meetingId: null
-});
-
-const emit = defineEmits<{
-  (e: 'update:show', value: boolean): void;
-  (e: 'success'): void;
-}>();
-
 // ==================== 状态定义 ====================
 
 /** 弹窗显示状态 */
 const modalShow = computed({
   get: () => props.show,
-  set: (val) => emit('update:show', val)
+  set: val => emit('update:show', val)
 });
 
 /** 确认加载状态 */
@@ -123,14 +135,14 @@ async function loadMeetingDeptPersonList() {
  */
 async function handleSubmit() {
   if (!meetingId.value) return;
-  
+
   if (!memo.value.trim()) {
     message.error('请填写备注！');
     return;
   }
-  
+
   confirmLoading.value = true;
-  
+
   try {
     if (signupMode.value === 'single') {
       // 个人报名（对应j前端 singleSignup）
@@ -148,7 +160,7 @@ async function handleSubmit() {
         confirmLoading.value = false;
         return;
       }
-      
+
       // 注意：实际需要获取当前用户的部门ID
       const data = {
         meetingId: meetingId.value,
@@ -163,7 +175,7 @@ async function handleSubmit() {
       await fetchMeetingDeptSignup(data);
       message.success('单位报名成功！');
     }
-    
+
     modalShow.value = false;
     emit('success');
   } catch (error) {
@@ -201,29 +213,27 @@ function handleUserConfirm(users: any[]) {
   const typedUsers = users.map(u => ({ ...u, type: currentUserType.value }));
 
   // 获取当前类型的已有用户ID
-  const currentTypeIds = userList.value
-    .filter(u => u.type === currentUserType.value)
-    .map(u => u.id);
+  const currentTypeIds = userList.value.filter(u => u.type === currentUserType.value).map(u => u.id);
 
   // 过滤掉重复用户
   const newUsers = typedUsers.filter(u => !currentTypeIds.includes(u.id));
 
   // 删除当前类型用户，并添加新用户
-  userList.value = [
-    ...userList.value.filter(u => u.type !== currentUserType.value),
-    ...newUsers
-  ];
+  userList.value = [...userList.value.filter(u => u.type !== currentUserType.value), ...newUsers];
 }
 
 // ==================== 监听器 ====================
 
 /** 监听会议ID变化，加载部门人员数据 */
-watch(() => props.meetingId, (val) => {
-  if (val) {
-    meetingId.value = val;
-    loadMeetingDeptPersonList();
+watch(
+  () => props.meetingId,
+  val => {
+    if (val) {
+      meetingId.value = val;
+      loadMeetingDeptPersonList();
+    }
   }
-});
+);
 
 // 暴露方法给父组件
 defineExpose({
@@ -232,7 +242,7 @@ defineExpose({
 </script>
 
 <template>
-  <n-modal
+  <NModal
     v-model:show="modalShow"
     preset="dialog"
     title="会议报名"
@@ -242,71 +252,48 @@ defineExpose({
     @positive-click="handleSubmit"
     @negative-click="handleCancel"
   >
-    <n-form label-placement="left" label-width="80">
+    <NForm label-placement="left" label-width="80">
       <!-- 报名方式 -->
-      <n-form-item label="报名方式">
-        <n-radio-group v-model:value="signupMode">
-          <n-radio value="single">个人报名</n-radio>
-          <n-radio value="dept">单位报名</n-radio>
-        </n-radio-group>
-      </n-form-item>
-      
+      <NFormItem label="报名方式">
+        <NRadioGroup v-model:value="signupMode">
+          <NRadio value="single">个人报名</NRadio>
+          <NRadio value="dept">单位报名</NRadio>
+        </NRadioGroup>
+      </NFormItem>
+
       <!-- 单位报名：参会人员 -->
-      <n-form-item v-show="signupMode === 'dept'" label="参会人员">
-        <n-space>
-          <n-avatar
-            v-for="u in joinUsers"
-            :key="u.id"
-            :src="u.photo"
-            round
-            :size="40"
-          />
-          <n-button circle @click="handleSelectUser('1')">
+      <NFormItem v-show="signupMode === 'dept'" label="参会人员">
+        <NSpace>
+          <NAvatar v-for="u in joinUsers" :key="u.id" :src="u.photo" round :size="40" />
+          <NButton circle @click="handleSelectUser('1')">
             <template #icon>
-              <n-icon :component="AddOutline" aria-hidden="true" />
+              <NIcon :component="AddOutline" aria-hidden="true" />
             </template>
-          </n-button>
-        </n-space>
-      </n-form-item>
-      
+          </NButton>
+        </NSpace>
+      </NFormItem>
+
       <!-- 单位报名：请假人员 -->
-      <n-form-item v-show="signupMode === 'dept'" label="请假人员">
-        <n-space>
-          <n-avatar
-            v-for="u in leaveUsers"
-            :key="u.id"
-            :src="u.photo"
-            round
-            :size="40"
-          />
-          <n-button circle @click="handleSelectUser('2')">
+      <NFormItem v-show="signupMode === 'dept'" label="请假人员">
+        <NSpace>
+          <NAvatar v-for="u in leaveUsers" :key="u.id" :src="u.photo" round :size="40" />
+          <NButton circle @click="handleSelectUser('2')">
             <template #icon>
-              <n-icon :component="AddOutline" aria-hidden="true" />
+              <NIcon :component="AddOutline" aria-hidden="true" />
             </template>
-          </n-button>
-        </n-space>
-      </n-form-item>
-      
+          </NButton>
+        </NSpace>
+      </NFormItem>
+
       <!-- 备注 -->
-      <n-form-item label="备注">
-        <n-input
-          v-model:value="memo"
-          type="textarea"
-          placeholder="请输入备注"
-          :autosize="{ minRows: 3, maxRows: 5 }"
-        />
-      </n-form-item>
-    </n-form>
+      <NFormItem label="备注">
+        <NInput v-model:value="memo" type="textarea" placeholder="请输入备注" :autosize="{ minRows: 3, maxRows: 5 }" />
+      </NFormItem>
+    </NForm>
 
     <!-- 用户选择器组件（集成新系统） -->
-    <UserSelector
-      ref="userSelectorRef"
-      :limit="0"
-      @confirm="handleUserConfirm"
-      @cancel="() => {}"
-    />
-  </n-modal>
+    <UserSelector ref="userSelectorRef" :limit="0" @confirm="handleUserConfirm" @cancel="() => {}" />
+  </NModal>
 </template>
 
-<style scoped>
-</style>
+<style scoped></style>

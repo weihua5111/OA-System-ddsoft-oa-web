@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * ListSelector - 清单选择器占位组件
  *
@@ -6,9 +6,12 @@
  */
 import { defineOptions } from 'vue';
 import { ref } from 'vue';
-import { NModal, NCard, NButton, NInput, NSpace, NEmpty, NScrollbar } from 'naive-ui';
-
+import { NButton, NCard, NEmpty, NInput, NModal, NScrollbar, NSpace } from 'naive-ui';
 import { $t } from '@/locales';
+
+const emit = defineEmits<{
+  ok: [data: ListItem];
+}>();
 
 defineOptions({ name: 'ListSelector' });
 
@@ -16,10 +19,6 @@ interface ListItem {
   id: string;
   name: string;
 }
-
-const emit = defineEmits<{
-  ok: [data: ListItem];
-}>();
 
 const visible = defineModel<boolean>('visible', { default: false });
 
@@ -45,7 +44,12 @@ function handleOk() {
 </script>
 
 <template>
-  <NModal v-model:show="visible" preset="card" :title="$t('common.select') + ' - ' + $t('page.spotCheck.list')" style="width: 500px">
+  <NModal
+    v-model:show="visible"
+    preset="card"
+    :title="$t('common.select') + ' - ' + $t('page.spotCheck.list')"
+    style="width: 500px"
+  >
     <NSpace vertical>
       <NInput v-model:value="keyword" :placeholder="$t('common.keyword')" clearable />
       <NScrollbar style="max-height: 300px">
@@ -55,7 +59,7 @@ function handleOk() {
             :key="item.id"
             size="small"
             hoverable
-            :class="{ 'selected': selected?.id === item.id }"
+            :class="{ selected: selected?.id === item.id }"
             @click="handleSelect(item)"
           >
             {{ item.name }}

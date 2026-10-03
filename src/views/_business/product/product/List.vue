@@ -4,27 +4,44 @@
  * @author chenweihua
  * @description 产品管理列表，包含产品分类筛选、搜索、排序、新增/编辑/删除、上下架等功能
  */
-import { ref, reactive, computed, onMounted, h } from 'vue';
+import { computed, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NInput, NInputGroup, NButton, NIcon, NSpace, NTag, NDataTable, NPagination, NSelect, NDropdown, NPopconfirm, useMessage, useDialog, NGrid, NGi, NStatistic, NSpin } from 'naive-ui';
-import type { DataTableColumns, PaginationProps, SelectOption } from 'naive-ui';
-
-
 import {
-  fetchProductList,
-  deleteProduct,
+  NButton,
+  NCard,
+  NDataTable,
+  NDropdown,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NPagination,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSpin,
+  NStatistic,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, PaginationProps, SelectOption } from 'naive-ui';
+import {
   copyProduct,
-  fetchProductStatistics,
-  fetchProductCategoryTree,
+  deleteProduct,
+  deleteProductCategory,
   fetchProductCategoryList,
+  fetchProductCategoryTree,
+  fetchProductList,
+  fetchProductStatistics,
   saveProductCategory,
-  updateProductCategory,
-  deleteProductCategory
+  updateProductCategory
 } from '@/service/api/modules/product';
 import { $t } from '@/locales';
+import type { ProductCategory, ProductItem } from '@/types/api/product';
 import ProductModal from './components/ProductModal.vue';
 import ProductCategoryModal from './components/ProductCategoryModal.vue';
-import type { ProductItem, ProductCategory } from '@/types/api/product';
 
 defineOptions({
   name: 'ProductList'
@@ -308,10 +325,7 @@ async function fetchCategoryTree() {
 }
 
 // 将树形分类展平为选项列表
-function flattenCategoryTree(
-  tree: ProductCategory[],
-  level = 0
-): SelectOption[] {
+function flattenCategoryTree(tree: ProductCategory[], level = 0): SelectOption[] {
   const options: SelectOption[] = [];
   for (const item of tree) {
     options.push({
@@ -473,69 +487,71 @@ function stripHtml(html: string): string {
 <template>
   <div class="product-list-container">
     <!-- 统计卡片 -->
-    <n-grid :cols="4" :x-gap="16" :y-gap="16" class="stat-cards">
-      <n-gi>
-        <n-card class="stat-card" hoverable>
-          <n-statistic label="产品总数" :value="stats.total">
+    <NGrid :cols="4" :x-gap="16" :y-gap="16" class="stat-cards">
+      <NGi>
+        <NCard class="stat-card" hoverable>
+          <NStatistic label="产品总数" :value="stats.total">
             <template #prefix>
-              <n-icon size="24" color="#18a058" aria-hidden="true">
+              <NIcon size="24" color="#18a058" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="currentColor">
                   <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
                 </svg>
-              </n-icon>
+              </NIcon>
             </template>
-          </n-statistic>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card class="stat-card" hoverable>
-          <n-statistic label="在售产品" :value="stats.online">
+          </NStatistic>
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard class="stat-card" hoverable>
+          <NStatistic label="在售产品" :value="stats.online">
             <template #prefix>
-              <n-icon size="24" color="#18a058" aria-hidden="true">
+              <NIcon size="24" color="#18a058" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="currentColor">
                   <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" />
                 </svg>
-              </n-icon>
+              </NIcon>
             </template>
-          </n-statistic>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card class="stat-card" hoverable>
-          <n-statistic label="已下架" :value="stats.offShelf">
+          </NStatistic>
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard class="stat-card" hoverable>
+          <NStatistic label="已下架" :value="stats.offShelf">
             <template #prefix>
-              <n-icon size="24" color="#d03050" aria-hidden="true">
+              <NIcon size="24" color="#d03050" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z" />
+                  <path
+                    d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z"
+                  />
                 </svg>
-              </n-icon>
+              </NIcon>
             </template>
-          </n-statistic>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card class="stat-card" hoverable>
-          <n-statistic label="本月新增">
+          </NStatistic>
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard class="stat-card" hoverable>
+          <NStatistic label="本月新增">
             <template #prefix>
-              <n-icon size="24" color="#2080f0" aria-hidden="true">
+              <NIcon size="24" color="#2080f0" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="currentColor">
                   <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
                 </svg>
-              </n-icon>
+              </NIcon>
             </template>
-          </n-statistic>
-        </n-card>
-      </n-gi>
-    </n-grid>
+          </NStatistic>
+        </NCard>
+      </NGi>
+    </NGrid>
 
     <!-- 搜索和操作栏 -->
-    <n-card class="search-card">
-      <n-space vertical :size="16">
+    <NCard class="search-card">
+      <NSpace vertical :size="16">
         <!-- 搜索行 -->
-        <n-space align="center" justify="space-between">
-          <n-space align="center">
-            <n-input-group>
-              <n-input
+        <NSpace align="center" justify="space-between">
+          <NSpace align="center">
+            <NInputGroup>
+              <NInput
                 v-model:value="searchParams.productName"
                 :placeholder="$t('page.product.searchPlaceholder')"
                 clearable
@@ -543,15 +559,15 @@ function stripHtml(html: string): string {
                 @keyup.enter="handleSearch"
               >
                 <template #prefix>
-                  <n-icon aria-hidden="true"><search-icon /></n-icon>
+                  <NIcon aria-hidden="true"><SearchIcon /></NIcon>
                 </template>
-              </n-input>
-              <n-button type="primary" @click="handleSearch">
+              </NInput>
+              <NButton type="primary" @click="handleSearch">
                 {{ $t('common.search') }}
-              </n-button>
-            </n-input-group>
+              </NButton>
+            </NInputGroup>
 
-            <n-select
+            <NSelect
               v-model:value="searchParams.categoryId"
               :options="categoryOptions"
               :placeholder="$t('page.product.categoryPlaceholder')"
@@ -559,38 +575,38 @@ function stripHtml(html: string): string {
               style="width: 180px"
               :loading="categoryLoading"
             />
-          </n-space>
+          </NSpace>
 
-          <n-space align="center">
-            <n-button @click="handleRefresh">
+          <NSpace align="center">
+            <NButton @click="handleRefresh">
               <template #icon>
-                <n-icon aria-hidden="true"><refresh-icon /></n-icon>
+                <NIcon aria-hidden="true"><RefreshIcon /></NIcon>
               </template>
-            </n-button>
-            <n-button @click="handleOpenCategoryModal('add')">
+            </NButton>
+            <NButton @click="handleOpenCategoryModal('add')">
               {{ $t('page.product.categoryManage') }}
-            </n-button>
-            <n-button type="primary" @click="handleAdd">
+            </NButton>
+            <NButton type="primary" @click="handleAdd">
               <template #icon>
-                <n-icon aria-hidden="true"><add-icon /></n-icon>
+                <NIcon aria-hidden="true"><AddIcon /></NIcon>
               </template>
               {{ $t('page.product.addProduct') }}
-            </n-button>
-          </n-space>
-        </n-space>
+            </NButton>
+          </NSpace>
+        </NSpace>
 
         <!-- 重置按钮 -->
-        <n-space justify="end">
-          <n-button text type="primary" @click="handleReset">
+        <NSpace justify="end">
+          <NButton text type="primary" @click="handleReset">
             {{ $t('common.reset') }}
-          </n-button>
-        </n-space>
-      </n-space>
-    </n-card>
+          </NButton>
+        </NSpace>
+      </NSpace>
+    </NCard>
 
     <!-- 数据表格 -->
-    <n-card class="table-card">
-      <n-data-table
+    <NCard class="table-card">
+      <NDataTable
         v-model:checked-row-keys="checkedRows"
         :columns="columns"
         :data="tableData"
@@ -605,12 +621,12 @@ function stripHtml(html: string): string {
 
       <!-- 已选择行计数 -->
       <div v-if="checkedRows.length > 0" class="selection-info">
-        <n-text depth="3">{{ $t('common.selected') }}: {{ checkedRows.length }} {{ $t('common.items') }}</n-text>
+        <NText depth="3">{{ $t('common.selected') }}: {{ checkedRows.length }} {{ $t('common.items') }}</NText>
       </div>
-    </n-card>
+    </NCard>
 
     <!-- 产品新建/编辑弹窗 -->
-    <product-modal
+    <ProductModal
       v-model:visible="modalVisible"
       :operate-type="modalOperateType"
       :product-data="editingProduct"
@@ -618,7 +634,7 @@ function stripHtml(html: string): string {
     />
 
     <!-- 产品分类管理弹窗 -->
-    <product-category-modal
+    <ProductCategoryModal
       v-model:visible="categoryModalVisible"
       :operate-type="categoryModalOperateType"
       :category-data="editingCategory"
@@ -643,7 +659,13 @@ function stripHtml(html: string): string {
 
 .stat-card {
   border-radius: 8px;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .stat-card:hover {

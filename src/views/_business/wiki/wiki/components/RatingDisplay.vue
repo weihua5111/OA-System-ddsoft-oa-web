@@ -1,75 +1,27 @@
-<template>
-  <div class="rating-display">
-    <!-- 星级评分展示 -->
-    <div class="rating-stars">
-      <template v-for="i in 5" :key="i">
-        <div
-          :class="[
-            'star',
-            {
-              'star-full': i <= fullStars,
-              'star-half': i === halfStar && hasHalfStar,
-              'star-empty': i > fullStars && (!hasHalfStar || i > halfStar)
-            }
-          ]"
-          @mouseenter="handleStarHover(i)"
-          @mouseleave="handleStarLeave"
-          @click="handleStarClick(i)"
-        >
-          <n-icon size="20" color="#ffd700" aria-hidden="true">
-            <Star v-if="i <= fullStars" />
-            <StarHalf v-else-if="i === halfStar && hasHalfStar" />
-            <StarOutline v-else />
-          </n-icon>
-        </div>
-      </template>
-    </div>
-
-    <!-- 评分数值 -->
-    <div class="rating-value" v-if="showValue">
-      <span class="value">{{ displayRating }}</span>
-      <span class="max">/5</span>
-      <span class="count" v-if="showCount">({{ formatCount(ratingCount) }}人评分)</span>
-    </div>
-
-    <!-- 评分描述 -->
-    <div class="rating-desc" v-if="showDesc">
-      <span class="desc-text">{{ ratingDescription }}</span>
-    </div>
-
-    <!-- 交互式评分 -->
-    <div class="rating-interaction" v-if="interactive && !readonly">
-      <n-button
-        v-if="!hasRated"
-        type="primary"
-        size="small"
-        :disabled="hoverRating === 0 && tempRating === 0"
-        @click="submitRating"
-      >
-        评分
-      </n-button>
-      <n-button
-        v-else
-        text
-        type="warning"
-        size="small"
-        @click="handleUndoRating"
-      >
-        {{ hasRated ? '修改评分' : '' }}
-      </n-button>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
-import { NIcon, NButton, useMessage } from 'naive-ui';
-
+import { computed, ref, watch } from 'vue';
+import { NButton, NIcon, useMessage } from 'naive-ui';
 
 interface StarIconProps {
   fill?: string;
   size?: string | number;
 }
+
+const props = withDefaults(defineProps<Props>(), {
+  rating: 0,
+  ratingCount: 0,
+  readonly: false,
+  interactive: false,
+  showValue: true,
+  showCount: true,
+  showDesc: false,
+  size: 'medium'
+});
+
+const emit = defineEmits<{
+  (e: 'rate', rating: number): void;
+  (e: 'update:rating', rating: number): void;
+}>();
 
 const StarHalf = {
   name: 'StarHalf',
@@ -101,22 +53,6 @@ interface Props {
   showDesc?: boolean;
   size?: 'small' | 'medium' | 'large';
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  rating: 0,
-  ratingCount: 0,
-  readonly: false,
-  interactive: false,
-  showValue: true,
-  showCount: true,
-  showDesc: false,
-  size: 'medium'
-});
-
-const emit = defineEmits<{
-  (e: 'rate', rating: number): void;
-  (e: 'update:rating', rating: number): void;
-}>();
 
 const message = useMessage();
 
@@ -164,7 +100,7 @@ const handleStarLeave = () => {
 
 const handleStarClick = (index: number) => {
   if (props.readonly) return;
-  
+
   tempRating.value = index;
   hasRated.value = true;
   emit('rate', index);
@@ -189,20 +125,80 @@ const handleUndoRating = () => {
 
 const formatCount = (count: number): string => {
   if (count >= 10000) {
-    return (count / 10000).toFixed(1) + 'w';
+    return `${(count / 10000).toFixed(1)}w`;
   }
   if (count >= 1000) {
-    return (count / 1000).toFixed(1) + 'k';
+    return `${(count / 1000).toFixed(1)}k`;
   }
   return count.toString();
 };
 
-watch(() => props.rating, (newVal) => {
-  if (newVal > 0) {
-    hasRated.value = true;
+watch(
+  () => props.rating,
+  newVal => {
+    if (newVal > 0) {
+      hasRated.value = true;
+    }
   }
-});
+);
 </script>
+
+<template>
+  <div class="rating-display">
+    <!-- 星级评分展示 -->
+    <div class="rating-stars">
+      <template v-for="i in 5" :key="i">
+        <div
+          class="star"
+          :class="[
+            {
+              'star-full': i <= fullStars,
+              'star-half': i === halfStar && hasHalfStar,
+              'star-empty': i > fullStars && (!hasHalfStar || i > halfStar)
+            }
+          ]"
+          @mouseenter="handleStarHover(i)"
+          @mouseleave="handleStarLeave"
+          @click="handleStarClick(i)"
+        >
+          <NIcon size="20" color="#ffd700" aria-hidden="true">
+            <Star v-if="i <= fullStars" />
+            <StarHalf v-else-if="i === halfStar && hasHalfStar" />
+            <StarOutline v-else />
+          </NIcon>
+        </div>
+      </template>
+    </div>
+
+    <!-- 评分数值 -->
+    <div v-if="showValue" class="rating-value">
+      <span class="value">{{ displayRating }}</span>
+      <span class="max">/5</span>
+      <span v-if="showCount" class="count">({{ formatCount(ratingCount) }}人评分)</span>
+    </div>
+
+    <!-- 评分描述 -->
+    <div v-if="showDesc" class="rating-desc">
+      <span class="desc-text">{{ ratingDescription }}</span>
+    </div>
+
+    <!-- 交互式评分 -->
+    <div v-if="interactive && !readonly" class="rating-interaction">
+      <NButton
+        v-if="!hasRated"
+        type="primary"
+        size="small"
+        :disabled="hoverRating === 0 && tempRating === 0"
+        @click="submitRating"
+      >
+        评分
+      </NButton>
+      <NButton v-else text type="warning" size="small" @click="handleUndoRating">
+        {{ hasRated ? '修改评分' : '' }}
+      </NButton>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .rating-display {

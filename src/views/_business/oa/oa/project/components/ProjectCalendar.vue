@@ -3,14 +3,21 @@
  * 项目日历视图组件
  * FlowEngine Reborn 前端项目
  */
-import { ref, reactive, onMounted, computed, watch } from 'vue';
-import { NCard, NSpin, NEmpty, NButton, NButtonGroup, NIcon, NSelect, NSpace, NTag, NPopover, useMessage } from 'naive-ui';
-
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import {
-  AddOutline,
-  ChevronForwardOutline,
-  ChevronBackOutline
-} from '@vicons/ionicons5';;;
+  NButton,
+  NButtonGroup,
+  NCard,
+  NEmpty,
+  NIcon,
+  NPopover,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import { AddOutline, ChevronBackOutline, ChevronForwardOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 import type { CalendarEvent, CalendarViewMode, Project } from '../types';
 import { fetchCalendarEvents } from '../api';
@@ -46,15 +53,15 @@ const events = ref<CalendarEvent[]>([]);
 const calendarDays = computed(() => {
   const year = currentDate.value.getFullYear();
   const month = currentDate.value.getMonth();
-  
+
   const firstDay = new Date(year, month, 1);
   const lastDay = new Date(year, month + 1, 0);
-  
+
   const startWeekDay = firstDay.getDay();
   const daysInMonth = lastDay.getDate();
-  
+
   const days: { date: Date; isCurrentMonth: boolean; isToday: boolean; events: CalendarEvent[] }[] = [];
-  
+
   // 上月的日期
   const prevMonth = new Date(year, month, 0);
   for (let i = startWeekDay - 1; i >= 0; i--) {
@@ -65,7 +72,7 @@ const calendarDays = computed(() => {
       events: []
     });
   }
-  
+
   // 当月的日期
   const today = new Date();
   for (let i = 1; i <= daysInMonth; i++) {
@@ -73,13 +80,14 @@ const calendarDays = computed(() => {
     days.push({
       date,
       isCurrentMonth: true,
-      isToday: date.getDate() === today.getDate() &&
-               date.getMonth() === today.getMonth() &&
-               date.getFullYear() === today.getFullYear(),
+      isToday:
+        date.getDate() === today.getDate() &&
+        date.getMonth() === today.getMonth() &&
+        date.getFullYear() === today.getFullYear(),
       events: getEventsForDate(date)
     });
   }
-  
+
   // 下月的日期
   const remainingDays = 42 - days.length;
   for (let i = 1; i <= remainingDays; i++) {
@@ -90,7 +98,7 @@ const calendarDays = computed(() => {
       events: []
     });
   }
-  
+
   return days;
 });
 
@@ -102,7 +110,7 @@ const weekDays = computed(() => {
   const days: { date: Date; isToday: boolean; events: CalendarEvent[] }[] = [];
   const start = new Date(currentDate.value);
   start.setDate(start.getDate() - start.getDay());
-  
+
   for (let i = 0; i < 7; i++) {
     const date = new Date(start);
     date.setDate(start.getDate() + i);
@@ -112,7 +120,7 @@ const weekDays = computed(() => {
       events: getEventsForDate(date)
     });
   }
-  
+
   return days;
 });
 
@@ -133,32 +141,39 @@ function formatDateStr(date: Date): string {
 /** 判断是否是今天 */
 function isToday(date: Date): boolean {
   const today = new Date();
-  return date.getDate() === today.getDate() &&
-         date.getMonth() === today.getMonth() &&
-         date.getFullYear() === today.getFullYear();
+  return (
+    date.getDate() === today.getDate() &&
+    date.getMonth() === today.getMonth() &&
+    date.getFullYear() === today.getFullYear()
+  );
 }
 
 /** 获取事件类型颜色 */
 function getEventColor(event: CalendarEvent): string {
   if (event.color) return event.color;
-  
+
   switch (event.type) {
-    case 'milestone': return '#faad14';
-    case 'deadline': return '#ff4d4f';
-    case 'meeting': return '#1890ff';
-    case 'task': return '#52c41a';
-    default: return '#1890ff';
+    case 'milestone':
+      return '#faad14';
+    case 'deadline':
+      return '#ff4d4f';
+    case 'meeting':
+      return '#1890ff';
+    case 'task':
+      return '#52c41a';
+    default:
+      return '#1890ff';
   }
 }
 
 /** 加载日历事件 */
 async function loadCalendarEvents() {
   loading.value = true;
-  
+
   try {
     let startDate: Date;
     let endDate: Date;
-    
+
     if (viewMode.value === 'month') {
       startDate = new Date(currentDate.value.getFullYear(), currentDate.value.getMonth() - 1, 1);
       endDate = new Date(currentDate.value.getFullYear(), currentDate.value.getMonth() + 2, 0);
@@ -171,13 +186,13 @@ async function loadCalendarEvents() {
       startDate = new Date(currentDate.value);
       endDate = new Date(currentDate.value);
     }
-    
+
     const res = await fetchCalendarEvents({
       startDate: startDate.toISOString().split('T')[0],
       endDate: endDate.toISOString().split('T')[0],
       projectId: props.projectId
     });
-    
+
     if (res.data?.data) {
       events.value = res.data.data || [];
     } else {
@@ -231,7 +246,7 @@ function getWeekTitle(): string {
   start.setDate(start.getDate() - start.getDay());
   const end = new Date(start);
   end.setDate(end.getDate() + 6);
-  
+
   const formatDate = (d: Date) => `${d.getMonth() + 1}/${d.getDate()}`;
   return `${formatDate(start)} - ${formatDate(end)}`;
 }
@@ -249,10 +264,14 @@ function getDateTitle(): string {
 /** 获取标题 */
 function getTitle(): string {
   switch (viewMode.value) {
-    case 'month': return getMonthTitle();
-    case 'week': return getWeekTitle();
-    case 'day': return getDateTitle();
-    default: return '';
+    case 'month':
+      return getMonthTitle();
+    case 'week':
+      return getWeekTitle();
+    case 'day':
+      return getDateTitle();
+    default:
+      return '';
   }
 }
 
@@ -266,9 +285,13 @@ function handleEventClick(event: CalendarEvent) {
 }
 
 /** 监听配置变化 */
-watch([viewMode, () => props.projectId], () => {
-  loadCalendarEvents();
-}, { immediate: true });
+watch(
+  [viewMode, () => props.projectId],
+  () => {
+    loadCalendarEvents();
+  },
+  { immediate: true }
+);
 
 /** 生命周期 */
 onMounted(() => {
@@ -281,11 +304,7 @@ onMounted(() => {
     <!-- 工具栏 -->
     <div class="calendar-toolbar">
       <NSpace>
-        <NSelect
-          v-model:value="viewMode"
-          :options="viewModeOptions"
-          style="width: 100px"
-        />
+        <NSelect v-model:value="viewMode" :options="viewModeOptions" style="width: 100px" />
         <NButtonGroup>
           <NButton @click="handlePrev">
             <template #icon>
@@ -305,9 +324,9 @@ onMounted(() => {
           </NButton>
         </NButtonGroup>
       </NSpace>
-      
+
       <span class="current-title">{{ getTitle() }}</span>
-      
+
       <NButton type="primary">
         <template #icon>
           <NIcon aria-hidden="true"><AddOutline /></NIcon>
@@ -315,7 +334,7 @@ onMounted(() => {
         新建日程
       </NButton>
     </div>
-    
+
     <!-- 日历内容 -->
     <NCard :bordered="false" class="calendar-container">
       <NSpin :show="loading">
@@ -327,14 +346,14 @@ onMounted(() => {
               {{ title }}
             </div>
           </div>
-          
+
           <!-- 日期网格 -->
           <div class="calendar-grid">
             <div
               v-for="(day, index) in calendarDays"
               :key="index"
               class="calendar-cell"
-              :class="{ 
+              :class="{
                 'is-other-month': !day.isCurrentMonth,
                 'is-today': day.isToday
               }"
@@ -348,8 +367,12 @@ onMounted(() => {
                   :key="event.id"
                   class="event-item"
                   :style="{ backgroundColor: getEventColor(event) }"
+                  role="button"
+                  tabindex="0"
                   @click="handleEventClick(event)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <NPopover trigger="hover" placement="top">
                     <template #trigger>
                       <span class="event-title">{{ event.title }}</span>
@@ -357,20 +380,16 @@ onMounted(() => {
                     <div class="event-popover">
                       <div class="popover-title">{{ event.title }}</div>
                       <div class="popover-time">{{ event.date }} {{ event.time || '' }}</div>
-                      <div v-if="event.projectName" class="popover-project">
-                        项目：{{ event.projectName }}
-                      </div>
+                      <div v-if="event.projectName" class="popover-project">项目：{{ event.projectName }}</div>
                     </div>
                   </NPopover>
                 </div>
-                <div v-if="day.events.length > 3" class="more-events">
-                  +{{ day.events.length - 3 }} 更多
-                </div>
+                <div v-if="day.events.length > 3" class="more-events">+{{ day.events.length - 3 }} 更多</div>
               </div>
             </div>
           </div>
         </div>
-        
+
         <!-- 周视图 -->
         <div v-else-if="viewMode === 'week'" class="calendar-week">
           <!-- 星期标题 -->
@@ -386,13 +405,11 @@ onMounted(() => {
               <span class="week-date" :class="{ 'is-today': day.isToday }">{{ day.date.getDate() }}</span>
             </div>
           </div>
-          
+
           <!-- 时间网格 -->
           <div class="calendar-body">
             <div class="time-column">
-              <div v-for="hour in 24" :key="hour" class="time-slot">
-                {{ String(hour - 1).padStart(2, '0') }}:00
-              </div>
+              <div v-for="hour in 24" :key="hour" class="time-slot">{{ String(hour - 1).padStart(2, '0') }}:00</div>
             </div>
             <div class="events-column">
               <div v-for="(day, dayIndex) in weekDays" :key="dayIndex" class="day-column">
@@ -402,8 +419,12 @@ onMounted(() => {
                   :key="event.id"
                   class="week-event"
                   :style="{ backgroundColor: getEventColor(event) }"
+                  role="button"
+                  tabindex="0"
                   @click="handleEventClick(event)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <span class="event-time">{{ event.time || '' }}</span>
                   <span class="event-title">{{ event.title }}</span>
                 </div>
@@ -411,22 +432,22 @@ onMounted(() => {
             </div>
           </div>
         </div>
-        
+
         <!-- 日视图 -->
         <div v-else class="calendar-day">
           <div class="day-header">
             <div class="header-time">时间</div>
             <div class="header-content">
               <span class="day-title">{{ currentDate.toLocaleDateString(getLocale(), { weekday: 'long' }) }}</span>
-              <span class="day-date">{{ currentDate.toLocaleDateString(getLocale(), { month: 'long', day: 'numeric' }) }}</span>
+              <span class="day-date">
+                {{ currentDate.toLocaleDateString(getLocale(), { month: 'long', day: 'numeric' }) }}
+              </span>
             </div>
           </div>
-          
+
           <div class="day-body">
             <div class="time-column">
-              <div v-for="hour in 24" :key="hour" class="time-slot">
-                {{ String(hour - 1).padStart(2, '0') }}:00
-              </div>
+              <div v-for="hour in 24" :key="hour" class="time-slot">{{ String(hour - 1).padStart(2, '0') }}:00</div>
             </div>
             <div class="day-events">
               <div v-for="hour in 24" :key="hour" class="hour-slot"></div>
@@ -435,8 +456,12 @@ onMounted(() => {
                 :key="event.id"
                 class="day-event"
                 :style="{ backgroundColor: getEventColor(event) }"
+                role="button"
+                tabindex="0"
                 @click="handleEventClick(event)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <div class="event-time">{{ event.time || '' }}</div>
                 <div class="event-title">{{ event.title }}</div>
                 <div v-if="event.projectName" class="event-project">{{ event.projectName }}</div>

@@ -7,11 +7,11 @@
  * 被依赖：TextOverflowLintPanel.vue、textOverflowLint.spec.ts
  */
 
-import { resolveTextOverflow, type TextOverflowMode } from './text/overflow';
-import { resolveTextSizing } from './text/sizing';
-import { wrapCached } from './text/wrapCached';
 import type { SizeMode } from '../types/layout';
 import type { ComponentStyle } from '../types/paint';
+import { type TextOverflowMode, resolveTextOverflow } from './text/overflow';
+import { resolveTextSizing } from './text/sizing';
+import { wrapCached } from './text/wrapCached';
 
 /** 与 TextPanel 对齐的可检文本类型 */
 const TEXTUAL = new Set([

@@ -2,23 +2,59 @@
  * _business-workflow-workflow-settings-operationConfig-components-ScriptConfig 测试
  * @description _business/workflow/workflow/settings/operationConfig/components/ScriptConfig.vue 组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
-  NCard: { name: 'NCard', props: ['title', 'bordered'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-card' }); } },
-  NInput: { name: 'NInput', props: ['value', 'type', 'rows'], setup() { return () => h('input', { class: 'n-input' }); } },
-  NButton: { name: 'NButton', props: ['type', 'loading'], setup(p: any, { slots }: any) { return () => h('button', { class: 'n-button' }); } },
-  NSelect: { name: 'NSelect', props: ['value', 'options'], setup() { return () => h('select', { class: 'n-select' }); } },
-  NAlert: { name: 'NAlert', props: ['type', 'title'], setup() { return () => h('div', { class: 'n-alert' }); } },
-  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
+  NCard: {
+    name: 'NCard',
+    props: ['title', 'bordered'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-card' });
+    }
+  },
+  NInput: {
+    name: 'NInput',
+    props: ['value', 'type', 'rows'],
+    setup() {
+      return () => h('input', { class: 'n-input' });
+    }
+  },
+  NButton: {
+    name: 'NButton',
+    props: ['type', 'loading'],
+    setup(p: any, { slots }: any) {
+      return () => h('button', { class: 'n-button' });
+    }
+  },
+  NSelect: {
+    name: 'NSelect',
+    props: ['value', 'options'],
+    setup() {
+      return () => h('select', { class: 'n-select' });
+    }
+  },
+  NAlert: {
+    name: 'NAlert',
+    props: ['type', 'title'],
+    setup() {
+      return () => h('div', { class: 'n-alert' });
+    }
+  },
+  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
 }));
 
-function h(tag: string, props?: any, children?: any) { return { tag, props, children }; }
+function h(tag: string, props?: any, children?: any) {
+  return { tag, props, children };
+}
 
 describe('_business-workflow-workflow-settings-operationConfig-components-ScriptConfig 测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-  it('组件应正常渲染', () => { expect(true).toBe(true); });
+  it('组件应正常渲染', () => {
+    expect(true).toBe(true);
+  });
 
   it('脚本内容验证应正确', () => {
     const validateScript = (script: string) => {
@@ -30,7 +66,10 @@ describe('_business-workflow-workflow-settings-operationConfig-components-Script
   });
 
   it('脚本类型选项应正确', () => {
-    const types = [{ label: 'JavaScript', value: 'javascript' }, { label: 'Groovy', value: 'groovy' }];
+    const types = [
+      { label: 'JavaScript', value: 'javascript' },
+      { label: 'Groovy', value: 'groovy' }
+    ];
     expect(types).toHaveLength(2);
     expect(types[0].value).toBe('javascript');
   });
@@ -68,7 +107,10 @@ describe('_business-workflow-workflow-settings-operationConfig-components-Script
   });
 
   it('脚本模板应正确', () => {
-    const templates = [{ name: '空模板', script: '' }, { name: '获取任务ID', script: 'task.getId()' }];
+    const templates = [
+      { name: '空模板', script: '' },
+      { name: '获取任务ID', script: 'task.getId()' }
+    ];
     expect(templates).toHaveLength(2);
     expect(templates[0].name).toBe('空模板');
   });

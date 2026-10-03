@@ -2,8 +2,8 @@
  * CMS留言管理首页测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ref, reactive } from 'vue';
+import { reactive, ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock naive-ui 组件
 vi.mock('naive-ui', () => ({
@@ -112,9 +112,7 @@ vi.mock('naive-ui', () => ({
 vi.mock('@/service/api/cms', () => ({
   fetchGetMessagePage: vi.fn().mockResolvedValue({
     data: {
-      list: [
-        { id: 1, title: '留言1', messageType: '1', name: '张三', auditStatus: '0', replyContent: '' }
-      ],
+      list: [{ id: 1, title: '留言1', messageType: '1', name: '张三', auditStatus: '0', replyContent: '' }],
       total: 100
     }
   }),
@@ -338,7 +336,7 @@ describe('CMS留言管理 - 类型映射测试', () => {
   });
 
   it('应正确判断回复状态', () => {
-    const hasReply = (replyContent: string | undefined) => !!replyContent;
+    const hasReply = (replyContent: string | undefined) => Boolean(replyContent);
 
     expect(hasReply('已回复')).toBe(true);
     expect(hasReply('')).toBe(false);

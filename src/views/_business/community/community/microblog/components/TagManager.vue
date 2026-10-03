@@ -3,11 +3,14 @@
  * 标签管理组件
  * @author chenweihua
  */
-import { ref, onMounted } from 'vue';
-import { NButton, NModal, NInput, NColorPicker, NEmpty, NSpin } from 'naive-ui';
+import { onMounted, ref } from 'vue';
+import { NButton, NColorPicker, NEmpty, NInput, NModal, NSpin } from 'naive-ui';
 import type { Color } from 'naive-ui';
 
-
+const emit = defineEmits<{
+  (e: 'change', selectedTags: TagItem[]): void;
+  (e: 'tag-click', tag: TagItem): void;
+}>();
 
 defineOptions({ name: 'TagManager' });
 
@@ -20,11 +23,6 @@ interface TagItem {
   check?: boolean;
   updateState?: boolean;
 }
-
-const emit = defineEmits<{
-  (e: 'change', selectedTags: TagItem[]): void;
-  (e: 'tag-click', tag: TagItem): void;
-}>();
 
 const loading = ref(false);
 const visible = ref(false);
@@ -41,7 +39,15 @@ const editForm = ref({
 
 // 预设颜色
 const presetColors = [
-  '#3186FB', '#3BCFAD', '#FF782B', '#777AFC', '#FCB91A', '#009EB9', '#F7618E', '#00A8E2', '#2A53A7'
+  '#3186FB',
+  '#3BCFAD',
+  '#FF782B',
+  '#777AFC',
+  '#FCB91A',
+  '#009EB9',
+  '#F7618E',
+  '#00A8E2',
+  '#2A53A7'
 ];
 
 // 打开标签管理
@@ -96,11 +102,11 @@ async function saveTag() {
     window.$message.warning('请输入标签名称');
     return;
   }
-  
+
   try {
     // 实际调用API保存
     // await saveTagApi({ ...editForm.value, id: editingTag.value?.id });
-    
+
     if (editingTag.value) {
       // 更新
       const index = tagList.value.findIndex(t => t.id === editingTag.value?.id);
@@ -122,7 +128,7 @@ async function saveTag() {
       });
       window.$message.success('创建成功');
     }
-    
+
     editVisible.value = false;
   } catch {
     window.$message.error('保存失败');
@@ -182,29 +188,23 @@ defineExpose({ open, close });
 </script>
 
 <template>
-  <n-modal
-    v-model:show="visible"
-    preset="card"
-    title="标签管理"
-    style="width: 500px"
-    :mask-closable="false"
-  >
+  <NModal v-model:show="visible" preset="card" title="标签管理" style="width: 500px" :mask-closable="false">
     <template #header-extra>
-      <n-button text type="primary" @click="openCreate">
+      <NButton text type="primary" @click="openCreate">
         <template #icon>
           <icon-park-outline-plus />
         </template>
         新建标签
-      </n-button>
+      </NButton>
     </template>
 
-    <n-spin :show="loading">
+    <NSpin :show="loading">
       <div class="tag-manager">
         <!-- 已选标签 -->
         <div v-if="selectedTags.length > 0" class="selected-section">
           <div class="section-title">已选标签 ({{ selectedTags.length }})</div>
           <div class="selected-tags">
-            <n-tag
+            <NTag
               v-for="tag in selectedTags"
               :key="tag.id"
               closable
@@ -212,7 +212,7 @@ defineExpose({ open, close });
               @close="toggleTag(tag)"
             >
               {{ tag.title }}
-            </n-tag>
+            </NTag>
           </div>
         </div>
 
@@ -223,8 +223,12 @@ defineExpose({ open, close });
             :key="tag.id"
             class="tag-item"
             :class="{ 'is-selected': tag.check }"
+            role="button"
+            tabindex="0"
             @click="toggleTag(tag)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="tag-info">
               <div class="tag-color" :style="{ backgroundColor: tag.color }"></div>
               <div class="tag-content">
@@ -233,43 +237,38 @@ defineExpose({ open, close });
               </div>
             </div>
             <div v-if="tag.updateState" class="tag-actions" @click.stop>
-              <n-button text size="small" type="primary" @click="openEdit(tag)">
+              <NButton text size="small" type="primary" @click="openEdit(tag)">
                 <icon-park-outline-edit />
-              </n-button>
-              <n-button text size="small" type="error" @click="deleteTag(tag)">
+              </NButton>
+              <NButton text size="small" type="error" @click="deleteTag(tag)">
                 <icon-park-outline-delete />
-              </n-button>
+              </NButton>
             </div>
             <div v-if="tag.check" class="check-icon">
               <icon-park-outline-check />
             </div>
           </div>
 
-          <n-empty v-if="tagList.length === 0 && !loading" description="暂无标签" />
+          <NEmpty v-if="tagList.length === 0 && !loading" description="暂无标签" />
         </div>
       </div>
-    </n-spin>
+    </NSpin>
 
     <template #footer>
-      <n-space justify="end">
-        <n-button @click="reset">重置</n-button>
-        <n-button @click="close">取消</n-button>
-        <n-button type="primary" @click="confirm">确定</n-button>
-      </n-space>
+      <NSpace justify="end">
+        <NButton @click="reset">重置</NButton>
+        <NButton @click="close">取消</NButton>
+        <NButton type="primary" @click="confirm">确定</NButton>
+      </NSpace>
     </template>
 
     <!-- 编辑弹窗 -->
-    <n-modal
-      v-model:show="editVisible"
-      preset="card"
-      :title="editingTag ? '编辑标签' : '新建标签'"
-      style="width: 400px"
-    >
-      <n-form label-placement="left" label-width="60">
-        <n-form-item label="标签名称">
-          <n-input v-model:value="editForm.title" placeholder="请输入标签名称" />
-        </n-form-item>
-        <n-form-item label="颜色">
+    <NModal v-model:show="editVisible" preset="card" :title="editingTag ? '编辑标签' : '新建标签'" style="width: 400px">
+      <NForm label-placement="left" label-width="60">
+        <NFormItem label="标签名称">
+          <NInput v-model:value="editForm.title" placeholder="请输入标签名称" />
+        </NFormItem>
+        <NFormItem label="颜色">
           <div class="color-picker">
             <div
               v-for="color in presetColors"
@@ -277,19 +276,23 @@ defineExpose({ open, close });
               class="color-item"
               :class="{ active: editForm.color === color }"
               :style="{ backgroundColor: color }"
+              role="button"
+              tabindex="0"
               @click="selectColor(color)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></div>
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            ></div>
           </div>
-        </n-form-item>
-      </n-form>
+        </NFormItem>
+      </NForm>
       <template #footer>
-        <n-space justify="end">
-          <n-button @click="editVisible = false">取消</n-button>
-          <n-button type="primary" @click="saveTag">保存</n-button>
-        </n-space>
+        <NSpace justify="end">
+          <NButton @click="editVisible = false">取消</NButton>
+          <NButton type="primary" @click="saveTag">保存</NButton>
+        </NSpace>
       </template>
-    </n-modal>
-  </n-modal>
+    </NModal>
+  </NModal>
 </template>
 
 <style scoped>
@@ -331,7 +334,13 @@ defineExpose({ open, close });
   background: var(--n-color);
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   position: relative;
 }
 

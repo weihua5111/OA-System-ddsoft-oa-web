@@ -2,15 +2,15 @@
  * ProcessDiagram 组件完整单元测试
  * @description 流程图组件完整测试，显示流程进度和节点状态
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { FlowStep, StepStatus } from '@/service/api/workflow/types';
+import ProcessDiagram from '@/components/workflow/ProcessDiagram.vue';
 
 vi.mock('@/service/api/workflow', () => ({
   fetchProcessDetail: vi.fn(() => Promise.resolve(null))
 }));
-
-import ProcessDiagram from '@/components/workflow/ProcessDiagram.vue';
-import type { FlowStep, StepStatus } from '@/service/api/workflow/types';
 
 describe('ProcessDiagram 组件完整测试', () => {
   let wrapper: VueWrapper<any>;

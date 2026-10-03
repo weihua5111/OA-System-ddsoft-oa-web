@@ -1,20 +1,24 @@
 <script setup lang="ts">
-import { computed, ref, watch, onMounted } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { jsonClone } from '@sa/utils';
 import {
+  type AppClassify,
+  type AppClassifyOperateParams,
+  fetchCheckBusinessTypeUnique,
   fetchCreateAppClassify,
   fetchGetAppClassify,
-  fetchUpdateAppClassify,
   fetchGetBusinessTypeList,
-  fetchCheckBusinessTypeUnique,
-  type AppClassify,
-  type AppClassifyOperateParams
+  fetchUpdateAppClassify
 } from '@/service/api/app-classify';
-import { useFormRules, useNaiveForm } from '@/hooks/common/form';
 import { useAppStore } from '@/store/modules/app';
+import { useFormRules, useNaiveForm } from '@/hooks/common/form';
 import IconSelector from '@/components/selector/IconSelector.vue';
 import BusinessTypeSelector from '@/views/_business/hhy/hhy/centre/components/BusinessTypeSelector.vue';
 import { $t } from '@/locales';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'ClassifyForm'
@@ -27,15 +31,11 @@ interface Props {
   treeData: AppClassify[];
 }
 
-const props = defineProps<Props>();
-
 interface Emits {
   (e: 'submitted'): void;
   (e: 'close'): void;
   (e: 'update:visible', value: boolean): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const { formRef, validate, restoreValidation } = useNaiveForm();
 const { createRequiredRule } = useFormRules();
@@ -260,7 +260,6 @@ watch(
 onMounted(() => {
   loadBusinessTypes();
 });
-
 </script>
 
 <template>
@@ -345,9 +344,7 @@ onMounted(() => {
     @cancel="iconSelectorVisible = false"
   />
 
-  <BusinessTypeSelector
-    v-model:visible="businessTypeDrawerVisible"
-  />
+  <BusinessTypeSelector v-model:visible="businessTypeDrawerVisible" />
 </template>
 
 <style scoped lang="scss">
@@ -364,7 +361,13 @@ onMounted(() => {
     margin-bottom: 12px;
     background: var(--n-color);
     cursor: pointer;
-    transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+    transition:
+      transform 0.2s,
+      opacity 0.2s,
+      background-color 0.2s,
+      border-color 0.2s,
+      color 0.2s,
+      box-shadow 0.2s;
 
     &:hover {
       border-color: var(--n-primary-color);
@@ -385,7 +388,13 @@ onMounted(() => {
       border: 1px solid var(--n-border-color);
       border-radius: 4px;
       cursor: pointer;
-      transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+      transition:
+        transform 0.2s,
+        opacity 0.2s,
+        background-color 0.2s,
+        border-color 0.2s,
+        color 0.2s,
+        box-shadow 0.2s;
 
       &:hover {
         border-color: var(--n-primary-color);

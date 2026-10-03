@@ -13,11 +13,30 @@
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + @iconify/vue
  */
 import { reactive, ref, watch } from 'vue';
-import { NButton, NCard, NColorPicker, NDivider, NEmpty, NForm, NFormItem, NGi, NGrid, NIcon, NInput, NModal, NRadio, NRadioGroup, NSelect, NSpace, NSwitch, NTooltip, NUpload, useDialog, useMessage } from 'naive-ui';
+import {
+  NButton,
+  NCard,
+  NColorPicker,
+  NDivider,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NRadio,
+  NRadioGroup,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTooltip,
+  NUpload,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import type { SelectOption, UploadCustomRequestOptions } from 'naive-ui';
-
-
-;;;
 import { Icon } from '@iconify/vue';
 import { saveAs } from 'file-saver';
 import {
@@ -33,15 +52,11 @@ import {
   SparklesOutline
 } from '@vicons/ionicons5';
 import { uploadFile } from '@/service/api/system/personal-setting';
-import {
-  fetchIconCategories,
-  saveIcon,
-  type SysIcon
-} from '@/service/api/system/icon';
+import { type SysIcon, fetchIconCategories, saveIcon } from '@/service/api/system/icon';
 import IconLibrarySelector, {
+  type IconGeneratorFormConfig,
   getIconUrl,
-  parseGeneratorConfig,
-  type IconGeneratorFormConfig
+  parseGeneratorConfig
 } from '@/components/business/icon-library/IconLibrarySelector.vue';
 
 defineOptions({ name: 'IconGenerator' });
@@ -352,10 +367,7 @@ const filteredCategoryIcons = () => {
  * @param outSize 输出尺寸（像素），0 或 falsy 则取 cfg.size；默认保证高清。
  * @returns PNG DataURL
  */
-async function renderIconToDataURL(
-  cfg: typeof form,
-  outSize: number = 0
-): Promise<string> {
+async function renderIconToDataURL(cfg: typeof form, outSize: number = 0): Promise<string> {
   const base = outSize > 0 ? outSize : Math.max(512, Number(cfg.size) || 128);
   const size = Math.max(1, Math.floor(base));
   const ratio = size / (Number(cfg.size) || 128);
@@ -369,8 +381,7 @@ async function renderIconToDataURL(
   // --- 1. 背景（纯色/渐变） ---
   ctx.save();
   // 圆角裁剪
-  const radiusPx =
-    cfg.radius === -1 ? size / 2 : Math.max(0, Number(cfg.radius) || 0) * ratio;
+  const radiusPx = cfg.radius === -1 ? size / 2 : Math.max(0, Number(cfg.radius) || 0) * ratio;
   if (radiusPx > 0) {
     roundRectPath(ctx, 0, 0, size, size, radiusPx);
     ctx.clip();
@@ -378,14 +389,7 @@ async function renderIconToDataURL(
 
   // 绘制背景填充
   if (cfg.useGradient) {
-    const grad = createDirectionGradient(
-      ctx,
-      size,
-      size,
-      cfg.gradientDirection,
-      cfg.bgColor1,
-      cfg.bgColor2
-    );
+    const grad = createDirectionGradient(ctx, size, size, cfg.gradientDirection, cfg.bgColor1, cfg.bgColor2);
     ctx.fillStyle = grad;
   } else {
     ctx.fillStyle = cfg.bgColor1 || '#1890FF';
@@ -396,9 +400,7 @@ async function renderIconToDataURL(
   // --- 2. 中间图标 ---
   const centerPx = Math.max(
     1,
-    Math.floor(
-      (Number(cfg.size) || 128) * ((cfg.centerIconSizePercent || 50) / 100) * ratio
-    )
+    Math.floor((Number(cfg.size) || 128) * ((cfg.centerIconSizePercent || 50) / 100) * ratio)
   );
   const cx = (size - centerPx) / 2;
   const cy = (size - centerPx) / 2;
@@ -414,15 +416,9 @@ async function renderIconToDataURL(
   } else if (cfg.centerIconType === 'iconify' && cfg.iconifyName) {
     // Iconify 在线 SVG：通过 IconifyAPI 拿到 SVG 字符串，然后转 Image 画到 Canvas
     try {
-      const svgStr = await iconifyToSvgString(
-        cfg.iconifyName,
-        centerPx,
-        cfg.centerIconColor
-      );
+      const svgStr = await iconifyToSvgString(cfg.iconifyName, centerPx, cfg.centerIconColor);
       if (svgStr) {
-        const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
-          svgStr
-        )}`;
+        const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgStr)}`;
         const img = await loadImage(dataUrl);
         ctx.drawImage(img, cx, cy, centerPx, centerPx);
       }
@@ -437,14 +433,7 @@ async function renderIconToDataURL(
 /**
  * 在 Canvas 上构造「圆角矩形」路径（不填充不描边，便于后续 clip/stroke/fill）。
  */
-function roundRectPath(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number
-) {
+function roundRectPath(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   const radius = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
   ctx.moveTo(x + radius, y);
@@ -470,36 +459,60 @@ function createDirectionGradient(
   color1: string,
   color2: string
 ): CanvasGradient {
-  let x0 = 0,
-    y0 = 0,
-    x1 = w,
-    y1 = 0;
+  let x0 = 0;
+  let y0 = 0;
+  let x1 = w;
+  let y1 = 0;
   const d = (direction || '').toLowerCase().replace(/\s+/g, '');
   switch (d) {
     case 'totop':
-      x0 = w / 2; y0 = h; x1 = w / 2; y1 = 0;
+      x0 = w / 2;
+      y0 = h;
+      x1 = w / 2;
+      y1 = 0;
       break;
     case 'tobottom':
-      x0 = w / 2; y0 = 0; x1 = w / 2; y1 = h;
+      x0 = w / 2;
+      y0 = 0;
+      x1 = w / 2;
+      y1 = h;
       break;
     case 'toleft':
-      x0 = w; y0 = h / 2; x1 = 0; y1 = h / 2;
+      x0 = w;
+      y0 = h / 2;
+      x1 = 0;
+      y1 = h / 2;
       break;
     case 'toright':
-      x0 = 0; y0 = h / 2; x1 = w; y1 = h / 2;
+      x0 = 0;
+      y0 = h / 2;
+      x1 = w;
+      y1 = h / 2;
       break;
     case 'totopleft':
-      x0 = w; y0 = h; x1 = 0; y1 = 0;
+      x0 = w;
+      y0 = h;
+      x1 = 0;
+      y1 = 0;
       break;
     case 'totopright':
-      x0 = 0; y0 = h; x1 = w; y1 = 0;
+      x0 = 0;
+      y0 = h;
+      x1 = w;
+      y1 = 0;
       break;
     case 'tobottomleft':
-      x0 = w; y0 = 0; x1 = 0; y1 = h;
+      x0 = w;
+      y0 = 0;
+      x1 = 0;
+      y1 = h;
       break;
     case 'tobottomright':
     default:
-      x0 = 0; y0 = 0; x1 = w; y1 = h;
+      x0 = 0;
+      y0 = 0;
+      x1 = w;
+      y1 = h;
       break;
   }
   const g = ctx.createLinearGradient(x0, y0, x1, y1);
@@ -528,11 +541,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
  * 非内置图标大概率取不到，所以直接走 CDN fetch，能保证 mdi 系列等在线
  * 图标集都能真实拿到 SVG body，Canvas 画出来和预览一致。
  */
-async function iconifyToSvgString(
-  iconName: string,
-  size: number,
-  color: string
-): Promise<string | null> {
+async function iconifyToSvgString(iconName: string, size: number, color: string): Promise<string | null> {
   try {
     const [prefix, name] = iconName.split(':');
     if (!prefix || !name) return null;
@@ -632,14 +641,10 @@ async function exportSvg() {
   const size = Math.max(1, Math.floor(form.size * scale));
 
   // 圆角（-1 表示半圆/圆形），按目标 size 成比例缩放
-  const radiusPx =
-    form.radius === -1 ? size / 2 : Math.max(0, Number(form.radius) || 0) * scale;
+  const radiusPx = form.radius === -1 ? size / 2 : Math.max(0, Number(form.radius) || 0) * scale;
 
   // 居中图标边长（按百分比），按目标 size 成比例缩放
-  const centerPx = Math.max(
-    1,
-    Math.floor(size * ((form.centerIconSizePercent || 50) / 100))
-  );
+  const centerPx = Math.max(1, Math.floor(size * ((form.centerIconSizePercent || 50) / 100)));
   const cx = (size - centerPx) / 2;
   const cy = (size - centerPx) / 2;
 
@@ -664,21 +669,14 @@ async function exportSvg() {
     // 自带 width/height/viewBox）。直接作为「嵌套 <svg>」定位到居中区域，
     // 复用浏览器自身的 viewBox + preserveAspectRatio=meet 缩放逻辑，
     // 与 PNG 用 <img> 渲染是同一套缩放，保证位置/大小/颜色 100% 还原。
-    const svgStr = await iconifyToSvgString(
-      form.iconifyName,
-      centerPx,
-      form.centerIconColor
-    );
+    const svgStr = await iconifyToSvgString(form.iconifyName, centerPx, form.centerIconColor);
     if (svgStr) {
       // 在开标签注入 x/y，把图标定位到居中区域；width/height/viewBox 维持原样
       iconContent = svgStr.replace(/^<svg([^>]*)>/, (_m, attrs) => {
         return `<svg${attrs} x="${cx}" y="${cy}">`;
       });
     }
-  } else if (
-    form.centerIconType === 'upload' &&
-    form.uploadedIconData
-  ) {
+  } else if (form.centerIconType === 'upload' && form.uploadedIconData) {
     iconContent = `<image href="${escapeXml(
       form.uploadedIconData
     )}" x="${cx}" y="${cy}" width="${centerPx}" height="${centerPx}" preserveAspectRatio="xMidYMid meet"/>`;
@@ -790,7 +788,7 @@ async function loadSaveCategories() {
     const res = await fetchIconCategories();
     if (res && Array.isArray(res) && res.length > 0) {
       const valid = (res as SelectOption[]).filter(
-        r => !!r && typeof r.value === 'string' && r.value.length > 0
+        r => Boolean(r) && typeof r.value === 'string' && r.value.length > 0
       );
       if (valid.length > 0) {
         saveCategories.value = valid;
@@ -823,8 +821,7 @@ function getGeneratorRemark(): string {
     gradientDirection: form.gradientDirection,
     centerIconType: form.centerIconType,
     iconifyName: form.iconifyName,
-    uploadedIconData:
-      form.uploadedIconData.length < MAX_DATA_LEN ? form.uploadedIconData : '',
+    uploadedIconData: form.uploadedIconData.length < MAX_DATA_LEN ? form.uploadedIconData : '',
     centerIconColor: form.centerIconColor,
     centerIconSizePercent: form.centerIconSizePercent
   };
@@ -874,8 +871,7 @@ async function handleSaveConfirm() {
 
     // 2. 转成 File，上传到统一附件（模块用 app：应用图标/截图）
     const fileName =
-      `${saveForm.name.trim().replace(/[\\/:*?"<>|\s]+/g, '_')}` +
-      `_${form.size}x${form.size}_${Date.now()}.png`;
+      `${saveForm.name.trim().replace(/[\\/:*?"<>|\s]+/g, '_')}` + `_${form.size}x${form.size}_${Date.now()}.png`;
     const pngFile = dataUrlToFile(dataUrl, fileName);
     const uploaded = await uploadFile(pngFile, 'app');
     // normalize 结果
@@ -977,15 +973,16 @@ function handleLibraryCreate() {
             <NTooltip trigger="hover" :show-arrow="true">
               <template #trigger>
                 <span>
-                  上次选择：<b>{{ lastSelectedIcon.icon.name || '未命名' }}</b>
+                  上次选择：
+                  <b>{{ lastSelectedIcon.icon.name || '未命名' }}</b>
                 </span>
               </template>
-              <div>URL：<code>{{ lastSelectedIcon.url }}</code></div>
+              <div>
+                URL：
+                <code>{{ lastSelectedIcon.url }}</code>
+              </div>
             </NTooltip>
-            <span
-              v-if="editingIconId != null"
-              class="badge-edit"
-            >编辑模式 #{{ editingIconId }}</span>
+            <span v-if="editingIconId != null" class="badge-edit">编辑模式 #{{ editingIconId }}</span>
           </div>
           <NSpace>
             <NButton type="default" @click="librarySelectorVisible = true">
@@ -1045,7 +1042,8 @@ function handleLibraryCreate() {
                       :icon="form.iconifyName"
                       :width="computedCenterIconSizePx()"
                       :height="computedCenterIconSizePx()"
-                      :color="form.centerIconColor" aria-hidden="true"
+                      :color="form.centerIconColor"
+                      aria-hidden="true"
                     />
                   </template>
                   <template v-else-if="form.uploadedIconData">
@@ -1071,15 +1069,11 @@ function handleLibraryCreate() {
 
               <div class="preview-info mt-4">
                 <NSpace vertical size="small">
-                  <div class="text-xs text-gray-500">
-                    实际尺寸：{{ form.size }} × {{ form.size }} px
-                  </div>
+                  <div class="text-xs text-gray-500">实际尺寸：{{ form.size }} × {{ form.size }} px</div>
                   <div class="text-xs text-gray-500">
                     中间图标：{{ computedCenterIconSizePx() }} × {{ computedCenterIconSizePx() }} px
                   </div>
-                  <div class="text-xs text-gray-500">
-                    背景：{{ form.useGradient ? '渐变' : '纯色' }}
-                  </div>
+                  <div class="text-xs text-gray-500">背景：{{ form.useGradient ? '渐变' : '纯色' }}</div>
                 </NSpace>
               </div>
             </div>
@@ -1088,7 +1082,7 @@ function handleLibraryCreate() {
 
             <!-- 多尺寸预览 -->
             <div class="multi-size">
-              <div class="text-sm text-gray-600 mb-3 font-medium">多尺寸预览</div>
+              <div class="mb-3 text-sm text-gray-600 font-medium">多尺寸预览</div>
               <NSpace align="end" :size="20">
                 <div v-for="sz in [24, 32, 48, 64]" :key="sz" class="flex flex-col items-center gap-1">
                   <div
@@ -1111,16 +1105,20 @@ function handleLibraryCreate() {
                           :icon="form.iconifyName"
                           :width="Math.floor(sz * (form.centerIconSizePercent / 100))"
                           :height="Math.floor(sz * (form.centerIconSizePercent / 100))"
-                          :color="form.centerIconColor" aria-hidden="true"
+                          :color="form.centerIconColor"
+                          aria-hidden="true"
                         />
                       </template>
                       <template v-else-if="form.uploadedIconData">
-                        <img :src="form.uploadedIconData"
+                        <img
+                          :src="form.uploadedIconData"
                           :style="{
                             width: '100%',
                             height: '100%',
                             objectFit: 'contain'
-                          }" alt="" />
+                          }"
+                          alt=""
+                        />
                       </template>
                     </div>
                   </div>
@@ -1144,20 +1142,12 @@ function handleLibraryCreate() {
             <NForm label-placement="left" label-width="110px" size="medium">
               <!-- 整体大小 -->
               <NFormItem label="图标大小">
-                <NSelect
-                  v-model:value="form.size"
-                  :options="sizeOptions"
-                  style="width: 100%"
-                />
+                <NSelect v-model:value="form.size" :options="sizeOptions" style="width: 100%" />
               </NFormItem>
 
               <!-- 圆角度 -->
               <NFormItem label="圆角度">
-                <NSelect
-                  v-model:value="form.radius"
-                  :options="radiusOptions"
-                  style="width: 100%"
-                />
+                <NSelect v-model:value="form.radius" :options="radiusOptions" style="width: 100%" />
               </NFormItem>
 
               <NDivider>
@@ -1174,7 +1164,7 @@ function handleLibraryCreate() {
 
               <!-- 主色 -->
               <NFormItem :label="form.useGradient ? '起始颜色' : '背景颜色'">
-                <div class="flex items-center gap-3 w-full">
+                <div class="w-full flex items-center gap-3">
                   <NColorPicker v-model:value="form.bgColor1" :modes="['hex']" show-alpha />
                   <NInput v-model:value="form.bgColor1" style="flex: 1" />
                 </div>
@@ -1183,7 +1173,7 @@ function handleLibraryCreate() {
               <!-- 次色 + 方向 -->
               <template v-if="form.useGradient">
                 <NFormItem label="结束颜色">
-                  <div class="flex items-center gap-3 w-full">
+                  <div class="w-full flex items-center gap-3">
                     <NColorPicker v-model:value="form.bgColor2" :modes="['hex']" show-alpha />
                     <NInput v-model:value="form.bgColor2" style="flex: 1" />
                   </div>
@@ -1217,7 +1207,7 @@ function handleLibraryCreate() {
               <!-- 在线图标 -->
               <template v-if="form.centerIconType === 'iconify'">
                 <NFormItem label="选择图标">
-                  <div class="flex items-center gap-2 w-full">
+                  <div class="w-full flex items-center gap-2">
                     <div
                       class="icon-preview-box flex items-center justify-center"
                       :style="{
@@ -1231,7 +1221,8 @@ function handleLibraryCreate() {
                         :icon="form.iconifyName"
                         width="26"
                         height="26"
-                        :color="form.centerIconColor" aria-hidden="true"
+                        :color="form.centerIconColor"
+                        aria-hidden="true"
                       />
                     </div>
                     <NInput v-model:value="form.iconifyName" style="flex: 1" placeholder="如 mdi:home" />
@@ -1245,7 +1236,7 @@ function handleLibraryCreate() {
                 </NFormItem>
 
                 <NFormItem label="图标颜色">
-                  <div class="flex items-center gap-3 w-full">
+                  <div class="w-full flex items-center gap-3">
                     <NColorPicker v-model:value="form.centerIconColor" :modes="['hex']" show-alpha />
                     <NInput v-model:value="form.centerIconColor" style="flex: 1" />
                   </div>
@@ -1256,12 +1247,7 @@ function handleLibraryCreate() {
               <template v-else>
                 <NFormItem label="上传图标">
                   <div class="flex items-start gap-4">
-                    <NUpload
-                      :show-file-list="false"
-                      accept="image/*"
-                      :custom-request="handleUpload"
-                      :max="1"
-                    >
+                    <NUpload :show-file-list="false" accept="image/*" :custom-request="handleUpload" :max="1">
                       <NButton type="default">
                         <template #icon>
                           <NIcon aria-hidden="true"><AddOutline /></NIcon>
@@ -1271,18 +1257,21 @@ function handleLibraryCreate() {
                     </NUpload>
                     <div
                       v-if="form.uploadedIconData"
-                      class="uploaded-preview flex items-center justify-center border border-dashed rounded-lg"
+                      class="uploaded-preview flex items-center justify-center border rounded-lg border-dashed"
                       :style="{
                         width: '80px',
                         height: '80px'
                       }"
                     >
-                      <img :src="form.uploadedIconData"
+                      <img
+                        :src="form.uploadedIconData"
                         :style="{
                           maxWidth: '100%',
                           maxHeight: '100%',
                           objectFit: 'contain'
-                        }" alt="" />
+                        }"
+                        alt=""
+                      />
                     </div>
                   </div>
                 </NFormItem>
@@ -1290,11 +1279,7 @@ function handleLibraryCreate() {
 
               <!-- 图标大小 -->
               <NFormItem label="图标占比">
-                <NSelect
-                  v-model:value="form.centerIconSizePercent"
-                  :options="iconSizeOptions"
-                  style="width: 100%"
-                />
+                <NSelect v-model:value="form.centerIconSizePercent" :options="iconSizeOptions" style="width: 100%" />
               </NFormItem>
 
               <NDivider>
@@ -1305,11 +1290,7 @@ function handleLibraryCreate() {
               </NDivider>
 
               <NFormItem label="下载格式">
-                <NSelect
-                  v-model:value="form.downloadFormat"
-                  :options="formatOptions"
-                  style="width: 100%"
-                />
+                <NSelect v-model:value="form.downloadFormat" :options="formatOptions" style="width: 100%" />
               </NFormItem>
             </NForm>
           </NCard>
@@ -1318,12 +1299,7 @@ function handleLibraryCreate() {
     </NCard>
 
     <!-- 在线图标选择弹窗 -->
-    <NModal
-      v-model:show="iconPickerVisible"
-      preset="card"
-      title="在线图标库"
-      style="width: 760px; max-width: 92vw"
-    >
+    <NModal v-model:show="iconPickerVisible" preset="card" title="在线图标库" style="width: 760px; max-width: 92vw">
       <NSpace vertical style="width: 100%">
         <!-- 搜索 + 分类 -->
         <NSpace style="width: 100%">
@@ -1351,8 +1327,12 @@ function handleLibraryCreate() {
             :key="iconName"
             class="icon-cell"
             :class="{ active: iconName === form.iconifyName }"
+            role="button"
+            tabindex="0"
             @click="pickIconify(iconName)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <Icon :icon="iconName" width="28" height="28" aria-hidden="true" />
             <div class="icon-name">{{ iconName.split(':').pop() }}</div>
           </div>
@@ -1379,11 +1359,7 @@ function handleLibraryCreate() {
           />
         </NFormItem>
         <NFormItem label="图标分类" required>
-          <NSelect
-            v-model:value="saveForm.category"
-            :options="saveCategories"
-            style="width: 100%"
-          />
+          <NSelect v-model:value="saveForm.category" :options="saveCategories" style="width: 100%" />
         </NFormItem>
         <NFormItem label="预览">
           <div class="flex items-center gap-4">
@@ -1408,17 +1384,18 @@ function handleLibraryCreate() {
                     :icon="form.iconifyName"
                     :width="Math.floor(64 * (form.centerIconSizePercent / 100))"
                     :height="Math.floor(64 * (form.centerIconSizePercent / 100))"
-                    :color="form.centerIconColor" aria-hidden="true"
+                    :color="form.centerIconColor"
+                    aria-hidden="true"
                   />
                 </template>
                 <template v-else-if="form.uploadedIconData">
-                  <img :src="form.uploadedIconData"
-                    style="width: 100%; height: 100%; object-fit: contain" alt="" />
+                  <img :src="form.uploadedIconData" style="width: 100%; height: 100%; object-fit: contain" alt="" />
                 </template>
               </div>
             </div>
             <div class="text-xs text-gray-500">
-              尺寸：{{ form.size }} × {{ form.size }} px<br />
+              尺寸：{{ form.size }} × {{ form.size }} px
+              <br />
               类型：{{ form.downloadFormat.toUpperCase() }}
             </div>
           </div>
@@ -1428,11 +1405,7 @@ function handleLibraryCreate() {
       <template #footer>
         <NSpace justify="end">
           <NButton @click="saveModalVisible = false">取消</NButton>
-          <NButton
-            type="primary"
-            :loading="saving"
-            @click="handleSaveConfirm"
-          >
+          <NButton type="primary" :loading="saving" @click="handleSaveConfirm">
             {{ editingIconId != null ? '更新' : '保存' }}
           </NButton>
         </NSpace>
@@ -1529,12 +1502,14 @@ function handleLibraryCreate() {
   justify-content: center;
   padding: 32px 16px;
   background:
-    linear-gradient(45deg, #f3f3f3 25%, transparent 25%),
-    linear-gradient(-45deg, #f3f3f3 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #f3f3f3 75%),
-    linear-gradient(-45deg, transparent 75%, #f3f3f3 75%);
+    linear-gradient(45deg, #f3f3f3 25%, transparent 25%), linear-gradient(-45deg, #f3f3f3 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #f3f3f3 75%), linear-gradient(-45deg, transparent 75%, #f3f3f3 75%);
   background-size: 20px 20px;
-  background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+  background-position:
+    0 0,
+    0 10px,
+    10px -10px,
+    -10px 0;
   border-radius: 12px;
 }
 
@@ -1543,7 +1518,13 @@ function handleLibraryCreate() {
   align-items: center;
   justify-content: center;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .preview-center {
@@ -1602,7 +1583,13 @@ function handleLibraryCreate() {
   border-radius: 8px;
   cursor: pointer;
   border: 1px solid transparent;
-  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
   user-select: none;
 }
 

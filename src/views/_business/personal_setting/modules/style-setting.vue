@@ -9,18 +9,35 @@
  * - 折叠图标上传
  * - 菜单位置设置
  */
-import { ref, reactive, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NButton, NSpace, NInput, NInputNumber, NSelect, NSwitch, NUpload, NImage, NImageGroup, NModal, NTag, NIcon, NCollapse, NCollapseItem, NDivider, NAlert, NAvatar, NSpin, useMessage } from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
-
-
+import { onMounted, reactive, ref } from 'vue';
 import {
-  AddCircleOutline,
-  RemoveCircleOutline,
-  TrashOutline,
-  CloudUploadOutline,
-  EyeOutline
-} from '@vicons/ionicons5';;;
+  NAlert,
+  NAvatar,
+  NButton,
+  NCard,
+  NCollapse,
+  NCollapseItem,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NImageGroup,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTag,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+import { AddCircleOutline, CloudUploadOutline, EyeOutline, RemoveCircleOutline, TrashOutline } from '@vicons/ionicons5';
 import setSystemApi from '@/service/api/system/setSystem';
 import { fetchDeleteFile } from '@/service/api/project';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
@@ -37,7 +54,7 @@ const saving = ref(false);
 
 // 文件上传配置
 const uploadHeaders = {
-  Authorization: 'Bearer ' + localStorage.getItem('token')
+  Authorization: `Bearer ${localStorage.getItem('token')}`
 };
 
 // 用户统一皮肤列表
@@ -45,14 +62,23 @@ interface SkinItem {
   id?: string | number;
   name: string;
   useMemberList: Array<{ userId: string | number; name: string; photo?: string }>;
-  departmentList: Array<{ id?: number; deptId?: number; name?: string; deptName?: string; title?: string; key?: string | number }>;
+  departmentList: Array<{
+    id?: number;
+    deptId?: number;
+    name?: string;
+    deptName?: string;
+    title?: string;
+    key?: string | number;
+  }>;
 }
 
-const skinList = ref<SkinItem[]>([{
-  name: '',
-  useMemberList: [],
-  departmentList: []
-}]);
+const skinList = ref<SkinItem[]>([
+  {
+    name: '',
+    useMemberList: [],
+    departmentList: []
+  }
+]);
 
 // 新建流程样式
 const flowCss = ref<string | null>(null);
@@ -80,12 +106,16 @@ const previewImage = ref('');
 
 // 用户选择器
 const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
-const userSelectorData = ref<Array<{ id?: number; userId?: number; name?: string; nickName?: string; userName?: string; photo?: string }>>([]);
+const userSelectorData = ref<
+  Array<{ id?: number; userId?: number; name?: string; nickName?: string; userName?: string; photo?: string }>
+>([]);
 const currentSkinIndex = ref(0);
 
 // 部门选择器
 const deptSelectorVisible = ref(false);
-const deptSelectorData = ref<Array<{ id?: number; deptId?: number; name?: string; deptName?: string; title?: string }>>([]);
+const deptSelectorData = ref<Array<{ id?: number; deptId?: number; name?: string; deptName?: string; title?: string }>>(
+  []
+);
 const currentDeptSkinIndex = ref(0);
 
 // 流程样式选项
@@ -135,7 +165,7 @@ const menuAddressSuffixOptions = [
 function getImageUrl(path: string) {
   if (!path) return '';
   if (path.startsWith('http')) return path;
-  return '/api' + path;
+  return `/api${path}`;
 }
 
 // 打开图片预览
@@ -165,7 +195,7 @@ function handleIconUpload(options: { file: UploadFileInfo; fileList: UploadFileI
   if (options.file.status === 'finished') {
     const url = (options.file.response as any)?.data?.relativeUrl || (options.file.response as any)?.data?.url;
     if (url) {
-      collapseIcon.value = '/api' + url;
+      collapseIcon.value = `/api${url}`;
       message.success('上传成功');
     }
     iconLoading.value = false;
@@ -178,12 +208,14 @@ function handleIconUpload(options: { file: UploadFileInfo; fileList: UploadFileI
 // 删除折叠图标
 function deleteIcon() {
   if (collapseIcon.value) {
-    fetchDeleteFile({ delFileUrl: collapseIcon.value }).then(() => {
-      collapseIcon.value = '';
-      message.success('删除成功');
-    }).catch(() => {
-      collapseIcon.value = '';
-    });
+    fetchDeleteFile({ delFileUrl: collapseIcon.value })
+      .then(() => {
+        collapseIcon.value = '';
+        message.success('删除成功');
+      })
+      .catch(() => {
+        collapseIcon.value = '';
+      });
   }
 }
 
@@ -202,7 +234,9 @@ function openUserSelector(index: number) {
 }
 
 // 用户选择确认
-function handleUserSelected(users: Array<{ id?: number; userId?: number; name?: string; nickName?: string; photo?: string }>) {
+function handleUserSelected(
+  users: Array<{ id?: number; userId?: number; name?: string; nickName?: string; photo?: string }>
+) {
   // 转换为组件需要的格式
   skinList.value[currentSkinIndex.value].useMemberList = users.map(user => ({
     userId: user.id || user.userId || 0,
@@ -260,14 +294,17 @@ function deleteSkinRow(index: number, id?: string | number) {
   if (skinList.value.length > 1) {
     if (id) {
       // 有ID则调用API删除
-      setSystemApi.delCssSettin({ id }).then((res: any) => {
-        if (res?.code === '0' || res?.code === 0) {
+      setSystemApi
+        .delCssSettin({ id })
+        .then((res: any) => {
+          if (res?.code === '0' || res?.code === 0) {
+            skinList.value.splice(index, 1);
+            message.success('删除成功');
+          }
+        })
+        .catch(() => {
           skinList.value.splice(index, 1);
-          message.success('删除成功');
-        }
-      }).catch(() => {
-        skinList.value.splice(index, 1);
-      });
+        });
     } else {
       skinList.value.splice(index, 1);
     }
@@ -286,7 +323,7 @@ async function onSaveSkinRow(index: number) {
     // 构建保存数据
     const data: Record<string, any> = {
       configId: 'css_setting',
-      name: item.name,
+      name: item.name
     };
     if (item.id) {
       data.id = item.id;
@@ -464,12 +501,16 @@ onMounted(() => {
                             <NAvatar v-if="user.photo" :src="getImageUrl(user.photo)" :size="32" round />
                             <NTag v-else type="info" round>{{ user.name }}</NTag>
                             <NButton text type="error" size="small" @click="removeUser(index, userIdx)">
-                              <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
+                              <template #icon>
+                                <NIcon aria-hidden="true"><TrashOutline /></NIcon>
+                              </template>
                             </NButton>
                           </NSpace>
                         </template>
                         <NButton type="primary" size="small" @click="openUserSelector(index)">
-                          <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
+                          <template #icon>
+                            <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
+                          </template>
                           添加用户
                         </NButton>
                       </NSpace>
@@ -484,12 +525,16 @@ onMounted(() => {
                           <NSpace align="center">
                             <NTag type="warning">{{ dept.title || dept.name || dept.deptName || '' }}</NTag>
                             <NButton text type="error" size="small" @click="removeDept(index, deptIdx)">
-                              <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
+                              <template #icon>
+                                <NIcon aria-hidden="true"><TrashOutline /></NIcon>
+                              </template>
                             </NButton>
                           </NSpace>
                         </template>
                         <NButton type="default" size="small" @click="openDeptSelector(index)">
-                          <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
+                          <template #icon>
+                            <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
+                          </template>
                           添加部门
                         </NButton>
                       </NSpace>
@@ -501,11 +546,15 @@ onMounted(() => {
                 <NSpace style="margin-top: 12px">
                   <NButton type="primary" size="small" :loading="saving" @click="onSaveSkinRow(index)">保存</NButton>
                   <NButton type="default" size="small" @click="addSkinRow(index)">
-                    <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
+                    <template #icon>
+                      <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
+                    </template>
                     添加行
                   </NButton>
                   <NButton v-if="skinList.length > 1" type="error" size="small" @click="deleteSkinRow(index, item.id)">
-                    <template #icon><NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon></template>
+                    <template #icon>
+                      <NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon>
+                    </template>
                     删除行
                   </NButton>
                 </NSpace>
@@ -565,11 +614,7 @@ onMounted(() => {
               </NGi>
               <NGi>
                 <NFormItem label="菜单宽度">
-                  <NInputNumber
-                    v-model:value="menuWidth"
-                    :min="0"
-                    style="width: 120px"
-                  />
+                  <NInputNumber v-model:value="menuWidth" :min="0" style="width: 120px" />
                   <span style="margin-left: 8px; color: #999">px</span>
                 </NFormItem>
               </NGi>
@@ -581,20 +626,26 @@ onMounted(() => {
                     :data="{ direName: 'fly' }"
                     :show-file-list="false"
                     :before-upload="beforeUpload"
-                    @change="handleIconUpload"
                     accept="image/jpeg,image/png"
+                    @change="handleIconUpload"
                   >
                     <NSpace v-if="collapseIcon">
                       <NImage :src="getImageUrl(collapseIcon)" width="60" height="60" object-fit="cover" />
                       <NButton text @click="openImagePreview(getImageUrl(collapseIcon))">
-                        <template #icon><NIcon aria-hidden="true"><EyeOutline /></NIcon></template>
+                        <template #icon>
+                          <NIcon aria-hidden="true"><EyeOutline /></NIcon>
+                        </template>
                       </NButton>
                       <NButton text type="error" @click="deleteIcon">
-                        <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
+                        <template #icon>
+                          <NIcon aria-hidden="true"><TrashOutline /></NIcon>
+                        </template>
                       </NButton>
                     </NSpace>
                     <NButton v-else type="primary" size="small">
-                      <template #icon><NIcon aria-hidden="true"><CloudUploadOutline /></NIcon></template>
+                      <template #icon>
+                        <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
+                      </template>
                       上传图标
                     </NButton>
                   </NUpload>
@@ -617,12 +668,7 @@ onMounted(() => {
                       clearable
                       style="width: 100px"
                     />
-                    <NInputNumber
-                      v-model:value="menuAddressValue"
-                      :min="0"
-                      placeholder="边距值"
-                      style="width: 100px"
-                    />
+                    <NInputNumber v-model:value="menuAddressValue" :min="0" placeholder="边距值" style="width: 100px" />
                     <NSelect
                       v-model:value="menuAddressSuffix"
                       :options="menuAddressSuffixOptions"
@@ -643,18 +689,14 @@ onMounted(() => {
     </NSpin>
 
     <!-- 图片预览弹窗 -->
-    <NModal v-model:show="previewVisible" preset="card" title="图片预览" style="max-width: 600px; width: 90vw;">
+    <NModal v-model:show="previewVisible" preset="card" title="图片预览" style="max-width: 600px; width: 90vw">
       <NImageGroup>
         <NImage :src="previewImage" width="100%" />
       </NImageGroup>
     </NModal>
 
     <!-- 用户选择器 -->
-    <UserSelector
-      ref="userSelectorRef"
-      :limit="0"
-      @confirm="handleUserSelected"
-    />
+    <UserSelector ref="userSelectorRef" :limit="0" @confirm="handleUserSelected" />
 
     <!-- 部门选择器 -->
     <DeptSelectorModal

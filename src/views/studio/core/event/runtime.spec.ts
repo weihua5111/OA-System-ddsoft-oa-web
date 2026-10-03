@@ -151,15 +151,12 @@ describe('event/runtime', () => {
 
   it('setVariableMode 调 hooks.setTokenMode', async () => {
     const setTokenMode = vi.fn();
-    await runActions(
-      [{ type: 'setVariableMode', params: { modeId: 'dark' } }],
-      {
-        navigate: () => undefined,
-        back: () => undefined,
-        openUrl: () => undefined,
-        setTokenMode
-      }
-    );
+    await runActions([{ type: 'setVariableMode', params: { modeId: 'dark' } }], {
+      navigate: () => undefined,
+      back: () => undefined,
+      openUrl: () => undefined,
+      setTokenMode
+    });
     expect(setTokenMode).toHaveBeenCalledWith('dark');
   });
 

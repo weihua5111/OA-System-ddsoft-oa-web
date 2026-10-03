@@ -16,26 +16,35 @@
  *   - title: 顶部 Banner 上的标题（默认"办事服务台"）
  *   - bannerImg: 顶部 Banner 图片（默认 /image/matters.jpg）
  */
-import { reactive, ref, onMounted, h, computed } from 'vue';
-import { NButton, NInput, NSpace, NSpin, NDataTable, NTag, NEmpty, NIcon, NModal, useMessage, useDialog } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
-import Icon from '@/components/common/Icon.vue';
-import { $t } from '@/locales';
+import { computed, h, onMounted, reactive, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import {
+  NButton,
+  NDataTable,
+  NEmpty,
+  NIcon,
+  NInput,
+  NModal,
+  NSpace,
+  NSpin,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import {
+  fetchCancelFavoriteByProcKey,
   fetchCategoryDeployTree,
+  fetchFavoriteByProcKey,
   fetchLoadProcs,
   fetchModelList,
-  fetchStartProcess,
-  fetchFavoriteByProcKey,
-  fetchCancelFavoriteByProcKey
+  fetchStartProcess
 } from '@/service/api/workflow';
 import { fetchGetDeptList } from '@/service/api/system/dept';
-import type { FlowDefinition, FlowCategory } from '@/service/api/workflow/types';
+import type { FlowCategory, FlowDefinition } from '@/service/api/workflow/types';
+import { $t } from '@/locales';
+import Icon from '@/components/common/Icon.vue';
 import { useProcessImage } from '../../../composables/use-process-image';
-import { useRouter } from 'vue-router';
 
 interface Props {
   title?: string;
@@ -169,10 +178,7 @@ const timelineGroups = computed<TimelineGroup[]>(() => {
   const rows = tableData.value || [];
   const groupMap = new Map<string, TimelineGroup>();
   for (const row of rows) {
-    const title =
-      (row as any).categoryName ||
-      categoryNameMap.value[String((row as any).categoryId ?? '')] ||
-      '其他';
+    const title = (row as any).categoryName || categoryNameMap.value[String((row as any).categoryId ?? '')] || '其他';
     const key = String((row as any).categoryId ?? 'other');
     if (!groupMap.has(key)) {
       groupMap.set(key, { key, title, items: [] });
@@ -240,14 +246,8 @@ async function loadFlowFallbackMap() {
       if (!keys.length) continue;
 
       const catName =
-        item.catename ||
-        item.categoryName ||
-        (item.categoryId && categoryNameMap.value[String(item.categoryId)]) ||
-        '';
-      const depName =
-        item.deptName ||
-        (item.deptId ? resolveDeptNames(item.deptId, undefined) : '') ||
-        '';
+        item.catename || item.categoryName || (item.categoryId && categoryNameMap.value[String(item.categoryId)]) || '';
+      const depName = item.deptName || (item.deptId ? resolveDeptNames(item.deptId, undefined) : '') || '';
 
       for (const k of keys) {
         if (catName) cat[k] = catName;
@@ -462,23 +462,11 @@ const columns = computed<DataTableColumns<FlowDefinition>>(() => [
         )
       );
 
-      buttons.push(
-        h(
-          NButton,
-          { size: 'small', onClick: (e: MouseEvent) => handleViewImage(row, e) },
-          () => '流程图'
-        )
-      );
+      buttons.push(h(NButton, { size: 'small', onClick: (e: MouseEvent) => handleViewImage(row, e) }, () => '流程图'));
 
       const extra = row as FlowDefinition & FlowDefinitionExtra;
       if (extra.receiverUserId) {
-        buttons.push(
-          h(
-            NButton,
-            { size: 'small', type: 'info', onClick: () => handleConsult(row) },
-            () => '咨询'
-          )
-        );
+        buttons.push(h(NButton, { size: 'small', type: 'info', onClick: () => handleConsult(row) }, () => '咨询'));
       }
 
       buttons.push(
@@ -496,9 +484,7 @@ const columns = computed<DataTableColumns<FlowDefinition>>(() => [
             icon: () =>
               h(NIcon, {}, () =>
                 h(Icon, {
-                  icon: (row as any).collection
-                    ? 'material-symbols:star'
-                    : 'material-symbols:star-outline',
+                  icon: (row as any).collection ? 'material-symbols:star' : 'material-symbols:star-outline',
                   class: (row as any).collection ? 'text-yellow-500' : 'text-gray-400'
                 })
               )
@@ -509,8 +495,7 @@ const columns = computed<DataTableColumns<FlowDefinition>>(() => [
       const customButtons = (row as FlowDefinition & FlowDefinitionExtra).customButton;
       if (customButtons) {
         try {
-          const btns =
-            typeof customButtons === 'string' ? JSON.parse(customButtons) : customButtons;
+          const btns = typeof customButtons === 'string' ? JSON.parse(customButtons) : customButtons;
           if (Array.isArray(btns)) {
             btns.forEach((item: CustomButtonItem) => {
               if (item.scene == 2 && (item.value || item.label)) {
@@ -724,23 +709,47 @@ onMounted(async () => {
                 <div
                   class="tab-item"
                   :class="{ active: selectKey === 1 }"
+                  role="button"
+                  tabindex="0"
                   @click="handleTabChange(1)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">按热度</div>
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  按热度
+                </div>
                 <div
                   class="tab-item"
                   :class="{ active: selectKey === 2 }"
+                  role="button"
+                  tabindex="0"
                   @click="handleTabChange(2)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">按主题</div>
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  按主题
+                </div>
                 <div
                   class="tab-item"
                   :class="{ active: selectKey === 4 }"
+                  role="button"
+                  tabindex="0"
                   @click="handleTabChange(4)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">按部门</div>
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  按部门
+                </div>
                 <div
                   class="tab-item"
                   :class="{ active: selectKey === 3 }"
+                  role="button"
+                  tabindex="0"
                   @click="handleTabChange(3)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">按收藏</div>
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  按收藏
+                </div>
               </div>
             </div>
             <div class="service-search">
@@ -762,8 +771,12 @@ onMounted(async () => {
             <div
               class="classify-tag"
               :class="{ active: selectActiveId === 0 }"
+              role="button"
+              tabindex="0"
               @click="handleCategorySelect(0)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <span class="classify-tag__name">全部</span>
               <NTag v-if="total > 0" type="warning" size="small" round>{{ total }}</NTag>
             </div>
@@ -772,8 +785,12 @@ onMounted(async () => {
               :key="item.id"
               class="classify-tag"
               :class="{ active: selectActiveId === item.id }"
+              role="button"
+              tabindex="0"
               @click="handleCategorySelect(item.id)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <span class="classify-tag__name">{{ item.name }}</span>
               <NTag v-if="hasInstNum(item)" type="warning" size="small" round>{{ getItemInstNum(item) }}</NTag>
             </div>
@@ -786,8 +803,12 @@ onMounted(async () => {
             <div
               class="classify-tag"
               :class="{ active: selectedDeptId === null }"
+              role="button"
+              tabindex="0"
               @click="handleDeptChange(null)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <span class="classify-tag__name">全部</span>
               <NTag v-if="total > 0" type="warning" size="small" round>{{ total }}</NTag>
             </div>
@@ -796,8 +817,12 @@ onMounted(async () => {
               :key="item.value"
               class="classify-tag"
               :class="{ active: selectedDeptId === item.value }"
+              role="button"
+              tabindex="0"
               @click="handleDeptChange(item.value)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <span class="classify-tag__name">{{ item.label }}</span>
             </div>
           </NSpin>
@@ -854,11 +879,7 @@ onMounted(async () => {
                   <NTag size="small" round type="info">{{ group.items.length }}</NTag>
                 </div>
                 <div class="timeline-node__items">
-                  <div
-                    v-for="row in group.items"
-                    :key="row.id"
-                    class="timeline-item-card"
-                  >
+                  <div v-for="row in group.items" :key="row.id" class="timeline-item-card">
                     <div class="timeline-item-card__main">
                       <div class="timeline-item-card__name">{{ row.name || row.processDefinitionName }}</div>
                       <div class="timeline-item-card__desc">
@@ -875,7 +896,9 @@ onMounted(async () => {
                         size="small"
                         :loading="directStartLoading && directStartId === row.id"
                         @click="handleStartProcess(row)"
-                      >在线办理</NButton>
+                      >
+                        在线办理
+                      </NButton>
                       <NButton size="small" quaternary @click="openProcessImage(row)">流程图</NButton>
                     </div>
                   </div>
@@ -911,8 +934,12 @@ onMounted(async () => {
             <div
               class="circle-item"
               :class="{ active: selectActiveId === 0 }"
+              role="button"
+              tabindex="0"
               @click="handleCategorySelect(0)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="circle-item__bg">
                 <span class="circle-item__char">全</span>
               </div>
@@ -924,8 +951,12 @@ onMounted(async () => {
               :key="item.id"
               class="circle-item"
               :class="{ active: selectActiveId === item.id }"
+              role="button"
+              tabindex="0"
               @click="handleCategorySelect(item.id)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="circle-item__bg">
                 <span class="circle-item__char">{{ circleChar(item.name) }}</span>
               </div>
@@ -960,18 +991,23 @@ onMounted(async () => {
       :show="processImageVisible"
       preset="card"
       title="业务图"
-      style="width: 1100px; max-width: 95vw;"
+      style="width: 1100px; max-width: 95vw"
       :bordered="false"
       content-style="padding: 12px;"
-      @update:show="(s: boolean) => { if (!s) closeProcessImage(); else processImageVisible = true; }"
+      @update:show="
+        (s: boolean) => {
+          if (!s) closeProcessImage();
+          else processImageVisible = true;
+        }
+      "
     >
       <NSpin :show="processImageLoading">
-        <div style="margin: 0; padding: 0; text-align: center;">
+        <div style="margin: 0; padding: 0; text-align: center">
           <img
             v-if="processImageObjectUrl"
             :src="processImageObjectUrl"
             alt="业务图"
-            style="display: block; max-width: 100%; width: auto; height: auto; margin: 0 auto; padding: 0;"
+            style="display: block; max-width: 100%; width: auto; height: auto; margin: 0 auto; padding: 0"
           />
           <NEmpty v-else-if="!processImageLoading" description="暂无流程图，请确认流程已部署" />
         </div>
@@ -1059,7 +1095,13 @@ onMounted(async () => {
   cursor: pointer;
   color: #4a5568;
   font-size: 14px;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   background: transparent;
   white-space: nowrap;
   border-radius: 6px;
@@ -1111,7 +1153,13 @@ onMounted(async () => {
   padding: 6px 16px;
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   color: #4a5568;
   font-size: 14px;
   height: 36px;
@@ -1277,7 +1325,13 @@ onMounted(async () => {
   background: #fafbfc;
   border: 1px solid #eef0f3;
   border-radius: 8px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .timeline-item-card:hover {
@@ -1346,7 +1400,13 @@ onMounted(async () => {
   padding: 8px 4px 12px;
   cursor: pointer;
   border-radius: 10px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   background: transparent;
 }
 
@@ -1371,7 +1431,13 @@ onMounted(async () => {
   font-size: 22px;
   font-weight: 600;
   border: 2px solid rgba(var(--primary-color), 0.2);
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .circle-item:hover .circle-item__bg,

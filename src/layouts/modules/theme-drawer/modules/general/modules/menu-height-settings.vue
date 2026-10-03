@@ -20,7 +20,7 @@ const menuHeightOptions = [
 ];
 
 function handleMenuHeightChange(val: string | number) {
-  const num = typeof val === 'string' ? parseInt(val, 10) : val;
+  const num = typeof val === 'string' ? Number.parseInt(val, 10) : val;
   if (!Number.isNaN(num) && num >= 20 && num <= 120) {
     themeStore.menuItemHeight = num;
   }

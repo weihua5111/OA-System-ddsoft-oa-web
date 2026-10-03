@@ -4,8 +4,8 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock workflow API
 vi.mock('@/service/api/workflow', () => ({
@@ -21,7 +21,7 @@ vi.mock('@/service/api/workflow', () => ({
   fetchAddSignTyped: vi.fn(),
   fetchUrgeProcess: vi.fn(),
   fetchDelegateTask: vi.fn(),
-  fetchTransferTask: vi.fn(),
+  fetchTransferTask: vi.fn()
 }));
 
 // ==================== 测试数据 ====================
@@ -38,7 +38,7 @@ const mockTaskList = {
       urgency: 'general',
       createTime: '2024-01-15 10:30:00',
       instanceId: 'inst-001',
-      withdrawable: true,
+      withdrawable: true
     },
     {
       id: '2',
@@ -50,10 +50,10 @@ const mockTaskList = {
       urgency: 'urgent',
       createTime: '2024-01-15 11:00:00',
       instanceId: 'inst-002',
-      withdrawable: false,
-    },
+      withdrawable: false
+    }
   ],
-  totalCount: 2,
+  totalCount: 2
 };
 
 const mockTaskCounts = {
@@ -63,8 +63,8 @@ const mockTaskCounts = {
     doneCount: 10,
     ccCount: 3,
     myApplyCount: 8,
-    ccMeCount: 2,
-  },
+    ccMeCount: 2
+  }
 };
 
 const mockCategoryTree = {
@@ -76,11 +76,11 @@ const mockCategoryTree = {
       todoCount: 2,
       children: [
         { id: 'cat-1-1', name: '请假申请', todoCount: 1 },
-        { id: 'cat-1-2', name: '出差申请', todoCount: 1 },
-      ],
+        { id: 'cat-1-2', name: '出差申请', todoCount: 1 }
+      ]
     },
-    { id: 'cat-2', name: '财务流程', todoCount: 3 },
-  ],
+    { id: 'cat-2', name: '财务流程', todoCount: 3 }
+  ]
 };
 
 // ==================== 路由配置 ====================
@@ -88,7 +88,7 @@ const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
   { path: '/workflow/task', name: 'workflowtask', component: { template: '<div>Workflow Task</div>' } },
   { path: '/workflow/form', name: 'workflowform', component: { template: '<div>Form</div>' } },
-  { path: '/workflow/start', name: 'workflowstart', component: { template: '<div>Start</div>' } },
+  { path: '/workflow/start', name: 'workflowstart', component: { template: '<div>Start</div>' } }
 ];
 
 // ==================== 测试用例 ====================
@@ -136,7 +136,7 @@ describe('Workflow Task Index - 页面加载测试', () => {
     (fetchTodoTasks as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
       data: [],
-      totalCount: 0,
+      totalCount: 0
     });
 
     const result = await fetchTodoTasks({});
@@ -192,7 +192,7 @@ describe('Workflow Task Index - 数据请求测试', () => {
     const { fetchDoneTasks } = await import('@/service/api/workflow');
     (fetchDoneTasks as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [{ id: '1', title: '已完成' }], total: 1 },
+      data: { list: [{ id: '1', title: '已完成' }], total: 1 }
     });
 
     const result = await fetchDoneTasks({ page: 1, size: 20 });
@@ -203,7 +203,7 @@ describe('Workflow Task Index - 数据请求测试', () => {
     const { fetchMyProcess } = await import('@/service/api/workflow');
     (fetchMyProcess as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [], total: 0 },
+      data: { list: [], total: 0 }
     });
 
     const result = await fetchMyProcess({ status: 'my_apply', page: 1, size: 20 });
@@ -254,7 +254,7 @@ describe('Workflow Task Index - 任务操作测试', () => {
       instId: 'inst-001',
       stepId: 'step-001',
       targetUserId: 'user-001',
-      signType: 'after',
+      signType: 'after'
     });
     expect(result.code).toBe(200);
   });
@@ -289,7 +289,7 @@ describe('Workflow Task Index - 状态管理测试', () => {
       sn: '',
       definitionId: '',
       startDateFrom: null as number | null,
-      startDateTo: null as number | null,
+      startDateTo: null as number | null
     };
 
     searchForm.keyword = '请假';
@@ -335,7 +335,7 @@ describe('Workflow Task Index - 数据格式化测试', () => {
       const map: Record<string, string> = {
         general: '一般',
         urgent: '紧急',
-        very_urgent: '非常紧急',
+        very_urgent: '非常紧急'
       };
       return map[urgency] || '一般';
     };
@@ -358,7 +358,7 @@ describe('Workflow Task Index - 数据格式化测试', () => {
   it('应正确截断文本显示', () => {
     const truncate = (text: string, maxLength: number) => {
       if (text.length <= maxLength) return text;
-      return text.substring(0, maxLength) + '...';
+      return `${text.substring(0, maxLength)}...`;
     };
 
     expect(truncate('短文本', 10)).toBe('短文本');

@@ -8,8 +8,8 @@
  */
 import { ref } from 'vue';
 import { defineStore } from 'pinia';
-import type { TaskQuery, Task } from '@/types/api/collab-task';
 import { getLocale } from '@/utils/format';
+import type { Task, TaskQuery } from '@/types/api/collab-task';
 
 export const useCollabTaskStore = defineStore('collab-task', () => {
   /** 当前查询条件（列表/看板/甘特等视图共享） */
@@ -23,7 +23,10 @@ export const useCollabTaskStore = defineStore('collab-task', () => {
 
   /** 记录一次任务访问（去重置顶，最多 10 条） */
   function visit(task: Pick<Task, 'id' | 'title'>) {
-    recentVisits.value = [{ id: task.id, title: task.title, time: new Date().toLocaleString(getLocale()) }, ...recentVisits.value.filter(v => v.id !== task.id)].slice(0, 10);
+    recentVisits.value = [
+      { id: task.id, title: task.title, time: new Date().toLocaleString(getLocale()) },
+      ...recentVisits.value.filter(v => v.id !== task.id)
+    ].slice(0, 10);
   }
 
   /** 通知各视图数据已变更 */

@@ -407,7 +407,12 @@ export function fetchLogAnalysis(params?: { startTime?: string; endTime?: string
  * 获取性能日志列表
  * GET /workflow/log/performance
  */
-export function fetchPerformanceLogs(params?: { page?: number; pageSize?: number; startTime?: string; endTime?: string }) {
+export function fetchPerformanceLogs(params?: {
+  page?: number;
+  pageSize?: number;
+  startTime?: string;
+  endTime?: string;
+}) {
   return request<{ rows: PerformanceLogEntry[]; total: number }>({
     url: '/workflow/log/performance',
     method: 'get',
@@ -432,7 +437,12 @@ export function fetchPerformanceLogContent(fileName: string) {
  * 获取业务日志列表（备用）
  * GET /workflow/log/business
  */
-export function fetchBusinessLogsAlt(params?: { page?: number; pageSize?: number; startTime?: string; endTime?: string }) {
+export function fetchBusinessLogsAlt(params?: {
+  page?: number;
+  pageSize?: number;
+  startTime?: string;
+  endTime?: string;
+}) {
   return request<{ rows: BusinessLogEntry[]; total: number }>({
     url: '/workflow/log/business',
     method: 'get',

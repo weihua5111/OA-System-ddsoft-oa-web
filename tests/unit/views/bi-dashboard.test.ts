@@ -4,13 +4,13 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock API
 vi.mock('@/service/api/bi', () => ({
   fetchBiDashboard: vi.fn(),
-  fetchChartData: vi.fn(),
+  fetchChartData: vi.fn()
 }));
 
 // ==================== 测试数据 ====================
@@ -19,18 +19,18 @@ const mockDashboard = {
   data: {
     widgets: [
       { id: 1, type: 'chart', title: '销售趋势', chartType: 'line' },
-      { id: 2, type: 'table', title: '销售排行' },
+      { id: 2, type: 'table', title: '销售排行' }
     ],
-    dateRange: { start: '2024-01-01', end: '2024-01-31' },
-  },
+    dateRange: { start: '2024-01-01', end: '2024-01-31' }
+  }
 };
 
 const mockChartData = {
   code: 200,
   data: {
     labels: ['1月', '2月', '3月'],
-    datasets: [{ data: [100, 200, 300] }],
-  },
+    datasets: [{ data: [100, 200, 300] }]
+  }
 };
 
 // ==================== 路由配置 ====================
@@ -39,8 +39,8 @@ const routes = [
   {
     path: '/bi/dashboard',
     name: 'bidashboard',
-    component: { template: '<div>BI Dashboard</div>' },
-  },
+    component: { template: '<div>BI Dashboard</div>' }
+  }
 ];
 
 // ==================== 测试用例 ====================
@@ -50,7 +50,7 @@ describe('BI仪表盘 - 页面加载测试', () => {
   beforeEach(() => {
     router = createRouter({
       history: createWebHistory(),
-      routes,
+      routes
     });
     vi.clearAllMocks();
   });
@@ -78,19 +78,17 @@ describe('BI仪表盘 - 组件渲染测试', () => {
   it('应正确渲染图表组件', () => {
     const widgets = [
       { id: 1, type: 'chart', title: '销售趋势' },
-      { id: 2, type: 'chart', title: '利润趋势' },
+      { id: 2, type: 'chart', title: '利润趋势' }
     ];
 
-    const chartWidgets = widgets.filter((w) => w.type === 'chart');
+    const chartWidgets = widgets.filter(w => w.type === 'chart');
     expect(chartWidgets).toHaveLength(2);
   });
 
   it('应正确渲染表格组件', () => {
-    const widgets = [
-      { id: 1, type: 'table', title: '销售排行' },
-    ];
+    const widgets = [{ id: 1, type: 'table', title: '销售排行' }];
 
-    const tableWidgets = widgets.filter((w) => w.type === 'table');
+    const tableWidgets = widgets.filter(w => w.type === 'table');
     expect(tableWidgets).toHaveLength(1);
   });
 });
@@ -105,7 +103,7 @@ describe('BI仪表盘 - 状态管理测试', () => {
   it('应正确管理日期范围', () => {
     const dateRange = {
       start: null as string | null,
-      end: null as string | null,
+      end: null as string | null
     };
 
     dateRange.start = '2024-01-01';
@@ -134,7 +132,7 @@ describe('BI仪表盘 - 布局测试', () => {
   it('应正确计算网格布局', () => {
     const gridConfig = {
       cols: 12,
-      rowHeight: 100,
+      rowHeight: 100
     };
 
     expect(gridConfig.cols).toBe(12);
@@ -145,7 +143,7 @@ describe('BI仪表盘 - 布局测试', () => {
     const widgets = [
       { id: 1, order: 0 },
       { id: 2, order: 1 },
-      { id: 3, order: 2 },
+      { id: 3, order: 2 }
     ];
 
     const moved = widgets.splice(0, 1)[0];

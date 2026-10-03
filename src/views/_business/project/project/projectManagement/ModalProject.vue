@@ -3,21 +3,38 @@
  * 项目编辑弹窗
  * 从 Vue 2 + Ant Design Vue 迁移到 Vue 3 + Naive UI + TypeScript
  */
-import { ref, watch, computed, h } from 'vue';
-import { NModal, NCard, NForm, NFormItem, NInput, NSelect, NDatePicker, NButton, NSpace, NIcon, NUpload, NAvatar, NPopover, NRadio, NColorPicker, NSpin, useMessage, NScrollbar } from 'naive-ui';
-import type { UploadFileInfo, FormRules } from 'naive-ui';
-
-
+import { computed, h, ref, watch } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NColorPicker,
+  NDatePicker,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NModal,
+  NPopover,
+  NRadio,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NSpin,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { FormRules, UploadFileInfo } from 'naive-ui';
 import { useAuthStore } from '@/store/modules/auth';
 import {
-  fetchProjectTypeDict,
+  fetchCustomerCategory,
   fetchProjectLabelDict,
+  fetchProjectTypeDict,
   fetchSerialNo,
   saveProject,
-  uploadFile,
-  fetchCustomerCategory
+  uploadFile
 } from './api';
-import type { Project, ProjectMember, ProjectTarget, FileInfo } from './types';
+import type { FileInfo, Project, ProjectMember, ProjectTarget } from './types';
 
 const props = defineProps<{
   show: boolean;
@@ -36,7 +53,7 @@ const authStore = useAuthStore();
 // 弹窗状态
 const visible = computed({
   get: () => props.show,
-  set: (val) => emit('update:show', val)
+  set: val => emit('update:show', val)
 });
 
 // 表单数据
@@ -95,16 +112,7 @@ const emergencyOptions = [
 ];
 
 // 预定义颜色
-const predefineColors = [
-  '#ff4500',
-  '#ff8c00',
-  '#ffd700',
-  '#90ee90',
-  '#00ced1',
-  '#1890ff',
-  '#6cb834',
-  '#595959'
-];
+const predefineColors = ['#ff4500', '#ff8c00', '#ffd700', '#90ee90', '#00ced1', '#1890ff', '#6cb834', '#595959'];
 
 // 表单验证规则
 const rules: FormRules = {
@@ -127,7 +135,7 @@ function calculateDuration() {
     const diff = end - start;
     const days = Math.floor(diff / (24 * 60 * 60 * 1000));
     const hours = Math.floor((diff % (24 * 60 * 60 * 1000)) / (3600 * 1000));
-    const minutes = Math.floor((diff % (3600 * 1000)) / (60000));
+    const minutes = Math.floor((diff % (3600 * 1000)) / 60000);
     formData.value.interval = `${days}天 ${hours}小时 ${minutes}分钟`;
   }
 }
@@ -148,14 +156,14 @@ async function loadDictData() {
     ]);
 
     if (typeRes.data) {
-      projectTypeOptions.value = typeRes.data.map((item) => ({
+      projectTypeOptions.value = typeRes.data.map(item => ({
         label: item.label,
         value: item.name
       }));
     }
 
     if (labelRes.data) {
-      projectLabelOptions.value = labelRes.data.map((item) => ({
+      projectLabelOptions.value = labelRes.data.map(item => ({
         label: item.label,
         value: item.name
       }));
@@ -233,9 +241,10 @@ function fillFormData(project: Project) {
     emergency: project.emergency,
     priority: project.priority || 0,
     label: project.label ? project.label.split('|') : [],
-    date: project.beginDate && project.endDate
-      ? [new Date(project.beginDate).getTime(), new Date(project.endDate).getTime()]
-      : null,
+    date:
+      project.beginDate && project.endDate
+        ? [new Date(project.beginDate).getTime(), new Date(project.endDate).getTime()]
+        : null,
     beginDate: project.beginDate,
     endDate: project.endDate,
     interval: project.totalTime || '',
@@ -400,19 +409,19 @@ async function handleSubmit() {
     // 组装成员数据
     const members: { userId: string; type: string }[] = [];
 
-    directorList.value.forEach((user) => {
+    directorList.value.forEach(user => {
       members.push({ userId: user.id, type: '2' });
     });
 
-    monitorList.value.forEach((user) => {
+    monitorList.value.forEach(user => {
       members.push({ userId: user.id, type: '5' });
     });
 
-    copyList.value.forEach((user) => {
+    copyList.value.forEach(user => {
       members.push({ userId: user.id, type: '10' });
     });
 
-    memberList.value.forEach((user) => {
+    memberList.value.forEach(user => {
       members.push({ userId: user.id, type: '3' });
     });
 
@@ -444,8 +453,8 @@ async function handleSubmit() {
       commentFlag: formData.value.openComment ? '1' : '0',
       parentStageId: formData.value.nodeId,
       oaProjectMemberList: members,
-      oaProjectTargetList: targetList.value.filter((t) => t.target || t.stageName),
-      dataFileList: fileList.value.map((f) => ({
+      oaProjectTargetList: targetList.value.filter(t => t.target || t.stageName),
+      dataFileList: fileList.value.map(f => ({
         fileName: f.name,
         filePath: (f as any).response?.data?.relativeUrl || ''
       })),
@@ -458,12 +467,12 @@ async function handleSubmit() {
     };
 
     await saveProject(submitData as any);
-    message.success(props.title + '成功');
+    message.success(`${props.title}成功`);
     emit('saved');
     visible.value = false;
   } catch (error) {
     console.error('保存失败:', error);
-    message.error(props.title + '失败');
+    message.error(`${props.title}失败`);
   } finally {
     submitting.value = false;
   }
@@ -485,7 +494,7 @@ function getProjectStatus(beginDate: string, endDate: string): string {
 // 监听弹窗打开
 watch(
   () => props.show,
-  (val) => {
+  val => {
     if (val) {
       resetForm();
       loadDictData();
@@ -561,12 +570,7 @@ watch(
                 </NFormItem>
 
                 <NFormItem label="项目内容">
-                  <NInput
-                    v-model:value="formData.content"
-                    type="textarea"
-                    :rows="8"
-                    placeholder="请输入项目内容"
-                  />
+                  <NInput v-model:value="formData.content" type="textarea" :rows="8" placeholder="请输入项目内容" />
                 </NFormItem>
 
                 <NFormItem label="附件">
@@ -574,7 +578,7 @@ watch(
                     action="/api/admin/FileUploadServer/uploadFile"
                     :data="{ direName: 'project' }"
                     :file-list="fileList"
-                    @update:file-list="(list) => (fileList = list)"
+                    @update:file-list="list => (fileList = list)"
                   >
                     <NButton>
                       <template #icon>
@@ -586,12 +590,7 @@ watch(
                 </NFormItem>
 
                 <NFormItem label="备注说明">
-                  <NInput
-                    v-model:value="formData.remarks"
-                    type="textarea"
-                    :rows="3"
-                    placeholder="请输入备注说明"
-                  />
+                  <NInput v-model:value="formData.remarks" type="textarea" :rows="3" placeholder="请输入备注说明" />
                 </NFormItem>
               </NForm>
             </NCard>
@@ -676,11 +675,7 @@ watch(
               <div v-for="(target, index) in targetList" :key="index" class="target-item">
                 <div class="target-header">
                   <span class="target-num">{{ index + 1 }}</span>
-                  <NInput
-                    v-model:value="target.target"
-                    placeholder="请输入目标"
-                    style="flex: 1; margin-right: 8px"
-                  />
+                  <NInput v-model:value="target.target" placeholder="请输入目标" style="flex: 1; margin-right: 8px" />
                   <NButton
                     v-if="index === targetList.length - 1"
                     type="primary"
@@ -692,13 +687,7 @@ watch(
                       <NIcon :component="AddOutline" aria-hidden="true" />
                     </template>
                   </NButton>
-                  <NButton
-                    v-else
-                    type="error"
-                    size="small"
-                    quaternary
-                    @click="removeTarget(index)"
-                  >
+                  <NButton v-else type="error" size="small" quaternary @click="removeTarget(index)">
                     <template #icon>
                       <NIcon :component="CloseOutline" aria-hidden="true" />
                     </template>
@@ -714,11 +703,7 @@ watch(
                     <NAvatar :size="22" round style="background: #1890ff; color: #fff">
                       {{ resultIndex + 1 }}
                     </NAvatar>
-                    <NInput
-                      v-model:value="result.value"
-                      placeholder="请输入工作项"
-                      style="flex: 1; margin: 0 8px"
-                    />
+                    <NInput v-model:value="result.value" placeholder="请输入工作项" style="flex: 1; margin: 0 8px" />
                     <NButton
                       v-if="resultIndex === target.oaProjectTargetResultList.length - 1"
                       type="primary"
@@ -780,7 +765,7 @@ watch(
                 <NFormItem label="客户类型">
                   <NSelect
                     v-model:value="formData.clientType"
-                    :options="customerTypeOptions.map((c) => ({ label: c.name, value: c.value }))"
+                    :options="customerTypeOptions.map(c => ({ label: c.name, value: c.value }))"
                     placeholder="选择客户类型"
                     clearable
                   />
@@ -802,15 +787,17 @@ watch(
                     :data="{ direName: 'project' }"
                     :show-file-list="false"
                     :custom-request="handleCoverUpload"
-                    @before-upload="(options) => {
-                      const file = options.file;
-                      const isImage = file.file?.type === 'image/jpeg' || file.file?.type === 'image/png';
-                      if (!isImage) {
-                        message.error('只能上传图片文件');
-                        return false;
+                    @before-upload="
+                      options => {
+                        const file = options.file;
+                        const isImage = file.file?.type === 'image/jpeg' || file.file?.type === 'image/png';
+                        if (!isImage) {
+                          message.error('只能上传图片文件');
+                          return false;
+                        }
+                        return true;
                       }
-                      return true;
-                    }"
+                    "
                   >
                     <NButton v-if="!coverUrl">上传封面</NButton>
                     <img v-else :src="coverUrl" alt="封面" width="60" height="60" style="border-radius: 4px" />

@@ -1,9 +1,12 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { NButton, NForm, NFormItem, NInput, NSelect, NInputNumber, NSpace } from 'naive-ui';
-
-import type { ContextMenuItem, ContextMenuActionType } from '@/service/api/system/context-menu';
+import { NButton, NForm, NFormItem, NInput, NInputNumber, NSelect, NSpace } from 'naive-ui';
+import type { ContextMenuActionType, ContextMenuItem } from '@/service/api/system/context-menu';
 import { useFormRules, useNaiveForm } from '@/hooks/common/form';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'ContextMenuItemForm'
@@ -14,13 +17,9 @@ interface Props {
   rowData?: ContextMenuItem | null;
 }
 
-const props = defineProps<Props>();
-
 interface Emits {
   (e: 'submitted', item: ContextMenuItem): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const visible = defineModel<boolean>('visible', {
   default: false
@@ -143,28 +142,15 @@ watch(visible, () => {
         </NFormItem>
 
         <NFormItem label="图标" path="icon">
-          <NSelect
-            v-model:value="model.icon"
-            :options="iconOptions"
-            placeholder="请选择图标"
-            clearable
-            filterable
-          />
+          <NSelect v-model:value="model.icon" :options="iconOptions" placeholder="请选择图标" clearable filterable />
         </NFormItem>
 
         <NFormItem label="操作类型" path="actionType">
-          <NSelect
-            v-model:value="model.actionType"
-            :options="actionTypeOptions"
-            placeholder="请选择操作类型"
-          />
+          <NSelect v-model:value="model.actionType" :options="actionTypeOptions" placeholder="请选择操作类型" />
         </NFormItem>
 
         <NFormItem label="操作值" path="actionValue">
-          <NInput
-            v-model:value="model.actionValue"
-            :placeholder="getActionTypePlaceholder(model.actionType)"
-          />
+          <NInput v-model:value="model.actionValue" :placeholder="getActionTypePlaceholder(model.actionType)" />
         </NFormItem>
 
         <NFormItem label="排序号" path="orderNum">

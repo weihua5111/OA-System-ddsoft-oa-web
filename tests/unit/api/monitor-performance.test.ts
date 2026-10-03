@@ -3,15 +3,22 @@
  * @author chenweihua
  */
 
-import MockAdapter from 'axios-mock-adapter';
 import axios from 'axios';
-import { describe, it, expect, beforeEach } from 'vitest';
-import { fetchGetJvmMemory, fetchGetJvmThread, fetchGetDruidPool, fetchGetHikariPool } from '@/service/api/monitor/performance';
+import MockAdapter from 'axios-mock-adapter';
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  fetchGetDruidPool,
+  fetchGetHikariPool,
+  fetchGetJvmMemory,
+  fetchGetJvmThread
+} from '@/service/api/monitor/performance';
 
 const mock = new MockAdapter(axios);
 
 describe('monitor/performance API', () => {
-  beforeEach(() => { mock.reset(); });
+  beforeEach(() => {
+    mock.reset();
+  });
 
   describe('fetchGetJvmMemory', () => {
     it('应正确获取JVM内存数据', async () => {
@@ -114,7 +121,11 @@ describe('monitor/performance API', () => {
 
   describe('fetchGetJvmThread', () => {
     it('应正确获取JVM线程数据', async () => {
-      const data = { code: 200, data: { threadCount: 50, peakThreadCount: 100, daemonThreadCount: 40 }, msg: 'success' };
+      const data = {
+        code: 200,
+        data: { threadCount: 50, peakThreadCount: 100, daemonThreadCount: 40 },
+        msg: 'success'
+      };
       mock.onGet(/\/monitor\/performance\/jvm\/thread/).reply(200, data);
       const res = await fetchGetJvmThread();
       expect(res.data.threadCount).toBe(50);
@@ -140,7 +151,9 @@ describe('monitor/performance API', () => {
       const data = { code: 200, data: { runnable: 30, blocked: 0, waiting: 15, timedWaiting: 5 } };
       mock.onGet(/\/monitor\/performance\/jvm\/thread/).reply(200, data);
       const res = await fetchGetJvmThread();
-      expect(res.data.runnable + res.data.blocked + res.data.waiting + res.data.timedWaiting).toBe(res.data.threadCount);
+      expect(res.data.runnable + res.data.blocked + res.data.waiting + res.data.timedWaiting).toBe(
+        res.data.threadCount
+      );
     });
 
     it('应正确处理线程总数', async () => {
@@ -208,7 +221,11 @@ describe('monitor/performance API', () => {
 
   describe('fetchGetHikariPool', () => {
     it('应正确获取HikariCP连接池数据', async () => {
-      const data = { code: 200, data: { activeConnections: 3, idleConnections: 7, totalConnections: 10 }, msg: 'success' };
+      const data = {
+        code: 200,
+        data: { activeConnections: 3, idleConnections: 7, totalConnections: 10 },
+        msg: 'success'
+      };
       mock.onGet(/\/monitor\/performance\/hikari/).reply(200, data);
       const res = await fetchGetHikariPool();
       expect(res.data.activeConnections).toBe(3);
@@ -226,7 +243,10 @@ describe('monitor/performance API', () => {
     });
 
     it('应正确解析活跃连接数', async () => {
-      const data = { code: 200, data: { activeConnections: 8, idleConnections: 2, totalConnections: 10, maxConnections: 10 } };
+      const data = {
+        code: 200,
+        data: { activeConnections: 8, idleConnections: 2, totalConnections: 10, maxConnections: 10 }
+      };
       mock.onGet(/\/monitor\/performance\/hikari/).reply(200, data);
       const res = await fetchGetHikariPool();
       expect(res.data.activeConnections).toBeLessThanOrEqual(res.data.maxConnections);

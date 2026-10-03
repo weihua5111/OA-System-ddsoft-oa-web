@@ -1,625 +1,3 @@
-<template>
-  <n-modal
-    v-model:show="visible"
-    preset="card"
-    :title="title"
-    :style="{ width: '1200px' }"
-    :mask-closable="false"
-    :bordered="false"
-    :positive-button-props="{ type: 'primary', loading: confirmLoading }"
-    @positive-click="handleSubmit"
-    @negative-click="handleCancel"
-    positive-text="确定"
-    negative-text="取消"
-  >
-    <n-form ref="formRef" :model="form" :rules="rules" label-placement="left" label-width="100">
-      <n-grid :cols="2" :x-gap="24">
-        <!-- 指标名称 -->
-        <n-gi>
-          <n-form-item label="指标名称" path="formName">
-            <n-input v-model:value="form.formName" placeholder="指标名称" clearable style="width: 430px" />
-          </n-form-item>
-        </n-gi>
-
-        <!-- 指标分类 -->
-        <n-gi>
-          <n-form-item label="指标分类" path="formGroup">
-            <n-tree-select
-              v-model:value="form.formGroup"
-              :options="treeData"
-              placeholder="选择指标分类"
-              clearable
-              show-path
-              style="width: 430px"
-            />
-          </n-form-item>
-        </n-gi>
-      </n-grid>
-
-      <!-- 指标简介 -->
-      <n-form-item label="指标简介" path="description">
-        <n-input v-model:value="form.description" placeholder="指标简介" clearable style="width: 960px" />
-      </n-form-item>
-
-      <n-grid :cols="3" :x-gap="24">
-        <!-- 市场分类 -->
-        <n-gi>
-          <n-form-item label="市场分类" path="marketGroup">
-            <n-select
-              v-model:value="form.marketGroup"
-              :options="marketClassOptions"
-              placeholder="请选择"
-              clearable
-              style="width: 200px"
-              label-field="name"
-              value-field="value"
-            />
-          </n-form-item>
-        </n-gi>
-
-        <!-- 行业 -->
-        <n-gi>
-          <n-form-item label="行业" path="industry">
-            <n-select
-              v-model:value="form.industry"
-              :options="industryOptions"
-              placeholder="选择行业"
-              clearable
-              style="width: 200px"
-              label-field="name"
-              value-field="value"
-            />
-          </n-form-item>
-        </n-gi>
-
-        <!-- 标签 -->
-        <n-gi>
-          <n-form-item label="标签" path="type">
-            <n-select
-              v-model:value="form.type"
-              :options="typesOptions"
-              placeholder="选择标签"
-              clearable
-              style="width: 200px"
-              label-field="name"
-              value-field="value"
-            />
-          </n-form-item>
-        </n-gi>
-      </n-grid>
-
-      <!-- 封面图片 -->
-      <n-form-item label="封面图片">
-        <n-upload
-          action="/api/admin/FileUploadServer/uploadFile"
-          :headers="{ userAccessToken: userAccessToken }"
-          :data="{ direName: 'task' }"
-          :show-file-list="false"
-          @before-upload="beforeUpload"
-          @finish="handleChangeCoverIcon"
-        >
-          <n-button v-if="!coverImg" size="small">
-            <template #icon>
-              <n-icon aria-hidden="true"><add-icon /></n-icon>
-            </template>
-            上传封面
-          </n-button>
-          <div v-else class="picture-box">
-            <img :src="coverImg" alt="picture" style="width: 100%; height: 100%" />
-            <div class="picture-mask">
-              <n-icon size="20" @click.stop="deleteCoverImg" aria-hidden="true"><delete-icon /></n-icon>
-            </div>
-          </div>
-        </n-upload>
-      </n-form-item>
-
-      <!-- 预览图 -->
-      <n-form-item label="预览图">
-        <n-space>
-          <n-upload
-            v-for="(viewImg, idx) in [viewImg, viewImg2, viewImg3]"
-            :key="idx"
-            :action="fileAction"
-            :headers="{ userAccessToken: userAccessToken }"
-            :data="{ direName: 'task' }"
-            :show-file-list="false"
-            @before-upload="beforeUpload"
-            @finish="(options) => handleChangeViewIcon(options, idx)"
-          >
-            <div v-if="viewImg" class="picture-box">
-              <img :src="imageUrl + viewImg" alt="picture" style="width: 100%; height: 100%" />
-              <div class="picture-mask">
-                <n-icon size="20" @click.stop="deleteViewImg(idx)" aria-hidden="true"><delete-icon /></n-icon>
-              </div>
-            </div>
-            <n-button v-else size="small">
-              <template #icon>
-                <n-icon aria-hidden="true"><add-icon /></n-icon>
-              </template>
-              上传
-            </n-button>
-          </n-upload>
-        </n-space>
-      </n-form-item>
-
-      <!-- 高级选项 -->
-      <template v-if="showMore && showFlag">
-        <n-divider title-placement="left">高级设置</n-divider>
-
-        <n-grid :cols="3" :x-gap="24">
-          <!-- 启动指标 -->
-          <n-gi>
-            <n-form-item label="启动指标">
-              <n-switch v-model:value="startSwitchChecked" />
-            </n-form-item>
-          </n-gi>
-
-          <!-- 显示头部 -->
-          <n-gi>
-            <n-form-item label="显示头部">
-              <n-switch v-model:value="switchAllChecked" />
-            </n-form-item>
-          </n-gi>
-
-          <!-- 数据周期 -->
-          <n-gi>
-            <n-form-item label="数据周期">
-              <n-select
-                v-model:value="form.dataPeriod"
-                :options="periodList"
-                placeholder="请选择"
-                clearable
-                style="width: 200px"
-                label-field="label"
-                value-field="key"
-              />
-            </n-form-item>
-          </n-gi>
-
-          <!-- 值类型 -->
-          <n-gi>
-            <n-form-item label="值类型">
-              <n-select
-                v-model:value="form.valueType"
-                :options="valueTypeOptions"
-                placeholder="请选择"
-                multiple
-                clearable
-                style="width: 200px"
-              />
-            </n-form-item>
-          </n-gi>
-
-          <!-- 正负向 -->
-          <n-gi>
-            <n-form-item label="正负向">
-              <n-select
-                v-model:value="form.straight"
-                :options="straightOptions"
-                placeholder="请选择"
-                clearable
-                style="width: 200px"
-              />
-            </n-form-item>
-          </n-gi>
-        </n-grid>
-
-        <!-- 第一字段 -->
-        <n-grid :cols="2" :x-gap="24">
-          <n-gi>
-            <n-form-item label="第一字段">
-              <n-select
-                v-model:value="form.oneField"
-                :options="fieldsList"
-                placeholder="请选择"
-                clearable
-                style="width: 200px"
-                label-field="fieldName"
-                value-field="fieldId"
-              />
-            </n-form-item>
-          </n-gi>
-          <n-gi>
-            <n-form-item label="单位">
-              <n-input v-model:value="form.oneUnit" placeholder="单位" clearable style="width: 100px" />
-            </n-form-item>
-          </n-gi>
-        </n-grid>
-
-        <!-- 标签 -->
-        <n-form-item label="标签">
-          <n-space>
-            <n-tag v-for="tag in tags" :key="tag" closable @close="handleCloseTag(tag)">
-              {{ tag.length > 20 ? tag.slice(0, 20) + '...' : tag }}
-            </n-tag>
-            <n-input
-              v-if="inputVisible"
-              ref="inputRef"
-              v-model:value="inputValue"
-              size="small"
-              style="width: 78px"
-              @blur="handleInputConfirm"
-              @keyup.enter="handleInputConfirm"
-            />
-            <n-tag v-else class="add-tag" @click="showInput">
-              <template #icon>
-                <n-icon aria-hidden="true"><add-icon /></n-icon>
-              </template>
-              新标签
-            </n-tag>
-          </n-space>
-        </n-form-item>
-
-        <n-grid :cols="3" :x-gap="24">
-          <!-- 责任人员 -->
-          <n-gi>
-            <n-form-item label="责任人员">
-              <n-input :value="form.personResponsibleName" placeholder="请选择" readonly @click="changeUser(1)" />
-            </n-form-item>
-          </n-gi>
-
-          <!-- 责任部门 -->
-          <n-gi>
-            <n-form-item label="责任部门">
-              <n-input :value="form.responsibleDepartmentName" placeholder="选择部门" readonly @click="changeDept(1)" />
-            </n-form-item>
-          </n-gi>
-
-          <!-- 达标值 -->
-          <n-gi>
-            <n-form-item label="达标值">
-              <n-input v-model:value="form.complianceValue" placeholder="达标值" clearable style="width: 200px" />
-            </n-form-item>
-          </n-gi>
-        </n-grid>
-
-        <!-- 预警字段 -->
-        <n-grid :cols="2" :x-gap="24">
-          <n-gi>
-            <n-form-item label="预警字段">
-              <n-select
-                v-model:value="form.warningField"
-                :options="fieldsList"
-                placeholder="请选择"
-                clearable
-                style="width: 200px"
-                label-field="fieldName"
-                value-field="fieldId"
-              />
-            </n-form-item>
-          </n-gi>
-          <n-gi>
-            <n-form-item label="">
-              <n-button text type="primary" @click="showLightUp">亮灯预警与风险提示设置</n-button>
-            </n-form-item>
-          </n-gi>
-        </n-grid>
-
-        <!-- 变化趋势 -->
-        <n-grid :cols="2" :x-gap="24">
-          <n-gi>
-            <n-form-item label="变化趋势">
-              <n-select
-                v-model:value="form.trend"
-                :options="fieldsList"
-                placeholder="请选择"
-                clearable
-                style="width: 200px"
-                label-field="fieldName"
-                value-field="fieldId"
-              />
-            </n-form-item>
-          </n-gi>
-          <n-gi>
-            <n-form-item label="统计周期">
-              <n-select
-                v-model:value="form.statPeriod"
-                :options="periodList"
-                placeholder="请选择"
-                clearable
-                style="width: 200px"
-                label-field="label"
-                value-field="key"
-              />
-            </n-form-item>
-          </n-gi>
-        </n-grid>
-
-        <!-- 组成分析 -->
-        <n-form-item
-          v-for="(item, composeIndex) in compose"
-          :key="'compose-' + composeIndex"
-          label="组成分析"
-        >
-          <n-space align="center">
-            <n-select
-              v-model:value="item.field"
-              :options="fieldsList"
-              placeholder="请选择"
-              style="width: 200px"
-              label-field="fieldName"
-              value-field="fieldId"
-            />
-            <n-input v-model:value="item.unit" placeholder="单位" clearable style="width: 100px" />
-            <n-select
-              v-model:value="item.type"
-              :options="chartTypeOptions"
-              placeholder="请选择"
-              style="width: 100px"
-            />
-            <n-input v-model:value="item.prompt" placeholder="提示文字" clearable style="width: 200px" />
-            <n-select
-              v-model:value="item.composeType"
-              :options="composeTypeOptions"
-              placeholder="请选择"
-              style="width: 100px"
-            />
-            <n-input
-              v-if="item.composeType == '1'"
-              v-model:value="item.specifyData"
-              placeholder="请输入数据，以逗号隔开"
-              clearable
-              style="width: 200px"
-            />
-            <n-space>
-              <n-icon size="18" color="#18a058" style="cursor: pointer" @click="copyList('compose')" aria-hidden="true">
-                <add-circle-icon />
-              </n-icon>
-              <n-icon
-                v-if="compose.length > 1" aria-hidden="true"
-                size="18"
-                color="#d03050"
-                style="cursor: pointer"
-                @click="deleteList(composeIndex, 'compose')"
-              >
-                <remove-circle-icon />
-              </n-icon>
-            </n-space>
-          </n-space>
-        </n-form-item>
-
-        <!-- 关联指标 -->
-        <template v-for="(item, relevanceIndex) in relevance" :key="'relevance-' + relevanceIndex">
-          <n-form-item label="关联指标">
-            <n-space align="center">
-              <n-select
-                v-model:value="item.formId"
-                :options="flowFormList"
-                placeholder="请选择表单"
-                filterable
-                style="width: 200px"
-                label-field="label"
-                value-field="value"
-                @update:value="(val) => handleChangeForm(val, relevanceIndex)"
-              />
-              <n-select
-                v-model:value="item.field"
-                :options="item.fieldsList"
-                placeholder="请选择字段"
-                style="width: 217px"
-                label-field="fieldName"
-                value-field="fieldId"
-              />
-              <n-icon size="18" color="#18a058" style="cursor: pointer" @click="copyList('relevance')" aria-hidden="true">
-                <add-circle-icon />
-              </n-icon>
-              <n-icon
-                v-if="relevance.length > 1" aria-hidden="true"
-                size="18"
-                color="#d03050"
-                style="cursor: pointer"
-                @click="deleteList(relevanceIndex, 'relevance')"
-              >
-                <remove-circle-icon />
-              </n-icon>
-            </n-space>
-          </n-form-item>
-        </template>
-
-        <!-- 个人分析 -->
-        <n-grid :cols="2" :x-gap="24">
-          <n-gi>
-            <n-form-item label="个人分析">
-              <n-select
-                v-model:value="form.personalAnalysis"
-                :options="fieldsList"
-                placeholder="请选择"
-                clearable
-                style="width: 200px"
-                label-field="fieldName"
-                value-field="fieldId"
-              />
-            </n-form-item>
-          </n-gi>
-          <n-gi>
-            <n-form-item label="部门分析">
-              <n-select
-                v-model:value="form.deptAnalysis"
-                :options="fieldsList"
-                placeholder="请选择"
-                clearable
-                style="width: 200px"
-                label-field="fieldName"
-                value-field="fieldId"
-              />
-            </n-form-item>
-          </n-gi>
-        </n-grid>
-
-        <!-- 明细数据 -->
-        <n-form-item label="明细数据">
-          <n-select
-            v-model:value="form.detailedDataFields"
-            :options="fieldsList"
-            placeholder="请选择"
-            multiple
-            clearable
-            style="width: 300px"
-            label-field="fieldName"
-            value-field="fieldId"
-          />
-        </n-form-item>
-
-        <!-- 导出明细 -->
-        <n-form-item label="导出明细">
-          <n-select
-            v-model:value="form.exportDetailedData"
-            :options="fieldsList"
-            placeholder="请选择"
-            multiple
-            clearable
-            style="width: 300px"
-            label-field="fieldName"
-            value-field="fieldId"
-          />
-        </n-form-item>
-
-        <!-- 关联流程 -->
-        <n-form-item label="关联流程">
-          <n-select
-            v-model:value="form.relatedProcess"
-            :options="flowSelect"
-            placeholder="选择业务"
-            filterable
-            clearable
-            style="width: 300px"
-            label-field="name"
-            value-field="id"
-          />
-        </n-form-item>
-
-        <!-- 开关选项 -->
-        <n-grid :cols="3" :x-gap="24">
-          <n-gi>
-            <n-form-item label="人员效率分析">
-              <n-switch v-model:value="userEfficiencyAnalysisChecked" />
-            </n-form-item>
-          </n-gi>
-          <n-gi>
-            <n-form-item label="办件效率">
-              <n-switch v-model:value="documentsAnalysisChecked" />
-            </n-form-item>
-          </n-gi>
-          <n-gi>
-            <n-form-item label="单位分析">
-              <n-switch v-model:value="composeUnitChecked" />
-            </n-form-item>
-          </n-gi>
-        </n-grid>
-
-        <n-grid :cols="2" :x-gap="24">
-          <n-gi>
-            <n-form-item label="选择部门">
-              <n-input :value="form.deptName" placeholder="选择部门" readonly @click="changeDept(0)" />
-            </n-form-item>
-          </n-gi>
-          <n-gi>
-            <n-form-item label="导出人员">
-              <n-input :value="form.exportUserName" placeholder="请选择" readonly @click="changeUser(0)" />
-            </n-form-item>
-          </n-gi>
-        </n-grid>
-
-        <!-- 提示文字 -->
-        <n-grid :cols="2" :x-gap="24">
-          <n-gi>
-            <n-form-item label="第一字段提示">
-              <n-input v-model:value="form.firstPrompt" placeholder="第一字段提示" clearable style="width: 200px" />
-            </n-form-item>
-          </n-gi>
-          <n-gi>
-            <n-form-item label="预警字段提示">
-              <n-input v-model:value="form.warningPrompt" placeholder="预警字段提示" clearable style="width: 200px" />
-            </n-form-item>
-          </n-gi>
-        </n-grid>
-
-        <n-form-item label="关联指标提示">
-          <n-input v-model:value="form.relatedPrompt" placeholder="关联指标提示" clearable style="width: 200px" />
-        </n-form-item>
-
-        <n-grid :cols="3" :x-gap="24">
-          <n-gi>
-            <n-form-item label="个人分析提示">
-              <n-input v-model:value="form.personPrompt" placeholder="个人分析提示" clearable style="width: 200px" />
-            </n-form-item>
-          </n-gi>
-          <n-gi>
-            <n-form-item label="单位分析提示">
-              <n-input v-model:value="form.unitPrompt" placeholder="单位分析提示" clearable style="width: 200px" />
-            </n-form-item>
-          </n-gi>
-          <n-gi>
-            <n-form-item label="趋势提示">
-              <n-input v-model:value="form.trendPrompt" placeholder="趋势提示" clearable style="width: 200px" />
-            </n-form-item>
-          </n-gi>
-        </n-grid>
-
-        <n-form-item label="办件提示">
-          <n-input v-model:value="form.documentsPrompt" placeholder="办件提示" clearable style="width: 200px" />
-        </n-form-item>
-
-        <!-- 菜单目录 -->
-        <n-grid :cols="2" :x-gap="24">
-          <n-gi>
-            <n-form-item label="菜单目录">
-              <n-select
-                v-model:value="form.menuTypeId"
-                :options="menuTypeList"
-                placeholder="请选择菜单目录"
-                clearable
-                filterable
-                style="width: 200px"
-                label-field="name"
-                value-field="id"
-                @update:value="(val) => getMenu(val, true)"
-              />
-            </n-form-item>
-          </n-gi>
-          <n-gi>
-            <n-form-item label="菜单">
-              <n-tree-select
-                v-model:value="form.menuId"
-                :options="menuList"
-                placeholder="请选择菜单"
-                clearable
-                show-path
-                style="width: 200px"
-              />
-            </n-form-item>
-          </n-gi>
-        </n-grid>
-      </template>
-
-      <!-- 展开/收起 -->
-      <n-form-item v-if="showFlag">
-        <n-button text type="primary" @click="showMore = !showMore">
-          {{ showMore ? '收起' : '更多' }}
-        </n-button>
-      </n-form-item>
-
-      <!-- 指标介绍 -->
-      <n-form-item label="指标介绍">
-        <tinymce-editor ref="editor" v-model="form.introduce" />
-      </n-form-item>
-    </n-form>
-
-    <!-- 图片预览 -->
-    <n-modal v-model:show="previewVisible" preset="card" title="图片预览" :style="{ width: '800px' }" :bordered="false">
-      <img :src="previewImage" alt="preview" style="width: 100%" />
-    </n-modal>
-
-    <!-- 用户选择器 -->
-    <user-selector ref="userSelectorModel" :limit="limit" @ok="userSelectorFun" />
-    <!-- 部门选择器 -->
-    <dept-selector ref="deptSelector" :limit="limit" @ok="setSelectDept" />
-
-    <!-- 亮灯预警 -->
-    <light-up ref="lightUp" :show-visible="showVisible" :light-up-list="lightWarningSetting" @close="closeLight" :show-form="false" />
-  </n-modal>
-</template>
-
 <script setup lang="ts">
 /**
  * 创建目标弹窗 - Vue3版本
@@ -630,20 +8,31 @@
  * @迁移日期 2026-05-28
  * @适配说明 已从Ant Design Vue + Options API迁移到Naive UI + Composition API
  */
-import { ref, reactive, watch, nextTick } from 'vue';
-import { useMessage, NModal, NCard, NForm, NFormItem, NInput, NButton, NIcon, NSpace, NTag, NSwitch, NSelect, NTreeSelect, NGrid, NGi, NUpload, NDivider, NPopconfirm, useMessage as useNaiveMessage } from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
-
-
-
-import { getToken as getAccessToken } from '@/store/modules/auth/shared';
+import { nextTick, reactive, ref, watch } from 'vue';
 import {
-  getFormDesignList,
-  getFormFields,
-  saveFormDesignInfo
-} from '@/service/api/formDesign/formDesign';
-
-defineOptions({ name: 'CreateTargetNew' });
+  NButton,
+  NCard,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTag,
+  NTreeSelect,
+  NUpload,
+  useMessage,
+  useMessage as useNaiveMessage
+} from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+import { getFormDesignList, getFormFields, saveFormDesignInfo } from '@/service/api/formDesign/formDesign';
+import { getToken as getAccessToken } from '@/store/modules/auth/shared';
 
 const props = defineProps({
   treeData: {
@@ -665,6 +54,8 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['ok']);
+
+defineOptions({ name: 'CreateTargetNew' });
 
 const message = useNaiveMessage();
 
@@ -758,19 +149,25 @@ const documentsAnalysisChecked = ref(false);
 const composeUnitChecked = ref(false);
 
 // 监听开关变化
-watch(() => form.value.startSwitch, (val) => {
-  startSwitchChecked.value = val === '1';
-});
+watch(
+  () => form.value.startSwitch,
+  val => {
+    startSwitchChecked.value = val === '1';
+  }
+);
 
-watch(startSwitchChecked, (val) => {
+watch(startSwitchChecked, val => {
   form.value.startSwitch = val ? '1' : '0';
 });
 
-watch(() => form.value.switchAll, (val) => {
-  switchAllChecked.value = val === 1;
-});
+watch(
+  () => form.value.switchAll,
+  val => {
+    switchAllChecked.value = val === 1;
+  }
+);
 
-watch(switchAllChecked, (val) => {
+watch(switchAllChecked, val => {
   form.value.switchAll = val ? 1 : 0;
 });
 
@@ -1115,7 +512,7 @@ function deleteList(index: number, type: string) {
 
 // 标签操作
 function handleCloseTag(removedTag: string) {
-  tags.value = tags.value.filter((tag) => tag !== removedTag);
+  tags.value = tags.value.filter(tag => tag !== removedTag);
 }
 
 function showInput() {
@@ -1161,14 +558,12 @@ function userSelectorFun(data: any[]) {
       form.value.exportUserName = userNameStr;
       exportUserList.value = userArr;
     }
+  } else if (selectType.value === '1') {
+    form.value.personResponsibleName = '';
+    form.value.personResponsible = '';
   } else {
-    if (selectType.value === '1') {
-      form.value.personResponsibleName = '';
-      form.value.personResponsible = '';
-    } else {
-      form.value.exportUserName = '';
-      exportUserList.value = [];
-    }
+    form.value.exportUserName = '';
+    exportUserList.value = [];
   }
 }
 
@@ -1198,14 +593,12 @@ function setSelectDept(deptsList: any[]) {
       form.value.deptName = title.join(',');
       selectDeptList.value = deptsList;
     }
+  } else if (selectType.value === '1') {
+    form.value.responsibleDepartment = '';
+    form.value.responsibleDepartmentName = '';
   } else {
-    if (selectType.value === '1') {
-      form.value.responsibleDepartment = '';
-      form.value.responsibleDepartmentName = '';
-    } else {
-      form.value.deptName = '';
-      selectDeptList.value = [];
-    }
+    form.value.deptName = '';
+    selectDeptList.value = [];
   }
 }
 
@@ -1241,6 +634,633 @@ defineExpose({
 // 初始化
 init();
 </script>
+
+<template>
+  <NModal
+    v-model:show="visible"
+    preset="card"
+    :title="title"
+    :style="{ width: '1200px' }"
+    :mask-closable="false"
+    :bordered="false"
+    :positive-button-props="{ type: 'primary', loading: confirmLoading }"
+    positive-text="确定"
+    negative-text="取消"
+    @positive-click="handleSubmit"
+    @negative-click="handleCancel"
+  >
+    <NForm ref="formRef" :model="form" :rules="rules" label-placement="left" label-width="100">
+      <NGrid :cols="2" :x-gap="24">
+        <!-- 指标名称 -->
+        <NGi>
+          <NFormItem label="指标名称" path="formName">
+            <NInput v-model:value="form.formName" placeholder="指标名称" clearable style="width: 430px" />
+          </NFormItem>
+        </NGi>
+
+        <!-- 指标分类 -->
+        <NGi>
+          <NFormItem label="指标分类" path="formGroup">
+            <NTreeSelect
+              v-model:value="form.formGroup"
+              :options="treeData"
+              placeholder="选择指标分类"
+              clearable
+              show-path
+              style="width: 430px"
+            />
+          </NFormItem>
+        </NGi>
+      </NGrid>
+
+      <!-- 指标简介 -->
+      <NFormItem label="指标简介" path="description">
+        <NInput v-model:value="form.description" placeholder="指标简介" clearable style="width: 960px" />
+      </NFormItem>
+
+      <NGrid :cols="3" :x-gap="24">
+        <!-- 市场分类 -->
+        <NGi>
+          <NFormItem label="市场分类" path="marketGroup">
+            <NSelect
+              v-model:value="form.marketGroup"
+              :options="marketClassOptions"
+              placeholder="请选择"
+              clearable
+              style="width: 200px"
+              label-field="name"
+              value-field="value"
+            />
+          </NFormItem>
+        </NGi>
+
+        <!-- 行业 -->
+        <NGi>
+          <NFormItem label="行业" path="industry">
+            <NSelect
+              v-model:value="form.industry"
+              :options="industryOptions"
+              placeholder="选择行业"
+              clearable
+              style="width: 200px"
+              label-field="name"
+              value-field="value"
+            />
+          </NFormItem>
+        </NGi>
+
+        <!-- 标签 -->
+        <NGi>
+          <NFormItem label="标签" path="type">
+            <NSelect
+              v-model:value="form.type"
+              :options="typesOptions"
+              placeholder="选择标签"
+              clearable
+              style="width: 200px"
+              label-field="name"
+              value-field="value"
+            />
+          </NFormItem>
+        </NGi>
+      </NGrid>
+
+      <!-- 封面图片 -->
+      <NFormItem label="封面图片">
+        <NUpload
+          action="/api/admin/FileUploadServer/uploadFile"
+          :headers="{ userAccessToken: userAccessToken }"
+          :data="{ direName: 'task' }"
+          :show-file-list="false"
+          @before-upload="beforeUpload"
+          @finish="handleChangeCoverIcon"
+        >
+          <NButton v-if="!coverImg" size="small">
+            <template #icon>
+              <NIcon aria-hidden="true"><AddIcon /></NIcon>
+            </template>
+            上传封面
+          </NButton>
+          <div v-else class="picture-box">
+            <img :src="coverImg" alt="picture" style="width: 100%; height: 100%" />
+            <div class="picture-mask">
+              <NIcon size="20" aria-hidden="true" @click.stop="deleteCoverImg"><DeleteIcon /></NIcon>
+            </div>
+          </div>
+        </NUpload>
+      </NFormItem>
+
+      <!-- 预览图 -->
+      <NFormItem label="预览图">
+        <NSpace>
+          <NUpload
+            v-for="(viewImg, idx) in [viewImg, viewImg2, viewImg3]"
+            :key="idx"
+            :action="fileAction"
+            :headers="{ userAccessToken: userAccessToken }"
+            :data="{ direName: 'task' }"
+            :show-file-list="false"
+            @before-upload="beforeUpload"
+            @finish="options => handleChangeViewIcon(options, idx)"
+          >
+            <div v-if="viewImg" class="picture-box">
+              <img :src="imageUrl + viewImg" alt="picture" style="width: 100%; height: 100%" />
+              <div class="picture-mask">
+                <NIcon size="20" aria-hidden="true" @click.stop="deleteViewImg(idx)"><DeleteIcon /></NIcon>
+              </div>
+            </div>
+            <NButton v-else size="small">
+              <template #icon>
+                <NIcon aria-hidden="true"><AddIcon /></NIcon>
+              </template>
+              上传
+            </NButton>
+          </NUpload>
+        </NSpace>
+      </NFormItem>
+
+      <!-- 高级选项 -->
+      <template v-if="showMore && showFlag">
+        <NDivider title-placement="left">高级设置</NDivider>
+
+        <NGrid :cols="3" :x-gap="24">
+          <!-- 启动指标 -->
+          <NGi>
+            <NFormItem label="启动指标">
+              <NSwitch v-model:value="startSwitchChecked" />
+            </NFormItem>
+          </NGi>
+
+          <!-- 显示头部 -->
+          <NGi>
+            <NFormItem label="显示头部">
+              <NSwitch v-model:value="switchAllChecked" />
+            </NFormItem>
+          </NGi>
+
+          <!-- 数据周期 -->
+          <NGi>
+            <NFormItem label="数据周期">
+              <NSelect
+                v-model:value="form.dataPeriod"
+                :options="periodList"
+                placeholder="请选择"
+                clearable
+                style="width: 200px"
+                label-field="label"
+                value-field="key"
+              />
+            </NFormItem>
+          </NGi>
+
+          <!-- 值类型 -->
+          <NGi>
+            <NFormItem label="值类型">
+              <NSelect
+                v-model:value="form.valueType"
+                :options="valueTypeOptions"
+                placeholder="请选择"
+                multiple
+                clearable
+                style="width: 200px"
+              />
+            </NFormItem>
+          </NGi>
+
+          <!-- 正负向 -->
+          <NGi>
+            <NFormItem label="正负向">
+              <NSelect
+                v-model:value="form.straight"
+                :options="straightOptions"
+                placeholder="请选择"
+                clearable
+                style="width: 200px"
+              />
+            </NFormItem>
+          </NGi>
+        </NGrid>
+
+        <!-- 第一字段 -->
+        <NGrid :cols="2" :x-gap="24">
+          <NGi>
+            <NFormItem label="第一字段">
+              <NSelect
+                v-model:value="form.oneField"
+                :options="fieldsList"
+                placeholder="请选择"
+                clearable
+                style="width: 200px"
+                label-field="fieldName"
+                value-field="fieldId"
+              />
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="单位">
+              <NInput v-model:value="form.oneUnit" placeholder="单位" clearable style="width: 100px" />
+            </NFormItem>
+          </NGi>
+        </NGrid>
+
+        <!-- 标签 -->
+        <NFormItem label="标签">
+          <NSpace>
+            <NTag v-for="tag in tags" :key="tag" closable @close="handleCloseTag(tag)">
+              {{ tag.length > 20 ? tag.slice(0, 20) + '...' : tag }}
+            </NTag>
+            <NInput
+              v-if="inputVisible"
+              ref="inputRef"
+              v-model:value="inputValue"
+              size="small"
+              style="width: 78px"
+              @blur="handleInputConfirm"
+              @keyup.enter="handleInputConfirm"
+            />
+            <NTag v-else class="add-tag" @click="showInput">
+              <template #icon>
+                <NIcon aria-hidden="true"><AddIcon /></NIcon>
+              </template>
+              新标签
+            </NTag>
+          </NSpace>
+        </NFormItem>
+
+        <NGrid :cols="3" :x-gap="24">
+          <!-- 责任人员 -->
+          <NGi>
+            <NFormItem label="责任人员">
+              <NInput :value="form.personResponsibleName" placeholder="请选择" readonly @click="changeUser(1)" />
+            </NFormItem>
+          </NGi>
+
+          <!-- 责任部门 -->
+          <NGi>
+            <NFormItem label="责任部门">
+              <NInput :value="form.responsibleDepartmentName" placeholder="选择部门" readonly @click="changeDept(1)" />
+            </NFormItem>
+          </NGi>
+
+          <!-- 达标值 -->
+          <NGi>
+            <NFormItem label="达标值">
+              <NInput v-model:value="form.complianceValue" placeholder="达标值" clearable style="width: 200px" />
+            </NFormItem>
+          </NGi>
+        </NGrid>
+
+        <!-- 预警字段 -->
+        <NGrid :cols="2" :x-gap="24">
+          <NGi>
+            <NFormItem label="预警字段">
+              <NSelect
+                v-model:value="form.warningField"
+                :options="fieldsList"
+                placeholder="请选择"
+                clearable
+                style="width: 200px"
+                label-field="fieldName"
+                value-field="fieldId"
+              />
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="">
+              <NButton text type="primary" @click="showLightUp">亮灯预警与风险提示设置</NButton>
+            </NFormItem>
+          </NGi>
+        </NGrid>
+
+        <!-- 变化趋势 -->
+        <NGrid :cols="2" :x-gap="24">
+          <NGi>
+            <NFormItem label="变化趋势">
+              <NSelect
+                v-model:value="form.trend"
+                :options="fieldsList"
+                placeholder="请选择"
+                clearable
+                style="width: 200px"
+                label-field="fieldName"
+                value-field="fieldId"
+              />
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="统计周期">
+              <NSelect
+                v-model:value="form.statPeriod"
+                :options="periodList"
+                placeholder="请选择"
+                clearable
+                style="width: 200px"
+                label-field="label"
+                value-field="key"
+              />
+            </NFormItem>
+          </NGi>
+        </NGrid>
+
+        <!-- 组成分析 -->
+        <NFormItem v-for="(item, composeIndex) in compose" :key="'compose-' + composeIndex" label="组成分析">
+          <NSpace align="center">
+            <NSelect
+              v-model:value="item.field"
+              :options="fieldsList"
+              placeholder="请选择"
+              style="width: 200px"
+              label-field="fieldName"
+              value-field="fieldId"
+            />
+            <NInput v-model:value="item.unit" placeholder="单位" clearable style="width: 100px" />
+            <NSelect v-model:value="item.type" :options="chartTypeOptions" placeholder="请选择" style="width: 100px" />
+            <NInput v-model:value="item.prompt" placeholder="提示文字" clearable style="width: 200px" />
+            <NSelect
+              v-model:value="item.composeType"
+              :options="composeTypeOptions"
+              placeholder="请选择"
+              style="width: 100px"
+            />
+            <NInput
+              v-if="item.composeType == '1'"
+              v-model:value="item.specifyData"
+              placeholder="请输入数据，以逗号隔开"
+              clearable
+              style="width: 200px"
+            />
+            <NSpace>
+              <NIcon size="18" color="#18a058" style="cursor: pointer" aria-hidden="true" @click="copyList('compose')">
+                <AddCircleIcon />
+              </NIcon>
+              <NIcon
+                v-if="compose.length > 1"
+                aria-hidden="true"
+                size="18"
+                color="#d03050"
+                style="cursor: pointer"
+                @click="deleteList(composeIndex, 'compose')"
+              >
+                <RemoveCircleIcon />
+              </NIcon>
+            </NSpace>
+          </NSpace>
+        </NFormItem>
+
+        <!-- 关联指标 -->
+        <template v-for="(item, relevanceIndex) in relevance" :key="'relevance-' + relevanceIndex">
+          <NFormItem label="关联指标">
+            <NSpace align="center">
+              <NSelect
+                v-model:value="item.formId"
+                :options="flowFormList"
+                placeholder="请选择表单"
+                filterable
+                style="width: 200px"
+                label-field="label"
+                value-field="value"
+                @update:value="val => handleChangeForm(val, relevanceIndex)"
+              />
+              <NSelect
+                v-model:value="item.field"
+                :options="item.fieldsList"
+                placeholder="请选择字段"
+                style="width: 217px"
+                label-field="fieldName"
+                value-field="fieldId"
+              />
+              <NIcon
+                size="18"
+                color="#18a058"
+                style="cursor: pointer"
+                aria-hidden="true"
+                @click="copyList('relevance')"
+              >
+                <AddCircleIcon />
+              </NIcon>
+              <NIcon
+                v-if="relevance.length > 1"
+                aria-hidden="true"
+                size="18"
+                color="#d03050"
+                style="cursor: pointer"
+                @click="deleteList(relevanceIndex, 'relevance')"
+              >
+                <RemoveCircleIcon />
+              </NIcon>
+            </NSpace>
+          </NFormItem>
+        </template>
+
+        <!-- 个人分析 -->
+        <NGrid :cols="2" :x-gap="24">
+          <NGi>
+            <NFormItem label="个人分析">
+              <NSelect
+                v-model:value="form.personalAnalysis"
+                :options="fieldsList"
+                placeholder="请选择"
+                clearable
+                style="width: 200px"
+                label-field="fieldName"
+                value-field="fieldId"
+              />
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="部门分析">
+              <NSelect
+                v-model:value="form.deptAnalysis"
+                :options="fieldsList"
+                placeholder="请选择"
+                clearable
+                style="width: 200px"
+                label-field="fieldName"
+                value-field="fieldId"
+              />
+            </NFormItem>
+          </NGi>
+        </NGrid>
+
+        <!-- 明细数据 -->
+        <NFormItem label="明细数据">
+          <NSelect
+            v-model:value="form.detailedDataFields"
+            :options="fieldsList"
+            placeholder="请选择"
+            multiple
+            clearable
+            style="width: 300px"
+            label-field="fieldName"
+            value-field="fieldId"
+          />
+        </NFormItem>
+
+        <!-- 导出明细 -->
+        <NFormItem label="导出明细">
+          <NSelect
+            v-model:value="form.exportDetailedData"
+            :options="fieldsList"
+            placeholder="请选择"
+            multiple
+            clearable
+            style="width: 300px"
+            label-field="fieldName"
+            value-field="fieldId"
+          />
+        </NFormItem>
+
+        <!-- 关联流程 -->
+        <NFormItem label="关联流程">
+          <NSelect
+            v-model:value="form.relatedProcess"
+            :options="flowSelect"
+            placeholder="选择业务"
+            filterable
+            clearable
+            style="width: 300px"
+            label-field="name"
+            value-field="id"
+          />
+        </NFormItem>
+
+        <!-- 开关选项 -->
+        <NGrid :cols="3" :x-gap="24">
+          <NGi>
+            <NFormItem label="人员效率分析">
+              <NSwitch v-model:value="userEfficiencyAnalysisChecked" />
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="办件效率">
+              <NSwitch v-model:value="documentsAnalysisChecked" />
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="单位分析">
+              <NSwitch v-model:value="composeUnitChecked" />
+            </NFormItem>
+          </NGi>
+        </NGrid>
+
+        <NGrid :cols="2" :x-gap="24">
+          <NGi>
+            <NFormItem label="选择部门">
+              <NInput :value="form.deptName" placeholder="选择部门" readonly @click="changeDept(0)" />
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="导出人员">
+              <NInput :value="form.exportUserName" placeholder="请选择" readonly @click="changeUser(0)" />
+            </NFormItem>
+          </NGi>
+        </NGrid>
+
+        <!-- 提示文字 -->
+        <NGrid :cols="2" :x-gap="24">
+          <NGi>
+            <NFormItem label="第一字段提示">
+              <NInput v-model:value="form.firstPrompt" placeholder="第一字段提示" clearable style="width: 200px" />
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="预警字段提示">
+              <NInput v-model:value="form.warningPrompt" placeholder="预警字段提示" clearable style="width: 200px" />
+            </NFormItem>
+          </NGi>
+        </NGrid>
+
+        <NFormItem label="关联指标提示">
+          <NInput v-model:value="form.relatedPrompt" placeholder="关联指标提示" clearable style="width: 200px" />
+        </NFormItem>
+
+        <NGrid :cols="3" :x-gap="24">
+          <NGi>
+            <NFormItem label="个人分析提示">
+              <NInput v-model:value="form.personPrompt" placeholder="个人分析提示" clearable style="width: 200px" />
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="单位分析提示">
+              <NInput v-model:value="form.unitPrompt" placeholder="单位分析提示" clearable style="width: 200px" />
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="趋势提示">
+              <NInput v-model:value="form.trendPrompt" placeholder="趋势提示" clearable style="width: 200px" />
+            </NFormItem>
+          </NGi>
+        </NGrid>
+
+        <NFormItem label="办件提示">
+          <NInput v-model:value="form.documentsPrompt" placeholder="办件提示" clearable style="width: 200px" />
+        </NFormItem>
+
+        <!-- 菜单目录 -->
+        <NGrid :cols="2" :x-gap="24">
+          <NGi>
+            <NFormItem label="菜单目录">
+              <NSelect
+                v-model:value="form.menuTypeId"
+                :options="menuTypeList"
+                placeholder="请选择菜单目录"
+                clearable
+                filterable
+                style="width: 200px"
+                label-field="name"
+                value-field="id"
+                @update:value="val => getMenu(val, true)"
+              />
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="菜单">
+              <NTreeSelect
+                v-model:value="form.menuId"
+                :options="menuList"
+                placeholder="请选择菜单"
+                clearable
+                show-path
+                style="width: 200px"
+              />
+            </NFormItem>
+          </NGi>
+        </NGrid>
+      </template>
+
+      <!-- 展开/收起 -->
+      <NFormItem v-if="showFlag">
+        <NButton text type="primary" @click="showMore = !showMore">
+          {{ showMore ? '收起' : '更多' }}
+        </NButton>
+      </NFormItem>
+
+      <!-- 指标介绍 -->
+      <NFormItem label="指标介绍">
+        <TinymceEditor ref="editor" v-model="form.introduce" />
+      </NFormItem>
+    </NForm>
+
+    <!-- 图片预览 -->
+    <NModal v-model:show="previewVisible" preset="card" title="图片预览" :style="{ width: '800px' }" :bordered="false">
+      <img :src="previewImage" alt="preview" style="width: 100%" />
+    </NModal>
+
+    <!-- 用户选择器 -->
+    <UserSelector ref="userSelectorModel" :limit="limit" @ok="userSelectorFun" />
+    <!-- 部门选择器 -->
+    <DeptSelector ref="deptSelector" :limit="limit" @ok="setSelectDept" />
+
+    <!-- 亮灯预警 -->
+    <LightUp
+      ref="lightUp"
+      :show-visible="showVisible"
+      :light-up-list="lightWarningSetting"
+      :show-form="false"
+      @close="closeLight"
+    />
+  </NModal>
+</template>
 
 <style scoped>
 .picture-box {

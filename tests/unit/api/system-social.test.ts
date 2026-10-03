@@ -2,15 +2,10 @@
  * 社交管理 API 测试
  * @description 测试 modules/system/social.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
-import {
-  fetchSocialAuthBinding,
-  fetchSocialAuthUnbinding,
-  fetchSocialList,
-} from '@/service/api/system/social';
+import { fetchSocialAuthBinding, fetchSocialAuthUnbinding, fetchSocialList } from '@/service/api/system/social';
 
 const BASE_URL = '/api';
 
@@ -64,7 +59,7 @@ describe('fetchSocialList - 查询社会化关系列表', () => {
   it('should return social list', async () => {
     const mockData = [
       { id: 1, source: 'wechat', nickname: '微信用户' },
-      { id: 2, source: 'github', nickname: 'GitHub用户' },
+      { id: 2, source: 'github', nickname: 'GitHub用户' }
     ];
     mock.onGet(`${BASE_URL}/system/social/list`).reply(200, mockData);
 

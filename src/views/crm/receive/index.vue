@@ -5,32 +5,57 @@
  * @date 2026-04-23
  */
 import { defineOptions } from 'vue';
-import { ref, onMounted, computed, h } from 'vue';
-import { NCard, NButton, NDataTable, NIcon, NSpace, NTag, NInput, NSelect, NDatePicker, NDrawer, NDrawerContent, NEmpty, NProgress, NStatistic, NGrid, NGridItem, NDivider, NScrollbar, NTooltip, NModal, NAlert, NForm, NFormItem, NInputNumber, useMessage, useDialog } from 'naive-ui';
+import { computed, h, onMounted, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDivider,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGrid,
+  NGridItem,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NProgress,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NStatistic,
+  NTag,
+  NTooltip,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
-
-
 import { getLocale } from '@/utils/format';
 import {
-  fetchReceiveList,
-  fetchReceiveDetail,
-  fetchReceiveStatistics,
-  saveReceive,
+  confirmReceive,
   deleteReceive,
-  confirmReceive
+  fetchReceiveDetail,
+  fetchReceiveList,
+  fetchReceiveStatistics,
+  saveReceive
 } from './api';
 import {
-  CrmReceiveStatusLabels,
-  CrmReceiveStatusColors,
-  CrmReceiveMethodLabels,
-  CrmReceiveStatusOptions,
-  CrmReceiveMethodOptions,
-  CrmConfirmStatusLabels,
   CrmConfirmStatusColors,
+  CrmConfirmStatusLabels,
   type CrmReceive,
+  CrmReceiveMethodLabels,
+  CrmReceiveMethodOptions,
   type CrmReceiveQuery,
+  type CrmReceiveSaveParams,
   type CrmReceiveStatistics,
-  type CrmReceiveSaveParams
+  CrmReceiveStatusColors,
+  CrmReceiveStatusLabels,
+  CrmReceiveStatusOptions
 } from './types';
 
 defineOptions({ name: 'CrmReceive' });
@@ -103,10 +128,14 @@ const columns: DataTableColumns<CrmReceive> = [
     fixed: 'left',
     ellipsis: { tooltip: true },
     render(row) {
-      return h('a', {
-        class: 'text-blue-500 cursor-pointer hover:underline',
-        onClick: () => openDetail(row.id)
-      }, row.receiveNo);
+      return h(
+        'a',
+        {
+          class: 'text-blue-500 cursor-pointer hover:underline',
+          onClick: () => openDetail(row.id)
+        },
+        row.receiveNo
+      );
     }
   },
   {
@@ -156,12 +185,16 @@ const columns: DataTableColumns<CrmReceive> = [
     width: 100,
     render(row) {
       const color = CrmReceiveStatusColors[row.receiveStatus];
-      return h(NTag, {
-        type: 'info',
-        bordered: false,
-        size: 'small',
-        style: { backgroundColor: color + '15', color: color }
-      }, { default: () => CrmReceiveStatusLabels[row.receiveStatus] });
+      return h(
+        NTag,
+        {
+          type: 'info',
+          bordered: false,
+          size: 'small',
+          style: { backgroundColor: `${color}15`, color }
+        },
+        { default: () => CrmReceiveStatusLabels[row.receiveStatus] }
+      );
     }
   },
   {
@@ -170,12 +203,16 @@ const columns: DataTableColumns<CrmReceive> = [
     width: 100,
     render(row) {
       const color = CrmConfirmStatusColors[row.confirmStatus];
-      return h(NTag, {
-        type: 'info',
-        bordered: false,
-        size: 'small',
-        style: { backgroundColor: color + '15', color: color }
-      }, { default: () => CrmConfirmStatusLabels[row.confirmStatus] });
+      return h(
+        NTag,
+        {
+          type: 'info',
+          bordered: false,
+          size: 'small',
+          style: { backgroundColor: `${color}15`, color }
+        },
+        { default: () => CrmConfirmStatusLabels[row.confirmStatus] }
+      );
     }
   },
   {
@@ -185,11 +222,23 @@ const columns: DataTableColumns<CrmReceive> = [
     fixed: 'right',
     render(row) {
       return h(NSpace, { size: 'small' }, () => [
-        h(NButton, { size: 'small', type: 'primary', ghost: true, onClick: () => openDetail(row.id) }, { default: () => '查看' }),
+        h(
+          NButton,
+          { size: 'small', type: 'primary', ghost: true, onClick: () => openDetail(row.id) },
+          { default: () => '查看' }
+        ),
         row.confirmStatus === 'unconfirmed'
-          ? h(NButton, { size: 'small', type: 'success', ghost: true, onClick: () => handleConfirm(row) }, { default: () => '确认' })
+          ? h(
+              NButton,
+              { size: 'small', type: 'success', ghost: true, onClick: () => handleConfirm(row) },
+              { default: () => '确认' }
+            )
           : null,
-        h(NButton, { size: 'small', type: 'warning', ghost: true, onClick: () => handleEdit(row) }, { default: () => '编辑' })
+        h(
+          NButton,
+          { size: 'small', type: 'warning', ghost: true, onClick: () => handleEdit(row) },
+          { default: () => '编辑' }
+        )
       ]);
     }
   }
@@ -219,7 +268,9 @@ async function loadData() {
       pageSize: pagination.value.pageSize as number,
       keyword: searchKeyword.value || undefined,
       receiveStatus: filterStatus.value as any,
-      receiveDateStart: filterDateRange.value ? new Date(filterDateRange.value[0]).toISOString().split('T')[0] : undefined,
+      receiveDateStart: filterDateRange.value
+        ? new Date(filterDateRange.value[0]).toISOString().split('T')[0]
+        : undefined,
       receiveDateEnd: filterDateRange.value ? new Date(filterDateRange.value[1]).toISOString().split('T')[0] : undefined
     };
     const res = await fetchReceiveList(params);
@@ -397,7 +448,7 @@ function handleBatchDelete() {
 
 function formatCurrency(value: number): string {
   if (value >= 10000) {
-    return (value / 10000).toFixed(2) + '万';
+    return `${(value / 10000).toFixed(2)}万`;
   }
   return value.toLocaleString(getLocale(), { style: 'currency', currency: 'CNY', minimumFractionDigits: 0 });
 }
@@ -415,36 +466,54 @@ onMounted(() => {
     <div class="!p-0">
       <!-- 页面标题 -->
       <div class="mb-4">
-        <h1 class="text-xl font-bold text-gray-800">收款管理 <span class="text-sm font-normal text-gray-500 ml-2">管理客户回款和收款确认</span></h1>
+        <h1 class="text-xl text-gray-800 font-bold">
+          收款管理
+          <span class="ml-2 text-sm text-gray-500 font-normal">管理客户回款和收款确认</span>
+        </h1>
       </div>
 
       <!-- 统计卡片 -->
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+      <div class="grid grid-cols-2 mb-4 gap-4 md:grid-cols-4">
         <NCard size="small" class="!border-l-4 !border-l-blue-500">
           <NStatistic label="收款笔数" :value="statistics.totalCount" :loading="statsLoading">
             <template #suffix>
-              <span class="text-xs text-gray-400 ml-1">笔</span>
+              <span class="ml-1 text-xs text-gray-400">笔</span>
             </template>
           </NStatistic>
         </NCard>
         <NCard size="small" class="!border-l-4 !border-l-purple-500">
-          <NStatistic label="收款总额" :value="formatCurrency(statistics.totalAmount)" :loading="statsLoading" :precision="2">
+          <NStatistic
+            label="收款总额"
+            :value="formatCurrency(statistics.totalAmount)"
+            :loading="statsLoading"
+            :precision="2"
+          >
             <template #suffix>
-              <span class="text-xs text-gray-400 ml-1">元</span>
+              <span class="ml-1 text-xs text-gray-400">元</span>
             </template>
           </NStatistic>
         </NCard>
         <NCard size="small" class="!border-l-4 !border-l-orange-500">
-          <NStatistic label="待确认" :value="formatCurrency(statistics.pendingAmount)" :loading="statsLoading" :precision="2">
+          <NStatistic
+            label="待确认"
+            :value="formatCurrency(statistics.pendingAmount)"
+            :loading="statsLoading"
+            :precision="2"
+          >
             <template #suffix>
-              <span class="text-xs text-gray-400 ml-1">元</span>
+              <span class="ml-1 text-xs text-gray-400">元</span>
             </template>
           </NStatistic>
         </NCard>
         <NCard size="small" class="!border-l-4 !border-l-green-500">
-          <NStatistic label="今日收款" :value="formatCurrency(statistics.todayReceived)" :loading="statsLoading" :precision="2">
+          <NStatistic
+            label="今日收款"
+            :value="formatCurrency(statistics.todayReceived)"
+            :loading="statsLoading"
+            :precision="2"
+          >
             <template #suffix>
-              <span class="text-xs text-gray-400 ml-1">元</span>
+              <span class="ml-1 text-xs text-gray-400">元</span>
             </template>
           </NStatistic>
         </NCard>
@@ -453,16 +522,27 @@ onMounted(() => {
       <!-- 收款列表 -->
       <NCard>
         <!-- 工具栏 -->
-        <div class="flex flex-wrap items-center gap-3 mb-4">
+        <div class="mb-4 flex flex-wrap items-center gap-3">
           <NInput
             v-model:value="searchKeyword"
             placeholder="搜索收款编号、客户名称..."
             clearable
-            style="width: 220px;"
+            style="width: 220px"
             @keyup.enter="handleSearch"
           >
             <template #prefix>
-              <NIcon aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></NIcon>
+              <NIcon aria-hidden="true">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.35-4.35" />
+                </svg>
+              </NIcon>
             </template>
           </NInput>
           <NSelect
@@ -470,19 +550,21 @@ onMounted(() => {
             :options="CrmReceiveStatusOptions"
             placeholder="收款状态"
             clearable
-            style="width: 120px;"
+            style="width: 120px"
           />
           <NDatePicker
             v-model:value="filterDateRange"
             type="daterange"
             clearable
-            style="width: 260px;"
+            style="width: 260px"
             placeholder="收款日期范围"
           />
           <NButton type="primary" @click="handleSearch">搜索</NButton>
           <NButton @click="handleReset">重置</NButton>
           <div class="flex-1"></div>
-          <NButton @click="handleBatchDelete" :disabled="selectedRows.length === 0" type="error" ghost>批量删除</NButton>
+          <NButton :disabled="selectedRows.length === 0" type="error" ghost @click="handleBatchDelete">
+            批量删除
+          </NButton>
           <NButton type="primary" @click="handleAdd">新建收款</NButton>
         </div>
 
@@ -497,8 +579,18 @@ onMounted(() => {
           striped
           scroll-x="1400"
           @update:checked-row-keys="handleSelectionChange"
-          @update:page="(page: number) => { pagination.page = page; loadData(); }"
-          @update:page-size="(size: number) => { pagination.pageSize = size; loadData(); }"
+          @update:page="
+            (page: number) => {
+              pagination.page = page;
+              loadData();
+            }
+          "
+          @update:page-size="
+            (size: number) => {
+              pagination.pageSize = size;
+              loadData();
+            }
+          "
         />
       </NCard>
     </div>
@@ -515,53 +607,59 @@ onMounted(() => {
           </div>
         </template>
 
-        <NScrollbar v-if="currentReceive" style="max-height: calc(100vh - 120px);">
+        <NScrollbar v-if="currentReceive" style="max-height: calc(100vh - 120px)">
           <div class="px-2">
             <!-- 基本信息 -->
             <NCard title="收款信息" size="small" class="mb-4">
               <NGrid :cols="2" :x-gap="16" :y-gap="12">
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">收款编号</div>
+                  <div class="text-xs text-gray-500">收款编号</div>
                   <div class="font-medium">{{ currentReceive.receiveNo }}</div>
                 </NGridItem>
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">收款日期</div>
+                  <div class="text-xs text-gray-500">收款日期</div>
                   <div class="font-medium">{{ currentReceive.receiveDate?.substring(0, 10) }}</div>
                 </NGridItem>
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">客户名称</div>
+                  <div class="text-xs text-gray-500">客户名称</div>
                   <div class="font-medium">{{ currentReceive.customerName }}</div>
                 </NGridItem>
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">关联合同</div>
-                  <div class="text-blue-500 cursor-pointer hover:underline">{{ currentReceive.contractNo || '-' }}</div>
+                  <div class="text-xs text-gray-500">关联合同</div>
+                  <div class="cursor-pointer text-blue-500 hover:underline">{{ currentReceive.contractNo || '-' }}</div>
                 </NGridItem>
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">收款方式</div>
+                  <div class="text-xs text-gray-500">收款方式</div>
                   <div>{{ CrmReceiveMethodLabels[currentReceive.receiveMethod] || currentReceive.receiveMethod }}</div>
                 </NGridItem>
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">收款状态</div>
+                  <div class="text-xs text-gray-500">收款状态</div>
                   <NTag
                     size="small"
                     :bordered="false"
-                    :style="{ backgroundColor: CrmReceiveStatusColors[currentReceive.receiveStatus] + '15', color: CrmReceiveStatusColors[currentReceive.receiveStatus] }"
+                    :style="{
+                      backgroundColor: CrmReceiveStatusColors[currentReceive.receiveStatus] + '15',
+                      color: CrmReceiveStatusColors[currentReceive.receiveStatus]
+                    }"
                   >
                     {{ CrmReceiveStatusLabels[currentReceive.receiveStatus] }}
                   </NTag>
                 </NGridItem>
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">确认状态</div>
+                  <div class="text-xs text-gray-500">确认状态</div>
                   <NTag
                     size="small"
                     :bordered="false"
-                    :style="{ backgroundColor: CrmConfirmStatusColors[currentReceive.confirmStatus] + '15', color: CrmConfirmStatusColors[currentReceive.confirmStatus] }"
+                    :style="{
+                      backgroundColor: CrmConfirmStatusColors[currentReceive.confirmStatus] + '15',
+                      color: CrmConfirmStatusColors[currentReceive.confirmStatus]
+                    }"
                   >
                     {{ CrmConfirmStatusLabels[currentReceive.confirmStatus] }}
                   </NTag>
                 </NGridItem>
                 <NGridItem v-if="currentReceive.contactName">
-                  <div class="text-gray-500 text-xs">联系人</div>
+                  <div class="text-xs text-gray-500">联系人</div>
                   <div>{{ currentReceive.contactName }}</div>
                 </NGridItem>
               </NGrid>
@@ -569,17 +667,19 @@ onMounted(() => {
 
             <!-- 金额信息 -->
             <NCard title="收款金额" size="small" class="mb-4">
-              <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+              <div class="grid grid-cols-2 gap-4 md:grid-cols-3">
                 <div>
-                  <div class="text-gray-500 text-xs">收款金额</div>
-                  <div class="text-2xl font-bold text-green-600">{{ formatCurrency(currentReceive.receiveAmount) }}</div>
+                  <div class="text-xs text-gray-500">收款金额</div>
+                  <div class="text-2xl text-green-600 font-bold">
+                    {{ formatCurrency(currentReceive.receiveAmount) }}
+                  </div>
                 </div>
                 <div>
-                  <div class="text-gray-500 text-xs">确认人</div>
+                  <div class="text-xs text-gray-500">确认人</div>
                   <div>{{ currentReceive.confirmedBy || '-' }}</div>
                 </div>
                 <div>
-                  <div class="text-gray-500 text-xs">确认时间</div>
+                  <div class="text-xs text-gray-500">确认时间</div>
                   <div>{{ currentReceive.confirmedTime?.substring(0, 16) || '-' }}</div>
                 </div>
               </div>
@@ -589,11 +689,11 @@ onMounted(() => {
             <NCard v-if="currentReceive.bankName" title="银行信息" size="small" class="mb-4">
               <NGrid :cols="2" :x-gap="16" :y-gap="12">
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">开户银行</div>
+                  <div class="text-xs text-gray-500">开户银行</div>
                   <div>{{ currentReceive.bankName }}</div>
                 </NGridItem>
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">银行账号</div>
+                  <div class="text-xs text-gray-500">银行账号</div>
                   <div>{{ currentReceive.bankAccount }}</div>
                 </NGridItem>
               </NGrid>
@@ -619,7 +719,13 @@ onMounted(() => {
         <template #footer>
           <div class="flex justify-end gap-3">
             <NButton @click="closeDetail">关闭</NButton>
-            <NButton v-if="currentReceive?.confirmStatus === 'unconfirmed'" type="success" @click="handleConfirm(currentReceive!)">确认收款</NButton>
+            <NButton
+              v-if="currentReceive?.confirmStatus === 'unconfirmed'"
+              type="success"
+              @click="handleConfirm(currentReceive!)"
+            >
+              确认收款
+            </NButton>
             <NButton type="warning" @click="handleEdit(currentReceive!)">编辑</NButton>
           </div>
         </template>
@@ -631,15 +737,10 @@ onMounted(() => {
       v-model:show="formVisible"
       preset="card"
       :title="isEdit ? '编辑收款' : '新建收款'"
-      style="width: 90%; max-width: 900px;"
+      style="width: 90%; max-width: 900px"
       :mask-closable="false"
     >
-      <NForm
-        ref="formRef"
-        :model="formData"
-        label-placement="left"
-        label-width="120"
-      >
+      <NForm ref="formRef" :model="formData" label-placement="left" label-width="120">
         <NGrid :cols="2" :x-gap="16" :y-gap="12">
           <NGridItem class="col-span-2">
             <NFormItem label="客户名称" path="customerId" required>
@@ -656,7 +757,7 @@ onMounted(() => {
               <NDatePicker
                 v-model:value="formData.receiveDate"
                 type="date"
-                style="width: 100%;"
+                style="width: 100%"
                 placeholder="选择日期"
               />
             </NFormItem>
@@ -667,18 +768,14 @@ onMounted(() => {
                 v-model:value="formData.receiveAmount"
                 :min="0"
                 :precision="2"
-                style="width: 100%;"
+                style="width: 100%"
                 placeholder="单位：元"
               />
             </NFormItem>
           </NGridItem>
           <NGridItem>
             <NFormItem label="收款方式" path="receiveMethod" required>
-              <NSelect
-                v-model:value="formData.receiveMethod"
-                :options="CrmReceiveMethodOptions"
-                placeholder="请选择"
-              />
+              <NSelect v-model:value="formData.receiveMethod" :options="CrmReceiveMethodOptions" placeholder="请选择" />
             </NFormItem>
           </NGridItem>
           <NGridItem>
@@ -693,12 +790,7 @@ onMounted(() => {
           </NGridItem>
           <NGridItem class="col-span-2">
             <NFormItem label="备注" path="remark">
-              <NInput
-                v-model:value="formData.remark"
-                type="textarea"
-                :rows="3"
-                placeholder="请输入备注信息"
-              />
+              <NInput v-model:value="formData.remark" type="textarea" :rows="3" placeholder="请输入备注信息" />
             </NFormItem>
           </NGridItem>
         </NGrid>

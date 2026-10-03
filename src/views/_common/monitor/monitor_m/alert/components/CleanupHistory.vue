@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 清理历史组件 - Cleanup History
  *
@@ -6,28 +6,29 @@
  * 2. 清理统计：总清理次数、总清理数、平均清理数* 3. 最近清理时间*
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + ECharts
  */
-import { defineOptions, ref, onMounted, onUnmounted } from 'vue';
-import { NCard, NSpin, NGrid, NGi, NStatistic } from 'naive-ui';
-
-
-defineOptions({ name: 'CleanupHistory' });
+import { defineOptions, onMounted, onUnmounted, ref } from 'vue';
+import { NCard, NGi, NGrid, NSpin, NStatistic } from 'naive-ui';
 
 const props = defineProps<{
   loading?: boolean;
   currentProject?: string;
 }>();
 
+defineOptions({ name: 'CleanupHistory' });
+
 // 图表引用
 const chartRef = ref<HTMLDivElement | null>(null);
 let chartInstance: any = null;
 
 // 清理记录数据
-const cleanupRecords = ref<Array<{
-  timestamp: number;
-  beforeThreadCount: number;
-  afterThreadCount: number;
-  cleanedCount: number;
-}>>([]);
+const cleanupRecords = ref<
+  Array<{
+    timestamp: number;
+    beforeThreadCount: number;
+    afterThreadCount: number;
+    cleanedCount: number;
+  }>
+>([]);
 
 // 统计数据
 const stats = ref({
@@ -42,11 +43,11 @@ async function loadCleanupHistory() {
   try {
     // 优先从localStorage加载
     const records = JSON.parse(localStorage.getItem('cleanupRecords') || '[]');
-    
+
     // 只保留最近24小时的记录
     const oneDayAgo = Date.now() - 24 * 60 * 60 * 1000;
     cleanupRecords.value = records.filter((r: any) => r.timestamp > oneDayAgo);
-    
+
     calculateStats();
     updateChart();
   } catch (error) {
@@ -55,11 +56,7 @@ async function loadCleanupHistory() {
 }
 
 // 添加清理记录
-function addCleanupRecord(record: {
-  beforeThreadCount: number;
-  afterThreadCount: number;
-  cleanedCount: number;
-}) {
+function addCleanupRecord(record: { beforeThreadCount: number; afterThreadCount: number; cleanedCount: number }) {
   const newRecord = {
     timestamp: Date.now(),
     beforeThreadCount: record.beforeThreadCount,
@@ -241,7 +238,7 @@ onUnmounted(() => {
   <NCard title="清理记录（最近24小时）" size="small">
     <NSpin :show="loading">
       <!-- 图表 -->
-      <div ref="chartRef" style="width: 100%; height: 280px; margin-bottom: 16px;"></div>
+      <div ref="chartRef" style="width: 100%; height: 280px; margin-bottom: 16px"></div>
 
       <!-- 统计信息 -->
       <NGrid :cols="4" :x-gap="16" :y-gap="16">
@@ -276,5 +273,4 @@ onUnmounted(() => {
   </NCard>
 </template>
 
-<style scoped>
-</style>
+<style scoped></style>

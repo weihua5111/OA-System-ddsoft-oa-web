@@ -3,9 +3,8 @@
  * 项目工作台页面
  * 展示项目统计数据、图表和任务列表
  */
-import { ref, onMounted, onUnmounted } from 'vue';
-import { NCard, NGrid, NGi, NStatistic, NProgress, NButton, NTag, NDataTable, NIcon, useMessage } from 'naive-ui';
-
+import { onMounted, onUnmounted, ref } from 'vue';
+import { NButton, NCard, NDataTable, NGi, NGrid, NIcon, NProgress, NStatistic, NTag, useMessage } from 'naive-ui';
 import PanelContainer from '../components/PanelContainer.vue';
 
 // 工作台统计数据卡片
@@ -22,12 +21,72 @@ interface StatCard {
 }
 
 const statCards = ref<StatCard[]>([
-  { key: 'all', title: '全部项目', icon: 'folder', total: 64, sub: '公司:32  研发:16  自研:16', trend: 'up', trendText: '较上周 ↑3%', color: '#40A9FF', bg: 'linear-gradient(180deg, #E6F7FF, #F5FBFF)' },
-  { key: 'pending', title: '待审核项目', icon: 'document', total: 32, sub: '审核中:32', trend: 'up', trendText: '较上周 ↑1%', color: '#FFA940', bg: 'linear-gradient(180deg, #FFF7E6, #FFFDF5)' },
-  { key: 'delayed', title: '已超期项目', icon: 'time', total: 14, sub: '较上周减少 25%', trend: 'down', trendText: '↓25%', color: '#FF7875', bg: 'linear-gradient(180deg, #FFF1F0, #FFF8F7)' },
-  { key: 'completed', title: '已完成项目', icon: 'checkmark', total: 29, sub: '较上周 ↑12%', trend: 'up', trendText: '↑12%', color: '#36CFC9', bg: 'linear-gradient(180deg, #E6FFFB, #F5FFFE)' },
-  { key: 'doneTasks', title: '已关闭任务', icon: 'checkmark-circle', total: 128, sub: '较上周 ↑14%', trend: 'up', trendText: '↑14%', color: '#FF9C6E', bg: 'linear-gradient(180deg, #FFF2E8, #FFF9F3)' },
-  { key: 'verify', title: '待验收任务', icon: 'ellipsis', total: 35, sub: '项目内:23  项目外:12', trend: 'none', trendText: '', color: '#69C0FF', bg: 'linear-gradient(180deg, #E6F7FF, #F5FBFF)' }
+  {
+    key: 'all',
+    title: '全部项目',
+    icon: 'folder',
+    total: 64,
+    sub: '公司:32  研发:16  自研:16',
+    trend: 'up',
+    trendText: '较上周 ↑3%',
+    color: '#40A9FF',
+    bg: 'linear-gradient(180deg, #E6F7FF, #F5FBFF)'
+  },
+  {
+    key: 'pending',
+    title: '待审核项目',
+    icon: 'document',
+    total: 32,
+    sub: '审核中:32',
+    trend: 'up',
+    trendText: '较上周 ↑1%',
+    color: '#FFA940',
+    bg: 'linear-gradient(180deg, #FFF7E6, #FFFDF5)'
+  },
+  {
+    key: 'delayed',
+    title: '已超期项目',
+    icon: 'time',
+    total: 14,
+    sub: '较上周减少 25%',
+    trend: 'down',
+    trendText: '↓25%',
+    color: '#FF7875',
+    bg: 'linear-gradient(180deg, #FFF1F0, #FFF8F7)'
+  },
+  {
+    key: 'completed',
+    title: '已完成项目',
+    icon: 'checkmark',
+    total: 29,
+    sub: '较上周 ↑12%',
+    trend: 'up',
+    trendText: '↑12%',
+    color: '#36CFC9',
+    bg: 'linear-gradient(180deg, #E6FFFB, #F5FFFE)'
+  },
+  {
+    key: 'doneTasks',
+    title: '已关闭任务',
+    icon: 'checkmark-circle',
+    total: 128,
+    sub: '较上周 ↑14%',
+    trend: 'up',
+    trendText: '↑14%',
+    color: '#FF9C6E',
+    bg: 'linear-gradient(180deg, #FFF2E8, #FFF9F3)'
+  },
+  {
+    key: 'verify',
+    title: '待验收任务',
+    icon: 'ellipsis',
+    total: 35,
+    sub: '项目内:23  项目外:12',
+    trend: 'none',
+    trendText: '',
+    color: '#69C0FF',
+    bg: 'linear-gradient(180deg, #E6F7FF, #F5FBFF)'
+  }
 ]);
 
 // 快捷功能
@@ -72,7 +131,14 @@ interface TaskItem {
 
 const tasks = ref<TaskItem[]>([
   { id: '1', name: '代码静态审计', project: '漫卷公园测试项目', start: '2026-04-07', end: '2026-04-07', progress: 100 },
-  { id: '2', name: '接口功能回归', project: '自然保护园区测试项目', start: '2026-04-07', end: '2026-04-07', progress: 86 },
+  {
+    id: '2',
+    name: '接口功能回归',
+    project: '自然保护园区测试项目',
+    start: '2026-04-07',
+    end: '2026-04-07',
+    progress: 86
+  },
   { id: '3', name: '性能压测', project: '凤凰线上应用项目', start: '2026-04-07', end: '2026-04-07', progress: 61 },
   { id: '4', name: 'bug修复', project: '企业官网重构项目', start: '2026-04-07', end: '2026-04-07', progress: 28 }
 ]);
@@ -113,13 +179,20 @@ function getTrendClass(trend: string) {
 // 获取图标组件
 function getIcon(icon: string) {
   switch (icon) {
-    case 'folder': return FolderOutline;
-    case 'document': return DocumentTextOutline;
-    case 'time': return TimeOutline;
-    case 'checkmark': return CheckmarkCircleOutline;
-    case 'checkmark-circle': return CheckmarkCircleOutline;
-    case 'ellipsis': return EllipsisHorizontalOutline;
-    default: return FolderOutline;
+    case 'folder':
+      return FolderOutline;
+    case 'document':
+      return DocumentTextOutline;
+    case 'time':
+      return TimeOutline;
+    case 'checkmark':
+      return CheckmarkCircleOutline;
+    case 'checkmark-circle':
+      return CheckmarkCircleOutline;
+    case 'ellipsis':
+      return EllipsisHorizontalOutline;
+    default:
+      return FolderOutline;
   }
 }
 </script>
@@ -161,16 +234,31 @@ function getIcon(icon: string) {
               <div class="chart-placeholder">
                 <div class="chart-title">任务状态</div>
                 <div class="chart-content">
-                  <NProgress type="multiple-circle" :value="30" :stroke-width="10" :circle-gap="4" :stroke-color="['#5B8FF9', '#5AD8A6', '#65789B']">
+                  <NProgress
+                    type="multiple-circle"
+                    :value="30"
+                    :stroke-width="10"
+                    :circle-gap="4"
+                    :stroke-color="['#5B8FF9', '#5AD8A6', '#65789B']"
+                  >
                     <div class="chart-center">
                       <span class="chart-value">100</span>
                       <span class="chart-label">任务数</span>
                     </div>
                   </NProgress>
                   <div class="chart-legend">
-                    <div class="legend-item"><span class="dot" style="background: #5B8FF9"></span>已完成 30</div>
-                    <div class="legend-item"><span class="dot" style="background: #5AD8A6"></span>进行中 50</div>
-                    <div class="legend-item"><span class="dot" style="background: #65789B"></span>已延期 20</div>
+                    <div class="legend-item">
+                      <span class="dot" style="background: #5b8ff9"></span>
+                      已完成 30
+                    </div>
+                    <div class="legend-item">
+                      <span class="dot" style="background: #5ad8a6"></span>
+                      进行中 50
+                    </div>
+                    <div class="legend-item">
+                      <span class="dot" style="background: #65789b"></span>
+                      已延期 20
+                    </div>
                   </div>
                 </div>
               </div>
@@ -179,11 +267,26 @@ function getIcon(icon: string) {
               <div class="chart-placeholder">
                 <div class="chart-title">近期任务</div>
                 <div class="chart-content bar-chart">
-                  <div class="bar-item"><div class="bar" style="height: 72px; background: #5B8FF9"><span>9</span></div><span class="bar-label">测试</span></div>
-                  <div class="bar-item"><div class="bar" style="height: 64px; background: #5B8FF9"><span>8</span></div><span class="bar-label">需求</span></div>
-                  <div class="bar-item"><div class="bar" style="height: 40px; background: #5B8FF9"><span>5</span></div><span class="bar-label">研发</span></div>
-                  <div class="bar-item"><div class="bar" style="height: 16px; background: #5B8FF9"><span>2</span></div><span class="bar-label">修复</span></div>
-                  <div class="bar-item"><div class="bar" style="height: 24px; background: #5B8FF9"><span>3</span></div><span class="bar-label">其他</span></div>
+                  <div class="bar-item">
+                    <div class="bar" style="height: 72px; background: #5b8ff9"><span>9</span></div>
+                    <span class="bar-label">测试</span>
+                  </div>
+                  <div class="bar-item">
+                    <div class="bar" style="height: 64px; background: #5b8ff9"><span>8</span></div>
+                    <span class="bar-label">需求</span>
+                  </div>
+                  <div class="bar-item">
+                    <div class="bar" style="height: 40px; background: #5b8ff9"><span>5</span></div>
+                    <span class="bar-label">研发</span>
+                  </div>
+                  <div class="bar-item">
+                    <div class="bar" style="height: 16px; background: #5b8ff9"><span>2</span></div>
+                    <span class="bar-label">修复</span>
+                  </div>
+                  <div class="bar-item">
+                    <div class="bar" style="height: 24px; background: #5b8ff9"><span>3</span></div>
+                    <span class="bar-label">其他</span>
+                  </div>
                 </div>
               </div>
             </NGi>
@@ -195,7 +298,16 @@ function getIcon(icon: string) {
       <NGi span="1">
         <NCard title="快捷功能">
           <div class="quick-grid">
-            <div v-for="q in quicks" :key="q.key" class="quick-item" @click="onQuick(q)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div
+              v-for="q in quicks"
+              :key="q.key"
+              class="quick-item"
+              role="button"
+              tabindex="0"
+              @click="onQuick(q)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="quick-name">{{ q.name }}</div>
               <div class="quick-desc">{{ q.desc }}</div>
             </div>
@@ -288,7 +400,13 @@ function getIcon(icon: string) {
 
 .stat-card {
   cursor: pointer;
-  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .stat-card:hover {
@@ -347,11 +465,11 @@ function getIcon(icon: string) {
 }
 
 .trend-up {
-  color: #67C23A;
+  color: #67c23a;
 }
 
 .trend-down {
-  color: #F56C6C;
+  color: #f56c6c;
 }
 
 .second-row,
@@ -463,7 +581,13 @@ function getIcon(icon: string) {
   border-radius: 6px;
   padding: 16px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .quick-item:hover {

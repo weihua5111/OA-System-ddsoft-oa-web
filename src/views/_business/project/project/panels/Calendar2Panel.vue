@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 日历面板变体2 - 增强版日历视图
- * 
+ *
  * 功能说明：
  * 1. 完整日历视图（顶部）
  * 2. 分类管理列表（左侧）
@@ -9,15 +9,27 @@
  * 4. 支持搜索、筛选
  * 5. 支持添加日程
  */
-import { ref, computed, onMounted, watch } from 'vue';
-import { NCard, NInput, NButton, NIcon, NTag, NEmpty, NSpin, NScrollbar, NInputGroup, NCheckbox, useMessage, NCheckboxGroup, NSpace, NBadge, NSwitch, NPopover } from 'naive-ui';
-
+import { computed, onMounted, ref, watch } from 'vue';
+import {
+  NBadge,
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NEmpty,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NPopover,
+  NScrollbar,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import { fetchCalendarEvents, fetchDictList, fetchScheduleList } from '@/service/api/project';
 import PanelContainer from '../components/PanelContainer.vue';
-import { 
-  fetchScheduleList, 
-  fetchCalendarEvents,
-  fetchDictList
-} from '@/service/api/project';
 
 const message = useMessage();
 
@@ -32,12 +44,14 @@ const selectedDate = ref(new Date());
 const viewMode = ref<'month' | 'week'>('month');
 
 // 分类标签列表
-const tagList = ref<Array<{
-  id: string;
-  title: string;
-  color: string;
-  check: boolean;
-}>>([
+const tagList = ref<
+  Array<{
+    id: string;
+    title: string;
+    color: string;
+    check: boolean;
+  }>
+>([
   { id: '1', title: '会议', color: '#FFD754', check: true },
   { id: '2', title: '任务', color: '#0376F5', check: true },
   { id: '3', title: '提醒', color: '#16D193', check: true },
@@ -45,15 +59,17 @@ const tagList = ref<Array<{
 ]);
 
 // 日程事件列表
-const events = ref<Array<{
-  id: string;
-  title: string;
-  type: 'milestone' | 'deadline' | 'meeting' | 'task';
-  date: string;
-  time?: string;
-  color?: string;
-  bgcolor?: string;
-}>>([]);
+const events = ref<
+  Array<{
+    id: string;
+    title: string;
+    type: 'milestone' | 'deadline' | 'meeting' | 'task';
+    date: string;
+    time?: string;
+    color?: string;
+    bgcolor?: string;
+  }>
+>([]);
 
 // Mock数据
 const mockEvents = [
@@ -124,19 +140,21 @@ const weeksInMonth = computed(() => {
   const month = currentDate.value.getMonth();
   const firstDay = new Date(year, month, 1);
   const lastDay = new Date(year, month + 1, 0);
-  
-  const weeks: Array<Array<{
-    date: Date;
-    isCurrentMonth: boolean;
-    isToday: boolean;
-    isSelected: boolean;
-    day: number;
-    events: typeof events.value;
-  }>> = [];
-  
+
+  const weeks: Array<
+    Array<{
+      date: Date;
+      isCurrentMonth: boolean;
+      isToday: boolean;
+      isSelected: boolean;
+      day: number;
+      events: typeof events.value;
+    }>
+  > = [];
+
   const today = new Date();
-  let currentWeek: typeof weeks[0] = [];
-  
+  let currentWeek: (typeof weeks)[0] = [];
+
   // 填充第一周之前的空白
   const startWeekday = firstDay.getDay();
   const prevMonthLastDay = new Date(year, month, 0).getDate();
@@ -151,7 +169,7 @@ const weeksInMonth = computed(() => {
       events: []
     });
   }
-  
+
   // 填充当月日期
   for (let i = 1; i <= lastDay.getDate(); i++) {
     const date = new Date(year, month, i);
@@ -159,7 +177,7 @@ const weeksInMonth = computed(() => {
     const isToday = date.toDateString() === today.toDateString();
     const isSelected = date.toDateString() === selectedDate.value.toDateString();
     const dayEvents = events.value.filter(e => e.date === dateStr);
-    
+
     currentWeek.push({
       date,
       isCurrentMonth: true,
@@ -168,13 +186,13 @@ const weeksInMonth = computed(() => {
       day: i,
       events: dayEvents
     });
-    
+
     if (currentWeek.length === 7) {
       weeks.push(currentWeek);
       currentWeek = [];
     }
   }
-  
+
   // 填充最后一周的空白
   if (currentWeek.length > 0) {
     let nextDay = 1;
@@ -191,7 +209,7 @@ const weeksInMonth = computed(() => {
     }
     weeks.push(currentWeek);
   }
-  
+
   return weeks;
 });
 
@@ -235,7 +253,7 @@ async function loadTagList() {
  */
 async function loadCalendarEvents() {
   loading.value = true;
-  
+
   try {
     const res = await fetchCalendarEvents({
       year: currentDate.value.getFullYear(),
@@ -341,11 +359,7 @@ onMounted(() => {
 
 <template>
   <div class="calendar2-panel">
-    <NCard 
-      :bordered="false" 
-      :body-style="{ padding: '0' }" 
-      style="border-radius: 8px; overflow: hidden;"
-    >
+    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 8px; overflow: hidden">
       <template #header>
         <div class="panel-header">
           <span class="panel-title">日历视图</span>
@@ -365,23 +379,18 @@ onMounted(() => {
         <div class="sidebar">
           <!-- 搜索框 -->
           <div class="search-box">
-            <NInput
-              v-model:value="searchTitle"
-              placeholder="搜索日程..."
-              clearable
-              @keyup.enter="handleSearch"
-            >
+            <NInput v-model:value="searchTitle" placeholder="搜索日程..." clearable @keyup.enter="handleSearch">
               <template #prefix>
                 <NIcon :component="SearchOutline" aria-hidden="true" />
               </template>
             </NInput>
           </div>
-          
+
           <!-- 添加按钮 -->
-          <NButton 
-            type="primary" 
-            block 
-            style="margin: 12px 0; background: #0376F5; border-color: #0376F5;"
+          <NButton
+            type="primary"
+            block
+            style="margin: 12px 0; background: #0376f5; border-color: #0376f5"
             @click="addSchedule"
           >
             <template #icon>
@@ -389,7 +398,7 @@ onMounted(() => {
             </template>
             新建日程
           </NButton>
-          
+
           <!-- 分类管理 -->
           <div class="category-section">
             <div class="section-title">
@@ -401,34 +410,49 @@ onMounted(() => {
                 新建
               </NButton>
             </div>
-            
-            <NScrollbar style="max-height: 200px;">
+
+            <NScrollbar style="max-height: 200px">
               <div class="category-list">
-                <div 
-                  v-for="tag in tagList" 
-                  :key="tag.id"
-                  class="category-item"
-                  :class="{ 'checked': tag.check }"
-                >
-                  <div class="category-left" @click="toggleTagCheck(tag)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                    <div 
-                      class="category-check" 
-                      :style="{ background: tag.check ? tag.color : '#d9d9d9' }"
-                    >
-                      <NIcon v-if="tag.check" :component="CheckmarkOutline" :size="12" color="#fff" aria-hidden="true" />
+                <div v-for="tag in tagList" :key="tag.id" class="category-item" :class="{ checked: tag.check }">
+                  <div
+                    class="category-left"
+                    role="button"
+                    tabindex="0"
+                    @click="toggleTagCheck(tag)"
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
+                    <div class="category-check" :style="{ background: tag.check ? tag.color : '#d9d9d9' }">
+                      <NIcon
+                        v-if="tag.check"
+                        :component="CheckmarkOutline"
+                        :size="12"
+                        color="#fff"
+                        aria-hidden="true"
+                      />
                     </div>
                     <span :style="{ color: tag.color }">{{ tag.title }}</span>
                   </div>
                   <div class="category-actions">
-                    <NIcon :component="CreateOutline" :size="14" style="color: #3186fd; cursor: pointer;" aria-hidden="true" />
-                    <NIcon :component="TrashOutline" :size="14" style="color: #f5222d; cursor: pointer;" aria-hidden="true" />
+                    <NIcon
+                      :component="CreateOutline"
+                      :size="14"
+                      style="color: #3186fd; cursor: pointer"
+                      aria-hidden="true"
+                    />
+                    <NIcon
+                      :component="TrashOutline"
+                      :size="14"
+                      style="color: #f5222d; cursor: pointer"
+                      aria-hidden="true"
+                    />
                   </div>
                 </div>
               </div>
             </NScrollbar>
           </div>
         </div>
-        
+
         <!-- 中间：日历 -->
         <div class="calendar-main">
           <!-- 月份导航 -->
@@ -445,71 +469,69 @@ onMounted(() => {
               </template>
             </NButton>
           </div>
-          
+
           <!-- 星期标题 -->
           <div class="calendar-weekdays">
             <span v-for="day in ['周日', '周一', '周二', '周三', '周四', '周五', '周六']" :key="day" class="weekday">
               {{ day }}
             </span>
           </div>
-          
+
           <!-- 日历网格 -->
           <NSpin :show="loading">
             <div class="calendar-grid">
               <div v-for="(week, weekIndex) in weeksInMonth" :key="weekIndex" class="calendar-week">
-                <div 
-                  v-for="day in week" 
+                <div
+                  v-for="day in week"
                   :key="day.date.toISOString()"
                   class="calendar-day"
                   :class="{
                     'other-month': !day.isCurrentMonth,
-                    'today': day.isToday,
-                    'selected': day.isSelected,
+                    today: day.isToday,
+                    selected: day.isSelected,
                     'has-event': day.events.length > 0
                   }"
                   @click="selectDate(day)"
                 >
                   <span class="day-number">{{ day.day }}</span>
                   <div class="day-events">
-                    <div 
-                      v-for="event in day.events.slice(0, 2)" 
+                    <div
+                      v-for="event in day.events.slice(0, 2)"
                       :key="event.id"
                       class="day-event-dot"
                       :style="{ background: event.color }"
                       :title="event.title"
                     ></div>
-                    <span v-if="day.events.length > 2" class="day-event-more">
-                      +{{ day.events.length - 2 }}
-                    </span>
+                    <span v-if="day.events.length > 2" class="day-event-more">+{{ day.events.length - 2 }}</span>
                   </div>
                 </div>
               </div>
             </div>
           </NSpin>
         </div>
-        
+
         <!-- 右侧：选中日期的事件列表 -->
         <div class="event-sidebar">
           <div class="event-header">
             <span class="event-date">{{ selectedDateStr }}</span>
             <span class="event-count">{{ selectedDateEvents.length }}个日程</span>
           </div>
-          
-          <NScrollbar style="max-height: 400px;">
+
+          <NScrollbar style="max-height: 400px">
             <div class="event-list">
               <NEmpty v-if="selectedDateEvents.length === 0" description="暂无日程" size="small" />
-              
-              <div 
-                v-for="event in selectedDateEvents" 
+
+              <div
+                v-for="event in selectedDateEvents"
                 :key="event.id"
                 class="event-item"
                 :style="{ background: event.bgcolor || '#fafafa' }"
               >
                 <div class="event-content">
-                  <NTag 
-                    size="small" 
-                    :style="{ 
-                      background: event.color + '30', 
+                  <NTag
+                    size="small"
+                    :style="{
+                      background: event.color + '30',
                       color: event.color,
                       border: 'none'
                     }"
@@ -686,7 +708,13 @@ onMounted(() => {
   padding: 4px;
   border-radius: 4px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   display: flex;
   flex-direction: column;
 }
@@ -704,7 +732,7 @@ onMounted(() => {
 }
 
 .calendar-day.today .day-number {
-  background: #0376F5;
+  background: #0376f5;
   color: #fff;
   border-radius: 50%;
   width: 22px;
@@ -780,7 +808,13 @@ onMounted(() => {
   padding: 10px;
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .event-item:hover {

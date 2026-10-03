@@ -2,8 +2,10 @@
  * SkeletonPage 组件单元测试
  * @description 骨架屏页面组件测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import SkeletonPage from '@/components/Skeleton/SkeletonPage.vue';
 
 vi.mock('@/components/Skeleton/skeleton.vue', () => ({
   default: {
@@ -12,8 +14,6 @@ vi.mock('@/components/Skeleton/skeleton.vue', () => ({
     props: ['type', 'height', 'width', 'borderRadius', 'animated']
   }
 }));
-
-import SkeletonPage from '@/components/Skeleton/SkeletonPage.vue';
 
 describe('SkeletonPage 组件测试', () => {
   let wrapper: VueWrapper<any>;
@@ -32,8 +32,12 @@ describe('SkeletonPage 组件测试', () => {
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
-  afterEach(() => { wrapper?.unmount(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+  afterEach(() => {
+    wrapper?.unmount();
+  });
 
   describe('渲染测试', () => {
     it('正常渲染', () => {

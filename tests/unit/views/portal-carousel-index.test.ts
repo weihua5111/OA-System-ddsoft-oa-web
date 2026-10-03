@@ -2,8 +2,8 @@
  * 轮播图管理页面 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import CarouselIndex from '@/views/portal/carousel/index.vue';
 
 vi.mock('@/service/api/carousel', () => ({
@@ -48,7 +48,7 @@ describe('CarouselIndex - 数据加载', () => {
     ];
     const { fetchCarouselList } = await import('@/service/api/carousel');
     fetchCarouselList.mockResolvedValue({ data: mockList });
-    
+
     const wrapper = mount(CarouselIndex, {
       global: { stubs: { 'n-card': true, 'n-spin': true, 'n-space': true } }
     });
@@ -59,7 +59,7 @@ describe('CarouselIndex - 数据加载', () => {
   it('应该处理加载错误', async () => {
     const { fetchCarouselList } = await import('@/service/api/carousel');
     fetchCarouselList.mockRejectedValue(new Error('加载失败'));
-    
+
     const wrapper = mount(CarouselIndex, {
       global: { stubs: { 'n-card': true, 'n-spin': true, 'n-space': true } }
     });
@@ -81,7 +81,7 @@ describe('CarouselIndex - 轮播图操作', () => {
     const mockItem = { id: 1, title: '轮播图1' };
     const { fetchCarouselDetail } = await import('@/service/api/carousel');
     fetchCarouselDetail.mockResolvedValue({ data: mockItem });
-    
+
     const wrapper = mount(CarouselIndex, {
       global: { stubs: { 'n-card': true, 'n-spin': true, 'n-space': true } }
     });
@@ -93,7 +93,7 @@ describe('CarouselIndex - 轮播图操作', () => {
   it('应该执行删除操作', async () => {
     const { deleteCarousel } = await import('@/service/api/carousel');
     deleteCarousel.mockResolvedValue({ data: true });
-    
+
     const wrapper = mount(CarouselIndex, {
       global: { stubs: { 'n-card': true, 'n-spin': true, 'n-space': true } }
     });
@@ -128,7 +128,7 @@ describe('CarouselIndex - 错误处理', () => {
   it('应该处理删除失败', async () => {
     const { deleteCarousel } = await import('@/service/api/carousel');
     deleteCarousel.mockRejectedValue(new Error('删除失败'));
-    
+
     const wrapper = mount(CarouselIndex, {
       global: { stubs: { 'n-card': true, 'n-spin': true, 'n-space': true } }
     });
@@ -142,7 +142,7 @@ describe('CarouselIndex - 错误处理', () => {
   it('应该处理保存失败', async () => {
     const { saveCarousel } = await import('@/service/api/carousel');
     saveCarousel.mockRejectedValue(new Error('保存失败'));
-    
+
     const wrapper = mount(CarouselIndex, {
       global: { stubs: { 'n-card': true, 'n-spin': true, 'n-space': true } }
     });

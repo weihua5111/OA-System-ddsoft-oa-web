@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 表单模板管理 API 服务
  * FlowEngine 社区 OA 模块 - 表单模板管理
  * 基于前端 formDesign.js + formDesignGroup.js API 设计
@@ -6,16 +6,16 @@
  */
 import { request } from '@/service/request';
 import type {
-  FormTemplateItem,
+  FormCategoryItem,
+  FormCategorySaveParams,
+  FormCategoryTreeNode,
+  FormDataRecord,
+  FormField,
   FormTemplateDetail,
+  FormTemplateItem,
   FormTemplateQuery,
   FormTemplateSaveParams,
-  FormCategoryItem,
-  FormCategoryTreeNode,
-  FormCategorySaveParams,
-  FormField,
-  FormVersionHistory,
-  FormDataRecord,
+  FormVersionHistory
 } from '@/types/api/formTemplate';
 
 /**
@@ -167,12 +167,7 @@ export function fetchFormVersionHistory(formId: string) {
 /**
  * 分页查询表单数据
  */
-export function fetchFormDataPage(params: {
-  pageNum?: number;
-  pageSize?: number;
-  formId: string;
-  keyword?: string;
-}) {
+export function fetchFormDataPage(params: { pageNum?: number; pageSize?: number; formId: string; keyword?: string }) {
   return request<{ data: FormDataRecord[]; totalCount: number }>({
     url: '/community/oa/formTemplate/data/page',
     method: 'post',

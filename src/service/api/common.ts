@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 通用 API
  * 从j前端 (trunk) 迁移而来
  * @迁移日期 2026-05-28
@@ -14,7 +14,7 @@ export const commonApi = {
    */
   deptUserTreeDataUrl: '/workflow/dept-user/tree',
   getFileSystemExcelNameUrl: '/admin/fileContentReading/findExcelName',
-  getExcelNameAndSheetListUrl: '/admin/fileContentReading/findExcelNameAndSheetList',
+  getExcelNameAndSheetListUrl: '/admin/fileContentReading/findExcelNameAndSheetList'
 };
 
 /**
@@ -24,7 +24,7 @@ export function getDeptTreeData(params?: any) {
   return axios({
     url: commonApi.deptTreeDataUrl,
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -35,7 +35,7 @@ export function getDeptUserTreeData(params?: any) {
   return axios({
     url: commonApi.deptUserTreeDataUrl,
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -46,7 +46,7 @@ export function getFileSystemExcelName(fileFid: string) {
   return axios({
     url: commonApi.getFileSystemExcelNameUrl,
     method: 'post',
-    data: { fileFid },
+    data: { fileFid }
   });
 }
 
@@ -57,7 +57,7 @@ export function getExcelNameAndSheetList(fileFid: string) {
   return axios({
     url: commonApi.getExcelNameAndSheetListUrl,
     method: 'post',
-    params: { fileFid },
+    params: { fileFid }
   });
 }
 
@@ -77,5 +77,5 @@ export default {
   getDeptUserTreeData,
   getFileSystemExcelName,
   getExcelNameAndSheetList,
-  getExcelId,
+  getExcelId
 };

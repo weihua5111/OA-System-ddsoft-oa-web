@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 招标采购类型定义
  * 对应后端 Market 模块 API
  * @author chenweihua

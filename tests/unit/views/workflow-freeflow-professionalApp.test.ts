@@ -4,16 +4,14 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow/freeflow', () => ({
-  fetchProfessionalAppList: vi.fn(),
+  fetchProfessionalAppList: vi.fn()
 }));
 
-const routes = [
-  { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-];
+const routes = [{ path: '/', name: 'home', component: { template: '<div>Home</div>' } }];
 
 describe('ProfessionalApp - 应用列表测试', () => {
   let router: ReturnType<typeof createRouter>;
@@ -29,8 +27,8 @@ describe('ProfessionalApp - 应用列表测试', () => {
       code: 200,
       data: [
         { id: '1', name: '合同审批', category: '法务' },
-        { id: '2', name: '采购审批', category: '采购' },
-      ],
+        { id: '2', name: '采购审批', category: '采购' }
+      ]
     });
 
     const result = await fetchProfessionalAppList();
@@ -42,7 +40,7 @@ describe('ProfessionalApp - 分类筛选测试', () => {
   it('应正确按分类筛选', () => {
     const apps = [
       { name: '合同审批', category: '法务' },
-      { name: '采购审批', category: '采购' },
+      { name: '采购审批', category: '采购' }
     ];
     const legalApps = apps.filter(a => a.category === '法务');
     expect(legalApps).toHaveLength(1);

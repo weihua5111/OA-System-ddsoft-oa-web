@@ -3,23 +3,35 @@
  * 采购及分包管理标签页
  * 功能：采购管理页面，包含采购合同、分包管理等
  */
-import { ref, computed, h } from 'vue';
-import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NTabs, NTabPane, NGrid, NGi, NProgress, useMessage } from 'naive-ui';
-
+import { computed, h, ref } from 'vue';
 import {
-  CartOutline,
-  DocumentTextOutline,
-  CashOutline,
-  TrendingUpOutline,
-  ReceiptOutline,
-  PeopleOutline,
-  CheckmarkCircleOutline,
-  TimeOutline,
-  AlertCircleOutline,
-  FileTrayOutline,
-  DownloadOutline,
+  NButton,
+  NCard,
+  NDataTable,
+  NGi,
+  NGrid,
+  NIcon,
+  NProgress,
+  NSpace,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import {
   AddOutline,
-  SearchOutline
+  AlertCircleOutline,
+  CartOutline,
+  CashOutline,
+  CheckmarkCircleOutline,
+  DocumentTextOutline,
+  DownloadOutline,
+  FileTrayOutline,
+  PeopleOutline,
+  ReceiptOutline,
+  SearchOutline,
+  TimeOutline,
+  TrendingUpOutline
 } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 
@@ -65,7 +77,7 @@ const purchaseStatCards = computed(() => [
   {
     key: 'paymentRate',
     label: '付款率',
-    value: purchaseStats.paymentRate + '%',
+    value: `${purchaseStats.paymentRate}%`,
     subValue: '',
     color: '#722ed1',
     icon: TrendingUpOutline
@@ -86,11 +98,7 @@ const purchaseColumns = [
     key: 'contractNo',
     width: 180,
     ellipsis: { tooltip: true },
-    render: (row: any) => h(
-      'span',
-      { style: 'color: #1890ff; cursor: pointer;' },
-      row.contractNo
-    )
+    render: (row: any) => h('span', { style: 'color: #1890ff; cursor: pointer;' }, row.contractNo)
   },
   {
     title: '采购申请号',
@@ -144,21 +152,17 @@ const purchaseColumns = [
     width: 120,
     render: (row: any) => {
       const rate = row.amount > 0 ? Math.round((row.paidAmount / row.amount) * 100) : 0;
-      return h(
-        'div',
-        { style: 'display: flex; align-items: center; gap: 8px;' },
-        [
-          h(NProgress, {
-            type: 'line',
-            percentage: rate,
-            color: '#1890ff',
-            height: 4,
-            showIndicator: false,
-            style: 'width: 50px;'
-          }),
-          h('span', { style: 'font-size: 12px; color: #6b7280; min-width: 36px;' }, `${rate}%`)
-        ]
-      );
+      return h('div', { style: 'display: flex; align-items: center; gap: 8px;' }, [
+        h(NProgress, {
+          type: 'line',
+          percentage: rate,
+          color: '#1890ff',
+          height: 4,
+          showIndicator: false,
+          style: 'width: 50px;'
+        }),
+        h('span', { style: 'font-size: 12px; color: #6b7280; min-width: 36px;' }, `${rate}%`)
+      ]);
     }
   },
   {
@@ -186,9 +190,7 @@ const purchaseColumns = [
     key: 'returnQty',
     width: 90,
     align: 'right' as const,
-    render: (row: any) => row.returnQty > 0
-      ? h('span', { style: 'color: #f5222d;' }, row.returnQty)
-      : row.returnQty
+    render: (row: any) => (row.returnQty > 0 ? h('span', { style: 'color: #f5222d;' }, row.returnQty) : row.returnQty)
   },
   {
     title: '已入库金额',
@@ -207,10 +209,7 @@ function createPurchaseSummary(pageData: any[]) {
   const totalTax = pageData.reduce((sum: number, item: any) => sum + item.taxAmount, 0);
   const totalInbound = pageData.reduce((sum: number, item: any) => sum + item.inboundQty, 0);
   const totalReturn = pageData.reduce((sum: number, item: any) => sum + item.returnQty, 0);
-  const totalInboundAmount = pageData.reduce(
-    (sum: number, item: any) => sum + (item.amount * (item.inboundQty / 10)),
-    0
-  );
+  const totalInboundAmount = pageData.reduce((sum: number, item: any) => sum + item.amount * (item.inboundQty / 10), 0);
   const overallRate = totalAmount > 0 ? Math.round((totalPaid / totalAmount) * 100) : 0;
 
   return {
@@ -234,21 +233,17 @@ function createPurchaseSummary(pageData: any[]) {
       value: h('span', { style: 'font-weight: 600; color: #f5222d;' }, `¥${totalUnpaid.toLocaleString(getLocale())}`)
     },
     paidRate: {
-      value: h(
-        'div',
-        { style: 'display: flex; align-items: center; gap: 8px;' },
-        [
-          h(NProgress, {
-            type: 'line',
-            percentage: overallRate,
-            color: '#1890ff',
-            height: 4,
-            showIndicator: false,
-            style: 'width: 50px;'
-          }),
-          h('span', { style: 'font-size: 12px; font-weight: 600; min-width: 36px;' }, `${overallRate}%`)
-        ]
-      )
+      value: h('div', { style: 'display: flex; align-items: center; gap: 8px;' }, [
+        h(NProgress, {
+          type: 'line',
+          percentage: overallRate,
+          color: '#1890ff',
+          height: 4,
+          showIndicator: false,
+          style: 'width: 50px;'
+        }),
+        h('span', { style: 'font-size: 12px; font-weight: 600; min-width: 36px;' }, `${overallRate}%`)
+      ])
     },
     taxRate: {
       value: ''
@@ -293,11 +288,7 @@ const subcontractColumns = [
     key: 'contractNo',
     width: 160,
     ellipsis: { tooltip: true },
-    render: (row: any) => h(
-      'span',
-      { style: 'color: #1890ff; cursor: pointer;' },
-      row.contractNo
-    )
+    render: (row: any) => h('span', { style: 'color: #1890ff; cursor: pointer;' }, row.contractNo)
   },
   {
     title: '供应商名称',
@@ -343,10 +334,8 @@ const subcontractColumns = [
     title: '进度(%)',
     key: 'progress',
     width: 150,
-    render: (row: any) => h(
-      'div',
-      { style: 'display: flex; align-items: center; gap: 8px;' },
-      [
+    render: (row: any) =>
+      h('div', { style: 'display: flex; align-items: center; gap: 8px;' }, [
         h(NProgress, {
           type: 'line',
           percentage: row.progress,
@@ -356,8 +345,7 @@ const subcontractColumns = [
           style: 'flex: 1;'
         }),
         h('span', { style: 'font-size: 12px; color: #6b7280; min-width: 36px;' }, `${row.progress}%`)
-      ]
-    )
+      ])
   }
 ];
 
@@ -367,9 +355,10 @@ function createSubcontractSummary(pageData: any[]) {
   const totalPaid = pageData.reduce((sum: number, item: any) => sum + item.paidAmount, 0);
   const totalUnpaid = pageData.reduce((sum: number, item: any) => sum + item.unpaidAmount, 0);
   const totalOutput = pageData.reduce((sum: number, item: any) => sum + item.outputValue, 0);
-  const avgProgress = pageData.length > 0
-    ? Math.round(pageData.reduce((sum: number, item: any) => sum + item.progress, 0) / pageData.length)
-    : 0;
+  const avgProgress =
+    pageData.length > 0
+      ? Math.round(pageData.reduce((sum: number, item: any) => sum + item.progress, 0) / pageData.length)
+      : 0;
 
   return {
     index: {
@@ -392,21 +381,17 @@ function createSubcontractSummary(pageData: any[]) {
       value: h('span', { style: 'font-weight: 600;' }, `¥${totalOutput.toLocaleString(getLocale())}`)
     },
     progress: {
-      value: h(
-        'div',
-        { style: 'display: flex; align-items: center; gap: 8px;' },
-        [
-          h(NProgress, {
-            type: 'line',
-            percentage: avgProgress,
-            color: '#1890ff',
-            height: 6,
-            showIndicator: false,
-            style: 'flex: 1;'
-          }),
-          h('span', { style: 'font-size: 12px; font-weight: 600; min-width: 36px;' }, `${avgProgress}%`)
-        ]
-      )
+      value: h('div', { style: 'display: flex; align-items: center; gap: 8px;' }, [
+        h(NProgress, {
+          type: 'line',
+          percentage: avgProgress,
+          color: '#1890ff',
+          height: 6,
+          showIndicator: false,
+          style: 'flex: 1;'
+        }),
+        h('span', { style: 'font-size: 12px; font-weight: 600; min-width: 36px;' }, `${avgProgress}%`)
+      ])
     }
   };
 }
@@ -417,7 +402,7 @@ function createSubcontractSummary(pageData: any[]) {
     <!-- 顶部AI智能识别&智能审核标签 -->
     <div class="ai-bar">
       <span class="ai-label">
-        <NIcon :component="CartOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
+        <NIcon :component="CartOutline" size="16" style="color: #1890ff" aria-hidden="true" />
         AI智能识别 &amp; 智能审核
       </span>
       <div class="ai-tags">
@@ -435,11 +420,7 @@ function createSubcontractSummary(pageData: any[]) {
 
     <!-- 采购统计卡片 -->
     <div class="purchase-stat-cards">
-      <div
-        v-for="card in purchaseStatCards"
-        :key="card.key"
-        class="purchase-stat-card"
-      >
+      <div v-for="card in purchaseStatCards" :key="card.key" class="purchase-stat-card">
         <div class="stat-card-icon" :style="{ background: card.color + '15', color: card.color }">
           <NIcon :component="card.icon" size="22" aria-hidden="true" />
         </div>
@@ -458,11 +439,9 @@ function createSubcontractSummary(pageData: any[]) {
       <template #header>
         <div class="card-header">
           <div class="card-title">
-            <NIcon :component="DocumentTextOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
+            <NIcon :component="DocumentTextOutline" size="16" style="color: #1890ff" aria-hidden="true" />
             <span>采购合同列表</span>
-            <NTag type="info" size="small" style="margin-left: 8px;">
-              共 {{ purchaseList.length }} 笔
-            </NTag>
+            <NTag type="info" size="small" style="margin-left: 8px">共 {{ purchaseList.length }} 笔</NTag>
           </div>
           <NSpace size="small">
             <NButton size="small" quaternary>
@@ -508,19 +487,14 @@ function createSubcontractSummary(pageData: any[]) {
       <template #header>
         <div class="card-header">
           <div class="card-title">
-            <NIcon :component="PeopleOutline" size="16" style="color: #722ed1;" aria-hidden="true" />
+            <NIcon :component="PeopleOutline" size="16" style="color: #722ed1" aria-hidden="true" />
             <span>分包管理</span>
           </div>
         </div>
       </template>
 
       <NTabs v-model:value="activeSubcontractTab" type="line" size="small" class="subcontract-tabs">
-        <NTabPane
-          v-for="tab in subcontractTabOptions"
-          :key="tab.key"
-          :name="tab.key"
-          :tab="tab.label"
-        >
+        <NTabPane v-for="tab in subcontractTabOptions" :key="tab.key" :name="tab.key" :tab="tab.label">
           <div class="subcontract-tab-content">
             <!-- 分包合同列表 -->
             <template v-if="tab.key === 'contract'">
@@ -543,7 +517,7 @@ function createSubcontractSummary(pageData: any[]) {
             <!-- 其他子Tab占位 -->
             <template v-else>
               <div class="empty-tab">
-                <NIcon :component="DocumentTextOutline" size="48" style="color: #d9d9d9;" aria-hidden="true" />
+                <NIcon :component="DocumentTextOutline" size="48" style="color: #d9d9d9" aria-hidden="true" />
                 <div class="empty-text">{{ tab.label }}功能开发中...</div>
               </div>
             </template>
@@ -597,7 +571,13 @@ function createSubcontractSummary(pageData: any[]) {
   border: 1px solid;
   font-size: 12px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .ai-tag:hover {
@@ -620,7 +600,13 @@ function createSubcontractSummary(pageData: any[]) {
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
   border: 1px solid #e8ecf0;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .purchase-stat-card:hover {

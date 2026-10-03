@@ -4,17 +4,17 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/monitor/scheduler', () => ({
-  fetchTaskStatistics: vi.fn(),
+  fetchTaskStatistics: vi.fn()
 }));
 
 vi.mock('@/hooks/business/auth', () => ({
   useAuth: () => ({
-    hasAuth: vi.fn().mockReturnValue(true),
-  }),
+    hasAuth: vi.fn().mockReturnValue(true)
+  })
 }));
 
 describe('Monitor Scheduler - 页面加载测试', () => {
@@ -81,7 +81,7 @@ describe('Monitor Scheduler - 统计数据测试', () => {
   it('应正确计算成功率', () => {
     const successCount = 985;
     const totalCount = 1000;
-    const successRate = (successCount / totalCount * 100).toFixed(1);
+    const successRate = ((successCount / totalCount) * 100).toFixed(1);
     expect(successRate).toBe('98.5');
   });
 
@@ -130,10 +130,10 @@ describe('Monitor Scheduler - 状态格式化测试', () => {
   it('应正确格式化任务状态', () => {
     const getTaskStatusLabel = (status: string) => {
       const statusMap: Record<string, string> = {
-        'running': '运行中',
-        'paused': '已暂停',
-        'stopped': '已停止',
-        'error': '异常'
+        running: '运行中',
+        paused: '已暂停',
+        stopped: '已停止',
+        error: '异常'
       };
       return statusMap[status] || '未知';
     };
@@ -146,10 +146,10 @@ describe('Monitor Scheduler - 状态格式化测试', () => {
   it('应正确获取状态颜色', () => {
     const getStatusColor = (status: string) => {
       const colorMap: Record<string, string> = {
-        'running': '#52c41a',
-        'paused': '#faad14',
-        'stopped': '#8c8c8c',
-        'error': '#f5222d'
+        running: '#52c41a',
+        paused: '#faad14',
+        stopped: '#8c8c8c',
+        error: '#f5222d'
       };
       return colorMap[status] || '#8c8c8c';
     };

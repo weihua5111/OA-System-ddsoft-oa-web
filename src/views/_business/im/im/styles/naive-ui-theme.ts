@@ -26,7 +26,7 @@ const FONT_COLORS = {
   /** 占位文字 */
   placeholderText: '#00000040',
   /** 禁用文字 */
-  disabledText: '#00000040',
+  disabledText: '#00000040'
 };
 
 /** 与j前端一致的边框颜色 */
@@ -34,7 +34,7 @@ const BORDER_COLORS = {
   /** 边框 */
   border: '#f3f3f3',
   /** 分隔线 */
-  divider: '#f3f3f3',
+  divider: '#f3f3f3'
 };
 
 /** 与j前端一致的主题色 */
@@ -50,7 +50,7 @@ const BRAND_COLORS = {
   /** 危险色 */
   error: '#F56C6C',
   /** 信息色 */
-  info: '#909399',
+  info: '#909399'
 };
 
 // ==================== Naive UI 主题变量配置 ====================
@@ -118,8 +118,7 @@ export const commonThemeVars = {
   heightHuge: '48px',
 
   // ===== 字体 =====
-  fontFamily:
-    '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+  fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
   fontSizeMini: '12px',
   fontSizeTiny: '12px',
   fontSizeSmall: '12px',
@@ -136,7 +135,7 @@ export const commonThemeVars = {
   scrollbarColorHover: 'rgba(0, 0, 0, 0.4)',
   scrollbarWidth: '8px',
   scrollbarHeight: '8px',
-  scrollbarBorderRadius: '4px',
+  scrollbarBorderRadius: '4px'
 };
 
 // ==================== Tab 组件样式配置 ====================
@@ -168,7 +167,7 @@ export const tabThemeOverrides = {
   // 下划线激活态高度
   barHeight: '2px',
   // 下划线悬停态高度
-  barHeightHover: '2px',
+  barHeightHover: '2px'
 };
 
 // ==================== Badge 组件样式配置 ====================
@@ -190,7 +189,7 @@ export const badgeThemeOverrides = {
   // 徽章颜色
   color: BRAND_COLORS.error,
   // 徽章背景色（幽灵模式下）
-  colorPopover: BRAND_COLORS.error,
+  colorPopover: BRAND_COLORS.error
 };
 
 // ==================== Avatar 组件样式配置 ====================
@@ -212,7 +211,7 @@ export const avatarThemeOverrides = {
   fontSizeMedium: '16px',
   fontSizeSmall: '14px',
   // 边框
-  borderRadius: '50%',
+  borderRadius: '50%'
 };
 
 // ==================== Button 组件样式配置 ====================
@@ -253,7 +252,7 @@ export const buttonThemeOverrides = {
   colorDefaultPressed: '#d9d9d9',
   borderDefault: '#d9d9d9',
   borderDefaultHover: BRAND_COLORS.primaryHover,
-  borderDefaultPressed: '#096dd9',
+  borderDefaultPressed: '#096dd9'
 };
 
 // ==================== Popover 组件样式配置 ====================
@@ -273,7 +272,7 @@ export const popoverThemeOverrides = {
   // 标题颜色
   titleTextColor: FONT_COLORS.primaryText,
   // 文本颜色
-  textColor: FONT_COLORS.secondaryText,
+  textColor: FONT_COLORS.secondaryText
 };
 
 // ==================== Dropdown 组件样式配置 ====================
@@ -300,7 +299,7 @@ export const dropdownThemeOverrides = {
   dividerColor: '#f3f3f3',
   // 选项文字颜色
   optionTextColor: FONT_COLORS.primaryText,
-  optionTextColorActive: BRAND_COLORS.primary,
+  optionTextColorActive: BRAND_COLORS.primary
 };
 
 // ==================== Input 组件样式配置 ====================
@@ -329,7 +328,7 @@ export const inputThemeOverrides = {
   paddingLarge: '0 11px',
   // 字体
   fontSizeMedium: '14px',
-  fontSizeLarge: '14px',
+  fontSizeLarge: '14px'
 };
 
 // ==================== Message 组件样式配置 ====================
@@ -345,7 +344,7 @@ export const messageThemeOverrides = {
   // 内边距
   padding: '10px 16px',
   // 字体
-  fontSize: '14px',
+  fontSize: '14px'
 };
 
 // ==================== Dialog 组件样式配置 ====================
@@ -367,7 +366,7 @@ export const dialogThemeOverrides = {
   // 头部内边距
   headerPadding: '16px 24px',
   // 底部内边距
-  footerPadding: '16px 24px',
+  footerPadding: '16px 24px'
 };
 
 // ==================== Card 组件样式配置 ====================
@@ -387,7 +386,7 @@ export const cardThemeOverrides = {
   // 标题字体
   titleFontSizeMedium: '16px',
   // 标题文字颜色
-  titleTextColor: FONT_COLORS.primaryText,
+  titleTextColor: FONT_COLORS.primaryText
 };
 
 // ==================== Tag 组件样式配置 ====================
@@ -407,7 +406,7 @@ export const tagThemeOverrides = {
   // 主色
   colorPrimary: '#e6f7ff',
   textColorPrimary: BRAND_COLORS.primary,
-  borderColorPrimary: '#91d5ff',
+  borderColorPrimary: '#91d5ff'
 };
 
 // ==================== 完整主题配置 ====================
@@ -437,7 +436,7 @@ export const naiveThemeOverrides = {
     borderRadius: '8px',
     boxShadow:
       '0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 9px 28px 8px rgba(0, 0, 0, 0.05)',
-    padding: '16px 24px',
+    padding: '16px 24px'
   },
 
   // Tooltip
@@ -448,7 +447,7 @@ export const naiveThemeOverrides = {
     padding: '8px 12px',
     fontSize: '12px',
     boxShadow:
-      '0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 9px 28px 8px rgba(0, 0, 0, 0.05)',
+      '0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 9px 28px 8px rgba(0, 0, 0, 0.05)'
   },
 
   // Scrollbar
@@ -457,7 +456,7 @@ export const naiveThemeOverrides = {
     hoverColor: 'rgba(0, 0, 0, 0.4)',
     width: '8px',
     height: '8px',
-    borderRadius: '4px',
+    borderRadius: '4px'
   },
 
   // Empty
@@ -466,19 +465,19 @@ export const naiveThemeOverrides = {
     iconSizeSmall: '40px',
     iconSizeLarge: '64px',
     textColor: FONT_COLORS.placeholderText,
-    fontSize: '14px',
+    fontSize: '14px'
   },
 
   // Spinner
   Spinner: {
-    color: BRAND_COLORS.primary,
+    color: BRAND_COLORS.primary
   },
 
   // Skeleton
   Skeleton: {
     color: '#f5f5f5',
     gradientFromColor: '#ebebeb',
-    gradientToColor: '#f5f5f5',
+    gradientToColor: '#f5f5f5'
   },
 
   // Switch
@@ -488,7 +487,7 @@ export const naiveThemeOverrides = {
     buttonHeightMedium: '16px',
     buttonWidthMedium: '16px',
     color: '#d9d9d9',
-    colorActive: BRAND_COLORS.primary,
+    colorActive: BRAND_COLORS.primary
   },
 
   // Checkbox
@@ -498,7 +497,7 @@ export const naiveThemeOverrides = {
     borderFocus: `1px solid ${BRAND_COLORS.primaryHover}`,
     borderRadius: '2px',
     heightMedium: '16px',
-    fontSize: '14px',
+    fontSize: '14px'
   },
 
   // Radio
@@ -507,7 +506,7 @@ export const naiveThemeOverrides = {
     buttonColorActiveModal: BRAND_COLORS.primary,
     dotColorActive: '#ffffff',
     borderFocus: `1px solid ${BRAND_COLORS.primary}`,
-    boxShadowFocus: `0 0 0 2px rgba(24, 144, 255, 0.2)`,
+    boxShadowFocus: `0 0 0 2px rgba(24, 144, 255, 0.2)`
   },
 
   // Select
@@ -519,20 +518,20 @@ export const naiveThemeOverrides = {
         heightLarge: '36px',
         border: '1px solid #d9d9d9',
         borderHover: `1px solid ${BRAND_COLORS.primaryHover}`,
-        borderFocus: `1px solid ${BRAND_COLORS.primary}`,
+        borderFocus: `1px solid ${BRAND_COLORS.primary}`
       },
       InternalSelectMenu: {
         optionHeightMedium: '32px',
-        optionFontSizeMedium: '14px',
-      },
-    },
+        optionFontSizeMedium: '14px'
+      }
+    }
   },
 
   // Tree
   Tree: {
     nodeWrapperMargin: '0 0 4px 0',
     nodeHeightMedium: '32px',
-    nodeFontSize: '14px',
+    nodeFontSize: '14px'
   },
 
   // Table
@@ -544,7 +543,7 @@ export const naiveThemeOverrides = {
     borderColor: '#f3f3f3',
     borderRadius: '4px',
     paddingMedium: '12px 16px',
-    paddingLarge: '16px 24px',
+    paddingLarge: '16px 24px'
   },
 
   // Pagination
@@ -553,7 +552,7 @@ export const naiveThemeOverrides = {
     buttonBorder: '1px solid #d9d9d9',
     buttonBorderHover: `1px solid ${BRAND_COLORS.primaryHover}`,
     buttonBorderActive: `1px solid ${BRAND_COLORS.primary}`,
-    buttonColorActive: BRAND_COLORS.primary,
+    buttonColorActive: BRAND_COLORS.primary
   },
 
   // Upload
@@ -561,13 +560,13 @@ export const naiveThemeOverrides = {
     draggerBorder: `1px dashed ${BORDER_COLORS.border}`,
     draggerBorderHover: `1px dashed ${BRAND_COLORS.primary}`,
     draggerColor: '#fafafa',
-    draggerColorHover: '#f5f5f5',
+    draggerColorHover: '#f5f5f5'
   },
 
   // Image
   Image: {
-    borderRadius: '4px',
-  },
+    borderRadius: '4px'
+  }
 };
 
 // ==================== IM模块专用样式变量 ====================
@@ -634,7 +633,7 @@ export const imStyleVars = {
       0%, 100% { opacity: 1; transform: scale(1); }
       50% { opacity: 0.5; transform: scale(1.1); }
     }
-  `,
+  `
 };
 
 // ==================== 导出函数 ====================
@@ -667,7 +666,7 @@ export function getDarkThemeConfig(): ThemeConfig {
       tableColor: '#1f1f1f',
       tableHeaderColor: '#262626',
       tableColorHover: '#303030',
-      tableColorStriped: '#262626',
-    },
+      tableColorStriped: '#262626'
+    }
   };
 }

@@ -2,27 +2,26 @@
  * 业务专题 API 测试
  * @description 测试 modules/businessSpecial.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchServiceSpecialList,
-  fetchServiceSpecial,
-  saveServiceSpecial,
-  deleteServiceSpecial,
-  fetchWorkSpecialList,
-  fetchWorkSpecial,
-  saveWorkSpecial,
-  deleteWorkSpecial,
-  fetchAppSpecialList,
-  fetchAppSpecial,
-  saveAppSpecial,
-  deleteAppSpecial,
-  fetchLoginConfigList,
-  saveLoginConfig,
-  deleteLoginConfig,
   chooseLoginConfig,
+  deleteAppSpecial,
+  deleteLoginConfig,
+  deleteServiceSpecial,
+  deleteWorkSpecial,
+  fetchAppSpecial,
+  fetchAppSpecialList,
+  fetchLoginConfigList,
+  fetchServiceSpecial,
+  fetchServiceSpecialList,
+  fetchWorkSpecial,
+  fetchWorkSpecialList,
+  saveAppSpecial,
+  saveLoginConfig,
+  saveServiceSpecial,
+  saveWorkSpecial
 } from '@/service/api/modules/businessSpecial';
 
 const BASE_URL = '/api';
@@ -37,7 +36,7 @@ describe('fetchServiceSpecialList - 获取服务专题列表', () => {
   it('should return service special list', async () => {
     const mockData = [
       { id: 's1', name: '服务专题1', status: '1' },
-      { id: 's2', name: '服务专题2', status: '1' },
+      { id: 's2', name: '服务专题2', status: '1' }
     ];
     mock.onGet(`${BASE_URL}/market/special/service/list`).reply(200, mockData);
 
@@ -89,7 +88,7 @@ describe('saveServiceSpecial - 保存服务专题', () => {
       name: '完整专题',
       iconUrl: '/icon.png',
       coverImage: '/cover.jpg',
-      routeUrl: '/service/new',
+      routeUrl: '/service/new'
     });
     expect(mock.history.post[0].data).toBeDefined();
   });
@@ -107,7 +106,7 @@ describe('fetchWorkSpecialList - 获取办事专题列表', () => {
   it('should return work special list', async () => {
     const mockData = [
       { id: 'w1', name: '办事专题1', status: '1' },
-      { id: 'w2', name: '办事专题2', status: '0' },
+      { id: 'w2', name: '办事专题2', status: '0' }
     ];
     mock.onGet(`${BASE_URL}/market/special/work/list`).reply(200, mockData);
 
@@ -146,7 +145,7 @@ describe('fetchAppSpecialList - 获取系统专题列表', () => {
   it('should return app special list', async () => {
     const mockData = [
       { id: 'a1', name: '系统专题1' },
-      { id: 'a2', name: '系统专题2' },
+      { id: 'a2', name: '系统专题2' }
     ];
     mock.onGet(`${BASE_URL}/market/special/app/list`).reply(200, mockData);
 
@@ -185,7 +184,7 @@ describe('fetchLoginConfigList - 获取登录配置列表', () => {
   it('should return login config list', async () => {
     const mockData = [
       { id: 'lc1', configKey: 'logo', configValue: '/logo.png' },
-      { id: 'lc2', configKey: 'background', configValue: '/bg.jpg' },
+      { id: 'lc2', configKey: 'background', configValue: '/bg.jpg' }
     ];
     mock.onGet(`${BASE_URL}/market/special/login-config/list`).reply(200, mockData);
 
@@ -212,11 +211,13 @@ describe('saveLoginConfig - 保存登录配置', () => {
   it('should save login config successfully', async () => {
     mock.onPost(`${BASE_URL}/market/special/login-config`).reply(200);
 
-    await expect(saveLoginConfig({
-      systemId: 'sys-1',
-      configKey: 'logo',
-      configValue: '/new-logo.png',
-    })).resolves.toBeDefined();
+    await expect(
+      saveLoginConfig({
+        systemId: 'sys-1',
+        configKey: 'logo',
+        configValue: '/new-logo.png'
+      })
+    ).resolves.toBeDefined();
   });
 });
 

@@ -4,15 +4,15 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ref, reactive, computed } from 'vue';
+import { computed, reactive, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/oa', () => ({
   fetchMeetingRoomList: vi.fn(),
   fetchMeetingRoomCreate: vi.fn(),
   fetchMeetingRoomUpdate: vi.fn(),
   fetchMeetingRoomDelete: vi.fn(),
-  fetchMeetingRoomTypeDict: vi.fn(),
+  fetchMeetingRoomTypeDict: vi.fn()
 }));
 
 describe('Meeting Room - 页面加载测试', () => {
@@ -69,8 +69,8 @@ describe('Meeting Room - 搜索筛选测试', () => {
       { id: '2', name: '会议室B', device: '电视', capacity: 20 }
     ]);
 
-    const filtered = roomList.value.filter(r =>
-      !searchParams.name || r.name.toLowerCase().includes(searchParams.name.toLowerCase())
+    const filtered = roomList.value.filter(
+      r => !searchParams.name || r.name.toLowerCase().includes(searchParams.name.toLowerCase())
     );
 
     expect(filtered).toHaveLength(1);
@@ -84,8 +84,8 @@ describe('Meeting Room - 搜索筛选测试', () => {
       { id: '2', name: '会议室B', device: '电视', capacity: 20 }
     ]);
 
-    const filtered = roomList.value.filter(r =>
-      !searchParams.device || r.device?.toLowerCase().includes(searchParams.device.toLowerCase())
+    const filtered = roomList.value.filter(
+      r => !searchParams.device || r.device?.toLowerCase().includes(searchParams.device.toLowerCase())
     );
 
     expect(filtered).toHaveLength(1);
@@ -99,8 +99,8 @@ describe('Meeting Room - 搜索筛选测试', () => {
       { id: '2', name: '会议室B', capacity: 20 }
     ]);
 
-    const filtered = roomList.value.filter(r =>
-      !searchParams.capacity || (r.capacity && r.capacity >= searchParams.capacity)
+    const filtered = roomList.value.filter(
+      r => !searchParams.capacity || (r.capacity && r.capacity >= searchParams.capacity)
     );
 
     expect(filtered).toHaveLength(1);
@@ -122,7 +122,7 @@ describe('Meeting Room - 会议室状态测试', () => {
   });
 
   it('应正确获取状态标签', () => {
-    const getStatusLabel = (status: number) => status === 0 ? '可用' : '禁用';
+    const getStatusLabel = (status: number) => (status === 0 ? '可用' : '禁用');
     expect(getStatusLabel(0)).toBe('可用');
     expect(getStatusLabel(1)).toBe('禁用');
   });
@@ -173,11 +173,7 @@ describe('Meeting Room - 操作测试', () => {
 
 describe('Meeting Room - 统计测试', () => {
   it('应正确计算会议室总数', () => {
-    const filteredRoomList = ref([
-      { id: '1' },
-      { id: '2' },
-      { id: '3' }
-    ]);
+    const filteredRoomList = ref([{ id: '1' }, { id: '2' }, { id: '3' }]);
 
     const totalCount = computed(() => filteredRoomList.value.length);
     expect(totalCount.value).toBe(3);
@@ -253,9 +249,7 @@ describe('Meeting Room - 公司树测试', () => {
       { id: '2', companyId: '2', name: '会议室B' }
     ]);
 
-    const filtered = roomList.value.filter(r =>
-      !searchParams.companyId || r.companyId === searchParams.companyId
-    );
+    const filtered = roomList.value.filter(r => !searchParams.companyId || r.companyId === searchParams.companyId);
 
     expect(filtered).toHaveLength(1);
     expect(filtered[0].name).toBe('会议室A');

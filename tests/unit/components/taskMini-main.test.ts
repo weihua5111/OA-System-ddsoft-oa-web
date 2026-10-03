@@ -2,9 +2,11 @@
  * TaskMiniMain 组件单元测试
  * @description 任务迷你主工作区组件
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { nextTick, ref, reactive } from 'vue';
+import { nextTick, reactive, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import TaskMiniMain from '@/views/workflow/taskMini/main.vue';
 
 // Mock store
 vi.mock('@/store/modules/taskMini', () => ({
@@ -64,8 +66,6 @@ vi.mock('@/components/DataSelector.vue', () => ({
   }
 }));
 
-import TaskMiniMain from '@/views/workflow/taskMini/main.vue';
-
 describe('TaskMiniMain 组件测试', () => {
   let wrapper: VueWrapper<any>;
 
@@ -75,7 +75,10 @@ describe('TaskMiniMain 组件测试', () => {
       global: {
         stubs: {
           'n-card': { template: '<div class="n-card"><slot /></div>', props: ['class'] },
-          'n-input': { template: '<textarea class="n-input"></textarea>', props: ['value', 'type', 'rows', 'placeholder'] },
+          'n-input': {
+            template: '<textarea class="n-input"></textarea>',
+            props: ['value', 'type', 'rows', 'placeholder']
+          },
           'n-button': { template: '<button class="n-button"><slot /></button>', props: ['type', 'text', 'loading'] },
           'n-space': { template: '<div class="n-space"><slot /></div>' },
           'n-date-picker': { template: '<div class="n-date-picker"></div>', props: ['type'] },

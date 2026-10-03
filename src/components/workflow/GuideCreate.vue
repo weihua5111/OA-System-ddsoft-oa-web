@@ -1,19 +1,44 @@
-﻿/**
- * GuideCreate - 流程创建向导组件
- *
- * 功能:
- * 1. 多步骤引导流程创建向导
- * 2. 表单验证
- * 3. 步骤管理
- * 4. 完成回调
- */
+/** * GuideCreate - 流程创建向导组件 * * 功能: * 1. 多步骤引导流程创建向导 * 2. 表单验证 * 3. 步骤管理 * 4. 完成回调 */
 <script setup lang="ts">
-import { ref, computed, watch, provide } from 'vue';
-import { NSteps, NStep, NForm, NFormItem, NInput, NSelect, NInputNumber, NButton, NSpace, NCard, NGrid, NGi, NAlert, NSpin, useMessage } from 'naive-ui';
+import { computed, provide, ref, watch } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NSelect,
+  NSpace,
+  NSpin,
+  NStep,
+  NSteps,
+  useMessage
+} from 'naive-ui';
 import type { FormItemRule } from 'naive-ui';
+import { fetchDeployModel, fetchOneProcess, fetchSaveModel } from '@/service/api/workflow';
 
+const props = withDefaults(defineProps<Props>(), {
+  procId: '',
+  steps: () => [
+    { key: 'basic', title: '基本信息', description: '设置流程名称和分类' },
+    { key: 'form', title: '表单设计', description: '设计流程表单字段' },
+    { key: 'steps', title: '步骤设置', description: '配置审批节点' },
+    { key: 'settings', title: '流程设置', description: '设置权限和规则' }
+  ],
+  showSteps: true,
+  showSuccessAlert: true
+});
 
-import { fetchOneProcess, fetchSaveModel, fetchDeployModel } from '@/service/api/workflow';
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: any): void;
+  (e: 'complete', data: CreateProcessData): void;
+  (e: 'cancel'): void;
+  (e: 'stepChange', step: GuideStep, index: number): void;
+}>();
 
 defineOptions({ name: 'GuideCreate' });
 
@@ -38,25 +63,6 @@ interface Props {
   /** 是否显示完成提示 */
   showSuccessAlert?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  procId: '',
-  steps: () => [
-    { key: 'basic', title: '基本信息', description: '设置流程名称和分类' },
-    { key: 'form', title: '表单设计', description: '设计流程表单字段' },
-    { key: 'steps', title: '步骤设置', description: '配置审批节点' },
-    { key: 'settings', title: '流程设置', description: '设置权限和规则' }
-  ],
-  showSteps: true,
-  showSuccessAlert: true
-});
-
-const emit = defineEmits<{
-  (e: 'update:modelValue', value: any): void;
-  (e: 'complete', data: CreateProcessData): void;
-  (e: 'cancel'): void;
-  (e: 'stepChange', step: GuideStep, index: number): void;
-}>();
 
 const message = useMessage();
 
@@ -97,16 +103,12 @@ const formData = ref<CreateProcessData>({
 
 // 验证规则
 const rules: Record<string, FormItemRule[]> = {
-  name: [
-    { required: true, message: '请输入流程名称', trigger: 'blur' }
-  ],
+  name: [{ required: true, message: '请输入流程名称', trigger: 'blur' }],
   key: [
     { required: true, message: '请输入流程标识', trigger: 'blur' },
     { pattern: /^[a-z][a-z0-9_]*$/, message: '流程标识以小写字母开头，只能包含小写字母、数字和下划线', trigger: 'blur' }
   ],
-  categoryId: [
-    { required: true, message: '请选择流程分类', trigger: 'change' }
-  ]
+  categoryId: [{ required: true, message: '请选择流程分类', trigger: 'change' }]
 };
 
 // 分类选项
@@ -281,16 +283,19 @@ function reset() {
 }
 
 // 生成流程标识
-watch(() => formData.value.name, (val) => {
-  if (val && !formData.value.key) {
-    formData.value.key = val
-      .toLowerCase()
-      .replace(/[^a-z0-9\u4e00-\u9fa5]/g, '')
-      .replace(/([a-z])([A-Z])/g, '$1_$2')
-      .replace(/[\u4e00-\u9fa5]/g, '')
-      .substring(0, 20);
+watch(
+  () => formData.value.name,
+  val => {
+    if (val && !formData.value.key) {
+      formData.value.key = val
+        .toLowerCase()
+        .replace(/[^a-z0-9\u4E00-\u9FA5]/g, '')
+        .replace(/([a-z])([A-Z])/g, '$1_$2')
+        .replace(/[\u4E00-\u9FA5]/g, '')
+        .substring(0, 20);
+    }
   }
-});
+);
 
 // 暴露给子组件
 provide('guideFormData', formData);
@@ -333,17 +338,8 @@ interface CreateProcessData {
     <NSpin :show="loading">
       <!-- 步骤条 -->
       <div v-if="showSteps" class="guide-steps">
-        <NSteps
-          :current="currentStep"
-          :status="stepStatus"
-          @update:current="goToStep"
-        >
-          <NStep
-            v-for="step in steps"
-            :key="step.key"
-            :title="step.title"
-            :description="step.description"
-          />
+        <NSteps :current="currentStep" :status="stepStatus" @update:current="goToStep">
+          <NStep v-for="step in steps" :key="step.key" :title="step.title" :description="step.description" />
         </NSteps>
       </div>
 
@@ -351,9 +347,7 @@ interface CreateProcessData {
       <div class="guide-content">
         <NCard :title="currentStepInfo.title" size="small">
           <template #header-extra>
-            <span class="step-indicator">
-              第{{ currentStep + 1 }} / {{ totalSteps }}步
-            </span>
+            <span class="step-indicator">第{{ currentStep + 1 }} / {{ totalSteps }}步</span>
           </template>
 
           <!-- 基本信息步骤 -->
@@ -368,11 +362,7 @@ interface CreateProcessData {
             <NGrid :cols="2" :x-gap="24">
               <NGi>
                 <NFormItem label="流程名称" path="name" required>
-                  <NInput
-                    v-model:value="formData.name"
-                    placeholder="请输入流程名称"
-                    maxlength="50"
-                  />
+                  <NInput v-model:value="formData.name" placeholder="请输入流程名称" maxlength="50" />
                 </NFormItem>
               </NGi>
 
@@ -399,11 +389,7 @@ interface CreateProcessData {
 
               <NGi>
                 <NFormItem label="流程颜色">
-                  <NInput
-                    v-model:value="formData.color"
-                    type="color"
-                    style="width: 100px;"
-                  />
+                  <NInput v-model:value="formData.color" type="color" style="width: 100px" />
                 </NFormItem>
               </NGi>
 
@@ -423,18 +409,13 @@ interface CreateProcessData {
 
           <!-- 表单设计步骤 -->
           <div v-else-if="currentStepInfo.key === 'form'" class="form-design">
-            <NAlert type="info" :show-icon="false" style="margin-bottom: 16px;">
-              <template #default>
-                表单设计功能正在开发中，可使用动态表单组件设计表单。
-              </template>
+            <NAlert type="info" :show-icon="false" style="margin-bottom: 16px">
+              <template #default>表单设计功能正在开发中，可使用动态表单组件设计表单。</template>
             </NAlert>
             <NGrid :cols="1">
               <NGi>
                 <NFormItem label="表单名称">
-                  <NInput
-                    v-model:value="formData.formName"
-                    placeholder="请输入表单名称"
-                  />
+                  <NInput v-model:value="formData.formName" placeholder="请输入表单名称" />
                 </NFormItem>
               </NGi>
             </NGrid>
@@ -442,10 +423,8 @@ interface CreateProcessData {
 
           <!-- 步骤设置步骤 -->
           <div v-else-if="currentStepInfo.key === 'steps'" class="steps-design">
-            <NAlert type="info" :show-icon="false" style="margin-bottom: 16px;">
-              <template #default>
-                步骤设置功能正在开发中，可使用BPMN编辑器设计流程步骤。
-              </template>
+            <NAlert type="info" :show-icon="false" style="margin-bottom: 16px">
+              <template #default>步骤设置功能正在开发中，可使用BPMN编辑器设计流程步骤。</template>
             </NAlert>
           </div>
 
@@ -480,11 +459,7 @@ interface CreateProcessData {
 
               <NGi v-if="formData.dueDateType !== 'none'">
                 <NFormItem label="处理时限(天)">
-                  <NInputNumber
-                    v-model:value="formData.dueDateDays"
-                    :min="1"
-                    :max="365"
-                  />
+                  <NInputNumber v-model:value="formData.dueDateDays" :min="1" :max="365" />
                 </NFormItem>
               </NGi>
 
@@ -513,33 +488,21 @@ interface CreateProcessData {
           </NSpace>
 
           <NSpace>
-            <NButton
-              v-if="!isFirstStep"
-              @click="prevStep"
-            >
+            <NButton v-if="!isFirstStep" @click="prevStep">
               <template #icon>
                 <Icon icon="material-symbols:chevron-left" aria-hidden="true" />
               </template>
               上一步
             </NButton>
 
-            <NButton
-              v-if="isLastStep"
-              type="primary"
-              :loading="submitting"
-              @click="submit"
-            >
+            <NButton v-if="isLastStep" type="primary" :loading="submitting" @click="submit">
               <template #icon>
                 <Icon icon="material-symbols:check" aria-hidden="true" />
               </template>
               完成创建
             </NButton>
 
-            <NButton
-              v-else
-              type="primary"
-              @click="nextStep"
-            >
+            <NButton v-else type="primary" @click="nextStep">
               下一步
               <template #icon>
                 <Icon icon="material-symbols:chevron-right" aria-hidden="true" />
@@ -555,11 +518,9 @@ interface CreateProcessData {
         type="success"
         title="流程创建成功"
         :show-icon="false"
-        style="margin-top: 16px; display: none;"
+        style="margin-top: 16px; display: none"
       >
-        <template #default>
-          流程已成功创建，您可以在流程管理中查看和编辑。
-        </template>
+        <template #default>流程已成功创建，您可以在流程管理中查看和编辑。</template>
       </NAlert>
     </NSpin>
   </div>

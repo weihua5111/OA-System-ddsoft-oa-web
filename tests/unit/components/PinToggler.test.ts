@@ -2,8 +2,8 @@
  * PinToggler - 固定切换器组件测试
  * @author chenweihua
  */
-import { describe, it, expect } from 'vitest';
 import { mount } from '@vue/test-utils';
+import { describe, expect, it } from 'vitest';
 import PinToggler from '@/components/common/pin-toggler.vue';
 
 describe('PinToggler - 组件挂载', () => {

@@ -3,9 +3,8 @@
  * 幻灯片面板组件
  * 展示轮播内容
  */
-import { ref, computed, onMounted } from 'vue';
-import { NIcon, NCarousel, NButton, NImage } from 'naive-ui';
-
+import { computed, onMounted, ref } from 'vue';
+import { NButton, NCarousel, NIcon, NImage } from 'naive-ui';
 import PanelContainer from '../../components/PanelContainer.vue';
 
 interface Props {
@@ -28,9 +27,27 @@ const carouselRef = ref();
 
 // 轮播数据
 const slides = ref([
-  { id: '1', title: '企业岗位知识技能提升培训', description: '企业相关岗位知识与时俱进实时更新补充，为企业人才提供知识粮食', image: '/image/slide1.jpg', link: '' },
-  { id: '2', title: '你的分享会丰富他人的人生', description: '您可以分享您在日常生活中、工作中的一些小经验，以提高大家的生活质量和工作效率', image: '/image/slide2.jpg', link: '' },
-  { id: '3', title: '知识管理平台上线', description: '全新的知识管理平台，帮助企业更好地管理和分享知识', image: '/image/slide3.jpg', link: '' }
+  {
+    id: '1',
+    title: '企业岗位知识技能提升培训',
+    description: '企业相关岗位知识与时俱进实时更新补充，为企业人才提供知识粮食',
+    image: '/image/slide1.jpg',
+    link: ''
+  },
+  {
+    id: '2',
+    title: '你的分享会丰富他人的人生',
+    description: '您可以分享您在日常生活中、工作中的一些小经验，以提高大家的生活质量和工作效率',
+    image: '/image/slide2.jpg',
+    link: ''
+  },
+  {
+    id: '3',
+    title: '知识管理平台上线',
+    description: '全新的知识管理平台，帮助企业更好地管理和分享知识',
+    image: '/image/slide3.jpg',
+    link: ''
+  }
 ]);
 
 // 每页显示数量
@@ -38,7 +55,7 @@ const pageSize = ref(3);
 
 // 计算分页
 const pages = computed(() => {
-  const result: typeof slides.value[] = [];
+  const result: (typeof slides.value)[] = [];
   for (let i = 0; i < slides.value.length; i += pageSize.value) {
     result.push(slides.value.slice(i, i + pageSize.value));
   }
@@ -95,8 +112,8 @@ onMounted(() => {
         :autoplay="true"
         :interval="5000"
         :arrow="true"
-        :dot-type="'line'"
-        :dots-placement="'inside'"
+        dot-type="line"
+        dots-placement="inside"
         :show-arrow="true"
         @update:current="currentPage = $event"
       >
@@ -105,16 +122,14 @@ onMounted(() => {
             v-for="slide in page"
             :key="slide.id"
             class="slide-item"
+            role="button"
+            tabindex="0"
             @click="goToSlide(slide)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="slide-image">
-              <NImage
-                v-if="slide.image"
-                :src="slide.image"
-                :alt="slide.title"
-                object-fit="cover"
-                preview-disabled
-              />
+              <NImage v-if="slide.image" :src="slide.image" :alt="slide.title" object-fit="cover" preview-disabled />
               <div v-else class="slide-placeholder">
                 <NIcon :size="48" :depth="3" aria-hidden="true">
                   <span class="i-carbon-image" />
@@ -131,13 +146,13 @@ onMounted(() => {
 
       <!-- 自定义箭头 -->
       <div class="custom-arrows">
-        <NButton text circle size="small" @click="prev" :disabled="currentPage === 0">
+        <NButton text circle size="small" :disabled="currentPage === 0" @click="prev">
           <template #icon>
             <NIcon :component="ChevronBackOutline" :size="18" aria-hidden="true" />
           </template>
         </NButton>
         <span class="page-indicator">{{ currentPage + 1 }} / {{ pages.length }}</span>
-        <NButton text circle size="small" @click="next" :disabled="currentPage === pages.length - 1">
+        <NButton text circle size="small" :disabled="currentPage === pages.length - 1" @click="next">
           <template #icon>
             <NIcon :component="ChevronForwardOutline" :size="18" aria-hidden="true" />
           </template>
@@ -172,7 +187,13 @@ onMounted(() => {
   border-radius: 12px;
   overflow: hidden;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .slide-item:hover {

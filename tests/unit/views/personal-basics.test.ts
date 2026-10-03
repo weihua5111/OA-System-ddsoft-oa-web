@@ -4,18 +4,18 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/system', () => ({
   fetchUserProfile: vi.fn(),
   fetchUpdateProfile: vi.fn(),
-  fetchUploadAvatar: vi.fn(),
+  fetchUploadAvatar: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/personal/basics', name: 'personalbasics', component: { template: '<div>Basics</div>' } },
+  { path: '/personal/basics', name: 'personalbasics', component: { template: '<div>Basics</div>' } }
 ];
 
 const mockProfile = {
@@ -148,7 +148,7 @@ describe('Personal Basics - 表单验证测试', () => {
 describe('Personal Basics - 数据格式化测试', () => {
   it('应正确格式化用户名', () => {
     const formatUsername = (username: string) => {
-      return username.substring(0, 3) + '***';
+      return `${username.substring(0, 3)}***`;
     };
     expect(formatUsername('admin')).toBe('adm***');
   });

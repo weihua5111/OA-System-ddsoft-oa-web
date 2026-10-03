@@ -110,9 +110,7 @@ export function laserTrailLength(trail: LaserTrail | LaserPoint[]): number {
 
 /** 覆盖层绘制：越新越亮越粗。 */
 export function paintLaserTrail(ctx: CanvasRenderingContext2D, trail: LaserTrail | readonly LaserPoint[]): void {
-  const n = Array.isArray(trail)
-    ? (trail as readonly LaserPoint[]).length
-    : (trail as LaserTrail).length;
+  const n = Array.isArray(trail) ? (trail as readonly LaserPoint[]).length : (trail as LaserTrail).length;
   if (n < 2) return;
   ctx.save();
   ctx.strokeStyle = 'rgb(229,72,77)';

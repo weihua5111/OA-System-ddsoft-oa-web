@@ -1,507 +1,3 @@
-<template>
-  <NModal
-    :show="visible"
-    preset="card"
-    class="step-selector-modal"
-    style="width: 920px; max-height: 85vh"
-    title="选择下一步骤"
-    :mask-closable="false"
-    @update:show="(val) => emit('update:visible', val)"
-  >
-    <NSpin :show="loading">
-      <!-- 无步骤时提示 -->
-      <NAlert v-if="isFlowEnd || isSingleEndStep" type="success" title="流程即将结束">
-        该流程已流转到最后一步，提交后将结束流程。
-      </NAlert>
-
-      <!-- 20260731-新增：noDialog免选步骤提示 -->
-      <NAlert v-else-if="stepConfig.noDialog" type="info" title="免选步骤">
-        本步骤已配置为免选步骤模式，提交后将自动按默认配置流转到下一步。
-      </NAlert>
-
-      <div v-else class="step-selector-body">
-        <!-- 选择动作类型（20260731-调整：去掉"第一步："序号；20260803-调整：说明文字改为悬浮 tooltip）
-             20260803-布局调整：把"下一步/退回/自由提交"三个 radio 放到"选择动作类型"标题同一行右侧，
-               节省纵向空间，避免用户在首次进入时把"选择动作类型"误认为一段说明文字。 -->
-        <div class="section">
-          <div class="section-title-row">
-            <div class="section-title">选择动作类型</div>
-            <NTooltip placement="top" :show-arrow="true">
-              <template #trigger>
-                <NIcon class="section-title-hint-trigger" :size="14" aria-hidden="true">
-                  <Icon icon="ant-design:question-circle-outlined" aria-hidden="true" />
-                </NIcon>
-              </template>
-              决定本次提交的目标步骤范围与人员处理方式
-            </NTooltip>
-            <NRadioGroup v-model:value="actionMode" class="step-radio-group step-radio-group--inline action-mode-inline">
-              <NRadio value="next">下一步</NRadio>
-              <NRadio value="reject">退回</NRadio>
-              <NRadio value="free">自由提交</NRadio>
-            </NRadioGroup>
-          </div>
-        </div>
-
-        <!-- 第一步下半段：根据 actionMode 切换不同的步骤列表 -->
-        <!-- (a) 选择下一步骤 -->
-        <div v-if="actionMode === 'next'" class="section">
-          <!-- 20260803-布局调整：把"选择下一步骤"标题 + 后续步骤 radio 合并到同一行，
-               放不下时自动换行（flex-wrap: wrap）。
-               错误/空状态 NAlert 用 section-full-row 强制独占整行，不破坏布局。 -->
-          <div class="section-title-row">
-            <div class="section-title">选择下一步骤</div>
-            <NTooltip placement="top" :show-arrow="true">
-              <template #trigger>
-                <NIcon class="section-title-hint-trigger" :size="14" aria-hidden="true">
-                  <Icon icon="ant-design:question-circle-outlined" aria-hidden="true" />
-                </NIcon>
-              </template>
-              列出当前任务按流程图可流转到的下一步骤（一个或多个），单选其一作为本步骤提交后的目标步骤
-            </NTooltip>
-            <!-- 20260803-布局细化：用一层 wrapper 接住 flex，让 NRadioGroup 自身保持 Naive UI 默认行为，
-                 避免它内部的 splitor / display 规则与父级 flex 布局打架。 -->
-            <div
-              v-if="!loadError && stepConfig.nextStepList.length > 0"
-              class="step-radio-group--inline-title"
-            >
-            <NRadioGroup
-              v-model:value="selectedStepId"
-              class="step-radio-group step-radio-group--flush"
-            >
-                <NRadio
-                  v-for="step in stepConfig.nextStepList"
-                  :key="step.value"
-                  :value="step.value"
-                  :label="step.label"
-                />
-              </NRadioGroup>
-            </div>
-          </div>
-          <!-- 20260731-调整：后端错误时显示空状态 + 错误提示，不当作可选项 -->
-          <NAlert v-if="loadError" type="error" :title="loadError" class="section-full-row" />
-          <!-- 20260803-新增：未报错但 nextStepList 也为空时的空状态（一般是流程已结束或极端 race condition） -->
-          <template v-else-if="stepConfig.nextStepList.length === 0">
-            <NAlert type="info" title="没有可选的下一步骤" class="section-full-row">
-              <div style="font-size: 12px; line-height: 1.6">
-                可能原因：① 当前任务已结束或被回收；② 流程定义中没有可用的 UserTask；③ 接口异常。
-                <div style="margin-top: 6px">taskId: <NText code>{{ flowInfo.taskId || '(空)' }}</NText></div>
-              </div>
-              <NButton size="tiny" style="margin-top: 8px" @click="reloadStepData">
-                <template #icon><Icon icon="ant-design:reload-outlined" aria-hidden="true" /></template>
-                重新加载
-              </NButton>
-            </NAlert>
-          </template>
-        </div>
-
-        <!-- (b) 退回：二级单选 + 联动步骤列表 -->
-        <div v-else-if="actionMode === 'reject'" class="section">
-          <!-- 20260803-布局调整：把"退回方式"标题 + 两个退回方式 radio 放到同一行，节省纵向空间。
-               走和其他同模式一样的 section-title-row 样式。 -->
-          <div class="section-title-row">
-            <div class="section-title">选择退回方式</div>
-            <NTooltip placement="top" :show-arrow="true">
-              <template #trigger>
-                <NIcon class="section-title-hint-trigger" :size="14" aria-hidden="true">
-                  <Icon icon="ant-design:question-circle-outlined" aria-hidden="true" />
-                </NIcon>
-              </template>
-              选择本步骤驳回到哪个步骤：默认退回上一步，或明确指定流程前面某个审批步骤
-            </NTooltip>
-            <NRadioGroup v-model:value="rejectMode" class="step-radio-group step-radio-group--flush">
-              <NRadio value="source">退回上一步（触发本步骤的那一步）</NRadio>
-              <NRadio value="target">退回指定步（本流程前面所有审批步骤）</NRadio>
-            </NRadioGroup>
-          </div>
-
-          <div v-if="rejectMode === 'source'" style="margin-top: 12px">
-            <template v-if="loadingPrevious">
-              <NSpin size="small" />
-            </template>
-            <template v-else-if="previousStep">
-              <NRadioGroup v-model:value="selectedStepId" class="step-radio-group step-radio-group--inline">
-                <NSpace>
-                  <NRadio
-                    :value="previousStep.stepId"
-                    :label="`${previousStep.stepName}${previousStep.assignee ? '（办理人：' + previousStep.assignee + '）' : ''}`"
-                  />
-                </NSpace>
-              </NRadioGroup>
-            </template>
-            <template v-else>
-              <!-- 20260803-调整：删除左侧感叹号 icon（show-icon=false），样式更紧凑 -->
-              <NAlert :show-icon="false" type="info" title="没有上一步">
-                本步骤是流程的第一步，前面没有可退回的步骤。
-              </NAlert>
-            </template>
-          </div>
-
-          <div v-else-if="rejectMode === 'target'" style="margin-top: 12px">
-            <template v-if="loadingReject">
-              <NSpin size="small" />
-            </template>
-            <template v-else-if="rejectSteps.length > 0">
-              <NRadioGroup v-model:value="selectedStepId" class="step-radio-group step-radio-group--inline">
-                <NSpace>
-                  <NRadio
-                    v-for="step in rejectSteps"
-                    :key="step.stepId"
-                    :value="step.stepId"
-                    :label="step.stepName"
-                  />
-                </NSpace>
-              </NRadioGroup>
-            </template>
-            <template v-else>
-              <NAlert type="info" title="暂无可退回的步骤">
-                本流程前面没有已完成的审批步骤。
-              </NAlert>
-            </template>
-          </div>
-        </div>
-
-        <!-- (c) 自由提交 -->
-        <div v-else-if="actionMode === 'free'" class="section">
-          <!-- 20260803-布局对齐：把"自由选择步骤"标题 + Radio 组合并到同一行，
-               放不下时自动换行（与 next/reject 区域一致）。 -->
-          <div class="section-title-row">
-            <div class="section-title">自由选择步骤</div>
-            <!-- 20260803-新增：标题旁的 ? 图标 + tooltip，hover 展示说明文字，与 next/reject 区域一致 -->
-            <NTooltip placement="top" :show-arrow="true">
-              <template #trigger>
-                <NIcon class="section-title-hint-trigger" :size="14" aria-hidden="true">
-                  <Icon icon="ant-design:question-circle-outlined" aria-hidden="true" />
-                </NIcon>
-              </template>
-              列出当前流程图中所有可选的 UserTask 步骤（不仅限于流程图直接可达的下一节点），单选其一作为本步骤提交后的目标步骤；常用于跨节点跳转或特殊审批路由。
-            </NTooltip>
-            <template v-if="loadingAll">
-              <NSpin size="small" />
-            </template>
-            <template v-else-if="allSteps.length > 0">
-              <!-- 20260803-布局对齐：套一层 wrapper(step-radio-group--inline-title) 占剩余空间，
-                   与 next/reject 区域结构保持完全一致，确保父级 .section-title-row 的
-                   flex-wrap: wrap 能正确生效（步骤过多时自动换行）。 -->
-              <div class="step-radio-group--inline-title">
-                <NRadioGroup v-model:value="selectedStepId" class="step-radio-group step-radio-group--flush">
-                  <NRadio
-                    v-for="step in allSteps"
-                    :key="step.stepId"
-                    :value="step.stepId"
-                    :label="step.stepName"
-                  />
-                </NRadioGroup>
-              </div>
-            </template>
-          </div>
-          <template v-if="!loadingAll && allSteps.length === 0">
-            <!-- 20260731-调整：精确提示可能原因，并提供重试按钮
-                 20260803-调整：freeLoadError 非空时显示具体错误信息，帮助定位"用着用着挂掉"问题 -->
-            <NAlert type="warning" title="没有可选的步骤">
-              <div style="font-size: 12px; line-height: 1.6">
-                <template v-if="freeLoadError">
-                  接口错误：{{ freeLoadError }}
-                </template>
-                <template v-else>
-                  可能原因：① 当前任务已结束或被回收；② 流程定义中没有可用的 UserTask；③ 接口异常。
-                </template>
-                <div style="margin-top: 6px">taskId: <NText code>{{ flowInfo.taskId || '(空)' }}</NText></div>
-              </div>
-              <NButton size="tiny" style="margin-top: 8px" @click="reloadFreeSteps">
-                <template #icon><Icon icon="ant-design:reload-outlined" aria-hidden="true" /></template>
-                重新加载
-              </NButton>
-            </NAlert>
-          </template>
-        </div>
-
-        <!-- 第二步~第四步：选择主办人/经办人/抄送人（20260802-调整：任何情况都显示 3 行，+/− 按钮由 allowSelectUser 控制） -->
-        <template v-if="actionMode === 'next' || actionMode === 'free'">
-          <!-- 选择主办人 -->
-          <div v-if="stepConfig.showSponsor" class="section">
-            <div class="section-title">
-              <span>选择主办人</span>
-              <NTooltip placement="top" :show-arrow="true">
-                <template #trigger>
-                  <NIcon class="section-title-hint-trigger" :size="12" aria-hidden="true">
-                    <Icon icon="ant-design:question-circle-outlined" aria-hidden="true" />
-                  </NIcon>
-                </template>
-                主办理人，最多 1 人
-              </NTooltip>
-              <NButton
-                v-if="canAddSponsor"
-                size="tiny"
-                type="primary"
-                ghost
-                style="margin-left: 8px"
-                :disabled="!!selectedSponsor"
-                @click="emitAddUser('sponsor')"
-              >
-                <template #icon><Icon icon="ant-design:plus-outlined" aria-hidden="true" /></template>
-                添加
-              </NButton>
-            </div>
-            <div v-if="hasAnyUser(stepConfig.sponsorsOffice)" class="user-office-list">
-              <!-- 20260802-调整：主办人样式与经办人/抄送人保持一致（统一为 NCheckbox 列表）。
-                   强约束"最终只能选 1 人"：使用单选交互（选中 A 后再点 B 会自动取消 A），
-                   由 handleSponsorToggle 实现，selectedSponsor 始终只持有一个 userId。
-                   注意：不能用 NCheckboxGroup（其 value 是数组，无法在多选场景下做"再次点击取消选中"的精确单选语义）。 -->
-              <div v-for="office in stepConfig.sponsorsOffice" :key="office.id" class="user-office">
-                <div class="office-name">{{ office.name || '未命名部门' }}</div>
-                <div class="user-list">
-                  <div
-                    v-for="user in (office.childUser || [])"
-                    :key="user.id"
-                    class="user-checkbox-row"
-                    :class="{ 'is-selected': selectedSponsor === String(user.id) }"
-                  >
-                    <NCheckbox
-                      :checked="selectedSponsor === String(user.id)"
-                      @update:checked="(checked: boolean) => handleSponsorToggle(String(user.id), checked)"
-                      :label="(user.name || user.nickName || user.userName || '未知')"
-                      style="flex: 1"
-                    />
-<!-- 20260802-新增：主办人 × 移除按钮——真删除候选人员（不仅取消选中）。
-                     主办人强约束"必须有 1 人"——如果当前是主办人，点 × 后：
-                       1. 清空 selectedSponsor
-                       2. 从 sponsorsOffice 候选列表移除该 user
-                       3. 如果 sponsorsOffice 还有其他人，自动选第一个为新主办人（兜底体验）
-                       4. 经办人中的他保留（disabled 自动解除） -->
-                  <NButton
-                    v-if="selectedSponsor !== String(user.id)"
-                    text
-                    type="error"
-                    size="tiny"
-                    class="remove-btn"
-                    :title="selectedSponsor === String(user.id) ? '移除该主办人候选' : '清除该候选'"
-                    @click="removeSponsor(String(user.id))"
-                  >
-                    <template #icon><Icon icon="ant-design:close-circle-filled" aria-hidden="true" /></template>
-                  </NButton>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <NAlert v-else type="info" :show-icon="false" style="font-size: 12px">
-              暂无默认主办人{{ canAddSponsor ? '，请点击上方"添加"按钮选择' : '（步骤未配置默认经办人，将提交至系统兜底）' }}
-              <!-- 20260802-新增：数据为空时给出重试按钮，区分后端接口问题 vs 配置问题 -->
-              <NButton v-if="canReloadFromBackend" size="tiny" style="margin-top: 6px" @click="reloadStepData">
-                <template #icon><Icon icon="ant-design:reload-outlined" aria-hidden="true" /></template>
-                重新加载人员配置
-              </NButton>
-            </NAlert>
-          </div>
-
-          <!-- 选择经办人（可选） -->
-          <div v-if="stepConfig.showParticipant" class="section">
-            <div class="section-title">
-              <span>选择经办人</span>
-              <NTooltip placement="top" :show-arrow="true">
-                <template #trigger>
-                  <NIcon class="section-title-hint-trigger" :size="12" aria-hidden="true">
-                    <Icon icon="ant-design:question-circle-outlined" aria-hidden="true" />
-                  </NIcon>
-                </template>
-                协办人员，可多选
-              </NTooltip>
-              <NButton
-                v-if="canAddParticipant"
-                size="tiny"
-                type="primary"
-                ghost
-                style="margin-left: 8px"
-                @click="emitAddUser('participant')"
-              >
-                <template #icon><Icon icon="ant-design:plus-outlined" aria-hidden="true" /></template>
-                添加
-              </NButton>
-            </div>
-            <!-- 20260802-修复：经办人 UI 候选列表 = participantsOffice + sponsorsOffice 合并
-                 原因：当主办人 A 在 sponsorsOffice 但不在 participantsOffice 时（后端数据划分），
-                 A 选中为主办人后，必须能在经办人 UI 显示（带 disabled 锁）。
-                 把 sponsorsOffice 也合并进来，确保所有候选人可见。 -->
-            <div v-if="hasAnyUser(mergedParticipantCandidates)" class="user-office-list">
-              <!-- 20260802-调整：经办人 checkbox 中"当前主办人"对应的项 disabled（不可人为取消）。
-                   注意：变非主办人瞬间（selectedSponsor 改变）自动解除 disabled，可人为取消他的经办人位置。 -->
-              <NCheckboxGroup
-                :value="selectedParticipants"
-                @update:value="handleParticipantChange"
-              >
-                <div v-for="office in mergedParticipantCandidates" :key="office.id" class="user-office">
-                  <div class="office-name">{{ office.name || '未命名部门' }}</div>
-                  <div class="user-list">
-                    <div
-                      v-for="user in (office.childUser || [])"
-                      :key="user.id"
-                      class="user-checkbox-row"
-                      :class="{ 'is-selected': selectedParticipants.includes(String(user.id)) }"
-                    >
-                      <NCheckbox
-                        :value="String(user.id)"
-                        :label="(user.name || user.nickName || user.userName || '未知')"
-                        :disabled="selectedSponsor === String(user.id)"
-                        style="flex: 1"
-                      />
-                      <!-- 20260802-新增：明显的 × 移除按钮（替代"再次点击取消"语义）。
-                           已选中且不是当前主办人时显示，点击直接从 selectedParticipants 移除。
-                           注：合并后这里的 × 会真删经办人候选 + 选中态（participantsOffice 来源的）。
-                           sponsorsOffice 来源的人 × 不删 sponsorsOffice（那是主办人候选）。 -->
-                      <!-- 20260803-重构：X 按钮改为"始终显示"（只要不是当前主办人）。
-                           语义：移除该候选（无论是否已选）。
-                           - 已选时：X 等价"取消选中 + 从候选列表删除"
-                           - 未选时：X 等价"清除该候选（不选中）"
-                           这样候选列表里所有非主办人都有"一键移除"按钮。 -->
-                      <NButton
-                        v-if="selectedSponsor !== String(user.id)"
-                        text
-                        type="error"
-                        size="tiny"
-                        class="remove-btn"
-                        :title="selectedParticipants.includes(String(user.id)) ? '移除该经办人' : '清除该候选'"
-                        @click="removeParticipant(String(user.id))"
-                      >
-                        <template #icon><Icon icon="ant-design:close-circle-filled" aria-hidden="true" /></template>
-                      </NButton>
-                    </div>
-                  </div>
-                </div>
-              </NCheckboxGroup>
-            </div>
-            <NAlert v-else type="info" :show-icon="false" class="compact-alert" style="font-size: 12px">
-              暂无默认经办人{{ canAddParticipant ? '，请点击上方"添加"按钮选择' : '（未配置默认经办人，将提交至系统兜底）' }}
-              <NButton v-if="canReloadFromBackend" size="tiny" style="margin-top: 4px" @click="reloadStepData">
-                <template #icon><Icon icon="ant-design:reload-outlined" aria-hidden="true" /></template>
-                重新加载人员配置
-              </NButton>
-            </NAlert>
-          </div>
-
-          <!-- 选择抄送人（可选） -->
-          <div v-if="stepConfig.showCopyUser" class="section">
-            <div class="section-title">
-              <span>选择抄送人</span>
-              <NTooltip placement="top" :show-arrow="true">
-                <template #trigger>
-                  <NIcon class="section-title-hint-trigger" :size="12" aria-hidden="true">
-                    <Icon icon="ant-design:question-circle-outlined" aria-hidden="true" />
-                  </NIcon>
-                </template>
-                提交后通知，可多选
-              </NTooltip>
-              <NButton
-                v-if="canAddCopy"
-                size="tiny"
-                type="primary"
-                ghost
-                style="margin-left: 8px"
-                @click="emitAddUser('copy')"
-              >
-                <template #icon><Icon icon="ant-design:plus-outlined" aria-hidden="true" /></template>
-                添加
-              </NButton>
-            </div>
-            <div v-if="hasAnyUser(stepConfig.copyUserOffice)" class="user-office-list">
-              <NCheckboxGroup
-                :value="selectedCopyUsers"
-                @update:value="handleCopyUserChange"
-              >
-                <div v-for="office in stepConfig.copyUserOffice" :key="office.id" class="user-office">
-                  <div class="office-name">{{ office.name || '未命名部门' }}</div>
-                  <div class="user-list">
-                    <div
-                      v-for="user in (office.childUser || [])"
-                      :key="user.id"
-                      class="user-checkbox-row"
-                      :class="{ 'is-selected': selectedCopyUsers.includes(String(user.id)) }"
-                    >
-                      <NCheckbox
-                        :value="String(user.id)"
-                        :label="(user.name || user.nickName || user.userName || '未知')"
-                        style="flex: 1"
-                      />
-                      <!-- 20260803-重构：X 按钮始终显示（与主办人/经办人 X 同步）。
-                           语义：移除该候选（无论是否已选）。
-                           - 已选时：X 等价"取消选中 + 从候选列表删除"
-                           - 未选时：X 等价"清除该候选（不选中）" -->
-                      <NButton
-                        text
-                        type="error"
-                        size="tiny"
-                        class="remove-btn"
-                        :title="selectedCopyUsers.includes(String(user.id)) ? '移除该抄送人' : '清除该候选'"
-                        @click="removeCopyUser(String(user.id))"
-                      >
-                        <template #icon><Icon icon="ant-design:close-circle-filled" aria-hidden="true" /></template>
-                      </NButton>
-                    </div>
-                  </div>
-                </div>
-              </NCheckboxGroup>
-            </div>
-            <NAlert v-else type="info" :show-icon="false" class="compact-alert" style="font-size: 12px">
-              暂无默认抄送人{{ canAddCopy ? '，请点击上方"添加"按钮选择' : '（未配置默认人员，无法自选）' }}
-              <NButton v-if="canReloadFromBackend" size="tiny" style="margin-top: 4px" @click="reloadStepData">
-                <template #icon><Icon icon="ant-design:reload-outlined" aria-hidden="true" /></template>
-                重新加载人员配置
-              </NButton>
-            </NAlert>
-          </div>
-        </template>
-
-        <!-- 通知消息 -->
-        <div class="section">
-          <div class="section-title">通知消息</div>
-          <NInput
-            v-model:value="noticeMessage"
-            type="textarea"
-            :rows="2"
-            placeholder="填写通知消息内容..."
-          />
-        </div>
-
-        <!-- 审批意见（可选） -->
-        <div class="section">
-          <div class="section-title">审批意见（可选）</div>
-          <NInput
-            v-model:value="opinionText"
-            type="textarea"
-            :rows="2"
-            placeholder="填写审批意见..."
-          />
-        </div>
-
-        <!-- 附件上传 -->
-        <div class="section">
-          <div class="section-title">附件（可选）</div>
-          <NUpload
-            v-model:file-list="fileList"
-            :multiple="true"
-            :max="5"
-            accept="image/*"
-            :custom-request="handleUpload"
-            :show-file-list="true"
-          >
-            <NButton size="small">
-              <template #icon>
-                <Icon icon="ant-design:upload-outlined" aria-hidden="true" />
-              </template>
-              上传图片附件
-            </NButton>
-          </NUpload>
-        </div>
-      </div>
-    </NSpin>
-
-    <template #footer>
-      <NSpace justify="end">
-        <NButton @click="handleCancel">取消</NButton>
-        <NButton type="primary" @click="handleConfirm">确认提交</NButton>
-      </NSpace>
-    </template>
-  </NModal>
-</template>
-
 <script setup lang="ts">
 /**
  * 步骤选择器（StepSelector）- 提交流程中选择下一步骤和办理人。
@@ -557,20 +53,43 @@
  *
  * @see trunk/src/views/flow/StepSelector.vue
  */
-import { ref, reactive, computed, watch, nextTick } from 'vue';
-import { NModal, NButton, NSpace, NForm, NFormItem, NRadioGroup, NRadio, NInput, NUpload, NSpin, NAvatar, NTooltip, NText, NIcon, NDivider, NCheckboxGroup, NCheckbox, NAlert, useMessage } from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
-
-
-;;;
-import Icon from '@/components/common/Icon.vue';
+import { computed, nextTick, reactive, ref, watch } from 'vue';
 import {
+  NAlert,
+  NAvatar,
+  NButton,
+  NCheckbox,
+  NCheckboxGroup,
+  NDivider,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NModal,
+  NRadio,
+  NRadioGroup,
+  NSpace,
+  NSpin,
+  NText,
+  NTooltip,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+import {
+  fetchAllSubmitSteps,
+  fetchFlowDiagnose,
   fetchNextSteps,
   fetchPreviousSourceStep,
-  fetchAllSubmitSteps,
-  fetchRejectableSteps,
-  fetchFlowDiagnose
+  fetchRejectableSteps
 } from '@/service/api/workflow';
+import Icon from '@/components/common/Icon.vue';
+
+const props = withDefaults(defineProps<Props>(), {
+  visible: false
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'StepSelector' });
 
@@ -635,12 +154,6 @@ interface StepConfirmData {
   /** 20260731-新增：找不到经办人处理策略 */
   noParticipantStrategy?: string;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  visible: false
-});
-
-const emit = defineEmits<Emits>();
 
 // ==================== 常量 ====================
 
@@ -735,8 +248,8 @@ const initialized = ref(false);
 const isFlowEnd = ref(false);
 
 /** 流程结束的判断：只有一个 step 且 ID 为 'end' */
-const isSingleEndStep = computed(() =>
-  stepConfig.nextStepList.length === 1 && stepConfig.nextStepList[0].value === 'end'
+const isSingleEndStep = computed(
+  () => stepConfig.nextStepList.length === 1 && stepConfig.nextStepList[0].value === 'end'
 );
 
 /**
@@ -753,10 +266,10 @@ const selectedStepLabel = computed(() => {
   const sid = selectedStepId.value;
   if (!sid) return '（未选择）';
   const found =
-    stepConfig.nextStepList.find((s) => s.value === sid) ||
+    stepConfig.nextStepList.find(s => s.value === sid) ||
     (previousStep.value && previousStep.value.stepId === sid ? previousStep.value : null) ||
-    rejectSteps.value.find((s) => s.stepId === sid) ||
-    allSteps.value.find((s) => s.stepId === sid);
+    rejectSteps.value.find(s => s.stepId === sid) ||
+    allSteps.value.find(s => s.stepId === sid);
   if (found) {
     // 优先 stepName，回退到 value / label，最后才是 stepId。
     // 这样即使后端漏给 stepName（只有 Activity_1tjbncb），仍能给出合理的回退。
@@ -826,10 +339,10 @@ const fullStepData = ref<Record<string, any>[]>([]);
  * 切回 next 时 fullStepData 是空，watch(selectedStepId) 找不到 stepData）。
  */
 const dataCache = ref<{
-  nextSteps: Record<string, any>[];                  // next 模式候选步骤（含完整人员配置）
-  previousSourceStep: { stepId: string; stepName: string; assignee?: string } | null;  // 退回上一步（唯一）
-  rejectableSteps: { stepId: string; stepName: string }[];  // 退回指定步列表
-  allSubmitSteps: Record<string, any>[];             // 自由提交候选步骤（含完整人员配置）
+  nextSteps: Record<string, any>[]; // next 模式候选步骤（含完整人员配置）
+  previousSourceStep: { stepId: string; stepName: string; assignee?: string } | null; // 退回上一步（唯一）
+  rejectableSteps: { stepId: string; stepName: string }[]; // 退回指定步列表
+  allSubmitSteps: Record<string, any>[]; // 自由提交候选步骤（含完整人员配置）
 }>({
   nextSteps: [],
   previousSourceStep: null,
@@ -884,7 +397,7 @@ function applyStepData(stepData: Record<string, any> | undefined | null) {
 }
 
 /** 监听步骤变化，应用对应的人员配置（不再请求后端，从 cache 同步读） */
-watch(selectedStepId, (newStepId) => {
+watch(selectedStepId, newStepId => {
   // 20260803-修复：增加 initialized 守卫。
   // 场景：show() 末尾 await preloadAllData() 完成 → 设 initialized=true 之前，
   //       applyNextStepsToUI/applyAllSubmitToUI 等"程序主动设值"已经触发了若干次 selectedStepId 变化，
@@ -896,31 +409,47 @@ watch(selectedStepId, (newStepId) => {
   // 优先级：nextSteps > allSubmitSteps > previousSourceStep > rejectableSteps
   let stepData: Record<string, any> | undefined;
   if (actionMode.value === 'free') {
-    stepData = dataCache.value.allSubmitSteps.find((item) => item.stepId === newStepId);
+    stepData = dataCache.value.allSubmitSteps.find(item => item.stepId === newStepId);
   } else if (actionMode.value === 'reject') {
     // reject 模式：source 是单个，target 是列表
     const prev = dataCache.value.previousSourceStep;
     if (prev && prev.stepId === newStepId) {
       // previousSourceStep 不含完整人员配置，但来源是已完成的步骤，不会再有"主办人/经办人"配置
       // 用 allSubmitSteps 里找（allSubmitSteps 是所有 UserTask 的全集）
-      stepData = dataCache.value.allSubmitSteps.find((item) => item.stepId === newStepId);
+      stepData = dataCache.value.allSubmitSteps.find(item => item.stepId === newStepId);
       if (!stepData && prev) {
-        stepData = { ...prev, sponsorsOffice: [], participantsOffice: [], copyUserOffice: [],
-                     showSponsor: false, showParticipant: false, showCopyUser: false, allowSelectUser: false };
+        stepData = {
+          ...prev,
+          sponsorsOffice: [],
+          participantsOffice: [],
+          copyUserOffice: [],
+          showSponsor: false,
+          showParticipant: false,
+          showCopyUser: false,
+          allowSelectUser: false
+        };
       }
     } else {
-      const rejectItem = dataCache.value.rejectableSteps.find((item) => item.stepId === newStepId);
+      const rejectItem = dataCache.value.rejectableSteps.find(item => item.stepId === newStepId);
       if (rejectItem) {
-        stepData = dataCache.value.allSubmitSteps.find((item) => item.stepId === newStepId);
+        stepData = dataCache.value.allSubmitSteps.find(item => item.stepId === newStepId);
         if (!stepData) {
-          stepData = { ...rejectItem, sponsorsOffice: [], participantsOffice: [], copyUserOffice: [],
-                       showSponsor: false, showParticipant: false, showCopyUser: false, allowSelectUser: false };
+          stepData = {
+            ...rejectItem,
+            sponsorsOffice: [],
+            participantsOffice: [],
+            copyUserOffice: [],
+            showSponsor: false,
+            showParticipant: false,
+            showCopyUser: false,
+            allowSelectUser: false
+          };
         }
       }
     }
   } else {
     // next 模式
-    stepData = dataCache.value.nextSteps.find((item) => item.stepId === newStepId);
+    stepData = dataCache.value.nextSteps.find(item => item.stepId === newStepId);
   }
 
   applyStepData(stepData);
@@ -955,7 +484,7 @@ function isUserInOfficeList(userId: string, officeList: OfficeGroup[]): boolean 
  */
 function hasAnyUser(officeList: OfficeGroup[] | undefined): boolean {
   if (!Array.isArray(officeList)) return false;
-  return officeList.some((office) => Array.isArray(office?.childUser) && office.childUser.length > 0);
+  return officeList.some(office => Array.isArray(office?.childUser) && office.childUser.length > 0);
 }
 
 /**
@@ -979,9 +508,7 @@ function hasAnyUser(officeList: OfficeGroup[] | undefined): boolean {
  */
 function isAddAllowed(kind: 'sponsor' | 'participant' | 'copy'): boolean {
   const targetKey =
-    kind === 'sponsor' ? 'sponsorsOffice'
-      : kind === 'participant' ? 'participantsOffice'
-        : 'copyUserOffice';
+    kind === 'sponsor' ? 'sponsorsOffice' : kind === 'participant' ? 'participantsOffice' : 'copyUserOffice';
   const isEmpty = !hasAnyUser((stepConfig as any)[targetKey]);
   // 空 → 强制显示；有 → 看 allowSelectUser
   return isEmpty || stepConfig.allowSelectUser === true;
@@ -996,9 +523,9 @@ const canAddCopy = computed(() => isAddAllowed('copy'));
  * 用法：当用户怀疑后端接口不稳定时，可以点此按钮重新拉一次数据。
  */
 const canReloadFromBackend = computed(() => {
-  return canAddSponsor.value && canAddParticipant.value && canAddCopy.value
-    && !!flowInfo.taskId
-    && !isFlowEnd.value;
+  return (
+    canAddSponsor.value && canAddParticipant.value && canAddCopy.value && Boolean(flowInfo.taskId) && !isFlowEnd.value
+  );
 });
 
 /**
@@ -1035,10 +562,10 @@ async function reloadStepData() {
 async function reloadFreeSteps() {
   if (!flowInfo.taskId) return;
   loadingAll.value = true;
-  freeLoadError.value = '';  // 20260803-新增：清空旧错误
+  freeLoadError.value = ''; // 20260803-新增：清空旧错误
   try {
     const res: any = await fetchAllSubmitSteps(flowInfo.taskId);
-    const data = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : []);
+    const data = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [];
     dataCache.value.allSubmitSteps = data
       .filter((it: any) => it && (it.stepId || it.id))
       .map((it: any) => ({
@@ -1097,12 +624,10 @@ const mergedParticipantCandidates = computed<OfficeGroup[]>(() => {
   }
 
   // 2. sponsorsOffice 中尚未出现的人，按部门分组追加
-  const sponsorsList: OfficeGroup[] = Array.isArray(stepConfig.sponsorsOffice)
-    ? stepConfig.sponsorsOffice
-    : [];
+  const sponsorsList: OfficeGroup[] = Array.isArray(stepConfig.sponsorsOffice) ? stepConfig.sponsorsOffice : [];
   for (const office of sponsorsList) {
     const newUsers: UserItem[] = [];
-    for (const u of (office.childUser || [])) {
+    for (const u of office.childUser || []) {
       if (!u || u.id === undefined || u.id === null) continue;
       const uid = String(u.id);
       if (!seenUserIds.has(uid)) {
@@ -1112,8 +637,8 @@ const mergedParticipantCandidates = computed<OfficeGroup[]>(() => {
     }
     if (newUsers.length > 0) {
       result.push({
-        id: office.id + '__sponsor-source',
-        name: (office.name || '未命名部门') + '（主办人候选）',
+        id: `${office.id}__sponsor-source`,
+        name: `${office.name || '未命名部门'}（主办人候选）`,
         childUser: newUsers
       });
     }
@@ -1139,8 +664,11 @@ function emitAddUser(kind: 'sponsor' | 'participant' | 'copy') {
  */
 function setAddedUsers(kind: 'sponsor' | 'participant' | 'copy', users: Array<Record<string, any>>) {
   if (!Array.isArray(users) || users.length === 0) return;
-  const targetKey = kind === 'sponsor' ? 'sponsorsOffice' : kind === 'participant' ? 'participantsOffice' : 'copyUserOffice';
-  const currentList: OfficeGroup[] = Array.isArray((stepConfig as any)[targetKey]) ? (stepConfig as any)[targetKey] : [];
+  const targetKey =
+    kind === 'sponsor' ? 'sponsorsOffice' : kind === 'participant' ? 'participantsOffice' : 'copyUserOffice';
+  const currentList: OfficeGroup[] = Array.isArray((stepConfig as any)[targetKey])
+    ? (stepConfig as any)[targetKey]
+    : [];
   // 合并到第一个 office，若无 office 则新增一个
   const nextList: OfficeGroup[] = JSON.parse(JSON.stringify(currentList));
   if (nextList.length === 0) {
@@ -1218,15 +746,19 @@ interface OfficeGroup {
  * @param stepId 当前步骤ID
  * @param workName 流程实际标题（如果没有传，函数内部会用 instId 调用 fetchProcessInstance 兜底拉取）
  */
-async function show(
-  instId: string,
-  taskId: string,
-  stepId: string,
-  workName: string
-) {
+async function show(instId: string, taskId: string, stepId: string, workName: string) {
   // 20260731-新增：重置 initialized，防止旧数据残留导致 watch 误触发
   initialized.value = false;
-  console.log('[StepSelector] show() 被调用: instId=', instId, 'taskId=', taskId, 'stepId=', stepId, 'workName=', workName);
+  console.log(
+    '[StepSelector] show() 被调用: instId=',
+    instId,
+    'taskId=',
+    taskId,
+    'stepId=',
+    stepId,
+    'workName=',
+    workName
+  );
 
   // 参数校验（防止空参数导致后端错误）
   if (!taskId) {
@@ -1275,14 +807,10 @@ async function show(
   // 20260731-调整：仅当 noticeMessage 是空或仍然匹配模板时，才注入真实标题。
   // 已有用户自定义内容时绝不覆盖。
   const currentNotice = noticeMessage.value || '';
-  const isDefaultOrEmpty =
-    currentNotice === '' ||
-    /^您有一条"[^"]*"待办通知$/.test(currentNotice);
+  const isDefaultOrEmpty = currentNotice === '' || /^您有一条"[^"]*"待办通知$/.test(currentNotice);
   if (isDefaultOrEmpty) {
     // 真实标题优先（来自父级或后端兜底），没有就留空，绝不写占位符
-    noticeMessage.value = flowInfo.workName
-      ? `您有一条"${flowInfo.workName}"待办通知`
-      : '';
+    noticeMessage.value = flowInfo.workName ? `您有一条"${flowInfo.workName}"待办通知` : '';
   }
 
   // 20260731-新增：清空上一次的加载错误
@@ -1410,7 +938,7 @@ async function preloadAllData() {
         // 指数退避：第 1 次失败等 300ms，第 2 次等 600ms
         const delay = 300 * (attempt + 1);
         console.warn(`[StepSelector] ${label} 第 ${attempt + 1} 次失败，${delay}ms 后重试:`, err?.message || err);
-        await new Promise((resolve) => setTimeout(resolve, delay));
+        await new Promise(resolve => setTimeout(resolve, delay));
       }
     }
     throw lastErr;
@@ -1423,7 +951,7 @@ async function preloadAllData() {
   tasks.push(
     withRetry(() => fetchNextSteps(flowInfo.taskId), '预加载 next-steps')
       .then((res: any) => {
-        const rawArr = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : []);
+        const rawArr = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [];
         const safeData = rawArr
           .map((item: Record<string, any>) => ({
             ...item,
@@ -1433,7 +961,7 @@ async function preloadAllData() {
           .filter((item: Record<string, any>) => item.stepId);
         dataCache.value.nextSteps = safeData;
         cacheLoaded.value.next = true;
-        loadError.value = '';  // 20260803-新增：成功后清掉旧错误
+        loadError.value = ''; // 20260803-新增：成功后清掉旧错误
 
         // next 模式默认选中第一个步骤
         if (actionMode.value === 'next') {
@@ -1484,7 +1012,7 @@ async function preloadAllData() {
   tasks.push(
     withRetry(() => fetchRejectableSteps(flowInfo.taskId), '预加载 rejectable-steps')
       .then((res: any) => {
-        const data = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : []);
+        const data = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [];
         dataCache.value.rejectableSteps = data
           .filter((it: any) => it && it.stepId)
           .map((it: any) => ({
@@ -1508,7 +1036,7 @@ async function preloadAllData() {
   tasks.push(
     withRetry(() => fetchAllSubmitSteps(flowInfo.taskId), '预加载 all-submit-steps')
       .then((res: any) => {
-        const data = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : []);
+        const data = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [];
         dataCache.value.allSubmitSteps = data
           .filter((it: any) => it && (it.stepId || it.id))
           .map((it: any) => ({
@@ -1517,7 +1045,7 @@ async function preloadAllData() {
             stepName: String(it.stepName || it.stepId || it.id || '')
           }));
         cacheLoaded.value.all = true;
-        freeLoadError.value = '';  // 20260803-新增：成功后清掉旧错误
+        freeLoadError.value = ''; // 20260803-新增：成功后清掉旧错误
 
         if (actionMode.value === 'free') {
           applyAllSubmitToUI();
@@ -1549,11 +1077,11 @@ function applyNextStepsToUI() {
     return;
   }
   fullStepData.value = safeData;
-  stepConfig.nextStepList = safeData.map((item) => ({
+  stepConfig.nextStepList = safeData.map(item => ({
     label: item.stepName || item.stepId,
     value: item.stepId,
     key: item.stepId,
-    defaultStep: !!item.defaultStep
+    defaultStep: Boolean(item.defaultStep)
   }));
 
   const isEnd = safeData.length === 1 && safeData[0].stepId === 'end';
@@ -1565,8 +1093,8 @@ function applyNextStepsToUI() {
     selectedStepId.value = '';
   } else {
     isFlowEnd.value = false;
-    const defaultStep = safeData.find((item) => item.defaultStep);
-    const targetStepId = defaultStep ? defaultStep.stepId : (safeData[0]?.stepId || '');
+    const defaultStep = safeData.find(item => item.defaultStep);
+    const targetStepId = defaultStep ? defaultStep.stepId : safeData[0]?.stepId || '';
     const targetStep = defaultStep || safeData[0] || {};
     stepConfig.sponsorsOffice = Array.isArray(targetStep.sponsorsOffice) ? targetStep.sponsorsOffice : [];
     stepConfig.participantsOffice = Array.isArray(targetStep.participantsOffice) ? targetStep.participantsOffice : [];
@@ -1605,7 +1133,7 @@ function applyRejectTargetToUI() {
  */
 function applyAllSubmitToUI() {
   const data = dataCache.value.allSubmitSteps;
-  allSteps.value = data.map((it) => ({
+  allSteps.value = data.map(it => ({
     stepId: String(it.stepId || it.id || ''),
     stepName: String(it.stepName || it.stepId || it.id || ''),
     sponsorsOffice: Array.isArray(it.sponsorsOffice) ? it.sponsorsOffice : [],
@@ -1631,7 +1159,7 @@ function applyAllSubmitToUI() {
  * 20260731-新增：监听动作类型变化，加载对应类型的步骤数据。
  * 切换动作时清空已选步骤和人员，强制用户重新选。
  */
-watch(actionMode, async (newMode) => {
+watch(actionMode, async newMode => {
   // 20260731-新增：initialized 为 false 时跳过，防止 modal 已显示但 show() 尚未初始化 taskId
   if (!initialized.value || !flowInfo.taskId) return;
 
@@ -1653,7 +1181,7 @@ watch(actionMode, async (newMode) => {
     // 如果 applyNextStepsToUI 没设 selectedStepId（流程已结束的情况），watch(selectedStepId) 不会触发
     // 所以这里手动触发一次人员配置应用
     if (selectedStepId.value && !isFlowEnd.value) {
-      const stepData = dataCache.value.nextSteps.find((s) => s.stepId === selectedStepId.value);
+      const stepData = dataCache.value.nextSteps.find(s => s.stepId === selectedStepId.value);
       applyStepData(stepData);
     }
   } else if (newMode === 'reject') {
@@ -1680,7 +1208,7 @@ watch(actionMode, async (newMode) => {
     applyAllSubmitToUI();
     // 手动应用人员配置（applyAllSubmitToUI 设了 selectedStepId 但 watch 已被上面 selectedStepId.value='' 清掉）
     if (selectedStepId.value) {
-      const stepData = dataCache.value.allSubmitSteps.find((s) => s.stepId === selectedStepId.value);
+      const stepData = dataCache.value.allSubmitSteps.find(s => s.stepId === selectedStepId.value);
       applyStepData(stepData);
     }
   }
@@ -1689,7 +1217,7 @@ watch(actionMode, async (newMode) => {
 /**
  * 20260731-新增：监听二级退回模式联动。
  */
-watch(rejectMode, async (mode) => {
+watch(rejectMode, async mode => {
   // 20260731-新增：initialized 为 false 时跳过，防止 modal 已显示但 show() 尚未初始化 taskId
   if (!initialized.value || actionMode.value !== 'reject' || !flowInfo.taskId) return;
   selectedStepId.value = '';
@@ -1777,9 +1305,7 @@ function findUserInOfficeList(userId: string, officeList: OfficeGroup[]): UserIt
 function syncSponsorToParticipants(userId: string) {
   const uid = String(userId);
   if (!uid) return;
-  const otherParticipants = selectedParticipants.value
-    .filter((id) => String(id) !== uid)
-    .map((id) => String(id));
+  const otherParticipants = selectedParticipants.value.filter(id => String(id) !== uid).map(id => String(id));
   selectedParticipants.value = [uid, ...otherParticipants];
 }
 
@@ -1824,7 +1350,7 @@ function handleParticipantChange(values: string[]) {
   }
 
   // 去重（过滤空字符串）
-  const uniqueValues = Array.from(new Set(values.filter((v) => v && v !== '')));
+  const uniqueValues = Array.from(new Set(values.filter(v => v && v !== '')));
 
   // 兜底：主办人 必是 经办人之一
   // ① 当前有主办人：强制把 sponsor 注入 uniqueValues（即使缺也不补回其他已删除项，保持用户意图）
@@ -1857,15 +1383,14 @@ function removeSponsor(userId: string) {
     selectedSponsor.value = '';
   }
   // 同时从 selectedParticipants 中去掉他（避免被 disabled 锁死）
-  selectedParticipants.value = selectedParticipants.value.filter((id) => String(id) !== uid);
+  selectedParticipants.value = selectedParticipants.value.filter(id => String(id) !== uid);
 
   // 2. 从 sponsorsOffice 候选列表真删除
   removeUserFromOfficeList('sponsorsOffice', uid);
 
   // 3. 兜底：自动选新主办人（候选列表的第一个 user）
   const remainingOffices = stepConfig.sponsorsOffice || [];
-  const firstUser = remainingOffices
-    .flatMap((o) => (Array.isArray(o.childUser) ? o.childUser : []))[0];
+  const firstUser = remainingOffices.flatMap(o => (Array.isArray(o.childUser) ? o.childUser : []))[0];
   if (firstUser && String(firstUser.id)) {
     handleSponsorToggle(String(firstUser.id), true);
   }
@@ -1894,7 +1419,7 @@ function removeParticipant(userId: string) {
   }
 
   // 1. 取消勾选
-  const next = selectedParticipants.value.filter((id) => String(id) !== uid);
+  const next = selectedParticipants.value.filter(id => String(id) !== uid);
   if (next.length === 0 && selectedSponsor.value) {
     next.push(selectedSponsor.value);
   }
@@ -1913,7 +1438,7 @@ function removeCopyUser(userId: string) {
   const uid = String(userId);
 
   // 1. 取消勾选
-  selectedCopyUsers.value = selectedCopyUsers.value.filter((id) => String(id) !== uid);
+  selectedCopyUsers.value = selectedCopyUsers.value.filter(id => String(id) !== uid);
 
   // 2. 从候选列表 copyUserOffice 中真删除该人员
   removeUserFromOfficeList('copyUserOffice', uid);
@@ -1937,14 +1462,14 @@ function removeUserFromOfficeList(
     ? (stepConfig as any)[targetKey]
     : [];
   const nextList: OfficeGroup[] = currentList
-    .map((office) => ({
+    .map(office => ({
       ...office,
       childUser: Array.isArray(office.childUser)
         ? office.childUser.filter((u: UserItem) => String(u?.id) !== String(userId))
         : []
     }))
     // 空部门不要保留（视觉上不会显示空标题）
-    .filter((office) => Array.isArray(office.childUser) && office.childUser.length > 0);
+    .filter(office => Array.isArray(office.childUser) && office.childUser.length > 0);
 
   // 整组赋值，触发 reactive 通知
   (stepConfig as any)[targetKey] = nextList;
@@ -1961,10 +1486,7 @@ function removeUserFromOfficeList(
  * @param user 完整的 user 对象（包含 id, name, nickName, userName 等）
  * @returns true=已添加/false=原本就存在/列表为空
  */
-function ensureUserInOfficeList(
-  targetKey: 'sponsorsOffice' | 'participantsOffice' | 'copyUserOffice',
-  user: UserItem
-) {
+function ensureUserInOfficeList(targetKey: 'sponsorsOffice' | 'participantsOffice' | 'copyUserOffice', user: UserItem) {
   if (!user || user.id === undefined || user.id === null) return false;
   const uid = String(user.id);
   const currentList: OfficeGroup[] = Array.isArray((stepConfig as any)[targetKey])
@@ -1974,7 +1496,7 @@ function ensureUserInOfficeList(
     // 列表为空 → 创建一个"默认部门"组来容纳该用户
     (stepConfig as any)[targetKey] = [
       {
-        id: 'sponsor-office-' + uid,
+        id: `sponsor-office-${uid}`,
         name: '默认部门',
         childUser: [user]
       }
@@ -2030,7 +1552,7 @@ function handleUpload(options: {
   formData.append('file', fileObj);
 
   const xhr = new XMLHttpRequest();
-  xhr.upload.onprogress = (e) => {
+  xhr.upload.onprogress = e => {
     if (e.lengthComputable) {
       options.onProgress(Math.round((e.loaded / e.total) * 100));
     }
@@ -2134,7 +1656,7 @@ function handleConfirm() {
   // 抄送人不在校验范围内——抄送不参与办理。
   const hasSelectedSponsor = Boolean(selectedSponsor.value);
   const hasSelectedParticipants = Array.isArray(selectedParticipants.value) && selectedParticipants.value.length > 0;
-  
+
   if (!hasSelectedSponsor && !hasSelectedParticipants) {
     message.warning('请选择主办人或经办人，必须明确选择其中之一才能提交');
     return;
@@ -2159,9 +1681,7 @@ function emitConfirm() {
   const participants = Array.isArray(selectedParticipants.value)
     ? selectedParticipants.value.filter(Boolean).join(',')
     : '';
-  const ccUserIds = Array.isArray(selectedCopyUsers.value)
-    ? selectedCopyUsers.value.filter(Boolean).join(',')
-    : '';
+  const ccUserIds = Array.isArray(selectedCopyUsers.value) ? selectedCopyUsers.value.filter(Boolean).join(',') : '';
 
   emit('ok', {
     instId: flowInfo.instId,
@@ -2197,6 +1717,516 @@ function handleCancel() {
 
 defineExpose({ show, setAddedUsers });
 </script>
+
+<template>
+  <NModal
+    :show="visible"
+    preset="card"
+    class="step-selector-modal"
+    style="width: 920px; max-height: 85vh"
+    title="选择下一步骤"
+    :mask-closable="false"
+    @update:show="val => emit('update:visible', val)"
+  >
+    <NSpin :show="loading">
+      <!-- 无步骤时提示 -->
+      <NAlert v-if="isFlowEnd || isSingleEndStep" type="success" title="流程即将结束">
+        该流程已流转到最后一步，提交后将结束流程。
+      </NAlert>
+
+      <!-- 20260731-新增：noDialog免选步骤提示 -->
+      <NAlert v-else-if="stepConfig.noDialog" type="info" title="免选步骤">
+        本步骤已配置为免选步骤模式，提交后将自动按默认配置流转到下一步。
+      </NAlert>
+
+      <div v-else class="step-selector-body">
+        <!--
+ 选择动作类型（20260731-调整：去掉"第一步："序号；20260803-调整：说明文字改为悬浮 tooltip）
+             20260803-布局调整：把"下一步/退回/自由提交"三个 radio 放到"选择动作类型"标题同一行右侧，
+               节省纵向空间，避免用户在首次进入时把"选择动作类型"误认为一段说明文字。 
+-->
+        <div class="section">
+          <div class="section-title-row">
+            <div class="section-title">选择动作类型</div>
+            <NTooltip placement="top" :show-arrow="true">
+              <template #trigger>
+                <NIcon class="section-title-hint-trigger" :size="14" aria-hidden="true">
+                  <Icon icon="ant-design:question-circle-outlined" aria-hidden="true" />
+                </NIcon>
+              </template>
+              决定本次提交的目标步骤范围与人员处理方式
+            </NTooltip>
+            <NRadioGroup
+              v-model:value="actionMode"
+              class="step-radio-group step-radio-group--inline action-mode-inline"
+            >
+              <NRadio value="next">下一步</NRadio>
+              <NRadio value="reject">退回</NRadio>
+              <NRadio value="free">自由提交</NRadio>
+            </NRadioGroup>
+          </div>
+        </div>
+
+        <!-- 第一步下半段：根据 actionMode 切换不同的步骤列表 -->
+        <!-- (a) 选择下一步骤 -->
+        <div v-if="actionMode === 'next'" class="section">
+          <!--
+ 20260803-布局调整：把"选择下一步骤"标题 + 后续步骤 radio 合并到同一行，
+               放不下时自动换行（flex-wrap: wrap）。
+               错误/空状态 NAlert 用 section-full-row 强制独占整行，不破坏布局。 
+-->
+          <div class="section-title-row">
+            <div class="section-title">选择下一步骤</div>
+            <NTooltip placement="top" :show-arrow="true">
+              <template #trigger>
+                <NIcon class="section-title-hint-trigger" :size="14" aria-hidden="true">
+                  <Icon icon="ant-design:question-circle-outlined" aria-hidden="true" />
+                </NIcon>
+              </template>
+              列出当前任务按流程图可流转到的下一步骤（一个或多个），单选其一作为本步骤提交后的目标步骤
+            </NTooltip>
+            <!--
+ 20260803-布局细化：用一层 wrapper 接住 flex，让 NRadioGroup 自身保持 Naive UI 默认行为，
+                 避免它内部的 splitor / display 规则与父级 flex 布局打架。 
+-->
+            <div v-if="!loadError && stepConfig.nextStepList.length > 0" class="step-radio-group--inline-title">
+              <NRadioGroup v-model:value="selectedStepId" class="step-radio-group step-radio-group--flush">
+                <NRadio
+                  v-for="step in stepConfig.nextStepList"
+                  :key="step.value"
+                  :value="step.value"
+                  :label="step.label"
+                />
+              </NRadioGroup>
+            </div>
+          </div>
+          <!-- 20260731-调整：后端错误时显示空状态 + 错误提示，不当作可选项 -->
+          <NAlert v-if="loadError" type="error" :title="loadError" class="section-full-row" />
+          <!-- 20260803-新增：未报错但 nextStepList 也为空时的空状态（一般是流程已结束或极端 race condition） -->
+          <template v-else-if="stepConfig.nextStepList.length === 0">
+            <NAlert type="info" title="没有可选的下一步骤" class="section-full-row">
+              <div style="font-size: 12px; line-height: 1.6">
+                可能原因：① 当前任务已结束或被回收；② 流程定义中没有可用的 UserTask；③ 接口异常。
+                <div style="margin-top: 6px">
+                  taskId:
+                  <NText code>{{ flowInfo.taskId || '(空)' }}</NText>
+                </div>
+              </div>
+              <NButton size="tiny" style="margin-top: 8px" @click="reloadStepData">
+                <template #icon><Icon icon="ant-design:reload-outlined" aria-hidden="true" /></template>
+                重新加载
+              </NButton>
+            </NAlert>
+          </template>
+        </div>
+
+        <!-- (b) 退回：二级单选 + 联动步骤列表 -->
+        <div v-else-if="actionMode === 'reject'" class="section">
+          <!--
+ 20260803-布局调整：把"退回方式"标题 + 两个退回方式 radio 放到同一行，节省纵向空间。
+               走和其他同模式一样的 section-title-row 样式。 
+-->
+          <div class="section-title-row">
+            <div class="section-title">选择退回方式</div>
+            <NTooltip placement="top" :show-arrow="true">
+              <template #trigger>
+                <NIcon class="section-title-hint-trigger" :size="14" aria-hidden="true">
+                  <Icon icon="ant-design:question-circle-outlined" aria-hidden="true" />
+                </NIcon>
+              </template>
+              选择本步骤驳回到哪个步骤：默认退回上一步，或明确指定流程前面某个审批步骤
+            </NTooltip>
+            <NRadioGroup v-model:value="rejectMode" class="step-radio-group step-radio-group--flush">
+              <NRadio value="source">退回上一步（触发本步骤的那一步）</NRadio>
+              <NRadio value="target">退回指定步（本流程前面所有审批步骤）</NRadio>
+            </NRadioGroup>
+          </div>
+
+          <div v-if="rejectMode === 'source'" style="margin-top: 12px">
+            <template v-if="loadingPrevious">
+              <NSpin size="small" />
+            </template>
+            <template v-else-if="previousStep">
+              <NRadioGroup v-model:value="selectedStepId" class="step-radio-group step-radio-group--inline">
+                <NSpace>
+                  <NRadio
+                    :value="previousStep.stepId"
+                    :label="`${previousStep.stepName}${previousStep.assignee ? '（办理人：' + previousStep.assignee + '）' : ''}`"
+                  />
+                </NSpace>
+              </NRadioGroup>
+            </template>
+            <template v-else>
+              <!-- 20260803-调整：删除左侧感叹号 icon（show-icon=false），样式更紧凑 -->
+              <NAlert :show-icon="false" type="info" title="没有上一步">
+                本步骤是流程的第一步，前面没有可退回的步骤。
+              </NAlert>
+            </template>
+          </div>
+
+          <div v-else-if="rejectMode === 'target'" style="margin-top: 12px">
+            <template v-if="loadingReject">
+              <NSpin size="small" />
+            </template>
+            <template v-else-if="rejectSteps.length > 0">
+              <NRadioGroup v-model:value="selectedStepId" class="step-radio-group step-radio-group--inline">
+                <NSpace>
+                  <NRadio v-for="step in rejectSteps" :key="step.stepId" :value="step.stepId" :label="step.stepName" />
+                </NSpace>
+              </NRadioGroup>
+            </template>
+            <template v-else>
+              <NAlert type="info" title="暂无可退回的步骤">本流程前面没有已完成的审批步骤。</NAlert>
+            </template>
+          </div>
+        </div>
+
+        <!-- (c) 自由提交 -->
+        <div v-else-if="actionMode === 'free'" class="section">
+          <!--
+ 20260803-布局对齐：把"自由选择步骤"标题 + Radio 组合并到同一行，
+               放不下时自动换行（与 next/reject 区域一致）。 
+-->
+          <div class="section-title-row">
+            <div class="section-title">自由选择步骤</div>
+            <!-- 20260803-新增：标题旁的 ? 图标 + tooltip，hover 展示说明文字，与 next/reject 区域一致 -->
+            <NTooltip placement="top" :show-arrow="true">
+              <template #trigger>
+                <NIcon class="section-title-hint-trigger" :size="14" aria-hidden="true">
+                  <Icon icon="ant-design:question-circle-outlined" aria-hidden="true" />
+                </NIcon>
+              </template>
+              列出当前流程图中所有可选的 UserTask
+              步骤（不仅限于流程图直接可达的下一节点），单选其一作为本步骤提交后的目标步骤；常用于跨节点跳转或特殊审批路由。
+            </NTooltip>
+            <template v-if="loadingAll">
+              <NSpin size="small" />
+            </template>
+            <template v-else-if="allSteps.length > 0">
+              <!--
+ 20260803-布局对齐：套一层 wrapper(step-radio-group--inline-title) 占剩余空间，
+                   与 next/reject 区域结构保持完全一致，确保父级 .section-title-row 的
+                   flex-wrap: wrap 能正确生效（步骤过多时自动换行）。 
+-->
+              <div class="step-radio-group--inline-title">
+                <NRadioGroup v-model:value="selectedStepId" class="step-radio-group step-radio-group--flush">
+                  <NRadio v-for="step in allSteps" :key="step.stepId" :value="step.stepId" :label="step.stepName" />
+                </NRadioGroup>
+              </div>
+            </template>
+          </div>
+          <template v-if="!loadingAll && allSteps.length === 0">
+            <!--
+ 20260731-调整：精确提示可能原因，并提供重试按钮
+                 20260803-调整：freeLoadError 非空时显示具体错误信息，帮助定位"用着用着挂掉"问题 
+-->
+            <NAlert type="warning" title="没有可选的步骤">
+              <div style="font-size: 12px; line-height: 1.6">
+                <template v-if="freeLoadError">接口错误：{{ freeLoadError }}</template>
+                <template v-else>
+                  可能原因：① 当前任务已结束或被回收；② 流程定义中没有可用的 UserTask；③ 接口异常。
+                </template>
+                <div style="margin-top: 6px">
+                  taskId:
+                  <NText code>{{ flowInfo.taskId || '(空)' }}</NText>
+                </div>
+              </div>
+              <NButton size="tiny" style="margin-top: 8px" @click="reloadFreeSteps">
+                <template #icon><Icon icon="ant-design:reload-outlined" aria-hidden="true" /></template>
+                重新加载
+              </NButton>
+            </NAlert>
+          </template>
+        </div>
+
+        <!-- 第二步~第四步：选择主办人/经办人/抄送人（20260802-调整：任何情况都显示 3 行，+/− 按钮由 allowSelectUser 控制） -->
+        <template v-if="actionMode === 'next' || actionMode === 'free'">
+          <!-- 选择主办人 -->
+          <div v-if="stepConfig.showSponsor" class="section">
+            <div class="section-title">
+              <span>选择主办人</span>
+              <NTooltip placement="top" :show-arrow="true">
+                <template #trigger>
+                  <NIcon class="section-title-hint-trigger" :size="12" aria-hidden="true">
+                    <Icon icon="ant-design:question-circle-outlined" aria-hidden="true" />
+                  </NIcon>
+                </template>
+                主办理人，最多 1 人
+              </NTooltip>
+              <NButton
+                v-if="canAddSponsor"
+                size="tiny"
+                type="primary"
+                ghost
+                style="margin-left: 8px"
+                :disabled="!!selectedSponsor"
+                @click="emitAddUser('sponsor')"
+              >
+                <template #icon><Icon icon="ant-design:plus-outlined" aria-hidden="true" /></template>
+                添加
+              </NButton>
+            </div>
+            <div v-if="hasAnyUser(stepConfig.sponsorsOffice)" class="user-office-list">
+              <!--
+ 20260802-调整：主办人样式与经办人/抄送人保持一致（统一为 NCheckbox 列表）。
+                   强约束"最终只能选 1 人"：使用单选交互（选中 A 后再点 B 会自动取消 A），
+                   由 handleSponsorToggle 实现，selectedSponsor 始终只持有一个 userId。
+                   注意：不能用 NCheckboxGroup（其 value 是数组，无法在多选场景下做"再次点击取消选中"的精确单选语义）。 
+-->
+              <div v-for="office in stepConfig.sponsorsOffice" :key="office.id" class="user-office">
+                <div class="office-name">{{ office.name || '未命名部门' }}</div>
+                <div class="user-list">
+                  <div
+                    v-for="user in office.childUser || []"
+                    :key="user.id"
+                    class="user-checkbox-row"
+                    :class="{ 'is-selected': selectedSponsor === String(user.id) }"
+                  >
+                    <NCheckbox
+                      :checked="selectedSponsor === String(user.id)"
+                      :label="user.name || user.nickName || user.userName || '未知'"
+                      style="flex: 1"
+                      @update:checked="(checked: boolean) => handleSponsorToggle(String(user.id), checked)"
+                    />
+                    <!--
+ 20260802-新增：主办人 × 移除按钮——真删除候选人员（不仅取消选中）。
+                     主办人强约束"必须有 1 人"——如果当前是主办人，点 × 后：
+                       1. 清空 selectedSponsor
+                       2. 从 sponsorsOffice 候选列表移除该 user
+                       3. 如果 sponsorsOffice 还有其他人，自动选第一个为新主办人（兜底体验）
+                       4. 经办人中的他保留（disabled 自动解除） 
+-->
+                    <NButton
+                      v-if="selectedSponsor !== String(user.id)"
+                      text
+                      type="error"
+                      size="tiny"
+                      class="remove-btn"
+                      :title="selectedSponsor === String(user.id) ? '移除该主办人候选' : '清除该候选'"
+                      @click="removeSponsor(String(user.id))"
+                    >
+                      <template #icon><Icon icon="ant-design:close-circle-filled" aria-hidden="true" /></template>
+                    </NButton>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <NAlert v-else type="info" :show-icon="false" style="font-size: 12px">
+              暂无默认主办人{{
+                canAddSponsor ? '，请点击上方"添加"按钮选择' : '（步骤未配置默认经办人，将提交至系统兜底）'
+              }}
+              <!-- 20260802-新增：数据为空时给出重试按钮，区分后端接口问题 vs 配置问题 -->
+              <NButton v-if="canReloadFromBackend" size="tiny" style="margin-top: 6px" @click="reloadStepData">
+                <template #icon><Icon icon="ant-design:reload-outlined" aria-hidden="true" /></template>
+                重新加载人员配置
+              </NButton>
+            </NAlert>
+          </div>
+
+          <!-- 选择经办人（可选） -->
+          <div v-if="stepConfig.showParticipant" class="section">
+            <div class="section-title">
+              <span>选择经办人</span>
+              <NTooltip placement="top" :show-arrow="true">
+                <template #trigger>
+                  <NIcon class="section-title-hint-trigger" :size="12" aria-hidden="true">
+                    <Icon icon="ant-design:question-circle-outlined" aria-hidden="true" />
+                  </NIcon>
+                </template>
+                协办人员，可多选
+              </NTooltip>
+              <NButton
+                v-if="canAddParticipant"
+                size="tiny"
+                type="primary"
+                ghost
+                style="margin-left: 8px"
+                @click="emitAddUser('participant')"
+              >
+                <template #icon><Icon icon="ant-design:plus-outlined" aria-hidden="true" /></template>
+                添加
+              </NButton>
+            </div>
+            <!--
+ 20260802-修复：经办人 UI 候选列表 = participantsOffice + sponsorsOffice 合并
+                 原因：当主办人 A 在 sponsorsOffice 但不在 participantsOffice 时（后端数据划分），
+                 A 选中为主办人后，必须能在经办人 UI 显示（带 disabled 锁）。
+                 把 sponsorsOffice 也合并进来，确保所有候选人可见。 
+-->
+            <div v-if="hasAnyUser(mergedParticipantCandidates)" class="user-office-list">
+              <!--
+ 20260802-调整：经办人 checkbox 中"当前主办人"对应的项 disabled（不可人为取消）。
+                   注意：变非主办人瞬间（selectedSponsor 改变）自动解除 disabled，可人为取消他的经办人位置。 
+-->
+              <NCheckboxGroup :value="selectedParticipants" @update:value="handleParticipantChange">
+                <div v-for="office in mergedParticipantCandidates" :key="office.id" class="user-office">
+                  <div class="office-name">{{ office.name || '未命名部门' }}</div>
+                  <div class="user-list">
+                    <div
+                      v-for="user in office.childUser || []"
+                      :key="user.id"
+                      class="user-checkbox-row"
+                      :class="{ 'is-selected': selectedParticipants.includes(String(user.id)) }"
+                    >
+                      <NCheckbox
+                        :value="String(user.id)"
+                        :label="user.name || user.nickName || user.userName || '未知'"
+                        :disabled="selectedSponsor === String(user.id)"
+                        style="flex: 1"
+                      />
+                      <!--
+ 20260802-新增：明显的 × 移除按钮（替代"再次点击取消"语义）。
+                           已选中且不是当前主办人时显示，点击直接从 selectedParticipants 移除。
+                           注：合并后这里的 × 会真删经办人候选 + 选中态（participantsOffice 来源的）。
+                           sponsorsOffice 来源的人 × 不删 sponsorsOffice（那是主办人候选）。 
+-->
+                      <!--
+ 20260803-重构：X 按钮改为"始终显示"（只要不是当前主办人）。
+                           语义：移除该候选（无论是否已选）。
+                           - 已选时：X 等价"取消选中 + 从候选列表删除"
+                           - 未选时：X 等价"清除该候选（不选中）"
+                           这样候选列表里所有非主办人都有"一键移除"按钮。 
+-->
+                      <NButton
+                        v-if="selectedSponsor !== String(user.id)"
+                        text
+                        type="error"
+                        size="tiny"
+                        class="remove-btn"
+                        :title="selectedParticipants.includes(String(user.id)) ? '移除该经办人' : '清除该候选'"
+                        @click="removeParticipant(String(user.id))"
+                      >
+                        <template #icon><Icon icon="ant-design:close-circle-filled" aria-hidden="true" /></template>
+                      </NButton>
+                    </div>
+                  </div>
+                </div>
+              </NCheckboxGroup>
+            </div>
+            <NAlert v-else type="info" :show-icon="false" class="compact-alert" style="font-size: 12px">
+              暂无默认经办人{{
+                canAddParticipant ? '，请点击上方"添加"按钮选择' : '（未配置默认经办人，将提交至系统兜底）'
+              }}
+              <NButton v-if="canReloadFromBackend" size="tiny" style="margin-top: 4px" @click="reloadStepData">
+                <template #icon><Icon icon="ant-design:reload-outlined" aria-hidden="true" /></template>
+                重新加载人员配置
+              </NButton>
+            </NAlert>
+          </div>
+
+          <!-- 选择抄送人（可选） -->
+          <div v-if="stepConfig.showCopyUser" class="section">
+            <div class="section-title">
+              <span>选择抄送人</span>
+              <NTooltip placement="top" :show-arrow="true">
+                <template #trigger>
+                  <NIcon class="section-title-hint-trigger" :size="12" aria-hidden="true">
+                    <Icon icon="ant-design:question-circle-outlined" aria-hidden="true" />
+                  </NIcon>
+                </template>
+                提交后通知，可多选
+              </NTooltip>
+              <NButton
+                v-if="canAddCopy"
+                size="tiny"
+                type="primary"
+                ghost
+                style="margin-left: 8px"
+                @click="emitAddUser('copy')"
+              >
+                <template #icon><Icon icon="ant-design:plus-outlined" aria-hidden="true" /></template>
+                添加
+              </NButton>
+            </div>
+            <div v-if="hasAnyUser(stepConfig.copyUserOffice)" class="user-office-list">
+              <NCheckboxGroup :value="selectedCopyUsers" @update:value="handleCopyUserChange">
+                <div v-for="office in stepConfig.copyUserOffice" :key="office.id" class="user-office">
+                  <div class="office-name">{{ office.name || '未命名部门' }}</div>
+                  <div class="user-list">
+                    <div
+                      v-for="user in office.childUser || []"
+                      :key="user.id"
+                      class="user-checkbox-row"
+                      :class="{ 'is-selected': selectedCopyUsers.includes(String(user.id)) }"
+                    >
+                      <NCheckbox
+                        :value="String(user.id)"
+                        :label="user.name || user.nickName || user.userName || '未知'"
+                        style="flex: 1"
+                      />
+                      <!--
+ 20260803-重构：X 按钮始终显示（与主办人/经办人 X 同步）。
+                           语义：移除该候选（无论是否已选）。
+                           - 已选时：X 等价"取消选中 + 从候选列表删除"
+                           - 未选时：X 等价"清除该候选（不选中）" 
+-->
+                      <NButton
+                        text
+                        type="error"
+                        size="tiny"
+                        class="remove-btn"
+                        :title="selectedCopyUsers.includes(String(user.id)) ? '移除该抄送人' : '清除该候选'"
+                        @click="removeCopyUser(String(user.id))"
+                      >
+                        <template #icon><Icon icon="ant-design:close-circle-filled" aria-hidden="true" /></template>
+                      </NButton>
+                    </div>
+                  </div>
+                </div>
+              </NCheckboxGroup>
+            </div>
+            <NAlert v-else type="info" :show-icon="false" class="compact-alert" style="font-size: 12px">
+              暂无默认抄送人{{ canAddCopy ? '，请点击上方"添加"按钮选择' : '（未配置默认人员，无法自选）' }}
+              <NButton v-if="canReloadFromBackend" size="tiny" style="margin-top: 4px" @click="reloadStepData">
+                <template #icon><Icon icon="ant-design:reload-outlined" aria-hidden="true" /></template>
+                重新加载人员配置
+              </NButton>
+            </NAlert>
+          </div>
+        </template>
+
+        <!-- 通知消息 -->
+        <div class="section">
+          <div class="section-title">通知消息</div>
+          <NInput v-model:value="noticeMessage" type="textarea" :rows="2" placeholder="填写通知消息内容..." />
+        </div>
+
+        <!-- 审批意见（可选） -->
+        <div class="section">
+          <div class="section-title">审批意见（可选）</div>
+          <NInput v-model:value="opinionText" type="textarea" :rows="2" placeholder="填写审批意见..." />
+        </div>
+
+        <!-- 附件上传 -->
+        <div class="section">
+          <div class="section-title">附件（可选）</div>
+          <NUpload
+            v-model:file-list="fileList"
+            :multiple="true"
+            :max="5"
+            accept="image/*"
+            :custom-request="handleUpload"
+            :show-file-list="true"
+          >
+            <NButton size="small">
+              <template #icon>
+                <Icon icon="ant-design:upload-outlined" aria-hidden="true" />
+              </template>
+              上传图片附件
+            </NButton>
+          </NUpload>
+        </div>
+      </div>
+    </NSpin>
+
+    <template #footer>
+      <NSpace justify="end">
+        <NButton @click="handleCancel">取消</NButton>
+        <NButton type="primary" @click="handleConfirm">确认提交</NButton>
+      </NSpace>
+    </template>
+  </NModal>
+</template>
 
 <style scoped>
 .step-selector-modal :deep(.n-card__content) {
@@ -2330,12 +2360,13 @@ defineExpose({ show, setAddedUsers });
 .user-checkbox-row.is-selected .remove-btn {
   opacity: 1;
 }
-
 </style>
 
-<!-- 20260731-新增：NModal preset=card 渲染到 body 时会跨 Teleport，
+<!--
+ 20260731-新增：NModal preset=card 渲染到 body 时会跨 Teleport，
      scoped data-attribute 不会带过去，所以必须用 <style>（非 scoped）做覆盖。
-     限制：只针对 .step-selector-modal 内的 .n-divider，避免污染全局。 -->
+     限制：只针对 .step-selector-modal 内的 .n-divider，避免污染全局。 
+-->
 <style>
 .step-selector-modal .n-divider,
 .step-selector-modal .n-divider--no-title {

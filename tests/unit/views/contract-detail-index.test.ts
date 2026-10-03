@@ -2,12 +2,13 @@
  * 合同详情页面测试
  * @description 合同详情页测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api', () => ({
-  fetchContractDetail: vi.fn(() => Promise.resolve({ code: 0, data: {} })),
+  fetchContractDetail: vi.fn(() => Promise.resolve({ code: 0, data: {} }))
 }));
 
 describe('ContractDetailIndex 组件测试', () => {
@@ -80,11 +81,14 @@ describe('ContractDetailIndex 组件测试', () => {
           handleDeleteFile
         };
       },
-      template: '<div class="contract-detail-page"><span v-if="!effectiveContractId">无合同ID</span><span v-else-if="!contractDetail && !loading">加载中</span><span v-else-if="contractDetail">{{ contractDetail.name }}</span></div>'
+      template:
+        '<div class="contract-detail-page"><span v-if="!effectiveContractId">无合同ID</span><span v-else-if="!contractDetail && !loading">加载中</span><span v-else-if="contractDetail">{{ contractDetail.name }}</span></div>'
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
   afterEach(() => wrapper?.unmount());
 
   describe('状态管理', () => {
@@ -205,7 +209,12 @@ describe('ContractDetail 辅助函数', () => {
   it('getStatusType 应该返回正确的类型', () => {
     const getStatusType = (status?: string) => {
       const map: Record<string, 'default' | 'info' | 'success' | 'warning' | 'error'> = {
-        '0': 'default', '1': 'info', '2': 'error', '3': 'warning', '4': 'success', '5': 'default'
+        '0': 'default',
+        '1': 'info',
+        '2': 'error',
+        '3': 'warning',
+        '4': 'success',
+        '5': 'default'
       };
       return map[status || '0'] || 'default';
     };
@@ -218,7 +227,12 @@ describe('ContractDetail 辅助函数', () => {
   it('getStatusText 应该返回正确的文本', () => {
     const getStatusText = (status?: string) => {
       const map: Record<string, string> = {
-        '0': '草稿', '1': '履行中', '2': '已违约', '3': '已到期', '4': '已完成', '5': '已归档'
+        '0': '草稿',
+        '1': '履行中',
+        '2': '已违约',
+        '3': '已到期',
+        '4': '已完成',
+        '5': '已归档'
       };
       return map[status || '0'] || '未知';
     };
@@ -230,7 +244,9 @@ describe('ContractDetail 辅助函数', () => {
   it('getTypeText 应该返回正确的文本', () => {
     const getTypeText = (type?: string) => {
       const map: Record<string, string> = {
-        '1': '正式合同', '2': '临时合同', '3': '编外合同'
+        '1': '正式合同',
+        '2': '临时合同',
+        '3': '编外合同'
       };
       return map[type || '1'] || '正式合同';
     };
@@ -241,7 +257,8 @@ describe('ContractDetail 辅助函数', () => {
   it('getPaymentTypeText 应该返回正确的文本', () => {
     const getPaymentTypeText = (type?: string) => {
       const map: Record<string, string> = {
-        '1': '收款', '2': '付款'
+        '1': '收款',
+        '2': '付款'
       };
       return map[type || '1'] || '收款';
     };

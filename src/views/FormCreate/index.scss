@@ -59,7 +59,8 @@ body {
       font-size: 13px;
     }
 
-    ul, .field-items {
+    ul,
+    .field-items {
       position: relative;
       overflow: hidden;
       padding: 0 10px 10px;
@@ -90,7 +91,7 @@ body {
         border: 1px dashed $primary-color;
       }
 
-      &>a {
+      & > a {
         display: block;
         cursor: move;
         background: #f4f6fc;
@@ -131,7 +132,7 @@ body {
         border: 1px dashed gray;
       }
 
-      &>a {
+      & > a {
         display: block;
         cursor: not-allowed;
         background: #f4f6fc;
@@ -171,26 +172,26 @@ body {
     }
   }
 
-.widget-form-container {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 1;
-  min-height: 100%;
-  background: #fff;
-  border: 2px dashed transparent;
-  transition: border-color 0.3s;
+  .widget-form-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1;
+    min-height: 100%;
+    background: #fff;
+    border: 2px dashed transparent;
+    transition: border-color 0.3s;
 
-  &.drag-over {
-    border-color: #409eff;
-    background: #f0f7ff;
-  }
+    &.drag-over {
+      border-color: #409eff;
+      background: #f0f7ff;
+    }
 
-  &  .el-form {
-    height: 100%;
-  }
+    & .el-form {
+      height: 100%;
+    }
 
     .widget-form-row {
       height: auto;
@@ -411,7 +412,7 @@ body {
           padding: 15px 0px 0px 0px;
 
           &__head {
-            padding: 10px
+            padding: 10px;
           }
 
           &__body {
@@ -544,16 +545,16 @@ body {
         display: flex;
         flex-direction: column;
 
-        &  .el-tabs__nav-wrap {
+        & .el-tabs__nav-wrap {
           padding: 0 10px;
         }
 
-        &  .el-tabs__content {
+        & .el-tabs__content {
           flex: 1;
           display: flex;
         }
 
-        &  .el-tab-pane {
+        & .el-tab-pane {
           flex: 1;
         }
 
@@ -564,7 +565,7 @@ body {
           &--card {
             height: 100%;
 
-             .el-card__body {
+            .el-card__body {
               height: 100%;
             }
           }
@@ -694,8 +695,6 @@ body {
       }
     }
 
-
-
     .ghost {
       background: white;
       border-top: 5px solid $primary-color;
@@ -763,7 +762,6 @@ body {
         }
       }
     }
-
   }
 
   .el-container {
@@ -825,20 +823,18 @@ body {
     }
   }
 
-
-
-  &.side  .el-tabs__content {
+  &.side .el-tabs__content {
     height: 100%;
     overflow: auto;
     box-sizing: initial;
   }
 
-  &.vertical  .el-tabs__header {
+  &.vertical .el-tabs__header {
     height: 40px;
     margin: 0 0 15px;
   }
 
-  &.vertical  .el-tabs__content {
+  &.vertical .el-tabs__content {
     height: calc(100% - 55px);
     overflow: auto;
   }
@@ -918,7 +914,6 @@ body {
         top: 0;
         z-index: 1001;
       }
-
 
       &:hover {
         background: $primary-background-color;
@@ -1092,9 +1087,7 @@ body {
       width: 100%;
       margin: 2px 0;
     }
-
   }
-
 }
 
 .fcDynamicExpImpClass {

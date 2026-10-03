@@ -4,8 +4,8 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/monitor/alert', () => ({
   fetchAlertConfig: vi.fn(),
@@ -20,7 +20,7 @@ vi.mock('@/service/api/monitor/alert', () => ({
   fetchSmartCleanerStats: vi.fn(),
   triggerSmartCleanup: vi.fn(),
   fetchThreadAnalysis: vi.fn(),
-  fetchMemoryDetails: vi.fn(),
+  fetchMemoryDetails: vi.fn()
 }));
 
 describe('Monitor Alert - 页面加载测试', () => {
@@ -153,7 +153,7 @@ describe('Monitor Alert - 菜单操作测试', () => {
       },
       { label: '忽略当前告警', key: 'ignoreAlert' },
       { label: '重置基线', key: 'resetBaseline' },
-      { label: '清除所有告警', key: 'clearAlerts' },
+      { label: '清除所有告警', key: 'clearAlerts' }
     ]);
 
     expect(alertMenuOptions.value[0].label).toBe('禁用自动清理');
@@ -213,10 +213,7 @@ describe('Monitor Alert - 项目切换测试', () => {
 
 describe('Monitor Alert - 数据加载测试', () => {
   it('应正确处理并发加载', async () => {
-    const loadPromises = [
-      Promise.resolve({ data: { value: 1 } }),
-      Promise.resolve({ data: { value: 2 } }),
-    ];
+    const loadPromises = [Promise.resolve({ data: { value: 1 } }), Promise.resolve({ data: { value: 2 } })];
 
     const results = await Promise.all(loadPromises);
     expect(results).toHaveLength(2);

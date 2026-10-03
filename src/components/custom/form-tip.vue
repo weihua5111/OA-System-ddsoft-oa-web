@@ -1,6 +1,7 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { NTooltip } from 'naive-ui';
 
+defineProps<Props>();
 
 defineOptions({
   name: 'FormTip'
@@ -9,8 +10,6 @@ defineOptions({
 interface Props {
   content: string;
 }
-
-defineProps<Props>();
 </script>
 
 <template>

@@ -2,8 +2,8 @@
  * 在线表格编辑器测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse } from './mocks';
 
 vi.mock('@/service/api/onlineform', () => ({
@@ -15,12 +15,12 @@ vi.mock('@/service/api/onlineform', () => ({
   fetchOnlineFormShareUrls: vi.fn(),
   saveOnlineFormShare: vi.fn(),
   fetchOnlineFormCommentList: vi.fn(),
-  addOnlineFormComment: vi.fn(),
+  addOnlineFormComment: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/onlineform/edit/:id', name: 'onlineform-edit', component: { template: '<div>OnlineFormEditor</div>' } },
+  { path: '/onlineform/edit/:id', name: 'onlineform-edit', component: { template: '<div>OnlineFormEditor</div>' } }
 ];
 
 const mockFormDetail = {
@@ -28,8 +28,8 @@ const mockFormDetail = {
   data: {
     id: '1',
     formName: '测试表格',
-    content: '{}',
-  },
+    content: '{}'
+  }
 };
 
 describe('在线表格编辑器 - 页面加载', () => {

@@ -2,11 +2,11 @@
  * 缓存监控页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse } from './mocks';
 
 vi.mock('@/service/api/monitor/cache', () => ({
-  fetchGetMonitorCacheInfo: vi.fn(),
+  fetchGetMonitorCacheInfo: vi.fn()
 }));
 
 describe('缓存监控 - 页面加载测试', () => {
@@ -30,13 +30,13 @@ describe('缓存监控 - 页面加载测试', () => {
         rdb_last_bgsave_status: 'ok',
         dbSize: 100,
         instantaneous_input_kbps: '100',
-        instantaneous_output_kbps: '200',
+        instantaneous_output_kbps: '200'
       },
       commandStats: [
         { name: 'get', value: 1000 },
         { name: 'set', value: 800 },
-        { name: 'del', value: 200 },
-      ],
+        { name: 'del', value: 200 }
+      ]
     });
     (fetchGetMonitorCacheInfo as ReturnType<typeof vi.fn>).mockResolvedValue(mockData);
 
@@ -58,12 +58,16 @@ describe('缓存监控 - 刷新功能测试', () => {
     const { fetchGetMonitorCacheInfo } = await import('@/service/api/monitor/cache');
     (fetchGetMonitorCacheInfo as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { info: {}, commandStats: [] },
+      data: { info: {}, commandStats: [] }
     });
 
     const loading = { value: false };
-    const startLoading = () => { loading.value = true; };
-    const endLoading = () => { loading.value = false; };
+    const startLoading = () => {
+      loading.value = true;
+    };
+    const endLoading = () => {
+      loading.value = false;
+    };
 
     startLoading();
     await fetchGetMonitorCacheInfo();
@@ -167,7 +171,7 @@ describe('缓存监控 - 命令统计测试', () => {
     const commandStats = [
       { name: 'get', value: 1000 },
       { name: 'set', value: 800 },
-      { name: 'del', value: 200 },
+      { name: 'del', value: 200 }
     ];
 
     const total = commandStats.reduce((sum, stat) => sum + (stat.value || 0), 0);
@@ -180,7 +184,7 @@ describe('缓存监控 - 命令统计测试', () => {
       { name: 'set', value: 800 },
       { name: 'del', value: 200 },
       { name: 'hget', value: 500 },
-      { name: 'hset', value: 400 },
+      { name: 'hset', value: 400 }
     ];
 
     const sorted = [...commandStats].sort((a, b) => (b.value || 0) - (a.value || 0));
@@ -195,7 +199,7 @@ describe('缓存监控 - 命令统计测试', () => {
     const commandStats = [
       { name: 'get', value: 1000 },
       { name: 'set', value: 800 },
-      { name: 'del', value: 200 },
+      { name: 'del', value: 200 }
     ];
 
     const maxDisplay = 2;
@@ -220,14 +224,14 @@ describe('缓存监控 - 图表配置测试', () => {
       return {
         tooltip: {
           trigger: 'item',
-          formatter: '{a} <br/>{b} : {c} ({d}%)',
+          formatter: '{a} <br/>{b} : {c} ({d}%)'
         },
         legend: {
           type: 'scroll',
           orient: 'vertical',
           right: 10,
           top: 20,
-          bottom: 20,
+          bottom: 20
         },
         series: [
           {
@@ -236,15 +240,15 @@ describe('缓存监控 - 图表配置测试', () => {
             roseType: 'radius',
             radius: [15, 95],
             center: ['40%', '50%'],
-            data: data,
-          },
-        ],
+            data
+          }
+        ]
       };
     };
 
     const data = [
       { name: 'get', value: 1000 },
-      { name: 'set', value: 800 },
+      { name: 'set', value: 800 }
     ];
 
     const option = generatePieChartOption(data);
@@ -262,11 +266,11 @@ describe('缓存监控 - 图表配置测试', () => {
             min: 0,
             max: 100,
             detail: {
-              formatter: '{value}%',
+              formatter: '{value}%'
             },
-            data: [{ value, name: '内存使用率' }],
-          },
-        ],
+            data: [{ value, name: '内存使用率' }]
+          }
+        ]
       };
     };
 

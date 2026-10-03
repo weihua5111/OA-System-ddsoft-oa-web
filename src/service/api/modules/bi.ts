@@ -1,24 +1,24 @@
-﻿/**
+/**
  * BI报表模块 - API 接口
  * @author chenweihua
  */
 
 import { request } from '@/service/request';
 import type {
+  BIDashboardData,
+  ExportOptions,
   OverviewData,
-  ProjectStatusStats,
-  ProjectTrendData,
   ProjectCategoryStats,
   ProjectProgressStats,
-  TaskStatusStats,
-  TaskPriorityStats,
-  TaskTrendData,
-  TaskMemberStats,
-  TeamEfficiencyStats,
-  TeamWorkloadStats,
-  BIDashboardData,
+  ProjectStatusStats,
+  ProjectTrendData,
   StatisticsQuery,
-  ExportOptions
+  TaskMemberStats,
+  TaskPriorityStats,
+  TaskStatusStats,
+  TaskTrendData,
+  TeamEfficiencyStats,
+  TeamWorkloadStats
 } from '@/types/api/bi';
 
 /** BI API前缀 */

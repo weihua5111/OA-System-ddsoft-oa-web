@@ -1,9 +1,18 @@
-/**
- * Canvas标尺组件
- * 用于页面设计器中的水平和垂直标尺绘制
- */
+/** * Canvas标尺组件 * 用于页面设计器中的水平和垂直标尺绘制 */
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+
+const props = withDefaults(defineProps<Props>(), {
+  direction: 'horizontal',
+  size: 24,
+  scale: 10,
+  startValue: 0,
+  scrollOffset: 0,
+  zoom: 1,
+  color: '#f5f5f5',
+  tickColor: '#d9d9d9',
+  textColor: '#666'
+});
 
 defineOptions({ name: 'CanvasRuler' });
 
@@ -27,18 +36,6 @@ interface Props {
   /** 文字颜色 */
   textColor?: string;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  direction: 'horizontal',
-  size: 24,
-  scale: 10,
-  startValue: 0,
-  scrollOffset: 0,
-  zoom: 1,
-  color: '#f5f5f5',
-  tickColor: '#d9d9d9',
-  textColor: '#666'
-});
 
 const canvasRef = ref<HTMLCanvasElement | null>(null);
 const containerRef = ref<HTMLDivElement | null>(null);
@@ -213,11 +210,7 @@ defineExpose({
 </script>
 
 <template>
-  <div
-    ref="containerRef"
-    class="canvas-ruler"
-    :class="direction"
-  >
+  <div ref="containerRef" class="canvas-ruler" :class="direction">
     <canvas ref="canvasRef" />
   </div>
 </template>

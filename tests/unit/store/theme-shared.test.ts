@@ -2,34 +2,34 @@
  * Theme Shared Utilities 单元测试
  * 测试 src/store/modules/theme/shared.ts 中的主题工具函数
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  initThemeSettings,
-  createThemeToken,
   addThemeVarsToGlobal,
-  toggleCssDarkMode,
-  toggleAuxiliaryColorModes,
+  createThemeToken,
   getNaiveTheme,
+  initThemeSettings,
+  toggleAuxiliaryColorModes,
+  toggleCssDarkMode
 } from '@/store/modules/theme/shared';
 
 // Mock dependencies
 vi.mock('@/constants/app', () => ({
-  DARK_CLASS: 'dark',
+  DARK_CLASS: 'dark'
 }));
 
 vi.mock('@/utils/common', () => ({
   toggleHtmlClass: vi.fn(() => ({
     add: vi.fn(),
-    remove: vi.fn(),
-  })),
+    remove: vi.fn()
+  }))
 }));
 
 vi.mock('@/utils/storage', () => ({
   localStg: {
     get: vi.fn(() => null),
     set: vi.fn(),
-    remove: vi.fn(),
-  },
+    remove: vi.fn()
+  }
 }));
 
 vi.mock('@/theme/settings', () => ({
@@ -45,23 +45,23 @@ vi.mock('@/theme/settings', () => ({
     watermark: { visible: false, enableUserName: false, enableTime: false },
     tokens: {
       light: { colors: { primary: '#3B82F6' }, boxShadow: {} },
-      dark: { colors: { primary: '#1D4ED8' }, boxShadow: {} },
+      dark: { colors: { primary: '#1D4ED8' }, boxShadow: {} }
     },
     recommendColor: true,
     themeRadius: 6,
-    page: { animate: true },
-  },
+    page: { animate: true }
+  }
 }));
 
 vi.mock('@/theme/vars', () => ({
-  themeVars: {},
+  themeVars: {}
 }));
 
 vi.mock('@sa/color', () => ({
   addColorAlpha: vi.fn((color: string) => color),
   getColorPalette: vi.fn(() => new Map([[500, '#3B82F6']])),
   getPaletteColorByNumber: vi.fn((color: string) => color),
-  getRgb: vi.fn(() => ({ r: 59, g: 130, b: 246 })),
+  getRgb: vi.fn(() => ({ r: 59, g: 130, b: 246 }))
 }));
 
 describe('Theme Shared Utilities', () => {
@@ -99,7 +99,7 @@ describe('Theme Shared Utilities', () => {
         info: '#3B82F6',
         success: '#10B981',
         warning: '#F59E0B',
-        error: '#EF4444',
+        error: '#EF4444'
       } as App.Theme.ThemeColor;
 
       const result = createThemeToken(colors);
@@ -110,7 +110,7 @@ describe('Theme Shared Utilities', () => {
     it('应包含 nprogress 颜色', () => {
       const colors = {
         primary: '#3B82F6',
-        info: '#3B82F6',
+        info: '#3B82F6'
       } as App.Theme.ThemeColor;
 
       const result = createThemeToken(colors);
@@ -121,7 +121,7 @@ describe('Theme Shared Utilities', () => {
       const colors = { primary: '#3B82F6', info: '#3B82F6' } as App.Theme.ThemeColor;
       const customTokens = {
         light: { colors: { primary: 'red' }, boxShadow: {} },
-        dark: { colors: {}, boxShadow: {} },
+        dark: { colors: {}, boxShadow: {} }
       } as any;
 
       const result = createThemeToken(colors, customTokens, false);
@@ -213,14 +213,14 @@ describe('Theme Shared Utilities', () => {
         info: '#3B82F6',
         success: '#10B981',
         warning: '#F59E0B',
-        error: '#EF4444',
+        error: '#EF4444'
       } as App.Theme.ThemeColor;
 
       const settings = {
         themeScheme: 'light',
         themeRadius: 6,
         recommendColor: true,
-        otherColor: {},
+        otherColor: {}
       } as App.Theme.ThemeSetting;
 
       const theme = getNaiveTheme(colors, settings);

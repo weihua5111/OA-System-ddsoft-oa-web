@@ -5,35 +5,60 @@
  * @date 2026-04-23
  */
 import { defineOptions } from 'vue';
-import { ref, onMounted, computed, h } from 'vue';
-import { NCard, NButton, NDataTable, NIcon, NSpace, NTag, NInput, NSelect, NDatePicker, NDrawer, NDrawerContent, NEmpty, NProgress, NStatistic, NGrid, NGridItem, NDivider, NScrollbar, NTooltip, NModal, NAlert, NForm, NFormItem, NInputNumber, useMessage, useDialog } from 'naive-ui';
+import { computed, h, onMounted, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDivider,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGrid,
+  NGridItem,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NProgress,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NStatistic,
+  NTag,
+  NTooltip,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
-
-
 import { getLocale } from '@/utils/format';
 import {
-  fetchQuoteList,
-  fetchQuoteDetail,
-  fetchQuoteStatistics,
-  saveQuote,
+  convertToContract,
   deleteQuote,
-  sendQuote,
+  fetchQuoteDetail,
+  fetchQuoteList,
+  fetchQuoteStatistics,
   respondQuote,
-  convertToContract
+  saveQuote,
+  sendQuote
 } from './api';
 import {
-  CrmQuoteStatusLabels,
-  CrmQuoteStatusColors,
-  CrmQuoteTypeLabels,
-  CrmQuoteMethodLabels,
-  CrmQuoteStatusOptions,
-  CrmQuoteTypeOptions,
-  CrmQuoteMethodOptions,
-  CrmQuoteValidPeriodOptions,
   type CrmQuote,
+  CrmQuoteMethodLabels,
+  CrmQuoteMethodOptions,
   type CrmQuoteQuery,
+  type CrmQuoteSaveParams,
   type CrmQuoteStatistics,
-  type CrmQuoteSaveParams
+  CrmQuoteStatusColors,
+  CrmQuoteStatusLabels,
+  CrmQuoteStatusOptions,
+  CrmQuoteTypeLabels,
+  CrmQuoteTypeOptions,
+  CrmQuoteValidPeriodOptions
 } from './types';
 
 defineOptions({ name: 'CrmQuote' });
@@ -101,10 +126,14 @@ const columns: DataTableColumns<CrmQuote> = [
     fixed: 'left',
     ellipsis: { tooltip: true },
     render(row) {
-      return h('a', {
-        class: 'text-blue-500 cursor-pointer hover:underline',
-        onClick: () => openDetail(row.id)
-      }, row.quoteNo);
+      return h(
+        'a',
+        {
+          class: 'text-blue-500 cursor-pointer hover:underline',
+          onClick: () => openDetail(row.id)
+        },
+        row.quoteNo
+      );
     }
   },
   {
@@ -167,12 +196,16 @@ const columns: DataTableColumns<CrmQuote> = [
     width: 100,
     render(row) {
       const color = CrmQuoteStatusColors[row.quoteStatus];
-      return h(NTag, {
-        type: 'info',
-        bordered: false,
-        size: 'small',
-        style: { backgroundColor: color + '15', color: color }
-      }, { default: () => CrmQuoteStatusLabels[row.quoteStatus] });
+      return h(
+        NTag,
+        {
+          type: 'info',
+          bordered: false,
+          size: 'small',
+          style: { backgroundColor: `${color}15`, color }
+        },
+        { default: () => CrmQuoteStatusLabels[row.quoteStatus] }
+      );
     }
   },
   {
@@ -182,17 +215,45 @@ const columns: DataTableColumns<CrmQuote> = [
     fixed: 'right',
     render(row) {
       const buttons = [
-        h(NButton, { size: 'small', type: 'primary', ghost: true, onClick: () => openDetail(row.id) }, { default: () => '查看' })
+        h(
+          NButton,
+          { size: 'small', type: 'primary', ghost: true, onClick: () => openDetail(row.id) },
+          { default: () => '查看' }
+        )
       ];
       if (row.quoteStatus === 'draft') {
-        buttons.push(h(NButton, { size: 'small', type: 'info', ghost: true, onClick: () => handleSend(row) }, { default: () => '发送' }));
+        buttons.push(
+          h(
+            NButton,
+            { size: 'small', type: 'info', ghost: true, onClick: () => handleSend(row) },
+            { default: () => '发送' }
+          )
+        );
       }
       if (row.quoteStatus === 'sent') {
-        buttons.push(h(NButton, { size: 'small', type: 'success', ghost: true, onClick: () => handleAccept(row) }, { default: () => '接受' }));
-        buttons.push(h(NButton, { size: 'small', type: 'warning', ghost: true, onClick: () => handleReject(row) }, { default: () => '拒绝' }));
+        buttons.push(
+          h(
+            NButton,
+            { size: 'small', type: 'success', ghost: true, onClick: () => handleAccept(row) },
+            { default: () => '接受' }
+          )
+        );
+        buttons.push(
+          h(
+            NButton,
+            { size: 'small', type: 'warning', ghost: true, onClick: () => handleReject(row) },
+            { default: () => '拒绝' }
+          )
+        );
       }
       if (row.quoteStatus === 'accepted') {
-        buttons.push(h(NButton, { size: 'small', type: 'success', ghost: true, onClick: () => handleConvert(row) }, { default: () => '转合同' }));
+        buttons.push(
+          h(
+            NButton,
+            { size: 'small', type: 'success', ghost: true, onClick: () => handleConvert(row) },
+            { default: () => '转合同' }
+          )
+        );
       }
       return h(NSpace, { size: 'small' }, { default: () => buttons });
     }
@@ -222,7 +283,9 @@ async function loadData() {
       keyword: searchKeyword.value || undefined,
       quoteStatus: filterStatus.value as any,
       quoteType: filterType.value as any,
-      quoteDateStart: filterDateRange.value ? new Date(filterDateRange.value[0]).toISOString().split('T')[0] : undefined,
+      quoteDateStart: filterDateRange.value
+        ? new Date(filterDateRange.value[0]).toISOString().split('T')[0]
+        : undefined,
       quoteDateEnd: filterDateRange.value ? new Date(filterDateRange.value[1]).toISOString().split('T')[0] : undefined
     };
     const res = await fetchQuoteList(params);
@@ -363,7 +426,12 @@ async function handleAccept(row: CrmQuote) {
     negativeText: '取消',
     onPositiveClick: async () => {
       try {
-        await respondQuote({ id: row.id, result: 'accepted', responseDate: new Date().toISOString(), responseResult: '客户同意报价方案' });
+        await respondQuote({
+          id: row.id,
+          result: 'accepted',
+          responseDate: new Date().toISOString(),
+          responseResult: '客户同意报价方案'
+        });
         message.success('报价已接受');
         loadData();
         loadStatistics();
@@ -382,7 +450,12 @@ async function handleReject(row: CrmQuote) {
     negativeText: '取消',
     onPositiveClick: async () => {
       try {
-        await respondQuote({ id: row.id, result: 'rejected', responseDate: new Date().toISOString(), responseResult: '客户预算不符' });
+        await respondQuote({
+          id: row.id,
+          result: 'rejected',
+          responseDate: new Date().toISOString(),
+          responseResult: '客户预算不符'
+        });
         message.success('已标记为拒绝');
         loadData();
       } catch {
@@ -457,7 +530,7 @@ function handleBatchDelete() {
 
 function formatCurrency(value: number): string {
   if (value >= 10000) {
-    return (value / 10000).toFixed(2) + '万';
+    return `${(value / 10000).toFixed(2)}万`;
   }
   return value.toLocaleString(getLocale(), { style: 'currency', currency: 'CNY', minimumFractionDigits: 0 });
 }
@@ -477,34 +550,42 @@ const formatPercent = (value?: number) => {
     <div class="!p-0">
       <!-- 页面标题 -->
       <div class="mb-4">
-        <h1 class="text-xl font-bold text-gray-800">报价管理 <span class="text-sm font-normal text-gray-500 ml-2">记录每一次客户报价，支持口头、书面、邮件等多种形式</span></h1>
+        <h1 class="text-xl text-gray-800 font-bold">
+          报价管理
+          <span class="ml-2 text-sm text-gray-500 font-normal">记录每一次客户报价，支持口头、书面、邮件等多种形式</span>
+        </h1>
       </div>
 
       <!-- 统计卡片 -->
-      <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-4">
+      <div class="grid grid-cols-2 mb-4 gap-4 md:grid-cols-5">
         <NCard size="small" class="!border-l-4 !border-l-blue-500">
           <NStatistic label="报价总数" :value="statistics.totalCount" :loading="statsLoading">
-            <template #suffix><span class="text-xs text-gray-400 ml-1">份</span></template>
+            <template #suffix><span class="ml-1 text-xs text-gray-400">份</span></template>
           </NStatistic>
         </NCard>
         <NCard size="small" class="!border-l-4 !border-l-purple-500">
-          <NStatistic label="报价总额" :value="formatCurrency(statistics.totalAmount)" :loading="statsLoading" :precision="2">
-            <template #suffix><span class="text-xs text-gray-400 ml-1">元</span></template>
+          <NStatistic
+            label="报价总额"
+            :value="formatCurrency(statistics.totalAmount)"
+            :loading="statsLoading"
+            :precision="2"
+          >
+            <template #suffix><span class="ml-1 text-xs text-gray-400">元</span></template>
           </NStatistic>
         </NCard>
         <NCard size="small" class="!border-l-4 !border-l-green-500">
           <NStatistic label="已接受" :value="statistics.acceptedCount" :loading="statsLoading">
-            <template #suffix><span class="text-xs text-gray-400 ml-1">份</span></template>
+            <template #suffix><span class="ml-1 text-xs text-gray-400">份</span></template>
           </NStatistic>
         </NCard>
         <NCard size="small" class="!border-l-4 !border-l-orange-500">
           <NStatistic label="已发送" :value="statistics.sentCount" :loading="statsLoading">
-            <template #suffix><span class="text-xs text-gray-400 ml-1">份</span></template>
+            <template #suffix><span class="ml-1 text-xs text-gray-400">份</span></template>
           </NStatistic>
         </NCard>
         <NCard size="small" class="!border-l-4 !border-l-indigo-500">
           <NStatistic label="本月新增" :value="statistics.thisMonthCount" :loading="statsLoading">
-            <template #suffix><span class="text-xs text-gray-400 ml-1">份</span></template>
+            <template #suffix><span class="ml-1 text-xs text-gray-400">份</span></template>
           </NStatistic>
         </NCard>
       </div>
@@ -512,16 +593,27 @@ const formatPercent = (value?: number) => {
       <!-- 报价列表 -->
       <NCard>
         <!-- 工具栏 -->
-        <div class="flex flex-wrap items-center gap-3 mb-4">
+        <div class="mb-4 flex flex-wrap items-center gap-3">
           <NInput
             v-model:value="searchKeyword"
             placeholder="搜索报价编号、标题、客户名称..."
             clearable
-            style="width: 240px;"
+            style="width: 240px"
             @keyup.enter="handleSearch"
           >
             <template #prefix>
-              <NIcon aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></NIcon>
+              <NIcon aria-hidden="true">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.35-4.35" />
+                </svg>
+              </NIcon>
             </template>
           </NInput>
           <NSelect
@@ -529,26 +621,28 @@ const formatPercent = (value?: number) => {
             :options="CrmQuoteStatusOptions"
             placeholder="报价状态"
             clearable
-            style="width: 120px;"
+            style="width: 120px"
           />
           <NSelect
             v-model:value="filterType"
             :options="CrmQuoteTypeOptions"
             placeholder="报价类型"
             clearable
-            style="width: 120px;"
+            style="width: 120px"
           />
           <NDatePicker
             v-model:value="filterDateRange"
             type="daterange"
             clearable
-            style="width: 260px;"
+            style="width: 260px"
             placeholder="报价日期范围"
           />
           <NButton type="primary" @click="handleSearch">搜索</NButton>
           <NButton @click="handleReset">重置</NButton>
           <div class="flex-1"></div>
-          <NButton @click="handleBatchDelete" :disabled="selectedRows.length === 0" type="error" ghost>批量删除</NButton>
+          <NButton :disabled="selectedRows.length === 0" type="error" ghost @click="handleBatchDelete">
+            批量删除
+          </NButton>
           <NButton type="primary" @click="handleAdd">新建报价</NButton>
         </div>
 
@@ -563,8 +657,18 @@ const formatPercent = (value?: number) => {
           striped
           scroll-x="1600"
           @update:checked-row-keys="handleSelectionChange"
-          @update:page="(page: number) => { pagination.page = page; loadData(); }"
-          @update:page-size="(size: number) => { pagination.pageSize = size; loadData(); }"
+          @update:page="
+            (page: number) => {
+              pagination.page = page;
+              loadData();
+            }
+          "
+          @update:page-size="
+            (size: number) => {
+              pagination.pageSize = size;
+              loadData();
+            }
+          "
         />
       </NCard>
     </div>
@@ -575,55 +679,70 @@ const formatPercent = (value?: number) => {
         <template #header>
           <div class="flex items-center gap-3">
             <span>报价详情</span>
-            <NTag v-if="currentQuote" :type="currentQuote.quoteStatus === 'accepted' ? 'success' : currentQuote.quoteStatus === 'rejected' ? 'error' : 'default'">
+            <NTag
+              v-if="currentQuote"
+              :type="
+                currentQuote.quoteStatus === 'accepted'
+                  ? 'success'
+                  : currentQuote.quoteStatus === 'rejected'
+                    ? 'error'
+                    : 'default'
+              "
+            >
               {{ CrmQuoteStatusLabels[currentQuote.quoteStatus] }}
             </NTag>
           </div>
         </template>
 
-        <NScrollbar v-if="currentQuote" style="max-height: calc(100vh - 120px);">
+        <NScrollbar v-if="currentQuote" style="max-height: calc(100vh - 120px)">
           <div class="px-2">
             <!-- 基本信息 -->
             <NCard title="报价信息" size="small" class="mb-4">
               <NGrid :cols="2" :x-gap="16" :y-gap="12">
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">报价编号</div>
+                  <div class="text-xs text-gray-500">报价编号</div>
                   <div class="font-medium">{{ currentQuote.quoteNo }}</div>
                 </NGridItem>
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">报价日期</div>
+                  <div class="text-xs text-gray-500">报价日期</div>
                   <div class="font-medium">{{ currentQuote.quoteDate?.substring(0, 10) }}</div>
                 </NGridItem>
                 <NGridItem class="col-span-2">
-                  <div class="text-gray-500 text-xs">报价标题</div>
+                  <div class="text-xs text-gray-500">报价标题</div>
                   <div class="font-medium">{{ currentQuote.quoteTitle }}</div>
                 </NGridItem>
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">客户名称</div>
+                  <div class="text-xs text-gray-500">客户名称</div>
                   <div class="font-medium">{{ currentQuote.customerName }}</div>
                 </NGridItem>
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">联系人</div>
-                  <div>{{ currentQuote.contactName }} <span class="text-gray-400">{{ currentQuote.contactPhone }}</span></div>
+                  <div class="text-xs text-gray-500">联系人</div>
+                  <div>
+                    {{ currentQuote.contactName }}
+                    <span class="text-gray-400">{{ currentQuote.contactPhone }}</span>
+                  </div>
                 </NGridItem>
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">报价类型</div>
+                  <div class="text-xs text-gray-500">报价类型</div>
                   <div>{{ CrmQuoteTypeLabels[currentQuote.quoteType] }}</div>
                 </NGridItem>
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">报价方式</div>
+                  <div class="text-xs text-gray-500">报价方式</div>
                   <div>{{ CrmQuoteMethodLabels[currentQuote.quoteMethod] }}</div>
                 </NGridItem>
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">有效期至</div>
+                  <div class="text-xs text-gray-500">有效期至</div>
                   <div>{{ currentQuote.validUntil?.substring(0, 10) || '-' }}</div>
                 </NGridItem>
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">报价状态</div>
+                  <div class="text-xs text-gray-500">报价状态</div>
                   <NTag
                     size="small"
                     :bordered="false"
-                    :style="{ backgroundColor: CrmQuoteStatusColors[currentQuote.quoteStatus] + '15', color: CrmQuoteStatusColors[currentQuote.quoteStatus] }"
+                    :style="{
+                      backgroundColor: CrmQuoteStatusColors[currentQuote.quoteStatus] + '15',
+                      color: CrmQuoteStatusColors[currentQuote.quoteStatus]
+                    }"
                   >
                     {{ CrmQuoteStatusLabels[currentQuote.quoteStatus] }}
                   </NTag>
@@ -633,7 +752,7 @@ const formatPercent = (value?: number) => {
 
             <!-- 商机关联 -->
             <NCard v-if="currentQuote.opportunityName" title="关联商机" size="small" class="mb-4">
-              <div class="text-blue-500 cursor-pointer hover:underline">{{ currentQuote.opportunityName }}</div>
+              <div class="cursor-pointer text-blue-500 hover:underline">{{ currentQuote.opportunityName }}</div>
             </NCard>
 
             <!-- 报价内容 -->
@@ -650,10 +769,34 @@ const formatPercent = (value?: number) => {
                   { title: '规格', key: 'productSpec', width: 120, ellipsis: { tooltip: true } },
                   { title: '单位', key: 'unit', width: 60 },
                   { title: '数量', key: 'quantity', width: 70, align: 'right' },
-                  { title: '单价', key: 'unitPrice', width: 100, align: 'right', render: (row: any) => formatCurrency(row.unitPrice) },
-                  { title: '金额', key: 'amount', width: 100, align: 'right', render: (row: any) => formatCurrency(row.amount) },
-                  { title: '税率', key: 'taxRate', width: 70, align: 'right', render: (row: any) => (row.taxRate * 100).toFixed(0) + '%' },
-                  { title: '价税合计', key: 'totalAmount', width: 110, align: 'right', render: (row: any) => formatCurrency(row.totalAmount) }
+                  {
+                    title: '单价',
+                    key: 'unitPrice',
+                    width: 100,
+                    align: 'right',
+                    render: (row: any) => formatCurrency(row.unitPrice)
+                  },
+                  {
+                    title: '金额',
+                    key: 'amount',
+                    width: 100,
+                    align: 'right',
+                    render: (row: any) => formatCurrency(row.amount)
+                  },
+                  {
+                    title: '税率',
+                    key: 'taxRate',
+                    width: 70,
+                    align: 'right',
+                    render: (row: any) => (row.taxRate * 100).toFixed(0) + '%'
+                  },
+                  {
+                    title: '价税合计',
+                    key: 'totalAmount',
+                    width: 110,
+                    align: 'right',
+                    render: (row: any) => formatCurrency(row.totalAmount)
+                  }
                 ]"
                 :data="currentQuote.quoteItems"
                 :pagination="false"
@@ -664,28 +807,30 @@ const formatPercent = (value?: number) => {
 
             <!-- 金额汇总 -->
             <NCard title="金额汇总" size="small" class="mb-4">
-              <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+              <div class="grid grid-cols-2 mb-4 gap-4 md:grid-cols-4">
                 <div>
-                  <div class="text-gray-500 text-xs">小计</div>
+                  <div class="text-xs text-gray-500">小计</div>
                   <div class="text-lg font-bold">{{ formatCurrency(currentQuote.subtotal) }}</div>
                 </div>
                 <div v-if="currentQuote.discountRate > 0">
-                  <div class="text-gray-500 text-xs">折扣率</div>
-                  <div class="text-lg font-bold text-orange-500">{{ formatPercent(currentQuote.discountRate) }}%</div>
+                  <div class="text-xs text-gray-500">折扣率</div>
+                  <div class="text-lg text-orange-500 font-bold">{{ formatPercent(currentQuote.discountRate) }}%</div>
                 </div>
                 <div v-if="currentQuote.discountRate > 0">
-                  <div class="text-gray-500 text-xs">折扣金额</div>
-                  <div class="text-lg font-bold text-orange-500">-{{ formatCurrency(currentQuote.discountAmount) }}</div>
+                  <div class="text-xs text-gray-500">折扣金额</div>
+                  <div class="text-lg text-orange-500 font-bold">
+                    -{{ formatCurrency(currentQuote.discountAmount) }}
+                  </div>
                 </div>
                 <div>
-                  <div class="text-gray-500 text-xs">税额</div>
+                  <div class="text-xs text-gray-500">税额</div>
                   <div class="text-lg font-bold">{{ formatCurrency(currentQuote.taxAmount) }}</div>
                 </div>
               </div>
               <NDivider />
-              <div class="flex justify-between items-center">
+              <div class="flex items-center justify-between">
                 <span class="text-gray-500">报价总额</span>
-                <span class="text-2xl font-bold text-red-600">{{ formatCurrency(currentQuote.totalAmount) }}</span>
+                <span class="text-2xl text-red-600 font-bold">{{ formatCurrency(currentQuote.totalAmount) }}</span>
               </div>
             </NCard>
 
@@ -693,17 +838,17 @@ const formatPercent = (value?: number) => {
             <NCard v-if="currentQuote.responseResult" title="客户响应" size="small" class="mb-4">
               <NGrid :cols="2" :x-gap="16" :y-gap="12">
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">响应日期</div>
+                  <div class="text-xs text-gray-500">响应日期</div>
                   <div>{{ currentQuote.responseDate?.substring(0, 10) }}</div>
                 </NGridItem>
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">响应结果</div>
+                  <div class="text-xs text-gray-500">响应结果</div>
                   <NTag :type="currentQuote.quoteStatus === 'accepted' ? 'success' : 'error'" size="small">
                     {{ CrmQuoteStatusLabels[currentQuote.quoteStatus] }}
                   </NTag>
                 </NGridItem>
                 <NGridItem class="col-span-2">
-                  <div class="text-gray-500 text-xs">客户反馈</div>
+                  <div class="text-xs text-gray-500">客户反馈</div>
                   <div>{{ currentQuote.responseResult }}</div>
                 </NGridItem>
               </NGrid>
@@ -729,9 +874,19 @@ const formatPercent = (value?: number) => {
         <template #footer>
           <div class="flex justify-end gap-3">
             <NButton @click="closeDetail">关闭</NButton>
-            <NButton v-if="currentQuote?.quoteStatus === 'draft'" type="info" @click="handleSend(currentQuote!)">发送报价</NButton>
-            <NButton v-if="currentQuote?.quoteStatus === 'sent'" type="success" @click="handleAccept(currentQuote!)">接受报价</NButton>
-            <NButton v-if="currentQuote?.quoteStatus === 'accepted'" type="success" @click="handleConvert(currentQuote!)">转合同</NButton>
+            <NButton v-if="currentQuote?.quoteStatus === 'draft'" type="info" @click="handleSend(currentQuote!)">
+              发送报价
+            </NButton>
+            <NButton v-if="currentQuote?.quoteStatus === 'sent'" type="success" @click="handleAccept(currentQuote!)">
+              接受报价
+            </NButton>
+            <NButton
+              v-if="currentQuote?.quoteStatus === 'accepted'"
+              type="success"
+              @click="handleConvert(currentQuote!)"
+            >
+              转合同
+            </NButton>
             <NButton type="warning" @click="handleEdit(currentQuote!)">编辑</NButton>
           </div>
         </template>
@@ -743,7 +898,7 @@ const formatPercent = (value?: number) => {
       v-model:show="formVisible"
       preset="card"
       :title="isEdit ? '编辑报价' : '新建报价'"
-      style="width: 90%; max-width: 1000px;"
+      style="width: 90%; max-width: 1000px"
       :mask-closable="false"
     >
       <NForm ref="formRef" :model="formData" label-placement="left" label-width="120">
@@ -770,17 +925,28 @@ const formatPercent = (value?: number) => {
           </NGridItem>
           <NGridItem>
             <NFormItem label="报价日期" path="quoteDate" required>
-              <NDatePicker v-model:value="formData.quoteDate" type="date" style="width: 100%;" placeholder="选择日期" />
+              <NDatePicker v-model:value="formData.quoteDate" type="date" style="width: 100%" placeholder="选择日期" />
             </NFormItem>
           </NGridItem>
           <NGridItem>
             <NFormItem label="有效期" path="validPeriod" required>
-              <NSelect v-model:value="formData.validPeriod" :options="CrmQuoteValidPeriodOptions" placeholder="请选择" />
+              <NSelect
+                v-model:value="formData.validPeriod"
+                :options="CrmQuoteValidPeriodOptions"
+                placeholder="请选择"
+              />
             </NFormItem>
           </NGridItem>
           <NGridItem>
             <NFormItem label="折扣率" path="discountRate">
-              <NInputNumber v-model:value="formData.discountRate" :min="0" :max="1" :precision="2" style="width: 100%;" placeholder="如：0.1 表示10%" />
+              <NInputNumber
+                v-model:value="formData.discountRate"
+                :min="0"
+                :max="1"
+                :precision="2"
+                style="width: 100%"
+                placeholder="如：0.1 表示10%"
+              />
             </NFormItem>
           </NGridItem>
           <NGridItem class="col-span-2">

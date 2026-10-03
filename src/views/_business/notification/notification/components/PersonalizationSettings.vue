@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useLoading } from '@sa/hooks';
-import { $t } from '@/locales';
 import {
+  type SysNoticeOptions,
   batchSaveNoticeOptions,
-  fetchNoticeOptionsList,
-  type SysNoticeOptions
+  fetchNoticeOptionsList
 } from '@/service/api/system/notice-options';
+import { $t } from '@/locales';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'PersonalizationSettings'
@@ -20,9 +24,6 @@ interface Emits {
   (e: 'update:visible', value: boolean): void;
   (e: 'saved'): void;
 }
-
-const props = defineProps<Props>();
-const emit = defineEmits<Emits>();
 
 /** 设置列表 */
 const settingsList = ref<SysNoticeOptions[]>([]);
@@ -47,9 +48,7 @@ const presetOrders = [
 
 /** 可用的模块选项 */
 const availableModules = computed(() => {
-  return presetOrders.filter(preset =>
-    !settingsList.value.some(s => s.optionKey === preset.value)
-  );
+  return presetOrders.filter(preset => !settingsList.value.some(s => s.optionKey === preset.value));
 });
 
 /** 添加新模块 */
@@ -67,7 +66,7 @@ function handleAddModule(module: { label: string; value: string }) {
 /** 弹窗显示状态变化 */
 watch(
   () => props.visible,
-  (val) => {
+  val => {
     showModal.value = val;
     if (val) {
       loadSettings();
@@ -75,7 +74,7 @@ watch(
   }
 );
 
-watch(showModal, (val) => {
+watch(showModal, val => {
   emit('update:visible', val);
 });
 
@@ -87,15 +86,16 @@ async function loadSettings() {
     const optionsRes = await fetchNoticeOptionsList({ optionType: '1' });
     const optionsData = Array.isArray(optionsRes?.data) ? optionsRes.data : [];
 
-    settingsList.value = optionsData.length > 0
-      ? optionsData.sort((a, b) => Number(a.orderNum || 0) - Number(b.orderNum || 0))
-      : presetOrders.map((preset, index) => ({
-          optionKey: preset.value,
-          optionLabel: preset.label,
-          orderNum: index + 1,
-          status: 1,
-          optionType: '1'
-        }));
+    settingsList.value =
+      optionsData.length > 0
+        ? optionsData.sort((a, b) => Number(a.orderNum || 0) - Number(b.orderNum || 0))
+        : presetOrders.map((preset, index) => ({
+            optionKey: preset.value,
+            optionLabel: preset.label,
+            orderNum: index + 1,
+            status: 1,
+            optionType: '1'
+          }));
   } catch {
     settingsList.value = presetOrders.map((preset, index) => ({
       optionKey: preset.value,
@@ -213,21 +213,13 @@ function getModuleIcon(code: string): string {
             <NEmpty :description="$t('page.notification.noSettings')" />
           </div>
 
-            <div
-            v-for="(item, index) in settingsList"
-            :key="item.optionKey"
-            class="settings-item"
-          >
+          <div v-for="(item, index) in settingsList" :key="item.optionKey" class="settings-item">
             <div class="item-left">
               <div class="item-icon">
                 <SvgIcon :local-icon="getModuleIcon(item.optionKey || '')" />
               </div>
               <div class="item-info">
-                <NSwitch
-                  :value="Number(item.status) === 1"
-                  size="small"
-                  @update:value="toggleStatus(index)"
-                />
+                <NSwitch :value="Number(item.status) === 1" size="small" @update:value="toggleStatus(index)" />
                 <span class="item-name" :class="{ disabled: Number(item.status) !== 1 }">
                   {{ item.optionLabel }}
                 </span>
@@ -246,7 +238,14 @@ function getModuleIcon(code: string): string {
               </NTooltip>
               <NTooltip>
                 <template #trigger>
-                  <NButton quaternary circle size="tiny" :disabled="index === 0" @click="moveUp(index)" :aria-label="$t('common.ariaLabel.collapse')">
+                  <NButton
+                    quaternary
+                    circle
+                    size="tiny"
+                    :disabled="index === 0"
+                    :aria-label="$t('common.ariaLabel.collapse')"
+                    @click="moveUp(index)"
+                  >
                     <template #icon>
                       <SvgIcon local-icon="arrow-up" />
                     </template>
@@ -256,7 +255,14 @@ function getModuleIcon(code: string): string {
               </NTooltip>
               <NTooltip>
                 <template #trigger>
-                  <NButton quaternary circle size="tiny" :disabled="index === settingsList.length - 1" @click="moveDown(index)" :aria-label="$t('common.ariaLabel.expand')">
+                  <NButton
+                    quaternary
+                    circle
+                    size="tiny"
+                    :disabled="index === settingsList.length - 1"
+                    :aria-label="$t('common.ariaLabel.expand')"
+                    @click="moveDown(index)"
+                  >
                     <template #icon>
                       <SvgIcon local-icon="arrow-down" />
                     </template>
@@ -266,7 +272,13 @@ function getModuleIcon(code: string): string {
               </NTooltip>
               <NTooltip>
                 <template #trigger>
-                  <NButton quaternary circle size="tiny" :disabled="index === settingsList.length - 1" @click="moveToBottom(index)">
+                  <NButton
+                    quaternary
+                    circle
+                    size="tiny"
+                    :disabled="index === settingsList.length - 1"
+                    @click="moveToBottom(index)"
+                  >
                     <template #icon>
                       <SvgIcon local-icon="to-bottom" />
                     </template>
@@ -276,7 +288,14 @@ function getModuleIcon(code: string): string {
               </NTooltip>
               <NTooltip>
                 <template #trigger>
-                  <NButton quaternary circle size="tiny" type="error" @click="removeModule(index)" :aria-label="$t('common.ariaLabel.delete')">
+                  <NButton
+                    quaternary
+                    circle
+                    size="tiny"
+                    type="error"
+                    :aria-label="$t('common.ariaLabel.delete')"
+                    @click="removeModule(index)"
+                  >
                     <template #icon>
                       <SvgIcon local-icon="delete" />
                     </template>

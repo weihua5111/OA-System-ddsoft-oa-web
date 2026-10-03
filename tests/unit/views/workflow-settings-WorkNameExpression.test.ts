@@ -4,9 +4,8 @@
  *
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ==================== Mock API ====================
 vi.mock('@/service/api/workflow', () => ({
@@ -154,16 +153,11 @@ describe('Workflow Settings WorkNameExpression - 表达式预览测试', () => {
     const { previewExpression } = await import('@/service/api/workflow');
     (previewExpression as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('表达式错误'));
 
-    await expect(
-      previewExpression({ expression: '${invalid}', variables: {} })
-    ).rejects.toThrow('表达式错误');
+    await expect(previewExpression({ expression: '${invalid}', variables: {} })).rejects.toThrow('表达式错误');
   });
 
   it('应正确处理变量替换', () => {
-    const replaceVariables = (
-      expression: string,
-      variables: Record<string, string>
-    ): string => {
+    const replaceVariables = (expression: string, variables: Record<string, string>): string => {
       let result = expression;
       for (const [key, value] of Object.entries(variables)) {
         result = result.replace(new RegExp(`\\$\\{${key}\\}`, 'g'), value);
@@ -279,10 +273,7 @@ describe('Workflow Settings WorkNameExpression - 表达式模板测试', () => {
   });
 
   it('应正确应用模板', () => {
-    const applyTemplate = (
-      template: string,
-      data: Record<string, string>
-    ) => {
+    const applyTemplate = (template: string, data: Record<string, string>) => {
       let result = template;
       for (const [key, value] of Object.entries(data)) {
         result = result.replace(new RegExp(`\\$\\{${key}\\}`, 'g'), value);
@@ -299,10 +290,7 @@ describe('Workflow Settings WorkNameExpression - 表达式模板测试', () => {
   });
 
   it('应保留未匹配的变量', () => {
-    const applyTemplate = (
-      template: string,
-      data: Record<string, string>
-    ) => {
+    const applyTemplate = (template: string, data: Record<string, string>) => {
       let result = template;
       for (const [key, value] of Object.entries(data)) {
         result = result.replace(new RegExp(`\\$\\{${key}\\}`, 'g'), value);

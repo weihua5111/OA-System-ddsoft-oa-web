@@ -13,29 +13,41 @@
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI
  */
 import { defineOptions } from 'vue';
-import { ref, reactive, computed, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NInput, NSelect, NSpace, NButton, NIcon, NSpin, NEmpty, NTabs, NTabPane, NTag, NTooltip, NModal, NImage, useMessage, useDialog } from 'naive-ui';
+import { computed, onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NInput,
+  NModal,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTooltip,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import type { SelectOption } from 'naive-ui';
-
-
+import { CloudUploadOutline, CopyOutline, SearchOutline, TrashOutline } from '@vicons/ionicons5';
 import {
-  CopyOutline,
-  TrashOutline,
-  SearchOutline,
-  CloudUploadOutline
-} from '@vicons/ionicons5';;;
-import {
-  fetchIconList,
-  fetchSystemIconList,
-  fetchMyCollection,
-  fetchIconDetail,
-  saveIcon,
-  deleteIcon,
-  addIconCollection,
-  removeIconCollection,
-  uploadIconFile,
+  type IconQuery,
   type SysIcon,
-  type IconQuery
+  addIconCollection,
+  deleteIcon,
+  fetchIconDetail,
+  fetchIconList,
+  fetchMyCollection,
+  fetchSystemIconList,
+  removeIconCollection,
+  saveIcon,
+  uploadIconFile
 } from '@/service/api/system/icon';
 import { useAuthStore } from '@/store/modules/auth';
 
@@ -86,9 +98,7 @@ const filteredSystemIcons = computed(() => {
   if (searchKeyword.value) {
     const keyword = searchKeyword.value.toLowerCase();
     list = list.filter(
-      icon =>
-        icon.name?.toLowerCase().includes(keyword) ||
-        icon.code?.toLowerCase().includes(keyword)
+      icon => icon.name?.toLowerCase().includes(keyword) || icon.code?.toLowerCase().includes(keyword)
     );
   }
   if (selectedType.value) {
@@ -105,9 +115,7 @@ const filteredUserIcons = computed(() => {
   if (searchKeyword.value) {
     const keyword = searchKeyword.value.toLowerCase();
     list = list.filter(
-      icon =>
-        icon.name?.toLowerCase().includes(keyword) ||
-        icon.code?.toLowerCase().includes(keyword)
+      icon => icon.name?.toLowerCase().includes(keyword) || icon.code?.toLowerCase().includes(keyword)
     );
   }
   return list;
@@ -118,9 +126,7 @@ const filteredCollection = computed(() => {
   if (searchKeyword.value) {
     const keyword = searchKeyword.value.toLowerCase();
     list = list.filter(
-      icon =>
-        icon.name?.toLowerCase().includes(keyword) ||
-        icon.code?.toLowerCase().includes(keyword)
+      icon => icon.name?.toLowerCase().includes(keyword) || icon.code?.toLowerCase().includes(keyword)
     );
   }
   return list;
@@ -293,12 +299,7 @@ onMounted(() => {
       <div class="page-header">
         <h2>图标管理</h2>
         <NSpace>
-          <NInput
-            v-model:value="searchKeyword"
-            placeholder="搜索图标..."
-            clearable
-            style="width: 200px"
-          >
+          <NInput v-model:value="searchKeyword" placeholder="搜索图标..." clearable style="width: 200px">
             <template #prefix>
               <NIcon aria-hidden="true"><SearchOutline /></NIcon>
             </template>
@@ -329,13 +330,14 @@ onMounted(() => {
           <NSpin :show="loading">
             <NGrid :cols="8" :x-gap="16" :y-gap="16">
               <NGi v-for="icon in filteredSystemIcons" :key="icon.id">
-                <NCard
-                  class="icon-card"
-                  hoverable
-                  @click="handlePreview(icon)"
-                >
+                <NCard class="icon-card" hoverable @click="handlePreview(icon)">
                   <div class="icon-content">
-                    <div class="icon-preview" v-html="icon.svgContent || (icon.url ? `<img src='${icon.url}' alt='${icon.name}' />` : icon.code)"></div>
+                    <div
+                      class="icon-preview"
+                      v-html="
+                        icon.svgContent || (icon.url ? `<img src='${icon.url}' alt='${icon.name}' />` : icon.code)
+                      "
+                    ></div>
                     <div class="icon-name">{{ icon.name }}</div>
                   </div>
                   <div class="icon-actions">
@@ -351,11 +353,7 @@ onMounted(() => {
                     </NTooltip>
                     <NTooltip>
                       <template #trigger>
-                        <NButton
-                          size="tiny"
-                          quaternary
-                          @click.stop="handleToggleCollection(icon)"
-                        >
+                        <NButton size="tiny" quaternary @click.stop="handleToggleCollection(icon)">
                           <template #icon>
                             <NIcon aria-hidden="true">
                               <Heart v-if="isCollected(icon)" />
@@ -395,7 +393,12 @@ onMounted(() => {
               <NGi v-for="icon in filteredUserIcons" :key="icon.id">
                 <NCard class="icon-card" hoverable @click="handlePreview(icon)">
                   <div class="icon-content">
-                    <div class="icon-preview" v-html="icon.svgContent || (icon.url ? `<img src='${icon.url}' alt='${icon.name}' />` : icon.code)"></div>
+                    <div
+                      class="icon-preview"
+                      v-html="
+                        icon.svgContent || (icon.url ? `<img src='${icon.url}' alt='${icon.name}' />` : icon.code)
+                      "
+                    ></div>
                     <div class="icon-name">{{ icon.name }}</div>
                   </div>
                   <div class="icon-actions">
@@ -411,11 +414,7 @@ onMounted(() => {
                     </NTooltip>
                     <NTooltip>
                       <template #trigger>
-                        <NButton
-                          size="tiny"
-                          quaternary
-                          @click.stop="handleToggleCollection(icon)"
-                        >
+                        <NButton size="tiny" quaternary @click.stop="handleToggleCollection(icon)">
                           <template #icon>
                             <NIcon aria-hidden="true">
                               <Heart v-if="isCollected(icon)" />
@@ -457,7 +456,12 @@ onMounted(() => {
               <NGi v-for="icon in filteredCollection" :key="icon.id">
                 <NCard class="icon-card" hoverable @click="handlePreview(icon)">
                   <div class="icon-content">
-                    <div class="icon-preview" v-html="icon.svgContent || (icon.url ? `<img src='${icon.url}' alt='${icon.name}' />` : icon.code)"></div>
+                    <div
+                      class="icon-preview"
+                      v-html="
+                        icon.svgContent || (icon.url ? `<img src='${icon.url}' alt='${icon.name}' />` : icon.code)
+                      "
+                    ></div>
                     <div class="icon-name">{{ icon.name }}</div>
                   </div>
                   <div class="icon-actions">
@@ -473,12 +477,7 @@ onMounted(() => {
                     </NTooltip>
                     <NTooltip>
                       <template #trigger>
-                        <NButton
-                          size="tiny"
-                          quaternary
-                          @click.stop="handleToggleCollection(icon)"
-                          type="warning"
-                        >
+                        <NButton size="tiny" quaternary type="warning" @click.stop="handleToggleCollection(icon)">
                           <template #icon>
                             <Icon icon="ion:-heart" aria-hidden="true" />
                           </template>
@@ -499,16 +498,21 @@ onMounted(() => {
     <!-- 预览弹窗 -->
     <NModal v-model:show="previewVisible" preset="card" title="图标预览" style="width: 500px">
       <NSpace vertical>
-        <div class="preview-icon" v-if="previewIcon">
+        <div v-if="previewIcon" class="preview-icon">
           <div
             class="icon-large"
-            v-html="previewIcon.svgContent || (previewIcon.url ? `<img src='${previewIcon.url}' alt='${previewIcon.name}' />` : previewIcon.code)"
+            v-html="
+              previewIcon.svgContent ||
+              (previewIcon.url ? `<img src='${previewIcon.url}' alt='${previewIcon.name}' />` : previewIcon.code)
+            "
           ></div>
         </div>
         <NDescriptions v-if="previewIcon" :column="1" label-placement="left">
           <NDescriptionsItem label="名称">{{ previewIcon.name }}</NDescriptionsItem>
           <NDescriptionsItem label="代码">{{ previewIcon.code }}</NDescriptionsItem>
-          <NDescriptionsItem label="类型">{{ previewIcon.type === 'system' ? '系统图标' : '用户图标' }}</NDescriptionsItem>
+          <NDescriptionsItem label="类型">
+            {{ previewIcon.type === 'system' ? '系统图标' : '用户图标' }}
+          </NDescriptionsItem>
           <NDescriptionsItem label="分类">{{ previewIcon.category }}</NDescriptionsItem>
         </NDescriptions>
         <NSpace>
@@ -560,7 +564,13 @@ onMounted(() => {
 
 .icon-card {
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .icon-card:hover {

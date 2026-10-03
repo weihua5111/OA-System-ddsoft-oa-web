@@ -1,277 +1,35 @@
-<template>
-  <div class="forum-home-container">
-    <!-- 页面标题 -->
-    <div class="page-header">
-      <h1>
-        <n-icon size="32" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><ChatbubblesOutline /></NIcon></n-icon>
-        技术论坛
-      </h1>
-      <p class="subtitle">分享经验、交流技术、共同成长</p>
-    </div>
-
-    <!-- 论坛公告 -->
-    <n-card class="announcement-card" :bordered="false">
-      <div class="announcement-content">
-        <n-icon size="24" color="#d03050" aria-hidden="true"><Icon icon="ion:-megaphone-outline" aria-hidden="true" /></n-icon>
-        <div class="announcement-text">
-          <span class="announcement-label">公告</span>
-          <span class="announcement-title">{{ announcement.title }}</span>
-        </div>
-        <n-button size="small" quaternary type="primary" @click="showAnnouncementDetail">
-          查看详情
-        </n-button>
-      </div>
-    </n-card>
-
-    <!-- 搜索区域 -->
-    <n-card class="search-card" :bordered="false">
-      <n-input-group>
-        <n-input
-          v-model:value="searchKeyword"
-          placeholder="搜索帖子标题、内容..."
-          clearable
-          @keyup.enter="handleSearch"
-        />
-        <n-select
-          v-model:value="searchCategory"
-          :options="categoryOptions"
-          placeholder="选择分类"
-          clearable
-          style="width: 160px"
-        />
-        <n-button type="primary" @click="handleSearch">
-          <template #icon>
-            <n-icon aria-hidden="true"><NIcon aria-hidden="true"><SearchOutline /></NIcon></n-icon>
-          </template>
-          搜索
-        </n-button>
-      </n-input-group>
-    </n-card>
-
-    <!-- 主内容区 -->
-    <n-grid :cols="3" :x-gap="24" class="content-grid">
-      <!-- 左侧边栏 -->
-      <n-gi :span="1">
-        <!-- 分类导航 -->
-        <n-card class="sidebar-card" :bordered="false">
-          <template #header>
-            <div class="card-header">
-              <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><GridOutline /></NIcon></n-icon>
-              <span>帖子分类</span>
-            </div>
-          </template>
-          <div class="category-list">
-            <div
-              v-for="cat in forumCategories"
-              :key="cat.value"
-              class="category-item"
-              :class="{ active: selectedCategory === cat.value }"
-              @click="handleCategorySelect(cat.value)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <n-icon size="18" :color="selectedCategory === cat.value ? '#667eea' : '#666'" aria-hidden="true">
-                <component :is="cat.icon" />
-              </n-icon>
-              <span class="category-name">{{ cat.label }}</span>
-              <n-badge :value="cat.count" :max="99" />
-            </div>
-          </div>
-        </n-card>
-
-        <!-- 发帖按钮 -->
-        <n-card class="sidebar-card" :bordered="false" style="margin-top: 16px">
-          <n-button type="primary" block size="large" @click="goToPublish">
-            <template #icon>
-              <n-icon size="20" aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
-            </template>
-            发布新帖
-          </n-button>
-        </n-card>
-
-        <!-- 热门标签 -->
-        <n-card class="sidebar-card" :bordered="false" style="margin-top: 16px">
-          <template #header>
-            <div class="card-header">
-              <n-icon size="20" color="#667eea" aria-hidden="true"><Icon icon="ion:-pricetags-outline" aria-hidden="true" /></n-icon>
-              <span>热门标签</span>
-            </div>
-          </template>
-          <div class="tag-cloud">
-            <n-tag
-              v-for="tag in hotTags"
-              :key="tag"
-              size="medium"
-              :bordered="false"
-              @click="handleTagClick(tag)"
-            >
-              {{ tag }}
-            </n-tag>
-          </div>
-        </n-card>
-      </n-gi>
-
-      <!-- 右侧内容 -->
-      <n-gi :span="2">
-        <!-- 精华帖推荐 -->
-        <n-card class="content-card" :bordered="false">
-          <template #header>
-            <div class="card-header">
-              <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><StarOutline /></NIcon></n-icon>
-              <span>精华帖推荐</span>
-            </div>
-          </template>
-          <div class="featured-list">
-            <div
-              v-for="post in featuredPosts"
-              :key="post.id"
-              class="featured-item"
-              @click="goToDetail(post.id)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <div class="featured-badge">
-                <n-icon color="#f0a020" aria-hidden="true"><Icon icon="ion:-star" aria-hidden="true" /></n-icon>
-                精华
-              </div>
-              <div class="featured-content">
-                <h4 class="featured-title">{{ post.title }}</h4>
-                <p class="featured-summary">{{ post.summary }}</p>
-                <div class="featured-meta">
-                  <n-avatar size="small" :src="post.authorAvatar" round>
-                    {{ getAvatarText(post.authorName) }}
-                  </n-avatar>
-                  <span class="author-name">{{ post.authorName }}</span>
-                  <span class="meta-dot">·</span>
-                  <span class="meta-time">{{ formatDate(post.createTime) }}</span>
-                  <span class="meta-dot">·</span>
-                  <span class="meta-count">
-                    <n-icon size="12" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
-                    {{ post.viewCount }}
-                  </span>
-                  <span class="meta-count">
-                    <n-icon size="12" aria-hidden="true"><Icon icon="ion:-chatbubble-outline" aria-hidden="true" /></n-icon>
-                    {{ post.replyCount }}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </n-card>
-
-        <!-- 最新帖子 -->
-        <n-card class="content-card" :bordered="false" style="margin-top: 20px">
-          <template #header>
-            <div class="list-header">
-              <div class="card-header">
-                <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><TimeOutline /></NIcon></n-icon>
-                <span>最新帖子</span>
-              </div>
-              <n-tabs v-model:value="sortType" type="line" size="small" @update:value="handleSortChange">
-                <n-tab-pane name="latest" tab="最新" />
-                <n-tab-pane name="hot" tab="最热" />
-                <n-tab-pane name="recommend" tab="推荐" />
-              </n-tabs>
-            </div>
-          </template>
-
-          <div class="post-list" v-loading="loading">
-            <n-empty v-if="!loading && postList.length === 0" description="暂无帖子" />
-
-            <div v-else class="post-grid">
-              <div
-                v-for="post in postList"
-                :key="post.id"
-                class="post-card"
-                @click="goToDetail(post.id)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <div class="post-header">
-                  <n-tag
-                    :type="getCategoryType(post.category)"
-                    size="small"
-                  >
-                    {{ post.categoryName }}
-                  </n-tag>
-                  <div class="post-badges">
-                    <n-tag v-if="post.isTop" :bordered="false" type="warning" size="small">置顶</n-tag>
-                    <n-tag v-if="post.isEssence" :bordered="false" type="success" size="small">精华</n-tag>
-                  </div>
-                </div>
-
-                <h3 class="post-title">{{ post.title }}</h3>
-
-                <p class="post-summary">{{ post.summary }}</p>
-
-                <div class="post-tags" v-if="post.tags?.length">
-                  <n-tag
-                    v-for="tag in post.tags.slice(0, 3)"
-                    :key="tag"
-                    size="small"
-                    :bordered="false"
-                    type="info"
-                  >
-                    {{ tag }}
-                  </n-tag>
-                </div>
-
-                <div class="post-footer">
-                  <div class="author-info">
-                    <n-avatar size="small" :src="post.authorAvatar" round>
-                      {{ getAvatarText(post.authorName) }}
-                    </n-avatar>
-                    <span>{{ post.authorName }}</span>
-                  </div>
-                  <div class="post-stats">
-                    <span class="stat-item">
-                      <n-icon size="12" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
-                      {{ post.viewCount }}
-                    </span>
-                    <span class="stat-item">
-                      <n-icon size="12" aria-hidden="true"><Icon icon="ion:-chatbubble-outline" aria-hidden="true" /></n-icon>
-                      {{ post.replyCount }}
-                    </span>
-                    <span class="stat-item">
-                      <n-icon size="12" aria-hidden="true"><NIcon aria-hidden="true"><HeartOutline /></NIcon></n-icon>
-                      {{ post.likeCount }}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 分页 -->
-          <div class="pagination" v-if="totalCount > 0">
-            <n-pagination
-              v-model:page="pageNo"
-              :page-count="totalPages"
-              :page-slot="7"
-              show-quick-jumper
-              @update:page="handlePageChange"
-            />
-          </div>
-        </n-card>
-      </n-gi>
-    </n-grid>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { markRaw, ref, computed, onMounted, h } from 'vue';
+import { computed, h, markRaw, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { useMessage, NIcon, NCard, NInput, NInputGroup, NButton, NGrid, NGi, NSelect, NTabs, NTabPane, NTag, NAvatar, NPagination, NBadge, NEmpty } from 'naive-ui';
-
+import {
+  NAvatar,
+  NBadge,
+  NButton,
+  NCard,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NPagination,
+  NSelect,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import {
   AddOutline,
-  SearchOutline,
-  EyeOutline,
-  TimeOutline,
   ChatbubblesOutline,
+  EyeOutline,
   GridOutline,
+  HeartOutline,
+  SearchOutline,
   StarOutline,
-  HeartOutline
-} from '@vicons/ionicons5';;;
-import {
-  fetchForumPostList,
-  fetchForumAnnouncementList,
-  type ForumPost,
-} from '@/service/api/modules/forum';
+  TimeOutline
+} from '@vicons/ionicons5';
+import { type ForumPost, fetchForumAnnouncementList, fetchForumPostList } from '@/service/api/modules/forum';
 
 interface ForumPost {
   id: string | number;
@@ -327,7 +85,18 @@ const categoryOptions = forumCategories.value.map(c => ({
 }));
 
 // 热门标签
-const hotTags = ref(['Vue', 'React', 'TypeScript', 'JavaScript', 'Node.js', 'Python', 'Docker', 'Kubernetes', '微服务', '数据库']);
+const hotTags = ref([
+  'Vue',
+  'React',
+  'TypeScript',
+  'JavaScript',
+  'Node.js',
+  'Python',
+  'Docker',
+  'Kubernetes',
+  '微服务',
+  '数据库'
+]);
 
 // 帖子列表
 const postList = ref<ForumPost[]>([]);
@@ -390,23 +159,26 @@ const loadPostList = async () => {
     });
     const list = (res.data as any)?.data || res.data || [];
     const total = (res.data as any)?.totalCount || res.totalCount || list.length;
-    postList.value = list.length > 0 ? list.map((p: any) => ({
-      id: p.id,
-      title: p.title,
-      summary: p.content?.substring(0, 100) || '暂无描述',
-      category: p.categoryId || 'tech',
-      categoryName: p.categoryName || '技术交流',
-      authorId: p.authorId || 0,
-      authorName: p.authorName || '未知用户',
-      authorAvatar: p.authorAvatar,
-      viewCount: p.viewCount || 0,
-      replyCount: p.replyCount || 0,
-      likeCount: p.likeCount || 0,
-      isTop: p.isTop || false,
-      isEssence: p.isEssence || false,
-      createTime: p.createTime || new Date().toISOString(),
-      updateTime: p.updateTime || new Date().toISOString()
-    })) : generateMockPosts(pageSize.value);
+    postList.value =
+      list.length > 0
+        ? list.map((p: any) => ({
+            id: p.id,
+            title: p.title,
+            summary: p.content?.substring(0, 100) || '暂无描述',
+            category: p.categoryId || 'tech',
+            categoryName: p.categoryName || '技术交流',
+            authorId: p.authorId || 0,
+            authorName: p.authorName || '未知用户',
+            authorAvatar: p.authorAvatar,
+            viewCount: p.viewCount || 0,
+            replyCount: p.replyCount || 0,
+            likeCount: p.likeCount || 0,
+            isTop: p.isTop || false,
+            isEssence: p.isEssence || false,
+            createTime: p.createTime || new Date().toISOString(),
+            updateTime: p.updateTime || new Date().toISOString()
+          }))
+        : generateMockPosts(pageSize.value);
     totalCount.value = total;
   } catch {
     // API未实现时降级为Mock数据
@@ -419,11 +191,21 @@ const loadPostList = async () => {
 
 const generateMockPosts = (count: number): ForumPost[] => {
   const titles = [
-    'TypeScript 类型体操心得分享', 'React Hooks 深入理解与实践', 'Node.js 性能优化实战',
-    'Docker 容器化部署全流程', 'PostgreSQL 高级特性使用', 'Redis 缓存策略设计',
-    'Git 工作流最佳实践', 'Nginx 配置与调优', 'MongoDB 集群搭建',
-    'Elasticsearch 搜索优化', 'Kafka 消息队列应用', 'GraphQL 与 REST 对比',
-    '前端工程化实践经验', '后端接口设计原则', '代码审查 checklist'
+    'TypeScript 类型体操心得分享',
+    'React Hooks 深入理解与实践',
+    'Node.js 性能优化实战',
+    'Docker 容器化部署全流程',
+    'PostgreSQL 高级特性使用',
+    'Redis 缓存策略设计',
+    'Git 工作流最佳实践',
+    'Nginx 配置与调优',
+    'MongoDB 集群搭建',
+    'Elasticsearch 搜索优化',
+    'Kafka 消息队列应用',
+    'GraphQL 与 REST 对比',
+    '前端工程化实践经验',
+    '后端接口设计原则',
+    '代码审查 checklist'
   ];
   const categories = [
     { category: 'tech', categoryName: '技术交流' },
@@ -450,7 +232,7 @@ const generateMockPosts = (count: number): ForumPost[] => {
       isTop: i === 0,
       isEssence: i < 3,
       createTime: new Date(Date.now() - 86400000 * i).toISOString(),
-      updateTime: new Date(Date.now() - 86400000 * i / 2).toISOString()
+      updateTime: new Date(Date.now() - (86400000 * i) / 2).toISOString()
     };
   });
 };
@@ -525,6 +307,281 @@ const showAnnouncementDetail = () => {
   message.info('查看公告详情');
 };
 </script>
+
+<template>
+  <div class="forum-home-container">
+    <!-- 页面标题 -->
+    <div class="page-header">
+      <h1>
+        <NIcon size="32" color="#667eea" aria-hidden="true">
+          <NIcon aria-hidden="true"><ChatbubblesOutline /></NIcon>
+        </NIcon>
+        技术论坛
+      </h1>
+      <p class="subtitle">分享经验、交流技术、共同成长</p>
+    </div>
+
+    <!-- 论坛公告 -->
+    <NCard class="announcement-card" :bordered="false">
+      <div class="announcement-content">
+        <NIcon size="24" color="#d03050" aria-hidden="true">
+          <Icon icon="ion:-megaphone-outline" aria-hidden="true" />
+        </NIcon>
+        <div class="announcement-text">
+          <span class="announcement-label">公告</span>
+          <span class="announcement-title">{{ announcement.title }}</span>
+        </div>
+        <NButton size="small" quaternary type="primary" @click="showAnnouncementDetail">查看详情</NButton>
+      </div>
+    </NCard>
+
+    <!-- 搜索区域 -->
+    <NCard class="search-card" :bordered="false">
+      <NInputGroup>
+        <NInput
+          v-model:value="searchKeyword"
+          placeholder="搜索帖子标题、内容..."
+          clearable
+          @keyup.enter="handleSearch"
+        />
+        <NSelect
+          v-model:value="searchCategory"
+          :options="categoryOptions"
+          placeholder="选择分类"
+          clearable
+          style="width: 160px"
+        />
+        <NButton type="primary" @click="handleSearch">
+          <template #icon>
+            <NIcon aria-hidden="true">
+              <NIcon aria-hidden="true"><SearchOutline /></NIcon>
+            </NIcon>
+          </template>
+          搜索
+        </NButton>
+      </NInputGroup>
+    </NCard>
+
+    <!-- 主内容区 -->
+    <NGrid :cols="3" :x-gap="24" class="content-grid">
+      <!-- 左侧边栏 -->
+      <NGi :span="1">
+        <!-- 分类导航 -->
+        <NCard class="sidebar-card" :bordered="false">
+          <template #header>
+            <div class="card-header">
+              <NIcon size="20" color="#667eea" aria-hidden="true">
+                <NIcon aria-hidden="true"><GridOutline /></NIcon>
+              </NIcon>
+              <span>帖子分类</span>
+            </div>
+          </template>
+          <div class="category-list">
+            <div
+              v-for="cat in forumCategories"
+              :key="cat.value"
+              class="category-item"
+              :class="{ active: selectedCategory === cat.value }"
+              role="button"
+              tabindex="0"
+              @click="handleCategorySelect(cat.value)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <NIcon size="18" :color="selectedCategory === cat.value ? '#667eea' : '#666'" aria-hidden="true">
+                <component :is="cat.icon" />
+              </NIcon>
+              <span class="category-name">{{ cat.label }}</span>
+              <NBadge :value="cat.count" :max="99" />
+            </div>
+          </div>
+        </NCard>
+
+        <!-- 发帖按钮 -->
+        <NCard class="sidebar-card" :bordered="false" style="margin-top: 16px">
+          <NButton type="primary" block size="large" @click="goToPublish">
+            <template #icon>
+              <NIcon size="20" aria-hidden="true">
+                <NIcon aria-hidden="true"><AddOutline /></NIcon>
+              </NIcon>
+            </template>
+            发布新帖
+          </NButton>
+        </NCard>
+
+        <!-- 热门标签 -->
+        <NCard class="sidebar-card" :bordered="false" style="margin-top: 16px">
+          <template #header>
+            <div class="card-header">
+              <NIcon size="20" color="#667eea" aria-hidden="true">
+                <Icon icon="ion:-pricetags-outline" aria-hidden="true" />
+              </NIcon>
+              <span>热门标签</span>
+            </div>
+          </template>
+          <div class="tag-cloud">
+            <NTag v-for="tag in hotTags" :key="tag" size="medium" :bordered="false" @click="handleTagClick(tag)">
+              {{ tag }}
+            </NTag>
+          </div>
+        </NCard>
+      </NGi>
+
+      <!-- 右侧内容 -->
+      <NGi :span="2">
+        <!-- 精华帖推荐 -->
+        <NCard class="content-card" :bordered="false">
+          <template #header>
+            <div class="card-header">
+              <NIcon size="20" color="#667eea" aria-hidden="true">
+                <NIcon aria-hidden="true"><StarOutline /></NIcon>
+              </NIcon>
+              <span>精华帖推荐</span>
+            </div>
+          </template>
+          <div class="featured-list">
+            <div
+              v-for="post in featuredPosts"
+              :key="post.id"
+              class="featured-item"
+              role="button"
+              tabindex="0"
+              @click="goToDetail(post.id)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <div class="featured-badge">
+                <NIcon color="#f0a020" aria-hidden="true"><Icon icon="ion:-star" aria-hidden="true" /></NIcon>
+                精华
+              </div>
+              <div class="featured-content">
+                <h4 class="featured-title">{{ post.title }}</h4>
+                <p class="featured-summary">{{ post.summary }}</p>
+                <div class="featured-meta">
+                  <NAvatar size="small" :src="post.authorAvatar" round>
+                    {{ getAvatarText(post.authorName) }}
+                  </NAvatar>
+                  <span class="author-name">{{ post.authorName }}</span>
+                  <span class="meta-dot">·</span>
+                  <span class="meta-time">{{ formatDate(post.createTime) }}</span>
+                  <span class="meta-dot">·</span>
+                  <span class="meta-count">
+                    <NIcon size="12" aria-hidden="true">
+                      <NIcon aria-hidden="true"><EyeOutline /></NIcon>
+                    </NIcon>
+                    {{ post.viewCount }}
+                  </span>
+                  <span class="meta-count">
+                    <NIcon size="12" aria-hidden="true">
+                      <Icon icon="ion:-chatbubble-outline" aria-hidden="true" />
+                    </NIcon>
+                    {{ post.replyCount }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </NCard>
+
+        <!-- 最新帖子 -->
+        <NCard class="content-card" :bordered="false" style="margin-top: 20px">
+          <template #header>
+            <div class="list-header">
+              <div class="card-header">
+                <NIcon size="20" color="#667eea" aria-hidden="true">
+                  <NIcon aria-hidden="true"><TimeOutline /></NIcon>
+                </NIcon>
+                <span>最新帖子</span>
+              </div>
+              <NTabs v-model:value="sortType" type="line" size="small" @update:value="handleSortChange">
+                <NTabPane name="latest" tab="最新" />
+                <NTabPane name="hot" tab="最热" />
+                <NTabPane name="recommend" tab="推荐" />
+              </NTabs>
+            </div>
+          </template>
+
+          <div v-loading="loading" class="post-list">
+            <NEmpty v-if="!loading && postList.length === 0" description="暂无帖子" />
+
+            <div v-else class="post-grid">
+              <div
+                v-for="post in postList"
+                :key="post.id"
+                class="post-card"
+                role="button"
+                tabindex="0"
+                @click="goToDetail(post.id)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <div class="post-header">
+                  <NTag :type="getCategoryType(post.category)" size="small">
+                    {{ post.categoryName }}
+                  </NTag>
+                  <div class="post-badges">
+                    <NTag v-if="post.isTop" :bordered="false" type="warning" size="small">置顶</NTag>
+                    <NTag v-if="post.isEssence" :bordered="false" type="success" size="small">精华</NTag>
+                  </div>
+                </div>
+
+                <h3 class="post-title">{{ post.title }}</h3>
+
+                <p class="post-summary">{{ post.summary }}</p>
+
+                <div v-if="post.tags?.length" class="post-tags">
+                  <NTag v-for="tag in post.tags.slice(0, 3)" :key="tag" size="small" :bordered="false" type="info">
+                    {{ tag }}
+                  </NTag>
+                </div>
+
+                <div class="post-footer">
+                  <div class="author-info">
+                    <NAvatar size="small" :src="post.authorAvatar" round>
+                      {{ getAvatarText(post.authorName) }}
+                    </NAvatar>
+                    <span>{{ post.authorName }}</span>
+                  </div>
+                  <div class="post-stats">
+                    <span class="stat-item">
+                      <NIcon size="12" aria-hidden="true">
+                        <NIcon aria-hidden="true"><EyeOutline /></NIcon>
+                      </NIcon>
+                      {{ post.viewCount }}
+                    </span>
+                    <span class="stat-item">
+                      <NIcon size="12" aria-hidden="true">
+                        <Icon icon="ion:-chatbubble-outline" aria-hidden="true" />
+                      </NIcon>
+                      {{ post.replyCount }}
+                    </span>
+                    <span class="stat-item">
+                      <NIcon size="12" aria-hidden="true">
+                        <NIcon aria-hidden="true"><HeartOutline /></NIcon>
+                      </NIcon>
+                      {{ post.likeCount }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 分页 -->
+          <div v-if="totalCount > 0" class="pagination">
+            <NPagination
+              v-model:page="pageNo"
+              :page-count="totalPages"
+              :page-slot="7"
+              show-quick-jumper
+              @update:page="handlePageChange"
+            />
+          </div>
+        </NCard>
+      </NGi>
+    </NGrid>
+  </div>
+</template>
 
 <style scoped>
 .forum-home-container {
@@ -627,7 +684,13 @@ const showAnnouncementDetail = () => {
   padding: 12px 16px;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .category-item:hover {
@@ -679,7 +742,13 @@ const showAnnouncementDetail = () => {
   background: var(--hover-bg-color);
   border-radius: 12px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   border: 1px solid transparent;
 }
 
@@ -760,7 +829,13 @@ const showAnnouncementDetail = () => {
   border-radius: 12px;
   padding: 16px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   border: 1px solid transparent;
 }
 

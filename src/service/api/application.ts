@@ -102,7 +102,9 @@ export function getUserApp(params: { type: number }): Promise<{ code: number; da
  * 获取快捷应用详情
  * @param params - 请求参数 { id }
  */
-export function getQuicklyDetail(params: { id: string | number }): Promise<{ code: number; data: QuickDetailResponse; message: string }> {
+export function getQuicklyDetail(params: {
+  id: string | number;
+}): Promise<{ code: number; data: QuickDetailResponse; message: string }> {
   return request<QuickDetailResponse>({
     url: '/application/quicklyDetail',
     method: 'get',
@@ -114,7 +116,9 @@ export function getQuicklyDetail(params: { id: string | number }): Promise<{ cod
  * 获取应用详情
  * @param params - 请求参数 { id }
  */
-export function getAppFindOne(params: { id: string | number }): Promise<{ code: number; data: AppItem; message: string }> {
+export function getAppFindOne(params: {
+  id: string | number;
+}): Promise<{ code: number; data: AppItem; message: string }> {
   return request<AppItem>({
     url: '/application/findOne',
     method: 'get',
@@ -155,7 +159,9 @@ export interface DictValueItem {
  * 获取字典子项列表值
  * @param params - 请求参数 { value: 字典标识 }
  */
-export function getSubclassListValue(params: { value: string }): Promise<{ code: number; data: DictValueItem[]; message: string }> {
+export function getSubclassListValue(params: {
+  value: string;
+}): Promise<{ code: number; data: DictValueItem[]; message: string }> {
   return request<DictValueItem[]>({
     url: '/admin/dict/data/type/',
     method: 'get',
@@ -172,13 +178,27 @@ export interface SystemBackendItem {
   num?: number;
   isShow?: number;
   head?: string | { name: string; id: string | number; webIcon?: string; appNoun?: string };
-  select?: string | { appList: Array<{ id: string | number; name: string; webIcon?: string; appNoun?: string; num?: number; appName?: string }>; appName: string };
+  select?:
+    | string
+    | {
+        appList: Array<{
+          id: string | number;
+          name: string;
+          webIcon?: string;
+          appNoun?: string;
+          num?: number;
+          appName?: string;
+        }>;
+        appName: string;
+      };
 }
 
 /**
  * 获取系统后台配置列表 - 对齐trunk: applicationApi.getAppTypeList
  */
-export function getAppTypeList(params: Record<string, unknown>): Promise<{ code: number; data: SystemBackendItem[]; message: string }> {
+export function getAppTypeList(
+  params: Record<string, unknown>
+): Promise<{ code: number; data: SystemBackendItem[]; message: string }> {
   return request<SystemBackendItem[]>({
     url: '/application/getAppTypeList',
     method: 'get',

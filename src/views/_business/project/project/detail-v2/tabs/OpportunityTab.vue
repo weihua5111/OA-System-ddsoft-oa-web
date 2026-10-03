@@ -3,21 +3,28 @@
  * 商机/销售管理标签页
  * 功能：销售商机管理页面
  */
-import { ref, onMounted, onBeforeUnmount, h } from 'vue';
-import { NCard, NGrid, NGi, NDataTable, NTag, NTabs, NTabPane, NButton, NIcon, NInput, NSpace, NProgress, useMessage } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
+import { h, onBeforeUnmount, onMounted, ref } from 'vue';
 import {
-  EyeOutline,
-  SearchOutline,
-  AddOutline,
-  FilterOutline
-} from '@vicons/ionicons5';
+  NButton,
+  NCard,
+  NDataTable,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NProgress,
+  NSpace,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import { AddOutline, EyeOutline, FilterOutline, SearchOutline } from '@vicons/ionicons5';
 import * as echarts from 'echarts';
 
 // Mock数据
-import { salesFunnelData, salesFollowList } from '../mock';
+import { salesFollowList, salesFunnelData } from '../mock';
 
 const message = useMessage();
 
@@ -119,11 +126,11 @@ const followList = ref([
  */
 function getStatusType(status: string): 'success' | 'info' | 'warning' | 'error' | 'default' {
   const typeMap: Record<string, 'success' | 'info' | 'warning' | 'error' | 'default'> = {
-    '进行中': 'info',
-    '待跟进': 'warning',
-    '已完成': 'success',
-    '已暂停': 'default',
-    '已流失': 'error'
+    进行中: 'info',
+    待跟进: 'warning',
+    已完成: 'success',
+    已暂停: 'default',
+    已流失: 'error'
   };
   return typeMap[status] || 'default';
 }
@@ -133,13 +140,13 @@ function getStatusType(status: string): 'success' | 'info' | 'warning' | 'error'
  */
 function getStageType(stage: string): 'success' | 'info' | 'warning' | 'error' | 'default' {
   const typeMap: Record<string, 'success' | 'info' | 'warning' | 'error' | 'default'> = {
-    '跟进中': 'info',
-    '需求确认': 'primary',
-    '方案报价': 'warning',
-    '商务谈判': 'success',
-    '合同签约': 'success',
-    '需求': 'warning',
-    '需求未明': 'default'
+    跟进中: 'info',
+    需求确认: 'primary',
+    方案报价: 'warning',
+    商务谈判: 'success',
+    合同签约: 'success',
+    需求: 'warning',
+    需求未明: 'default'
   };
   return (typeMap[stage] as any) || 'default';
 }
@@ -190,11 +197,7 @@ const columns: DataTableColumns<any> = [
     width: 100,
     align: 'center',
     render(row) {
-      return h(
-        NTag,
-        { type: 'info', size: 'small', round: true },
-        { default: () => row.type }
-      );
+      return h(NTag, { type: 'info', size: 'small', round: true }, { default: () => row.type });
     }
   },
   {
@@ -222,11 +225,7 @@ const columns: DataTableColumns<any> = [
     width: 100,
     align: 'center',
     render(row) {
-      return h(
-        NTag,
-        { type: getStatusType(row.status), size: 'small', round: true },
-        { default: () => row.status }
-      );
+      return h(NTag, { type: getStatusType(row.status), size: 'small', round: true }, { default: () => row.status });
     }
   },
   {
@@ -234,20 +233,16 @@ const columns: DataTableColumns<any> = [
     key: 'progress',
     width: 160,
     render(row) {
-      return h(
-        'div',
-        { style: 'display: flex; align-items: center; gap: 8px;' },
-        [
-          h(NProgress, {
-            type: 'line',
-            percentage: row.progress,
-            height: 6,
-            'show-indicator': false,
-            color: '#1890ff'
-          }),
-          h('span', { style: 'font-size: 12px; color: #6b7280; min-width: 36px;' }, `${row.progress}%`)
-        ]
-      );
+      return h('div', { style: 'display: flex; align-items: center; gap: 8px;' }, [
+        h(NProgress, {
+          type: 'line',
+          percentage: row.progress,
+          height: 6,
+          'show-indicator': false,
+          color: '#1890ff'
+        }),
+        h('span', { style: 'font-size: 12px; color: #6b7280; min-width: 36px;' }, `${row.progress}%`)
+      ]);
     }
   },
   {
@@ -472,7 +467,9 @@ onBeforeUnmount(() => {
       <NGi>
         <NCard title="销售漏斗" :bordered="false" size="small" class="chart-card">
           <template #header-extra>
-            <span class="card-extra">共 {{ salesFunnelData.reduce((sum: number, item: any) => sum + item.count, 0) }} 个商机</span>
+            <span class="card-extra">
+              共 {{ salesFunnelData.reduce((sum: number, item: any) => sum + item.count, 0) }} 个商机
+            </span>
           </template>
           <div ref="funnelChartRef" class="funnel-chart"></div>
         </NCard>
@@ -513,7 +510,7 @@ onBeforeUnmount(() => {
             placeholder="搜索跟进记录..."
             size="small"
             clearable
-            style="width: 220px;"
+            style="width: 220px"
           >
             <template #prefix>
               <NIcon :component="SearchOutline" aria-hidden="true" />
@@ -528,9 +525,14 @@ onBeforeUnmount(() => {
           <div
             v-for="tab in subTabs"
             :key="tab.key"
-            :class="['sub-tab-item', { active: activeSubTab === tab.key }]"
+            class="sub-tab-item"
+            :class="[{ active: activeSubTab === tab.key }]"
+            role="button"
+            tabindex="0"
             @click="activeSubTab = tab.key"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             {{ tab.label }}
           </div>
         </div>
@@ -538,14 +540,7 @@ onBeforeUnmount(() => {
 
       <!-- 跟进记录表格 -->
       <div v-if="activeSubTab === 'follow'" class="table-wrapper">
-        <NDataTable
-          :columns="columns"
-          :data="followList"
-          :bordered="false"
-          :single-line="false"
-          size="small"
-          striped
-        />
+        <NDataTable :columns="columns" :data="followList" :bordered="false" :single-line="false" size="small" striped />
       </div>
 
       <!-- 其他子标签页占位 -->
@@ -633,7 +628,13 @@ onBeforeUnmount(() => {
   color: #6b7280;
   cursor: pointer;
   white-space: nowrap;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   border-bottom: 2px solid transparent;
 }
 

@@ -1,7 +1,10 @@
-﻿<script setup lang="ts">
-import { ref, computed, watch } from 'vue';
-import { NCard, NFormItem, NInput, NSelect, NSwitch, NSpace, NButton, NAlert } from 'naive-ui';
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue';
+import { NAlert, NButton, NCard, NFormItem, NInput, NSelect, NSpace, NSwitch } from 'naive-ui';
 
+const props = defineProps<Props>();
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'MenuUrlPanel'
@@ -11,13 +14,9 @@ interface Props {
   modelValue: MenuUrlConfig;
 }
 
-const props = defineProps<Props>();
-
 interface Emits {
   (e: 'update:modelValue', value: MenuUrlConfig): void;
 }
-
-const emit = defineEmits<Emits>();
 
 export interface MenuUrlConfig {
   href: string;
@@ -40,13 +39,13 @@ const localConfig = ref<MenuUrlConfig>({
 const urlTypeOptions = [
   { value: '0', label: '内部链接' },
   { value: '1', label: '外部链接' },
-  { value: '2', label: '添加到菜单' },
+  { value: '2', label: '添加到菜单' }
 ];
 
 const urlOpenOptions = [
   { value: '0', label: '当前窗口' },
   { value: '1', label: '新窗口' },
-  { value: '2', label: '新标签页' },
+  { value: '2', label: '新标签页' }
 ];
 
 watch(
@@ -94,25 +93,15 @@ function handleOpenWindow() {
       </NFormItem>
 
       <NFormItem v-if="localConfig.urlType !== '2'" label="链接地址" path="href">
-        <NInput
-          v-model:value="localConfig.href"
-          placeholder="请输入链接的地址，例如：https://example.com"
-        />
+        <NInput v-model:value="localConfig.href" placeholder="请输入链接的地址，例如：https://example.com" />
       </NFormItem>
 
       <NFormItem v-if="localConfig.urlType === '2'" label="对应菜单" path="urlCorresponding">
-        <NInput
-          v-model:value="localConfig.urlCorresponding"
-          placeholder="请输入菜单路径"
-        />
+        <NInput v-model:value="localConfig.urlCorresponding" placeholder="请输入菜单路径" />
       </NFormItem>
 
       <NFormItem v-if="localConfig.urlType !== '0'" label="打开方式" path="urlOpen">
-        <NSelect
-          v-model:value="localConfig.urlOpen"
-          :options="urlOpenOptions"
-          placeholder="请选择打开方式"
-        />
+        <NSelect v-model:value="localConfig.urlOpen" :options="urlOpenOptions" placeholder="请选择打开方式" />
       </NFormItem>
 
       <NFormItem v-if="localConfig.href" label="预览内容">
@@ -120,7 +109,7 @@ function handleOpenWindow() {
           <span class="link-preview">{{ localConfig.href }}</span>
           <NButton size="small" @click="handleOpenWindow">
             <template #icon>
-              <n-icon aria-hidden="true"><i class="i-material-symbols-open-in-new" /></n-icon>
+              <NIcon aria-hidden="true"><i class="i-material-symbols-open-in-new" /></NIcon>
             </template>
             预览
           </NButton>

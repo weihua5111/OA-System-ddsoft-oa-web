@@ -1,294 +1,28 @@
-<template>
-  <div class="library-add-container">
-    <div class="breadcrumb-section">
-      <n-breadcrumb>
-        <n-breadcrumb-item>
-          <router-link to="/library">图书馆</router-link>
-        </n-breadcrumb-item>
-        <n-breadcrumb-item>{{ isEdit ? '编辑文档' : '上传文档' }}</n-breadcrumb-item>
-      </n-breadcrumb>
-    </div>
-
-    <n-grid :cols="3" :x-gap="24" class="main-content">
-      <!-- 左侧表单区 -->
-      <n-gi :span="2">
-        <n-card class="form-card" :bordered="false">
-          <template #header>
-            <div class="card-header">
-              <n-icon size="24" color="#667eea" aria-hidden="true">
-                <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
-              </n-icon>
-              <span>{{ isEdit ? '编辑文档' : '上传新文档' }}</span>
-            </div>
-          </template>
-
-          <n-form
-            ref="formRef"
-            :model="formData"
-            :rules="rules"
-            label-placement="top"
-            require-mark-placement="right-hanging"
-          >
-            <!-- 文件夹选择 -->
-            <n-divider title-text="存储位置" />
-            <n-form-item label="选择文件夹" path="folderId">
-              <n-cascader
-                v-model:value="formData.folderId"
-                :options="folderOptions"
-                placeholder="请选择文件夹"
-                size="large"
-                clearable
-                remote
-                :loading="folderLoading"
-                @update:value="handleFolderChange"
-              />
-            </n-form-item>
-
-            <!-- 文件上传 -->
-            <n-divider title-text="文档上传" />
-            <n-form-item label="上传文件" path="file">
-              <DocumentUploader
-                ref="uploaderRef"
-                v-model="uploadFiles"
-                :accept="fileAccept"
-                :multiple="false"
-                :max-size="100"
-                :show-progress="true"
-                :show-file-list="true"
-                @success="handleUploadSuccess"
-                @error="handleUploadError"
-              />
-            </n-form-item>
-
-            <!-- 基本信息 -->
-            <n-divider title-text="基本信息" />
-            <n-grid :cols="2" :x-gap="24">
-              <n-gi>
-                <n-form-item label="文档标题" path="title">
-                  <n-input
-                    v-model:value="formData.title"
-                    placeholder="请输入文档标题"
-                    maxlength="199"
-                    show-count
-                    size="large"
-                  />
-                </n-form-item>
-              </n-gi>
-              <n-gi>
-                <n-form-item label="文档分类" path="categoryId">
-                  <n-select
-                    v-model:value="formData.categoryId"
-                    :options="categoryOptions"
-                    placeholder="请选择分类"
-                    filterable
-                    size="large"
-                  />
-                </n-form-item>
-              </n-gi>
-            </n-grid>
-
-            <n-form-item label="副标题" path="subtitle">
-              <n-input
-                v-model:value="formData.subtitle"
-                placeholder="请输入副标题（可选）"
-                maxlength="199"
-                show-count
-                size="large"
-              />
-            </n-form-item>
-
-            <!-- 内容简介 -->
-            <n-form-item label="内容简介" path="briefing">
-              <n-input
-                v-model:value="formData.briefing"
-                type="textarea"
-                placeholder="请输入文档内容简介..."
-                :rows="4"
-                maxlength="1000"
-                show-count
-                size="large"
-              />
-            </n-form-item>
-
-            <!-- 封面图片 -->
-            <n-divider title-text="封面设置" />
-            <n-form-item label="文档封面">
-              <div class="cover-uploader">
-                <n-upload
-                  action="/api/flow/FileUploadServer/uploadFile"
-                  :headers="uploadHeaders"
-                  :data="{ direName: 'library' }"
-                  list-type="picture-card"
-                  :file-list="coverFileList"
-                  @preview="handleCoverPreview"
-                  @change="handleCoverChange"
-                  @remove="handleCoverRemove"
-                >
-                  <n-icon aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
-                </n-upload>
-                <div class="cover-tip">
-                  <p>支持 JPG、PNG 格式</p>
-                  <p>建议尺寸 300x400 像素</p>
-                </div>
-              </div>
-            </n-form-item>
-
-            <!-- 栏目和类型 -->
-            <n-grid :cols="2" :x-gap="24">
-              <n-gi>
-                <n-form-item label="栏目" path="columnId">
-                  <n-select
-                    v-model:value="formData.columnId"
-                    :options="columnOptions"
-                    placeholder="请选择栏目"
-                    filterable
-                    size="large"
-                    @update:value="handleColumnChange"
-                  />
-                </n-form-item>
-              </n-gi>
-              <n-gi>
-                <n-form-item label="类型" path="classId">
-                  <n-select
-                    v-model:value="formData.classId"
-                    :options="classOptions"
-                    placeholder="请选择类型"
-                    filterable
-                    size="large"
-                    :loading="classLoading"
-                  />
-                </n-form-item>
-              </n-gi>
-            </n-grid>
-
-            <!-- 标签 -->
-            <n-divider title-text="标签设置" />
-            <n-form-item label="文档标签" path="tags">
-              <div class="tags-input">
-                <n-tag
-                  v-for="tag in formData.tags"
-                  :key="tag"
-                  closable
-                  @close="handleRemoveTag(tag)"
-                >
-                  {{ tag }}
-                </n-tag>
-                <n-input
-                  v-model:value="tagInput"
-                  placeholder="输入标签后按回车"
-                  style="width: 160px"
-                  size="small"
-                  @keyup.enter="handleAddTag"
-                />
-                <n-button text type="primary" size="small" @click="handleAddTag">
-                  <template #icon>
-                    <n-icon aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
-                  </template>
-                  添加
-                </n-button>
-              </div>
-            </n-form-item>
-          </n-form>
-
-          <!-- 操作按钮 -->
-          <div class="form-actions">
-            <n-button size="large" @click="handleCancel">取消</n-button>
-            <n-button
-              type="primary"
-              size="large"
-              :loading="submitting"
-              @click="handleSubmit"
-            >
-              {{ isEdit ? '保存修改' : '立即发布' }}
-            </n-button>
-          </div>
-        </n-card>
-      </n-gi>
-
-      <!-- 右侧提示 -->
-      <n-gi :span="1">
-        <n-card class="tips-card" :bordered="false">
-          <template #header>
-            <div class="tips-header">
-              <n-icon size="20" color="#667eea" aria-hidden="true">
-                <Icon icon="ion:-bulb-outline" aria-hidden="true" />
-              </n-icon>
-              <span>上传指南</span>
-            </div>
-          </template>
-
-          <div class="tips-content">
-            <div class="tips-item">
-              <h4>支持格式</h4>
-              <ul>
-                <li>Word 文档 (.doc, .docx)</li>
-                <li>PDF 电子书 (.pdf)</li>
-                <li>Excel 表格 (.xls, .xlsx)</li>
-                <li>PowerPoint (.ppt, .pptx)</li>
-                <li>文本文件 (.txt, .md)</li>
-              </ul>
-            </div>
-
-            <div class="tips-item">
-              <h4>文件要求</h4>
-              <ul>
-                <li>单个文件不超过 100MB</li>
-                <li>文件名不要包含特殊字符</li>
-                <li>建议上传前进行病毒扫描</li>
-              </ul>
-            </div>
-
-            <div class="tips-item">
-              <h4>封面建议</h4>
-              <ul>
-                <li>清晰的封面图片</li>
-                <li>突出文档主题</li>
-                <li>避免过大或过小的图片</li>
-              </ul>
-            </div>
-          </div>
-        </n-card>
-
-        <!-- 分类说明 -->
-        <n-card class="category-info-card" :bordered="false" style="margin-top: 16px;">
-          <template #header>
-            <div class="tips-header">
-              <n-icon size="20" color="#667eea" aria-hidden="true">
-                <NIcon aria-hidden="true"><FolderOutline /></NIcon>
-              </n-icon>
-              <span>分类说明</span>
-            </div>
-          </template>
-
-          <div class="category-list">
-            <div v-for="cat in categoryOptions" :key="cat.value" class="category-item">
-              <n-tag size="small">{{ cat.label }}</n-tag>
-              <span class="category-desc">{{ getCategoryDesc(cat.value) }}</span>
-            </div>
-          </div>
-        </n-card>
-      </n-gi>
-    </n-grid>
-
-    <!-- 封面预览弹窗 -->
-    <n-modal v-model:show="previewVisible" preset="card" title="封面预览" style="max-width: 600px;">
-      <img :src="previewImage" alt="Preview" style="width: 100%;" />
-    </n-modal>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { useMessage, useDialog, NInput, NButton, NIcon, NGrid, NGi, NCard, NForm, NFormItem, NSelect, NTag, NDivider, NBreadcrumb, NBreadcrumbItem, NCascader, NUpload, NModal } from 'naive-ui';
-import type { UploadFile } from 'naive-ui';
-
-
+import { computed, onMounted, reactive, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import {
-  AddOutline,
-  CloudUploadOutline,
-  FolderOutline
-} from '@vicons/ionicons5';;;
+  NBreadcrumb,
+  NBreadcrumbItem,
+  NButton,
+  NCard,
+  NCascader,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NSelect,
+  NTag,
+  NUpload,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { UploadFile } from 'naive-ui';
+import { AddOutline, CloudUploadOutline, FolderOutline } from '@vicons/ionicons5';
 import DocumentUploader from './components/DocumentUploader.vue';
 
 interface UploadFileItem {
@@ -306,7 +40,7 @@ const dialog = useDialog();
 
 const formRef = ref();
 const uploaderRef = ref();
-const isEdit = computed(() => !!route.query.id);
+const isEdit = computed(() => Boolean(route.query.id));
 const submitting = ref(false);
 const tagInput = ref('');
 const folderLoading = ref(false);
@@ -390,7 +124,7 @@ const getCategoryDesc = (value: string) => categoryDescMap[value] || '';
 onMounted(() => {
   loadFolders();
   loadColumns();
-  
+
   if (isEdit.value) {
     loadDocumentDetail();
   }
@@ -463,7 +197,7 @@ const handleColumnChange = async (columnId: string | number) => {
     classOptions.value = [];
     return;
   }
-  
+
   classLoading.value = true;
   try {
     classOptions.value = generateMockClasses();
@@ -590,6 +324,279 @@ const handleCancel = () => {
   });
 };
 </script>
+
+<template>
+  <div class="library-add-container">
+    <div class="breadcrumb-section">
+      <NBreadcrumb>
+        <NBreadcrumbItem>
+          <RouterLink to="/library">图书馆</RouterLink>
+        </NBreadcrumbItem>
+        <NBreadcrumbItem>{{ isEdit ? '编辑文档' : '上传文档' }}</NBreadcrumbItem>
+      </NBreadcrumb>
+    </div>
+
+    <NGrid :cols="3" :x-gap="24" class="main-content">
+      <!-- 左侧表单区 -->
+      <NGi :span="2">
+        <NCard class="form-card" :bordered="false">
+          <template #header>
+            <div class="card-header">
+              <NIcon size="24" color="#667eea" aria-hidden="true">
+                <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
+              </NIcon>
+              <span>{{ isEdit ? '编辑文档' : '上传新文档' }}</span>
+            </div>
+          </template>
+
+          <NForm
+            ref="formRef"
+            :model="formData"
+            :rules="rules"
+            label-placement="top"
+            require-mark-placement="right-hanging"
+          >
+            <!-- 文件夹选择 -->
+            <NDivider title-text="存储位置" />
+            <NFormItem label="选择文件夹" path="folderId">
+              <NCascader
+                v-model:value="formData.folderId"
+                :options="folderOptions"
+                placeholder="请选择文件夹"
+                size="large"
+                clearable
+                remote
+                :loading="folderLoading"
+                @update:value="handleFolderChange"
+              />
+            </NFormItem>
+
+            <!-- 文件上传 -->
+            <NDivider title-text="文档上传" />
+            <NFormItem label="上传文件" path="file">
+              <DocumentUploader
+                ref="uploaderRef"
+                v-model="uploadFiles"
+                :accept="fileAccept"
+                :multiple="false"
+                :max-size="100"
+                :show-progress="true"
+                :show-file-list="true"
+                @success="handleUploadSuccess"
+                @error="handleUploadError"
+              />
+            </NFormItem>
+
+            <!-- 基本信息 -->
+            <NDivider title-text="基本信息" />
+            <NGrid :cols="2" :x-gap="24">
+              <NGi>
+                <NFormItem label="文档标题" path="title">
+                  <NInput
+                    v-model:value="formData.title"
+                    placeholder="请输入文档标题"
+                    maxlength="199"
+                    show-count
+                    size="large"
+                  />
+                </NFormItem>
+              </NGi>
+              <NGi>
+                <NFormItem label="文档分类" path="categoryId">
+                  <NSelect
+                    v-model:value="formData.categoryId"
+                    :options="categoryOptions"
+                    placeholder="请选择分类"
+                    filterable
+                    size="large"
+                  />
+                </NFormItem>
+              </NGi>
+            </NGrid>
+
+            <NFormItem label="副标题" path="subtitle">
+              <NInput
+                v-model:value="formData.subtitle"
+                placeholder="请输入副标题（可选）"
+                maxlength="199"
+                show-count
+                size="large"
+              />
+            </NFormItem>
+
+            <!-- 内容简介 -->
+            <NFormItem label="内容简介" path="briefing">
+              <NInput
+                v-model:value="formData.briefing"
+                type="textarea"
+                placeholder="请输入文档内容简介..."
+                :rows="4"
+                maxlength="1000"
+                show-count
+                size="large"
+              />
+            </NFormItem>
+
+            <!-- 封面图片 -->
+            <NDivider title-text="封面设置" />
+            <NFormItem label="文档封面">
+              <div class="cover-uploader">
+                <NUpload
+                  action="/api/flow/FileUploadServer/uploadFile"
+                  :headers="uploadHeaders"
+                  :data="{ direName: 'library' }"
+                  list-type="picture-card"
+                  :file-list="coverFileList"
+                  @preview="handleCoverPreview"
+                  @change="handleCoverChange"
+                  @remove="handleCoverRemove"
+                >
+                  <NIcon aria-hidden="true">
+                    <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                  </NIcon>
+                </NUpload>
+                <div class="cover-tip">
+                  <p>支持 JPG、PNG 格式</p>
+                  <p>建议尺寸 300x400 像素</p>
+                </div>
+              </div>
+            </NFormItem>
+
+            <!-- 栏目和类型 -->
+            <NGrid :cols="2" :x-gap="24">
+              <NGi>
+                <NFormItem label="栏目" path="columnId">
+                  <NSelect
+                    v-model:value="formData.columnId"
+                    :options="columnOptions"
+                    placeholder="请选择栏目"
+                    filterable
+                    size="large"
+                    @update:value="handleColumnChange"
+                  />
+                </NFormItem>
+              </NGi>
+              <NGi>
+                <NFormItem label="类型" path="classId">
+                  <NSelect
+                    v-model:value="formData.classId"
+                    :options="classOptions"
+                    placeholder="请选择类型"
+                    filterable
+                    size="large"
+                    :loading="classLoading"
+                  />
+                </NFormItem>
+              </NGi>
+            </NGrid>
+
+            <!-- 标签 -->
+            <NDivider title-text="标签设置" />
+            <NFormItem label="文档标签" path="tags">
+              <div class="tags-input">
+                <NTag v-for="tag in formData.tags" :key="tag" closable @close="handleRemoveTag(tag)">
+                  {{ tag }}
+                </NTag>
+                <NInput
+                  v-model:value="tagInput"
+                  placeholder="输入标签后按回车"
+                  style="width: 160px"
+                  size="small"
+                  @keyup.enter="handleAddTag"
+                />
+                <NButton text type="primary" size="small" @click="handleAddTag">
+                  <template #icon>
+                    <NIcon aria-hidden="true">
+                      <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                    </NIcon>
+                  </template>
+                  添加
+                </NButton>
+              </div>
+            </NFormItem>
+          </NForm>
+
+          <!-- 操作按钮 -->
+          <div class="form-actions">
+            <NButton size="large" @click="handleCancel">取消</NButton>
+            <NButton type="primary" size="large" :loading="submitting" @click="handleSubmit">
+              {{ isEdit ? '保存修改' : '立即发布' }}
+            </NButton>
+          </div>
+        </NCard>
+      </NGi>
+
+      <!-- 右侧提示 -->
+      <NGi :span="1">
+        <NCard class="tips-card" :bordered="false">
+          <template #header>
+            <div class="tips-header">
+              <NIcon size="20" color="#667eea" aria-hidden="true">
+                <Icon icon="ion:-bulb-outline" aria-hidden="true" />
+              </NIcon>
+              <span>上传指南</span>
+            </div>
+          </template>
+
+          <div class="tips-content">
+            <div class="tips-item">
+              <h4>支持格式</h4>
+              <ul>
+                <li>Word 文档 (.doc, .docx)</li>
+                <li>PDF 电子书 (.pdf)</li>
+                <li>Excel 表格 (.xls, .xlsx)</li>
+                <li>PowerPoint (.ppt, .pptx)</li>
+                <li>文本文件 (.txt, .md)</li>
+              </ul>
+            </div>
+
+            <div class="tips-item">
+              <h4>文件要求</h4>
+              <ul>
+                <li>单个文件不超过 100MB</li>
+                <li>文件名不要包含特殊字符</li>
+                <li>建议上传前进行病毒扫描</li>
+              </ul>
+            </div>
+
+            <div class="tips-item">
+              <h4>封面建议</h4>
+              <ul>
+                <li>清晰的封面图片</li>
+                <li>突出文档主题</li>
+                <li>避免过大或过小的图片</li>
+              </ul>
+            </div>
+          </div>
+        </NCard>
+
+        <!-- 分类说明 -->
+        <NCard class="category-info-card" :bordered="false" style="margin-top: 16px">
+          <template #header>
+            <div class="tips-header">
+              <NIcon size="20" color="#667eea" aria-hidden="true">
+                <NIcon aria-hidden="true"><FolderOutline /></NIcon>
+              </NIcon>
+              <span>分类说明</span>
+            </div>
+          </template>
+
+          <div class="category-list">
+            <div v-for="cat in categoryOptions" :key="cat.value" class="category-item">
+              <NTag size="small">{{ cat.label }}</NTag>
+              <span class="category-desc">{{ getCategoryDesc(cat.value) }}</span>
+            </div>
+          </div>
+        </NCard>
+      </NGi>
+    </NGrid>
+
+    <!-- 封面预览弹窗 -->
+    <NModal v-model:show="previewVisible" preset="card" title="封面预览" style="max-width: 600px">
+      <img :src="previewImage" alt="Preview" style="width: 100%" />
+    </NModal>
+  </div>
+</template>
 
 <style scoped>
 .library-add-container {

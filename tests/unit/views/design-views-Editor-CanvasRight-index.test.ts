@@ -4,19 +4,17 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/design', () => ({
   fetchElementStyles: vi.fn(),
   fetchEventConfig: vi.fn(),
   saveTemplate: vi.fn(),
-  exportFile: vi.fn(),
+  exportFile: vi.fn()
 }));
 
-const routes = [
-  { path: '/design', name: 'design', component: { template: '<div>Design</div>' } },
-];
+const routes = [{ path: '/design', name: 'design', component: { template: '<div>Design</div>' } }];
 
 describe('Design CanvasRight - 面板加载测试', () => {
   let router: ReturnType<typeof createRouter>;
@@ -30,7 +28,7 @@ describe('Design CanvasRight - 面板加载测试', () => {
     const { fetchElementStyles } = await import('@/service/api/design');
     (fetchElementStyles as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { fill: '#ffffff', stroke: '#000000', opacity: 1 },
+      data: { fill: '#ffffff', stroke: '#000000', opacity: 1 }
     });
 
     const result = await fetchElementStyles('element-1');
@@ -42,7 +40,7 @@ describe('Design CanvasRight - 面板加载测试', () => {
     const { fetchEventConfig } = await import('@/service/api/design');
     (fetchEventConfig as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { events: [{ type: 'click', action: 'navigate' }] },
+      data: { events: [{ type: 'click', action: 'navigate' }] }
     });
 
     const result = await fetchEventConfig('element-1');
@@ -54,7 +52,7 @@ describe('Design CanvasRight - 面板加载测试', () => {
     const { saveTemplate } = await import('@/service/api/design');
     (saveTemplate as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { templateId: 'tmpl-123' },
+      data: { templateId: 'tmpl-123' }
     });
 
     const result = await saveTemplate({ name: '我的模板', elements: [] });
@@ -94,7 +92,7 @@ describe('Design CanvasRight - 标签页切换测试', () => {
     const tabs = [
       { value: 'style', label: '样式' },
       { value: 'event', label: '事件' },
-      { value: 'data', label: '数据' },
+      { value: 'data', label: '数据' }
     ];
     const currentTab = { value: 'style' };
 
@@ -106,7 +104,7 @@ describe('Design CanvasRight - 标签页切换测试', () => {
     const panels = {
       style: 'ElementStylePanel',
       event: 'EventPanel',
-      data: 'DataPanel',
+      data: 'DataPanel'
     };
     const currentTab = 'event';
 
@@ -162,7 +160,7 @@ describe('Design CanvasRight - 模板保存测试', () => {
       isPublic: '0',
       name: '',
       brief: '',
-      cover: '',
+      cover: ''
     };
 
     templateForm.category = '宣传物料';
@@ -198,8 +196,14 @@ describe('Design CanvasRight - 模板保存测试', () => {
     };
 
     expect(handleCoverUpload({ name: 'test.jpg', size: 1024 * 1024 })).toEqual({ success: true });
-    expect(handleCoverUpload({ name: 'test.gif', size: 1024 * 1024 })).toEqual({ success: false, message: '仅支持 JPG/PNG 格式' });
-    expect(handleCoverUpload({ name: 'test.jpg', size: 5 * 1024 * 1024 })).toEqual({ success: false, message: '图片大小不能超过 2MB' });
+    expect(handleCoverUpload({ name: 'test.gif', size: 1024 * 1024 })).toEqual({
+      success: false,
+      message: '仅支持 JPG/PNG 格式'
+    });
+    expect(handleCoverUpload({ name: 'test.jpg', size: 5 * 1024 * 1024 })).toEqual({
+      success: false,
+      message: '图片大小不能超过 2MB'
+    });
   });
 });
 

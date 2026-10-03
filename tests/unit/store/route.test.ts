@@ -2,8 +2,8 @@
  * useRouteStore 单元测试
  * 测试路由状态管理
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { setActivePinia, createPinia } from 'pinia';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useRouteStore } from '@/store/modules/route';
 
 // Mock vue-router
@@ -19,52 +19,52 @@ vi.mock('vue-router', () => ({
         path: '/',
         meta: {},
         params: {},
-        query: {},
-      },
-    },
+        query: {}
+      }
+    }
   })),
   useRoute: vi.fn(() => ({
     path: '/',
     name: 'home',
     meta: {},
     params: {},
-    query: {},
-  })),
+    query: {}
+  }))
 }));
 
 // Mock @vueuse/core
 vi.mock('@vueuse/core', () => ({
-  useEventListener: vi.fn(() => vi.fn()),
+  useEventListener: vi.fn(() => vi.fn())
 }));
 
 // Mock @/store/modules/auth
 vi.mock('@/store/modules/auth', () => ({
   useAuthStore: vi.fn(() => ({
     userInfo: { user: undefined, roles: [], permissions: [] },
-    initUserInfo: vi.fn(),
-  })),
+    initUserInfo: vi.fn()
+  }))
 }));
 
 // Mock @/store/modules/tab
 vi.mock('@/store/modules/tab', () => ({
   useTabStore: vi.fn(() => ({
-    initHomeTab: vi.fn(),
-  })),
+    initHomeTab: vi.fn()
+  }))
 }));
 
 // Mock @/store/modules/theme
 vi.mock('@/store/modules/theme', () => ({
   useThemeStore: vi.fn(() => ({
-    tab: { cache: true },
-  })),
+    tab: { cache: true }
+  }))
 }));
 
 // Mock @/hooks/common/router
 vi.mock('@/hooks/common/router', () => ({
   useRouterPush: vi.fn(() => ({
     routerPush: vi.fn().mockResolvedValue(false),
-    routerPushByKey: vi.fn().mockResolvedValue(false),
-  })),
+    routerPushByKey: vi.fn().mockResolvedValue(false)
+  }))
 }));
 
 // Mock @/utils/storage
@@ -72,8 +72,8 @@ vi.mock('@/utils/storage', () => ({
   localStg: {
     get: vi.fn(() => null),
     set: vi.fn(),
-    remove: vi.fn(),
-  },
+    remove: vi.fn()
+  }
 }));
 
 // Mock router
@@ -84,48 +84,48 @@ vi.mock('@/router', () => ({
       value: {
         name: 'home',
         path: '/',
-        meta: {},
-      },
-    },
-  },
+        meta: {}
+      }
+    }
+  }
 }));
 
 // Mock route utilities
 vi.mock('@/store/modules/route/shared', () => ({
-  filterAuthRoutesByRoles: vi.fn((routes) => routes),
+  filterAuthRoutesByRoles: vi.fn(routes => routes),
   getBreadcrumbsByRoute: vi.fn(() => []),
   getCacheRouteNames: vi.fn(() => []),
   getGlobalMenusByAuthRoutes: vi.fn(() => []),
   getSelectedMenuKeyPathByKey: vi.fn(() => []),
   isRouteExistByRouteName: vi.fn(() => false),
-  sortRoutesByOrder: vi.fn((routes) => routes),
+  sortRoutesByOrder: vi.fn(routes => routes),
   transformMenuToSearchMenus: vi.fn(() => []),
-  updateLocaleOfGlobalMenus: vi.fn((menus) => menus),
+  updateLocaleOfGlobalMenus: vi.fn(menus => menus)
 }));
 
 // Mock elegant imports
 vi.mock('@/router/elegant/imports', () => ({
   layouts: {},
-  views: {},
+  views: {}
 }));
 
 vi.mock('@/router/routes', () => ({
   createStaticRoutes: vi.fn(() => ({
     constantRoutes: [],
-    authRoutes: [],
+    authRoutes: []
   })),
   ROOT_ROUTE: {},
-  createRootRedirect: vi.fn(() => '/'),
+  createRootRedirect: vi.fn(() => '/')
 }));
 
 vi.mock('@/router/elegant/transform', () => ({
   getRouteName: vi.fn(() => 'home'),
-  getRoutePath: vi.fn(() => '/'),
+  getRoutePath: vi.fn(() => '/')
 }));
 
 vi.mock('@/router/routes/builtin', () => ({
   ROOT_ROUTE: { name: 'root', path: '/' },
-  createRootRedirect: vi.fn(() => '/'),
+  createRootRedirect: vi.fn(() => '/')
 }));
 
 vi.mock('@/router', () => ({
@@ -139,19 +139,19 @@ vi.mock('@/router', () => ({
       value: {
         name: 'home',
         path: '/',
-        meta: {},
-      },
-    },
-  })),
+        meta: {}
+      }
+    }
+  }))
 }));
 
 vi.mock('@/store/modules/route/extended-views', () => ({
-  extendedViews: {},
+  extendedViews: {}
 }));
 
 // Mock service API
 vi.mock('@/service/api', () => ({
-  fetchGetRoutes: vi.fn().mockResolvedValue({ data: [], error: null }),
+  fetchGetRoutes: vi.fn().mockResolvedValue({ data: [], error: null })
 }));
 
 describe('useRouteStore', () => {

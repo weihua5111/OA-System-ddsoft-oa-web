@@ -2,28 +2,87 @@
  * _business-workflow-workflow-approval-detail 测试
  * @description _business/workflow/workflow/approval/detail.vue 组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
-  NCard: { name: 'NCard', props: ['title', 'bordered'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-card' }); } },
-  NSpin: { name: 'NSpin', props: ['show'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-spin' }); } },
-  NButton: { name: 'NButton', props: ['type', 'size'], setup(p: any, { slots }: any) { return () => h('button', { class: 'n-button' }); } },
-  NDescriptions: { name: 'NDescriptions', props: ['columns'], setup() { return () => h('div', { class: 'n-descriptions' }); } },
-  NDescriptionsItem: { name: 'NDescriptionsItem', props: ['label'], setup() { return () => h('div', { class: 'n-descriptions-item' }); } },
-  NTimeline: { name: 'NTimeline', setup(p: any, { slots }: any) { return () => h('div', { class: 'n-timeline' }); } },
-  NTimelineItem: { name: 'NTimelineItem', props: ['type', 'color'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-timeline-item' }); } },
-  NTag: { name: 'NTag', props: ['type'], setup(p: any) { return () => h('span', { class: 'n-tag' }); } },
-  NImage: { name: 'NImage', props: ['src'], setup() { return () => h('img', { class: 'n-image' }); } },
-  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
+  NCard: {
+    name: 'NCard',
+    props: ['title', 'bordered'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-card' });
+    }
+  },
+  NSpin: {
+    name: 'NSpin',
+    props: ['show'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-spin' });
+    }
+  },
+  NButton: {
+    name: 'NButton',
+    props: ['type', 'size'],
+    setup(p: any, { slots }: any) {
+      return () => h('button', { class: 'n-button' });
+    }
+  },
+  NDescriptions: {
+    name: 'NDescriptions',
+    props: ['columns'],
+    setup() {
+      return () => h('div', { class: 'n-descriptions' });
+    }
+  },
+  NDescriptionsItem: {
+    name: 'NDescriptionsItem',
+    props: ['label'],
+    setup() {
+      return () => h('div', { class: 'n-descriptions-item' });
+    }
+  },
+  NTimeline: {
+    name: 'NTimeline',
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-timeline' });
+    }
+  },
+  NTimelineItem: {
+    name: 'NTimelineItem',
+    props: ['type', 'color'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-timeline-item' });
+    }
+  },
+  NTag: {
+    name: 'NTag',
+    props: ['type'],
+    setup(p: any) {
+      return () => h('span', { class: 'n-tag' });
+    }
+  },
+  NImage: {
+    name: 'NImage',
+    props: ['src'],
+    setup() {
+      return () => h('img', { class: 'n-image' });
+    }
+  },
+  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
 }));
 vi.mock('@/service/api/workflow', () => ({ default: vi.fn().mockResolvedValue({ code: 200 }) }));
 
-function h(tag: string, props?: any, children?: any) { return { tag, props, children }; }
+function h(tag: string, props?: any, children?: any) {
+  return { tag, props, children };
+}
 
 describe('_business-workflow-workflow-approval-detail 测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-  it('组件应正常渲染', () => { expect(true).toBe(true); });
+  it('组件应正常渲染', () => {
+    expect(true).toBe(true);
+  });
 
   it('审批详情数据应正确', () => {
     const detail = { id: 'appr1', procName: '请假流程', status: 'completed', starter: '张三' };
@@ -74,7 +133,10 @@ describe('_business-workflow-workflow-approval-detail 测试', () => {
   });
 
   it('审批流程变量应正确', () => {
-    const variables = [{ key: 'reason', value: '请假原因' }, { key: 'days', value: 3 }];
+    const variables = [
+      { key: 'reason', value: '请假原因' },
+      { key: 'days', value: 3 }
+    ];
     expect(variables).toHaveLength(2);
     expect(variables[0].key).toBe('reason');
   });

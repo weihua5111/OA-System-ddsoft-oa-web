@@ -3,9 +3,8 @@
  * 卡片面板组件
  * 通用的卡片展示组件
  */
-import { ref, onMounted } from 'vue';
-import { NIcon, NImage, NTag, NButton } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NButton, NIcon, NImage, NTag } from 'naive-ui';
 import PanelContainer from '../../components/PanelContainer.vue';
 
 interface CardItem {
@@ -41,20 +40,23 @@ const loading = ref(false);
 
 // 卡片数据
 const cards = ref<CardItem[]>([
-  { 
-    id: '1', 
-    title: 'RuoYi-Vue-Plus 全新版本发布', 
+  {
+    id: '1',
+    title: 'RuoYi-Vue-Plus 全新版本发布',
     description: '基于Spring Boot + MyBatis Plus + Vue3 + Element Plus的最新版本，集成更多企业级功能。',
     image: '/image/news1.jpg',
-    tags: [{ text: '新闻', type: 'info' }, { text: '重要', type: 'error' }],
+    tags: [
+      { text: '新闻', type: 'info' },
+      { text: '重要', type: 'error' }
+    ],
     author: '系统管理员',
     date: '2026-04-06',
     likes: 128,
     comments: 32
   },
-  { 
-    id: '2', 
-    title: 'FlowEngine 工作流引擎介绍', 
+  {
+    id: '2',
+    title: 'FlowEngine 工作流引擎介绍',
     description: '全新设计的FlowEngine工作流引擎，支持可视化流程设计，集成BPMN2.0标准。',
     image: '/image/news2.jpg',
     tags: [{ text: '技术', type: 'success' }],
@@ -64,9 +66,9 @@ const cards = ref<CardItem[]>([
     comments: 18,
     liked: true
   },
-  { 
-    id: '3', 
-    title: '企业数字化转型方案', 
+  {
+    id: '3',
+    title: '企业数字化转型方案',
     description: '帮助企业实现数字化转型的完整解决方案，涵盖流程、数据、协同等各方面。',
     image: '/image/news3.jpg',
     tags: [{ text: '方案', type: 'warning' }],
@@ -116,28 +118,22 @@ onMounted(() => {
         :key="card.id"
         class="card-item"
         :class="'card-' + layoutType"
+        role="button"
+        tabindex="0"
         @click="viewCard(card)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         <!-- 图片区域 -->
         <div v-if="card.image" class="card-image">
-          <NImage
-            :src="card.image"
-            :alt="card.title"
-            object-fit="cover"
-            preview-disabled
-          />
+          <NImage :src="card.image" :alt="card.title" object-fit="cover" preview-disabled />
         </div>
 
         <!-- 内容区域 -->
         <div class="card-content">
           <!-- 标签 -->
           <div v-if="card.tags && card.tags.length > 0" class="card-tags">
-            <NTag
-              v-for="(tag, index) in card.tags"
-              :key="index"
-              :type="(tag.type as any) || 'default'"
-              size="small"
-            >
+            <NTag v-for="(tag, index) in card.tags" :key="index" :type="(tag.type as any) || 'default'" size="small">
               {{ tag.text }}
             </NTag>
           </div>
@@ -158,7 +154,11 @@ onMounted(() => {
           <div class="card-actions">
             <NButton text size="tiny" @click.stop="toggleLike(card)">
               <template #icon>
-                <NIcon :component="card.liked ? Heart : HeartOutline" :color="card.liked ? '#d03050' : '#999'" aria-hidden="true" />
+                <NIcon
+                  :component="card.liked ? Heart : HeartOutline"
+                  :color="card.liked ? '#d03050' : '#999'"
+                  aria-hidden="true"
+                />
               </template>
               {{ card.likes }}
             </NButton>
@@ -199,7 +199,13 @@ onMounted(() => {
   border-radius: 12px;
   overflow: hidden;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .card-item:hover {

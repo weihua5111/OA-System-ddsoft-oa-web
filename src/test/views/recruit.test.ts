@@ -1,13 +1,29 @@
-﻿/**
+/**
  * 招聘管理页面集成测试
  * 测试招聘模块的页面加载、数据获取、用户交互等功能
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { computed, defineComponent, reactive, ref } from 'vue';
+import { flushPromises, mount } from '@vue/test-utils';
 import { createRouter, createWebHistory } from 'vue-router';
-import { defineComponent, ref, reactive, computed } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+// Import after mocks
+import {
+  type RecruitPost,
+  type RecruitQuery,
+  type Resume,
+  type ResumeQuery,
+  fetchCreateRecruit,
+  fetchHotRecruitList,
+  fetchPublicRecruitList,
+  fetchRecruitDetail,
+  fetchRecruitList,
+  fetchResumeList,
+  fetchResumeStatistics
+} from '@/service/api/recruit';
+import { getLocale } from '@/utils/format';
 
 // Mock API
 vi.mock('@/service/api/recruit', () => ({
@@ -66,13 +82,15 @@ vi.mock('naive-ui', () => ({
     name: 'NInput',
     props: ['value', 'placeholder', 'clearable'],
     emits: ['update:value', 'keyup.enter'],
-    template: '<input class="n-input" :value="value" @input="$emit(\'update:value\', $event.target.value)" @keyup.enter="$emit(\'keyup.enter\')" />'
+    template:
+      '<input class="n-input" :value="value" @input="$emit(\'update:value\', $event.target.value)" @keyup.enter="$emit(\'keyup.enter\')" />'
   }),
   NSelect: defineComponent({
     name: 'NSelect',
     props: ['value', 'options', 'placeholder', 'clearable'],
     emits: ['update:value'],
-    template: '<select class="n-select" :value="value" @change="$emit(\'update:value\', $event.target.value)"><slot /></select>'
+    template:
+      '<select class="n-select" :value="value" @change="$emit(\'update:value\', $event.target.value)"><slot /></select>'
   }),
   NSpace: defineComponent({
     name: 'NSpace',
@@ -128,22 +146,6 @@ vi.mock('@/store', () => ({
     getDictData: vi.fn().mockResolvedValue([])
   })
 }));
-
-// Import after mocks
-import {
-  fetchRecruitList,
-  fetchRecruitDetail,
-  fetchPublicRecruitList,
-  fetchHotRecruitList,
-  fetchCreateRecruit,
-  fetchResumeList,
-  fetchResumeStatistics,
-  type RecruitPost,
-  type RecruitQuery,
-  type Resume,
-  type ResumeQuery
-} from '@/service/api/recruit';
-import { getLocale } from '@/utils/format';
 
 // ==================== 测试数据 ====================
 const mockRecruitList: RecruitPost[] = [
@@ -490,8 +492,12 @@ describe('招聘管理模块 - 状态管理测试', () => {
 
   it('应该正确管理加载状态', () => {
     const loadingState = ref(false);
-    const startLoading = () => { loadingState.value = true; };
-    const endLoading = () => { loadingState.value = false; };
+    const startLoading = () => {
+      loadingState.value = true;
+    };
+    const endLoading = () => {
+      loadingState.value = false;
+    };
 
     startLoading();
     expect(loadingState.value).toBe(true);
@@ -560,10 +566,14 @@ describe('招聘管理模块 - 数据格式化测试', () => {
   it('应该正确获取岗位类型标签', () => {
     const getPostTypeTagType = (type: string): 'success' | 'warning' | 'info' => {
       switch (type) {
-        case '1': return 'success';
-        case '2': return 'warning';
-        case '3': return 'info';
-        default: return 'info';
+        case '1':
+          return 'success';
+        case '2':
+          return 'warning';
+        case '3':
+          return 'info';
+        default:
+          return 'info';
       }
     };
 
@@ -575,10 +585,14 @@ describe('招聘管理模块 - 数据格式化测试', () => {
   it('应该正确获取岗位类型文本', () => {
     const getPostTypeText = (type: string): string => {
       switch (type) {
-        case '1': return '全职';
-        case '2': return '兼职';
-        case '3': return '实习';
-        default: return type;
+        case '1':
+          return '全职';
+        case '2':
+          return '兼职';
+        case '3':
+          return '实习';
+        default:
+          return type;
       }
     };
 

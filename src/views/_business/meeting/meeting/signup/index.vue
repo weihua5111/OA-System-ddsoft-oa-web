@@ -4,31 +4,45 @@
  *
  * 支持个人报名和单位报名两种方式
  */
-import { ref, computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { NModal, NCard, NForm, NFormItem, NInput, NButton, NSpace, NRadio, NRadioGroup, NAvatar, NTag, NSpin, useMessage } from 'naive-ui';
-
-import { meetingSignup, singleSignup, deptSignup } from '../api';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NForm,
+  NFormItem,
+  NInput,
+  NModal,
+  NRadio,
+  NRadioGroup,
+  NSpace,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
+import { deptSignup, meetingSignup, singleSignup } from '../api';
 
+const props = withDefaults(
+  defineProps<{
+    visible?: boolean;
+    meetingId?: string;
+  }>(),
+  {
+    visible: true,
+    meetingId: ''
+  }
+);
+const emit = defineEmits<{
+  (e: 'update:visible', visible: boolean): void;
+  (e: 'success'): void;
+}>();
 const route = useRoute();
 const currentMeetingId = computed(() => {
   const routeMeetingId = route.query.id;
   return props.meetingId || (Array.isArray(routeMeetingId) ? routeMeetingId[0] : routeMeetingId) || '';
 });
-
-const props = withDefaults(defineProps<{
-  visible?: boolean;
-  meetingId?: string;
-}>(), {
-  visible: true,
-  meetingId: ''
-});
-
-const emit = defineEmits<{
-  (e: 'update:visible', visible: boolean): void;
-  (e: 'success'): void;
-}>();
 
 const message = useMessage();
 
@@ -45,7 +59,9 @@ const memo = ref('');
 const joinUserList = ref<Array<{ id: number; name: string; photo?: string; nickName?: string; userName?: string }>>([]);
 
 /** 请假人员列表 */
-const leaveUserList = ref<Array<{ id: number; name: string; photo?: string; nickName?: string; userName?: string }>>([]);
+const leaveUserList = ref<Array<{ id: number; name: string; photo?: string; nickName?: string; userName?: string }>>(
+  []
+);
 
 /** 用户选择器 */
 const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
@@ -54,13 +70,17 @@ const userSelectorMode = ref<'join' | 'leave'>('join');
 /** 添加参与人员 */
 function handleAddJoinUser() {
   userSelectorMode.value = 'join';
-  userSelectorRef.value?.show(joinUserList.value.map(u => ({ id: u.id, name: u.name || u.nickName || u.userName || '', photo: u.photo })));
+  userSelectorRef.value?.show(
+    joinUserList.value.map(u => ({ id: u.id, name: u.name || u.nickName || u.userName || '', photo: u.photo }))
+  );
 }
 
 /** 添加请假人员 */
 function handleAddLeaveUser() {
   userSelectorMode.value = 'leave';
-  userSelectorRef.value?.show(leaveUserList.value.map(u => ({ id: u.id, name: u.name || u.nickName || u.userName || '', photo: u.photo })));
+  userSelectorRef.value?.show(
+    leaveUserList.value.map(u => ({ id: u.id, name: u.name || u.nickName || u.userName || '', photo: u.photo }))
+  );
 }
 
 /** 用户选择确认 */
@@ -130,10 +150,7 @@ async function handleSubmit() {
         meetingId: currentMeetingId.value,
         deptId: 0, // TODO: 从当前用户信息获取
         memo: memo.value,
-        userIds: [
-          ...joinUserList.value.map(u => String(u.id)),
-          ...leaveUserList.value.map(u => String(u.id))
-        ],
+        userIds: [...joinUserList.value.map(u => String(u.id)), ...leaveUserList.value.map(u => String(u.id))],
         contentUrl: '/meeting/meetingDetails?id=',
         appContentUrl: '/app/index.html#/meeting/meetingDetails?id='
       });
@@ -151,121 +168,94 @@ async function handleSubmit() {
 }
 
 /** 监听显示状态 */
-watch(() => props.visible, (val) => {
-  if (val) {
-    resetForm();
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      resetForm();
+    }
   }
-});
+);
 </script>
 
 <template>
   <div class="meeting-signup-page">
-    <NModal
-    :show="visible"
-    preset="card"
-    title="会议报名"
-    style="width: 500px;"
-    @close="handleClose"
-  >
-    <NSpin :show="loading">
-      <NForm :model="{}" label-placement="left" label-width="90">
-        <!-- 报名方式 -->
-        <NFormItem label="报名方式">
-          <NRadioGroup v-model:value="signupMode">
-            <NRadio value="single">个人报名</NRadio>
-            <NRadio value="dept">单位报名</NRadio>
-          </NRadioGroup>
-        </NFormItem>
+    <NModal :show="visible" preset="card" title="会议报名" style="width: 500px" @close="handleClose">
+      <NSpin :show="loading">
+        <NForm :model="{}" label-placement="left" label-width="90">
+          <!-- 报名方式 -->
+          <NFormItem label="报名方式">
+            <NRadioGroup v-model:value="signupMode">
+              <NRadio value="single">个人报名</NRadio>
+              <NRadio value="dept">单位报名</NRadio>
+            </NRadioGroup>
+          </NFormItem>
 
-        <!-- 参与人员（单位报名时显示） -->
-        <NFormItem v-show="signupMode === 'dept'" label="参加人员">
-          <div class="user-list">
-            <div
-              v-for="(user, index) in joinUserList"
-              :key="user.id"
-              class="user-item"
-            >
-              <NAvatar :size="32" round>{{ (user.name || user.nickName || user.userName || 'U').charAt(0) }}</NAvatar>
-              <span class="user-name">{{ user.name || user.nickName || user.userName }}</span>
-              <NButton
-                quaternary
-                circle
-                size="small"
-                @click="handleRemoveJoinUser(index)"
-              >
+          <!-- 参与人员（单位报名时显示） -->
+          <NFormItem v-show="signupMode === 'dept'" label="参加人员">
+            <div class="user-list">
+              <div v-for="(user, index) in joinUserList" :key="user.id" class="user-item">
+                <NAvatar :size="32" round>{{ (user.name || user.nickName || user.userName || 'U').charAt(0) }}</NAvatar>
+                <span class="user-name">{{ user.name || user.nickName || user.userName }}</span>
+                <NButton quaternary circle size="small" @click="handleRemoveJoinUser(index)">
+                  <template #icon>
+                    <NIcon :component="CloseOutline" aria-hidden="true" />
+                  </template>
+                </NButton>
+              </div>
+              <NButton quaternary @click="handleAddJoinUser">
                 <template #icon>
-                  <NIcon :component="CloseOutline" aria-hidden="true" />
+                  <NIcon :component="AddOutline" aria-hidden="true" />
                 </template>
+                添加
               </NButton>
             </div>
-            <NButton quaternary @click="handleAddJoinUser">
-              <template #icon>
-                <NIcon :component="AddOutline" aria-hidden="true" />
-              </template>
-              添加
-            </NButton>
-          </div>
-        </NFormItem>
+          </NFormItem>
 
-        <!-- 请假人员（单位报名时显示） -->
-        <NFormItem v-show="signupMode === 'dept'" label="请假人员">
-          <div class="user-list">
-            <div
-              v-for="(user, index) in leaveUserList"
-              :key="user.id"
-              class="user-item"
-            >
-              <NAvatar :size="32" round>{{ (user.name || user.nickName || user.userName || 'U').charAt(0) }}</NAvatar>
-              <span class="user-name">{{ user.name || user.nickName || user.userName }}</span>
-              <NTag size="small" type="warning" style="margin-left: 4px;">请假</NTag>
-              <NButton
-                quaternary
-                circle
-                size="small"
-                @click="handleRemoveLeaveUser(index)"
-              >
+          <!-- 请假人员（单位报名时显示） -->
+          <NFormItem v-show="signupMode === 'dept'" label="请假人员">
+            <div class="user-list">
+              <div v-for="(user, index) in leaveUserList" :key="user.id" class="user-item">
+                <NAvatar :size="32" round>{{ (user.name || user.nickName || user.userName || 'U').charAt(0) }}</NAvatar>
+                <span class="user-name">{{ user.name || user.nickName || user.userName }}</span>
+                <NTag size="small" type="warning" style="margin-left: 4px">请假</NTag>
+                <NButton quaternary circle size="small" @click="handleRemoveLeaveUser(index)">
+                  <template #icon>
+                    <NIcon :component="CloseOutline" aria-hidden="true" />
+                  </template>
+                </NButton>
+              </div>
+              <NButton quaternary @click="handleAddLeaveUser">
                 <template #icon>
-                  <NIcon :component="CloseOutline" aria-hidden="true" />
+                  <NIcon :component="AddOutline" aria-hidden="true" />
                 </template>
+                添加
               </NButton>
             </div>
-            <NButton quaternary @click="handleAddLeaveUser">
-              <template #icon>
-                <NIcon :component="AddOutline" aria-hidden="true" />
-              </template>
-              添加
-            </NButton>
-          </div>
-        </NFormItem>
+          </NFormItem>
 
-        <!-- 备注 -->
-        <NFormItem label="备注">
-          <NInput
-            v-model:value="memo"
-            type="textarea"
-            placeholder="请输入备注"
-            :autosize="{ minRows: 3, maxRows: 6 }"
-          />
-        </NFormItem>
-      </NForm>
+          <!-- 备注 -->
+          <NFormItem label="备注">
+            <NInput
+              v-model:value="memo"
+              type="textarea"
+              placeholder="请输入备注"
+              :autosize="{ minRows: 3, maxRows: 6 }"
+            />
+          </NFormItem>
+        </NForm>
 
-      <template #footer>
-        <NSpace justify="end">
-          <NButton @click="handleClose">取消</NButton>
-          <NButton type="primary" :loading="loading" @click="handleSubmit">
-            提交报名
-          </NButton>
-        </NSpace>
-      </template>
-    </NSpin>
-  </NModal>
+        <template #footer>
+          <NSpace justify="end">
+            <NButton @click="handleClose">取消</NButton>
+            <NButton type="primary" :loading="loading" @click="handleSubmit">提交报名</NButton>
+          </NSpace>
+        </template>
+      </NSpin>
+    </NModal>
 
-  <!-- 用户选择器 -->
-  <UserSelector
-    ref="userSelectorRef"
-    :limit="0"
-    @confirm="handleUserSelectorConfirm"
-  />
+    <!-- 用户选择器 -->
+    <UserSelector ref="userSelectorRef" :limit="0" @confirm="handleUserSelectorConfirm" />
   </div>
 </template>
 

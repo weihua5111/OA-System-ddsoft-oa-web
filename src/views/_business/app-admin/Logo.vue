@@ -1,14 +1,24 @@
 <script setup lang="ts">
-import { ref, reactive, h } from 'vue';
-import { NCard, NDataTable, NButton, NSpace, NImage, NInput, NForm, NFormItem, NPopconfirm, NModal, NUpload, useMessage } from 'naive-ui';
+import { h, reactive, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NForm,
+  NFormItem,
+  NImage,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSpace,
+  NUpload,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns, PaginationProps, UploadFileInfo } from 'naive-ui';
-
-
-;;;
-import { fetchGetLogoList, fetchSaveLogo, fetchDeleteLogo } from '@/service/api/app-admin';
-import { $t } from '@/locales';
+import { fetchDeleteLogo, fetchGetLogoList, fetchSaveLogo } from '@/service/api/app-admin';
 import { getToken } from '@/store/modules/auth/shared';
 import { getServiceBaseURL } from '@/utils/service';
+import { $t } from '@/locales';
 
 defineOptions({
   name: 'LogoManagement'
@@ -247,9 +257,9 @@ fetchData();
       :style="{ width: '500px' }"
     >
       <NUpload
+        v-model:file-list="fileList"
         :action="uploadAction"
         :headers="headers"
-        v-model:file-list="fileList"
         :max="1"
         accept=".jpg,.png,.ico,.svg"
         list-type="picture-card"

@@ -2,7 +2,7 @@
  * 内置路由测试
  * @description 测试 src/router/routes/builtin.ts 的 createBuiltinVueRoutes、ROOT_ROUTE、NOT_FOUND_ROUTE
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockViews: Record<string, any> = {
   '404': vi.fn()

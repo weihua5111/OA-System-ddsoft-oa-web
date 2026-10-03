@@ -2,18 +2,18 @@
  * 个人设置页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/user', () => ({
   fetchUserProfile: vi.fn(),
   updateUserProfile: vi.fn(),
   uploadAvatar: vi.fn(),
-  changePassword: vi.fn(),
+  changePassword: vi.fn()
 }));
 
 const routes = [
-  { path: '/personal-setting', name: 'personal-setting', component: { template: '<div>Personal Setting</div>' } },
+  { path: '/personal-setting', name: 'personal-setting', component: { template: '<div>Personal Setting</div>' } }
 ];
 
 describe('个人设置 - 页面加载测试', () => {
@@ -30,8 +30,8 @@ describe('个人设置 - 页面加载测试', () => {
         userName: 'admin',
         nickName: '管理员',
         email: 'admin@example.com',
-        phone: '13800138000',
-      },
+        phone: '13800138000'
+      }
     };
     (fetchUserProfile as ReturnType<typeof vi.fn>).mockResolvedValue(mockUser);
 
@@ -52,7 +52,7 @@ describe('个人设置 - Tab切换测试', () => {
   it('应正确切换到系统设置', () => {
     const router = createRouter({
       history: createWebHistory(),
-      routes,
+      routes
     });
 
     router.push({ path: '/personal-setting', query: { tab: 'system' } });
@@ -79,7 +79,7 @@ describe('个人设置 - 菜单选项测试', () => {
     { key: 'clockSetting', label: '打卡设置' },
     { key: 'demoMode', label: '演示模式' },
     { key: 'business', label: '业务设置' },
-    { key: 'styles', label: '样式设置' },
+    { key: 'styles', label: '样式设置' }
   ];
 
   it('应包含所有必要的菜单项', () => {
@@ -133,7 +133,7 @@ describe('个人设置 - 头像上传测试', () => {
     const { uploadAvatar } = await import('@/service/api/user');
     const mockResult = {
       code: 200,
-      data: { avatarUrl: 'https://example.com/avatar.jpg' },
+      data: { avatarUrl: 'https://example.com/avatar.jpg' }
     };
     (uploadAvatar as ReturnType<typeof vi.fn>).mockResolvedValue(mockResult);
 

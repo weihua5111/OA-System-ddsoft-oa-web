@@ -1,157 +1,24 @@
-<template>
-  <n-modal
-    v-model:show="showModal"
-    :mask-closable="false"
-    preset="card"
-    :title="isEdit ? '编辑商品' : '新建商品'"
-    style="width: 900px; max-width: 95vw"
-    :segmented="{ content: true, footer: true }"
-  >
-    <n-form
-      ref="formRef"
-      :model="formData"
-      :rules="rules"
-      label-placement="top"
-      require-mark-placement="right-hanging"
-    >
-      <n-grid :cols="2" :x-gap="24">
-        <n-gi>
-          <n-form-item label="商品名称" path="name">
-            <n-input v-model:value="formData.name" placeholder="请输入商品名称" maxlength="100" show-count />
-          </n-form-item>
-        </n-gi>
-        <n-gi>
-          <n-form-item label="关联产品" path="selectedProductId">
-            <n-select
-              v-model:value="formData.selectedProductId"
-              :options="productOptions"
-              placeholder="请选择关联产品"
-              label-field="productName"
-              value-field="id"
-              filterable
-              clearable
-              @update:value="handleProductChange"
-            />
-          </n-form-item>
-        </n-gi>
-      </n-grid>
-
-      <n-grid :cols="2" :x-gap="24">
-        <n-gi>
-          <n-form-item label="关联版本" path="selectedVersionId">
-            <n-select
-              v-model:value="formData.selectedVersionId"
-              :options="versionOptions"
-              placeholder="请先选择产品"
-              label-field="versionName"
-              value-field="id"
-              clearable
-            />
-          </n-form-item>
-        </n-gi>
-        <n-gi>
-          <n-form-item label="退款天数" path="refundDays">
-            <n-input-number v-model:value="formData.refundDays" :min="0" :max="365" placeholder="支持天数内可退款" style="width: 100%" />
-          </n-form-item>
-        </n-gi>
-      </n-grid>
-
-      <!-- 用户价格等级 -->
-      <n-divider title-placement="left">用户价格等级配置</n-divider>
-      <n-form-item label="用户价格等级" path="userCoefficient">
-        <n-space vertical>
-          <n-space v-for="(level, idx) in formData.userCoefficient" :key="idx">
-            <n-input v-model:value="level.userStarLevel" placeholder="等级名称" style="width: 120px" />
-            <n-input-number v-model:value="level.userLevelPrice" :min="0" placeholder="单价" />
-            <n-button quaternary circle type="error" @click="removeLevel(idx)">
-              <template #icon><n-icon aria-hidden="true"><remove-icon /></n-icon></template>
-            </n-button>
-          </n-space>
-          <n-button type="primary" text @click="addLevel">
-            <template #icon><n-icon aria-hidden="true"><add-circle-icon /></n-icon></template>
-            添加等级
-          </n-button>
-        </n-space>
-      </n-form-item>
-
-      <!-- 规格参数 -->
-      <n-divider title-placement="left">规格参数</n-divider>
-      <n-form-item label="规格配置" path="params">
-        <n-space vertical>
-          <n-text depth="3" style="font-size: 12px">设置商品的可选规格，如颜色、尺寸等，不同规格可设置不同单价</n-text>
-          <n-space v-for="(spec, idx) in formData.params" :key="idx">
-            <n-input v-model:value="spec.paramName" placeholder="规格名称" style="width: 120px" />
-            <n-input-number v-model:value="spec.paramPrice" :min="0" placeholder="单价" />
-            <n-input v-model:value="spec.paramUnit" placeholder="单位" style="width: 80px" />
-            <n-button quaternary circle type="error" @click="removeSpec(idx)">
-              <template #icon><n-icon aria-hidden="true"><remove-icon /></n-icon></template>
-            </n-button>
-          </n-space>
-          <n-button type="primary" text @click="addSpec">
-            <template #icon><n-icon aria-hidden="true"><add-circle-icon /></n-icon></template>
-            添加规格
-          </n-button>
-        </n-space>
-      </n-form-item>
-
-      <!-- 购买开关 -->
-      <n-grid :cols="3" :x-gap="24">
-        <n-gi>
-          <n-form-item label="允许加入购物车" path="shoppingCart">
-            <n-switch v-model:value="formData.shoppingCart" />
-          </n-form-item>
-        </n-gi>
-        <n-gi>
-          <n-form-item label="允许立即购买" path="buyNow">
-            <n-switch v-model:value="formData.buyNow" />
-          </n-form-item>
-        </n-gi>
-        <n-gi>
-          <n-form-item label="独立图片" path="independentImage">
-            <n-switch v-model:value="formData.independentImage" />
-          </n-form-item>
-        </n-gi>
-      </n-grid>
-
-      <!-- 通知邮箱 -->
-      <n-form-item label="支付通知邮箱" path="paymentNotificationEmail">
-        <n-input v-model:value="formData.paymentNotificationEmail" placeholder="支付成功后将通知发送到此邮箱" />
-      </n-form-item>
-
-      <!-- 文案 -->
-      <n-divider title-placement="left">商品文案</n-divider>
-      <n-grid :cols="1">
-        <n-gi>
-          <n-form-item label="文案标题" path="copywriting.title">
-            <n-input v-model:value="formData.copywriting!.title" placeholder="商品宣传标题" />
-          </n-form-item>
-        </n-gi>
-      </n-grid>
-      <n-form-item label="文案内容" path="copywriting.content">
-        <n-input
-          v-model:value="formData.copywriting!.content"
-          type="textarea"
-          placeholder="商品详细介绍，支持HTML格式"
-          :autosize="{ minRows: 4, maxRows: 10 }"
-        />
-      </n-form-item>
-    </n-form>
-
-    <template #footer>
-      <div class="modal-footer">
-        <n-button @click="handleClose">取消</n-button>
-        <n-button type="primary" :loading="submitting" @click="handleSubmit">确定</n-button>
-      </div>
-    </template>
-  </n-modal>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, computed, watch } from 'vue';
-import { NModal, NForm, NFormItem, NInput, NGrid, NGi, NSpace, NSwitch, NInputNumber, NButton, NIcon, NSelect, NText, NDivider, useMessage } from 'naive-ui';
-
-import { savePrice, fetchPriceDetail } from '@/service/api/modules/product';
-import type { PriceItem, PriceSaveParams, ProductItem, UserPriceLevel, ProductSpec } from '@/types/api/product';
+import { computed, reactive, ref, watch } from 'vue';
+import {
+  NButton,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NText,
+  useMessage
+} from 'naive-ui';
+import { fetchPriceDetail, savePrice } from '@/service/api/modules/product';
+import type { PriceItem, PriceSaveParams, ProductItem, ProductSpec, UserPriceLevel } from '@/types/api/product';
 
 interface Props {
   visible: boolean;
@@ -171,10 +38,10 @@ const message = useMessage();
 // 使用 computed 双向绑定 visible prop
 const showModal = computed({
   get: () => props.visible,
-  set: (val) => emit('update:visible', val)
+  set: val => emit('update:visible', val)
 });
 
-const isEdit = computed(() => !!props.priceData?.priceId);
+const isEdit = computed(() => Boolean(props.priceData?.priceId));
 const submitting = ref(false);
 const formRef = ref();
 
@@ -235,15 +102,18 @@ const removeSpec = (idx: number) => {
 };
 
 // 监听 visible 变化，加载数据
-watch(() => props.visible, async (val) => {
-  if (val) {
-    if (props.priceData?.priceId) {
-      await loadDetail(props.priceData.priceId);
-    } else {
-      resetForm();
+watch(
+  () => props.visible,
+  async val => {
+    if (val) {
+      if (props.priceData?.priceId) {
+        await loadDetail(props.priceData.priceId);
+      } else {
+        resetForm();
+      }
     }
   }
-});
+);
 
 const loadDetail = async (priceId: string) => {
   try {
@@ -301,6 +171,162 @@ const handleSubmit = async () => {
   }
 };
 </script>
+
+<template>
+  <NModal
+    v-model:show="showModal"
+    :mask-closable="false"
+    preset="card"
+    :title="isEdit ? '编辑商品' : '新建商品'"
+    style="width: 900px; max-width: 95vw"
+    :segmented="{ content: true, footer: true }"
+  >
+    <NForm ref="formRef" :model="formData" :rules="rules" label-placement="top" require-mark-placement="right-hanging">
+      <NGrid :cols="2" :x-gap="24">
+        <NGi>
+          <NFormItem label="商品名称" path="name">
+            <NInput v-model:value="formData.name" placeholder="请输入商品名称" maxlength="100" show-count />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="关联产品" path="selectedProductId">
+            <NSelect
+              v-model:value="formData.selectedProductId"
+              :options="productOptions"
+              placeholder="请选择关联产品"
+              label-field="productName"
+              value-field="id"
+              filterable
+              clearable
+              @update:value="handleProductChange"
+            />
+          </NFormItem>
+        </NGi>
+      </NGrid>
+
+      <NGrid :cols="2" :x-gap="24">
+        <NGi>
+          <NFormItem label="关联版本" path="selectedVersionId">
+            <NSelect
+              v-model:value="formData.selectedVersionId"
+              :options="versionOptions"
+              placeholder="请先选择产品"
+              label-field="versionName"
+              value-field="id"
+              clearable
+            />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="退款天数" path="refundDays">
+            <NInputNumber
+              v-model:value="formData.refundDays"
+              :min="0"
+              :max="365"
+              placeholder="支持天数内可退款"
+              style="width: 100%"
+            />
+          </NFormItem>
+        </NGi>
+      </NGrid>
+
+      <!-- 用户价格等级 -->
+      <NDivider title-placement="left">用户价格等级配置</NDivider>
+      <NFormItem label="用户价格等级" path="userCoefficient">
+        <NSpace vertical>
+          <NSpace v-for="(level, idx) in formData.userCoefficient" :key="idx">
+            <NInput v-model:value="level.userStarLevel" placeholder="等级名称" style="width: 120px" />
+            <NInputNumber v-model:value="level.userLevelPrice" :min="0" placeholder="单价" />
+            <NButton quaternary circle type="error" @click="removeLevel(idx)">
+              <template #icon>
+                <NIcon aria-hidden="true"><RemoveIcon /></NIcon>
+              </template>
+            </NButton>
+          </NSpace>
+          <NButton type="primary" text @click="addLevel">
+            <template #icon>
+              <NIcon aria-hidden="true"><AddCircleIcon /></NIcon>
+            </template>
+            添加等级
+          </NButton>
+        </NSpace>
+      </NFormItem>
+
+      <!-- 规格参数 -->
+      <NDivider title-placement="left">规格参数</NDivider>
+      <NFormItem label="规格配置" path="params">
+        <NSpace vertical>
+          <NText depth="3" style="font-size: 12px">设置商品的可选规格，如颜色、尺寸等，不同规格可设置不同单价</NText>
+          <NSpace v-for="(spec, idx) in formData.params" :key="idx">
+            <NInput v-model:value="spec.paramName" placeholder="规格名称" style="width: 120px" />
+            <NInputNumber v-model:value="spec.paramPrice" :min="0" placeholder="单价" />
+            <NInput v-model:value="spec.paramUnit" placeholder="单位" style="width: 80px" />
+            <NButton quaternary circle type="error" @click="removeSpec(idx)">
+              <template #icon>
+                <NIcon aria-hidden="true"><RemoveIcon /></NIcon>
+              </template>
+            </NButton>
+          </NSpace>
+          <NButton type="primary" text @click="addSpec">
+            <template #icon>
+              <NIcon aria-hidden="true"><AddCircleIcon /></NIcon>
+            </template>
+            添加规格
+          </NButton>
+        </NSpace>
+      </NFormItem>
+
+      <!-- 购买开关 -->
+      <NGrid :cols="3" :x-gap="24">
+        <NGi>
+          <NFormItem label="允许加入购物车" path="shoppingCart">
+            <NSwitch v-model:value="formData.shoppingCart" />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="允许立即购买" path="buyNow">
+            <NSwitch v-model:value="formData.buyNow" />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="独立图片" path="independentImage">
+            <NSwitch v-model:value="formData.independentImage" />
+          </NFormItem>
+        </NGi>
+      </NGrid>
+
+      <!-- 通知邮箱 -->
+      <NFormItem label="支付通知邮箱" path="paymentNotificationEmail">
+        <NInput v-model:value="formData.paymentNotificationEmail" placeholder="支付成功后将通知发送到此邮箱" />
+      </NFormItem>
+
+      <!-- 文案 -->
+      <NDivider title-placement="left">商品文案</NDivider>
+      <NGrid :cols="1">
+        <NGi>
+          <NFormItem label="文案标题" path="copywriting.title">
+            <NInput v-model:value="formData.copywriting!.title" placeholder="商品宣传标题" />
+          </NFormItem>
+        </NGi>
+      </NGrid>
+      <NFormItem label="文案内容" path="copywriting.content">
+        <NInput
+          v-model:value="formData.copywriting!.content"
+          type="textarea"
+          placeholder="商品详细介绍，支持HTML格式"
+          :autosize="{ minRows: 4, maxRows: 10 }"
+        />
+      </NFormItem>
+    </NForm>
+
+    <template #footer>
+      <div class="modal-footer">
+        <NButton @click="handleClose">取消</NButton>
+        <NButton type="primary" :loading="submitting" @click="handleSubmit">确定</NButton>
+      </div>
+    </template>
+  </NModal>
+</template>
 
 <style scoped>
 .modal-footer {

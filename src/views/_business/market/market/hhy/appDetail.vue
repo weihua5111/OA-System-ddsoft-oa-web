@@ -1,249 +1,25 @@
-<template>
-  <div class="app-detail-container">
-    <!-- 返回按钮 -->
-    <div class="back-bar">
-      <n-button text @click="goBack">
-        <template #icon>
-          <n-icon aria-hidden="true"><arrow-back-icon /></n-icon>
-        </template>
-        返回
-      </n-button>
-    </div>
-
-    <!-- 应用信息头部 -->
-    <n-card class="app-header-card" :bordered="false">
-      <div class="app-header">
-        <div class="app-cover">
-          <n-avatar :size="100" :src="appDetail.cover" fit="cover" />
-        </div>
-        <div class="app-basic-info">
-          <div class="app-title-row">
-            <h1 class="app-name">{{ appDetail.name }}</h1>
-            <n-tag v-if="appDetail.version" type="success" size="small">
-              V{{ appDetail.version }}
-            </n-tag>
-          </div>
-          <div class="app-meta">
-            <span class="app-category">{{ appDetail.category }}</span>
-            <span class="app-rating">
-              <n-rate readonly :value="appDetail.rating || 0" size="small" />
-              {{ appDetail.rating || 0 }}分
-            </span>
-            <span class="app-downloads">
-              <n-icon aria-hidden="true"><cloud-download-icon /></n-icon>
-              {{ appDetail.downloadCount || 0 }}次下载
-            </span>
-          </div>
-          <p class="app-description">{{ appDetail.description }}</p>
-        </div>
-        <div class="app-actions">
-          <div class="price-info">
-            <span class="price" v-if="appDetail.price && appDetail.price > 0">
-              ¥{{ appDetail.price }}
-            </span>
-            <span class="price free" v-else>免费</span>
-            <span class="price-period">/{{ appDetail.pricingTime === '1' ? '年' : '永久' }}</span>
-          </div>
-          <div class="action-buttons">
-            <n-button type="primary" size="large" @click="handleInstall" :loading="installing">
-              <template #icon>
-                <n-icon aria-hidden="true"><download-icon /></n-icon>
-              </template>
-              安装
-            </n-button>
-            <n-button size="large" @click="handleTry" v-if="appDetail.canTry">
-              试用 ({{ appDetail.canTry }}天)
-            </n-button>
-            <n-button size="large" @click="handleService">
-              <template #icon>
-                <n-icon aria-hidden="true"><chatbox-icon /></n-icon>
-              </template>
-              在线客服
-            </n-button>
-          </div>
-        </div>
-      </div>
-    </n-card>
-
-    <!-- 应用截图轮播 -->
-    <n-card class="app-screenshots-card" :bordered="false">
-      <template #header>
-        <span class="section-title">应用截图</span>
-      </template>
-      <n-carousel
-        :interval="3000"
-        type="card"
-        effect="card"
-        show-arrow
-        class="screenshot-carousel"
-      >
-        <div
-          v-for="(screenshot, index) in appDetail.screenshots"
-          :key="index"
-          class="screenshot-item"
-          @click="previewImage(index)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <img :src="screenshot" alt="截图" />
-        </div>
-      </n-carousel>
-    </n-card>
-
-    <!-- 应用详情 -->
-    <n-grid :cols="3" :x-gap="20" class="detail-grid">
-      <!-- 主要内容 -->
-      <n-gi :span="2">
-        <n-card class="detail-card" :bordered="false">
-          <template #header>
-            <n-tabs v-model:value="activeTab" type="line">
-              <n-tab-pane name="introduce" tab="应用介绍" />
-              <n-tab-pane name="features" tab="功能特性" />
-              <n-tab-pane name="versions" tab="版本信息" />
-              <n-tab-pane name="reviews" tab="用户评价" />
-            </n-tabs>
-          </template>
-
-          <!-- 应用介绍 -->
-          <div v-if="activeTab === 'introduce'" class="tab-content">
-            <div v-html="appDetail.introduce" class="introduce-content"></div>
-            <n-empty v-if="!appDetail.introduce" description="暂无应用介绍" />
-          </div>
-
-          <!-- 功能特性 -->
-          <div v-if="activeTab === 'features'" class="tab-content">
-            <div class="features-list">
-              <div v-for="feature in appDetail.features" :key="feature.id" class="feature-item">
-                <div class="feature-icon">
-                  <n-icon size="24" color="#667eea" aria-hidden="true"><checkmark-circle-icon /></n-icon>
-                </div>
-                <div class="feature-content">
-                  <h4>{{ feature.name }}</h4>
-                  <p>{{ feature.description }}</p>
-                </div>
-              </div>
-            </div>
-            <n-empty v-if="!appDetail.features?.length" description="暂无功能特性" />
-          </div>
-
-          <!-- 版本信息 -->
-          <div v-if="activeTab === 'versions'" class="tab-content">
-            <n-timeline>
-              <n-timeline-item
-                v-for="version in appDetail.versions"
-                :key="version.id"
-                type="success"
-                :title="`V${version.version}`"
-                :content="version.content"
-                :time="version.releaseTime"
-              />
-            </n-timeline>
-            <n-empty v-if="!appDetail.versions?.length" description="暂无版本信息" />
-          </div>
-
-          <!-- 用户评价 -->
-          <div v-if="activeTab === 'reviews'" class="tab-content">
-            <div class="review-summary">
-              <div class="rating-overview">
-                <div class="rating-score">
-                  <span class="big-score">{{ appDetail.rating || 0 }}</span>
-                  <span class="total-score">/5</span>
-                </div>
-                <n-rate readonly :value="appDetail.rating || 0" />
-                <div class="total-reviews">{{ appDetail.reviewCount || 0 }}条评价</div>
-              </div>
-            </div>
-
-            <div class="review-list">
-              <div v-for="review in appDetail.reviews" :key="review.id" class="review-item">
-                <div class="review-header">
-                  <n-avatar :size="40" :src="review.userAvatar" round />
-                  <div class="review-user-info">
-                    <span class="user-name">{{ review.userName }}</span>
-                    <n-rate readonly :value="review.rating" size="small" />
-                  </div>
-                  <span class="review-time">{{ review.createTime }}</span>
-                </div>
-                <div class="review-content">{{ review.content }}</div>
-                <div class="review-actions">
-                  <n-button text size="small" @click="handleLike(review)">
-                    <template #icon>
-                      <n-icon aria-hidden="true"><thumbs-up-icon /></n-icon>
-                    </template>
-                    {{ review.likeCount || 0 }}
-                  </n-button>
-                </div>
-              </div>
-            </div>
-            <n-empty v-if="!appDetail.reviews?.length" description="暂无用户评价" />
-          </div>
-        </n-card>
-      </n-gi>
-
-      <!-- 侧边栏 -->
-      <n-gi>
-        <n-card class="sidebar-card" :bordered="false">
-          <template #header>
-            <span class="section-title">应用信息</span>
-          </template>
-          <div class="app-info-list">
-            <div class="info-item">
-              <span class="info-label">开发者</span>
-              <span class="info-value">{{ appDetail.developer || '官方' }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">版本</span>
-              <span class="info-value">{{ appDetail.version || '1.0.0' }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">更新时间</span>
-              <span class="info-value">{{ appDetail.updateTime || '最近' }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">分类</span>
-              <span class="info-value">{{ appDetail.category || '工具类' }}</span>
-            </div>
-          </div>
-        </n-card>
-
-        <n-card class="sidebar-card" :bordered="false">
-          <template #header>
-            <span class="section-title">相似应用</span>
-          </template>
-          <div class="similar-apps">
-            <div
-              v-for="app in similarApps"
-              :key="app.id"
-              class="similar-app-item"
-              @click="goToAppDetail(app.id)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <n-avatar :size="40" :src="app.icon" />
-              <div class="similar-app-info">
-                <span class="similar-app-name">{{ app.name }}</span>
-                <span class="similar-app-category">{{ app.category }}</span>
-              </div>
-            </div>
-          </div>
-        </n-card>
-      </n-gi>
-    </n-grid>
-
-    <!-- 图片预览弹窗 -->
-    <n-modal v-model:show="previewVisible" preset="card" style="max-width: 800px">
-      <n-carousel :current-index="previewIndex" :show-arrow="true">
-        <div v-for="(screenshot, index) in appDetail.screenshots" :key="index" class="preview-image">
-          <img :src="screenshot" alt="预览" />
-        </div>
-      </n-carousel>
-    </n-modal>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { NCard, NButton, NIcon, NAvatar, NTag, NRate, NCarousel, NGrid, NGi, NTabs, NTabPane, NTimeline, NTimelineItem, NEmpty, NModal, useMessage } from 'naive-ui';
+import { onMounted, reactive, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NCarousel,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NModal,
+  NRate,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTimeline,
+  NTimelineItem,
+  useMessage
+} from 'naive-ui';
 import type { NTimelineItemProps } from 'naive-ui';
-
-
 import { fetchMarketAppDetail } from '@/service/api/market';
 
 const router = useRouter();
@@ -270,7 +46,8 @@ const appDetail = reactive<any>({
   canTry: 7,
   developer: '海合科技',
   updateTime: '2024-01-15',
-  introduce: '<p>客户管理系统是一套完整的客户关系管理解决方案。</p><p>功能包括：</p><ul><li>客户信息管理</li><li>销售机会跟踪</li><li>跟进记录管理</li><li>数据统计分析</li></ul>',
+  introduce:
+    '<p>客户管理系统是一套完整的客户关系管理解决方案。</p><p>功能包括：</p><ul><li>客户信息管理</li><li>销售机会跟踪</li><li>跟进记录管理</li><li>数据统计分析</li></ul>',
   screenshots: [
     'https://via.placeholder.com/800x450',
     'https://via.placeholder.com/800x450',
@@ -370,6 +147,241 @@ const goToAppDetail = (id: number) => {
   router.push({ path: '/market/hhy/appDetail', query: { id: String(id) } });
 };
 </script>
+
+<template>
+  <div class="app-detail-container">
+    <!-- 返回按钮 -->
+    <div class="back-bar">
+      <NButton text @click="goBack">
+        <template #icon>
+          <NIcon aria-hidden="true"><ArrowBackIcon /></NIcon>
+        </template>
+        返回
+      </NButton>
+    </div>
+
+    <!-- 应用信息头部 -->
+    <NCard class="app-header-card" :bordered="false">
+      <div class="app-header">
+        <div class="app-cover">
+          <NAvatar :size="100" :src="appDetail.cover" fit="cover" />
+        </div>
+        <div class="app-basic-info">
+          <div class="app-title-row">
+            <h1 class="app-name">{{ appDetail.name }}</h1>
+            <NTag v-if="appDetail.version" type="success" size="small">V{{ appDetail.version }}</NTag>
+          </div>
+          <div class="app-meta">
+            <span class="app-category">{{ appDetail.category }}</span>
+            <span class="app-rating">
+              <NRate readonly :value="appDetail.rating || 0" size="small" />
+              {{ appDetail.rating || 0 }}分
+            </span>
+            <span class="app-downloads">
+              <NIcon aria-hidden="true"><CloudDownloadIcon /></NIcon>
+              {{ appDetail.downloadCount || 0 }}次下载
+            </span>
+          </div>
+          <p class="app-description">{{ appDetail.description }}</p>
+        </div>
+        <div class="app-actions">
+          <div class="price-info">
+            <span v-if="appDetail.price && appDetail.price > 0" class="price">¥{{ appDetail.price }}</span>
+            <span v-else class="price free">免费</span>
+            <span class="price-period">/{{ appDetail.pricingTime === '1' ? '年' : '永久' }}</span>
+          </div>
+          <div class="action-buttons">
+            <NButton type="primary" size="large" :loading="installing" @click="handleInstall">
+              <template #icon>
+                <NIcon aria-hidden="true"><DownloadIcon /></NIcon>
+              </template>
+              安装
+            </NButton>
+            <NButton v-if="appDetail.canTry" size="large" @click="handleTry">试用 ({{ appDetail.canTry }}天)</NButton>
+            <NButton size="large" @click="handleService">
+              <template #icon>
+                <NIcon aria-hidden="true"><ChatboxIcon /></NIcon>
+              </template>
+              在线客服
+            </NButton>
+          </div>
+        </div>
+      </div>
+    </NCard>
+
+    <!-- 应用截图轮播 -->
+    <NCard class="app-screenshots-card" :bordered="false">
+      <template #header>
+        <span class="section-title">应用截图</span>
+      </template>
+      <NCarousel :interval="3000" type="card" effect="card" show-arrow class="screenshot-carousel">
+        <div
+          v-for="(screenshot, index) in appDetail.screenshots"
+          :key="index"
+          class="screenshot-item"
+          role="button"
+          tabindex="0"
+          @click="previewImage(index)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <img :src="screenshot" alt="截图" />
+        </div>
+      </NCarousel>
+    </NCard>
+
+    <!-- 应用详情 -->
+    <NGrid :cols="3" :x-gap="20" class="detail-grid">
+      <!-- 主要内容 -->
+      <NGi :span="2">
+        <NCard class="detail-card" :bordered="false">
+          <template #header>
+            <NTabs v-model:value="activeTab" type="line">
+              <NTabPane name="introduce" tab="应用介绍" />
+              <NTabPane name="features" tab="功能特性" />
+              <NTabPane name="versions" tab="版本信息" />
+              <NTabPane name="reviews" tab="用户评价" />
+            </NTabs>
+          </template>
+
+          <!-- 应用介绍 -->
+          <div v-if="activeTab === 'introduce'" class="tab-content">
+            <div class="introduce-content" v-html="appDetail.introduce"></div>
+            <NEmpty v-if="!appDetail.introduce" description="暂无应用介绍" />
+          </div>
+
+          <!-- 功能特性 -->
+          <div v-if="activeTab === 'features'" class="tab-content">
+            <div class="features-list">
+              <div v-for="feature in appDetail.features" :key="feature.id" class="feature-item">
+                <div class="feature-icon">
+                  <NIcon size="24" color="#667eea" aria-hidden="true"><CheckmarkCircleIcon /></NIcon>
+                </div>
+                <div class="feature-content">
+                  <h4>{{ feature.name }}</h4>
+                  <p>{{ feature.description }}</p>
+                </div>
+              </div>
+            </div>
+            <NEmpty v-if="!appDetail.features?.length" description="暂无功能特性" />
+          </div>
+
+          <!-- 版本信息 -->
+          <div v-if="activeTab === 'versions'" class="tab-content">
+            <NTimeline>
+              <NTimelineItem
+                v-for="version in appDetail.versions"
+                :key="version.id"
+                type="success"
+                :title="`V${version.version}`"
+                :content="version.content"
+                :time="version.releaseTime"
+              />
+            </NTimeline>
+            <NEmpty v-if="!appDetail.versions?.length" description="暂无版本信息" />
+          </div>
+
+          <!-- 用户评价 -->
+          <div v-if="activeTab === 'reviews'" class="tab-content">
+            <div class="review-summary">
+              <div class="rating-overview">
+                <div class="rating-score">
+                  <span class="big-score">{{ appDetail.rating || 0 }}</span>
+                  <span class="total-score">/5</span>
+                </div>
+                <NRate readonly :value="appDetail.rating || 0" />
+                <div class="total-reviews">{{ appDetail.reviewCount || 0 }}条评价</div>
+              </div>
+            </div>
+
+            <div class="review-list">
+              <div v-for="review in appDetail.reviews" :key="review.id" class="review-item">
+                <div class="review-header">
+                  <NAvatar :size="40" :src="review.userAvatar" round />
+                  <div class="review-user-info">
+                    <span class="user-name">{{ review.userName }}</span>
+                    <NRate readonly :value="review.rating" size="small" />
+                  </div>
+                  <span class="review-time">{{ review.createTime }}</span>
+                </div>
+                <div class="review-content">{{ review.content }}</div>
+                <div class="review-actions">
+                  <NButton text size="small" @click="handleLike(review)">
+                    <template #icon>
+                      <NIcon aria-hidden="true"><ThumbsUpIcon /></NIcon>
+                    </template>
+                    {{ review.likeCount || 0 }}
+                  </NButton>
+                </div>
+              </div>
+            </div>
+            <NEmpty v-if="!appDetail.reviews?.length" description="暂无用户评价" />
+          </div>
+        </NCard>
+      </NGi>
+
+      <!-- 侧边栏 -->
+      <NGi>
+        <NCard class="sidebar-card" :bordered="false">
+          <template #header>
+            <span class="section-title">应用信息</span>
+          </template>
+          <div class="app-info-list">
+            <div class="info-item">
+              <span class="info-label">开发者</span>
+              <span class="info-value">{{ appDetail.developer || '官方' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">版本</span>
+              <span class="info-value">{{ appDetail.version || '1.0.0' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">更新时间</span>
+              <span class="info-value">{{ appDetail.updateTime || '最近' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">分类</span>
+              <span class="info-value">{{ appDetail.category || '工具类' }}</span>
+            </div>
+          </div>
+        </NCard>
+
+        <NCard class="sidebar-card" :bordered="false">
+          <template #header>
+            <span class="section-title">相似应用</span>
+          </template>
+          <div class="similar-apps">
+            <div
+              v-for="app in similarApps"
+              :key="app.id"
+              class="similar-app-item"
+              role="button"
+              tabindex="0"
+              @click="goToAppDetail(app.id)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <NAvatar :size="40" :src="app.icon" />
+              <div class="similar-app-info">
+                <span class="similar-app-name">{{ app.name }}</span>
+                <span class="similar-app-category">{{ app.category }}</span>
+              </div>
+            </div>
+          </div>
+        </NCard>
+      </NGi>
+    </NGrid>
+
+    <!-- 图片预览弹窗 -->
+    <NModal v-model:show="previewVisible" preset="card" style="max-width: 800px">
+      <NCarousel :current-index="previewIndex" :show-arrow="true">
+        <div v-for="(screenshot, index) in appDetail.screenshots" :key="index" class="preview-image">
+          <img :src="screenshot" alt="预览" />
+        </div>
+      </NCarousel>
+    </NModal>
+  </div>
+</template>
 
 <style scoped>
 .app-detail-container {

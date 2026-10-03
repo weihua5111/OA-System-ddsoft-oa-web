@@ -1,3 +1,75 @@
+<script setup lang="ts">
+import { h, ref } from 'vue';
+
+// 20260429-支持动态标题配置
+withDefaults(
+  defineProps<{
+    showBuiltinTitle?: boolean;
+    builtinTitle?: string;
+    builtinMore?: {
+      enabled?: boolean;
+      text?: string;
+      url?: string;
+      openMode?: 'modal' | 'newWindow';
+      modalSize?: {
+        sizeMode?: 'default' | 'custom';
+        width?: number;
+        height?: number;
+      };
+    };
+  }>(),
+  {
+    showBuiltinTitle: true,
+    builtinMore: () => ({ enabled: true })
+  }
+);
+
+const location = ref('北京市');
+const currentTemp = ref(24);
+const weatherDesc = ref('多云转晴');
+const feelTemp = ref(26);
+const humidity = ref(45);
+const windSpeed = ref(12);
+const airQuality = ref('良');
+const tips = ref('今日天气晴朗，适合户外活动');
+
+const SunIcon = () =>
+  h('svg', { width: 48, height: 48, viewBox: '0 0 24 24', fill: 'none', stroke: '#ffc107', 'stroke-width': 2 }, [
+    h('circle', { cx: 12, cy: 12, r: 5 }),
+    h('line', { x1: 12, y1: 1, x2: 12, y2: 3 }),
+    h('line', { x1: 12, y1: 21, x2: 12, y2: 23 }),
+    h('line', { x1: 4.22, y1: 4.22, x2: 5.64, y2: 5.64 }),
+    h('line', { x1: 18.36, y1: 18.36, x2: 19.78, y2: 19.78 }),
+    h('line', { x1: 1, y1: 12, x2: 3, y2: 12 }),
+    h('line', { x1: 21, y1: 12, x2: 23, y2: 12 }),
+    h('line', { x1: 4.22, y1: 19.78, x2: 5.64, y2: 18.36 }),
+    h('line', { x1: 18.36, y1: 5.64, x2: 19.78, y2: 4.22 })
+  ]);
+
+const CloudIcon = () =>
+  h('svg', { width: 48, height: 48, viewBox: '0 0 24 24', fill: 'none', stroke: '#90a4ae', 'stroke-width': 2 }, [
+    h('path', { d: 'M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z' })
+  ]);
+
+const RainIcon = () =>
+  h('svg', { width: 48, height: 48, viewBox: '0 0 24 24', fill: 'none', stroke: '#42a5f5', 'stroke-width': 2 }, [
+    h('line', { x1: 16, y1: 13, x2: 16, y2: 21 }),
+    h('line', { x1: 8, y1: 13, x2: 8, y2: 21 }),
+    h('line', { x1: 12, y1: 15, x2: 12, y2: 23 }),
+    h('path', { d: 'M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25' })
+  ]);
+
+const weatherIconComponent = SunIcon;
+
+const forecast = ref([
+  { date: '今天', icon: SunIcon, high: 26, low: 18 },
+  { date: '明天', icon: CloudIcon, high: 24, low: 17 },
+  { date: '周三', icon: RainIcon, high: 20, low: 15 },
+  { date: '周四', icon: CloudIcon, high: 22, low: 16 },
+  { date: '周五', icon: SunIcon, high: 25, low: 18 }
+]);
+</script>
+
 <template>
   <div class="weather-panel-viewer">
     <!-- 20260429-显示内置标题：根据配置控制标题栏显示 -->
@@ -23,7 +95,7 @@
       <div class="weather-detail">
         <div class="detail-item">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
           </svg>
           <div class="detail-info">
             <div class="detail-value">{{ humidity }}%</div>
@@ -32,7 +104,7 @@
         </div>
         <div class="detail-item">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/>
+            <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2" />
           </svg>
           <div class="detail-info">
             <div class="detail-value">{{ windSpeed }} km/h</div>
@@ -41,7 +113,7 @@
         </div>
         <div class="detail-item">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
           </svg>
           <div class="detail-info">
             <div class="detail-value">{{ airQuality }}</div>
@@ -68,7 +140,9 @@
 
       <div class="weather-tips">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="16" x2="12" y2="12" />
+          <line x1="12" y1="8" x2="12.01" y2="8" />
         </svg>
         <span>{{ tips }}</span>
       </div>
@@ -76,78 +150,12 @@
   </div>
 </template>
 
-<script setup lang="ts">
-import { ref, h } from 'vue'
-
-// 20260429-支持动态标题配置
-withDefaults(defineProps<{
-  showBuiltinTitle?: boolean
-  builtinTitle?: string
-  builtinMore?: {
-    enabled?: boolean
-    text?: string
-    url?: string
-    openMode?: 'modal' | 'newWindow'
-    modalSize?: {
-      sizeMode?: 'default' | 'custom'
-      width?: number
-      height?: number
-    }
-  }
-}>(), {
-  showBuiltinTitle: true,
-  builtinMore: () => ({ enabled: true })
-})
-
-const location = ref('北京市')
-const currentTemp = ref(24)
-const weatherDesc = ref('多云转晴')
-const feelTemp = ref(26)
-const humidity = ref(45)
-const windSpeed = ref(12)
-const airQuality = ref('良')
-const tips = ref('今日天气晴朗，适合户外活动')
-
-const SunIcon = () => h('svg', { width: 48, height: 48, viewBox: '0 0 24 24', fill: 'none', stroke: '#ffc107', 'stroke-width': 2 }, [
-  h('circle', { cx: 12, cy: 12, r: 5 }),
-  h('line', { x1: 12, y1: 1, x2: 12, y2: 3 }),
-  h('line', { x1: 12, y1: 21, x2: 12, y2: 23 }),
-  h('line', { x1: 4.22, y1: 4.22, x2: 5.64, y2: 5.64 }),
-  h('line', { x1: 18.36, y1: 18.36, x2: 19.78, y2: 19.78 }),
-  h('line', { x1: 1, y1: 12, x2: 3, y2: 12 }),
-  h('line', { x1: 21, y1: 12, x2: 23, y2: 12 }),
-  h('line', { x1: 4.22, y1: 19.78, x2: 5.64, y2: 18.36 }),
-  h('line', { x1: 18.36, y1: 5.64, x2: 19.78, y2: 4.22 })
-])
-
-const CloudIcon = () => h('svg', { width: 48, height: 48, viewBox: '0 0 24 24', fill: 'none', stroke: '#90a4ae', 'stroke-width': 2 }, [
-  h('path', { d: 'M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z' })
-])
-
-const RainIcon = () => h('svg', { width: 48, height: 48, viewBox: '0 0 24 24', fill: 'none', stroke: '#42a5f5', 'stroke-width': 2 }, [
-  h('line', { x1: 16, y1: 13, x2: 16, y2: 21 }),
-  h('line', { x1: 8, y1: 13, x2: 8, y2: 21 }),
-  h('line', { x1: 12, y1: 15, x2: 12, y2: 23 }),
-  h('path', { d: 'M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25' })
-])
-
-const weatherIconComponent = SunIcon
-
-const forecast = ref([
-  { date: '今天', icon: SunIcon, high: 26, low: 18 },
-  { date: '明天', icon: CloudIcon, high: 24, low: 17 },
-  { date: '周三', icon: RainIcon, high: 20, low: 15 },
-  { date: '周四', icon: CloudIcon, high: 22, low: 16 },
-  { date: '周五', icon: SunIcon, high: 25, low: 18 }
-])
-</script>
-
 <style lang="scss" scoped>
 .weather-panel-viewer {
   width: 100%;
   min-height: 100%;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
 .panel-header {

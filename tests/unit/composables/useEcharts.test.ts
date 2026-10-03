@@ -2,8 +2,8 @@
  * useEcharts Hook 测试
  * 测试 ECharts 图表功能
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock echarts
 vi.mock('echarts/core', () => ({
@@ -311,7 +311,7 @@ describe('useEcharts', () => {
       };
       echarts.chart.value = mockChart as any;
 
-      const callback = vi.fn((opts) => ({ ...opts, title: { text: 'Updated' } }));
+      const callback = vi.fn(opts => ({ ...opts, title: { text: 'Updated' } }));
 
       await echarts.updateOptions(callback);
 

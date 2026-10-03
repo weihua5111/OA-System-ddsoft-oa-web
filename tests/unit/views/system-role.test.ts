@@ -2,28 +2,54 @@
  * 角色管理测试
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/system/role', () => ({
   fetchGetRoleList: vi.fn(),
   fetchBatchDeleteRole: vi.fn(),
-  fetchUpdateRoleStatus: vi.fn(),
+  fetchUpdateRoleStatus: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/system/role', name: 'system_role', component: { template: '<div>Role</div>' } },
+  { path: '/system/role', name: 'system_role', component: { template: '<div>Role</div>' } }
 ];
 
-const mockRoleList = createPaginatedResponse([
-  { roleId: 1, roleName: '超级管理员', roleKey: 'admin', roleSort: 1, dataScope: 1, status: '0', createTime: '2024-01-01' },
-  { roleId: 2, roleName: '系统管理员', roleKey: 'system', roleSort: 2, dataScope: 2, status: '0', createTime: '2024-01-02' },
-  { roleId: 3, roleName: '普通用户', roleKey: 'user', roleSort: 3, dataScope: 5, status: '1', createTime: '2024-01-03' },
-], 3);
+const mockRoleList = createPaginatedResponse(
+  [
+    {
+      roleId: 1,
+      roleName: '超级管理员',
+      roleKey: 'admin',
+      roleSort: 1,
+      dataScope: 1,
+      status: '0',
+      createTime: '2024-01-01'
+    },
+    {
+      roleId: 2,
+      roleName: '系统管理员',
+      roleKey: 'system',
+      roleSort: 2,
+      dataScope: 2,
+      status: '0',
+      createTime: '2024-01-02'
+    },
+    {
+      roleId: 3,
+      roleName: '普通用户',
+      roleKey: 'user',
+      roleSort: 3,
+      dataScope: 5,
+      status: '1',
+      createTime: '2024-01-03'
+    }
+  ],
+  3
+);
 
 describe('角色管理 - 页面加载', () => {
   let router: ReturnType<typeof createRouter>;
@@ -49,7 +75,9 @@ describe('角色管理 - 页面加载', () => {
 });
 
 describe('角色管理 - 数据操作', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('应正确删除角色', async () => {
     const { fetchBatchDeleteRole } = await import('@/service/api/system/role');

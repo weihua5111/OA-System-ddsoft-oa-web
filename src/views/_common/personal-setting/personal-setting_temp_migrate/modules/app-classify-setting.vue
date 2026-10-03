@@ -1,519 +1,14 @@
-﻿<template>
-  <n-card :title="$t('personalSetting.appClassifySetting.title')" :bordered="false" class="app-classify-setting">
-    <n-spin :show="loading">
-      <n-tabs type="line" animated trigger="click">
-        <!-- Tab1: 个人信息 -->
-        <n-tab-pane name="personal" :tab="$t('personalSetting.appClassifySetting.tabs.personal')">
-          <n-grid :cols="2" :x-gap="24" :y-gap="16">
-            <n-gi>
-              <n-form-item :label="$t('personalSetting.appClassifySetting.personal.topApps')">
-                <n-dynamic-input
-                  v-model:value="formData.personal.topApps"
-                  :min="0"
-                  preset="pair"
-                  key-placeholder="App Name"
-                  value-placeholder="Select App"
-                >
-                  <template #create-button-default>
-                    {{ $t('common.add') }}
-                  </template>
-                </n-dynamic-input>
-              </n-form-item>
-            </n-gi>
-            <n-gi>
-              <n-form-item :label="$t('personalSetting.appClassifySetting.personal.bottomApps')">
-                <n-dynamic-input
-                  v-model:value="formData.personal.bottomApps"
-                  :min="0"
-                  preset="pair"
-                  key-placeholder="App Name"
-                  value-placeholder="Select App"
-                >
-                  <template #create-button-default>
-                    {{ $t('common.add') }}
-                  </template>
-                </n-dynamic-input>
-              </n-form-item>
-            </n-gi>
-          </n-grid>
-        </n-tab-pane>
-
-        <!-- Tab2: 主页信息 -->
-        <n-tab-pane name="home" :tab="$t('personalSetting.appClassifySetting.tabs.home')">
-          <n-grid :cols="2" :x-gap="24" :y-gap="16">
-            <n-gi>
-              <n-form-item :label="$t('personalSetting.appClassifySetting.home.carouselSource')">
-                <n-tree-select
-                  v-model:value="formData.home.carouselColumn"
-                  :options="columnOptions"
-                  :placeholder="$t('common.selectPlaceholder')"
-                  clearable
-                />
-              </n-form-item>
-            </n-gi>
-            <n-gi>
-              <n-form-item :label="$t('personalSetting.appClassifySetting.home.newsSource')">
-                <n-select
-                  v-model:value="formData.home.newsColumns"
-                  :options="columnOptions"
-                  :placeholder="$t('common.selectPlaceholder')"
-                  multiple
-                  clearable
-                />
-              </n-form-item>
-            </n-gi>
-            <n-gi span="2">
-              <n-form-item :label="$t('personalSetting.appClassifySetting.home.panelApps')">
-                <n-select
-                  v-model:value="formData.home.panelApps"
-                  :options="appOptions"
-                  :placeholder="$t('common.selectPlaceholder')"
-                  multiple
-                  clearable
-                />
-              </n-form-item>
-            </n-gi>
-          </n-grid>
-        </n-tab-pane>
-
-        <!-- Tab3: IM底部应用 -->
-        <n-tab-pane name="im" :tab="$t('personalSetting.appClassifySetting.tabs.im')">
-          <n-form-item :label="$t('personalSetting.appClassifySetting.im.apps')">
-            <n-dynamic-input
-              v-model:value="formData.im.apps"
-              :min="0"
-              preset="pair"
-              key-placeholder="App Name"
-              value-placeholder="Select App"
-            >
-              <template #create-button-default>
-                {{ $t('common.add') }}
-              </template>
-            </n-dynamic-input>
-          </n-form-item>
-
-          <n-form-item :label="$t('personalSetting.appClassifySetting.im.position')">
-            <n-select
-              v-model:value="formData.im.position"
-              :options="positionOptions"
-              :placeholder="$t('common.selectPlaceholder')"
-            />
-          </n-form-item>
-
-          <n-form-item :label="$t('personalSetting.appClassifySetting.im.permission')">
-            <n-tree-select
-              v-model:value="formData.im.permission"
-              :options="permissionOptions"
-              :placeholder="$t('common.selectPlaceholder')"
-              multiple
-              clearable
-            />
-          </n-form-item>
-        </n-tab-pane>
-
-        <!-- Tab4: 悬浮组件 -->
-        <n-tab-pane name="floating" :tab="$t('personalSetting.appClassifySetting.tabs.floating')">
-          <n-grid :cols="2" :x-gap="24" :y-gap="16">
-            <n-gi>
-              <n-form-item :label="$t('personalSetting.appClassifySetting.floating.name')">
-                <n-input v-model:value="formData.floating.name" :placeholder="$t('common.inputPlaceholder')" />
-              </n-form-item>
-            </n-gi>
-            <n-gi>
-              <n-form-item :label="$t('personalSetting.appClassifySetting.floating.app')">
-                <n-select
-                  v-model:value="formData.floating.appId"
-                  :options="appOptions"
-                  :placeholder="$t('common.selectPlaceholder')"
-                  clearable
-                />
-              </n-form-item>
-            </n-gi>
-            <n-gi span="2">
-              <n-form-item :label="$t('personalSetting.appClassifySetting.floating.pages')">
-                <n-select
-                  v-model:value="formData.floating.pages"
-                  :options="pageOptions"
-                  :placeholder="$t('common.selectPlaceholder')"
-                  multiple
-                  clearable
-                />
-              </n-form-item>
-            </n-gi>
-            <n-gi span="2">
-              <n-form-item :label="$t('personalSetting.appClassifySetting.floating.permission')">
-                <n-tree-select
-                  v-model:value="formData.floating.permission"
-                  :options="permissionOptions"
-                  :placeholder="$t('common.selectPlaceholder')"
-                  multiple
-                  clearable
-                />
-              </n-form-item>
-            </n-gi>
-            <n-gi span="2">
-              <n-form-item :label="$t('personalSetting.appClassifySetting.floating.style')">
-                <n-color-picker
-                  v-model:value="formData.floating.bgColor"
-                  :show-alpha="true"
-                  :swatches="colorSwatches"
-                />
-              </n-form-item>
-            </n-gi>
-          </n-grid>
-        </n-tab-pane>
-
-        <!-- Tab5: 党建应用 -->
-        <n-tab-pane name="party" :tab="$t('personalSetting.appClassifySetting.tabs.party')">
-          <n-grid :cols="2" :x-gap="24" :y-gap="16">
-            <n-gi>
-              <n-form-item :label="$t('personalSetting.appClassifySetting.party.name')">
-                <n-input v-model:value="formData.party.name" :placeholder="$t('common.inputPlaceholder')" />
-              </n-form-item>
-            </n-gi>
-            <n-gi>
-              <n-form-item :label="$t('personalSetting.appClassifySetting.party.app')">
-                <n-select
-                  v-model:value="formData.party.appId"
-                  :options="appOptions"
-                  :placeholder="$t('common.selectPlaceholder')"
-                  clearable
-                />
-              </n-form-item>
-            </n-gi>
-            <n-gi span="2">
-              <n-form-item :label="$t('personalSetting.appClassifySetting.party.permission')">
-                <n-tree-select
-                  v-model:value="formData.party.permission"
-                  :options="permissionOptions"
-                  :placeholder="$t('common.selectPlaceholder')"
-                  multiple
-                  clearable
-                />
-              </n-form-item>
-            </n-gi>
-          </n-grid>
-        </n-tab-pane>
-
-        <!-- Tab6: APP主页应用 -->
-        <n-tab-pane name="appHome" :tab="$t('personalSetting.appClassifySetting.tabs.appHome')">
-          <n-grid :cols="2" :x-gap="24" :y-gap="16">
-            <n-gi>
-              <n-form-item :label="$t('personalSetting.appClassifySetting.appHome.name')">
-                <n-input v-model:value="formData.appHome.name" :placeholder="$t('common.inputPlaceholder')" />
-              </n-form-item>
-            </n-gi>
-            <n-gi>
-              <n-form-item :label="$t('personalSetting.appClassifySetting.appHome.app')">
-                <n-select
-                  v-model:value="formData.appHome.appId"
-                  :options="appOptions"
-                  :placeholder="$t('common.selectPlaceholder')"
-                  clearable
-                />
-              </n-form-item>
-            </n-gi>
-            <n-gi span="2">
-              <n-form-item :label="$t('personalSetting.appClassifySetting.appHome.permission')">
-                <n-tree-select
-                  v-model:value="formData.appHome.permission"
-                  :options="permissionOptions"
-                  :placeholder="$t('common.selectPlaceholder')"
-                  multiple
-                  clearable
-                />
-              </n-form-item>
-            </n-gi>
-          </n-grid>
-        </n-tab-pane>
-
-        <!-- Tab7: 特色专栏 -->
-        <n-tab-pane name="feature" :tab="$t('personalSetting.appClassifySetting.tabs.feature')">
-          <n-grid :cols="2" :x-gap="24" :y-gap="16">
-            <n-gi>
-              <n-form-item :label="$t('personalSetting.appClassifySetting.feature.name')">
-                <n-input v-model:value="formData.feature.name" :placeholder="$t('common.inputPlaceholder')" />
-              </n-form-item>
-            </n-gi>
-            <n-gi>
-              <n-form-item :label="$t('personalSetting.appClassifySetting.feature.image')">
-                <n-upload
-                  v-model:file-list="formData.feature.imageList"
-                  action="#"
-                  :custom-request="handleImageUpload"
-                  list-type="image-card"
-                  :max="1"
-                >
-                  <n-button size="small">
-                    {{ $t('common.upload') }}
-                  </n-button>
-                </n-upload>
-              </n-form-item>
-            </n-gi>
-            <n-gi>
-              <n-form-item :label="$t('personalSetting.appClassifySetting.feature.app')">
-                <n-select
-                  v-model:value="formData.feature.appId"
-                  :options="appOptions"
-                  :placeholder="$t('common.selectPlaceholder')"
-                  clearable
-                />
-              </n-form-item>
-            </n-gi>
-            <n-gi>
-              <n-form-item :label="$t('personalSetting.appClassifySetting.feature.permission')">
-                <n-tree-select
-                  v-model:value="formData.feature.permission"
-                  :options="permissionOptions"
-                  :placeholder="$t('common.selectPlaceholder')"
-                  multiple
-                  clearable
-                />
-              </n-form-item>
-            </n-gi>
-          </n-grid>
-        </n-tab-pane>
-
-        <!-- Tab8: 应用程序 -->
-        <n-tab-pane name="appPage" :tab="$t('personalSetting.appClassifySetting.tabs.appPage')">
-          <n-grid :cols="2" :x-gap="24" :y-gap="16">
-            <n-gi>
-              <n-form-item :label="$t('personalSetting.appClassifySetting.appPage.name')">
-                <n-input v-model:value="formData.appPage.name" :placeholder="$t('common.inputPlaceholder')" />
-              </n-form-item>
-            </n-gi>
-            <n-gi>
-              <n-form-item :label="$t('personalSetting.appClassifySetting.appPage.app')">
-                <n-select
-                  v-model:value="formData.appPage.appId"
-                  :options="appOptions"
-                  :placeholder="$t('common.selectPlaceholder')"
-                  clearable
-                />
-              </n-form-item>
-            </n-gi>
-            <n-gi>
-              <n-form-item :label="$t('personalSetting.appClassifySetting.appPage.url')">
-                <n-input :value="formData.appPage.autoUrl" disabled />
-              </n-form-item>
-            </n-gi>
-            <n-gi>
-              <n-form-item :label="$t('personalSetting.appClassifySetting.appPage.permission')">
-                <n-tree-select
-                  v-model:value="formData.appPage.permission"
-                  :options="permissionOptions"
-                  :placeholder="$t('common.selectPlaceholder')"
-                  multiple
-                  clearable
-                />
-              </n-form-item>
-            </n-gi>
-            <n-gi span="2">
-              <n-form-item :label="$t('personalSetting.appClassifySetting.appPage.style')">
-                <n-grid :cols="4" :x-gap="12">
-                  <n-gi>
-                    <n-form-item :show-label="false">
-                      <n-color-picker
-                        v-model:value="formData.appPage.bgColor"
-                        :show-alpha="true"
-                        :swatches="colorSwatches"
-                      />
-                    </n-form-item>
-                  </n-gi>
-                  <n-gi>
-                    <n-input-number v-model:value="formData.appPage.width" :min="0" :max="100" suffix="%" />
-                  </n-gi>
-                  <n-gi>
-                    <n-input-number v-model:value="formData.appPage.height" :min="0" suffix="px" />
-                  </n-gi>
-                </n-grid>
-              </n-form-item>
-            </n-gi>
-          </n-grid>
-        </n-tab-pane>
-
-        <!-- Tab9: 专题应用 -->
-        <n-tab-pane name="topic" :tab="$t('personalSetting.appClassifySetting.tabs.topic')">
-          <n-grid :cols="2" :x-gap="24" :y-gap="16">
-            <n-gi>
-              <n-form-item :label="$t('personalSetting.appClassifySetting.topic.title')">
-                <n-input v-model:value="formData.topic.title" :placeholder="$t('common.inputPlaceholder')" />
-              </n-form-item>
-            </n-gi>
-            <n-gi>
-              <n-form-item :label="$t('personalSetting.appClassifySetting.topic.category')">
-                <n-select
-                  v-model:value="formData.topic.categoryId"
-                  :options="categoryOptions"
-                  :placeholder="$t('common.selectPlaceholder')"
-                  clearable
-                />
-              </n-form-item>
-            </n-gi>
-            <n-gi span="2">
-              <n-form-item :label="$t('personalSetting.appClassifySetting.topic.intro')">
-                <n-input
-                  v-model:value="formData.topic.intro"
-                  type="textarea"
-                  :placeholder="$t('common.inputPlaceholder')"
-                />
-              </n-form-item>
-            </n-gi>
-            <n-gi>
-              <n-form-item :label="$t('personalSetting.appClassifySetting.topic.app')">
-                <n-select
-                  v-model:value="formData.topic.appId"
-                  :options="appOptions"
-                  :placeholder="$t('common.selectPlaceholder')"
-                  clearable
-                />
-              </n-form-item>
-            </n-gi>
-            <n-gi>
-              <n-form-item :label="$t('personalSetting.appClassifySetting.topic.url')">
-                <n-input v-model:value="formData.topic.url" :placeholder="$t('common.inputPlaceholder')" />
-              </n-form-item>
-            </n-gi>
-            <n-gi span="2">
-              <n-form-item :label="$t('personalSetting.appClassifySetting.topic.permission')">
-                <n-tree-select
-                  v-model:value="formData.topic.permission"
-                  :options="permissionOptions"
-                  :placeholder="$t('common.selectPlaceholder')"
-                  multiple
-                  clearable
-                />
-              </n-form-item>
-            </n-gi>
-            <n-gi span="2">
-              <n-form-item :label="$t('personalSetting.appClassifySetting.topic.style')">
-                <n-color-picker
-                  v-model:value="formData.topic.bgColor"
-                  :show-alpha="true"
-                  :swatches="colorSwatches"
-                />
-              </n-form-item>
-            </n-gi>
-          </n-grid>
-        </n-tab-pane>
-
-        <!-- Tab10: 特色专题 -->
-        <n-tab-pane name="featureTopic" :tab="$t('personalSetting.appClassifySetting.tabs.featureTopic')">
-          <n-grid :cols="2" :x-gap="24" :y-gap="16">
-            <n-gi>
-              <n-form-item :label="$t('personalSetting.appClassifySetting.featureTopic.name')">
-                <n-input v-model:value="formData.featureTopic.name" :placeholder="$t('common.inputPlaceholder')" />
-              </n-form-item>
-            </n-gi>
-            <n-gi>
-              <n-form-item :label="$t('personalSetting.appClassifySetting.featureTopic.image')">
-                <n-upload
-                  v-model:file-list="formData.featureTopic.imageList"
-                  action="#"
-                  :custom-request="handleImageUpload"
-                  list-type="image-card"
-                  :max="1"
-                >
-                  <n-button size="small">
-                    {{ $t('common.upload') }}
-                  </n-button>
-                </n-upload>
-              </n-form-item>
-            </n-gi>
-            <n-gi>
-              <n-form-item :label="$t('personalSetting.appClassifySetting.featureTopic.app')">
-                <n-select
-                  v-model:value="formData.featureTopic.appId"
-                  :options="appOptions"
-                  :placeholder="$t('common.selectPlaceholder')"
-                  clearable
-                />
-              </n-form-item>
-            </n-gi>
-            <n-gi>
-              <n-form-item :label="$t('personalSetting.appClassifySetting.featureTopic.permission')">
-                <n-tree-select
-                  v-model:value="formData.featureTopic.permission"
-                  :options="permissionOptions"
-                  :placeholder="$t('common.selectPlaceholder')"
-                  multiple
-                  clearable
-                />
-              </n-form-item>
-            </n-gi>
-          </n-grid>
-        </n-tab-pane>
-
-        <!-- Tab11: 应用图片 -->
-        <n-tab-pane name="appImage" :tab="$t('personalSetting.appClassifySetting.tabs.appImage')">
-          <n-grid :cols="2" :x-gap="24" :y-gap="16">
-            <n-gi>
-              <n-form-item :label="$t('personalSetting.appClassifySetting.appImage.image')">
-                <n-upload
-                  v-model:file-list="formData.appImage.imageList"
-                  action="#"
-                  :custom-request="handleImageUpload"
-                  list-type="image-card"
-                  :max="1"
-                >
-                  <n-button size="small">
-                    {{ $t('common.upload') }}
-                  </n-button>
-                </n-upload>
-              </n-form-item>
-            </n-gi>
-            <n-gi>
-              <n-form-item :label="$t('personalSetting.appClassifySetting.appImage.link')">
-                <n-input v-model:value="formData.appImage.link" :placeholder="$t('common.inputPlaceholder')" />
-              </n-form-item>
-            </n-gi>
-            <n-gi>
-              <n-form-item :label="$t('personalSetting.appClassifySetting.appImage.platform')">
-                <n-select
-                  v-model:value="formData.appImage.platform"
-                  :options="platformOptions"
-                  :placeholder="$t('common.selectPlaceholder')"
-                />
-              </n-form-item>
-            </n-gi>
-            <n-gi>
-              <n-form-item :label="$t('personalSetting.appClassifySetting.appImage.permission')">
-                <n-tree-select
-                  v-model:value="formData.appImage.permission"
-                  :options="permissionOptions"
-                  :placeholder="$t('common.selectPlaceholder')"
-                  multiple
-                  clearable
-                />
-              </n-form-item>
-            </n-gi>
-          </n-grid>
-        </n-tab-pane>
-      </n-tabs>
-
-      <n-divider />
-
-      <n-space justify="end">
-        <n-button @click="handleReset">{{ $t('common.reset') }}</n-button>
-        <n-button type="primary" :loading="saving" @click="handleSave">{{ $t('common.save') }}</n-button>
-      </n-space>
-    </n-spin>
-  </n-card>
-</template>
-
 <script setup lang="ts">
-import { shallowRef, shallowReactive } from 'vue';
+import { shallowReactive, shallowRef } from 'vue';
 import { useMessage } from 'naive-ui';
 import type { UploadCustomRequestOptions } from 'naive-ui';
-
-
 import {
-  saveAppClassify,
   getAppClassify,
   getAppList,
-  getColumnList,
   getCategoryList,
-  getPermissionTree
+  getColumnList,
+  getPermissionTree,
+  saveAppClassify
 } from '@/service/api/system/personal-setting';
 import type { Application } from '@/types/api/personal-setting';
 
@@ -554,14 +49,7 @@ const message = useMessage();
 const loading = shallowRef(false);
 const saving = shallowRef(false);
 
-const colorSwatches = [
-  '#FFFFFF',
-  '#18A058',
-  '#2080F0',
-  '#F0A020',
-  '#D03050',
-  '#000000'
-];
+const colorSwatches = ['#FFFFFF', '#18A058', '#2080F0', '#F0A020', '#D03050', '#000000'];
 
 const formData = shallowReactive({
   personal: {
@@ -708,6 +196,501 @@ function handleImageUpload({ file }: UploadCustomRequestOptions) {
 
 fetchData();
 </script>
+
+<template>
+  <NCard :title="$t('personalSetting.appClassifySetting.title')" :bordered="false" class="app-classify-setting">
+    <NSpin :show="loading">
+      <NTabs type="line" animated trigger="click">
+        <!-- Tab1: 个人信息 -->
+        <NTabPane name="personal" :tab="$t('personalSetting.appClassifySetting.tabs.personal')">
+          <NGrid :cols="2" :x-gap="24" :y-gap="16">
+            <NGi>
+              <NFormItem :label="$t('personalSetting.appClassifySetting.personal.topApps')">
+                <NDynamicInput
+                  v-model:value="formData.personal.topApps"
+                  :min="0"
+                  preset="pair"
+                  key-placeholder="App Name"
+                  value-placeholder="Select App"
+                >
+                  <template #create-button-default>
+                    {{ $t('common.add') }}
+                  </template>
+                </NDynamicInput>
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem :label="$t('personalSetting.appClassifySetting.personal.bottomApps')">
+                <NDynamicInput
+                  v-model:value="formData.personal.bottomApps"
+                  :min="0"
+                  preset="pair"
+                  key-placeholder="App Name"
+                  value-placeholder="Select App"
+                >
+                  <template #create-button-default>
+                    {{ $t('common.add') }}
+                  </template>
+                </NDynamicInput>
+              </NFormItem>
+            </NGi>
+          </NGrid>
+        </NTabPane>
+
+        <!-- Tab2: 主页信息 -->
+        <NTabPane name="home" :tab="$t('personalSetting.appClassifySetting.tabs.home')">
+          <NGrid :cols="2" :x-gap="24" :y-gap="16">
+            <NGi>
+              <NFormItem :label="$t('personalSetting.appClassifySetting.home.carouselSource')">
+                <NTreeSelect
+                  v-model:value="formData.home.carouselColumn"
+                  :options="columnOptions"
+                  :placeholder="$t('common.selectPlaceholder')"
+                  clearable
+                />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem :label="$t('personalSetting.appClassifySetting.home.newsSource')">
+                <NSelect
+                  v-model:value="formData.home.newsColumns"
+                  :options="columnOptions"
+                  :placeholder="$t('common.selectPlaceholder')"
+                  multiple
+                  clearable
+                />
+              </NFormItem>
+            </NGi>
+            <NGi span="2">
+              <NFormItem :label="$t('personalSetting.appClassifySetting.home.panelApps')">
+                <NSelect
+                  v-model:value="formData.home.panelApps"
+                  :options="appOptions"
+                  :placeholder="$t('common.selectPlaceholder')"
+                  multiple
+                  clearable
+                />
+              </NFormItem>
+            </NGi>
+          </NGrid>
+        </NTabPane>
+
+        <!-- Tab3: IM底部应用 -->
+        <NTabPane name="im" :tab="$t('personalSetting.appClassifySetting.tabs.im')">
+          <NFormItem :label="$t('personalSetting.appClassifySetting.im.apps')">
+            <NDynamicInput
+              v-model:value="formData.im.apps"
+              :min="0"
+              preset="pair"
+              key-placeholder="App Name"
+              value-placeholder="Select App"
+            >
+              <template #create-button-default>
+                {{ $t('common.add') }}
+              </template>
+            </NDynamicInput>
+          </NFormItem>
+
+          <NFormItem :label="$t('personalSetting.appClassifySetting.im.position')">
+            <NSelect
+              v-model:value="formData.im.position"
+              :options="positionOptions"
+              :placeholder="$t('common.selectPlaceholder')"
+            />
+          </NFormItem>
+
+          <NFormItem :label="$t('personalSetting.appClassifySetting.im.permission')">
+            <NTreeSelect
+              v-model:value="formData.im.permission"
+              :options="permissionOptions"
+              :placeholder="$t('common.selectPlaceholder')"
+              multiple
+              clearable
+            />
+          </NFormItem>
+        </NTabPane>
+
+        <!-- Tab4: 悬浮组件 -->
+        <NTabPane name="floating" :tab="$t('personalSetting.appClassifySetting.tabs.floating')">
+          <NGrid :cols="2" :x-gap="24" :y-gap="16">
+            <NGi>
+              <NFormItem :label="$t('personalSetting.appClassifySetting.floating.name')">
+                <NInput v-model:value="formData.floating.name" :placeholder="$t('common.inputPlaceholder')" />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem :label="$t('personalSetting.appClassifySetting.floating.app')">
+                <NSelect
+                  v-model:value="formData.floating.appId"
+                  :options="appOptions"
+                  :placeholder="$t('common.selectPlaceholder')"
+                  clearable
+                />
+              </NFormItem>
+            </NGi>
+            <NGi span="2">
+              <NFormItem :label="$t('personalSetting.appClassifySetting.floating.pages')">
+                <NSelect
+                  v-model:value="formData.floating.pages"
+                  :options="pageOptions"
+                  :placeholder="$t('common.selectPlaceholder')"
+                  multiple
+                  clearable
+                />
+              </NFormItem>
+            </NGi>
+            <NGi span="2">
+              <NFormItem :label="$t('personalSetting.appClassifySetting.floating.permission')">
+                <NTreeSelect
+                  v-model:value="formData.floating.permission"
+                  :options="permissionOptions"
+                  :placeholder="$t('common.selectPlaceholder')"
+                  multiple
+                  clearable
+                />
+              </NFormItem>
+            </NGi>
+            <NGi span="2">
+              <NFormItem :label="$t('personalSetting.appClassifySetting.floating.style')">
+                <NColorPicker v-model:value="formData.floating.bgColor" :show-alpha="true" :swatches="colorSwatches" />
+              </NFormItem>
+            </NGi>
+          </NGrid>
+        </NTabPane>
+
+        <!-- Tab5: 党建应用 -->
+        <NTabPane name="party" :tab="$t('personalSetting.appClassifySetting.tabs.party')">
+          <NGrid :cols="2" :x-gap="24" :y-gap="16">
+            <NGi>
+              <NFormItem :label="$t('personalSetting.appClassifySetting.party.name')">
+                <NInput v-model:value="formData.party.name" :placeholder="$t('common.inputPlaceholder')" />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem :label="$t('personalSetting.appClassifySetting.party.app')">
+                <NSelect
+                  v-model:value="formData.party.appId"
+                  :options="appOptions"
+                  :placeholder="$t('common.selectPlaceholder')"
+                  clearable
+                />
+              </NFormItem>
+            </NGi>
+            <NGi span="2">
+              <NFormItem :label="$t('personalSetting.appClassifySetting.party.permission')">
+                <NTreeSelect
+                  v-model:value="formData.party.permission"
+                  :options="permissionOptions"
+                  :placeholder="$t('common.selectPlaceholder')"
+                  multiple
+                  clearable
+                />
+              </NFormItem>
+            </NGi>
+          </NGrid>
+        </NTabPane>
+
+        <!-- Tab6: APP主页应用 -->
+        <NTabPane name="appHome" :tab="$t('personalSetting.appClassifySetting.tabs.appHome')">
+          <NGrid :cols="2" :x-gap="24" :y-gap="16">
+            <NGi>
+              <NFormItem :label="$t('personalSetting.appClassifySetting.appHome.name')">
+                <NInput v-model:value="formData.appHome.name" :placeholder="$t('common.inputPlaceholder')" />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem :label="$t('personalSetting.appClassifySetting.appHome.app')">
+                <NSelect
+                  v-model:value="formData.appHome.appId"
+                  :options="appOptions"
+                  :placeholder="$t('common.selectPlaceholder')"
+                  clearable
+                />
+              </NFormItem>
+            </NGi>
+            <NGi span="2">
+              <NFormItem :label="$t('personalSetting.appClassifySetting.appHome.permission')">
+                <NTreeSelect
+                  v-model:value="formData.appHome.permission"
+                  :options="permissionOptions"
+                  :placeholder="$t('common.selectPlaceholder')"
+                  multiple
+                  clearable
+                />
+              </NFormItem>
+            </NGi>
+          </NGrid>
+        </NTabPane>
+
+        <!-- Tab7: 特色专栏 -->
+        <NTabPane name="feature" :tab="$t('personalSetting.appClassifySetting.tabs.feature')">
+          <NGrid :cols="2" :x-gap="24" :y-gap="16">
+            <NGi>
+              <NFormItem :label="$t('personalSetting.appClassifySetting.feature.name')">
+                <NInput v-model:value="formData.feature.name" :placeholder="$t('common.inputPlaceholder')" />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem :label="$t('personalSetting.appClassifySetting.feature.image')">
+                <NUpload
+                  v-model:file-list="formData.feature.imageList"
+                  action="#"
+                  :custom-request="handleImageUpload"
+                  list-type="image-card"
+                  :max="1"
+                >
+                  <NButton size="small">
+                    {{ $t('common.upload') }}
+                  </NButton>
+                </NUpload>
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem :label="$t('personalSetting.appClassifySetting.feature.app')">
+                <NSelect
+                  v-model:value="formData.feature.appId"
+                  :options="appOptions"
+                  :placeholder="$t('common.selectPlaceholder')"
+                  clearable
+                />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem :label="$t('personalSetting.appClassifySetting.feature.permission')">
+                <NTreeSelect
+                  v-model:value="formData.feature.permission"
+                  :options="permissionOptions"
+                  :placeholder="$t('common.selectPlaceholder')"
+                  multiple
+                  clearable
+                />
+              </NFormItem>
+            </NGi>
+          </NGrid>
+        </NTabPane>
+
+        <!-- Tab8: 应用程序 -->
+        <NTabPane name="appPage" :tab="$t('personalSetting.appClassifySetting.tabs.appPage')">
+          <NGrid :cols="2" :x-gap="24" :y-gap="16">
+            <NGi>
+              <NFormItem :label="$t('personalSetting.appClassifySetting.appPage.name')">
+                <NInput v-model:value="formData.appPage.name" :placeholder="$t('common.inputPlaceholder')" />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem :label="$t('personalSetting.appClassifySetting.appPage.app')">
+                <NSelect
+                  v-model:value="formData.appPage.appId"
+                  :options="appOptions"
+                  :placeholder="$t('common.selectPlaceholder')"
+                  clearable
+                />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem :label="$t('personalSetting.appClassifySetting.appPage.url')">
+                <NInput :value="formData.appPage.autoUrl" disabled />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem :label="$t('personalSetting.appClassifySetting.appPage.permission')">
+                <NTreeSelect
+                  v-model:value="formData.appPage.permission"
+                  :options="permissionOptions"
+                  :placeholder="$t('common.selectPlaceholder')"
+                  multiple
+                  clearable
+                />
+              </NFormItem>
+            </NGi>
+            <NGi span="2">
+              <NFormItem :label="$t('personalSetting.appClassifySetting.appPage.style')">
+                <NGrid :cols="4" :x-gap="12">
+                  <NGi>
+                    <n-form-item :show-label="false">
+                      <n-color-picker
+                        v-model:value="formData.appPage.bgColor"
+                        :show-alpha="true"
+                        :swatches="colorSwatches"
+                      />
+                    </n-form-item>
+                  </NGi>
+                  <NGi>
+                    <n-input-number v-model:value="formData.appPage.width" :min="0" :max="100" suffix="%" />
+                  </NGi>
+                  <NGi>
+                    <n-input-number v-model:value="formData.appPage.height" :min="0" suffix="px" />
+                  </NGi>
+                </NGrid>
+              </NFormItem>
+            </NGi>
+          </NGrid>
+        </NTabPane>
+
+        <!-- Tab9: 专题应用 -->
+        <NTabPane name="topic" :tab="$t('personalSetting.appClassifySetting.tabs.topic')">
+          <NGrid :cols="2" :x-gap="24" :y-gap="16">
+            <NGi>
+              <NFormItem :label="$t('personalSetting.appClassifySetting.topic.title')">
+                <NInput v-model:value="formData.topic.title" :placeholder="$t('common.inputPlaceholder')" />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem :label="$t('personalSetting.appClassifySetting.topic.category')">
+                <NSelect
+                  v-model:value="formData.topic.categoryId"
+                  :options="categoryOptions"
+                  :placeholder="$t('common.selectPlaceholder')"
+                  clearable
+                />
+              </NFormItem>
+            </NGi>
+            <NGi span="2">
+              <NFormItem :label="$t('personalSetting.appClassifySetting.topic.intro')">
+                <NInput
+                  v-model:value="formData.topic.intro"
+                  type="textarea"
+                  :placeholder="$t('common.inputPlaceholder')"
+                />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem :label="$t('personalSetting.appClassifySetting.topic.app')">
+                <NSelect
+                  v-model:value="formData.topic.appId"
+                  :options="appOptions"
+                  :placeholder="$t('common.selectPlaceholder')"
+                  clearable
+                />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem :label="$t('personalSetting.appClassifySetting.topic.url')">
+                <NInput v-model:value="formData.topic.url" :placeholder="$t('common.inputPlaceholder')" />
+              </NFormItem>
+            </NGi>
+            <NGi span="2">
+              <NFormItem :label="$t('personalSetting.appClassifySetting.topic.permission')">
+                <NTreeSelect
+                  v-model:value="formData.topic.permission"
+                  :options="permissionOptions"
+                  :placeholder="$t('common.selectPlaceholder')"
+                  multiple
+                  clearable
+                />
+              </NFormItem>
+            </NGi>
+            <NGi span="2">
+              <NFormItem :label="$t('personalSetting.appClassifySetting.topic.style')">
+                <NColorPicker v-model:value="formData.topic.bgColor" :show-alpha="true" :swatches="colorSwatches" />
+              </NFormItem>
+            </NGi>
+          </NGrid>
+        </NTabPane>
+
+        <!-- Tab10: 特色专题 -->
+        <NTabPane name="featureTopic" :tab="$t('personalSetting.appClassifySetting.tabs.featureTopic')">
+          <NGrid :cols="2" :x-gap="24" :y-gap="16">
+            <NGi>
+              <NFormItem :label="$t('personalSetting.appClassifySetting.featureTopic.name')">
+                <NInput v-model:value="formData.featureTopic.name" :placeholder="$t('common.inputPlaceholder')" />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem :label="$t('personalSetting.appClassifySetting.featureTopic.image')">
+                <NUpload
+                  v-model:file-list="formData.featureTopic.imageList"
+                  action="#"
+                  :custom-request="handleImageUpload"
+                  list-type="image-card"
+                  :max="1"
+                >
+                  <NButton size="small">
+                    {{ $t('common.upload') }}
+                  </NButton>
+                </NUpload>
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem :label="$t('personalSetting.appClassifySetting.featureTopic.app')">
+                <NSelect
+                  v-model:value="formData.featureTopic.appId"
+                  :options="appOptions"
+                  :placeholder="$t('common.selectPlaceholder')"
+                  clearable
+                />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem :label="$t('personalSetting.appClassifySetting.featureTopic.permission')">
+                <NTreeSelect
+                  v-model:value="formData.featureTopic.permission"
+                  :options="permissionOptions"
+                  :placeholder="$t('common.selectPlaceholder')"
+                  multiple
+                  clearable
+                />
+              </NFormItem>
+            </NGi>
+          </NGrid>
+        </NTabPane>
+
+        <!-- Tab11: 应用图片 -->
+        <NTabPane name="appImage" :tab="$t('personalSetting.appClassifySetting.tabs.appImage')">
+          <NGrid :cols="2" :x-gap="24" :y-gap="16">
+            <NGi>
+              <NFormItem :label="$t('personalSetting.appClassifySetting.appImage.image')">
+                <NUpload
+                  v-model:file-list="formData.appImage.imageList"
+                  action="#"
+                  :custom-request="handleImageUpload"
+                  list-type="image-card"
+                  :max="1"
+                >
+                  <NButton size="small">
+                    {{ $t('common.upload') }}
+                  </NButton>
+                </NUpload>
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem :label="$t('personalSetting.appClassifySetting.appImage.link')">
+                <NInput v-model:value="formData.appImage.link" :placeholder="$t('common.inputPlaceholder')" />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem :label="$t('personalSetting.appClassifySetting.appImage.platform')">
+                <NSelect
+                  v-model:value="formData.appImage.platform"
+                  :options="platformOptions"
+                  :placeholder="$t('common.selectPlaceholder')"
+                />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem :label="$t('personalSetting.appClassifySetting.appImage.permission')">
+                <NTreeSelect
+                  v-model:value="formData.appImage.permission"
+                  :options="permissionOptions"
+                  :placeholder="$t('common.selectPlaceholder')"
+                  multiple
+                  clearable
+                />
+              </NFormItem>
+            </NGi>
+          </NGrid>
+        </NTabPane>
+      </NTabs>
+
+      <NDivider />
+
+      <NSpace justify="end">
+        <NButton @click="handleReset">{{ $t('common.reset') }}</NButton>
+        <NButton type="primary" :loading="saving" @click="handleSave">{{ $t('common.save') }}</NButton>
+      </NSpace>
+    </NSpin>
+  </NCard>
+</template>
 
 <style scoped>
 .app-classify-setting {

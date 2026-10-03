@@ -3,16 +3,10 @@
  * 文集/作品集列表页面
  * @author chenweihua
  */
-import { ref, reactive, computed, onMounted } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { NIcon } from 'naive-ui';
-
-import { useRouter, useRoute } from 'vue-router';
-import {
-  fetchWorkList,
-  fetchWorkMyList,
-  fetchWorkFavorite,
-  fetchWorkDelete
-} from '@/service/api/community';
+import { fetchWorkDelete, fetchWorkFavorite, fetchWorkList, fetchWorkMyList } from '@/service/api/community';
 import type { CommunityCollectedWork } from '@/service/api/community/types';
 import { getLocale } from '@/utils/format';
 import RatingDisplay from './components/RatingDisplay.vue';
@@ -47,18 +41,19 @@ const searchKeyword = ref('');
 async function loadData() {
   loading.value = true;
   try {
-    const res = activeTab.value === 'public'
-      ? await fetchWorkList({
-          keyword: searchKeyword.value,
-          category: selectedCategory.value,
-          pageNo: pageNo.value,
-          pageSize: pageSize.value
-        })
-      : await fetchWorkMyList({
-          keyword: searchKeyword.value,
-          pageNo: pageNo.value,
-          pageSize: pageSize.value
-        });
+    const res =
+      activeTab.value === 'public'
+        ? await fetchWorkList({
+            keyword: searchKeyword.value,
+            category: selectedCategory.value,
+            pageNo: pageNo.value,
+            pageSize: pageSize.value
+          })
+        : await fetchWorkMyList({
+            keyword: searchKeyword.value,
+            pageNo: pageNo.value,
+            pageSize: pageSize.value
+          });
     if (pageNo.value === 1) {
       workList.value = res.list;
     } else {
@@ -198,18 +193,18 @@ onMounted(() => {
         <h1 class="title">文集/作品集</h1>
         <span class="desc">记录创作，分享精彩故事</span>
       </div>
-      <n-button type="primary" @click="goToEditor()">
+      <NButton type="primary" @click="goToEditor()">
         <template #icon>
           <NIcon aria-hidden="true"><i class="i-icon-park-outline-edit-one" /></NIcon>
         </template>
         创建作品
-      </n-button>
+      </NButton>
     </div>
 
     <!-- 搜索栏 -->
-    <n-card class="search-card">
-      <n-space>
-        <n-input
+    <NCard class="search-card">
+      <NSpace>
+        <NInput
           v-model:value="searchKeyword"
           placeholder="搜索作品..."
           clearable
@@ -219,15 +214,15 @@ onMounted(() => {
           <template #prefix>
             <NIcon aria-hidden="true"><i class="i-icon-park-outline-search" /></NIcon>
           </template>
-        </n-input>
-        <n-button @click="handleSearch">搜索</n-button>
-        <n-button @click="handleReset">重置</n-button>
-      </n-space>
-    </n-card>
+        </NInput>
+        <NButton @click="handleSearch">搜索</NButton>
+        <NButton @click="handleReset">重置</NButton>
+      </NSpace>
+    </NCard>
 
     <!-- 分类标签 -->
-    <div class="category-tabs" v-if="activeTab === 'public'">
-      <n-tag
+    <div v-if="activeTab === 'public'" class="category-tabs">
+      <NTag
         v-for="cat in categories"
         :key="cat.value"
         :type="selectedCategory === cat.value ? 'primary' : 'default'"
@@ -236,23 +231,23 @@ onMounted(() => {
         @click="handleCategoryChange(cat.value)"
       >
         {{ cat.label }}
-      </n-tag>
+      </NTag>
     </div>
 
     <!-- 标签页 -->
-    <n-tabs v-model:value="activeTab" class="work-tabs" @update:value="handleTabChange">
-      <n-tab name="public">推荐</n-tab>
-      <n-tab name="my">我的作品</n-tab>
-    </n-tabs>
+    <NTabs v-model:value="activeTab" class="work-tabs" @update:value="handleTabChange">
+      <NTab name="public">推荐</NTab>
+      <NTab name="my">我的作品</NTab>
+    </NTabs>
 
     <!-- 作品列表 -->
-    <n-card class="list-card">
-      <n-spin :show="loading && workList.length === 0">
+    <NCard class="list-card">
+      <NSpin :show="loading && workList.length === 0">
         <!-- 空状态 -->
         <div v-if="workList.length === 0 && !loading" class="empty">
           <NIcon class="empty-icon" aria-hidden="true"><i class="i-icon-park-outline-edit-one" /></NIcon>
           <p>暂无作品，快来创作第一部作品吧</p>
-          <n-button type="primary" @click="goToEditor()">创建作品</n-button>
+          <NButton type="primary" @click="goToEditor()">创建作品</NButton>
         </div>
 
         <!-- 作品网格 -->
@@ -261,18 +256,22 @@ onMounted(() => {
             v-for="work in workList"
             :key="work.id"
             class="work-card"
+            role="button"
+            tabindex="0"
             @click="goToDetail(work.id)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <!-- 封面 -->
             <div class="work-cover" :style="getCoverStyle(work.coverImage)">
               <div v-if="!work.coverImage" class="cover-placeholder">
                 <NIcon aria-hidden="true"><i class="i-icon-park-outline-book-one" /></NIcon>
               </div>
               <div v-if="work.isRecommend === '1'" class="cover-badge">
-                <n-tag type="warning" size="small">推荐</n-tag>
+                <NTag type="warning" size="small">推荐</NTag>
               </div>
               <div v-if="work.topFlag === '1'" class="cover-badge">
-                <n-tag type="info" size="small">置顶</n-tag>
+                <NTag type="info" size="small">置顶</NTag>
               </div>
             </div>
 
@@ -280,33 +279,30 @@ onMounted(() => {
             <div class="work-info">
               <h3 class="work-title">{{ work.title }}</h3>
               <div class="work-meta">
-                <div class="author-info" @click.stop="goToUserWorks(work.userId)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                  <n-avatar
-                    v-if="work.userPhoto"
-                    :src="work.userPhoto"
-                    :size="20"
-                    round
-                  />
-                  <n-avatar v-else :size="20" round>
+                <div
+                  class="author-info"
+                  role="button"
+                  tabindex="0"
+                  @click.stop="goToUserWorks(work.userId)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  <NAvatar v-if="work.userPhoto" :src="work.userPhoto" :size="20" round />
+                  <NAvatar v-else :size="20" round>
                     <NIcon aria-hidden="true"><i class="i-icon-park-outline-user" /></NIcon>
-                  </n-avatar>
+                  </NAvatar>
                   <span class="author-name">{{ work.userName || '匿名' }}</span>
                 </div>
-                <n-tag v-if="work.category" size="small" type="info">
+                <NTag v-if="work.category" size="small" type="info">
                   {{ work.category }}
-                </n-tag>
+                </NTag>
               </div>
 
               <p class="work-desc">{{ work.description || '暂无简介' }}</p>
 
               <!-- 标签 -->
               <div class="work-tags">
-                <TagDisplay
-                  :tags="work.tags"
-                  :max-show="3"
-                  clickable
-                  @tag-click="handleTagFilter"
-                />
+                <TagDisplay :tags="work.tags" :max-show="3" clickable @tag-click="handleTagFilter" />
               </div>
 
               <!-- 统计 -->
@@ -331,44 +327,36 @@ onMounted(() => {
 
             <!-- 操作按钮 -->
             <div class="work-actions">
-              <n-button
-                v-if="activeTab === 'my'"
-                text
-                size="small"
-                type="primary"
-                @click="goToEditor(work.id)"
-              >
-                <NIcon aria-hidden="true"><i class="i-icon-park-outline-edit-one" /></NIcon> 编辑
-              </n-button>
-              <n-button
-                v-if="activeTab === 'my'"
-                text
-                size="small"
-                type="error"
-                @click="handleDelete(work, $event)"
-              >
-                <NIcon aria-hidden="true"><i class="i-icon-park-outline-delete" /></NIcon> 删除
-              </n-button>
-              <n-button
+              <NButton v-if="activeTab === 'my'" text size="small" type="primary" @click="goToEditor(work.id)">
+                <NIcon aria-hidden="true"><i class="i-icon-park-outline-edit-one" /></NIcon>
+                编辑
+              </NButton>
+              <NButton v-if="activeTab === 'my'" text size="small" type="error" @click="handleDelete(work, $event)">
+                <NIcon aria-hidden="true"><i class="i-icon-park-outline-delete" /></NIcon>
+                删除
+              </NButton>
+              <NButton
                 v-if="activeTab === 'public'"
                 text
                 size="small"
                 :type="work.favorited ? 'warning' : 'default'"
                 @click="handleFavorite(work, $event)"
               >
-                <NIcon aria-hidden="true"><i :class="work.favorited ? 'i-icon-park-outline-like-fill' : 'i-icon-park-outline-like'" /></NIcon>
+                <NIcon aria-hidden="true">
+                  <i :class="work.favorited ? 'i-icon-park-outline-like-fill' : 'i-icon-park-outline-like'" />
+                </NIcon>
                 {{ work.collectCount || 0 }}
-              </n-button>
+              </NButton>
             </div>
           </div>
         </div>
 
         <!-- 加载更多 -->
         <div v-if="workList.length < total" class="load-more">
-          <n-button :loading="loading" @click="handleLoadMore">加载更多</n-button>
+          <NButton :loading="loading" @click="handleLoadMore">加载更多</NButton>
         </div>
-      </n-spin>
-    </n-card>
+      </NSpin>
+    </NCard>
   </div>
 </template>
 
@@ -447,7 +435,10 @@ onMounted(() => {
   border-radius: 12px;
   overflow: hidden;
   cursor: pointer;
-  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s,
+    transform 0.2s;
   display: flex;
   flex-direction: column;
 }

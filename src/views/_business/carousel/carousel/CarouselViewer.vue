@@ -5,9 +5,37 @@
  * 功能：展示轮播图预览效果
  */
 import { defineOptions } from 'vue';
-import { ref, computed, onMounted } from 'vue';
-import { NCarousel, NCarouselItem, NImage, NCard, NButton, NIcon } from 'naive-ui';
+import { computed, onMounted, ref } from 'vue';
+import { NButton, NCard, NCarousel, NCarouselItem, NIcon, NImage } from 'naive-ui';
 
+const props = withDefaults(
+  defineProps<{
+    /** 轮播图数据 */
+    data?: CarouselItem[];
+    /** 是否自动播放 */
+    autoplay?: boolean;
+    /** 切换间隔(毫秒) */
+    interval?: number;
+    /** 高度 */
+    height?: number | string;
+    /** 是否显示指示器 */
+    showDots?: boolean;
+    /** 是否显示箭头 */
+    showArrow?: boolean;
+  }>(),
+  {
+    data: () => [],
+    autoplay: true,
+    interval: 4000,
+    height: 400,
+    showDots: true,
+    showArrow: true
+  }
+);
+
+const emit = defineEmits<{
+  (e: 'click', item: CarouselItem): void;
+}>();
 
 defineOptions({ name: 'CarouselViewer' });
 
@@ -18,32 +46,6 @@ interface CarouselItem {
   url?: string;
   linkUrl?: string;
 }
-
-const props = withDefaults(defineProps<{
-  /** 轮播图数据 */
-  data?: CarouselItem[];
-  /** 是否自动播放 */
-  autoplay?: boolean;
-  /** 切换间隔(毫秒) */
-  interval?: number;
-  /** 高度 */
-  height?: number | string;
-  /** 是否显示指示器 */
-  showDots?: boolean;
-  /** 是否显示箭头 */
-  showArrow?: boolean;
-}>(), {
-  data: () => [],
-  autoplay: true,
-  interval: 4000,
-  height: 400,
-  showDots: true,
-  showArrow: true
-});
-
-const emit = defineEmits<{
-  (e: 'click', item: CarouselItem): void;
-}>();
 
 // 当前索引
 const currentIndex = ref(0);
@@ -78,22 +80,18 @@ function getImageUrl(item: CarouselItem) {
         effect="slide"
         @current-index-change="handleChange"
       >
-        <NCarouselItem
-          v-for="item in data"
-          :key="item.id"
-          class="carousel-item"
-        >
+        <NCarouselItem v-for="item in data" :key="item.id" class="carousel-item">
           <div
             class="carousel-content"
             :style="{ height: typeof height === 'number' ? `${height}px` : height }"
+            role="button"
+            tabindex="0"
             @click="handleClick(item)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <NImage
-              :src="getImageUrl(item)"
-              object-fit="cover"
-              class="carousel-image"
-              preview-disabled
-            />
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            >
+            <NImage :src="getImageUrl(item)" object-fit="cover" class="carousel-image" preview-disabled />
             <div v-if="item.title" class="carousel-overlay">
               <span class="carousel-title">{{ item.title }}</span>
             </div>
@@ -179,7 +177,9 @@ function getImageUrl(item: CarouselItem) {
   overflow: hidden;
   cursor: pointer;
   opacity: 0.6;
-  transition: opacity 0.2s, transform 0.2s;
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
   border: 2px solid transparent;
 }
 

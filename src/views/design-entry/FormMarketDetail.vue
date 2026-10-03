@@ -1,12 +1,8 @@
-/**
- * 表单详情页面
- * 展示表单模板详细信息，支持安装和试用
- */
+/** * 表单详情页面 * 展示表单模板详细信息，支持安装和试用 */
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { NButton, NCard, NCarousel, NEmpty, NImage, NImageGroup, NSpin, NTag, useMessage } from 'naive-ui';
-
 import { getFormDetails } from '@/service/api/formDesign/formDesign';
 
 defineOptions({ name: 'FormMarketDetail' });
@@ -114,15 +110,13 @@ onMounted(() => {
             <div class="form-icon">
               <img v-if="formData.cover" :src="imgUrl + formData.cover" alt="表单封面" class="icon-img" />
               <div v-else class="icon-placeholder">
-                <n-icon aria-hidden="true"><i class="i-material-symbols:article-outline" /></n-icon>
+                <NIcon aria-hidden="true"><i class="i-material-symbols:article-outline" /></NIcon>
               </div>
             </div>
             <div class="form-info">
               <div class="form-name-row">
                 <span class="form-name">{{ formData.formName }}</span>
-                <NTag v-if="formData.formVersion" type="success" size="small">
-                  V{{ formData.formVersion }}
-                </NTag>
+                <NTag v-if="formData.formVersion" type="success" size="small">V{{ formData.formVersion }}</NTag>
                 <span class="form-price">{{ formatPrice() }}</span>
               </div>
               <div class="form-desc">{{ formData.description }}</div>
@@ -133,7 +127,7 @@ onMounted(() => {
             <div class="form-actions">
               <NButton type="primary" size="large" :loading="installLoading" @click="handleInstall">
                 <template #icon>
-                  <n-icon aria-hidden="true"><i class="i-material-symbols:download" /></n-icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols:download" /></NIcon>
                 </template>
                 安装
               </NButton>
@@ -142,7 +136,7 @@ onMounted(() => {
               </NButton>
               <NButton size="large" @click="openCustomerService">
                 <template #icon>
-                  <n-icon aria-hidden="true"><i class="i-material-symbols:chat-outline" /></n-icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols:chat-outline" /></NIcon>
                 </template>
                 在线客服
               </NButton>

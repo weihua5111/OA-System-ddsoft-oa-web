@@ -44,34 +44,24 @@
  */
 import { defineOptions } from 'vue';
 import { computed, ref } from 'vue';
-import { NButton, NUpload, NTooltip, NButtonGroup, NInput, NIcon, NDivider, NSpace, NTag, NModal, NCard, NAlert, NDataTable, NInputGroup, useMessage } from 'naive-ui';
-
+import {
+  NAlert,
+  NButton,
+  NButtonGroup,
+  NCard,
+  NDataTable,
+  NDivider,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NModal,
+  NSpace,
+  NTag,
+  NTooltip,
+  NUpload,
+  useMessage
+} from 'naive-ui';
 import Icon from '@/components/common/Icon.vue';
-
-defineOptions({ name: 'Toolbar' });
-
-interface Props {
-  /** 模型ID */
-  modelId?: string;
-  /** 模型名称 */
-  modelName?: string;
-  /** 保存状态 */
-  saving?: boolean;
-  /** 是否有撤销历史 */
-  canUndo?: boolean;
-  /** 是否有重做历史 */
-  canRedo?: boolean;
-  /** 缩放级别 */
-  zoomLevel?: number;
-  /** 是否有未保存的更改 */
-  hasChanges?: boolean;
-  /** 上次保存时间 */
-  lastSaveTime?: string;
-  /** 当前版本 */
-  currentVersion?: number;
-  /** 是否正在部署 */
-  deploying?: boolean;
-}
 
 const props = withDefaults(defineProps<Props>(), {
   modelId: '',
@@ -101,6 +91,31 @@ const emit = defineEmits<{
   (e: 'version-manage'): void;
   (e: 'save-as'): void;
 }>();
+
+defineOptions({ name: 'Toolbar' });
+
+interface Props {
+  /** 模型ID */
+  modelId?: string;
+  /** 模型名称 */
+  modelName?: string;
+  /** 保存状态 */
+  saving?: boolean;
+  /** 是否有撤销历史 */
+  canUndo?: boolean;
+  /** 是否有重做历史 */
+  canRedo?: boolean;
+  /** 缩放级别 */
+  zoomLevel?: number;
+  /** 是否有未保存的更改 */
+  hasChanges?: boolean;
+  /** 上次保存时间 */
+  lastSaveTime?: string;
+  /** 当前版本 */
+  currentVersion?: number;
+  /** 是否正在部署 */
+  deploying?: boolean;
+}
 
 // ==================== 类型定义 ====================
 
@@ -339,12 +354,8 @@ function handleCloseVersionModal() {
             {{ hasChanges ? '有未保存的更改' : '已保存' }}
           </NTag>
         </template>
-        <template v-if="lastSaveTime">
-          上次保存: {{ lastSaveTime }}
-        </template>
-        <template v-else>
-          尚未保存
-        </template>
+        <template v-if="lastSaveTime">上次保存: {{ lastSaveTime }}</template>
+        <template v-else>尚未保存</template>
       </NTooltip>
     </div>
 
@@ -354,13 +365,7 @@ function handleCloseVersionModal() {
       <NSpace align="center" :size="4">
         <NTooltip trigger="hover">
           <template #trigger>
-            <NButton
-              :disabled="!canUndo"
-              @click="handleUndo"
-              quaternary
-              circle
-              size="small"
-            >
+            <NButton :disabled="!canUndo" quaternary circle size="small" @click="handleUndo">
               <template #icon>
                 <Icon icon="ant-design:undo-outlined" />
               </template>
@@ -371,13 +376,7 @@ function handleCloseVersionModal() {
 
         <NTooltip trigger="hover">
           <template #trigger>
-            <NButton
-              :disabled="!canRedo"
-              @click="handleRedo"
-              quaternary
-              circle
-              size="small"
-            >
+            <NButton :disabled="!canRedo" quaternary circle size="small" @click="handleRedo">
               <template #icon>
                 <Icon icon="ant-design:redo-outlined" />
               </template>
@@ -393,7 +392,7 @@ function handleCloseVersionModal() {
       <NSpace align="center" :size="4">
         <NTooltip trigger="hover">
           <template #trigger>
-            <NButton @click="handleZoomOut" quaternary circle size="small">
+            <NButton quaternary circle size="small" @click="handleZoomOut">
               <template #icon>
                 <Icon icon="ant-design:minus-outlined" />
               </template>
@@ -406,7 +405,7 @@ function handleCloseVersionModal() {
 
         <NTooltip trigger="hover">
           <template #trigger>
-            <NButton @click="handleZoomIn" quaternary circle size="small">
+            <NButton quaternary circle size="small" @click="handleZoomIn">
               <template #icon>
                 <Icon icon="ant-design plus-outlined" />
               </template>
@@ -417,7 +416,7 @@ function handleCloseVersionModal() {
 
         <NTooltip trigger="hover">
           <template #trigger>
-            <NButton @click="handleZoomFit" quaternary circle size="small">
+            <NButton quaternary circle size="small" @click="handleZoomFit">
               <template #icon>
                 <Icon icon="ant-design:scan-outlined" />
               </template>
@@ -432,7 +431,7 @@ function handleCloseVersionModal() {
       <!-- XML预览 -->
       <NTooltip trigger="hover">
         <template #trigger>
-          <NButton @click="handlePreview" quaternary size="small">
+          <NButton quaternary size="small" @click="handlePreview">
             <template #icon>
               <Icon icon="ant-design:eye-outlined" />
             </template>
@@ -445,7 +444,7 @@ function handleCloseVersionModal() {
       <!-- 版本管理 -->
       <NTooltip trigger="hover">
         <template #trigger>
-          <NButton @click="handleVersionManage" quaternary size="small">
+          <NButton quaternary size="small" @click="handleVersionManage">
             <template #icon>
               <Icon icon="ant-design:history-outlined" />
             </template>
@@ -481,7 +480,7 @@ function handleCloseVersionModal() {
       <!-- 另存为 -->
       <NTooltip trigger="hover">
         <template #trigger>
-          <NButton @click="handleSaveAs" quaternary size="small">
+          <NButton quaternary size="small" @click="handleSaveAs">
             <template #icon>
               <Icon icon="ant-design:copy-outlined" />
             </template>
@@ -494,12 +493,7 @@ function handleCloseVersionModal() {
       <!-- 部署按钮 -->
       <NTooltip trigger="hover">
         <template #trigger>
-          <NButton
-            type="warning"
-            @click="handleDeploy"
-            :loading="deploying"
-            size="small"
-          >
+          <NButton type="warning" :loading="deploying" size="small" @click="handleDeploy">
             <template #icon>
               <Icon icon="ant-design:cloud-upload-outlined" />
             </template>
@@ -510,7 +504,7 @@ function handleCloseVersionModal() {
       </NTooltip>
 
       <!-- 保存按钮 -->
-      <NButton type="primary" :loading="saving" @click="handleSave" size="small">
+      <NButton type="primary" :loading="saving" size="small" @click="handleSave">
         <template #icon>
           <Icon icon="ant-design:save-outlined" />
         </template>
@@ -523,11 +517,11 @@ function handleCloseVersionModal() {
       v-model:show="showVersionModal"
       preset="card"
       title="版本管理"
-      style="width: 700px; max-width: 90vw;"
+      style="width: 700px; max-width: 90vw"
       :mask-closable="false"
     >
       <NCard :bordered="false" size="small">
-        <NAlert type="info" :show-icon="true" style="margin-bottom: 16px;">
+        <NAlert type="info" :show-icon="true" style="margin-bottom: 16px">
           <template #icon>
             <Icon icon="ant-design:info-circle-outlined" />
           </template>

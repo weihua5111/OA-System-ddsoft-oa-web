@@ -3,9 +3,19 @@
  * Office 文档预览组件
  * 支持 Word、Excel、PPT 等 Office 文档预览
  */
-import { ref, computed, onMounted, onUnmounted } from 'vue';
-import { NSpin, NEmpty, NButton, useMessage } from 'naive-ui';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { NButton, NEmpty, NSpin, useMessage } from 'naive-ui';
 
+const props = withDefaults(defineProps<Props>(), {
+  fileName: '',
+  height: 600
+});
+
+const emit = defineEmits<{
+  (e: 'loaded'): void;
+  (e: 'error', error: Error): void;
+  (e: 'fallback'): void;
+}>();
 
 defineOptions({
   name: 'OfficePreview'
@@ -21,17 +31,6 @@ interface Props {
   /** 高度 */
   height?: string | number;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  fileName: '',
-  height: 600
-});
-
-const emit = defineEmits<{
-  (e: 'loaded'): void;
-  (e: 'error', error: Error): void;
-  (e: 'fallback'): void;
-}>();
 
 const message = useMessage();
 
@@ -49,7 +48,7 @@ const fileUrl = computed(() => {
 
 // 计算高度样式
 const contentHeightStyle = computed(() => {
-  const h = typeof props.height === 'number' ? props.height : parseInt(props.height) || 600;
+  const h = typeof props.height === 'number' ? props.height : Number.parseInt(props.height) || 600;
   return { height: `${h}px` };
 });
 

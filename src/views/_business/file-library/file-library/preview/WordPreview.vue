@@ -8,11 +8,22 @@
  * - 加载状态和错误处理
  * - 降级方案（下载查看）
  */
-import { ref, computed, onMounted, onUnmounted } from 'vue';
-import { NSpin, NEmpty, NButton, NIcon, useMessage } from 'naive-ui';
-
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { NButton, NEmpty, NIcon, NSpin, useMessage } from 'naive-ui';
 import { request } from '@/service/request';
+
+const props = withDefaults(defineProps<Props>(), {
+  fileId: undefined,
+  fileName: '',
+  height: 600
+});
+
+const emit = defineEmits<{
+  (e: 'loaded'): void;
+  (e: 'error', error: Error): void;
+  (e: 'fallback'): void;
+}>();
 
 defineOptions({
   name: 'WordPreview'
@@ -28,18 +39,6 @@ interface Props {
   /** 高度 */
   height?: string | number;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  fileId: undefined,
-  fileName: '',
-  height: 600
-});
-
-const emit = defineEmits<{
-  (e: 'loaded'): void;
-  (e: 'error', error: Error): void;
-  (e: 'fallback'): void;
-}>();
 
 const router = useRouter();
 const message = useMessage();
@@ -68,7 +67,7 @@ const fileUrl = computed(() => {
 
 // 计算高度样式
 const contentHeightStyle = computed(() => {
-  const h = typeof props.height === 'number' ? props.height : parseInt(props.height) || 600;
+  const h = typeof props.height === 'number' ? props.height : Number.parseInt(props.height) || 600;
   return { height: `${h}px` };
 });
 
@@ -103,7 +102,7 @@ async function loadVueOfficeDocxLib(): Promise<boolean> {
 
     // 动态加载 vue-office-docx
     await loadScript('https://cdn.jsdelivr.net/npm/@vue-office/docx@1.0.5/lib/vue-office-docx.js');
-    
+
     // 等待脚本执行
     await new Promise(resolve => setTimeout(resolve, 500));
 
@@ -220,7 +219,9 @@ onUnmounted(() => {
       <div class="toolbar-left">
         <NIcon size="20" class="doc-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="currentColor">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 1.5L18.5 9H14V3.5zM8.5 16h7v1.5h-7V16zm0-3h7v1.5h-7V13zm0-3h7V11.5h-7V10z"/>
+            <path
+              d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 1.5L18.5 9H14V3.5zM8.5 16h7v1.5h-7V16zm0-3h7v1.5h-7V13zm0-3h7V11.5h-7V10z"
+            />
           </svg>
         </NIcon>
         <span class="file-name">{{ fileName || 'Word文档' }}</span>
@@ -231,7 +232,7 @@ onUnmounted(() => {
           <template #icon>
             <NIcon aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="currentColor">
-                <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+                <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z" />
               </svg>
             </NIcon>
           </template>
@@ -241,7 +242,7 @@ onUnmounted(() => {
           <template #icon>
             <NIcon aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="currentColor">
-                <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
+                <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
               </svg>
             </NIcon>
           </template>

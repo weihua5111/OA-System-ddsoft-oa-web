@@ -6,27 +6,39 @@
  */
 import { defineOptions } from 'vue';
 import { ref, watch } from 'vue';
-import { NForm, NFormItem, NInput, NSelect, NInputNumber, NButton, NGrid, NGridItem, NDivider, NSpace, NDatePicker, NText, NTag, NScrollbar } from 'naive-ui';
-
 import {
-  CrmIndustryOptions,
+  NButton,
+  NDatePicker,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGrid,
+  NGridItem,
+  NInput,
+  NInputNumber,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NTag,
+  NText
+} from 'naive-ui';
+import {
+  type CrmCustomerFull,
   CrmCustomerLevelOptions,
-  CrmCustomerStatusOptions,
-  CrmCustomerTypeOptions,
-  CrmCustomerSourceOptions,
-  CrmEmployeeScaleOptions,
-  CrmRevenueRangeOptions,
-  CrmEnterpriseNatureOptions,
   CrmCustomerPoolOptions,
-  CrmDealStatusOptions,
-  CrmGenderOptions,
+  CrmCustomerSourceOptions,
+  CrmCustomerStatusOptions,
   CrmCustomerTagOptions,
+  CrmCustomerTypeOptions,
+  CrmDealStatusOptions,
+  CrmEmployeeScaleOptions,
+  CrmEnterpriseNatureOptions,
+  CrmGenderOptions,
+  CrmIndustryOptions,
   CrmPublicPoolStatusOptions,
-  CrmScaleOptions,
-  type CrmCustomerFull
+  CrmRevenueRangeOptions,
+  CrmScaleOptions
 } from '../types';
-
-defineOptions({ name: 'CustomerForm' });
 
 const props = defineProps<{
   modelValue: Partial<CrmCustomerFull>;
@@ -36,8 +48,10 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   'update:modelValue': [value: Partial<CrmCustomerFull>];
-  'save': [value: Partial<CrmCustomerFull>];
+  save: [value: Partial<CrmCustomerFull>];
 }>();
+
+defineOptions({ name: 'CustomerForm' });
 
 const formData = ref<Partial<CrmCustomerFull>>({
   tags: [],
@@ -45,23 +59,31 @@ const formData = ref<Partial<CrmCustomerFull>>({
   ...props.modelValue
 });
 
-watch(() => props.modelValue, (val) => {
-  formData.value = {
-    tags: [],
-    products: [],
-    ...val
-  };
-}, { deep: true, immediate: true });
+watch(
+  () => props.modelValue,
+  val => {
+    formData.value = {
+      tags: [],
+      products: [],
+      ...val
+    };
+  },
+  { deep: true, immediate: true }
+);
 
-watch(formData, (val) => {
-  emit('update:modelValue', val);
-}, { deep: true });
+watch(
+  formData,
+  val => {
+    emit('update:modelValue', val);
+  },
+  { deep: true }
+);
 
 const rules = {
   customerName: { required: true, message: '请输入客户名称', trigger: 'blur' },
   customerType: { required: true, message: '请选择客户类型', trigger: 'change' },
   contactName: { required: true, message: '请输入联系人姓名', trigger: 'blur' },
-  contactPhone: { required: true, message: '请输入联系电话', trigger: 'blur' },
+  contactPhone: { required: true, message: '请输入联系电话', trigger: 'blur' }
 };
 
 function handleSave() {
@@ -81,7 +103,7 @@ function formatDate(timestamp: number | null): string {
 </script>
 
 <template>
-  <NScrollbar style="max-height: calc(100vh - 200px);">
+  <NScrollbar style="max-height: calc(100vh - 200px)">
     <NForm
       ref="formRef"
       :model="formData"
@@ -94,7 +116,7 @@ function formatDate(timestamp: number | null): string {
       <!-- ========== 一、核心基础字段 ========== -->
       <div class="section-title">
         <NText strong>一、核心基础字段</NText>
-        <NText depth="3" style="margin-left: 8px;">（必填项）</NText>
+        <NText depth="3" style="margin-left: 8px">（必填项）</NText>
       </div>
 
       <NGrid :cols="3" :x-gap="16" :y-gap="12">
@@ -168,7 +190,7 @@ function formatDate(timestamp: number | null): string {
       <!-- ========== 二、详细信息字段 ========== -->
       <div class="section-title">
         <NText strong>二、详细信息字段</NText>
-        <NText depth="3" style="margin-left: 8px;">（常用信息）</NText>
+        <NText depth="3" style="margin-left: 8px">（常用信息）</NText>
       </div>
 
       <NGrid :cols="3" :x-gap="16" :y-gap="12">
@@ -249,7 +271,7 @@ function formatDate(timestamp: number | null): string {
       <!-- ========== 三、业务相关字段 ========== -->
       <div class="section-title">
         <NText strong>三、业务相关字段</NText>
-        <NText depth="3" style="margin-left: 8px;">（CRM常用）</NText>
+        <NText depth="3" style="margin-left: 8px">（CRM常用）</NText>
       </div>
 
       <NGrid :cols="3" :x-gap="16" :y-gap="12">
@@ -271,12 +293,18 @@ function formatDate(timestamp: number | null): string {
 
         <NGridItem>
           <NFormItem label="跟进次数" path="followCount">
-            <NInputNumber v-model:value="formData.followCount" :min="0" placeholder="0" style="width: 100%;" />
+            <NInputNumber v-model:value="formData.followCount" :min="0" placeholder="0" style="width: 100%" />
           </NFormItem>
         </NGridItem>
         <NGridItem>
           <NFormItem label="预计成交金额" path="expectedAmount">
-            <NInputNumber v-model:value="formData.expectedAmount" :min="0" :precision="2" placeholder="0" style="width: 100%;">
+            <NInputNumber
+              v-model:value="formData.expectedAmount"
+              :min="0"
+              :precision="2"
+              placeholder="0"
+              style="width: 100%"
+            >
               <template #suffix>元</template>
             </NInputNumber>
           </NFormItem>
@@ -289,19 +317,31 @@ function formatDate(timestamp: number | null): string {
 
         <NGridItem>
           <NFormItem label="成交次数" path="dealCount">
-            <NInputNumber v-model:value="formData.dealCount" :min="0" placeholder="0" style="width: 100%;" />
+            <NInputNumber v-model:value="formData.dealCount" :min="0" placeholder="0" style="width: 100%" />
           </NFormItem>
         </NGridItem>
         <NGridItem>
           <NFormItem label="成交总金额" path="totalDealAmount">
-            <NInputNumber v-model:value="formData.totalDealAmount" :min="0" :precision="2" placeholder="0" style="width: 100%;">
+            <NInputNumber
+              v-model:value="formData.totalDealAmount"
+              :min="0"
+              :precision="2"
+              placeholder="0"
+              style="width: 100%"
+            >
               <template #suffix>元</template>
             </NInputNumber>
           </NFormItem>
         </NGridItem>
         <NGridItem>
           <NFormItem label="已回款金额" path="receivedAmount">
-            <NInputNumber v-model:value="formData.receivedAmount" :min="0" :precision="2" placeholder="0" style="width: 100%;">
+            <NInputNumber
+              v-model:value="formData.receivedAmount"
+              :min="0"
+              :precision="2"
+              placeholder="0"
+              style="width: 100%"
+            >
               <template #suffix>元</template>
             </NInputNumber>
           </NFormItem>
@@ -314,7 +354,13 @@ function formatDate(timestamp: number | null): string {
         </NGridItem>
         <NGridItem>
           <NFormItem label="年营收" path="annualRevenue">
-            <NInputNumber v-model:value="formData.annualRevenue" :min="0" :precision="2" placeholder="0" style="width: 100%;">
+            <NInputNumber
+              v-model:value="formData.annualRevenue"
+              :min="0"
+              :precision="2"
+              placeholder="0"
+              style="width: 100%"
+            >
               <template #suffix>元</template>
             </NInputNumber>
           </NFormItem>
@@ -326,7 +372,11 @@ function formatDate(timestamp: number | null): string {
         </NGridItem>
         <NGridItem>
           <NFormItem label="公海状态" path="publicPoolStatus">
-            <NSelect v-model:value="formData.publicPoolStatus" :options="CrmPublicPoolStatusOptions" placeholder="请选择" />
+            <NSelect
+              v-model:value="formData.publicPoolStatus"
+              :options="CrmPublicPoolStatusOptions"
+              placeholder="请选择"
+            />
           </NFormItem>
         </NGridItem>
 
@@ -370,7 +420,7 @@ function formatDate(timestamp: number | null): string {
       <!-- ========== 四、企业客户专用字段 ========== -->
       <div class="section-title">
         <NText strong>四、企业客户专用字段</NText>
-        <NText depth="3" style="margin-left: 8px;">（企业客户填写）</NText>
+        <NText depth="3" style="margin-left: 8px">（企业客户填写）</NText>
       </div>
 
       <NGrid :cols="3" :x-gap="16" :y-gap="12">
@@ -397,7 +447,11 @@ function formatDate(timestamp: number | null): string {
         </NGridItem>
         <NGridItem>
           <NFormItem label="企业性质" path="enterpriseNature">
-            <NSelect v-model:value="formData.enterpriseNature" :options="CrmEnterpriseNatureOptions" placeholder="请选择" />
+            <NSelect
+              v-model:value="formData.enterpriseNature"
+              :options="CrmEnterpriseNatureOptions"
+              placeholder="请选择"
+            />
           </NFormItem>
         </NGridItem>
         <NGridItem>
@@ -425,12 +479,7 @@ function formatDate(timestamp: number | null): string {
 
         <NGridItem :span="3">
           <NFormItem label="经营范围" path="businessScope">
-            <NInput
-              v-model:value="formData.businessScope"
-              type="textarea"
-              :rows="2"
-              placeholder="请输入经营范围"
-            />
+            <NInput v-model:value="formData.businessScope" type="textarea" :rows="2" placeholder="请输入经营范围" />
           </NFormItem>
         </NGridItem>
 
@@ -448,7 +497,7 @@ function formatDate(timestamp: number | null): string {
       </NGrid>
 
       <!-- 操作按钮 -->
-      <div class="form-actions" v-if="!readonly">
+      <div v-if="!readonly" class="form-actions">
         <NSpace justify="end">
           <NButton @click="handleCancel">取消</NButton>
           <NButton type="primary" @click="handleSave">保存</NButton>

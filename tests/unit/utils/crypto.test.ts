@@ -2,14 +2,8 @@
  * Crypto 加密工具测试
  * 测试 src/utils/crypto.ts 中所有导出函数
  */
-import { describe, it, expect } from 'vitest';
-import {
-  generateAesKey,
-  encryptBase64,
-  decryptBase64,
-  encryptWithAes,
-  decryptWithAes
-} from '@/utils/crypto';
+import { describe, expect, it } from 'vitest';
+import { decryptBase64, decryptWithAes, encryptBase64, encryptWithAes, generateAesKey } from '@/utils/crypto';
 
 describe('工具: crypto 加密', () => {
   describe('generateAesKey', () => {

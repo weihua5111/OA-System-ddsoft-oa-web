@@ -1,47 +1,58 @@
 <script setup lang="ts">
 /**
  * 合同计划页面
- * 
+ *
  * 功能：
  * 1. 合同付款计划管理
  * 2. 计划项的新增、编辑、删除
  * 3. 计划进度跟踪
  * 4. 计划状态管理
- * 
+ *
  * @author chenweihua
  * @version 1.0.0
  */
-import { ref, computed, onMounted, h } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-
-function formatNumber(value: number | undefined | null): string {
-  if (value === undefined || value === null) return '-';
-  return value.toLocaleString(getLocale());
-}
-import { NCard, NGrid, NGi, NButton, NDataTable, NTabs, NTabPane, NTag, NIcon, NSpace, NInput, NSelect, NDatePicker, NForm, NFormItem, NModal, NPopconfirm, NEmpty, NSpin, NProgress, NDivider, useMessage, NAlert } from 'naive-ui';
-import type { DataTableColumns, SelectOption, FormRules } from 'naive-ui';
-
-
+import { computed, h, onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDivider,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NProgress,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, FormRules, SelectOption } from 'naive-ui';
 import dayjs from 'dayjs';
 
 // 引入API和类型
 import {
-  fetchContractPlanList,
-  fetchContractPlanCreate,
-  fetchContractPlanUpdate,
-  fetchContractPlanDelete,
-  fetchContractDetail,
-  type ContractPlan,
   type Contract,
-  type PaymentPlanItem
+  type ContractPlan,
+  type PaymentPlanItem,
+  fetchContractDetail,
+  fetchContractPlanCreate,
+  fetchContractPlanDelete,
+  fetchContractPlanList,
+  fetchContractPlanUpdate
 } from '@/service/api/oa';
 import { getLocale } from '@/utils/format';
-
-// Props定义
-interface Props {
-  contractId?: string;
-  mode?: 'view' | 'edit' | 'standalone';
-}
 
 const props = withDefaults(defineProps<Props>(), {
   contractId: '',
@@ -53,6 +64,17 @@ const emit = defineEmits<{
   (e: 'success'): void;
   (e: 'close'): void;
 }>();
+
+function formatNumber(value: number | undefined | null): string {
+  if (value === undefined || value === null) return '-';
+  return value.toLocaleString(getLocale());
+}
+
+// Props定义
+interface Props {
+  contractId?: string;
+  mode?: 'view' | 'edit' | 'standalone';
+}
 
 // 路由
 const router = useRouter();
@@ -110,13 +132,13 @@ const paymentPlanColumns: DataTableColumns<PaymentPlanItem> = [
     title: '付款比例',
     key: 'paymentRatio',
     width: 100,
-    render: (row) => `${row.paymentRatio || 0}%`
+    render: row => `${row.paymentRatio || 0}%`
   },
   {
     title: '付款金额',
     key: 'paymentAmount',
     width: 120,
-    render: (row) => `¥${(row.paymentAmount || 0).toLocaleString(getLocale())}`
+    render: row => `¥${(row.paymentAmount || 0).toLocaleString(getLocale())}`
   },
   {
     title: '付款条件',
@@ -156,7 +178,7 @@ const paymentPlanColumns: DataTableColumns<PaymentPlanItem> = [
     title: '付款状态',
     key: 'statusName',
     width: 100,
-    render: (row) => {
+    render: row => {
       const statusConfig = getStatusConfig(row.status);
       return h(NTag, { type: statusConfig.color as any, size: 'small' }, { default: () => statusConfig.label });
     }
@@ -167,33 +189,54 @@ const paymentPlanColumns: DataTableColumns<PaymentPlanItem> = [
     width: 120,
     render: (row, index) => {
       if (props.mode === 'edit' || isEditMode.value) {
-        return h(NSpace, { size: 'small' }, {
-          default: () => [
-            h(NButton, {
-              size: 'tiny',
-              type: 'primary',
-              quaternary: true,
-              onClick: () => handleEditPaymentPlan(row)
-            }, { default: () => '编辑' }),
-            h(NPopconfirm, {
-              onPositiveClick: () => handleDeletePaymentPlan(index)
-            }, {
-              trigger: () => h(NButton, {
-                size: 'tiny',
-                type: 'error',
-                quaternary: true
-              }, { default: () => '删除' }),
-              default: () => '确定删除该计划吗？'
-            })
-          ]
-        });
+        return h(
+          NSpace,
+          { size: 'small' },
+          {
+            default: () => [
+              h(
+                NButton,
+                {
+                  size: 'tiny',
+                  type: 'primary',
+                  quaternary: true,
+                  onClick: () => handleEditPaymentPlan(row)
+                },
+                { default: () => '编辑' }
+              ),
+              h(
+                NPopconfirm,
+                {
+                  onPositiveClick: () => handleDeletePaymentPlan(index)
+                },
+                {
+                  trigger: () =>
+                    h(
+                      NButton,
+                      {
+                        size: 'tiny',
+                        type: 'error',
+                        quaternary: true
+                      },
+                      { default: () => '删除' }
+                    ),
+                  default: () => '确定删除该计划吗？'
+                }
+              )
+            ]
+          }
+        );
       }
-      return h(NButton, {
-        size: 'tiny',
-        type: 'primary',
-        quaternary: true,
-        onClick: () => handleEditPaymentPlan(row)
-      }, { default: () => '查看' });
+      return h(
+        NButton,
+        {
+          size: 'tiny',
+          type: 'primary',
+          quaternary: true,
+          onClick: () => handleEditPaymentPlan(row)
+        },
+        { default: () => '查看' }
+      );
     }
   }
 ];
@@ -206,12 +249,12 @@ const paymentPlanStats = computed(() => {
   const paid = paymentPlanList.value.filter(p => p.status === 'paid').length;
   const pending = paymentPlanList.value.filter(p => p.status === 'pending').length;
   const overdue = paymentPlanList.value.filter(p => p.status === 'overdue').length;
-  
+
   const totalAmount = paymentPlanList.value.reduce((sum, p) => sum + (p.paymentAmount || 0), 0);
   const paidAmount = paymentPlanList.value
     .filter(p => p.status === 'paid')
     .reduce((sum, p) => sum + (p.paymentAmount || 0), 0);
-  
+
   return {
     total,
     paid,
@@ -244,7 +287,7 @@ function getStatusConfig(status: string): { label: string; color: string } {
  */
 async function loadContractDetail() {
   if (!contractId.value) return;
-  
+
   try {
     const res = await fetchContractDetail(contractId.value);
     contractDetail.value = res;
@@ -258,7 +301,7 @@ async function loadContractDetail() {
  */
 async function loadPaymentPlanList() {
   if (!contractId.value) return;
-  
+
   loading.value = true;
   try {
     const res = await fetchContractPlanList(contractId.value);
@@ -318,12 +361,12 @@ function handleSavePaymentPlan() {
     message.error('请输入批次号');
     return;
   }
-  
+
   if (editingPaymentPlan.value.paymentAmount === undefined || editingPaymentPlan.value.paymentAmount <= 0) {
     message.error('请输入付款金额');
     return;
   }
-  
+
   if (isEditMode.value) {
     // 更新
     const index = paymentPlanList.value.findIndex(p => p.currentBatch === editingPaymentPlan.value.currentBatch);
@@ -336,7 +379,7 @@ function handleSavePaymentPlan() {
     paymentPlanList.value.push({ ...editingPaymentPlan.value } as PaymentPlanItem);
     message.success('添加成功');
   }
-  
+
   showEditModal.value = false;
 }
 
@@ -363,7 +406,7 @@ function handleBack() {
  */
 async function handleSaveAll() {
   if (!contractId.value) return;
-  
+
   loading.value = true;
   try {
     // 遍历保存每个付款计划
@@ -377,10 +420,10 @@ async function handleSaveAll() {
         } as unknown as ContractPlan);
       }
     }
-    
+
     message.success('保存成功');
     emit('success');
-    
+
     if (props.mode === 'standalone') {
       router.push({ name: 'oa_contract_detail', params: { id: contractId.value } });
     }
@@ -407,10 +450,7 @@ function handleCancel() {
 
 onMounted(async () => {
   if (contractId.value) {
-    await Promise.all([
-      loadContractDetail(),
-      loadPaymentPlanList()
-    ]);
+    await Promise.all([loadContractDetail(), loadPaymentPlanList()]);
   }
 });
 </script>
@@ -418,128 +458,122 @@ onMounted(async () => {
 <template>
   <div class="contract-plan-container">
     <!-- 页面标题 -->
-    <n-card class="title-card" :bordered="false" v-if="mode === 'standalone'">
+    <NCard v-if="mode === 'standalone'" class="title-card" :bordered="false">
       <div class="page-header">
         <div class="header-left">
-          <n-button text @click="handleBack">
+          <NButton text @click="handleBack">
             <template #icon>
-              <n-icon :component="CloseOutline" aria-hidden="true" />
+              <NIcon :component="CloseOutline" aria-hidden="true" />
             </template>
-          </n-button>
+          </NButton>
           <span class="page-title">合同计划</span>
-          <n-tag v-if="contractDetail" type="info" size="small">
+          <NTag v-if="contractDetail" type="info" size="small">
             {{ contractDetail.title || contractDetail.name }}
-          </n-tag>
+          </NTag>
         </div>
         <div class="header-right">
-          <n-space>
-            <n-button @click="handleCancel">取消</n-button>
-            <n-button type="primary" :loading="loading" @click="handleSaveAll">
+          <NSpace>
+            <NButton @click="handleCancel">取消</NButton>
+            <NButton type="primary" :loading="loading" @click="handleSaveAll">
               <template #icon>
-                <n-icon :component="SaveOutline" aria-hidden="true" />
+                <NIcon :component="SaveOutline" aria-hidden="true" />
               </template>
               保存
-            </n-button>
-          </n-space>
+            </NButton>
+          </NSpace>
         </div>
       </div>
-    </n-card>
+    </NCard>
 
     <!-- 统计卡片 -->
-    <n-grid :cols="4" :x-gap="12" class="stats-grid" v-if="paymentPlanList.length > 0">
-      <n-gi>
-        <n-card class="stat-card" size="small">
+    <NGrid v-if="paymentPlanList.length > 0" :cols="4" :x-gap="12" class="stats-grid">
+      <NGi>
+        <NCard class="stat-card" size="small">
           <div class="stat-content">
             <div class="stat-value">{{ paymentPlanStats.total }}</div>
             <div class="stat-label">总批次</div>
           </div>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card class="stat-card" size="small">
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard class="stat-card" size="small">
           <div class="stat-content">
             <div class="stat-value" style="color: #52c41a">{{ paymentPlanStats.paid }}</div>
             <div class="stat-label">已完成</div>
           </div>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card class="stat-card" size="small">
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard class="stat-card" size="small">
           <div class="stat-content">
             <div class="stat-value" style="color: #faad14">{{ paymentPlanStats.pending }}</div>
             <div class="stat-label">待付款</div>
           </div>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card class="stat-card" size="small">
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard class="stat-card" size="small">
           <div class="stat-content">
             <div class="stat-value" style="color: #ff4d4f">{{ paymentPlanStats.overdue }}</div>
             <div class="stat-label">已逾期</div>
           </div>
-        </n-card>
-      </n-gi>
-    </n-grid>
+        </NCard>
+      </NGi>
+    </NGrid>
 
     <!-- 金额统计 -->
-    <n-card class="money-card" size="small" v-if="paymentPlanList.length > 0">
-      <n-grid :cols="4" :x-gap="24">
-        <n-gi>
+    <NCard v-if="paymentPlanList.length > 0" class="money-card" size="small">
+      <NGrid :cols="4" :x-gap="24">
+        <NGi>
           <div class="money-stat">
             <div class="money-label">计划总金额</div>
             <div class="money-value">¥{{ formatNumber(paymentPlanStats.totalAmount) }}</div>
           </div>
-        </n-gi>
-        <n-gi>
+        </NGi>
+        <NGi>
           <div class="money-stat">
             <div class="money-label">已付金额</div>
-            <div class="money-value" style="color: #52c41a">
-              ¥{{ formatNumber(paymentPlanStats.paidAmount) }}
-            </div>
+            <div class="money-value" style="color: #52c41a">¥{{ formatNumber(paymentPlanStats.paidAmount) }}</div>
           </div>
-        </n-gi>
-        <n-gi>
+        </NGi>
+        <NGi>
           <div class="money-stat">
             <div class="money-label">待付金额</div>
             <div class="money-value" style="color: #faad14">
               ¥{{ formatNumber(paymentPlanStats.totalAmount - paymentPlanStats.paidAmount) }}
             </div>
           </div>
-        </n-gi>
-        <n-gi>
+        </NGi>
+        <NGi>
           <div class="money-stat">
             <div class="money-label">完成进度</div>
-            <n-progress
-              type="line"
-              :percentage="paymentPlanStats.progress"
-              :indicator-text-color="'#333'"
-            />
+            <NProgress type="line" :percentage="paymentPlanStats.progress" indicator-text-color="#333" />
           </div>
-        </n-gi>
-      </n-grid>
-    </n-card>
+        </NGi>
+      </NGrid>
+    </NCard>
 
     <!-- 付款计划列表 -->
-    <n-card class="plan-card">
+    <NCard class="plan-card">
       <template #header>
         <div class="card-header">
           <span class="card-title">付款计划</span>
-          <n-button
+          <NButton
             v-if="mode === 'edit' || mode === 'standalone'"
             type="primary"
             size="small"
             @click="addPaymentPlanRow"
           >
             <template #icon>
-              <n-icon :component="AddOutline" aria-hidden="true" />
+              <NIcon :component="AddOutline" aria-hidden="true" />
             </template>
             添加批次
-          </n-button>
+          </NButton>
         </div>
       </template>
 
-      <n-spin :show="loading">
-        <n-data-table
+      <NSpin :show="loading">
+        <NDataTable
           :columns="paymentPlanColumns"
           :data="paymentPlanList"
           :pagination="false"
@@ -550,108 +584,77 @@ onMounted(async () => {
           striped
         />
 
-        <n-empty v-if="paymentPlanList.length === 0 && !loading" description="暂无付款计划">
+        <NEmpty v-if="paymentPlanList.length === 0 && !loading" description="暂无付款计划">
           <template #extra>
-            <n-button
+            <NButton
               v-if="mode === 'edit' || mode === 'standalone'"
               type="primary"
               size="small"
               @click="addPaymentPlanRow"
             >
               添加付款计划
-            </n-button>
+            </NButton>
           </template>
-        </n-empty>
-      </n-spin>
-    </n-card>
+        </NEmpty>
+      </NSpin>
+    </NCard>
 
     <!-- 编辑付款计划弹窗 -->
-    <n-modal
+    <NModal
       v-model:show="showEditModal"
       preset="dialog"
       :title="isEditMode ? '编辑付款计划' : '新增付款计划'"
       style="width: 600px"
     >
-      <n-form label-placement="left" label-width="100">
-        <n-form-item label="总批次">
-          <n-input-number
-            v-model:value="editingPaymentPlan.totalBatch"
-            :min="1"
-            style="width: 100%"
-          />
-        </n-form-item>
+      <NForm label-placement="left" label-width="100">
+        <NFormItem label="总批次">
+          <NInputNumber v-model:value="editingPaymentPlan.totalBatch" :min="1" style="width: 100%" />
+        </NFormItem>
 
-        <n-form-item label="第几批次">
-          <n-input-number
-            v-model:value="editingPaymentPlan.currentBatch"
-            :min="1"
-            style="width: 100%"
-          />
-        </n-form-item>
+        <NFormItem label="第几批次">
+          <NInputNumber v-model:value="editingPaymentPlan.currentBatch" :min="1" style="width: 100%" />
+        </NFormItem>
 
-        <n-form-item label="付款比例(%)">
-          <n-input-number
+        <NFormItem label="付款比例(%)">
+          <NInputNumber
             v-model:value="editingPaymentPlan.paymentRatio"
             :min="0"
             :max="100"
             :precision="2"
             style="width: 100%"
           />
-        </n-form-item>
+        </NFormItem>
 
-        <n-form-item label="付款金额">
-          <n-input-number
-            v-model:value="editingPaymentPlan.paymentAmount"
-            :min="0"
-            :precision="2"
-            style="width: 100%"
-          />
-        </n-form-item>
+        <NFormItem label="付款金额">
+          <NInputNumber v-model:value="editingPaymentPlan.paymentAmount" :min="0" :precision="2" style="width: 100%" />
+        </NFormItem>
 
-        <n-form-item label="付款条件">
-          <n-input
-            v-model:value="editingPaymentPlan.paymentCondition"
-            placeholder="请输入付款条件"
-          />
-        </n-form-item>
+        <NFormItem label="付款条件">
+          <NInput v-model:value="editingPaymentPlan.paymentCondition" placeholder="请输入付款条件" />
+        </NFormItem>
 
-        <n-form-item label="付款方式">
-          <n-input
-            v-model:value="editingPaymentPlan.paymentMethod"
-            placeholder="请输入付款方式"
-          />
-        </n-form-item>
+        <NFormItem label="付款方式">
+          <NInput v-model:value="editingPaymentPlan.paymentMethod" placeholder="请输入付款方式" />
+        </NFormItem>
 
-        <n-form-item label="验收标准">
-          <n-input
-            v-model:value="editingPaymentPlan.acceptanceStandard"
-            placeholder="请输入验收标准"
-          />
-        </n-form-item>
+        <NFormItem label="验收标准">
+          <NInput v-model:value="editingPaymentPlan.acceptanceStandard" placeholder="请输入验收标准" />
+        </NFormItem>
 
-        <n-form-item label="结算方式">
-          <n-input
-            v-model:value="editingPaymentPlan.settlementMethod"
-            placeholder="请输入结算方式"
-          />
-        </n-form-item>
+        <NFormItem label="结算方式">
+          <NInput v-model:value="editingPaymentPlan.settlementMethod" placeholder="请输入结算方式" />
+        </NFormItem>
 
-        <n-form-item label="账期">
-          <n-input
-            v-model:value="editingPaymentPlan.accountPeriod"
-            placeholder="请输入账期"
-          />
-        </n-form-item>
+        <NFormItem label="账期">
+          <NInput v-model:value="editingPaymentPlan.accountPeriod" placeholder="请输入账期" />
+        </NFormItem>
 
-        <n-form-item label="任务时间">
-          <n-input
-            v-model:value="editingPaymentPlan.taskTime"
-            placeholder="请输入任务时间"
-          />
-        </n-form-item>
+        <NFormItem label="任务时间">
+          <NInput v-model:value="editingPaymentPlan.taskTime" placeholder="请输入任务时间" />
+        </NFormItem>
 
-        <n-form-item label="付款状态">
-          <n-select
+        <NFormItem label="付款状态">
+          <NSelect
             v-model:value="editingPaymentPlan.status"
             :options="[
               { label: '待付款', value: 'pending' },
@@ -662,25 +665,20 @@ onMounted(async () => {
             ]"
             placeholder="请选择状态"
           />
-        </n-form-item>
+        </NFormItem>
 
-        <n-form-item label="备注">
-          <n-input
-            v-model:value="editingPaymentPlan.remark"
-            type="textarea"
-            placeholder="请输入备注"
-            :rows="2"
-          />
-        </n-form-item>
-      </n-form>
+        <NFormItem label="备注">
+          <NInput v-model:value="editingPaymentPlan.remark" type="textarea" placeholder="请输入备注" :rows="2" />
+        </NFormItem>
+      </NForm>
 
       <template #action>
-        <n-space justify="end">
-          <n-button @click="showEditModal = false">取消</n-button>
-          <n-button type="primary" @click="handleSavePaymentPlan">确定</n-button>
-        </n-space>
+        <NSpace justify="end">
+          <NButton @click="showEditModal = false">取消</NButton>
+          <NButton type="primary" @click="handleSavePaymentPlan">确定</NButton>
+        </NSpace>
       </template>
-    </n-modal>
+    </NModal>
   </div>
 </template>
 
@@ -787,11 +785,11 @@ onMounted(async () => {
     align-items: flex-start;
     gap: 12px;
   }
-  
+
   .stats-grid {
     flex-wrap: wrap;
   }
-  
+
   .stats-grid > :deep(.n-gi) {
     flex: 0 0 50%;
   }

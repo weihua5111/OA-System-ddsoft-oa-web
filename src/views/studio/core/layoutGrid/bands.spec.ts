@@ -4,6 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { defaultBaselineGrid, defaultLayoutGrid } from '../../types/layout';
 import {
   beginBandCollect,
   collectBaselineLines,
@@ -12,12 +13,11 @@ import {
   collectPageLayoutGridCandidates,
   hostHasVisibleGrids,
   hostIntersectsView,
-  resolveSegmentStarts,
   resolveSegmentSize,
+  resolveSegmentStarts,
   sameBaselineGrid,
   sameLayoutGrids
 } from './bands';
-import { defaultBaselineGrid, defaultLayoutGrid } from '../../types/layout';
 
 describe('layoutGrid/bands', () => {
   it('stretch 跨满均分：12 列无 gutter 时段宽 = inner/12', () => {
@@ -59,9 +59,9 @@ describe('layoutGrid/bands', () => {
 
     beginBandCollect();
     const uniform = { ...defaultLayoutGrid('grid'), id: 'g1', size: 50 };
-    expect(
-      collectLayoutGridFills({ left: 0, top: 0, width: 100, height: 100, layoutGrids: [uniform] })
-    ).toHaveLength(0);
+    expect(collectLayoutGridFills({ left: 0, top: 0, width: 100, height: 100, layoutGrids: [uniform] })).toHaveLength(
+      0
+    );
   });
 
   it('grid 跨列跨行：双向等距且裁在内边距内', () => {
@@ -82,9 +82,7 @@ describe('layoutGrid/bands', () => {
 
   it('页汇总吸附候选含竖横轴', () => {
     const grid = { ...defaultLayoutGrid('columns'), id: 'g1', count: 2, gutter: 0 };
-    const cands = collectPageLayoutGridCandidates([
-      { left: 0, top: 0, width: 100, height: 50, layoutGrids: [grid] }
-    ]);
+    const cands = collectPageLayoutGridCandidates([{ left: 0, top: 0, width: 100, height: 50, layoutGrids: [grid] }]);
     expect(cands.some(c => c.axis === 'x')).toBe(true);
   });
 

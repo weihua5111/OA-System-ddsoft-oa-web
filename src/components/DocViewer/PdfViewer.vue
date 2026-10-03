@@ -1,26 +1,8 @@
-﻿/**
- * PdfViewer - PDF预览组件
- */
+/** * PdfViewer - PDF预览组件 */
 <script setup lang="ts">
-import { ref, watch, onMounted, onBeforeUnmount, nextTick, shallowRef } from 'vue';
-import { NButton, NButtonGroup, NSelect, NInput, NSpin, NEmpty, useMessage, NTooltip } from 'naive-ui';
-
+import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { NButton, NButtonGroup, NEmpty, NInput, NSelect, NSpin, NTooltip, useMessage } from 'naive-ui';
 import * as pdfjsLib from 'pdfjs-dist';
-
-pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-  'pdfjs-dist/build/pdf.worker.min.mjs',
-  import.meta.url
-).toString();
-
-defineOptions({ name: 'PdfViewer' });
-
-interface Props {
-  url?: string;
-  data?: ArrayBuffer;
-  initialScale?: number;
-  showDownload?: boolean;
-  showPagination?: boolean;
-}
 
 const props = withDefaults(defineProps<Props>(), {
   url: '',
@@ -34,6 +16,18 @@ const emit = defineEmits<{
   (e: 'error', error: Error): void;
   (e: 'pageChange', currentPage: number): void;
 }>();
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
+
+defineOptions({ name: 'PdfViewer' });
+
+interface Props {
+  url?: string;
+  data?: ArrayBuffer;
+  initialScale?: number;
+  showDownload?: boolean;
+  showPagination?: boolean;
+}
 
 const message = useMessage();
 
@@ -188,7 +182,12 @@ onBeforeUnmount(() => {
         <NButtonGroup size="small">
           <NTooltip :delay="300">
             <template #trigger>
-              <NButton :disabled="currentPage <= 1" quaternary @click="prevPage" :aria-label="$t('common.ariaLabel.back')">
+              <NButton
+                :disabled="currentPage <= 1"
+                quaternary
+                :aria-label="$t('common.ariaLabel.back')"
+                @click="prevPage"
+              >
                 <template #icon>
                   <Icon icon="material-symbols:chevron-left" aria-hidden="true" />
                 </template>
@@ -197,7 +196,7 @@ onBeforeUnmount(() => {
             上一页
           </NTooltip>
 
-          <div class="page-info" v-if="showPagination">
+          <div v-if="showPagination" class="page-info">
             <NInput
               v-model:value="currentPage"
               size="small"
@@ -237,12 +236,7 @@ onBeforeUnmount(() => {
             缩小
           </NTooltip>
 
-          <NSelect
-            v-model:value="scale"
-            :options="scaleOptions"
-            size="small"
-            style="width: 90px"
-          />
+          <NSelect v-model:value="scale" :options="scaleOptions" size="small" style="width: 90px" />
 
           <NTooltip :delay="300">
             <template #trigger>
@@ -271,7 +265,7 @@ onBeforeUnmount(() => {
       <div class="toolbar-right">
         <NTooltip v-if="showDownload" :delay="300">
           <template #trigger>
-            <NButton size="small" quaternary @click="downloadPdf" :aria-label="$t('common.ariaLabel.download')">
+            <NButton size="small" quaternary :aria-label="$t('common.ariaLabel.download')" @click="downloadPdf">
               <template #icon>
                 <Icon icon="material-symbols:download" aria-hidden="true" />
               </template>
@@ -286,8 +280,16 @@ onBeforeUnmount(() => {
       <NSpin :show="loading" description="正在加载 PDF...">
         <div class="canvas-wrapper">
           <canvas v-show="!loading && pageCount > 0" ref="canvasRef" class="pdf-canvas" />
-          <NEmpty v-if="!loading && !url && !data && pageCount === 0" description="暂无 PDF 文件" style="margin-top: 100px" />
-          <NEmpty v-if="!loading && pageCount === 0 && (url || data)" description="PDF 文件加载失败" style="margin-top: 100px">
+          <NEmpty
+            v-if="!loading && !url && !data && pageCount === 0"
+            description="暂无 PDF 文件"
+            style="margin-top: 100px"
+          />
+          <NEmpty
+            v-if="!loading && pageCount === 0 && (url || data)"
+            description="PDF 文件加载失败"
+            style="margin-top: 100px"
+          >
             <template #extra>
               <NButton size="small" @click="loadPdf">重新加载</NButton>
             </template>

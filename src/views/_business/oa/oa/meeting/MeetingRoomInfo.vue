@@ -1,17 +1,30 @@
 <script setup lang="ts">
 /**
  * 会议室详情组件 - 100%对齐j前端
- * 
+ *
  * 功能清单（与j前端完全一致）：
  * 1. 显示会议室基本信息（归属公司、名称、地点、类型、容量、设备、开放日、可用时间段、说明）
  * 2. 轮播图展示会议室图片
- * 
+ *
  * @author chenweihua (对齐j前端 meetingRoomInfo.vue)
  */
-import { ref, reactive, computed } from 'vue';
-import { NModal, NGrid, NGi, NImage, NImageGroup, NCarousel, useMessage } from 'naive-ui';
-
+import { computed, reactive, ref } from 'vue';
+import { watch } from 'vue';
+import { NCarousel, NGi, NGrid, NImage, NImageGroup, NModal, useMessage } from 'naive-ui';
 import type { MeetingRoom } from '@/service/api/oa';
+
+/**
+ * 监听 room 数据变化
+ */
+
+const props = withDefaults(defineProps<Props>(), {
+  show: false,
+  room: null
+});
+
+const emit = defineEmits<{
+  (e: 'update:show', value: boolean): void;
+}>();
 
 // 消息实例
 const message = useMessage();
@@ -24,15 +37,6 @@ interface Props {
   /** 会议室数据 */
   room?: MeetingRoom | null;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  show: false,
-  room: null
-});
-
-const emit = defineEmits<{
-  (e: 'update:show', value: boolean): void;
-}>();
 
 // ==================== 状态定义 ====================
 
@@ -62,18 +66,17 @@ const picList = ref<any[]>([]);
  */
 const show = computed({
   get: () => props.show,
-  set: (val) => emit('update:show', val)
+  set: val => emit('update:show', val)
 });
-
-/**
- * 监听 room 数据变化
- */
-import { watch } from 'vue';
-watch(() => props.room, (room) => {
-  if (room) {
-    updateCustomData(room);
-  }
-}, { immediate: true });
+watch(
+  () => props.room,
+  room => {
+    if (room) {
+      updateCustomData(room);
+    }
+  },
+  { immediate: true }
+);
 
 /**
  * 更新自定义数据
@@ -106,7 +109,7 @@ function updateCustomData(room: MeetingRoom) {
         if (room.openDays) {
           const arr = room.openDays.split(',');
           d.value = arr
-            .map((a: string) => days[parseInt(a) - 1])
+            .map((a: string) => days[Number.parseInt(a) - 1])
             .filter(Boolean)
             .join('、');
         } else {
@@ -114,9 +117,7 @@ function updateCustomData(room: MeetingRoom) {
         }
         break;
       case 'times':
-        d.value = room.beginOpenTime && room.endOpenTime
-          ? `${room.beginOpenTime} - ${room.endOpenTime}`
-          : '';
+        d.value = room.beginOpenTime && room.endOpenTime ? `${room.beginOpenTime} - ${room.endOpenTime}` : '';
         break;
       case 'memo':
         d.value = room.memo || '';
@@ -140,7 +141,7 @@ function updateCustomData(room: MeetingRoom) {
 function getImageUrl(filePath: string): string {
   if (!filePath) return '';
   if (filePath.startsWith('http')) return filePath;
-  return '/api' + filePath;
+  return `/api${filePath}`;
 }
 
 /**
@@ -152,33 +153,33 @@ function handleClose() {
 </script>
 
 <template>
-  <n-modal
+  <NModal
     v-model:show="show"
     preset="card"
     title="会议室详情"
     :style="{ width: '900px' }"
     :bordered="false"
     :mask-closable="false"
-    @update:show="(val) => emit('update:show', val)"
+    @update:show="val => emit('update:show', val)"
   >
-    <n-grid :cols="2" :x-gap="24">
+    <NGrid :cols="2" :x-gap="24">
       <!-- 左侧：会议室信息 -->
-      <n-gi>
+      <NGi>
         <div v-for="d in customData" :key="d.key" class="custom-data">
           <div class="custom-data-label">{{ d.label }}：</div>
           <div class="custom-data-value">{{ d.value }}</div>
         </div>
-      </n-gi>
+      </NGi>
 
       <!-- 右侧：会议室图片 -->
-      <n-gi>
-        <n-carousel :autoplay="true" :dots="false" show-arrow>
+      <NGi>
+        <NCarousel :autoplay="true" :dots="false" show-arrow>
           <template v-for="pic in picList" :key="pic.id">
             <div class="carousel-item">
-              <n-image
+              <NImage
                 :src="getImageUrl(pic.filePath)"
                 object-fit="cover"
-                style="width: 100%; height: 300px;"
+                style="width: 100%; height: 300px"
                 :preview-src-list="picList.map(p => getImageUrl(p.filePath))"
               />
             </div>
@@ -191,16 +192,16 @@ function handleClose() {
               <span>›</span>
             </div>
           </template>
-        </n-carousel>
-      </n-gi>
-    </n-grid>
+        </NCarousel>
+      </NGi>
+    </NGrid>
 
     <template #footer>
-      <div style="text-align: right;">
-        <n-button @click="handleClose">关闭</n-button>
+      <div style="text-align: right">
+        <NButton @click="handleClose">关闭</NButton>
       </div>
     </template>
-  </n-modal>
+  </NModal>
 </template>
 
 <style scoped>

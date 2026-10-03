@@ -1,19 +1,43 @@
-/**
- * SelectStepModal - 节点选择弹窗组件
- * @description 工作流节点选择组件，用于选择流程中的特定节点
- */
+/** * SelectStepModal - 节点选择弹窗组件 * @description 工作流节点选择组件，用于选择流程中的特定节点 */
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
-import { NModal, NCard, NTree, NButton, NSpace, NEmpty, NSpin, NIcon, useMessage } from 'naive-ui';
+import { computed, ref, watch } from 'vue';
+import { NButton, NCard, NEmpty, NIcon, NModal, NSpace, NSpin, NTree, useMessage } from 'naive-ui';
 import type { TreeOption } from 'naive-ui';
+import { CheckCircleOutlined, CloseCircleOutlined } from '@vicons/antd';
 
+const props = withDefaults(
+  defineProps<{
+    /** 是否显示 */
+    visible: boolean;
+    /** 流程节点数据 */
+    stepList?: StepNode[];
+    /** 已选择的节点ID */
+    selectedKeys?: string[];
+    /** 是否支持多选 */
+    multiple?: boolean;
+    /** 标题 */
+    title?: string;
+    /** 宽度 */
+    width?: number | string;
+  }>(),
+  {
+    visible: false,
+    stepList: () => [],
+    selectedKeys: () => [],
+    multiple: false,
+    width: 500,
+    title: '选择节点'
+  }
+);
 
-;;;
-import {
-  CheckCircleOutlined,
-  CloseCircleOutlined
-} from '@vicons/antd';
+/** 节点项 */
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'confirm', selectedKeys: string[], selectedNodes: StepNode[]): void;
+  (e: 'cancel'): void;
+}>();
 
+/** 节点项 */
 defineOptions({ name: 'SelectStepModal' });
 
 /** 节点项 */
@@ -25,34 +49,6 @@ export interface StepNode {
   disabled?: boolean;
 }
 
-const props = withDefaults(defineProps<{
-  /** 是否显示 */
-  visible: boolean;
-  /** 流程节点数据 */
-  stepList?: StepNode[];
-  /** 已选择的节点ID */
-  selectedKeys?: string[];
-  /** 是否支持多选 */
-  multiple?: boolean;
-  /** 标题 */
-  title?: string;
-  /** 宽度 */
-  width?: number | string;
-}>(), {
-  visible: false,
-  stepList: () => [],
-  selectedKeys: () => [],
-  multiple: false,
-  width: 500,
-  title: '选择节点'
-});
-
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  (e: 'confirm', selectedKeys: string[], selectedNodes: StepNode[]): void;
-  (e: 'cancel'): void;
-}>();
-
 const message = useMessage();
 
 // 加载状态
@@ -62,15 +58,21 @@ const loading = ref(false);
 const selectedKeys = ref<string[]>([...props.selectedKeys]);
 
 // 监听props变化
-watch(() => props.selectedKeys, (val) => {
-  selectedKeys.value = [...val];
-});
-
-watch(() => props.visible, (val) => {
-  if (val) {
-    selectedKeys.value = [...props.selectedKeys];
+watch(
+  () => props.selectedKeys,
+  val => {
+    selectedKeys.value = [...val];
   }
-});
+);
+
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      selectedKeys.value = [...props.selectedKeys];
+    }
+  }
+);
 
 // 获取节点类型标签
 function getNodeTypeLabel(type?: string): string {
@@ -113,10 +115,10 @@ function handleConfirm() {
     message.warning('请选择节点');
     return;
   }
-  
+
   // 获取选中的节点对象
   const selectedNodes = getSelectedNodes(selectedKeys.value);
-  
+
   emit('confirm', selectedKeys.value, selectedNodes);
   emit('update:visible', false);
 }
@@ -130,7 +132,7 @@ function handleCancel() {
 // 递归获取选中的节点
 function getSelectedNodes(keys: string[]): StepNode[] {
   const result: StepNode[] = [];
-  
+
   function traverse(nodes: StepNode[], targetKeys: string[]) {
     for (const node of nodes) {
       if (targetKeys.includes(node.key)) {
@@ -141,7 +143,7 @@ function getSelectedNodes(keys: string[]): StepNode[] {
       }
     }
   }
-  
+
   traverse(props.stepList, keys);
   return result;
 }
@@ -160,7 +162,7 @@ function handleSelectAll() {
 // 递归获取所有key
 function getAllKeys(nodes: StepNode[]): string[] {
   const keys: string[] = [];
-  
+
   function traverse(nodeList: StepNode[]) {
     for (const node of nodeList) {
       if (!node.disabled) {
@@ -171,9 +173,17 @@ function getAllKeys(nodes: StepNode[]): string[] {
       }
     }
   }
-  
+
   traverse(nodes);
   return keys;
+}
+</script>
+
+<script lang="ts">
+// 根据key获取节点名称
+function getNodeNameByKey(key: string): string {
+  // 实际应该在stepList中查找
+  return key;
 }
 </script>
 
@@ -186,7 +196,7 @@ function getAllKeys(nodes: StepNode[]): string[] {
     :mask-closable="false"
     positive-text="确认"
     negative-text="取消"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="val => emit('update:visible', val)"
     @positive-click="handleConfirm"
     @negative-click="handleCancel"
   >
@@ -197,9 +207,7 @@ function getAllKeys(nodes: StepNode[]): string[] {
           <NButton size="small" @click="handleSelectAll">全选</NButton>
           <NButton size="small" @click="handleClear">清空</NButton>
         </NSpace>
-        <span class="selection-count">
-          已选择: {{ selectedKeys.length }} / {{ stepList?.length || 0 }}
-        </span>
+        <span class="selection-count">已选择: {{ selectedKeys.length }} / {{ stepList?.length || 0 }}</span>
       </div>
 
       <!-- 节点树 -->
@@ -249,14 +257,6 @@ function getAllKeys(nodes: StepNode[]): string[] {
     </NSpin>
   </NModal>
 </template>
-
-<script lang="ts">
-// 根据key获取节点名称
-function getNodeNameByKey(key: string): string {
-  // 实际应该在stepList中查找
-  return key;
-}
-</script>
 
 <style scoped>
 .selection-toolbar {

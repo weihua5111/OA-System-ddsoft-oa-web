@@ -17,10 +17,10 @@ import type { ComponentSchema, StudioPage } from '../../types';
 import {
   STUDIO_BENCH_SCALE,
   STUDIO_BUDGET,
-  findStudioRegressionBreaches,
-  studioBudgetDigest,
   type StudioBenchBaseline,
-  type StudioBenchMetricKey
+  type StudioBenchMetricKey,
+  findStudioRegressionBreaches,
+  studioBudgetDigest
 } from './studioBudget';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));

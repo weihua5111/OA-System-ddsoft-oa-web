@@ -13,7 +13,6 @@
  */
 
 import type { ComponentSchema } from '../types/schema';
-
 import { PREVIEW_BUDGET, previewBudgetDigest } from '../core/previewBudget';
 
 /** 预览路由 path 前缀（与 route.ts / customRoutes 一致） */
@@ -27,9 +26,7 @@ export { PREVIEW_BUDGET, previewBudgetDigest };
  * 不含 hidden；锁定仍可演示（只读）。
  */
 export function listFrameSlides(nodes: readonly ComponentSchema[]): ComponentSchema[] {
-  const frames = nodes.filter(
-    n => (n.type === 'frame' || n.type === 'frameBoard') && !n.hidden
-  );
+  const frames = nodes.filter(n => (n.type === 'frame' || n.type === 'frameBoard') && !n.hidden);
   return frames.slice().sort((a, b) => {
     const dz = (a.zIndex ?? 0) - (b.zIndex ?? 0);
     if (dz !== 0) return dz;

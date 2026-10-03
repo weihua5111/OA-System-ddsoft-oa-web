@@ -3,7 +3,7 @@
  * 首页数据趋势展示组件
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const mockXAxisData = ['06:00', '08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00', '22:00', '24:00'];
 const mockDownloadData = [4623, 6145, 6268, 6411, 1890, 4251, 2978, 3880, 3606, 4311];

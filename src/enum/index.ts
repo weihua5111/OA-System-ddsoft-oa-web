@@ -1,4 +1,4 @@
-﻿export enum SetupStoreId {
+export enum SetupStoreId {
   App = 'app-store',
   Theme = 'theme-store',
   Auth = 'auth-store',

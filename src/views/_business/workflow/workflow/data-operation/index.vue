@@ -1,15 +1,47 @@
-/**
- * DataOperation - 数据操作配置页面
- * @description 工作流数据操作配置，支持数据库操作、业务实体操作等
- */
+/** * DataOperation - 数据操作配置页面 * @description 工作流数据操作配置，支持数据库操作、业务实体操作等 */
 <script setup lang="ts">
-import { ref, reactive, computed, watch, onMounted } from 'vue';
-import { NCard, NForm, NFormItem, NInput, NSelect, NButton, NSpace, NGrid, NGridItem, NTable, NIcon, NModal, NPopover, NCollapse, NCollapseItem, NAlert, NSpin, useMessage } from 'naive-ui';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NCollapse,
+  NCollapseItem,
+  NForm,
+  NFormItem,
+  NGrid,
+  NGridItem,
+  NIcon,
+  NInput,
+  NModal,
+  NPopover,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTable,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { Icon } from '@iconify/vue';
 
+/** 流程节点数据 */
+const props = defineProps<{
+  /** 步骤列表 */
+  stepList?: StepItem[];
+  /** 所有流程节点数据 */
+  allFlowNodeData?: Record<string, unknown>;
+  /** 模型ID */
+  modelId?: string;
+  /** 流程ID */
+  flowId?: string;
+  /** 初始配置 */
+  config?: DataOperationItem[];
+}>();
 
-;;;
-import { Icon } from '@iconify/vue';;
+const emit = defineEmits<{
+  (e: 'save', config: DataOperationItem[]): void;
+  (e: 'update:config', config: DataOperationItem[]): void;
+}>();
 
 defineOptions({ name: 'DataOperation' });
 
@@ -102,25 +134,6 @@ interface DataOperationItem {
   /** 表格数据列表 */
   tableData: TableDataItem[];
 }
-
-/** 流程节点数据 */
-const props = defineProps<{
-  /** 步骤列表 */
-  stepList?: StepItem[];
-  /** 所有流程节点数据 */
-  allFlowNodeData?: Record<string, unknown>;
-  /** 模型ID */
-  modelId?: string;
-  /** 流程ID */
-  flowId?: string;
-  /** 初始配置 */
-  config?: DataOperationItem[];
-}>();
-
-const emit = defineEmits<{
-  (e: 'save', config: DataOperationItem[]): void;
-  (e: 'update:config', config: DataOperationItem[]): void;
-}>();
 
 const message = useMessage();
 
@@ -377,19 +390,21 @@ function handleSave() {
 }
 
 // 监听props变化
-watch(() => props.config, (val) => {
-  if (val?.length) {
-    flowSet.value = val;
-  }
-}, { immediate: true, deep: true });
+watch(
+  () => props.config,
+  val => {
+    if (val?.length) {
+      flowSet.value = val;
+    }
+  },
+  { immediate: true, deep: true }
+);
 </script>
 
 <template>
   <NCard title="数据操作配置" :bordered="false" class="data-operation">
     <NSpin :show="loading">
-      <NAlert type="info" class="mb-4">
-        配置工作流中的数据操作，包括数据库操作和业务实体操作
-      </NAlert>
+      <NAlert type="info" class="mb-4">配置工作流中的数据操作，包括数据库操作和业务实体操作</NAlert>
 
       <div class="operation-list">
         <NCard
@@ -407,7 +422,7 @@ watch(() => props.config, (val) => {
                   v-model:value="item.actionType"
                   :options="actionTypeOptions"
                   placeholder="请选择动作类型"
-                  @update:value="(val) => item.movement = val"
+                  @update:value="val => (item.movement = val)"
                 />
               </NFormItem>
             </NGridItem>
@@ -415,12 +430,7 @@ watch(() => props.config, (val) => {
             <!-- 指定按钮 -->
             <NGridItem v-if="item.actionType === 1">
               <NFormItem label="指定按钮">
-                <NSelect
-                  v-model:value="item.button"
-                  :options="[]"
-                  placeholder="请选择按钮"
-                  clearable
-                />
+                <NSelect v-model:value="item.button" :options="[]" placeholder="请选择按钮" clearable />
               </NFormItem>
             </NGridItem>
           </NGrid>
@@ -428,62 +438,31 @@ watch(() => props.config, (val) => {
           <!-- 条件配置 -->
           <div class="condition-section">
             <div class="section-title">条件配置</div>
-            <div
-              v-for="(condition, condIndex) in item.conditionList"
-              :key="condIndex"
-              class="condition-item"
-            >
+            <div v-for="(condition, condIndex) in item.conditionList" :key="condIndex" class="condition-item">
               <NGrid :cols="10" :x-gap="8" :y-gap="8">
                 <NGridItem>
-                  <NSelect
-                    v-model:value="condition.isNeed"
-                    :options="needOptions"
-                    placeholder="是否需要条件"
-                  />
+                  <NSelect v-model:value="condition.isNeed" :options="needOptions" placeholder="是否需要条件" />
                 </NGridItem>
                 <NGridItem>
                   <span>当</span>
                 </NGridItem>
                 <NGridItem>
-                  <NSelect
-                    v-model:value="condition.stepId"
-                    :options="stepList"
-                    placeholder="选择步骤"
-                    clearable
-                  />
+                  <NSelect v-model:value="condition.stepId" :options="stepList" placeholder="选择步骤" clearable />
                 </NGridItem>
                 <NGridItem>
-                  <NSelect
-                    v-model:value="condition.formId"
-                    :options="[]"
-                    placeholder="选择表单"
-                    clearable
-                  />
+                  <NSelect v-model:value="condition.formId" :options="[]" placeholder="选择表单" clearable />
                 </NGridItem>
                 <NGridItem>
-                  <NSelect
-                    v-model:value="condition.formFieldId"
-                    :options="[]"
-                    placeholder="选择字段"
-                    clearable
-                  />
+                  <NSelect v-model:value="condition.formFieldId" :options="[]" placeholder="选择字段" clearable />
                 </NGridItem>
                 <NGridItem>
                   <span>的值</span>
                 </NGridItem>
                 <NGridItem>
-                  <NSelect
-                    v-model:value="condition.operator"
-                    :options="operatorOptions"
-                    placeholder="运算符"
-                  />
+                  <NSelect v-model:value="condition.operator" :options="operatorOptions" placeholder="运算符" />
                 </NGridItem>
                 <NGridItem>
-                  <NSelect
-                    v-model:value="condition.valType"
-                    :options="valueTypeOptions"
-                    placeholder="值类型"
-                  />
+                  <NSelect v-model:value="condition.valType" :options="valueTypeOptions" placeholder="值类型" />
                 </NGridItem>
                 <NGridItem>
                   <NInput
@@ -514,7 +493,9 @@ watch(() => props.config, (val) => {
                       :disabled="item.conditionList.length <= 1"
                       @click="deleteCondition(index, condIndex)"
                     >
-                      <template #icon><NIcon aria-hidden="true"><MinusOutlined /></NIcon></template>
+                      <template #icon>
+                        <NIcon aria-hidden="true"><MinusOutlined /></NIcon>
+                      </template>
                     </NButton>
                   </NSpace>
                 </NGridItem>
@@ -528,11 +509,7 @@ watch(() => props.config, (val) => {
             <NGrid :cols="2" :x-gap="16">
               <NGridItem>
                 <NFormItem label="选择动作">
-                  <NSelect
-                    v-model:value="item.movement"
-                    :options="movementOptions"
-                    placeholder="请选择动作"
-                  />
+                  <NSelect v-model:value="item.movement" :options="movementOptions" placeholder="请选择动作" />
                 </NFormItem>
               </NGridItem>
 
@@ -572,13 +549,10 @@ watch(() => props.config, (val) => {
                 <template #icon><Icon icon="ion:-plus-outlined" aria-hidden="true" /></template>
                 添加数据操作
               </NButton>
-              <NButton
-                size="small"
-                type="error"
-                :disabled="flowSet.length <= 1"
-                @click="deleteDataOperation(index)"
-              >
-                <template #icon><NIcon aria-hidden="true"><MinusOutlined /></NIcon></template>
+              <NButton size="small" type="error" :disabled="flowSet.length <= 1" @click="deleteDataOperation(index)">
+                <template #icon>
+                  <NIcon aria-hidden="true"><MinusOutlined /></NIcon>
+                </template>
                 删除
               </NButton>
             </NSpace>
@@ -588,9 +562,7 @@ watch(() => props.config, (val) => {
 
       <!-- 保存按钮 -->
       <div class="form-actions">
-        <NButton type="primary" size="large" :loading="loading" @click="handleSave">
-          保存配置
-        </NButton>
+        <NButton type="primary" size="large" :loading="loading" @click="handleSave">保存配置</NButton>
       </div>
     </NSpin>
   </NCard>

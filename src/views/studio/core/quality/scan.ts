@@ -4,7 +4,7 @@
  */
 
 import { NAMING_REASON_LABEL, scanNaming } from '../namingLint';
-import { scanTextOverflow, TEXT_OVERFLOW_REASON_LABEL } from '../textOverflowLint';
+import { TEXT_OVERFLOW_REASON_LABEL, scanTextOverflow } from '../textOverflowLint';
 import { scanContrast } from './scanContrast';
 import { scanStructure } from './scanStructure';
 import type { QualityIssue, QualityRuleId, QualityScanPage, QualitySettings } from './types';
@@ -13,12 +13,7 @@ import { normalizeQualitySettings } from './types';
 export type { QualityIssue, QualityRuleId, QualityScanPage, QualityScanNode, QualitySettings } from './types';
 export { DEFAULT_QUALITY_SETTINGS, normalizeQualitySettings, scoreQuality } from './types';
 export { QUALITY_RULE_LABEL } from './types';
-export {
-  COLOR_BLIND_OPTIONS,
-  COLOR_BLIND_SVG_DEFS,
-  colorBlindCssFilter,
-  type ColorBlindMode
-} from './colorBlind';
+export { COLOR_BLIND_OPTIONS, COLOR_BLIND_SVG_DEFS, colorBlindCssFilter, type ColorBlindMode } from './colorBlind';
 export { TOUCH_MIN_PX, TEXT_MIN_PX } from './scanStructure';
 
 /** 全规则扫描；页序稳定，同页内按规则固定顺序拼接。 */
@@ -28,41 +23,41 @@ export function scanQuality(
 ): QualityIssue[] {
   const settings = normalizeQualitySettings(options);
   const enabled = (rule: QualityRuleId) => settings[rule].enabled;
-  const naming = enabled('naming') ? scanNaming(pages).map(
-    (item): QualityIssue => ({
-      key: `naming:${item.pageId}:${item.nodeId}`,
-      rule: 'naming',
-      severity: 'warn',
-      pageId: item.pageId,
-      pageName: item.pageName,
-      nodeId: item.nodeId,
-      type: item.type,
-      name: item.name.trim() || item.type,
-      message: NAMING_REASON_LABEL[item.reason],
-      left: item.left,
-      top: item.top,
-      width: item.width,
-      height: item.height
-    })
-  ) : [];
+  const naming = enabled('naming')
+    ? scanNaming(pages).map((item): QualityIssue => ({
+        key: `naming:${item.pageId}:${item.nodeId}`,
+        rule: 'naming',
+        severity: 'warn',
+        pageId: item.pageId,
+        pageName: item.pageName,
+        nodeId: item.nodeId,
+        type: item.type,
+        name: item.name.trim() || item.type,
+        message: NAMING_REASON_LABEL[item.reason],
+        left: item.left,
+        top: item.top,
+        width: item.width,
+        height: item.height
+      }))
+    : [];
 
-  const overflow = enabled('text-overflow') ? scanTextOverflow(pages).map(
-    (item): QualityIssue => ({
-      key: `text-overflow:${item.pageId}:${item.nodeId}`,
-      rule: 'text-overflow',
-      severity: item.reason === 'overflow-visible' ? 'warn' : 'error',
-      pageId: item.pageId,
-      pageName: item.pageName,
-      nodeId: item.nodeId,
-      type: item.type,
-      name: item.name.trim() || item.type,
-      message: TEXT_OVERFLOW_REASON_LABEL[item.reason],
-      left: item.left,
-      top: item.top,
-      width: item.width,
-      height: item.height
-    })
-  ) : [];
+  const overflow = enabled('text-overflow')
+    ? scanTextOverflow(pages).map((item): QualityIssue => ({
+        key: `text-overflow:${item.pageId}:${item.nodeId}`,
+        rule: 'text-overflow',
+        severity: item.reason === 'overflow-visible' ? 'warn' : 'error',
+        pageId: item.pageId,
+        pageName: item.pageName,
+        nodeId: item.nodeId,
+        type: item.type,
+        name: item.name.trim() || item.type,
+        message: TEXT_OVERFLOW_REASON_LABEL[item.reason],
+        left: item.left,
+        top: item.top,
+        width: item.width,
+        height: item.height
+      }))
+    : [];
 
   return [
     ...naming,
@@ -75,10 +70,7 @@ export function scanQuality(
 }
 
 /** 按规则过滤；rule 为空或 all 返回全部 */
-export function filterQualityIssues(
-  issues: readonly QualityIssue[],
-  rule: QualityRuleId | 'all'
-): QualityIssue[] {
+export function filterQualityIssues(issues: readonly QualityIssue[], rule: QualityRuleId | 'all'): QualityIssue[] {
   if (rule === 'all') return [...issues];
   return issues.filter(item => item.rule === rule);
 }

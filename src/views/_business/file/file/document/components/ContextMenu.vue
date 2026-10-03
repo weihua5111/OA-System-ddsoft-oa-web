@@ -3,20 +3,47 @@
  * 右键菜单组件
  * 提供文件的右键操作菜单
  */
-import { ref, computed, watch } from 'vue';
-import { NPopover, NIcon, NButton, NDropdown, NDivider, NText } from 'naive-ui';
+import { computed, ref, watch } from 'vue';
+import { NButton, NDivider, NDropdown, NIcon, NPopover, NText } from 'naive-ui';
 import type { DropdownOption } from 'naive-ui';
-
-
 import {
-  TrashOutline,
   CreateOutline,
   DocumentTextOutline,
+  HeartOutline,
   LockClosedOutline,
   TimeOutline,
-  HeartOutline
-} from '@vicons/ionicons5';;;
+  TrashOutline
+} from '@vicons/ionicons5';
 import type { FileItem } from '@/types/api/file';
+
+const props = withDefaults(defineProps<Props>(), {
+  visible: false,
+  target: () => ({}) as FileItem,
+  showLog: true,
+  showAuthority: true,
+  showRename: true,
+  showDelete: true,
+  showShare: true,
+  showFavorite: true,
+  showCommonUse: true,
+  showEditAttribute: true
+});
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'rename'): void;
+  (e: 'delete'): void;
+  (e: 'restore'): void;
+  (e: 'clear'): void;
+  (e: 'reupload'): void;
+  (e: 'log'): void;
+  (e: 'authority'): void;
+  (e: 'share'): void;
+  (e: 'favorite'): void;
+  (e: 'commonUse'): void;
+  (e: 'editAttribute'): void;
+  (e: 'view'): void;
+}>();
 
 defineOptions({
   name: 'ContextMenu'
@@ -45,35 +72,6 @@ interface Props {
   showEditAttribute?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  visible: false,
-  target: () => ({} as FileItem),
-  showLog: true,
-  showAuthority: true,
-  showRename: true,
-  showDelete: true,
-  showShare: true,
-  showFavorite: true,
-  showCommonUse: true,
-  showEditAttribute: true
-});
-
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  (e: 'rename'): void;
-  (e: 'delete'): void;
-  (e: 'restore'): void;
-  (e: 'clear'): void;
-  (e: 'reupload'): void;
-  (e: 'log'): void;
-  (e: 'authority'): void;
-  (e: 'share'): void;
-  (e: 'favorite'): void;
-  (e: 'commonUse'): void;
-  (e: 'editAttribute'): void;
-  (e: 'view'): void;
-}>();
-
 const message = useMessage();
 
 // 下拉菜单选项
@@ -86,7 +84,9 @@ const dropdownOptions = computed<DropdownOption[]>(() => {
       label: '编辑属性',
       key: 'edit-attribute',
       icon: () => (
-        <NIcon aria-hidden="true"><DocumentTextOutline /></NIcon>
+        <NIcon aria-hidden="true">
+          <DocumentTextOutline />
+        </NIcon>
       )
     });
     options.push({ type: 'divider', key: 'd1' });
@@ -97,9 +97,7 @@ const dropdownOptions = computed<DropdownOption[]>(() => {
     options.push({
       label: '分享',
       key: 'share',
-      icon: () => (
-        <Icon icon="ion:-share-outline" aria-hidden="true" />
-      )
+      icon: () => <Icon icon="ion:-share-outline" aria-hidden="true" />
     });
   }
 
@@ -111,7 +109,13 @@ const dropdownOptions = computed<DropdownOption[]>(() => {
       key: 'favorite',
       icon: () => (
         <NIcon size={16} aria-hidden="true">
-          {isCollected ? <Icon icon="ion:-heart" aria-hidden="true" /> : <NIcon aria-hidden="true"><HeartOutline /></NIcon>}
+          {isCollected ? (
+            <Icon icon="ion:-heart" aria-hidden="true" />
+          ) : (
+            <NIcon aria-hidden="true">
+              <HeartOutline />
+            </NIcon>
+          )}
         </NIcon>
       )
     });
@@ -123,7 +127,9 @@ const dropdownOptions = computed<DropdownOption[]>(() => {
       label: props.target?.commonUseType === 1 ? '取消常用' : '添加到常用',
       key: 'common-use',
       icon: () => (
-        <NIcon aria-hidden="true"><TimeOutline /></NIcon>
+        <NIcon aria-hidden="true">
+          <TimeOutline />
+        </NIcon>
       )
     });
   }
@@ -136,7 +142,9 @@ const dropdownOptions = computed<DropdownOption[]>(() => {
       label: '权限管理',
       key: 'authority',
       icon: () => (
-        <NIcon aria-hidden="true"><LockClosedOutline /></NIcon>
+        <NIcon aria-hidden="true">
+          <LockClosedOutline />
+        </NIcon>
       )
     });
   }
@@ -147,7 +155,9 @@ const dropdownOptions = computed<DropdownOption[]>(() => {
       label: '操作日志',
       key: 'log',
       icon: () => (
-        <NIcon aria-hidden="true"><DocumentTextOutline /></NIcon>
+        <NIcon aria-hidden="true">
+          <DocumentTextOutline />
+        </NIcon>
       )
     });
   }
@@ -160,7 +170,9 @@ const dropdownOptions = computed<DropdownOption[]>(() => {
       label: '重命名',
       key: 'rename',
       icon: () => (
-        <NIcon aria-hidden="true"><CreateOutline /></NIcon>
+        <NIcon aria-hidden="true">
+          <CreateOutline />
+        </NIcon>
       )
     });
   }
@@ -171,7 +183,9 @@ const dropdownOptions = computed<DropdownOption[]>(() => {
       label: '删除',
       key: 'delete',
       icon: () => (
-        <NIcon aria-hidden="true"><TrashOutline /></NIcon>
+        <NIcon aria-hidden="true">
+          <TrashOutline />
+        </NIcon>
       )
     });
   }
@@ -219,7 +233,7 @@ function handleSelect(key: string) {
       emit('view');
       break;
   }
-  
+
   emit('update:visible', false);
 }
 
@@ -229,11 +243,14 @@ function handleClickOutside() {
 }
 
 // 监听显示状态
-watch(() => props.visible, (val) => {
-  if (!val) {
-    // 菜单关闭时的处理
+watch(
+  () => props.visible,
+  val => {
+    if (!val) {
+      // 菜单关闭时的处理
+    }
   }
-});
+);
 </script>
 
 <template>

@@ -1,12 +1,12 @@
-﻿import { Object as FabricObject, TPointerEventInfo, TPointerEvent } from "fabric"
+import type { Object as FabricObject, TPointerEvent, TPointerEventInfo } from 'fabric';
 
 const getParentScaleX = (el: FabricObject): number => {
-  return el.scaleX * (el.group ? getParentScaleX(el.group) : 1)
-}
+  return el.scaleX * (el.group ? getParentScaleX(el.group) : 1);
+};
 
 const notALeftClick = (e: MouseEvent) => {
   return e.button && e.button !== 1;
-}
+};
 
 export const VerticalTextMixin: any = {
   minFontSize: 2,
@@ -14,33 +14,33 @@ export const VerticalTextMixin: any = {
   minLineHeight: 2,
   maxLineHeight: 200,
 
-  maxStrokeWidth () {
+  maxStrokeWidth() {
     return Math.ceil(this.getFontSize() / 10);
   },
 
   setProperty(property: string, value: any) {
-    this[property] = value
+    this[property] = value;
     this._textBeforeEdit = this.text;
   },
 
   _removeStyle(styleName: any) {
-    for(let row in this.styles) {
-      for (let index in this.styles[row]) {
-        delete this.styles[row][index][styleName]
+    for (const row in this.styles) {
+      for (const index in this.styles[row]) {
+        delete this.styles[row][index][styleName];
       }
     }
   },
 
   _removeStyleAt(propertyToRemove: any, index: number) {
-    let loc = this.getStylePosition(index);
+    const loc = this.getStylePosition(index);
     if (!this._getLineStyle(loc.lineIndex) || !this._getStyleDeclaration(loc.lineIndex, loc.charIndex)) {
       return;
     }
-    let style = this.styles[loc.lineIndex][loc.charIndex];
+    const style = this.styles[loc.lineIndex][loc.charIndex];
     delete style[propertyToRemove];
-    if(!Object.keys(style).length ){
+    if (!Object.keys(style).length) {
       delete this.styles[loc.lineIndex][loc.charIndex];
-      if(!this.styles[loc.lineIndex].length ){
+      if (!this.styles[loc.lineIndex].length) {
         delete this.styles[loc.lineIndex];
       }
     }
@@ -48,11 +48,11 @@ export const VerticalTextMixin: any = {
 
   _modifyObjectStyleProperty(styleName: string, value: any) {
     let count = 0;
-    for (let row in this.styles) {
-      for (let index in this.styles[row]) {
-        if (this.styles[row][index] === undefined || this.styles[row][index][styleName] === value){
+    for (const row in this.styles) {
+      for (const index in this.styles[row]) {
+        if (this.styles[row][index] === undefined || this.styles[row][index][styleName] === value) {
           count++;
-        }else{
+        } else {
           return;
         }
       }
@@ -64,18 +64,18 @@ export const VerticalTextMixin: any = {
   },
 
   setStyleInterval(styleName: string, value: any, start: number, end: number) {
-    if (value === undefined || this[styleName] === value){
+    if (value === undefined || this[styleName] === value) {
       for (let i = start; i < end; i++) {
-        this._removeStyleAt(styleName,i);
+        this._removeStyleAt(styleName, i);
       }
       this._forceClearCache = true;
-    }else{
-      this.setSelectionStyles({[styleName]: value}, start, end);
+    } else {
+      this.setSelectionStyles({ [styleName]: value }, start, end);
     }
-    this._modifyObjectStyleProperty(styleName,value);
+    this._modifyObjectStyleProperty(styleName, value);
     this.setCoords();
-    if(styleName === "fontFamily" && value && this.renderOnFontsLoaded){
-      this.renderOnFontsLoaded([value])
+    if (styleName === 'fontFamily' && value && this.renderOnFontsLoaded) {
+      this.renderOnFontsLoaded([value]);
     }
   },
 
@@ -84,14 +84,13 @@ export const VerticalTextMixin: any = {
     this.__selectionEnd = this.selectionEnd;
     this.__changedProperty = styleName;
     if (this.setSelectionStyles && this.isEditing && this.selectionStart !== this.selectionEnd) {
-      this.setStyleInterval(styleName, value,this.selectionStart,this.selectionEnd)
-    }
-    else {
+      this.setStyleInterval(styleName, value, this.selectionStart, this.selectionEnd);
+    } else {
       if (value !== undefined) {
         this._removeStyle(styleName);
-        this.set(styleName,value)
+        this.set(styleName, value);
       } else {
-        this.set(styleName,value)
+        this.set(styleName, value);
       }
       if (!this._textLines && this.ready) {
         this._clearCache();
@@ -112,19 +111,14 @@ export const VerticalTextMixin: any = {
       'font-style': this.getStyle('fontStyle'),
       'font-weight': this.getStyle('bold'),
       'text-decoration':
-        ( this.getStyle('linethrough') ? 'line-through ' : '') +
-        ( this.getStyle('overline') ? 'overline ' : '') +
-        ( this.getStyle('underline') ? 'underline ' : '')
-    }
+        (this.getStyle('linethrough') ? 'line-through ' : '') +
+        (this.getStyle('overline') ? 'overline ' : '') +
+        (this.getStyle('underline') ? 'underline ' : '')
+    };
   },
 
   _mouseDownHandler({ e }: TPointerEventInfo) {
-    if (
-      !this.canvas ||
-      !this.editable ||
-      notALeftClick(e as MouseEvent) ||
-      this.__corner
-    ) {
+    if (!this.canvas || !this.editable || notALeftClick(e as MouseEvent) || this.__corner) {
       return;
     }
 
@@ -211,10 +205,10 @@ export const VerticalTextMixin: any = {
   },
 
   exitEditing() {
-    const isTextChanged = (this._textBeforeEdit !== this.text);
+    const isTextChanged = this._textBeforeEdit !== this.text;
     this.selectionEnd = this.selectionStart;
     this.__isEditing = false;
-    this._exitEditing()
+    this._exitEditing();
     this.abortCursorAnimation();
     this._restoreEditingProps();
     if (this._forceClearCache) {
@@ -222,7 +216,7 @@ export const VerticalTextMixin: any = {
       this.setCoords();
     }
     this.fire('editing:exited');
-    isTextChanged && this.fire('modified')
+    isTextChanged && this.fire('modified');
     if (this.canvas) {
       this.canvas.off('mouse:move', this.mouseMoveHandler);
       this.canvas.fire('text:editing:exited', { target: this });
@@ -235,15 +229,14 @@ export const VerticalTextMixin: any = {
     if (!this.__isMousedown || !this.isEditing) {
       return;
     }
-    if(this.group){
+    if (this.group) {
       options.e._group = this.group;
     }
-    let newSelectionStart = this.getSelectionStartFromPointer(options.e),
-      currentStart = this.selectionStart,
-      currentEnd = this.selectionEnd;
+    const newSelectionStart = this.getSelectionStartFromPointer(options.e);
+    const currentStart = this.selectionStart;
+    const currentEnd = this.selectionEnd;
     if (
-      (newSelectionStart !== this.__selectionStartOnMouseDown || currentStart === currentEnd)
-      &&
+      (newSelectionStart !== this.__selectionStartOnMouseDown || currentStart === currentEnd) &&
       (currentStart === newSelectionStart || currentEnd === newSelectionStart)
     ) {
       return;
@@ -251,8 +244,7 @@ export const VerticalTextMixin: any = {
     if (newSelectionStart > this.__selectionStartOnMouseDown) {
       this.selectionStart = this.__selectionStartOnMouseDown;
       this.selectionEnd = newSelectionStart;
-    }
-    else {
+    } else {
       this.selectionStart = newSelectionStart;
       this.selectionEnd = this.__selectionStartOnMouseDown;
     }
@@ -262,8 +254,8 @@ export const VerticalTextMixin: any = {
       this._updateTextarea();
       this.renderCursorOrSelection();
     }
-    if(this.group){
+    if (this.group) {
       delete options.e._group;
     }
   }
-}
+};

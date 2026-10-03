@@ -11,8 +11,8 @@
  * - community/detail.vue: userStore.userInfo.userId
  */
 
-import { defineStore } from 'pinia';
 import { computed } from 'vue';
+import { defineStore } from 'pinia';
 import { useAuthStore } from '../modules/auth';
 
 export const useUserStore = defineStore('userCompat', () => {

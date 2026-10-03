@@ -1,11 +1,26 @@
-﻿<script setup lang="ts">
-import { reactive, ref, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NSelect, NButton, NSpace, NSpin, NAlert, NDataTable, NTag, NPopconfirm, NModal, NDivider } from 'naive-ui';
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-import { $t } from '@/locales';
 import { request } from '@/service/request';
+import { $t } from '@/locales';
 
 defineOptions({
   name: 'InterfaceSetting'
@@ -23,7 +38,14 @@ interface InterfaceItem {
   name: string;
   content: string;
   showConnectConfigModal?: boolean;
-  sqlConfigName: { database?: string; host?: string; port?: string; username?: string; password?: string; databaseName?: string };
+  sqlConfigName: {
+    database?: string;
+    host?: string;
+    port?: string;
+    username?: string;
+    password?: string;
+    databaseName?: string;
+  };
   result?: string;
 }
 
@@ -32,9 +54,7 @@ const dataSourceOptions = [
   { label: 'SQL端', value: '2' }
 ];
 
-const interfaceList = ref<InterfaceItem[]>([
-  { type: '1', name: '', content: '', sqlConfigName: {} }
-]);
+const interfaceList = ref<InterfaceItem[]>([{ type: '1', name: '', content: '', sqlConfigName: {} }]);
 
 const columns: DataTableColumns<InterfaceItem> = [
   { title: $t('page.personalSetting.interface.name'), key: 'name', align: 'center' },
@@ -46,16 +66,28 @@ const columns: DataTableColumns<InterfaceItem> = [
     key: 'actions',
     align: 'center',
     width: 180,
-    render: (row) => {
+    render: row => {
       return h(NSpace, { size: 'small' }, () => [
-        h(NButton, { size: 'small', type: 'primary', onClick: () => handleSave(row) }, { default: () => $t('common.save') }),
-        h(NButton, { size: 'small', onClick: () => handleTest(row) }, { default: () => $t('page.personalSetting.interface.test') }),
-        h(NPopconfirm, {
-          onPositiveClick: () => handleDelete(row)
-        }, {
-          trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
-          default: () => $t('common.confirmDelete')
-        })
+        h(
+          NButton,
+          { size: 'small', type: 'primary', onClick: () => handleSave(row) },
+          { default: () => $t('common.save') }
+        ),
+        h(
+          NButton,
+          { size: 'small', onClick: () => handleTest(row) },
+          { default: () => $t('page.personalSetting.interface.test') }
+        ),
+        h(
+          NPopconfirm,
+          {
+            onPositiveClick: () => handleDelete(row)
+          },
+          {
+            trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
+            default: () => $t('common.confirmDelete')
+          }
+        )
       ]);
     }
   }
@@ -69,11 +101,15 @@ async function loadData() {
       interfaceList.value = res.data.map((item: any) => ({
         ...item,
         showConnectConfigModal: false,
-        sqlConfigName: item.sqlConfigName ? (typeof item.sqlConfigName === 'string' ? JSON.parse(item.sqlConfigName) : item.sqlConfigName) : {}
+        sqlConfigName: item.sqlConfigName
+          ? typeof item.sqlConfigName === 'string'
+            ? JSON.parse(item.sqlConfigName)
+            : item.sqlConfigName
+          : {}
       }));
     }
-  } catch {}
-  finally {
+  } catch {
+  } finally {
     loading.value = false;
   }
 }
@@ -160,18 +196,10 @@ onMounted(() => {
         {{ $t('page.personalSetting.interface.tip') }}
       </NAlert>
 
-      <div
-        v-for="(item, index) in interfaceList"
-        :key="index"
-        class="mb-16px p-16px border border-radius-8px"
-      >
+      <div v-for="(item, index) in interfaceList" :key="index" class="border-radius-8px mb-16px border p-16px">
         <NGrid :cols="4" :x-gap="12" :y-gap="12" class="items-center">
           <NGi>
-            <NSelect
-              v-model:value="item.type"
-              :options="dataSourceOptions"
-              class="w-150px"
-            />
+            <NSelect v-model:value="item.type" :options="dataSourceOptions" class="w-150px" />
           </NGi>
           <NGi>
             <NInput
@@ -198,7 +226,7 @@ onMounted(() => {
               <NInput
                 v-model:value="item.content"
                 :placeholder="$t('page.personalSetting.interface.sqlPlaceholder')"
-                class="w-150px ml-8px"
+                class="ml-8px w-150px"
               />
             </template>
           </NGi>
@@ -213,26 +241,17 @@ onMounted(() => {
           <NButton size="small" @click="copyInterface(index)">
             <span class="i-ant-design-copy-outlined" />
           </NButton>
-          <NButton
-            v-if="interfaceList.length > 1"
-            size="small"
-            type="error"
-            @click="handleDelete(item)"
-          >
+          <NButton v-if="interfaceList.length > 1" size="small" type="error" @click="handleDelete(item)">
             <span class="i-ant-design-minus-outlined" />
           </NButton>
-          <span v-if="item.result" class="text-12px text-gray ml-8px">
+          <span v-if="item.result" class="ml-8px text-12px text-gray">
             {{ $t('page.personalSetting.interface.result') }}: {{ item.result }}
           </span>
         </div>
       </div>
     </NCard>
 
-    <NModal
-      v-model:show="testResultVisible"
-      preset="dialog"
-      :title="$t('page.personalSetting.interface.testResult')"
-    >
+    <NModal v-model:show="testResultVisible" preset="dialog" :title="$t('page.personalSetting.interface.testResult')">
       <div class="p-8px">
         <pre class="whitespace-pre-wrap text-12px">{{ testResult }}</pre>
       </div>

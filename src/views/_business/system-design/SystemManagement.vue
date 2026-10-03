@@ -1,13 +1,25 @@
-/**
- * 系统管理页面
- * 提供系统配置、模块管理等功能
- */
+/** * 系统管理页面 * 提供系统配置、模块管理等功能 */
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NCard, NDataTable, NDescriptions, NDescriptionsItem, NDivider, NGrid, NGridItem, NSpace, NSpin, NTabs, NTabPane, NTag, NTree, useMessage } from 'naive-ui';
-
-import { fetchGetSystemConfigList, fetchGetModuleTree, fetchUpdateSystemConfig } from '@/service/api/systemManagement';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDescriptions,
+  NDescriptionsItem,
+  NDivider,
+  NGrid,
+  NGridItem,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTree,
+  useMessage
+} from 'naive-ui';
+import { fetchGetModuleTree, fetchGetSystemConfigList, fetchUpdateSystemConfig } from '@/service/api/systemManagement';
 
 defineOptions({ name: 'SystemManagement' });
 
@@ -171,13 +183,7 @@ onMounted(() => {
 
           <NTabPane name="config" tab="系统配置">
             <div class="config-content">
-              <NCard
-                v-for="item in configList"
-                :key="item.id"
-                :bordered="false"
-                size="small"
-                class="config-card"
-              >
+              <NCard v-for="item in configList" :key="item.id" :bordered="false" size="small" class="config-card">
                 <div class="config-item">
                   <div class="config-header">
                     <span class="config-name">{{ item.configName }}</span>

@@ -2,18 +2,17 @@
  * Community Questionnaire Preview 问卷预览页面测试
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/community', () => ({
-  fetchQuestionnaireDetail: vi.fn(),
+  fetchQuestionnaireDetail: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/community/questionnaire/preview', name: 'preview', component: { template: '<div>Preview</div>' } },
+  { path: '/community/questionnaire/preview', name: 'preview', component: { template: '<div>Preview</div>' } }
 ];
 
 const mockQuestionnaire = {
@@ -33,10 +32,10 @@ const mockQuestionnaire = {
       required: true,
       options: [
         { id: 'o1', optionContent: '非常满意' },
-        { id: 'o2', optionContent: '满意' },
-      ],
-    },
-  ],
+        { id: 'o2', optionContent: '满意' }
+      ]
+    }
+  ]
 };
 
 describe('Community Questionnaire Preview - 页面加载测试', () => {

@@ -1,207 +1,24 @@
-<template>
-  <div class="add-class-container">
-    <!-- 页面标题 -->
-    <div class="page-header">
-      <n-button @click="handleBack">
-        <template #icon>
-          <n-icon aria-hidden="true"><arrow-back-icon /></n-icon>
-        </template>
-        返回列表
-      </n-button>
-      <h2>{{ isEdit ? '编辑课程' : '新增课程' }}</h2>
-    </div>
-
-    <div class="form-content" v-loading="loading">
-      <n-grid :cols="1" :y-gap="20">
-        <!-- 基本信息 -->
-        <n-gi>
-          <n-card title="基本信息" class="form-card">
-            <n-form ref="formRef" :model="formData" :rules="rules" label-placement="top">
-              <n-grid :cols="2" :x-gap="24">
-                <n-gi>
-                  <n-form-item label="课程名称" path="courseName">
-                    <n-input v-model:value="formData.courseName" placeholder="请输入课程名称" />
-                  </n-form-item>
-                </n-gi>
-                <n-gi>
-                  <n-form-item label="课程分类" path="categoryId">
-                    <n-select
-                      v-model:value="formData.categoryId"
-                      :options="categoryOptions"
-                      placeholder="请选择分类"
-                    />
-                  </n-form-item>
-                </n-gi>
-                <n-gi>
-                  <n-form-item label="所属栏目" path="columnId">
-                    <n-select
-                      v-model:value="formData.columnId"
-                      :options="columnOptions"
-                      placeholder="请选择栏目"
-                    />
-                  </n-form-item>
-                </n-gi>
-                <n-gi>
-                  <n-form-item label="课程封面" path="coverImage">
-                    <n-upload
-                      :action="uploadUrl"
-                      :headers="uploadHeaders"
-                      :on-success="handleCoverSuccess"
-                      :on-error="handleCoverError"
-                      :max="1"
-                      list-type="image-card"
-                      accept="image/*"
-                    >
-                      <n-button size="small">上传封面</n-button>
-                    </n-upload>
-                  </n-form-item>
-                </n-gi>
-                <n-gi :span="2">
-                  <n-form-item label="课程简介" path="courseDesc">
-                    <n-input
-                      v-model:value="formData.courseDesc"
-                      type="textarea"
-                      :rows="3"
-                      placeholder="请输入课程简介"
-                    />
-                  </n-form-item>
-                </n-gi>
-              </n-grid>
-            </n-form>
-          </n-card>
-        </n-gi>
-
-        <!-- 课程详情 -->
-        <n-gi>
-          <n-card title="课程详情" class="form-card">
-            <n-form-item label="详情内容">
-              <div class="rich-editor">
-                <n-input
-                  v-model:value="formData.courseContent"
-                  type="textarea"
-                  :rows="10"
-                  placeholder="请输入课程详情（支持富文本 HTML）"
-                />
-              </div>
-            </n-form-item>
-          </n-card>
-        </n-gi>
-
-        <!-- 章节管理 -->
-        <n-gi>
-          <n-card title="章节管理" class="form-card">
-            <template #header-extra>
-              <n-button type="primary" size="small" @click="handleAddChapter">
-                <template #icon>
-                  <n-icon aria-hidden="true"><add-icon /></n-icon>
-                </template>
-                添加章节
-              </n-button>
-            </template>
-
-            <n-empty v-if="formData.chapters.length === 0" description="暂无章节，请点击添加" />
-
-            <div v-else class="chapter-list">
-              <div
-                v-for="(chapter, index) in formData.chapters"
-                :key="index"
-                class="chapter-item"
-              >
-                <div class="chapter-header">
-                  <n-icon aria-hidden="true"><folder-icon /></n-icon>
-                  <span class="chapter-no">第 {{ index + 1 }} 章</span>
-                  <n-button
-                    type="error"
-                    size="tiny"
-                    text
-                    @click="handleRemoveChapter(index)"
-                  >
-                    <n-icon aria-hidden="true"><trash-icon /></n-icon>
-                  </n-button>
-                </div>
-                <div class="chapter-body">
-                  <n-grid :cols="3" :x-gap="16">
-                    <n-gi>
-                      <n-input
-                        v-model="chapter.chapterName"
-                        placeholder="章节名称"
-                      />
-                    </n-gi>
-                    <n-gi>
-                      <n-input
-                        v-model="chapter.videoUrl"
-                        placeholder="视频 URL"
-                      />
-                    </n-gi>
-                    <n-gi>
-                      <n-input-number
-                        v-model="chapter.duration"
-                        :min="0"
-                        placeholder="时长(分钟)"
-                      />
-                    </n-gi>
-                  </n-grid>
-                </div>
-              </div>
-            </div>
-          </n-card>
-        </n-gi>
-
-        <!-- 价格设置 -->
-        <n-gi>
-          <n-card title="价格设置" class="form-card">
-            <n-grid :cols="2" :x-gap="24">
-              <n-gi>
-                <n-form-item label="是否免费">
-                  <n-switch v-model:value="formData.isFree" />
-                  <span class="switch-label">{{ formData.isFree ? '免费课程' : '付费课程' }}</span>
-                </n-form-item>
-              </n-gi>
-              <n-gi v-if="!formData.isFree">
-                <n-form-item label="课程价格" path="price">
-                  <n-input-number
-                    v-model:value="formData.price"
-                    :min="0"
-                    :precision="2"
-                    placeholder="请输入价格"
-                  >
-                    <template #suffix>元</template>
-                  </n-input-number>
-                </n-form-item>
-              </n-gi>
-            </n-grid>
-          </n-card>
-        </n-gi>
-
-        <!-- 操作按钮 -->
-        <n-gi>
-          <div class="form-actions">
-            <n-button size="large" @click="handleBack">取消</n-button>
-            <n-button
-              type="primary"
-              size="large"
-              :loading="submitting"
-              @click="handleSubmit"
-            >
-              {{ isEdit ? '保存修改' : '创建课程' }}
-            </n-button>
-          </div>
-        </n-gi>
-      </n-grid>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { NButton, NIcon, NCard, NForm, NFormItem, NInput, NInputNumber, NSelect, NSwitch, NUpload, NGrid, NGi, NEmpty, useMessage, useLoadingBar } from 'naive-ui';
-
+import { computed, onMounted, reactive, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import {
-  fetchCollegeCourseDetail,
-  fetchCollegeCategoryList,
-  fetchCollegeColumnList
-} from '@/service/api/market';
+  NButton,
+  NCard,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NSelect,
+  NSwitch,
+  NUpload,
+  useLoadingBar,
+  useMessage
+} from 'naive-ui';
+import { fetchCollegeCategoryList, fetchCollegeColumnList, fetchCollegeCourseDetail } from '@/service/api/market';
 
 const router = useRouter();
 const route = useRoute();
@@ -212,7 +29,7 @@ const formRef = ref();
 const loading = ref(false);
 const submitting = ref(false);
 
-const isEdit = computed(() => !!route.query.id);
+const isEdit = computed(() => Boolean(route.query.id));
 const courseId = computed(() => route.query.id as string | undefined);
 
 const uploadUrl = '/api/oss/upload';
@@ -249,10 +66,7 @@ onMounted(async () => {
 
 const loadOptions = async () => {
   try {
-    const [categoryRes, columnRes] = await Promise.all([
-      fetchCollegeCategoryList(),
-      fetchCollegeColumnList()
-    ]);
+    const [categoryRes, columnRes] = await Promise.all([fetchCollegeCategoryList(), fetchCollegeColumnList()]);
     if (categoryRes) {
       categoryOptions.value = (categoryRes as any[]).map((item: any) => ({
         label: item.name,
@@ -377,6 +191,163 @@ const handleBack = () => {
   router.push('/module/college');
 };
 </script>
+
+<template>
+  <div class="add-class-container">
+    <!-- 页面标题 -->
+    <div class="page-header">
+      <NButton @click="handleBack">
+        <template #icon>
+          <NIcon aria-hidden="true"><ArrowBackIcon /></NIcon>
+        </template>
+        返回列表
+      </NButton>
+      <h2>{{ isEdit ? '编辑课程' : '新增课程' }}</h2>
+    </div>
+
+    <div v-loading="loading" class="form-content">
+      <NGrid :cols="1" :y-gap="20">
+        <!-- 基本信息 -->
+        <NGi>
+          <NCard title="基本信息" class="form-card">
+            <NForm ref="formRef" :model="formData" :rules="rules" label-placement="top">
+              <NGrid :cols="2" :x-gap="24">
+                <NGi>
+                  <NFormItem label="课程名称" path="courseName">
+                    <NInput v-model:value="formData.courseName" placeholder="请输入课程名称" />
+                  </NFormItem>
+                </NGi>
+                <NGi>
+                  <NFormItem label="课程分类" path="categoryId">
+                    <NSelect v-model:value="formData.categoryId" :options="categoryOptions" placeholder="请选择分类" />
+                  </NFormItem>
+                </NGi>
+                <NGi>
+                  <NFormItem label="所属栏目" path="columnId">
+                    <NSelect v-model:value="formData.columnId" :options="columnOptions" placeholder="请选择栏目" />
+                  </NFormItem>
+                </NGi>
+                <NGi>
+                  <NFormItem label="课程封面" path="coverImage">
+                    <NUpload
+                      :action="uploadUrl"
+                      :headers="uploadHeaders"
+                      :on-success="handleCoverSuccess"
+                      :on-error="handleCoverError"
+                      :max="1"
+                      list-type="image-card"
+                      accept="image/*"
+                    >
+                      <NButton size="small">上传封面</NButton>
+                    </NUpload>
+                  </NFormItem>
+                </NGi>
+                <NGi :span="2">
+                  <NFormItem label="课程简介" path="courseDesc">
+                    <NInput
+                      v-model:value="formData.courseDesc"
+                      type="textarea"
+                      :rows="3"
+                      placeholder="请输入课程简介"
+                    />
+                  </NFormItem>
+                </NGi>
+              </NGrid>
+            </NForm>
+          </NCard>
+        </NGi>
+
+        <!-- 课程详情 -->
+        <NGi>
+          <NCard title="课程详情" class="form-card">
+            <NFormItem label="详情内容">
+              <div class="rich-editor">
+                <NInput
+                  v-model:value="formData.courseContent"
+                  type="textarea"
+                  :rows="10"
+                  placeholder="请输入课程详情（支持富文本 HTML）"
+                />
+              </div>
+            </NFormItem>
+          </NCard>
+        </NGi>
+
+        <!-- 章节管理 -->
+        <NGi>
+          <NCard title="章节管理" class="form-card">
+            <template #header-extra>
+              <NButton type="primary" size="small" @click="handleAddChapter">
+                <template #icon>
+                  <NIcon aria-hidden="true"><AddIcon /></NIcon>
+                </template>
+                添加章节
+              </NButton>
+            </template>
+
+            <NEmpty v-if="formData.chapters.length === 0" description="暂无章节，请点击添加" />
+
+            <div v-else class="chapter-list">
+              <div v-for="(chapter, index) in formData.chapters" :key="index" class="chapter-item">
+                <div class="chapter-header">
+                  <NIcon aria-hidden="true"><FolderIcon /></NIcon>
+                  <span class="chapter-no">第 {{ index + 1 }} 章</span>
+                  <NButton type="error" size="tiny" text @click="handleRemoveChapter(index)">
+                    <NIcon aria-hidden="true"><TrashIcon /></NIcon>
+                  </NButton>
+                </div>
+                <div class="chapter-body">
+                  <NGrid :cols="3" :x-gap="16">
+                    <NGi>
+                      <NInput v-model="chapter.chapterName" placeholder="章节名称" />
+                    </NGi>
+                    <NGi>
+                      <NInput v-model="chapter.videoUrl" placeholder="视频 URL" />
+                    </NGi>
+                    <NGi>
+                      <NInputNumber v-model="chapter.duration" :min="0" placeholder="时长(分钟)" />
+                    </NGi>
+                  </NGrid>
+                </div>
+              </div>
+            </div>
+          </NCard>
+        </NGi>
+
+        <!-- 价格设置 -->
+        <NGi>
+          <NCard title="价格设置" class="form-card">
+            <NGrid :cols="2" :x-gap="24">
+              <NGi>
+                <NFormItem label="是否免费">
+                  <NSwitch v-model:value="formData.isFree" />
+                  <span class="switch-label">{{ formData.isFree ? '免费课程' : '付费课程' }}</span>
+                </NFormItem>
+              </NGi>
+              <NGi v-if="!formData.isFree">
+                <NFormItem label="课程价格" path="price">
+                  <NInputNumber v-model:value="formData.price" :min="0" :precision="2" placeholder="请输入价格">
+                    <template #suffix>元</template>
+                  </NInputNumber>
+                </NFormItem>
+              </NGi>
+            </NGrid>
+          </NCard>
+        </NGi>
+
+        <!-- 操作按钮 -->
+        <NGi>
+          <div class="form-actions">
+            <NButton size="large" @click="handleBack">取消</NButton>
+            <NButton type="primary" size="large" :loading="submitting" @click="handleSubmit">
+              {{ isEdit ? '保存修改' : '创建课程' }}
+            </NButton>
+          </div>
+        </NGi>
+      </NGrid>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .add-class-container {

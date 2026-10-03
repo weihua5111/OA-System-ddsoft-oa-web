@@ -3,12 +3,25 @@
  * 文件列表视图组件
  * 以列表形式显示文件列表
  */
-import { ref, computed, onMounted, h } from 'vue';
-import { NDataTable, NIcon, NButton, NCheckbox, NSpace, NText, NSpin, NEmpty, NPagination, useMessage } from 'naive-ui';
+import { computed, h, onMounted, ref } from 'vue';
+import { NButton, NCheckbox, NDataTable, NEmpty, NIcon, NPagination, NSpace, NSpin, NText, useMessage } from 'naive-ui';
 import type { DataTableColumns, DataTableRowKey } from 'naive-ui';
-
-
 import type { FileItem } from '@/types/api/file';
+const props = withDefaults(defineProps<Props>(), {
+  loading: false,
+  multiple: false,
+  pageSize: 10
+});
+
+const emit = defineEmits<{
+  (e: 'select', file: FileItem): void;
+  (e: 'open', file: FileItem): void;
+  (e: 'checkedChange', checkedList: FileItem[]): void;
+  (e: 'contextmenu', event: MouseEvent, file: FileItem): void;
+  (e: 'sort', key: string, order: 'ascend' | 'descend'): void;
+  (e: 'log', file: FileItem): void; // 【对齐旧tr 旧tr/src/components/File/DocumentPage/FileList.vue:文件编号复制和查看日志】
+}>();
+
 // 【对齐旧tr 旧tr/src/components/File/DocumentPage/FileList.vue:文件编号复制和查看日志】
 
 defineOptions({
@@ -27,21 +40,6 @@ interface Props {
   /** 每页数量 */
   pageSize?: number;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  loading: false,
-  multiple: false,
-  pageSize: 10
-});
-
-const emit = defineEmits<{
-  (e: 'select', file: FileItem): void;
-  (e: 'open', file: FileItem): void;
-  (e: 'checkedChange', checkedList: FileItem[]): void;
-  (e: 'contextmenu', event: MouseEvent, file: FileItem): void;
-  (e: 'sort', key: string, order: 'ascend' | 'descend'): void;
-  (e: 'log', file: FileItem): void; // 【对齐旧tr 旧tr/src/components/File/DocumentPage/FileList.vue:文件编号复制和查看日志】
-}>();
 
 const message = useMessage();
 
@@ -72,24 +70,24 @@ const selectedRowKeys = computed(() => {
 // 获取文件图标
 function getFileIcon(fileType: string, fileName: string): any {
   if (fileType === 'dir') return Folder;
-  
+
   const ext = fileName.split('.').pop()?.toLowerCase() || '';
-  
+
   if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg'].includes(ext)) return Image;
   if (['mp4', 'avi', 'mov', 'wmv', 'flv', 'mkv'].includes(ext)) return Film;
   if (['mp3', 'wav', 'flac', 'aac', 'ogg'].includes(ext)) return Music;
   if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) return Archive;
   if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'pdf', 'txt'].includes(ext)) return Document;
-  
+
   return FileTray;
 }
 
 // 获取文件图标颜色
 function getFileIconColor(fileType: string, fileName: string): string {
   if (fileType === 'dir') return '#f0a020';
-  
+
   const ext = fileName.split('.').pop()?.toLowerCase() || '';
-  
+
   if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg'].includes(ext)) return '#18a058';
   if (['mp4', 'avi', 'mov', 'wmv', 'flv', 'mkv'].includes(ext)) return '#d03050';
   if (['mp3', 'wav', 'flac', 'aac', 'ogg'].includes(ext)) return '#2080f0';
@@ -97,19 +95,19 @@ function getFileIconColor(fileType: string, fileName: string): string {
   if (['doc', 'docx'].includes(ext)) return '#2080f0';
   if (['xls', 'xlsx'].includes(ext)) return '#18a058';
   if (['ppt', 'pptx', 'pdf'].includes(ext)) return '#d03050';
-  
+
   return '#666';
 }
 
 // 格式化文件大小
 function formatFileSize(size?: number | string): string {
   if (!size) return '-';
-  const num = typeof size === 'string' ? parseInt(size) : size;
+  const num = typeof size === 'string' ? Number.parseInt(size) : size;
   if (num === 0) return '0 B';
   const k = 1024;
   const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
   const i = Math.floor(Math.log(num) / Math.log(k));
-  return `${(num / Math.pow(k, i)).toFixed(2)} ${sizes[i]}`;
+  return `${(num / k ** i).toFixed(2)} ${sizes[i]}`;
 }
 
 // 格式化时间
@@ -164,41 +162,50 @@ function renderFileName(row: FileItem) {
 
 // 渲染文件编号单元格
 function renderFileNum(row: FileItem) {
-  return h('span', {
-    class: 'file-num-cell',
-    title: '点击复制文件编号',
-    onClick: (e: MouseEvent) => {
-      e.stopPropagation();
-      if (row.fileNum) {
-        copyToClipboard(row.fileNum);
+  return h(
+    'span',
+    {
+      class: 'file-num-cell',
+      title: '点击复制文件编号',
+      onClick: (e: MouseEvent) => {
+        e.stopPropagation();
+        if (row.fileNum) {
+          copyToClipboard(row.fileNum);
+        }
       }
-    }
-  }, row.fileNum || '-');
+    },
+    row.fileNum || '-'
+  );
 }
 
 // 渲染操作单元格
 function renderActions(row: FileItem) {
-  return h('span', {
-    class: 'log-btn-cell',
-    title: '查看日志',
-    onClick: (e: MouseEvent) => {
-      e.stopPropagation();
-      handleLogClick(row);
-    }
-  }, [
-    h(NIcon, { size: 16, style: { marginRight: '4px', verticalAlign: 'middle' } }, () => h(FileText)),
-    '查看日志'
-  ]);
+  return h(
+    'span',
+    {
+      class: 'log-btn-cell',
+      title: '查看日志',
+      onClick: (e: MouseEvent) => {
+        e.stopPropagation();
+        handleLogClick(row);
+      }
+    },
+    [h(NIcon, { size: 16, style: { marginRight: '4px', verticalAlign: 'middle' } }, () => h(FileText)), '查看日志']
+  );
 }
 
 // 表格列定义
 const columns: DataTableColumns<FileItem> = [
   // 多选列
-  ...(props.multiple ? [{
-    type: 'selection',
-    options: ['all', 'none'],
-    multiple: props.multiple
-  }] : []),
+  ...(props.multiple
+    ? [
+        {
+          type: 'selection',
+          options: ['all', 'none'],
+          multiple: props.multiple
+        }
+      ]
+    : []),
   {
     title: '名称',
     key: 'fileShowName',
@@ -209,7 +216,7 @@ const columns: DataTableColumns<FileItem> = [
     title: '大小',
     key: 'fileSize',
     width: 100,
-    render: row => row.fileType === 'dir' ? '-' : formatFileSize(row.fileSize)
+    render: row => (row.fileType === 'dir' ? '-' : formatFileSize(row.fileSize))
   },
   {
     title: '修改时间',
@@ -297,7 +304,7 @@ function handleLogClick(file: FileItem) {
     <NEmpty v-else-if="props.files.length === 0" description="暂无文件" />
 
     <!-- 文件列表 -->
-    <n-data-table
+    <NDataTable
       v-else
       :columns="columns"
       :data="paginatedFiles"
@@ -307,8 +314,8 @@ function handleLogClick(file: FileItem) {
       :row-class-name="() => 'file-list-row'"
       @update:sorter="handleSorterChange"
       @update:selected-row-keys="handleSelectionChange"
-      @click:row="(row) => handleRowClick(row)"
-      @dblclick:row="(row) => handleRowDblClick(row)"
+      @click:row="row => handleRowClick(row)"
+      @dblclick:row="row => handleRowDblClick(row)"
     />
 
     <!-- 分页 -->

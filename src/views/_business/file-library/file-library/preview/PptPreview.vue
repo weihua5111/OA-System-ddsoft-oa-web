@@ -3,10 +3,20 @@
  * PPT 预览组件
  * 支持 PPT/PPTX 文件预览
  */
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
-import { NSpin, NEmpty, NButton, NIcon, NSpace, useMessage } from 'naive-ui';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { NButton, NEmpty, NIcon, NSpace, NSpin, useMessage } from 'naive-ui';
+import { Icon } from '@iconify/vue';
 
-import { Icon } from '@iconify/vue';;
+const props = withDefaults(defineProps<Props>(), {
+  fileName: '',
+  height: 600
+});
+
+const emit = defineEmits<{
+  (e: 'loaded'): void;
+  (e: 'error', error: Error): void;
+  (e: 'fallback'): void;
+}>();
 
 defineOptions({
   name: 'PptPreview'
@@ -20,17 +30,6 @@ interface Props {
   /** 高度 */
   height?: string | number;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  fileName: '',
-  height: 600
-});
-
-const emit = defineEmits<{
-  (e: 'loaded'): void;
-  (e: 'error', error: Error): void;
-  (e: 'fallback'): void;
-}>();
 
 const message = useMessage();
 
@@ -52,7 +51,7 @@ const fileUrl = computed(() => {
 
 // 计算高度样式
 const contentHeightStyle = computed(() => {
-  const h = typeof props.height === 'number' ? props.height : parseInt(props.height) || 600;
+  const h = typeof props.height === 'number' ? props.height : Number.parseInt(props.height) || 600;
   return { height: `${h}px` };
 });
 
@@ -139,7 +138,7 @@ async function initPptPreview() {
   try {
     // 尝试加载 Pptist
     const loaded = await loadPptistLib();
-    
+
     if (loaded && (window as any).Pptist) {
       // 使用 Pptist 渲染
       const PptistClass = (window as any).Pptist;
@@ -155,7 +154,7 @@ async function initPptPreview() {
           throw err;
         }
       });
-      
+
       pptist.render();
     } else {
       throw new Error('PPT预览库不可用');
@@ -203,9 +202,12 @@ function handleFallback() {
   emit('fallback');
 }
 
-watch(() => props.src, () => {
-  initPptPreview();
-});
+watch(
+  () => props.src,
+  () => {
+    initPptPreview();
+  }
+);
 
 onMounted(() => {
   initPptPreview();
@@ -254,40 +256,30 @@ const formatPercent = (value: number) => {
     <!-- 控制栏 -->
     <div v-if="!loading && !errorMessage && totalSlides > 1" class="ppt-controls">
       <NSpace align="center">
-        <NButton
-          size="small"
-          :disabled="currentSlide <= 1"
-          @click="handlePrevSlide"
-        >
+        <NButton size="small" :disabled="currentSlide <= 1" @click="handlePrevSlide">
           <template #icon>
             <Icon icon="ion:-caret-left" aria-hidden="true" />
           </template>
         </NButton>
-        
-        <span class="slide-info">
-          {{ currentSlide }} / {{ totalSlides }}
-        </span>
-        
-        <NButton
-          size="small"
-          :disabled="currentSlide >= totalSlides"
-          @click="handleNextSlide"
-        >
+
+        <span class="slide-info">{{ currentSlide }} / {{ totalSlides }}</span>
+
+        <NButton size="small" :disabled="currentSlide >= totalSlides" @click="handleNextSlide">
           <template #icon>
             <Icon icon="ion:-caret-right" aria-hidden="true" />
           </template>
         </NButton>
-        
+
         <NDivider vertical />
-        
+
         <NButton size="small" @click="handleZoomOut">
           <template #icon>
             <Icon icon="ion:-zoom-out" aria-hidden="true" />
           </template>
         </NButton>
-        
+
         <span class="scale-info">{{ formatPercent(scale) }}%</span>
-        
+
         <NButton size="small" @click="handleZoomIn">
           <template #icon>
             <Icon icon="ion:-zoom-in" aria-hidden="true" />

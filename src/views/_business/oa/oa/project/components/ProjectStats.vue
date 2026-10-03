@@ -3,20 +3,11 @@
  * 项目统计组件
  * FlowEngine Reborn 前端项目
  */
-import { ref, reactive, onMounted, computed, watch } from 'vue';
-import { NCard, NSpin, NEmpty, NGrid, NGi, NStatistic, NProgress, NIcon, useMessage } from 'naive-ui';
-
-import {
-  CheckmarkCircleOutline,
-  TimeOutline,
-  BarChartOutline
-} from '@vicons/ionicons5';;;
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { NCard, NEmpty, NGi, NGrid, NIcon, NProgress, NSpin, NStatistic, useMessage } from 'naive-ui';
+import { BarChartOutline, CheckmarkCircleOutline, TimeOutline } from '@vicons/ionicons5';
 import type { ProjectStatistics, ProjectTrendData, TaskStatistics } from '../types';
-import {
-  fetchProjectStatistics,
-  fetchProjectTrendData,
-  fetchTaskStatistics
-} from '../api';
+import { fetchProjectStatistics, fetchProjectTrendData, fetchTaskStatistics } from '../api';
 
 const props = defineProps<{
   projectId?: string;
@@ -57,10 +48,30 @@ const trendData = ref<ProjectTrendData[]>([]);
 const statusDistribution = computed(() => {
   const total = projectStats.value.total || 1;
   return [
-    { name: '规划中', value: projectStats.value.planning, percent: Math.round(projectStats.value.planning / total * 100), color: '#faad14' },
-    { name: '进行中', value: projectStats.value.inProgress, percent: Math.round(projectStats.value.inProgress / total * 100), color: '#1890ff' },
-    { name: '已完成', value: projectStats.value.completed, percent: Math.round(projectStats.value.completed / total * 100), color: '#52c41a' },
-    { name: '已暂停', value: projectStats.value.suspended, percent: Math.round(projectStats.value.suspended / total * 100), color: '#8c8c8c' }
+    {
+      name: '规划中',
+      value: projectStats.value.planning,
+      percent: Math.round((projectStats.value.planning / total) * 100),
+      color: '#faad14'
+    },
+    {
+      name: '进行中',
+      value: projectStats.value.inProgress,
+      percent: Math.round((projectStats.value.inProgress / total) * 100),
+      color: '#1890ff'
+    },
+    {
+      name: '已完成',
+      value: projectStats.value.completed,
+      percent: Math.round((projectStats.value.completed / total) * 100),
+      color: '#52c41a'
+    },
+    {
+      name: '已暂停',
+      value: projectStats.value.suspended,
+      percent: Math.round((projectStats.value.suspended / total) * 100),
+      color: '#8c8c8c'
+    }
   ].filter(item => item.value > 0);
 });
 
@@ -104,20 +115,20 @@ async function loadTrendData() {
 async function loadAllData() {
   loading.value = true;
   try {
-    await Promise.all([
-      loadProjectStats(),
-      loadTaskStats(),
-      loadTrendData()
-    ]);
+    await Promise.all([loadProjectStats(), loadTaskStats(), loadTrendData()]);
   } finally {
     loading.value = false;
   }
 }
 
 /** 监听项目ID变化 */
-watch(() => props.projectId, () => {
-  loadAllData();
-}, { immediate: true });
+watch(
+  () => props.projectId,
+  () => {
+    loadAllData();
+  },
+  { immediate: true }
+);
 
 /** 生命周期 */
 onMounted(() => {
@@ -133,7 +144,7 @@ onMounted(() => {
         <NGi>
           <NCard size="small" class="stat-card">
             <div class="stat-content">
-              <div class="stat-icon" style="background: rgba(24, 144, 255, 0.1);">
+              <div class="stat-icon" style="background: rgba(24, 144, 255, 0.1)">
                 <NIcon aria-hidden="true"><BarChartOutline /></NIcon>
               </div>
               <div class="stat-info">
@@ -148,7 +159,7 @@ onMounted(() => {
         <NGi>
           <NCard size="small" class="stat-card">
             <div class="stat-content">
-              <div class="stat-icon" style="background: rgba(82, 196, 26, 0.1);">
+              <div class="stat-icon" style="background: rgba(82, 196, 26, 0.1)">
                 <Icon icon="ion:-trending-up-outline" aria-hidden="true" />
               </div>
               <div class="stat-info">
@@ -163,7 +174,7 @@ onMounted(() => {
         <NGi>
           <NCard size="small" class="stat-card">
             <div class="stat-content">
-              <div class="stat-icon" style="background: rgba(250, 173, 20, 0.1);">
+              <div class="stat-icon" style="background: rgba(250, 173, 20, 0.1)">
                 <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
               </div>
               <div class="stat-info">
@@ -178,7 +189,7 @@ onMounted(() => {
         <NGi>
           <NCard size="small" class="stat-card">
             <div class="stat-content">
-              <div class="stat-icon" style="background: rgba(255, 77, 79, 0.1);">
+              <div class="stat-icon" style="background: rgba(255, 77, 79, 0.1)">
                 <NIcon aria-hidden="true"><TimeOutline /></NIcon>
               </div>
               <div class="stat-info">
@@ -193,11 +204,7 @@ onMounted(() => {
       <!-- 项目状态分布 -->
       <NCard title="项目状态分布" size="small" class="chart-card">
         <div class="distribution">
-          <div
-            v-for="item in statusDistribution"
-            :key="item.name"
-            class="distribution-item"
-          >
+          <div v-for="item in statusDistribution" :key="item.name" class="distribution-item">
             <div class="distribution-header">
               <span class="distribution-name">{{ item.name }}</span>
               <span class="distribution-value">{{ item.value }} ({{ item.percent }}%)</span>
@@ -207,7 +214,7 @@ onMounted(() => {
               :percentage="item.percent"
               :height="8"
               :color="item.color"
-              :rail-color="'#f0f0f0'"
+              rail-color="#f0f0f0"
               :show-indicator="false"
             />
           </div>
@@ -226,31 +233,31 @@ onMounted(() => {
           <NGi>
             <div class="task-stat-item">
               <div class="task-stat-label">进行中</div>
-              <div class="task-stat-value" style="color: #1890ff;">{{ taskStats.ongoing }}</div>
+              <div class="task-stat-value" style="color: #1890ff">{{ taskStats.ongoing }}</div>
             </div>
           </NGi>
           <NGi>
             <div class="task-stat-item">
               <div class="task-stat-label">已完成</div>
-              <div class="task-stat-value" style="color: #52c41a;">{{ taskStats.completed }}</div>
+              <div class="task-stat-value" style="color: #52c41a">{{ taskStats.completed }}</div>
             </div>
           </NGi>
           <NGi>
             <div class="task-stat-item">
               <div class="task-stat-label">未开始</div>
-              <div class="task-stat-value" style="color: #faad14;">{{ taskStats.unstarted }}</div>
+              <div class="task-stat-value" style="color: #faad14">{{ taskStats.unstarted }}</div>
             </div>
           </NGi>
           <NGi>
             <div class="task-stat-item">
               <div class="task-stat-label">已逾期</div>
-              <div class="task-stat-value" style="color: #ff4d4f;">{{ taskStats.overdue }}</div>
+              <div class="task-stat-value" style="color: #ff4d4f">{{ taskStats.overdue }}</div>
             </div>
           </NGi>
           <NGi>
             <div class="task-stat-item">
               <div class="task-stat-label">完成率</div>
-              <div class="task-stat-value" style="color: #722ed1;">{{ taskStats.completionRate }}%</div>
+              <div class="task-stat-value" style="color: #722ed1">{{ taskStats.completionRate }}%</div>
             </div>
           </NGi>
         </NGrid>
@@ -266,7 +273,13 @@ onMounted(() => {
 
 .stat-card {
   border-radius: 8px;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .stat-card:hover {

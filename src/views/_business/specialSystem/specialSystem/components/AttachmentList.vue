@@ -5,8 +5,17 @@
  */
 import { defineOptions } from 'vue';
 import { ref } from 'vue';
-import { NButton, NIcon, NEmpty, NProgress, useMessage, useDialog } from 'naive-ui';
+import { NButton, NEmpty, NIcon, NProgress, useDialog, useMessage } from 'naive-ui';
 
+const props = withDefaults(defineProps<Props>(), {
+  files: () => [],
+  loading: false
+});
+
+const emit = defineEmits<{
+  download: [file: DataFile];
+  downloadAll: [files: DataFile[]];
+}>();
 
 defineOptions({ name: 'AttachmentList' });
 
@@ -22,16 +31,6 @@ interface Props {
   files: DataFile[];
   loading?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  files: () => [],
-  loading: false
-});
-
-const emit = defineEmits<{
-  download: [file: DataFile];
-  downloadAll: [files: DataFile[]];
-}>();
 
 const message = useMessage();
 const downloadingId = ref<string | number | null>(null);
@@ -59,7 +58,7 @@ function getFileIcon(fileName: string): string {
 /** 格式化文件大小 */
 function formatFileSize(bytes?: string): string {
   if (!bytes) return '';
-  const size = parseFloat(bytes);
+  const size = Number.parseFloat(bytes);
   if (isNaN(size)) return bytes;
   if (size < 1024) return `${size} B`;
   if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
@@ -109,15 +108,9 @@ function getFileTypeLabel(fileName: string): string {
 <template>
   <div class="attachment-list">
     <!-- 下载头部 -->
-    <div class="attachment-header" v-if="files.length > 0">
+    <div v-if="files.length > 0" class="attachment-header">
       <span class="file-count">共 {{ files.length }} 个文件</span>
-      <NButton
-        size="small"
-        type="primary"
-        ghost
-        @click="handleDownloadAll"
-        :loading="loading"
-      >
+      <NButton size="small" type="primary" ghost :loading="loading" @click="handleDownloadAll">
         <template #icon>
           <NIcon aria-hidden="true"><i class="i-ant-design-download-outlined" /></NIcon>
         </template>
@@ -127,13 +120,9 @@ function getFileTypeLabel(fileName: string): string {
 
     <!-- 文件列表 -->
     <div v-if="files.length > 0" class="file-list">
-      <div
-        v-for="file in files"
-        :key="file.id || file.fileName"
-        class="file-item"
-      >
+      <div v-for="file in files" :key="file.id || file.fileName" class="file-item">
         <div class="file-info">
-          <NIcon size="32" :class="['file-icon', getFileIcon(file.fileName)]" aria-hidden="true">
+          <NIcon size="32" class="file-icon" :class="[getFileIcon(file.fileName)]" aria-hidden="true">
             <i :class="getFileIcon(file.fileName)" />
           </NIcon>
           <div class="file-details">
@@ -148,12 +137,7 @@ function getFileTypeLabel(fileName: string): string {
           <div v-if="downloadingId === (file.id || file.fileName)" class="downloading">
             <NProgress type="circle" :percentage="50" :size="24" />
           </div>
-          <NButton
-            v-else
-            size="small"
-            type="primary"
-            @click="handleDownload(file)"
-          >
+          <NButton v-else size="small" type="primary" @click="handleDownload(file)">
             <template #icon>
               <NIcon aria-hidden="true"><i class="i-ant-design-download-outlined" /></NIcon>
             </template>
@@ -164,12 +148,7 @@ function getFileTypeLabel(fileName: string): string {
     </div>
 
     <!-- 空状态 -->
-    <NEmpty
-      v-else
-      description="暂无下载资料"
-      size="small"
-      class="empty-state"
-    />
+    <NEmpty v-else description="暂无下载资料" size="small" class="empty-state" />
   </div>
 </template>
 
@@ -205,7 +184,13 @@ function getFileTypeLabel(fileName: string): string {
   padding: 12px 16px;
   background: #f8f9fb;
   border-radius: 8px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .file-item:hover {

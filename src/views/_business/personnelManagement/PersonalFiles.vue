@@ -5,54 +5,73 @@
  * 功能：用户信息展示编辑、学历/工作/家庭信息管理、二维码查看、IM集成等
  */
 import { defineOptions } from 'vue';
-import { ref, reactive, computed, onMounted, watch } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NCard, NAvatar, NTag, NButton, NSpace, NTabs, NTabPane, NIcon, NInput, NSelect, NDatePicker, NTable, NTooltip, NModal, NUpload, NSpin, NGrid, NGi, NAlert, useMessage, useDialog, useLoadingBar } from 'naive-ui';
-import type { DataTableColumns, UploadFileInfo } from 'naive-ui';
-
-
-;;;
 import {
-  CreateOutline,
+  NAlert,
+  NAvatar,
+  NButton,
+  NCard,
+  NDatePicker,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTable,
+  NTabs,
+  NTag,
+  NTooltip,
+  NUpload,
+  useDialog,
+  useLoadingBar,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, UploadFileInfo } from 'naive-ui';
+import {
   AddOutline,
-  CheckmarkOutline,
-  PersonOutline,
-  SettingsOutline,
-  CloudUploadOutline,
-  CameraOutline,
-  KeyOutline,
-  ShieldCheckmarkOutline,
-  TimeOutline,
-  CalendarOutline,
-  MailOutline,
-  ChatbubblesOutline,
-  GlobeOutline,
   BusinessOutline,
-  LogOutOutline,
+  CalendarOutline,
+  CameraOutline,
+  ChatbubblesOutline,
+  CheckmarkOutline,
+  CloudUploadOutline,
+  CreateOutline,
+  GlobeOutline,
   HomeOutline,
-  SchoolOutline
-} from '@vicons/ionicons5';;;
-
-import { useAuthStore } from '@/store/modules/auth';
+  KeyOutline,
+  LogOutOutline,
+  MailOutline,
+  PersonOutline,
+  SchoolOutline,
+  SettingsOutline,
+  ShieldCheckmarkOutline,
+  TimeOutline
+} from '@vicons/ionicons5';
 import {
   fetchUserArchive,
-  saveUserInfo,
-  saveUserDegree,
-  saveUserWork,
-  saveHomePerson,
-  saveOrderMessage,
   fetchUserQrCode,
   resetUserPassword,
+  saveHomePerson,
+  saveOrderMessage,
+  saveUserDegree,
+  saveUserInfo,
+  saveUserWork,
   uploadUserAvatar
 } from '@/service/api/modules/personnel';
+import { useAuthStore } from '@/store/modules/auth';
 import type {
+  FileInfo,
   UserArchiveVO,
-  UserDegree,
-  UserJobInfo,
   UserContactPerson,
-  UserOtherInfo,
+  UserDegree,
   UserInfoForm,
-  FileInfo
+  UserJobInfo,
+  UserOtherInfo
 } from '@/types/api/personnel';
 import UserQRCode from './components/UserQRCode.vue';
 
@@ -109,13 +128,13 @@ const selectData = reactive<{
   sexOptions: [
     { key: '0', label: '未知' },
     { key: '1', label: '男' },
-    { key: '2', label: '女' },
+    { key: '2', label: '女' }
   ],
   marrOptions: [
     { key: '0', label: '未婚' },
     { key: '1', label: '已婚' },
     { key: '2', label: '离异' },
-    { key: '3', label: '丧偶' },
+    { key: '3', label: '丧偶' }
   ],
   eduOptions: [
     { key: '10', label: '博士' },
@@ -125,8 +144,8 @@ const selectData = reactive<{
     { key: '14', label: '高中' },
     { key: '15', label: '中专' },
     { key: '16', label: '初中' },
-    { key: '17', label: '小学' },
-  ],
+    { key: '17', label: '小学' }
+  ]
 });
 
 // 显示用的选择数据
@@ -136,7 +155,7 @@ const infoSelectData = reactive({
   degree: '',
   maritalStatus: '',
   post: '',
-  postLevel: '',
+  postLevel: ''
 });
 
 // 基本信息表单
@@ -158,7 +177,7 @@ const infoForm = reactive<UserInfoForm>({
   birthday: '',
   degree: '',
   post: '',
-  postLevel: '',
+  postLevel: ''
 });
 
 // 学历信息时间戳
@@ -192,7 +211,7 @@ function createEmptyDegree(): UserDegree {
     educationalLevel: '',
     certificat: '',
     remarks: '',
-    dataFileList: [],
+    dataFileList: []
   };
 }
 
@@ -204,7 +223,7 @@ function createEmptyWork(): UserJobInfo {
     unitName: '',
     certificate: '',
     post: '',
-    remarks: '',
+    remarks: ''
   };
 }
 
@@ -216,7 +235,7 @@ function createEmptyContact(): UserContactPerson {
     age: undefined,
     relation: '',
     phone: '',
-    address: '',
+    address: ''
   };
 }
 
@@ -228,7 +247,7 @@ function createEmptyOther(): UserOtherInfo {
     otherCertificates: '',
     bankCard: '',
     socialCard: '',
-    other: '',
+    other: ''
   };
 }
 
@@ -255,7 +274,7 @@ function formatSex(sex: string | undefined): string {
   const map: Record<string, string> = {
     '0': '未知',
     '1': '男',
-    '2': '女',
+    '2': '女'
   };
   return map[sex] || '未知';
 }
@@ -311,9 +330,7 @@ async function loadData() {
       eduStartTimestamps.value = eduForm.value.map(item =>
         item.stratDate ? new Date(item.stratDate).getTime() : null
       );
-      eduEndTimestamps.value = eduForm.value.map(item =>
-        item.endDate ? new Date(item.endDate).getTime() : null
-      );
+      eduEndTimestamps.value = eduForm.value.map(item => (item.endDate ? new Date(item.endDate).getTime() : null));
     } else {
       eduForm.value = [createEmptyDegree()];
       eduStartTimestamps.value = [null];
@@ -325,9 +342,7 @@ async function loadData() {
       workStartTimestamps.value = workForm.value.map(item =>
         item.stratDate ? new Date(item.stratDate).getTime() : null
       );
-      workEndTimestamps.value = workForm.value.map(item =>
-        item.endDate ? new Date(item.endDate).getTime() : null
-      );
+      workEndTimestamps.value = workForm.value.map(item => (item.endDate ? new Date(item.endDate).getTime() : null));
     } else {
       workForm.value = [createEmptyWork()];
       workStartTimestamps.value = [null];
@@ -366,7 +381,7 @@ async function handleSaveInfo() {
   try {
     await saveUserInfo({
       ...infoForm,
-      userId: userId.value,
+      userId: userId.value
     } as Record<string, unknown>);
     message.success('保存成功');
     infoFlag.value = true;
@@ -381,7 +396,8 @@ async function handleSaveInfo() {
 // 验证基本信息
 function validateBasicInfo(): boolean {
   const mobileRules = /^1[3-9]\d{9}$/;
-  const idCardRules = /^(([1-9][0-9]{5}(19|20)[0-9]{2}((0[1-9])|(1[0-2]))([0-2][1-9]|10|20|30|31)[0-9]{3}([0-9]|X|x))|([1-9][0-9]{5}[0-9]{2}((0[1-9])|(1[0-2]))([0-2][1-9]|10|20|30|31)[0-9]{3}))$/;
+  const idCardRules =
+    /^(([1-9][0-9]{5}(19|20)[0-9]{2}((0[1-9])|(1[0-2]))([0-2][1-9]|10|20|30|31)[0-9]{3}([0-9]|X|x))|([1-9][0-9]{5}[0-9]{2}((0[1-9])|(1[0-2]))([0-2][1-9]|10|20|30|31)[0-9]{3}))$/;
   const emailRules = /^\w[-\w.+]*@([A-Za-z0-9][-A-Za-z0-9]+\.)+[A-Za-z]{2,14}$/;
 
   if (infoForm.mobile && !mobileRules.test(infoForm.mobile)) {
@@ -409,8 +425,8 @@ async function handleSaveEdu() {
     await saveUserDegree({
       userDegreeList: eduForm.value.map(item => ({
         ...item,
-        userId: userId.value,
-      })),
+        userId: userId.value
+      }))
     });
     message.success('保存成功');
     eduFlag.value = true;
@@ -429,8 +445,8 @@ async function handleSaveWork() {
     await saveUserWork({
       userJobInfoList: workForm.value.map(item => ({
         ...item,
-        userId: userId.value,
-      })),
+        userId: userId.value
+      }))
     });
     message.success('保存成功');
     workFlag.value = true;
@@ -449,8 +465,8 @@ async function handleSaveContacts() {
     await saveHomePerson({
       userContactPersonList: contactsForm.value.map(item => ({
         ...item,
-        userId: userId.value,
-      })),
+        userId: userId.value
+      }))
     });
     message.success('保存成功');
     contactsFlag.value = true;
@@ -469,8 +485,8 @@ async function handleSaveOther() {
     await saveOrderMessage({
       userOtherInfoList: otherForm.value.map(item => ({
         ...item,
-        userId: userId.value,
-      })),
+        userId: userId.value
+      }))
     });
     message.success('保存成功');
     otherFlag.value = true;
@@ -631,12 +647,14 @@ const eduColumns: DataTableColumns<UserDegree> = [
   {
     title: '学校',
     key: 'school',
-    render: (row) => {
+    render: row => {
       if (!eduFlag.value) {
         return h(NInput, {
           value: row.school,
           placeholder: '学校',
-          onUpdateValue: (val) => { row.school = val; }
+          onUpdateValue: val => {
+            row.school = val;
+          }
         });
       }
       return row.school || '-';
@@ -645,12 +663,14 @@ const eduColumns: DataTableColumns<UserDegree> = [
   {
     title: '专业',
     key: 'profession',
-    render: (row) => {
+    render: row => {
       if (!eduFlag.value) {
         return h(NInput, {
           value: row.profession,
           placeholder: '专业',
-          onUpdateValue: (val) => { row.profession = val; }
+          onUpdateValue: val => {
+            row.profession = val;
+          }
         });
       }
       return row.profession || '-';
@@ -659,14 +679,16 @@ const eduColumns: DataTableColumns<UserDegree> = [
   {
     title: '教育程度',
     key: 'educationalLevel',
-    render: (row) => {
+    render: row => {
       if (!eduFlag.value) {
         return h(NSelect, {
           value: row.educationalLevel,
           options: selectData.eduOptions.map(o => ({ label: o.label, value: o.key })),
           placeholder: '教育程度',
           style: 'width: 100%',
-          onUpdateValue: (val) => { row.educationalLevel = val; }
+          onUpdateValue: val => {
+            row.educationalLevel = val;
+          }
         });
       }
       const opt = selectData.eduOptions.find(o => o.key === row.educationalLevel);
@@ -679,27 +701,40 @@ const eduColumns: DataTableColumns<UserDegree> = [
     width: 120,
     render: (row, index) => {
       if (!eduFlag.value) {
-        return h(NUpload, {
-          action: uploadUrl,
-          headers: uploadHeaders,
-          data: { direName: 'degree' },
-          'show-file-list': false,
-          onFinish: (options: { file: UploadFileInfo }) => handleCertUpload(options, index)
-        }, {
-          default: () => h(NButton, { size: 'small' }, {
-            icon: () => h(NIcon, null, { default: () => h(CloudUploadOutline) }),
-            default: () => row.dataFileList?.length ? '查看' : '上传'
-          })
-        });
+        return h(
+          NUpload,
+          {
+            action: uploadUrl,
+            headers: uploadHeaders,
+            data: { direName: 'degree' },
+            'show-file-list': false,
+            onFinish: (options: { file: UploadFileInfo }) => handleCertUpload(options, index)
+          },
+          {
+            default: () =>
+              h(
+                NButton,
+                { size: 'small' },
+                {
+                  icon: () => h(NIcon, null, { default: () => h(CloudUploadOutline) }),
+                  default: () => (row.dataFileList?.length ? '查看' : '上传')
+                }
+              )
+          }
+        );
       }
       if (row.dataFileList?.length) {
         return row.dataFileList.map((file, fIdx) =>
-          h('a', {
-            key: fIdx,
-            href: file.fileUrl || `/api${file.filePath}`,
-            target: '_blank',
-            class: 'file-link'
-          }, file.fileName)
+          h(
+            'a',
+            {
+              key: fIdx,
+              href: file.fileUrl || `/api${file.filePath}`,
+              target: '_blank',
+              class: 'file-link'
+            },
+            file.fileName
+          )
         );
       }
       return '-';
@@ -708,12 +743,14 @@ const eduColumns: DataTableColumns<UserDegree> = [
   {
     title: '备注',
     key: 'remarks',
-    render: (row) => {
+    render: row => {
       if (!eduFlag.value) {
         return h(NInput, {
           value: row.remarks,
           placeholder: '备注',
-          onUpdateValue: (val) => { row.remarks = val; }
+          onUpdateValue: val => {
+            row.remarks = val;
+          }
         });
       }
       return row.remarks || '-';
@@ -725,13 +762,17 @@ const eduColumns: DataTableColumns<UserDegree> = [
     width: 80,
     render: (row, index) => {
       if (!eduFlag.value) {
-        return h(NButton, {
-          size: 'small',
-          type: 'error',
-          onClick: () => handleDeleteEdu(index)
-        }, {
-          icon: () => h(NIcon, null, { default: () => h(TrashOutline) })
-        });
+        return h(
+          NButton,
+          {
+            size: 'small',
+            type: 'error',
+            onClick: () => handleDeleteEdu(index)
+          },
+          {
+            icon: () => h(NIcon, null, { default: () => h(TrashOutline) })
+          }
+        );
       }
       return '-';
     }
@@ -761,12 +802,14 @@ const workColumns: DataTableColumns<UserJobInfo> = [
   {
     title: '单位名称',
     key: 'unitName',
-    render: (row) => {
+    render: row => {
       if (!workFlag.value) {
         return h(NInput, {
           value: row.unitName,
           placeholder: '单位名称',
-          onUpdateValue: (val) => { row.unitName = val; }
+          onUpdateValue: val => {
+            row.unitName = val;
+          }
         });
       }
       return row.unitName || '-';
@@ -775,12 +818,14 @@ const workColumns: DataTableColumns<UserJobInfo> = [
   {
     title: '岗位',
     key: 'post',
-    render: (row) => {
+    render: row => {
       if (!workFlag.value) {
         return h(NInput, {
           value: row.post,
           placeholder: '岗位',
-          onUpdateValue: (val) => { row.post = val; }
+          onUpdateValue: val => {
+            row.post = val;
+          }
         });
       }
       return row.post || '-';
@@ -807,12 +852,14 @@ const workColumns: DataTableColumns<UserJobInfo> = [
   {
     title: '离职证明',
     key: 'certificate',
-    render: (row) => {
+    render: row => {
       if (!workFlag.value) {
         return h(NInput, {
           value: row.certificate,
           placeholder: '离职证明',
-          onUpdateValue: (val) => { row.certificate = val; }
+          onUpdateValue: val => {
+            row.certificate = val;
+          }
         });
       }
       return row.certificate || '-';
@@ -821,12 +868,14 @@ const workColumns: DataTableColumns<UserJobInfo> = [
   {
     title: '备注',
     key: 'remarks',
-    render: (row) => {
+    render: row => {
       if (!workFlag.value) {
         return h(NInput, {
           value: row.remarks,
           placeholder: '备注',
-          onUpdateValue: (val) => { row.remarks = val; }
+          onUpdateValue: val => {
+            row.remarks = val;
+          }
         });
       }
       return row.remarks || '-';
@@ -838,13 +887,17 @@ const workColumns: DataTableColumns<UserJobInfo> = [
     width: 80,
     render: (row, index) => {
       if (!workFlag.value) {
-        return h(NButton, {
-          size: 'small',
-          type: 'error',
-          onClick: () => handleDeleteWork(index)
-        }, {
-          icon: () => h(NIcon, null, { default: () => h(TrashOutline) })
-        });
+        return h(
+          NButton,
+          {
+            size: 'small',
+            type: 'error',
+            onClick: () => handleDeleteWork(index)
+          },
+          {
+            icon: () => h(NIcon, null, { default: () => h(TrashOutline) })
+          }
+        );
       }
       return '-';
     }
@@ -856,12 +909,14 @@ const contactsColumns: DataTableColumns<UserContactPerson> = [
   {
     title: '姓名',
     key: 'name',
-    render: (row) => {
+    render: row => {
       if (!contactsFlag.value) {
         return h(NInput, {
           value: row.name,
           placeholder: '姓名',
-          onUpdateValue: (val) => { row.name = val; }
+          onUpdateValue: val => {
+            row.name = val;
+          }
         });
       }
       return row.name || '-';
@@ -871,14 +926,16 @@ const contactsColumns: DataTableColumns<UserContactPerson> = [
     title: '性别',
     key: 'sex',
     width: 80,
-    render: (row) => {
+    render: row => {
       if (!contactsFlag.value) {
         return h(NSelect, {
           value: row.sex,
           options: selectData.sexOptions.map(o => ({ label: o.label, value: o.key })),
           placeholder: '性别',
           style: 'width: 100%',
-          onUpdateValue: (val) => { row.sex = val; }
+          onUpdateValue: val => {
+            row.sex = val;
+          }
         });
       }
       return formatSex(row.sex);
@@ -888,12 +945,14 @@ const contactsColumns: DataTableColumns<UserContactPerson> = [
     title: '年龄',
     key: 'age',
     width: 80,
-    render: (row) => {
+    render: row => {
       if (!contactsFlag.value) {
         return h(NInput, {
           value: row.age?.toString() || '',
           placeholder: '年龄',
-          onUpdateValue: (val) => { row.age = val ? parseInt(val) : undefined; }
+          onUpdateValue: val => {
+            row.age = val ? Number.parseInt(val) : undefined;
+          }
         });
       }
       return row.age?.toString() || '-';
@@ -902,12 +961,14 @@ const contactsColumns: DataTableColumns<UserContactPerson> = [
   {
     title: '关系',
     key: 'relation',
-    render: (row) => {
+    render: row => {
       if (!contactsFlag.value) {
         return h(NInput, {
           value: row.relation,
           placeholder: '关系',
-          onUpdateValue: (val) => { row.relation = val; }
+          onUpdateValue: val => {
+            row.relation = val;
+          }
         });
       }
       return row.relation || '-';
@@ -916,12 +977,14 @@ const contactsColumns: DataTableColumns<UserContactPerson> = [
   {
     title: '手机',
     key: 'phone',
-    render: (row) => {
+    render: row => {
       if (!contactsFlag.value) {
         return h(NInput, {
           value: row.phone,
           placeholder: '手机',
-          onUpdateValue: (val) => { row.phone = val; }
+          onUpdateValue: val => {
+            row.phone = val;
+          }
         });
       }
       return row.phone || '-';
@@ -930,12 +993,14 @@ const contactsColumns: DataTableColumns<UserContactPerson> = [
   {
     title: '通讯地址',
     key: 'address',
-    render: (row) => {
+    render: row => {
       if (!contactsFlag.value) {
         return h(NInput, {
           value: row.address,
           placeholder: '通讯地址',
-          onUpdateValue: (val) => { row.address = val; }
+          onUpdateValue: val => {
+            row.address = val;
+          }
         });
       }
       return row.address || '-';
@@ -947,13 +1012,17 @@ const contactsColumns: DataTableColumns<UserContactPerson> = [
     width: 80,
     render: (row, index) => {
       if (!contactsFlag.value) {
-        return h(NButton, {
-          size: 'small',
-          type: 'error',
-          onClick: () => handleDeleteContacts(index)
-        }, {
-          icon: () => h(NIcon, null, { default: () => h(TrashOutline) })
-        });
+        return h(
+          NButton,
+          {
+            size: 'small',
+            type: 'error',
+            onClick: () => handleDeleteContacts(index)
+          },
+          {
+            icon: () => h(NIcon, null, { default: () => h(TrashOutline) })
+          }
+        );
       }
       return '-';
     }
@@ -965,12 +1034,14 @@ const otherColumns: DataTableColumns<UserOtherInfo> = [
   {
     title: '送达学历证书地址',
     key: 'address',
-    render: (row) => {
+    render: row => {
       if (!otherFlag.value) {
         return h(NInput, {
           value: row.address,
           placeholder: '送达学历证书地址',
-          onUpdateValue: (val) => { row.address = val; }
+          onUpdateValue: val => {
+            row.address = val;
+          }
         });
       }
       return row.address || '-';
@@ -979,12 +1050,14 @@ const otherColumns: DataTableColumns<UserOtherInfo> = [
   {
     title: '学历证书',
     key: 'certificat',
-    render: (row) => {
+    render: row => {
       if (!otherFlag.value) {
         return h(NInput, {
           value: row.certificat,
           placeholder: '学历证书',
-          onUpdateValue: (val) => { row.certificat = val; }
+          onUpdateValue: val => {
+            row.certificat = val;
+          }
         });
       }
       return row.certificat || '-';
@@ -993,12 +1066,14 @@ const otherColumns: DataTableColumns<UserOtherInfo> = [
   {
     title: '其他证书',
     key: 'otherCertificates',
-    render: (row) => {
+    render: row => {
       if (!otherFlag.value) {
         return h(NInput, {
           value: row.otherCertificates,
           placeholder: '其他证书',
-          onUpdateValue: (val) => { row.otherCertificates = val; }
+          onUpdateValue: val => {
+            row.otherCertificates = val;
+          }
         });
       }
       return row.otherCertificates || '-';
@@ -1007,12 +1082,14 @@ const otherColumns: DataTableColumns<UserOtherInfo> = [
   {
     title: '银行卡',
     key: 'bankCard',
-    render: (row) => {
+    render: row => {
       if (!otherFlag.value) {
         return h(NInput, {
           value: row.bankCard,
           placeholder: '银行卡',
-          onUpdateValue: (val) => { row.bankCard = val; }
+          onUpdateValue: val => {
+            row.bankCard = val;
+          }
         });
       }
       return row.bankCard || '-';
@@ -1021,12 +1098,14 @@ const otherColumns: DataTableColumns<UserOtherInfo> = [
   {
     title: '社保卡',
     key: 'socialCard',
-    render: (row) => {
+    render: row => {
       if (!otherFlag.value) {
         return h(NInput, {
           value: row.socialCard,
           placeholder: '社保卡',
-          onUpdateValue: (val) => { row.socialCard = val; }
+          onUpdateValue: val => {
+            row.socialCard = val;
+          }
         });
       }
       return row.socialCard || '-';
@@ -1035,12 +1114,14 @@ const otherColumns: DataTableColumns<UserOtherInfo> = [
   {
     title: '其他',
     key: 'other',
-    render: (row) => {
+    render: row => {
       if (!otherFlag.value) {
         return h(NInput, {
           value: row.other,
           placeholder: '其他',
-          onUpdateValue: (val) => { row.other = val; }
+          onUpdateValue: val => {
+            row.other = val;
+          }
         });
       }
       return row.other || '-';
@@ -1052,13 +1133,17 @@ const otherColumns: DataTableColumns<UserOtherInfo> = [
     width: 80,
     render: (row, index) => {
       if (!otherFlag.value) {
-        return h(NButton, {
-          size: 'small',
-          type: 'error',
-          onClick: () => handleDeleteOther(index)
-        }, {
-          icon: () => h(NIcon, null, { default: () => h(TrashOutline) })
-        });
+        return h(
+          NButton,
+          {
+            size: 'small',
+            type: 'error',
+            onClick: () => handleDeleteOther(index)
+          },
+          {
+            icon: () => h(NIcon, null, { default: () => h(TrashOutline) })
+          }
+        );
       }
       return '-';
     }
@@ -1067,7 +1152,7 @@ const otherColumns: DataTableColumns<UserOtherInfo> = [
 
 // 证书上传处理
 function handleCertUpload(options: { file: UploadFileInfo; event?: Event }, index: number) {
-  const response = (options.file.response as any);
+  const response = options.file.response as any;
   if (response?.code === '0' || response?.code === 0) {
     const fileData = response.data;
     if (!eduForm.value[index].dataFileList) {
@@ -1076,7 +1161,7 @@ function handleCertUpload(options: { file: UploadFileInfo; event?: Event }, inde
     eduForm.value[index].dataFileList!.push({
       fileName: fileData.name,
       filePath: fileData.relativeUrl,
-      fileUrl: '/api' + fileData.relativeUrl,
+      fileUrl: `/api${fileData.relativeUrl}`
     });
     message.success('上传成功');
   } else {
@@ -1086,9 +1171,9 @@ function handleCertUpload(options: { file: UploadFileInfo; event?: Event }, inde
 
 // 头像上传处理
 function handleAvatarUpload(options: { file: UploadFileInfo; event?: Event }) {
-  const response = (options.file.response as any);
+  const response = options.file.response as any;
   if (response?.code === '0' || response?.code === 0) {
-    userInfo.value.avatar = '/api' + response.data.relativeUrl;
+    userInfo.value.avatar = `/api${response.data.relativeUrl}`;
     showAvatarUpload.value = false;
     message.success('头像更新成功');
   } else {
@@ -1168,7 +1253,14 @@ onMounted(() => {
         <div class="profile-header">
           <!-- 头像区域 -->
           <div class="avatar-section">
-            <div class="avatar-wrapper" @click="showAvatarUpload = true" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div
+              class="avatar-wrapper"
+              role="button"
+              tabindex="0"
+              @click="showAvatarUpload = true"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <NAvatar :size="100" :src="userInfo.avatar" round class="avatar">
                 {{ userInfo.name?.charAt(0) || '用' }}
               </NAvatar>
@@ -1185,11 +1277,20 @@ onMounted(() => {
               <div class="name-row">
                 <span class="name">{{ userInfo.name }}</span>
                 <NTag v-if="userInfo.verified" color="success" size="small">
-                  <template #icon><NIcon aria-hidden="true"><ShieldCheckmarkOutline /></NIcon></template>
+                  <template #icon>
+                    <NIcon aria-hidden="true"><ShieldCheckmarkOutline /></NIcon>
+                  </template>
                   已实名认证
                 </NTag>
               </div>
-              <div class="qrcode-btn" @click="handleViewQrCode" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              <div
+                class="qrcode-btn"
+                role="button"
+                tabindex="0"
+                @click="handleViewQrCode"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <Icon icon="ion:-qr-code-outline" aria-hidden="true" />
               </div>
             </div>
@@ -1203,7 +1304,7 @@ onMounted(() => {
                 <NIcon aria-hidden="true"><CalendarOutline /></NIcon>
                 入职时间：{{ infoForm.entryDate || '未知' }}
               </span>
-              <span class="meta-item" v-if="infoSelectData.degree">
+              <span v-if="infoSelectData.degree" class="meta-item">
                 <NIcon aria-hidden="true"><SchoolOutline /></NIcon>
                 {{ infoSelectData.degree }}
               </span>
@@ -1236,29 +1337,22 @@ onMounted(() => {
 
         <!-- 操作按钮 -->
         <div class="action-toolbar">
-          <NButton
-            v-show="editBtnFlag"
-            size="small"
-            @click="handleResetPassword"
-          >
-            <template #icon><NIcon aria-hidden="true"><KeyOutline /></NIcon></template>
+          <NButton v-show="editBtnFlag" size="small" @click="handleResetPassword">
+            <template #icon>
+              <NIcon aria-hidden="true"><KeyOutline /></NIcon>
+            </template>
             重置密码
           </NButton>
-          <NButton
-            v-show="editBtnFlag"
-            type="primary"
-            size="small"
-            @click="handlePersonalSettings"
-          >
-            <template #icon><NIcon aria-hidden="true"><SettingsOutline /></NIcon></template>
+          <NButton v-show="editBtnFlag" type="primary" size="small" @click="handlePersonalSettings">
+            <template #icon>
+              <NIcon aria-hidden="true"><SettingsOutline /></NIcon>
+            </template>
             个人设置
           </NButton>
-          <NButton
-            size="small"
-            @click="handleLogout"
-            type="warning"
-          >
-            <template #icon><NIcon aria-hidden="true"><LogOutOutline /></NIcon></template>
+          <NButton size="small" type="warning" @click="handleLogout">
+            <template #icon>
+              <NIcon aria-hidden="true"><LogOutOutline /></NIcon>
+            </template>
             退出登录
           </NButton>
         </div>
@@ -1266,15 +1360,21 @@ onMounted(() => {
         <!-- 功能按钮 -->
         <div class="function-toolbar">
           <NButton size="small" @click="handleHomePage">
-            <template #icon><NIcon aria-hidden="true"><HomeOutline /></NIcon></template>
+            <template #icon>
+              <NIcon aria-hidden="true"><HomeOutline /></NIcon>
+            </template>
             主页
           </NButton>
           <NButton size="small" @click="handleSocialHome">
-            <template #icon><NIcon aria-hidden="true"><GlobeOutline /></NIcon></template>
+            <template #icon>
+              <NIcon aria-hidden="true"><GlobeOutline /></NIcon>
+            </template>
             社区主页
           </NButton>
           <NButton size="small" type="info" @click="handleIM">
-            <template #icon><NIcon aria-hidden="true"><ChatbubblesOutline /></NIcon></template>
+            <template #icon>
+              <NIcon aria-hidden="true"><ChatbubblesOutline /></NIcon>
+            </template>
             聊天
           </NButton>
         </div>
@@ -1289,22 +1389,16 @@ onMounted(() => {
               <div class="section-header">
                 <span class="section-title">基本信息</span>
                 <div class="section-actions">
-                  <NButton
-                    v-show="editBtnFlag && infoFlag"
-                    size="small"
-                    type="primary"
-                    @click="infoFlag = false"
-                  >
-                    <template #icon><NIcon aria-hidden="true"><CreateOutline /></NIcon></template>
+                  <NButton v-show="editBtnFlag && infoFlag" size="small" type="primary" @click="infoFlag = false">
+                    <template #icon>
+                      <NIcon aria-hidden="true"><CreateOutline /></NIcon>
+                    </template>
                     编辑
                   </NButton>
-                  <NButton
-                    v-show="!infoFlag"
-                    size="small"
-                    type="success"
-                    @click="handleSaveInfo"
-                  >
-                    <template #icon><NIcon aria-hidden="true"><CheckmarkOutline /></NIcon></template>
+                  <NButton v-show="!infoFlag" size="small" type="success" @click="handleSaveInfo">
+                    <template #icon>
+                      <NIcon aria-hidden="true"><CheckmarkOutline /></NIcon>
+                    </template>
                     保存
                   </NButton>
                 </div>
@@ -1330,16 +1424,12 @@ onMounted(() => {
                     style="width: 100%"
                     @update:value="handleBirthdayChange"
                   />
-                  <span class="info-value" v-else>{{ infoForm.birthday || '-' }}</span>
+                  <span v-else class="info-value">{{ infoForm.birthday || '-' }}</span>
                 </div>
                 <div class="info-item editable">
                   <span class="info-label">籍贯</span>
-                  <NInput
-                    v-if="!infoFlag"
-                    v-model:value="infoForm.nativePlace"
-                    placeholder="请输入籍贯"
-                  />
-                  <span class="info-value" v-else>{{ infoForm.nativePlace || '-' }}</span>
+                  <NInput v-if="!infoFlag" v-model:value="infoForm.nativePlace" placeholder="请输入籍贯" />
+                  <span v-else class="info-value">{{ infoForm.nativePlace || '-' }}</span>
                 </div>
                 <div class="info-item">
                   <span class="info-label">工号</span>
@@ -1371,16 +1461,12 @@ onMounted(() => {
                     style="width: 100%"
                     @update:value="handleDegreeChange"
                   />
-                  <span class="info-value" v-else>{{ infoSelectData.degree || '-' }}</span>
+                  <span v-else class="info-value">{{ infoSelectData.degree || '-' }}</span>
                 </div>
                 <div class="info-item editable">
                   <span class="info-label">专业</span>
-                  <NInput
-                    v-if="!infoFlag"
-                    v-model:value="infoForm.profession"
-                    placeholder="请输入专业"
-                  />
-                  <span class="info-value" v-else>{{ infoForm.profession || '-' }}</span>
+                  <NInput v-if="!infoFlag" v-model:value="infoForm.profession" placeholder="请输入专业" />
+                  <span v-else class="info-value">{{ infoForm.profession || '-' }}</span>
                 </div>
                 <div class="info-item">
                   <span class="info-label">入职时间</span>
@@ -1388,11 +1474,7 @@ onMounted(() => {
                 </div>
                 <div class="info-item editable full-width">
                   <span class="info-label">现住址</span>
-                  <NInput
-                    v-if="!infoFlag"
-                    v-model:value="infoForm.currentAddress"
-                    placeholder="请输入现住址"
-                  />
+                  <NInput v-if="!infoFlag" v-model:value="infoForm.currentAddress" placeholder="请输入现住址" />
                   <NTooltip v-else>
                     <template #trigger>{{ infoForm.currentAddress || '-' }}</template>
                     {{ infoForm.currentAddress }}
@@ -1400,11 +1482,7 @@ onMounted(() => {
                 </div>
                 <div class="info-item editable full-width">
                   <span class="info-label">家庭住址</span>
-                  <NInput
-                    v-if="!infoFlag"
-                    v-model:value="infoForm.homeAddress"
-                    placeholder="请输入家庭住址"
-                  />
+                  <NInput v-if="!infoFlag" v-model:value="infoForm.homeAddress" placeholder="请输入家庭住址" />
                   <NTooltip v-else>
                     <template #trigger>{{ infoForm.homeAddress || '-' }}</template>
                     {{ infoForm.homeAddress }}
@@ -1412,12 +1490,8 @@ onMounted(() => {
                 </div>
                 <div class="info-item editable">
                   <span class="info-label">手机</span>
-                  <NInput
-                    v-if="!infoFlag"
-                    v-model:value="infoForm.mobile"
-                    placeholder="请输入手机号"
-                  />
-                  <span class="info-value" v-else>{{ infoForm.mobile || '-' }}</span>
+                  <NInput v-if="!infoFlag" v-model:value="infoForm.mobile" placeholder="请输入手机号" />
+                  <span v-else class="info-value">{{ infoForm.mobile || '-' }}</span>
                 </div>
                 <div class="info-item editable">
                   <span class="info-label">婚姻状态</span>
@@ -1429,15 +1503,11 @@ onMounted(() => {
                     style="width: 100%"
                     @update:value="handleMaritalChange"
                   />
-                  <span class="info-value" v-else>{{ infoSelectData.maritalStatus || '-' }}</span>
+                  <span v-else class="info-value">{{ infoSelectData.maritalStatus || '-' }}</span>
                 </div>
                 <div class="info-item editable">
                   <span class="info-label">身份证</span>
-                  <NInput
-                    v-if="!infoFlag"
-                    v-model:value="infoForm.cardId"
-                    placeholder="请输入身份证号"
-                  />
+                  <NInput v-if="!infoFlag" v-model:value="infoForm.cardId" placeholder="请输入身份证号" />
                   <NTooltip v-else>
                     <template #trigger>{{ infoForm.cardId || '-' }}</template>
                     {{ infoForm.cardId }}
@@ -1445,11 +1515,7 @@ onMounted(() => {
                 </div>
                 <div class="info-item editable">
                   <span class="info-label">邮箱</span>
-                  <NInput
-                    v-if="!infoFlag"
-                    v-model:value="infoForm.email"
-                    placeholder="请输入邮箱"
-                  />
+                  <NInput v-if="!infoFlag" v-model:value="infoForm.email" placeholder="请输入邮箱" />
                   <NTooltip v-else>
                     <template #trigger>{{ infoForm.email || '-' }}</template>
                     {{ infoForm.email }}
@@ -1457,12 +1523,8 @@ onMounted(() => {
                 </div>
                 <div class="info-item editable">
                   <span class="info-label">微信</span>
-                  <NInput
-                    v-if="!infoFlag"
-                    v-model:value="infoForm.wechatId"
-                    placeholder="请输入微信"
-                  />
-                  <span class="info-value" v-else>{{ infoForm.wechatId || '-' }}</span>
+                  <NInput v-if="!infoFlag" v-model:value="infoForm.wechatId" placeholder="请输入微信" />
+                  <span v-else class="info-value">{{ infoForm.wechatId || '-' }}</span>
                 </div>
               </div>
             </div>
@@ -1474,31 +1536,22 @@ onMounted(() => {
               <div class="section-header">
                 <span class="section-title">学历信息</span>
                 <div class="section-actions">
-                  <NButton
-                    v-show="editBtnFlag && !eduFlag"
-                    size="small"
-                    type="primary"
-                    @click="handleAddEdu"
-                  >
-                    <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
+                  <NButton v-show="editBtnFlag && !eduFlag" size="small" type="primary" @click="handleAddEdu">
+                    <template #icon>
+                      <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                    </template>
                     新建
                   </NButton>
-                  <NButton
-                    v-show="editBtnFlag && eduFlag"
-                    size="small"
-                    type="primary"
-                    @click="eduFlag = false"
-                  >
-                    <template #icon><NIcon aria-hidden="true"><CreateOutline /></NIcon></template>
+                  <NButton v-show="editBtnFlag && eduFlag" size="small" type="primary" @click="eduFlag = false">
+                    <template #icon>
+                      <NIcon aria-hidden="true"><CreateOutline /></NIcon>
+                    </template>
                     编辑
                   </NButton>
-                  <NButton
-                    v-show="!eduFlag"
-                    size="small"
-                    type="success"
-                    @click="handleSaveEdu"
-                  >
-                    <template #icon><NIcon aria-hidden="true"><CheckmarkOutline /></NIcon></template>
+                  <NButton v-show="!eduFlag" size="small" type="success" @click="handleSaveEdu">
+                    <template #icon>
+                      <NIcon aria-hidden="true"><CheckmarkOutline /></NIcon>
+                    </template>
                     保存
                   </NButton>
                 </div>
@@ -1543,19 +1596,11 @@ onMounted(() => {
                       <span v-else>{{ item.endDate || '-' }}</span>
                     </td>
                     <td>
-                      <NInput
-                        v-if="!eduFlag"
-                        v-model:value="item.school"
-                        placeholder="学校"
-                      />
+                      <NInput v-if="!eduFlag" v-model:value="item.school" placeholder="学校" />
                       <span v-else>{{ item.school || '-' }}</span>
                     </td>
                     <td>
-                      <NInput
-                        v-if="!eduFlag"
-                        v-model:value="item.profession"
-                        placeholder="专业"
-                      />
+                      <NInput v-if="!eduFlag" v-model:value="item.profession" placeholder="专业" />
                       <span v-else>{{ item.profession || '-' }}</span>
                     </td>
                     <td>
@@ -1566,7 +1611,9 @@ onMounted(() => {
                         placeholder="教育程度"
                         style="width: 100%"
                       />
-                      <span v-else>{{ selectData.eduOptions.find(o => o.key === item.educationalLevel)?.label || '-' }}</span>
+                      <span v-else>
+                        {{ selectData.eduOptions.find(o => o.key === item.educationalLevel)?.label || '-' }}
+                      </span>
                     </td>
                     <td>
                       <div v-if="!eduFlag" class="file-upload-cell">
@@ -1578,7 +1625,9 @@ onMounted(() => {
                           @finish="(options: any) => handleCertUpload(options, index)"
                         >
                           <NButton size="small">
-                            <template #icon><NIcon aria-hidden="true"><CloudUploadOutline /></NIcon></template>
+                            <template #icon>
+                              <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
+                            </template>
                             {{ item.dataFileList?.length ? '查看' : '上传' }}
                           </NButton>
                         </NUpload>
@@ -1610,11 +1659,7 @@ onMounted(() => {
                       </template>
                     </td>
                     <td>
-                      <NInput
-                        v-if="!eduFlag"
-                        v-model:value="item.remarks"
-                        placeholder="备注"
-                      />
+                      <NInput v-if="!eduFlag" v-model:value="item.remarks" placeholder="备注" />
                       <span v-else>{{ item.remarks || '-' }}</span>
                     </td>
                   </tr>
@@ -1629,31 +1674,22 @@ onMounted(() => {
               <div class="section-header">
                 <span class="section-title">工作信息</span>
                 <div class="section-actions">
-                  <NButton
-                    v-show="editBtnFlag && !workFlag"
-                    size="small"
-                    type="primary"
-                    @click="handleAddWork"
-                  >
-                    <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
+                  <NButton v-show="editBtnFlag && !workFlag" size="small" type="primary" @click="handleAddWork">
+                    <template #icon>
+                      <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                    </template>
                     新建
                   </NButton>
-                  <NButton
-                    v-show="editBtnFlag && workFlag"
-                    size="small"
-                    type="primary"
-                    @click="workFlag = false"
-                  >
-                    <template #icon><NIcon aria-hidden="true"><CreateOutline /></NIcon></template>
+                  <NButton v-show="editBtnFlag && workFlag" size="small" type="primary" @click="workFlag = false">
+                    <template #icon>
+                      <NIcon aria-hidden="true"><CreateOutline /></NIcon>
+                    </template>
                     编辑
                   </NButton>
-                  <NButton
-                    v-show="!workFlag"
-                    size="small"
-                    type="success"
-                    @click="handleSaveWork"
-                  >
-                    <template #icon><NIcon aria-hidden="true"><CheckmarkOutline /></NIcon></template>
+                  <NButton v-show="!workFlag" size="small" type="success" @click="handleSaveWork">
+                    <template #icon>
+                      <NIcon aria-hidden="true"><CheckmarkOutline /></NIcon>
+                    </template>
                     保存
                   </NButton>
                 </div>
@@ -1685,19 +1721,11 @@ onMounted(() => {
                       <span v-else>{{ item.stratDate || '-' }}</span>
                     </td>
                     <td>
-                      <NInput
-                        v-if="!workFlag"
-                        v-model:value="item.unitName"
-                        placeholder="单位名称"
-                      />
+                      <NInput v-if="!workFlag" v-model:value="item.unitName" placeholder="单位名称" />
                       <span v-else>{{ item.unitName || '-' }}</span>
                     </td>
                     <td>
-                      <NInput
-                        v-if="!workFlag"
-                        v-model:value="item.post"
-                        placeholder="岗位"
-                      />
+                      <NInput v-if="!workFlag" v-model:value="item.post" placeholder="岗位" />
                       <span v-else>{{ item.post || '-' }}</span>
                     </td>
                     <td>
@@ -1713,19 +1741,11 @@ onMounted(() => {
                       <span v-else>{{ item.endDate || '-' }}</span>
                     </td>
                     <td>
-                      <NInput
-                        v-if="!workFlag"
-                        v-model:value="item.certificate"
-                        placeholder="离职证明"
-                      />
+                      <NInput v-if="!workFlag" v-model:value="item.certificate" placeholder="离职证明" />
                       <span v-else>{{ item.certificate || '-' }}</span>
                     </td>
                     <td>
-                      <NInput
-                        v-if="!workFlag"
-                        v-model:value="item.remarks"
-                        placeholder="备注"
-                      />
+                      <NInput v-if="!workFlag" v-model:value="item.remarks" placeholder="备注" />
                       <span v-else>{{ item.remarks || '-' }}</span>
                     </td>
                   </tr>
@@ -1740,13 +1760,10 @@ onMounted(() => {
               <div class="section-header">
                 <span class="section-title">家庭联系人</span>
                 <div class="section-actions">
-                  <NButton
-                    v-show="editBtnFlag && !contactsFlag"
-                    size="small"
-                    type="primary"
-                    @click="handleAddContacts"
-                  >
-                    <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
+                  <NButton v-show="editBtnFlag && !contactsFlag" size="small" type="primary" @click="handleAddContacts">
+                    <template #icon>
+                      <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                    </template>
                     新建
                   </NButton>
                   <NButton
@@ -1755,16 +1772,15 @@ onMounted(() => {
                     type="primary"
                     @click="contactsFlag = false"
                   >
-                    <template #icon><NIcon aria-hidden="true"><CreateOutline /></NIcon></template>
+                    <template #icon>
+                      <NIcon aria-hidden="true"><CreateOutline /></NIcon>
+                    </template>
                     编辑
                   </NButton>
-                  <NButton
-                    v-show="!contactsFlag"
-                    size="small"
-                    type="success"
-                    @click="handleSaveContacts"
-                  >
-                    <template #icon><NIcon aria-hidden="true"><CheckmarkOutline /></NIcon></template>
+                  <NButton v-show="!contactsFlag" size="small" type="success" @click="handleSaveContacts">
+                    <template #icon>
+                      <NIcon aria-hidden="true"><CheckmarkOutline /></NIcon>
+                    </template>
                     保存
                   </NButton>
                 </div>
@@ -1784,11 +1800,7 @@ onMounted(() => {
                 <tbody>
                   <tr v-for="(item, index) in contactsForm" :key="index">
                     <td>
-                      <NInput
-                        v-if="!contactsFlag"
-                        v-model:value="item.name"
-                        placeholder="姓名"
-                      />
+                      <NInput v-if="!contactsFlag" v-model:value="item.name" placeholder="姓名" />
                       <span v-else>{{ item.name || '-' }}</span>
                     </td>
                     <td>
@@ -1802,35 +1814,19 @@ onMounted(() => {
                       <span v-else>{{ formatSex(item.sex) }}</span>
                     </td>
                     <td>
-                      <NInput
-                        v-if="!contactsFlag"
-                        v-model:value="item.age"
-                        placeholder="年龄"
-                      />
+                      <NInput v-if="!contactsFlag" v-model:value="item.age" placeholder="年龄" />
                       <span v-else>{{ item.age || '-' }}</span>
                     </td>
                     <td>
-                      <NInput
-                        v-if="!contactsFlag"
-                        v-model:value="item.relation"
-                        placeholder="关系"
-                      />
+                      <NInput v-if="!contactsFlag" v-model:value="item.relation" placeholder="关系" />
                       <span v-else>{{ item.relation || '-' }}</span>
                     </td>
                     <td>
-                      <NInput
-                        v-if="!contactsFlag"
-                        v-model:value="item.phone"
-                        placeholder="手机"
-                      />
+                      <NInput v-if="!contactsFlag" v-model:value="item.phone" placeholder="手机" />
                       <span v-else>{{ item.phone || '-' }}</span>
                     </td>
                     <td>
-                      <NInput
-                        v-if="!contactsFlag"
-                        v-model:value="item.address"
-                        placeholder="通讯地址"
-                      />
+                      <NInput v-if="!contactsFlag" v-model:value="item.address" placeholder="通讯地址" />
                       <span v-else>{{ item.address || '-' }}</span>
                     </td>
                   </tr>
@@ -1845,31 +1841,22 @@ onMounted(() => {
               <div class="section-header">
                 <span class="section-title">其他信息</span>
                 <div class="section-actions">
-                  <NButton
-                    v-show="editBtnFlag && !otherFlag"
-                    size="small"
-                    type="primary"
-                    @click="handleAddOther"
-                  >
-                    <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
+                  <NButton v-show="editBtnFlag && !otherFlag" size="small" type="primary" @click="handleAddOther">
+                    <template #icon>
+                      <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                    </template>
                     新建
                   </NButton>
-                  <NButton
-                    v-show="editBtnFlag && otherFlag"
-                    size="small"
-                    type="primary"
-                    @click="otherFlag = false"
-                  >
-                    <template #icon><NIcon aria-hidden="true"><CreateOutline /></NIcon></template>
+                  <NButton v-show="editBtnFlag && otherFlag" size="small" type="primary" @click="otherFlag = false">
+                    <template #icon>
+                      <NIcon aria-hidden="true"><CreateOutline /></NIcon>
+                    </template>
                     编辑
                   </NButton>
-                  <NButton
-                    v-show="!otherFlag"
-                    size="small"
-                    type="success"
-                    @click="handleSaveOther"
-                  >
-                    <template #icon><NIcon aria-hidden="true"><CheckmarkOutline /></NIcon></template>
+                  <NButton v-show="!otherFlag" size="small" type="success" @click="handleSaveOther">
+                    <template #icon>
+                      <NIcon aria-hidden="true"><CheckmarkOutline /></NIcon>
+                    </template>
                     保存
                   </NButton>
                 </div>
@@ -1889,51 +1876,27 @@ onMounted(() => {
                 <tbody>
                   <tr v-for="(item, index) in otherForm" :key="index">
                     <td>
-                      <NInput
-                        v-if="!otherFlag"
-                        v-model:value="item.address"
-                        placeholder="送达学历证书地址"
-                      />
+                      <NInput v-if="!otherFlag" v-model:value="item.address" placeholder="送达学历证书地址" />
                       <span v-else>{{ item.address || '-' }}</span>
                     </td>
                     <td>
-                      <NInput
-                        v-if="!otherFlag"
-                        v-model:value="item.certificat"
-                        placeholder="学历证书"
-                      />
+                      <NInput v-if="!otherFlag" v-model:value="item.certificat" placeholder="学历证书" />
                       <span v-else>{{ item.certificat || '-' }}</span>
                     </td>
                     <td>
-                      <NInput
-                        v-if="!otherFlag"
-                        v-model:value="item.otherCertificates"
-                        placeholder="其他证书"
-                      />
+                      <NInput v-if="!otherFlag" v-model:value="item.otherCertificates" placeholder="其他证书" />
                       <span v-else>{{ item.otherCertificates || '-' }}</span>
                     </td>
                     <td>
-                      <NInput
-                        v-if="!otherFlag"
-                        v-model:value="item.bankCard"
-                        placeholder="银行卡"
-                      />
+                      <NInput v-if="!otherFlag" v-model:value="item.bankCard" placeholder="银行卡" />
                       <span v-else>{{ item.bankCard || '-' }}</span>
                     </td>
                     <td>
-                      <NInput
-                        v-if="!otherFlag"
-                        v-model:value="item.socialCard"
-                        placeholder="社保卡"
-                      />
+                      <NInput v-if="!otherFlag" v-model:value="item.socialCard" placeholder="社保卡" />
                       <span v-else>{{ item.socialCard || '-' }}</span>
                     </td>
                     <td>
-                      <NInput
-                        v-if="!otherFlag"
-                        v-model:value="item.other"
-                        placeholder="其他"
-                      />
+                      <NInput v-if="!otherFlag" v-model:value="item.other" placeholder="其他" />
                       <span v-else>{{ item.other || '-' }}</span>
                     </td>
                   </tr>
@@ -1967,8 +1930,8 @@ onMounted(() => {
           :headers="uploadHeaders"
           :data="{ direName: 'avatar' }"
           :show-file-list="false"
-          @finish="handleAvatarUpload"
           list-type="picture-card"
+          @finish="handleAvatarUpload"
         >
           <div class="upload-trigger">
             <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>

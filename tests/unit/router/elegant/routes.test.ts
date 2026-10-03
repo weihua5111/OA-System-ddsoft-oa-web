@@ -4,12 +4,11 @@
  * 注意: routes.ts 本身只做 re-export，实际逻辑在 transform.ts 和 builtin.ts
  * 这里主要测试 import 链路的正确性以及静态路由数据的完整性
  */
-import { describe, it, expect } from 'vitest';
-import { generatedRoutes } from '@/router/elegant/routes';
+import { describe, expect, it } from 'vitest';
 import type { GeneratedRoute } from '@elegant-router/types';
+import { generatedRoutes } from '@/router/elegant/routes';
 
 describe('router/elegant/routes - 路由生成', () => {
-
   describe('generatedRoutes', () => {
     it('应该是一个非空数组', () => {
       expect(Array.isArray(generatedRoutes)).toBe(true);
@@ -71,10 +70,7 @@ describe('router/elegant/routes - 路由生成', () => {
       generatedRoutes.forEach((route: GeneratedRoute) => {
         const comp = route.component;
         const valid =
-          comp.startsWith('layout.') ||
-          comp.startsWith('view.') ||
-          comp.includes('$') ||
-          !comp.includes('.');
+          comp.startsWith('layout.') || comp.startsWith('view.') || comp.includes('$') || !comp.includes('.');
         expect(valid).toBe(true);
       });
     });
@@ -115,9 +111,7 @@ describe('router/elegant/routes - 路由生成', () => {
     });
 
     it('含有 children 的路由 children 不应为空数组', () => {
-      const routesWithChildren = generatedRoutes.filter(
-        (r: GeneratedRoute) => r.children && r.children.length > 0
-      );
+      const routesWithChildren = generatedRoutes.filter((r: GeneratedRoute) => r.children && r.children.length > 0);
 
       expect(routesWithChildren.length).toBeGreaterThan(0);
 
@@ -154,8 +148,22 @@ describe('router/elegant/routes - 路由生成', () => {
     });
 
     it('业务视图路由应该有 layout.base 或 layout.base$view.xxx 格式', () => {
-      const businessRoutes = generatedRoutes.filter((r: GeneratedRoute) =>
-        !['404', '403', '500', 'login', 'social-callback', 'iframe-page', 'user-center', 'about', 'exception', 'exception_403', 'exception_404', 'exception_500'].includes(r.name)
+      const businessRoutes = generatedRoutes.filter(
+        (r: GeneratedRoute) =>
+          ![
+            '404',
+            '403',
+            '500',
+            'login',
+            'social-callback',
+            'iframe-page',
+            'user-center',
+            'about',
+            'exception',
+            'exception_403',
+            'exception_404',
+            'exception_500'
+          ].includes(r.name)
       );
 
       businessRoutes.forEach((route: GeneratedRoute) => {
@@ -168,9 +176,7 @@ describe('router/elegant/routes - 路由生成', () => {
     });
 
     it('hideInMenu 为 true 的路由应该存在于内置路由中', () => {
-      const hiddenRoutes = generatedRoutes.filter(
-        (r: GeneratedRoute) => r.meta.hideInMenu === true
-      );
+      const hiddenRoutes = generatedRoutes.filter((r: GeneratedRoute) => r.meta.hideInMenu === true);
 
       expect(hiddenRoutes.length).toBeGreaterThan(0);
 
@@ -186,30 +192,22 @@ describe('router/elegant/routes - 路由生成', () => {
 
   describe('路由数据覆盖场景', () => {
     it('至少包含一个含 order 的路由（菜单排序）', () => {
-      const routesWithOrder = generatedRoutes.filter(
-        (r: GeneratedRoute) => r.meta.order !== undefined
-      );
+      const routesWithOrder = generatedRoutes.filter((r: GeneratedRoute) => r.meta.order !== undefined);
       expect(routesWithOrder.length).toBeGreaterThan(0);
     });
 
     it('至少包含一个含 icon 的路由', () => {
-      const routesWithIcon = generatedRoutes.filter(
-        (r: GeneratedRoute) => r.meta.icon !== undefined
-      );
+      const routesWithIcon = generatedRoutes.filter((r: GeneratedRoute) => r.meta.icon !== undefined);
       expect(routesWithIcon.length).toBeGreaterThan(0);
     });
 
     it('keepAlive 为 true 的路由应该存在', () => {
-      const keepAliveRoutes = generatedRoutes.filter(
-        (r: GeneratedRoute) => r.meta.keepAlive === true
-      );
+      const keepAliveRoutes = generatedRoutes.filter((r: GeneratedRoute) => r.meta.keepAlive === true);
       expect(keepAliveRoutes.length).toBeGreaterThan(0);
     });
 
     it('constant 为 true 的路由应该存在', () => {
-      const constantRoutes = generatedRoutes.filter(
-        (r: GeneratedRoute) => r.meta.constant === true
-      );
+      const constantRoutes = generatedRoutes.filter((r: GeneratedRoute) => r.meta.constant === true);
       expect(constantRoutes.length).toBeGreaterThan(0);
     });
   });

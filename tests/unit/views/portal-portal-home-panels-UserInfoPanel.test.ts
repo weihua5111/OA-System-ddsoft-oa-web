@@ -2,11 +2,11 @@
  * 用户信息面板测试
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createMockResponse } from './mocks';
 
 vi.mock('@/service/api/portal', () => ({
-  fetchUserInfo: vi.fn(),
+  fetchUserInfo: vi.fn()
 }));
 
 const mockUserInfo = {
@@ -15,7 +15,7 @@ const mockUserInfo = {
   nickname: '管理员',
   avatar: '/avatar.jpg',
   deptName: '研发部',
-  position: '前端工程师',
+  position: '前端工程师'
 };
 
 describe('用户信息面板 - 数据加载', () => {

@@ -4,14 +4,7 @@
  */
 
 import { request } from '@/service/request';
-import type {
-  AppBadge,
-  MyApp,
-  PermissionConfig,
-  PermissionSaveRequest,
-  QuickApp,
-  RecentApp
-} from './types';
+import type { AppBadge, MyApp, PermissionConfig, PermissionSaveRequest, QuickApp, RecentApp } from './types';
 
 /** ==================== 快捷应用API ==================== */
 

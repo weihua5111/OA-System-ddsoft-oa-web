@@ -4,9 +4,18 @@
  * 支持复制链接到剪贴板，分享到社交平台
  * @author chenweihua
  */
-import { ref, computed, h } from 'vue';
-import { NIcon, NDropdown } from 'naive-ui';
+import { computed, h, ref } from 'vue';
+import { NDropdown, NIcon } from 'naive-ui';
 
+const props = withDefaults(defineProps<Props>(), {
+  title: '',
+  displayType: 'button'
+});
+
+const emit = defineEmits<{
+  (e: 'copy-success'): void;
+  (e: 'share', platform: string): void;
+}>();
 
 defineOptions({ name: 'ShareLink' });
 
@@ -20,16 +29,6 @@ interface Props {
   /** 按钮样式：button-按钮，icon-图标 */
   displayType?: 'button' | 'icon';
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  title: '',
-  displayType: 'button'
-});
-
-const emit = defineEmits<{
-  (e: 'copy-success'): void;
-  (e: 'share', platform: string): void;
-}>();
 
 const copied = ref(false);
 
@@ -64,20 +63,14 @@ function shareToWechat() {
 function shareToWeibo() {
   const weiboUrl = encodeURIComponent(shareUrl.value);
   const weiboTitle = encodeURIComponent(shareTitle.value);
-  window.open(
-    `https://service.weibo.com/share/share.php?url=${weiboUrl}&title=${weiboTitle}`,
-    '_blank'
-  );
+  window.open(`https://service.weibo.com/share/share.php?url=${weiboUrl}&title=${weiboTitle}`, '_blank');
   emit('share', 'weibo');
 }
 
 function shareToQQ() {
   const qqUrl = encodeURIComponent(shareUrl.value);
   const qqTitle = encodeURIComponent(shareTitle.value);
-  window.open(
-    `https://connect.qq.com/widget/shareqq/iframe_index.html?url=${qqUrl}&title=${qqTitle}`,
-    '_blank'
-  );
+  window.open(`https://connect.qq.com/widget/shareqq/iframe_index.html?url=${qqUrl}&title=${qqTitle}`, '_blank');
   emit('share', 'qq');
 }
 
@@ -124,42 +117,42 @@ const dropdownOptions = computed(() => [
 <template>
   <div class="share-link">
     <!-- 按钮样式 -->
-    <n-dropdown
+    <NDropdown
       v-if="displayType === 'button'"
       trigger="click"
       placement="bottom-end"
       :options="dropdownOptions"
       @select="handleSelect"
     >
-      <n-button>
+      <NButton>
         <template #icon>
           <icon-park-outline-share-one />
         </template>
         分享
-      </n-button>
-    </n-dropdown>
+      </NButton>
+    </NDropdown>
 
     <!-- 图标样式 -->
-    <n-tooltip v-else trigger="hover">
+    <NTooltip v-else trigger="hover">
       <template #trigger>
-        <n-button text @click="copyLink">
+        <NButton text @click="copyLink">
           <template #icon>
             <icon-park-outline-share-one />
           </template>
-        </n-button>
+        </NButton>
       </template>
       分享作品
-    </n-tooltip>
+    </NTooltip>
 
     <!-- 复制成功提示（图标模式下） -->
-    <n-tooltip v-if="displayType === 'icon' && copied" trigger="hover">
+    <NTooltip v-if="displayType === 'icon' && copied" trigger="hover">
       <template #trigger>
         <span class="copied-indicator">
           <icon-park-outline-check-one />
         </span>
       </template>
       已复制
-    </n-tooltip>
+    </NTooltip>
   </div>
 </template>
 

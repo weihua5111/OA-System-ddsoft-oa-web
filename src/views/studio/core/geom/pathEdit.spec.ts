@@ -7,7 +7,17 @@ import { describe, expect, it } from 'vitest';
 import type { PathAnchor, SubPath } from '../../types/schema';
 import { evalCubic } from './bezier';
 import { fitCubic } from './fit';
-import { cycleAnchorKind, closeSubPath, insertAnchor, removeAnchors, resolveAnchorKind, reverseSubPath, setAnchorKind, simplifySubPath, toggleSmooth } from './pathEdit';
+import {
+  closeSubPath,
+  cycleAnchorKind,
+  insertAnchor,
+  removeAnchors,
+  resolveAnchorKind,
+  reverseSubPath,
+  setAnchorKind,
+  simplifySubPath,
+  toggleSmooth
+} from './pathEdit';
 
 function a(id: string, x: number, y: number, extra: Partial<PathAnchor> = {}): PathAnchor {
   return { id, x, y, hIn: null, hOut: null, smooth: false, ...extra };

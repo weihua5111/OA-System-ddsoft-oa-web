@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 通知选项 API - Notice Options API
  *
  * 对接后端 D:\20250122\oa\flowengine-reborn\RuoYi-Vue-Plus-5.X
@@ -36,11 +36,11 @@ export interface SysNoticeOptions {
   status?: number;
   /** 备注 */
   remark?: string;
-  /** 创建人*/
+  /** 创建人 */
   createBy?: string;
   /** 创建时间 */
   createTime?: string;
-  /** 更新人*/
+  /** 更新人 */
   updateBy?: string;
   /** 更新时间 */
   updateTime?: string;
@@ -54,7 +54,7 @@ export interface NoticeOptionsQuery {
   optionType?: string;
   /** 选项分组 */
   optionGroup?: string;
-  /** 关键字*/
+  /** 关键字 */
   keyword?: string;
 }
 

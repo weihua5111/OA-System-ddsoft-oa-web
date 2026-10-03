@@ -1,4 +1,4 @@
-﻿/**
+/**
  * PdfViewer 组件导出
  *
  * @module PdfViewer

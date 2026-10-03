@@ -4,7 +4,7 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('RatingStats - 组件初始化测试', () => {
   beforeEach(() => {
@@ -19,7 +19,7 @@ describe('RatingStats - 组件初始化测试', () => {
       fourStarCount: 150,
       threeStarCount: 60,
       twoStarCount: 25,
-      oneStarCount: 15,
+      oneStarCount: 15
     };
     expect(stats.totalRatings).toBe(500);
     expect(stats.averageScore).toBe(4.3);
@@ -29,7 +29,7 @@ describe('RatingStats - 组件初始化测试', () => {
     const emptyStats = {
       totalRatings: 0,
       averageScore: 0,
-      distribution: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 },
+      distribution: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 }
     };
     expect(emptyStats.totalRatings).toBe(0);
     expect(emptyStats.averageScore).toBe(0);
@@ -47,7 +47,7 @@ describe('RatingStats - 统计数据计算测试', () => {
     const ratings = [
       { score: 5, count: 100 },
       { score: 4, count: 80 },
-      { score: 3, count: 50 },
+      { score: 3, count: 50 }
     ];
     const totalScore = ratings.reduce((sum, r) => sum + r.score * r.count, 0);
     const totalCount = ratings.reduce((sum, r) => sum + r.count, 0);
@@ -92,7 +92,7 @@ describe('RatingStats - 排序功能测试', () => {
     const stats = [
       { id: '1', totalRatings: 300 },
       { id: '2', totalRatings: 500 },
-      { id: '3', totalRatings: 200 },
+      { id: '3', totalRatings: 200 }
     ];
     const sorted = [...stats].sort((a, b) => b.totalRatings - a.totalRatings);
     expect(sorted[0].id).toBe('2');
@@ -102,7 +102,7 @@ describe('RatingStats - 排序功能测试', () => {
     const stats = [
       { id: '1', averageScore: 4.2 },
       { id: '2', averageScore: 4.8 },
-      { id: '3', averageScore: 4.5 },
+      { id: '3', averageScore: 4.5 }
     ];
     const sorted = [...stats].sort((a, b) => b.averageScore - a.averageScore);
     expect(sorted[0].id).toBe('2');
@@ -116,7 +116,7 @@ describe('RatingStats - 数据可视化测试', () => {
     const chartData = Object.entries(distribution).map(([star, count]) => ({
       star,
       count,
-      height: `${(count / maxCount) * 100}%`,
+      height: `${(count / maxCount) * 100}%`
     }));
     expect(chartData[0].star).toBe('5');
     expect(chartData[0].height).toBe('100%');
@@ -128,13 +128,11 @@ describe('RatingStats - 筛选功能测试', () => {
     const ratings = [
       { date: '2024-01-15', score: 5 },
       { date: '2024-02-10', score: 4 },
-      { date: '2024-03-05', score: 5 },
+      { date: '2024-03-05', score: 5 }
     ];
     const startDate = '2024-02-01';
     const endDate = '2024-02-28';
-    const filtered = ratings.filter(
-      r => r.date >= startDate && r.date <= endDate
-    );
+    const filtered = ratings.filter(r => r.date >= startDate && r.date <= endDate);
     expect(filtered).toHaveLength(1);
   });
 

@@ -4,16 +4,14 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow/freeflow', () => ({
-  fetchAppDetail: vi.fn(),
+  fetchAppDetail: vi.fn()
 }));
 
-const routes = [
-  { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-];
+const routes = [{ path: '/', name: 'home', component: { template: '<div>Home</div>' } }];
 
 describe('AppPage - 应用页面测试', () => {
   let router: ReturnType<typeof createRouter>;
@@ -27,7 +25,7 @@ describe('AppPage - 应用页面测试', () => {
     const { fetchAppDetail } = await import('@/service/api/workflow/freeflow');
     (fetchAppDetail as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { id: '1', name: '审批应用', description: '用于审批流程' },
+      data: { id: '1', name: '审批应用', description: '用于审批流程' }
     });
 
     const result = await fetchAppDetail('1');

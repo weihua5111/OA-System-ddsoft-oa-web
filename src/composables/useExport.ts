@@ -6,30 +6,28 @@
 // 原实现在模块顶层静态 import：xlsx 约 1MB、jspdf 约 350KB，
 // 任何引用本文件的页面（哪怕用户从不导出）都会把它们打进自己的 chunk。
 // 现在改为带单例缓存的动态 import：首次导出时才下载，之后复用模块缓存。
-import { ref } from 'vue'
+import { ref } from 'vue';
 import { useMessage } from 'naive-ui';
-
-
-import { saveAs } from 'file-saver'
-import { getLocale } from '@/utils/format'
-import type { ExportConfig } from '../views/_business/onlineform/onlineform/components/ExportPanel.vue'
+import { saveAs } from 'file-saver';
+import { getLocale } from '@/utils/format';
+import type { ExportConfig } from '../views/_business/onlineform/onlineform/components/ExportPanel.vue';
 
 /** xlsx 模块单例缓存（首次导出时加载） */
-let xlsxPromise: Promise<typeof import('xlsx')> | null = null
+let xlsxPromise: Promise<typeof import('xlsx')> | null = null;
 function loadXlsx() {
   if (!xlsxPromise) {
-    xlsxPromise = import('xlsx')
+    xlsxPromise = import('xlsx');
   }
-  return xlsxPromise
+  return xlsxPromise;
 }
 
 /** jspdf 模块单例缓存；jspdf-autotable 是副作用导入（给 doc 实例挂 autoTable 方法），需一并加载 */
-let jspdfPromise: Promise<[typeof import('jspdf'), unknown]> | null = null
+let jspdfPromise: Promise<[typeof import('jspdf'), unknown]> | null = null;
 function loadJsPdf() {
   if (!jspdfPromise) {
-    jspdfPromise = Promise.all([import('jspdf'), import('jspdf-autotable')])
+    jspdfPromise = Promise.all([import('jspdf'), import('jspdf-autotable')]);
   }
-  return jspdfPromise
+  return jspdfPromise;
 }
 
 interface ExportOptions {
@@ -43,7 +41,7 @@ interface ExportOptions {
   csvEncoding?: string;
   csvDelimiter?: string;
   pdfOrientation?: 'landscape' | 'portrait';
-  pdfPageSize?: 'A4' | 'A3' | 'Letter' | 'Legal'
+  pdfPageSize?: 'A4' | 'A3' | 'Letter' | 'Legal';
 }
 
 interface BatchExportItem {
@@ -57,51 +55,45 @@ interface BatchExportItem {
  * 20260822-性能优化：改为 async，xlsx 按需加载
  */
 export async function exportToExcel(options: ExportOptions): Promise<void> {
-  const {
-    data,
-    columns,
-    fileName = 'export',
-    sheetName = 'Sheet1',
-    includeHeaders = true
-  } = options
+  const { data, columns, fileName = 'export', sheetName = 'Sheet1', includeHeaders = true } = options;
 
   if (data.length === 0) {
-    throw new Error('没有数据可导出')
+    throw new Error('没有数据可导出');
   }
 
   // 首次调用时才下载 xlsx（约 1MB），后续调用命中模块缓存
-  const XLSX = await loadXlsx()
+  const XLSX = await loadXlsx();
 
   // 创建工作簿
-  const wb = XLSX.utils.book_new()
+  const wb = XLSX.utils.book_new();
 
   // 处理数据
-  const exportData = prepareData(data, columns, includeHeaders)
+  const exportData = prepareData(data, columns, includeHeaders);
 
   // 创建工作表
-  const ws = XLSX.utils.json_to_sheet(exportData)
+  const ws = XLSX.utils.json_to_sheet(exportData);
 
   // 设置列宽
   if (columns && columns.length > 0) {
     const colWidths = columns.map(col => ({
       wch: Math.max(col.title.length, 10) + 2
-    }))
-    ws['!cols'] = colWidths
+    }));
+    ws['!cols'] = colWidths;
   }
 
   // 添加工作表
-  XLSX.utils.book_append_sheet(wb, ws, sheetName)
+  XLSX.utils.book_append_sheet(wb, ws, sheetName);
 
   // 生成文件
   const wbout = XLSX.write(wb, {
     bookType: 'xlsx',
     type: 'array',
     compression: true
-  })
+  });
 
   // 下载
-  const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
-  saveAs(blob, `${fileName}.xlsx`)
+  const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  saveAs(blob, `${fileName}.xlsx`);
 }
 
 /**
@@ -109,34 +101,28 @@ export async function exportToExcel(options: ExportOptions): Promise<void> {
  * 20260822-性能优化：改为 async，xlsx 按需加载
  */
 export async function exportToXls(options: ExportOptions): Promise<void> {
-  const {
-    data,
-    columns,
-    fileName = 'export',
-    sheetName = 'Sheet1',
-    includeHeaders = true
-  } = options
+  const { data, columns, fileName = 'export', sheetName = 'Sheet1', includeHeaders = true } = options;
 
   if (data.length === 0) {
-    throw new Error('没有数据可导出')
+    throw new Error('没有数据可导出');
   }
 
   // 首次调用时才下载 xlsx，后续调用命中模块缓存
-  const XLSX = await loadXlsx()
+  const XLSX = await loadXlsx();
 
-  const wb = XLSX.utils.book_new()
-  const exportData = prepareData(data, columns, includeHeaders)
-  const ws = XLSX.utils.json_to_sheet(exportData)
+  const wb = XLSX.utils.book_new();
+  const exportData = prepareData(data, columns, includeHeaders);
+  const ws = XLSX.utils.json_to_sheet(exportData);
 
-  XLSX.utils.book_append_sheet(wb, ws, sheetName)
+  XLSX.utils.book_append_sheet(wb, ws, sheetName);
 
   const wbout = XLSX.write(wb, {
     bookType: 'xls',
     type: 'array'
-  })
+  });
 
-  const blob = new Blob([wbout], { type: 'application/vnd.ms-excel' })
-  saveAs(blob, `${fileName}.xls`)
+  const blob = new Blob([wbout], { type: 'application/vnd.ms-excel' });
+  saveAs(blob, `${fileName}.xls`);
 }
 
 /**
@@ -150,32 +136,36 @@ export function exportToCsv(options: ExportOptions): void {
     includeHeaders = true,
     csvEncoding = 'UTF-8',
     csvDelimiter = ','
-  } = options
+  } = options;
 
   if (data.length === 0) {
-    throw new Error('没有数据可导出')
+    throw new Error('没有数据可导出');
   }
 
-  const exportData = prepareData(data, columns, includeHeaders)
+  const exportData = prepareData(data, columns, includeHeaders);
 
   // 创建 CSV
-  const csvContent = exportData.map(row =>
-    Object.values(row).map(val => {
-      if (val === null || val === undefined) return ''
-      const str = String(val)
-      // 处理包含逗号、引号、空格的值
-      if (str.includes(csvDelimiter) || str.includes('"') || str.includes('\n')) {
-        return `"${str.replace(/"/g, '""')}"`
-      }
-      return str
-    }).join(csvDelimiter)
-  ).join('\n')
+  const csvContent = exportData
+    .map(row =>
+      Object.values(row)
+        .map(val => {
+          if (val === null || val === undefined) return '';
+          const str = String(val);
+          // 处理包含逗号、引号、空格的值
+          if (str.includes(csvDelimiter) || str.includes('"') || str.includes('\n')) {
+            return `"${str.replace(/"/g, '""')}"`;
+          }
+          return str;
+        })
+        .join(csvDelimiter)
+    )
+    .join('\n');
 
   // 添加 BOM 用于 UTF-8
-  const bom = csvEncoding === 'UTF-8' ? '\uFEFF' : ''
-  const blob = new Blob([bom + csvContent], { type: 'text/csv;charset=' + csvEncoding })
+  const bom = csvEncoding === 'UTF-8' ? '\uFEFF' : '';
+  const blob = new Blob([bom + csvContent], { type: `text/csv;charset=${csvEncoding}` });
 
-  saveAs(blob, `${fileName}.csv`)
+  saveAs(blob, `${fileName}.csv`);
 }
 
 /**
@@ -191,35 +181,31 @@ export async function exportToPdf(options: ExportOptions): Promise<void> {
     includeHeaders = true,
     pdfOrientation = 'landscape',
     pdfPageSize = 'A4'
-  } = options
+  } = options;
 
   if (data.length === 0) {
-    throw new Error('没有数据可导出')
+    throw new Error('没有数据可导出');
   }
 
   // 首次调用时才下载 jspdf + jspdf-autotable，后续调用命中模块缓存
-  const [{ jsPDF }] = await loadJsPdf()
+  const [{ jsPDF }] = await loadJsPdf();
 
   // @ts-ignore - jspdf-autotable 类型
-  const doc = new jsPDF(pdfOrientation, 'mm', pdfPageSize)
+  const doc = new jsPDF(pdfOrientation, 'mm', pdfPageSize);
 
   // 准备表头
-  const headers = columns
-    ? columns.map(col => col.title)
-    : (data.length > 0 ? Object.keys(data[0]) : [])
+  const headers = columns ? columns.map(col => col.title) : data.length > 0 ? Object.keys(data[0]) : [];
 
   // 准备数据
   const body = data.map(row =>
-    columns
-      ? columns.map(col => formatCellValue(row[col.key]))
-      : Object.values(row).map(val => formatCellValue(val))
-  )
+    columns ? columns.map(col => formatCellValue(row[col.key])) : Object.values(row).map(val => formatCellValue(val))
+  );
 
   // 使用 jspdf-autotable
   // @ts-ignore
   doc.autoTable({
     head: [headers],
-    body: body,
+    body,
     startY: 20,
     headStyles: {
       fillColor: [66, 139, 202],
@@ -234,31 +220,25 @@ export async function exportToPdf(options: ExportOptions): Promise<void> {
       fillColor: [245, 245, 245]
     },
     margin: { top: 20, bottom: 20, left: 10, right: 10 }
-  })
+  });
 
   // 添加标题
-  doc.setFontSize(16)
-  doc.setTextColor(40)
-  doc.text(sheetName, 14, 15)
+  doc.setFontSize(16);
+  doc.setTextColor(40);
+  doc.text(sheetName, 14, 15);
 
   // 保存
-  doc.save(`${fileName}.pdf`)
+  doc.save(`${fileName}.pdf`);
 }
 
 /**
  * 导出为 HTML
  */
 export function exportToHtml(options: ExportOptions): void {
-  const {
-    data,
-    columns,
-    fileName = 'export',
-    sheetName = 'Sheet1',
-    includeHeaders = true
-  } = options
+  const { data, columns, fileName = 'export', sheetName = 'Sheet1', includeHeaders = true } = options;
 
   if (data.length === 0) {
-    throw new Error('没有数据可导出')
+    throw new Error('没有数据可导出');
   }
 
   // 生成表头
@@ -279,30 +259,36 @@ export function exportToHtml(options: ExportOptions): void {
 <body>
   <h2>${escapeHtml(sheetName)}</h2>
   <table>
-`
+`;
 
   // 表头
   if (includeHeaders) {
     const headerCells = columns
       ? columns.map(col => `    <th>${escapeHtml(col.title)}</th>`).join('\n')
-      : (data.length > 0 ? Object.keys(data[0]).map(key => `    <th>${escapeHtml(key)}</th>`).join('\n') : '')
+      : data.length > 0
+        ? Object.keys(data[0])
+            .map(key => `    <th>${escapeHtml(key)}</th>`)
+            .join('\n')
+        : '';
 
-    html += `    <thead>\n      <tr>\n${headerCells}\n      </tr>\n    </thead>\n`
+    html += `    <thead>\n      <tr>\n${headerCells}\n      </tr>\n    </thead>\n`;
   }
 
   // 数据行
-  html += '    <tbody>\n'
+  html += '    <tbody>\n';
   data.forEach(row => {
     const cells = columns
       ? columns.map(col => `      <td>${escapeHtml(formatCellValue(row[col.key]))}</td>`).join('\n')
-      : Object.values(row).map(val => `      <td>${escapeHtml(formatCellValue(val))}</td>`).join('\n')
+      : Object.values(row)
+          .map(val => `      <td>${escapeHtml(formatCellValue(val))}</td>`)
+          .join('\n');
 
-    html += `      <tr>\n${cells}\n      </tr>\n`
-  })
-  html += '    </tbody>\n  </table>\n</body>\n</html>'
+    html += `      <tr>\n${cells}\n      </tr>\n`;
+  });
+  html += '    </tbody>\n  </table>\n</body>\n</html>';
 
-  const blob = new Blob([html], { type: 'text/html;charset=UTF-8' })
-  saveAs(blob, `${fileName}.html`)
+  const blob = new Blob([html], { type: 'text/html;charset=UTF-8' });
+  saveAs(blob, `${fileName}.html`);
 }
 
 /**
@@ -311,7 +297,7 @@ export function exportToHtml(options: ExportOptions): void {
  */
 export async function exportByConfig(config: ExportConfig, data: Record<string, unknown>[]): Promise<void> {
   const options: ExportOptions = {
-    data: data,
+    data,
     fileName: config.fileName,
     sheetName: config.sheetName,
     includeHeaders: config.includeHeaders,
@@ -319,26 +305,26 @@ export async function exportByConfig(config: ExportConfig, data: Record<string, 
     csvDelimiter: config.csvDelimiter,
     pdfOrientation: config.pdfOrientation as 'landscape' | 'portrait',
     pdfPageSize: config.pdfPageSize as 'A4' | 'A3' | 'Letter' | 'Legal'
-  }
+  };
 
   switch (config.format) {
     case 'xlsx':
-      await exportToExcel(options)
-      break
+      await exportToExcel(options);
+      break;
     case 'xls':
-      await exportToXls(options)
-      break
+      await exportToXls(options);
+      break;
     case 'csv':
-      exportToCsv(options)
-      break
+      exportToCsv(options);
+      break;
     case 'pdf':
-      await exportToPdf(options)
-      break
+      await exportToPdf(options);
+      break;
     case 'html':
-      exportToHtml(options)
-      break
+      exportToHtml(options);
+      break;
     default:
-      throw new Error('不支持的导出格式')
+      throw new Error('不支持的导出格式');
   }
 }
 
@@ -347,15 +333,13 @@ export async function exportByConfig(config: ExportConfig, data: Record<string, 
  * 20260822-性能优化：改为 async（exportToExcel 已按需加载）
  */
 export async function downloadTemplate(options: ExportOptions): Promise<void> {
-  const templateData = [
-    { ...Object.fromEntries(options.columns?.map(c => [c.key, '']) || []) }
-  ]
+  const templateData = [{ ...Object.fromEntries(options.columns?.map(c => [c.key, '']) || []) }];
 
   await exportToExcel({
     ...options,
     data: templateData,
     fileName: `${options.fileName || '模板'}`
-  })
+  });
 }
 
 /**
@@ -366,44 +350,44 @@ export async function batchExport(
   format: 'xlsx' | 'xls' | 'csv' | 'pdf' | 'html',
   onProgress?: (current: number, total: number) => void
 ): Promise<void> {
-  const total = items.length
+  const total = items.length;
 
   for (let i = 0; i < items.length; i++) {
-    const item = items[i]
+    const item = items[i];
 
     try {
       const options: ExportOptions = {
         data: item.data,
         fileName: item.name,
         includeHeaders: true
-      }
+      };
 
       switch (format) {
         case 'xlsx':
-          await exportToExcel(options)
-          break
+          await exportToExcel(options);
+          break;
         case 'xls':
-          await exportToXls(options)
-          break
+          await exportToXls(options);
+          break;
         case 'csv':
-          exportToCsv(options)
-          break
+          exportToCsv(options);
+          break;
         case 'pdf':
-          await exportToPdf(options)
-          break
+          await exportToPdf(options);
+          break;
         case 'html':
-          exportToHtml(options)
-          break
+          exportToHtml(options);
+          break;
       }
 
-      onProgress?.(i + 1, total)
+      onProgress?.(i + 1, total);
 
       // 等待一小段时间，避免浏览器阻止多个下载
       if (i < items.length - 1) {
-        await new Promise(resolve => setTimeout(resolve, 500))
+        await new Promise(resolve => setTimeout(resolve, 500));
       }
     } catch (error) {
-      console.error(`导出 ${item.name} 失败:`, error)
+      console.error(`导出 ${item.name} 失败:`, error);
     }
   }
 }
@@ -420,21 +404,21 @@ function prepareData(
 ): Record<string, unknown>[] {
   if (!columns || columns.length === 0) {
     return data.map(row => {
-      const formatted: Record<string, unknown> = {}
+      const formatted: Record<string, unknown> = {};
       for (const key in row) {
-        formatted[key] = formatCellValue(row[key])
+        formatted[key] = formatCellValue(row[key]);
       }
-      return formatted
-    })
+      return formatted;
+    });
   }
 
   return data.map(row => {
-    const formatted: Record<string, unknown> = {}
+    const formatted: Record<string, unknown> = {};
     columns.forEach(col => {
-      formatted[col.title] = formatCellValue(row[col.key])
-    })
-    return formatted
-  })
+      formatted[col.title] = formatCellValue(row[col.key]);
+    });
+    return formatted;
+  });
 }
 
 /**
@@ -442,7 +426,7 @@ function prepareData(
  */
 function formatCellValue(value: any): string {
   if (value === null || value === undefined) {
-    return ''
+    return '';
   }
 
   if (value instanceof Date) {
@@ -453,14 +437,14 @@ function formatCellValue(value: any): string {
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit'
-    })
+    });
   }
 
   if (typeof value === 'object') {
-    return JSON.stringify(value)
+    return JSON.stringify(value);
   }
 
-  return String(value)
+  return String(value);
 }
 
 /**
@@ -473,8 +457,8 @@ function escapeHtml(str: string): string {
     '>': '&gt;',
     '"': '&quot;',
     "'": '&#39;'
-  }
-  return String(str).replace(/[&<>"']/g, char => escapeMap[char])
+  };
+  return String(str).replace(/[&<>"']/g, char => escapeMap[char]);
 }
 
 // ==================== 导出 Hook ====================
@@ -483,104 +467,97 @@ function escapeHtml(str: string): string {
  * 导出 Hook
  */
 export function useExport() {
-  const exporting = ref(false)
-  const exportProgress = ref({ current: 0, total: 0 })
-  const message = useMessage()
+  const exporting = ref(false);
+  const exportProgress = ref({ current: 0, total: 0 });
+  const message = useMessage();
 
   /**
    * 导出数据
    */
   async function exportData(config: ExportConfig, data: Record<string, unknown>[]) {
-    exporting.value = true
+    exporting.value = true;
 
     try {
       // 20260822-性能优化：exportByConfig 已改为 async（内部按需加载导出库），
       // 这里必须 await，导出失败时才能被 catch 捕获并提示用户
-      await exportByConfig(config, data)
-      message.success('导出成功')
+      await exportByConfig(config, data);
+      message.success('导出成功');
     } catch (error: any) {
-      console.error('导出失败:', error)
-      message.error(error.message || '导出失败')
+      console.error('导出失败:', error);
+      message.error(error.message || '导出失败');
     } finally {
-      exporting.value = false
+      exporting.value = false;
     }
   }
 
   /**
    * 批量导出
    */
-  async function batchExportData(
-    items: BatchExportItem[],
-    format: 'xlsx' | 'xls' | 'csv' | 'pdf' | 'html'
-  ) {
-    exporting.value = true
-    exportProgress.value = { current: 0, total: items.length }
+  async function batchExportData(items: BatchExportItem[], format: 'xlsx' | 'xls' | 'csv' | 'pdf' | 'html') {
+    exporting.value = true;
+    exportProgress.value = { current: 0, total: items.length };
 
     try {
-      await batchExport(
-        items,
-        format,
-        (current, total) => {
-          exportProgress.value = { current, total }
-        }
-      )
-      message.success(`已成功导出 ${items.length} 个文件`)
+      await batchExport(items, format, (current, total) => {
+        exportProgress.value = { current, total };
+      });
+      message.success(`已成功导出 ${items.length} 个文件`);
     } catch (error: any) {
-      console.error('批量导出失败:', error)
-      message.error(error.message || '批量导出失败')
+      console.error('批量导出失败:', error);
+      message.error(error.message || '批量导出失败');
     } finally {
-      exporting.value = false
+      exporting.value = false;
     }
   }
 
   /**
    * 导出历史记录相关
    */
-  const exportHistory = ref<ExportHistoryItem[]>([])
+  const exportHistory = ref<ExportHistoryItem[]>([]);
 
   function addExportHistory(item: Omit<ExportHistoryItem, 'id' | 'time'>) {
     const historyItem: ExportHistoryItem = {
       ...item,
       id: Date.now().toString(),
       time: new Date().toISOString()
-    }
-    exportHistory.value.unshift(historyItem)
+    };
+    exportHistory.value.unshift(historyItem);
 
     // 最多保存 100 条记录
     if (exportHistory.value.length > 100) {
-      exportHistory.value = exportHistory.value.slice(0, 100)
+      exportHistory.value = exportHistory.value.slice(0, 100);
     }
 
     // 保存到 localStorage
-    saveExportHistory()
+    saveExportHistory();
   }
 
   function loadExportHistory() {
     try {
-      const saved = localStorage.getItem('onlineform_export_history')
+      const saved = localStorage.getItem('onlineform_export_history');
       if (saved) {
-        exportHistory.value = JSON.parse(saved)
+        exportHistory.value = JSON.parse(saved);
       }
     } catch {
-      exportHistory.value = []
+      exportHistory.value = [];
     }
   }
 
   function clearExportHistory() {
-    exportHistory.value = []
-    localStorage.removeItem('onlineform_export_history')
+    exportHistory.value = [];
+    localStorage.removeItem('onlineform_export_history');
   }
 
   function saveExportHistory() {
     try {
-      localStorage.setItem('onlineform_export_history', JSON.stringify(exportHistory.value))
+      localStorage.setItem('onlineform_export_history', JSON.stringify(exportHistory.value));
     } catch {
-      console.error('保存导出历史失败')
+      console.error('保存导出历史失败');
     }
   }
 
   // 初始化加载历史记录
-  loadExportHistory()
+  loadExportHistory();
 
   return {
     exporting,
@@ -590,15 +567,15 @@ export function useExport() {
     batchExportData,
     addExportHistory,
     clearExportHistory
-  }
+  };
 }
 
 interface ExportHistoryItem {
-  id: string
-  formId: string
-  formName: string
-  format: string
-  fileName: string
-  rowCount: number
-  time: string
+  id: string;
+  formId: string;
+  formName: string;
+  format: string;
+  fileName: string;
+  rowCount: number;
+  time: string;
 }

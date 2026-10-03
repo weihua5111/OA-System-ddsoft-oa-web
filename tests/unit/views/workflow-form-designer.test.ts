@@ -2,20 +2,20 @@
  * 工作流表单设计器测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse } from './mocks';
 
 vi.mock('@/service/api/workflow', () => ({
   fetchFormDesign: vi.fn(),
   saveFormDesign: vi.fn(),
   fetchFormFieldList: vi.fn(),
-  validateFormSchema: vi.fn(),
+  validateFormSchema: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/workflow/form', name: 'workflowform', component: { template: '<div>Form</div>' } },
+  { path: '/workflow/form', name: 'workflowform', component: { template: '<div>Form</div>' } }
 ];
 
 const mockFormDesign = {
@@ -26,11 +26,11 @@ const mockFormDesign = {
     fields: [
       { id: 'f1', type: 'input', label: '请假人', name: 'applicant', required: true },
       { id: 'f2', type: 'date', label: '开始日期', name: 'startDate', required: true },
-      { id: 'f3', type: 'textarea', label: '请假原因', name: 'reason', required: false },
+      { id: 'f3', type: 'textarea', label: '请假原因', name: 'reason', required: false }
     ],
     layout: 'pc',
-    version: 1,
-  },
+    version: 1
+  }
 };
 
 const mockFieldList = {
@@ -45,8 +45,8 @@ const mockFieldList = {
     { id: 'base-7', name: '复选框', type: 'checkbox', icon: 'checkbox' },
     { id: 'base-8', name: '开关', type: 'switch', icon: 'switch' },
     { id: 'base-9', name: '用户选择', type: 'user', icon: 'user' },
-    { id: 'base-10', name: '部门选择', type: 'dept', icon: 'dept' },
-  ],
+    { id: 'base-10', name: '部门选择', type: 'dept', icon: 'dept' }
+  ]
 };
 
 describe('工作流表单设计器 - 页面加载', () => {
@@ -80,7 +80,9 @@ describe('工作流表单设计器 - 页面加载', () => {
 });
 
 describe('工作流表单设计器 - 保存操作', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('应正确保存表单设计', async () => {
     const { saveFormDesign } = await import('@/service/api/workflow');
@@ -166,7 +168,10 @@ describe('工作流表单设计器 - 字段操作', () => {
   });
 
   it('应正确删除字段', () => {
-    const fields = [{ id: 'f1', label: '姓名' }, { id: 'f2', label: '年龄' }];
+    const fields = [
+      { id: 'f1', label: '姓名' },
+      { id: 'f2', label: '年龄' }
+    ];
     const filtered = fields.filter(f => f.id !== 'f1');
     expect(filtered).toHaveLength(1);
   });
@@ -196,7 +201,8 @@ describe('工作流表单设计器 - 字段操作', () => {
 
 describe('工作流表单设计器 - 字段验证', () => {
   it('应正确验证必填字段', () => {
-    const validateRequired = (field: any) => field.required && (!field.defaultValue || field.defaultValue.trim() === '');
+    const validateRequired = (field: any) =>
+      field.required && (!field.defaultValue || field.defaultValue.trim() === '');
     expect(validateRequired({ required: true, defaultValue: '' })).toBe(true);
     expect(validateRequired({ required: true, defaultValue: 'test' })).toBe(false);
   });

@@ -1,24 +1,5 @@
-<template>
-  <div class="search-hot">
-    <!-- 热搜词侧边栏（对应旧 searchHot.vue） -->
-    <div class="hot-card">
-      <div class="card-title">🔥 热搜词</div>
-      <div class="hot-tags">
-        <span
-          class="hot-tag"
-          v-for="(word, i) in hotWords"
-          :key="i"
-          @click="$emit('search', word)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          {{ word }}
-        </span>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
 import { fetchLibrarySearchHot } from '@/service/api/market';
 
 const emit = defineEmits(['search']);
@@ -38,6 +19,29 @@ onMounted(() => {
   loadHotWords();
 });
 </script>
+
+<template>
+  <div class="search-hot">
+    <!-- 热搜词侧边栏（对应旧 searchHot.vue） -->
+    <div class="hot-card">
+      <div class="card-title">🔥 热搜词</div>
+      <div class="hot-tags">
+        <span
+          v-for="(word, i) in hotWords"
+          :key="i"
+          class="hot-tag"
+          role="button"
+          tabindex="0"
+          @click="$emit('search', word)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          {{ word }}
+        </span>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .search-hot {
@@ -76,7 +80,13 @@ onMounted(() => {
   font-size: 13px;
   color: #222;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .hot-tag:hover {

@@ -2,8 +2,8 @@
  * 招聘岗位管理测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/recruit', () => ({
@@ -11,19 +11,22 @@ vi.mock('@/service/api/recruit', () => ({
   fetchPostDetail: vi.fn(),
   fetchPostCreate: vi.fn(),
   fetchPostUpdate: vi.fn(),
-  fetchPostDelete: vi.fn(),
+  fetchPostDelete: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/recruit/post', name: 'recruitpost', component: { template: '<div>RecruitPost</div>' } },
+  { path: '/recruit/post', name: 'recruitpost', component: { template: '<div>RecruitPost</div>' } }
 ];
 
-const mockPostList = createPaginatedResponse([
-  { id: 1, title: '前端工程师', department: '研发部', status: 'open', salaryRange: '15k-25k', applicantCount: 20 },
-  { id: 2, title: '后端工程师', department: '研发部', status: 'open', salaryRange: '18k-30k', applicantCount: 15 },
-  { id: 3, title: '产品经理', department: '产品部', status: 'closed', salaryRange: '20k-35k', applicantCount: 30 },
-], 3);
+const mockPostList = createPaginatedResponse(
+  [
+    { id: 1, title: '前端工程师', department: '研发部', status: 'open', salaryRange: '15k-25k', applicantCount: 20 },
+    { id: 2, title: '后端工程师', department: '研发部', status: 'open', salaryRange: '18k-30k', applicantCount: 15 },
+    { id: 3, title: '产品经理', department: '产品部', status: 'closed', salaryRange: '20k-35k', applicantCount: 30 }
+  ],
+  3
+);
 
 describe('招聘岗位管理 - 页面加载', () => {
   let router: ReturnType<typeof createRouter>;
@@ -56,7 +59,9 @@ describe('招聘岗位管理 - 页面加载', () => {
 });
 
 describe('招聘岗位管理 - 数据请求', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('应正确创建岗位', async () => {
     const { fetchPostCreate } = await import('@/service/api/recruit');

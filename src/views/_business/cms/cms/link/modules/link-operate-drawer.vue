@@ -1,9 +1,22 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
-import { NButton, NColorPicker, NForm, NFormItem, NGrid, NInput, NInputNumber, NSelect, NSpace, NSpin, NSwitch, NScrollbar, NTabs, NTabPane } from 'naive-ui';
+import {
+  NButton,
+  NColorPicker,
+  NForm,
+  NFormItem,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTabPane,
+  NTabs
+} from 'naive-ui';
 import type { FormRule } from 'naive-ui';
-
-
 import { useBoolean } from '@sa/hooks';
 import { fetchCreateLink, fetchUpdateLink } from '@/service/api/cms';
 import { $t } from '@/locales';
@@ -192,7 +205,7 @@ async function handleSubmit() {
                   </NFormItem>
 
                   <NFormItem label="新窗口打开">
-                    <NSwitch v-model:value="formModel.isBlank" :checked-value="'0'" :unchecked-value="'1'" />
+                    <NSwitch v-model:value="formModel.isBlank" checked-value="0" unchecked-value="1" />
                   </NFormItem>
                 </NGrid>
               </NTabPane>

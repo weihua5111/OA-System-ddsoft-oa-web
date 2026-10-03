@@ -3,6 +3,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import type { ComponentDef, ComponentLibrary } from '../../types/component';
+import type { ComponentSchema } from '../../types/schema';
 import { clearExpandCache, expandInstance } from './expand';
 import {
   clearOverrideFields,
@@ -13,8 +15,6 @@ import {
   resolveOverrideWriteTarget
 } from './override';
 import { pathFromVirtualId, virtualNodeId } from './model';
-import type { ComponentDef, ComponentLibrary } from '../../types/component';
-import type { ComponentSchema } from '../../types/schema';
 
 function makeNode(partial: Partial<ComponentSchema> & { id: string }): ComponentSchema {
   return {

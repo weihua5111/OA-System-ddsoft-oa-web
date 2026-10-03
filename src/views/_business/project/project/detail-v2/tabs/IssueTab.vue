@@ -3,21 +3,33 @@
  * 问题管理标签页
  * 功能：项目问题管理页面，包含问题统计、问题列表、问题详情
  */
-import { ref, computed, h } from 'vue';
-import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NDrawer, NDrawerContent, NTabs, NTabPane, useMessage, useDialog } from 'naive-ui';
-
+import { computed, h, ref } from 'vue';
 import {
-  BugOutline,
-  AlertCircleOutline,
-  EyeOutline,
+  NButton,
+  NCard,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NIcon,
+  NSpace,
+  NTabPane,
+  NTabs,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import {
   AddOutline,
-  RefreshOutline,
-  CheckmarkCircleOutline,
-  TimeOutline,
-  PeopleOutline,
-  ChatbubbleEllipsesOutline,
+  AlertCircleOutline,
   AttachOutline,
-  CloseCircleOutline
+  BugOutline,
+  ChatbubbleEllipsesOutline,
+  CheckmarkCircleOutline,
+  CloseCircleOutline,
+  EyeOutline,
+  PeopleOutline,
+  RefreshOutline,
+  TimeOutline
 } from '@vicons/ionicons5';
 
 // Mock数据
@@ -40,9 +52,9 @@ const currentIssue = ref<any>(null);
  * 高-error红色、中-warning橙色、低-info蓝色
  */
 const priorityTagType: Record<string, { type: 'error' | 'warning' | 'info' | 'default'; color: string }> = {
-  '高': { type: 'error', color: '#f5222d' },
-  '中': { type: 'warning', color: '#faad14' },
-  '低': { type: 'info', color: '#1890ff' }
+  高: { type: 'error', color: '#f5222d' },
+  中: { type: 'warning', color: '#faad14' },
+  低: { type: 'info', color: '#1890ff' }
 };
 
 /**
@@ -50,10 +62,10 @@ const priorityTagType: Record<string, { type: 'error' | 'warning' | 'info' | 'de
  * 待处理-default、处理中-info、已解决-success、已关闭-default
  */
 const statusTagType: Record<string, 'success' | 'info' | 'warning' | 'default'> = {
-  '待处理': 'default',
-  '处理中': 'info',
-  '已解决': 'success',
-  '已关闭': 'default'
+  待处理: 'default',
+  处理中: 'info',
+  已解决: 'success',
+  已关闭: 'default'
 };
 
 /** 问题统计数据 */
@@ -168,11 +180,7 @@ const issueColumns = [
     align: 'center' as const,
     render: (row: any) => {
       const priorityInfo = priorityTagType[row.level] || { type: 'default', color: '#999' };
-      return h(
-        NTag,
-        { type: priorityInfo.type as any, size: 'small', round: true },
-        { default: () => row.level }
-      );
+      return h(NTag, { type: priorityInfo.type as any, size: 'small', round: true }, { default: () => row.level });
     }
   },
   {
@@ -180,11 +188,8 @@ const issueColumns = [
     key: 'status',
     width: 90,
     align: 'center' as const,
-    render: (row: any) => h(
-      NTag,
-      { type: statusTagType[row.status] || 'default', size: 'small' },
-      { default: () => row.status }
-    )
+    render: (row: any) =>
+      h(NTag, { type: statusTagType[row.status] || 'default', size: 'small' }, { default: () => row.status })
   },
   {
     title: '提出人',
@@ -211,27 +216,40 @@ const issueColumns = [
     key: 'action',
     width: 80,
     align: 'center' as const,
-    render: (row: any) => h(
-      NButton,
-      {
-        size: 'tiny',
-        quaternary: true,
-        type: 'primary',
-        onClick: () => handleViewDetail(row)
-      },
-      {
-        icon: () => h(NIcon, { size: 14 }, { default: () => h(EyeOutline) }),
-        default: () => '查看'
-      }
-    )
+    render: (row: any) =>
+      h(
+        NButton,
+        {
+          size: 'tiny',
+          quaternary: true,
+          type: 'primary',
+          onClick: () => handleViewDetail(row)
+        },
+        {
+          icon: () => h(NIcon, { size: 14 }, { default: () => h(EyeOutline) }),
+          default: () => '查看'
+        }
+      )
   }
 ];
 
 /** 模拟处理过程数据 */
 const mockProcessRecords = [
-  { id: 1, time: '2024-09-15 10:30', operator: '质检员', action: '创建问题', content: '电机运行时出现异常异响，需要检查。' },
+  {
+    id: 1,
+    time: '2024-09-15 10:30',
+    operator: '质检员',
+    action: '创建问题',
+    content: '电机运行时出现异常异响，需要检查。'
+  },
   { id: 2, time: '2024-09-15 14:20', operator: '维修组', action: '开始处理', content: '已安排技术人员现场检查。' },
-  { id: 3, time: '2024-09-16 09:15', operator: '维修组', action: '问题诊断', content: '初步诊断为轴承磨损，需要更换轴承。' },
+  {
+    id: 3,
+    time: '2024-09-16 09:15',
+    operator: '维修组',
+    action: '问题诊断',
+    content: '初步诊断为轴承磨损，需要更换轴承。'
+  },
   { id: 4, time: '2024-09-17 16:00', operator: '维修组', action: '处理中', content: '已订购配件，预计明天到货后更换。' }
 ];
 
@@ -289,7 +307,7 @@ function handleClose() {
     <div class="page-header">
       <div class="page-title">
         <div class="title-left">
-          <NIcon :component="BugOutline" size="20" style="color: #1890ff;" aria-hidden="true" />
+          <NIcon :component="BugOutline" size="20" style="color: #1890ff" aria-hidden="true" />
           <span>问题管理</span>
         </div>
       </div>
@@ -311,11 +329,7 @@ function handleClose() {
 
     <!-- 统计卡片 -->
     <div class="stat-cards">
-      <div
-        v-for="card in statCards"
-        :key="card.key"
-        class="stat-card"
-      >
+      <div v-for="card in statCards" :key="card.key" class="stat-card">
         <div class="stat-card-icon" :style="{ background: card.color + '15', color: card.color }">
           <NIcon :component="card.icon" size="22" aria-hidden="true" />
         </div>
@@ -323,7 +337,7 @@ function handleClose() {
           <div class="stat-card-label">{{ card.label }}</div>
           <div class="stat-card-value">
             <span class="stat-number" :style="{ color: card.color }">{{ card.value }}</span>
-            <span class="stat-unit" v-if="card.unit">{{ card.unit }}</span>
+            <span v-if="card.unit" class="stat-unit">{{ card.unit }}</span>
           </div>
         </div>
       </div>
@@ -334,7 +348,7 @@ function handleClose() {
       <template #header>
         <div class="card-header">
           <div class="card-title-wrap">
-            <NIcon :component="AlertCircleOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
+            <NIcon :component="AlertCircleOutline" size="16" style="color: #1890ff" aria-hidden="true" />
             <span class="card-title">问题列表</span>
           </div>
           <NTabs v-model:value="activeTab" type="line" size="small" class="issue-tabs">
@@ -359,126 +373,119 @@ function handleClose() {
     </NCard>
 
     <!-- 问题详情抽屉 -->
-    <NDrawer
-      v-model:show="showDetailDrawer"
-      :width="480"
-      placement="right"
-      @after-hide="handleCloseDrawer"
-    >
+    <NDrawer v-model:show="showDetailDrawer" :width="480" placement="right" @after-hide="handleCloseDrawer">
       <NDrawerContent>
         <template #header>
           <div class="drawer-header">
-            <NIcon :component="BugOutline" size="18" style="color: #1890ff;" aria-hidden="true" />
+            <NIcon :component="BugOutline" size="18" style="color: #1890ff" aria-hidden="true" />
             <span>问题详情</span>
           </div>
         </template>
         <div v-if="currentIssue" class="issue-detail">
-            <!-- 问题基本信息 -->
-            <div class="detail-section">
-              <div class="section-title">基本信息</div>
-              <div class="detail-form">
-                <div class="detail-item">
-                  <span class="detail-label">问题标题</span>
-                  <span class="detail-value">{{ currentIssue.title }}</span>
-                </div>
-                <div class="detail-item">
-                  <span class="detail-label">问题类型</span>
-                  <span class="detail-value">{{ currentIssue.type }}</span>
-                </div>
-                <div class="detail-item">
-                  <span class="detail-label">优先级</span>
-                  <NTag :type="priorityTagType[currentIssue.level]?.type || 'default'" size="small" round>
-                    {{ currentIssue.level }}
-                  </NTag>
-                </div>
-                <div class="detail-item">
-                  <span class="detail-label">状态</span>
-                  <NTag :type="statusTagType[currentIssue.status] || 'default'" size="small">
-                    {{ currentIssue.status }}
-                  </NTag>
-                </div>
-                <div class="detail-item">
-                  <span class="detail-label">提出人</span>
-                  <span class="detail-value">{{ currentIssue.reporter }}</span>
-                </div>
-                <div class="detail-item">
-                  <span class="detail-label">处理人</span>
-                  <span class="detail-value">{{ currentIssue.handler }}</span>
-                </div>
-                <div class="detail-item">
-                  <span class="detail-label">创建时间</span>
-                  <span class="detail-value">{{ currentIssue.createdAt }}</span>
-                </div>
-                <div class="detail-item">
-                  <span class="detail-label">截止时间</span>
-                  <span class="detail-value">{{ currentIssue.deadline }}</span>
-                </div>
+          <!-- 问题基本信息 -->
+          <div class="detail-section">
+            <div class="section-title">基本信息</div>
+            <div class="detail-form">
+              <div class="detail-item">
+                <span class="detail-label">问题标题</span>
+                <span class="detail-value">{{ currentIssue.title }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">问题类型</span>
+                <span class="detail-value">{{ currentIssue.type }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">优先级</span>
+                <NTag :type="priorityTagType[currentIssue.level]?.type || 'default'" size="small" round>
+                  {{ currentIssue.level }}
+                </NTag>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">状态</span>
+                <NTag :type="statusTagType[currentIssue.status] || 'default'" size="small">
+                  {{ currentIssue.status }}
+                </NTag>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">提出人</span>
+                <span class="detail-value">{{ currentIssue.reporter }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">处理人</span>
+                <span class="detail-value">{{ currentIssue.handler }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">创建时间</span>
+                <span class="detail-value">{{ currentIssue.createdAt }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">截止时间</span>
+                <span class="detail-value">{{ currentIssue.deadline }}</span>
               </div>
             </div>
+          </div>
 
-            <!-- 问题描述 -->
-            <div class="detail-section">
-              <div class="section-title">
-                <NIcon :component="ChatbubbleEllipsesOutline" size="14" aria-hidden="true" />
-                <span>问题描述</span>
-              </div>
-              <div class="detail-desc">
-                {{ currentIssue.title }}详细描述：经现场检查发现，设备在运行过程中存在异常情况，需要相关部门尽快处理，确保项目进度不受影响。
-              </div>
+          <!-- 问题描述 -->
+          <div class="detail-section">
+            <div class="section-title">
+              <NIcon :component="ChatbubbleEllipsesOutline" size="14" aria-hidden="true" />
+              <span>问题描述</span>
             </div>
-
-            <!-- 处理过程 -->
-            <div class="detail-section">
-              <div class="section-title">
-                <NIcon :component="TimeOutline" size="14" aria-hidden="true" />
-                <span>处理过程</span>
-              </div>
-              <div class="process-timeline">
-                <div
-                  v-for="(record, index) in mockProcessRecords"
-                  :key="record.id"
-                  class="timeline-item"
-                  :class="{ 'is-last': index === mockProcessRecords.length - 1 }"
-                >
-                  <div class="timeline-dot"></div>
-                  <div class="timeline-content">
-                    <div class="timeline-header">
-                      <span class="timeline-action">{{ record.action }}</span>
-                      <span class="timeline-time">{{ record.time }}</span>
-                    </div>
-                    <div class="timeline-operator">
-                      <NIcon :component="PeopleOutline" size="12" aria-hidden="true" />
-                      {{ record.operator }}
-                    </div>
-                    <div class="timeline-text">{{ record.content }}</div>
-                  </div>
-                </div>
-              </div>
+            <div class="detail-desc">
+              {{
+                currentIssue.title
+              }}详细描述：经现场检查发现，设备在运行过程中存在异常情况，需要相关部门尽快处理，确保项目进度不受影响。
             </div>
+          </div>
 
-            <!-- 附件 -->
-            <div class="detail-section">
-              <div class="section-title">
-                <NIcon :component="AttachOutline" size="14" aria-hidden="true" />
-                <span>附件 ({{ mockAttachments.length }})</span>
-              </div>
-              <div class="attachment-list">
-                <div
-                  v-for="file in mockAttachments"
-                  :key="file.id"
-                  class="attachment-item"
-                >
-                  <div class="attachment-icon">
-                    <NIcon :component="AttachOutline" size="16" aria-hidden="true" />
+          <!-- 处理过程 -->
+          <div class="detail-section">
+            <div class="section-title">
+              <NIcon :component="TimeOutline" size="14" aria-hidden="true" />
+              <span>处理过程</span>
+            </div>
+            <div class="process-timeline">
+              <div
+                v-for="(record, index) in mockProcessRecords"
+                :key="record.id"
+                class="timeline-item"
+                :class="{ 'is-last': index === mockProcessRecords.length - 1 }"
+              >
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                  <div class="timeline-header">
+                    <span class="timeline-action">{{ record.action }}</span>
+                    <span class="timeline-time">{{ record.time }}</span>
                   </div>
-                  <div class="attachment-info">
-                    <div class="attachment-name">{{ file.name }}</div>
-                    <div class="attachment-size">{{ file.size }}</div>
+                  <div class="timeline-operator">
+                    <NIcon :component="PeopleOutline" size="12" aria-hidden="true" />
+                    {{ record.operator }}
                   </div>
+                  <div class="timeline-text">{{ record.content }}</div>
                 </div>
               </div>
             </div>
           </div>
+
+          <!-- 附件 -->
+          <div class="detail-section">
+            <div class="section-title">
+              <NIcon :component="AttachOutline" size="14" aria-hidden="true" />
+              <span>附件 ({{ mockAttachments.length }})</span>
+            </div>
+            <div class="attachment-list">
+              <div v-for="file in mockAttachments" :key="file.id" class="attachment-item">
+                <div class="attachment-icon">
+                  <NIcon :component="AttachOutline" size="16" aria-hidden="true" />
+                </div>
+                <div class="attachment-info">
+                  <div class="attachment-name">{{ file.name }}</div>
+                  <div class="attachment-size">{{ file.size }}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
         <template #footer>
           <NSpace justify="end">
             <NButton @click="handleClose">关闭问题</NButton>
@@ -538,7 +545,13 @@ function handleClose() {
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
   border: 1px solid #e8ecf0;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .stat-card:hover {
@@ -773,7 +786,13 @@ function handleClose() {
   background: #f9fafb;
   border: 1px solid #e8ecf0;
   border-radius: 6px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .attachment-item:hover {

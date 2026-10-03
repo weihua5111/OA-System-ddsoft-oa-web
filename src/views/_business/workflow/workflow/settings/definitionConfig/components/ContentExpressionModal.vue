@@ -1,30 +1,39 @@
-/**
- * ContentExpressionModal - 内容表达式配置弹窗
- *
- * 【对齐旧tr workNameExpression.vue: 内容表达式 100%】
- *
- * 功能：
- * 1. 自动编号计数器设置
- * 2. 自动编号显示长度设置
- * 3. 内容表达式配置
- * 4. 表达式变量插入（年、月、日、时、分、秒、用户、角色等）
- * 5. 表单字段插入
- */
+/** * ContentExpressionModal - 内容表达式配置弹窗 * * 【对齐旧tr workNameExpression.vue: 内容表达式 100%】 * * 功能： *
+1. 自动编号计数器设置 * 2. 自动编号显示长度设置 * 3. 内容表达式配置 * 4.
+表达式变量插入（年、月、日、时、分、秒、用户、角色等） * 5. 表单字段插入 */
 <script setup lang="ts">
-import { defineOptions } from 'vue';
-import { ref, computed, watch } from 'vue';
-import { NModal, NForm, NFormItem, NInputNumber, NInput, NButton, NSelect, NSpin, NSpace, NIcon, useMessage } from 'naive-ui';
+import { computed, defineOptions, ref, watch } from 'vue';
+import {
+  NButton,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSelect,
+  NSpace,
+  NSpin,
+  useMessage
+} from 'naive-ui';
 import type { SelectOption } from 'naive-ui';
-
-
-;;;
-import Icon from '@/components/common/Icon.vue';
+import { fetchGetStepSetting } from '@/service/api/workflow';
 import {
   extractFormListFromStepSet,
-  normalizeFormList,
-  loadFormFieldsForForm
+  loadFormFieldsForForm,
+  normalizeFormList
 } from '@/composables/useStepFormFieldCascade';
-import { fetchGetStepSetting } from '@/service/api/workflow';
+import Icon from '@/components/common/Icon.vue';
+
+const props = withDefaults(defineProps<Props>(), {
+  visible: false,
+  definitionId: '',
+  procVersion: 1,
+  steps: () => [],
+  stepSets: () => []
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'ContentExpressionModal' });
 
@@ -41,24 +50,17 @@ interface Props {
   procVersion?: number;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  visible: false,
-  definitionId: '',
-  procVersion: 1,
-  steps: () => [],
-  stepSets: () => []
-});
-
 interface Emits {
   (e: 'update:visible', value: boolean): void;
-  (e: 'ok', data: {
-    autoBeginNumber: number;
-    autoNumberLength: number;
-    workNameExpression: string;
-  }): void;
+  (
+    e: 'ok',
+    data: {
+      autoBeginNumber: number;
+      autoNumberLength: number;
+      workNameExpression: string;
+    }
+  ): void;
 }
-
-const emit = defineEmits<Emits>();
 
 // ==================== 状态 ====================
 const message = useMessage();
@@ -156,11 +158,14 @@ function initData(expression?: any) {
 /**
  * 监听 visible 变化
  */
-watch(() => props.visible, (val) => {
-  if (val) {
-    initData();
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      initData();
+    }
   }
-});
+);
 
 /**
  * 提交表单
@@ -192,7 +197,7 @@ function setWorkNameExpression(val: string) {
   if (!workNameExpression.value || workNameExpression.value === 'null') {
     workNameExpression.value = '';
   }
-  workNameExpression.value = workNameExpression.value + val;
+  workNameExpression.value += val;
 }
 
 /**
@@ -213,9 +218,10 @@ async function selectStep() {
   // 1) 父级缓存
   const jsonData: any = allStepSeting[stepVal.value];
   if (jsonData) {
-    const stepSetText = typeof jsonData === 'string'
-      ? jsonData
-      : (jsonData.stepSet || (typeof jsonData === 'object' ? JSON.stringify(jsonData) : ''));
+    const stepSetText =
+      typeof jsonData === 'string'
+        ? jsonData
+        : jsonData.stepSet || (typeof jsonData === 'object' ? JSON.stringify(jsonData) : '');
     formListData = extractFormListFromStepSet(stepSetText);
   }
 
@@ -288,15 +294,15 @@ function setWorkNameExpressionFormFormField() {
     workNameExpression.value = '';
   }
 
-  const newFormFieldVal = stepVal.value + '#' + formVal.value + '#' + formFieldVal.value;
+  const newFormFieldVal = `${stepVal.value}#${formVal.value}#${formFieldVal.value}`;
   const upperFieldVal = newFormFieldVal.toUpperCase();
 
-  if (workNameExpression.value.indexOf(upperFieldVal) >= 0) {
+  if (workNameExpression.value.includes(upperFieldVal)) {
     message.error('表单字段已存在，请选择其它表单字段');
     return;
   }
 
-  workNameExpression.value = workNameExpression.value + '{' + upperFieldVal + '}';
+  workNameExpression.value = `${workNameExpression.value}{${upperFieldVal}}`;
 }
 
 /**
@@ -340,19 +346,14 @@ const expressionButtons = [
     :style="{ width: '920px' }"
     :bordered="false"
     :segmented="{ content: true, footer: true }"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="val => emit('update:visible', val)"
   >
     <NSpin :show="loading">
       <NForm :label-col="{ span: 6 }" :wrapper-col="{ span: 18 }">
         <!-- 自动编号计数器 -->
         <NFormItem label="自动编号计数器: ">
           <NSpace align="center">
-            <NInputNumber
-              v-model:value="autoBeginNumber"
-              :min="1"
-              :max="100"
-              style="width: 120px"
-            />
+            <NInputNumber v-model:value="autoBeginNumber" :min="1" :max="100" style="width: 120px" />
             <span style="color: red; padding-left: 5px">表示从什么数值开始计数</span>
           </NSpace>
         </NFormItem>
@@ -360,12 +361,7 @@ const expressionButtons = [
         <!-- 自动编号显示长度 -->
         <NFormItem label="自动编号显示长度: ">
           <NSpace align="center">
-            <NInputNumber
-              v-model:value="autoNumberLength"
-              :min="0"
-              :max="100"
-              style="width: 120px"
-            />
+            <NInputNumber v-model:value="autoNumberLength" :min="0" :max="100" style="width: 120px" />
             <span style="color: red; padding-left: 5px">为0表示按实际编号位数显示</span>
           </NSpace>
         </NFormItem>
@@ -382,101 +378,101 @@ const expressionButtons = [
 
         <!-- 表达式说明 -->
         <NFormItem label="表达式说明: ">
-          <div style="width: 100%; padding-left: 50px;">
+          <div style="width: 100%; padding-left: 50px">
             <!-- 第一行：年、月 -->
-            <div style="margin-bottom: 8px;">
-              <span style="margin-right: 10px;">{Y}：表示年</span>
+            <div style="margin-bottom: 8px">
+              <span style="margin-right: 10px">{Y}：表示年</span>
               <NButton text type="primary" @click="setWorkNameExpression('{Y}')">插入年</NButton>
-              <span style="margin-left: 60px; margin-right: 10px;">{M}：表示月</span>
+              <span style="margin-left: 60px; margin-right: 10px">{M}：表示月</span>
               <NButton text type="primary" @click="setWorkNameExpression('{M}')">插入月</NButton>
             </div>
 
             <!-- 第二行：日、时 -->
-            <div style="margin-bottom: 8px;">
-              <span style="margin-right: 10px;">{D}：表示日</span>
+            <div style="margin-bottom: 8px">
+              <span style="margin-right: 10px">{D}：表示日</span>
               <NButton text type="primary" @click="setWorkNameExpression('{D}')">插入日</NButton>
-              <span style="margin-left: 60px; margin-right: 10px;">{H}：表示时</span>
+              <span style="margin-left: 60px; margin-right: 10px">{H}：表示时</span>
               <NButton text type="primary" @click="setWorkNameExpression('{H}')">插入时</NButton>
             </div>
 
             <!-- 第三行：分、秒 -->
-            <div style="margin-bottom: 8px;">
-              <span style="margin-right: 10px;">{I}：表示分</span>
+            <div style="margin-bottom: 8px">
+              <span style="margin-right: 10px">{I}：表示分</span>
               <NButton text type="primary" @click="setWorkNameExpression('{I}')">插入分</NButton>
-              <span style="margin-left: 60px; margin-right: 10px;">{S}：表示秒</span>
+              <span style="margin-left: 60px; margin-right: 10px">{S}：表示秒</span>
               <NButton text type="primary" @click="setWorkNameExpression('{S}')">插入秒</NButton>
             </div>
 
             <!-- 第四行：用户、角色 -->
-            <div style="margin-bottom: 8px;">
-              <span style="margin-right: 10px;">{U}：表示用户姓名</span>
+            <div style="margin-bottom: 8px">
+              <span style="margin-right: 10px">{U}：表示用户姓名</span>
               <NButton text type="primary" @click="setWorkNameExpression('{U}')">插入用户姓名</NButton>
-              <span style="margin-left: 40px; margin-right: 10px;">{R}：表示角色</span>
+              <span style="margin-left: 40px; margin-right: 10px">{R}：表示角色</span>
               <NButton text type="primary" @click="setWorkNameExpression('{R}')">插入角色</NButton>
             </div>
 
             <!-- 第五行：短部门、长部门 -->
-            <div style="margin-bottom: 8px;">
-              <span style="margin-right: 10px;">{SD}：表示短部门</span>
+            <div style="margin-bottom: 8px">
+              <span style="margin-right: 10px">{SD}：表示短部门</span>
               <NButton text type="primary" @click="setWorkNameExpression('{SD}')">插入短部门</NButton>
-              <span style="margin-left: 40px; margin-right: 10px;">{LD}：表示长部门</span>
+              <span style="margin-left: 40px; margin-right: 10px">{LD}：表示长部门</span>
               <NButton text type="primary" @click="setWorkNameExpression('{LD}')">插入长部门</NButton>
             </div>
 
             <!-- 第六行：业务名、业务分类名称 -->
-            <div style="margin-bottom: 8px;">
-              <span style="margin-right: 10px;">{F}：表示业务名</span>
+            <div style="margin-bottom: 8px">
+              <span style="margin-right: 10px">{F}：表示业务名</span>
               <NButton text type="primary" @click="setWorkNameExpression('{F}')">插入业务名</NButton>
-              <span style="margin-left: 40px; margin-right: 10px;">{FS}：表示业务分类名称</span>
+              <span style="margin-left: 40px; margin-right: 10px">{FS}：表示业务分类名称</span>
               <NButton text type="primary" @click="setWorkNameExpression('{FS}')">插入业务分类名称</NButton>
             </div>
 
             <!-- 第七行：流水号、步骤名称 -->
-            <div style="margin-bottom: 8px;">
-              <span style="margin-right: 10px;">{RUN}：表示流水号</span>
+            <div style="margin-bottom: 8px">
+              <span style="margin-right: 10px">{RUN}：表示流水号</span>
               <NButton text type="primary" @click="setWorkNameExpression('{RUN}')">插入流水号</NButton>
-              <span style="margin-left: 40px; margin-right: 10px;">{FTN}：表示步骤名称</span>
+              <span style="margin-left: 40px; margin-right: 10px">{FTN}：表示步骤名称</span>
               <NButton text type="primary" @click="setWorkNameExpression('{FTN}')">插入步骤名称</NButton>
             </div>
 
             <!-- 第八行：编号 -->
-            <div style="margin-bottom: 8px;">
-              <span style="margin-right: 10px;">{N}：表示编号，通过编号计数器取值并自动增加计数值</span>
+            <div style="margin-bottom: 8px">
+              <span style="margin-right: 10px">{N}：表示编号，通过编号计数器取值并自动增加计数值</span>
               <NButton text type="primary" @click="setWorkNameExpression('{N}')">插入编号</NButton>
             </div>
 
             <!-- 表单字段选择 -->
-            <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px;">
-              <span style="margin-right: 10px;">表单字段：</span>
+            <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px">
+              <span style="margin-right: 10px">表单字段：</span>
               <NSelect
                 v-model:value="stepVal"
                 :options="stepOptions"
                 placeholder="选择步骤"
-                style="width: 120px;"
+                style="width: 120px"
                 @update:value="selectStep"
               />
               <NSelect
                 v-model:value="formVal"
                 :options="formOptions"
                 placeholder="选择表单"
-                style="width: 120px;"
+                style="width: 120px"
                 @update:value="selectForm"
               />
               <NSelect
                 v-model:value="formFieldVal"
                 :options="formFieldOptions"
                 placeholder="选择字段"
-                style="width: 200px;"
+                style="width: 200px"
                 @update:value="onFieldChange"
               />
               <NButton text type="primary" @click="setWorkNameExpressionFormFormField">插入表单字段</NButton>
             </div>
 
             <!-- 示例 -->
-            <div style="margin-top: 15px; color: #666;">
+            <div style="margin-top: 15px; color: #666">
               <p>例如</p>
-              <p style="padding-left: 20px;">表达式为：成建委发[{Y}]{N}号；同时设置自动编号显示长度为4</p>
-              <p style="padding-left: 20px;">则自动生成的文号如下：成建委发[2006]0001号</p>
+              <p style="padding-left: 20px">表达式为：成建委发[{Y}]{N}号；同时设置自动编号显示长度为4</p>
+              <p style="padding-left: 20px">则自动生成的文号如下：成建委发[2006]0001号</p>
             </div>
           </div>
         </NFormItem>

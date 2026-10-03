@@ -1,13 +1,22 @@
-/**
- * SplicingConfig - 拼接配置主组件
- * @description 工作流拼接配置入口
- */
+/** * SplicingConfig - 拼接配置主组件 * @description 工作流拼接配置入口 */
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import { NCard, NButton, useMessage } from 'naive-ui';
-
+import { NButton, NCard, useMessage } from 'naive-ui';
 import Icon from '@/components/Icon';
 import SplicingItem from './components/SplicingItem.vue';
+
+const props = defineProps<{
+  /** 步骤列表 */
+  stepList: Array<{ key: string; label: string }>;
+  /** 所有流程节点数据 */
+  allFlowNodeData: Record<string, FlowNodeData>;
+  /** 拼接配置数据 */
+  splicingSet: SplicingItemConfig[];
+}>();
+
+const emit = defineEmits<{
+  (e: 'update:splicingSet', value: SplicingItemConfig[]): void;
+}>();
 
 defineOptions({ name: 'SplicingConfig' });
 
@@ -51,19 +60,6 @@ export interface SplicingItemConfig {
 interface FlowNodeData {
   [key: string]: unknown;
 }
-
-const props = defineProps<{
-  /** 步骤列表 */
-  stepList: Array<{ key: string; label: string }>;
-  /** 所有流程节点数据 */
-  allFlowNodeData: Record<string, FlowNodeData>;
-  /** 拼接配置数据 */
-  splicingSet: SplicingItemConfig[];
-}>();
-
-const emit = defineEmits<{
-  (e: 'update:splicingSet', value: SplicingItemConfig[]): void;
-}>();
 
 const message = useMessage();
 
@@ -174,10 +170,10 @@ watch(
         :total="splicingSet?.length || 0"
         :step-list="stepList"
         :all-flow-node-data="allFlowNodeData"
-        @update:item="(newItem) => updateSplicingItem(index, newItem)"
+        @update:item="newItem => updateSplicingItem(index, newItem)"
         @delete="deleteSplicing"
         @add-field="addSplicingField(index)"
-        @delete-field="(fieldIndex) => deleteSplicingField(index, fieldIndex)"
+        @delete-field="fieldIndex => deleteSplicingField(index, fieldIndex)"
       />
 
       <!-- 添加按钮 -->

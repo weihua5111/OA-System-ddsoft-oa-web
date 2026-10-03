@@ -2,23 +2,22 @@
  * 通讯录 API 测试
  * @description 测试 address-book.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
+  fetchBatchDeleteAddressBookUser,
+  fetchCreateAddressBookUser,
+  fetchDeleteAddressBookUser,
+  fetchExportAddressBook,
   fetchGetAddressBookList,
   fetchGetAddressBookUser,
-  fetchCreateAddressBookUser,
-  fetchUpdateAddressBookUser,
-  fetchDeleteAddressBookUser,
-  fetchBatchDeleteAddressBookUser,
-  fetchExportAddressBook,
+  fetchGetPoliticalList,
+  fetchGetPostLevels,
   fetchGetUserPositions,
   fetchGetUserRoles,
-  fetchGetPostLevels,
   fetchGetUserTypes,
-  fetchGetPoliticalList,
+  fetchUpdateAddressBookUser
 } from '@/service/api/address-book';
 
 const BASE_URL = '/api';
@@ -182,7 +181,13 @@ describe('fetchExportAddressBook - 导出通讯录', () => {
 
 describe('fetchGetUserPositions - 获取用户岗位列表', () => {
   it('应返回岗位列表', async () => {
-    const mockData = { code: 200, data: [{ value: 'engineer', name: '工程师' }, { value: 'manager', name: '经理' }] };
+    const mockData = {
+      code: 200,
+      data: [
+        { value: 'engineer', name: '工程师' },
+        { value: 'manager', name: '经理' }
+      ]
+    };
     mock.onGet(`${BASE_URL}/system/dict/data/type/sys_user_position`).reply(200, mockData);
 
     const result = await fetchGetUserPositions();
@@ -192,7 +197,13 @@ describe('fetchGetUserPositions - 获取用户岗位列表', () => {
 
 describe('fetchGetUserRoles - 获取用户角色列表', () => {
   it('应返回角色列表', async () => {
-    const mockData = { code: 200, data: [{ id: 1, name: '管理员' }, { id: 2, name: '普通用户' }] };
+    const mockData = {
+      code: 200,
+      data: [
+        { id: 1, name: '管理员' },
+        { id: 2, name: '普通用户' }
+      ]
+    };
     mock.onGet(`${BASE_URL}/system/role/list`).reply(200, mockData);
 
     const result = await fetchGetUserRoles();
@@ -202,7 +213,13 @@ describe('fetchGetUserRoles - 获取用户角色列表', () => {
 
 describe('fetchGetPostLevels - 获取用户岗位级别列表', () => {
   it('应返回岗位级别列表', async () => {
-    const mockData = { code: 200, data: [{ value: 'P1', name: '初级' }, { value: 'P2', name: '中级' }] };
+    const mockData = {
+      code: 200,
+      data: [
+        { value: 'P1', name: '初级' },
+        { value: 'P2', name: '中级' }
+      ]
+    };
     mock.onGet(`${BASE_URL}/system/dict/data/type/position_level`).reply(200, mockData);
 
     const result = await fetchGetPostLevels();
@@ -212,7 +229,13 @@ describe('fetchGetPostLevels - 获取用户岗位级别列表', () => {
 
 describe('fetchGetUserTypes - 获取用户类型列表', () => {
   it('应返回用户类型列表', async () => {
-    const mockData = { code: 200, data: [{ value: 'fulltime', name: '全职' }, { value: 'parttime', name: '兼职' }] };
+    const mockData = {
+      code: 200,
+      data: [
+        { value: 'fulltime', name: '全职' },
+        { value: 'parttime', name: '兼职' }
+      ]
+    };
     mock.onGet(`${BASE_URL}/system/dict/data/type/sys_user_type`).reply(200, mockData);
 
     const result = await fetchGetUserTypes();
@@ -222,7 +245,13 @@ describe('fetchGetUserTypes - 获取用户类型列表', () => {
 
 describe('fetchGetPoliticalList - 获取政治面貌列表', () => {
   it('应返回政治面貌列表', async () => {
-    const mockData = { code: 200, data: [{ value: 'party', name: '党员' }, { value: 'member', name: '团员' }] };
+    const mockData = {
+      code: 200,
+      data: [
+        { value: 'party', name: '党员' },
+        { value: 'member', name: '团员' }
+      ]
+    };
     mock.onGet(`${BASE_URL}/system/dict/data/type/political_outlook`).reply(200, mockData);
 
     const result = await fetchGetPoliticalList();

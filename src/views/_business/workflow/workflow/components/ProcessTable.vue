@@ -5,22 +5,32 @@
  * @description 从tr完整迁移100%功能
  * @author 2026-06-08
  */
-import { ref, reactive, computed, onMounted, onBeforeUnmount, h } from 'vue';
-import { NDataTable, NInput, NSelect, NButton, NDatePicker, NTag, NPopconfirm, NTooltip, NIcon, useMessage, useDialog } from 'naive-ui';
+import { computed, h, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NDataTable,
+  NDatePicker,
+  NIcon,
+  NInput,
+  NPopconfirm,
+  NSelect,
+  NTag,
+  NTooltip,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-import { $t } from '@/locales';
+import { fetchBackPrevStep, fetchDeleteInstTimingSubmit, fetchInstList } from '@/service/api/workflow';
 import { debounce } from '@/utils/debounce';
+import { $t } from '@/locales';
 import UserInfoCard from '@/components/UserInfoCard/index.vue';
+import UserSelector from '@/components/UserSelector.vue';
 import FilterColumn from './FilterColumn.vue';
 // 2026-06-08 从tr迁移：引入API
-import { fetchInstList, fetchDeleteInstTimingSubmit, fetchBackPrevStep } from '@/service/api/workflow';
 // 2026-06-08 从tr迁移：引入委托选择器和转交选择器组件
 import EntrustSelector from './EntrustSelector.vue';
 import TransferSelector from './Selector/TransferSelector.vue';
 // 2026-06-08 从tr迁移：引入用户选择器组件
-import UserSelector from '@/components/UserSelector.vue';
 
 interface ProcessRecord {
   instId: string;
@@ -49,36 +59,39 @@ interface ProcessRecord {
   tips?: string;
 }
 
-defineOptions({ name: 'ProcessTable' });
-
-const props = withDefaults(defineProps<{
-  taskType?: number;
-  procId?: string;
-  stepId?: string;
-  showScreen?: boolean;
-  appShow?: string;
-  appLication?: string;
-  cateId?: string | number;
-  listFlag?: boolean;
-  tabFlag?: boolean;
-  stepFlag?: boolean;
-}>(), {
-  taskType: 1,
-  procId: '',
-  stepId: '',
-  showScreen: true,
-  appShow: 'true',
-  appLication: '',
-  cateId: '',
-  listFlag: false,
-  tabFlag: false,
-  stepFlag: false
-});
+const props = withDefaults(
+  defineProps<{
+    taskType?: number;
+    procId?: string;
+    stepId?: string;
+    showScreen?: boolean;
+    appShow?: string;
+    appLication?: string;
+    cateId?: string | number;
+    listFlag?: boolean;
+    tabFlag?: boolean;
+    stepFlag?: boolean;
+  }>(),
+  {
+    taskType: 1,
+    procId: '',
+    stepId: '',
+    showScreen: true,
+    appShow: 'true',
+    appLication: '',
+    cateId: '',
+    listFlag: false,
+    tabFlag: false,
+    stepFlag: false
+  }
+);
 
 const emit = defineEmits<{
   dataLoaded: [];
   refresh: [];
 }>();
+
+defineOptions({ name: 'ProcessTable' });
 
 const message = useMessage();
 const dialog = useDialog();
@@ -162,14 +175,15 @@ const LOCAL_STORAGE_KEY = 'filterProcessTableColumn';
 // 获取操作列配置
 function getActionColumn() {
   return {
-    title: () => h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'center' } }, [
-      h('span', {}, '操作'),
-      h(FilterColumn, {
-        columns: columns.value,
-        hasActionColumn: true,
-        onChange: handleColumnsChange
-      })
-    ]),
+    title: () =>
+      h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'center' } }, [
+        h('span', {}, '操作'),
+        h(FilterColumn, {
+          columns: columns.value,
+          hasActionColumn: true,
+          onChange: handleColumnsChange
+        })
+      ]),
     key: 'action',
     width: 320,
     fixed: 'right' as const,
@@ -178,48 +192,53 @@ function getActionColumn() {
 
       if (props.taskType === 1 && row.isru) {
         buttons.push(
-          h(NButton, {
-            size: 'small',
-            type: 'primary',
-            onClick: () => handleTask(row)
-          }, () => '办理')
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'primary',
+              onClick: () => handleTask(row)
+            },
+            () => '办理'
+          )
         );
 
         if (row.timingSubmitValue) {
           buttons.push(
-            h(NTooltip, { trigger: 'hover' }, {
-              default: () => `提交时间: ${row.timingSubmitValue}`
-            }, h(NButton, { size: 'small', onClick: () => handleCancelTimingSubmit(row) }, () => '取消提交'))
+            h(
+              NTooltip,
+              { trigger: 'hover' },
+              {
+                default: () => `提交时间: ${row.timingSubmitValue}`
+              },
+              h(NButton, { size: 'small', onClick: () => handleCancelTimingSubmit(row) }, () => '取消提交')
+            )
           );
         } else {
-          buttons.push(
-            h(NButton, { size: 'small', onClick: () => handleTransfer(row) }, () => '加签')
-          );
-          buttons.push(
-            h(NButton, { size: 'small', onClick: () => handleEntrust(row) }, () => '委托')
-          );
+          buttons.push(h(NButton, { size: 'small', onClick: () => handleTransfer(row) }, () => '加签'));
+          buttons.push(h(NButton, { size: 'small', onClick: () => handleEntrust(row) }, () => '委托'));
         }
       }
 
       if (props.taskType === 2) {
         if (row.takeBack === 0) {
           buttons.push(
-            h(NPopconfirm, {
-              onPositiveClick: () => handleBackPrevStep(row)
-            }, {
-              trigger: () => h(NButton, { size: 'small', type: 'warning' }, () => '收回'),
-              default: () => '确定要收回吗？'
-            })
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => handleBackPrevStep(row)
+              },
+              {
+                trigger: () => h(NButton, { size: 'small', type: 'warning' }, () => '收回'),
+                default: () => '确定要收回吗？'
+              }
+            )
           );
         } else {
-          buttons.push(
-            h(NButton, { size: 'small', disabled: true, style: { color: '#ccc' } }, () => '收回')
-          );
+          buttons.push(h(NButton, { size: 'small', disabled: true, style: { color: '#ccc' } }, () => '收回'));
         }
 
-        buttons.push(
-          h(NButton, { size: 'small', onClick: () => handleSeeMore(row) }, () => '查看')
-        );
+        buttons.push(h(NButton, { size: 'small', onClick: () => handleSeeMore(row) }, () => '查看'));
       }
 
       return h(NSpace, { size: 'small' }, () => buttons);
@@ -263,7 +282,7 @@ const defaultcolumns = computed<DataTableColumns<ProcessRecord>>(() => [
     title: '状态',
     key: 'status',
     width: 100,
-    render: (row) => {
+    render: row => {
       // 20260803-统一状态映射：与 approval/index.vue 的 statusMap 对齐
       const statusMap: Record<string, { color: string; text: string }> = {
         '1': { color: '#1890ff', text: '进行中' },
@@ -280,7 +299,7 @@ const defaultcolumns = computed<DataTableColumns<ProcessRecord>>(() => [
     title: '紧急程度',
     key: 'urgency',
     width: 100,
-    render: (row) => {
+    render: row => {
       const color = row.urgency === '一般' ? 'blue' : 'red';
       return h(NTag, { type: color, size: 'small' }, () => row.urgency || '一般');
     }
@@ -290,7 +309,7 @@ const defaultcolumns = computed<DataTableColumns<ProcessRecord>>(() => [
     key: 'curstep',
     width: 180,
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       const children = [row.curstep || '-'];
       if (row.deleteStatus === '1') {
         children.push(h('br'), h('span', { style: { color: 'red' } }, '已删除'));
@@ -303,13 +322,15 @@ const defaultcolumns = computed<DataTableColumns<ProcessRecord>>(() => [
     key: 'abstractInFo',
     width: 400,
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       if (!row.abstractInFo) return '-';
       try {
         const arr = JSON.parse(row.abstractInFo);
-        return h('div', { style: { width: '370px', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' } },
+        return h(
+          'div',
+          { style: { width: '370px', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' } },
           arr.map((item: { content: string; color: string }, index: number) =>
-            h('span', { key: index, style: { color: item.color || 'inherit' } }, item.content + ' ')
+            h('span', { key: index, style: { color: item.color || 'inherit' } }, `${item.content} `)
           )
         );
       } catch {
@@ -466,7 +487,7 @@ function beginIncrementalRender() {
     if (rows.length && displayData.value.length < maxRows) {
       renderTimer.value = window.requestAnimationFrame
         ? window.requestAnimationFrame(appendBatch)
-        : setTimeout(appendBatch, 16) as unknown as number;
+        : (setTimeout(appendBatch, 16) as unknown as number);
     } else {
       renderTimer.value = null;
       tableReady.value = true;
@@ -647,18 +668,8 @@ onBeforeUnmount(() => {
   <div class="process-table">
     <!-- 筛选栏 -->
     <div v-if="showScreen" class="toolbars">
-      <NInput
-        v-model:value="qparams.name"
-        placeholder="标题"
-        style="width: 150px"
-        clearable
-      />
-      <NInput
-        v-model:value="qparams.sn"
-        placeholder="流水号"
-        style="width: 220px"
-        clearable
-      />
+      <NInput v-model:value="qparams.name" placeholder="标题" style="width: 150px" clearable />
+      <NInput v-model:value="qparams.sn" placeholder="流水号" style="width: 220px" clearable />
       <NSelect
         v-model:value="qparams.status"
         placeholder="请选择状态"
@@ -692,11 +703,7 @@ onBeforeUnmount(() => {
     />
 
     <!-- 2026-06-08 从tr迁移：委托选择器组件 -->
-    <EntrustSelector
-      ref="entrustSelectorRef"
-      @ok="handleEntrustSuccess"
-      @select-user="handleSelectUserForEntrust"
-    />
+    <EntrustSelector ref="entrustSelectorRef" @ok="handleEntrustSuccess" @select-user="handleSelectUserForEntrust" />
 
     <!-- 2026-06-08 从tr迁移：转交选择器组件 -->
     <TransferSelector

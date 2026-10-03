@@ -2,16 +2,15 @@
 /**
  * 项目首页面板
  * 源文件: 旧tr/src/views/project/homePanel.vue
- * 
+ *
  * 功能说明：
  * 1. 首页面板布局管理
  * 2. 动态加载面板组件
  * 3. 面板配置管理
  */
-import { ref, onMounted, onBeforeUnmount, shallowRef, markRaw } from 'vue';
+import { markRaw, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import { useRouter } from 'vue-router';
-import { NGrid, NGi, NIcon, NButton, NEmpty, useMessage, NSpin, NAlert } from 'naive-ui';
-
+import { NAlert, NButton, NEmpty, NGi, NGrid, NIcon, NSpin, useMessage } from 'naive-ui';
 
 const router = useRouter();
 const message = useMessage();
@@ -57,7 +56,7 @@ function getPanelLabel(name: string) {
 }
 
 /** 添加面板 */
-function addPanel(panelType: typeof panelTypes.value[0]) {
+function addPanel(panelType: (typeof panelTypes.value)[0]) {
   const newPanel: PanelItem = {
     i: `panel-${Date.now()}`,
     x: 0,
@@ -134,12 +133,16 @@ onMounted(() => {
     <div class="panel-type-selector">
       <div class="selector-title">可用面板</div>
       <div class="panel-types">
-        <div 
-          v-for="panel in panelTypes" 
-          :key="panel.name" 
+        <div
+          v-for="panel in panelTypes"
+          :key="panel.name"
           class="panel-type-card"
+          role="button"
+          tabindex="0"
           @click="addPanel(panel)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <NIcon :component="panel.icon" :size="24" aria-hidden="true" />
           <span class="panel-type-name">{{ panel.label }}</span>
         </div>
@@ -156,8 +159,8 @@ onMounted(() => {
         </NEmpty>
 
         <div v-else class="layout-grid">
-          <div 
-            v-for="panel in layout" 
+          <div
+            v-for="panel in layout"
             :key="panel.i"
             class="layout-item"
             :style="{
@@ -171,14 +174,9 @@ onMounted(() => {
                   <NIcon :component="getPanelIcon(panel.name)" :size="18" aria-hidden="true" />
                   <span>{{ getPanelLabel(panel.name) }}</span>
                 </div>
-                <NButton 
-                  quaternary 
-                  circle 
-                  size="small"
-                  @click.stop="removePanel(panel.i)"
-                >
+                <NButton quaternary circle size="small" @click.stop="removePanel(panel.i)">
                   <template #icon>
-                    <NIcon :component="AddOutline" :size="16" style="transform: rotate(45deg);" aria-hidden="true" />
+                    <NIcon :component="AddOutline" :size="16" style="transform: rotate(45deg)" aria-hidden="true" />
                   </template>
                 </NButton>
               </div>
@@ -258,7 +256,13 @@ onMounted(() => {
   border: 1px dashed #e4e7ed;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   min-width: 100px;
 }
 
@@ -297,7 +301,13 @@ onMounted(() => {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .panel-card:hover {

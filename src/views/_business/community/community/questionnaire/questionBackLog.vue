@@ -1,18 +1,13 @@
-/**
- * 问卷待办面板组件
- * 功能：展示问卷统计概览（待参与/已参与/管理）
- * @author chenweihua
- * @description 参考j前端 questionBackLog.vue 实现，用于展示在首页或工作台的问卷快捷入口
- */
+/** * 问卷待办面板组件 * 功能：展示问卷统计概览（待参与/已参与/管理） * @author chenweihua * @description 参考j前端
+questionBackLog.vue 实现，用于展示在首页或工作台的问卷快捷入口 */
 <script setup lang="ts">
 /**
  * 问卷待办面板
  * @description 展示问卷统计数据和快捷操作入口
  */
-import { ref, reactive, onMounted } from 'vue';
+import { onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NStatistic, NGrid, NGi, NButton, NSpin, NEmpty } from 'naive-ui';
-
+import { NButton, NCard, NEmpty, NGi, NGrid, NSpin, NStatistic } from 'naive-ui';
 import { fetchQuestionnaireHomeStats } from '@/service/api/community';
 
 defineOptions({ name: 'CommunityQuestionnaireBackLog' });
@@ -76,27 +71,34 @@ onMounted(() => {
 </script>
 
 <template>
-  <n-card class="questionnaire-backlog" title="问卷待办" :bordered="true">
+  <NCard class="questionnaire-backlog" title="问卷待办" :bordered="true">
     <template #header-extra>
-      <n-button text type="primary" @click="goToManage">
+      <NButton text type="primary" @click="goToManage">
         全部
         <template #icon>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M9 18l6-6-6-6"/>
+            <path d="M9 18l6-6-6-6" />
           </svg>
         </template>
-      </n-button>
+      </NButton>
     </template>
 
-    <n-spin :show="loading">
+    <NSpin :show="loading">
       <!-- 统计数据卡片 -->
       <div class="stats-grid">
         <!-- 待参与 -->
-        <div class="stat-item" @click="goToParticipate" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="stat-item"
+          role="button"
+          tabindex="0"
+          @click="goToParticipate"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="stat-icon pending">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-              <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/>
-              <path d="M12 6v6l4 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" />
+              <path d="M12 6v6l4 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
             </svg>
           </div>
           <div class="stat-info">
@@ -106,11 +108,30 @@ onMounted(() => {
         </div>
 
         <!-- 已参与 -->
-        <div class="stat-item" @click="goToParticipated" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="stat-item"
+          role="button"
+          tabindex="0"
+          @click="goToParticipated"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="stat-icon completed">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              <polyline points="22 4 12 14.01 9 11.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path
+                d="M22 11.08V12a10 10 0 1 1-5.93-9.14"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <polyline
+                points="22 4 12 14.01 9 11.01"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
             </svg>
           </div>
           <div class="stat-info">
@@ -120,14 +141,57 @@ onMounted(() => {
         </div>
 
         <!-- 问卷管理 -->
-        <div class="stat-item" @click="goToManage" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="stat-item"
+          role="button"
+          tabindex="0"
+          @click="goToManage"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="stat-icon manage">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              <polyline points="14 2 14 8 20 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              <line x1="16" y1="13" x2="8" y2="13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              <line x1="16" y1="17" x2="8" y2="17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              <polyline points="10 9 9 9 8 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path
+                d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <polyline
+                points="14 2 14 8 20 8"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <line
+                x1="16"
+                y1="13"
+                x2="8"
+                y2="13"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <line
+                x1="16"
+                y1="17"
+                x2="8"
+                y2="17"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <polyline
+                points="10 9 9 9 8 9"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
             </svg>
           </div>
           <div class="stat-info">
@@ -139,15 +203,16 @@ onMounted(() => {
 
       <!-- 快捷操作按钮 -->
       <div class="quick-actions">
-        <n-button type="primary" block @click="goToParticipate">
-          参与问卷
-        </n-button>
+        <NButton type="primary" block @click="goToParticipate">参与问卷</NButton>
       </div>
 
       <!-- 空状态 -->
-      <n-empty v-if="!loading && statsData.notSubmit === 0 && statsData.submitComplete === 0 && statsData.myCreate === 0" description="暂无问卷数据" />
-    </n-spin>
-  </n-card>
+      <NEmpty
+        v-if="!loading && statsData.notSubmit === 0 && statsData.submitComplete === 0 && statsData.myCreate === 0"
+        description="暂无问卷数据"
+      />
+    </NSpin>
+  </NCard>
 </template>
 
 <style scoped>
@@ -174,7 +239,13 @@ onMounted(() => {
   background: var(--n-color);
   border-radius: 12px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   border: 1px solid var(--n-border-color);
 }
 

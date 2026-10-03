@@ -2,22 +2,46 @@
 /**
  * 项目列表视图
  * j前端参考: projectList.vue
- * 
+ *
  * 功能说明：
  * 1. 项目列表展示（卡片/表格视图切换）
  * 2. 项目筛选、搜索、排序
  * 3. 新建项目、编辑项目、删除项目
  * 4. 批量操作
  */
-import { ref, onMounted, h, computed } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { NCard, NButton, NIcon, NInput, NSelect, NSpace, NTag, NDataTable, NAvatar, NProgress, NEmpty, NSpin, useMessage, NModal, NForm, NFormItem, NPopconfirm, NGrid, NGi, NSwitch, NDropdown, NBadge } from 'naive-ui';
+import { computed, h, onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import {
+  NAvatar,
+  NBadge,
+  NButton,
+  NCard,
+  NDataTable,
+  NDropdown,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NProgress,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns, DropdownOption } from 'naive-ui';
-
-
-import { 
-  fetchProjectList, deleteProject, fetchProjectDetail,
-  fetchProjectStatistics, saveProject 
+import {
+  deleteProject,
+  fetchProjectDetail,
+  fetchProjectList,
+  fetchProjectStatistics,
+  saveProject
 } from '@/service/api/project';
 import type { Project, ProjectQuery, ProjectStatistics } from '@/types/api/project';
 
@@ -111,14 +135,18 @@ const columns: DataTableColumns<Project> = [
     ellipsis: { tooltip: true },
     render(row) {
       return h('div', { class: 'project-name-cell' }, [
-        h('div', { 
+        h('div', {
           class: 'project-color-dot',
           style: { background: row.color || '#0088fe' }
         }),
-        h('span', { 
-          class: 'project-title-link',
-          onClick: () => goToDetail(row)
-        }, row.title || row.name)
+        h(
+          'span',
+          {
+            class: 'project-title-link',
+            onClick: () => goToDetail(row)
+          },
+          row.title || row.name
+        )
       ]);
     }
   },
@@ -135,11 +163,15 @@ const columns: DataTableColumns<Project> = [
     key: 'status',
     width: 90,
     render(row) {
-      return h(NTag, { 
-        type: getStatusType(row.status), 
-        size: 'small',
-        round: true
-      }, { default: () => getStatusText(row.status) });
+      return h(
+        NTag,
+        {
+          type: getStatusType(row.status),
+          size: 'small',
+          round: true
+        },
+        { default: () => getStatusText(row.status) }
+      );
     }
   },
   {
@@ -148,10 +180,14 @@ const columns: DataTableColumns<Project> = [
     width: 80,
     render(row) {
       if (!row.priority) return '-';
-      return h('div', { 
-        class: 'priority-indicator',
-        style: { background: getPriorityColor(row.priority) }
-      }, getPriorityText(row.priority));
+      return h(
+        'div',
+        {
+          class: 'priority-indicator',
+          style: { background: getPriorityColor(row.priority) }
+        },
+        getPriorityText(row.priority)
+      );
     }
   },
   {
@@ -206,28 +242,44 @@ const columns: DataTableColumns<Project> = [
     width: 140,
     fixed: 'right',
     render(row) {
-      return h(NSpace, { size: 'small' }, {
-        default: () => [
-          h(NButton, { 
-            size: 'small', 
-            type: 'primary', 
-            text: true,
-            onClick: () => goToDetail(row)
-          }, { default: () => '查看' }),
-          h(NButton, { 
-            size: 'small', 
-            type: 'warning', 
-            text: true,
-            onClick: () => openEditModal(row)
-          }, { default: () => '编辑' }),
-          h(NPopconfirm, {
-            onPositiveClick: () => handleDelete(row)
-          }, {
-            trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
-            default: () => '确定删除该项目？'
-          })
-        ]
-      });
+      return h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => [
+            h(
+              NButton,
+              {
+                size: 'small',
+                type: 'primary',
+                text: true,
+                onClick: () => goToDetail(row)
+              },
+              { default: () => '查看' }
+            ),
+            h(
+              NButton,
+              {
+                size: 'small',
+                type: 'warning',
+                text: true,
+                onClick: () => openEditModal(row)
+              },
+              { default: () => '编辑' }
+            ),
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => handleDelete(row)
+              },
+              {
+                trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
+                default: () => '确定删除该项目？'
+              }
+            )
+          ]
+        }
+      );
     }
   }
 ];
@@ -268,7 +320,7 @@ function handleAction(key: string, row: Project) {
 // 加载项目列表
 async function loadProjectList() {
   loading.value = true;
-  
+
   try {
     const params: ProjectQuery = {
       keyword: searchKeyword.value || undefined,
@@ -276,7 +328,7 @@ async function loadProjectList() {
       page: 1,
       pageSize: 100
     };
-    
+
     const res = await fetchProjectList(params);
     if (res?.data) {
       projectList.value = res.data;
@@ -359,9 +411,9 @@ async function handleSubmit() {
     message.warning('请输入项目名称');
     return;
   }
-  
+
   submitting.value = true;
-  
+
   try {
     const data = {
       id: editingProject.value?.id,
@@ -375,7 +427,7 @@ async function handleSubmit() {
       leaderId: projectForm.value.leaderId,
       color: projectForm.value.color
     };
-    
+
     await saveProject(data);
     message.success(editingProject.value ? '更新成功' : '创建成功');
     showModal.value = false;
@@ -424,7 +476,7 @@ function toggleViewMode(mode: ViewMode) {
 
 onMounted(async () => {
   await Promise.all([loadProjectList(), loadStatistics()]);
-  
+
   // 检查 URL 参数
   if (route.query.action === 'create') {
     openCreateModal();
@@ -435,30 +487,30 @@ onMounted(async () => {
 <template>
   <div class="project-list-view">
     <!-- 操作栏 -->
-    <NCard :bordered="false" style="border-radius: 8px; margin-bottom: 16px;">
+    <NCard :bordered="false" style="border-radius: 8px; margin-bottom: 16px">
       <div class="list-toolbar">
         <div class="toolbar-left">
-          <NInput 
+          <NInput
             v-model:value="searchKeyword"
             placeholder="搜索项目名称"
             clearable
-            style="width: 240px;"
+            style="width: 240px"
             @keyup.enter="handleSearch"
           >
             <template #prefix>
               <NIcon :component="SearchOutline" aria-hidden="true" />
             </template>
           </NInput>
-          
+
           <NSelect
             v-model:value="statusFilter"
             :options="statusOptions"
             placeholder="筛选状态"
             clearable
-            style="width: 120px;"
+            style="width: 120px"
             @update:value="handleStatusChange"
           />
-          
+
           <NButton @click="handleSearch">
             <template #icon>
               <NIcon :component="SearchOutline" aria-hidden="true" />
@@ -466,37 +518,29 @@ onMounted(async () => {
             搜索
           </NButton>
         </div>
-        
+
         <div class="toolbar-right">
           <!-- 视图切换 -->
           <NSpace>
-            <NButton 
-              :type="viewMode === 'card' ? 'primary' : 'default'" 
-              quaternary
-              @click="toggleViewMode('card')"
-            >
+            <NButton :type="viewMode === 'card' ? 'primary' : 'default'" quaternary @click="toggleViewMode('card')">
               <template #icon>
                 <NIcon :component="GridOutline" aria-hidden="true" />
               </template>
             </NButton>
-            <NButton 
-              :type="viewMode === 'table' ? 'primary' : 'default'" 
-              quaternary
-              @click="toggleViewMode('table')"
-            >
+            <NButton :type="viewMode === 'table' ? 'primary' : 'default'" quaternary @click="toggleViewMode('table')">
               <template #icon>
                 <NIcon :component="ListOutline" aria-hidden="true" />
               </template>
             </NButton>
           </NSpace>
-          
+
           <NButton @click="handleRefresh">
             <template #icon>
               <NIcon :component="RefreshOutline" aria-hidden="true" />
             </template>
             刷新
           </NButton>
-          
+
           <NButton type="primary" @click="openCreateModal">
             <template #icon>
               <NIcon :component="AddOutline" aria-hidden="true" />
@@ -508,9 +552,9 @@ onMounted(async () => {
     </NCard>
 
     <!-- 统计卡片 -->
-    <NGrid v-if="statistics" :cols="4" :x-gap="16" :y-gap="16" style="margin-bottom: 16px;">
+    <NGrid v-if="statistics" :cols="4" :x-gap="16" :y-gap="16" style="margin-bottom: 16px">
       <NGi>
-        <NCard :bordered="false" style="border-radius: 8px;">
+        <NCard :bordered="false" style="border-radius: 8px">
           <div class="stat-item">
             <div class="stat-value">{{ statistics.total }}</div>
             <div class="stat-label">项目总数</div>
@@ -518,25 +562,25 @@ onMounted(async () => {
         </NCard>
       </NGi>
       <NGi>
-        <NCard :bordered="false" style="border-radius: 8px;">
+        <NCard :bordered="false" style="border-radius: 8px">
           <div class="stat-item">
-            <div class="stat-value" style="color: #0088fe;">{{ statistics.inProgress }}</div>
+            <div class="stat-value" style="color: #0088fe">{{ statistics.inProgress }}</div>
             <div class="stat-label">进行中</div>
           </div>
         </NCard>
       </NGi>
       <NGi>
-        <NCard :bordered="false" style="border-radius: 8px;">
+        <NCard :bordered="false" style="border-radius: 8px">
           <div class="stat-item">
-            <div class="stat-value" style="color: #52c41a;">{{ statistics.completed }}</div>
+            <div class="stat-value" style="color: #52c41a">{{ statistics.completed }}</div>
             <div class="stat-label">已完成</div>
           </div>
         </NCard>
       </NGi>
       <NGi>
-        <NCard :bordered="false" style="border-radius: 8px;">
+        <NCard :bordered="false" style="border-radius: 8px">
           <div class="stat-item">
-            <div class="stat-value" style="color: #fa8c16;">{{ statistics.delayed }}</div>
+            <div class="stat-value" style="color: #fa8c16">{{ statistics.delayed }}</div>
             <div class="stat-label">延期项目</div>
           </div>
         </NCard>
@@ -544,10 +588,10 @@ onMounted(async () => {
     </NGrid>
 
     <!-- 列表/卡片视图 -->
-    <NCard :bordered="false" style="border-radius: 8px;">
+    <NCard :bordered="false" style="border-radius: 8px">
       <NSpin :show="loading">
         <NEmpty v-if="!loading && projectList.length === 0" description="暂无项目" />
-        
+
         <!-- 表格视图 -->
         <NDataTable
           v-else-if="viewMode === 'table'"
@@ -560,17 +604,24 @@ onMounted(async () => {
           :scroll-x="1200"
           striped
         />
-        
+
         <!-- 卡片视图 -->
         <NGrid v-else :cols="4" :x-gap="16" :y-gap="16">
           <NGi v-for="project in projectList" :key="project.id">
-            <div class="project-card" @click="goToDetail(project)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div
+              class="project-card"
+              role="button"
+              tabindex="0"
+              @click="goToDetail(project)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="card-header" :style="{ background: project.color || '#0088fe' }">
                 <div class="card-title">{{ project.title || project.name }}</div>
-                <NDropdown 
-                  :options="getActionMenu(project)" 
-                  @select="(key) => handleAction(key, project)"
+                <NDropdown
+                  :options="getActionMenu(project)"
                   trigger="click"
+                  @select="key => handleAction(key, project)"
                   @click.stop
                 >
                   <NButton quaternary circle size="small" @click.stop>
@@ -601,7 +652,11 @@ onMounted(async () => {
                     <NTag :type="getStatusType(project.status)" size="small" round>
                       {{ getStatusText(project.status) }}
                     </NTag>
-                    <span v-if="project.priority" class="priority-tag" :style="{ background: getPriorityColor(project.priority) }">
+                    <span
+                      v-if="project.priority"
+                      class="priority-tag"
+                      :style="{ background: getPriorityColor(project.priority) }"
+                    >
                       {{ getPriorityText(project.priority) }}
                     </span>
                   </div>
@@ -621,7 +676,7 @@ onMounted(async () => {
       v-model:show="showModal"
       preset="dialog"
       :title="modalTitle"
-      style="width: 560px;"
+      style="width: 560px"
       positive-text="确定"
       negative-text="取消"
       :loading="submitting"
@@ -633,12 +688,7 @@ onMounted(async () => {
           <NInput v-model:value="projectForm.title" placeholder="请输入项目名称" />
         </NFormItem>
         <NFormItem label="项目描述" path="description">
-          <NInput 
-            v-model:value="projectForm.description" 
-            type="textarea"
-            placeholder="请输入项目描述"
-            :rows="3"
-          />
+          <NInput v-model:value="projectForm.description" type="textarea" placeholder="请输入项目描述" :rows="3" />
         </NFormItem>
         <NFormItem label="项目状态" path="status">
           <NSelect
@@ -655,7 +705,7 @@ onMounted(async () => {
           />
         </NFormItem>
         <NFormItem label="项目颜色" path="color">
-          <NInput v-model:value="projectForm.color" type="color" style="width: 80px;" />
+          <NInput v-model:value="projectForm.color" type="color" style="width: 80px" />
         </NFormItem>
         <NFormItem label="开始时间" path="startDate">
           <NInput v-model:value="projectForm.startDate" type="date" placeholder="请选择开始时间" />
@@ -711,7 +761,13 @@ onMounted(async () => {
   border-radius: 8px;
   overflow: hidden;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
   height: 100%;
   display: flex;

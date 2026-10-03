@@ -1,29 +1,28 @@
-/**
- * 项目详情页 - 关联合同Tab组件
- *
- * 功能说明：
- * 1. 合同统计：项目合同总金额、收付款情况
- * 2. 合同列表：项目关联的所有合同
- * 3. 快速创建：从项目页直接新建合同
- * 4. 合同到期提醒
- */
+/** * 项目详情页 - 关联合同Tab组件 * * 功能说明： * 1. 合同统计：项目合同总金额、收付款情况 * 2.
+合同列表：项目关联的所有合同 * 3. 快速创建：从项目页直接新建合同 * 4. 合同到期提醒 */
 <script setup lang="ts">
-import { ref, computed, onMounted, watch, h } from 'vue';
+import { computed, h, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NButton, NIcon, NSpace, NGrid, NGi, NDataTable, NTag, NEmpty, NSpin, NStatistic, NAlert, NPagination, useMessage } from 'naive-ui';
-import type { RowKey, DataTableColumns } from 'naive-ui';
-
-
-;;;
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NPagination,
+  NSpace,
+  NSpin,
+  NStatistic,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, RowKey } from 'naive-ui';
 import { getLocale } from '@/utils/format';
-import {
-  fetchContractList
-} from '@/views/_business/contract/contract/api';
-import {
-  CONTRACT_STATUS_MAP,
-  CONTRACT_TYPE_MAP,
-  type ContractDetail
-} from '@/views/_business/contract/contract/types';
+import { fetchContractList } from '@/views/_business/contract/contract/api';
+import { CONTRACT_STATUS_MAP, CONTRACT_TYPE_MAP, type ContractDetail } from '@/views/_business/contract/contract/types';
 import { mapBackendToContractDetail } from '@/views/_business/contract/contract/types';
 
 interface Props {
@@ -106,20 +105,20 @@ const columns: DataTableColumns<ContractDetail> = [
     key: 'name',
     width: 200,
     ellipsis: { tooltip: true },
-    render: (row) => row.name || row.contractName || '-'
+    render: row => row.name || row.contractName || '-'
   },
   {
     title: '合同编号',
     key: 'no',
     width: 150,
     ellipsis: { tooltip: true },
-    render: (row) => row.no || row.contractNo || '-'
+    render: row => row.no || row.contractNo || '-'
   },
   {
     title: '类型',
     key: 'type',
     width: 100,
-    render: (row) => {
+    render: row => {
       const typeInfo = CONTRACT_TYPE_MAP[row.type || row.contractType || '1'];
       return typeInfo ? typeInfo.label : '-';
     }
@@ -128,13 +127,17 @@ const columns: DataTableColumns<ContractDetail> = [
     title: '状态',
     key: 'status',
     width: 100,
-    render: (row) => {
+    render: row => {
       const statusInfo = CONTRACT_STATUS_MAP[row.status || '0'];
-      return h(NTag, {
-        type: getStatusType(row.status),
-        size: 'small',
-        round: true
-      }, () => statusInfo?.label || '-');
+      return h(
+        NTag,
+        {
+          type: getStatusType(row.status),
+          size: 'small',
+          round: true
+        },
+        () => statusInfo?.label || '-'
+      );
     }
   },
   {
@@ -142,7 +145,7 @@ const columns: DataTableColumns<ContractDetail> = [
     key: 'amount',
     width: 130,
     align: 'right',
-    render: (row) => {
+    render: row => {
       const amount = row.contractMoney || row.amount;
       return amount ? `¥${amount.toLocaleString(getLocale())}` : '-';
     }
@@ -152,7 +155,7 @@ const columns: DataTableColumns<ContractDetail> = [
     key: 'payment',
     width: 130,
     align: 'right',
-    render: (row) => {
+    render: row => {
       const received = row.gathering || row.receivedAmount || 0;
       const paid = row.payment || row.paidAmount || 0;
       const hasReceived = received > 0;
@@ -168,45 +171,57 @@ const columns: DataTableColumns<ContractDetail> = [
     title: '到期日期',
     key: 'endTime',
     width: 120,
-    render: (row) => {
+    render: row => {
       if (!row.endTime && !row.endDate) return '-';
       const dateStr = row.endTime || row.endDate || '';
       const date = new Date(dateStr);
       const now = new Date();
       const isExpiring = date >= now && date <= new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
       const isExpired = date < now;
-      return h('span', {
-        style: {
-          color: isExpired ? '#f56c6c' : isExpiring ? '#e6a23c' : 'inherit'
-        }
-      }, dateStr.substring(0, 10));
+      return h(
+        'span',
+        {
+          style: {
+            color: isExpired ? '#f56c6c' : isExpiring ? '#e6a23c' : 'inherit'
+          }
+        },
+        dateStr.substring(0, 10)
+      );
     }
   },
   {
     title: '负责人',
     key: 'principalName',
     width: 100,
-    render: (row) => row.principalName || '-'
+    render: row => row.principalName || '-'
   },
   {
     title: '操作',
     key: 'actions',
     width: 150,
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       return h(NSpace, { size: 'small' }, () => [
-        h(NButton, {
-          size: 'tiny',
-          text: true,
-          type: 'primary',
-          onClick: () => goToContractDetail(row)
-        }, () => '查看'),
-        h(NButton, {
-          size: 'tiny',
-          text: true,
-          type: 'info',
-          onClick: () => goToEditContract(row)
-        }, () => '编辑')
+        h(
+          NButton,
+          {
+            size: 'tiny',
+            text: true,
+            type: 'primary',
+            onClick: () => goToContractDetail(row)
+          },
+          () => '查看'
+        ),
+        h(
+          NButton,
+          {
+            size: 'tiny',
+            text: true,
+            type: 'info',
+            onClick: () => goToEditContract(row)
+          },
+          () => '编辑'
+        )
       ]);
     }
   }
@@ -226,17 +241,14 @@ async function loadContractList() {
     });
 
     if (res?.code === '0' || res?.code === 0) {
-      const data = res.data as unknown as { rows?: Record<string, unknown>[]; total?: number } | Record<string, unknown>[];
+      const data = res.data as unknown as
+        { rows?: Record<string, unknown>[]; total?: number } | Record<string, unknown>[];
 
       if (Array.isArray(data)) {
-        contractList.value = data.map((row: Record<string, unknown>) =>
-          mapBackendToContractDetail(row)
-        );
+        contractList.value = data.map((row: Record<string, unknown>) => mapBackendToContractDetail(row));
         total.value = contractList.value.length;
       } else if (data && 'rows' in data) {
-        contractList.value = (data.rows || []).map((row: Record<string, unknown>) =>
-          mapBackendToContractDetail(row)
-        );
+        contractList.value = (data.rows || []).map((row: Record<string, unknown>) => mapBackendToContractDetail(row));
         total.value = data.total || 0;
       } else {
         contractList.value = [];
@@ -320,11 +332,15 @@ async function handlePageSizeChange(pageSize: number) {
 }
 
 /** 监听项目ID变化 */
-watch(() => props.projectId, () => {
-  if (props.projectId) {
-    loadContractList();
-  }
-}, { immediate: true });
+watch(
+  () => props.projectId,
+  () => {
+    if (props.projectId) {
+      loadContractList();
+    }
+  },
+  { immediate: true }
+);
 
 /** 组件挂载时加载数据 */
 onMounted(() => {
@@ -346,7 +362,7 @@ const formatAbs = (value: number) => {
         v-if="expiringContracts.length > 0 || expiredContracts.length > 0"
         type="warning"
         :title="`合同到期提醒 (${expiringContracts.length + expiredContracts.length})`"
-        style="margin-bottom: 16px;"
+        style="margin-bottom: 16px"
       >
         <template #icon>
           <NIcon :component="TimeOutline" aria-hidden="true" />
@@ -359,13 +375,13 @@ const formatAbs = (value: number) => {
             type="warning"
             size="small"
             round
-            style="margin-right: 8px; cursor: pointer;"
+            style="margin-right: 8px; cursor: pointer"
             @click="goToContractDetail(contract)"
           >
             {{ (contract.name || contract.contractName || '未命名').substring(0, 15) }}
           </NTag>
         </div>
-        <div v-if="expiredContracts.length > 0" class="alert-item" style="margin-top: 8px;">
+        <div v-if="expiredContracts.length > 0" class="alert-item" style="margin-top: 8px">
           <span class="alert-label">已到期：</span>
           <NTag
             v-for="contract in expiredContracts"
@@ -373,7 +389,7 @@ const formatAbs = (value: number) => {
             type="error"
             size="small"
             round
-            style="margin-right: 8px; cursor: pointer;"
+            style="margin-right: 8px; cursor: pointer"
             @click="goToContractDetail(contract)"
           >
             {{ (contract.name || contract.contractName || '未命名').substring(0, 15) }}
@@ -382,29 +398,27 @@ const formatAbs = (value: number) => {
       </NAlert>
 
       <!-- 合同统计卡片 -->
-      <NCard title="合同统计" :bordered="false" style="margin-bottom: 16px;">
+      <NCard title="合同统计" :bordered="false" style="margin-bottom: 16px">
         <NGrid :cols="4" :x-gap="16" :y-gap="12">
           <NGi>
             <NStatistic label="合同总数" :value="statistics.contractCount">
               <template #prefix>
-                <NIcon :component="DocumentTextOutline" style="margin-right: 4px;" aria-hidden="true" />
+                <NIcon :component="DocumentTextOutline" style="margin-right: 4px" aria-hidden="true" />
               </template>
             </NStatistic>
           </NGi>
           <NGi>
             <NStatistic label="合同总金额">
               <template #prefix>
-                <NIcon :component="TrendingUpOutline" style="margin-right: 4px;" aria-hidden="true" />
+                <NIcon :component="TrendingUpOutline" style="margin-right: 4px" aria-hidden="true" />
               </template>
-              <template #default>
-                ¥{{ statistics.totalAmount.toLocaleString(getLocale()) }}
-              </template>
+              <template #default>¥{{ statistics.totalAmount.toLocaleString(getLocale()) }}</template>
             </NStatistic>
           </NGi>
           <NGi>
             <NStatistic label="已收款/已付款" class="stat-amount">
               <template #prefix>
-                <NIcon :component="WalletOutline" style="margin-right: 4px;" aria-hidden="true" />
+                <NIcon :component="WalletOutline" style="margin-right: 4px" aria-hidden="true" />
               </template>
               <template #default>
                 <span class="amount-received">收 ¥{{ statistics.receivedAmount.toLocaleString(getLocale()) }}</span>
@@ -416,7 +430,7 @@ const formatAbs = (value: number) => {
           <NGi>
             <NStatistic label="待收/待付金额">
               <template #prefix>
-                <NIcon :component="TrendingUpOutline" style="margin-right: 4px;" aria-hidden="true" />
+                <NIcon :component="TrendingUpOutline" style="margin-right: 4px" aria-hidden="true" />
               </template>
               <template #default>
                 <span :class="statistics.pendingAmount > 0 ? 'pending-positive' : ''">
@@ -429,7 +443,7 @@ const formatAbs = (value: number) => {
       </NCard>
 
       <!-- 操作栏 -->
-      <NCard :bordered="false" style="margin-bottom: 16px;">
+      <NCard :bordered="false" style="margin-bottom: 16px">
         <div class="toolbar">
           <div class="toolbar-left">
             <span class="contract-count">共 {{ total }} 个合同</span>
@@ -465,9 +479,7 @@ const formatAbs = (value: number) => {
 
         <NEmpty v-if="!loading && contractList.length === 0" description="暂无关联合同">
           <template #extra>
-            <NButton type="primary" size="small" @click="goToAddContract">
-              立即创建
-            </NButton>
+            <NButton type="primary" size="small" @click="goToAddContract">立即创建</NButton>
           </template>
         </NEmpty>
 

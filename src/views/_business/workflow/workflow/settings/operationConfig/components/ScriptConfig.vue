@@ -1,13 +1,32 @@
-/**
- * ScriptConfig - 脚本配置组件
- * @description 配置脚本任务的执行方式、脚本内容、输入输出变量
- */
+/** * ScriptConfig - 脚本配置组件 * @description 配置脚本任务的执行方式、脚本内容、输入输出变量 */
 <script setup lang="ts">
-import { ref, watch, computed } from 'vue';
-import { NSpace, NFormItem, NInput, NSelect, NSwitch, NButton, NIcon, NText, NCollapse, NCollapseItem, NGrid, NGi, NCode, useMessage } from 'naive-ui';
-
-import Icon from '@/components/Icon';
+import { computed, ref, watch } from 'vue';
+import {
+  NButton,
+  NCode,
+  NCollapse,
+  NCollapseItem,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NText,
+  useMessage
+} from 'naive-ui';
 import { fetchTestScript } from '@/service/api/workflow';
+import Icon from '@/components/Icon';
+
+const props = defineProps<{
+  modelValue?: ScriptConfig;
+}>();
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: ScriptConfig): void;
+}>();
 
 defineOptions({ name: 'ScriptConfig' });
 
@@ -44,14 +63,6 @@ interface ScriptConfig {
   /** 超时时间(秒) */
   timeout?: number;
 }
-
-const props = defineProps<{
-  modelValue?: ScriptConfig;
-}>();
-
-const emit = defineEmits<{
-  (e: 'update:modelValue', value: ScriptConfig): void;
-}>();
 
 const message = useMessage();
 
@@ -225,21 +236,24 @@ async function testScript() {
     const result = await fetchTestScript({
       scriptType: config.value.scriptType || 'javascript',
       scriptContent: config.value.scriptContent,
-      inputs: config.value.inputs?.reduce((acc, item) => {
-        if (item.name) {
-          acc[item.name] = item.defaultValue || '';
-        }
-        return acc;
-      }, {} as Record<string, any>)
+      inputs: config.value.inputs?.reduce(
+        (acc, item) => {
+          if (item.name) {
+            acc[item.name] = item.defaultValue || '';
+          }
+          return acc;
+        },
+        {} as Record<string, any>
+      )
     });
 
     if (result.success) {
       message.success('脚本测试成功');
     } else {
-      message.error('脚本测试失败: ' + (result.error || '未知错误'));
+      message.error(`脚本测试失败: ${result.error || '未知错误'}`);
     }
   } catch (error) {
-    message.error('脚本测试失败: ' + (error as Error).message);
+    message.error(`脚本测试失败: ${(error as Error).message}`);
   }
 }
 
@@ -267,16 +281,24 @@ function updateConfig() {
 // ==================== 监听 ====================
 
 /** 监听props变化 */
-watch(() => props.modelValue, (val) => {
-  if (val) {
-    config.value = { ...config.value, ...val };
-  }
-}, { immediate: true });
+watch(
+  () => props.modelValue,
+  val => {
+    if (val) {
+      config.value = { ...config.value, ...val };
+    }
+  },
+  { immediate: true }
+);
 
 /** 监听配置变化 */
-watch(config, () => {
-  updateConfig();
-}, { deep: true });
+watch(
+  config,
+  () => {
+    updateConfig();
+  },
+  { deep: true }
+);
 </script>
 
 <template>
@@ -288,7 +310,7 @@ watch(config, () => {
           <NSpace vertical :size="12">
             <NFormItem label="启用脚本">
               <NSwitch v-model="config.enabled" />
-              <NText depth="3" style="margin-left: 12px;">
+              <NText depth="3" style="margin-left: 12px">
                 {{ config.enabled ? '脚本将被执行' : '脚本将被跳过' }}
               </NText>
             </NFormItem>
@@ -299,17 +321,13 @@ watch(config, () => {
                 <NSelect
                   v-model:value="config.scriptType"
                   :options="scriptTypeOptions.map(o => ({ label: o.label, value: o.value }))"
-                  style="width: 200px;"
+                  style="width: 200px"
                 />
               </NFormItem>
 
               <!-- 执行时机 -->
               <NFormItem label="执行时机">
-                <NSelect
-                  v-model:value="config.executeAt"
-                  :options="executeAtOptions"
-                  style="width: 200px;"
-                />
+                <NSelect v-model:value="config.executeAt" :options="executeAtOptions" style="width: 200px" />
               </NFormItem>
             </template>
           </NSpace>
@@ -328,18 +346,22 @@ watch(config, () => {
                     type="textarea"
                     :rows="12"
                     placeholder="输入脚本代码..."
-                    style="width: 100%; font-family: monospace;"
+                    style="width: 100%; font-family: monospace"
                   />
-                  <NSpace style="margin-top: 8px;">
+                  <NSpace style="margin-top: 8px">
                     <NButton size="small" @click="generateSampleScript">
                       <template #icon>
-                        <NIcon aria-hidden="true"><Icon icon="material-symbols:auto-awesome" aria-hidden="true" /></NIcon>
+                        <NIcon aria-hidden="true">
+                          <Icon icon="material-symbols:auto-awesome" aria-hidden="true" />
+                        </NIcon>
                       </template>
                       生成示例
                     </NButton>
                     <NButton size="small" @click="formatScript">
                       <template #icon>
-                        <NIcon aria-hidden="true"><Icon icon="material-symbols:format-align-left" aria-hidden="true" /></NIcon>
+                        <NIcon aria-hidden="true">
+                          <Icon icon="material-symbols:format-align-left" aria-hidden="true" />
+                        </NIcon>
                       </template>
                       格式化
                     </NButton>
@@ -351,23 +373,35 @@ watch(config, () => {
               <NAlert type="info" :show-icon="false">
                 <NSpace vertical :size="4">
                   <NText strong>语法提示：</NText>
-                  <NText depth="3" v-if="config.scriptType === 'javascript'">
-                    使用 <NCode>execution.getVariable('name')</NCode> 获取变量
+                  <NText v-if="config.scriptType === 'javascript'" depth="3">
+                    使用
+                    <NCode>execution.getVariable('name')</NCode>
+                    获取变量
                   </NText>
-                  <NText depth="3" v-if="config.scriptType === 'javascript'">
-                    使用 <NCode>execution.setVariable('name', value)</NCode> 设置变量
+                  <NText v-if="config.scriptType === 'javascript'" depth="3">
+                    使用
+                    <NCode>execution.setVariable('name', value)</NCode>
+                    设置变量
                   </NText>
-                  <NText depth="3" v-if="config.scriptType === 'groovy'">
-                    使用 <NCode>execution.getVariable('name')</NCode> 获取变量
+                  <NText v-if="config.scriptType === 'groovy'" depth="3">
+                    使用
+                    <NCode>execution.getVariable('name')</NCode>
+                    获取变量
                   </NText>
-                  <NText depth="3" v-if="config.scriptType === 'groovy'">
-                    使用 <NCode>execution.setVariable('name', value)</NCode> 设置变量
+                  <NText v-if="config.scriptType === 'groovy'" depth="3">
+                    使用
+                    <NCode>execution.setVariable('name', value)</NCode>
+                    设置变量
                   </NText>
-                  <NText depth="3" v-if="config.scriptType === 'java'">
-                    使用 <NCode>execution.getVariable("name")</NCode> 获取变量
+                  <NText v-if="config.scriptType === 'java'" depth="3">
+                    使用
+                    <NCode>execution.getVariable("name")</NCode>
+                    获取变量
                   </NText>
-                  <NText depth="3" v-if="config.scriptType === 'java'">
-                    使用 <NCode>execution.setVariable("name", value)</NCode> 设置变量
+                  <NText v-if="config.scriptType === 'java'" depth="3">
+                    使用
+                    <NCode>execution.setVariable("name", value)</NCode>
+                    设置变量
                   </NText>
                 </NSpace>
               </NAlert>
@@ -379,9 +413,7 @@ watch(config, () => {
         <NCollapse :default-expanded-keys="['inputs']">
           <NCollapseItem title="输入变量" name="inputs">
             <NSpace vertical :size="8">
-              <NText depth="3" style="padding-left: 8px;">
-                定义脚本执行时可读取的流程变量
-              </NText>
+              <NText depth="3" style="padding-left: 8px">定义脚本执行时可读取的流程变量</NText>
 
               <NSpace vertical>
                 <NButton size="small" @click="addInput">
@@ -407,41 +439,33 @@ watch(config, () => {
                     </NGi>
                   </NGrid>
 
-                  <div
-                    v-for="(input, index) in config.inputs"
-                    :key="index"
-                    class="variable-row"
-                  >
+                  <div v-for="(input, index) in config.inputs" :key="index" class="variable-row">
                     <NGi>
                       <NInput
                         :value="input.name"
-                        @update:value="(val) => updateInput(index, 'name', val)"
                         placeholder="变量名"
                         size="small"
+                        @update:value="val => updateInput(index, 'name', val)"
                       />
                     </NGi>
                     <NGi>
                       <NSelect
                         :value="input.type"
-                        @update:value="(val) => updateInput(index, 'type', val)"
                         :options="variableTypeOptions"
                         size="small"
+                        @update:value="val => updateInput(index, 'type', val)"
                       />
                     </NGi>
                     <NGi>
                       <NInput
                         :value="input.defaultValue"
-                        @update:value="(val) => updateInput(index, 'defaultValue', val)"
                         placeholder="默认值"
                         size="small"
+                        @update:value="val => updateInput(index, 'defaultValue', val)"
                       />
                     </NGi>
                     <NGi>
-                      <NButton
-                        size="small"
-                        type="error"
-                        @click="removeInput(index)"
-                      >
+                      <NButton size="small" type="error" @click="removeInput(index)">
                         <template #icon>
                           <NIcon aria-hidden="true"><Icon icon="material-symbols:delete" aria-hidden="true" /></NIcon>
                         </template>
@@ -458,9 +482,7 @@ watch(config, () => {
         <NCollapse :default-expanded-keys="['outputs']">
           <NCollapseItem title="输出变量" name="outputs">
             <NSpace vertical :size="8">
-              <NText depth="3" style="padding-left: 8px;">
-                定义脚本执行后写入流程变量的值
-              </NText>
+              <NText depth="3" style="padding-left: 8px">定义脚本执行后写入流程变量的值</NText>
 
               <NSpace vertical>
                 <NButton size="small" @click="addOutput">
@@ -483,33 +505,25 @@ watch(config, () => {
                     </NGi>
                   </NGrid>
 
-                  <div
-                    v-for="(output, index) in config.outputs"
-                    :key="index"
-                    class="variable-row"
-                  >
+                  <div v-for="(output, index) in config.outputs" :key="index" class="variable-row">
                     <NGi>
                       <NInput
                         :value="output.name"
-                        @update:value="(val) => updateOutput(index, 'name', val)"
                         placeholder="变量名"
                         size="small"
+                        @update:value="val => updateOutput(index, 'name', val)"
                       />
                     </NGi>
                     <NGi>
                       <NSelect
                         :value="output.type"
-                        @update:value="(val) => updateOutput(index, 'type', val)"
                         :options="variableTypeOptions"
                         size="small"
+                        @update:value="val => updateOutput(index, 'type', val)"
                       />
                     </NGi>
                     <NGi>
-                      <NButton
-                        size="small"
-                        type="error"
-                        @click="removeOutput(index)"
-                      >
+                      <NButton size="small" type="error" @click="removeOutput(index)">
                         <template #icon>
                           <NIcon aria-hidden="true"><Icon icon="material-symbols:delete" aria-hidden="true" /></NIcon>
                         </template>
@@ -534,9 +548,7 @@ watch(config, () => {
               <template v-if="config.errorHandling">
                 <NFormItem label="错误时继续执行">
                   <NSwitch v-model="config.continueOnError" />
-                  <NText depth="3" style="margin-left: 12px;">
-                    启用后，即使脚本执行出错，工作流也将继续执行
-                  </NText>
+                  <NText depth="3" style="margin-left: 12px">启用后，即使脚本执行出错，工作流也将继续执行</NText>
                 </NFormItem>
               </template>
 
@@ -544,19 +556,17 @@ watch(config, () => {
               <NFormItem label="超时时间(秒)">
                 <NInput
                   :value="String(config.timeout || 30)"
-                  @update:value="(val) => config.timeout = parseInt(val) || 30"
-                  style="width: 120px;"
+                  style="width: 120px"
+                  @update:value="val => (config.timeout = parseInt(val) || 30)"
                 />
-                <NText depth="3" style="margin-left: 12px;">
-                  脚本执行超过此时间将自动终止
-                </NText>
+                <NText depth="3" style="margin-left: 12px">脚本执行超过此时间将自动终止</NText>
               </NFormItem>
             </NSpace>
           </NCollapseItem>
         </NCollapse>
 
         <!-- 测试按钮 -->
-        <NButton type="primary" @click="testScript" block>
+        <NButton type="primary" block @click="testScript">
           <template #icon>
             <NIcon aria-hidden="true"><Icon icon="material-symbols:play-arrow" aria-hidden="true" /></NIcon>
           </template>

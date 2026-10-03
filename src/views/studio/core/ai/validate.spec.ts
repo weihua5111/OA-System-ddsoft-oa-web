@@ -74,19 +74,16 @@ describe('validateAiGenerationResult', () => {
     const ok = validateAiGenerationResult(
       {
         taskType: 'COPYWRITING',
-        copyCandidates: [
-          { text: '立即开始', rationale: '行动导向' },
-          { text: '马上体验' }
-        ]
+        copyCandidates: [{ text: '立即开始', rationale: '行动导向' }, { text: '马上体验' }]
       },
       'COPYWRITING'
     );
     expect(ok.copyCandidates).toHaveLength(2);
     expect(ok.nodes).toHaveLength(0);
 
-    expect(() =>
-      validateAiGenerationResult({ taskType: 'COPYWRITING', copyCandidates: [] }, 'COPYWRITING')
-    ).toThrow(/不能为空/);
+    expect(() => validateAiGenerationResult({ taskType: 'COPYWRITING', copyCandidates: [] }, 'COPYWRITING')).toThrow(
+      /不能为空/
+    );
   });
 
   it('映射节点时重写本地 id 并保留父子关系', () => {

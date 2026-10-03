@@ -3,9 +3,8 @@
  * 日历面板配置组件
  * 日程日历面板
  */
-import { ref, onMounted } from 'vue';
-import { NFormItem, NInput, NSelect, NSwitch, NGrid, NGi, NButton, NCheckbox, useMessage } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NButton, NCheckbox, NFormItem, NGi, NGrid, NInput, NSelect, NSwitch, useMessage } from 'naive-ui';
 import FlowSelector from './FlowSelector.vue';
 
 interface Props {
@@ -112,23 +111,14 @@ onMounted(() => {
       <!-- 选择流程（当选择了"指定流程"时显示） -->
       <NGi v-if="hasSpecificFlowDataSource()">
         <NFormItem label="选择流程">
-          <NInput
-            :value="formData.processName"
-            placeholder="选择流程（可多选）"
-            readonly
-            @click="handleSelectFlow"
-          />
+          <NInput :value="formData.processName" placeholder="选择流程（可多选）" readonly @click="handleSelectFlow" />
         </NFormItem>
       </NGi>
 
       <!-- 样式选择 -->
       <NGi>
         <NFormItem label="选择样式">
-          <NSelect
-            v-model:value="formData.style"
-            :options="styleOptions"
-            placeholder="选择样式"
-          />
+          <NSelect v-model:value="formData.style" :options="styleOptions" placeholder="选择样式" />
         </NFormItem>
       </NGi>
 
@@ -147,8 +137,12 @@ onMounted(() => {
         <div
           class="preview-item"
           :class="{ active: formData.style === '1' }"
+          role="button"
+          tabindex="0"
           @click="formData.style = '1'"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="preview-icon preview-horizontal">
             <div class="preview-calendar"></div>
             <div class="preview-list"></div>
@@ -158,8 +152,12 @@ onMounted(() => {
         <div
           class="preview-item"
           :class="{ active: formData.style === '2' }"
+          role="button"
+          tabindex="0"
           @click="formData.style = '2'"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="preview-icon preview-vertical">
             <div class="preview-calendar"></div>
             <div class="preview-list"></div>
@@ -170,11 +168,7 @@ onMounted(() => {
     </div>
 
     <!-- 流程选择器 -->
-    <FlowSelector
-      v-model:show="showFlowSelector"
-      :multiple="true"
-      @confirm="handleFlowSelect"
-    />
+    <FlowSelector v-model:show="showFlowSelector" :multiple="true" @confirm="handleFlowSelect" />
   </div>
 </template>
 
@@ -212,7 +206,13 @@ onMounted(() => {
   border-radius: 8px;
   cursor: pointer;
   border: 2px solid transparent;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .preview-item:hover {

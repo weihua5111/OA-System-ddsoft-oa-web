@@ -2,17 +2,16 @@
  * 文件管理系统扩展 API 测试
  * @description 测试 document-api.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
   fetchFileUpload,
   fetchGetFileInfoToById,
   fetchOnlinePreview,
-  fetchShareList,
-  fetchSharedToMeList,
   fetchPreviewAccess,
+  fetchShareList,
+  fetchSharedToMeList
 } from '@/service/api/document-api';
 
 const BASE_URL = '/api';
@@ -118,9 +117,7 @@ describe('fetchOnlinePreview - 文件在线预览', () => {
 describe('fetchShareList - 获取分享文件列表', () => {
   it('应正确返回分享列表', async () => {
     const mockData = {
-      fileDatas: [
-        { id: 1, fileManager: { id: 1, fileName: '分享文件.pdf' }, shareFileType: 'link' }
-      ],
+      fileDatas: [{ id: 1, fileManager: { id: 1, fileName: '分享文件.pdf' }, shareFileType: 'link' }],
       hasUnRead: '0'
     };
     mock.onGet(`${BASE_URL}/admin/file_manager/private/getMeShareFile`).reply(200, mockData);
@@ -145,9 +142,7 @@ describe('fetchShareList - 获取分享文件列表', () => {
 describe('fetchSharedToMeList - 获取分享给我的文件列表', () => {
   it('应正确返回分享给我的列表', async () => {
     const mockData = {
-      fileDatas: [
-        { id: 2, fileManager: { id: 2, fileName: '他人分享.docx' }, shareFileType: 'user' }
-      ],
+      fileDatas: [{ id: 2, fileManager: { id: 2, fileName: '他人分享.docx' }, shareFileType: 'user' }],
       hasUnRead: '1'
     };
     mock.onGet(`${BASE_URL}/admin/file_manager/private/getToMeShare`).reply(200, mockData);

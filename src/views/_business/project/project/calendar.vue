@@ -2,16 +2,15 @@
 /**
  * 项目日历视图组件
  * 源文件: 旧tr/src/views/project/calendar.vue
- * 
+ *
  * 功能说明：
  * 1. 日历面板展示
  * 2. 日程列表展示
  * 3. 日期选择功能
  */
-import { ref, onMounted, h } from 'vue';
+import { h, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NCalendar, NTag, NList, NListItem, NAvatar, NEmpty, useMessage, NIcon, NButton } from 'naive-ui';
-
+import { NAvatar, NButton, NCalendar, NCard, NEmpty, NIcon, NList, NListItem, NTag, useMessage } from 'naive-ui';
 import { getLocale } from '@/utils/format';
 
 const router = useRouter();
@@ -31,9 +30,27 @@ interface ScheduleItem {
 }
 
 const scheduleList = ref<ScheduleItem[]>([
-  { id: 1, title: '销售分享会', description: '2019-12-25 12:30:00-2019-12-25 12:30:00', bgcolor: '#FFF9E9', color: '#FFD754' },
-  { id: 2, title: '产品研发研讨会议', description: '2019-12-25 12:30:00-2019-12-25 12:30:00', bgcolor: '#EFF4FF', color: '#0376F5' },
-  { id: 3, title: '技术评审会议', description: '2019-12-25 12:30:00-2019-12-25 12:30:00', color: '#16D193', bgcolor: '#E8FBF4' }
+  {
+    id: 1,
+    title: '销售分享会',
+    description: '2019-12-25 12:30:00-2019-12-25 12:30:00',
+    bgcolor: '#FFF9E9',
+    color: '#FFD754'
+  },
+  {
+    id: 2,
+    title: '产品研发研讨会议',
+    description: '2019-12-25 12:30:00-2019-12-25 12:30:00',
+    bgcolor: '#EFF4FF',
+    color: '#0376F5'
+  },
+  {
+    id: 3,
+    title: '技术评审会议',
+    description: '2019-12-25 12:30:00-2019-12-25 12:30:00',
+    color: '#16D193',
+    bgcolor: '#E8FBF4'
+  }
 ]);
 
 /** 面板标题配置 */
@@ -76,9 +93,7 @@ function goToToday() {
 
 /** 日期渲染函数 */
 function dateRender({ year, month, date }: { year: number; month: number; date: number }) {
-  const children: ReturnType<typeof h>[] = [
-    h('span', { class: 'date-number' }, date)
-  ];
+  const children: ReturnType<typeof h>[] = [h('span', { class: 'date-number' }, date)];
   // 模拟有日程的日期
   if (date % 3 === 0) {
     children.push(h('div', { class: 'schedule-dot' }));
@@ -95,15 +110,11 @@ onMounted(() => {
   <div class="project-calendar-view">
     <div class="calendar-container">
       <!-- 日历卡片 -->
-      <NCard 
-        :bordered="false" 
-        style="border-radius: 8px 8px 0 0; overflow: hidden;"
-        :body-style="{ padding: '0' }"
-      >
+      <NCard :bordered="false" style="border-radius: 8px 8px 0 0; overflow: hidden" :body-style="{ padding: '0' }">
         <!-- 头部工具栏 -->
         <div class="calendar-toolbar">
           <div class="toolbar-left">
-            <span class="toolbar-title" v-if="panelConfig.isShowTitle">{{ panelConfig.title }}</span>
+            <span v-if="panelConfig.isShowTitle" class="toolbar-title">{{ panelConfig.title }}</span>
           </div>
           <div class="toolbar-right">
             <NButton quaternary circle size="small" @click="prevMonth">
@@ -121,34 +132,30 @@ onMounted(() => {
         </div>
 
         <!-- 日历主体 -->
-        <NCalendar
-          v-model:value="selectedDate"
-          :is-date-disabled="() => false"
-          @update:value="onDateSelect"
-        />
+        <NCalendar v-model:value="selectedDate" :is-date-disabled="() => false" @update:value="onDateSelect" />
       </NCard>
 
       <!-- 日程列表卡片 -->
-      <NCard 
-        :bordered="false" 
-        style="border-radius: 0 0 8px 8px; overflow: hidden; max-height: 400px; overflow-y: auto;"
+      <NCard
+        :bordered="false"
+        style="border-radius: 0 0 8px 8px; overflow: hidden; max-height: 400px; overflow-y: auto"
         :body-style="{ padding: '0' }"
       >
         <template #header>
           <div class="schedule-header">
             <span v-if="panelConfig.isShowTitle">{{ panelConfig.title }}</span>
-            <span class="schedule-more" v-if="panelConfig.isShowMore">
+            <span v-if="panelConfig.isShowMore" class="schedule-more">
               {{ panelConfig.moreTitle }}
               <NIcon :component="ChevronForwardOutline" aria-hidden="true" />
             </span>
           </div>
         </template>
 
-        <NEmpty v-if="scheduleList.length === 0" description="暂无日程安排" style="padding: 40px;" />
+        <NEmpty v-if="scheduleList.length === 0" description="暂无日程安排" style="padding: 40px" />
 
         <NList v-else>
-          <NListItem 
-            v-for="item in scheduleList" 
+          <NListItem
+            v-for="item in scheduleList"
             :key="item.id"
             :style="{ background: item.bgcolor, padding: '12px 16px' }"
           >

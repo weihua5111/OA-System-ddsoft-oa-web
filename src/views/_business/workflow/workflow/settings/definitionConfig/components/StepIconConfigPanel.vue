@@ -9,26 +9,25 @@
  * 与j前端 ProcessDefSet.vue 中的图标设置 100%对齐
  */
 import { defineOptions } from 'vue';
-import { ref, computed, watch } from 'vue';
-import { NCard, NGrid, NGi, NFormItem, NRadioGroup, NRadio, NUpload, NImage, NSpace, NButton, useMessage } from 'naive-ui';
-import type { useUpload, UploadFileInfo } from 'naive-ui';
-
-
+import { computed, ref, watch } from 'vue';
+import {
+  NButton,
+  NCard,
+  NFormItem,
+  NGi,
+  NGrid,
+  NImage,
+  NRadio,
+  NRadioGroup,
+  NSpace,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { UploadFileInfo, useUpload } from 'naive-ui';
+import { getAuthorization } from '@/service/request/shared';
 import type { StepIconConfig } from '../types';
 
 // 20260729-对齐 doc/FILE_UPLOAD_GUIDE.md：统一接口收口
-import { getAuthorization } from '@/service/request/shared';
-
-defineOptions({ name: 'StepIconConfigPanel' });
-
-interface Props {
-  /** 图标配置 */
-  stepIconConfig: StepIconConfig;
-  /** 上传API地址 */
-  uploadUrl?: string;
-  /** 文件上传请求头 */
-  headers?: Record<string, string>;
-}
 
 const props = withDefaults(defineProps<Props>(), {
   stepIconConfig: () => ({
@@ -45,6 +44,17 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   (e: 'update:stepIconConfig', value: StepIconConfig): void;
 }>();
+
+defineOptions({ name: 'StepIconConfigPanel' });
+
+interface Props {
+  /** 图标配置 */
+  stepIconConfig: StepIconConfig;
+  /** 上传API地址 */
+  uploadUrl?: string;
+  /** 文件上传请求头 */
+  headers?: Record<string, string>;
+}
 
 const message = useMessage();
 
@@ -86,9 +96,7 @@ function handleUpload(index: number, options: { file: UploadFileInfo; event?: Ev
   formData.append('module', 'workflow');
 
   // uploadUrl 形如 /flowengine/file/upload，可能已经带了 query（如 ?module=workflow），不再追加
-  const uploadUrl = props.uploadUrl.includes('?')
-    ? props.uploadUrl
-    : `${props.uploadUrl}?module=workflow`;
+  const uploadUrl = props.uploadUrl.includes('?') ? props.uploadUrl : `${props.uploadUrl}?module=workflow`;
 
   const xhr = new XMLHttpRequest();
   xhr.open('POST', uploadUrl);
@@ -116,7 +124,7 @@ function handleUpload(index: number, options: { file: UploadFileInfo; event?: Ev
           options.onError?.();
         }
       } catch (e: any) {
-        message.error('解析响应失败: ' + e.message);
+        message.error(`解析响应失败: ${e.message}`);
         options.onError?.();
       }
     } else {
@@ -166,10 +174,7 @@ function deleteIcon(index: number) {
     <NCard title="图标设置" size="small">
       <!-- 图标类型 -->
       <NFormItem label="图标类型">
-        <NRadioGroup
-          :value="stepIconConfig.iconType"
-          @update:value="handleIconTypeChange"
-        >
+        <NRadioGroup :value="stepIconConfig.iconType" @update:value="handleIconTypeChange">
           <NRadio :value="1">使用默认图标</NRadio>
           <NRadio :value="2">自定义图标</NRadio>
         </NRadioGroup>
@@ -182,13 +187,7 @@ function deleteIcon(index: number) {
           <div class="icon-upload-item">
             <div class="icon-label">{{ getUploadText(0) }}</div>
             <div class="icon-preview">
-              <NImage
-                v-if="getIconUrl(0)"
-                :src="getIconUrl(0)"
-                width="48"
-                height="48"
-                object-fit="contain"
-              />
+              <NImage v-if="getIconUrl(0)" :src="getIconUrl(0)" width="48" height="48" object-fit="contain" />
               <div v-else class="icon-placeholder">
                 <span>暂无图标</span>
               </div>
@@ -201,14 +200,7 @@ function deleteIcon(index: number) {
               >
                 <NButton size="small">上传图标</NButton>
               </NUpload>
-              <NButton
-                v-if="getIconUrl(0)"
-                size="small"
-                type="error"
-                @click="deleteIcon(0)"
-              >
-                删除
-              </NButton>
+              <NButton v-if="getIconUrl(0)" size="small" type="error" @click="deleteIcon(0)">删除</NButton>
             </NSpace>
           </div>
 
@@ -216,13 +208,7 @@ function deleteIcon(index: number) {
           <div class="icon-upload-item">
             <div class="icon-label">{{ getUploadText(1) }}</div>
             <div class="icon-preview">
-              <NImage
-                v-if="getIconUrl(1)"
-                :src="getIconUrl(1)"
-                width="48"
-                height="48"
-                object-fit="contain"
-              />
+              <NImage v-if="getIconUrl(1)" :src="getIconUrl(1)" width="48" height="48" object-fit="contain" />
               <div v-else class="icon-placeholder">
                 <span>暂无图标</span>
               </div>
@@ -235,14 +221,7 @@ function deleteIcon(index: number) {
               >
                 <NButton size="small">上传图标</NButton>
               </NUpload>
-              <NButton
-                v-if="getIconUrl(1)"
-                size="small"
-                type="error"
-                @click="deleteIcon(1)"
-              >
-                删除
-              </NButton>
+              <NButton v-if="getIconUrl(1)" size="small" type="error" @click="deleteIcon(1)">删除</NButton>
             </NSpace>
           </div>
 
@@ -250,13 +229,7 @@ function deleteIcon(index: number) {
           <div class="icon-upload-item">
             <div class="icon-label">{{ getUploadText(2) }}</div>
             <div class="icon-preview">
-              <NImage
-                v-if="getIconUrl(2)"
-                :src="getIconUrl(2)"
-                width="48"
-                height="48"
-                object-fit="contain"
-              />
+              <NImage v-if="getIconUrl(2)" :src="getIconUrl(2)" width="48" height="48" object-fit="contain" />
               <div v-else class="icon-placeholder">
                 <span>暂无图标</span>
               </div>
@@ -269,14 +242,7 @@ function deleteIcon(index: number) {
               >
                 <NButton size="small">上传图标</NButton>
               </NUpload>
-              <NButton
-                v-if="getIconUrl(2)"
-                size="small"
-                type="error"
-                @click="deleteIcon(2)"
-              >
-                删除
-              </NButton>
+              <NButton v-if="getIconUrl(2)" size="small" type="error" @click="deleteIcon(2)">删除</NButton>
             </NSpace>
           </div>
         </div>
@@ -287,9 +253,7 @@ function deleteIcon(index: number) {
       </div>
 
       <!-- 默认图标说明 -->
-      <div v-show="!showCustomUpload" class="default-icon-tip">
-        将使用系统默认图标，图标会根据步骤状态自动切换
-      </div>
+      <div v-show="!showCustomUpload" class="default-icon-tip">将使用系统默认图标，图标会根据步骤状态自动切换</div>
     </NCard>
   </div>
 </template>

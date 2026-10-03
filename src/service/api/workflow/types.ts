@@ -1,4 +1,4 @@
-﻿/** 工作流定义类型 */
+/** 工作流定义类型 */
 import type { SysUser } from '@/hooksauffux/sys';
 
 // ============================================================
@@ -118,7 +118,7 @@ export interface FlowCategory {
   todoCount?: number;
   /** 已办数量 */
   doneCount?: number;
-  /** 实例数量（对应j前端 instNum）*/
+  /** 实例数量（对应j前端 instNum） */
   instNum?: number;
 }
 
@@ -1599,7 +1599,18 @@ export interface FlowInstLog {
   /** 操作人姓名 */
   userName: string;
   /** 操作类型 */
-  actionType: 'start' | 'submit' | 'approve' | 'reject' | 'withdraw' | 'transfer' | 'delegate' | 'cancel' | 'delete' | 'restore' | 'urge';
+  actionType:
+    | 'start'
+    | 'submit'
+    | 'approve'
+    | 'reject'
+    | 'withdraw'
+    | 'transfer'
+    | 'delegate'
+    | 'cancel'
+    | 'delete'
+    | 'restore'
+    | 'urge';
   /** 操作内容 */
   content: string;
   /** 操作时间 */
@@ -1653,7 +1664,8 @@ export interface DefinitionLaunchCount {
 }
 
 /** 操作日志类型 */
-export type OperateLogType = 'create' | 'update' | 'delete' | 'deploy' | 'start' | 'approve' | 'reject' | 'withdraw' | 'transfer' | 'delegate';
+export type OperateLogType =
+  'create' | 'update' | 'delete' | 'deploy' | 'start' | 'approve' | 'reject' | 'withdraw' | 'transfer' | 'delegate';
 
 // ============================================================
 // 流程书签
@@ -2091,4 +2103,3 @@ export interface PhysicalTableOverviewRow {
   activated: number;
   actuallyExists: boolean;
 }
-

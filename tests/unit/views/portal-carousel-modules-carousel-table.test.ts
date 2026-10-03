@@ -2,8 +2,8 @@
  * 轮播图表格 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
 import CarouselTable from '@/views/portal/carousel/modules/carousel-table.vue';
 
 describe('CarouselTable - 页面加载', () => {

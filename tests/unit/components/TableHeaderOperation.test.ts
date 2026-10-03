@@ -2,8 +2,8 @@
  * TableHeaderOperation - 表格头操作组件测试
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
 import TableHeaderOperation from '@/components/advanced/table-header-operation.vue';
 
 describe('TableHeaderOperation - 组件挂载', () => {
@@ -27,7 +27,18 @@ describe('TableHeaderOperation - 组件挂载', () => {
 
   it('默认 props 应该有正确的初始值', () => {
     const wrapper = mount(TableHeaderOperation, {
-      global: { stubs: { 'n-space': true, 'n-button': true, 'n-popconfirm': true, 'icon-material-symbols-add': true, 'icon-material-symbols-delete-outline': true, 'icon-material-symbols-refresh-rounded': true, 'icon-material-symbols-download-rounded': true, TableColumnSetting: true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-button': true,
+          'n-popconfirm': true,
+          'icon-material-symbols-add': true,
+          'icon-material-symbols-delete-outline': true,
+          'icon-material-symbols-refresh-rounded': true,
+          'icon-material-symbols-download-rounded': true,
+          TableColumnSetting: true
+        }
+      }
     });
     expect(wrapper.props('showAdd')).toBe(true);
     expect(wrapper.props('showDelete')).toBe(true);
@@ -40,7 +51,18 @@ describe('TableHeaderOperation - Props 传递', () => {
   it('应该正确接收 showAdd prop', () => {
     const wrapper = mount(TableHeaderOperation, {
       props: { showAdd: false },
-      global: { stubs: { 'n-space': true, 'n-button': true, 'n-popconfirm': true, 'icon-material-symbols-add': true, 'icon-material-symbols-delete-outline': true, 'icon-material-symbols-refresh-rounded': true, 'icon-material-symbols-download-rounded': true, TableColumnSetting: true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-button': true,
+          'n-popconfirm': true,
+          'icon-material-symbols-add': true,
+          'icon-material-symbols-delete-outline': true,
+          'icon-material-symbols-refresh-rounded': true,
+          'icon-material-symbols-download-rounded': true,
+          TableColumnSetting: true
+        }
+      }
     });
     expect(wrapper.props('showAdd')).toBe(false);
   });
@@ -48,7 +70,18 @@ describe('TableHeaderOperation - Props 传递', () => {
   it('应该正确接收 showDelete prop', () => {
     const wrapper = mount(TableHeaderOperation, {
       props: { showDelete: false },
-      global: { stubs: { 'n-space': true, 'n-button': true, 'n-popconfirm': true, 'icon-material-symbols-add': true, 'icon-material-symbols-delete-outline': true, 'icon-material-symbols-refresh-rounded': true, 'icon-material-symbols-download-rounded': true, TableColumnSetting: true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-button': true,
+          'n-popconfirm': true,
+          'icon-material-symbols-add': true,
+          'icon-material-symbols-delete-outline': true,
+          'icon-material-symbols-refresh-rounded': true,
+          'icon-material-symbols-download-rounded': true,
+          TableColumnSetting: true
+        }
+      }
     });
     expect(wrapper.props('showDelete')).toBe(false);
   });
@@ -56,7 +89,18 @@ describe('TableHeaderOperation - Props 传递', () => {
   it('应该正确接收 showExport prop', () => {
     const wrapper = mount(TableHeaderOperation, {
       props: { showExport: true },
-      global: { stubs: { 'n-space': true, 'n-button': true, 'n-popconfirm': true, 'icon-material-symbols-add': true, 'icon-material-symbols-delete-outline': true, 'icon-material-symbols-refresh-rounded': true, 'icon-material-symbols-download-rounded': true, TableColumnSetting: true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-button': true,
+          'n-popconfirm': true,
+          'icon-material-symbols-add': true,
+          'icon-material-symbols-delete-outline': true,
+          'icon-material-symbols-refresh-rounded': true,
+          'icon-material-symbols-download-rounded': true,
+          TableColumnSetting: true
+        }
+      }
     });
     expect(wrapper.props('showExport')).toBe(true);
   });
@@ -64,7 +108,18 @@ describe('TableHeaderOperation - Props 传递', () => {
   it('应该正确接收 loading prop', () => {
     const wrapper = mount(TableHeaderOperation, {
       props: { loading: true },
-      global: { stubs: { 'n-space': true, 'n-button': true, 'n-popconfirm': true, 'icon-material-symbols-add': true, 'icon-material-symbols-delete-outline': true, 'icon-material-symbols-refresh-rounded': true, 'icon-material-symbols-download-rounded': true, TableColumnSetting: true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-button': true,
+          'n-popconfirm': true,
+          'icon-material-symbols-add': true,
+          'icon-material-symbols-delete-outline': true,
+          'icon-material-symbols-refresh-rounded': true,
+          'icon-material-symbols-download-rounded': true,
+          TableColumnSetting: true
+        }
+      }
     });
     expect(wrapper.props('loading')).toBe(true);
   });
@@ -72,7 +127,18 @@ describe('TableHeaderOperation - Props 传递', () => {
   it('应该正确接收 disabledDelete prop', () => {
     const wrapper = mount(TableHeaderOperation, {
       props: { disabledDelete: true },
-      global: { stubs: { 'n-space': true, 'n-button': true, 'n-popconfirm': true, 'icon-material-symbols-add': true, 'icon-material-symbols-delete-outline': true, 'icon-material-symbols-refresh-rounded': true, 'icon-material-symbols-download-rounded': true, TableColumnSetting: true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-button': true,
+          'n-popconfirm': true,
+          'icon-material-symbols-add': true,
+          'icon-material-symbols-delete-outline': true,
+          'icon-material-symbols-refresh-rounded': true,
+          'icon-material-symbols-download-rounded': true,
+          TableColumnSetting: true
+        }
+      }
     });
     expect(wrapper.props('disabledDelete')).toBe(true);
   });
@@ -80,7 +146,18 @@ describe('TableHeaderOperation - Props 传递', () => {
   it('应该正确接收 disableAdd prop', () => {
     const wrapper = mount(TableHeaderOperation, {
       props: { disableAdd: true },
-      global: { stubs: { 'n-space': true, 'n-button': true, 'n-popconfirm': true, 'icon-material-symbols-add': true, 'icon-material-symbols-delete-outline': true, 'icon-material-symbols-refresh-rounded': true, 'icon-material-symbols-download-rounded': true, TableColumnSetting: true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-button': true,
+          'n-popconfirm': true,
+          'icon-material-symbols-add': true,
+          'icon-material-symbols-delete-outline': true,
+          'icon-material-symbols-refresh-rounded': true,
+          'icon-material-symbols-download-rounded': true,
+          TableColumnSetting: true
+        }
+      }
     });
     expect(wrapper.props('disableAdd')).toBe(true);
   });
@@ -88,7 +165,18 @@ describe('TableHeaderOperation - Props 传递', () => {
   it('应该正确接收 itemAlign prop', () => {
     const wrapper = mount(TableHeaderOperation, {
       props: { itemAlign: 'center' },
-      global: { stubs: { 'n-space': true, 'n-button': true, 'n-popconfirm': true, 'icon-material-symbols-add': true, 'icon-material-symbols-delete-outline': true, 'icon-material-symbols-refresh-rounded': true, 'icon-material-symbols-download-rounded': true, TableColumnSetting: true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-button': true,
+          'n-popconfirm': true,
+          'icon-material-symbols-add': true,
+          'icon-material-symbols-delete-outline': true,
+          'icon-material-symbols-refresh-rounded': true,
+          'icon-material-symbols-download-rounded': true,
+          TableColumnSetting: true
+        }
+      }
     });
     expect(wrapper.props('itemAlign')).toBe('center');
   });
@@ -98,7 +186,18 @@ describe('TableHeaderOperation - 事件触发', () => {
   it('应该正确触发 add 事件', async () => {
     const wrapper = mount(TableHeaderOperation, {
       props: { showAdd: true },
-      global: { stubs: { 'n-space': true, 'n-button': true, 'n-popconfirm': true, 'icon-material-symbols-add': true, 'icon-material-symbols-delete-outline': true, 'icon-material-symbols-refresh-rounded': true, 'icon-material-symbols-download-rounded': true, TableColumnSetting: true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-button': true,
+          'n-popconfirm': true,
+          'icon-material-symbols-add': true,
+          'icon-material-symbols-delete-outline': true,
+          'icon-material-symbols-refresh-rounded': true,
+          'icon-material-symbols-download-rounded': true,
+          TableColumnSetting: true
+        }
+      }
     });
     wrapper.vm.add();
     await flushPromises();
@@ -108,7 +207,18 @@ describe('TableHeaderOperation - 事件触发', () => {
   it('应该正确触发 delete 事件', async () => {
     const wrapper = mount(TableHeaderOperation, {
       props: { showDelete: true },
-      global: { stubs: { 'n-space': true, 'n-button': true, 'n-popconfirm': true, 'icon-material-symbols-add': true, 'icon-material-symbols-delete-outline': true, 'icon-material-symbols-refresh-rounded': true, 'icon-material-symbols-download-rounded': true, TableColumnSetting: true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-button': true,
+          'n-popconfirm': true,
+          'icon-material-symbols-add': true,
+          'icon-material-symbols-delete-outline': true,
+          'icon-material-symbols-refresh-rounded': true,
+          'icon-material-symbols-download-rounded': true,
+          TableColumnSetting: true
+        }
+      }
     });
     wrapper.vm.batchDelete();
     await flushPromises();
@@ -117,7 +227,18 @@ describe('TableHeaderOperation - 事件触发', () => {
 
   it('应该正确触发 refresh 事件', async () => {
     const wrapper = mount(TableHeaderOperation, {
-      global: { stubs: { 'n-space': true, 'n-button': true, 'n-popconfirm': true, 'icon-material-symbols-add': true, 'icon-material-symbols-delete-outline': true, 'icon-material-symbols-refresh-rounded': true, 'icon-material-symbols-download-rounded': true, TableColumnSetting: true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-button': true,
+          'n-popconfirm': true,
+          'icon-material-symbols-add': true,
+          'icon-material-symbols-delete-outline': true,
+          'icon-material-symbols-refresh-rounded': true,
+          'icon-material-symbols-download-rounded': true,
+          TableColumnSetting: true
+        }
+      }
     });
     wrapper.vm.refresh();
     await flushPromises();
@@ -127,7 +248,18 @@ describe('TableHeaderOperation - 事件触发', () => {
   it('应该正确触发 export 事件', async () => {
     const wrapper = mount(TableHeaderOperation, {
       props: { showExport: true },
-      global: { stubs: { 'n-space': true, 'n-button': true, 'n-popconfirm': true, 'icon-material-symbols-add': true, 'icon-material-symbols-delete-outline': true, 'icon-material-symbols-refresh-rounded': true, 'icon-material-symbols-download-rounded': true, TableColumnSetting: true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-button': true,
+          'n-popconfirm': true,
+          'icon-material-symbols-add': true,
+          'icon-material-symbols-delete-outline': true,
+          'icon-material-symbols-refresh-rounded': true,
+          'icon-material-symbols-download-rounded': true,
+          TableColumnSetting: true
+        }
+      }
     });
     wrapper.vm.handleExport();
     await flushPromises();
@@ -139,7 +271,18 @@ describe('TableHeaderOperation - 边界场景', () => {
   it('showAdd 为 false 时不应显示新增按钮', () => {
     const wrapper = mount(TableHeaderOperation, {
       props: { showAdd: false },
-      global: { stubs: { 'n-space': true, 'n-button': true, 'n-popconfirm': true, 'icon-material-symbols-add': true, 'icon-material-symbols-delete-outline': true, 'icon-material-symbols-refresh-rounded': true, 'icon-material-symbols-download-rounded': true, TableColumnSetting: true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-button': true,
+          'n-popconfirm': true,
+          'icon-material-symbols-add': true,
+          'icon-material-symbols-delete-outline': true,
+          'icon-material-symbols-refresh-rounded': true,
+          'icon-material-symbols-download-rounded': true,
+          TableColumnSetting: true
+        }
+      }
     });
     expect(wrapper.props('showAdd')).toBe(false);
   });
@@ -147,7 +290,18 @@ describe('TableHeaderOperation - 边界场景', () => {
   it('showExport 为 true 时应该显示导出按钮', () => {
     const wrapper = mount(TableHeaderOperation, {
       props: { showExport: true },
-      global: { stubs: { 'n-space': true, 'n-button': true, 'n-popconfirm': true, 'icon-material-symbols-add': true, 'icon-material-symbols-delete-outline': true, 'icon-material-symbols-refresh-rounded': true, 'icon-material-symbols-download-rounded': true, TableColumnSetting: true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-button': true,
+          'n-popconfirm': true,
+          'icon-material-symbols-add': true,
+          'icon-material-symbols-delete-outline': true,
+          'icon-material-symbols-refresh-rounded': true,
+          'icon-material-symbols-download-rounded': true,
+          TableColumnSetting: true
+        }
+      }
     });
     expect(wrapper.props('showExport')).toBe(true);
   });
@@ -156,7 +310,18 @@ describe('TableHeaderOperation - 边界场景', () => {
     const mockColumns = [{ key: 'name', title: '姓名', visible: true, checked: true }];
     const wrapper = mount(TableHeaderOperation, {
       props: { columns: mockColumns },
-      global: { stubs: { 'n-space': true, 'n-button': true, 'n-popconfirm': true, 'icon-material-symbols-add': true, 'icon-material-symbols-delete-outline': true, 'icon-material-symbols-refresh-rounded': true, 'icon-material-symbols-download-rounded': true, TableColumnSetting: true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-button': true,
+          'n-popconfirm': true,
+          'icon-material-symbols-add': true,
+          'icon-material-symbols-delete-outline': true,
+          'icon-material-symbols-refresh-rounded': true,
+          'icon-material-symbols-download-rounded': true,
+          TableColumnSetting: true
+        }
+      }
     });
     expect(wrapper.vm.columns).toEqual(mockColumns);
   });
@@ -164,7 +329,18 @@ describe('TableHeaderOperation - 边界场景', () => {
   it('refresh 按钮应始终显示', () => {
     const wrapper = mount(TableHeaderOperation, {
       props: { showAdd: false, showDelete: false, showExport: false },
-      global: { stubs: { 'n-space': true, 'n-button': true, 'n-popconfirm': true, 'icon-material-symbols-add': true, 'icon-material-symbols-delete-outline': true, 'icon-material-symbols-refresh-rounded': true, 'icon-material-symbols-download-rounded': true, TableColumnSetting: true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-button': true,
+          'n-popconfirm': true,
+          'icon-material-symbols-add': true,
+          'icon-material-symbols-delete-outline': true,
+          'icon-material-symbols-refresh-rounded': true,
+          'icon-material-symbols-download-rounded': true,
+          TableColumnSetting: true
+        }
+      }
     });
     expect(wrapper.vm).toBeDefined();
   });

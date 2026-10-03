@@ -2,18 +2,18 @@
  * 表单模板类型定义测试
  * @vitest-environment jsdom
  */
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type {
-  FormTemplateItem,
+  FormCategoryItem,
+  FormCategorySaveParams,
+  FormCategoryTreeNode,
+  FormDataRecord,
+  FormField,
   FormTemplateDetail,
+  FormTemplateItem,
   FormTemplateQuery,
   FormTemplateSaveParams,
-  FormCategoryItem,
-  FormCategoryTreeNode,
-  FormCategorySaveParams,
-  FormField,
-  FormVersionHistory,
-  FormDataRecord,
+  FormVersionHistory
 } from '@/types/api/formTemplate';
 
 describe('formTemplate.ts 类型定义测试', () => {
@@ -28,7 +28,7 @@ describe('formTemplate.ts 类型定义测试', () => {
         description: '用于提交请假申请的表单模板',
         updateTime: '2026-04-01 10:00:00',
         createTime: '2026-01-01 00:00:00',
-        createUserName: '管理员',
+        createUserName: '管理员'
       };
 
       expect(item.formName).toBe('请假申请模板');
@@ -70,7 +70,7 @@ describe('formTemplate.ts 类型定义测试', () => {
         tags: '请假,审批,工作流',
         coverImage: 'https://example.com/cover.jpg',
         previewImages: ['https://example.com/preview1.jpg', 'https://example.com/preview2.jpg'],
-        formIntro: '这是一个请假申请表单模板，支持多种请假类型...',
+        formIntro: '这是一个请假申请表单模板，支持多种请假类型...'
       };
 
       expect(detail.marketFlag).toBe(1);
@@ -84,7 +84,7 @@ describe('formTemplate.ts 类型定义测试', () => {
         formId: 'F002',
         formName: '免费模板',
         priceType: 0,
-        price: 0,
+        price: 0
       };
 
       expect(detail.priceType).toBe(0);
@@ -99,7 +99,7 @@ describe('formTemplate.ts 类型定义测试', () => {
         pageSize: 20,
         formName: '请假',
         description: '审批',
-        formGroup: 'leave',
+        formGroup: 'leave'
       };
 
       expect(query.pageNum).toBe(1);
@@ -124,7 +124,7 @@ describe('formTemplate.ts 类型定义测试', () => {
         marketFlag: 0,
         recommendFlag: 0,
         priceType: 0,
-        price: 0,
+        price: 0
       };
 
       expect(params.formName).toBe('新建模板');
@@ -135,7 +135,7 @@ describe('formTemplate.ts 类型定义测试', () => {
       const params: FormTemplateSaveParams = {
         formId: 'F001',
         formName: '更新模板',
-        formGroup: 'leave',
+        formGroup: 'leave'
       };
 
       expect(params.formId).toBe('F001');
@@ -147,7 +147,7 @@ describe('formTemplate.ts 类型定义测试', () => {
         marketFlag: 1,
         priceType: 1,
         price: 599,
-        trialDays: 7,
+        trialDays: 7
       };
 
       expect(params.priceType).toBe(1);
@@ -166,8 +166,8 @@ describe('formTemplate.ts 类型定义测试', () => {
         parentNames: '根分类',
         children: [
           { id: 'C002', name: '年假申请', sortNo: 1, parentId: 'C001' },
-          { id: 'C003', name: '病假申请', sortNo: 2, parentId: 'C001' },
-        ],
+          { id: 'C003', name: '病假申请', sortNo: 2, parentId: 'C001' }
+        ]
       };
 
       expect(category.name).toBe('请假申请');
@@ -178,7 +178,7 @@ describe('formTemplate.ts 类型定义测试', () => {
       const category: FormCategoryItem = {
         id: 'C004',
         name: '空分类',
-        sortNo: 1,
+        sortNo: 1
       };
 
       expect(category.children).toBeUndefined();
@@ -191,9 +191,7 @@ describe('formTemplate.ts 类型定义测试', () => {
         key: 'C001',
         title: '请假申请',
         value: 'C001',
-        children: [
-          { key: 'C002', title: '年假申请', value: 'C002' },
-        ],
+        children: [{ key: 'C002', title: '年假申请', value: 'C002' }]
       };
 
       expect(node.key).toBe('C001');
@@ -208,7 +206,7 @@ describe('formTemplate.ts 类型定义测试', () => {
         fieldLabel: '请假类型',
         fieldType: 'select',
         required: true,
-        defaultValue: '年假',
+        defaultValue: '年假'
       };
 
       expect(field.fieldName).toBe('leaveType');
@@ -224,7 +222,7 @@ describe('formTemplate.ts 类型定义测试', () => {
         formVersion: 'v2.0',
         description: '更新了字段验证规则',
         createUserName: '管理员',
-        createTime: '2026-04-01 10:00:00',
+        createTime: '2026-04-01 10:00:00'
       };
 
       expect(history.formVersion).toBe('v2.0');
@@ -241,7 +239,7 @@ describe('formTemplate.ts 类型定义测试', () => {
         dataJson: '{"leaveType": "年假", "days": 5}',
         createBy: 'zhangsan',
         createTime: '2026-04-07 10:00:00',
-        updateTime: '2026-04-07 10:00:00',
+        updateTime: '2026-04-07 10:00:00'
       };
 
       expect(record.seqId).toBe('SEQ202604070001');

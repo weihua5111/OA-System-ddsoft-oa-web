@@ -15,33 +15,33 @@
  *   @ok="handleEntrustSuccess"
  * />
  */
-import { ref, watch, computed } from 'vue';
-import { NModal, NCard, NForm, NFormItem, NInput, NButton, NSpace, NText, useMessage } from 'naive-ui';
-
-import { $t } from '@/locales';
+import { computed, ref, watch } from 'vue';
+import { NButton, NCard, NForm, NFormItem, NInput, NModal, NSpace, NText, useMessage } from 'naive-ui';
 import { fetchDelegateTask } from '@/service/api/workflow';
+import { $t } from '@/locales';
 import UserSelector from './UserSelector.vue';
 
-defineOptions({ name: 'EntrustSelector' });
-
-const props = withDefaults(defineProps<{
-  /** 弹窗显隐 */
-  visible?: boolean;
-  /** 流程实例ID */
-  instId?: string;
-  /** 任务ID */
-  taskId?: string;
-  /** 步骤ID */
-  stepId?: string;
-  /** 业务名称（用于消息模板） */
-  busName?: string;
-}>(), {
-  visible: false,
-  instId: '',
-  taskId: '',
-  stepId: '',
-  busName: ''
-});
+const props = withDefaults(
+  defineProps<{
+    /** 弹窗显隐 */
+    visible?: boolean;
+    /** 流程实例ID */
+    instId?: string;
+    /** 任务ID */
+    taskId?: string;
+    /** 步骤ID */
+    stepId?: string;
+    /** 业务名称（用于消息模板） */
+    busName?: string;
+  }>(),
+  {
+    visible: false,
+    instId: '',
+    taskId: '',
+    stepId: '',
+    busName: ''
+  }
+);
 
 const emit = defineEmits<{
   'update:visible': [val: boolean];
@@ -54,6 +54,8 @@ const emit = defineEmits<{
   /** 选择用户事件 */
   'select-user': [];
 }>();
+
+defineOptions({ name: 'EntrustSelector' });
 
 const message = useMessage();
 
@@ -168,7 +170,9 @@ function handleClose(val: boolean) {
  *   - deptName: 部门名
  * 这里取第一个用户（limit=1）的 userId/key 作为委托人ID。
  */
-function handleUserSelectorConfirm(users: Array<{ key: string; userId?: string; name: string; loginName?: string; deptName?: string }>) {
+function handleUserSelectorConfirm(
+  users: Array<{ key: string; userId?: string; name: string; loginName?: string; deptName?: string }>
+) {
   if (Array.isArray(users) && users.length > 0) {
     const user = users[0];
     // 优先用 userId，其次用 key（理论上相等）
@@ -185,21 +189,27 @@ function showUserSelector() {
 }
 
 // 监听 visible 变化
-watch(() => props.visible, (visible) => {
-  if (visible) {
-    // 重置表单状态
-    sponsorUserId.value = '';
-    sponsorUserName.value = '';
-    generateDefaultMessage();
+watch(
+  () => props.visible,
+  visible => {
+    if (visible) {
+      // 重置表单状态
+      sponsorUserId.value = '';
+      sponsorUserName.value = '';
+      generateDefaultMessage();
+    }
   }
-});
+);
 
 // 监听 busName 变化，更新消息内容
-watch(() => props.busName, () => {
-  if (props.visible) {
-    generateDefaultMessage();
+watch(
+  () => props.busName,
+  () => {
+    if (props.visible) {
+      generateDefaultMessage();
+    }
   }
-});
+);
 
 // 暴露方法给父组件调用
 defineExpose({
@@ -216,40 +226,29 @@ defineExpose({
     preset="card"
     class="entrust-selector-modal"
     style="width: 600px"
-    :title="'委托'"
+    title="委托"
     @update:show="handleClose"
   >
     <div class="entrust-content">
       <!-- 委托人选择 -->
       <NCard size="small" class="entrust-card">
-        <NText :depth="3" style="margin-bottom: 10px; display: block">
-          委托人：
-        </NText>
+        <NText :depth="3" style="margin-bottom: 10px; display: block">委托人：</NText>
         <NText strong style="margin-right: 16px">
           {{ sponsorUserName || '未选择' }}
         </NText>
         <NSpace vertical size="small" style="margin-top: 10px">
           <!-- 选择委托人按钮 -->
-          <NButton type="primary" size="small" @click="handleSelectUser">
-            选择委托人
-          </NButton>
+          <NButton type="primary" size="small" @click="handleSelectUser">选择委托人</NButton>
           <!-- 清空委托人按钮 -->
-          <NButton size="small" @click="clearStepUser">
-            清空委托人
-          </NButton>
+          <NButton size="small" @click="clearStepUser">清空委托人</NButton>
         </NSpace>
       </NCard>
 
       <!-- 消息通知 -->
       <NCard size="small" class="message-card" style="margin-top: 12px">
-        <NForm labelPlacement="left" labelWidth="80">
+        <NForm label-placement="left" label-width="80">
           <NFormItem label="消息通知:">
-            <NInput
-              v-model:value="messageContent"
-              type="textarea"
-              :rows="4"
-              placeholder="请输入消息通知内容"
-            />
+            <NInput v-model:value="messageContent" type="textarea" :rows="4" placeholder="请输入消息通知内容" />
           </NFormItem>
         </NForm>
       </NCard>

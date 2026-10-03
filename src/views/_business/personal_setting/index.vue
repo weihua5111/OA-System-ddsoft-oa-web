@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import { ref, shallowRef, computed, h } from 'vue';
-import { NLayout, NLayoutSider, NMenu, NLayoutContent, NScrollbar } from 'naive-ui';
-
+import { computed, h, ref, shallowRef } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { NLayout, NLayoutContent, NLayoutSider, NMenu, NScrollbar } from 'naive-ui';
 import SvgIcon from '@/components/custom/svg-icon.vue';
-
 import Process from './modules/process-setting.vue';
 import Style from './modules/style-setting.vue';
 import System from './modules/system-setting.vue';
@@ -184,7 +182,7 @@ function handleMenuUpdate(key: string) {
 </script>
 
 <template>
-  <NLayout has-sider class="h-full personal-setting-layout">
+  <NLayout has-sider class="personal-setting-layout h-full">
     <!-- 侧边栏菜单 -->
     <NLayoutSider
       bordered
@@ -195,16 +193,14 @@ function handleMenuUpdate(key: string) {
     >
       <div class="sider-title">
         <svg class="size-20px text-primary" viewBox="0 0 1024 1024">
-          <path d="M512 128c-35.3 0-64 28.7-64 64v128h128c35.3 0 64-28.7 64-64s-28.7-64-64-64h-64zM512 768c-35.3 0-64 28.7-64 64s28.7 64 64 64h64c35.3 0 64-28.7 64-64s-28.7-64-64-64h-64zM896 448c-35.3 0-64 28.7-64 64v128h128c35.3 0 64-28.7 64-64s-28.7-64-64-64h-64v-64zM192 448c-35.3 0-64 28.7-64 64s28.7 64 64 64h64v64c0 35.3 28.7 64 64 64s64-28.7 64-64v-64h64c35.3 0 64-28.7 64-64s-28.7-64-64-64h-192z" fill="currentColor"/>
+          <path
+            d="M512 128c-35.3 0-64 28.7-64 64v128h128c35.3 0 64-28.7 64-64s-28.7-64-64-64h-64zM512 768c-35.3 0-64 28.7-64 64s28.7 64 64 64h64c35.3 0 64-28.7 64-64s-28.7-64-64-64h-64zM896 448c-35.3 0-64 28.7-64 64v128h128c35.3 0 64-28.7 64-64s-28.7-64-64-64h-64v-64zM192 448c-35.3 0-64 28.7-64 64s28.7 64 64 64h64v64c0 35.3 28.7 64 64 64s64-28.7 64-64v-64h64c35.3 0 64-28.7 64-64s-28.7-64-64-64h-192z"
+            fill="currentColor"
+          />
         </svg>
         <span class="ml-8px text-16px font-medium">个人设置</span>
       </div>
-      <NMenu
-        v-model:value="activeKey"
-        :options="menuOptions"
-        :indent="20"
-        @update:value="handleMenuUpdate"
-      />
+      <NMenu v-model:value="activeKey" :options="menuOptions" :indent="20" @update:value="handleMenuUpdate" />
     </NLayoutSider>
 
     <!-- 主内容区 -->

@@ -12,7 +12,7 @@
  * 对接真实登录态后，仅需将 role 改由后端会话下发即可，判定逻辑不变。
  */
 import { computed, ref } from 'vue';
-import type { PermAction, Role, RolePerm, Task, GanttNode } from '@/types/api/collab-task';
+import type { GanttNode, PermAction, Role, RolePerm, Task } from '@/types/api/collab-task';
 import { ROLE_PERM } from '@/types/api/collab-task';
 import { CURRENT_USER } from '@/views/collab-task/mock/store';
 
@@ -52,19 +52,38 @@ export function usePerms() {
   const scopeTasks = (tasks: Task[], currentUserId = CURRENT_USER.id, dept = CURRENT_USER.deptName): Task[] => {
     if (perm.value.dataScope === 'ALL') return tasks;
     if (perm.value.dataScope === 'DEPT' && dept) {
-      return tasks.filter(t => t.assigneeId === currentUserId || t.creatorId === currentUserId || t.participantIds.includes(currentUserId) || t.deptId === dept);
+      return tasks.filter(
+        t =>
+          t.assigneeId === currentUserId ||
+          t.creatorId === currentUserId ||
+          t.participantIds.includes(currentUserId) ||
+          t.deptId === dept
+      );
     }
-    return tasks.filter(t => t.assigneeId === currentUserId || t.creatorId === currentUserId || t.participantIds.includes(currentUserId));
+    return tasks.filter(
+      t => t.assigneeId === currentUserId || t.creatorId === currentUserId || t.participantIds.includes(currentUserId)
+    );
   };
 
   /** 数据权限（树形版）：按范围过滤甘特/结构图/思维导图的层级树 */
-  const scopeGantt = (nodes: GanttNode[], currentUserId = CURRENT_USER.id, dept = CURRENT_USER.deptName): GanttNode[] => {
+  const scopeGantt = (
+    nodes: GanttNode[],
+    currentUserId = CURRENT_USER.id,
+    dept = CURRENT_USER.deptName
+  ): GanttNode[] => {
     if (perm.value.dataScope === 'ALL') return nodes;
     const keep = (t: Task): boolean => {
       if (perm.value.dataScope === 'DEPT' && dept) {
-        return t.assigneeId === currentUserId || t.creatorId === currentUserId || t.participantIds.includes(currentUserId) || t.deptId === dept;
+        return (
+          t.assigneeId === currentUserId ||
+          t.creatorId === currentUserId ||
+          t.participantIds.includes(currentUserId) ||
+          t.deptId === dept
+        );
       }
-      return t.assigneeId === currentUserId || t.creatorId === currentUserId || t.participantIds.includes(currentUserId);
+      return (
+        t.assigneeId === currentUserId || t.creatorId === currentUserId || t.participantIds.includes(currentUserId)
+      );
     };
     return nodes
       .map(n => ({ ...n, children: n.children?.length ? scopeGantt(n.children, currentUserId, dept) : n.children }))

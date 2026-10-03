@@ -2,7 +2,7 @@
  * useCaptcha Hook 测试
  * 测试验证码发送和倒计时功能
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock 依赖
 vi.mock('@sa/hooks', () => ({

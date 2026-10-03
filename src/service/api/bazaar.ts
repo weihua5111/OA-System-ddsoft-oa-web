@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 应用市场 API
  * @author chenweihua
  */
@@ -91,12 +91,19 @@ export function fetchNewApps(limit?: number) {
 
 /** 获取应用分类 */
 export function fetchAppCategories() {
-  return request<{ id: string; name: string; icon: string; count: number }[]>({ url: '/market/app/categories', method: 'get' });
+  return request<{ id: string; name: string; icon: string; count: number }[]>({
+    url: '/market/app/categories',
+    method: 'get'
+  });
 }
 
 /** 搜索应用 */
 export function searchMarketApps(keyword: string, params?: { category?: string; sortBy?: string }) {
-  return request<{ rows: AppInfo[]; total: number }>({ url: '/market/app/search', method: 'get', params: { keyword, ...params } });
+  return request<{ rows: AppInfo[]; total: number }>({
+    url: '/market/app/search',
+    method: 'get',
+    params: { keyword, ...params }
+  });
 }
 
 // ==================== 应用评价 API ====================
@@ -150,7 +157,10 @@ export function uninstallApp(appId: number) {
 
 /** 获取已安装应用列表 */
 export function fetchInstalledApps() {
-  return request<{ appId: number; installTime: string; version: string; status: string }[]>({ url: '/market/app/installed', method: 'get' });
+  return request<{ appId: number; installTime: string; version: string; status: string }[]>({
+    url: '/market/app/installed',
+    method: 'get'
+  });
 }
 
 /** 更新应用 */
@@ -160,7 +170,10 @@ export function updateApp(appId: number) {
 
 /** 检查应用更新 */
 export function checkAppUpdates() {
-  return request<{ appId: number; currentVersion: string; latestVersion: string }[]>({ url: '/market/app/check-updates', method: 'get' });
+  return request<{ appId: number; currentVersion: string; latestVersion: string }[]>({
+    url: '/market/app/check-updates',
+    method: 'get'
+  });
 }
 
 // ==================== 应用收藏 API ====================

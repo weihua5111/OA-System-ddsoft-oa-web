@@ -20,28 +20,49 @@
  * - 响应式数据缓存
  */
 import { defineOptions } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { reactive, ref, computed, onMounted, watch } from 'vue';
-import { NCard, NSpace, NButton, NCheckbox, NSelect, NCheckboxGroup, NSpin, NEmpty, NDescriptions, NDescriptionsItem, NIcon, NAvatar, NTag, NRate, NDivider, useMessage } from 'naive-ui';
-
-import { Icon } from '@iconify/vue';;
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NDescriptions,
+  NDescriptionsItem,
+  NDivider,
+  NEmpty,
+  NIcon,
+  NRate,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import { Icon } from '@iconify/vue';
 import { ClockCircleOutlined } from '@vicons/antd';
 import {
-  fetchPrintData,
-  fetchPrintProfile,
-  fetchPrintOpinions,
-  fetchPrintAttachments,
   FONT_SIZE_OPTIONS,
   PRINT_CONTENT_OPTIONS,
   type PrintOptions,
+  fetchPrintAttachments,
+  fetchPrintData,
+  fetchPrintOpinions,
+  fetchPrintProfile
 } from '@/service/api/workflow/print';
-import type {
-  FlowProfile,
-  FlowOpinion,
-  FlowAttachment,
-  HeadField,
-} from '@/service/api/workflow/types';
+import type { FlowAttachment, FlowOpinion, FlowProfile, HeadField } from '@/service/api/workflow/types';
 import { getLocale } from '@/utils/format';
+
+// ==================== 状态 ====================
+
+/** 组件属性 */
+const props = withDefaults(defineProps<PrintProps>(), {
+  instanceId: '',
+  stepId: '',
+  taskId: '',
+  readonly: true
+});
 
 defineOptions({ name: 'StepFormPrint' });
 
@@ -93,16 +114,6 @@ interface FormConfig {
   [key: string]: unknown;
 }
 
-// ==================== 状态 ====================
-
-/** 组件属性 */
-const props = withDefaults(defineProps<PrintProps>(), {
-  instanceId: '',
-  stepId: '',
-  taskId: '',
-  readonly: true,
-});
-
 /** 加载状态 */
 const loading = ref(false);
 
@@ -125,30 +136,24 @@ const attachments = ref<FlowAttachment[]>([]);
 const headFieldList = ref<HeadField[]>([]);
 
 /** 打印内容选项 */
-const printContent = ref<string[]>([
-  'title',
-  'form',
-  'attachment',
-  'feedback',
-  'headField',
-]);
+const printContent = ref<string[]>(['title', 'form', 'attachment', 'feedback', 'headField']);
 
 /** 打印字体大小 */
 const printFontSize = ref<string>('14px');
 
 /** 打印内容选项列表 */
 const contentOptions = computed(() =>
-  PRINT_CONTENT_OPTIONS.map((opt) => ({
+  PRINT_CONTENT_OPTIONS.map(opt => ({
     label: opt.label,
-    value: opt.value,
+    value: opt.value
   }))
 );
 
 /** 字体大小选项列表 */
 const fontSizeOptions = computed(() =>
-  FONT_SIZE_OPTIONS.map((opt) => ({
+  FONT_SIZE_OPTIONS.map(opt => ({
     label: opt.label,
-    value: opt.value,
+    value: opt.value
   }))
 );
 
@@ -173,7 +178,9 @@ const showTitle = computed(() => printContent.value.includes('title'));
 const showForm = computed(() => printContent.value.includes('form'));
 
 /** 是否显示附件区域 */
-const showAttachment = computed(() => printContent.value.includes('attachment') || printContent.value.includes('accessory'));
+const showAttachment = computed(
+  () => printContent.value.includes('attachment') || printContent.value.includes('accessory')
+);
 
 /** 是否显示意见反馈区域 */
 const showFeedback = computed(() => printContent.value.includes('feedback'));
@@ -186,7 +193,7 @@ const urgencyConfig = computed(() => {
   const config: Record<string, { type: 'default' | 'warning' | 'error' | 'success'; label: string }> = {
     general: { type: 'default', label: '一般' },
     urgent: { type: 'warning', label: '紧急' },
-    very_urgent: { type: 'error', label: '非常紧急' },
+    very_urgent: { type: 'error', label: '非常紧急' }
   };
   return config[profile.value?.urgency as string] || config.general;
 });
@@ -211,7 +218,7 @@ async function loadPrintData() {
     const [profileRes, opinionsRes, attachmentsRes] = await Promise.allSettled([
       fetchPrintProfile(instanceId.value, stepId.value, taskId.value),
       fetchPrintOpinions({ instanceId: instanceId.value, stepId: stepId.value }),
-      fetchPrintAttachments({ instanceId: instanceId.value, stepId: stepId.value }),
+      fetchPrintAttachments({ instanceId: instanceId.value, stepId: stepId.value })
     ]);
 
     // 处理流程概况
@@ -281,9 +288,9 @@ function formatDate(date?: string): string {
 /** 格式化文件大小 */
 function formatFileSize(size?: number): string {
   if (!size) return '-';
-  if (size < 1024) return size + ' B';
-  if (size < 1024 * 1024) return (size / 1024).toFixed(2) + ' KB';
-  return (size / (1024 * 1024)).toFixed(2) + ' MB';
+  if (size < 1024) return `${size} B`;
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(2)} KB`;
+  return `${(size / (1024 * 1024)).toFixed(2)} MB`;
 }
 
 /** 获取意见结果类型 */
@@ -293,7 +300,7 @@ function getOpinionResultType(result?: string): 'success' | 'error' | 'default' 
     agree: 'success',
     completed: 'success',
     reject: 'error',
-    disagree: 'error',
+    disagree: 'error'
   };
   return typeMap[result as string] || 'default';
 }
@@ -305,7 +312,7 @@ function getOpinionResultText(result?: string): string {
     agree: '同意',
     completed: '已完成',
     reject: '不同意',
-    disagree: '不同意',
+    disagree: '不同意'
   };
   return textMap[result as string] || '审批中';
 }
@@ -323,7 +330,7 @@ function handleAvatarError(e: Event) {
 defineExpose({
   loadPrintData,
   handlePrint,
-  handleRefresh,
+  handleRefresh
 });
 </script>
 
@@ -354,12 +361,7 @@ defineExpose({
           <NDivider vertical />
           <NSpace align="center">
             <span>字体大小:</span>
-            <NSelect
-              v-model:value="printFontSize"
-              :options="fontSizeOptions"
-              style="width: 100px"
-              size="small"
-            />
+            <NSelect v-model:value="printFontSize" :options="fontSizeOptions" style="width: 100px" size="small" />
           </NSpace>
         </NSpace>
       </NCard>
@@ -398,11 +400,7 @@ defineExpose({
             <h3 class="section-title">摘要信息</h3>
           </div>
           <NDescriptions :column="4" bordered size="small">
-            <NDescriptionsItem
-              v-for="(field, index) in headFieldList"
-              :key="index"
-              :label="field.label"
-            >
+            <NDescriptionsItem v-for="(field, index) in headFieldList" :key="index" :label="field.label">
               <template v-if="field.type === 'image'">
                 <img :src="field.value" alt="" style="max-width: 100px; max-height: 60px" />
               </template>
@@ -425,9 +423,7 @@ defineExpose({
               </template>
             </NEmpty>
             <!-- 表单渲染将通过 DynamicRenderer 组件实现 -->
-            <div v-else class="form-renderer-placeholder">
-              表单内容区域（需要集成表单渲染器）
-            </div>
+            <div v-else class="form-renderer-placeholder">表单内容区域（需要集成表单渲染器）</div>
           </div>
         </div>
 
@@ -446,8 +442,7 @@ defineExpose({
                 {{ att.fileName }}
               </a>
               <span class="attachment-meta">
-                ({{ att.uploadUserName || '未知' }} {{ formatDate(att.createTime) }}
-                {{ formatFileSize(att.fileSize) }})
+                ({{ att.uploadUserName || '未知' }} {{ formatDate(att.createTime) }} {{ formatFileSize(att.fileSize) }})
               </span>
             </div>
           </div>
@@ -464,7 +459,7 @@ defineExpose({
                 <div class="opinion-user">
                   <NAvatar
                     :src="opi.userAvatar ? '/api' + opi.userAvatar : undefined"
-                    :fallback-src="'/image/touxiang.svg'"
+                    fallback-src="/image/touxiang.svg"
                     :size="40"
                     round
                     @error="handleAvatarError"
@@ -501,11 +496,7 @@ defineExpose({
         </div>
 
         <!-- 无数据提示 -->
-        <NEmpty
-          v-if="!profile && !loading"
-          description="暂无打印数据"
-          class="empty-state"
-        />
+        <NEmpty v-if="!profile && !loading" description="暂无打印数据" class="empty-state" />
       </div>
     </NSpin>
   </div>

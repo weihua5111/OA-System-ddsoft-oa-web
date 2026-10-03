@@ -1,6 +1,5 @@
-﻿<script setup lang="tsx">
+<script setup lang="tsx">
 import { NTime } from 'naive-ui';
-
 import { useLoading } from '@sa/hooks';
 import { fetchGetOnlineDeviceList, fetchKickOutCurrentDevice } from '@/service/api/monitor';
 import { useAppStore } from '@/store/modules/app';

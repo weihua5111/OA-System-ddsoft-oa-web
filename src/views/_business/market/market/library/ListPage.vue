@@ -1,158 +1,23 @@
-<template>
-  <div class="list-page">
-    <div class="page-container">
-      <!-- 左侧分类树 -->
-      <aside class="sidebar">
-        <n-card class="category-card" :bordered="false">
-          <template #header>
-            <div class="card-header">
-              <span class="icon">📂</span>
-              <span>分类目录</span>
-            </div>
-          </template>
-          <div class="category-tree">
-            <div
-              v-for="category in categoryTree"
-              :key="category.id"
-              class="category-node"
-            >
-              <div
-                :class="['category-item', { active: activeCategoryId === category.id }]"
-                @click="handleCategoryClick(category)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <span class="category-name">{{ category.name }}</span>
-                <span class="category-count">{{ category.count }}</span>
-              </div>
-              <div v-if="category.children && category.children.length" class="sub-categories">
-                <div
-                  v-for="sub in category.children"
-                  :key="sub.id"
-                  :class="['sub-item', { active: activeCategoryId === sub.id }]"
-                  @click="handleCategoryClick(sub)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                  {{ sub.name }}
-                </div>
-              </div>
-            </div>
-          </div>
-        </n-card>
-
-        <!-- 筛选组件 -->
-        <BookFilter @filter="handleFilterChange" />
-      </aside>
-
-      <!-- 右侧内容 -->
-      <main class="main-content">
-        <!-- 面包屑 -->
-        <div class="breadcrumb">
-          <n-breadcrumb>
-            <n-breadcrumb-item @click="goHome">图书馆</n-breadcrumb-item>
-            <n-breadcrumb-item>{{ currentCategoryName }}</n-breadcrumb-item>
-          </n-breadcrumb>
-        </div>
-
-        <!-- 排序和视图 -->
-        <div class="content-header">
-          <div class="sort-tabs">
-            <span
-              v-for="tab in sortTabs"
-              :key="tab.value"
-              :class="['sort-tab', { active: sortBy === tab.value }]"
-              @click="handleSortChange(tab.value)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              {{ tab.label }}
-            </span>
-          </div>
-          <div class="view-controls">
-            <span class="total">共 {{ total }} 本</span>
-            <n-button-group size="small">
-              <n-button :type="viewMode === 'grid' ? 'primary' : 'default'" @click="viewMode = 'grid'">
-                <template #icon>
-                  <n-icon aria-hidden="true"><grid-icon /></n-icon>
-                </template>
-              </n-button>
-              <n-button :type="viewMode === 'list' ? 'primary' : 'default'" @click="viewMode = 'list'">
-                <template #icon>
-                  <n-icon aria-hidden="true"><list-icon /></n-icon>
-                </template>
-              </n-button>
-            </n-button-group>
-          </div>
-        </div>
-
-        <!-- 图书网格 -->
-        <div v-if="viewMode === 'grid'" class="book-grid">
-          <BookCard
-            v-for="book in bookList"
-            :key="book.id"
-            :book="book"
-            @click="goToDetail(book.id)"
-          />
-        </div>
-
-        <!-- 图书列表 -->
-        <div v-else class="book-list">
-          <div
-            v-for="book in bookList"
-            :key="book.id"
-            class="book-item"
-            @click="goToDetail(book.id)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <div class="book-cover">
-              <img :src="book.coverImage || '/placeholder-book.png'" :alt="book.bookName" />
-              <div class="book-tag" v-if="isNewBook(book.createTime)">新书</div>
-            </div>
-            <div class="book-info">
-              <h3 class="book-title">{{ book.bookName }}</h3>
-              <p class="book-author">{{ book.author || '未知作者' }}</p>
-              <div class="book-rating">
-                <n-rate :value="book.rating || 0" readonly size="small" />
-                <span class="rating-value">{{ formatRating(book.rating) }}</span>
-              </div>
-              <p class="book-desc">{{ book.description || '暂无简介' }}</p>
-              <div class="book-meta">
-                <span><n-icon aria-hidden="true"><eye-icon /></n-icon> {{ formatCount(book.readCount) }}</span>
-                <span><n-icon aria-hidden="true"><heart-icon /></n-icon> {{ formatCount(book.favoriteCount) }}</span>
-                <n-tag v-if="book.categoryName" size="small" type="info">{{ book.categoryName }}</n-tag>
-              </div>
-            </div>
-            <div class="book-actions">
-              <n-button type="primary" block @click.stop="handleRead(book.id)">立即阅读</n-button>
-              <n-button block @click.stop="handleFavorite(book)">收藏</n-button>
-            </div>
-          </div>
-        </div>
-
-        <!-- 空状态 -->
-        <n-empty v-if="bookList.length === 0 && !loading" description="暂无图书" />
-
-        <!-- 加载状态 -->
-        <div v-if="loading" class="loading-wrapper">
-          <n-spin size="large" />
-        </div>
-
-        <!-- 分页 -->
-        <div class="pagination-wrapper" v-if="total > 0">
-          <n-pagination
-            v-model:page="pageNum"
-            :page-size="pageSize"
-            :total="total"
-            @update:page="handlePageChange"
-          />
-        </div>
-      </main>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { NCard, NIcon, NBreadcrumb, NBreadcrumbItem, NButton, NButtonGroup, NRate, NTag, NPagination, NEmpty, NSpin, useMessage } from 'naive-ui';
-
+import { computed, onMounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import {
+  NBreadcrumb,
+  NBreadcrumbItem,
+  NButton,
+  NButtonGroup,
+  NCard,
+  NEmpty,
+  NIcon,
+  NPagination,
+  NRate,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import { fetchLibraryBookList, fetchLibraryCategoryList } from '@/service/api/market';
 import BookCard from './BookCard.vue';
 import BookFilter from './BookFilter.vue';
-import { fetchLibraryBookList, fetchLibraryCategoryList } from '@/service/api/market';
 
 interface Book {
   id: string | number;
@@ -282,9 +147,18 @@ const loadBookList = async () => {
 
 const generateMockBooks = (): Book[] => {
   const books = [
-    '深入理解Java虚拟机', 'Spring实战第5版', 'Vue.js设计与实现', 'Python编程',
-    '算法导论', '重构改善既有代码', '代码整洁之道', '设计模式',
-    '红楼梦', '西游记', '三国演义', '水浒传'
+    '深入理解Java虚拟机',
+    'Spring实战第5版',
+    'Vue.js设计与实现',
+    'Python编程',
+    '算法导论',
+    '重构改善既有代码',
+    '代码整洁之道',
+    '设计模式',
+    '红楼梦',
+    '西游记',
+    '三国演义',
+    '水浒传'
   ];
   const authors = ['周志明', 'Craig Walls', '霍春阳', '曹雪芹', '吴承恩', '罗贯中', '施耐庵'];
 
@@ -310,8 +184,8 @@ const isNewBook = (createTime?: string) => {
 
 const formatCount = (count?: number) => {
   if (!count) return '0';
-  if (count >= 10000) return (count / 10000).toFixed(1) + 'w';
-  if (count >= 1000) return (count / 1000).toFixed(1) + 'k';
+  if (count >= 10000) return `${(count / 10000).toFixed(1)}w`;
+  if (count >= 1000) return `${(count / 1000).toFixed(1)}k`;
   return count.toString();
 };
 
@@ -361,7 +235,7 @@ const formatRating = (rating?: number) => {
 
 watch(
   () => route.query.category,
-  (category) => {
+  category => {
     if (category) {
       activeCategoryId.value = category as string;
       loadBookList();
@@ -374,6 +248,164 @@ onMounted(() => {
   loadBookList();
 });
 </script>
+
+<template>
+  <div class="list-page">
+    <div class="page-container">
+      <!-- 左侧分类树 -->
+      <aside class="sidebar">
+        <NCard class="category-card" :bordered="false">
+          <template #header>
+            <div class="card-header">
+              <span class="icon">📂</span>
+              <span>分类目录</span>
+            </div>
+          </template>
+          <div class="category-tree">
+            <div v-for="category in categoryTree" :key="category.id" class="category-node">
+              <div
+                class="category-item"
+                :class="[{ active: activeCategoryId === category.id }]"
+                role="button"
+                tabindex="0"
+                @click="handleCategoryClick(category)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <span class="category-name">{{ category.name }}</span>
+                <span class="category-count">{{ category.count }}</span>
+              </div>
+              <div v-if="category.children && category.children.length" class="sub-categories">
+                <div
+                  v-for="sub in category.children"
+                  :key="sub.id"
+                  class="sub-item"
+                  :class="[{ active: activeCategoryId === sub.id }]"
+                  role="button"
+                  tabindex="0"
+                  @click="handleCategoryClick(sub)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  {{ sub.name }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </NCard>
+
+        <!-- 筛选组件 -->
+        <BookFilter @filter="handleFilterChange" />
+      </aside>
+
+      <!-- 右侧内容 -->
+      <main class="main-content">
+        <!-- 面包屑 -->
+        <div class="breadcrumb">
+          <NBreadcrumb>
+            <NBreadcrumbItem @click="goHome">图书馆</NBreadcrumbItem>
+            <NBreadcrumbItem>{{ currentCategoryName }}</NBreadcrumbItem>
+          </NBreadcrumb>
+        </div>
+
+        <!-- 排序和视图 -->
+        <div class="content-header">
+          <div class="sort-tabs">
+            <span
+              v-for="tab in sortTabs"
+              :key="tab.value"
+              class="sort-tab"
+              :class="[{ active: sortBy === tab.value }]"
+              role="button"
+              tabindex="0"
+              @click="handleSortChange(tab.value)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              {{ tab.label }}
+            </span>
+          </div>
+          <div class="view-controls">
+            <span class="total">共 {{ total }} 本</span>
+            <NButtonGroup size="small">
+              <NButton :type="viewMode === 'grid' ? 'primary' : 'default'" @click="viewMode = 'grid'">
+                <template #icon>
+                  <NIcon aria-hidden="true"><GridIcon /></NIcon>
+                </template>
+              </NButton>
+              <NButton :type="viewMode === 'list' ? 'primary' : 'default'" @click="viewMode = 'list'">
+                <template #icon>
+                  <NIcon aria-hidden="true"><ListIcon /></NIcon>
+                </template>
+              </NButton>
+            </NButtonGroup>
+          </div>
+        </div>
+
+        <!-- 图书网格 -->
+        <div v-if="viewMode === 'grid'" class="book-grid">
+          <BookCard v-for="book in bookList" :key="book.id" :book="book" @click="goToDetail(book.id)" />
+        </div>
+
+        <!-- 图书列表 -->
+        <div v-else class="book-list">
+          <div
+            v-for="book in bookList"
+            :key="book.id"
+            class="book-item"
+            role="button"
+            tabindex="0"
+            @click="goToDetail(book.id)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <div class="book-cover">
+              <img :src="book.coverImage || '/placeholder-book.png'" :alt="book.bookName" />
+              <div v-if="isNewBook(book.createTime)" class="book-tag">新书</div>
+            </div>
+            <div class="book-info">
+              <h3 class="book-title">{{ book.bookName }}</h3>
+              <p class="book-author">{{ book.author || '未知作者' }}</p>
+              <div class="book-rating">
+                <NRate :value="book.rating || 0" readonly size="small" />
+                <span class="rating-value">{{ formatRating(book.rating) }}</span>
+              </div>
+              <p class="book-desc">{{ book.description || '暂无简介' }}</p>
+              <div class="book-meta">
+                <span>
+                  <NIcon aria-hidden="true"><EyeIcon /></NIcon>
+                  {{ formatCount(book.readCount) }}
+                </span>
+                <span>
+                  <NIcon aria-hidden="true"><HeartIcon /></NIcon>
+                  {{ formatCount(book.favoriteCount) }}
+                </span>
+                <NTag v-if="book.categoryName" size="small" type="info">{{ book.categoryName }}</NTag>
+              </div>
+            </div>
+            <div class="book-actions">
+              <NButton type="primary" block @click.stop="handleRead(book.id)">立即阅读</NButton>
+              <NButton block @click.stop="handleFavorite(book)">收藏</NButton>
+            </div>
+          </div>
+        </div>
+
+        <!-- 空状态 -->
+        <NEmpty v-if="bookList.length === 0 && !loading" description="暂无图书" />
+
+        <!-- 加载状态 -->
+        <div v-if="loading" class="loading-wrapper">
+          <NSpin size="large" />
+        </div>
+
+        <!-- 分页 -->
+        <div v-if="total > 0" class="pagination-wrapper">
+          <NPagination v-model:page="pageNum" :page-size="pageSize" :total="total" @update:page="handlePageChange" />
+        </div>
+      </main>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .list-page {
@@ -428,7 +460,13 @@ onMounted(() => {
   padding: 10px 12px;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .category-item:hover {
@@ -464,7 +502,13 @@ onMounted(() => {
   color: #666;
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .sub-item:hover {
@@ -507,7 +551,13 @@ onMounted(() => {
   font-size: 14px;
   color: #666;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .sort-tab:hover {
@@ -551,7 +601,13 @@ onMounted(() => {
   background: rgb(var(--container-bg-color));
   border-radius: 12px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .book-item:hover {

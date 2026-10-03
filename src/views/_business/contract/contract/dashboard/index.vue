@@ -8,26 +8,34 @@
  * 3. 健康度指标
  * 4. 快捷入口
  */
-import { ref, onMounted, computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NGrid, NGi, NTabs, NTabPane, NDataTable, NButton, NIcon, NTag, useMessage, NSpin, NSelect, NSpace, NEmpty } from 'naive-ui';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-import { StatsCards, ContractChart, HealthIndicator } from './components';
 import type {
   ContractDashboardStatistics,
+  ContractDetail,
   ContractStatistics,
   HealthIndicator as HealthIndicatorType,
-  YearContractData,
-  ContractDetail
+  YearContractData
 } from '../types';
-import {
-  fetchContractDashboard,
-  fetchContractPrice,
-  fetchYearContractCount,
-  fetchHealthIndicator
-} from '../api';
+import { fetchContractDashboard, fetchContractPrice, fetchHealthIndicator, fetchYearContractCount } from '../api';
+import { ContractChart, HealthIndicator, StatsCards } from './components';
 
 const router = useRouter();
 const message = useMessage();
@@ -149,10 +157,7 @@ async function handleQuarterChange(quarter: number) {
 async function handleYearChange(year: string) {
   currentYear.value = year;
   try {
-    const [yearRes, healthRes] = await Promise.all([
-      fetchYearContractCount(year),
-      fetchHealthIndicator(year)
-    ]);
+    const [yearRes, healthRes] = await Promise.all([fetchYearContractCount(year), fetchHealthIndicator(year)]);
 
     if (yearRes?.code === '0' || yearRes?.code === 0) {
       yearContractData.value = yearRes.data;
@@ -201,7 +206,7 @@ onMounted(() => {
       />
 
       <!-- 主要内容区 -->
-      <NGrid :cols="3" :x-gap="16" :y-gap="16" style="margin-bottom: 16px;">
+      <NGrid :cols="3" :x-gap="16" :y-gap="16" style="margin-bottom: 16px">
         <!-- 左侧：收付款统计 -->
         <NGi :span="1">
           <NCard :bordered="false" class="price-card">
@@ -212,7 +217,7 @@ onMounted(() => {
                   v-model:value="currentQuarter"
                   :options="quarterOptions"
                   size="small"
-                  style="width: 120px;"
+                  style="width: 120px"
                   label-field="name"
                   value-field="id"
                   @update:value="handleQuarterChange"
@@ -224,30 +229,22 @@ onMounted(() => {
               <div class="price-row">
                 <div class="price-item">
                   <div class="price-label">合同待收款</div>
-                  <div class="price-value" style="color: #e33c64;">
-                    ￥{{ priceStats?.daishou || 0 }}
-                  </div>
+                  <div class="price-value" style="color: #e33c64">￥{{ priceStats?.daishou || 0 }}</div>
                 </div>
                 <div class="price-item">
                   <div class="price-label">合同已收款</div>
-                  <div class="price-value" style="color: #e33c64;">
-                    ￥{{ priceStats?.yishou || 0 }}
-                  </div>
+                  <div class="price-value" style="color: #e33c64">￥{{ priceStats?.yishou || 0 }}</div>
                 </div>
               </div>
               <div class="price-divider"></div>
               <div class="price-row">
                 <div class="price-item">
                   <div class="price-label">合同应付</div>
-                  <div class="price-value" style="color: #0079ff;">
-                    ￥{{ priceStats?.yingfu || 0 }}
-                  </div>
+                  <div class="price-value" style="color: #0079ff">￥{{ priceStats?.yingfu || 0 }}</div>
                 </div>
                 <div class="price-item">
                   <div class="price-label">合同已付</div>
-                  <div class="price-value" style="color: #0079ff;">
-                    ￥{{ priceStats?.yifu || 0 }}
-                  </div>
+                  <div class="price-value" style="color: #0079ff">￥{{ priceStats?.yifu || 0 }}</div>
                 </div>
               </div>
             </div>
@@ -336,14 +333,11 @@ onMounted(() => {
                 v-model:value="currentYear"
                 :options="yearOptions"
                 size="small"
-                style="width: 100px;"
+                style="width: 100px"
                 @update:value="handleYearChange"
               />
             </template>
-            <ContractChart
-              :year="yearContractData?.year"
-              :month-data="yearContractData?.month || []"
-            />
+            <ContractChart :year="yearContractData?.year" :month-data="yearContractData?.month || []" />
           </NCard>
         </NGi>
 
@@ -355,7 +349,7 @@ onMounted(() => {
                 v-model:value="currentYear"
                 :options="yearOptions"
                 size="small"
-                style="width: 100px;"
+                style="width: 100px"
                 @update:value="handleYearChange"
               />
             </template>

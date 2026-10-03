@@ -3,13 +3,9 @@
  * 任务面板
  * FlowEngine Reborn 前端项目
  */
-import { ref, onMounted } from 'vue';
-import { NCard, NSpin, NEmpty, NButton, NIcon, NTag, NSpace, NScrollbar } from 'naive-ui';
-
-import {
-  AddOutline,
-  TimeOutline
-} from '@vicons/ionicons5';;;
+import { onMounted, ref } from 'vue';
+import { NButton, NCard, NEmpty, NIcon, NScrollbar, NSpace, NSpin, NTag } from 'naive-ui';
+import { AddOutline, TimeOutline } from '@vicons/ionicons5';
 import type { Task } from '../../types';
 import { fetchProjectTaskList } from '../../api';
 
@@ -37,7 +33,7 @@ const statusMap: Record<number, { label: string; color: string }> = {
 /** 加载任务列表 */
 async function loadTasks() {
   if (!props.projectId) return;
-  
+
   loading.value = true;
   try {
     const res = await fetchProjectTaskList(props.projectId, { pageSize: 10 });
@@ -71,11 +67,11 @@ onMounted(() => {
         创建
       </NButton>
     </template>
-    
+
     <NSpin :show="loading">
       <NEmpty v-if="tasks.length === 0" description="暂无任务" size="small" />
-      
-      <NScrollbar v-else style="max-height: 300px;">
+
+      <NScrollbar v-else style="max-height: 300px">
         <div class="task-list">
           <div v-for="task in tasks" :key="task.id" class="task-item">
             <div class="task-info">

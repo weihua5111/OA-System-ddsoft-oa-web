@@ -4,17 +4,23 @@
  * @author chenweihua
  */
 import { computed } from 'vue';
-import { NButton, NCard, NDescriptions, NDescriptionsItem, NDivider, NGrid, NGi, NIcon, NImage, NImageGroup, NSpace, NStatistic, NTag, NText } from 'naive-ui';
-
+import {
+  NButton,
+  NCard,
+  NDescriptions,
+  NDescriptionsItem,
+  NDivider,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NImageGroup,
+  NSpace,
+  NStatistic,
+  NTag,
+  NText
+} from 'naive-ui';
 import type { ServiceBaseInfo } from '../types';
-
-defineOptions({
-  name: 'ServiceIntroduction'
-});
-
-interface Props {
-  serviceInfo?: ServiceBaseInfo;
-}
 
 const props = withDefaults(defineProps<Props>(), {
   serviceInfo: () => ({})
@@ -23,6 +29,14 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   apply: [];
 }>();
+
+defineOptions({
+  name: 'ServiceIntroduction'
+});
+
+interface Props {
+  serviceInfo?: ServiceBaseInfo;
+}
 
 // 计算属性 - 替换模板中的toFixed方法调用
 const serviceRatingDisplay = computed(() => props.serviceInfo.rating?.toFixed(1) || '0.0');
@@ -86,7 +100,13 @@ function getStatusLabel(status?: number) {
                     v-if="serviceInfo.images.length > 5"
                     :width="64"
                     :height="64"
-                    style="border-radius: 4px; background: var(--hover-bg-color); display: flex; align-items: center; justify-content: center;"
+                    style="
+                      border-radius: 4px;
+                      background: var(--hover-bg-color);
+                      display: flex;
+                      align-items: center;
+                      justify-content: center;
+                    "
                   >
                     <template #placeholder>
                       <NText>+{{ serviceInfo.images.length - 4 }}</NText>
@@ -109,12 +129,12 @@ function getStatusLabel(status?: number) {
           <div class="info-section">
             <div class="info-header">
               <div class="service-name">
-                <NText strong style="font-size: 24px;">{{ serviceInfo.name || '服务名称' }}</NText>
+                <NText strong style="font-size: 24px">{{ serviceInfo.name || '服务名称' }}</NText>
                 <NTag :type="getStatusTagType(serviceInfo.status)" size="small">
                   {{ getStatusLabel(serviceInfo.status) }}
                 </NTag>
               </div>
-              <div class="service-tags" v-if="serviceInfo.tags && serviceInfo.tags.length > 0">
+              <div v-if="serviceInfo.tags && serviceInfo.tags.length > 0" class="service-tags">
                 <NTag v-for="(tag, index) in serviceInfo.tags" :key="index" size="small" round>
                   {{ tag }}
                 </NTag>
@@ -146,7 +166,7 @@ function getStatusLabel(status?: number) {
                 </NDescriptionsItem>
                 <NDescriptionsItem label="服务价格">
                   <span class="price-text">{{ formatPrice(serviceInfo.price) }}</span>
-                  <NText depth="3" style="margin-left: 8px; font-size: 12px;">
+                  <NText depth="3" style="margin-left: 8px; font-size: 12px">
                     {{ serviceInfo.priceUnit || '/次' }}
                   </NText>
                 </NDescriptionsItem>
@@ -160,7 +180,7 @@ function getStatusLabel(status?: number) {
                   {{ serviceInfo.contactPerson || '-' }}
                 </NDescriptionsItem>
                 <NDescriptionsItem label="联系电话">
-                  <NText v-if="serviceInfo.contactPhone" style="color: #1890ff;">
+                  <NText v-if="serviceInfo.contactPhone" style="color: #1890ff">
                     {{ serviceInfo.contactPhone }}
                   </NText>
                   <NText v-else depth="3">-</NText>

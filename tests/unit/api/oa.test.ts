@@ -1,51 +1,51 @@
 /**
  * OA模块 API 测试
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import MockAdapter from 'axios-mock-adapter';
 import axios from 'axios';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import MockAdapter from 'axios-mock-adapter';
 import {
-  fetchTaskList,
-  fetchTaskDetail,
-  fetchTaskCreate,
-  fetchTaskUpdate,
-  fetchTaskDelete,
-  fetchTaskCountStat,
-  fetchTaskStatusDict,
-  fetchTaskTypeDict,
-  fetchTaskEmergencyDict,
-  fetchTaskCompleteSub,
-  fetchProjectList,
-  fetchProjectDetail,
-  fetchProjectStageList,
-  fetchMeetingList,
-  fetchMeetingDetail,
-  fetchMeetingRoomList,
-  fetchMeetingCreate,
-  fetchMeetingUpdate,
-  fetchMeetingCancel,
-  fetchMeetingDelete,
-  fetchMeetingCount,
-  fetchMeetingSignin,
-  fetchMeetingRoomDetail,
-  fetchMeetingRoomCreate,
-  fetchMeetingRoomUpdate,
-  fetchMeetingRoomDelete,
-  fetchMeetingRoomUsage,
-  fetchMeetingPersonList,
-  fetchMeetingDeptList,
-  fetchMeetingDeptPersonList,
   fetchMeetingAgendaList,
-  fetchMeetingMinutes,
-  fetchMeetingMinutesCreate,
-  fetchMeetingLog,
-  fetchMeetingSingleSignup,
-  fetchMeetingDeptSignup,
-  fetchMeetingShare,
   fetchMeetingCallDept,
   fetchMeetingCallUser,
+  fetchMeetingCancel,
+  fetchMeetingCount,
+  fetchMeetingCreate,
+  fetchMeetingDelete,
+  fetchMeetingDeptList,
+  fetchMeetingDeptPersonList,
+  fetchMeetingDeptSignup,
+  fetchMeetingDetail,
+  fetchMeetingList,
+  fetchMeetingLog,
+  fetchMeetingMinutes,
+  fetchMeetingMinutesCreate,
+  fetchMeetingPersonList,
+  fetchMeetingRoomCreate,
+  fetchMeetingRoomDelete,
+  fetchMeetingRoomDetail,
+  fetchMeetingRoomList,
+  fetchMeetingRoomTypeDict,
+  fetchMeetingRoomUpdate,
+  fetchMeetingRoomUsage,
+  fetchMeetingShare,
+  fetchMeetingSignin,
+  fetchMeetingSingleSignup,
   fetchMeetingTypeDict,
-  fetchMeetingRoomTypeDict
+  fetchMeetingUpdate,
+  fetchProjectDetail,
+  fetchProjectList,
+  fetchProjectStageList,
+  fetchTaskCompleteSub,
+  fetchTaskCountStat,
+  fetchTaskCreate,
+  fetchTaskDelete,
+  fetchTaskDetail,
+  fetchTaskEmergencyDict,
+  fetchTaskList,
+  fetchTaskStatusDict,
+  fetchTaskTypeDict,
+  fetchTaskUpdate
 } from '@/service/api/oa/index';
 
 describe('OA模块 API', () => {
@@ -174,7 +174,12 @@ describe('OA模块 API', () => {
 
     it('应正确创建会议', async () => {
       mock.onPost('/oa/meeting/create').reply(200, 'new-id');
-      const result = await fetchMeetingCreate({ title: '新会议', roomId: 'room1', startTime: '2024-01-01', endTime: '2024-01-01' });
+      const result = await fetchMeetingCreate({
+        title: '新会议',
+        roomId: 'room1',
+        startTime: '2024-01-01',
+        endTime: '2024-01-01'
+      });
       expect(result.data).toBe('new-id');
     });
 

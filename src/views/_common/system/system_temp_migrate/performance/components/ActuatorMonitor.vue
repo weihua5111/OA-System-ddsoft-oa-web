@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * Actuator监控组件 - Actuator Monitor
  *
@@ -10,18 +10,12 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + ECharts
  */
-import { defineOptions, ref, onMounted, onUnmounted } from 'vue';
-import { NCard, NGrid, NGi, NStatistic, NTag, NButton, NSpace, NSpin, NAlert, useMessage } from 'naive-ui';
-
-import {
-  RefreshOutline,
-  CheckmarkCircleOutline
-} from '@vicons/ionicons5';;;
+import { defineOptions, onMounted, onUnmounted, ref } from 'vue';
+import { NAlert, NButton, NCard, NGi, NGrid, NSpace, NSpin, NStatistic, NTag, useMessage } from 'naive-ui';
+import { CheckmarkCircleOutline, RefreshOutline } from '@vicons/ionicons5';
+import type { ActuatorHealthData, HikariPoolData } from '../api';
 import ConnectionPoolChart from './ConnectionPoolChart.vue';
 import MemoryChart from './MemoryChart.vue';
-import type { HikariPoolData, ActuatorHealthData } from '../api';
-
-defineOptions({ name: 'ActuatorMonitor' });
 
 const props = defineProps<{
   apiBaseUrl?: string;
@@ -30,6 +24,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   refresh: [];
 }>();
+
+defineOptions({ name: 'ActuatorMonitor' });
 
 const message = useMessage();
 
@@ -96,11 +92,7 @@ function getHealthStatusText(status: string): string {
 async function loadData() {
   loading.value = true;
   try {
-    await Promise.all([
-      loadPoolData(),
-      loadHealthData(),
-      loadMemoryData()
-    ]);
+    await Promise.all([loadPoolData(), loadHealthData(), loadMemoryData()]);
 
     // 更新图表数据
     updatePoolChartData();
@@ -142,7 +134,14 @@ async function loadPoolData() {
       return [];
     };
 
-    const [activeMeasurements, idleMeasurements, totalMeasurements, maxMeasurements, minMeasurements, pendingMeasurements] = await Promise.all([
+    const [
+      activeMeasurements,
+      idleMeasurements,
+      totalMeasurements,
+      maxMeasurements,
+      minMeasurements,
+      pendingMeasurements
+    ] = await Promise.all([
       getMeasurements(activeRes),
       getMeasurements(idleRes),
       getMeasurements(totalRes),
@@ -208,10 +207,7 @@ async function loadMemoryData() {
       return 0;
     };
 
-    const [heapUsed, heapMax] = await Promise.all([
-      getValue(heapUsedRes),
-      getValue(heapMaxRes)
-    ]);
+    const [heapUsed, heapMax] = await Promise.all([getValue(heapUsedRes), getValue(heapMaxRes)]);
 
     memoryData.value = {
       heapUsed,
@@ -324,7 +320,11 @@ onUnmounted(() => {
           <NTag :color="healthData.components?.db?.status === 'UP' ? 'success' : 'error'" size="small">
             数据库: {{ healthData.components?.db?.status === 'UP' ? '正常' : '异常' }}
           </NTag>
-          <NTag v-if="healthData.components?.redis" :color="healthData.components.redis.status === 'UP' ? 'success' : 'error'" size="small">
+          <NTag
+            v-if="healthData.components?.redis"
+            :color="healthData.components.redis.status === 'UP' ? 'success' : 'error'"
+            size="small"
+          >
             Redis: {{ healthData.components.redis.status === 'UP' ? '正常' : '异常' }}
           </NTag>
         </NSpace>
@@ -340,16 +340,14 @@ onUnmounted(() => {
                 <span :style="{ color: getStatusColor(poolData.activeUsage) }">{{ poolData.active }}</span>
               </template>
             </NStatistic>
-            <div class="mt-2 text-secondary">
-              使用率: {{ poolData.activeUsage }}%
-            </div>
+            <div class="text-secondary mt-2">使用率: {{ poolData.activeUsage }}%</div>
           </NCard>
         </NGi>
         <NGi>
           <NCard size="small" hoverable>
             <NStatistic label="空闲连接" :value="poolData.idle">
               <template #default>
-                <span style="color: #52c41a;">{{ poolData.idle }}</span>
+                <span style="color: #52c41a">{{ poolData.idle }}</span>
               </template>
             </NStatistic>
           </NCard>
@@ -399,7 +397,7 @@ onUnmounted(() => {
       <!-- 操作按钮 -->
       <NCard title="操作" size="small" class="mb-4">
         <NSpace>
-          <NButton type="primary" @click="handleRefresh" :loading="loading">
+          <NButton type="primary" :loading="loading" @click="handleRefresh">
             <template #icon>
               <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
             </template>
@@ -411,15 +409,13 @@ onUnmounted(() => {
             </template>
             健康检查
           </NButton>
-          <NTag type="info" size="small">
-            HikariCP自动管理连接池，无需手动清理
-          </NTag>
+          <NTag type="info" size="small">HikariCP自动管理连接池，无需手动清理</NTag>
         </NSpace>
       </NCard>
 
       <!-- 连接池使用趋势 -->
       <NCard title="连接池使用趋势" size="small" class="mb-4">
-        <ConnectionPoolChart :data="poolChartData" :height="'280px'" />
+        <ConnectionPoolChart :data="poolChartData" height="280px" />
       </NCard>
 
       <!-- 内存使用趋势 -->
@@ -429,7 +425,7 @@ onUnmounted(() => {
           :heap-max="memoryData.heapMax"
           :non-heap-used="memoryData.nonHeapUsed"
           :metaspace-used="memoryData.metaspacUsed"
-          :height="'280px'"
+          height="280px"
         />
       </NCard>
     </NSpin>

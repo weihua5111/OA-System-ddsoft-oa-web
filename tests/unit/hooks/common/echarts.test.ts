@@ -1,9 +1,11 @@
 /**
  * useEcharts Hook 单元测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ref } from 'vue';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useEcharts } from '@/hooks/common/echarts';
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
@@ -22,8 +24,6 @@ vi.mock('@vueuse/core', () => ({
     height: ref(300)
   })
 }));
-
-import { useEcharts } from '@/hooks/common/echarts';
 
 describe('useEcharts Hook 测试', () => {
   beforeEach(() => {

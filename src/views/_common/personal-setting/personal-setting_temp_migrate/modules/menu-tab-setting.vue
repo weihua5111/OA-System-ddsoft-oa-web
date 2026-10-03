@@ -1,16 +1,41 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 选项卡菜单配置组件
  * 功能需求：
  * 1. 选项卡菜单列表管理
  * 2. 选项卡菜单编辑（菜单类型、标题、颜色、布局、样式、菜单选择、Logo/背景图片等）
  */
-import { shallowRef, shallowReactive, ref, computed, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NInputNumber, NSwitch, NButton, NSpin, NSelect, NSpace, NColorPicker, NModal, NDataTable, NImage, NImageGroup, NUpload, NPopconfirm, NEmpty, NDivider, NTabs, NTabPane, useMessage, NScrollbar, NTreeSelect } from 'naive-ui';
-import type { DataTableColumns, UploadFileInfo, TreeSelectOption } from 'naive-ui';
-
-
+import { computed, onMounted, ref, shallowReactive, shallowRef } from 'vue';
 import { h } from 'vue';
+import {
+  NButton,
+  NCard,
+  NColorPicker,
+  NDataTable,
+  NDivider,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NImage,
+  NImageGroup,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTreeSelect,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, TreeSelectOption, UploadFileInfo } from 'naive-ui';
 import { $t } from '@/locales';
 
 // 定义选项接口
@@ -53,7 +78,7 @@ const menuTree = shallowRef<TreeSelectOption[]>([]);
 // ========== 模态框状态 ==========
 const modalVisible = ref(false);
 const editingItem = shallowReactive<MenuTabItem>(createEmptyItem());
-const isEdit = computed(() => !!editingItem.id);
+const isEdit = computed(() => Boolean(editingItem.id));
 
 // ========== 图片预览 ==========
 const previewVisible = ref(false);
@@ -111,15 +136,34 @@ const columns: DataTableColumns<MenuTabItem> = [
     title: '标题颜色',
     key: 'titleColor',
     width: 100,
-    render: (row) => row.titleColor
-      ? h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
-          h('div', { style: { width: '20px', height: '20px', backgroundColor: row.titleColor, borderRadius: '4px', border: '1px solid #ddd' } }),
-          h('span', {}, row.titleColor)
-        ])
-      : '-'
+    render: row =>
+      row.titleColor
+        ? h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
+            h('div', {
+              style: {
+                width: '20px',
+                height: '20px',
+                backgroundColor: row.titleColor,
+                borderRadius: '4px',
+                border: '1px solid #ddd'
+              }
+            }),
+            h('span', {}, row.titleColor)
+          ])
+        : '-'
   },
-  { title: '布局', key: 'layoutType', width: 80, render: (row) => layoutOptions.find(o => o.value === row.layoutType)?.label || '-' },
-  { title: '样式', key: 'styleType', width: 80, render: (row) => styleOptions.find(o => o.value === row.styleType)?.label || '-' },
+  {
+    title: '布局',
+    key: 'layoutType',
+    width: 80,
+    render: row => layoutOptions.find(o => o.value === row.layoutType)?.label || '-'
+  },
+  {
+    title: '样式',
+    key: 'styleType',
+    width: 80,
+    render: row => styleOptions.find(o => o.value === row.styleType)?.label || '-'
+  },
   { title: '排序', key: 'sort', width: 60 },
   { title: '创建时间', key: 'createTime', width: 160 },
   {
@@ -127,17 +171,22 @@ const columns: DataTableColumns<MenuTabItem> = [
     key: 'actions',
     width: 180,
     fixed: 'right',
-    render: (row) => h(NSpace, { size: 'small' }, () => [
-      h(NButton, { size: 'small', type: 'primary', onClick: () => handleEdit(row) }, { default: () => '编辑' }),
-      h(NButton, { size: 'small', type: 'warning', onClick: () => handleCopyUrl(row) }, { default: () => '复制URL' }),
-      h(NPopconfirm, {
-        onPositiveClick: () => handleDelete(row)
-      }, {
-        trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => '删除' }),
-        positiveText: '确认',
-        negativeText: '取消'
-      })
-    ])
+    render: row =>
+      h(NSpace, { size: 'small' }, () => [
+        h(NButton, { size: 'small', type: 'primary', onClick: () => handleEdit(row) }, { default: () => '编辑' }),
+        h(NButton, { size: 'small', type: 'warning', onClick: () => handleCopyUrl(row) }, { default: () => '复制URL' }),
+        h(
+          NPopconfirm,
+          {
+            onPositiveClick: () => handleDelete(row)
+          },
+          {
+            trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => '删除' }),
+            positiveText: '确认',
+            negativeText: '取消'
+          }
+        )
+      ])
   }
 ];
 
@@ -252,11 +301,14 @@ async function handleDelete(row: MenuTabItem) {
 
 function handleCopyUrl(row: MenuTabItem) {
   const url = `${window.location.origin}/project/MenuTab?id=${row.id}`;
-  navigator.clipboard.writeText(url).then(() => {
-    message.success('URL已复制到剪贴板');
-  }).catch(() => {
-    message.error('复制失败，请手动复制');
-  });
+  navigator.clipboard
+    .writeText(url)
+    .then(() => {
+      message.success('URL已复制到剪贴板');
+    })
+    .catch(() => {
+      message.error('复制失败，请手动复制');
+    });
 }
 
 // ========== 图片上传 ==========
@@ -350,7 +402,10 @@ onMounted(() => {
             </NGi>
             <NGi>
               <NFormItem :label="$t('page.personalSetting.menuTab.name')" required>
-                <NInput v-model:value="editingItem.name" :placeholder="$t('page.personalSetting.menuTab.namePlaceholder')" />
+                <NInput
+                  v-model:value="editingItem.name"
+                  :placeholder="$t('page.personalSetting.menuTab.namePlaceholder')"
+                />
               </NFormItem>
             </NGi>
             <NGi>
@@ -365,7 +420,10 @@ onMounted(() => {
             </NGi>
             <NGi>
               <NFormItem :label="$t('page.personalSetting.menuTab.title')">
-                <NInput v-model:value="editingItem.title" :placeholder="$t('page.personalSetting.menuTab.titlePlaceholder')" />
+                <NInput
+                  v-model:value="editingItem.title"
+                  :placeholder="$t('page.personalSetting.menuTab.titlePlaceholder')"
+                />
               </NFormItem>
             </NGi>
             <NGi>
@@ -439,7 +497,15 @@ onMounted(() => {
                   >
                     <NButton size="small" type="primary">{{ $t('common.upload') }}</NButton>
                   </NUpload>
-                  <NButton size="small" type="info" @click="handlePreviewImage(editingItem.logoUrl)" v-if="editingItem.logoUrl" class="ml-8px">预览</NButton>
+                  <NButton
+                    v-if="editingItem.logoUrl"
+                    size="small"
+                    type="info"
+                    class="ml-8px"
+                    @click="handlePreviewImage(editingItem.logoUrl)"
+                  >
+                    预览
+                  </NButton>
                 </div>
                 <NImageGroup v-if="editingItem.logoUrl" class="mt-8px">
                   <NImage :src="editingItem.logoUrl" width="80" height="80" object-fit="contain" />
@@ -458,7 +524,15 @@ onMounted(() => {
                   >
                     <NButton size="small" type="primary">{{ $t('common.upload') }}</NButton>
                   </NUpload>
-                  <NButton size="small" type="info" @click="handlePreviewImage(editingItem.backgroundUrl)" v-if="editingItem.backgroundUrl" class="ml-8px">预览</NButton>
+                  <NButton
+                    v-if="editingItem.backgroundUrl"
+                    size="small"
+                    type="info"
+                    class="ml-8px"
+                    @click="handlePreviewImage(editingItem.backgroundUrl)"
+                  >
+                    预览
+                  </NButton>
                 </div>
                 <NImageGroup v-if="editingItem.backgroundUrl" class="mt-8px">
                   <NImage :src="editingItem.backgroundUrl" width="120" height="60" object-fit="cover" />

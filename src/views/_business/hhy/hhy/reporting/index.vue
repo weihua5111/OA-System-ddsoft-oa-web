@@ -1,106 +1,10 @@
-<template>
-  <div class="reporting-container">
-    <n-card :bordered="false" class="page-card">
-      <template #header>
-        <div class="card-header">
-          <span class="page-title">报表系统管理</span>
-          <n-space>
-            <n-input
-              v-model:value="searchKeyword"
-              placeholder="搜索报表名称..."
-              clearable
-              style="width: 200px"
-              @keyup.enter="handleSearch"
-            >
-              <template #prefix>
-                <n-icon :component="SearchOutline" aria-hidden="true" />
-              </template>
-            </n-input>
-            <n-select
-              v-model:value="filterType"
-              :options="reportTypeOptions"
-              placeholder="筛选分类"
-              clearable
-              style="width: 150px"
-              @update:value="handleFilterChange"
-            />
-            <n-select
-              v-model:value="viewMode"
-              :options="viewModeOptions"
-              style="width: 120px"
-            />
-            <n-button type="primary" @click="handleAdd">
-              <template #icon><n-icon :component="AddOutline" aria-hidden="true" /></template>
-              新建
-            </n-button>
-          </n-space>
-        </div>
-      </template>
-
-      <!-- 批量操作栏 -->
-      <transition name="fade">
-        <div v-if="showBatchBar" class="batch-bar">
-          <n-icon :component="InformationCircleOutline" aria-hidden="true" />
-          <span>已选择 {{ selectedRows.length }} 项</span>
-          <n-button text type="primary" @click="handleBatchEdit">编辑</n-button>
-          <n-button text type="error" @click="handleBatchDelete">删除</n-button>
-          <n-button text @click="handleCancelBatch">取消</n-button>
-        </div>
-      </transition>
-
-      <!-- 列表视图 -->
-      <report-list
-        v-if="viewMode === 'list'"
-        ref="reportListRef"
-        :keyword="searchKeyword"
-        :type="filterType"
-        :selected-rows="selectedRows"
-        @selection-change="handleSelectionChange"
-        @edit="handleEdit"
-        @delete="handleDelete"
-        @preview="handlePreview"
-        @copy="handleCopy"
-        @designer="handleDesigner"
-      />
-
-      <!-- 宫格视图 -->
-      <report-grid
-        v-else
-        ref="reportGridRef"
-        :keyword="searchKeyword"
-        :type="filterType"
-        :selected-rows="selectedRows"
-        @selection-change="handleSelectionChange"
-        @edit="handleEdit"
-        @delete="handleDelete"
-        @preview="handlePreview"
-        @copy="handleCopy"
-        @designer="handleDesigner"
-      />
-    </n-card>
-
-    <!-- 报表表单弹窗 -->
-    <report-form
-      v-model:visible="formVisible"
-      :edit-data="currentReport"
-      @success="handleFormSuccess"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
 import { ref } from 'vue';
-import { NButton, NInput, NIcon, NSpace, NSelect, useMessage, useDialog, NCard } from 'naive-ui';
-
-
+import { NButton, NCard, NIcon, NInput, NSelect, NSpace, useDialog, useMessage } from 'naive-ui';
+import { AddOutline, InformationCircleOutline, SearchOutline } from '@vicons/ionicons5';
 import ReportList from './components/ReportList.vue';
 import ReportGrid from './components/ReportGrid.vue';
 import ReportForm from './components/ReportForm.vue';
-import {
-  SearchOutline,
-  AddOutline,
-  InformationCircleOutline
-} from '@vicons/ionicons5';
 
 const message = useMessage();
 const dialog = useDialog();
@@ -209,6 +113,88 @@ const handleCancelBatch = () => {
   reportGridRef.value?.clearSelection?.();
 };
 </script>
+
+<template>
+  <div class="reporting-container">
+    <NCard :bordered="false" class="page-card">
+      <template #header>
+        <div class="card-header">
+          <span class="page-title">报表系统管理</span>
+          <NSpace>
+            <NInput
+              v-model:value="searchKeyword"
+              placeholder="搜索报表名称..."
+              clearable
+              style="width: 200px"
+              @keyup.enter="handleSearch"
+            >
+              <template #prefix>
+                <NIcon :component="SearchOutline" aria-hidden="true" />
+              </template>
+            </NInput>
+            <NSelect
+              v-model:value="filterType"
+              :options="reportTypeOptions"
+              placeholder="筛选分类"
+              clearable
+              style="width: 150px"
+              @update:value="handleFilterChange"
+            />
+            <NSelect v-model:value="viewMode" :options="viewModeOptions" style="width: 120px" />
+            <NButton type="primary" @click="handleAdd">
+              <template #icon><NIcon :component="AddOutline" aria-hidden="true" /></template>
+              新建
+            </NButton>
+          </NSpace>
+        </div>
+      </template>
+
+      <!-- 批量操作栏 -->
+      <Transition name="fade">
+        <div v-if="showBatchBar" class="batch-bar">
+          <NIcon :component="InformationCircleOutline" aria-hidden="true" />
+          <span>已选择 {{ selectedRows.length }} 项</span>
+          <NButton text type="primary" @click="handleBatchEdit">编辑</NButton>
+          <NButton text type="error" @click="handleBatchDelete">删除</NButton>
+          <NButton text @click="handleCancelBatch">取消</NButton>
+        </div>
+      </Transition>
+
+      <!-- 列表视图 -->
+      <ReportList
+        v-if="viewMode === 'list'"
+        ref="reportListRef"
+        :keyword="searchKeyword"
+        :type="filterType"
+        :selected-rows="selectedRows"
+        @selection-change="handleSelectionChange"
+        @edit="handleEdit"
+        @delete="handleDelete"
+        @preview="handlePreview"
+        @copy="handleCopy"
+        @designer="handleDesigner"
+      />
+
+      <!-- 宫格视图 -->
+      <ReportGrid
+        v-else
+        ref="reportGridRef"
+        :keyword="searchKeyword"
+        :type="filterType"
+        :selected-rows="selectedRows"
+        @selection-change="handleSelectionChange"
+        @edit="handleEdit"
+        @delete="handleDelete"
+        @preview="handlePreview"
+        @copy="handleCopy"
+        @designer="handleDesigner"
+      />
+    </NCard>
+
+    <!-- 报表表单弹窗 -->
+    <ReportForm v-model:visible="formVisible" :edit-data="currentReport" @success="handleFormSuccess" />
+  </div>
+</template>
 
 <style scoped>
 .reporting-container {

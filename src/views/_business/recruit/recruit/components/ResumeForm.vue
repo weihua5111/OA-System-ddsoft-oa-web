@@ -3,11 +3,21 @@
  * 简历投递表单组件
  * @author chenweihua
  */
-import { ref, reactive, computed } from 'vue';
-import { NForm, NFormItem, NInput, NSelect, NInputNumber, NSpace, NButton, NDivider, NUpload, NText, useMessage } from 'naive-ui';
+import { computed, reactive, ref } from 'vue';
+import {
+  NButton,
+  NDivider,
+  NForm,
+  NFormItem,
+  NInput,
+  NInputNumber,
+  NSelect,
+  NSpace,
+  NText,
+  NUpload,
+  useMessage
+} from 'naive-ui';
 import type { FormInst, FormItemRule } from 'naive-ui';
-
-
 import { useI18n } from 'vue-i18n';
 import type { Resume } from '@/service/api/recruit';
 
@@ -157,18 +167,12 @@ function getSexText(value: string): string {
 <template>
   <div class="resume-form">
     <!-- 投递岗位信息 -->
-    <div v-if="postName" class="mb-4 p-4 bg-primary/5 rounded-lg">
-      <div class="text-sm text-gray-500 mb-1">{{ $t('recruit.targetPosition') }}</div>
-      <div class="text-lg font-bold text-primary">{{ postName }}</div>
+    <div v-if="postName" class="mb-4 rounded-lg bg-primary/5 p-4">
+      <div class="mb-1 text-sm text-gray-500">{{ $t('recruit.targetPosition') }}</div>
+      <div class="text-lg text-primary font-bold">{{ postName }}</div>
     </div>
 
-    <NForm
-      ref="formRef"
-      :model="formData"
-      :rules="rules"
-      label-placement="top"
-      require-mark-placement="right-hanging"
-    >
+    <NForm ref="formRef" :model="formData" :rules="rules" label-placement="top" require-mark-placement="right-hanging">
       <!-- 基本信息 -->
       <NDivider>{{ $t('recruit.basicInfo') }}</NDivider>
 
@@ -185,11 +189,7 @@ function getSexText(value: string): string {
         </NGi>
         <NGi>
           <NFormItem :label="$t('recruit.sex')" path="sex">
-            <NSelect
-              v-model:value="formData.sex"
-              :options="sexOptions"
-              :placeholder="$t('recruit.sexPlaceholder')"
-            />
+            <NSelect v-model:value="formData.sex" :options="sexOptions" :placeholder="$t('recruit.sexPlaceholder')" />
           </NFormItem>
         </NGi>
       </NGrid>
@@ -208,11 +208,7 @@ function getSexText(value: string): string {
         </NGi>
         <NGi>
           <NFormItem :label="$t('recruit.phone')" path="phone" required>
-            <NInput
-              v-model:value="formData.phone"
-              :placeholder="$t('recruit.phonePlaceholder')"
-              maxlength="11"
-            />
+            <NInput v-model:value="formData.phone" :placeholder="$t('recruit.phonePlaceholder')" maxlength="11" />
           </NFormItem>
         </NGi>
       </NGrid>
@@ -220,10 +216,7 @@ function getSexText(value: string): string {
       <NGrid :cols="2" :x-gap="16">
         <NGi>
           <NFormItem :label="$t('recruit.email')" path="email">
-            <NInput
-              v-model:value="formData.email"
-              :placeholder="$t('recruit.emailPlaceholder')"
-            />
+            <NInput v-model:value="formData.email" :placeholder="$t('recruit.emailPlaceholder')" />
           </NFormItem>
         </NGi>
         <NGi>
@@ -240,20 +233,12 @@ function getSexText(value: string): string {
       <NGrid :cols="2" :x-gap="16">
         <NGi>
           <NFormItem :label="$t('recruit.school')" path="school">
-            <NInput
-              v-model:value="formData.school"
-              :placeholder="$t('recruit.schoolPlaceholder')"
-              maxlength="100"
-            />
+            <NInput v-model:value="formData.school" :placeholder="$t('recruit.schoolPlaceholder')" maxlength="100" />
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem :label="$t('recruit.major')" path="major">
-            <NInput
-              v-model:value="formData.major"
-              :placeholder="$t('recruit.majorPlaceholder')"
-              maxlength="100"
-            />
+            <NInput v-model:value="formData.major" :placeholder="$t('recruit.majorPlaceholder')" maxlength="100" />
           </NFormItem>
         </NGi>
       </NGrid>
@@ -332,10 +317,10 @@ function getSexText(value: string): string {
 
     <!-- 操作按钮 -->
     <div class="mt-6 flex justify-end gap-4">
-      <NButton @click="handleCancel" :disabled="loading">
+      <NButton :disabled="loading" @click="handleCancel">
         {{ $t('common.cancel') }}
       </NButton>
-      <NButton type="primary" @click="handleSubmit" :loading="loading">
+      <NButton type="primary" :loading="loading" @click="handleSubmit">
         {{ $t('recruit.submitResume') }}
       </NButton>
     </div>

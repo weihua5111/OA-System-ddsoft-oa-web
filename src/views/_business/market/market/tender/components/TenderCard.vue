@@ -1,80 +1,8 @@
-<template>
-  <div class="tender-card" @click="handleClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-    <!-- 卡片头部 -->
-    <div class="card-header">
-      <n-tag :type="statusType" size="small" :bordered="false">
-        {{ statusText }}
-      </n-tag>
-      <n-button text @click.stop="handleFavorite" class="favorite-btn">
-        <n-icon size="20" :color="isFavorited ? '#667eea' : '#ccc'" aria-hidden="true">
-          <component :is="isFavorited ? 'Heart' : 'HeartOutline'" />
-        </n-icon>
-      </n-button>
-    </div>
-
-    <!-- 卡片内容 -->
-    <h3 class="card-title">{{ tender.tenderTitle }}</h3>
-
-    <div class="card-info">
-      <div class="info-row">
-        <n-icon size="14" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><LocationOutline /></NIcon></n-icon>
-        <span>{{ tender.region || '全国' }}</span>
-      </div>
-      <div class="info-row">
-        <n-icon size="14" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><BusinessOutline /></NIcon></n-icon>
-        <span>{{ tender.industry || '-' }}</span>
-      </div>
-      <div class="info-row budget">
-        <n-icon size="14" color="#18a058" aria-hidden="true"><NIcon aria-hidden="true"><CashOutline /></NIcon></n-icon>
-        <span>{{ budgetText }}</span>
-      </div>
-      <div class="info-row deadline">
-        <n-icon size="14" color="#d03050" aria-hidden="true"><NIcon aria-hidden="true"><CalendarOutline /></NIcon></n-icon>
-        <span>截止: {{ tender.deadline || '长期' }}</span>
-      </div>
-    </div>
-
-    <!-- 卡片标签 -->
-    <div class="card-tags" v-if="tender.tenderType">
-      <n-tag size="small" :bordered="false" type="info">
-        {{ tender.tenderType }}
-      </n-tag>
-    </div>
-
-    <!-- 卡片底部 -->
-    <div class="card-footer">
-      <div class="publisher">
-        <n-avatar size="small" :src="tender.publisherAvatar" round>
-          {{ avatarText }}
-        </n-avatar>
-        <span>{{ tender.publisherName || '系统发布' }}</span>
-      </div>
-      <span class="publish-time">{{ publishDate }}</span>
-    </div>
-
-    <!-- 操作按钮 -->
-    <div class="card-actions" v-if="showActions">
-      <n-button size="small" type="primary" @click.stop="handleDetail">
-        查看详情
-      </n-button>
-      <n-button size="small" @click.stop="handleApply" v-if="tender.status === 'pending'">
-        立即报名
-      </n-button>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { useMessage, NIcon, NTag, NButton, NAvatar } from 'naive-ui';
-
-import {
-  CalendarOutline,
-  BusinessOutline,
-  CashOutline,
-  LocationOutline
-} from '@vicons/ionicons5';;;
+import { NAvatar, NButton, NIcon, NTag, useMessage } from 'naive-ui';
+import { BusinessOutline, CalendarOutline, CashOutline, LocationOutline } from '@vicons/ionicons5';
 import type { TenderItem } from '@/service/api/market';
 import { fetchTenderFavorite, fetchTenderUnfavorite } from '@/service/api/market';
 import { getLocale } from '@/utils/format';
@@ -182,13 +110,96 @@ const handleApply = () => {
 };
 </script>
 
+<template>
+  <div
+    class="tender-card"
+    role="button"
+    tabindex="0"
+    @click="handleClick"
+    @keydown.enter.prevent="$event.currentTarget?.click()"
+    @keydown.space.prevent="$event.currentTarget?.click()"
+  >
+    <!-- 卡片头部 -->
+    <div class="card-header">
+      <NTag :type="statusType" size="small" :bordered="false">
+        {{ statusText }}
+      </NTag>
+      <NButton text class="favorite-btn" @click.stop="handleFavorite">
+        <NIcon size="20" :color="isFavorited ? '#667eea' : '#ccc'" aria-hidden="true">
+          <component :is="isFavorited ? 'Heart' : 'HeartOutline'" />
+        </NIcon>
+      </NButton>
+    </div>
+
+    <!-- 卡片内容 -->
+    <h3 class="card-title">{{ tender.tenderTitle }}</h3>
+
+    <div class="card-info">
+      <div class="info-row">
+        <NIcon size="14" color="#999" aria-hidden="true">
+          <NIcon aria-hidden="true"><LocationOutline /></NIcon>
+        </NIcon>
+        <span>{{ tender.region || '全国' }}</span>
+      </div>
+      <div class="info-row">
+        <NIcon size="14" color="#999" aria-hidden="true">
+          <NIcon aria-hidden="true"><BusinessOutline /></NIcon>
+        </NIcon>
+        <span>{{ tender.industry || '-' }}</span>
+      </div>
+      <div class="info-row budget">
+        <NIcon size="14" color="#18a058" aria-hidden="true">
+          <NIcon aria-hidden="true"><CashOutline /></NIcon>
+        </NIcon>
+        <span>{{ budgetText }}</span>
+      </div>
+      <div class="info-row deadline">
+        <NIcon size="14" color="#d03050" aria-hidden="true">
+          <NIcon aria-hidden="true"><CalendarOutline /></NIcon>
+        </NIcon>
+        <span>截止: {{ tender.deadline || '长期' }}</span>
+      </div>
+    </div>
+
+    <!-- 卡片标签 -->
+    <div v-if="tender.tenderType" class="card-tags">
+      <NTag size="small" :bordered="false" type="info">
+        {{ tender.tenderType }}
+      </NTag>
+    </div>
+
+    <!-- 卡片底部 -->
+    <div class="card-footer">
+      <div class="publisher">
+        <NAvatar size="small" :src="tender.publisherAvatar" round>
+          {{ avatarText }}
+        </NAvatar>
+        <span>{{ tender.publisherName || '系统发布' }}</span>
+      </div>
+      <span class="publish-time">{{ publishDate }}</span>
+    </div>
+
+    <!-- 操作按钮 -->
+    <div v-if="showActions" class="card-actions">
+      <NButton size="small" type="primary" @click.stop="handleDetail">查看详情</NButton>
+      <NButton v-if="tender.status === 'pending'" size="small" @click.stop="handleApply">立即报名</NButton>
+    </div>
+  </div>
+</template>
+
 <style scoped>
 .tender-card {
   background: rgb(var(--container-bg-color));
   border-radius: 12px;
   padding: 20px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   border: 1px solid transparent;
   position: relative;
   display: flex;

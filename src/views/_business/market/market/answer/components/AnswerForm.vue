@@ -1,209 +1,58 @@
-<template>
-  <div class="answer-form">
-    <n-card :bordered="false">
-      <template #header>
-        <div class="form-header">
-          <n-avatar size="small" round :src="userAvatar">
-            {{ userAvatarText }}
-          </n-avatar>
-          <span class="form-title">{{ isEditing ? '编辑回答' : '撰写回答' }}</span>
-        </div>
-      </template>
-
-      <!-- 富文本编辑器 -->
-      <div class="editor-wrapper">
-        <div class="editor-toolbar">
-          <n-space>
-            <n-button size="small" quaternary @click="handleFormat('bold')" title="加粗">
-              <template #icon>
-                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><TextOutline /></NIcon></n-icon>
-              </template>
-            </n-button>
-            <n-button size="small" quaternary @click="handleFormat('italic')" title="斜体">
-              <template #icon>
-                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CreateOutline /></NIcon></n-icon>
-              </template>
-            </n-button>
-            <n-button size="small" quaternary @click="handleFormat('underline')" title="下划线">
-              <template #icon>
-                <n-icon aria-hidden="true"><Icon icon="ion:-underline-outline" aria-hidden="true" /></n-icon>
-              </template>
-            </n-button>
-            <n-divider vertical />
-            <n-button size="small" quaternary @click="handleInsert('ul')" title="无序列表">
-              <template #icon>
-                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><ListOutline /></NIcon></n-icon>
-              </template>
-            </n-button>
-            <n-button size="small" quaternary @click="handleInsert('ol')" title="有序列表">
-              <template #icon>
-                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><ListOutline /></NIcon></n-icon>
-              </template>
-            </n-button>
-            <n-divider vertical />
-            <n-button size="small" quaternary @click="handleInsert('code')" title="代码">
-              <template #icon>
-                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CodeSlashOutline /></NIcon></n-icon>
-              </template>
-            </n-button>
-            <n-button size="small" quaternary @click="handleInsert('quote')" title="引用">
-              <template #icon>
-                <n-icon aria-hidden="true"><Icon icon="ion:-chatbox-ellipses-outline" aria-hidden="true" /></n-icon>
-              </template>
-            </n-button>
-            <n-button size="small" quaternary @click="handleInsert('link')" title="链接">
-              <template #icon>
-                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><LinkOutline /></NIcon></n-icon>
-              </template>
-            </n-button>
-          </n-space>
-        </div>
-
-        <n-input
-          ref="editorRef"
-          v-model:value="content"
-          type="textarea"
-          :placeholder="placeholder"
-          :autosize="{ minRows: 8, maxRows: 20 }"
-          :maxlength="maxLength"
-          show-count
-          @focus="handleFocus"
-          @blur="handleBlur"
-        />
-
-        <div class="editor-tips" v-if="showTips">
-          <n-icon size="14" color="#666" aria-hidden="true"><NIcon aria-hidden="true"><InformationCircleOutline /></NIcon></n-icon>
-          <span>支持 Markdown 语法，输入 <code>/</code> 可插入代码块</span>
-        </div>
-      </div>
-
-      <!-- 附件上传 -->
-      <div class="attachment-section" v-if="showAttachment">
-        <div class="attachment-header">
-          <n-icon size="16" aria-hidden="true"><Icon icon="ion:-attach-outline" aria-hidden="true" /></n-icon>
-          <span>添加附件</span>
-        </div>
-        <n-upload
-          :action="uploadUrl"
-          :headers="uploadHeaders"
-          :max="3"
-          :max-size="10"
-          accept=".jpg,.jpeg,.png,.gif,.pdf,.doc,.docx,.xls,.xlsx,.zip"
-          @change="handleUploadChange"
-          @error="handleUploadError"
-        >
-          <n-button size="small">
-            <template #icon>
-              <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CloudUploadOutline /></NIcon></n-icon>
-            </template>
-            上传附件
-          </n-button>
-        </n-upload>
-        <div class="attachment-list" v-if="attachments.length > 0">
-          <div
-            v-for="(file, index) in attachments"
-            :key="index"
-            class="attachment-item"
-          >
-            <n-icon size="16" aria-hidden="true"><NIcon aria-hidden="true"><DocumentOutline /></NIcon></n-icon>
-            <span class="file-name">{{ file.name }}</span>
-            <span class="file-size">{{ formatFileSize(file.size) }}</span>
-            <n-button
-              size="tiny"
-              quaternary
-              circle
-              type="error"
-              @click="removeAttachment(index)"
-            >
-              <template #icon>
-                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CloseOutline /></NIcon></n-icon>
-              </template>
-            </n-button>
-          </div>
-        </div>
-      </div>
-
-      <!-- 提交按钮 -->
-      <div class="submit-section">
-        <n-space align="center" justify="space-between">
-          <div class="submit-tips">
-            <n-checkbox v-model:checked="anonymous">
-              匿名回答
-            </n-checkbox>
-          </div>
-          <n-space>
-            <n-button @click="handleCancel" v-if="showCancel">
-              取消
-            </n-button>
-            <n-button
-              type="primary"
-              :disabled="!canSubmit"
-              :loading="submitting"
-              @click="handleSubmit"
-            >
-              {{ submitText }}
-            </n-button>
-          </n-space>
-        </n-space>
-      </div>
-    </n-card>
-
-    <!-- 登录提示弹窗 -->
-    <n-modal
-      v-model:show="showLoginModal"
-      preset="dialog"
-      title="提示"
-      content="登录后可发布回答，是否前往登录？"
-      positive-text="去登录"
-      negative-text="取消"
-      @positive-click="goToLogin"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { useAuthStore } from '@/store/modules/auth';
-import { useMessage, NCard, NInput, NButton, NIcon, NSpace, NDivider, NUpload, NCheckbox, NModal, NAvatar } from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
-
-
 import {
-  CreateOutline,
+  NAvatar,
+  NButton,
+  NCard,
+  NCheckbox,
+  NDivider,
+  NIcon,
+  NInput,
+  NModal,
+  NSpace,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+import {
   CloseOutline,
   CloudUploadOutline,
+  CodeSlashOutline,
+  CreateOutline,
   DocumentOutline,
   InformationCircleOutline,
-  CodeSlashOutline,
-  ListOutline,
   LinkOutline,
+  ListOutline,
   TextOutline
-} from '@vicons/ionicons5';;;
-
+} from '@vicons/ionicons5';
+import { useAuthStore } from '@/store/modules/auth';
 interface Attachment {
   name: string;
   size: number;
   url?: string;
 }
 
-const props = withDefaults(defineProps<{
-  questionId?: string | number;
-  placeholder?: string;
-  initialContent?: string;
-  maxLength?: number;
-  showAttachment?: boolean;
-  showCancel?: boolean;
-  submitText?: string;
-  isEditing?: boolean;
-}>(), {
-  placeholder: '请输入你的回答...',
-  maxLength: 10000,
-  showAttachment: true,
-  showCancel: true,
-  submitText: '提交回答',
-  isEditing: false
-});
+const props = withDefaults(
+  defineProps<{
+    questionId?: string | number;
+    placeholder?: string;
+    initialContent?: string;
+    maxLength?: number;
+    showAttachment?: boolean;
+    showCancel?: boolean;
+    submitText?: string;
+    isEditing?: boolean;
+  }>(),
+  {
+    placeholder: '请输入你的回答...',
+    maxLength: 10000,
+    showAttachment: true,
+    showCancel: true,
+    submitText: '提交回答',
+    isEditing: false
+  }
+);
 
 const emit = defineEmits<{
   submit: [content: string, attachments: Attachment[]];
@@ -244,15 +93,18 @@ const uploadHeaders = {
 };
 
 // 监听初始内容变化
-watch(() => props.initialContent, (val) => {
-  content.value = val || '';
-});
+watch(
+  () => props.initialContent,
+  val => {
+    content.value = val || '';
+  }
+);
 
 // 格式化文件大小
 const formatFileSize = (bytes: number): string => {
-  if (bytes < 1024) return bytes + ' B';
-  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 
 // 格式化处理
@@ -310,7 +162,7 @@ const handleUploadChange = (options: { file: UploadFileInfo; fileList: UploadFil
     attachments.value.push({
       name: file.name,
       size: file.size || 0,
-      url: (file.response as Record<string, unknown>)?.url as string || ''
+      url: ((file.response as Record<string, unknown>)?.url as string) || ''
     });
     message.success('上传成功');
   }
@@ -386,6 +238,174 @@ defineExpose({
   }
 });
 </script>
+
+<template>
+  <div class="answer-form">
+    <NCard :bordered="false">
+      <template #header>
+        <div class="form-header">
+          <NAvatar size="small" round :src="userAvatar">
+            {{ userAvatarText }}
+          </NAvatar>
+          <span class="form-title">{{ isEditing ? '编辑回答' : '撰写回答' }}</span>
+        </div>
+      </template>
+
+      <!-- 富文本编辑器 -->
+      <div class="editor-wrapper">
+        <div class="editor-toolbar">
+          <NSpace>
+            <NButton size="small" quaternary title="加粗" @click="handleFormat('bold')">
+              <template #icon>
+                <NIcon aria-hidden="true">
+                  <NIcon aria-hidden="true"><TextOutline /></NIcon>
+                </NIcon>
+              </template>
+            </NButton>
+            <NButton size="small" quaternary title="斜体" @click="handleFormat('italic')">
+              <template #icon>
+                <NIcon aria-hidden="true">
+                  <NIcon aria-hidden="true"><CreateOutline /></NIcon>
+                </NIcon>
+              </template>
+            </NButton>
+            <NButton size="small" quaternary title="下划线" @click="handleFormat('underline')">
+              <template #icon>
+                <NIcon aria-hidden="true"><Icon icon="ion:-underline-outline" aria-hidden="true" /></NIcon>
+              </template>
+            </NButton>
+            <NDivider vertical />
+            <NButton size="small" quaternary title="无序列表" @click="handleInsert('ul')">
+              <template #icon>
+                <NIcon aria-hidden="true">
+                  <NIcon aria-hidden="true"><ListOutline /></NIcon>
+                </NIcon>
+              </template>
+            </NButton>
+            <NButton size="small" quaternary title="有序列表" @click="handleInsert('ol')">
+              <template #icon>
+                <NIcon aria-hidden="true">
+                  <NIcon aria-hidden="true"><ListOutline /></NIcon>
+                </NIcon>
+              </template>
+            </NButton>
+            <NDivider vertical />
+            <NButton size="small" quaternary title="代码" @click="handleInsert('code')">
+              <template #icon>
+                <NIcon aria-hidden="true">
+                  <NIcon aria-hidden="true"><CodeSlashOutline /></NIcon>
+                </NIcon>
+              </template>
+            </NButton>
+            <NButton size="small" quaternary title="引用" @click="handleInsert('quote')">
+              <template #icon>
+                <NIcon aria-hidden="true"><Icon icon="ion:-chatbox-ellipses-outline" aria-hidden="true" /></NIcon>
+              </template>
+            </NButton>
+            <NButton size="small" quaternary title="链接" @click="handleInsert('link')">
+              <template #icon>
+                <NIcon aria-hidden="true">
+                  <NIcon aria-hidden="true"><LinkOutline /></NIcon>
+                </NIcon>
+              </template>
+            </NButton>
+          </NSpace>
+        </div>
+
+        <NInput
+          ref="editorRef"
+          v-model:value="content"
+          type="textarea"
+          :placeholder="placeholder"
+          :autosize="{ minRows: 8, maxRows: 20 }"
+          :maxlength="maxLength"
+          show-count
+          @focus="handleFocus"
+          @blur="handleBlur"
+        />
+
+        <div v-if="showTips" class="editor-tips">
+          <NIcon size="14" color="#666" aria-hidden="true">
+            <NIcon aria-hidden="true"><InformationCircleOutline /></NIcon>
+          </NIcon>
+          <span>
+            支持 Markdown 语法，输入
+            <code>/</code>
+            可插入代码块
+          </span>
+        </div>
+      </div>
+
+      <!-- 附件上传 -->
+      <div v-if="showAttachment" class="attachment-section">
+        <div class="attachment-header">
+          <NIcon size="16" aria-hidden="true"><Icon icon="ion:-attach-outline" aria-hidden="true" /></NIcon>
+          <span>添加附件</span>
+        </div>
+        <NUpload
+          :action="uploadUrl"
+          :headers="uploadHeaders"
+          :max="3"
+          :max-size="10"
+          accept=".jpg,.jpeg,.png,.gif,.pdf,.doc,.docx,.xls,.xlsx,.zip"
+          @change="handleUploadChange"
+          @error="handleUploadError"
+        >
+          <NButton size="small">
+            <template #icon>
+              <NIcon aria-hidden="true">
+                <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
+              </NIcon>
+            </template>
+            上传附件
+          </NButton>
+        </NUpload>
+        <div v-if="attachments.length > 0" class="attachment-list">
+          <div v-for="(file, index) in attachments" :key="index" class="attachment-item">
+            <NIcon size="16" aria-hidden="true">
+              <NIcon aria-hidden="true"><DocumentOutline /></NIcon>
+            </NIcon>
+            <span class="file-name">{{ file.name }}</span>
+            <span class="file-size">{{ formatFileSize(file.size) }}</span>
+            <NButton size="tiny" quaternary circle type="error" @click="removeAttachment(index)">
+              <template #icon>
+                <NIcon aria-hidden="true">
+                  <NIcon aria-hidden="true"><CloseOutline /></NIcon>
+                </NIcon>
+              </template>
+            </NButton>
+          </div>
+        </div>
+      </div>
+
+      <!-- 提交按钮 -->
+      <div class="submit-section">
+        <NSpace align="center" justify="space-between">
+          <div class="submit-tips">
+            <NCheckbox v-model:checked="anonymous">匿名回答</NCheckbox>
+          </div>
+          <NSpace>
+            <NButton v-if="showCancel" @click="handleCancel">取消</NButton>
+            <NButton type="primary" :disabled="!canSubmit" :loading="submitting" @click="handleSubmit">
+              {{ submitText }}
+            </NButton>
+          </NSpace>
+        </NSpace>
+      </div>
+    </NCard>
+
+    <!-- 登录提示弹窗 -->
+    <NModal
+      v-model:show="showLoginModal"
+      preset="dialog"
+      title="提示"
+      content="登录后可发布回答，是否前往登录？"
+      positive-text="去登录"
+      negative-text="取消"
+      @positive-click="goToLogin"
+    />
+  </div>
+</template>
 
 <style scoped>
 .answer-form {

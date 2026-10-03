@@ -6,19 +6,19 @@
  * @see D:\20250122\oa\flowengine-reborn\.cursor\rules\08-前端性能优化规范.md
  */
 
-import type { Directive, DirectiveBinding } from 'vue'
+import type { Directive, DirectiveBinding } from 'vue';
 
 /**
  * 预加载资源缓存
  * 使用 Set 避免重复预加载相同的资源
  */
-const preloadedResources = new Set<string>()
+const preloadedResources = new Set<string>();
 
 /**
  * 预加载状态
  */
 interface PreloadState {
-  timerId: number | null
+  timerId: number | null;
 }
 
 /**
@@ -30,19 +30,19 @@ interface PreloadState {
  * @param crossorigin 是否跨域
  */
 function preloadResource(href: string, as: string, crossorigin = false): void {
-  const key = `${as}:${href}`
-  if (preloadedResources.has(key)) return
+  const key = `${as}:${href}`;
+  if (preloadedResources.has(key)) return;
 
-  const link = document.createElement('link')
-  link.rel = 'preload'
-  link.as = as
-  link.href = href
+  const link = document.createElement('link');
+  link.rel = 'preload';
+  link.as = as;
+  link.href = href;
   if (crossorigin) {
-    link.crossOrigin = 'anonymous'
+    link.crossOrigin = 'anonymous';
   }
 
-  document.head.appendChild(link)
-  preloadedResources.add(key)
+  document.head.appendChild(link);
+  preloadedResources.add(key);
 }
 
 /**
@@ -52,15 +52,15 @@ function preloadResource(href: string, as: string, crossorigin = false): void {
  * @param chunkPath JS 模块路径
  */
 async function preloadModule(chunkPath: string): Promise<void> {
-  const key = `module:${chunkPath}`
-  if (preloadedResources.has(key)) return
+  const key = `module:${chunkPath}`;
+  if (preloadedResources.has(key)) return;
 
   try {
     // 使用 dynamic import 进行预加载
-    await import(/* @vite-ignore */ chunkPath)
-    preloadedResources.add(key)
+    await import(/* @vite-ignore */ chunkPath);
+    preloadedResources.add(key);
   } catch (error) {
-    console.warn(`[prefetch] Failed to preload module: ${chunkPath}`, error)
+    console.warn(`[prefetch] Failed to preload module: ${chunkPath}`, error);
   }
 }
 
@@ -72,23 +72,23 @@ async function preloadModule(chunkPath: string): Promise<void> {
  * @param timeout 超时时间（ms）
  */
 function prefetchOnIdle(modulePath: string, timeout = 2000): void {
-  const key = `idle:${modulePath}`
-  if (preloadedResources.has(key)) return
+  const key = `idle:${modulePath}`;
+  if (preloadedResources.has(key)) return;
 
   if ('requestIdleCallback' in window) {
     window.requestIdleCallback(
       () => {
-        prefetchModule(modulePath)
-        preloadedResources.add(key)
+        prefetchModule(modulePath);
+        preloadedResources.add(key);
       },
       { timeout }
-    )
+    );
   } else {
     // fallback: 使用 setTimeout 延迟 100ms 执行
     setTimeout(() => {
-      prefetchModule(modulePath)
-      preloadedResources.add(key)
-    }, 100)
+      prefetchModule(modulePath);
+      preloadedResources.add(key);
+    }, 100);
   }
 }
 
@@ -100,26 +100,26 @@ function prefetchOnIdle(modulePath: string, timeout = 2000): void {
  * @param binding 指令绑定值
  */
 function handleMouseEnter(el: HTMLElement, binding: DirectiveBinding<string>): void {
-  const { value, modifiers } = binding
+  const { value, modifiers } = binding;
 
   if (!value) {
-    console.warn('[prefetch] v-preload/v-prefetch requires a value path')
-    return
+    console.warn('[prefetch] v-preload/v-prefetch requires a value path');
+    return;
   }
 
   // 判断是 prefetch 还是 preload
   if (modifiers.idle) {
     // v-prefetch: 空闲时预获取
-    prefetchOnIdle(value)
+    prefetchOnIdle(value);
   } else {
     // v-preload: 立即预加载
     // 根据路径类型判断预加载方式
     if (value.endsWith('.js') || value.endsWith('.ts')) {
-      preloadModule(value)
+      preloadModule(value);
     } else {
       // 其他静态资源使用 link 标签
-      const as = value.endsWith('.css') ? 'style' : 'script'
-      preloadResource(value, as)
+      const as = value.endsWith('.css') ? 'style' : 'script';
+      preloadResource(value, as);
     }
   }
 }
@@ -132,22 +132,22 @@ export const vPreload: Directive<HTMLElement, string> = {
    * 元素挂载时绑定鼠标事件
    */
   mounted(el: HTMLElement, binding: DirectiveBinding<string>): void {
-    const state: PreloadState = { timerId: null }
+    const state: PreloadState = { timerId: null };
 
     // 使用闭包保存状态
-    el._preloadState = state
+    el._preloadState = state;
 
     // 添加鼠标悬停事件监听
-    el.addEventListener('mouseenter', handlePreload)
+    el.addEventListener('mouseenter', handlePreload);
 
     function handlePreload(): void {
       // 防抖：100ms 内重复触发只执行一次
-      if (state.timerId !== null) return
+      if (state.timerId !== null) return;
 
       state.timerId = window.setTimeout(() => {
-        handleMouseEnter(el, binding)
-        state.timerId = null
-      }, 100) // 100ms 防抖
+        handleMouseEnter(el, binding);
+        state.timerId = null;
+      }, 100); // 100ms 防抖
     }
   },
 
@@ -155,10 +155,10 @@ export const vPreload: Directive<HTMLElement, string> = {
    * 元素卸载时清理
    */
   unmounted(el: HTMLElement): void {
-    el.removeEventListener('mouseenter', handlePreload)
-    delete el._preloadState
-  },
-}
+    el.removeEventListener('mouseenter', handlePreload);
+    delete el._preloadState;
+  }
+};
 
 // ============================================================
 // v-prefetch 指令 - 空闲时预获取下一个页面模块
@@ -169,28 +169,28 @@ export const vPrefetch: Directive<HTMLElement, string> = {
    */
   mounted(el: HTMLElement, binding: DirectiveBinding<string>): void {
     // 将 binding 保存到元素上，供事件处理器使用
-    el._vPrefetchBinding = binding
-    el.addEventListener('mouseenter', handlePrefetch)
+    el._vPrefetchBinding = binding;
+    el.addEventListener('mouseenter', handlePrefetch);
   },
 
   /**
    * 元素卸载时清理
    */
   unmounted(el: HTMLElement): void {
-    el.removeEventListener('mouseenter', handlePrefetch)
-    delete el._vPrefetchBinding
-  },
-}
+    el.removeEventListener('mouseenter', handlePrefetch);
+    delete el._vPrefetchBinding;
+  }
+};
 
 /**
  * v-prefetch 事件处理器
  */
 function handlePrefetch(event: MouseEvent): void {
-  const el = event.currentTarget as HTMLElement
-  const binding = el._vPrefetchBinding as DirectiveBinding<string> | undefined
+  const el = event.currentTarget as HTMLElement;
+  const binding = el._vPrefetchBinding as DirectiveBinding<string> | undefined;
 
   if (binding?.value) {
-    prefetchOnIdle(binding.value)
+    prefetchOnIdle(binding.value);
   }
 }
 
@@ -199,8 +199,8 @@ function handlePrefetch(event: MouseEvent): void {
 // ============================================================
 declare module '@vue/runtime-core' {
   interface HTMLElement {
-    _preloadState?: PreloadState
-    _vPrefetchBinding?: DirectiveBinding<string>
+    _preloadState?: PreloadState;
+    _vPrefetchBinding?: DirectiveBinding<string>;
   }
 }
 
@@ -224,13 +224,13 @@ declare module '@vue/runtime-core' {
  * ```
  */
 export function batchPreload(resources: string[], type: 'module' | 'static' = 'module'): void {
-  resources.forEach((resource) => {
+  resources.forEach(resource => {
     if (type === 'module') {
-      preloadModule(resource)
+      preloadModule(resource);
     } else {
-      preloadResource(resource, 'script')
+      preloadResource(resource, 'script');
     }
-  })
+  });
 }
 
 /**
@@ -239,9 +239,9 @@ export function batchPreload(resources: string[], type: 'module' | 'static' = 'm
  * @param modules 页面模块路径数组
  */
 export function batchPrefetch(modules: string[]): void {
-  modules.forEach((module) => {
-    prefetchOnIdle(module)
-  })
+  modules.forEach(module => {
+    prefetchOnIdle(module);
+  });
 }
 
 /**
@@ -249,7 +249,7 @@ export function batchPrefetch(modules: string[]): void {
  * 主要用于测试或特殊场景
  */
 export function clearPreloadCache(): void {
-  preloadedResources.clear()
+  preloadedResources.clear();
 }
 
 // ============================================================
@@ -257,5 +257,5 @@ export function clearPreloadCache(): void {
 // ============================================================
 export default {
   vPreload,
-  vPrefetch,
-}
+  vPrefetch
+};

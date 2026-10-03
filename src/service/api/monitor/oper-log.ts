@@ -1,4 +1,4 @@
-﻿import { request } from '@/service/request';
+import { request } from '@/service/request';
 
 /** 获取操作日志记录列表 */
 export function fetchGetOperLogList(params?: Api.Monitor.OperLogSearchParams) {

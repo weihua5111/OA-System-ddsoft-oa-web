@@ -3,8 +3,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { expandRepeatsForPreview, isRepeatCloneId, repeatCloneId, templateIdFromRepeatClone } from './expandRepeat';
 import type { ComponentSchema } from '../../types/schema';
+import { expandRepeatsForPreview, isRepeatCloneId, repeatCloneId, templateIdFromRepeatClone } from './expandRepeat';
 
 function node(partial: Partial<ComponentSchema> & { id: string }): ComponentSchema {
   return {

@@ -2,21 +2,34 @@
 /**
  * 数据库管理主页 - 连接列表
  */
-import { ref, reactive, onMounted } from 'vue';
+import { onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NButton, NSpace, NDataTable, NTag, NModal, NForm, NFormItem, NInput, NSelect, NInputNumber, NSwitch, NPopconfirm, NEmpty, useMessage, NGrid, NFormItemGi, NAlert, NSpin } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
 import {
-  fetchConnectionList,
-  fetchSaveConnection,
-  fetchDeleteConnection,
-  
-  } from '@/service/api/database';
-import { DATABASE_TYPE_LABELS, type DatabaseConnection, type DatabaseType, DATABASE_PORTS } from './types';
-import ConnectionForm from './components/ConnectionForm.vue';
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NFormItemGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import { fetchConnectionList, fetchDeleteConnection, fetchSaveConnection } from '@/service/api/database';
 import { useAuth } from '@/hooks/business/auth';
+import { DATABASE_PORTS, DATABASE_TYPE_LABELS, type DatabaseConnection, type DatabaseType } from './types';
+import ConnectionForm from './components/ConnectionForm.vue';
 
 defineOptions({
   name: 'DatabaseIndex'
@@ -136,13 +149,10 @@ const columns: DataTableColumns<DatabaseConnection> = [
     key: 'type',
     width: 120,
     align: 'center',
-    render: (row) => {
+    render: row => {
       const icon = getTypeIcon(row.type);
       const label = DATABASE_TYPE_LABELS[row.type!] || row.type;
-      return h('div', { class: 'flex items-center gap-8px' }, [
-        h('span', { class: icon }),
-        h('span', {}, label)
-      ]);
+      return h('div', { class: 'flex items-center gap-8px' }, [h('span', { class: icon }), h('span', {}, label)]);
     }
   },
   {
@@ -150,7 +160,7 @@ const columns: DataTableColumns<DatabaseConnection> = [
     key: 'host',
     minWidth: 120,
     ellipsis: { tooltip: true },
-    render: (row) => `${row.host}:${row.port}`
+    render: row => `${row.host}:${row.port}`
   },
   {
     title: '数据库',
@@ -163,11 +173,16 @@ const columns: DataTableColumns<DatabaseConnection> = [
     key: 'status',
     width: 100,
     align: 'center',
-    render: (row) => h(NTag, {
-      size: 'small',
-      type: getStatusType(row.status),
-      bordered: false
-    }, () => getStatusText(row.status))
+    render: row =>
+      h(
+        NTag,
+        {
+          size: 'small',
+          type: getStatusType(row.status),
+          bordered: false
+        },
+        () => getStatusText(row.status)
+      )
   },
   {
     title: '创建时间',
@@ -181,39 +196,56 @@ const columns: DataTableColumns<DatabaseConnection> = [
     width: 200,
     align: 'center',
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       const buttons = [
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          quaternary: true,
-          onClick: () => openSqlEditor(row)
-        }, () => 'SQL')
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            quaternary: true,
+            onClick: () => openSqlEditor(row)
+          },
+          () => 'SQL'
+        )
       ];
 
       if (hasAuth('system:database:edit')) {
         buttons.push(
-          h(NButton, {
-            size: 'small',
-            type: 'info',
-            quaternary: true,
-            onClick: () => openEditModal(row)
-          }, () => '编辑')
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'info',
+              quaternary: true,
+              onClick: () => openEditModal(row)
+            },
+            () => '编辑'
+          )
         );
       }
 
       if (hasAuth('system:database:remove')) {
         buttons.push(
-          h(NPopconfirm, {
-            onPositiveClick: () => handleDelete(row.id!)
-          }, {
-            trigger: () => h(NButton, {
-              size: 'small',
-              type: 'error',
-              quaternary: true
-            }, () => '删除'),
-            default: () => '确定删除该连接吗？'
-          })
+          h(
+            NPopconfirm,
+            {
+              onPositiveClick: () => handleDelete(row.id!)
+            },
+            {
+              trigger: () =>
+                h(
+                  NButton,
+                  {
+                    size: 'small',
+                    type: 'error',
+                    quaternary: true
+                  },
+                  () => '删除'
+                ),
+              default: () => '确定删除该连接吗？'
+            }
+          )
         );
       }
 
@@ -402,16 +434,13 @@ onMounted(() => {
     <NCard :bordered="false" size="small" class="card-wrapper">
       <template #header>
         <div class="flex items-center justify-between">
-          <span class="font-medium text-16px">数据库连接列表</span>
+          <span class="text-16px font-medium">数据库连接列表</span>
           <NSpace>
-            <NPopconfirm
-              v-if="checkedRowKeys.length > 0"
-              @positive-click="handleBatchDelete"
-            >
+            <NPopconfirm v-if="checkedRowKeys.length > 0" @positive-click="handleBatchDelete">
               <template #trigger>
                 <NButton type="error" size="small" ghost>
                   <template #icon>
-                    <n-icon aria-hidden="true"><i class="i-material-symbols-delete-outline" /></n-icon>
+                    <NIcon aria-hidden="true"><i class="i-material-symbols-delete-outline" /></NIcon>
                   </template>
                   批量删除
                 </NButton>
@@ -419,14 +448,9 @@ onMounted(() => {
               <span>确定删除选中的 {{ checkedRowKeys.length }} 个连接吗？</span>
             </NPopconfirm>
 
-            <NButton
-              v-if="hasAuth('system:database:add')"
-              type="primary"
-              size="small"
-              @click="openAddModal"
-            >
+            <NButton v-if="hasAuth('system:database:add')" type="primary" size="small" @click="openAddModal">
               <template #icon>
-                <n-icon aria-hidden="true"><i class="i-material-symbols-add" /></n-icon>
+                <NIcon aria-hidden="true"><i class="i-material-symbols-add" /></NIcon>
               </template>
               新增连接
             </NButton>
@@ -465,17 +489,12 @@ onMounted(() => {
       preset="dialog"
       :width="600"
       :positive-text="saving ? '保存中...' : '保存'"
-      :negative-text="'取消'"
+      negative-text="取消"
       :loading="saving"
       @positive-click="handleSave"
       @negative-click="modalVisible = false"
     >
-      <ConnectionForm
-        ref="formRef"
-        v-model="formData"
-        :loading="saving"
-        @update:model="formData = $event"
-      />
+      <ConnectionForm ref="formRef" v-model="formData" :loading="saving" @update:model="formData = $event" />
     </NModal>
   </div>
 </template>

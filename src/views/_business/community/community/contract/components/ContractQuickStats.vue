@@ -6,12 +6,6 @@
 import { computed } from 'vue';
 import type { ContractHomeStats } from '@/service/api/contract-types';
 
-defineOptions({ name: 'ContractQuickStats' });
-
-interface Props {
-  stats: ContractHomeStats;
-}
-
 const props = withDefaults(defineProps<Props>(), {
   stats: () => ({
     myCreate: 0,
@@ -22,6 +16,12 @@ const props = withDefaults(defineProps<Props>(), {
     archived: 0
   })
 });
+
+defineOptions({ name: 'ContractQuickStats' });
+
+interface Props {
+  stats: ContractHomeStats;
+}
 
 const statItems = computed(() => [
   { id: 1, name: '我创建的合同', total: props.stats.myCreate, color: '#1890ff' },
@@ -39,8 +39,12 @@ const statItems = computed(() => [
       v-for="item in statItems"
       :key="item.id"
       class="stat-card"
+      role="button"
+      tabindex="0"
       @click="$emit('stat-click', item)"
-     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+      @keydown.enter.prevent="$event.currentTarget?.click()"
+      @keydown.space.prevent="$event.currentTarget?.click()"
+    >
       <div class="stat-content">
         <div class="stat-name" :style="{ color: item.color }">{{ item.name }}</div>
         <div class="stat-total" :style="{ color: item.color }">{{ item.total }}</div>
@@ -67,7 +71,9 @@ const statItems = computed(() => [
   justify-content: space-between;
   align-items: center;
   cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
   border: 1px solid var(--n-border-color);
 }
 

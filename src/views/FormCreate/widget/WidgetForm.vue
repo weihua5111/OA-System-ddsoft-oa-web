@@ -1,122 +1,5 @@
-<template>
-  <div
-    class="widget-form-container"
-    :class="{ 'drag-over': isDragOver }"
-    @dragover="handleDragOver"
-    @dragenter="handleDragEnter"
-    @dragleave="handleDragLeave"
-    @drop="handleDrop"
-  >
-    <el-form
-      :label-position="data.labelPosition || 'left'"
-      :label-width="data.labelWidth ? `${data.labelWidth}px` : '100px'"
-      :label-suffix="data.labelSuffix"
-      :model="form"
-      ref="widgetFormRef"
-    >
-      <el-row :class="{ 'widget-form-row': true, card: data.card }" :gutter="data.gutter" :style="getRowStyle()">
-        <!-- 普通字段 -->
-        <el-card
-          :style="{ flex: data.group?.length === 0 ? 1 : 0, display: 'flex' }"
-          :body-style="{ width: '100%' }"
-          :shadow="data.card ? 'always' : 'never'"
-        >
-          <draggable
-            class="widget-form-list"
-            ghost-class="ghost"
-            :list="data.column"
-            :group="{ name: 'form' }"
-            :animation="300"
-            @add="handleWidgetAdd"
-            item-key="prop"
-          >
-            <template #item="{ element, index }">
-              <div
-                v-if="element.type == 'dynamic'"
-                class="widget-form-table"
-                :class="{ active: selectWidget.prop == element.prop }"
-                @click="handleSelectWidget(index, $event)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <widget-form-table
-                  :data="data"
-                  :column="element"
-                  :index="index"
-                  :select="selectWidget"
-                  @update:select="handleTableSelectUpdate"
-                ></widget-form-table>
-              </div>
-              <el-col
-                v-else
-                v-show="element.display !== false"
-                :key="element.prop || index"
-                :md="element.span || 12"
-                :xs="24"
-                :offset="element.offset || 0"
-                :style="getColStyle()"
-              >
-                <el-form-item
-                  class="widget-form-item"
-                  :prop="element.prop"
-                  :label="getColumnLabel(element)"
-                  :label-width="getColumnLabelWidth(element, data.labelWidth)"
-                  :class="{
-                    active: selectWidget.prop == element.prop,
-                    required: element.required,
-                    'tinymce-field': element.type === 'ueditor',
-                    'tiptap-field': element.type === 'tiptap',
-                    // 20260629-陈伟华-新增：Umo Editor 组件加类名，让 .umo-xxx 的点击事件不被 WidgetForm 拦截
-                    'umo-field': element.type === 'umoEditor',
-                    'field-label-left': getFieldLabelPosition(element) === 'left',
-                    'field-label-right': getFieldLabelPosition(element) === 'right',
-                    'field-label-top': getFieldLabelPosition(element) === 'top'
-                  }"
-                  @click.native="handleSelectWidget(index, $event)"
-                >
-                  <widget-form-item :item="element" :form="form" @tinymce-field-click="handleTinymceFieldClick"></widget-form-item>
-                  <el-button
-                    title="删除"
-                    @click.stop="handleWidgetDelete(index)"
-                    class="widget-action-delete"
-                    v-if="selectWidget.prop == element.prop"
-                    circle
-                    plain
-                    size="small"
-                    type="danger"
-                  >
-                    <i class="iconfont icon-delete"></i>
-                  </el-button>
-                  <el-button
-                    title="复制"
-                    @click.stop="handleWidgetClone(index)"
-                    class="widget-action-clone"
-                    v-if="selectWidget.prop == element.prop"
-                    circle
-                    plain
-                    size="small"
-                    type="primary"
-                  >
-                    <i class="iconfont icon-copy"></i>
-                  </el-button>
-                </el-form-item>
-              </el-col>
-            </template>
-            <!-- 空状态提示 -->
-            <div v-if="data.column.length === 0" class="widget-form-empty">
-              <p>从左侧拖拽字段到此处</p>
-            </div>
-          </draggable>
-        </el-card>
-        <!-- 选项卡字段 -->
-        <widget-form-tabs v-if="data.tabs" :data="data" :select="selectWidget" @update:select="handleTableSelectUpdate"></widget-form-tabs>
-        <!-- 分组字段 -->
-        <widget-form-group v-else :data="data" :select="selectWidget" @update:select="handleTableSelectUpdate"></widget-form-group>
-      </el-row>
-    </el-form>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, watch, nextTick } from 'vue';
+import { nextTick, ref, watch } from 'vue';
 import Draggable from 'vuedraggable';
 import WidgetFormItem from './WidgetFormItem.vue';
 import WidgetFormTable from './WidgetFormTable.vue';
@@ -144,7 +27,7 @@ let dragEnterCounter = 0;
 // 监听外部 select 变化
 watch(
   () => props.select,
-  (val) => {
+  val => {
     selectWidget.value = val || {};
   },
   { deep: true }
@@ -153,7 +36,7 @@ watch(
 // 监听内部 selectWidget 变化，向上传递
 watch(
   () => selectWidget.value,
-  (val) => {
+  val => {
     emit('update:select', val);
     nextTick(() => applyFieldLabelPosition());
   },
@@ -242,7 +125,7 @@ function handleTableSelectUpdate(val: Record<string, any>) {
 function handleWidgetAdd(evt: any) {
   const newIndex = evt.newIndex;
   const data = deepClone(props.data.column[newIndex]);
-  if (!data.prop) data.prop = Date.now() + '_' + Math.ceil(Math.random() * 99999);
+  if (!data.prop) data.prop = `${Date.now()}_${Math.ceil(Math.random() * 99999)}`;
   delete data.icon;
   delete data.subfield;
 
@@ -271,7 +154,7 @@ function handleWidgetDelete(index: number) {
 
 function handleWidgetClone(index: number) {
   const cloneData = deepClone(props.data.column[index]);
-  cloneData.prop = Date.now() + '_' + Math.ceil(Math.random() * 99999);
+  cloneData.prop = `${Date.now()}_${Math.ceil(Math.random() * 99999)}`;
   props.data.column.splice(index, 0, cloneData);
   nextTick(() => {
     handleSelectWidget(index + 1, new MouseEvent('click'));
@@ -327,7 +210,7 @@ function handleDrop(event: DragEvent) {
 // 添加字段到 column
 function addFieldToColumn(fieldData: any) {
   const data = deepClone(fieldData);
-  if (!data.prop) data.prop = Date.now() + '_' + Math.ceil(Math.random() * 99999);
+  if (!data.prop) data.prop = `${Date.now()}_${Math.ceil(Math.random() * 99999)}`;
   delete data.icon;
   delete data.subfield;
 
@@ -376,9 +259,11 @@ function applyFieldLabelPosition() {
           const labelWidth = column.labelWidth || props.data.labelWidth || 120;
 
           if (finalPosition === 'top') {
-            formItem.style.cssText = 'display: flex !important; flex-direction: column !important; align-items: flex-start !important;';
+            formItem.style.cssText =
+              'display: flex !important; flex-direction: column !important; align-items: flex-start !important;';
             if (label) {
-              label.style.cssText = 'float: none !important; display: block !important; text-align: left !important; padding-bottom: 10px !important; width: 100% !important;';
+              label.style.cssText =
+                'float: none !important; display: block !important; text-align: left !important; padding-bottom: 10px !important; width: 100% !important;';
             }
             if (content) {
               content.style.cssText = 'margin-left: 0 !important; display: block !important; width: 100% !important;';
@@ -414,6 +299,141 @@ function applyFieldLabelPosition() {
   });
 }
 </script>
+
+<template>
+  <div
+    class="widget-form-container"
+    :class="{ 'drag-over': isDragOver }"
+    @dragover="handleDragOver"
+    @dragenter="handleDragEnter"
+    @dragleave="handleDragLeave"
+    @drop="handleDrop"
+  >
+    <ElForm
+      ref="widgetFormRef"
+      :label-position="data.labelPosition || 'left'"
+      :label-width="data.labelWidth ? `${data.labelWidth}px` : '100px'"
+      :label-suffix="data.labelSuffix"
+      :model="form"
+    >
+      <ElRow class="widget-form-row" :class="{ card: data.card }" :gutter="data.gutter" :style="getRowStyle()">
+        <!-- 普通字段 -->
+        <ElCard
+          :style="{ flex: data.group?.length === 0 ? 1 : 0, display: 'flex' }"
+          :body-style="{ width: '100%' }"
+          :shadow="data.card ? 'always' : 'never'"
+        >
+          <Draggable
+            class="widget-form-list"
+            ghost-class="ghost"
+            :list="data.column"
+            :group="{ name: 'form' }"
+            :animation="300"
+            item-key="prop"
+            @add="handleWidgetAdd"
+          >
+            <template #item="{ element, index }">
+              <div
+                v-if="element.type == 'dynamic'"
+                class="widget-form-table"
+                :class="{ active: selectWidget.prop == element.prop }"
+                role="button"
+                tabindex="0"
+                @click="handleSelectWidget(index, $event)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <WidgetFormTable
+                  :data="data"
+                  :column="element"
+                  :index="index"
+                  :select="selectWidget"
+                  @update:select="handleTableSelectUpdate"
+                ></WidgetFormTable>
+              </div>
+              <ElCol
+                v-else
+                v-show="element.display !== false"
+                :key="element.prop || index"
+                :md="element.span || 12"
+                :xs="24"
+                :offset="element.offset || 0"
+                :style="getColStyle()"
+              >
+                <ElFormItem
+                  class="widget-form-item"
+                  :prop="element.prop"
+                  :label="getColumnLabel(element)"
+                  :label-width="getColumnLabelWidth(element, data.labelWidth)"
+                  :class="{
+                    active: selectWidget.prop == element.prop,
+                    required: element.required,
+                    'tinymce-field': element.type === 'ueditor',
+                    'tiptap-field': element.type === 'tiptap',
+                    // 20260629-陈伟华-新增：Umo Editor 组件加类名，让 .umo-xxx 的点击事件不被 WidgetForm 拦截
+                    'umo-field': element.type === 'umoEditor',
+                    'field-label-left': getFieldLabelPosition(element) === 'left',
+                    'field-label-right': getFieldLabelPosition(element) === 'right',
+                    'field-label-top': getFieldLabelPosition(element) === 'top'
+                  }"
+                  @click.native="handleSelectWidget(index, $event)"
+                >
+                  <WidgetFormItem
+                    :item="element"
+                    :form="form"
+                    @tinymce-field-click="handleTinymceFieldClick"
+                  ></WidgetFormItem>
+                  <ElButton
+                    title="删除"
+                    class="widget-action-delete"
+                    v-if="selectWidget.prop == element.prop"
+                    @click.stop="handleWidgetDelete(index)"
+                    circle
+                    plain
+                    size="small"
+                    type="danger"
+                  >
+                    <i class="iconfont icon-delete"></i>
+                  </ElButton>
+                  <ElButton
+                    title="复制"
+                    class="widget-action-clone"
+                    v-if="selectWidget.prop == element.prop"
+                    @click.stop="handleWidgetClone(index)"
+                    circle
+                    plain
+                    size="small"
+                    type="primary"
+                  >
+                    <i class="iconfont icon-copy"></i>
+                  </ElButton>
+                </ElFormItem>
+              </ElCol>
+            </template>
+            <!-- 空状态提示 -->
+            <div v-if="data.column.length === 0" class="widget-form-empty">
+              <p>从左侧拖拽字段到此处</p>
+            </div>
+          </Draggable>
+        </ElCard>
+        <!-- 选项卡字段 -->
+        <WidgetFormTabs
+          v-if="data.tabs"
+          :data="data"
+          :select="selectWidget"
+          @update:select="handleTableSelectUpdate"
+        ></WidgetFormTabs>
+        <!-- 分组字段 -->
+        <WidgetFormGroup
+          v-else
+          :data="data"
+          :select="selectWidget"
+          @update:select="handleTableSelectUpdate"
+        ></WidgetFormGroup>
+      </ElRow>
+    </ElForm>
+  </div>
+</template>
 
 <style lang="scss" scoped>
 @import '../index.scss';

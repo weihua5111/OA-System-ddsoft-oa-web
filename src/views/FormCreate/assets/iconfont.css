@@ -4,7 +4,7 @@
  */
 
 .iconfont {
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
   font-size: 12px;
   font-style: normal;
   font-weight: normal;
@@ -20,93 +20,246 @@
 }
 
 /* 布局字段图标 */
-.icon-group:before { content: "▦"; } /* 分组 */
-.icon-table:before { content: "⊞"; } /* 子表单 */
+.icon-group:before {
+  content: '▦';
+} /* 分组 */
+.icon-table:before {
+  content: '⊞';
+} /* 子表单 */
 
 /* 文本字段图标 */
-.icon-title:before { content: "T"; font-weight: bold; } /* 标题 */
+.icon-title:before {
+  content: 'T';
+  font-weight: bold;
+} /* 标题 */
 
 /* 输入字段图标 */
-.icon-input:before { content: "✎"; } /* 单行文本 */
-.icon-password:before { content: "●●"; letter-spacing: -2px; } /* 密码 */
-.icon-textarea:before { content: "≡"; } /* 多行文本 */
-.icon-number:before { content: "#"; } /* 计数器 */
-.icon-macroinput:before { content: "${}"; font-size: 10px; } /* 宏控件 */
-.icon-calculate:before { content: "∑"; } /* 计算控件 */
+.icon-input:before {
+  content: '✎';
+} /* 单行文本 */
+.icon-password:before {
+  content: '●●';
+  letter-spacing: -2px;
+} /* 密码 */
+.icon-textarea:before {
+  content: '≡';
+} /* 多行文本 */
+.icon-number:before {
+  content: '#';
+} /* 计数器 */
+.icon-macroinput:before {
+  content: '${}';
+  font-size: 10px;
+} /* 宏控件 */
+.icon-calculate:before {
+  content: '∑';
+} /* 计算控件 */
 
 /* 选择字段图标 */
-.icon-radio:before { content: "○"; font-size: 14px; } /* 单选框组 */
-.icon-checkbox:before { content: "☑"; } /* 多选框组 */
-.icon-switch:before { content: "⊜"; } /* 开关 */
-.icon-slider:before { content: "⬌"; } /* 滑块 */
-.icon-select:before { content: "▼"; font-size: 10px; } /* 下拉选择 */
-.icon-cascader:before { content: "⊡"; } /* 树形选择 */
-.icon-tree-select:before { content: "⊡"; } /* 树形选择 */
-.icon-color:before { content: "🎨"; font-size: 11px; } /* 颜色选择 */
+.icon-radio:before {
+  content: '○';
+  font-size: 14px;
+} /* 单选框组 */
+.icon-checkbox:before {
+  content: '☑';
+} /* 多选框组 */
+.icon-switch:before {
+  content: '⊜';
+} /* 开关 */
+.icon-slider:before {
+  content: '⬌';
+} /* 滑块 */
+.icon-select:before {
+  content: '▼';
+  font-size: 10px;
+} /* 下拉选择 */
+.icon-cascader:before {
+  content: '⊡';
+} /* 树形选择 */
+.icon-tree-select:before {
+  content: '⊡';
+} /* 树形选择 */
+.icon-color:before {
+  content: '🎨';
+  font-size: 11px;
+} /* 颜色选择 */
 
 /* 日期时间图标 */
-.icon-time:before { content: "🕐"; font-size: 11px; } /* 时间 */
-.icon-date:before { content: "📅"; font-size: 11px; } /* 日期 */
-.icon-datetime:before { content: "🗓"; font-size: 11px; } /* 日期时间 */
-.icon-daterange:before { content: "📆"; font-size: 11px; } /* 日期范围 */
-.icon-datetimerange:before { content: "📋"; font-size: 11px; } /* 日期时间范围 */
-.icon-week:before { content: "W"; font-weight: bold; font-size: 11px; } /* 周 */
-.icon-month:before { content: "M"; font-weight: bold; font-size: 11px; } /* 月份 */
-.icon-year:before { content: "Y"; font-weight: bold; font-size: 11px; } /* 年份 */
+.icon-time:before {
+  content: '🕐';
+  font-size: 11px;
+} /* 时间 */
+.icon-date:before {
+  content: '📅';
+  font-size: 11px;
+} /* 日期 */
+.icon-datetime:before {
+  content: '🗓';
+  font-size: 11px;
+} /* 日期时间 */
+.icon-daterange:before {
+  content: '📆';
+  font-size: 11px;
+} /* 日期范围 */
+.icon-datetimerange:before {
+  content: '📋';
+  font-size: 11px;
+} /* 日期时间范围 */
+.icon-week:before {
+  content: 'W';
+  font-weight: bold;
+  font-size: 11px;
+} /* 周 */
+.icon-month:before {
+  content: 'M';
+  font-weight: bold;
+  font-size: 11px;
+} /* 月份 */
+.icon-year:before {
+  content: 'Y';
+  font-weight: bold;
+  font-size: 11px;
+} /* 年份 */
 
 /* 上传图标 */
-.icon-upload:before { content: "↑"; font-weight: bold; } /* 上传 */
-.icon-imgupload:before { content: "🖼"; font-size: 11px; } /* 图片上传 */
-.icon-file:before { content: "📄"; font-size: 11px; } /* 文件上传 */
-.icon-images:before { content: "🖼"; font-size: 11px; } /* 多图上传 */
+.icon-upload:before {
+  content: '↑';
+  font-weight: bold;
+} /* 上传 */
+.icon-imgupload:before {
+  content: '🖼';
+  font-size: 11px;
+} /* 图片上传 */
+.icon-file:before {
+  content: '📄';
+  font-size: 11px;
+} /* 文件上传 */
+.icon-images:before {
+  content: '🖼';
+  font-size: 11px;
+} /* 多图上传 */
 
 /* 富文本图标 */
-.icon-editor:before { content: "📝"; font-size: 11px; } /* 富文本 */
-.icon-ueditor:before { content: "📝"; font-size: 11px; } /* UEditor */
-.icon-tiptap:before { content: "📝"; font-size: 11px; } /* Tiptap */
-.icon-wangEditor:before { content: "📝"; font-size: 11px; } /* WangEditor */
+.icon-editor:before {
+  content: '📝';
+  font-size: 11px;
+} /* 富文本 */
+.icon-ueditor:before {
+  content: '📝';
+  font-size: 11px;
+} /* UEditor */
+.icon-tiptap:before {
+  content: '📝';
+  font-size: 11px;
+} /* Tiptap */
+.icon-wangEditor:before {
+  content: '📝';
+  font-size: 11px;
+} /* WangEditor */
 /* 20260629-陈伟华-新增：专业编辑器（Umo Editor）—— Word 风格文档编辑器；
    用 🌟 区分于普通 emoji 📝，强调"更专业" */
-.icon-umo:before { content: "🌟"; font-size: 11px; } /* Umo专业编辑器 */
+.icon-umo:before {
+  content: '🌟';
+  font-size: 11px;
+} /* Umo专业编辑器 */
 
 /* 高级组件图标 */
-.icon-panes:before { content: "⊞"; } /* 分割窗口 */
-.icon-tree:before { content: "🌲"; font-size: 11px; } /* 树形控件 */
-.icon-transfer:before { content: "⇄"; } /* 穿梭框 */
-.icon-rate:before { content: "★"; color: #f0a020; } /* 评分 */
-.icon-progress:before { content: "◐"; } /* 进度条 */
-.icon-card:before { content: "▣"; } /* 卡片 */
+.icon-panes:before {
+  content: '⊞';
+} /* 分割窗口 */
+.icon-tree:before {
+  content: '🌲';
+  font-size: 11px;
+} /* 树形控件 */
+.icon-transfer:before {
+  content: '⇄';
+} /* 穿梭框 */
+.icon-rate:before {
+  content: '★';
+  color: #f0a020;
+} /* 评分 */
+.icon-progress:before {
+  content: '◐';
+} /* 进度条 */
+.icon-card:before {
+  content: '▣';
+} /* 卡片 */
 
 /* 按钮图标 */
-.icon-button:before { content: "[ ]"; font-size: 10px; } /* 按钮 */
-.icon-link:before { content: "🔗"; font-size: 11px; } /* 链接 */
+.icon-button:before {
+  content: '[ ]';
+  font-size: 10px;
+} /* 按钮 */
+.icon-link:before {
+  content: '🔗';
+  font-size: 11px;
+} /* 链接 */
 
 /* 分割线图标 */
-.icon-divider:before { content: "─"; } /* 分割线 */
+.icon-divider:before {
+  content: '─';
+} /* 分割线 */
 
 /* 提示信息图标 */
-.icon-alert:before { content: "⚠"; } /* 警告提示 */
+.icon-alert:before {
+  content: '⚠';
+} /* 警告提示 */
 
 /* 栅格图标 */
-.icon-row:before { content: "≡"; } /* 栅格行 */
-.icon-col:before { content: "║"; } /* 栅格列 */
+.icon-row:before {
+  content: '≡';
+} /* 栅格行 */
+.icon-col:before {
+  content: '║';
+} /* 栅格列 */
 
 /* Tab 选项卡图标 */
-.icon-tabs:before { content: "⊟"; } /* 选项卡 */
+.icon-tabs:before {
+  content: '⊟';
+} /* 选项卡 */
 
 /* 辅助功能图标 */
-.icon-location:before { content: "📍"; font-size: 11px; } /* 定位 */
-.icon-qrcode:before { content: "▦"; } /* 二维码 */
-.icon-barcode:before { content: "|||"; font-size: 10px; letter-spacing: -1px; } /* 条形码 */
-.icon-ssignature:before { content: "✎"; } /* 手写签名 */
+.icon-location:before {
+  content: '📍';
+  font-size: 11px;
+} /* 定位 */
+.icon-qrcode:before {
+  content: '▦';
+} /* 二维码 */
+.icon-barcode:before {
+  content: '|||';
+  font-size: 10px;
+  letter-spacing: -1px;
+} /* 条形码 */
+.icon-ssignature:before {
+  content: '✎';
+} /* 手写签名 */
 
 /* 锦文章程图标 */
-.icon-tinymce:before { content: "📝"; font-size: 11px; } /* 在线编辑器 */
+.icon-tinymce:before {
+  content: '📝';
+  font-size: 11px;
+} /* 在线编辑器 */
 
 /* 操作图标 */
-.icon-delete:before { content: "×"; font-size: 16px; font-weight: bold; color: #f56c6c; } /* 删除 */
-.icon-copy:before { content: "⎘"; font-size: 14px; } /* 复制 */
-.icon-clear:before { content: "⌫"; font-size: 14px; } /* 清除 */
+.icon-delete:before {
+  content: '×';
+  font-size: 16px;
+  font-weight: bold;
+  color: #f56c6c;
+} /* 删除 */
+.icon-copy:before {
+  content: '⎘';
+  font-size: 14px;
+} /* 复制 */
+.icon-clear:before {
+  content: '⌫';
+  font-size: 14px;
+} /* 清除 */
 
 /* 空状态占位符 */
-.icon-empty:before { content: "○"; font-size: 14px; color: #c0c4cc; } /* 空状态 */
+.icon-empty:before {
+  content: '○';
+  font-size: 14px;
+  color: #c0c4cc;
+} /* 空状态 */

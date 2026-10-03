@@ -2,17 +2,16 @@
 /**
  * 项目配置组件
  * 用于配置项目的基本信息和高级设置
- * 
+ *
  * 功能说明：
  * 1. 项目基本信息展示
  * 2. 高级设置
  * 3. 权限配置
  */
-import { ref, computed, watch } from 'vue';
-import { NCard, NForm, NFormItem, NInput, NSelect, NSwitch, NButton, NSpace, NIcon, NTag, useMessage } from 'naive-ui';
-
-import type { ProjectDetail, DictItem } from '../types';
-import { saveProjectManagement, fetchDictData } from '../api';
+import { computed, ref, watch } from 'vue';
+import { NButton, NCard, NForm, NFormItem, NIcon, NInput, NSelect, NSpace, NSwitch, NTag, useMessage } from 'naive-ui';
+import type { DictItem, ProjectDetail } from '../types';
+import { fetchDictData, saveProjectManagement } from '../api';
 
 interface Props {
   /** 项目详情数据 */
@@ -121,9 +120,13 @@ async function handleSave() {
 }
 
 /** 监听项目数据变化 */
-watch(() => props.projectData, () => {
-  initConfig();
-}, { immediate: true, deep: true });
+watch(
+  () => props.projectData,
+  () => {
+    initConfig();
+  },
+  { immediate: true, deep: true }
+);
 
 /** 组件挂载时加载数据 */
 loadDictData();
@@ -140,19 +143,11 @@ loadDictData();
             </template>
             编辑配置
           </NButton>
-          <NButton v-else size="small" @click="toggleEditMode">
-            取消
-          </NButton>
+          <NButton v-else size="small" @click="toggleEditMode">取消</NButton>
         </NSpace>
       </template>
 
-      <NForm
-        v-if="projectData"
-        :model="configForm"
-        label-placement="left"
-        label-width="120"
-        :disabled="!isEditMode"
-      >
+      <NForm v-if="projectData" :model="configForm" label-placement="left" label-width="120" :disabled="!isEditMode">
         <NFormItem label="项目ID">
           <span class="config-value">{{ projectData.id }}</span>
         </NFormItem>
@@ -173,7 +168,15 @@ loadDictData();
 
         <NFormItem label="紧急程度">
           <NTag :type="projectData.emergency === '3' ? 'error' : projectData.emergency === '2' ? 'warning' : 'info'">
-            {{ projectData.emergency === '1' ? '一般' : projectData.emergency === '2' ? '紧急' : projectData.emergency === '3' ? '紧急重要' : '-' }}
+            {{
+              projectData.emergency === '1'
+                ? '一般'
+                : projectData.emergency === '2'
+                  ? '紧急'
+                  : projectData.emergency === '3'
+                    ? '紧急重要'
+                    : '-'
+            }}
           </NTag>
         </NFormItem>
 
@@ -219,7 +222,7 @@ loadDictData();
         <NEmpty description="暂无项目数据" />
       </div>
 
-      <template #footer v-if="isEditMode">
+      <template v-if="isEditMode" #footer>
         <div class="config-footer">
           <NButton @click="toggleEditMode">取消</NButton>
           <NButton type="primary" @click="handleSave">

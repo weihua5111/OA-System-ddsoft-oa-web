@@ -2,7 +2,7 @@
  * usePagination Hook 测试
  * 测试分页状态管理功能
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('usePagination Hook', () => {
   beforeEach(() => {
@@ -409,7 +409,12 @@ describe('usePagination Hook', () => {
       vi.useRealTimers();
 
       let resolveFn: any;
-      const mockFetchFn = vi.fn().mockImplementation(() => new Promise((resolve) => { resolveFn = resolve; }));
+      const mockFetchFn = vi.fn().mockImplementation(
+        () =>
+          new Promise(resolve => {
+            resolveFn = resolve;
+          })
+      );
 
       const { usePagination } = await import('@/composables/usePagination');
       const pagination = usePagination({ fetchFn: mockFetchFn });
@@ -456,7 +461,7 @@ describe('usePagination Hook', () => {
         list: mockData.list,
         total: 10,
         page: 1,
-        pageSize: 10,
+        pageSize: 10
       });
     });
   });

@@ -3,11 +3,7 @@
  * @author chenweihua
  * @date 2026-04-23
  */
-import type {
-  CrmReceive,
-  CrmReceiveQuery,
-  CrmReceiveStatistics
-} from './types';
+import type { CrmReceive, CrmReceiveQuery, CrmReceiveStatistics } from './types';
 
 // 模拟客户数据
 const mockCustomers = [
@@ -51,9 +47,16 @@ function generateReceive(index: number): CrmReceive {
   const amount = Math.floor(Math.random() * 500000) + 10000;
 
   const dates = [
-    '2026-04-20', '2026-04-18', '2026-04-15', '2026-04-12',
-    '2026-04-10', '2026-04-08', '2026-04-05', '2026-04-03',
-    '2026-03-28', '2026-03-25'
+    '2026-04-20',
+    '2026-04-18',
+    '2026-04-15',
+    '2026-04-12',
+    '2026-04-10',
+    '2026-04-08',
+    '2026-04-05',
+    '2026-04-03',
+    '2026-03-28',
+    '2026-03-25'
   ];
 
   return {
@@ -91,10 +94,11 @@ export function getMockReceiveList(params: CrmReceiveQuery): { rows: CrmReceive[
   // 关键字过滤
   if (params.keyword) {
     const kw = params.keyword.toLowerCase();
-    filtered = filtered.filter(item =>
-      item.receiveNo.toLowerCase().includes(kw) ||
-      item.customerName.toLowerCase().includes(kw) ||
-      item.contractNo.toLowerCase().includes(kw)
+    filtered = filtered.filter(
+      item =>
+        item.receiveNo.toLowerCase().includes(kw) ||
+        item.customerName.toLowerCase().includes(kw) ||
+        item.contractNo.toLowerCase().includes(kw)
     );
   }
 
@@ -133,7 +137,7 @@ export function getMockReceiveList(params: CrmReceiveQuery): { rows: CrmReceive[
 
 // 获取收款详情
 export function getMockReceiveDetail(id: string): CrmReceive | null {
-  const index = parseInt(id.replace('recv_', '')) - 1;
+  const index = Number.parseInt(id.replace('recv_', '')) - 1;
   if (isNaN(index) || index < 0) return null;
   return generateReceive(index);
 }

@@ -2,10 +2,11 @@
  * 工资详情页测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { ref, nextTick, computed } from 'vue';
+import { computed, nextTick, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
 import { useRoute, useRouter } from 'vue-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/modules/personnel', () => ({
   fetchWage: vi.fn().mockResolvedValue({
@@ -54,8 +55,9 @@ describe('工资详情页 - 页面加载', () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
-    wrapper = mount({
-      template: `
+    wrapper = mount(
+      {
+        template: `
         <div class="wage-detail">
           <div class="page-header">
             <h2>工资详情</h2>
@@ -106,51 +108,53 @@ describe('工资详情页 - 页面加载', () => {
           </div>
         </div>
       `,
-      setup() {
-        const loading = ref(true);
-        const wage = ref<any>(null);
-        const wageItems = ref<any[]>([]);
-        const route = useRoute();
-        const router = useRouter();
+        setup() {
+          const loading = ref(true);
+          const wage = ref<any>(null);
+          const wageItems = ref<any[]>([]);
+          const route = useRoute();
+          const router = useRouter();
 
-        const columns = [
-          { title: '项目名称', key: 'name' },
-          { title: '金额', key: 'amount' },
-          { title: '类型', key: 'type' }
-        ];
-
-        const loadWage = async () => {
-          loading.value = true;
-          await new Promise(resolve => setTimeout(resolve, 100));
-          wage.value = {
-            id: '1',
-            employeeId: 'emp-1',
-            employeeName: '张三',
-            month: '2024-01',
-            baseSalary: 15000,
-            bonus: 2000,
-            deduction: 500,
-            netSalary: 16500,
-            status: 'published'
-          };
-          wageItems.value = [
-            { id: '1', name: '基本工资', amount: 15000, type: 'income' },
-            { id: '2', name: '奖金', amount: 2000, type: 'income' },
-            { id: '3', name: '社保', amount: 500, type: 'deduction' }
+          const columns = [
+            { title: '项目名称', key: 'name' },
+            { title: '金额', key: 'amount' },
+            { title: '类型', key: 'type' }
           ];
-          loading.value = false;
-        };
 
-        const handleEdit = () => {};
-        const handleExport = () => {};
-        const handlePublish = () => {};
-        const handleBack = () => router.back();
+          const loadWage = async () => {
+            loading.value = true;
+            await new Promise(resolve => setTimeout(resolve, 100));
+            wage.value = {
+              id: '1',
+              employeeId: 'emp-1',
+              employeeName: '张三',
+              month: '2024-01',
+              baseSalary: 15000,
+              bonus: 2000,
+              deduction: 500,
+              netSalary: 16500,
+              status: 'published'
+            };
+            wageItems.value = [
+              { id: '1', name: '基本工资', amount: 15000, type: 'income' },
+              { id: '2', name: '奖金', amount: 2000, type: 'income' },
+              { id: '3', name: '社保', amount: 500, type: 'deduction' }
+            ];
+            loading.value = false;
+          };
 
-        loadWage();
+          const handleEdit = () => {};
+          const handleExport = () => {};
+          const handlePublish = () => {};
+          const handleBack = () => router.back();
 
-        return { loading, wage, wageItems, columns, handleEdit, handleExport, handlePublish, handleBack };
-      }
-    }, { global: { mocks: { $route: mockRoute, $router: mockRouter } } });
+          loadWage();
+
+          return { loading, wage, wageItems, columns, handleEdit, handleExport, handlePublish, handleBack };
+        }
+      },
+      { global: { mocks: { $route: mockRoute, $router: mockRouter } } }
+    );
   });
 
   afterEach(() => {
@@ -385,7 +389,9 @@ describe('工资详情页 - 组件交互', () => {
       `,
       setup() {
         const show = ref(true);
-        const confirm = () => { confirmed.value = true; };
+        const confirm = () => {
+          confirmed.value = true;
+        };
         return { show, confirm, confirmed };
       }
     });
@@ -688,7 +694,10 @@ describe('工资详情页 - 错误处理', () => {
       setup() {
         return {
           hasError,
-          retry: () => { retryCount.value++; hasError.value = false; }
+          retry: () => {
+            retryCount.value++;
+            hasError.value = false;
+          }
         };
       }
     });
@@ -708,7 +717,9 @@ describe('工资详情页 - 错误处理', () => {
       setup() {
         return {
           showError,
-          close: () => { showError.value = false; }
+          close: () => {
+            showError.value = false;
+          }
         };
       }
     });

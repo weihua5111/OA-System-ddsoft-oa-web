@@ -1,18 +1,9 @@
-﻿/**
- * 菜单选择器组件
- * 用于在其他页面中选择菜单
- */
+/** * 菜单选择器组件 * 用于在其他页面中选择菜单 */
 <script setup lang="ts">
-import { ref, computed, h, watch } from 'vue';
-import { NModal, NCard, NInput, NButton, NTree, NSpin, NEmpty, NSpace, NIcon, useMessage } from 'naive-ui';
+import { computed, h, ref, watch } from 'vue';
+import { NButton, NCard, NEmpty, NIcon, NInput, NModal, NSpace, NSpin, NTree, useMessage } from 'naive-ui';
 import type { TreeSelectOption } from 'naive-ui';
-
-
-import { fetchGetMenuTypeList, fetchGetMenuByMenuType, type MenuItem } from '@/service/api/system/menu-admin';
-
-defineOptions({
-  name: 'MenuSelector'
-});
+import { type MenuItem, fetchGetMenuByMenuType, fetchGetMenuTypeList } from '@/service/api/system/menu-admin';
 
 const props = defineProps<{
   /** 选中数量限制，0表示不限制 */
@@ -28,6 +19,10 @@ const emit = defineEmits<{
   (e: 'update:visible', visible: boolean): void;
   (e: 'cancel'): void;
 }>();
+
+defineOptions({
+  name: 'MenuSelector'
+});
 
 const message = useMessage();
 
@@ -70,7 +65,7 @@ async function loadMenuTypes() {
 // 加载菜单树
 async function loadMenuTree() {
   if (!currentType.value) return;
-  
+
   loading.value = true;
   try {
     const res = await fetchGetMenuByMenuType(String(currentType.value));
@@ -150,12 +145,12 @@ function handleCancel() {
 // 过滤树节点
 const filteredTreeData = computed(() => {
   if (!searchKeyword.value) return menuTreeData.value;
-  
+
   const keyword = searchKeyword.value.toLowerCase();
-  
+
   const filterNode = (nodes: TreeSelectOption[]): TreeSelectOption[] => {
     const result: TreeSelectOption[] = [];
-    
+
     for (const node of nodes) {
       if ((node.label as string).toLowerCase().includes(keyword)) {
         result.push(node);
@@ -171,26 +166,29 @@ const filteredTreeData = computed(() => {
     }
     return result;
   };
-  
+
   return filterNode(menuTreeData.value);
 });
 
 // 监听visible变化
-watch(() => props.visible, (newVal) => {
-  if (newVal) {
-    // 重置状态
-    selectedMenus.value = [];
-    selectedKeys.value = [];
-    searchKeyword.value = '';
-    // 加载数据
-    if (menuTypeList.value.length === 0) {
-      loadMenuTypes();
-    } else if (menuTypeList.value.length > 0 && !currentType.value) {
-      currentType.value = menuTypeList.value[0].id;
-      loadMenuTree();
+watch(
+  () => props.visible,
+  newVal => {
+    if (newVal) {
+      // 重置状态
+      selectedMenus.value = [];
+      selectedKeys.value = [];
+      searchKeyword.value = '';
+      // 加载数据
+      if (menuTypeList.value.length === 0) {
+        loadMenuTypes();
+      } else if (menuTypeList.value.length > 0 && !currentType.value) {
+        currentType.value = menuTypeList.value[0].id;
+        loadMenuTree();
+      }
     }
   }
-});
+);
 </script>
 
 <template>
@@ -200,7 +198,7 @@ watch(() => props.visible, (newVal) => {
     title="选择菜单"
     :style="{ width: '900px', maxHeight: '80vh' }"
     :mask-closable="false"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="val => emit('update:visible', val)"
   >
     <NSpin :loading="loading">
       <div class="menu-selector">
@@ -212,8 +210,12 @@ watch(() => props.visible, (newVal) => {
               :key="item.id"
               class="type-item"
               :class="{ active: currentType === item.id }"
+              role="button"
+              tabindex="0"
               @click="handleTypeChange(item.id)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               {{ item.name }}
             </div>
           </div>
@@ -221,12 +223,7 @@ watch(() => props.visible, (newVal) => {
 
         <!-- 中间：菜单树 -->
         <div class="selector-center">
-          <NInput
-            v-model:value="searchKeyword"
-            placeholder="搜索菜单..."
-            clearable
-            style="margin-bottom: 12px"
-          />
+          <NInput v-model:value="searchKeyword" placeholder="搜索菜单..." clearable style="margin-bottom: 12px" />
           <NEmpty v-if="filteredTreeData.length === 0" description="暂无菜单数据" />
           <NTree
             v-else
@@ -248,18 +245,15 @@ watch(() => props.visible, (newVal) => {
             <span v-if="selectedMenus.length > 0">({{ selectedMenus.length }})</span>
           </div>
           <div class="selected-list">
-            <div
-              v-for="menu in selectedMenus"
-              :key="menu.id"
-              class="selected-item"
-            >
+            <div v-for="menu in selectedMenus" :key="menu.id" class="selected-item">
               <span class="selected-name">{{ menu.name }}</span>
               <NButton
                 size="tiny"
                 quaternary
                 type="error"
+                :aria-label="$t('common.ariaLabel.close')"
                 @click="handleRemove(menu.id)"
-               :aria-label="$t('common.ariaLabel.close')">
+              >
                 <template #icon>
                   <span class="i-ant-design-close-outlined" />
                 </template>
@@ -304,7 +298,13 @@ watch(() => props.visible, (newVal) => {
   padding: 8px 12px;
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

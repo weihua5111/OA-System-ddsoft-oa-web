@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 用户选择器组件（高性能版）
  * 功能完全对齐j前端UserSelector.vue
@@ -9,11 +9,42 @@
  * - 单选/多选模式
  * - 头像圆形裁剪
  * @performance shallowRef、防抖、useRequest、虚拟滚动 */
-import { ref, shallowRef, computed, watch, onMounted, nextTick, h } from 'vue';
-import { NModal, NCard, NInput, NButton, NTable, NTag, NEmpty, NGrid, NGridItem, NTabs, NTabPane, NCheckbox, NSpin, useMessage, useDialog } from 'naive-ui';
-
+import { computed, h, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
 import { useDebounceFn } from '@vueuse/core';
-import { fetchGetUserList, fetchGetDeptUserList } from '@/service/api/system/user';
+import {
+  NButton,
+  NCard,
+  NCheckbox,
+  NEmpty,
+  NGrid,
+  NGridItem,
+  NInput,
+  NModal,
+  NSpin,
+  NTabPane,
+  NTable,
+  NTabs,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import { fetchGetDeptUserList, fetchGetUserList } from '@/service/api/system/user';
+
+const props = withDefaults(defineProps<Props>(), {
+  visible: false,
+  modelValue: () => [],
+  single: false,
+  limit: 0,
+  zIndex: 4000,
+  type: 'user'
+});
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'update:modelValue', value: UserItem[]): void;
+  (e: 'confirm', value: UserItem[]): void;
+  (e: 'cancel'): void;
+}>();
 
 defineOptions({ name: 'UserSelectorModal' });
 
@@ -31,22 +62,6 @@ interface Props {
   /** 选择器类型：user=用户/dept=部门/role=角色 */
   type?: 'user' | 'dept' | 'role';
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  visible: false,
-  modelValue: () => [],
-  single: false,
-  limit: 0,
-  zIndex: 4000,
-  type: 'user'
-});
-
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  (e: 'update:modelValue', value: UserItem[]): void;
-  (e: 'confirm', value: UserItem[]): void;
-  (e: 'cancel'): void;
-}>();
 
 interface UserItem {
   id: number;
@@ -167,14 +182,14 @@ async function loadUserList() {
       pageNum: pagination.value.page,
       pageSize: pagination.value.pageSize
     };
-    
+
     if (searchText.value) {
       (params as any).userName = searchText.value;
     }
-    
+
     const { error, data } = await fetchGetUserList(params);
     if (error) return;
-    
+
     if (data?.list) {
       userTableData.value = data.list.map(item => ({
         ...item,
@@ -219,7 +234,7 @@ function handlePageSizeChange(pageSize: number) {
 /** 行选择变化 */
 function handleRowSelect(keys: (number | string)[], rows: UserItem[]) {
   selectedRowKeys.value = keys;
-  
+
   if (props.single) {
     // 单选模式：只保存最后一个
     if (rows.length > 1) {
@@ -255,7 +270,7 @@ function handleSelectAll(checked: boolean) {
     // 全选所有在职用户
     const allKeys: (number | string)[] = [];
     const allRows: UserItem[] = [];
-    
+
     // 分页获取所有数据（实际应该调用批量接口）
     userTableData.value.forEach(user => {
       if (user.onTheJob !== '0') {
@@ -263,7 +278,7 @@ function handleSelectAll(checked: boolean) {
         allRows.push({ ...user, isChecked: true });
       }
     });
-    
+
     selectedUsers.value = allRows;
     selectedRowKeys.value = allKeys;
   } else {
@@ -319,21 +334,28 @@ function initSelectedUsers() {
 }
 
 /** 监听visible变化 */
-watch(() => props.visible, (newVal) => {
-  if (newVal) {
-    searchText.value = '';
-    selectAll.value = false;
-    initSelectedUsers();
-    loadUserList();
+watch(
+  () => props.visible,
+  newVal => {
+    if (newVal) {
+      searchText.value = '';
+      selectAll.value = false;
+      initSelectedUsers();
+      loadUserList();
+    }
   }
-});
+);
 
 /** 监听外部modelValue变化 */
-watch(() => props.modelValue, () => {
-  if (props.visible) {
-    initSelectedUsers();
-  }
-}, { deep: true });
+watch(
+  () => props.modelValue,
+  () => {
+    if (props.visible) {
+      initSelectedUsers();
+    }
+  },
+  { deep: true }
+);
 
 onMounted(() => {
   loadUserList();
@@ -359,15 +381,15 @@ onMounted(() => {
           v-model:value="searchText"
           placeholder="搜索用户姓名..."
           clearable
-          @input="handleSearchInput"
           style="width: 300px"
+          @input="handleSearchInput"
         >
           <template #prefix>
             <i class="i-tabler-search" />
           </template>
         </NInput>
       </div>
-      
+
       <NGrid :cols="24" :x-gap="16" :y-gap="16">
         <!-- 左侧用户表格 -->
         <NGridItem :span="15">
@@ -377,14 +399,14 @@ onMounted(() => {
               <NTabPane name="often" tab="常用用户" />
               <NTabPane name="dept" tab="按部门" />
             </NTabs>
-            
+
             <NSpin :show="tableLoading">
               <NTable
                 ref="tableRef"
                 :columns="columns"
                 :data="userTableData"
                 :loading="tableLoading"
-                :row-key="(row) => row.id"
+                :row-key="row => row.id"
                 :row-props="rowProps"
                 :pagination="paginationConfig"
                 :max-height="380"
@@ -393,18 +415,13 @@ onMounted(() => {
                 striped
               />
             </NSpin>
-            
+
             <div class="select-all-bar">
-              <NCheckbox 
-                v-model:checked="selectAll" 
-                @update:checked="handleSelectAll"
-              >
-                全选当前页
-              </NCheckbox>
+              <NCheckbox v-model:checked="selectAll" @update:checked="handleSelectAll">全选当前页</NCheckbox>
             </div>
           </NCard>
         </NGridItem>
-        
+
         <!-- 右侧已选用户 -->
         <NGridItem :span="9">
           <NCard title="已选人员" :bordered="false" size="small" class="user-selected-card">
@@ -413,20 +430,14 @@ onMounted(() => {
                 {{ selectedUsers.length }}{{ selectedUsers.length > 1 ? '人' : '人' }}
               </NTag>
             </template>
-            
+
             <div class="user-selected-container">
               <template v-if="selectedUsers.length > 0">
-                <div
-                  v-for="user in selectedUsers"
-                  :key="user.id"
-                  class="user-item"
-                >
+                <div v-for="user in selectedUsers" :key="user.id" class="user-item">
                   <div class="user-info">
-                    <span class="online-dot" v-if="user.status && user.status !== 'offline'"></span>
+                    <span v-if="user.status && user.status !== 'offline'" class="online-dot"></span>
                     <span class="user-name">{{ user.nickName || user.userName || user.name }}</span>
-                    <span class="user-dept" v-if="user.deptName || user.dept">
-                      ({{ user.deptName || user.dept }})
-                    </span>
+                    <span v-if="user.deptName || user.dept" class="user-dept">({{ user.deptName || user.dept }})</span>
                   </div>
                   <button class="remove-btn" @click="handleRemoveUser(user.id)">
                     <i class="i-tabler-x" />
@@ -439,7 +450,7 @@ onMounted(() => {
         </NGridItem>
       </NGrid>
     </div>
-    
+
     <template #footer>
       <div class="modal-footer">
         <NButton @click="handleCancel">取消</NButton>

@@ -2,15 +2,15 @@
  * MenuBadge 组件单元测试
  * @description 菜单徽章组件测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
 import { nextTick } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import MenuBadge from '@/components/common/MenuBadge.vue';
 
 vi.mock('@/components/common/Icon.vue', () => ({
   default: { name: 'Icon', template: '<span class="icon"></span>' }
 }));
-
-import MenuBadge from '@/components/common/MenuBadge.vue';
 
 describe('MenuBadge 组件测试', () => {
   let wrapper: VueWrapper<any>;
@@ -27,7 +27,7 @@ describe('MenuBadge 组件测试', () => {
       global: {
         stubs: {
           'n-badge': { template: '<div class="n-badge"></div>', props: ['value', 'max', 'hidden', 'dot'] },
-          'icon': { template: '<span class="icon"></span>', props: ['icon'] }
+          icon: { template: '<span class="icon"></span>', props: ['icon'] }
         }
       }
     });

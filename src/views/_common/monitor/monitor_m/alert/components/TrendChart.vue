@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 趋势图表组件 - Trend Chart
  *
@@ -9,11 +9,8 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + ECharts
  */
-import { defineOptions, ref, watch, onMounted, onUnmounted } from 'vue';
-import { NCard, NSpin, NTag, NSpace } from 'naive-ui';
-
-
-defineOptions({ name: 'TrendChart' });
+import { defineOptions, onMounted, onUnmounted, ref, watch } from 'vue';
+import { NCard, NSpace, NSpin, NTag } from 'naive-ui';
 
 const props = defineProps<{
   metrics?: {
@@ -34,6 +31,8 @@ const props = defineProps<{
   };
   loading?: boolean;
 }>();
+
+defineOptions({ name: 'TrendChart' });
 
 // 图表引用
 const chartRef = ref<HTMLDivElement | null>(null);
@@ -210,9 +209,13 @@ function handleResize() {
 }
 
 // 监听数据变化
-watch(() => props.metrics, () => {
-  updateChart();
-}, { deep: true });
+watch(
+  () => props.metrics,
+  () => {
+    updateChart();
+  },
+  { deep: true }
+);
 
 // 生命周期
 onMounted(() => {
@@ -236,13 +239,31 @@ onUnmounted(() => {
       <NSpace :size="12">
         <NTag type="primary" size="small">
           线程: {{ metrics?.threads?.current || 0 }}
-          <span :style="{ color: getTrendType(metrics?.threads?.trend) === 'warning' ? '#faad14' : getTrendType(metrics?.threads?.trend) === 'success' ? '#52c41a' : '#1890ff' }">
+          <span
+            :style="{
+              color:
+                getTrendType(metrics?.threads?.trend) === 'warning'
+                  ? '#faad14'
+                  : getTrendType(metrics?.threads?.trend) === 'success'
+                    ? '#52c41a'
+                    : '#1890ff'
+            }"
+          >
             {{ getTrendText(metrics?.threads?.trend) }}
           </span>
         </NTag>
         <NTag type="success" size="small">
           内存: {{ metrics?.memory?.current || 0 }}MB
-          <span :style="{ color: getTrendType(metrics?.memory?.trend) === 'warning' ? '#faad14' : getTrendType(metrics?.memory?.trend) === 'success' ? '#52c41a' : '#52c41a' }">
+          <span
+            :style="{
+              color:
+                getTrendType(metrics?.memory?.trend) === 'warning'
+                  ? '#faad14'
+                  : getTrendType(metrics?.memory?.trend) === 'success'
+                    ? '#52c41a'
+                    : '#52c41a'
+            }"
+          >
             {{ getTrendText(metrics?.memory?.trend) }}
           </span>
         </NTag>
@@ -250,10 +271,9 @@ onUnmounted(() => {
     </template>
 
     <NSpin :show="loading">
-      <div ref="chartRef" style="width: 100%; height: 350px;"></div>
+      <div ref="chartRef" style="width: 100%; height: 350px"></div>
     </NSpin>
   </NCard>
 </template>
 
-<style scoped>
-</style>
+<style scoped></style>

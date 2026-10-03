@@ -2,8 +2,8 @@
  * 通讯录首页测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ref, reactive, computed, shallowRef } from 'vue';
+import { computed, reactive, ref, shallowRef } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock naive-ui 组件
 vi.mock('naive-ui', () => ({
@@ -26,7 +26,16 @@ vi.mock('naive-ui', () => ({
   },
   NTree: {
     name: 'NTree',
-    props: ['data', 'props', 'blockLine', 'selectable', 'showIrrelevantNodes', 'virtualScroll', 'expandedKeys', 'selectedKeys'],
+    props: [
+      'data',
+      'props',
+      'blockLine',
+      'selectable',
+      'showIrrelevantNodes',
+      'virtualScroll',
+      'expandedKeys',
+      'selectedKeys'
+    ],
     emits: ['loadData', 'update:expandedKeys', 'update:selectedKeys'],
     template: '<div class="n-tree"><slot /></div>'
   },
@@ -96,8 +105,26 @@ vi.mock('@/service/api/address-book', () => ({
     error: null,
     data: {
       list: [
-        { id: '1', userName: '张三', nickName: '小张', deptName: '技术部', position: '工程师', phonenumber: '13800138001', email: 'zhangsan@example.com', onTheJob: '1' },
-        { id: '2', userName: '李四', nickName: '小李', deptName: '产品部', position: '产品经理', phonenumber: '13800138002', email: 'lisi@example.com', onTheJob: '1' }
+        {
+          id: '1',
+          userName: '张三',
+          nickName: '小张',
+          deptName: '技术部',
+          position: '工程师',
+          phonenumber: '13800138001',
+          email: 'zhangsan@example.com',
+          onTheJob: '1'
+        },
+        {
+          id: '2',
+          userName: '李四',
+          nickName: '小李',
+          deptName: '产品部',
+          position: '产品经理',
+          phonenumber: '13800138002',
+          email: 'lisi@example.com',
+          onTheJob: '1'
+        }
       ],
       total: 100
     }
@@ -404,12 +431,14 @@ describe('通讯录 - 部门树测试', () => {
     ];
 
     const loadNodeChildren = (parentId: number) => {
-      return data.filter(item => item.parentId === parentId).map(item => ({
-        id: item.id,
-        label: item.label,
-        hasChildren: false,
-        isLeaf: true
-      }));
+      return data
+        .filter(item => item.parentId === parentId)
+        .map(item => ({
+          id: item.id,
+          label: item.label,
+          hasChildren: false,
+          isLeaf: true
+        }));
     };
 
     const children = loadNodeChildren(1);
@@ -423,7 +452,7 @@ describe('通讯录 - 搜索参数测试', () => {
     const buildSearchParams = (searchName: string, selectedDeptId: number | null, page: number, pageSize: number) => {
       const params: any = {
         pageNum: page,
-        pageSize: pageSize
+        pageSize
       };
 
       if (searchName) {
@@ -450,7 +479,7 @@ describe('通讯录 - 搜索参数测试', () => {
 
   it('应正确处理空搜索条件', () => {
     const hasSearchCondition = (searchName: string, selectedDeptId: number | null) => {
-      return !!(searchName || selectedDeptId);
+      return Boolean(searchName || selectedDeptId);
     };
 
     expect(hasSearchCondition('', null)).toBe(false);

@@ -1,9 +1,8 @@
 <script setup lang="tsx">
 import { computed, ref } from 'vue';
 import { NButton, NCard } from 'naive-ui';
-
-import { useAuth } from '@/hooks/business/auth';
 import { useAppStore } from '@/store/modules/app';
+import { useAuth } from '@/hooks/business/auth';
 import { $t } from '@/locales';
 import TableRowCheckAlert from '@/components/common/table-row-check-alert.vue';
 import DictDataTable from './components/DictDataTable.vue';
@@ -35,7 +34,7 @@ const pagination = computed(() => ({
 
 const scrollX = computed(() => {
   const minWidth = 1100;
-  const extraWidth = (data.value.length > 10 ? (data.value.length - 10) * 100 : 0);
+  const extraWidth = data.value.length > 10 ? (data.value.length - 10) * 100 : 0;
   return Math.max(minWidth, minWidth + extraWidth);
 });
 
@@ -88,9 +87,7 @@ function handleEdit(row: DictionaryItem) {
 async function handleDelete(row: DictionaryItem) {
   if (!row.id) return;
 
-  const { error } = await import('./api').then(m =>
-    m.fetchDeleteDictionary(row.id!)
-  );
+  const { error } = await import('./api').then(m => m.fetchDeleteDictionary(row.id!));
   if (error) return;
 
   window.$message?.success($t('common.deleteSuccess'));
@@ -104,9 +101,7 @@ async function handleBatchDelete() {
     return;
   }
 
-  const { error } = await import('./api').then(m =>
-    m.fetchBatchDeleteDictionary(checkedRowKeys.value)
-  );
+  const { error } = await import('./api').then(m => m.fetchBatchDeleteDictionary(checkedRowKeys.value));
   if (error) return;
 
   window.$message?.success($t('common.deleteSuccess'));
@@ -158,7 +153,11 @@ loadData();
         <NCollapseItem :title="$t('common.search')" name="dict-search">
           <NForm label-placement="left" :label-width="80">
             <NGrid responsive="screen" item-responsive>
-              <NFormItemGi span="24 s:12 m:6" :label="$t('page.tools.dictionary.name') + '/' + $t('page.tools.dictionary.value')" class="pr-24px">
+              <NFormItemGi
+                span="24 s:12 m:6"
+                :label="$t('page.tools.dictionary.name') + '/' + $t('page.tools.dictionary.value')"
+                class="pr-24px"
+              >
                 <NInput
                   v-model:value="searchParams.keyword"
                   :placeholder="`${$t('page.tools.dictionary.name')}/${$t('page.tools.dictionary.value')}`"
@@ -166,23 +165,19 @@ loadData();
                 />
               </NFormItemGi>
               <NFormItemGi span="24 s:12 m:6" :label="$t('page.tools.dictionary.type')" class="pr-24px">
-                <NInput
-                  v-model:value="searchParams.type"
-                  :placeholder="$t('page.tools.dictionary.type')"
-                  clearable
-                />
+                <NInput v-model:value="searchParams.type" :placeholder="$t('page.tools.dictionary.type')" clearable />
               </NFormItemGi>
               <NFormItemGi span="24 s:12 m:12" class="pr-24px">
                 <NSpace justify="end">
                   <NButton @click="handleReset">
                     <template #icon>
-                      <n-icon aria-hidden="true"><i class="i-ic-round-refresh" /></n-icon>
+                      <NIcon aria-hidden="true"><i class="i-ic-round-refresh" /></NIcon>
                     </template>
                     {{ $t('common.reset') }}
                   </NButton>
                   <NButton type="primary" ghost @click="handleSearch">
                     <template #icon>
-                      <n-icon aria-hidden="true"><i class="i-ic-round-search" /></n-icon>
+                      <NIcon aria-hidden="true"><i class="i-ic-round-search" /></NIcon>
                     </template>
                     {{ $t('common.search') }}
                   </NButton>
@@ -198,17 +193,17 @@ loadData();
     <TableRowCheckAlert v-model:checked-row-keys="checkedRowKeys" />
 
     <!-- 表格卡片 -->
-    <NCard :title="$t('page.tools.dictionary.title')" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
+    <NCard
+      :title="$t('page.tools.dictionary.title')"
+      :bordered="false"
+      size="small"
+      class="card-wrapper sm:flex-1-hidden"
+    >
       <template #header-extra>
         <NSpace :size="12">
-          <NButton
-            v-if="hasAuth('system:dict:add')"
-            size="small"
-            type="primary"
-            @click="handleAdd"
-          >
+          <NButton v-if="hasAuth('system:dict:add')" size="small" type="primary" @click="handleAdd">
             <template #icon>
-              <n-icon aria-hidden="true"><i class="i-material-symbols-add" /></n-icon>
+              <NIcon aria-hidden="true"><i class="i-material-symbols-add" /></NIcon>
             </template>
             {{ $t('page.tools.dictionary.addDict') }}
           </NButton>
@@ -221,13 +216,13 @@ loadData();
             @click="handleBatchDelete"
           >
             <template #icon>
-              <n-icon aria-hidden="true"><i class="i-material-symbols-delete-outline" /></n-icon>
+              <NIcon aria-hidden="true"><i class="i-material-symbols-delete-outline" /></NIcon>
             </template>
             {{ $t('common.batchDelete') }}
           </NButton>
           <NButton size="small" @click="handleRefresh">
             <template #icon>
-              <n-icon aria-hidden="true"><i class="i-material-symbols-refresh-rounded" /></n-icon>
+              <NIcon aria-hidden="true"><i class="i-material-symbols-refresh-rounded" /></NIcon>
             </template>
             {{ $t('common.refresh') }}
           </NButton>

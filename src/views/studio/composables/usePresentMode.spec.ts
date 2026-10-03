@@ -69,10 +69,7 @@ describe('usePresentMode', () => {
       canvasId: 'cv1',
       sortOrder: 0,
       background: null,
-      components: [
-        makeNode('f1', { zIndex: 0, left: 0, top: 0 }),
-        makeNode('f2', { zIndex: 1, left: 200, top: 0 })
-      ],
+      components: [makeNode('f1', { zIndex: 0, left: 0, top: 0 }), makeNode('f2', { zIndex: 1, left: 200, top: 0 })],
       comments: [],
       view: { x: 0, y: 0, zoom: 1 },
       guides: []

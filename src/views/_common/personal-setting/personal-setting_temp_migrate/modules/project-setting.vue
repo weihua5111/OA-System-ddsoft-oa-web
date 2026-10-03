@@ -1,7 +1,6 @@
-﻿<script setup lang="ts">
-import { reactive, ref, shallowRef, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NSwitch, NButton, NSpin, NSpace, NDivider, useMessage } from 'naive-ui';
-
+<script setup lang="ts">
+import { onMounted, reactive, ref, shallowRef } from 'vue';
+import { NButton, NCard, NDivider, NGi, NGrid, NSpace, NSpin, NSwitch, useMessage } from 'naive-ui';
 import { $t } from '@/locales';
 
 defineOptions({
@@ -527,5 +526,4 @@ onMounted(() => {
   </NSpin>
 </template>
 
-<style scoped>
-</style>
+<style scoped></style>

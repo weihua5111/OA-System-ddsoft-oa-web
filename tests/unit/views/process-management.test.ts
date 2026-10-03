@@ -4,20 +4,24 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
   fetchProcessDefinitionList: vi.fn(),
   fetchProcessDefinition: vi.fn(),
   deleteProcessDefinition: vi.fn(),
   suspendProcessDefinition: vi.fn(),
-  activateProcessDefinition: vi.fn(),
+  activateProcessDefinition: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/workflow/processManagement', name: 'processManagement', component: { template: '<div>Process Management</div>' } },
+  {
+    path: '/workflow/processManagement',
+    name: 'processManagement',
+    component: { template: '<div>Process Management</div>' }
+  }
 ];
 
 const mockDefinitionList = {
@@ -32,7 +36,7 @@ const mockDefinitionList = {
         status: 'active',
         deploymentId: 'dep-1',
         deploymentTime: '2024-01-15 10:00:00',
-        instanceCount: 50,
+        instanceCount: 50
       },
       {
         id: 'def-2',
@@ -42,11 +46,11 @@ const mockDefinitionList = {
         status: 'suspended',
         deploymentId: 'dep-2',
         deploymentTime: '2024-01-14 09:00:00',
-        instanceCount: 30,
-      },
+        instanceCount: 30
+      }
     ],
-    total: 2,
-  },
+    total: 2
+  }
 };
 
 describe('Process Management - 页面加载测试', () => {
@@ -70,7 +74,7 @@ describe('Process Management - 页面加载测试', () => {
     const { fetchProcessDefinitionList } = await import('@/service/api/workflow');
     (fetchProcessDefinitionList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [], total: 0 },
+      data: { list: [], total: 0 }
     });
 
     const result = await fetchProcessDefinitionList({});
@@ -92,7 +96,7 @@ describe('Process Management - 流程操作测试', () => {
     const { fetchProcessDefinition } = await import('@/service/api/workflow');
     (fetchProcessDefinition as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { id: 'def-1', name: '请假申请流程' },
+      data: { id: 'def-1', name: '请假申请流程' }
     });
 
     const result = await fetchProcessDefinition('def-1');
@@ -129,7 +133,7 @@ describe('Process Management - 状态筛选测试', () => {
     const definitions = [
       { id: '1', status: 'active' },
       { id: '2', status: 'suspended' },
-      { id: '3', status: 'active' },
+      { id: '3', status: 'active' }
     ];
 
     const active = definitions.filter(d => d.status === 'active');
@@ -139,7 +143,7 @@ describe('Process Management - 状态筛选测试', () => {
   it('应正确筛选挂起状态流程', () => {
     const definitions = [
       { id: '1', status: 'active' },
-      { id: '2', status: 'suspended' },
+      { id: '2', status: 'suspended' }
     ];
 
     const suspended = definitions.filter(d => d.status === 'suspended');
@@ -149,7 +153,7 @@ describe('Process Management - 状态筛选测试', () => {
   it('应正确筛选已删除流程', () => {
     const definitions = [
       { id: '1', status: 'active' },
-      { id: '2', status: 'deleted' },
+      { id: '2', status: 'deleted' }
     ];
 
     const deleted = definitions.filter(d => d.status === 'deleted');
@@ -189,7 +193,7 @@ describe('Process Management - 数据格式化测试', () => {
       const map: Record<string, string> = {
         active: '已激活',
         suspended: '已挂起',
-        deleted: '已删除',
+        deleted: '已删除'
       };
       return map[status] || '未知';
     };
@@ -203,7 +207,7 @@ describe('Process Management - 数据格式化测试', () => {
       const map: Record<string, string> = {
         active: 'success',
         suspended: 'warning',
-        deleted: 'info',
+        deleted: 'info'
       };
       return map[status] || 'default';
     };
@@ -221,21 +225,14 @@ describe('Process Management - 数据格式化测试', () => {
 
 describe('Process Management - 搜索功能测试', () => {
   it('应正确按流程名称搜索', () => {
-    const definitions = [
-      { name: '请假申请流程' },
-      { name: '采购申请流程' },
-      { name: '请假流程' },
-    ];
+    const definitions = [{ name: '请假申请流程' }, { name: '采购申请流程' }, { name: '请假流程' }];
 
     const filtered = definitions.filter(d => d.name.includes('请假'));
     expect(filtered).toHaveLength(2);
   });
 
   it('应正确按流程Key搜索', () => {
-    const definitions = [
-      { key: 'leaveProcess' },
-      { key: 'purchaseProcess' },
-    ];
+    const definitions = [{ key: 'leaveProcess' }, { key: 'purchaseProcess' }];
 
     const filtered = definitions.filter(d => d.key.startsWith('leave'));
     expect(filtered).toHaveLength(1);
@@ -317,22 +314,14 @@ describe('Process Management - 路由导航测试', () => {
 
 describe('Process Management - 统计计算测试', () => {
   it('应正确计算流程实例总数', () => {
-    const definitions = [
-      { instanceCount: 50 },
-      { instanceCount: 30 },
-      { instanceCount: 20 },
-    ];
+    const definitions = [{ instanceCount: 50 }, { instanceCount: 30 }, { instanceCount: 20 }];
 
     const total = definitions.reduce((sum, d) => sum + d.instanceCount, 0);
     expect(total).toBe(100);
   });
 
   it('应正确计算激活率', () => {
-    const definitions = [
-      { status: 'active' },
-      { status: 'active' },
-      { status: 'suspended' },
-    ];
+    const definitions = [{ status: 'active' }, { status: 'active' }, { status: 'suspended' }];
 
     const activeCount = definitions.filter(d => d.status === 'active').length;
     const rate = (activeCount / definitions.length) * 100;

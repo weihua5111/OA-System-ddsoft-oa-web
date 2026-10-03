@@ -3,7 +3,7 @@
  * 投票预览页面
  * @author chenweihua
  */
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import type { CommunityVoteStatistics } from '@/service/api/community/types';
 import { getLocale } from '@/utils/format';
@@ -62,15 +62,15 @@ onMounted(() => {
 
 <template>
   <div class="vote-preview">
-    <n-spin :show="loading">
+    <NSpin :show="loading">
       <!-- 页面头部 -->
       <div class="page-header">
-        <n-button text @click="goBack">
+        <NButton text @click="goBack">
           <template #icon>
             <icon-park-outline-left />
           </template>
           返回
-        </n-button>
+        </NButton>
         <h1 class="page-title">
           <icon-park-outline-preview class="title-icon" />
           投票预览
@@ -78,7 +78,7 @@ onMounted(() => {
       </div>
 
       <!-- 投票信息 -->
-      <n-card class="vote-card" v-if="data?.vote">
+      <NCard v-if="data?.vote" class="vote-card">
         <!-- 背景图 -->
         <div
           v-if="data.vote.backgroundPhoto"
@@ -89,13 +89,13 @@ onMounted(() => {
         <template #header>
           <div class="vote-header">
             <h1 class="vote-title">{{ data.vote.title }}</h1>
-            <n-tag :type="isExpired ? 'warning' : 'success'">
+            <NTag :type="isExpired ? 'warning' : 'success'">
               {{ isExpired ? '已结束' : isNotStarted ? '未开始' : '进行中' }}
-            </n-tag>
+            </NTag>
           </div>
         </template>
 
-        <div class="vote-desc" v-if="data.vote.explainText">
+        <div v-if="data.vote.explainText" class="vote-desc">
           <p>{{ data.vote.explainText }}</p>
         </div>
 
@@ -114,7 +114,7 @@ onMounted(() => {
           </div>
         </div>
 
-        <n-divider />
+        <NDivider />
 
         <!-- 投票选项 -->
         <div class="vote-options">
@@ -125,23 +125,23 @@ onMounted(() => {
             :class="{ voted: item.voted }"
           >
             <div class="option-header">
-              <n-checkbox v-if="!isExpired && !isNotStarted && !item.voted" :value="item.id" disabled />
-              <n-icon v-else-if="item.voted" class="voted-icon" color="#18a058" aria-hidden="true">
+              <NCheckbox v-if="!isExpired && !isNotStarted && !item.voted" :value="item.id" disabled />
+              <NIcon v-else-if="item.voted" class="voted-icon" color="#18a058" aria-hidden="true">
                 <icon-park-outline-check-circle />
-              </n-icon>
+              </NIcon>
               <span class="option-index">{{ index + 1 }}</span>
               <span class="option-name">{{ item.itemName }}</span>
               <span class="option-count">{{ item.voteCount }} 票</span>
               <span class="option-percent">{{ getPercent(item.voteCount) }}%</span>
             </div>
-            <n-progress
+            <NProgress
               type="line"
               :percentage="getPercent(item.voteCount)"
               :height="16"
               :show-indicator="false"
-              :rail-color="'var(--n-border-color)'"
+              rail-color="var(--n-border-color)"
             />
-            <p class="option-content" v-if="item.itemContent">
+            <p v-if="item.itemContent" class="option-content">
               {{ item.itemContent }}
             </p>
           </div>
@@ -149,29 +149,29 @@ onMounted(() => {
 
         <!-- 统计 -->
         <div class="vote-summary">
-          <n-grid :cols="3" x-gap="16">
-            <n-gi>
+          <NGrid :cols="3" x-gap="16">
+            <NGi>
               <div class="summary-item">
                 <span class="summary-value">{{ data.itemStats?.length || 0 }}</span>
                 <span class="summary-label">投票选项</span>
               </div>
-            </n-gi>
-            <n-gi>
+            </NGi>
+            <NGi>
               <div class="summary-item">
                 <span class="summary-value">{{ totalVotes }}</span>
                 <span class="summary-label">总投票数</span>
               </div>
-            </n-gi>
-            <n-gi>
+            </NGi>
+            <NGi>
               <div class="summary-item">
                 <span class="summary-value">{{ data.totalParticipants }}</span>
                 <span class="summary-label">参与人数</span>
               </div>
-            </n-gi>
-          </n-grid>
+            </NGi>
+          </NGrid>
         </div>
-      </n-card>
-    </n-spin>
+      </NCard>
+    </NSpin>
   </div>
 </template>
 

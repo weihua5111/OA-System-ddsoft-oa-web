@@ -2,13 +2,18 @@
  * PanelQuickEntry 快捷入口面板测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ref, computed, shallowRef } from 'vue';
+import { computed, ref, shallowRef } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock naive-ui
 vi.mock('naive-ui', () => ({
   NIcon: { name: 'NIcon', props: ['component', 'size'], template: '<span class="n-icon"></span>' },
-  NButton: { name: 'NButton', props: ['type', 'size', 'text'], emits: ['click'], template: '<button @click="$emit(\'click\')"><slot /></button>' },
+  NButton: {
+    name: 'NButton',
+    props: ['type', 'size', 'text'],
+    emits: ['click'],
+    template: '<button @click="$emit(\'click\')"><slot /></button>'
+  },
   NTag: { name: 'NTag', props: ['type', 'size'], template: '<span class="n-tag"><slot /></span>' },
   NSpin: { name: 'NSpin', props: ['size'], template: '<span class="n-spin"></span>' },
   NEmpty: { name: 'NEmpty', props: ['description', 'size'], template: '<div class="n-empty"></div>' },
@@ -16,12 +21,21 @@ vi.mock('naive-ui', () => ({
 }));
 
 vi.mock('../../components/PanelContainer.vue', () => ({
-  default: { name: 'PanelContainer', props: ['title', 'icon', 'loading'], emits: ['refresh'], template: '<div class="panel-container"><slot /></div>' }
+  default: {
+    name: 'PanelContainer',
+    props: ['title', 'icon', 'loading'],
+    emits: ['refresh'],
+    template: '<div class="panel-container"><slot /></div>'
+  }
 }));
 
 describe('PanelQuickEntry 快捷入口面板测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
-  afterEach(() => { vi.restoreAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   describe('状态管理测试', () => {
     it('应正确管理加载状态', () => {

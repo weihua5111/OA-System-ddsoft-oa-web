@@ -4,11 +4,11 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/notification', () => ({
-  fetchGetUnreadTotal: vi.fn(),
+  fetchGetUnreadTotal: vi.fn()
 }));
 
 describe('MessageBottom - 组件状态测试', () => {
@@ -75,9 +75,7 @@ describe('MessageBottom - 可见性测试', () => {
     const totalUnreadCount = ref(5);
     const showMessagePopup = ref(false);
 
-    const isVisible = computed(() =>
-      totalUnreadCount.value > 0 && !showMessagePopup.value
-    );
+    const isVisible = computed(() => totalUnreadCount.value > 0 && !showMessagePopup.value);
 
     expect(isVisible.value).toBe(true);
   });
@@ -86,9 +84,7 @@ describe('MessageBottom - 可见性测试', () => {
     const totalUnreadCount = ref(0);
     const showMessagePopup = ref(false);
 
-    const isVisible = computed(() =>
-      totalUnreadCount.value > 0 && !showMessagePopup.value
-    );
+    const isVisible = computed(() => totalUnreadCount.value > 0 && !showMessagePopup.value);
 
     expect(isVisible.value).toBe(false);
   });
@@ -97,9 +93,7 @@ describe('MessageBottom - 可见性测试', () => {
     const totalUnreadCount = ref(5);
     const showMessagePopup = ref(true);
 
-    const isVisible = computed(() =>
-      totalUnreadCount.value > 0 && !showMessagePopup.value
-    );
+    const isVisible = computed(() => totalUnreadCount.value > 0 && !showMessagePopup.value);
 
     expect(isVisible.value).toBe(false);
   });
@@ -137,9 +131,7 @@ describe('MessageBottom - 头像测试', () => {
     const avatarCandidates = ['/image/user.jpg', '/image/default.png'];
     const currentAvatarIndex = ref(1);
 
-    const avatarSrc = computed(() =>
-      avatarCandidates[currentAvatarIndex.value] || ''
-    );
+    const avatarSrc = computed(() => avatarCandidates[currentAvatarIndex.value] || '');
 
     expect(avatarSrc.value).toBe('/image/default.png');
   });

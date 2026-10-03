@@ -2,35 +2,35 @@
  * 商品管理类型定义测试
  * @vitest-environment jsdom
  */
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type {
-  ProductItem,
-  ProductDetail,
-  ProductVersion,
-  ProductButton,
-  ProductQuery,
-  ProductSaveParams,
-  PriceItem,
-  PriceDetail,
-  UserPriceLevel,
-  ProductSpec,
-  ProductCopywriting,
-  PriceQuery,
-  PriceSaveParams,
   ORDER_STATE,
   OrderItem,
-  WriteOffItem,
-  RefundItem,
   OrderQuery,
   OrderStatistics,
-  SettlementParams,
   PayResult,
+  PriceDetail,
+  PriceItem,
   PriceLogItem,
-  TradeItem,
-  ProductStatistics,
+  PriceQuery,
+  PriceSaveParams,
+  ProductButton,
   ProductCategory,
   ProductCategoryQuery,
   ProductCategorySaveParams,
+  ProductCopywriting,
+  ProductDetail,
+  ProductItem,
+  ProductQuery,
+  ProductSaveParams,
+  ProductSpec,
+  ProductStatistics,
+  ProductVersion,
+  RefundItem,
+  SettlementParams,
+  TradeItem,
+  UserPriceLevel,
+  WriteOffItem
 } from '@/types/api/product';
 
 describe('product.ts 类型定义测试', () => {
@@ -45,7 +45,7 @@ describe('product.ts 类型定义测试', () => {
         createBy: 'admin',
         companyName: 'FlowEngine Inc.',
         createDate: '2026-01-01',
-        updateTime: '2026-04-01',
+        updateTime: '2026-04-01'
       };
 
       expect(product.productName).toBe('FlowEngine企业版');
@@ -67,7 +67,7 @@ describe('product.ts 类型定义测试', () => {
         updateTime: '2026-04-01',
         productVersions: [
           { id: 'V1', productId: 'P001', versionName: '基础版', versionPrice: 1000 },
-          { id: 'V2', productId: 'P001', versionName: '专业版', versionPrice: 5000 },
+          { id: 'V2', productId: 'P001', versionName: '专业版', versionPrice: 5000 }
         ],
         introImages: ['img1.jpg', 'img2.jpg'],
         introUrl: 'https://flowengine.example.com/intro',
@@ -75,9 +75,7 @@ describe('product.ts 类型定义测试', () => {
         menuClassifyId: 'MENU001',
         description: '详细描述...',
         versionDifferences: '版本差异说明',
-        buttons: [
-          { id: 'B1', name: '立即购买', type: 'primary', url: '/buy' },
-        ],
+        buttons: [{ id: 'B1', name: '立即购买', type: 'primary', url: '/buy' }]
       };
 
       expect(detail.productVersions).toHaveLength(2);
@@ -94,7 +92,7 @@ describe('product.ts 类型定义测试', () => {
         versionName: '旗舰版',
         versionPrice: 10000,
         versionContent: '包含所有功能',
-        versionIntro: '旗舰版介绍',
+        versionIntro: '旗舰版介绍'
       };
 
       expect(version.versionName).toBe('旗舰版');
@@ -120,7 +118,7 @@ describe('product.ts 类型定义测试', () => {
         versionId: 'V001',
         specifications: '规格说明',
         specificationsContent: '规格详情',
-        selectedVersionPrice: 10000,
+        selectedVersionPrice: 10000
       };
 
       expect(item.state).toBe(0);
@@ -135,21 +133,17 @@ describe('product.ts 类型定义测试', () => {
         name: 'FlowEngine订阅',
         selectedProductId: 'P001',
         selectedVersionId: 'V001',
-        userCoefficient: [
-          { userStarLevel: 'VIP', userLevelPrice: 0.8 },
-        ],
-        params: [
-          { paramName: '用户数', paramImage: 'img.png', paramUnit: '个', paramPrice: 100 },
-        ],
+        userCoefficient: [{ userStarLevel: 'VIP', userLevelPrice: 0.8 }],
+        params: [{ paramName: '用户数', paramImage: 'img.png', paramUnit: '个', paramPrice: 100 }],
         copywriting: {
           title: '限时优惠',
           content: '现在订阅享8折优惠',
-          images: ['promo.jpg'],
+          images: ['promo.jpg']
         },
         refundDays: 7,
         paymentNotificationEmail: 'finance@example.com',
         coverImage: 'cover.jpg',
-        previewImages: ['preview1.jpg', 'preview2.jpg'],
+        previewImages: ['preview1.jpg', 'preview2.jpg']
       };
 
       expect(detail.userCoefficient).toHaveLength(1);
@@ -169,7 +163,7 @@ describe('product.ts 类型定义测试', () => {
       expect(ORDER_STATE).toEqual({
         PENDING: 0,
         PAID: 1,
-        REFUNDED: 3,
+        REFUNDED: 3
       });
     });
   });
@@ -201,12 +195,8 @@ describe('product.ts 类型定义测试', () => {
         okRefundButton: false,
         isrequestRefundButton: false,
         delSign: 0,
-        oaProductOrderWriteOff: [
-          { id: 'W1', orderId: 'ORD001', illustrate: '核销说明' },
-        ],
-        oaProductOrderRefund: [
-          { id: 'R1', orderId: 'ORD001', illustrate: '退款说明' },
-        ],
+        oaProductOrderWriteOff: [{ id: 'W1', orderId: 'ORD001', illustrate: '核销说明' }],
+        oaProductOrderRefund: [{ id: 'R1', orderId: 'ORD001', illustrate: '退款说明' }]
       };
 
       expect(order.orderId).toBe('ORD001');
@@ -224,7 +214,7 @@ describe('product.ts 类型定义测试', () => {
         type: 1,
         filePath: '/uploads/writeoff.jpg',
         createBy: 'admin',
-        createDate: '2026-04-01 14:00:00',
+        createDate: '2026-04-01 14:00:00'
       };
 
       expect(item.type).toBe(1);
@@ -241,7 +231,7 @@ describe('product.ts 类型定义测试', () => {
         shipped: 50,
         completed: 750,
         cancelled: 50,
-        allCount: 1000,
+        allCount: 1000
       };
 
       expect(stats.total).toBe(1000);
@@ -260,7 +250,7 @@ describe('product.ts 类型定义测试', () => {
         bank: '中国银行',
         accountName: '公司名称',
         accountNumber: '1234567890',
-        mailbox: 'finance@example.com',
+        mailbox: 'finance@example.com'
       };
 
       expect(result.codeUrl).toBe('weixin://wxpay/xxx');
@@ -278,9 +268,7 @@ describe('product.ts 类型定义测试', () => {
         remark: '工作流相关产品',
         createTime: '2026-01-01',
         updateTime: '2026-04-01',
-        children: [
-          { id: 'C002', name: '引擎', parentId: 'C001', sort: 1, status: 1 },
-        ],
+        children: [{ id: 'C002', name: '引擎', parentId: 'C001', sort: 1, status: 1 }]
       };
 
       expect(category.children).toHaveLength(1);
@@ -292,7 +280,7 @@ describe('product.ts 类型定义测试', () => {
       const query: ProductCategoryQuery = {
         name: '工作流',
         parentId: '0',
-        status: 1,
+        status: 1
       };
 
       expect(query.name).toBe('工作流');
@@ -306,7 +294,7 @@ describe('product.ts 类型定义测试', () => {
         parentId: '0',
         sort: 1,
         status: 1,
-        remark: '备注',
+        remark: '备注'
       };
 
       expect(params.name).toBe('新建分类');
@@ -317,7 +305,7 @@ describe('product.ts 类型定义测试', () => {
       const params: ProductCategorySaveParams = {
         id: 'C001',
         name: '更新分类',
-        sort: 2,
+        sort: 2
       };
 
       expect(params.id).toBe('C001');
@@ -333,7 +321,7 @@ describe('product.ts 类型定义测试', () => {
         createBy: 'admin',
         createDate: '2026-04-01 10:00:00',
         payType: 0,
-        remark: '微信支付',
+        remark: '微信支付'
       };
 
       expect(trade.amountMoney).toBe(10000);

@@ -1,8 +1,15 @@
-﻿<script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue';
-import { NSpin, NTag, NEmpty, NGrid, NGridItem } from 'naive-ui';
-
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue';
+import { NEmpty, NGrid, NGridItem, NSpin, NTag } from 'naive-ui';
 import { useLoading } from '@sa/hooks';
+
+const props = withDefaults(defineProps<Props>(), {
+  menuList: () => [],
+  loading: false,
+  menuConfig: () => ({})
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'MenuCommerce'
@@ -34,18 +41,10 @@ interface Props {
   };
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  menuList: () => [],
-  loading: false,
-  menuConfig: () => ({})
-});
-
 interface Emits {
   (e: 'click', item: MenuItem): void;
   (e: 'menuChange', menu: MenuItem): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const currentCheck = ref<string | number | null>(null);
 const menuDataList = ref<MenuItem[]>([]);
@@ -67,7 +66,7 @@ function getIconUrl(iconPath?: string): string {
   if (iconPath.startsWith('http')) return iconPath;
 
   // Normalize path
-  let normalizedPath = iconPath.startsWith('/') ? iconPath : `/${iconPath}`;
+  const normalizedPath = iconPath.startsWith('/') ? iconPath : `/${iconPath}`;
 
   // Handle API prefix removal
   if (normalizedPath.startsWith('/api/upload/')) {
@@ -117,7 +116,9 @@ onMounted(() => {
                 @click="checkMenuClick(tag)"
               >
                 {{ tag.name || tag.menuName || tag.title }}
-                <span v-if="tag.children && tag.children.length > 0" class="tag-count">({{ tag.children.length }})</span>
+                <span v-if="tag.children && tag.children.length > 0" class="tag-count">
+                  ({{ tag.children.length }})
+                </span>
               </NTag>
             </div>
 
@@ -136,7 +137,7 @@ onMounted(() => {
                     loading="lazy"
                   />
                   <div v-else class="placeholder-image">
-                    <n-icon aria-hidden="true"><i class="i-material-symbols:image-outline" /></n-icon>
+                    <NIcon aria-hidden="true"><i class="i-material-symbols:image-outline" /></NIcon>
                   </div>
                 </div>
                 <div class="card-info">
@@ -211,7 +212,9 @@ onMounted(() => {
 
 .menu-card {
   cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
 
   &:hover {
     transform: translateY(-2px);

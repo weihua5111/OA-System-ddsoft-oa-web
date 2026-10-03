@@ -2,8 +2,8 @@
  * 轮播图样式2 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
 import CarouselStyle2 from '@/views/portal/carousel/components/CarouselStyle2.vue';
 
 describe('CarouselStyle2 - 页面加载', () => {

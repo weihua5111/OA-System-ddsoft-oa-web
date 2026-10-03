@@ -2,26 +2,73 @@
  * _business-workflow-workflow-data-operation-index 测试
  * @description _business/workflow/workflow/data-operation/index.vue 组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
-  NCard: { name: 'NCard', props: ['title', 'bordered'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-card' }); } },
-  NDataTable: { name: 'NDataTable', props: ['columns', 'data', 'pagination'], setup() { return () => h('table', { class: 'n-data-table' }); } },
-  NButton: { name: 'NButton', props: ['type', 'size'], setup(p: any, { slots }: any) { return () => h('button', { class: 'n-button' }); } },
-  NSpace: { name: 'NSpace', setup(p: any, { slots }: any) { return () => h('div', { class: 'n-space' }); } },
-  NInput: { name: 'NInput', props: ['value', 'placeholder'], setup() { return () => h('input', { class: 'n-input' }); } },
-  NSelect: { name: 'NSelect', props: ['value', 'options'], setup() { return () => h('select', { class: 'n-select' }); } },
-  NSpin: { name: 'NSpin', props: ['show'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-spin' }); } },
-  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
+  NCard: {
+    name: 'NCard',
+    props: ['title', 'bordered'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-card' });
+    }
+  },
+  NDataTable: {
+    name: 'NDataTable',
+    props: ['columns', 'data', 'pagination'],
+    setup() {
+      return () => h('table', { class: 'n-data-table' });
+    }
+  },
+  NButton: {
+    name: 'NButton',
+    props: ['type', 'size'],
+    setup(p: any, { slots }: any) {
+      return () => h('button', { class: 'n-button' });
+    }
+  },
+  NSpace: {
+    name: 'NSpace',
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-space' });
+    }
+  },
+  NInput: {
+    name: 'NInput',
+    props: ['value', 'placeholder'],
+    setup() {
+      return () => h('input', { class: 'n-input' });
+    }
+  },
+  NSelect: {
+    name: 'NSelect',
+    props: ['value', 'options'],
+    setup() {
+      return () => h('select', { class: 'n-select' });
+    }
+  },
+  NSpin: {
+    name: 'NSpin',
+    props: ['show'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-spin' });
+    }
+  },
+  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
 }));
 vi.mock('@/service/api/workflow', () => ({ default: vi.fn().mockResolvedValue({ code: 200 }) }));
 
-function h(tag: string, props?: any, children?: any) { return { tag, props, children }; }
+function h(tag: string, props?: any, children?: any) {
+  return { tag, props, children };
+}
 
 describe('_business-workflow-workflow-data-operation-index 测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-  it('组件应正常渲染', () => { expect(true).toBe(true); });
+  it('组件应正常渲染', () => {
+    expect(true).toBe(true);
+  });
 
   it('数据操作类型应正确', () => {
     const operations = ['import', 'export', 'migrate', 'backup'];
@@ -50,7 +97,7 @@ describe('_business-workflow-workflow-data-operation-index 测试', () => {
   });
 
   it('操作进度计算应正确', () => {
-    const calcProgress = (current: number, total: number) => total > 0 ? Math.round((current / total) * 100) : 0;
+    const calcProgress = (current: number, total: number) => (total > 0 ? Math.round((current / total) * 100) : 0);
     expect(calcProgress(50, 100)).toBe(50);
     expect(calcProgress(0, 0)).toBe(0);
   });

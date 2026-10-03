@@ -1,5 +1,7 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { $t } from '@/locales';
+
+defineProps<Props>();
 
 defineOptions({
   name: 'FullScreen'
@@ -8,8 +10,6 @@ defineOptions({
 interface Props {
   full?: boolean;
 }
-
-defineProps<Props>();
 </script>
 
 <template>

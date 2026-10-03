@@ -2,7 +2,7 @@
 /**
  * BI报表首页
  * 商业智能数据展示与导出
- * 
+ *
  * 功能说明：
  * 1. 数据概览卡片（项目总数、任务完成率、人员效率等）
  * 2. 项目进度图表（柱状图、饼图、趋势图）
@@ -10,40 +10,39 @@
  * 4. 导出功能（Excel、PDF、CSV）
  * 5. 时间范围选择与数据筛选
  */
-import { ref, computed, onMounted } from 'vue';
-import { NButton, NIcon, NSelect, NDatePicker, NGrid, NGi, NSpin, useMessage } from 'naive-ui';
-
+import { computed, onMounted, ref } from 'vue';
+import { NButton, NDatePicker, NGi, NGrid, NIcon, NSelect, NSpin, useMessage } from 'naive-ui';
 import dayjs from 'dayjs';
+import {
+  fetchBIDashboardData,
+  fetchProjectCategoryStats,
+  fetchProjectProgressStats,
+  fetchProjectStatusStats,
+  fetchProjectTrendData,
+  fetchTaskMemberStats,
+  fetchTaskPriorityStats,
+  fetchTaskStatusStats,
+  fetchTaskTrendData
+} from '@/service/api/modules/bi';
+import type {
+  DateRangePreset,
+  FilterOptions,
+  OverviewData,
+  ProjectCategoryStats,
+  ProjectProgressStats,
+  ProjectStatusStats,
+  ProjectTrendData,
+  StatisticsQuery,
+  TaskDistributionStats,
+  TaskMemberStats,
+  TaskPriorityStats,
+  TaskStatusStats,
+  TaskTrendData
+} from '@/types/api/bi';
 import DataOverview from './components/DataOverview.vue';
 import ProjectChart from './components/ProjectChart.vue';
 import TaskChart from './components/TaskChart.vue';
 import ExportPanel from './components/ExportPanel.vue';
-import type {
-  OverviewData,
-  ProjectStatusStats,
-  ProjectTrendData,
-  ProjectCategoryStats,
-  ProjectProgressStats,
-  TaskStatusStats,
-  TaskPriorityStats,
-  TaskTrendData,
-  TaskMemberStats,
-  TaskDistributionStats,
-  StatisticsQuery,
-  FilterOptions,
-  DateRangePreset
-} from '@/types/api/bi';
-import {
-  fetchBIDashboardData,
-  fetchProjectStatusStats,
-  fetchProjectTrendData,
-  fetchProjectCategoryStats,
-  fetchProjectProgressStats,
-  fetchTaskStatusStats,
-  fetchTaskPriorityStats,
-  fetchTaskTrendData,
-  fetchTaskMemberStats
-} from '@/service/api/modules/bi';
 
 const message = useMessage();
 
@@ -97,7 +96,7 @@ const currentDateRange = computed<[number, number] | null>(() => {
   if (datePreset.value === 'custom' && dateRange.value) {
     return dateRange.value;
   }
-  
+
   const now = dayjs();
   switch (datePreset.value) {
     case 'today':
@@ -130,7 +129,7 @@ const filterOptions = computed<FilterOptions>(() => ({
 // 加载全部数据
 async function loadAllData() {
   loading.value = true;
-  
+
   try {
     const queryParams: StatisticsQuery = {
       startDate: filterOptions.value.dateRange?.[0],
@@ -166,7 +165,9 @@ async function loadAllData() {
       fetchTaskStatusStats({ startDate: queryParams.startDate, endDate: queryParams.endDate }).catch(() => null),
       fetchTaskPriorityStats({ startDate: queryParams.startDate, endDate: queryParams.endDate }).catch(() => null),
       fetchTaskTrendData({ startDate: queryParams.startDate, endDate: queryParams.endDate }).catch(() => null),
-      fetchTaskMemberStats({ ...queryParams, startDate: queryParams.startDate, endDate: queryParams.endDate }).catch(() => null)
+      fetchTaskMemberStats({ ...queryParams, startDate: queryParams.startDate, endDate: queryParams.endDate }).catch(
+        () => null
+      )
     ]);
 
     projectStatusData.value = projectStatusRes.status === 'fulfilled' ? projectStatusRes.value?.data || [] : [];
@@ -193,7 +194,7 @@ async function loadAllData() {
 async function loadMockData() {
   // 模拟延迟
   await new Promise(resolve => setTimeout(resolve, 500));
-  
+
   // 数据概览
   overviewData.value = {
     totalProjects: 128,
@@ -209,7 +210,7 @@ async function loadMockData() {
     avgTaskDuration: 3.5,
     onTimeRate: 92
   };
-  
+
   // 项目状态分布
   projectStatusData.value = [
     { status: 'planning', statusName: '规划中', count: 18, percentage: 14, color: '#5470c6' },
@@ -218,7 +219,7 @@ async function loadMockData() {
     { status: 'suspended', statusName: '已暂停', count: 5, percentage: 4, color: '#faad14' },
     { status: 'cancelled', statusName: '已取消', count: 3, percentage: 2, color: '#8c8c8c' }
   ];
-  
+
   // 项目趋势（最近7天）
   const today = dayjs();
   projectTrendData.value = Array.from({ length: 7 }, (_, i) => {
@@ -231,7 +232,7 @@ async function loadMockData() {
       delayed: 3 + Math.floor(Math.random() * 5)
     };
   });
-  
+
   // 项目分类
   projectCategoryData.value = [
     { category: 'dev', categoryName: '研发项目', count: 45, percentage: 35, avgProgress: 68 },
@@ -240,7 +241,7 @@ async function loadMockData() {
     { category: 'marketing', categoryName: '市场项目', count: 15, percentage: 12, avgProgress: 78 },
     { category: 'other', categoryName: '其他项目', count: 8, percentage: 6, avgProgress: 55 }
   ];
-  
+
   // 项目进度分布
   projectProgressData.value = [
     { range: '0-25%', rangeName: '0-25%', count: 22, percentage: 17 },
@@ -248,7 +249,7 @@ async function loadMockData() {
     { range: '51-75%', rangeName: '51-75%', count: 42, percentage: 33 },
     { range: '76-100%', rangeName: '76-100%', count: 29, percentage: 23 }
   ];
-  
+
   // 任务状态分布
   taskStatusData.value = [
     { status: 'pending', statusName: '待开始', count: 156, percentage: 12, color: '#faad14' },
@@ -257,7 +258,7 @@ async function loadMockData() {
     { status: 'cancelled', statusName: '已取消', count: 42, percentage: 3, color: '#8c8c8c' },
     { status: 'overdue', statusName: '已超时', count: 52, percentage: 4, color: '#ff4d4f' }
   ];
-  
+
   // 任务优先级分布
   taskPriorityData.value = [
     { priority: 'urgent', priorityName: '紧急', count: 86, percentage: 7, color: '#ff4d4f' },
@@ -265,7 +266,7 @@ async function loadMockData() {
     { priority: 'medium', priorityName: '中', count: 568, percentage: 45, color: '#faad14' },
     { priority: 'low', priorityName: '低', count: 357, percentage: 29, color: '#52c41a' }
   ];
-  
+
   // 任务趋势（最近7天）
   taskTrendData.value = Array.from({ length: 7 }, (_, i) => {
     const date = today.subtract(6 - i, 'day').format('MM-DD');
@@ -277,7 +278,7 @@ async function loadMockData() {
       overdue: 5 + Math.floor(Math.random() * 8)
     };
   });
-  
+
   // 人员排名
   taskMemberData.value = [
     { userId: 1, userName: '张伟', totalTasks: 45, completedTasks: 42, overdueTasks: 1, completionRate: 93 },
@@ -361,27 +362,27 @@ onMounted(() => {
             { label: '本年', value: 'year' }
           ]"
           placeholder="选择时间范围"
-          style="width: 120px;"
+          style="width: 120px"
           clearable
         />
-        
+
         <!-- 自定义日期范围 -->
         <NDatePicker
           v-if="datePreset === 'custom'"
           v-model:value="dateRange"
           type="daterange"
           clearable
-          style="width: 240px;"
+          style="width: 240px"
         />
-        
-        <NButton @click="handleRefresh" :loading="loading">
+
+        <NButton :loading="loading" @click="handleRefresh">
           <template #icon>
             <NIcon :component="RefreshOutline" aria-hidden="true" />
           </template>
           刷新
         </NButton>
-        
-        <NButton type="primary" @click="handleOpenExport" :loading="exporting">
+
+        <NButton type="primary" :loading="exporting" @click="handleOpenExport">
           <template #icon>
             <NIcon :component="DownloadOutline" aria-hidden="true" />
           </template>

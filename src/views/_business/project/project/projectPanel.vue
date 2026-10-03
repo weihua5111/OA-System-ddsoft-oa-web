@@ -2,17 +2,16 @@
 /**
  * 项目面板组件
  * 源文件: 旧tr/src/views/project/projectPanel.vue
- * 
+ *
  * 功能说明：
  * 1. 项目列表展示
  * 2. 项目进度展示
  */
-import { ref, onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
+import { h } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NDataTable, NProgress, NTag, NButton, NIcon, NEmpty, useMessage } from 'naive-ui';
+import { NButton, NCard, NDataTable, NEmpty, NIcon, NProgress, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 
 const router = useRouter();
 const message = useMessage();
@@ -80,8 +79,6 @@ function viewProjectDetail(project: ProjectItem) {
   router.push(`/project/detail/${project.id}`);
 }
 
-import { h } from 'vue';
-
 onMounted(() => {
   // 加载项目数据
 });
@@ -89,7 +86,7 @@ onMounted(() => {
 
 <template>
   <div class="project-panel">
-    <NCard :bordered="false" style="border-radius: 8px;">
+    <NCard :bordered="false" style="border-radius: 8px">
       <template #header>
         <div class="card-header">
           <span class="card-title">项目管理</span>
@@ -107,8 +104,8 @@ onMounted(() => {
         :bordered="false"
         size="small"
         :row-key="(row: ProjectItem) => row.id"
-        @row-click="viewProjectDetail"
         class="project-table"
+        @row-click="viewProjectDetail"
       />
 
       <div v-if="projectList.length > 0" class="view-more">

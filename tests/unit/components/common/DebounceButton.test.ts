@@ -2,15 +2,15 @@
  * DebounceButton (Element Plus) 组件单元测试
  * @description 防抖按钮组件测试 - index.vue 版本 (Element Plus)
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
 import { nextTick } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import DebounceButton from '@/components/common/DebounceButton/index.vue';
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
 }));
-
-import DebounceButton from '@/components/common/DebounceButton/index.vue';
 
 describe('DebounceButton (index.vue) 组件测试', () => {
   let wrapper: VueWrapper<any>;
@@ -25,7 +25,11 @@ describe('DebounceButton (index.vue) 组件测试', () => {
       },
       global: {
         stubs: {
-          'el-button': { template: '<button class="el-button" :disabled="$attrs.disabled" :loading="$attrs.loading" @click="$emit(\'click\', $event)"><slot /></button>', props: ['disabled', 'loading'] }
+          'el-button': {
+            template:
+              '<button class="el-button" :disabled="$attrs.disabled" :loading="$attrs.loading" @click="$emit(\'click\', $event)"><slot /></button>',
+            props: ['disabled', 'loading']
+          }
         }
       }
     });
@@ -53,11 +57,14 @@ describe('DebounceButton (index.vue) 组件测试', () => {
     });
 
     it('插槽内容渲染', () => {
-      wrapper = createWrapper({}, {
-        slots: {
-          default: '<span>测试按钮</span>'
+      wrapper = createWrapper(
+        {},
+        {
+          slots: {
+            default: '<span>测试按钮</span>'
+          }
         }
-      });
+      );
       expect(wrapper.text()).toContain('测试按钮');
     });
   });

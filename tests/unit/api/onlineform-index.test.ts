@@ -2,51 +2,50 @@
  * 在线表格 API 测试
  * @description 测试 onlineform/index.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchOnlineFormList,
-  fetchOnlineFormDetail,
-  createOnlineForm,
-  updateOnlineForm,
-  deleteOnlineForm,
-  deleteOnlineFormBatch,
-  addOnlineFormViewCount,
-  collectOnlineForm,
-  uncollectOnlineForm,
-  fetchOnlineFormCollectUsers,
-  subscribeOnlineForm,
-  unsubscribeOnlineForm,
-  fetchOnlineFormPermission,
-  fetchOnlineFormContent,
-  fetchUserOnlineFormContent,
-  saveOnlineFormContent,
-  saveOnlineFormContentButton,
-  fetchOnlineFormVersionList,
-  saveOnlineFormVersion,
-  fetchOnlineFormShareUrls,
-  saveOnlineFormShare,
-  fetchOnlineFormShareList,
-  deleteOnlineFormShare,
-  fetchOnlineFormCommentList,
   addOnlineFormComment,
-  deleteOnlineFormComment,
-  likeOnlineFormComment,
-  importOnlineFormExcel,
-  fetchOnlineFormExcelSheets,
-  exportOnlineFormExcel,
-  downloadOnlineFormExcel,
+  addOnlineFormViewCount,
+  batchExportOnlineForms,
   batchImportOnlineFormExcel,
-  fetchExportHistory,
+  collectOnlineForm,
+  createOnlineForm,
   deleteExportHistory,
   deleteExportHistoryBatch,
-  fetchExportSetting,
-  saveExportSetting,
-  batchExportOnlineForms,
+  deleteOnlineForm,
+  deleteOnlineFormBatch,
+  deleteOnlineFormComment,
+  deleteOnlineFormShare,
   downloadBatchExport,
+  downloadOnlineFormExcel,
+  exportOnlineFormExcel,
   fetchExportDataPaged,
+  fetchExportHistory,
+  fetchExportSetting,
+  fetchOnlineFormCollectUsers,
+  fetchOnlineFormCommentList,
+  fetchOnlineFormContent,
+  fetchOnlineFormDetail,
+  fetchOnlineFormExcelSheets,
+  fetchOnlineFormList,
+  fetchOnlineFormPermission,
+  fetchOnlineFormShareList,
+  fetchOnlineFormShareUrls,
+  fetchOnlineFormVersionList,
+  fetchUserOnlineFormContent,
+  importOnlineFormExcel,
+  likeOnlineFormComment,
+  saveExportSetting,
+  saveOnlineFormContent,
+  saveOnlineFormContentButton,
+  saveOnlineFormShare,
+  saveOnlineFormVersion,
+  subscribeOnlineForm,
+  uncollectOnlineForm,
+  unsubscribeOnlineForm,
+  updateOnlineForm
 } from '@/service/api/onlineform/index';
 
 const BASE_URL = '/api';
@@ -61,7 +60,7 @@ describe('fetchOnlineFormList - 查询表单列表', () => {
   it('should return form list', async () => {
     const mockData = [
       { id: 'form-1', name: '请假申请', status: 1 },
-      { id: 'form-2', name: '报销申请', status: 1 },
+      { id: 'form-2', name: '报销申请', status: 1 }
     ];
     mock.onPost(`${BASE_URL}/fe/onlineform/list`).reply(200, mockData);
 
@@ -95,7 +94,7 @@ describe('fetchOnlineFormDetail - 获取表单详情', () => {
     const mockData = {
       id: 'form-1',
       name: '请假申请',
-      content: '{"fields":[]}',
+      content: '{"fields":[]}'
     };
     mock.onGet(`${BASE_URL}/fe/onlineform/form-1`).reply(200, mockData);
 
@@ -184,7 +183,7 @@ describe('fetchOnlineFormCollectUsers - 获取收藏用户列表', () => {
   it('should return collect users', async () => {
     const mockData = [
       { id: 'form-1', name: '张三' },
-      { id: 'form-1', name: '李四' },
+      { id: 'form-1', name: '李四' }
     ];
     mock.onGet(`${BASE_URL}/fe/onlineform/form-1/collect/list`).reply(200, mockData);
 
@@ -223,7 +222,7 @@ describe('fetchOnlineFormContent - 获取表单内容', () => {
   it('should return form content', async () => {
     const mockData = {
       formId: 'form-1',
-      content: '{"fields":[]}',
+      content: '{"fields":[]}'
     };
     mock.onGet(`${BASE_URL}/fe/onlineform/content/form-1`).reply(200, mockData);
 
@@ -246,10 +245,12 @@ describe('saveOnlineFormContent - 保存表单内容', () => {
   it('should save content successfully', async () => {
     mock.onPost(`${BASE_URL}/fe/onlineform/content/save`).reply(200);
 
-    await expect(saveOnlineFormContent({
-      formId: 'form-1',
-      content: '{"fields":[]}',
-    })).resolves.toBeDefined();
+    await expect(
+      saveOnlineFormContent({
+        formId: 'form-1',
+        content: '{"fields":[]}'
+      })
+    ).resolves.toBeDefined();
   });
 });
 
@@ -257,10 +258,12 @@ describe('saveOnlineFormContentButton - 保存表单内容(按钮触发)', () =>
   it('should save button content successfully', async () => {
     mock.onPost(`${BASE_URL}/fe/onlineform/content/save/button`).reply(200);
 
-    await expect(saveOnlineFormContentButton({
-      formId: 'form-1',
-      content: '{"fields":[]}',
-    })).resolves.toBeDefined();
+    await expect(
+      saveOnlineFormContentButton({
+        formId: 'form-1',
+        content: '{"fields":[]}'
+      })
+    ).resolves.toBeDefined();
   });
 });
 
@@ -268,7 +271,7 @@ describe('fetchOnlineFormVersionList - 获取版本列表', () => {
   it('should return version list', async () => {
     const mockData = [
       { versionNo: 1, createTime: '2024-01-01' },
-      { versionNo: 2, createTime: '2024-01-02' },
+      { versionNo: 2, createTime: '2024-01-02' }
     ];
     mock.onGet(`${BASE_URL}/fe/onlineform/version/form-1`).reply(200, mockData);
 
@@ -281,11 +284,13 @@ describe('saveOnlineFormVersion - 保存版本', () => {
   it('should save version successfully', async () => {
     mock.onPost(`${BASE_URL}/fe/onlineform/version/save`).reply(200);
 
-    await expect(saveOnlineFormVersion({
-      formId: 'form-1',
-      versionName: 'v1',
-      content: '{}',
-    })).resolves.toBeDefined();
+    await expect(
+      saveOnlineFormVersion({
+        formId: 'form-1',
+        versionName: 'v1',
+        content: '{}'
+      })
+    ).resolves.toBeDefined();
   });
 });
 
@@ -293,7 +298,7 @@ describe('fetchOnlineFormShareUrls - 获取分享链接', () => {
   it('should return share urls', async () => {
     const mockData = {
       readOnly: 'http://share.readonly.url',
-      edit: 'http://share.edit.url',
+      edit: 'http://share.edit.url'
     };
     mock.onGet(`${BASE_URL}/fe/onlineform/form-1/share/url`).reply(200, mockData);
 
@@ -306,10 +311,12 @@ describe('saveOnlineFormShare - 保存分享', () => {
   it('should save share successfully', async () => {
     mock.onPost(`${BASE_URL}/fe/onlineform/share/save`).reply(200, {});
 
-    await expect(saveOnlineFormShare({
-      formId: 'form-1',
-      shareType: 'readonly',
-    })).resolves.toBeDefined();
+    await expect(
+      saveOnlineFormShare({
+        formId: 'form-1',
+        shareType: 'readonly'
+      })
+    ).resolves.toBeDefined();
   });
 });
 
@@ -317,7 +324,7 @@ describe('fetchOnlineFormShareList - 获取分享列表', () => {
   it('should return share list', async () => {
     const mockData = [
       { id: 's1', shareType: 'readonly' },
-      { id: 's2', shareType: 'edit' },
+      { id: 's2', shareType: 'edit' }
     ];
     mock.onGet(`${BASE_URL}/fe/onlineform/share/list/form-1`).reply(200, mockData);
 
@@ -338,7 +345,7 @@ describe('fetchOnlineFormCommentList - 获取评论列表', () => {
   it('should return comment list', async () => {
     const mockData = [
       { id: 'c1', content: '评论1', userName: '张三' },
-      { id: 'c2', content: '评论2', userName: '李四' },
+      { id: 'c2', content: '评论2', userName: '李四' }
     ];
     mock.onGet(`${BASE_URL}/fe/onlineform/comment/form-1`).reply(200, mockData);
 
@@ -351,20 +358,24 @@ describe('addOnlineFormComment - 添加评论', () => {
   it('should add comment successfully', async () => {
     mock.onPost(`${BASE_URL}/fe/onlineform/comment/add`).reply(200, {});
 
-    await expect(addOnlineFormComment({
-      formId: 'form-1',
-      content: '新评论',
-    })).resolves.toBeDefined();
+    await expect(
+      addOnlineFormComment({
+        formId: 'form-1',
+        content: '新评论'
+      })
+    ).resolves.toBeDefined();
   });
 
   it('should handle reply comment', async () => {
     mock.onPost(`${BASE_URL}/fe/onlineform/comment/add`).reply(200, {});
 
-    await expect(addOnlineFormComment({
-      formId: 'form-1',
-      content: '回复',
-      parentId: 'c1',
-    })).resolves.toBeDefined();
+    await expect(
+      addOnlineFormComment({
+        formId: 'form-1',
+        content: '回复',
+        parentId: 'c1'
+      })
+    ).resolves.toBeDefined();
   });
 });
 
@@ -389,7 +400,9 @@ describe('importOnlineFormExcel - 上传并导入Excel', () => {
     const mockData = { successCount: 100, failCount: 2 };
     mock.onPost(`${BASE_URL}/fe/onlineform/excel/import`).reply(200, mockData);
 
-    const file = new File(['excel content'], 'data.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const file = new File(['excel content'], 'data.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
     const result = await importOnlineFormExcel(file);
     expect(result.data.successCount).toBe(100);
   });
@@ -439,7 +452,7 @@ describe('fetchExportHistory - 查询导出历史记录', () => {
   it('should return export history', async () => {
     const mockData = [
       { id: 'h1', fileName: '导出1.xlsx', createTime: '2024-01-01' },
-      { id: 'h2', fileName: '导出2.xlsx', createTime: '2024-01-02' },
+      { id: 'h2', fileName: '导出2.xlsx', createTime: '2024-01-02' }
     ];
     mock.onGet(`${BASE_URL}/fe/onlineform/export/history`).reply(200, mockData);
 
@@ -508,14 +521,14 @@ describe('fetchExportDataPaged - 获取导出数据(分页)', () => {
       list: [{}, {}, {}],
       total: 100,
       pageNo: 1,
-      pageSize: 10,
+      pageSize: 10
     };
     mock.onGet(`${BASE_URL}/fe/onlineform/export/data/paged`).reply(200, mockData);
 
     const result = await fetchExportDataPaged({
       formId: 'form-1',
       pageNo: 1,
-      pageSize: 10,
+      pageSize: 10
     });
     expect(result.data.total).toBe(100);
   });

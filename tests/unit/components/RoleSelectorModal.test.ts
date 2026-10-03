@@ -2,14 +2,14 @@
  * RoleSelectorModal 组件单元测试
  * @description 角色选择器组件（高性能版）
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import RoleSelectorModal from '@/components/RoleSelectorModal.vue';
 
 vi.mock('@/service/api/system/role', () => ({
   fetchGetRoleList: vi.fn().mockResolvedValue({ error: null, data: { list: [] } })
 }));
-
-import RoleSelectorModal from '@/components/RoleSelectorModal.vue';
 
 describe('RoleSelectorModal 组件测试', () => {
   let wrapper: VueWrapper<any>;
@@ -32,11 +32,13 @@ describe('RoleSelectorModal 组件测试', () => {
       global: {
         stubs: {
           'n-modal': {
-            template: '<div class="n-modal" @update:show="$emit(\'update:show\', $event)"><slot /><slot name="footer" /></div>',
+            template:
+              '<div class="n-modal" @update:show="$emit(\'update:show\', $event)"><slot /><slot name="footer" /></div>',
             props: ['show', 'z-index', 'preset', 'title', 'bordered', 'segmented']
           },
           'n-card': {
-            template: '<div class="n-card"><slot /><template #header-extra><slot name="header-extra" /></template></div>',
+            template:
+              '<div class="n-card"><slot /><template #header-extra><slot name="header-extra" /></template></div>',
             props: ['title', 'bordered', 'size']
           },
           'n-data-table': {

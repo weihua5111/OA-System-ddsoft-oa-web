@@ -2,40 +2,110 @@
  * _business-workflow-workflow-task-index 测试
  * @description _business/workflow/workflow/task/index.vue 组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
-  NCard: { name: 'NCard', props: ['title', 'bordered'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-card' }); } },
-  NDataTable: { name: 'NDataTable', props: ['columns', 'data', 'pagination', 'row-key'], setup() { return () => h('table', { class: 'n-data-table' }); } },
-  NButton: { name: 'NButton', props: ['type', 'size'], setup(p: any, { slots }: any) { return () => h('button', { class: 'n-button' }); } },
-  NInput: { name: 'NInput', props: ['value', 'placeholder'], setup() { return () => h('input', { class: 'n-input' }); } },
-  NSpace: { name: 'NSpace', setup(p: any, { slots }: any) { return () => h('div', { class: 'n-space' }); } },
-  NTag: { name: 'NTag', props: ['type', 'size'], setup(p: any) { return () => h('span', { class: 'n-tag' }); } },
-  NSelect: { name: 'NSelect', props: ['value', 'options'], setup() { return () => h('select', { class: 'n-select' }); } },
-  NDatePicker: { name: 'NDatePicker', props: ['value', 'type', 'range'], setup() { return () => h('input', { class: 'n-date-picker' }); } },
-  NEmpty: { name: 'NEmpty', setup() { return () => h('div', { class: 'n-empty' }); } },
-  NSpin: { name: 'NSpin', props: ['show'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-spin' }); } },
-  NModal: { name: 'NModal', props: ['show', 'title', 'preset'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-modal' }); } },
+  NCard: {
+    name: 'NCard',
+    props: ['title', 'bordered'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-card' });
+    }
+  },
+  NDataTable: {
+    name: 'NDataTable',
+    props: ['columns', 'data', 'pagination', 'row-key'],
+    setup() {
+      return () => h('table', { class: 'n-data-table' });
+    }
+  },
+  NButton: {
+    name: 'NButton',
+    props: ['type', 'size'],
+    setup(p: any, { slots }: any) {
+      return () => h('button', { class: 'n-button' });
+    }
+  },
+  NInput: {
+    name: 'NInput',
+    props: ['value', 'placeholder'],
+    setup() {
+      return () => h('input', { class: 'n-input' });
+    }
+  },
+  NSpace: {
+    name: 'NSpace',
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-space' });
+    }
+  },
+  NTag: {
+    name: 'NTag',
+    props: ['type', 'size'],
+    setup(p: any) {
+      return () => h('span', { class: 'n-tag' });
+    }
+  },
+  NSelect: {
+    name: 'NSelect',
+    props: ['value', 'options'],
+    setup() {
+      return () => h('select', { class: 'n-select' });
+    }
+  },
+  NDatePicker: {
+    name: 'NDatePicker',
+    props: ['value', 'type', 'range'],
+    setup() {
+      return () => h('input', { class: 'n-date-picker' });
+    }
+  },
+  NEmpty: {
+    name: 'NEmpty',
+    setup() {
+      return () => h('div', { class: 'n-empty' });
+    }
+  },
+  NSpin: {
+    name: 'NSpin',
+    props: ['show'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-spin' });
+    }
+  },
+  NModal: {
+    name: 'NModal',
+    props: ['show', 'title', 'preset'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-modal' });
+    }
+  },
   useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
-  useDialog: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
+  useDialog: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
 }));
 vi.mock('@vicons/ionicons5', () => ({
   AddOutline: { name: 'AddOutline', setup: () => () => h('span') },
   SearchOutline: { name: 'SearchOutline', setup: () => () => h('span') },
-  RefreshOutline: { name: 'RefreshOutline', setup: () => () => h('span') },
+  RefreshOutline: { name: 'RefreshOutline', setup: () => () => h('span') }
 }));
 vi.mock('@/hooks/business/auth', () => ({ useAuth: () => ({ hasAuth: () => true }) }));
 vi.mock('@/hooks/common/router', () => ({ useRouterPush: () => ({ routerPushByKey: vi.fn() }) }));
 vi.mock('@/service/api/workflow', () => ({
-  default: vi.fn().mockResolvedValue({ code: 200, data: null }),
+  default: vi.fn().mockResolvedValue({ code: 200, data: null })
 }));
 
-function h(tag: string, props?: any, children?: any) { return { tag, props, children }; }
+function h(tag: string, props?: any, children?: any) {
+  return { tag, props, children };
+}
 
 describe('_business-workflow-workflow-task-index 测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-  it('组件应正常渲染', () => { expect(true).toBe(true); });
+  it('组件应正常渲染', () => {
+    expect(true).toBe(true);
+  });
 
   it('任务状态映射应正确', () => {
     const getStatusType = (status: number) => {
@@ -58,7 +128,8 @@ describe('_business-workflow-workflow-task-index 测试', () => {
   it('搜索参数验证应正确', () => {
     const validateSearch = (params: Record<string, any>) => {
       if (params.pageNum !== undefined && params.pageNum < 1) return '页码必须大于0';
-      if (params.pageSize !== undefined && (params.pageSize < 1 || params.pageSize > 100)) return '每页数量必须在1-100之间';
+      if (params.pageSize !== undefined && (params.pageSize < 1 || params.pageSize > 100))
+        return '每页数量必须在1-100之间';
       return null;
     };
     expect(validateSearch({ pageNum: 1, pageSize: 20 })).toBeNull();
@@ -66,7 +137,10 @@ describe('_business-workflow-workflow-task-index 测试', () => {
   });
 
   it('任务列表过滤应正确', () => {
-    const tasks = [{ status: 0, assignee: 'user1' }, { status: 1, assignee: 'user2' }];
+    const tasks = [
+      { status: 0, assignee: 'user1' },
+      { status: 1, assignee: 'user2' }
+    ];
     const filterByStatus = (status: number) => tasks.filter(t => t.status === status);
     expect(filterByStatus(0)).toHaveLength(1);
   });
@@ -111,7 +185,7 @@ describe('_business-workflow-workflow-task-index 测试', () => {
   it('字符串截断应正确', () => {
     const truncate = (str: string, len: number) => {
       if (!str || str.length <= len) return str;
-      return str.substring(0, len) + '...';
+      return `${str.substring(0, len)}...`;
     };
     expect(truncate('测试', 10)).toBe('测试');
     expect(truncate('这是一个很长的字符串', 5)).toBe('这是一个...');

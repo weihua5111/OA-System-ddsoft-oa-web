@@ -30,10 +30,7 @@ describe('expandBracePath', () => {
   });
 
   it('展开 stores/{a,b}.ts', () => {
-    expect(expandBracePath('stores/{viewport,document}.ts')).toEqual([
-      'stores/viewport.ts',
-      'stores/document.ts'
-    ]);
+    expect(expandBracePath('stores/{viewport,document}.ts')).toEqual(['stores/viewport.ts', 'stores/document.ts']);
   });
 });
 
@@ -59,10 +56,7 @@ describe('extractLedgerDropPaths', () => {
 | 2 | 无 | ⬜ | \`core/missing-never.ts\` | — |
 | 3 | 半 | 🔶 | \`stores/{document,viewport}.ts\` | — |
 `;
-    expect(extractLedgerDropPaths(md)).toEqual([
-      'core/arrange.ts',
-      'stores/{document,viewport}.ts'
-    ]);
+    expect(extractLedgerDropPaths(md)).toEqual(['core/arrange.ts', 'stores/{document,viewport}.ts']);
   });
 });
 

@@ -3,21 +3,13 @@
  * 项目甘特图组件
  * FlowEngine Reborn 前端项目
  */
-import { ref, reactive, onMounted, computed, watch } from 'vue';
-import { NCard, NSpin, NEmpty, NButton, NIcon, NSelect, NSpace, NProgress, NTag, NAvatar, useMessage } from 'naive-ui';
-
-import {
-  ChevronForwardOutline,
-  ChevronBackOutline,
-  TimeOutline
-} from '@vicons/ionicons5';;;
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { NAvatar, NButton, NCard, NEmpty, NIcon, NProgress, NSelect, NSpace, NSpin, NTag, useMessage } from 'naive-ui';
+import { ChevronBackOutline, ChevronForwardOutline, TimeOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
-import type { GanttTask, GanttConfig, Project } from '../types';
+import type { GanttConfig, GanttTask, Project } from '../types';
 import { PROJECT_STATUS_MAP } from '../types';
-import {
-  fetchProjectGanttData,
-  fetchGanttTaskUpdateTime
-} from '../api';
+import { fetchGanttTaskUpdateTime, fetchProjectGanttData } from '../api';
 
 const props = defineProps<{
   projectId?: string;
@@ -57,10 +49,14 @@ const viewRange = reactive({
 /** 时间轴配置 */
 const dayWidth = computed(() => {
   switch (config.viewMode) {
-    case 'day': return 60;
-    case 'week': return 30;
-    case 'month': return 8;
-    default: return 30;
+    case 'day':
+      return 60;
+    case 'week':
+      return 30;
+    case 'month':
+      return 8;
+    default:
+      return 30;
   }
 });
 
@@ -69,7 +65,7 @@ const timeAxis = computed(() => {
   const axis: { date: Date; label: string; isWeekend: boolean; isToday: boolean }[] = [];
   const start = new Date(viewRange.start);
   const end = new Date(viewRange.end);
-  
+
   while (start <= end) {
     const day = start.getDay();
     axis.push({
@@ -80,7 +76,7 @@ const timeAxis = computed(() => {
     });
     start.setDate(start.getDate() + 1);
   }
-  
+
   return axis;
 });
 
@@ -89,13 +85,13 @@ const taskStyles = computed(() => {
   return (task: GanttTask) => {
     const taskStart = new Date(task.startDate);
     const taskEnd = task.endDate ? new Date(task.endDate) : taskStart;
-    
+
     const startOffset = getDateOffset(taskStart);
     const endOffset = getDateOffset(taskEnd);
-    
+
     const left = Math.max(0, startOffset) * dayWidth.value;
     const width = Math.max(dayWidth.value, (endOffset - startOffset + 1) * dayWidth.value);
-    
+
     return {
       left: `${left}px`,
       width: `${width}px`,
@@ -113,7 +109,7 @@ async function loadGanttData() {
     ganttTasks.value = [];
     return;
   }
-  
+
   loading.value = true;
   try {
     const res = await fetchProjectGanttData(props.projectId, config);
@@ -135,22 +131,23 @@ function formatDateLabel(date: Date): string {
   const month = date.getMonth() + 1;
   const day = date.getDate();
   const weekDay = ['日', '一', '二', '三', '四', '五', '六'][date.getDay()];
-  
+
   if (config.viewMode === 'day') {
     return `${month}/${day}`;
   } else if (config.viewMode === 'week') {
     return `${month}/${day}`;
-  } else {
-    return `${month}/${day}`;
   }
+  return `${month}/${day}`;
 }
 
 /** 判断是否是今天 */
 function isToday(date: Date): boolean {
   const today = new Date();
-  return date.getDate() === today.getDate() &&
-         date.getMonth() === today.getMonth() &&
-         date.getFullYear() === today.getFullYear();
+  return (
+    date.getDate() === today.getDate() &&
+    date.getMonth() === today.getMonth() &&
+    date.getFullYear() === today.getFullYear()
+  );
 }
 
 /** 获取日期偏移量 */
@@ -164,7 +161,7 @@ function getDateOffset(date: Date): number {
 function updateViewRange() {
   const start = new Date(currentDate.value);
   const end = new Date(currentDate.value);
-  
+
   switch (config.viewMode) {
     case 'day':
       start.setDate(start.getDate() - 3);
@@ -181,7 +178,7 @@ function updateViewRange() {
       end.setDate(0);
       break;
   }
-  
+
   viewRange.start = start;
   viewRange.end = end;
 }
@@ -219,10 +216,14 @@ function handleTaskClick(task: GanttTask) {
 }
 
 /** 监听配置变化 */
-watch([() => config.viewMode, () => props.projectId], () => {
-  updateViewRange();
-  loadGanttData();
-}, { immediate: true });
+watch(
+  [() => config.viewMode, () => props.projectId],
+  () => {
+    updateViewRange();
+    loadGanttData();
+  },
+  { immediate: true }
+);
 
 /** 生命周期 */
 onMounted(() => {
@@ -236,11 +237,7 @@ onMounted(() => {
     <!-- 工具栏 -->
     <div class="gantt-toolbar">
       <NSpace>
-        <NSelect
-          v-model:value="config.viewMode"
-          :options="viewModeOptions"
-          style="width: 100px"
-        />
+        <NSelect v-model:value="config.viewMode" :options="viewModeOptions" style="width: 100px" />
         <NButtonGroup>
           <NButton @click="handlePrev">
             <template #icon>
@@ -260,12 +257,12 @@ onMounted(() => {
           </NButton>
         </NButtonGroup>
       </NSpace>
-      
+
       <span class="current-range">
         {{ viewRange.start.toLocaleDateString(getLocale()) }} ~ {{ viewRange.end.toLocaleDateString(getLocale()) }}
       </span>
     </div>
-    
+
     <!-- 甘特图容器 -->
     <NCard :bordered="false" class="gantt-container">
       <NSpin :show="loading">
@@ -281,8 +278,12 @@ onMounted(() => {
                 :key="task.id"
                 class="gantt-row"
                 :style="{ height: `${rowHeight}px` }"
+                role="button"
+                tabindex="0"
                 @click="handleTaskClick(task)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <div class="task-info">
                   <!-- 里程碑标记 -->
                   <NIcon aria-hidden="true"><TimeOutline /></NIcon>
@@ -302,7 +303,7 @@ onMounted(() => {
               <NEmpty v-if="ganttTasks.length === 0" description="暂无甘特图数据" />
             </div>
           </div>
-          
+
           <!-- 右侧时间轴 -->
           <div class="gantt-right">
             <!-- 时间轴头部 -->
@@ -311,7 +312,7 @@ onMounted(() => {
                 v-for="(item, index) in timeAxis"
                 :key="index"
                 class="timeline-cell"
-                :class="{ 
+                :class="{
                   'is-weekend': item.isWeekend,
                   'is-today': item.isToday,
                   'is-month-start': item.date.getDate() === 1
@@ -321,7 +322,7 @@ onMounted(() => {
                 <span class="cell-label">{{ item.label }}</span>
               </div>
             </div>
-            
+
             <!-- 时间轴主体 -->
             <div class="gantt-timeline-body">
               <!-- 网格线 -->
@@ -330,14 +331,14 @@ onMounted(() => {
                   v-for="(item, index) in timeAxis"
                   :key="index"
                   class="grid-cell"
-                  :class="{ 
+                  :class="{
                     'is-weekend': item.isWeekend,
                     'is-today': item.isToday
                   }"
                   :style="{ width: `${dayWidth}px` }"
                 />
               </div>
-              
+
               <!-- 任务条 -->
               <div class="gantt-tasks">
                 <div
@@ -359,20 +360,22 @@ onMounted(() => {
                       <polygon points="10,2 18,10 10,18 2,10" fill="#faad14" />
                     </svg>
                   </div>
-                  
+
                   <!-- 任务条 -->
                   <div
                     v-else
                     class="task-bar"
                     :class="{ 'is-critical': task.isCritical }"
                     :style="taskStyles(task)"
+                    role="button"
+                    tabindex="0"
                     @click="handleTaskClick(task)"
-                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
                     <div class="task-bar-content">
                       <span class="task-bar-title">{{ task.title || task.name }}</span>
-                      <span v-if="task.progress !== undefined" class="task-bar-progress">
-                        {{ task.progress }}%
-                      </span>
+                      <span v-if="task.progress !== undefined" class="task-bar-progress">{{ task.progress }}%</span>
                     </div>
                   </div>
                 </div>
@@ -550,7 +553,13 @@ onMounted(() => {
   align-items: center;
   padding: 0 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 

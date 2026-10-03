@@ -1,8 +1,12 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { useAttrs } from 'vue';
 import type { SelectProps } from 'naive-ui';
-
 import { useDict } from '@/hooks/business/dict';
+
+const props = withDefaults(defineProps<Props>(), {
+  immediate: false,
+  multiple: false
+});
 
 defineOptions({ name: 'DictSelect' });
 
@@ -12,11 +16,6 @@ interface Props {
   multiple?: boolean;
   [key: string]: any;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  immediate: false,
-  multiple: false
-});
 
 const value = defineModel<string | string[] | null>('value', { required: false });
 

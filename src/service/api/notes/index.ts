@@ -1,17 +1,17 @@
-﻿/**
+/**
  * 笔记模块 API
  * FlowEngine 社区 OA 模块
  */
 import { request } from '@/service/request';
 import type {
-  NoteItem,
+  NoteCategoryItem,
+  NoteCommentItem,
   NoteDetail,
+  NoteItem,
   NoteQuery,
   NoteSaveParams,
   NoteShareParams,
-  NoteTagItem,
-  NoteCategoryItem,
-  NoteCommentItem
+  NoteTagItem
 } from '@/types/api/notes';
 
 /** ========== 笔记（Note）API ========== */

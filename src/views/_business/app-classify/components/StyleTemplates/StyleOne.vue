@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NAvatar, NBadge, NEmpty, NSpin, NTabs, NTabPane, useMessage } from 'naive-ui';
-
-import { SubMenuComponent } from './index';
+import { computed, onMounted, ref } from 'vue';
+import { NAvatar, NBadge, NCard, NEmpty, NGi, NGrid, NSpin, NTabPane, NTabs, useMessage } from 'naive-ui';
 import { AppCarousel } from '@/views/_business/app-admin/components';
-import { NewsPanel } from './index';
+import { NewsPanel, SubMenuComponent } from './index';
+
+const props = withDefaults(defineProps<Props>(), {
+  data: null
+});
 
 defineOptions({
   name: 'StyleOne'
@@ -27,10 +29,6 @@ interface AppItem {
 interface Props {
   data?: any;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  data: null
-});
 
 const message = useMessage();
 
@@ -123,12 +121,12 @@ onMounted(() => {
 <template>
   <div class="style-one" :style="backgroundStyle">
     <!-- 顶部菜单 -->
-    <div class="top-menu" v-if="menuList.length > 0">
+    <div v-if="menuList.length > 0" class="top-menu">
       <div class="menu-wrapper">
         <SubMenuComponent
-          :menu-list="menuList"
           v-model:selected-keys="selectedKeys"
           v-model:open-keys="openKeys"
+          :menu-list="menuList"
           mode="horizontal"
           :fixed-left="false"
           :parent-p-l-num="21"
@@ -160,8 +158,12 @@ onMounted(() => {
                   v-for="app in appList"
                   :key="app.id"
                   class="app-item"
+                  role="button"
+                  tabindex="0"
                   @click="openApp(app)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <NCard hoverable class="app-card">
                     <div class="app-content">
                       <NBadge :value="app.num || 0" :max="99">
@@ -244,7 +246,13 @@ onMounted(() => {
 
 .app-card {
   border-radius: 12px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .app-card:hover {

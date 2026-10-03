@@ -4,9 +4,8 @@
  *
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ==================== Mock API ====================
 vi.mock('@/service/api/workflow', () => ({
@@ -157,7 +156,7 @@ describe('Workflow Start InitiateProcess - 路由跳转测试', () => {
         formId: detail.formId || '',
         frmVer: detail.frmVer || '',
         taskId: instId,
-        instId: instId,
+        instId,
         start: 'true',
         readOnly: 'false'
       };
@@ -179,7 +178,7 @@ describe('Workflow Start InitiateProcess - 路由跳转测试', () => {
         formId: detail.formId || '',
         frmVer: detail.frmVer || '',
         taskId: instId,
-        instId: instId
+        instId
       };
     };
 

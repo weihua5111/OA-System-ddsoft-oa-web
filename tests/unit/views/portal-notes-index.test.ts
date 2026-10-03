@@ -2,8 +2,8 @@
  * 笔记页面 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import NotesIndex from '@/views/portal/notes/index.vue';
 
 vi.mock('@/service/api/notes', () => ({
@@ -29,7 +29,18 @@ describe('NotesIndex - 页面加载', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     wrapper = mount(NotesIndex, {
-      global: { stubs: { 'n-space': true, 'n-card': true, 'n-tabs': true, 'n-tab-pane': true, 'n-data-table': true, 'n-spin': true, 'n-empty': true, 'n-modal': true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-card': true,
+          'n-tabs': true,
+          'n-tab-pane': true,
+          'n-data-table': true,
+          'n-spin': true,
+          'n-empty': true,
+          'n-modal': true
+        }
+      }
     });
     await flushPromises();
   });
@@ -73,9 +84,20 @@ describe('NotesIndex - 数据加载', () => {
     ];
     const { fetchNoteList } = await import('@/service/api/notes');
     fetchNoteList.mockResolvedValue(mockNotes);
-    
+
     const wrapper = mount(NotesIndex, {
-      global: { stubs: { 'n-space': true, 'n-card': true, 'n-tabs': true, 'n-tab-pane': true, 'n-data-table': true, 'n-spin': true, 'n-empty': true, 'n-modal': true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-card': true,
+          'n-tabs': true,
+          'n-tab-pane': true,
+          'n-data-table': true,
+          'n-spin': true,
+          'n-empty': true,
+          'n-modal': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.noteList).toHaveLength(2);
@@ -85,9 +107,20 @@ describe('NotesIndex - 数据加载', () => {
     const mockNotes = [{ id: 1, title: '置顶笔记', isTop: 1 }];
     const { fetchTopNotes } = await import('@/service/api/notes');
     fetchTopNotes.mockResolvedValue(mockNotes);
-    
+
     const wrapper = mount(NotesIndex, {
-      global: { stubs: { 'n-space': true, 'n-card': true, 'n-tabs': true, 'n-tab-pane': true, 'n-data-table': true, 'n-spin': true, 'n-empty': true, 'n-modal': true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-card': true,
+          'n-tabs': true,
+          'n-tab-pane': true,
+          'n-data-table': true,
+          'n-spin': true,
+          'n-empty': true,
+          'n-modal': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.activeTab = 'top';
@@ -99,9 +132,20 @@ describe('NotesIndex - 数据加载', () => {
     const mockNotes = [{ id: 1, title: '星标笔记', isStar: 1 }];
     const { fetchStarNotes } = await import('@/service/api/notes');
     fetchStarNotes.mockResolvedValue(mockNotes);
-    
+
     const wrapper = mount(NotesIndex, {
-      global: { stubs: { 'n-space': true, 'n-card': true, 'n-tabs': true, 'n-tab-pane': true, 'n-data-table': true, 'n-spin': true, 'n-empty': true, 'n-modal': true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-card': true,
+          'n-tabs': true,
+          'n-tab-pane': true,
+          'n-data-table': true,
+          'n-spin': true,
+          'n-empty': true,
+          'n-modal': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.activeTab = 'star';
@@ -113,9 +157,20 @@ describe('NotesIndex - 数据加载', () => {
     const mockNotes = [{ id: 1, title: '搜索结果' }];
     const { searchNotes } = await import('@/service/api/notes');
     searchNotes.mockResolvedValue(mockNotes);
-    
+
     const wrapper = mount(NotesIndex, {
-      global: { stubs: { 'n-space': true, 'n-card': true, 'n-tabs': true, 'n-tab-pane': true, 'n-data-table': true, 'n-spin': true, 'n-empty': true, 'n-modal': true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-card': true,
+          'n-tabs': true,
+          'n-tab-pane': true,
+          'n-data-table': true,
+          'n-spin': true,
+          'n-empty': true,
+          'n-modal': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.searchKeyword = '测试';
@@ -125,7 +180,18 @@ describe('NotesIndex - 数据加载', () => {
 
   it('应该处理空搜索关键词', async () => {
     const wrapper = mount(NotesIndex, {
-      global: { stubs: { 'n-space': true, 'n-card': true, 'n-tabs': true, 'n-tab-pane': true, 'n-data-table': true, 'n-spin': true, 'n-empty': true, 'n-modal': true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-card': true,
+          'n-tabs': true,
+          'n-tab-pane': true,
+          'n-data-table': true,
+          'n-spin': true,
+          'n-empty': true,
+          'n-modal': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.searchKeyword = '';
@@ -136,9 +202,20 @@ describe('NotesIndex - 数据加载', () => {
   it('应该处理加载错误', async () => {
     const { fetchNoteList } = await import('@/service/api/notes');
     fetchNoteList.mockRejectedValue(new Error('加载失败'));
-    
+
     const wrapper = mount(NotesIndex, {
-      global: { stubs: { 'n-space': true, 'n-card': true, 'n-tabs': true, 'n-tab-pane': true, 'n-data-table': true, 'n-spin': true, 'n-empty': true, 'n-modal': true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-card': true,
+          'n-tabs': true,
+          'n-tab-pane': true,
+          'n-data-table': true,
+          'n-spin': true,
+          'n-empty': true,
+          'n-modal': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.noteList).toHaveLength(0);
@@ -148,7 +225,18 @@ describe('NotesIndex - 数据加载', () => {
 describe('NotesIndex - 笔记操作', () => {
   it('应该打开新建笔记弹窗', () => {
     const wrapper = mount(NotesIndex, {
-      global: { stubs: { 'n-space': true, 'n-card': true, 'n-tabs': true, 'n-tab-pane': true, 'n-data-table': true, 'n-spin': true, 'n-empty': true, 'n-modal': true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-card': true,
+          'n-tabs': true,
+          'n-tab-pane': true,
+          'n-data-table': true,
+          'n-spin': true,
+          'n-empty': true,
+          'n-modal': true
+        }
+      }
     });
     wrapper.vm.handleCreate();
     expect(wrapper.vm.editorVisible).toBe(true);
@@ -160,9 +248,20 @@ describe('NotesIndex - 笔记操作', () => {
     const mockNote = { id: 1, title: '测试笔记' };
     const { fetchNoteDetail } = await import('@/service/api/notes');
     fetchNoteDetail.mockResolvedValue(mockNote);
-    
+
     const wrapper = mount(NotesIndex, {
-      global: { stubs: { 'n-space': true, 'n-card': true, 'n-tabs': true, 'n-tab-pane': true, 'n-data-table': true, 'n-spin': true, 'n-empty': true, 'n-modal': true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-card': true,
+          'n-tabs': true,
+          'n-tab-pane': true,
+          'n-data-table': true,
+          'n-spin': true,
+          'n-empty': true,
+          'n-modal': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleEdit(mockNote);
@@ -173,9 +272,20 @@ describe('NotesIndex - 笔记操作', () => {
   it('应该执行删除笔记', async () => {
     const { deleteNote } = await import('@/service/api/notes');
     deleteNote.mockResolvedValue({ data: true });
-    
+
     const wrapper = mount(NotesIndex, {
-      global: { stubs: { 'n-space': true, 'n-card': true, 'n-tabs': true, 'n-tab-pane': true, 'n-data-table': true, 'n-spin': true, 'n-empty': true, 'n-modal': true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-card': true,
+          'n-tabs': true,
+          'n-tab-pane': true,
+          'n-data-table': true,
+          'n-spin': true,
+          'n-empty': true,
+          'n-modal': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleDelete({ id: 1 });
@@ -185,9 +295,20 @@ describe('NotesIndex - 笔记操作', () => {
   it('应该执行恢复笔记', async () => {
     const { restoreNote } = await import('@/service/api/notes');
     restoreNote.mockResolvedValue({ data: true });
-    
+
     const wrapper = mount(NotesIndex, {
-      global: { stubs: { 'n-space': true, 'n-card': true, 'n-tabs': true, 'n-tab-pane': true, 'n-data-table': true, 'n-spin': true, 'n-empty': true, 'n-modal': true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-card': true,
+          'n-tabs': true,
+          'n-tab-pane': true,
+          'n-data-table': true,
+          'n-spin': true,
+          'n-empty': true,
+          'n-modal': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleRecover({ id: 1 });
@@ -197,9 +318,20 @@ describe('NotesIndex - 笔记操作', () => {
   it('应该切换置顶状态', async () => {
     const { toggleNoteTop } = await import('@/service/api/notes');
     toggleNoteTop.mockResolvedValue({ data: true });
-    
+
     const wrapper = mount(NotesIndex, {
-      global: { stubs: { 'n-space': true, 'n-card': true, 'n-tabs': true, 'n-tab-pane': true, 'n-data-table': true, 'n-spin': true, 'n-empty': true, 'n-modal': true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-card': true,
+          'n-tabs': true,
+          'n-tab-pane': true,
+          'n-data-table': true,
+          'n-spin': true,
+          'n-empty': true,
+          'n-modal': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleToggleTop({ id: 1, isTop: 0 });
@@ -209,9 +341,20 @@ describe('NotesIndex - 笔记操作', () => {
   it('应该切换星标状态', async () => {
     const { toggleNoteStar } = await import('@/service/api/notes');
     toggleNoteStar.mockResolvedValue({ data: true });
-    
+
     const wrapper = mount(NotesIndex, {
-      global: { stubs: { 'n-space': true, 'n-card': true, 'n-tabs': true, 'n-tab-pane': true, 'n-data-table': true, 'n-spin': true, 'n-empty': true, 'n-modal': true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-card': true,
+          'n-tabs': true,
+          'n-tab-pane': true,
+          'n-data-table': true,
+          'n-spin': true,
+          'n-empty': true,
+          'n-modal': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleToggleStar({ id: 1, isStar: 0 });
@@ -220,7 +363,18 @@ describe('NotesIndex - 笔记操作', () => {
 
   it('应该打开分享弹窗', () => {
     const wrapper = mount(NotesIndex, {
-      global: { stubs: { 'n-space': true, 'n-card': true, 'n-tabs': true, 'n-tab-pane': true, 'n-data-table': true, 'n-spin': true, 'n-empty': true, 'n-modal': true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-card': true,
+          'n-tabs': true,
+          'n-tab-pane': true,
+          'n-data-table': true,
+          'n-spin': true,
+          'n-empty': true,
+          'n-modal': true
+        }
+      }
     });
     wrapper.vm.handleShare({ id: 1 });
     expect(wrapper.vm.shareModalVisible).toBe(true);
@@ -229,7 +383,18 @@ describe('NotesIndex - 笔记操作', () => {
 
   it('应该打开日志弹窗', () => {
     const wrapper = mount(NotesIndex, {
-      global: { stubs: { 'n-space': true, 'n-card': true, 'n-tabs': true, 'n-tab-pane': true, 'n-data-table': true, 'n-spin': true, 'n-empty': true, 'n-modal': true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-card': true,
+          'n-tabs': true,
+          'n-tab-pane': true,
+          'n-data-table': true,
+          'n-spin': true,
+          'n-empty': true,
+          'n-modal': true
+        }
+      }
     });
     wrapper.vm.handleLogs({ id: 1 });
     expect(wrapper.vm.recordsModalVisible).toBe(true);
@@ -240,7 +405,18 @@ describe('NotesIndex - 笔记操作', () => {
 describe('NotesIndex - 状态管理', () => {
   it('应该正确切换标签页', async () => {
     const wrapper = mount(NotesIndex, {
-      global: { stubs: { 'n-space': true, 'n-card': true, 'n-tabs': true, 'n-tab-pane': true, 'n-data-table': true, 'n-spin': true, 'n-empty': true, 'n-modal': true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-card': true,
+          'n-tabs': true,
+          'n-tab-pane': true,
+          'n-data-table': true,
+          'n-spin': true,
+          'n-empty': true,
+          'n-modal': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.handleTabChange('star');
@@ -250,7 +426,18 @@ describe('NotesIndex - 状态管理', () => {
 
   it('应该正确处理分页切换', async () => {
     const wrapper = mount(NotesIndex, {
-      global: { stubs: { 'n-space': true, 'n-card': true, 'n-tabs': true, 'n-tab-pane': true, 'n-data-table': true, 'n-spin': true, 'n-empty': true, 'n-modal': true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-card': true,
+          'n-tabs': true,
+          'n-tab-pane': true,
+          'n-data-table': true,
+          'n-spin': true,
+          'n-empty': true,
+          'n-modal': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.handlePageChange(3);
@@ -259,7 +446,18 @@ describe('NotesIndex - 状态管理', () => {
 
   it('应该关闭编辑弹窗', () => {
     const wrapper = mount(NotesIndex, {
-      global: { stubs: { 'n-space': true, 'n-card': true, 'n-tabs': true, 'n-tab-pane': true, 'n-data-table': true, 'n-spin': true, 'n-empty': true, 'n-modal': true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-card': true,
+          'n-tabs': true,
+          'n-tab-pane': true,
+          'n-data-table': true,
+          'n-spin': true,
+          'n-empty': true,
+          'n-modal': true
+        }
+      }
     });
     wrapper.vm.editorVisible = true;
     wrapper.vm.currentNote = { id: 1 };
@@ -271,9 +469,20 @@ describe('NotesIndex - 状态管理', () => {
   it('应该正确保存笔记', async () => {
     const { createNote } = await import('@/service/api/notes');
     createNote.mockResolvedValue({ data: true });
-    
+
     const wrapper = mount(NotesIndex, {
-      global: { stubs: { 'n-space': true, 'n-card': true, 'n-tabs': true, 'n-tab-pane': true, 'n-data-table': true, 'n-spin': true, 'n-empty': true, 'n-modal': true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-card': true,
+          'n-tabs': true,
+          'n-tab-pane': true,
+          'n-data-table': true,
+          'n-spin': true,
+          'n-empty': true,
+          'n-modal': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.isCreating = true;
@@ -285,7 +494,18 @@ describe('NotesIndex - 状态管理', () => {
 describe('NotesIndex - 工具函数', () => {
   it('应该正确获取颜色样式', () => {
     const wrapper = mount(NotesIndex, {
-      global: { stubs: { 'n-space': true, 'n-card': true, 'n-tabs': true, 'n-tab-pane': true, 'n-data-table': true, 'n-spin': true, 'n-empty': true, 'n-modal': true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-card': true,
+          'n-tabs': true,
+          'n-tab-pane': true,
+          'n-data-table': true,
+          'n-spin': true,
+          'n-empty': true,
+          'n-modal': true
+        }
+      }
     });
     expect(wrapper.vm.getColorStyle('red')).toBe('#f5222d');
     expect(wrapper.vm.getColorStyle('blue')).toBe('#1890ff');
@@ -297,9 +517,20 @@ describe('NotesIndex - 错误处理', () => {
   it('应该处理删除失败', async () => {
     const { deleteNote } = await import('@/service/api/notes');
     deleteNote.mockRejectedValue(new Error('删除失败'));
-    
+
     const wrapper = mount(NotesIndex, {
-      global: { stubs: { 'n-space': true, 'n-card': true, 'n-tabs': true, 'n-tab-pane': true, 'n-data-table': true, 'n-spin': true, 'n-empty': true, 'n-modal': true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-card': true,
+          'n-tabs': true,
+          'n-tab-pane': true,
+          'n-data-table': true,
+          'n-spin': true,
+          'n-empty': true,
+          'n-modal': true
+        }
+      }
     });
     await flushPromises();
     try {
@@ -311,9 +542,20 @@ describe('NotesIndex - 错误处理', () => {
   it('应该处理编辑加载失败', async () => {
     const { fetchNoteDetail } = await import('@/service/api/notes');
     fetchNoteDetail.mockRejectedValue(new Error('加载失败'));
-    
+
     const wrapper = mount(NotesIndex, {
-      global: { stubs: { 'n-space': true, 'n-card': true, 'n-tabs': true, 'n-tab-pane': true, 'n-data-table': true, 'n-spin': true, 'n-empty': true, 'n-modal': true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-card': true,
+          'n-tabs': true,
+          'n-tab-pane': true,
+          'n-data-table': true,
+          'n-spin': true,
+          'n-empty': true,
+          'n-modal': true
+        }
+      }
     });
     await flushPromises();
     try {
@@ -325,9 +567,20 @@ describe('NotesIndex - 错误处理', () => {
   it('应该处理保存失败', async () => {
     const { createNote } = await import('@/service/api/notes');
     createNote.mockRejectedValue(new Error('保存失败'));
-    
+
     const wrapper = mount(NotesIndex, {
-      global: { stubs: { 'n-space': true, 'n-card': true, 'n-tabs': true, 'n-tab-pane': true, 'n-data-table': true, 'n-spin': true, 'n-empty': true, 'n-modal': true } }
+      global: {
+        stubs: {
+          'n-space': true,
+          'n-card': true,
+          'n-tabs': true,
+          'n-tab-pane': true,
+          'n-data-table': true,
+          'n-spin': true,
+          'n-empty': true,
+          'n-modal': true
+        }
+      }
     });
     await flushPromises();
     try {

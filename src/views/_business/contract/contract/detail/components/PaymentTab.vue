@@ -4,19 +4,36 @@
  *
  * 整合付款计划、付款记录和收付款统计三个Tab
  */
-import { ref, computed, h } from 'vue';
-import { NCard, NDataTable, NTag, NButton, NIcon, NSpace, NEmpty, NPopconfirm, NTabs, NTabPane, NDrawer, NDrawerContent, NForm, NFormItem, NInput, NInputNumber, NSelect, NDatePicker, NGrid, NGi, NProgress, NStatistic, useMessage } from 'naive-ui';
-import type { DataTableColumns, FormRules, SelectOption } from 'naive-ui';
-
-
-import { getLocale } from '@/utils/format';
-import type { PaymentPlanItem, PaymentRecord, ContractDetail } from '../../types';
+import { computed, h, ref } from 'vue';
 import {
-  savePaymentPlan,
-  deletePaymentPlan,
-  addPaymentRecord,
-  deletePaymentRecord
-} from '../../api';
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NPopconfirm,
+  NProgress,
+  NSelect,
+  NSpace,
+  NStatistic,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, FormRules, SelectOption } from 'naive-ui';
+import { getLocale } from '@/utils/format';
+import type { ContractDetail, PaymentPlanItem, PaymentRecord } from '../../types';
+import { addPaymentRecord, deletePaymentPlan, deletePaymentRecord, savePaymentPlan } from '../../api';
 
 // ==================== Props 定义 ====================
 
@@ -126,13 +143,15 @@ const pendingAmount = computed(() => {
 /** 已逾期金额（计划已过期但未付款的） */
 const overdueAmount = computed(() => {
   const now = new Date().getTime();
-  return props.paymentPlanList
-    ?.filter(plan => {
-      if (plan.status === '1') return false; // 已付款不计算
-      if (!plan.taskTime) return false;
-      return new Date(plan.taskTime).getTime() < now;
-    })
-    ?.reduce((sum, plan) => sum + (plan.amount ?? 0), 0) ?? 0;
+  return (
+    props.paymentPlanList
+      ?.filter(plan => {
+        if (plan.status === '1') return false; // 已付款不计算
+        if (!plan.taskTime) return false;
+        return new Date(plan.taskTime).getTime() < now;
+      })
+      ?.reduce((sum, plan) => sum + (plan.amount ?? 0), 0) ?? 0
+  );
 });
 
 /** 收款进度百分比 */
@@ -149,26 +168,24 @@ const paidProgress = computed(() => {
 
 /** 计划vs实际对比数据 */
 const planVsActualList = computed(() => {
-  return props.paymentPlanList?.map(plan => {
-    const relatedRecords = props.paymentRecordList?.filter(
-      record => record.contractId === plan.id
-    ) ?? [];
-    const actualAmount = relatedRecords.reduce((sum, r) => sum + (r.amount ?? 0), 0);
-    const diff = (plan.amount ?? 0) - actualAmount;
-    const progress = (plan.amount ?? 0) > 0
-      ? Math.round((actualAmount / (plan.amount ?? 1)) * 100)
-      : 0;
+  return (
+    props.paymentPlanList?.map(plan => {
+      const relatedRecords = props.paymentRecordList?.filter(record => record.contractId === plan.id) ?? [];
+      const actualAmount = relatedRecords.reduce((sum, r) => sum + (r.amount ?? 0), 0);
+      const diff = (plan.amount ?? 0) - actualAmount;
+      const progress = (plan.amount ?? 0) > 0 ? Math.round((actualAmount / (plan.amount ?? 1)) * 100) : 0;
 
-    return {
-      id: plan.id,
-      sequenceNo: plan.sequenceNo ?? 1,
-      planAmount: plan.amount ?? 0,
-      actualAmount,
-      diff,
-      progress,
-      status: plan.status ?? '0'
-    };
-  }) ?? [];
+      return {
+        id: plan.id,
+        sequenceNo: plan.sequenceNo ?? 1,
+        planAmount: plan.amount ?? 0,
+        actualAmount,
+        diff,
+        progress,
+        status: plan.status ?? '0'
+      };
+    }) ?? []
+  );
 });
 
 // ==================== 表格列定义 ====================
@@ -241,11 +258,15 @@ const planColumns: DataTableColumns<PaymentPlanItem> = [
         '2': { label: '已逾期', type: 'error' }
       };
       const status = statusMap[row.status ?? '0'] ?? statusMap['0'];
-      return h(NTag, {
-        type: status.type,
-        size: 'small',
-        round: true
-      }, { default: () => status.label });
+      return h(
+        NTag,
+        {
+          type: status.type,
+          size: 'small',
+          round: true
+        },
+        { default: () => status.label }
+      );
     }
   },
   {
@@ -319,22 +340,34 @@ const planColumnsWithActions = computed(() => {
       width: 150,
       fixed: 'right',
       render(row) {
-        return h(NSpace, { size: 'small' }, {
-          default: () => [
-            h(NButton, {
-              size: 'small',
-              type: 'primary',
-              text: true,
-              onClick: () => handleEditPlan(row)
-            }, { default: () => '编辑' }),
-            h(NPopconfirm, {
-              onPositiveClick: () => handleDeletePlan(row.id)
-            }, {
-              trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
-              default: () => '确定删除该计划？'
-            })
-          ]
-        });
+        return h(
+          NSpace,
+          { size: 'small' },
+          {
+            default: () => [
+              h(
+                NButton,
+                {
+                  size: 'small',
+                  type: 'primary',
+                  text: true,
+                  onClick: () => handleEditPlan(row)
+                },
+                { default: () => '编辑' }
+              ),
+              h(
+                NPopconfirm,
+                {
+                  onPositiveClick: () => handleDeletePlan(row.id)
+                },
+                {
+                  trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
+                  default: () => '确定删除该计划？'
+                }
+              )
+            ]
+          }
+        );
       }
     }
   ];
@@ -352,22 +385,34 @@ const recordColumnsWithActions = computed(() => {
       width: 120,
       fixed: 'right',
       render(row) {
-        return h(NSpace, { size: 'small' }, {
-          default: () => [
-            h(NButton, {
-              size: 'small',
-              type: 'primary',
-              text: true,
-              onClick: () => handleEditRecord(row)
-            }, { default: () => '编辑' }),
-            h(NPopconfirm, {
-              onPositiveClick: () => handleDeleteRecord(row.id)
-            }, {
-              trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
-              default: () => '确定删除该记录？'
-            })
-          ]
-        });
+        return h(
+          NSpace,
+          { size: 'small' },
+          {
+            default: () => [
+              h(
+                NButton,
+                {
+                  size: 'small',
+                  type: 'primary',
+                  text: true,
+                  onClick: () => handleEditRecord(row)
+                },
+                { default: () => '编辑' }
+              ),
+              h(
+                NPopconfirm,
+                {
+                  onPositiveClick: () => handleDeleteRecord(row.id)
+                },
+                {
+                  trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
+                  default: () => '确定删除该记录？'
+                }
+              )
+            ]
+          }
+        );
       }
     }
   ];
@@ -485,9 +530,7 @@ async function handleSubmitRecord(): Promise<void> {
     const submitData: PaymentRecord = {
       ...recordForm.value,
       contractId: props.contractData.id,
-      paymentTime: recordForm.value.paymentTime
-        ? new Date(recordForm.value.paymentTime).toISOString()
-        : undefined
+      paymentTime: recordForm.value.paymentTime ? new Date(recordForm.value.paymentTime).toISOString() : undefined
     };
 
     if (editingId.value) {
@@ -556,20 +599,11 @@ const formatDiff = (diff: number) => {
 
 <template>
   <NCard title="收付款管理" :bordered="false" size="small">
-    <NTabs
-      v-model:value="currentTab"
-      type="card"
-      animated
-    >
+    <NTabs v-model:value="currentTab" type="card" animated>
       <!-- 付款计划 Tab -->
       <NTabPane name="plan" tab="付款计划">
         <div class="tab-toolbar">
-          <NButton
-            v-if="editable"
-            type="primary"
-            size="small"
-            @click="openAddPlanDrawer"
-          >
+          <NButton v-if="editable" type="primary" size="small" @click="openAddPlanDrawer">
             <template #icon>
               <NIcon :component="AddOutline" aria-hidden="true" />
             </template>
@@ -586,23 +620,13 @@ const formatDiff = (diff: number) => {
           striped
         />
 
-        <NEmpty
-          v-if="!paymentPlanList?.length"
-          description="暂无付款计划"
-          size="small"
-          style="margin-top: 16px;"
-        />
+        <NEmpty v-if="!paymentPlanList?.length" description="暂无付款计划" size="small" style="margin-top: 16px" />
       </NTabPane>
 
       <!-- 付款记录 Tab -->
       <NTabPane name="record" tab="付款记录">
         <div class="tab-toolbar">
-          <NButton
-            v-if="editable"
-            type="primary"
-            size="small"
-            @click="openAddRecordDrawer"
-          >
+          <NButton v-if="editable" type="primary" size="small" @click="openAddRecordDrawer">
             <template #icon>
               <NIcon :component="AddOutline" aria-hidden="true" />
             </template>
@@ -619,12 +643,7 @@ const formatDiff = (diff: number) => {
           striped
         />
 
-        <NEmpty
-          v-if="!paymentRecordList?.length"
-          description="暂无付款记录"
-          size="small"
-          style="margin-top: 16px;"
-        />
+        <NEmpty v-if="!paymentRecordList?.length" description="暂无付款记录" size="small" style="margin-top: 16px" />
       </NTabPane>
 
       <!-- 收付款统计 Tab -->
@@ -659,8 +678,8 @@ const formatDiff = (diff: number) => {
                     :percentage="receivedProgress"
                     :show-indicator="false"
                     :height="6"
-                    :fill-color="'#67c23a'"
-                    style="margin-top: 4px;"
+                    fill-color="#67c23a"
+                    style="margin-top: 4px"
                   />
                 </div>
               </div>
@@ -701,11 +720,7 @@ const formatDiff = (diff: number) => {
           <div class="section-title">计划 vs 实际对比</div>
 
           <div v-if="planVsActualList.length > 0" class="comparison-list">
-            <div
-              v-for="item in planVsActualList"
-              :key="item.id"
-              class="comparison-item"
-            >
+            <div v-for="item in planVsActualList" :key="item.id" class="comparison-item">
               <div class="comparison-header">
                 <span class="batch-label">第 {{ item.sequenceNo }} 批次</span>
                 <NTag
@@ -728,7 +743,7 @@ const formatDiff = (diff: number) => {
                 </div>
                 <div class="amount-item">
                   <span class="amount-label">差额</span>
-                  <span :class="['amount-value', item.diff > 0 ? 'warning' : 'success']">
+                  <span class="amount-value" :class="[item.diff > 0 ? 'warning' : 'success']">
                     {{ item.diff > 0 ? '-' : '+' }}{{ formatDiff(item.diff) }}
                   </span>
                 </div>
@@ -738,8 +753,8 @@ const formatDiff = (diff: number) => {
                 <NProgress
                   type="line"
                   :percentage="Math.min(item.progress, 100)"
-                  :indicator-text-color="'#67c23a'"
-                  :fill-color="'#67c23a'"
+                  indicator-text-color="#67c23a"
+                  fill-color="#67c23a"
                   :height="8"
                 />
                 <span class="progress-text">{{ item.progress }}%</span>
@@ -747,21 +762,13 @@ const formatDiff = (diff: number) => {
             </div>
           </div>
 
-          <NEmpty
-            v-else
-            description="暂无计划数据"
-            size="small"
-          />
+          <NEmpty v-else description="暂无计划数据" size="small" />
         </div>
       </NTabPane>
     </NTabs>
 
     <!-- 抽屉表单 -->
-    <NDrawer
-      v-model:show="drawerVisible"
-      :width="480"
-      placement="right"
-    >
+    <NDrawer v-model:show="drawerVisible" :width="480" placement="right">
       <NDrawerContent :title="drawerTitle" closable>
         <template #header>
           <span>{{ drawerTitle }}</span>
@@ -775,12 +782,7 @@ const formatDiff = (diff: number) => {
           require-mark-placement="right-hanging"
         >
           <NFormItem label="总批次" path="batchNo">
-            <NInputNumber
-              v-model:value="planForm.batchNo"
-              :min="1"
-              placeholder="请输入总批次"
-              style="width: 100%;"
-            />
+            <NInputNumber v-model:value="planForm.batchNo" :min="1" placeholder="请输入总批次" style="width: 100%" />
           </NFormItem>
 
           <NFormItem label="第几批次" path="sequenceNo">
@@ -788,7 +790,7 @@ const formatDiff = (diff: number) => {
               v-model:value="planForm.sequenceNo"
               :min="1"
               placeholder="请输入第几批次"
-              style="width: 100%;"
+              style="width: 100%"
             />
           </NFormItem>
 
@@ -799,7 +801,7 @@ const formatDiff = (diff: number) => {
               :max="100"
               :precision="2"
               placeholder="请输入付款比例"
-              style="width: 100%;"
+              style="width: 100%"
             />
           </NFormItem>
 
@@ -809,17 +811,12 @@ const formatDiff = (diff: number) => {
               :min="0"
               :precision="2"
               placeholder="请输入付款金额"
-              style="width: 100%;"
+              style="width: 100%"
             />
           </NFormItem>
 
           <NFormItem label="付款条件" path="condition">
-            <NInput
-              v-model:value="planForm.condition"
-              type="textarea"
-              placeholder="请输入付款条件"
-              :rows="2"
-            />
+            <NInput v-model:value="planForm.condition" type="textarea" placeholder="请输入付款条件" :rows="2" />
           </NFormItem>
 
           <NFormItem label="付款方式" path="paymentMethod">
@@ -844,35 +841,25 @@ const formatDiff = (diff: number) => {
               v-model:value="planForm.taskTime"
               type="date"
               placeholder="请选择计划时间"
-              style="width: 100%;"
+              style="width: 100%"
               clearable
             />
           </NFormItem>
 
           <NFormItem label="备注" path="remarks">
-            <NInput
-              v-model:value="planForm.remarks"
-              type="textarea"
-              placeholder="请输入备注"
-              :rows="3"
-            />
+            <NInput v-model:value="planForm.remarks" type="textarea" placeholder="请输入备注" :rows="3" />
           </NFormItem>
         </NForm>
 
         <!-- 付款记录表单 -->
-        <NForm
-          v-else
-          :model="recordForm"
-          label-placement="top"
-          require-mark-placement="right-hanging"
-        >
+        <NForm v-else :model="recordForm" label-placement="top" require-mark-placement="right-hanging">
           <NFormItem label="付款金额" path="amount">
             <NInputNumber
               v-model:value="recordForm.amount"
               :min="0"
               :precision="2"
               placeholder="请输入付款金额"
-              style="width: 100%;"
+              style="width: 100%"
             />
           </NFormItem>
 
@@ -881,7 +868,7 @@ const formatDiff = (diff: number) => {
               v-model:value="recordForm.paymentTime"
               type="datetime"
               placeholder="请选择付款时间"
-              style="width: 100%;"
+              style="width: 100%"
               clearable
             />
           </NFormItem>
@@ -895,26 +882,15 @@ const formatDiff = (diff: number) => {
           </NFormItem>
 
           <NFormItem label="付款人" path="payer">
-            <NInput
-              v-model:value="recordForm.payer"
-              placeholder="请输入付款人"
-            />
+            <NInput v-model:value="recordForm.payer" placeholder="请输入付款人" />
           </NFormItem>
 
           <NFormItem label="收款人" path="payee">
-            <NInput
-              v-model:value="recordForm.payee"
-              placeholder="请输入收款人"
-            />
+            <NInput v-model:value="recordForm.payee" placeholder="请输入收款人" />
           </NFormItem>
 
           <NFormItem label="备注" path="remarks">
-            <NInput
-              v-model:value="recordForm.remarks"
-              type="textarea"
-              placeholder="请输入备注"
-              :rows="3"
-            />
+            <NInput v-model:value="recordForm.remarks" type="textarea" placeholder="请输入备注" :rows="3" />
           </NFormItem>
         </NForm>
 

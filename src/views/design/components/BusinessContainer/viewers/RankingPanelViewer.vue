@@ -1,29 +1,156 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+
+// 20260429-支持动态标题配置
+withDefaults(
+  defineProps<{
+    showBuiltinTitle?: boolean;
+    builtinTitle?: string;
+    builtinMore?: {
+      enabled?: boolean;
+      text?: string;
+      url?: string;
+      openMode?: 'modal' | 'newWindow';
+      modalSize?: {
+        sizeMode?: 'default' | 'custom';
+        width?: number;
+        height?: number;
+      };
+    };
+  }>(),
+  {
+    showBuiltinTitle: true,
+    builtinMore: () => ({ enabled: true })
+  }
+);
+
+const computedTitle = '绩效排行榜';
+
+const timeRange = ref('week');
+
+// 内置更多点击处理
+// 20260429-更多按钮点击处理
+const handleBuiltinMore = () => {
+  if (builtinMore?.url) {
+    if (builtinMore?.openMode === 'newWindow') {
+      window.open(builtinMore.url, '_blank');
+    } else {
+      console.log('跳转至:', builtinMore.url);
+    }
+  } else {
+    console.log('更多按钮点击');
+  }
+};
+
+const topThree = ref([
+  {
+    id: 1,
+    name: '张明',
+    department: '技术研发部',
+    score: 98,
+    avatar:
+      'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="%23ffd700"/><text x="50" y="60" text-anchor="middle" font-size="40" fill="white">1</text></svg>'
+  },
+  {
+    id: 2,
+    name: '李华',
+    department: '市场营销部',
+    score: 95,
+    avatar:
+      'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="%23c0c0c0"/><text x="50" y="60" text-anchor="middle" font-size="40" fill="white">2</text></svg>'
+  },
+  {
+    id: 3,
+    name: '王芳',
+    department: '人力资源部',
+    score: 92,
+    avatar:
+      'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="%23cd7f32"/><text x="50" y="60" text-anchor="middle" font-size="40" fill="white">3</text></svg>'
+  }
+]);
+
+const rankList = ref([
+  {
+    id: 4,
+    name: '刘强',
+    department: '财务部',
+    score: 89,
+    avatar:
+      'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="%23667eea"/><text x="50" y="60" text-anchor="middle" font-size="40" fill="white">刘</text></svg>'
+  },
+  {
+    id: 5,
+    name: '陈静',
+    department: '技术研发部',
+    score: 87,
+    avatar:
+      'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="%23e6a23c"/><text x="50" y="60" text-anchor="middle" font-size="40" fill="white">陈</text></svg>'
+  },
+  {
+    id: 6,
+    name: '赵伟',
+    department: '产品部',
+    score: 85,
+    avatar:
+      'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="%23f56c6c"/><text x="50" y="60" text-anchor="middle" font-size="40" fill="white">赵</text></svg>'
+  },
+  {
+    id: 7,
+    name: '周敏',
+    department: '市场营销部',
+    score: 82,
+    avatar:
+      'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="%2367c23c"/><text x="50" y="60" text-anchor="middle" font-size="40" fill="white">周</text></svg>'
+  },
+  {
+    id: 8,
+    name: '吴涛',
+    department: '技术研发部',
+    score: 80,
+    avatar:
+      'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="%2309c3fc"/><text x="50" y="60" text-anchor="middle" font-size="40" fill="white">吴</text></svg>'
+  }
+]);
+
+const maxScore = computed(() => {
+  const allScores = [...topThree.value, ...rankList.value].map(item => item.score);
+  return Math.max(...allScores);
+});
+</script>
+
 <template>
   <div class="ranking-panel-viewer">
     <!-- 20260429-显示内置标题：根据配置控制标题栏显示 -->
     <div v-if="showBuiltinTitle !== false" class="panel-header">
       <span class="title">{{ builtinTitle || computedTitle }}</span>
       <div class="header-right">
-        <el-radio-group v-model="timeRange" size="small" class="time-selector">
-          <el-radio-button value="day">日</el-radio-button>
-          <el-radio-button value="week">周</el-radio-button>
-          <el-radio-button value="month">月</el-radio-button>
-        </el-radio-group>
-        <el-button
-          v-if="builtinMore?.enabled !== false"
-          type="primary"
-          link
-          size="small"
-          @click="handleBuiltinMore"
-        >{{ builtinMore?.text || '更多' }}<i class="el-icon-arrow-right"></i></el-button>
+        <ElRadioGroup v-model="timeRange" size="small" class="time-selector">
+          <ElRadioButton value="day">日</ElRadioButton>
+          <ElRadioButton value="week">周</ElRadioButton>
+          <ElRadioButton value="month">月</ElRadioButton>
+        </ElRadioGroup>
+        <ElButton v-if="builtinMore?.enabled !== false" type="primary" link size="small" @click="handleBuiltinMore">
+          {{ builtinMore?.text || '更多' }}
+          <i class="el-icon-arrow-right"></i>
+        </ElButton>
       </div>
     </div>
     <div class="panel-content">
       <div class="top-three">
         <div v-for="(item, index) in topThree" :key="item.id" class="top-item" :class="'rank-' + (index + 1)">
           <div class="rank-badge">
-            <svg v-if="index === 0" width="24" height="24" viewBox="0 0 24 24" fill="#ffd700" stroke="#ffd700" stroke-width="2">
-              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+            <svg
+              v-if="index === 0"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="#ffd700"
+              stroke="#ffd700"
+              stroke-width="2"
+            >
+              <polygon
+                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+              />
             </svg>
             <span v-else class="rank-number">{{ index + 1 }}</span>
           </div>
@@ -54,7 +181,7 @@
             <div class="item-dept">{{ item.department }}</div>
           </div>
           <div class="item-progress">
-            <el-progress :percentage="(item.score / maxScore) * 100" :show-text="false" :stroke-width="6" />
+            <ElProgress :percentage="(item.score / maxScore) * 100" :show-text="false" :stroke-width="6" />
           </div>
           <div class="item-score">
             <span class="score-value">{{ item.score }}</span>
@@ -63,79 +190,18 @@
       </div>
 
       <div class="view-more">
-        <el-button type="primary" text>查看完整排行榜</el-button>
+        <ElButton type="primary" text>查看完整排行榜</ElButton>
       </div>
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, computed } from 'vue'
-
-// 20260429-支持动态标题配置
-withDefaults(defineProps<{
-  showBuiltinTitle?: boolean
-  builtinTitle?: string
-  builtinMore?: {
-    enabled?: boolean
-    text?: string
-    url?: string
-    openMode?: 'modal' | 'newWindow'
-    modalSize?: {
-      sizeMode?: 'default' | 'custom'
-      width?: number
-      height?: number
-    }
-  }
-}>(), {
-  showBuiltinTitle: true,
-  builtinMore: () => ({ enabled: true })
-})
-
-const computedTitle = '绩效排行榜'
-
-const timeRange = ref('week')
-
-// 内置更多点击处理
-// 20260429-更多按钮点击处理
-const handleBuiltinMore = () => {
-  if (builtinMore?.url) {
-    if (builtinMore?.openMode === 'newWindow') {
-      window.open(builtinMore.url, '_blank')
-    } else {
-      console.log('跳转至:', builtinMore.url)
-    }
-  } else {
-    console.log('更多按钮点击')
-  }
-}
-
-const topThree = ref([
-  { id: 1, name: '张明', department: '技术研发部', score: 98, avatar: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="%23ffd700"/><text x="50" y="60" text-anchor="middle" font-size="40" fill="white">1</text></svg>' },
-  { id: 2, name: '李华', department: '市场营销部', score: 95, avatar: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="%23c0c0c0"/><text x="50" y="60" text-anchor="middle" font-size="40" fill="white">2</text></svg>' },
-  { id: 3, name: '王芳', department: '人力资源部', score: 92, avatar: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="%23cd7f32"/><text x="50" y="60" text-anchor="middle" font-size="40" fill="white">3</text></svg>' }
-])
-
-const rankList = ref([
-  { id: 4, name: '刘强', department: '财务部', score: 89, avatar: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="%23667eea"/><text x="50" y="60" text-anchor="middle" font-size="40" fill="white">刘</text></svg>' },
-  { id: 5, name: '陈静', department: '技术研发部', score: 87, avatar: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="%23e6a23c"/><text x="50" y="60" text-anchor="middle" font-size="40" fill="white">陈</text></svg>' },
-  { id: 6, name: '赵伟', department: '产品部', score: 85, avatar: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="%23f56c6c"/><text x="50" y="60" text-anchor="middle" font-size="40" fill="white">赵</text></svg>' },
-  { id: 7, name: '周敏', department: '市场营销部', score: 82, avatar: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="%2367c23c"/><text x="50" y="60" text-anchor="middle" font-size="40" fill="white">周</text></svg>' },
-  { id: 8, name: '吴涛', department: '技术研发部', score: 80, avatar: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="%2309c3fc"/><text x="50" y="60" text-anchor="middle" font-size="40" fill="white">吴</text></svg>' }
-])
-
-const maxScore = computed(() => {
-  const allScores = [...topThree.value, ...rankList.value].map(item => item.score)
-  return Math.max(...allScores)
-})
-</script>
 
 <style lang="scss" scoped>
 .ranking-panel-viewer {
   width: 100%;
   min-height: 100%;
   background: #fff;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
 .panel-header {

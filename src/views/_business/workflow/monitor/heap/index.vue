@@ -13,24 +13,30 @@
  * 2026-06-08 从Mock数据迁移到真实API对接
  */
 import { defineOptions } from 'vue';
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { h } from 'vue';
-import { NCard, NGrid, NGi, NStatistic, NTag, NButton, NSpace, NSpin, NAlert, NTabs, NTabPane, useMessage, NProgress, NDataTable, NIcon } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
 import {
-  RefreshOutline,
-  ServerOutline,
-  BarChartOutline
-} from '@vicons/ionicons5';;;
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NGi,
+  NGrid,
+  NIcon,
+  NProgress,
+  NSpace,
+  NSpin,
+  NStatistic,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import { BarChartOutline, RefreshOutline, ServerOutline } from '@vicons/ionicons5';
 
 // 2026-06-08 从Mock迁移：引入真实堆内存监控API
-import {
-  fetchHeapStatus,
-  fetchHeapReport,
-  fetchHeapHistory
-} from '@/service/api/workflow/workflow-monitor';
+import { fetchHeapHistory, fetchHeapReport, fetchHeapStatus } from '@/service/api/workflow/workflow-monitor';
 import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'WorkflowHeapMonitor' });
@@ -108,11 +114,15 @@ const gcHistoryColumns: DataTableColumns = [
     title: 'GC类型',
     key: 'gcType',
     width: 120,
-    render: (row) => {
-      return h(NTag, {
-        type: row.gcType === 'Young GC' ? 'info' : 'warning',
-        size: 'small'
-      }, { default: () => row.gcType });
+    render: row => {
+      return h(
+        NTag,
+        {
+          type: row.gcType === 'Young GC' ? 'info' : 'warning',
+          size: 'small'
+        },
+        { default: () => row.gcType }
+      );
     }
   },
   {
@@ -124,19 +134,19 @@ const gcHistoryColumns: DataTableColumns = [
     title: '耗时(ms)',
     key: 'duration',
     width: 100,
-    render: (row) => row.duration.toFixed(2)
+    render: row => row.duration.toFixed(2)
   },
   {
     title: '堆内存前(MB)',
     key: 'heapBefore',
     width: 120,
-    render: (row) => (row.heapBefore / 1024 / 1024).toFixed(2)
+    render: row => (row.heapBefore / 1024 / 1024).toFixed(2)
   },
   {
     title: '堆内存后(MB)',
     key: 'heapAfter',
     width: 120,
-    render: (row) => (row.heapAfter / 1024 / 1024).toFixed(2)
+    render: row => (row.heapAfter / 1024 / 1024).toFixed(2)
   }
 ];
 
@@ -223,8 +233,8 @@ function useMockDataFallback() {
   const heapUsed = Math.floor(heapMax * (0.4 + Math.random() * 0.3));
 
   heapStatus.value = {
-    heapUsed: heapUsed,
-    heapMax: heapMax,
+    heapUsed,
+    heapMax,
     heapCommitted: Math.floor(heapMax * 0.8),
     nonHeapUsed: 128 * 1024 * 1024,
     nonHeapMax: 256 * 1024 * 1024,
@@ -253,7 +263,7 @@ function generateHeapReportFromTrend(trend: string) {
     const used = base + Math.random() * variance;
     heapReportData.value.push({
       time: new Date(now - i * 60000).toLocaleTimeString(getLocale()),
-      used: used,
+      used,
       max: heapStatus.value.heapMax
     });
   }
@@ -274,8 +284,8 @@ function generateHeapReport() {
     const used = base + Math.random() * variance;
     heapReportData.value.push({
       time: new Date(now - i * 60000).toLocaleTimeString(getLocale()),
-      used: used,
-      max: max
+      used,
+      max
     });
   }
 }
@@ -298,8 +308,8 @@ function generateGcHistory() {
       gcType: isYoung ? 'Young GC' : 'Old GC',
       gcCount: i + 1,
       duration: isYoung ? 10 + Math.random() * 50 : 50 + Math.random() * 200,
-      heapBefore: heapBefore,
-      heapAfter: heapAfter
+      heapBefore,
+      heapAfter
     });
   }
 }
@@ -405,9 +415,7 @@ const formatPercent = (used: number, max: number) => {
               </NTag>
             </div>
           </template>
-          <span>
-            已使用: {{ heapUsedGB }}GB / 最大: {{ heapMaxGB }}GB
-          </span>
+          <span>已使用: {{ heapUsedGB }}GB / 最大: {{ heapMaxGB }}GB</span>
         </NAlert>
 
         <!-- 堆内存状态卡片 -->
@@ -512,11 +520,7 @@ const formatPercent = (used: number, max: number) => {
               <div class="report-container">
                 <div class="report-title">堆内存使用率历史趋势 (最近30分钟)</div>
                 <div class="report-chart">
-                  <div
-                    v-for="(item, index) in heapReportData"
-                    :key="index"
-                    class="report-bar"
-                  >
+                  <div v-for="(item, index) in heapReportData" :key="index" class="report-bar">
                     <div
                       class="report-bar-fill"
                       :style="{ height: `${(item.used / item.max) * 100}%` }"
@@ -527,11 +531,11 @@ const formatPercent = (used: number, max: number) => {
                 </div>
                 <div class="report-legend">
                   <div class="legend-item">
-                    <div class="legend-color" style="background: #1890ff;"></div>
+                    <div class="legend-color" style="background: #1890ff"></div>
                     <span>已使用内存</span>
                   </div>
                   <div class="legend-item">
-                    <div class="legend-color" style="background: var(--hover-bg-color);"></div>
+                    <div class="legend-color" style="background: var(--hover-bg-color)"></div>
                     <span>可用内存</span>
                   </div>
                 </div>

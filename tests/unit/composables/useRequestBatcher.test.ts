@@ -2,8 +2,8 @@
  * useRequestBatcher 单元测试
  * 测试请求批量合并功能
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { useRequestBatcher, createBatcherFactory } from '@/composables/useRequestBatcher';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createBatcherFactory, useRequestBatcher } from '@/composables/useRequestBatcher';
 
 describe('useRequestBatcher', () => {
   beforeEach(() => {
@@ -58,10 +58,12 @@ describe('useRequestBatcher', () => {
     });
 
     it('达到批量大小阈值时应该立即执行', async () => {
-      const batchRequest = vi.fn().mockResolvedValue(new Map([
-        ['key1', 'value1'],
-        ['key2', 'value2']
-      ]));
+      const batchRequest = vi.fn().mockResolvedValue(
+        new Map([
+          ['key1', 'value1'],
+          ['key2', 'value2']
+        ])
+      );
       const batcher = useRequestBatcher<string, string>({
         batchKey: 'test',
         batchSize: 2,
@@ -139,11 +141,13 @@ describe('useRequestBatcher', () => {
 
   describe('批量请求分发结果', () => {
     it('应该正确分发请求结果', async () => {
-      const batchRequest = vi.fn().mockResolvedValue(new Map([
-        ['key1', 'value1'],
-        ['key2', 'value2'],
-        ['key3', 'value3']
-      ]));
+      const batchRequest = vi.fn().mockResolvedValue(
+        new Map([
+          ['key1', 'value1'],
+          ['key2', 'value2'],
+          ['key3', 'value3']
+        ])
+      );
       const batcher = useRequestBatcher<string, string>({
         batchKey: 'test',
         batchSize: 10,
@@ -205,9 +209,9 @@ describe('useRequestBatcher', () => {
 
   describe('loading 状态', () => {
     it('执行批量请求时 loading 应该为 true', async () => {
-      const batchRequest = vi.fn().mockImplementation(() =>
-        new Promise(r => setTimeout(() => r(new Map([['key1', 'value1']])), 50))
-      );
+      const batchRequest = vi
+        .fn()
+        .mockImplementation(() => new Promise(r => setTimeout(() => r(new Map([['key1', 'value1']])), 50)));
       const batcher = useRequestBatcher<string, string>({
         batchKey: 'test',
         batchSize: 10,

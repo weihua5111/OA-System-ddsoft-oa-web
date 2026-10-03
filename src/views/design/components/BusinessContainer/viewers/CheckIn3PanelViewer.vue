@@ -1,20 +1,180 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+
+// 20260429-支持动态标题配置
+withDefaults(
+  defineProps<{
+    showBuiltinTitle?: boolean;
+    builtinTitle?: string;
+    builtinMore?: {
+      enabled?: boolean;
+      text?: string;
+      url?: string;
+      openMode?: 'modal' | 'newWindow';
+      modalSize?: {
+        sizeMode?: 'default' | 'custom';
+        width?: number;
+        height?: number;
+      };
+    };
+  }>(),
+  {
+    showBuiltinTitle: true,
+    builtinMore: () => ({ enabled: true })
+  }
+);
+
+interface CalendarDay {
+  date: Date | null;
+  day: number;
+  isToday: boolean;
+  isWeekend: boolean;
+  hasRecord: boolean;
+  recordType: string;
+}
+
+const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
+const currentMonth = ref('');
+const currentYear = ref(new Date().getFullYear());
+const currentMonthIndex = ref(new Date().getMonth());
+const currentTime = ref('');
+const hasCheckedToday = ref(false);
+let timer: number | null = null;
+
+const totalDays = computed(() => {
+  const year = currentYear.value;
+  const month = currentMonthIndex.value;
+  const firstDay = new Date(year, month, 1);
+  const lastDay = new Date(year, month + 1, 0);
+  const days = lastDay.getDate();
+  let count = 0;
+  for (let i = 1; i <= days; i++) {
+    const date = new Date(year, month, i);
+    const day = date.getDay();
+    if (day !== 0 && day !== 6) count++;
+  }
+  return count;
+});
+
+const normalDays = ref(18);
+const lateDays = ref(2);
+const absentDays = ref(0);
+
+const calendarDays = computed(() => {
+  const year = currentYear.value;
+  const month = currentMonthIndex.value;
+  const firstDay = new Date(year, month, 1);
+  const lastDay = new Date(year, month + 1, 0);
+  const days: CalendarDay[] = [];
+
+  const startWeekday = firstDay.getDay() === 0 ? 7 : firstDay.getDay();
+  for (let i = 1; i < startWeekday; i++) {
+    days.push({ date: null, day: 0, isToday: false, isWeekend: false, hasRecord: false, recordType: '' });
+  }
+
+  const today = new Date();
+  for (let i = 1; i <= lastDay.getDate(); i++) {
+    const date = new Date(year, month, i);
+    const day = date.getDay();
+    const isWeekend = day === 0 || day === 6;
+    const isToday = date.toDateString() === today.toDateString();
+
+    const hasRecord = !isWeekend && i <= 20 && Math.random() > 0.2;
+    let recordType = 'normal';
+    if (hasRecord) {
+      const rand = Math.random();
+      if (rand > 0.9) recordType = 'late';
+      else if (rand > 0.85) recordType = 'early';
+      else if (rand > 0.8) recordType = 'absent';
+    }
+
+    days.push({
+      date,
+      day: i,
+      isToday,
+      isWeekend,
+      hasRecord,
+      recordType
+    });
+  }
+
+  return days;
+});
+
+const todayStatus = computed(() => {
+  if (hasCheckedToday.value) {
+    return { type: 'checked', text: '今日已打卡', class: 'success' };
+  }
+  const now = new Date();
+  const hours = now.getHours();
+  if (hours >= 9) {
+    return { type: 'late', text: '已迟到', class: 'warning' };
+  }
+  return { type: 'pending', text: '等待打卡', class: 'pending' };
+});
+
+const updateMonth = () => {
+  const months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
+  currentMonth.value = `${currentYear.value}年${months[currentMonthIndex.value]}`;
+};
+
+const prevMonth = () => {
+  if (currentMonthIndex.value === 0) {
+    currentMonthIndex.value = 11;
+    currentYear.value--;
+  } else {
+    currentMonthIndex.value--;
+  }
+  updateMonth();
+};
+
+const nextMonth = () => {
+  if (currentMonthIndex.value === 11) {
+    currentMonthIndex.value = 0;
+    currentYear.value++;
+  } else {
+    currentMonthIndex.value++;
+  }
+  updateMonth();
+};
+
+const updateTime = () => {
+  const now = new Date();
+  currentTime.value = now.toLocaleTimeString('zh-CN');
+};
+
+const handleCheckIn = () => {
+  hasCheckedToday.value = true;
+};
+
+onMounted(() => {
+  updateMonth();
+  updateTime();
+  timer = window.setInterval(updateTime, 1000);
+});
+
+onUnmounted(() => {
+  if (timer) clearInterval(timer);
+});
+</script>
+
 <template>
   <div class="checkin3-panel-viewer">
     <!-- 20260429-显示内置标题：根据配置控制标题栏显示 -->
     <div v-if="showBuiltinTitle !== false" class="panel-header">
       <span class="title">{{ builtinTitle || '考勤日历' }}</span>
       <div class="header-actions">
-        <el-button text @click="prevMonth">
+        <ElButton text @click="prevMonth">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polyline points="15 18 9 12 15 6"/>
+            <polyline points="15 18 9 12 15 6" />
           </svg>
-        </el-button>
+        </ElButton>
         <span class="current-month">{{ currentMonth }}</span>
-        <el-button text @click="nextMonth">
+        <ElButton text @click="nextMonth">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polyline points="9 18 15 12 9 6"/>
+            <polyline points="9 18 15 12 9 6" />
           </svg>
-        </el-button>
+        </ElButton>
       </div>
     </div>
     <div class="panel-content">
@@ -49,13 +209,13 @@
             :key="index"
             class="calendar-day"
             :class="{
-              'empty': !day.date,
-              'today': day.isToday,
+              empty: !day.date,
+              today: day.isToday,
               'has-record': day.hasRecord,
               'record-late': day.recordType === 'late',
               'record-absent': day.recordType === 'absent',
               'record-early': day.recordType === 'early',
-              'weekend': day.isWeekend
+              weekend: day.isWeekend
             }"
           >
             <template v-if="day.date">
@@ -92,183 +252,34 @@
             <span class="time-value">{{ currentTime }}</span>
           </div>
           <div class="checkin-status" :class="todayStatus.class">
-            <svg v-if="todayStatus.type === 'checked'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="20 6 9 17 4 12"/>
+            <svg
+              v-if="todayStatus.type === 'checked'"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <polyline points="20 6 9 17 4 12" />
             </svg>
             {{ todayStatus.text }}
           </div>
         </div>
-        <el-button type="primary" size="large" class="checkin-btn" @click="handleCheckIn">
+        <ElButton type="primary" size="large" class="checkin-btn" @click="handleCheckIn">
           {{ todayStatus.type === 'checked' ? '已打卡' : '立即打卡' }}
-        </el-button>
+        </ElButton>
       </div>
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
-
-// 20260429-支持动态标题配置
-withDefaults(defineProps<{
-  showBuiltinTitle?: boolean
-  builtinTitle?: string
-  builtinMore?: {
-    enabled?: boolean
-    text?: string
-    url?: string
-    openMode?: 'modal' | 'newWindow'
-    modalSize?: {
-      sizeMode?: 'default' | 'custom'
-      width?: number
-      height?: number
-    }
-  }
-}>(), {
-  showBuiltinTitle: true,
-  builtinMore: () => ({ enabled: true })
-})
-
-interface CalendarDay {
-  date: Date | null
-  day: number
-  isToday: boolean
-  isWeekend: boolean
-  hasRecord: boolean
-  recordType: string
-}
-
-const weekdays = ['一', '二', '三', '四', '五', '六', '日']
-const currentMonth = ref('')
-const currentYear = ref(new Date().getFullYear())
-const currentMonthIndex = ref(new Date().getMonth())
-const currentTime = ref('')
-const hasCheckedToday = ref(false)
-let timer: number | null = null
-
-const totalDays = computed(() => {
-  const year = currentYear.value
-  const month = currentMonthIndex.value
-  const firstDay = new Date(year, month, 1)
-  const lastDay = new Date(year, month + 1, 0)
-  const days = lastDay.getDate()
-  let count = 0
-  for (let i = 1; i <= days; i++) {
-    const date = new Date(year, month, i)
-    const day = date.getDay()
-    if (day !== 0 && day !== 6) count++
-  }
-  return count
-})
-
-const normalDays = ref(18)
-const lateDays = ref(2)
-const absentDays = ref(0)
-
-const calendarDays = computed(() => {
-  const year = currentYear.value
-  const month = currentMonthIndex.value
-  const firstDay = new Date(year, month, 1)
-  const lastDay = new Date(year, month + 1, 0)
-  const days: CalendarDay[] = []
-
-  let startWeekday = firstDay.getDay() === 0 ? 7 : firstDay.getDay()
-  for (let i = 1; i < startWeekday; i++) {
-    days.push({ date: null, day: 0, isToday: false, isWeekend: false, hasRecord: false, recordType: '' })
-  }
-
-  const today = new Date()
-  for (let i = 1; i <= lastDay.getDate(); i++) {
-    const date = new Date(year, month, i)
-    const day = date.getDay()
-    const isWeekend = day === 0 || day === 6
-    const isToday = date.toDateString() === today.toDateString()
-
-    const hasRecord = !isWeekend && i <= 20 && Math.random() > 0.2
-    let recordType = 'normal'
-    if (hasRecord) {
-      const rand = Math.random()
-      if (rand > 0.9) recordType = 'late'
-      else if (rand > 0.85) recordType = 'early'
-      else if (rand > 0.8) recordType = 'absent'
-    }
-
-    days.push({
-      date,
-      day: i,
-      isToday,
-      isWeekend,
-      hasRecord,
-      recordType
-    })
-  }
-
-  return days
-})
-
-const todayStatus = computed(() => {
-  if (hasCheckedToday.value) {
-    return { type: 'checked', text: '今日已打卡', class: 'success' }
-  }
-  const now = new Date()
-  const hours = now.getHours()
-  if (hours >= 9) {
-    return { type: 'late', text: '已迟到', class: 'warning' }
-  }
-  return { type: 'pending', text: '等待打卡', class: 'pending' }
-})
-
-const updateMonth = () => {
-  const months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
-  currentMonth.value = `${currentYear.value}年${months[currentMonthIndex.value]}`
-}
-
-const prevMonth = () => {
-  if (currentMonthIndex.value === 0) {
-    currentMonthIndex.value = 11
-    currentYear.value--
-  } else {
-    currentMonthIndex.value--
-  }
-  updateMonth()
-}
-
-const nextMonth = () => {
-  if (currentMonthIndex.value === 11) {
-    currentMonthIndex.value = 0
-    currentYear.value++
-  } else {
-    currentMonthIndex.value++
-  }
-  updateMonth()
-}
-
-const updateTime = () => {
-  const now = new Date()
-  currentTime.value = now.toLocaleTimeString('zh-CN')
-}
-
-const handleCheckIn = () => {
-  hasCheckedToday.value = true
-}
-
-onMounted(() => {
-  updateMonth()
-  updateTime()
-  timer = window.setInterval(updateTime, 1000)
-})
-
-onUnmounted(() => {
-  if (timer) clearInterval(timer)
-})
-</script>
 
 <style lang="scss" scoped>
 .checkin3-panel-viewer {
   width: 100%;
   min-height: 100%;
   background: #f5f7fa;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
 .panel-header {
@@ -323,9 +334,15 @@ onUnmounted(() => {
   font-weight: 700;
   color: #333;
 
-  &.success { color: #52c41a; }
-  &.warning { color: #fa8c16; }
-  &.info { color: #f5222d; }
+  &.success {
+    color: #52c41a;
+  }
+  &.warning {
+    color: #fa8c16;
+  }
+  &.info {
+    color: #f5222d;
+  }
 }
 
 .stat-label {
@@ -420,10 +437,18 @@ onUnmounted(() => {
   position: absolute;
   bottom: 4px;
 
-  &.normal { background: #52c41a; }
-  &.late { background: #fa8c16; }
-  &.absent { background: #f5222d; }
-  &.early { background: #722ed1; }
+  &.normal {
+    background: #52c41a;
+  }
+  &.late {
+    background: #fa8c16;
+  }
+  &.absent {
+    background: #f5222d;
+  }
+  &.early {
+    background: #722ed1;
+  }
 }
 
 .legend {
@@ -446,10 +471,18 @@ onUnmounted(() => {
   height: 8px;
   border-radius: 50%;
 
-  &.normal { background: #52c41a; }
-  &.late { background: #fa8c16; }
-  &.absent { background: #f5222d; }
-  &.early { background: #722ed1; }
+  &.normal {
+    background: #52c41a;
+  }
+  &.late {
+    background: #fa8c16;
+  }
+  &.absent {
+    background: #f5222d;
+  }
+  &.early {
+    background: #722ed1;
+  }
 }
 
 .today-checkin {

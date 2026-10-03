@@ -1,5 +1,5 @@
-﻿import axios from 'axios'
-import type { SSOUser, SSOResult } from './sso'
+import axios from 'axios';
+import type { SSOResult, SSOUser } from './sso';
 
 // 20260324-陈伟华-SSO 认证 API
 // 功能：封装所有与后端的认证交互
@@ -12,34 +12,34 @@ const request = axios.create({
   headers: {
     'Content-Type': 'application/json'
   }
-})
+});
 
 // 请求拦截器
 request.interceptors.request.use(
-  (config) => {
+  config => {
     // 20260324-陈伟华-添加应用 ID 和 Token
-    config.headers['X-App-Id'] = import.meta.env.VITE_APP_ID
-    const token = localStorage.getItem('sso_token')
+    config.headers['X-App-Id'] = import.meta.env.VITE_APP_ID;
+    const token = localStorage.getItem('sso_token');
     if (token) {
-      config.headers['Authorization'] = `Bearer ${token}`
+      config.headers.Authorization = `Bearer ${token}`;
     }
-    return config
+    return config;
   },
-  (error) => {
-    return Promise.reject(error)
+  error => {
+    return Promise.reject(error);
   }
-)
+);
 
 // 响应拦截器
 request.interceptors.response.use(
-  (response) => {
-    return response.data
+  response => {
+    return response.data;
   },
-  (error) => {
-    console.error('[SSO API] 请求失败:', error)
-    return Promise.reject(error)
+  error => {
+    console.error('[SSO API] 请求失败:', error);
+    return Promise.reject(error);
   }
-)
+);
 
 /**
  * 20260324-陈伟华-SSO 登录接口
@@ -47,35 +47,31 @@ request.interceptors.response.use(
  * @param password 密码
  * @param appId 应用 ID
  */
-export async function ssoLogin(
-  username: string,
-  password: string,
-  appId?: string
-): Promise<SSOResult> {
+export async function ssoLogin(username: string, password: string, appId?: string): Promise<SSOResult> {
   try {
     const response = await request.post<SSOResult>('/sso/api/login', {
       username,
       password,
       appId: appId || import.meta.env.VITE_APP_ID
-    })
+    });
 
     if (response.success) {
       return {
         success: true,
         token: response.token,
         user: response.user
-      }
+      };
     }
 
     return {
       success: false,
       error: response.error || '登录失败'
-    }
+    };
   } catch (error: any) {
     return {
       success: false,
       error: error.response?.data?.message || error.message || '网络错误'
-    }
+    };
   }
 }
 
@@ -84,22 +80,19 @@ export async function ssoLogin(
  * @param token JWT Token
  * @param appId 应用 ID
  */
-export async function verifyToken(
-  token: string,
-  appId?: string
-): Promise<SSOResult> {
+export async function verifyToken(token: string, appId?: string): Promise<SSOResult> {
   try {
     const response = await request.post<SSOResult>('/sso/api/verify', {
       token,
       appId: appId || import.meta.env.VITE_APP_ID
-    })
+    });
 
-    return response
+    return response;
   } catch (error: any) {
     return {
       success: false,
       error: error.response?.data?.message || error.message || '验证失败'
-    }
+    };
   }
 }
 
@@ -109,8 +102,8 @@ export async function verifyToken(
  */
 export async function ssoLogout(token: string): Promise<void> {
   try {
-    await request.post('/sso/api/logout', { token })
+    await request.post('/sso/api/logout', { token });
   } catch (error) {
-    console.error('[SSO API] 登出失败:', error)
+    console.error('[SSO API] 登出失败:', error);
   }
 }

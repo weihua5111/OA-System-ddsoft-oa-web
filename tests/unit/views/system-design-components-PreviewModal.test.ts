@@ -4,16 +4,14 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/system-design', () => ({
-  fetchGetSystemDesignList: vi.fn(),
+  fetchGetSystemDesignList: vi.fn()
 }));
 
-const routes = [
-  { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-];
+const routes = [{ path: '/', name: 'home', component: { template: '<div>Home</div>' } }];
 
 describe('PreviewModal - 组件初始化测试', () => {
   let router: ReturnType<typeof createRouter>;
@@ -46,7 +44,7 @@ describe('PreviewModal - 数据展示测试', () => {
     const config = {
       name: '我的设计',
       type: '页面设计',
-      components: [{ id: '1', name: 'Button' }],
+      components: [{ id: '1', name: 'Button' }]
     };
     expect(config.components).toHaveLength(1);
   });
@@ -68,7 +66,9 @@ describe('PreviewModal - 数据展示测试', () => {
 describe('PreviewModal - 交互功能测试', () => {
   it('应正确处理关闭事件', () => {
     let closed = false;
-    const handleClose = () => { closed = true; };
+    const handleClose = () => {
+      closed = true;
+    };
     handleClose();
     expect(closed).toBe(true);
   });
@@ -81,7 +81,9 @@ describe('PreviewModal - 交互功能测试', () => {
 
   it('应正确处理缩放操作', () => {
     const zoom = { value: 100 };
-    const setZoom = (level: number) => { zoom.value = Math.min(200, Math.max(50, level)); };
+    const setZoom = (level: number) => {
+      zoom.value = Math.min(200, Math.max(50, level));
+    };
     setZoom(150);
     expect(zoom.value).toBe(150);
     setZoom(300);
@@ -126,7 +128,7 @@ describe('PreviewModal - 状态管理测试', () => {
 describe('PreviewModal - 数据验证测试', () => {
   it('应正确验证预览数据完整性', () => {
     const validateData = (data: { id?: number; name?: string }) => {
-      return !!(data.id && data.name);
+      return Boolean(data.id && data.name);
     };
     expect(validateData({ id: 1, name: 'Test' })).toBe(true);
     expect(validateData({ id: 1 })).toBe(false);

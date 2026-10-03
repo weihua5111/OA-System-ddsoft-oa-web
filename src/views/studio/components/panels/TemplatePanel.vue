@@ -9,21 +9,10 @@ import type { ObjectDirective } from 'vue';
 import { useDocumentStore, useSelectionStore, useViewportStore } from '../../stores';
 import { BOARD_TEMPLATES, type BoardTemplate } from '../../templates/catalog';
 import { PAGE_TEMPLATES, type PageTemplate } from '../../templates/pageTemplates';
-import {
-  groupUiComponentPresets,
-  type UiComponentPreset
-} from '../../templates/uiPresets';
+import { type UiComponentPreset, groupUiComponentPresets } from '../../templates/uiPresets';
 import { nodesBounds, prepareTemplateAtViewCenter } from '../../templates/apply';
-import {
-  resolveTemplateBuild,
-  templateInsertLabel,
-  type TemplateSource
-} from '../../templates/resolve';
-import {
-  usePanelDrag,
-  type PanelDragSource,
-  type TemplateDragItem
-} from '../../composables/useDragFromPanel';
+import { type TemplateSource, resolveTemplateBuild, templateInsertLabel } from '../../templates/resolve';
+import { type PanelDragSource, type TemplateDragItem, usePanelDrag } from '../../composables/useDragFromPanel';
 import type { ComponentSchema } from '../../types/schema';
 
 defineOptions({ name: 'StudioTemplatePanel' });
@@ -53,11 +42,7 @@ const PREVIEW_BY_SOURCE: Record<TemplateSource, { width: number; height: number 
   board: { width: 220, height: 64 }
 };
 
-function makeDragSource(
-  source: TemplateSource,
-  id: string,
-  label: string
-): PanelDragSource {
+function makeDragSource(source: TemplateSource, id: string, label: string): PanelDragSource {
   const item: TemplateDragItem = {
     source,
     id,
@@ -69,9 +54,7 @@ function makeDragSource(
 
 /** 静态目录 → 稳定拖源对象。20260923-chenweihua */
 const uiDragById = new Map(
-  uiGroups.flatMap(g =>
-    g.items.map(item => [item.id, makeDragSource('ui', item.id, item.label)] as const)
-  )
+  uiGroups.flatMap(g => g.items.map(item => [item.id, makeDragSource('ui', item.id, item.label)] as const))
 );
 const pageDragById = new Map(
   PAGE_TEMPLATES.map(item => [item.id, makeDragSource('page', item.id, item.name)] as const)

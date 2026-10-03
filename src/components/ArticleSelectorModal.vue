@@ -7,25 +7,11 @@
  * - 支持传入初始值
  * @performance shallowRef、防抖、useDebounceFn、分页懒加载
  */
-import { ref, shallowRef, watch, computed } from 'vue';
-import { NModal, NInput, NButton, NTag, NSpace, NSpin, NEmpty, NPagination, NSelect, useMessage } from 'naive-ui';
-
+import { computed, ref, shallowRef, watch } from 'vue';
 import { useDebounceFn } from '@vueuse/core';
+import { NButton, NEmpty, NInput, NModal, NPagination, NSelect, NSpace, NSpin, NTag, useMessage } from 'naive-ui';
 import { fetchInfoArticlePage } from '@/service/api/info/article';
 import { fetchInfoColumnTree } from '@/service/api/info/column';
-
-defineOptions({ name: 'ArticleSelectorModal' });
-
-interface Props {
-  /** 弹窗是否可见 */
-  visible: boolean;
-  /** 绑定值 - 已选中的文章 */
-  modelValue?: ArticleItem[];
-  /** 是否单选 */
-  single?: boolean;
-  /** 弹窗层级 */
-  zIndex?: number;
-}
 
 const props = withDefaults(defineProps<Props>(), {
   visible: false,
@@ -40,6 +26,19 @@ const emit = defineEmits<{
   (e: 'confirm', value: ArticleItem[]): void;
   (e: 'cancel'): void;
 }>();
+
+defineOptions({ name: 'ArticleSelectorModal' });
+
+interface Props {
+  /** 弹窗是否可见 */
+  visible: boolean;
+  /** 绑定值 - 已选中的文章 */
+  modelValue?: ArticleItem[];
+  /** 是否单选 */
+  single?: boolean;
+  /** 弹窗层级 */
+  zIndex?: number;
+}
 
 export interface ArticleItem {
   id: string | number;
@@ -66,7 +65,9 @@ const columnOptions = ref<Array<{ label: string; value: string }>>([]);
 /** 把 props.modelValue 同步到本地 */
 watch(
   () => props.modelValue,
-  (val) => { selected.value = Array.isArray(val) ? [...val] : []; },
+  val => {
+    selected.value = Array.isArray(val) ? [...val] : [];
+  },
   { immediate: true, deep: true }
 );
 
@@ -127,13 +128,16 @@ async function loadArticles() {
   }
 }
 
-watch(() => props.visible, (v) => {
-  if (v) {
-    loadColumns();
-    pageNo.value = 1;
-    loadArticles();
+watch(
+  () => props.visible,
+  v => {
+    if (v) {
+      loadColumns();
+      pageNo.value = 1;
+      loadArticles();
+    }
   }
-});
+);
 
 /** 防抖搜索 */
 const debouncedSearch = useDebounceFn(() => {
@@ -141,7 +145,9 @@ const debouncedSearch = useDebounceFn(() => {
   loadArticles();
 }, 300);
 
-function onSearchInput() { debouncedSearch(); }
+function onSearchInput() {
+  debouncedSearch();
+}
 
 function onColumnChange() {
   pageNo.value = 1;
@@ -163,12 +169,10 @@ function toggle(article: ArticleItem) {
   const idx = selected.value.findIndex(a => String(a.id) === String(article.id));
   if (idx >= 0) {
     selected.value.splice(idx, 1);
+  } else if (props.single) {
+    selected.value = [article];
   } else {
-    if (props.single) {
-      selected.value = [article];
-    } else {
-      selected.value.push(article);
-    }
+    selected.value.push(article);
   }
   emit('update:modelValue', [...selected.value]);
 }
@@ -205,7 +209,7 @@ function fmtTime(t?: string): string {
     title="选择文章"
     :style="{ width: '880px', maxWidth: '95vw' }"
     :z-index="zIndex"
-    @update:show="(v) => emit('update:visible', v)"
+    @update:show="v => emit('update:visible', v)"
   >
     <NSpace vertical size="medium">
       <!-- 搜索 + 栏目筛选 -->
@@ -250,8 +254,12 @@ function fmtTime(t?: string): string {
             :key="String(article.id)"
             class="row"
             :class="{ active: isSelected(article) }"
+            role="button"
+            tabindex="0"
             @click="toggle(article)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="row-main">
               <div class="title">{{ article.articleTitle }}</div>
               <div class="meta">
@@ -276,7 +284,13 @@ function fmtTime(t?: string): string {
         show-size-picker
         :page-sizes="[10, 15, 30, 50]"
         @update:page="onPageChange"
-        @update:page-size="(s) => { pageSize = s; pageNo = 1; loadArticles(); }"
+        @update:page-size="
+          s => {
+            pageSize = s;
+            pageNo = 1;
+            loadArticles();
+          }
+        "
       />
     </NSpace>
 
@@ -292,7 +306,11 @@ function fmtTime(t?: string): string {
 </template>
 
 <style scoped>
-.label { font-size: 13px; color: #606266; margin-right: 6px; }
+.label {
+  font-size: 13px;
+  color: #606266;
+  margin-right: 6px;
+}
 
 .list {
   max-height: 480px;
@@ -309,11 +327,20 @@ function fmtTime(t?: string): string {
   cursor: pointer;
   transition: background 0.15s;
 }
-.row:last-child { border-bottom: none; }
-.row:hover { background: var(--surface-bg-color); }
-.row.active { background: #e6f0ff; }
+.row:last-child {
+  border-bottom: none;
+}
+.row:hover {
+  background: var(--surface-bg-color);
+}
+.row.active {
+  background: #e6f0ff;
+}
 
-.row-main { flex: 1; min-width: 0; }
+.row-main {
+  flex: 1;
+  min-width: 0;
+}
 
 .title {
   font-size: 14px;

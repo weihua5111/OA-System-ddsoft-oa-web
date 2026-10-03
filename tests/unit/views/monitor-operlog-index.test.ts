@@ -4,13 +4,13 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ref, reactive } from 'vue';
+import { reactive, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/monitor/oper-log', () => ({
   fetchBatchDeleteOperLog: vi.fn(),
   fetchCleanOperLog: vi.fn(),
-  fetchGetOperLogList: vi.fn(),
+  fetchGetOperLogList: vi.fn()
 }));
 
 describe('Monitor OperLog - 页面加载测试', () => {
@@ -48,15 +48,9 @@ describe('Monitor OperLog - 页面加载测试', () => {
 describe('Monitor OperLog - 搜索筛选测试', () => {
   it('应正确按标题搜索', () => {
     const searchParams = ref({ title: '测试' });
-    const data = [
-      { title: '测试日志1' },
-      { title: '生产日志1' },
-      { title: '测试日志2' }
-    ];
+    const data = [{ title: '测试日志1' }, { title: '生产日志1' }, { title: '测试日志2' }];
 
-    const filtered = data.filter(d =>
-      !searchParams.value.title || d.title.includes(searchParams.value.title)
-    );
+    const filtered = data.filter(d => !searchParams.value.title || d.title.includes(searchParams.value.title));
 
     expect(filtered).toHaveLength(2);
   });
@@ -69,9 +63,7 @@ describe('Monitor OperLog - 搜索筛选测试', () => {
       { status: '0', title: '成功日志2' }
     ];
 
-    const filtered = data.filter(d =>
-      !searchParams.value.status || d.status === searchParams.value.status
-    );
+    const filtered = data.filter(d => !searchParams.value.status || d.status === searchParams.value.status);
 
     expect(filtered).toHaveLength(2);
   });
@@ -83,9 +75,7 @@ describe('Monitor OperLog - 搜索筛选测试', () => {
       { operName: '李四', title: '日志2' }
     ];
 
-    const filtered = data.filter(d =>
-      !searchParams.value.operName || d.operName === searchParams.value.operName
-    );
+    const filtered = data.filter(d => !searchParams.value.operName || d.operName === searchParams.value.operName);
 
     expect(filtered).toHaveLength(1);
   });
@@ -97,9 +87,7 @@ describe('Monitor OperLog - 搜索筛选测试', () => {
       { operIp: '192.168.1.2', title: '日志2' }
     ];
 
-    const filtered = data.filter(d =>
-      !searchParams.value.operIp || d.operIp.includes(searchParams.value.operIp)
-    );
+    const filtered = data.filter(d => !searchParams.value.operIp || d.operIp.includes(searchParams.value.operIp));
 
     expect(filtered).toHaveLength(1);
   });

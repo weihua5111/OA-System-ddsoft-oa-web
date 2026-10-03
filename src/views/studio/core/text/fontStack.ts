@@ -20,7 +20,15 @@ export const TEXT_FONT_FALLBACKS = [
   'sans-serif'
 ] as const;
 
-const GENERIC_FAMILIES = new Set(['system-ui', 'sans-serif', 'serif', 'monospace', 'cursive', 'fantasy', 'ui-sans-serif']);
+const GENERIC_FAMILIES = new Set([
+  'system-ui',
+  'sans-serif',
+  'serif',
+  'monospace',
+  'cursive',
+  'fantasy',
+  'ui-sans-serif'
+]);
 
 /** 需加引号的族名（含空格或非标识符） */
 function quoteFamily(name: string): string {

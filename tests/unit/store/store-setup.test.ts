@@ -2,10 +2,20 @@
  * Store Setup 单元测试
  * 测试 src/store/index.ts 中的 setupStore、setupDesignStore、setupImStore
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { setupDesignStore, setupImStore, setupStore } from '@/store/index';
 
 // vi.hoisted 确保工厂函数中定义的变量可以在 vi.mock 之前使用
-const { mockUseFabricStore, mockUseMainStore, mockUseTemplatesStore, mockUseSnapshotStore, mockUseKeyboardStore, mockUseUserStore, mockUsePageVersionStore, mockUseImStore } = vi.hoisted(() => ({
+const {
+  mockUseFabricStore,
+  mockUseMainStore,
+  mockUseTemplatesStore,
+  mockUseSnapshotStore,
+  mockUseKeyboardStore,
+  mockUseUserStore,
+  mockUsePageVersionStore,
+  mockUseImStore
+} = vi.hoisted(() => ({
   mockUseFabricStore: vi.fn(() => ({ id: 'fabric-store' })),
   mockUseMainStore: vi.fn(() => ({ id: 'main-store' })),
   mockUseTemplatesStore: vi.fn(() => ({ id: 'templates-store' })),
@@ -13,7 +23,7 @@ const { mockUseFabricStore, mockUseMainStore, mockUseTemplatesStore, mockUseSnap
   mockUseKeyboardStore: vi.fn(() => ({ id: 'keyboard-store' })),
   mockUseUserStore: vi.fn(() => ({ id: 'user-store' })),
   mockUsePageVersionStore: vi.fn(() => ({ id: 'page-version-store' })),
-  mockUseImStore: vi.fn(() => ({ id: 'im-store' })),
+  mockUseImStore: vi.fn(() => ({ id: 'im-store' }))
 }));
 
 vi.mock('@/views/design/store', () => ({
@@ -23,14 +33,12 @@ vi.mock('@/views/design/store', () => ({
   useSnapshotStore: mockUseSnapshotStore,
   useKeyboardStore: mockUseKeyboardStore,
   useUserStore: mockUseUserStore,
-  usePageVersionStore: mockUsePageVersionStore,
+  usePageVersionStore: mockUsePageVersionStore
 }));
 
 vi.mock('@/store/modules/im', () => ({
-  useImStore: mockUseImStore,
+  useImStore: mockUseImStore
 }));
-
-import { setupStore, setupDesignStore, setupImStore } from '@/store/index';
 
 describe('Store Setup Functions', () => {
   beforeEach(() => {

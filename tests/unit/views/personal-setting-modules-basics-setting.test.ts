@@ -2,8 +2,8 @@
  * 基础设置 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import BasicsSetting from '@/views/personal-setting/modules/basics-setting.vue';
 
 const mockApi = {

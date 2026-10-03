@@ -2,8 +2,8 @@
  * useRequestBatcher Hook 测试
  * 测试请求批量合并功能
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { nextTick, ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('useRequestBatcher Hook', () => {
   beforeEach(() => {
@@ -23,7 +23,7 @@ describe('useRequestBatcher Hook', () => {
         batchKey: 'test',
         batchSize: 10,
         batchInterval: 100,
-        batchRequest: async () => new Map(),
+        batchRequest: async () => new Map()
       });
 
       expect(batcher).toBeDefined();
@@ -40,7 +40,7 @@ describe('useRequestBatcher Hook', () => {
         batchKey: 'test',
         batchSize: 10,
         batchInterval: 100,
-        batchRequest: async () => new Map(),
+        batchRequest: async () => new Map()
       });
 
       expect(batcher.queueSize.value).toHaveLength(0);
@@ -52,7 +52,7 @@ describe('useRequestBatcher Hook', () => {
         batchKey: 'test',
         batchSize: 10,
         batchInterval: 100,
-        batchRequest: async () => new Map(),
+        batchRequest: async () => new Map()
       });
 
       expect(batcher.loading.value).toBe(false);
@@ -66,11 +66,11 @@ describe('useRequestBatcher Hook', () => {
         batchKey: 'test',
         batchSize: 10,
         batchInterval: 100,
-        batchRequest: async (keys) => {
+        batchRequest: async keys => {
           const map = new Map();
-          keys.forEach((k) => map.set(k, { id: k, name: `Item ${k}` }));
+          keys.forEach(k => map.set(k, { id: k, name: `Item ${k}` }));
           return map;
-        },
+        }
       });
 
       const result = batcher.add('key1');
@@ -83,11 +83,11 @@ describe('useRequestBatcher Hook', () => {
         batchKey: 'test',
         batchSize: 10,
         batchInterval: 100,
-        batchRequest: async (keys) => {
+        batchRequest: async keys => {
           const map = new Map();
-          keys.forEach((k) => map.set(k, { id: k }));
+          keys.forEach(k => map.set(k, { id: k }));
           return map;
-        },
+        }
       });
 
       batcher.add('key1');
@@ -95,9 +95,9 @@ describe('useRequestBatcher Hook', () => {
     });
 
     it('达到 batchSize 时应该立即触发批量请求', async () => {
-      const batchRequest = vi.fn().mockImplementation(async (keys) => {
+      const batchRequest = vi.fn().mockImplementation(async keys => {
         const map = new Map();
-        keys.forEach((k) => map.set(k, { id: k }));
+        keys.forEach(k => map.set(k, { id: k }));
         return map;
       });
 
@@ -106,7 +106,7 @@ describe('useRequestBatcher Hook', () => {
         batchKey: 'test',
         batchSize: 3,
         batchInterval: 1000,
-        batchRequest,
+        batchRequest
       });
 
       batcher.add('key1');
@@ -120,9 +120,9 @@ describe('useRequestBatcher Hook', () => {
 
   describe('flush - 手动刷新', () => {
     it('应该立即执行当前队列', async () => {
-      const batchRequest = vi.fn().mockImplementation(async (keys) => {
+      const batchRequest = vi.fn().mockImplementation(async keys => {
         const map = new Map();
-        keys.forEach((k) => map.set(k, { id: k }));
+        keys.forEach(k => map.set(k, { id: k }));
         return map;
       });
 
@@ -131,7 +131,7 @@ describe('useRequestBatcher Hook', () => {
         batchKey: 'test',
         batchSize: 10,
         batchInterval: 1000,
-        batchRequest,
+        batchRequest
       });
 
       batcher.add('key1');
@@ -147,11 +147,11 @@ describe('useRequestBatcher Hook', () => {
         batchKey: 'test',
         batchSize: 10,
         batchInterval: 1000,
-        batchRequest: async (keys) => {
+        batchRequest: async keys => {
           const map = new Map();
-          keys.forEach((k) => map.set(k, { id: k }));
+          keys.forEach(k => map.set(k, { id: k }));
           return map;
-        },
+        }
       });
 
       batcher.add('key1');
@@ -169,7 +169,7 @@ describe('useRequestBatcher Hook', () => {
         batchKey: 'test',
         batchSize: 10,
         batchInterval: 1000,
-        batchRequest: async () => new Map(),
+        batchRequest: async () => new Map()
       });
 
       batcher.add('key1');
@@ -186,7 +186,7 @@ describe('useRequestBatcher Hook', () => {
         batchKey: 'test',
         batchSize: 10,
         batchInterval: 1000,
-        batchRequest: async () => new Map(),
+        batchRequest: async () => new Map()
       });
 
       const promise1 = batcher.add('key1');
@@ -198,9 +198,9 @@ describe('useRequestBatcher Hook', () => {
 
   describe('时间窗口触发', () => {
     it('时间窗口到期时应该触发批量请求', async () => {
-      const batchRequest = vi.fn().mockImplementation(async (keys) => {
+      const batchRequest = vi.fn().mockImplementation(async keys => {
         const map = new Map();
-        keys.forEach((k) => map.set(k, { id: k }));
+        keys.forEach(k => map.set(k, { id: k }));
         return map;
       });
 
@@ -209,7 +209,7 @@ describe('useRequestBatcher Hook', () => {
         batchKey: 'test',
         batchSize: 10,
         batchInterval: 100,
-        batchRequest,
+        batchRequest
       });
 
       batcher.add('key1');
@@ -225,11 +225,11 @@ describe('useRequestBatcher Hook', () => {
         batchKey: 'test',
         batchSize: 10,
         batchInterval: 100,
-        batchRequest: async (keys) => {
+        batchRequest: async keys => {
           const map = new Map();
-          keys.forEach((k) => map.set(k, { id: k, name: `Result ${k}` }));
+          keys.forEach(k => map.set(k, { id: k, name: `Result ${k}` }));
           return map;
-        },
+        }
       });
 
       const promise = batcher.add('key1');
@@ -247,7 +247,7 @@ describe('useRequestBatcher Hook', () => {
         batchInterval: 100,
         batchRequest: async () => {
           throw new Error('Batch request failed');
-        },
+        }
       });
 
       const promise = batcher.add('key1');
@@ -263,14 +263,14 @@ describe('useRequestBatcher Hook', () => {
       const createBatcher = createBatcherFactory({
         batchKey: 'default',
         batchSize: 5,
-        batchInterval: 200,
+        batchInterval: 200
       });
 
       const batcher = createBatcher({
         batchKey: 'custom',
         batchSize: 10,
         batchInterval: 100,
-        batchRequest: async () => new Map(),
+        batchRequest: async () => new Map()
       });
 
       expect(batcher).toBeDefined();

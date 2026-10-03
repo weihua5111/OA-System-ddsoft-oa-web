@@ -2,9 +2,11 @@
  * FlowChart 组件完整单元测试
  * @description 流程统计图表组件完整测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
 import { nextTick } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import FlowChart from '@/components/workflow/FlowChart.vue';
 
 vi.mock('echarts', () => ({
   default: {
@@ -25,8 +27,6 @@ vi.mock('echarts', () => ({
   },
   graphic: { LinearGradient: vi.fn() }
 }));
-
-import FlowChart from '@/components/workflow/FlowChart.vue';
 
 describe('FlowChart 组件完整测试', () => {
   let wrapper: VueWrapper<any>;
@@ -260,9 +260,7 @@ describe('FlowChart 组件完整测试', () => {
     });
 
     it('带样式的数据', () => {
-      const styledData = [
-        { name: '通过', value: 100, itemStyle: { color: '#52c41a' } }
-      ];
+      const styledData = [{ name: '通过', value: 100, itemStyle: { color: '#52c41a' } }];
       wrapper = createWrapper({ data: styledData });
       expect(wrapper.props('data')[0]).toHaveProperty('itemStyle');
     });

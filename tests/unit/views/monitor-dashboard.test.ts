@@ -2,8 +2,8 @@
  * 监控面板页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse } from './mocks';
 
 vi.mock('@/service/api/monitor', () => ({
@@ -11,12 +11,12 @@ vi.mock('@/service/api/monitor', () => ({
   fetchJvmMetrics: vi.fn(),
   fetchThreadInfo: vi.fn(),
   fetchCacheStats: vi.fn(),
-  fetchDatabaseStats: vi.fn(),
+  fetchDatabaseStats: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/monitor/dashboard', name: 'monitordashboard', component: { template: '<div>Dashboard</div>' } },
+  { path: '/monitor/dashboard', name: 'monitordashboard', component: { template: '<div>Dashboard</div>' } }
 ];
 
 const mockServerMetrics = {
@@ -26,8 +26,8 @@ const mockServerMetrics = {
     memory: { total: 16384, used: 8192, usage: 50 },
     disk: { total: 512000, used: 256000, usage: 50 },
     network: { in: 1000, out: 500 },
-    uptime: 86400000,
-  },
+    uptime: 86400000
+  }
 };
 
 const mockJvmMetrics = {
@@ -39,8 +39,8 @@ const mockJvmMetrics = {
     gcCount: 100,
     gcTime: 5000,
     threadCount: 50,
-    peakThreadCount: 60,
-  },
+    peakThreadCount: 60
+  }
 };
 
 describe('监控面板 - 页面加载', () => {
@@ -145,7 +145,7 @@ describe('监控面板 - 图表配置', () => {
       type: 'gauge',
       value: mockServerMetrics.data.cpu.usage,
       min: 0,
-      max: 100,
+      max: 100
     };
     expect(chartConfig.type).toBe('gauge');
     expect(chartConfig.max).toBe(100);
@@ -154,7 +154,10 @@ describe('监控面板 - 图表配置', () => {
   it('应正确生成内存图表配置', () => {
     const chartConfig = {
       type: 'line',
-      data: [{ time: '10:00', used: 50 }, { time: '11:00', used: 55 }],
+      data: [
+        { time: '10:00', used: 50 },
+        { time: '11:00', used: 55 }
+      ]
     };
     expect(chartConfig.type).toBe('line');
   });

@@ -3,13 +3,9 @@
  * 面板设置入口页面
  * j前端参考: 旧tr/src/views/panelSettings/settingList.vue
  */
-import { ref, onMounted } from 'vue';
-import { NCard, NButton, NIcon, useMessage, useDialog } from 'naive-ui';
-
-import {
-  RefreshOutline,
-  AddOutline
-} from '@vicons/ionicons5';;;
+import { onMounted, ref } from 'vue';
+import { NButton, NCard, NIcon, useDialog, useMessage } from 'naive-ui';
+import { AddOutline, RefreshOutline } from '@vicons/ionicons5';
 import SettingList from './SettingList.vue';
 
 const message = useMessage();

@@ -7,9 +7,8 @@
  * - 一键强制下线功能
  * - 会话安全策略配置
  */
-import { ref, shallowRef, onMounted } from 'vue';
-import { NCard, NButton, NGrid, NGridItem, NSpin, NTabs, NTabPane, useMessage } from 'naive-ui';
-
+import { onMounted, ref, shallowRef } from 'vue';
+import { NButton, NCard, NGrid, NGridItem, NSpin, NTabPane, NTabs, useMessage } from 'naive-ui';
 import { useI18n } from 'vue-i18n';
 import SessionList from './SessionList.vue';
 import SessionConfig from './SessionConfig.vue';
@@ -37,7 +36,7 @@ onMounted(() => {
       <template #header>
         <div class="card-header">
           <span class="header-title">
-            <i class="i-tabler:devices text-xl mr-2" />
+            <i class="i-tabler:devices mr-2 text-xl" />
             {{ t('page.session.title') || '会话管理' }}
           </span>
         </div>

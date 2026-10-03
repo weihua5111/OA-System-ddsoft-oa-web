@@ -4,10 +4,10 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow/freeflow', () => ({
-  fetchCreateClassify: vi.fn(),
+  fetchCreateClassify: vi.fn()
 }));
 
 describe('Freeflow AddClassify - 分类创建测试', () => {

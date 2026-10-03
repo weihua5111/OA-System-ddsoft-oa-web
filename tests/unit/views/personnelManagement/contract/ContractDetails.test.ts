@@ -2,10 +2,11 @@
  * 合同详情页测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { ref, nextTick, computed } from 'vue';
+import { computed, nextTick, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
 import { useRouter } from 'vue-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/modules/personnel', () => ({
   fetchContractDetails: vi.fn().mockResolvedValue({
@@ -47,8 +48,9 @@ describe('合同详情页 - 页面加载', () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
-    wrapper = mount({
-      template: `
+    wrapper = mount(
+      {
+        template: `
         <div class="contract-details">
           <div class="page-header">
             <h2>合同详情信息</h2>
@@ -69,45 +71,45 @@ describe('合同详情页 - 页面加载', () => {
           </div>
         </div>
       `,
-      setup() {
-        const loading = ref(true);
-        const details = ref<any>(null);
-        const attachments = ref<any[]>([]);
-        const router = useRouter();
+        setup() {
+          const loading = ref(true);
+          const details = ref<any>(null);
+          const attachments = ref<any[]>([]);
+          const router = useRouter();
 
-        const loadDetails = async () => {
-          loading.value = true;
-          await new Promise(resolve => setTimeout(resolve, 100));
-          details.value = {
-            id: '1',
-            employeeName: '李四',
-            contractNo: 'HT20240001',
-            contractType: '劳动合同',
-            startDate: '2024-01-01',
-            endDate: '2026-12-31',
-            status: 'active',
-            salary: 15000,
-            probationSalary: 12000
+          const loadDetails = async () => {
+            loading.value = true;
+            await new Promise(resolve => setTimeout(resolve, 100));
+            details.value = {
+              id: '1',
+              employeeName: '李四',
+              contractNo: 'HT20240001',
+              contractType: '劳动合同',
+              startDate: '2024-01-01',
+              endDate: '2026-12-31',
+              status: 'active',
+              salary: 15000,
+              probationSalary: 12000
+            };
+            attachments.value = [{ id: '1', name: '合同扫描件.pdf', type: 'pdf' }];
+            loading.value = false;
           };
-          attachments.value = [
-            { id: '1', name: '合同扫描件.pdf', type: 'pdf' }
-          ];
-          loading.value = false;
-        };
 
-        const handleEdit = () => {};
-        const handlePrint = () => {};
-        const handleBack = () => router.back();
+          const handleEdit = () => {};
+          const handlePrint = () => {};
+          const handleBack = () => router.back();
 
-        loadDetails();
+          loadDetails();
 
-        return { loading, details, attachments, handleEdit, handlePrint, handleBack };
+          return { loading, details, attachments, handleEdit, handlePrint, handleBack };
+        }
+      },
+      {
+        global: {
+          mocks: { $router: mockRouter }
+        }
       }
-    }, {
-      global: {
-        mocks: { $router: mockRouter }
-      }
-    });
+    );
   });
 
   afterEach(() => {
@@ -338,7 +340,8 @@ describe('合同详情页 - 组件交互', () => {
       { label: '劳务合同', value: '2' }
     ];
     const wrapper = mount({
-      template: '<select v-model="value"><option v-for="opt in options" :key="opt.value" :value="opt.value">{{ opt.label }}</option></select>',
+      template:
+        '<select v-model="value"><option v-for="opt in options" :key="opt.value" :value="opt.value">{{ opt.label }}</option></select>',
       setup() {
         return { value, options };
       }
@@ -722,7 +725,9 @@ describe('合同详情页 - 错误处理', () => {
       setup() {
         return {
           error,
-          resetError: () => { error.value = null; }
+          resetError: () => {
+            error.value = null;
+          }
         };
       }
     });

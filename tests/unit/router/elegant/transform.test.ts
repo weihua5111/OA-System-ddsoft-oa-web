@@ -9,14 +9,10 @@
  *   → 'parent' (无 _) → 一级路由，children 在父路由上
  *   → 'parent_child' (有 _) → 非一级路由，children 展平到外层
  */
-import { describe, it, expect } from 'vitest';
-import {
-  transformElegantRoutesToVueRoutes,
-  getRoutePath,
-  getRouteName
-} from '@/router/elegant/transform';
+import { describe, expect, it } from 'vitest';
 import type { ElegantConstRoute } from '@elegant-router/vue';
 import type { RouteKey } from '@elegant-router/types';
+import { getRouteName, getRoutePath, transformElegantRoutesToVueRoutes } from '@/router/elegant/transform';
 
 const mockLayouts = {
   base: { name: 'BaseLayout' },
@@ -37,7 +33,6 @@ const mockViews: Record<string, any> = {
 };
 
 describe('router/elegant/transform', () => {
-
   describe('transformElegantRoutesToVueRoutes', () => {
     it('空路由数组应返回空数组', () => {
       const result = transformElegantRoutesToVueRoutes([], mockLayouts, mockViews);

@@ -2,8 +2,9 @@
  * 系统管理视图测试 - 通知/租户/岗位/字典管理
  * @description 测试 system/notice, system/tenant, system/post, system/dict 视图
  */
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/system', () => ({
   fetchGetNoticeList: vi.fn(() => Promise.resolve({ rows: [], total: 0 })),
@@ -23,13 +24,13 @@ vi.mock('@/service/api/system', () => ({
   fetchBatchDeleteDictData: vi.fn(() => Promise.resolve()),
   fetchBatchDeleteDictType: vi.fn(() => Promise.resolve()),
   fetchGetDictTypeOption: vi.fn(() => Promise.resolve([])),
-  fetchRefreshCache: vi.fn(() => Promise.resolve()),
+  fetchRefreshCache: vi.fn(() => Promise.resolve())
 }));
 
 vi.mock('@/hooks/common', () => ({
   useDict: vi.fn(() => ({ dictData: {} })),
   useNaivePaginatedTable: vi.fn(() => ({ loading: false })),
-  useNaiveTreeTable: vi.fn(() => ({ loading: false })),
+  useNaiveTreeTable: vi.fn(() => ({ loading: false }))
 }));
 
 describe('NoticeList 通知公告视图', () => {
@@ -82,9 +83,18 @@ describe('TenantList 租户管理视图', () => {
       const handleSyncTenantConfig = vi.fn();
       const handleSyncTenantPackage = vi.fn();
       const handleExport = vi.fn();
-      return { loadData, handleBatchDelete, handleDelete, handleSyncTenantDict, handleSyncTenantConfig, handleSyncTenantPackage, handleExport };
+      return {
+        loadData,
+        handleBatchDelete,
+        handleDelete,
+        handleSyncTenantDict,
+        handleSyncTenantConfig,
+        handleSyncTenantPackage,
+        handleExport
+      };
     },
-    template: '<div class="tenant-list"><button @click="handleSyncTenantDict">同步字典</button><button @click="handleSyncTenantConfig">同步配置</button><button @click="handleSyncTenantPackage">同步套餐</button></div>'
+    template:
+      '<div class="tenant-list"><button @click="handleSyncTenantDict">同步字典</button><button @click="handleSyncTenantConfig">同步配置</button><button @click="handleSyncTenantPackage">同步套餐</button></div>'
   };
 
   afterEach(() => wrapper?.unmount());
@@ -147,7 +157,16 @@ describe('PostList 岗位管理视图', () => {
       const handleClickTree = vi.fn();
       const handleResetTreeData = vi.fn();
       const handleResetSearch = vi.fn();
-      return { loadData, handleBatchDelete, handleDelete, handleExport, getDeptOptions, handleClickTree, handleResetTreeData, handleResetSearch };
+      return {
+        loadData,
+        handleBatchDelete,
+        handleDelete,
+        handleExport,
+        getDeptOptions,
+        handleClickTree,
+        handleResetTreeData,
+        handleResetSearch
+      };
     },
     template: '<div class="post-list"><button @click="handleResetSearch">重置搜索</button></div>'
   };
@@ -185,7 +204,20 @@ describe('DictList 字典管理视图', () => {
       const handleEditType = vi.fn();
       const handleDeleteType = vi.fn();
       const handleExportType = vi.fn();
-      return { loadData, handleBatchDelete, handleDelete, handleExport, handleRefreshCache, getTreeData, handleClickTree, handleResetTreeData, handleAddType, handleEditType, handleDeleteType, handleExportType };
+      return {
+        loadData,
+        handleBatchDelete,
+        handleDelete,
+        handleExport,
+        handleRefreshCache,
+        getTreeData,
+        handleClickTree,
+        handleResetTreeData,
+        handleAddType,
+        handleEditType,
+        handleDeleteType,
+        handleExportType
+      };
     },
     template: '<div class="dict-list"><button @click="handleAddType">新增类型</button></div>'
   };

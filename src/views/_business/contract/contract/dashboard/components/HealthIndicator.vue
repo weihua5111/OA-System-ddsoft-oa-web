@@ -5,8 +5,7 @@
  * 显示合同健康度环形进度
  */
 import { computed } from 'vue';
-import { NGrid, NGi, NProgress } from 'naive-ui';
-
+import { NGi, NGrid, NProgress } from 'naive-ui';
 import type { HealthIndicator } from '../../types';
 
 interface Props {
@@ -20,12 +19,12 @@ const props = withDefaults(defineProps<Props>(), {
 
 /** 指标颜色映射 */
 const colorMap: Record<string, string> = {
-  '收款合同履约率': '#67c23a',
-  '收款合同回款率': '#0088fe',
-  '收款合同逾期占比': '#f56c6c',
-  '付款合同履约率': '#67c23a',
-  '采购合同健康度': '#e6a23c',
-  '付款合同逾期占比': '#f56c6c'
+  收款合同履约率: '#67c23a',
+  收款合同回款率: '#0088fe',
+  收款合同逾期占比: '#f56c6c',
+  付款合同履约率: '#67c23a',
+  采购合同健康度: '#e6a23c',
+  付款合同逾期占比: '#f56c6c'
 };
 
 function getIndicatorColor(name: string): string {
@@ -56,7 +55,7 @@ const displayIndicators = computed(() => {
             type="circle"
             :percentage="item.num"
             :color="getIndicatorColor(item.name)"
-            :rail-color="'#f0f0f0'"
+            rail-color="#f0f0f0"
             :stroke-width="8"
             :size="80"
           >

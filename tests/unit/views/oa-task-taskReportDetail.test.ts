@@ -2,19 +2,23 @@
  * 汇报详情页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse } from './mocks';
 
 vi.mock('@/service/api/oa', () => ({
   fetchReportDetail: vi.fn(),
   fetchReportUpdate: vi.fn(),
-  fetchReportComment: vi.fn(),
+  fetchReportComment: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/oa/task/report-detail/:taskId/:reportId', name: 'report-detail', component: { template: '<div>ReportDetail</div>' } },
+  {
+    path: '/oa/task/report-detail/:taskId/:reportId',
+    name: 'report-detail',
+    component: { template: '<div>ReportDetail</div>' }
+  }
 ];
 
 const mockReportDetail = {
@@ -24,12 +28,10 @@ const mockReportDetail = {
     taskId: '1',
     content: '测试汇报内容',
     attachments: [{ name: 'file.pdf', url: '/files/file.pdf' }],
-    comments: [
-      { id: 'c1', content: '评论1', creator: '张三', createTime: '2024-01-08' },
-    ],
+    comments: [{ id: 'c1', content: '评论1', creator: '张三', createTime: '2024-01-08' }],
     createTime: '2024-01-07',
-    creator: '张三',
-  },
+    creator: '张三'
+  }
 };
 
 describe('汇报详情 - 页面加载', () => {

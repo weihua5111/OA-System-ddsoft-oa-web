@@ -2,8 +2,10 @@
  * BetterScroll 高级滚动组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import BetterScroll from '@/components/custom/better-scroll.vue';
 
 vi.mock('@vueuse/core', () => ({
   useElementSize: vi.fn(() => ({ width: { value: 100 }, height: { value: 200 } }))
@@ -18,8 +20,6 @@ vi.mock('@better-scroll/core', () => ({
   }))
 }));
 
-import BetterScroll from '@/components/custom/better-scroll.vue';
-
 describe('BetterScroll', () => {
   let wrapper: VueWrapper<any>;
 
@@ -33,7 +33,9 @@ describe('BetterScroll', () => {
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   describe('组件挂载', () => {
     it('应该正确挂载', () => {

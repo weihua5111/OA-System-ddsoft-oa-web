@@ -2,10 +2,11 @@
  * 个人档案页测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { ref, nextTick, computed } from 'vue';
+import { computed, nextTick, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
 import { useRoute } from 'vue-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/modules/personnel', () => ({
   fetchEmployeeDetail: vi.fn().mockResolvedValue({
@@ -19,12 +20,10 @@ vi.mock('@/service/api/modules/personnel', () => ({
     entryDate: '2022-01-01',
     status: 'active'
   }),
-  fetchEmployeeWork: vi.fn().mockResolvedValue([
-    { id: '1', company: '公司A', position: '工程师', startDate: '2020-01', endDate: '2022-01' }
-  ]),
-  fetchEmployeeFamily: vi.fn().mockResolvedValue([
-    { id: '1', name: '张母', relation: '母亲', phone: '13900139000' }
-  ]),
+  fetchEmployeeWork: vi
+    .fn()
+    .mockResolvedValue([{ id: '1', company: '公司A', position: '工程师', startDate: '2020-01', endDate: '2022-01' }]),
+  fetchEmployeeFamily: vi.fn().mockResolvedValue([{ id: '1', name: '张母', relation: '母亲', phone: '13900139000' }]),
   updateEmployee: vi.fn().mockResolvedValue({ success: true })
 }));
 
@@ -53,8 +52,9 @@ describe('个人档案页 - 页面加载', () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
-    wrapper = mount({
-      template: `
+    wrapper = mount(
+      {
+        template: `
         <div class="personal-files">
           <div class="page-header">
             <h2>个人档案</h2>
@@ -109,46 +109,46 @@ describe('个人档案页 - 页面加载', () => {
           </div>
         </div>
       `,
-      setup() {
-        const loading = ref(true);
-        const profile = ref<any>(null);
-        const workList = ref<any[]>([]);
-        const familyList = ref<any[]>([]);
-        const activeTab = ref('basic');
-        const route = useRoute();
+        setup() {
+          const loading = ref(true);
+          const profile = ref<any>(null);
+          const workList = ref<any[]>([]);
+          const familyList = ref<any[]>([]);
+          const activeTab = ref('basic');
+          const route = useRoute();
 
-        const loadProfile = async () => {
-          loading.value = true;
-          await new Promise(resolve => setTimeout(resolve, 100));
-          profile.value = {
-            id: '1',
-            name: '张三',
-            avatar: '/avatar.jpg',
-            department: '技术部',
-            position: '高级工程师',
-            phone: '13800138000',
-            email: 'zhangsan@example.com',
-            entryDate: '2022-01-01',
-            status: 'active'
+          const loadProfile = async () => {
+            loading.value = true;
+            await new Promise(resolve => setTimeout(resolve, 100));
+            profile.value = {
+              id: '1',
+              name: '张三',
+              avatar: '/avatar.jpg',
+              department: '技术部',
+              position: '高级工程师',
+              phone: '13800138000',
+              email: 'zhangsan@example.com',
+              entryDate: '2022-01-01',
+              status: 'active'
+            };
+            workList.value = [
+              { id: '1', company: '公司A', position: '工程师', startDate: '2020-01', endDate: '2022-01' }
+            ];
+            familyList.value = [{ id: '1', name: '张母', relation: '母亲', phone: '13900139000' }];
+            loading.value = false;
           };
-          workList.value = [
-            { id: '1', company: '公司A', position: '工程师', startDate: '2020-01', endDate: '2022-01' }
-          ];
-          familyList.value = [
-            { id: '1', name: '张母', relation: '母亲', phone: '13900139000' }
-          ];
-          loading.value = false;
-        };
 
-        const handleEdit = () => {};
-        const handlePrint = () => {};
-        const handleBack = () => {};
+          const handleEdit = () => {};
+          const handlePrint = () => {};
+          const handleBack = () => {};
 
-        loadProfile();
+          loadProfile();
 
-        return { loading, profile, workList, familyList, activeTab, handleEdit, handlePrint, handleBack };
-      }
-    }, { global: { mocks: { $route: mockRoute } } });
+          return { loading, profile, workList, familyList, activeTab, handleEdit, handlePrint, handleBack };
+        }
+      },
+      { global: { mocks: { $route: mockRoute } } }
+    );
   });
 
   afterEach(() => {
@@ -402,7 +402,9 @@ describe('个人档案页 - 组件交互', () => {
       setup() {
         return {
           avatar,
-          handleUpload: () => { avatar.value = '/new-avatar.jpg'; }
+          handleUpload: () => {
+            avatar.value = '/new-avatar.jpg';
+          }
         };
       }
     });
@@ -704,7 +706,10 @@ describe('个人档案页 - 错误处理', () => {
       setup() {
         return {
           hasError,
-          retry: () => { retryCount.value++; hasError.value = false; }
+          retry: () => {
+            retryCount.value++;
+            hasError.value = false;
+          }
         };
       }
     });
@@ -724,7 +729,9 @@ describe('个人档案页 - 错误处理', () => {
       setup() {
         return {
           showError,
-          close: () => { showError.value = false; }
+          close: () => {
+            showError.value = false;
+          }
         };
       }
     });

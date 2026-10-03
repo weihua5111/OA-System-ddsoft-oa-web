@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 线程列表组件 - Thread List
  *
@@ -9,26 +9,34 @@
  * 4. 线程详情查看
  * 5. CPU/内存占用排序
  */
-import { defineOptions, ref, computed, watch, h } from 'vue';
-import { NCard, NInput, NSelect, NButton, NSpace, NDataTable, NTag, NModal, NDescriptions, NDescriptionsItem, NEmpty, NSpin, NIcon, useMessage } from 'naive-ui';
-import type { DataTableColumns, SelectOption } from 'naive-ui';
-
-
+import { computed, defineOptions, h, ref, watch } from 'vue';
 import {
-  RefreshOutline,
-  SearchOutline
-} from '@vicons/ionicons5';;;
+  NButton,
+  NCard,
+  NDataTable,
+  NDescriptions,
+  NDescriptionsItem,
+  NEmpty,
+  NIcon,
+  NInput,
+  NModal,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, SelectOption } from 'naive-ui';
+import { RefreshOutline, SearchOutline } from '@vicons/ionicons5';
 import type { ProjectType } from '@/service/api/monitor';
 import {
-  fetchThreadList,
-  fetchThreadDetail,
-  threadStateMap,
-  threadStateOptions,
   type ThreadInfo,
-  type ThreadState
+  type ThreadState,
+  fetchThreadDetail,
+  fetchThreadList,
+  threadStateMap,
+  threadStateOptions
 } from '@/service/api/monitor/thread';
-
-defineOptions({ name: 'ThreadList' });
 
 const props = defineProps<{
   project: ProjectType;
@@ -39,10 +47,14 @@ const emit = defineEmits<{
   refresh: [];
 }>();
 
+defineOptions({ name: 'ThreadList' });
+
 const message = useMessage();
 
 // 计算属性 - 替换模板中的toFixed方法调用
-const currentThreadCpuTime = computed(() => currentThread.value?.cpuTimeNanos ? (currentThread.value.cpuTimeNanos / 1000000).toFixed(2) + ' ms' : '-');
+const currentThreadCpuTime = computed(() =>
+  currentThread.value?.cpuTimeNanos ? `${(currentThread.value.cpuTimeNanos / 1000000).toFixed(2)} ms` : '-'
+);
 
 // ==================== 状态====================
 const tableLoading = ref(false);
@@ -53,10 +65,7 @@ const showDetailModal = ref(false);
 const currentThread = ref<ThreadInfo | null>(null);
 
 // ==================== 计算属性====================
-const stateOptions: SelectOption[] = [
-  { label: '全部状态', value: null },
-  ...threadStateOptions
-];
+const stateOptions: SelectOption[] = [{ label: '全部状态', value: null }, ...threadStateOptions];
 
 const filteredThreads = computed(() => {
   let result = threadList.value;
@@ -98,19 +107,23 @@ const columns: DataTableColumns<ThreadInfo> = [
     title: '状态',
     key: 'state',
     width: 100,
-    render: (row) => {
+    render: row => {
       const state = threadStateMap[row.state as ThreadState];
-      return h(NTag, {
-        type: getStateTagType(row.state as ThreadState),
-        size: 'small'
-      }, () => state?.label || row.state);
+      return h(
+        NTag,
+        {
+          type: getStateTagType(row.state as ThreadState),
+          size: 'small'
+        },
+        () => state?.label || row.state
+      );
     }
   },
   {
     title: 'CPU时间',
     key: 'cpuTimeNanos',
     width: 120,
-    render: (row) => {
+    render: row => {
       if (!row.cpuTimeNanos) return '-';
       const ms = (row.cpuTimeNanos / 1000000).toFixed(2);
       return `${ms} ms`;
@@ -121,27 +134,28 @@ const columns: DataTableColumns<ThreadInfo> = [
     title: '阻塞次数',
     key: 'blockedCount',
     width: 100,
-    render: (row) => row.blockedCount || 0,
+    render: row => row.blockedCount || 0,
     sorter: (a, b) => (a.blockedCount || 0) - (b.blockedCount || 0)
   },
   {
     title: '等待次数',
     key: 'waitedCount',
     width: 100,
-    render: (row) => row.waitedCount || 0,
+    render: row => row.waitedCount || 0,
     sorter: (a, b) => (a.waitedCount || 0) - (b.waitedCount || 0)
   },
   {
     title: '守护线程',
     key: 'daemon',
     width: 90,
-    render: (row) => h(NTag, { type: row.daemon ? 'success' : 'default', size: 'small' }, () => row.daemon ? '是' : '否')
+    render: row =>
+      h(NTag, { type: row.daemon ? 'success' : 'default', size: 'small' }, () => (row.daemon ? '是' : '否'))
   },
   {
     title: '优先级',
     key: 'priority',
     width: 80,
-    render: (row) => row.priority || '-'
+    render: row => row.priority || '-'
   },
   {
     title: '线程组',
@@ -154,7 +168,7 @@ const columns: DataTableColumns<ThreadInfo> = [
     key: 'actions',
     width: 80,
     fixed: 'right',
-    render: (row) =>
+    render: row =>
       h(
         NButton,
         {
@@ -360,7 +374,7 @@ function useMockData() {
   ];
 }
 
-/** 获取状态标签类型*/
+/** 获取状态标签类型 */
 function getStateTagType(state: ThreadState): 'success' | 'warning' | 'error' | 'info' | 'default' {
   const typeMap: Record<string, 'success' | 'warning' | 'error' | 'info' | 'default'> = {
     RUNNABLE: 'success',
@@ -395,7 +409,7 @@ function handleRefresh() {
   message.success('刷新成功');
 }
 
-/** 重置筛选*/
+/** 重置筛选 */
 function handleReset() {
   searchKeyword.value = '';
   selectedState.value = null;
@@ -418,12 +432,7 @@ loadThreadList();
     <!-- 搜索筛选栏 -->
     <div class="filter-bar">
       <NSpace>
-        <NInput
-          v-model:value="searchKeyword"
-          placeholder="搜索线程名称/ID/线程组"
-          clearable
-          style="width: 250px"
-        >
+        <NInput v-model:value="searchKeyword" placeholder="搜索线程名称/ID/线程组" clearable style="width: 250px">
           <template #prefix>
             <NIcon aria-hidden="true"><SearchOutline /></NIcon>
           </template>
@@ -454,12 +463,8 @@ loadThreadList();
 
     <!-- 统计信息 -->
     <div class="stats-info">
-      <NTag type="info" size="small">
-        共 {{ filteredThreads.length }} 个线程
-      </NTag>
-      <NTag v-if="searchKeyword || selectedState" type="warning" size="small">
-        已筛选
-      </NTag>
+      <NTag type="info" size="small">共 {{ filteredThreads.length }} 个线程</NTag>
+      <NTag v-if="searchKeyword || selectedState" type="warning" size="small">已筛选</NTag>
     </div>
 
     <!-- 线程列表 -->
@@ -479,12 +484,7 @@ loadThreadList();
     <NEmpty v-if="!tableLoading && filteredThreads.length === 0" description="暂无线程数据" />
 
     <!-- 线程详情弹窗 -->
-    <NModal
-      v-model:show="showDetailModal"
-      preset="dialog"
-      title="线程详情"
-      style="width: 600px"
-    >
+    <NModal v-model:show="showDetailModal" preset="dialog" title="线程详情" style="width: 600px">
       <NDescriptions v-if="currentThread" :column="2" bordered label-placement="left" size="small">
         <NDescriptionsItem label="线程ID">
           {{ currentThread.threadId }}

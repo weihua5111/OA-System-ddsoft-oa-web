@@ -3,37 +3,35 @@
  * 样式3：普通轮播
  * 无指示器+卡片样式，始终显示箭头
  */
-import { ref } from 'vue'
-import { NCarousel, NCarouselItem, NImage, NButton } from 'naive-ui';
-
-
-import type { CarouselImageItem, PlaySettings } from './carouselTypes'
+import { ref } from 'vue';
+import { NButton, NCarousel, NCarouselItem, NImage } from 'naive-ui';
+import type { CarouselImageItem, PlaySettings } from './carouselTypes';
 
 const props = defineProps<{
-  images: CarouselImageItem[]
-  playSettings: PlaySettings
-  height?: number | string
-}>()
+  images: CarouselImageItem[];
+  playSettings: PlaySettings;
+  height?: number | string;
+}>();
 
 const emit = defineEmits<{
-  (e: 'click', item: CarouselImageItem): void
-}>()
+  (e: 'click', item: CarouselImageItem): void;
+}>();
 
-const currentIndex = ref(0)
+const currentIndex = ref(0);
 
 function handleImageClick(item: CarouselImageItem) {
-  emit('click', item)
+  emit('click', item);
   if (item.link) {
     if (item.openMode === 'new') {
-      window.open(item.link, '_blank')
+      window.open(item.link, '_blank');
     } else {
-      window.location.href = item.link
+      window.location.href = item.link;
     }
   }
 }
 
 function handleChange(index: number) {
-  currentIndex.value = index
+  currentIndex.value = index;
 }
 
 /**
@@ -41,9 +39,9 @@ function handleChange(index: number) {
  * 绝不能拼接 /api，否则会变成后端找不到的静态资源地址。
  */
 function getImageUrl(url: string) {
-  if (!url) return ''
-  if (/^https?:\/\//.test(url)) return url
-  return url.startsWith('/') ? url : `/${url}`
+  if (!url) return '';
+  if (/^https?:\/\//.test(url)) return url;
+  return url.startsWith('/') ? url : `/${url}`;
 }
 </script>
 
@@ -61,19 +59,17 @@ function getImageUrl(url: string) {
         <div
           class="carousel-item-content card-style"
           :style="{ height: typeof height === 'number' ? `${height}px` : height }"
+          role="button"
+          tabindex="0"
           @click="handleImageClick(item)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <NImage
-            :src="getImageUrl(item.url)"
-            object-fit="cover"
-            class="carousel-image"
-            preview-disabled
-          />
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          >
+          <NImage :src="getImageUrl(item.url)" object-fit="cover" class="carousel-image" preview-disabled />
           <div v-if="item.showDescription && item.description" class="card-overlay">
             <h3>{{ item.description }}</h3>
-            <NButton v-if="item.link" type="primary" size="small" round class="action-btn">
-              点击了解
-            </NButton>
+            <NButton v-if="item.link" type="primary" size="small" round class="action-btn">点击了解</NButton>
           </div>
         </div>
       </NCarouselItem>

@@ -2,7 +2,7 @@
  * 路由配置集成测试
  * @description 测试 src/router/routes/index.ts 的 createStaticRoutes、createDynamicRoutes、getAuthVueRoutes 完整集成
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockLayouts: Record<string, any> = {
   base: vi.fn(),
@@ -39,10 +39,10 @@ const mockViews: Record<string, any> = {
   workflow_approval: vi.fn(),
   workflow_category: vi.fn(),
   'workflow_bpmn-editor': vi.fn(),
-  'workflow_freeflow_appPage': vi.fn(),
+  workflow_freeflow_appPage: vi.fn(),
   onlineform: vi.fn(),
-  'onlineform_onlineform': vi.fn(),
-  'onlineform_onlineform_edit': vi.fn(),
+  onlineform_onlineform: vi.fn(),
+  onlineform_onlineform_edit: vi.fn(),
   'onlineform_onlineform_form-demo': vi.fn(),
   'onlineform_onlineform_page-config': vi.fn(),
   'commerce-menu_commerce-menu': vi.fn(),
@@ -67,7 +67,7 @@ const mockViews: Record<string, any> = {
   workrecord_index: vi.fn(),
   service: vi.fn(),
   service_service_detail: vi.fn(),
-  'service_platform_platform_detail': vi.fn(),
+  service_platform_platform_detail: vi.fn(),
   community: vi.fn(),
   system_user: vi.fn(),
   system_role: vi.fn(),
@@ -76,9 +76,9 @@ const mockViews: Record<string, any> = {
   system_oss: vi.fn(),
   'system_oss-config': vi.fn(),
   system_oss_config: vi.fn(),
-  'system_role_auth_user': vi.fn(),
+  system_role_auth_user: vi.fn(),
   'system_role_auth-user': vi.fn(),
-  'system_user_auth_role': vi.fn(),
+  system_user_auth_role: vi.fn(),
   'system_user_auth-role': vi.fn(),
   'address-book': vi.fn(),
   'personal-setting': vi.fn(),
@@ -92,9 +92,7 @@ vi.mock('@/router/elegant/imports', () => ({
 }));
 
 vi.mock('@/router/elegant/transform', () => ({
-  transformElegantRoutesToVueRoutes: vi.fn((routes) =>
-    routes.map((r: any) => ({ ...r, component: vi.fn() }))
-  ),
+  transformElegantRoutesToVueRoutes: vi.fn(routes => routes.map((r: any) => ({ ...r, component: vi.fn() }))),
   getRouteName: vi.fn((path: string) => {
     const map: Record<string, string> = {
       '/login': 'login',
@@ -194,7 +192,12 @@ vi.mock('@/router/elegant/routes', () => ({
       name: 'workflow',
       path: '/workflow',
       component: 'layout.base',
-      meta: { title: 'workflow', i18nKey: 'route.workflow', constant: true, icon: 'material-symbols:account-tree-outline-rounded' },
+      meta: {
+        title: 'workflow',
+        i18nKey: 'route.workflow',
+        constant: true,
+        icon: 'material-symbols:account-tree-outline-rounded'
+      },
       children: [
         {
           name: 'workflow_task',
@@ -303,9 +306,11 @@ describe('routes/index - 完整集成测试', () => {
       const { createStaticRoutes } = await import('@/router/routes/index');
       const { constantRoutes, authRoutes } = createStaticRoutes();
       const allRoutes = [...constantRoutes, ...authRoutes];
-      allRoutes.filter((r: any) => r.children?.length).forEach((route: any) => {
-        expect(route.component).toBeDefined();
-      });
+      allRoutes
+        .filter((r: any) => r.children?.length)
+        .forEach((route: any) => {
+          expect(route.component).toBeDefined();
+        });
     });
 
     it('所有路由应该有 name、path、component', async () => {
@@ -367,10 +372,8 @@ describe('routes/index - 完整集成测试', () => {
       const { createStaticRoutes, createDynamicRoutes } = await import('@/router/routes/index');
       const staticResult = createStaticRoutes();
       const dynamicResult = createDynamicRoutes();
-      const staticTotal =
-        staticResult.constantRoutes.length + staticResult.authRoutes.length;
-      const dynamicTotal =
-        dynamicResult.constantRoutes.length + dynamicResult.authRoutes.length;
+      const staticTotal = staticResult.constantRoutes.length + staticResult.authRoutes.length;
+      const dynamicTotal = dynamicResult.constantRoutes.length + dynamicResult.authRoutes.length;
       expect(staticTotal).not.toBe(dynamicTotal);
     });
 
@@ -378,9 +381,7 @@ describe('routes/index - 完整集成测试', () => {
       const { createStaticRoutes, createDynamicRoutes } = await import('@/router/routes/index');
       const staticResult = createStaticRoutes();
       const dynamicResult = createDynamicRoutes();
-      expect(staticResult.authRoutes.length).toBeGreaterThan(
-        dynamicResult.authRoutes.length
-      );
+      expect(staticResult.authRoutes.length).toBeGreaterThan(dynamicResult.authRoutes.length);
     });
   });
 
@@ -396,18 +397,12 @@ describe('routes/index - 完整集成测试', () => {
       const { getAuthVueRoutes } = await import('@/router/routes/index');
       const { transformElegantRoutesToVueRoutes } = await import('@/router/elegant/transform');
       getAuthVueRoutes([] as any);
-      expect(transformElegantRoutesToVueRoutes).toHaveBeenCalledWith(
-        expect.any(Array),
-        mockLayouts,
-        mockViews
-      );
+      expect(transformElegantRoutesToVueRoutes).toHaveBeenCalledWith(expect.any(Array), mockLayouts, mockViews);
     });
 
     it('应该返回转换结果', async () => {
       const { getAuthVueRoutes } = await import('@/router/routes/index');
-      const result = getAuthVueRoutes([
-        { name: 'home', path: '/home' }
-      ] as any);
+      const result = getAuthVueRoutes([{ name: 'home', path: '/home' }] as any);
       expect(result).toBeDefined();
     });
   });
@@ -480,9 +475,7 @@ describe('routes/index - 完整集成测试', () => {
       const { createStaticRoutes } = await import('@/router/routes/index');
       const { constantRoutes, authRoutes } = createStaticRoutes();
       const allRoutes = [...constantRoutes, ...authRoutes];
-      const deepNested = allRoutes.filter((r: any) =>
-        r.children?.some((c: any) => c.children?.length > 0)
-      );
+      const deepNested = allRoutes.filter((r: any) => r.children?.some((c: any) => c.children?.length > 0));
       expect(deepNested.length).toBeGreaterThan(0);
     });
   });
@@ -493,9 +486,7 @@ describe('routes/index - 完整集成测试', () => {
       const { constantRoutes: c1, authRoutes: a1 } = createStaticRoutes();
       const { constantRoutes: c2, authRoutes: a2 } = createDynamicRoutes();
       const allRoutes = [...c1, ...a1, ...c2, ...a2];
-      const workflowRoutes = allRoutes.filter((r: any) =>
-        String(r.name).startsWith('workflow')
-      );
+      const workflowRoutes = allRoutes.filter((r: any) => String(r.name).startsWith('workflow'));
       expect(workflowRoutes.length).toBeGreaterThan(0);
     });
 
@@ -504,9 +495,7 @@ describe('routes/index - 完整集成测试', () => {
       const { constantRoutes: c1, authRoutes: a1 } = createStaticRoutes();
       const { constantRoutes: c2, authRoutes: a2 } = createDynamicRoutes();
       const allRoutes = [...c1, ...a1, ...c2, ...a2];
-      const systemRoutes = allRoutes.filter((r: any) =>
-        String(r.name).startsWith('system')
-      );
+      const systemRoutes = allRoutes.filter((r: any) => String(r.name).startsWith('system'));
       expect(systemRoutes.length).toBeGreaterThan(0);
     });
 
@@ -515,9 +504,7 @@ describe('routes/index - 完整集成测试', () => {
       const { constantRoutes: c1, authRoutes: a1 } = createStaticRoutes();
       const { constantRoutes: c2, authRoutes: a2 } = createDynamicRoutes();
       const allRoutes = [...c1, ...a1, ...c2, ...a2];
-      const projectRoutes = allRoutes.filter((r: any) =>
-        String(r.name).startsWith('project')
-      );
+      const projectRoutes = allRoutes.filter((r: any) => String(r.name).startsWith('project'));
       expect(projectRoutes.length).toBeGreaterThan(0);
     });
 
@@ -526,9 +513,7 @@ describe('routes/index - 完整集成测试', () => {
       const { constantRoutes: c1, authRoutes: a1 } = createStaticRoutes();
       const { constantRoutes: c2, authRoutes: a2 } = createDynamicRoutes();
       const allRoutes = [...c1, ...a1, ...c2, ...a2];
-      const monitorRoutes = allRoutes.filter((r: any) =>
-        String(r.name).startsWith('monitor')
-      );
+      const monitorRoutes = allRoutes.filter((r: any) => String(r.name).startsWith('monitor'));
       expect(monitorRoutes.length).toBeGreaterThan(0);
     });
 
@@ -537,9 +522,7 @@ describe('routes/index - 完整集成测试', () => {
       const { constantRoutes: c1, authRoutes: a1 } = createStaticRoutes();
       const { constantRoutes: c2, authRoutes: a2 } = createDynamicRoutes();
       const allRoutes = [...c1, ...a1, ...c2, ...a2];
-      const oaRoutes = allRoutes.filter((r: any) =>
-        String(r.name).startsWith('oa_')
-      );
+      const oaRoutes = allRoutes.filter((r: any) => String(r.name).startsWith('oa_'));
       expect(oaRoutes.length).toBeGreaterThan(0);
     });
   });

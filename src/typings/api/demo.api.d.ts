@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Namespace Api
  *
  * All backend api type
@@ -20,11 +20,11 @@ declare namespace Api {
       deptId: CommonType.IdType;
       /** 用户id */
       userId: CommonType.IdType;
-      /** 排序号*/
+      /** 排序号 */
       orderNum: number;
-      /** key值*/
+      /** key值 */
       testKey: string;
-      /** 值*/
+      /** 值 */
       value: string;
       /** 备注 */
       remark: string;
@@ -59,7 +59,7 @@ declare namespace Api {
       deptId: CommonType.IdType;
       /** 用户id */
       userId: CommonType.IdType;
-      /** 值*/
+      /** 值 */
       treeName: string;
       /** 版本 */
       version: number;

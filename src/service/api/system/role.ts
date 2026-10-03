@@ -8,14 +8,14 @@ import { request } from '@/service/request';
 /** 角色信息 */
 export interface RoleInfo {
   roleId?: string | number;
-  roleName?: string;                   // 角色名称
-  roleKey?: string;                    // 权限字符
-  roleSort?: number;                   // 显示顺序
-  dataScope?: DataScope | number;      // 数据范围
-  menuCheckStrictly?: boolean;          // 菜单树严格显示
-  deptCheckStrictly?: boolean;         // 部门树严格显示
-  status?: string;                     // 状态
-  remark?: string;                     // 备注
+  roleName?: string; // 角色名称
+  roleKey?: string; // 权限字符
+  roleSort?: number; // 显示顺序
+  dataScope?: DataScope | number; // 数据范围
+  menuCheckStrictly?: boolean; // 菜单树严格显示
+  deptCheckStrictly?: boolean; // 部门树严格显示
+  status?: string; // 状态
+  remark?: string; // 备注
   createTime?: string;
   updateTime?: string;
 }
@@ -58,13 +58,13 @@ export interface RoleMenuTreeSelect {
 
 /** 数据范围枚举 */
 export enum DataScope {
-  ALL_DATA = 1,                    // 全部数据权限
-  COMPANY_FOLLOWING = 2,           // 公司及以下数据权限
-  COMPANY = 3,                     // 公司数据权限
-  DEPT_FOLLOWING = 4,              // 部门及以下数据权限
-  DEPT = 5,                        // 部门数据权限
-  PERSONAL = 8,                     // 仅本人数据权限
-  CUSTOM = 9                        // 按明细设置数据权限
+  ALL_DATA = 1, // 全部数据权限
+  COMPANY_FOLLOWING = 2, // 公司及以下数据权限
+  COMPANY = 3, // 公司数据权限
+  DEPT_FOLLOWING = 4, // 部门及以下数据权限
+  DEPT = 5, // 部门数据权限
+  PERSONAL = 8, // 仅本人数据权限
+  CUSTOM = 9 // 按明细设置数据权限
 }
 
 /**
@@ -198,7 +198,11 @@ export function fetchGetRoleDeptTree(roleId: string | number) {
 /**
  * 修改数据权限
  */
-export function fetchUpdateDataScope(data: { roleId: string | number; dataScope: number; deptIds?: (string | number)[] }) {
+export function fetchUpdateDataScope(data: {
+  roleId: string | number;
+  dataScope: number;
+  deptIds?: (string | number)[];
+}) {
   return request<void>({
     url: '/system/role/dataScope',
     method: 'put',

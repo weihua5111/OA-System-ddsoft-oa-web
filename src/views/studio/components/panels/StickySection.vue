@@ -9,11 +9,7 @@ import { computed } from 'vue';
 import ColorPicker from '../commons/ColorPicker.vue';
 import { useDocumentStore, useSelectionStore } from '../../stores';
 import { readAuthor } from '../../core/specific/read';
-import {
-  STICKY_COLOR_PRESETS,
-  STICKY_SHADOW_PRESETS,
-  matchStickyShadow
-} from '../../core/whiteboard/attrs';
+import { STICKY_COLOR_PRESETS, STICKY_SHADOW_PRESETS, matchStickyShadow } from '../../core/whiteboard/attrs';
 
 defineOptions({ name: 'StudioStickySection' });
 
@@ -109,17 +105,49 @@ function setShadow(key) {
     <div class="studio-prop">
       <span class="studio-prop__label">自选</span>
       <div class="studio-prop__body">
-        <ColorPicker label="" :model-value="fillMixed ? STICKY_COLOR_PRESETS[0] : fillColor" @update:model-value="setColor" />
+        <ColorPicker
+          label=""
+          :model-value="fillMixed ? STICKY_COLOR_PRESETS[0] : fillColor"
+          @update:model-value="setColor"
+        />
       </div>
     </div>
 
     <div class="studio-prop">
       <span class="studio-prop__label">阴影</span>
       <div class="studio-prop__body">
-        <button type="button" class="studio-chip" :class="{ 'is-active': !shadowMixed && shadowKey === 'none' }" @click="setShadow('none')">无</button>
-        <button type="button" class="studio-chip" :class="{ 'is-active': !shadowMixed && shadowKey === 'xs' }" @click="setShadow('xs')">XS</button>
-        <button type="button" class="studio-chip" :class="{ 'is-active': !shadowMixed && shadowKey === 's' }" @click="setShadow('s')">S</button>
-        <button type="button" class="studio-chip" :class="{ 'is-active': !shadowMixed && shadowKey === 'm' }" @click="setShadow('m')">M</button>
+        <button
+          type="button"
+          class="studio-chip"
+          :class="{ 'is-active': !shadowMixed && shadowKey === 'none' }"
+          @click="setShadow('none')"
+        >
+          无
+        </button>
+        <button
+          type="button"
+          class="studio-chip"
+          :class="{ 'is-active': !shadowMixed && shadowKey === 'xs' }"
+          @click="setShadow('xs')"
+        >
+          XS
+        </button>
+        <button
+          type="button"
+          class="studio-chip"
+          :class="{ 'is-active': !shadowMixed && shadowKey === 's' }"
+          @click="setShadow('s')"
+        >
+          S
+        </button>
+        <button
+          type="button"
+          class="studio-chip"
+          :class="{ 'is-active': !shadowMixed && shadowKey === 'm' }"
+          @click="setShadow('m')"
+        >
+          M
+        </button>
         <span v-if="shadowMixed" class="studio-panel__hint">混合</span>
         <span v-else-if="shadowKey === null" class="studio-panel__hint">自定</span>
       </div>

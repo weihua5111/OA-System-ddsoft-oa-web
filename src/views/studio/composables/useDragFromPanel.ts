@@ -46,8 +46,7 @@ export interface TemplateDragItem {
 
 /** 面板拖源统一口径（素材 | 模板）。20260923-chenweihua */
 export type PanelDragSource =
-  | { kind: 'material'; material: MaterialItem }
-  | { kind: 'template'; item: TemplateDragItem };
+  { kind: 'material'; material: MaterialItem } | { kind: 'template'; item: TemplateDragItem };
 
 export interface CanvasDropOptions {
   /** 画布视口元素（用于取容器矩形） */
@@ -195,8 +194,7 @@ export function useCanvasDropTarget(options: CanvasDropOptions) {
 
     cleanup = dropTargetForElements({
       element: canvasEl,
-      canDrop: ({ source }) =>
-        source.data.kind === MATERIAL_KIND || source.data.kind === TEMPLATE_KIND,
+      canDrop: ({ source }) => source.data.kind === MATERIAL_KIND || source.data.kind === TEMPLATE_KIND,
       onDrop({ source, location }) {
         const input = location.current.input;
         const rect = canvasEl.getBoundingClientRect();

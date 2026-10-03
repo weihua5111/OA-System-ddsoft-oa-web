@@ -2,8 +2,8 @@
  * useContentLoading Hook 测试
  * 测试内容加载状态管理
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock 依赖
 vi.mock('@sa/hooks', () => ({

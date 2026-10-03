@@ -2,13 +2,7 @@
  * panelNumber 单测。20260924-chenweihua
  */
 import { describe, expect, it } from 'vitest';
-import {
-  clampPanelNumber,
-  formatPanelNumber,
-  parsePanelNumber,
-  scrubUnitDelta,
-  stepUnitDelta
-} from './panelNumber';
+import { clampPanelNumber, formatPanelNumber, parsePanelNumber, scrubUnitDelta, stepUnitDelta } from './panelNumber';
 
 describe('panelNumber', () => {
   it('scrub / step 灵敏度', () => {

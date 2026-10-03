@@ -1,34 +1,7 @@
-<template>
-  <div class="app-card-wrapper">
-    <n-card hoverable class="app-card" @click="handleClick">
-      <div class="card-header">
-        <div class="app-icon">
-          <img v-if="app.icon" :src="app.icon" :alt="app.appName" />
-          <n-icon v-else size="32" aria-hidden="true"><apps /></n-icon>
-        </div>
-        <n-badge v-if="badgeCount && badgeCount > 0" :value="badgeCount" :max="99" class="badge" />
-      </div>
-      <div class="card-body">
-        <n-text strong class="app-name" :ellipsis="{ tooltip: true }">{{ app.appName }}</n-text>
-        <n-text depth="3" class="app-desc" :ellipsis="{ tooltip: true }">{{ app.description || '暂无描述' }}</n-text>
-      </div>
-      <div class="card-footer">
-        <n-space v-if="showActions" size="small">
-          <n-button size="tiny" quaternary @click.stop="handleEdit">编辑</n-button>
-          <n-button v-if="isInMyApps" size="tiny" quaternary type="warning" @click.stop="handleRemoveFromMyApps">移除</n-button>
-          <n-button v-else size="tiny" quaternary type="primary" @click.stop="handleAddToMyApps">收藏</n-button>
-        </n-space>
-        <n-text v-else depth="3" style="font-size: 12px">{{ app.useCount || 0 }} 次使用</n-text>
-      </div>
-    </n-card>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useMessage } from 'naive-ui';
-
-import { saveMyApp, deleteMyApp } from '@/service/api/onlineform/application';
+import { deleteMyApp, saveMyApp } from '@/service/api/onlineform/application';
 import type { FormApplication } from '@/service/api/onlineform/application-types';
 
 interface Props {
@@ -78,6 +51,34 @@ async function handleRemoveFromMyApps() {
 }
 </script>
 
+<template>
+  <div class="app-card-wrapper">
+    <NCard hoverable class="app-card" @click="handleClick">
+      <div class="card-header">
+        <div class="app-icon">
+          <img v-if="app.icon" :src="app.icon" :alt="app.appName" />
+          <NIcon v-else size="32" aria-hidden="true"><Apps /></NIcon>
+        </div>
+        <NBadge v-if="badgeCount && badgeCount > 0" :value="badgeCount" :max="99" class="badge" />
+      </div>
+      <div class="card-body">
+        <NText strong class="app-name" :ellipsis="{ tooltip: true }">{{ app.appName }}</NText>
+        <NText depth="3" class="app-desc" :ellipsis="{ tooltip: true }">{{ app.description || '暂无描述' }}</NText>
+      </div>
+      <div class="card-footer">
+        <NSpace v-if="showActions" size="small">
+          <NButton size="tiny" quaternary @click.stop="handleEdit">编辑</NButton>
+          <NButton v-if="isInMyApps" size="tiny" quaternary type="warning" @click.stop="handleRemoveFromMyApps">
+            移除
+          </NButton>
+          <NButton v-else size="tiny" quaternary type="primary" @click.stop="handleAddToMyApps">收藏</NButton>
+        </NSpace>
+        <NText v-else depth="3" style="font-size: 12px">{{ app.useCount || 0 }} 次使用</NText>
+      </div>
+    </NCard>
+  </div>
+</template>
+
 <style scoped>
 .app-card-wrapper {
   height: 100%;
@@ -86,7 +87,9 @@ async function handleRemoveFromMyApps() {
 .app-card {
   height: 100%;
   cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
 }
 
 .app-card:hover {

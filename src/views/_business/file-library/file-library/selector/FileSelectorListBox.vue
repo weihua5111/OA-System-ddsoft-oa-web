@@ -5,9 +5,8 @@
  */
 import { computed } from 'vue';
 import { NCheckbox } from 'naive-ui';
-
 import type { FileItem } from '@/types/api/file';
-import type { FileSelectorListBoxProps, FileSelectorListBoxEmits } from './file-selector-types';
+import type { FileSelectorListBoxEmits, FileSelectorListBoxProps } from './file-selector-types';
 
 const props = withDefaults(defineProps<FileSelectorListBoxProps>(), {
   multiple: false
@@ -22,15 +21,15 @@ const fileSize = computed(() => {
   }
   const size = props.file.fileSize;
   if (size > 1024 * 1024 * 1024) {
-    return (size / (1024 * 1024 * 1024)).toFixed(2) + 'GB';
+    return `${(size / (1024 * 1024 * 1024)).toFixed(2)}GB`;
   }
   if (size > 1024 * 1024) {
-    return (size / (1024 * 1024)).toFixed(1) + 'MB';
+    return `${(size / (1024 * 1024)).toFixed(1)}MB`;
   }
   if (size > 1024) {
-    return (size / 1024).toFixed(0) + 'KB';
+    return `${(size / 1024).toFixed(0)}KB`;
   }
-  return size + 'B';
+  return `${size}B`;
 });
 
 // 检查是否选中
@@ -64,25 +63,19 @@ function handleDblClick() {
   <div
     class="file-selector-list-box"
     :class="{ 'target-box': target?.id === file.id }"
+    role="button"
+    tabindex="0"
     @click.stop="handleChange"
     @dblclick.stop="handleDblClick"
-   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+    @keydown.enter.prevent="$event.currentTarget?.click()"
+    @keydown.space.prevent="$event.currentTarget?.click()"
+  >
     <!-- 复选框（仅文件显示，多选模式下） -->
-    <n-checkbox
-      v-if="file.fileType !== 'dir' && multiple"
-      :checked="checkStatus"
-      @click.stop
-      @change="handleChange"
-    />
+    <NCheckbox v-if="file.fileType !== 'dir' && multiple" :checked="checkStatus" @click.stop @change="handleChange" />
     <span v-else class="checkbox-placeholder"></span>
 
     <!-- 文件图标 -->
-    <img
-      v-if="file.thumbnailPath"
-      :src="`/api${file.thumbnailPath}`"
-      class="file-pic"
-      alt=""
-    />
+    <img v-if="file.thumbnailPath" :src="`/api${file.thumbnailPath}`" class="file-pic" alt="" />
     <icon-ant-design-folder-filled v-else class="file-folder-icon" />
 
     <!-- 文件名 -->

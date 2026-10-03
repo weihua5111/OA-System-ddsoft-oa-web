@@ -10,12 +10,27 @@
  * 4. 点击联系人打开详情抽屉
  * 5. 支持发起聊天/打电话操作
  */
-import { ref, computed, onMounted, h } from 'vue';
+import { computed, h, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NInput, NSelect, NButton, NIcon, NAvatar, NTag, NEmpty, NSpin, NTree, NDrawer, NDataTable, NPopover, useMessage, NScrollbar, NBadge } from 'naive-ui';
+import {
+  NAvatar,
+  NBadge,
+  NButton,
+  NCard,
+  NDataTable,
+  NDrawer,
+  NEmpty,
+  NIcon,
+  NInput,
+  NPopover,
+  NScrollbar,
+  NSelect,
+  NSpin,
+  NTag,
+  NTree,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns, TreeOption } from 'naive-ui';
-
-
 
 const router = useRouter();
 const message = useMessage();
@@ -78,30 +93,162 @@ interface ContactItem {
 
 // Mock数据
 const mockContacts: ContactItem[] = [
-  { id: '1', name: '张三', photo: '/image/user-avatar/1.jpg', email: 'zhangsan@example.com', mobile: '13800138000', phone: '010-12345678', position: 'manager', positionName: '经理', officeName: '技术部', viceOfficeName: '研发一组', wechatId: 'zhangsan', address: '北京市朝阳区', roleName: '管理员', companyName: '公司总部' },
-  { id: '2', name: '李四', photo: '/image/user-avatar/2.jpg', email: 'lisi@example.com', mobile: '13800138001', phone: '010-12345679', position: 'staff', positionName: '专员', officeName: '市场部', viceOfficeName: '推广组', wechatId: 'lisi', address: '北京市海淀区', roleName: '普通用户', companyName: '公司总部' },
-  { id: '3', name: '王五', photo: '/image/user-avatar/3.jpg', email: 'wangwu@example.com', mobile: '13800138002', phone: '010-12345680', position: 'director', positionName: '总监', officeName: '销售部', viceOfficeName: '华东区', wechatId: 'wangwu', address: '上海市浦东新区', roleName: '部门负责人', companyName: '公司总部' },
-  { id: '4', name: '赵六', photo: '/image/user-avatar/4.jpg', email: 'zhaoliu@example.com', mobile: '13800138003', phone: '010-12345681', position: 'staff', positionName: '专员', officeName: '人力资源部', wechatId: 'zhaoliu', address: '北京市东城区', roleName: '普通用户', companyName: '公司总部' },
-  { id: '5', name: '孙七', photo: '/image/user-avatar/5.jpg', email: 'sunqi@example.com', mobile: '13800138004', phone: '010-12345682', position: 'assistant', positionName: '助理', officeName: '总经理办公室', wechatId: 'sunqi', address: '北京市西城区', roleName: '普通用户', companyName: '公司总部' },
-  { id: '6', name: '周八', photo: '/image/user-avatar/6.jpg', email: 'zhouba@example.com', mobile: '13800138005', phone: '010-12345683', position: 'engineer', positionName: '工程师', officeName: '技术部', viceOfficeName: '研发二组', wechatId: 'zhouba', address: '北京市朝阳区', roleName: '普通用户', companyName: '公司总部' },
-  { id: '7', name: '吴九', photo: '/image/user-avatar/7.jpg', email: 'wujiu@example.com', mobile: '13800138006', phone: '010-12345684', position: 'manager', positionName: '经理', officeName: '财务部', wechatId: 'wujiu', address: '北京市海淀区', roleName: '财务负责人', companyName: '公司总部' },
-  { id: '8', name: '郑十', photo: '/image/user-avatar/8.jpg', email: 'zhengshi@example.com', mobile: '13800138007', phone: '010-12345685', position: 'staff', positionName: '专员', officeName: '市场部', viceOfficeName: '策划组', wechatId: 'zhengshi', address: '北京市丰台区', roleName: '普通用户', companyName: '公司总部' }
+  {
+    id: '1',
+    name: '张三',
+    photo: '/image/user-avatar/1.jpg',
+    email: 'zhangsan@example.com',
+    mobile: '13800138000',
+    phone: '010-12345678',
+    position: 'manager',
+    positionName: '经理',
+    officeName: '技术部',
+    viceOfficeName: '研发一组',
+    wechatId: 'zhangsan',
+    address: '北京市朝阳区',
+    roleName: '管理员',
+    companyName: '公司总部'
+  },
+  {
+    id: '2',
+    name: '李四',
+    photo: '/image/user-avatar/2.jpg',
+    email: 'lisi@example.com',
+    mobile: '13800138001',
+    phone: '010-12345679',
+    position: 'staff',
+    positionName: '专员',
+    officeName: '市场部',
+    viceOfficeName: '推广组',
+    wechatId: 'lisi',
+    address: '北京市海淀区',
+    roleName: '普通用户',
+    companyName: '公司总部'
+  },
+  {
+    id: '3',
+    name: '王五',
+    photo: '/image/user-avatar/3.jpg',
+    email: 'wangwu@example.com',
+    mobile: '13800138002',
+    phone: '010-12345680',
+    position: 'director',
+    positionName: '总监',
+    officeName: '销售部',
+    viceOfficeName: '华东区',
+    wechatId: 'wangwu',
+    address: '上海市浦东新区',
+    roleName: '部门负责人',
+    companyName: '公司总部'
+  },
+  {
+    id: '4',
+    name: '赵六',
+    photo: '/image/user-avatar/4.jpg',
+    email: 'zhaoliu@example.com',
+    mobile: '13800138003',
+    phone: '010-12345681',
+    position: 'staff',
+    positionName: '专员',
+    officeName: '人力资源部',
+    wechatId: 'zhaoliu',
+    address: '北京市东城区',
+    roleName: '普通用户',
+    companyName: '公司总部'
+  },
+  {
+    id: '5',
+    name: '孙七',
+    photo: '/image/user-avatar/5.jpg',
+    email: 'sunqi@example.com',
+    mobile: '13800138004',
+    phone: '010-12345682',
+    position: 'assistant',
+    positionName: '助理',
+    officeName: '总经理办公室',
+    wechatId: 'sunqi',
+    address: '北京市西城区',
+    roleName: '普通用户',
+    companyName: '公司总部'
+  },
+  {
+    id: '6',
+    name: '周八',
+    photo: '/image/user-avatar/6.jpg',
+    email: 'zhouba@example.com',
+    mobile: '13800138005',
+    phone: '010-12345683',
+    position: 'engineer',
+    positionName: '工程师',
+    officeName: '技术部',
+    viceOfficeName: '研发二组',
+    wechatId: 'zhouba',
+    address: '北京市朝阳区',
+    roleName: '普通用户',
+    companyName: '公司总部'
+  },
+  {
+    id: '7',
+    name: '吴九',
+    photo: '/image/user-avatar/7.jpg',
+    email: 'wujiu@example.com',
+    mobile: '13800138006',
+    phone: '010-12345684',
+    position: 'manager',
+    positionName: '经理',
+    officeName: '财务部',
+    wechatId: 'wujiu',
+    address: '北京市海淀区',
+    roleName: '财务负责人',
+    companyName: '公司总部'
+  },
+  {
+    id: '8',
+    name: '郑十',
+    photo: '/image/user-avatar/8.jpg',
+    email: 'zhengshi@example.com',
+    mobile: '13800138007',
+    phone: '010-12345685',
+    position: 'staff',
+    positionName: '专员',
+    officeName: '市场部',
+    viceOfficeName: '策划组',
+    wechatId: 'zhengshi',
+    address: '北京市丰台区',
+    roleName: '普通用户',
+    companyName: '公司总部'
+  }
 ];
 
 // Mock部门树数据
 const mockDeptTree: TreeOption[] = [
-  { key: 'dept1', label: '技术部', isLeaf: false, children: [
-    { key: 'dept1-1', label: '研发一组', isLeaf: false },
-    { key: 'dept1-2', label: '研发二组', isLeaf: false }
-  ]},
-  { key: 'dept2', label: '市场部', isLeaf: false, children: [
-    { key: 'dept2-1', label: '推广组', isLeaf: true },
-    { key: 'dept2-2', label: '策划组', isLeaf: true }
-  ]},
-  { key: 'dept3', label: '销售部', isLeaf: false, children: [
-    { key: 'dept3-1', label: '华东区', isLeaf: true },
-    { key: 'dept3-2', label: '华北区', isLeaf: true }
-  ]},
+  {
+    key: 'dept1',
+    label: '技术部',
+    isLeaf: false,
+    children: [
+      { key: 'dept1-1', label: '研发一组', isLeaf: false },
+      { key: 'dept1-2', label: '研发二组', isLeaf: false }
+    ]
+  },
+  {
+    key: 'dept2',
+    label: '市场部',
+    isLeaf: false,
+    children: [
+      { key: 'dept2-1', label: '推广组', isLeaf: true },
+      { key: 'dept2-2', label: '策划组', isLeaf: true }
+    ]
+  },
+  {
+    key: 'dept3',
+    label: '销售部',
+    isLeaf: false,
+    children: [
+      { key: 'dept3-1', label: '华东区', isLeaf: true },
+      { key: 'dept3-2', label: '华北区', isLeaf: true }
+    ]
+  },
   { key: 'dept4', label: '人力资源部', isLeaf: true },
   { key: 'dept5', label: '财务部', isLeaf: true },
   { key: 'dept6', label: '总经理办公室', isLeaf: true }
@@ -113,7 +260,7 @@ const columns: DataTableColumns<ContactItem> = [
     title: '姓名',
     key: 'name',
     width: 160,
-    render: (row) => {
+    render: row => {
       const avatarSrc = row.photo ? avatarBaseUrl + row.photo : null;
       const showDefault = !avatarSrc || avatarErrors.value[row.id];
 
@@ -204,7 +351,7 @@ async function loadDeptTree() {
  * 懒加载子部门
  */
 function handleLoadTree({ option }: { option: TreeOption }) {
-  return new Promise<void>((resolve) => {
+  return new Promise<void>(resolve => {
     // 模拟API延迟
     setTimeout(() => {
       // 如果有子部门，添加子节点
@@ -350,7 +497,7 @@ onMounted(() => {
 
 <template>
   <div class="address-book-panel">
-    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 8px;">
+    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 8px">
       <div class="panel-container">
         <!-- 左侧部门导航 -->
         <div class="left-sidebar">
@@ -358,17 +505,17 @@ onMounted(() => {
             <NIcon :component="BusinessOutline" :size="18" aria-hidden="true" />
             <span>部门导航</span>
           </div>
-          <NScrollbar style="max-height: calc(100% - 50px);">
+          <NScrollbar style="max-height: calc(100% - 50px)">
             <NTree
               :data="treeData"
               block-line
               expand-on-click
               :expanded-keys="treeExpandedKeys"
-              @update:expanded-keys="(keys) => treeExpandedKeys = keys"
-              @load="handleLoadTree"
-              @update:selected-keys="handleTreeSelect"
               selectable
               render-label="{label}"
+              @update:expanded-keys="keys => (treeExpandedKeys = keys)"
+              @load="handleLoadTree"
+              @update:selected-keys="handleTreeSelect"
             />
           </NScrollbar>
         </div>
@@ -381,7 +528,7 @@ onMounted(() => {
               v-model:value="searchParams.name"
               placeholder="搜索姓名"
               clearable
-              style="width: 160px;"
+              style="width: 160px"
               @keyup.enter="handleSearch"
             >
               <template #prefix>
@@ -393,7 +540,7 @@ onMounted(() => {
               v-model:value="searchParams.officeId"
               placeholder="部门"
               clearable
-              style="width: 140px;"
+              style="width: 140px"
               :options="treeData.map(d => ({ label: d.label as string, value: d.key as string }))"
             />
 
@@ -401,7 +548,7 @@ onMounted(() => {
               v-model:value="searchParams.position"
               placeholder="职位"
               clearable
-              style="width: 140px;"
+              style="width: 140px"
               :options="positionOptions.map(p => ({ label: p, value: p }))"
             />
 
@@ -419,7 +566,7 @@ onMounted(() => {
 
           <!-- 联系人表格 -->
           <NSpin :show="tableLoading">
-            <NScrollbar style="max-height: calc(100% - 120px);">
+            <NScrollbar style="max-height: calc(100% - 120px)">
               <NEmpty v-if="!tableLoading && tableData.length === 0" description="暂无联系人" />
               <NDataTable
                 v-else
@@ -431,16 +578,25 @@ onMounted(() => {
                   pageSizes: [10, 20, 30, 50],
                   showSizePicker: true,
                   showQuickJumper: true,
-                  onUpdatePage: (page) => { pagination.page = page; loadContacts(); },
-                  onUpdatePageSize: (pageSize) => { pagination.pageSize = pageSize; pagination.page = 1; loadContacts(); }
+                  onUpdatePage: page => {
+                    pagination.page = page;
+                    loadContacts();
+                  },
+                  onUpdatePageSize: pageSize => {
+                    pagination.pageSize = pageSize;
+                    pagination.page = 1;
+                    loadContacts();
+                  }
                 }"
                 :bordered="false"
                 size="small"
                 :row-key="(row: ContactItem) => row.id"
-                :row-props="(row: ContactItem) => ({
-                  style: 'cursor: pointer;',
-                  onClick: () => handleRowClick(row)
-                })"
+                :row-props="
+                  (row: ContactItem) => ({
+                    style: 'cursor: pointer;',
+                    onClick: () => handleRowClick(row)
+                  })
+                "
               />
             </NScrollbar>
           </NSpin>
@@ -450,7 +606,7 @@ onMounted(() => {
 
     <!-- 联系人详情抽屉 -->
     <NDrawer v-model:show="drawerVisible" :width="300" placement="right">
-      <div class="drawer-content" v-if="drawerData">
+      <div v-if="drawerData" class="drawer-content">
         <div class="personal-header">
           <div class="portrait">
             <NAvatar
@@ -520,11 +676,11 @@ onMounted(() => {
             <NIcon :component="CallOutline" :size="16" aria-hidden="true" />
             <span>{{ drawerData.mobile || '-' }}</span>
           </div>
-          <div class="info-item" v-if="drawerData.wechatId">
+          <div v-if="drawerData.wechatId" class="info-item">
             <span class="label">微信：</span>
             <span>{{ drawerData.wechatId }}</span>
           </div>
-          <div class="info-item" v-if="drawerData.address">
+          <div v-if="drawerData.address" class="info-item">
             <span class="label">地址：</span>
             <span>{{ drawerData.address }}</span>
           </div>
@@ -538,7 +694,7 @@ onMounted(() => {
             <span class="label">部门：</span>
             <span>{{ drawerData.officeName }}</span>
           </div>
-          <div class="info-item" v-if="drawerData.viceOfficeName">
+          <div v-if="drawerData.viceOfficeName" class="info-item">
             <span class="label">副部门：</span>
             <span>{{ drawerData.viceOfficeName }}</span>
           </div>

@@ -1,222 +1,32 @@
-<template>
-  <div class="my-answer-container">
-    <!-- 页面标题 -->
-    <div class="page-header">
-      <h1 class="page-title">我的回答</h1>
-      <n-button type="primary" @click="goToAnswerList">
-        <template #icon>
-          <n-icon aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
-        </template>
-        去回答问题
-      </n-button>
-    </div>
-
-    <!-- 统计卡片 -->
-    <div class="stats-section">
-      <n-grid :cols="4" :x-gap="16" :y-gap="16">
-        <n-gi>
-          <n-card class="stat-card" :bordered="false">
-            <div class="stat-content">
-              <n-icon size="32" color="#667eea" aria-hidden="true"><Icon icon="ion:-chatbox-ellipses-outline" aria-hidden="true" /></n-icon>
-              <div class="stat-info">
-                <div class="stat-value">{{ stats.totalAnswers }}</div>
-                <div class="stat-label">回答总数</div>
-              </div>
-            </div>
-          </n-card>
-        </n-gi>
-        <n-gi>
-          <n-card class="stat-card" :bordered="false">
-            <div class="stat-content">
-              <n-icon size="32" color="#18a058" aria-hidden="true"><NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon></n-icon>
-              <div class="stat-info">
-                <div class="stat-value">{{ stats.acceptedAnswers }}</div>
-                <div class="stat-label">被采纳数</div>
-              </div>
-            </div>
-          </n-card>
-        </n-gi>
-        <n-gi>
-          <n-card class="stat-card" :bordered="false">
-            <div class="stat-content">
-              <n-icon size="32" color="#f0a020" aria-hidden="true"><Icon icon="ion:-thumbs-up-outline" aria-hidden="true" /></n-icon>
-              <div class="stat-info">
-                <div class="stat-value">{{ stats.totalLikes }}</div>
-                <div class="stat-label">获赞总数</div>
-              </div>
-            </div>
-          </n-card>
-        </n-gi>
-        <n-gi>
-          <n-card class="stat-card" :bordered="false">
-            <div class="stat-content">
-              <n-icon size="32" color="#d03050" aria-hidden="true"><NIcon aria-hidden="true"><StarOutline /></NIcon></n-icon>
-              <div class="stat-info">
-                <div class="stat-value">{{ stats.rewardPoints }}</div>
-                <div class="stat-label">获得积分</div>
-              </div>
-            </div>
-          </n-card>
-        </n-gi>
-      </n-grid>
-    </div>
-
-    <!-- Tabs 切换 -->
-    <div class="tabs-section">
-      <n-tabs v-model:value="activeTab" type="line" @update:value="handleTabChange">
-        <n-tab name="all">全部回答</n-tab>
-        <n-tab name="accepted">已采纳</n-tab>
-        <n-tab name="pending">待采纳</n-tab>
-        <n-tab name="draft">草稿箱</n-tab>
-      </n-tabs>
-    </div>
-
-    <!-- 搜索区域 -->
-    <div class="search-section">
-      <n-card :bordered="false">
-        <n-space align="center" justify="space-between">
-          <n-space align="center">
-            <span class="filter-label">筛选:</span>
-            <n-select
-              v-model:value="filterCategory"
-              :options="categoryOptions"
-              placeholder="全部分类"
-              clearable
-              style="width: 140px"
-            />
-            <n-select
-              v-model:value="filterSort"
-              :options="sortOptions"
-              placeholder="排序方式"
-              style="width: 120px"
-            />
-          </n-space>
-          <n-input
-            v-model:value="searchKeyword"
-            placeholder="搜索我的回答..."
-            clearable
-            style="width: 240px"
-            @keyup.enter="handleSearch"
-          >
-            <template #prefix>
-              <n-icon aria-hidden="true"><NIcon aria-hidden="true"><SearchOutline /></NIcon></n-icon>
-            </template>
-          </n-input>
-        </n-space>
-      </n-card>
-    </div>
-
-    <!-- 回答列表 -->
-    <div class="list-section">
-      <n-card :bordered="false" v-loading="loading">
-        <n-empty v-if="!loading && filteredAnswers.length === 0" description="暂无相关回答">
-          <template #extra>
-            <n-button size="small" type="primary" @click="goToAnswerList">去回答问题</n-button>
-          </template>
-        </n-empty>
-
-        <div v-else class="answer-list">
-          <div
-            v-for="answer in paginatedAnswers"
-            :key="answer.id"
-            class="answer-item"
-          >
-            <!-- 问题信息 -->
-            <div class="question-header" @click="goToQuestion(answer.questionId)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <div class="question-info">
-                <n-tag v-if="answer.accepted" type="success" size="small">
-                  <template #icon>
-                    <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon></n-icon>
-                  </template>
-                  已采纳
-                </n-tag>
-                <span class="question-title">{{ answer.questionTitle }}</span>
-              </div>
-              <n-icon size="16" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon></n-icon>
-            </div>
-
-            <!-- 回答内容 -->
-            <div class="answer-content">
-              <div class="content-text" v-html="getContentPreview(answer.content)"></div>
-            </div>
-
-            <!-- 回答元信息 -->
-            <div class="answer-meta">
-              <div class="meta-left">
-                <span class="meta-item">
-                  <n-icon size="14" aria-hidden="true"><NIcon aria-hidden="true"><TimeOutline /></NIcon></n-icon>
-                  {{ formatTime(answer.createTime) }}
-                </span>
-                <span class="meta-item">
-                  <n-icon size="14" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
-                  {{ answer.readCount }} 阅读
-                </span>
-                <span class="meta-item">
-                  <n-icon size="14" aria-hidden="true"><Icon icon="ion:-thumbs-up-outline" aria-hidden="true" /></n-icon>
-                  {{ answer.likeCount }} 点赞
-                </span>
-              </div>
-              <div class="meta-right">
-                <n-space>
-                  <n-button
-                    size="tiny"
-                    quaternary
-                    type="primary"
-                    @click="handleEdit(answer)"
-                    v-if="answer.draft"
-                  >
-                    继续编辑
-                  </n-button>
-                  <n-button
-                    size="tiny"
-                    quaternary
-                    @click="handleView(answer)"
-                  >
-                    查看
-                  </n-button>
-                  <n-popconfirm @positive-click="handleDelete(answer)">
-                    <template #trigger>
-                      <n-button size="tiny" quaternary type="error">
-                        删除
-                      </n-button>
-                    </template>
-                    确定要删除这个回答吗？
-                  </n-popconfirm>
-                </n-space>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 分页 -->
-        <div class="pagination" v-if="filteredAnswers.length > 0">
-          <n-pagination
-            v-model:page="pageNo"
-            :page-count="totalPages"
-            :page-slot="5"
-            show-quick-jumper
-            @update:page="handlePageChange"
-          />
-        </div>
-      </n-card>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { useMessage, NCard, NGrid, NGi, NIcon, NButton, NTabs, NTab, NInput, NSelect, NTag, NEmpty, NSpace, NPagination, NPopconfirm } from 'naive-ui';
-
+import {
+  NButton,
+  NCard,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NPagination,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NTab,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import {
   AddOutline,
-  ChevronForwardOutline,
-  SearchOutline,
-  EyeOutline,
   CheckmarkCircleOutline,
-  TimeOutline,
-  StarOutline
-} from '@vicons/ionicons5';;;
+  ChevronForwardOutline,
+  EyeOutline,
+  SearchOutline,
+  StarOutline,
+  TimeOutline
+} from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 
 interface Answer {
@@ -274,7 +84,8 @@ const mockAnswers = ref<Answer[]>([
     id: '1',
     questionId: 'q1',
     questionTitle: 'Flowable流程变量如何跨节点传递？',
-    content: '可以使用 Flowable 的 ExecutionListener 来实现流程变量跨节点传递。在每个节点结束事件中设置变量，下一个节点开始时即可获取。具体实现方式如下...',
+    content:
+      '可以使用 Flowable 的 ExecutionListener 来实现流程变量跨节点传递。在每个节点结束事件中设置变量，下一个节点开始时即可获取。具体实现方式如下...',
     accepted: true,
     draft: false,
     likeCount: 25,
@@ -324,9 +135,8 @@ const filteredAnswers = computed(() => {
   // 搜索过滤
   if (searchKeyword.value) {
     const keyword = searchKeyword.value.toLowerCase();
-    result = result.filter(a =>
-      a.questionTitle.toLowerCase().includes(keyword) ||
-      a.content.toLowerCase().includes(keyword)
+    result = result.filter(
+      a => a.questionTitle.toLowerCase().includes(keyword) || a.content.toLowerCase().includes(keyword)
     );
   }
 
@@ -416,7 +226,7 @@ const formatTime = (time: string) => {
 // 获取内容预览
 const getContentPreview = (content: string) => {
   const text = content.replace(/<[^>]*>/g, '');
-  return text.length > 200 ? text.substring(0, 200) + '...' : text;
+  return text.length > 200 ? `${text.substring(0, 200)}...` : text;
 };
 
 // 跳转到问题详情
@@ -446,6 +256,215 @@ const goToAnswerList = () => {
   router.push('/market/answer/list');
 };
 </script>
+
+<template>
+  <div class="my-answer-container">
+    <!-- 页面标题 -->
+    <div class="page-header">
+      <h1 class="page-title">我的回答</h1>
+      <NButton type="primary" @click="goToAnswerList">
+        <template #icon>
+          <NIcon aria-hidden="true">
+            <NIcon aria-hidden="true"><AddOutline /></NIcon>
+          </NIcon>
+        </template>
+        去回答问题
+      </NButton>
+    </div>
+
+    <!-- 统计卡片 -->
+    <div class="stats-section">
+      <NGrid :cols="4" :x-gap="16" :y-gap="16">
+        <NGi>
+          <NCard class="stat-card" :bordered="false">
+            <div class="stat-content">
+              <NIcon size="32" color="#667eea" aria-hidden="true">
+                <Icon icon="ion:-chatbox-ellipses-outline" aria-hidden="true" />
+              </NIcon>
+              <div class="stat-info">
+                <div class="stat-value">{{ stats.totalAnswers }}</div>
+                <div class="stat-label">回答总数</div>
+              </div>
+            </div>
+          </NCard>
+        </NGi>
+        <NGi>
+          <NCard class="stat-card" :bordered="false">
+            <div class="stat-content">
+              <NIcon size="32" color="#18a058" aria-hidden="true">
+                <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
+              </NIcon>
+              <div class="stat-info">
+                <div class="stat-value">{{ stats.acceptedAnswers }}</div>
+                <div class="stat-label">被采纳数</div>
+              </div>
+            </div>
+          </NCard>
+        </NGi>
+        <NGi>
+          <NCard class="stat-card" :bordered="false">
+            <div class="stat-content">
+              <NIcon size="32" color="#f0a020" aria-hidden="true">
+                <Icon icon="ion:-thumbs-up-outline" aria-hidden="true" />
+              </NIcon>
+              <div class="stat-info">
+                <div class="stat-value">{{ stats.totalLikes }}</div>
+                <div class="stat-label">获赞总数</div>
+              </div>
+            </div>
+          </NCard>
+        </NGi>
+        <NGi>
+          <NCard class="stat-card" :bordered="false">
+            <div class="stat-content">
+              <NIcon size="32" color="#d03050" aria-hidden="true">
+                <NIcon aria-hidden="true"><StarOutline /></NIcon>
+              </NIcon>
+              <div class="stat-info">
+                <div class="stat-value">{{ stats.rewardPoints }}</div>
+                <div class="stat-label">获得积分</div>
+              </div>
+            </div>
+          </NCard>
+        </NGi>
+      </NGrid>
+    </div>
+
+    <!-- Tabs 切换 -->
+    <div class="tabs-section">
+      <NTabs v-model:value="activeTab" type="line" @update:value="handleTabChange">
+        <NTab name="all">全部回答</NTab>
+        <NTab name="accepted">已采纳</NTab>
+        <NTab name="pending">待采纳</NTab>
+        <NTab name="draft">草稿箱</NTab>
+      </NTabs>
+    </div>
+
+    <!-- 搜索区域 -->
+    <div class="search-section">
+      <NCard :bordered="false">
+        <NSpace align="center" justify="space-between">
+          <NSpace align="center">
+            <span class="filter-label">筛选:</span>
+            <NSelect
+              v-model:value="filterCategory"
+              :options="categoryOptions"
+              placeholder="全部分类"
+              clearable
+              style="width: 140px"
+            />
+            <NSelect v-model:value="filterSort" :options="sortOptions" placeholder="排序方式" style="width: 120px" />
+          </NSpace>
+          <NInput
+            v-model:value="searchKeyword"
+            placeholder="搜索我的回答..."
+            clearable
+            style="width: 240px"
+            @keyup.enter="handleSearch"
+          >
+            <template #prefix>
+              <NIcon aria-hidden="true">
+                <NIcon aria-hidden="true"><SearchOutline /></NIcon>
+              </NIcon>
+            </template>
+          </NInput>
+        </NSpace>
+      </NCard>
+    </div>
+
+    <!-- 回答列表 -->
+    <div class="list-section">
+      <NCard v-loading="loading" :bordered="false">
+        <NEmpty v-if="!loading && filteredAnswers.length === 0" description="暂无相关回答">
+          <template #extra>
+            <NButton size="small" type="primary" @click="goToAnswerList">去回答问题</NButton>
+          </template>
+        </NEmpty>
+
+        <div v-else class="answer-list">
+          <div v-for="answer in paginatedAnswers" :key="answer.id" class="answer-item">
+            <!-- 问题信息 -->
+            <div
+              class="question-header"
+              role="button"
+              tabindex="0"
+              @click="goToQuestion(answer.questionId)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <div class="question-info">
+                <NTag v-if="answer.accepted" type="success" size="small">
+                  <template #icon>
+                    <NIcon aria-hidden="true">
+                      <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
+                    </NIcon>
+                  </template>
+                  已采纳
+                </NTag>
+                <span class="question-title">{{ answer.questionTitle }}</span>
+              </div>
+              <NIcon size="16" color="#999" aria-hidden="true">
+                <NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon>
+              </NIcon>
+            </div>
+
+            <!-- 回答内容 -->
+            <div class="answer-content">
+              <div class="content-text" v-html="getContentPreview(answer.content)"></div>
+            </div>
+
+            <!-- 回答元信息 -->
+            <div class="answer-meta">
+              <div class="meta-left">
+                <span class="meta-item">
+                  <NIcon size="14" aria-hidden="true">
+                    <NIcon aria-hidden="true"><TimeOutline /></NIcon>
+                  </NIcon>
+                  {{ formatTime(answer.createTime) }}
+                </span>
+                <span class="meta-item">
+                  <NIcon size="14" aria-hidden="true">
+                    <NIcon aria-hidden="true"><EyeOutline /></NIcon>
+                  </NIcon>
+                  {{ answer.readCount }} 阅读
+                </span>
+                <span class="meta-item">
+                  <NIcon size="14" aria-hidden="true"><Icon icon="ion:-thumbs-up-outline" aria-hidden="true" /></NIcon>
+                  {{ answer.likeCount }} 点赞
+                </span>
+              </div>
+              <div class="meta-right">
+                <NSpace>
+                  <NButton v-if="answer.draft" size="tiny" quaternary type="primary" @click="handleEdit(answer)">
+                    继续编辑
+                  </NButton>
+                  <NButton size="tiny" quaternary @click="handleView(answer)">查看</NButton>
+                  <NPopconfirm @positive-click="handleDelete(answer)">
+                    <template #trigger>
+                      <NButton size="tiny" quaternary type="error">删除</NButton>
+                    </template>
+                    确定要删除这个回答吗？
+                  </NPopconfirm>
+                </NSpace>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 分页 -->
+        <div v-if="filteredAnswers.length > 0" class="pagination">
+          <NPagination
+            v-model:page="pageNo"
+            :page-count="totalPages"
+            :page-slot="5"
+            show-quick-jumper
+            @update:page="handlePageChange"
+          />
+        </div>
+      </NCard>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .my-answer-container {
@@ -536,7 +555,13 @@ const goToAnswerList = () => {
   padding: 20px;
   background: var(--hover-bg-color);
   border-radius: 12px;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .answer-item:hover {

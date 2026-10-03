@@ -3,7 +3,7 @@
  * Canvas 标尺组件
  * 水平/垂直刻度标尺，使用 Canvas 绘制
  */
-import { ref, onMounted, onUnmounted, watch } from 'vue';
+import { onMounted, onUnmounted, ref, watch } from 'vue';
 
 interface Props {
   /** 方向：horizontal | vertical */
@@ -35,13 +35,13 @@ const canvasRef = ref<HTMLCanvasElement | null>(null);
 function drawRuler() {
   const canvas = canvasRef.value;
   if (!canvas) return;
-  
+
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
-  
+
   const isHorizontal = props.direction === 'horizontal';
   const size = props.rulerSize;
-  
+
   // 设置画布尺寸
   if (isHorizontal) {
     canvas.width = props.length;
@@ -50,10 +50,10 @@ function drawRuler() {
     canvas.width = size;
     canvas.height = props.length;
   }
-  
+
   // 清空画布
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  
+
   // 绘制背景
   ctx.fillStyle = '#f6f6f6';
   if (isHorizontal) {
@@ -65,27 +65,27 @@ function drawRuler() {
     ctx.fillStyle = '#e8e8e8';
     ctx.fillRect(size - 1, 0, 1, canvas.height);
   }
-  
+
   // 设置刻度样式
   ctx.strokeStyle = '#c4c4c5';
   ctx.fillStyle = '#99a0b5';
   ctx.font = '10px sans-serif';
-  
+
   const totalScales = Math.floor(props.length / props.scaleInterval);
-  
+
   for (let i = 0; i <= totalScales; i++) {
     const pos = i * props.scaleInterval;
     const isLong = i % 10 === 0;
-    
+
     ctx.beginPath();
-    
+
     if (isHorizontal) {
       const y = size;
       const tickHeight = isLong ? 30 : 15;
       ctx.moveTo(pos, y);
       ctx.lineTo(pos, y - tickHeight);
       ctx.stroke();
-      
+
       if (isLong) {
         ctx.fillText(String(pos), pos - 8, 12);
       }
@@ -95,7 +95,7 @@ function drawRuler() {
       ctx.moveTo(x, pos);
       ctx.lineTo(x - tickWidth, pos);
       ctx.stroke();
-      
+
       if (isLong) {
         ctx.save();
         ctx.translate(10, pos + 4);
@@ -110,16 +110,16 @@ function drawRuler() {
 function handleMouseMove(event: MouseEvent) {
   const canvas = canvasRef.value;
   if (!canvas) return;
-  
+
   const rect = canvas.getBoundingClientRect();
   let position: number;
-  
+
   if (props.direction === 'horizontal') {
     position = event.clientX - rect.left;
   } else {
     position = event.clientY - rect.top;
   }
-  
+
   emit('scale-hover', position);
 }
 
@@ -132,16 +132,16 @@ function handleMouseLeave() {
 function handleClick(event: MouseEvent) {
   const canvas = canvasRef.value;
   if (!canvas) return;
-  
+
   const rect = canvas.getBoundingClientRect();
   let position: number;
-  
+
   if (props.direction === 'horizontal') {
     position = event.clientX - rect.left;
   } else {
     position = event.clientY - rect.top;
   }
-  
+
   emit('scale-click', position);
 }
 
@@ -150,11 +150,11 @@ let resizeObserver: ResizeObserver | null = null;
 
 onMounted(() => {
   drawRuler();
-  
+
   resizeObserver = new ResizeObserver(() => {
     drawRuler();
   });
-  
+
   if (canvasRef.value?.parentElement) {
     resizeObserver.observe(canvasRef.value.parentElement);
   }
@@ -164,22 +164,20 @@ onUnmounted(() => {
   resizeObserver?.disconnect();
 });
 
-watch(() => [props.length, props.scaleInterval, props.rulerSize], () => {
-  drawRuler();
-});
+watch(
+  () => [props.length, props.scaleInterval, props.rulerSize],
+  () => {
+    drawRuler();
+  }
+);
 </script>
 
 <template>
-  <div 
+  <div
     class="ruler-canvas"
     :class="{ 'is-horizontal': direction === 'horizontal', 'is-vertical': direction === 'vertical' }"
   >
-    <canvas
-      ref="canvasRef"
-      @mousemove="handleMouseMove"
-      @mouseleave="handleMouseLeave"
-      @click="handleClick"
-    />
+    <canvas ref="canvasRef" @mousemove="handleMouseMove" @mouseleave="handleMouseLeave" @click="handleClick" />
   </div>
 </template>
 

@@ -2,8 +2,9 @@
  * 部门树组件族单元测试
  * @description 测试 dept-tree, dept-tree-select 组件
  */
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 describe('DeptTree 部门树组件', () => {
   let wrapper: VueWrapper<any>;
@@ -27,7 +28,8 @@ describe('DeptTree 部门树组件', () => {
       });
       return { deptList, getDeptList, getAllDeptIds, handleCheckedTreeNodeAll, handleSubmit };
     },
-    template: '<div class="dept-tree"><button @click="getDeptList">加载</button><button @click="handleSubmit">提交</button></div>'
+    template:
+      '<div class="dept-tree"><button @click="getDeptList">加载</button><button @click="handleSubmit">提交</button></div>'
   };
 
   afterEach(() => wrapper?.unmount());

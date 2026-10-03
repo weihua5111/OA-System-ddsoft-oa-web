@@ -2,9 +2,11 @@
  * ExcelViewer 组件单元测试
  * @description Excel文档预览组件测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
 import { nextTick } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import ExcelViewer from '@/components/DocViewer/ExcelViewer.vue';
 
 vi.mock('xlsx', () => ({
   read: vi.fn(() => ({
@@ -25,8 +27,6 @@ vi.mock('xlsx', () => ({
 vi.mock('@iconify/vue', () => ({
   Icon: { name: 'Icon', props: ['icon'], template: '<span class="icon">{{ icon }}</span>' }
 }));
-
-import ExcelViewer from '@/components/DocViewer/ExcelViewer.vue';
 
 describe('ExcelViewer 组件测试', () => {
   let wrapper: VueWrapper<any>;

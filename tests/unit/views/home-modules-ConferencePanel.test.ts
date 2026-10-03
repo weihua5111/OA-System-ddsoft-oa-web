@@ -3,14 +3,49 @@
  * 首页会议日程展示组件
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const mockMeetings = [
-  { id: 1, title: '产品需求评审会议', room: '第一会议室', status: '未开始', beginDate: '2026-04-07 09:00', deadline: '2026-04-06 18:00' },
-  { id: 2, title: '技术方案讨论', room: '第二会议室', status: '即将开始', beginDate: '2026-04-07 14:00', deadline: '2026-04-07 10:00' },
-  { id: 3, title: '项目进度汇报', room: '第三会议室', status: '进行中', beginDate: '2026-04-07 10:00', deadline: '2026-04-07 08:00' },
-  { id: 4, title: '周例会', room: '第一会议室', status: '已完成', beginDate: '2026-04-06 15:00', deadline: '2026-04-06 12:00' },
-  { id: 5, title: '客户沟通会议', room: 'VIP会议室', status: '未开始', beginDate: '2026-04-08 10:00', deadline: '2026-04-07 18:00' },
+  {
+    id: 1,
+    title: '产品需求评审会议',
+    room: '第一会议室',
+    status: '未开始',
+    beginDate: '2026-04-07 09:00',
+    deadline: '2026-04-06 18:00'
+  },
+  {
+    id: 2,
+    title: '技术方案讨论',
+    room: '第二会议室',
+    status: '即将开始',
+    beginDate: '2026-04-07 14:00',
+    deadline: '2026-04-07 10:00'
+  },
+  {
+    id: 3,
+    title: '项目进度汇报',
+    room: '第三会议室',
+    status: '进行中',
+    beginDate: '2026-04-07 10:00',
+    deadline: '2026-04-07 08:00'
+  },
+  {
+    id: 4,
+    title: '周例会',
+    room: '第一会议室',
+    status: '已完成',
+    beginDate: '2026-04-06 15:00',
+    deadline: '2026-04-06 12:00'
+  },
+  {
+    id: 5,
+    title: '客户沟通会议',
+    room: 'VIP会议室',
+    status: '未开始',
+    beginDate: '2026-04-08 10:00',
+    deadline: '2026-04-07 18:00'
+  }
 ];
 
 const statusCount = { all: 5, notStart: 2, starting: 1, inProgress: 1, completed: 1 };

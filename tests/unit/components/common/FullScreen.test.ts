@@ -2,14 +2,14 @@
  * FullScreen 组件单元测试
  * @description 全屏切换按钮组件
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import FullScreen from '@/components/common/full-screen.vue';
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
 }));
-
-import FullScreen from '@/components/common/full-screen.vue';
 
 describe('FullScreen 组件测试', () => {
   let wrapper: VueWrapper<any>;

@@ -2,46 +2,46 @@
  * 招投标模块类型测试
  * @description 测试 market/types.ts 中的类型定义
  */
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type {
-  MarketTender,
-  MarketTenderQuery,
-  MarketTenderStatus,
-  MarketTenderListResp,
-  MarketTenderCreateDTO,
-  MarketTenderFavorite,
-  MarketApp,
-  MarketAppQuery,
-  MarketAppListResp,
-  MarketFormTemplate,
-  MarketFormTemplateQuery,
-  MarketFormTemplateListResp,
-  MarketProcessTemplate,
-  MarketProcessTemplateQuery,
-  MarketProcessTemplateListResp,
-  CollegeCourse,
-  CollegeCourseQuery,
-  CollegeCourseListResp,
+  AnswerQuestion,
+  AnswerQuestionListResp,
+  AnswerQuestionQuery,
+  AnswerReply,
   CollegeChapter,
+  CollegeCourse,
+  CollegeCourseListResp,
+  CollegeCourseQuery,
   CollegeLearningRecord,
   LibraryBook,
-  LibraryBookQuery,
   LibraryBookListResp,
+  LibraryBookQuery,
   LibraryChapter,
-  AnswerQuestion,
-  AnswerQuestionQuery,
-  AnswerQuestionListResp,
-  AnswerReply,
-  WikiEntry,
-  WikiEntryQuery,
-  WikiEntryListResp,
-  WikiCategory,
-  WikiVersion,
+  MarketApp,
+  MarketAppListResp,
+  MarketAppQuery,
+  MarketFormTemplate,
+  MarketFormTemplateListResp,
+  MarketFormTemplateQuery,
+  MarketProcessTemplate,
+  MarketProcessTemplateListResp,
+  MarketProcessTemplateQuery,
+  MarketTender,
   MarketTenderAttachment,
-  MarketTenderEnrollment,
-  MarketTenderNotice,
-  MarketTenderEnrollmentDTO,
+  MarketTenderCreateDTO,
   MarketTenderDetail,
+  MarketTenderEnrollment,
+  MarketTenderEnrollmentDTO,
+  MarketTenderFavorite,
+  MarketTenderListResp,
+  MarketTenderNotice,
+  MarketTenderQuery,
+  MarketTenderStatus,
+  WikiCategory,
+  WikiEntry,
+  WikiEntryListResp,
+  WikiEntryQuery,
+  WikiVersion
 } from '@/service/api/market/types';
 
 describe('MarketTender 类型定义', () => {
@@ -50,7 +50,7 @@ describe('MarketTender 类型定义', () => {
       id: 't-1',
       tenderTitle: '软件开发招标',
       status: 'published',
-      createUser: 'user-1',
+      createUser: 'user-1'
     };
     expect(t.id).toBe('t-1');
     expect(t.status).toBe('published');
@@ -73,7 +73,7 @@ describe('MarketTender 类型定义', () => {
       createUser: 'user-1',
       createUserName: '发布者',
       createTime: '2024-01-01 00:00:00',
-      favorited: true,
+      favorited: true
     };
     expect(t.budgetAmount).toBe(1000000);
     expect(t.region).toBe('北京');
@@ -91,7 +91,7 @@ describe('MarketTenderQuery 类型定义', () => {
       startTime: '2024-01-01',
       endTime: '2024-12-31',
       pageNo: 1,
-      pageSize: 20,
+      pageSize: 20
     };
     expect(query.keyword).toBe('软件开发');
     expect(query.status).toBe(1);
@@ -115,7 +115,7 @@ describe('MarketApp 类型定义', () => {
   it('应该包含应用必要属性', () => {
     const app: MarketApp = {
       id: 'app-1',
-      appName: '办公套件',
+      appName: '办公套件'
     };
     expect(app.id).toBe('app-1');
     expect(app.appName).toBe('办公套件');
@@ -135,7 +135,7 @@ describe('MarketApp 类型定义', () => {
       downloadCount: 1000,
       rating: 4.5,
       status: 'active',
-      createTime: '2024-01-01',
+      createTime: '2024-01-01'
     };
     expect(app.downloadCount).toBe(1000);
     expect(app.rating).toBe(4.5);
@@ -153,7 +153,7 @@ describe('MarketFormTemplate 类型定义', () => {
       categoryName: '行政办公',
       useCount: 500,
       rating: 4.8,
-      createUser: 'admin',
+      createUser: 'admin'
     };
     expect(t.templateName).toBe('请假申请模板');
     expect(t.useCount).toBe(500);
@@ -170,7 +170,7 @@ describe('MarketProcessTemplate 类型定义', () => {
       categoryName: '审批类',
       flowChart: 'https://flowchart.json',
       useCount: 200,
-      rating: 4.6,
+      rating: 4.6
     };
     expect(t.processKey).toBe('approval-flow');
     expect(t.flowChart).toBeDefined();
@@ -181,7 +181,7 @@ describe('CollegeCourse 类型定义', () => {
   it('应该包含课程必要属性', () => {
     const c: CollegeCourse = {
       id: 'course-1',
-      courseName: 'Vue3实战课程',
+      courseName: 'Vue3实战课程'
     };
     expect(c.id).toBe('course-1');
     expect(c.courseName).toBe('Vue3实战课程');
@@ -204,7 +204,7 @@ describe('CollegeCourse 类型定义', () => {
       rating: 4.9,
       status: 'published',
       isFree: false,
-      price: 299,
+      price: 299
     };
     expect(c.isFree).toBe(false);
     expect(c.price).toBe(299);
@@ -222,7 +222,7 @@ describe('CollegeChapter 类型定义', () => {
       duration: 600,
       videoUrl: 'https://video.mp4',
       progress: 80,
-      learned: true,
+      learned: true
     };
     expect(ch.chapterNo).toBe(1);
     expect(ch.learned).toBe(true);
@@ -234,7 +234,7 @@ describe('LibraryBook 类型定义', () => {
     const b: LibraryBook = {
       id: 'book-1',
       bookName: 'Java编程思想',
-      author: 'Bruce Eckel',
+      author: 'Bruce Eckel'
     };
     expect(b.id).toBe('book-1');
     expect(b.author).toBe('Bruce Eckel');
@@ -252,7 +252,7 @@ describe('LibraryBook 类型定义', () => {
       chapterCount: 35,
       readCount: 10000,
       favoriteCount: 1000,
-      rating: 4.8,
+      rating: 4.8
     };
     expect(b.chapterCount).toBe(35);
     expect(b.rating).toBe(4.8);
@@ -270,7 +270,7 @@ describe('AnswerQuestion 类型定义', () => {
       answerCount: 5,
       readCount: 200,
       likeCount: 20,
-      accepted: false,
+      accepted: false
     };
     expect(q.accepted).toBe(false);
     expect(q.answerCount).toBe(5);
@@ -287,7 +287,7 @@ describe('AnswerQuestion 类型定义', () => {
       tags: ['React', '性能优化'],
       rewardPoints: 100,
       accepted: true,
-      acceptedAnswerId: 'ans-1',
+      acceptedAnswerId: 'ans-1'
     };
     expect(q.rewardPoints).toBe(100);
     expect(q.tags).toHaveLength(2);
@@ -308,7 +308,7 @@ describe('WikiEntry 类型定义', () => {
       favoriteCount: 500,
       likeCount: 200,
       version: 5,
-      status: 'published',
+      status: 'published'
     };
     expect(w.version).toBe(5);
     expect(w.entryTitle).toBe('JavaScript');
@@ -334,7 +334,7 @@ describe('MarketTenderDetail 类型定义', () => {
       applyCount: 20,
       requirements: '具有相关资质',
       attachments: [],
-      notices: [],
+      notices: []
     };
     expect(d.tenderCode).toBe('T2024001');
     expect(d.applyCount).toBe(20);
@@ -353,7 +353,7 @@ describe('MarketTenderEnrollment 类型定义', () => {
       contactPerson: '李四',
       contactPhone: '13900139000',
       status: 'approved',
-      createTime: '2024-01-01',
+      createTime: '2024-01-01'
     };
     expect(e.companyName).toBe('投标公司');
     expect(e.status).toBe('approved');

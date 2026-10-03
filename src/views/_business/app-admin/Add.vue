@@ -1,16 +1,37 @@
 <script setup lang="ts">
-import { ref, reactive, watch } from 'vue';
-import { NModal, NForm, NFormItem, NInput, NRadioGroup, NRadio, NSelect, NInputNumber, NButton, NSpace, NUpload, NGrid, NGi, NImage, useMessage } from 'naive-ui';
+import { reactive, ref, watch } from 'vue';
+import {
+  NButton,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NImage,
+  NInput,
+  NInputNumber,
+  NModal,
+  NRadio,
+  NRadioGroup,
+  NSelect,
+  NSpace,
+  NUpload,
+  useMessage
+} from 'naive-ui';
 import type { FormRules, UploadFileInfo } from 'naive-ui';
-
-
-;;;
-import { fetchGetColumnList, fetchGetClassList } from '@/service/api/module';
+import { fetchGetClassList, fetchGetColumnList } from '@/service/api/module';
 import { fetchSaveAppSystem, fetchUpdateAppSystem } from '@/service/api/app-admin';
 import { fetchGetMenuTypeList } from '@/service/api/menu';
-import { $t } from '@/locales';
-// 20260816-陈伟华-统一附件上传：应用图标/Logo/图片改用统一上传接口（见 docs/20260812-统一附件上传使用指南.md）
 import { uploadFile } from '@/service/api/system/personal-setting';
+import { $t } from '@/locales';
+
+// 20260816-陈伟华-统一附件上传：应用图标/Logo/图片改用统一上传接口（见 docs/20260812-统一附件上传使用指南.md）
+
+const props = withDefaults(defineProps<Props>(), {
+  visible: false,
+  rowData: null
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'AppSystemModal'
@@ -67,13 +88,6 @@ interface RoleItem {
   roleId?: number;
   roleName?: string;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  visible: false,
-  rowData: null
-});
-
-const emit = defineEmits<Emits>();
 
 const message = useMessage();
 
@@ -299,14 +313,7 @@ watch(
     :trap-focus="true"
     @update:show="val => emit('update:visible', val)"
   >
-    <NForm
-      ref="formRef"
-      :model="formData"
-      :rules="rules"
-      label-placement="left"
-      label-width="120"
-      class="pt-16px"
-    >
+    <NForm ref="formRef" :model="formData" :rules="rules" label-placement="left" label-width="120" class="pt-16px">
       <NGrid :cols="2" :x-gap="24">
         <NGi>
           <NFormItem :label="$t('page.appAdmin.systemName')" path="systemName">
@@ -421,7 +428,11 @@ watch(
       <NFormItem :label="$t('page.appAdmin.images')">
         <NUpload
           :custom-request="handleImageChange"
-          :file-list="formData.image ? formData.image.split(',').map((url, i) => ({ id: String(i), name: `img-${i}`, url, status: 'done' })) : []"
+          :file-list="
+            formData.image
+              ? formData.image.split(',').map((url, i) => ({ id: String(i), name: `img-${i}`, url, status: 'done' }))
+              : []
+          "
           :max="5"
           accept=".jpg,.png"
           multiple
@@ -433,7 +444,10 @@ watch(
       <NGrid :cols="2" :x-gap="24">
         <NGi>
           <NFormItem :label="$t('page.appAdmin.identification')">
-            <NInput v-model:value="formData.identification" :placeholder="$t('page.appAdmin.identificationPlaceholder')" />
+            <NInput
+              v-model:value="formData.identification"
+              :placeholder="$t('page.appAdmin.identificationPlaceholder')"
+            />
           </NFormItem>
         </NGi>
         <NGi>

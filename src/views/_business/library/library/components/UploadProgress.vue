@@ -1,55 +1,6 @@
-<template>
-  <div class="upload-progress">
-    <div class="upload-item" v-for="item in uploadList" :key="item.uid">
-      <div class="file-info">
-        <n-icon size="20" :component="getFileIcon(item.name)" aria-hidden="true" />
-        <div class="file-detail">
-          <span class="file-name">{{ item.name }}</span>
-          <span class="file-size">{{ formatSize(item.size) }}</span>
-        </div>
-        <div class="file-status">
-          <n-spin v-if="item.status === 'uploading'" :size="16" />
-          <n-icon v-else-if="item.status === 'done'" size="18" color="#52c41a" aria-hidden="true">
-            <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
-          </n-icon>
-          <n-icon v-else-if="item.status === 'error'" size="18" color="#ff4d4f" aria-hidden="true">
-            <NIcon aria-hidden="true"><CloseCircleOutline /></NIcon>
-          </n-icon>
-          <n-icon v-else-if="item.status === 'removed'" size="18" color="#999" aria-hidden="true">
-            <NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon>
-          </n-icon>
-        </div>
-      </div>
-      <div class="progress-bar" v-if="item.status === 'uploading'">
-        <n-progress
-          type="line"
-          :percentage="item.percentage || 0"
-          :show-indicator="false"
-          :height="4"
-          :border-radius="2"
-          :fill-border-radius="2"
-          :color="item.percentage === 100 ? '#52c41a' : '#1890ff'"
-          :rail-color="'#f0f0f0'"
-        />
-      </div>
-      <div class="progress-text" v-if="item.status === 'uploading'">
-        {{ item.percentage || 0 }}%
-      </div>
-      <div class="error-text" v-if="item.status === 'error'">
-        {{ item.errorMessage || '上传失败' }}
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { NIcon, NSpin, NProgress } from 'naive-ui';
-
-import {
-  RemoveCircleOutline,
-  CheckmarkCircleOutline,
-  CloseCircleOutline
-} from '@vicons/ionicons5';;;
+import { NIcon, NProgress, NSpin } from 'naive-ui';
+import { CheckmarkCircleOutline, CloseCircleOutline, RemoveCircleOutline } from '@vicons/ionicons5';
 
 interface UploadFile {
   uid: string;
@@ -83,9 +34,51 @@ const formatSize = (bytes?: number) => {
   const k = 1024;
   const sizes = ['B', 'KB', 'MB', 'GB'];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
+  return `${Number.parseFloat((bytes / k ** i).toFixed(1))} ${sizes[i]}`;
 };
 </script>
+
+<template>
+  <div class="upload-progress">
+    <div v-for="item in uploadList" :key="item.uid" class="upload-item">
+      <div class="file-info">
+        <NIcon size="20" :component="getFileIcon(item.name)" aria-hidden="true" />
+        <div class="file-detail">
+          <span class="file-name">{{ item.name }}</span>
+          <span class="file-size">{{ formatSize(item.size) }}</span>
+        </div>
+        <div class="file-status">
+          <NSpin v-if="item.status === 'uploading'" :size="16" />
+          <NIcon v-else-if="item.status === 'done'" size="18" color="#52c41a" aria-hidden="true">
+            <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
+          </NIcon>
+          <NIcon v-else-if="item.status === 'error'" size="18" color="#ff4d4f" aria-hidden="true">
+            <NIcon aria-hidden="true"><CloseCircleOutline /></NIcon>
+          </NIcon>
+          <NIcon v-else-if="item.status === 'removed'" size="18" color="#999" aria-hidden="true">
+            <NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon>
+          </NIcon>
+        </div>
+      </div>
+      <div v-if="item.status === 'uploading'" class="progress-bar">
+        <NProgress
+          type="line"
+          :percentage="item.percentage || 0"
+          :show-indicator="false"
+          :height="4"
+          :border-radius="2"
+          :fill-border-radius="2"
+          :color="item.percentage === 100 ? '#52c41a' : '#1890ff'"
+          rail-color="#f0f0f0"
+        />
+      </div>
+      <div v-if="item.status === 'uploading'" class="progress-text">{{ item.percentage || 0 }}%</div>
+      <div v-if="item.status === 'error'" class="error-text">
+        {{ item.errorMessage || '上传失败' }}
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .upload-progress {
@@ -98,7 +91,13 @@ const formatSize = (bytes?: number) => {
   background: var(--hover-bg-color);
   border-radius: 8px;
   padding: 12px 16px;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .upload-item:hover {

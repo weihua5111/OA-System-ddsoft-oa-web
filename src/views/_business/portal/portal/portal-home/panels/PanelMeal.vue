@@ -2,7 +2,7 @@
 /**
  * 套餐面板组件
  * j前端参考: 旧tr\src\components\CustomLayoutComponents\MealPanels\MealPanel1.vue
- * 
+ *
  * 功能说明：
  * 1. 今日日期展示（日期+星期）
  * 2. 午餐订餐操作（用餐/不用餐）
@@ -10,26 +10,25 @@
  * 4. 截止时间自动禁用
  * 5. 已订餐状态显示
  * 6. 用餐统计展示
- * 
+ *
  * 样式对齐j前端：
  * - 卡片式布局，圆角12px
  * - 午餐图标：橙色背景（#fff1e2）图标色（#ff9743）
  * - 晚餐图标：蓝色背景（#ebf4ff）图标色（#457afe）
  * - 按钮样式：圆角12px，宽70px，高33px
  */
-import { ref, onMounted, onBeforeUnmount, computed, shallowRef } from 'vue';
-import { NButton, NIcon, NTag, NSpin, NEmpty, useMessage } from 'naive-ui';
-
-import PanelContainer from '../../components/PanelContainer.vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
+import { NButton, NEmpty, NIcon, NSpin, NTag, useMessage } from 'naive-ui';
 import {
-  fetchMealConfig,
-  fetchTodayMealOrder,
-  submitMealOrder,
-  fetchMealStatistics,
   type MealConfig,
   type MealOrder,
-  type MealStatistics
+  type MealStatistics,
+  fetchMealConfig,
+  fetchMealStatistics,
+  fetchTodayMealOrder,
+  submitMealOrder
 } from '@/service/api/portal-panel-enhanced';
+import PanelContainer from '../../components/PanelContainer.vue';
 import { mockMealConfig, mockMealOrder, mockMealStatistics } from '../../../../project/project/panels/mock-data.ts';
 
 // ========== Props & Emits ==========
@@ -196,14 +195,14 @@ function formatTime(minutes: number): string {
  */
 async function handleMeal(type: 'lunch' | 'dinner', have: boolean) {
   if (submitting.value) return;
-  
+
   submitting.value = true;
-  
+
   try {
     if (useMockData.value) {
       // Mock模式
       await new Promise(resolve => setTimeout(resolve, 500));
-      
+
       if (type === 'lunch') {
         mealOrder.value = {
           ...mealOrder.value,
@@ -215,24 +214,21 @@ async function handleMeal(type: 'lunch' | 'dinner', have: boolean) {
           haveDinner: have ? 1 : 0
         } as MealOrder;
       }
-      
+
       message.success(have ? '已选择用餐' : '已选择不用餐');
-      
+
       // 更新统计
       await loadMealStatistics();
     } else {
       // 真实API调用
       const res = await submitMealOrder({ type, have });
-      
+
       if (res.code === 0 || res.code === '0') {
         window.$message?.success(have ? '订餐成功' : '已取消订餐');
-        
+
         // 重新加载数据
-        await Promise.all([
-          loadTodayMealOrder(),
-          loadMealStatistics()
-        ]);
-        
+        await Promise.all([loadTodayMealOrder(), loadMealStatistics()]);
+
         emit('orderSuccess', type);
       } else {
         window.$message?.error(res.message || '操作失败，请重试');
@@ -336,11 +332,7 @@ async function loadMealStatistics() {
  * 刷新数据
  */
 async function handleRefresh() {
-  await Promise.all([
-    loadMealConfig(),
-    loadTodayMealOrder(),
-    loadMealStatistics()
-  ]);
+  await Promise.all([loadMealConfig(), loadTodayMealOrder(), loadMealStatistics()]);
   emit('refresh');
   message.success('刷新成功');
 }
@@ -357,11 +349,7 @@ onMounted(() => {
   }, 1000);
 
   // 加载初始数据
-  Promise.all([
-    loadMealConfig(),
-    loadTodayMealOrder(),
-    loadMealStatistics()
-  ]);
+  Promise.all([loadMealConfig(), loadTodayMealOrder(), loadMealStatistics()]);
 });
 
 /**
@@ -377,16 +365,17 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="meal-panel">
-    <NCard 
-      :bordered="false" 
-      :body-style="{ padding: '0' }" 
-      style="border-radius: 8px; overflow: hidden;"
-    >
+    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 8px; overflow: hidden">
       <template #header>
         <div class="panel-header">
           <div class="header-left">
             <span class="panel-title">
-              <NIcon :component="RestaurantOutline" :size="18" style="margin-right: 8px; color: #ff9743;" aria-hidden="true" />
+              <NIcon
+                :component="RestaurantOutline"
+                :size="18"
+                style="margin-right: 8px; color: #ff9743"
+                aria-hidden="true"
+              />
               今日订餐
             </span>
           </div>
@@ -402,17 +391,17 @@ onBeforeUnmount(() => {
       <NSpin :show="loading">
         <div class="meal-content">
           <!-- 午餐区域 -->
-          <div class="meal-item" v-if="mealConfig?.enableLunch !== false">
+          <div v-if="mealConfig?.enableLunch !== false" class="meal-item">
             <div class="meal-icon lunch-icon">
               <NIcon :size="24" :component="RestaurantOutline" aria-hidden="true" />
             </div>
             <div class="meal-info">
               <div class="meal-title">午餐</div>
-              <div class="meal-stats" v-if="mealStats?.lunch">
+              <div v-if="mealStats?.lunch" class="meal-stats">
                 <span class="stat-ordered">{{ mealStats.lunch.ordered }}人已订</span>
                 <span class="stat-not-ordered">{{ mealStats.lunch.notOrdered }}人未订</span>
               </div>
-              <div class="meal-deadline" v-if="mealConfig?.lunchDeadline">
+              <div v-if="mealConfig?.lunchDeadline" class="meal-deadline">
                 <NIcon :size="12" :component="TimeOutline" aria-hidden="true" />
                 <span>截止 {{ formatTime(lunchDeadlineMinutes) }}</span>
               </div>
@@ -420,17 +409,29 @@ onBeforeUnmount(() => {
             <div class="meal-action">
               <!-- 已订餐状态 -->
               <template v-if="hasOrderedLunch">
-                <div class="btn ordered" @click="handleCancelLunch" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                <div
+                  class="btn ordered"
+                  role="button"
+                  tabindex="0"
+                  @click="handleCancelLunch"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   不用餐
                 </div>
               </template>
-              
+
               <!-- 未订餐状态 -->
               <template v-else>
-                <div 
-                  :class="['btn', { disabled: lunchDisabled }]"
+                <div
+                  class="btn"
+                  :class="[{ disabled: lunchDisabled }]"
+                  role="button"
+                  tabindex="0"
                   @click="!lunchDisabled && handleOrderLunch()"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   用餐
                 </div>
               </template>
@@ -438,17 +439,17 @@ onBeforeUnmount(() => {
           </div>
 
           <!-- 晚餐区域 -->
-          <div class="meal-item" v-if="mealConfig?.enableDinner !== false">
+          <div v-if="mealConfig?.enableDinner !== false" class="meal-item">
             <div class="meal-icon dinner-icon">
               <NIcon :size="24" :component="RestaurantOutline" aria-hidden="true" />
             </div>
             <div class="meal-info">
               <div class="meal-title">晚餐</div>
-              <div class="meal-stats" v-if="mealStats?.dinner">
+              <div v-if="mealStats?.dinner" class="meal-stats">
                 <span class="stat-ordered">{{ mealStats.dinner.ordered }}人已订</span>
                 <span class="stat-not-ordered">{{ mealStats.dinner.notOrdered }}人未订</span>
               </div>
-              <div class="meal-deadline" v-if="mealConfig?.dinnerDeadline">
+              <div v-if="mealConfig?.dinnerDeadline" class="meal-deadline">
                 <NIcon :size="12" :component="TimeOutline" aria-hidden="true" />
                 <span>截止 {{ formatTime(dinnerDeadlineMinutes) }}</span>
               </div>
@@ -456,17 +457,29 @@ onBeforeUnmount(() => {
             <div class="meal-action">
               <!-- 已订餐状态 -->
               <template v-if="hasOrderedDinner">
-                <div class="btn ordered" @click="handleCancelDinner" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                <div
+                  class="btn ordered"
+                  role="button"
+                  tabindex="0"
+                  @click="handleCancelDinner"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   不用餐
                 </div>
               </template>
-              
+
               <!-- 未订餐状态 -->
               <template v-else>
-                <div 
-                  :class="['btn', { disabled: dinnerDisabled }]"
+                <div
+                  class="btn"
+                  :class="[{ disabled: dinnerDisabled }]"
+                  role="button"
+                  tabindex="0"
                   @click="!dinnerDisabled && handleOrderDinner()"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   用餐
                 </div>
               </template>
@@ -474,7 +487,7 @@ onBeforeUnmount(() => {
           </div>
 
           <!-- 订餐说明 -->
-          <div class="meal-tips" v-if="mealConfig?.remarks">
+          <div v-if="mealConfig?.remarks" class="meal-tips">
             <span class="tips-text">{{ mealConfig.remarks }}</span>
           </div>
         </div>
@@ -538,7 +551,13 @@ onBeforeUnmount(() => {
   border-radius: 12px;
   margin-bottom: 14px;
   padding: 12px 19px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .meal-item:last-of-type {
@@ -625,7 +644,13 @@ onBeforeUnmount(() => {
   border-radius: 12px;
   font-size: 13px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   user-select: none;
 }
 
@@ -681,12 +706,12 @@ onBeforeUnmount(() => {
     padding: 14px;
     gap: 12px;
   }
-  
+
   .meal-info {
     flex: 1 1 calc(100% - 68px);
     margin-left: 0;
   }
-  
+
   .meal-action {
     margin-left: auto;
   }

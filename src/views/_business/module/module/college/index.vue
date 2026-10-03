@@ -1,95 +1,25 @@
-<template>
-  <div class="college-list-container">
-    <!-- 页面标题 -->
-    <div class="page-header">
-      <h2>课程管理</h2>
-      <n-button type="primary" @click="handleAdd">
-        <template #icon>
-          <n-icon aria-hidden="true"><add-icon /></n-icon>
-        </template>
-        新增课程
-      </n-button>
-    </div>
-
-    <!-- 筛选区域 -->
-    <n-card class="filter-card" :bordered="false">
-      <n-grid :cols="4" :x-gap="16">
-        <n-gi>
-          <n-input
-            v-model:value="searchKeyword"
-            placeholder="搜索课程名称"
-            clearable
-            @keyup.enter="handleSearch"
-          >
-            <template #prefix>
-              <n-icon aria-hidden="true"><search-icon /></n-icon>
-            </template>
-          </n-input>
-        </n-gi>
-        <n-gi>
-          <n-select
-            v-model:value="filterStatus"
-            :options="statusOptions"
-            placeholder="课程状态"
-            clearable
-          />
-        </n-gi>
-        <n-gi>
-          <n-select
-            v-model:value="filterCategory"
-            :options="categoryOptions"
-            placeholder="课程分类"
-            clearable
-          />
-        </n-gi>
-        <n-gi>
-          <n-button type="primary" @click="handleSearch">搜索</n-button>
-          <n-button @click="handleReset">重置</n-button>
-        </n-gi>
-      </n-grid>
-    </n-card>
-
-    <!-- 数据表格 -->
-    <n-card class="table-card" :bordered="false">
-      <n-data-table
-        :columns="columns"
-        :data="tableData"
-        :loading="loading"
-        :pagination="pagination"
-        :row-key="(row: any) => row.id"
-      />
-    </n-card>
-
-    <!-- 审核弹窗 -->
-    <n-modal v-model:show="auditModalVisible" preset="card" title="审核课程" style="max-width: 500px;">
-      <n-form :model="auditForm" label-placement="top">
-        <n-form-item label="审核结果">
-          <n-radio-group v-model:value="auditForm.status">
-            <n-radio value="published">通过</n-radio>
-            <n-radio value="rejected">拒绝</n-radio>
-          </n-radio-group>
-        </n-form-item>
-        <n-form-item label="审核意见">
-          <n-input v-model:value="auditForm.reason" type="textarea" :rows="3" placeholder="请输入审核意见" />
-        </n-form-item>
-      </n-form>
-      <template #footer>
-        <n-button @click="auditModalVisible = false">取消</n-button>
-        <n-button type="primary" @click="handleAuditConfirm">确定</n-button>
-      </template>
-    </n-modal>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, onMounted, h } from 'vue';
+import { h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NIcon, NCard, NInput, NInputGroup, NSelect, NDataTable, NTag, NModal, NForm, NFormItem, NRadioGroup, NRadio, NPagination, NSpace, useMessage } from 'naive-ui';
-
 import {
-  fetchCollegeCourseList,
-  fetchCollegeCategoryList
-} from '@/service/api/market';
+  NButton,
+  NCard,
+  NDataTable,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NModal,
+  NPagination,
+  NRadio,
+  NRadioGroup,
+  NSelect,
+  NSpace,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import { fetchCollegeCategoryList, fetchCollegeCourseList } from '@/service/api/market';
 
 const router = useRouter();
 const message = useMessage();
@@ -163,8 +93,7 @@ const columns = [
     key: 'price',
     width: 80,
     render: (row: any) => {
-      return row.isFree ? h(NTag, { type: 'success', size: 'small' }, { default: () => '免费' })
-        : `¥${row.price}`;
+      return row.isFree ? h(NTag, { type: 'success', size: 'small' }, { default: () => '免费' }) : `¥${row.price}`;
     }
   },
   {
@@ -200,41 +129,61 @@ const columns = [
       const btns = [];
       if (row.status === 'pending') {
         btns.push(
-          h(NButton, {
-            size: 'tiny',
-            type: 'primary',
-            onClick: () => handleAudit(row)
-          }, { default: () => '审核' })
+          h(
+            NButton,
+            {
+              size: 'tiny',
+              type: 'primary',
+              onClick: () => handleAudit(row)
+            },
+            { default: () => '审核' }
+          )
         );
       }
       if (row.status === 'published') {
         btns.push(
-          h(NButton, {
-            size: 'tiny',
-            type: 'warning',
-            onClick: () => handleOffline(row)
-          }, { default: () => '下架' })
+          h(
+            NButton,
+            {
+              size: 'tiny',
+              type: 'warning',
+              onClick: () => handleOffline(row)
+            },
+            { default: () => '下架' }
+          )
         );
       }
       if (row.status === 'offline') {
         btns.push(
-          h(NButton, {
-            size: 'tiny',
-            type: 'success',
-            onClick: () => handleOnline(row)
-          }, { default: () => '上架' })
+          h(
+            NButton,
+            {
+              size: 'tiny',
+              type: 'success',
+              onClick: () => handleOnline(row)
+            },
+            { default: () => '上架' }
+          )
         );
       }
       btns.push(
-        h(NButton, {
-          size: 'tiny',
-          onClick: () => handleEdit(row)
-        }, { default: () => '编辑' }),
-        h(NButton, {
-          size: 'tiny',
-          type: 'error',
-          onClick: () => handleDelete(row)
-        }, { default: () => '删除' })
+        h(
+          NButton,
+          {
+            size: 'tiny',
+            onClick: () => handleEdit(row)
+          },
+          { default: () => '编辑' }
+        ),
+        h(
+          NButton,
+          {
+            size: 'tiny',
+            type: 'error',
+            onClick: () => handleDelete(row)
+          },
+          { default: () => '删除' }
+        )
       );
       return h(NSpace, null, { default: () => btns });
     }
@@ -363,6 +312,74 @@ const handleDelete = async (row: any) => {
   }
 };
 </script>
+
+<template>
+  <div class="college-list-container">
+    <!-- 页面标题 -->
+    <div class="page-header">
+      <h2>课程管理</h2>
+      <NButton type="primary" @click="handleAdd">
+        <template #icon>
+          <NIcon aria-hidden="true"><AddIcon /></NIcon>
+        </template>
+        新增课程
+      </NButton>
+    </div>
+
+    <!-- 筛选区域 -->
+    <NCard class="filter-card" :bordered="false">
+      <NGrid :cols="4" :x-gap="16">
+        <NGi>
+          <NInput v-model:value="searchKeyword" placeholder="搜索课程名称" clearable @keyup.enter="handleSearch">
+            <template #prefix>
+              <NIcon aria-hidden="true"><SearchIcon /></NIcon>
+            </template>
+          </NInput>
+        </NGi>
+        <NGi>
+          <NSelect v-model:value="filterStatus" :options="statusOptions" placeholder="课程状态" clearable />
+        </NGi>
+        <NGi>
+          <NSelect v-model:value="filterCategory" :options="categoryOptions" placeholder="课程分类" clearable />
+        </NGi>
+        <NGi>
+          <NButton type="primary" @click="handleSearch">搜索</NButton>
+          <NButton @click="handleReset">重置</NButton>
+        </NGi>
+      </NGrid>
+    </NCard>
+
+    <!-- 数据表格 -->
+    <NCard class="table-card" :bordered="false">
+      <NDataTable
+        :columns="columns"
+        :data="tableData"
+        :loading="loading"
+        :pagination="pagination"
+        :row-key="(row: any) => row.id"
+      />
+    </NCard>
+
+    <!-- 审核弹窗 -->
+    <NModal v-model:show="auditModalVisible" preset="card" title="审核课程" style="max-width: 500px">
+      <NForm :model="auditForm" label-placement="top">
+        <NFormItem label="审核结果">
+          <NRadioGroup v-model:value="auditForm.status">
+            <NRadio value="published">通过</NRadio>
+            <NRadio value="rejected">拒绝</NRadio>
+          </NRadioGroup>
+        </NFormItem>
+        <NFormItem label="审核意见">
+          <NInput v-model:value="auditForm.reason" type="textarea" :rows="3" placeholder="请输入审核意见" />
+        </NFormItem>
+      </NForm>
+      <template #footer>
+        <NButton @click="auditModalVisible = false">取消</NButton>
+        <NButton type="primary" @click="handleAuditConfirm">确定</NButton>
+      </template>
+    </NModal>
+  </div>
+</template>
 
 <style scoped>
 .college-list-container {

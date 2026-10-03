@@ -4,17 +4,15 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
   fetchMonitorStats: vi.fn(),
-  fetchMonitorList: vi.fn(),
+  fetchMonitorList: vi.fn()
 }));
 
-const routes = [
-  { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-];
+const routes = [{ path: '/', name: 'home', component: { template: '<div>Home</div>' } }];
 
 describe('Workflow Monitor - 页面加载测试', () => {
   let router: ReturnType<typeof createRouter>;
@@ -31,8 +29,8 @@ describe('Workflow Monitor - 页面加载测试', () => {
       data: {
         totalInstances: 100,
         runningInstances: 20,
-        completedInstances: 80,
-      },
+        completedInstances: 80
+      }
     });
 
     const result = await fetchMonitorStats();
@@ -43,9 +41,7 @@ describe('Workflow Monitor - 页面加载测试', () => {
     const { fetchMonitorList } = await import('@/service/api/workflow');
     (fetchMonitorList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: [
-        { id: '1', processName: '请假流程', status: 'running' },
-      ],
+      data: [{ id: '1', processName: '请假流程', status: 'running' }]
     });
 
     const result = await fetchMonitorList();

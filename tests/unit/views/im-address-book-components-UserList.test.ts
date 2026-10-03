@@ -3,12 +3,36 @@
  * 通讯录用户表格展示组件
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const mockUsers = [
-  { id: '1', name: '张三', photo: '/img/1.jpg', mobile: '13800138000', officeName: '技术部', position: { name: '前端开发' }, companyName: '总公司' },
-  { id: '2', name: '李四', photo: '/img/2.jpg', mobile: '13800138001', officeName: '产品部', position: { name: '产品经理' }, companyName: '总公司' },
-  { id: '3', name: '王五', photo: '', mobile: '13800138002', officeName: '市场部', position: { name: '市场专员' }, companyName: '分公司A' },
+  {
+    id: '1',
+    name: '张三',
+    photo: '/img/1.jpg',
+    mobile: '13800138000',
+    officeName: '技术部',
+    position: { name: '前端开发' },
+    companyName: '总公司'
+  },
+  {
+    id: '2',
+    name: '李四',
+    photo: '/img/2.jpg',
+    mobile: '13800138001',
+    officeName: '产品部',
+    position: { name: '产品经理' },
+    companyName: '总公司'
+  },
+  {
+    id: '3',
+    name: '王五',
+    photo: '',
+    mobile: '13800138002',
+    officeName: '市场部',
+    position: { name: '市场专员' },
+    companyName: '分公司A'
+  }
 ];
 
 describe('用户列表 - 数据展示', () => {

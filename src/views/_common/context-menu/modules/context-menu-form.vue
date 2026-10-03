@@ -19,17 +19,8 @@
 import { computed, ref, watch } from 'vue';
 import { NButton, NIcon, NInput, NModal, NSelect, NSwitch, NUpload, NUploadDragger, useMessage } from 'naive-ui';
 import type { SelectOption } from 'naive-ui';
-
-
 import MenuSelectorModal from '@/components/MenuSelectorModal.vue';
 import {
-  DATA_SOURCE_TYPE_OPTIONS,
-  DEFAULT_MENU_ICONS,
-  SCOPE_MODE_OPTIONS,
-  cloneConfig,
-  createDefaultMenuItems,
-  createEmptyContextMenuConfig,
-  ensureDefaultMenu,
   type ContextMenuConfig,
   type ContextMenuCustomSource,
   type ContextMenuDataSource,
@@ -37,8 +28,15 @@ import {
   type ContextMenuItem,
   type ContextMenuMenuSource,
   type ContextMenuMenuTier,
+  type ContextMenuScopeMode,
+  DATA_SOURCE_TYPE_OPTIONS,
+  DEFAULT_MENU_ICONS,
   type DefaultMenuItem,
-  type ContextMenuScopeMode
+  SCOPE_MODE_OPTIONS,
+  cloneConfig,
+  createDefaultMenuItems,
+  createEmptyContextMenuConfig,
+  ensureDefaultMenu
 } from './context-menu-types';
 
 interface Props {
@@ -66,7 +64,7 @@ const menuSelectorVisible = ref(false);
 /** 控制生效页面节点选择弹窗 */
 const pageMenuSelectorVisible = ref(false);
 
-/** 指定页面的输入方式：URL 或 菜单（UI 切换，数据互不覆盖）*/
+/** 指定页面的输入方式：URL 或 菜单（UI 切换，数据互不覆盖） */
 const pageInputMode = ref<'url' | 'menu'>('url');
 /** 指定页面输入方式下拉选项 */
 const pageInputModeOptions: SelectOption[] = [
@@ -113,15 +111,14 @@ watch(
       selectedPageMenuNodes.value = [];
       selectedContentMenuNodes.value = [];
       // 根据已有数据判断默认输入方式：有菜单节点则用 menu，否则用 url
-      pageInputMode.value =
-        formData.value.pageScope.menuNodeIds.length > 0 ? 'menu' : 'url';
+      pageInputMode.value = formData.value.pageScope.menuNodeIds.length > 0 ? 'menu' : 'url';
     }
   }
 );
 
 /* ========================================================================
  * 默认菜单项图标上传
- * ======================================================================*/
+ * ====================================================================== */
 /** 上传默认菜单项图标 */
 function handleDefaultIconUpload(item: DefaultMenuItem, options: UploadCustomRequestOptions) {
   const { file, onFinish, onError } = options;
@@ -156,7 +153,7 @@ function resetDefaultMenuItems() {
 
 /* ========================================================================
  * 生效页面相关
- * ======================================================================*/
+ * ====================================================================== */
 const scopeModeOptions = SCOPE_MODE_OPTIONS;
 
 /** 添加一条 URL */
@@ -183,14 +180,12 @@ function onPageMenuConfirm(menus: any[]) {
 /** 移除已选的菜单节点 */
 function removePageMenuNode(id: string | number) {
   selectedPageMenuNodes.value = selectedPageMenuNodes.value.filter(n => n.id !== id);
-  formData.value.pageScope.menuNodeIds = formData.value.pageScope.menuNodeIds.filter(
-    (n: any) => n !== id
-  );
+  formData.value.pageScope.menuNodeIds = formData.value.pageScope.menuNodeIds.filter((n: any) => n !== id);
 }
 
 /* ========================================================================
  * 右键内容来源相关
- * ======================================================================*/
+ * ====================================================================== */
 const dataSourceTypeOptions = DATA_SOURCE_TYPE_OPTIONS;
 
 /** 切换来源类型 */
@@ -283,15 +278,13 @@ function onContentMenuConfirm(menus: any[]) {
 function removeContentMenuNode(id: string | number) {
   selectedContentMenuNodes.value = selectedContentMenuNodes.value.filter(n => n.id !== id);
   if (formData.value.dataSource.type === 'menu') {
-    formData.value.dataSource.menuNodeIds = formData.value.dataSource.menuNodeIds.filter(
-      (n: any) => n !== id
-    );
+    formData.value.dataSource.menuNodeIds = formData.value.dataSource.menuNodeIds.filter((n: any) => n !== id);
   }
 }
 
 /* ========================================================================
  * 校验与提交
- * ======================================================================*/
+ * ====================================================================== */
 /** 校验表单 */
 function validate(): string | null {
   if (!formData.value.name || formData.value.name.trim() === '') {
@@ -410,37 +403,46 @@ const isScopeSpecified = computed(() => formData.value.pageScope.mode === 'speci
             <NButton text type="primary" size="small" @click="resetDefaultMenuItems">重置默认</NButton>
           </div>
           <div class="default-menu-grid">
-            <div
-              v-for="item in formData.defaultMenu.items"
-              :key="item.key"
-              class="default-menu-cell"
-            >
+            <div v-for="item in formData.defaultMenu.items" :key="item.key" class="default-menu-cell">
               <!-- 启用开关 -->
               <NSwitch v-model:value="item.enabled" size="small" />
               <!-- 上传图标 -->
               <div class="default-icon-uploader">
                 <div v-if="item.icon" class="default-icon-preview">
                   <img :src="item.icon" alt="icon" />
-                  <span class="remove-icon" @click="removeDefaultIcon(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">×</span>
+                  <span
+                    class="remove-icon"
+                    role="button"
+                    tabindex="0"
+                    @click="removeDefaultIcon(item)"
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
+                    ×
+                  </span>
                 </div>
                 <NUpload
                   v-else
                   :show-file-list="false"
-                  :custom-request="(options) => handleDefaultIconUpload(item, options)"
+                  :custom-request="options => handleDefaultIconUpload(item, options)"
                   accept="image/*"
                 >
                   <NUploadDragger class="upload-trigger default-upload-trigger">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="default-svg-icon" v-html="DEFAULT_MENU_ICONS[item.key]"></svg>
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      class="default-svg-icon"
+                      v-html="DEFAULT_MENU_ICONS[item.key]"
+                    ></svg>
                   </NUploadDragger>
                 </NUpload>
               </div>
               <!-- 菜单名称（可修改） -->
-              <NInput
-                v-model:value="item.label"
-                size="small"
-                placeholder="名称"
-                style="width: 100%"
-              />
+              <NInput v-model:value="item.label" size="small" placeholder="名称" style="width: 100%" />
             </div>
           </div>
         </div>
@@ -461,59 +463,58 @@ const isScopeSpecified = computed(() => formData.value.pageScope.mode === 'speci
         <div v-if="isScopeSpecified" class="sub-block">
           <div class="sub-block-content">
             <!-- 输入方式切换：URL / 菜单 -->
-              <div class="page-url-row">
-                <NSelect
-                  v-model:value="pageInputMode"
-                  :options="pageInputModeOptions"
-                  style="width: 180px"
-                />
-              </div>
-
-              <!-- URL 模式：多行 URL 输入 -->
-              <template v-if="pageInputMode === 'url'">
-                <div class="page-url-row" style="margin-top: 8px">
-                  <NInput
-                    v-model:value="formData.pageScope.urls[0]"
-                    placeholder="请输入生效页面（URL）"
-                    style="width: 460px"
-                  />
-                  <NButton text type="primary" @click="addPageUrl">+</NButton>
-                </div>
-                <div
-                  v-for="(u, idx) in formData.pageScope.urls.slice(1)"
-                  :key="`url_${idx}`"
-                  class="page-url-row"
-                  style="margin-top: 8px"
-                >
-                  <NInput
-                    v-model:value="formData.pageScope.urls[idx + 1]"
-                    placeholder="请输入生效页面（URL）"
-                    style="width: 460px"
-                  />
-                  <NButton text type="error" @click="removePageUrl(idx + 1)">-</NButton>
-                </div>
-              </template>
-
-              <!-- 菜单模式：直接选择节点菜单项（弹框内按菜单套分组展示全部菜单） -->
-              <template v-else>
-                <div class="page-url-row" style="margin-top: 8px">
-                  <NButton type="primary" ghost @click="openPageMenuSelector">
-                    选择节点菜单项
-                  </NButton>
-                </div>
-                <div v-if="selectedPageMenuNodes.length > 0" class="selected-tags">
-                  <span
-                    v-for="m in selectedPageMenuNodes"
-                    :key="m.id"
-                    class="sel-tag"
-                    @click="removePageMenuNode(m.id)"
-                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                    {{ m.name }}
-                    <span class="close-icon">×</span>
-                  </span>
-                </div>
-              </template>
+            <div class="page-url-row">
+              <NSelect v-model:value="pageInputMode" :options="pageInputModeOptions" style="width: 180px" />
             </div>
+
+            <!-- URL 模式：多行 URL 输入 -->
+            <template v-if="pageInputMode === 'url'">
+              <div class="page-url-row" style="margin-top: 8px">
+                <NInput
+                  v-model:value="formData.pageScope.urls[0]"
+                  placeholder="请输入生效页面（URL）"
+                  style="width: 460px"
+                />
+                <NButton text type="primary" @click="addPageUrl">+</NButton>
+              </div>
+              <div
+                v-for="(u, idx) in formData.pageScope.urls.slice(1)"
+                :key="`url_${idx}`"
+                class="page-url-row"
+                style="margin-top: 8px"
+              >
+                <NInput
+                  v-model:value="formData.pageScope.urls[idx + 1]"
+                  placeholder="请输入生效页面（URL）"
+                  style="width: 460px"
+                />
+                <NButton text type="error" @click="removePageUrl(idx + 1)">-</NButton>
+              </div>
+            </template>
+
+            <!-- 菜单模式：直接选择节点菜单项（弹框内按菜单套分组展示全部菜单） -->
+            <template v-else>
+              <div class="page-url-row" style="margin-top: 8px">
+                <NButton type="primary" ghost @click="openPageMenuSelector">选择节点菜单项</NButton>
+              </div>
+              <div v-if="selectedPageMenuNodes.length > 0" class="selected-tags">
+                <span
+                  v-for="m in selectedPageMenuNodes"
+                  :key="m.id"
+                  class="sel-tag"
+                  role="button"
+                  tabindex="0"
+                  @click="removePageMenuNode(m.id)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  >
+                  {{ m.name }}
+                  <span class="close-icon">×</span>
+                </span>
+              </div>
+            </template>
+          </div>
         </div>
       </section>
 
@@ -531,60 +532,72 @@ const isScopeSpecified = computed(() => formData.value.pageScope.mode === 'speci
         <!-- 来自菜单 -->
         <div v-if="isMenuSource" class="sub-block" style="margin-top: 12px">
           <div class="sub-block-content">
-              <div class="page-url-row">
-                <NButton type="primary" ghost @click="openContentMenuSelector">
-                  选择节点菜单项
-                </NButton>
-              </div>
-              <div v-if="selectedContentMenuNodes.length > 0" class="selected-tags" style="margin-top: 8px">
-                <span
-                  v-for="m in selectedContentMenuNodes"
-                  :key="m.id"
-                  class="sel-tag"
-                  @click="removeContentMenuNode(m.id)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                  {{ m.name }}
-                  <span class="close-icon">×</span>
-                </span>
-              </div>
+            <div class="page-url-row">
+              <NButton type="primary" ghost @click="openContentMenuSelector">选择节点菜单项</NButton>
             </div>
+            <div v-if="selectedContentMenuNodes.length > 0" class="selected-tags" style="margin-top: 8px">
+              <span
+                v-for="m in selectedContentMenuNodes"
+                :key="m.id"
+                class="sel-tag"
+                role="button"
+                tabindex="0"
+                @click="removeContentMenuNode(m.id)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                >
+                {{ m.name }}
+                <span class="close-icon">×</span>
+              </span>
+            </div>
+          </div>
         </div>
 
-      <!-- 自定义 -->
+        <!-- 自定义 -->
         <div v-if="isCustomSource" class="sub-block" style="margin-top: 12px">
-          <div v-for="(item, idx) in (formData.dataSource as ContextMenuCustomSource).items" :key="item.id" class="custom-row">
+          <div
+            v-for="(item, idx) in (formData.dataSource as ContextMenuCustomSource).items"
+            :key="item.id"
+            class="custom-row"
+          >
             <div class="icon-uploader">
               <div v-if="item.icon" class="icon-preview">
                 <img :src="item.icon" alt="icon" />
-                <span class="remove-icon" @click="removeIcon(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">×</span>
+                <span
+                  class="remove-icon"
+                  role="button"
+                  tabindex="0"
+                  @click="removeIcon(item)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  ×
+                </span>
               </div>
               <NUpload
                 v-else
                 :show-file-list="false"
-                :custom-request="(options) => handleIconUpload(item, options)"
+                :custom-request="options => handleIconUpload(item, options)"
                 accept="image/*"
               >
                 <NUploadDragger class="upload-trigger">
                   <NIcon size="20" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M12 2a1 1 0 0 1 .7.29l4 4a1 1 0 1 1-1.4 1.42L13 5.4V14a1 1 0 1 1-2 0V5.4L8.7 7.71A1 1 0 0 1 7.3 6.29l4-4A1 1 0 0 1 12 2z" />
-                      <path d="M4 14a1 1 0 0 1 1 1v5h14v-5a1 1 0 1 1 2 0v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z" />
+                      <path
+                        d="M12 2a1 1 0 0 1 .7.29l4 4a1 1 0 1 1-1.4 1.42L13 5.4V14a1 1 0 1 1-2 0V5.4L8.7 7.71A1 1 0 0 1 7.3 6.29l4-4A1 1 0 0 1 12 2z"
+                      />
+                      <path
+                        d="M4 14a1 1 0 0 1 1 1v5h14v-5a1 1 0 1 1 2 0v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z"
+                      />
                     </svg>
                   </NIcon>
                   <span class="upload-label">上传图标</span>
                 </NUploadDragger>
               </NUpload>
             </div>
-            <NInput
-              v-model:value="item.text"
-              placeholder="文案"
-              style="width: 220px"
-            />
-            <NInput
-              v-model:value="item.url"
-              placeholder="访问 URL"
-              style="width: 240px"
-            />
+            <NInput v-model:value="item.text" placeholder="文案" style="width: 220px" />
+            <NInput v-model:value="item.url" placeholder="访问 URL" style="width: 240px" />
             <NButton text type="error" @click="removeCustomItem(idx)">×</NButton>
           </div>
           <div v-if="(formData.dataSource as ContextMenuCustomSource).items.length === 0" class="empty-tip">

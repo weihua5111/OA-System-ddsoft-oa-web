@@ -3,7 +3,7 @@
  * 测试 src/composables/useTask.ts 中的任务管理功能
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * ==================== 类型定义 ====================
@@ -240,7 +240,9 @@ describe('useTask 任务操作测试', () => {
     });
 
     it('加载过程中应该设置 loading 状态', async () => {
-      mockFetchTodoTasks.mockImplementation(() => new Promise(resolve => setTimeout(() => resolve({ data: { list: [] } }), 100)));
+      mockFetchTodoTasks.mockImplementation(
+        () => new Promise(resolve => setTimeout(() => resolve({ data: { list: [] } }), 100))
+      );
 
       const task = useTask();
       const loadPromise = task.loadTodoTasks();

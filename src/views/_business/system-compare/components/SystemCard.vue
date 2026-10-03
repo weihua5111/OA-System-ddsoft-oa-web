@@ -6,16 +6,22 @@
  *
  * 技术栈：Vue 3 Composition API + Naive UI
  */
-import { defineOptions, computed } from 'vue';
-import { NCard, NProgress, NTag, NButton, NTooltip, NIcon, NSpace } from 'naive-ui';
-
-import {
-  RefreshOutline,
-  TrashOutline,
-  ServerOutline
-} from '@vicons/ionicons5';;;
-import type { SystemInfo, SystemMetrics, AlertThreshold } from '@/service/api/system-compare';
+import { computed, defineOptions } from 'vue';
+import { NButton, NCard, NIcon, NProgress, NSpace, NTag, NTooltip } from 'naive-ui';
+import { RefreshOutline, ServerOutline, TrashOutline } from '@vicons/ionicons5';
+import type { AlertThreshold, SystemInfo, SystemMetrics } from '@/service/api/system-compare';
 import { getLocale } from '@/utils/format';
+
+const props = withDefaults(defineProps<Props>(), {
+  metrics: undefined,
+  thresholds: () => []
+});
+
+// Emits
+const emit = defineEmits<{
+  (e: 'remove'): void;
+  (e: 'refresh'): void;
+}>();
 
 defineOptions({ name: 'SystemCard' });
 
@@ -28,17 +34,6 @@ interface Props {
   /** 告警阈值 */
   thresholds?: AlertThreshold[];
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  metrics: undefined,
-  thresholds: () => []
-});
-
-// Emits
-const emit = defineEmits<{
-  (e: 'remove'): void;
-  (e: 'refresh'): void;
-}>();
 
 // ==================== 常量 ====================
 
@@ -88,7 +83,7 @@ function formatBytes(bytes: number, decimals = 2): string {
   const dm = decimals < 0 ? 0 : decimals;
   const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+  return `${Number.parseFloat((bytes / k ** i).toFixed(dm))} ${sizes[i]}`;
 }
 
 /** 获取指标告警状态 */
@@ -313,7 +308,13 @@ const formatRound = (value: number) => {
 <style scoped>
 .system-card {
   border-left: 3px solid var(--card-border-color, #1890ff);
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .system-card:hover {

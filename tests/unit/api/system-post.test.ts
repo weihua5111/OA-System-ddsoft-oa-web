@@ -2,16 +2,15 @@
  * 岗位管理 API 测试
  * @description 测试 modules/system/post.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchGetPostList,
-  fetchGetPostDetail,
-  fetchCreatePost,
-  fetchUpdatePost,
   fetchBatchDeletePost,
+  fetchCreatePost,
+  fetchGetPostDetail,
+  fetchGetPostList,
+  fetchUpdatePost
 } from '@/service/api/system/post';
 
 const BASE_URL = '/api';
@@ -26,7 +25,7 @@ describe('fetchGetPostList - 获取岗位信息列表', () => {
   it('should return post list', async () => {
     const mockData = {
       rows: [{ id: 1, postCode: 'CEO', postName: '首席执行官' }],
-      total: 10,
+      total: 10
     };
     mock.onGet(`${BASE_URL}/system/post/list`).reply(200, mockData);
 

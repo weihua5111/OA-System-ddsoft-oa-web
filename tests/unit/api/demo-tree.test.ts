@@ -2,16 +2,10 @@
  * 演示树形 API 测试
  * @description 测试 demo/tree.ts 中的树形结构 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
-import {
-  fetchGetTreeList,
-  fetchCreateTree,
-  fetchUpdateTree,
-  fetchBatchDeleteTree,
-} from '@/service/api/demo/tree';
+import { fetchBatchDeleteTree, fetchCreateTree, fetchGetTreeList, fetchUpdateTree } from '@/service/api/demo/tree';
 
 const BASE_URL = '/api';
 
@@ -27,11 +21,9 @@ describe('fetchGetTreeList - 获取树形列表', () => {
       {
         id: 1,
         name: '节点1',
-        children: [
-          { id: 2, name: '子节点1-1', parentId: 1 },
-        ],
+        children: [{ id: 2, name: '子节点1-1', parentId: 1 }]
       },
-      { id: 3, name: '节点2', children: [] },
+      { id: 3, name: '节点2', children: [] }
     ];
     mock.onGet(`${BASE_URL}/demo/tree/list`).reply(200, mockData);
 
@@ -70,7 +62,7 @@ describe('fetchGetTreeDetail - 获取树节点详情', () => {
       name: '节点详情',
       parentId: null,
       orderNum: 1,
-      children: [],
+      children: []
     };
     mock.onGet(`${BASE_URL}/demo/tree/1`).reply(200, mockData);
 
@@ -91,7 +83,7 @@ describe('fetchGetTreeDetail - 获取树节点详情', () => {
       id: 2,
       name: '子节点',
       parentId: 1,
-      children: [{ id: 3, name: '孙节点' }],
+      children: [{ id: 3, name: '孙节点' }]
     };
     mock.onGet(`${BASE_URL}/demo/tree/2`).reply(200, mockData);
 
@@ -212,4 +204,3 @@ describe('fetchBatchDeleteTree - 删除树节点', () => {
     expect(result.data).toBe(true);
   });
 });
-

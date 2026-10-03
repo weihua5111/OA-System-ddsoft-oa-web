@@ -2,14 +2,13 @@
 /**
  * 步骤表单视图
  * j前端参考: stepForm.vue, steps.vue
- * 
+ *
  * 功能说明：
  * 1. 分步骤表单
  * 2. 步骤导航
  */
-import { ref, computed } from 'vue';
-import { NCard, NSteps, NStep, NButton, NIcon, useMessage } from 'naive-ui';
-
+import { computed, ref } from 'vue';
+import { NButton, NCard, NIcon, NStep, NSteps, useMessage } from 'naive-ui';
 
 const message = useMessage();
 
@@ -48,14 +47,9 @@ function handleSubmit() {
 
 <template>
   <div class="step-form-view">
-    <NCard title="分步表单" :bordered="false" style="border-radius: 8px;">
+    <NCard title="分步表单" :bordered="false" style="border-radius: 8px">
       <NSteps :current="currentStep" size="small">
-        <NStep 
-          v-for="(step, index) in steps" 
-          :key="index"
-          :title="step.title"
-          :description="step.description"
-        />
+        <NStep v-for="(step, index) in steps" :key="index" :title="step.title" :description="step.description" />
       </NSteps>
 
       <div class="step-content">
@@ -63,11 +57,11 @@ function handleSubmit() {
         <div v-if="currentStep === 0" class="step-panel">
           <div class="form-item">
             <span class="form-label">项目名称</span>
-            <NInput placeholder="请输入项目名称" style="width: 300px;" />
+            <NInput placeholder="请输入项目名称" style="width: 300px" />
           </div>
           <div class="form-item">
             <span class="form-label">项目描述</span>
-            <NInput type="textarea" placeholder="请输入项目描述" :rows="3" style="width: 300px;" />
+            <NInput type="textarea" placeholder="请输入项目描述" :rows="3" style="width: 300px" />
           </div>
         </div>
 
@@ -75,15 +69,15 @@ function handleSubmit() {
         <div v-if="currentStep === 1" class="step-panel">
           <div class="form-item">
             <span class="form-label">负责人</span>
-            <NInput placeholder="请输入负责人" style="width: 300px;" />
+            <NInput placeholder="请输入负责人" style="width: 300px" />
           </div>
           <div class="form-item">
             <span class="form-label">开始日期</span>
-            <NDatePicker type="date" style="width: 300px;" />
+            <NDatePicker type="date" style="width: 300px" />
           </div>
           <div class="form-item">
             <span class="form-label">结束日期</span>
-            <NDatePicker type="date" style="width: 300px;" />
+            <NDatePicker type="date" style="width: 300px" />
           </div>
         </div>
 
@@ -97,30 +91,19 @@ function handleSubmit() {
       </div>
 
       <div class="step-footer">
-        <NButton 
-          v-if="currentStep > 0" 
-          @click="prev"
-        >
+        <NButton v-if="currentStep > 0" @click="prev">
           <template #icon>
             <NIcon :component="ChevronBackOutline" aria-hidden="true" />
           </template>
           上一步
         </NButton>
-        <NButton 
-          v-if="currentStep < steps.length - 1" 
-          type="primary" 
-          @click="next"
-        >
+        <NButton v-if="currentStep < steps.length - 1" type="primary" @click="next">
           下一步
           <template #icon>
             <NIcon :component="ChevronForwardOutline" aria-hidden="true" />
           </template>
         </NButton>
-        <NButton 
-          v-if="currentStep === steps.length - 1" 
-          type="primary" 
-          @click="handleSubmit"
-        >
+        <NButton v-if="currentStep === steps.length - 1" type="primary" @click="handleSubmit">
           <template #icon>
             <NIcon :component="CheckmarkOutline" aria-hidden="true" />
           </template>

@@ -2,13 +2,13 @@
  * useDictStore 单元测试
  * 测试字典数据状态管理
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { setActivePinia, createPinia } from 'pinia';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useDictStore } from '@/store/modules/dict';
 
 // Mock @/locales
 vi.mock('@/locales', () => ({
-  $t: vi.fn((key: string) => key),
+  $t: vi.fn((key: string) => key)
 }));
 
 describe('useDictStore', () => {
@@ -29,12 +29,12 @@ describe('useDictStore', () => {
       const store = useDictStore();
       const mockData = [
         { dictLabel: 'Label 1', dictValue: 'value1' },
-        { dictLabel: 'Label 2', dictValue: 'value2' },
+        { dictLabel: 'Label 2', dictValue: 'value2' }
       ];
 
       store.setDict('testDict', mockData);
 
-      expect(store.dictData['testDict']).toEqual(mockData);
+      expect(store.dictData.testDict).toEqual(mockData);
     });
 
     it('should overwrite existing dictionary data', () => {
@@ -45,7 +45,7 @@ describe('useDictStore', () => {
       store.setDict('testDict', initialData);
       store.setDict('testDict', newData);
 
-      expect(store.dictData['testDict']).toEqual(newData);
+      expect(store.dictData.testDict).toEqual(newData);
     });
 
     it('should handle multiple dictionary types', () => {
@@ -56,8 +56,8 @@ describe('useDictStore', () => {
       store.setDict('type1', data1);
       store.setDict('type2', data2);
 
-      expect(store.dictData['type1']).toEqual(data1);
-      expect(store.dictData['type2']).toEqual(data2);
+      expect(store.dictData.type1).toEqual(data1);
+      expect(store.dictData.type2).toEqual(data2);
     });
   });
 
@@ -72,7 +72,7 @@ describe('useDictStore', () => {
       const store = useDictStore();
       const mockData = [
         { dictLabel: 'Label 1', dictValue: 'value1' },
-        { dictLabel: 'Label 2', dictValue: 'value2' },
+        { dictLabel: 'Label 2', dictValue: 'value2' }
       ];
 
       store.setDict('testDict', mockData);
@@ -85,7 +85,7 @@ describe('useDictStore', () => {
       const store = useDictStore();
       const mockData = [
         { dictLabel: 'dict.test.key1', dictValue: 'value1', dictType: 'test' },
-        { dictLabel: 'Normal Label', dictValue: 'value2', dictType: 'test' },
+        { dictLabel: 'Normal Label', dictValue: 'value2', dictType: 'test' }
       ];
 
       store.setDict('i18nDict', mockData);
@@ -97,9 +97,7 @@ describe('useDictStore', () => {
 
     it('should preserve original dictLabel when not i18n key', () => {
       const store = useDictStore();
-      const mockData = [
-        { dictLabel: 'Normal Label', dictValue: 'value1', dictType: 'test' },
-      ];
+      const mockData = [{ dictLabel: 'Normal Label', dictValue: 'value1', dictType: 'test' }];
 
       store.setDict('normalDict', mockData);
       const result = store.getDict('normalDict');
@@ -114,10 +112,10 @@ describe('useDictStore', () => {
       const mockData = [{ dictLabel: 'Test', dictValue: 'test' }];
 
       store.setDict('toRemove', mockData);
-      expect(store.dictData['toRemove']).toEqual(mockData);
+      expect(store.dictData.toRemove).toEqual(mockData);
 
       store.removeDict('toRemove');
-      expect(store.dictData['toRemove']).toBeUndefined();
+      expect(store.dictData.toRemove).toBeUndefined();
     });
 
     it('should not throw for non-existent key', () => {
@@ -134,8 +132,8 @@ describe('useDictStore', () => {
       store.setDict('remove', data2);
       store.removeDict('remove');
 
-      expect(store.dictData['keep']).toEqual(data1);
-      expect(store.dictData['remove']).toBeUndefined();
+      expect(store.dictData.keep).toEqual(data1);
+      expect(store.dictData.remove).toBeUndefined();
     });
   });
 
@@ -167,7 +165,7 @@ describe('useDictStore', () => {
       // Create
       const initialData = [{ dictLabel: 'New', dictValue: 'new' }];
       store.setDict('workflow', initialData);
-      expect(store.dictData['workflow']).toEqual(initialData);
+      expect(store.dictData.workflow).toEqual(initialData);
 
       // Read
       const readData = store.getDict('workflow');
@@ -185,9 +183,7 @@ describe('useDictStore', () => {
 
     it('should handle complex data types in dict', () => {
       const store = useDictStore();
-      const complexData = [
-        { dictLabel: 'Complex', dictValue: 'complex', extra: { nested: true }, list: [1, 2, 3] },
-      ];
+      const complexData = [{ dictLabel: 'Complex', dictValue: 'complex', extra: { nested: true }, list: [1, 2, 3] }];
 
       store.setDict('complex', complexData);
       const result = store.getDict('complex');

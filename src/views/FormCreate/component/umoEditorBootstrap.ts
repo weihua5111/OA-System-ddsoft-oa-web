@@ -11,8 +11,8 @@
  * - 我们的设计器模块也用了类似方式懒加载（main.ts 内"按路由懒加载"的注释）。
  */
 
-import type { App } from 'vue'
-import { useUmoEditor } from '@umoteam/editor'
+import type { App } from 'vue';
+import { useUmoEditor } from '@umoteam/editor';
 
 /**
  * 在 Vue app 上注册 Umo Editor 运行时。
@@ -23,13 +23,13 @@ export function installUmoPlugin(app: App): void {
   try {
     // 20260629-陈伟华-defaultOptions 是空对象，全局 UmoEditor 用我们 FcUmoEditor 里传的 options.
     // 如果后续要做"全局强制某些配置（比如统一水印、统一菜单）"，在这里扩展 defaultOptions 即可。
-    app.use(useUmoEditor, {})
+    app.use(useUmoEditor, {});
   } catch (e) {
     // 20260629-陈伟华-不应该 reach 这里（useUmoEditor 本身 try/catch），但保险起见 capture
-    console.error('[installUmoPlugin] Umo Editor plugin 安装失败：', e)
+    console.error('[installUmoPlugin] Umo Editor plugin 安装失败：', e);
   }
 }
 
 export default {
   installUmoPlugin
-}
+};

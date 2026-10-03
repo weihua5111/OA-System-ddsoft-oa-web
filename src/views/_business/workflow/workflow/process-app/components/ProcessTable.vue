@@ -5,9 +5,21 @@
  */
 import { defineOptions } from 'vue';
 import { computed } from 'vue';
-import { NGrid, NGi } from 'naive-ui';
-
+import { NGi, NGrid } from 'naive-ui';
 import Icon from '@/components/common/Icon.vue';
+
+const props = withDefaults(defineProps<Props>(), {
+  rows: () => [
+    { label: '工作名称', value: '流程申请工作' },
+    { label: '申请人', value: '张三' },
+    { label: '申请部门', value: '技术部' },
+    { label: '申请时间', value: '2026-04-03' },
+    { label: '工作状态', value: '办理中' },
+    { label: '当前步骤', value: '部门审批' }
+  ],
+  columns: 2,
+  title: '工作信息'
+});
 
 defineOptions({ name: 'ProcessAppTable' });
 
@@ -24,19 +36,6 @@ interface Props {
   /** 标题 */
   title?: string;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  rows: () => [
-    { label: '工作名称', value: '流程申请工作' },
-    { label: '申请人', value: '张三' },
-    { label: '申请部门', value: '技术部' },
-    { label: '申请时间', value: '2026-04-03' },
-    { label: '工作状态', value: '办理中' },
-    { label: '当前步骤', value: '部门审批' }
-  ],
-  columns: 2,
-  title: '工作信息'
-});
 
 // 计算列宽
 const colSpan = computed(() => {

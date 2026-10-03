@@ -5,18 +5,36 @@
  * 功能：输入流水号查询流程进度，显示流程详情和时间线
  */
 import { defineOptions } from 'vue';
+import { computed, h, onMounted, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { reactive, ref, computed, onMounted, h } from 'vue';
-import { NCard, NButton, NInput, NSpace, NSpin, NEmpty, NAlert, NResult, NDescriptions, NDescriptionsItem, NTimeline, NTimelineItem, NTag, NIcon, NDivider, NGrid, NGi, NImage, NImageGroup, useMessage, NText, NModal } from 'naive-ui';
-
 import {
-  RefreshOutline,
-  SearchOutline
-} from '@vicons/ionicons5';;;
-import { $t } from '@/locales';
+  NAlert,
+  NButton,
+  NCard,
+  NDescriptions,
+  NDescriptionsItem,
+  NDivider,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NImageGroup,
+  NInput,
+  NModal,
+  NResult,
+  NSpace,
+  NSpin,
+  NTag,
+  NText,
+  NTimeline,
+  NTimelineItem,
+  useMessage
+} from 'naive-ui';
+import { RefreshOutline, SearchOutline } from '@vicons/ionicons5';
 import { fetchExternalQuery } from '@/service/api/workflow';
 import type { ExternalQueryResp, ExternalStepInfo } from '@/service/api/workflow/types';
-
+import { $t } from '@/locales';
 defineOptions({ name: 'WorkflowExternalQuery' });
 
 const route = useRoute();
@@ -352,9 +370,7 @@ onMounted(() => {
           <div class="progress-section">
             <div class="progress-label">
               <span>流程进度</span>
-              <NText depth="3">
-                ({{ queryResult.completedSteps || 0 }} / {{ queryResult.totalSteps || 0 }} 步)
-              </NText>
+              <NText depth="3">({{ queryResult.completedSteps || 0 }} / {{ queryResult.totalSteps || 0 }} 步)</NText>
             </div>
             <div class="progress-bar">
               <NText class="progress-text">{{ progressPercent }}%</NText>
@@ -384,8 +400,8 @@ onMounted(() => {
               :color="getStepStatusColor(step.status)"
               :title="step.stepName"
               :content="step.assigneeName ? `办理人：${step.assigneeName}` : ''"
-              @click="handleViewStepDetail(step)"
               style="cursor: pointer"
+              @click="handleViewStepDetail(step)"
             >
               <template #extra>
                 <NText depth="3" class="text-sm">
@@ -423,9 +439,7 @@ onMounted(() => {
           <template #footer>
             <NSpace justify="center">
               <NButton @click="handleReset">重新输入</NButton>
-              <NButton type="primary" @click="$router.push('/workflow/external')">
-                返回申请页面
-              </NButton>
+              <NButton type="primary" @click="$router.push('/workflow/external')">返回申请页面</NButton>
             </NSpace>
           </template>
         </NResult>
@@ -466,8 +480,23 @@ onMounted(() => {
             {{ currentStepInfo.endTime ? formatDateTime(currentStepInfo.endTime) : '-' }}
           </NDescriptionsItem>
           <NDescriptionsItem label="状态">
-            <NTag :type="currentStepInfo.status === 'completed' ? 'success' : currentStepInfo.status === 'current' ? 'info' : 'default'" size="small">
-              {{ currentStepInfo.status === 'completed' ? '已完成' : currentStepInfo.status === 'current' ? '进行中' : '待处理' }}
+            <NTag
+              :type="
+                currentStepInfo.status === 'completed'
+                  ? 'success'
+                  : currentStepInfo.status === 'current'
+                    ? 'info'
+                    : 'default'
+              "
+              size="small"
+            >
+              {{
+                currentStepInfo.status === 'completed'
+                  ? '已完成'
+                  : currentStepInfo.status === 'current'
+                    ? '进行中'
+                    : '待处理'
+              }}
             </NTag>
           </NDescriptionsItem>
           <NDescriptionsItem v-if="currentStepInfo.opinion" label="审批意见">

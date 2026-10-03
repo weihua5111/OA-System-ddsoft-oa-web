@@ -3,23 +3,25 @@
  * 数据库对象树（Navicat 风格）
  * 展示数据库下的表/视图/函数/存储过程/触发器
  */
-import { ref, watch, computed, onMounted } from 'vue';
-import { NTree, NSpace, NButton, NIcon, NSpin, NInput, NDropdown, NEmpty, NTooltip, NTag, useMessage } from 'naive-ui';
+import { computed, onMounted, ref, watch } from 'vue';
+import { h } from 'vue';
+import { NButton, NDropdown, NEmpty, NIcon, NInput, NSpace, NSpin, NTag, NTooltip, NTree, useMessage } from 'naive-ui';
 import type { TreeOption } from 'naive-ui';
-
-
 import {
+  fetchRoutineList,
   fetchSchemaListWithConn,
   fetchTableListWithType,
-  fetchViewList,
-  fetchRoutineList,
-  fetchTriggerList
+  fetchTriggerList,
+  fetchViewList
 } from '@/service/api/database';
-import { h } from 'vue';
 
 interface Props {
   connectionId: string | null;
-  onSelect?: (payload: { type: 'table' | 'view' | 'function' | 'procedure' | 'trigger' | 'database'; name: string; schema?: string }) => void;
+  onSelect?: (payload: {
+    type: 'table' | 'view' | 'function' | 'procedure' | 'trigger' | 'database';
+    name: string;
+    schema?: string;
+  }) => void;
 }
 
 const props = defineProps<Props>();
@@ -111,7 +113,9 @@ async function loadObjects() {
             }))
           });
         }
-      } catch (_) { /* ignore */ }
+      } catch (_) {
+        /* ignore */
+      }
 
       // 视图分组
       try {
@@ -132,11 +136,17 @@ async function loadObjects() {
             }))
           });
         }
-      } catch (_) { /* ignore */ }
+      } catch (_) {
+        /* ignore */
+      }
 
       // 函数分组
       try {
-        const fns = await fetchRoutineList({ connectionId: props.connectionId, database: schema || undefined, type: 'FUNCTION' });
+        const fns = await fetchRoutineList({
+          connectionId: props.connectionId,
+          database: schema || undefined,
+          type: 'FUNCTION'
+        });
         if (fns.length) {
           dbNode.children!.push({
             key: `group-${dbName}-functions`,
@@ -153,11 +163,17 @@ async function loadObjects() {
             }))
           });
         }
-      } catch (_) { /* ignore */ }
+      } catch (_) {
+        /* ignore */
+      }
 
       // 存储过程
       try {
-        const procs = await fetchRoutineList({ connectionId: props.connectionId, database: schema || undefined, type: 'PROCEDURE' });
+        const procs = await fetchRoutineList({
+          connectionId: props.connectionId,
+          database: schema || undefined,
+          type: 'PROCEDURE'
+        });
         if (procs.length) {
           dbNode.children!.push({
             key: `group-${dbName}-procedures`,
@@ -174,7 +190,9 @@ async function loadObjects() {
             }))
           });
         }
-      } catch (_) { /* ignore */ }
+      } catch (_) {
+        /* ignore */
+      }
 
       // 触发器
       try {
@@ -195,7 +213,9 @@ async function loadObjects() {
             }))
           });
         }
-      } catch (_) { /* ignore */ }
+      } catch (_) {
+        /* ignore */
+      }
 
       dbNodes.push(dbNode);
     }
@@ -209,9 +229,12 @@ async function loadObjects() {
   }
 }
 
-watch(() => props.connectionId, () => {
-  loadObjects();
-});
+watch(
+  () => props.connectionId,
+  () => {
+    loadObjects();
+  }
+);
 
 onMounted(() => {
   loadObjects();
@@ -221,7 +244,13 @@ defineExpose({ refresh: loadObjects });
 
 /** 节点点击 */
 function handleNodeClick(node: ObjectNode) {
-  if (node.type === 'table' || node.type === 'view' || node.type === 'function' || node.type === 'procedure' || node.type === 'trigger') {
+  if (
+    node.type === 'table' ||
+    node.type === 'view' ||
+    node.type === 'function' ||
+    node.type === 'procedure' ||
+    node.type === 'trigger'
+  ) {
     props.onSelect?.({ type: node.type, name: node.label, schema: node.schema });
   }
 }
@@ -284,20 +313,15 @@ function handleMenuSelect(key: string) {
 <template>
   <div class="object-tree">
     <div class="tree-header">
-      <NInput
-        v-model:value="searchKeyword"
-        placeholder="搜索对象..."
-        size="small"
-        clearable
-      >
+      <NInput v-model:value="searchKeyword" placeholder="搜索对象..." size="small" clearable>
         <template #prefix>
-          <n-icon aria-hidden="true"><i class="i-material-symbols-search" /></n-icon>
+          <NIcon aria-hidden="true"><i class="i-material-symbols-search" /></NIcon>
         </template>
       </NInput>
       <NTooltip>
         <template #trigger>
           <NButton size="tiny" @click="loadObjects">
-            <n-icon aria-hidden="true"><i class="i-material-symbols-refresh" /></n-icon>
+            <NIcon aria-hidden="true"><i class="i-material-symbols-refresh" /></NIcon>
           </NButton>
         </template>
         刷新对象
@@ -313,9 +337,9 @@ function handleMenuSelect(key: string) {
           :pattern="pattern"
           :expanded-keys="expandedKeys"
           :selected-keys="selectedKeys"
-          @update:selected-keys="(keys) => selectedKeys = keys"
-          @update:expanded-keys="(keys) => expandedKeys = keys"
-          @click="(node) => handleNodeClick(node as unknown as ObjectNode)"
+          @update:selected-keys="keys => (selectedKeys = keys)"
+          @update:expanded-keys="keys => (expandedKeys = keys)"
+          @click="node => handleNodeClick(node as unknown as ObjectNode)"
           @contextmenu="(e, node) => handleContextMenu(e, node as unknown as ObjectNode)"
         />
         <NEmpty v-else-if="!loading" description="请先选择数据库连接" size="small" />
@@ -324,7 +348,7 @@ function handleMenuSelect(key: string) {
 
     <NDropdown
       trigger="manual"
-      :placement="'bottom-start'"
+      placement="bottom-start"
       :x="contextMenu?.x"
       :y="contextMenu?.y"
       :options="contextMenuOptions"

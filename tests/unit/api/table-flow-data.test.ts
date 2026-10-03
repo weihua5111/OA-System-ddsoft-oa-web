@@ -2,23 +2,22 @@
  * 表格流程数据 API 测试
  * @description 测试 workflow/tableFlowData.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchTableFlowList,
-  fetchTableFlowDetail,
-  fetchTableFlowData,
-  saveTableFlowData,
-  updateTableFlowData,
-  deleteTableFlowData,
   batchDeleteTableFlowData,
+  deleteTableFlowData,
   exportTableFlowData,
+  fetchTableFlowColumnOptions,
   fetchTableFlowColumns,
+  fetchTableFlowData,
+  fetchTableFlowDetail,
+  fetchTableFlowList,
   fetchTableFlowTemplate,
   fetchTableFlowTree,
-  fetchTableFlowColumnOptions,
+  saveTableFlowData,
+  updateTableFlowData
 } from '@/service/api/workflow/tableFlowData';
 
 const BASE_URL = '/api';
@@ -33,7 +32,7 @@ describe('fetchTableFlowList - 获取表格流程列表', () => {
   it('should return table flow list', async () => {
     const mockData = [
       { id: 'flow-1', name: '表格流程1', status: 1 },
-      { id: 'flow-2', name: '表格流程2', status: 1 },
+      { id: 'flow-2', name: '表格流程2', status: 1 }
     ];
     mock.onGet(`${BASE_URL}/flow/tableFlow/list`).reply(200, mockData);
 
@@ -68,7 +67,7 @@ describe('fetchTableFlowDetail - 获取表格流程详情', () => {
       id: 'flow-1',
       name: '表格流程详情',
       columns: [],
-      data: {},
+      data: {}
     };
     mock.onGet(`${BASE_URL}/flow/tableFlow/flow-1`).reply(200, mockData);
 
@@ -88,9 +87,9 @@ describe('fetchTableFlowData - 获取表格流程数据', () => {
     const mockData = {
       rows: [
         { id: 1, name: '数据1', value: 100 },
-        { id: 2, name: '数据2', value: 200 },
+        { id: 2, name: '数据2', value: 200 }
       ],
-      total: 2,
+      total: 2
     };
     mock.onGet(`${BASE_URL}/flow/tableFlow/data/flow-1`).reply(200, mockData);
 
@@ -118,7 +117,7 @@ describe('saveTableFlowData - 保存表格流程数据', () => {
 
     await saveTableFlowData({
       flowId: 'flow-1',
-      data: { name: '完整数据', value: 100 },
+      data: { name: '完整数据', value: 100 }
     });
     expect(mock.history.post[0].data).toBeDefined();
   });
@@ -178,7 +177,7 @@ describe('fetchTableFlowColumns - 获取表格流程列定义', () => {
     const mockData = [
       { field: 'name', label: '名称', type: 'input' },
       { field: 'value', label: '数值', type: 'number' },
-      { field: 'status', label: '状态', type: 'select' },
+      { field: 'status', label: '状态', type: 'select' }
     ];
     mock.onGet(`${BASE_URL}/flow/tableFlow/columns/flow-1`).reply(200, mockData);
 
@@ -193,7 +192,7 @@ describe('fetchTableFlowTemplate - 获取表格流程模板', () => {
       id: 'tpl-1',
       name: '模板1',
       columns: [],
-      config: {},
+      config: {}
     };
     mock.onGet(`${BASE_URL}/flow/tableFlow/template/tpl-1`).reply(200, mockData);
 
@@ -208,8 +207,8 @@ describe('fetchTableFlowTree - 获取表格流程树', () => {
       {
         id: 'flow-1',
         name: '流程1',
-        children: [{ id: 'flow-2', name: '子流程1' }],
-      },
+        children: [{ id: 'flow-2', name: '子流程1' }]
+      }
     ];
     mock.onGet(`${BASE_URL}/flow/tableFlow/tree`).reply(200, mockData);
 
@@ -223,12 +222,12 @@ describe('fetchTableFlowColumnOptions - 获取表格流程列选项', () => {
     const mockData = {
       status: [
         { value: 1, label: '正常' },
-        { value: 0, label: '禁用' },
+        { value: 0, label: '禁用' }
       ],
       type: [
         { value: 'A', label: '类型A' },
-        { value: 'B', label: '类型B' },
-      ],
+        { value: 'B', label: '类型B' }
+      ]
     };
     mock.onGet(`${BASE_URL}/flow/tableFlow/columnOptions`).reply(200, mockData);
 

@@ -2,33 +2,33 @@
  * 文件管理系统类型定义测试
  * @vitest-environment jsdom
  */
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type {
-  FileType,
+  ApiResponse,
+  AuthUserItem,
+  CreateFolderParams,
+  DeleteParams,
   FileAuthRel,
   FileItem,
-  PathCrumbItem,
-  RootFileData,
-  FolderFileData,
-  ShareFileItem,
-  ShareResponseData,
-  RecycleFileItem,
   FileLogItem,
-  AuthUserItem,
-  UploadProgressItem,
-  SortType,
-  ShowType,
-  LeftMenuKey,
-  ApiResponse,
-  RequestConfig,
+  FileType,
   FileUploadParams,
-  RenameParams,
-  CreateFolderParams,
-  ShareParams,
-  PasteParams,
-  DeleteParams,
-  RestoreParams,
+  FolderFileData,
+  LeftMenuKey,
   LogQueryParams,
+  PasteParams,
+  PathCrumbItem,
+  RecycleFileItem,
+  RenameParams,
+  RequestConfig,
+  RestoreParams,
+  RootFileData,
+  ShareFileItem,
+  ShareParams,
+  ShareResponseData,
+  ShowType,
+  SortType,
+  UploadProgressItem
 } from '@/types/api/file';
 
 describe('file.ts 类型定义测试', () => {
@@ -58,7 +58,7 @@ describe('file.ts 类型定义测试', () => {
         delAuth: false,
         createAuth: true,
         ownerAuth: true,
-        loggerAuth: false,
+        loggerAuth: false
       };
 
       expect(auth.readAuth).toBe(true);
@@ -73,7 +73,7 @@ describe('file.ts 类型定义测试', () => {
         delAuth: false,
         createAuth: false,
         ownerAuth: false,
-        loggerAuth: false,
+        loggerAuth: false
       };
 
       expect(auth.readAuth).toBe(false);
@@ -100,12 +100,12 @@ describe('file.ts 类型定义测试', () => {
           delAuth: true,
           createAuth: true,
           ownerAuth: true,
-          loggerAuth: true,
+          loggerAuth: true
         },
         collectType: 1,
         commonUseType: 1,
         isRead: true,
-        shareFileId: 'share123',
+        shareFileId: 'share123'
       };
 
       expect(item.fileName).toBe('test-document.pdf');
@@ -122,7 +122,7 @@ describe('file.ts 类型定义测试', () => {
         fileType: 'file',
         fileHref: '/files/test.pdf',
         createDate: '2026-04-01',
-        updateDate: '2026-04-01',
+        updateDate: '2026-04-01'
       };
 
       expect(typeof item.id).toBe('string');
@@ -137,7 +137,7 @@ describe('file.ts 类型定义测试', () => {
         fileType: 'file',
         fileHref: '/files/normal.pdf',
         createDate: '2026-04-01',
-        updateDate: '2026-04-01',
+        updateDate: '2026-04-01'
       };
 
       expect(item.collectType).toBeUndefined();
@@ -151,7 +151,7 @@ describe('file.ts 类型定义测试', () => {
         id: 1,
         name: '根目录',
         requestPath: '/root',
-        searchResultCrumb: false,
+        searchResultCrumb: false
       };
 
       expect(crumb.name).toBe('根目录');
@@ -163,7 +163,7 @@ describe('file.ts 类型定义测试', () => {
         id: 'search-result',
         name: '搜索结果',
         requestPath: '/search',
-        searchResultCrumb: true,
+        searchResultCrumb: true
       };
 
       expect(crumb.searchResultCrumb).toBe(true);
@@ -184,8 +184,8 @@ describe('file.ts 类型定义测试', () => {
             fileType: 'file',
             fileHref: '/files/doc.pdf',
             createDate: '2026-04-01',
-            updateDate: '2026-04-01',
-          },
+            updateDate: '2026-04-01'
+          }
         ],
         authRel: {
           readAuth: true,
@@ -194,8 +194,8 @@ describe('file.ts 类型定义测试', () => {
           delAuth: true,
           createAuth: true,
           ownerAuth: true,
-          loggerAuth: true,
-        },
+          loggerAuth: true
+        }
       };
 
       expect(data.rootPath).toBe('/home/user');
@@ -216,12 +216,12 @@ describe('file.ts 类型定义测试', () => {
           delAuth: true,
           createAuth: true,
           ownerAuth: true,
-          loggerAuth: true,
+          loggerAuth: true
         },
         allParents: [
           { id: 1, name: '根目录', requestPath: '/root' },
-          { id: 2, name: '子目录', requestPath: '/root/sub' },
-        ],
+          { id: 2, name: '子目录', requestPath: '/root/sub' }
+        ]
       };
 
       expect(data.allParents).toHaveLength(2);
@@ -240,10 +240,10 @@ describe('file.ts 类型定义测试', () => {
           fileType: 'file',
           fileHref: '/files/shared.pdf',
           createDate: '2026-04-01',
-          updateDate: '2026-04-01',
+          updateDate: '2026-04-01'
         },
         shareFileType: 'file',
-        fileShareId: 'share123',
+        fileShareId: 'share123'
       };
 
       expect(share.shareFileType).toBe('file');
@@ -255,7 +255,7 @@ describe('file.ts 类型定义测试', () => {
     it('应该正确表示分享响应', () => {
       const data: ShareResponseData = {
         fileDatas: [],
-        hasUnRead: 'true',
+        hasUnRead: 'true'
       };
 
       expect(data.hasUnRead).toBe('true');
@@ -269,7 +269,7 @@ describe('file.ts 类型定义测试', () => {
         fileShowName: '已删除文档.pdf',
         fileName: 'deleted.pdf',
         fileType: 'file',
-        deleteDate: '2026-04-01 12:00:00',
+        deleteDate: '2026-04-01 12:00:00'
       };
 
       expect(item.fileShowName).toBe('已删除文档.pdf');
@@ -285,7 +285,7 @@ describe('file.ts 类型定义测试', () => {
         operationType: 'download',
         operationUser: '张三',
         operationDate: '2026-04-01 14:30:00',
-        operationDetail: '下载了文件到本地',
+        operationDetail: '下载了文件到本地'
       };
 
       expect(log.operationType).toBe('download');
@@ -303,7 +303,7 @@ describe('file.ts 类型定义测试', () => {
         downAuth: true,
         editAuth: false,
         delAuth: false,
-        createAuth: false,
+        createAuth: false
       };
 
       expect(user.userName).toBe('zhangsan');
@@ -329,7 +329,7 @@ describe('file.ts 类型定义测试', () => {
     it('应该支持正确的排序类型', () => {
       const types: SortType[] = ['按修改时间', '按创建时间', '按名字'];
 
-      types.forEach((type) => {
+      types.forEach(type => {
         expect(['按修改时间', '按创建时间', '按名字']).toContain(type);
       });
     });
@@ -349,7 +349,7 @@ describe('file.ts 类型定义测试', () => {
     it('应该支持正确的菜单Key值', () => {
       const keys: LeftMenuKey[] = [0, 2, 3, 4, 5, 6];
 
-      keys.forEach((key) => {
+      keys.forEach(key => {
         expect([0, 2, 3, 4, 5, 6]).toContain(key);
       });
     });
@@ -360,7 +360,7 @@ describe('file.ts 类型定义测试', () => {
       const response: ApiResponse<{ name: string }> = {
         code: 200,
         msg: 'success',
-        data: { name: 'test' },
+        data: { name: 'test' }
       };
 
       expect(response.code).toBe(200);
@@ -371,7 +371,7 @@ describe('file.ts 类型定义测试', () => {
       const response: ApiResponse = {
         code: '0000',
         message: '操作成功',
-        data: null,
+        data: null
       };
 
       expect(typeof response.code).toBe('string');
@@ -385,7 +385,7 @@ describe('file.ts 类型定义测试', () => {
         method: 'post',
         isToken: true,
         isEncrypt: false,
-        repeatSubmit: false,
+        repeatSubmit: false
       };
 
       expect(config.isToken).toBe(true);
@@ -399,7 +399,7 @@ describe('file.ts 类型定义测试', () => {
         file: new File(['test'], 'test.pdf', { type: 'application/pdf' }),
         parentId: 1,
         path: '/home/user',
-        type: 'normal',
+        type: 'normal'
       };
 
       expect(params.parentId).toBe(1);
@@ -409,7 +409,7 @@ describe('file.ts 类型定义测试', () => {
     it('RenameParams 应该支持正确的重命名参数', () => {
       const params: RenameParams = {
         fileId: 1,
-        newName: '新文件名.pdf',
+        newName: '新文件名.pdf'
       };
 
       expect(params.fileId).toBe(1);
@@ -420,7 +420,7 @@ describe('file.ts 类型定义测试', () => {
       const params: CreateFolderParams = {
         name: '新建文件夹',
         parentId: 1,
-        parentPath: '/home/user',
+        parentPath: '/home/user'
       };
 
       expect(params.name).toBe('新建文件夹');
@@ -431,7 +431,7 @@ describe('file.ts 类型定义测试', () => {
         fileId: 1,
         users: [1, 2, 3],
         pcAccessUrl: 'https://example.com',
-        appAccessUrl: 'myapp://open',
+        appAccessUrl: 'myapp://open'
       };
 
       expect(params.users).toHaveLength(3);
@@ -441,13 +441,13 @@ describe('file.ts 类型定义测试', () => {
       const copyParams: PasteParams = {
         copyOrMoveSourcePath: ['/path/to/source'],
         copyOrMoveDescPath: '/path/to/destination',
-        fileOperType: 'copy',
+        fileOperType: 'copy'
       };
 
       const moveParams: PasteParams = {
         copyOrMoveSourcePath: ['/path/to/source'],
         copyOrMoveDescPath: '/path/to/destination',
-        fileOperType: 'move',
+        fileOperType: 'move'
       };
 
       expect(copyParams.fileOperType).toBe('copy');
@@ -456,7 +456,7 @@ describe('file.ts 类型定义测试', () => {
 
     it('DeleteParams 应该支持删除多个文件', () => {
       const params: DeleteParams = {
-        path: ['/file1.pdf', '/file2.pdf', '/file3.pdf'],
+        path: ['/file1.pdf', '/file2.pdf', '/file3.pdf']
       };
 
       expect(params.path).toHaveLength(3);
@@ -464,7 +464,7 @@ describe('file.ts 类型定义测试', () => {
 
     it('RestoreParams 应该支持恢复多个文件', () => {
       const params: RestoreParams = {
-        fileId: ['1', '2', '3'],
+        fileId: ['1', '2', '3']
       };
 
       expect(params.fileId).toHaveLength(3);
@@ -475,7 +475,7 @@ describe('file.ts 类型定义测试', () => {
         fileId: 1,
         pageSize: 20,
         pageNo: 1,
-        type: 1,
+        type: 1
       };
 
       expect(params.fileId).toBe(1);

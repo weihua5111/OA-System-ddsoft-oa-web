@@ -3,25 +3,48 @@
  * 新增/编辑工作专题(平台)页面 - AddPlatform.vue
  * @author chenweihua
  */
-import { ref, onMounted } from 'vue';
-import { NButton, NCard, NColorPicker, NForm, NFormItem, NGrid, NGi, NInput, NSelect, NSpace, NSwitch, NTabs, NTabPane, NText, NUpload, useMessage } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
 import {
-  saveWorkSpecial,
-  updateWorkSpecial,
-  fetchWorkSpecialById,
+  NButton,
+  NCard,
+  NColorPicker,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NText,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import {
+  fetchClassifyList,
   fetchColumnList,
-  fetchClassifyList
+  fetchWorkSpecialById,
+  saveWorkSpecial,
+  updateWorkSpecial
 } from '@/service/api/modules/service';
 import type {
-  WorkSpecialDTO,
-  WorkSpecialSaveParams,
-  ColumnDTO,
   ClassifyDTO,
+  ColumnDTO,
   HeadSettingItem,
+  RightSettingItem,
   TabSettingItem,
-  RightSettingItem
+  WorkSpecialDTO,
+  WorkSpecialSaveParams
 } from './types';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  close: [];
+  success: [];
+}>();
 
 defineOptions({
   name: 'AddPlatform'
@@ -30,13 +53,6 @@ defineOptions({
 interface Props {
   id?: string | number;
 }
-
-const props = defineProps<Props>();
-
-const emit = defineEmits<{
-  close: [];
-  success: [];
-}>();
 
 const message = useMessage();
 const loading = ref(false);
@@ -76,11 +92,19 @@ const roleButtonList = ref<HeadSettingItem[]>([]);
 
 // 颜色预设
 const colorPresets = [
-  '#ff4500', '#ff8c00', '#ffd700', '#90ee90', '#1e90ff', '#c71585',
-  'rgba(255,69,0,0.68)', 'rgb(255,120,0)',
+  '#ff4500',
+  '#ff8c00',
+  '#ffd700',
+  '#90ee90',
+  '#1e90ff',
+  '#c71585',
+  'rgba(255,69,0,0.68)',
+  'rgb(255,120,0)',
   // hsv/hsl formats not supported by naive-ui
-  '#e5c100', 'rgba(120,180,100,0.5)',
-  '#008b8b', 'rgba(80,130,220,0.73)'
+  '#e5c100',
+  'rgba(120,180,100,0.5)',
+  '#008b8b',
+  'rgba(80,130,220,0.73)'
 ];
 
 // 位置选项
@@ -229,10 +253,12 @@ function removeHeadItem(index: number) {
 function addTabItem() {
   tabTypeList.value.push({
     tabName: '',
-    tabList: [{
-      title: '',
-      appList: []
-    }]
+    tabList: [
+      {
+        title: '',
+        appList: []
+      }
+    ]
   });
 }
 
@@ -272,11 +298,7 @@ onMounted(() => {
 
 <template>
   <div class="add-platform">
-    <NForm
-      :model="formData"
-      label-placement="top"
-      require-mark-placement="right-hanging"
-    >
+    <NForm :model="formData" label-placement="top" require-mark-placement="right-hanging">
       <NTabs type="line" animated>
         <!-- 综合设置 -->
         <NTabPane name="basic" tab="综合设置">
@@ -284,10 +306,7 @@ onMounted(() => {
             <NGrid :cols="2" :x-gap="24">
               <NGi>
                 <NFormItem label="专题名称">
-                  <NInput
-                    v-model:value="formData.columnName"
-                    placeholder="请输入专题名称"
-                  />
+                  <NInput v-model:value="formData.columnName" placeholder="请输入专题名称" />
                 </NFormItem>
               </NGi>
 
@@ -370,10 +389,7 @@ onMounted(() => {
             <NGrid :cols="2" :x-gap="24">
               <NGi>
                 <NFormItem label="头部标题">
-                  <NInput
-                    v-model:value="formData.headTitle"
-                    placeholder="请输入头部标题"
-                  />
+                  <NInput v-model:value="formData.headTitle" placeholder="请输入头部标题" />
                 </NFormItem>
               </NGi>
 
@@ -390,30 +406,19 @@ onMounted(() => {
 
               <NGi>
                 <NFormItem label="应用详情宽度(%)">
-                  <NInput
-                    v-model:value="formData.headWidth"
-                    placeholder="如: 80"
-                  />
+                  <NInput v-model:value="formData.headWidth" placeholder="如: 80" />
                 </NFormItem>
               </NGi>
 
               <NGi>
                 <NFormItem label="应用详情高度(px)">
-                  <NInput
-                    v-model:value="formData.headHeight"
-                    placeholder="如: 400"
-                  />
+                  <NInput v-model:value="formData.headHeight" placeholder="如: 400" />
                 </NFormItem>
               </NGi>
 
               <NGi :span="2">
                 <NFormItem label="头部内容">
-                  <NInput
-                    v-model:value="formData.headContent"
-                    type="textarea"
-                    placeholder="请输入头部内容"
-                    :rows="3"
-                  />
+                  <NInput v-model:value="formData.headContent" type="textarea" placeholder="请输入头部内容" :rows="3" />
                 </NFormItem>
               </NGi>
 
@@ -456,22 +461,13 @@ onMounted(() => {
               <div v-for="(item, index) in headTypeList" :key="index" class="setting-item">
                 <NGrid :cols="4" :x-gap="12">
                   <NGi>
-                    <NSelect
-                      v-model:value="item.type"
-                      :options="appTypeOptions"
-                      placeholder="类型"
-                    />
+                    <NSelect v-model:value="item.type" :options="appTypeOptions" placeholder="类型" />
                   </NGi>
                   <NGi>
                     <NInput v-model:value="item.title" placeholder="标题" />
                   </NGi>
                   <NGi>
-                    <NSelect
-                      v-model:value="item.position"
-                      :options="positionOptions"
-                      placeholder="位置"
-                      clearable
-                    />
+                    <NSelect v-model:value="item.position" :options="positionOptions" placeholder="位置" clearable />
                   </NGi>
                   <NGi>
                     <NButton type="error" size="small" @click="removeHeadItem(index)">删除</NButton>
@@ -532,11 +528,7 @@ onMounted(() => {
             <div v-for="(item, index) in roleButtonList" :key="index" class="setting-item">
               <NGrid :cols="4" :x-gap="12">
                 <NGi>
-                  <NSelect
-                    v-model:value="item.type"
-                    :options="appTypeOptions"
-                    placeholder="类型"
-                  />
+                  <NSelect v-model:value="item.type" :options="appTypeOptions" placeholder="类型" />
                 </NGi>
                 <NGi>
                   <NInput v-model:value="item.title" placeholder="标题" />

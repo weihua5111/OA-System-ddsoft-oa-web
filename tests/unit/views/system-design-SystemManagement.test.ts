@@ -4,17 +4,15 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/system-design', () => ({
   fetchGetSystemDesignList: vi.fn(),
-  fetchUpdateSystemDesign: vi.fn(),
+  fetchUpdateSystemDesign: vi.fn()
 }));
 
-const routes = [
-  { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-];
+const routes = [{ path: '/', name: 'home', component: { template: '<div>Home</div>' } }];
 
 describe('SystemManagement - 系统初始化测试', () => {
   let router: ReturnType<typeof createRouter>;
@@ -29,7 +27,7 @@ describe('SystemManagement - 系统初始化测试', () => {
       id: 1,
       name: '管理系统',
       code: 'MGT',
-      version: '1.0.0',
+      version: '1.0.0'
     };
     expect(systemData.name).toBe('管理系统');
   });
@@ -38,7 +36,7 @@ describe('SystemManagement - 系统初始化测试', () => {
     const { fetchGetSystemDesignList } = await import('@/service/api/system-design');
     (fetchGetSystemDesignList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [{ id: 1, name: 'System1' }] },
+      data: { list: [{ id: 1, name: 'System1' }] }
     });
 
     const result = await fetchGetSystemDesignList({ pageNum: 1, pageSize: 10 });
@@ -52,7 +50,7 @@ describe('SystemManagement - 系统配置测试', () => {
       name: '系统名称',
       logo: '/logo.png',
       theme: 'light',
-      language: 'zh-CN',
+      language: 'zh-CN'
     };
     expect(config.theme).toBe('light');
   });
@@ -78,7 +76,10 @@ describe('SystemManagement - 模块管理测试', () => {
   });
 
   it('应正确排序系统模块', () => {
-    const modules = [{ id: 1, order: 2 }, { id: 2, order: 1 }];
+    const modules = [
+      { id: 1, order: 2 },
+      { id: 2, order: 1 }
+    ];
     const sorted = [...modules].sort((a, b) => a.order - b.order);
     expect(sorted[0].id).toBe(2);
   });
@@ -89,7 +90,7 @@ describe('SystemManagement - 系统状态测试', () => {
     const statusMap: Record<string, string> = {
       online: '在线',
       offline: '离线',
-      maintenance: '维护中',
+      maintenance: '维护中'
     };
     expect(statusMap.online).toBe('在线');
   });
@@ -132,7 +133,9 @@ describe('SystemManagement - 缓存管理测试', () => {
 
   it('应正确刷新系统数据', () => {
     const data = { version: 1 };
-    const refresh = () => { data.version += 1; };
+    const refresh = () => {
+      data.version += 1;
+    };
     refresh();
     expect(data.version).toBe(2);
   });

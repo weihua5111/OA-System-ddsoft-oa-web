@@ -4,9 +4,8 @@
  * 应用快捷入口
  * j前端参考: carouselApp.vue
  */
-import { ref, computed, onMounted } from 'vue';
-import { NIcon, NBadge, NEmpty, NGrid, NGi, NCard } from 'naive-ui';
-
+import { computed, onMounted, ref } from 'vue';
+import { NBadge, NCard, NEmpty, NGi, NGrid, NIcon } from 'naive-ui';
 import PanelContainer from '../../components/PanelContainer.vue';
 
 interface Props {
@@ -42,7 +41,7 @@ const apps = ref([
 const cols = computed(() => props.config?.columns || 4);
 
 // 打开应用
-function openApp(app: typeof apps.value[0]) {
+function openApp(app: (typeof apps.value)[0]) {
   window.location.href = app.url;
 }
 
@@ -67,7 +66,14 @@ onMounted(() => {
 
       <NGrid v-else :cols="cols" :x-gap="12" :y-gap="12">
         <NGi v-for="app in apps" :key="app.id">
-          <div class="app-item" @click="openApp(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <div
+            class="app-item"
+            role="button"
+            tabindex="0"
+            @click="openApp(app)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <NBadge :value="app.badge" :max="99" :show="app.badge > 0">
               <div class="app-icon">
                 <NIcon :size="28" :depth="2" aria-hidden="true">
@@ -97,7 +103,13 @@ onMounted(() => {
   background: var(--hover-bg-color);
   border-radius: 12px;
   cursor: pointer;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .app-item:hover {
@@ -119,7 +131,13 @@ onMounted(() => {
   background: #eff6fe;
   border-radius: 12px;
   color: #0088fe;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .app-name {

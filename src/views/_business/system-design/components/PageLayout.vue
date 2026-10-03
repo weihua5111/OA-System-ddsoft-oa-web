@@ -5,7 +5,6 @@
 import { computed, ref, watch } from 'vue';
 import { NButton, NCard, NGrid, NGridItem, NSelect, NSpace, NSwitch } from 'naive-ui';
 
-
 /** 组件配置 */
 interface ComponentConfig {
   id: string;
@@ -110,13 +109,18 @@ function clearSelection() {
         <div
           v-for="region in layoutRegions"
           :key="region.key"
-          :class="['layout-region', { 'is-selected': selectedRegion === region.key }]"
+          class="layout-region"
+          :class="[{ 'is-selected': selectedRegion === region.key }]"
           :style="{
             width: region.width,
             height: region.height
           }"
+          role="button"
+          tabindex="0"
           @click="handleRegionClick(region)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <span class="region-label">{{ region.label }}</span>
           <NButton
             v-if="selectedRegion === region.key"
@@ -133,7 +137,10 @@ function clearSelection() {
     <!-- 区域属性 -->
     <NCard title="区域属性" :bordered="false" size="small">
       <div v-if="selectedRegion" class="region-props">
-        <p>已选择区域: <strong>{{ selectedRegion }}</strong></p>
+        <p>
+          已选择区域:
+          <strong>{{ selectedRegion }}</strong>
+        </p>
         <NSpace>
           <NButton size="small" type="primary">设置背景</NButton>
           <NButton size="small">设置边距</NButton>
@@ -172,7 +179,13 @@ function clearSelection() {
       border: 2px dashed #d9d9d9;
       border-radius: 4px;
       cursor: pointer;
-      transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+      transition:
+        transform 0.3s,
+        opacity 0.3s,
+        background-color 0.3s,
+        border-color 0.3s,
+        color 0.3s,
+        box-shadow 0.3s;
 
       &:hover {
         border-color: var(--primary-color);

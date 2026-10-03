@@ -3,29 +3,46 @@
  * 关联应用组件
  * 功能：管理分类与应用之间的关联关系，支持关联、取消关联、排序等操作
  */
-import { computed, ref, watch, h } from 'vue';
-import { useI18n } from 'vue-i18n';
-import { NButton, NCard, NDataTable, NEmpty, NInput, NModal, NSpace, NSpin, NPopconfirm, NTag, useMessage, NImage } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-import { useLoading } from '@sa/hooks';
+import { computed, h, ref, watch } from 'vue';
 import { useDebounceFn } from '@vueuse/core';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NImage,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSpace,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import { useI18n } from 'vue-i18n';
+import { useLoading } from '@sa/hooks';
+import {
+  fetchAddClassifyApp,
+  fetchBatchAddClassifyApps,
+  fetchDeleteClassifyApp,
+  fetchGetClassifyApps,
+  fetchUpdateClassifyAppSort
+} from '@/service/api/app-classify';
 import { useDict } from '@/hooks/business/dict';
 import { useAuth } from '@/hooks/business/auth';
 import SvgIcon from '@/components/custom/svg-icon.vue';
 import ButtonIcon from '@/components/custom/button-icon.vue';
 import DictTag from '@/components/custom/dict-tag.vue';
 
-useDict('sys_normal_disable');
+const props = withDefaults(defineProps<Props>(), {
+  classifyId: null,
+  visible: false
+});
 
-import {
-  fetchGetClassifyApps,
-  fetchAddClassifyApp,
-  fetchDeleteClassifyApp,
-  fetchUpdateClassifyAppSort,
-  fetchBatchAddClassifyApps
-} from '@/service/api/app-classify';
+const emit = defineEmits<Emits>();
+
+useDict('sys_normal_disable');
 
 defineOptions({
   name: 'AppLink'
@@ -36,17 +53,10 @@ interface Props {
   visible: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  classifyId: null,
-  visible: false
-});
-
 interface Emits {
   (e: 'update:visible', value: boolean): void;
   (e: 'refresh'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const { t } = useI18n();
 const message = useMessage();
@@ -102,9 +112,7 @@ const filteredAvailableApps = computed(() => {
 const linkedAppIds = computed(() => linkedApps.value.map(app => app.appId));
 
 /** 可选的未关联应用 */
-const unlinkedApps = computed(() =>
-  filteredAvailableApps.value.filter(app => !linkedAppIds.value.includes(app.id))
-);
+const unlinkedApps = computed(() => filteredAvailableApps.value.filter(app => !linkedAppIds.value.includes(app.id)));
 
 /** 获取关联的应用列表 */
 async function fetchLinkedApps() {
@@ -258,15 +266,20 @@ function renderActions(row: Api.ClassifyAppLink, index: number) {
 
   if (hasAuth('system:appClassify:remove')) {
     buttons.push(
-      h(NPopconfirm, { onPositiveClick: () => handleUnlink(row.id!) }, {
-        trigger: () => h(ButtonIcon, {
-          text: true,
-          type: 'error',
-          icon: 'material-symbols:delete-outline',
-          tooltipContent: t('page.appClassify.unlinkApp')
-        }),
-        default: () => t('page.appClassify.unlinkConfirm')
-      })
+      h(
+        NPopconfirm,
+        { onPositiveClick: () => handleUnlink(row.id!) },
+        {
+          trigger: () =>
+            h(ButtonIcon, {
+              text: true,
+              type: 'error',
+              icon: 'material-symbols:delete-outline',
+              tooltipContent: t('page.appClassify.unlinkApp')
+            }),
+          default: () => t('page.appClassify.unlinkConfirm')
+        }
+      )
     );
   }
 
@@ -294,14 +307,14 @@ const columns: DataTableColumns<Api.ClassifyAppLink> = [
     key: 'appName',
     minWidth: 120,
     ellipsis: { tooltip: true },
-    render: (row) => row.appName || '-'
+    render: row => row.appName || '-'
   },
   {
     title: () => t('page.appClassify.linkTime'),
     key: 'createTime',
     width: 170,
     align: 'center',
-    render: (row) => row.createTime || '-'
+    render: row => row.createTime || '-'
   },
   {
     title: () => t('common.action'),
@@ -314,18 +327,25 @@ const columns: DataTableColumns<Api.ClassifyAppLink> = [
 ];
 
 /** 监听分类变化 */
-watch(() => props.classifyId, () => {
-  if (props.visible) {
-    fetchLinkedApps();
-  }
-}, { immediate: true });
+watch(
+  () => props.classifyId,
+  () => {
+    if (props.visible) {
+      fetchLinkedApps();
+    }
+  },
+  { immediate: true }
+);
 
 /** 监听显示状态变化 */
-watch(() => props.visible, (val) => {
-  if (val) {
-    fetchLinkedApps();
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      fetchLinkedApps();
+    }
   }
-});
+);
 
 /** 关闭弹窗 */
 function handleClose() {
@@ -392,11 +412,7 @@ function handleClose() {
           :row-key="(row: Api.ClassifyAppLink) => row.id"
         />
 
-        <NEmpty
-          v-else
-          :description="t('page.appClassify.noLinkedApps')"
-          class="h-200px flex-center"
-        >
+        <NEmpty v-else :description="t('page.appClassify.noLinkedApps')" class="h-200px flex-center">
           <template #extra>
             <NButton
               v-if="hasAuth('system:appClassify:edit')"
@@ -449,15 +465,18 @@ function handleClose() {
         <div
           v-for="app in unlinkedApps"
           :key="app.id"
-          :class="['app-item', { selected: isAppSelected(app.id) }]"
-          @click="() => {
-            const idx = selectedAppIds.indexOf(app.id);
-            if (idx > -1) {
-              selectedAppIds.splice(idx, 1);
-            } else {
-              selectedAppIds.push(app.id);
+          class="app-item"
+          :class="[{ selected: isAppSelected(app.id) }]"
+          @click="
+            () => {
+              const idx = selectedAppIds.indexOf(app.id);
+              if (idx > -1) {
+                selectedAppIds.splice(idx, 1);
+              } else {
+                selectedAppIds.push(app.id);
+              }
             }
-          }"
+          "
         >
           <SvgIcon :icon="app.icon" class="text-24px" />
           <span class="app-name">{{ app.name }}</span>
@@ -466,11 +485,7 @@ function handleClose() {
           </div>
         </div>
 
-        <NEmpty
-          v-if="unlinkedApps.length === 0"
-          :description="t('page.appClassify.noLinkedApps')"
-          size="small"
-        />
+        <NEmpty v-if="unlinkedApps.length === 0" :description="t('page.appClassify.noLinkedApps')" size="small" />
       </div>
 
       <!-- 已选数量提示 -->
@@ -484,12 +499,7 @@ function handleClose() {
     <template #footer>
       <NSpace justify="end">
         <NButton @click="linkModalVisible = false">{{ t('common.cancel') }}</NButton>
-        <NButton
-          type="primary"
-          :loading="linkLoading"
-          :disabled="selectedAppIds.length === 0"
-          @click="handleLinkApps"
-        >
+        <NButton type="primary" :loading="linkLoading" :disabled="selectedAppIds.length === 0" @click="handleLinkApps">
           {{ t('common.confirm') }} ({{ selectedAppIds.length }})
         </NButton>
       </NSpace>
@@ -552,7 +562,13 @@ function handleClose() {
       border: 1px solid var(--n-border-color);
       border-radius: 8px;
       cursor: pointer;
-      transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+      transition:
+        transform 0.2s,
+        opacity 0.2s,
+        background-color 0.2s,
+        border-color 0.2s,
+        color 0.2s,
+        box-shadow 0.2s;
       position: relative;
 
       &:hover {

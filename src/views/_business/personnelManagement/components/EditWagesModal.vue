@@ -5,10 +5,31 @@
  * 功能：编辑员工薪资信息
  */
 import { defineOptions } from 'vue';
-import { ref, reactive, watch } from 'vue';
-import { NModal, NCard, NForm, NFormItem, NInput, NInputNumber, NSelect, NButton, NSpace, NDatePicker, useMessage } from 'naive-ui';
-
+import { reactive, ref, watch } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDatePicker,
+  NForm,
+  NFormItem,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSelect,
+  NSpace,
+  useMessage
+} from 'naive-ui';
 import { updateSalary } from '@/service/api/modules/personnel';
+
+const props = defineProps<{
+  visible: boolean;
+  record?: WagesRecord | null;
+}>();
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'success'): void;
+}>();
 
 defineOptions({ name: 'EditWagesModal' });
 
@@ -29,16 +50,6 @@ interface WagesRecord {
   actualSalary: number;
   remark: string;
 }
-
-const props = defineProps<{
-  visible: boolean;
-  record?: WagesRecord | null;
-}>();
-
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  (e: 'success'): void;
-}>();
 
 const message = useMessage();
 const submitting = ref(false);
@@ -64,13 +75,15 @@ const formData = reactive<WagesRecord>({
 
 // 计算实发工资
 function calculateActualSalary() {
-  const income = (formData.baseSalary || 0) +
+  const income =
+    (formData.baseSalary || 0) +
     (formData.positionSalary || 0) +
     (formData.performanceSalary || 0) +
     (formData.allowance || 0) +
     (formData.overtimePay || 0);
 
-  const deduction = (formData.deduction || 0) +
+  const deduction =
+    (formData.deduction || 0) +
     (formData.socialSecurity || 0) +
     (formData.housingFund || 0) +
     (formData.personalIncomeTax || 0);
@@ -80,19 +93,30 @@ function calculateActualSalary() {
 
 // 监听数值变化，自动计算实发工资
 watch(
-  () => [formData.baseSalary, formData.positionSalary, formData.performanceSalary,
-         formData.allowance, formData.overtimePay, formData.deduction,
-         formData.socialSecurity, formData.housingFund, formData.personalIncomeTax],
+  () => [
+    formData.baseSalary,
+    formData.positionSalary,
+    formData.performanceSalary,
+    formData.allowance,
+    formData.overtimePay,
+    formData.deduction,
+    formData.socialSecurity,
+    formData.housingFund,
+    formData.personalIncomeTax
+  ],
   () => calculateActualSalary(),
   { deep: true }
 );
 
 // 监听props变化
-watch(() => props.visible, (val) => {
-  if (val && props.record) {
-    Object.assign(formData, props.record);
+watch(
+  () => props.visible,
+  val => {
+    if (val && props.record) {
+      Object.assign(formData, props.record);
+    }
   }
-});
+);
 
 /** 提交保存 */
 async function handleSubmit() {
@@ -129,13 +153,7 @@ const formatMoney = (value?: number) => {
 </script>
 
 <template>
-  <NModal
-    :show="visible"
-    preset="card"
-    title="编辑薪资"
-    style="width: 700px"
-    @update:show="handleClose"
-  >
+  <NModal :show="visible" preset="card" title="编辑薪资" style="width: 700px" @update:show="handleClose">
     <NForm :model="formData" label-placement="top">
       <NGrid :cols="2" :x-gap="16">
         <NGi>
@@ -154,52 +172,27 @@ const formatMoney = (value?: number) => {
       <NGrid :cols="2" :x-gap="16">
         <NGi>
           <NFormItem label="基本工资">
-            <NInputNumber
-              v-model:value="formData.baseSalary"
-              :min="0"
-              :precision="2"
-              style="width: 100%"
-            />
+            <NInputNumber v-model:value="formData.baseSalary" :min="0" :precision="2" style="width: 100%" />
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem label="岗位工资">
-            <NInputNumber
-              v-model:value="formData.positionSalary"
-              :min="0"
-              :precision="2"
-              style="width: 100%"
-            />
+            <NInputNumber v-model:value="formData.positionSalary" :min="0" :precision="2" style="width: 100%" />
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem label="绩效工资">
-            <NInputNumber
-              v-model:value="formData.performanceSalary"
-              :min="0"
-              :precision="2"
-              style="width: 100%"
-            />
+            <NInputNumber v-model:value="formData.performanceSalary" :min="0" :precision="2" style="width: 100%" />
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem label="津贴补贴">
-            <NInputNumber
-              v-model:value="formData.allowance"
-              :min="0"
-              :precision="2"
-              style="width: 100%"
-            />
+            <NInputNumber v-model:value="formData.allowance" :min="0" :precision="2" style="width: 100%" />
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem label="加班费">
-            <NInputNumber
-              v-model:value="formData.overtimePay"
-              :min="0"
-              :precision="2"
-              style="width: 100%"
-            />
+            <NInputNumber v-model:value="formData.overtimePay" :min="0" :precision="2" style="width: 100%" />
           </NFormItem>
         </NGi>
       </NGrid>
@@ -208,42 +201,22 @@ const formatMoney = (value?: number) => {
       <NGrid :cols="2" :x-gap="16">
         <NGi>
           <NFormItem label="社保扣款">
-            <NInputNumber
-              v-model:value="formData.socialSecurity"
-              :min="0"
-              :precision="2"
-              style="width: 100%"
-            />
+            <NInputNumber v-model:value="formData.socialSecurity" :min="0" :precision="2" style="width: 100%" />
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem label="公积金扣款">
-            <NInputNumber
-              v-model:value="formData.housingFund"
-              :min="0"
-              :precision="2"
-              style="width: 100%"
-            />
+            <NInputNumber v-model:value="formData.housingFund" :min="0" :precision="2" style="width: 100%" />
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem label="个人所得税">
-            <NInputNumber
-              v-model:value="formData.personalIncomeTax"
-              :min="0"
-              :precision="2"
-              style="width: 100%"
-            />
+            <NInputNumber v-model:value="formData.personalIncomeTax" :min="0" :precision="2" style="width: 100%" />
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem label="其他扣款">
-            <NInputNumber
-              v-model:value="formData.deduction"
-              :min="0"
-              :precision="2"
-              style="width: 100%"
-            />
+            <NInputNumber v-model:value="formData.deduction" :min="0" :precision="2" style="width: 100%" />
           </NFormItem>
         </NGi>
       </NGrid>
@@ -254,12 +227,7 @@ const formatMoney = (value?: number) => {
       </div>
 
       <NFormItem label="备注">
-        <NInput
-          v-model:value="formData.remark"
-          type="textarea"
-          :rows="2"
-          placeholder="请输入备注信息"
-        />
+        <NInput v-model:value="formData.remark" type="textarea" :rows="2" placeholder="请输入备注信息" />
       </NFormItem>
     </NForm>
 

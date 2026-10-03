@@ -2,20 +2,19 @@
  * 通讯录 API 测试
  * @description 测试 modules/address-book.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
+  fetchBatchDeleteAddressBookUser,
+  fetchCreateAddressBookUser,
+  fetchDeleteAddressBookUser,
+  fetchExportAddressBook,
   fetchGetAddressBookList,
   fetchGetAddressBookUser,
-  fetchCreateAddressBookUser,
-  fetchUpdateAddressBookUser,
-  fetchDeleteAddressBookUser,
-  fetchBatchDeleteAddressBookUser,
-  fetchExportAddressBook,
   fetchGetUserPositions,
   fetchGetUserRoles,
+  fetchUpdateAddressBookUser
 } from '@/service/api/modules/address-book';
 
 const BASE_URL = '/api';
@@ -31,9 +30,9 @@ describe('fetchGetAddressBookList - 获取通讯录列表', () => {
     const mockData = {
       rows: [
         { id: 1, name: '张三', phone: '13800138000', email: 'zhangsan@example.com', deptId: 1 },
-        { id: 2, name: '李四', phone: '13800138001', email: 'lisi@example.com', deptId: 1 },
+        { id: 2, name: '李四', phone: '13800138001', email: 'lisi@example.com', deptId: 1 }
       ],
-      total: 2,
+      total: 2
     };
     mock.onGet(`${BASE_URL}/admin/addressBook/list`).reply(200, mockData);
 
@@ -66,7 +65,7 @@ describe('fetchGetAddressBookUser - 获取通讯录用户详情', () => {
       email: 'zhangsan@example.com',
       deptId: 1,
       position: '经理',
-      remark: '备注信息',
+      remark: '备注信息'
     };
     mock.onGet(`${BASE_URL}/admin/addressBook/1`).reply(200, mockData);
 
@@ -190,7 +189,7 @@ describe('fetchBatchDeleteAddressBookUser - 批量删除通讯录用户', () => 
 describe('fetchExportAddressBook - 导出通讯录', () => {
   it('should export address book successfully', async () => {
     const mockBlob = new Blob(['姓名,电话,邮箱\n张三,13800138000,zhangsan@example.com'], {
-      type: 'text/csv',
+      type: 'text/csv'
     });
     mock.onGet(`${BASE_URL}/admin/addressBook/export`).reply(200, mockBlob);
 
@@ -219,7 +218,7 @@ describe('fetchGetUserPositions - 获取用户岗位列表', () => {
   it('should return user positions successfully', async () => {
     const mockData = [
       { positionId: 1, positionName: '经理', positionLevel: 1 },
-      { positionId: 2, positionName: '主管', positionLevel: 2 },
+      { positionId: 2, positionName: '主管', positionLevel: 2 }
     ];
     mock.onGet(`${BASE_URL}/admin/addressBook/positions`).reply(200, mockData);
 
@@ -246,7 +245,7 @@ describe('fetchGetUserRoles - 获取用户角色列表', () => {
   it('should return user roles successfully', async () => {
     const mockData = [
       { roleId: 1, roleName: '管理员', roleKey: 'admin' },
-      { roleId: 2, roleName: '普通用户', roleKey: 'user' },
+      { roleId: 2, roleName: '普通用户', roleKey: 'user' }
     ];
     mock.onGet(`${BASE_URL}/admin/addressBook/roles`).reply(200, mockData);
 

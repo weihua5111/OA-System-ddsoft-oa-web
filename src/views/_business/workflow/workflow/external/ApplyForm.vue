@@ -5,20 +5,55 @@
  * 功能：外部用户填写表单发起流程申请
  */
 import { defineOptions } from 'vue';
+import { computed, h, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { reactive, ref, computed, onMounted, h } from 'vue';
-import { NCard, NButton, NInput, NSpace, NSpin, NEmpty, NAlert, NForm, NFormItem, NGrid, NGi, NTag, NIcon, NImage, NImageGroup, useMessage, useDialog, NResult, NText, NDivider, NScrollbar, NFormItemGi, NInputGroup, NInputNumber, NDatePicker, NRadio, NRadioGroup, NCheckbox, NCheckboxGroup, NSelect, NSwitch, NSlider, NRate } from 'naive-ui';
-
 import {
-  RefreshOutline,
-  SearchOutline,
-  CloudUploadOutline,
+  NAlert,
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NDatePicker,
+  NDivider,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NFormItemGi,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NImageGroup,
+  NInput,
+  NInputGroup,
+  NInputNumber,
+  NRadio,
+  NRadioGroup,
+  NRate,
+  NResult,
+  NScrollbar,
+  NSelect,
+  NSlider,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTag,
+  NText,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import {
+  ArrowBackOutline,
   CheckmarkCircleOutline,
-  ArrowBackOutline
-} from '@vicons/ionicons5';;
-import { $t } from '@/locales';
+  CloudUploadOutline,
+  RefreshOutline,
+  SearchOutline
+} from '@vicons/ionicons5';
 import { fetchExternalApply, fetchExternalStart } from '@/service/api/workflow';
 import type { ExternalApplyResp, ExternalStartDTO, FormField } from '@/service/api/workflow/types';
+import { $t } from '@/locales';
+
+// 导入 Icon（用于模板中）
 
 defineOptions({ name: 'WorkflowExternalApplyForm' });
 
@@ -209,7 +244,9 @@ function renderFormField(field: FormField) {
     case 'text':
       return h(NInput, {
         value: formData[field.id],
-        'onUpdate:value': (val: any) => { formData[field.id] = val; },
+        'onUpdate:value': (val: any) => {
+          formData[field.id] = val;
+        },
         maxlength: field.maxLength || 200,
         showCount: true,
         ...commonProps
@@ -219,7 +256,9 @@ function renderFormField(field: FormField) {
     case 'number':
       return h(NInputNumber, {
         value: formData[field.id],
-        'onUpdate:value': (val: any) => { formData[field.id] = val; },
+        'onUpdate:value': (val: any) => {
+          formData[field.id] = val;
+        },
         min: field.min,
         max: field.max,
         precision: field.precision || 0,
@@ -229,7 +268,9 @@ function renderFormField(field: FormField) {
     case 'textarea':
       return h(NInput, {
         value: formData[field.id],
-        'onUpdate:value': (val: any) => { formData[field.id] = val; },
+        'onUpdate:value': (val: any) => {
+          formData[field.id] = val;
+        },
         type: 'textarea',
         rows: 3,
         maxlength: field.maxLength || 500,
@@ -241,38 +282,56 @@ function renderFormField(field: FormField) {
     case 'multiSelect':
       return h(NSelect, {
         value: formData[field.id],
-        'onUpdate:value': (val: any) => { formData[field.id] = val; },
+        'onUpdate:value': (val: any) => {
+          formData[field.id] = val;
+        },
         options: field.options || [],
         multiple: field.type === 'multiSelect',
         ...commonProps
       });
 
     case 'radio':
-      return h(NRadioGroup, {
-        value: formData[field.id],
-        'onUpdate:value': (val: any) => { formData[field.id] = val; },
-        ...commonProps
-      }, {
-        default: () => (field.options || []).map((opt: any) =>
-          h(NRadio, { key: opt.value, value: opt.value }, { default: () => opt.label })
-        )
-      });
+      return h(
+        NRadioGroup,
+        {
+          value: formData[field.id],
+          'onUpdate:value': (val: any) => {
+            formData[field.id] = val;
+          },
+          ...commonProps
+        },
+        {
+          default: () =>
+            (field.options || []).map((opt: any) =>
+              h(NRadio, { key: opt.value, value: opt.value }, { default: () => opt.label })
+            )
+        }
+      );
 
     case 'checkbox':
-      return h(NCheckboxGroup, {
-        value: formData[field.id] || [],
-        'onUpdate:value': (val: any) => { formData[field.id] = val; },
-        ...commonProps
-      }, {
-        default: () => (field.options || []).map((opt: any) =>
-          h(NCheckbox, { key: opt.value, value: opt.value }, { default: () => opt.label })
-        )
-      });
+      return h(
+        NCheckboxGroup,
+        {
+          value: formData[field.id] || [],
+          'onUpdate:value': (val: any) => {
+            formData[field.id] = val;
+          },
+          ...commonProps
+        },
+        {
+          default: () =>
+            (field.options || []).map((opt: any) =>
+              h(NCheckbox, { key: opt.value, value: opt.value }, { default: () => opt.label })
+            )
+        }
+      );
 
     case 'switch':
       return h(NSwitch, {
         value: formData[field.id],
-        'onUpdate:value': (val: any) => { formData[field.id] = val; },
+        'onUpdate:value': (val: any) => {
+          formData[field.id] = val;
+        },
         ...commonProps
       });
 
@@ -280,7 +339,9 @@ function renderFormField(field: FormField) {
     case 'datePicker':
       return h(NDatePicker, {
         value: formData[field.id],
-        'onUpdate:value': (val: any) => { formData[field.id] = val; },
+        'onUpdate:value': (val: any) => {
+          formData[field.id] = val;
+        },
         type: 'date',
         ...commonProps
       });
@@ -288,7 +349,9 @@ function renderFormField(field: FormField) {
     case 'datetime':
       return h(NDatePicker, {
         value: formData[field.id],
-        'onUpdate:value': (val: any) => { formData[field.id] = val; },
+        'onUpdate:value': (val: any) => {
+          formData[field.id] = val;
+        },
         type: 'datetime',
         ...commonProps
       });
@@ -296,7 +359,9 @@ function renderFormField(field: FormField) {
     case 'daterange':
       return h(NDatePicker, {
         value: formData[field.id],
-        'onUpdate:value': (val: any) => { formData[field.id] = val; },
+        'onUpdate:value': (val: any) => {
+          formData[field.id] = val;
+        },
         type: 'daterange',
         ...commonProps
       });
@@ -304,7 +369,9 @@ function renderFormField(field: FormField) {
     case 'slider':
       return h(NSlider, {
         value: formData[field.id] || 0,
-        'onUpdate:value': (val: any) => { formData[field.id] = val; },
+        'onUpdate:value': (val: any) => {
+          formData[field.id] = val;
+        },
         min: field.min || 0,
         max: field.max || 100,
         ...commonProps
@@ -313,14 +380,18 @@ function renderFormField(field: FormField) {
     case 'rate':
       return h(NRate, {
         value: formData[field.id] || 0,
-        'onUpdate:value': (val: any) => { formData[field.id] = val; },
+        'onUpdate:value': (val: any) => {
+          formData[field.id] = val;
+        },
         ...commonProps
       });
 
     default:
       return h(NInput, {
         value: formData[field.id],
-        'onUpdate:value': (val: any) => { formData[field.id] = val; },
+        'onUpdate:value': (val: any) => {
+          formData[field.id] = val;
+        },
         ...commonProps
       });
   }
@@ -447,16 +518,6 @@ function handleApplyAgain() {
 onMounted(() => {
   loadApplyInfo();
 });
-
-// 导入 Icon（用于模板中）
-import {
-  RefreshOutline,
-  SearchOutline,
-  CloudUploadOutline,
-  CheckmarkCircleOutline,
-  ArrowBackOutline
-} from '@vicons/ionicons5';;
-
 </script>
 
 <template>
@@ -465,11 +526,7 @@ import {
       <!-- 提交成功状态 -->
       <template v-if="submitSuccess">
         <NCard :bordered="false">
-          <NResult
-            status="success"
-            title="申请提交成功"
-            :description="`您的流水号是：${submitResult.sn}`"
-          >
+          <NResult status="success" title="申请提交成功" :description="`您的流水号是：${submitResult.sn}`">
             <template #icon>
               <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
             </template>
@@ -480,8 +537,9 @@ import {
                     <NText strong>温馨提示</NText>
                   </template>
                   <div>
-                    请记住您的流水号 <NText strong>{{ submitResult.sn }}</NText>，
-                    您可以使用此流水号查询流程办理进度。
+                    请记住您的流水号
+                    <NText strong>{{ submitResult.sn }}</NText>
+                    ， 您可以使用此流水号查询流程办理进度。
                   </div>
                 </NAlert>
                 <NSpace justify="center">
@@ -573,7 +631,11 @@ import {
             <div>
               <ul class="tips-list">
                 <li>请认真填写以下信息，提交后将无法修改</li>
-                <li>带有 <NText type="error">*</NText> 标记的字段为必填项</li>
+                <li>
+                  带有
+                  <NText type="error">*</NText>
+                  标记的字段为必填项
+                </li>
                 <li>提交后系统会生成唯一的流水号，请妥善保管</li>
               </ul>
             </div>
@@ -620,21 +682,17 @@ import {
             <NDivider>表单信息</NDivider>
 
             <NGrid :cols="2" :x-gap="24" :y-gap="16">
-              <NGi
-                v-for="field in formFields"
-                :key="field.id"
-                :span="field.width === 2 ? 2 : 1"
-              >
-                <NFormItem
-                  :label="field.label"
-                  :required="field.required"
-                  :path="field.id"
-                >
+              <NGi v-for="field in formFields" :key="field.id" :span="field.width === 2 ? 2 : 1">
+                <NFormItem :label="field.label" :required="field.required" :path="field.id">
                   <component
                     :is="renderFormField(field)"
                     :field="field"
                     :value="formData[field.id]"
-                    @update:value="(val: any) => { formData[field.id] = val; }"
+                    @update:value="
+                      (val: any) => {
+                        formData[field.id] = val;
+                      }
+                    "
                   />
                 </NFormItem>
               </NGi>
@@ -659,29 +717,19 @@ import {
           <!-- 提交按钮 -->
           <div v-if="!isPreview" class="submit-section">
             <NSpace justify="center">
-              <NButton
-                type="primary"
-                size="large"
-                :loading="submitting"
-                :disabled="!isFormValid"
-                @click="handleSubmit"
-              >
+              <NButton type="primary" size="large" :loading="submitting" :disabled="!isFormValid" @click="handleSubmit">
                 <template #icon>
                   <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
                 </template>
                 提交申请
               </NButton>
-              <NButton size="large" @click="handleBack">
-                取消
-              </NButton>
+              <NButton size="large" @click="handleBack">取消</NButton>
             </NSpace>
           </div>
 
           <!-- 预览模式提示 -->
           <div v-else class="preview-tip">
-            <NAlert type="warning" :show-icon="true">
-              当前为预览模式，无法提交申请
-            </NAlert>
+            <NAlert type="warning" :show-icon="true">当前为预览模式，无法提交申请</NAlert>
           </div>
         </NCard>
 
@@ -689,9 +737,7 @@ import {
         <NCard v-if="!applyInfo && !loading" :bordered="false">
           <NEmpty description="无法加载申请信息">
             <template #extra>
-              <NButton type="primary" @click="handleBack">
-                返回首页
-              </NButton>
+              <NButton type="primary" @click="handleBack">返回首页</NButton>
             </template>
           </NEmpty>
         </NCard>
@@ -699,8 +745,6 @@ import {
     </NSpin>
   </div>
 </template>
-
-
 
 <style scoped>
 .external-apply-page {

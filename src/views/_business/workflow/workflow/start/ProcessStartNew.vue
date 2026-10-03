@@ -10,22 +10,19 @@
  * 4. 操作：发起 / 查看 / 收藏 / 取消收藏
  */
 import { defineOptions } from 'vue';
+import { computed, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { reactive, ref, onMounted, h, computed } from 'vue';
-import { NCard, NButton, NInput, NSpace, NSpin, NTree, NEmpty, NPopconfirm, NPopover, useMessage } from 'naive-ui';
+import { NButton, NCard, NEmpty, NInput, NPopconfirm, NPopover, NSpace, NSpin, NTree, useMessage } from 'naive-ui';
 import type { TreeOption } from 'naive-ui';
-
-
-;;;
-import { $t } from '@/locales';
 import {
+  fetchCancelFavoriteProcess,
   fetchCategoryDeployTree,
-  fetchLoadProcs,
-  fetchStartProcess,
   fetchFavoriteProcess,
-  fetchCancelFavoriteProcess
+  fetchLoadProcs,
+  fetchStartProcess
 } from '@/service/api/workflow';
-import type { FlowDefinition, FlowCategory } from '@/service/api/workflow/types';
+import type { FlowCategory, FlowDefinition } from '@/service/api/workflow/types';
+import { $t } from '@/locales';
 
 defineOptions({ name: 'ProcessStartNew' });
 
@@ -66,9 +63,7 @@ const filteredFlowList = computed(() => {
   if (!searchKeyword.value) return flowList.value;
   const keyword = searchKeyword.value.toLowerCase();
   return flowList.value.filter(
-    flow =>
-      flow.name.toLowerCase().includes(keyword) ||
-      flow.description?.toLowerCase().includes(keyword)
+    flow => flow.name.toLowerCase().includes(keyword) || flow.description?.toLowerCase().includes(keyword)
   );
 });
 
@@ -149,7 +144,9 @@ async function handleConfirmStart() {
       // 不带 view=true，保持编辑模式（可填写表单并提交审批）
       const instId = res.data.instId;
       const procId = currentFlow.value?.id || '';
-      router.push(`/workflow/form-detail/${instId}/${encodeURIComponent(procId)}?instId=${instId}&procId=${encodeURIComponent(procId)}`);
+      router.push(
+        `/workflow/form-detail/${instId}/${encodeURIComponent(procId)}?instId=${instId}&procId=${encodeURIComponent(procId)}`
+      );
     }
   } catch {
     message.error($t('workflow.fail'));
@@ -201,13 +198,8 @@ onMounted(() => {
 <template>
   <div class="process-start-new h-full flex">
     <!-- 左侧分类树 -->
-    <aside class="w-56 flex-shrink-0 border-r border-gray-200 dark:border-gray-700 overflow-auto">
-      <NCard
-        :title="$t('workflow.category')"
-        :bordered="false"
-        class="h-full"
-        :content-style="{ padding: '12px' }"
-      >
+    <aside class="w-56 flex-shrink-0 overflow-auto border-r border-gray-200 dark:border-gray-700">
+      <NCard :title="$t('workflow.category')" :bordered="false" class="h-full" :content-style="{ padding: '12px' }">
         <template #header-extra>
           <NButton size="tiny" quaternary @click="loadCategoryTree">
             <template #icon>
@@ -253,11 +245,7 @@ onMounted(() => {
         <NSpin :show="loading">
           <!-- 卡片列表 -->
           <div v-if="filteredFlowList.length > 0" class="flow-card-grid">
-            <div
-              v-for="flow in filteredFlowList"
-              :key="flow.id"
-              class="flow-card-item"
-            >
+            <div v-for="flow in filteredFlowList" :key="flow.id" class="flow-card-item">
               <NPopover trigger="hover" placement="bottom" :delay="100">
                 <template #trigger>
                   <NCard
@@ -269,25 +257,15 @@ onMounted(() => {
                   </NCard>
                 </template>
                 <div class="card-actions">
-                  <NButton size="small" type="primary" block @click="handleStartFlow(flow)">
-                    发起
-                  </NButton>
-                  <NButton size="small" type="default" block @click="handleViewImage(flow)">
-                    查看
-                  </NButton>
-                    <NPopconfirm
-                    v-if="(flow as any).collection"
-                    @positive-click="handleCancelFavorite(flow)"
-                  >
+                  <NButton size="small" type="primary" block @click="handleStartFlow(flow)">发起</NButton>
+                  <NButton size="small" type="default" block @click="handleViewImage(flow)">查看</NButton>
+                  <NPopconfirm v-if="(flow as any).collection" @positive-click="handleCancelFavorite(flow)">
                     <template #trigger>
                       <NButton size="small" type="warning" block>取消收藏</NButton>
                     </template>
                     <template #default><span>确认取消收藏？</span></template>
                   </NPopconfirm>
-                  <NPopconfirm
-                    v-else
-                    @positive-click="handleFavorite(flow)"
-                  >
+                  <NPopconfirm v-else @positive-click="handleFavorite(flow)">
                     <template #trigger>
                       <NButton size="small" type="default" block>收藏</NButton>
                     </template>
@@ -315,24 +293,17 @@ onMounted(() => {
       @positive-click="handleConfirmStart"
     >
       <NAlert type="info" style="margin-bottom: 16px">
-        当前流程：<strong>{{ currentFlow?.name }}</strong>
+        当前流程：
+        <strong>{{ currentFlow?.name }}</strong>
       </NAlert>
       <NSpace vertical size="large" style="width: 100%">
         <div>
           <div class="form-label">业务标题</div>
-          <NInput
-            v-model:value="startForm.title"
-            placeholder="请输入业务标题"
-            style="width: 100%"
-          />
+          <NInput v-model:value="startForm.title" placeholder="请输入业务标题" style="width: 100%" />
         </div>
         <div>
           <div class="form-label">紧急程度</div>
-          <NSelect
-            v-model:value="startForm.urgency"
-            :options="urgencyOptions"
-            style="width: 100%"
-          />
+          <NSelect v-model:value="startForm.urgency" :options="urgencyOptions" style="width: 100%" />
         </div>
       </NSpace>
     </NModal>
@@ -355,7 +326,13 @@ onMounted(() => {
 .flow-card {
   width: 288px;
   border-radius: 6px;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .flow-card:hover {

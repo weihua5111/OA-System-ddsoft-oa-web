@@ -3,7 +3,7 @@
  * 首页创意展示组件
  * @author chenweihua
  */
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 describe('创意横幅 - 组件渲染', () => {
   it('应正确渲染组件名称', () => {

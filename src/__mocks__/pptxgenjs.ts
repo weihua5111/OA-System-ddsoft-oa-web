@@ -1,2 +1,2 @@
-﻿// Stub for pptxgenjs - component uses dynamic import
+// Stub for pptxgenjs - component uses dynamic import
 export default {};

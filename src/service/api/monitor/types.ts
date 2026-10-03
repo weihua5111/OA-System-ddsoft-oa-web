@@ -1,19 +1,19 @@
-﻿/**
+/**
  * 定时任务模块 - 类型定义
  * @description 用于增强 IDE 类型提示
  */
 
 import type {
+  ExecStatus,
   SchedulerTask,
-  SchedulerTaskQuery,
   SchedulerTaskPageResp,
+  SchedulerTaskQuery,
   TaskExecLog,
-  TaskExecLogQuery,
   TaskExecLogPageResp,
+  TaskExecLogQuery,
   TaskStatistics,
   TaskStatus,
-  TaskType,
-  ExecStatus
+  TaskType
 } from './scheduler';
 
 export {

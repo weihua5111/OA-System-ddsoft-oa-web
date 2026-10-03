@@ -2,8 +2,8 @@
  * 在线表格首页测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/onlineform', () => ({
@@ -11,22 +11,41 @@ vi.mock('@/service/api/onlineform', () => ({
   createOnlineForm: vi.fn(),
   updateOnlineForm: vi.fn(),
   deleteOnlineFormBatch: vi.fn(),
-  importOnlineFormExcel: vi.fn(),
+  importOnlineFormExcel: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/onlineform', name: 'onlineform', component: { template: '<div>OnlineForm</div>' } },
+  { path: '/onlineform', name: 'onlineform', component: { template: '<div>OnlineForm</div>' } }
 ];
 
-const mockFormList = createPaginatedResponse([
-  { id: '1', formName: '表格A', formType: 'normal', permissionType: 'private', status: '0', viewCount: 100, createByName: '张三' },
-  { id: '2', formName: '表格B', formType: 'collect', permissionType: 'org', status: '1', viewCount: 50, createByName: '李四' },
-], 2);
+const mockFormList = createPaginatedResponse(
+  [
+    {
+      id: '1',
+      formName: '表格A',
+      formType: 'normal',
+      permissionType: 'private',
+      status: '0',
+      viewCount: 100,
+      createByName: '张三'
+    },
+    {
+      id: '2',
+      formName: '表格B',
+      formType: 'collect',
+      permissionType: 'org',
+      status: '1',
+      viewCount: 50,
+      createByName: '李四'
+    }
+  ],
+  2
+);
 
 const statusOptions = [
   { label: '正常', value: '0' },
-  { label: '停用', value: '1' },
+  { label: '停用', value: '1' }
 ];
 
 describe('在线表格 - 页面加载', () => {
@@ -148,7 +167,7 @@ describe('在线表格 - 数据显示', () => {
       const map: Record<string, string> = {
         normal: '普通表格',
         collect: '数据收集',
-        project: '项目管理',
+        project: '项目管理'
       };
       return map[type] || '-';
     };
@@ -161,7 +180,7 @@ describe('在线表格 - 数据显示', () => {
       const map: Record<string, string> = {
         private: '私有',
         org: '组织内',
-        public: '公开',
+        public: '公开'
       };
       return map[perm] || '-';
     };

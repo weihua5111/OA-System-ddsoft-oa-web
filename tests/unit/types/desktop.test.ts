@@ -2,14 +2,14 @@
  * 桌面配置类型定义测试
  * @vitest-environment jsdom
  */
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type {
-  ShortcutItem,
-  DesktopConfig,
-  DesktopConfigSaveDTO,
   CONFIG_TYPE,
   CONFIG_TYPE_OPTIONS,
   DEFAULT_SHORTCUTS,
+  DesktopConfig,
+  DesktopConfigSaveDTO,
+  ShortcutItem
 } from '@/types/api/desktop';
 
 describe('desktop.ts 类型定义测试', () => {
@@ -20,7 +20,7 @@ describe('desktop.ts 类型定义测试', () => {
         name: '工作流申请',
         icon: 'i-carbon-document-signed',
         url: '/workflow/apply',
-        sortOrder: 1,
+        sortOrder: 1
       };
 
       expect(shortcut.name).toBe('工作流申请');
@@ -32,7 +32,7 @@ describe('desktop.ts 类型定义测试', () => {
       const shortcut: ShortcutItem = {
         name: '我的申请',
         icon: 'i-carbon-task-complete',
-        url: '/workflow/my-apply',
+        url: '/workflow/my-apply'
       };
 
       expect(shortcut.id).toBeUndefined();
@@ -50,7 +50,7 @@ describe('desktop.ts 类型定义测试', () => {
         configData: '{"theme": "dark", "widgets": []}',
         shortcuts: [
           { id: 1, name: '工作流申请', icon: 'i-carbon-document-signed', url: '/workflow/apply', sortOrder: 1 },
-          { id: 2, name: '我的申请', icon: 'i-carbon-task-complete', url: '/workflow/my-apply', sortOrder: 2 },
+          { id: 2, name: '我的申请', icon: 'i-carbon-task-complete', url: '/workflow/my-apply', sortOrder: 2 }
         ],
         isDefault: 1,
         sortOrder: 1,
@@ -58,7 +58,7 @@ describe('desktop.ts 类型定义测试', () => {
         createBy: 'admin',
         createTime: '2026-04-01 00:00:00',
         updateBy: 'admin',
-        updateTime: '2026-04-07 00:00:00',
+        updateTime: '2026-04-07 00:00:00'
       };
 
       expect(config.configName).toBe('我的桌面');
@@ -70,7 +70,7 @@ describe('desktop.ts 类型定义测试', () => {
       const config: DesktopConfig = {
         id: 1,
         configType: CONFIG_TYPE.SHORTCUT,
-        configName: '快捷方式配置',
+        configName: '快捷方式配置'
       };
 
       expect(config.configType).toBe(1);
@@ -80,7 +80,7 @@ describe('desktop.ts 类型定义测试', () => {
       const config: DesktopConfig = {
         id: 2,
         configType: CONFIG_TYPE.LAYOUT,
-        configName: '布局配置',
+        configName: '布局配置'
       };
 
       expect(config.configType).toBe(2);
@@ -90,7 +90,7 @@ describe('desktop.ts 类型定义测试', () => {
       const config: DesktopConfig = {
         id: 3,
         configType: CONFIG_TYPE.THEME,
-        configName: '主题配置',
+        configName: '主题配置'
       };
 
       expect(config.configType).toBe(3);
@@ -104,7 +104,7 @@ describe('desktop.ts 类型定义测试', () => {
         configName: '新建桌面',
         configData: '{"shortcuts": []}',
         isDefault: 0,
-        sortOrder: 1,
+        sortOrder: 1
       };
 
       expect(params.configName).toBe('新建桌面');
@@ -116,7 +116,7 @@ describe('desktop.ts 类型定义测试', () => {
         id: 1,
         configType: 1,
         configName: '更新桌面',
-        configData: '{"shortcuts": [{"name": "新建", "url": "/new"}]}',
+        configData: '{"shortcuts": [{"name": "新建", "url": "/new"}]}'
       };
 
       expect(params.id).toBe(1);
@@ -127,7 +127,7 @@ describe('desktop.ts 类型定义测试', () => {
         id: 1,
         configType: 1,
         configName: '默认桌面',
-        isDefault: 1,
+        isDefault: 1
       };
 
       expect(params.isDefault).toBe(1);
@@ -145,7 +145,7 @@ describe('desktop.ts 类型定义测试', () => {
       expect(CONFIG_TYPE).toEqual({
         SHORTCUT: 1,
         LAYOUT: 2,
-        THEME: 3,
+        THEME: 3
       });
     });
   });
@@ -166,20 +166,20 @@ describe('desktop.ts 类型定义测试', () => {
     });
 
     it('应该包含工作流相关的快捷方式', () => {
-      const workflowShortcuts = DEFAULT_SHORTCUTS.filter((s) => s.url.includes('workflow'));
+      const workflowShortcuts = DEFAULT_SHORTCUTS.filter(s => s.url.includes('workflow'));
 
       expect(workflowShortcuts.length).toBeGreaterThan(0);
     });
 
     it('每个默认快捷方式都应该有名称和URL', () => {
-      DEFAULT_SHORTCUTS.forEach((shortcut) => {
+      DEFAULT_SHORTCUTS.forEach(shortcut => {
         expect(shortcut.name).toBeDefined();
         expect(shortcut.url).toBeDefined();
       });
     });
 
     it('应该包含表单设计快捷方式', () => {
-      const formDesign = DEFAULT_SHORTCUTS.find((s) => s.url.includes('form/design'));
+      const formDesign = DEFAULT_SHORTCUTS.find(s => s.url.includes('form/design'));
 
       expect(formDesign).toBeDefined();
       expect(formDesign?.name).toBe('表单设计');

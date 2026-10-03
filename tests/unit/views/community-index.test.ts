@@ -1,18 +1,26 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { defineComponent, h } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => {
-  const NCard = defineComponent({ name: 'NCard', props: ['bordered'], setup(p, { slots }) { return () => h('div', { class: 'n-card' }); } });
+  const NCard = defineComponent({
+    name: 'NCard',
+    props: ['bordered'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-card' });
+    }
+  });
   return { NCard };
 });
 
 vi.mock('vue-router', () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: vi.fn() })
 }));
 
 describe('社区模块入口测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('should have 5 community modules defined', () => {
     const modules = [
@@ -20,7 +28,7 @@ describe('社区模块入口测试', () => {
       { key: 'vote', title: '投票中心', path: '/community/vote' },
       { key: 'questionnaire', title: '问卷调查', path: '/community/questionnaire' },
       { key: 'article', title: '社区文章', path: '/community/article' },
-      { key: 'ebook', title: '电子书', path: '/community/ebook' },
+      { key: 'ebook', title: '电子书', path: '/community/ebook' }
     ];
     expect(modules.length).toBe(5);
   });
@@ -40,7 +48,12 @@ describe('社区模块入口测试', () => {
   });
 
   it('should have questionnaire module with correct properties', () => {
-    const module = { key: 'questionnaire', title: '问卷调查', desc: '创建问卷，收集反馈', path: '/community/questionnaire' };
+    const module = {
+      key: 'questionnaire',
+      title: '问卷调查',
+      desc: '创建问卷，收集反馈',
+      path: '/community/questionnaire'
+    };
     expect(module.key).toBe('questionnaire');
     expect(module.title).toBe('问卷调查');
     expect(module.path).toBe('/community/questionnaire');
@@ -77,7 +90,7 @@ describe('社区模块入口测试', () => {
       { key: 'vote', icon: 'icon-park-outline-ballot' },
       { key: 'questionnaire', icon: 'icon-park-outline-file-search' },
       { key: 'article', icon: 'icon-park-outline-edit-one' },
-      { key: 'ebook', icon: 'icon-park-outline-book-one' },
+      { key: 'ebook', icon: 'icon-park-outline-book-one' }
     ];
     expect(modules.every(m => m.icon.startsWith('icon-park-outline-'))).toBe(true);
   });

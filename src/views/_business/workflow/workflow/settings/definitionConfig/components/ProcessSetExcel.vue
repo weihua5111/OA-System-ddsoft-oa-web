@@ -8,9 +8,17 @@
  * 3. 值类型包括：固定值、表单字段、自动表达式、单元格数据
  */
 import { defineOptions } from 'vue';
-import { ref, reactive, watch } from 'vue';
-import { NModal, NInput, NSelect, NButton, NIcon, NSpin, NForm, NFormItem, useMessage } from 'naive-ui';
+import { reactive, ref, watch } from 'vue';
+import { NButton, NForm, NFormItem, NIcon, NInput, NModal, NSelect, NSpin, useMessage } from 'naive-ui';
 
+const props = withDefaults(defineProps<Props>(), {
+  visible: false
+});
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'ok', value: string, index: number, key: string, processDeSet: ProcessDeSet, dataGroup: string): void;
+}>();
 
 defineOptions({ name: 'ProcessSetExcel' });
 
@@ -56,15 +64,6 @@ interface ProcessDeSet {
   resultValueType: string;
   filterParam: FilterParam[];
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  visible: false
-});
-
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  (e: 'ok', value: string, index: number, key: string, processDeSet: ProcessDeSet, dataGroup: string): void;
-}>();
 
 // ==================== 状态定义 ====================
 
@@ -161,19 +160,19 @@ function show(
 ) {
   visible.value = true;
   confirmLoading.value = false;
-  
+
   allFlowNodeData.value = _allFlowNodeData;
   stepList.value = _stepList;
   modelid.value = _modelid;
   index.value = _index;
   dataGroup.value = _dataGroup;
-  
+
   processDeSet.value = {
     modelId: _modelid,
-    stepId: stepId,
-    stepFormId: stepFormId,
-    stepFormVersion: stepFormVersion,
-    stepFormField: stepFormField,
+    stepId,
+    stepFormId,
+    stepFormVersion,
+    stepFormField,
     dataSourceType: _dataGroup,
     fileId: '',
     fileSheet: '',
@@ -202,14 +201,14 @@ function show(
       }
     ]
   };
-  
+
   // 获取表单列表和字段列表
   const flowNodeData = allFlowNodeData.value[stepId];
   if (flowNodeData && flowNodeData.form && flowNodeData.form.formList) {
     const formArr = flowNodeData.form.formList;
     formList.value = [];
     formFieldList.value = [];
-    
+
     for (const formItem of formArr) {
       if (formItem.defaultForm) {
         const fields = formItem.fields || [];
@@ -220,12 +219,12 @@ function show(
       }
     }
   }
-  
+
   // 尝试加载已保存的配置
   const configKey = _modelid + stepId + stepFormId + stepFormVersion + stepFormField + _dataGroup;
   if (dataSourceColumnParamList && dataSourceColumnParamList[configKey]) {
     processDeSet.value = dataSourceColumnParamList[configKey];
-    
+
     // 恢复步骤名称
     for (const param of processDeSet.value.filterParam) {
       if (param.valueType === '2' && param.filterStepId) {
@@ -244,7 +243,7 @@ function show(
  */
 async function getTargetExcelName() {
   if (!processDeSet.value.fileId) return;
-  
+
   // TODO: 调用API获取Excel名称和sheet列表
   // const excelId = getExcelId(processDeSet.value.fileId);
   // if (excelId !== '') {
@@ -265,7 +264,7 @@ async function getTargetExcelName() {
  */
 async function getFieldExcelName(e: any, valueType: string, val: string, idx: number) {
   if (e.keyCode == 16) return;
-  
+
   // TODO: 调用API获取Excel名称和sheet列表
   // const excelId = getExcelId(val);
   // if (excelId !== '') {
@@ -290,7 +289,7 @@ async function getFieldExcelName(e: any, valueType: string, val: string, idx: nu
 function handleChange(value: string, idx: number) {
   const dataSourceJson = processDeSet.value.filterParam[idx];
   if (!dataSourceJson) return;
-  
+
   if (value === '1') {
     dataSourceJson.filterStepId = '';
     dataSourceJson.filterStepFormID = '';
@@ -350,20 +349,20 @@ function changeRouterStep(stepId: string, idx: number) {
   if (stepItem) {
     processDeSet.value.filterParam[idx].filterStepIdName = stepItem.label;
   }
-  
+
   const flowNodeData = allFlowNodeData.value[stepId];
   if (!flowNodeData) return;
-  
+
   const formArr = flowNodeData.form?.formList;
   if (formArr && formArr.length > 0) {
     const formItem = formArr[0];
     processDeSet.value.filterParam[idx].filterStepFormID = formItem.formId;
     processDeSet.value.filterParam[idx].filterStepFormIDName = formItem.formName;
     processDeSet.value.filterParam[idx].filterStepFormVersion = formItem.formVersion;
-    
+
     const fields = formItem.fields || [];
     formFieldList.value = fields.map((f: any) => ({ label: f.fieldName, key: f.fieldId }));
-    
+
     if (processDeSet.value.filterParam[idx].filterStepFormField === '') {
       if (fields.length > 0) {
         processDeSet.value.filterParam[idx].filterStepFormField = fields[0].fieldId;
@@ -432,50 +431,61 @@ function deleteStepRouter(idx: number) {
 function handleSubmit() {
   const data = processDeSet.value;
   const arr = data.filterParam;
-  
-  const configKey = data.modelId + data.stepId + data.stepId + data.stepFormId + data.stepFormVersion + data.stepFormField + dataGroup.value;
-  
+
+  const configKey =
+    data.modelId +
+    data.stepId +
+    data.stepId +
+    data.stepFormId +
+    data.stepFormVersion +
+    data.stepFormField +
+    dataGroup.value;
+
   if (arr[0].filterColumn !== '') {
     // 构建文件名格式: fileId!sheet!beginArea:endArea!
-    let name = data.fileId + '!' + data.fileSheet + '!' + data.fileBeginArea + ':' + data.fileEndArea + '!';
-    
+    const name = `${data.fileId}!${data.fileSheet}!${data.fileBeginArea}:${data.fileEndArea}!`;
+
     // 构建条件对象
     const conditionObj: Record<string, string> = {};
     for (const item of arr) {
-      const key = item.filterColumn + '#' + item.filterOperator;
+      const key = `${item.filterColumn}#${item.filterOperator}`;
       let value = conditionObj[key] || '';
-      
+
       if (item.valueType === '1') {
-        value = value ? value + ',' + item.fixedVal : item.fixedVal;
+        value = value ? `${value},${item.fixedVal}` : item.fixedVal;
       } else if (item.valueType === '2') {
-        value = value ? value + ',' + item.filterStepIdName + '.' + item.filterStepFormIDName + '.' + item.filterStepFormFieldName : item.filterStepIdName + '.' + item.filterStepFormIDName + '.' + item.filterStepFormFieldName;
+        value = value
+          ? `${value},${item.filterStepIdName}.${item.filterStepFormIDName}.${item.filterStepFormFieldName}`
+          : `${item.filterStepIdName}.${item.filterStepFormIDName}.${item.filterStepFormFieldName}`;
       } else if (item.valueType === '3') {
-        value = value ? value + ',' + item.autoExpression : item.autoExpression;
+        value = value ? `${value},${item.autoExpression}` : item.autoExpression;
       } else if (item.valueType === '4') {
-        value = value ? value + ',' + item.filterFileId + '!' + item.filterFileSheet + '!' + item.filterFileSheetCell : item.filterFileId + '!' + item.filterFileSheet + '!' + item.filterFileSheetCell;
+        value = value
+          ? `${value},${item.filterFileId}!${item.filterFileSheet}!${item.filterFileSheetCell}`
+          : `${item.filterFileId}!${item.filterFileSheet}!${item.filterFileSheetCell}`;
       }
-      
+
       conditionObj[key] = value;
     }
-    
+
     // 构建条件字符串
     let conditionStr = '';
     for (const key in conditionObj) {
       if (conditionStr.length > 0) {
         conditionStr += ':';
       }
-      conditionStr += key + '[' + conditionObj[key] + ']';
+      conditionStr += `${key}[${conditionObj[key]}]`;
     }
-    
-    const resultValueType = data.resultValueType + '!';
+
+    const resultValueType = `${data.resultValueType}!`;
     const conditionName = name + resultValueType + conditionStr;
-    
+
     visible.value = false;
     emit('ok', conditionName, index.value, configKey, processDeSet.value, dataGroup.value);
   } else {
-    const resultValueType = '!' + data.resultValueType;
-    const conditionName = data.fileId + '!' + data.fileSheet + '!' + data.fileBeginArea + ':' + data.fileEndArea + resultValueType;
-    
+    const resultValueType = `!${data.resultValueType}`;
+    const conditionName = `${data.fileId}!${data.fileSheet}!${data.fileBeginArea}:${data.fileEndArea}${resultValueType}`;
+
     visible.value = false;
     emit('ok', conditionName, index.value, configKey, processDeSet.value, dataGroup.value);
   }
@@ -490,11 +500,14 @@ function handleCancel() {
 }
 
 // 监听visible变化
-watch(() => props.visible, (val) => {
-  visible.value = val;
-});
+watch(
+  () => props.visible,
+  val => {
+    visible.value = val;
+  }
+);
 
-watch(visible, (val) => {
+watch(visible, val => {
   emit('update:visible', val);
 });
 
@@ -508,27 +521,27 @@ defineExpose({
   <NModal
     v-model:show="visible"
     title="Excel配置"
-    :width="'75%'"
+    width="75%"
     preset="card"
     :mask-closable="false"
-    @positive-click="handleSubmit"
-    @negative-click="handleCancel"
     positive-text="确定"
     negative-text="取消"
+    @positive-click="handleSubmit"
+    @negative-click="handleCancel"
   >
     <NSpin :show="confirmLoading">
       <NForm label-placement="left" label-width="120">
         <!-- 数据文件配置 -->
         <NFormItem label="数据文件">
-          <div style="flex: 1;">
-            <div style="margin-bottom: 12px;">
+          <div style="flex: 1">
+            <div style="margin-bottom: 12px">
               <NInput
                 v-model:value="processDeSet.fileId"
                 placeholder="输入文件ID"
                 style="width: 235px"
                 @blur="getTargetExcelName"
               />
-              <span style="color: red; margin-left: 15px;">*&nbsp;</span>
+              <span style="color: red; margin-left: 15px">*&nbsp;</span>
               sheet表：
               <NSelect
                 v-model:value="processDeSet.fileSheet"
@@ -538,19 +551,11 @@ defineExpose({
                 filterable
                 clearable
               />
-              <span style="margin-left: 15px;">定位取值区域:</span>
-              <NInput
-                v-model:value="processDeSet.fileBeginArea"
-                placeholder="开始列,如:A2"
-                style="width: 120px"
-              />
-              <span style="margin: 0 5px;">:</span>
-              <NInput
-                v-model:value="processDeSet.fileEndArea"
-                placeholder="结束列,如:B13"
-                style="width: 120px"
-              />
-              <span style="margin-left: 15px;">结果值类型:</span>
+              <span style="margin-left: 15px">定位取值区域:</span>
+              <NInput v-model:value="processDeSet.fileBeginArea" placeholder="开始列,如:A2" style="width: 120px" />
+              <span style="margin: 0 5px">:</span>
+              <NInput v-model:value="processDeSet.fileEndArea" placeholder="结束列,如:B13" style="width: 120px" />
+              <span style="margin-left: 15px">结果值类型:</span>
               <NSelect
                 v-model:value="processDeSet.resultValueType"
                 placeholder="结果值类型"
@@ -563,12 +568,8 @@ defineExpose({
         </NFormItem>
 
         <!-- 筛选条件列表 -->
-        <NFormItem
-          v-for="(item, index) in processDeSet.filterParam"
-          :key="index"
-          label="筛选条件"
-        >
-          <div style="flex: 1; padding: 12px; background: var(--hover-bg-color); border-radius: 4px;">
+        <NFormItem v-for="(item, index) in processDeSet.filterParam" :key="index" label="筛选条件">
+          <div style="flex: 1; padding: 12px; background: var(--hover-bg-color); border-radius: 4px">
             <NInput
               v-model:value="item.filterColumn"
               placeholder="请输入筛选列"
@@ -587,7 +588,7 @@ defineExpose({
               style="width: 120px; margin-left: 15px; margin-right: 15px"
               :options="valTypeList"
               filterable
-              @update:value="(val) => handleChange(val, index)"
+              @update:value="val => handleChange(val, index)"
             />
 
             <!-- 固定值 -->
@@ -607,7 +608,7 @@ defineExpose({
                 :options="stepList"
                 filterable
                 clearable
-                @update:value="(val) => changeRouterStep(val, index)"
+                @update:value="val => changeRouterStep(val, index)"
               />
               <NSelect
                 v-model:value="item.filterStepFormID"
@@ -616,7 +617,7 @@ defineExpose({
                 :options="formList"
                 filterable
                 clearable
-                @update:value="(val) => changeStepFormID(val, index)"
+                @update:value="val => changeStepFormID(val, index)"
               />
               <NSelect
                 v-model:value="item.filterStepFormField"
@@ -625,7 +626,7 @@ defineExpose({
                 :options="formFieldList"
                 filterable
                 clearable
-                @update:value="(val) => changeStepFormField(val, index)"
+                @update:value="val => changeStepFormField(val, index)"
               />
             </template>
 
@@ -640,14 +641,14 @@ defineExpose({
 
             <!-- 单元格数据 -->
             <template v-if="item.valueType === '4'">
-              <span style="margin-left: 15px;">定位文件:</span>
+              <span style="margin-left: 15px">定位文件:</span>
               <NInput
                 v-model:value="item.filterFileId"
                 placeholder="输入文件ID"
                 style="width: 200px; margin-left: 15px"
-                @blur="(e) => getFieldExcelName(e, '4', item.filterFileId, index)"
+                @blur="e => getFieldExcelName(e, '4', item.filterFileId, index)"
               />
-              <span style="margin-left: 15px; color: red;">*&nbsp;</span>
+              <span style="margin-left: 15px; color: red">*&nbsp;</span>
               sheet表：
               <NSelect
                 v-model:value="item.filterFileSheet"
@@ -657,7 +658,7 @@ defineExpose({
                 filterable
                 clearable
               />
-              <span style="margin-left: 15px;">单元格:</span>
+              <span style="margin-left: 15px">单元格:</span>
               <NInput
                 v-model:value="item.filterFileSheetCell"
                 placeholder="输入取值区域"
@@ -667,14 +668,22 @@ defineExpose({
 
             <!-- 添加/删除按钮 -->
             <span
-              style="margin-left: 5px; cursor: pointer; color: #18a058; font-size: 18px; vertical-align: middle;"
+              style="margin-left: 5px; cursor: pointer; color: #18a058; font-size: 18px; vertical-align: middle"
+              role="button"
+              tabindex="0"
               @click="copyStepRouter(index)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">+</span>
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              +
+            </span>
             <span
               v-if="processDeSet.filterParam.length > 1"
-              style="margin-left: 5px; cursor: pointer; color: red; font-size: 18px; vertical-align: middle;"
+              style="margin-left: 5px; cursor: pointer; color: red; font-size: 18px; vertical-align: middle"
               @click="deleteStepRouter(index)"
-            >-</span>
+            >
+              -
+            </span>
           </div>
         </NFormItem>
       </NForm>
@@ -682,5 +691,4 @@ defineExpose({
   </NModal>
 </template>
 
-<style scoped>
-</style>
+<style scoped></style>

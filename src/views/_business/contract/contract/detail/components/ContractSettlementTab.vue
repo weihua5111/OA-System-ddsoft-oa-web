@@ -9,48 +9,49 @@
  * 4. 结算记录列表
  * 5. 结算详情查看
  */
-import { ref, computed, h } from 'vue';
-
-function formatNumber(value: number | undefined | null): string {
-  if (value === undefined || value === null) return '-';
-  return value.toLocaleString(getLocale());
-}
-import { NCard, NGrid, NGi, NButton, NIcon, NDataTable, NTag, NSpace, NEmpty, NDrawer, NDrawerContent, NDescriptions, NDescriptionsItem, NSteps, NStep, NForm, NFormItem, NInput, NInputNumber, NSelect, NRadioGroup, NRadio, NDatePicker, NText, NProgress, NPopconfirm, useMessage, NSkeleton } from 'naive-ui';
+import { computed, h, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDescriptions,
+  NDescriptionsItem,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NPopconfirm,
+  NProgress,
+  NRadio,
+  NRadioGroup,
+  NSelect,
+  NSkeleton,
+  NSpace,
+  NStep,
+  NSteps,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import { getLocale } from '@/utils/format';
 import type {
+  ApprovalNode,
+  PaymentPlanItem,
+  SettlementFormData,
   SettlementItem,
   SettlementStats,
   SettlementStatus,
-  SettlementType,
-  SettlementFormData,
-  ApprovalNode,
-  PaymentPlanItem
+  SettlementType
 } from '../../types';
-import {
-  SETTLEMENT_STATUS_MAP,
-  SETTLEMENT_TYPE_MAP,
-  SETTLEMENT_METHOD_OPTIONS
-} from '../../types';
-
-interface Props {
-  /** 合同ID */
-  contractId: string;
-  /** 合同总金额 */
-  contractAmount: number;
-  /** 结算列表 */
-  list: SettlementItem[];
-  /** 结算统计 */
-  stats: SettlementStats;
-  /** 付款计划列表（用于关联） */
-  paymentPlans?: PaymentPlanItem[];
-  /** 加载状态 */
-  loading?: boolean;
-  /** 是否可申请结算 */
-  canApply?: boolean;
-}
+import { SETTLEMENT_METHOD_OPTIONS, SETTLEMENT_STATUS_MAP, SETTLEMENT_TYPE_MAP } from '../../types';
 
 const props = withDefaults(defineProps<Props>(), {
   list: () => [],
@@ -73,10 +74,32 @@ const emit = defineEmits<{
   (e: 'refresh'): void;
 }>();
 
+function formatNumber(value: number | undefined | null): string {
+  if (value === undefined || value === null) return '-';
+  return value.toLocaleString(getLocale());
+}
+
+interface Props {
+  /** 合同ID */
+  contractId: string;
+  /** 合同总金额 */
+  contractAmount: number;
+  /** 结算列表 */
+  list: SettlementItem[];
+  /** 结算统计 */
+  stats: SettlementStats;
+  /** 付款计划列表（用于关联） */
+  paymentPlans?: PaymentPlanItem[];
+  /** 加载状态 */
+  loading?: boolean;
+  /** 是否可申请结算 */
+  canApply?: boolean;
+}
+
 const message = useMessage();
 
 // 计算属性 - 替换模板中的toFixed方法调用
-const settlementPercentDisplay = computed(() => statsComputed.settlementPercent.toFixed(1) + '%');
+const settlementPercentDisplay = computed(() => `${statsComputed.value.settlementPercent.toFixed(1)}%`);
 
 /** 结算统计计算 */
 const statsComputed = computed(() => {
@@ -106,12 +129,16 @@ const columns: DataTableColumns<SettlementItem> = [
     width: 100,
     align: 'center',
     render(row) {
-      const typeInfo = SETTLEMENT_TYPE_MAP[row.settlementType] || SETTLEMENT_TYPE_MAP['partial'];
-      return h(NTag, {
-        size: 'small',
-        type: 'default',
-        bordered: false
-      }, { default: () => typeInfo.label });
+      const typeInfo = SETTLEMENT_TYPE_MAP[row.settlementType] || SETTLEMENT_TYPE_MAP.partial;
+      return h(
+        NTag,
+        {
+          size: 'small',
+          type: 'default',
+          bordered: false
+        },
+        { default: () => typeInfo.label }
+      );
     }
   },
   {
@@ -147,12 +174,16 @@ const columns: DataTableColumns<SettlementItem> = [
     width: 90,
     align: 'center',
     render(row) {
-      const statusInfo = SETTLEMENT_STATUS_MAP[row.status] || SETTLEMENT_STATUS_MAP['draft'];
-      return h(NTag, {
-        type: statusInfo.type,
-        size: 'small',
-        round: true
-      }, { default: () => statusInfo.label });
+      const statusInfo = SETTLEMENT_STATUS_MAP[row.status] || SETTLEMENT_STATUS_MAP.draft;
+      return h(
+        NTag,
+        {
+          type: statusInfo.type,
+          size: 'small',
+          round: true
+        },
+        { default: () => statusInfo.label }
+      );
     }
   },
   {
@@ -179,35 +210,47 @@ const columns: DataTableColumns<SettlementItem> = [
 
       // 查看详情
       actions.push(
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          text: true,
-          onClick: () => openDetailDrawer(row)
-        }, { default: () => '详情' })
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            text: true,
+            onClick: () => openDetailDrawer(row)
+          },
+          { default: () => '详情' }
+        )
       );
 
       // 审核（仅待审核状态）
       if (row.status === 'pending') {
         actions.push(
-          h(NButton, {
-            size: 'small',
-            type: 'success',
-            text: true,
-            onClick: () => handleApprove(row)
-          }, { default: () => '审核' })
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'success',
+              text: true,
+              onClick: () => handleApprove(row)
+            },
+            { default: () => '审核' }
+          )
         );
       }
 
       // 撤回（仅草稿状态）
       if (row.status === 'draft') {
         actions.push(
-          h(NPopconfirm, {
-            onPositiveClick: () => handleRecall(row)
-          }, {
-            trigger: () => h(NButton, { size: 'small', type: 'warning', text: true }, { default: () => '撤回' }),
-            default: () => '确定撤回该结算申请？'
-          })
+          h(
+            NPopconfirm,
+            {
+              onPositiveClick: () => handleRecall(row)
+            },
+            {
+              trigger: () => h(NButton, { size: 'small', type: 'warning', text: true }, { default: () => '撤回' }),
+              default: () => '确定撤回该结算申请？'
+            }
+          )
         );
       }
 
@@ -384,8 +427,8 @@ function formatAmount(value: number | undefined): string {
               :height="6"
               :border-radius="3"
               :fill-border-radius="3"
-              :color="'#67c23a'"
-              :rail-color="'#e6f7ff'"
+              color="#67c23a"
+              rail-color="#e6f7ff"
               :show-indicator="false"
               class="stat-progress"
             />
@@ -434,12 +477,7 @@ function formatAmount(value: number | undefined): string {
           </template>
           刷新
         </NButton>
-        <NButton
-          v-if="canApply"
-          size="small"
-          type="primary"
-          @click="openApplyDrawer"
-        >
+        <NButton v-if="canApply" size="small" type="primary" @click="openApplyDrawer">
           <template #icon>
             <NIcon :component="AddOutline" aria-hidden="true" />
           </template>
@@ -479,7 +517,11 @@ function formatAmount(value: number | undefined): string {
               {{ currentSettlement.settlementNo }}
             </NDescriptionsItem>
             <NDescriptionsItem label="结算类型">
-              <NTag size="small" :type="SETTLEMENT_TYPE_MAP[currentSettlement.settlementType]?.color === '#0088fe' ? 'info' : 'warning'" round>
+              <NTag
+                size="small"
+                :type="SETTLEMENT_TYPE_MAP[currentSettlement.settlementType]?.color === '#0088fe' ? 'info' : 'warning'"
+                round
+              >
                 {{ SETTLEMENT_TYPE_MAP[currentSettlement.settlementType]?.label || '-' }}
               </NTag>
             </NDescriptionsItem>
@@ -496,7 +538,11 @@ function formatAmount(value: number | undefined): string {
               {{ currentSettlement.settlementDate?.substring(0, 10) || '-' }}
             </NDescriptionsItem>
             <NDescriptionsItem label="结算方式">
-              {{ SETTLEMENT_METHOD_OPTIONS.find(m => m.value === currentSettlement.settlementMethod)?.label || currentSettlement.settlementMethod || '-' }}
+              {{
+                SETTLEMENT_METHOD_OPTIONS.find(m => m.value === currentSettlement.settlementMethod)?.label ||
+                currentSettlement.settlementMethod ||
+                '-'
+              }}
             </NDescriptionsItem>
             <NDescriptionsItem label="状态">
               <NTag :type="SETTLEMENT_STATUS_MAP[currentSettlement.status]?.type" size="small" round>
@@ -514,12 +560,7 @@ function formatAmount(value: number | undefined): string {
           <!-- 结算依据 -->
           <template v-if="currentSettlement.basis">
             <h4 class="section-title">结算依据</h4>
-            <NInput
-              :value="currentSettlement.basis"
-              type="textarea"
-              readonly
-              :rows="3"
-            />
+            <NInput :value="currentSettlement.basis" type="textarea" readonly :rows="3" />
           </template>
 
           <!-- 关联信息 -->
@@ -527,7 +568,10 @@ function formatAmount(value: number | undefined): string {
             <h4 class="section-title">关联信息</h4>
             <NDescriptions label-placement="left" column="1" bordered size="small">
               <NDescriptionsItem v-if="currentSettlement.relatedPaymentPlanId" label="关联付款计划">
-                {{ paymentPlanOptions.find(p => p.value === currentSettlement.relatedPaymentPlanId)?.label || currentSettlement.relatedPaymentPlanId }}
+                {{
+                  paymentPlanOptions.find(p => p.value === currentSettlement.relatedPaymentPlanId)?.label ||
+                  currentSettlement.relatedPaymentPlanId
+                }}
               </NDescriptionsItem>
               <NDescriptionsItem v-if="currentSettlement.relatedInvoiceId" label="关联发票">
                 {{ currentSettlement.relatedInvoiceId }}
@@ -539,11 +583,7 @@ function formatAmount(value: number | undefined): string {
           <template v-if="currentSettlement.attachments && currentSettlement.attachments.length > 0">
             <h4 class="section-title">附件</h4>
             <div class="attachment-list">
-              <div
-                v-for="(file, index) in currentSettlement.attachments"
-                :key="index"
-                class="attachment-item"
-              >
+              <div v-for="(file, index) in currentSettlement.attachments" :key="index" class="attachment-item">
                 <NIcon :component="ReceiptOutline" aria-hidden="true" />
                 <span class="attachment-name">{{ file.name }}</span>
               </div>
@@ -553,7 +593,11 @@ function formatAmount(value: number | undefined): string {
           <!-- 审批流程 -->
           <template v-if="currentSettlement.approvalNodes && currentSettlement.approvalNodes.length > 0">
             <h4 class="section-title">审批流程</h4>
-            <NSteps :current="currentSettlement.approvalNodes.findIndex(n => n.status === 'pending')" vertical size="small">
+            <NSteps
+              :current="currentSettlement.approvalNodes.findIndex(n => n.status === 'pending')"
+              vertical
+              size="small"
+            >
               <NStep
                 v-for="node in currentSettlement.approvalNodes"
                 :key="node.id"
@@ -574,12 +618,7 @@ function formatAmount(value: number | undefined): string {
           <!-- 备注 -->
           <template v-if="currentSettlement.remark">
             <h4 class="section-title">备注</h4>
-            <NInput
-              :value="currentSettlement.remark"
-              type="textarea"
-              readonly
-              :rows="2"
-            />
+            <NInput :value="currentSettlement.remark" type="textarea" readonly :rows="2" />
           </template>
         </template>
 
@@ -593,7 +632,12 @@ function formatAmount(value: number | undefined): string {
             <NButton
               v-if="currentSettlement?.status === 'pending'"
               type="success"
-              @click="() => { handleApprove(currentSettlement!); closeDetailDrawer(); }"
+              @click="
+                () => {
+                  handleApprove(currentSettlement!);
+                  closeDetailDrawer();
+                }
+              "
             >
               审核
             </NButton>
@@ -634,9 +678,7 @@ function formatAmount(value: number | undefined): string {
               placeholder="请输入结算金额"
               style="width: 100%"
             >
-              <template #suffix>
-                元
-              </template>
+              <template #suffix>元</template>
             </NInputNumber>
           </NFormItem>
 
@@ -685,41 +727,22 @@ function formatAmount(value: number | undefined): string {
           </NFormItem>
 
           <NFormItem label="关联发票">
-            <NInput
-              v-model:value="applyFormData.relatedInvoiceId"
-              placeholder="输入发票编号（可选）"
-            />
+            <NInput v-model:value="applyFormData.relatedInvoiceId" placeholder="输入发票编号（可选）" />
           </NFormItem>
 
           <NFormItem label="结算依据">
-            <NInput
-              v-model:value="applyFormData.basis"
-              type="textarea"
-              placeholder="请输入结算依据"
-              :rows="3"
-            />
+            <NInput v-model:value="applyFormData.basis" type="textarea" placeholder="请输入结算依据" :rows="3" />
           </NFormItem>
 
           <NFormItem label="备注">
-            <NInput
-              v-model:value="applyFormData.remark"
-              type="textarea"
-              placeholder="请输入备注信息"
-              :rows="2"
-            />
+            <NInput v-model:value="applyFormData.remark" type="textarea" placeholder="请输入备注信息" :rows="2" />
           </NFormItem>
         </NForm>
 
         <template #footer>
           <NSpace justify="end">
             <NButton @click="closeApplyDrawer">取消</NButton>
-            <NButton
-              type="primary"
-              :loading="applyFormLoading"
-              @click="handleSubmitApply"
-            >
-              提交申请
-            </NButton>
+            <NButton type="primary" :loading="applyFormLoading" @click="handleSubmitApply">提交申请</NButton>
           </NSpace>
         </template>
       </NDrawerContent>

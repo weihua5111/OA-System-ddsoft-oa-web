@@ -1,9 +1,28 @@
-﻿<script setup lang="ts">
-import { reactive, ref, onMounted } from 'vue';
-import { NForm, NFormItem, NInput, NSelect, NInputNumber, NSwitch, NButton, NSpace, NCard, NGrid, NGi, NColorPicker, NAlert, NSpin } from 'naive-ui';
-
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NColorPicker,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch
+} from 'naive-ui';
+import {
+  fetchGetAppLogo,
+  fetchGetSystemConfig,
+  fetchSaveAppLogo,
+  fetchUpdateSystemConfig
+} from '@/service/api/system/personal-setting';
 import { $t } from '@/locales';
-import { fetchGetSystemConfig, fetchUpdateSystemConfig, fetchGetAppLogo, fetchSaveAppLogo } from '@/service/api/system/personal-setting';
 
 defineOptions({
   name: 'SystemSetting'
@@ -102,10 +121,7 @@ const appLogo = ref('');
 async function loadData() {
   loading.value = true;
   try {
-    const [configRes, logoRes] = await Promise.all([
-      fetchGetSystemConfig(),
-      fetchGetAppLogo()
-    ]);
+    const [configRes, logoRes] = await Promise.all([fetchGetSystemConfig(), fetchGetAppLogo()]);
 
     if (configRes.data) {
       Object.assign(formData, configRes.data);
@@ -156,29 +172,17 @@ onMounted(() => {
       <NGrid :cols="3" :x-gap="24" :y-gap="16">
         <NGi>
           <NFormItem :label="$t('page.personalSetting.system.systemWidth')">
-            <NSelect
-              v-model:value="formData.systemWidth"
-              :options="systemWidthOptions"
-              class="w-120px"
-            />
+            <NSelect v-model:value="formData.systemWidth" :options="systemWidthOptions" class="w-120px" />
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem :label="$t('page.personalSetting.system.fontWeight')">
-            <NSelect
-              v-model:value="formData.isBold"
-              :options="yesNoOptions"
-              class="w-120px"
-            />
+            <NSelect v-model:value="formData.isBold" :options="yesNoOptions" class="w-120px" />
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem :label="$t('page.personalSetting.system.labelMode')">
-            <NSelect
-              v-model:value="formData.labelMode"
-              :options="yesNoOptions"
-              class="w-120px"
-            />
+            <NSelect v-model:value="formData.labelMode" :options="yesNoOptions" class="w-120px" />
             <NButton type="primary" size="small" class="ml-12px" @click="handleSave('labelMode')">
               {{ $t('common.save') }}
             </NButton>
@@ -194,11 +198,7 @@ onMounted(() => {
       <NGrid :cols="3" :x-gap="24" :y-gap="16">
         <NGi>
           <NFormItem :label="$t('page.personalSetting.system.pushType')">
-            <NSelect
-              v-model:value="formData.messagPushType"
-              :options="messagePushTypeOptions"
-              class="w-120px"
-            />
+            <NSelect v-model:value="formData.messagPushType" :options="messagePushTypeOptions" class="w-120px" />
           </NFormItem>
         </NGi>
         <NGi>
@@ -230,12 +230,7 @@ onMounted(() => {
               unchecked-value="0"
               @update:value="handleSave('imWebsocketEnabled')"
             />
-            <NAlert
-              v-if="formData.imWebsocketEnabled === '0'"
-              type="warning"
-              class="ml-16px"
-              style="max-width: 400px"
-            >
+            <NAlert v-if="formData.imWebsocketEnabled === '0'" type="warning" class="ml-16px" style="max-width: 400px">
               {{ $t('page.personalSetting.system.imWebsocketDisabledTip') }}
             </NAlert>
           </NFormItem>
@@ -250,20 +245,12 @@ onMounted(() => {
       <NGrid :cols="2" :x-gap="24" :y-gap="16">
         <NGi>
           <NFormItem :label="$t('page.personalSetting.system.enableSms')">
-            <NSwitch
-              v-model:value="formData.smsSwitch"
-              checked-value="1"
-              unchecked-value="0"
-            />
+            <NSwitch v-model:value="formData.smsSwitch" checked-value="1" unchecked-value="0" />
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem :label="$t('page.personalSetting.system.smsPlatform')">
-            <NSelect
-              v-model:value="formData.smsPlatform"
-              :options="smsPlatformOptions"
-              class="w-120px"
-            />
+            <NSelect v-model:value="formData.smsPlatform" :options="smsPlatformOptions" class="w-120px" />
           </NFormItem>
         </NGi>
         <NGi>

@@ -1,89 +1,9 @@
-<template>
-  <div class="my-answer-container">
-    <n-card class="header-card" :bordered="false">
-      <div class="page-header">
-        <div class="header-left">
-          <h1 class="page-title">我的回答</h1>
-          <span class="answer-count">共 {{ totalCount }} 个回答</span>
-        </div>
-        <n-button type="primary" @click="goToSquare">
-          <template #icon>
-            <n-icon aria-hidden="true"><AddOutline /></n-icon>
-          </template>
-          去问答广场
-        </n-button>
-      </div>
-
-      <div class="filter-bar">
-        <n-radio-group v-model:value="statusFilter" @update:value="handleStatusChange">
-          <n-radio-button value="all">全部</n-radio-button>
-          <n-radio-button value="accepted">已采纳</n-radio-button>
-          <n-radio-button value="pending">待采纳</n-radio-button>
-        </n-radio-group>
-      </div>
-    </n-card>
-
-    <div class="answer-list" v-loading="loading">
-      <n-empty v-if="!loading && answerList.length === 0" description="暂无回答记录" />
-
-      <div v-else class="list-container">
-        <n-card
-          v-for="item in answerList"
-          :key="`${item.questionId}-${item.id}`"
-          class="answer-card"
-          hoverable
-          @click="goToDetail(item.questionId)"
-        >
-          <div class="answer-content">
-            <div class="answer-header">
-              <n-avatar :src="item.userAvatar" size="medium" />
-              <div class="user-info">
-                <span class="username">{{ item.userName }}</span>
-                <span class="time">{{ formatDate(item.createTime) }}</span>
-              </div>
-              <n-tag :type="item.isAccepted === '1' ? 'success' : 'warning'" size="small">
-                {{ item.isAccepted === '1' ? '已采纳' : '待采纳' }}
-              </n-tag>
-            </div>
-
-            <div class="question-info">
-              <span class="question-label">问题：</span>
-              <span class="question-title">{{ item.questionTitle }}</span>
-            </div>
-
-            <div class="answer-text">
-              {{ truncateText(item.content) }}
-            </div>
-
-            <div class="answer-stats">
-              <span class="stat-item">
-                <n-icon aria-hidden="true"><HeartOutline /></n-icon>
-                {{ item.likeCount || 0 }} 点赞
-              </span>
-              <span class="stat-item">
-                <n-icon aria-hidden="true"><TimeOutline /></n-icon>
-                {{ item.createTime }}
-              </span>
-            </div>
-          </div>
-        </n-card>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NButton, NIcon, NAvatar, NTag, NRadioGroup, NRadioButton, NEmpty, useMessage } from 'naive-ui';
-
+import { NAvatar, NButton, NCard, NEmpty, NIcon, NRadioButton, NRadioGroup, NTag, useMessage } from 'naive-ui';
 import { AddOutline, HeartOutline, TimeOutline } from '@vicons/ionicons5';
-import {
-  fetchMyQuestions,
-  fetchAnswerList,
-  type QuestionVO,
-  type AnswerVO
-} from '@/service/api/community/answer';
+import { type AnswerVO, type QuestionVO, fetchAnswerList, fetchMyQuestions } from '@/service/api/community/answer';
 
 interface MyAnswer extends AnswerVO {
   questionTitle?: string;
@@ -164,7 +84,7 @@ function goToDetail(questionId: number | string) {
 function truncateText(text?: string, maxLength = 150) {
   if (!text) return '';
   if (text.length <= maxLength) return text;
-  return text.substring(0, maxLength) + '...';
+  return `${text.substring(0, maxLength)}...`;
 }
 
 function formatDate(date?: string) {
@@ -172,6 +92,80 @@ function formatDate(date?: string) {
   return date.split('T')[0];
 }
 </script>
+
+<template>
+  <div class="my-answer-container">
+    <NCard class="header-card" :bordered="false">
+      <div class="page-header">
+        <div class="header-left">
+          <h1 class="page-title">我的回答</h1>
+          <span class="answer-count">共 {{ totalCount }} 个回答</span>
+        </div>
+        <NButton type="primary" @click="goToSquare">
+          <template #icon>
+            <NIcon aria-hidden="true"><AddOutline /></NIcon>
+          </template>
+          去问答广场
+        </NButton>
+      </div>
+
+      <div class="filter-bar">
+        <NRadioGroup v-model:value="statusFilter" @update:value="handleStatusChange">
+          <NRadioButton value="all">全部</NRadioButton>
+          <NRadioButton value="accepted">已采纳</NRadioButton>
+          <NRadioButton value="pending">待采纳</NRadioButton>
+        </NRadioGroup>
+      </div>
+    </NCard>
+
+    <div v-loading="loading" class="answer-list">
+      <NEmpty v-if="!loading && answerList.length === 0" description="暂无回答记录" />
+
+      <div v-else class="list-container">
+        <NCard
+          v-for="item in answerList"
+          :key="`${item.questionId}-${item.id}`"
+          class="answer-card"
+          hoverable
+          @click="goToDetail(item.questionId)"
+        >
+          <div class="answer-content">
+            <div class="answer-header">
+              <NAvatar :src="item.userAvatar" size="medium" />
+              <div class="user-info">
+                <span class="username">{{ item.userName }}</span>
+                <span class="time">{{ formatDate(item.createTime) }}</span>
+              </div>
+              <NTag :type="item.isAccepted === '1' ? 'success' : 'warning'" size="small">
+                {{ item.isAccepted === '1' ? '已采纳' : '待采纳' }}
+              </NTag>
+            </div>
+
+            <div class="question-info">
+              <span class="question-label">问题：</span>
+              <span class="question-title">{{ item.questionTitle }}</span>
+            </div>
+
+            <div class="answer-text">
+              {{ truncateText(item.content) }}
+            </div>
+
+            <div class="answer-stats">
+              <span class="stat-item">
+                <NIcon aria-hidden="true"><HeartOutline /></NIcon>
+                {{ item.likeCount || 0 }} 点赞
+              </span>
+              <span class="stat-item">
+                <NIcon aria-hidden="true"><TimeOutline /></NIcon>
+                {{ item.createTime }}
+              </span>
+            </div>
+          </div>
+        </NCard>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .my-answer-container {
@@ -229,7 +223,13 @@ function formatDate(date?: string) {
 .answer-card {
   border-radius: 12px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .answer-card:hover {

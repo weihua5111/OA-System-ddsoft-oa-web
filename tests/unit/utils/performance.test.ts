@@ -2,8 +2,32 @@
  * Performance 性能优化工具测试
  * 测试 src/utils/performance.ts 中所有导出函数
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CacheConfig } from '@/utils/performance';
+import {
+  DEFAULT_RETRY_CONFIG,
+  EventListenerManager,
+  SKELETON_KEYFRAMES,
+  TimerManager,
+  clearAllCache,
+  clearCache,
+  debounce,
+  debouncedAsync,
+  getSkeletonStyle,
+  globalEventManager,
+  globalTimerManager,
+  processInChunks,
+  sleep,
+  throttle,
+  throttleTrailing,
+  useDebounceSearch,
+  useLocalCache,
+  useManagedEventListener,
+  useManagedTimer,
+  useSubmitGuard,
+  withRetry
+} from '@/utils/performance';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -13,31 +37,6 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.useRealTimers();
 });
-
-import {
-  debounce,
-  debouncedAsync,
-  throttle,
-  throttleTrailing,
-  sleep,
-  withRetry,
-  DEFAULT_RETRY_CONFIG,
-  processInChunks,
-  getSkeletonStyle,
-  SKELETON_KEYFRAMES,
-  clearCache,
-  clearAllCache,
-  TimerManager,
-  globalTimerManager,
-  useManagedTimer,
-  EventListenerManager,
-  globalEventManager,
-  useManagedEventListener,
-  useSubmitGuard,
-  useDebounceSearch,
-  useLocalCache,
-  CacheConfig
-} from '@/utils/performance';
 
 describe('工具: performance 性能优化', () => {
   describe('debounce', () => {
@@ -202,10 +201,7 @@ describe('工具: performance 性能优化', () => {
     it('应在失败时重试', async () => {
       const error = new Error('failed');
       (error as any).code = 'ECONNABORTED';
-      const requestFn = vi.fn()
-        .mockRejectedValueOnce(error)
-        .mockRejectedValueOnce(error)
-        .mockResolvedValue('success');
+      const requestFn = vi.fn().mockRejectedValueOnce(error).mockRejectedValueOnce(error).mockResolvedValue('success');
       const fnWithRetry = withRetry(requestFn, { maxRetries: 3, baseDelay: 10 });
       vi.advanceTimersByTime(0);
       const result = await fnWithRetry();
@@ -216,9 +212,7 @@ describe('工具: performance 性能优化', () => {
     it('应使用指数退避延迟', async () => {
       const error = new Error('failed');
       (error as any).code = 'ECONNABORTED';
-      const requestFn = vi.fn()
-        .mockRejectedValueOnce(error)
-        .mockResolvedValue('success');
+      const requestFn = vi.fn().mockRejectedValueOnce(error).mockResolvedValue('success');
       const fnWithRetry = withRetry(requestFn, { maxRetries: 1, baseDelay: 100 });
       vi.advanceTimersByTime(0);
       const result = await fnWithRetry();
@@ -247,9 +241,7 @@ describe('工具: performance 性能优化', () => {
       const error = new Error('retry after');
       (error as any).code = '429';
       (error as any).response = { headers: { 'retry-after': '5' } };
-      const requestFn = vi.fn()
-        .mockRejectedValueOnce(error)
-        .mockResolvedValue('success');
+      const requestFn = vi.fn().mockRejectedValueOnce(error).mockResolvedValue('success');
       const fnWithRetry = withRetry(requestFn, { maxRetries: 3, baseDelay: 10000 });
       vi.advanceTimersByTime(0);
       const result = await fnWithRetry();
@@ -259,9 +251,7 @@ describe('工具: performance 性能优化', () => {
     it('应支持自定义 retryCodes', async () => {
       const error = new Error('custom error');
       (error as any).code = 'CUSTOM';
-      const requestFn = vi.fn()
-        .mockRejectedValueOnce(error)
-        .mockResolvedValue('success');
+      const requestFn = vi.fn().mockRejectedValueOnce(error).mockResolvedValue('success');
       const fnWithRetry = withRetry(requestFn, { maxRetries: 1, baseDelay: 10, retryCodes: ['CUSTOM'] });
       vi.advanceTimersByTime(0);
       const result = await fnWithRetry();
@@ -271,9 +261,7 @@ describe('工具: performance 性能优化', () => {
 
     it('应根据错误消息判断重试', async () => {
       const error = new Error('ECONNABORTED error');
-      const requestFn = vi.fn()
-        .mockRejectedValueOnce(error)
-        .mockResolvedValue('success');
+      const requestFn = vi.fn().mockRejectedValueOnce(error).mockResolvedValue('success');
       const fnWithRetry = withRetry(requestFn, { maxRetries: 1, baseDelay: 10 });
       vi.advanceTimersByTime(0);
       const result = await fnWithRetry();

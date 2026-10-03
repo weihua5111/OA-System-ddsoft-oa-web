@@ -22,12 +22,10 @@ function openEula() {
 
 <template>
   <div class="eula-agreement">
-    <NCheckbox :checked="agreed" @update:checked="handleChange" size="small">
+    <NCheckbox :checked="agreed" size="small" @update:checked="handleChange">
       <span class="eula-agreement__text">
         我已阅读并同意
-        <NA class="eula-agreement__link" @click.prevent="openEula">
-          《DDSoft 软件许可及服务协议》
-        </NA>
+        <NA class="eula-agreement__link" @click.prevent="openEula">《DDSoft 软件许可及服务协议》</NA>
       </span>
     </NCheckbox>
   </div>

@@ -1,9 +1,7 @@
 <script setup lang="ts">
-import { ref, reactive, h } from 'vue';
-import { NCard, NDataTable, NButton, NSpace, NTag, NSelect, NInput, NForm, NFormItem, useMessage } from 'naive-ui';
+import { h, reactive, ref } from 'vue';
+import { NButton, NCard, NDataTable, NForm, NFormItem, NInput, NSelect, NSpace, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
-
-
 import { fetchGetTradeList } from '@/service/api/price';
 import { useDict } from '@/hooks/business/dict';
 import { $t } from '@/locales';

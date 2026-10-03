@@ -3,8 +3,8 @@
  * 测试 src/store/modules/route/index.ts 中的 useRouteStore
  * 侧重测试 store 本身的路由解析、菜单生成、初始化等逻辑
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { setActivePinia, createPinia } from 'pinia';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useRouteStore } from '@/store/modules/route';
 
 vi.mock('vue-router', () => ({
@@ -20,55 +20,55 @@ vi.mock('vue-router', () => ({
         path: '/',
         meta: {},
         params: {},
-        query: {},
-      },
-    },
+        query: {}
+      }
+    }
   })),
   useRoute: vi.fn(() => ({
     path: '/',
     name: 'home',
     meta: {},
     params: {},
-    query: {},
-  })),
+    query: {}
+  }))
 }));
 
 vi.mock('@vueuse/core', () => ({
-  useEventListener: vi.fn(() => vi.fn()),
+  useEventListener: vi.fn(() => vi.fn())
 }));
 
 vi.mock('@/store/modules/auth', () => ({
   useAuthStore: vi.fn(() => ({
     userInfo: { user: undefined, roles: [], permissions: [] },
-    initUserInfo: vi.fn(),
-  })),
+    initUserInfo: vi.fn()
+  }))
 }));
 
 vi.mock('@/store/modules/tab', () => ({
   useTabStore: vi.fn(() => ({
-    initHomeTab: vi.fn(),
-  })),
+    initHomeTab: vi.fn()
+  }))
 }));
 
 vi.mock('@/store/modules/theme', () => ({
   useThemeStore: vi.fn(() => ({
-    tab: { cache: true },
-  })),
+    tab: { cache: true }
+  }))
 }));
 
 vi.mock('@/hooks/common/router', () => ({
   useRouterPush: vi.fn(() => ({
     routerPush: vi.fn().mockResolvedValue(false),
-    routerPushByKey: vi.fn().mockResolvedValue(false),
-  })),
+    routerPushByKey: vi.fn().mockResolvedValue(false)
+  }))
 }));
 
 vi.mock('@/utils/storage', () => ({
   localStg: {
     get: vi.fn(() => null),
     set: vi.fn(),
-    remove: vi.fn(),
-  },
+    remove: vi.fn()
+  }
 }));
 
 vi.mock('@/router', () => ({
@@ -78,9 +78,9 @@ vi.mock('@/router', () => ({
       value: {
         name: 'home',
         path: '/',
-        meta: {},
-      },
-    },
+        meta: {}
+      }
+    }
   },
   layouts: {},
   views: {},
@@ -92,54 +92,54 @@ vi.mock('@/router', () => ({
       value: {
         name: 'home',
         path: '/',
-        meta: {},
-      },
-    },
-  })),
+        meta: {}
+      }
+    }
+  }))
 }));
 
 vi.mock('@/router/routes', () => ({
   createStaticRoutes: vi.fn(() => ({
     constantRoutes: [],
-    authRoutes: [],
+    authRoutes: []
   })),
   ROOT_ROUTE: { name: 'root', path: '/' },
-  createRootRedirect: vi.fn(() => '/'),
+  createRootRedirect: vi.fn(() => '/')
 }));
 
 vi.mock('@/router/elegant/imports', () => ({
   layouts: {},
-  views: {},
+  views: {}
 }));
 
 vi.mock('@/router/elegant/transform', () => ({
   getRouteName: vi.fn(() => 'home'),
-  getRoutePath: vi.fn(() => '/'),
+  getRoutePath: vi.fn(() => '/')
 }));
 
 vi.mock('@/router/routes/builtin', () => ({
   ROOT_ROUTE: { name: 'root', path: '/' },
-  createRootRedirect: vi.fn(() => '/'),
+  createRootRedirect: vi.fn(() => '/')
 }));
 
 vi.mock('@/store/modules/route/shared', () => ({
-  filterAuthRoutesByRoles: vi.fn((routes) => routes),
+  filterAuthRoutesByRoles: vi.fn(routes => routes),
   getBreadcrumbsByRoute: vi.fn(() => []),
   getCacheRouteNames: vi.fn(() => []),
   getGlobalMenusByAuthRoutes: vi.fn(() => []),
   getSelectedMenuKeyPathByKey: vi.fn(() => []),
   isRouteExistByRouteName: vi.fn(() => false),
-  sortRoutesByOrder: vi.fn((routes) => routes),
+  sortRoutesByOrder: vi.fn(routes => routes),
   transformMenuToSearchMenus: vi.fn(() => []),
-  updateLocaleOfGlobalMenus: vi.fn((menus) => menus),
+  updateLocaleOfGlobalMenus: vi.fn(menus => menus)
 }));
 
 vi.mock('@/store/modules/route/extended-views', () => ({
-  extendedViews: {},
+  extendedViews: {}
 }));
 
 vi.mock('@/service/api', () => ({
-  fetchGetRoutes: vi.fn().mockResolvedValue({ data: [], error: null }),
+  fetchGetRoutes: vi.fn().mockResolvedValue({ data: [], error: null })
 }));
 
 describe('useRouteStore', () => {
@@ -317,8 +317,8 @@ describe('useRouteStore', () => {
         {
           name: 'test-route',
           path: '/test',
-          meta: { title: '测试路由' },
-        },
+          meta: { title: '测试路由' }
+        }
       ] as any;
       store.addConstantRoutes(routes);
       expect(store.constantRoutes.value).toBeDefined();
@@ -337,8 +337,8 @@ describe('useRouteStore', () => {
         {
           name: 'auth-route',
           path: '/auth',
-          meta: { title: '认证路由' },
-        },
+          meta: { title: '认证路由' }
+        }
       ] as any;
       store.addAuthRoutes(routes);
       expect(store.authRoutes.value).toBeDefined();
@@ -381,7 +381,7 @@ describe('useRouteStore', () => {
       const store = useRouteStore();
       const externalRoute = {
         name: 'external',
-        path: 'https://example.com',
+        path: 'https://example.com'
       };
       expect(() => store.addRoutesToVueRouter([externalRoute as any])).not.toThrow();
     });

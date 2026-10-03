@@ -11,18 +11,11 @@
  *   :taskType="3"
  * />
  */
-import { defineComponent, ref, reactive, computed, onMounted, h } from 'vue';
-import { NDataTable, NInput, NButton, NDatePicker, NTag, NBadge, NSpin, NEmpty, NCard, useMessage } from 'naive-ui';
+import { computed, defineComponent, h, onMounted, reactive, ref } from 'vue';
+import { NBadge, NButton, NCard, NDataTable, NDatePicker, NEmpty, NInput, NSpin, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
+import { type CcTaskRecord, fetchMarkCCRead, fetchMyCC } from '@/service/api/workflow';
 import { $t } from '@/locales';
-import {
-  fetchMyCC,
-  fetchMarkCCRead,
-  type CcTaskRecord
-} from '@/service/api/workflow';
 
 export default defineComponent({
   name: 'ProcessCcTask',
@@ -125,7 +118,7 @@ export default defineComponent({
         key: 'name',
         minWidth: 200,
         ellipsis: { tooltip: true },
-        render: (row) => {
+        render: row => {
           // 抄送我的显示未读标识
           if (props.taskType === 4 && !row.readTime) {
             return h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
@@ -146,7 +139,7 @@ export default defineComponent({
         title: '紧急程度',
         key: 'urgency',
         width: 100,
-        render: (row) => {
+        render: row => {
           const color = row.urgency === '一般' ? 'blue' : 'red';
           return h(NTag, { type: color, size: 'small' }, () => row.urgency || '一般');
         }
@@ -155,7 +148,7 @@ export default defineComponent({
         title: '状态',
         key: 'status',
         width: 100,
-        render: (row) => {
+        render: row => {
           // 20260803-统一状态映射：与 approval/index.vue 的 statusMap 对齐
           const statusMap: Record<string, { color: string; text: string }> = {
             '1': { color: '#1890ff', text: '进行中' },
@@ -185,7 +178,7 @@ export default defineComponent({
         key: 'curstep',
         width: 140,
         ellipsis: { tooltip: true },
-        render: (row) => {
+        render: row => {
           const children = [row.curstep || '-'];
           if (row.deleteStatus === '1') {
             children.push(h('br'), h('span', { style: { color: 'red' } }, '已删除'));
@@ -198,7 +191,7 @@ export default defineComponent({
         key: 'abstractInFo',
         width: 300,
         ellipsis: { tooltip: true },
-        render: (row) => {
+        render: row => {
           if (!row.abstractInFo) return '-';
           try {
             const arr = JSON.parse(row.abstractInFo);
@@ -206,7 +199,7 @@ export default defineComponent({
               'div',
               { style: { width: '280px', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' } },
               arr.map((item: { content: string; color: string }, index: number) =>
-                h('span', { key: index, style: { color: item.color || 'inherit' } }, item.content + ' ')
+                h('span', { key: index, style: { color: item.color || 'inherit' } }, `${item.content} `)
               )
             );
           } catch {
@@ -219,7 +212,7 @@ export default defineComponent({
         key: 'action',
         width: 80,
         fixed: 'right',
-        render: (row) => {
+        render: row => {
           return h(
             NButton,
             {
@@ -261,7 +254,7 @@ export default defineComponent({
           pageNo: qparams.pageNo,
           pageSize: qparams.pageSize
         });
-        
+
         if (res && res.data) {
           tableData.value = res.data || [];
           total.value = res.totalCount || res.data.length || 0;

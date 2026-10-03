@@ -1,6 +1,6 @@
-import { test, expect } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS } from './utils/test-helpers';
-import { waitForLoadingSpinner, waitForModalOpen, waitForModalClose } from './utils/wait-helpers';
+import { expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
+import { waitForLoadingSpinner, waitForModalClose, waitForModalOpen } from './utils/wait-helpers';
 import { generateContractData } from './utils/data-helpers';
 
 test.describe('合同管理测试', () => {
@@ -13,7 +13,11 @@ test.describe('合同管理测试', () => {
     await waitForLoadingSpinner(page);
 
     const tableSelector = '.n-data-table, [class*="data-table"], [class*="contract"]';
-    const isTableVisible = await page.locator(tableSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+    const isTableVisible = await page
+      .locator(tableSelector)
+      .first()
+      .isVisible({ timeout: 5000 })
+      .catch(() => false);
 
     if (isTableVisible) {
       const table = page.locator(tableSelector).first();
@@ -29,16 +33,24 @@ test.describe('合同管理测试', () => {
     await waitForLoadingSpinner(page);
 
     const formSelector = 'form, [class*="form"], .n-form';
-    const isFormVisible = await page.locator(formSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+    const isFormVisible = await page
+      .locator(formSelector)
+      .first()
+      .isVisible({ timeout: 5000 })
+      .catch(() => false);
     expect(isFormVisible).toBeTruthy();
 
     if (isFormVisible) {
-      const nameInput = page.locator('input[placeholder*="合同名称"], input[placeholder*="名称"], .n-input input').first();
+      const nameInput = page
+        .locator('input[placeholder*="合同名称"], input[placeholder*="名称"], .n-input input')
+        .first();
       if (await nameInput.isVisible({ timeout: 2000 }).catch(() => false)) {
         const testData = generateContractData();
         await nameInput.fill(testData.name);
 
-        const saveBtn = page.locator('button:has-text("保存"), button:has-text("提交"), button:has-text("创建")').first();
+        const saveBtn = page
+          .locator('button:has-text("保存"), button:has-text("提交"), button:has-text("创建")')
+          .first();
         if (await saveBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
           await saveBtn.click();
           await waitForLoadingSpinner(page);
@@ -59,7 +71,11 @@ test.describe('合同管理测试', () => {
       await waitForLoadingSpinner(page);
 
       const formSelector = 'form, [class*="form"], .n-form';
-      const isFormVisible = await page.locator(formSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isFormVisible = await page
+        .locator(formSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isFormVisible).toBeTruthy();
     }
   });
@@ -78,7 +94,9 @@ test.describe('合同管理测试', () => {
       const isConfirmVisible = await confirmDialog.isVisible({ timeout: 3000 }).catch(() => false);
 
       if (isConfirmVisible) {
-        const confirmBtn = page.locator('button:has-text("确认"), button:has-text("确定"), button:has-text("确认删除")').first();
+        const confirmBtn = page
+          .locator('button:has-text("确认"), button:has-text("确定"), button:has-text("确认删除")')
+          .first();
         if (await confirmBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
           await confirmBtn.click();
           await waitForLoadingSpinner(page);
@@ -91,7 +109,9 @@ test.describe('合同管理测试', () => {
     await page.goto('/contract/list');
     await waitForLoadingSpinner(page);
 
-    const searchInput = page.locator('input[placeholder*="搜索"], input[placeholder*="查询"], input[placeholder*="合同"], .n-input input').first();
+    const searchInput = page
+      .locator('input[placeholder*="搜索"], input[placeholder*="查询"], input[placeholder*="合同"], .n-input input')
+      .first();
     const isSearchVisible = await searchInput.isVisible({ timeout: 3000 }).catch(() => false);
 
     if (isSearchVisible) {
@@ -146,7 +166,11 @@ test.describe('合同管理测试', () => {
       await waitForLoadingSpinner(page);
 
       const detailSelector = '[class*="detail"], [class*="info"], .n-card';
-      const isDetailVisible = await page.locator(detailSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isDetailVisible = await page
+        .locator(detailSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isDetailVisible).toBeTruthy();
     }
   });
@@ -193,7 +217,10 @@ test.describe('合同管理测试', () => {
       await waitForLoadingSpinner(page);
 
       const clauseSection = page.locator('[class*="clause"], [class*="term"], [class*="条款"]');
-      const isClauseVisible = await clauseSection.first().isVisible({ timeout: 3000 }).catch(() => false);
+      const isClauseVisible = await clauseSection
+        .first()
+        .isVisible({ timeout: 3000 })
+        .catch(() => false);
       expect(isClauseVisible).toBeTruthy();
     }
   });
@@ -209,7 +236,9 @@ test.describe('合同管理测试', () => {
       await firstRow.click();
       await waitForLoadingSpinner(page);
 
-      const attachmentTab = page.locator('button:has-text("附件"), button:has-text("文件"), [class*="tab"]:has-text("附件")').first();
+      const attachmentTab = page
+        .locator('button:has-text("附件"), button:has-text("文件"), [class*="tab"]:has-text("附件")')
+        .first();
       const isTabVisible = await attachmentTab.isVisible({ timeout: 3000 }).catch(() => false);
 
       if (isTabVisible) {
@@ -217,7 +246,10 @@ test.describe('合同管理测试', () => {
         await page.waitForTimeout(1000);
 
         const attachmentList = page.locator('[class*="attachment"], [class*="file-list"]');
-        const isListVisible = await attachmentList.first().isVisible({ timeout: 3000 }).catch(() => false);
+        const isListVisible = await attachmentList
+          .first()
+          .isVisible({ timeout: 3000 })
+          .catch(() => false);
         expect(isListVisible).toBeTruthy();
       }
     }
@@ -338,7 +370,9 @@ test.describe('合同管理测试', () => {
       await filterSelect.click();
       await page.waitForTimeout(500);
 
-      const draftOption = page.locator('.n-select-option:has-text("草稿"), .n-select-option:has-text("待审核")').first();
+      const draftOption = page
+        .locator('.n-select-option:has-text("草稿"), .n-select-option:has-text("待审核")')
+        .first();
       if (await draftOption.isVisible({ timeout: 2000 }).catch(() => false)) {
         await draftOption.click();
         await page.waitForTimeout(1000);
@@ -614,7 +648,10 @@ test.describe('合同管理测试', () => {
     await waitForLoadingSpinner(page);
 
     const amountStats = page.locator('[class*="amount"], [class*="money"], text=金额');
-    const isAmountVisible = await amountStats.first().isVisible({ timeout: 3000 }).catch(() => false);
+    const isAmountVisible = await amountStats
+      .first()
+      .isVisible({ timeout: 3000 })
+      .catch(() => false);
     expect(isAmountVisible).toBeTruthy();
   });
 
@@ -623,7 +660,10 @@ test.describe('合同管理测试', () => {
     await waitForLoadingSpinner(page);
 
     const charts = page.locator('canvas, [class*="chart"], [class*="pie"]');
-    const isChartVisible = await charts.first().isVisible({ timeout: 5000 }).catch(() => false);
+    const isChartVisible = await charts
+      .first()
+      .isVisible({ timeout: 5000 })
+      .catch(() => false);
     if (isChartVisible) {
       expect(isChartVisible).toBeTruthy();
     }

@@ -6,8 +6,7 @@
 import { formatCssColor, parseColor } from './paint';
 
 export type EyedropperResult =
-  | { ok: true; color: string }
-  | { ok: false; reason: 'unsupported' | 'aborted' | 'failed' };
+  { ok: true; color: string } | { ok: false; reason: 'unsupported' | 'aborted' | 'failed' };
 
 declare global {
   interface Window {

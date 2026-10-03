@@ -1,3 +1,12 @@
+<script setup lang="ts">
+import { NCard, NTabPane, NTabs } from 'naive-ui';
+import SuperiorLevel from './SuperiorLevel.vue';
+import LowerLevel from './LowerLevel.vue';
+import PeerLevel from './PeerLevel.vue';
+
+defineOptions({ name: 'UserControl' });
+</script>
+
 <template>
   <div class="user-control-container">
     <NCard :bordered="false" title="用户上下级管理">
@@ -15,16 +24,6 @@
     </NCard>
   </div>
 </template>
-
-<script setup lang="ts">
-import { NCard, NTabs, NTabPane } from 'naive-ui';
-
-import SuperiorLevel from './SuperiorLevel.vue';
-import LowerLevel from './LowerLevel.vue';
-import PeerLevel from './PeerLevel.vue';
-
-defineOptions({ name: 'UserControl' });
-</script>
 
 <style scoped lang="scss">
 .user-control-container {

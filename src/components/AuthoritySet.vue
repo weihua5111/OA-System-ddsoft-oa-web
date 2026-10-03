@@ -6,12 +6,26 @@
  * - 添加/清空/删除功能
  * - 右侧滑出抽屉样式
  */
-import { ref, watch, computed } from 'vue';
-import { NModal, NCard, NButton, NTag, NSpace, NGrid, NGi, NSpin, NEmpty } from 'naive-ui';
-
+import { computed, ref, watch } from 'vue';
+import { NButton, NCard, NEmpty, NGi, NGrid, NModal, NSpace, NSpin, NTag } from 'naive-ui';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
 import RoleSelectorModal from '@/components/RoleSelectorModal.vue';
+
+const props = withDefaults(defineProps<Props>(), {
+  visible: false,
+  authorityObj: () => ({
+    userList: [],
+    deptList: [],
+    roleList: []
+  }),
+  zIndex: 2000
+});
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'close', userList: UserItem[], deptList: DeptItem[], roleList: RoleItem[]): void;
+}>();
 
 defineOptions({ name: 'AuthoritySet' });
 
@@ -47,21 +61,6 @@ interface Props {
   zIndex?: number;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  visible: false,
-  authorityObj: () => ({
-    userList: [],
-    deptList: [],
-    roleList: []
-  }),
-  zIndex: 2000
-});
-
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  (e: 'close', userList: UserItem[], deptList: DeptItem[], roleList: RoleItem[]): void;
-}>();
-
 /** 用户列表 */
 const userList = ref<UserItem[]>([]);
 /** 部门列表 */
@@ -85,7 +84,7 @@ const modalWidth = computed(() => '900px');
 /** 监听 authorityObj 变化 */
 watch(
   () => props.authorityObj,
-  (data) => {
+  data => {
     if (data) {
       userList.value = [...(data.userList || [])];
       deptList.value = [...(data.deptList || [])];
@@ -98,7 +97,7 @@ watch(
 /** 监听 visible 变化 */
 watch(
   () => props.visible,
-  (newVal) => {
+  newVal => {
     if (newVal) {
       // 打开时同步数据
       userList.value = [...(props.authorityObj?.userList || [])];
@@ -122,7 +121,7 @@ function handleUserClearClick() {
 
 /** 删除用户标签 */
 function closeUserTag(item: UserItem) {
-  const index = userList.value.findIndex((u) => u.id === item.id);
+  const index = userList.value.findIndex(u => u.id === item.id);
   if (index > -1) {
     userList.value.splice(index, 1);
   }
@@ -147,7 +146,7 @@ function handleDeptClearClick() {
 
 /** 删除部门标签 */
 function closeDeptTag(item: DeptItem) {
-  const index = deptList.value.findIndex((d) => d.id === item.id);
+  const index = deptList.value.findIndex(d => d.id === item.id);
   if (index > -1) {
     deptList.value.splice(index, 1);
   }
@@ -156,8 +155,8 @@ function closeDeptTag(item: DeptItem) {
 /** 部门选择确认 */
 function onDeptConfirm(depts: DeptItem[]) {
   // 合并部门（去重）
-  const existingIds = new Set(deptList.value.map((d) => d.id));
-  depts.forEach((dept) => {
+  const existingIds = new Set(deptList.value.map(d => d.id));
+  depts.forEach(dept => {
     if (!existingIds.has(dept.id)) {
       deptList.value.push(dept);
     }
@@ -179,7 +178,7 @@ function handleRoleClearClick() {
 
 /** 删除角色标签 */
 function closeRoleTag(item: RoleItem) {
-  const index = roleList.value.findIndex((r) => r.id === item.id);
+  const index = roleList.value.findIndex(r => r.id === item.id);
   if (index > -1) {
     roleList.value.splice(index, 1);
   }
@@ -188,8 +187,8 @@ function closeRoleTag(item: RoleItem) {
 /** 角色选择确认 */
 function onRoleConfirm(roles: RoleItem[]) {
   // 合并角色（去重）
-  const existingIds = new Set(roleList.value.map((r) => r.id));
-  roles.forEach((role) => {
+  const existingIds = new Set(roleList.value.map(r => r.id));
+  roles.forEach(role => {
     if (!existingIds.has(role.id)) {
       roleList.value.push(role);
     }
@@ -231,14 +230,8 @@ function handleCancel() {
         </div>
         <div class="section-content">
           <NSpin :show="loading">
-            <div class="tag-container" v-if="userList.length > 0">
-              <NTag
-                v-for="item in userList"
-                :key="item.id"
-                type="info"
-                closable
-                @close="closeUserTag(item)"
-              >
+            <div v-if="userList.length > 0" class="tag-container">
+              <NTag v-for="item in userList" :key="item.id" type="info" closable @close="closeUserTag(item)">
                 {{ item.name }}
               </NTag>
             </div>
@@ -260,14 +253,8 @@ function handleCancel() {
         </div>
         <div class="section-content">
           <NSpin :show="loading">
-            <div class="tag-container" v-if="deptList.length > 0">
-              <NTag
-                v-for="item in deptList"
-                :key="item.id"
-                type="info"
-                closable
-                @close="closeDeptTag(item)"
-              >
+            <div v-if="deptList.length > 0" class="tag-container">
+              <NTag v-for="item in deptList" :key="item.id" type="info" closable @close="closeDeptTag(item)">
                 {{ item.name }}
               </NTag>
             </div>
@@ -289,14 +276,8 @@ function handleCancel() {
         </div>
         <div class="section-content">
           <NSpin :show="loading">
-            <div class="tag-container" v-if="roleList.length > 0">
-              <NTag
-                v-for="item in roleList"
-                :key="item.id"
-                type="info"
-                closable
-                @close="closeRoleTag(item)"
-              >
+            <div v-if="roleList.length > 0" class="tag-container">
+              <NTag v-for="item in roleList" :key="item.id" type="info" closable @close="closeRoleTag(item)">
                 {{ item.name }}
               </NTag>
             </div>
@@ -319,11 +300,7 @@ function handleCancel() {
     </template>
 
     <!-- 用户选择器 -->
-    <UserSelector
-      ref="userSelectorRef"
-      :limit="0"
-      @confirm="onUserConfirm"
-    />
+    <UserSelector ref="userSelectorRef" :limit="0" @confirm="onUserConfirm" />
 
     <!-- 部门选择器 -->
     <DeptSelectorModal

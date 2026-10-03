@@ -2,8 +2,8 @@
  * 轮播图管理首页测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock naive-ui 组件
 vi.mock('naive-ui', () => ({
@@ -99,10 +99,7 @@ describe('轮播图管理 - 页面加载测试', () => {
     (fetchAllCarousels as ReturnType<typeof vi.fn>).mockResolvedValue(mockAllData);
     (fetchActiveCarousels as ReturnType<typeof vi.fn>).mockResolvedValue(mockActiveData);
 
-    const [allRes, activeRes] = await Promise.all([
-      fetchAllCarousels(),
-      fetchActiveCarousels()
-    ]);
+    const [allRes, activeRes] = await Promise.all([fetchAllCarousels(), fetchActiveCarousels()]);
 
     expect(allRes.data).toHaveLength(2);
     expect(activeRes.data).toHaveLength(1);
@@ -117,10 +114,7 @@ describe('轮播图管理 - 页面加载测试', () => {
     (fetchAllCarousels as ReturnType<typeof vi.fn>).mockResolvedValue(mockAllData);
     (fetchActiveCarousels as ReturnType<typeof vi.fn>).mockResolvedValue(mockActiveData);
 
-    const [allRes, activeRes] = await Promise.all([
-      fetchAllCarousels(),
-      fetchActiveCarousels()
-    ]);
+    const [allRes, activeRes] = await Promise.all([fetchAllCarousels(), fetchActiveCarousels()]);
 
     const allList = allRes.data || [];
     const activeList = activeRes.data || [];
@@ -136,10 +130,7 @@ describe('轮播图管理 - 页面加载测试', () => {
     (fetchAllCarousels as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
     (fetchActiveCarousels as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
-    const [allRes, activeRes] = await Promise.all([
-      fetchAllCarousels(),
-      fetchActiveCarousels()
-    ]);
+    const [allRes, activeRes] = await Promise.all([fetchAllCarousels(), fetchActiveCarousels()]);
 
     expect(allRes.data).toHaveLength(0);
     expect(activeRes.data).toHaveLength(0);
@@ -159,9 +150,7 @@ describe('轮播图管理 - 页面加载测试', () => {
       { id: 3, title: '图3', sortOrder: 2 }
     ];
 
-    const previewList = [...allList]
-      .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0))
-      .slice(0, 5);
+    const previewList = [...allList].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0)).slice(0, 5);
 
     expect(previewList).toHaveLength(3);
     expect(previewList[0].title).toBe('图2');

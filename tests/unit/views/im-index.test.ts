@@ -3,20 +3,20 @@
  * 高性能即时通讯主界面
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const mockCurrentSession = {
   id: 's1',
   name: '张三',
   avatar: '/img/avatar.jpg',
   type: 'friend' as const,
-  unRead: 0,
+  unRead: 0
 };
 
 const mockGroupMembers = [
   { id: 'm1', name: '成员1' },
   { id: 'm2', name: '成员2' },
-  { id: 'm3', name: '成员3' },
+  { id: 'm3', name: '成员3' }
 ];
 
 describe('IM主容器 - 会话管理', () => {
@@ -27,7 +27,7 @@ describe('IM主容器 - 会话管理', () => {
 
   it('空会话应显示默认标题', () => {
     const currentSession = null;
-    const title = currentSession ? (currentSession.name || currentSession.toUserName || '会话') : 'FlowEngine IM';
+    const title = currentSession ? currentSession.name || currentSession.toUserName || '会话' : 'FlowEngine IM';
     expect(title).toBe('FlowEngine IM');
   });
 
@@ -93,7 +93,7 @@ describe('IM主容器 - 消息发送', () => {
       type: 'friend' as const,
       toUserId: 's1',
       replyInfo: null,
-      file: undefined as File | undefined,
+      file: undefined as File | undefined
     };
     expect(params.content).toBe('测试消息');
     expect(params.contentType).toBe('TEXT');

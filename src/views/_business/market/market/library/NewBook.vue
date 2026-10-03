@@ -1,68 +1,7 @@
-<template>
-  <div class="new-book">
-    <div class="new-header">
-      <div class="section-title">
-        <span class="icon">✨</span>
-        <span>新书上架</span>
-      </div>
-      <div class="carousel-controls">
-        <n-button quaternary circle size="small" @click="prevSlide">
-          <template #icon>
-            <n-icon aria-hidden="true"><ChevronBackIcon /></n-icon>
-          </template>
-        </n-button>
-        <n-button quaternary circle size="small" @click="nextSlide">
-          <template #icon>
-            <n-icon aria-hidden="true"><ChevronForwardIcon /></n-icon>
-          </template>
-        </n-button>
-      </div>
-    </div>
-
-    <div class="carousel-wrapper">
-      <n-carousel
-        ref="carouselRef"
-        :slides-per-view="4"
-        :space-between="16"
-        :loop="true"
-        :show-arrow="false"
-        :show-dots="false"
-      >
-        <div
-          v-for="book in newBooks"
-          :key="book.id"
-          class="book-slide"
-          @click="handleClick(book)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <div class="book-cover">
-            <img :src="book.coverImage || '/placeholder-book.png'" :alt="book.bookName" />
-            <div class="new-badge">
-              <span class="badge-text">新书</span>
-            </div>
-          </div>
-          <div class="book-info">
-            <h4 class="book-title">{{ book.bookName }}</h4>
-            <p class="book-author">{{ book.author }}</p>
-            <div class="book-meta">
-              <n-rate :value="book.rating || 0" readonly size="tiny" />
-              <span class="rating">{{ formatRating(book.rating) }}</span>
-            </div>
-            <div class="book-date">
-              <n-icon aria-hidden="true"><CalendarIcon /></n-icon>
-              {{ formatDate(book.createTime) }}
-            </div>
-          </div>
-        </div>
-      </n-carousel>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NIcon, NCarousel, NButton, NRate, useMessage } from 'naive-ui';
-
+import { NButton, NCarousel, NIcon, NRate, useMessage } from 'naive-ui';
 import { fetchLibraryBookList } from '@/service/api/market';
 import { getLocale } from '@/utils/format';
 
@@ -103,7 +42,7 @@ const formatDate = (dateStr?: string) => {
   if (days === 1) return '昨日入库';
   if (days < 7) return `${days}天前入库`;
   if (days < 30) return `${Math.floor(days / 7)}周前入库`;
-  return date.toLocaleDateString(getLocale(), { month: 'short', day: 'numeric' }) + '入库';
+  return `${date.toLocaleDateString(getLocale(), { month: 'short', day: 'numeric' })}入库`;
 };
 
 const loadNewBooks = async () => {
@@ -157,6 +96,70 @@ onMounted(() => {
 });
 </script>
 
+<template>
+  <div class="new-book">
+    <div class="new-header">
+      <div class="section-title">
+        <span class="icon">✨</span>
+        <span>新书上架</span>
+      </div>
+      <div class="carousel-controls">
+        <NButton quaternary circle size="small" @click="prevSlide">
+          <template #icon>
+            <NIcon aria-hidden="true"><ChevronBackIcon /></NIcon>
+          </template>
+        </NButton>
+        <NButton quaternary circle size="small" @click="nextSlide">
+          <template #icon>
+            <NIcon aria-hidden="true"><ChevronForwardIcon /></NIcon>
+          </template>
+        </NButton>
+      </div>
+    </div>
+
+    <div class="carousel-wrapper">
+      <NCarousel
+        ref="carouselRef"
+        :slides-per-view="4"
+        :space-between="16"
+        :loop="true"
+        :show-arrow="false"
+        :show-dots="false"
+      >
+        <div
+          v-for="book in newBooks"
+          :key="book.id"
+          class="book-slide"
+          role="button"
+          tabindex="0"
+          @click="handleClick(book)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <div class="book-cover">
+            <img :src="book.coverImage || '/placeholder-book.png'" :alt="book.bookName" />
+            <div class="new-badge">
+              <span class="badge-text">新书</span>
+            </div>
+          </div>
+          <div class="book-info">
+            <h4 class="book-title">{{ book.bookName }}</h4>
+            <p class="book-author">{{ book.author }}</p>
+            <div class="book-meta">
+              <NRate :value="book.rating || 0" readonly size="tiny" />
+              <span class="rating">{{ formatRating(book.rating) }}</span>
+            </div>
+            <div class="book-date">
+              <NIcon aria-hidden="true"><CalendarIcon /></NIcon>
+              {{ formatDate(book.createTime) }}
+            </div>
+          </div>
+        </div>
+      </NCarousel>
+    </div>
+  </div>
+</template>
+
 <style scoped>
 .new-book {
   background: rgb(var(--container-bg-color));
@@ -205,7 +208,9 @@ onMounted(() => {
   overflow: hidden;
   background: #e6e6e6;
   margin-bottom: 12px;
-  transition: transform 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    box-shadow 0.3s;
 }
 
 .book-slide:hover .book-cover {

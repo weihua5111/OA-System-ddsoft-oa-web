@@ -4,19 +4,17 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/design', () => ({
   fetchUserTemplates: vi.fn(),
   fetchCategories: vi.fn(),
   deleteTemplate: vi.fn(),
-  collectTemplate: vi.fn(),
+  collectTemplate: vi.fn()
 }));
 
-const routes = [
-  { path: '/design/home', name: 'design-home', component: { template: '<div>Design Home</div>' } },
-];
+const routes = [{ path: '/design/home', name: 'design-home', component: { template: '<div>Design Home</div>' } }];
 
 describe('Design Home - 页面加载测试', () => {
   let router: ReturnType<typeof createRouter>;
@@ -42,9 +40,9 @@ describe('Design Home - 页面加载测试', () => {
       data: {
         list: [
           { id: '1', name: '模板1', cover: 'url1' },
-          { id: '2', name: '模板2', cover: 'url2' },
-        ],
-      },
+          { id: '2', name: '模板2', cover: 'url2' }
+        ]
+      }
     });
 
     const result = await fetchUserTemplates();
@@ -83,8 +81,8 @@ describe('Design Home - 模板分类测试', () => {
       data: [
         { categoryCode: 'all', categoryName: '全部' },
         { categoryCode: 'poster', categoryName: '海报' },
-        { categoryCode: 'card', categoryName: '卡片' },
-      ],
+        { categoryCode: 'card', categoryName: '卡片' }
+      ]
     });
 
     const result = await fetchCategories();
@@ -104,7 +102,7 @@ describe('Design Home - 模板分类测试', () => {
     const templates = [
       { id: '1', category: 'poster' },
       { id: '2', category: 'card' },
-      { id: '3', category: 'poster' },
+      { id: '3', category: 'poster' }
     ];
 
     const filtered = templates.filter(t => t.category === 'poster');
@@ -131,7 +129,7 @@ describe('Design Home - 搜索功能测试', () => {
     const templates = [
       { id: '1', name: '春节海报' },
       { id: '2', name: '中秋模板' },
-      { id: '3', name: '春节活动' },
+      { id: '3', name: '春节活动' }
     ];
 
     const keyword = '春节';
@@ -143,7 +141,7 @@ describe('Design Home - 搜索功能测试', () => {
   it('应正确处理无匹配结果', () => {
     const templates = [
       { id: '1', name: '春节海报' },
-      { id: '2', name: '中秋模板' },
+      { id: '2', name: '中秋模板' }
     ];
 
     const keyword = '国庆';
@@ -158,7 +156,7 @@ describe('Design Home - 模板操作测试', () => {
     const { deleteTemplate } = await import('@/service/api/design');
     (deleteTemplate as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { success: true },
+      data: { success: true }
     });
 
     const result = await deleteTemplate('template-1');
@@ -170,7 +168,7 @@ describe('Design Home - 模板操作测试', () => {
     const { collectTemplate } = await import('@/service/api/design');
     (collectTemplate as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { success: true },
+      data: { success: true }
     });
 
     const result = await collectTemplate({ templateId: 'template-1', action: 'collect' });
@@ -182,7 +180,7 @@ describe('Design Home - 模板操作测试', () => {
     const { collectTemplate } = await import('@/service/api/design');
     (collectTemplate as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { success: true },
+      data: { success: true }
     });
 
     const result = await collectTemplate({ templateId: 'template-1', action: 'cancel' });
@@ -271,12 +269,12 @@ describe('Design Home - 分类分段器测试', () => {
   it('应正确生成分类分段选项', () => {
     const categories = [
       { categoryCode: 'all', categoryName: '全部', count: 100 },
-      { categoryCode: 'poster', categoryName: '海报', count: 50 },
+      { categoryCode: 'poster', categoryName: '海报', count: 50 }
     ];
 
     const segments = categories.map(c => ({
       label: `${c.categoryName} (${c.count})`,
-      value: c.categoryCode,
+      value: c.categoryCode
     }));
 
     expect(segments).toHaveLength(2);

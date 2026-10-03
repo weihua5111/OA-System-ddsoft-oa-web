@@ -2,66 +2,65 @@
  * 项目管理 API 测试
  * @description 测试 project.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchDictList,
-  fetchProjectList,
-  fetchOaProjectList,
-  fetchProjectDetail,
-  saveProject,
+  addCheckIn,
+  addComment,
   deleteProject,
-  fetchProjectStatistics,
-  fetchTaskList,
-  fetchTaskCount,
-  fetchTaskDetail,
-  saveTask,
-  updateTaskStatus,
-  finishTask,
-  fetchTaskOfMonth,
-  fetchTaskListNum,
+  deleteSchedule,
+  deleteTask,
+  fetchCheckDataByUser,
+  fetchCheckInList,
+  fetchCheckInStatistics,
+  fetchCommentList,
+  fetchDictList,
+  fetchDutyList,
+  fetchFlowCount,
   fetchFlowInstanceList,
   fetchFlowList,
-  fetchFlowCount,
   fetchFlowStatistics,
-  fetchMeetingList,
-  fetchMeetingCount,
-  fetchMeetingDetail,
-  fetchScheduleList,
-  fetchMySchedules,
-  saveSchedule,
-  deleteSchedule,
-  fetchCheckInList,
-  addCheckIn,
-  fetchCheckInStatistics,
-  fetchCheckDataByUser,
-  fetchDutyList,
-  fetchOndutyList,
-  updateOnduty,
-  fetchRankingList,
-  fetchNewsList,
-  fetchNewsCategoryList,
-  fetchNewsDetail,
-  publishNews,
-  fetchKanbanBoard,
-  fetchKanbanColumns,
-  moveTaskToColumn,
   fetchGanttData,
   fetchHomeInit,
-  fetchUserHomePanel,
   fetchHomePanelById,
-  fetchUserInfo,
-  fetchCommentList,
-  addComment,
-  likeComment,
-  fetchProjectAnalysisData,
-  fetchProjectHomeData,
-  deleteTask,
-  fetchMemberWorkload,
-  fetchTaskStatistics,
+  fetchKanbanBoard,
+  fetchKanbanColumns,
+  fetchMeetingCount,
+  fetchMeetingDetail,
+  fetchMeetingList,
   fetchMemberList,
+  fetchMemberWorkload,
+  fetchMySchedules,
+  fetchNewsCategoryList,
+  fetchNewsDetail,
+  fetchNewsList,
+  fetchOaProjectList,
+  fetchOndutyList,
+  fetchProjectAnalysisData,
+  fetchProjectDetail,
+  fetchProjectHomeData,
+  fetchProjectList,
+  fetchProjectStatistics,
+  fetchRankingList,
+  fetchScheduleList,
+  fetchTaskCount,
+  fetchTaskDetail,
+  fetchTaskList,
+  fetchTaskListNum,
+  fetchTaskOfMonth,
+  fetchTaskStatistics,
+  fetchUserHomePanel,
+  fetchUserInfo,
+  finishTask,
+  likeComment,
+  moveTaskToColumn,
+  publishNews,
+  saveProject,
+  saveSchedule,
+  saveTask,
+  updateOnduty,
+  updateTaskStatus
 } from '@/service/api/project';
 
 const BASE_URL = '/api';
@@ -69,7 +68,7 @@ const BASE_URL = '/api';
 let mock: MockAdapter;
 
 vi.mock('@/service/request', () => ({
-  request: axios.create(),
+  request: axios.create()
 }));
 
 beforeEach(() => {
@@ -98,7 +97,10 @@ describe('fetchDictList - 获取字典列表', () => {
 
 describe('fetchProjectList - 获取项目列表', () => {
   it('应正确返回项目列表', async () => {
-    const mockData = [{ id: '1', name: '项目A' }, { id: '2', name: '项目B' }];
+    const mockData = [
+      { id: '1', name: '项目A' },
+      { id: '2', name: '项目B' }
+    ];
     mock.onGet(`${BASE_URL}/oa/project/list`).reply(200, mockData);
     const result = await fetchProjectList({ pageNum: 1, pageSize: 10 });
     expect(result.data).toHaveLength(2);

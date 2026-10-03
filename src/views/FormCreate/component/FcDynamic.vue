@@ -1,158 +1,9 @@
-<template>
-  <div class="element-dynamic-table">
-    <el-table
-      ref="tableRef"
-      :data="tableData"
-      border
-      :header-align="option.headerAlign || 'center'"
-      :align="option.align || 'center'"
-      style="width: 100%"
-      @cell-mouse-leave="handleCellMouseLeave"
-      @row-click="handleRowClick"
-    >
-      <!-- 序号列 -->
-      <el-table-column :width="option.column[0]?.width || 60" align="center">
-        <template #header>
-          <el-button
-            v-if="isAdd"
-            type="primary"
-            icon="Plus"
-            size="small"
-            circle
-            @click="handleDynamicAdd"
-          />
-        </template>
-        <template #default="{ row, $index }">
-          <div class="index-cell">
-            <el-button
-              v-if="isDel(row)"
-              type="danger"
-              icon="Delete"
-              size="small"
-              circle
-              class="delete-btn"
-              @click.stop="handleDynamicDelete(row)"
-            />
-            <span>{{ $index + 1 }}</span>
-          </div>
-        </template>
-      </el-table-column>
-
-      <!-- 动态列 -->
-      <el-table-column
-        v-for="col in dynamicColumns"
-        :key="col.prop"
-        :prop="col.prop"
-        :label="col.label"
-        :width="col.width"
-        :min-width="col.minWidth"
-        :hidden="col.hide"
-      >
-        <template #default="{ row, $index }">
-          <!-- 渲染单元格编辑模式 -->
-          <div v-if="isCellEdit(row, col)" class="cell-edit-wrapper">
-            <!-- 输入框 -->
-            <el-input
-              v-if="col.type === 'input' || !col.type"
-              v-model="row[col.prop]"
-              size="small"
-              @blur="handleCellBlur(row, $index, col)"
-            />
-
-            <!-- 数字输入 -->
-            <el-input-number
-              v-else-if="col.type === 'number'"
-              v-model="row[col.prop]"
-              size="small"
-              :min="col.min"
-              :max="col.max"
-              :step="col.step || 1"
-              :precision="col.precision"
-              controls-position="right"
-              @blur="handleCellBlur(row, $index, col)"
-            />
-
-            <!-- 下拉选择 -->
-            <el-select
-              v-else-if="col.type === 'select'"
-              v-model="row[col.prop]"
-              size="small"
-              :clearable="true"
-              @change="(val) => handleCellChange(val, row, $index, col)"
-            >
-              <el-option
-                v-for="opt in getDicOptions(col)"
-                :key="opt.value"
-                :label="opt.label"
-                :value="opt.value"
-              />
-            </el-select>
-
-            <!-- 日期选择 -->
-            <el-date-picker
-              v-else-if="col.type === 'date'"
-              v-model="row[col.prop]"
-              type="date"
-              size="small"
-              placeholder="选择日期"
-              format="YYYY-MM-DD"
-              value-format="YYYY-MM-DD"
-              @change="(val) => handleCellChange(val, row, $index, col)"
-            />
-
-            <!-- 开关 -->
-            <el-switch
-              v-else-if="col.type === 'switch'"
-              v-model="row[col.prop]"
-              size="small"
-              @change="(val) => handleCellChange(val, row, $index, col)"
-            />
-
-            <!-- 上传 -->
-            <el-upload
-              v-else-if="col.type === 'upload'"
-              :file-list="row[col.prop] || []"
-              action="/api/upload"
-              :headers="uploadHeaders"
-              :show-file-list="true"
-              size="small"
-              @change="(val) => handleCellChange(val, row, $index, col)"
-            >
-              <el-button size="small" type="primary">上传</el-button>
-            </el-upload>
-
-            <!-- 只读显示 -->
-            <span v-else>{{ row[col.prop] }}</span>
-          </div>
-          <!-- 只读模式 -->
-          <span v-else class="cell-readonly">{{ row[col.prop] }}</span>
-        </template>
-      </el-table-column>
-    </el-table>
-
-    <!-- 分页 -->
-    <el-pagination
-      v-if="column.showPage"
-      style="text-align: right; margin: 15px 0px 10px"
-      :background="page.background"
-      :layout="page.layout"
-      :page-sizes="page.pageSizes"
-      :page-size.sync="page.pageSize"
-      @size-change="getTableData"
-      :current-page.sync="page.currentPage"
-      @current-change="getTableData"
-      :pager-count="page.pagerCount"
-      :total="page.total"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, watch, onMounted, computed } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { ElMessage } from 'element-plus';
+import { flowInstApi } from '@/service/api/flowInstApi';
 import { useAuthStore } from '@/store/modules/auth';
 import { getFileType } from '@/utils/common';
-import { flowInstApi } from '@/service/api/flowInstApi';
-import { ElMessage } from 'element-plus';
 
 interface Column {
   type?: string;
@@ -196,13 +47,13 @@ const option = reactive({
   menu: false,
   disabled: false,
   showSummary: false,
-  column: [] as any[],
+  column: [] as any[]
 });
 
 const page = reactive<Record<string, any>>({});
 
 const uploadHeaders = {
-  Authorization: `Bearer ${localStorage.getItem('userAccessToken') || ''}`,
+  Authorization: `Bearer ${localStorage.getItem('userAccessToken') || ''}`
 };
 
 // 动态列（排除第一列序号列）
@@ -225,7 +76,7 @@ function initialize() {
   }
 
   const keyArr = ['disabled', 'showSummary', 'sumColumnList'];
-  keyArr.forEach((key) => {
+  keyArr.forEach(key => {
     if (props.column[key] !== undefined) {
       (option as any)[key] = props.column[key];
     }
@@ -233,7 +84,7 @@ function initialize() {
 
   // 初始化分页配置
   if (props.column.page) {
-    Object.keys(props.column.page).forEach((key) => {
+    Object.keys(props.column.page).forEach(key => {
       page[key] = props.column.page[key];
     });
   }
@@ -328,7 +179,7 @@ function handleRowClick(row: any, event: Event) {
   clickRowData.value = {
     dynamicProp: props.column.prop,
     rowIndex: valIndex,
-    rowData: JSON.parse(JSON.stringify(row)),
+    rowData: JSON.parse(JSON.stringify(row))
   };
   if (props.column.rowClick) {
     props.column.rowClick({ prop: props.column.prop, valIndex, row });
@@ -362,7 +213,7 @@ function getDicOptions(col: any) {
       if (typeof item === 'object') {
         return {
           label: item.label,
-          value: item.value,
+          value: item.value
         };
       }
       return { label: item, value: item };
@@ -373,7 +224,7 @@ function getDicOptions(col: any) {
 
 function editRowOperation(dynamicData: any[]) {
   if (!props.column.operationRow || !Array.isArray(dynamicData)) return;
-  dynamicData.forEach((data) => {
+  dynamicData.forEach(data => {
     for (const key in props.column.rowOperationFormulas) {
       const formula = deepClone(props.column.rowOperationFormulas[key]);
       data[key] = getFormulaResults(formula, data);
@@ -399,7 +250,7 @@ function getFormulaResults(formula: any[], _data: any) {
     }
   }
   let num = getFormulaNum(_data, formula[0]);
-  for (let i = 1; i < formula.length; i = i + 2) {
+  for (let i = 1; i < formula.length; i += 2) {
     const num2 = getFormulaNum(_data, formula[i + 1]);
     if (formula[i].value == '+') {
       num += num2;
@@ -414,9 +265,9 @@ function getFormulaResults(formula: any[], _data: any) {
 function getFormulaNum(_data: any, formula: any) {
   let num = 0;
   if (formula.type == 'column') {
-    num = parseFloat(_data[formula.value]);
+    num = Number.parseFloat(_data[formula.value]);
   } else {
-    num = parseFloat(formula.value);
+    num = Number.parseFloat(formula.value);
   }
   if (isNaN(num)) {
     num = 0;
@@ -426,7 +277,7 @@ function getFormulaNum(_data: any, formula: any) {
 
 function editRowJudge(dynamicData: any[]) {
   if (!props.column.judgeRow || !Array.isArray(dynamicData)) return;
-  dynamicData.forEach((data) => {
+  dynamicData.forEach(data => {
     for (const key in props.column.rowJudgeData) {
       const judge = props.column.rowJudgeData[key];
       const cArr = judge.conditions.map((c: any) => {
@@ -438,9 +289,9 @@ function editRowJudge(dynamicData: any[]) {
       let flag = cArr[0];
       for (let i = 0; i < judge.conditionLogics.length; i++) {
         if (judge.conditionLogics[i] == '&&') {
-          flag = flag && cArr[i + 1];
+          flag &&= cArr[i + 1];
         } else {
-          flag = flag || cArr[i + 1];
+          flag ||= cArr[i + 1];
         }
       }
 
@@ -459,9 +310,8 @@ function getJudgeValue(_data: any, judge: any) {
   } else if (judge.type == 'formula') {
     const formula = deepClone(judge.formulas);
     return getFormulaResults(formula, _data);
-  } else {
-    return judge.value;
   }
+  return judge.value;
 }
 
 function getJudgeResults(type: string, value1: any, value2: any) {
@@ -501,7 +351,7 @@ function deepClone(obj: any) {
 
 watch(
   () => props.value,
-  (val) => {
+  val => {
     if (val.length === 0) {
       tableData.value = [];
       return;
@@ -517,6 +367,143 @@ onMounted(() => {
   initialize();
 });
 </script>
+
+<template>
+  <div class="element-dynamic-table">
+    <ElTable
+      ref="tableRef"
+      :data="tableData"
+      border
+      :header-align="option.headerAlign || 'center'"
+      :align="option.align || 'center'"
+      style="width: 100%"
+      @cell-mouse-leave="handleCellMouseLeave"
+      @row-click="handleRowClick"
+    >
+      <!-- 序号列 -->
+      <ElTableColumn :width="option.column[0]?.width || 60" align="center">
+        <template #header>
+          <ElButton v-if="isAdd" type="primary" icon="Plus" size="small" circle @click="handleDynamicAdd" />
+        </template>
+        <template #default="{ row, $index }">
+          <div class="index-cell">
+            <ElButton
+              v-if="isDel(row)"
+              type="danger"
+              icon="Delete"
+              size="small"
+              circle
+              class="delete-btn"
+              @click.stop="handleDynamicDelete(row)"
+            />
+            <span>{{ $index + 1 }}</span>
+          </div>
+        </template>
+      </ElTableColumn>
+
+      <!-- 动态列 -->
+      <ElTableColumn
+        v-for="col in dynamicColumns"
+        :key="col.prop"
+        :prop="col.prop"
+        :label="col.label"
+        :width="col.width"
+        :min-width="col.minWidth"
+        :hidden="col.hide"
+      >
+        <template #default="{ row, $index }">
+          <!-- 渲染单元格编辑模式 -->
+          <div v-if="isCellEdit(row, col)" class="cell-edit-wrapper">
+            <!-- 输入框 -->
+            <ElInput
+              v-if="col.type === 'input' || !col.type"
+              v-model="row[col.prop]"
+              size="small"
+              @blur="handleCellBlur(row, $index, col)"
+            />
+
+            <!-- 数字输入 -->
+            <ElInputNumber
+              v-else-if="col.type === 'number'"
+              v-model="row[col.prop]"
+              size="small"
+              :min="col.min"
+              :max="col.max"
+              :step="col.step || 1"
+              :precision="col.precision"
+              controls-position="right"
+              @blur="handleCellBlur(row, $index, col)"
+            />
+
+            <!-- 下拉选择 -->
+            <ElSelect
+              v-else-if="col.type === 'select'"
+              v-model="row[col.prop]"
+              size="small"
+              :clearable="true"
+              @change="val => handleCellChange(val, row, $index, col)"
+            >
+              <ElOption v-for="opt in getDicOptions(col)" :key="opt.value" :label="opt.label" :value="opt.value" />
+            </ElSelect>
+
+            <!-- 日期选择 -->
+            <ElDatePicker
+              v-else-if="col.type === 'date'"
+              v-model="row[col.prop]"
+              type="date"
+              size="small"
+              placeholder="选择日期"
+              format="YYYY-MM-DD"
+              value-format="YYYY-MM-DD"
+              @change="val => handleCellChange(val, row, $index, col)"
+            />
+
+            <!-- 开关 -->
+            <ElSwitch
+              v-else-if="col.type === 'switch'"
+              v-model="row[col.prop]"
+              size="small"
+              @change="val => handleCellChange(val, row, $index, col)"
+            />
+
+            <!-- 上传 -->
+            <ElUpload
+              v-else-if="col.type === 'upload'"
+              :file-list="row[col.prop] || []"
+              action="/api/upload"
+              :headers="uploadHeaders"
+              :show-file-list="true"
+              size="small"
+              @change="val => handleCellChange(val, row, $index, col)"
+            >
+              <ElButton size="small" type="primary">上传</ElButton>
+            </ElUpload>
+
+            <!-- 只读显示 -->
+            <span v-else>{{ row[col.prop] }}</span>
+          </div>
+          <!-- 只读模式 -->
+          <span v-else class="cell-readonly">{{ row[col.prop] }}</span>
+        </template>
+      </ElTableColumn>
+    </ElTable>
+
+    <!-- 分页 -->
+    <ElPagination
+      v-if="column.showPage"
+      style="text-align: right; margin: 15px 0px 10px"
+      :background="page.background"
+      :layout="page.layout"
+      :page-sizes="page.pageSizes"
+      :page-size.sync="page.pageSize"
+      :current-page.sync="page.currentPage"
+      :pager-count="page.pagerCount"
+      :total="page.total"
+      @size-change="getTableData"
+      @current-change="getTableData"
+    />
+  </div>
+</template>
 
 <style lang="scss" scoped>
 .element-dynamic-table {

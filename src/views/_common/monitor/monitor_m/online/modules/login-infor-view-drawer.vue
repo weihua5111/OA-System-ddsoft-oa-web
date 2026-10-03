@@ -14,13 +14,13 @@ interface LoginInfor {
   msg?: string;
 }
 
+const props = defineProps<{ rowData?: LoginInfor | null }>();
+
 defineOptions({
   name: 'LoginInforViewDrawer'
 });
 
 const visible = defineModel<boolean>('visible', { required: true });
-
-const props = defineProps<{ rowData?: LoginInfor | null }>();
 </script>
 
 <template>

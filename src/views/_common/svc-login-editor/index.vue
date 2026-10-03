@@ -15,9 +15,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { NGi, NGrid } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
-
-
-import { LOGIN_SETTINGS_UPLOAD_MODULE, uploadFile, type FileInfo } from '@/service/api/system/personal-setting';
+import { type FileInfo, LOGIN_SETTINGS_UPLOAD_MODULE, uploadFile } from '@/service/api/system/personal-setting';
 import { useLoginSettings } from '../svc-login-settings/composables/useLoginSettings';
 import type { LoginTemplateConfig, LoginTemplateId } from '../svc-login-settings/types';
 import { renderStaticHtml as renderDefault } from '../svc-login-settings/templates/template-1-default.vue';
@@ -129,15 +127,11 @@ function getFilePreviewUrl(fileHref: string): string {
 }
 
 function isUploadFileLike(response: unknown): response is UploadFileLike {
-  return !!response && typeof response === 'object' && 'fileHref' in response;
+  return Boolean(response) && typeof response === 'object' && 'fileHref' in response;
 }
 
 function getUploadFileHref(response: unknown): string | null {
-  const payload = Array.isArray(response)
-    ? response[0]
-    : isUploadFileLike(response)
-      ? response
-      : null;
+  const payload = Array.isArray(response) ? response[0] : isUploadFileLike(response) ? response : null;
 
   const fileHref = payload && typeof payload.fileHref === 'string' ? payload.fileHref : '';
   return fileHref || null;
@@ -154,7 +148,9 @@ async function handleImageUpload(data: { file: UploadFileInfo }, field: keyof Lo
 
   const limit = UPLOAD_SIZE_LIMITS[field as string];
   if (limit && file.size > limit.maxSize * 1024 * 1024) {
-    window.$message?.error(`${limit.label}不能超过 ${limit.maxSize}MB，当前文件 ${(file.size / 1024 / 1024).toFixed(2)}MB`);
+    window.$message?.error(
+      `${limit.label}不能超过 ${limit.maxSize}MB，当前文件 ${(file.size / 1024 / 1024).toFixed(2)}MB`
+    );
     return false;
   }
 
@@ -247,11 +243,18 @@ function handleBack() {
               <NFormItem label="Logo 图片">
                 <div class="upload-row">
                   <img v-if="config.logoUrl" :src="config.logoUrl" class="preview-thumb" alt="" />
-                  <NUpload accept=".jpg,.jpeg,.png,.gif,.webp" :max="1" :show-file-list="false" @before-upload="(d: any) => handleImageUpload(d, 'logoUrl')">
+                  <NUpload
+                    accept=".jpg,.jpeg,.png,.gif,.webp"
+                    :max="1"
+                    :show-file-list="false"
+                    @before-upload="(d: any) => handleImageUpload(d, 'logoUrl')"
+                  >
                     <NButton size="small" :loading="uploadLoading">上传 Logo</NButton>
                   </NUpload>
                   <span class="upload-tip">支持 JPG/PNG/GIF/WebP，≤2MB</span>
-                  <NButton v-if="config.logoUrl" quaternary size="small" type="warning" @click="config.logoUrl = ''">清除</NButton>
+                  <NButton v-if="config.logoUrl" quaternary size="small" type="warning" @click="config.logoUrl = ''">
+                    清除
+                  </NButton>
                 </div>
               </NFormItem>
             </NGi>
@@ -279,11 +282,24 @@ function handleBack() {
               <NFormItem label="背景图">
                 <div class="upload-row">
                   <img v-if="config.backgroundImageUrl" :src="config.backgroundImageUrl" class="preview-thumb" alt="" />
-                  <NUpload accept=".jpg,.jpeg,.png" :max="1" :show-file-list="false" @before-upload="(d: any) => handleImageUpload(d, 'backgroundImageUrl')">
+                  <NUpload
+                    accept=".jpg,.jpeg,.png"
+                    :max="1"
+                    :show-file-list="false"
+                    @before-upload="(d: any) => handleImageUpload(d, 'backgroundImageUrl')"
+                  >
                     <NButton size="small" :loading="uploadLoading">上传背景</NButton>
                   </NUpload>
                   <span class="upload-tip">支持 JPG/PNG，≤5MB</span>
-                  <NButton v-if="config.backgroundImageUrl" quaternary size="small" type="warning" @click="config.backgroundImageUrl = ''">清除</NButton>
+                  <NButton
+                    v-if="config.backgroundImageUrl"
+                    quaternary
+                    size="small"
+                    type="warning"
+                    @click="config.backgroundImageUrl = ''"
+                  >
+                    清除
+                  </NButton>
                 </div>
               </NFormItem>
             </NGi>
@@ -291,11 +307,24 @@ function handleBack() {
               <NFormItem label="装饰插画">
                 <div class="upload-row">
                   <img v-if="config.illustrationUrl" :src="config.illustrationUrl" class="preview-thumb" alt="" />
-                  <NUpload accept=".jpg,.jpeg,.png" :max="1" :show-file-list="false" @before-upload="(d: any) => handleImageUpload(d, 'illustrationUrl')">
+                  <NUpload
+                    accept=".jpg,.jpeg,.png"
+                    :max="1"
+                    :show-file-list="false"
+                    @before-upload="(d: any) => handleImageUpload(d, 'illustrationUrl')"
+                  >
                     <NButton size="small" :loading="uploadLoading">上传插画</NButton>
                   </NUpload>
                   <span class="upload-tip">支持 JPG/PNG，≤3MB</span>
-                  <NButton v-if="config.illustrationUrl" quaternary size="small" type="warning" @click="config.illustrationUrl = ''">清除</NButton>
+                  <NButton
+                    v-if="config.illustrationUrl"
+                    quaternary
+                    size="small"
+                    type="warning"
+                    @click="config.illustrationUrl = ''"
+                  >
+                    清除
+                  </NButton>
                 </div>
               </NFormItem>
             </NGi>
@@ -407,37 +436,12 @@ function handleBack() {
             <NGi>
               <NFormItem label="页脚链接列表">
                 <div class="footer-links-editor">
-                  <div
-                    v-for="(link, idx) in config.footerLinks"
-                    :key="idx"
-                    class="footer-link-row"
-                  >
-                    <NInput
-                      v-model:value="link.text"
-                      placeholder="链接文字"
-                      class="footer-link-input"
-                    />
-                    <NInput
-                      v-model:value="link.link"
-                      placeholder="链接地址"
-                      class="footer-link-input"
-                    />
-                    <NButton
-                      size="small"
-                      type="error"
-                      ghost
-                      @click="removeFooterLink(idx)"
-                    >
-                      删除
-                    </NButton>
+                  <div v-for="(link, idx) in config.footerLinks" :key="idx" class="footer-link-row">
+                    <NInput v-model:value="link.text" placeholder="链接文字" class="footer-link-input" />
+                    <NInput v-model:value="link.link" placeholder="链接地址" class="footer-link-input" />
+                    <NButton size="small" type="error" ghost @click="removeFooterLink(idx)">删除</NButton>
                   </div>
-                  <NButton
-                    size="small"
-                    @click="addFooterLink"
-                    style="margin-top: 8px;"
-                  >
-                    + 添加链接
-                  </NButton>
+                  <NButton size="small" style="margin-top: 8px" @click="addFooterLink">+ 添加链接</NButton>
                 </div>
               </NFormItem>
             </NGi>
@@ -505,7 +509,13 @@ function handleBack() {
   font-size: 13px;
   cursor: pointer;
   color: #1d1d1f;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 .back-btn:hover {
   background: #f5f5f7;
@@ -525,7 +535,13 @@ function handleBack() {
   padding: 7px 16px;
   font-size: 13px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 .reset-btn {
   background: #f5f5f7;

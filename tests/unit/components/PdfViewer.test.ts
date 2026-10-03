@@ -2,18 +2,22 @@
  * PdfViewer 组件单元测试
  * @description PDF预览组件测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { ref, nextTick } from 'vue';
+import { nextTick, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import PdfViewer from '@/components/DocViewer/PdfViewer.vue';
 
 vi.mock('pdfjs-dist', () => ({
   GlobalWorkerOptions: { workerSrc: '' },
   getDocument: vi.fn(() => ({
     promise: Promise.resolve({
       numPages: 10,
-      getPage: vi.fn(() => Promise.resolve({
-        getViewport: vi.fn(() => ({ width: 800, height: 600 }))
-      })),
+      getPage: vi.fn(() =>
+        Promise.resolve({
+          getViewport: vi.fn(() => ({ width: 800, height: 600 }))
+        })
+      ),
       destroy: vi.fn()
     })
   }))
@@ -22,8 +26,6 @@ vi.mock('pdfjs-dist', () => ({
 vi.mock('@iconify/vue', () => ({
   Icon: { name: 'Icon', props: ['icon'], template: '<span class="icon">{{ icon }}</span>' }
 }));
-
-import PdfViewer from '@/components/DocViewer/PdfViewer.vue';
 
 describe('PdfViewer 组件测试', () => {
   let wrapper: VueWrapper<any>;
@@ -40,7 +42,10 @@ describe('PdfViewer 组件测试', () => {
       },
       global: {
         stubs: {
-          'n-button': { template: '<button class="n-button"><slot /></button>', props: ['size', 'quaternary', 'disabled'] },
+          'n-button': {
+            template: '<button class="n-button"><slot /></button>',
+            props: ['size', 'quaternary', 'disabled']
+          },
           'n-button-group': { template: '<div class="n-button-group"><slot /></div>' },
           'n-select': { template: '<select class="n-select"></select>', props: ['options', 'value'] },
           'n-input': { template: '<input class="n-input" />', props: ['value', 'type'] },

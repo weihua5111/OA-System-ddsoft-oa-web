@@ -3,15 +3,30 @@
  * 任务详情页
  * 显示任务详情、执行操作、评论等信息
  */
-import { ref, computed, onMounted, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
+import { h } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NCard, NButton, NIcon, NSpace, NAvatar, NTag, NRate, NSpin, NEmpty, NGrid, NGi, NDropdown, NPopover, useMessage } from 'naive-ui';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NDropdown,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NPopover,
+  NRate,
+  NSpace,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DropdownOption } from 'naive-ui';
-
-
-
 import { CommentChildren } from './components';
 import type { TaskItem } from './types';
+
+// 导入 h 函数
 
 const route = useRoute();
 const router = useRouter();
@@ -34,9 +49,7 @@ const participants = ref([
 ]);
 
 /** 模拟抄送人数据 */
-const copiers = ref([
-  { id: '4', name: '赵六', avatar: '/img8728.png' }
-]);
+const copiers = ref([{ id: '4', name: '赵六', avatar: '/img8728.png' }]);
 
 /** 更多操作菜单 */
 const moreMenuOptions: NDropdownOption[] = [
@@ -82,7 +95,7 @@ function getMockTaskDetail(): TaskItem {
 /** 加载任务详情 */
 async function loadTaskDetail() {
   if (!taskId.value) return;
-  
+
   loading.value = true;
   try {
     // 模拟API调用
@@ -146,22 +159,32 @@ function handleMenuSelect(key: string) {
 /** 获取状态类型 */
 function getStatusType(status: number): 'success' | 'warning' | 'error' | 'info' {
   switch (status) {
-    case 0: return 'info';
-    case 1: return 'warning';
-    case 2: return 'success';
-    case 3: return 'error';
-    default: return 'info';
+    case 0:
+      return 'info';
+    case 1:
+      return 'warning';
+    case 2:
+      return 'success';
+    case 3:
+      return 'error';
+    default:
+      return 'info';
   }
 }
 
 /** 获取状态文本 */
 function getStatusText(status: number): string {
   switch (status) {
-    case 0: return '未开始';
-    case 1: return '进行中';
-    case 2: return '已完成';
-    case 3: return '已暂停';
-    default: return '未知';
+    case 0:
+      return '未开始';
+    case 1:
+      return '进行中';
+    case 2:
+      return '已完成';
+    case 3:
+      return '已暂停';
+    default:
+      return '未知';
   }
 }
 
@@ -184,12 +207,13 @@ function handleRefresh() {
 }
 
 /** 监听任务ID变化 */
-watch(taskId, () => {
-  loadTaskDetail();
-}, { immediate: true });
-
-// 导入 h 函数
-import { h } from 'vue';
+watch(
+  taskId,
+  () => {
+    loadTaskDetail();
+  },
+  { immediate: true }
+);
 </script>
 
 <template>
@@ -238,11 +262,7 @@ import { h } from 'vue';
                 </template>
                 {{ btn.label }}
               </NButton>
-              <NDropdown
-                :options="moreMenuOptions"
-                @select="handleMenuSelect"
-                trigger="click"
-              >
+              <NDropdown :options="moreMenuOptions" trigger="click" @select="handleMenuSelect">
                 <NButton text size="small">
                   <template #icon>
                     <NIcon :component="MoreOutline" :size="20" aria-hidden="true" />
@@ -264,18 +284,9 @@ import { h } from 'vue';
               <div class="info-row">
                 <span class="row-label">参与人：</span>
                 <NSpace>
-                  <NPopover
-                    v-for="participant in participants"
-                    :key="participant.id"
-                    trigger="hover"
-                  >
+                  <NPopover v-for="participant in participants" :key="participant.id" trigger="hover">
                     <template #trigger>
-                      <NAvatar
-                        :src="participant.avatar"
-                        :size="24"
-                        round
-                        @error="onAvatarError"
-                      />
+                      <NAvatar :src="participant.avatar" :size="24" round @error="onAvatarError" />
                     </template>
                     <span>{{ participant.name }}</span>
                   </NPopover>
@@ -284,18 +295,9 @@ import { h } from 'vue';
               <div class="info-row">
                 <span class="row-label">抄送人：</span>
                 <NSpace>
-                  <NPopover
-                    v-for="copier in copiers"
-                    :key="copier.id"
-                    trigger="hover"
-                  >
+                  <NPopover v-for="copier in copiers" :key="copier.id" trigger="hover">
                     <template #trigger>
-                      <NAvatar
-                        :src="copier.avatar"
-                        :size="24"
-                        round
-                        @error="onAvatarError"
-                      />
+                      <NAvatar :src="copier.avatar" :size="24" round @error="onAvatarError" />
                     </template>
                     <span>{{ copier.name }}</span>
                   </NPopover>
@@ -303,18 +305,10 @@ import { h } from 'vue';
               </div>
               <div class="info-row">
                 <span class="row-label">执行人：</span>
-                <NPopover
-                  v-if="taskDetail?.executor"
-                  trigger="hover"
-                >
+                <NPopover v-if="taskDetail?.executor" trigger="hover">
                   <template #trigger>
                     <NSpace align="center">
-                      <NAvatar
-                        :src="taskDetail.executor.avatar"
-                        :size="24"
-                        round
-                        @error="onAvatarError"
-                      />
+                      <NAvatar :src="taskDetail.executor.avatar" :size="24" round @error="onAvatarError" />
                       <span>{{ taskDetail.executor.name }}</span>
                     </NSpace>
                   </template>
@@ -358,11 +352,7 @@ import { h } from 'vue';
 
           <!-- 评论区域 -->
           <NCard title="精彩评论（41）" class="content-card">
-            <CommentChildren
-              v-if="taskId"
-              :project-id="taskId"
-              @refresh="handleRefresh"
-            />
+            <CommentChildren v-if="taskId" :project-id="taskId" @refresh="handleRefresh" />
           </NCard>
         </NGi>
 
@@ -380,7 +370,14 @@ import { h } from 'vue';
           <NCard title="任务日志" size="small" class="sidebar-card">
             <div class="log-item">
               <div class="log-title">父项目：</div>
-              <div class="log-content" @click="goToProject" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              <div
+                class="log-content"
+                role="button"
+                tabindex="0"
+                @click="goToProject"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 {{ taskDetail?.projectName || '-' }}
               </div>
             </div>

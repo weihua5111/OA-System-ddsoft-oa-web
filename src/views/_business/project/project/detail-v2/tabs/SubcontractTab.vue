@@ -3,23 +3,22 @@
  * 分包管理标签页
  * 功能：项目分包管理页面，包含统计卡片、分包合同列表、分包结算、分包奖罚、产值汇报
  */
-import { ref, computed, h } from 'vue';
-import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NTabs, NTabPane, NProgress, useMessage } from 'naive-ui';
-
+import { computed, h, ref } from 'vue';
+import { NButton, NCard, NDataTable, NIcon, NProgress, NSpace, NTabPane, NTabs, NTag, useMessage } from 'naive-ui';
 import {
-  SparklesOutline,
-  SearchOutline,
-  DocumentTextOutline,
+  AddOutline,
   BriefcaseOutline,
   CashOutline,
-  TrendingUpOutline,
-  TrendingDownOutline,
-  PieChartOutline,
-  PeopleOutline,
-  FilterOutline,
+  DocumentTextOutline,
   DownloadOutline,
-  AddOutline,
-  EyeOutline
+  EyeOutline,
+  FilterOutline,
+  PeopleOutline,
+  PieChartOutline,
+  SearchOutline,
+  SparklesOutline,
+  TrendingDownOutline,
+  TrendingUpOutline
 } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 
@@ -44,7 +43,7 @@ const subTabOptions = [
  */
 function formatAmount(amount: number): string {
   if (amount >= 10000) {
-    return (amount / 10000).toFixed(2) + '万';
+    return `${(amount / 10000).toFixed(2)}万`;
   }
   return amount.toLocaleString(getLocale());
 }
@@ -196,10 +195,8 @@ const contractColumns = [
     title: '进度(%)',
     key: 'progress',
     width: 150,
-    render: (row: any) => h(
-      'div',
-      { style: 'display: flex; align-items: center; gap: 8px;' },
-      [
+    render: (row: any) =>
+      h('div', { style: 'display: flex; align-items: center; gap: 8px;' }, [
         h(NProgress, {
           type: 'line',
           percentage: row.progress,
@@ -209,8 +206,7 @@ const contractColumns = [
           showIndicator: false
         }),
         h('span', { style: 'font-size: 12px; color: #6b7280; min-width: 36px; text-align: right;' }, `${row.progress}%`)
-      ]
-    )
+      ])
   },
   {
     title: '状态',
@@ -227,25 +223,50 @@ const contractColumns = [
     key: 'action',
     width: 100,
     align: 'center' as const,
-    render: (row: any) => h(
-      NSpace,
-      { size: 'small' },
-      {
-        default: () => [
-          h(NButton, { size: 'small', quaternary: true, onClick: () => message.info(`查看合同：${row.contractNo}`) }, {
-            icon: () => h(NIcon, null, { default: () => h(EyeOutline) }),
-            default: () => '查看'
-          })
-        ]
-      }
-    )
+    render: (row: any) =>
+      h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => [
+            h(
+              NButton,
+              { size: 'small', quaternary: true, onClick: () => message.info(`查看合同：${row.contractNo}`) },
+              {
+                icon: () => h(NIcon, null, { default: () => h(EyeOutline) }),
+                default: () => '查看'
+              }
+            )
+          ]
+        }
+      )
   }
 ];
 
 /** 分包结算数据 */
 const settlementList = [
-  { id: 1, settlementNo: 'FBJS-0001', contractNo: 'FBHT-0014', supplier: '成都云链IPaaS', amount: 1000.00, paidAmount: 1000.00, unpaidAmount: 0, date: '2025-10-15', status: '已结算' },
-  { id: 2, settlementNo: 'FBJS-0002', contractNo: 'FBHT-0014', supplier: '成都云链IPaaS', amount: 750.00, paidAmount: 0, unpaidAmount: 750.00, date: '2025-11-20', status: '待结算' }
+  {
+    id: 1,
+    settlementNo: 'FBJS-0001',
+    contractNo: 'FBHT-0014',
+    supplier: '成都云链IPaaS',
+    amount: 1000.0,
+    paidAmount: 1000.0,
+    unpaidAmount: 0,
+    date: '2025-10-15',
+    status: '已结算'
+  },
+  {
+    id: 2,
+    settlementNo: 'FBJS-0002',
+    contractNo: 'FBHT-0014',
+    supplier: '成都云链IPaaS',
+    amount: 750.0,
+    paidAmount: 0,
+    unpaidAmount: 750.0,
+    date: '2025-11-20',
+    status: '待结算'
+  }
 ];
 
 /** 分包结算表格列 */
@@ -309,9 +330,9 @@ const settlementColumns = [
     align: 'center' as const,
     render: (row: any) => {
       const typeMap: Record<string, 'success' | 'warning' | 'info' | 'default'> = {
-        '已结算': 'success',
-        '待结算': 'warning',
-        '结算中': 'info'
+        已结算: 'success',
+        待结算: 'warning',
+        结算中: 'info'
       };
       return h(NTag, { type: typeMap[row.status] || 'default', size: 'small', round: true }, () => row.status);
     }
@@ -320,8 +341,28 @@ const settlementColumns = [
 
 /** 分包奖罚数据 */
 const rewardList = [
-  { id: 1, rewardNo: 'FBJF-0001', contractNo: 'FBHT-0014', supplier: '成都云链IPaaS', type: '奖励', amount: 500.00, reason: '提前完成阶段性任务', date: '2025-10-20', handler: '超级用户' },
-  { id: 2, rewardNo: 'FBJF-0002', contractNo: 'FBHT-0015', supplier: '成都云链IPaaS', type: '罚款', amount: 200.00, reason: '质量不达标', date: '2025-10-25', handler: '质检员' }
+  {
+    id: 1,
+    rewardNo: 'FBJF-0001',
+    contractNo: 'FBHT-0014',
+    supplier: '成都云链IPaaS',
+    type: '奖励',
+    amount: 500.0,
+    reason: '提前完成阶段性任务',
+    date: '2025-10-20',
+    handler: '超级用户'
+  },
+  {
+    id: 2,
+    rewardNo: 'FBJF-0002',
+    contractNo: 'FBHT-0015',
+    supplier: '成都云链IPaaS',
+    type: '罚款',
+    amount: 200.0,
+    reason: '质量不达标',
+    date: '2025-10-25',
+    handler: '质检员'
+  }
 ];
 
 /** 分包奖罚表格列 */
@@ -358,8 +399,8 @@ const rewardColumns = [
     align: 'center' as const,
     render: (row: any) => {
       const typeMap: Record<string, 'success' | 'error'> = {
-        '奖励': 'success',
-        '罚款': 'error'
+        奖励: 'success',
+        罚款: 'error'
       };
       return h(NTag, { type: typeMap[row.type], size: 'small', round: true }, () => row.type);
     }
@@ -372,7 +413,11 @@ const rewardColumns = [
     render: (row: any) => {
       const color = row.type === '奖励' ? '#52c41a' : '#f5222d';
       const prefix = row.type === '奖励' ? '+' : '-';
-      return h('span', { style: `color: ${color}; font-weight: 500;` }, `${prefix}¥${row.amount.toLocaleString(getLocale())}`);
+      return h(
+        'span',
+        { style: `color: ${color}; font-weight: 500;` },
+        `${prefix}¥${row.amount.toLocaleString(getLocale())}`
+      );
     }
   },
   {
@@ -396,8 +441,28 @@ const rewardColumns = [
 
 /** 产值汇报数据 */
 const outputList = [
-  { id: 1, reportNo: 'CZHB-0001', contractNo: 'FBHT-0014', supplier: '成都云链IPaaS', period: '2025年10月', outputValue: 1750.00, completionRate: 87.5, reportDate: '2025-10-31', status: '已确认' },
-  { id: 2, reportNo: 'CZHB-0002', contractNo: 'FBHT-0015', supplier: '成都云链IPaaS', period: '2025年10月', outputValue: 0, completionRate: 0, reportDate: '2025-10-31', status: '待确认' }
+  {
+    id: 1,
+    reportNo: 'CZHB-0001',
+    contractNo: 'FBHT-0014',
+    supplier: '成都云链IPaaS',
+    period: '2025年10月',
+    outputValue: 1750.0,
+    completionRate: 87.5,
+    reportDate: '2025-10-31',
+    status: '已确认'
+  },
+  {
+    id: 2,
+    reportNo: 'CZHB-0002',
+    contractNo: 'FBHT-0015',
+    supplier: '成都云链IPaaS',
+    period: '2025年10月',
+    outputValue: 0,
+    completionRate: 0,
+    reportDate: '2025-10-31',
+    status: '待确认'
+  }
 ];
 
 /** 产值汇报表格列 */
@@ -444,10 +509,8 @@ const outputColumns = [
     title: '完成率',
     key: 'completionRate',
     width: 140,
-    render: (row: any) => h(
-      'div',
-      { style: 'display: flex; align-items: center; gap: 8px;' },
-      [
+    render: (row: any) =>
+      h('div', { style: 'display: flex; align-items: center; gap: 8px;' }, [
         h(NProgress, {
           type: 'line',
           percentage: row.completionRate,
@@ -456,9 +519,12 @@ const outputColumns = [
           height: 6,
           showIndicator: false
         }),
-        h('span', { style: 'font-size: 12px; color: #6b7280; min-width: 36px; text-align: right;' }, `${row.completionRate}%`)
-      ]
-    )
+        h(
+          'span',
+          { style: 'font-size: 12px; color: #6b7280; min-width: 36px; text-align: right;' },
+          `${row.completionRate}%`
+        )
+      ])
   },
   {
     title: '汇报日期',
@@ -473,9 +539,9 @@ const outputColumns = [
     align: 'center' as const,
     render: (row: any) => {
       const typeMap: Record<string, 'success' | 'warning' | 'info'> = {
-        '已确认': 'success',
-        '待确认': 'warning',
-        '审核中': 'info'
+        已确认: 'success',
+        待确认: 'warning',
+        审核中: 'info'
       };
       return h(NTag, { type: typeMap[row.status] || 'default', size: 'small', round: true }, () => row.status);
     }
@@ -504,7 +570,7 @@ const subTableColumns: Record<string, any[]> = {
     <!-- 顶部AI功能标签 -->
     <div class="ai-feature-bar">
       <div class="ai-feature-title">
-        <NIcon :component="SparklesOutline" size="18" style="color: #1890ff;" aria-hidden="true" />
+        <NIcon :component="SparklesOutline" size="18" style="color: #1890ff" aria-hidden="true" />
         <span>AI+分包管理</span>
       </div>
       <div class="ai-feature-tags">
@@ -522,11 +588,7 @@ const subTableColumns: Record<string, any[]> = {
 
     <!-- 统计卡片 -->
     <div class="stat-cards">
-      <div
-        v-for="card in statCards"
-        :key="card.key"
-        class="stat-card"
-      >
+      <div v-for="card in statCards" :key="card.key" class="stat-card">
         <div class="stat-card-icon" :style="{ background: card.color + '15', color: card.color }">
           <NIcon :component="card.icon" size="20" aria-hidden="true" />
         </div>
@@ -569,12 +631,7 @@ const subTableColumns: Record<string, any[]> = {
       </template>
 
       <NTabs v-model:value="activeSubTab" type="line" size="small" class="sub-tabs">
-        <NTabPane
-          v-for="tab in subTabOptions"
-          :key="tab.key"
-          :name="tab.key"
-          :tab="tab.label"
-        >
+        <NTabPane v-for="tab in subTabOptions" :key="tab.key" :name="tab.key" :tab="tab.label">
           <div class="sub-tab-content">
             <NDataTable
               :columns="subTableColumns[tab.key]"
@@ -639,7 +696,13 @@ const subTableColumns: Record<string, any[]> = {
   font-size: 12px;
   background: rgb(var(--container-bg-color));
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .ai-feature-tag:hover {
@@ -662,7 +725,13 @@ const subTableColumns: Record<string, any[]> = {
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
   border: 1px solid #e8ecf0;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .stat-card:hover {

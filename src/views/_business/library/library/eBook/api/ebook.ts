@@ -218,7 +218,8 @@ const generateMockEbookList = (params: EbookListParams): EbookItem[] => {
       className: cls.name,
       coverPath: `https://picsum.photos/240/320?random=${index + 50}`,
       url: `https://example.com/ebook/${index + 1}`,
-      content: '这是一本关于技术开发的经典书籍，涵盖了核心知识点和最佳实践，适合各层次读者学习参考。内容丰富，案例详实，是提升技术能力的绝佳选择。',
+      content:
+        '这是一本关于技术开发的经典书籍，涵盖了核心知识点和最佳实践，适合各层次读者学习参考。内容丰富，案例详实，是提升技术能力的绝佳选择。',
       readCount: Math.floor(Math.random() * 10000),
       publicFlag: 1,
       fileList: [
@@ -235,7 +236,7 @@ const generateMockEbookList = (params: EbookListParams): EbookItem[] => {
 
 /** Mock: 获取电子书列表 */
 export const mockFetchEbookList = (params: EbookListParams = {}): Promise<EbookListResponse> => {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       const pageSize = params.pageSize || 10;
       const pageNo = params.pageNo || 1;
@@ -252,14 +253,10 @@ export const mockFetchEbookList = (params: EbookListParams = {}): Promise<EbookL
 
 /** Mock: 获取电子书详情 */
 export const mockFetchEbookForm = (params: { id: string | number }): Promise<EbookItem> => {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
-      const index = parseInt(String(params.id).split('-')[1] || '1') - 1;
-      const titles = [
-        'Spring Boot 企业级开发实战',
-        'Vue3 深入浅出指南',
-        'TypeScript 高级编程'
-      ];
+      const index = Number.parseInt(String(params.id).split('-')[1] || '1') - 1;
+      const titles = ['Spring Boot 企业级开发实战', 'Vue3 深入浅出指南', 'TypeScript 高级编程'];
       resolve({
         id: params.id,
         title: titles[index % titles.length],
@@ -286,7 +283,7 @@ export const mockFetchEbookForm = (params: { id: string | number }): Promise<Ebo
 
 /** Mock: 保存电子书 */
 export const mockSaveEbook = (data: EbookFormData): Promise<{ code: number; message: string }> => {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve({ code: 0, message: data.id ? '更新成功' : '创建成功' });
     }, 500);
@@ -295,7 +292,7 @@ export const mockSaveEbook = (data: EbookFormData): Promise<{ code: number; mess
 
 /** Mock: 删除电子书 */
 export const mockDeleteEbook = (params: { id: string | number }): Promise<{ code: number; message: string }> => {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve({ code: 0, message: '删除成功' });
     }, 300);
@@ -304,7 +301,7 @@ export const mockDeleteEbook = (params: { id: string | number }): Promise<{ code
 
 /** Mock: 获取栏目列表 */
 export const mockFetchColumnList = (): Promise<EbookColumn[]> => {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve([
         { id: 1, name: '技术文档', label: '技术文档' },
@@ -318,7 +315,7 @@ export const mockFetchColumnList = (): Promise<EbookColumn[]> => {
 
 /** Mock: 获取分类列表 */
 export const mockFetchClassList = (params: { columnId: string | number }): Promise<EbookClass[]> => {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       const classMap: Record<string, EbookClass[]> = {
         '1': [
@@ -342,10 +339,12 @@ export const mockFetchClassList = (params: { columnId: string | number }): Promi
           { id: 12, columnId: 4, columnName: '运维部署', name: 'CI/CD' }
         ]
       };
-      resolve(classMap[String(params.columnId)] || [
-        { id: 1, columnId: params.columnId, columnName: '分类', name: '分类A' },
-        { id: 2, columnId: params.columnId, columnName: '分类', name: '分类B' }
-      ]);
+      resolve(
+        classMap[String(params.columnId)] || [
+          { id: 1, columnId: params.columnId, columnName: '分类', name: '分类A' },
+          { id: 2, columnId: params.columnId, columnName: '分类', name: '分类B' }
+        ]
+      );
     }, 200);
   });
 };

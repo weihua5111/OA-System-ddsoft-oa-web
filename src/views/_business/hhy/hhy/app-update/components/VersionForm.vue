@@ -1,104 +1,20 @@
-<template>
-  <n-modal
-    v-model:show="visible"
-    preset="card"
-    :title="isEdit ? '编辑版本' : '新增版本'"
-    style="width: 600px"
-    :mask-closable="false"
-  >
-    <n-form
-      ref="formRef"
-      :model="formData"
-      :rules="rules"
-      label-placement="left"
-      label-width="100"
-    >
-      <n-form-item label="版本名称" path="versionName">
-        <n-input v-model:value="formData.versionName" placeholder="如: 3.2.1" />
-      </n-form-item>
-
-      <n-form-item label="版本号" path="versionCode">
-        <n-input-number
-          v-model:value="formData.versionCode"
-          :min="1"
-          placeholder="如: 321"
-          style="width: 100%"
-        />
-      </n-form-item>
-
-      <n-form-item label="平台" path="platform">
-        <n-select
-          v-model:value="formData.platform"
-          :options="platformOptions"
-          placeholder="请选择平台"
-        />
-      </n-form-item>
-
-      <n-form-item label="最低版本" path="minVersion">
-        <n-input v-model:value="formData.minVersion" placeholder="低于此版本将提示更新（留空表示无限制）" />
-      </n-form-item>
-
-      <n-form-item label="APK/IPK文件" path="file">
-        <n-upload
-          ref="uploadRef"
-          :action="uploadAction"
-          :headers="uploadHeaders"
-          :data="{ type: formData.platform }"
-          accept=".apk,.ipa,.exe,.dmg"
-          @finish="handleUploadFinish"
-        >
-          <n-button>点击上传</n-button>
-        </n-upload>
-        <div v-if="formData.downloadUrl" class="uploaded-file">
-          <n-icon :component="CloudDownloadOutline" aria-hidden="true" />
-          <span>{{ formData.fileName || '已上传文件' }}</span>
-        </div>
-      </n-form-item>
-
-      <n-form-item label="文件大小">
-        <n-input v-model:value="formData.fileSize" placeholder="如: 45.6 MB" />
-      </n-form-item>
-
-      <n-form-item label="更新说明" path="changelog">
-        <n-input
-          v-model:value="formData.changelog"
-          type="textarea"
-          placeholder="请输入更新说明（支持多行）"
-          :autosize="{ minRows: 4, maxRows: 8 }"
-        />
-      </n-form-item>
-
-      <n-form-item label="版本选项">
-        <n-space>
-          <n-checkbox v-model:checked="formData.isForce">强制更新</n-checkbox>
-          <n-checkbox v-model:checked="formData.isLatest">设为最新版本</n-checkbox>
-          <n-checkbox
-            :checked="formData.status === 'published'"
-            @update:checked="(checked: boolean) => { formData.status = checked ? 'published' : 'draft'; }"
-          >
-            立即发布
-          </n-checkbox>
-        </n-space>
-      </n-form-item>
-    </n-form>
-
-    <template #footer>
-      <n-space justify="end">
-        <n-button @click="handleClose">取消</n-button>
-        <n-button type="primary" @click="handleSubmit" :loading="submitting">
-          保存
-        </n-button>
-      </n-space>
-    </template>
-  </n-modal>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, computed, watch } from 'vue';
-import { NModal, NForm, NFormItem, NInput, NInputNumber, NSelect, NCheckbox, NButton, NUpload, NSpace, NIcon, useMessage } from 'naive-ui';
+import { computed, reactive, ref, watch } from 'vue';
+import {
+  NButton,
+  NCheckbox,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSelect,
+  NSpace,
+  NUpload,
+  useMessage
+} from 'naive-ui';
 import type { FormInst, FormRules } from 'naive-ui';
-
-
 import { getToken } from '@/store/modules/auth/shared';
 
 const props = defineProps<{
@@ -129,15 +45,9 @@ const platformOptions = [
 ];
 
 const rules: FormRules = {
-  versionName: [
-    { required: true, message: '请输入版本名称', trigger: 'blur' }
-  ],
-  versionCode: [
-    { required: true, type: 'number', message: '请输入版本号', trigger: 'blur' }
-  ],
-  platform: [
-    { required: true, message: '请选择平台', trigger: 'change' }
-  ]
+  versionName: [{ required: true, message: '请输入版本名称', trigger: 'blur' }],
+  versionCode: [{ required: true, type: 'number', message: '请输入版本号', trigger: 'blur' }],
+  platform: [{ required: true, message: '请选择平台', trigger: 'change' }]
 };
 
 const formData = reactive({
@@ -157,20 +67,23 @@ const formData = reactive({
 
 const visible = computed({
   get: () => props.visible,
-  set: (val) => emit('update:visible', val)
+  set: val => emit('update:visible', val)
 });
 
-const isEdit = computed(() => !!props.editData);
+const isEdit = computed(() => Boolean(props.editData));
 
-watch(() => props.visible, (val) => {
-  if (val) {
-    if (props.editData) {
-      Object.assign(formData, props.editData);
-    } else {
-      resetForm();
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      if (props.editData) {
+        Object.assign(formData, props.editData);
+      } else {
+        resetForm();
+      }
     }
   }
-});
+);
 
 const resetForm = () => {
   formData.id = '';
@@ -220,6 +133,88 @@ const handleSubmit = async () => {
   }
 };
 </script>
+
+<template>
+  <NModal
+    v-model:show="visible"
+    preset="card"
+    :title="isEdit ? '编辑版本' : '新增版本'"
+    style="width: 600px"
+    :mask-closable="false"
+  >
+    <NForm ref="formRef" :model="formData" :rules="rules" label-placement="left" label-width="100">
+      <NFormItem label="版本名称" path="versionName">
+        <NInput v-model:value="formData.versionName" placeholder="如: 3.2.1" />
+      </NFormItem>
+
+      <NFormItem label="版本号" path="versionCode">
+        <NInputNumber v-model:value="formData.versionCode" :min="1" placeholder="如: 321" style="width: 100%" />
+      </NFormItem>
+
+      <NFormItem label="平台" path="platform">
+        <NSelect v-model:value="formData.platform" :options="platformOptions" placeholder="请选择平台" />
+      </NFormItem>
+
+      <NFormItem label="最低版本" path="minVersion">
+        <NInput v-model:value="formData.minVersion" placeholder="低于此版本将提示更新（留空表示无限制）" />
+      </NFormItem>
+
+      <NFormItem label="APK/IPK文件" path="file">
+        <NUpload
+          ref="uploadRef"
+          :action="uploadAction"
+          :headers="uploadHeaders"
+          :data="{ type: formData.platform }"
+          accept=".apk,.ipa,.exe,.dmg"
+          @finish="handleUploadFinish"
+        >
+          <NButton>点击上传</NButton>
+        </NUpload>
+        <div v-if="formData.downloadUrl" class="uploaded-file">
+          <NIcon :component="CloudDownloadOutline" aria-hidden="true" />
+          <span>{{ formData.fileName || '已上传文件' }}</span>
+        </div>
+      </NFormItem>
+
+      <NFormItem label="文件大小">
+        <NInput v-model:value="formData.fileSize" placeholder="如: 45.6 MB" />
+      </NFormItem>
+
+      <NFormItem label="更新说明" path="changelog">
+        <NInput
+          v-model:value="formData.changelog"
+          type="textarea"
+          placeholder="请输入更新说明（支持多行）"
+          :autosize="{ minRows: 4, maxRows: 8 }"
+        />
+      </NFormItem>
+
+      <NFormItem label="版本选项">
+        <NSpace>
+          <NCheckbox v-model:checked="formData.isForce">强制更新</NCheckbox>
+          <NCheckbox v-model:checked="formData.isLatest">设为最新版本</NCheckbox>
+          <NCheckbox
+            :checked="formData.status === 'published'"
+            @update:checked="
+              (checked: boolean) => {
+                formData.status = checked ? 'published' : 'draft';
+              }
+            "
+          >
+            立即发布
+          </NCheckbox>
+        </NSpace>
+      </NFormItem>
+    </NForm>
+
+    <template #footer>
+      <NSpace justify="end">
+        <NButton @click="handleClose">取消</NButton>
+        <NButton type="primary" :loading="submitting" @click="handleSubmit">保存</NButton>
+      </NSpace>
+    </template>
+  </NModal>
+</template>
 
 <style scoped>
 .uploaded-file {

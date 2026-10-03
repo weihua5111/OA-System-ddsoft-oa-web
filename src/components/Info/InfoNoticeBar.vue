@@ -9,6 +9,8 @@ import { fetchInfoMyNotices, saveInfoNoticeRead } from '@/service/api/info/inter
 import type { InfoNotice } from '@/service/api/info/types';
 import { formatTime } from '@/utils/info';
 
+defineProps<Props>();
+
 defineOptions({ name: 'InfoNoticeBar' });
 
 /** 组件入参 */
@@ -17,7 +19,6 @@ interface Props {
   unread?: number;
 }
 
-defineProps<Props>();
 const router = useRouter();
 
 const show = ref(false);
@@ -61,26 +62,30 @@ function handleClick(item: InfoNotice) {
 
 <template>
   <div class="info-notice-bar">
-    <n-badge :value="unread || 0" :max="99" :show="!!unread">
-      <n-button quaternary circle @click="open" :aria-label="$t('common.ariaLabel.notification')">
+    <NBadge :value="unread || 0" :max="99" :show="!!unread">
+      <NButton quaternary circle :aria-label="$t('common.ariaLabel.notification')" @click="open">
         <template #icon>
           <i class="i-ant-design-bell-outlined text-[18px]" />
         </template>
-      </n-button>
-    </n-badge>
+      </NButton>
+    </NBadge>
 
-    <n-drawer v-model:show="show" :width="420" placement="right">
-      <n-drawer-content title="公告与消息">
-        <n-spin :show="loading">
-          <n-empty v-if="!loading && list.length === 0" description="暂无公告" />
+    <NDrawer v-model:show="show" :width="420" placement="right">
+      <NDrawerContent title="公告与消息">
+        <NSpin :show="loading">
+          <NEmpty v-if="!loading && list.length === 0" description="暂无公告" />
           <div v-else class="notice-list">
             <div
               v-for="item in list"
               :key="item.id"
               class="notice-item"
               :class="{ unread: item.isRead !== '1' }"
+              role="button"
+              tabindex="0"
               @click="handleClick(item)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="notice-head">
                 <span class="notice-title">{{ item.title || '系统消息' }}</span>
                 <span class="notice-time">{{ formatTime(item.createTime) }}</span>
@@ -88,9 +93,9 @@ function handleClick(item: InfoNotice) {
               <p class="notice-content">{{ item.content }}</p>
             </div>
           </div>
-        </n-spin>
-      </n-drawer-content>
-    </n-drawer>
+        </NSpin>
+      </NDrawerContent>
+    </NDrawer>
   </div>
 </template>
 

@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 数据库连接池监控组件 - Connection Pool Monitor
  *
@@ -10,27 +10,21 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + ECharts
  */
-import { defineOptions, ref, computed, onMounted, onUnmounted } from 'vue';
-import { NCard, NGrid, NGi, NStatistic, NTag, NButton, NSpace, NSpin, useMessage } from 'naive-ui';
-
-import {
-  RefreshOutline,
-  ServerOutline,
-  AlertCircleOutline,
-  WaterOutline
-} from '@vicons/ionicons5';;;
+import { computed, defineOptions, onMounted, onUnmounted, ref } from 'vue';
+import { NButton, NCard, NGi, NGrid, NSpace, NSpin, NStatistic, NTag, useMessage } from 'naive-ui';
+import { AlertCircleOutline, RefreshOutline, ServerOutline, WaterOutline } from '@vicons/ionicons5';
 import type { ProjectType } from '@/service/api/monitor';
 import {
-  fetchConnectionPoolStats,
+  type ConnectionPoolStats,
   cleanupIdleConnections,
-  type ConnectionPoolStats
+  fetchConnectionPoolStats
 } from '@/service/api/monitor/alert';
-
-defineOptions({ name: 'ConnectionPoolMonitor' });
 
 const props = defineProps<{
   project?: ProjectType;
 }>();
+
+defineOptions({ name: 'ConnectionPoolMonitor' });
 
 const message = useMessage();
 
@@ -54,12 +48,14 @@ const poolStats = ref<ConnectionPoolStats>({
 });
 
 // 历史数据
-const historyData = ref<Array<{
-  timestamp: number;
-  active: number;
-  idle: number;
-  usage: number;
-}>>([]);
+const historyData = ref<
+  Array<{
+    timestamp: number;
+    active: number;
+    idle: number;
+    usage: number;
+  }>
+>([]);
 
 // 图表引用
 const chartRef = ref<HTMLDivElement | null>(null);
@@ -68,11 +64,11 @@ let chartInstance: any = null;
 // ==================== 计算属性 ====================
 const usageRate = computed(() => {
   if (poolStats.value.maxPoolSize === 0) return 0;
-  return (poolStats.value.activeCount / poolStats.value.maxPoolSize * 100).toFixed(1);
+  return ((poolStats.value.activeCount / poolStats.value.maxPoolSize) * 100).toFixed(1);
 });
 
 const usageStatus = computed(() => {
-  const rate = parseFloat(usageRate.value);
+  const rate = Number.parseFloat(usageRate.value);
   if (rate >= 90) return 'critical';
   if (rate >= 70) return 'warning';
   return 'normal';
@@ -145,7 +141,7 @@ function recordHistory() {
     timestamp: Date.now(),
     active: poolStats.value.activeCount,
     idle: poolStats.value.idleCount,
-    usage: parseFloat(usageRate.value)
+    usage: Number.parseFloat(usageRate.value)
   };
   historyData.value.push(record);
 
@@ -370,10 +366,13 @@ onUnmounted(() => {
         <NCard size="small" hoverable>
           <div class="flex items-center justify-between">
             <div>
-              <div class="text-gray-500 text-sm">使用率</div>
+              <div class="text-sm text-gray-500">使用率</div>
               <div class="text-lg font-medium" :style="{ color: usageColor }">
                 {{ usageRate }}%
-                <NTag :type="usageStatus === 'critical' ? 'error' : usageStatus === 'warning' ? 'warning' : 'success'" size="tiny">
+                <NTag
+                  :type="usageStatus === 'critical' ? 'error' : usageStatus === 'warning' ? 'warning' : 'success'"
+                  size="tiny"
+                >
                   {{ statusText }}
                 </NTag>
               </div>
@@ -387,7 +386,7 @@ onUnmounted(() => {
     <NCard title="连接池趋势（最近30次采样）" size="small" class="mb-4">
       <template #header-extra>
         <NSpace>
-          <NButton size="tiny" @click="handleRefresh" :loading="loading">
+          <NButton size="tiny" :loading="loading" @click="handleRefresh">
             <template #icon>
               <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
             </template>
@@ -396,7 +395,7 @@ onUnmounted(() => {
         </NSpace>
       </template>
       <NSpin :show="loading">
-        <div ref="chartRef" style="width: 100%; height: 300px;"></div>
+        <div ref="chartRef" style="width: 100%; height: 300px"></div>
       </NSpin>
     </NCard>
 

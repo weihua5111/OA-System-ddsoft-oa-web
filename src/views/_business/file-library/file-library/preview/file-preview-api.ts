@@ -4,13 +4,7 @@
  * 提供文件预览相关的 API 调用
  */
 import { request } from '@/service/request';
-import type {
-  FileInfo,
-  FileAuth,
-  FileDetailResponse,
-  CollectResponse,
-  ShareResponse
-} from './file-preview-types';
+import type { CollectResponse, FileAuth, FileDetailResponse, FileInfo, ShareResponse } from './file-preview-types';
 
 /** ==================== 文件操作 API ==================== */
 
@@ -201,7 +195,7 @@ export function getFileDownloadUrl(fileHref: string, fileName?: string): string 
   if (fileHref) {
     params.append('path', fileHref);
   }
-  const baseUrl = `/api/fe/file_manager/download${params.toString() ? '?' + params.toString() : ''}`;
+  const baseUrl = `/api/fe/file_manager/download${params.toString() ? `?${params.toString()}` : ''}`;
   return baseUrl;
 }
 

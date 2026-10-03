@@ -2,7 +2,8 @@
  * Storage 存储工具测试
  * 测试 src/utils/storage.ts 中所有导出
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { localStg, localforage, sessionStg } from '@/utils/storage';
 
 const mockLocalStorage = new Map<string, string>();
 const mockSessionStorage = new Map<string, string>();
@@ -13,8 +14,10 @@ vi.stubGlobal('localStorage', {
   setItem: vi.fn((key: string, value: string) => mockLocalStorage.set(key, value)),
   removeItem: vi.fn((key: string) => mockLocalStorage.delete(key)),
   clear: vi.fn(() => mockLocalStorage.clear()),
-  get length() { return mockLocalStorage.size; },
-  key: (i: number) => Array.from(mockLocalStorage.keys())[i] ?? null,
+  get length() {
+    return mockLocalStorage.size;
+  },
+  key: (i: number) => Array.from(mockLocalStorage.keys())[i] ?? null
 });
 
 vi.stubGlobal('sessionStorage', {
@@ -22,8 +25,10 @@ vi.stubGlobal('sessionStorage', {
   setItem: vi.fn((key: string, value: string) => mockSessionStorage.set(key, value)),
   removeItem: vi.fn((key: string) => mockSessionStorage.delete(key)),
   clear: vi.fn(() => mockSessionStorage.clear()),
-  get length() { return mockSessionStorage.size; },
-  key: (i: number) => Array.from(mockSessionStorage.keys())[i] ?? null,
+  get length() {
+    return mockSessionStorage.size;
+  },
+  key: (i: number) => Array.from(mockSessionStorage.keys())[i] ?? null
 });
 
 vi.stubGlobal('import.meta', {
@@ -45,11 +50,9 @@ vi.mock('localforage', () => ({
     clear: vi.fn(async () => mockLocalforageDB.clear()),
     LOCALSTORAGE: 'localStorageWrapper',
     INDEXEDDB: 'asyncStorage',
-    WEBSQL: 'webSqlStorage',
+    WEBSQL: 'webSqlStorage'
   }
 }));
-
-import { localStg, sessionStg, localforage } from '@/utils/storage';
 
 describe('工具: storage 存储', () => {
   beforeEach(() => {

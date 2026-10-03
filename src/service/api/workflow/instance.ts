@@ -1,13 +1,8 @@
-﻿/**
+/**
  * 流程实例 API
  */
 import { request } from '@/service/request';
-import type {
-  FlowInstance,
-  FlowInstanceQuery,
-  PageResp,
-  TimelineData,
-} from './types';
+import type { FlowInstance, FlowInstanceQuery, PageResp, TimelineData } from './types';
 
 // ============================================================
 // 类型定义
@@ -82,7 +77,7 @@ export function fetchInstanceList(params?: InstancePageQuery) {
   return request<PageResp<FlowInstance>>({
     url: '/workflow/instance/page',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -94,7 +89,7 @@ export function fetchMyApplyList(params?: InstancePageQuery) {
   return request<PageResp<FlowInstance>>({
     url: '/workflow/instance/my-apply',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -104,9 +99,9 @@ export function fetchMyApplyList(params?: InstancePageQuery) {
  */
 export function fetchFlowProfile(instanceId: string, taskId?: string) {
   return request({
-    url: '/workflow/instance/' + instanceId + '/profile',
+    url: `/workflow/instance/${instanceId}/profile`,
     method: 'get',
-    params: taskId ? { taskId } : undefined,
+    params: taskId ? { taskId } : undefined
   });
 }
 
@@ -116,8 +111,8 @@ export function fetchFlowProfile(instanceId: string, taskId?: string) {
  */
 export function fetchInstanceDetail(id: string) {
   return request<FlowInstance>({
-    url: '/workflow/instance/' + id,
-    method: 'get',
+    url: `/workflow/instance/${id}`,
+    method: 'get'
   });
 }
 
@@ -129,7 +124,7 @@ export function fetchStartInstance(data: StartInstanceParams) {
   return request<{ instanceId: string; taskId?: string; sn?: string }>({
     url: '/workflow/instance/start',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -137,14 +132,11 @@ export function fetchStartInstance(data: StartInstanceParams) {
  * 撤回流程
  * @description 撤回我发起的流程
  */
-export function fetchWithdrawInstance(data: {
-  instanceId: string;
-  opinion?: string;
-}) {
+export function fetchWithdrawInstance(data: { instanceId: string; opinion?: string }) {
   return request<void>({
     url: '/workflow/instance/withdraw',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -154,9 +146,9 @@ export function fetchWithdrawInstance(data: {
  */
 export function fetchCancelInstance(instanceId: string, reason?: string) {
   return request<void>({
-    url: '/workflow/instance/' + instanceId + '/cancel',
+    url: `/workflow/instance/${instanceId}/cancel`,
     method: 'delete',
-    data: { reason },
+    data: { reason }
   });
 }
 
@@ -166,8 +158,8 @@ export function fetchCancelInstance(instanceId: string, reason?: string) {
  */
 export function fetchDeleteInstance(id: string) {
   return request<void>({
-    url: '/workflow/instance/' + id,
-    method: 'delete',
+    url: `/workflow/instance/${id}`,
+    method: 'delete'
   });
 }
 
@@ -177,8 +169,8 @@ export function fetchDeleteInstance(id: string) {
  */
 export function fetchTimeline(instanceId: string) {
   return request<TimelineData>({
-    url: '/workflow/instance/' + instanceId + '/timeline',
-    method: 'get',
+    url: `/workflow/instance/${instanceId}/timeline`,
+    method: 'get'
   });
 }
 
@@ -186,14 +178,11 @@ export function fetchTimeline(instanceId: string) {
  * 催办流程
  * @description 催办流程实例
  */
-export function fetchUrgeInstance(data: {
-  instanceId: string;
-  message?: string;
-}) {
+export function fetchUrgeInstance(data: { instanceId: string; message?: string }) {
   return request<void>({
     url: '/workflow/instance/urge',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -202,9 +191,9 @@ export function fetchUrgeInstance(data: {
  */
 export function fetchSuspendInstance(instanceId: string, reason?: string) {
   return request<void>({
-    url: '/workflow/instance/' + instanceId + '/suspend',
+    url: `/workflow/instance/${instanceId}/suspend`,
     method: 'put',
-    data: { reason },
+    data: { reason }
   });
 }
 
@@ -213,8 +202,8 @@ export function fetchSuspendInstance(instanceId: string, reason?: string) {
  */
 export function fetchActivateInstance(instanceId: string) {
   return request<void>({
-    url: '/workflow/instance/' + instanceId + '/activate',
-    method: 'put',
+    url: `/workflow/instance/${instanceId}/activate`,
+    method: 'put'
   });
 }
 
@@ -223,9 +212,9 @@ export function fetchActivateInstance(instanceId: string) {
  */
 export function fetchTerminateInstance(instanceId: string, reason?: string) {
   return request<void>({
-    url: '/workflow/instance/' + instanceId + '/terminate',
+    url: `/workflow/instance/${instanceId}/terminate`,
     method: 'post',
-    data: { reason },
+    data: { reason }
   });
 }
 
@@ -234,8 +223,8 @@ export function fetchTerminateInstance(instanceId: string, reason?: string) {
  */
 export function fetchInstanceTrace(instanceId: string) {
   return request<TraceNode[]>({
-    url: '/workflow/instance/' + instanceId + '/trace',
-    method: 'get',
+    url: `/workflow/instance/${instanceId}/trace`,
+    method: 'get'
   });
 }
 
@@ -244,9 +233,9 @@ export function fetchInstanceTrace(instanceId: string) {
  */
 export function fetchUpdateWorkName(instanceId: string, workName: string) {
   return request<void>({
-    url: '/workflow/instance/' + instanceId + '/workName',
+    url: `/workflow/instance/${instanceId}/workName`,
     method: 'put',
-    params: { workName },
+    params: { workName }
   });
 }
 
@@ -255,9 +244,9 @@ export function fetchUpdateWorkName(instanceId: string, workName: string) {
  */
 export function fetchUpdateUrgency(instanceId: string, urgency: string) {
   return request<void>({
-    url: '/workflow/instance/' + instanceId + '/urgency',
+    url: `/workflow/instance/${instanceId}/urgency`,
     method: 'put',
-    params: { urgency },
+    params: { urgency }
   });
 }
 
@@ -266,8 +255,8 @@ export function fetchUpdateUrgency(instanceId: string, urgency: string) {
  */
 export function fetchFavoriteInstance(instanceId: string) {
   return request<void>({
-    url: '/workflow/instance/' + instanceId + '/favorite',
-    method: 'post',
+    url: `/workflow/instance/${instanceId}/favorite`,
+    method: 'post'
   });
 }
 
@@ -276,23 +265,19 @@ export function fetchFavoriteInstance(instanceId: string) {
  */
 export function fetchUnfavoriteInstance(instanceId: string) {
   return request<void>({
-    url: '/workflow/instance/' + instanceId + '/favorite',
-    method: 'delete',
+    url: `/workflow/instance/${instanceId}/favorite`,
+    method: 'delete'
   });
 }
 
 /**
  * 获取流程实例数据
  */
-export function fetchInstanceData(params: {
-  instId: string;
-  procId?: string;
-  stepId?: string;
-}) {
+export function fetchInstanceData(params: { instId: string; procId?: string; stepId?: string }) {
   return request<Record<string, any>>({
-    url: '/workflow/instance/' + params.instId + '/data',
+    url: `/workflow/instance/${params.instId}/data`,
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -308,6 +293,6 @@ export function fetchRunningInstanceList(params?: {
   return request<PageResp<FlowInstance>>({
     url: '/workflow/monitor/running',
     method: 'get',
-    params,
+    params
   });
 }

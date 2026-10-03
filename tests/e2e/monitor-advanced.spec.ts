@@ -2,39 +2,57 @@
  * 监控管理 E2E 测试
  * @description 测试定时任务、告警监控、线程监控、登录日志和WebSocket监控
  */
-import { test, expect, Page } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS } from './utils/test-helpers';
-import { waitForLoadingSpinner, waitForModalOpen, waitForModalClose, waitForNotification } from './utils/wait-helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
+import { waitForLoadingSpinner, waitForModalClose, waitForModalOpen, waitForNotification } from './utils/wait-helpers';
 
 /** 页面对象：定时任务 */
 class SchedulerPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/monitor/scheduler'); await waitForLoadingSpinner(this.page); }
-  getSearchInput() { return this.page.locator('input[placeholder*="搜索"], input[placeholder*="任务名"], .n-input input').first(); }
+  async goto() {
+    await this.page.goto('/monitor/scheduler');
+    await waitForLoadingSpinner(this.page);
+  }
+  getSearchInput() {
+    return this.page.locator('input[placeholder*="搜索"], input[placeholder*="任务名"], .n-input input').first();
+  }
 }
 
 /** 页面对象：告警监控 */
 class AlertPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/monitor/alert'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/monitor/alert');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：线程监控 */
 class ThreadPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/monitor/thread'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/monitor/thread');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：登录日志 */
 class LoginInfoPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/monitor/logininfor'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/monitor/logininfor');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：WebSocket监控 */
 class WebSocketPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/monitor/websocket'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/monitor/websocket');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 test.describe('监控管理测试', () => {
@@ -79,7 +97,11 @@ test.describe('监控管理测试', () => {
       await page.goto('/monitor/scheduler');
       await waitForLoadingSpinner(page);
       const tableSelector = '.n-data-table, [class*="data-table"], [class*="table"]';
-      const isTableVisible = await page.locator(tableSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isTableVisible = await page
+        .locator(tableSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isTableVisible).toBeTruthy();
     });
 
@@ -120,7 +142,11 @@ test.describe('监控管理测试', () => {
       await page.goto('/monitor/alert');
       await waitForLoadingSpinner(page);
       const tableSelector = '.n-data-table, [class*="data-table"]';
-      const isTableVisible = await page.locator(tableSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isTableVisible = await page
+        .locator(tableSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isTableVisible).toBeTruthy();
     });
 
@@ -177,7 +203,11 @@ test.describe('监控管理测试', () => {
       await page.goto('/monitor/thread');
       await waitForLoadingSpinner(page);
       const tableSelector = '.n-data-table, [class*="data-table"]';
-      const isTableVisible = await page.locator(tableSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isTableVisible = await page
+        .locator(tableSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isTableVisible).toBeTruthy();
     });
 
@@ -195,7 +225,9 @@ test.describe('监控管理测试', () => {
     test('核心交互测试 - 线程搜索', async ({ page }) => {
       await page.goto('/monitor/thread');
       await waitForLoadingSpinner(page);
-      const searchInput = page.locator('input[placeholder*="搜索"], input[placeholder*="线程名"], .n-input input').first();
+      const searchInput = page
+        .locator('input[placeholder*="搜索"], input[placeholder*="线程名"], .n-input input')
+        .first();
       const isSearchVisible = await searchInput.isVisible({ timeout: 3000 }).catch(() => false);
       if (isSearchVisible) {
         await searchInput.fill('main');
@@ -218,14 +250,20 @@ test.describe('监控管理测试', () => {
       await page.goto('/monitor/logininfor');
       await waitForLoadingSpinner(page);
       const tableSelector = '.n-data-table, [class*="data-table"]';
-      const isTableVisible = await page.locator(tableSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isTableVisible = await page
+        .locator(tableSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isTableVisible).toBeTruthy();
     });
 
     test('核心交互测试 - 登录日志搜索', async ({ page }) => {
       await page.goto('/monitor/logininfor');
       await waitForLoadingSpinner(page);
-      const searchInput = page.locator('input[placeholder*="搜索"], input[placeholder*="用户名"], .n-input input').first();
+      const searchInput = page
+        .locator('input[placeholder*="搜索"], input[placeholder*="用户名"], .n-input input')
+        .first();
       const isSearchVisible = await searchInput.isVisible({ timeout: 3000 }).catch(() => false);
       if (isSearchVisible) {
         await searchInput.fill('admin');
@@ -253,7 +291,9 @@ test.describe('监控管理测试', () => {
     test('核心交互测试 - 导出登录日志', async ({ page }) => {
       await page.goto('/monitor/logininfor');
       await waitForLoadingSpinner(page);
-      const exportBtn = page.locator('button:has-text("导出"), button:has-text("下载"), button:has-text("导出Excel")').first();
+      const exportBtn = page
+        .locator('button:has-text("导出"), button:has-text("下载"), button:has-text("导出Excel")')
+        .first();
       const isBtnVisible = await exportBtn.isVisible({ timeout: 3000 }).catch(() => false);
       if (isBtnVisible) {
         await exportBtn.click();
@@ -275,7 +315,11 @@ test.describe('监控管理测试', () => {
       await page.goto('/monitor/websocket');
       await waitForLoadingSpinner(page);
       const tableSelector = '.n-data-table, [class*="data-table"], [class*="connection-list"]';
-      const isTableVisible = await page.locator(tableSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isTableVisible = await page
+        .locator(tableSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isTableVisible).toBeTruthy();
     });
 
@@ -290,7 +334,9 @@ test.describe('监控管理测试', () => {
     test('核心交互测试 - WebSocket刷新功能', async ({ page }) => {
       await page.goto('/monitor/websocket');
       await waitForLoadingSpinner(page);
-      const refreshBtn = page.locator('button:has-text("刷新"), button:has-text("刷新连接"), [class*="refresh"]').first();
+      const refreshBtn = page
+        .locator('button:has-text("刷新"), button:has-text("刷新连接"), [class*="refresh"]')
+        .first();
       const isBtnVisible = await refreshBtn.isVisible({ timeout: 3000 }).catch(() => false);
       if (isBtnVisible) {
         await refreshBtn.click();

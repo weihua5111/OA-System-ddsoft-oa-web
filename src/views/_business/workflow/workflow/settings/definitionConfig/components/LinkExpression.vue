@@ -8,16 +8,24 @@
  * 3. 支持插入表单字段
  */
 import { defineOptions } from 'vue';
-import { ref, reactive, watch } from 'vue';
-import { NModal, NInput, NSelect, NButton, NText, NSpace, useMessage } from 'naive-ui';
-
-import { getModelSteps } from '@/api-legacy/flow';
+import { reactive, ref, watch } from 'vue';
+import { NButton, NInput, NModal, NSelect, NSpace, NText, useMessage } from 'naive-ui';
+import { fetchGetStepSetting } from '@/service/api/workflow';
 import {
   extractFormListFromStepSet,
-  normalizeFormList,
-  loadFormFieldsForForm
+  loadFormFieldsForForm,
+  normalizeFormList
 } from '@/composables/useStepFormFieldCascade';
-import { fetchGetStepSetting } from '@/service/api/workflow';
+import { getModelSteps } from '@/api-legacy/flow';
+
+const props = withDefaults(defineProps<Props>(), {
+  visible: false
+});
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'ok', value: { index: number; linkExpression: string }): void;
+}>();
 
 defineOptions({ name: 'LinkExpression' });
 
@@ -28,15 +36,6 @@ const message = useMessage();
 interface Props {
   visible?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  visible: false
-});
-
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  (e: 'ok', value: { index: number; linkExpression: string }): void;
-}>();
 
 // ==================== 状态定义 ====================
 
@@ -192,7 +191,7 @@ async function selectStep() {
  */
 async function selectForm() {
   formFieldVal.value = '';
-  let cachedFields = stepAllFormFieldList.value[formVal.value] || stepAllFormFieldList.value[stepVal.value];
+  const cachedFields = stepAllFormFieldList.value[formVal.value] || stepAllFormFieldList.value[stepVal.value];
   if (cachedFields && cachedFields.length) {
     formFieldList.value = cachedFields;
     return;
@@ -239,16 +238,16 @@ function setLinkExpressionFormFormField() {
     message.warning('请先选择步骤、表单和字段');
     return;
   }
-  
+
   const stepItem = allSteps.value.find(s => s.key === stepVal.value);
   const stepLabel = stepItem?.label || stepVal.value;
-  
+
   const formItem = formList.value.find(f => f.key === formVal.value);
   const formLabel = formItem?.label || formVal.value;
-  
+
   const fieldItem = formFieldList.value.find(f => f.key === formFieldVal.value);
   const fieldLabel = fieldItem?.label || formFieldVal.value;
-  
+
   linkExpression.value += `{${stepLabel}.${formLabel}.${fieldLabel}}`;
 }
 
@@ -261,7 +260,7 @@ function handleSubmit() {
     index: _index.value,
     linkExpression: linkExpression.value
   };
-  
+
   visible.value = false;
   emit('ok', values);
 }
@@ -275,11 +274,14 @@ function handleCancel() {
 }
 
 // 监听visible变化
-watch(() => props.visible, (val) => {
-  visible.value = val;
-});
+watch(
+  () => props.visible,
+  val => {
+    visible.value = val;
+  }
+);
 
-watch(visible, (val) => {
+watch(visible, val => {
   emit('update:visible', val);
 });
 
@@ -296,15 +298,15 @@ defineExpose({
     :width="820"
     preset="card"
     :mask-closable="false"
-    @positive-click="handleSubmit"
-    @negative-click="handleCancel"
     positive-text="确定"
     negative-text="取消"
+    @positive-click="handleSubmit"
+    @negative-click="handleCancel"
   >
     <NSpace vertical :size="20">
       <!-- 表达式输入 -->
       <div>
-        <NText depth="3" style="margin-bottom: 8px; display: block;">表达式:</NText>
+        <NText depth="3" style="margin-bottom: 8px; display: block">表达式:</NText>
         <NInput
           v-model:value="linkExpression"
           type="textarea"
@@ -312,82 +314,86 @@ defineExpose({
           :autosize="{ minRows: 3, maxRows: 6 }"
         />
       </div>
-      
+
       <!-- 表达式说明 -->
       <div>
-        <NText depth="3" style="margin-bottom: 12px; display: block;">表达式说明:</NText>
-        
+        <NText depth="3" style="margin-bottom: 12px; display: block">表达式说明:</NText>
+
         <!-- 第一行 -->
-        <div style="padding-left: 50px; margin-bottom: 8px;">
+        <div style="padding-left: 50px; margin-bottom: 8px">
           <NButton text type="primary" @click="setLinkExpression('{Y}')">插入年</NButton>
-          <NText depth="3" style="margin: 0 8px;">{Y}：表示年</NText>
-          
+          <NText depth="3" style="margin: 0 8px">{Y}：表示年</NText>
+
           <NButton text type="primary" style="margin-left: 60px" @click="setLinkExpression('{M}')">插入月</NButton>
-          <NText depth="3" style="margin: 0 8px;">{M}：表示月</NText>
+          <NText depth="3" style="margin: 0 8px">{M}：表示月</NText>
         </div>
-        
+
         <!-- 第二行 -->
-        <div style="padding-left: 50px; margin-bottom: 8px;">
+        <div style="padding-left: 50px; margin-bottom: 8px">
           <NButton text type="primary" @click="setLinkExpression('{D}')">插入日</NButton>
-          <NText depth="3" style="margin: 0 8px;">{D}：表示日</NText>
-          
+          <NText depth="3" style="margin: 0 8px">{D}：表示日</NText>
+
           <NButton text type="primary" style="margin-left: 60px" @click="setLinkExpression('{H}')">插入时</NButton>
-          <NText depth="3" style="margin: 0 8px;">{H}：表示时</NText>
+          <NText depth="3" style="margin: 0 8px">{H}：表示时</NText>
         </div>
-        
+
         <!-- 第三行 -->
-        <div style="padding-left: 50px; margin-bottom: 8px;">
+        <div style="padding-left: 50px; margin-bottom: 8px">
           <NButton text type="primary" @click="setLinkExpression('{I}')">插入分</NButton>
-          <NText depth="3" style="margin: 0 8px;">{I}：表示分</NText>
-          
+          <NText depth="3" style="margin: 0 8px">{I}：表示分</NText>
+
           <NButton text type="primary" style="margin-left: 60px" @click="setLinkExpression('{S}')">插入秒</NButton>
-          <NText depth="3" style="margin: 0 8px;">{S}：表示秒</NText>
+          <NText depth="3" style="margin: 0 8px">{S}：表示秒</NText>
         </div>
-        
+
         <!-- 第四行 -->
-        <div style="padding-left: 50px; margin-bottom: 8px;">
+        <div style="padding-left: 50px; margin-bottom: 8px">
           <NButton text type="primary" @click="setLinkExpression('{U}')">插入用户姓名</NButton>
-          <NText depth="3" style="margin: 0 8px;">{U}：表示用户姓名</NText>
-          
+          <NText depth="3" style="margin: 0 8px">{U}：表示用户姓名</NText>
+
           <NButton text type="primary" style="margin-left: 30px" @click="setLinkExpression('{R}')">插入角色</NButton>
-          <NText depth="3" style="margin: 0 8px;">{R}：表示角色</NText>
+          <NText depth="3" style="margin: 0 8px">{R}：表示角色</NText>
         </div>
-        
+
         <!-- 第五行 -->
-        <div style="padding-left: 50px; margin-bottom: 8px;">
+        <div style="padding-left: 50px; margin-bottom: 8px">
           <NButton text type="primary" @click="setLinkExpression('{SD}')">插入短部门</NButton>
-          <NText depth="3" style="margin: 0 8px;">{SD}：表示短部门</NText>
-          
+          <NText depth="3" style="margin: 0 8px">{SD}：表示短部门</NText>
+
           <NButton text type="primary" style="margin-left: 30px" @click="setLinkExpression('{LD}')">插入长部门</NButton>
-          <NText depth="3" style="margin: 0 8px;">{LD}：表示长部门</NText>
+          <NText depth="3" style="margin: 0 8px">{LD}：表示长部门</NText>
         </div>
-        
+
         <!-- 第六行 -->
-        <div style="padding-left: 50px; margin-bottom: 8px;">
+        <div style="padding-left: 50px; margin-bottom: 8px">
           <NButton text type="primary" @click="setLinkExpression('{F}')">插入业务名</NButton>
-          <NText depth="3" style="margin: 0 8px;">{F}：表示业务名</NText>
-          
-          <NButton text type="primary" style="margin-left: 30px" @click="setLinkExpression('{FS}')">插入业务分类名称</NButton>
-          <NText depth="3" style="margin: 0 8px;">{FS}：表示业务分类名称</NText>
+          <NText depth="3" style="margin: 0 8px">{F}：表示业务名</NText>
+
+          <NButton text type="primary" style="margin-left: 30px" @click="setLinkExpression('{FS}')">
+            插入业务分类名称
+          </NButton>
+          <NText depth="3" style="margin: 0 8px">{FS}：表示业务分类名称</NText>
         </div>
-        
+
         <!-- 第七行 -->
-        <div style="padding-left: 50px; margin-bottom: 8px;">
+        <div style="padding-left: 50px; margin-bottom: 8px">
           <NButton text type="primary" @click="setLinkExpression('{RUN}')">插入流水号</NButton>
-          <NText depth="3" style="margin: 0 8px;">{RUN}：表示流水号</NText>
-          
-          <NButton text type="primary" style="margin-left: 30px" @click="setLinkExpression('{FTN}')">插入步骤名称</NButton>
-          <NText depth="3" style="margin: 0 8px;">{FTN}：表示步骤名称</NText>
+          <NText depth="3" style="margin: 0 8px">{RUN}：表示流水号</NText>
+
+          <NButton text type="primary" style="margin-left: 30px" @click="setLinkExpression('{FTN}')">
+            插入步骤名称
+          </NButton>
+          <NText depth="3" style="margin: 0 8px">{FTN}：表示步骤名称</NText>
         </div>
-        
+
         <!-- 第八行 -->
-        <div style="padding-left: 50px; margin-bottom: 8px;">
+        <div style="padding-left: 50px; margin-bottom: 8px">
           <NButton text type="primary" @click="setLinkExpression('{N}')">插入编号</NButton>
-          <NText depth="3" style="margin: 0 8px;">{N}：表示编号，通过编号计数器取值并自动增加计数值</NText>
+          <NText depth="3" style="margin: 0 8px">{N}：表示编号，通过编号计数器取值并自动增加计数值</NText>
         </div>
-        
+
         <!-- 表单字段选择 -->
-        <div style="padding-left: 50px; margin-top: 16px;">
+        <div style="padding-left: 50px; margin-top: 16px">
           <NText depth="3">表单字段：</NText>
           <NSelect
             v-model:value="stepVal"
@@ -425,5 +431,4 @@ defineExpose({
   </NModal>
 </template>
 
-<style scoped>
-</style>
+<style scoped></style>

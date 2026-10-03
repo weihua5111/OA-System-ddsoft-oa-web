@@ -4,14 +4,13 @@
  *
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/onlineform/form-demo', name: 'formdemo', component: { template: '<div>FormDemo</div>' } },
+  { path: '/onlineform/form-demo', name: 'formdemo', component: { template: '<div>FormDemo</div>' } }
 ];
 
 describe('OnlineForm FormDemo - 页面加载测试', () => {
@@ -156,12 +155,12 @@ describe('OnlineForm FormDemo - 分步表单测试', () => {
   it('应正确验证步骤数据', () => {
     const validateStep = (step: number, data: Record<string, unknown>) => {
       if (step === 0) {
-        return !!data.account;
+        return Boolean(data.account);
       }
       if (step === 1) {
-        return !!data.payment;
+        return Boolean(data.payment);
       }
-      return !!data.confirm;
+      return Boolean(data.confirm);
     };
     expect(validateStep(0, { account: 'test' })).toBe(true);
     expect(validateStep(0, {})).toBe(false);

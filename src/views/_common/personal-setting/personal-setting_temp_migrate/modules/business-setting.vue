@@ -1,9 +1,24 @@
-﻿<script setup lang="ts">
-import { reactive, ref, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NSwitch, NButton, NSpace, NSpin, NTabs, NTabPane, NTag, NAvatar, NPopconfirm } from 'naive-ui';
-
-import { $t } from '@/locales';
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NPopconfirm,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag
+} from 'naive-ui';
 import { fetchGetSystemConfig, fetchUpdateSystemConfig } from '@/service/api/system/personal-setting';
+import { $t } from '@/locales';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 
 defineOptions({
@@ -115,14 +130,30 @@ function openUserSelector(type: string, list: any[]) {
 function userSelectorCallback(users: any[]) {
   const list = users.map((u: any) => ({ id: u.id, name: u.name, userName: u.name, photo: u.photo }));
   switch (userSelectorType.value) {
-    case 'wageMaintain': wageData.wageMaintainList = list; break;
-    case 'wageMonitor': wageData.wageMonitorList = list; break;
-    case 'contractMaintain': contractData.contractMaintainList = list; break;
-    case 'contractMonitor': contractData.contractMonitorList = list; break;
-    case 'recordMaintain': personData.recordMaintainList = list; break;
-    case 'recordMonitor': personData.recordMonitorList = list; break;
-    case 'internMaintain': internData.internMaintainList = list; break;
-    case 'internMonitor': internData.internMonitorList = list; break;
+    case 'wageMaintain':
+      wageData.wageMaintainList = list;
+      break;
+    case 'wageMonitor':
+      wageData.wageMonitorList = list;
+      break;
+    case 'contractMaintain':
+      contractData.contractMaintainList = list;
+      break;
+    case 'contractMonitor':
+      contractData.contractMonitorList = list;
+      break;
+    case 'recordMaintain':
+      personData.recordMaintainList = list;
+      break;
+    case 'recordMonitor':
+      personData.recordMonitorList = list;
+      break;
+    case 'internMaintain':
+      internData.internMaintainList = list;
+      break;
+    case 'internMonitor':
+      internData.internMonitorList = list;
+      break;
   }
 }
 
@@ -231,20 +262,24 @@ onMounted(() => {
         <NCard :bordered="false" size="small">
           <NGrid :cols="1" :y-gap="24">
             <NGi>
-              <div class="font-500 mb-8px">{{ $t('page.personalSetting.business.wageMaintain') }}</div>
-              <div class="flex flex-wrap gap-8px mb-16px">
+              <div class="mb-8px font-500">{{ $t('page.personalSetting.business.wageMaintain') }}</div>
+              <div class="mb-16px flex flex-wrap gap-8px">
                 <div
                   v-for="(item, idx) in wageData.wageMaintainList"
                   :key="idx"
-                  class="flex flex-col items-center gap-4px p-8px border border-radius-8px"
+                  class="border-radius-8px flex flex-col items-center gap-4px border p-8px"
                 >
                   <NAvatar :size="38" :src="'/api' + item.photo" round />
                   <span class="text-12px">{{ item.name || item.userName }}</span>
                 </div>
                 <div
-                  class="flex flex-col items-center justify-center gap-4px p-8px border border-dashed border-radius-8px cursor-pointer hover:border-primary"
+                  class="border-radius-8px flex flex-col cursor-pointer items-center justify-center gap-4px border border-dashed p-8px hover:border-primary"
+                  role="button"
+                  tabindex="0"
                   @click="openUserSelector('wageMaintain', wageData.wageMaintainList)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <span class="i-ant-design-plus-circle-outlined text-20px text-gray" />
                   <span class="text-12px text-gray">{{ $t('common.add') }}</span>
                 </div>
@@ -252,20 +287,24 @@ onMounted(() => {
               <NButton type="primary" @click="handleSaveWage">{{ $t('common.save') }}</NButton>
             </NGi>
             <NGi>
-              <div class="font-500 mb-8px">{{ $t('page.personalSetting.business.wageMonitor') }}</div>
-              <div class="flex flex-wrap gap-8px mb-16px">
+              <div class="mb-8px font-500">{{ $t('page.personalSetting.business.wageMonitor') }}</div>
+              <div class="mb-16px flex flex-wrap gap-8px">
                 <div
                   v-for="(item, idx) in wageData.wageMonitorList"
                   :key="idx"
-                  class="flex flex-col items-center gap-4px p-8px border border-radius-8px"
+                  class="border-radius-8px flex flex-col items-center gap-4px border p-8px"
                 >
                   <NAvatar :size="38" :src="'/api' + item.photo" round />
                   <span class="text-12px">{{ item.name || item.userName }}</span>
                 </div>
                 <div
-                  class="flex flex-col items-center justify-center gap-4px p-8px border border-dashed border-radius-8px cursor-pointer hover:border-primary"
+                  class="border-radius-8px flex flex-col cursor-pointer items-center justify-center gap-4px border border-dashed p-8px hover:border-primary"
+                  role="button"
+                  tabindex="0"
                   @click="openUserSelector('wageMonitor', wageData.wageMonitorList)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <span class="i-ant-design-plus-circle-outlined text-20px text-gray" />
                   <span class="text-12px text-gray">{{ $t('common.add') }}</span>
                 </div>
@@ -280,20 +319,24 @@ onMounted(() => {
         <NCard :bordered="false" size="small">
           <NGrid :cols="1" :y-gap="24">
             <NGi>
-              <div class="font-500 mb-8px">{{ $t('page.personalSetting.business.contractMaintain') }}</div>
-              <div class="flex flex-wrap gap-8px mb-16px">
+              <div class="mb-8px font-500">{{ $t('page.personalSetting.business.contractMaintain') }}</div>
+              <div class="mb-16px flex flex-wrap gap-8px">
                 <div
                   v-for="(item, idx) in contractData.contractMaintainList"
                   :key="idx"
-                  class="flex flex-col items-center gap-4px p-8px border border-radius-8px"
+                  class="border-radius-8px flex flex-col items-center gap-4px border p-8px"
                 >
                   <NAvatar :size="38" :src="'/api' + item.photo" round />
                   <span class="text-12px">{{ item.name || item.userName }}</span>
                 </div>
                 <div
-                  class="flex flex-col items-center justify-center gap-4px p-8px border border-dashed border-radius-8px cursor-pointer hover:border-primary"
+                  class="border-radius-8px flex flex-col cursor-pointer items-center justify-center gap-4px border border-dashed p-8px hover:border-primary"
+                  role="button"
+                  tabindex="0"
                   @click="openUserSelector('contractMaintain', contractData.contractMaintainList)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <span class="i-ant-design-plus-circle-outlined text-20px text-gray" />
                   <span class="text-12px text-gray">{{ $t('common.add') }}</span>
                 </div>
@@ -301,20 +344,24 @@ onMounted(() => {
               <NButton type="primary" @click="handleSaveContract">{{ $t('common.save') }}</NButton>
             </NGi>
             <NGi>
-              <div class="font-500 mb-8px">{{ $t('page.personalSetting.business.contractMonitor') }}</div>
-              <div class="flex flex-wrap gap-8px mb-16px">
+              <div class="mb-8px font-500">{{ $t('page.personalSetting.business.contractMonitor') }}</div>
+              <div class="mb-16px flex flex-wrap gap-8px">
                 <div
                   v-for="(item, idx) in contractData.contractMonitorList"
                   :key="idx"
-                  class="flex flex-col items-center gap-4px p-8px border border-radius-8px"
+                  class="border-radius-8px flex flex-col items-center gap-4px border p-8px"
                 >
                   <NAvatar :size="38" :src="'/api' + item.photo" round />
                   <span class="text-12px">{{ item.name || item.userName }}</span>
                 </div>
                 <div
-                  class="flex flex-col items-center justify-center gap-4px p-8px border border-dashed border-radius-8px cursor-pointer hover:border-primary"
+                  class="border-radius-8px flex flex-col cursor-pointer items-center justify-center gap-4px border border-dashed p-8px hover:border-primary"
+                  role="button"
+                  tabindex="0"
                   @click="openUserSelector('contractMonitor', contractData.contractMonitorList)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <span class="i-ant-design-plus-circle-outlined text-20px text-gray" />
                   <span class="text-12px text-gray">{{ $t('common.add') }}</span>
                 </div>
@@ -329,20 +376,24 @@ onMounted(() => {
         <NCard :bordered="false" size="small">
           <NGrid :cols="1" :y-gap="24">
             <NGi>
-              <div class="font-500 mb-8px">{{ $t('page.personalSetting.business.recordMaintain') }}</div>
-              <div class="flex flex-wrap gap-8px mb-16px">
+              <div class="mb-8px font-500">{{ $t('page.personalSetting.business.recordMaintain') }}</div>
+              <div class="mb-16px flex flex-wrap gap-8px">
                 <div
                   v-for="(item, idx) in personData.recordMaintainList"
                   :key="idx"
-                  class="flex flex-col items-center gap-4px p-8px border border-radius-8px"
+                  class="border-radius-8px flex flex-col items-center gap-4px border p-8px"
                 >
                   <NAvatar :size="38" :src="'/api' + item.photo" round />
                   <span class="text-12px">{{ item.name || item.userName }}</span>
                 </div>
                 <div
-                  class="flex flex-col items-center justify-center gap-4px p-8px border border-dashed border-radius-8px cursor-pointer hover:border-primary"
+                  class="border-radius-8px flex flex-col cursor-pointer items-center justify-center gap-4px border border-dashed p-8px hover:border-primary"
+                  role="button"
+                  tabindex="0"
                   @click="openUserSelector('recordMaintain', personData.recordMaintainList)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <span class="i-ant-design-plus-circle-outlined text-20px text-gray" />
                   <span class="text-12px text-gray">{{ $t('common.add') }}</span>
                 </div>
@@ -350,20 +401,24 @@ onMounted(() => {
               <NButton type="primary" @click="handleSavePerson">{{ $t('common.save') }}</NButton>
             </NGi>
             <NGi>
-              <div class="font-500 mb-8px">{{ $t('page.personalSetting.business.recordMonitor') }}</div>
-              <div class="flex flex-wrap gap-8px mb-16px">
+              <div class="mb-8px font-500">{{ $t('page.personalSetting.business.recordMonitor') }}</div>
+              <div class="mb-16px flex flex-wrap gap-8px">
                 <div
                   v-for="(item, idx) in personData.recordMonitorList"
                   :key="idx"
-                  class="flex flex-col items-center gap-4px p-8px border border-radius-8px"
+                  class="border-radius-8px flex flex-col items-center gap-4px border p-8px"
                 >
                   <NAvatar :size="38" :src="'/api' + item.photo" round />
                   <span class="text-12px">{{ item.name || item.userName }}</span>
                 </div>
                 <div
-                  class="flex flex-col items-center justify-center gap-4px p-8px border border-dashed border-radius-8px cursor-pointer hover:border-primary"
+                  class="border-radius-8px flex flex-col cursor-pointer items-center justify-center gap-4px border border-dashed p-8px hover:border-primary"
+                  role="button"
+                  tabindex="0"
                   @click="openUserSelector('recordMonitor', personData.recordMonitorList)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <span class="i-ant-design-plus-circle-outlined text-20px text-gray" />
                   <span class="text-12px text-gray">{{ $t('common.add') }}</span>
                 </div>
@@ -378,20 +433,24 @@ onMounted(() => {
         <NCard :bordered="false" size="small">
           <NGrid :cols="1" :y-gap="24">
             <NGi>
-              <div class="font-500 mb-8px">{{ $t('page.personalSetting.business.internMaintain') }}</div>
-              <div class="flex flex-wrap gap-8px mb-16px">
+              <div class="mb-8px font-500">{{ $t('page.personalSetting.business.internMaintain') }}</div>
+              <div class="mb-16px flex flex-wrap gap-8px">
                 <div
                   v-for="(item, idx) in internData.internMaintainList"
                   :key="idx"
-                  class="flex flex-col items-center gap-4px p-8px border border-radius-8px"
+                  class="border-radius-8px flex flex-col items-center gap-4px border p-8px"
                 >
                   <NAvatar :size="38" :src="'/api' + item.photo" round />
                   <span class="text-12px">{{ item.name || item.userName }}</span>
                 </div>
                 <div
-                  class="flex flex-col items-center justify-center gap-4px p-8px border border-dashed border-radius-8px cursor-pointer hover:border-primary"
+                  class="border-radius-8px flex flex-col cursor-pointer items-center justify-center gap-4px border border-dashed p-8px hover:border-primary"
+                  role="button"
+                  tabindex="0"
                   @click="openUserSelector('internMaintain', internData.internMaintainList)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <span class="i-ant-design-plus-circle-outlined text-20px text-gray" />
                   <span class="text-12px text-gray">{{ $t('common.add') }}</span>
                 </div>
@@ -399,20 +458,24 @@ onMounted(() => {
               <NButton type="primary" @click="handleSaveIntern">{{ $t('common.save') }}</NButton>
             </NGi>
             <NGi>
-              <div class="font-500 mb-8px">{{ $t('page.personalSetting.business.internMonitor') }}</div>
-              <div class="flex flex-wrap gap-8px mb-16px">
+              <div class="mb-8px font-500">{{ $t('page.personalSetting.business.internMonitor') }}</div>
+              <div class="mb-16px flex flex-wrap gap-8px">
                 <div
                   v-for="(item, idx) in internData.internMonitorList"
                   :key="idx"
-                  class="flex flex-col items-center gap-4px p-8px border border-radius-8px"
+                  class="border-radius-8px flex flex-col items-center gap-4px border p-8px"
                 >
                   <NAvatar :size="38" :src="'/api' + item.photo" round />
                   <span class="text-12px">{{ item.name || item.userName }}</span>
                 </div>
                 <div
-                  class="flex flex-col items-center justify-center gap-4px p-8px border border-dashed border-radius-8px cursor-pointer hover:border-primary"
+                  class="border-radius-8px flex flex-col cursor-pointer items-center justify-center gap-4px border border-dashed p-8px hover:border-primary"
+                  role="button"
+                  tabindex="0"
                   @click="openUserSelector('internMonitor', internData.internMonitorList)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <span class="i-ant-design-plus-circle-outlined text-20px text-gray" />
                   <span class="text-12px text-gray">{{ $t('common.add') }}</span>
                 </div>
@@ -427,11 +490,7 @@ onMounted(() => {
         <NCard :bordered="false" size="small">
           <NForm :label-width="140">
             <NFormItem :label="$t('page.personalSetting.business.selectorType')">
-              <NSelect
-                v-model:value="selectorData.userSelectorType"
-                :options="selectorOptions"
-                class="w-300px"
-              />
+              <NSelect v-model:value="selectorData.userSelectorType" :options="selectorOptions" class="w-300px" />
               <NButton type="primary" class="ml-12px" @click="handleSaveSelector">
                 {{ $t('common.save') }}
               </NButton>
@@ -494,11 +553,7 @@ onMounted(() => {
         <NCard :bordered="false" size="small">
           <NForm :label-width="140" :y-gap="16">
             <NFormItem :label="$t('page.personalSetting.business.homepageTheme')">
-              <NSelect
-                v-model:value="infoData.homepageThematicType"
-                :options="thematicOptions"
-                class="w-200px"
-              />
+              <NSelect v-model:value="infoData.homepageThematicType" :options="thematicOptions" class="w-200px" />
             </NFormItem>
             <NFormItem :label="$t('page.personalSetting.business.articleType')">
               <NSelect
@@ -531,9 +586,5 @@ onMounted(() => {
     </NTabs>
   </NSpin>
 
-  <UserSelector
-    ref="userSelectorRef"
-    :limit="0"
-    @ok="userSelectorCallback"
-  />
+  <UserSelector ref="userSelectorRef" :limit="0" @ok="userSelectorCallback" />
 </template>

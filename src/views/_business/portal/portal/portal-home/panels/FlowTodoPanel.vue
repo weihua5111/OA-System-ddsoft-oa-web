@@ -3,18 +3,10 @@
  * 流程待办面板组件
  * 显示待办流程和流程统计的面板
  */
-import { ref, computed, onMounted } from 'vue';
-import { NGrid, NGi, NCard, NStatistic, NProgress, NIcon, NButton, NTooltip, useMessage } from 'naive-ui';
-
-import MiniPie from './components/MiniPie.vue';
+import { computed, onMounted, ref } from 'vue';
+import { NButton, NCard, NGi, NGrid, NIcon, NProgress, NStatistic, NTooltip, useMessage } from 'naive-ui';
 import PanelContainer from '../../components/PanelContainer.vue';
-
-const message = useMessage();
-
-interface Props {
-  config?: Record<string, any>;
-  panelData?: Record<string, any>;
-}
+import MiniPie from './components/MiniPie.vue';
 
 const props = withDefaults(defineProps<Props>(), {
   config: () => ({}),
@@ -24,6 +16,13 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   (e: 'refresh'): void;
 }>();
+
+const message = useMessage();
+
+interface Props {
+  config?: Record<string, any>;
+  panelData?: Record<string, any>;
+}
 
 // 状态
 const loading = ref(false);
@@ -112,9 +111,9 @@ async function loadFlowData() {
 function goToBusiness(key: number) {
   // 跳转到流程任务页面
   const routes: Record<number, string> = {
-    1: '/workflow/todo',      // 待办工作
-    2: '/workflow/done',       // 已办工作
-    4: '/workflow/reading'     // 待阅工作
+    1: '/workflow/todo', // 待办工作
+    2: '/workflow/done', // 已办工作
+    4: '/workflow/reading' // 待阅工作
   };
 
   const url = routes[key] || '/workflow/todo';
@@ -140,7 +139,14 @@ onMounted(() => {
       <NGrid :cols="4" :x-gap="16" :y-gap="16" class="flow-grid">
         <!-- 待办工作 -->
         <NGi>
-          <div class="flow-card" @click="goToBusiness(1)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <div
+            class="flow-card"
+            role="button"
+            tabindex="0"
+            @click="goToBusiness(1)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="flow-card-header">
               <span class="flow-card-title">待办工作</span>
               <NTooltip trigger="hover">
@@ -173,7 +179,14 @@ onMounted(() => {
 
         <!-- 在办工作 -->
         <NGi>
-          <div class="flow-card" @click="goToBusiness(2)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <div
+            class="flow-card"
+            role="button"
+            tabindex="0"
+            @click="goToBusiness(2)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="flow-card-header">
               <span class="flow-card-title">在办工作</span>
               <NTooltip trigger="hover">
@@ -214,7 +227,14 @@ onMounted(() => {
 
         <!-- 待阅工作 -->
         <NGi>
-          <div class="flow-card" @click="goToBusiness(4)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <div
+            class="flow-card"
+            role="button"
+            tabindex="0"
+            @click="goToBusiness(4)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="flow-card-header">
               <span class="flow-card-title">待阅工作</span>
               <NTooltip trigger="hover">
@@ -246,7 +266,14 @@ onMounted(() => {
 
         <!-- 工作数据饼图 -->
         <NGi>
-          <div class="flow-card pie-card" @click="goToBusiness(1)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <div
+            class="flow-card pie-card"
+            role="button"
+            tabindex="0"
+            @click="goToBusiness(1)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="flow-card-header">
               <span class="flow-card-title">工作数据</span>
             </div>
@@ -326,7 +353,13 @@ onMounted(() => {
   border-radius: 12px;
   padding: 16px;
   cursor: pointer;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
   height: 100%;
   min-height: 170px;
 }

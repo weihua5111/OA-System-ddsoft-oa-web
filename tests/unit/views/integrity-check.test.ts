@@ -4,17 +4,21 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/file', () => ({
   fetchIntegrityCheckResult: vi.fn(),
-  startIntegrityCheck: vi.fn(),
+  startIntegrityCheck: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/file-library/integrity-check', name: 'integritycheck', component: { template: '<div>Integrity Check</div>' } },
+  {
+    path: '/file-library/integrity-check',
+    name: 'integritycheck',
+    component: { template: '<div>Integrity Check</div>' }
+  }
 ];
 
 const mockCheckResult = {
@@ -26,8 +30,8 @@ const mockCheckResult = {
     failedFiles: 5,
     startTime: '2024-01-15 10:00:00',
     endTime: '2024-01-15 10:30:00',
-    status: 'completed',
-  },
+    status: 'completed'
+  }
 };
 
 describe('Integrity Check - 页面加载测试', () => {
@@ -51,7 +55,7 @@ describe('Integrity Check - 页面加载测试', () => {
     const { fetchIntegrityCheckResult } = await import('@/service/api/file');
     (fetchIntegrityCheckResult as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: null,
+      data: null
     });
 
     const result = await fetchIntegrityCheckResult();
@@ -106,7 +110,7 @@ describe('Integrity Check - 数据格式化测试', () => {
         idle: '未开始',
         running: '检查中',
         completed: '已完成',
-        failed: '失败',
+        failed: '失败'
       };
       return map[status] || '未知';
     };

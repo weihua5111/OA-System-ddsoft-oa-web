@@ -2,9 +2,8 @@
 /**
  * 流程选择器组件
  */
-import { ref, computed } from 'vue';
-import { NModal, NInput, NButton, NSpace, NTable, NCheckbox, NPagination, NTag, useMessage } from 'naive-ui';
-
+import { computed, ref } from 'vue';
+import { NButton, NCheckbox, NInput, NModal, NPagination, NSpace, NTable, NTag, useMessage } from 'naive-ui';
 
 interface FlowItem {
   id: string;
@@ -58,9 +57,8 @@ const filteredFlowList = computed(() => {
     return flowList.value;
   }
   const keyword = searchKeyword.value.toLowerCase();
-  return flowList.value.filter(flow => 
-    flow.flowName.toLowerCase().includes(keyword) || 
-    flow.flowKey.toLowerCase().includes(keyword)
+  return flowList.value.filter(
+    flow => flow.flowName.toLowerCase().includes(keyword) || flow.flowKey.toLowerCase().includes(keyword)
   );
 });
 
@@ -78,12 +76,10 @@ function handleFlowClick(flow: FlowItem) {
   const index = selectedFlows.value.findIndex(f => f.id === flow.id);
   if (index > -1) {
     selectedFlows.value.splice(index, 1);
+  } else if (props.multiple) {
+    selectedFlows.value.push(flow);
   } else {
-    if (props.multiple) {
-      selectedFlows.value.push(flow);
-    } else {
-      selectedFlows.value = [flow];
-    }
+    selectedFlows.value = [flow];
   }
 }
 
@@ -121,11 +117,7 @@ function handlePageChange(page: number) {
     <div class="flow-selector">
       <!-- 搜索框 -->
       <div class="search-bar">
-        <NInput
-          v-model:value="searchKeyword"
-          placeholder="搜索流程名称..."
-          clearable
-        >
+        <NInput v-model:value="searchKeyword" placeholder="搜索流程名称..." clearable>
           <template #prefix>
             <NIcon :component="SearchOutline" aria-hidden="true" />
           </template>
@@ -140,8 +132,12 @@ function handlePageChange(page: number) {
             v-for="flow in selectedFlows"
             :key="flow.id"
             class="selected-flow-item"
+            role="button"
+            tabindex="0"
             @click="handleFlowClick(flow)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <span class="flow-name">{{ flow.flowName }}</span>
             <NIcon :component="CloseOutline" size="14" class="close-icon" aria-hidden="true" />
           </div>
@@ -163,8 +159,8 @@ function handlePageChange(page: number) {
             v-for="flow in paginatedFlowList"
             :key="flow.id"
             :class="{ selected: isSelected(flow) }"
-            @click="handleFlowClick(flow)"
             style="cursor: pointer"
+            @click="handleFlowClick(flow)"
           >
             <td>
               <NCheckbox :checked="isSelected(flow)" />
@@ -184,7 +180,7 @@ function handlePageChange(page: number) {
           v-model:page="currentPage"
           :page-count="totalPages"
           :page-sizes="[10, 20, 50]"
-          :pageSlot="5"
+          :page-slot="5"
           @update:page="handlePageChange"
         />
       </div>
@@ -236,7 +232,13 @@ function handlePageChange(page: number) {
   background: rgb(var(--container-bg-color));
   border-radius: 4px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .selected-flow-item:hover {

@@ -3,20 +3,19 @@
  * 异常管理标签页
  * 功能：项目异常管理页面，包含AI异常预警、统计卡片、类型分布饼图、异常列表、趋势折线图
  */
-import { ref, computed, h } from 'vue';
-import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NGrid, NGi, useMessage } from 'naive-ui';
-
+import { computed, h, ref } from 'vue';
+import { NButton, NCard, NDataTable, NGi, NGrid, NIcon, NSpace, NTag, useMessage } from 'naive-ui';
 import {
   AlertCircleOutline,
-  WarningOutline,
+  CalendarOutline,
+  CheckmarkCircleOutline,
+  PieChartOutline,
   RefreshOutline,
   RocketOutline,
   TimeOutline,
   TodayOutline,
-  CalendarOutline,
-  CheckmarkCircleOutline,
   TrendingUpOutline,
-  PieChartOutline
+  WarningOutline
 } from '@vicons/ionicons5';
 
 const message = useMessage();
@@ -25,14 +24,94 @@ const message = useMessage();
 
 /** 异常列表数据 */
 const exceptionList = [
-  { id: 1, title: '服务器CPU使用率过高', type: '系统异常', severity: '致命', status: '处理中', reporter: '系统监控', reportTime: '2024-09-20 09:15', handler: '运维组', duration: '2小时' },
-  { id: 2, title: '数据库连接超时', type: '网络异常', severity: '严重', status: '待处理', reporter: '系统监控', reportTime: '2024-09-20 10:30', handler: '运维组', duration: '-' },
-  { id: 3, title: '接口响应时间异常', type: '性能异常', severity: '一般', status: '处理中', reporter: '性能监控', reportTime: '2024-09-19 14:20', handler: '开发组', duration: '5小时' },
-  { id: 4, title: '磁盘空间不足预警', type: '资源异常', severity: '严重', status: '已处理', reporter: '系统监控', reportTime: '2024-09-18 16:45', handler: '运维组', duration: '1天' },
-  { id: 5, title: '内存泄漏检测', type: '性能异常', severity: '一般', status: '已处理', reporter: '性能监控', reportTime: '2024-09-17 11:00', handler: '开发组', duration: '2天' },
-  { id: 6, title: '任务执行失败', type: '业务异常', severity: '轻微', status: '已处理', reporter: '任务调度', reportTime: '2024-09-16 08:30', handler: '开发组', duration: '3小时' },
-  { id: 7, title: '第三方服务调用失败', type: '集成异常', severity: '严重', status: '待处理', reporter: '接口监控', reportTime: '2024-09-20 08:00', handler: '集成组', duration: '-' },
-  { id: 8, title: '数据同步延迟', type: '数据异常', severity: '一般', status: '处理中', reporter: '数据监控', reportTime: '2024-09-19 20:15', handler: '数据组', duration: '12小时' }
+  {
+    id: 1,
+    title: '服务器CPU使用率过高',
+    type: '系统异常',
+    severity: '致命',
+    status: '处理中',
+    reporter: '系统监控',
+    reportTime: '2024-09-20 09:15',
+    handler: '运维组',
+    duration: '2小时'
+  },
+  {
+    id: 2,
+    title: '数据库连接超时',
+    type: '网络异常',
+    severity: '严重',
+    status: '待处理',
+    reporter: '系统监控',
+    reportTime: '2024-09-20 10:30',
+    handler: '运维组',
+    duration: '-'
+  },
+  {
+    id: 3,
+    title: '接口响应时间异常',
+    type: '性能异常',
+    severity: '一般',
+    status: '处理中',
+    reporter: '性能监控',
+    reportTime: '2024-09-19 14:20',
+    handler: '开发组',
+    duration: '5小时'
+  },
+  {
+    id: 4,
+    title: '磁盘空间不足预警',
+    type: '资源异常',
+    severity: '严重',
+    status: '已处理',
+    reporter: '系统监控',
+    reportTime: '2024-09-18 16:45',
+    handler: '运维组',
+    duration: '1天'
+  },
+  {
+    id: 5,
+    title: '内存泄漏检测',
+    type: '性能异常',
+    severity: '一般',
+    status: '已处理',
+    reporter: '性能监控',
+    reportTime: '2024-09-17 11:00',
+    handler: '开发组',
+    duration: '2天'
+  },
+  {
+    id: 6,
+    title: '任务执行失败',
+    type: '业务异常',
+    severity: '轻微',
+    status: '已处理',
+    reporter: '任务调度',
+    reportTime: '2024-09-16 08:30',
+    handler: '开发组',
+    duration: '3小时'
+  },
+  {
+    id: 7,
+    title: '第三方服务调用失败',
+    type: '集成异常',
+    severity: '严重',
+    status: '待处理',
+    reporter: '接口监控',
+    reportTime: '2024-09-20 08:00',
+    handler: '集成组',
+    duration: '-'
+  },
+  {
+    id: 8,
+    title: '数据同步延迟',
+    type: '数据异常',
+    severity: '一般',
+    status: '处理中',
+    reporter: '数据监控',
+    reportTime: '2024-09-19 20:15',
+    handler: '数据组',
+    duration: '12小时'
+  }
 ];
 
 /** 异常统计数据 */
@@ -96,19 +175,19 @@ const trendData = [
  * 致命-error、严重-warning、一般-info、轻微-default
  */
 const severityTagType: Record<string, { type: 'error' | 'warning' | 'info' | 'default'; color: string }> = {
-  '致命': { type: 'error', color: '#f5222d' },
-  '严重': { type: 'warning', color: '#faad14' },
-  '一般': { type: 'info', color: '#1890ff' },
-  '轻微': { type: 'default', color: '#8c8c8c' }
+  致命: { type: 'error', color: '#f5222d' },
+  严重: { type: 'warning', color: '#faad14' },
+  一般: { type: 'info', color: '#1890ff' },
+  轻微: { type: 'default', color: '#8c8c8c' }
 };
 
 /**
  * 状态标签类型映射
  */
 const statusTagType: Record<string, 'success' | 'info' | 'warning' | 'default'> = {
-  '待处理': 'warning',
-  '处理中': 'info',
-  '已处理': 'success'
+  待处理: 'warning',
+  处理中: 'info',
+  已处理: 'success'
 };
 
 // ==================== 计算属性 ====================
@@ -219,7 +298,9 @@ const lineChart = computed(() => {
   const pathD = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
 
   // 面积路径
-  const areaD = pathD + ` L ${points[points.length - 1].x} ${padding.top + chartHeight} L ${padding.left} ${padding.top + chartHeight} Z`;
+  const areaD = `${
+    pathD
+  } L ${points[points.length - 1].x} ${padding.top + chartHeight} L ${padding.left} ${padding.top + chartHeight} Z`;
 
   // Y轴刻度
   const yTicks = [];
@@ -276,11 +357,7 @@ const exceptionColumns = [
     align: 'center' as const,
     render: (row: any) => {
       const severityInfo = severityTagType[row.severity] || { type: 'default', color: '#999' };
-      return h(
-        NTag,
-        { type: severityInfo.type as any, size: 'small', round: true },
-        { default: () => row.severity }
-      );
+      return h(NTag, { type: severityInfo.type as any, size: 'small', round: true }, { default: () => row.severity });
     }
   },
   {
@@ -288,11 +365,8 @@ const exceptionColumns = [
     key: 'status',
     width: 90,
     align: 'center' as const,
-    render: (row: any) => h(
-      NTag,
-      { type: statusTagType[row.status] || 'default', size: 'small' },
-      { default: () => row.status }
-    )
+    render: (row: any) =>
+      h(NTag, { type: statusTagType[row.status] || 'default', size: 'small' }, { default: () => row.status })
   },
   {
     title: '发现人',
@@ -330,11 +404,11 @@ function handleRefresh() {
     <div class="page-header">
       <div class="page-title">
         <div class="title-left">
-          <NIcon :component="AlertCircleOutline" size="20" style="color: #f5222d;" aria-hidden="true" />
+          <NIcon :component="AlertCircleOutline" size="20" style="color: #f5222d" aria-hidden="true" />
           <span>异常管理</span>
         </div>
         <NTag class="ai-tag" size="small" type="info" round>
-          <NIcon :component="RocketOutline" size="12" style="margin-right: 4px;" aria-hidden="true" />
+          <NIcon :component="RocketOutline" size="12" style="margin-right: 4px" aria-hidden="true" />
           AI异常预警
         </NTag>
       </div>
@@ -350,11 +424,7 @@ function handleRefresh() {
 
     <!-- 统计卡片 -->
     <div class="stat-cards">
-      <div
-        v-for="card in statCards"
-        :key="card.key"
-        class="stat-card"
-      >
+      <div v-for="card in statCards" :key="card.key" class="stat-card">
         <div class="stat-card-icon" :style="{ background: card.color + '15', color: card.color }">
           <NIcon :component="card.icon" size="22" aria-hidden="true" />
         </div>
@@ -375,14 +445,18 @@ function handleRefresh() {
           <template #header>
             <div class="card-header">
               <div class="card-title-wrap">
-                <NIcon :component="PieChartOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
+                <NIcon :component="PieChartOutline" size="16" style="color: #1890ff" aria-hidden="true" />
                 <span class="card-title">异常类型分布</span>
               </div>
             </div>
           </template>
           <div class="donut-chart-container">
             <div class="donut-chart">
-              <svg :width="donutChart.size" :height="donutChart.size" :viewBox="`0 0 ${donutChart.size} ${donutChart.size}`">
+              <svg
+                :width="donutChart.size"
+                :height="donutChart.size"
+                :viewBox="`0 0 ${donutChart.size} ${donutChart.size}`"
+              >
                 <circle
                   :cx="donutChart.size / 2"
                   :cy="donutChart.size / 2"
@@ -425,11 +499,7 @@ function handleRefresh() {
               </svg>
             </div>
             <div class="donut-legend">
-              <div
-                v-for="item in exceptionTypeData"
-                :key="item.name"
-                class="legend-item"
-              >
+              <div v-for="item in exceptionTypeData" :key="item.name" class="legend-item">
                 <span class="legend-dot" :style="{ background: item.color }"></span>
                 <span class="legend-name">{{ item.name }}</span>
                 <span class="legend-value">{{ item.value }}</span>
@@ -443,13 +513,17 @@ function handleRefresh() {
           <template #header>
             <div class="card-header">
               <div class="card-title-wrap">
-                <NIcon :component="TrendingUpOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
+                <NIcon :component="TrendingUpOutline" size="16" style="color: #1890ff" aria-hidden="true" />
                 <span class="card-title">异常趋势（近30天）</span>
               </div>
             </div>
           </template>
           <div class="line-chart-container">
-            <svg :width="lineChart.width" :height="lineChart.height" :viewBox="`0 0 ${lineChart.width} ${lineChart.height}`">
+            <svg
+              :width="lineChart.width"
+              :height="lineChart.height"
+              :viewBox="`0 0 ${lineChart.width} ${lineChart.height}`"
+            >
               <!-- 网格线 -->
               <g class="grid-lines">
                 <line
@@ -492,8 +566,8 @@ function handleRefresh() {
               <!-- 面积填充 -->
               <defs>
                 <linearGradient id="lineGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" style="stop-color:#1890ff;stop-opacity:0.3" />
-                  <stop offset="100%" style="stop-color:#1890ff;stop-opacity:0.05" />
+                  <stop offset="0%" style="stop-color: #1890ff; stop-opacity: 0.3" />
+                  <stop offset="100%" style="stop-color: #1890ff; stop-opacity: 0.05" />
                 </linearGradient>
               </defs>
               <path :d="lineChart.areaD" fill="url(#lineGradient)" />
@@ -530,7 +604,7 @@ function handleRefresh() {
       <template #header>
         <div class="card-header">
           <div class="card-title-wrap">
-            <NIcon :component="WarningOutline" size="16" style="color: #faad14;" aria-hidden="true" />
+            <NIcon :component="WarningOutline" size="16" style="color: #faad14" aria-hidden="true" />
             <span class="card-title">异常列表</span>
           </div>
           <NSpace size="small">
@@ -611,7 +685,13 @@ function handleRefresh() {
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
   border: 1px solid #e8ecf0;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .stat-card:hover {

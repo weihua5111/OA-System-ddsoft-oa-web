@@ -3,14 +3,28 @@
  * 已保存的查询（Navicat 风格"保存的查询"）
  * 收藏/管理常用 SQL
  */
-import { ref, reactive, onMounted, computed, h } from 'vue';
-import { NModal, NSpace, NButton, NInput, NDataTable, NPopconfirm, NTabs, NTabPane, useMessage, NTag, NEmpty, NSpin, NCard } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
+import { computed, h, onMounted, reactive, ref } from 'vue';
 import {
-  fetchSavedQueryList, fetchSaveSavedQuery, fetchUpdateSavedQuery,
-  fetchDeleteSavedQuery
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import {
+  fetchDeleteSavedQuery,
+  fetchSaveSavedQuery,
+  fetchSavedQueryList,
+  fetchUpdateSavedQuery
 } from '@/service/api/database';
 import type { SavedQuery } from '@/service/api/database';
 
@@ -43,10 +57,7 @@ const filteredList = computed(() => {
   }
   if (searchKeyword.value) {
     const kw = searchKeyword.value.toLowerCase();
-    list = list.filter(q =>
-      (q.name || '').toLowerCase().includes(kw) ||
-      (q.sql || '').toLowerCase().includes(kw)
-    );
+    list = list.filter(q => (q.name || '').toLowerCase().includes(kw) || (q.sql || '').toLowerCase().includes(kw));
   }
   return list;
 });
@@ -55,12 +66,18 @@ const queryColumns: DataTableColumns<SavedQuery> = [
   { title: '名称', key: 'name', width: 200, ellipsis: { tooltip: true } },
   { title: '分组', key: 'folder', width: 100 },
   {
-    title: '标签', key: 'tags', width: 150,
-    render: (r) => h(NSpace, { size: 4 }, {
-      default: () => (r.tags || []).map((t: string) =>
-        h(NTag, { size: 'small', type: 'info', bordered: false }, () => t)
+    title: '标签',
+    key: 'tags',
+    width: 150,
+    render: r =>
+      h(
+        NSpace,
+        { size: 4 },
+        {
+          default: () =>
+            (r.tags || []).map((t: string) => h(NTag, { size: 'small', type: 'info', bordered: false }, () => t))
+        }
       )
-    })
   },
   { title: '创建时间', key: 'createTime', width: 160 }
 ];
@@ -120,15 +137,19 @@ onMounted(() => {
       <!-- 左侧文件夹 -->
       <div class="folder-panel">
         <div class="folder-title">
-          <n-icon aria-hidden="true"><i class="i-material-symbols-folder" /></n-icon>
+          <NIcon aria-hidden="true"><i class="i-material-symbols-folder" /></NIcon>
           <span>分组</span>
         </div>
         <div
           class="folder-item"
           :class="{ active: !selectedFolder }"
+          role="button"
+          tabindex="0"
           @click="selectedFolder = null"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <n-icon aria-hidden="true"><i class="i-material-symbols-list" /></n-icon>
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <NIcon aria-hidden="true"><i class="i-material-symbols-list" /></NIcon>
           <span>全部</span>
           <NTag :bordered="false" size="small">{{ queryList.length }}</NTag>
         </div>
@@ -137,9 +158,13 @@ onMounted(() => {
           :key="f"
           class="folder-item"
           :class="{ active: selectedFolder === f }"
+          role="button"
+          tabindex="0"
           @click="selectedFolder = f"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <n-icon aria-hidden="true"><i class="i-material-symbols-folder" /></n-icon>
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <NIcon aria-hidden="true"><i class="i-material-symbols-folder" /></NIcon>
           <span>{{ f }}</span>
         </div>
         <div v-if="!folders.length" class="empty-hint">暂无分组</div>
@@ -147,15 +172,12 @@ onMounted(() => {
 
       <!-- 右侧查询列表 -->
       <div class="query-panel">
-        <NSpace align="center" style="margin-bottom: 8px;">
-          <NInput
-            v-model:value="searchKeyword"
-            placeholder="搜索查询..."
-            clearable
-            style="width: 240px"
-          />
+        <NSpace align="center" style="margin-bottom: 8px">
+          <NInput v-model:value="searchKeyword" placeholder="搜索查询..." clearable style="width: 240px" />
           <NButton @click="loadList">
-            <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-refresh" /></n-icon></template>
+            <template #icon>
+              <NIcon aria-hidden="true"><i class="i-material-symbols-refresh" /></NIcon>
+            </template>
             刷新
           </NButton>
           <span class="text-12px text-gray-500">提示：双击使用、点击编辑/删除</span>
@@ -168,10 +190,12 @@ onMounted(() => {
             :bordered="true"
             size="small"
             :max-height="500"
-            :row-props="(row: any) => ({
-              onDblclick: () => useQuery(row),
-              style: 'cursor: pointer;'
-            })"
+            :row-props="
+              (row: any) => ({
+                onDblclick: () => useQuery(row),
+                style: 'cursor: pointer;'
+              })
+            "
           />
           <NEmpty v-if="!loading && !filteredList.length" description="暂无保存的查询" />
         </NSpin>
@@ -179,18 +203,18 @@ onMounted(() => {
         <NDivider />
 
         <div class="actions">
-        <NPopconfirm @positive-click="(q: any) => handleDelete(q)" :disabled="!filteredList.length">
-          <template #trigger>
-            <NButton type="error" size="small" :disabled="!filteredList.length">
-              <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-delete" /></n-icon></template>
-              删除所选
-            </NButton>
-          </template>
-          <span>确定删除？</span>
-        </NPopconfirm>
-          <span class="text-12px text-gray-500">
-            提示：在 SQL 编辑器中点击"收藏"按钮可将当前 SQL 保存到此处
-          </span>
+          <NPopconfirm :disabled="!filteredList.length" @positive-click="(q: any) => handleDelete(q)">
+            <template #trigger>
+              <NButton type="error" size="small" :disabled="!filteredList.length">
+                <template #icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols-delete" /></NIcon>
+                </template>
+                删除所选
+              </NButton>
+            </template>
+            <span>确定删除？</span>
+          </NPopconfirm>
+          <span class="text-12px text-gray-500">提示：在 SQL 编辑器中点击"收藏"按钮可将当前 SQL 保存到此处</span>
         </div>
       </div>
     </div>
@@ -263,6 +287,10 @@ onMounted(() => {
   gap: 12px;
 }
 
-.text-12px { font-size: 12px; }
-.text-gray-500 { color: #6b7280; }
+.text-12px {
+  font-size: 12px;
+}
+.text-gray-500 {
+  color: #6b7280;
+}
 </style>

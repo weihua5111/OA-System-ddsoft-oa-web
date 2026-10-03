@@ -3,11 +3,25 @@
  * 文件上传组件
  * 支持拖拽上传和点击上传
  */
-import { ref, computed, watch } from 'vue';
-import { NUpload, NUploadDragger, NButton, NProgress, NIcon, useMessage } from 'naive-ui';
+import { computed, ref, watch } from 'vue';
+import { NButton, NIcon, NProgress, NUpload, NUploadDragger, useMessage } from 'naive-ui';
 import type { UploadFile, UploadRequestOptions } from 'naive-ui';
 
+const props = withDefaults(defineProps<Props>(), {
+  buttonText: '上传文件',
+  showButton: true,
+  showDragger: false,
+  maxSize: 100,
+  disabled: false,
+  parentId: '',
+  path: ''
+});
 
+const emit = defineEmits<{
+  (e: 'success', file: any): void;
+  (e: 'error', error: any): void;
+  (e: 'progress', progress: number, file: UploadFile): void;
+}>();
 
 defineOptions({
   name: 'FileUploader'
@@ -31,22 +45,6 @@ interface Props {
   /** 上传到的路径 */
   path?: string;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  buttonText: '上传文件',
-  showButton: true,
-  showDragger: false,
-  maxSize: 100,
-  disabled: false,
-  parentId: '',
-  path: ''
-});
-
-const emit = defineEmits<{
-  (e: 'success', file: any): void;
-  (e: 'error', error: any): void;
-  (e: 'progress', progress: number, file: UploadFile): void;
-}>();
 
 const message = useMessage();
 
@@ -101,7 +99,7 @@ async function customRequest(options: UploadRequestOptions) {
 
     const xhr = new XMLHttpRequest();
 
-    xhr.upload.onprogress = (e) => {
+    xhr.upload.onprogress = e => {
       if (e.lengthComputable) {
         const percent = Math.round((e.loaded / e.total) * 100);
         onProgress?.({ event: e, percent } as any);
@@ -138,7 +136,6 @@ async function customRequest(options: UploadRequestOptions) {
     xhr.setRequestHeader('Access-Token', token);
     xhr.setRequestHeader('userAccessToken', token);
     xhr.send(formData);
-
   } catch (error) {
     console.error('上传异常:', error);
     message.error('上传异常');
@@ -148,7 +145,7 @@ async function customRequest(options: UploadRequestOptions) {
 }
 
 // 处理文件变化
-watch(fileList, (newList) => {
+watch(fileList, newList => {
   // 可以在此处处理文件列表变化
 });
 
@@ -184,9 +181,7 @@ defineExpose({ clearFiles, removeFile, fileList });
             <NIcon size="48" depth="3" aria-hidden="true">
               <span style="font-size: 48px">📁</span>
             </NIcon>
-            <p style="margin: 8px 0 0">
-              点击或者拖拽文件到该区域来上传
-            </p>
+            <p style="margin: 8px 0 0">点击或者拖拽文件到该区域来上传</p>
             <p style="margin: 4px 0 0; font-size: 13px; color: #999">
               {{ uploadTip }}
             </p>

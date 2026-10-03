@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NAvatar, NBadge, NEmpty, NSpin, useMessage } from 'naive-ui';
+import { computed, onMounted, ref } from 'vue';
+import { NAvatar, NBadge, NCard, NEmpty, NGi, NGrid, NSpin, useMessage } from 'naive-ui';
 
+const props = withDefaults(defineProps<Props>(), {
+  data: null
+});
 
 defineOptions({
   name: 'StyleEight'
@@ -18,10 +21,6 @@ interface AppItem {
 interface Props {
   data?: any;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  data: null
-});
 
 const message = useMessage();
 
@@ -101,8 +100,12 @@ onMounted(() => {
           :key="category.key"
           class="tag"
           :class="{ active: activeCategory === category.key }"
+          role="button"
+          tabindex="0"
           @click="handleCategoryChange(category.key)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           {{ category.title }}
         </span>
       </div>
@@ -118,9 +121,13 @@ onMounted(() => {
               v-for="(app, index) in appList"
               :key="app.id"
               class="showcase-item"
-              :class="{ 'large': index === 0 || index % 5 === 0 }"
+              :class="{ large: index === 0 || index % 5 === 0 }"
+              role="button"
+              tabindex="0"
               @click="openApp(app)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <NCard hoverable class="showcase-card">
                 <div class="card-inner">
                   <div class="card-icon">
@@ -191,7 +198,13 @@ onMounted(() => {
   color: #666;
   font-size: 14px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 
@@ -219,7 +232,13 @@ onMounted(() => {
 .showcase-card {
   height: 100%;
   border-radius: 12px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .showcase-card:hover {

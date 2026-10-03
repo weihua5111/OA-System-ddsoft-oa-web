@@ -2,8 +2,10 @@
  * DataTable 通用数据表格组件单元测试
  * @description 测试基于 NDataTable 的数据表格封装组件
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import DataTable from '@/components/common/data-table.vue';
 
 vi.mock('@/store/modules/theme', () => ({
   useThemeStore: () => ({
@@ -17,8 +19,6 @@ vi.mock('@/store/modules/theme', () => ({
     }
   })
 }));
-
-import DataTable from '@/components/common/data-table.vue';
 
 describe('DataTable 通用数据表格组件测试', () => {
   let wrapper: VueWrapper<any>;

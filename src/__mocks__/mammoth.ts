@@ -1,7 +1,8 @@
-﻿// Stub for mammoth - component uses dynamic import
+// Stub for mammoth - component uses dynamic import
 export default {
-  convertToHtml: () => Promise.resolve({
-    value: '',
-    messages: []
-  })
+  convertToHtml: () =>
+    Promise.resolve({
+      value: '',
+      messages: []
+    })
 };

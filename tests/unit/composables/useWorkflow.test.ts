@@ -2,7 +2,15 @@
  * useWorkflow 单元测试
  * 测试工作流相关 API 封装功能
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  fetchCancelProcess,
+  fetchDefinitionDetail,
+  fetchDefinitionList,
+  fetchProcessInstance,
+  fetchStartProcess,
+  fetchUrgeProcess
+} from '@/service/api/workflow';
 import { useWorkflow } from '@/composables/useWorkflow';
 
 vi.mock('@/service/api/workflow', () => ({
@@ -11,17 +19,8 @@ vi.mock('@/service/api/workflow', () => ({
   fetchStartProcess: vi.fn(),
   fetchProcessInstance: vi.fn(),
   fetchCancelProcess: vi.fn(),
-  fetchUrgeProcess: vi.fn(),
+  fetchUrgeProcess: vi.fn()
 }));
-
-import {
-  fetchDefinitionList,
-  fetchDefinitionDetail,
-  fetchStartProcess,
-  fetchProcessInstance,
-  fetchCancelProcess,
-  fetchUrgeProcess,
-} from '@/service/api/workflow';
 
 describe('useWorkflow', () => {
   beforeEach(() => {
@@ -86,9 +85,7 @@ describe('useWorkflow', () => {
 
     it('加载中应该设置 loading 为 true', async () => {
       let resolveFn: () => void;
-      (fetchDefinitionList as any).mockImplementation(
-        () => new Promise(r => resolveFn = r)
-      );
+      (fetchDefinitionList as any).mockImplementation(() => new Promise(r => (resolveFn = r)));
 
       const workflow = useWorkflow();
       const promise = workflow.loadDefinitions();

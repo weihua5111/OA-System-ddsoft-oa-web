@@ -2,9 +2,10 @@
  * 客服管理 E2E 测试
  * @description 测试客服列表、创建客服工单、回复工单、关闭工单全链路 E2E 测试
  */
-import { test, expect, Page } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS } from './utils/test-helpers';
-import { waitForLoadingSpinner, waitForModalOpen, waitForModalClose } from './utils/wait-helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
+import { waitForLoadingSpinner, waitForModalClose, waitForModalOpen } from './utils/wait-helpers';
 
 /** 客服管理页面对象 */
 class ServicePage {
@@ -17,11 +18,15 @@ class ServicePage {
   }
 
   async waitForReady() {
-    await this.page.waitForSelector('.n-card, [class*="service"], [class*="toolbar"]', { timeout: 10000 }).catch(() => {});
+    await this.page
+      .waitForSelector('.n-card, [class*="service"], [class*="toolbar"]', { timeout: 10000 })
+      .catch(() => {});
   }
 
   async clickNewService() {
-    const addBtn = this.page.locator('button:has-text("新建"), button:has-text("新增"), button:has-text("创建"), button:has-text("添加")').first();
+    const addBtn = this.page
+      .locator('button:has-text("新建"), button:has-text("新增"), button:has-text("创建"), button:has-text("添加")')
+      .first();
     if (await addBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
       await addBtn.click();
       await waitForModalOpen(this.page);
@@ -29,7 +34,9 @@ class ServicePage {
   }
 
   async searchService(keyword: string) {
-    const searchInput = this.page.locator('input[placeholder*="搜索"], input[placeholder*="名称"], .n-input input').first();
+    const searchInput = this.page
+      .locator('input[placeholder*="搜索"], input[placeholder*="名称"], .n-input input')
+      .first();
     if (await searchInput.isVisible({ timeout: 3000 }).catch(() => false)) {
       await searchInput.fill(keyword);
       await searchInput.press('Enter');
@@ -149,7 +156,9 @@ test.describe('客服工单创建', () => {
     const count = await inputs.count();
     expect(count).toBeGreaterThan(0);
 
-    const nameInput = page.locator('input[placeholder*="名称"], input[placeholder*="标题"], input[placeholder*="工单"]').first();
+    const nameInput = page
+      .locator('input[placeholder*="名称"], input[placeholder*="标题"], input[placeholder*="工单"]')
+      .first();
     if (await nameInput.isVisible({ timeout: 3000 }).catch(() => false)) {
       await nameInput.fill(`自动化客服工单_${Date.now()}`);
     }
@@ -203,7 +212,9 @@ test.describe('客服工单详情与回复', () => {
     await servicePage.goto();
     await servicePage.clickFirstRow();
 
-    const closeBtn = page.locator('button:has-text("关闭"), button:has-text("完结"), button:has-text("关闭工单")').first();
+    const closeBtn = page
+      .locator('button:has-text("关闭"), button:has-text("完结"), button:has-text("关闭工单")')
+      .first();
     if (await closeBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
       await closeBtn.click();
       await waitForLoadingSpinner(page);

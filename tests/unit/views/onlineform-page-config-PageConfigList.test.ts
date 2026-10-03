@@ -2,8 +2,8 @@
  * 页面配置列表测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/onlineform/page-config', () => ({
@@ -12,22 +12,36 @@ vi.mock('@/service/api/onlineform/page-config', () => ({
   createPageConfig: vi.fn(),
   updatePageConfig: vi.fn(),
   deletePageConfig: vi.fn(),
-  deletePageConfigBatch: vi.fn(),
+  deletePageConfigBatch: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/onlineform/page-config/list', name: 'page-config-list', component: { template: '<div>PageConfigList</div>' } },
+  {
+    path: '/onlineform/page-config/list',
+    name: 'page-config-list',
+    component: { template: '<div>PageConfigList</div>' }
+  }
 ];
 
-const mockConfigList = createPaginatedResponse([
-  { id: '1', pageCode: 'code1', pageName: '配置A', configType: 'component', createBy: '张三', createTime: '2024-01-01' },
-  { id: '2', pageCode: 'code2', pageName: '配置B', configType: 'layout', createBy: '李四', createTime: '2024-01-02' },
-], 2);
+const mockConfigList = createPaginatedResponse(
+  [
+    {
+      id: '1',
+      pageCode: 'code1',
+      pageName: '配置A',
+      configType: 'component',
+      createBy: '张三',
+      createTime: '2024-01-01'
+    },
+    { id: '2', pageCode: 'code2', pageName: '配置B', configType: 'layout', createBy: '李四', createTime: '2024-01-02' }
+  ],
+  2
+);
 
 const configTypeOptions = [
   { label: '布局', value: 'layout' },
-  { label: '组件', value: 'component' },
+  { label: '组件', value: 'component' }
 ];
 
 describe('页面配置列表 - 页面加载', () => {

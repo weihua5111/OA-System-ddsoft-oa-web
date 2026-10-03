@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 20260428-修复：设计器国际化 hook
  * 直接使用主应用 vue-i18n 的 locale 状态，
  * Element Plus locale 使用同步单例，避免动态 import 时序问题。
@@ -6,7 +6,7 @@
 import { computed } from 'vue';
 import { useI18n as i18n } from 'vue-i18n';
 import { changeLocale } from '@/views/design/plugins/i18n';
-import { getElLocale, DESIGN_LANG_ZH, DESIGN_LANG_EN } from '@/views/design/plugins/i18n/elLocale';
+import { DESIGN_LANG_EN, DESIGN_LANG_ZH, getElLocale } from '@/views/design/plugins/i18n/elLocale';
 
 const useI18n = () => {
   const resolved = i18n();

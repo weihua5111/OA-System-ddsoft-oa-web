@@ -1,16 +1,39 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 业务入口配置组件
  * 功能需求：
  * 1. 业务入口列表管理
  * 2. 业务入口编辑（标题、颜色、字重、简介、业务选择、菜单配置、样式、图片等）
  */
-import { shallowRef, shallowReactive, ref, computed, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NInputNumber, NSwitch, NButton, NSpin, NSelect, NSpace, NColorPicker, NModal, NDataTable, NImage, NImageGroup, NUpload, NPopconfirm, NEmpty, NDivider, useMessage, NScrollbar, NTreeSelect } from 'naive-ui';
-import type { DataTableColumns, UploadFileInfo, TreeSelectOption } from 'naive-ui';
-
-
+import { computed, onMounted, ref, shallowReactive, shallowRef } from 'vue';
 import { h } from 'vue';
+import {
+  NButton,
+  NCard,
+  NColorPicker,
+  NDataTable,
+  NDivider,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NImage,
+  NImageGroup,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTreeSelect,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, TreeSelectOption, UploadFileInfo } from 'naive-ui';
 import { $t } from '@/locales';
 
 // 定义选项接口
@@ -54,7 +77,7 @@ const appCategoryTree = shallowRef<TreeSelectOption[]>([]);
 // ========== 模态框状态 ==========
 const modalVisible = ref(false);
 const editingItem = shallowReactive<AddBusinessItem>(createEmptyItem());
-const isEdit = computed(() => !!editingItem.id);
+const isEdit = computed(() => Boolean(editingItem.id));
 
 // ========== 图片预览 ==========
 const previewVisible = ref(false);
@@ -99,22 +122,34 @@ const columns: DataTableColumns<AddBusinessItem> = [
     title: '标题颜色',
     key: 'titleColor',
     width: 100,
-    render: (row) => row.titleColor
-      ? h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
-          h('div', { style: { width: '20px', height: '20px', backgroundColor: row.titleColor, borderRadius: '4px', border: '1px solid #ddd' } }),
-          h('span', {}, row.titleColor)
-        ])
-      : '-'
+    render: row =>
+      row.titleColor
+        ? h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
+            h('div', {
+              style: {
+                width: '20px',
+                height: '20px',
+                backgroundColor: row.titleColor,
+                borderRadius: '4px',
+                border: '1px solid #ddd'
+              }
+            }),
+            h('span', {}, row.titleColor)
+          ])
+        : '-'
   },
   {
     title: '图片',
     key: 'imageUrl',
     width: 80,
-    render: (row) => row.imageUrl
-      ? h(NImage, { src: row.imageUrl, width: 40, height: 40, previewDisabled: true })
-      : '-'
+    render: row => (row.imageUrl ? h(NImage, { src: row.imageUrl, width: 40, height: 40, previewDisabled: true }) : '-')
   },
-  { title: '样式', key: 'styleType', width: 80, render: (row) => styleOptions.find(o => o.value === row.styleType)?.label || '-' },
+  {
+    title: '样式',
+    key: 'styleType',
+    width: 80,
+    render: row => styleOptions.find(o => o.value === row.styleType)?.label || '-'
+  },
   { title: '排序', key: 'sort', width: 60 },
   { title: '创建时间', key: 'createTime', width: 160 },
   {
@@ -122,17 +157,22 @@ const columns: DataTableColumns<AddBusinessItem> = [
     key: 'actions',
     width: 180,
     fixed: 'right',
-    render: (row) => h(NSpace, { size: 'small' }, () => [
-      h(NButton, { size: 'small', type: 'primary', onClick: () => handleEdit(row) }, { default: () => '编辑' }),
-      h(NButton, { size: 'small', type: 'warning', onClick: () => handleCopyUrl(row) }, { default: () => '复制URL' }),
-      h(NPopconfirm, {
-        onPositiveClick: () => handleDelete(row)
-      }, {
-        trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => '删除' }),
-        positiveText: '确认',
-        negativeText: '取消'
-      })
-    ])
+    render: row =>
+      h(NSpace, { size: 'small' }, () => [
+        h(NButton, { size: 'small', type: 'primary', onClick: () => handleEdit(row) }, { default: () => '编辑' }),
+        h(NButton, { size: 'small', type: 'warning', onClick: () => handleCopyUrl(row) }, { default: () => '复制URL' }),
+        h(
+          NPopconfirm,
+          {
+            onPositiveClick: () => handleDelete(row)
+          },
+          {
+            trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => '删除' }),
+            positiveText: '确认',
+            negativeText: '取消'
+          }
+        )
+      ])
   }
 ];
 
@@ -251,11 +291,14 @@ async function handleDelete(row: AddBusinessItem) {
 
 function handleCopyUrl(row: AddBusinessItem) {
   const url = `${window.location.origin}/project/AddBusiness?id=${row.id}`;
-  navigator.clipboard.writeText(url).then(() => {
-    message.success('URL已复制到剪贴板');
-  }).catch(() => {
-    message.error('复制失败，请手动复制');
-  });
+  navigator.clipboard
+    .writeText(url)
+    .then(() => {
+      message.success('URL已复制到剪贴板');
+    })
+    .catch(() => {
+      message.error('复制失败，请手动复制');
+    });
 }
 
 // ========== 图片上传 ==========
@@ -281,20 +324,20 @@ function handlePreviewImage(url: string) {
 
 // ========== 栏目选择 ==========
 function handleCarouselCategoryChange(value: number | null, option: TreeSelectOption | null) {
-  editingItem.carouselCategory = value != null ? { id: value, name: option?.label as string || '' } : undefined;
+  editingItem.carouselCategory = value != null ? { id: value, name: (option?.label as string) || '' } : undefined;
 }
 
 function handleAppCategoryChange(value: number | null, option: TreeSelectOption | null) {
-  editingItem.appCategory = value != null ? { id: value, name: option?.label as string || '' } : undefined;
+  editingItem.appCategory = value != null ? { id: value, name: (option?.label as string) || '' } : undefined;
 }
 
 // ========== 信息栏目多选 ==========
 const informationCategoryValue = computed({
   get: () => editingItem.informationCategories.map(c => c.id),
-  set: (val) => {
+  set: val => {
     editingItem.informationCategories = (val as number[]).map(id => ({
       id,
-      name: categoryTree.value.find(n => n.key === id)?.label as string || ''
+      name: (categoryTree.value.find(n => n.key === id)?.label as string) || ''
     }));
   }
 });
@@ -348,12 +391,18 @@ onMounted(() => {
             </NGi>
             <NGi>
               <NFormItem :label="$t('page.personalSetting.addBusiness.name')" required>
-                <NInput v-model:value="editingItem.name" :placeholder="$t('page.personalSetting.addBusiness.namePlaceholder')" />
+                <NInput
+                  v-model:value="editingItem.name"
+                  :placeholder="$t('page.personalSetting.addBusiness.namePlaceholder')"
+                />
               </NFormItem>
             </NGi>
             <NGi>
               <NFormItem :label="$t('page.personalSetting.addBusiness.title')">
-                <NInput v-model:value="editingItem.title" :placeholder="$t('page.personalSetting.addBusiness.titlePlaceholder')" />
+                <NInput
+                  v-model:value="editingItem.title"
+                  :placeholder="$t('page.personalSetting.addBusiness.titlePlaceholder')"
+                />
               </NFormItem>
             </NGi>
             <NGi>
@@ -464,7 +513,15 @@ onMounted(() => {
                   >
                     <NButton size="small" type="primary">{{ $t('common.upload') }}</NButton>
                   </NUpload>
-                  <NButton size="small" type="info" @click="handlePreviewImage(editingItem.imageUrl)" v-if="editingItem.imageUrl" class="ml-8px">预览</NButton>
+                  <NButton
+                    v-if="editingItem.imageUrl"
+                    size="small"
+                    type="info"
+                    class="ml-8px"
+                    @click="handlePreviewImage(editingItem.imageUrl)"
+                  >
+                    预览
+                  </NButton>
                 </div>
                 <NImageGroup v-if="editingItem.imageUrl" class="mt-8px">
                   <NImage :src="editingItem.imageUrl" width="120" height="80" object-fit="cover" />

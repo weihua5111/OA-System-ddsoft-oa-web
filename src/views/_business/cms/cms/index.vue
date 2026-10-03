@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { NButton, NCard, NGrid, NGridItem, NSpace, NStatistic, NTag, NText, NScrollbar, NIcon } from 'naive-ui';
-
+import { NButton, NCard, NGrid, NGridItem, NIcon, NScrollbar, NSpace, NStatistic, NTag, NText } from 'naive-ui';
 import SvgIcon from '@/components/custom/svg-icon.vue';
 
 const route = useRoute();
-const activeTab = ref(route.query.tab as string || 'article');
+const activeTab = ref((route.query.tab as string) || 'article');
 
 // 菜单配置
 const menuItems = [
@@ -75,16 +74,20 @@ watch(
         <NCard
           :bordered="activeTab === item.key"
           hoverable
-          :class="['cms-card cursor-pointer', { active: activeTab === item.key }]"
-          @click="activeTab = item.key; navigateTo(item.path)"
+          class="cms-card cursor-pointer"
+          :class="[{ active: activeTab === item.key }]"
+          @click="
+            activeTab = item.key;
+            navigateTo(item.path);
+          "
         >
           <div class="flex items-center gap-12px">
             <div class="cms-icon-wrapper">
               <SvgIcon :icon="item.icon" class="text-28px" />
             </div>
-            <div class="flex-1 min-w-0">
-              <div class="text-14px font-medium truncate">{{ item.label }}</div>
-              <div class="text-12px text-gray-500 mt-4px truncate">{{ item.description }}</div>
+            <div class="min-w-0 flex-1">
+              <div class="truncate text-14px font-medium">{{ item.label }}</div>
+              <div class="mt-4px truncate text-12px text-gray-500">{{ item.description }}</div>
             </div>
             <SvgIcon icon="material-symbols:chevron-right" class="text-20px text-gray-400" />
           </div>
@@ -93,11 +96,11 @@ watch(
     </NGrid>
 
     <NCard :bordered="false" class="cms-info-card">
-      <div class="flex items-center gap-16px mb-16px">
+      <div class="mb-16px flex items-center gap-16px">
         <SvgIcon :icon="currentItem.icon" class="text-32px text-primary" />
         <div>
           <div class="text-18px font-medium">{{ currentItem.label }}</div>
-          <div class="text-14px text-gray-500 mt-4px">{{ currentItem.description }}</div>
+          <div class="mt-4px text-14px text-gray-500">{{ currentItem.description }}</div>
         </div>
         <NButton type="primary" class="ml-auto" @click="navigateTo(currentItem.path)">
           <template #icon>
@@ -198,7 +201,13 @@ watch(
 }
 
 .cms-card {
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   border: 2px solid transparent;
 
   &.active {
@@ -238,7 +247,13 @@ watch(
   border-radius: 8px;
   background: var(--n-color);
   border: 1px solid var(--n-border-color);
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 
   &:hover {
     border-color: var(--n-primary-color);

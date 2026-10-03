@@ -2,9 +2,9 @@
  * projectList 组件测试
  * @description tests/unit/views/project-project-projectList.test.ts 组件测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { ref, reactive, computed, nextTick } from 'vue';
+import { computed, nextTick, reactive, ref } from 'vue';
+import { VueWrapper, mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => {
   const useMessage = () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() });
@@ -19,7 +19,7 @@ vi.mock('@vicons/ionicons5', () => ({
   SearchOutline: { name: 'SearchOutline' },
   RefreshOutline: { name: 'RefreshOutline' },
   EyeOutline: { name: 'EyeOutline' },
-  DownloadOutline: { name: 'DownloadOutline' },
+  DownloadOutline: { name: 'DownloadOutline' }
 }));
 
 vi.mock('@/hooks/business/auth', () => ({ useAuth: () => ({ hasAuth: () => true }) }));
@@ -72,7 +72,8 @@ describe('projectList 组件 - 数据验证测试', () => {
   it('搜索参数验证应正确', () => {
     const validateSearch = (params: Record<string, any>) => {
       if (params.pageNum !== undefined && params.pageNum < 1) return '页码必须大于0';
-      if (params.pageSize !== undefined && (params.pageSize < 1 || params.pageSize > 100)) return '每页数量必须在1-100之间';
+      if (params.pageSize !== undefined && (params.pageSize < 1 || params.pageSize > 100))
+        return '每页数量必须在1-100之间';
       return null;
     };
     expect(validateSearch({ pageNum: 1, pageSize: 20 })).toBeNull();
@@ -109,7 +110,7 @@ describe('projectList 组件 - 响应格式测试', () => {
   it('列表数据格式化应正确', () => {
     const listData = [
       { id: 1, name: '测试1', status: 0 },
-      { id: 2, name: '测试2', status: 1 },
+      { id: 2, name: '测试2', status: 1 }
     ];
     expect(listData).toHaveLength(2);
     expect(listData[0].id).toBe(1);
@@ -141,7 +142,7 @@ describe('projectList 组件 - 工具函数测试', () => {
   it('字符串截断应正确', () => {
     const truncate = (str: string, length: number) => {
       if (!str || str.length <= length) return str;
-      return str.substring(0, length) + '...';
+      return `${str.substring(0, length)}...`;
     };
     expect(truncate('测试字符串', 10)).toBe('测试字符串');
     expect(truncate('这是一个很长的字符串', 4)).toBe('这是一个...');

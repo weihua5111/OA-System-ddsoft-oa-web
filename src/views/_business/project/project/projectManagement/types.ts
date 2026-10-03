@@ -1,7 +1,7 @@
 /**
  * 项目管理模块类型定义
  * ProjectManagement 模块
- * 
+ *
  * 定义项目管理相关的接口类型
  */
 import type { UserInfo } from '@/types';
@@ -698,7 +698,7 @@ export {
   type ProjectSaveRequest,
   type ProjectStage,
   type ProjectFormData,
-  
+
   // 甘特图相关
   type GanttNode,
   type GanttTableRow,
@@ -706,11 +706,11 @@ export {
   type GanttStyle,
   type TaskItem,
   type TaskProjectItem,
-  
+
   // 树形相关
   type ProjectTreeNode,
   type TreeTableColumn,
-  
+
   // 评论相关
   type CommentItem,
   type CommentSubmitParams,

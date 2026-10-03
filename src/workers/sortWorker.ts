@@ -47,7 +47,7 @@ interface WorkerFileItem {
 }
 
 /** 请求ID计数器 */
-let requestIdCounter = 0;
+const requestIdCounter = 0;
 
 /**
  * 【对齐trunk trunk/src/utils/sortWorker:Web Worker排序】

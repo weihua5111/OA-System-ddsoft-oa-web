@@ -2,8 +2,8 @@
  * useThemeStore 单元测试
  * 测试主题状态管理
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { setActivePinia, createPinia } from 'pinia';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useThemeStore } from '@/store/modules/theme';
 
 // Mock @vueuse/core
@@ -19,12 +19,12 @@ vi.mock('@vueuse/core', () => ({
     pause: vi.fn(),
     resume: vi.fn()
   })),
-  useEventListener: vi.fn(() => vi.fn()),
+  useEventListener: vi.fn(() => vi.fn())
 }));
 
 // Mock @sa/color
 vi.mock('@sa/color', () => ({
-  getPaletteColorByNumber: vi.fn((color: string) => color),
+  getPaletteColorByNumber: vi.fn((color: string) => color)
 }));
 
 // Mock @/utils/storage
@@ -32,8 +32,8 @@ vi.mock('@/utils/storage', () => ({
   localStg: {
     get: vi.fn(() => null),
     set: vi.fn(),
-    remove: vi.fn(),
-  },
+    remove: vi.fn()
+  }
 }));
 
 // Mock @/store/modules/auth
@@ -42,7 +42,7 @@ vi.mock('@/store/modules/auth', () => ({
     userInfo: {
       user: { userName: 'test-user' }
     }
-  })),
+  }))
 }));
 
 // Mock theme shared utilities
@@ -68,7 +68,7 @@ vi.mock('@/store/modules/theme/shared', () => ({
   getNaiveTheme: vi.fn(() => ({})),
   addThemeVarsToGlobal: vi.fn(),
   toggleCssDarkMode: vi.fn(),
-  toggleAuxiliaryColorModes: vi.fn(),
+  toggleAuxiliaryColorModes: vi.fn()
 }));
 
 // Mock pinia toRefs - convert plain object to {key: {value}} so store setup works
@@ -86,7 +86,7 @@ vi.mock('pinia', async () => {
         result[key] = { value: obj[key] };
       }
       return result;
-    },
+    }
   };
 });
 

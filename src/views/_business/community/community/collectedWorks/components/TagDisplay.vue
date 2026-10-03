@@ -4,7 +4,20 @@
  * 支持标签的展示、筛选、编辑
  * @author chenweihua
  */
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
+
+const props = withDefaults(defineProps<Props>(), {
+  tags: () => [],
+  readonly: false,
+  maxShow: 0,
+  tagType: 'default',
+  clickable: false
+});
+
+const emit = defineEmits<{
+  (e: 'tag-click', tag: string): void;
+  (e: 'tags-change', tags: string[]): void;
+}>();
 
 defineOptions({ name: 'TagDisplay' });
 
@@ -20,19 +33,6 @@ interface Props {
   /** 是否可点击筛选 */
   clickable?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  tags: () => [],
-  readonly: false,
-  maxShow: 0,
-  tagType: 'default',
-  clickable: false
-});
-
-const emit = defineEmits<{
-  (e: 'tag-click', tag: string): void;
-  (e: 'tags-change', tags: string[]): void;
-}>();
 
 const localTags = ref<string[]>([]);
 
@@ -89,7 +89,7 @@ parseTags();
 
     <!-- 标签列表 -->
     <template v-else>
-      <n-tag
+      <NTag
         v-for="(tag, index) in displayTags.visible"
         :key="index"
         :type="getTagColor(index)"
@@ -100,25 +100,19 @@ parseTags();
         @click="handleTagClick(tag)"
       >
         {{ tag }}
-      </n-tag>
+      </NTag>
 
       <!-- 隐藏的标签数量 -->
-      <n-tooltip v-if="displayTags.hidden > 0" trigger="hover">
+      <NTooltip v-if="displayTags.hidden > 0" trigger="hover">
         <template #trigger>
-          <n-tag type="info" :bordered="false" size="small" round>
-            +{{ displayTags.hidden }}
-          </n-tag>
+          <NTag type="info" :bordered="false" size="small" round>+{{ displayTags.hidden }}</NTag>
         </template>
         <div class="hidden-tags">
-          <span
-            v-for="(tag, index) in localTags.slice(maxShow)"
-            :key="index"
-            class="hidden-tag-item"
-          >
+          <span v-for="(tag, index) in localTags.slice(maxShow)" :key="index" class="hidden-tag-item">
             {{ tag }}
           </span>
         </div>
-      </n-tooltip>
+      </NTooltip>
     </template>
   </div>
 </template>

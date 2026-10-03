@@ -2,18 +2,17 @@
 /**
  * 评论子组件
  * 用于展示嵌套回复的评论列表
- * 
+ *
  * 功能说明：
  * 1. 评论列表展示
  * 2. 嵌套回复
  * 3. 点赞功能
  * 4. 评论操作
  */
-import { ref, computed } from 'vue';
-import { NAvatar, NButton, NInput, NIcon, NSpace, NEmpty, NSpin, useMessage } from 'naive-ui';
-
+import { computed, ref } from 'vue';
+import { NAvatar, NButton, NEmpty, NIcon, NInput, NSpace, NSpin, useMessage } from 'naive-ui';
 import type { CommentItem } from '../types';
-import { fetchProjectCommentList, addProjectComment, likeProjectComment } from '../api';
+import { addProjectComment, fetchProjectCommentList, likeProjectComment } from '../api';
 
 interface Props {
   /** 项目ID */
@@ -54,16 +53,16 @@ function formatTime(timeStr?: string): string {
   const date = new Date(timeStr);
   const now = new Date();
   const diff = now.getTime() - date.getTime();
-  
+
   const minutes = Math.floor(diff / 60000);
   const hours = Math.floor(diff / 3600000);
   const days = Math.floor(diff / 86400000);
-  
+
   if (minutes < 1) return '刚刚';
   if (minutes < 60) return `${minutes}分钟前`;
   if (hours < 24) return `${hours}小时前`;
   if (days < 7) return `${days}天前`;
-  
+
   return timeStr.substring(0, 10);
 }
 
@@ -75,9 +74,9 @@ function getAvatar(user?: { photo?: string }): string {
 /** 加载评论列表 */
 async function loadComments() {
   if (!props.projectId) return;
-  
+
   localLoading.value = true;
-  
+
   try {
     const res = await fetchProjectCommentList(props.projectId);
     if (res?.code === '0') {
@@ -97,7 +96,7 @@ async function submitComment() {
     message.warning('请输入评论内容');
     return;
   }
-  
+
   try {
     await addProjectComment({
       projectId: props.projectId,
@@ -119,7 +118,7 @@ async function submitReply() {
     message.warning('请输入回复内容');
     return;
   }
-  
+
   try {
     await addProjectComment({
       projectId: props.projectId,
@@ -182,12 +181,7 @@ defineExpose({
           :autosize="{ minRows: 2, maxRows: 4 }"
         />
         <div class="input-actions">
-          <NButton
-            type="primary"
-            size="small"
-            :disabled="!newComment.trim()"
-            @click="submitComment"
-          >
+          <NButton type="primary" size="small" :disabled="!newComment.trim()" @click="submitComment">
             <template #icon>
               <NIcon :component="SendOutline" aria-hidden="true" />
             </template>
@@ -210,12 +204,7 @@ defineExpose({
         :autosize="{ minRows: 2, maxRows: 4 }"
       />
       <div class="input-actions">
-        <NButton
-          type="primary"
-          size="small"
-          :disabled="!replyContent.trim()"
-          @click="submitReply"
-        >
+        <NButton type="primary" size="small" :disabled="!replyContent.trim()" @click="submitReply">
           <template #icon>
             <NIcon :component="SendOutline" aria-hidden="true" />
           </template>
@@ -231,18 +220,10 @@ defineExpose({
       </div>
 
       <div v-else class="comment-list">
-        <div
-          v-for="comment in commentList"
-          :key="comment.id"
-          class="comment-item"
-        >
+        <div v-for="comment in commentList" :key="comment.id" class="comment-item">
           <!-- 主评论 -->
           <div class="comment-main">
-            <NAvatar
-              :size="40"
-              round
-              :src="getAvatar(comment.createUser)"
-            />
+            <NAvatar :size="40" round :src="getAvatar(comment.createUser)" />
             <div class="comment-content">
               <div class="comment-header">
                 <span class="comment-author">{{ comment.createUser?.name || '匿名用户' }}</span>
@@ -261,11 +242,7 @@ defineExpose({
                   </template>
                   {{ comment.likeCount || 0 }}
                 </NButton>
-                <NButton
-                  size="tiny"
-                  quaternary
-                  @click="showReplyInput(comment)"
-                >
+                <NButton size="tiny" quaternary @click="showReplyInput(comment)">
                   <template #icon>
                     <NIcon :component="ChatboxEllipsesOutline" aria-hidden="true" />
                   </template>
@@ -277,16 +254,8 @@ defineExpose({
 
           <!-- 子评论 -->
           <div v-if="comment.children && comment.children.length > 0" class="comment-replies">
-            <div
-              v-for="reply in comment.children"
-              :key="reply.id"
-              class="reply-item"
-            >
-              <NAvatar
-                :size="32"
-                round
-                :src="getAvatar(reply.createUser)"
-              />
+            <div v-for="reply in comment.children" :key="reply.id" class="reply-item">
+              <NAvatar :size="32" round :src="getAvatar(reply.createUser)" />
               <div class="reply-content">
                 <div class="reply-header">
                   <span class="reply-author">{{ reply.createUser?.name || '匿名用户' }}</span>
@@ -306,11 +275,7 @@ defineExpose({
                     </template>
                     {{ reply.likeCount || 0 }}
                   </NButton>
-                  <NButton
-                    size="tiny"
-                    quaternary
-                    @click="showReplyInput(comment)"
-                  >
+                  <NButton size="tiny" quaternary @click="showReplyInput(comment)">
                     <template #icon>
                       <NIcon :component="ChatboxEllipsesOutline" aria-hidden="true" />
                     </template>

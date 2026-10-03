@@ -3,11 +3,9 @@
  * 图片上传组件
  * 支持拖拽上传、预览、删除
  */
-import { ref, computed } from 'vue';
-import { NUpload, NButton, NSpace, NImage, NImageGroup, NIcon, useMessage, NProgress } from 'naive-ui';
+import { computed, ref } from 'vue';
+import { NButton, NIcon, NImage, NImageGroup, NProgress, NSpace, NUpload, useMessage } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
-
-
 
 interface Props {
   modelValue?: string[];
@@ -39,7 +37,7 @@ const canUpload = computed(() => fileList.value.length < props.limit);
 // 上传请求配置
 const uploadRequest = async ({ file }: { file: UploadFileInfo }) => {
   // 模拟上传，实际项目中替换为真实API
-  return new Promise<{ url: string }>((resolve) => {
+  return new Promise<{ url: string }>(resolve => {
     setTimeout(() => {
       // 模拟返回图片URL
       const url = URL.createObjectURL(file.file as File);
@@ -76,9 +74,7 @@ function handleRemove({ file }: { file: UploadFileInfo }) {
 
 // 更新绑定的值
 function updateValue() {
-  const urls = fileList.value
-    .filter(f => f.status === 'finished' && f.url)
-    .map(f => f.url as string);
+  const urls = fileList.value.filter(f => f.status === 'finished' && f.url).map(f => f.url as string);
   emit('update:modelValue', urls);
   emit('change', urls);
 }
@@ -134,10 +130,22 @@ defineExpose({ setUrls });
         class="file-item"
         :class="{ 'upload-success': file.status === 'finished', 'upload-error': file.status === 'error' }"
       >
-        <div class="file-preview" @click="handlePreview(file)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="file-preview"
+          role="button"
+          tabindex="0"
+          @click="handlePreview(file)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <img v-if="file.url" :src="file.url" :alt="file.name" />
           <div v-else class="upload-loading">
-            <NProgress v-if="file.percent !== undefined" type="line" :percentage="file.percent" :show-indicator="false" />
+            <NProgress
+              v-if="file.percent !== undefined"
+              type="line"
+              :percentage="file.percent"
+              :show-indicator="false"
+            />
           </div>
         </div>
         <div class="file-actions">

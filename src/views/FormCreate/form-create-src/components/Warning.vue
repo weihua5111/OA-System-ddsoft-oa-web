@@ -1,46 +1,42 @@
-<template>
-    <el-tooltip
-        effect="dark"
-        placement="top-start"
-        popper-class="_fd-warning-pop"
-    >
-        <template #content>
-            <span v-html="tooltip"></span>
-        </template>
-        <template v-if="$slots.default">
-            <span class="_fd-warning-text">
-                <slot></slot>
-            </span>
-        </template>
-        <template v-else>
-            <i class="fc-icon icon-question"></i>
-        </template>
-    </el-tooltip>
-</template>
-
 <script>
-import {defineComponent} from 'vue';
+import { defineComponent } from 'vue';
 
 export default defineComponent({
-    name: 'Warning',
-    props: {
-        tooltip: String,
-    },
-    data() {
-        return {}
-    },
+  name: 'Warning',
+  props: {
+    tooltip: String
+  },
+  data() {
+    return {};
+  }
 });
 </script>
 
+<template>
+  <ElTooltip effect="dark" placement="top-start" popper-class="_fd-warning-pop">
+    <template #content>
+      <span v-html="tooltip"></span>
+    </template>
+    <template v-if="$slots.default">
+      <span class="_fd-warning-text">
+        <slot></slot>
+      </span>
+    </template>
+    <template v-else>
+      <i class="fc-icon icon-question"></i>
+    </template>
+  </ElTooltip>
+</template>
+
 <style>
 ._fd-warning-pop {
-    max-width: 400px;
+  max-width: 400px;
 }
 
 ._fd-warning-text {
-    text-decoration: underline;
-    text-decoration-style: dashed;
-    text-underline-offset: 3px;
-    cursor: help;
+  text-decoration: underline;
+  text-decoration-style: dashed;
+  text-underline-offset: 3px;
+  cursor: help;
 }
 </style>

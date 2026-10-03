@@ -2,25 +2,26 @@
  * 业务管理视图测试 - 招聘/服务/产品/价格管理
  * @description 测试 recruit, service, product, price 视图
  */
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api', () => ({
   fetchRecruitList: vi.fn(() => Promise.resolve({ rows: [], total: 0 })),
   fetchPublicRecruitList: vi.fn(() => Promise.resolve({ rows: [], total: 0 })),
-  fetchHotRecruitList: vi.fn(() => Promise.resolve({ rows: [], total: 0 })),
+  fetchHotRecruitList: vi.fn(() => Promise.resolve({ rows: [], total: 0 }))
 }));
 
 vi.mock('@/service/api/modules/service', () => ({
   fetchServiceList: vi.fn(() => Promise.resolve({ list: [], total: 0 })),
   deleteService: vi.fn(() => Promise.resolve()),
-  fetchServiceStat: vi.fn(() => Promise.resolve({ count: 0 })),
+  fetchServiceStat: vi.fn(() => Promise.resolve({ count: 0 }))
 }));
 
 vi.mock('@/hooks', () => ({
   useDownload: vi.fn(() => ({ download: vi.fn() })),
   useDict: vi.fn(() => ({ dictData: {} })),
-  useNaivePaginatedTable: vi.fn(() => ({ loading: false })),
+  useNaivePaginatedTable: vi.fn(() => ({ loading: false }))
 }));
 
 describe('RecruitList 招聘管理视图', () => {
@@ -39,7 +40,16 @@ describe('RecruitList 招聘管理视图', () => {
       const handleViewDetail = vi.fn();
       const handleApply = vi.fn();
       const toggleViewMode = vi.fn();
-      return { loadData, handleSearch, handleReset, handlePageChange, handlePageSizeChange, handleViewDetail, handleApply, toggleViewMode };
+      return {
+        loadData,
+        handleSearch,
+        handleReset,
+        handlePageChange,
+        handlePageSizeChange,
+        handleViewDetail,
+        handleApply,
+        toggleViewMode
+      };
     },
     template: '<div class="recruit-list"><button @click="toggleViewMode">切换视图</button></div>'
   };
@@ -119,7 +129,8 @@ describe('ServiceList 服务管理视图', () => {
       const copyToClipboard = vi.fn();
       return { loadData, loadStat, viewDetail, handleAdd, handleEdit, handleDelete, handleRefresh, copyToClipboard };
     },
-    template: '<div class="service-list"><button @click="handleAdd">新增</button><button @click="viewDetail">查看</button></div>'
+    template:
+      '<div class="service-list"><button @click="handleAdd">新增</button><button @click="viewDetail">查看</button></div>'
   };
 
   afterEach(() => wrapper?.unmount());
@@ -216,9 +227,26 @@ describe('PriceList 价格管理视图', () => {
       const handleBatchDelete = vi.fn();
       const handleExport = vi.fn();
       const handlePrint = vi.fn();
-      return { loadData, handleSearch, handleReset, handleStateFilter, handlePageChange, openModal, goToDetail, handleCopy, handleDelete, toggleState, handleBatchOnline, handleBatchOffline, handleBatchDelete, handleExport, handlePrint };
+      return {
+        loadData,
+        handleSearch,
+        handleReset,
+        handleStateFilter,
+        handlePageChange,
+        openModal,
+        goToDetail,
+        handleCopy,
+        handleDelete,
+        toggleState,
+        handleBatchOnline,
+        handleBatchOffline,
+        handleBatchDelete,
+        handleExport,
+        handlePrint
+      };
     },
-    template: '<div class="price-list"><button @click="handleBatchOnline">批量上线</button><button @click="handleBatchOffline">批量下线</button></div>'
+    template:
+      '<div class="price-list"><button @click="handleBatchOnline">批量上线</button><button @click="handleBatchOffline">批量下线</button></div>'
   };
 
   afterEach(() => wrapper?.unmount());

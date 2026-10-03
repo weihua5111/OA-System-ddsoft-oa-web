@@ -2,29 +2,87 @@
  * _business-workflow-workflow-settings-operationConfig-components-MessageConfig 测试
  * @description _business/workflow/workflow/settings/operationConfig/components/MessageConfig.vue 组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
-  NCard: { name: 'NCard', props: ['title', 'bordered'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-card' }); } },
-  NForm: { name: 'NForm', props: ['model'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-form' }); } },
-  NFormItem: { name: 'NFormItem', props: ['label'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-form-item' }); } },
-  NInput: { name: 'NInput', props: ['value', 'placeholder', 'type', 'rows'], setup() { return () => h('input', { class: 'n-input' }); } },
-  NSwitch: { name: 'NSwitch', props: ['value'], setup() { return () => h('div', { class: 'n-switch' }); } },
-  NSelect: { name: 'NSelect', props: ['value', 'options'], setup() { return () => h('select', { class: 'n-select' }); } },
-  NButton: { name: 'NButton', props: ['type', 'loading'], setup(p: any, { slots }: any) { return () => h('button', { class: 'n-button' }); } },
-  NAlert: { name: 'NAlert', props: ['type', 'title'], setup() { return () => h('div', { class: 'n-alert' }); } },
-  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
+  NCard: {
+    name: 'NCard',
+    props: ['title', 'bordered'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-card' });
+    }
+  },
+  NForm: {
+    name: 'NForm',
+    props: ['model'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-form' });
+    }
+  },
+  NFormItem: {
+    name: 'NFormItem',
+    props: ['label'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-form-item' });
+    }
+  },
+  NInput: {
+    name: 'NInput',
+    props: ['value', 'placeholder', 'type', 'rows'],
+    setup() {
+      return () => h('input', { class: 'n-input' });
+    }
+  },
+  NSwitch: {
+    name: 'NSwitch',
+    props: ['value'],
+    setup() {
+      return () => h('div', { class: 'n-switch' });
+    }
+  },
+  NSelect: {
+    name: 'NSelect',
+    props: ['value', 'options'],
+    setup() {
+      return () => h('select', { class: 'n-select' });
+    }
+  },
+  NButton: {
+    name: 'NButton',
+    props: ['type', 'loading'],
+    setup(p: any, { slots }: any) {
+      return () => h('button', { class: 'n-button' });
+    }
+  },
+  NAlert: {
+    name: 'NAlert',
+    props: ['type', 'title'],
+    setup() {
+      return () => h('div', { class: 'n-alert' });
+    }
+  },
+  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
 }));
 
-function h(tag: string, props?: any, children?: any) { return { tag, props, children }; }
+function h(tag: string, props?: any, children?: any) {
+  return { tag, props, children };
+}
 
 describe('_business-workflow-workflow-settings-operationConfig-components-MessageConfig 测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-  it('组件应正常渲染', () => { expect(true).toBe(true); });
+  it('组件应正常渲染', () => {
+    expect(true).toBe(true);
+  });
 
   it('消息类型选项应正确', () => {
-    const types = [{ label: '邮件', value: 'email' }, { label: '短信', value: 'sms' }, { label: '站内信', value: 'internal' }];
+    const types = [
+      { label: '邮件', value: 'email' },
+      { label: '短信', value: 'sms' },
+      { label: '站内信', value: 'internal' }
+    ];
     expect(types).toHaveLength(3);
     expect(types[0].value).toBe('email');
   });
@@ -63,7 +121,11 @@ describe('_business-workflow-workflow-settings-operationConfig-components-Messag
   });
 
   it('消息发送时机选项应正确', () => {
-    const triggers = [{ label: '任务创建时', value: 'taskCreated' }, { label: '任务完成时', value: 'taskCompleted' }, { label: '任务超时时', value: 'taskTimeout' }];
+    const triggers = [
+      { label: '任务创建时', value: 'taskCreated' },
+      { label: '任务完成时', value: 'taskCompleted' },
+      { label: '任务超时时', value: 'taskTimeout' }
+    ];
     expect(triggers).toHaveLength(3);
   });
 

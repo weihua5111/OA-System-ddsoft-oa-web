@@ -2,8 +2,8 @@
  * LayoutHeader 组件测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/store/modules/auth', () => ({
   useUserStore: vi.fn(() => ({
@@ -11,10 +11,10 @@ vi.mock('@/store/modules/auth', () => ({
       userId: '1',
       userName: 'admin',
       nickName: '管理员',
-      avatar: 'https://example.com/avatar.jpg',
+      avatar: 'https://example.com/avatar.jpg'
     },
-    token: 'mock-token',
-  })),
+    token: 'mock-token'
+  }))
 }));
 
 describe('LayoutHeader - 组件渲染测试', () => {
@@ -24,7 +24,7 @@ describe('LayoutHeader - 组件渲染测试', () => {
 
   it('应正确显示用户头像', () => {
     const userInfo = {
-      avatar: 'https://example.com/avatar.jpg',
+      avatar: 'https://example.com/avatar.jpg'
     };
 
     expect(userInfo.avatar).toBeTruthy();
@@ -33,7 +33,7 @@ describe('LayoutHeader - 组件渲染测试', () => {
 
   it('应正确显示默认头像', () => {
     const userInfo = {
-      avatar: '',
+      avatar: ''
     };
 
     const getAvatar = (avatar: string) => {
@@ -46,7 +46,7 @@ describe('LayoutHeader - 组件渲染测试', () => {
   it('应正确显示用户名', () => {
     const userInfo = {
       userName: 'admin',
-      nickName: '管理员',
+      nickName: '管理员'
     };
 
     expect(userInfo.userName).toBeTruthy();
@@ -64,7 +64,7 @@ describe('LayoutHeader - 通知功能测试', () => {
     const notifications = [
       { id: '1', read: true },
       { id: '2', read: false },
-      { id: '3', read: false },
+      { id: '3', read: false }
     ];
 
     const unreadCount = notifications.filter(n => !n.read).length;
@@ -136,7 +136,7 @@ describe('LayoutHeader - 面包屑导航测试', () => {
     const breadcrumbs = [
       { title: '首页', path: '/' },
       { title: '工作流', path: '/workflow' },
-      { title: '任务', path: '/workflow/task' },
+      { title: '任务', path: '/workflow/task' }
     ];
 
     expect(breadcrumbs).toHaveLength(3);
@@ -148,8 +148,8 @@ describe('LayoutHeader - 面包屑导航测试', () => {
       history: createWebHistory(),
       routes: [
         { path: '/', name: 'home' },
-        { path: '/workflow', name: 'workflow' },
-      ],
+        { path: '/workflow', name: 'workflow' }
+      ]
     });
 
     const navigateToBreadcrumb = (path: string) => {
@@ -166,7 +166,7 @@ describe('LayoutHeader - 用户菜单测试', () => {
     const menuItems = [
       { key: 'personal-center', label: '个人中心' },
       { key: 'settings', label: '个人设置' },
-      { key: 'logout', label: '退出登录' },
+      { key: 'logout', label: '退出登录' }
     ];
 
     expect(menuItems.some(m => m.key === 'personal-center')).toBe(true);
@@ -176,7 +176,7 @@ describe('LayoutHeader - 用户菜单测试', () => {
     const menuItems = [
       { key: 'personal-center', label: '个人中心' },
       { key: 'settings', label: '个人设置' },
-      { key: 'logout', label: '退出登录' },
+      { key: 'logout', label: '退出登录' }
     ];
 
     expect(menuItems.some(m => m.key === 'settings')).toBe(true);
@@ -186,7 +186,7 @@ describe('LayoutHeader - 用户菜单测试', () => {
     const menuItems = [
       { key: 'personal-center', label: '个人中心' },
       { key: 'settings', label: '个人设置' },
-      { key: 'logout', label: '退出登录' },
+      { key: 'logout', label: '退出登录' }
     ];
 
     expect(menuItems.some(m => m.key === 'logout')).toBe(true);

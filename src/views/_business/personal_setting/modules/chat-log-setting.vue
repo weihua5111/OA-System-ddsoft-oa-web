@@ -1,25 +1,6 @@
-<template>
-  <n-modal
-    v-model:show="showVisible"
-    preset="card"
-    title="日志"
-    :width="1000"
-    @close="handleCancel"
-  >
-    <n-data-table
-      :columns="columns"
-      :data="tableData"
-      :pagination="pagination"
-      remote
-      :bordered="true"
-    />
-  </n-modal>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive } from 'vue';
+import { reactive, ref } from 'vue';
 import { NDataTable, NModal } from 'naive-ui';
-
 import { fetchGetReplyLog } from '@/service/api/system/personal-setting';
 
 defineOptions({ name: 'ChatLogSetting' });
@@ -28,27 +9,27 @@ const columns = [
   {
     title: '姓名',
     key: 'userName',
-    width: 100,
+    width: 100
   },
   {
     title: '时间',
     key: 'createTime',
-    width: 160,
+    width: 160
   },
   {
     title: '输入内容',
     key: 'inputContent',
-    width: 200,
+    width: 200
   },
   {
     title: '响应内容',
-    key: 'content',
+    key: 'content'
   },
   {
     title: '选择内容',
     key: 'selectedUrl',
-    width: 200,
-  },
+    width: 200
+  }
 ];
 
 interface TableRow {
@@ -62,7 +43,7 @@ interface TableRow {
 const qparams = reactive({
   pageNo: 1,
   pageSize: 20,
-  imAutoReplyExpandSettingId: null as number | null,
+  imAutoReplyExpandSettingId: null as number | null
 });
 
 // Naive UI NDataTable 分页配置（服务端分页，数据由接口返回）
@@ -81,7 +62,7 @@ const pagination = reactive({
     qparams.pageSize = pageSize;
     qparams.pageNo = 1;
     getTableData();
-  },
+  }
 });
 
 const tableData = ref<TableRow[]>([]);
@@ -109,6 +90,12 @@ async function getTableData() {
 }
 
 defineExpose({
-  showModal,
+  showModal
 });
 </script>
+
+<template>
+  <NModal v-model:show="showVisible" preset="card" title="日志" :width="1000" @close="handleCancel">
+    <NDataTable :columns="columns" :data="tableData" :pagination="pagination" remote :bordered="true" />
+  </NModal>
+</template>

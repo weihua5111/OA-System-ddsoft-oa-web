@@ -7,7 +7,6 @@
 import { ref } from 'vue';
 import { NIcon } from 'naive-ui';
 
-
 defineOptions({ name: 'DownloadClient' });
 
 const activePlatform = ref<'pc' | 'mobile' | 'mac' | 'linux'>('pc');
@@ -23,19 +22,8 @@ const platforms = [
     downloadUrl: '#',
     md5: 'a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6',
     size: '128 MB',
-    features: [
-      '完整功能支持',
-      'Windows 10 及以上',
-      '支持 ARM64 架构',
-      '自动更新',
-      '深色模式'
-    ],
-    whatsNew: [
-      '性能优化：启动速度提升 30%',
-      '新增工作流草稿自动保存',
-      '修复文件上传中断问题',
-      '社区模块全面升级'
-    ]
+    features: ['完整功能支持', 'Windows 10 及以上', '支持 ARM64 架构', '自动更新', '深色模式'],
+    whatsNew: ['性能优化：启动速度提升 30%', '新增工作流草稿自动保存', '修复文件上传中断问题', '社区模块全面升级']
   },
   {
     key: 'mac',
@@ -47,18 +35,8 @@ const platforms = [
     downloadUrl: '#',
     md5: 'b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7',
     size: '156 MB',
-    features: [
-      'M 系列芯片原生支持',
-      '支持 macOS 12 Monterey 及以上',
-      'Apple Silicon 优化',
-      '自动更新',
-      '深色模式'
-    ],
-    whatsNew: [
-      '适配 macOS Sequoia',
-      '新增通知中心小组件',
-      '性能优化：内存占用降低 20%'
-    ]
+    features: ['M 系列芯片原生支持', '支持 macOS 12 Monterey 及以上', 'Apple Silicon 优化', '自动更新', '深色模式'],
+    whatsNew: ['适配 macOS Sequoia', '新增通知中心小组件', '性能优化：内存占用降低 20%']
   },
   {
     key: 'linux',
@@ -70,16 +48,8 @@ const platforms = [
     downloadUrl: '#',
     md5: 'c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8',
     size: '98 MB',
-    features: [
-      'Ubuntu 20.04+ / Debian 11+ / CentOS 8+',
-      '支持 x64 和 ARM64',
-      'AppImage 便携版',
-      'DEB / RPM 包'
-    ],
-    whatsNew: [
-      '新增 AppImage 便携版',
-      '修复 Wayland 下的显示问题'
-    ]
+    features: ['Ubuntu 20.04+ / Debian 11+ / CentOS 8+', '支持 x64 和 ARM64', 'AppImage 便携版', 'DEB / RPM 包'],
+    whatsNew: ['新增 AppImage 便携版', '修复 Wayland 下的显示问题']
   },
   {
     key: 'mobile',
@@ -91,19 +61,8 @@ const platforms = [
     downloadUrl: '#',
     md5: '',
     size: 'Android 68 MB / iOS 85 MB',
-    features: [
-      'Android 8.0+',
-      'iOS 14.0+',
-      '原生应用体验',
-      '扫码登录 PC 端',
-      '消息推送通知'
-    ],
-    whatsNew: [
-      '全新 UI 界面',
-      '支持 Face ID / 指纹解锁',
-      '新增工作流审批快捷操作',
-      '离线缓存支持'
-    ]
+    features: ['Android 8.0+', 'iOS 14.0+', '原生应用体验', '扫码登录 PC 端', '消息推送通知'],
+    whatsNew: ['全新 UI 界面', '支持 Face ID / 指纹解锁', '新增工作流审批快捷操作', '离线缓存支持']
   }
 ];
 
@@ -184,8 +143,12 @@ const systemRequirements = {
         :key="p.key"
         class="platform-tab"
         :class="{ active: activePlatform === p.key }"
+        role="button"
+        tabindex="0"
         @click="selectPlatform(p.key as any)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         <span class="tab-label">{{ p.label }}</span>
         <span class="tab-arch">{{ p.arch }}</span>
       </div>
@@ -194,37 +157,37 @@ const systemRequirements = {
     <div class="download-content">
       <!-- 左侧：版本信息 -->
       <div class="left-panel">
-        <n-card class="version-card">
+        <NCard class="version-card">
           <div class="version-header">
             <div class="version-title">
               <h2>{{ currentPlatform.label }} 客户端</h2>
-              <n-tag type="success" size="small">v{{ currentPlatform.latestVersion }}</n-tag>
+              <NTag type="success" size="small">v{{ currentPlatform.latestVersion }}</NTag>
             </div>
             <p class="version-date">更新日期：{{ currentPlatform.latestDate }}</p>
           </div>
 
           <div class="download-buttons">
-            <n-button type="primary" size="large" block @click="openDownload(currentPlatform.downloadUrl)">
+            <NButton type="primary" size="large" block @click="openDownload(currentPlatform.downloadUrl)">
               <template #icon>
                 <NIcon aria-hidden="true"><i class="i-icon-park-outline-download-four" /></NIcon>
               </template>
               立即下载 ({{ currentPlatform.size }})
-            </n-button>
-            <n-button size="large" block @click="copyLink(currentPlatform.downloadUrl)">
+            </NButton>
+            <NButton size="large" block @click="copyLink(currentPlatform.downloadUrl)">
               <template #icon>
                 <NIcon aria-hidden="true"><i class="i-icon-park-outline-copy" /></NIcon>
               </template>
               复制下载链接
-            </n-button>
+            </NButton>
           </div>
 
           <!-- MD5 校验 -->
           <div v-if="currentPlatform.md5" class="md5-info">
             <span class="md5-label">MD5:</span>
             <span class="md5-value">{{ currentPlatform.md5 }}</span>
-            <n-button text size="tiny" @click="copyLink(currentPlatform.md5)">
+            <NButton text size="tiny" @click="copyLink(currentPlatform.md5)">
               <NIcon aria-hidden="true"><i class="i-icon-park-outline-copy" /></NIcon>
-            </n-button>
+            </NButton>
           </div>
 
           <!-- 功能特性 -->
@@ -254,28 +217,29 @@ const systemRequirements = {
               </li>
             </ul>
           </div>
-        </n-card>
+        </NCard>
 
         <!-- 系统要求 -->
-        <n-card class="sys-req-card">
+        <NCard class="sys-req-card">
           <template #header>
             <span>系统要求</span>
           </template>
-          <n-descriptions :column="1" label-placement="left" size="small">
-            <n-descriptions-item
-              v-for="req in (systemRequirements[currentPlatform.key as keyof typeof systemRequirements] || systemRequirements.pc)"
+          <NDescriptions :column="1" label-placement="left" size="small">
+            <NDescriptionsItem
+              v-for="req in systemRequirements[currentPlatform.key as keyof typeof systemRequirements] ||
+              systemRequirements.pc"
               :key="req.label"
               :label="req.label"
             >
               {{ req.value }}
-            </n-descriptions-item>
-          </n-descriptions>
-        </n-card>
+            </NDescriptionsItem>
+          </NDescriptions>
+        </NCard>
       </div>
 
       <!-- 右侧：移动端二维码 -->
       <div class="right-panel">
-        <n-card class="qr-card">
+        <NCard class="qr-card">
           <template #header>
             <span>扫码下载移动端</span>
           </template>
@@ -286,52 +250,58 @@ const systemRequirements = {
                 <p>{{ qr.label }}</p>
               </div>
               <p class="qr-label">{{ qr.label }} 扫码下载</p>
-              <n-button text size="small" @click="copyLink(qr.url)">
-                <NIcon aria-hidden="true"><i class="i-icon-park-outline-copy" /></NIcon> 复制链接
-              </n-button>
+              <NButton text size="small" @click="copyLink(qr.url)">
+                <NIcon aria-hidden="true"><i class="i-icon-park-outline-copy" /></NIcon>
+                复制链接
+              </NButton>
             </div>
           </div>
-        </n-card>
+        </NCard>
 
         <!-- 其他下载方式 -->
-        <n-card class="other-download-card">
+        <NCard class="other-download-card">
           <template #header>
             <span>其他下载方式</span>
           </template>
-          <n-space vertical>
-            <n-button block @click="openDownload('#')">
-              <template #icon><NIcon aria-hidden="true"><i class="i-icon-park-outline-cloud-download" /></NIcon></template>
+          <NSpace vertical>
+            <NButton block @click="openDownload('#')">
+              <template #icon>
+                <NIcon aria-hidden="true"><i class="i-icon-park-outline-cloud-download" /></NIcon>
+              </template>
               官网下载页
-            </n-button>
-            <n-button block @click="openDownload('#')">
-              <template #icon><NIcon aria-hidden="true"><i class="i-icon-park-outline-shopping-bag" /></NIcon></template>
+            </NButton>
+            <NButton block @click="openDownload('#')">
+              <template #icon>
+                <NIcon aria-hidden="true"><i class="i-icon-park-outline-shopping-bag" /></NIcon>
+              </template>
               应用商店搜索
-            </n-button>
-            <n-button block @click="openDownload('#')">
-              <template #icon><NIcon aria-hidden="true"><i class="i-icon-park-outline-link-circle" /></NIcon></template>
+            </NButton>
+            <NButton block @click="openDownload('#')">
+              <template #icon>
+                <NIcon aria-hidden="true"><i class="i-icon-park-outline-link-circle" /></NIcon>
+              </template>
               镜像站下载（海外用户）
-            </n-button>
-          </n-space>
-        </n-card>
+            </NButton>
+          </NSpace>
+        </NCard>
 
         <!-- 联系方式 -->
-        <n-card class="contact-card">
+        <NCard class="contact-card">
           <template #header>
             <span>遇到问题？</span>
           </template>
-          <n-space vertical>
-            <p class="contact-text">
-              如遇下载或安装问题，请联系技术支持：
-            </p>
-            <n-space>
-              <n-tag>📧 support@flowengine.com</n-tag>
-              <n-tag>📞 400-888-8888</n-tag>
-            </n-space>
-            <n-button type="primary" text @click="openDownload('#')">
-              <NIcon aria-hidden="true"><i class="i-icon-park-outline-help" /></NIcon> 查看常见问题
-            </n-button>
-          </n-space>
-        </n-card>
+          <NSpace vertical>
+            <p class="contact-text">如遇下载或安装问题，请联系技术支持：</p>
+            <NSpace>
+              <NTag>📧 support@flowengine.com</NTag>
+              <NTag>📞 400-888-8888</NTag>
+            </NSpace>
+            <NButton type="primary" text @click="openDownload('#')">
+              <NIcon aria-hidden="true"><i class="i-icon-park-outline-help" /></NIcon>
+              查看常见问题
+            </NButton>
+          </NSpace>
+        </NCard>
       </div>
     </div>
   </div>
@@ -393,7 +363,13 @@ const systemRequirements = {
   cursor: pointer;
   border: 2px solid var(--n-border-color);
   background: var(--n-color);
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   min-width: 100px;
 }
 

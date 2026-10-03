@@ -7,8 +7,11 @@ import { URL, fileURLToPath } from 'node:url';
 //   Vite 走原生 ESM loader，绕开 esbuild 的 CJS 包装，错误消失；构建产物构建逻辑零变化。
 import path from 'node:path';
 import { defineConfig, loadEnv } from 'vite';
+import viteCompression from 'vite-plugin-compression';
 import { setupVitePlugins } from './build/plugins';
-import { createViteProxy, createDesignProxy, getBuildTime } from './build/config';
+import { createDesignProxy, createViteProxy, getBuildTime } from './build/config';
+
+// 20260410-前端优化-构建压缩：gzip + brotli 双压缩，显著减少网络传输体积
 
 // 20260903-陈伟华-ESM 模式下没有 __dirname / __filename，
 //   从 import.meta.url 还原当前文件目录，保持下方 fcUtilsAlias 与运行时一致。
@@ -17,18 +20,31 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // pnpm 传递依赖：@form-create/utils lib/ 子路径没有 exports 字段，Vite 无法解析
 const fcUtilsLib = path.resolve(__dirname, 'node_modules/@form-create/utils/lib');
 const fcUtilsAlias = {};
-['type', 'json', 'tocase', 'toline', 'toarray', 'deepextend', 'extend', 'unique',
- 'debounce', 'mitt', 'mergeprops', 'slot', 'modify', 'deepset', 'todate',
- 'tostring', 'topromise'].forEach(mod => {
+[
+  'type',
+  'json',
+  'tocase',
+  'toline',
+  'toarray',
+  'deepextend',
+  'extend',
+  'unique',
+  'debounce',
+  'mitt',
+  'mergeprops',
+  'slot',
+  'modify',
+  'deepset',
+  'todate',
+  'tostring',
+  'topromise'
+].forEach(mod => {
   fcUtilsAlias[`@form-create/utils/lib/${mod}`] = path.join(fcUtilsLib, `${mod}.js`);
 });
 
 // 20261002-陈伟华-Node 内置 stream（含 web / consumers 子路径）的浏览器端空实现，
 //   由下方 resolve.alias 以正则精确匹配挂载，完整理由见 build/shims/stream.js。
 const streamShim = path.resolve(__dirname, 'build/shims/stream.js');
-
-// 20260410-前端优化-构建压缩：gzip + brotli 双压缩，显著减少网络传输体积
-import viteCompression from 'vite-plugin-compression';
 
 export default defineConfig(configEnv => {
   const viteEnv = loadEnv(configEnv.mode, process.cwd()) as unknown as Env.ImportMeta;
@@ -136,7 +152,7 @@ export default defineConfig(configEnv => {
     mergedProxy['/iconify-api'] = {
       target: 'https://api.iconify.design',
       changeOrigin: true,
-      rewrite: (path) => path.replace(/^\/iconify-api/, '')
+      rewrite: path => path.replace(/^\/iconify-api/, '')
     };
   }
 
@@ -174,7 +190,7 @@ export default defineConfig(configEnv => {
             // 20260327-陈伟华-注入设计器 SCSS 变量（design 使用自己的设计系统）
             `@use "@/assets/styles/design/_design-vars.scss" as *;`,
             // 全局样式
-            `@use "@/styles/scss/global.scss" as *;`,
+            `@use "@/styles/scss/global.scss" as *;`
           ].join('\n')
         }
       }
@@ -337,7 +353,7 @@ export default defineConfig(configEnv => {
         // 杜绝浏览器首次请求时才触发 optimize deps 产生半截缓存，导致 GET 500 (net::ERR_ABORTED)。
         '@umoteam/editor',
         // 【2026-10-01 chenweihua】open-file-viewer（@open-file-viewer/*）只在文件预览组件里懒加载
-        //（见 src/components/file-viewer/OpenFileViewerAdapter.vue、prefetch-engines.ts），
+        // （见 src/components/file-viewer/OpenFileViewerAdapter.vue、prefetch-engines.ts），
         // 既不在上面的 entries 扫描范围内，也没写进 include，于是浏览器首次预取时才被 Vite 发现，
         // 触发运行期二次 esbuild 预构建；预构建一改写产物名与 ?v= 哈希，页面上正在请求的
         // /node_modules/.vite/deps/open-file-viewer_core.js?v=<旧哈希> 就直接拿到

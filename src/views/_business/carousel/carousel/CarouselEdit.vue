@@ -5,20 +5,35 @@
  * 功能：创建/编辑轮播图，包含图片上传、链接配置、时间配置等
  */
 import { defineOptions } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ref, reactive, onMounted, computed } from 'vue';
-import { NCard, NForm, NFormItem, NInput, NInputNumber, NSelect, NSwitch, NButton, NSpace, NImage, NImageGroup, NUpload, NGrid, NGi, NDatePicker, NTimePicker, NIcon, NPopconfirm, useMessage, useDialog } from 'naive-ui';
-import type { UploadFileInfo, FormItemRule } from 'naive-ui';
-
-
-;;;
 import {
-  fetchCarouselById,
-  saveCarousel
-} from '@/service/api/carousel';
+  NButton,
+  NCard,
+  NDatePicker,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NImageGroup,
+  NInput,
+  NInputNumber,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTimePicker,
+  NUpload,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { FormItemRule, UploadFileInfo } from 'naive-ui';
+import { fetchCarouselById, saveCarousel } from '@/service/api/carousel';
 import { fetchUploadFile } from '@/service/api/system/oss';
-import type { HomeCarousel, CarouselSaveParams } from '@/types/api/carousel';
-import { TARGET_OPTIONS, STATUS_OPTIONS } from '@/types/api/carousel';
+import type { CarouselSaveParams, HomeCarousel } from '@/types/api/carousel';
+import { STATUS_OPTIONS, TARGET_OPTIONS } from '@/types/api/carousel';
 
 defineOptions({ name: 'CarouselEdit' });
 
@@ -31,7 +46,7 @@ const dialog = useDialog();
 const loading = ref(false);
 const submitting = ref(false);
 const uploading = ref(false);
-const isEdit = computed(() => !!route.query.id);
+const isEdit = computed(() => Boolean(route.query.id));
 const carouselId = computed(() => route.query.id as string);
 
 // 表单数据
@@ -55,9 +70,7 @@ const formRules: Record<string, FormItemRule[]> = {
     { required: true, message: '请输入轮播图标题', trigger: 'blur' },
     { max: 50, message: '标题不能超过50个字符', trigger: 'blur' }
   ],
-  imageUrl: [
-    { required: true, message: '请上传封面图片', trigger: 'blur' }
-  ]
+  imageUrl: [{ required: true, message: '请上传封面图片', trigger: 'blur' }]
 };
 
 // ==================== 方法 ====================
@@ -229,7 +242,7 @@ onMounted(() => {
       <template #header>
         <div class="card-header">
           <NSpace align="center">
-            <NButton @click="goBack" quaternary :aria-label="$t('common.ariaLabel.back')">
+            <NButton quaternary :aria-label="$t('common.ariaLabel.back')" @click="goBack">
               <template #icon>
                 <Icon icon="material-symbols:arrow-back" aria-hidden="true" />
               </template>
@@ -244,12 +257,7 @@ onMounted(() => {
       <NGrid :cols="2" :x-gap="32" class="form-grid">
         <!-- 左侧：表单 -->
         <NGi>
-          <NForm
-            :model="formData"
-            :rules="formRules"
-            label-placement="top"
-            require-mark-placement="right-hanging"
-          >
+          <NForm :model="formData" :rules="formRules" label-placement="top" require-mark-placement="right-hanging">
             <!-- 基础信息 -->
             <NCard title="基础信息" :bordered="true" class="form-section">
               <NFormItem label="轮播图标题" path="title" required>
@@ -276,11 +284,7 @@ onMounted(() => {
                 </NGi>
                 <NGi>
                   <NFormItem label="状态" path="status">
-                    <NSwitch
-                      v-model:value="formData.status"
-                      :checked-value="1"
-                      :unchecked-value="0"
-                    >
+                    <NSwitch v-model:value="formData.status" :checked-value="1" :unchecked-value="0">
                       <template #checked>启用</template>
                       <template #unchecked>禁用</template>
                     </NSwitch>
@@ -317,11 +321,7 @@ onMounted(() => {
               </NFormItem>
 
               <NFormItem label="跳转方式" path="target">
-                <NSelect
-                  v-model:value="formData.target"
-                  :options="targetOptions"
-                  placeholder="请选择跳转方式"
-                />
+                <NSelect v-model:value="formData.target" :options="targetOptions" placeholder="请选择跳转方式" />
               </NFormItem>
 
               <div class="link-tips">
@@ -362,12 +362,7 @@ onMounted(() => {
             </template>
 
             <div v-if="formData.imageUrl" class="cover-preview">
-              <NImage
-                :src="formData.imageUrl"
-                width="100%"
-                object-fit="cover"
-                style="border-radius: 8px"
-              />
+              <NImage :src="formData.imageUrl" width="100%" object-fit="cover" style="border-radius: 8px" />
               <div class="preview-actions">
                 <NSpace>
                   <NButton size="small" @click="handleRemoveImage">
@@ -376,12 +371,7 @@ onMounted(() => {
                     </template>
                     移除
                   </NButton>
-                  <NUpload
-                    :max="1"
-                    accept="image/*"
-                    :custom-request="handleUpload"
-                    :show-file-list="false"
-                  >
+                  <NUpload :max="1" accept="image/*" :custom-request="handleUpload" :show-file-list="false">
                     <NButton size="small" type="primary" :loading="uploading">
                       <template #icon>
                         <i class="i-ant-design-cloud-upload-outlined" />
@@ -439,34 +429,19 @@ onMounted(() => {
               <NTag type="success" size="small">快速插入</NTag>
             </template>
             <NSpace vertical>
-              <NButton
-                size="small"
-                quaternary
-                block
-                @click="formData.linkUrl = '/home'"
-              >
+              <NButton size="small" quaternary block @click="formData.linkUrl = '/home'">
                 <template #icon>
                   <i class="i-ant-design-home-outlined" />
                 </template>
                 首页
               </NButton>
-              <NButton
-                size="small"
-                quaternary
-                block
-                @click="formData.linkUrl = '/workflow/start'"
-              >
+              <NButton size="small" quaternary block @click="formData.linkUrl = '/workflow/start'">
                 <template #icon>
                   <i class="i-ant-design-play-circle-outlined" />
                 </template>
                 工作流发起
               </NButton>
-              <NButton
-                size="small"
-                quaternary
-                block
-                @click="formData.linkUrl = '/service/index'"
-              >
+              <NButton size="small" quaternary block @click="formData.linkUrl = '/service/index'">
                 <template #icon>
                   <i class="i-ant-design-appstore-outlined" />
                 </template>
@@ -481,9 +456,7 @@ onMounted(() => {
       <div class="form-actions">
         <NSpace justify="end">
           <NButton @click="goBack">取消</NButton>
-          <NButton @click="handleSaveAndContinue" :loading="submitting">
-            保存并继续添加
-          </NButton>
+          <NButton :loading="submitting" @click="handleSaveAndContinue">保存并继续添加</NButton>
           <NButton type="primary" :loading="submitting" @click="handleSubmit">
             {{ isEdit ? '保存修改' : '创建' }}
           </NButton>
@@ -562,7 +535,13 @@ onMounted(() => {
   border: 2px dashed #d9d9d9;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   background: var(--hover-bg-color);
 }
 

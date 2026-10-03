@@ -1,120 +1,25 @@
-﻿<template>
-  <div class="search-viewer">
-    <div class="search-container">
-      <!-- 搜索框主容器 -->
-      <div class="search-box" :class="`style-${config.styleId}`">
-        <!-- 样式 1 & 2: 带文字按钮 -->
-        <template v-if="config.styleId === '1' || config.styleId === '2'">
-          <div class="input-part">
-            <input type="text" ref="searchInput" v-model="searchValue" :placeholder="config.placeholder" />
-          </div>
-          <div 
-            class="btn-part" 
-            :style="{ backgroundColor: config.backgroundColor || '#d0021b' }"
-            @click="handleSearch"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <span>{{ config.buttonText }}</span>
-            <el-icon><Search /></el-icon>
-          </div>
-        </template>
-
-        <!-- 样式 3: 白框白底，红按钮在内 -->
-        <template v-else-if="config.styleId === '3'">
-          <div class="input-full style-3-border">
-            <input type="text" ref="searchInput" v-model="searchValue" :placeholder="config.placeholder" />
-            <div 
-              class="inner-btn" 
-              :style="{ backgroundColor: config.backgroundColor || '#d0021b', color: '#fff' }"
-              @click="handleSearch"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <el-icon><Search /></el-icon>
-            </div>
-          </div>
-        </template>
-        
-        <!-- 样式 4: 红框白底，红图标 -->
-        <template v-else-if="config.styleId === '4'">
-           <div class="input-full" :style="{ border: `1px solid ${config.backgroundColor || '#d0021b'}` }">
-            <input type="text" ref="searchInput" v-model="searchValue" :placeholder="config.placeholder" />
-            <div 
-              class="inner-btn" 
-              :style="{ color: config.backgroundColor || '#d0021b' }"
-              @click="handleSearch"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <el-icon><Search /></el-icon>
-            </div>
-          </div>
-        </template>
-
-        <!-- 样式 5: 圆角白底，红图标 -->
-        <template v-else-if="config.styleId === '5'">
-           <div class="input-full round-border">
-            <input type="text" ref="searchInput" v-model="searchValue" :placeholder="config.placeholder" />
-            <div 
-              class="inner-btn" 
-              :style="{ color: config.backgroundColor || '#d0021b' }"
-              @click="handleSearch"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <el-icon><Search /></el-icon>
-            </div>
-          </div>
-        </template>
-        
-        <!-- 样式 6: 椭圆白底，红图标 -->
-        <template v-else-if="config.styleId === '6'">
-           <div class="input-full simple-border">
-            <input type="text" ref="searchInput" v-model="searchValue" :placeholder="config.placeholder" />
-            <div 
-              class="inner-btn" 
-              :style="{ color: config.backgroundColor || '#d0021b' }"
-              @click="handleSearch"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <el-icon><Search /></el-icon>
-            </div>
-          </div>
-        </template>
-      </div>
-
-      <!-- 推荐关键词 -->
-      <div class="recommend-area" v-if="validKeywords.length > 0">
-        <div class="keywords-list">
-          <span 
-            v-for="(kw, idx) in validKeywords" 
-            :key="idx" 
-            class="keyword-tag"
-            :style="keywordStyle"
-            @click="handleKeywordClick(kw)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            {{ kw }}
-          </span>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script lang="ts" setup>
-import { computed, ref } from 'vue'
-import { SearchConfig } from '@/views/design/types/businessContainer'
-import { Search } from '@element-plus/icons-vue'
+import { computed, ref } from 'vue';
+import { Search } from '@element-plus/icons-vue';
+import type { SearchConfig } from '@/views/design/types/businessContainer';
 
 const props = defineProps<{
-  config: SearchConfig
-  width: number
-  height: number
-}>()
+  config: SearchConfig;
+  width: number;
+  height: number;
+}>();
 
 // 搜索框输入值
-const searchValue = ref('')
-const searchInput = ref<HTMLInputElement | null>(null)
+const searchValue = ref('');
+const searchInput = ref<HTMLInputElement | null>(null);
 
 const validKeywords = computed(() => {
-  return (props.config.recommendKeywords || []).filter(k => k && k.trim())
-})
+  return (props.config.recommendKeywords || []).filter(k => k && k.trim());
+});
 
 const handleSearch = () => {
-  console.log('Search triggered:', searchValue.value)
-}
+  console.log('Search triggered:', searchValue.value);
+};
 
 // 20260109-关键字标签内联样式，确保预览和编辑一致
 const keywordStyle = {
@@ -130,17 +35,136 @@ const keywordStyle = {
   boxShadow: 'none',
   lineHeight: '1.2',
   height: 'auto'
-}
+};
 
 // 点击关键字填入搜索框
 const handleKeywordClick = (kw: string) => {
-  searchValue.value = kw
+  searchValue.value = kw;
   // 聚焦到输入框
   if (searchInput.value) {
-    searchInput.value.focus()
+    searchInput.value.focus();
   }
-}
+};
 </script>
+
+<template>
+  <div class="search-viewer">
+    <div class="search-container">
+      <!-- 搜索框主容器 -->
+      <div class="search-box" :class="`style-${config.styleId}`">
+        <!-- 样式 1 & 2: 带文字按钮 -->
+        <template v-if="config.styleId === '1' || config.styleId === '2'">
+          <div class="input-part">
+            <input ref="searchInput" v-model="searchValue" type="text" :placeholder="config.placeholder" />
+          </div>
+          <div
+            class="btn-part"
+            :style="{ backgroundColor: config.backgroundColor || '#d0021b' }"
+            role="button"
+            tabindex="0"
+            @click="handleSearch"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <span>{{ config.buttonText }}</span>
+            <ElIcon><Search /></ElIcon>
+          </div>
+        </template>
+
+        <!-- 样式 3: 白框白底，红按钮在内 -->
+        <template v-else-if="config.styleId === '3'">
+          <div class="input-full style-3-border">
+            <input ref="searchInput" v-model="searchValue" type="text" :placeholder="config.placeholder" />
+            <div
+              class="inner-btn"
+              :style="{ backgroundColor: config.backgroundColor || '#d0021b', color: '#fff' }"
+              role="button"
+              tabindex="0"
+              @click="handleSearch"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <ElIcon><Search /></ElIcon>
+            </div>
+          </div>
+        </template>
+
+        <!-- 样式 4: 红框白底，红图标 -->
+        <template v-else-if="config.styleId === '4'">
+          <div class="input-full" :style="{ border: `1px solid ${config.backgroundColor || '#d0021b'}` }">
+            <input ref="searchInput" v-model="searchValue" type="text" :placeholder="config.placeholder" />
+            <div
+              class="inner-btn"
+              :style="{ color: config.backgroundColor || '#d0021b' }"
+              role="button"
+              tabindex="0"
+              @click="handleSearch"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <ElIcon><Search /></ElIcon>
+            </div>
+          </div>
+        </template>
+
+        <!-- 样式 5: 圆角白底，红图标 -->
+        <template v-else-if="config.styleId === '5'">
+          <div class="input-full round-border">
+            <input ref="searchInput" v-model="searchValue" type="text" :placeholder="config.placeholder" />
+            <div
+              class="inner-btn"
+              :style="{ color: config.backgroundColor || '#d0021b' }"
+              role="button"
+              tabindex="0"
+              @click="handleSearch"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <ElIcon><Search /></ElIcon>
+            </div>
+          </div>
+        </template>
+
+        <!-- 样式 6: 椭圆白底，红图标 -->
+        <template v-else-if="config.styleId === '6'">
+          <div class="input-full simple-border">
+            <input ref="searchInput" v-model="searchValue" type="text" :placeholder="config.placeholder" />
+            <div
+              class="inner-btn"
+              :style="{ color: config.backgroundColor || '#d0021b' }"
+              role="button"
+              tabindex="0"
+              @click="handleSearch"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <ElIcon><Search /></ElIcon>
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <!-- 推荐关键词 -->
+      <div v-if="validKeywords.length > 0" class="recommend-area">
+        <div class="keywords-list">
+          <span
+            v-for="(kw, idx) in validKeywords"
+            :key="idx"
+            class="keyword-tag"
+            :style="keywordStyle"
+            role="button"
+            tabindex="0"
+            @click="handleKeywordClick(kw)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            {{ kw }}
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style lang="scss" scoped>
 .search-viewer {
@@ -172,17 +196,18 @@ input {
   padding: 0 16px;
   font-size: 14px;
   color: #333;
-  
+
   &::placeholder {
     color: #999;
   }
 }
 
 /* 样式 1 & 2 */
-.style-1, .style-2 {
+.style-1,
+.style-2 {
   display: flex;
   height: 44px;
-  
+
   .input-part {
     flex: 1;
     background: #fff;
@@ -190,12 +215,12 @@ input {
     border-right: none;
     display: flex;
     align-items: center;
-    
+
     input {
       height: 100%;
     }
   }
-  
+
   .btn-part {
     width: 100px; /* 固定按钮宽度 */
     /* 背景色由 inline style 控制 */
@@ -207,7 +232,7 @@ input {
     cursor: pointer;
     font-size: 16px;
     transition: opacity 0.2s;
-    
+
     &:hover {
       opacity: 0.9;
     }
@@ -233,7 +258,7 @@ input {
   display: flex;
   align-items: center;
   position: relative;
-  
+
   .inner-btn {
     width: 44px;
     height: 100%;
@@ -248,7 +273,7 @@ input {
 /* 样式 3 */
 .style-3 {
   .style-3-border {
-    border: 2px solid #dcdfe6; 
+    border: 2px solid #dcdfe6;
   }
 }
 
@@ -293,11 +318,11 @@ input {
   outline: none !important;
   display: inline-block;
   box-shadow: none !important;
-  
+
   &:hover {
     color: #d0021b;
   }
-  
+
   &:focus {
     outline: none !important;
     border: none !important;

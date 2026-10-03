@@ -1,9 +1,10 @@
-﻿<script setup lang="tsx">
+<script setup lang="tsx">
 import { NDescriptions, NDescriptionsItem, NTag } from 'naive-ui';
-
 import { getRequestMethodTagType } from '@/utils/icon-tag-format';
 import { $t } from '@/locales';
 import DictTag from '@/components/custom/dict-tag.vue';
+
+const props = defineProps<Props>();
 
 defineOptions({
   name: 'OperLogViewDrawer'
@@ -14,7 +15,6 @@ interface Props {
   rowData: Api.Monitor.OperLog | null;
 }
 
-const props = defineProps<Props>();
 const visible = defineModel<boolean>('visible', {
   default: false
 });

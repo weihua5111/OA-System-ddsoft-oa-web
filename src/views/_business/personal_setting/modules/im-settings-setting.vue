@@ -1,23 +1,40 @@
 <script setup lang="ts">
-import { NCard, NForm, NFormItem, NButton, NSwitch, NSelect, NInput, NIcon, NSpace, NCollapse, NCollapseItem, NSpin, NTabs, NTabPane, NDataTable, NPopconfirm, NInputNumber, NModal } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-import { ref, onMounted, h, reactive, computed } from 'vue';
+import { computed, h, onMounted, reactive, ref } from 'vue';
 import {
+  NButton,
+  NCard,
+  NCollapse,
+  NCollapseItem,
+  NDataTable,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTabPane,
+  NTabs
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import {
+  fetchDeletePrologue,
+  fetchDeletePrompt,
+  fetchDeleteReply,
   fetchGetImMsgSettingAll,
+  fetchGetPrologueList,
+  fetchGetPromptList,
+  fetchGetReplyList,
   fetchSaveImMsgSetting,
   fetchSaveMsgSaveTime,
-  fetchSaveRecallSet,
-  fetchGetPrologueList,
   fetchSavePrologue,
-  fetchDeletePrologue,
-  fetchGetReplyList,
-  fetchSaveReply,
-  fetchDeleteReply,
-  fetchGetPromptList,
   fetchSavePrompt,
-  fetchDeletePrompt
+  fetchSaveRecallSet,
+  fetchSaveReply
 } from '@/service/api/system/personal-setting';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
@@ -216,10 +233,12 @@ async function loadConfig() {
     if (res) {
       imConfig.value = {
         id: res.id,
-        imMsgSetting: res.imMsgSetting || [{
-          xianshi: 'userInfo',
-          authorityManagement: { userList: [], deptList: [], roleList: [] }
-        }],
+        imMsgSetting: res.imMsgSetting || [
+          {
+            xianshi: 'userInfo',
+            authorityManagement: { userList: [], deptList: [], roleList: [] }
+          }
+        ],
         imSize: res.imSize || { width: '', height: '' }
       };
     }
@@ -467,13 +486,17 @@ const prologueColumns: DataTableColumns<PrologueItem> = [
     key: 'actions',
     align: 'center',
     width: 200,
-    render: (row) =>
+    render: row =>
       h(NSpace, { size: 'small' }, () => [
         h(NButton, { size: 'small', type: 'info', onClick: () => editPrologue(row) }, { default: () => '编辑' }),
-        h(NPopconfirm, { onPositiveClick: () => deletePrologue(row) }, {
-          trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => '删除' }),
-          default: () => '确认删除？'
-        })
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => deletePrologue(row) },
+          {
+            trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => '删除' }),
+            default: () => '确认删除？'
+          }
+        )
       ])
   }
 ];
@@ -500,7 +523,7 @@ const chatReplyColumns: DataTableColumns<ChatReplyItem> = [
     title: '匹配类型',
     key: 'patternName',
     align: 'center',
-    render: (row) => (row.pattern === 0 ? '完全匹配' : '部分匹配')
+    render: row => (row.pattern === 0 ? '完全匹配' : '部分匹配')
   },
   { title: '关键词', key: 'patternType', align: 'center' },
   { title: '优先级', key: 'priorityLevel', align: 'center' },
@@ -509,13 +532,17 @@ const chatReplyColumns: DataTableColumns<ChatReplyItem> = [
     key: 'actions',
     align: 'center',
     width: 200,
-    render: (row) =>
+    render: row =>
       h(NSpace, { size: 'small' }, () => [
         h(NButton, { size: 'small', type: 'info', onClick: () => editReply(row) }, { default: () => '编辑' }),
-        h(NPopconfirm, { onPositiveClick: () => deleteReply(row) }, {
-          trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => '删除' }),
-          default: () => '确认删除？'
-        })
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => deleteReply(row) },
+          {
+            trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => '删除' }),
+            default: () => '确认删除？'
+          }
+        )
       ])
   }
 ];
@@ -541,7 +568,7 @@ const promptColumns: DataTableColumns<PromptItem> = [
     title: '匹配类型',
     key: 'patternName',
     align: 'center',
-    render: (row) => (row.pattern === 0 ? '完全匹配' : '部分匹配')
+    render: row => (row.pattern === 0 ? '完全匹配' : '部分匹配')
   },
   { title: '关键词', key: 'patternType', align: 'center' },
   { title: '优先级', key: 'priorityLevel', align: 'center' },
@@ -551,13 +578,17 @@ const promptColumns: DataTableColumns<PromptItem> = [
     key: 'actions',
     align: 'center',
     width: 200,
-    render: (row) =>
+    render: row =>
       h(NSpace, { size: 'small' }, () => [
         h(NButton, { size: 'small', type: 'info', onClick: () => editPrompt(row) }, { default: () => '编辑' }),
-        h(NPopconfirm, { onPositiveClick: () => deletePrompt(row) }, {
-          trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => '删除' }),
-          default: () => '确认删除？'
-        })
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => deletePrompt(row) },
+          {
+            trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => '删除' }),
+            default: () => '确认删除？'
+          }
+        )
       ])
   }
 ];
@@ -569,8 +600,9 @@ async function loadPrologueList() {
     if (res) {
       prologueList.value = res.map((p: any) => ({
         ...p,
-        judgeTypeName: judgeTypeOptions.find((j) => j.value === p.judgeType)?.label || '',
-        conditionText: p.conditionType !== undefined ? conditionTypeOptions.find((c) => c.value === p.conditionType)?.label || '' : ''
+        judgeTypeName: judgeTypeOptions.find(j => j.value === p.judgeType)?.label || '',
+        conditionText:
+          p.conditionType !== undefined ? conditionTypeOptions.find(c => c.value === p.conditionType)?.label || '' : ''
       }));
     }
   } catch {}
@@ -606,7 +638,7 @@ async function deletePrologue(row: PrologueItem) {
   if (!row.id) return;
   try {
     await fetchDeletePrologue(row.id);
-    prologueList.value = prologueList.value.filter((item) => item.id !== row.id);
+    prologueList.value = prologueList.value.filter(item => item.id !== row.id);
     window.$message?.success('删除成功');
   } catch {
     window.$message?.error('删除失败');
@@ -649,7 +681,7 @@ async function deleteReply(row: ChatReplyItem) {
   if (!row.id) return;
   try {
     await fetchDeleteReply(row.id);
-    chatReplyList.value = chatReplyList.value.filter((item) => item.id !== row.id);
+    chatReplyList.value = chatReplyList.value.filter(item => item.id !== row.id);
     window.$message?.success('删除成功');
   } catch {
     window.$message?.error('删除失败');
@@ -692,7 +724,7 @@ async function deletePrompt(row: PromptItem) {
   if (!row.id) return;
   try {
     await fetchDeletePrompt(row.id);
-    promptList.value = promptList.value.filter((item) => item.id !== row.id);
+    promptList.value = promptList.value.filter(item => item.id !== row.id);
     window.$message?.success('删除成功');
   } catch {
     window.$message?.error('删除失败');
@@ -718,8 +750,17 @@ onMounted(async () => {
               <div v-for="(item, index) in imConfig.imMsgSetting" :key="index" class="config-row">
                 <NSelect v-model:value="item.xianshi" :options="showTypeOptions" style="width: 180px" />
                 <NButton type="link">权限设置</NButton>
-                <NButton text @click="addConfig('imMsgSetting')"><NIcon aria-hidden="true"><i class="ant-design:plus-outlined" /></NIcon></NButton>
-                <NButton v-if="imConfig.imMsgSetting.length > 1" text type="error" @click="delConfig('imMsgSetting', index)"><NIcon aria-hidden="true"><i class="ant-design:minus-outlined" /></NIcon></NButton>
+                <NButton text @click="addConfig('imMsgSetting')">
+                  <NIcon aria-hidden="true"><i class="ant-design:plus-outlined" /></NIcon>
+                </NButton>
+                <NButton
+                  v-if="imConfig.imMsgSetting.length > 1"
+                  text
+                  type="error"
+                  @click="delConfig('imMsgSetting', index)"
+                >
+                  <NIcon aria-hidden="true"><i class="ant-design:minus-outlined" /></NIcon>
+                </NButton>
                 <NButton type="primary" size="small" @click="onSave('imMsgSetting', index)">保存</NButton>
               </div>
             </NCollapseItem>
@@ -727,14 +768,49 @@ onMounted(async () => {
             <!-- 消息存储时长 -->
             <NCollapseItem title="消息存储时长" name="save">
               <div v-for="(item, index) in msgSaveTime" :key="index" class="config-row">
-                <NSelect v-model:value="item.msgSaveType" :options="userTypeOptions" placeholder="人员类型" style="width: 140px" />
-                <NInput v-if="item.msgSaveType === 2" v-model:value="item.msgSaveTypeName" placeholder="请选择指定人" readonly style="width: 300px" @click="openUserSelector('msgSaveTime', index)" />
-                <NInput v-if="item.msgSaveType === 3" v-model:value="item.msgSaveTypeName" placeholder="请选择指定角色" readonly style="width: 300px" />
-                <NInput v-if="item.msgSaveType === 4" v-model:value="item.msgSaveTypeName" placeholder="请选择指定部门" readonly style="width: 300px" />
+                <NSelect
+                  v-model:value="item.msgSaveType"
+                  :options="userTypeOptions"
+                  placeholder="人员类型"
+                  style="width: 140px"
+                />
+                <NInput
+                  v-if="item.msgSaveType === 2"
+                  v-model:value="item.msgSaveTypeName"
+                  placeholder="请选择指定人"
+                  readonly
+                  style="width: 300px"
+                  @click="openUserSelector('msgSaveTime', index)"
+                />
+                <NInput
+                  v-if="item.msgSaveType === 3"
+                  v-model:value="item.msgSaveTypeName"
+                  placeholder="请选择指定角色"
+                  readonly
+                  style="width: 300px"
+                />
+                <NInput
+                  v-if="item.msgSaveType === 4"
+                  v-model:value="item.msgSaveTypeName"
+                  placeholder="请选择指定部门"
+                  readonly
+                  style="width: 300px"
+                />
                 <NInput v-model:value="item.msgSaveLongTime" placeholder="输入0永久" style="width: 100px" />
-                <NSelect v-model:value="item.msgSaveUnit" :options="[{ label: '月', value: 1 }, { label: '年', value: 2 }]" style="width: 80px" />
-                <NButton text @click="addConfig('msgSaveTime')"><NIcon aria-hidden="true"><i class="ant-design-plus-outlined" /></NIcon></NButton>
-                <NButton v-if="msgSaveTime.length > 1" text type="error" @click="delConfig('msgSaveTime', index)"><NIcon aria-hidden="true"><i class="ant-design-minus-outlined" /></NIcon></NButton>
+                <NSelect
+                  v-model:value="item.msgSaveUnit"
+                  :options="[
+                    { label: '月', value: 1 },
+                    { label: '年', value: 2 }
+                  ]"
+                  style="width: 80px"
+                />
+                <NButton text @click="addConfig('msgSaveTime')">
+                  <NIcon aria-hidden="true"><i class="ant-design-plus-outlined" /></NIcon>
+                </NButton>
+                <NButton v-if="msgSaveTime.length > 1" text type="error" @click="delConfig('msgSaveTime', index)">
+                  <NIcon aria-hidden="true"><i class="ant-design-minus-outlined" /></NIcon>
+                </NButton>
                 <NButton type="primary" size="small" @click="onSave('msgSaveTime', index)">保存</NButton>
               </div>
             </NCollapseItem>
@@ -742,15 +818,52 @@ onMounted(async () => {
             <!-- 可撤回设置 -->
             <NCollapseItem title="可撤回设置" name="recall">
               <div v-for="(item, index) in recallSet" :key="index" class="config-row">
-                <NSelect v-model:value="item.msgRecallType" :options="[{ label: '指定人', value: 2 }, { label: '指定角色', value: 3 }, { label: '指定部门', value: 4 }]" placeholder="人员类型" style="width: 140px" />
-                <NInput v-if="item.msgRecallType === 2" v-model:value="item.msgRecallTypeName" placeholder="请选择指定人" readonly style="width: 200px" @click="openUserSelector('recallSet', index)" />
-                <NInput v-if="item.msgRecallType === 3" v-model:value="item.msgRecallTypeName" placeholder="请选择指定角色" readonly style="width: 200px" />
-                <NInput v-if="item.msgRecallType === 4" v-model:value="item.msgRecallTypeName" placeholder="请选择指定部门" readonly style="width: 200px" />
-                <NInputNumber v-model:value="item.msgRecallLongTime" placeholder="可撤回时间(分钟)" style="width: 120px" :min="1" />
+                <NSelect
+                  v-model:value="item.msgRecallType"
+                  :options="[
+                    { label: '指定人', value: 2 },
+                    { label: '指定角色', value: 3 },
+                    { label: '指定部门', value: 4 }
+                  ]"
+                  placeholder="人员类型"
+                  style="width: 140px"
+                />
+                <NInput
+                  v-if="item.msgRecallType === 2"
+                  v-model:value="item.msgRecallTypeName"
+                  placeholder="请选择指定人"
+                  readonly
+                  style="width: 200px"
+                  @click="openUserSelector('recallSet', index)"
+                />
+                <NInput
+                  v-if="item.msgRecallType === 3"
+                  v-model:value="item.msgRecallTypeName"
+                  placeholder="请选择指定角色"
+                  readonly
+                  style="width: 200px"
+                />
+                <NInput
+                  v-if="item.msgRecallType === 4"
+                  v-model:value="item.msgRecallTypeName"
+                  placeholder="请选择指定部门"
+                  readonly
+                  style="width: 200px"
+                />
+                <NInputNumber
+                  v-model:value="item.msgRecallLongTime"
+                  placeholder="可撤回时间(分钟)"
+                  style="width: 120px"
+                  :min="1"
+                />
                 <NSwitch v-model:value="item.msgRecallIfTrace" checked-value="1" unchecked-value="0" />
                 <span style="margin-left: 8px">显示撤回痕迹</span>
-                <NButton text @click="addConfig('recallSet')"><NIcon aria-hidden="true"><i class="ant-design-plus-outlined" /></NIcon></NButton>
-                <NButton v-if="recallSet.length > 1" text type="error" @click="delConfig('recallSet', index)"><NIcon aria-hidden="true"><i class="ant-design-minus-outlined" /></NIcon></NButton>
+                <NButton text @click="addConfig('recallSet')">
+                  <NIcon aria-hidden="true"><i class="ant-design-plus-outlined" /></NIcon>
+                </NButton>
+                <NButton v-if="recallSet.length > 1" text type="error" @click="delConfig('recallSet', index)">
+                  <NIcon aria-hidden="true"><i class="ant-design-minus-outlined" /></NIcon>
+                </NButton>
                 <NButton type="primary" size="small" @click="onSave('recallSet', index)">保存</NButton>
               </div>
             </NCollapseItem>
@@ -758,15 +871,71 @@ onMounted(async () => {
             <!-- 聊天监控用户 -->
             <NCollapseItem title="聊天监控用户" name="monitor">
               <div v-for="(item, index) in monitoringSet" :key="index" class="config-row">
-                <NSelect v-model:value="item.msgMonitoringType" :options="[{ label: '指定人', value: 2 }, { label: '指定角色', value: 3 }, { label: '指定部门', value: 4 }]" placeholder="人员类型" style="width: 140px" />
-                <NInput v-if="item.msgMonitoringType === 2" v-model:value="item.msgMonitoringTypeName" placeholder="请选择指定人" readonly style="width: 200px" @click="openUserSelector('monitoringSet', index)" />
-                <NInput v-if="item.msgMonitoringType === 3" v-model:value="item.msgMonitoringTypeName" placeholder="请选择指定角色" readonly style="width: 200px" />
-                <NInput v-if="item.msgMonitoringType === 4" v-model:value="item.msgMonitoringTypeName" placeholder="请选择指定部门" readonly style="width: 200px" />
+                <NSelect
+                  v-model:value="item.msgMonitoringType"
+                  :options="[
+                    { label: '指定人', value: 2 },
+                    { label: '指定角色', value: 3 },
+                    { label: '指定部门', value: 4 }
+                  ]"
+                  placeholder="人员类型"
+                  style="width: 140px"
+                />
+                <NInput
+                  v-if="item.msgMonitoringType === 2"
+                  v-model:value="item.msgMonitoringTypeName"
+                  placeholder="请选择指定人"
+                  readonly
+                  style="width: 200px"
+                  @click="openUserSelector('monitoringSet', index)"
+                />
+                <NInput
+                  v-if="item.msgMonitoringType === 3"
+                  v-model:value="item.msgMonitoringTypeName"
+                  placeholder="请选择指定角色"
+                  readonly
+                  style="width: 200px"
+                />
+                <NInput
+                  v-if="item.msgMonitoringType === 4"
+                  v-model:value="item.msgMonitoringTypeName"
+                  placeholder="请选择指定部门"
+                  readonly
+                  style="width: 200px"
+                />
                 <span style="margin: 0 8px">被监控人员:</span>
-                <NSelect v-model:value="item.msgQuiltMonitoringType" :options="[{ label: '指定人', value: 2 }, { label: '指定角色', value: 3 }, { label: '指定部门', value: 4 }]" placeholder="被监控人员类型" style="width: 140px" />
-                <NInput v-if="item.msgQuiltMonitoringType === 2" v-model:value="item.msgQuiltMonitoringTypeName" placeholder="请选择指定人" readonly style="width: 200px" @click="openUserSelector('monitoringQuiltSet', index)" />
-                <NInput v-if="item.msgQuiltMonitoringType === 3" v-model:value="item.msgQuiltMonitoringTypeName" placeholder="请选择指定角色" readonly style="width: 200px" />
-                <NInput v-if="item.msgQuiltMonitoringType === 4" v-model:value="item.msgQuiltMonitoringTypeName" placeholder="请选择指定部门" readonly style="width: 200px" />
+                <NSelect
+                  v-model:value="item.msgQuiltMonitoringType"
+                  :options="[
+                    { label: '指定人', value: 2 },
+                    { label: '指定角色', value: 3 },
+                    { label: '指定部门', value: 4 }
+                  ]"
+                  placeholder="被监控人员类型"
+                  style="width: 140px"
+                />
+                <NInput
+                  v-if="item.msgQuiltMonitoringType === 2"
+                  v-model:value="item.msgQuiltMonitoringTypeName"
+                  placeholder="请选择指定人"
+                  readonly
+                  style="width: 200px"
+                  @click="openUserSelector('monitoringQuiltSet', index)"
+                />
+                <NInput
+                  v-if="item.msgQuiltMonitoringType === 3"
+                  v-model:value="item.msgQuiltMonitoringTypeName"
+                  placeholder="请选择指定角色"
+                  readonly
+                  style="width: 200px"
+                />
+                <NInput
+                  v-if="item.msgQuiltMonitoringType === 4"
+                  v-model:value="item.msgQuiltMonitoringTypeName"
+                  placeholder="请选择指定部门"
+                  readonly
+                  style="width: 200px"
+                />
                 <NSwitch v-model:value="item.msgMonitoringIsDalete" checked-value="1" unchecked-value="0" />
                 <span style="margin-left: 8px">可删除</span>
               </div>
@@ -775,24 +944,88 @@ onMounted(async () => {
             <!-- 全局禁言 -->
             <NCollapseItem title="全局禁言" name="jin">
               <div v-for="(item, index) in msgjinYanSet" :key="index" class="config-row">
-                <NSelect v-model:value="item.msgJinyanType" :options="[{ label: '指定人', value: 2 }, { label: '指定角色', value: 3 }, { label: '指定部门', value: 4 }]" placeholder="人员类型" style="width: 140px" />
-                <NInput v-if="item.msgJinyanType === 2" v-model:value="item.msgJinyanTypeName" placeholder="请选择指定人" readonly style="width: 300px" @click="openUserSelector('msgjinYanSet', index)" />
-                <NInput v-if="item.msgJinyanType === 3" v-model:value="item.msgJinyanTypeName" placeholder="请选择指定角色" readonly style="width: 300px" />
-                <NInput v-if="item.msgJinyanType === 4" v-model:value="item.msgJinyanTypeName" placeholder="请选择指定部门" readonly style="width: 300px" />
-                <NButton text @click="addConfig('msgjinYanSet')"><NIcon aria-hidden="true"><i class="ant-design-plus-outlined" /></NIcon></NButton>
-                <NButton v-if="msgjinYanSet.length > 1" text type="error" @click="delConfig('msgjinYanSet', index)"><NIcon aria-hidden="true"><i class="ant-design-minus-outlined" /></NIcon></NButton>
+                <NSelect
+                  v-model:value="item.msgJinyanType"
+                  :options="[
+                    { label: '指定人', value: 2 },
+                    { label: '指定角色', value: 3 },
+                    { label: '指定部门', value: 4 }
+                  ]"
+                  placeholder="人员类型"
+                  style="width: 140px"
+                />
+                <NInput
+                  v-if="item.msgJinyanType === 2"
+                  v-model:value="item.msgJinyanTypeName"
+                  placeholder="请选择指定人"
+                  readonly
+                  style="width: 300px"
+                  @click="openUserSelector('msgjinYanSet', index)"
+                />
+                <NInput
+                  v-if="item.msgJinyanType === 3"
+                  v-model:value="item.msgJinyanTypeName"
+                  placeholder="请选择指定角色"
+                  readonly
+                  style="width: 300px"
+                />
+                <NInput
+                  v-if="item.msgJinyanType === 4"
+                  v-model:value="item.msgJinyanTypeName"
+                  placeholder="请选择指定部门"
+                  readonly
+                  style="width: 300px"
+                />
+                <NButton text @click="addConfig('msgjinYanSet')">
+                  <NIcon aria-hidden="true"><i class="ant-design-plus-outlined" /></NIcon>
+                </NButton>
+                <NButton v-if="msgjinYanSet.length > 1" text type="error" @click="delConfig('msgjinYanSet', index)">
+                  <NIcon aria-hidden="true"><i class="ant-design-minus-outlined" /></NIcon>
+                </NButton>
               </div>
             </NCollapseItem>
 
             <!-- 禁用IM -->
             <NCollapseItem title="禁用IM" name="forbid">
               <div v-for="(item, index) in forbiddenSet" :key="index" class="config-row">
-                <NSelect v-model:value="item.msgForbiddenType" :options="[{ label: '指定人', value: 2 }, { label: '指定角色', value: 3 }, { label: '指定部门', value: 4 }]" placeholder="人员类型" style="width: 140px" />
-                <NInput v-if="item.msgForbiddenType === 2" v-model:value="item.msgForbiddenTypeName" placeholder="请选择指定人" readonly style="width: 300px" @click="openUserSelector('forbiddenSet', index)" />
-                <NInput v-if="item.msgForbiddenType === 3" v-model:value="item.msgForbiddenTypeName" placeholder="请选择指定角色" readonly style="width: 300px" />
-                <NInput v-if="item.msgForbiddenType === 4" v-model:value="item.msgForbiddenTypeName" placeholder="请选择指定部门" readonly style="width: 300px" />
-                <NButton text @click="addConfig('forbiddenSet')"><NIcon aria-hidden="true"><i class="ant-design-plus-outlined" /></NIcon></NButton>
-                <NButton v-if="forbiddenSet.length > 1" text type="error" @click="delConfig('forbiddenSet', index)"><NIcon aria-hidden="true"><i class="ant-design-minus-outlined" /></NIcon></NButton>
+                <NSelect
+                  v-model:value="item.msgForbiddenType"
+                  :options="[
+                    { label: '指定人', value: 2 },
+                    { label: '指定角色', value: 3 },
+                    { label: '指定部门', value: 4 }
+                  ]"
+                  placeholder="人员类型"
+                  style="width: 140px"
+                />
+                <NInput
+                  v-if="item.msgForbiddenType === 2"
+                  v-model:value="item.msgForbiddenTypeName"
+                  placeholder="请选择指定人"
+                  readonly
+                  style="width: 300px"
+                  @click="openUserSelector('forbiddenSet', index)"
+                />
+                <NInput
+                  v-if="item.msgForbiddenType === 3"
+                  v-model:value="item.msgForbiddenTypeName"
+                  placeholder="请选择指定角色"
+                  readonly
+                  style="width: 300px"
+                />
+                <NInput
+                  v-if="item.msgForbiddenType === 4"
+                  v-model:value="item.msgForbiddenTypeName"
+                  placeholder="请选择指定部门"
+                  readonly
+                  style="width: 300px"
+                />
+                <NButton text @click="addConfig('forbiddenSet')">
+                  <NIcon aria-hidden="true"><i class="ant-design-plus-outlined" /></NIcon>
+                </NButton>
+                <NButton v-if="forbiddenSet.length > 1" text type="error" @click="delConfig('forbiddenSet', index)">
+                  <NIcon aria-hidden="true"><i class="ant-design-minus-outlined" /></NIcon>
+                </NButton>
               </div>
             </NCollapseItem>
 
@@ -815,7 +1048,8 @@ onMounted(async () => {
             <NSpace align="center" justify="space-between" style="width: 100%">
               <span class="text-16px font-500">开场白</span>
               <NButton size="small" type="primary" @click="openAddPrologue">
-                <span class="i-ant-design-plus-outlined" />新增
+                <span class="i-ant-design-plus-outlined" />
+                新增
               </NButton>
             </NSpace>
           </template>
@@ -830,7 +1064,8 @@ onMounted(async () => {
             <NSpace align="center" justify="space-between" style="width: 100%">
               <span class="text-16px font-500">自动回复</span>
               <NButton size="small" type="primary" @click="openAddReply">
-                <span class="i-ant-design-plus-outlined" />新增
+                <span class="i-ant-design-plus-outlined" />
+                新增
               </NButton>
             </NSpace>
           </template>
@@ -845,7 +1080,8 @@ onMounted(async () => {
             <NSpace align="center" justify="space-between" style="width: 100%">
               <span class="text-16px font-500">输入提示</span>
               <NButton size="small" type="primary" @click="openAddPrompt">
-                <span class="i-ant-design-plus-outlined" />新增
+                <span class="i-ant-design-plus-outlined" />
+                新增
               </NButton>
             </NSpace>
           </template>
@@ -877,7 +1113,13 @@ onMounted(async () => {
   <NModal v-model:show="replyModalVisible" preset="card" title="自动回复配置" style="width: 600px">
     <NForm :label-width="100" :y-gap="16">
       <NFormItem label="匹配类型">
-        <NSelect v-model:value="replyFormData.pattern" :options="[{ label: '完全匹配', value: 0 }, { label: '部分匹配', value: 1 }]" />
+        <NSelect
+          v-model:value="replyFormData.pattern"
+          :options="[
+            { label: '完全匹配', value: 0 },
+            { label: '部分匹配', value: 1 }
+          ]"
+        />
       </NFormItem>
       <NFormItem label="关键词">
         <NInput v-model:value="replyFormData.patternType" placeholder="请输入关键词" />
@@ -898,7 +1140,13 @@ onMounted(async () => {
   <NModal v-model:show="promptModalVisible" preset="card" title="输入提示配置" style="width: 600px">
     <NForm :label-width="100" :y-gap="16">
       <NFormItem label="匹配类型">
-        <NSelect v-model:value="promptFormData.pattern" :options="[{ label: '完全匹配', value: 0 }, { label: '部分匹配', value: 1 }]" />
+        <NSelect
+          v-model:value="promptFormData.pattern"
+          :options="[
+            { label: '完全匹配', value: 0 },
+            { label: '部分匹配', value: 1 }
+          ]"
+        />
       </NFormItem>
       <NFormItem label="关键词">
         <NInput v-model:value="promptFormData.patternType" placeholder="请输入关键词" />
@@ -916,22 +1164,13 @@ onMounted(async () => {
   </NModal>
 
   <!-- 用户选择器弹窗 -->
-  <UserSelector
-    ref="userSelectorRef"
-    @confirm="handleUserSelected"
-  />
+  <UserSelector ref="userSelectorRef" @confirm="handleUserSelected" />
 
   <!-- 部门选择器弹窗 -->
-  <DeptSelectorModal
-    :visible="deptSelectorVisible"
-    @confirm="onDeptSelected"
-  />
+  <DeptSelectorModal :visible="deptSelectorVisible" @confirm="onDeptSelected" />
 
   <!-- 角色选择器弹窗 -->
-  <RoleSelectorModal
-    :visible="roleSelectorVisible"
-    @confirm="onRoleSelected"
-  />
+  <RoleSelectorModal :visible="roleSelectorVisible" @confirm="onRoleSelected" />
 </template>
 
 <style scoped>

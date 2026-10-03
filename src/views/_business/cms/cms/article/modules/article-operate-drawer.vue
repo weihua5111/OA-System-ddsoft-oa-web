@@ -1,11 +1,30 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
-import { NButton, NColorPicker, NDrawer, NDrawerContent, NForm, NFormItem, NGrid, NInput, NInputNumber, NSelect, NSpace, NSplit, NSpin, NSwitch, NTree, NScrollbar, NCard, NImage, NText, NDatePicker } from 'naive-ui';
+import {
+  NButton,
+  NCard,
+  NColorPicker,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NForm,
+  NFormItem,
+  NGrid,
+  NImage,
+  NInput,
+  NInputNumber,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSplit,
+  NSwitch,
+  NText,
+  NTree
+} from 'naive-ui';
 import type { FormRule, SelectOption, TreeOption } from 'naive-ui';
-
-
 import { useBoolean } from '@sa/hooks';
-import { fetchPublishArticle, fetchUpdateArticle, fetchGetCategoryTree } from '@/service/api/cms';
+import { fetchGetCategoryTree, fetchPublishArticle, fetchUpdateArticle } from '@/service/api/cms';
 import { $t } from '@/locales';
 
 interface Props {
@@ -227,13 +246,7 @@ function handleCancel() {
     <NDrawerContent :title="title" closable>
       <NSpin :show="loading">
         <NScrollbar style="max-height: calc(100vh - 140px)">
-          <NForm
-            ref="formRef"
-            :model="formModel"
-            :rules="rules"
-            label-placement="top"
-            class="px-4"
-          >
+          <NForm ref="formRef" :model="formModel" :rules="rules" label-placement="top" class="px-4">
             <NGrid :cols="2" :x-gap="16" :y-gap="12">
               <NFormItem label="文章标题" path="articleTitle" class="col-span-2">
                 <NInput
@@ -255,18 +268,11 @@ function handleCancel() {
               </NFormItem>
 
               <NFormItem label="文章来源">
-                <NInput
-                  v-model:value="formModel.copyfrom"
-                  placeholder="请输入文章来源"
-                  :maxlength="100"
-                />
+                <NInput v-model:value="formModel.copyfrom" placeholder="请输入文章来源" :maxlength="100" />
               </NFormItem>
 
               <NFormItem label="外部链接">
-                <NInput
-                  v-model:value="formModel.link"
-                  placeholder="如有外部链接请填写"
-                />
+                <NInput v-model:value="formModel.link" placeholder="如有外部链接请填写" />
               </NFormItem>
 
               <NFormItem label="标题颜色">
@@ -279,10 +285,7 @@ function handleCancel() {
               </NFormItem>
 
               <NFormItem label="关键字" class="col-span-2">
-                <NInput
-                  v-model:value="formModel.articleKeyword"
-                  placeholder="请输入关键字，多个用逗号分隔"
-                />
+                <NInput v-model:value="formModel.articleKeyword" placeholder="请输入关键字，多个用逗号分隔" />
               </NFormItem>
 
               <NFormItem label="文章摘要" class="col-span-2">
@@ -307,28 +310,14 @@ function handleCancel() {
               </NFormItem>
 
               <NFormItem label="封面图片" class="col-span-2">
-                <NInput
-                  v-model:value="formModel.articleImage"
-                  placeholder="请输入图片URL"
-                />
+                <NInput v-model:value="formModel.articleImage" placeholder="请输入图片URL" />
                 <div v-if="formModel.articleImage" class="mt-8px">
-                  <NImage
-                    :src="formModel.articleImage"
-                    width="200"
-                    height="150"
-                    object-fit="cover"
-                    preview
-                  />
+                  <NImage :src="formModel.articleImage" width="200" height="150" object-fit="cover" preview />
                 </div>
               </NFormItem>
 
               <NFormItem label="权重">
-                <NInputNumber
-                  v-model:value="formModel.weight"
-                  :min="0"
-                  :max="999"
-                  placeholder="数值越大排序越靠前"
-                />
+                <NInputNumber v-model:value="formModel.weight" :min="0" :max="999" placeholder="数值越大排序越靠前" />
               </NFormItem>
 
               <NFormItem label="权重过期时间">
@@ -342,19 +331,19 @@ function handleCancel() {
               </NFormItem>
 
               <NFormItem label="是否置顶">
-                <NSwitch v-model:value="formModel.isTop" :checked-value="'0'" :unchecked-value="'1'" />
+                <NSwitch v-model:value="formModel.isTop" checked-value="0" unchecked-value="1" />
               </NFormItem>
 
               <NFormItem label="是否推荐">
-                <NSwitch v-model:value="formModel.isRecommend" :checked-value="'0'" :unchecked-value="'1'" />
+                <NSwitch v-model:value="formModel.isRecommend" checked-value="0" unchecked-value="1" />
               </NFormItem>
 
               <NFormItem label="是否热门">
-                <NSwitch v-model:value="formModel.isHot" :checked-value="'0'" :unchecked-value="'1'" />
+                <NSwitch v-model:value="formModel.isHot" checked-value="0" unchecked-value="1" />
               </NFormItem>
 
               <NFormItem label="允许评论">
-                <NSwitch v-model:value="formModel.allowComment" :checked-value="'0'" :unchecked-value="'1'" />
+                <NSwitch v-model:value="formModel.allowComment" checked-value="0" unchecked-value="1" />
               </NFormItem>
             </NGrid>
           </NForm>

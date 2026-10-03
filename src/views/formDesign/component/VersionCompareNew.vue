@@ -1,60 +1,152 @@
+<script setup>
+import { computed } from 'vue';
+import { NButton, NEmpty, NIcon, NSpace, NStatistic, NTabPane, NTabs, NTag } from 'naive-ui';
+import {
+  ArrowLeftOutlined,
+  ArrowRightOutlined,
+  CloseCircleOutlined,
+  EditOutlined,
+  MinusCircleOutlined,
+  PlusCircleOutlined,
+  SwapOutlined
+} from '@vicons/antd';
+
+const props = defineProps({
+  version1: Object,
+  version2: Object,
+  diffResult: Object
+});
+
+defineEmits(['back']);
+
+defineOptions({
+  name: 'VersionCompareNew'
+});
+
+const allChanges = computed(() => {
+  if (!props.diffResult) return [];
+  return [
+    ...(props.diffResult.addedFields || []),
+    ...(props.diffResult.modifiedFields || []),
+    ...(props.diffResult.removedFields || [])
+  ];
+});
+
+function getDiffClass(diffType) {
+  return {
+    added: diffType === 'ADD',
+    removed: diffType === 'REMOVE',
+    modified: diffType === 'MODIFY',
+    unchanged: diffType === 'UNCHANGED'
+  };
+}
+
+function getDiffIcon(diffType) {
+  switch (diffType) {
+    case 'ADD':
+      return PlusCircleOutlined;
+    case 'REMOVE':
+      return MinusCircleOutlined;
+    case 'MODIFY':
+      return EditOutlined;
+    default:
+      return SwapOutlined;
+  }
+}
+
+function getDiffTypeLabel(diffType) {
+  switch (diffType) {
+    case 'ADD':
+      return '新增';
+    case 'REMOVE':
+      return '删除';
+    case 'MODIFY':
+      return '修改';
+    case 'UNCHANGED':
+      return '未变';
+    default:
+      return diffType;
+  }
+}
+
+function getDiffTypeClass(diffType) {
+  return (diffType || '').toLowerCase();
+}
+
+function formatTime(time) {
+  if (!time) return '';
+  return new Date(time).toLocaleString('zh-CN');
+}
+
+function formatConfig(config) {
+  if (!config) return '';
+  if (typeof config === 'string') return config.substring(0, 100);
+  try {
+    const str = JSON.stringify(config);
+    return str.length > 100 ? `${str.substring(0, 100)}...` : str;
+  } catch {
+    return String(config);
+  }
+}
+</script>
+
 <template>
   <div class="version-compare">
     <div class="compare-header">
       <div class="version-info left">
-        <n-tag type="info" size="large">v{{ version1.versionNo }}</n-tag>
+        <NTag type="info" size="large">v{{ version1.versionNo }}</NTag>
         <span class="version-time">{{ formatTime(version1.createTime) }}</span>
         <span class="version-user">{{ version1.createByName || version1.createBy }}</span>
       </div>
 
       <div class="compare-arrow">
-        <n-icon size="24" aria-hidden="true"><ArrowRightOutlined /></n-icon>
+        <NIcon size="24" aria-hidden="true"><ArrowRightOutlined /></NIcon>
       </div>
 
       <div class="version-info right">
-        <n-tag type="success" size="large">v{{ version2.versionNo }}</n-tag>
+        <NTag type="success" size="large">v{{ version2.versionNo }}</NTag>
         <span class="version-time">{{ formatTime(version2.createTime) }}</span>
         <span class="version-user">{{ version2.createByName || version2.createBy }}</span>
       </div>
 
-      <n-button @click="$emit('back')" style="margin-left: auto">
+      <NButton style="margin-left: auto" @click="$emit('back')">
         <template #icon><ArrowLeftOutlined /></template>
         返回列表
-      </n-button>
+      </NButton>
     </div>
 
     <div class="compare-summary">
-      <n-space>
-        <n-statistic label="新增">
+      <NSpace>
+        <NStatistic label="新增">
           <template #default>
             <span class="stat-added">+{{ diffResult.statistics.addedCount }}</span>
           </template>
-        </n-statistic>
-        <n-statistic label="删除">
+        </NStatistic>
+        <NStatistic label="删除">
           <template #default>
             <span class="stat-removed">-{{ diffResult.statistics.removedCount }}</span>
           </template>
-        </n-statistic>
-        <n-statistic label="修改">
+        </NStatistic>
+        <NStatistic label="修改">
           <template #default>
             <span class="stat-modified">~{{ diffResult.statistics.modifiedCount }}</span>
           </template>
-        </n-statistic>
-        <n-statistic label="未变">
+        </NStatistic>
+        <NStatistic label="未变">
           <template #default>
             <span class="stat-unchanged">={{ diffResult.statistics.unchangedCount }}</span>
           </template>
-        </n-statistic>
-      </n-space>
+        </NStatistic>
+      </NSpace>
     </div>
 
-    <n-tabs type="line" animated>
-      <n-tab-pane name="all" tab="全部变更">
+    <NTabs type="line" animated>
+      <NTabPane name="all" tab="全部变更">
         <div class="diff-list">
           <template v-for="field in allChanges" :key="field.fieldId">
             <div class="diff-item" :class="getDiffClass(field.diffType)">
               <div class="diff-icon">
-                <n-icon aria-hidden="true">{{ getDiffIcon(field.diffType) }}</n-icon>
+                <NIcon aria-hidden="true">{{ getDiffIcon(field.diffType) }}</NIcon>
               </div>
               <div class="diff-content">
                 <div class="diff-header">
@@ -81,15 +173,17 @@
             </div>
           </template>
 
-          <n-empty v-if="allChanges.length === 0" description="两个版本无差异" />
+          <NEmpty v-if="allChanges.length === 0" description="两个版本无差异" />
         </div>
-      </n-tab-pane>
+      </NTabPane>
 
-      <n-tab-pane name="added" tab="新增">
+      <NTabPane name="added" tab="新增">
         <div class="diff-list">
           <template v-for="field in diffResult.addedFields" :key="field.fieldId">
             <div class="diff-item added">
-              <div class="diff-icon"><n-icon aria-hidden="true"><PlusCircleOutlined /></n-icon></div>
+              <div class="diff-icon">
+                <NIcon aria-hidden="true"><PlusCircleOutlined /></NIcon>
+              </div>
               <div class="diff-content">
                 <div class="diff-header">
                   <span class="field-label">{{ field.fieldLabel || field.fieldId }}</span>
@@ -98,15 +192,17 @@
               </div>
             </div>
           </template>
-          <n-empty v-if="diffResult.addedFields?.length === 0" description="无新增字段" />
+          <NEmpty v-if="diffResult.addedFields?.length === 0" description="无新增字段" />
         </div>
-      </n-tab-pane>
+      </NTabPane>
 
-      <n-tab-pane name="removed" tab="删除">
+      <NTabPane name="removed" tab="删除">
         <div class="diff-list">
           <template v-for="field in diffResult.removedFields" :key="field.fieldId">
             <div class="diff-item removed">
-              <div class="diff-icon"><n-icon aria-hidden="true"><MinusCircleOutlined /></n-icon></div>
+              <div class="diff-icon">
+                <NIcon aria-hidden="true"><MinusCircleOutlined /></NIcon>
+              </div>
               <div class="diff-content">
                 <div class="diff-header">
                   <span class="field-label">{{ field.fieldLabel || field.fieldId }}</span>
@@ -115,15 +211,17 @@
               </div>
             </div>
           </template>
-          <n-empty v-if="diffResult.removedFields?.length === 0" description="无删除字段" />
+          <NEmpty v-if="diffResult.removedFields?.length === 0" description="无删除字段" />
         </div>
-      </n-tab-pane>
+      </NTabPane>
 
-      <n-tab-pane name="modified" tab="修改">
+      <NTabPane name="modified" tab="修改">
         <div class="diff-list">
           <template v-for="field in diffResult.modifiedFields" :key="field.fieldId">
             <div class="diff-item modified">
-              <div class="diff-icon"><n-icon aria-hidden="true"><EditOutlined /></n-icon></div>
+              <div class="diff-icon">
+                <NIcon aria-hidden="true"><EditOutlined /></NIcon>
+              </div>
               <div class="diff-content">
                 <div class="diff-header">
                   <span class="field-label">{{ field.fieldLabel || field.fieldId }}</span>
@@ -133,93 +231,12 @@
               </div>
             </div>
           </template>
-          <n-empty v-if="diffResult.modifiedFields?.length === 0" description="无修改字段" />
+          <NEmpty v-if="diffResult.modifiedFields?.length === 0" description="无修改字段" />
         </div>
-      </n-tab-pane>
-    </n-tabs>
+      </NTabPane>
+    </NTabs>
   </div>
 </template>
-
-<script setup>
-import { computed } from 'vue'
-import { NTabs, NTabPane, NTag, NButton, NIcon, NSpace, NStatistic, NEmpty } from 'naive-ui';
-
-
-import {
-  ArrowRightOutlined, ArrowLeftOutlined,
-  PlusCircleOutlined, MinusCircleOutlined,
-  EditOutlined, SwapOutlined, CloseCircleOutlined
-} from '@vicons/antd'
-
-defineOptions({
-  name: 'VersionCompareNew'
-})
-
-const props = defineProps({
-  version1: Object,
-  version2: Object,
-  diffResult: Object
-})
-
-defineEmits(['back'])
-
-const allChanges = computed(() => {
-  if (!props.diffResult) return []
-  return [
-    ...(props.diffResult.addedFields || []),
-    ...(props.diffResult.modifiedFields || []),
-    ...(props.diffResult.removedFields || [])
-  ]
-})
-
-function getDiffClass(diffType) {
-  return {
-    'added': diffType === 'ADD',
-    'removed': diffType === 'REMOVE',
-    'modified': diffType === 'MODIFY',
-    'unchanged': diffType === 'UNCHANGED'
-  }
-}
-
-function getDiffIcon(diffType) {
-  switch (diffType) {
-    case 'ADD': return PlusCircleOutlined
-    case 'REMOVE': return MinusCircleOutlined
-    case 'MODIFY': return EditOutlined
-    default: return SwapOutlined
-  }
-}
-
-function getDiffTypeLabel(diffType) {
-  switch (diffType) {
-    case 'ADD': return '新增'
-    case 'REMOVE': return '删除'
-    case 'MODIFY': return '修改'
-    case 'UNCHANGED': return '未变'
-    default: return diffType
-  }
-}
-
-function getDiffTypeClass(diffType) {
-  return (diffType || '').toLowerCase();
-}
-
-function formatTime(time) {
-  if (!time) return ''
-  return new Date(time).toLocaleString('zh-CN')
-}
-
-function formatConfig(config) {
-  if (!config) return ''
-  if (typeof config === 'string') return config.substring(0, 100)
-  try {
-    const str = JSON.stringify(config)
-    return str.length > 100 ? str.substring(0, 100) + '...' : str
-  } catch {
-    return String(config)
-  }
-}
-</script>
 
 <style scoped>
 .version-compare {
@@ -263,10 +280,22 @@ function formatConfig(config) {
   margin-bottom: 16px;
 }
 
-.stat-added { color: #52c41a; font-weight: bold; }
-.stat-removed { color: #ff4d4f; font-weight: bold; }
-.stat-modified { color: #faad14; font-weight: bold; }
-.stat-unchanged { color: #999; font-weight: bold; }
+.stat-added {
+  color: #52c41a;
+  font-weight: bold;
+}
+.stat-removed {
+  color: #ff4d4f;
+  font-weight: bold;
+}
+.stat-modified {
+  color: #faad14;
+  font-weight: bold;
+}
+.stat-unchanged {
+  color: #999;
+  font-weight: bold;
+}
 
 .diff-list {
   display: flex;
@@ -304,9 +333,15 @@ function formatConfig(config) {
   font-size: 18px;
 }
 
-.diff-item.added .diff-icon { color: #52c41a; }
-.diff-item.removed .diff-icon { color: #ff4d4f; }
-.diff-item.modified .diff-icon { color: #faad14; }
+.diff-item.added .diff-icon {
+  color: #52c41a;
+}
+.diff-item.removed .diff-icon {
+  color: #ff4d4f;
+}
+.diff-item.modified .diff-icon {
+  color: #faad14;
+}
 
 .diff-content {
   flex: 1;
@@ -326,9 +361,15 @@ function formatConfig(config) {
   color: #fff;
 }
 
-.diff-type-badge.add { background: #52c41a; }
-.diff-type-badge.remove { background: #ff4d4f; }
-.diff-type-badge.modify { background: #faad14; }
+.diff-type-badge.add {
+  background: #52c41a;
+}
+.diff-type-badge.remove {
+  background: #ff4d4f;
+}
+.diff-type-badge.modify {
+  background: #faad14;
+}
 
 .field-label {
   font-weight: 500;
@@ -353,8 +394,13 @@ function formatConfig(config) {
   font-size: 12px;
 }
 
-.old-value { color: #999; margin-bottom: 4px; }
-.new-value { color: #52c41a; }
+.old-value {
+  color: #999;
+  margin-bottom: 4px;
+}
+.new-value {
+  color: #52c41a;
+}
 
 code {
   background: #f0f0f0;

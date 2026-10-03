@@ -2,21 +2,19 @@
 /**
  * 项目详情视图
  * j前端参考: detail/
- * 
+ *
  * 功能说明：
  * 1. 项目详情展示
  * 2. 任务列表
  * 3. 项目成员
  */
-import { ref, onMounted, computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NCard, NButton, NIcon, NTag, NTabs, NTabPane, NDataTable, NAvatar, NEmpty, useMessage } from 'naive-ui';
+import { NAvatar, NButton, NCard, NDataTable, NEmpty, NIcon, NTabPane, NTabs, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-import PanelContainer from '../components/PanelContainer.vue';
 import { fetchProjectDetail, fetchTaskList } from '@/service/api/project';
 import type { Project, Task } from '@/types/api/project';
+import PanelContainer from '../components/PanelContainer.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -61,15 +59,15 @@ async function loadProjectDetail() {
     message.warning('项目ID不能为空');
     return;
   }
-  
+
   loading.value = true;
-  
+
   try {
     const res = await fetchProjectDetail(id);
     if (res?.data) {
       project.value = res.data;
     }
-    
+
     // 加载项目任务
     const taskRes = await fetchTaskList({ projectId: id });
     if (taskRes?.data) {
@@ -127,7 +125,7 @@ onMounted(() => {
     </div>
 
     <!-- 项目信息 -->
-    <NCard title="项目信息" :bordered="false" style="margin-top: 16px;">
+    <NCard title="项目信息" :bordered="false" style="margin-top: 16px">
       <div v-if="project" class="project-info">
         <div class="info-row">
           <span class="info-label">项目名称：</span>
@@ -164,12 +162,8 @@ onMounted(() => {
     </NCard>
 
     <!-- 任务列表 -->
-    <NCard title="任务列表" :bordered="false" style="margin-top: 16px;">
-      <NDataTable
-        :columns="taskColumns"
-        :data="tasks"
-        :row-key="(row: Task) => row.id || row.taskId || ''"
-      />
+    <NCard title="任务列表" :bordered="false" style="margin-top: 16px">
+      <NDataTable :columns="taskColumns" :data="tasks" :row-key="(row: Task) => row.id || row.taskId || ''" />
       <NEmpty v-if="tasks.length === 0" description="暂无任务" />
     </NCard>
   </div>

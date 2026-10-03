@@ -5,8 +5,7 @@
  */
 import { defineOptions } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NGrid, NGi, NButton, NText, NIcon, NSpace, NEmpty } from 'naive-ui';
-
+import { NButton, NCard, NEmpty, NGi, NGrid, NIcon, NSpace, NText } from 'naive-ui';
 import { $t } from '@/locales';
 
 defineOptions({ name: 'FreeFlowIndex' });
@@ -74,25 +73,15 @@ function navigateTo(path: string) {
           <span class="text-lg font-bold">自由流程</span>
         </div>
       </template>
-      <NText depth="3">
-        自由流程模块提供灵活的应用管理和流程发起功能，包括应用中心、全部申请、应用分配等功能。
-      </NText>
+      <NText depth="3">自由流程模块提供灵活的应用管理和流程发起功能，包括应用中心、全部申请、应用分配等功能。</NText>
     </NCard>
 
     <!-- 功能卡片 -->
     <NGrid :cols="4" :x-gap="16" :y-gap="16">
       <NGi v-for="(item, index) in menuItems" :key="index">
-        <NCard
-          :bordered="false"
-          class="menu-card"
-          hoverable
-          @click="navigateTo(item.path)"
-        >
+        <NCard :bordered="false" class="menu-card" hoverable @click="navigateTo(item.path)">
           <div class="card-content">
-            <div
-              class="icon-wrapper"
-              :style="{ backgroundColor: item.color + '15', color: item.color }"
-            >
+            <div class="icon-wrapper" :style="{ backgroundColor: item.color + '15', color: item.color }">
               <NIcon size="32" aria-hidden="true">
                 <span :class="item.icon"></span>
               </NIcon>
@@ -136,7 +125,13 @@ function navigateTo(path: string) {
 
 .menu-card {
   height: 100%;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
   cursor: pointer;
 }
 

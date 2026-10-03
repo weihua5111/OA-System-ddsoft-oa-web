@@ -2,7 +2,8 @@
  * 数据库管理 E2E 测试
  * @description 测试数据库连接、表管理和SQL执行功能
  */
-import { test, expect, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 /** 测试数据 */
 const testData = {
@@ -35,17 +36,23 @@ class DatabasePage {
 
   /** 获取添加连接按钮 */
   getAddButton() {
-    return this.page.locator('button:has-text("添加"), button:has-text("新建"), button:has-text("创建连接"), .add-btn').first();
+    return this.page
+      .locator('button:has-text("添加"), button:has-text("新建"), button:has-text("创建连接"), .add-btn')
+      .first();
   }
 
   /** 获取编辑按钮 */
   getEditButton(name: string) {
-    return this.page.locator(`tr:has-text("${name}") button:has-text("编辑"), tr:has-text("${name}") .edit-btn`).first();
+    return this.page
+      .locator(`tr:has-text("${name}") button:has-text("编辑"), tr:has-text("${name}") .edit-btn`)
+      .first();
   }
 
   /** 获取删除按钮 */
   getDeleteButton(name: string) {
-    return this.page.locator(`tr:has-text("${name}") button:has-text("删除"), tr:has-text("${name}") .delete-btn`).first();
+    return this.page
+      .locator(`tr:has-text("${name}") button:has-text("删除"), tr:has-text("${name}") .delete-btn`)
+      .first();
   }
 
   /** 填写连接表单 */
@@ -84,7 +91,9 @@ class DatabasePage {
 
   /** 提交表单 */
   async submitForm() {
-    await this.page.click('button:has-text("确定"), button:has-text("保存"), button:has-text("提交"), button:has-text("连接")');
+    await this.page.click(
+      'button:has-text("确定"), button:has-text("保存"), button:has-text("提交"), button:has-text("连接")'
+    );
     await this.page.waitForTimeout(500);
   }
 
@@ -95,12 +104,14 @@ class DatabasePage {
 
   /** 执行SQL */
   async executeSQL(sql: string) {
-    const sqlInput = this.page.locator('textarea[placeholder*="SQL"], textarea[placeholder*="sql"], .sql-editor, .code-editor');
+    const sqlInput = this.page.locator(
+      'textarea[placeholder*="SQL"], textarea[placeholder*="sql"], .sql-editor, .code-editor'
+    );
     if (await sqlInput.isVisible()) {
       await sqlInput.first().fill(sql);
       await this.page.waitForTimeout(500);
     }
-    
+
     const executeBtn = this.page.locator('button:has-text("执行"), button:has-text("运行"), .execute-btn');
     if (await executeBtn.isVisible()) {
       await executeBtn.click();
@@ -128,7 +139,9 @@ describe('数据库管理 E2E 测试', () => {
     });
 
     test('应该能够搜索连接', async ({ page }) => {
-      const searchInput = this.page.locator('input[placeholder*="连接"], input[placeholder*="名称"], input[placeholder*="搜索"]').first();
+      const searchInput = this.page
+        .locator('input[placeholder*="连接"], input[placeholder*="名称"], input[placeholder*="搜索"]')
+        .first();
       if (await searchInput.isVisible()) {
         await searchInput.fill('测试');
         await page.click('button:has-text("搜索"), button:has-text("查询")');
@@ -152,14 +165,14 @@ describe('数据库管理 E2E 测试', () => {
       const addBtn = databasePage.getAddButton();
       await addBtn.waitFor({ state: 'visible', timeout: 10000 });
       await addBtn.click();
-      
+
       await expect(page.locator('.n-dialog, .n-modal, [role="dialog"], .n-drawer')).toBeVisible({ timeout: 5000 });
     });
 
     test('应该能够填写连接名称', async ({ page }) => {
       await databasePage.getAddButton().click();
       await page.waitForSelector('.n-dialog, [role="dialog"]', { timeout: 5000 });
-      
+
       await databasePage.fillConnectionForm({ name: testData.connectionName });
       await page.waitForTimeout(500);
     });
@@ -167,7 +180,7 @@ describe('数据库管理 E2E 测试', () => {
     test('应该能够填写主机地址', async ({ page }) => {
       await databasePage.getAddButton().click();
       await page.waitForSelector('.n-dialog, [role="dialog"]', { timeout: 5000 });
-      
+
       await databasePage.fillConnectionForm({ host: testData.host });
       await page.waitForTimeout(500);
     });
@@ -175,7 +188,7 @@ describe('数据库管理 E2E 测试', () => {
     test('应该能够填写端口号', async ({ page }) => {
       await databasePage.getAddButton().click();
       await page.waitForSelector('.n-dialog, [role="dialog"]', { timeout: 5000 });
-      
+
       await databasePage.fillConnectionForm({ port: testData.port });
       await page.waitForTimeout(500);
     });
@@ -183,7 +196,7 @@ describe('数据库管理 E2E 测试', () => {
     test('应该能够填写数据库名', async ({ page }) => {
       await databasePage.getAddButton().click();
       await page.waitForSelector('.n-dialog, [role="dialog"]', { timeout: 5000 });
-      
+
       await databasePage.fillConnectionForm({ database: testData.database });
       await page.waitForTimeout(500);
     });
@@ -191,7 +204,7 @@ describe('数据库管理 E2E 测试', () => {
     test('应该能够填写用户名', async ({ page }) => {
       await databasePage.getAddButton().click();
       await page.waitForSelector('.n-dialog, [role="dialog"]', { timeout: 5000 });
-      
+
       const usernameInput = this.page.locator('input[placeholder*="用户名"], input[placeholder*="user"]');
       if (await usernameInput.isVisible()) {
         await usernameInput.fill(testData.username);
@@ -202,8 +215,10 @@ describe('数据库管理 E2E 测试', () => {
     test('应该能够填写密码', async ({ page }) => {
       await databasePage.getAddButton().click();
       await page.waitForSelector('.n-dialog, [role="dialog"]', { timeout: 5000 });
-      
-      const passwordInput = this.page.locator('input[type="password"], input[placeholder*="密码"], input[placeholder*="password"]');
+
+      const passwordInput = this.page.locator(
+        'input[type="password"], input[placeholder*="密码"], input[placeholder*="password"]'
+      );
       if (await passwordInput.isVisible()) {
         await passwordInput.fill(testData.password);
         await page.waitForTimeout(500);
@@ -213,94 +228,129 @@ describe('数据库管理 E2E 测试', () => {
     test('应该能够测试数据库连接', async ({ page }) => {
       await databasePage.getAddButton().click();
       await page.waitForSelector('.n-dialog, [role="dialog"]', { timeout: 5000 });
-      
-      await databasePage.fillConnectionForm({ name: testData.connectionName, host: testData.host, port: testData.port });
+
+      await databasePage.fillConnectionForm({
+        name: testData.connectionName,
+        host: testData.host,
+        port: testData.port
+      });
       await databasePage.testConnection();
       await page.waitForTimeout(3000);
-      
+
       const successMessage = page.locator('.n-message, text:has-text("连接成功"), text:has-text("成功")');
-      await expect(successMessage).toBeVisible({ timeout: 5000 }).catch(() => {});
+      await expect(successMessage)
+        .toBeVisible({ timeout: 5000 })
+        .catch(() => {});
     });
 
     test('应该能够保存连接', async ({ page }) => {
       await databasePage.getAddButton().click();
       await page.waitForSelector('.n-dialog, [role="dialog"]', { timeout: 5000 });
-      
-      await databasePage.fillConnectionForm({ name: testData.connectionName, host: testData.host, port: testData.port });
+
+      await databasePage.fillConnectionForm({
+        name: testData.connectionName,
+        host: testData.host,
+        port: testData.port
+      });
       await databasePage.submitForm();
       await page.waitForTimeout(2000);
-      
+
       const successMessage = page.locator('.n-message, .n-notification, text:has-text("成功")');
-      await expect(successMessage.or(page.locator(`text:has-text("${testData.connectionName}")`))).toBeVisible({ timeout: 5000 });
+      await expect(successMessage.or(page.locator(`text:has-text("${testData.connectionName}")`))).toBeVisible({
+        timeout: 5000
+      });
     });
 
     test('应该验证必填字段', async ({ page }) => {
       await databasePage.getAddButton().click();
       await page.waitForSelector('.n-dialog, [role="dialog"]', { timeout: 5000 });
-      
+
       await databasePage.submitForm();
       await page.waitForTimeout(1000);
-      
-      await expect(page.locator('.n-form-item-feedback-wrapper, .error-tip, text:has-text("必填")')).toBeVisible({ timeout: 3000 }).catch(() => {});
+
+      await expect(page.locator('.n-form-item-feedback-wrapper, .error-tip, text:has-text("必填")'))
+        .toBeVisible({ timeout: 3000 })
+        .catch(() => {});
     });
 
     test('应该能够取消添加', async ({ page }) => {
       await databasePage.getAddButton().click();
       await page.waitForSelector('.n-dialog, [role="dialog"]', { timeout: 5000 });
-      
+
       await databasePage.fillConnectionForm({ name: testData.connectionName });
       await databasePage.cancelForm();
-      
+
       await expect(page.locator('.n-dialog, [role="dialog"]')).not.toBeVisible({ timeout: 3000 });
     });
   });
 
   describe('编辑连接', () => {
     test('应该能够打开编辑对话框', async ({ page }) => {
-      const editBtn = page.locator('table tr:first-child .edit-btn, table tr:first-child button:has-text("编辑"), .connection-item:first-child .edit-btn').first();
+      const editBtn = page
+        .locator(
+          'table tr:first-child .edit-btn, table tr:first-child button:has-text("编辑"), .connection-item:first-child .edit-btn'
+        )
+        .first();
       await editBtn.waitFor({ state: 'visible', timeout: 10000 });
       await editBtn.click();
-      
+
       await expect(page.locator('.n-dialog, .n-modal, [role="dialog"], .n-drawer')).toBeVisible({ timeout: 5000 });
     });
 
     test('应该能够修改连接名称', async ({ page }) => {
-      await page.locator('table tr:first-child .edit-btn, table tr:first-child button:has-text("编辑"), .connection-item:first-child .edit-btn').first().click();
+      await page
+        .locator(
+          'table tr:first-child .edit-btn, table tr:first-child button:has-text("编辑"), .connection-item:first-child .edit-btn'
+        )
+        .first()
+        .click();
       await page.waitForSelector('.n-dialog, [role="dialog"]', { timeout: 5000 });
-      
+
       const nameInput = page.locator('input[placeholder*="连接名称"], input[placeholder*="名称"]');
       await nameInput.fill(testData.editName);
       await page.waitForTimeout(500);
-      
+
       await databasePage.submitForm();
       await page.waitForTimeout(2000);
-      
+
       await expect(page.locator(`text:has-text("${testData.editName}")`)).toBeVisible({ timeout: 5000 });
     });
 
     test('编辑时应该保留原有数据', async ({ page }) => {
-      await page.locator('table tr:first-child .edit-btn, table tr:first-child button:has-text("编辑"), .connection-item:first-child .edit-btn').first().click();
+      await page
+        .locator(
+          'table tr:first-child .edit-btn, table tr:first-child button:has-text("编辑"), .connection-item:first-child .edit-btn'
+        )
+        .first()
+        .click();
       await page.waitForSelector('.n-dialog, [role="dialog"]', { timeout: 5000 });
-      
+
       const nameInput = page.locator('input[placeholder*="连接名称"], input[placeholder*="名称"]');
       const originalValue = await nameInput.inputValue();
-      
+
       expect(originalValue).toBeTruthy();
     });
 
     test('应该能够取消编辑', async ({ page }) => {
-      await page.locator('table tr:first-child .edit-btn, table tr:first-child button:has-text("编辑"), .connection-item:first-child .edit-btn').first().click();
+      await page
+        .locator(
+          'table tr:first-child .edit-btn, table tr:first-child button:has-text("编辑"), .connection-item:first-child .edit-btn'
+        )
+        .first()
+        .click();
       await page.waitForSelector('.n-dialog, [role="dialog"]', { timeout: 5000 });
-      
+
       await databasePage.cancelForm();
-      
+
       await expect(page.locator('.n-dialog, [role="dialog"]')).not.toBeVisible({ timeout: 3000 });
     });
   });
 
   describe('连接操作', () => {
     test('应该能够连接数据库', async ({ page }) => {
-      const connectBtn = page.locator('table tr:first-child button:has-text("连接"), .connection-item:first-child .connect-btn').first();
+      const connectBtn = page
+        .locator('table tr:first-child button:has-text("连接"), .connection-item:first-child .connect-btn')
+        .first();
       if (await connectBtn.isVisible()) {
         await connectBtn.click();
         await page.waitForTimeout(3000);
@@ -308,7 +358,9 @@ describe('数据库管理 E2E 测试', () => {
     });
 
     test('应该能够断开连接', async ({ page }) => {
-      const disconnectBtn = page.locator('table tr:first-child button:has-text("断开"), .connection-item:first-child .disconnect-btn').first();
+      const disconnectBtn = page
+        .locator('table tr:first-child button:has-text("断开"), .connection-item:first-child .disconnect-btn')
+        .first();
       if (await disconnectBtn.isVisible()) {
         await disconnectBtn.click();
         await page.waitForTimeout(1000);
@@ -326,41 +378,59 @@ describe('数据库管理 E2E 测试', () => {
 
   describe('删除连接', () => {
     test('应该能够点击删除按钮', async ({ page }) => {
-      const deleteBtn = page.locator('table tr:first-child .delete-btn, table tr:first-child button:has-text("删除"), .connection-item:first-child .delete-btn').first();
+      const deleteBtn = page
+        .locator(
+          'table tr:first-child .delete-btn, table tr:first-child button:has-text("删除"), .connection-item:first-child .delete-btn'
+        )
+        .first();
       await deleteBtn.waitFor({ state: 'visible', timeout: 10000 });
       await deleteBtn.click();
-      
+
       await expect(page.locator('.n-dialog, .n-modal, .n-popconfirm')).toBeVisible({ timeout: 3000 });
     });
 
     test('删除应该弹出确认提示', async ({ page }) => {
-      const deleteBtn = page.locator('table tr:first-child .delete-btn, table tr:first-child button:has-text("删除"), .connection-item:first-child .delete-btn').first();
+      const deleteBtn = page
+        .locator(
+          'table tr:first-child .delete-btn, table tr:first-child button:has-text("删除"), .connection-item:first-child .delete-btn'
+        )
+        .first();
       await deleteBtn.waitFor({ state: 'visible', timeout: 10000 });
       await deleteBtn.click();
       await page.waitForTimeout(500);
-      
-      await expect(page.locator('text:has-text("确认"), text:has-text("确定"), text:has-text("删除")')).toBeVisible({ timeout: 3000 });
+
+      await expect(page.locator('text:has-text("确认"), text:has-text("确定"), text:has-text("删除")')).toBeVisible({
+        timeout: 3000
+      });
     });
 
     test('应该能够确认删除', async ({ page }) => {
-      const deleteBtn = page.locator('table tr:first-child .delete-btn, table tr:first-child button:has-text("删除"), .connection-item:first-child .delete-btn').first();
+      const deleteBtn = page
+        .locator(
+          'table tr:first-child .delete-btn, table tr:first-child button:has-text("删除"), .connection-item:first-child .delete-btn'
+        )
+        .first();
       await deleteBtn.waitFor({ state: 'visible', timeout: 10000 });
       await deleteBtn.click();
       await page.waitForTimeout(500);
-      
+
       await page.click('.n-popconfirm button:has-text("确认"), .n-dialog button:has-text("确定")');
       await page.waitForTimeout(2000);
     });
 
     test('应该能够取消删除', async ({ page }) => {
-      const deleteBtn = page.locator('table tr:first-child .delete-btn, table tr:first-child button:has-text("删除"), .connection-item:first-child .delete-btn').first();
+      const deleteBtn = page
+        .locator(
+          'table tr:first-child .delete-btn, table tr:first-child button:has-text("删除"), .connection-item:first-child .delete-btn'
+        )
+        .first();
       await deleteBtn.waitFor({ state: 'visible', timeout: 10000 });
       await deleteBtn.click();
       await page.waitForTimeout(500);
-      
+
       await page.click('.n-popconfirm button:has-text("取消"), .n-dialog button:has-text("取消")');
       await page.waitForTimeout(1000);
-      
+
       await expect(page.locator('.n-dialog, .n-popconfirm')).not.toBeVisible({ timeout: 3000 });
     });
   });
@@ -371,7 +441,7 @@ describe('数据库管理 E2E 测试', () => {
       if (await sqlTab.isVisible()) {
         await sqlTab.click();
         await page.waitForTimeout(1500);
-        
+
         await expect(page.locator('.sql-editor, .code-editor, textarea')).toBeVisible({ timeout: 5000 });
       }
     });
@@ -381,7 +451,7 @@ describe('数据库管理 E2E 测试', () => {
       if (await sqlTab.isVisible()) {
         await sqlTab.click();
         await page.waitForSelector('.sql-editor, textarea', { timeout: 5000 });
-        
+
         await databasePage.executeSQL(testData.sqlQuery);
         await page.waitForTimeout(1000);
       }
@@ -392,11 +462,13 @@ describe('数据库管理 E2E 测试', () => {
       if (await sqlTab.isVisible()) {
         await sqlTab.click();
         await page.waitForSelector('.sql-editor, textarea', { timeout: 5000 });
-        
+
         await databasePage.executeSQL('SELECT * FROM users LIMIT 10');
         await page.waitForTimeout(2000);
-        
-        await expect(page.locator('.result-table, table, .n-data-table')).toBeVisible({ timeout: 5000 }).catch(() => {});
+
+        await expect(page.locator('.result-table, table, .n-data-table'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
@@ -405,7 +477,7 @@ describe('数据库管理 E2E 测试', () => {
       if (await sqlTab.isVisible()) {
         await sqlTab.click();
         await page.waitForSelector('.sql-editor, textarea', { timeout: 5000 });
-        
+
         const formatBtn = page.locator('button:has-text("格式化"), button:has-text("format")').first();
         if (await formatBtn.isVisible()) {
           await formatBtn.click();
@@ -419,10 +491,10 @@ describe('数据库管理 E2E 测试', () => {
       if (await sqlTab.isVisible()) {
         await sqlTab.click();
         await page.waitForSelector('.sql-editor, textarea', { timeout: 5000 });
-        
+
         await databasePage.executeSQL('SELECT * FROM users LIMIT 10');
         await page.waitForTimeout(2000);
-        
+
         const exportBtn = page.locator('button:has-text("导出"), button:has-text("下载")').first();
         if (await exportBtn.isVisible()) {
           await exportBtn.click();
@@ -438,7 +510,7 @@ describe('数据库管理 E2E 测试', () => {
       if (await tablesTab.isVisible()) {
         await tablesTab.click();
         await page.waitForTimeout(2000);
-        
+
         await expect(page.locator('.table-list, .n-data-table, table')).toBeVisible({ timeout: 15000 });
       }
     });
@@ -448,13 +520,15 @@ describe('数据库管理 E2E 测试', () => {
       if (await tablesTab.isVisible()) {
         await tablesTab.click();
         await page.waitForTimeout(2000);
-        
+
         const tableName = page.locator('.table-item:first-child, table tr:first-child').first();
         if (await tableName.isVisible()) {
           await tableName.click();
           await page.waitForTimeout(1500);
-          
-          await expect(page.locator('.table-structure, .structure-table, table')).toBeVisible({ timeout: 5000 }).catch(() => {});
+
+          await expect(page.locator('.table-structure, .structure-table, table'))
+            .toBeVisible({ timeout: 5000 })
+            .catch(() => {});
         }
       }
     });
@@ -464,7 +538,7 @@ describe('数据库管理 E2E 测试', () => {
       if (await tablesTab.isVisible()) {
         await tablesTab.click();
         await page.waitForTimeout(1500);
-        
+
         const searchInput = this.page.locator('input[placeholder*="表名"], input[placeholder*="搜索"]').first();
         if (await searchInput.isVisible()) {
           await searchInput.fill(testData.tableName);

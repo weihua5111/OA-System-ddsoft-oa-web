@@ -1,212 +1,22 @@
-<template>
-  <n-drawer
-    class="authordrawer"
-    :title="t('亮灯预警')"
-    placement="right"
-    @update:show="handleHide"
-    :show="showVisible"
-    width="40%"
-  >
-    <div v-for="(item, index) in lightWarningList" :key="index" style="margin-bottom: 10px">
-      <n-form style="margin-top: 15px" v-bind="formItemLayout">
-        <n-form-item-gi label="值">
-          <n-select v-model:value="item.compareType" :options="compareTypeList" clearable style="width: 200px" placeholder="表达式" />
-          <n-select v-model:value="item.dataSource" clearable style="width: 200px" placeholder="请选择数据来源" :options="dataSourceOptions" @update:value="(val) => changeDataSoure(val, index)" />
-
-          <!-- 表单字段数据来源 -->
-          <template v-if="item.dataSource == 'form'">
-            <n-select
-              class="specify-form-select"
-              placeholder="选择业务"
-              :value="item.process"
-              :options="processList.map(i => ({ label: i.name, value: i.id }))"
-              @update:value="(value, option) => processChange(value, option, index)"
-            />
-            <n-select
-              class="specify-form-select"
-              placeholder="选择步骤"
-              :value="item.stepId"
-              :options="item.stepList.map(i => ({ label: i.label, value: i.key }))"
-              @update:value="(value) => processStepChange(value, index)"
-            />
-            <n-select
-              class="specify-form-select"
-              placeholder="选择表单"
-              :value="item.formId"
-              :options="item.formList.map(i => ({ label: i.formName, value: i.formId }))"
-              @update:value="(value) => processFormChange(value, index)"
-            />
-            <n-select
-              class="specify-form-select"
-              placeholder="选择组件"
-              :value="item.formFieldId"
-              :options="item.fieldList.map(i => ({ label: i.fieldName, value: i.fieldId }))"
-              @update:value="(value) => processFormFieldChange(value, index)"
-            />
-            <n-select
-              v-model:value="item.statisticsType"
-              :options="statisticsTypeList"
-              clearable
-              filterable
-              placeholder="统计类型"
-              style="width: 200px"
-              :filter="filterOption"
-              :style="{ minWidth: '120px', overflow: 'auto' }"
-            />
-          </template>
-
-          <!-- SQL数据来源 -->
-          <template v-if="item.dataSource == 'sql'">
-            <n-text tag="a" style="color: #1890ff; cursor: pointer;" @click="showConfigModal(index)">设置连接：</n-text>
-            <n-input
-              :value="item.databaseConnectionConfig?.database || ''"
-              readonly
-              placeholder="点击设置"
-              style="width: 200px; margin-left: 15px"
-              @click="showConfigModal(index)"
-            />
-            <n-input v-model:value="item.sql" placeholder="输入sql语句" style="width: 500px" />
-            <database-connection-config
-              @confirm="confirm"
-              :visible="item.showConnectConfigModal"
-              :data="item.databaseConnectionConfig"
-              @cancel="onClose"
-            />
-          </template>
-
-          <!-- 接口数据来源 -->
-          <template v-if="item.dataSource == 'Interface'">
-            <n-input v-model:value="item.Interface" placeholder="输入接口" style="width: 400px; margin-left: 15px" />
-          </template>
-
-          <!-- 固定值数据来源 -->
-          <template v-if="item.dataSource == 'fixed'">
-            <n-input v-model:value="item.fixed" placeholder="输入固定值" style="width: 400px; margin-left: 15px" />
-          </template>
-
-          <!-- 介于条件（第二个数据源） -->
-          <template v-if="item.compareType == 'BT'">
-            与
-            <n-select
-              v-model:value="item.dataSourceTwo"
-              clearable
-              style="width: 200px"
-              placeholder="请选择数据来源"
-              @update:value="(val) => changeDataSoureTwo(val, index)"
-              :options="dataSourceOptions"
-            />
-
-            <!-- 第二个数据源 - 表单字段 -->
-            <template v-if="item.dataSourceTwo == 'form'">
-              <n-select
-                class="specify-form-select"
-                placeholder="选择业务"
-                :value="item.processTwo"
-                :options="processList.map(i => ({ label: i.name, value: i.id }))"
-                @update:value="(value, option) => processChange(value, option, index, 'two')"
-              />
-              <n-select
-                class="specify-form-select"
-                placeholder="选择步骤"
-                :value="item.stepIdTwo"
-                :options="item.stepListTwo?.map(i => ({ label: i.label, value: i.key })) || []"
-                @update:value="(value) => processStepChange(value, index, 'two')"
-              />
-              <n-select
-                class="specify-form-select"
-                placeholder="选择表单"
-                :value="item.formIdTwo"
-                :options="item.formListTwo?.map(i => ({ label: i.formName, value: i.formId })) || []"
-                @update:value="(value) => processFormChange(value, index, 'two')"
-              />
-              <n-select
-                class="specify-form-select"
-                placeholder="选择组件"
-                :value="item.formFieldIdTwo"
-                :options="item.fieldListTwo?.map(i => ({ label: i.fieldName, value: i.fieldId })) || []"
-                @update:value="(value) => processFormFieldChange(value, index, 'two')"
-              />
-              <n-select
-                v-model:value="item.statisticsTypeTwo"
-                :options="statisticsTypeList"
-                clearable
-                filterable
-                placeholder="统计类型"
-                style="width: 200px"
-                :filter="filterOption"
-                :style="{ minWidth: '120px', overflow: 'auto' }"
-              />
-            </template>
-
-            <!-- 第二个数据源 - SQL -->
-            <template v-if="item.dataSourceTwo == 'sql'">
-              <n-text tag="a" style="color: #1890ff; cursor: pointer;" @click="showConfigModal(index, 'two')">设置连接：</n-text>
-              <n-input
-                :value="item.databaseConnectionConfigTwo?.database || ''"
-                readonly
-                placeholder="点击设置"
-                style="width: 200px; margin-left: 15px"
-                @click="showConfigModal(index, 'two')"
-              />
-              <n-input v-model:value="item.sqlTwo" placeholder="输入sql语句" style="width: 500px; margin-left: 15px" />
-              <database-connection-config
-                @confirm="confirm"
-                :visible="item.showConnectConfigModalTwo"
-                :data="item.databaseConnectionConfigTwo"
-                @cancel="onClose"
-              />
-            </template>
-
-            <!-- 第二个数据源 - 接口 -->
-            <template v-if="item.dataSourceTwo == 'Interface'">
-              <n-input v-model:value="item.InterfaceTwo" placeholder="输入接口" style="width: 400px; margin-left: 15px" />
-            </template>
-
-            <!-- 第二个数据源 - 固定值 -->
-            <template v-if="item.dataSourceTwo == 'fixed'">
-              <n-input v-model:value="item.fixedTwo" placeholder="输入固定值" style="width: 400px; margin-left: 15px" />
-            </template>
-            之间
-          </template>
-
-          <div class="btnblock">
-            <span>亮灯颜色:</span>
-            <div class="picker">
-              <n-color-picker v-model:value="item.color" :show-alpha="true" :swatches="predefineColorsclone"></n-color-picker>
-            </div>
-          </div>
-          <n-input v-model:value="item.prompt" placeholder="风险提示" style="width: 200px" />
-          <n-icon :component="AddOutline" style="margin-left: 5px; cursor: pointer;" @click="copy(index)" aria-hidden="true" />
-          <n-icon
-            :component="RemoveOutline"
-            v-if="lightWarningList.length > 1" aria-hidden="true"
-            style="margin-left: 5px; color: red; cursor: pointer;"
-            @click="deleteLight(index)"
-          />
-        </n-form-item-gi>
-      </n-form>
-    </div>
-  </n-drawer>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted, watch, computed } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
+import {
+  NColorPicker,
+  NDrawer,
+  NForm,
+  NFormItemGi,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NSelect,
+  NText,
+  useMessage
+} from 'naive-ui';
 import { useI18n } from 'vue-i18n';
-import { useMessage, NForm, NFormItemGi, NDrawer, NInput, NSelect, NIcon, NGrid, NGi, NColorPicker, NText } from 'naive-ui';
-
-import { loadProcs, getModelSteps } from '@/api-legacy/flow';
 import { getFormFields } from '@/service/api/formDesign/formDesign';
+import { getModelSteps, loadProcs } from '@/api-legacy/flow';
 import DatabaseConnectionConfig from '../components/DatabaseConnectionConfig.vue';
-
-const { t } = useI18n();
-const message = useMessage();
-
-defineOptions({ name: 'LightUp' });
-
-// emit
-const emit = defineEmits<{
-  (e: 'close', list: any[]): void;
-}>();
 
 // props
 const props = defineProps<{
@@ -214,11 +24,19 @@ const props = defineProps<{
   showVisible: boolean;
   showForm?: boolean;
 }>();
+// emit
+const emit = defineEmits<{
+  (e: 'close', list: any[]): void;
+}>();
+const { t } = useI18n();
+const message = useMessage();
+
+defineOptions({ name: 'LightUp' });
 
 // 响应式数据
 const formItemLayout = {
   labelCol: { span: 1 },
-  wrapperCol: { span: 23 },
+  wrapperCol: { span: 23 }
 };
 
 const predefineColorsclone = ref([
@@ -234,7 +52,7 @@ const predefineColorsclone = ref([
   'rgba(120,180,100,0.5)',
   '#008b8b',
   'rgba(80,130,220,0.73)',
-  '#c7158577',
+  '#c7158577'
 ]);
 
 const compareTypeList = [
@@ -244,14 +62,14 @@ const compareTypeList = [
   { label: '大于等于', value: 'GE' },
   { label: '小于等于', value: 'LE' },
   { label: '不等于', value: 'NE' },
-  { label: '介于', value: 'BT' },
+  { label: '介于', value: 'BT' }
 ];
 
 const dataSourceList = ref([
   { id: 'form', name: '表单字段' },
   { id: 'sql', name: 'sql值' },
   { id: 'Interface', name: '接口值' },
-  { id: 'fixed', name: '固定值' },
+  { id: 'fixed', name: '固定值' }
 ]);
 
 const dataSourceOptions = computed(() => {
@@ -266,7 +84,7 @@ const statisticsTypeList = [
   { key: 'maximum', label: '最大' },
   { key: 'minimum', label: '最小' },
   { key: 'average', label: '平均' },
-  { key: 'newest', label: '最新' },
+  { key: 'newest', label: '最新' }
 ];
 
 const lightWarningList = ref<any[]>([]);
@@ -275,19 +93,26 @@ const selectIndex = ref(0);
 const selectType = ref('');
 
 // 监听
-watch(() => props.lightUpList, (data) => {
-  if (data) {
-    lightWarningList.value = JSON.parse(JSON.stringify(data));
-    getProcessList();
-  }
-}, { immediate: true });
+watch(
+  () => props.lightUpList,
+  data => {
+    if (data) {
+      lightWarningList.value = JSON.parse(JSON.stringify(data));
+      getProcessList();
+    }
+  },
+  { immediate: true }
+);
 
-watch(() => props.showVisible, (data) => {
-  if (data) {
-    lightWarningList.value = props.lightUpList ? JSON.parse(JSON.stringify(props.lightUpList)) : [];
-    getProcessList();
+watch(
+  () => props.showVisible,
+  data => {
+    if (data) {
+      lightWarningList.value = props.lightUpList ? JSON.parse(JSON.stringify(props.lightUpList)) : [];
+      getProcessList();
+    }
   }
-});
+);
 
 // 生命周期
 onMounted(() => {
@@ -454,23 +279,21 @@ async function getStepList(modelid: string, index: number, type?: string) {
         lightWarningList.value[index].formListTwo = [];
         lightWarningList.value[index].fieldListTwo = [];
       }
-    } else {
-      if (data?.steps?.length > 0) {
-        lightWarningList.value[index].stepList = data.steps;
-        const stepSet: any = {};
-        for (const item of data.stepSets || []) {
-          stepSet[item.stepId] = item;
-        }
-        lightWarningList.value[index].stepSet = stepSet;
-      } else {
-        setProcessFormStep('', index);
-        setProcessFormForm('', index);
-        setProcessFormField('', index);
-        lightWarningList.value[index].stepList = [];
-        lightWarningList.value[index].stepSet = {};
-        lightWarningList.value[index].formList = [];
-        lightWarningList.value[index].fieldList = [];
+    } else if (data?.steps?.length > 0) {
+      lightWarningList.value[index].stepList = data.steps;
+      const stepSet: any = {};
+      for (const item of data.stepSets || []) {
+        stepSet[item.stepId] = item;
       }
+      lightWarningList.value[index].stepSet = stepSet;
+    } else {
+      setProcessFormStep('', index);
+      setProcessFormForm('', index);
+      setProcessFormField('', index);
+      lightWarningList.value[index].stepList = [];
+      lightWarningList.value[index].stepSet = {};
+      lightWarningList.value[index].formList = [];
+      lightWarningList.value[index].fieldList = [];
     }
   } catch (error) {
     console.error('获取步骤列表失败:', error);
@@ -537,18 +360,16 @@ async function getProcessFormFieldList(formId: string, index: number, type?: str
         setProcessFormField('', index, type);
         lightWarningList.value[index].fieldListTwo = [];
       }
-    } else {
-      if (data && data.length > 0) {
-        lightWarningList.value[index].fieldList = data;
-        if (lightWarningList.value[index].formFieldId) {
-          setProcessFormField(lightWarningList.value[index].formFieldId, index);
-        } else {
-          setProcessFormField(data[0].fieldId, index);
-        }
+    } else if (data && data.length > 0) {
+      lightWarningList.value[index].fieldList = data;
+      if (lightWarningList.value[index].formFieldId) {
+        setProcessFormField(lightWarningList.value[index].formFieldId, index);
       } else {
-        setProcessFormField('', index);
-        lightWarningList.value[index].fieldList = [];
+        setProcessFormField(data[0].fieldId, index);
       }
+    } else {
+      setProcessFormField('', index);
+      lightWarningList.value[index].fieldList = [];
     }
   } catch (error) {
     console.error('获取表单字段列表失败:', error);
@@ -583,7 +404,7 @@ function copy() {
     databaseConnectionConfigTwo: {},
     sqlTwo: '',
     InterfaceTwo: '',
-    fixedTwo: '',
+    fixedTwo: ''
   };
   lightWarningList.value.push(JSON.parse(JSON.stringify(obj)));
 }
@@ -595,7 +416,7 @@ function deleteLight(idx: number) {
 
 // 过滤选项
 function filterOption(input: string, option: any) {
-  return (option.label as string).toLowerCase().indexOf(input.toLowerCase()) >= 0;
+  return (option.label as string).toLowerCase().includes(input.toLowerCase());
 }
 
 // 数据源变更
@@ -619,6 +440,226 @@ function onClose() {
   // noop
 }
 </script>
+
+<template>
+  <NDrawer
+    class="authordrawer"
+    :title="t('亮灯预警')"
+    placement="right"
+    :show="showVisible"
+    width="40%"
+    @update:show="handleHide"
+  >
+    <div v-for="(item, index) in lightWarningList" :key="index" style="margin-bottom: 10px">
+      <NForm style="margin-top: 15px" v-bind="formItemLayout">
+        <NFormItemGi label="值">
+          <NSelect
+            v-model:value="item.compareType"
+            :options="compareTypeList"
+            clearable
+            style="width: 200px"
+            placeholder="表达式"
+          />
+          <NSelect
+            v-model:value="item.dataSource"
+            clearable
+            style="width: 200px"
+            placeholder="请选择数据来源"
+            :options="dataSourceOptions"
+            @update:value="val => changeDataSoure(val, index)"
+          />
+
+          <!-- 表单字段数据来源 -->
+          <template v-if="item.dataSource == 'form'">
+            <NSelect
+              class="specify-form-select"
+              placeholder="选择业务"
+              :value="item.process"
+              :options="processList.map(i => ({ label: i.name, value: i.id }))"
+              @update:value="(value, option) => processChange(value, option, index)"
+            />
+            <NSelect
+              class="specify-form-select"
+              placeholder="选择步骤"
+              :value="item.stepId"
+              :options="item.stepList.map(i => ({ label: i.label, value: i.key }))"
+              @update:value="value => processStepChange(value, index)"
+            />
+            <NSelect
+              class="specify-form-select"
+              placeholder="选择表单"
+              :value="item.formId"
+              :options="item.formList.map(i => ({ label: i.formName, value: i.formId }))"
+              @update:value="value => processFormChange(value, index)"
+            />
+            <NSelect
+              class="specify-form-select"
+              placeholder="选择组件"
+              :value="item.formFieldId"
+              :options="item.fieldList.map(i => ({ label: i.fieldName, value: i.fieldId }))"
+              @update:value="value => processFormFieldChange(value, index)"
+            />
+            <NSelect
+              v-model:value="item.statisticsType"
+              :options="statisticsTypeList"
+              clearable
+              filterable
+              placeholder="统计类型"
+              style="width: 200px"
+              :filter="filterOption"
+              :style="{ minWidth: '120px', overflow: 'auto' }"
+            />
+          </template>
+
+          <!-- SQL数据来源 -->
+          <template v-if="item.dataSource == 'sql'">
+            <NText tag="a" style="color: #1890ff; cursor: pointer" @click="showConfigModal(index)">设置连接：</NText>
+            <NInput
+              :value="item.databaseConnectionConfig?.database || ''"
+              readonly
+              placeholder="点击设置"
+              style="width: 200px; margin-left: 15px"
+              @click="showConfigModal(index)"
+            />
+            <NInput v-model:value="item.sql" placeholder="输入sql语句" style="width: 500px" />
+            <DatabaseConnectionConfig
+              :visible="item.showConnectConfigModal"
+              :data="item.databaseConnectionConfig"
+              @confirm="confirm"
+              @cancel="onClose"
+            />
+          </template>
+
+          <!-- 接口数据来源 -->
+          <template v-if="item.dataSource == 'Interface'">
+            <NInput v-model:value="item.Interface" placeholder="输入接口" style="width: 400px; margin-left: 15px" />
+          </template>
+
+          <!-- 固定值数据来源 -->
+          <template v-if="item.dataSource == 'fixed'">
+            <NInput v-model:value="item.fixed" placeholder="输入固定值" style="width: 400px; margin-left: 15px" />
+          </template>
+
+          <!-- 介于条件（第二个数据源） -->
+          <template v-if="item.compareType == 'BT'">
+            与
+            <NSelect
+              v-model:value="item.dataSourceTwo"
+              clearable
+              style="width: 200px"
+              placeholder="请选择数据来源"
+              :options="dataSourceOptions"
+              @update:value="val => changeDataSoureTwo(val, index)"
+            />
+
+            <!-- 第二个数据源 - 表单字段 -->
+            <template v-if="item.dataSourceTwo == 'form'">
+              <NSelect
+                class="specify-form-select"
+                placeholder="选择业务"
+                :value="item.processTwo"
+                :options="processList.map(i => ({ label: i.name, value: i.id }))"
+                @update:value="(value, option) => processChange(value, option, index, 'two')"
+              />
+              <NSelect
+                class="specify-form-select"
+                placeholder="选择步骤"
+                :value="item.stepIdTwo"
+                :options="item.stepListTwo?.map(i => ({ label: i.label, value: i.key })) || []"
+                @update:value="value => processStepChange(value, index, 'two')"
+              />
+              <NSelect
+                class="specify-form-select"
+                placeholder="选择表单"
+                :value="item.formIdTwo"
+                :options="item.formListTwo?.map(i => ({ label: i.formName, value: i.formId })) || []"
+                @update:value="value => processFormChange(value, index, 'two')"
+              />
+              <NSelect
+                class="specify-form-select"
+                placeholder="选择组件"
+                :value="item.formFieldIdTwo"
+                :options="item.fieldListTwo?.map(i => ({ label: i.fieldName, value: i.fieldId })) || []"
+                @update:value="value => processFormFieldChange(value, index, 'two')"
+              />
+              <NSelect
+                v-model:value="item.statisticsTypeTwo"
+                :options="statisticsTypeList"
+                clearable
+                filterable
+                placeholder="统计类型"
+                style="width: 200px"
+                :filter="filterOption"
+                :style="{ minWidth: '120px', overflow: 'auto' }"
+              />
+            </template>
+
+            <!-- 第二个数据源 - SQL -->
+            <template v-if="item.dataSourceTwo == 'sql'">
+              <NText tag="a" style="color: #1890ff; cursor: pointer" @click="showConfigModal(index, 'two')">
+                设置连接：
+              </NText>
+              <NInput
+                :value="item.databaseConnectionConfigTwo?.database || ''"
+                readonly
+                placeholder="点击设置"
+                style="width: 200px; margin-left: 15px"
+                @click="showConfigModal(index, 'two')"
+              />
+              <NInput v-model:value="item.sqlTwo" placeholder="输入sql语句" style="width: 500px; margin-left: 15px" />
+              <DatabaseConnectionConfig
+                :visible="item.showConnectConfigModalTwo"
+                :data="item.databaseConnectionConfigTwo"
+                @confirm="confirm"
+                @cancel="onClose"
+              />
+            </template>
+
+            <!-- 第二个数据源 - 接口 -->
+            <template v-if="item.dataSourceTwo == 'Interface'">
+              <NInput
+                v-model:value="item.InterfaceTwo"
+                placeholder="输入接口"
+                style="width: 400px; margin-left: 15px"
+              />
+            </template>
+
+            <!-- 第二个数据源 - 固定值 -->
+            <template v-if="item.dataSourceTwo == 'fixed'">
+              <NInput v-model:value="item.fixedTwo" placeholder="输入固定值" style="width: 400px; margin-left: 15px" />
+            </template>
+            之间
+          </template>
+
+          <div class="btnblock">
+            <span>亮灯颜色:</span>
+            <div class="picker">
+              <NColorPicker
+                v-model:value="item.color"
+                :show-alpha="true"
+                :swatches="predefineColorsclone"
+              ></NColorPicker>
+            </div>
+          </div>
+          <NInput v-model:value="item.prompt" placeholder="风险提示" style="width: 200px" />
+          <NIcon
+            :component="AddOutline"
+            style="margin-left: 5px; cursor: pointer"
+            aria-hidden="true"
+            @click="copy(index)"
+          />
+          <NIcon
+            v-if="lightWarningList.length > 1"
+            :component="RemoveOutline"
+            aria-hidden="true"
+            style="margin-left: 5px; color: red; cursor: pointer"
+            @click="deleteLight(index)"
+          />
+        </NFormItemGi>
+      </NForm>
+    </div>
+  </NDrawer>
+</template>
 
 <style lang="less" scoped>
 :deep(.n-form-item) {

@@ -4,10 +4,10 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/tool', () => ({
-  fetchGetGenTableList: vi.fn(),
+  fetchGetGenTableList: vi.fn()
 }));
 
 describe('gen-table-db-search - 搜索功能测试', () => {
@@ -15,7 +15,7 @@ describe('gen-table-db-search - 搜索功能测试', () => {
     const searchParams = {
       dataName: null,
       tableName: null,
-      tableComment: null,
+      tableComment: null
     };
     expect(searchParams.tableName).toBeNull();
   });
@@ -24,7 +24,7 @@ describe('gen-table-db-search - 搜索功能测试', () => {
     const { fetchGetGenTableList } = await import('@/service/api/tool');
     (fetchGetGenTableList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [{ tableName: 'sys_user' }] },
+      data: { list: [{ tableName: 'sys_user' }] }
     });
 
     const result = await fetchGetGenTableList({ tableName: 'user' });
@@ -32,11 +32,7 @@ describe('gen-table-db-search - 搜索功能测试', () => {
   });
 
   it('应正确处理表描述搜索', () => {
-    const tables = [
-      { tableComment: '用户信息表' },
-      { tableComment: '角色信息表' },
-      { tableComment: '部门表' },
-    ];
+    const tables = [{ tableComment: '用户信息表' }, { tableComment: '角色信息表' }, { tableComment: '部门表' }];
     const filtered = tables.filter(t => t.tableComment.includes('信息'));
     expect(filtered).toHaveLength(2);
   });
@@ -44,7 +40,7 @@ describe('gen-table-db-search - 搜索功能测试', () => {
   it('应正确处理数据源筛选', () => {
     const tables = [
       { dataName: 'master', tableName: 'sys_user' },
-      { dataName: 'slave', tableName: 'log_table' },
+      { dataName: 'slave', tableName: 'log_table' }
     ];
     const filtered = tables.filter(t => t.dataName === 'master');
     expect(filtered).toHaveLength(1);
@@ -78,7 +74,9 @@ describe('gen-table-db-search - 搜索功能测试', () => {
     const debounce = (fn: () => void, delay: number) => {
       setTimeout(fn, delay);
     };
-    debounce(() => { searchCount += 1; }, 300);
+    debounce(() => {
+      searchCount += 1;
+    }, 300);
     setTimeout(() => {
       expect(searchCount).toBe(1);
     }, 350);

@@ -3,37 +3,35 @@
  * 过渡设置组件
  * 自动播放、时间、速度配置
  */
-import { NSwitch, NInputNumber, NSpace } from 'naive-ui';
-
-
-import type { PlaySettings } from './carouselTypes'
+import { NInputNumber, NSpace, NSwitch } from 'naive-ui';
+import type { PlaySettings } from './carouselTypes';
 
 const props = defineProps<{
-  modelValue: PlaySettings
-}>()
+  modelValue: PlaySettings;
+}>();
 
 const emit = defineEmits<{
-  (e: 'update:modelValue', value: PlaySettings): void
-}>()
+  (e: 'update:modelValue', value: PlaySettings): void;
+}>();
 
 const localValue = computed({
   get: () => props.modelValue,
-  set: (val) => emit('update:modelValue', val)
-})
+  set: val => emit('update:modelValue', val)
+});
 
 function updateAutoPlay(value: boolean) {
-  emit('update:modelValue', { ...props.modelValue, autoPlay: value })
+  emit('update:modelValue', { ...props.modelValue, autoPlay: value });
 }
 
 function updateDisplayTime(value: number | null) {
   if (value !== null) {
-    emit('update:modelValue', { ...props.modelValue, displayTime: value })
+    emit('update:modelValue', { ...props.modelValue, displayTime: value });
   }
 }
 
 function updateTransitionSpeed(value: number | null) {
   if (value !== null) {
-    emit('update:modelValue', { ...props.modelValue, transitionSpeed: value })
+    emit('update:modelValue', { ...props.modelValue, transitionSpeed: value });
   }
 }
 </script>
@@ -43,10 +41,7 @@ function updateTransitionSpeed(value: number | null) {
     <NSpace vertical :size="12">
       <div class="setting-item">
         <span class="setting-label">自动播放</span>
-        <NSwitch
-          :value="localValue.autoPlay"
-          @update:value="updateAutoPlay"
-        />
+        <NSwitch :value="localValue.autoPlay" @update:value="updateAutoPlay" />
       </div>
 
       <div class="setting-item">

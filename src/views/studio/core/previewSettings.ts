@@ -21,19 +21,11 @@ export const DEFAULT_PAGE_PREVIEW: Readonly<PagePreviewSettings> = Object.freeze
 });
 
 const CONTENT_MODES = new Set<PreviewContentMode>(['page', 'canvas']);
-const LAYOUT_MODES = new Set<PreviewLayoutMode>([
-  'fullscreen',
-  'centered',
-  'fixedSize',
-  'fixedWidth',
-  'fixedHeight'
-]);
+const LAYOUT_MODES = new Set<PreviewLayoutMode>(['fullscreen', 'centered', 'fixedSize', 'fixedWidth', 'fixedHeight']);
 const UNITS = new Set<PreviewLengthUnit>(['px', '%']);
 
 function asUnit(raw: unknown): PreviewLengthUnit {
-  return typeof raw === 'string' && UNITS.has(raw as PreviewLengthUnit)
-    ? (raw as PreviewLengthUnit)
-    : 'px';
+  return typeof raw === 'string' && UNITS.has(raw as PreviewLengthUnit) ? (raw as PreviewLengthUnit) : 'px';
 }
 
 /** 旧 fixedWidth/fixedHeight → fixedSize（UI 只保留「指定高宽」）。20260923-chenweihua */
@@ -48,10 +40,7 @@ export function isFixedSizeLayout(layout: PreviewLayoutMode): boolean {
 }
 
 /** 尺寸归一：非法回落默认。20260923-chenweihua */
-export function normalizePreviewLength(
-  raw: unknown,
-  fallback: PreviewLength
-): PreviewLength {
+export function normalizePreviewLength(raw: unknown, fallback: PreviewLength): PreviewLength {
   if (!raw || typeof raw !== 'object') return { ...fallback };
   const obj = raw as { value?: unknown; unit?: unknown };
   const value = typeof obj.value === 'number' && Number.isFinite(obj.value) ? obj.value : fallback.value;
@@ -112,10 +101,7 @@ export interface PreviewFrameStyle {
  * canvasAspect = 画布宽/高，缺一边时用 aspect-ratio 推另一边。
  * 20260923-chenweihua
  */
-export function previewFrameStyle(
-  settings: PagePreviewSettings,
-  canvasAspect: number
-): PreviewFrameStyle {
+export function previewFrameStyle(settings: PagePreviewSettings, canvasAspect: number): PreviewFrameStyle {
   const aspect = canvasAspect > 0 && Number.isFinite(canvasAspect) ? canvasAspect : 16 / 9;
   const ratio = String(aspect);
   const layout = canonicalizeLayout(settings.layout);

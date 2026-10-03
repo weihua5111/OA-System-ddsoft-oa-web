@@ -2,8 +2,8 @@
  * useVirtualScroll 单元测试
  * 测试虚拟滚动功能
  */
-import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useVirtualScroll } from '@/composables/useVirtualScroll';
 
 describe('useVirtualScroll', () => {

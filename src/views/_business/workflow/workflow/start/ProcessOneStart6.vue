@@ -7,27 +7,38 @@
  * 20260527: 新增办事咨询(IM)功能
  * 20260527: 新增超过4个流程展开功能
  */
+import { computed, defineComponent, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { h, reactive, ref, computed, onMounted, defineComponent } from 'vue';
-import { NCard, NForm, NFormItem, NSelect, NSpace, NText, NButton, NAlert, NDataTable, NPopconfirm, NEmpty, useMessage, useDialog } from 'naive-ui';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NText,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
+import {
+  fetchCancelFavoriteProcess,
+  fetchCategoryDeployTree,
+  fetchFavoriteProcess,
+  fetchLoadProcs,
+  fetchProcStepList,
+  fetchProcessDefinition,
+  fetchProcessStartForm,
+  fetchStartProcess
+} from '@/service/api/workflow';
+import type { FlowCategory, FlowDefinition } from '@/service/api/workflow/types';
+import { getLocale } from '@/utils/format';
 import DynamicRenderer from '@/views/_business/form-designer/form-designer/components/DynamicRenderer.vue';
 import type { FormField } from '@/views/_business/form-designer/form-designer/types/field.types';
-import {
-  fetchCategoryDeployTree,
-  fetchLoadProcs,
-  fetchStartProcess,
-  fetchFavoriteProcess,
-  fetchCancelFavoriteProcess,
-  fetchProcessStartForm,
-  fetchProcessDefinition,
-  fetchProcStepList
-} from '@/service/api/workflow';
-import type { FlowDefinition, FlowCategory } from '@/service/api/workflow/types';
-import { getLocale } from '@/utils/format';
 
 const props = defineProps<{
   processKey?: string;
@@ -124,7 +135,7 @@ const counterSignConfig = ref<Record<string, any>>({});
 const counterSignOptions = [
   { label: '普通', value: 'normal', description: '依次处理' },
   { label: '或签', value: 'or', description: '一人通过即通过' },
-  { label: '与签', value: 'and', description: '全部通过才通过' },
+  { label: '与签', value: 'and', description: '全部通过才通过' }
 ];
 
 /**
@@ -135,7 +146,6 @@ async function loadCounterSignConfig(processKey: string) {
     throw new Error('流程定义标识不能为空');
   }
   // 发起页当前不具备 taskId，上游应在办理环节再加载会签路径；这里显式返回避免静默日志造成“已加载”的误判。
-  return;
 }
 
 interface DraftItem {
@@ -152,7 +162,7 @@ const draftColumns: DataTableColumns<DraftItem> = [
     title: '保存时间',
     key: 'saveTime',
     width: 180,
-    render: (row) => {
+    render: row => {
       return new Date(row.saveTime).toLocaleString(getLocale());
     }
   },
@@ -160,23 +170,35 @@ const draftColumns: DataTableColumns<DraftItem> = [
     title: '操作',
     key: 'actions',
     width: 150,
-    render: (row) => {
-      return h(NSpace, { size: 12 }, {
-        default: () => [
-          h(NButton, {
-            size: 'small',
-            text: true,
-            type: 'primary',
-            onClick: () => loadDraft(row)
-          }, { default: () => '编辑' }),
-          h(NPopconfirm, {
-            onPositiveClick: () => removeDraft(row.id)
-          }, {
-            trigger: () => h(NButton, { size: 'small', text: true, type: 'error' }, { default: () => '删除' }),
-            default: () => '确定删除此草稿？'
-          })
-        ]
-      });
+    render: row => {
+      return h(
+        NSpace,
+        { size: 12 },
+        {
+          default: () => [
+            h(
+              NButton,
+              {
+                size: 'small',
+                text: true,
+                type: 'primary',
+                onClick: () => loadDraft(row)
+              },
+              { default: () => '编辑' }
+            ),
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => removeDraft(row.id)
+              },
+              {
+                trigger: () => h(NButton, { size: 'small', text: true, type: 'error' }, { default: () => '删除' }),
+                default: () => '确定删除此草稿？'
+              }
+            )
+          ]
+        }
+      );
     }
   }
 ];
@@ -250,9 +272,7 @@ async function handleProcessSelect(processKey: string) {
     const formDataStr = formRes.data;
     if (formDataStr) {
       try {
-        const formConfig = typeof formDataStr === 'string'
-          ? JSON.parse(formDataStr)
-          : formDataStr;
+        const formConfig = typeof formDataStr === 'string' ? JSON.parse(formDataStr) : formDataStr;
         formFields.value = formConfig.fields || [];
       } catch {
         formFields.value = [];
@@ -312,7 +332,7 @@ async function beforeSubmit(): Promise<boolean> {
 /**
  * 提交申请 */
 async function handleSubmit() {
-  if (!await beforeSubmit()) return;
+  if (!(await beforeSubmit())) return;
 
   if (!selectedProcessKey.value) {
     message.warning('请选择流程');
@@ -325,13 +345,13 @@ async function handleSubmit() {
     const submitData = {
       ...formData.value,
       __stepAssignee__: stepAssigneeConfig.value,
-      __counterSign__: counterSignConfig.value,
+      __counterSign__: counterSignConfig.value
     };
 
     const res = await fetchStartProcess({
       procId: selectedProcess.value?.id || selectedProcessKey.value,
       procKey: selectedProcessKey.value,
-      title: formData.value.title as string || selectedProcess.value?.name,
+      title: (formData.value.title as string) || selectedProcess.value?.name,
       formData: submitData,
       variables: submitData
     });
@@ -401,9 +421,7 @@ function loadDrafts() {
       }
     }
   }
-  draftList.value = drafts.sort((a, b) =>
-    new Date(b.saveTime).getTime() - new Date(a.saveTime).getTime()
-  );
+  draftList.value = drafts.sort((a, b) => new Date(b.saveTime).getTime() - new Date(a.saveTime).getTime());
   draftPagination.total = drafts.length;
 }
 
@@ -460,9 +478,11 @@ function handleConsult(flow: FlowDefinition) {
       // 打开IM聊天窗口，对应j前端的 openImChat 方法
       message.info(`正在向【${consultUserName.value}】发起咨询...`);
       // 触发全局事件打开IM聊天
-      window.dispatchEvent(new CustomEvent('open-im-chat', {
-        detail: { userId: consultUserId.value }
-      }));
+      window.dispatchEvent(
+        new CustomEvent('open-im-chat', {
+          detail: { userId: consultUserId.value }
+        })
+      );
     }
   });
 }
@@ -545,7 +565,10 @@ onMounted(() => {
           <div v-if="categoryOptions.length > 0" class="mb-4">
             <NSelect
               v-model:value="selectedCategoryId"
-              :options="[{ label: '全部分类', value: '' }, ...categoryOptions.map(c => ({ label: c.name + ` (${c.processes?.length || 0})`, value: c.id }))]"
+              :options="[
+                { label: '全部分类', value: '' },
+                ...categoryOptions.map(c => ({ label: c.name + ` (${c.processes?.length || 0})`, value: c.id }))
+              ]"
               placeholder="选择分类筛选"
               clearable
               filterable
@@ -558,10 +581,10 @@ onMounted(() => {
             <div
               v-for="category in categorizedProcesses"
               :key="category.id"
-              class="category-card border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden"
+              class="category-card overflow-hidden border border-gray-200 rounded-lg dark:border-gray-700"
             >
               <!-- 分类标题 -->
-              <div class="category-header px-4 py-3 bg-gray-50 dark:bg-gray-800 flex items-center justify-between">
+              <div class="category-header flex items-center justify-between bg-gray-50 px-4 py-3 dark:bg-gray-800">
                 <div class="flex items-center gap-2">
                   <span class="font-medium">{{ category.name }}</span>
                   <span class="text-xs text-gray-500">({{ category.processes?.length || 0 }}个流程)</span>
@@ -579,20 +602,24 @@ onMounted(() => {
 
               <!-- 流程卡片网格 -->
               <div class="p-4">
-                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                   <div
                     v-for="proc in getDisplayProcesses(category)"
                     :key="proc.id"
-                    class="process-card p-4 border border-gray-200 dark:border-gray-700 rounded-lg hover:border-primary hover:shadow-md transition-all cursor-pointer bg-white dark:bg-gray-800"
+                    class="process-card cursor-pointer border border-gray-200 rounded-lg bg-white p-4 transition-all dark:border-gray-700 hover:border-primary dark:bg-gray-800 hover:shadow-md"
                     :class="{ 'border-primary shadow-md': selectedProcessKey === proc.key }"
+                    role="button"
+                    tabindex="0"
                     @click="handleProcessSelect(proc.key)"
-                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
                     <div class="flex items-start justify-between gap-3">
-                      <div class="flex-1 min-w-0">
-                        <div class="font-medium text-sm truncate mb-1">{{ proc.name }}</div>
-                        <div class="text-xs text-gray-400 line-clamp-2">{{ proc.description || '暂无描述' }}</div>
+                      <div class="min-w-0 flex-1">
+                        <div class="mb-1 truncate text-sm font-medium">{{ proc.name }}</div>
+                        <div class="line-clamp-2 text-xs text-gray-400">{{ proc.description || '暂无描述' }}</div>
                       </div>
-                      <div class="flex-shrink-0 flex items-center gap-1">
+                      <div class="flex flex-shrink-0 items-center gap-1">
                         <NButton
                           size="tiny"
                           :type="proc.collection ? 'warning' : 'default'"
@@ -633,39 +660,25 @@ onMounted(() => {
           <NSpace align="center">
             <NText strong>当前流程：</NText>
             <NText>{{ selectedProcess.name }}</NText>
-            <NButton text type="primary" @click="handleChangeProcess">
-              切换流程
-            </NButton>
+            <NButton text type="primary" @click="handleChangeProcess">切换流程</NButton>
           </NSpace>
         </NAlert>
 
         <!-- 动态表单 -->
-        <DynamicRenderer
-          ref="formRef"
-          :fields="formFields"
-          v-model="formData"
-          mode="add"
-        />
+        <DynamicRenderer ref="formRef" v-model="formData" :fields="formFields" mode="add" />
 
         <!-- 操作按钮 -->
         <NSpace justify="center" style="margin-top: 24px">
           <NButton @click="handleSaveDraft">保存草稿</NButton>
           <NButton @click="handleReset">重置</NButton>
-          <NButton type="primary" :loading="submitting" @click="handleSubmit">
-            提交申请
-          </NButton>
+          <NButton type="primary" :loading="submitting" @click="handleSubmit">提交申请</NButton>
         </NSpace>
       </template>
     </NCard>
 
     <!-- 草稿列表 -->
     <NCard v-if="draftList.length > 0" title="草稿列表" style="margin-top: 16px">
-      <NDataTable
-        :columns="draftColumns"
-        :data="draftList"
-        :pagination="draftPagination"
-        :bordered="false"
-      />
+      <NDataTable :columns="draftColumns" :data="draftList" :pagination="draftPagination" :bordered="false" />
     </NCard>
   </div>
 </template>

@@ -1,42 +1,17 @@
-<template>
-  <div class="comment-list">
-    <div class="toolbar">
-      <n-input
-        v-model:value="searchKeyword"
-        placeholder="搜索评论内容..."
-        clearable
-        @keyup.enter="handleSearch"
-        style="max-width: 300px"
-      />
-      <n-button type="primary" @click="handleSearch">搜索</n-button>
-    </div>
-
-    <n-data-table
-      :columns="columns"
-      :data="tableData"
-      :pagination="pagination"
-      :loading="loading"
-      :row-key="(row: any) => row.id"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, onMounted, h } from 'vue'
-import { NInput, NButton, NDataTable, NTag, useMessage, useDialog } from 'naive-ui';
-
-
-import { getCommentList, delComment } from '../api'
+import { h, onMounted, reactive, ref } from 'vue';
+import { NButton, NDataTable, NInput, NTag, useDialog, useMessage } from 'naive-ui';
+import { delComment, getCommentList } from '../api';
 
 const emit = defineEmits<{
-  (e: 'refresh'): void
-}>()
+  (e: 'refresh'): void;
+}>();
 
-const message = useMessage()
-const dialog = useDialog()
-const loading = ref(false)
-const searchKeyword = ref('')
-const tableData = ref([])
+const message = useMessage();
+const dialog = useDialog();
+const loading = ref(false);
+const searchKeyword = ref('');
+const tableData = ref([]);
 
 const columns = [
   { title: '评论内容', key: 'content', ellipsis: true },
@@ -49,15 +24,19 @@ const columns = [
     key: 'action',
     width: 100,
     render: (row: any) => {
-      return h(NButton, {
-        size: 'small',
-        text: true,
-        type: 'error',
-        onClick: () => handleDelete(row.id)
-      }, { default: () => '删除' })
+      return h(
+        NButton,
+        {
+          size: 'small',
+          text: true,
+          type: 'error',
+          onClick: () => handleDelete(row.id)
+        },
+        { default: () => '删除' }
+      );
     }
   }
-]
+];
 
 const pagination = reactive({
   page: 1,
@@ -66,42 +45,42 @@ const pagination = reactive({
   showSizePicker: true,
   showQuickJumper: true,
   onUpdate: (page: number) => {
-    pagination.page = page
-    loadData()
+    pagination.page = page;
+    loadData();
   },
   onUpdatePageSize: (size: number) => {
-    pagination.pageSize = size
-    pagination.page = 1
-    loadData()
+    pagination.pageSize = size;
+    pagination.page = 1;
+    loadData();
   }
-})
+});
 
 onMounted(() => {
-  loadData()
-})
+  loadData();
+});
 
 const loadData = async () => {
-  loading.value = true
+  loading.value = true;
   try {
     const res = await getCommentList({
       keyword: searchKeyword.value,
       pageNo: pagination.page,
       pageSize: pagination.pageSize
-    })
+    });
     if (res.code === 0) {
-      tableData.value = res.data || []
+      tableData.value = res.data || [];
     }
   } catch (error) {
-    message.error('加载数据失败')
+    message.error('加载数据失败');
   } finally {
-    loading.value = false
+    loading.value = false;
   }
-}
+};
 
 const handleSearch = () => {
-  pagination.page = 1
-  loadData()
-}
+  pagination.page = 1;
+  loadData();
+};
 
 const handleDelete = (id: string) => {
   dialog.warning({
@@ -111,21 +90,44 @@ const handleDelete = (id: string) => {
     negativeText: '取消',
     onPositiveClick: async () => {
       try {
-        const res = await delComment({ id })
+        const res = await delComment({ id });
         if (res.code === 0) {
-          message.success('删除成功')
-          loadData()
-          emit('refresh')
+          message.success('删除成功');
+          loadData();
+          emit('refresh');
         } else {
-          message.error(res.message || '删除失败')
+          message.error(res.message || '删除失败');
         }
       } catch (error) {
-        message.error('删除失败')
+        message.error('删除失败');
       }
     }
-  })
-}
+  });
+};
 </script>
+
+<template>
+  <div class="comment-list">
+    <div class="toolbar">
+      <NInput
+        v-model:value="searchKeyword"
+        placeholder="搜索评论内容..."
+        clearable
+        style="max-width: 300px"
+        @keyup.enter="handleSearch"
+      />
+      <NButton type="primary" @click="handleSearch">搜索</NButton>
+    </div>
+
+    <NDataTable
+      :columns="columns"
+      :data="tableData"
+      :pagination="pagination"
+      :loading="loading"
+      :row-key="(row: any) => row.id"
+    />
+  </div>
+</template>
 
 <style scoped>
 .comment-list {

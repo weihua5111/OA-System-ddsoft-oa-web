@@ -2,9 +2,10 @@
  * 产品管理 E2E 测试
  * @description 测试产品列表、产品创建、产品上下架全链路 E2E 测试
  */
-import { test, expect, Page } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS } from './utils/test-helpers';
-import { waitForLoadingSpinner, waitForModalOpen, waitForModalClose } from './utils/wait-helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
+import { waitForLoadingSpinner, waitForModalClose, waitForModalOpen } from './utils/wait-helpers';
 
 /** 产品管理页面对象 */
 class ProductPage {
@@ -17,11 +18,17 @@ class ProductPage {
   }
 
   async waitForReady() {
-    await this.page.waitForSelector('.n-card, [class*="product"], [class*="toolbar"]', { timeout: 10000 }).catch(() => {});
+    await this.page
+      .waitForSelector('.n-card, [class*="product"], [class*="toolbar"]', { timeout: 10000 })
+      .catch(() => {});
   }
 
   async clickNewProduct() {
-    const addBtn = this.page.locator('button:has-text("新建产品"), button:has-text("新增产品"), button:has-text("添加产品"), button:has-text("添加")').first();
+    const addBtn = this.page
+      .locator(
+        'button:has-text("新建产品"), button:has-text("新增产品"), button:has-text("添加产品"), button:has-text("添加")'
+      )
+      .first();
     if (await addBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
       await addBtn.click();
       await waitForModalOpen(this.page);
@@ -29,7 +36,9 @@ class ProductPage {
   }
 
   async searchProduct(keyword: string) {
-    const searchInput = this.page.locator('input[placeholder*="搜索"], input[placeholder*="产品名称"], input[placeholder*="名称"], .n-input input').first();
+    const searchInput = this.page
+      .locator('input[placeholder*="搜索"], input[placeholder*="产品名称"], input[placeholder*="名称"], .n-input input')
+      .first();
     if (await searchInput.isVisible({ timeout: 3000 }).catch(() => false)) {
       await searchInput.fill(keyword);
       await searchInput.press('Enter');
@@ -46,7 +55,9 @@ class ProductPage {
   }
 
   async toggleProductStatus() {
-    const toggleBtn = this.page.locator('button:has-text("上架"), button:has-text("下架"), button:has-text("启用"), button:has-text("禁用")').first();
+    const toggleBtn = this.page
+      .locator('button:has-text("上架"), button:has-text("下架"), button:has-text("启用"), button:has-text("禁用")')
+      .first();
     if (await toggleBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
       await toggleBtn.click();
       await waitForLoadingSpinner(this.page);
@@ -166,7 +177,9 @@ test.describe('产品创建', () => {
     const count = await inputs.count();
     expect(count).toBeGreaterThan(0);
 
-    const nameInput = page.locator('input[placeholder*="产品"], input[placeholder*="名称"], input[placeholder*="标题"]').first();
+    const nameInput = page
+      .locator('input[placeholder*="产品"], input[placeholder*="名称"], input[placeholder*="标题"]')
+      .first();
     if (await nameInput.isVisible({ timeout: 3000 }).catch(() => false)) {
       await nameInput.fill(`自动化测试产品_${Date.now()}`);
     }
@@ -201,7 +214,9 @@ test.describe('产品详情与上下架', () => {
   test('产品上下架操作', async ({ page }) => {
     const productPage = new ProductPage(page);
     await productPage.goto();
-    const actionBtn = page.locator('button:has-text("上架"), button:has-text("下架"), button:has-text("启用"), button:has-text("禁用")').first();
+    const actionBtn = page
+      .locator('button:has-text("上架"), button:has-text("下架"), button:has-text("启用"), button:has-text("禁用")')
+      .first();
     if (await actionBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
       await actionBtn.click();
       await waitForLoadingSpinner(page);
@@ -235,7 +250,9 @@ test.describe('产品分类管理', () => {
   test('添加产品分类', async ({ page }) => {
     await page.goto('/product/category');
     await waitForLoadingSpinner(page);
-    const addBtn = page.locator('button:has-text("添加分类"), button:has-text("新建分类"), button:has-text("新增")').first();
+    const addBtn = page
+      .locator('button:has-text("添加分类"), button:has-text("新建分类"), button:has-text("新增")')
+      .first();
     if (await addBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
       await addBtn.click();
       await waitForModalOpen(page);

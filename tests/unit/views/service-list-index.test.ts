@@ -4,8 +4,8 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/service', () => ({
   fetchServiceList: vi.fn(),
@@ -13,12 +13,12 @@ vi.mock('@/service/api/service', () => ({
   createService: vi.fn(),
   updateService: vi.fn(),
   deleteService: vi.fn(),
-  publishService: vi.fn(),
+  publishService: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/service/list', name: 'servicelist', component: { template: '<div>Service List</div>' } },
+  { path: '/service/list', name: 'servicelist', component: { template: '<div>Service List</div>' } }
 ];
 
 const mockServiceList = {
@@ -32,7 +32,7 @@ const mockServiceList = {
         status: 'active',
         orderCount: 100,
         rating: 4.8,
-        createTime: '2024-01-15 10:00:00',
+        createTime: '2024-01-15 10:00:00'
       },
       {
         id: '2',
@@ -41,11 +41,11 @@ const mockServiceList = {
         status: 'inactive',
         orderCount: 50,
         rating: 4.5,
-        createTime: '2024-01-10 10:00:00',
-      },
+        createTime: '2024-01-10 10:00:00'
+      }
     ],
-    total: 2,
-  },
+    total: 2
+  }
 };
 
 describe('Service List - 页面加载测试', () => {
@@ -69,7 +69,7 @@ describe('Service List - 页面加载测试', () => {
     const { fetchServiceList } = await import('@/service/api/service');
     (fetchServiceList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [], total: 0 },
+      data: { list: [], total: 0 }
     });
 
     const result = await fetchServiceList({});
@@ -101,7 +101,7 @@ describe('Service List - 状态管理测试', () => {
     const searchForm = {
       keyword: '',
       category: '',
-      status: '',
+      status: ''
     };
 
     searchForm.keyword = 'IT';
@@ -142,7 +142,7 @@ describe('Service List - 状态筛选测试', () => {
     const services = [
       { id: '1', status: 'active' },
       { id: '2', status: 'inactive' },
-      { id: '3', status: 'active' },
+      { id: '3', status: 'active' }
     ];
 
     const active = services.filter(s => s.status === 'active');
@@ -152,7 +152,7 @@ describe('Service List - 状态筛选测试', () => {
   it('应正确筛选已停止服务', () => {
     const services = [
       { id: '1', status: 'active' },
-      { id: '2', status: 'inactive' },
+      { id: '2', status: 'inactive' }
     ];
 
     const inactive = services.filter(s => s.status === 'inactive');
@@ -181,21 +181,14 @@ describe('Service List - 数据格式化测试', () => {
 
 describe('Service List - 搜索功能测试', () => {
   it('应正确按服务名称搜索', () => {
-    const services = [
-      { name: 'IT技术支持' },
-      { name: '会议室预约' },
-      { name: 'IT咨询服务' },
-    ];
+    const services = [{ name: 'IT技术支持' }, { name: '会议室预约' }, { name: 'IT咨询服务' }];
 
     const filtered = services.filter(s => s.name.includes('IT'));
     expect(filtered).toHaveLength(2);
   });
 
   it('应正确按分类搜索', () => {
-    const services = [
-      { category: 'IT服务' },
-      { category: '行政服务' },
-    ];
+    const services = [{ category: 'IT服务' }, { category: '行政服务' }];
 
     const filtered = services.filter(s => s.category === 'IT服务');
     expect(filtered).toHaveLength(1);
@@ -231,20 +224,14 @@ describe('Service List - 权限测试', () => {
 
 describe('Service List - 排序功能测试', () => {
   it('应正确按名称排序', () => {
-    const services = [
-      { name: '会议室预约' },
-      { name: 'IT技术支持' },
-    ];
+    const services = [{ name: '会议室预约' }, { name: 'IT技术支持' }];
 
     const sorted = [...services].sort((a, b) => a.name.localeCompare(b.name));
     expect(sorted[0].name).toBe('IT技术支持');
   });
 
   it('应正确按订单数排序', () => {
-    const services = [
-      { orderCount: 50 },
-      { orderCount: 100 },
-    ];
+    const services = [{ orderCount: 50 }, { orderCount: 100 }];
 
     const sorted = [...services].sort((a, b) => b.orderCount - a.orderCount);
     expect(sorted[0].orderCount).toBe(100);

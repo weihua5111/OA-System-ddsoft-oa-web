@@ -40,7 +40,7 @@ describe('framePresets', () => {
   });
 
   it('clampFrameSide 收边', () => {
-    expect(clampFrameSide(NaN)).toBe(1);
+    expect(clampFrameSide(Number.NaN)).toBe(1);
     expect(clampFrameSide(0)).toBe(1);
     expect(clampFrameSide(99999)).toBe(8192);
     expect(clampFrameSide(390.6)).toBe(391);

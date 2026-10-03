@@ -2,9 +2,9 @@
  * DarkModeContainer 组件单元测试
  * @description 暗黑模式容器组件
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import DarkModeContainer from '@/components/common/dark-mode-container.vue';
 
 describe('DarkModeContainer 组件测试', () => {
@@ -39,14 +39,11 @@ describe('DarkModeContainer 组件测试', () => {
     });
 
     it('渲染插槽内容', () => {
-      wrapper = mount(
-        DarkModeContainer,
-        {
-          slots: {
-            default: '<span>测试内容</span>'
-          }
+      wrapper = mount(DarkModeContainer, {
+        slots: {
+          default: '<span>测试内容</span>'
         }
-      );
+      });
       expect(wrapper.text()).toContain('测试内容');
     });
   });
@@ -83,14 +80,11 @@ describe('DarkModeContainer 组件测试', () => {
 
   describe('插槽测试', () => {
     it('默认插槽渲染', () => {
-      wrapper = mount(
-        DarkModeContainer,
-        {
-          slots: {
-            default: '<p>插槽内容</p>'
-          }
+      wrapper = mount(DarkModeContainer, {
+        slots: {
+          default: '<p>插槽内容</p>'
         }
-      );
+      });
       expect(wrapper.find('p').exists()).toBe(true);
     });
   });

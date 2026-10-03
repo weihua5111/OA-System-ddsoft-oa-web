@@ -4,11 +4,9 @@
  * @author chenweihua
  * 功能：支持添加/删除人员、部门、角色的权限配置
  */
-import { ref, watch, computed } from 'vue';
-import { NDrawer, NDrawerContent, NCard, NButton, NTag, NEmpty, NIcon, NSpace, NSpin, NDivider } from 'naive-ui';
+import { computed, ref, watch } from 'vue';
+import { NButton, NCard, NDivider, NDrawer, NDrawerContent, NEmpty, NIcon, NSpace, NSpin, NTag } from 'naive-ui';
 import type { DrawerProps } from 'naive-ui';
-
-
 
 interface AuthorityItem {
   id: string | number;
@@ -191,22 +189,20 @@ function handleClose() {
 }
 
 // 监听visible变化，重置数据
-watch(() => props.visible, (val) => {
-  if (val) {
-    selectedUsers.value = [...props.userList];
-    selectedDepts.value = [...props.deptList];
-    selectedRoles.value = [...props.roleList];
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      selectedUsers.value = [...props.userList];
+      selectedDepts.value = [...props.deptList];
+      selectedRoles.value = [...props.roleList];
+    }
   }
-});
+);
 </script>
 
 <template>
-  <NDrawer
-    :show="props.visible"
-    :width="500"
-    placement="right"
-    @update:show="(val) => emit('update:visible', val)"
-  >
+  <NDrawer :show="props.visible" :width="500" placement="right" @update:show="val => emit('update:visible', val)">
     <NDrawerContent title="权限设置" :native-scrollbar="false" closable>
       <template #header>
         <div class="drawer-header">
@@ -228,13 +224,7 @@ watch(() => props.visible, (val) => {
 
           <div class="auth-tags">
             <template v-if="selectedUsers.length > 0">
-              <NTag
-                v-for="user in selectedUsers"
-                :key="user.id"
-                type="info"
-                closable
-                @close="removeUser(user)"
-              >
+              <NTag v-for="user in selectedUsers" :key="user.id" type="info" closable @close="removeUser(user)">
                 {{ user.name }}
               </NTag>
             </template>
@@ -243,11 +233,11 @@ watch(() => props.visible, (val) => {
 
           <template #footer>
             <NSpace justify="space-between">
-              <NButton size="small" @click="clearUsers" :disabled="selectedUsers.length === 0">
-                清空
-              </NButton>
+              <NButton size="small" :disabled="selectedUsers.length === 0" @click="clearUsers">清空</NButton>
               <NButton type="primary" size="small" @click="openUserSelector">
-                <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
+                <template #icon>
+                  <NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon>
+                </template>
                 添加人员
               </NButton>
             </NSpace>
@@ -268,13 +258,7 @@ watch(() => props.visible, (val) => {
 
           <div class="auth-tags">
             <template v-if="selectedDepts.length > 0">
-              <NTag
-                v-for="dept in selectedDepts"
-                :key="dept.id"
-                type="warning"
-                closable
-                @close="removeDept(dept)"
-              >
+              <NTag v-for="dept in selectedDepts" :key="dept.id" type="warning" closable @close="removeDept(dept)">
                 {{ dept.name }}
               </NTag>
             </template>
@@ -283,11 +267,11 @@ watch(() => props.visible, (val) => {
 
           <template #footer>
             <NSpace justify="space-between">
-              <NButton size="small" @click="clearDepts" :disabled="selectedDepts.length === 0">
-                清空
-              </NButton>
+              <NButton size="small" :disabled="selectedDepts.length === 0" @click="clearDepts">清空</NButton>
               <NButton type="primary" size="small" @click="openDeptSelector">
-                <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
+                <template #icon>
+                  <NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon>
+                </template>
                 添加部门
               </NButton>
             </NSpace>
@@ -300,7 +284,9 @@ watch(() => props.visible, (val) => {
         <NCard size="small" class="auth-card">
           <template #header>
             <div class="auth-card-header">
-              <NIcon size="16" color="#722ed1" aria-hidden="true"><i class="i-ant-design-safety-certificate-outlined" /></NIcon>
+              <NIcon size="16" color="#722ed1" aria-hidden="true">
+                <i class="i-ant-design-safety-certificate-outlined" />
+              </NIcon>
               <span>授权角色</span>
               <NTag type="error" size="small" round>{{ selectedRoles.length }}</NTag>
             </div>
@@ -308,13 +294,7 @@ watch(() => props.visible, (val) => {
 
           <div class="auth-tags">
             <template v-if="selectedRoles.length > 0">
-              <NTag
-                v-for="role in selectedRoles"
-                :key="role.id"
-                type="error"
-                closable
-                @close="removeRole(role)"
-              >
+              <NTag v-for="role in selectedRoles" :key="role.id" type="error" closable @close="removeRole(role)">
                 {{ role.name }}
               </NTag>
             </template>
@@ -323,11 +303,11 @@ watch(() => props.visible, (val) => {
 
           <template #footer>
             <NSpace justify="space-between">
-              <NButton size="small" @click="clearRoles" :disabled="selectedRoles.length === 0">
-                清空
-              </NButton>
+              <NButton size="small" :disabled="selectedRoles.length === 0" @click="clearRoles">清空</NButton>
               <NButton type="primary" size="small" @click="openRoleSelector">
-                <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
+                <template #icon>
+                  <NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon>
+                </template>
                 添加角色
               </NButton>
             </NSpace>
@@ -345,21 +325,21 @@ watch(() => props.visible, (val) => {
   </NDrawer>
 
   <!-- 用户选择弹窗 -->
-  <NDrawer
-    v-model:show="userSelectVisible"
-    :width="400"
-    placement="right"
-    title="选择人员"
-  >
+  <NDrawer v-model:show="userSelectVisible" :width="400" placement="right" title="选择人员">
     <NDrawerContent>
       <div class="selector-content">
         <div class="selector-list">
           <div
             v-for="user in userSelectList"
             :key="user.id"
-            :class="['selector-item', { selected: isUserSelected(user.id) }]"
+            class="selector-item"
+            :class="[{ selected: isUserSelected(user.id) }]"
+            role="button"
+            tabindex="0"
             @click="handleUserClick(user.id)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <NIcon v-if="isUserSelected(user.id)" size="16" color="#18a058" aria-hidden="true">
               <i class="i-ant-design-check-circle-filled" />
             </NIcon>
@@ -379,21 +359,21 @@ watch(() => props.visible, (val) => {
   </NDrawer>
 
   <!-- 部门选择弹窗 -->
-  <NDrawer
-    v-model:show="deptSelectVisible"
-    :width="400"
-    placement="right"
-    title="选择部门"
-  >
+  <NDrawer v-model:show="deptSelectVisible" :width="400" placement="right" title="选择部门">
     <NDrawerContent>
       <div class="selector-content">
         <div class="selector-list">
           <div
             v-for="dept in deptSelectList"
             :key="dept.id"
-            :class="['selector-item', { selected: isDeptSelected(dept.id) }]"
+            class="selector-item"
+            :class="[{ selected: isDeptSelected(dept.id) }]"
+            role="button"
+            tabindex="0"
             @click="handleDeptClick(dept.id)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <NIcon v-if="isDeptSelected(dept.id)" size="16" color="#18a058" aria-hidden="true">
               <i class="i-ant-design-check-circle-filled" />
             </NIcon>
@@ -412,21 +392,21 @@ watch(() => props.visible, (val) => {
   </NDrawer>
 
   <!-- 角色选择弹窗 -->
-  <NDrawer
-    v-model:show="roleSelectVisible"
-    :width="400"
-    placement="right"
-    title="选择角色"
-  >
+  <NDrawer v-model:show="roleSelectVisible" :width="400" placement="right" title="选择角色">
     <NDrawerContent>
       <div class="selector-content">
         <div class="selector-list">
           <div
             v-for="role in roleSelectList"
             :key="role.id"
-            :class="['selector-item', { selected: isRoleSelected(role.id) }]"
+            class="selector-item"
+            :class="[{ selected: isRoleSelected(role.id) }]"
+            role="button"
+            tabindex="0"
             @click="handleRoleClick(role.id)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <NIcon v-if="isRoleSelected(role.id)" size="16" color="#18a058" aria-hidden="true">
               <i class="i-ant-design-check-circle-filled" />
             </NIcon>
@@ -488,7 +468,13 @@ watch(() => props.visible, (val) => {
   padding: 10px 12px;
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   background: var(--hover-bg-color);
 }
 

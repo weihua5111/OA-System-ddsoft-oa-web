@@ -2,15 +2,10 @@
  * 菜单管理 API 测试
  * @description 测试 service/api/menu.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
-import {
-  fetchGetMenuTypeList,
-  fetchGetMenuByType,
-  type MenuTypeParams
-} from '@/service/api/menu';
+import { type MenuTypeParams, fetchGetMenuByType, fetchGetMenuTypeList } from '@/service/api/menu';
 
 const BASE_URL = '/api';
 
@@ -64,9 +59,7 @@ describe('fetchGetMenuTypeList - 获取菜单类型列表', () => {
           id: '1',
           name: '系统管理',
           parentId: 0,
-          children: [
-            { id: '1-1', name: '用户管理', parentId: 1, children: [] }
-          ]
+          children: [{ id: '1-1', name: '用户管理', parentId: 1, children: [] }]
         }
       ]
     };
@@ -167,9 +160,7 @@ describe('fetchGetMenuByType - 根据类型获取菜单列表', () => {
               id: '1-1',
               name: '子菜单',
               parentId: 1,
-              children: [
-                { id: '1-1-1', name: '孙菜单', parentId: 2 }
-              ]
+              children: [{ id: '1-1-1', name: '孙菜单', parentId: 2 }]
             }
           ]
         }

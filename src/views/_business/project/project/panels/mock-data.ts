@@ -1,14 +1,14 @@
 /**
  * 新闻公告面板组件 Mock 数据格式说明
- * 
+ *
  * 路径：D:\20250122\oa\flowengine-reborn\ruoyi-plus-soybean-master\src\views\_business\project\project\panels\
- * 
+ *
  * 组件清单：
  * - NewsPanel.vue - 新闻面板（轮播图+特色新闻布局，对标j前端 ByTheNews.vue）
  * - NewsPanel2.vue - 新闻面板变体2（热点排行+轮播图+列表）
  * - CalendarPanel.vue - 日程面板（日历+日程列表，对标j前端 calendar.vue）
  * - Calendar2Panel.vue - 日程面板变体2（增强版日历视图）
- * 
+ *
  * 公共类型定义位置：@/types/api/project
  */
 
@@ -613,10 +613,7 @@ export async function fetchTableListMock(params: {
  * @param params - 查询参数
  * @returns Promise<ApiResult<TableCountData>>
  */
-export async function fetchTableCountMock(params: {
-  formId?: string;
-  type?: string;
-}): Promise<any> {
+export async function fetchTableCountMock(params: { formId?: string; type?: string }): Promise<any> {
   return {
     code: 0,
     message: 'success',
@@ -725,10 +722,10 @@ export interface RankingPanelConfig {
 
 /**
  * 组件使用示例
- * 
+ *
  * 1. CalendarPanel.vue 使用
  * ```vue
- * <CalendarPanel 
+ * <CalendarPanel
  *   :config="{
  *     pageSize: 10,
  *     showAdd: true,
@@ -736,10 +733,10 @@ export interface RankingPanelConfig {
  *   }"
  * />
  * ```
- * 
+ *
  * 2. Calendar2Panel.vue 使用
  * ```vue
- * <Calendar2Panel 
+ * <Calendar2Panel
  *   :config="{
  *     pageSize: 20,
  *     showAdd: true,
@@ -924,10 +921,10 @@ export const mockCarouselImages: CarouselImage[] = [
  * 获取新闻列表
  * @param params - 查询参数
  * @returns Promise<ApiResult<NewsArticle[]>>
- * 
+ *
  * 请求示例：
  * GET /oa/news/list?categoryId=cat_001&pageSize=10
- * 
+ *
  * 响应示例：
  * {
  *   code: 0,
@@ -1098,23 +1095,87 @@ export interface DataSelectorConfig {
  * Mock最近应用列表
  */
 export const mockRecentApps: RecentApp[] = [
-  { id: '1', name: 'OA审批', icon: 'document-text', lastUsed: '2分钟前', useCount: 156, description: '流程审批管理', url: '/workflow/approval' },
-  { id: '2', name: '考勤打卡', icon: 'time', lastUsed: '10分钟前', useCount: 89, description: '考勤记录查询', url: '/attendance/checkin' },
-  { id: '3', name: '新闻公告', icon: 'newspaper', lastUsed: '30分钟前', useCount: 234, description: '公司新闻公告', url: '/news/list' },
-  { id: '4', name: '项目管理', icon: 'cube', lastUsed: '1小时前', useCount: 67, description: '项目进度管理', url: '/project/index' },
-  { id: '5', name: '会议预约', icon: 'time', lastUsed: '2小时前', useCount: 45, description: '会议室预约', url: '/meeting/book' },
-  { id: '6', name: '文档中心', icon: 'document-text', lastUsed: '3小时前', useCount: 123, description: '文档管理', url: '/document/list' },
-  { id: '7', name: '数据报表', icon: 'cube', lastUsed: '1天前', useCount: 78, description: '数据统计分析', url: '/report/list' },
-  { id: '8', name: '系统设置', icon: 'cube', lastUsed: '2天前', useCount: 34, description: '系统配置管理', url: '/system/settings' }
+  {
+    id: '1',
+    name: 'OA审批',
+    icon: 'document-text',
+    lastUsed: '2分钟前',
+    useCount: 156,
+    description: '流程审批管理',
+    url: '/workflow/approval'
+  },
+  {
+    id: '2',
+    name: '考勤打卡',
+    icon: 'time',
+    lastUsed: '10分钟前',
+    useCount: 89,
+    description: '考勤记录查询',
+    url: '/attendance/checkin'
+  },
+  {
+    id: '3',
+    name: '新闻公告',
+    icon: 'newspaper',
+    lastUsed: '30分钟前',
+    useCount: 234,
+    description: '公司新闻公告',
+    url: '/news/list'
+  },
+  {
+    id: '4',
+    name: '项目管理',
+    icon: 'cube',
+    lastUsed: '1小时前',
+    useCount: 67,
+    description: '项目进度管理',
+    url: '/project/index'
+  },
+  {
+    id: '5',
+    name: '会议预约',
+    icon: 'time',
+    lastUsed: '2小时前',
+    useCount: 45,
+    description: '会议室预约',
+    url: '/meeting/book'
+  },
+  {
+    id: '6',
+    name: '文档中心',
+    icon: 'document-text',
+    lastUsed: '3小时前',
+    useCount: 123,
+    description: '文档管理',
+    url: '/document/list'
+  },
+  {
+    id: '7',
+    name: '数据报表',
+    icon: 'cube',
+    lastUsed: '1天前',
+    useCount: 78,
+    description: '数据统计分析',
+    url: '/report/list'
+  },
+  {
+    id: '8',
+    name: '系统设置',
+    icon: 'cube',
+    lastUsed: '2天前',
+    useCount: 34,
+    description: '系统配置管理',
+    url: '/system/settings'
+  }
 ];
 
 /**
  * Mock数据选择器选项
  */
 export const mockDataOptions: DataOption[] = [
-  { 
-    id: '1', 
-    label: '选项一', 
+  {
+    id: '1',
+    label: '选项一',
     value: 'opt1',
     children: [
       { id: '1-1', label: '子选项1-1', value: 'opt1-1' },
@@ -1122,9 +1183,9 @@ export const mockDataOptions: DataOption[] = [
       { id: '1-3', label: '子选项1-3', value: 'opt1-3' }
     ]
   },
-  { 
-    id: '2', 
-    label: '选项二', 
+  {
+    id: '2',
+    label: '选项二',
     value: 'opt2',
     disabled: true,
     children: [
@@ -1132,9 +1193,9 @@ export const mockDataOptions: DataOption[] = [
       { id: '2-2', label: '子选项2-2', value: 'opt2-2' }
     ]
   },
-  { 
-    id: '3', 
-    label: '选项三', 
+  {
+    id: '3',
+    label: '选项三',
     value: 'opt3',
     children: [
       { id: '3-1', label: '子选项3-1', value: 'opt3-1' },
@@ -1214,7 +1275,7 @@ export interface Meeting {
   id: string;
   title: string;
   type?: string;
-  status?: string;  // 未开始/即将开始/进行中/已完成
+  status?: string; // 未开始/即将开始/进行中/已完成
   beginDate?: string;
   endDate?: string;
   deadline?: string;
@@ -1226,8 +1287,8 @@ export interface Meeting {
   organizer?: MeetingCreator;
   createBy?: MeetingCreator;
   attendees?: MeetingAttendee[];
-  joinFlag?: string;  // 报名标识：0-不参加，1-参加
-  signFlag?: string;  // 签到标识：0-未签到，1-已签到
+  joinFlag?: string; // 报名标识：0-不参加，1-参加
+  signFlag?: string; // 签到标识：0-未签到，1-已签到
 }
 
 /**
@@ -1785,16 +1846,16 @@ export const mockProjectCount: ProjectCount = {
  */
 export async function fetchMeetingListMock(params: MeetingQuery): Promise<any> {
   let filteredList = [...mockMeetingList];
-  
+
   if (params.status && params.status !== 'all') {
     filteredList = filteredList.filter(m => m.status === params.status);
   }
-  
+
   const pageSize = params.pageSize || 10;
   const page = params.page || 1;
   const start = (page - 1) * pageSize;
   const end = start + pageSize;
-  
+
   return {
     code: 0,
     message: 'success',
@@ -1822,26 +1883,24 @@ export async function fetchMeetingCountMock(): Promise<any> {
  */
 export async function fetchProjectListMock(params: ProjectQuery): Promise<any> {
   let filteredList = [...mockProjectList];
-  
+
   if (params.name) {
-    filteredList = filteredList.filter(p => 
-      p.title?.includes(params.name!) || p.name?.includes(params.name!)
-    );
+    filteredList = filteredList.filter(p => p.title?.includes(params.name!) || p.name?.includes(params.name!));
   }
-  
+
   if (params.status) {
     filteredList = filteredList.filter(p => p.status === params.status);
   }
-  
+
   if (params.type) {
     filteredList = filteredList.filter(p => p.type === params.type);
   }
-  
+
   const pageSize = params.pageSize || 12;
   const page = params.page || 1;
   const start = (page - 1) * pageSize;
   const end = start + pageSize;
-  
+
   return {
     code: 0,
     message: 'success',
@@ -1866,22 +1925,22 @@ export async function fetchProjectCountMock(): Promise<any> {
 
 /**
  * 组件使用示例
- * 
+ *
  * 1. ConferencePanel.vue 使用
  * ```vue
  * <ConferencePanel />
  * ```
- * 
+ *
  * 2. ProjectPanel.vue 使用
  * ```vue
  * <ProjectPanel />
  * ```
- * 
+ *
  * 3. DataCenterPanel.vue 使用
  * ```vue
  * <DataCenterPanel />
  * ```
- * 
+ *
  * 4. SlideshowPanel.vue 使用
  * ```vue
  * <SlideshowPanel />
@@ -2083,7 +2142,7 @@ export const mockTaskCount: TaskCount = {
  */
 export async function fetchTaskListMock(params: TaskQuery): Promise<any> {
   let filteredList = [...mockTaskList];
-  
+
   if (params.status && params.status !== 'all') {
     if (params.status === 'ongoing') {
       filteredList = filteredList.filter(t => t.status === '3');
@@ -2093,20 +2152,20 @@ export async function fetchTaskListMock(params: TaskQuery): Promise<any> {
       filteredList = filteredList.filter(t => t.status === params.status);
     }
   }
-  
+
   if (params.priority) {
     filteredList = filteredList.filter(t => t.priority === params.priority);
   }
-  
+
   if (params.title) {
     filteredList = filteredList.filter(t => t.title?.includes(params.title!));
   }
-  
+
   const pageSize = params.pageSize || 8;
   const page = params.page || 1;
   const start = (page - 1) * pageSize;
   const end = start + pageSize;
-  
+
   return {
     code: 0,
     message: 'success',
@@ -2234,9 +2293,7 @@ export const mockStatCards: StatCard[] = [
     id: 'stat_002',
     title: '月总经办业务数',
     value: 846,
-    trend: [
-      { label: '比上个月增加', value: 25, direction: 'up' }
-    ],
+    trend: [{ label: '比上个月增加', value: 25, direction: 'up' }],
     footer: '比上个月增加：25个',
     chartType: 'area',
     chartData: [120, 200, 150, 80, 70, 110, 130, 90, 180, 200, 150, 180]
@@ -2245,9 +2302,7 @@ export const mockStatCards: StatCard[] = [
     id: 'stat_003',
     title: '月总新建业务数',
     value: 660,
-    trend: [
-      { label: '比上个月增加', value: 60, direction: 'up' }
-    ],
+    trend: [{ label: '比上个月增加', value: 60, direction: 'up' }],
     footer: '比上个月增加：60%',
     chartType: 'bar',
     chartData: [30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140]
@@ -2811,8 +2866,8 @@ export const mockFlowStatistics: FlowStatistics = {
  * @returns Promise
  */
 export async function fetchFlowTaskListMock(params?: { type?: string; status?: string }): Promise<any> {
-  let filteredList = [...mockFlowTaskList];
-  
+  const filteredList = [...mockFlowTaskList];
+
   return {
     code: 0,
     message: 'success',
@@ -3459,10 +3514,11 @@ export async function fetchRecentApps(params: RecentAppQuery): Promise<any> {
 
   if (params.keyword) {
     const keyword = params.keyword.toLowerCase();
-    filteredList = filteredList.filter(app =>
-      app.name.toLowerCase().includes(keyword) ||
-      app.description?.toLowerCase().includes(keyword) ||
-      app.category?.toLowerCase().includes(keyword)
+    filteredList = filteredList.filter(
+      app =>
+        app.name.toLowerCase().includes(keyword) ||
+        app.description?.toLowerCase().includes(keyword) ||
+        app.category?.toLowerCase().includes(keyword)
     );
   }
 
@@ -3556,7 +3612,7 @@ export interface RecentAppPanelConfig {
 /**
  * 关键任务项
  * 用于关键任务面板组件 KeyTaskPanel.vue
- * 
+ *
  * @example
  * {
  *   id: "task_001",
@@ -3758,9 +3814,9 @@ export async function fetchKeyTaskListMock(params: {
  */
 export interface RadarItem {
   item: string;
-  '个人': number;
-  '团队': number;
-  '部门': number;
+  个人: number;
+  团队: number;
+  部门: number;
 }
 
 /**
@@ -3833,11 +3889,11 @@ export const radarDimensions = ['项目管理', '任务完成', '流程效率', 
  * 雷达图 Mock 数据（API原始格式）
  */
 export const mockRadarData: RadarItem[] = [
-  { item: '项目管理', '个人': 70, '团队': 60, '部门': 50 },
-  { item: '任务完成', '个人': 85, '团队': 75, '部门': 65 },
-  { item: '流程效率', '个人': 75, '团队': 80, '部门': 70 },
-  { item: '协作沟通', '个人': 80, '团队': 70, '部门': 60 },
-  { item: '创新能力', '个人': 65, '团队': 55, '部门': 45 }
+  { item: '项目管理', 个人: 70, 团队: 60, 部门: 50 },
+  { item: '任务完成', 个人: 85, 团队: 75, 部门: 65 },
+  { item: '流程效率', 个人: 75, 团队: 80, 部门: 70 },
+  { item: '协作沟通', 个人: 80, 团队: 70, 部门: 60 },
+  { item: '创新能力', 个人: 65, 团队: 55, 部门: 45 }
 ];
 
 /**
@@ -3958,11 +4014,11 @@ export async function fetchStatisticalStatCards(): Promise<any> {
 export function mockDutyList(year: number, month: number): any[] {
   const records: DutyRecord[] = [];
   const daysInMonth = new Date(year, month, 0).getDate();
-  
+
   for (let day = 1; day <= daysInMonth; day++) {
     const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
     const isWeekend = new Date(year, month - 1, day).getDay() === 0 || new Date(year, month - 1, day).getDay() === 6;
-    
+
     // 白班记录
     records.push({
       id: `duty_day_${dateStr}`,
@@ -3970,7 +4026,11 @@ export function mockDutyList(year: number, month: number): any[] {
       type: 'day',
       typeText: '白班',
       leaderList: [
-        { id: 1001 + (day % 5), name: ['张三', '李四', '王五', '赵六', '钱七'][day % 5], photo: `/avatar/user${(day % 5) + 1}.jpg` }
+        {
+          id: 1001 + (day % 5),
+          name: ['张三', '李四', '王五', '赵六', '钱七'][day % 5],
+          photo: `/avatar/user${(day % 5) + 1}.jpg`
+        }
       ],
       ontudyList: [
         { id: 2001 + day, name: `员工${day}A`, photo: `/avatar/user${(day % 8) + 1}.jpg` },
@@ -3980,7 +4040,7 @@ export function mockDutyList(year: number, month: number): any[] {
       isEdit: isWeekend ? 0 : 1,
       status: 'normal'
     });
-    
+
     // 夜班记录（跳过周末）
     if (!isWeekend) {
       records.push({
@@ -3989,7 +4049,11 @@ export function mockDutyList(year: number, month: number): any[] {
         type: 'night',
         typeText: '夜班',
         leaderList: [
-          { id: 3001 + (day % 5), name: ['孙七', '周八', '吴九', '郑十', '冯一'][(day + 2) % 5], photo: `/avatar/user${((day + 2) % 8) + 1}.jpg` }
+          {
+            id: 3001 + (day % 5),
+            name: ['孙七', '周八', '吴九', '郑十', '冯一'][(day + 2) % 5],
+            photo: `/avatar/user${((day + 2) % 8) + 1}.jpg`
+          }
         ],
         ontudyList: [
           { id: 4001 + day, name: `夜班${day}A`, photo: `/avatar/user${((day + 3) % 8) + 1}.jpg` },
@@ -4000,7 +4064,7 @@ export function mockDutyList(year: number, month: number): any[] {
       });
     }
   }
-  
+
   return records;
 }
 
@@ -4027,11 +4091,11 @@ export function mockMealOrder(): any {
   const currentHour = now.getHours();
   const currentMinute = now.getMinutes();
   const currentTotalMinutes = currentHour * 60 + currentMinute;
-  
+
   // 午餐截止时间是09:30（570分钟），晚餐截止时间是16:30（990分钟）
   const lunchDeadlineMinutes = 9 * 60 + 30;
   const dinnerDeadlineMinutes = 16 * 60 + 30;
-  
+
   return {
     id: 'meal_order_today',
     haveLunch: currentTotalMinutes < lunchDeadlineMinutes ? 1 : null, // 午餐未订

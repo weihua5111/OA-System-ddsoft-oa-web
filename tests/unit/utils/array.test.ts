@@ -2,7 +2,7 @@
  * 工具函数测试 - Array Utilities
  * 测试数组处理工具函数
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // 导入被测试的工具函数
 // 注意：由于这些是内联在文件中的函数，我们需要直接测试逻辑
@@ -27,15 +27,15 @@ describe('Array Utils', () => {
         results.push(getRandom(1, 10));
       }
 
-      expect(results.some(r => r === 1)).toBe(true);
-      expect(results.some(r => r === 10)).toBe(true);
+      expect(results.includes(1)).toBe(true);
+      expect(results.includes(10)).toBe(true);
     });
   });
 
   describe('createArr - 数组创建', () => {
     it('应该创建指定长度的数组', () => {
       const createArr = (defaultParams = 'Tom') => {
-        return Array.from(Array(100).keys(), (item) => {
+        return Array.from(Array(100).keys(), item => {
           return { defaultParams, idx: item };
         });
       };
@@ -47,7 +47,7 @@ describe('Array Utils', () => {
 
     it('应该正确设置默认值', () => {
       const createArr = (defaultParams = 'Tom') => {
-        return Array.from(Array(10).keys(), (item) => {
+        return Array.from(Array(10).keys(), item => {
           return { defaultParams, idx: item };
         });
       };
@@ -60,7 +60,7 @@ describe('Array Utils', () => {
 
     it('应该正确设置索引', () => {
       const createArr = (defaultParams = 'Tom') => {
-        return Array.from(Array(5).keys(), (item) => {
+        return Array.from(Array(5).keys(), item => {
           return { defaultParams, idx: item };
         });
       };

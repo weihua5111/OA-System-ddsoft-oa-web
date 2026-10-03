@@ -2,7 +2,7 @@
 /**
  * 打卡面板组件2 - 带日期选择和打卡地点/类型选择
  * j前端参考: Checkin2/Checkin.vue
- * 
+ *
  * 功能说明：
  * 1. 日期选择器
  * 2. 打卡地点选择
@@ -10,11 +10,10 @@
  * 4. 上班/下班打卡
  * 5. 打卡详情展示（时间、地址、IP、类型）
  */
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
-import { NCard, NButton, NSelect, NDatePicker, NIcon, NTag, useMessage, NEmpty, NSpin } from 'naive-ui';
-
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { NButton, NCard, NDatePicker, NEmpty, NIcon, NSelect, NSpin, NTag, useMessage } from 'naive-ui';
 import moment from 'dayjs';
-import { fetchClockIn, clockIn, clockOut, fetchAddress, fetchCheckinType } from '@/service/api/checkin';
+import { clockIn, clockOut, fetchAddress, fetchCheckinType, fetchClockIn } from '@/service/api/checkin';
 
 const message = useMessage();
 
@@ -220,19 +219,15 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="checkin2-panel">
-    <NCard 
-      :bordered="false" 
-      :body-style="{ padding: '0' }"
-      style="border-radius: 12px; min-height: 280px;"
-    >
+    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 12px; min-height: 280px">
       <template #header>
         <div class="panel-header">
           <span class="panel-title">考勤打卡</span>
-          <NDatePicker 
-            v-model:value="selectedTime" 
-            type="date" 
+          <NDatePicker
+            v-model:value="selectedTime"
+            type="date"
             format="yyyy-MM-dd"
-            style="width: 140px;"
+            style="width: 140px"
             @update:value="handleDateChange"
           />
         </div>
@@ -245,31 +240,41 @@ onBeforeUnmount(() => {
             v-model:value="selectedAddress"
             :options="addresses"
             placeholder="选择打卡地点"
-            style="width: 100%; margin-bottom: 10px;"
+            style="width: 100%; margin-bottom: 10px"
           />
           <NSelect
             v-model:value="selectedCheckinType"
             :options="checkinTypeOptions"
             placeholder="选择打卡类型"
-            style="width: 100%;"
+            style="width: 100%"
           />
         </div>
 
         <!-- 打卡区域 -->
         <div class="clock-section">
           <div class="clock-buttons">
-            <div 
-              :class="['clock-btn', 'clock-in', { 'disabled': startTime }]"
+            <div
+              class="clock-btn clock-in"
+              :class="[{ disabled: startTime }]"
+              role="button"
+              tabindex="0"
               @click="handleClockIn"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="clock-time">{{ countDownTime }}</div>
               <div class="clock-label">{{ startTime ? '已打卡' : '上班打卡' }}</div>
             </div>
-            
-            <div 
-              :class="['clock-btn', 'clock-out', { 'disabled': endTime }]"
+
+            <div
+              class="clock-btn clock-out"
+              :class="[{ disabled: endTime }]"
+              role="button"
+              tabindex="0"
               @click="handleClockOut"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="clock-time">{{ countDownTime }}</div>
               <div class="clock-label">{{ endTime ? '已打卡' : '下班打卡' }}</div>
             </div>
@@ -371,7 +376,13 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   color: #fff;
 }
 

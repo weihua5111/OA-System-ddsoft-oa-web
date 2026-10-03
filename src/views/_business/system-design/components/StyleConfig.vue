@@ -2,8 +2,20 @@
 /**
  * 样式配置组件
  */
-import { NButton, NCard, NColorPicker, NDivider, NForm, NFormItem, NGrid, NGridItem, NInput, NInputNumber, NSelect, NSpace } from 'naive-ui';
-
+import {
+  NButton,
+  NCard,
+  NColorPicker,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGrid,
+  NGridItem,
+  NInput,
+  NInputNumber,
+  NSelect,
+  NSpace
+} from 'naive-ui';
 
 interface StyleConfig {
   backgroundColor: string;
@@ -76,7 +88,7 @@ function resetStyles() {
     width: '100%',
     height: 'auto'
   };
-  
+
   Object.entries(defaultStyles).forEach(([key, value]) => {
     emit('update', key, value);
   });
@@ -121,10 +133,7 @@ const previewStyle = {
         </NGridItem>
         <NGridItem>
           <NFormItem label="文字颜色" path="color">
-            <NColorPicker
-              :value="styleConfig.color"
-              @update:value="handleUpdate('color', $event)"
-            />
+            <NColorPicker :value="styleConfig.color" @update:value="handleUpdate('color', $event)" />
           </NFormItem>
         </NGridItem>
         <NGridItem>
@@ -138,11 +147,7 @@ const previewStyle = {
         </NGridItem>
         <NGridItem>
           <NFormItem label="外边距" path="margin">
-            <NInput
-              :value="styleConfig.margin"
-              placeholder="如: 0"
-              @update:value="handleUpdate('margin', $event)"
-            />
+            <NInput :value="styleConfig.margin" placeholder="如: 0" @update:value="handleUpdate('margin', $event)" />
           </NFormItem>
         </NGridItem>
         <NGridItem>

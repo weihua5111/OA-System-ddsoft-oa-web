@@ -3,11 +3,7 @@
  * @author chenweihua
  * @date 2026-04-23
  */
-import type {
-  CrmInvoice,
-  CrmInvoiceQuery,
-  CrmInvoiceStatistics
-} from './types';
+import type { CrmInvoice, CrmInvoiceQuery, CrmInvoiceStatistics } from './types';
 
 // 模拟客户数据
 const mockCustomers = [
@@ -45,14 +41,21 @@ function generateInvoice(index: number): CrmInvoice {
   const status = statuses[index % statuses.length];
   const rate = rates[Math.floor(Math.random() * rates.length)] as CrmTaxRate;
   const amount = Math.floor(Math.random() * 500000) + 10000;
-  const rateNum = parseFloat(rate) / 100;
+  const rateNum = Number.parseFloat(rate) / 100;
   const taxAmount = Math.round(amount * rateNum * 100) / 100;
   const totalAmount = amount + taxAmount;
 
   const dates = [
-    '2026-04-20', '2026-04-18', '2026-04-15', '2026-04-12',
-    '2026-04-10', '2026-04-08', '2026-04-05', '2026-04-03',
-    '2026-03-28', '2026-03-25'
+    '2026-04-20',
+    '2026-04-18',
+    '2026-04-15',
+    '2026-04-12',
+    '2026-04-10',
+    '2026-04-08',
+    '2026-04-05',
+    '2026-04-03',
+    '2026-03-28',
+    '2026-03-25'
   ];
 
   return {
@@ -69,8 +72,8 @@ function generateInvoice(index: number): CrmInvoice {
     invoiceDate: dates[index % dates.length],
     invoiceAmount: amount,
     taxRate: rate,
-    taxAmount: taxAmount,
-    totalAmount: totalAmount,
+    taxAmount,
+    totalAmount,
     invoiceSource: 'receive',
     sellerName: '深圳市某某科技有限公司',
     sellerTaxNo: '91440300MA5HYYYY1X',
@@ -94,10 +97,10 @@ function generateInvoice(index: number): CrmInvoice {
         unit: '项',
         quantity: 1,
         unitPrice: amount,
-        amount: amount,
+        amount,
         taxRate: rate,
-        taxAmount: taxAmount,
-        totalAmount: totalAmount
+        taxAmount,
+        totalAmount
       }
     ],
     remark: index % 5 === 0 ? '年度服务费' : undefined,
@@ -120,11 +123,12 @@ export function getMockInvoiceList(params: CrmInvoiceQuery): { rows: CrmInvoice[
 
   if (params.keyword) {
     const kw = params.keyword.toLowerCase();
-    filtered = filtered.filter(item =>
-      item.invoiceNo.toLowerCase().includes(kw) ||
-      item.customerName.toLowerCase().includes(kw) ||
-      item.contractNo?.toLowerCase().includes(kw) ||
-      item.buyerTaxNo.toLowerCase().includes(kw)
+    filtered = filtered.filter(
+      item =>
+        item.invoiceNo.toLowerCase().includes(kw) ||
+        item.customerName.toLowerCase().includes(kw) ||
+        item.contractNo?.toLowerCase().includes(kw) ||
+        item.buyerTaxNo.toLowerCase().includes(kw)
     );
   }
 
@@ -158,7 +162,7 @@ export function getMockInvoiceList(params: CrmInvoiceQuery): { rows: CrmInvoice[
 
 // 获取发票详情
 export function getMockInvoiceDetail(id: string): CrmInvoice | null {
-  const index = parseInt(id.replace('inv_', '')) - 1;
+  const index = Number.parseInt(id.replace('inv_', '')) - 1;
   if (isNaN(index) || index < 0) return null;
   return generateInvoice(index);
 }

@@ -2,9 +2,11 @@
  * DocViewer 组件单元测试
  * @description 文档预览聚合组件测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { ref, nextTick } from 'vue';
+import { nextTick, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import DocViewer from '@/components/DocViewer/DocViewer.vue';
 
 vi.mock('@/components/DocViewer/PdfViewer.vue', () => ({
   default: { name: 'PdfViewer', template: '<div class="pdf-viewer"></div>' }
@@ -29,8 +31,6 @@ vi.mock('@/components/DocViewer/TextViewer.vue', () => ({
 vi.mock('@iconify/vue', () => ({
   Icon: { name: 'Icon', props: ['icon'], template: '<span class="icon">{{ icon }}</span>' }
 }));
-
-import DocViewer from '@/components/DocViewer/DocViewer.vue';
 
 describe('DocViewer 组件测试', () => {
   let wrapper: VueWrapper<any>;

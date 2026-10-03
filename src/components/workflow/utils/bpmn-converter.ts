@@ -1,4 +1,4 @@
-﻿/**
+/**
  * BPMN XML 与 Flowable JSON 格式转换工具
  *
  * 功能说明：
@@ -163,7 +163,7 @@ const STENCIL_TO_TAG_MAP: Record<string, string> = {
   ScriptTask: 'scriptTask',
   DataObject: 'dataObject',
   DataStore: 'dataStoreReference',
-  TextAnnotation: 'textAnnotation',
+  TextAnnotation: 'textAnnotation'
 };
 
 /**
@@ -192,7 +192,7 @@ const TAG_TO_STENCIL_MAP: Record<string, string> = {
   scriptTask: 'ScriptTask',
   dataObject: 'DataObject',
   dataStoreReference: 'DataStore',
-  textAnnotation: 'TextAnnotation',
+  textAnnotation: 'TextAnnotation'
 };
 
 /**
@@ -240,7 +240,7 @@ export function getDefaultFlowableJson(): string {
     modelId: '',
     bounds: {
       lowerRight: { x: 1200, y: 1050 },
-      upperLeft: { x: 0, y: 0 },
+      upperLeft: { x: 0, y: 0 }
     },
     properties: {
       process_id: 'process_1',
@@ -259,14 +259,14 @@ export function getDefaultFlowableJson(): string {
       escalationdefinitions: '',
       process_potentialstarteruser: 'xxxx',
       process_potentialstartergroup: '',
-      iseagerexecutionfetch: 'false',
+      iseagerexecutionfetch: 'false'
     },
     childShapes: [],
     stencil: { id: 'BPMNDiagram' },
     stencilset: {
       namespace: 'http://b3mn.org/stencilset/bpmn2.0#',
-      url: '../editor/stencilsets/bpmn2.0/bpmn2.0.json',
-    },
+      url: '../editor/stencilsets/bpmn2.0/bpmn2.0.json'
+    }
   };
   return JSON.stringify(defaultJson);
 }
@@ -283,15 +283,15 @@ function convertChildShapesToXml(childShapes: FlowableShape[]): {
 
   const outgoingMap = new Map<string, string[]>();
 
-  childShapes.forEach((shape) => {
+  childShapes.forEach(shape => {
     const stencilId = shape.stencil?.id || '';
     if (stencilId !== 'SequenceFlow' && shape.outgoing && shape.outgoing.length > 0) {
-      const outgoingFlows = shape.outgoing.map((o) => o.resourceId);
+      const outgoingFlows = shape.outgoing.map(o => o.resourceId);
       outgoingMap.set(shape.resourceId, outgoingFlows);
     }
   });
 
-  childShapes.forEach((shape) => {
+  childShapes.forEach(shape => {
     const stencilId = shape.stencil?.id || '';
     const resourceId = shape.resourceId || '';
     const properties = shape.properties || {};
@@ -366,7 +366,8 @@ function convertChildShapesToXml(childShapes: FlowableShape[]): {
         const collection = properties.multiinstance_collection || '';
         const cardinality = properties.multiinstance_cardinality || '';
         const variableName = properties.multiinstance_variable || 'item';
-        const completionCondition = properties.multiinstance_condition || '${nrOfCompletedInstances/nrOfInstances >= 1}';
+        const completionCondition =
+          properties.multiinstance_condition || '${nrOfCompletedInstances/nrOfInstances >= 1}';
 
         let loopCharacteristics = '';
         if (collection) {
@@ -389,15 +390,13 @@ function convertChildShapesToXml(childShapes: FlowableShape[]): {
         elements += `
     <${tagName} ${attrs}>${eventDefinitionXml}${loopCharacteristics}
     </${tagName}>`;
-      } else {
-        if (eventDefinitionXml) {
-          elements += `
+      } else if (eventDefinitionXml) {
+        elements += `
     <${tagName} ${attrs}>${eventDefinitionXml}
     </${tagName}>`;
-        } else {
-          elements += `
+      } else {
+        elements += `
     <${tagName} ${attrs}/>`;
-        }
       }
     }
   });
@@ -411,7 +410,7 @@ function convertChildShapesToXml(childShapes: FlowableShape[]): {
 function convertDiagramInfoToXml(childShapes: FlowableShape[]): string {
   let diagramInfo = '';
 
-  childShapes.forEach((shape) => {
+  childShapes.forEach(shape => {
     const resourceId = shape.resourceId || '';
     const bounds = shape.bounds || {};
     const stencilId = shape.stencil?.id || '';
@@ -421,7 +420,7 @@ function convertDiagramInfoToXml(childShapes: FlowableShape[]): string {
       let waypoints = '';
 
       if (dockers.length >= 2) {
-        dockers.forEach((docker) => {
+        dockers.forEach(docker => {
           const x = docker.x || 0;
           const y = docker.y || 0;
           waypoints += `
@@ -511,14 +510,10 @@ export function flowableJsonToBpmnXml(flowableJson: string | FlowableJson): stri
 /**
  * 从 BPMN DI 中获取元素的位置和大小信息
  */
-function getBoundsFromDiagram(
-  xmlDoc: Document,
-  elementId: string,
-  stencilId: string
-): Bounds {
+function getBoundsFromDiagram(xmlDoc: Document, elementId: string, stencilId: string): Bounds {
   const defaultBounds: Bounds = {
     lowerRight: { x: 130, y: 130 },
-    upperLeft: { x: 100, y: 100 },
+    upperLeft: { x: 100, y: 100 }
   };
 
   try {
@@ -530,10 +525,10 @@ function getBoundsFromDiagram(
       if (bpmnElement === elementId) {
         const boundsElement = getElementsByTagNameNS(shape, 'http://www.omg.org/spec/DD/20100524/DC', 'Bounds')[0];
         if (boundsElement) {
-          let x = parseFloat(boundsElement.getAttribute('x') || '0') || 100;
-          let y = parseFloat(boundsElement.getAttribute('y') || '0') || 100;
-          let width = parseFloat(boundsElement.getAttribute('width') || '0') || 30;
-          let height = parseFloat(boundsElement.getAttribute('height') || '0') || 30;
+          let x = Number.parseFloat(boundsElement.getAttribute('x') || '0') || 100;
+          let y = Number.parseFloat(boundsElement.getAttribute('y') || '0') || 100;
+          let width = Number.parseFloat(boundsElement.getAttribute('width') || '0') || 30;
+          let height = Number.parseFloat(boundsElement.getAttribute('height') || '0') || 30;
 
           // 调整元素尺寸以兼容旧设计器
           if (stencilId === 'StartNoneEvent') {
@@ -550,7 +545,7 @@ function getBoundsFromDiagram(
 
           return {
             lowerRight: { x: Math.round(x + width), y: Math.round(y + height) },
-            upperLeft: { x: Math.round(x), y: Math.round(y) },
+            upperLeft: { x: Math.round(x), y: Math.round(y) }
           };
         }
       }
@@ -584,13 +579,13 @@ function getWaypointsFromDiagram(
         const waypoints = getElementsByTagNameNS(edge, 'http://www.omg.org/spec/DD/20100524/DI', 'waypoint');
 
         if (waypoints.length >= 2) {
-          const sourceShape = childShapes.find((s) => s.resourceId === sourceRef);
-          const targetShape = childShapes.find((s) => s.resourceId === targetRef);
+          const sourceShape = childShapes.find(s => s.resourceId === sourceRef);
+          const targetShape = childShapes.find(s => s.resourceId === targetRef);
 
           for (let j = 0; j < waypoints.length; j++) {
             const waypoint = waypoints[j];
-            const absX = parseFloat(waypoint.getAttribute('x') || '0') || 0;
-            const absY = parseFloat(waypoint.getAttribute('y') || '0') || 0;
+            const absX = Number.parseFloat(waypoint.getAttribute('x') || '0') || 0;
+            const absY = Number.parseFloat(waypoint.getAttribute('y') || '0') || 0;
 
             if (j === 0) {
               if (sourceShape && sourceShape.bounds) {
@@ -608,10 +603,8 @@ function getWaypointsFromDiagram(
               } else {
                 dockers.push({ x: 50, y: 40 });
               }
-            } else {
-              if (absX >= 0 && absY >= 0) {
-                dockers.push({ x: Math.round(absX), y: Math.round(absY) });
-              }
+            } else if (absX >= 0 && absY >= 0) {
+              dockers.push({ x: Math.round(absX), y: Math.round(absY) });
             }
           }
         }
@@ -634,10 +627,7 @@ function getWaypointsFromDiagram(
 /**
  * 转换 BPMN 元素（从 BPMN XML 到 Flowable JSON）
  */
-function convertBpmnElementsToFlowable(
-  processElement: Element,
-  xmlDoc: Document
-): FlowableShape[] {
+function convertBpmnElementsToFlowable(processElement: Element, xmlDoc: Document): FlowableShape[] {
   const childShapes: FlowableShape[] = [];
   const children = processElement.children;
 
@@ -672,13 +662,13 @@ function convertBpmnElementsToFlowable(
             eventtype: 'None',
             timerdatedefinition: '',
             timerdurationdefinition: '',
-            timercycledefinition: '',
+            timercycledefinition: ''
           },
           stencil: { id: 'StartNoneEvent' },
           childShapes: [],
           outgoing: [],
           bounds,
-          dockers: [],
+          dockers: []
         };
 
         // Parse timer event definition
@@ -725,13 +715,13 @@ function convertBpmnElementsToFlowable(
             overrideid: '',
             name: elementName,
             documentation: '',
-            executionlisteners: '',
+            executionlisteners: ''
           },
           stencil: { id: 'EndNoneEvent' },
           childShapes: [],
           outgoing: [],
           bounds,
-          dockers: [],
+          dockers: []
         };
         break;
 
@@ -784,13 +774,13 @@ function convertBpmnElementsToFlowable(
             formproperties: '',
             tasklisteners: '',
             skipexpression: '',
-            categorydefinition: '',
+            categorydefinition: ''
           },
           stencil: { id: 'UserTask' },
           childShapes: [],
           outgoing: [],
           bounds,
-          dockers: [],
+          dockers: []
         };
         break;
       }
@@ -815,13 +805,13 @@ function convertBpmnElementsToFlowable(
             servicetaskexpression: '',
             servicetaskdelegateexpression: '',
             servicetaskfields: '',
-            servicetaskresultvariable: '',
+            servicetaskresultvariable: ''
           },
           stencil: { id: 'ServiceTask' },
           childShapes: [],
           outgoing: [],
           bounds,
-          dockers: [],
+          dockers: []
         };
         break;
 
@@ -850,13 +840,13 @@ function convertBpmnElementsToFlowable(
             formproperties: '',
             tasklisteners: '',
             skipexpression: '',
-            categorydefinition: '',
+            categorydefinition: ''
           },
           stencil: { id: 'UserTask' },
           childShapes: [],
           outgoing: [],
           bounds,
-          dockers: [],
+          dockers: []
         };
         break;
 
@@ -870,13 +860,13 @@ function convertBpmnElementsToFlowable(
             asynchronousdefinition: 'false',
             exclusivedefinition: 'false',
             executionlisteners: '',
-            defaultflow: '',
+            defaultflow: ''
           },
           stencil: { id: 'ExclusiveGateway' },
           childShapes: [],
           outgoing: [],
           bounds,
-          dockers: [],
+          dockers: []
         };
         break;
 
@@ -889,13 +879,13 @@ function convertBpmnElementsToFlowable(
             documentation: '',
             asynchronousdefinition: 'false',
             exclusivedefinition: 'false',
-            executionlisteners: '',
+            executionlisteners: ''
           },
           stencil: { id: 'ParallelGateway' },
           childShapes: [],
           outgoing: [],
           bounds,
-          dockers: [],
+          dockers: []
         };
         break;
 
@@ -909,13 +899,13 @@ function convertBpmnElementsToFlowable(
             asynchronousdefinition: 'false',
             exclusivedefinition: 'false',
             executionlisteners: '',
-            defaultflow: '',
+            defaultflow: ''
           },
           stencil: { id: 'InclusiveGateway' },
           childShapes: [],
           outgoing: [],
           bounds,
-          dockers: [],
+          dockers: []
         };
         break;
 
@@ -928,26 +918,20 @@ function convertBpmnElementsToFlowable(
             documentation: '',
             asynchronousdefinition: 'false',
             exclusivedefinition: 'false',
-            executionlisteners: '',
+            executionlisteners: ''
           },
           stencil: { id: 'EventGateway' },
           childShapes: [],
           outgoing: [],
           bounds,
-          dockers: [],
+          dockers: []
         };
         break;
 
       case 'sequenceFlow':
         const sourceRef = element.getAttribute('sourceRef') || '';
         const targetRef = element.getAttribute('targetRef') || '';
-        const dockers = getWaypointsFromDiagram(
-          xmlDoc,
-          elementId,
-          sourceRef,
-          targetRef,
-          childShapes
-        );
+        const dockers = getWaypointsFromDiagram(xmlDoc, elementId, sourceRef, targetRef, childShapes);
 
         shape = {
           resourceId: elementId,
@@ -958,7 +942,7 @@ function convertBpmnElementsToFlowable(
             conditionsequenceflow: '',
             executionlisteners: '',
             defaultflow: 'false',
-            skipexpression: '',
+            skipexpression: ''
           },
           stencil: { id: 'SequenceFlow' },
           childShapes: [],
@@ -967,8 +951,8 @@ function convertBpmnElementsToFlowable(
           dockers,
           bounds: {
             lowerRight: { x: 0, y: 0 },
-            upperLeft: { x: 0, y: 0 },
-          },
+            upperLeft: { x: 0, y: 0 }
+          }
         };
 
         // 记录 sourceRef，稍后用于填充源节点的 outgoing
@@ -992,12 +976,12 @@ function convertBpmnElementsToFlowable(
           resourceId: elementId,
           properties: {
             overrideid: elementId,
-            name: elementName,
+            name: elementName
           },
           stencil: { id: stencilId },
           childShapes: [],
           outgoing: [],
-          bounds,
+          bounds
         };
         break;
 
@@ -1011,10 +995,10 @@ function convertBpmnElementsToFlowable(
   }
 
   // 第二步：填充节点的 outgoing 数组
-  childShapes.forEach((shape) => {
+  childShapes.forEach(shape => {
     const extendedShape = shape as FlowableShape & { _sourceRef?: string };
     if (shape.stencil?.id === 'SequenceFlow' && extendedShape._sourceRef) {
-      const sourceNode = childShapes.find((s) => s.resourceId === extendedShape._sourceRef);
+      const sourceNode = childShapes.find(s => s.resourceId === extendedShape._sourceRef);
       if (sourceNode) {
         sourceNode.outgoing!.push({ resourceId: shape.resourceId });
       }
@@ -1048,8 +1032,7 @@ export function bpmnXmlToFlowableJson(bpmnXml: string): string {
 
     const processId = processElement.getAttribute('id') || 'process_1';
     const processName = processElement.getAttribute('name') || '新流程';
-    const namespace =
-      xmlDoc.documentElement.getAttribute('targetNamespace') || 'http://flowable.org/test';
+    const namespace = xmlDoc.documentElement.getAttribute('targetNamespace') || 'http://flowable.org/test';
 
     const docElements = getElementsByTagNameNS(processElement, BPMN_NS, 'documentation');
     const documentation = docElements.length > 0 ? docElements[0].textContent || '' : '';
@@ -1058,7 +1041,7 @@ export function bpmnXmlToFlowableJson(bpmnXml: string): string {
       modelId: '',
       bounds: {
         lowerRight: { x: 1200, y: 1050 },
-        upperLeft: { x: 0, y: 0 },
+        upperLeft: { x: 0, y: 0 }
       },
       properties: {
         process_id: processId,
@@ -1077,14 +1060,14 @@ export function bpmnXmlToFlowableJson(bpmnXml: string): string {
         escalationdefinitions: '',
         process_potentialstarteruser: 'xxxx',
         process_potentialstartergroup: '',
-        iseagerexecutionfetch: 'false',
+        iseagerexecutionfetch: 'false'
       },
       childShapes: convertBpmnElementsToFlowable(processElement, xmlDoc),
       stencil: { id: 'BPMNDiagram' },
       stencilset: {
         namespace: 'http://b3mn.org/stencilset/bpmn2.0#',
-        url: '../editor/stencilsets/bpmn2.0/bpmn2.0.json',
-      },
+        url: '../editor/stencilsets/bpmn2.0/bpmn2.0.json'
+      }
     };
 
     return JSON.stringify(flowableJson);

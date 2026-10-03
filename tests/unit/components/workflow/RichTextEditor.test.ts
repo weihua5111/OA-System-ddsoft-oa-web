@@ -2,8 +2,10 @@
  * RichTextEditor 组件单元测试
  * @description 富文本编辑器组件
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 
 vi.mock('@tiptap/vue-3', () => ({
   useEditor: vi.fn(() => ({
@@ -50,8 +52,6 @@ vi.mock('@tiptap/extension-placeholder', () => ({ default: {} }));
 vi.mock('@tiptap/extension-highlight', () => ({ default: {} }));
 vi.mock('@tiptap/extension-text-align', () => ({ default: {} }));
 vi.mock('@tiptap/extension-underline', () => ({ default: {} }));
-
-import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 
 describe('RichTextEditor 组件测试', () => {
   let wrapper: VueWrapper<any>;

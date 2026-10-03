@@ -1,160 +1,3 @@
-<template>
-  <n-layout has-sider class="indicator-container">
-    <!-- 左侧分类树 -->
-    <n-layout-sider
-      v-if="autoHeightFlag"
-      class="indicator"
-      content-style="padding: 12px;"
-      :width="250"
-    >
-      <n-tabs @update:active-tab="handleChangeTab" :active-key="activeTab">
-        <n-tab-pane name="1">
-          <template #tab>
-            指标分类 <n-badge v-if="subscriptNumber && subscriptNumber > 0" :value="subscriptNumber" />
-          </template>
-          <n-tree
-            block-line
-            :data="treeCascader"
-            :expanded-keys="expandedKeys"
-            :selected-keys="selectedKeys"
-            :render-suffix="renderSuffix"
-            :cancelable="false"
-            @update:selected-keys="onSelect"
-            @update:expanded-keys="onExpand"
-          />
-        </n-tab-pane>
-        <n-tab-pane name="2">
-          <template #tab>
-            关注 <n-badge v-if="followStatus && followStatus > 0" :value="followStatus" />
-          </template>
-          <n-tree
-            block-line
-            :data="treeCascader"
-            :expanded-keys="expandedKeys"
-            :selected-keys="selectedKeys"
-            :render-suffix="renderSuffix"
-            :cancelable="false"
-            @update:selected-keys="onSelect"
-            @update:expanded-keys="onExpand"
-          />
-        </n-tab-pane>
-      </n-tabs>
-    </n-layout-sider>
-
-    <!-- 右侧内容区 -->
-    <n-layout-content class="plist">
-      <!-- 工具栏 -->
-      <div class="toolbar">
-        <n-space :size="12" align="center">
-          <n-input
-            v-model:value="queryParam.formName"
-            placeholder="指标名称"
-            clearable
-            style="width: 150px"
-            @keyup.enter="getTableList"
-          />
-          <n-input
-            v-model:value="queryParam.riskWarning"
-            placeholder="风险提示"
-            clearable
-            style="width: 150px"
-            @keyup.enter="getTableList"
-          />
-          <n-input
-            :value="queryParam.personResponsibleName"
-            placeholder="请选择人员"
-            readonly
-            style="width: 150px"
-            @click="changeUser(1)"
-          />
-          <n-input
-            :value="queryParam.responsibleDepartmentName"
-            placeholder="选择部门"
-            readonly
-            style="width: 150px"
-            @click="changeDept(1)"
-          />
-          <n-button type="primary" @click="getTableList">
-            <template #icon>
-              <n-icon aria-hidden="true"><search-icon /></n-icon>
-            </template>
-            查询
-          </n-button>
-        </n-space>
-      </div>
-
-      <!-- 表格 -->
-      <n-data-table
-        ref="tableRef"
-        :columns="columns"
-        :data="tableData"
-        :loading="loading"
-        :pagination="pagination"
-        :row-key="(row: any) => row.id"
-        :scroll-x="1200"
-        striped
-      />
-
-      <!-- 数据明细弹窗 -->
-      <n-modal
-        v-model:show="showModalFlag"
-        preset="card"
-        title="数据明细"
-        :style="{ width: '100vw', top: '0', paddingBottom: '0' }"
-        :mask-closable="false"
-        :bordered="false"
-        class="detail-modal"
-      >
-        <n-card :bordered="false" :content-style="{ padding: '11px 30px' }" style="border-radius: 12px">
-          <n-form inline>
-            <n-form-item label="选择用户">
-              <n-input
-                v-model:value="userName"
-                placeholder="选择用户"
-                readonly
-                style="width: 200px"
-                @click="getUser"
-              />
-            </n-form-item>
-            <n-form-item label="部门">
-              <n-tree-select
-                v-model:value="searchForm.paramDeptId"
-                :options="companyList"
-                placeholder="选择部门"
-                style="width: 200px"
-                clearable
-                show-path
-                @update:value="handleChangeCompanyId"
-              />
-            </n-form-item>
-            <n-form-item label="统计时间">
-              <n-date-picker
-                v-model:value="contrachDate"
-                type="daterange"
-                clearable
-                @update:value="onChangeDate"
-              />
-            </n-form-item>
-          </n-form>
-        </n-card>
-
-        <n-data-table
-          :columns="columnData"
-          :data="detailData"
-          :row-key="(row: any) => row.id"
-          :scroll-x="1200"
-        />
-      </n-modal>
-    </n-layout-content>
-
-    <!-- 用户选择器 -->
-    <user-selector ref="userSelectorModel" :limit="limit" @ok="userSelectorFun" />
-    <user-selector ref="usrselector" @ok="selectusr" :limit="1" />
-    <!-- 部门选择器 -->
-    <dept-selector ref="deptSelector" :limit="limit" @ok="setSelectDept" />
-  </n-layout>
-</template>
-
 <script setup lang="ts">
 /**
  * 指标列表页面 - Vue3版本
@@ -165,18 +8,39 @@
  * @迁移日期 2026-05-28
  * @适配说明 已从Ant Design Vue + Options API迁移到Naive UI + Composition API
  */
-import { ref, reactive, computed, onMounted, onUnmounted, h, watch } from 'vue';
-import { NLayout, NLayoutSider, NLayoutContent, NCard, NTabs, NTabPane, NTree, NTreeSelect, NInput, NButton, NSpace, NIcon, NBadge, NDataTable, NModal, NForm, NFormItem, NDatePicker, useMessage, NTag, NSpace as NButtonGroup, NDropdown, NPopconfirm } from 'naive-ui';
-import type { Dropdown, DataTableColumns, PaginationProps } from 'naive-ui';
-
-
-
+import { computed, h, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import {
+  NBadge,
+  NButton,
+  NSpace as NButtonGroup,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDropdown,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NLayout,
+  NLayoutContent,
+  NLayoutSider,
+  NModal,
+  NPopconfirm,
+  NSpace,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTree,
+  NTreeSelect,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, Dropdown, PaginationProps } from 'naive-ui';
 import { getTargetTreeData } from '@/service/api/formDesign/formGroup';
 import {
-  getTreeDataMyInterest,
   getFormDataReportList,
+  getFormDetailData,
   getFormReportListByFormId,
-  getFormDetailData
+  getTreeDataMyInterest
 } from '@/service/api/formDesign/formDesign';
 
 defineOptions({ name: 'IndicatorListNew' });
@@ -269,10 +133,11 @@ const treeCascader = computed(() => {
   function getPair(p: any) {
     return {
       key: String(p.key),
-      label: () => h('div', { class: 'treeUnit' }, [
-        h('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '180px' } }, p.title),
-        p.num > 0 ? h('span', { style: { color: '#f5222d', marginLeft: '5px' } }, `(${p.num})`) : null
-      ]),
+      label: () =>
+        h('div', { class: 'treeUnit' }, [
+          h('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '180px' } }, p.title),
+          p.num > 0 ? h('span', { style: { color: '#f5222d', marginLeft: '5px' } }, `(${p.num})`) : null
+        ]),
       num: p.num,
       children: p.children ? p.children.map((child: any) => getPair(child)) : undefined
     };
@@ -287,7 +152,7 @@ const columns: DataTableColumns<any> = [
     title: '预警',
     key: 'warningFieldValueList',
     width: 60,
-    render: (row) => {
+    render: row => {
       if (row.warningFieldValueList) {
         return h('span', {
           class: 'warningFieldColor',
@@ -307,7 +172,7 @@ const columns: DataTableColumns<any> = [
     title: '数据周期',
     key: 'dataPeriod',
     width: 80,
-    render: (row) => {
+    render: row => {
       const item = periodList.find(p => p.key === row.dataPeriod);
       return item ? item.label : '';
     }
@@ -321,7 +186,7 @@ const columns: DataTableColumns<any> = [
     key: 'actions',
     width: 150,
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       return h(NButtonGroup, { size: 'small' }, () => [
         h(NButton, { text: true, type: 'primary', onClick: () => analysis(row) }, { default: () => '指标报表' }),
         h(NButton, { text: true, type: 'primary', onClick: () => getDataDetail(row) }, { default: () => '数据明细' })
@@ -340,17 +205,19 @@ function renderSuffix({ option }: { option: any }) {
 
 // 获取树数据
 function getTreeData() {
-  getTargetTreeData().then((res: any) => {
-    if (res.code === 200 || res.code === '0') {
-      treeData.value = res.data || [];
-      followStatus.value = res.followStatus || 0;
-      subscriptNumber.value = res.subscriptNumber || 0;
-    } else {
-      message.error(res.message || '获取分类失败');
-    }
-  }).catch(() => {
-    message.error('系统异常');
-  });
+  getTargetTreeData()
+    .then((res: any) => {
+      if (res.code === 200 || res.code === '0') {
+        treeData.value = res.data || [];
+        followStatus.value = res.followStatus || 0;
+        subscriptNumber.value = res.subscriptNumber || 0;
+      } else {
+        message.error(res.message || '获取分类失败');
+      }
+    })
+    .catch(() => {
+      message.error('系统异常');
+    });
 }
 
 // 展开事件
@@ -384,18 +251,20 @@ function handleChangeTab(tabName: string) {
 // 获取表格数据
 function getTableList() {
   loading.value = true;
-  getFormDataReportList(queryParam).then((res: any) => {
-    if (res.code === 200 || res.code === 0) {
-      tableData.value = res.data || [];
-      totalCount.value = res.totalCount || 0;
-      if (pagination) {
-        (pagination as any).itemCount = res.totalCount || 0;
+  getFormDataReportList(queryParam)
+    .then((res: any) => {
+      if (res.code === 200 || res.code === 0) {
+        tableData.value = res.data || [];
+        totalCount.value = res.totalCount || 0;
+        if (pagination) {
+          (pagination as any).itemCount = res.totalCount || 0;
+        }
       }
-    }
-    loading.value = false;
-  }).catch(() => {
-    loading.value = false;
-  });
+      loading.value = false;
+    })
+    .catch(() => {
+      loading.value = false;
+    });
 }
 
 // 指标分析
@@ -472,7 +341,7 @@ function getFormData() {
           for (const key in col) {
             arr.push({
               title: col[key],
-              key: key,
+              key,
               width: 120,
               ellipsis: { tooltip: true }
             });
@@ -558,6 +427,144 @@ onUnmounted(() => {
   window.removeEventListener('resize', handleWindowResize);
 });
 </script>
+
+<template>
+  <NLayout has-sider class="indicator-container">
+    <!-- 左侧分类树 -->
+    <NLayoutSider v-if="autoHeightFlag" class="indicator" content-style="padding: 12px;" :width="250">
+      <NTabs :active-key="activeTab" @update:active-tab="handleChangeTab">
+        <NTabPane name="1">
+          <template #tab>
+            指标分类
+            <NBadge v-if="subscriptNumber && subscriptNumber > 0" :value="subscriptNumber" />
+          </template>
+          <NTree
+            block-line
+            :data="treeCascader"
+            :expanded-keys="expandedKeys"
+            :selected-keys="selectedKeys"
+            :render-suffix="renderSuffix"
+            :cancelable="false"
+            @update:selected-keys="onSelect"
+            @update:expanded-keys="onExpand"
+          />
+        </NTabPane>
+        <NTabPane name="2">
+          <template #tab>
+            关注
+            <NBadge v-if="followStatus && followStatus > 0" :value="followStatus" />
+          </template>
+          <NTree
+            block-line
+            :data="treeCascader"
+            :expanded-keys="expandedKeys"
+            :selected-keys="selectedKeys"
+            :render-suffix="renderSuffix"
+            :cancelable="false"
+            @update:selected-keys="onSelect"
+            @update:expanded-keys="onExpand"
+          />
+        </NTabPane>
+      </NTabs>
+    </NLayoutSider>
+
+    <!-- 右侧内容区 -->
+    <NLayoutContent class="plist">
+      <!-- 工具栏 -->
+      <div class="toolbar">
+        <NSpace :size="12" align="center">
+          <NInput
+            v-model:value="queryParam.formName"
+            placeholder="指标名称"
+            clearable
+            style="width: 150px"
+            @keyup.enter="getTableList"
+          />
+          <NInput
+            v-model:value="queryParam.riskWarning"
+            placeholder="风险提示"
+            clearable
+            style="width: 150px"
+            @keyup.enter="getTableList"
+          />
+          <NInput
+            :value="queryParam.personResponsibleName"
+            placeholder="请选择人员"
+            readonly
+            style="width: 150px"
+            @click="changeUser(1)"
+          />
+          <NInput
+            :value="queryParam.responsibleDepartmentName"
+            placeholder="选择部门"
+            readonly
+            style="width: 150px"
+            @click="changeDept(1)"
+          />
+          <NButton type="primary" @click="getTableList">
+            <template #icon>
+              <NIcon aria-hidden="true"><SearchIcon /></NIcon>
+            </template>
+            查询
+          </NButton>
+        </NSpace>
+      </div>
+
+      <!-- 表格 -->
+      <NDataTable
+        ref="tableRef"
+        :columns="columns"
+        :data="tableData"
+        :loading="loading"
+        :pagination="pagination"
+        :row-key="(row: any) => row.id"
+        :scroll-x="1200"
+        striped
+      />
+
+      <!-- 数据明细弹窗 -->
+      <NModal
+        v-model:show="showModalFlag"
+        preset="card"
+        title="数据明细"
+        :style="{ width: '100vw', top: '0', paddingBottom: '0' }"
+        :mask-closable="false"
+        :bordered="false"
+        class="detail-modal"
+      >
+        <NCard :bordered="false" :content-style="{ padding: '11px 30px' }" style="border-radius: 12px">
+          <NForm inline>
+            <NFormItem label="选择用户">
+              <NInput v-model:value="userName" placeholder="选择用户" readonly style="width: 200px" @click="getUser" />
+            </NFormItem>
+            <NFormItem label="部门">
+              <NTreeSelect
+                v-model:value="searchForm.paramDeptId"
+                :options="companyList"
+                placeholder="选择部门"
+                style="width: 200px"
+                clearable
+                show-path
+                @update:value="handleChangeCompanyId"
+              />
+            </NFormItem>
+            <NFormItem label="统计时间">
+              <NDatePicker v-model:value="contrachDate" type="daterange" clearable @update:value="onChangeDate" />
+            </NFormItem>
+          </NForm>
+        </NCard>
+
+        <NDataTable :columns="columnData" :data="detailData" :row-key="(row: any) => row.id" :scroll-x="1200" />
+      </NModal>
+    </NLayoutContent>
+
+    <!-- 用户选择器 -->
+    <UserSelector ref="userSelectorModel" :limit="limit" @ok="userSelectorFun" />
+    <UserSelector ref="usrselector" :limit="1" @ok="selectusr" />
+    <!-- 部门选择器 -->
+    <DeptSelector ref="deptSelector" :limit="limit" @ok="setSelectDept" />
+  </NLayout>
+</template>
 
 <style scoped>
 .indicator-container {

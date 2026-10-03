@@ -2,37 +2,38 @@
 /**
  * 轮播图名称编辑弹窗
  */
-import { ref, watch } from 'vue'
-import { NModal, NInput, NSpace, NButton } from 'naive-ui';
-
-
+import { ref, watch } from 'vue';
+import { NButton, NInput, NModal, NSpace } from 'naive-ui';
 
 const props = defineProps<{
-  visible: boolean
-  name: string
-}>()
+  visible: boolean;
+  name: string;
+}>();
 
 const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void
-  (e: 'confirm', name: string): void
-}>()
+  (e: 'update:visible', value: boolean): void;
+  (e: 'confirm', name: string): void;
+}>();
 
-const localName = ref('')
+const localName = ref('');
 
-watch(() => props.visible, (val) => {
-  if (val) {
-    localName.value = props.name
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      localName.value = props.name;
+    }
   }
-})
+);
 
 function handleConfirm() {
-  const trimmed = localName.value.trim()
-  if (!trimmed) return
-  emit('confirm', trimmed)
+  const trimmed = localName.value.trim();
+  if (!trimmed) return;
+  emit('confirm', trimmed);
 }
 
 function handleCancel() {
-  emit('update:visible', false)
+  emit('update:visible', false);
 }
 </script>
 
@@ -43,7 +44,7 @@ function handleCancel() {
     title="编辑轮播图名称"
     :width="400"
     :mask-closable="false"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="val => emit('update:visible', val)"
   >
     <NInput
       v-model:value="localName"
@@ -56,9 +57,7 @@ function handleCancel() {
     <template #footer>
       <NSpace justify="end">
         <NButton @click="handleCancel">取消</NButton>
-        <NButton type="primary" @click="handleConfirm" :disabled="!localName.trim()">
-          确定
-        </NButton>
+        <NButton type="primary" :disabled="!localName.trim()" @click="handleConfirm">确定</NButton>
       </NSpace>
     </template>
   </NModal>

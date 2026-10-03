@@ -5,11 +5,29 @@
  * @date 2026-04-22
  */
 import { defineOptions } from 'vue';
-import { ref, onMounted, computed, h } from 'vue';
-import { NCard, NButton, NDataTable, NIcon, NSpace, NTag, NInput, NSelect, NDrawer, NDrawerContent, NForm, NFormItem, NInputNumber, NSwitch, NDescriptions, NDescriptionsItem, NModal, useMessage, useDialog } from 'naive-ui';
+import { computed, h, onMounted, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDescriptions,
+  NDescriptionsItem,
+  NDrawer,
+  NDrawerContent,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import { getLocale } from '@/utils/format';
 
 // ==================== 类型定义 ====================
@@ -557,10 +575,14 @@ const columns: DataTableColumns<Product> = [
     width: 220,
     ellipsis: { tooltip: true },
     render(row) {
-      return h('a', {
-        class: 'text-blue-500 cursor-pointer hover:underline',
-        onClick: () => openDetail(row)
-      }, row.productName);
+      return h(
+        'a',
+        {
+          class: 'text-blue-500 cursor-pointer hover:underline',
+          onClick: () => openDetail(row)
+        },
+        row.productName
+      );
     }
   },
   {
@@ -575,12 +597,16 @@ const columns: DataTableColumns<Product> = [
     width: 100,
     render(row) {
       const color = categoryColors[row.category];
-      return h(NTag, {
-        type: 'info',
-        bordered: false,
-        size: 'small',
-        style: { backgroundColor: color + '20', color: color }
-      }, { default: () => categoryLabels[row.category] });
+      return h(
+        NTag,
+        {
+          type: 'info',
+          bordered: false,
+          size: 'small',
+          style: { backgroundColor: `${color}20`, color }
+        },
+        { default: () => categoryLabels[row.category] }
+      );
     }
   },
   {
@@ -630,11 +656,15 @@ const columns: DataTableColumns<Product> = [
     align: 'center',
     render(row) {
       const { bg, text, label } = statusColors[row.status];
-      return h(NTag, {
-        type: row.status === 'active' ? 'success' : 'error',
-        bordered: false,
-        size: 'small'
-      }, { default: () => label });
+      return h(
+        NTag,
+        {
+          type: row.status === 'active' ? 'success' : 'error',
+          bordered: false,
+          size: 'small'
+        },
+        { default: () => label }
+      );
     }
   },
   {
@@ -644,9 +674,21 @@ const columns: DataTableColumns<Product> = [
     fixed: 'right',
     render(row) {
       return h(NSpace, { size: 'small' }, () => [
-        h(NButton, { size: 'small', type: 'primary', ghost: true, onClick: () => openDetail(row) }, { default: () => '详情' }),
-        h(NButton, { size: 'small', type: 'warning', ghost: true, onClick: () => handleEdit(row) }, { default: () => '编辑' }),
-        h(NButton, { size: 'small', type: 'error', ghost: true, onClick: () => handleDelete(row) }, { default: () => '删除' })
+        h(
+          NButton,
+          { size: 'small', type: 'primary', ghost: true, onClick: () => openDetail(row) },
+          { default: () => '详情' }
+        ),
+        h(
+          NButton,
+          { size: 'small', type: 'warning', ghost: true, onClick: () => handleEdit(row) },
+          { default: () => '编辑' }
+        ),
+        h(
+          NButton,
+          { size: 'small', type: 'error', ghost: true, onClick: () => handleDelete(row) },
+          { default: () => '删除' }
+        )
       ]);
     }
   }
@@ -671,9 +713,8 @@ function loadData() {
 
     if (searchKeyword.value) {
       const keyword = searchKeyword.value.toLowerCase();
-      filtered = filtered.filter(p =>
-        p.productName.toLowerCase().includes(keyword) ||
-        p.productCode.toLowerCase().includes(keyword)
+      filtered = filtered.filter(
+        p => p.productName.toLowerCase().includes(keyword) || p.productCode.toLowerCase().includes(keyword)
       );
     }
 
@@ -740,7 +781,11 @@ function handleAdd() {
 }
 
 function handleEdit(product: Product) {
-  formData.value = { ...product, features: [...product.features], applicableIndustries: [...product.applicableIndustries] };
+  formData.value = {
+    ...product,
+    features: [...product.features],
+    applicableIndustries: [...product.applicableIndustries]
+  };
   isEdit.value = true;
   formVisible.value = true;
 }
@@ -758,12 +803,16 @@ function handleSave() {
   if (isEdit.value) {
     const index = mockProducts.findIndex(p => p.id === formData.value.id);
     if (index !== -1) {
-      mockProducts[index] = { ...mockProducts[index], ...formData.value, updateTime: new Date().toLocaleString(getLocale()) } as Product;
+      mockProducts[index] = {
+        ...mockProducts[index],
+        ...formData.value,
+        updateTime: new Date().toLocaleString(getLocale())
+      } as Product;
     }
     message.success('修改成功');
   } else {
     const newProduct: Product = {
-      ...formData.value as Product,
+      ...(formData.value as Product),
       id: `p${Date.now()}`,
       createTime: new Date().toLocaleString(getLocale()),
       updateTime: new Date().toLocaleString(getLocale())
@@ -812,9 +861,12 @@ onMounted(() => {
   <div class="product-container">
     <div class="!p-0">
       <!-- 页面标题 -->
-      <div class="mb-4 flex justify-between items-center">
+      <div class="mb-4 flex items-center justify-between">
         <div>
-          <h1 class="text-xl font-bold text-gray-800">客户产品 <span class="text-sm font-normal text-gray-500 ml-2">管理企业产品目录与价格体系</span></h1>
+          <h1 class="text-xl text-gray-800 font-bold">
+            客户产品
+            <span class="ml-2 text-sm text-gray-500 font-normal">管理企业产品目录与价格体系</span>
+          </h1>
         </div>
         <NButton type="primary" @click="handleAdd">
           <template #icon>
@@ -825,62 +877,62 @@ onMounted(() => {
       </div>
 
       <!-- 统计卡片 -->
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        <div class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition">
+      <div class="grid grid-cols-2 mb-6 gap-4 md:grid-cols-4">
+        <div class="rounded-xl bg-white p-4 shadow-sm transition hover:shadow-md">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
+            <div class="h-10 w-10 flex items-center justify-center rounded-lg bg-blue-100">
               <i class="i-carbon-product text-xl text-blue-600"></i>
             </div>
             <div>
               <p class="text-xs text-gray-500">产品总数</p>
-              <p class="text-xl font-bold text-gray-800">{{ stats.total }}</p>
+              <p class="text-xl text-gray-800 font-bold">{{ stats.total }}</p>
             </div>
           </div>
         </div>
-        <div class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition">
+        <div class="rounded-xl bg-white p-4 shadow-sm transition hover:shadow-md">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-lg bg-cyan-100 flex items-center justify-center">
+            <div class="h-10 w-10 flex items-center justify-center rounded-lg bg-cyan-100">
               <i class="i-carbon-application text-xl text-cyan-600"></i>
             </div>
             <div>
               <p class="text-xs text-gray-500">软件产品</p>
-              <p class="text-xl font-bold text-cyan-600">{{ stats.software }}</p>
+              <p class="text-xl text-cyan-600 font-bold">{{ stats.software }}</p>
             </div>
           </div>
         </div>
-        <div class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition">
+        <div class="rounded-xl bg-white p-4 shadow-sm transition hover:shadow-md">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-lg bg-orange-100 flex items-center justify-center">
+            <div class="h-10 w-10 flex items-center justify-center rounded-lg bg-orange-100">
               <i class="i-carbon-chip text-xl text-orange-600"></i>
             </div>
             <div>
               <p class="text-xs text-gray-500">硬件产品</p>
-              <p class="text-xl font-bold text-orange-600">{{ stats.hardware }}</p>
+              <p class="text-xl text-orange-600 font-bold">{{ stats.hardware }}</p>
             </div>
           </div>
         </div>
-        <div class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition">
+        <div class="rounded-xl bg-white p-4 shadow-sm transition hover:shadow-md">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center">
+            <div class="h-10 w-10 flex items-center justify-center rounded-lg bg-green-100">
               <i class="i-carbon-service-desk text-xl text-green-600"></i>
             </div>
             <div>
               <p class="text-xs text-gray-500">服务产品</p>
-              <p class="text-xl font-bold text-green-600">{{ stats.service }}</p>
+              <p class="text-xl text-green-600 font-bold">{{ stats.service }}</p>
             </div>
           </div>
         </div>
       </div>
 
       <!-- 主内容区 -->
-      <div class="bg-white rounded-xl shadow-sm p-6">
+      <div class="rounded-xl bg-white p-6 shadow-sm">
         <!-- 搜索筛选 -->
-        <div class="flex flex-wrap items-center gap-3 mb-4">
+        <div class="mb-4 flex flex-wrap items-center gap-3">
           <NInput
             v-model:value="searchKeyword"
             placeholder="搜索产品名称、编码..."
             clearable
-            style="width: 200px;"
+            style="width: 200px"
             @keyup.enter="handleSearch"
           />
           <NSelect
@@ -888,14 +940,14 @@ onMounted(() => {
             :options="categoryOptions"
             placeholder="产品分类"
             clearable
-            style="width: 130px;"
+            style="width: 130px"
           />
           <NSelect
             v-model:value="filterStatus"
             :options="statusOptions"
             placeholder="产品状态"
             clearable
-            style="width: 100px;"
+            style="width: 100px"
           />
           <NButton type="primary" @click="handleSearch">搜索</NButton>
           <NButton @click="handleReset">重置</NButton>
@@ -919,85 +971,119 @@ onMounted(() => {
     <NDrawer v-model:show="detailVisible" :width="drawerWidth" placement="right">
       <NDrawerContent title="产品详情" closable @close="closeDetail">
         <div v-if="currentProduct" class="space-y-6">
-            <!-- 基本信息 -->
-            <NCard title="基本信息" size="small">
-              <NDescriptions label-placement="left" :column="2" bordered size="small">
-                <NDescriptionsItem label="产品名称">{{ currentProduct.productName }}</NDescriptionsItem>
-                <NDescriptionsItem label="产品编码">{{ currentProduct.productCode }}</NDescriptionsItem>
-                <NDescriptionsItem label="产品分类">
-                  <NTag size="small" :color="{ color: categoryColors[currentProduct.category] + '20', textColor: categoryColors[currentProduct.category] }">
-                    {{ categoryLabels[currentProduct.category] }}
-                  </NTag>
-                </NDescriptionsItem>
-                <NDescriptionsItem label="计量单位">{{ currentProduct.unit }}</NDescriptionsItem>
-                <NDescriptionsItem label="标准价格">{{ formatMoney(currentProduct.standardPrice) }} 元</NDescriptionsItem>
-                <NDescriptionsItem label="VIP价格">{{ formatMoney(currentProduct.vipPrice) }} 元</NDescriptionsItem>
-                <NDescriptionsItem label="成本价格">{{ formatMoney(currentProduct.costPrice) }} 元</NDescriptionsItem>
-                <NDescriptionsItem label="产品状态">
-                  <NTag size="small" :type="currentProduct.status === 'active' ? 'success' : 'error'">
-                    {{ statusColors[currentProduct.status].label }}
-                  </NTag>
-                </NDescriptionsItem>
-              </NDescriptions>
-            </NCard>
-
-            <!-- 库存信息 -->
-            <NCard title="库存信息" size="small">
-              <NDescriptions label-placement="left" :column="2" bordered size="small">
-                <NDescriptionsItem label="当前库存">
-                  <span :class="currentProduct.stock > 100 ? 'text-gray-600' : currentProduct.stock > 0 ? 'text-orange-500' : 'text-red-500'">
-                    {{ currentProduct.stock > 999 ? '无限' : currentProduct.stock }}
-                  </span>
-                </NDescriptionsItem>
-                <NDescriptionsItem label="已售数量">{{ currentProduct.soldCount }}</NDescriptionsItem>
-              </NDescriptions>
-            </NCard>
-
-            <!-- 产品描述 -->
-            <NCard title="产品描述" size="small">
-              <p class="text-gray-600 text-sm leading-relaxed">{{ currentProduct.description || '暂无描述' }}</p>
-            </NCard>
-
-            <!-- 产品特点 -->
-            <NCard title="产品特点" size="small">
-              <div class="flex flex-wrap gap-2">
-                <NTag v-for="(feature, idx) in currentProduct.features" :key="idx" size="small" type="info">
-                  {{ feature }}
+          <!-- 基本信息 -->
+          <NCard title="基本信息" size="small">
+            <NDescriptions label-placement="left" :column="2" bordered size="small">
+              <NDescriptionsItem label="产品名称">{{ currentProduct.productName }}</NDescriptionsItem>
+              <NDescriptionsItem label="产品编码">{{ currentProduct.productCode }}</NDescriptionsItem>
+              <NDescriptionsItem label="产品分类">
+                <NTag
+                  size="small"
+                  :color="{
+                    color: categoryColors[currentProduct.category] + '20',
+                    textColor: categoryColors[currentProduct.category]
+                  }"
+                >
+                  {{ categoryLabels[currentProduct.category] }}
                 </NTag>
-                <span v-if="!currentProduct.features?.length" class="text-gray-400 text-sm">暂无特点</span>
-              </div>
-            </NCard>
-
-            <!-- 适用行业 -->
-            <NCard title="适用行业" size="small">
-              <div class="flex flex-wrap gap-2">
-                <NTag v-for="(industry, idx) in currentProduct.applicableIndustries" :key="idx" size="small" type="warning">
-                  {{ industry }}
+              </NDescriptionsItem>
+              <NDescriptionsItem label="计量单位">{{ currentProduct.unit }}</NDescriptionsItem>
+              <NDescriptionsItem label="标准价格">{{ formatMoney(currentProduct.standardPrice) }} 元</NDescriptionsItem>
+              <NDescriptionsItem label="VIP价格">{{ formatMoney(currentProduct.vipPrice) }} 元</NDescriptionsItem>
+              <NDescriptionsItem label="成本价格">{{ formatMoney(currentProduct.costPrice) }} 元</NDescriptionsItem>
+              <NDescriptionsItem label="产品状态">
+                <NTag size="small" :type="currentProduct.status === 'active' ? 'success' : 'error'">
+                  {{ statusColors[currentProduct.status].label }}
                 </NTag>
-                <span v-if="!currentProduct.applicableIndustries?.length" class="text-gray-400 text-sm">暂无适用行业</span>
-              </div>
-            </NCard>
+              </NDescriptionsItem>
+            </NDescriptions>
+          </NCard>
 
-            <!-- 时间信息 -->
-            <NCard title="时间信息" size="small">
-              <NDescriptions label-placement="left" :column="1" bordered size="small">
-                <NDescriptionsItem label="创建时间">{{ currentProduct.createTime }}</NDescriptionsItem>
-                <NDescriptionsItem label="更新时间">{{ currentProduct.updateTime }}</NDescriptionsItem>
-              </NDescriptions>
-            </NCard>
-          </div>
+          <!-- 库存信息 -->
+          <NCard title="库存信息" size="small">
+            <NDescriptions label-placement="left" :column="2" bordered size="small">
+              <NDescriptionsItem label="当前库存">
+                <span
+                  :class="
+                    currentProduct.stock > 100
+                      ? 'text-gray-600'
+                      : currentProduct.stock > 0
+                        ? 'text-orange-500'
+                        : 'text-red-500'
+                  "
+                >
+                  {{ currentProduct.stock > 999 ? '无限' : currentProduct.stock }}
+                </span>
+              </NDescriptionsItem>
+              <NDescriptionsItem label="已售数量">{{ currentProduct.soldCount }}</NDescriptionsItem>
+            </NDescriptions>
+          </NCard>
 
-          <template #footer>
-            <div class="flex justify-end gap-3">
-              <NButton @click="closeDetail">关闭</NButton>
-              <NButton type="warning" @click="handleEdit(currentProduct); closeDetail()">编辑</NButton>
+          <!-- 产品描述 -->
+          <NCard title="产品描述" size="small">
+            <p class="text-sm text-gray-600 leading-relaxed">{{ currentProduct.description || '暂无描述' }}</p>
+          </NCard>
+
+          <!-- 产品特点 -->
+          <NCard title="产品特点" size="small">
+            <div class="flex flex-wrap gap-2">
+              <NTag v-for="(feature, idx) in currentProduct.features" :key="idx" size="small" type="info">
+                {{ feature }}
+              </NTag>
+              <span v-if="!currentProduct.features?.length" class="text-sm text-gray-400">暂无特点</span>
             </div>
-          </template>
+          </NCard>
+
+          <!-- 适用行业 -->
+          <NCard title="适用行业" size="small">
+            <div class="flex flex-wrap gap-2">
+              <NTag
+                v-for="(industry, idx) in currentProduct.applicableIndustries"
+                :key="idx"
+                size="small"
+                type="warning"
+              >
+                {{ industry }}
+              </NTag>
+              <span v-if="!currentProduct.applicableIndustries?.length" class="text-sm text-gray-400">
+                暂无适用行业
+              </span>
+            </div>
+          </NCard>
+
+          <!-- 时间信息 -->
+          <NCard title="时间信息" size="small">
+            <NDescriptions label-placement="left" :column="1" bordered size="small">
+              <NDescriptionsItem label="创建时间">{{ currentProduct.createTime }}</NDescriptionsItem>
+              <NDescriptionsItem label="更新时间">{{ currentProduct.updateTime }}</NDescriptionsItem>
+            </NDescriptions>
+          </NCard>
+        </div>
+
+        <template #footer>
+          <div class="flex justify-end gap-3">
+            <NButton @click="closeDetail">关闭</NButton>
+            <NButton
+              type="warning"
+              @click="
+                handleEdit(currentProduct);
+                closeDetail();
+              "
+            >
+              编辑
+            </NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
     <!-- 表单弹窗 -->
-    <NModal v-model:show="formVisible" preset="card" :title="isEdit ? '编辑产品' : '新建产品'" style="width: 90%; max-width: 700px;">
+    <NModal
+      v-model:show="formVisible"
+      preset="card"
+      :title="isEdit ? '编辑产品' : '新建产品'"
+      style="width: 90%; max-width: 700px"
+    >
       <NForm label-placement="left" label-width="100">
         <NFormItem label="产品名称" required>
           <NInput v-model:value="formData.productName" placeholder="请输入产品名称" />
@@ -1013,17 +1099,17 @@ onMounted(() => {
         </NFormItem>
         <div class="grid grid-cols-3 gap-4">
           <NFormItem label="标准价格">
-            <NInputNumber v-model:value="formData.standardPrice" :min="0" placeholder="标准价" style="width: 100%;" />
+            <NInputNumber v-model:value="formData.standardPrice" :min="0" placeholder="标准价" style="width: 100%" />
           </NFormItem>
           <NFormItem label="VIP价格">
-            <NInputNumber v-model:value="formData.vipPrice" :min="0" placeholder="VIP价" style="width: 100%;" />
+            <NInputNumber v-model:value="formData.vipPrice" :min="0" placeholder="VIP价" style="width: 100%" />
           </NFormItem>
           <NFormItem label="成本价格">
-            <NInputNumber v-model:value="formData.costPrice" :min="0" placeholder="成本价" style="width: 100%;" />
+            <NInputNumber v-model:value="formData.costPrice" :min="0" placeholder="成本价" style="width: 100%" />
           </NFormItem>
         </div>
         <NFormItem label="库存数量">
-          <NInputNumber v-model:value="formData.stock" :min="0" placeholder="库存数量" style="width: 100%;" />
+          <NInputNumber v-model:value="formData.stock" :min="0" placeholder="库存数量" style="width: 100%" />
         </NFormItem>
         <NFormItem label="产品描述">
           <NInput v-model:value="formData.description" type="textarea" :rows="3" placeholder="请输入产品描述" />

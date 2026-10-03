@@ -2,8 +2,8 @@
  * useTable Hook 测试
  * 测试表格相关功能
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock @sa/hooks
 vi.mock('@sa/hooks', () => ({
@@ -26,7 +26,7 @@ vi.mock('@/store/modules/app', () => ({
 
 // Mock utils
 vi.mock('@/utils/common', () => ({
-  handleTree: vi.fn((data) => ({ tree: data, flatData: data }))
+  handleTree: vi.fn(data => ({ tree: data, flatData: data }))
 }));
 
 vi.mock('@/locales', () => ({
@@ -141,9 +141,7 @@ describe('useNaivePaginatedTable', () => {
       const { useNaivePaginatedTable } = await import('@/hooks/common/table');
       const result = useNaivePaginatedTable({
         api: vi.fn(),
-        columns: () => [
-          { key: 'col1', title: 'Column 1', width: 100 }
-        ]
+        columns: () => [{ key: 'col1', title: 'Column 1', width: 100 }]
       });
 
       expect(result.scrollX.value).toBe(100);
@@ -242,11 +240,7 @@ describe('useTableOperate', () => {
   describe('初始化', () => {
     it('应该创建 useTableOperate hook', async () => {
       const { useTableOperate } = await import('@/hooks/common/table');
-      const result = useTableOperate(
-        ref([{ id: 1, name: 'Test' }]),
-        'id',
-        vi.fn()
-      );
+      const result = useTableOperate(ref([{ id: 1, name: 'Test' }]), 'id', vi.fn());
 
       expect(result).toBeDefined();
       expect(result.drawerVisible).toBeDefined();
@@ -259,11 +253,7 @@ describe('useTableOperate', () => {
   describe('handleAdd', () => {
     it('应该设置 operateType 为 add', async () => {
       const { useTableOperate } = await import('@/hooks/common/table');
-      const result = useTableOperate(
-        ref([{ id: 1, name: 'Test' }]),
-        'id',
-        vi.fn()
-      );
+      const result = useTableOperate(ref([{ id: 1, name: 'Test' }]), 'id', vi.fn());
 
       result.handleAdd();
 
@@ -274,7 +264,10 @@ describe('useTableOperate', () => {
   describe('handleEdit', () => {
     it('应该设置 operateType 为 edit', async () => {
       const { useTableOperate } = await import('@/hooks/common/table');
-      const data = ref([{ id: 1, name: 'Test' }, { id: 2, name: 'Test2' }]);
+      const data = ref([
+        { id: 1, name: 'Test' },
+        { id: 2, name: 'Test2' }
+      ]);
       const result = useTableOperate(data, 'id', vi.fn());
 
       result.handleEdit(1);
@@ -307,11 +300,7 @@ describe('useTableOperate', () => {
     it('应该调用 getData', async () => {
       const { useTableOperate } = await import('@/hooks/common/table');
       const getData = vi.fn();
-      const result = useTableOperate(
-        ref([{ id: 1, name: 'Test' }]),
-        'id',
-        getData
-      );
+      const result = useTableOperate(ref([{ id: 1, name: 'Test' }]), 'id', getData);
 
       await result.onDeleted();
 
@@ -323,11 +312,7 @@ describe('useTableOperate', () => {
     it('应该清空 checkedRowKeys', async () => {
       const { useTableOperate } = await import('@/hooks/common/table');
       const getData = vi.fn();
-      const result = useTableOperate(
-        ref([{ id: 1, name: 'Test' }]),
-        'id',
-        getData
-      );
+      const result = useTableOperate(ref([{ id: 1, name: 'Test' }]), 'id', getData);
 
       result.checkedRowKeys.value = [1, 2, 3];
       await result.onBatchDeleted();

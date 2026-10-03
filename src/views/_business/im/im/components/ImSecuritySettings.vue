@@ -4,9 +4,8 @@
  * 端到端加密 + 云同步设置界面
  * @author chenweihua
  */
-import { ref, computed, onMounted } from 'vue';
-import { NSwitch, NButton, NCard, NSpace, NText, NSpin, NTag, NTooltip } from 'naive-ui';
-
+import { computed, onMounted, ref } from 'vue';
+import { NButton, NCard, NSpace, NSpin, NSwitch, NTag, NText, NTooltip } from 'naive-ui';
 import { useImSecurity } from '@/composables/useImSecurity';
 import { getLocale } from '@/utils/format';
 
@@ -22,7 +21,7 @@ const {
   enableCloudSync,
   disableCloudSync,
   triggerSync,
-  initialize,
+  initialize
 } = useImSecurity();
 
 // 加载状态
@@ -109,12 +108,9 @@ onMounted(async () => {
               </NTag>
             </div>
             <div class="setting-desc">
-              启用后，消息将在发送端加密，只有接收端才能解密。
-              服务器无法查看您的消息内容。
+              启用后，消息将在发送端加密，只有接收端才能解密。 服务器无法查看您的消息内容。
             </div>
-            <div v-if="encryptionEnabled && state.publicKey" class="setting-hint">
-              您的公钥已生成并上传
-            </div>
+            <div v-if="encryptionEnabled && state.publicKey" class="setting-hint">您的公钥已生成并上传</div>
           </div>
           <div class="setting-control">
             <NSwitch
@@ -137,18 +133,12 @@ onMounted(async () => {
               </NTag>
             </div>
             <div class="setting-desc">
-              启用后，您的消息将在云端同步，换设备也能查看历史消息。
-              未同步的消息会保存在本地。
+              启用后，您的消息将在云端同步，换设备也能查看历史消息。 未同步的消息会保存在本地。
             </div>
-            <div class="setting-hint">
-              设备ID: {{ state.deviceId || '未生成' }}
-            </div>
+            <div class="setting-hint">设备ID: {{ state.deviceId || '未生成' }}</div>
           </div>
           <div class="setting-control">
-            <NSwitch
-              :value="syncEnabled"
-              @update:value="handleSyncChange"
-            />
+            <NSwitch :value="syncEnabled" @update:value="handleSyncChange" />
           </div>
         </div>
 
@@ -165,12 +155,7 @@ onMounted(async () => {
             <NText>{{ lastSyncTimeText }}</NText>
           </div>
           <div class="status-row">
-            <NButton
-              size="small"
-              :loading="syncing"
-              :disabled="syncStatus === 'syncing'"
-              @click="handleManualSync"
-            >
+            <NButton size="small" :loading="syncing" :disabled="syncStatus === 'syncing'" @click="handleManualSync">
               立即同步
             </NButton>
           </div>

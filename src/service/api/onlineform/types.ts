@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 表单分组类型定义
  * @author chenweihua
  */

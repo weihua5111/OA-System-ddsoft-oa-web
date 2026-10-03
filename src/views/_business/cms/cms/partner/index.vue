@@ -1,9 +1,26 @@
 <script setup lang="ts">
 import { h, reactive, ref } from 'vue';
-import { NButton, NCard, NDataTable, NForm, NFormItem, NGrid, NImage, NInput, NPagination, NPopconfirm, NSelect, NSpace, NSwitch, NTag, NText, NTooltip, NDatePicker, NSplit } from 'naive-ui';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NForm,
+  NFormItem,
+  NGrid,
+  NImage,
+  NInput,
+  NPagination,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSplit,
+  NSwitch,
+  NTag,
+  NText,
+  NTooltip
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import { useBoolean, useLoading } from '@sa/hooks';
 import {
   fetchCreatePartner,
@@ -138,14 +155,19 @@ const columns: DataTableColumns<Api.Cms.Partner> = [
       const actions = [];
       if (hasAuth('cms:partner:edit')) {
         actions.push(
-          h(NTooltip, null, {
-            default: () => $t('common.edit')
-          }, h(ButtonIcon, {
-            text: true,
-            type: 'primary',
-            icon: 'material-symbols:drive-file-rename-outline-outline',
-            onClick: () => handleEdit(row)
-          }))
+          h(
+            NTooltip,
+            null,
+            {
+              default: () => $t('common.edit')
+            },
+            h(ButtonIcon, {
+              text: true,
+              type: 'primary',
+              icon: 'material-symbols:drive-file-rename-outline-outline',
+              onClick: () => handleEdit(row)
+            })
+          )
         );
       }
       if (hasAuth('cms:partner:remove')) {
@@ -155,9 +177,14 @@ const columns: DataTableColumns<Api.Cms.Partner> = [
             { onPositiveClick: () => handleDelete(row.id!) },
             {
               trigger: () =>
-                h(NTooltip, null, {
-                  default: () => $t('common.delete')
-                }, h(ButtonIcon, { text: true, type: 'error', icon: 'material-symbols:delete-outline' })),
+                h(
+                  NTooltip,
+                  null,
+                  {
+                    default: () => $t('common.delete')
+                  },
+                  h(ButtonIcon, { text: true, type: 'error', icon: 'material-symbols:delete-outline' })
+                ),
               default: () => $t('common.confirmDelete')
             }
           )
@@ -282,11 +309,15 @@ fetchData();
           <NFormItem>
             <NSpace>
               <NButton type="primary" @click="handleSearch">
-                <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols:search" /></n-icon></template>
+                <template #icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols:search" /></NIcon>
+                </template>
                 {{ $t('common.search') }}
               </NButton>
               <NButton @click="handleReset">
-                <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols:refresh" /></n-icon></template>
+                <template #icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols:refresh" /></NIcon>
+                </template>
                 {{ $t('common.reset') }}
               </NButton>
             </NSpace>
@@ -295,7 +326,7 @@ fetchData();
       </NForm>
     </NCard>
 
-    <NCard :bordered="false" size="small" class="card-wrapper flex-1 overflow-auto">
+    <NCard :bordered="false" size="small" class="flex-1 overflow-auto card-wrapper">
       <template #header>
         <NSpace align="center">
           <span>{{ $t('page.cms.partner.title') || '合作伙伴列表' }}</span>
@@ -304,7 +335,9 @@ fetchData();
       </template>
       <template #header-extra>
         <NButton v-if="hasAuth('cms:partner:add')" type="primary" size="small" @click="handleAdd">
-          <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols:add-rounded" /></n-icon></template>
+          <template #icon>
+            <NIcon aria-hidden="true"><i class="i-material-symbols:add-rounded" /></NIcon>
+          </template>
           {{ $t('common.add') }}
         </NButton>
       </template>

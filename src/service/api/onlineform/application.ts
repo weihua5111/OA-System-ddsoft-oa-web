@@ -1,13 +1,13 @@
-﻿/**
+/**
  * 业务应用模块 API
  * @description 提供业务应用的 CRUD、分组管理、我的应用等功能
  */
 import { request } from '@/service/request';
 import type {
   FormApplication,
-  FormApplicationQuery,
   FormApplicationGroup,
-  FormApplicationGroupTreeNode
+  FormApplicationGroupTreeNode,
+  FormApplicationQuery
 } from './application-types';
 
 // ============================================================
@@ -161,11 +161,7 @@ export function fetchApplicationBadge(id: string) {
 // ============================================================
 
 /** 获取分组树形结构 */
-export function fetchApplicationGroupTree(params?: {
-  groupName?: string;
-  source?: string;
-  typeStatus?: string;
-}) {
+export function fetchApplicationGroupTree(params?: { groupName?: string; source?: string; typeStatus?: string }) {
   return request<FormApplicationGroupTreeNode[]>({
     url: '/fe/formApplication/group/treeData',
     method: 'get',

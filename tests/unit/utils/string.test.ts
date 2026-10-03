@@ -2,7 +2,7 @@
  * 工具函数测试 - String Utilities
  * 测试字符串处理工具函数
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock regex patterns
 const pattern1 = /[?&]name=([^&]*)(&|$)/;

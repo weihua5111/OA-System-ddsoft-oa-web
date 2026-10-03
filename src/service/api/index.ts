@@ -1,4 +1,4 @@
-﻿export * from './auth';
+export * from './auth';
 export * from './route';
 export * from './market';
 export * from './workRecord';

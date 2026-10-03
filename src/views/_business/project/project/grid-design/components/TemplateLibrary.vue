@@ -4,9 +4,8 @@
  * 模板库组件
  * 左侧组件选择面板，支持分组展示和拖拽
  */
-import { ref, computed } from 'vue';
-import { NIcon, NCollapse, NCollapseItem, NInput, NScrollbar, NEmpty, NTag } from 'naive-ui';
-
+import { computed, ref } from 'vue';
+import { NCollapse, NCollapseItem, NEmpty, NIcon, NInput, NScrollbar, NTag } from 'naive-ui';
 import type { GridComponentOption } from '../types';
 
 interface Props {
@@ -28,7 +27,7 @@ const expandedGroups = ref<string[]>(['basic', '原有组件']);
 /** 组件分组数据 */
 const groupedComponents = computed(() => {
   const groups: Record<string, GridComponentOption[]> = {};
-  
+
   props.components.forEach(comp => {
     const group = comp.group || '默认组件';
     if (!groups[group]) {
@@ -36,7 +35,7 @@ const groupedComponents = computed(() => {
     }
     groups[group].push(comp);
   });
-  
+
   return groups;
 });
 
@@ -45,22 +44,23 @@ const filteredGroups = computed(() => {
   if (!searchKeyword.value) {
     return groupedComponents.value;
   }
-  
+
   const keyword = searchKeyword.value.toLowerCase();
   const filtered: Record<string, GridComponentOption[]> = {};
-  
+
   Object.entries(groupedComponents.value).forEach(([group, comps]) => {
-    const matched = comps.filter(c => 
-      c.label.toLowerCase().includes(keyword) ||
-      c.value.toLowerCase().includes(keyword) ||
-      c.description?.toLowerCase().includes(keyword)
+    const matched = comps.filter(
+      c =>
+        c.label.toLowerCase().includes(keyword) ||
+        c.value.toLowerCase().includes(keyword) ||
+        c.description?.toLowerCase().includes(keyword)
     );
-    
+
     if (matched.length > 0) {
       filtered[group] = matched;
     }
   });
-  
+
   return filtered;
 });
 
@@ -88,50 +88,56 @@ function selectComponent(component: GridComponentOption) {
       <NIcon :component="GridOutline" :size="18" aria-hidden="true" />
       <span>组件库</span>
     </div>
-    
+
     <!-- 搜索框 -->
     <div class="library-search">
-      <NInput
-        v-model:value="searchKeyword"
-        placeholder="搜索组件..."
-        clearable
-        size="small"
-      >
+      <NInput v-model:value="searchKeyword" placeholder="搜索组件..." clearable size="small">
         <template #prefix>
-          <NIcon aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="14" height="14"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd" /></svg></NIcon>
+          <NIcon aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="14" height="14">
+              <path
+                fill-rule="evenodd"
+                d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
+                clip-rule="evenodd"
+              />
+            </svg>
+          </NIcon>
         </template>
       </NInput>
     </div>
-    
+
     <!-- 组件列表 -->
     <NScrollbar class="library-scroll">
       <div v-if="groupKeys.length === 0" class="empty-state">
         <NEmpty description="未找到组件" size="small" />
       </div>
-      
-      <NCollapse v-else :default-expanded-names="expandedGroups" @update:expanded-names="(val: string[]) => expandedGroups = val">
-        <NCollapseItem
-          v-for="group in groupKeys"
-          :key="group"
-          :title="group"
-          :name="group"
-        >
+
+      <NCollapse
+        v-else
+        :default-expanded-names="expandedGroups"
+        @update:expanded-names="(val: string[]) => (expandedGroups = val)"
+      >
+        <NCollapseItem v-for="group in groupKeys" :key="group" :title="group" :name="group">
           <template #header>
             <div class="group-header">
               <span>{{ group }}</span>
               <NTag size="tiny" round>{{ filteredGroups[group]?.length || 0 }}</NTag>
             </div>
           </template>
-          
+
           <div class="component-grid">
             <div
               v-for="comp in filteredGroups[group]"
               :key="comp.value"
               class="component-item"
               draggable="true"
+              role="button"
+              tabindex="0"
               @dragstart="handleDragStart($event, comp)"
               @click="selectComponent(comp)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="component-icon">
                 <NTag size="small" :bordered="false" type="primary">
                   {{ comp.label.charAt(0) }}
@@ -148,7 +154,7 @@ function selectComponent(component: GridComponentOption) {
         </NCollapseItem>
       </NCollapse>
     </NScrollbar>
-    
+
     <!-- 提示信息 -->
     <div class="library-tip">
       <span>拖拽组件到画布添加</span>
@@ -215,7 +221,13 @@ function selectComponent(component: GridComponentOption) {
   border: 1px solid transparent;
   border-radius: 6px;
   cursor: grab;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .component-item:hover {

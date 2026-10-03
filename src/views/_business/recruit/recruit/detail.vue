@@ -3,16 +3,28 @@
  * 招聘管理 - 招聘详情页
  * @author chenweihua
  */
-import { ref, reactive, onMounted, computed } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import {
+  NButton,
+  NCard,
+  NDescriptions,
+  NDescriptionsItem,
+  NDivider,
+  NEmpty,
+  NModal,
+  NSpace,
+  NSpin,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import { useI18n } from 'vue-i18n';
 import type { RecruitPost, Resume } from '@/service/api/recruit';
 import { fetchPublicRecruitDetail, fetchSubmitResume } from '@/service/api/recruit';
 import { useLoading } from '@/hooks';
-import { NCard, NSpace, NButton, NTag, NDescriptions, NDescriptionsItem, NDivider, NEmpty, NSpin, NModal, useMessage, useDialog } from 'naive-ui';
-
-import { SvgIcon } from '@/components/common';
-import { useI18n } from 'vue-i18n';
 import { getLocale } from '@/utils/format';
+import { SvgIcon } from '@/components/common';
 import ResumeForm from './components/ResumeForm.vue';
 
 defineOptions({ name: 'RecruitDetail' });
@@ -201,9 +213,9 @@ onMounted(() => {
       <NCard v-if="recruitDetail" :bordered="false">
         <!-- 岗位基本信息 -->
         <div class="mb-6">
-          <div class="flex justify-between items-start mb-4">
+          <div class="mb-4 flex items-start justify-between">
             <div>
-              <h1 class="text-2xl font-bold text-gray-800 mb-2">
+              <h1 class="mb-2 text-2xl text-gray-800 font-bold">
                 {{ recruitDetail.postName }}
               </h1>
               <NSpace>
@@ -216,7 +228,7 @@ onMounted(() => {
               </NSpace>
             </div>
             <div class="text-right">
-              <div class="salary text-2xl font-bold text-red-500 mb-2">
+              <div class="salary mb-2 text-2xl text-red-500 font-bold">
                 {{ getSalaryText(recruitDetail) }}
               </div>
               <div class="text-sm text-gray-500">
@@ -255,12 +267,7 @@ onMounted(() => {
 
           <!-- 投递按钮 -->
           <NSpace>
-            <NButton
-              type="primary"
-              size="large"
-              :disabled="String(recruitDetail.status) !== '1'"
-              @click="handleApply"
-            >
+            <NButton type="primary" size="large" :disabled="String(recruitDetail.status) !== '1'" @click="handleApply">
               <template #icon>
                 <SvgIcon icon="carbon:send" />
               </template>
@@ -272,34 +279,34 @@ onMounted(() => {
         <NDivider />
 
         <!-- 岗位描述 -->
-        <div class="mb-6" v-if="recruitDetail.postDescription">
-          <h2 class="text-lg font-bold mb-3 flex items-center">
+        <div v-if="recruitDetail.postDescription" class="mb-6">
+          <h2 class="mb-3 flex items-center text-lg font-bold">
             <SvgIcon icon="carbon:task" class="mr-2 text-primary" />
             {{ t('recruit.postDescription') }}
           </h2>
-          <div class="text-gray-600 leading-relaxed whitespace-pre-wrap">
+          <div class="whitespace-pre-wrap text-gray-600 leading-relaxed">
             {{ recruitDetail.postDescription }}
           </div>
         </div>
 
         <!-- 任职要求 -->
-        <div class="mb-6" v-if="recruitDetail.requirements">
-          <h2 class="text-lg font-bold mb-3 flex items-center">
+        <div v-if="recruitDetail.requirements" class="mb-6">
+          <h2 class="mb-3 flex items-center text-lg font-bold">
             <SvgIcon icon="carbon:checklist" class="mr-2 text-primary" />
             {{ t('recruit.requirements') }}
           </h2>
-          <div class="text-gray-600 leading-relaxed whitespace-pre-wrap">
+          <div class="whitespace-pre-wrap text-gray-600 leading-relaxed">
             {{ recruitDetail.requirements }}
           </div>
         </div>
 
         <!-- 福利待遇 -->
-        <div class="mb-6" v-if="recruitDetail.benefits">
-          <h2 class="text-lg font-bold mb-3 flex items-center">
+        <div v-if="recruitDetail.benefits" class="mb-6">
+          <h2 class="mb-3 flex items-center text-lg font-bold">
             <SvgIcon icon="carbon:award" class="mr-2 text-primary" />
             {{ t('recruit.benefits') }}
           </h2>
-          <div class="text-gray-600 leading-relaxed whitespace-pre-wrap">
+          <div class="whitespace-pre-wrap text-gray-600 leading-relaxed">
             {{ recruitDetail.benefits }}
           </div>
         </div>
@@ -308,26 +315,26 @@ onMounted(() => {
 
         <!-- 联系方式 -->
         <div class="contact-info">
-          <h2 class="text-lg font-bold mb-3 flex items-center">
+          <h2 class="mb-3 flex items-center text-lg font-bold">
             <SvgIcon icon="carbon:phone" class="mr-2 text-primary" />
             {{ t('recruit.contactInfo') }}
           </h2>
           <NGrid :cols="3" :x-gap="24" :y-gap="12">
             <NGi v-if="recruitDetail.contact">
               <div class="text-gray-600">
-                <span class="text-gray-400 mr-2">{{ t('recruit.contact') }}:</span>
+                <span class="mr-2 text-gray-400">{{ t('recruit.contact') }}:</span>
                 {{ recruitDetail.contact }}
               </div>
             </NGi>
             <NGi v-if="recruitDetail.contactPhone">
               <div class="text-gray-600">
-                <span class="text-gray-400 mr-2">{{ t('recruit.contactPhone') }}:</span>
+                <span class="mr-2 text-gray-400">{{ t('recruit.contactPhone') }}:</span>
                 {{ recruitDetail.contactPhone }}
               </div>
             </NGi>
             <NGi v-if="recruitDetail.contactEmail">
               <div class="text-gray-600">
-                <span class="text-gray-400 mr-2">{{ t('recruit.contactEmail') }}:</span>
+                <span class="mr-2 text-gray-400">{{ t('recruit.contactEmail') }}:</span>
                 {{ recruitDetail.contactEmail }}
               </div>
             </NGi>
@@ -335,7 +342,7 @@ onMounted(() => {
         </div>
 
         <!-- 底部信息 -->
-        <div class="mt-8 pt-4 border-t text-sm text-gray-400 flex justify-between">
+        <div class="mt-8 flex justify-between border-t pt-4 text-sm text-gray-400">
           <span>{{ t('recruit.publishTime') }}: {{ formatDate(recruitDetail.createTime) }}</span>
           <span>{{ t('recruit.viewCount') }}: {{ recruitDetail.viewCount || 0 }}</span>
         </div>
@@ -347,7 +354,7 @@ onMounted(() => {
       v-model:show="showResumeModal"
       preset="card"
       :title="t('recruit.applyResume')"
-      style="width: 600px; max-width: 90vw;"
+      style="width: 600px; max-width: 90vw"
       :mask-closable="false"
     >
       <ResumeForm

@@ -2,7 +2,7 @@
  * Route Extended Views 单元测试
  * 测试 src/store/modules/route/extended-views.ts 中的设计器扩展视图映射
  */
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { extendedViews } from '@/store/modules/route/extended-views';
 
 describe('Route Extended Views', () => {

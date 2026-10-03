@@ -1,14 +1,21 @@
-/**
- * DeptPermission - 部门权限配置组件
- * @description 用于选择指定部门作为办理权限，支持包含下级部门选项
- */
+/** * DeptPermission - 部门权限配置组件 * @description 用于选择指定部门作为办理权限，支持包含下级部门选项 */
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
-import { NSpace, NSelect, NDataTable, NButton, NSwitch, NEmpty } from 'naive-ui';
-
-import Icon from '@/components/Icon';
+import { computed, h, ref, watch } from 'vue';
+import { NButton, NDataTable, NEmpty, NSelect, NSpace, NSwitch } from 'naive-ui';
 import { fetchGetDeptTree } from '@/service/api/system/dept';
+import Icon from '@/components/Icon';
 import type { DeptOption } from '../types';
+
+// 导入 h 函数用于渲染
+
+const props = withDefaults(defineProps<Props>(), {
+  modelValue: () => [],
+  includeChildren: false
+});
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: number[], includeChildren?: boolean): void;
+}>();
 
 defineOptions({ name: 'DeptPermission' });
 
@@ -18,15 +25,6 @@ interface Props {
   /** 包含下级部门 */
   includeChildren?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  modelValue: () => [],
-  includeChildren: false,
-});
-
-const emit = defineEmits<{
-  (e: 'update:modelValue', value: number[], includeChildren?: boolean): void;
-}>();
 
 /** 选中的部门ID列表 */
 const selectedDepts = ref<number[]>([]);
@@ -40,8 +38,8 @@ const deptOptions = ref<Array<{ label: string; value: number; entry?: DeptOption
 /** 已选项列表 */
 const selectedDeptList = computed(() => {
   return deptOptions.value
-    .filter((d) => selectedDepts.value.includes(d.value))
-    .map((d) => d.entry || { deptId: d.value, deptName: d.label });
+    .filter(d => selectedDepts.value.includes(d.value))
+    .map(d => d.entry || { deptId: d.value, deptName: d.label });
 });
 
 /** 部门节点接口 */
@@ -58,12 +56,12 @@ const columns = [
     title: '序号',
     key: 'index',
     width: 60,
-    render: (_row: unknown, index: number) => index + 1,
+    render: (_row: unknown, index: number) => index + 1
   },
   {
     title: '部门名称',
     key: 'deptName',
-    ellipsis: { tooltip: true },
+    ellipsis: { tooltip: true }
   },
   {
     title: '操作',
@@ -76,12 +74,12 @@ const columns = [
           text: true,
           type: 'error',
           size: 'small',
-          onClick: () => removeDept(row.deptId),
+          onClick: () => removeDept(row.deptId)
         },
         { default: () => '移除' }
       );
-    },
-  },
+    }
+  }
 ];
 
 /** 加载部门树 */
@@ -97,8 +95,8 @@ async function loadDepts() {
       entry: {
         deptId: d.deptId,
         deptName: d.deptName || '',
-        parentId: d.parentId,
-      },
+        parentId: d.parentId
+      }
     }));
   } finally {
     loading.value = false;
@@ -137,7 +135,7 @@ function handleIncludeChildrenChange(checked: boolean) {
 /** 监听选中部门变化 */
 watch(
   () => props.modelValue,
-  (val) => {
+  val => {
     if (val) {
       selectedDepts.value = [...val];
     }
@@ -146,12 +144,9 @@ watch(
 );
 
 /** 监听选择器变化 */
-watch(selectedDepts, (val) => {
+watch(selectedDepts, val => {
   emit('update:modelValue', [...val], props.includeChildren);
 });
-
-// 导入 h 函数用于渲染
-import { h } from 'vue';
 </script>
 
 <template>
@@ -170,10 +165,7 @@ import { h } from 'vue';
 
       <!-- 包含下级部门选项 -->
       <div class="include-children-option">
-        <NSwitch
-          :value="includeChildren"
-          @update:value="handleIncludeChildrenChange"
-        />
+        <NSwitch :value="includeChildren" @update:value="handleIncludeChildrenChange" />
         <span class="option-label">包含下级部门</span>
         <span class="option-tip">勾选后，该部门及其所有子部门的用户都拥有办理权限</span>
       </div>
@@ -186,7 +178,10 @@ import { h } from 'vue';
             text
             type="error"
             size="small"
-            @click="selectedDepts = []; emit('update:modelValue', [], includeChildren)"
+            @click="
+              selectedDepts = [];
+              emit('update:modelValue', [], includeChildren);
+            "
           >
             清空全部
           </NButton>

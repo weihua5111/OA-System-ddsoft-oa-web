@@ -1,20 +1,20 @@
-﻿/**
+/**
  * 工作流API 适配器
  * @description 用于对接后端新增的工作流API，提供参数转换和统一返回格式
  */
 import { request } from '@/service/request';
 import type {
-  StepDefinition,
-  StepDefinitionQuery,
-  GuideConfigStep,
-  FlowButtonConfig,
   ConditionExpression,
   DataOperationItem,
-  SerialNumberConfig,
+  FlowButtonConfig,
   FormFieldAttriLink,
-  WorkNameVariable,
+  GuideConfigStep,
+  PageResp,
+  SerialNumberConfig,
+  StepDefinition,
+  StepDefinitionQuery,
   WorkNameTemplate,
-  PageResp
+  WorkNameVariable
 } from '../api/workflow/types';
 
 // ============================================================
@@ -45,7 +45,7 @@ export function fetchStepDefinitionList(params: StepDefinitionQuery) {
 /** 获取步骤定义详情 */
 export function fetchStepDefinitionDetail(stepId: string) {
   return request<StepDefinition>({
-    url: '/workflow/step/definition/' + stepId,
+    url: `/workflow/step/definition/${stepId}`,
     method: 'get'
   });
 }
@@ -60,10 +60,7 @@ export function fetchSaveStepDefinition(data: Partial<StepDefinition> & { defini
 }
 
 /** 批量保存步骤定义 */
-export function fetchBatchSaveStepDefinition(data: {
-  definitionId: string;
-  steps: Partial<StepDefinition>[];
-}) {
+export function fetchBatchSaveStepDefinition(data: { definitionId: string; steps: Partial<StepDefinition>[] }) {
   return request<string | number>({
     url: '/workflow/step/definition/batch-save',
     method: 'post',
@@ -74,16 +71,13 @@ export function fetchBatchSaveStepDefinition(data: {
 /** 删除步骤定义 */
 export function fetchDeleteStepDefinition(stepId: string) {
   return request<void>({
-    url: '/workflow/step/definition/' + stepId,
+    url: `/workflow/step/definition/${stepId}`,
     method: 'delete'
   });
 }
 
 /** 更新步骤排序 */
-export function fetchUpdateStepSort(data: {
-  definitionId: string;
-  stepIds: string[];
-}) {
+export function fetchUpdateStepSort(data: { definitionId: string; stepIds: string[] }) {
   return request<string | number>({
     url: '/workflow/step/definition/sort',
     method: 'put',
@@ -105,10 +99,7 @@ export function fetchGuideConfigList(definitionId: string) {
 }
 
 /** 保存流程引导配置 */
-export function fetchSaveGuideConfig(data: {
-  definitionId: string;
-  steps: GuideConfigStep[];
-}) {
+export function fetchSaveGuideConfig(data: { definitionId: string; steps: GuideConfigStep[] }) {
   return request<string | number>({
     url: '/workflow/guide/config/save',
     method: 'post',
@@ -119,16 +110,13 @@ export function fetchSaveGuideConfig(data: {
 /** 删除引导步骤 */
 export function fetchDeleteGuideStep(stepId: string) {
   return request<string | number>({
-    url: '/workflow/guide/config/step/' + stepId,
+    url: `/workflow/guide/config/step/${stepId}`,
     method: 'delete'
   });
 }
 
 /** 批量保存引导步骤 */
-export function fetchBatchSaveGuideSteps(data: {
-  definitionId: string;
-  steps: GuideConfigStep[];
-}) {
+export function fetchBatchSaveGuideSteps(data: { definitionId: string; steps: GuideConfigStep[] }) {
   return request<string | number>({
     url: '/workflow/guide/config/batch-save',
     method: 'post',
@@ -143,16 +131,13 @@ export function fetchBatchSaveGuideSteps(data: {
 /** 获取流程按钮配置 */
 export function fetchFlowButtonConfig(definitionId: string) {
   return request<FlowButtonConfig>({
-    url: '/workflow/definition/button/config/' + definitionId,
+    url: `/workflow/definition/button/config/${definitionId}`,
     method: 'get'
   });
 }
 
 /** 保存流程按钮配置 */
-export function fetchSaveFlowButtonConfig(data: {
-  definitionId: string;
-  config: FlowButtonConfig;
-}) {
+export function fetchSaveFlowButtonConfig(data: { definitionId: string; config: FlowButtonConfig }) {
   return request<string | number>({
     url: '/workflow/definition/button/config',
     method: 'post',
@@ -167,16 +152,13 @@ export function fetchSaveFlowButtonConfig(data: {
 /** 获取流程条件表达式 */
 export function fetchFlowConditionExpression(definitionId: string) {
   return request<ConditionExpression[]>({
-    url: '/workflow/definition/condition/' + definitionId,
+    url: `/workflow/definition/condition/${definitionId}`,
     method: 'get'
   });
 }
 
 /** 保存流程条件表达式 */
-export function fetchSaveFlowConditionExpression(data: {
-  definitionId: string;
-  expressions: ConditionExpression[];
-}) {
+export function fetchSaveFlowConditionExpression(data: { definitionId: string; expressions: ConditionExpression[] }) {
   return request<string | number>({
     url: '/workflow/definition/condition',
     method: 'post',
@@ -191,16 +173,13 @@ export function fetchSaveFlowConditionExpression(data: {
 /** 获取流程数据操作配置 */
 export function fetchDataOperationConfig(definitionId: string) {
   return request<DataOperationItem[]>({
-    url: '/workflow/definition/data/operation/' + definitionId,
+    url: `/workflow/definition/data/operation/${definitionId}`,
     method: 'get'
   });
 }
 
 /** 保存流程数据操作配置 */
-export function fetchSaveDataOperationConfig(data: {
-  definitionId: string;
-  operations: DataOperationItem[];
-}) {
+export function fetchSaveDataOperationConfig(data: { definitionId: string; operations: DataOperationItem[] }) {
   return request<string | number>({
     url: '/workflow/definition/data/operation',
     method: 'post',
@@ -215,16 +194,13 @@ export function fetchSaveDataOperationConfig(data: {
 /** 获取流程编号配置 */
 export function fetchSerialNumberConfig(definitionId: string) {
   return request<SerialNumberConfig>({
-    url: '/workflow/definition/serial/number/' + definitionId,
+    url: `/workflow/definition/serial/number/${definitionId}`,
     method: 'get'
   });
 }
 
 /** 保存流程编号配置 */
-export function fetchSaveSerialNumberConfig(data: {
-  definitionId: string;
-  config: SerialNumberConfig;
-}) {
+export function fetchSaveSerialNumberConfig(data: { definitionId: string; config: SerialNumberConfig }) {
   return request<string | number>({
     url: '/workflow/definition/serial/number',
     method: 'post',
@@ -239,16 +215,13 @@ export function fetchSaveSerialNumberConfig(data: {
 /** 获取表单字段属性链接配置 */
 export function fetchFormFieldAttriLink(definitionId: string) {
   return request<FormFieldAttriLink[]>({
-    url: '/workflow/definition/form/field/link/' + definitionId,
+    url: `/workflow/definition/form/field/link/${definitionId}`,
     method: 'get'
   });
 }
 
 /** 保存表单字段属性链接配置 */
-export function fetchSaveFormFieldAttriLink(data: {
-  definitionId: string;
-  links: FormFieldAttriLink[];
-}) {
+export function fetchSaveFormFieldAttriLink(data: { definitionId: string; links: FormFieldAttriLink[] }) {
   return request<string | number>({
     url: '/workflow/definition/form/field/link',
     method: 'post',
@@ -278,10 +251,7 @@ export function fetchExpressionTemplates() {
 }
 
 /** 预览表达式结果 */
-export function fetchPreviewExpression(data: {
-  expression: string;
-  formData?: Record<string, any>;
-}) {
+export function fetchPreviewExpression(data: { expression: string; formData?: Record<string, any> }) {
   return request<string>({
     url: '/workflow/expression/preview',
     method: 'post',

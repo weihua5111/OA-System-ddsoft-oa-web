@@ -42,7 +42,12 @@ export function saveServicePageConfig(data: ServicePageConfigPayload) {
 }
 
 /** 分页列表 */
-export function fetchServicePageConfigList(params: { pageKey?: string; pageName?: string; pageNum?: number; pageSize?: number }) {
+export function fetchServicePageConfigList(params: {
+  pageKey?: string;
+  pageName?: string;
+  pageNum?: number;
+  pageSize?: number;
+}) {
   return request<{ rows: ServicePageConfigDTO[]; total: number }>({
     url: `${BASE_URL}/list`,
     method: 'get',

@@ -4,19 +4,38 @@
  * @author chenweihua
  * @description 指标配置管理，包含指标开关、数据权限、预警配置等功能
  */
-import { ref, reactive, onMounted, computed } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NCard, NInput, NInputGroup, NButton, NIcon, NSpace, NSwitch, NForm, NFormItem, NGrid, NGridItem, NNumberAnimation, NSlider, NInputNumber, NTabPane, NTag, NText, NAlert, useMessage, NSpin, NTabs } from 'naive-ui';
-import type { FormItemRule } from 'naive-ui';
-
-
-
 import {
-  fetchIndicatorDetail,
-  configIndicator,
-  toggleIndicatorFollow,
+  NAlert,
+  NButton,
+  NCard,
+  NForm,
+  NFormItem,
+  NGrid,
+  NGridItem,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NInputNumber,
+  NNumberAnimation,
+  NSlider,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
+import type { FormItemRule } from 'naive-ui';
+import {
+  type IndicatorConfigRequest,
   type IndicatorItem,
-  type IndicatorConfigRequest
+  configIndicator,
+  fetchIndicatorDetail,
+  toggleIndicatorFollow
 } from '@/service/api/onlineform/indicator';
 import { $t } from '@/locales';
 
@@ -36,7 +55,7 @@ const followLoading = ref(false);
 
 // 指标ID
 const indicatorId = computed(() => Number(route.query.id) || 0);
-const isEditMode = computed(() => !!route.query.id);
+const isEditMode = computed(() => Boolean(route.query.id));
 const isConfigMode = computed(() => route.query.mode === 'config');
 
 // 指标详情
@@ -228,158 +247,139 @@ const rules: Record<string, FormItemRule[]> = {
 <template>
   <div class="target-config-container">
     <!-- 顶部工具栏 -->
-    <n-card class="toolbar-card">
-      <n-space justify="space-between" align="center">
-        <n-space align="center">
-          <n-button quaternary @click="handleBack">
+    <NCard class="toolbar-card">
+      <NSpace justify="space-between" align="center">
+        <NSpace align="center">
+          <NButton quaternary @click="handleBack">
             <template #icon>
-              <n-icon aria-hidden="true"><back-icon /></n-icon>
+              <NIcon aria-hidden="true"><BackIcon /></NIcon>
             </template>
-          </n-button>
-          <n-text strong style="font-size: 18px">
+          </NButton>
+          <NText strong style="font-size: 18px">
             {{ isEditMode ? (isConfigMode ? '配置指标' : '编辑指标') : '新建指标' }}
-          </n-text>
-        </n-space>
+          </NText>
+        </NSpace>
 
-        <n-space align="center">
-          <n-button
-            v-if="isEditMode"
-            :loading="followLoading"
-            quaternary
-            @click="handleToggleFollow"
-          >
+        <NSpace align="center">
+          <NButton v-if="isEditMode" :loading="followLoading" quaternary @click="handleToggleFollow">
             <template #icon>
-              <n-icon aria-hidden="true">
-                <heart-filled-icon v-if="isFollowed" style="color: #f5222d" />
-                <heart-icon v-else />
-              </n-icon>
+              <NIcon aria-hidden="true">
+                <HeartFilledIcon v-if="isFollowed" style="color: #f5222d" />
+                <HeartIcon v-else />
+              </NIcon>
             </template>
             {{ isFollowed ? '已关注' : '关注' }}
-          </n-button>
+          </NButton>
 
-          <n-button type="primary" :loading="saving" @click="handleSave">
+          <NButton type="primary" :loading="saving" @click="handleSave">
             <template #icon>
-              <n-icon aria-hidden="true"><save-icon /></n-icon>
+              <NIcon aria-hidden="true"><SaveIcon /></NIcon>
             </template>
             保存
-          </n-button>
-        </n-space>
-      </n-space>
-    </n-card>
+          </NButton>
+        </NSpace>
+      </NSpace>
+    </NCard>
 
     <!-- 配置内容 -->
-    <n-card class="content-card">
-      <n-spin :show="loading">
-        <n-tabs v-model:value="activeTab" type="line" animated>
+    <NCard class="content-card">
+      <NSpin :show="loading">
+        <NTabs v-model:value="activeTab" type="line" animated>
           <!-- 基础配置 -->
-          <n-tab-pane name="basic" tab="基础配置">
-            <n-grid :cols="2" :x-gap="24" :y-gap="16">
-              <n-grid-item>
-                <n-form-item label="指标名称" path="formName" :rule="rules.formName">
-                  <n-input
+          <NTabPane name="basic" tab="基础配置">
+            <NGrid :cols="2" :x-gap="24" :y-gap="16">
+              <NGridItem>
+                <NFormItem label="指标名称" path="formName" :rule="rules.formName">
+                  <NInput
                     v-model:value="basicForm.formName"
                     placeholder="请输入指标名称"
                     :disabled="!isEditMode && isConfigMode"
                   />
-                </n-form-item>
-              </n-grid-item>
+                </NFormItem>
+              </NGridItem>
 
-              <n-grid-item>
-                <n-form-item label="负责人">
-                  <n-input-group>
-                    <n-input
+              <NGridItem>
+                <NFormItem label="负责人">
+                  <NInputGroup>
+                    <NInput
                       v-model:value="basicForm.personResponsible"
                       placeholder="请选择负责人"
                       readonly
                       :disabled="!isEditMode"
                     />
-                    <n-button
-                      v-if="isEditMode"
-                      @click="showUserSelector = true"
-                      :disabled="!isEditMode"
-                    >
-                      选择
-                    </n-button>
-                  </n-input-group>
-                </n-form-item>
-              </n-grid-item>
+                    <NButton v-if="isEditMode" @click="showUserSelector = true" :disabled="!isEditMode">选择</NButton>
+                  </NInputGroup>
+                </NFormItem>
+              </NGridItem>
 
-              <n-grid-item>
-                <n-form-item label="责任部门">
-                  <n-input-group>
-                    <n-input
+              <NGridItem>
+                <NFormItem label="责任部门">
+                  <NInputGroup>
+                    <NInput
                       v-model:value="basicForm.responsibleDepartment"
                       placeholder="请选择责任部门"
                       readonly
                       :disabled="!isEditMode"
                     />
-                    <n-button
-                      v-if="isEditMode"
-                      @click="showDeptSelector = true"
-                      :disabled="!isEditMode"
-                    >
-                      选择
-                    </n-button>
-                  </n-input-group>
-                </n-form-item>
-              </n-grid-item>
+                    <NButton v-if="isEditMode" @click="showDeptSelector = true" :disabled="!isEditMode">选择</NButton>
+                  </NInputGroup>
+                </NFormItem>
+              </NGridItem>
 
-              <n-grid-item :span="2">
-                <n-form-item label="指标描述">
-                  <n-input
+              <NGridItem :span="2">
+                <NFormItem label="指标描述">
+                  <NInput
                     v-model:value="basicForm.description"
                     type="textarea"
                     placeholder="请输入指标描述"
                     :rows="3"
                     :disabled="!isEditMode"
                   />
-                </n-form-item>
-              </n-grid-item>
-            </n-grid>
-          </n-tab-pane>
+                </NFormItem>
+              </NGridItem>
+            </NGrid>
+          </NTabPane>
 
           <!-- 开关配置 -->
-          <n-tab-pane name="switch" tab="指标开关">
-            <n-card title="指标开关" size="small">
-              <n-space vertical :size="16">
-                <n-alert type="info" :show-icon="true">
+          <NTabPane name="switch" tab="指标开关">
+            <NCard title="指标开关" size="small">
+              <NSpace vertical :size="16">
+                <NAlert type="info" :show-icon="true">
                   开启指标开关后，用户可以在指标汇总页面查看该指标的实时数据报表
-                </n-alert>
+                </NAlert>
 
-                <n-switch v-model:value="startSwitch">
+                <NSwitch v-model:value="startSwitch">
                   <template #checked>已启用</template>
                   <template #unchecked>已禁用</template>
-                </n-switch>
+                </NSwitch>
 
-                <n-divider />
+                <NDivider />
 
-                <n-text depth="3" style="font-size: 12px">
+                <NText depth="3" style="font-size: 12px">
                   启用状态: {{ startSwitch ? '该指标将在指标汇总页面显示数据报表入口' : '该指标将不显示数据报表' }}
-                </n-text>
-              </n-space>
-            </n-card>
-          </n-tab-pane>
+                </NText>
+              </NSpace>
+            </NCard>
+          </NTabPane>
 
           <!-- 权限配置 -->
-          <n-tab-pane name="permission" tab="数据权限">
-            <n-card title="数据权限设置" size="small">
-              <n-space vertical :size="16">
-                <n-alert type="info" :show-icon="true">
-                  设置哪些用户或部门可以查看该指标的详细数据
-                </n-alert>
+          <NTabPane name="permission" tab="数据权限">
+            <NCard title="数据权限设置" size="small">
+              <NSpace vertical :size="16">
+                <NAlert type="info" :show-icon="true">设置哪些用户或部门可以查看该指标的详细数据</NAlert>
 
-                <n-form-item label="权限类型">
-                  <n-radio-group v-model:value="permissionForm.permissionType" name="permissionType">
-                    <n-radio value="all">所有人可见</n-radio>
-                    <n-radio value="dept">按部门</n-radio>
-                    <n-radio value="user">按人员</n-radio>
-                  </n-radio-group>
-                </n-form-item>
+                <NFormItem label="权限类型">
+                  <NRadioGroup v-model:value="permissionForm.permissionType" name="permissionType">
+                    <NRadio value="all">所有人可见</NRadio>
+                    <NRadio value="dept">按部门</NRadio>
+                    <NRadio value="user">按人员</NRadio>
+                  </NRadioGroup>
+                </NFormItem>
 
                 <!-- 部门选择 -->
-                <n-form-item v-if="permissionForm.permissionType === 'dept'" label="选择部门">
-                  <n-button @click="showDeptSelector = true">选择部门</n-button>
-                  <n-tag
+                <NFormItem v-if="permissionForm.permissionType === 'dept'" label="选择部门">
+                  <NButton @click="showDeptSelector = true">选择部门</NButton>
+                  <NTag
                     v-for="deptId in permissionForm.deptIds"
                     :key="deptId"
                     closable
@@ -387,13 +387,13 @@ const rules: Record<string, FormItemRule[]> = {
                     @close="permissionForm.deptIds = permissionForm.deptIds.filter(id => id !== deptId)"
                   >
                     {{ deptId }}
-                  </n-tag>
-                </n-form-item>
+                  </NTag>
+                </NFormItem>
 
                 <!-- 人员选择 -->
-                <n-form-item v-if="permissionForm.permissionType === 'user'" label="选择人员">
-                  <n-button @click="showUserSelector = true">选择人员</n-button>
-                  <n-tag
+                <NFormItem v-if="permissionForm.permissionType === 'user'" label="选择人员">
+                  <NButton @click="showUserSelector = true">选择人员</NButton>
+                  <NTag
                     v-for="userId in permissionForm.userIds"
                     :key="userId"
                     closable
@@ -401,31 +401,25 @@ const rules: Record<string, FormItemRule[]> = {
                     @close="permissionForm.userIds = permissionForm.userIds.filter(id => id !== userId)"
                   >
                     {{ userId }}
-                  </n-tag>
-                </n-form-item>
-              </n-space>
-            </n-card>
-          </n-tab-pane>
+                  </NTag>
+                </NFormItem>
+              </NSpace>
+            </NCard>
+          </NTabPane>
 
           <!-- 预警配置 -->
-          <n-tab-pane name="warning" tab="预警配置">
-            <n-card title="预警规则设置" size="small">
-              <n-space vertical :size="16">
-                <n-alert type="warning" :show-icon="true">
-                  设置预警规则后，当指标数据达到阈值时将触发预警通知
-                </n-alert>
+          <NTabPane name="warning" tab="预警配置">
+            <NCard title="预警规则设置" size="small">
+              <NSpace vertical :size="16">
+                <NAlert type="warning" :show-icon="true">设置预警规则后，当指标数据达到阈值时将触发预警通知</NAlert>
 
                 <!-- 预警规则列表 -->
                 <div v-if="warningRules.length > 0">
-                  <div
-                    v-for="(rule, index) in warningRules"
-                    :key="rule.id"
-                    class="warning-rule-item"
-                  >
-                    <n-space align="center" :size="12">
-                      <n-switch v-model:value="rule.enabled" size="small" />
+                  <div v-for="(rule, index) in warningRules" :key="rule.id" class="warning-rule-item">
+                    <NSpace align="center" :size="12">
+                      <NSwitch v-model:value="rule.enabled" size="small" />
 
-                      <n-select
+                      <NSelect
                         v-model:value="rule.fieldName"
                         placeholder="选择字段"
                         style="width: 150px"
@@ -437,7 +431,7 @@ const rules: Record<string, FormItemRule[]> = {
                         ]"
                       />
 
-                      <n-select
+                      <NSelect
                         v-model:value="rule.rule"
                         placeholder="规则"
                         style="width: 100px"
@@ -445,49 +439,44 @@ const rules: Record<string, FormItemRule[]> = {
                         :options="ruleOptions"
                       />
 
-                      <n-input-number
+                      <NInputNumber
                         v-model:value="rule.threshold"
                         placeholder="阈值"
                         style="width: 120px"
                         :disabled="!rule.enabled"
                       />
 
-                      <n-input
+                      <NInput
                         v-model:value="rule.message"
                         placeholder="预警消息"
                         style="flex: 1"
                         :disabled="!rule.enabled"
                       />
 
-                      <n-button
-                        size="small"
-                        quaternary
-                        type="error"
-                        @click="handleRemoveWarningRule(rule.id)"
-                      >
+                      <NButton size="small" quaternary type="error" @click="handleRemoveWarningRule(rule.id)">
                         <template #icon>
-                          <n-icon aria-hidden="true"><delete-icon /></n-icon>
+                          <NIcon aria-hidden="true"><DeleteIcon /></NIcon>
                         </template>
-                      </n-button>
-                    </n-space>
+                      </NButton>
+                    </NSpace>
                   </div>
                 </div>
 
-                <n-button type="primary" dashed @click="handleAddWarningRule">
+                <NButton type="primary" dashed @click="handleAddWarningRule">
                   <template #icon>
-                    <n-icon aria-hidden="true"><add-icon /></n-icon>
+                    <NIcon aria-hidden="true"><AddIcon /></NIcon>
                   </template>
                   添加预警规则
-                </n-button>
-              </n-space>
-            </n-card>
-          </n-tab-pane>
-        </n-tabs>
-      </n-spin>
-    </n-card>
+                </NButton>
+              </NSpace>
+            </NCard>
+          </NTabPane>
+        </NTabs>
+      </NSpin>
+    </NCard>
 
     <!-- 部门选择弹窗 -->
-    <n-modal
+    <NModal
       v-model:show="showDeptSelector"
       preset="card"
       title="选择部门"
@@ -495,20 +484,18 @@ const rules: Record<string, FormItemRule[]> = {
       :mask-closable="false"
     >
       <div class="modal-content">
-        <n-alert type="info" :show-icon="false">
-          部门选择组件 - 请在下方集成实际的部门选择器
-        </n-alert>
+        <NAlert type="info" :show-icon="false">部门选择组件 - 请在下方集成实际的部门选择器</NAlert>
       </div>
       <template #footer>
-        <n-space justify="end">
-          <n-button @click="showDeptSelector = false">取消</n-button>
-          <n-button type="primary" @click="handleDeptSelected([])">确定</n-button>
-        </n-space>
+        <NSpace justify="end">
+          <NButton @click="showDeptSelector = false">取消</NButton>
+          <NButton type="primary" @click="handleDeptSelected([])">确定</NButton>
+        </NSpace>
       </template>
-    </n-modal>
+    </NModal>
 
     <!-- 人员选择弹窗 -->
-    <n-modal
+    <NModal
       v-model:show="showUserSelector"
       preset="card"
       title="选择人员"
@@ -516,17 +503,15 @@ const rules: Record<string, FormItemRule[]> = {
       :mask-closable="false"
     >
       <div class="modal-content">
-        <n-alert type="info" :show-icon="false">
-          人员选择组件 - 请在下方集成实际的人员选择器
-        </n-alert>
+        <NAlert type="info" :show-icon="false">人员选择组件 - 请在下方集成实际的人员选择器</NAlert>
       </div>
       <template #footer>
-        <n-space justify="end">
-          <n-button @click="showUserSelector = false">取消</n-button>
-          <n-button type="primary" @click="handleUserSelected([])">确定</n-button>
-        </n-space>
+        <NSpace justify="end">
+          <NButton @click="showUserSelector = false">取消</NButton>
+          <NButton type="primary" @click="handleUserSelected([])">确定</NButton>
+        </NSpace>
       </template>
-    </n-modal>
+    </NModal>
   </div>
 </template>
 

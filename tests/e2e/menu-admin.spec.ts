@@ -2,7 +2,8 @@
  * 菜单管理 E2E 测试
  * @description 测试后台菜单的增删改查和权限配置功能
  */
-import { test, expect, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 /** 测试数据 */
 const testData = {
@@ -32,31 +33,44 @@ class MenuAdminPage {
 
   /** 获取搜索输入框 */
   getSearchInput() {
-    return this.page.locator('input[placeholder*="菜单"], input[placeholder*="名称"], input[placeholder*="搜索"]').first();
+    return this.page
+      .locator('input[placeholder*="菜单"], input[placeholder*="名称"], input[placeholder*="搜索"]')
+      .first();
   }
 
   /** 获取添加菜单按钮 */
   getAddButton() {
-    return this.page.locator('button:has-text("添加"), button:has-text("新增"), button:has-text("创建"), .add-btn').first();
+    return this.page
+      .locator('button:has-text("添加"), button:has-text("新增"), button:has-text("创建"), .add-btn')
+      .first();
   }
 
   /** 获取编辑按钮 */
   getEditButton(name: string) {
-    return this.page.locator(`tr:has-text("${name}") button:has-text("编辑"), tr:has-text("${name}") .edit-btn`).first();
+    return this.page
+      .locator(`tr:has-text("${name}") button:has-text("编辑"), tr:has-text("${name}") .edit-btn`)
+      .first();
   }
 
   /** 获取删除按钮 */
   getDeleteButton(name: string) {
-    return this.page.locator(`tr:has-text("${name}") button:has-text("删除"), tr:has-text("${name}") .delete-btn`).first();
+    return this.page
+      .locator(`tr:has-text("${name}") button:has-text("删除"), tr:has-text("${name}") .delete-btn`)
+      .first();
   }
 
   /** 填写菜单表单 */
   async fillForm(data: { name?: string; path?: string; component?: string }) {
     if (data.name) {
-      await this.page.fill('input[placeholder*="菜单名称"], input[placeholder*="名称"], input[placeholder*="菜单名"]', data.name);
+      await this.page.fill(
+        'input[placeholder*="菜单名称"], input[placeholder*="名称"], input[placeholder*="菜单名"]',
+        data.name
+      );
     }
     if (data.path) {
-      const pathInput = this.page.locator('input[placeholder*="路由地址"], input[placeholder*="路径"], input[placeholder*="path"]');
+      const pathInput = this.page.locator(
+        'input[placeholder*="路由地址"], input[placeholder*="路径"], input[placeholder*="path"]'
+      );
       if (await pathInput.isVisible()) {
         await pathInput.fill(data.path);
       }
@@ -75,7 +89,7 @@ class MenuAdminPage {
     if (await iconBtn.isVisible()) {
       await iconBtn.click();
       await this.page.waitForTimeout(500);
-      
+
       const iconOption = this.page.locator(`.icon-item:has-text("${icon}"), .icon-option:has-text("${icon}")`);
       if (await iconOption.isVisible()) {
         await iconOption.click();
@@ -141,7 +155,9 @@ describe('菜单管理 E2E 测试', () => {
     });
 
     test('应该能够折叠菜单节点', async ({ page }) => {
-      const collapseBtn = page.locator('.n-tree-node .n-tree-node-switcher--expanded, .tree-node .collapse-btn').first();
+      const collapseBtn = page
+        .locator('.n-tree-node .n-tree-node-switcher--expanded, .tree-node .collapse-btn')
+        .first();
       if (await collapseBtn.isVisible()) {
         await collapseBtn.click();
         await page.waitForTimeout(500);
@@ -153,8 +169,10 @@ describe('菜单管理 E2E 测试', () => {
       if (await menuNode.isVisible()) {
         await menuNode.click();
         await page.waitForTimeout(500);
-        
-        await expect(menuNode).toHaveClass(/selected/, { timeout: 3000 }).catch(() => {});
+
+        await expect(menuNode)
+          .toHaveClass(/selected/, { timeout: 3000 })
+          .catch(() => {});
       }
     });
 
@@ -172,14 +190,14 @@ describe('菜单管理 E2E 测试', () => {
       const addBtn = menuAdminPage.getAddButton();
       await addBtn.waitFor({ state: 'visible', timeout: 10000 });
       await addBtn.click();
-      
+
       await expect(page.locator('.n-dialog, .n-modal, [role="dialog"], .n-drawer')).toBeVisible({ timeout: 5000 });
     });
 
     test('应该能够填写菜单名称', async ({ page }) => {
       await menuAdminPage.getAddButton().click();
       await page.waitForSelector('.n-dialog, [role="dialog"]', { timeout: 5000 });
-      
+
       await menuAdminPage.fillForm({ name: testData.menuName });
       await page.waitForTimeout(500);
     });
@@ -187,7 +205,7 @@ describe('菜单管理 E2E 测试', () => {
     test('应该能够填写路由路径', async ({ page }) => {
       await menuAdminPage.getAddButton().click();
       await page.waitForSelector('.n-dialog, [role="dialog"]', { timeout: 5000 });
-      
+
       await menuAdminPage.fillForm({ path: testData.menuPath });
       await page.waitForTimeout(500);
     });
@@ -195,7 +213,7 @@ describe('菜单管理 E2E 测试', () => {
     test('应该能够选择组件', async ({ page }) => {
       await menuAdminPage.getAddButton().click();
       await page.waitForSelector('.n-dialog, [role="dialog"]', { timeout: 5000 });
-      
+
       await menuAdminPage.fillForm({ component: testData.component });
       await page.waitForTimeout(500);
     });
@@ -203,7 +221,7 @@ describe('菜单管理 E2E 测试', () => {
     test('应该能够选择菜单图标', async ({ page }) => {
       await menuAdminPage.getAddButton().click();
       await page.waitForSelector('.n-dialog, [role="dialog"]', { timeout: 5000 });
-      
+
       await menuAdminPage.selectIcon(testData.icon);
       await page.waitForTimeout(500);
     });
@@ -211,7 +229,7 @@ describe('菜单管理 E2E 测试', () => {
     test('应该能够选择上级菜单', async ({ page }) => {
       await menuAdminPage.getAddButton().click();
       await page.waitForSelector('.n-dialog, [role="dialog"]', { timeout: 5000 });
-      
+
       await menuAdminPage.selectParentMenu('系统管理');
       await page.waitForTimeout(500);
     });
@@ -219,7 +237,7 @@ describe('菜单管理 E2E 测试', () => {
     test('应该能够设置菜单排序', async ({ page }) => {
       await menuAdminPage.getAddButton().click();
       await page.waitForSelector('.n-dialog, [role="dialog"]', { timeout: 5000 });
-      
+
       const orderInput = page.locator('input[placeholder*="排序"], input[placeholder*="顺序"]');
       if (await orderInput.isVisible()) {
         await orderInput.fill('1');
@@ -230,7 +248,7 @@ describe('菜单管理 E2E 测试', () => {
     test('应该能够设置菜单状态', async ({ page }) => {
       await menuAdminPage.getAddButton().click();
       await page.waitForSelector('.n-dialog, [role="dialog"]', { timeout: 5000 });
-      
+
       const statusSwitch = page.locator('.n-switch, [class*="status"]');
       if (await statusSwitch.isVisible()) {
         await statusSwitch.click();
@@ -241,32 +259,36 @@ describe('菜单管理 E2E 测试', () => {
     test('应该能够提交添加菜单', async ({ page }) => {
       await menuAdminPage.getAddButton().click();
       await page.waitForSelector('.n-dialog, [role="dialog"]', { timeout: 5000 });
-      
+
       await menuAdminPage.fillForm({ name: testData.menuName, path: testData.menuPath });
       await menuAdminPage.submitForm();
       await page.waitForTimeout(2000);
-      
+
       const successMessage = page.locator('.n-message, .n-notification, text:has-text("成功")');
-      await expect(successMessage.or(page.locator(`text:has-text("${testData.menuName}")`))).toBeVisible({ timeout: 5000 });
+      await expect(successMessage.or(page.locator(`text:has-text("${testData.menuName}")`))).toBeVisible({
+        timeout: 5000
+      });
     });
 
     test('应该验证必填字段', async ({ page }) => {
       await menuAdminPage.getAddButton().click();
       await page.waitForSelector('.n-dialog, [role="dialog"]', { timeout: 5000 });
-      
+
       await menuAdminPage.submitForm();
       await page.waitForTimeout(1000);
-      
-      await expect(page.locator('.n-form-item-feedback-wrapper, .error-tip, text:has-text("必填")')).toBeVisible({ timeout: 3000 }).catch(() => {});
+
+      await expect(page.locator('.n-form-item-feedback-wrapper, .error-tip, text:has-text("必填")'))
+        .toBeVisible({ timeout: 3000 })
+        .catch(() => {});
     });
 
     test('应该能够取消添加', async ({ page }) => {
       await menuAdminPage.getAddButton().click();
       await page.waitForSelector('.n-dialog, [role="dialog"]', { timeout: 5000 });
-      
+
       await menuAdminPage.fillForm({ name: testData.menuName });
       await menuAdminPage.cancelForm();
-      
+
       await expect(page.locator('.n-dialog, [role="dialog"]')).not.toBeVisible({ timeout: 3000 });
     });
   });
@@ -276,7 +298,7 @@ describe('菜单管理 E2E 测试', () => {
       const editBtn = page.locator('.n-tree-node:first-child .edit-btn, .menu-node:first-child .edit-btn').first();
       await editBtn.waitFor({ state: 'visible', timeout: 10000 });
       await editBtn.click();
-      
+
       await expect(page.locator('.n-dialog, .n-modal, [role="dialog"], .n-drawer')).toBeVisible({ timeout: 5000 });
     });
 
@@ -285,14 +307,14 @@ describe('菜单管理 E2E 测试', () => {
       await editBtn.waitFor({ state: 'visible', timeout: 10000 });
       await editBtn.click();
       await page.waitForSelector('.n-dialog, [role="dialog"]', { timeout: 5000 });
-      
+
       const nameInput = page.locator('input[placeholder*="菜单名称"], input[placeholder*="名称"]');
       await nameInput.fill(testData.editName);
       await page.waitForTimeout(500);
-      
+
       await menuAdminPage.submitForm();
       await page.waitForTimeout(2000);
-      
+
       await expect(page.locator(`text:has-text("${testData.editName}")`)).toBeVisible({ timeout: 5000 });
     });
 
@@ -301,10 +323,10 @@ describe('菜单管理 E2E 测试', () => {
       await editBtn.waitFor({ state: 'visible', timeout: 10000 });
       await editBtn.click();
       await page.waitForSelector('.n-dialog, [role="dialog"]', { timeout: 5000 });
-      
+
       const nameInput = page.locator('input[placeholder*="菜单名称"], input[placeholder*="名称"]');
       const originalValue = await nameInput.inputValue();
-      
+
       expect(originalValue).toBeTruthy();
     });
 
@@ -313,12 +335,12 @@ describe('菜单管理 E2E 测试', () => {
       await editBtn.waitFor({ state: 'visible', timeout: 10000 });
       await editBtn.click();
       await page.waitForSelector('.n-dialog, [role="dialog"]', { timeout: 5000 });
-      
+
       const pathInput = page.locator('input[placeholder*="路由地址"], input[placeholder*="路径"]');
       if (await pathInput.isVisible()) {
         await pathInput.fill('/new-path');
         await page.waitForTimeout(500);
-        
+
         await menuAdminPage.submitForm();
         await page.waitForTimeout(2000);
       }
@@ -329,10 +351,10 @@ describe('菜单管理 E2E 测试', () => {
       await editBtn.waitFor({ state: 'visible', timeout: 10000 });
       await editBtn.click();
       await page.waitForSelector('.n-dialog, [role="dialog"]', { timeout: 5000 });
-      
+
       await menuAdminPage.selectIcon('user');
       await page.waitForTimeout(500);
-      
+
       await menuAdminPage.submitForm();
       await page.waitForTimeout(2000);
     });
@@ -342,12 +364,12 @@ describe('菜单管理 E2E 测试', () => {
       await editBtn.waitFor({ state: 'visible', timeout: 10000 });
       await editBtn.click();
       await page.waitForSelector('.n-dialog, [role="dialog"]', { timeout: 5000 });
-      
+
       const orderInput = page.locator('input[placeholder*="排序"], input[placeholder*="顺序"]');
       if (await orderInput.isVisible()) {
         await orderInput.fill('10');
         await page.waitForTimeout(500);
-        
+
         await menuAdminPage.submitForm();
         await page.waitForTimeout(2000);
       }
@@ -358,30 +380,34 @@ describe('菜单管理 E2E 测试', () => {
       await editBtn.waitFor({ state: 'visible', timeout: 10000 });
       await editBtn.click();
       await page.waitForSelector('.n-dialog, [role="dialog"]', { timeout: 5000 });
-      
+
       await menuAdminPage.cancelForm();
-      
+
       await expect(page.locator('.n-dialog, [role="dialog"]')).not.toBeVisible({ timeout: 3000 });
     });
   });
 
   describe('菜单操作', () => {
     test('应该能够添加子菜单', async ({ page }) => {
-      const addChildBtn = page.locator('.n-tree-node:first-child .add-child-btn, .menu-node:first-child button:has-text("添加子级")').first();
+      const addChildBtn = page
+        .locator('.n-tree-node:first-child .add-child-btn, .menu-node:first-child button:has-text("添加子级")')
+        .first();
       if (await addChildBtn.isVisible()) {
         await addChildBtn.click();
         await page.waitForTimeout(1500);
-        
+
         await expect(page.locator('.n-dialog, [role="dialog"]')).toBeVisible({ timeout: 5000 });
       }
     });
 
     test('应该能够查看菜单详情', async ({ page }) => {
-      const detailBtn = page.locator('.n-tree-node:first-child .detail-btn, .menu-node:first-child button:has-text("详情")').first();
+      const detailBtn = page
+        .locator('.n-tree-node:first-child .detail-btn, .menu-node:first-child button:has-text("详情")')
+        .first();
       if (await detailBtn.isVisible()) {
         await detailBtn.click();
         await page.waitForTimeout(1500);
-        
+
         await expect(page.locator('.menu-detail, .n-drawer, [role="dialog"]')).toBeVisible({ timeout: 5000 });
       }
     });
@@ -389,75 +415,93 @@ describe('菜单管理 E2E 测试', () => {
 
   describe('删除菜单', () => {
     test('应该能够点击删除按钮', async ({ page }) => {
-      const deleteBtn = page.locator('.n-tree-node:first-child .delete-btn, .menu-node:first-child .delete-btn').first();
+      const deleteBtn = page
+        .locator('.n-tree-node:first-child .delete-btn, .menu-node:first-child .delete-btn')
+        .first();
       await deleteBtn.waitFor({ state: 'visible', timeout: 10000 });
       await deleteBtn.click();
-      
+
       await expect(page.locator('.n-dialog, .n-modal, .n-popconfirm')).toBeVisible({ timeout: 3000 });
     });
 
     test('删除应该弹出确认提示', async ({ page }) => {
-      const deleteBtn = page.locator('.n-tree-node:first-child .delete-btn, .menu-node:first-child .delete-btn').first();
+      const deleteBtn = page
+        .locator('.n-tree-node:first-child .delete-btn, .menu-node:first-child .delete-btn')
+        .first();
       await deleteBtn.waitFor({ state: 'visible', timeout: 10000 });
       await deleteBtn.click();
       await page.waitForTimeout(500);
-      
-      await expect(page.locator('text:has-text("确认"), text:has-text("确定"), text:has-text("删除")')).toBeVisible({ timeout: 3000 });
+
+      await expect(page.locator('text:has-text("确认"), text:has-text("确定"), text:has-text("删除")')).toBeVisible({
+        timeout: 3000
+      });
     });
 
     test('应该能够确认删除', async ({ page }) => {
-      const deleteBtn = page.locator('.n-tree-node:first-child .delete-btn, .menu-node:first-child .delete-btn').first();
+      const deleteBtn = page
+        .locator('.n-tree-node:first-child .delete-btn, .menu-node:first-child .delete-btn')
+        .first();
       await deleteBtn.waitFor({ state: 'visible', timeout: 10000 });
       await deleteBtn.click();
       await page.waitForTimeout(500);
-      
+
       await page.click('.n-popconfirm button:has-text("确认"), .n-dialog button:has-text("确定")');
       await page.waitForTimeout(2000);
     });
 
     test('应该能够取消删除', async ({ page }) => {
-      const deleteBtn = page.locator('.n-tree-node:first-child .delete-btn, .menu-node:first-child .delete-btn').first();
+      const deleteBtn = page
+        .locator('.n-tree-node:first-child .delete-btn, .menu-node:first-child .delete-btn')
+        .first();
       await deleteBtn.waitFor({ state: 'visible', timeout: 10000 });
       await deleteBtn.click();
       await page.waitForTimeout(500);
-      
+
       await page.click('.n-popconfirm button:has-text("取消"), .n-dialog button:has-text("取消")');
       await page.waitForTimeout(1000);
-      
+
       await expect(page.locator('.n-dialog, .n-popconfirm')).not.toBeVisible({ timeout: 3000 });
     });
 
     test('删除有子菜单的菜单应该提示', async ({ page }) => {
       // 尝试删除有子菜单的节点
-      const deleteBtn = page.locator('.n-tree-node:has(.n-tree-node--selected) .delete-btn, .menu-node.has-children .delete-btn').first();
+      const deleteBtn = page
+        .locator('.n-tree-node:has(.n-tree-node--selected) .delete-btn, .menu-node.has-children .delete-btn')
+        .first();
       if (await deleteBtn.isVisible()) {
         await deleteBtn.click();
         await page.waitForTimeout(500);
-        
+
         // 应该显示警告信息
         const warning = page.locator('text:has-text("请先删除"), text:has-text("子菜单"), text:has-text("存在")');
-        await expect(warning).toBeVisible({ timeout: 3000 }).catch(() => {});
+        await expect(warning)
+          .toBeVisible({ timeout: 3000 })
+          .catch(() => {});
       }
     });
   });
 
   describe('菜单权限配置', () => {
     test('应该能够配置按钮权限', async ({ page }) => {
-      const permissionBtn = page.locator('.n-tree-node:first-child .permission-btn, .menu-node:first-child button:has-text("权限")').first();
+      const permissionBtn = page
+        .locator('.n-tree-node:first-child .permission-btn, .menu-node:first-child button:has-text("权限")')
+        .first();
       if (await permissionBtn.isVisible()) {
         await permissionBtn.click();
         await page.waitForTimeout(1500);
-        
+
         await expect(page.locator('.n-dialog, .n-drawer, [role="dialog"]')).toBeVisible({ timeout: 5000 });
       }
     });
 
     test('应该能够添加按钮权限', async ({ page }) => {
-      const permissionBtn = page.locator('.n-tree-node:first-child .permission-btn, .menu-node:first-child button:has-text("权限")').first();
+      const permissionBtn = page
+        .locator('.n-tree-node:first-child .permission-btn, .menu-node:first-child button:has-text("权限")')
+        .first();
       if (await permissionBtn.isVisible()) {
         await permissionBtn.click();
         await page.waitForSelector('.n-dialog, .n-drawer', { timeout: 5000 });
-        
+
         const addBtn = page.locator('button:has-text("添加权限"), button:has-text("新增权限")');
         if (await addBtn.isVisible()) {
           await addBtn.click();
@@ -467,11 +511,13 @@ describe('菜单管理 E2E 测试', () => {
     });
 
     test('应该能够勾选权限', async ({ page }) => {
-      const permissionBtn = page.locator('.n-tree-node:first-child .permission-btn, .menu-node:first-child button:has-text("权限")').first();
+      const permissionBtn = page
+        .locator('.n-tree-node:first-child .permission-btn, .menu-node:first-child button:has-text("权限")')
+        .first();
       if (await permissionBtn.isVisible()) {
         await permissionBtn.click();
         await page.waitForSelector('.n-dialog, .n-drawer', { timeout: 5000 });
-        
+
         const checkbox = page.locator('.permission-item input[type="checkbox"], .n-checkbox').first();
         if (await checkbox.isVisible()) {
           await checkbox.click();
@@ -481,11 +527,13 @@ describe('菜单管理 E2E 测试', () => {
     });
 
     test('应该能够删除权限', async ({ page }) => {
-      const permissionBtn = page.locator('.n-tree-node:first-child .permission-btn, .menu-node:first-child button:has-text("权限")').first();
+      const permissionBtn = page
+        .locator('.n-tree-node:first-child .permission-btn, .menu-node:first-child button:has-text("权限")')
+        .first();
       if (await permissionBtn.isVisible()) {
         await permissionBtn.click();
         await page.waitForSelector('.n-dialog, .n-drawer', { timeout: 5000 });
-        
+
         const deleteBtn = page.locator('.permission-item:first-child .delete-btn, button:has-text("移除")').first();
         if (await deleteBtn.isVisible()) {
           await deleteBtn.click();
@@ -497,23 +545,31 @@ describe('菜单管理 E2E 测试', () => {
 
   describe('菜单状态切换', () => {
     test('应该能够启用菜单', async ({ page }) => {
-      const statusBtn = page.locator('.n-tree-node:first-child .status-btn, .menu-node:first-child button:has-text("启用")').first();
+      const statusBtn = page
+        .locator('.n-tree-node:first-child .status-btn, .menu-node:first-child button:has-text("启用")')
+        .first();
       if (await statusBtn.isVisible()) {
         await statusBtn.click();
         await page.waitForTimeout(1000);
-        
+
         const successMessage = page.locator('.n-message, text:has-text("启用成功")');
-        await expect(successMessage).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(successMessage)
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
     test('应该能够禁用菜单', async ({ page }) => {
-      const statusBtn = page.locator('.n-tree-node:first-child .status-btn, .menu-node:first-child button:has-text("禁用")').first();
+      const statusBtn = page
+        .locator('.n-tree-node:first-child .status-btn, .menu-node:first-child button:has-text("禁用")')
+        .first();
       if (await statusBtn.isVisible()) {
         await statusBtn.click();
         await page.waitForTimeout(1000);
-        
-        await expect(page.locator('.n-popconfirm, .n-dialog')).toBeVisible({ timeout: 3000 }).catch(() => {});
+
+        await expect(page.locator('.n-popconfirm, .n-dialog'))
+          .toBeVisible({ timeout: 3000 })
+          .catch(() => {});
       }
     });
   });

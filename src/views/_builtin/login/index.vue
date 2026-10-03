@@ -25,19 +25,13 @@ import { useRoute } from 'vue-router';
 import { loginModuleRecord } from '@/constants/app';
 import { useAppStore } from '@/store/modules/app';
 import { useThemeStore } from '@/store/modules/theme';
-import loginBackground from '@/assets/svg-icon/login-background.svg';
 import { useAuthStore } from '@/store/modules/auth';
 import { getToken } from '@/store/modules/auth/shared';
 import { useRouterPush } from '@/hooks/common/router';
+import loginBackground from '@/assets/svg-icon/login-background.svg';
 import { useLoginSettings } from '@/views/_common/svc-login-settings/composables/useLoginSettings';
 import type { LoginTemplateConfig } from '@/views/_common/svc-login-settings/types';
 import { useEulaAgreement } from '@/components/EulaAgreement/useEulaAgreement';
-import PwdLogin from './modules/pwd-login.vue';
-import CodeLogin from './modules/code-login.vue';
-import Register from './modules/register.vue';
-import ResetPwd from './modules/reset-pwd.vue';
-import BindWechat from './modules/bind-wechat.vue';
-import SsoPwdLogin from './modules/sso-pwd-login.vue';
 
 // 20260812-导入各个登录模板组件
 import TemplateSystem from '@/views/_common/svc-login-settings/templates/template-4-system.vue';
@@ -50,6 +44,12 @@ import TemplateGradient from '@/views/_common/svc-login-settings/templates/templ
 
 // 20260817-性能优化（4-H）：登录页兜底骨架屏，仅在无任何可用配置时防白屏
 import Skeleton from '@/components/Skeleton/skeleton.vue';
+import SsoPwdLogin from './modules/sso-pwd-login.vue';
+import BindWechat from './modules/bind-wechat.vue';
+import ResetPwd from './modules/reset-pwd.vue';
+import Register from './modules/register.vue';
+import CodeLogin from './modules/code-login.vue';
+import PwdLogin from './modules/pwd-login.vue';
 
 interface Props {
   /** The login module */
@@ -109,9 +109,7 @@ function applyLoginConfig(force = false) {
     isLoadingConfig.value = true;
     return;
   }
-  const changed =
-    activeTemplateId.value !== activeId ||
-    JSON.stringify(loginConfig.value) !== JSON.stringify(config);
+  const changed = activeTemplateId.value !== activeId || JSON.stringify(loginConfig.value) !== JSON.stringify(config);
   if (changed || force) {
     activeTemplateId.value = activeId;
     loginConfig.value = config;
@@ -145,7 +143,9 @@ const SSO_PENDING_KEY = '__ruoyi_sso_pending';
 
 // 20260824-新增：EULA 勾选前的挂起状态（SSO 自动跳转 / SSO 回调登录都等勾选后才执行）
 const ssoRedirectPending = ref(false);
-const pendingSsoLogin = ref<{ token: string; userStr: string | null; backend: 'srjeeping' | 'ruoyi' | null } | null>(null);
+const pendingSsoLogin = ref<{ token: string; userStr: string | null; backend: 'srjeeping' | 'ruoyi' | null } | null>(
+  null
+);
 
 /** 解析 SSO 回调中的 user（兼容 searchParams 一次编码与历史双次编码） */
 function parseSsoUserFromQuery(raw: string | null): (Api.System.User & { roles: string[] }) | null {
@@ -185,7 +185,7 @@ function handleSsoRedirect() {
  * 20260325-陈伟华：【统一登录】处理 SSO 回调登录：写入双地存储并跳转主页
  */
 async function handleSsoLoginCallback(token: string, userStr: string | null, backend?: 'srjeeping' | 'ruoyi' | null) {
-  let user: Api.System.User & { roles: string[] } | null = null;
+  let user: (Api.System.User & { roles: string[] }) | null = null;
   if (userStr) {
     user = parseSsoUserFromQuery(userStr);
     if (!user) {
@@ -207,7 +207,11 @@ async function handleSsoLoginCallback(token: string, userStr: string | null, bac
     const originalRedirect = sessionStorage.getItem('__sso_original_redirect');
     if (originalRedirect) {
       // 将原始 redirect 参数加回 URL，以便 redirectFromLogin 能正确读取
-      window.history.replaceState({}, document.title, `${window.location.pathname}?redirect=${encodeURIComponent(originalRedirect)}`);
+      window.history.replaceState(
+        {},
+        document.title,
+        `${window.location.pathname}?redirect=${encodeURIComponent(originalRedirect)}`
+      );
       sessionStorage.removeItem('__sso_original_redirect');
     }
 
@@ -267,10 +271,11 @@ onMounted(async () => {
    */
   const ssoBase = (import.meta.env.VITE_SSO_URL as string | undefined)?.trim();
   const ssoAutoOff = import.meta.env.VITE_SSO_AUTO_REDIRECT === 'N';
-  const moduleKey = (props.module || (route.params.module as string | undefined) || 'pwd-login') as UnionKey.LoginModule;
+  const moduleKey = (props.module ||
+    (route.params.module as string | undefined) ||
+    'pwd-login') as UnionKey.LoginModule;
   const skipSsoRedirectModules: UnionKey.LoginModule[] = ['register', 'reset-pwd', 'code-login', 'bind-wechat'];
-  const shouldSsoDiscover =
-    !skipSsoRedirectModules.includes(moduleKey) && !token && !error && ssoBase && !ssoAutoOff;
+  const shouldSsoDiscover = !skipSsoRedirectModules.includes(moduleKey) && !token && !error && ssoBase && !ssoAutoOff;
   if (shouldSsoDiscover) {
     // 20260824-新增：未同意 EULA 前不自动跳转 SSO，先让用户看到并勾选协议
     if (!eulaAgreed.value) {
@@ -279,7 +284,6 @@ onMounted(async () => {
       return;
     }
     handleSsoRedirect();
-    return;
   }
 });
 
@@ -308,19 +312,26 @@ watch(
   <!-- 20260825-性能优化(4-G)：仅无任何可用配置时兜底骨架屏（正常流程不会出现） -->
   <div v-if="isLoadingConfig" class="login-skeleton">
     <div class="login-skeleton__card">
-      <Skeleton type="circle" :height="'56px'" :width="'56px'" />
-      <Skeleton type="text" :height="'18px'" width="45%" />
+      <Skeleton type="circle" height="56px" width="56px" />
+      <Skeleton type="text" height="18px" width="45%" />
       <div class="login-skeleton__form">
-        <Skeleton type="rect" :height="'40px'" />
-        <Skeleton type="rect" :height="'40px'" />
+        <Skeleton type="rect" height="40px" />
+        <Skeleton type="rect" height="40px" />
       </div>
-      <Skeleton type="rect" :height="'40px'" :border-radius="'4px'" />
+      <Skeleton type="rect" height="40px" border-radius="4px" />
     </div>
   </div>
   <!-- 20260812-配置就绪后，根据配置动态渲染对应的模板组件 -->
-  <!-- 20260825-性能优化(4-G)：key 含 configVersion，后台拉取的后端配置与当前渲染不同时
-       强制重挂载模板（模板内部非响应式读取 config），确保"后更新"真正生效 -->
-  <component v-else :is="currentTemplateComponent" :key="`${activeTemplateId}-${configVersion}`" :config="loginConfig" />
+  <!--
+ 20260825-性能优化(4-G)：key 含 configVersion，后台拉取的后端配置与当前渲染不同时
+       强制重挂载模板（模板内部非响应式读取 config），确保"后更新"真正生效 
+-->
+  <component
+    :is="currentTemplateComponent"
+    v-else
+    :key="`${activeTemplateId}-${configVersion}`"
+    :config="loginConfig"
+  />
 </template>
 
 <style scoped>
@@ -351,5 +362,3 @@ watch(
   width: 100%;
 }
 </style>
-
-

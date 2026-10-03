@@ -2,8 +2,8 @@
  * CMS合作伙伴管理首页测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ref, reactive } from 'vue';
+import { reactive, ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock naive-ui 组件
 vi.mock('naive-ui', () => ({
@@ -101,7 +101,15 @@ vi.mock('@/service/api/cms', () => ({
   fetchGetPartnerPage: vi.fn().mockResolvedValue({
     data: {
       list: [
-        { id: 1, name: '合作伙伴1', partnerType: '1', website: 'https://example.com', contact: '张三', phone: '13800138000', isEnabled: '1' }
+        {
+          id: 1,
+          name: '合作伙伴1',
+          partnerType: '1',
+          website: 'https://example.com',
+          contact: '张三',
+          phone: '13800138000',
+          isEnabled: '1'
+        }
       ],
       total: 50
     }

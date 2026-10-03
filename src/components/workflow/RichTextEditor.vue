@@ -1,17 +1,9 @@
-﻿/**
- * RichTextEditor - 富文本编辑器组件
- *
- * 功能:
- * 1. 基于 Tiptap 的富文本编辑器
- * 2. 支持文本格式化、设置图片、表格、链接
- * 3. 支持只读模式
- * 4. 支持 v-model 数据绑定
- */
+/** * RichTextEditor - 富文本编辑器组件 * * 功能: * 1. 基于 Tiptap 的富文本编辑器 * 2.
+支持文本格式化、设置图片、表格、链接 * 3. 支持只读模式 * 4. 支持 v-model 数据绑定 */
 <script setup lang="ts">
-import { watch, onBeforeUnmount } from 'vue';
-import { NButton, NButtonGroup, NSpace, NTooltip, NDivider, useMessage } from 'naive-ui';
-
-import { useEditor, EditorContent } from '@tiptap/vue-3';
+import { onBeforeUnmount, watch } from 'vue';
+import { NButton, NButtonGroup, NDivider, NSpace, NTooltip, useMessage } from 'naive-ui';
+import { EditorContent, useEditor } from '@tiptap/vue-3';
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
 import Link from '@tiptap/extension-link';
@@ -23,6 +15,42 @@ import Placeholder from '@tiptap/extension-placeholder';
 import Highlight from '@tiptap/extension-highlight';
 import TextAlign from '@tiptap/extension-text-align';
 import Underline from '@tiptap/extension-underline';
+
+const props = withDefaults(defineProps<Props>(), {
+  modelValue: '',
+  readonly: false,
+  placeholder: '请输入内容...',
+  height: 300,
+  showToolbar: true,
+  toolbarConfig: () => [
+    'bold',
+    'italic',
+    'underline',
+    'strike',
+    '|',
+    'heading',
+    '|',
+    'bulletList',
+    'orderedList',
+    '|',
+    'link',
+    'image',
+    '|',
+    'table',
+    '|',
+    'align',
+    'highlight',
+    '|',
+    'undo',
+    'redo'
+  ]
+});
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: string): void;
+  (e: 'focus', event: FocusEvent): void;
+  (e: 'blur', event: FocusEvent): void;
+}>();
 
 defineOptions({ name: 'RichTextEditor' });
 
@@ -40,35 +68,6 @@ interface Props {
   /** 工具栏配置 */
   toolbarConfig?: string[];
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  modelValue: '',
-  readonly: false,
-  placeholder: '请输入内容...',
-  height: 300,
-  showToolbar: true,
-  toolbarConfig: () => [
-    'bold', 'italic', 'underline', 'strike',
-    '|',
-    'heading',
-    '|',
-    'bulletList', 'orderedList',
-    '|',
-    'link', 'image',
-    '|',
-    'table',
-    '|',
-    'align', 'highlight',
-    '|',
-    'undo', 'redo'
-  ]
-});
-
-const emit = defineEmits<{
-  (e: 'update:modelValue', value: string): void;
-  (e: 'focus', event: FocusEvent): void;
-  (e: 'blur', event: FocusEvent): void;
-}>();
 
 const message = useMessage();
 
@@ -130,18 +129,24 @@ const editor = useEditor({
 });
 
 // 监听外部值变化
-watch(() => props.modelValue, (newValue) => {
-  if (editor.value && newValue !== editor.value.getHTML()) {
-    editor.value.commands.setContent(newValue, false);
+watch(
+  () => props.modelValue,
+  newValue => {
+    if (editor.value && newValue !== editor.value.getHTML()) {
+      editor.value.commands.setContent(newValue, false);
+    }
   }
-});
+);
 
 // 监听只读状态变化
-watch(() => props.readonly, (newValue) => {
-  if (editor.value) {
-    editor.value.setEditable(!newValue);
+watch(
+  () => props.readonly,
+  newValue => {
+    if (editor.value) {
+      editor.value.setEditable(!newValue);
+    }
   }
-});
+);
 
 // 工具栏按钮是否可用
 function isActive(name: string, attrs?: Record<string, any>): boolean {
@@ -255,7 +260,7 @@ function getToolbarConfig() {
 
   for (const key of toolbarKeys) {
     if (key === '|') {
-      config.push({ key: 'divider-' + config.length, icon: '', title: '', action: 'divider' });
+      config.push({ key: `divider-${config.length}`, icon: '', title: '', action: 'divider' });
       continue;
     }
 
@@ -296,8 +301,18 @@ function handleToolbarClick(item: { action: string; attrs?: any }) {
 
 // 获取按钮样式
 function getButtonStyle(action: string): Record<string, string> {
-  const isActiveAction = ['bold', 'italic', 'underline', 'strike', 'bulletList', 'orderedList',
-    'blockquote', 'codeBlock', 'link', 'highlight'].includes(action);
+  const isActiveAction = [
+    'bold',
+    'italic',
+    'underline',
+    'strike',
+    'bulletList',
+    'orderedList',
+    'blockquote',
+    'codeBlock',
+    'link',
+    'highlight'
+  ].includes(action);
   const active = isActiveAction && isActive(action.split('-')[0]);
 
   return {
@@ -322,7 +337,7 @@ defineExpose({
 </script>
 
 <template>
-  <div class="rich-text-editor" :class="{ 'readonly': readonly }">
+  <div class="rich-text-editor" :class="{ readonly: readonly }">
     <!-- 工具栏 -->
     <div v-if="showToolbar && !readonly" class="editor-toolbar">
       <div class="toolbar-content">
@@ -330,12 +345,7 @@ defineExpose({
           <NDivider v-if="item.action === 'divider'" vertical class="toolbar-divider" />
           <NTooltip v-else :delay="300">
             <template #trigger>
-              <NButton
-                quaternary
-                size="small"
-                :style="getButtonStyle(item.action)"
-                @click="handleToolbarClick(item)"
-              >
+              <NButton quaternary size="small" :style="getButtonStyle(item.action)" @click="handleToolbarClick(item)">
                 <template #icon>
                   <Icon :icon="item.icon" aria-hidden="true" />
                 </template>

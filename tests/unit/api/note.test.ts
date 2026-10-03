@@ -2,17 +2,10 @@
  * 笔记 API 测试
  * @description 测试 note/index.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
-import {
-  fetchNoteList,
-  fetchNoteDetail,
-  saveNote,
-  fetchLabelList,
-  saveLabel
-} from '@/service/api/note';
+import { fetchLabelList, fetchNoteDetail, fetchNoteList, saveLabel, saveNote } from '@/service/api/note';
 
 const BASE_URL = '/api';
 
@@ -87,10 +80,12 @@ describe('saveNote - 保存笔记', () => {
   it('应成功保存笔记', async () => {
     mock.onPost(`${BASE_URL}/portal/note/operationNotes`).reply(200);
 
-    await expect(saveNote({
-      title: '新笔记',
-      content: '内容'
-    })).resolves.toBeDefined();
+    await expect(
+      saveNote({
+        title: '新笔记',
+        content: '内容'
+      })
+    ).resolves.toBeDefined();
   });
 
   it('应发送正确的笔记数据', async () => {
@@ -141,10 +136,12 @@ describe('saveLabel - 保存标签', () => {
   it('应成功保存标签', async () => {
     mock.onPost(`${BASE_URL}/portal/note/operationLabel`).reply(200);
 
-    await expect(saveLabel({
-      name: '新标签',
-      color: '#1890ff'
-    })).resolves.toBeDefined();
+    await expect(
+      saveLabel({
+        name: '新标签',
+        color: '#1890ff'
+      })
+    ).resolves.toBeDefined();
   });
 
   it('应发送正确的标签数据', async () => {

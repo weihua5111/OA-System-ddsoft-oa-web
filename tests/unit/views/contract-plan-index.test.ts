@@ -2,15 +2,16 @@
  * 合同计划管理页面测试
  * @description 合同计划管理测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
 import { ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api', () => ({
   fetchContractList: vi.fn(() => Promise.resolve({ code: 0, data: [] })),
   fetchPaymentPlanList: vi.fn(() => Promise.resolve({ code: 0, data: [] })),
   fetchPaymentRecordList: vi.fn(() => Promise.resolve({ code: 0, data: [] })),
-  fetchContractDashboard: vi.fn(() => Promise.resolve({ code: 0, data: {} })),
+  fetchContractDashboard: vi.fn(() => Promise.resolve({ code: 0, data: {} }))
 }));
 
 describe('ContractPlanIndex 组件测试', () => {
@@ -48,15 +49,11 @@ describe('ContractPlanIndex 组件测试', () => {
         }
 
         async function loadPaymentPlans(contractId: string) {
-          paymentPlanList.value = [
-            { id: '1', planDate: '2024-01-15', amount: 50000, status: 'pending' }
-          ];
+          paymentPlanList.value = [{ id: '1', planDate: '2024-01-15', amount: 50000, status: 'pending' }];
         }
 
         async function loadPaymentRecords(contractId: string) {
-          paymentRecordList.value = [
-            { id: '1', recordDate: '2024-01-10', amount: 20000, type: 'payment' }
-          ];
+          paymentRecordList.value = [{ id: '1', recordDate: '2024-01-10', amount: 20000, type: 'payment' }];
         }
 
         async function handleRefresh() {
@@ -104,7 +101,9 @@ describe('ContractPlanIndex 组件测试', () => {
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
   afterEach(() => wrapper?.unmount());
 
   describe('状态管理', () => {

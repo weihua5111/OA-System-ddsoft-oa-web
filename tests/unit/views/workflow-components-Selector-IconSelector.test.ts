@@ -4,24 +4,20 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 describe('IconSelector - 组件初始化测试', () => {
   it('应正确初始化图标数据', () => {
     const iconData = {
       selected: null as string | null,
       icons: [] as string[],
-      visible: false,
+      visible: false
     };
     expect(iconData.visible).toBe(false);
   });
 
   it('应正确加载图标列表', () => {
-    const icons = [
-      'material-symbols:home',
-      'material-symbols:settings',
-      'material-symbols:person',
-    ];
+    const icons = ['material-symbols:home', 'material-symbols:settings', 'material-symbols:person'];
     expect(icons).toHaveLength(3);
   });
 });

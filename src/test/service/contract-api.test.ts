@@ -1,12 +1,12 @@
-﻿/**
+/**
  * Contract 合同管理 API 测试
  * 测试合同管理模块的API调用
  *
  * @description 包含合同列表、详情、统计、提醒等 API 测试
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import axios from 'axios';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
 
 /**
@@ -87,9 +87,7 @@ const mockContractDetail = {
     status: 'executing',
     statusName: '执行中',
     content: '双方就软件开发事宜达成如下协议...',
-    files: [
-      { id: 'file-001', fileName: '合同扫描件.pdf', filePath: '/uploads/contract-001.pdf' }
-    ],
+    files: [{ id: 'file-001', fileName: '合同扫描件.pdf', filePath: '/uploads/contract-001.pdf' }],
     projectId: 'project-001',
     projectName: 'OA系统开发',
     parentContractId: null,
@@ -204,14 +202,17 @@ describe('Contract 合同管理 API 测试', () => {
       it('应当正确处理分页参数', async () => {
         mock.onGet(/\/api\/oa\/contract\/list/).reply(config => {
           const { pageNo = 1, pageSize = 10 } = config.params || {};
-          return [200, {
-            ...mockContractList,
-            data: {
-              ...mockContractList.data,
-              pageNum: pageNo,
-              pageSize
+          return [
+            200,
+            {
+              ...mockContractList,
+              data: {
+                ...mockContractList.data,
+                pageNum: pageNo,
+                pageSize
+              }
             }
-          }];
+          ];
         });
 
         const response = await axios.get('/api/oa/contract/list', {
@@ -228,11 +229,12 @@ describe('Contract 合同管理 API 测试', () => {
           let filtered = [...mockContractList.data.rows];
 
           if (keyword) {
-            filtered = filtered.filter(row =>
-              row.contractName.includes(keyword) ||
-              row.contractNo.includes(keyword) ||
-              row.partyA.includes(keyword) ||
-              row.partyB.includes(keyword)
+            filtered = filtered.filter(
+              row =>
+                row.contractName.includes(keyword) ||
+                row.contractNo.includes(keyword) ||
+                row.partyA.includes(keyword) ||
+                row.partyB.includes(keyword)
             );
           }
           if (contractType) {
@@ -458,7 +460,13 @@ describe('Contract 合同管理 API 测试', () => {
           code: 200,
           data: {
             list: [
-              { id: 'rem-001', contractNo: 'HT-2024-001', planName: '中期款', planAmount: 200000, planDate: '2024-06-01' },
+              {
+                id: 'rem-001',
+                contractNo: 'HT-2024-001',
+                planName: '中期款',
+                planAmount: 200000,
+                planDate: '2024-06-01'
+              },
               { id: 'rem-002', contractNo: 'HT-2024-002', planName: '尾款', planAmount: 50000, planDate: '2024-08-31' }
             ],
             total: 2
@@ -562,9 +570,11 @@ describe('Contract 合同管理 API 测试', () => {
 
     describe('fetchContractFileDownload - 下载合同文件', () => {
       it('应当正确获取文件下载链接', async () => {
-        mock.onGet('/api/oa/contract/file/download/file-001').reply(200, new Blob(['test'], { type: 'application/pdf' }), {
-          'Content-Type': 'application/pdf'
-        });
+        mock
+          .onGet('/api/oa/contract/file/download/file-001')
+          .reply(200, new Blob(['test'], { type: 'application/pdf' }), {
+            'Content-Type': 'application/pdf'
+          });
 
         const response = await axios.get('/api/oa/contract/file/download/file-001', {
           responseType: 'blob'

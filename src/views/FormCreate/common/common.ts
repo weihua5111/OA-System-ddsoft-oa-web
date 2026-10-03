@@ -46,7 +46,7 @@ export function calValuePrecision(_value: number | string, _precision?: number |
   let dLen = 0;
   let aArr: string[] | null = null;
 
-  if (dataStr.indexOf('.') >= 0) {
+  if (dataStr.includes('.')) {
     aArr = dataStr.split('.');
     dLen = aArr[aArr.length - 1].length;
   }

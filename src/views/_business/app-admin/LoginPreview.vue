@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { NCard, NSpin, useMessage } from 'naive-ui';
-
 import { fetchGetLoginPageConfig } from '@/service/api/app-admin';
 import AppSystemLogin from './Login.vue';
 

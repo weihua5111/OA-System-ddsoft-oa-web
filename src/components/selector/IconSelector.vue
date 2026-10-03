@@ -1,10 +1,3 @@
-﻿<template>
-  <div class="icon-selector">
-    <!-- 弹窗内容由外部控制 -->
-    <slot></slot>
-  </div>
-</template>
-
 <script setup lang="ts">
 /**
  * IconSelector - 图标选择器组件
@@ -17,12 +10,36 @@
  * 6. 本地上传功能
  * 7. 单选模式
  */
-import { ref, shallowRef, reactive, computed, watch, onMounted, h } from 'vue';
-import { NModal, NCard, NInput, NButton, NTabs, NTabPane, NGrid, NGridItem, NImage, NColorPicker, NSpin, NIcon, NTooltip, useMessage, NSpace, NForm, NFormItem, NRadioGroup, NRadio, NInputNumber, NUpload, NUploadDragger, NImagePreview, NEmpty } from 'naive-ui';
+import { computed, h, onMounted, reactive, ref, shallowRef, watch } from 'vue';
+import { useDebounceFn } from '@vueuse/core';
+import {
+  NButton,
+  NCard,
+  NColorPicker,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGrid,
+  NGridItem,
+  NIcon,
+  NImage,
+  NImagePreview,
+  NInput,
+  NInputNumber,
+  NModal,
+  NRadio,
+  NRadioGroup,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTooltip,
+  NUpload,
+  NUploadDragger,
+  useMessage
+} from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
 
-
-import { useDebounceFn } from '@vueuse/core';
 // 图标类型定义
 interface IconItem {
   id: string | number;
@@ -149,9 +166,8 @@ async function loadIconTypes() {
 async function loadIcons() {
   loading.value = true;
   try {
-    const category = activeMainTab.value === 'system' ? '' :
-                      activeMainTab.value === 'my' ? 'my' : 'favorite';
-    
+    const category = activeMainTab.value === 'system' ? '' : activeMainTab.value === 'my' ? 'my' : 'favorite';
+
     let url = '/api/admin/icon/findIconBy';
     let params: IconQueryParams = {
       delFlag: '0',
@@ -233,10 +249,10 @@ function selectIcon(icon: IconItem) {
   [...systemIcons.value, ...myIcons.value, ...favoriteIcons.value].forEach(i => {
     i.selected = false;
   });
-  
+
   icon.selected = true;
   currentIcon.value = icon;
-  
+
   Object.assign(iconForm, {
     id: icon.id,
     name: icon.name,
@@ -390,14 +406,17 @@ function getFullImageUrl(image: string): string {
   return `${iconApi}${image}`;
 }
 
-watch(() => props.visible, (newVal) => {
-  if (newVal) {
-    searchKeyword.value = '';
-    currentIcon.value = null;
-    loadIconTypes();
-    loadIcons();
+watch(
+  () => props.visible,
+  newVal => {
+    if (newVal) {
+      searchKeyword.value = '';
+      currentIcon.value = null;
+      loadIconTypes();
+      loadIcons();
+    }
   }
-});
+);
 
 const currentIcons = computed(() => {
   switch (activeMainTab.value) {
@@ -438,7 +457,11 @@ function renderIconGrid() {
         })
       ];
       if (icon.selected) {
-        children.push(h(NIcon, { class: 'check-overlay' }, () => h(Icon, { icon: 'ph:check-circle-fill', style: { color: '#18a058' } })));
+        children.push(
+          h(NIcon, { class: 'check-overlay' }, () =>
+            h(Icon, { icon: 'ph:check-circle-fill', style: { color: '#18a058' } })
+          )
+        );
       }
       return h(
         'div',
@@ -455,41 +478,57 @@ function renderIconGrid() {
 
 function renderPreviewPanel() {
   const children: ReturnType<typeof h>[] = [
-    h('div', { class: 'preview-header' }, [
-      h('span', { class: 'preview-title' }, '预览')
-    ])
+    h('div', { class: 'preview-header' }, [h('span', { class: 'preview-title' }, '预览')])
   ];
   if (currentIcon.value) {
     children.push(
-      h(NTooltip, null, {
-        default: () => iconForm.collection ? '取消收藏' : '添加收藏'
-      }, h(NIcon, {
-        class: `favorite-btn ${iconForm.collection ? 'active' : ''}`,
-        onClick: toggleFavorite
-      }, () => h(Icon, { icon: iconForm.collection ? 'ph:heart-fill' : 'ph:heart', style: { color: iconForm.collection ? '#ff6b6b' : '#999' } })))
+      h(
+        NTooltip,
+        null,
+        {
+          default: () => (iconForm.collection ? '取消收藏' : '添加收藏')
+        },
+        h(
+          NIcon,
+          {
+            class: `favorite-btn ${iconForm.collection ? 'active' : ''}`,
+            onClick: toggleFavorite
+          },
+          () =>
+            h(Icon, {
+              icon: iconForm.collection ? 'ph:heart-fill' : 'ph:heart',
+              style: { color: iconForm.collection ? '#ff6b6b' : '#999' }
+            })
+        )
+      )
     );
   }
   const imageWrapperChildren: ReturnType<typeof h>[] = currentIcon.value
-    ? [h(NImage, {
-        src: getFullImageUrl(iconForm.image),
-        width: iconForm.width,
-        height: iconForm.length,
-        style: { color: iconForm.color },
-        previewDisabled: true
-      })]
+    ? [
+        h(NImage, {
+          src: getFullImageUrl(iconForm.image),
+          width: iconForm.width,
+          height: iconForm.length,
+          style: { color: iconForm.color },
+          previewDisabled: true
+        })
+      ]
     : [h('span', { class: 'no-icon-text' }, '选择图标以预览')];
   children.push(
     h('div', { class: 'preview-image-wrapper' }, imageWrapperChildren),
     h(NForm, { labelPlacement: 'left', labelWidth: 50, size: 'small' }, () => {
       const formChildren: ReturnType<typeof h>[] = [
         h(NFormItem, { label: '模式' }, () =>
-          h(NRadioGroup, {
-            value: iconForm.operation,
-            'onUpdate:value': (val: number) => { iconForm.operation = val; }
-          }, () => [
-            h(NRadio, { value: 0 }, () => '默认'),
-            h(NRadio, { value: 1 }, () => '自定义')
-          ])
+          h(
+            NRadioGroup,
+            {
+              value: iconForm.operation,
+              'onUpdate:value': (val: number) => {
+                iconForm.operation = val;
+              }
+            },
+            () => [h(NRadio, { value: 0 }, () => '默认'), h(NRadio, { value: 1 }, () => '自定义')]
+          )
         )
       ];
       if (iconForm.operation === 1) {
@@ -497,7 +536,9 @@ function renderPreviewPanel() {
           h(NFormItem, { label: '颜色' }, () =>
             h(NColorPicker, {
               value: iconForm.color,
-              'onUpdate:value': (val: string) => { iconForm.color = val; },
+              'onUpdate:value': (val: string) => {
+                iconForm.color = val;
+              },
               showAlpha: true,
               modes: ['rgb', 'hex']
             })
@@ -509,7 +550,9 @@ function renderPreviewPanel() {
           h(NSpace, { align: 'center', size: 8 }, () => [
             h(NInputNumber, {
               value: iconForm.width,
-              'onUpdate:value': (val: number | null) => { if (val) iconForm.width = val; },
+              'onUpdate:value': (val: number | null) => {
+                if (val) iconForm.width = val;
+              },
               min: 1,
               max: 87,
               size: 'small',
@@ -518,7 +561,9 @@ function renderPreviewPanel() {
             h('span', {}, 'x'),
             h(NInputNumber, {
               value: iconForm.length,
-              'onUpdate:value': (val: number | null) => { if (val) iconForm.length = val; },
+              'onUpdate:value': (val: number | null) => {
+                if (val) iconForm.length = val;
+              },
               min: 1,
               max: 87,
               size: 'small',
@@ -530,13 +575,16 @@ function renderPreviewPanel() {
       return formChildren;
     })
   );
-  return h(
-    'div',
-    { class: 'preview-panel' },
-    children
-  );
+  return h('div', { class: 'preview-panel' }, children);
 }
 </script>
+
+<template>
+  <div class="icon-selector">
+    <!-- 弹窗内容由外部控制 -->
+    <slot></slot>
+  </div>
+</template>
 
 <style scoped>
 .icon-selector {
@@ -601,7 +649,13 @@ function renderPreviewPanel() {
   background: rgb(var(--container-bg-color));
   border-radius: 4px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .icon-grid-item:hover {
@@ -644,7 +698,13 @@ function renderPreviewPanel() {
 
 .favorite-btn {
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   padding: 4px;
   border-radius: 4px;
 }

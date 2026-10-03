@@ -2,9 +2,9 @@
  * 人员管理首页测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
-import { ref, reactive, nextTick } from 'vue';
+import { nextTick, reactive, ref } from 'vue';
+import { flushPromises, mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock naive-ui 组件
 vi.mock('naive-ui', () => ({
@@ -272,7 +272,7 @@ describe('人员管理首页 - 数据格式化测试', () => {
   it('应正确格式化人员数量', () => {
     const formatCount = (count: number) => {
       if (count >= 10000) {
-        return (count / 10000).toFixed(1) + '万';
+        return `${(count / 10000).toFixed(1)}万`;
       }
       return count.toString();
     };
@@ -384,13 +384,9 @@ describe('人员管理首页 - 统计计算测试', () => {
       return counts;
     };
 
-    const personnel = [
-      { department: '技术部' },
-      { department: '技术部' },
-      { department: '市场部' }
-    ];
+    const personnel = [{ department: '技术部' }, { department: '技术部' }, { department: '市场部' }];
 
-    expect(calcDeptCount(personnel)).toEqual({ '技术部': 2, '市场部': 1 });
+    expect(calcDeptCount(personnel)).toEqual({ 技术部: 2, 市场部: 1 });
     expect(calcDeptCount([])).toEqual({});
   });
 
@@ -399,12 +395,7 @@ describe('人员管理首页 - 统计计算测试', () => {
       return personnel.filter(p => p.status === 'probation');
     };
 
-    const personnel = [
-      { status: 'active' },
-      { status: 'probation' },
-      { status: 'probation' },
-      { status: 'resigned' }
-    ];
+    const personnel = [{ status: 'active' }, { status: 'probation' }, { status: 'probation' }, { status: 'resigned' }];
 
     expect(filterProbation(personnel)).toHaveLength(2);
   });
@@ -412,9 +403,7 @@ describe('人员管理首页 - 统计计算测试', () => {
   it('应正确排序人员列表', () => {
     const sortByName = (list: Array<{ name: string }>, order: 'asc' | 'desc' = 'asc') => {
       return [...list].sort((a, b) => {
-        return order === 'asc'
-          ? a.name.localeCompare(b.name)
-          : b.name.localeCompare(a.name);
+        return order === 'asc' ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name);
       });
     };
 
@@ -437,9 +426,7 @@ describe('人员管理首页 - 提醒功能测试', () => {
     };
 
     const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-    const personnel = [
-      { name: '张三', probationEndDate: tomorrow }
-    ];
+    const personnel = [{ name: '张三', probationEndDate: tomorrow }];
 
     expect(generateProbationReminders(personnel)).toHaveLength(1);
   });
@@ -456,9 +443,7 @@ describe('人员管理首页 - 提醒功能测试', () => {
     };
 
     const fifteenDaysLater = new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString();
-    const contracts = [
-      { employeeName: '张三', endDate: fifteenDaysLater }
-    ];
+    const contracts = [{ employeeName: '张三', endDate: fifteenDaysLater }];
 
     expect(generateContractReminders(contracts)).toHaveLength(1);
   });

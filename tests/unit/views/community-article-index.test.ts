@@ -2,30 +2,54 @@
  * Community Article Index 社区文章列表页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/community', () => ({
   fetchArticleList: vi.fn(),
   fetchArticleDetail: vi.fn(),
   fetchArticleDelete: vi.fn(),
-  fetchArticlePublish: vi.fn(),
+  fetchArticlePublish: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/community/article', name: 'communityarticle', component: { template: '<div>Article</div>' } },
+  { path: '/community/article', name: 'communityarticle', component: { template: '<div>Article</div>' } }
 ];
 
 const mockArticleList = {
   code: 200,
   data: {
     list: [
-      { id: '1', articleTitle: '测试文章1', articleContent: '内容1', auditStatus: 'pending', topFlag: '0', eliteFlag: '0', readCount: 100, likeCount: 10, commentCount: 5, userName: '用户1', createTime: '2024-01-01' },
-      { id: '2', articleTitle: '测试文章2', articleContent: '内容2', auditStatus: 'approved', topFlag: '1', eliteFlag: '1', readCount: 200, likeCount: 20, commentCount: 10, userName: '用户2', createTime: '2024-01-02' },
+      {
+        id: '1',
+        articleTitle: '测试文章1',
+        articleContent: '内容1',
+        auditStatus: 'pending',
+        topFlag: '0',
+        eliteFlag: '0',
+        readCount: 100,
+        likeCount: 10,
+        commentCount: 5,
+        userName: '用户1',
+        createTime: '2024-01-01'
+      },
+      {
+        id: '2',
+        articleTitle: '测试文章2',
+        articleContent: '内容2',
+        auditStatus: 'approved',
+        topFlag: '1',
+        eliteFlag: '1',
+        readCount: 200,
+        likeCount: 20,
+        commentCount: 10,
+        userName: '用户2',
+        createTime: '2024-01-02'
+      }
     ],
-    total: 2,
-  },
+    total: 2
+  }
 };
 
 describe('Community Article - 页面加载测试', () => {
@@ -53,7 +77,10 @@ describe('Community Article - 页面加载测试', () => {
 
   it('应正确加载文章详情', async () => {
     const { fetchArticleDetail } = await import('@/service/api/community');
-    (fetchArticleDetail as ReturnType<typeof vi.fn>).mockResolvedValue({ code: 200, data: mockArticleList.data.list[0] });
+    (fetchArticleDetail as ReturnType<typeof vi.fn>).mockResolvedValue({
+      code: 200,
+      data: mockArticleList.data.list[0]
+    });
     const result = await fetchArticleDetail('1');
     expect(result.data.articleTitle).toBe('测试文章1');
   });
@@ -129,7 +156,7 @@ describe('Community Article - 数据显示测试', () => {
       const map: Record<string, { type: string; text: string }> = {
         pending: { type: 'warning', text: '待审核' },
         approved: { type: 'success', text: '已通过' },
-        rejected: { type: 'error', text: '已拒绝' },
+        rejected: { type: 'error', text: '已拒绝' }
       };
       return map[status] || { type: 'default', text: '未知' };
     };
@@ -163,7 +190,13 @@ describe('Community Article - 路由导航测试', () => {
   });
 
   it('应正确处理发布页面跳转', () => {
-    const router = createRouter({ history: createWebHistory(), routes: [...routes, { path: '/community/article/publish', name: 'publish', component: { template: '<div>Publish</div>' } }] });
+    const router = createRouter({
+      history: createWebHistory(),
+      routes: [
+        ...routes,
+        { path: '/community/article/publish', name: 'publish', component: { template: '<div>Publish</div>' } }
+      ]
+    });
     expect(router.getRoutes().some(r => r.name === 'publish')).toBe(true);
   });
 });

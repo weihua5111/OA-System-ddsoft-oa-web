@@ -1,23 +1,99 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+
+// 20260429-支持动态标题配置
+withDefaults(
+  defineProps<{
+    showBuiltinTitle?: boolean;
+    builtinTitle?: string;
+    builtinMore?: {
+      enabled?: boolean;
+      text?: string;
+      url?: string;
+      openMode?: 'modal' | 'newWindow';
+      modalSize?: {
+        sizeMode?: 'default' | 'custom';
+        width?: number;
+        height?: number;
+      };
+    };
+  }>(),
+  {
+    showBuiltinTitle: true,
+    builtinMore: () => ({ enabled: true }),
+    title: '统计图表'
+  }
+);
+const chartType = ref('bar');
+
+const stats = ref([
+  { id: 1, label: '总收入', value: '¥258.6万', change: 12.5, color: '#1890ff' },
+  { id: 2, label: '总订单', value: '3,567笔', change: 8.2, color: '#52c41a' },
+  { id: 3, label: '转化率', value: '23.5%', change: -2.1, color: '#fa8c16' },
+  { id: 4, label: '用户数', value: '1.28万', change: 15.8, color: '#722ed1' }
+]);
+
+const chartData = ref([
+  { label: '1月', value: 120, color: 'primary' },
+  { label: '2月', value: 145, color: 'primary' },
+  { label: '3月', value: 132, color: 'primary' },
+  { label: '4月', value: 168, color: 'success' },
+  { label: '5月', value: 156, color: 'success' },
+  { label: '6月', value: 189, color: 'success' },
+  { label: '7月', value: 210, color: 'success' }
+]);
+
+const maxValue = computed(() => Math.max(...chartData.value.map(d => d.value)));
+
+const pieData = ref([
+  { label: '产品A', value: 45, color: '#1890ff', style: { '--percent': '45%', '--color': '#1890ff' } },
+  { label: '产品B', value: 30, color: '#52c41a', style: { '--percent': '30%', '--color': '#52c41a' } },
+  { label: '产品C', value: 15, color: '#fa8c16', style: { '--percent': '15%', '--color': '#fa8c16' } },
+  { label: '其他', value: 10, color: '#d9d9d9', style: { '--percent': '10%', '--color': '#d9d9d9' } }
+]);
+
+const tableData = ref([
+  { id: 1, name: '销售额', current: '¥125.8万', target: '¥150万', percent: 84, color: '#1890ff' },
+  { id: 2, name: '新客户', current: '234人', target: '300人', percent: 78, color: '#52c41a' },
+  { id: 3, name: '订单量', current: '1,567笔', target: '2,000笔', percent: 78, color: '#722ed1' },
+  { id: 4, name: '好评率', current: '96.5%', target: '95%', percent: 100, color: '#fa8c16' }
+]);
+
+// 20260429-更多按钮点击处理
+const handleBuiltinMore = () => {
+  if (builtinMore?.url) {
+    if (builtinMore?.openMode === 'newWindow') {
+      window.open(builtinMore.url, '_blank');
+    } else {
+      console.log('跳转至:', builtinMore.url);
+    }
+  } else {
+    console.log('更多按钮点击');
+  }
+};
+
+const formatAbs = (value: number) => {
+  return Math.abs(value);
+};
+</script>
+
 <template>
   <div class="statistical-panel-viewer">
     <!-- 20260429-显示内置标题：根据配置控制标题栏显示 -->
     <div v-if="showBuiltinTitle !== false" class="panel-header">
       <span class="title">{{ builtinTitle || title }}</span>
       <div class="header-actions">
-        <el-select v-model="chartType" size="small" class="chart-select">
-          <el-option value="line" label="折线图" />
-          <el-option value="bar" label="柱状图" />
-          <el-option value="pie" label="饼图" />
-          <el-option value="area" label="面积图" />
-        </el-select>
-        <el-button size="small">导出</el-button>
-        <el-button
-          v-if="builtinMore?.enabled !== false"
-          type="primary"
-          link
-          size="small"
-          @click="handleBuiltinMore"
-        >{{ builtinMore?.text || '更多' }}<i class="el-icon-arrow-right"></i></el-button>
+        <ElSelect v-model="chartType" size="small" class="chart-select">
+          <ElOption value="line" label="折线图" />
+          <ElOption value="bar" label="柱状图" />
+          <ElOption value="pie" label="饼图" />
+          <ElOption value="area" label="面积图" />
+        </ElSelect>
+        <ElButton size="small">导出</ElButton>
+        <ElButton v-if="builtinMore?.enabled !== false" type="primary" link size="small" @click="handleBuiltinMore">
+          {{ builtinMore?.text || '更多' }}
+          <i class="el-icon-arrow-right"></i>
+        </ElButton>
       </div>
     </div>
     <div class="panel-content">
@@ -26,11 +102,19 @@
           <div class="stat-label">{{ stat.label }}</div>
           <div class="stat-value" :style="{ color: stat.color }">{{ stat.value }}</div>
           <div class="stat-change" :class="stat.change > 0 ? 'up' : 'down'">
-            <svg v-if="stat.change > 0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="18 15 12 9 6 15"/>
+            <svg
+              v-if="stat.change > 0"
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <polyline points="18 15 12 9 6 15" />
             </svg>
             <svg v-else width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="6 9 12 15 18 9"/>
+              <polyline points="6 9 12 15 18 9" />
             </svg>
             {{ formatAbs(stat.change) }}%
           </div>
@@ -41,7 +125,7 @@
         <div class="chart-area" :class="'chart-' + chartType">
           <template v-if="chartType === 'pie'">
             <div class="pie-chart">
-              <div class="pie-slice" v-for="(slice, index) in pieData" :key="index" :style="slice.style"></div>
+              <div v-for="(slice, index) in pieData" :key="index" class="pie-slice" :style="slice.style"></div>
             </div>
             <div class="pie-legend">
               <div v-for="item in pieData" :key="item.label" class="legend-item">
@@ -82,7 +166,7 @@
           <span class="row-value">{{ row.current }}</span>
           <span class="row-target">{{ row.target }}</span>
           <div class="row-progress">
-            <el-progress :percentage="row.percent" :stroke-width="8" :show-text="false" :color="row.color" />
+            <ElProgress :percentage="row.percent" :stroke-width="8" :show-text="false" :color="row.color" />
             <span class="progress-text">{{ row.percent }}%</span>
           </div>
         </div>
@@ -91,88 +175,12 @@
   </div>
 </template>
 
-<script setup lang="ts">
-import { ref, computed } from 'vue'
-
-// 20260429-支持动态标题配置
-withDefaults(defineProps<{
-  showBuiltinTitle?: boolean
-  builtinTitle?: string
-  builtinMore?: {
-    enabled?: boolean
-    text?: string
-    url?: string
-    openMode?: 'modal' | 'newWindow'
-    modalSize?: {
-      sizeMode?: 'default' | 'custom'
-      width?: number
-      height?: number
-    }
-  }
-}>(), {
-  showBuiltinTitle: true,
-  builtinMore: () => ({ enabled: true }),
-  title: '统计图表'
-})
-const chartType = ref('bar')
-
-const stats = ref([
-  { id: 1, label: '总收入', value: '¥258.6万', change: 12.5, color: '#1890ff' },
-  { id: 2, label: '总订单', value: '3,567笔', change: 8.2, color: '#52c41a' },
-  { id: 3, label: '转化率', value: '23.5%', change: -2.1, color: '#fa8c16' },
-  { id: 4, label: '用户数', value: '1.28万', change: 15.8, color: '#722ed1' }
-])
-
-const chartData = ref([
-  { label: '1月', value: 120, color: 'primary' },
-  { label: '2月', value: 145, color: 'primary' },
-  { label: '3月', value: 132, color: 'primary' },
-  { label: '4月', value: 168, color: 'success' },
-  { label: '5月', value: 156, color: 'success' },
-  { label: '6月', value: 189, color: 'success' },
-  { label: '7月', value: 210, color: 'success' }
-])
-
-const maxValue = computed(() => Math.max(...chartData.value.map(d => d.value)))
-
-const pieData = ref([
-  { label: '产品A', value: 45, color: '#1890ff', style: { '--percent': '45%', '--color': '#1890ff' } },
-  { label: '产品B', value: 30, color: '#52c41a', style: { '--percent': '30%', '--color': '#52c41a' } },
-  { label: '产品C', value: 15, color: '#fa8c16', style: { '--percent': '15%', '--color': '#fa8c16' } },
-  { label: '其他', value: 10, color: '#d9d9d9', style: { '--percent': '10%', '--color': '#d9d9d9' } }
-])
-
-const tableData = ref([
-  { id: 1, name: '销售额', current: '¥125.8万', target: '¥150万', percent: 84, color: '#1890ff' },
-  { id: 2, name: '新客户', current: '234人', target: '300人', percent: 78, color: '#52c41a' },
-  { id: 3, name: '订单量', current: '1,567笔', target: '2,000笔', percent: 78, color: '#722ed1' },
-  { id: 4, name: '好评率', current: '96.5%', target: '95%', percent: 100, color: '#fa8c16' }
-])
-
-// 20260429-更多按钮点击处理
-const handleBuiltinMore = () => {
-  if (builtinMore?.url) {
-    if (builtinMore?.openMode === 'newWindow') {
-      window.open(builtinMore.url, '_blank')
-    } else {
-      console.log('跳转至:', builtinMore.url)
-    }
-  } else {
-    console.log('更多按钮点击')
-  }
-}
-
-const formatAbs = (value: number) => {
-  return Math.abs(value);
-};
-</script>
-
 <style lang="scss" scoped>
 .statistical-panel-viewer {
   width: 100%;
   min-height: 100%;
   background: #fff;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
 .panel-header {
@@ -319,12 +327,7 @@ const formatAbs = (value: number) => {
   width: 150px;
   height: 150px;
   border-radius: 50%;
-  background: conic-gradient(
-    #1890ff 0deg 162deg,
-    #52c41a 162deg 270deg,
-    #fa8c16 270deg 324deg,
-    #d9d9d9 324deg 360deg
-  );
+  background: conic-gradient(#1890ff 0deg 162deg, #52c41a 162deg 270deg, #fa8c16 270deg 324deg, #d9d9d9 324deg 360deg);
   position: relative;
   margin: 0 auto;
 

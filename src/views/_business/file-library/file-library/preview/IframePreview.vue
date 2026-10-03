@@ -4,9 +4,17 @@
  *
  * 用于不支持直接预览的文件格式，通过后端转换服务进行预览
  */
-import { ref, computed, onMounted, watch } from 'vue';
-import { NSpin, NEmpty, NButton, NIcon, useMessage } from 'naive-ui';
+import { computed, onMounted, ref, watch } from 'vue';
+import { NButton, NEmpty, NIcon, NSpin, useMessage } from 'naive-ui';
 
+const props = withDefaults(defineProps<Props>(), {
+  height: 600
+});
+
+const emit = defineEmits<{
+  (e: 'load'): void;
+  (e: 'error', error: Error): void;
+}>();
 
 defineOptions({
   name: 'IframePreview'
@@ -25,15 +33,6 @@ interface Props {
   /** 高度 */
   height?: string | number;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  height: 600
-});
-
-const emit = defineEmits<{
-  (e: 'load'): void;
-  (e: 'error', error: Error): void;
-}>();
 
 const message = useMessage();
 

@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 骨架屏组件
  * 防止 CLS (Cumulative Layout Shift)
@@ -31,14 +31,14 @@ const skeletonStyle = computed(() => {
   const baseStyle = {
     height: props.height,
     width: props.width,
-    borderRadius: props.borderRadius,
+    borderRadius: props.borderRadius
   };
 
   if (props.type === 'circle') {
     return {
       ...baseStyle,
       width: props.height,
-      borderRadius: '50%',
+      borderRadius: '50%'
     };
   }
 
@@ -47,7 +47,7 @@ const skeletonStyle = computed(() => {
       ...baseStyle,
       height: '16px',
       width: '100%',
-      borderRadius: '4px',
+      borderRadius: '4px'
     };
   }
 

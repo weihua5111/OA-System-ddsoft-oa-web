@@ -10,19 +10,28 @@
  * 与j前端 ProcessDefSet.vue 中的效率评价设置 100%对齐
  */
 import { defineOptions } from 'vue';
-import { ref, computed, watch } from 'vue';
-import { NCard, NGrid, NGi, NFormItem, NSwitch, NInputNumber, NSelect, NRadioGroup, NRadio, NRate, NInput, NButton, NSpace, NAlert, NColorPicker, useMessage } from 'naive-ui';
-
+import { computed, ref, watch } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NColorPicker,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NRadio,
+  NRadioGroup,
+  NRate,
+  NSelect,
+  NSpace,
+  NSwitch,
+  useMessage
+} from 'naive-ui';
 import Icon from '@/components/common/Icon.vue';
-import type { EfficiencyConfig, EfficiencyRuleItem, EfficiencyOperator } from '../types';
+import type { EfficiencyConfig, EfficiencyOperator, EfficiencyRuleItem } from '../types';
 import { EFFICIENCY_OPERATOR_LIST } from '../types';
-
-defineOptions({ name: 'EfficiencyConfigPanel' });
-
-interface Props {
-  /** 效率配置 */
-  efficiencyConfig: EfficiencyConfig;
-}
 
 const props = withDefaults(defineProps<Props>(), {
   efficiencyConfig: () => ({
@@ -34,6 +43,13 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   (e: 'update:efficiencyConfig', value: EfficiencyConfig): void;
 }>();
+
+defineOptions({ name: 'EfficiencyConfigPanel' });
+
+interface Props {
+  /** 效率配置 */
+  efficiencyConfig: EfficiencyConfig;
+}
 
 const message = useMessage();
 
@@ -112,20 +128,13 @@ function showMinTwo(operator: EfficiencyOperator): boolean {
       <NGi>
         <NCard title="效率评价设置" size="small">
           <NFormItem label="启用效率评价">
-            <NSwitch
-              :value="efficiencyConfig.enabled"
-              @update:value="toggleEnabled"
-            />
+            <NSwitch :value="efficiencyConfig.enabled" @update:value="toggleEnabled" />
             <span class="tip-text">按大于、大于等于、小于、小于等于、介于顺序进行配置</span>
           </NFormItem>
 
           <template v-if="efficiencyConfig.enabled">
             <div class="rules-container">
-              <div
-                v-for="(rule, index) in efficiencyConfig.rules"
-                :key="index"
-                class="rule-item"
-              >
+              <div v-for="(rule, index) in efficiencyConfig.rules" :key="index" class="rule-item">
                 <div class="rule-row">
                   <span class="rule-label">当办理耗时</span>
 
@@ -157,10 +166,7 @@ function showMinTwo(operator: EfficiencyOperator): boolean {
 
                   <span class="rule-label">分钟时，评星为：</span>
 
-                  <NRate
-                    :value="rule.starNum"
-                    @update:value="val => updateRule(index, 'starNum', val)"
-                  />
+                  <NRate :value="rule.starNum" @update:value="val => updateRule(index, 'starNum', val)" />
 
                   <span class="rule-label">文字为：</span>
 
@@ -173,31 +179,19 @@ function showMinTwo(operator: EfficiencyOperator): boolean {
 
                   <NColorPicker
                     :value="rule.starAliasColor"
-                    :swatches="[
-                      '#18a058', '#2080f0', '#faad14', '#f5222d',
-                      '#722ed1', '#13c2c2', '#eb2f96', '#fa541c'
-                    ]"
+                    :swatches="['#18a058', '#2080f0', '#faad14', '#f5222d', '#722ed1', '#13c2c2', '#eb2f96', '#fa541c']"
                     style="width: 60px"
                     @update:value="val => updateRule(index, 'starAliasColor', val)"
                   />
 
                   <NSpace>
-                    <NButton
-                      type="primary"
-                      text
-                      @click="addRule"
-                    >
+                    <NButton type="primary" text @click="addRule">
                       <template #icon>
                         <Icon icon="ant-design:plus-outlined" aria-hidden="true" />
                       </template>
                     </NButton>
 
-                    <NButton
-                      v-if="efficiencyConfig.rules.length > 1"
-                      type="error"
-                      text
-                      @click="deleteRule(index)"
-                    >
+                    <NButton v-if="efficiencyConfig.rules.length > 1" type="error" text @click="deleteRule(index)">
                       <template #icon>
                         <Icon icon="ant-design:delete-outlined" aria-hidden="true" />
                       </template>
@@ -217,10 +211,22 @@ function showMinTwo(operator: EfficiencyOperator): boolean {
             <span>效率评价说明</span>
           </template>
           <ul class="tips-list">
-            <li><strong>效率评价：</strong>根据办理耗时自动计算评星和别名</li>
-            <li><strong>评星规则：</strong>可设置1-5颗星，颜色用于在流程图中显示</li>
-            <li><strong>操作符顺序：</strong>按配置顺序匹配，第一个满足条件的规则生效</li>
-            <li><strong>分钟计算：</strong>从本步骤接收到提交之间的时间</li>
+            <li>
+              <strong>效率评价：</strong>
+              根据办理耗时自动计算评星和别名
+            </li>
+            <li>
+              <strong>评星规则：</strong>
+              可设置1-5颗星，颜色用于在流程图中显示
+            </li>
+            <li>
+              <strong>操作符顺序：</strong>
+              按配置顺序匹配，第一个满足条件的规则生效
+            </li>
+            <li>
+              <strong>分钟计算：</strong>
+              从本步骤接收到提交之间的时间
+            </li>
           </ul>
         </NAlert>
       </NGi>

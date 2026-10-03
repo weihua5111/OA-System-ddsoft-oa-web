@@ -2,29 +2,55 @@
  * 系统设计测试
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/system-design', () => ({
   fetchGetSystemDesignList: vi.fn(),
   fetchDeleteSystemDesign: vi.fn(),
   fetchBatchDeleteSystemDesign: vi.fn(),
-  fetchUpdateSystemDesign: vi.fn(),
+  fetchUpdateSystemDesign: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/system-design', name: 'system-design', component: { template: '<div>SystemDesign</div>' } },
+  { path: '/system-design', name: 'system-design', component: { template: '<div>SystemDesign</div>' } }
 ];
 
-const mockDesignList = createPaginatedResponse([
-  { id: 1, name: '右键菜单A', code: 'menu_a', type: 1, description: '右键菜单配置', status: 0, createTime: '2024-01-01' },
-  { id: 2, name: '页面设计B', code: 'page_b', type: 2, description: '页面设计器', status: 0, createTime: '2024-01-02' },
-  { id: 3, name: '组件配置C', code: 'component_c', type: 3, description: '组件配置', status: 1, createTime: '2024-01-03' },
-], 3);
+const mockDesignList = createPaginatedResponse(
+  [
+    {
+      id: 1,
+      name: '右键菜单A',
+      code: 'menu_a',
+      type: 1,
+      description: '右键菜单配置',
+      status: 0,
+      createTime: '2024-01-01'
+    },
+    {
+      id: 2,
+      name: '页面设计B',
+      code: 'page_b',
+      type: 2,
+      description: '页面设计器',
+      status: 0,
+      createTime: '2024-01-02'
+    },
+    {
+      id: 3,
+      name: '组件配置C',
+      code: 'component_c',
+      type: 3,
+      description: '组件配置',
+      status: 1,
+      createTime: '2024-01-03'
+    }
+  ],
+  3
+);
 
 describe('系统设计 - 页面加载', () => {
   let router: ReturnType<typeof createRouter>;
@@ -50,7 +76,9 @@ describe('系统设计 - 页面加载', () => {
 });
 
 describe('系统设计 - 数据操作', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('应正确删除设计项', async () => {
     const { fetchDeleteSystemDesign } = await import('@/service/api/system-design');

@@ -2,24 +2,49 @@
  * Community Question Index 社区问答列表页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/community', () => ({
   fetchQuestionList: vi.fn(),
   fetchQuestionDetail: vi.fn(),
-  fetchQuestionDelete: vi.fn(),
+  fetchQuestionDelete: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/community/question', name: 'communityquestion', component: { template: '<div>Question</div>' } },
+  { path: '/community/question', name: 'communityquestion', component: { template: '<div>Question</div>' } }
 ];
 
 const mockQuestionList = {
   list: [
-    { id: '1', title: '如何学习Vue3？', comment: '我是一名前端开发者，想学习Vue3', tag: 'Vue', topFlag: '0', eliteFlag: '1', answerCount: 5, readCount: 100, likeCount: 10, userName: '用户1', userPhoto: '', createTime: '2024-01-01' },
-    { id: '2', title: 'TypeScript好难啊', comment: 'TypeScript类型系统好复杂', tag: 'TypeScript', topFlag: '1', eliteFlag: '0', answerCount: 3, readCount: 50, likeCount: 5, userName: '用户2', createTime: '2024-01-02' },
+    {
+      id: '1',
+      title: '如何学习Vue3？',
+      comment: '我是一名前端开发者，想学习Vue3',
+      tag: 'Vue',
+      topFlag: '0',
+      eliteFlag: '1',
+      answerCount: 5,
+      readCount: 100,
+      likeCount: 10,
+      userName: '用户1',
+      userPhoto: '',
+      createTime: '2024-01-01'
+    },
+    {
+      id: '2',
+      title: 'TypeScript好难啊',
+      comment: 'TypeScript类型系统好复杂',
+      tag: 'TypeScript',
+      topFlag: '1',
+      eliteFlag: '0',
+      answerCount: 3,
+      readCount: 50,
+      likeCount: 5,
+      userName: '用户2',
+      createTime: '2024-01-02'
+    }
   ],
   total: 2
 };

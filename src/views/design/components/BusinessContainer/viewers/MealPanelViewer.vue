@@ -1,3 +1,113 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+
+// 20260429-支持动态标题配置
+withDefaults(
+  defineProps<{
+    showBuiltinTitle?: boolean;
+    builtinTitle?: string;
+    builtinMore?: {
+      enabled?: boolean;
+      text?: string;
+      url?: string;
+      openMode?: 'modal' | 'newWindow';
+      modalSize?: {
+        sizeMode?: 'default' | 'custom';
+        width?: number;
+        height?: number;
+      };
+    };
+  }>(),
+  {
+    showBuiltinTitle: true,
+    builtinMore: () => ({ enabled: true })
+  }
+);
+
+const currentWeek = ref('this');
+const selectedDate = ref('');
+const lunchEnabled = ref(false);
+const dinnerEnabled = ref(false);
+const selectedLunchPkg = ref<number | null>(null);
+const selectedDinnerPkg = ref<number | null>(null);
+const selectedMeals = computed(() => {
+  const meals: string[] = [];
+  if (lunchEnabled.value) meals.push('lunch');
+  if (dinnerEnabled.value) meals.push('dinner');
+  return meals;
+});
+const remark = ref('');
+
+const weekDays = ref([
+  { weekday: '周一', date: '2026-04-27', dateNum: 27, isToday: false, hasMeal: false },
+  { weekday: '周二', date: '2026-04-28', dateNum: 28, isToday: true, hasMeal: true },
+  { weekday: '周三', date: '2026-04-29', dateNum: 29, isToday: false, hasMeal: false },
+  { weekday: '周四', date: '2026-04-30', dateNum: 30, isToday: false, hasMeal: true },
+  { weekday: '周五', date: '2026-05-01', dateNum: 1, isToday: false, hasMeal: false }
+]);
+
+const lunchPackages = ref([
+  { id: 1, name: '标准套餐', price: 25, desc: '两荤一素+米饭+汤' },
+  { id: 2, name: '精品套餐', price: 35, desc: '两荤两素+米饭+汤+水果' },
+  { id: 3, name: '商务套餐', price: 45, desc: '三荤一素+米饭+汤+水果+饮品' }
+]);
+
+const dinnerPackages = ref([
+  { id: 1, name: '简餐', price: 20, desc: '一荤两素+米饭' },
+  { id: 2, name: '标准套餐', price: 30, desc: '两荤一素+米饭+汤' },
+  { id: 3, name: '豪华套餐', price: 40, desc: '三荤两素+米饭+汤+水果' }
+]);
+
+const selectDate = (date: string) => {
+  selectedDate.value = date;
+};
+
+const toggleMeal = (meal: string) => {
+  console.log('切换餐次:', meal);
+};
+
+const selectLunchPackage = (pkgId: number) => {
+  selectedLunchPkg.value = pkgId;
+};
+
+const selectDinnerPackage = (pkgId: number) => {
+  selectedDinnerPkg.value = pkgId;
+};
+
+const totalPrice = computed(() => {
+  let total = 0;
+  if (lunchEnabled.value && selectedLunchPkg.value) {
+    const pkg = lunchPackages.value.find(p => p.id === selectedLunchPkg.value);
+    if (pkg) total += pkg.price;
+  }
+  if (dinnerEnabled.value && selectedDinnerPkg.value) {
+    const pkg = dinnerPackages.value.find(p => p.id === selectedDinnerPkg.value);
+    if (pkg) total += pkg.price;
+  }
+  return total;
+});
+
+const canSubmit = computed(() => {
+  return (lunchEnabled.value && selectedLunchPkg.value) || (dinnerEnabled.value && selectedDinnerPkg.value);
+});
+
+const showHistory = () => console.log('查看历史记录');
+const submitOrder = () => console.log('提交订单');
+
+// 20260429-更多按钮点击处理
+const handleBuiltinMore = () => {
+  if (builtinMore?.url) {
+    if (builtinMore?.openMode === 'newWindow') {
+      window.open(builtinMore.url, '_blank');
+    } else {
+      console.log('跳转至:', builtinMore.url);
+    }
+  } else {
+    console.log('更多按钮点击');
+  }
+};
+</script>
+
 <template>
   <div class="meal-panel">
     <!-- 顶部标题 -->
@@ -5,27 +115,24 @@
     <div v-if="showBuiltinTitle !== false" class="panel-header">
       <div class="header-left">
         <svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M18 8h1a4 4 0 0 1 0 8h-1"/>
-          <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/>
-          <line x1="6" y1="1" x2="6" y2="4"/>
-          <line x1="10" y1="1" x2="10" y2="4"/>
-          <line x1="14" y1="1" x2="14" y2="4"/>
+          <path d="M18 8h1a4 4 0 0 1 0 8h-1" />
+          <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" />
+          <line x1="6" y1="1" x2="6" y2="4" />
+          <line x1="10" y1="1" x2="10" y2="4" />
+          <line x1="14" y1="1" x2="14" y2="4" />
         </svg>
         <span class="header-title">{{ builtinTitle || '订餐服务' }}</span>
       </div>
       <div class="header-right">
-        <el-select v-model="currentWeek" size="small" class="week-select">
-          <el-option label="本周" value="this" />
-          <el-option label="下周" value="next" />
-        </el-select>
-        <el-button size="small" @click="showHistory">历史记录</el-button>
-        <el-button
-          v-if="builtinMore?.enabled !== false"
-          type="primary"
-          link
-          size="small"
-          @click="handleBuiltinMore"
-        >{{ builtinMore?.text || '更多' }}<i class="el-icon-arrow-right"></i></el-button>
+        <ElSelect v-model="currentWeek" size="small" class="week-select">
+          <ElOption label="本周" value="this" />
+          <ElOption label="下周" value="next" />
+        </ElSelect>
+        <ElButton size="small" @click="showHistory">历史记录</ElButton>
+        <ElButton v-if="builtinMore?.enabled !== false" type="primary" link size="small" @click="handleBuiltinMore">
+          {{ builtinMore?.text || '更多' }}
+          <i class="el-icon-arrow-right"></i>
+        </ElButton>
       </div>
     </div>
 
@@ -36,13 +143,17 @@
         :key="day.date"
         class="date-item"
         :class="{ active: selectedDate === day.date, today: day.isToday }"
+        role="button"
+        tabindex="0"
         @click="selectDate(day.date)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         <span class="weekday">{{ day.weekday }}</span>
         <span class="date-num">{{ day.dateNum }}</span>
-        <span class="has-meal" v-if="day.hasMeal">
+        <span v-if="day.hasMeal" class="has-meal">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-            <polyline points="20 6 9 17 4 12"/>
+            <polyline points="20 6 9 17 4 12" />
           </svg>
         </span>
       </div>
@@ -52,10 +163,10 @@
     <div class="meal-section">
       <div class="section-title">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-          <line x1="16" y1="2" x2="16" y2="6"/>
-          <line x1="8" y1="2" x2="8" y2="6"/>
-          <line x1="3" y1="10" x2="21" y2="10"/>
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+          <line x1="16" y1="2" x2="16" y2="6" />
+          <line x1="8" y1="2" x2="8" y2="6" />
+          <line x1="3" y1="10" x2="21" y2="10" />
         </svg>
         请选择餐次
       </div>
@@ -66,15 +177,15 @@
           <div class="meal-header">
             <div class="meal-icon">
               <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M18 8h1a4 4 0 0 1 0 8h-1"/>
-                <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/>
+                <path d="M18 8h1a4 4 0 0 1 0 8h-1" />
+                <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" />
               </svg>
             </div>
             <div class="meal-info">
               <div class="meal-name">午餐</div>
               <div class="meal-time">11:30 - 13:00</div>
             </div>
-            <el-switch v-model="lunchEnabled" @change="toggleMeal('lunch')" />
+            <ElSwitch v-model="lunchEnabled" @change="toggleMeal('lunch')" />
           </div>
 
           <div v-if="lunchEnabled" class="meal-details">
@@ -84,8 +195,12 @@
                 :key="pkg.id"
                 class="package-item"
                 :class="{ selected: selectedLunchPkg === pkg.id }"
+                role="button"
+                tabindex="0"
                 @click="selectLunchPackage(pkg.id)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <div class="package-header">
                   <span class="package-name">{{ pkg.name }}</span>
                   <span class="package-price">¥{{ pkg.price }}</span>
@@ -101,19 +216,19 @@
           <div class="meal-header">
             <div class="meal-icon">
               <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5"/>
-                <path d="M8.5 8.5v.01"/>
-                <path d="M16 15.5v.01"/>
-                <path d="M12 12v.01"/>
-                <path d="M11 17v.01"/>
-                <path d="M7 14v.01"/>
+                <path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5" />
+                <path d="M8.5 8.5v.01" />
+                <path d="M16 15.5v.01" />
+                <path d="M12 12v.01" />
+                <path d="M11 17v.01" />
+                <path d="M7 14v.01" />
               </svg>
             </div>
             <div class="meal-info">
               <div class="meal-name">晚餐</div>
               <div class="meal-time">17:30 - 19:30</div>
             </div>
-            <el-switch v-model="dinnerEnabled" @change="toggleMeal('dinner')" />
+            <ElSwitch v-model="dinnerEnabled" @change="toggleMeal('dinner')" />
           </div>
 
           <div v-if="dinnerEnabled" class="meal-details">
@@ -123,8 +238,12 @@
                 :key="pkg.id"
                 class="package-item"
                 :class="{ selected: selectedDinnerPkg === pkg.id }"
+                role="button"
+                tabindex="0"
                 @click="selectDinnerPackage(pkg.id)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <div class="package-header">
                   <span class="package-name">{{ pkg.name }}</span>
                   <span class="package-price">¥{{ pkg.price }}</span>
@@ -138,15 +257,15 @@
     </div>
 
     <!-- 备注 -->
-    <div class="remark-section" v-if="lunchEnabled || dinnerEnabled">
+    <div v-if="lunchEnabled || dinnerEnabled" class="remark-section">
       <div class="section-title">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
         </svg>
         备注信息
       </div>
-      <el-input
+      <ElInput
         v-model="remark"
         type="textarea"
         :rows="2"
@@ -170,120 +289,11 @@
           <span class="price-label">合计</span>
           <span class="price-value">¥{{ totalPrice }}</span>
         </div>
-        <el-button type="primary" :disabled="!canSubmit" @click="submitOrder">
-          确认订餐
-        </el-button>
+        <ElButton type="primary" :disabled="!canSubmit" @click="submitOrder">确认订餐</ElButton>
       </div>
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, computed } from 'vue'
-
-// 20260429-支持动态标题配置
-withDefaults(defineProps<{
-  showBuiltinTitle?: boolean
-  builtinTitle?: string
-  builtinMore?: {
-    enabled?: boolean
-    text?: string
-    url?: string
-    openMode?: 'modal' | 'newWindow'
-    modalSize?: {
-      sizeMode?: 'default' | 'custom'
-      width?: number
-      height?: number
-    }
-  }
-}>(), {
-  showBuiltinTitle: true,
-  builtinMore: () => ({ enabled: true })
-})
-
-const currentWeek = ref('this')
-const selectedDate = ref('')
-const lunchEnabled = ref(false)
-const dinnerEnabled = ref(false)
-const selectedLunchPkg = ref<number | null>(null)
-const selectedDinnerPkg = ref<number | null>(null)
-const selectedMeals = computed(() => {
-  const meals: string[] = []
-  if (lunchEnabled.value) meals.push('lunch')
-  if (dinnerEnabled.value) meals.push('dinner')
-  return meals
-})
-const remark = ref('')
-
-const weekDays = ref([
-  { weekday: '周一', date: '2026-04-27', dateNum: 27, isToday: false, hasMeal: false },
-  { weekday: '周二', date: '2026-04-28', dateNum: 28, isToday: true, hasMeal: true },
-  { weekday: '周三', date: '2026-04-29', dateNum: 29, isToday: false, hasMeal: false },
-  { weekday: '周四', date: '2026-04-30', dateNum: 30, isToday: false, hasMeal: true },
-  { weekday: '周五', date: '2026-05-01', dateNum: 1, isToday: false, hasMeal: false }
-])
-
-const lunchPackages = ref([
-  { id: 1, name: '标准套餐', price: 25, desc: '两荤一素+米饭+汤' },
-  { id: 2, name: '精品套餐', price: 35, desc: '两荤两素+米饭+汤+水果' },
-  { id: 3, name: '商务套餐', price: 45, desc: '三荤一素+米饭+汤+水果+饮品' }
-])
-
-const dinnerPackages = ref([
-  { id: 1, name: '简餐', price: 20, desc: '一荤两素+米饭' },
-  { id: 2, name: '标准套餐', price: 30, desc: '两荤一素+米饭+汤' },
-  { id: 3, name: '豪华套餐', price: 40, desc: '三荤两素+米饭+汤+水果' }
-])
-
-const selectDate = (date: string) => {
-  selectedDate.value = date
-}
-
-const toggleMeal = (meal: string) => {
-  console.log('切换餐次:', meal)
-}
-
-const selectLunchPackage = (pkgId: number) => {
-  selectedLunchPkg.value = pkgId
-}
-
-const selectDinnerPackage = (pkgId: number) => {
-  selectedDinnerPkg.value = pkgId
-}
-
-const totalPrice = computed(() => {
-  let total = 0
-  if (lunchEnabled.value && selectedLunchPkg.value) {
-    const pkg = lunchPackages.value.find(p => p.id === selectedLunchPkg.value)
-    if (pkg) total += pkg.price
-  }
-  if (dinnerEnabled.value && selectedDinnerPkg.value) {
-    const pkg = dinnerPackages.value.find(p => p.id === selectedDinnerPkg.value)
-    if (pkg) total += pkg.price
-  }
-  return total
-})
-
-const canSubmit = computed(() => {
-  return (lunchEnabled.value && selectedLunchPkg.value) || (dinnerEnabled.value && selectedDinnerPkg.value)
-})
-
-const showHistory = () => console.log('查看历史记录')
-const submitOrder = () => console.log('提交订单')
-
-// 20260429-更多按钮点击处理
-const handleBuiltinMore = () => {
-  if (builtinMore?.url) {
-    if (builtinMore?.openMode === 'newWindow') {
-      window.open(builtinMore.url, '_blank')
-    } else {
-      console.log('跳转至:', builtinMore.url)
-    }
-  } else {
-    console.log('更多按钮点击')
-  }
-}
-</script>
 
 <style scoped>
 .meal-panel {

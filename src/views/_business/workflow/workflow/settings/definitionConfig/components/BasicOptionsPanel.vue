@@ -1,20 +1,161 @@
-/**
- * BasicOptionsPanel - 基本属性面板组件
- *
- * 包含：意见框配置、样式设置、可见性设置、限时设置、公共附件权限、效率评价、图标设置
- *
- * UI 框架：Naive UI
- * 数据流：props 传入，emit 事件同步到父组件
- */
+/** * BasicOptionsPanel - 基本属性面板组件 * *
+包含：意见框配置、样式设置、可见性设置、限时设置、公共附件权限、效率评价、图标设置 * * UI 框架：Naive UI * 数据流：props
+传入，emit 事件同步到父组件 */
 <script setup lang="ts">
-import { defineOptions } from 'vue';
-import { ref, computed, watch, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NCheckbox, NCheckboxGroup, NSpace, NFormItem, NRadioGroup, NRadio, NSwitch, NInputNumber, NSelect, NInput, NRate, NColorPicker, NTag, NButton, NPopover, NScrollbar, NIcon, NEmpty, useMessage } from 'naive-ui';
-
+import { computed, defineOptions, onMounted, ref, watch } from 'vue';
+import {
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NColorPicker,
+  NEmpty,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NPopover,
+  NRadio,
+  NRadioGroup,
+  NRate,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import Icon from '@/components/common/Icon.vue';
 // 用户选择器组件 - 【对接选择器组件】
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import StepMultiSelect from './StepMultiSelect.vue';
+
+const props = withDefaults(defineProps<Props>(), {
+  basicOptions: () => ({
+    showQuick: true,
+    showAgree: true,
+    showEvaluate: false,
+    showFeedbackTime: false,
+    enableNotice: false,
+    showCustomLabel: false,
+    showProcessStepChart: true,
+    showPublicAtt: true,
+    showOpinionEdit: true,
+    backUpOpinionAbled: false,
+    showRelatedData: true,
+    showAutographPhoto: true,
+    showStartTime: false,
+    showConsumeTime: false,
+    showEditDelOption: true,
+    opinionPosition: false,
+    userSelectInDetail: false,
+    requiredOption: false,
+    requiredOpinion: false,
+    agreeRequired: false,
+    disagreeRequired: false
+  }),
+  opinionConfig: () => ({
+    customOpinionName: '',
+    opinionTip: '请输入审批意见',
+    evaluateName: '',
+    feedbackCopywriting: '',
+    noticeTime: '',
+    noticeExpression: '',
+    timeOutNoticeExpression: '',
+    autoUserList: '',
+    timeOutFeedbackUserList: ''
+  }),
+  menuList: () => [],
+  menuTypeId: '',
+  pcStepShowPosition: 'up',
+  pcStepShowStyle: '1',
+  opinionStyle: '1',
+  stepShow: 'allStep',
+  stepAttShow: 'allStep',
+  opinionShow: 'allStep',
+  showStepList: () => [],
+  showAttStepList: () => [],
+  showOpinionStepList: () => [],
+  steps: () => [],
+  publicAtt: () => ({
+    // value=true：UI 移除"启用"勾选框后默认启用
+    userCrossAuthority: { value: true, attFun: { edit: false, read: false, download: false } },
+    ccUser: { value: true, attFun: { edit: false, read: false, download: false } },
+    tempSignUser: [
+      { type: 'do', value: false, attFun: { edit: false, read: false, download: false } },
+      { type: 'done', value: false, attFun: { edit: false, read: false, download: false } }
+    ],
+    otherStep: [{ stepIds: [], value: true, attFun: { edit: false, read: false, download: false } }] // value=true：UI 移除"启用"勾选框后默认启用
+  }),
+  stepOpinionEfficiency: () => [
+    { operator: 'GT', min: 120, minTwo: 0, starNum: 3, starAlias: '拖延', starAliasColor: '#F41E11' },
+    { operator: 'GT', min: 60, minTwo: 0, starNum: 4, starAlias: '正常', starAliasColor: '#0376F6' },
+    { operator: 'LT', min: 60, minTwo: 0, starNum: 5, starAlias: '很好', starAliasColor: '#1AD295' }
+  ],
+  stepIconList: () => ({ iconType: 1, imgurl: '', imgurl2: '', imgurl3: '' }),
+  limitTime: 0,
+  limitTimeCalMode: 'submitTime',
+  reminderTime: 0,
+  reminderNumber: 0,
+  reminderInterval: 0,
+  nextStepUser: false,
+  allStepUser: false,
+  flowSponsor: false,
+  assignStepUser: false,
+  assignUser: false,
+  assignStepUserModel: () => [],
+  assignUserModel: null,
+  weekDayExclude: () => [],
+  autoUserList: () => [],
+  timeOutFeedbackUserList: () => [],
+  assignUserList: () => [],
+  formhost: ''
+});
+
+// ==================== Emits 定义 ====================
+
+const emit = defineEmits<{
+  (e: 'update:basicOptions', val: BasicOptions): void;
+  (e: 'update:opinionConfig', val: OpinionConfig): void;
+  (e: 'update:menuTypeId', val: string): void;
+  (e: 'update:pcStepShowPosition', val: string): void;
+  (e: 'update:pcStepShowStyle', val: string): void;
+  (e: 'update:opinionStyle', val: string): void;
+  (e: 'update:stepShow', val: string): void;
+  (e: 'update:stepAttShow', val: string): void;
+  (e: 'update:opinionShow', val: string): void;
+  (e: 'update:showStepList', val: any[]): void;
+  (e: 'update:showAttStepList', val: any[]): void;
+  (e: 'update:showOpinionStepList', val: any[]): void;
+  (e: 'update:publicAtt', val: FullPublicAttAuthority): void;
+  (e: 'update:stepOpinionEfficiency', val: EfficiencyRuleItem[]): void;
+  (e: 'update:stepIconList', val: StepIconConfig): void;
+  (e: 'update:limitTime', val: number): void;
+  (e: 'update:limitTimeCalMode', val: string): void;
+  (e: 'update:reminderTime', val: number): void;
+  (e: 'update:reminderNumber', val: number): void;
+  (e: 'update:reminderInterval', val: number): void;
+  (e: 'update:nextStepUser', val: boolean): void;
+  (e: 'update:allStepUser', val: boolean): void;
+  (e: 'update:flowSponsor', val: boolean): void;
+  (e: 'update:assignStepUser', val: boolean): void;
+  (e: 'update:assignUser', val: boolean): void;
+  (e: 'update:assignStepUserModel', val: any[]): void;
+  (e: 'update:assignUserModel', val: any): void;
+  (e: 'update:weekDayExclude', val: number[]): void;
+  (e: 'update:autoUserList', val: UserItem[]): void;
+  (e: 'update:timeOutFeedbackUserList', val: UserItem[]): void;
+  (e: 'update:assignUserList', val: UserItem[]): void;
+  (e: 'openUserSelector', val: string): void;
+  (e: 'copyPublicAttOtherStep', val: number): void;
+  (e: 'deletePublicAttOtherStep', val: number): void;
+  (e: 'copyStepOpinionEfficiency'): void;
+  (e: 'deleteStepOpinionEfficiency', val: number): void;
+  (e: 'triggerIconUpload', val: string): void;
+  (e: 'clearIcon', val: string): void;
+}>();
 
 defineOptions({ name: 'BasicOptionsPanel' });
 
@@ -198,109 +339,6 @@ interface Props {
   formhost: string;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  basicOptions: () => ({
-    showQuick: true, showAgree: true, showEvaluate: false, showFeedbackTime: false,
-    enableNotice: false, showCustomLabel: false, showProcessStepChart: true, showPublicAtt: true,
-    showOpinionEdit: true, backUpOpinionAbled: false, showRelatedData: true, showAutographPhoto: true,
-    showStartTime: false, showConsumeTime: false, showEditDelOption: true, opinionPosition: false,
-    userSelectInDetail: false, requiredOption: false, requiredOpinion: false,
-    agreeRequired: false, disagreeRequired: false
-  }),
-  opinionConfig: () => ({
-    customOpinionName: '', opinionTip: '请输入审批意见', evaluateName: '', feedbackCopywriting: '',
-    noticeTime: '', noticeExpression: '', timeOutNoticeExpression: '', autoUserList: '', timeOutFeedbackUserList: ''
-  }),
-  menuList: () => [],
-  menuTypeId: '',
-  pcStepShowPosition: 'up',
-  pcStepShowStyle: '1',
-  opinionStyle: '1',
-  stepShow: 'allStep',
-  stepAttShow: 'allStep',
-  opinionShow: 'allStep',
-  showStepList: () => [],
-  showAttStepList: () => [],
-  showOpinionStepList: () => [],
-  steps: () => [],
-  publicAtt: () => ({
-    // value=true：UI 移除"启用"勾选框后默认启用
-    userCrossAuthority: { value: true, attFun: { edit: false, read: false, download: false } },
-    ccUser: { value: true, attFun: { edit: false, read: false, download: false } },
-    tempSignUser: [
-      { type: 'do', value: false, attFun: { edit: false, read: false, download: false } },
-      { type: 'done', value: false, attFun: { edit: false, read: false, download: false } }
-    ],
-    otherStep: [{ stepIds: [], value: true, attFun: { edit: false, read: false, download: false } }]  // value=true：UI 移除"启用"勾选框后默认启用
-  }),
-  stepOpinionEfficiency: () => [
-    { operator: 'GT', min: 120, minTwo: 0, starNum: 3, starAlias: '拖延', starAliasColor: '#F41E11' },
-    { operator: 'GT', min: 60, minTwo: 0, starNum: 4, starAlias: '正常', starAliasColor: '#0376F6' },
-    { operator: 'LT', min: 60, minTwo: 0, starNum: 5, starAlias: '很好', starAliasColor: '#1AD295' }
-  ],
-  stepIconList: () => ({ iconType: 1, imgurl: '', imgurl2: '', imgurl3: '' }),
-  limitTime: 0,
-  limitTimeCalMode: 'submitTime',
-  reminderTime: 0,
-  reminderNumber: 0,
-  reminderInterval: 0,
-  nextStepUser: false,
-  allStepUser: false,
-  flowSponsor: false,
-  assignStepUser: false,
-  assignUser: false,
-  assignStepUserModel: () => [],
-  assignUserModel: null,
-  weekDayExclude: () => [],
-  autoUserList: () => [],
-  timeOutFeedbackUserList: () => [],
-  assignUserList: () => [],
-  formhost: ''
-});
-
-// ==================== Emits 定义 ====================
-
-const emit = defineEmits<{
-  (e: 'update:basicOptions', val: BasicOptions): void;
-  (e: 'update:opinionConfig', val: OpinionConfig): void;
-  (e: 'update:menuTypeId', val: string): void;
-  (e: 'update:pcStepShowPosition', val: string): void;
-  (e: 'update:pcStepShowStyle', val: string): void;
-  (e: 'update:opinionStyle', val: string): void;
-  (e: 'update:stepShow', val: string): void;
-  (e: 'update:stepAttShow', val: string): void;
-  (e: 'update:opinionShow', val: string): void;
-  (e: 'update:showStepList', val: any[]): void;
-  (e: 'update:showAttStepList', val: any[]): void;
-  (e: 'update:showOpinionStepList', val: any[]): void;
-  (e: 'update:publicAtt', val: FullPublicAttAuthority): void;
-  (e: 'update:stepOpinionEfficiency', val: EfficiencyRuleItem[]): void;
-  (e: 'update:stepIconList', val: StepIconConfig): void;
-  (e: 'update:limitTime', val: number): void;
-  (e: 'update:limitTimeCalMode', val: string): void;
-  (e: 'update:reminderTime', val: number): void;
-  (e: 'update:reminderNumber', val: number): void;
-  (e: 'update:reminderInterval', val: number): void;
-  (e: 'update:nextStepUser', val: boolean): void;
-  (e: 'update:allStepUser', val: boolean): void;
-  (e: 'update:flowSponsor', val: boolean): void;
-  (e: 'update:assignStepUser', val: boolean): void;
-  (e: 'update:assignUser', val: boolean): void;
-  (e: 'update:assignStepUserModel', val: any[]): void;
-  (e: 'update:assignUserModel', val: any): void;
-  (e: 'update:weekDayExclude', val: number[]): void;
-  (e: 'update:autoUserList', val: UserItem[]): void;
-  (e: 'update:timeOutFeedbackUserList', val: UserItem[]): void;
-  (e: 'update:assignUserList', val: UserItem[]): void;
-  (e: 'openUserSelector', val: string): void;
-  (e: 'copyPublicAttOtherStep', val: number): void;
-  (e: 'deletePublicAttOtherStep', val: number): void;
-  (e: 'copyStepOpinionEfficiency'): void;
-  (e: 'deleteStepOpinionEfficiency', val: number): void;
-  (e: 'triggerIconUpload', val: string): void;
-  (e: 'clearIcon', val: string): void;
-}>();
-
 // ==================== 常量定义 ====================
 
 /** PC步骤条位置选项 */
@@ -357,30 +395,33 @@ function emitPa(pa: any) {
 // 【字段变更】移除"启用"复选框，userCrossAuthority.value 字段固定为 true，由数据兜底保证。
 // 不再维护 userCrossValue 这个本地 computed。
 const userCrossEdit = makePaField(
-  () => !!props.publicAtt?.userCrossAuthority?.attFun?.edit,
-  (val) => {
+  () => Boolean(props.publicAtt?.userCrossAuthority?.attFun?.edit),
+  val => {
     const pa = JSON.parse(JSON.stringify(props.publicAtt));
-    if (!pa.userCrossAuthority) pa.userCrossAuthority = { value: false, attFun: { edit: false, read: false, download: false } };
+    if (!pa.userCrossAuthority)
+      pa.userCrossAuthority = { value: false, attFun: { edit: false, read: false, download: false } };
     pa.userCrossAuthority.attFun = pa.userCrossAuthority.attFun || { edit: false, read: false, download: false };
     pa.userCrossAuthority.attFun.edit = val;
     emitPa(pa);
   }
 );
 const userCrossRead = makePaField(
-  () => !!props.publicAtt?.userCrossAuthority?.attFun?.read,
-  (val) => {
+  () => Boolean(props.publicAtt?.userCrossAuthority?.attFun?.read),
+  val => {
     const pa = JSON.parse(JSON.stringify(props.publicAtt));
-    if (!pa.userCrossAuthority) pa.userCrossAuthority = { value: false, attFun: { edit: false, read: false, download: false } };
+    if (!pa.userCrossAuthority)
+      pa.userCrossAuthority = { value: false, attFun: { edit: false, read: false, download: false } };
     pa.userCrossAuthority.attFun = pa.userCrossAuthority.attFun || { edit: false, read: false, download: false };
     pa.userCrossAuthority.attFun.read = val;
     emitPa(pa);
   }
 );
 const userCrossDownload = makePaField(
-  () => !!props.publicAtt?.userCrossAuthority?.attFun?.download,
-  (val) => {
+  () => Boolean(props.publicAtt?.userCrossAuthority?.attFun?.download),
+  val => {
     const pa = JSON.parse(JSON.stringify(props.publicAtt));
-    if (!pa.userCrossAuthority) pa.userCrossAuthority = { value: false, attFun: { edit: false, read: false, download: false } };
+    if (!pa.userCrossAuthority)
+      pa.userCrossAuthority = { value: false, attFun: { edit: false, read: false, download: false } };
     pa.userCrossAuthority.attFun = pa.userCrossAuthority.attFun || { edit: false, read: false, download: false };
     pa.userCrossAuthority.attFun.download = val;
     emitPa(pa);
@@ -390,8 +431,8 @@ const userCrossDownload = makePaField(
 // 抄送人
 // 【字段变更】移除"启用"复选框，ccUser.value 字段固定为 true。
 const ccUserEdit = makePaField(
-  () => !!props.publicAtt?.ccUser?.attFun?.edit,
-  (val) => {
+  () => Boolean(props.publicAtt?.ccUser?.attFun?.edit),
+  val => {
     const pa = JSON.parse(JSON.stringify(props.publicAtt));
     if (!pa.ccUser) pa.ccUser = { value: false, attFun: { edit: false, read: false, download: false } };
     pa.ccUser.attFun = pa.ccUser.attFun || { edit: false, read: false, download: false };
@@ -400,8 +441,8 @@ const ccUserEdit = makePaField(
   }
 );
 const ccUserRead = makePaField(
-  () => !!props.publicAtt?.ccUser?.attFun?.read,
-  (val) => {
+  () => Boolean(props.publicAtt?.ccUser?.attFun?.read),
+  val => {
     const pa = JSON.parse(JSON.stringify(props.publicAtt));
     if (!pa.ccUser) pa.ccUser = { value: false, attFun: { edit: false, read: false, download: false } };
     pa.ccUser.attFun = pa.ccUser.attFun || { edit: false, read: false, download: false };
@@ -410,8 +451,8 @@ const ccUserRead = makePaField(
   }
 );
 const ccUserDownload = makePaField(
-  () => !!props.publicAtt?.ccUser?.attFun?.download,
-  (val) => {
+  () => Boolean(props.publicAtt?.ccUser?.attFun?.download),
+  val => {
     const pa = JSON.parse(JSON.stringify(props.publicAtt));
     if (!pa.ccUser) pa.ccUser = { value: false, attFun: { edit: false, read: false, download: false } };
     pa.ccUser.attFun = pa.ccUser.attFun || { edit: false, read: false, download: false };
@@ -452,10 +493,10 @@ watch(
 
 function syncTempSignUserArrays() {
   const list = props.publicAtt?.tempSignUser || [];
-  tempSignUserValue.value = list.map((it: any) => !!it?.value);
-  tempSignUserEdit.value = list.map((it: any) => !!it?.attFun?.edit);
-  tempSignUserRead.value = list.map((it: any) => !!it?.attFun?.read);
-  tempSignUserDownload.value = list.map((it: any) => !!it?.attFun?.download);
+  tempSignUserValue.value = list.map((it: any) => Boolean(it?.value));
+  tempSignUserEdit.value = list.map((it: any) => Boolean(it?.attFun?.edit));
+  tempSignUserRead.value = list.map((it: any) => Boolean(it?.attFun?.read));
+  tempSignUserDownload.value = list.map((it: any) => Boolean(it?.attFun?.download));
 }
 watch(() => props.publicAtt?.tempSignUser, syncTempSignUserArrays, { deep: true, immediate: true });
 
@@ -473,18 +514,38 @@ function setTempSignUserField(index: number, field: string, val: boolean) {
   }
   emitPa(pa);
 }
-watch(tempSignUserValue, (nv) => nv.forEach((v, i) => {
-  if (v !== !!props.publicAtt?.tempSignUser?.[i]?.value) setTempSignUserField(i, 'value', v);
-}), { deep: true });
-watch(tempSignUserEdit, (nv) => nv.forEach((v, i) => {
-  if (v !== !!props.publicAtt?.tempSignUser?.[i]?.attFun?.edit) setTempSignUserField(i, 'edit', v);
-}), { deep: true });
-watch(tempSignUserRead, (nv) => nv.forEach((v, i) => {
-  if (v !== !!props.publicAtt?.tempSignUser?.[i]?.attFun?.read) setTempSignUserField(i, 'read', v);
-}), { deep: true });
-watch(tempSignUserDownload, (nv) => nv.forEach((v, i) => {
-  if (v !== !!props.publicAtt?.tempSignUser?.[i]?.attFun?.download) setTempSignUserField(i, 'download', v);
-}), { deep: true });
+watch(
+  tempSignUserValue,
+  nv =>
+    nv.forEach((v, i) => {
+      if (v !== Boolean(props.publicAtt?.tempSignUser?.[i]?.value)) setTempSignUserField(i, 'value', v);
+    }),
+  { deep: true }
+);
+watch(
+  tempSignUserEdit,
+  nv =>
+    nv.forEach((v, i) => {
+      if (v !== Boolean(props.publicAtt?.tempSignUser?.[i]?.attFun?.edit)) setTempSignUserField(i, 'edit', v);
+    }),
+  { deep: true }
+);
+watch(
+  tempSignUserRead,
+  nv =>
+    nv.forEach((v, i) => {
+      if (v !== Boolean(props.publicAtt?.tempSignUser?.[i]?.attFun?.read)) setTempSignUserField(i, 'read', v);
+    }),
+  { deep: true }
+);
+watch(
+  tempSignUserDownload,
+  nv =>
+    nv.forEach((v, i) => {
+      if (v !== Boolean(props.publicAtt?.tempSignUser?.[i]?.attFun?.download)) setTempSignUserField(i, 'download', v);
+    }),
+  { deep: true }
+);
 
 // 其它步骤权限（数组）。
 // 每条记录可关联多个其它步骤（stepIds）、一个启用标志（value）和一份附件权限（attFun：edit/read/download）。
@@ -509,9 +570,9 @@ function syncOtherStepArrays() {
     list = [{ stepIds: [], value: false, attFun: { edit: false, read: false, download: false } }];
   }
   otherStepStepIds.value = list.map((it: any) => it?.stepIds || []);
-  otherStepEdit.value = list.map((it: any) => !!it?.attFun?.edit);
-  otherStepRead.value = list.map((it: any) => !!it?.attFun?.read);
-  otherStepDownload.value = list.map((it: any) => !!it?.attFun?.download);
+  otherStepEdit.value = list.map((it: any) => Boolean(it?.attFun?.edit));
+  otherStepRead.value = list.map((it: any) => Boolean(it?.attFun?.read));
+  otherStepDownload.value = list.map((it: any) => Boolean(it?.attFun?.download));
 }
 watch(() => props.publicAtt?.otherStep, syncOtherStepArrays, { deep: true, immediate: true });
 
@@ -538,19 +599,39 @@ function setOtherStepField(index: number, field: string, val: any) {
 // 每个 watcher 监听本地 ref 数组的变化，对比 props 当前值，
 // 不一致时回写，避免 prop 流回覆盖本地状态造成死循环。
 // stepIds 是数组，用 JSON.stringify 对比；其他是 boolean，用 !== 对比。
-watch(otherStepStepIds, (nv) => nv.forEach((v, i) => {
-  const cur = props.publicAtt?.otherStep?.[i]?.stepIds;
-  if (JSON.stringify(v) !== JSON.stringify(cur)) setOtherStepField(i, 'stepIds', v);
-}), { deep: true });
-watch(otherStepEdit, (nv) => nv.forEach((v, i) => {
-  if (v !== !!props.publicAtt?.otherStep?.[i]?.attFun?.edit) setOtherStepField(i, 'edit', v);
-}), { deep: true });
-watch(otherStepRead, (nv) => nv.forEach((v, i) => {
-  if (v !== !!props.publicAtt?.otherStep?.[i]?.attFun?.read) setOtherStepField(i, 'read', v);
-}), { deep: true });
-watch(otherStepDownload, (nv) => nv.forEach((v, i) => {
-  if (v !== !!props.publicAtt?.otherStep?.[i]?.attFun?.download) setOtherStepField(i, 'download', v);
-}), { deep: true });
+watch(
+  otherStepStepIds,
+  nv =>
+    nv.forEach((v, i) => {
+      const cur = props.publicAtt?.otherStep?.[i]?.stepIds;
+      if (JSON.stringify(v) !== JSON.stringify(cur)) setOtherStepField(i, 'stepIds', v);
+    }),
+  { deep: true }
+);
+watch(
+  otherStepEdit,
+  nv =>
+    nv.forEach((v, i) => {
+      if (v !== Boolean(props.publicAtt?.otherStep?.[i]?.attFun?.edit)) setOtherStepField(i, 'edit', v);
+    }),
+  { deep: true }
+);
+watch(
+  otherStepRead,
+  nv =>
+    nv.forEach((v, i) => {
+      if (v !== Boolean(props.publicAtt?.otherStep?.[i]?.attFun?.read)) setOtherStepField(i, 'read', v);
+    }),
+  { deep: true }
+);
+watch(
+  otherStepDownload,
+  nv =>
+    nv.forEach((v, i) => {
+      if (v !== Boolean(props.publicAtt?.otherStep?.[i]?.attFun?.download)) setOtherStepField(i, 'download', v);
+    }),
+  { deep: true }
+);
 
 onMounted(() => {
   const pa: any = JSON.parse(JSON.stringify(props.publicAtt || {}));
@@ -610,7 +691,10 @@ const filterOption = (input: string, option: { label: string; value: string }) =
 // 改为挂到 body：配合 NCard overflow:visible + teleport，弹层能正常显示且不被裁剪。
 // Naive UI 2.40+ 使用 to 属性，值为 'body' 字符串
 
-function onOpinionFieldChangeFromPanel(field: 'customOpinionName' | 'opinionTip' | 'evaluateName' | 'feedbackCopywriting' | 'noticeTime', val: string) {
+function onOpinionFieldChangeFromPanel(
+  field: 'customOpinionName' | 'opinionTip' | 'evaluateName' | 'feedbackCopywriting' | 'noticeTime',
+  val: string
+) {
   emit('update:opinionConfig', { ...props.opinionConfig, [field]: val });
 }
 
@@ -641,19 +725,17 @@ function setOpinionStyle(value: string) {
 //   (c) 弹层只显示 props.steps 内的步骤（用户可选择的范围），但合并进来的孤儿 stepKey
 //       只用于"恢复打勾"和"显示 trigger"，不强制加入可选项
 const stepOptions = computed(() => {
-  const list = (props.steps || []);
-  return list.map((s, idx) => {
-    const sid = String(s.key || '');
-    const labelText =
-      s.label ||
-      s.stepName ||
-      s.name ||
-      (sid ? `步骤${idx + 1}` : `步骤${idx + 1}`);
-    return {
-      label: labelText,
-      value: sid
-    };
-  }).filter(opt => opt.value);
+  const list = props.steps || [];
+  return list
+    .map((s, idx) => {
+      const sid = String(s.key || '');
+      const labelText = s.label || s.stepName || s.name || (sid ? `步骤${idx + 1}` : `步骤${idx + 1}`);
+      return {
+        label: labelText,
+        value: sid
+      };
+    })
+    .filter(opt => opt.value);
 });
 
 /**
@@ -663,8 +745,8 @@ const stepOptions = computed(() => {
  *   - 这样 trigger 区域显示中文而不是英文，且弹层里孤儿步骤也能打勾
  * 用于把基础 steps.value + 当前所有 showStepList 合并，避免刷新后"选中的英文步骤"看不到
  */
-function mergeOptionsWithOrphans(baseOpts: Array<{label: string; value: string}>, orphanKeys: Array<string>) {
-  const optMap = new Map<string, {label: string; value: string}>();
+function mergeOptionsWithOrphans(baseOpts: Array<{ label: string; value: string }>, orphanKeys: Array<string>) {
+  const optMap = new Map<string, { label: string; value: string }>();
   for (const o of baseOpts) optMap.set(String(o.value), o);
   for (const key of orphanKeys) {
     const sk = String(key);
@@ -695,9 +777,9 @@ function setCurStepShow(value: string) {
  */
 function toIdArray(v: any): string[] {
   if (!Array.isArray(v)) return [];
-  return v.map((x: any) =>
-    x && typeof x === 'object' ? (x.value ?? x.key ?? x) : x
-  ).filter((x: any) => x !== undefined && x !== null) as string[];
+  return v
+    .map((x: any) => (x && typeof x === 'object' ? (x.value ?? x.key ?? x) : x))
+    .filter((x: any) => x !== undefined && x !== null) as string[];
 }
 
 function toObjectArray(v: any, options?: any[]): any[] {
@@ -708,18 +790,21 @@ function toObjectArray(v: any, options?: any[]): any[] {
       if (o && o.value != null) optMap.set(String(o.value), String(o.label ?? o.value));
     }
   }
-  return v.map((x: any) => {
-    if (x && typeof x === 'object') {
-      if ('label' in x && 'value' in x) return x;
-      const val = x.value ?? x.key ?? x;
-      return { label: optMap.get(String(val)) ?? String(val), value: val };
-    }
-    return { label: optMap.get(String(x)) ?? String(x), value: x };
-  }).filter((x: any) => x.value !== undefined && x.value !== null);
+  return v
+    .map((x: any) => {
+      if (x && typeof x === 'object') {
+        if ('label' in x && 'value' in x) return x;
+        const val = x.value ?? x.key ?? x;
+        return { label: optMap.get(String(val)) ?? String(val), value: val };
+      }
+      return { label: optMap.get(String(x)) ?? String(x), value: x };
+    })
+    .filter((x: any) => x.value !== undefined && x.value !== null);
 }
 
 function idsFromObjects(arr: any[]): string[] {
-  return (arr || []).map((x: any) => x && typeof x === 'object' ? (x.value ?? x.key) : x)
+  return (arr || [])
+    .map((x: any) => (x && typeof x === 'object' ? (x.value ?? x.key) : x))
     .filter((x: any) => x !== undefined && x !== null);
 }
 
@@ -772,9 +857,9 @@ function setShowStepList(values: any[]) {
   // 【修复】label-in-value 模式下 NSelect 传过来的是 {label, value} 对象数组
   // 正确做法：v.value（label-in-value 模式）/ 直接值（非 label-in-value 模式）
   const arr = normalizeToArray(values);
-  const ids = arr.map((v: any) =>
-    v && typeof v === 'object' ? (v.value ?? v.key ?? v) : v
-  ).filter((x: any) => x !== undefined && x !== null);
+  const ids = arr
+    .map((v: any) => (v && typeof v === 'object' ? (v.value ?? v.key ?? v) : v))
+    .filter((x: any) => x !== undefined && x !== null);
   emit('update:showStepList', ids);
 }
 
@@ -785,9 +870,9 @@ function setCurStepAttShow(value: string) {
 
 function setShowAttStepList(values: any[]) {
   const arr = normalizeToArray(values);
-  const ids = arr.map((v: any) =>
-    v && typeof v === 'object' ? (v.value ?? v.key ?? v) : v
-  ).filter((x: any) => x !== undefined && x !== null);
+  const ids = arr
+    .map((v: any) => (v && typeof v === 'object' ? (v.value ?? v.key ?? v) : v))
+    .filter((x: any) => x !== undefined && x !== null);
   emit('update:showAttStepList', ids);
 }
 
@@ -798,9 +883,9 @@ function setOpinionShow(value: string) {
 
 function setShowOpinionStepList(values: any[]) {
   const arr = normalizeToArray(values);
-  const ids = arr.map((v: any) =>
-    v && typeof v === 'object' ? (v.value ?? v.key ?? v) : v
-  ).filter((x: any) => x !== undefined && x !== null);
+  const ids = arr
+    .map((v: any) => (v && typeof v === 'object' ? (v.value ?? v.key ?? v) : v))
+    .filter((x: any) => x !== undefined && x !== null);
   emit('update:showOpinionStepList', ids);
 }
 
@@ -900,7 +985,8 @@ function updatePublicAttOtherStep(index: number, field: string, value: any) {
   const pa = JSON.parse(JSON.stringify(props.publicAtt)) as FullPublicAttAuthority;
   if (field === 'stepIds') {
     pa.otherStep[index].stepIds = value;
-  } else if (field !== 'value') {  // value 字段已废弃，UI 不再触发
+  } else if (field !== 'value') {
+    // value 字段已废弃，UI 不再触发
     (pa.otherStep[index].attFun as any)[field] = value;
   }
   emit('update:publicAtt', pa);
@@ -973,17 +1059,20 @@ function clearIcon(field: string) {
               <div class="checkbox-group">
                 <NCheckbox
                   :checked="basicOptions.showQuick"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showQuick: val })">
+                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showQuick: val })"
+                >
                   显示快捷意见
                 </NCheckbox>
                 <NCheckbox
                   :checked="basicOptions.showAgree"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showAgree: val })">
+                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showAgree: val })"
+                >
                   显示同意不同意
                 </NCheckbox>
                 <NCheckbox
                   :checked="basicOptions.showEvaluate"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showEvaluate: val })">
+                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showEvaluate: val })"
+                >
                   显示评价器
                 </NCheckbox>
                 <NInput
@@ -1003,7 +1092,8 @@ function clearIcon(field: string) {
               <div class="checkbox-group">
                 <NCheckbox
                   :checked="basicOptions.showFeedbackTime"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showFeedbackTime: val })">
+                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showFeedbackTime: val })"
+                >
                   显示下次反馈时间
                 </NCheckbox>
                 <NInput
@@ -1023,7 +1113,8 @@ function clearIcon(field: string) {
               <div class="checkbox-group">
                 <NCheckbox
                   :checked="basicOptions.enableNotice"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, enableNotice: val })">
+                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, enableNotice: val })"
+                >
                   启用通知
                 </NCheckbox>
                 <NInput
@@ -1034,7 +1125,12 @@ function clearIcon(field: string) {
                 />
                 <a>通知表达式</a>
                 <div class="user-selector-item">
-                  <NTag v-if="autoUserList.length > 0" closable @close="emit('update:autoUserList', [])" style="margin-right: 4px">
+                  <NTag
+                    v-if="autoUserList.length > 0"
+                    closable
+                    style="margin-right: 4px"
+                    @close="emit('update:autoUserList', [])"
+                  >
                     {{ autoUserList.map(u => u.name).join('、') }}
                   </NTag>
                   <NButton size="small" @click="openUserSelector('autoUser')">
@@ -1043,7 +1139,12 @@ function clearIcon(field: string) {
                   </NButton>
                 </div>
                 <div class="user-selector-item">
-                  <NTag v-if="timeOutFeedbackUserList.length > 0" closable @close="emit('update:timeOutFeedbackUserList', [])" style="margin-right: 4px">
+                  <NTag
+                    v-if="timeOutFeedbackUserList.length > 0"
+                    closable
+                    style="margin-right: 4px"
+                    @close="emit('update:timeOutFeedbackUserList', [])"
+                  >
                     {{ timeOutFeedbackUserList.map(u => u.name).join('、') }}
                   </NTag>
                   <NButton size="small" @click="openUserSelector('timeOutFeedbackUser')">
@@ -1063,17 +1164,18 @@ function clearIcon(field: string) {
               <div class="checkbox-group">
                 <NCheckbox
                   :checked="basicOptions.showCustomLabel"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showCustomLabel: val })">
+                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showCustomLabel: val })"
+                >
                   显示自定标签
                 </NCheckbox>
                 <NSelect
                   placeholder="请选择"
-                  allowClear
+                  allow-clear
                   style="width: 200px"
                   :value="menuTypeId"
-                  @update:value="val => emit('update:menuTypeId', val)"
-                  :to="'body'"
+                  to="body"
                   :options="menuList.map(item => ({ label: item.name, value: item.id }))"
+                  @update:value="val => emit('update:menuTypeId', val)"
                 />
               </div>
             </div>
@@ -1086,48 +1188,70 @@ function clearIcon(field: string) {
             <div class="config-item-label">显示功能:</div>
             <div class="config-item-content">
               <div class="checkbox-group">
-                <NCheckbox :checked="basicOptions.showProcessStepChart"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showProcessStepChart: val })">
+                <NCheckbox
+                  :checked="basicOptions.showProcessStepChart"
+                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showProcessStepChart: val })"
+                >
                   业务步骤图对本步骤可见
                 </NCheckbox>
-                <NCheckbox :checked="basicOptions.showPublicAtt"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showPublicAtt: val })">
+                <NCheckbox
+                  :checked="basicOptions.showPublicAtt"
+                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showPublicAtt: val })"
+                >
                   显示公共附件
                 </NCheckbox>
-                <NCheckbox :checked="basicOptions.showOpinionEdit"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showOpinionEdit: val })">
+                <NCheckbox
+                  :checked="basicOptions.showOpinionEdit"
+                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showOpinionEdit: val })"
+                >
                   显示意见编辑区
                 </NCheckbox>
-                <NCheckbox :checked="basicOptions.backUpOpinionAbled"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, backUpOpinionAbled: val })">
+                <NCheckbox
+                  :checked="basicOptions.backUpOpinionAbled"
+                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, backUpOpinionAbled: val })"
+                >
                   允许后补意见
                 </NCheckbox>
-                <NCheckbox :checked="basicOptions.showRelatedData"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showRelatedData: val })">
+                <NCheckbox
+                  :checked="basicOptions.showRelatedData"
+                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showRelatedData: val })"
+                >
                   显示相关数据
                 </NCheckbox>
-                <NCheckbox :checked="basicOptions.showAutographPhoto"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showAutographPhoto: val })">
+                <NCheckbox
+                  :checked="basicOptions.showAutographPhoto"
+                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showAutographPhoto: val })"
+                >
                   显示意见签名
                 </NCheckbox>
-                <NCheckbox :checked="basicOptions.showStartTime"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showStartTime: val })">
+                <NCheckbox
+                  :checked="basicOptions.showStartTime"
+                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showStartTime: val })"
+                >
                   显示开始时间
                 </NCheckbox>
-                <NCheckbox :checked="basicOptions.showConsumeTime"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showConsumeTime: val })">
+                <NCheckbox
+                  :checked="basicOptions.showConsumeTime"
+                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showConsumeTime: val })"
+                >
                   显示消耗时间
                 </NCheckbox>
-                <NCheckbox :checked="basicOptions.showEditDelOption"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showEditDelOption: val })">
+                <NCheckbox
+                  :checked="basicOptions.showEditDelOption"
+                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, showEditDelOption: val })"
+                >
                   允许编辑删除意见
                 </NCheckbox>
-                <NCheckbox :checked="basicOptions.opinionPosition"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, opinionPosition: val })">
+                <NCheckbox
+                  :checked="basicOptions.opinionPosition"
+                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, opinionPosition: val })"
+                >
                   意见在提交
                 </NCheckbox>
-                <NCheckbox :checked="basicOptions.userSelectInDetail"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, userSelectInDetail: val })">
+                <NCheckbox
+                  :checked="basicOptions.userSelectInDetail"
+                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, userSelectInDetail: val })"
+                >
                   选择人员在详情
                 </NCheckbox>
               </div>
@@ -1139,20 +1263,28 @@ function clearIcon(field: string) {
             <div class="config-item-label">必填设置:</div>
             <div class="config-item-content">
               <div class="checkbox-group">
-                <NCheckbox :checked="basicOptions.requiredOption"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, requiredOption: val })">
+                <NCheckbox
+                  :checked="basicOptions.requiredOption"
+                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, requiredOption: val })"
+                >
                   同意不同意必选
                 </NCheckbox>
-                <NCheckbox :checked="basicOptions.requiredOpinion"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, requiredOpinion: val })">
+                <NCheckbox
+                  :checked="basicOptions.requiredOpinion"
+                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, requiredOpinion: val })"
+                >
                   意见框必填
                 </NCheckbox>
-                <NCheckbox :checked="basicOptions.agreeRequired"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, agreeRequired: val })">
+                <NCheckbox
+                  :checked="basicOptions.agreeRequired"
+                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, agreeRequired: val })"
+                >
                   同意必填
                 </NCheckbox>
-                <NCheckbox :checked="basicOptions.disagreeRequired"
-                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, disagreeRequired: val })">
+                <NCheckbox
+                  :checked="basicOptions.disagreeRequired"
+                  @update:checked="val => emit('update:basicOptions', { ...basicOptions, disagreeRequired: val })"
+                >
                   不同意必填
                 </NCheckbox>
               </div>
@@ -1176,10 +1308,10 @@ function clearIcon(field: string) {
                   placeholder="步骤条的显示位置"
                   :options="pcStepShowPositionList"
                   :value="pcStepShowPosition"
-                  @update:value="setPcStepShowPosition"
                   show-search
                   :filter-option="filterOption"
-                  :to="'body'"
+                  to="body"
+                  @update:value="setPcStepShowPosition"
                 />
               </div>
               <div class="select-with-label">
@@ -1189,10 +1321,10 @@ function clearIcon(field: string) {
                   placeholder="选择步骤条的样式"
                   :options="pcStepShowStyleList"
                   :value="pcStepShowStyle"
-                  @update:value="setPcStepShowStyle"
                   show-search
                   :filter-option="filterOption"
-                  :to="'body'"
+                  to="body"
+                  @update:value="setPcStepShowStyle"
                 />
               </div>
             </div>
@@ -1207,10 +1339,10 @@ function clearIcon(field: string) {
                 placeholder="选择审批意见的样式"
                 :options="opinionStyleList"
                 :value="opinionStyle"
-                @update:value="setOpinionStyle"
                 show-search
                 :filter-option="filterOption"
-                :to="'body'"
+                to="body"
+                @update:value="setOpinionStyle"
               />
             </div>
           </div>
@@ -1338,36 +1470,51 @@ function clearIcon(field: string) {
         <div class="config-item-label">超时后提醒人员:</div>
         <div class="config-item-content">
           <div class="checkbox-group">
-            <NCheckbox :checked="nextStepUser" @update:checked="val => emit('update:nextStepUser', val)">下一步办理人</NCheckbox>
-            <NCheckbox :checked="allStepUser" @update:checked="val => emit('update:allStepUser', val)">全部经办人</NCheckbox>
-            <NCheckbox :checked="flowSponsor" @update:checked="val => emit('update:flowSponsor', val)">发起人</NCheckbox>
+            <NCheckbox :checked="nextStepUser" @update:checked="val => emit('update:nextStepUser', val)">
+              下一步办理人
+            </NCheckbox>
+            <NCheckbox :checked="allStepUser" @update:checked="val => emit('update:allStepUser', val)">
+              全部经办人
+            </NCheckbox>
+            <NCheckbox :checked="flowSponsor" @update:checked="val => emit('update:flowSponsor', val)">
+              发起人
+            </NCheckbox>
           </div>
           <div style="margin-top: 10px">
-            <NCheckbox :checked="assignStepUser" @update:checked="val => emit('update:assignStepUser', val)">指定步骤办理人</NCheckbox>
+            <NCheckbox :checked="assignStepUser" @update:checked="val => emit('update:assignStepUser', val)">
+              指定步骤办理人
+            </NCheckbox>
             <NSelect
-              allowClear
+              allow-clear
               show-search
               :filter-option="filterOption"
-              :to="'body'"
+              to="body"
               label-in-value
               mode="multiple"
               placeholder="请选择指定步骤"
               style="width: 65%; margin-left: 10px"
               :value="assignStepUserModel"
-              @update:value="val => {
-                const arr = normalizeToArray(val);
-                const ids = arr.map((v: any) =>
-                  v && typeof v === 'object' ? (v.value ?? v.key ?? v) : v
-                ).filter((x: any) => x !== undefined && x !== null);
-                emit('update:assignStepUserModel', ids);
-              }"
               :options="stepOptions"
+              @update:value="
+                val => {
+                  const arr = normalizeToArray(val);
+                  const ids = arr
+                    .map((v: any) => (v && typeof v === 'object' ? (v.value ?? v.key ?? v) : v))
+                    .filter((x: any) => x !== undefined && x !== null);
+                  emit('update:assignStepUserModel', ids);
+                }
+              "
             />
           </div>
           <div style="margin-top: 10px">
             <NCheckbox :checked="assignUser" @update:checked="val => emit('update:assignUser', val)">指定人</NCheckbox>
             <div class="user-selector-item" style="display: inline-flex; align-items: center; margin-left: 10px">
-              <NTag v-if="assignUserList.length > 0" closable @close="emit('update:assignUserList', [])" style="margin-right: 4px">
+              <NTag
+                v-if="assignUserList.length > 0"
+                closable
+                style="margin-right: 4px"
+                @close="emit('update:assignUserList', [])"
+              >
                 {{ assignUserList.map(u => u.name).join('、') }}
               </NTag>
               <NButton size="small" @click="openUserSelector('assignUser')">
@@ -1453,8 +1600,10 @@ function clearIcon(field: string) {
             每行都是 4 个开关（启用 / 三个权限位），只不过其它步骤多了"多选步骤"和"增删多行"。
           -->
           <template v-for="(item, index) in publicAtt?.otherStep" :key="index">
-            <!-- 其他步骤权限一行：步骤多选 + 启用/编辑/阅读/下载 四个权限复选框 + 增删图标。
-                 flex-wrap 让 8 列宽容器放不下时换行显示。 -->
+            <!--
+ 其他步骤权限一行：步骤多选 + 启用/编辑/阅读/下载 四个权限复选框 + 增删图标。
+                 flex-wrap 让 8 列宽容器放不下时换行显示。 
+-->
             <div class="config-row" style="margin-bottom: 10px">
               <StepMultiSelect
                 style="min-width: 240px"
@@ -1466,12 +1615,13 @@ function clearIcon(field: string) {
               <NCheckbox v-model:checked="otherStepEdit[index]">在线编辑</NCheckbox>
               <NCheckbox v-model:checked="otherStepRead[index]">仅阅读</NCheckbox>
               <NCheckbox v-model:checked="otherStepDownload[index]">仅下载</NCheckbox>
-              <Icon icon="plus-circle" theme="twoTone" @click="copyPublicAttOtherStep(index)" aria-hidden="true" />
+              <Icon icon="plus-circle" theme="twoTone" aria-hidden="true" @click="copyPublicAttOtherStep(index)" />
               <Icon
+                v-if="publicAtt?.otherStep?.length > 1"
                 icon="minus-circle"
                 theme="twoTone"
                 two-tone-color="red"
-                v-if="publicAtt?.otherStep?.length > 1" aria-hidden="true"
+                aria-hidden="true"
                 @click="deletePublicAttOtherStep(index)"
               />
             </div>
@@ -1485,8 +1635,12 @@ function clearIcon(field: string) {
       <div class="config-item">
         <div class="config-item-label">启用效率评价:</div>
         <div class="config-item-content">
-          <NCheckbox :checked="basicOptions.showEvaluate"
-            @update:checked="val => emit('update:basicOptions', { ...basicOptions, showEvaluate: val })">启用</NCheckbox>
+          <NCheckbox
+            :checked="basicOptions.showEvaluate"
+            @update:checked="val => emit('update:basicOptions', { ...basicOptions, showEvaluate: val })"
+          >
+            启用
+          </NCheckbox>
           <span class="config-tip">按大于、大于等于、小于、小于等于、介于顺序进行配置</span>
         </div>
       </div>
@@ -1499,34 +1653,52 @@ function clearIcon(field: string) {
               <span>当办理耗时</span>
               <NSelect
                 style="width: 120px"
-                allowClear
+                allow-clear
                 :options="stepOpinionEfficiencyOperators"
                 :value="item.operator"
-                @update:value="val => updateStepOpinionEfficiency(index, 'operator', val)"
                 show-search
                 :filter-option="filterOption"
-                :to="'body'"
+                to="body"
+                @update:value="val => updateStepOpinionEfficiency(index, 'operator', val)"
               />
-              <NInputNumber :min="0" :value="Number(item.min)" style="width: 100px"
-                @update:value="val => updateStepOpinionEfficiency(index, 'min', val)" />
+              <NInputNumber
+                :min="0"
+                :value="Number(item.min)"
+                style="width: 100px"
+                @update:value="val => updateStepOpinionEfficiency(index, 'min', val)"
+              />
               <template v-if="item.operator == 'BETWEEN'">
                 <span>与</span>
-                <NInputNumber :min="0" :value="Number(item.minTwo)" style="width: 100px"
-                  @update:value="val => updateStepOpinionEfficiency(index, 'minTwo', val)" />
+                <NInputNumber
+                  :min="0"
+                  :value="Number(item.minTwo)"
+                  style="width: 100px"
+                  @update:value="val => updateStepOpinionEfficiency(index, 'minTwo', val)"
+                />
               </template>
               <span>分钟时，评星为：</span>
-              <NRate :value="Number(item.starNum)"
-                @update:value="val => updateStepOpinionEfficiency(index, 'starNum', val)" />
+              <NRate
+                :value="Number(item.starNum)"
+                @update:value="val => updateStepOpinionEfficiency(index, 'starNum', val)"
+              />
               <span>文字为：</span>
-              <NInput :value="item.starAlias" style="width: 100px"
-                @update:value="val => updateStepOpinionEfficiency(index, 'starAlias', val)" />
-              <NColorPicker :value="item.starAliasColor" style="width: 95px"
-                @update:value="val => updateStepOpinionEfficiency(index, 'starAliasColor', val)" />
-              <Icon icon="plus-circle" theme="twoTone" @click="copyStepOpinionEfficiency" aria-hidden="true" />
-              <Icon icon="minus-circle"
+              <NInput
+                :value="item.starAlias"
+                style="width: 100px"
+                @update:value="val => updateStepOpinionEfficiency(index, 'starAlias', val)"
+              />
+              <NColorPicker
+                :value="item.starAliasColor"
+                style="width: 95px"
+                @update:value="val => updateStepOpinionEfficiency(index, 'starAliasColor', val)"
+              />
+              <Icon icon="plus-circle" theme="twoTone" aria-hidden="true" @click="copyStepOpinionEfficiency" />
+              <Icon
+                v-if="stepOpinionEfficiency.length > 1"
+                icon="minus-circle"
                 theme="twoTone"
                 two-tone-color="red"
-                v-if="stepOpinionEfficiency.length > 1" aria-hidden="true"
+                aria-hidden="true"
                 @click="deleteStepOpinionEfficiency(index)"
               />
             </div>
@@ -1540,14 +1712,17 @@ function clearIcon(field: string) {
       <div class="config-item">
         <div class="config-item-label">图标类型:</div>
         <div class="config-item-content">
-          <NRadioGroup :value="stepIconList.iconType" @update:value="val => emit('update:stepIconList', { ...stepIconList, iconType: val })">
+          <NRadioGroup
+            :value="stepIconList.iconType"
+            @update:value="val => emit('update:stepIconList', { ...stepIconList, iconType: val })"
+          >
             <NRadio :value="1">使用默认图标</NRadio>
             <NRadio :value="2">自定义图标</NRadio>
           </NRadioGroup>
         </div>
       </div>
 
-      <div class="config-item" v-show="stepIconList.iconType == 2" style="margin-top: 20px">
+      <div v-show="stepIconList.iconType == 2" class="config-item" style="margin-top: 20px">
         <div class="config-item-label">自定义图标:</div>
         <div class="config-item-content">
           <div class="input-group">
@@ -1560,18 +1735,24 @@ function clearIcon(field: string) {
                   alt="icons"
                   width="40"
                   height="40"
-                  @click="triggerIconUpload('imgurl')"
                   title="点击替换，长按删除"
+                  @click="triggerIconUpload('imgurl')"
                 />
-                <Icon v-else icon="ant-design:plus-circle-outlined" @click="triggerIconUpload('imgurl')" aria-hidden="true" />
+                <Icon
+                  v-else
+                  icon="ant-design:plus-circle-outlined"
+                  aria-hidden="true"
+                  @click="triggerIconUpload('imgurl')"
+                />
                 <Icon
                   v-if="stepIconList.imgurl"
                   icon="ant-design:close-circle-filled"
                   class="icon-delete-btn"
-                  @click.stop="clearIcon('imgurl')" aria-hidden="true"
+                  aria-hidden="true"
+                  @click.stop="clearIcon('imgurl')"
                 />
               </div>
-              <input type="file" ref="iconUploadInput" style="display: none" accept="image/*" />
+              <input ref="iconUploadInput" type="file" style="display: none" accept="image/*" />
             </span>
             <span>已办时:</span>
             <span class="iconsMain">
@@ -1582,18 +1763,24 @@ function clearIcon(field: string) {
                   alt="icons"
                   width="40"
                   height="40"
-                  @click="triggerIconUpload('imgurl2')"
                   title="点击替换，长按删除"
+                  @click="triggerIconUpload('imgurl2')"
                 />
-                <Icon v-else icon="ant-design:plus-circle-outlined" @click="triggerIconUpload('imgurl2')" aria-hidden="true" />
+                <Icon
+                  v-else
+                  icon="ant-design:plus-circle-outlined"
+                  aria-hidden="true"
+                  @click="triggerIconUpload('imgurl2')"
+                />
                 <Icon
                   v-if="stepIconList.imgurl2"
                   icon="ant-design:close-circle-filled"
                   class="icon-delete-btn"
-                  @click.stop="clearIcon('imgurl2')" aria-hidden="true"
+                  aria-hidden="true"
+                  @click.stop="clearIcon('imgurl2')"
                 />
               </div>
-              <input type="file" ref="iconUploadInput2" style="display: none" accept="image/*" />
+              <input ref="iconUploadInput2" type="file" style="display: none" accept="image/*" />
             </span>
             <span>进行时:</span>
             <span class="iconsMain">
@@ -1604,18 +1791,24 @@ function clearIcon(field: string) {
                   alt="icons"
                   width="40"
                   height="40"
-                  @click="triggerIconUpload('imgurl3')"
                   title="点击替换，长按删除"
+                  @click="triggerIconUpload('imgurl3')"
                 />
-                <Icon v-else icon="ant-design:plus-circle-outlined" @click="triggerIconUpload('imgurl3')" aria-hidden="true" />
+                <Icon
+                  v-else
+                  icon="ant-design:plus-circle-outlined"
+                  aria-hidden="true"
+                  @click="triggerIconUpload('imgurl3')"
+                />
                 <Icon
                   v-if="stepIconList.imgurl3"
                   icon="ant-design:close-circle-filled"
                   class="icon-delete-btn"
-                  @click.stop="clearIcon('imgurl3')" aria-hidden="true"
+                  aria-hidden="true"
+                  @click.stop="clearIcon('imgurl3')"
                 />
               </div>
-              <input type="file" ref="iconUploadInput3" style="display: none" accept="image/*" />
+              <input ref="iconUploadInput3" type="file" style="display: none" accept="image/*" />
             </span>
           </div>
         </div>
@@ -1623,10 +1816,7 @@ function clearIcon(field: string) {
     </NCard>
 
     <!-- 用户选择器 - 用于自动@人员、超时反馈抄送人、指定人 -->
-    <UserSelector
-      ref="userSelectorRef"
-      @confirm="handleUserConfirm"
-    />
+    <UserSelector ref="userSelectorRef" @confirm="handleUserConfirm" />
   </div>
 </template>
 

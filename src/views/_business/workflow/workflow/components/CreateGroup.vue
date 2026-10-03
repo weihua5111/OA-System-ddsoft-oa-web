@@ -1,17 +1,42 @@
-/**
- * CreateGroup - 创建流程群组弹窗
- * @description 工作流创建群组组件，用于创建和管理流程群组及成员
- */
+/** * CreateGroup - 创建流程群组弹窗 * @description 工作流创建群组组件，用于创建和管理流程群组及成员 */
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
-import { NModal, NCard, NForm, NFormItem, NInput, NButton, NSpace, NAvatar, NTag, NIcon, NEmpty, useMessage } from 'naive-ui';
-
+import { computed, ref, watch } from 'vue';
 import {
-  AddOutline,
-  PersonOutline
-} from '@vicons/ionicons5';;;
-import UserSelector from './UserSelector.vue';
+  NAvatar,
+  NButton,
+  NCard,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NModal,
+  NSpace,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import { AddOutline, PersonOutline } from '@vicons/ionicons5';
 import { request } from '@/service/request';
+import UserSelector from './UserSelector.vue';
+const props = withDefaults(
+  defineProps<{
+    /** 是否显示 */
+    visible: boolean;
+    /** 群组数据（编辑模式） */
+    groupData?: GroupData;
+    /** 刷新树数据回调 */
+    getTreeData?: () => void;
+  }>(),
+  {
+    visible: false
+  }
+);
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'ok', members: GroupMember[]): void;
+  (e: 'cancel'): void;
+}>();
 
 defineOptions({ name: 'CreateGroup' });
 
@@ -30,23 +55,6 @@ export interface GroupData {
   title?: string;
 }
 
-const props = withDefaults(defineProps<{
-  /** 是否显示 */
-  visible: boolean;
-  /** 群组数据（编辑模式） */
-  groupData?: GroupData;
-  /** 刷新树数据回调 */
-  getTreeData?: () => void;
-}>(), {
-  visible: false
-});
-
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  (e: 'ok', members: GroupMember[]): void;
-  (e: 'cancel'): void;
-}>();
-
 const message = useMessage();
 
 // 加载状态
@@ -62,7 +70,7 @@ const selectMembers = ref<GroupMember[]>([]);
 const userSelectorRef = ref();
 
 // 是否为编辑模式
-const isEditMode = computed(() => !!props.groupData?.key);
+const isEditMode = computed(() => Boolean(props.groupData?.key));
 
 // 照片基础URL
 const photoUrl = '/api';
@@ -78,24 +86,27 @@ const uniqueMembers = computed(() => {
 });
 
 // 监听弹窗显示
-watch(() => props.visible, (val) => {
-  if (val) {
-    if (props.groupData) {
-      // 编辑模式：加载已有群组数据
-      groupName.value = props.groupData.title || '';
-      loadGroupMembers();
-    } else {
-      // 新建模式
-      groupName.value = '';
-      selectMembers.value = [];
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      if (props.groupData) {
+        // 编辑模式：加载已有群组数据
+        groupName.value = props.groupData.title || '';
+        loadGroupMembers();
+      } else {
+        // 新建模式
+        groupName.value = '';
+        selectMembers.value = [];
+      }
     }
   }
-});
+);
 
 // 加载群组成员
 async function loadGroupMembers() {
   if (!props.groupData?.key) return;
-  
+
   try {
     const groupId = props.groupData.key.replace('group_', '');
     const res = await request({
@@ -159,17 +170,17 @@ async function handleConfirm() {
     message.warning('请先选择人员');
     return;
   }
-  
+
   if (!groupName.value.trim()) {
     message.warning('请输入分组名称');
     return;
   }
-  
+
   loading.value = true;
-  
+
   try {
     const memberIds = uniqueMembers.value.map(m => m.id);
-    
+
     if (isEditMode.value) {
       // 更新群组
       const groupId = props.groupData?.key?.replace('group_', '') || '';
@@ -182,7 +193,7 @@ async function handleConfirm() {
           key: groupId
         }
       });
-      
+
       if (res.code === 0) {
         // 更新群组成员
         await request({
@@ -193,11 +204,11 @@ async function handleConfirm() {
             adduserids: memberIds
           }
         });
-        
+
         message.success('更新成功');
         emit('ok', uniqueMembers.value);
         emit('update:visible', false);
-        
+
         if (props.getTreeData) {
           props.getTreeData();
         }
@@ -214,7 +225,7 @@ async function handleConfirm() {
           ordnum: 10
         }
       });
-      
+
       if (res.code === 0) {
         // 添加群组成员
         const groupId = res.data?.key || res.data;
@@ -226,11 +237,11 @@ async function handleConfirm() {
             adduserids: memberIds
           }
         });
-        
+
         message.success('创建成功');
         emit('ok', uniqueMembers.value);
         emit('update:visible', false);
-        
+
         if (props.getTreeData) {
           props.getTreeData();
         }
@@ -277,21 +288,16 @@ defineExpose({
     positive-text="确认"
     negative-text="取消"
     :loading="loading"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="val => emit('update:visible', val)"
     @positive-click="handleConfirm"
     @negative-click="handleCancel"
   >
     <NCard :bordered="false" class="create-group-card">
       <NForm :model="{ groupName }" label-placement="left" label-width="100">
         <NFormItem label="分组名称" path="groupName">
-          <NInput
-            v-model:value="groupName"
-            placeholder="请输入分组名称"
-            maxlength="50"
-            show-count
-          />
+          <NInput v-model:value="groupName" placeholder="请输入分组名称" maxlength="50" show-count />
         </NFormItem>
-        
+
         <NFormItem label="选择人员">
           <NButton type="primary" @click="showUserSelector">
             <template #icon>
@@ -307,7 +313,7 @@ defineExpose({
         <div v-if="uniqueMembers.length === 0" class="empty-state">
           <NEmpty description="暂未选择人员" size="small" />
         </div>
-        
+
         <div v-else class="members-list">
           <div
             v-for="member in uniqueMembers"
@@ -316,18 +322,10 @@ defineExpose({
             @mouseover="handleMouseOver(member)"
             @mouseleave="handleMouseLeave(member)"
           >
-            <NAvatar
-              :size="32"
-              round
-              :src="photoUrl + member.photo"
-              @error="handleAvatarError"
-            >
+            <NAvatar :size="32" round :src="photoUrl + member.photo" @error="handleAvatarError">
               <NIcon aria-hidden="true"><PersonOutline /></NIcon>
             </NAvatar>
-            <span
-              class="member-name"
-              :class="{ actives: member.actives }"
-            >
+            <span class="member-name" :class="{ actives: member.actives }">
               {{ member.name }}
             </span>
             <NTag
@@ -346,11 +344,7 @@ defineExpose({
     </NCard>
 
     <!-- 用户选择器 -->
-    <UserSelector
-      ref="userSelectorRef"
-      :limit="0"
-      @ok="handleUserSelected"
-    />
+    <UserSelector ref="userSelectorRef" :limit="0" @ok="handleUserSelected" />
   </NModal>
 </template>
 
@@ -389,7 +383,13 @@ defineExpose({
   padding: 6px 12px 6px 6px;
   background: rgb(var(--container-bg-color));
   border-radius: 24px;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   cursor: default;
 }
 

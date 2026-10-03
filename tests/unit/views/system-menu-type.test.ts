@@ -2,8 +2,8 @@
  * 菜单类型管理测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/system/menu-type', () => ({
@@ -11,19 +11,55 @@ vi.mock('@/service/api/system/menu-type', () => ({
   fetchDeleteMenuType: vi.fn(),
   fetchBatchDeleteMenuTypes: vi.fn(),
   fetchCopyMenuType: vi.fn(),
-  fetchSetDefaultMenuType: vi.fn(),
+  fetchSetDefaultMenuType: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/system/menu-type', name: 'system_menu-type', component: { template: '<div>MenuType</div>' } },
+  { path: '/system/menu-type', name: 'system_menu-type', component: { template: '<div>MenuType</div>' } }
 ];
 
-const mockMenuTypeList = createPaginatedResponse([
-  { typeId: 1, name: '左侧菜单', code: 'left', layout: 0, structure: 0, level: 1, isDefault: 1, status: 0, remark: '左侧菜单布局', createTime: '2024-01-01' },
-  { typeId: 2, name: '顶部菜单', code: 'top', layout: 1, structure: 1, level: 2, isDefault: 0, status: 0, remark: '顶部菜单布局', createTime: '2024-01-02' },
-  { typeId: 3, name: '混合菜单', code: 'mix', layout: 2, structure: 1, level: 3, isDefault: 0, status: 1, remark: '混合菜单布局', createTime: '2024-01-03' },
-], 3);
+const mockMenuTypeList = createPaginatedResponse(
+  [
+    {
+      typeId: 1,
+      name: '左侧菜单',
+      code: 'left',
+      layout: 0,
+      structure: 0,
+      level: 1,
+      isDefault: 1,
+      status: 0,
+      remark: '左侧菜单布局',
+      createTime: '2024-01-01'
+    },
+    {
+      typeId: 2,
+      name: '顶部菜单',
+      code: 'top',
+      layout: 1,
+      structure: 1,
+      level: 2,
+      isDefault: 0,
+      status: 0,
+      remark: '顶部菜单布局',
+      createTime: '2024-01-02'
+    },
+    {
+      typeId: 3,
+      name: '混合菜单',
+      code: 'mix',
+      layout: 2,
+      structure: 1,
+      level: 3,
+      isDefault: 0,
+      status: 1,
+      remark: '混合菜单布局',
+      createTime: '2024-01-03'
+    }
+  ],
+  3
+);
 
 describe('菜单类型 - 页面加载', () => {
   let router: ReturnType<typeof createRouter>;
@@ -49,7 +85,9 @@ describe('菜单类型 - 页面加载', () => {
 });
 
 describe('菜单类型 - 数据操作', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('应正确删除菜单类型', async () => {
     const { fetchDeleteMenuType } = await import('@/service/api/system/menu-type');

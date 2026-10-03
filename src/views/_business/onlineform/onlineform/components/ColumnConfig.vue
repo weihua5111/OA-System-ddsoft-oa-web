@@ -11,11 +11,36 @@
  * 集成位置: 在线表格编辑器 -> 工具栏 -> 表格配置按钮 -> 字段管理 Tab
  */
 import { defineOptions } from 'vue';
-import { ref, computed, watch } from 'vue';
-import { NModal, NCard, NTable, NButton, NSwitch, NInput, NInputNumber, NSelect, NSpace, NTag, NEmpty, NScrollbar, NPopover, NDivider, NForm, NFormItem, useMessage, NPopconfirm } from 'naive-ui';
-
+import { computed, ref, watch } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDivider,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NPopover,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTable,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import Icon from '@/components/common/Icon.vue';
 import type { ColumnConfig as ColumnConfigType } from '../types/field.types';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'confirm', columns: ColumnConfigType[]): void;
+}>();
 
 defineOptions({ name: 'ColumnConfig' });
 
@@ -25,13 +50,6 @@ interface Props {
   /** 表格列配置列表 */
   columns: ColumnConfigType[];
 }
-
-const props = defineProps<Props>();
-
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  (e: 'confirm', columns: ColumnConfigType[]): void;
-}>();
 
 const message = useMessage();
 
@@ -263,11 +281,15 @@ function handleCancel() {
 /**
  * 监听弹窗显示状态变化
  */
-watch(() => props.visible, (val) => {
-  if (val) {
-    initDataSource();
-  }
-}, { immediate: true });
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      initDataSource();
+    }
+  },
+  { immediate: true }
+);
 </script>
 
 <template>
@@ -275,18 +297,14 @@ watch(() => props.visible, (val) => {
     :show="visible"
     preset="card"
     title="表格字段管理"
-    style="width: 95vw; max-width: 1100px; max-height: 85vh;"
+    style="width: 95vw; max-width: 1100px; max-height: 85vh"
     :mask-closable="false"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="val => emit('update:visible', val)"
   >
     <template #header-extra>
       <NSpace>
-        <NTag type="info">
-          共 {{ dataSource.length }} 列
-        </NTag>
-        <NTag v-if="selectedRows.length > 0" type="warning">
-          已选 {{ selectedRows.length }} 列
-        </NTag>
+        <NTag type="info">共 {{ dataSource.length }} 列</NTag>
+        <NTag v-if="selectedRows.length > 0" type="warning">已选 {{ selectedRows.length }} 列</NTag>
       </NSpace>
     </template>
 
@@ -300,20 +318,20 @@ watch(() => props.visible, (val) => {
             </template>
             新增列
           </NButton>
-          <NButton size="small" @click="handleBatchDelete" :disabled="selectedRows.length === 0">
+          <NButton size="small" :disabled="selectedRows.length === 0" @click="handleBatchDelete">
             <template #icon>
               <Icon icon="material-symbols:delete-outline" aria-hidden="true" />
             </template>
             批量删除
           </NButton>
           <NDivider vertical />
-          <NButton size="small" @click="handleMoveToLeft(0)" :disabled="selectedRows.length !== 1">
+          <NButton size="small" :disabled="selectedRows.length !== 1" @click="handleMoveToLeft(0)">
             <template #icon>
               <Icon icon="material-symbols:keyboard-double-arrow-left" aria-hidden="true" />
             </template>
             置左
           </NButton>
-          <NButton size="small" @click="handleMoveToRight(dataSource.length - 1)" :disabled="selectedRows.length !== 1">
+          <NButton size="small" :disabled="selectedRows.length !== 1" @click="handleMoveToRight(dataSource.length - 1)">
             <template #icon>
               <Icon icon="material-symbols:keyboard-double-arrow-right" aria-hidden="true" />
             </template>
@@ -326,53 +344,22 @@ watch(() => props.visible, (val) => {
       <NCard v-if="showAddForm" size="small" title="添加新列" :bordered="true">
         <NForm label-placement="left" :show-feedback="false" inline>
           <NFormItem label="列标识">
-            <NInput
-              v-model:value="newColumn.prop"
-              placeholder="如: name"
-              style="width: 150px"
-              size="small"
-            />
+            <NInput v-model:value="newColumn.prop" placeholder="如: name" style="width: 150px" size="small" />
           </NFormItem>
           <NFormItem label="列标题">
-            <NInput
-              v-model:value="newColumn.label"
-              placeholder="如: 姓名"
-              style="width: 150px"
-              size="small"
-            />
+            <NInput v-model:value="newColumn.label" placeholder="如: 姓名" style="width: 150px" size="small" />
           </NFormItem>
           <NFormItem label="列宽">
-            <NInputNumber
-              v-model:value="newColumn.width"
-              :min="50"
-              :max="500"
-              size="small"
-              style="width: 100px"
-            />
+            <NInputNumber v-model:value="newColumn.width" :min="50" :max="500" size="small" style="width: 100px" />
           </NFormItem>
           <NFormItem label="对齐">
-            <NSelect
-              v-model:value="newColumn.align"
-              :options="alignOptions"
-              size="small"
-              style="width: 100px"
-            />
+            <NSelect v-model:value="newColumn.align" :options="alignOptions" size="small" style="width: 100px" />
           </NFormItem>
           <NFormItem label="冻结">
-            <NSelect
-              v-model:value="newColumn.fixed"
-              :options="fixedOptions"
-              size="small"
-              style="width: 100px"
-            />
+            <NSelect v-model:value="newColumn.fixed" :options="fixedOptions" size="small" style="width: 100px" />
           </NFormItem>
           <NFormItem label="类型">
-            <NSelect
-              v-model:value="newColumn.dataType"
-              :options="dataTypeOptions"
-              size="small"
-              style="width: 100px"
-            />
+            <NSelect v-model:value="newColumn.dataType" :options="dataTypeOptions" size="small" style="width: 100px" />
           </NFormItem>
           <NFormItem label="显示">
             <NSwitch v-model:value="newColumn.show" />
@@ -392,53 +379,57 @@ watch(() => props.visible, (val) => {
         :single-line="false"
         size="small"
         :row-key="(row: ColumnConfigType, index: number) => index"
-        :row-props="(row: ColumnConfigType, index: number) => ({
-          style: 'cursor: pointer;',
-          onClick: () => {
-            if (selectedRows.includes(index)) {
-              selectedRows = selectedRows.filter(i => i !== index);
-            } else {
-              selectedRows.push(index);
+        :row-props="
+          (row: ColumnConfigType, index: number) => ({
+            style: 'cursor: pointer;',
+            onClick: () => {
+              if (selectedRows.includes(index)) {
+                selectedRows = selectedRows.filter(i => i !== index);
+              } else {
+                selectedRows.push(index);
+              }
             }
-          }
-        })"
+          })
+        "
         :checked-row-keys="selectedRows"
-        @update:checked-row-keys="(keys: number[]) => selectedRows = keys"
+        @update:checked-row-keys="(keys: number[]) => (selectedRows = keys)"
       >
         <thead>
           <tr>
-            <th style="width: 60px; text-align: center;">
+            <th style="width: 60px; text-align: center">
               <NSwitch
                 :value="selectedRows.length === dataSource.length && dataSource.length > 0"
                 @update:value="handleSelectAll"
               />
             </th>
-            <th style="width: 80px; text-align: center;">操作</th>
-            <th style="width: 80px;">列标识</th>
-            <th style="width: 120px;">列标题</th>
-            <th style="width: 100px;">列宽</th>
-            <th style="width: 100px;">对齐方式</th>
-            <th style="width: 100px;">冻结</th>
-            <th style="width: 100px;">数据类型</th>
-            <th style="width: 80px;">显示</th>
+            <th style="width: 80px; text-align: center">操作</th>
+            <th style="width: 80px">列标识</th>
+            <th style="width: 120px">列标题</th>
+            <th style="width: 100px">列宽</th>
+            <th style="width: 100px">对齐方式</th>
+            <th style="width: 100px">冻结</th>
+            <th style="width: 100px">数据类型</th>
+            <th style="width: 80px">显示</th>
             <th>样式预览</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="(column, index) in dataSource" :key="column.prop">
-            <td style="text-align: center;">
+            <td style="text-align: center">
               <NSwitch
                 :value="selectedRows.includes(index)"
                 @click.stop
-                @update:value="(val: boolean) => {
-                  if (val) {
-                    if (!selectedRows.includes(index)) {
-                      selectedRows.push(index);
+                @update:value="
+                  (val: boolean) => {
+                    if (val) {
+                      if (!selectedRows.includes(index)) {
+                        selectedRows.push(index);
+                      }
+                    } else {
+                      selectedRows = selectedRows.filter(i => i !== index);
                     }
-                  } else {
-                    selectedRows = selectedRows.filter(i => i !== index);
                   }
-                }"
+                "
               />
             </td>
             <td>
@@ -449,8 +440,9 @@ watch(() => props.visible, (val) => {
                     quaternary
                     circle
                     :disabled="index === 0"
+                    :aria-label="$t('common.ariaLabel.collapse')"
                     @click.stop="handleMoveUp(index)"
-                   :aria-label="$t('common.ariaLabel.collapse')">
+                  >
                     <template #icon>
                       <Icon icon="material-symbols:keyboard-arrow-up" aria-hidden="true" />
                     </template>
@@ -460,20 +452,24 @@ watch(() => props.visible, (val) => {
                     quaternary
                     circle
                     :disabled="index === dataSource.length - 1"
+                    :aria-label="$t('common.ariaLabel.expand')"
                     @click.stop="handleMoveDown(index)"
-                   :aria-label="$t('common.ariaLabel.expand')">
+                  >
                     <template #icon>
                       <Icon icon="material-symbols:keyboard-arrow-down" aria-hidden="true" />
                     </template>
                   </NButton>
                 </NSpace>
-                <NPopconfirm
-                  @positive-click="handleDeleteColumn(index)"
-                  positive-text="删除"
-                  negative-text="取消"
-                >
+                <NPopconfirm positive-text="删除" negative-text="取消" @positive-click="handleDeleteColumn(index)">
                   <template #trigger>
-                    <NButton size="tiny" quaternary circle type="error" @click.stop :aria-label="$t('common.ariaLabel.delete')">
+                    <NButton
+                      size="tiny"
+                      quaternary
+                      circle
+                      type="error"
+                      :aria-label="$t('common.ariaLabel.delete')"
+                      @click.stop
+                    >
                       <template #icon>
                         <Icon icon="material-symbols:delete-outline" aria-hidden="true" />
                       </template>
@@ -487,44 +483,19 @@ watch(() => props.visible, (val) => {
               <NTag size="small" type="info">{{ column.prop }}</NTag>
             </td>
             <td>
-              <NInput
-                v-model:value="column.label"
-                size="small"
-                @click.stop
-              />
+              <NInput v-model:value="column.label" size="small" @click.stop />
             </td>
             <td>
-              <NInputNumber
-                v-model:value="column.width"
-                size="small"
-                :min="50"
-                :max="500"
-                @click.stop
-              />
+              <NInputNumber v-model:value="column.width" size="small" :min="50" :max="500" @click.stop />
             </td>
             <td>
-              <NSelect
-                v-model:value="column.align"
-                :options="alignOptions"
-                size="small"
-                @click.stop
-              />
+              <NSelect v-model:value="column.align" :options="alignOptions" size="small" @click.stop />
             </td>
             <td>
-              <NSelect
-                v-model:value="column.fixed"
-                :options="fixedOptions"
-                size="small"
-                @click.stop
-              />
+              <NSelect v-model:value="column.fixed" :options="fixedOptions" size="small" @click.stop />
             </td>
             <td>
-              <NSelect
-                v-model:value="column.dataType"
-                :options="dataTypeOptions"
-                size="small"
-                @click.stop
-              />
+              <NSelect v-model:value="column.dataType" :options="dataTypeOptions" size="small" @click.stop />
             </td>
             <td>
               <NSwitch v-model:value="column.show" @click.stop />
@@ -541,12 +512,7 @@ watch(() => props.visible, (val) => {
                 }"
               >
                 <span>{{ column.label || '示例文本' }}</span>
-                <NTag
-                  v-if="column.fixed"
-                  size="tiny"
-                  type="warning"
-                  style="margin-left: 4px;"
-                >
+                <NTag v-if="column.fixed" size="tiny" type="warning" style="margin-left: 4px">
                   {{ column.fixed === 'left' ? '左' : '右' }}冻结
                 </NTag>
               </div>
@@ -581,7 +547,13 @@ watch(() => props.visible, (val) => {
   border-radius: 4px;
   font-size: 13px;
   color: #333;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 :deep(.n-data-table-tr:hover) {

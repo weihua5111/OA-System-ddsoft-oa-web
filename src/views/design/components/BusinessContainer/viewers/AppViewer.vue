@@ -1,30 +1,106 @@
-﻿<template>
+<script lang="ts" setup>
+import { computed, ref } from 'vue';
+import type { AppConfig, AppItem } from '@/views/design/types/businessContainer';
+
+const props = defineProps<{
+  config: AppConfig;
+  width: number;
+  height: number;
+}>();
+
+// 当前选中的分类索引
+const activeCategory = ref(0);
+
+// 获取应用列表
+const apps = computed<AppItem[]>(() => {
+  if (props.config?.source === 'custom') {
+    return props.config.customApps || [];
+  }
+  return [];
+});
+
+// 获取分类列表（带数量）
+const categoryList = computed(() => {
+  const catMap = new Map<string, number>();
+  apps.value.forEach(app => {
+    const cat = app.category || '未分类';
+    catMap.set(cat, (catMap.get(cat) || 0) + 1);
+  });
+  return Array.from(catMap.entries()).map(([name, count]) => ({ name, count }));
+});
+
+// 筛选后的应用列表
+const filteredApps = computed(() => {
+  if (categoryList.value.length === 0) return apps.value;
+  const currentCat = categoryList.value[activeCategory.value]?.name;
+  if (!currentCat) return apps.value;
+  return apps.value.filter(app => (app.category || '未分类') === currentCat);
+});
+
+// 样式1网格
+const gridStyle1 = computed(() => {
+  const itemsPerRow = props.config?.itemsPerRow || 5;
+  return `display: grid; grid-template-columns: repeat(${itemsPerRow}, 1fr); gap: 16px 12px;`;
+});
+
+// 样式2网格
+const gridStyle2 = computed(() => {
+  const itemsPerRow = props.config?.itemsPerRow || 4;
+  return `display: grid; grid-template-columns: repeat(${itemsPerRow}, 1fr); gap: 14px 12px; padding: 4px;`;
+});
+
+// 点击应用
+const handleAppClick = (app: AppItem) => {
+  if (!app.link) return;
+
+  let url = app.link;
+  if (!/^https?:\/\//i.test(url)) {
+    url = `https://${url}`;
+  }
+
+  if (app.openMode === 'new') {
+    window.open(url, '_blank');
+  } else {
+    window.location.href = url;
+  }
+};
+</script>
+
+<template>
   <div class="app-viewer" :style="{ width: '100%', height: '100%' }">
     <!-- 分类 Tab -->
-    <div class="folder-header" v-if="categoryList.length > 0">
+    <div v-if="categoryList.length > 0" class="folder-header">
       <div class="folder-tabs">
-        <div 
-          v-for="(cat, idx) in categoryList" 
+        <div
+          v-for="(cat, idx) in categoryList"
           :key="cat.name"
           class="folder-tab"
           :class="{ active: activeCategory === idx }"
+          role="button"
+          tabindex="0"
           @click="activeCategory = idx"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           {{ cat.name }}({{ cat.count }})
         </div>
       </div>
     </div>
-    
+
     <!-- 内容区域 -->
     <div class="app-content">
       <!-- 样式1：图标在上，名称在下 -->
       <div v-if="!config.styleId || config.styleId === 'style1'" :style="gridStyle1">
-        <div 
-          v-for="app in filteredApps" 
-          :key="app.id" 
+        <div
+          v-for="app in filteredApps"
+          :key="app.id"
           class="app-item-style1"
+          role="button"
+          tabindex="0"
           @click="handleAppClick(app)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="app-icon-wrapper">
             <img v-if="app.icon" :src="app.icon" class="app-icon" />
             <span v-else class="app-icon-placeholder">应用图标</span>
@@ -32,15 +108,19 @@
           <div class="app-name">{{ app.name || '应用名称' }}</div>
         </div>
       </div>
-      
+
       <!-- 样式2：图标在左，名称和介绍在右 -->
       <div v-else-if="config.styleId === 'style2'" :style="gridStyle2">
-        <div 
-          v-for="app in filteredApps" 
-          :key="app.id" 
+        <div
+          v-for="app in filteredApps"
+          :key="app.id"
           class="app-item-style2"
+          role="button"
+          tabindex="0"
           @click="handleAppClick(app)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="app-icon-wrapper-small">
             <img v-if="app.icon" :src="app.icon" class="app-icon" />
             <span v-else class="app-icon-placeholder-small">应用图标</span>
@@ -54,74 +134,6 @@
     </div>
   </div>
 </template>
-
-<script lang="ts" setup>
-import { computed, ref } from 'vue'
-import { AppConfig, AppItem } from '@/views/design/types/businessContainer'
-
-const props = defineProps<{
-  config: AppConfig
-  width: number
-  height: number
-}>()
-
-// 当前选中的分类索引
-const activeCategory = ref(0)
-
-// 获取应用列表
-const apps = computed<AppItem[]>(() => {
-  if (props.config?.source === 'custom') {
-    return props.config.customApps || []
-  }
-  return []
-})
-
-// 获取分类列表（带数量）
-const categoryList = computed(() => {
-  const catMap = new Map<string, number>()
-  apps.value.forEach(app => {
-    const cat = app.category || '未分类'
-    catMap.set(cat, (catMap.get(cat) || 0) + 1)
-  })
-  return Array.from(catMap.entries()).map(([name, count]) => ({ name, count }))
-})
-
-// 筛选后的应用列表
-const filteredApps = computed(() => {
-  if (categoryList.value.length === 0) return apps.value
-  const currentCat = categoryList.value[activeCategory.value]?.name
-  if (!currentCat) return apps.value
-  return apps.value.filter(app => (app.category || '未分类') === currentCat)
-})
-
-// 样式1网格
-const gridStyle1 = computed(() => {
-  const itemsPerRow = props.config?.itemsPerRow || 5
-  return `display: grid; grid-template-columns: repeat(${itemsPerRow}, 1fr); gap: 16px 12px;`
-})
-
-// 样式2网格
-const gridStyle2 = computed(() => {
-  const itemsPerRow = props.config?.itemsPerRow || 4
-  return `display: grid; grid-template-columns: repeat(${itemsPerRow}, 1fr); gap: 14px 12px; padding: 4px;`
-})
-
-// 点击应用
-const handleAppClick = (app: AppItem) => {
-  if (!app.link) return
-  
-  let url = app.link
-  if (!/^https?:\/\//i.test(url)) {
-    url = 'https://' + url
-  }
-  
-  if (app.openMode === 'new') {
-    window.open(url, '_blank')
-  } else {
-    window.location.href = url
-  }
-}
-</script>
 
 <style lang="scss" scoped>
 .app-viewer {
@@ -158,15 +170,15 @@ const handleAppClick = (app: AppItem) => {
   white-space: nowrap;
   display: flex;
   align-items: center;
-  
+
   &:hover {
     color: #409eff;
   }
-  
+
   &.active {
     color: #409eff;
     font-weight: 500;
-    
+
     &::after {
       content: '';
       position: absolute;
@@ -196,7 +208,7 @@ const handleAppClick = (app: AppItem) => {
   cursor: pointer;
   border-radius: 6px;
   transition: background 0.2s;
-  
+
   &:hover {
     background: #f5f7fa;
   }
@@ -245,14 +257,16 @@ const handleAppClick = (app: AppItem) => {
   background: #fff;
   padding: 12px;
   border-radius: 8px;
-  box-shadow: 0 0 8px rgba(0,0,0,0.12);
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.12);
   cursor: pointer;
   box-sizing: border-box;
-  transition: transform 0.2s, box-shadow 0.2s;
-  
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+
   &:hover {
     transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   }
 }
 

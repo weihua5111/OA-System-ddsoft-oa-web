@@ -1,4 +1,4 @@
-﻿import { getFabricWindow } from 'fabric';
+import { getFabricWindow } from 'fabric';
 import { noop } from '../../constants';
 import type { Abortable } from '../../typedefs';
 
@@ -17,16 +17,16 @@ type requestOptions = Abortable & {
  */
 
 export function request(url: string, options: requestOptions = {}) {
-  const onComplete = options.onComplete || noop,
-    xhr = new (getFabricWindow().XMLHttpRequest)(),
-    signal = options.signal,
-    abort = function () {
-      xhr.abort();
-    },
-    removeListener = function () {
-      signal && signal.removeEventListener('abort', abort);
-      xhr.onerror = xhr.ontimeout = noop;
-    };
+  const onComplete = options.onComplete || noop;
+  const xhr = new (getFabricWindow().XMLHttpRequest)();
+  const signal = options.signal;
+  const abort = function () {
+    xhr.abort();
+  };
+  const removeListener = function () {
+    signal && signal.removeEventListener('abort', abort);
+    xhr.onerror = xhr.ontimeout = noop;
+  };
 
   if (signal && signal.aborted) {
     throw new Error('`options.signal` is in `aborted` state');

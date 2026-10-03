@@ -1,7 +1,7 @@
-import { test, expect } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS, login } from './utils/test-helpers';
+import { expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn, login } from './utils/test-helpers';
 import { waitForLoadingSpinner } from './utils/wait-helpers';
-import { openMenu, navigateToMenu, getCurrentBreadcrumb, getLayoutHeader } from './utils/navigation-helpers';
+import { getCurrentBreadcrumb, getLayoutHeader, navigateToMenu, openMenu } from './utils/navigation-helpers';
 
 test.describe('导航和布局测试', () => {
   test.beforeEach(async ({ page }) => {
@@ -70,16 +70,18 @@ test.describe('导航和布局测试', () => {
 
     if (count > 0) {
       const firstSubmenu = menuItems.first();
-      const isExpanded = await firstSubmenu.getAttribute('class').then(cls =>
-        cls?.includes('expanded') || cls?.includes('open')
-      ).catch(() => false);
+      const isExpanded = await firstSubmenu
+        .getAttribute('class')
+        .then(cls => cls?.includes('expanded') || cls?.includes('open'))
+        .catch(() => false);
 
       await firstSubmenu.click();
       await page.waitForTimeout(300);
 
-      const newExpanded = await firstSubmenu.getAttribute('class').then(cls =>
-        cls?.includes('expanded') || cls?.includes('open')
-      ).catch(() => false);
+      const newExpanded = await firstSubmenu
+        .getAttribute('class')
+        .then(cls => cls?.includes('expanded') || cls?.includes('open'))
+        .catch(() => false);
 
       expect(newExpanded).not.toBe(isExpanded);
     }

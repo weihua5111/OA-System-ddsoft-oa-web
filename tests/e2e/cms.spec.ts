@@ -2,8 +2,9 @@
  * CMS 内容管理 E2E 测试
  * @description 测试 CMS 文章的创建、编辑、发布和管理功能
  */
-import { test, expect, Page } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS } from './utils/test-helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
 import { waitForLoadingSpinner } from './utils/wait-helpers';
 
 /** 测试数据 */
@@ -28,32 +29,46 @@ class CMSPage {
   /** 等待页面加载完成 */
   async waitForPageLoad() {
     await this.page.waitForLoadState('networkidle');
-    await this.page.waitForSelector('.cms-container, .article-list, [class*="cms"]', { timeout: 10000 }).catch(() => {});
+    await this.page
+      .waitForSelector('.cms-container, .article-list, [class*="cms"]', { timeout: 10000 })
+      .catch(() => {});
   }
 
   /** 获取搜索输入框 */
   getSearchInput() {
-    return this.page.locator('input[placeholder*="搜索"], input[placeholder*="文章"], input[placeholder*="标题"]').first();
+    return this.page
+      .locator('input[placeholder*="搜索"], input[placeholder*="文章"], input[placeholder*="标题"]')
+      .first();
   }
 
   /** 获取创建按钮 */
   getCreateButton() {
-    return this.page.locator('button:has-text("新建"), button:has-text("创建"), button:has-text("添加"), .add-btn, [aria-label*="创建"]').first();
+    return this.page
+      .locator(
+        'button:has-text("新建"), button:has-text("创建"), button:has-text("添加"), .add-btn, [aria-label*="创建"]'
+      )
+      .first();
   }
 
   /** 获取编辑按钮 */
   getEditButton(title: string) {
-    return this.page.locator(`tr:has-text("${title}") button:has-text("编辑"), .article-item:has-text("${title}") .edit-btn`).first();
+    return this.page
+      .locator(`tr:has-text("${title}") button:has-text("编辑"), .article-item:has-text("${title}") .edit-btn`)
+      .first();
   }
 
   /** 获取删除按钮 */
   getDeleteButton(title: string) {
-    return this.page.locator(`tr:has-text("${title}") button:has-text("删除"), .article-item:has-text("${title}") .delete-btn`).first();
+    return this.page
+      .locator(`tr:has-text("${title}") button:has-text("删除"), .article-item:has-text("${title}") .delete-btn`)
+      .first();
   }
 
   /** 提交表单 */
   async submitForm() {
-    await this.page.click('button:has-text("确定"), button:has-text("提交"), button:has-text("保存"), button:has-text("发布")');
+    await this.page.click(
+      'button:has-text("确定"), button:has-text("提交"), button:has-text("保存"), button:has-text("发布")'
+    );
     await this.page.waitForTimeout(500);
   }
 
@@ -80,7 +95,9 @@ describe('CMS 内容管理 E2E 测试', () => {
     test('应该能够显示文章表格', async ({ page }) => {
       await cmsPage.goto();
       await page.waitForTimeout(2000);
-      await expect(page.locator('table, .n-data-table, .article-table')).toBeVisible({ timeout: 15000 }).catch(() => {});
+      await expect(page.locator('table, .n-data-table, .article-table'))
+        .toBeVisible({ timeout: 15000 })
+        .catch(() => {});
     });
 
     test('应该能够按标题搜索文章', async ({ page }) => {
@@ -146,15 +163,22 @@ describe('CMS 内容管理 E2E 测试', () => {
       await cmsPage.goto();
       await page.waitForTimeout(1000);
       const checkboxes = page.locator('table input[type="checkbox"], .n-checkbox');
-      if (await checkboxes.first().isVisible({ timeout: 2000 }).catch(() => false)) {
+      if (
+        await checkboxes
+          .first()
+          .isVisible({ timeout: 2000 })
+          .catch(() => false)
+      ) {
         await checkboxes.first().click();
         await page.waitForTimeout(300);
-        
+
         const batchDeleteBtn = page.locator('button:has-text("批量删除"), button:has-text("删除选中")');
         if (await batchDeleteBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
           await batchDeleteBtn.click();
           await page.waitForTimeout(500);
-          await expect(page.locator('.n-popconfirm, .n-dialog')).toBeVisible({ timeout: 3000 }).catch(() => {});
+          await expect(page.locator('.n-popconfirm, .n-dialog'))
+            .toBeVisible({ timeout: 3000 })
+            .catch(() => {});
         }
       }
     });
@@ -168,7 +192,9 @@ describe('CMS 内容管理 E2E 测试', () => {
       if (await createBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await createBtn.click();
         await page.waitForTimeout(1000);
-        await expect(page.locator('.n-drawer, .n-modal, [role="dialog"], form')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('.n-drawer, .n-modal, [role="dialog"], form'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
@@ -179,7 +205,7 @@ describe('CMS 内容管理 E2E 测试', () => {
       if (await createBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await createBtn.click();
         await page.waitForTimeout(1000);
-        
+
         const titleInput = page.locator('input[placeholder*="标题"], input[placeholder*="文章标题"]').first();
         if (await titleInput.isVisible({ timeout: 2000 }).catch(() => false)) {
           await titleInput.fill(testData.articleTitle);
@@ -195,8 +221,10 @@ describe('CMS 内容管理 E2E 测试', () => {
       if (await createBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await createBtn.click();
         await page.waitForTimeout(1000);
-        
-        const categorySelect = page.locator('[placeholder*="分类"], .category-select, .n-cascader, .n-tree-select').first();
+
+        const categorySelect = page
+          .locator('[placeholder*="分类"], .category-select, .n-cascader, .n-tree-select')
+          .first();
         if (await categorySelect.isVisible({ timeout: 2000 }).catch(() => false)) {
           await categorySelect.click();
           await page.waitForTimeout(500);
@@ -213,8 +241,10 @@ describe('CMS 内容管理 E2E 测试', () => {
       if (await createBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await createBtn.click();
         await page.waitForTimeout(1000);
-        
-        const editor = page.locator('.n-input, textarea[placeholder*="内容"], .editor, [contenteditable="true"]').first();
+
+        const editor = page
+          .locator('.n-input, textarea[placeholder*="内容"], .editor, [contenteditable="true"]')
+          .first();
         if (await editor.isVisible({ timeout: 2000 }).catch(() => false)) {
           await editor.fill('这是一篇测试文章的正文内容，用于 E2E 测试。');
           await page.waitForTimeout(300);
@@ -229,7 +259,7 @@ describe('CMS 内容管理 E2E 测试', () => {
       if (await createBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await createBtn.click();
         await page.waitForTimeout(1000);
-        
+
         const uploadArea = page.locator('.upload-cover, input[type="file"], .cover-upload');
         if (await uploadArea.isVisible({ timeout: 2000 }).catch(() => false)) {
           await uploadArea.first().click();
@@ -245,7 +275,7 @@ describe('CMS 内容管理 E2E 测试', () => {
       if (await createBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await createBtn.click();
         await page.waitForTimeout(1000);
-        
+
         const tagInput = page.locator('input[placeholder*="标签"], .tag-input, .n-dynamic-tags input').first();
         if (await tagInput.isVisible({ timeout: 2000 }).catch(() => false)) {
           await tagInput.fill(testData.tagName);
@@ -262,16 +292,18 @@ describe('CMS 内容管理 E2E 测试', () => {
       if (await createBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await createBtn.click();
         await page.waitForTimeout(1000);
-        
+
         const titleInput = page.locator('input[placeholder*="标题"], input[placeholder*="文章标题"]').first();
         if (await titleInput.isVisible({ timeout: 2000 }).catch(() => false)) {
           await titleInput.fill(testData.articleTitle);
           await page.waitForTimeout(300);
-          
+
           await cmsPage.submitForm();
           await page.waitForTimeout(2000);
-          
-          await expect(page.locator('.n-message, .n-notification, text:has-text("成功")')).toBeVisible({ timeout: 5000 }).catch(() => {});
+
+          await expect(page.locator('.n-message, .n-notification, text:has-text("成功")'))
+            .toBeVisible({ timeout: 5000 })
+            .catch(() => {});
         }
       }
     });
@@ -283,7 +315,7 @@ describe('CMS 内容管理 E2E 测试', () => {
       if (await createBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await createBtn.click();
         await page.waitForTimeout(1000);
-        
+
         const saveDraftBtn = page.locator('button:has-text("保存草稿"), button:has-text("草稿")');
         if (await saveDraftBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
           await saveDraftBtn.click();
@@ -299,11 +331,13 @@ describe('CMS 内容管理 E2E 测试', () => {
       if (await createBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await createBtn.click();
         await page.waitForTimeout(1000);
-        
+
         await cmsPage.submitForm();
         await page.waitForTimeout(1000);
-        
-        await expect(page.locator('.n-form-item-feedback-wrapper, .error-tip')).toBeVisible({ timeout: 3000 }).catch(() => {});
+
+        await expect(page.locator('.n-form-item-feedback-wrapper, .error-tip'))
+          .toBeVisible({ timeout: 3000 })
+          .catch(() => {});
       }
     });
 
@@ -314,11 +348,13 @@ describe('CMS 内容管理 E2E 测试', () => {
       if (await createBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await createBtn.click();
         await page.waitForTimeout(1000);
-        
+
         await cmsPage.cancelForm();
         await page.waitForTimeout(500);
-        
-        await expect(page.locator('.n-drawer, .n-modal, [role="dialog"]')).not.toBeVisible({ timeout: 3000 }).catch(() => {});
+
+        await expect(page.locator('.n-drawer, .n-modal, [role="dialog"]'))
+          .not.toBeVisible({ timeout: 3000 })
+          .catch(() => {});
       }
     });
   });
@@ -331,7 +367,9 @@ describe('CMS 内容管理 E2E 测试', () => {
       if (await editBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await editBtn.click();
         await page.waitForTimeout(1000);
-        await expect(page.locator('.n-drawer, .n-modal, [role="dialog"]')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('.n-drawer, .n-modal, [role="dialog"]'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
@@ -342,12 +380,12 @@ describe('CMS 内容管理 E2E 测试', () => {
       if (await editBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await editBtn.click();
         await page.waitForTimeout(1000);
-        
+
         const titleInput = page.locator('input[placeholder*="标题"], input[placeholder*="文章标题"]').first();
         if (await titleInput.isVisible({ timeout: 2000 }).catch(() => false)) {
           await titleInput.fill(testData.editArticleTitle);
           await page.waitForTimeout(300);
-          
+
           await cmsPage.submitForm();
           await page.waitForTimeout(2000);
         }
@@ -361,7 +399,7 @@ describe('CMS 内容管理 E2E 测试', () => {
       if (await editBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await editBtn.click();
         await page.waitForTimeout(1000);
-        
+
         const titleInput = page.locator('input[placeholder*="标题"], input[placeholder*="文章标题"]').first();
         if (await titleInput.isVisible({ timeout: 2000 }).catch(() => false)) {
           const originalValue = await titleInput.inputValue();
@@ -377,14 +415,14 @@ describe('CMS 内容管理 E2E 测试', () => {
       if (await editBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await editBtn.click();
         await page.waitForTimeout(1000);
-        
+
         const categorySelect = page.locator('[placeholder*="分类"], .category-select, .n-cascader').first();
         if (await categorySelect.isVisible({ timeout: 2000 }).catch(() => false)) {
           await categorySelect.click();
           await page.waitForTimeout(500);
           await page.click('.n-select-option, .n-tree-node, .n-cascader-option');
           await page.waitForTimeout(300);
-          
+
           await cmsPage.submitForm();
           await page.waitForTimeout(2000);
         }
@@ -398,12 +436,14 @@ describe('CMS 内容管理 E2E 测试', () => {
       if (await editBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await editBtn.click();
         await page.waitForTimeout(1000);
-        
-        const editor = page.locator('.n-input, textarea[placeholder*="内容"], .editor, [contenteditable="true"]').first();
+
+        const editor = page
+          .locator('.n-input, textarea[placeholder*="内容"], .editor, [contenteditable="true"]')
+          .first();
         if (await editor.isVisible({ timeout: 2000 }).catch(() => false)) {
           await editor.fill('这是更新后的文章内容。');
           await page.waitForTimeout(300);
-          
+
           await cmsPage.submitForm();
           await page.waitForTimeout(2000);
         }
@@ -419,7 +459,9 @@ describe('CMS 内容管理 E2E 测试', () => {
       if (await publishBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await publishBtn.click();
         await page.waitForTimeout(2000);
-        await expect(page.locator('.n-message, text:has-text("发布成功")')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('.n-message, text:has-text("发布成功")'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
@@ -440,12 +482,12 @@ describe('CMS 内容管理 E2E 测试', () => {
       if (await createBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await createBtn.click();
         await page.waitForTimeout(1000);
-        
+
         const timingBtn = page.locator('button:has-text("定时发布"), button:has-text("定时")');
         if (await timingBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
           await timingBtn.click();
           await page.waitForTimeout(500);
-          
+
           const datePicker = page.locator('.n-date-picker, input[placeholder*="时间"]').first();
           if (await datePicker.isVisible({ timeout: 2000 }).catch(() => false)) {
             await datePicker.click();
@@ -464,7 +506,9 @@ describe('CMS 内容管理 E2E 测试', () => {
       if (await deleteBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await deleteBtn.click();
         await page.waitForTimeout(500);
-        await expect(page.locator('.n-popconfirm, .n-dialog, text:has-text("确认")')).toBeVisible({ timeout: 3000 }).catch(() => {});
+        await expect(page.locator('.n-popconfirm, .n-dialog, text:has-text("确认")'))
+          .toBeVisible({ timeout: 3000 })
+          .catch(() => {});
       }
     });
 
@@ -475,7 +519,9 @@ describe('CMS 内容管理 E2E 测试', () => {
       if (await deleteBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await deleteBtn.click();
         await page.waitForTimeout(500);
-        await expect(page.locator('text:has-text("确认"), text:has-text("删除")')).toBeVisible({ timeout: 3000 }).catch(() => {});
+        await expect(page.locator('text:has-text("确认"), text:has-text("删除")'))
+          .toBeVisible({ timeout: 3000 })
+          .catch(() => {});
       }
     });
 
@@ -500,7 +546,9 @@ describe('CMS 内容管理 E2E 测试', () => {
         await page.waitForTimeout(500);
         await page.click('.n-popconfirm button:has-text("取消"), .n-dialog button:has-text("取消")');
         await page.waitForTimeout(1000);
-        await expect(page.locator('.n-popconfirm, .n-dialog')).not.toBeVisible({ timeout: 3000 }).catch(() => {});
+        await expect(page.locator('.n-popconfirm, .n-dialog'))
+          .not.toBeVisible({ timeout: 3000 })
+          .catch(() => {});
       }
     });
   });
@@ -509,11 +557,15 @@ describe('CMS 内容管理 E2E 测试', () => {
     test('应该能够进入分类管理页面', async ({ page }) => {
       await cmsPage.goto();
       await page.waitForTimeout(1000);
-      const categoryTab = page.locator('.tab:has-text("分类"), [href*="category"], button:has-text("分类管理")').first();
+      const categoryTab = page
+        .locator('.tab:has-text("分类"), [href*="category"], button:has-text("分类管理")')
+        .first();
       if (await categoryTab.isVisible({ timeout: 3000 }).catch(() => false)) {
         await categoryTab.click();
         await page.waitForTimeout(1000);
-        await expect(page.locator('.category-list, .category-tree, table')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('.category-list, .category-tree, table'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
@@ -524,7 +576,9 @@ describe('CMS 内容管理 E2E 测试', () => {
       if (await addBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await addBtn.click();
         await page.waitForTimeout(500);
-        await expect(page.locator('.n-dialog, .n-drawer')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('.n-dialog, .n-drawer'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
@@ -535,7 +589,9 @@ describe('CMS 内容管理 E2E 测试', () => {
       if (await editBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await editBtn.click();
         await page.waitForTimeout(500);
-        await expect(page.locator('.n-dialog, .n-drawer')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('.n-dialog, .n-drawer'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
   });
@@ -548,7 +604,9 @@ describe('CMS 内容管理 E2E 测试', () => {
       if (await previewBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await previewBtn.click();
         await page.waitForTimeout(1000);
-        await expect(page.locator('.n-drawer, .preview-container')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('.n-drawer, .preview-container'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
@@ -559,9 +617,11 @@ describe('CMS 内容管理 E2E 测试', () => {
       if (await previewBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await previewBtn.click();
         await page.waitForTimeout(1000);
-        
+
         const content = page.locator('[class*="content"], [class*="article"], .n-drawer-body');
-        await expect(content).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(content)
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
   });

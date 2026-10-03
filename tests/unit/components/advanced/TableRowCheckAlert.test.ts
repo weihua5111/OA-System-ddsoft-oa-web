@@ -2,29 +2,34 @@
  * TableRowCheckAlert 组件单元测试
  * @description 表格行选择警告提示组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('TableRowCheckAlert 组件测试', () => {
   let wrapper: VueWrapper<any>;
 
   const createWrapper = (props = {}) => {
-    return mount({
-      props: {
-        selectedCount: 0,
-        showAlert: true,
-        alertType: 'info',
-        ...props
-      },
-      setup(props: any) {
-        const visible = { value: props.selectedCount > 0 && props.showAlert };
+    return mount(
+      {
+        props: {
+          selectedCount: 0,
+          showAlert: true,
+          alertType: 'info',
+          ...props
+        },
+        setup(props: any) {
+          const visible = { value: props.selectedCount > 0 && props.showAlert };
 
-        return { visible };
+          return { visible };
+        },
+        template:
+          '<div class="table-row-check-alert" :class="{ visible: visible.value }"><span class="count">{{ selectedCount }}</span></div>'
       },
-      template: '<div class="table-row-check-alert" :class="{ visible: visible.value }"><span class="count">{{ selectedCount }}</span></div>'
-    }, {
-      props
-    });
+      {
+        props
+      }
+    );
   };
 
   beforeEach(() => {

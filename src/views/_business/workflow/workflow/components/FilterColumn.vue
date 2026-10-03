@@ -1,23 +1,6 @@
-<template>
-  <NDropdown
-    trigger="click"
-    :options="dropdownOptions"
-    :render-label="renderLabel"
-    @select="handleSelect"
-  >
-    <NButton size="tiny" quaternary style="margin-left: 4px">
-      <template #icon>
-        <NIcon aria-hidden="true"><FilterOutlined /></NIcon>
-      </template>
-    </NButton>
-  </NDropdown>
-</template>
-
 <script setup lang="ts">
-import { computed } from 'vue';
-import { NDropdown, NButton, NIcon, NCheckbox } from 'naive-ui';
-
-import { h } from 'vue';
+import { computed, h } from 'vue';
+import { NButton, NCheckbox, NDropdown, NIcon } from 'naive-ui';
 
 interface ColumnItem {
   key: string;
@@ -25,12 +8,15 @@ interface ColumnItem {
   show?: boolean;
 }
 
-const props = withDefaults(defineProps<{
-  columns: ColumnItem[];
-  hasActionColumn?: boolean;
-}>(), {
-  hasActionColumn: true
-});
+const props = withDefaults(
+  defineProps<{
+    columns: ColumnItem[];
+    hasActionColumn?: boolean;
+  }>(),
+  {
+    hasActionColumn: true
+  }
+);
 
 const emit = defineEmits<{
   (e: 'change', columns: ColumnItem[]): void;
@@ -53,17 +39,21 @@ const dropdownOptions = computed(() => {
 function renderLabel(option: { key: string; label: string }) {
   const col = props.columns.find(c => c.key === option.key);
   const isChecked = col?.show !== false;
-  return h('div', {
-    style: { display: 'flex', alignItems: 'center', gap: '8px', padding: '4px 0', minWidth: '100px' }
-  }, [
-    h(NCheckbox, {
-      checked: isChecked,
-      onUpdateChecked: (checked: boolean) => {
-        toggleColumn(option.key, checked);
-      }
-    }),
-    h('span', {}, option.label)
-  ]);
+  return h(
+    'div',
+    {
+      style: { display: 'flex', alignItems: 'center', gap: '8px', padding: '4px 0', minWidth: '100px' }
+    },
+    [
+      h(NCheckbox, {
+        checked: isChecked,
+        onUpdateChecked: (checked: boolean) => {
+          toggleColumn(option.key, checked);
+        }
+      }),
+      h('span', {}, option.label)
+    ]
+  );
 }
 
 function toggleColumn(key: string, visible: boolean) {
@@ -81,5 +71,14 @@ function handleSelect(_key: string) {
 }
 </script>
 
-<style scoped>
-</style>
+<template>
+  <NDropdown trigger="click" :options="dropdownOptions" :render-label="renderLabel" @select="handleSelect">
+    <NButton size="tiny" quaternary style="margin-left: 4px">
+      <template #icon>
+        <NIcon aria-hidden="true"><FilterOutlined /></NIcon>
+      </template>
+    </NButton>
+  </NDropdown>
+</template>
+
+<style scoped></style>

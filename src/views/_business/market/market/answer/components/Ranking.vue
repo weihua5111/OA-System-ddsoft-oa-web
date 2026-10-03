@@ -1,164 +1,9 @@
-<template>
-  <div class="ranking-container">
-    <!-- 排行榜类型切换 -->
-    <div class="ranking-tabs" v-if="showTabs">
-      <div
-        v-for="tab in tabs"
-        :key="tab.value"
-        :class="['ranking-tab', { active: activeTab === tab.value }]"
-        @click="handleTabChange(tab.value)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <n-icon size="16" v-if="tab.icon" aria-hidden="true">
-          <component :is="tab.icon" />
-        </n-icon>
-        <span>{{ tab.label }}</span>
-      </div>
-    </div>
-
-    <!-- 排行榜内容 -->
-    <div class="ranking-content">
-      <!-- 头部提示 -->
-      <div class="ranking-header" v-if="showHeader">
-        <span class="header-tip" v-if="headerTip">{{ headerTip }}</span>
-        <span class="header-action" v-if="showMore" @click="handleMore" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          查看更多
-          <n-icon size="14" aria-hidden="true"><NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon></n-icon>
-        </span>
-      </div>
-
-      <!-- 排名列表 -->
-      <div class="ranking-list" v-if="rankingList.length > 0">
-        <div
-          v-for="(item, index) in displayList"
-          :key="item.id || index"
-          :class="['ranking-item', { 'is-top': index < 3 }]"
-          @click="handleItemClick(item)"
-          @mouseenter="handleMouseEnter(index)"
-          @mouseleave="handleMouseLeave"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <!-- 鼠标悬停展开视图 -->
-          <div class="item-expanded" v-if="hoveredIndex === index && showExpanded">
-            <div class="expanded-avatar">
-              <n-avatar :size="50" round :src="item.userPhoto">
-                {{ getAvatarText(item.userName) }}
-              </n-avatar>
-            </div>
-            <div class="expanded-info">
-              <div class="expanded-name">{{ item.userName || item.questionTitle }}</div>
-              <div class="expanded-desc">
-                <span v-if="item.acceptedCount !== undefined">
-                  采纳 {{ item.acceptedCount }} | 
-                </span>
-                <span v-if="item.answerCount !== undefined">
-                  回答 {{ item.answerCount }}
-                </span>
-                <span v-if="item.readCount !== undefined">
-                  浏览 {{ item.readCount }}
-                </span>
-              </div>
-            </div>
-            <div class="expanded-action" v-if="item.type !== 'user'">
-              <n-button type="primary" size="small" @click.stop="handleQuickAction(item)">
-                {{ item.answerCount !== undefined ? '去回答' : '查看详情' }}
-              </n-button>
-            </div>
-          </div>
-
-          <!-- 正常视图 -->
-          <template v-else>
-            <!-- 排名 -->
-            <div :class="['rank-number', { 'rank-gold': index === 0, 'rank-silver': index === 1, 'rank-bronze': index === 2 }]">
-              <span class="rank-text">{{ index + 1 }}</span>
-              <n-icon v-if="index < 3" size="12" class="rank-icon" aria-hidden="true">
-                <component :is="getRankIcon(index)" />
-              </n-icon>
-            </div>
-
-            <!-- 用户/问题信息 -->
-            <div class="item-info">
-              <!-- 用户类型 -->
-              <template v-if="item.type === 'user'">
-                <n-avatar size="32" round :src="item.userPhoto">
-                  {{ getAvatarText(item.userName) }}
-                </n-avatar>
-                <div class="item-text">
-                  <div class="item-title">{{ item.userName }}</div>
-                  <div class="item-meta">
-                    <span v-if="item.answerCount !== undefined">
-                      {{ item.answerCount }} 回答
-                    </span>
-                    <span v-if="item.acceptedRate !== undefined">
-                      采纳率 {{ item.acceptedRate }}%
-                    </span>
-                  </div>
-                </div>
-              </template>
-
-              <!-- 问题类型 -->
-              <template v-else>
-                <div class="item-text">
-                  <div class="item-title">
-                    <n-tag v-if="item.accepted" type="success" size="tiny" class="accepted-tag">
-                      已采纳
-                    </n-tag>
-                    {{ item.questionTitle || item.title }}
-                  </div>
-                  <div class="item-meta">
-                    <span>
-                      <n-icon size="12" aria-hidden="true"><Icon icon="ion:-chatbox-ellipses-outline" aria-hidden="true" /></n-icon>
-                      {{ item.answerCount || 0 }} 回答
-                    </span>
-                    <span>
-                      <n-icon size="12" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
-                      {{ item.readCount || 0 }} 浏览
-                    </span>
-                  </div>
-                </div>
-              </template>
-            </div>
-
-            <!-- 热度值 -->
-            <div class="item-hot" v-if="showHotValue">
-              <n-icon size="14" color="#f0a020" aria-hidden="true"><NIcon aria-hidden="true"><FlameOutline /></NIcon></n-icon>
-              <span class="hot-value">{{ getHotValue(item) }}</span>
-            </div>
-          </template>
-        </div>
-      </div>
-
-      <!-- 空状态 -->
-      <n-empty v-else-if="!loading" description="暂无数据" size="small" />
-
-      <!-- 加载状态 -->
-      <div class="loading-state" v-if="loading">
-        <n-spin size="small" />
-        <span>加载中...</span>
-      </div>
-    </div>
-
-    <!-- 底部操作 -->
-    <div class="ranking-footer" v-if="showFooter">
-      <div class="footer-tip">
-        <n-icon size="14" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><InformationCircleOutline /></NIcon></n-icon>
-        <span>排行榜每{{ refreshInterval }}分钟更新一次</span>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
-import { useRouter } from 'vue-router';
-import { NIcon, NAvatar, NButton, NTag, NEmpty, NSpin } from 'naive-ui';
-
-import {
-  ChevronForwardOutline,
-  EyeOutline,
-  InformationCircleOutline,
-  FlameOutline
-} from '@vicons/ionicons5';;;
+import { computed, ref, watch } from 'vue';
 import type { Component } from 'vue';
-
+import { useRouter } from 'vue-router';
+import { NAvatar, NButton, NEmpty, NIcon, NSpin, NTag } from 'naive-ui';
+import { ChevronForwardOutline, EyeOutline, FlameOutline, InformationCircleOutline } from '@vicons/ionicons5';
 export interface RankingItem {
   id?: string | number;
   type?: 'user' | 'question';
@@ -186,37 +31,41 @@ interface Tab {
   icon?: Component;
 }
 
-const props = withDefaults(defineProps<{
-  rankingList: RankingItem[];
-  tabs?: Tab[];
-  activeTab?: string;
-  showTabs?: boolean;
-  showHeader?: boolean;
-  showMore?: boolean;
-  showExpanded?: boolean;
-  showHotValue?: boolean;
-  showFooter?: boolean;
-  headerTip?: string;
-  loading?: boolean;
-  maxCount?: number;
-  refreshInterval?: number;
-}>(), {
-  tabs: () => [
-    { label: '采纳数', value: 'accepted', icon: TrophyOutline as Component },
-    { label: '回答数', value: 'answers', icon: ChatboxEllipsesOutline as Component },
-    { label: '浏览量', value: 'views', icon: EyeOutline as Component }
-  ] as Tab[],
-  activeTab: 'accepted',
-  showTabs: true,
-  showHeader: true,
-  showMore: false,
-  showExpanded: true,
-  showHotValue: true,
-  showFooter: false,
-  loading: false,
-  maxCount: 10,
-  refreshInterval: 30
-});
+const props = withDefaults(
+  defineProps<{
+    rankingList: RankingItem[];
+    tabs?: Tab[];
+    activeTab?: string;
+    showTabs?: boolean;
+    showHeader?: boolean;
+    showMore?: boolean;
+    showExpanded?: boolean;
+    showHotValue?: boolean;
+    showFooter?: boolean;
+    headerTip?: string;
+    loading?: boolean;
+    maxCount?: number;
+    refreshInterval?: number;
+  }>(),
+  {
+    tabs: () =>
+      [
+        { label: '采纳数', value: 'accepted', icon: TrophyOutline as Component },
+        { label: '回答数', value: 'answers', icon: ChatboxEllipsesOutline as Component },
+        { label: '浏览量', value: 'views', icon: EyeOutline as Component }
+      ] as Tab[],
+    activeTab: 'accepted',
+    showTabs: true,
+    showHeader: true,
+    showMore: false,
+    showExpanded: true,
+    showHotValue: true,
+    showFooter: false,
+    loading: false,
+    maxCount: 10,
+    refreshInterval: 30
+  }
+);
 
 const emit = defineEmits<{
   'update:activeTab': [value: string];
@@ -243,10 +92,14 @@ const handleTabChange = (value: string) => {
 // 获取排名图标
 const getRankIcon = (index: number) => {
   switch (index) {
-    case 0: return TrophyOutline;
-    case 1: return MedalOutline;
-    case 2: return RibbonOutline;
-    default: return null;
+    case 0:
+      return TrophyOutline;
+    case 1:
+      return MedalOutline;
+    case 2:
+      return RibbonOutline;
+    default:
+      return null;
   }
 };
 
@@ -311,6 +164,173 @@ defineExpose({
 });
 </script>
 
+<template>
+  <div class="ranking-container">
+    <!-- 排行榜类型切换 -->
+    <div v-if="showTabs" class="ranking-tabs">
+      <div
+        v-for="tab in tabs"
+        :key="tab.value"
+        class="ranking-tab"
+        :class="[{ active: activeTab === tab.value }]"
+        role="button"
+        tabindex="0"
+        @click="handleTabChange(tab.value)"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        <NIcon v-if="tab.icon" size="16" aria-hidden="true">
+          <component :is="tab.icon" />
+        </NIcon>
+        <span>{{ tab.label }}</span>
+      </div>
+    </div>
+
+    <!-- 排行榜内容 -->
+    <div class="ranking-content">
+      <!-- 头部提示 -->
+      <div v-if="showHeader" class="ranking-header">
+        <span v-if="headerTip" class="header-tip">{{ headerTip }}</span>
+        <span
+          v-if="showMore"
+          class="header-action"
+          role="button"
+          tabindex="0"
+          @click="handleMore"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          查看更多
+          <NIcon size="14" aria-hidden="true">
+            <NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon>
+          </NIcon>
+        </span>
+      </div>
+
+      <!-- 排名列表 -->
+      <div v-if="rankingList.length > 0" class="ranking-list">
+        <div
+          v-for="(item, index) in displayList"
+          :key="item.id || index"
+          class="ranking-item"
+          :class="[{ 'is-top': index < 3 }]"
+          role="button"
+          tabindex="0"
+          @click="handleItemClick(item)"
+          @mouseenter="handleMouseEnter(index)"
+          @mouseleave="handleMouseLeave"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <!-- 鼠标悬停展开视图 -->
+          <div v-if="hoveredIndex === index && showExpanded" class="item-expanded">
+            <div class="expanded-avatar">
+              <NAvatar :size="50" round :src="item.userPhoto">
+                {{ getAvatarText(item.userName) }}
+              </NAvatar>
+            </div>
+            <div class="expanded-info">
+              <div class="expanded-name">{{ item.userName || item.questionTitle }}</div>
+              <div class="expanded-desc">
+                <span v-if="item.acceptedCount !== undefined">采纳 {{ item.acceptedCount }} |</span>
+                <span v-if="item.answerCount !== undefined">回答 {{ item.answerCount }}</span>
+                <span v-if="item.readCount !== undefined">浏览 {{ item.readCount }}</span>
+              </div>
+            </div>
+            <div v-if="item.type !== 'user'" class="expanded-action">
+              <NButton type="primary" size="small" @click.stop="handleQuickAction(item)">
+                {{ item.answerCount !== undefined ? '去回答' : '查看详情' }}
+              </NButton>
+            </div>
+          </div>
+
+          <!-- 正常视图 -->
+          <template v-else>
+            <!-- 排名 -->
+            <div
+              class="rank-number"
+              :class="[{ 'rank-gold': index === 0, 'rank-silver': index === 1, 'rank-bronze': index === 2 }]"
+            >
+              <span class="rank-text">{{ index + 1 }}</span>
+              <NIcon v-if="index < 3" size="12" class="rank-icon" aria-hidden="true">
+                <component :is="getRankIcon(index)" />
+              </NIcon>
+            </div>
+
+            <!-- 用户/问题信息 -->
+            <div class="item-info">
+              <!-- 用户类型 -->
+              <template v-if="item.type === 'user'">
+                <NAvatar size="32" round :src="item.userPhoto">
+                  {{ getAvatarText(item.userName) }}
+                </NAvatar>
+                <div class="item-text">
+                  <div class="item-title">{{ item.userName }}</div>
+                  <div class="item-meta">
+                    <span v-if="item.answerCount !== undefined">{{ item.answerCount }} 回答</span>
+                    <span v-if="item.acceptedRate !== undefined">采纳率 {{ item.acceptedRate }}%</span>
+                  </div>
+                </div>
+              </template>
+
+              <!-- 问题类型 -->
+              <template v-else>
+                <div class="item-text">
+                  <div class="item-title">
+                    <NTag v-if="item.accepted" type="success" size="tiny" class="accepted-tag">已采纳</NTag>
+                    {{ item.questionTitle || item.title }}
+                  </div>
+                  <div class="item-meta">
+                    <span>
+                      <NIcon size="12" aria-hidden="true">
+                        <Icon icon="ion:-chatbox-ellipses-outline" aria-hidden="true" />
+                      </NIcon>
+                      {{ item.answerCount || 0 }} 回答
+                    </span>
+                    <span>
+                      <NIcon size="12" aria-hidden="true">
+                        <NIcon aria-hidden="true"><EyeOutline /></NIcon>
+                      </NIcon>
+                      {{ item.readCount || 0 }} 浏览
+                    </span>
+                  </div>
+                </div>
+              </template>
+            </div>
+
+            <!-- 热度值 -->
+            <div v-if="showHotValue" class="item-hot">
+              <NIcon size="14" color="#f0a020" aria-hidden="true">
+                <NIcon aria-hidden="true"><FlameOutline /></NIcon>
+              </NIcon>
+              <span class="hot-value">{{ getHotValue(item) }}</span>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <!-- 空状态 -->
+      <NEmpty v-else-if="!loading" description="暂无数据" size="small" />
+
+      <!-- 加载状态 -->
+      <div v-if="loading" class="loading-state">
+        <NSpin size="small" />
+        <span>加载中...</span>
+      </div>
+    </div>
+
+    <!-- 底部操作 -->
+    <div v-if="showFooter" class="ranking-footer">
+      <div class="footer-tip">
+        <NIcon size="14" color="#999" aria-hidden="true">
+          <NIcon aria-hidden="true"><InformationCircleOutline /></NIcon>
+        </NIcon>
+        <span>排行榜每{{ refreshInterval }}分钟更新一次</span>
+      </div>
+    </div>
+  </div>
+</template>
+
 <style scoped>
 .ranking-container {
   background: rgb(var(--container-bg-color));
@@ -334,7 +354,13 @@ defineExpose({
   color: #666;
   cursor: pointer;
   border-bottom: 2px solid transparent;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .ranking-tab:hover {
@@ -368,7 +394,13 @@ defineExpose({
   font-size: 12px;
   color: #667eea;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .header-action:hover {
@@ -386,7 +418,13 @@ defineExpose({
   gap: 12px;
   padding: 12px 16px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   position: relative;
 }
 

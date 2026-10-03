@@ -2,8 +2,10 @@
  * ReloadButton 组件单元测试
  * @description 重新加载按钮组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import ReloadButton from '@/components/common/reload-button.vue';
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
@@ -16,8 +18,6 @@ vi.mock('@/components/common/ButtonIcon/index.vue', () => ({
     template: '<button class="button-icon"><slot /></button>'
   }
 }));
-
-import ReloadButton from '@/components/common/reload-button.vue';
 
 describe('ReloadButton 组件测试', () => {
   let wrapper: VueWrapper<any>;

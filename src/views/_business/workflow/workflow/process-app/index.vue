@@ -1,12 +1,12 @@
+<script setup lang="ts">
+import ProcessAppHome from './Home/index.vue';
+</script>
+
 <template>
   <div class="process-app-container">
     <ProcessAppHome />
   </div>
 </template>
-
-<script setup lang="ts">
-import ProcessAppHome from './Home/index.vue';
-</script>
 
 <style scoped lang="scss">
 .process-app-container {

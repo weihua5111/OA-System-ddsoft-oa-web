@@ -2,32 +2,79 @@
  * 应用分类详情页面测试
  * @description 应用分类详情页面测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { defineComponent, h } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => {
-  const NCard = defineComponent({ name: 'NCard', props: ['title', 'bordered'], setup(p, { slots }) { return () => h('div', { class: 'n-card' }); } });
-  const NDescriptions = defineComponent({ name: 'NDescriptions', props: ['columns', 'labelPlacement'], setup(p, { slots }) { return () => h('div', { class: 'n-descriptions' }); } });
-  const NDescriptionsItem = defineComponent({ name: 'NDescriptionsItem', props: ['label'], setup(p, { slots }) { return () => h('div', { class: 'n-descriptions-item' }); } });
-  const NButton = defineComponent({ name: 'NButton', props: ['type', 'size'], setup(p, { slots }) { return () => h('button', { class: 'n-button' }, slots.default?.()); } });
-  const NSpace = defineComponent({ name: 'NSpace', setup(p, { slots }) { return () => h('div', { class: 'n-space' }); } });
-  const NTag = defineComponent({ name: 'NTag', props: ['type'], setup(p) { return () => h('span', { class: 'n-tag' }); } });
-  const NGrid = defineComponent({ name: 'NGrid', props: ['cols'], setup(p, { slots }) { return () => h('div', { class: 'n-grid' }); } });
-  const NGi = defineComponent({ name: 'NGi', props: ['span'], setup(p, { slots }) { return () => h('div', { class: 'n-gi' }); } });
+  const NCard = defineComponent({
+    name: 'NCard',
+    props: ['title', 'bordered'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-card' });
+    }
+  });
+  const NDescriptions = defineComponent({
+    name: 'NDescriptions',
+    props: ['columns', 'labelPlacement'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-descriptions' });
+    }
+  });
+  const NDescriptionsItem = defineComponent({
+    name: 'NDescriptionsItem',
+    props: ['label'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-descriptions-item' });
+    }
+  });
+  const NButton = defineComponent({
+    name: 'NButton',
+    props: ['type', 'size'],
+    setup(p, { slots }) {
+      return () => h('button', { class: 'n-button' }, slots.default?.());
+    }
+  });
+  const NSpace = defineComponent({
+    name: 'NSpace',
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-space' });
+    }
+  });
+  const NTag = defineComponent({
+    name: 'NTag',
+    props: ['type'],
+    setup(p) {
+      return () => h('span', { class: 'n-tag' });
+    }
+  });
+  const NGrid = defineComponent({
+    name: 'NGrid',
+    props: ['cols'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-grid' });
+    }
+  });
+  const NGi = defineComponent({
+    name: 'NGi',
+    props: ['span'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-gi' });
+    }
+  });
   const useMessage = () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() });
   return { NCard, NDescriptions, NDescriptionsItem, NButton, NSpace, NTag, NGrid, NGi, useMessage };
 });
 
 vi.mock('@vicons/ionicons5', () => ({
   ArrowBackOutline: defineComponent({ name: 'ArrowBackOutline', setup: () => () => h('span') }),
-  CreateOutline: defineComponent({ name: 'CreateOutline', setup: () => () => h('span') }),
+  CreateOutline: defineComponent({ name: 'CreateOutline', setup: () => () => h('span') })
 }));
 
 vi.mock('@/service/api/app-classify', () => ({
   getCategoryDetail: vi.fn().mockResolvedValue({ data: { id: 1, categoryName: '测试分类' } }),
   updateCategory: vi.fn().mockResolvedValue({ code: 200 }),
-  getCategoryApps: vi.fn().mockResolvedValue({ data: [] }),
+  getCategoryApps: vi.fn().mockResolvedValue({ data: [] })
 }));
 
 vi.mock('@/hooks/common/router', () => ({ useRouterPush: () => ({ routerPushByKey: vi.fn() }) }));
@@ -71,7 +118,7 @@ describe('应用分类详情页面测试', () => {
       parentId: null,
       appCount: 5,
       description: '业务应用分类',
-      createTime: '2024-01-01',
+      createTime: '2024-01-01'
     };
     expect(detail.categoryName).toBe('业务应用');
     expect(detail.appCount).toBe(5);

@@ -4,8 +4,20 @@
  * @author chenweihua
  */
 import { ref } from 'vue';
-import { NGrid, NGi, NCard, NTabs, NTab } from 'naive-ui';
+import { NCard, NGi, NGrid, NTab, NTabs } from 'naive-ui';
+</script>
 
+<script lang="ts">
+// 注册子组件
+import ServiceList from './ServiceList.vue';
+import PlatformList from './platformList.vue';
+defineOptions({
+  name: 'ServiceManagement',
+  components: {
+    ServiceList,
+    PlatformList
+  }
+});
 
 defineOptions({
   name: 'ServiceManagement'
@@ -32,17 +44,3 @@ const activeTab = ref('service');
     </NGi>
   </NGrid>
 </template>
-
-<script lang="ts">
-// 注册子组件
-import ServiceList from './ServiceList.vue';
-import PlatformList from './platformList.vue';
-
-export default {
-  name: 'ServiceManagement',
-  components: {
-    ServiceList,
-    PlatformList
-  }
-};
-</script>

@@ -2,8 +2,10 @@
  * LookForward 敬请期待组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import LookForward from '@/components/custom/look-forward.vue';
 
 vi.mock('@/locales', () => ({
   $t: vi.fn((key: string) => key)
@@ -12,8 +14,6 @@ vi.mock('@/locales', () => ({
 vi.mock('@/components/custom/svg-icon.vue', () => ({
   default: { name: 'SvgIcon', props: ['localIcon'], template: '<svg class="svg-icon-mock"></svg>' }
 }));
-
-import LookForward from '@/components/custom/look-forward.vue';
 
 describe('LookForward', () => {
   let wrapper: VueWrapper<any>;
@@ -25,7 +25,9 @@ describe('LookForward', () => {
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   describe('组件挂载', () => {
     it('应该正确挂载', () => {

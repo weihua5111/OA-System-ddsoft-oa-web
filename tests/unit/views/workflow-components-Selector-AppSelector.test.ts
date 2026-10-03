@@ -4,10 +4,10 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
-  fetchAppList: vi.fn(),
+  fetchAppList: vi.fn()
 }));
 
 describe('AppSelector - 组件初始化测试', () => {
@@ -26,8 +26,8 @@ describe('AppSelector - 组件初始化测试', () => {
       code: 200,
       data: [
         { id: '1', name: 'OA系统', code: 'oa' },
-        { id: '2', name: 'CRM系统', code: 'crm' },
-      ],
+        { id: '2', name: 'CRM系统', code: 'crm' }
+      ]
     });
 
     const result = await fetchAppList();

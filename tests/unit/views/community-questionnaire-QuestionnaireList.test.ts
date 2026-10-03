@@ -2,31 +2,35 @@
  * Community Questionnaire List 问卷列表管理页面测试
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
-import { fetchQuestionnaireList, deleteQuestionnaire, publishQuestionnaire, closeQuestionnaire } from '@/service/api/community';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  closeQuestionnaire,
+  deleteQuestionnaire,
+  fetchQuestionnaireList,
+  publishQuestionnaire
+} from '@/service/api/community';
 
 vi.mock('@/service/api/community', () => ({
   fetchQuestionnaireList: vi.fn(),
   deleteQuestionnaire: vi.fn(),
   publishQuestionnaire: vi.fn(),
-  closeQuestionnaire: vi.fn(),
+  closeQuestionnaire: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
   { path: '/community/questionnaire', name: 'questionnaire', component: { template: '<div>Questionnaire</div>' } },
   { path: '/community/questionnaire/create', name: 'create', component: { template: '<div>Create</div>' } },
-  { path: '/community/questionnaire/preview', name: 'preview', component: { template: '<div>Preview</div>' } },
+  { path: '/community/questionnaire/preview', name: 'preview', component: { template: '<div>Preview</div>' } }
 ];
 
 const mockQuestionnaireList = {
   data: {
     list: [
       { id: '1', title: '满意度调查', state: 1, submittedCount: 100, endTime: '2024-12-31', createTime: '2024-01-01' },
-      { id: '2', title: '产品反馈', state: 0, submittedCount: 0, endTime: '', createTime: '2024-01-02' },
+      { id: '2', title: '产品反馈', state: 0, submittedCount: 0, endTime: '', createTime: '2024-01-02' }
     ],
     total: 2
   }
@@ -106,14 +110,18 @@ describe('Community Questionnaire List - 搜索筛选测试', () => {
   });
 
   it('应正确按状态筛选-草稿', async () => {
-    (fetchQuestionnaireList as ReturnType<typeof vi.fn>).mockResolvedValue({ data: { list: [mockQuestionnaireList.data.list[1]], total: 1 } });
+    (fetchQuestionnaireList as ReturnType<typeof vi.fn>).mockResolvedValue({
+      data: { list: [mockQuestionnaireList.data.list[1]], total: 1 }
+    });
     const result = await fetchQuestionnaireList({ pageNum: 1, pageSize: 20, state: 0 });
     expect(result.data.list).toHaveLength(1);
     expect(result.data.list[0].state).toBe(0);
   });
 
   it('应正确按状态筛选-收集中', async () => {
-    (fetchQuestionnaireList as ReturnType<typeof vi.fn>).mockResolvedValue({ data: { list: [mockQuestionnaireList.data.list[0]], total: 1 } });
+    (fetchQuestionnaireList as ReturnType<typeof vi.fn>).mockResolvedValue({
+      data: { list: [mockQuestionnaireList.data.list[0]], total: 1 }
+    });
     const result = await fetchQuestionnaireList({ pageNum: 1, pageSize: 20, state: 1 });
     expect(result.data.list).toHaveLength(1);
     expect(result.data.list[0].state).toBe(1);
@@ -148,7 +156,7 @@ describe('Community Questionnaire List - 数据显示测试', () => {
   it('应正确显示问卷状态-草稿', () => {
     const stateMap: Record<string, { type: 'default' | 'success' | 'warning'; text: string }> = {
       draft: { type: 'default', text: '草稿' },
-      0: { type: 'default', text: '草稿' },
+      0: { type: 'default', text: '草稿' }
     };
     expect(stateMap[0].text).toBe('草稿');
     expect(stateMap[0].type).toBe('default');
@@ -157,7 +165,7 @@ describe('Community Questionnaire List - 数据显示测试', () => {
   it('应正确显示问卷状态-收集中', () => {
     const stateMap: Record<string, { type: 'default' | 'success' | 'warning'; text: string }> = {
       published: { type: 'success', text: '收集中' },
-      1: { type: 'success', text: '收集中' },
+      1: { type: 'success', text: '收集中' }
     };
     expect(stateMap[1].text).toBe('收集中');
     expect(stateMap[1].type).toBe('success');
@@ -166,7 +174,7 @@ describe('Community Questionnaire List - 数据显示测试', () => {
   it('应正确显示问卷状态-已结束', () => {
     const stateMap: Record<string, { type: 'default' | 'success' | 'warning'; text: string }> = {
       closed: { type: 'warning', text: '已结束' },
-      2: { type: 'warning', text: '已结束' },
+      2: { type: 'warning', text: '已结束' }
     };
     expect(stateMap[2].text).toBe('已结束');
     expect(stateMap[2].type).toBe('warning');

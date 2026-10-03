@@ -1,5 +1,5 @@
-import type { Router } from 'vue-router';
 import { ref } from 'vue';
+import type { Router } from 'vue-router';
 import { createRouteGuard } from './route';
 import { createProgressGuard } from './progress';
 import { createDocumentTitleGuard } from './title';

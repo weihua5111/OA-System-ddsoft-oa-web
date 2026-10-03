@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
+import { FULLSCREEN_NO_PADDING_PREFIXES } from '@/constants/fullscreen-padding';
 import GlobalContent from '../modules/global-content/index.vue';
 import ThemeDrawer from '../modules/theme-drawer/index.vue';
-import { FULLSCREEN_NO_PADDING_PREFIXES } from '@/constants/fullscreen-padding';
 
 defineOptions({
   name: 'BlankLayout'
@@ -39,8 +39,10 @@ const showDesignLoginBridge = computed(() => false); // 禁用设计器登录弹
   <div class="h-full min-h-0 flex flex-col overflow-hidden">
     <!-- 禁用设计器登录弹框，登录状态完全由 OA 主应用提供 -->
     <GlobalContent :show-padding="showPadding" class="min-h-0 flex-1 overflow-hidden" />
-    <!-- 20260816-主题配置抽屉：空白布局（/wecom 等新窗口独立页）也能打开主题配置，
-         与全局头部用户头像下拉菜单里的「主题配置」效果一致 -->
+    <!--
+ 20260816-主题配置抽屉：空白布局（/wecom 等新窗口独立页）也能打开主题配置，
+         与全局头部用户头像下拉菜单里的「主题配置」效果一致 
+-->
     <ThemeDrawer />
   </div>
 </template>

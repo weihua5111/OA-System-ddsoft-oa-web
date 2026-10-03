@@ -2,8 +2,8 @@
  * 文档上传器组件测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ref, reactive } from 'vue';
+import { reactive, ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock naive-ui
 vi.mock('naive-ui', () => ({
@@ -15,7 +15,18 @@ vi.mock('naive-ui', () => ({
   },
   NUpload: {
     name: 'NUpload',
-    props: ['action', 'headers', 'data', 'name', 'accept', 'multiple', 'showFileList', 'onChange', 'onSuccess', 'onError'],
+    props: [
+      'action',
+      'headers',
+      'data',
+      'name',
+      'accept',
+      'multiple',
+      'showFileList',
+      'onChange',
+      'onSuccess',
+      'onError'
+    ],
     template: '<div class="n-upload"><slot /></div>'
   },
   NProgress: {
@@ -90,7 +101,7 @@ describe('文档上传器 - 状态管理测试', () => {
 describe('文档上传器 - 文件验证测试', () => {
   it('应正确验证文件类型', () => {
     const validateFileType = (fileName: string, acceptTypes: string[]) => {
-      const ext = '.' + fileName.split('.').pop()?.toLowerCase();
+      const ext = `.${fileName.split('.').pop()?.toLowerCase()}`;
       return acceptTypes.includes(ext);
     };
 

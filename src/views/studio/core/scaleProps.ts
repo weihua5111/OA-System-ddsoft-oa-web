@@ -58,7 +58,7 @@ function scaleRuns(runs: unknown, factor: number): TextRun[] | undefined {
     const run = raw as TextRun;
     const style = { ...(run.style ?? {}) };
     if (typeof style.fontSize === 'number') style.fontSize = Math.max(1, style.fontSize * factor);
-    if (typeof style.letterSpacing === 'number') style.letterSpacing = style.letterSpacing * factor;
+    if (typeof style.letterSpacing === 'number') style.letterSpacing *= factor;
     return { ...run, style };
   });
 }

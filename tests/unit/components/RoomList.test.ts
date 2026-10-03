@@ -2,8 +2,8 @@
  * 会议室列表组件测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ref, reactive } from 'vue';
+import { reactive, ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock naive-ui
 vi.mock('naive-ui', () => ({
@@ -238,17 +238,13 @@ describe('会议室列表 - 公司选项测试', () => {
           value: item.value
         });
         if (item.children?.length) {
-          options.push(...convertTreeToOptions(item.children, prefix + '--'));
+          options.push(...convertTreeToOptions(item.children, `${prefix}--`));
         }
       }
       return options;
     };
 
-    const tree = [
-      { title: '总公司', value: 1, children: [
-        { title: '分公司A', value: 2 }
-      ]}
-    ];
+    const tree = [{ title: '总公司', value: 1, children: [{ title: '分公司A', value: 2 }] }];
 
     const result = convertTreeToOptions(tree);
     expect(result).toHaveLength(2);

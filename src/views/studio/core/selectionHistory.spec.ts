@@ -3,10 +3,10 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+  type SelectionHistoryState,
   pushSelectionHistory,
   sameSelectionIds,
-  stepSelectionHistory,
-  type SelectionHistoryState
+  stepSelectionHistory
 } from './selectionHistory';
 
 describe('selectionHistory', () => {

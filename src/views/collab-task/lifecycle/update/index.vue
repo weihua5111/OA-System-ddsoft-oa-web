@@ -3,10 +3,33 @@
  * 任务执行与进度（§6.2.4）
  * 状态流转 / 进度填报(百分比+说明) / 工时填报(实际vs预估) / 阻塞标记
  */
-import { NCard, NDataTable, NButton, NSpace, NModal, NForm, NFormItem, NInput, NSlider, NInputNumber, NSelect, NTag, useMessage, NText, NProgress, NDivider } from 'naive-ui';
-
 import { computed, h, onMounted, ref, watch } from 'vue';
-import { fetchTaskPage, updateTaskProgress, updateTaskStatus, markBlocked, addWorklog, fetchWorklogs } from '@/service/api/collab-task';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDivider,
+  NForm,
+  NFormItem,
+  NInput,
+  NInputNumber,
+  NModal,
+  NProgress,
+  NSelect,
+  NSlider,
+  NSpace,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
+import {
+  addWorklog,
+  fetchTaskPage,
+  fetchWorklogs,
+  markBlocked,
+  updateTaskProgress,
+  updateTaskStatus
+} from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
 import type { Task, Worklog } from '@/types/api/collab-task';
 import { TASK_STATUS_LABEL } from '@/types/api/collab-task';
@@ -96,37 +119,81 @@ async function saveBlock() {
 
 const columns = computed(() => [
   { title: '编号', key: 'code', width: 100 },
-  { title: '任务', key: 'title', ellipsis: { tooltip: true }, render: (r: Task) => h('a', { style: 'cursor:pointer;color:#2080f0', onClick: () => { detailId.value = r.id; showDetail.value = true; } }, r.title) },
+  {
+    title: '任务',
+    key: 'title',
+    ellipsis: { tooltip: true },
+    render: (r: Task) =>
+      h(
+        'a',
+        {
+          style: 'cursor:pointer;color:#2080f0',
+          onClick: () => {
+            detailId.value = r.id;
+            showDetail.value = true;
+          }
+        },
+        r.title
+      )
+  },
   { title: '状态', key: 'status', width: 100, render: (r: Task) => h(TaskStatusTag, { status: r.status }) },
-  { title: '进度', key: 'progress', width: 130, render: (r: Task) => h(NProgress, { type: 'line', percentage: r.progress, height: 10, showIndicator: false }) },
-  { title: '工时', key: 'hours', width: 100, render: (r: Task) => h(NText, { depth: 3 }, { default: () => `${r.actualHours ?? 0}/${r.estHours ?? 0}h` }) },
+  {
+    title: '进度',
+    key: 'progress',
+    width: 130,
+    render: (r: Task) => h(NProgress, { type: 'line', percentage: r.progress, height: 10, showIndicator: false })
+  },
+  {
+    title: '工时',
+    key: 'hours',
+    width: 100,
+    render: (r: Task) => h(NText, { depth: 3 }, { default: () => `${r.actualHours ?? 0}/${r.estHours ?? 0}h` })
+  },
   {
     title: '操作',
     key: 'actions',
     width: 220,
     fixed: 'right',
     render: (r: Task) =>
-      h(NSpace, { size: 4, wrap: false }, {
-        default: () => [
-          h(NButton, { size: 'tiny', type: 'primary', secondary: true, onClick: () => open(r, 'progress') }, { default: () => '进度' }),
-          h(NButton, { size: 'tiny', secondary: true, onClick: () => open(r, 'worklog') }, { default: () => '工时' }),
-          h(NButton, { size: 'tiny', type: 'warning', secondary: true, onClick: () => open(r, 'block') }, { default: () => '阻塞' })
-        ]
-      })
+      h(
+        NSpace,
+        { size: 4, wrap: false },
+        {
+          default: () => [
+            h(
+              NButton,
+              { size: 'tiny', type: 'primary', secondary: true, onClick: () => open(r, 'progress') },
+              { default: () => '进度' }
+            ),
+            h(NButton, { size: 'tiny', secondary: true, onClick: () => open(r, 'worklog') }, { default: () => '工时' }),
+            h(
+              NButton,
+              { size: 'tiny', type: 'warning', secondary: true, onClick: () => open(r, 'block') },
+              { default: () => '阻塞' }
+            )
+          ]
+        }
+      )
   }
 ]);
 </script>
 
 <template>
   <NCard size="small" :bordered="true" title="任务执行与进度更新">
-    <NDataTable :columns="columns" :data="tasks" :row-key="(r) => r.id" :pagination="{ pageSize: 15 }" size="small" />
+    <NDataTable :columns="columns" :data="tasks" :row-key="r => r.id" :pagination="{ pageSize: 15 }" size="small" />
   </NCard>
 
   <NModal v-model:show="showModal" preset="card" :title="`执行更新：${current?.title}`" style="width: 560px">
     <!-- 进度填报 -->
     <template v-if="tab === 'progress'">
       <NSlider v-model:value="progress" :min="0" :max="100" :marks="{ 0: '0%', 50: '50%', 100: '100%' }" />
-      <NInput v-model:value="note" type="textarea" :rows="2" placeholder="进度说明（可附文字）" style="margin-top: 12px" />
+      <NInput
+        v-model:value="note"
+        type="textarea"
+        :rows="2"
+        placeholder="进度说明（可附文字）"
+        style="margin-top: 12px"
+      />
       <NSpace style="margin-top: 12px">
         <NText depth="3" style="font-size: 12px">当前状态：</NText>
         <NSelect v-model:value="status" :options="statusOptions" size="small" style="width: 140px" />
@@ -142,7 +209,9 @@ const columns = computed(() => [
         <NFormItem label="说明"><NInput v-model:value="workNote" placeholder="工作内容说明" /></NFormItem>
       </NForm>
       <NButton type="primary" secondary size="small" @click="saveWorklog">提交工时</NButton>
-      <NTag v-if="hours > 8" size="small" type="warning" :bordered="false" style="margin-left: 8px">单日超标准工时预警</NTag>
+      <NTag v-if="hours > 8" size="small" type="warning" :bordered="false" style="margin-left: 8px">
+        单日超标准工时预警
+      </NTag>
       <NDivider style="margin: 12px 0" />
       <div v-for="w in worklogs" :key="w.id" style="display: flex; gap: 8px; font-size: 13px; padding: 4px 0">
         <NTag size="small" :bordered="false" :color="{ color: '#f0f0f0' }">{{ w.workDate }}</NTag>
@@ -156,7 +225,19 @@ const columns = computed(() => [
     <template v-else>
       <NInput v-model:value="blockReason" type="textarea" :rows="3" placeholder="阻塞原因（必填）" />
       <NButton type="warning" style="margin-top: 12px" @click="saveBlock">标记阻塞</NButton>
-      <NButton v-if="current?.blockReason" size="small" text type="primary" style="margin-left: 8px" @click="status = 'DOING'; saveStatus()">解除阻塞并启动</NButton>
+      <NButton
+        v-if="current?.blockReason"
+        size="small"
+        text
+        type="primary"
+        style="margin-left: 8px"
+        @click="
+          status = 'DOING';
+          saveStatus();
+        "
+      >
+        解除阻塞并启动
+      </NButton>
     </template>
 
     <template v-if="tab === 'progress'" #footer>

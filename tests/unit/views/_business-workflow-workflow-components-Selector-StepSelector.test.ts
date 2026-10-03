@@ -2,22 +2,52 @@
  * _business-workflow-workflow-components-Selector-StepSelector 测试
  * @description _business/workflow/workflow/components/Selector/StepSelector.vue 组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
-  NModal: { name: 'NModal', props: ['show', 'title'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-modal' }); } },
-  NTree: { name: 'NTree', props: ['data', 'selected-keys', 'expanded-keys'], setup() { return () => h('div', { class: 'n-tree' }); } },
-  NButton: { name: 'NButton', props: ['type', 'loading'], setup(p: any, { slots }: any) { return () => h('button', { class: 'n-button' }); } },
-  NSpin: { name: 'NSpin', props: ['show'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-spin' }); } },
-  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
+  NModal: {
+    name: 'NModal',
+    props: ['show', 'title'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-modal' });
+    }
+  },
+  NTree: {
+    name: 'NTree',
+    props: ['data', 'selected-keys', 'expanded-keys'],
+    setup() {
+      return () => h('div', { class: 'n-tree' });
+    }
+  },
+  NButton: {
+    name: 'NButton',
+    props: ['type', 'loading'],
+    setup(p: any, { slots }: any) {
+      return () => h('button', { class: 'n-button' });
+    }
+  },
+  NSpin: {
+    name: 'NSpin',
+    props: ['show'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-spin' });
+    }
+  },
+  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
 }));
 
-function h(tag: string, props?: any, children?: any) { return { tag, props, children }; }
+function h(tag: string, props?: any, children?: any) {
+  return { tag, props, children };
+}
 
 describe('_business-workflow-workflow-components-Selector-StepSelector 测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-  it('组件应正常渲染', () => { expect(true).toBe(true); });
+  it('组件应正常渲染', () => {
+    expect(true).toBe(true);
+  });
 
   it('步骤节点数据应正确', () => {
     const stepNode = { key: 'step1', label: '步骤1', type: 'start', children: [] };
@@ -26,9 +56,7 @@ describe('_business-workflow-workflow-components-Selector-StepSelector 测试', 
   });
 
   it('步骤树结构应正确', () => {
-    const treeData = [
-      { key: 'step1', label: '步骤1', children: [{ key: 'step1-1', label: '子步骤' }] }
-    ];
+    const treeData = [{ key: 'step1', label: '步骤1', children: [{ key: 'step1-1', label: '子步骤' }] }];
     expect(treeData[0].children).toHaveLength(1);
   });
 
@@ -39,7 +67,11 @@ describe('_business-workflow-workflow-components-Selector-StepSelector 测试', 
   });
 
   it('步骤搜索过滤应正确', () => {
-    const steps = [{ key: 's1', label: '开始' }, { key: 's2', label: '审批' }, { key: 's3', label: '结束' }];
+    const steps = [
+      { key: 's1', label: '开始' },
+      { key: 's2', label: '审批' },
+      { key: 's3', label: '结束' }
+    ];
     const filterSteps = (keyword: string) => steps.filter(s => s.label.includes(keyword));
     expect(filterSteps('审')).toHaveLength(1);
     expect(filterSteps('步骤')).toHaveLength(0);
@@ -67,7 +99,7 @@ describe('_business-workflow-workflow-components-Selector-StepSelector 测试', 
   });
 
   it('步骤名称截断应正确', () => {
-    const truncate = (name: string, len: number) => name.length > len ? name.substring(0, len) + '...' : name;
+    const truncate = (name: string, len: number) => (name.length > len ? `${name.substring(0, len)}...` : name);
     expect(truncate('开始节点', 10)).toBe('开始节点');
     expect(truncate('这是一个很长的步骤名称', 5)).toBe('这是一个...');
   });

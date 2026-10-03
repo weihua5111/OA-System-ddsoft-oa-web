@@ -2,27 +2,26 @@
  * BI报表模块 API 测试
  * @description 测试 modules/bi.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
+  downloadExportFile,
+  exportBIReport,
+  fetchBIDashboardData,
   fetchOverviewData,
-  fetchProjectStatusStats,
-  fetchProjectTrendData,
   fetchProjectCategoryStats,
   fetchProjectProgressStats,
-  fetchTaskStatusStats,
-  fetchTaskPriorityStats,
-  fetchTaskTrendData,
+  fetchProjectStatusStats,
+  fetchProjectTrendData,
   fetchTaskMemberStats,
+  fetchTaskPriorityStats,
+  fetchTaskStatusStats,
+  fetchTaskTrendData,
   fetchTeamEfficiencyStats,
   fetchTeamWorkloadStats,
-  fetchBIDashboardData,
-  exportBIReport,
   generateExportTask,
-  getExportTaskStatus,
-  downloadExportFile
+  getExportTaskStatus
 } from '@/service/api/modules/bi';
 
 const BASE_URL = '/api';
@@ -188,7 +187,7 @@ describe('fetchTeamEfficiencyStats - 获取团队效率统计', () => {
   it('应返回团队效率统计', async () => {
     const mockData = [
       { team: '研发部', efficiency: 0.85, avgDuration: 5.2 },
-      { team: '运营部', efficiency: 0.90, avgDuration: 3.8 }
+      { team: '运营部', efficiency: 0.9, avgDuration: 3.8 }
     ];
     mock.onGet(`${BASE_URL}/bi/team/efficiency`).reply(200, mockData);
 

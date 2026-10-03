@@ -1,14 +1,13 @@
-﻿import type { SSOUser, SSOResult } from './sso'
-import { getServiceBaseURL } from './service'
-import { SSO_PROXY_PATTERN } from './service'
+import type { SSOResult, SSOUser } from './sso';
+import { SSO_PROXY_PATTERN, getServiceBaseURL } from './service';
 
 /**
  * 20260325-陈伟华-获取 SSO API 基础路径（延迟计算，避免模块加载时 env 还未加载）
  * 说明：开发模式下 proxyPattern=/sso，请求会被 Vite 代理到 VITE_SSO_URL
  */
 function getSSOApiBase(): string {
-  const { otherBaseURL } = getServiceBaseURL(import.meta.env as Env.ImportMeta)
-  return `${otherBaseURL.sso || SSO_PROXY_PATTERN}/api`
+  const { otherBaseURL } = getServiceBaseURL(import.meta.env as Env.ImportMeta);
+  return `${otherBaseURL.sso || SSO_PROXY_PATTERN}/api`;
 }
 
 /**
@@ -16,12 +15,12 @@ function getSSOApiBase(): string {
  * 说明：应用标识必须唯一，用作 SSO Center 区分调用来源，要避免重复编码
  */
 function getAppId(): string {
-  const appId = import.meta.env.VITE_APP_ID
+  const appId = import.meta.env.VITE_APP_ID;
   if (!appId) {
     // eslint-disable-next-line no-console
-    console.error('[SSO API] VITE_APP_ID 环境变量未配置')
+    console.error('[SSO API] VITE_APP_ID 环境变量未配置');
   }
-  return appId || ''
+  return appId || '';
 }
 
 /**
@@ -41,35 +40,35 @@ export async function ssoLogin(username: string, password: string): Promise<SSOR
         'X-App-Id': getAppId()
       },
       body: JSON.stringify({ username, password })
-    })
+    });
 
     if (!response.ok) {
-      return { success: false, error: `HTTP ${response.status}: ${response.statusText}` }
+      return { success: false, error: `HTTP ${response.status}: ${response.statusText}` };
     }
 
-    const result = await response.json()
+    const result = await response.json();
 
     // 20260325-陈伟华-兼容两种响应格式：{ success, token, user } 和 { code, data, msg }
-    const isSuccess = result.success === true || result.code === 200
+    const isSuccess = result.success === true || result.code === 200;
     if (isSuccess) {
-      const token: string = result.token || result.data?.token || ''
+      const token: string = result.token || result.data?.token || '';
       // RuoYi 格式: user 在 result.data.user，Srjeeping 格式: user 在 result.user
-      const user: SSOUser | undefined = result.user || result.data?.user
+      const user: SSOUser | undefined = result.user || result.data?.user;
       if (!token || !user) {
-        return { success: false, error: 'SSO 响应缺少 token 或 user 字段' }
+        return { success: false, error: 'SSO 响应缺少 token 或 user 字段' };
       }
-      return { success: true, token, user }
+      return { success: true, token, user };
     }
 
     return {
       success: false,
       error: result.error || result.msg || result.message || '登录失败'
-    }
+    };
   } catch (error: any) {
     return {
       success: false,
       error: error.message || '网络错误，请检查网络连接'
-    }
+    };
   }
 }
 
@@ -89,27 +88,27 @@ export async function verifyToken(token: string): Promise<SSOResult> {
         'X-App-Id': getAppId()
       },
       body: JSON.stringify({ token })
-    })
+    });
 
     if (!response.ok) {
-      return { success: false, error: `HTTP ${response.status}` }
+      return { success: false, error: `HTTP ${response.status}` };
     }
 
-    const result = await response.json()
+    const result = await response.json();
 
     // 20260325-陈伟华-统一响应格式解析
-    const isSuccess = result.success === true || result.code === 200
+    const isSuccess = result.success === true || result.code === 200;
     if (isSuccess) {
-      const user: SSOUser | undefined = result.user || result.data?.user
-      return { success: true, user }
+      const user: SSOUser | undefined = result.user || result.data?.user;
+      return { success: true, user };
     }
 
-    return { success: false, error: result.msg || result.message || '验证失败' }
+    return { success: false, error: result.msg || result.message || '验证失败' };
   } catch (error: any) {
     return {
       success: false,
       error: error.message || '验证请求失败'
-    }
+    };
   }
 }
 
@@ -127,9 +126,9 @@ export async function ssoLogout(token: string): Promise<void> {
         'X-App-Id': getAppId()
       },
       body: JSON.stringify({ token })
-    })
+    });
   } catch (error) {
     // 20260325-陈伟华-登出接口失败不影响本地登出，优雅处理
-    console.warn('[SSO] 通知 SSO 中心登出失败（不影响本地登出）', error)
+    console.warn('[SSO] 通知 SSO 中心登出失败（不影响本地登出）', error);
   }
 }

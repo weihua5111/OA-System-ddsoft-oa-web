@@ -1,10 +1,70 @@
-﻿<template>
+<script lang="ts" setup>
+import { computed, onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { ElMessage } from 'element-plus';
+import { Document } from '@element-plus/icons-vue';
+import { getTemplateInfoPages } from '@/views/design/api/template';
+import { isBizSuccess } from '@/views/design/utils/apiResponse';
+
+const route = useRoute();
+const router = useRouter();
+const loading = ref(true);
+const detail = ref<any>(null);
+
+const categoryLabel = '设计推荐';
+const recommendLabel = '官方推荐模板';
+
+const description = computed(() => (detail.value?.text || '').trim());
+
+const goHome = () => {
+  router.push('/design/home');
+};
+
+const goPreview = () => {
+  const id = route.params.id as string;
+  const { href } = router.resolve({
+    path: '/design/preview',
+    query: { templateId: id }
+  });
+  window.open(href, '_blank');
+};
+
+const useTemplate = () => {
+  const id = route.params.id as string;
+  const { href } = router.resolve({
+    path: '/',
+    query: { template: id }
+  });
+  window.open(href, '_blank');
+};
+
+onMounted(async () => {
+  const id = route.params.id as string;
+  if (!id) {
+    loading.value = false;
+    return;
+  }
+  try {
+    const res: any = await getTemplateInfoPages({ page: 1, size: 100 });
+    if (isBizSuccess(res)) {
+      const items = Array.isArray(res.data) ? res.data : res.data?.items || [];
+      detail.value = items.find((item: any) => String(item.id) === String(id));
+    }
+  } catch (e) {
+    console.error(e);
+  } finally {
+    loading.value = false;
+  }
+});
+</script>
+
+<template>
   <div class="tpl-page">
-    <el-header class="tpl-header-bar">
+    <ElHeader class="tpl-header-bar">
       <div class="tpl-header-inner">
         <img src="@/assets/logo.svg" alt="" class="tpl-site-logo" @click="goHome" />
       </div>
-    </el-header>
+    </ElHeader>
     <div v-loading="loading" class="tpl-body">
       <template v-if="detail">
         <!-- 20260322-新增：标题区域，左侧显示分类标签+模板名称+简介，右侧显示操作按钮 -->
@@ -13,7 +73,7 @@
             <div class="tpl-cover-wrap">
               <img v-if="detail.preview" :src="detail.preview" alt="" class="tpl-cover" />
               <div v-else class="tpl-cover tpl-cover-ph">
-                <el-icon :size="36"><Document /></el-icon>
+                <ElIcon :size="36"><Document /></ElIcon>
               </div>
             </div>
             <!-- 20260322-新增：左侧信息区域，分类标签+名称+简介 -->
@@ -27,75 +87,15 @@
           </div>
           <!-- 20260322-新增：右侧操作按钮 -->
           <div class="tpl-actions">
-            <el-button round @click="goPreview">预览</el-button>
-            <el-button round type="primary" @click="useTemplate">使用模板</el-button>
+            <ElButton round @click="goPreview">预览</ElButton>
+            <ElButton round type="primary" @click="useTemplate">使用模板</ElButton>
           </div>
         </div>
       </template>
-      <el-empty v-else-if="!loading" description="模板不存在" />
+      <ElEmpty v-else-if="!loading" description="模板不存在" />
     </div>
   </div>
 </template>
-
-<script lang="ts" setup>
-import { ref, computed, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { Document } from '@element-plus/icons-vue'
-import { ElMessage } from 'element-plus'
-import { getTemplateInfoPages } from '@/views/design/api/template'
-import { isBizSuccess } from '@/views/design/utils/apiResponse'
-
-const route = useRoute()
-const router = useRouter()
-const loading = ref(true)
-const detail = ref<any>(null)
-
-const categoryLabel = '设计推荐'
-const recommendLabel = '官方推荐模板'
-
-const description = computed(() => (detail.value?.text || '').trim())
-
-const goHome = () => {
-  router.push('/design/home')
-}
-
-const goPreview = () => {
-  const id = route.params.id as string
-  const { href } = router.resolve({
-    path: '/design/preview',
-    query: { templateId: id },
-  })
-  window.open(href, '_blank')
-}
-
-const useTemplate = () => {
-  const id = route.params.id as string
-  const { href } = router.resolve({
-    path: '/',
-    query: { template: id },
-  })
-  window.open(href, '_blank')
-}
-
-onMounted(async () => {
-  const id = route.params.id as string
-  if (!id) {
-    loading.value = false
-    return
-  }
-  try {
-    const res: any = await getTemplateInfoPages({ page: 1, size: 100 })
-    if (isBizSuccess(res)) {
-      const items = Array.isArray(res.data) ? res.data : res.data?.items || []
-      detail.value = items.find((item: any) => String(item.id) === String(id))
-    }
-  } catch (e) {
-    console.error(e)
-  } finally {
-    loading.value = false
-  }
-})
-</script>
 
 <style lang="scss" scoped>
 .tpl-page {

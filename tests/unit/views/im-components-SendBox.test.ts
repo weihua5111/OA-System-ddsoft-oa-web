@@ -3,9 +3,8 @@
  * 高性能消息发送组件
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, ref } from 'vitest';
+import { computed, reactive, ref } from 'vue';
+import { describe, expect, it, ref, vi } from 'vitest';
 
 const mockEmojiList = ['😀', '😃', '😄', '😁', '😆', '😅', '🤣', '😂'];
 

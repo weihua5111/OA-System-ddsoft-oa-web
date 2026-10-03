@@ -2,20 +2,20 @@
  * 合同看板页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse } from './mocks';
 
 vi.mock('@/service/api/contract', () => ({
   fetchContractDashboardStats: vi.fn(),
   fetchContractTrend: vi.fn(),
   fetchContractStatusDistribution: vi.fn(),
-  fetchContractAmountDistribution: vi.fn(),
+  fetchContractAmountDistribution: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/contract/dashboard', name: 'contractdashboard', component: { template: '<div>Dashboard</div>' } },
+  { path: '/contract/dashboard', name: 'contractdashboard', component: { template: '<div>Dashboard</div>' } }
 ];
 
 const mockDashboardStats = {
@@ -27,8 +27,8 @@ const mockDashboardStats = {
     expiredCount: 5,
     thisMonthCount: 10,
     thisMonthAmount: 500000,
-    healthScore: 85,
-  },
+    healthScore: 85
+  }
 };
 
 const mockTrendData = {
@@ -36,8 +36,8 @@ const mockTrendData = {
   data: [
     { month: '2024-01', count: 10, amount: 500000 },
     { month: '2024-02', count: 15, amount: 750000 },
-    { month: '2024-03', count: 12, amount: 600000 },
-  ],
+    { month: '2024-03', count: 12, amount: 600000 }
+  ]
 };
 
 const mockStatusDistribution = {
@@ -46,8 +46,8 @@ const mockStatusDistribution = {
     { status: 'draft', label: '草稿', count: 10, percentage: 10 },
     { status: 'executing', label: '履行中', count: 50, percentage: 50 },
     { status: 'completed', label: '已完成', count: 30, percentage: 30 },
-    { status: 'archived', label: '已归档', count: 10, percentage: 10 },
-  ],
+    { status: 'archived', label: '已归档', count: 10, percentage: 10 }
+  ]
 };
 
 describe('合同看板 - 页面加载', () => {
@@ -106,7 +106,7 @@ describe('合同看板 - 图表配置', () => {
       type: 'bar',
       data: mockTrendData.data,
       xField: 'month',
-      yField: 'count',
+      yField: 'count'
     };
     expect(chartConfig.type).toBe('bar');
     expect(chartConfig.xField).toBe('month');
@@ -117,7 +117,7 @@ describe('合同看板 - 图表配置', () => {
       type: 'pie',
       data: mockStatusDistribution.data,
       angleField: 'count',
-      colorField: 'label',
+      colorField: 'label'
     };
     expect(chartConfig.type).toBe('pie');
     expect(chartConfig.angleField).toBe('count');
@@ -128,7 +128,7 @@ describe('合同看板 - 图表配置', () => {
       type: 'line',
       data: mockTrendData.data,
       xField: 'month',
-      yField: 'amount',
+      yField: 'amount'
     };
     expect(chartConfig.type).toBe('line');
   });
@@ -178,8 +178,8 @@ describe('合同看板 - 状态管理', () => {
 describe('合同看板 - 数据格式化', () => {
   it('应正确格式化金额', () => {
     const formatAmount = (amount: number) => {
-      if (amount >= 100000000) return (amount / 100000000).toFixed(2) + '亿';
-      if (amount >= 10000) return (amount / 10000).toFixed(2) + '万';
+      if (amount >= 100000000) return `${(amount / 100000000).toFixed(2)}亿`;
+      if (amount >= 10000) return `${(amount / 10000).toFixed(2)}万`;
       return amount.toString();
     };
     expect(formatAmount(5000000)).toBe('500.00万');
@@ -187,7 +187,7 @@ describe('合同看板 - 数据格式化', () => {
   });
 
   it('应正确格式化百分比', () => {
-    const formatPercentage = (value: number) => value.toFixed(2) + '%';
+    const formatPercentage = (value: number) => `${value.toFixed(2)}%`;
     expect(formatPercentage(85.5)).toBe('85.50%');
   });
 

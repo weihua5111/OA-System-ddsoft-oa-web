@@ -2,9 +2,9 @@
  * 路由守卫索引测试
  * @description 测试路由守卫入口文件
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { Router } from 'vue-router';
-import { setupAllMocks, mockRouter } from './mocks';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mockRouter, setupAllMocks } from './mocks';
 
 setupAllMocks();
 

@@ -1,159 +1,7 @@
-<template>
-  <div class="pcim-container">
-    <!-- 左侧会话列表 -->
-    <aside class="conversation-list">
-      <div class="search-box">
-        <n-input
-          v-model:value="searchKey"
-          placeholder="搜索会话"
-          clearable
-          @keyup.enter="handleSearch"
-        >
-          <template #prefix>
-            <n-icon aria-hidden="true"><NIcon aria-hidden="true"><SearchOutline /></NIcon></n-icon>
-          </template>
-        </n-input>
-      </div>
-
-      <div class="conversation-items">
-        <div
-          v-for="conv in filteredConversations"
-          :key="conv.id"
-          :class="['conversation-item', { active: currentConvId === conv.id }]"
-          @click="selectConversation(conv)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <div class="avatar-wrap">
-            <n-avatar :src="conv.avatar" :size="48" round />
-            <n-badge
-              v-if="conv.unread > 0"
-              :value="conv.unread"
-              :max="99"
-              class="unread-badge"
-            />
-          </div>
-          <div class="conv-info">
-            <div class="conv-header">
-              <span class="conv-name">{{ conv.name }}</span>
-              <span class="conv-time">{{ conv.lastTime }}</span>
-            </div>
-            <div class="conv-preview">{{ conv.lastMessage }}</div>
-          </div>
-        </div>
-
-        <n-empty v-if="filteredConversations.length === 0" description="暂无会话" />
-      </div>
-    </aside>
-
-    <!-- 右侧聊天区 -->
-    <main class="chat-area">
-      <!-- 顶部联系人信息 -->
-      <header class="chat-header">
-        <div class="contact-info">
-          <n-avatar :src="currentContact?.avatar" :size="40" round />
-          <div class="contact-detail">
-            <span class="contact-name">{{ currentContact?.name }}</span>
-            <n-tag v-if="currentContact" :type="currentContact.online ? 'success' : 'default'" size="small">
-              {{ currentContact.online ? '在线' : '离线' }}
-            </n-tag>
-          </div>
-        </div>
-        <div class="header-actions">
-          <n-tooltip>
-            <template #trigger>
-              <n-button quaternary circle @click="handleVoiceCall">
-                <template #icon><n-icon aria-hidden="true"><NIcon aria-hidden="true"><CallOutline /></NIcon></n-icon></template>
-              </n-button>
-            </template>
-            语音通话
-          </n-tooltip>
-          <n-tooltip>
-            <template #trigger>
-              <n-button quaternary circle @click="handleVideoCall">
-                <template #icon><n-icon aria-hidden="true"><Icon icon="ion:-videocam-outline" aria-hidden="true" /></n-icon></template>
-              </n-button>
-            </template>
-            视频通话
-          </n-tooltip>
-        </div>
-      </header>
-
-      <!-- 消息列表 -->
-      <div class="message-list" ref="messageListRef">
-        <template v-for="(group, idx) in groupedMessages" :key="idx">
-          <div class="message-date">{{ group.date }}</div>
-          <div
-            v-for="msg in group.messages"
-            :key="msg.id"
-            :class="['message-item', msg.isSelf ? 'self' : 'other']"
-          >
-            <n-avatar v-if="!msg.isSelf" :src="msg.avatar" :size="36" round />
-            <div class="message-bubble">
-              <div class="message-content" v-html="msg.content"></div>
-              <div class="message-time">{{ msg.time }}</div>
-            </div>
-            <n-avatar v-if="msg.isSelf" :src="msg.avatar" :size="36" round />
-          </div>
-        </template>
-      </div>
-
-      <!-- 底部输入区 -->
-      <footer class="chat-input">
-        <div class="input-toolbar">
-          <n-tooltip>
-            <template #trigger>
-              <n-button quaternary circle @click="showEmoji = !showEmoji">
-                <template #icon><n-icon aria-hidden="true"><NIcon aria-hidden="true"><HappyOutline /></NIcon></n-icon></template>
-              </n-button>
-            </template>
-            表情
-          </n-tooltip>
-          <n-tooltip>
-            <template #trigger>
-              <n-button quaternary circle @click="handleFileUpload">
-                <template #icon><n-icon aria-hidden="true"><Icon icon="ion:-attach-outline" aria-hidden="true" /></n-icon></template>
-              </n-button>
-            </template>
-            文件
-          </n-tooltip>
-          <n-tooltip>
-            <template #trigger>
-              <n-button quaternary circle @click="handleScreenshot">
-                <template #icon><n-icon aria-hidden="true"><Icon icon="ion:-scan-outline" aria-hidden="true" /></n-icon></template>
-              </n-button>
-            </template>
-            截图
-          </n-tooltip>
-        </div>
-
-        <n-input
-          v-model:value="inputMessage"
-          type="textarea"
-          placeholder="输入消息..."
-          :autosize="{ minRows: 2, maxRows: 5 }"
-          @keydown.enter.exact.prevent="handleSendMessage"
-        />
-
-        <div class="input-actions">
-          <span class="tip">Enter 发送，Shift+Enter 换行</span>
-          <n-button type="primary" :disabled="!inputMessage.trim()" @click="handleSendMessage">
-            <template #icon><n-icon aria-hidden="true"><Icon icon="ion:-send-outline" aria-hidden="true" /></n-icon></template>
-            发送
-          </n-button>
-        </div>
-      </footer>
-    </main>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, nextTick, onMounted } from 'vue';
-import { NInput, NIcon, NAvatar, NBadge, NEmpty, NButton, NTooltip, NTag } from 'naive-ui';
-
-import {
-  SearchOutline,
-  CallOutline,
-  HappyOutline
-} from '@vicons/ionicons5';;;
+import { computed, nextTick, onMounted, ref } from 'vue';
+import { NAvatar, NBadge, NButton, NEmpty, NIcon, NInput, NTag, NTooltip } from 'naive-ui';
+import { CallOutline, HappyOutline, SearchOutline } from '@vicons/ionicons5';
 import { fetchPcImConfig } from '@/service/api/market';
 import { getLocale } from '@/utils/format';
 
@@ -233,24 +81,70 @@ const conversations = ref<Conversation[]>([
 // 模拟消息数据
 const messages = ref<Record<string, Message[]>>({
   '1': [
-    { id: '1-1', content: '你好，在吗？', time: '09:00', isSelf: false, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=zhangsan' },
-    { id: '1-2', content: '在的，有什么事情？', time: '09:01', isSelf: true, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=me' },
-    { id: '1-3', content: '明天的会议时间改到下午3点可以吗？', time: '09:02', isSelf: false, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=zhangsan' },
-    { id: '1-4', content: '没问题，我记下了', time: '09:05', isSelf: true, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=me' },
-    { id: '1-5', content: '好的，明天见！', time: '09:06', isSelf: false, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=zhangsan' }
+    {
+      id: '1-1',
+      content: '你好，在吗？',
+      time: '09:00',
+      isSelf: false,
+      avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=zhangsan'
+    },
+    {
+      id: '1-2',
+      content: '在的，有什么事情？',
+      time: '09:01',
+      isSelf: true,
+      avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=me'
+    },
+    {
+      id: '1-3',
+      content: '明天的会议时间改到下午3点可以吗？',
+      time: '09:02',
+      isSelf: false,
+      avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=zhangsan'
+    },
+    {
+      id: '1-4',
+      content: '没问题，我记下了',
+      time: '09:05',
+      isSelf: true,
+      avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=me'
+    },
+    {
+      id: '1-5',
+      content: '好的，明天见！',
+      time: '09:06',
+      isSelf: false,
+      avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=zhangsan'
+    }
   ],
   '2': [
-    { id: '2-1', content: '方案做好了吗？', time: '10:00', isSelf: false, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=lisi' },
-    { id: '2-2', content: '马上就好', time: '10:15', isSelf: true, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=me' },
-    { id: '2-3', content: '项目方案已经发你了', time: '10:30', isSelf: false, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=lisi' }
+    {
+      id: '2-1',
+      content: '方案做好了吗？',
+      time: '10:00',
+      isSelf: false,
+      avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=lisi'
+    },
+    {
+      id: '2-2',
+      content: '马上就好',
+      time: '10:15',
+      isSelf: true,
+      avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=me'
+    },
+    {
+      id: '2-3',
+      content: '项目方案已经发你了',
+      time: '10:30',
+      isSelf: false,
+      avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=lisi'
+    }
   ]
 });
 
 const filteredConversations = computed(() => {
   if (!searchKey.value) return conversations.value;
-  return conversations.value.filter(c =>
-    c.name.toLowerCase().includes(searchKey.value.toLowerCase())
-  );
+  return conversations.value.filter(c => c.name.toLowerCase().includes(searchKey.value.toLowerCase()));
 });
 
 const currentContact = computed(() => {
@@ -270,8 +164,7 @@ const groupedMessages = computed(() => {
 
   currentMessages.value.forEach(msg => {
     const lastGroup = groups[groups.length - 1];
-    const msgDate = msg.time.includes('昨天') ? '昨天' :
-                   msg.time.includes('周一') ? '周一' : today;
+    const msgDate = msg.time.includes('昨天') ? '昨天' : msg.time.includes('周一') ? '周一' : today;
 
     if (lastGroup && lastGroup.date === msgDate) {
       lastGroup.messages.push(msg);
@@ -360,6 +253,167 @@ onMounted(async () => {
   }
 });
 </script>
+
+<template>
+  <div class="pcim-container">
+    <!-- 左侧会话列表 -->
+    <aside class="conversation-list">
+      <div class="search-box">
+        <NInput v-model:value="searchKey" placeholder="搜索会话" clearable @keyup.enter="handleSearch">
+          <template #prefix>
+            <NIcon aria-hidden="true">
+              <NIcon aria-hidden="true"><SearchOutline /></NIcon>
+            </NIcon>
+          </template>
+        </NInput>
+      </div>
+
+      <div class="conversation-items">
+        <div
+          v-for="conv in filteredConversations"
+          :key="conv.id"
+          class="conversation-item"
+          :class="[{ active: currentConvId === conv.id }]"
+          role="button"
+          tabindex="0"
+          @click="selectConversation(conv)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <div class="avatar-wrap">
+            <NAvatar :src="conv.avatar" :size="48" round />
+            <NBadge v-if="conv.unread > 0" :value="conv.unread" :max="99" class="unread-badge" />
+          </div>
+          <div class="conv-info">
+            <div class="conv-header">
+              <span class="conv-name">{{ conv.name }}</span>
+              <span class="conv-time">{{ conv.lastTime }}</span>
+            </div>
+            <div class="conv-preview">{{ conv.lastMessage }}</div>
+          </div>
+        </div>
+
+        <NEmpty v-if="filteredConversations.length === 0" description="暂无会话" />
+      </div>
+    </aside>
+
+    <!-- 右侧聊天区 -->
+    <main class="chat-area">
+      <!-- 顶部联系人信息 -->
+      <header class="chat-header">
+        <div class="contact-info">
+          <NAvatar :src="currentContact?.avatar" :size="40" round />
+          <div class="contact-detail">
+            <span class="contact-name">{{ currentContact?.name }}</span>
+            <NTag v-if="currentContact" :type="currentContact.online ? 'success' : 'default'" size="small">
+              {{ currentContact.online ? '在线' : '离线' }}
+            </NTag>
+          </div>
+        </div>
+        <div class="header-actions">
+          <NTooltip>
+            <template #trigger>
+              <NButton quaternary circle @click="handleVoiceCall">
+                <template #icon>
+                  <NIcon aria-hidden="true">
+                    <NIcon aria-hidden="true"><CallOutline /></NIcon>
+                  </NIcon>
+                </template>
+              </NButton>
+            </template>
+            语音通话
+          </NTooltip>
+          <NTooltip>
+            <template #trigger>
+              <NButton quaternary circle @click="handleVideoCall">
+                <template #icon>
+                  <NIcon aria-hidden="true"><Icon icon="ion:-videocam-outline" aria-hidden="true" /></NIcon>
+                </template>
+              </NButton>
+            </template>
+            视频通话
+          </NTooltip>
+        </div>
+      </header>
+
+      <!-- 消息列表 -->
+      <div ref="messageListRef" class="message-list">
+        <template v-for="(group, idx) in groupedMessages" :key="idx">
+          <div class="message-date">{{ group.date }}</div>
+          <div
+            v-for="msg in group.messages"
+            :key="msg.id"
+            class="message-item"
+            :class="[msg.isSelf ? 'self' : 'other']"
+          >
+            <NAvatar v-if="!msg.isSelf" :src="msg.avatar" :size="36" round />
+            <div class="message-bubble">
+              <div class="message-content" v-html="msg.content"></div>
+              <div class="message-time">{{ msg.time }}</div>
+            </div>
+            <NAvatar v-if="msg.isSelf" :src="msg.avatar" :size="36" round />
+          </div>
+        </template>
+      </div>
+
+      <!-- 底部输入区 -->
+      <footer class="chat-input">
+        <div class="input-toolbar">
+          <NTooltip>
+            <template #trigger>
+              <NButton quaternary circle @click="showEmoji = !showEmoji">
+                <template #icon>
+                  <NIcon aria-hidden="true">
+                    <NIcon aria-hidden="true"><HappyOutline /></NIcon>
+                  </NIcon>
+                </template>
+              </NButton>
+            </template>
+            表情
+          </NTooltip>
+          <NTooltip>
+            <template #trigger>
+              <NButton quaternary circle @click="handleFileUpload">
+                <template #icon>
+                  <NIcon aria-hidden="true"><Icon icon="ion:-attach-outline" aria-hidden="true" /></NIcon>
+                </template>
+              </NButton>
+            </template>
+            文件
+          </NTooltip>
+          <NTooltip>
+            <template #trigger>
+              <NButton quaternary circle @click="handleScreenshot">
+                <template #icon>
+                  <NIcon aria-hidden="true"><Icon icon="ion:-scan-outline" aria-hidden="true" /></NIcon>
+                </template>
+              </NButton>
+            </template>
+            截图
+          </NTooltip>
+        </div>
+
+        <NInput
+          v-model:value="inputMessage"
+          type="textarea"
+          placeholder="输入消息..."
+          :autosize="{ minRows: 2, maxRows: 5 }"
+          @keydown.enter.exact.prevent="handleSendMessage"
+        />
+
+        <div class="input-actions">
+          <span class="tip">Enter 发送，Shift+Enter 换行</span>
+          <NButton type="primary" :disabled="!inputMessage.trim()" @click="handleSendMessage">
+            <template #icon>
+              <NIcon aria-hidden="true"><Icon icon="ion:-send-outline" aria-hidden="true" /></NIcon>
+            </template>
+            发送
+          </NButton>
+        </div>
+      </footer>
+    </main>
+  </div>
+</template>
 
 <style scoped>
 .pcim-container {

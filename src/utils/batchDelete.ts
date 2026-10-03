@@ -111,9 +111,6 @@ function sleep(ms: number): Promise<void> {
  * @param batchSize 每批删除数量，默认5个
  * @returns 删除结果
  */
-export async function batchDelete(
-  filePaths: string[],
-  batchSize: number = 5
-): Promise<DeleteResult> {
+export async function batchDelete(filePaths: string[], batchSize: number = 5): Promise<DeleteResult> {
   return smartDelete(filePaths, () => {}, batchSize);
 }

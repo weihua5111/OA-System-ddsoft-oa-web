@@ -2,8 +2,8 @@
  * 员工管理首页 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PersonnelManagementIndex from '@/views/personnelManagement/index.vue';
 
 vi.mock('@/service/api/modules/personnel', () => ({
@@ -48,7 +48,7 @@ describe('PersonnelManagementIndex - 数据加载', () => {
     };
     const { fetchStatistics } = await import('@/service/api/modules/personnel');
     fetchStatistics.mockResolvedValue({ data: mockStats });
-    
+
     const wrapper = mount(PersonnelManagementIndex, {
       global: { stubs: { 'n-layout': true, 'n-layout-content': true, 'n-tabs': true } }
     });

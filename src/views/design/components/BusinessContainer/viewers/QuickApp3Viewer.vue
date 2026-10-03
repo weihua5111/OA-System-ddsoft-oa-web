@@ -1,82 +1,50 @@
-﻿<template>
-  <div class="quick-app3-viewer">
-    <!-- 20260429-显示内置标题：根据配置控制标题栏显示 -->
-    <div v-if="showBuiltinTitle !== false" class="panel-header">
-      <span class="title">{{ builtinTitle || '快捷应用' }}</span>
-      <div class="header-actions">
-        <el-button size="small" text @click="showManage = true">
-          <el-icon><Setting /></el-icon>
-        </el-button>
-      </div>
-    </div>
-    <div class="panel-content">
-      <div class="app-list">
-        <div v-for="app in appList" :key="app.id" class="app-item" @click="handleClick(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <div class="app-icon" :style="{ background: app.bgColor }">
-            <el-icon :size="20"><component :is="app.icon" /></el-icon>
-          </div>
-          <div class="app-info">
-            <div class="app-name">{{ app.name }}</div>
-            <div class="app-desc">{{ app.desc }}</div>
-          </div>
-          <div class="app-action">
-            <el-icon class="action-icon"><ArrowRight /></el-icon>
-          </div>
-        </div>
-      </div>
-    </div>
-    <el-dialog v-model="showManage" title="编辑快捷应用" width="500px">
-      <div class="manage-list">
-        <div v-for="(app, index) in appList" :key="app.id" class="manage-item">
-          <div class="manage-icon" :style="{ background: app.bgColor }">
-            <el-icon :size="16"><component :is="app.icon" /></el-icon>
-          </div>
-          <div class="manage-name">{{ app.name }}</div>
-          <el-button size="small" text type="danger" @click="removeApp(index)">
-            <el-icon><Delete /></el-icon>
-          </el-button>
-        </div>
-      </div>
-      <template #footer>
-        <el-button @click="showManage = false">关闭</el-button>
-      </template>
-    </el-dialog>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref } from 'vue'
-import { Setting, ArrowRight, Delete, Document, ChatDotRound, User, Wallet, Folder, Calendar, VideoCamera } from '@element-plus/icons-vue'
+import { ref } from 'vue';
+import {
+  ArrowRight,
+  Calendar,
+  ChatDotRound,
+  Delete,
+  Document,
+  Folder,
+  Setting,
+  User,
+  VideoCamera,
+  Wallet
+} from '@element-plus/icons-vue';
 
 // 20260429-支持动态标题配置
-withDefaults(defineProps<{
-  showBuiltinTitle?: boolean
-  builtinTitle?: string
-  builtinMore?: {
-    enabled?: boolean
-    text?: string
-    url?: string
-    openMode?: 'modal' | 'newWindow'
-    modalSize?: {
-      sizeMode?: 'default' | 'custom'
-      width?: number
-      height?: number
-    }
+withDefaults(
+  defineProps<{
+    showBuiltinTitle?: boolean;
+    builtinTitle?: string;
+    builtinMore?: {
+      enabled?: boolean;
+      text?: string;
+      url?: string;
+      openMode?: 'modal' | 'newWindow';
+      modalSize?: {
+        sizeMode?: 'default' | 'custom';
+        width?: number;
+        height?: number;
+      };
+    };
+  }>(),
+  {
+    showBuiltinTitle: true,
+    builtinMore: () => ({ enabled: true })
   }
-}>(), {
-  showBuiltinTitle: true,
-  builtinMore: () => ({ enabled: true })
-})
+);
 
 interface AppItem {
-  id: number
-  name: string
-  icon: string
-  bgColor: string
-  desc: string
+  id: number;
+  name: string;
+  icon: string;
+  bgColor: string;
+  desc: string;
 }
 
-const showManage = ref(false)
+const showManage = ref(false);
 
 const appList = ref<AppItem[]>([
   { id: 1, name: '通知公告', icon: 'Document', bgColor: '#409eff', desc: '公司通知公告' },
@@ -84,24 +52,79 @@ const appList = ref<AppItem[]>([
   { id: 3, name: '员工管理', icon: 'User', bgColor: '#e6a23c', desc: '员工信息管理' },
   { id: 4, name: '费用报销', icon: 'Wallet', bgColor: '#f56c6c', desc: '日常报销流程' },
   { id: 5, name: '文件管理', icon: 'Folder', bgColor: '#909399', desc: '文件存储中心' },
-  { id: 6, name: '视频会议', icon: 'VideoCamera', bgColor: '#9c27b0', desc: '远程视频会议' },
-])
+  { id: 6, name: '视频会议', icon: 'VideoCamera', bgColor: '#9c27b0', desc: '远程视频会议' }
+]);
 
 const handleClick = (app: AppItem) => {
-  console.log('打开应用:', app.name)
-}
+  console.log('打开应用:', app.name);
+};
 
 const removeApp = (index: number) => {
-  appList.value.splice(index, 1)
-}
+  appList.value.splice(index, 1);
+};
 </script>
+
+<template>
+  <div class="quick-app3-viewer">
+    <!-- 20260429-显示内置标题：根据配置控制标题栏显示 -->
+    <div v-if="showBuiltinTitle !== false" class="panel-header">
+      <span class="title">{{ builtinTitle || '快捷应用' }}</span>
+      <div class="header-actions">
+        <ElButton size="small" text @click="showManage = true">
+          <ElIcon><Setting /></ElIcon>
+        </ElButton>
+      </div>
+    </div>
+    <div class="panel-content">
+      <div class="app-list">
+        <div
+          v-for="app in appList"
+          :key="app.id"
+          class="app-item"
+          role="button"
+          tabindex="0"
+          @click="handleClick(app)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <div class="app-icon" :style="{ background: app.bgColor }">
+            <ElIcon :size="20"><component :is="app.icon" /></ElIcon>
+          </div>
+          <div class="app-info">
+            <div class="app-name">{{ app.name }}</div>
+            <div class="app-desc">{{ app.desc }}</div>
+          </div>
+          <div class="app-action">
+            <ElIcon class="action-icon"><ArrowRight /></ElIcon>
+          </div>
+        </div>
+      </div>
+    </div>
+    <ElDialog v-model="showManage" title="编辑快捷应用" width="500px">
+      <div class="manage-list">
+        <div v-for="(app, index) in appList" :key="app.id" class="manage-item">
+          <div class="manage-icon" :style="{ background: app.bgColor }">
+            <ElIcon :size="16"><component :is="app.icon" /></ElIcon>
+          </div>
+          <div class="manage-name">{{ app.name }}</div>
+          <ElButton size="small" text type="danger" @click="removeApp(index)">
+            <ElIcon><Delete /></ElIcon>
+          </ElButton>
+        </div>
+      </div>
+      <template #footer>
+        <ElButton @click="showManage = false">关闭</ElButton>
+      </template>
+    </ElDialog>
+  </div>
+</template>
 
 <style scoped>
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 .quick-app3-viewer {
   width: 100%;

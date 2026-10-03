@@ -6,12 +6,12 @@
 import { ref } from 'vue';
 import FlowModal from './flowModal.vue';
 
-defineOptions({ name: 'StartProcessSet' });
-
 // Emits
 const emit = defineEmits<{
   (e: 'ok', value: any): void;
 }>();
+
+defineOptions({ name: 'StartProcessSet' });
 
 // Refs
 const flowModalRef = ref();

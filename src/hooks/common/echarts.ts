@@ -1,16 +1,25 @@
-﻿import { computed, effectScope, nextTick, onScopeDispose, shallowRef, watch } from 'vue';
+import { computed, effectScope, nextTick, onScopeDispose, shallowRef, watch } from 'vue';
 import { useElementSize } from '@vueuse/core';
 import * as echarts from 'echarts/core';
-import { BarChart, GaugeChart, LineChart, PictorialBarChart, PieChart, RadarChart, ScatterChart, FunnelChart } from 'echarts/charts';
+import {
+  BarChart,
+  FunnelChart,
+  GaugeChart,
+  LineChart,
+  PictorialBarChart,
+  PieChart,
+  RadarChart,
+  ScatterChart
+} from 'echarts/charts';
 import type {
   BarSeriesOption,
+  FunnelSeriesOption,
   GaugeSeriesOption,
   LineSeriesOption,
   PictorialBarSeriesOption,
   PieSeriesOption,
   RadarSeriesOption,
-  ScatterSeriesOption,
-  FunnelSeriesOption
+  ScatterSeriesOption
 } from 'echarts/charts';
 import {
   DatasetComponent,
@@ -172,7 +181,7 @@ export function useEcharts<T extends ECOption>(optionsFactory: () => T, hooks: C
     chart.value?.resize();
   }
 
-  /** destroy chart（路由切换时 DOM 可能已卸载，dispose 需报错，避免触发 Vue patch 异常）*/
+  /** destroy chart（路由切换时 DOM 可能已卸载，dispose 需报错，避免触发 Vue patch 异常） */
   async function destroy() {
     if (!chart.value) return;
 

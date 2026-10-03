@@ -2,29 +2,25 @@
 /**
  * 快捷入口面板组件
  * j前端参考: QuickApplication.vue, quickApplications.vue
- * 
+ *
  * 功能说明：
  * 1. 快捷入口网格展示
  * 2. 支持自定义快捷入口配置
  * 3. 支持分类筛选
  * 4. 支持显示/隐藏标签文字
  * 5. 支持系统内置和用户自定义快捷入口
- * 
+ *
  * 性能优化：
  * - 使用 shallowRef 优化大数据响应式
  * - 图标组件缓存
  * - 防抖保存（用户自定义配置时）
  * - 骨架屏加载状态
  */
-import { ref, computed, onMounted, shallowRef } from 'vue';
-import { NIcon, NButton, NTag, NSpin, NEmpty } from 'naive-ui';
-
-import {
-  StarOutline
-} from '@vicons/ionicons5';;;
-import PanelContainer from '../../components/PanelContainer.vue';
+import { computed, onMounted, ref, shallowRef } from 'vue';
+import { NButton, NEmpty, NIcon, NSpin, NTag } from 'naive-ui';
+import { StarOutline } from '@vicons/ionicons5';
 import type { QuickEntry } from '@/types/api/portal-panel-enhanced';
-
+import PanelContainer from '../../components/PanelContainer.vue';
 // ========== Props & Emits ==========
 
 interface Props {
@@ -88,7 +84,7 @@ const filteredEntries = computed(() => {
  */
 const groupedEntries = computed(() => {
   const groups: Record<string, QuickEntry[]> = {};
-  
+
   filteredEntries.value.forEach(entry => {
     const category = entry.category || '其他';
     if (!groups[category]) {
@@ -96,7 +92,7 @@ const groupedEntries = computed(() => {
     }
     groups[category].push(entry);
   });
-  
+
   return groups;
 });
 
@@ -105,32 +101,32 @@ const groupedEntries = computed(() => {
 /** 图标映射表（支持图标名称或组件） */
 const iconMap: Record<string, any> = {
   // 系统图标
-  'person': PersonOutline,
+  person: PersonOutline,
   'person-outline': PersonOutline,
-  'user': PersonOutline,
+  user: PersonOutline,
   'user-outline': PersonOutline,
-  'settings': SettingsOutline,
+  settings: SettingsOutline,
   'settings-outline': SettingsOutline,
-  'help': HelpCircleOutline,
+  help: HelpCircleOutline,
   'help-circle-outline': HelpCircleOutline,
-  'document': DocumentTextOutline,
+  document: DocumentTextOutline,
   'document-text-outline': DocumentTextOutline,
-  'folder': FolderOutline,
+  folder: FolderOutline,
   'folder-outline': FolderOutline,
-  'chat': ChatbubblesOutline,
+  chat: ChatbubblesOutline,
   'chatbubbles-outline': ChatbubblesOutline,
-  'add': AddOutline,
+  add: AddOutline,
   'add-outline': AddOutline,
-  'star': StarOutline,
+  star: StarOutline,
   'star-outline': StarOutline,
-  'home': HomeOutline,
+  home: HomeOutline,
   'home-outline': HomeOutline,
-  'analytics': AnalyticsOutline,
+  analytics: AnalyticsOutline,
   'analytics-outline': AnalyticsOutline,
-  'build': BuildOutline,
+  build: BuildOutline,
   'build-outline': BuildOutline,
   // 默认图标
-  'default': SettingsOutline
+  default: SettingsOutline
 };
 
 /**
@@ -166,7 +162,7 @@ function openShortcut(entry: QuickEntry) {
       }
     }
   }
-  
+
   // 触发点击事件
   emit('entryClick', entry);
 }
@@ -184,12 +180,12 @@ function handleCategoryFilter(category: string | null) {
  */
 async function saveUserConfig() {
   saving.value = true;
-  
+
   try {
     const res = await saveQuickEntryConfig({
       entries: quickEntries.value
     });
-    
+
     if (res.code === 0 || res.code === '0') {
       window.$message?.success('保存成功');
     } else {
@@ -208,16 +204,13 @@ async function saveUserConfig() {
  */
 async function loadQuickEntries() {
   loading.value = true;
-  
+
   try {
     // 并行加载系统列表和用户自定义
-    const [systemRes, userRes] = await Promise.allSettled([
-      fetchQuickEntryList(),
-      fetchUserQuickEntries()
-    ]);
-    
+    const [systemRes, userRes] = await Promise.allSettled([fetchQuickEntryList(), fetchUserQuickEntries()]);
+
     const entries: QuickEntry[] = [];
-    
+
     // 处理系统快捷入口
     if (systemRes.status === 'fulfilled' && (systemRes.value.code === 0 || systemRes.value.code === '0')) {
       const data = systemRes.value.data;
@@ -227,7 +220,7 @@ async function loadQuickEntries() {
         entries.push(...data.map((e: QuickEntry) => ({ ...e, isSystem: true })));
       }
     }
-    
+
     // 处理用户自定义快捷入口
     if (userRes.status === 'fulfilled' && (userRes.value.code === 0 || userRes.value.code === '0')) {
       const data = userRes.value.data;
@@ -235,12 +228,12 @@ async function loadQuickEntries() {
         entries.push(...data.map((e: QuickEntry) => ({ ...e, isSystem: false })));
       }
     }
-    
+
     // 按排序字段排序
     entries.sort((a, b) => (a.sort || 0) - (b.sort || 0));
-    
+
     quickEntries.value = entries;
-    
+
     // 如果配置了默认快捷入口，使用配置的
     if (props.config?.defaultEntries && Array.isArray(props.config.defaultEntries)) {
       // 合并默认配置
@@ -256,7 +249,7 @@ async function loadQuickEntries() {
     }
   } catch (error) {
     console.error('加载快捷入口失败:', error);
-    
+
     // 使用默认快捷入口作为兜底
     quickEntries.value = getDefaultEntries();
   } finally {
@@ -273,7 +266,15 @@ function getDefaultEntries(): QuickEntry[] {
     { id: 'settings', name: '系统设置', icon: 'settings', url: '/settings', color: '#18a058', sort: 2, isSystem: true },
     { id: 'help', name: '帮助文档', icon: 'help', url: '/help', color: '#f0a020', sort: 3, isSystem: true },
     { id: 'docs', name: '操作手册', icon: 'document', url: '/docs', color: '#909399', sort: 4, isSystem: true },
-    { id: 'filemanager', name: '文件管理', icon: 'folder', url: '/filemanager', color: '#2080f0', sort: 5, isSystem: true },
+    {
+      id: 'filemanager',
+      name: '文件管理',
+      icon: 'folder',
+      url: '/filemanager',
+      color: '#2080f0',
+      sort: 5,
+      isSystem: true
+    },
     { id: 'feedback', name: '意见反馈', icon: 'chat', url: '/feedback', color: '#d03050', sort: 6, isSystem: true }
   ];
 }
@@ -297,12 +298,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <PanelContainer 
-    title="快捷入口" 
-    icon="i-carbon-launch" 
-    :loading="loading" 
-    @refresh="handleRefresh"
-  >
+  <PanelContainer title="快捷入口" icon="i-carbon-launch" :loading="loading" @refresh="handleRefresh">
     <div class="quick-entry-panel">
       <!-- 加载状态 -->
       <div v-if="loading && quickEntries.length === 0" class="entry-loading">
@@ -313,44 +309,54 @@ onMounted(() => {
       <!-- 快捷入口内容 -->
       <template v-else>
         <!-- 分类筛选标签 -->
-        <div class="category-tabs" v-if="categories.length > 1">
-          <div 
+        <div v-if="categories.length > 1" class="category-tabs">
+          <div
             class="category-tab"
             :class="{ active: selectedCategory === null }"
+            role="button"
+            tabindex="0"
             @click="handleCategoryFilter(null)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             全部
           </div>
-          <div 
-            v-for="cat in categories" 
+          <div
+            v-for="cat in categories"
             :key="cat"
             class="category-tab"
             :class="{ active: selectedCategory === cat }"
+            role="button"
+            tabindex="0"
             @click="handleCategoryFilter(cat)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             {{ cat }}
           </div>
         </div>
 
         <!-- 快捷入口网格 -->
-        <div class="entry-grid" v-if="filteredEntries.length > 0">
+        <div v-if="filteredEntries.length > 0" class="entry-grid">
           <div
             v-for="shortcut in filteredEntries"
             :key="shortcut.id"
             class="entry-item"
             :title="shortcut.name"
+            role="button"
+            tabindex="0"
             @click="openShortcut(shortcut)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <div 
-              class="entry-icon" 
-              :style="{ background: shortcut.color + '18', color: shortcut.color }"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             >
+            <div class="entry-icon" :style="{ background: shortcut.color + '18', color: shortcut.color }">
               <NIcon :size="24" aria-hidden="true">
                 <component :is="getIconComponent(shortcut.icon)" />
               </NIcon>
             </div>
             <span v-if="showLabels" class="entry-name">{{ shortcut.name }}</span>
-            
+
             <!-- 系统标记 -->
             <div v-if="shortcut.isSystem" class="system-badge">
               <NIcon aria-hidden="true"><StarOutline /></NIcon>
@@ -363,10 +369,8 @@ onMounted(() => {
       </template>
 
       <!-- 底部提示 -->
-      <div class="entry-footer" v-if="quickEntries.length > 0">
-        <span class="footer-text">
-          共 {{ quickEntries.length }} 个快捷入口
-        </span>
+      <div v-if="quickEntries.length > 0" class="entry-footer">
+        <span class="footer-text">共 {{ quickEntries.length }} 个快捷入口</span>
       </div>
     </div>
   </PanelContainer>
@@ -408,7 +412,13 @@ onMounted(() => {
   background: var(--hover-bg-color);
   border-radius: 16px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   white-space: nowrap;
 }
 
@@ -437,7 +447,13 @@ onMounted(() => {
   min-width: 72px;
   cursor: pointer;
   border-radius: 12px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   position: relative;
   flex: 0 0 calc(16.666% - 10px);
   max-width: calc(16.666% - 10px);
@@ -503,19 +519,19 @@ onMounted(() => {
   .entry-grid {
     gap: 8px;
   }
-  
+
   .entry-item {
     flex: 0 0 calc(25% - 6px);
     max-width: calc(25% - 6px);
     padding: 10px 8px;
     min-width: unset;
   }
-  
+
   .entry-icon {
     width: 40px;
     height: 40px;
   }
-  
+
   .entry-name {
     font-size: 11px;
   }

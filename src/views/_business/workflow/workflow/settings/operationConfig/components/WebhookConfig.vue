@@ -1,25 +1,52 @@
-/**
- * WebhookConfig - Webhook配置组件（增强版）
- * @description 配置Webhook的URL、认证方式、触发事件及重试策略
- * 
- * 新增功能:
- * 1. 表达式变量解析 - 支持\$\{processId\}等变量预览
- * 2. Webhook调用日志 - 记录每次调用历史
- * 3. 统计功能 - 成功率/失败率统计
- */
+/** * WebhookConfig - Webhook配置组件（增强版） * @description 配置Webhook的URL、认证方式、触发事件及重试策略 * *
+新增功能: * 1. 表达式变量解析 - 支持\$\{processId\}等变量预览 * 2. Webhook调用日志 - 记录每次调用历史 * 3. 统计功能 -
+成功率/失败率统计 */
 <script setup lang="ts">
-import { ref, watch, computed, onMounted } from 'vue';
-import { NSpace, NFormItem, NSelect, NInput, NInputNumber, NSwitch, NCheckbox, NCheckboxGroup, NCollapse, NCollapseItem, NGrid, NGi, NButton, NIcon, NText, NPopover, NDataTable, NTag, NTabs, NTabPane, NProgress, NStatistic, NCard, useMessage } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-import Icon from '@/components/Icon';
+import { computed, h, onMounted, ref, watch } from 'vue';
 import {
-  DocumentTextOutline,
-  AlertCircleOutline,
-  CheckmarkCircleOutline,
-  TimeOutline
-} from '@vicons/ionicons5';;;
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NCollapse,
+  NCollapseItem,
+  NDataTable,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NPopover,
+  NProgress,
+  NSelect,
+  NSpace,
+  NStatistic,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import { AlertCircleOutline, CheckmarkCircleOutline, DocumentTextOutline, TimeOutline } from '@vicons/ionicons5';
+import Icon from '@/components/Icon';
+
+// 导入 h 函数用于渲染
+// ==================== Props & Emits ====================
+
+const props = defineProps<{
+  modelValue?: WebhookConfig;
+  webhookId?: string;
+}>();
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: WebhookConfig): void;
+  (e: 'test-webhook', config: WebhookConfig): Promise<{ success: boolean; message: string }>;
+  (e: 'fetch-logs', webhookId: string, page: number, pageSize: number): Promise<{ list: WebhookLog[]; total: number }>;
+  (e: 'fetch-stats', webhookId: string): Promise<WebhookStats>;
+}>();
 
 defineOptions({ name: 'WebhookConfig' });
 
@@ -81,20 +108,6 @@ interface WebhookStats {
   successRate: number;
   avgResponseTime: number;
 }
-
-// ==================== Props & Emits ====================
-
-const props = defineProps<{
-  modelValue?: WebhookConfig;
-  webhookId?: string;
-}>();
-
-const emit = defineEmits<{
-  (e: 'update:modelValue', value: WebhookConfig): void;
-  (e: 'test-webhook', config: WebhookConfig): Promise<{ success: boolean; message: string }>;
-  (e: 'fetch-logs', webhookId: string, page: number, pageSize: number): Promise<{ list: WebhookLog[]; total: number }>;
-  (e: 'fetch-stats', webhookId: string): Promise<WebhookStats>;
-}>();
 
 // ==================== 常量 ====================
 
@@ -211,7 +224,7 @@ const logColumns = computed<DataTableColumns<WebhookLog>>(() => [
     title: '触发事件',
     key: 'triggerEvent',
     width: 120,
-    render: (row) => {
+    render: row => {
       const eventMap: Record<string, string> = {
         taskStart: '任务开始',
         taskComplete: '任务完成',
@@ -227,7 +240,7 @@ const logColumns = computed<DataTableColumns<WebhookLog>>(() => [
     title: '状态',
     key: 'status',
     width: 100,
-    render: (row) => {
+    render: row => {
       const typeMap: Record<string, 'success' | 'error' | 'warning'> = {
         success: 'success',
         failed: 'error',
@@ -240,35 +253,44 @@ const logColumns = computed<DataTableColumns<WebhookLog>>(() => [
     title: '响应码',
     key: 'responseCode',
     width: 100,
-    render: (row) => row.responseCode || '-'
+    render: row => row.responseCode || '-'
   },
   {
     title: '响应时间(ms)',
     key: 'responseTime',
     width: 130,
-    render: (row) => `${row.responseTime}ms`
+    render: row => `${row.responseTime}ms`
   },
   {
     title: '错误信息',
     key: 'errorMessage',
     ellipsis: { tooltip: true },
-    render: (row) => row.errorMessage || '-'
+    render: row => row.errorMessage || '-'
   },
   {
     title: '操作',
     key: 'actions',
     width: 120,
     fixed: 'right',
-    render: (row) => h(NSpace, { size: 'small' }, {
-      default: () => [
-        h(NButton, {
-          size: 'small',
-          text: true,
-          type: 'info',
-          onClick: () => viewLogDetail(row)
-        }, { default: () => '详情' })
-      ]
-    })
+    render: row =>
+      h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => [
+            h(
+              NButton,
+              {
+                size: 'small',
+                text: true,
+                type: 'info',
+                onClick: () => viewLogDetail(row)
+              },
+              { default: () => '详情' }
+            )
+          ]
+        }
+      )
   }
 ]);
 
@@ -298,23 +320,27 @@ async function testWebhook() {
 
 /** 生成示例配置 */
 function generateSampleBody() {
-  config.value.body = JSON.stringify({
-    event: '${event}',
-    processId: '${processId}',
-    taskId: '${taskId}',
-    userId: '${userId}',
-    userName: '${userName}',
-    stepId: '${stepId}',
-    stepName: '${stepName}',
-    timestamp: '${timestamp}',
-    businessKey: '${businessKey}',
-    startUserId: '${startUserId}',
-    startUserName: '${startUserName}',
-    data: {
-      // 自定义数据字段
-      // 使用 ${formField:fieldName} 格式引用表单字段
-    }
-  }, null, 2);
+  config.value.body = JSON.stringify(
+    {
+      event: '${event}',
+      processId: '${processId}',
+      taskId: '${taskId}',
+      userId: '${userId}',
+      userName: '${userName}',
+      stepId: '${stepId}',
+      stepName: '${stepName}',
+      timestamp: '${timestamp}',
+      businessKey: '${businessKey}',
+      startUserId: '${startUserId}',
+      startUserName: '${startUserName}',
+      data: {
+        // 自定义数据字段
+        // 使用 ${formField:fieldName} 格式引用表单字段
+      }
+    },
+    null,
+    2
+  );
 }
 
 /** 更新配置 */
@@ -343,11 +369,14 @@ function previewExpressions() {
   }
 
   let result = config.value.body;
-  
+
   // 模拟替换变量（实际运行时由后端处理）
   expressionVariables.forEach(({ variable }) => {
     const placeholder = `[${variable.replace(/\$\{([^}]+)\}/g, '$1')}]`;
-    result = result.replace(new RegExp(variable.replace('$', '\\$').replace('{', '\\{').replace('}', '\\}'), 'g'), placeholder);
+    result = result.replace(
+      new RegExp(variable.replace('$', '\\$').replace('{', '\\{').replace('}', '\\}'), 'g'),
+      placeholder
+    );
   });
 
   previewResult.value = result;
@@ -370,7 +399,7 @@ ${log.requestPayload || 'N/A'}
 响应数据:
 ${log.responseData || 'N/A'}
   `.trim();
-  
+
   message.info(details);
 }
 
@@ -422,28 +451,40 @@ function insertVariable(variable: string) {
   if (config.value.body) {
     config.value.body += `\n"${variable.replace(/\$\{([^:}]+)(?::([^}]+))?\}/g, '$2' || '$1')}": "${variable}",`;
   } else {
-    config.value.body = JSON.stringify({
-      [variable.replace(/\$\{([^:}]+)(?::([^}]+))?\}/g, '$2' || '$1')]: variable
-    }, null, 2);
+    config.value.body = JSON.stringify(
+      {
+        [variable.replace(/\$\{([^:}]+)(?::([^}]+))?\}/g, '$2' || '$1')]: variable
+      },
+      null,
+      2
+    );
   }
 }
 
 // ==================== 监听 ====================
 
 /** 监听props变化 */
-watch(() => props.modelValue, (val) => {
-  if (val) {
-    config.value = { ...config.value, ...val };
-  }
-}, { immediate: true });
+watch(
+  () => props.modelValue,
+  val => {
+    if (val) {
+      config.value = { ...config.value, ...val };
+    }
+  },
+  { immediate: true }
+);
 
 /** 监听配置变化 */
-watch(config, () => {
-  updateConfig();
-}, { deep: true });
+watch(
+  config,
+  () => {
+    updateConfig();
+  },
+  { deep: true }
+);
 
 /** 监听Tab切换 */
-watch(currentTab, (newTab) => {
+watch(currentTab, newTab => {
   if (newTab === 'logs') {
     loadLogs();
   } else if (newTab === 'stats') {
@@ -462,9 +503,6 @@ onMounted(() => {
 const formatPercent = (value?: number) => {
   return value?.toFixed(2) || '0.00';
 };
-
-// 导入 h 函数用于渲染
-import { h } from 'vue';
 </script>
 
 <template>
@@ -484,7 +522,7 @@ import { h } from 'vue';
                       <NInput
                         v-model:value="config.url"
                         placeholder="https://api.example.com/webhook"
-                        style="width: 100%;"
+                        style="width: 100%"
                       >
                         <template #prefix>
                           <NIcon aria-hidden="true"><Icon icon="material-symbols:link" aria-hidden="true" /></NIcon>
@@ -495,9 +533,11 @@ import { h } from 'vue';
 
                   <NGi>
                     <NFormItem label=" " label-placement="left">
-                      <NButton type="primary" :loading="testing" @click="testWebhook" :disabled="!config.url">
+                      <NButton type="primary" :loading="testing" :disabled="!config.url" @click="testWebhook">
                         <template #icon>
-                          <NIcon aria-hidden="true"><Icon icon="material-symbols:play-arrow" aria-hidden="true" /></NIcon>
+                          <NIcon aria-hidden="true">
+                            <Icon icon="material-symbols:play-arrow" aria-hidden="true" />
+                          </NIcon>
                         </template>
                         测试
                       </NButton>
@@ -507,11 +547,7 @@ import { h } from 'vue';
 
                 <!-- HTTP方法 -->
                 <NFormItem label="请求方法">
-                  <NSelect
-                    v-model:value="config.method"
-                    :options="methodOptions"
-                    style="width: 120px;"
-                  />
+                  <NSelect v-model:value="config.method" :options="methodOptions" style="width: 120px" />
                 </NFormItem>
               </NSpace>
             </NCollapseItem>
@@ -522,11 +558,7 @@ import { h } from 'vue';
             <NCollapseItem title="认证配置" name="auth">
               <NSpace vertical :size="12">
                 <NFormItem label="认证方式">
-                  <NSelect
-                    v-model:value="config.authType"
-                    :options="authTypeOptions"
-                    style="width: 200px;"
-                  />
+                  <NSelect v-model:value="config.authType" :options="authTypeOptions" style="width: 200px" />
                 </NFormItem>
 
                 <!-- Bearer Token -->
@@ -536,18 +568,14 @@ import { h } from 'vue';
                     type="password"
                     placeholder="输入Bearer Token"
                     show-password-on="click"
-                    style="width: 300px;"
+                    style="width: 300px"
                   />
                 </NFormItem>
 
                 <!-- Basic Auth -->
                 <template v-if="showBasicConfig">
                   <NFormItem label="用户名">
-                    <NInput
-                      v-model:value="config.username"
-                      placeholder="输入用户名"
-                      style="width: 200px;"
-                    />
+                    <NInput v-model:value="config.username" placeholder="输入用户名" style="width: 200px" />
                   </NFormItem>
 
                   <NFormItem label="密码">
@@ -556,7 +584,7 @@ import { h } from 'vue';
                       type="password"
                       placeholder="输入密码"
                       show-password-on="click"
-                      style="width: 200px;"
+                      style="width: 200px"
                     />
                   </NFormItem>
                 </template>
@@ -566,11 +594,7 @@ import { h } from 'vue';
                   <NGrid :cols="2" :x-gap="12">
                     <NGi>
                       <NFormItem label="Key名称" label-placement="left">
-                        <NInput
-                          v-model:value="config.apiKeyName"
-                          placeholder="如: X-API-Key"
-                          style="width: 100%;"
-                        />
+                        <NInput v-model:value="config.apiKeyName" placeholder="如: X-API-Key" style="width: 100%" />
                       </NFormItem>
                     </NGi>
 
@@ -581,7 +605,7 @@ import { h } from 'vue';
                           type="password"
                           placeholder="API Key值"
                           show-password-on="click"
-                          style="width: 100%;"
+                          style="width: 100%"
                         />
                       </NFormItem>
                     </NGi>
@@ -591,13 +615,13 @@ import { h } from 'vue';
                     <NSelect
                       v-model:value="config.apiKeyLocation"
                       :options="apiKeyLocationOptions"
-                      style="width: 120px;"
+                      style="width: 120px"
                     />
                   </NFormItem>
                 </template>
 
                 <!-- 无认证提示 -->
-                <NText v-if="config.authType === 'none'" depth="3" style="padding-left: 8px;">
+                <NText v-if="config.authType === 'none'" depth="3" style="padding-left: 8px">
                   当前为无认证模式，请确保Webhook服务不需要身份验证
                 </NText>
               </NSpace>
@@ -616,11 +640,9 @@ import { h } from 'vue';
                       type="textarea"
                       :rows="3"
                       placeholder='{"Content-Type": "application/json"}'
-                      style="width: 100%;"
+                      style="width: 100%"
                     />
-                    <NButton size="small" @click="formatHeaders" style="margin-top: 8px;">
-                      格式化JSON
-                    </NButton>
+                    <NButton size="small" style="margin-top: 8px" @click="formatHeaders">格式化JSON</NButton>
                   </div>
                 </NFormItem>
 
@@ -632,12 +654,14 @@ import { h } from 'vue';
                       type="textarea"
                       :rows="8"
                       placeholder="JSON格式的请求体"
-                      style="width: 100%;"
+                      style="width: 100%"
                     />
-                    <NSpace style="margin-top: 8px;">
+                    <NSpace style="margin-top: 8px">
                       <NButton size="small" @click="generateSampleBody">
                         <template #icon>
-                          <NIcon aria-hidden="true"><Icon icon="material-symbols:auto-awesome" aria-hidden="true" /></NIcon>
+                          <NIcon aria-hidden="true">
+                            <Icon icon="material-symbols:auto-awesome" aria-hidden="true" />
+                          </NIcon>
                         </template>
                         生成示例
                       </NButton>
@@ -656,18 +680,11 @@ import { h } from 'vue';
                   <NCollapseItem title="支持的表达式变量" name="variables">
                     <div class="variable-list">
                       <div v-for="item in expressionVariables" :key="item.variable" class="variable-item">
-                        <NTag size="small" type="info" style="font-family: monospace;">
+                        <NTag size="small" type="info" style="font-family: monospace">
                           {{ item.variable }}
                         </NTag>
                         <NText depth="3">{{ item.description }}</NText>
-                        <NButton
-                          size="tiny"
-                          text
-                          type="primary"
-                          @click="insertVariable(item.variable)"
-                        >
-                          插入
-                        </NButton>
+                        <NButton size="tiny" text type="primary" @click="insertVariable(item.variable)">插入</NButton>
                       </div>
                     </div>
                   </NCollapseItem>
@@ -691,9 +708,7 @@ import { h } from 'vue';
                   </NSpace>
                 </NCheckboxGroup>
 
-                <NText depth="3" style="padding-left: 8px;">
-                  选择触发Webhook调用的事件，至少选择一个
-                </NText>
+                <NText depth="3" style="padding-left: 8px">选择触发Webhook调用的事件，至少选择一个</NText>
               </NSpace>
             </NCollapseItem>
           </NCollapse>
@@ -710,28 +725,18 @@ import { h } from 'vue';
                   <NGrid :cols="2" :x-gap="16">
                     <NGi>
                       <NFormItem label="重试次数" label-placement="left">
-                        <NInputNumber
-                          v-model:value="config.retryCount"
-                          :min="1"
-                          :max="10"
-                          style="width: 100%;"
-                        />
+                        <NInputNumber v-model:value="config.retryCount" :min="1" :max="10" style="width: 100%" />
                       </NFormItem>
                     </NGi>
 
                     <NGi>
                       <NFormItem label="重试间隔(秒)" label-placement="left">
-                        <NInputNumber
-                          v-model:value="config.retryInterval"
-                          :min="1"
-                          :max="3600"
-                          style="width: 100%;"
-                        />
+                        <NInputNumber v-model:value="config.retryInterval" :min="1" :max="3600" style="width: 100%" />
                       </NFormItem>
                     </NGi>
                   </NGrid>
 
-                  <NText depth="3" style="padding-left: 8px;">
+                  <NText depth="3" style="padding-left: 8px">
                     当Webhook调用失败时，系统将自动重试，最多 {{ config.retryCount }} 次
                   </NText>
                 </template>
@@ -813,7 +818,7 @@ import { h } from 'vue';
             </NGi>
           </NGrid>
 
-          <NCard title="成功率" style="margin-top: 16px;">
+          <NCard title="成功率" style="margin-top: 16px">
             <div class="success-rate-container">
               <NProgress
                 type="line"
@@ -821,15 +826,13 @@ import { h } from 'vue';
                 :height="24"
                 :border-radius="4"
                 :fill-border-radius="4"
-                :indicator-text-color="'#18a058'"
+                indicator-text-color="#18a058"
               />
-              <NText strong style="margin-top: 8px;">
-                成功率: {{ formatPercent(stats.successRate) }}%
-              </NText>
+              <NText strong style="margin-top: 8px">成功率: {{ formatPercent(stats.successRate) }}%</NText>
             </div>
           </NCard>
 
-          <NCard title="平均响应时间" style="margin-top: 16px;">
+          <NCard title="平均响应时间" style="margin-top: 16px">
             <NStatistic :value="stats.avgResponseTime.toFixed(0)">
               <template #suffix>ms</template>
             </NStatistic>
@@ -839,12 +842,7 @@ import { h } from 'vue';
     </NTabs>
 
     <!-- 变量预览弹窗 -->
-    <NModal
-      v-model:show="previewModalVisible"
-      preset="dialog"
-      title="表达式变量预览"
-      style="width: 600px;"
-    >
+    <NModal v-model:show="previewModalVisible" preset="dialog" title="表达式变量预览" style="width: 600px">
       <pre class="preview-code">{{ previewResult }}</pre>
       <template #action>
         <NButton @click="previewModalVisible = false">关闭</NButton>

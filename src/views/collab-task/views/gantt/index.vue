@@ -4,15 +4,15 @@
  * 复用自研 GanttChart：CPM 关键路径、依赖、里程碑、基线对比、状态着色；
  * 支持按项目/关键路径筛选、一键隐藏非关键任务（关键路径专属视图）。
  */
-import { NCard, NSelect, NButton, NSpace, NTag, NCheckbox, useMessage } from 'naive-ui';
 
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { fetchViewGantt, fetchDependencies } from '@/service/api/collab-task';
-import { setMockScale } from '@/views/collab-task/mock/store';
+import { NButton, NCard, NCheckbox, NSelect, NSpace, NTag, useMessage } from 'naive-ui';
+import { fetchDependencies, fetchViewGantt } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
+import { setMockScale } from '@/views/collab-task/mock/store';
 import { usePerms } from '@/views/collab-task/composables/usePerms';
-import type { GanttNode, Dependency } from '@/types/api/collab-task';
+import type { Dependency, GanttNode } from '@/types/api/collab-task';
 import GanttChart from '@/views/collab-task/components/GanttChart.vue';
 
 defineOptions({ name: 'CollabTaskViewsGantt' });
@@ -71,7 +71,11 @@ function onScaleChange(v: number) {
 /** 项目下拉（从任务数据推导） */
 const projectOptions = computed(() => {
   const map = new Map<string, string>();
-  const walk = (list: GanttNode[]) => list.forEach(n => { if (n.projectId) map.set(n.projectId, n.projectName || n.projectId); if (n.children) walk(n.children); });
+  const walk = (list: GanttNode[]) =>
+    list.forEach(n => {
+      if (n.projectId) map.set(n.projectId, n.projectName || n.projectId);
+      if (n.children) walk(n.children);
+    });
   walk(nodes.value);
   return [...map.entries()].map(([value, label]) => ({ label, value }));
 });
@@ -98,7 +102,14 @@ function exportPng() {
   <div style="display: flex; flex-direction: column; gap: 12px">
     <NCard size="small" :bordered="true">
       <NSpace align="center" wrap>
-        <NSelect v-model:value="projectId" :options="projectOptions" placeholder="全部项目" clearable style="width: 200px" @update:value="load" />
+        <NSelect
+          v-model:value="projectId"
+          :options="projectOptions"
+          placeholder="全部项目"
+          clearable
+          style="width: 200px"
+          @update:value="load"
+        />
         <NSelect v-model:value="scale" :options="scaleOptions" style="width: 160px" @update:value="onScaleChange" />
         <NCheckbox v-model:checked="onlyCritical">关键路径专属视图（隐藏非关键）</NCheckbox>
         <NTag v-if="onlyCritical" size="small" type="info" :bordered="false">共 {{ filtered.length }} 个关键分支</NTag>

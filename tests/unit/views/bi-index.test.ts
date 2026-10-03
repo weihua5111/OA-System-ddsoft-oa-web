@@ -1,27 +1,96 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { defineComponent, h } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => {
-  const NButton = defineComponent({ name: 'NButton', props: ['loading', 'type'], setup(p, { slots }) { return () => h('button', { class: 'n-button' }, slots.default?.()); } });
-  const NIcon = defineComponent({ name: 'NIcon', props: ['component'], setup(p, { slots }) { return () => h('i', { class: 'n-icon' }, slots.default?.()); } });
-  const NSelect = defineComponent({ name: 'NSelect', props: ['options', 'value', 'placeholder', 'clearable'], setup(p, { slots }) { return () => h('select', { class: 'n-select' }, slots.default?.()); } });
-  const NDatePicker = defineComponent({ name: 'NDatePicker', props: ['type', 'value', 'clearable'], setup(p, { slots }) { return () => h('div', { class: 'n-date-picker' }, slots.default?.()); } });
-  const NGrid = defineComponent({ name: 'NGrid', props: ['cols', 'xGap', 'yGap'], setup(p, { slots }) { return () => h('div', { class: 'n-grid' }, slots.default?.()); } });
-  const NGi = defineComponent({ name: 'NGi', props: ['span'], setup(p, { slots }) { return () => h('div', { class: 'n-gi' }, slots.default?.()); } });
-  const NSpin = defineComponent({ name: 'NSpin', props: ['show', 'description'], setup(p, { slots }) { return () => h('div', { class: 'n-spin' }, slots.default?.()); } });
+  const NButton = defineComponent({
+    name: 'NButton',
+    props: ['loading', 'type'],
+    setup(p, { slots }) {
+      return () => h('button', { class: 'n-button' }, slots.default?.());
+    }
+  });
+  const NIcon = defineComponent({
+    name: 'NIcon',
+    props: ['component'],
+    setup(p, { slots }) {
+      return () => h('i', { class: 'n-icon' }, slots.default?.());
+    }
+  });
+  const NSelect = defineComponent({
+    name: 'NSelect',
+    props: ['options', 'value', 'placeholder', 'clearable'],
+    setup(p, { slots }) {
+      return () => h('select', { class: 'n-select' }, slots.default?.());
+    }
+  });
+  const NDatePicker = defineComponent({
+    name: 'NDatePicker',
+    props: ['type', 'value', 'clearable'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-date-picker' }, slots.default?.());
+    }
+  });
+  const NGrid = defineComponent({
+    name: 'NGrid',
+    props: ['cols', 'xGap', 'yGap'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-grid' }, slots.default?.());
+    }
+  });
+  const NGi = defineComponent({
+    name: 'NGi',
+    props: ['span'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-gi' }, slots.default?.());
+    }
+  });
+  const NSpin = defineComponent({
+    name: 'NSpin',
+    props: ['show', 'description'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-spin' }, slots.default?.());
+    }
+  });
   const useMessage = () => ({ success: vi.fn(), warning: vi.fn(), error: vi.fn() });
   return { NButton, NIcon, NSelect, NDatePicker, NGrid, NGi, NSpin, useMessage };
 });
 
 vi.mock('@vicons/ionicons5', () => ({
-  RefreshOutline: defineComponent({ name: 'RefreshOutline', setup() { return () => h('span'); } }),
-  DownloadOutline: defineComponent({ name: 'DownloadOutline', setup() { return () => h('span'); } }),
-  AnalyticsOutline: defineComponent({ name: 'AnalyticsOutline', setup() { return () => h('span'); } }),
-  TimeOutline: defineComponent({ name: 'TimeOutline', setup() { return () => h('span'); } }),
+  RefreshOutline: defineComponent({
+    name: 'RefreshOutline',
+    setup() {
+      return () => h('span');
+    }
+  }),
+  DownloadOutline: defineComponent({
+    name: 'DownloadOutline',
+    setup() {
+      return () => h('span');
+    }
+  }),
+  AnalyticsOutline: defineComponent({
+    name: 'AnalyticsOutline',
+    setup() {
+      return () => h('span');
+    }
+  }),
+  TimeOutline: defineComponent({
+    name: 'TimeOutline',
+    setup() {
+      return () => h('span');
+    }
+  })
 }));
 
-vi.mock('dayjs', () => ({ default: (d?: any) => ({ format: (f: string) => '2024-01-01', valueOf: () => 0, startOf: (u: string) => ({ valueOf: () => 0, endOf: (u2: string) => ({ valueOf: () => 0 }) }), subtract: (n: number, u: string) => ({ format: (f: string) => '01-01' }) }) }));
+vi.mock('dayjs', () => ({
+  default: (d?: any) => ({
+    format: (f: string) => '2024-01-01',
+    valueOf: () => 0,
+    startOf: (u: string) => ({ valueOf: () => 0, endOf: (u2: string) => ({ valueOf: () => 0 }) }),
+    subtract: (n: number, u: string) => ({ format: (f: string) => '01-01' })
+  })
+}));
 
 const mockFetchBIDashboardData = vi.fn().mockResolvedValue({ data: { overview: {} } });
 const mockFetchProjectStatusStats = vi.fn().mockResolvedValue({ data: [] });
@@ -42,12 +111,15 @@ vi.mock('@/service/api/modules/bi', () => ({
   fetchTaskStatusStats: (...args: any[]) => mockFetchTaskStatusStats(...args),
   fetchTaskPriorityStats: (...args: any[]) => mockFetchTaskPriorityStats(...args),
   fetchTaskTrendData: (...args: any[]) => mockFetchTaskTrendData(...args),
-  fetchTaskMemberStats: (...args: any[]) => mockFetchTaskMemberStats(...args),
+  fetchTaskMemberStats: (...args: any[]) => mockFetchTaskMemberStats(...args)
 }));
 
 vi.mock('@/types/api/bi', () => ({}));
 
-const router = createRouter({ history: createWebHistory(), routes: [{ path: '/', component: { template: '<div />' } }] });
+const router = createRouter({
+  history: createWebHistory(),
+  routes: [{ path: '/', component: { template: '<div />' } }]
+});
 
 describe('BI报表首页测试', () => {
   beforeEach(() => {

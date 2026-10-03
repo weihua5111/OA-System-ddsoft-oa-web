@@ -1,85 +1,6 @@
-<template>
-  <NModal
-    v-model:show="dialogVisible"
-    preset="card"
-    title="编辑表达式"
-    :style="{ width: '700px' }"
-    :mask-closable="false"
-    @close="handleClose"
-  >
-    <div class="link-expression-content">
-      <NForm :model="formData" label-placement="left" :label-width="100">
-        <NFormItem label="表达式">
-          <NInput
-            v-model:value="formData.linkExpression"
-            type="textarea"
-            :rows="6"
-            placeholder="输入表达式，如：${field1} > 100 AND ${field2} == '是'"
-            show-count
-            maxlength="2000"
-          />
-        </NFormItem>
-
-        <NFormItem label="表达式说明">
-          <NInput
-            v-model:value="formData.expressionDesc"
-            type="textarea"
-            :rows="2"
-            placeholder="可选，输入表达式的描述说明"
-          />
-        </NFormItem>
-
-        <NFormItem label="预览">
-          <div class="expression-preview">
-            <NTag type="info" :bordered="false">
-              {{ previewExpression || '暂无预览' }}
-            </NTag>
-          </div>
-        </NFormItem>
-
-        <NFormItem label="帮助">
-          <div class="help-info">
-            <NCollapse>
-              <NCollapseItem title="表达式语法说明" name="1">
-                <div class="help-content">
-                  <p><strong>变量引用：</strong>使用 ${字段ID} 引用表单字段值</p>
-                  <p><strong>比较运算符：</strong>==、!=、>、<、>=、<=</p>
-                  <p><strong>逻辑运算符：</strong>AND、OR、NOT</p>
-                  <p><strong>示例：</strong></p>
-                  <p class="example">${amount} > 1000 AND ${status} == '待审批'</p>
-                  <p class="example">${type} == 1 OR ${type} == 2</p>
-                </div>
-              </NCollapseItem>
-            </NCollapse>
-          </div>
-        </NFormItem>
-      </NForm>
-    </div>
-
-    <template #footer>
-      <div class="dialog-footer">
-        <NButton @click="handleCancel">取消</NButton>
-        <NButton type="primary" @click="handleConfirm" :loading="loading">确定</NButton>
-      </div>
-    </template>
-  </NModal>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, computed, watch } from 'vue';
-import { NModal, NForm, NFormItem, NInput, NTag, NCollapse, NCollapseItem, NButton, useMessage } from 'naive-ui';
-
-
-defineOptions({
-  name: 'LinkExpression',
-});
-
-const message = useMessage();
-
-// Props
-interface Props {
-  visible?: boolean;
-}
+import { computed, reactive, ref, watch } from 'vue';
+import { NButton, NCollapse, NCollapseItem, NForm, NFormItem, NInput, NModal, NTag, useMessage } from 'naive-ui';
 
 const props = withDefaults(defineProps<Props>(), {
   visible: false
@@ -91,6 +12,17 @@ const emit = defineEmits<{
   (e: 'cancel'): void;
   (e: 'update:visible', value: boolean): void;
 }>();
+
+defineOptions({
+  name: 'LinkExpression'
+});
+
+const message = useMessage();
+
+// Props
+interface Props {
+  visible?: boolean;
+}
 
 // 接口定义
 interface ExpressionData {
@@ -120,14 +52,14 @@ const previewExpression = computed(() => {
 // 监听 props.visible 变化
 watch(
   () => props.visible,
-  (newVal) => {
+  newVal => {
     dialogVisible.value = newVal;
   },
   { immediate: true }
 );
 
 // 监听 dialogVisible 变化，同步到父组件
-watch(dialogVisible, (newVal) => {
+watch(dialogVisible, newVal => {
   emit('update:visible', newVal);
 });
 
@@ -209,6 +141,82 @@ defineExpose({
   initData
 });
 </script>
+
+<template>
+  <NModal
+    v-model:show="dialogVisible"
+    preset="card"
+    title="编辑表达式"
+    :style="{ width: '700px' }"
+    :mask-closable="false"
+    @close="handleClose"
+  >
+    <div class="link-expression-content">
+      <NForm :model="formData" label-placement="left" :label-width="100">
+        <NFormItem label="表达式">
+          <NInput
+            v-model:value="formData.linkExpression"
+            type="textarea"
+            :rows="6"
+            placeholder="输入表达式，如：${field1} > 100 AND ${field2} == '是'"
+            show-count
+            maxlength="2000"
+          />
+        </NFormItem>
+
+        <NFormItem label="表达式说明">
+          <NInput
+            v-model:value="formData.expressionDesc"
+            type="textarea"
+            :rows="2"
+            placeholder="可选，输入表达式的描述说明"
+          />
+        </NFormItem>
+
+        <NFormItem label="预览">
+          <div class="expression-preview">
+            <NTag type="info" :bordered="false">
+              {{ previewExpression || '暂无预览' }}
+            </NTag>
+          </div>
+        </NFormItem>
+
+        <NFormItem label="帮助">
+          <div class="help-info">
+            <NCollapse>
+              <NCollapseItem title="表达式语法说明" name="1">
+                <div class="help-content">
+                  <p>
+                    <strong>变量引用：</strong>
+                    使用 ${字段ID} 引用表单字段值
+                  </p>
+                  <p>
+                    <strong>比较运算符：</strong>
+                    ==、!=、>、<、>=、<=
+                  </p>
+                  <p>
+                    <strong>逻辑运算符：</strong>
+                    AND、OR、NOT
+                  </p>
+                  <p><strong>示例：</strong></p>
+                  <p class="example">${amount} > 1000 AND ${status} == '待审批'</p>
+                  <p class="example">${type} == 1 OR ${type} == 2</p>
+                </div>
+              </NCollapseItem>
+            </NCollapse>
+          </div>
+        </NFormItem>
+      </NForm>
+    </div>
+
+    <template #footer>
+      <div class="dialog-footer">
+        <NButton @click="handleCancel">取消</NButton>
+        <NButton type="primary" :loading="loading" @click="handleConfirm">确定</NButton>
+      </div>
+    </template>
+  </NModal>
+</template>
 
 <style scoped lang="scss">
 .link-expression-content {

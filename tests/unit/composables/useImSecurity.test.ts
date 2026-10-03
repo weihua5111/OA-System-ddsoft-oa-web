@@ -2,7 +2,7 @@
  * useImSecurity 单元测试
  * 测试 IM 加密与同步功能
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useImSecurity } from '@/composables/useImSecurity';
 
 // Mock IM 加密工具
@@ -66,13 +66,7 @@ describe('useImSecurity', () => {
 
   describe('初始化状态', () => {
     it('应该有初始状态', () => {
-      const {
-        encryptionEnabled,
-        encryptionInitialized,
-        publicKey,
-        syncEnabled,
-        syncStatus
-      } = useImSecurity();
+      const { encryptionEnabled, encryptionInitialized, publicKey, syncEnabled, syncStatus } = useImSecurity();
 
       expect(encryptionEnabled.value).toBe(false);
       expect(encryptionInitialized.value).toBe(false);

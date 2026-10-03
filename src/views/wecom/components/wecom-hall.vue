@@ -1,806 +1,3 @@
-<template>
-  <!-- 政务办事大厅（完整版：顶部通栏 + 政府头部 + 主导航 + 内容区） -->
-  <!-- 当传入 config prop 时，所有内容由 /wecom/edit 的配置驱动 -->
-  <div class="hall-shell" :style="themeColorStyle">
-    <!--
-      顶部公共区域只在大厅首页显示。
-      /wecom/hall/personal、/wecom/hall/mine 及实例对应子路由是独立内容页，
-      按业务要求不携带欢迎栏、政府头部和主导航。
-    -->
-    <template v-if="showHallHeader">
-    <!-- 顶部通栏（白色） -->
-    <div class="top-bar">
-      <div class="container top-bar-content">
-        <span>{{ welcomeText }}</span>
-        <div class="top-bar-right">
-          <template v-for="(link, i) in topBarLinks" :key="i">
-            <span v-if="link.url && link.url !== '#'" @click="openLink(link.url)" style="cursor:pointer" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ link.name }}</span>
-            <span v-else>{{ link.name }}</span>
-            <span v-if="i < topBarLinks.length - 1" class="divider">|</span>
-          </template>
-        </div>
-      </div>
-    </div>
-
-    <!-- 政府头部：政府 logo + 搜索 + 用户区 -->
-    <div class="gov-header">
-      <div class="container header-main">
-        <div class="logo-wrap">
-          <!-- Logo：配置了 logoUrl 显示图片，否则显示默认 emoji -->
-          <div v-if="!logoSrc" class="logo-icon">🏛️</div>
-          <img v-else :src="resolveFileUrl(logoSrc)" class="logo-icon logo-img" alt="logo" />
-          <div class="logo-text">
-            <h1>{{ systemName }}</h1>
-            <p>{{ systemSubtitle }}</p>
-          </div>
-        </div>
-        <div class="header-search-wrap">
-        <!-- 暂时不要了，以后可以放在搜索下拉中
-          <div class="search-tabs">
-            <span class="active">事项</span>
-            <span>政策</span>
-            <span>公告</span>
-          </div>
-          -->
-          <div class="search-box">
-            <input
-              type="text"
-              v-model="searchKeyword"
-              placeholder="请输入要查询的办事事项…"
-            />
-            <button class="search-btn">搜 索</button>
-          </div>
-          <!-- 20260812-陈伟华-隐藏热门搜索标签栏（业务方要求不要显示）
-          <div class="hot-search">
-            <span>热门：</span>
-            <span class="tag">社保</span>
-            <span class="tag">医保</span>
-            <span class="tag">公积金</span>
-            <span class="tag">营业执照</span>
-          </div>
-          -->
-        </div>
-        <div class="header-user" @click="goToCenter" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <div class="user-avatar">👤</div>
-          <div class="user-text">
-            <div class="user-name">用户</div>
-            <div class="user-level">普通用户</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 主导航（10 个栏目） -->
-    <header class="main-nav">
-      <div class="container nav-content">
-        <div
-          v-for="item in navList"
-          :key="item.key"
-          class="nav-item"
-          :class="{ active: item.key === activeNavKey }"
-          @click="handleNav(item)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          {{ item.name }}
-        </div>
-      </div>
-    </header>
-    </template>
-
-    <!-- 主内容区：可独立滚动；子页面只保留这里的对应页面内容 -->
-    <div class="hall-content">
-        <!-- ===================== 首页 ===================== -->
-        <div v-if="currentPage === 'home'" class="page-home">
-          <!-- 已绑定轮播时等待真实轮播加载完成再渲染，避免默认 Banner 短暂闪现。 -->
-          <section v-if="isBannerReady" class="banner-section">
-            <div class="container banner-wrap">
-              <div class="banner-main">
-                <div
-                  class="banner-bg"
-                  :class="{ 'has-configured-image': Boolean(currentBannerImage) }"
-                  :style="currentBannerImage ? { backgroundImage: `url('${resolveFileUrl(currentBannerImage.imageUrl)}')` } : undefined"
-                  @click="openBannerImage(currentBannerImage)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></div>
-                <div v-if="!currentBannerImage" class="banner-content">
-                  <h2>深化"放管服"改革 优化营商环境</h2>
-                  <p>推进政务服务标准化、规范化、便利化建设，实现企业群众办事"一网通办、跨省通办、就近可办"</p>
-                  <button class="banner-btn" @click="goToHall">立即办事 &gt;</button>
-                </div>
-                <div v-if="bannerImages.length > 1" class="banner-dots">
-                  <span
-                    v-for="(image, index) in bannerImages"
-                    :key="String(image.id || index)"
-                    :class="{ active: index === activeBannerIndex }"
-                    @click.stop="selectBanner(index)"
-                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></span>
-                </div>
-              </div>
-
-              <!--
-                横幅右侧默认显示通知公告；配置栏目后替换默认栏目名称。
-                同时配置应用时，在同一卡片中增加应用入口，避免两项配置互相覆盖。
-              -->
-              <div v-if="showBannerNotice || showBannerApp" class="notice-card banner-notice-card">
-                <div v-if="showBannerApp" class="banner-app-entry" @click="goToHall" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                  <WecomIcon name="appstore" :size="22" color="var(--hall-primary)" />
-                  <div>
-                    <div class="banner-app-title">{{ props.config?.bannerApp }}</div>
-                    <div class="banner-app-desc">进入应用服务</div>
-                  </div>
-                </div>
-                <div v-if="showBannerNotice" class="section-header">
-                  <h3 class="section-title">{{ props.config?.bannerNoticeColumn || '通知公告' }}</h3>
-                  <span class="section-more">更多 &gt;</span>
-                </div>
-                <ul v-if="showBannerNotice" class="notice-list">
-                  <li>
-                    <span class="tag new">最新</span>
-                    <span class="notice-title">关于政务服务大厅2026年节假日办公安排的通知</span>
-                    <span class="notice-date">08-10</span>
-                  </li>
-                  <li>
-                    <span class="notice-title">关于政务服务平台系统升级维护的公告</span>
-                    <span class="notice-date">08-05</span>
-                  </li>
-                  <li>
-                    <span class="notice-title">2026年第二批行政许可事项办理结果公示</span>
-                    <span class="notice-date">08-01</span>
-                  </li>
-                  <li>
-                    <span class="notice-title">关于调整部分政务服务事项办理流程的通知</span>
-                    <span class="notice-date">07-28</span>
-                  </li>
-                  <li>
-                    <span class="notice-title">全市政务服务事项清单（2026年版）发布</span>
-                    <span class="notice-date">07-20</span>
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </section>
-
-          <!-- 数据统计看板（动态数据开关打开时显示） -->
-          <section v-if="showStats" class="stats-section">
-            <div class="container">
-              <div class="stats-wrap">
-                <div class="stat-card">
-                  <div class="stat-num">12,856</div>
-                  <div class="stat-label">进驻事项总数</div>
-                </div>
-                <div class="stat-card">
-                  <div class="stat-num">98.6%</div>
-                  <div class="stat-label">全程网办率</div>
-                </div>
-                <div class="stat-card">
-                  <div class="stat-num">326.5万</div>
-                  <div class="stat-label">累计办件量</div>
-                </div>
-                <div class="stat-card">
-                  <div class="stat-num">99.8%</div>
-                  <div class="stat-label">群众满意度</div>
-                </div>
-                <div class="stat-card">
-                  <div class="stat-num">0.5天</div>
-                  <div class="stat-label">平均办结时限</div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <!-- 高频办事入口 -->
-          <section class="section entry-section">
-            <div class="container">
-              <div class="section-header">
-                <h3 class="section-title">{{ contentGroups[0]?.title || '高频办事入口' }}</h3>
-                <span v-if="contentGroups[0]?.moreUrl" class="section-more" @click="openLink(contentGroups[0].moreUrl)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">全部事项 &gt;</span>
-                <span v-else class="section-more" @click="goToHall" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">全部事项 &gt;</span>
-              </div>
-              <div class="entry-grid" :class="contentGroups[0]?.style">
-                <div class="entry-card" v-for="(item, index) in entryList" :key="index" @click="goToHall" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                  <div class="entry-icon" :style="{background: item.bgColor, color: item.color}">
-                    <WecomIcon :name="item.icon" :size="24" :color="item.color" />
-                  </div>
-                  <div class="entry-name">{{ item.name }}</div>
-                  <div class="entry-desc">{{ item.desc }}</div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <!-- 主题办事专区 -->
-          <section class="section theme-section">
-            <div class="container">
-              <div class="section-header">
-                <h3 class="section-title">{{ contentGroups[1]?.title || '主题集成服务' }}</h3>
-                <span v-if="contentGroups[1]?.moreUrl" class="section-more" @click="openLink(contentGroups[1].moreUrl)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">更多专题 &gt;</span>
-                <span v-else class="section-more">更多专题 &gt;</span>
-              </div>
-              <div class="theme-grid" :class="contentGroups[1]?.style">
-                <div class="theme-card" v-for="(theme, index) in themeList" :key="index">
-                  <div class="theme-icon" :style="{background: theme.bgColor, color: theme.color}">
-                    <WecomIcon :name="theme.icon" :size="28" :color="theme.color" />
-                  </div>
-                  <div class="theme-info">
-                    <h4>{{ theme.name }}</h4>
-                    <p>{{ theme.desc }}</p>
-                    <div class="theme-count">{{ theme.count }} 个事项</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <!-- 双栏内容区 -->
-          <section class="section content-section">
-            <div class="container content-wrap">
-              <!-- 左侧：热门办事排行 -->
-              <div class="content-left">
-                <div class="section-header">
-                  <h3 class="section-title">热门办事排行</h3>
-                  <div class="tab-switch">
-                    <span class="active">个人热门</span>
-                    <span>法人热门</span>
-                  </div>
-                </div>
-                <div class="rank-list">
-                  <div class="rank-item" v-for="(item, index) in hotRankList" :key="index" @click="goToDetail(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                    <span class="rank-num" :class="{ top: index < 3 }">{{ index + 1 }}</span>
-                    <span class="rank-name">{{ item.name }}</span>
-                    <span class="rank-dept">{{ item.dept }}</span>
-                    <span class="rank-handle">在线办理</span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- 右侧：公告 + 政策 -->
-              <div class="content-right">
-                <div class="notice-card">
-                  <div class="section-header">
-                    <h3 class="section-title">{{ contentGroups[2]?.title || '资讯信息' }}</h3>
-                    <span v-if="contentGroups[2]?.moreUrl" class="section-more" @click="openLink(contentGroups[2].moreUrl)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">更多 &gt;</span>
-                    <span v-else class="section-more">更多 &gt;</span>
-                  </div>
-                  <ul class="notice-list">
-                    <li>
-                      <span class="tag new">最新</span>
-                      <span class="notice-title">关于政务服务大厅2026年节假日办公安排的通知</span>
-                      <span class="notice-date">08-10</span>
-                    </li>
-                    <li>
-                      <span class="notice-title">关于政务服务平台系统升级维护的公告</span>
-                      <span class="notice-date">08-05</span>
-                    </li>
-                    <li>
-                      <span class="notice-title">2026年第二批行政许可事项办理结果公示</span>
-                      <span class="notice-date">08-01</span>
-                    </li>
-                    <li>
-                      <span class="notice-title">关于调整部分政务服务事项办理流程的通知</span>
-                      <span class="notice-date">07-28</span>
-                    </li>
-                    <li>
-                      <span class="notice-title">全市政务服务事项清单（2026年版）发布</span>
-                      <span class="notice-date">07-20</span>
-                    </li>
-                  </ul>
-                </div>
-
-                <div class="notice-card">
-                  <div class="section-header">
-                    <h3 class="section-title">{{ contentGroups[3]?.title || '政策速递' }}</h3>
-                    <span v-if="contentGroups[3]?.moreUrl" class="section-more" @click="openLink(contentGroups[3].moreUrl)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">更多 &gt;</span>
-                    <span v-else class="section-more">更多 &gt;</span>
-                  </div>
-                  <ul class="policy-list">
-                    <li>
-                      <span class="policy-tag">惠企</span>
-                      <span class="policy-title">关于进一步支持中小企业发展的若干措施</span>
-                    </li>
-                    <li>
-                      <span class="policy-tag">民生</span>
-                      <span class="policy-title">关于完善社会保障体系的实施意见</span>
-                    </li>
-                    <li>
-                      <span class="policy-tag">人才</span>
-                      <span class="policy-title">XX市引进高层次人才实施细则</span>
-                    </li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <!-- 便民服务矩阵 -->
-          <section class="section service-section">
-            <div class="container">
-              <div class="section-header">
-                <h3 class="section-title">{{ contentGroups[4]?.title || '便民服务矩阵' }}</h3>
-                <span v-if="contentGroups[4]?.moreUrl" class="section-more" @click="openLink(contentGroups[4].moreUrl)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">更多服务 &gt;</span>
-                <span v-else class="section-more">更多服务 &gt;</span>
-              </div>
-              <div class="service-grid" :class="contentGroups[4]?.style">
-                <div class="service-card" v-for="(item, index) in serviceList" :key="index">
-                  <div class="service-icon" :style="{background: item.bgColor, color: item.color}">
-                    <WecomIcon :name="item.icon" :size="26" :color="item.color" />
-                  </div>
-                  <h4>{{ item.name }}</h4>
-                  <p>{{ item.desc }}</p>
-                </div>
-              </div>
-            </div>
-          </section>
-        </div>
-
-        <!-- ===================== 办事大厅列表页 ===================== -->
-        <div v-else-if="currentPage === 'hall'" class="page-hall">
-          <div class="container">
-            <div class="hall-layout">
-              <!-- 左侧分类 -->
-              <aside class="hall-sidebar">
-                <div class="side-card">
-                  <div class="side-title">事项分类</div>
-                  <div class="cate-tree">
-                    <div
-                      class="cate-item"
-                      v-for="(cate, index) in categoryList"
-                      :key="index"
-                      :class="{ active: activeCate === index }"
-                      @click="activeCate = index"
-                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                      <span class="cate-icon" :style="{background: cate.bgColor, color: cate.color}">
-                        <WecomIcon :name="cate.icon" :size="16" :color="cate.color" />
-                      </span>
-                      <span class="cate-name">{{ cate.name }}</span>
-                      <span class="cate-count">{{ cate.count }}</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="side-card">
-                  <div class="side-title">热门推荐</div>
-                  <div class="side-hot-list">
-                    <div class="side-hot-item" v-for="(item, i) in hotRankList.slice(0,5)" :key="i" @click="goToDetail(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                      <span class="hot-num" :class="{top:i<3}">{{i+1}}</span>
-                      <span class="hot-name">{{ item.name }}</span>
-                    </div>
-                  </div>
-                </div>
-              </aside>
-
-              <!-- 右侧主内容 -->
-              <div class="hall-main">
-                <!-- 筛选面板 -->
-                <div class="filter-panel">
-                  <div class="filter-row">
-                    <span class="filter-label">办理深度：</span>
-                    <div class="filter-tags">
-                      <span class="filter-tag active">全部</span>
-                      <span class="filter-tag">全程网办</span>
-                      <span class="filter-tag">网上预审</span>
-                      <span class="filter-tag">即办件</span>
-                      <span class="filter-tag">窗口办理</span>
-                    </div>
-                  </div>
-                  <div class="filter-row">
-                    <span class="filter-label">服务对象：</span>
-                    <div class="filter-tags">
-                      <span class="filter-tag active">全部</span>
-                      <span class="filter-tag">自然人</span>
-                      <span class="filter-tag">企业法人</span>
-                      <span class="filter-tag">社会组织</span>
-                      <span class="filter-tag">事业单位</span>
-                    </div>
-                  </div>
-                  <div class="filter-row">
-                    <span class="filter-label">办理层级：</span>
-                    <div class="filter-tags">
-                      <span class="filter-tag active">全部</span>
-                      <span class="filter-tag">市级</span>
-                      <span class="filter-tag">区级</span>
-                      <span class="filter-tag">街道</span>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- 排序栏 -->
-                <div class="sort-bar">
-                  <div class="sort-left">
-                    共找到 <span class="num">286</span> 个办事事项
-                  </div>
-                  <div class="sort-right">
-                    <span class="sort-item active">综合排序</span>
-                    <span class="sort-item">办理量</span>
-                    <span class="sort-item">好评率</span>
-                    <span class="sort-item">办结时限</span>
-                  </div>
-                </div>
-
-                <!-- 事项列表 -->
-                <div class="item-list">
-                  <div
-                    class="list-item"
-                    v-for="item in itemList"
-                    :key="item.id"
-                    @click="goToDetail(item)"
-                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                    <!-- 20260812-用户需求：顶行水平对齐 —— 标题 + 两个 span tag + 按钮组放在同一行 -->
-                    <div class="item-top">
-                      <h4 class="item-title">{{ item.name }}</h4>
-                      <span class="item-tag online">全程网办</span>
-                      <span class="item-tag star">⭐ 4.9分</span>
-                      <div class="item-actions">
-                        <button class="btn-primary" @click.stop>在线办理</button>
-                        <button class="btn-outline" @click.stop>办事指南</button>
-                      </div>
-                    </div>
-                    <!-- 次行：承办/时限/办理量 —— 保留在下一行，不影响对齐要求 -->
-                    <div class="item-info-row">
-                      <span>承办部门：{{ item.dept }}</span>
-                      <span>承诺时限：{{ item.time }}</span>
-                      <span>办理量：{{ item.count }}次</span>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- 分页 -->
-                <div class="pagination">
-                  <button class="page-btn disabled">上一页</button>
-                  <button class="page-num active">1</button>
-                  <button class="page-num">2</button>
-                  <button class="page-num">3</button>
-                  <button class="page-num">4</button>
-                  <button class="page-num">5</button>
-                  <span class="page-ellipsis">...</span>
-                  <button class="page-num">30</button>
-                  <button class="page-btn">下一页</button>
-                  <span class="page-jump">
-                    跳至 <input type="text" value="1" /> 页
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- ===================== 事项详情页 ===================== -->
-        <div v-else-if="currentPage === 'detail'" class="page-detail">
-          <div class="container">
-            <!-- 详情头部 -->
-            <div class="detail-header">
-              <div class="detail-header-main">
-                <h2 class="detail-title">{{ currentItem.name }}</h2>
-                <div class="detail-tags">
-                  <span class="detail-tag">行政许可</span>
-                  <span class="detail-tag">全程网办</span>
-                  <span class="detail-tag">最多跑一次</span>
-                  <span class="detail-tag">即办件</span>
-                </div>
-                <div class="detail-meta">
-                  <div class="meta-item">
-                    <span class="meta-label">承办部门</span>
-                    <span class="meta-value">{{ currentItem.dept }}</span>
-                  </div>
-                  <div class="meta-item">
-                    <span class="meta-label">服务对象</span>
-                    <span class="meta-value">自然人 / 企业法人</span>
-                  </div>
-                  <div class="meta-item">
-                    <span class="meta-label">办件类型</span>
-                    <span class="meta-value">承诺件</span>
-                  </div>
-                  <div class="meta-item">
-                    <span class="meta-label">承诺时限</span>
-                    <span class="meta-value highlight">{{ currentItem.time }}</span>
-                  </div>
-                  <div class="meta-item">
-                    <span class="meta-label">办理形式</span>
-                    <span class="meta-value">网上办理 / 窗口办理</span>
-                  </div>
-                  <div class="meta-item">
-                    <span class="meta-label">到现场次数</span>
-                    <span class="meta-value">0 次</span>
-                  </div>
-                </div>
-              </div>
-              <div class="detail-header-side">
-                <div class="score-box">
-                  <div class="score-num">4.9</div>
-                  <div class="score-star">⭐⭐⭐⭐⭐</div>
-                  <div class="score-label">综合评分</div>
-                </div>
-                <div class="side-actions">
-                  <button class="btn-block btn-primary">立即办理</button>
-                  <button class="btn-block btn-outline">预约办理</button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Tab导航 -->
-            <div class="detail-tabs">
-              <div class="tab-item active">基本信息</div>
-              <div class="tab-item">办理流程</div>
-              <div class="tab-item">申请材料</div>
-              <div class="tab-item">收费标准</div>
-              <div class="tab-item">设定依据</div>
-              <div class="tab-item">办理地点</div>
-              <div class="tab-item">常见问题</div>
-            </div>
-
-            <!-- 详情内容 -->
-            <div class="detail-content">
-              <!-- 办理流程 -->
-              <div class="content-block">
-                <h3 class="block-title">办理流程</h3>
-                <div class="flow-steps">
-                  <div class="step-item">
-                    <div class="step-num">1</div>
-                    <div class="step-content">
-                      <h4>在线申请</h4>
-                      <p>用户登录平台，填写申请信息并上传电子材料</p>
-                    </div>
-                    <div class="step-line"></div>
-                  </div>
-                  <div class="step-item">
-                    <div class="step-num">2</div>
-                    <div class="step-content">
-                      <h4>受理审核</h4>
-                      <p>工作人员对申请材料进行形式审查，1个工作日内反馈</p>
-                    </div>
-                    <div class="step-line"></div>
-                  </div>
-                  <div class="step-item">
-                    <div class="step-num">3</div>
-                    <div class="step-content">
-                      <h4>审查决定</h4>
-                      <p>业务部门根据相关法规进行实质审查并作出决定</p>
-                    </div>
-                    <div class="step-line"></div>
-                  </div>
-                  <div class="step-item">
-                    <div class="step-num">4</div>
-                    <div class="step-content">
-                      <h4>制证送达</h4>
-                      <p>制作相关证照文书，支持邮寄送达或电子证照签发</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- 申请材料 -->
-              <div class="content-block">
-                <h3 class="block-title">申请材料</h3>
-                <table class="material-table">
-                  <thead>
-                    <tr>
-                      <th width="60">序号</th>
-                      <th>材料名称</th>
-                      <th width="100">材料类型</th>
-                      <th width="80">份数</th>
-                      <th width="100">必要性</th>
-                      <th width="120">操作</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>1</td>
-                      <td>政务服务事项申请表</td>
-                      <td>电子表单</td>
-                      <td>1份</td>
-                      <td><span class="tag-required">必要</span></td>
-                      <td><a href="javascript:;" class="table-link">在线填写</a></td>
-                    </tr>
-                    <tr>
-                      <td>2</td>
-                      <td>申请人有效身份证明</td>
-                      <td>电子证照</td>
-                      <td>1份</td>
-                      <td><span class="tag-required">必要</span></td>
-                      <td><a href="javascript:;" class="table-link">证照调用</a></td>
-                    </tr>
-                    <tr>
-                      <td>3</td>
-                      <td>相关证明文件</td>
-                      <td>扫描件</td>
-                      <td>1份</td>
-                      <td><span class="tag-optional">容缺受理</span></td>
-                      <td><a href="javascript:;" class="table-link">查看样例</a></td>
-                    </tr>
-                    <tr>
-                      <td>4</td>
-                      <td>授权委托书（委托办理需提供）</td>
-                      <td>扫描件</td>
-                      <td>1份</td>
-                      <td><span class="tag-condition">条件性</span></td>
-                      <td><a href="javascript:;" class="table-link">模板下载</a></td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-
-              <!-- 办理条件 -->
-              <div class="content-block">
-                <h3 class="block-title">办理条件</h3>
-                <ul class="condition-list">
-                  <li>申请人具有完全民事行为能力，或由法定代理人代为申请</li>
-                  <li>申请事项属于本行政机关职权管辖范围</li>
-                  <li>申请材料齐全、符合法定形式及相关规范要求</li>
-                  <li>符合相关法律、法规、规章规定的其他条件</li>
-                </ul>
-              </div>
-
-              <!-- 底部操作栏 -->
-              <div class="detail-footer-bar">
-                <div class="footer-bar-left">
-                  <button class="btn-icon"><WecomIcon name="star" :size="16" color="currentColor" /> 收藏</button>
-                  <button class="btn-icon"><WecomIcon name="send" :size="16" color="currentColor" /> 分享</button>
-                  <button class="btn-icon"><WecomIcon name="message" :size="16" color="currentColor" /> 咨询</button>
-                </div>
-                <div class="footer-bar-right">
-                  <button class="btn-outline-lg">查看办事指南PDF</button>
-                  <button class="btn-primary-lg">立即在线办理</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- ===================== 个人中心页 ===================== -->
-        <div v-else-if="currentPage === 'center'" class="page-center">
-          <div class="container">
-            <div class="center-layout">
-              <!-- 左侧菜单 -->
-              <aside class="center-sidebar">
-                <div class="user-card">
-                  <!-- 「切换账号」图标按钮（转接头标），放在 user-card 右上角，不影响头像居中 -->
-                  <button class="user-switch-btn" title="切换账号" aria-label="切换账号">
-                    <WecomIcon name="refresh-cw" :size="16" color="#6b7280" />
-                  </button>
-                  <div class="user-avatar-lg">
-                    <WecomIcon name="user" :size="32" color="#165DFF" />
-                  </div>
-                  <div class="user-info-lg">
-                    <div class="user-name-lg">市民张先生</div>
-                    <div class="user-tag">已实名认证</div>
-                  </div>
-                </div>
-
-                <div class="center-menu">
-                  <div class="menu-group">
-                    <div class="menu-title">我的办事</div>
-                    <div
-                      class="menu-item"
-                      v-for="(item, index) in menuMyApply"
-                      :key="'a-' + index"
-                      :class="{ active: activeMenu === item.key }"
-                      @click="activeMenu = item.key"
-                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                      <span class="menu-icon" :style="{background: item.bgColor, color: item.color}">
-                        <WecomIcon :name="item.icon" :size="16" :color="item.color" />
-                      </span>
-                      <span>{{ item.name }}</span>
-                      <span v-if="item.badge" class="menu-badge">{{ item.badge }}</span>
-                    </div>
-                  </div>
-
-                  <div class="menu-group">
-                    <div class="menu-title">我的证照</div>
-                    <div
-                      class="menu-item"
-                      v-for="(item, index) in menuMyCert"
-                      :key="'c-' + index"
-                      :class="{ active: activeMenu === item.key }"
-                      @click="activeMenu = item.key"
-                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                      <span class="menu-icon" :style="{background: item.bgColor, color: item.color}">
-                        <WecomIcon :name="item.icon" :size="16" :color="item.color" />
-                      </span>
-                      <span>{{ item.name }}</span>
-                    </div>
-                  </div>
-
-                  <div class="menu-group">
-                    <div class="menu-title">账户管理</div>
-                    <div
-                      class="menu-item"
-                      v-for="(item, index) in menuMyAccount"
-                      :key="'u-' + index"
-                      :class="{ active: activeMenu === item.key }"
-                      @click="activeMenu = item.key"
-                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                      <span class="menu-icon" :style="{background: item.bgColor, color: item.color}">
-                        <WecomIcon :name="item.icon" :size="16" :color="item.color" />
-                      </span>
-                      <span>{{ item.name }}</span>
-                    </div>
-                  </div>
-                </div>
-              </aside>
-
-              <!-- 右侧主内容 -->
-              <div class="center-main">
-                <!-- 数据概览 -->
-                <div class="center-overview">
-                  <div class="overview-card">
-                    <div class="overview-num">12</div>
-                    <div class="overview-label">全部办件</div>
-                  </div>
-                  <div class="overview-card processing">
-                    <div class="overview-num">2</div>
-                    <div class="overview-label">办理中</div>
-                  </div>
-                  <div class="overview-card done">
-                    <div class="overview-num">9</div>
-                    <div class="overview-label">已办结</div>
-                  </div>
-                  <div class="overview-card back">
-                    <div class="overview-num">1</div>
-                    <div class="overview-label">待补正</div>
-                  </div>
-                </div>
-
-                <!-- 办件列表 -->
-                <div class="center-section">
-                  <div class="section-header">
-                    <h3 class="section-title">我的办件</h3>
-                    <div class="status-tabs">
-                      <span class="status-tab active">全部</span>
-                      <span class="status-tab">办理中</span>
-                      <span class="status-tab">已办结</span>
-                      <span class="status-tab">待补正</span>
-                      <span class="status-tab">已退回</span>
-                    </div>
-                  </div>
-
-                  <div class="my-item-list">
-                    <div class="my-item" v-for="i in 4" :key="i">
-                      <div class="my-item-head">
-                        <h4 class="my-item-title">社会保障卡申领业务</h4>
-                        <span class="my-item-status" :class="i%2===0 ? 'success' : 'processing'">
-                          {{ i%2===0 ? '已办结' : '办理中' }}
-                        </span>
-                      </div>
-                      <div class="my-item-body">
-                        <div class="body-row">
-                          <span>受理编号：SL2026080{{ i }}000{{ i }}</span>
-                          <span>申请时间：2026-08-0{{ i }} 10:2{{ i }}:00</span>
-                        </div>
-                        <div class="body-row">
-                          <span>承办部门：市人力资源和社会保障局</span>
-                          <span>办理形式：全程网办</span>
-                        </div>
-                      </div>
-                      <div class="my-item-foot">
-                        <button class="btn-text">查看详情</button>
-                        <button class="btn-text" v-if="i%2===0">服务评价</button>
-                        <button class="btn-text" v-else>进度跟踪</button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      <!-- 配置菜单内联路由：动态组件渲染，保留大厅头部导航（如 /affair-progress） -->
-        <div v-else-if="currentPage === 'custom'" class="page-custom">
-          <component :is="embeddedComponent" />
-        </div>
-      </div>
-
-    <!-- 右下悬浮工具栏：项目风 SVG 图标按钮（替代政务风悬浮客服） -->
-    <div class="hall-float">
-      <div class="hall-float-btn" title="智能客服" @click="onKefu" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <WecomIcon name="message" :size="20" color="rgb(var(--primary-color))" />
-      </div>
-      <div class="hall-float-btn" title="热线电话" @click="onPhone" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <WecomIcon name="phone" :size="20" color="rgb(var(--primary-color))" />
-      </div>
-      <div class="hall-float-btn" title="返回顶部" @click="scrollToTop" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <WecomIcon name="chevron-up" :size="20" color="rgb(var(--primary-color))" />
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 /**
  * 企业微信 - 办事大厅
@@ -811,11 +8,11 @@
  *   - 详情页：详情头部 + 6 个 Tab + 4 步流程图 + 申请材料表 + 办理条件 + 底部操作栏
  *   - 个人中心页：用户卡 + 3 组菜单 + 数据概览（4 卡）+ 办件列表
  */
-import { computed, onBeforeUnmount, ref, watch, type Component } from 'vue';
+import { type Component, computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { fetchCarouselById, type CarouselImage } from '@/service/api/carousel';
+import { type CarouselImage, fetchCarouselById } from '@/service/api/carousel';
+import { type MenuItem, fetchGetMenuByMenuType } from '@/service/api/system/menu-admin';
 import WecomIcon from './WecomIcon.vue';
-import { fetchGetMenuByMenuType, type MenuItem } from '@/service/api/system/menu-admin';
 
 /**
  * 大厅配置数据结构（由 /wecom/edit 编辑保存，configJson 解析后得到）
@@ -848,15 +45,18 @@ interface HallConfig {
   }>;
 }
 
-const props = withDefaults(defineProps<{
-  /** 来自 /wecom/edit 的配置；字段为空时继续使用大厅默认内容 */
-  config?: HallConfig;
-  /** 实例配置 ID；用于生成 /wecom/hall/:id/:section 子页面地址 */
-  instanceId?: string;
-}>(), {
-  config: undefined,
-  instanceId: ''
-});
+const props = withDefaults(
+  defineProps<{
+    /** 来自 /wecom/edit 的配置；字段为空时继续使用大厅默认内容 */
+    config?: HallConfig;
+    /** 实例配置 ID；用于生成 /wecom/hall/:id/:section 子页面地址 */
+    instanceId?: string;
+  }>(),
+  {
+    config: undefined,
+    instanceId: ''
+  }
+);
 
 const route = useRoute();
 const router = useRouter();
@@ -977,9 +177,12 @@ function clearBannerTimer() {
 function startBannerTimer(autoPlay: boolean, displayTime: number) {
   clearBannerTimer();
   if (!autoPlay || bannerImages.value.length < 2) return;
-  bannerTimer = window.setInterval(() => {
-    activeBannerIndex.value = (activeBannerIndex.value + 1) % bannerImages.value.length;
-  }, Math.max(1000, displayTime || 3000));
+  bannerTimer = window.setInterval(
+    () => {
+      activeBannerIndex.value = (activeBannerIndex.value + 1) % bannerImages.value.length;
+    },
+    Math.max(1000, displayTime || 3000)
+  );
 }
 
 function selectBanner(index: number) {
@@ -1027,7 +230,7 @@ onBeforeUnmount(clearBannerTimer);
  * 只有首页显示欢迎栏、政府头部和主导航。
  * personal 与 mine 是可嵌入/可独立访问的纯内容页面，不重复渲染大厅头部。
  */
-const showHallHeader = computed(() => props.instanceId ? true : activeSection.value === 'home');
+const showHallHeader = computed(() => (props.instanceId ? true : activeSection.value === 'home'));
 
 /**
  * 主题色：配置了就用配置的，否则继承全局主题色
@@ -1064,52 +267,53 @@ const defaultContentGroups: ContentGroup[] = [
  * 逐区块合并配置与默认值：缺少某一行或某一字段时仅该项使用默认值，
  * 不会因为配置了部分内容而让大厅其他默认区域变空。
  */
-const contentGroups = computed<ContentGroup[]>(() => defaultContentGroups.map((fallback, index) => {
-  const row = props.config?.contentRows?.[index];
-  if (!row) return fallback;
-  return {
-    title: row.title || fallback.title,
-    app: row.app || fallback.app,
-    moreUrl: row.moreUrl || fallback.moreUrl,
-    style: row.style || fallback.style,
-    kind: row.kind || fallback.kind,
-    column: row.column || fallback.column
-  };
-}));
+const contentGroups = computed<ContentGroup[]>(() =>
+  defaultContentGroups.map((fallback, index) => {
+    const row = props.config?.contentRows?.[index];
+    if (!row) return fallback;
+    return {
+      title: row.title || fallback.title,
+      app: row.app || fallback.app,
+      moreUrl: row.moreUrl || fallback.moreUrl,
+      style: row.style || fallback.style,
+      kind: row.kind || fallback.kind,
+      column: row.column || fallback.column
+    };
+  })
+);
 
 /**
  * 横幅区域是否显示通知公告卡片
  * 当配置了 bannerNoticeColumn 时显示
  */
-const showBannerNotice = computed(() => !!props.config?.bannerNoticeColumn);
+const showBannerNotice = computed(() => Boolean(props.config?.bannerNoticeColumn));
 
 /**
  * 横幅区域是否显示应用入口
  * 当配置了 bannerApp 时显示
  */
-const showBannerApp = computed(() => !!props.config?.bannerApp);
-
+const showBannerApp = computed(() => Boolean(props.config?.bannerApp));
 
 // 我的办事菜单（SVG 图标 + 彩色背景风格）
 const menuMyApply = ref([
-  { key: 'myApply',  name: '我的办件', icon: 'file-text', bgColor: '#E8F3FF', color: '#165DFF', badge: 3 },
-  { key: 'myAppt',   name: '我的预约', icon: 'calendar',  bgColor: '#FFF7E8', color: '#FF7D00' },
-  { key: 'myFav',    name: '我的收藏', icon: 'star',      bgColor: '#FFE8E8', color: '#F53F3F' },
-  { key: 'myReview', name: '办件评价', icon: 'message',   bgColor: '#E8FFFB', color: '#0FC6C2' }
+  { key: 'myApply', name: '我的办件', icon: 'file-text', bgColor: '#E8F3FF', color: '#165DFF', badge: 3 },
+  { key: 'myAppt', name: '我的预约', icon: 'calendar', bgColor: '#FFF7E8', color: '#FF7D00' },
+  { key: 'myFav', name: '我的收藏', icon: 'star', bgColor: '#FFE8E8', color: '#F53F3F' },
+  { key: 'myReview', name: '办件评价', icon: 'message', bgColor: '#E8FFFB', color: '#0FC6C2' }
 ]);
 
 // 我的证照菜单
 const menuMyCert = ref([
-  { key: 'eCert',     name: '电子证照', icon: 'shield',     bgColor: '#F3E8FF', color: '#722ED1' },
-  { key: 'certMail',  name: '证照邮寄', icon: 'package',    bgColor: '#FFE8F3', color: '#EB2F96' }
+  { key: 'eCert', name: '电子证照', icon: 'shield', bgColor: '#F3E8FF', color: '#722ED1' },
+  { key: 'certMail', name: '证照邮寄', icon: 'package', bgColor: '#FFE8F3', color: '#EB2F96' }
 ]);
 
 // 账户管理菜单
 const menuMyAccount = ref([
-  { key: 'profile',     name: '基本信息', icon: 'user',      bgColor: '#E8F3FF', color: '#165DFF' },
-  { key: 'security',    name: '安全设置', icon: 'shield',    bgColor: '#E8FFFB', color: '#0FC6C2' },
-  { key: 'address',     name: '地址管理', icon: 'globe',     bgColor: '#E8FFF3', color: '#00B42A' },
-  { key: 'notification', name: '消息通知', icon: 'phone',   bgColor: '#FFFBE8', color: '#FFAA00' }
+  { key: 'profile', name: '基本信息', icon: 'user', bgColor: '#E8F3FF', color: '#165DFF' },
+  { key: 'security', name: '安全设置', icon: 'shield', bgColor: '#E8FFFB', color: '#0FC6C2' },
+  { key: 'address', name: '地址管理', icon: 'globe', bgColor: '#E8FFF3', color: '#00B42A' },
+  { key: 'notification', name: '消息通知', icon: 'phone', bgColor: '#FFFBE8', color: '#FFAA00' }
 ]);
 const currentItem = ref({
   id: 1,
@@ -1121,46 +325,88 @@ const currentItem = ref({
 
 // 高频办事入口（用 SVG 图标 + 柔和彩色背景，现代化卡片风）
 const entryList = ref([
-  { icon: 'shield',      name: '社保医保',     desc: '参保缴费、关系转移', bgColor: '#E8F3FF', color: '#165DFF' },
-  { icon: 'briefcase',   name: '住房公积金', desc: '提取、贷款、查询',   bgColor: '#E8FFFB', color: '#0FC6C2' },
-  { icon: 'file-text',   name: '市场监管',     desc: '营业执照、资质办理', bgColor: '#FFF7E8', color: '#FF7D00' },
-  { icon: 'user',        name: '公安服务',     desc: '户籍、证件、出入境', bgColor: '#F3E8FF', color: '#722ED1' },
-  { icon: 'heart',       name: '医疗健康',     desc: '就医备案、医师执业', bgColor: '#FFE8E8', color: '#F53F3F' },
-  { icon: 'book-open',   name: '教育服务',     desc: '入学报名、学历认证', bgColor: '#FFFBE8', color: '#FFAA00' },
-  { icon: 'truck',       name: '交通出行',     desc: '车驾管、违法处理',   bgColor: '#E8FFF3', color: '#00B42A' },
-  { icon: 'credit-card', name: '税务服务',     desc: '申报缴税、发票办理', bgColor: '#FFE8F3', color: '#EB2F96' }
+  { icon: 'shield', name: '社保医保', desc: '参保缴费、关系转移', bgColor: '#E8F3FF', color: '#165DFF' },
+  { icon: 'briefcase', name: '住房公积金', desc: '提取、贷款、查询', bgColor: '#E8FFFB', color: '#0FC6C2' },
+  { icon: 'file-text', name: '市场监管', desc: '营业执照、资质办理', bgColor: '#FFF7E8', color: '#FF7D00' },
+  { icon: 'user', name: '公安服务', desc: '户籍、证件、出入境', bgColor: '#F3E8FF', color: '#722ED1' },
+  { icon: 'heart', name: '医疗健康', desc: '就医备案、医师执业', bgColor: '#FFE8E8', color: '#F53F3F' },
+  { icon: 'book-open', name: '教育服务', desc: '入学报名、学历认证', bgColor: '#FFFBE8', color: '#FFAA00' },
+  { icon: 'truck', name: '交通出行', desc: '车驾管、违法处理', bgColor: '#E8FFF3', color: '#00B42A' },
+  { icon: 'credit-card', name: '税务服务', desc: '申报缴税、发票办理', bgColor: '#FFE8F3', color: '#EB2F96' }
 ]);
 
 // Banner 右侧快捷入口（6 个，SVG 图标风格与 entry-icon 统一）
 const quickList = ref([
-  { icon: 'user',        name: '个人办事', bgColor: '#E8F3FF', color: '#165DFF' },
-  { icon: 'building',    name: '法人办事', bgColor: '#E8FFFB', color: '#0FC6C2' },
-  { icon: 'file-text',   name: '行政许可', bgColor: '#FFF7E8', color: '#FF7D00' },
-  { icon: 'briefcase',   name: '公共服务', bgColor: '#F3E8FF', color: '#722ED1' },
-  { icon: 'star',        name: '部门服务', bgColor: '#FFE8E8', color: '#F53F3F' },
+  { icon: 'user', name: '个人办事', bgColor: '#E8F3FF', color: '#165DFF' },
+  { icon: 'building', name: '法人办事', bgColor: '#E8FFFB', color: '#0FC6C2' },
+  { icon: 'file-text', name: '行政许可', bgColor: '#FFF7E8', color: '#FF7D00' },
+  { icon: 'briefcase', name: '公共服务', bgColor: '#F3E8FF', color: '#722ED1' },
+  { icon: 'star', name: '部门服务', bgColor: '#FFE8E8', color: '#F53F3F' },
   { icon: 'credit-card', name: '便民缴费', bgColor: '#FFFBE8', color: '#FFAA00' }
 ]);
 
 // 主题专区（用 SVG 图标 + 彩色背景风格，与 entry-icon 统一）
 const themeList = ref([
-  { icon: 'heart',        name: '出生一件事', desc: '出生医学证明、户口登记、社保参保联办', count: 6,  bgColor: '#FFE8E8', color: '#F53F3F' },
-  { icon: 'star',         name: '婚育一件事', desc: '婚姻登记、生育登记、户籍迁移联办',   count: 5,  bgColor: '#FFE8F3', color: '#EB2F96' },
-  { icon: 'building',     name: '不动产登记', desc: '转移登记、抵押登记、查询打印',       count: 12, bgColor: '#E8F3FF', color: '#165DFF' },
-  { icon: 'briefcase',    name: '企业开办',   desc: '设立登记、刻章、开户、税务全流程',   count: 8,  bgColor: '#FFF7E8', color: '#FF7D00' },
-  { icon: 'user',         name: '退休一件事', desc: '待遇核算、资格认证、医保衔接',       count: 7,  bgColor: '#E8FFFB', color: '#0FC6C2' },
-  { icon: 'file-text',    name: '身后一件事', desc: '死亡证明、户籍注销、待遇停发',       count: 9,  bgColor: '#F3E8FF', color: '#722ED1' }
+  {
+    icon: 'heart',
+    name: '出生一件事',
+    desc: '出生医学证明、户口登记、社保参保联办',
+    count: 6,
+    bgColor: '#FFE8E8',
+    color: '#F53F3F'
+  },
+  {
+    icon: 'star',
+    name: '婚育一件事',
+    desc: '婚姻登记、生育登记、户籍迁移联办',
+    count: 5,
+    bgColor: '#FFE8F3',
+    color: '#EB2F96'
+  },
+  {
+    icon: 'building',
+    name: '不动产登记',
+    desc: '转移登记、抵押登记、查询打印',
+    count: 12,
+    bgColor: '#E8F3FF',
+    color: '#165DFF'
+  },
+  {
+    icon: 'briefcase',
+    name: '企业开办',
+    desc: '设立登记、刻章、开户、税务全流程',
+    count: 8,
+    bgColor: '#FFF7E8',
+    color: '#FF7D00'
+  },
+  {
+    icon: 'user',
+    name: '退休一件事',
+    desc: '待遇核算、资格认证、医保衔接',
+    count: 7,
+    bgColor: '#E8FFFB',
+    color: '#0FC6C2'
+  },
+  {
+    icon: 'file-text',
+    name: '身后一件事',
+    desc: '死亡证明、户籍注销、待遇停发',
+    count: 9,
+    bgColor: '#F3E8FF',
+    color: '#722ED1'
+  }
 ]);
 
 // 便民服务矩阵（用 SVG 图标 + 彩色背景风格，与 entry-icon 统一）
 const serviceList = ref([
-  { icon: 'calendar',     name: '预约办事', desc: '线上预约取号，减少现场等待',     bgColor: '#E8F3FF', color: '#165DFF' },
-  { icon: 'package',      name: '证照速递', desc: '办理结果免费邮寄到家',           bgColor: '#FFF7E8', color: '#FF7D00' },
-  { icon: 'globe',        name: '办事地图', desc: '查找附近政务服务网点',           bgColor: '#E8FFF3', color: '#00B42A' },
-  { icon: 'star',         name: '好差评',   desc: '服务评价监督，持续优化',         bgColor: '#FFE8E8', color: '#F53F3F' },
-  { icon: 'phone',        name: '投诉建议', desc: '问题反馈渠道，及时响应',         bgColor: '#E8FFFB', color: '#0FC6C2' },
-  { icon: 'file-text',    name: '表单下载', desc: '常用办事表格一键下载',           bgColor: '#FFE8F3', color: '#EB2F96' },
-  { icon: 'search',       name: '进度查询', desc: '办件进度实时跟踪查询',           bgColor: '#F3E8FF', color: '#722ED1' },
-  { icon: 'message',      name: '智能咨询', desc: '7×24小时在线答疑',              bgColor: '#FFFBE8', color: '#FFAA00' }
+  { icon: 'calendar', name: '预约办事', desc: '线上预约取号，减少现场等待', bgColor: '#E8F3FF', color: '#165DFF' },
+  { icon: 'package', name: '证照速递', desc: '办理结果免费邮寄到家', bgColor: '#FFF7E8', color: '#FF7D00' },
+  { icon: 'globe', name: '办事地图', desc: '查找附近政务服务网点', bgColor: '#E8FFF3', color: '#00B42A' },
+  { icon: 'star', name: '好差评', desc: '服务评价监督，持续优化', bgColor: '#FFE8E8', color: '#F53F3F' },
+  { icon: 'phone', name: '投诉建议', desc: '问题反馈渠道，及时响应', bgColor: '#E8FFFB', color: '#0FC6C2' },
+  { icon: 'file-text', name: '表单下载', desc: '常用办事表格一键下载', bgColor: '#FFE8F3', color: '#EB2F96' },
+  { icon: 'search', name: '进度查询', desc: '办件进度实时跟踪查询', bgColor: '#F3E8FF', color: '#722ED1' },
+  { icon: 'message', name: '智能咨询', desc: '7×24小时在线答疑', bgColor: '#FFFBE8', color: '#FFAA00' }
 ]);
 
 // 热门排行
@@ -1177,15 +423,15 @@ const hotRankList = ref([
 
 // 事项分类（用 SVG 图标 + 彩色背景风格，与 entry-icon 统一）
 const categoryList = ref([
-  { name: '社会保障', icon: 'shield',        count: 128, bgColor: '#E8F3FF', color: '#165DFF' },
-  { name: '住房服务', icon: 'building',      count: 86,  bgColor: '#E8FFFB', color: '#0FC6C2' },
-  { name: '市场监管', icon: 'file-text',     count: 215, bgColor: '#FFF7E8', color: '#FF7D00' },
-  { name: '公安服务', icon: 'user',          count: 94,  bgColor: '#F3E8FF', color: '#722ED1' },
-  { name: '医疗健康', icon: 'heart',         count: 72,  bgColor: '#FFE8E8', color: '#F53F3F' },
-  { name: '教育服务', icon: 'book-open',     count: 58,  bgColor: '#FFFBE8', color: '#FFAA00' },
-  { name: '交通出行', icon: 'truck',         count: 67,  bgColor: '#E8FFF3', color: '#00B42A' },
-  { name: '税务服务', icon: 'credit-card',   count: 112, bgColor: '#FFE8F3', color: '#EB2F96' },
-  { name: '民政服务', icon: 'star',          count: 45,  bgColor: '#E8F3FF', color: '#165DFF' }
+  { name: '社会保障', icon: 'shield', count: 128, bgColor: '#E8F3FF', color: '#165DFF' },
+  { name: '住房服务', icon: 'building', count: 86, bgColor: '#E8FFFB', color: '#0FC6C2' },
+  { name: '市场监管', icon: 'file-text', count: 215, bgColor: '#FFF7E8', color: '#FF7D00' },
+  { name: '公安服务', icon: 'user', count: 94, bgColor: '#F3E8FF', color: '#722ED1' },
+  { name: '医疗健康', icon: 'heart', count: 72, bgColor: '#FFE8E8', color: '#F53F3F' },
+  { name: '教育服务', icon: 'book-open', count: 58, bgColor: '#FFFBE8', color: '#FFAA00' },
+  { name: '交通出行', icon: 'truck', count: 67, bgColor: '#E8FFF3', color: '#00B42A' },
+  { name: '税务服务', icon: 'credit-card', count: 112, bgColor: '#FFE8F3', color: '#EB2F96' },
+  { name: '民政服务', icon: 'star', count: 45, bgColor: '#E8F3FF', color: '#165DFF' }
 ]);
 
 // 事项列表
@@ -1205,9 +451,7 @@ const itemList = ref([
  * 实例页使用 /wecom/hall/:id/home|personal|mine；默认大厅使用 /wecom/hall/home|personal|mine。
  */
 function navigateSection(section: HallSection) {
-  const path = props.instanceId
-    ? `/wecom/hall/${props.instanceId}/${section}`
-    : `/wecom/hall/${section}`;
+  const path = props.instanceId ? `/wecom/hall/${props.instanceId}/${section}` : `/wecom/hall/${section}`;
   router.push(path);
 }
 
@@ -1243,20 +487,20 @@ interface HallNavItem {
 
 /** 没有绑定菜单或菜单加载失败时继续使用大厅原始默认导航 */
 const defaultNavList: HallNavItem[] = [
-  { key: 'home',    name: '首页',     action: goToHome },
-  { key: 'hall',    name: '个人事项', action: goToHall },
-  { key: 'hall',    name: '法人办事', action: goToHall },
-  { key: 'hall',    name: '部门服务', action: goToHall },
-  { key: 'hall',    name: '主题服务', action: goToHall },
-  { key: 'hall',    name: '互动咨询', action: goToHall },
-  { key: 'hall',    name: '效能监督', action: goToHall },
-  { key: 'hall',    name: '政务公开', action: goToHall },
-  { key: 'center',  name: '我的办事', action: goToCenter },
-  { key: 'hall',    name: '联系我们', action: goToHall }
+  { key: 'home', name: '首页', action: goToHome },
+  { key: 'hall', name: '个人事项', action: goToHall },
+  { key: 'hall', name: '法人办事', action: goToHall },
+  { key: 'hall', name: '部门服务', action: goToHall },
+  { key: 'hall', name: '主题服务', action: goToHall },
+  { key: 'hall', name: '互动咨询', action: goToHall },
+  { key: 'hall', name: '效能监督', action: goToHall },
+  { key: 'hall', name: '政务公开', action: goToHall },
+  { key: 'center', name: '我的办事', action: goToCenter },
+  { key: 'hall', name: '联系我们', action: goToHall }
 ];
 
 const configuredNavList = ref<HallNavItem[]>([]);
-const navList = computed(() => configuredNavList.value.length ? configuredNavList.value : defaultNavList);
+const navList = computed(() => (configuredNavList.value.length ? configuredNavList.value : defaultNavList));
 
 /**
  * 当前选中的菜单 key。进入实例根地址时，配置菜单加载完成后默认选中第一项；
@@ -1306,7 +550,8 @@ function createMenuAction(item: MenuItem) {
     const urlOpen = String(item.urlOpen ?? item.url_open ?? item.openMode ?? '').trim();
     const isNewWindow =
       openWay === 'newPage' ||
-      (openWay === '' && (urlOpen === '_blank' || urlOpen === '3' || urlOpen === 'newPage' || item.target === '_blank'));
+      (openWay === '' &&
+        (urlOpen === '_blank' || urlOpen === '3' || urlOpen === 'newPage' || item.target === '_blank'));
     if (isNewWindow) {
       window.open(url, '_blank', 'noopener,noreferrer');
       return;
@@ -1417,6 +662,993 @@ function onPhone() {
 }
 </script>
 
+<template>
+  <!-- 政务办事大厅（完整版：顶部通栏 + 政府头部 + 主导航 + 内容区） -->
+  <!-- 当传入 config prop 时，所有内容由 /wecom/edit 的配置驱动 -->
+  <div class="hall-shell" :style="themeColorStyle">
+    <!--
+      顶部公共区域只在大厅首页显示。
+      /wecom/hall/personal、/wecom/hall/mine 及实例对应子路由是独立内容页，
+      按业务要求不携带欢迎栏、政府头部和主导航。
+    -->
+    <template v-if="showHallHeader">
+      <!-- 顶部通栏（白色） -->
+      <div class="top-bar">
+        <div class="top-bar-content container">
+          <span>{{ welcomeText }}</span>
+          <div class="top-bar-right">
+            <template v-for="(link, i) in topBarLinks" :key="i">
+              <span
+                v-if="link.url && link.url !== '#'"
+                style="cursor: pointer"
+                role="button"
+                tabindex="0"
+                @click="openLink(link.url)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                {{ link.name }}
+              </span>
+              <span v-else>{{ link.name }}</span>
+              <span v-if="i < topBarLinks.length - 1" class="divider">|</span>
+            </template>
+          </div>
+        </div>
+      </div>
+
+      <!-- 政府头部：政府 logo + 搜索 + 用户区 -->
+      <div class="gov-header">
+        <div class="header-main container">
+          <div class="logo-wrap">
+            <!-- Logo：配置了 logoUrl 显示图片，否则显示默认 emoji -->
+            <div v-if="!logoSrc" class="logo-icon">🏛️</div>
+            <img v-else :src="resolveFileUrl(logoSrc)" class="logo-icon logo-img" alt="logo" />
+            <div class="logo-text">
+              <h1>{{ systemName }}</h1>
+              <p>{{ systemSubtitle }}</p>
+            </div>
+          </div>
+          <div class="header-search-wrap">
+            <!--
+ 暂时不要了，以后可以放在搜索下拉中
+          <div class="search-tabs">
+            <span class="active">事项</span>
+            <span>政策</span>
+            <span>公告</span>
+          </div>
+          -->
+            <div class="search-box">
+              <input v-model="searchKeyword" type="text" placeholder="请输入要查询的办事事项…" />
+              <button class="search-btn">搜 索</button>
+            </div>
+            <!--
+ 20260812-陈伟华-隐藏热门搜索标签栏（业务方要求不要显示）
+          <div class="hot-search">
+            <span>热门：</span>
+            <span class="tag">社保</span>
+            <span class="tag">医保</span>
+            <span class="tag">公积金</span>
+            <span class="tag">营业执照</span>
+          </div>
+          --></div>
+          <div
+            class="header-user"
+            role="button"
+            tabindex="0"
+            @click="goToCenter"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <div class="user-avatar">👤</div>
+            <div class="user-text">
+              <div class="user-name">用户</div>
+              <div class="user-level">普通用户</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 主导航（10 个栏目） -->
+      <header class="main-nav">
+        <div class="nav-content container">
+          <div
+            v-for="item in navList"
+            :key="item.key"
+            class="nav-item"
+            :class="{ active: item.key === activeNavKey }"
+            role="button"
+            tabindex="0"
+            @click="handleNav(item)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            {{ item.name }}
+          </div>
+        </div>
+      </header>
+    </template>
+
+    <!-- 主内容区：可独立滚动；子页面只保留这里的对应页面内容 -->
+    <div class="hall-content">
+      <!-- ===================== 首页 ===================== -->
+      <div v-if="currentPage === 'home'" class="page-home">
+        <!-- 已绑定轮播时等待真实轮播加载完成再渲染，避免默认 Banner 短暂闪现。 -->
+        <section v-if="isBannerReady" class="banner-section">
+          <div class="banner-wrap container">
+            <div class="banner-main">
+              <div
+                class="banner-bg"
+                :class="{ 'has-configured-image': Boolean(currentBannerImage) }"
+                :style="
+                  currentBannerImage
+                    ? { backgroundImage: `url('${resolveFileUrl(currentBannerImage.imageUrl)}')` }
+                    : undefined
+                "
+                role="button"
+                tabindex="0"
+                @click="openBannerImage(currentBannerImage)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              ></div>
+              <div v-if="!currentBannerImage" class="banner-content">
+                <h2>深化"放管服"改革 优化营商环境</h2>
+                <p>推进政务服务标准化、规范化、便利化建设，实现企业群众办事"一网通办、跨省通办、就近可办"</p>
+                <button class="banner-btn" @click="goToHall">立即办事 &gt;</button>
+              </div>
+              <div v-if="bannerImages.length > 1" class="banner-dots">
+                <span
+                  v-for="(image, index) in bannerImages"
+                  :key="String(image.id || index)"
+                  :class="{ active: index === activeBannerIndex }"
+                  role="button"
+                  tabindex="0"
+                  @click.stop="selectBanner(index)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                ></span>
+              </div>
+            </div>
+
+            <!--
+                横幅右侧默认显示通知公告；配置栏目后替换默认栏目名称。
+                同时配置应用时，在同一卡片中增加应用入口，避免两项配置互相覆盖。
+              -->
+            <div v-if="showBannerNotice || showBannerApp" class="notice-card banner-notice-card">
+              <div
+                v-if="showBannerApp"
+                class="banner-app-entry"
+                role="button"
+                tabindex="0"
+                @click="goToHall"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <WecomIcon name="appstore" :size="22" color="var(--hall-primary)" />
+                <div>
+                  <div class="banner-app-title">{{ props.config?.bannerApp }}</div>
+                  <div class="banner-app-desc">进入应用服务</div>
+                </div>
+              </div>
+              <div v-if="showBannerNotice" class="section-header">
+                <h3 class="section-title">{{ props.config?.bannerNoticeColumn || '通知公告' }}</h3>
+                <span class="section-more">更多 &gt;</span>
+              </div>
+              <ul v-if="showBannerNotice" class="notice-list">
+                <li>
+                  <span class="tag new">最新</span>
+                  <span class="notice-title">关于政务服务大厅2026年节假日办公安排的通知</span>
+                  <span class="notice-date">08-10</span>
+                </li>
+                <li>
+                  <span class="notice-title">关于政务服务平台系统升级维护的公告</span>
+                  <span class="notice-date">08-05</span>
+                </li>
+                <li>
+                  <span class="notice-title">2026年第二批行政许可事项办理结果公示</span>
+                  <span class="notice-date">08-01</span>
+                </li>
+                <li>
+                  <span class="notice-title">关于调整部分政务服务事项办理流程的通知</span>
+                  <span class="notice-date">07-28</span>
+                </li>
+                <li>
+                  <span class="notice-title">全市政务服务事项清单（2026年版）发布</span>
+                  <span class="notice-date">07-20</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- 数据统计看板（动态数据开关打开时显示） -->
+        <section v-if="showStats" class="stats-section">
+          <div class="container">
+            <div class="stats-wrap">
+              <div class="stat-card">
+                <div class="stat-num">12,856</div>
+                <div class="stat-label">进驻事项总数</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-num">98.6%</div>
+                <div class="stat-label">全程网办率</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-num">326.5万</div>
+                <div class="stat-label">累计办件量</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-num">99.8%</div>
+                <div class="stat-label">群众满意度</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-num">0.5天</div>
+                <div class="stat-label">平均办结时限</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 高频办事入口 -->
+        <section class="section entry-section">
+          <div class="container">
+            <div class="section-header">
+              <h3 class="section-title">{{ contentGroups[0]?.title || '高频办事入口' }}</h3>
+              <span
+                v-if="contentGroups[0]?.moreUrl"
+                class="section-more"
+                role="button"
+                tabindex="0"
+                @click="openLink(contentGroups[0].moreUrl)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                全部事项 &gt;
+              </span>
+              <span
+                v-else
+                class="section-more"
+                role="button"
+                tabindex="0"
+                @click="goToHall"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                全部事项 &gt;
+              </span>
+            </div>
+            <div class="entry-grid" :class="contentGroups[0]?.style">
+              <div
+                v-for="(item, index) in entryList"
+                :key="index"
+                class="entry-card"
+                role="button"
+                tabindex="0"
+                @click="goToHall"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <div class="entry-icon" :style="{ background: item.bgColor, color: item.color }">
+                  <WecomIcon :name="item.icon" :size="24" :color="item.color" />
+                </div>
+                <div class="entry-name">{{ item.name }}</div>
+                <div class="entry-desc">{{ item.desc }}</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 主题办事专区 -->
+        <section class="section theme-section">
+          <div class="container">
+            <div class="section-header">
+              <h3 class="section-title">{{ contentGroups[1]?.title || '主题集成服务' }}</h3>
+              <span
+                v-if="contentGroups[1]?.moreUrl"
+                class="section-more"
+                role="button"
+                tabindex="0"
+                @click="openLink(contentGroups[1].moreUrl)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                更多专题 &gt;
+              </span>
+              <span v-else class="section-more">更多专题 &gt;</span>
+            </div>
+            <div class="theme-grid" :class="contentGroups[1]?.style">
+              <div v-for="(theme, index) in themeList" :key="index" class="theme-card">
+                <div class="theme-icon" :style="{ background: theme.bgColor, color: theme.color }">
+                  <WecomIcon :name="theme.icon" :size="28" :color="theme.color" />
+                </div>
+                <div class="theme-info">
+                  <h4>{{ theme.name }}</h4>
+                  <p>{{ theme.desc }}</p>
+                  <div class="theme-count">{{ theme.count }} 个事项</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 双栏内容区 -->
+        <section class="section content-section">
+          <div class="content-wrap container">
+            <!-- 左侧：热门办事排行 -->
+            <div class="content-left">
+              <div class="section-header">
+                <h3 class="section-title">热门办事排行</h3>
+                <div class="tab-switch">
+                  <span class="active">个人热门</span>
+                  <span>法人热门</span>
+                </div>
+              </div>
+              <div class="rank-list">
+                <div
+                  v-for="(item, index) in hotRankList"
+                  :key="index"
+                  class="rank-item"
+                  role="button"
+                  tabindex="0"
+                  @click="goToDetail(item)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  <span class="rank-num" :class="{ top: index < 3 }">{{ index + 1 }}</span>
+                  <span class="rank-name">{{ item.name }}</span>
+                  <span class="rank-dept">{{ item.dept }}</span>
+                  <span class="rank-handle">在线办理</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 右侧：公告 + 政策 -->
+            <div class="content-right">
+              <div class="notice-card">
+                <div class="section-header">
+                  <h3 class="section-title">{{ contentGroups[2]?.title || '资讯信息' }}</h3>
+                  <span
+                    v-if="contentGroups[2]?.moreUrl"
+                    class="section-more"
+                    role="button"
+                    tabindex="0"
+                    @click="openLink(contentGroups[2].moreUrl)"
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
+                    更多 &gt;
+                  </span>
+                  <span v-else class="section-more">更多 &gt;</span>
+                </div>
+                <ul class="notice-list">
+                  <li>
+                    <span class="tag new">最新</span>
+                    <span class="notice-title">关于政务服务大厅2026年节假日办公安排的通知</span>
+                    <span class="notice-date">08-10</span>
+                  </li>
+                  <li>
+                    <span class="notice-title">关于政务服务平台系统升级维护的公告</span>
+                    <span class="notice-date">08-05</span>
+                  </li>
+                  <li>
+                    <span class="notice-title">2026年第二批行政许可事项办理结果公示</span>
+                    <span class="notice-date">08-01</span>
+                  </li>
+                  <li>
+                    <span class="notice-title">关于调整部分政务服务事项办理流程的通知</span>
+                    <span class="notice-date">07-28</span>
+                  </li>
+                  <li>
+                    <span class="notice-title">全市政务服务事项清单（2026年版）发布</span>
+                    <span class="notice-date">07-20</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div class="notice-card">
+                <div class="section-header">
+                  <h3 class="section-title">{{ contentGroups[3]?.title || '政策速递' }}</h3>
+                  <span
+                    v-if="contentGroups[3]?.moreUrl"
+                    class="section-more"
+                    role="button"
+                    tabindex="0"
+                    @click="openLink(contentGroups[3].moreUrl)"
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
+                    更多 &gt;
+                  </span>
+                  <span v-else class="section-more">更多 &gt;</span>
+                </div>
+                <ul class="policy-list">
+                  <li>
+                    <span class="policy-tag">惠企</span>
+                    <span class="policy-title">关于进一步支持中小企业发展的若干措施</span>
+                  </li>
+                  <li>
+                    <span class="policy-tag">民生</span>
+                    <span class="policy-title">关于完善社会保障体系的实施意见</span>
+                  </li>
+                  <li>
+                    <span class="policy-tag">人才</span>
+                    <span class="policy-title">XX市引进高层次人才实施细则</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 便民服务矩阵 -->
+        <section class="section service-section">
+          <div class="container">
+            <div class="section-header">
+              <h3 class="section-title">{{ contentGroups[4]?.title || '便民服务矩阵' }}</h3>
+              <span
+                v-if="contentGroups[4]?.moreUrl"
+                class="section-more"
+                role="button"
+                tabindex="0"
+                @click="openLink(contentGroups[4].moreUrl)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                更多服务 &gt;
+              </span>
+              <span v-else class="section-more">更多服务 &gt;</span>
+            </div>
+            <div class="service-grid" :class="contentGroups[4]?.style">
+              <div v-for="(item, index) in serviceList" :key="index" class="service-card">
+                <div class="service-icon" :style="{ background: item.bgColor, color: item.color }">
+                  <WecomIcon :name="item.icon" :size="26" :color="item.color" />
+                </div>
+                <h4>{{ item.name }}</h4>
+                <p>{{ item.desc }}</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ===================== 办事大厅列表页 ===================== -->
+      <div v-else-if="currentPage === 'hall'" class="page-hall">
+        <div class="container">
+          <div class="hall-layout">
+            <!-- 左侧分类 -->
+            <aside class="hall-sidebar">
+              <div class="side-card">
+                <div class="side-title">事项分类</div>
+                <div class="cate-tree">
+                  <div
+                    v-for="(cate, index) in categoryList"
+                    :key="index"
+                    class="cate-item"
+                    :class="{ active: activeCate === index }"
+                    role="button"
+                    tabindex="0"
+                    @click="activeCate = index"
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
+                    <span class="cate-icon" :style="{ background: cate.bgColor, color: cate.color }">
+                      <WecomIcon :name="cate.icon" :size="16" :color="cate.color" />
+                    </span>
+                    <span class="cate-name">{{ cate.name }}</span>
+                    <span class="cate-count">{{ cate.count }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="side-card">
+                <div class="side-title">热门推荐</div>
+                <div class="side-hot-list">
+                  <div
+                    v-for="(item, i) in hotRankList.slice(0, 5)"
+                    :key="i"
+                    class="side-hot-item"
+                    role="button"
+                    tabindex="0"
+                    @click="goToDetail(item)"
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
+                    <span class="hot-num" :class="{ top: i < 3 }">{{ i + 1 }}</span>
+                    <span class="hot-name">{{ item.name }}</span>
+                  </div>
+                </div>
+              </div>
+            </aside>
+
+            <!-- 右侧主内容 -->
+            <div class="hall-main">
+              <!-- 筛选面板 -->
+              <div class="filter-panel">
+                <div class="filter-row">
+                  <span class="filter-label">办理深度：</span>
+                  <div class="filter-tags">
+                    <span class="filter-tag active">全部</span>
+                    <span class="filter-tag">全程网办</span>
+                    <span class="filter-tag">网上预审</span>
+                    <span class="filter-tag">即办件</span>
+                    <span class="filter-tag">窗口办理</span>
+                  </div>
+                </div>
+                <div class="filter-row">
+                  <span class="filter-label">服务对象：</span>
+                  <div class="filter-tags">
+                    <span class="filter-tag active">全部</span>
+                    <span class="filter-tag">自然人</span>
+                    <span class="filter-tag">企业法人</span>
+                    <span class="filter-tag">社会组织</span>
+                    <span class="filter-tag">事业单位</span>
+                  </div>
+                </div>
+                <div class="filter-row">
+                  <span class="filter-label">办理层级：</span>
+                  <div class="filter-tags">
+                    <span class="filter-tag active">全部</span>
+                    <span class="filter-tag">市级</span>
+                    <span class="filter-tag">区级</span>
+                    <span class="filter-tag">街道</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 排序栏 -->
+              <div class="sort-bar">
+                <div class="sort-left">
+                  共找到
+                  <span class="num">286</span>
+                  个办事事项
+                </div>
+                <div class="sort-right">
+                  <span class="sort-item active">综合排序</span>
+                  <span class="sort-item">办理量</span>
+                  <span class="sort-item">好评率</span>
+                  <span class="sort-item">办结时限</span>
+                </div>
+              </div>
+
+              <!-- 事项列表 -->
+              <div class="item-list">
+                <div
+                  v-for="item in itemList"
+                  :key="item.id"
+                  class="list-item"
+                  role="button"
+                  tabindex="0"
+                  @click="goToDetail(item)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  >
+                  <!-- 20260812-用户需求：顶行水平对齐 —— 标题 + 两个 span tag + 按钮组放在同一行 -->
+                  <div class="item-top">
+                    <h4 class="item-title">{{ item.name }}</h4>
+                    <span class="item-tag online">全程网办</span>
+                    <span class="item-tag star">⭐ 4.9分</span>
+                    <div class="item-actions">
+                      <button class="btn-primary" @click.stop>在线办理</button>
+                      <button class="btn-outline" @click.stop>办事指南</button>
+                    </div>
+                  </div>
+                  <!-- 次行：承办/时限/办理量 —— 保留在下一行，不影响对齐要求 -->
+                  <div class="item-info-row">
+                    <span>承办部门：{{ item.dept }}</span>
+                    <span>承诺时限：{{ item.time }}</span>
+                    <span>办理量：{{ item.count }}次</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 分页 -->
+              <div class="pagination">
+                <button class="page-btn disabled">上一页</button>
+                <button class="page-num active">1</button>
+                <button class="page-num">2</button>
+                <button class="page-num">3</button>
+                <button class="page-num">4</button>
+                <button class="page-num">5</button>
+                <span class="page-ellipsis">...</span>
+                <button class="page-num">30</button>
+                <button class="page-btn">下一页</button>
+                <span class="page-jump">
+                  跳至
+                  <input type="text" value="1" />
+                  页
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================== 事项详情页 ===================== -->
+      <div v-else-if="currentPage === 'detail'" class="page-detail">
+        <div class="container">
+          <!-- 详情头部 -->
+          <div class="detail-header">
+            <div class="detail-header-main">
+              <h2 class="detail-title">{{ currentItem.name }}</h2>
+              <div class="detail-tags">
+                <span class="detail-tag">行政许可</span>
+                <span class="detail-tag">全程网办</span>
+                <span class="detail-tag">最多跑一次</span>
+                <span class="detail-tag">即办件</span>
+              </div>
+              <div class="detail-meta">
+                <div class="meta-item">
+                  <span class="meta-label">承办部门</span>
+                  <span class="meta-value">{{ currentItem.dept }}</span>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-label">服务对象</span>
+                  <span class="meta-value">自然人 / 企业法人</span>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-label">办件类型</span>
+                  <span class="meta-value">承诺件</span>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-label">承诺时限</span>
+                  <span class="meta-value highlight">{{ currentItem.time }}</span>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-label">办理形式</span>
+                  <span class="meta-value">网上办理 / 窗口办理</span>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-label">到现场次数</span>
+                  <span class="meta-value">0 次</span>
+                </div>
+              </div>
+            </div>
+            <div class="detail-header-side">
+              <div class="score-box">
+                <div class="score-num">4.9</div>
+                <div class="score-star">⭐⭐⭐⭐⭐</div>
+                <div class="score-label">综合评分</div>
+              </div>
+              <div class="side-actions">
+                <button class="btn-block btn-primary">立即办理</button>
+                <button class="btn-block btn-outline">预约办理</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab导航 -->
+          <div class="detail-tabs">
+            <div class="tab-item active">基本信息</div>
+            <div class="tab-item">办理流程</div>
+            <div class="tab-item">申请材料</div>
+            <div class="tab-item">收费标准</div>
+            <div class="tab-item">设定依据</div>
+            <div class="tab-item">办理地点</div>
+            <div class="tab-item">常见问题</div>
+          </div>
+
+          <!-- 详情内容 -->
+          <div class="detail-content">
+            <!-- 办理流程 -->
+            <div class="content-block">
+              <h3 class="block-title">办理流程</h3>
+              <div class="flow-steps">
+                <div class="step-item">
+                  <div class="step-num">1</div>
+                  <div class="step-content">
+                    <h4>在线申请</h4>
+                    <p>用户登录平台，填写申请信息并上传电子材料</p>
+                  </div>
+                  <div class="step-line"></div>
+                </div>
+                <div class="step-item">
+                  <div class="step-num">2</div>
+                  <div class="step-content">
+                    <h4>受理审核</h4>
+                    <p>工作人员对申请材料进行形式审查，1个工作日内反馈</p>
+                  </div>
+                  <div class="step-line"></div>
+                </div>
+                <div class="step-item">
+                  <div class="step-num">3</div>
+                  <div class="step-content">
+                    <h4>审查决定</h4>
+                    <p>业务部门根据相关法规进行实质审查并作出决定</p>
+                  </div>
+                  <div class="step-line"></div>
+                </div>
+                <div class="step-item">
+                  <div class="step-num">4</div>
+                  <div class="step-content">
+                    <h4>制证送达</h4>
+                    <p>制作相关证照文书，支持邮寄送达或电子证照签发</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 申请材料 -->
+            <div class="content-block">
+              <h3 class="block-title">申请材料</h3>
+              <table class="material-table">
+                <thead>
+                  <tr>
+                    <th width="60">序号</th>
+                    <th>材料名称</th>
+                    <th width="100">材料类型</th>
+                    <th width="80">份数</th>
+                    <th width="100">必要性</th>
+                    <th width="120">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>1</td>
+                    <td>政务服务事项申请表</td>
+                    <td>电子表单</td>
+                    <td>1份</td>
+                    <td><span class="tag-required">必要</span></td>
+                    <td><a href="javascript:;" class="table-link">在线填写</a></td>
+                  </tr>
+                  <tr>
+                    <td>2</td>
+                    <td>申请人有效身份证明</td>
+                    <td>电子证照</td>
+                    <td>1份</td>
+                    <td><span class="tag-required">必要</span></td>
+                    <td><a href="javascript:;" class="table-link">证照调用</a></td>
+                  </tr>
+                  <tr>
+                    <td>3</td>
+                    <td>相关证明文件</td>
+                    <td>扫描件</td>
+                    <td>1份</td>
+                    <td><span class="tag-optional">容缺受理</span></td>
+                    <td><a href="javascript:;" class="table-link">查看样例</a></td>
+                  </tr>
+                  <tr>
+                    <td>4</td>
+                    <td>授权委托书（委托办理需提供）</td>
+                    <td>扫描件</td>
+                    <td>1份</td>
+                    <td><span class="tag-condition">条件性</span></td>
+                    <td><a href="javascript:;" class="table-link">模板下载</a></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- 办理条件 -->
+            <div class="content-block">
+              <h3 class="block-title">办理条件</h3>
+              <ul class="condition-list">
+                <li>申请人具有完全民事行为能力，或由法定代理人代为申请</li>
+                <li>申请事项属于本行政机关职权管辖范围</li>
+                <li>申请材料齐全、符合法定形式及相关规范要求</li>
+                <li>符合相关法律、法规、规章规定的其他条件</li>
+              </ul>
+            </div>
+
+            <!-- 底部操作栏 -->
+            <div class="detail-footer-bar">
+              <div class="footer-bar-left">
+                <button class="btn-icon">
+                  <WecomIcon name="star" :size="16" color="currentColor" />
+                  收藏
+                </button>
+                <button class="btn-icon">
+                  <WecomIcon name="send" :size="16" color="currentColor" />
+                  分享
+                </button>
+                <button class="btn-icon">
+                  <WecomIcon name="message" :size="16" color="currentColor" />
+                  咨询
+                </button>
+              </div>
+              <div class="footer-bar-right">
+                <button class="btn-outline-lg">查看办事指南PDF</button>
+                <button class="btn-primary-lg">立即在线办理</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================== 个人中心页 ===================== -->
+      <div v-else-if="currentPage === 'center'" class="page-center">
+        <div class="container">
+          <div class="center-layout">
+            <!-- 左侧菜单 -->
+            <aside class="center-sidebar">
+              <div class="user-card">
+                <!-- 「切换账号」图标按钮（转接头标），放在 user-card 右上角，不影响头像居中 -->
+                <button class="user-switch-btn" title="切换账号" aria-label="切换账号">
+                  <WecomIcon name="refresh-cw" :size="16" color="#6b7280" />
+                </button>
+                <div class="user-avatar-lg">
+                  <WecomIcon name="user" :size="32" color="#165DFF" />
+                </div>
+                <div class="user-info-lg">
+                  <div class="user-name-lg">市民张先生</div>
+                  <div class="user-tag">已实名认证</div>
+                </div>
+              </div>
+
+              <div class="center-menu">
+                <div class="menu-group">
+                  <div class="menu-title">我的办事</div>
+                  <div
+                    v-for="(item, index) in menuMyApply"
+                    :key="'a-' + index"
+                    class="menu-item"
+                    :class="{ active: activeMenu === item.key }"
+                    role="button"
+                    tabindex="0"
+                    @click="activeMenu = item.key"
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
+                    <span class="menu-icon" :style="{ background: item.bgColor, color: item.color }">
+                      <WecomIcon :name="item.icon" :size="16" :color="item.color" />
+                    </span>
+                    <span>{{ item.name }}</span>
+                    <span v-if="item.badge" class="menu-badge">{{ item.badge }}</span>
+                  </div>
+                </div>
+
+                <div class="menu-group">
+                  <div class="menu-title">我的证照</div>
+                  <div
+                    v-for="(item, index) in menuMyCert"
+                    :key="'c-' + index"
+                    class="menu-item"
+                    :class="{ active: activeMenu === item.key }"
+                    role="button"
+                    tabindex="0"
+                    @click="activeMenu = item.key"
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
+                    <span class="menu-icon" :style="{ background: item.bgColor, color: item.color }">
+                      <WecomIcon :name="item.icon" :size="16" :color="item.color" />
+                    </span>
+                    <span>{{ item.name }}</span>
+                  </div>
+                </div>
+
+                <div class="menu-group">
+                  <div class="menu-title">账户管理</div>
+                  <div
+                    v-for="(item, index) in menuMyAccount"
+                    :key="'u-' + index"
+                    class="menu-item"
+                    :class="{ active: activeMenu === item.key }"
+                    role="button"
+                    tabindex="0"
+                    @click="activeMenu = item.key"
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
+                    >
+                    <span class="menu-icon" :style="{ background: item.bgColor, color: item.color }">
+                      <WecomIcon :name="item.icon" :size="16" :color="item.color" />
+                    </span>
+                    <span>{{ item.name }}</span>
+                  </div>
+                </div>
+              </div>
+            </aside>
+
+            <!-- 右侧主内容 -->
+            <div class="center-main">
+              <!-- 数据概览 -->
+              <div class="center-overview">
+                <div class="overview-card">
+                  <div class="overview-num">12</div>
+                  <div class="overview-label">全部办件</div>
+                </div>
+                <div class="overview-card processing">
+                  <div class="overview-num">2</div>
+                  <div class="overview-label">办理中</div>
+                </div>
+                <div class="overview-card done">
+                  <div class="overview-num">9</div>
+                  <div class="overview-label">已办结</div>
+                </div>
+                <div class="overview-card back">
+                  <div class="overview-num">1</div>
+                  <div class="overview-label">待补正</div>
+                </div>
+              </div>
+
+              <!-- 办件列表 -->
+              <div class="center-section">
+                <div class="section-header">
+                  <h3 class="section-title">我的办件</h3>
+                  <div class="status-tabs">
+                    <span class="status-tab active">全部</span>
+                    <span class="status-tab">办理中</span>
+                    <span class="status-tab">已办结</span>
+                    <span class="status-tab">待补正</span>
+                    <span class="status-tab">已退回</span>
+                  </div>
+                </div>
+
+                <div class="my-item-list">
+                  <div v-for="i in 4" :key="i" class="my-item">
+                    <div class="my-item-head">
+                      <h4 class="my-item-title">社会保障卡申领业务</h4>
+                      <span class="my-item-status" :class="i % 2 === 0 ? 'success' : 'processing'">
+                        {{ i % 2 === 0 ? '已办结' : '办理中' }}
+                      </span>
+                    </div>
+                    <div class="my-item-body">
+                      <div class="body-row">
+                        <span>受理编号：SL2026080{{ i }}000{{ i }}</span>
+                        <span>申请时间：2026-08-0{{ i }} 10:2{{ i }}:00</span>
+                      </div>
+                      <div class="body-row">
+                        <span>承办部门：市人力资源和社会保障局</span>
+                        <span>办理形式：全程网办</span>
+                      </div>
+                    </div>
+                    <div class="my-item-foot">
+                      <button class="btn-text">查看详情</button>
+                      <button v-if="i % 2 === 0" class="btn-text">服务评价</button>
+                      <button v-else class="btn-text">进度跟踪</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- 配置菜单内联路由：动态组件渲染，保留大厅头部导航（如 /affair-progress） -->
+      <div v-else-if="currentPage === 'custom'" class="page-custom">
+        <component :is="embeddedComponent" />
+      </div>
+    </div>
+
+    <!-- 右下悬浮工具栏：项目风 SVG 图标按钮（替代政务风悬浮客服） -->
+    <div class="hall-float">
+      <div
+        class="hall-float-btn"
+        title="智能客服"
+        role="button"
+        tabindex="0"
+        @click="onKefu"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        <WecomIcon name="message" :size="20" color="rgb(var(--primary-color))" />
+      </div>
+      <div
+        class="hall-float-btn"
+        title="热线电话"
+        role="button"
+        tabindex="0"
+        @click="onPhone"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        <WecomIcon name="phone" :size="20" color="rgb(var(--primary-color))" />
+      </div>
+      <div
+        class="hall-float-btn"
+        title="返回顶部"
+        role="button"
+        tabindex="0"
+        @click="scrollToTop"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        <WecomIcon name="chevron-up" :size="20" color="rgb(var(--primary-color))" />
+      </div>
+    </div>
+  </div>
+</template>
+
 <style scoped>
 /* ========== 全局变量与重置（作用域隔离，避免污染外层企业微信） ==========
    20260812-主题色联动：--hall-primary* 不再写死 #165DFF，而是从根主题色 --primary-color（rgb 三元组，如 "22,93,255"）派生。
@@ -1438,28 +1670,31 @@ function onPhone() {
   /* 浏览器不支持 level4 时的回退：color-mix 生成不透明浅色，保证有底色 */
   --hall-primary-soft-fb: color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 10%, var(--mix-base));
   --hall-primary-soft-2-fb: color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 5%, var(--mix-base));
-  --hall-success: #00B42A;
-  --hall-warning: #FF7D00;
-  --hall-danger: #F53F3F;
-  --hall-text-1: #1D2129;
-  --hall-text-2: #4E5969;
-  --hall-text-3: #86909C;
-  --hall-border: #E5E6EB;
-  --hall-bg: #F7F8FA;
-  --hall-white: #FFFFFF;
+  --hall-success: #00b42a;
+  --hall-warning: #ff7d00;
+  --hall-danger: #f53f3f;
+  --hall-text-1: #1d2129;
+  --hall-text-2: #4e5969;
+  --hall-text-3: #86909c;
+  --hall-border: #e5e6eb;
+  --hall-bg: #f7f8fa;
+  --hall-white: #ffffff;
   /* 20260829-新增：彩色底（主色按钮/徽章/排行号）之上的前景色。
      原先这类"白字"直接复用 --hall-white，导致该变量身兼两职：
      既是卡片底色（暗色下需变深），又是彩色底上的文字（必须恒白）。
      暗色主题若把 --hall-white 调深，按钮文字会跟着变暗而不可读。
      拆成两个变量后，--hall-white 只管表面，--hall-on-accent 恒白。 */
-  --hall-on-accent: #FFFFFF;
+  --hall-on-accent: #ffffff;
   --hall-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
   --hall-shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);
   --hall-shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
   --hall-radius-sm: 4px;
   --hall-radius-md: 8px;
   --hall-radius-lg: 12px;
-  --hall-transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), color 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  --hall-transition:
+    transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    color 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
   /* 关键修复：撑满 wecom-main 的剩余高度，让内部 hall-content 可滚动 */
   flex: 1;
@@ -1560,8 +1795,13 @@ function onPhone() {
   animation: hall-pulse 2s infinite;
 }
 @keyframes hall-pulse {
-  0%, 100% { box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--primary-color)) 25%, transparent); }
-  50% { box-shadow: 0 0 0 6px color-mix(in srgb, rgb(var(--primary-color)) 12%, transparent); }
+  0%,
+  100% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--primary-color)) 25%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, rgb(var(--primary-color)) 12%, transparent);
+  }
 }
 
 /* ========== 主 Tab（项目卡片风格，替代政务红底 main-nav） ========== */
@@ -1605,9 +1845,16 @@ function onPhone() {
   overflow-x: hidden;
   background: var(--hall-bg);
 }
-.hall-shell .hall-content::-webkit-scrollbar { width: 6px; }
-.hall-shell .hall-content::-webkit-scrollbar-thumb { background: #d8dce6; border-radius: 3px; }
-.hall-shell .hall-content::-webkit-scrollbar-track { background: transparent; }
+.hall-shell .hall-content::-webkit-scrollbar {
+  width: 6px;
+}
+.hall-shell .hall-content::-webkit-scrollbar-thumb {
+  background: #d8dce6;
+  border-radius: 3px;
+}
+.hall-shell .hall-content::-webkit-scrollbar-track {
+  background: transparent;
+}
 
 .hall-shell .container {
   max-width: 1280px;
@@ -1615,9 +1862,19 @@ function onPhone() {
   padding: 0 20px;
 }
 
-.hall-shell ul { list-style: none; }
-.hall-shell button { cursor: pointer; border: none; background: none; font-family: inherit; }
-.hall-shell a { text-decoration: none; color: inherit; }
+.hall-shell ul {
+  list-style: none;
+}
+.hall-shell button {
+  cursor: pointer;
+  border: none;
+  background: none;
+  font-family: inherit;
+}
+.hall-shell a {
+  text-decoration: none;
+  color: inherit;
+}
 
 /* ========== 顶部通栏 ========== */
 .hall-shell .top-bar {
@@ -1640,9 +1897,17 @@ function onPhone() {
   gap: 12px;
 }
 
-.hall-shell .top-bar-right span { cursor: pointer; transition: var(--hall-transition); }
-.hall-shell .top-bar-right span:hover { color: var(--hall-primary); }
-.hall-shell .divider { color: var(--hall-border); cursor: default !important; }
+.hall-shell .top-bar-right span {
+  cursor: pointer;
+  transition: var(--hall-transition);
+}
+.hall-shell .top-bar-right span:hover {
+  color: var(--hall-primary);
+}
+.hall-shell .divider {
+  color: var(--hall-border);
+  cursor: default !important;
+}
 
 /* ========== 头部主体 ========== */
 .hall-shell .gov-header {
@@ -1758,7 +2023,9 @@ function onPhone() {
   transition: var(--hall-transition);
 }
 
-.hall-shell .search-btn:hover { background: var(--hall-primary-dark); }
+.hall-shell .search-btn:hover {
+  background: var(--hall-primary-dark);
+}
 
 .hall-shell .hot-search {
   margin-top: 6px;
@@ -1769,8 +2036,13 @@ function onPhone() {
   align-items: center;
 }
 
-.hall-shell .hot-search .tag { cursor: pointer; transition: var(--hall-transition); }
-.hall-shell .hot-search .tag:hover { color: var(--hall-primary); }
+.hall-shell .hot-search .tag {
+  cursor: pointer;
+  transition: var(--hall-transition);
+}
+.hall-shell .hot-search .tag:hover {
+  color: var(--hall-primary);
+}
 
 /* 用户区 */
 .hall-shell .header-user {
@@ -1784,13 +2056,15 @@ function onPhone() {
   transition: var(--hall-transition);
 }
 
-.hall-shell .header-user:hover { background: var(--hall-bg); }
+.hall-shell .header-user:hover {
+  background: var(--hall-bg);
+}
 
 .hall-shell .user-avatar {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: #E8F3FF;
+  background: #e8f3ff;
   color: var(--hall-primary);
   display: flex;
   align-items: center;
@@ -1847,7 +2121,9 @@ function onPhone() {
 }
 
 /* ========== 通用区块 ========== */
-.hall-shell .section { padding: 12px 0; }
+.hall-shell .section {
+  padding: 12px 0;
+}
 
 .hall-shell .section-header {
   display: flex;
@@ -1884,7 +2160,9 @@ function onPhone() {
   transition: var(--hall-transition);
 }
 
-.hall-shell .section-more:hover { color: var(--hall-primary); }
+.hall-shell .section-more:hover {
+  color: var(--hall-primary);
+}
 
 .hall-shell .btn-primary {
   background: var(--hall-primary);
@@ -1895,7 +2173,9 @@ function onPhone() {
   transition: var(--hall-transition);
 }
 
-.hall-shell .btn-primary:hover { background: var(--hall-primary-dark); }
+.hall-shell .btn-primary:hover {
+  background: var(--hall-primary-dark);
+}
 
 .hall-shell .btn-outline {
   border: 1px solid var(--hall-primary);
@@ -1907,7 +2187,9 @@ function onPhone() {
   background: var(--hall-white);
 }
 
-.hall-shell .btn-outline:hover { background: #F0F7FF; }
+.hall-shell .btn-outline:hover {
+  background: #f0f7ff;
+}
 
 /* ========== 首页 Banner ========== */
 .hall-shell .banner-section {
@@ -1932,7 +2214,7 @@ function onPhone() {
 .hall-shell .banner-bg {
   width: 100%;
   height: 100%;
-  background: linear-gradient(135deg, #0E42D2 0%, #165DFF 50%, #4080FF 100%);
+  background: linear-gradient(135deg, #0e42d2 0%, #165dff 50%, #4080ff 100%);
   position: relative;
 }
 
@@ -2057,7 +2339,9 @@ function onPhone() {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
 }
 
 .hall-shell .quick-item:hover .quick-icon {
@@ -2147,7 +2431,9 @@ function onPhone() {
   align-items: center;
   justify-content: center;
   position: relative;
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
 }
 
 .hall-shell .entry-card:hover .entry-icon {
@@ -2201,7 +2487,9 @@ function onPhone() {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
 }
 
 .hall-shell .theme-card:hover .theme-icon {
@@ -2768,12 +3056,12 @@ function onPhone() {
 }
 
 .hall-shell .item-tag.online {
-  background: #E8FFF3;
+  background: #e8fff3;
   color: var(--hall-success);
 }
 
 .hall-shell .item-tag.star {
-  background: #FFF7E8;
+  background: #fff7e8;
   color: var(--hall-warning);
 }
 
@@ -2941,7 +3229,7 @@ function onPhone() {
 }
 
 .hall-shell .score-box {
-  background: linear-gradient(135deg, #165DFF 0%, #4080FF 100%);
+  background: linear-gradient(135deg, #165dff 0%, #4080ff 100%);
   color: var(--hall-on-accent);
   border-radius: var(--hall-radius-lg);
   padding: 20px;
@@ -2995,7 +3283,7 @@ function onPhone() {
 }
 
 .hall-shell .btn-block.btn-outline:hover {
-  background: #F0F7FF;
+  background: #f0f7ff;
 }
 
 .hall-shell .detail-tabs {
@@ -3128,7 +3416,7 @@ function onPhone() {
 
 .hall-shell .tag-required {
   color: var(--hall-danger);
-  background: #FFF5F5;
+  background: #fff5f5;
   padding: 2px 8px;
   border-radius: 4px;
   font-size: 13px;
@@ -3136,7 +3424,7 @@ function onPhone() {
 
 .hall-shell .tag-optional {
   color: var(--hall-warning);
-  background: #FFF7E8;
+  background: #fff7e8;
   padding: 2px 8px;
   border-radius: 4px;
   font-size: 13px;
@@ -3146,7 +3434,7 @@ function onPhone() {
 
 .hall-shell .tag-condition {
   color: var(--hall-primary);
-  background: #E8F3FF;
+  background: #e8f3ff;
   padding: 2px 8px;
   border-radius: 4px;
   font-size: 13px;
@@ -3218,7 +3506,7 @@ function onPhone() {
 }
 
 .hall-shell .btn-outline-lg:hover {
-  background: #F0F7FF;
+  background: #f0f7ff;
 }
 
 .hall-shell .btn-primary-lg {
@@ -3271,7 +3559,7 @@ function onPhone() {
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: #E8F3FF;
+  background: #e8f3ff;
   color: var(--hall-primary);
   display: flex;
   align-items: center;
@@ -3290,7 +3578,7 @@ function onPhone() {
 .hall-shell .user-tag {
   font-size: 13px;
   color: var(--hall-success);
-  background: #E8FFF3;
+  background: #e8fff3;
   padding: 4px 12px;
   border-radius: 20px;
 }
@@ -3310,7 +3598,10 @@ function onPhone() {
   align-items: center;
   justify-content: center;
   color: var(--text-2);
-  transition: background 0.2s ease, color 0.2s ease, transform 0.4s ease;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    transform 0.4s ease;
 }
 .hall-shell .user-switch-btn:hover {
   background: var(--fill-3);
@@ -3360,7 +3651,7 @@ function onPhone() {
 
 .hall-shell .menu-item:hover,
 .hall-shell .menu-item.active {
-  background: #E8F3FF;
+  background: #e8f3ff;
   color: var(--hall-primary);
 }
 
@@ -3500,12 +3791,12 @@ function onPhone() {
 }
 
 .hall-shell .my-item-status.processing {
-  background: #FFF7E8;
+  background: #fff7e8;
   color: var(--hall-warning);
 }
 
 .hall-shell .my-item-status.success {
-  background: #E8FFF3;
+  background: #e8fff3;
   color: var(--hall-success);
 }
 

@@ -4,10 +4,35 @@
  *
  * 用于选择用户以便分享文件
  */
-import { ref, computed, watch } from 'vue';
-import { NModal, NCard, NButton, NInput, NSpace, NTable, NCheckbox, NCheckboxGroup, NSpin, NPagination, NEmpty, NIcon, useMessage } from 'naive-ui';
-
+import { computed, ref, watch } from 'vue';
+import {
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NEmpty,
+  NIcon,
+  NInput,
+  NModal,
+  NPagination,
+  NSpace,
+  NSpin,
+  NTable,
+  useMessage
+} from 'naive-ui';
 import { fetchGetFileLibraryFullInfo } from '@/service/api/file-library';
+
+const props = withDefaults(defineProps<Props>(), {
+  visible: false,
+  multiple: true,
+  title: '选择用户'
+});
+
+const emit = defineEmits<{
+  (e: 'update:visible', visible: boolean): void;
+  (e: 'ok', users: User[]): void;
+  (e: 'cancel'): void;
+}>();
 
 defineOptions({
   name: 'UserSelector'
@@ -29,18 +54,6 @@ interface Props {
   /** 标题 */
   title?: string;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  visible: false,
-  multiple: true,
-  title: '选择用户'
-});
-
-const emit = defineEmits<{
-  (e: 'update:visible', visible: boolean): void;
-  (e: 'ok', users: User[]): void;
-  (e: 'cancel'): void;
-}>();
 
 const message = useMessage();
 
@@ -76,10 +89,11 @@ async function loadUsers() {
 
     let filtered = mockUsers;
     if (keyword.value) {
-      filtered = mockUsers.filter(user =>
-        user.name.includes(keyword.value) ||
-        user.username?.includes(keyword.value) ||
-        user.department?.includes(keyword.value)
+      filtered = mockUsers.filter(
+        user =>
+          user.name.includes(keyword.value) ||
+          user.username?.includes(keyword.value) ||
+          user.department?.includes(keyword.value)
       );
     }
 
@@ -213,8 +227,8 @@ watch(
             v-model:value="keyword"
             placeholder="搜索用户姓名、用户名或部门"
             clearable
-            @keyup.enter="handleSearch"
             style="width: 300px"
+            @keyup.enter="handleSearch"
           >
             <template #prefix>
               <NIcon aria-hidden="true">
@@ -228,13 +242,7 @@ watch(
         <!-- 已选用户 -->
         <div v-if="selectedUsers.length > 0" class="selected-users">
           <span class="label">已选：</span>
-          <NTag
-            v-for="user in selectedUsers"
-            :key="user.id"
-            closable
-            @close="handleSelectUser(user)"
-            size="small"
-          >
+          <NTag v-for="user in selectedUsers" :key="user.id" closable size="small" @close="handleSelectUser(user)">
             {{ user.name }}
           </NTag>
         </div>
@@ -263,9 +271,9 @@ watch(
 
     <template #footer>
       <NSpace justify="end">
-        <NButton @click="handleClear" :disabled="selectedUsers.length === 0">清除</NButton>
+        <NButton :disabled="selectedUsers.length === 0" @click="handleClear">清除</NButton>
         <NButton @click="handleClose">取消</NButton>
-        <NButton type="primary" @click="handleConfirm" :disabled="selectedUsers.length === 0">
+        <NButton type="primary" :disabled="selectedUsers.length === 0" @click="handleConfirm">
           确定 ({{ selectedUsers.length }})
         </NButton>
       </NSpace>

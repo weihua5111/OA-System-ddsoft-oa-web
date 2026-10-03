@@ -4,7 +4,7 @@
  * 提供撤销/重做功能，支持最多50步历史记录
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * ==================== 类型定义 ====================
@@ -423,7 +423,7 @@ describe('useHistory 历史记录管理测试', () => {
         nested: { deep: { value: 'deep' } },
         date: new Date('2024-01-01'),
         null: null,
-        undefined: undefined,
+        undefined,
         boolean: true
       };
 

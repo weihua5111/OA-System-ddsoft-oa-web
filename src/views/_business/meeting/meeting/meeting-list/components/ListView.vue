@@ -3,11 +3,8 @@
  * 列表视图组件
  */
 import { h } from 'vue';
-import { NDataTable, NTag, NButton, NSpace, NDropdown } from 'naive-ui';
+import { NButton, NDataTable, NDropdown, NSpace, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
 import type { MeetingDetail } from '../../types';
 
 const props = defineProps<{
@@ -23,10 +20,10 @@ const emit = defineEmits<{
 /** 获取状态类型 */
 function getStatusType(status?: string): 'default' | 'info' | 'success' | 'warning' | 'error' {
   const map: Record<string, 'default' | 'info' | 'success' | 'warning' | 'error'> = {
-    '未开始': 'default',
-    '即将开始': 'warning',
-    '进行中': 'info',
-    '已完成': 'success'
+    未开始: 'default',
+    即将开始: 'warning',
+    进行中: 'info',
+    已完成: 'success'
   };
   return map[status || ''] || 'default';
 }
@@ -40,10 +37,14 @@ const columns: DataTableColumns<MeetingDetail> = [
     ellipsis: { tooltip: true },
     render(row) {
       return h('div', { class: 'meeting-title-cell' }, [
-        h('span', {
-          class: 'meeting-title-link',
-          onClick: () => emit('click', row)
-        }, row.title)
+        h(
+          'span',
+          {
+            class: 'meeting-title-link',
+            onClick: () => emit('click', row)
+          },
+          row.title
+        )
       ]);
     }
   },
@@ -58,11 +59,15 @@ const columns: DataTableColumns<MeetingDetail> = [
     width: 100,
     align: 'center',
     render(row) {
-      return h(NTag, {
-        type: getStatusType(row.status),
-        size: 'small',
-        round: true
-      }, { default: () => row.status || '' });
+      return h(
+        NTag,
+        {
+          type: getStatusType(row.status),
+          size: 'small',
+          round: true
+        },
+        { default: () => row.status || '' }
+      );
     }
   },
   {
@@ -96,25 +101,41 @@ const columns: DataTableColumns<MeetingDetail> = [
     fixed: 'right',
     align: 'center',
     render(row) {
-      return h(NSpace, { size: 'small' }, {
-        default: () => [
-          ...(row._action1 || []).map((action: string) =>
-            h(NButton, {
-              size: 'small',
-              type: 'primary',
-              text: true,
-              onClick: () => emit('action', action, row)
-            }, { default: () => action })
-          ),
-          ...(row._action2?.length > 0 ? [h(NDropdown, {
-            options: row._action2.map((a: string) => ({ label: a, key: a })),
-            onSelect: (key: string) => emit('action', key, row),
-            trigger: 'click'
-          }, {
-            default: () => h(NButton, { size: 'small', text: true }, { default: () => '更多' })
-          })] : [])
-        ]
-      });
+      return h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => [
+            ...(row._action1 || []).map((action: string) =>
+              h(
+                NButton,
+                {
+                  size: 'small',
+                  type: 'primary',
+                  text: true,
+                  onClick: () => emit('action', action, row)
+                },
+                { default: () => action }
+              )
+            ),
+            ...(row._action2?.length > 0
+              ? [
+                  h(
+                    NDropdown,
+                    {
+                      options: row._action2.map((a: string) => ({ label: a, key: a })),
+                      onSelect: (key: string) => emit('action', key, row),
+                      trigger: 'click'
+                    },
+                    {
+                      default: () => h(NButton, { size: 'small', text: true }, { default: () => '更多' })
+                    }
+                  )
+                ]
+              : [])
+          ]
+        }
+      );
     }
   }
 ];

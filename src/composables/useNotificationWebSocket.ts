@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 消息通知 WebSocket Hook
  *
  * 功能：
@@ -6,15 +6,11 @@
  * - 管理消息未读数
  * - 自动标记已读
  */
-import { ref, onMounted, onUnmounted } from 'vue';
+import { onMounted, onUnmounted, ref } from 'vue';
 import { useWebSocket } from '@vueuse/core';
+import { type MessageNotice, fetchFindUnreadCountList, fetchReadNotice } from '@/service/api/notification';
 import { useAuthStore } from '@/store/modules/auth';
 import { useNoticeStore } from '@/store/modules/notice';
-import {
-  fetchReadNotice,
-  fetchFindUnreadCountList,
-  type MessageNotice
-} from '@/service/api/notification';
 
 export interface UseNotificationWebSocketOptions {
   /** WebSocket 连接地址 */
@@ -50,33 +46,33 @@ export function useNotificationWebSocket(options: UseNotificationWebSocketOption
 
   /** WebSocket 状态 */
   const wsStatus = ref<'connecting' | 'connected' | 'disconnected' | 'error'>('disconnected');
-  
+
   /** 未读消息数 */
   const unreadCount = ref(0);
-  
+
   /** 最新消息 */
   const latestMessage = ref<MessageNotice | null>(null);
-  
+
   /** 消息列表 */
   const messageList = ref<MessageNotice[]>([]);
 
   /** 重连次数 */
   let reconnectAttempts = 0;
-  
+
   /** 心跳定时器 */
   let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
-  
+
   /** WebSocket 实例 */
   let ws: WebSocket | null = null;
 
   /** 获取 WebSocket 地址 */
   function getWebSocketUrl(): string {
     if (customUrl) return customUrl;
-    
+
     const { VITE_APP_BASE_URL } = import.meta.env;
     const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const baseUrl = VITE_APP_BASE_URL || window.location.host;
-    
+
     return `${wsProtocol}//${baseUrl}/ws/notification?userId=${authStore.userInfo?.user?.userId}`;
   }
 
@@ -95,12 +91,12 @@ export function useNotificationWebSocket(options: UseNotificationWebSocketOption
         wsStatus.value = 'connected';
         reconnectAttempts = 0;
         startHeartbeat();
-        
+
         // 连接成功后获取未读数
         refreshUnreadCount();
       };
 
-      ws.onmessage = (event) => {
+      ws.onmessage = event => {
         try {
           const message: NotificationMessage = JSON.parse(event.data);
           handleMessage(message);
@@ -143,7 +139,7 @@ export function useNotificationWebSocket(options: UseNotificationWebSocketOption
         latestMessage.value = newMessage;
         messageList.value.unshift(newMessage);
         unreadCount.value++;
-        
+
         // 添加到 noticeStore
         noticeStore.addNotice({
           title: newMessage.moduleName,
@@ -240,7 +236,7 @@ export function useNotificationWebSocket(options: UseNotificationWebSocketOption
         }
       });
       unreadCount.value = Math.max(0, unreadCount.value - 1);
-      
+
       // 通知服务端
       send({ type: 'read', data: [messageId] });
     }
@@ -254,7 +250,7 @@ export function useNotificationWebSocket(options: UseNotificationWebSocketOption
       }
     });
     unreadCount.value = 0;
-    
+
     // 通知服务端
     send({ type: 'readAll' });
   }
@@ -276,7 +272,7 @@ export function useNotificationWebSocket(options: UseNotificationWebSocketOption
     unreadCount,
     latestMessage,
     messageList,
-    
+
     // 方法
     connect,
     disconnect,

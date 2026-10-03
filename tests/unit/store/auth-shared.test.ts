@@ -2,8 +2,8 @@
  * Auth Shared Utilities 单元测试
  * 测试 src/store/modules/auth/shared.ts 中的 token 存储工具函数
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { getToken, setToken, clearAuthStorage } from '@/store/modules/auth/shared';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { clearAuthStorage, getToken, setToken } from '@/store/modules/auth/shared';
 
 describe('Auth Shared Utilities', () => {
   beforeEach(() => {

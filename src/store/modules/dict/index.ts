@@ -1,4 +1,4 @@
-﻿import { ref } from 'vue';
+import { ref } from 'vue';
 import { defineStore } from 'pinia';
 import { $t } from '@/locales';
 import { SetupStoreId } from '@/enum';

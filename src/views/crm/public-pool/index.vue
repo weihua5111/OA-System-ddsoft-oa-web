@@ -5,11 +5,23 @@
  * @date 2026-04-22
  */
 import { defineOptions } from 'vue';
-import { ref, onMounted, computed, h } from 'vue';
-import { NCard, NButton, NDataTable, NIcon, NSpace, NTag, NInput, NSelect, NModal, NEmpty, NSpin, NAvatar, useMessage } from 'naive-ui';
+import { computed, h, onMounted, ref } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NIcon,
+  NInput,
+  NModal,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import { fetchPublicPoolCustomers, grabCustomer } from '../api';
 import { CrmIndustryOptions, type CrmPublicPoolCustomer } from '../types';
 
@@ -56,23 +68,35 @@ const columns: DataTableColumns<CrmPublicPoolCustomer> = [
     fixed: 'left',
     ellipsis: { tooltip: true },
     render(row) {
-      return h('div', {
-        style: { display: 'flex', alignItems: 'center', gap: '8px', overflow: 'hidden' }
-      }, [
-        h(NAvatar, {
-          size: 'small',
-          round: true,
-          style: { backgroundColor: '#94a3b8', flexShrink: 0 }
-        }, { default: () => row.customerName.charAt(0) }),
-        h('span', {
-          style: {
-            flex: 1,
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap'
-          }
-        }, row.customerName)
-      ]);
+      return h(
+        'div',
+        {
+          style: { display: 'flex', alignItems: 'center', gap: '8px', overflow: 'hidden' }
+        },
+        [
+          h(
+            NAvatar,
+            {
+              size: 'small',
+              round: true,
+              style: { backgroundColor: '#94a3b8', flexShrink: 0 }
+            },
+            { default: () => row.customerName.charAt(0) }
+          ),
+          h(
+            'span',
+            {
+              style: {
+                flex: 1,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap'
+              }
+            },
+            row.customerName
+          )
+        ]
+      );
     }
   },
   {
@@ -131,11 +155,15 @@ const columns: DataTableColumns<CrmPublicPoolCustomer> = [
     align: 'center',
     render(row) {
       const color = row.daysInPool > 30 ? '#ef4444' : row.daysInPool > 15 ? '#f59e0b' : '#22c55e';
-      return h(NTag, {
-        size: 'small',
-        bordered: false,
-        style: { backgroundColor: color + '15', color: color }
-      }, { default: () => row.daysInPool + '天' });
+      return h(
+        NTag,
+        {
+          size: 'small',
+          bordered: false,
+          style: { backgroundColor: `${color}15`, color }
+        },
+        { default: () => `${row.daysInPool}天` }
+      );
     }
   },
   {
@@ -144,11 +172,15 @@ const columns: DataTableColumns<CrmPublicPoolCustomer> = [
     width: 120,
     fixed: 'right',
     render(row) {
-      return h(NButton, {
-        size: 'small',
-        type: 'primary',
-        onClick: () => handleGrab(row)
-      }, { default: () => '抢取' });
+      return h(
+        NButton,
+        {
+          size: 'small',
+          type: 'primary',
+          onClick: () => handleGrab(row)
+        },
+        { default: () => '抢取' }
+      );
     }
   }
 ];
@@ -238,40 +270,43 @@ onMounted(() => {
     <div class="!p-0">
       <!-- 页面标题 -->
       <div class="mb-4">
-        <h1 class="text-xl font-bold text-gray-800">公海池 <span class="text-sm font-normal text-gray-500 ml-2">公海池中的客户可以自由抢取，抢完即止</span></h1>
+        <h1 class="text-xl text-gray-800 font-bold">
+          公海池
+          <span class="ml-2 text-sm text-gray-500 font-normal">公海池中的客户可以自由抢取，抢完即止</span>
+        </h1>
       </div>
 
       <!-- 统计卡片 -->
-      <div class="grid grid-cols-4 gap-4 mb-4">
+      <div class="grid grid-cols-4 mb-4 gap-4">
         <NCard size="small" class="!border-l-4 !border-l-blue-500">
-          <div class="text-gray-500 text-xs">公海客户总数</div>
-          <div class="text-2xl font-bold text-blue-600">{{ total }}</div>
+          <div class="text-xs text-gray-500">公海客户总数</div>
+          <div class="text-2xl text-blue-600 font-bold">{{ total }}</div>
         </NCard>
         <NCard size="small" class="!border-l-4 !border-l-orange-500">
-          <div class="text-gray-500 text-xs">长期未跟进</div>
-          <div class="text-2xl font-bold text-orange-600">
+          <div class="text-xs text-gray-500">长期未跟进</div>
+          <div class="text-2xl text-orange-600 font-bold">
             {{ longTimeNoFollowCount }}
           </div>
         </NCard>
         <NCard size="small" class="!border-l-4 !border-l-green-500">
-          <div class="text-gray-500 text-xs">今日抢取</div>
-          <div class="text-2xl font-bold text-green-600">5</div>
+          <div class="text-xs text-gray-500">今日抢取</div>
+          <div class="text-2xl text-green-600 font-bold">5</div>
         </NCard>
         <NCard size="small" class="!border-l-4 !border-l-purple-500">
-          <div class="text-gray-500 text-xs">本周新增</div>
-          <div class="text-2xl font-bold text-purple-600">12</div>
+          <div class="text-xs text-gray-500">本周新增</div>
+          <div class="text-2xl text-purple-600 font-bold">12</div>
         </NCard>
       </div>
 
       <!-- 主内容卡片 -->
       <NCard>
         <!-- 搜索筛选区域 -->
-        <div class="flex flex-wrap items-center gap-3 mb-4">
+        <div class="mb-4 flex flex-wrap items-center gap-3">
           <NInput
             v-model:value="searchKeyword"
             placeholder="搜索客户名称、联系人..."
             clearable
-            style="width: 200px;"
+            style="width: 200px"
             @keyup.enter="handleSearch"
           />
           <NSelect
@@ -280,7 +315,7 @@ onMounted(() => {
             placeholder="所属行业"
             clearable
             filterable
-            style="width: 130px;"
+            style="width: 130px"
           />
           <NSelect
             v-model:value="filterCity"
@@ -296,43 +331,50 @@ onMounted(() => {
             ]"
             placeholder="所在城市"
             clearable
-            style="width: 120px;"
+            style="width: 120px"
           />
           <NButton type="primary" @click="handleSearch">搜索</NButton>
           <NButton @click="handleReset">重置</NButton>
           <div class="flex-1"></div>
-          <NButton
-            type="primary"
-            :disabled="selectedRowKeys.length === 0"
-            :loading="grabbing"
-            @click="handleBatchGrab"
-          >
+          <NButton type="primary" :disabled="selectedRowKeys.length === 0" :loading="grabbing" @click="handleBatchGrab">
             批量抢取 ({{ selectedRowKeys.length }})
           </NButton>
         </div>
 
         <!-- 提示信息 -->
-        <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4 flex items-center gap-2">
-          <svg class="w-5 h-5 text-blue-500 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor">
-            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+        <div class="mb-4 flex items-center gap-2 border border-blue-200 rounded-lg bg-blue-50 p-3">
+          <svg class="h-5 w-5 flex-shrink-0 text-blue-500" viewBox="0 0 20 20" fill="currentColor">
+            <path
+              fill-rule="evenodd"
+              d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
+              clip-rule="evenodd"
+            />
           </svg>
-          <span class="text-sm text-blue-700">
-            公海池中的客户超过30天未跟进会显示为红色提醒，请及时处理
-          </span>
+          <span class="text-sm text-blue-700">公海池中的客户超过30天未跟进会显示为红色提醒，请及时处理</span>
         </div>
 
         <!-- 数据表格 -->
         <NDataTable
+          v-model:checked-row-keys="selectedRowKeys"
           :columns="columns"
           :data="dataList"
           :loading="loading"
           :pagination="pagination"
           :row-key="(row: CrmPublicPoolCustomer) => row.id"
-          v-model:checked-row-keys="selectedRowKeys"
           striped
           scroll-x="1400"
-          @update:page="(page: number) => { pagination.page = page; loadData(); }"
-          @update:page-size="(size: number) => { pagination.pageSize = size; loadData(); }"
+          @update:page="
+            (page: number) => {
+              pagination.page = page;
+              loadData();
+            }
+          "
+          @update:page-size="
+            (size: number) => {
+              pagination.pageSize = size;
+              loadData();
+            }
+          "
         />
 
         <!-- 空状态 -->

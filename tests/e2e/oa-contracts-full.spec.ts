@@ -2,51 +2,75 @@
  * OA合同管理 E2E 测试
  * @description 测试OA合同、会议、项目、任务、专题、工作台和工单功能
  */
-import { test, expect, Page } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS } from './utils/test-helpers';
-import { waitForLoadingSpinner, waitForModalOpen, waitForModalClose, waitForNotification } from './utils/wait-helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
+import { waitForLoadingSpinner, waitForModalClose, waitForModalOpen, waitForNotification } from './utils/wait-helpers';
 
 /** 页面对象：OA合同 */
 class OAContractPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/oa/contract'); await waitForLoadingSpinner(this.page); }
-  getSearchInput() { return this.page.locator('input[placeholder*="搜索"], input[placeholder*="合同"], .n-input input').first(); }
+  async goto() {
+    await this.page.goto('/oa/contract');
+    await waitForLoadingSpinner(this.page);
+  }
+  getSearchInput() {
+    return this.page.locator('input[placeholder*="搜索"], input[placeholder*="合同"], .n-input input').first();
+  }
 }
 
 /** 页面对象：OA会议 */
 class OAMeetingPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/oa/meeting'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/oa/meeting');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：OA项目 */
 class OAProjectPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/oa/project'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/oa/project');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：OA任务 */
 class OATaskPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/oa/task'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/oa/task');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：OA专题 */
 class OATopicPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/oa/topic'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/oa/topic');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：OA工作台 */
 class OAWorklistPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/oa/worklist'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/oa/worklist');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：OA工单 */
 class OAWorkorderPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/oa/workorder'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/oa/workorder');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 test.describe('OA合同管理测试', () => {
@@ -91,7 +115,11 @@ test.describe('OA合同管理测试', () => {
       await page.goto('/oa/contract');
       await waitForLoadingSpinner(page);
       const tableSelector = '.n-data-table, [class*="data-table"]';
-      const isTableVisible = await page.locator(tableSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isTableVisible = await page
+        .locator(tableSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isTableVisible).toBeTruthy();
     });
 
@@ -136,14 +164,20 @@ test.describe('OA合同管理测试', () => {
       await page.goto('/oa/meeting');
       await waitForLoadingSpinner(page);
       const tableSelector = '.n-data-table, [class*="data-table"]';
-      const isTableVisible = await page.locator(tableSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isTableVisible = await page
+        .locator(tableSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isTableVisible).toBeTruthy();
     });
 
     test('边界条件测试 - OA会议新增功能', async ({ page }) => {
       await page.goto('/oa/meeting');
       await waitForLoadingSpinner(page);
-      const addBtn = page.locator('button:has-text("新增"), button:has-text("创建会议"), button:has-text("添加")').first();
+      const addBtn = page
+        .locator('button:has-text("新增"), button:has-text("创建会议"), button:has-text("添加")')
+        .first();
       const isBtnVisible = await addBtn.isVisible({ timeout: 3000 }).catch(() => false);
       if (isBtnVisible) {
         await addBtn.click();
@@ -166,7 +200,11 @@ test.describe('OA合同管理测试', () => {
       await page.goto('/oa/project');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"], [class*="card"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
@@ -195,14 +233,20 @@ test.describe('OA合同管理测试', () => {
       await page.goto('/oa/task');
       await waitForLoadingSpinner(page);
       const tableSelector = '.n-data-table, [class*="data-table"], [class*="task-list"]';
-      const isTableVisible = await page.locator(tableSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isTableVisible = await page
+        .locator(tableSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isTableVisible).toBeTruthy();
     });
 
     test('边界条件测试 - OA任务新增功能', async ({ page }) => {
       await page.goto('/oa/task');
       await waitForLoadingSpinner(page);
-      const addBtn = page.locator('button:has-text("新增"), button:has-text("添加任务"), button:has-text("创建")').first();
+      const addBtn = page
+        .locator('button:has-text("新增"), button:has-text("添加任务"), button:has-text("创建")')
+        .first();
       const isBtnVisible = await addBtn.isVisible({ timeout: 3000 }).catch(() => false);
       if (isBtnVisible) {
         await addBtn.click();
@@ -225,7 +269,11 @@ test.describe('OA合同管理测试', () => {
       await page.goto('/oa/topic');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"], [class*="card"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
@@ -254,7 +302,11 @@ test.describe('OA合同管理测试', () => {
       await page.goto('/oa/worklist');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"], [class*="task-list"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
@@ -262,7 +314,11 @@ test.describe('OA合同管理测试', () => {
       await page.goto('/oa/worklist');
       await waitForLoadingSpinner(page);
       const statsSelector = '.n-card, [class*="stat"], [class*="overview"]';
-      const isStatsVisible = await page.locator(statsSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isStatsVisible = await page
+        .locator(statsSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isStatsVisible).toBeTruthy();
     });
   });
@@ -280,14 +336,20 @@ test.describe('OA合同管理测试', () => {
       await page.goto('/oa/workorder');
       await waitForLoadingSpinner(page);
       const tableSelector = '.n-data-table, [class*="data-table"]';
-      const isTableVisible = await page.locator(tableSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isTableVisible = await page
+        .locator(tableSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isTableVisible).toBeTruthy();
     });
 
     test('边界条件测试 - OA工单新增功能', async ({ page }) => {
       await page.goto('/oa/workorder');
       await waitForLoadingSpinner(page);
-      const addBtn = page.locator('button:has-text("新增"), button:has-text("创建工单"), button:has-text("提交")').first();
+      const addBtn = page
+        .locator('button:has-text("新增"), button:has-text("创建工单"), button:has-text("提交")')
+        .first();
       const isBtnVisible = await addBtn.isVisible({ timeout: 3000 }).catch(() => false);
       if (isBtnVisible) {
         await addBtn.click();

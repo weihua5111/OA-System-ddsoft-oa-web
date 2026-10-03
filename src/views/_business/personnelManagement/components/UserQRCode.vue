@@ -4,15 +4,10 @@
  * FlowEngine - 个人档案模块
  * 功能：生成并预览用户二维码
  */
-import { ref, computed, watch, onMounted } from 'vue';
-import { NCard, NSpin, NEmpty, NButton, NSpace, NIcon, useMessage } from 'naive-ui';
-
-import {
-  DownloadOutline
-} from '@vicons/ionicons5';;;
+import { computed, onMounted, ref, watch } from 'vue';
+import { NButton, NCard, NEmpty, NIcon, NSpace, NSpin, useMessage } from 'naive-ui';
+import { DownloadOutline } from '@vicons/ionicons5';
 import { fetchUserQrCode } from '@/service/api/modules/personnel';
-
-defineOptions({ name: 'UserQRCode' });
 
 const props = defineProps<{
   visible: boolean;
@@ -23,6 +18,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void;
 }>();
+
+defineOptions({ name: 'UserQRCode' });
 
 const message = useMessage();
 const loading = ref(false);
@@ -48,18 +45,24 @@ async function loadQrCode() {
 }
 
 // 监听visible变化
-watch(() => props.visible, (val) => {
-  if (val) {
-    loadQrCode();
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      loadQrCode();
+    }
   }
-});
+);
 
 // 监听userId变化
-watch(() => props.userId, () => {
-  if (props.visible) {
-    loadQrCode();
+watch(
+  () => props.userId,
+  () => {
+    if (props.visible) {
+      loadQrCode();
+    }
   }
-});
+);
 
 // 下载二维码
 function handleDownload() {
@@ -131,12 +134,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <NCard
-    :bordered="false"
-    style="width: 320px"
-    :segmented="{ content: true, footer: true }"
-    @close="handleClose"
-  >
+  <NCard :bordered="false" style="width: 320px" :segmented="{ content: true, footer: true }" @close="handleClose">
     <template #header>
       <div class="header">
         <Icon icon="ion:-qr-code-outline" aria-hidden="true" />

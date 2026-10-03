@@ -4,12 +4,12 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ref, reactive, computed } from 'vue';
+import { computed, reactive, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('./api', () => ({
   fetchProjectList: vi.fn(),
-  fetchProjectStatistics: vi.fn(),
+  fetchProjectStatistics: vi.fn()
 }));
 
 describe('OA Project - 页面加载测试', () => {
@@ -117,9 +117,7 @@ describe('OA Project - 项目筛选测试', () => {
       { id: '3', name: '测试项目B' }
     ]);
 
-    const filtered = projectList.value.filter(p =>
-      !searchKeyword.value || p.name.includes(searchKeyword.value)
-    );
+    const filtered = projectList.value.filter(p => !searchKeyword.value || p.name.includes(searchKeyword.value));
 
     expect(filtered).toHaveLength(2);
   });
@@ -132,9 +130,7 @@ describe('OA Project - 项目筛选测试', () => {
       { id: '3', name: '项目C', status: 'inProgress' }
     ]);
 
-    const filtered = projectList.value.filter(p =>
-      !filterStatus.value || p.status === filterStatus.value
-    );
+    const filtered = projectList.value.filter(p => !filterStatus.value || p.status === filterStatus.value);
 
     expect(filtered).toHaveLength(2);
   });

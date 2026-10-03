@@ -8,11 +8,44 @@
  * - 图片上传（背景图、小图、logo）
  */
 // 【对齐旧tr LoginPreview.vue: import】
-import { ref, computed, watch } from 'vue';
-import { NCard, NButton, NInput, NColorPicker, NUpload, NIcon, NSpace, NGrid, NGi, NForm, NFormItem, NCheckbox } from 'naive-ui';
+import { computed, ref, watch } from 'vue';
+import {
+  NButton,
+  NCard,
+  NCheckbox,
+  NColorPicker,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NSpace,
+  NUpload
+} from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
 
+// 【对齐旧tr LoginPreview.vue: withDefaults】
+const props = withDefaults(defineProps<Props>(), {
+  editPage: () => ({
+    sort: 1,
+    title1: '智能办公系统'
+  }),
+  delFileUrl: () => [],
+  isEdit: false,
+  config: () => ({
+    accountFlag: 1,
+    mobileFlag: 1,
+    wxLogin: 1,
+    qqLogin: 1
+  })
+});
 
+// 【对齐旧tr LoginPreview.vue: emits】
+const emit = defineEmits<{
+  (e: 'update:editPage', data: typeof props.editPage): void;
+  (e: 'ok'): void;
+}>();
 
 defineOptions({ name: 'LoginPreview' });
 
@@ -51,28 +84,6 @@ interface Props {
   };
 }
 
-// 【对齐旧tr LoginPreview.vue: withDefaults】
-const props = withDefaults(defineProps<Props>(), {
-  editPage: () => ({
-    sort: 1,
-    title1: '智能办公系统'
-  }),
-  delFileUrl: () => [],
-  isEdit: false,
-  config: () => ({
-    accountFlag: 1,
-    mobileFlag: 1,
-    wxLogin: 1,
-    qqLogin: 1
-  })
-});
-
-// 【对齐旧tr LoginPreview.vue: emits】
-const emit = defineEmits<{
-  (e: 'update:editPage', data: typeof props.editPage): void;
-  (e: 'ok'): void;
-}>();
-
 // 【对齐旧tr LoginPreview.vue: data()】
 // 本地状态（编辑模式下使用）
 const localEditPage = ref<typeof props.editPage>({ ...props.editPage });
@@ -81,7 +92,7 @@ const localEditPage = ref<typeof props.editPage>({ ...props.editPage });
 // 监听props变化
 watch(
   () => props.editPage,
-  (newVal) => {
+  newVal => {
     localEditPage.value = { ...newVal };
   },
   { deep: true }
@@ -261,14 +272,9 @@ function handlePreview() {
 
 <template>
   <!-- 【对齐旧tr LoginPreview.vue: a-card】 -->
-  <NCard
-    :bordered="false"
-    :head-style="cardHeadStyle"
-    :body-style="cardBodyStyle"
-    :class="{ 'card-preview': !isEdit }"
-  >
+  <NCard :bordered="false" :head-style="cardHeadStyle" :body-style="cardBodyStyle" :class="{ 'card-preview': !isEdit }">
     <!-- 标题栏（仅编辑模式） -->
-    <template #header v-if="isEdit">
+    <template v-if="isEdit" #header>
       <NSpace>
         <NUpload
           :action="fileAction"
@@ -278,14 +284,12 @@ function handlePreview() {
           accept=".jpg, .png"
           @change="(info: any) => handlePictureChange(info, 'backGroundPicture')"
         >
-          <NButton size="small">
-            更换背景图（尺寸大小：1920*1080）
-          </NButton>
+          <NButton size="small">更换背景图（尺寸大小：1920*1080）</NButton>
         </NUpload>
       </NSpace>
     </template>
 
-    <template #header-extra v-if="isEdit">
+    <template v-if="isEdit" #header-extra>
       <NSpace>
         <NButton type="primary" ghost @click="handleSave">保存</NButton>
         <NButton type="primary" ghost @click="handlePreview">预览</NButton>
@@ -395,11 +399,7 @@ function handlePreview() {
 
           <!-- 小图（样式3） -->
           <!-- 【对齐旧tr LoginPreview.vue: .small-picture for sort 3】 -->
-          <div
-            v-if="currentSort === '3'"
-            class="small-picture"
-            :style="{ background: getBGStyle(['smallPicture']) }"
-          >
+          <div v-if="currentSort === '3'" class="small-picture" :style="{ background: getBGStyle(['smallPicture']) }">
             <NUpload
               v-if="isEdit"
               :action="fileAction"
@@ -415,11 +415,7 @@ function handlePreview() {
 
           <!-- 小图（样式7） -->
           <!-- 【对齐旧tr LoginPreview.vue: .small-picture for sort 7】 -->
-          <div
-            v-if="currentSort === '7'"
-            class="small-picture"
-            :style="{ background: getBGStyle(['smallPicture']) }"
-          >
+          <div v-if="currentSort === '7'" class="small-picture" :style="{ background: getBGStyle(['smallPicture']) }">
             <NUpload
               v-if="isEdit"
               :action="fileAction"
@@ -455,11 +451,7 @@ function handlePreview() {
 
           <!-- 右侧图片（样式5） -->
           <!-- 【对齐旧tr LoginPreview.vue: .back-ground for sort 5】 -->
-          <div
-            v-if="currentSort === '5'"
-            class="back-ground"
-            :style="{ background: getBGStyle(['smallPicture']) }"
-          >
+          <div v-if="currentSort === '5'" class="back-ground" :style="{ background: getBGStyle(['smallPicture']) }">
             <NUpload
               v-if="isEdit"
               :action="fileAction"
@@ -476,11 +468,7 @@ function handlePreview() {
           <!-- Logo（样式4/6） -->
           <!-- 【对齐旧tr LoginPreview.vue: .logo for sort 4/6】 -->
           <div v-if="currentSort === '4' || currentSort === '6'" class="logo">
-            <img
-              v-if="localEditPage.logo"
-              :src="imgUrl + localEditPage.logo"
-              alt="logo"
-            />
+            <img v-if="localEditPage.logo" :src="imgUrl + localEditPage.logo" alt="logo" />
             <NUpload
               v-if="isEdit"
               :action="fileAction"

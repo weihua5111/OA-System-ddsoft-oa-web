@@ -1,4 +1,4 @@
-﻿import { request } from '@/service/request';
+import { request } from '@/service/request';
 
 /** 获取文件管理列表 */
 export function fetchGetOssList(params?: Api.System.OssSearchParams) {
@@ -45,11 +45,7 @@ export function fetchUploadFile(file: File, timeout = 60 * 1000) {
  * @param uploadUrl 自定义上传接口路径（如 '/dev-api/admin/oss/upload'）
  * @param fieldName FormData 字段名，默认 'file'
  * @returns 返回与 fetchUploadFile 一致的 Oss 结构 */
-export function fetchUploadFileToUrl(
-  file: File,
-  uploadUrl: string,
-  fieldName = 'file'
-) {
+export function fetchUploadFileToUrl(file: File, uploadUrl: string, fieldName = 'file') {
   const formData = new FormData();
   formData.append(fieldName, file);
   return request<Api.System.Oss>({

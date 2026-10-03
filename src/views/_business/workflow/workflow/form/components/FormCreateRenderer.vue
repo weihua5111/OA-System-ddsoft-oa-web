@@ -1,43 +1,3 @@
-<template>
-  <div class="wf-formcreate-renderer">
-    <!--
-      20260801-重构：流程详情里用 form-create 运行时渲染表单。
-      目的：与表单设计器（/form-create/designer）预览页 100% 一致
-        - 同样的 datePicker / select / checkbox / upload 组件
-        - 同样的 options / format / validate / props 配置
-
-      数据流（三种来源，按优先级）：
-        1. props.rules + props.options（父组件 FormBody 已从 formConfig 注入，省一次后端调用）
-        2. sessionStorage 缓存（避免同表单多次重复请求）
-        3. 后端 /admin/formDesign/formContentView?formId=X&version=Y
-
-      加载已有数据（来自物理业务表）：
-        - watch initialValues 变化 → api.value.setValue(initialValues) → form-create 内部回填字段
-        - 注意：必须用 nextTick 等 form-create 实例化完成
-    -->
-    <div v-if="loadingFlag" class="wf-formcreate-loading">
-      <NSpin size="small" />
-      <span style="margin-left: 8px">正在加载表单...</span>
-    </div>
-    <div v-else-if="loadError" class="wf-formcreate-error">
-      <NAlert type="error" :title="'表单加载失败：' + loadError">
-        请联系管理员检查 formContent 配置。
-      </NAlert>
-    </div>
-    <div v-else-if="rule.length === 0" class="wf-formcreate-empty">
-      <NEmpty description="该表单未配置任何字段（formContent.rule 为空）" />
-    </div>
-    <form-create
-      v-else
-      v-model="formDataRef"
-      v-model:api="apiRef"
-      :rule="rule"
-      :option="option"
-      :disabled="readOnly"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
 /**
  * FormCreateRenderer - 用 form-create 渲染流程详情里的业务表单
@@ -52,15 +12,22 @@
  * 4. 暴露 getFormData() 给父组件（FormBody）调用 savedraft 时用
  * 5. 暴露 setValue() 给父组件，加载物理表数据时调用
  */
-import { ref, watch, nextTick, onMounted } from 'vue';
-import { NSpin, NEmpty, NAlert } from 'naive-ui';
-
-import { formContentView } from '@/service/api/formDesign/formDesign';
+import { nextTick, onMounted, ref, watch } from 'vue';
+import { NAlert, NEmpty, NSpin } from 'naive-ui';
 import formCreate from '@form-create/element-ui';
 // 20260822-性能优化：Element Plus / FormCreate 设计器改为 mount 后后台安装（不再阻塞首屏），
 // 本组件的 <form-create> 全局组件与 el-* 运行时渲染都依赖它们，
 // 因此渲染前需显式等待安装完成（见 loadFormContent 开头的 await）。
 import { ensureElementPlusReady } from '@/plugins/deferredBootstrap';
+import { formContentView } from '@/service/api/formDesign/formDesign';
+
+const props = withDefaults(defineProps<Props>(), {
+  formVersion: undefined,
+  rules: null,
+  options: null,
+  initialValues: () => ({}),
+  readOnly: false
+});
 
 defineOptions({ name: 'WorkflowFormCreateRenderer' });
 
@@ -85,14 +52,6 @@ interface Props {
   /** 是否只读 */
   readOnly?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  formVersion: undefined,
-  rules: null,
-  options: null,
-  initialValues: () => ({}),
-  readOnly: false
-});
 
 // ========== 状态 ==========
 const loadingFlag = ref(true);
@@ -259,7 +218,7 @@ async function applyInitialValues(values: Record<string, any>): Promise<void> {
 // 监听外部 initialValues 变化（FormBody 加载物理表后会更新）
 watch(
   () => props.initialValues,
-  (newVal) => {
+  newVal => {
     if (newVal && Object.keys(newVal).length > 0 && !initialApplied.value) {
       applyInitialValues(newVal);
     }
@@ -305,6 +264,37 @@ onMounted(() => {
   });
 });
 </script>
+
+<template>
+  <div class="wf-formcreate-renderer">
+    <!--
+      20260801-重构：流程详情里用 form-create 运行时渲染表单。
+      目的：与表单设计器（/form-create/designer）预览页 100% 一致
+        - 同样的 datePicker / select / checkbox / upload 组件
+        - 同样的 options / format / validate / props 配置
+
+      数据流（三种来源，按优先级）：
+        1. props.rules + props.options（父组件 FormBody 已从 formConfig 注入，省一次后端调用）
+        2. sessionStorage 缓存（避免同表单多次重复请求）
+        3. 后端 /admin/formDesign/formContentView?formId=X&version=Y
+
+      加载已有数据（来自物理业务表）：
+        - watch initialValues 变化 → api.value.setValue(initialValues) → form-create 内部回填字段
+        - 注意：必须用 nextTick 等 form-create 实例化完成
+    -->
+    <div v-if="loadingFlag" class="wf-formcreate-loading">
+      <NSpin size="small" />
+      <span style="margin-left: 8px">正在加载表单...</span>
+    </div>
+    <div v-else-if="loadError" class="wf-formcreate-error">
+      <NAlert type="error" :title="'表单加载失败：' + loadError">请联系管理员检查 formContent 配置。</NAlert>
+    </div>
+    <div v-else-if="rule.length === 0" class="wf-formcreate-empty">
+      <NEmpty description="该表单未配置任何字段（formContent.rule 为空）" />
+    </div>
+    <FormCreate v-else v-model="formDataRef" v-model:api="apiRef" :rule="rule" :option="option" :disabled="readOnly" />
+  </div>
+</template>
 
 <style scoped>
 .wf-formcreate-renderer {

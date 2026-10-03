@@ -2,7 +2,7 @@
  * useLoginModule Hook 测试
  * 测试登录模块导航功能
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock 依赖
 vi.mock('@/hooks/common/router', () => ({

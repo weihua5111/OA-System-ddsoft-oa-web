@@ -3,34 +3,50 @@
  * 轮播图编辑抽屉
  * 支持轮播样式配置、播放设置、图片管理
  */
-import { ref, watch, computed } from 'vue'
-import { NDrawer, NDrawerContent, NForm, NFormItem, NInput, NSelect, NSwitch, NInputNumber, NButton, NSpace, NImage, NUpload, NSpin, NRadioGroup, NRadio, NCollapse, NCollapseItem, NDivider, useMessage } from 'naive-ui';
+import { computed, ref, watch } from 'vue';
+import {
+  NButton,
+  NCollapse,
+  NCollapseItem,
+  NDivider,
+  NDrawer,
+  NDrawerContent,
+  NForm,
+  NFormItem,
+  NImage,
+  NInput,
+  NInputNumber,
+  NRadio,
+  NRadioGroup,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NUpload,
+  useMessage
+} from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
-
-
-
-
-import type { HomeCarousel, CarouselSaveParams } from '@/types/api/carousel'
-import { fetchCarouselById } from '@/service/api/carousel'
+import { fetchCarouselById } from '@/service/api/carousel';
+import type { CarouselSaveParams, HomeCarousel } from '@/types/api/carousel';
 import {
   CAROUSEL_STYLE_OPTIONS,
-  DEFAULT_PLAY_SETTINGS,
   type CarouselImageItem,
+  DEFAULT_PLAY_SETTINGS,
   type PlaySettings
-} from '../components/carouselTypes'
+} from '../components/carouselTypes';
 
 const props = defineProps<{
-  visible: boolean
-  id: number | null
-  initialData: HomeCarousel | null
-}>()
+  visible: boolean;
+  id: number | null;
+  initialData: HomeCarousel | null;
+}>();
 
 const emit = defineEmits<{
-  (e: 'save', data: CarouselSaveParams): void
-  (e: 'close'): void
-}>()
+  (e: 'save', data: CarouselSaveParams): void;
+  (e: 'close'): void;
+}>();
 
-const message = useMessage()
+const message = useMessage();
 
 // 基础表单数据
 const formData = ref<CarouselSaveParams>({
@@ -41,7 +57,7 @@ const formData = ref<CarouselSaveParams>({
   sortOrder: 0,
   status: 1,
   remark: ''
-})
+});
 
 // 轮播展示配置（扩展字段）
 const displayConfig = ref({
@@ -49,31 +65,31 @@ const displayConfig = ref({
   gridColumns: 5,
   playSettings: { ...DEFAULT_PLAY_SETTINGS } as PlaySettings,
   images: [] as CarouselImageItem[]
-})
+});
 
-const loading = ref(false)
+const loading = ref(false);
 
 const TARGET_OPTIONS = [
   { value: '_self', label: '当前窗口' },
   { value: '_blank', label: '新窗口' }
-]
+];
 
 const STATUS_OPTIONS = [
   { value: 1, label: '显示' },
   { value: 0, label: '隐藏' }
-]
+];
 
 // 是否显示网格设置（样式2和4）
 const showGridSettings = computed(() => {
-  return displayConfig.value.styleId === '2' || displayConfig.value.styleId === '4'
-})
+  return displayConfig.value.styleId === '2' || displayConfig.value.styleId === '4';
+});
 
 watch(
   () => props.visible,
-  async (val) => {
+  async val => {
     if (val) {
       if (props.id) {
-        await loadDetail()
+        await loadDetail();
       } else if (props.initialData) {
         formData.value = {
           id: props.initialData.id,
@@ -84,22 +100,22 @@ watch(
           sortOrder: props.initialData.sortOrder ?? 0,
           status: props.initialData.status ?? 1,
           remark: props.initialData.remark || ''
-        }
+        };
         // 从 initialData 加载展示配置
         if ((props.initialData as any).displayConfig) {
-          displayConfig.value = { ...(props.initialData as any).displayConfig }
+          displayConfig.value = { ...(props.initialData as any).displayConfig };
         }
       } else {
-        resetForm()
+        resetForm();
       }
     }
   }
-)
+);
 
 async function loadDetail() {
-  loading.value = true
+  loading.value = true;
   try {
-    const res = await fetchCarouselById(props.id!)
+    const res = await fetchCarouselById(props.id!);
     formData.value = {
       id: res.id,
       title: res.title || '',
@@ -109,10 +125,10 @@ async function loadDetail() {
       sortOrder: res.sortOrder ?? 0,
       status: res.status ?? 1,
       remark: res.remark || ''
-    }
+    };
     // 尝试从响应中加载展示配置
     if ((res as any).displayConfig) {
-      displayConfig.value = { ...(res as any).displayConfig }
+      displayConfig.value = { ...(res as any).displayConfig };
     }
     // 尝试加载图片列表
     if ((res as any).images && Array.isArray((res as any).images)) {
@@ -123,12 +139,12 @@ async function loadDetail() {
         showDescription: img.showDescription !== false,
         link: img.linkUrl || img.link || '',
         openMode: img.openMode || 'current'
-      }))
+      }));
     }
   } catch {
-    message.error('加载轮播图详情失败')
+    message.error('加载轮播图详情失败');
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 
@@ -141,19 +157,19 @@ function resetForm() {
     sortOrder: 0,
     status: 1,
     remark: ''
-  }
+  };
   displayConfig.value = {
     styleId: '1',
     gridColumns: 5,
     playSettings: { ...DEFAULT_PLAY_SETTINGS },
     images: []
-  }
+  };
 }
 
 function handleUploadChange(options: { file: UploadFileInfo }) {
-  const { file } = options
+  const { file } = options;
   if (file.url) {
-    formData.value.imageUrl = file.url
+    formData.value.imageUrl = file.url;
   }
 }
 
@@ -166,21 +182,21 @@ function addImageItem() {
     showDescription: true,
     link: '',
     openMode: 'current'
-  }
-  displayConfig.value.images.push(newItem)
+  };
+  displayConfig.value.images.push(newItem);
 }
 
 // 删除图片项
 function removeImageItem(index: number) {
-  displayConfig.value.images.splice(index, 1)
+  displayConfig.value.images.splice(index, 1);
 }
 
 // 获取图片URL
 function getImageUrl(url: string) {
-  if (!url) return ''
-  if (url.startsWith('http://') || url.startsWith('https://')) return url
-  if (url.startsWith('/api/')) return url
-  return '/api' + (url.startsWith('/') ? url : '/' + url)
+  if (!url) return '';
+  if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  if (url.startsWith('/api/')) return url;
+  return `/api${url.startsWith('/') ? url : `/${url}`}`;
 }
 
 // 合并保存数据
@@ -195,56 +211,42 @@ function getSaveData(): CarouselSaveParams {
     autoPlay: displayConfig.value.playSettings.autoPlay,
     displayTime: displayConfig.value.playSettings.displayTime * 1000,
     transitionSpeed: displayConfig.value.playSettings.transitionSpeed
-  }
+  };
 }
 
 function handleSave() {
   if (!formData.value.title?.trim()) {
-    message.warning('请输入轮播图标题')
-    return
+    message.warning('请输入轮播图标题');
+    return;
   }
   if (displayConfig.value.images.length === 0) {
-    message.warning('请至少添加一张轮播图片')
-    return
+    message.warning('请至少添加一张轮播图片');
+    return;
   }
-  emit('save', getSaveData())
+  emit('save', getSaveData());
 }
 
 function handleClose() {
-  emit('close')
+  emit('close');
 }
 </script>
 
 <template>
-  <NDrawer
-    :show="visible"
-    :width="640"
-    @update:show="(val) => !val && handleClose()"
-  >
+  <NDrawer :show="visible" :width="640" @update:show="val => !val && handleClose()">
     <NDrawerContent :title="id ? '编辑轮播图' : '新增轮播图'" closable>
       <NSpin :show="loading">
         <NForm label-placement="left" label-width="100">
           <NFormItem label="轮播图标题" required>
-            <NInput
-              v-model:value="formData.title"
-              placeholder="请输入轮播图标题"
-            />
+            <NInput v-model:value="formData.title" placeholder="请输入轮播图标题" />
           </NFormItem>
 
           <NDivider>轮播样式配置</NDivider>
 
           <!-- 轮播样式选择 -->
           <NFormItem label="轮播样式">
-            <NRadioGroup
-              v-model:value="displayConfig.styleId"
-              name="carouselStyle"
-            >
+            <NRadioGroup v-model:value="displayConfig.styleId" name="carouselStyle">
               <NSpace vertical>
-                <NRadio
-                  v-for="option in CAROUSEL_STYLE_OPTIONS"
-                  :key="option.value"
-                  :value="option.value"
-                >
+                <NRadio v-for="option in CAROUSEL_STYLE_OPTIONS" :key="option.value" :value="option.value">
                   {{ option.label }}
                 </NRadio>
               </NSpace>
@@ -253,19 +255,12 @@ function handleClose() {
 
           <!-- 网格列数设置（样式2和4） -->
           <NFormItem v-if="showGridSettings" label="每行图片数">
-            <NInputNumber
-              v-model:value="displayConfig.gridColumns"
-              :min="1"
-              :max="10"
-              style="width: 200px"
-            />
+            <NInputNumber v-model:value="displayConfig.gridColumns" :min="1" :max="10" style="width: 200px" />
           </NFormItem>
 
           <!-- 播放设置 -->
           <NFormItem label="自动播放">
-            <NSwitch
-              v-model:value="displayConfig.playSettings.autoPlay"
-            />
+            <NSwitch v-model:value="displayConfig.playSettings.autoPlay" />
             <span style="margin-left: 8px; color: #909399">
               {{ displayConfig.playSettings.autoPlay ? '已开启' : '已关闭' }}
             </span>
@@ -306,16 +301,10 @@ function handleClose() {
           <!-- 图片列表 -->
           <NFormItem label="轮播图片" required>
             <NSpace vertical :size="12" style="width: 100%">
-              <NButton size="small" @click="addImageItem">
-                添加图片
-              </NButton>
+              <NButton size="small" @click="addImageItem">添加图片</NButton>
 
               <div v-if="displayConfig.images.length > 0" class="image-list">
-                <div
-                  v-for="(item, index) in displayConfig.images"
-                  :key="item.id"
-                  class="image-item"
-                >
+                <div v-for="(item, index) in displayConfig.images" :key="item.id" class="image-item">
                   <div class="image-preview">
                     <NImage
                       v-if="item.url"
@@ -331,31 +320,14 @@ function handleClose() {
                   </div>
 
                   <div class="image-form">
-                    <NInput
-                      v-model:value="item.url"
-                      placeholder="图片URL或上传"
-                      size="small"
-                      @change="() => {}"
-                    />
-                    <NInput
-                      v-model:value="item.description"
-                      placeholder="图片描述"
-                      size="small"
-                    />
+                    <NInput v-model:value="item.url" placeholder="图片URL或上传" size="small" @change="() => {}" />
+                    <NInput v-model:value="item.description" placeholder="图片描述" size="small" />
                     <NSpace align="center">
-                      <NSwitch
-                        v-model:value="item.showDescription"
-                        size="small"
-                      />
+                      <NSwitch v-model:value="item.showDescription" size="small" />
                       <span style="font-size: 12px; color: #909399">显示描述</span>
                     </NSpace>
                     <NSpace align="center">
-                      <NInput
-                        v-model:value="item.link"
-                        placeholder="跳转链接"
-                        size="small"
-                        style="width: 180px"
-                      />
+                      <NInput v-model:value="item.link" placeholder="跳转链接" size="small" style="width: 180px" />
                       <NSelect
                         v-model:value="item.openMode"
                         :options="[
@@ -368,66 +340,37 @@ function handleClose() {
                     </NSpace>
                   </div>
 
-                  <NButton
-                    size="small"
-                    type="error"
-                    @click="removeImageItem(index)"
-                  >
-                    删除
-                  </NButton>
+                  <NButton size="small" type="error" @click="removeImageItem(index)">删除</NButton>
                 </div>
               </div>
 
-              <div v-else class="empty-tip">
-                暂无图片，请点击"添加图片"按钮添加
-              </div>
+              <div v-else class="empty-tip">暂无图片，请点击"添加图片"按钮添加</div>
             </NSpace>
           </NFormItem>
 
           <NDivider>基本信息</NDivider>
 
           <NFormItem label="跳转链接">
-            <NInput
-              v-model:value="formData.linkUrl"
-              placeholder="请输入跳转链接（可选）"
-            />
+            <NInput v-model:value="formData.linkUrl" placeholder="请输入跳转链接（可选）" />
           </NFormItem>
 
           <NFormItem label="跳转方式">
-            <NSelect
-              v-model:value="formData.target"
-              :options="TARGET_OPTIONS"
-              style="width: 200px"
-            />
+            <NSelect v-model:value="formData.target" :options="TARGET_OPTIONS" style="width: 200px" />
           </NFormItem>
 
           <NFormItem label="排序值">
-            <NInputNumber
-              v-model:value="formData.sortOrder"
-              :min="0"
-              :max="9999"
-              style="width: 200px"
-            />
+            <NInputNumber v-model:value="formData.sortOrder" :min="0" :max="9999" style="width: 200px" />
           </NFormItem>
 
           <NFormItem label="显示状态">
-            <NSwitch
-              v-model:value="formData.status"
-              :checked-value="1"
-              :unchecked-value="0"
-            />
+            <NSwitch v-model:value="formData.status" :checked-value="1" :unchecked-value="0" />
             <span style="margin-left: 8px">
               {{ formData.status === 1 ? '显示' : '隐藏' }}
             </span>
           </NFormItem>
 
           <NFormItem label="备注">
-            <NInput
-              v-model:value="formData.remark"
-              type="textarea"
-              :rows="3"
-              placeholder="请输入备注说明（可选）"
-            />
+            <NInput v-model:value="formData.remark" type="textarea" :rows="3" placeholder="请输入备注说明（可选）" />
           </NFormItem>
         </NForm>
       </NSpin>

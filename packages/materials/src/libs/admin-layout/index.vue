@@ -4,10 +4,6 @@ import type { AdminLayoutProps } from '../../types';
 import { LAYOUT_MAX_Z_INDEX, LAYOUT_SCROLL_EL_ID, createLayoutCssVars } from './shared';
 import style from './index.module.css';
 
-defineOptions({
-  name: 'AdminLayout'
-});
-
 const props = withDefaults(defineProps<AdminLayoutProps>(), {
   mode: 'vertical',
   scrollMode: 'content',
@@ -28,12 +24,16 @@ const props = withDefaults(defineProps<AdminLayoutProps>(), {
   rightFooter: false
 });
 
+const emit = defineEmits<Emits>();
+
+defineOptions({
+  name: 'AdminLayout'
+});
+
 interface Emits {
   /** Update siderCollapse */
   (e: 'update:siderCollapse', collapse: boolean): void;
 }
-
-const emit = defineEmits<Emits>();
 
 type SlotFn = (props?: Record<string, unknown>) => any;
 

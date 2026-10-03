@@ -1,9 +1,9 @@
-﻿/**
+/**
  * 系统配置API
  * 用于获取浏览器标题、图标等系统配置
  */
 
-import request from '@/views/design/utils/request'
+import request from '@/views/design/utils/request';
 
 /**
  * 获取系统配置数据
@@ -16,5 +16,5 @@ export function findConfigData() {
     method: 'post',
     data: {},
     withCredentials: true
-  })
+  });
 }

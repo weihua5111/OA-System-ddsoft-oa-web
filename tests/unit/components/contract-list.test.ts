@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { mount, flushPromises } from '@vue/test-utils'
-import { ref, reactive, nextTick } from 'vue'
-import ContractListVue from '@/views/contract/list/index.vue'
+import { nextTick, reactive, ref } from 'vue';
+import { flushPromises, mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import ContractListVue from '@/views/contract/list/index.vue';
 
 // Mock naive-ui
 vi.mock('naive-ui', () => ({
@@ -64,7 +64,7 @@ vi.mock('naive-ui', () => ({
     error: vi.fn(),
     warning: vi.fn()
   })
-}))
+}));
 
 // Mock API
 vi.mock('../api', () => ({
@@ -79,7 +79,7 @@ vi.mock('../api', () => ({
   }),
   deleteContract: vi.fn().mockResolvedValue({ code: 0 }),
   batchDeleteContract: vi.fn().mockResolvedValue({ code: 0 })
-}))
+}));
 
 describe('ContractList 组件测试', () => {
   const createWrapper = () => {
@@ -102,172 +102,172 @@ describe('ContractList 组件测试', () => {
           'contract-table': { template: '<div class="contract-table"></div>' }
         }
       }
-    })
-  }
+    });
+  };
 
   beforeEach(() => {
-    vi.clearAllMocks()
-  })
+    vi.clearAllMocks();
+  });
 
   afterEach(() => {
-    vi.restoreAllMocks()
-  })
+    vi.restoreAllMocks();
+  });
 
   describe('组件挂载测试', () => {
     it('应该正确挂载组件', () => {
-      const wrapper = createWrapper()
-      expect(wrapper.exists()).toBe(true)
-      expect(wrapper.find('.contract-list-page').exists()).toBe(true)
-    })
+      const wrapper = createWrapper();
+      expect(wrapper.exists()).toBe(true);
+      expect(wrapper.find('.contract-list-page').exists()).toBe(true);
+    });
 
     it('应该渲染状态统计卡片', () => {
-      const wrapper = createWrapper()
-      expect(wrapper.find('.status-card').exists()).toBe(true)
-    })
+      const wrapper = createWrapper();
+      expect(wrapper.find('.status-card').exists()).toBe(true);
+    });
 
     it('应该渲染操作栏', () => {
-      const wrapper = createWrapper()
-      expect(wrapper.find('.toolbar-card').exists()).toBe(true)
-    })
-  })
+      const wrapper = createWrapper();
+      expect(wrapper.find('.toolbar-card').exists()).toBe(true);
+    });
+  });
 
   describe('状态初始化测试', () => {
     it('loading 初始为 false', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.loading).toBe(false)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.loading).toBe(false);
+    });
 
     it('contractList 初始为空数组', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(Array.isArray(instance.contractList)).toBe(true)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(Array.isArray(instance.contractList)).toBe(true);
+    });
 
     it('total 初始为 0', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.total).toBe(0)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.total).toBe(0);
+    });
 
     it('pagination 有默认值', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.pagination.pageNo).toBe(1)
-      expect(instance.pagination.pageSize).toBe(10)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.pagination.pageNo).toBe(1);
+      expect(instance.pagination.pageSize).toBe(10);
+    });
 
     it('selectedRowKeys 初始为空', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(Array.isArray(instance.selectedRowKeys)).toBe(true)
-      expect(instance.selectedRowKeys.length).toBe(0)
-    })
-  })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(Array.isArray(instance.selectedRowKeys)).toBe(true);
+      expect(instance.selectedRowKeys.length).toBe(0);
+    });
+  });
 
   describe('状态颜色测试', () => {
     it('statusColors 应该有 5 个颜色', () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.statusColors.length).toBe(5)
-    })
-  })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.statusColors.length).toBe(5);
+    });
+  });
 
   describe('搜索功能测试', () => {
     it('handleSearch 应该重置页码', async () => {
-      const wrapper = createWrapper()
-      await flushPromises()
-      const instance = wrapper.vm as any
-      instance.pagination.pageNo = 5
-      instance.handleSearch({})
-      expect(instance.queryParams.pageNo).toBe(1)
-    })
+      const wrapper = createWrapper();
+      await flushPromises();
+      const instance = wrapper.vm as any;
+      instance.pagination.pageNo = 5;
+      instance.handleSearch({});
+      expect(instance.queryParams.pageNo).toBe(1);
+    });
 
     it('handleReset 应该重置查询参数', async () => {
-      const wrapper = createWrapper()
-      await flushPromises()
-      const instance = wrapper.vm as any
-      instance.handleReset()
-      expect(instance.queryParams.pageNo).toBe(1)
-    })
-  })
+      const wrapper = createWrapper();
+      await flushPromises();
+      const instance = wrapper.vm as any;
+      instance.handleReset();
+      expect(instance.queryParams.pageNo).toBe(1);
+    });
+  });
 
   describe('刷新功能测试', () => {
     it('handleRefresh 应该显示成功消息', async () => {
-      const wrapper = createWrapper()
-      await flushPromises()
-      const instance = wrapper.vm as any
-      instance.handleRefresh()
-      await flushPromises()
-    })
-  })
+      const wrapper = createWrapper();
+      await flushPromises();
+      const instance = wrapper.vm as any;
+      instance.handleRefresh();
+      await flushPromises();
+    });
+  });
 
   describe('分页功能测试', () => {
     it('handlePageChange 应该更新页码', async () => {
-      const wrapper = createWrapper()
-      await flushPromises()
-      const instance = wrapper.vm as any
-      instance.handlePageChange(3)
-      expect(instance.pagination.pageNo).toBe(3)
-      expect(instance.queryParams.pageNo).toBe(3)
-    })
+      const wrapper = createWrapper();
+      await flushPromises();
+      const instance = wrapper.vm as any;
+      instance.handlePageChange(3);
+      expect(instance.pagination.pageNo).toBe(3);
+      expect(instance.queryParams.pageNo).toBe(3);
+    });
 
     it('handlePageSizeChange 应该更新 pageSize', async () => {
-      const wrapper = createWrapper()
-      await flushPromises()
-      const instance = wrapper.vm as any
-      instance.handlePageSizeChange(20)
-      expect(instance.pagination.pageSize).toBe(20)
-      expect(instance.pagination.pageNo).toBe(1)
-    })
-  })
+      const wrapper = createWrapper();
+      await flushPromises();
+      const instance = wrapper.vm as any;
+      instance.handlePageSizeChange(20);
+      expect(instance.pagination.pageSize).toBe(20);
+      expect(instance.pagination.pageNo).toBe(1);
+    });
+  });
 
   describe('选择功能测试', () => {
     it('handleSelectionChange 应该更新选中项', async () => {
-      const wrapper = createWrapper()
-      await flushPromises()
-      const instance = wrapper.vm as any
-      const keys = ['1', '2']
-      const rows = [{ id: '1' }, { id: '2' }]
-      instance.handleSelectionChange(keys as any, rows)
-      expect(instance.selectedRowKeys.length).toBe(2)
-    })
+      const wrapper = createWrapper();
+      await flushPromises();
+      const instance = wrapper.vm as any;
+      const keys = ['1', '2'];
+      const rows = [{ id: '1' }, { id: '2' }];
+      instance.handleSelectionChange(keys as any, rows);
+      expect(instance.selectedRowKeys.length).toBe(2);
+    });
 
     it('handleCancelSelect 应该清空选中项', async () => {
-      const wrapper = createWrapper()
-      await flushPromises()
-      const instance = wrapper.vm as any
-      instance.selectedRowKeys = ['1', '2']
-      instance.handleCancelSelect()
-      expect(instance.selectedRowKeys.length).toBe(0)
-    })
-  })
+      const wrapper = createWrapper();
+      await flushPromises();
+      const instance = wrapper.vm as any;
+      instance.selectedRowKeys = ['1', '2'];
+      instance.handleCancelSelect();
+      expect(instance.selectedRowKeys.length).toBe(0);
+    });
+  });
 
   describe('批量操作测试', () => {
     it('handleBatchDelete 无选中时显示警告', async () => {
-      const wrapper = createWrapper()
-      await flushPromises()
-      const instance = wrapper.vm as any
-      instance.selectedRowKeys = []
-      instance.handleBatchDelete()
-      await flushPromises()
-    })
+      const wrapper = createWrapper();
+      await flushPromises();
+      const instance = wrapper.vm as any;
+      instance.selectedRowKeys = [];
+      instance.handleBatchDelete();
+      await flushPromises();
+    });
 
     it('handleBatchExport 应该显示成功消息', async () => {
-      const wrapper = createWrapper()
-      await flushPromises()
-      const instance = wrapper.vm as any
-      instance.selectedRowKeys = ['1', '2']
-      instance.handleBatchExport()
-    })
-  })
+      const wrapper = createWrapper();
+      await flushPromises();
+      const instance = wrapper.vm as any;
+      instance.selectedRowKeys = ['1', '2'];
+      instance.handleBatchExport();
+    });
+  });
 
   describe('导航功能测试', () => {
     it('goToAddContract 应该导航到新增页面', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      instance.goToAddContract()
-      expect(instance.router.push).toHaveBeenCalled()
-    })
-  })
-})
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      instance.goToAddContract();
+      expect(instance.router.push).toHaveBeenCalled();
+    });
+  });
+});

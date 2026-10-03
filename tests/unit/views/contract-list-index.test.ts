@@ -2,28 +2,46 @@
  * Contract List Index 合同列表管理页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api', () => ({
   fetchContractList: vi.fn(),
   fetchContractStatusList: vi.fn(),
   deleteContract: vi.fn(),
-  batchDeleteContract: vi.fn(),
+  batchDeleteContract: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/contract/list', name: 'contractlist', component: { template: '<div>ContractList</div>' } },
+  { path: '/contract/list', name: 'contractlist', component: { template: '<div>ContractList</div>' } }
 ];
 
 const mockContractList = {
   code: '0',
   data: [
-    { id: '1', name: '测试合同1', type: 1, paymentType: 1, status: 'pending', contractMoney: 100000, payment: 50000, gathering: 30000 },
-    { id: '2', name: '测试合同2', type: 2, paymentType: 2, status: 'performing', contractMoney: 200000, payment: 100000, gathering: 50000 },
+    {
+      id: '1',
+      name: '测试合同1',
+      type: 1,
+      paymentType: 1,
+      status: 'pending',
+      contractMoney: 100000,
+      payment: 50000,
+      gathering: 30000
+    },
+    {
+      id: '2',
+      name: '测试合同2',
+      type: 2,
+      paymentType: 2,
+      status: 'performing',
+      contractMoney: 200000,
+      payment: 100000,
+      gathering: 50000
+    }
   ],
-  totalCount: 2,
+  totalCount: 2
 };
 
 const mockStatusList = {
@@ -33,8 +51,8 @@ const mockStatusList = {
     { id: 2, name: '签署中', num: 300000, percent: 15 },
     { id: 3, name: '履行中', num: 800000, percent: 40 },
     { id: 4, name: '已违约', num: 100000, percent: 5 },
-    { id: 5, name: '已完成', num: 300000, percent: 15 },
-  ],
+    { id: 5, name: '已完成', num: 300000, percent: 15 }
+  ]
 };
 
 describe('Contract List Index - 页面加载测试', () => {
@@ -91,7 +109,7 @@ describe('Contract List Index - 搜索筛选测试', () => {
     const buildQueryParams = (params: any) => ({
       pageNo: 1,
       pageSize: 10,
-      ...params,
+      ...params
     });
     const params = buildQueryParams({ status: 'pending' });
     expect(params.status).toBe('pending');

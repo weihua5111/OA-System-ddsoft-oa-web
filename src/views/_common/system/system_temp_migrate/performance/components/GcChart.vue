@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * GC图表组件 - GC Chart
  *
@@ -6,12 +6,9 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + ECharts
  */
-import { defineOptions, ref, watch, onMounted, onUnmounted } from 'vue';
-import { NSpin, NTag, NSpace } from 'naive-ui';
-
+import { defineOptions, onMounted, onUnmounted, ref, watch } from 'vue';
+import { NSpace, NSpin, NTag } from 'naive-ui';
 import * as echarts from 'echarts';
-
-defineOptions({ name: 'GcChart' });
 
 const props = defineProps<{
   data?: {
@@ -24,6 +21,8 @@ const props = defineProps<{
   loading?: boolean;
   height?: string;
 }>();
+
+defineOptions({ name: 'GcChart' });
 
 // 图表引用
 const chartRef = ref<HTMLDivElement | null>(null);
@@ -206,9 +205,13 @@ function getFullGCStatusColor(): string {
 }
 
 // 监听数据变化
-watch(() => props.data, () => {
-  updateChart();
-}, { deep: true });
+watch(
+  () => props.data,
+  () => {
+    updateChart();
+  },
+  { deep: true }
+);
 
 // 生命周期
 onMounted(() => {
@@ -237,9 +240,7 @@ onUnmounted(() => {
           <NTag :style="{ backgroundColor: getFullGCStatusColor(), color: '#fff' }" size="small">
             Full GC: {{ data.fullGCCount || 0 }}次 / {{ data.fullGCTime || 0 }}ms
           </NTag>
-          <NTag type="info" size="small">
-            平均: {{ getAvgGCTime() }}ms
-          </NTag>
+          <NTag type="info" size="small">平均: {{ getAvgGCTime() }}ms</NTag>
         </NSpace>
       </div>
       <div ref="chartRef" :style="{ width: '100%', height: chartHeight }"></div>

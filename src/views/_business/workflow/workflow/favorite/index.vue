@@ -10,16 +10,13 @@
  * 4. 查看流程详情
  */
 import { defineOptions } from 'vue';
+import { computed, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { reactive, ref, computed, onMounted, h } from 'vue';
-import { NCard, NDataTable, NButton, NInput, NSpace, NTag, NPopconfirm, NEmpty, NSpin, useMessage } from 'naive-ui';
+import { NButton, NCard, NDataTable, NEmpty, NInput, NPopconfirm, NSpace, NSpin, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
-import { $t } from '@/locales';
-import { fetchFavoriteList, fetchCancelFavorite } from '@/service/api/workflow';
+import { fetchCancelFavorite, fetchFavoriteList } from '@/service/api/workflow';
 import type { FlowInstance } from '@/service/api/workflow/types';
+import { $t } from '@/locales';
 
 defineOptions({ name: 'WorkflowFavoriteIndex' });
 
@@ -99,7 +96,7 @@ const columns = computed<DataTableColumns<FlowInstance>>(() => [
     title: $t('workflow.processStatus'),
     key: 'status',
     width: 100,
-    render: (row) => {
+    render: row => {
       const statusMap: Record<string, { type: 'success' | 'warning' | 'error' | 'info' | 'default'; label: string }> = {
         running: { type: 'success', label: $t('workflow.status.running') },
         pending: { type: 'warning', label: $t('workflow.status.pending') },
@@ -115,7 +112,7 @@ const columns = computed<DataTableColumns<FlowInstance>>(() => [
     key: 'actions',
     width: 150,
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       const buttons = [];
 
       // 查看
@@ -273,11 +270,7 @@ onMounted(() => {
         striped
       />
 
-      <NEmpty
-        v-if="!loading && tableData.length === 0"
-        :description="$t('workflow.noData')"
-        class="mt-8"
-      >
+      <NEmpty v-if="!loading && tableData.length === 0" :description="$t('workflow.noData')" class="mt-8">
         <template #icon>
           <Icon icon="material-symbols:star-outline" class="text-4xl text-gray-400" aria-hidden="true" />
         </template>

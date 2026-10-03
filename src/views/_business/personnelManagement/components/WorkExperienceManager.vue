@@ -6,16 +6,8 @@
  */
 import { ref, watch } from 'vue';
 import { NButton, NIcon, NInput, NSelect, NSpace, NTable, useMessage } from 'naive-ui';
-
-import {
-  CreateOutline,
-  AddOutline,
-  CloseOutline,
-  CheckmarkOutline
-} from '@vicons/ionicons5';;;
+import { AddOutline, CheckmarkOutline, CloseOutline, CreateOutline } from '@vicons/ionicons5';
 import type { UserJobInfo } from '@/types/api/personnel';
-
-defineOptions({ name: 'WorkExperienceManager' });
 
 const props = defineProps<{
   userId: string;
@@ -28,15 +20,21 @@ const emit = defineEmits<{
   (e: 'save'): void;
 }>();
 
+defineOptions({ name: 'WorkExperienceManager' });
+
 const message = useMessage();
 
 // 本地数据
 const localData = ref<UserJobInfo[]>([]);
 
 // 复制外部数据到本地
-watch(() => props.data, (val) => {
-  localData.value = val ? [...val] : [];
-}, { immediate: true, deep: true });
+watch(
+  () => props.data,
+  val => {
+    localData.value = val ? [...val] : [];
+  },
+  { immediate: true, deep: true }
+);
 
 // 编辑状态
 const editIndex = ref<number | null>(null);
@@ -121,35 +119,19 @@ function handleCancel() {
     <div class="section-header">
       <span class="section-title">工作信息</span>
       <div class="section-actions">
-        <NButton
-          v-if="editable && editIndex === null"
-          size="small"
-          type="primary"
-          @click="handleAdd"
-        >
+        <NButton v-if="editable && editIndex === null" size="small" type="primary" @click="handleAdd">
           <template #icon>
             <NIcon aria-hidden="true"><AddOutline /></NIcon>
           </template>
           新建
         </NButton>
-        <NButton
-          v-if="editable && editIndex !== null"
-          size="small"
-          type="success"
-          @click="handleSave"
-        >
+        <NButton v-if="editable && editIndex !== null" size="small" type="success" @click="handleSave">
           <template #icon>
             <NIcon aria-hidden="true"><CheckmarkOutline /></NIcon>
           </template>
           保存
         </NButton>
-        <NButton
-          v-if="editable && editIndex !== null"
-          size="small"
-          @click="handleCancel"
-        >
-          取消
-        </NButton>
+        <NButton v-if="editable && editIndex !== null" size="small" @click="handleCancel">取消</NButton>
       </div>
     </div>
 
@@ -175,26 +157,16 @@ function handleCancel() {
               format="yyyy-MM-dd"
               clearable
               style="width: 100%"
-              @update:value="(ts) => handleStartDateChange(ts, index)"
+              @update:value="ts => handleStartDateChange(ts, index)"
             />
             <span v-else>{{ item.stratDate || '-' }}</span>
           </td>
           <td>
-            <NInput
-              v-if="editIndex === index"
-              v-model:value="item.unitName"
-              placeholder="单位名称"
-              size="small"
-            />
+            <NInput v-if="editIndex === index" v-model:value="item.unitName" placeholder="单位名称" size="small" />
             <span v-else>{{ item.unitName || '-' }}</span>
           </td>
           <td>
-            <NInput
-              v-if="editIndex === index"
-              v-model:value="item.post"
-              placeholder="岗位"
-              size="small"
-            />
+            <NInput v-if="editIndex === index" v-model:value="item.post" placeholder="岗位" size="small" />
             <span v-else>{{ item.post || '-' }}</span>
           </td>
           <td>
@@ -205,26 +177,16 @@ function handleCancel() {
               format="yyyy-MM-dd"
               clearable
               style="width: 100%"
-              @update:value="(ts) => handleEndDateChange(ts, index)"
+              @update:value="ts => handleEndDateChange(ts, index)"
             />
             <span v-else>{{ item.endDate || '-' }}</span>
           </td>
           <td>
-            <NInput
-              v-if="editIndex === index"
-              v-model:value="item.certificate"
-              placeholder="离职证明"
-              size="small"
-            />
+            <NInput v-if="editIndex === index" v-model:value="item.certificate" placeholder="离职证明" size="small" />
             <span v-else>{{ item.certificate || '-' }}</span>
           </td>
           <td>
-            <NInput
-              v-if="editIndex === index"
-              v-model:value="item.remarks"
-              placeholder="备注"
-              size="small"
-            />
+            <NInput v-if="editIndex === index" v-model:value="item.remarks" placeholder="备注" size="small" />
             <span v-else>{{ item.remarks || '-' }}</span>
           </td>
           <td v-if="editable">
@@ -244,9 +206,7 @@ function handleCancel() {
           </td>
         </tr>
         <tr v-if="localData.length === 0">
-          <td :colspan="editable ? 7 : 6" class="empty-cell">
-            暂无工作经历
-          </td>
+          <td :colspan="editable ? 7 : 6" class="empty-cell">暂无工作经历</td>
         </tr>
       </tbody>
     </NTable>

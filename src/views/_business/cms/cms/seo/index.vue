@@ -1,9 +1,26 @@
 <script setup lang="ts">
 import { h, reactive, ref } from 'vue';
-import { NButton, NCard, NDataTable, NForm, NFormItem, NGrid, NInput, NPagination, NPopconfirm, NSelect, NSpace, NSwitch, NTag, NText, NTooltip, NAlert, NModal, NFormItemGi } from 'naive-ui';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NForm,
+  NFormItem,
+  NFormItemGi,
+  NGrid,
+  NInput,
+  NModal,
+  NPagination,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTag,
+  NText,
+  NTooltip
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import { useBoolean, useLoading } from '@sa/hooks';
 import {
   fetchBatchUpdateSeoConfig,
@@ -95,10 +112,8 @@ const columns: DataTableColumns<Api.Cms.SeoConfig> = [
     width: 80,
     align: 'center',
     render: row =>
-      h(
-        NTag,
-        { type: row.isEnabled === '1' ? 'success' : 'default', size: 'small' },
-        () => (row.isEnabled === '1' ? '启用' : '禁用')
+      h(NTag, { type: row.isEnabled === '1' ? 'success' : 'default', size: 'small' }, () =>
+        row.isEnabled === '1' ? '启用' : '禁用'
       )
   },
   {
@@ -116,14 +131,19 @@ const columns: DataTableColumns<Api.Cms.SeoConfig> = [
       const actions = [];
       if (hasAuth('cms:seo:edit')) {
         actions.push(
-          h(NTooltip, null, {
-            default: () => $t('common.edit')
-          }, h(ButtonIcon, {
-            text: true,
-            type: 'primary',
-            icon: 'material-symbols:drive-file-rename-outline-outline',
-            onClick: () => handleEdit(row)
-          }))
+          h(
+            NTooltip,
+            null,
+            {
+              default: () => $t('common.edit')
+            },
+            h(ButtonIcon, {
+              text: true,
+              type: 'primary',
+              icon: 'material-symbols:drive-file-rename-outline-outline',
+              onClick: () => handleEdit(row)
+            })
+          )
         );
       }
       if (hasAuth('cms:seo:remove')) {
@@ -133,9 +153,14 @@ const columns: DataTableColumns<Api.Cms.SeoConfig> = [
             { onPositiveClick: () => handleDelete(row.id!) },
             {
               trigger: () =>
-                h(NTooltip, null, {
-                  default: () => $t('common.delete')
-                }, h(ButtonIcon, { text: true, type: 'error', icon: 'material-symbols:delete-outline' })),
+                h(
+                  NTooltip,
+                  null,
+                  {
+                    default: () => $t('common.delete')
+                  },
+                  h(ButtonIcon, { text: true, type: 'error', icon: 'material-symbols:delete-outline' })
+                ),
               default: () => $t('common.confirmDelete')
             }
           )
@@ -244,7 +269,7 @@ fetchData();
       </NForm>
     </NCard>
 
-    <NCard :bordered="false" size="small" class="card-wrapper flex-1 overflow-auto">
+    <NCard :bordered="false" size="small" class="flex-1 overflow-auto card-wrapper">
       <template #header>
         <NSpace align="center">
           <span>{{ $t('page.cms.seo.title') || 'SEO配置列表' }}</span>

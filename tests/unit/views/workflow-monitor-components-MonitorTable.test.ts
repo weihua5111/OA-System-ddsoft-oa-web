@@ -4,10 +4,10 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
-  fetchMonitorList: vi.fn(),
+  fetchMonitorList: vi.fn()
 }));
 
 describe('MonitorTable - 表格初始化测试', () => {
@@ -19,9 +19,7 @@ describe('MonitorTable - 表格初始化测试', () => {
     const { fetchMonitorList } = await import('@/service/api/workflow');
     (fetchMonitorList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: [
-        { id: '1', processName: '请假流程', instanceCount: 10 },
-      ],
+      data: [{ id: '1', processName: '请假流程', instanceCount: 10 }]
     });
 
     const result = await fetchMonitorList();
@@ -34,7 +32,7 @@ describe('MonitorTable - 状态监控测试', () => {
     const statusMap: Record<string, { label: string; color: string }> = {
       running: { label: '运行中', color: 'success' },
       suspended: { label: '已挂起', color: 'warning' },
-      ended: { label: '已结束', color: 'default' },
+      ended: { label: '已结束', color: 'default' }
     };
     expect(statusMap.running.label).toBe('运行中');
   });

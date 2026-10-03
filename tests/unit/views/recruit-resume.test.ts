@@ -2,27 +2,30 @@
  * 招聘简历管理测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/recruit', () => ({
   fetchResumeList: vi.fn(),
   fetchResumeDetail: vi.fn(),
   fetchResumeUpdate: vi.fn(),
-  fetchResumeDownload: vi.fn(),
+  fetchResumeDownload: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/recruit/resume', name: 'recruitresume', component: { template: '<div>RecruitResume</div>' } },
+  { path: '/recruit/resume', name: 'recruitresume', component: { template: '<div>RecruitResume</div>' } }
 ];
 
-const mockResumeList = createPaginatedResponse([
-  { id: 1, name: '张三', position: '前端工程师', status: 'interview', applyTime: '2024-01-10', source: '招聘网站' },
-  { id: 2, name: '李四', position: '前端工程师', status: 'screening', applyTime: '2024-01-12', source: '内推' },
-  { id: 3, name: '王五', position: '后端工程师', status: 'hired', applyTime: '2024-01-05', source: '猎头' },
-], 3);
+const mockResumeList = createPaginatedResponse(
+  [
+    { id: 1, name: '张三', position: '前端工程师', status: 'interview', applyTime: '2024-01-10', source: '招聘网站' },
+    { id: 2, name: '李四', position: '前端工程师', status: 'screening', applyTime: '2024-01-12', source: '内推' },
+    { id: 3, name: '王五', position: '后端工程师', status: 'hired', applyTime: '2024-01-05', source: '猎头' }
+  ],
+  3
+);
 
 describe('招聘简历管理 - 页面加载', () => {
   let router: ReturnType<typeof createRouter>;
@@ -55,7 +58,9 @@ describe('招聘简历管理 - 页面加载', () => {
 });
 
 describe('招聘简历管理 - 数据请求', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('应正确更新简历状态', async () => {
     const { fetchResumeUpdate } = await import('@/service/api/recruit');
@@ -66,7 +71,10 @@ describe('招聘简历管理 - 数据请求', () => {
 
   it('应正确下载简历', async () => {
     const { fetchResumeDownload } = await import('@/service/api/recruit');
-    (fetchResumeDownload as ReturnType<typeof vi.fn>).mockResolvedValue({ code: 200, data: { url: '/files/resume.pdf' } });
+    (fetchResumeDownload as ReturnType<typeof vi.fn>).mockResolvedValue({
+      code: 200,
+      data: { url: '/files/resume.pdf' }
+    });
     const result = await fetchResumeDownload(1);
     expect(result.data.url).toBeTruthy();
   });
@@ -124,7 +132,7 @@ describe('招聘简历管理 - 数据显示', () => {
         interview: '面试中',
         offer: '待入职',
         hired: '已入职',
-        rejected: '已淘汰',
+        rejected: '已淘汰'
       };
       return map[status] || '未知';
     };

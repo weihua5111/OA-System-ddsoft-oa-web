@@ -9,12 +9,25 @@
  * 3. 支持快捷入口跳转
  * 4. 支持专题角标数字显示
  */
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NGrid, NGi, NIcon, NEmpty, NSpin, NBadge, NInput, NTag, useMessage, NSpace, NButton, NAvatar, NTooltip } from 'naive-ui';
+import {
+  NAvatar,
+  NBadge,
+  NButton,
+  NCard,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NSpace,
+  NSpin,
+  NTag,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
 import type { SelectOption } from 'naive-ui';
-
-
 
 const router = useRouter();
 const message = useMessage();
@@ -147,10 +160,11 @@ const filteredTopics = computed(() => {
   // 按关键词搜索
   if (searchKeyword.value) {
     const keyword = searchKeyword.value.toLowerCase();
-    result = result.filter(topic =>
-      topic.title.toLowerCase().includes(keyword) ||
-      topic.description.toLowerCase().includes(keyword) ||
-      topic.items.some(item => item.name.toLowerCase().includes(keyword))
+    result = result.filter(
+      topic =>
+        topic.title.toLowerCase().includes(keyword) ||
+        topic.description.toLowerCase().includes(keyword) ||
+        topic.items.some(item => item.name.toLowerCase().includes(keyword))
     );
   }
 
@@ -160,15 +174,15 @@ const filteredTopics = computed(() => {
 // 获取图标组件
 function getIconComponent(iconName: string) {
   const iconMap: Record<string, any> = {
-    'person': PersonOutline,
-    'business': BriefcaseOutline,
-    'document': DocumentTextOutline,
-    'settings': SettingsOutline,
-    'heart': HeartOutline,
-    'cart': CarOutline,
-    'car': CarOutline,
-    'construct': ConstructOutline,
-    'ellipsis': EllipsisHorizontalOutline
+    person: PersonOutline,
+    business: BriefcaseOutline,
+    document: DocumentTextOutline,
+    settings: SettingsOutline,
+    heart: HeartOutline,
+    cart: CarOutline,
+    car: CarOutline,
+    construct: ConstructOutline,
+    ellipsis: EllipsisHorizontalOutline
   };
   return iconMap[iconName] || BusinessOutline;
 }
@@ -210,11 +224,7 @@ onMounted(() => {
 
 <template>
   <div class="affairs-topic-panel">
-    <NCard
-      :bordered="false"
-      :body-style="{ padding: '0' }"
-      style="border-radius: 8px"
-    >
+    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 8px">
       <template #header>
         <div class="panel-header">
           <span class="panel-title">
@@ -227,7 +237,7 @@ onMounted(() => {
               placeholder="搜索专题"
               size="small"
               clearable
-              style="width: 160px; margin-right: 8px;"
+              style="width: 160px; margin-right: 8px"
               @keyup.enter="handleSearch(searchKeyword)"
             >
               <template #prefix>
@@ -238,7 +248,8 @@ onMounted(() => {
               :component="EllipsisHorizontalOutline"
               :size="26"
               class="more-icon"
-              @click="gotoAffairsCenter" aria-hidden="true"
+              aria-hidden="true"
+              @click="gotoAffairsCenter"
             />
           </div>
         </div>
@@ -255,33 +266,31 @@ onMounted(() => {
               :strong="true"
               checkable
               :checked="selectedCategory === option.value"
+              style="margin-right: 8px; cursor: pointer"
               @update:checked="handleCategoryChange(option.value as string | null)"
-              style="margin-right: 8px; cursor: pointer;"
             >
               {{ option.label }}
             </NTag>
           </div>
 
           <!-- 专题列表 -->
-          <div class="topics-grid" v-if="filteredTopics.length > 0">
-            <div
-              v-for="topic in filteredTopics"
-              :key="topic.id"
-              class="topic-card"
-            >
-              <div class="topic-header" @click="openTopicDetail(topic)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <div v-if="filteredTopics.length > 0" class="topics-grid">
+            <div v-for="topic in filteredTopics" :key="topic.id" class="topic-card">
+              <div
+                class="topic-header"
+                role="button"
+                tabindex="0"
+                @click="openTopicDetail(topic)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <div class="topic-icon" :style="{ backgroundColor: topic.color + '15', color: topic.color }">
                   <NIcon :component="getIconComponent(topic.icon)" :size="28" aria-hidden="true" />
                 </div>
                 <div class="topic-info">
                   <div class="topic-title">
                     {{ topic.title }}
-                    <NBadge
-                      v-if="topic.num && topic.num > 0"
-                      :value="topic.num"
-                      :max="99"
-                      :offset="[-5, 5]"
-                    />
+                    <NBadge v-if="topic.num && topic.num > 0" :value="topic.num" :max="99" :offset="[-5, 5]" />
                   </div>
                   <div class="topic-desc">{{ topic.description }}</div>
                 </div>
@@ -289,21 +298,22 @@ onMounted(() => {
               </div>
 
               <div class="topic-items">
-                <NTooltip
-                  v-for="item in topic.items.slice(0, 4)"
-                  :key="item.id"
-                  trigger="hover"
-                >
+                <NTooltip v-for="item in topic.items.slice(0, 4)" :key="item.id" trigger="hover">
                   <template #trigger>
-                    <div class="item-tag" @click="openAffairItem(item, topic)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                    <div
+                      class="item-tag"
+                      role="button"
+                      tabindex="0"
+                      @click="openAffairItem(item, topic)"
+                      @keydown.enter.prevent="$event.currentTarget?.click()"
+                      @keydown.space.prevent="$event.currentTarget?.click()"
+                    >
                       {{ item.name }}
                     </div>
                   </template>
                   {{ item.name }}
                 </NTooltip>
-                <div v-if="topic.items.length > 4" class="more-items">
-                  +{{ topic.items.length - 4 }}
-                </div>
+                <div v-if="topic.items.length > 4" class="more-items">+{{ topic.items.length - 4 }}</div>
               </div>
             </div>
           </div>
@@ -380,7 +390,13 @@ onMounted(() => {
   background: var(--hover-bg-color);
   border-radius: 8px;
   padding: 16px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   cursor: pointer;
 }
 
@@ -454,7 +470,13 @@ onMounted(() => {
   font-size: 12px;
   color: #666;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .item-tag:hover {

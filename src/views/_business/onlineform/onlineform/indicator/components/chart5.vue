@@ -4,9 +4,8 @@
  * @author chenweihua
  * @description 展示关联数据的柱状图对比
  */
-import { ref, onMounted, onUnmounted, watch } from 'vue';
-import { NCard, NText, NIcon, NSpace } from 'naive-ui';
-
+import { onMounted, onUnmounted, ref, watch } from 'vue';
+import { NCard, NIcon, NSpace, NText } from 'naive-ui';
 import * as echarts from 'echarts';
 
 interface AssociationData {
@@ -73,7 +72,7 @@ function updateChart() {
       type: 'value',
       axisLabel: {
         formatter: (value: number) => {
-          if (value >= 10000) return (value / 10000).toFixed(1) + '万';
+          if (value >= 10000) return `${(value / 10000).toFixed(1)}万`;
           return value.toString();
         }
       }
@@ -131,18 +130,18 @@ function handleResize() {
 </script>
 
 <template>
-  <n-card class="chart5-card" :content-style="{ padding: '16px' }">
+  <NCard class="chart5-card" :content-style="{ padding: '16px' }">
     <template #header>
-      <n-space align="center">
-        <n-icon size="18" color="#1890ff" aria-hidden="true">
-          <bar-icon />
-        </n-icon>
-        <n-text strong>关联数据</n-text>
-      </n-space>
+      <NSpace align="center">
+        <NIcon size="18" color="#1890ff" aria-hidden="true">
+          <BarIcon />
+        </NIcon>
+        <NText strong>关联数据</NText>
+      </NSpace>
     </template>
 
     <div ref="chartRef" class="chart-container"></div>
-  </n-card>
+  </NCard>
 </template>
 
 <style scoped>

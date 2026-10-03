@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 
+const emit = defineEmits<Emits>();
+
 defineOptions({
   name: 'TaskIntegration'
 });
@@ -9,8 +11,6 @@ interface Emits {
   (e: 'update'): void;
   (e: 'close'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 /** 弹窗显示状态 */
 const isModalVisible = ref(false);

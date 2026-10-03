@@ -1,139 +1,16 @@
-<template>
-  <div class="slice-uploader">
-    <!-- 上传区域 -->
-    <div
-      class="upload-zone"
-      :class="{ 'drag-over': isDragOver }"
-      @dragover.prevent="handleDragOver"
-      @dragleave="handleDragLeave"
-      @drop.prevent="handleDrop"
-      @click="triggerFileInput"
-     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-      <input
-        ref="fileInputRef"
-        type="file"
-        :multiple="multiple"
-        :accept="accept"
-        style="display: none"
-        @change="handleFileChange"
-      />
-      <n-icon class="upload-icon" aria-hidden="true"><Upload /></n-icon>
-      <div class="upload-text">
-        <p>将文件拖拽到此处，或<span class="link">点击上传</span></p>
-        <p class="hint">支持大文件分片上传，自动秒传（相同文件不重复上传）</p>
-      </div>
-    </div>
-
-    <!-- 上传队列 -->
-    <div v-if="uploadQueue.length > 0" class="upload-queue">
-      <div
-        v-for="item in uploadQueue"
-        :key="item.id"
-        class="upload-item"
-      >
-        <div class="item-info">
-          <FileIcons :type="getFileIconType(item.file.name)" :size="24" :style="{ color: getFileIconColor(item.file.name) }" class="file-icon" />
-          <div class="file-detail">
-            <div class="file-name">{{ item.file.name }}</div>
-            <div class="file-size">{{ formatSize(item.file.size) }}</div>
-          </div>
-        </div>
-        
-        <div class="item-status">
-          <!-- 待上传 -->
-          <template v-if="item.status === 'pending'">
-            <n-tag type="info" size="small">等待上传</n-tag>
-          </template>
-          
-          <!-- 秒传成功 -->
-          <template v-else-if="item.status === 'quick'">
-            <n-tag type="success" size="small">
-              <template #icon>
-                <n-icon aria-hidden="true"><Check /></n-icon>
-              </template>
-              秒传成功
-            </n-tag>
-          </template>
-          
-          <!-- 上传中 -->
-          <template v-else-if="item.status === 'uploading'">
-            <div class="progress-wrapper">
-              <n-progress
-                type="line"
-                :percentage="item.progress"
-                :stroke-width="6"
-                :show-indicator="true"
-                :format="(val: number) => `${val}%`"
-              />
-              <span class="progress-text">
-                {{ item.uploadedSlices }}/{{ item.totalSlices }} 分片
-              </span>
-            </div>
-          </template>
-          
-          <!-- 合并中 -->
-          <template v-else-if="item.status === 'merging'">
-            <n-tag type="warning" size="small">合并中...</n-tag>
-          </template>
-          
-          <!-- 上传成功 -->
-          <template v-else-if="item.status === 'success'">
-            <n-tag type="success" size="small">
-              <template #icon>
-                <n-icon aria-hidden="true"><Check /></n-icon>
-              </template>
-              上传成功
-            </n-tag>
-          </template>
-          
-          <!-- 上传失败 -->
-          <template v-else-if="item.status === 'error'">
-            <n-tag type="error" size="small">上传失败</n-tag>
-            <n-button text type="primary" size="small" @click="retryUpload(item)">
-              重试
-            </n-button>
-          </template>
-        </div>
-        
-        <div class="item-actions">
-          <n-button
-            v-if="item.status === 'uploading'"
-            text
-            type="error"
-            size="small"
-            @click="cancelUpload(item)"
-          >
-            取消
-          </n-button>
-          <n-button
-            v-if="item.status === 'success'"
-            text
-            type="primary"
-            size="small"
-            @click="removeFromQueue(item)"
-          >
-            移除
-          </n-button>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
-
-import { Upload, Check } from '@element-plus/icons-vue';
-import FileIcons from './FileIcons.vue';
+import { Check, Upload } from '@element-plus/icons-vue';
 import {
-  sliceQuickUploadCheck,
+  sliceCancel,
   sliceInit,
-  sliceUpload,
-  sliceUploaded,
   sliceMerge,
-  sliceCancel
+  sliceQuickUploadCheck,
+  sliceUpload,
+  sliceUploaded
 } from '@/service/api/filemanager';
+import FileIcons from './FileIcons.vue';
 
 // ==================== 类型定义 ====================
 interface UploadItem {
@@ -160,10 +37,7 @@ interface Emits {
   (e: 'error', error: string): void;
 }
 
-// ==================== 常量 ====================
-
-const DEFAULT_SLICE_SIZE = 5 * 1024 * 1024; // 5MB
-const CHUNK_SIZE = 1024 * 1024; // 1MB for progress calculation
+// 1MB for progress calculation
 
 // ==================== 组件状态 ====================
 
@@ -171,11 +45,12 @@ const props = withDefaults(defineProps<Props>(), {
   multiple: true,
   accept: '',
   maxSize: 500, // 500MB
-  parentId: 0,
+  parentId: 0
 });
+const emit = defineEmits<Emits>(); // ==================== 常量 ====================
 
-const emit = defineEmits<Emits>();
-
+const DEFAULT_SLICE_SIZE = 5 * 1024 * 1024; // 5MB
+const CHUNK_SIZE = 1024 * 1024;
 const message = useMessage();
 const fileInputRef = ref<HTMLInputElement>();
 const isDragOver = ref(false);
@@ -235,18 +110,18 @@ const addFilesToQueue = async (files: File[]) => {
       message.warning(`文件 ${file.name} 超过最大限制 ${props.maxSize}MB`);
       continue;
     }
-    
+
     const item: UploadItem = {
       id: generateId(),
       file,
       status: 'pending',
       progress: 0,
       uploadedSlices: 0,
-      totalSlices: 0,
+      totalSlices: 0
     };
-    
+
     uploadQueue.value.push(item);
-    
+
     // 自动开始上传
     await startUpload(item);
   }
@@ -260,16 +135,16 @@ const startUpload = async (item: UploadItem) => {
     // 计算文件MD5
     item.status = 'uploading';
     const fileMd5 = await calculateFileMd5(item.file);
-    
+
     // 1. 秒传验证
     // ✅ 20260604-已对齐：统一参数名
     const quickCheckResult = await sliceQuickUploadCheck({
       fileName: item.file.name,
       fileSize: item.file.size,
-      fileMd5: fileMd5,  // 保持原名，后端查询用
-      parentId: props.parentId || undefined,
+      fileMd5, // 保持原名，后端查询用
+      parentId: props.parentId || undefined
     });
-    
+
     if (quickCheckResult.data?.quickUpload) {
       // 秒传成功
       item.status = 'quick';
@@ -278,29 +153,29 @@ const startUpload = async (item: UploadItem) => {
       emit('success', {
         id: quickCheckResult.data.fileId,
         name: item.file.name,
-        url: quickCheckResult.data.filePath,
+        url: quickCheckResult.data.filePath
       });
       message.success(`文件 ${item.file.name} 秒传成功`);
       return;
     }
-    
+
     // 2. 初始化分片上传
     // ✅ 20260604-已对齐：补充参数并与后端 SliceInitResult 保持一致
     const fileSuffix = item.file.name.split('.').pop() || '';
     const fileType = getFileType(fileSuffix);
     const totalSlices = Math.ceil(item.file.size / DEFAULT_SLICE_SIZE);
-    
+
     const initResult = await sliceInit({
       fileName: item.file.name,
       fileSize: item.file.size,
-      fileHash: fileMd5,           // ✅ 20260604-已对齐：改名为 fileHash
-      fileSuffix,                  // ✅ 补充
-      fileType,                    // ✅ 补充
+      fileHash: fileMd5, // ✅ 20260604-已对齐：改名为 fileHash
+      fileSuffix, // ✅ 补充
+      fileType, // ✅ 补充
       sliceSize: DEFAULT_SLICE_SIZE,
-      chunkTotal: totalSlices,     // ✅ 20260604-已对齐：添加 chunkTotal
-      parentId: props.parentId || undefined,
+      chunkTotal: totalSlices, // ✅ 20260604-已对齐：添加 chunkTotal
+      parentId: props.parentId || undefined
     });
-    
+
     // ✅ 20260604-已对齐：处理新的返回结构 SliceInitResult
     // 旧系统返回 String (uploadId)，新系统返回 {uploadId, sliceSize, totalSlices, uploadedSlices, message}
     const initData = initResult.data;
@@ -315,23 +190,22 @@ const startUpload = async (item: UploadItem) => {
       item.totalSlices = initData.totalSlices;
       item.uploadedSlices = Array.isArray(initData.uploadedSlices) ? initData.uploadedSlices.length : 0;
     }
-    
+
     if (item.uploadedSlices > 0) {
       item.progress = Math.round((item.uploadedSlices / item.totalSlices) * 100);
     }
-    
+
     // 3. 查询已上传分片（断点续传）
     if (item.uploadedSlices > 0) {
       const uploadedList = await sliceUploaded(item.uploadId!);
       item.uploadedSlices = uploadedList.data?.length || 0;
     }
-    
+
     // 4. 上传剩余分片
     await uploadSlices(item, fileMd5);
-    
+
     // 5. 合并分片
     await mergeSlices(item);
-    
   } catch (error: any) {
     item.status = 'error';
     item.error = error.message || '上传失败';
@@ -345,17 +219,17 @@ const startUpload = async (item: UploadItem) => {
 const uploadSlices = async (item: UploadItem, fileMd5: string) => {
   const totalSlices = item.totalSlices;
   const sliceSize = DEFAULT_SLICE_SIZE;
-  
+
   for (let i = 0; i < totalSlices; i++) {
     // 检查是否已上传
     if (item.uploadedSlices > i) {
       continue;
     }
-    
+
     const start = i * sliceSize;
     const end = Math.min(start + sliceSize, item.file.size);
     const slice = item.file.slice(start, end);
-    
+
     try {
       await sliceUpload(item.uploadId!, i, slice as File);
       item.uploadedSlices = i + 1;
@@ -373,26 +247,26 @@ const uploadSlices = async (item: UploadItem, fileMd5: string) => {
  */
 const mergeSlices = async (item: UploadItem) => {
   item.status = 'merging';
-  
+
   const result = await sliceMerge({
     uploadId: item.uploadId!,
-    parentId: props.parentId || undefined,
+    parentId: props.parentId || undefined
   });
-  
+
   item.status = 'success';
   item.progress = 100;
-  
+
   // ✅ 20260604-已对齐：兼容旧系统和新系统返回格式
   // 旧系统返回 {fileId}，新系统返回 {id, filePath}
   const fileId = result.data?.id ?? result.data?.fileId;
   const filePath = result.data?.filePath;
-  
+
   item.fileId = fileId;
-  
+
   emit('success', {
     id: fileId,
     name: item.file.name,
-    url: filePath,
+    url: filePath
   });
 
   message.success(`文件 ${item.file.name} 上传成功`);
@@ -454,7 +328,7 @@ const calculateFileMd5 = (file: File): Promise<string> => {
     // 只读取前16KB用于快速验证
     const checkSize = Math.min(16 * 1024, file.size);
     const slice = file.slice(0, checkSize);
-    
+
     sliceReader.onload = () => {
       const hashBuffer = sliceReader.result as ArrayBuffer;
       const hashArray = new Uint8Array(hashBuffer);
@@ -464,10 +338,10 @@ const calculateFileMd5 = (file: File): Promise<string> => {
         hash += hashArray[i].toString(16).padStart(2, '0');
       }
       // ✅ 20260604-统一格式：hex(前16KB) + "_" + 文件大小 + "_" + 文件名长度
-      const fullHash = hash + '_' + file.size + '_' + file.name.length;
+      const fullHash = `${hash}_${file.size}_${file.name.length}`;
       resolve(fullHash);
     };
-    
+
     sliceReader.onerror = () => reject(new Error('MD5计算失败'));
     sliceReader.readAsArrayBuffer(slice);
   });
@@ -483,7 +357,7 @@ const getFileType = (suffix: string): string => {
   const audioExts = ['mp3', 'wav', 'flac', 'aac', 'ogg', 'wma'];
   const docExts = ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'pdf', 'txt'];
   const zipExts = ['zip', 'rar', '7z', 'tar', 'gz'];
-  
+
   suffix = suffix.toLowerCase();
   if (imageExts.includes(suffix)) return 'image';
   if (videoExts.includes(suffix)) return 'video';
@@ -501,7 +375,7 @@ const formatSize = (bytes: number): string => {
   const k = 1024;
   const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  return `${Number.parseFloat((bytes / k ** i).toFixed(2))} ${sizes[i]}`;
 };
 
 /**
@@ -545,7 +419,7 @@ const getFileIconType = (fileName: string) => {
     tar: 'zip',
     gz: 'zip',
     // 文件夹
-    folder: 'folder',
+    folder: 'folder'
   };
 
   return iconMap[ext] || 'file';
@@ -592,12 +466,126 @@ const getFileIconColor = (fileName: string) => {
     tar: '#8B5CF6',
     gz: '#8B5CF6',
     // 文件夹
-    folder: '#FBBF24',
+    folder: '#FBBF24'
   };
 
   return colorMap[ext] || '#6B7280';
 };
 </script>
+
+<template>
+  <div class="slice-uploader">
+    <!-- 上传区域 -->
+    <div
+      class="upload-zone"
+      :class="{ 'drag-over': isDragOver }"
+      role="button"
+      tabindex="0"
+      @dragover.prevent="handleDragOver"
+      @dragleave="handleDragLeave"
+      @drop.prevent="handleDrop"
+      @click="triggerFileInput"
+      @keydown.enter.prevent="$event.currentTarget?.click()"
+      @keydown.space.prevent="$event.currentTarget?.click()"
+    >
+      <input
+        ref="fileInputRef"
+        type="file"
+        :multiple="multiple"
+        :accept="accept"
+        style="display: none"
+        @change="handleFileChange"
+      />
+      <NIcon class="upload-icon" aria-hidden="true"><Upload /></NIcon>
+      <div class="upload-text">
+        <p>
+          将文件拖拽到此处，或
+          <span class="link">点击上传</span>
+        </p>
+        <p class="hint">支持大文件分片上传，自动秒传（相同文件不重复上传）</p>
+      </div>
+    </div>
+
+    <!-- 上传队列 -->
+    <div v-if="uploadQueue.length > 0" class="upload-queue">
+      <div v-for="item in uploadQueue" :key="item.id" class="upload-item">
+        <div class="item-info">
+          <FileIcons
+            :type="getFileIconType(item.file.name)"
+            :size="24"
+            :style="{ color: getFileIconColor(item.file.name) }"
+            class="file-icon"
+          />
+          <div class="file-detail">
+            <div class="file-name">{{ item.file.name }}</div>
+            <div class="file-size">{{ formatSize(item.file.size) }}</div>
+          </div>
+        </div>
+
+        <div class="item-status">
+          <!-- 待上传 -->
+          <template v-if="item.status === 'pending'">
+            <NTag type="info" size="small">等待上传</NTag>
+          </template>
+
+          <!-- 秒传成功 -->
+          <template v-else-if="item.status === 'quick'">
+            <NTag type="success" size="small">
+              <template #icon>
+                <NIcon aria-hidden="true"><Check /></NIcon>
+              </template>
+              秒传成功
+            </NTag>
+          </template>
+
+          <!-- 上传中 -->
+          <template v-else-if="item.status === 'uploading'">
+            <div class="progress-wrapper">
+              <NProgress
+                type="line"
+                :percentage="item.progress"
+                :stroke-width="6"
+                :show-indicator="true"
+                :format="(val: number) => `${val}%`"
+              />
+              <span class="progress-text">{{ item.uploadedSlices }}/{{ item.totalSlices }} 分片</span>
+            </div>
+          </template>
+
+          <!-- 合并中 -->
+          <template v-else-if="item.status === 'merging'">
+            <NTag type="warning" size="small">合并中...</NTag>
+          </template>
+
+          <!-- 上传成功 -->
+          <template v-else-if="item.status === 'success'">
+            <NTag type="success" size="small">
+              <template #icon>
+                <NIcon aria-hidden="true"><Check /></NIcon>
+              </template>
+              上传成功
+            </NTag>
+          </template>
+
+          <!-- 上传失败 -->
+          <template v-else-if="item.status === 'error'">
+            <NTag type="error" size="small">上传失败</NTag>
+            <NButton text type="primary" size="small" @click="retryUpload(item)">重试</NButton>
+          </template>
+        </div>
+
+        <div class="item-actions">
+          <NButton v-if="item.status === 'uploading'" text type="error" size="small" @click="cancelUpload(item)">
+            取消
+          </NButton>
+          <NButton v-if="item.status === 'success'" text type="primary" size="small" @click="removeFromQueue(item)">
+            移除
+          </NButton>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped lang="scss">
 .slice-uploader {
@@ -614,7 +602,13 @@ const getFileIconColor = (fileName: string) => {
   border-radius: 8px;
   background-color: var(--hover-bg-color);
   cursor: pointer;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 
   &:hover,
   &.drag-over {

@@ -10,7 +10,7 @@
  *   3. 折叠态由 ui store 管；分隔条仅在内容区可见且未折叠时启用。
  */
 
-import { computed, onBeforeUnmount, ref, type CSSProperties } from 'vue';
+import { type CSSProperties, computed, onBeforeUnmount, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import {
   PANEL_FLOAT_DEFAULT_TOP,
@@ -21,11 +21,11 @@ import {
   PANEL_WIDTH_RIGHT_MIN
 } from '../core/constants';
 import {
+  type PanelSide,
   clampFloatPosition,
   clampPanelWidth,
   defaultLeftFloat,
-  defaultRightFloat,
-  type PanelSide
+  defaultRightFloat
 } from '../core/panelLayout';
 import { usePrefsStore } from '../stores/prefs';
 import { useUiStore } from '../stores/ui';

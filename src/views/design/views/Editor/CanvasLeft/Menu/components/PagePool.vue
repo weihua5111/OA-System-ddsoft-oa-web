@@ -1,10 +1,9 @@
-﻿<template>
+<script lang="ts" setup>
+import PageTree from './PageTree.vue';
+</script>
+
+<template>
   <PageTree />
 </template>
 
-<script lang="ts" setup>
-import PageTree from './PageTree.vue'
-</script>
-
-<style lang="scss" scoped>
-</style>
+<style lang="scss" scoped></style>

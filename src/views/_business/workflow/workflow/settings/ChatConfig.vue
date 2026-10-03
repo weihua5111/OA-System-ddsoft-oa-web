@@ -7,12 +7,17 @@
  * 2. 保存接待人配置
  */
 import { defineOptions } from 'vue';
-import { ref, onMounted } from 'vue';
-import { NCard, NForm, NFormItem, NInput, NButton, NSpace, useMessage } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NButton, NCard, NForm, NFormItem, NInput, NSpace, useMessage } from 'naive-ui';
+import { request } from '@/service/request';
 import Icon from '@/components/common/Icon.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
-import { request } from '@/service/request';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  (e: 'success'): void;
+}>();
 
 defineOptions({ name: 'ChatConfig' });
 
@@ -43,12 +48,6 @@ interface UserItem {
 interface Props {
   flowId: string;
 }
-
-const props = defineProps<Props>();
-
-const emit = defineEmits<{
-  (e: 'success'): void;
-}>();
 
 const message = useMessage();
 
@@ -107,9 +106,7 @@ async function getFlowReceiver() {
  * 打开用户选择器，limit=1表示单选，type='reception'表示选择接待人
  */
 function handleSelectUser() {
-  const preselected = receptionUserId.value
-    ? [{ id: receptionUserId.value, name: receptionName.value }]
-    : [];
+  const preselected = receptionUserId.value ? [{ id: receptionUserId.value, name: receptionName.value }] : [];
   userSelectorRef.value?.show(preselected);
 }
 
@@ -185,23 +182,13 @@ onMounted(() => {
             style="width: 180px; margin-right: 10px"
             @click="handleSelectUser"
           />
-          <NButton
-            type="primary"
-            :loading="saveLoading"
-            @click="onSaveFlowReceiver"
-          >
-            保存
-          </NButton>
+          <NButton type="primary" :loading="saveLoading" @click="onSaveFlowReceiver">保存</NButton>
         </NSpace>
       </NFormItem>
     </NForm>
 
     <!-- 用户选择器 -->
-    <UserSelector
-      ref="userSelectorRef"
-      :limit="1"
-      @confirm="handleUserSelected"
-    />
+    <UserSelector ref="userSelectorRef" :limit="1" @confirm="handleUserSelected" />
   </div>
 </template>
 

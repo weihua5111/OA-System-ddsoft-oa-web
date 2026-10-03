@@ -1,11 +1,8 @@
 // 20261003-chenweihua：用 @vue/compiler-sfc 对改动的两个 vue 文件做编译期语法检查
+const fs = require('node:fs');
 const { parse, compileTemplate, compileScript } = require('@vue/compiler-sfc');
-const fs = require('fs');
 
-const files = [
-  'D:/dev/oa-web/src/views/avue-config/index.vue',
-  'D:/dev/oa-web/src/views/avuetable/crud/index.vue'
-];
+const files = ['D:/dev/oa-web/src/views/avue-config/index.vue', 'D:/dev/oa-web/src/views/avuetable/crud/index.vue'];
 
 let fail = 0;
 for (const f of files) {
@@ -31,4 +28,4 @@ for (const f of files) {
     console.log('OK', f);
   }
 }
-console.log(fail === 0 ? 'ALL_OK' : ('FAIL_COUNT=' + fail));
+console.log(fail === 0 ? 'ALL_OK' : `FAIL_COUNT=${fail}`);

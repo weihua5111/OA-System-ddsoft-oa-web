@@ -16,10 +16,32 @@
  * 8. 数据存储 - 展开行配置，包括存储条件、存储类型、重写值、存储地址等
  */
 import { defineOptions } from 'vue';
-import { ref, reactive, computed, watch, h, nextTick } from 'vue';
-import { NForm, NFormItem, NGrid, NGi, NInput, NSelect, NTreeSelect, NRadio, NRadioGroup, NCheckbox, NCheckboxGroup, NDataTable, NColorPicker, NButton, NPopover, NPopconfirm, NIcon, NCard, NEmpty, NScrollbar } from 'naive-ui';
-
-
+import { computed, h, nextTick, reactive, ref, watch } from 'vue';
+import {
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NColorPicker,
+  NDataTable,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NPopconfirm,
+  NPopover,
+  NRadio,
+  NRadioGroup,
+  NScrollbar,
+  NSelect,
+  NTreeSelect
+} from 'naive-ui';
+import { AddCircleOutline, CheckmarkCircleOutline, HelpCircleOutline, RemoveCircleOutline } from '@vicons/ionicons5';
+import { getExcelId, getFileSystemExcelName } from '@/service/api/common';
+import { getFormFields } from '@/api-legacy/flow';
 import FormFieldAttriLink from './FormFieldAttriLink.vue';
 import SpliceStepForm from './SpliceStepForm.vue';
 import SetUploadFileStorageName from './SetUploadFileStorageName.vue';
@@ -29,13 +51,41 @@ import LinkExpression from './LinkExpression.vue';
 import DatabaseConnectionConfig from './DatabaseConnectionConfig.vue';
 
 // 图标 - 用于表单字段数据来源和数据存储的渲染
-import { AddCircleOutline, RemoveCircleOutline, HelpCircleOutline, CheckmarkCircleOutline } from '@vicons/ionicons5';
 
 // 表单字段API - 用于按表单ID加载字段列表
-import { getFormFields } from '@/api-legacy/flow';
 
 // Excel工具API - 用于从Excel文件名提取ID、获取Excel文件名称
-import { getFileSystemExcelName, getExcelId } from '@/service/api/common';
+
+const props = withDefaults(defineProps<Props>(), {
+  formConfig: () => ({
+    formDisplay: 'splice',
+    publicMode: [],
+    formTitleDisplay: [],
+    tabPosition: 'top',
+    moreFormPosition: 'formRight',
+    formList: [],
+    spliceStepList: []
+  }),
+  shareFormStepList: () => [],
+  formopts: () => [],
+  stepList: () => [],
+  allFlowNodeData: () => ({}),
+  curStepId: '',
+  modelid: '',
+  curFlowNodeData: () => ({}),
+  procVersion: 1
+});
+
+const emit = defineEmits<{
+  (e: 'update:formConfig', value: any): void;
+  (e: 'update:formList', value: FormListItem[]): void;
+  (e: 'openFormSelector', type: number): void;
+  (e: 'openFormDesigner', formId: string): void;
+  (e: 'previewForm', form: FormListItem): void;
+  (e: 'setAttriLink', fieldId: string, link: any): void;
+  (e: 'showSpliceSet'): void;
+  (e: 'reloadFormFields', formId: string, formVersion: string): void;
+}>();
 
 defineOptions({ name: 'FormManagementPanel' });
 
@@ -155,37 +205,6 @@ interface Props {
   /** 20260805-P0-fix：步骤配置三元组隔离必需的 procVersion */
   procVersion?: number;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  formConfig: () => ({
-    formDisplay: 'splice',
-    publicMode: [],
-    formTitleDisplay: [],
-    tabPosition: 'top',
-    moreFormPosition: 'formRight',
-    formList: [],
-    spliceStepList: []
-  }),
-  shareFormStepList: () => [],
-  formopts: () => [],
-  stepList: () => [],
-  allFlowNodeData: () => ({}),
-  curStepId: '',
-  modelid: '',
-  curFlowNodeData: () => ({}),
-  procVersion: 1
-});
-
-const emit = defineEmits<{
-  (e: 'update:formConfig', value: any): void;
-  (e: 'update:formList', value: FormListItem[]): void;
-  (e: 'openFormSelector', type: number): void;
-  (e: 'openFormDesigner', formId: string): void;
-  (e: 'previewForm', form: FormListItem): void;
-  (e: 'setAttriLink', fieldId: string, link: any): void;
-  (e: 'showSpliceSet'): void;
-  (e: 'reloadFormFields', formId: string, formVersion: string): void;
-}>();
 
 // ==================== 预定义颜色 ====================
 
@@ -340,13 +359,13 @@ function initStepDefaultFormList() {
       if (formArr[i].defaultForm) {
         const defaultFormObj: any = {};
         const key = `${formArr[i].formId}.${formArr[i].formVersion}`;
-        defaultFormObj['key'] = key;
-        defaultFormObj['label'] = formArr[i].formName;
-        defaultFormObj['fields'] = [];
+        defaultFormObj.key = key;
+        defaultFormObj.label = formArr[i].formName;
+        defaultFormObj.fields = [];
         const fields = formArr[i].fields;
         if (fields) {
           for (let j = 0; j < fields.length; j++) {
-            defaultFormObj['fields'].push({ label: fields[j].fieldName, value: fields[j].fieldId });
+            defaultFormObj.fields.push({ label: fields[j].fieldName, value: fields[j].fieldId });
           }
         }
         defaultFormArr.push(defaultFormObj);
@@ -356,7 +375,6 @@ function initStepDefaultFormList() {
     if (defaultFormArr.length > 0) {
       stepDefaultFormList[stepId] = defaultFormArr;
     } else {
-
       stepDefaultFormList[stepId] = [{ value: '', label: '', fields: [] }];
     }
   }
@@ -387,9 +405,9 @@ function formRowClick(record: FormListItem) {
         if (anchorEl.name === 'deleteForm') {
           removeForm(record.formId);
         } else if (anchorEl.name === 'editForm') {
-          window.open('/avue/dataForm?formId=' + record.formId);
+          window.open(`/avue/dataForm?formId=${record.formId}`);
         } else if (anchorEl.name === 'viewForm') {
-          window.open('/avue/savePreview?formId=' + record.formId + '&preview=true&version=' + record.formVersion);
+          window.open(`/avue/savePreview?formId=${record.formId}&preview=true&version=${record.formVersion}`);
         } else if (anchorEl.name === 'reLoadFomrFields') {
           reloadFormFields(record);
         }
@@ -488,7 +506,9 @@ function getDataStorageColumns(parentRecord: FormFieldItem) {
       render: (rowData: DataStorageItem) => {
         return h(NCheckbox, {
           checked: rowData.rewrite,
-          onUpdateChecked: (val: boolean) => { rowData.rewrite = val; }
+          onUpdateChecked: (val: boolean) => {
+            rowData.rewrite = val;
+          }
         });
       }
     },
@@ -500,7 +520,9 @@ function getDataStorageColumns(parentRecord: FormFieldItem) {
         if (!isDynamic) return null;
         return h(NCheckbox, {
           checked: rowData.saveTableTitle,
-          onUpdateChecked: (val: boolean) => { rowData.saveTableTitle = val; }
+          onUpdateChecked: (val: boolean) => {
+            rowData.saveTableTitle = val;
+          }
         });
       }
     },
@@ -616,31 +638,47 @@ const formColumnList = [
 
     className: 'col-default-form',
     render: (rowData: FormListItem) => {
-      return h('div', {
-        style: {
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          whiteSpace: 'normal',
-          gap: '4px'
-        }
-      }, [
-        h(NCheckbox, {
-          checked: rowData.defaultForm,
-          name: 'defaultForm',
-          onUpdateChecked: (val: boolean) => setDefaultForm(rowData.formId, val, rowData.type)
-        }, { default: () => '默认表单 ' }),
-        h(NCheckbox, {
-          checked: rowData.hide,
-          name: 'hideForm',
-          onUpdateChecked: (val: boolean) => setHideForm(rowData.formId, val)
-        }, { default: () => '不显示表单 ' }),
-        h(NCheckbox, {
-          checked: rowData.hideFormBorder,
-          name: 'hideFormBorder',
-          onUpdateChecked: (val: boolean) => setHideFormBorder(rowData.formId, val)
-        }, { default: () => '已办查看表单，无边框' })
-      ]);
+      return h(
+        'div',
+        {
+          style: {
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            whiteSpace: 'normal',
+            gap: '4px'
+          }
+        },
+        [
+          h(
+            NCheckbox,
+            {
+              checked: rowData.defaultForm,
+              name: 'defaultForm',
+              onUpdateChecked: (val: boolean) => setDefaultForm(rowData.formId, val, rowData.type)
+            },
+            { default: () => '默认表单 ' }
+          ),
+          h(
+            NCheckbox,
+            {
+              checked: rowData.hide,
+              name: 'hideForm',
+              onUpdateChecked: (val: boolean) => setHideForm(rowData.formId, val)
+            },
+            { default: () => '不显示表单 ' }
+          ),
+          h(
+            NCheckbox,
+            {
+              checked: rowData.hideFormBorder,
+              name: 'hideFormBorder',
+              onUpdateChecked: (val: boolean) => setHideFormBorder(rowData.formId, val)
+            },
+            { default: () => '已办查看表单，无边框' }
+          )
+        ]
+      );
     }
   },
   {
@@ -651,11 +689,15 @@ const formColumnList = [
       const actions = [];
 
       actions.push(
-        h('a', {
-          name: 'deleteForm',
-          style: { marginRight: '8px', cursor: 'pointer' },
-          onClick: () => removeForm(rowData.formId)
-        }, '移除')
+        h(
+          'a',
+          {
+            name: 'deleteForm',
+            style: { marginRight: '8px', cursor: 'pointer' },
+            onClick: () => removeForm(rowData.formId)
+          },
+          '移除'
+        )
       );
 
       // 【根治】不再依赖本地 allFormEditFlag（reloadPage 后会重置为 {}）
@@ -663,30 +705,42 @@ const formColumnList = [
       // 后端权限拦截由 openFormDesigner 自己处理。
       if (rowData.formId) {
         actions.push(
-          h('a', {
-            name: 'editForm',
-            style: { marginRight: '8px', cursor: 'pointer' },
-            onClick: () => editForm(rowData)
-          }, '编辑')
+          h(
+            'a',
+            {
+              name: 'editForm',
+              style: { marginRight: '8px', cursor: 'pointer' },
+              onClick: () => editForm(rowData)
+            },
+            '编辑'
+          )
         );
       }
 
       // 【根治】用 Number() 兼容 type 字段（后端可能反序列化为 number/string）
       if (Number(rowData.type) === 1) {
         actions.push(
-          h('a', {
-            name: 'viewForm',
-            style: { marginRight: '8px', cursor: 'pointer' },
-            onClick: () => previewForm(rowData)
-          }, '预览')
+          h(
+            'a',
+            {
+              name: 'viewForm',
+              style: { marginRight: '8px', cursor: 'pointer' },
+              onClick: () => previewForm(rowData)
+            },
+            '预览'
+          )
         );
 
         actions.push(
-          h('a', {
-            name: 'reLoadFomrFields',
-            style: { cursor: 'pointer' },
-            onClick: () => reloadFormFields(rowData)
-          }, '重新加载表单组件')
+          h(
+            'a',
+            {
+              name: 'reLoadFomrFields',
+              style: { cursor: 'pointer' },
+              onClick: () => reloadFormFields(rowData)
+            },
+            '重新加载表单组件'
+          )
         );
       }
 
@@ -724,14 +778,22 @@ const formFieldListColumns = [
     render: (rowData: FormFieldItem) => {
       if (rowData.fieldType !== 'dynamic') {
         return h('div', {}, [
-          h('a', {
-            style: { marginRight: '8px', cursor: 'pointer' },
-            onClick: () => setAttriLink(rowData.fieldId, rowData.link)
-          }, '设置'),
-          h('a', {
-            style: { marginLeft: '5px', cursor: 'pointer' },
-            onClick: () => clearAttriLink(rowData.fieldId)
-          }, '清除')
+          h(
+            'a',
+            {
+              style: { marginRight: '8px', cursor: 'pointer' },
+              onClick: () => setAttriLink(rowData.fieldId, rowData.link)
+            },
+            '设置'
+          ),
+          h(
+            'a',
+            {
+              style: { marginLeft: '5px', cursor: 'pointer' },
+              onClick: () => clearAttriLink(rowData.fieldId)
+            },
+            '清除'
+          )
         ]);
       }
       return null;
@@ -750,10 +812,14 @@ const formFieldListColumns = [
     key: 'dataStorage',
     width: 100,
     render: (rowData: FormFieldItem) => {
-      return h('span', {
-        style: { cursor: 'pointer', color: '#18a058' },
-        onClick: () => dataStorageChild(rowData)
-      }, '设置');
+      return h(
+        'span',
+        {
+          style: { cursor: 'pointer', color: '#18a058' },
+          onClick: () => dataStorageChild(rowData)
+        },
+        '设置'
+      );
     }
   },
 
@@ -771,57 +837,67 @@ const formFieldListColumns = [
 /** 渲染属性设置列 */
 function renderAttriSet(record: FormFieldItem) {
   const elements: any[] = [];
-  
+
   if (record.fieldType !== 'dynamic') {
     const radioValue = `${record.fieldId}#${record.attriSet}`;
-    
+
     elements.push(
-      h(NRadioGroup, {
-        value: radioValue,
-        size: 'small',
-        onUpdateValue: (val: string) => {
-          const [fieldId, attri] = val.split('#');
-          setFormFieldAttri(fieldId, attri);
+      h(
+        NRadioGroup,
+        {
+          value: radioValue,
+          size: 'small',
+          onUpdateValue: (val: string) => {
+            const [fieldId, attri] = val.split('#');
+            setFormFieldAttri(fieldId, attri);
+          }
+        },
+        {
+          default: () => [
+            h(NRadio, { value: `${record.fieldId}#not` }, { default: () => '无' }),
+            h('span', { class: 'form-mgmt-color-cell' }, [
+              h(NColorPicker, {
+                size: 'small',
+                value: record.notColor,
+                showAlpha: true,
+                presets: predefineColors,
+                renderLabel: () => '',
+                onUpdateValue: (color: string) => {
+                  record.notColor = color;
+                }
+              })
+            ]),
+            h(NRadio, { value: `${record.fieldId}#required` }, { default: () => '必填' }),
+            h('span', { class: 'form-mgmt-color-cell' }, [
+              h(NColorPicker, {
+                size: 'small',
+                value: record.requiredColor,
+                showAlpha: true,
+                presets: predefineColors,
+                renderLabel: () => '',
+                onUpdateValue: (color: string) => {
+                  record.requiredColor = color;
+                }
+              })
+            ]),
+            h(NRadio, { value: `${record.fieldId}#readOnly` }, { default: () => '只读' }),
+            h('span', { class: 'form-mgmt-color-cell' }, [
+              h(NColorPicker, {
+                size: 'small',
+                value: record.readOnlyColor,
+                showAlpha: true,
+                presets: predefineColors,
+                renderLabel: () => '',
+                onUpdateValue: (color: string) => {
+                  record.readOnlyColor = color;
+                }
+              })
+            ]),
+            h(NRadio, { value: `${record.fieldId}#secret` }, { default: () => '保密' }),
+            h(NRadio, { value: `${record.fieldId}#hidden` }, { default: () => '隐藏' })
+          ]
         }
-      }, {
-        default: () => [
-          h(NRadio, { value: `${record.fieldId}#not` }, { default: () => '无' }),
-          h('span', { class: 'form-mgmt-color-cell' }, [
-            h(NColorPicker, {
-              size: 'small',
-              value: record.notColor,
-              showAlpha: true,
-              presets: predefineColors,
-              renderLabel: () => '',
-              onUpdateValue: (color: string) => { record.notColor = color; }
-            })
-          ]),
-          h(NRadio, { value: `${record.fieldId}#required` }, { default: () => '必填' }),
-          h('span', { class: 'form-mgmt-color-cell' }, [
-            h(NColorPicker, {
-              size: 'small',
-              value: record.requiredColor,
-              showAlpha: true,
-              presets: predefineColors,
-              renderLabel: () => '',
-              onUpdateValue: (color: string) => { record.requiredColor = color; }
-            })
-          ]),
-          h(NRadio, { value: `${record.fieldId}#readOnly` }, { default: () => '只读' }),
-          h('span', { class: 'form-mgmt-color-cell' }, [
-            h(NColorPicker, {
-              size: 'small',
-              value: record.readOnlyColor,
-              showAlpha: true,
-              presets: predefineColors,
-              renderLabel: () => '',
-              onUpdateValue: (color: string) => { record.readOnlyColor = color; }
-            })
-          ]),
-          h(NRadio, { value: `${record.fieldId}#secret` }, { default: () => '保密' }),
-          h(NRadio, { value: `${record.fieldId}#hidden` }, { default: () => '隐藏' })
-        ]
-      })
+      )
     );
 
     // 头部字段颜色选择器：紧跟在「列内容标记」后面
@@ -833,17 +909,25 @@ function renderAttriSet(record: FormFieldItem) {
           showAlpha: true,
           presets: predefineColors,
           renderLabel: () => '',
-          onUpdateValue: (color: string) => { record.headColor = color; }
+          onUpdateValue: (color: string) => {
+            record.headColor = color;
+          }
         })
       ])
     );
 
     // 字段摘要 checkbox
     elements.push(
-      h(NCheckbox, {
-        checked: record.abstract,
-        onUpdateChecked: (val: boolean) => { record.abstract = val; }
-      }, { default: () => '字段摘要' })
+      h(
+        NCheckbox,
+        {
+          checked: record.abstract,
+          onUpdateChecked: (val: boolean) => {
+            record.abstract = val;
+          }
+        },
+        { default: () => '字段摘要' }
+      )
     );
 
     // 字段摘要颜色选择器
@@ -855,7 +939,9 @@ function renderAttriSet(record: FormFieldItem) {
           showAlpha: true,
           presets: predefineColors,
           renderLabel: () => '',
-          onUpdateValue: (color: string) => { record.abstractColor = color; }
+          onUpdateValue: (color: string) => {
+            record.abstractColor = color;
+          }
         })
       ])
     );
@@ -863,23 +949,27 @@ function renderAttriSet(record: FormFieldItem) {
     const radioValue = `${record.fieldId}#${record.attriSet}`;
 
     elements.push(
-      h(NRadioGroup, {
-        value: radioValue,
-        size: 'small',
-        onUpdateValue: (val: string) => {
-          const [fieldId, attri] = val.split('#');
-          setFormFieldAttri(fieldId, attri);
+      h(
+        NRadioGroup,
+        {
+          value: radioValue,
+          size: 'small',
+          onUpdateValue: (val: string) => {
+            const [fieldId, attri] = val.split('#');
+            setFormFieldAttri(fieldId, attri);
+          }
+        },
+        {
+          default: () => [
+            h(NRadio, { value: `${record.fieldId}#addDelRow` }, { default: () => '可增删任意行' }),
+            h(NRadio, { value: `${record.fieldId}#delSelfRow` }, { default: () => '仅可增删本人行' }),
+            h(NRadio, { value: `${record.fieldId}#readOnlyRow` }, { default: () => '仅只读' })
+          ]
         }
-      }, {
-        default: () => [
-          h(NRadio, { value: `${record.fieldId}#addDelRow` }, { default: () => '可增删任意行' }),
-          h(NRadio, { value: `${record.fieldId}#delSelfRow` }, { default: () => '仅可增删本人行' }),
-          h(NRadio, { value: `${record.fieldId}#readOnlyRow` }, { default: () => '仅只读' })
-        ]
-      })
+      )
     );
   }
-  
+
   return h('div', { class: 'form-mgmt-attri-row' }, elements);
 }
 
@@ -895,9 +985,9 @@ function renderInitDataSource(record: FormFieldItem, index: number) {
 function renderNormalDataSource(record: FormFieldItem, index: number) {
   const elements: any[] = [];
   const dataSource = record.dataSource || {};
-  
+
   elements.push(h('span', { style: { marginRight: '8px' } }, '默认值：'));
-  
+
   elements.push(
     h(NSelect, {
       style: { width: '120px', marginRight: '8px' },
@@ -909,7 +999,7 @@ function renderNormalDataSource(record: FormFieldItem, index: number) {
       onUpdateValue: (val: string) => changeFormDataSourceValueTypes(record.fieldId, val, index)
     })
   );
-  
+
   if (dataSource.valType === 'fixedVal') {
     elements.push(
       h(NInput, {
@@ -917,24 +1007,28 @@ function renderNormalDataSource(record: FormFieldItem, index: number) {
         size: 'small',
         placeholder: '输入固定值',
         value: dataSource.fixedVal || '',
-        onUpdateValue: (val: string) => { 
+        onUpdateValue: (val: string) => {
           if (!record.dataSource) record.dataSource = {};
-          record.dataSource.fixedVal = val; 
+          record.dataSource.fixedVal = val;
         }
       })
     );
     elements.push(
-      h(NPopover, { trigger: 'hover' }, {
-        trigger: () => h(NIcon, { component: HelpCircleOutline, style: { color: '#08c', cursor: 'pointer' } }),
-        default: () => [
-          h('p', {}, '时间范围示例：["12:00:00","18:00:00"]'),
-          h('p', {}, '日期范围示例：["1999/01/01","1999/08/01"]'),
-          h('p', {}, '日期时间范围示例：["1999/01/01 12:00:00","1999/08/0118:00:00"]')
-        ]
-      })
+      h(
+        NPopover,
+        { trigger: 'hover' },
+        {
+          trigger: () => h(NIcon, { component: HelpCircleOutline, style: { color: '#08c', cursor: 'pointer' } }),
+          default: () => [
+            h('p', {}, '时间范围示例：["12:00:00","18:00:00"]'),
+            h('p', {}, '日期范围示例：["1999/01/01","1999/08/01"]'),
+            h('p', {}, '日期时间范围示例：["1999/01/01 12:00:00","1999/08/0118:00:00"]')
+          ]
+        }
+      )
     );
   }
-  
+
   if (dataSource.valType === 'cellVal') {
     elements.push(
       h(NInput, {
@@ -950,17 +1044,21 @@ function renderNormalDataSource(record: FormFieldItem, index: number) {
       })
     );
     elements.push(
-      h(NPopover, { trigger: 'hover' }, {
-        trigger: () => h(NIcon, { component: HelpCircleOutline, style: { color: '#08c', cursor: 'pointer' } }),
-        default: () => [
-          h('p', {}, '示例：考勤统计表.xlsx.F000020!软件部员工考勤!C2'),
-          h('p', {}, '格式：[表格名称].[表格ID]![sheet名称]![单元格]'),
-          h('p', {}, '备注：写入表格ID加!，系统自动获取表格ID对应的表格名称')
-        ]
-      })
+      h(
+        NPopover,
+        { trigger: 'hover' },
+        {
+          trigger: () => h(NIcon, { component: HelpCircleOutline, style: { color: '#08c', cursor: 'pointer' } }),
+          default: () => [
+            h('p', {}, '示例：考勤统计表.xlsx.F000020!软件部员工考勤!C2'),
+            h('p', {}, '格式：[表格名称].[表格ID]![sheet名称]![单元格]'),
+            h('p', {}, '备注：写入表格ID加!，系统自动获取表格ID对应的表格名称')
+          ]
+        }
+      )
     );
   }
-  
+
   if (dataSource.valType === 'database') {
     elements.push(
       h(NInput, {
@@ -973,7 +1071,7 @@ function renderNormalDataSource(record: FormFieldItem, index: number) {
       })
     );
   }
-  
+
   if (dataSource.valType === 'column') {
     elements.push(
       h(NInput, {
@@ -987,18 +1085,27 @@ function renderNormalDataSource(record: FormFieldItem, index: number) {
     );
 
     elements.push(
-      h(NPopover, { trigger: 'hover' }, {
-        trigger: () => h(NIcon, { component: HelpCircleOutline, style: { marginLeft: '5px', fontSize: '14px', color: '#08c' } }),
-        default: () => [
-          h('p', {}, '无筛选条件示例：考勤统计表.xlsx.F000020!软件部员工考勤!C2:E5'),
-          h('p', {}, '有筛选条件示例：考勤统计表.xlsx.F000020!软件部员工考勤!C2:E5!C#in[11,13]:E#nin[333]'),
-          h('p', {}, '格式：[表格名称].[表格ID]![sheet名称]![开始列号:结束列号]![数据列]#[运算符][运算值1,运算值2,...]:[数据列]#[运算符][运算值1,运算值2,...]'),
-          h('p', {}, '备注：1、写入表格ID加!，系统自动获取表格ID对应的表格名称'),
-          h('p', {}, '2、运算符：in(包含),nin(不包含)'),
-          h('p', {}, '3、多个筛选条件用英文冒号隔开'),
-          h('p', {}, '4、多个运算值用英文逗号隔开')
-        ]
-      })
+      h(
+        NPopover,
+        { trigger: 'hover' },
+        {
+          trigger: () =>
+            h(NIcon, { component: HelpCircleOutline, style: { marginLeft: '5px', fontSize: '14px', color: '#08c' } }),
+          default: () => [
+            h('p', {}, '无筛选条件示例：考勤统计表.xlsx.F000020!软件部员工考勤!C2:E5'),
+            h('p', {}, '有筛选条件示例：考勤统计表.xlsx.F000020!软件部员工考勤!C2:E5!C#in[11,13]:E#nin[333]'),
+            h(
+              'p',
+              {},
+              '格式：[表格名称].[表格ID]![sheet名称]![开始列号:结束列号]![数据列]#[运算符][运算值1,运算值2,...]:[数据列]#[运算符][运算值1,运算值2,...]'
+            ),
+            h('p', {}, '备注：1、写入表格ID加!，系统自动获取表格ID对应的表格名称'),
+            h('p', {}, '2、运算符：in(包含),nin(不包含)'),
+            h('p', {}, '3、多个筛选条件用英文冒号隔开'),
+            h('p', {}, '4、多个运算值用英文逗号隔开')
+          ]
+        }
+      )
     );
 
     elements.push(
@@ -1011,7 +1118,7 @@ function renderNormalDataSource(record: FormFieldItem, index: number) {
       ])
     );
   }
-  
+
   if (dataSource.valType === 'formComponent') {
     elements.push(
       h(NSelect, {
@@ -1032,9 +1139,9 @@ function renderNormalDataSource(record: FormFieldItem, index: number) {
         clearable: true,
         options: stepFormFieldDataSourceList.formList,
         value: dataSource.formId,
-        onUpdateValue: (val: string) => { 
+        onUpdateValue: (val: string) => {
           if (!record.dataSource) record.dataSource = {};
-          record.dataSource.formId = val; 
+          record.dataSource.formId = val;
         }
       })
     );
@@ -1046,19 +1153,16 @@ function renderNormalDataSource(record: FormFieldItem, index: number) {
         clearable: true,
         options: stepFormFieldDataSourceList.formFieldList,
         value: dataSource.formFieldId,
-        onUpdateValue: (val: string) => { 
+        onUpdateValue: (val: string) => {
           if (!record.dataSource) record.dataSource = {};
-          record.dataSource.formFieldId = val; 
+          record.dataSource.formFieldId = val;
         }
       })
     );
   }
-  
-  if (dataSource.valType === 'sql') {
 
-    elements.push(
-      h('span', { style: { marginRight: '8px' } }, '设置连接：')
-    );
+  if (dataSource.valType === 'sql') {
+    elements.push(h('span', { style: { marginRight: '8px' } }, '设置连接：'));
     elements.push(
       h(NInput, {
         style: { width: '200px', marginRight: '8px' },
@@ -1075,14 +1179,14 @@ function renderNormalDataSource(record: FormFieldItem, index: number) {
         size: 'small',
         placeholder: '输入sql语句',
         value: dataSource.sql || '',
-        onUpdateValue: (val: string) => { 
+        onUpdateValue: (val: string) => {
           if (!record.dataSource) record.dataSource = {};
-          record.dataSource.sql = val; 
+          record.dataSource.sql = val;
         }
       })
     );
   }
-  
+
   if (dataSource.valType === 'Interface') {
     elements.push(
       h(NInput, {
@@ -1090,28 +1194,33 @@ function renderNormalDataSource(record: FormFieldItem, index: number) {
         size: 'small',
         placeholder: '输入接口值',
         value: dataSource.Interface || '',
-        onUpdateValue: (val: string) => { 
+        onUpdateValue: (val: string) => {
           if (!record.dataSource) record.dataSource = {};
-          record.dataSource.Interface = val; 
+          record.dataSource.Interface = val;
         }
       })
     );
   }
-  
+
   if (dataSource.valType && dataSource.valType !== 'not') {
     elements.push(
-      h(NPopconfirm, {
-        onPositiveClick: () => changeFormDataSourceValueTypes(record.fieldId, 'not', index)
-      }, {
-        trigger: () => h(NIcon, {
-          component: RemoveCircleOutline,
-          style: { color: 'red', cursor: 'pointer', marginLeft: '5px' }
-        }),
-        default: () => '确认要清空表达式吗？'
-      })
+      h(
+        NPopconfirm,
+        {
+          onPositiveClick: () => changeFormDataSourceValueTypes(record.fieldId, 'not', index)
+        },
+        {
+          trigger: () =>
+            h(NIcon, {
+              component: RemoveCircleOutline,
+              style: { color: 'red', cursor: 'pointer', marginLeft: '5px' }
+            }),
+          default: () => '确认要清空表达式吗？'
+        }
+      )
     );
   }
-  
+
   elements.push(h('br'));
 
   if (['radio', 'checkbox', 'select', 'cascader', 'tree'].includes(record.fieldType)) {
@@ -1122,9 +1231,7 @@ function renderNormalDataSource(record: FormFieldItem, index: number) {
   }
 
   if (['radio', 'checkbox', 'select', 'cascader', 'tree'].includes(record.fieldType)) {
-    elements.push(
-      h('span', { style: { marginRight: '8px', marginTop: '5px', display: 'inline-block' } }, '数据项：')
-    );
+    elements.push(h('span', { style: { marginRight: '8px', marginTop: '5px', display: 'inline-block' } }, '数据项：'));
     elements.push(
       h(NInput, {
         style: { width: '340px', marginTop: '5px' },
@@ -1137,18 +1244,27 @@ function renderNormalDataSource(record: FormFieldItem, index: number) {
     );
 
     elements.push(
-      h(NPopover, { trigger: 'hover' }, {
-        trigger: () => h(NIcon, { component: HelpCircleOutline, style: { marginLeft: '5px', fontSize: '14px', color: '#08c' } }),
-        default: () => [
-          h('p', {}, '无筛选条件示例：考勤统计表.xlsx.F000020!软件部员工考勤!C2:E5'),
-          h('p', {}, '有筛选条件示例：考勤统计表.xlsx.F000020!软件部员工考勤!C2:E5!C#in[11,13]:E#nin[333]'),
-          h('p', {}, '格式：[表格名称].[表格ID]![sheet名称]![开始列号:结束列号]![数据列]#[运算符][运算值1,运算值2,...]:[数据列]#[运算符][运算值1,运算值2,...]'),
-          h('p', {}, '备注：1、写入表格ID加!，系统自动获取表格ID对应的表格名称'),
-          h('p', {}, '2、运算符：in(包含),nin(不包含)'),
-          h('p', {}, '3、多个筛选条件用英文冒号隔开'),
-          h('p', {}, '4、多个运算值用英文逗号隔开')
-        ]
-      })
+      h(
+        NPopover,
+        { trigger: 'hover' },
+        {
+          trigger: () =>
+            h(NIcon, { component: HelpCircleOutline, style: { marginLeft: '5px', fontSize: '14px', color: '#08c' } }),
+          default: () => [
+            h('p', {}, '无筛选条件示例：考勤统计表.xlsx.F000020!软件部员工考勤!C2:E5'),
+            h('p', {}, '有筛选条件示例：考勤统计表.xlsx.F000020!软件部员工考勤!C2:E5!C#in[11,13]:E#nin[333]'),
+            h(
+              'p',
+              {},
+              '格式：[表格名称].[表格ID]![sheet名称]![开始列号:结束列号]![数据列]#[运算符][运算值1,运算值2,...]:[数据列]#[运算符][运算值1,运算值2,...]'
+            ),
+            h('p', {}, '备注：1、写入表格ID加!，系统自动获取表格ID对应的表格名称'),
+            h('p', {}, '2、运算符：in(包含),nin(不包含)'),
+            h('p', {}, '3、多个筛选条件用英文冒号隔开'),
+            h('p', {}, '4、多个运算值用英文逗号隔开')
+          ]
+        }
+      )
     );
 
     elements.push(
@@ -1162,15 +1278,20 @@ function renderNormalDataSource(record: FormFieldItem, index: number) {
     );
 
     elements.push(
-      h(NPopconfirm, {
-        onPositiveClick: () => clearFormFieldDicData(index, record)
-      }, {
-        trigger: () => h(NIcon, {
-          component: RemoveCircleOutline,
-          style: { marginLeft: '5px', color: 'red', cursor: 'pointer' }
-        }),
-        default: () => '确认要清空表达式吗？'
-      })
+      h(
+        NPopconfirm,
+        {
+          onPositiveClick: () => clearFormFieldDicData(index, record)
+        },
+        {
+          trigger: () =>
+            h(NIcon, {
+              component: RemoveCircleOutline,
+              style: { marginLeft: '5px', color: 'red', cursor: 'pointer' }
+            }),
+          default: () => '确认要清空表达式吗？'
+        }
+      )
     );
   }
 
@@ -1180,7 +1301,7 @@ function renderNormalDataSource(record: FormFieldItem, index: number) {
 /** 渲染上传字段数据来源 */
 function renderUploadDataSource(record: FormFieldItem, index: number) {
   const attach = record.attach || { storageTag: { name: '' }, chooseTag: { name: '' } };
-  
+
   return h('div', { style: { lineHeight: '28px' } }, [
     h('span', { style: { marginRight: '8px' } }, '存储标签：'),
     h(NInput, {
@@ -1207,9 +1328,9 @@ function renderUploadDataSource(record: FormFieldItem, index: number) {
 /** 渲染存储条件列 */
 function renderStorageOperator(record: DataStorageItem, rowIndex: number, parentRecord: FormFieldItem) {
   const elements: any[] = [];
-  
+
   elements.push(h('span', {}, '当 '));
-  
+
   elements.push(
     h(NSelect, {
       placeholder: '选择业务步骤',
@@ -1221,9 +1342,9 @@ function renderStorageOperator(record: DataStorageItem, rowIndex: number, parent
       onUpdateValue: (val: string) => changeDataStorageStep(val, parentRecord, rowIndex, 1)
     })
   );
-  
+
   elements.push(h('span', {}, ' 的 '));
-  
+
   elements.push(
     h(NSelect, {
       placeholder: '选择表单',
@@ -1235,9 +1356,9 @@ function renderStorageOperator(record: DataStorageItem, rowIndex: number, parent
       onUpdateValue: (val: string) => changeDataStorageStepForm(record.stepId, val, parentRecord, rowIndex, 1)
     })
   );
-  
+
   elements.push(h('span', {}, ' 的 '));
-  
+
   elements.push(
     h(NSelect, {
       placeholder: '选择组件',
@@ -1246,12 +1367,14 @@ function renderStorageOperator(record: DataStorageItem, rowIndex: number, parent
       options: record.formFieldList || [],
       value: record.stepFormFieldId,
       clearable: true,
-      onUpdateValue: (val: string) => { record.stepFormFieldId = val; }
+      onUpdateValue: (val: string) => {
+        record.stepFormFieldId = val;
+      }
     })
   );
-  
+
   elements.push(h('span', {}, ' 的值 '));
-  
+
   elements.push(
     h(NSelect, {
       placeholder: '选择运算符',
@@ -1260,10 +1383,12 @@ function renderStorageOperator(record: DataStorageItem, rowIndex: number, parent
       options: operators.value,
       value: record.operator,
       clearable: true,
-      onUpdateValue: (val: string) => { record.operator = val; }
+      onUpdateValue: (val: string) => {
+        record.operator = val;
+      }
     })
   );
-  
+
   elements.push(
     h(NSelect, {
       placeholder: '选择值类型',
@@ -1272,13 +1397,15 @@ function renderStorageOperator(record: DataStorageItem, rowIndex: number, parent
       options: dataStorageValueTypes.value,
       value: record.valType,
       clearable: true,
-      onUpdateValue: (val: string) => { record.valType = val; }
+      onUpdateValue: (val: string) => {
+        record.valType = val;
+      }
     })
   );
-  
+
   if (record.operator === 'BETWEEN' && record.valType) {
     elements.push(h('span', { style: { marginLeft: '10px' } }, ' 值1：'));
-    
+
     if (record.valType === 'fixedVal') {
       elements.push(
         h(NInput, {
@@ -1286,23 +1413,29 @@ function renderStorageOperator(record: DataStorageItem, rowIndex: number, parent
           style: { width: '220px' },
           size: 'small',
           value: record.fixedValOne || '',
-          onUpdateValue: (val: string) => { record.fixedValOne = val; }
+          onUpdateValue: (val: string) => {
+            record.fixedValOne = val;
+          }
         })
       );
 
       elements.push(
-        h(NPopover, { trigger: 'hover' }, {
-          trigger: () => h(NIcon, { component: HelpCircleOutline, style: { fontSize: '14px', color: '#08c' } }),
-          default: () => [
-            h('p', {}, '日期格式：yyyy-MM-dd（2020-05-20）'),
-            h('p', {}, '日期时间格式(时)：yyyy-MM-dd HH（2020-05-20 14）'),
-            h('p', {}, '日期时间格式(时分)：yyyy-MM-dd HH:mm（2020-05-20 14:05）'),
-            h('p', {}, '日期时间格式(时分秒)：yyyy-MM-dd HH:mm:ss（2020-05-20 14:05:25）')
-          ]
-        })
+        h(
+          NPopover,
+          { trigger: 'hover' },
+          {
+            trigger: () => h(NIcon, { component: HelpCircleOutline, style: { fontSize: '14px', color: '#08c' } }),
+            default: () => [
+              h('p', {}, '日期格式：yyyy-MM-dd（2020-05-20）'),
+              h('p', {}, '日期时间格式(时)：yyyy-MM-dd HH（2020-05-20 14）'),
+              h('p', {}, '日期时间格式(时分)：yyyy-MM-dd HH:mm（2020-05-20 14:05）'),
+              h('p', {}, '日期时间格式(时分秒)：yyyy-MM-dd HH:mm:ss（2020-05-20 14:05:25）')
+            ]
+          }
+        )
       );
     }
-    
+
     if (record.valType === 'cellVal') {
       elements.push(
         h(NInput, {
@@ -1310,8 +1443,11 @@ function renderStorageOperator(record: DataStorageItem, rowIndex: number, parent
           style: { width: '220px' },
           size: 'small',
           value: record.cellValOne || '',
-          onUpdateValue: (val: string) => { record.cellValOne = val; },
-          onKeyup: (e: KeyboardEvent) => getFieldDataStorageExcelName(e, record.cellValOne || '', parentRecord, rowIndex, 'cellValOne')
+          onUpdateValue: (val: string) => {
+            record.cellValOne = val;
+          },
+          onKeyup: (e: KeyboardEvent) =>
+            getFieldDataStorageExcelName(e, record.cellValOne || '', parentRecord, rowIndex, 'cellValOne')
         })
       );
 
@@ -1325,7 +1461,7 @@ function renderStorageOperator(record: DataStorageItem, rowIndex: number, parent
         ])
       );
     }
-    
+
     if (record.valType === 'formComponent') {
       elements.push(
         h(NSelect, {
@@ -1357,14 +1493,16 @@ function renderStorageOperator(record: DataStorageItem, rowIndex: number, parent
           options: record.formFieldOneList || [],
           value: record.formFieldIdOne || '',
           clearable: true,
-          onUpdateValue: (val: string) => { record.formFieldIdOne = val; }
+          onUpdateValue: (val: string) => {
+            record.formFieldIdOne = val;
+          }
         })
       );
     }
-    
+
     elements.push(h('br'));
     elements.push(h('span', { style: { marginLeft: '60px' } }, ' 与 值2：'));
-    
+
     if (record.valType === 'fixedVal') {
       elements.push(
         h(NInput, {
@@ -1372,23 +1510,29 @@ function renderStorageOperator(record: DataStorageItem, rowIndex: number, parent
           style: { width: '220px', marginTop: '5px' },
           size: 'small',
           value: record.fixedValTwo || '',
-          onUpdateValue: (val: string) => { record.fixedValTwo = val; }
+          onUpdateValue: (val: string) => {
+            record.fixedValTwo = val;
+          }
         })
       );
 
       elements.push(
-        h(NPopover, { trigger: 'hover' }, {
-          trigger: () => h(NIcon, { component: HelpCircleOutline, style: { fontSize: '14px', color: '#08c' } }),
-          default: () => [
-            h('p', {}, '日期格式：yyyy-MM-dd（2020-05-20）'),
-            h('p', {}, '日期时间格式(时)：yyyy-MM-dd HH（2020-05-20 14）'),
-            h('p', {}, '日期时间格式(时分)：yyyy-MM-dd HH:mm（2020-05-20 14:05）'),
-            h('p', {}, '日期时间格式(时分秒)：yyyy-MM-dd HH:mm:ss（2020-05-20 14:05:25）')
-          ]
-        })
+        h(
+          NPopover,
+          { trigger: 'hover' },
+          {
+            trigger: () => h(NIcon, { component: HelpCircleOutline, style: { fontSize: '14px', color: '#08c' } }),
+            default: () => [
+              h('p', {}, '日期格式：yyyy-MM-dd（2020-05-20）'),
+              h('p', {}, '日期时间格式(时)：yyyy-MM-dd HH（2020-05-20 14）'),
+              h('p', {}, '日期时间格式(时分)：yyyy-MM-dd HH:mm（2020-05-20 14:05）'),
+              h('p', {}, '日期时间格式(时分秒)：yyyy-MM-dd HH:mm:ss（2020-05-20 14:05:25）')
+            ]
+          }
+        )
       );
     }
-    
+
     if (record.valType === 'cellVal') {
       elements.push(
         h(NInput, {
@@ -1396,8 +1540,11 @@ function renderStorageOperator(record: DataStorageItem, rowIndex: number, parent
           style: { width: '220px', marginTop: '5px' },
           size: 'small',
           value: record.cellValTwo || '',
-          onUpdateValue: (val: string) => { record.cellValTwo = val; },
-          onKeyup: (e: KeyboardEvent) => getFieldDataStorageExcelName(e, record.cellValTwo || '', parentRecord, rowIndex, 'cellValTwo')
+          onUpdateValue: (val: string) => {
+            record.cellValTwo = val;
+          },
+          onKeyup: (e: KeyboardEvent) =>
+            getFieldDataStorageExcelName(e, record.cellValTwo || '', parentRecord, rowIndex, 'cellValTwo')
         })
       );
 
@@ -1411,7 +1558,7 @@ function renderStorageOperator(record: DataStorageItem, rowIndex: number, parent
         ])
       );
     }
-    
+
     if (record.valType === 'formComponent') {
       elements.push(
         h(NSelect, {
@@ -1443,11 +1590,13 @@ function renderStorageOperator(record: DataStorageItem, rowIndex: number, parent
           options: record.formFieldTwoList || [],
           value: record.formFieldIdTwo || '',
           clearable: true,
-          onUpdateValue: (val: string) => { record.formFieldIdTwo = val; }
+          onUpdateValue: (val: string) => {
+            record.formFieldIdTwo = val;
+          }
         })
       );
     }
-    
+
     elements.push(h('span', { style: { marginLeft: '5px' } }, ' 之间 '));
   } else if (record.valType) {
     if (record.valType === 'fixedVal') {
@@ -1457,23 +1606,29 @@ function renderStorageOperator(record: DataStorageItem, rowIndex: number, parent
           style: { width: '220px', marginLeft: '10px' },
           size: 'small',
           value: record.fixedValOne || '',
-          onUpdateValue: (val: string) => { record.fixedValOne = val; }
+          onUpdateValue: (val: string) => {
+            record.fixedValOne = val;
+          }
         })
       );
 
       elements.push(
-        h(NPopover, { trigger: 'hover' }, {
-          trigger: () => h(NIcon, { component: HelpCircleOutline, style: { fontSize: '14px', color: '#08c' } }),
-          default: () => [
-            h('p', {}, '日期格式：yyyy-MM-dd（2020-05-20）'),
-            h('p', {}, '日期时间格式(时)：yyyy-MM-dd HH（2020-05-20 14）'),
-            h('p', {}, '日期时间格式(时分)：yyyy-MM-dd HH:mm（2020-05-20 14:05）'),
-            h('p', {}, '日期时间格式(时分秒)：yyyy-MM-dd HH:mm:ss（2020-05-20 14:05:25）')
-          ]
-        })
+        h(
+          NPopover,
+          { trigger: 'hover' },
+          {
+            trigger: () => h(NIcon, { component: HelpCircleOutline, style: { fontSize: '14px', color: '#08c' } }),
+            default: () => [
+              h('p', {}, '日期格式：yyyy-MM-dd（2020-05-20）'),
+              h('p', {}, '日期时间格式(时)：yyyy-MM-dd HH（2020-05-20 14）'),
+              h('p', {}, '日期时间格式(时分)：yyyy-MM-dd HH:mm（2020-05-20 14:05）'),
+              h('p', {}, '日期时间格式(时分秒)：yyyy-MM-dd HH:mm:ss（2020-05-20 14:05:25）')
+            ]
+          }
+        )
       );
     }
-    
+
     if (record.valType === 'cellVal') {
       elements.push(
         h(NInput, {
@@ -1481,8 +1636,11 @@ function renderStorageOperator(record: DataStorageItem, rowIndex: number, parent
           style: { width: '220px', marginLeft: '10px' },
           size: 'small',
           value: record.cellValOne || '',
-          onUpdateValue: (val: string) => { record.cellValOne = val; },
-          onKeyup: (e: KeyboardEvent) => getFieldDataStorageExcelName(e, record.cellValOne || '', parentRecord, rowIndex, 'cellValOne')
+          onUpdateValue: (val: string) => {
+            record.cellValOne = val;
+          },
+          onKeyup: (e: KeyboardEvent) =>
+            getFieldDataStorageExcelName(e, record.cellValOne || '', parentRecord, rowIndex, 'cellValOne')
         })
       );
 
@@ -1528,20 +1686,22 @@ function renderStorageOperator(record: DataStorageItem, rowIndex: number, parent
           options: record.formFieldOneList || [],
           value: record.formFieldIdOne || '',
           clearable: true,
-          onUpdateValue: (val: string) => { record.formFieldIdOne = val; }
+          onUpdateValue: (val: string) => {
+            record.formFieldIdOne = val;
+          }
         })
       );
     }
   }
-  
+
   if (parentRecord.fieldType === 'dynamic') {
     elements.push(h('br'));
     elements.push(h('span', { style: { marginTop: '10px', display: 'inline-block' } }, '设置子表单组件与列的关系'));
     elements.push(h('br'));
-    
+
     record.fieldColumns.forEach((col, colIdx) => {
       elements.push(h('span', {}, ' 将 '));
-      
+
       elements.push(
         h(NSelect, {
           placeholder: '选择子表单组件',
@@ -1556,9 +1716,9 @@ function renderStorageOperator(record: DataStorageItem, rowIndex: number, parent
           }
         })
       );
-      
+
       elements.push(h('span', {}, ' 的数据存储到 '));
-      
+
       elements.push(
         h(NInput, {
           placeholder: '列名',
@@ -1571,37 +1731,48 @@ function renderStorageOperator(record: DataStorageItem, rowIndex: number, parent
           }
         })
       );
-      
+
       elements.push(h('span', {}, ' 列 '));
 
       elements.push(
-        h(NPopover, { trigger: 'hover' }, {
-          trigger: () => h(NIcon, { component: HelpCircleOutline, style: { fontSize: '14px', color: '#08c' } }),
-          default: () => h('p', {}, '列名是指excel文件中的具体列名，如：A、B、C等')
-        })
+        h(
+          NPopover,
+          { trigger: 'hover' },
+          {
+            trigger: () => h(NIcon, { component: HelpCircleOutline, style: { fontSize: '14px', color: '#08c' } }),
+            default: () => h('p', {}, '列名是指excel文件中的具体列名，如：A、B、C等')
+          }
+        )
       );
 
       elements.push(
-        h('span', {
-          style: { marginLeft: '5px', cursor: 'pointer', color: '#1890ff' },
-          onClick: () => copyChangeDynamicCol(record.fieldColumns, colIdx)
-        }, '+')
+        h(
+          'span',
+          {
+            style: { marginLeft: '5px', cursor: 'pointer', color: '#1890ff' },
+            onClick: () => copyChangeDynamicCol(record.fieldColumns, colIdx)
+          },
+          '+'
+        )
       );
-      
-      if (record.fieldColumns.length > 1) {
 
+      if (record.fieldColumns.length > 1) {
         elements.push(
-          h('span', {
-            style: { marginLeft: '5px', cursor: 'pointer', color: 'red' },
-            onClick: () => deleteChangeDynamicCol(record.fieldColumns, colIdx)
-          }, '-')
+          h(
+            'span',
+            {
+              style: { marginLeft: '5px', cursor: 'pointer', color: 'red' },
+              onClick: () => deleteChangeDynamicCol(record.fieldColumns, colIdx)
+            },
+            '-'
+          )
         );
       }
-      
+
       elements.push(h('br'));
     });
   }
-  
+
   return h('div', { style: { lineHeight: '28px' } }, elements);
 }
 
@@ -1626,7 +1797,7 @@ function renderStorageType(record: DataStorageItem, rowIndex: number, parentReco
       ])
     ]);
   }
-  
+
   return h(NSelect, {
     placeholder: '选择存储类型',
     style: { width: '100px' },
@@ -1643,9 +1814,8 @@ function renderStorageType(record: DataStorageItem, rowIndex: number, parentReco
 function renderStorageAddress(record: DataStorageItem, rowIndex: number, parentRecord: FormFieldItem) {
   const elements: any[] = [];
 
-  const placeholder = parentRecord.fieldType === 'dynamic'
-    ? '表格ID+sheet名称+开始行号'
-    : '表格ID+sheet名称+列名+开始行号';
+  const placeholder =
+    parentRecord.fieldType === 'dynamic' ? '表格ID+sheet名称+开始行号' : '表格ID+sheet名称+列名+开始行号';
 
   const parentIndex = formColumnData.value.findIndex(f => f.fieldId === parentRecord.fieldId);
 
@@ -1655,29 +1825,36 @@ function renderStorageAddress(record: DataStorageItem, rowIndex: number, parentR
       style: { width: '270px' },
       size: 'small',
       value: record.storageAddress || '',
-      onUpdateValue: (val: string) => { record.storageAddress = val; },
-      onKeyup: (e: KeyboardEvent) => getFieldDataStorageExcelName(e, record.storageAddress || '', parentRecord, rowIndex, 'storageAddress')
+      onUpdateValue: (val: string) => {
+        record.storageAddress = val;
+      },
+      onKeyup: (e: KeyboardEvent) =>
+        getFieldDataStorageExcelName(e, record.storageAddress || '', parentRecord, rowIndex, 'storageAddress')
     })
   );
-  
+
   elements.push(
-    h(NPopover, { trigger: 'hover' }, {
-      trigger: () => h(NIcon, { component: HelpCircleOutline, style: { color: '#08c', cursor: 'pointer' } }),
-      default: () => {
-        if (parentRecord.fieldType === 'dynamic') {
+    h(
+      NPopover,
+      { trigger: 'hover' },
+      {
+        trigger: () => h(NIcon, { component: HelpCircleOutline, style: { color: '#08c', cursor: 'pointer' } }),
+        default: () => {
+          if (parentRecord.fieldType === 'dynamic') {
+            return [
+              h('p', {}, '示例：考勤统计表.xlsx.F000020!软件部员工考勤!2'),
+              h('p', {}, '格式：[文件名].[文件ID]![sheet]![开始行]')
+            ];
+          }
           return [
-            h('p', {}, '示例：考勤统计表.xlsx.F000020!软件部员工考勤!2'),
-            h('p', {}, '格式：[文件名].[文件ID]![sheet]![开始行]')
+            h('p', {}, '示例：考勤统计表.xlsx.F000020!软件部员工考勤!C!2'),
+            h('p', {}, '格式：[文件名].[文件ID]![sheet]![指定列]![开始行]')
           ];
         }
-        return [
-          h('p', {}, '示例：考勤统计表.xlsx.F000020!软件部员工考勤!C!2'),
-          h('p', {}, '格式：[文件名].[文件ID]![sheet]![指定列]![开始行]')
-        ];
       }
-    })
+    )
   );
-  
+
   elements.push(
     h(NIcon, {
       component: AddCircleOutline,
@@ -1685,7 +1862,7 @@ function renderStorageAddress(record: DataStorageItem, rowIndex: number, parentR
       onClick: () => copyFormDataStorage(parentIndex)
     })
   );
-  
+
   if (parentRecord.dataStorage && parentRecord.dataStorage.length > 1) {
     elements.push(
       h(NIcon, {
@@ -1695,7 +1872,7 @@ function renderStorageAddress(record: DataStorageItem, rowIndex: number, parentR
       })
     );
   }
-  
+
   return h('div', {}, elements);
 }
 
@@ -1756,10 +1933,10 @@ function selectShareFormStep() {
 
   // 由于 NSelect 上加了 labelInValue，update:value 收到的是 {value, label} 对象（或兜底字符串）。
   const obj = shareStepObj.value;
-  const shareStepId = typeof obj === 'string' ? obj : (obj?.value || obj?.key);
+  const shareStepId = typeof obj === 'string' ? obj : obj?.value || obj?.key;
   // 优先用 labelInValue 自带的 label，缺失时反查 shareFormStepList
-  const shareStepName = obj?.label
-    || (props.shareFormStepList || []).find((s: any) => (s.value || s.key) === shareStepId)?.label;
+  const shareStepName =
+    obj?.label || (props.shareFormStepList || []).find((s: any) => (s.value || s.key) === shareStepId)?.label;
 
   // ============================================================================
   // 【Bug A 修复 2026-07-15】拦截"自己共享给自己"。
@@ -1863,10 +2040,9 @@ function selectShareFormStep() {
       // 区分两种情况给不同日志：本轮内重名 vs 与历史冲突
       const isRoundDuplicate = addedForms.some(f => f.formId === `share_${shareStepId}_${origFormId}`);
       console.warn(
-        `[FormManagementPanel] 跳过源步骤 ${shareStepName} 的表单 formId=${origFormId}：`
-        + (isRoundDuplicate
-          ? '本轮源 formList 内部 formId 重复，按幂等处理'
-          : '该 (源步骤, formId) 已共享过')
+        `[FormManagementPanel] 跳过源步骤 ${shareStepName} 的表单 formId=${origFormId}：${
+          isRoundDuplicate ? '本轮源 formList 内部 formId 重复，按幂等处理' : '该 (源步骤, formId) 已共享过'
+        }`
       );
       continue;
     }
@@ -1883,8 +2059,8 @@ function selectShareFormStep() {
     // 默认表单处理（按上述 ①/②/③ 档决定）：
     //   ① 档 → 一律 false；
     //   ②/③ 档 → 仅 targetDefaultFormIdInShare 那张为 true（对应源 defaultForm / 源第一张）。
-    cloned.defaultForm = targetDefaultFormIdInShare != null
-      && cloned.formId === `share_${shareStepId}_${targetDefaultFormIdInShare}`;
+    cloned.defaultForm =
+      targetDefaultFormIdInShare != null && cloned.formId === `share_${shareStepId}_${targetDefaultFormIdInShare}`;
 
     // 清掉 fields 里引用源步骤上下文的属性
     if (Array.isArray(cloned.fields)) {
@@ -1920,9 +2096,7 @@ function selectShareFormStep() {
   } else if (shareFormList.length > 0) {
     // 全部已共享过（用户点了"同一个步骤"重复触发）→ 静默 no-op，保留上次的视图与表单集合。
     // 提示用意只在 console；不弹 toast，避免打扰用户。
-    console.info(
-      `[FormManagementPanel] 步骤 ${shareStepName} 的表单已全部共享过，本次忽略；本步骤表单数量未变`
-    );
+    console.info(`[FormManagementPanel] 步骤 ${shareStepName} 的表单已全部共享过，本次忽略；本步骤表单数量未变`);
   }
 
   if (addedForms.length > 0) {
@@ -1942,11 +2116,7 @@ function selectShareFormStep() {
  * 注意：删除（values 减少）和清空（values 为空）都要走这条路，
  * 因此不能"values 为空就 return"——否则删除最后一项目后 formListData 还在，UI 看似"没删"。
  */
-async function syncFormListFromSelected(
-  values: any[],
-  currentSource: 'custom' | 'one',
-  otherSource: 'custom' | 'one'
-) {
+async function syncFormListFromSelected(values: any[], currentSource: 'custom' | 'one', otherSource: 'custom' | 'one') {
   // 互斥检查：values 非空且 formListData 中已有 source=otherSource 的项，提示并拒绝。
   // 注意：source 缺省时按 'custom' 处理（兼容历史数据）。
   if (Array.isArray(values) && values.length > 0) {
@@ -1991,9 +2161,7 @@ async function syncFormListFromSelected(
   }
 
   // 1) 保留 source≠current 的项；source=current 的项重过滤
-  const others = formListData.value.filter(
-    f => ((f.source || 'custom') as 'custom' | 'one') !== currentSource
-  );
+  const others = formListData.value.filter(f => ((f.source || 'custom') as 'custom' | 'one') !== currentSource);
 
   // 2) 从 formListData 中保留 source=current 且在 newFormIds 中的项；其他删
   const keptCurrent = formListData.value.filter(f => {
@@ -2102,7 +2270,9 @@ function syncFormListToAllFlowNodeData(list: FormListItem[]) {
 
   // ① 计算轻量指纹：避免对大 fields 数组逐项 stringify，仅用 formId/formVersion/fields.length 三元组
   const fingerprint = Array.isArray(list)
-    ? list.map(f => `${f?.formId ?? ''}|${f?.formVersion ?? ''}|${Array.isArray(f?.fields) ? f.fields.length : -1}`).join('#')
+    ? list
+        .map(f => `${f?.formId ?? ''}|${f?.formVersion ?? ''}|${Array.isArray(f?.fields) ? f.fields.length : -1}`)
+        .join('#')
     : '';
   if (fingerprint === _lastSyncFingerprint && nodeData.form.formList) {
     // 指纹一致 + 目标已存在 → 整次同步 no-op
@@ -2143,7 +2313,7 @@ async function getFormFieldData(formId: string, formVersion: string) {
     //   而不是 reject。这里必须识别并把它当成错误抛回，否则会把"接口 500"误判成"成功但字段为 0"，
     //   表里整个字段表被覆盖为空。
     if (res && typeof res === 'object' && !Array.isArray(res) && res.error && (res.error.message || res.error.code)) {
-      throw new Error('[axios-resolved-error] ' + (res.error.message || JSON.stringify(res.error)));
+      throw new Error(`[axios-resolved-error] ${res.error.message || JSON.stringify(res.error)}`);
     }
 
     // request 包装层可能直接返回 data 或保留 code/data 包装，兼容多种响应结构
@@ -2225,7 +2395,7 @@ function normalizeFormField(f: any): FormFieldItem {
 }
 
 function initDefaultForm() {
-  let hasDefault = formListData.value.some(f => f.defaultForm);
+  const hasDefault = formListData.value.some(f => f.defaultForm);
 
   if (!hasDefault && formListData.value.length > 0) {
     // 【关键修复】优先选第一个 type=1（表单）的表单作为默认表单。
@@ -2389,7 +2559,7 @@ function setFormSplice() {
   const allStepDataCopy = JSON.parse(JSON.stringify(props.allFlowNodeData || {}));
   // 获取当前的拼接步骤列表
   const spliceStepList = props.formConfig.spliceStepList || [];
-  
+
   // 调用spliceStepFormModal的add方法打开弹窗
   spliceStepFormModal.value?.add(stepListCopy, allStepDataCopy, props.curStepId || '', spliceStepList);
 }
@@ -2397,7 +2567,7 @@ function setFormSplice() {
 function getCurFlowStepInfoList() {
   const stepInfoList: any[] = [];
   const currentStepId = props.curStepId;
-  
+
   if (props.allFlowNodeData && props.allFlowNodeData[currentStepId]) {
     const stepData = props.allFlowNodeData[currentStepId];
     if (stepData.formList) {
@@ -2411,13 +2581,13 @@ function getCurFlowStepInfoList() {
       }
     }
   }
-  
+
   return stepInfoList;
 }
 
 function getDynamicColumns(record: FormFieldItem) {
   const columns: any[] = [];
-  
+
   if (record.fieldType === 'dynamic' && record.storageAddress) {
     // 从存储地址中提取子表单的列信息
     // 格式通常是：parentId.columnName
@@ -2427,7 +2597,7 @@ function getDynamicColumns(record: FormFieldItem) {
       }
     }
   }
-  
+
   return columns;
 }
 
@@ -2501,7 +2671,7 @@ function setAttriLink(fieldId: string, link: any) {
     label: f.fieldName,
     value: f.fieldId
   }));
-  
+
   formFieldAttriLinkModal.value?.add(props.modelid || '', fieldId, link, fieldArr, props.procVersion || 1);
 }
 
@@ -2607,14 +2777,13 @@ function changeFormDataSourceValueTypes(fieldId: string, valType: string, index:
 }
 
 function showDataBase(index: number, record: FormFieldItem, dataGroup: string) {
-
-  let parentId = record.parentId || '';
-  let fieldType = record.fieldType || '';
+  const parentId = record.parentId || '';
+  const fieldType = record.fieldType || '';
   let dynamicColumns: any[] | null = null;
 
   // 构建当前流程的步骤信息列表
   const curFlowStepList: any[] = [];
-  for (const step of (props.stepList || [])) {
+  for (const step of props.stepList || []) {
     const nodeData = props.allFlowNodeData?.[step.stepId];
     if (!nodeData) continue;
     const curStepFormList = nodeData.form?.formList || [];
@@ -2673,15 +2842,15 @@ function showPocssModal(index: number, record: FormFieldItem, dataGroup: string)
     const stepId = props.curStepId || '';
     const stepData = allFlowNodeData[stepId] || {};
     const formList = stepData.formList || [];
-    
+
     if (formList.length > 0) {
       const defaultForm = formList.find((f: any) => f.defaultForm) || formList[0];
       const stepFormId = defaultForm.formId || '';
       const stepFormVersion = defaultForm.formVersion || '';
-      
+
       // 获取数据源配置
       const dataSourceColumnParamList = record.dataSource?.dataSourceColumnParamList || {};
-      
+
       processSetExcelModal.value.show(
         props.modelId || '',
         index,
@@ -2721,8 +2890,11 @@ function showConfigModal(index: number, record: FormFieldItem) {
 
   if (databaseConnectionModal.value) {
     databaseConnectionModal.value.visible = true;
-    databaseConnectionModal.value.$ && databaseConnectionModal.value.$.exposed &&
-      (databaseConnectionModal.value.$.exposed.setData || databaseConnectionModal.value.setData)?.(record.dataSource.databaseConnectionConfig);
+    databaseConnectionModal.value.$ &&
+      databaseConnectionModal.value.$.exposed &&
+      (databaseConnectionModal.value.$.exposed.setData || databaseConnectionModal.value.setData)?.(
+        record.dataSource.databaseConnectionConfig
+      );
   }
 }
 
@@ -2735,7 +2907,7 @@ function showAttachStorageTag(index: number, record: FormFieldItem, dataGroup: s
     const dataList = record.attachStorageTagConfig?.[dataGroup]?.config || [];
     const selectChildTableFlag = record.fieldType === 'dynamic';
     const stepFormKey = `${record.parentId || ''}`;
-    
+
     setUploadFileStorageModal.value.add(
       curFlowStepInfoList,
       dataList,
@@ -2810,9 +2982,7 @@ function dataStorageChild(record: FormFieldItem) {
       }
     }
   } else {
-    expandedRowDataStorageKeys.value = expandedRowDataStorageKeys.value.filter(
-      id => id !== record.fieldId
-    );
+    expandedRowDataStorageKeys.value = expandedRowDataStorageKeys.value.filter(id => id !== record.fieldId);
   }
 }
 
@@ -2846,8 +3016,7 @@ function changeDataStorageStep(stepId: string, parentRecord: FormFieldItem, data
   for (let i = 0; i < defaultFormArr.length; i++) {
     const formObj = defaultFormArr[i];
     if (formObj.value) {
-
-        formList.push({ value: formObj.value, label: formObj.label, fields: [...(formObj.fields || [])] });
+      formList.push({ value: formObj.value, label: formObj.label, fields: [...(formObj.fields || [])] });
       if (formObj.fields && formObj.fields.length > 0) {
         formFieldList = [...formObj.fields];
       }
@@ -2867,7 +3036,13 @@ function changeDataStorageStep(stepId: string, parentRecord: FormFieldItem, data
   }
 }
 
-function changeDataStorageStepForm(stepId: string, stepFormId: string, parentRecord: FormFieldItem, dataIdx: number, type: number) {
+function changeDataStorageStepForm(
+  stepId: string,
+  stepFormId: string,
+  parentRecord: FormFieldItem,
+  dataIdx: number,
+  type: number
+) {
   const storageRecord = parentRecord.dataStorage?.[dataIdx];
   if (!storageRecord) return;
 
@@ -2911,7 +3086,7 @@ function changeDynamicCol() {
 function copyFormDataStorage(index: number) {
   const record = formColumnData.value[index];
   if (!record || !record.dataStorage) return;
-  
+
   const newStorage = JSON.parse(JSON.stringify(record.dataStorage[record.dataStorage.length - 1]));
   newStorage.storageAddress = '';
   record.dataStorage.push(newStorage);
@@ -2920,7 +3095,7 @@ function copyFormDataStorage(index: number) {
 function deleteFormDataStorage(parentIndex: number, dataIdx: number) {
   const record = formColumnData.value[parentIndex];
   if (!record || !record.dataStorage || record.dataStorage.length <= 1) return;
-  
+
   record.dataStorage.splice(dataIdx, 1);
 }
 
@@ -2938,7 +3113,7 @@ async function validateCellVal(cellVal: string) {
     if (res?.code === '0' || res?.code === 0) {
       window.$message?.success(res.data ? `数据获取成功: ${res.data}` : '值为空');
     } else {
-      window.$message?.error((res?.message || '获取指定单元格数据失败') + '。请检查表达式是否正确');
+      window.$message?.error(`${res?.message || '获取指定单元格数据失败'}。请检查表达式是否正确`);
     }
   } catch {
     window.$message?.error('获取指定单元格数据失败');
@@ -2960,7 +3135,7 @@ async function validateColumnVal(columnVal: string) {
         window.$message?.info('值为空');
       }
     } else {
-      window.$message?.error((res?.message || '获取指定列数据失败') + '。请检查表达式是否正确');
+      window.$message?.error(`${res?.message || '获取指定列数据失败'}。请检查表达式是否正确`);
     }
   } catch {
     window.$message?.error('获取指定列数据失败');
@@ -2983,9 +3158,9 @@ function getFieldExcelName(e: KeyboardEvent, valType: string, val: string, index
       const dataSource = formColumnData.value[index]?.dataSource;
       if (!dataSource) return;
       if (valType === 'cellVal') {
-        dataSource.cellVal = rst.data + '.' + val;
+        dataSource.cellVal = `${rst.data}.${val}`;
       } else if (valType === 'column') {
-        dataSource.column = rst.data + '.' + val;
+        dataSource.column = `${rst.data}.${val}`;
       }
     }
   });
@@ -2995,7 +3170,13 @@ function getFieldExcelName(e: KeyboardEvent, valType: string, val: string, index
 
  * 数据存储的存储地址/单元格值输入时，自动将ID替换为实际文件名
  */
-function getFieldDataStorageExcelName(e: KeyboardEvent, val: string, parentRecord: FormFieldItem, dataIdx: number, fieldName: string) {
+function getFieldDataStorageExcelName(
+  e: KeyboardEvent,
+  val: string,
+  parentRecord: FormFieldItem,
+  dataIdx: number,
+  fieldName: string
+) {
   if (e.keyCode === 16) return;
 
   const excelId = getExcelId(val);
@@ -3005,7 +3186,7 @@ function getFieldDataStorageExcelName(e: KeyboardEvent, val: string, parentRecor
     if (rst?.code === '0' || rst?.code === 0) {
       const storageRecord = parentRecord.dataStorage?.[dataIdx];
       if (!storageRecord) return;
-      storageRecord[fieldName] = rst.data + '.' + val;
+      storageRecord[fieldName] = `${rst.data}.${val}`;
     }
   });
 }
@@ -3020,13 +3201,12 @@ function handleLinkExpressionOk(values: { index: number; linkExpression: string 
  * 接收弹窗返回的数据库配置数据，保存到字段的 dataSource.database 中
  */
 function databaseOk(values: any, index: number, dataGroup: string, name: string) {
-
-  delete values['formList'];
-  delete values['formFields'];
-  delete values['formList1'];
-  delete values['formFields1'];
-  delete values['formList2'];
-  delete values['formFields2'];
+  delete values.formList;
+  delete values.formFields;
+  delete values.formList1;
+  delete values.formFields1;
+  delete values.formList2;
+  delete values.formFields2;
 
   const dataSource = formColumnData.value[index]?.dataSource;
   if (!dataSource) return;
@@ -3070,8 +3250,15 @@ watch(
       const hadData = Array.isArray(formListData.value) && formListData.value.length > 0;
       const stepChanged = lastStepId !== null && lastStepId !== props.curStepId;
       if (isEmptyIncoming && hadData && !stepChanged) {
-        console.warn('[FormMgmt][watch formConfig] 防御性保留: 父组件下发 formList=[] 但本地已有数据，保留本地',
-          'localLen=', formListData.value.length, 'incomingLen=', 0, 'stepId=', props.curStepId);
+        console.warn(
+          '[FormMgmt][watch formConfig] 防御性保留: 父组件下发 formList=[] 但本地已有数据，保留本地',
+          'localLen=',
+          formListData.value.length,
+          'incomingLen=',
+          0,
+          'stepId=',
+          props.curStepId
+        );
         // 不覆盖本地 formListData，避免数据被清空
       } else {
         formListData.value = incoming;
@@ -3142,7 +3329,7 @@ watch(
       //   3. 默认表单"只能有一个"由共享决策层保证，watch 这里只负责兜底补缺，不主动改写
       //      已有的默认归属（这是上次的根因）。
       const def = formListData.value.find(f => f.defaultForm);
-      const hasAnyDefault = !!def;
+      const hasAnyDefault = Boolean(def);
 
       // 【关键修复 - 用户没点任何一行时默认显示第一个表单的字段】
       // 之前只有 def（默认表单 && type===1）存在时才会主动拉字段。
@@ -3164,10 +3351,11 @@ watch(
         }
       }
 
-      const needLoadFields = !!fallbackTarget
-        && (!Array.isArray(fallbackTarget.fields) || fallbackTarget.fields.length === 0)
-        && fallbackTarget.formId
-        && fallbackTarget.formVersion;
+      const needLoadFields =
+        Boolean(fallbackTarget) &&
+        (!Array.isArray(fallbackTarget.fields) || fallbackTarget.fields.length === 0) &&
+        fallbackTarget.formId &&
+        fallbackTarget.formVersion;
 
       if (needLoadFields && fallbackTarget) {
         // 异步重新拉取字段，会通过 getFormFieldData 回调里写入 target.fields，
@@ -3209,7 +3397,7 @@ watch(
 
 watch(
   () => props.stepList,
-  (newVal) => {
+  newVal => {
     stepFormFieldDataSourceList.stepList = newVal || [];
 
     initStepDefaultFormList();
@@ -3219,12 +3407,22 @@ watch(
 
 watch(
   () => props.formopts,
-  (newVal) => {
+  newVal => {
     const arr = Array.isArray(newVal) ? newVal : [];
     const countTop = arr.length;
-    const countChildren = arr.reduce((sum: number, item: any) => sum + (Array.isArray(item.children) ? item.children.length : 0), 0);
+    const countChildren = arr.reduce(
+      (sum: number, item: any) => sum + (Array.isArray(item.children) ? item.children.length : 0),
+      0
+    );
     const isFlat = countTop > 0 && arr.every((item: any) => Array.isArray(item.children) === false);
-    console.log('[FormManagementPanel] 表单选项更新: 顶层节点', countTop, '第二层节点', countChildren, '是否为扁平结构:', isFlat);
+    console.log(
+      '[FormManagementPanel] 表单选项更新: 顶层节点',
+      countTop,
+      '第二层节点',
+      countChildren,
+      '是否为扁平结构:',
+      isFlat
+    );
   },
   { deep: true, immediate: true }
 );
@@ -3262,13 +3460,12 @@ const effectiveMoreFormPosition = computed(() => props.formConfig.moreFormPositi
 <template>
   <div class="form-management-panel">
     <NScrollbar style="max-height: 85vh">
-
-      <div style="margin-top: 15px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
+      <div style="margin-top: 15px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
         <!-- 共享表单 -->
-        <div style="display: flex; align-items: center; gap: 8px;">
+        <div style="display: flex; align-items: center; gap: 8px">
           <span>共享表单</span>
           <NSelect
-            labelInValue
+            label-in-value
             style="width: 200px"
             placeholder="请选择共享步骤"
             clearable
@@ -3280,7 +3477,7 @@ const effectiveMoreFormPosition = computed(() => props.formConfig.moreFormPositi
         </div>
 
         <!-- 自定义表单 -->
-        <div style="display: flex; align-items: center; gap: 8px;">
+        <div style="display: flex; align-items: center; gap: 8px">
           <span>自定义表单</span>
           <NSelect
             placeholder="选择表类型"
@@ -3288,7 +3485,11 @@ const effectiveMoreFormPosition = computed(() => props.formConfig.moreFormPositi
             filterable
             :value="customFormType"
             :options="customFormTypeOptions"
-            @update:value="(val: string) => { customFormType = val; }"
+            @update:value="
+              (val: string) => {
+                customFormType = val;
+              }
+            "
           />
 
           <template v-if="customFormType === '2'">
@@ -3298,7 +3499,11 @@ const effectiveMoreFormPosition = computed(() => props.formConfig.moreFormPositi
               filterable
               :value="customDocumentType"
               :options="customDocumentTypeOptions"
-              @update:value="(val: string) => { customDocumentType = val; }"
+              @update:value="
+                (val: string) => {
+                  customDocumentType = val;
+                }
+              "
             />
             <NInput
               :value="customFormObj.fileName"
@@ -3323,14 +3528,14 @@ const effectiveMoreFormPosition = computed(() => props.formConfig.moreFormPositi
               placeholder="请选择要添加的表单"
               :options="formopts"
               :value="selectedfrmopts"
-              @update:value="addForm"
               :dropdown-style="{ maxHeight: '400px', overflow: 'auto' }"
+              @update:value="addForm"
             />
           </template>
         </div>
 
         <!-- 单表单模式 -->
-        <div style="display: flex; align-items: center; gap: 8px;">
+        <div style="display: flex; align-items: center; gap: 8px">
           <span>单表单模式</span>
           <NSelect
             placeholder="选择表类型"
@@ -3338,7 +3543,11 @@ const effectiveMoreFormPosition = computed(() => props.formConfig.moreFormPositi
             filterable
             :value="oneFormType"
             :options="oneFormTypeOptions"
-            @update:value="(val: string) => { oneFormType = val; }"
+            @update:value="
+              (val: string) => {
+                oneFormType = val;
+              }
+            "
           />
 
           <template v-if="oneFormType === '2'">
@@ -3348,7 +3557,11 @@ const effectiveMoreFormPosition = computed(() => props.formConfig.moreFormPositi
               filterable
               :value="oneDocumentType"
               :options="customDocumentTypeOptions"
-              @update:value="(val: string) => { oneDocumentType = val; }"
+              @update:value="
+                (val: string) => {
+                  oneDocumentType = val;
+                }
+              "
             />
             <NInput
               :value="oneFormObj.fileName"
@@ -3368,27 +3581,35 @@ const effectiveMoreFormPosition = computed(() => props.formConfig.moreFormPositi
               placeholder="请选择表单绑定所有步骤"
               :options="formopts"
               :value="selectedOnefrmopts"
-              @update:value="addOneForm"
               :dropdown-style="{ maxHeight: '400px', overflow: 'auto' }"
+              @update:value="addOneForm"
             />
           </template>
         </div>
       </div>
 
       <div style="margin-top: 15px">
-        <NForm label-placement="top" style="background: rgb(var(--container-bg-color)); padding: 16px; border-radius: 4px;">
+        <NForm
+          label-placement="top"
+          style="background: rgb(var(--container-bg-color)); padding: 16px; border-radius: 4px"
+        >
           <!-- 第一行：表单设置 + 是否显示表单标题栏 + 非默认表单位置 + 公共模式 同一行显示 -->
-          <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start;">
+          <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
             <!-- 表单设置 -->
             <NFormItem label="表单设置:" style="margin-bottom: 0">
               <NRadioGroup
                 :value="effectiveFormDisplay"
-                @update:value="(val: string) => { formConfig.formDisplay = val; setFormDisplay(); }"
                 style="margin-left: 20px"
+                @update:value="
+                  (val: string) => {
+                    formConfig.formDisplay = val;
+                    setFormDisplay();
+                  }
+                "
               >
                 <NRadio value="splice">
                   拼接显示
-                  <a @click.prevent="setFormSplice" style="margin-left: 5px; color: #18a058">设置</a>
+                  <a style="margin-left: 5px; color: #18a058" @click.prevent="setFormSplice">设置</a>
                 </NRadio>
               </NRadioGroup>
             </NFormItem>
@@ -3397,8 +3618,13 @@ const effectiveMoreFormPosition = computed(() => props.formConfig.moreFormPositi
             <NFormItem label="是否显示表单标题栏:" style="margin-bottom: 0">
               <NCheckboxGroup
                 :value="effectiveFormTitleDisplay"
-                @update:value="(val: string[]) => { formConfig.formTitleDisplay = val; setFormTitleDisplay(); }"
                 style="margin-left: 20px"
+                @update:value="
+                  (val: string[]) => {
+                    formConfig.formTitleDisplay = val;
+                    setFormTitleDisplay();
+                  }
+                "
               >
                 <NCheckbox value="PC">PC</NCheckbox>
                 <NCheckbox value="APP">APP</NCheckbox>
@@ -3412,27 +3638,35 @@ const effectiveMoreFormPosition = computed(() => props.formConfig.moreFormPositi
                 style="width: 120px; padding-top: 5px"
                 filterable
                 :value="effectiveTabPosition"
-                @update:value="(val: string) => { formConfig.tabPosition = val; setTabPosition(); }"
                 :options="[
                   { label: '上', value: 'top' },
                   { label: '左', value: 'left' },
                   { label: '右', value: 'right' },
                   { label: '下', value: 'bottom' }
                 ]"
+                @update:value="
+                  (val: string) => {
+                    formConfig.tabPosition = val;
+                    setTabPosition();
+                  }
+                "
               />
             </NFormItem>
 
-            <!-- 公共模式：当前仅"拼接显示"一种模式，因此该区域默认始终展示。
-                 保留 NFormItem 作为视觉分组，避免破坏后续如果新增"合并/分页显示"模式的扩展能力。 -->
-            <NFormItem
-              label="公共模式:"
-              style="margin-bottom: 0"
-              v-if="effectiveFormDisplay === 'splice'"
-            >
+            <!--
+ 公共模式：当前仅"拼接显示"一种模式，因此该区域默认始终展示。
+                 保留 NFormItem 作为视觉分组，避免破坏后续如果新增"合并/分页显示"模式的扩展能力。 
+-->
+            <NFormItem v-if="effectiveFormDisplay === 'splice'" label="公共模式:" style="margin-bottom: 0">
               <NCheckboxGroup
                 :value="effectivePublicMode"
-                @update:value="(val: string[]) => { formConfig.publicMode = val; setPublicMode(); }"
                 style="margin-left: 20px"
+                @update:value="
+                  (val: string[]) => {
+                    formConfig.publicMode = val;
+                    setPublicMode();
+                  }
+                "
               >
                 <NCheckbox value="attachment">公共附件</NCheckbox>
                 <NCheckbox value="opinion">意见</NCheckbox>
@@ -3456,24 +3690,32 @@ const effectiveMoreFormPosition = computed(() => props.formConfig.moreFormPositi
           </NFormItem>
 
           <!-- 多表单设置 -->
-          <NFormItem label="多表单设置:" style="margin-top: 15px" v-if="showMoreFormSetting">
+          <NFormItem v-if="showMoreFormSetting" label="多表单设置:" style="margin-top: 15px">
             <NRadioGroup
               :value="effectiveMoreFormPosition"
-              @update:value="(val: string) => { formConfig.moreFormPosition = val; setMoreFormPosition(); }"
               style="margin-left: 20px"
+              @update:value="
+                (val: string) => {
+                  formConfig.moreFormPosition = val;
+                  setMoreFormPosition();
+                }
+              "
             >
               <NRadio value="formRight">在表单tab右边</NRadio>
               <NRadio value="topRight">在顶部右边</NRadio>
             </NRadioGroup>
           </NFormItem>
-          
+
           <!-- 表单组件设置 -->
-          <div v-if="showFormFieldSetting" style="margin-top: 15px; background: rgb(var(--container-bg-color)); padding: 16px; border-radius: 4px;">
-            <div style="display: inline-flex; align-items: center; gap: 10px;">
-              <span style="font-weight: 500;">组件属性设置 全选：</span>
+          <div
+            v-if="showFormFieldSetting"
+            style="margin-top: 15px; background: rgb(var(--container-bg-color)); padding: 16px; border-radius: 4px"
+          >
+            <div style="display: inline-flex; align-items: center; gap: 10px">
+              <span style="font-weight: 500">组件属性设置 全选：</span>
               <NRadioGroup
+                style="display: inline-flex; gap: 12px"
                 @update:value="(val: string) => setFormFieldAttriAll(val)"
-                style="display: inline-flex; gap: 12px;"
               >
                 <NRadio value="not">无</NRadio>
                 <NRadio value="required">必填</NRadio>
@@ -3493,20 +3735,20 @@ const effectiveMoreFormPosition = computed(() => props.formConfig.moreFormPositi
               :bordered="true"
               style="margin-top: 10px"
             />
-            <div v-if="formColumnData.length === 0" style="margin-top: 8px; color: #999; font-size: 12px;">
+            <div v-if="formColumnData.length === 0" style="margin-top: 8px; color: #999; font-size: 12px">
               该表单暂无字段，请检查表单设计是否已保存字段。
             </div>
           </div>
         </NForm>
       </div>
-      
-      <NEmpty 
-        v-if="!showFormFieldSetting && formListData.length === 0" 
-        description="请先添加表单" 
+
+      <NEmpty
+        v-if="!showFormFieldSetting && formListData.length === 0"
+        description="请先添加表单"
         style="margin: 40px 0"
       />
     </NScrollbar>
-    
+
     <!-- 字段联动配置弹窗 -->
     <FormFieldAttriLink ref="formFieldAttriLinkModal" @ok="attriLinkOk" />
 
@@ -3608,8 +3850,7 @@ const effectiveMoreFormPosition = computed(() => props.formConfig.moreFormPositi
   line-height: 1;
   padding: 2px 0;
 }
-:deep(.form-mgmt-init-data-source > .n-select,
-      .form-mgmt-init-data-source > .n-input) {
+:deep(.form-mgmt-init-data-source > .n-select, .form-mgmt-init-data-source > .n-input) {
   margin-right: 0;
 }
 :deep(.form-mgmt-init-data-source > span) {

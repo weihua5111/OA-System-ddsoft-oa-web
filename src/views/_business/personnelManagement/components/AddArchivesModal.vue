@@ -5,15 +5,26 @@
  * 功能：创建员工档案信息
  */
 import { defineOptions } from 'vue';
-import { ref, reactive, watch } from 'vue';
-import { NModal, NCard, NForm, NFormItem, NInput, NInputNumber, NSelect, NButton, NSpace, NDatePicker, NRadioGroup, NRadio, NUpload, NIcon, useMessage } from 'naive-ui';
+import { reactive, ref, watch } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDatePicker,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NRadio,
+  NRadioGroup,
+  NSelect,
+  NSpace,
+  NUpload,
+  useMessage
+} from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
-
-
-;;;
 import { createArchive } from '@/service/api/modules/personnel';
-
-defineOptions({ name: 'AddArchivesModal' });
 
 const props = defineProps<{
   visible: boolean;
@@ -23,6 +34,8 @@ const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void;
   (e: 'success'): void;
 }>();
+
+defineOptions({ name: 'AddArchivesModal' });
 
 const message = useMessage();
 const submitting = ref(false);
@@ -101,36 +114,39 @@ const formData = reactive({
 });
 
 // 监听props变化
-watch(() => props.visible, (val) => {
-  if (val) {
-    // 重置表单
-    Object.assign(formData, {
-      name: '',
-      gender: '1',
-      birthDate: null,
-      idCard: '',
-      phone: '',
-      email: '',
-      nation: '',
-      maritalStatus: '0',
-      politicalStatus: '0',
-      address: '',
-      department: '',
-      position: '',
-      employeeType: '正式',
-      entryDate: null,
-      education: '5',
-      graduateSchool: '',
-      major: '',
-      emergencyContact: '',
-      emergencyPhone: '',
-      bankName: '',
-      bankAccount: '',
-      socialSecurityNo: '',
-      remark: ''
-    });
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      // 重置表单
+      Object.assign(formData, {
+        name: '',
+        gender: '1',
+        birthDate: null,
+        idCard: '',
+        phone: '',
+        email: '',
+        nation: '',
+        maritalStatus: '0',
+        politicalStatus: '0',
+        address: '',
+        department: '',
+        position: '',
+        employeeType: '正式',
+        entryDate: null,
+        education: '5',
+        graduateSchool: '',
+        major: '',
+        emergencyContact: '',
+        emergencyPhone: '',
+        bankName: '',
+        bankAccount: '',
+        socialSecurityNo: '',
+        remark: ''
+      });
+    }
   }
-});
+);
 
 /** 上传头像 */
 async function handleAvatarUpload(options: { file: UploadFileInfo }) {
@@ -182,7 +198,7 @@ function handleClose() {
     :show="visible"
     preset="card"
     title="新增档案"
-    style="width: 900px; max-height: 90vh; overflow-y: auto;"
+    style="width: 900px; max-height: 90vh; overflow-y: auto"
     @update:show="handleClose"
   >
     <NForm :model="formData" label-placement="top">
@@ -204,12 +220,7 @@ function handleClose() {
         </NGi>
         <NGi>
           <NFormItem label="出生日期">
-            <NDatePicker
-              v-model:value="formData.birthDate"
-              type="date"
-              style="width: 100%"
-              placeholder="选择日期"
-            />
+            <NDatePicker v-model:value="formData.birthDate" type="date" style="width: 100%" placeholder="选择日期" />
           </NFormItem>
         </NGi>
         <NGi>
@@ -224,20 +235,12 @@ function handleClose() {
         </NGi>
         <NGi>
           <NFormItem label="婚姻状况">
-            <NSelect
-              v-model:value="formData.maritalStatus"
-              :options="maritalOptions"
-              placeholder="请选择"
-            />
+            <NSelect v-model:value="formData.maritalStatus" :options="maritalOptions" placeholder="请选择" />
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem label="政治面貌">
-            <NSelect
-              v-model:value="formData.politicalStatus"
-              :options="politicalOptions"
-              placeholder="请选择"
-            />
+            <NSelect v-model:value="formData.politicalStatus" :options="politicalOptions" placeholder="请选择" />
           </NFormItem>
         </NGi>
         <NGi>
@@ -272,21 +275,12 @@ function handleClose() {
         </NGi>
         <NGi>
           <NFormItem label="员工类型">
-            <NSelect
-              v-model:value="formData.employeeType"
-              :options="statusOptions"
-              placeholder="请选择"
-            />
+            <NSelect v-model:value="formData.employeeType" :options="statusOptions" placeholder="请选择" />
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem label="入职日期">
-            <NDatePicker
-              v-model:value="formData.entryDate"
-              type="date"
-              style="width: 100%"
-              placeholder="选择日期"
-            />
+            <NDatePicker v-model:value="formData.entryDate" type="date" style="width: 100%" placeholder="选择日期" />
           </NFormItem>
         </NGi>
       </NGrid>
@@ -296,11 +290,7 @@ function handleClose() {
       <NGrid :cols="3" :x-gap="16">
         <NGi>
           <NFormItem label="学历">
-            <NSelect
-              v-model:value="formData.education"
-              :options="educationOptions"
-              placeholder="请选择"
-            />
+            <NSelect v-model:value="formData.education" :options="educationOptions" placeholder="请选择" />
           </NFormItem>
         </NGi>
         <NGi>
@@ -352,12 +342,7 @@ function handleClose() {
 
       <!-- 备注 -->
       <NFormItem label="备注">
-        <NInput
-          v-model:value="formData.remark"
-          type="textarea"
-          :rows="2"
-          placeholder="请输入备注信息"
-        />
+        <NInput v-model:value="formData.remark" type="textarea" :rows="2" placeholder="请输入备注信息" />
       </NFormItem>
     </NForm>
 

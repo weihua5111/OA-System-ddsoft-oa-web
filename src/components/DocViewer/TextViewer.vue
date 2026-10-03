@@ -1,21 +1,8 @@
-﻿/**
- * TextViewer - 文本和Markdown预览组件
- */
+/** * TextViewer - 文本和Markdown预览组件 */
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue';
-import { NButton, NSpin, NEmpty, NScrollbar, NTooltip, useMessage } from 'naive-ui';
-
+import { computed, onMounted, ref, watch } from 'vue';
+import { NButton, NEmpty, NScrollbar, NSpin, NTooltip, useMessage } from 'naive-ui';
 import hljs from 'highlight.js';
-
-defineOptions({ name: 'TextViewer' });
-
-interface Props {
-  url?: string;
-  data?: ArrayBuffer;
-  fileName?: string;
-  fileType?: 'txt' | 'md';
-  showDownload?: boolean;
-}
 
 const props = withDefaults(defineProps<Props>(), {
   url: '',
@@ -28,6 +15,16 @@ const emit = defineEmits<{
   (e: 'load', content: string): void;
   (e: 'error', error: Error): void;
 }>();
+
+defineOptions({ name: 'TextViewer' });
+
+interface Props {
+  url?: string;
+  data?: ArrayBuffer;
+  fileName?: string;
+  fileType?: 'txt' | 'md';
+  showDownload?: boolean;
+}
 
 const message = useMessage();
 
@@ -75,7 +72,7 @@ function renderMarkdown(text: string): string {
     .replace(/\n/g, '<br />');
 
   // 包裹段落
-  html = '<p>' + html + '</p>';
+  html = `<p>${html}</p>`;
 
   // 清理空段落标签
   html = html.replace(/<p><\/p>/g, '');
@@ -153,11 +150,14 @@ function printDocument() {
 }
 
 function copyToClipboard() {
-  navigator.clipboard.writeText(rawContent.value).then(() => {
-    message.success('内容已复制到剪贴板');
-  }).catch(() => {
-    message.error('复制失败');
-  });
+  navigator.clipboard
+    .writeText(rawContent.value)
+    .then(() => {
+      message.success('内容已复制到剪贴板');
+    })
+    .catch(() => {
+      message.error('复制失败');
+    });
 }
 
 defineExpose({ loadText, downloadText, printDocument, copyToClipboard });
@@ -175,12 +175,12 @@ onMounted(() => {
     <div class="viewer-toolbar">
       <div class="toolbar-left">
         <span class="toolbar-title">{{ isMarkdown ? 'Markdown 预览' : '文本预览' }}</span>
-        <span class="file-info" v-if="fileName">文件: {{ fileName }}</span>
+        <span v-if="fileName" class="file-info">文件: {{ fileName }}</span>
       </div>
       <div class="toolbar-right">
         <NTooltip :delay="300">
           <template #trigger>
-            <NButton size="small" quaternary @click="copyToClipboard" :aria-label="$t('common.ariaLabel.copy')">
+            <NButton size="small" quaternary :aria-label="$t('common.ariaLabel.copy')" @click="copyToClipboard">
               <template #icon>
                 <Icon icon="material-symbols:content-copy" aria-hidden="true" />
               </template>
@@ -190,7 +190,7 @@ onMounted(() => {
         </NTooltip>
         <NTooltip :delay="300">
           <template #trigger>
-            <NButton size="small" quaternary @click="printDocument" :aria-label="$t('common.ariaLabel.print')">
+            <NButton size="small" quaternary :aria-label="$t('common.ariaLabel.print')" @click="printDocument">
               <template #icon>
                 <Icon icon="material-symbols:print" aria-hidden="true" />
               </template>
@@ -200,7 +200,7 @@ onMounted(() => {
         </NTooltip>
         <NTooltip v-if="showDownload" :delay="300">
           <template #trigger>
-            <NButton size="small" quaternary @click="downloadText" :aria-label="$t('common.ariaLabel.download')">
+            <NButton size="small" quaternary :aria-label="$t('common.ariaLabel.download')" @click="downloadText">
               <template #icon>
                 <Icon icon="material-symbols:download" aria-hidden="true" />
               </template>
@@ -215,22 +215,15 @@ onMounted(() => {
       <NSpin :show="loading" :description="isMarkdown ? '正在加载 Markdown...' : '正在加载文本...'">
         <NScrollbar v-if="rawContent && !loading" class="text-scroll">
           <div
-            :class="['text-content', { 'markdown-content': isMarkdown }]"
+            class="text-content"
+            :class="[{ 'markdown-content': isMarkdown }]"
             v-html="isMarkdown ? renderedContent : rawContent"
           ></div>
         </NScrollbar>
 
-        <NEmpty
-          v-if="!loading && !rawContent && !errorMessage"
-          description="暂无文本内容"
-          style="margin-top: 100px"
-        />
+        <NEmpty v-if="!loading && !rawContent && !errorMessage" description="暂无文本内容" style="margin-top: 100px" />
 
-        <NEmpty
-          v-if="!loading && errorMessage"
-          description="文件加载失败"
-          style="margin-top: 100px"
-        >
+        <NEmpty v-if="!loading && errorMessage" description="文件加载失败" style="margin-top: 100px">
           <template #extra>
             <NButton size="small" @click="loadText">重新加载</NButton>
           </template>
@@ -304,7 +297,11 @@ onMounted(() => {
 }
 
 .markdown-content {
-  font-family: 'Microsoft YaHei', 'PingFang SC', -apple-system, sans-serif;
+  font-family:
+    'Microsoft YaHei',
+    'PingFang SC',
+    -apple-system,
+    sans-serif;
   white-space: normal;
 }
 

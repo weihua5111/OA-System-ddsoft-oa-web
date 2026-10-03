@@ -2,37 +2,37 @@
  * 门户面板增强类型定义测试
  * @vitest-environment jsdom
  */
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type {
   ApiResult,
-  PageResult,
   CheckInLocation,
-  CheckInRecord,
   CheckInQuery,
+  CheckInRecord,
   CheckInResponse,
-  ScheduleEvent,
-  ScheduleQuery,
-  ScheduleResponse,
-  WeatherInfo,
-  RankingItem,
-  RankingQuery,
-  RankingResponse,
   DataCenterQuery,
   DataCenterStatistics,
-  PendingItem,
+  DutyQuery,
+  DutyRecord,
+  DutyResponse,
+  DutyUser,
   MealConfig,
   MealOrder,
   MealOrderQuery,
   MealOrderResponse,
   MealStatistics,
-  DutyRecord,
-  DutyUser,
-  DutyQuery,
-  DutyResponse,
+  PageResult,
+  PendingItem,
+  PortalHomeData,
   QuickEntry,
   QuickEntryQuery,
   QuickEntryResponse,
-  PortalHomeData,
+  RankingItem,
+  RankingQuery,
+  RankingResponse,
+  ScheduleEvent,
+  ScheduleQuery,
+  ScheduleResponse,
+  WeatherInfo
 } from '@/types/api/portal-panel-enhanced';
 
 describe('portal-panel-enhanced.ts 类型定义测试', () => {
@@ -41,7 +41,7 @@ describe('portal-panel-enhanced.ts 类型定义测试', () => {
       const result: ApiResult<string> = {
         code: 200,
         message: 'success',
-        data: 'test data',
+        data: 'test data'
       };
 
       expect(result.code).toBe(200);
@@ -55,7 +55,7 @@ describe('portal-panel-enhanced.ts 类型定义测试', () => {
         list: [],
         total: 100,
         page: 1,
-        pageSize: 10,
+        pageSize: 10
       };
 
       expect(result.total).toBe(100);
@@ -68,7 +68,7 @@ describe('portal-panel-enhanced.ts 类型定义测试', () => {
         locInfos: '公司总部',
         locAddress: '北京市朝阳区xxx大厦',
         locLng: 116.4074,
-        locLat: 39.9042,
+        locLat: 39.9042
       };
 
       expect(location.locInfos).toBe('公司总部');
@@ -97,7 +97,7 @@ describe('portal-panel-enhanced.ts 类型定义测试', () => {
         checkOutIp: '192.168.1.100',
         checkInAddress: '公司地址',
         checkOutAddress: '公司地址',
-        createTime: '2026-04-07 18:05:00',
+        createTime: '2026-04-07 18:05:00'
       };
 
       expect(record.checkInFlag).toBe(1);
@@ -120,7 +120,7 @@ describe('portal-panel-enhanced.ts 类型定义测试', () => {
         checkOutStatus: '未打卡',
         checkInDevice: 'PC',
         checkOutDevice: 'PC',
-        createTime: '2026-04-07 23:59:59',
+        createTime: '2026-04-07 23:59:59'
       };
 
       expect(record.checkInTime).toBeNull();
@@ -151,8 +151,8 @@ describe('portal-panel-enhanced.ts 类型定义测试', () => {
           checkOutIp: '',
           checkInAddress: '公司地址',
           checkOutAddress: '',
-          createTime: '2026-04-07 08:55:00',
-        },
+          createTime: '2026-04-07 08:55:00'
+        }
       };
 
       expect(response.success).toBe(true);
@@ -175,7 +175,7 @@ describe('portal-panel-enhanced.ts 类型定义测试', () => {
         location: '会议室A',
         attendees: ['张三', '李四'],
         status: 'scheduled',
-        createTime: '2026-04-07 00:00:00',
+        createTime: '2026-04-07 00:00:00'
       };
 
       expect(event.type).toBe('meeting');
@@ -204,7 +204,7 @@ describe('portal-panel-enhanced.ts 类型定义测试', () => {
         updateTime: '2026-04-07 10:00:00',
         sunrise: '05:48',
         sunset: '18:45',
-        tips: '适宜户外活动',
+        tips: '适宜户外活动'
       };
 
       expect(weather.city).toBe('北京');
@@ -222,7 +222,7 @@ describe('portal-panel-enhanced.ts 类型定义测试', () => {
         tem: 22,
         win: '北风',
         winSpeed: '3-4级',
-        updateTime: '2026-04-07 10:00:00',
+        updateTime: '2026-04-07 10:00:00'
       };
 
       expect(weather.humidity).toBeUndefined();
@@ -242,7 +242,7 @@ describe('portal-panel-enhanced.ts 类型定义测试', () => {
         unit: '任务完成数',
         trend: 'up',
         change: 15,
-        medal: 'gold',
+        medal: 'gold'
       };
 
       expect(item.rank).toBe(1);
@@ -258,10 +258,10 @@ describe('portal-panel-enhanced.ts 类型定义测试', () => {
         period: 'week',
         list: [
           { rank: 1, userId: 1, userName: '张三', value: 100, unit: '任务' },
-          { rank: 2, userId: 2, userName: '李四', value: 90, unit: '任务' },
+          { rank: 2, userId: 2, userName: '李四', value: 90, unit: '任务' }
         ],
         total: 50,
-        updateTime: '2026-04-07 12:00:00',
+        updateTime: '2026-04-07 12:00:00'
       };
 
       expect(response.list).toHaveLength(2);
@@ -277,34 +277,34 @@ describe('portal-panel-enhanced.ts 类型定义测试', () => {
           completed: 350,
           pending: 100,
           overdue: 50,
-          completionRate: 0.7,
+          completionRate: 0.7
         },
         projects: {
           total: 50,
           inProgress: 20,
           completed: 25,
           delayed: 5,
-          completionRate: 0.5,
+          completionRate: 0.5
         },
         workflows: {
           total: 200,
           pending: 50,
           processing: 30,
-          completed: 120,
+          completed: 120
         },
         meetings: {
           total: 100,
           today: 3,
           thisWeek: 15,
-          thisMonth: 50,
+          thisMonth: 50
         },
         checkIn: {
           total: 1000,
           normal: 850,
           late: 100,
           early: 30,
-          absent: 20,
-        },
+          absent: 20
+        }
       };
 
       expect(stats.tasks.total).toBe(500);
@@ -322,7 +322,7 @@ describe('portal-panel-enhanced.ts 类型定义测试', () => {
         priority: 'high',
         deadline: '2026-04-15',
         status: 'pending',
-        createTime: '2026-04-07 00:00:00',
+        createTime: '2026-04-07 00:00:00'
       };
 
       expect(item.type).toBe('workflow');
@@ -340,7 +340,7 @@ describe('portal-panel-enhanced.ts 类型定义测试', () => {
         enableDinner: true,
         lunchStart: '11:30',
         dinnerStart: '18:00',
-        remarks: '周末不提供订餐',
+        remarks: '周末不提供订餐'
       };
 
       expect(config.enableLunch).toBe(true);
@@ -360,7 +360,7 @@ describe('portal-panel-enhanced.ts 类型定义测试', () => {
         lunchTime: '2026-04-07 10:00:00',
         dinnerTime: undefined,
         status: 'confirmed',
-        createTime: '2026-04-07 10:00:00',
+        createTime: '2026-04-07 10:00:00'
       };
 
       expect(order.haveLunch).toBe(true);
@@ -376,7 +376,7 @@ describe('portal-panel-enhanced.ts 类型定义测试', () => {
         haveLunch: false,
         haveDinner: false,
         status: 'cancelled',
-        createTime: '2026-04-07 10:00:00',
+        createTime: '2026-04-07 10:00:00'
       };
 
       expect(order.haveLunch).toBe(false);
@@ -391,13 +391,13 @@ describe('portal-panel-enhanced.ts 类型定义测试', () => {
         lunch: {
           total: 100,
           ordered: 85,
-          notOrdered: 15,
+          notOrdered: 15
         },
         dinner: {
           total: 100,
           ordered: 60,
-          notOrdered: 40,
-        },
+          notOrdered: 40
+        }
       };
 
       expect(stats.lunch.ordered).toBe(85);
@@ -413,14 +413,30 @@ describe('portal-panel-enhanced.ts 类型定义测试', () => {
         time: '08:00-20:00',
         type: '白班',
         leaderList: [
-          { id: 1, name: '张三', userName: 'zhangsan', nickName: '小张', photo: 'photo.jpg', deptName: '技术部', postName: '经理' },
+          {
+            id: 1,
+            name: '张三',
+            userName: 'zhangsan',
+            nickName: '小张',
+            photo: 'photo.jpg',
+            deptName: '技术部',
+            postName: '经理'
+          }
         ],
         ontudyList: [
-          { id: 2, name: '李四', userName: 'lisi', nickName: '小李', photo: 'photo2.jpg', deptName: '技术部', postName: '工程师' },
+          {
+            id: 2,
+            name: '李四',
+            userName: 'lisi',
+            nickName: '小李',
+            photo: 'photo2.jpg',
+            deptName: '技术部',
+            postName: '工程师'
+          }
         ],
         isEdit: 1,
         status: 'scheduled',
-        createTime: '2026-04-01 00:00:00',
+        createTime: '2026-04-01 00:00:00'
       };
 
       expect(record.type).toBe('白班');
@@ -441,7 +457,7 @@ describe('portal-panel-enhanced.ts 类型定义测试', () => {
         category: 'workflow',
         description: '发起新的工作流申请',
         isSystem: true,
-        target: '_self',
+        target: '_self'
       };
 
       expect(entry.name).toBe('工作流申请');
@@ -457,11 +473,9 @@ describe('portal-panel-enhanced.ts 类型定义测试', () => {
           projects: { total: 20, inProgress: 8, completed: 10, delayed: 2, completionRate: 0.5 },
           workflows: { total: 50, pending: 15, processing: 10, completed: 25 },
           meetings: { total: 30, today: 2, thisWeek: 8, thisMonth: 20 },
-          checkIn: { total: 100, normal: 85, late: 10, early: 3, absent: 2 },
+          checkIn: { total: 100, normal: 85, late: 10, early: 3, absent: 2 }
         },
-        pendingItems: [
-          { id: 'P1', title: '待办1', type: 'workflow', priority: 'high', deadline: '2026-04-15' },
-        ],
+        pendingItems: [{ id: 'P1', title: '待办1', type: 'workflow', priority: 'high', deadline: '2026-04-15' }],
         weather: {
           city: '北京',
           date: '2026-04-07',
@@ -470,14 +484,14 @@ describe('portal-panel-enhanced.ts 类型定义测试', () => {
           tem: 22,
           win: '北风',
           winSpeed: '3-4级',
-          updateTime: '2026-04-07 10:00:00',
+          updateTime: '2026-04-07 10:00:00'
         },
         meal: {
           config: {
             lunchDeadline: '10:30',
             dinnerDeadline: '16:30',
             enableLunch: true,
-            enableDinner: true,
+            enableDinner: true
           },
           today: {
             id: 'O001',
@@ -487,13 +501,13 @@ describe('portal-panel-enhanced.ts 类型定义测试', () => {
             haveLunch: true,
             haveDinner: false,
             status: 'confirmed',
-            createTime: '2026-04-07 10:00:00',
+            createTime: '2026-04-07 10:00:00'
           },
           statistics: {
             date: '2026-04-07',
             lunch: { total: 100, ordered: 85, notOrdered: 15 },
-            dinner: { total: 100, ordered: 60, notOrdered: 40 },
-          },
+            dinner: { total: 100, ordered: 60, notOrdered: 40 }
+          }
         },
         duty: [],
         rankings: {
@@ -501,7 +515,7 @@ describe('portal-panel-enhanced.ts 类型定义测试', () => {
           period: 'week',
           list: [],
           total: 0,
-          updateTime: '2026-04-07 12:00:00',
+          updateTime: '2026-04-07 12:00:00'
         },
         schedules: [],
         user: {
@@ -509,8 +523,8 @@ describe('portal-panel-enhanced.ts 类型定义测试', () => {
           name: '张三',
           avatar: 'https://example.com/avatar.jpg',
           dept: '技术研发部',
-          post: '高级工程师',
-        },
+          post: '高级工程师'
+        }
       };
 
       expect(data.statistics.tasks.total).toBe(100);
@@ -525,7 +539,7 @@ describe('portal-panel-enhanced.ts 类型定义测试', () => {
           projects: { total: 0, inProgress: 0, completed: 0, delayed: 0, completionRate: 0 },
           workflows: { total: 0, pending: 0, processing: 0, completed: 0 },
           meetings: { total: 0, today: 0, thisWeek: 0, thisMonth: 0 },
-          checkIn: { total: 0, normal: 0, late: 0, early: 0, absent: 0 },
+          checkIn: { total: 0, normal: 0, late: 0, early: 0, absent: 0 }
         },
         pendingItems: [],
         weather: null,
@@ -539,18 +553,18 @@ describe('portal-panel-enhanced.ts 类型定义测试', () => {
             haveLunch: null,
             haveDinner: null,
             status: '',
-            createTime: '',
+            createTime: ''
           },
           statistics: {
             date: '',
             lunch: { total: 0, ordered: 0, notOrdered: 0 },
-            dinner: { total: 0, ordered: 0, notOrdered: 0 },
-          },
+            dinner: { total: 0, ordered: 0, notOrdered: 0 }
+          }
         },
         duty: [],
         rankings: { type: '', period: '', list: [], total: 0, updateTime: '' },
         schedules: [],
-        user: { id: 0, name: '' },
+        user: { id: 0, name: '' }
       };
 
       expect(data.weather).toBeNull();

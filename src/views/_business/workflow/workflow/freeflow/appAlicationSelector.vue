@@ -4,19 +4,37 @@
  * @description 用于在各种场景下选择应用，支持单选和多选
  */
 import { defineOptions } from 'vue';
-import { ref, computed, watch, h } from 'vue';
-import { NModal, NCard, NDataTable, NButton, NSpace, NInput, NCheckbox, NSelect, NSpin, NEmpty, NGrid, NGi, NAvatar, NBadge, NTag, NScrollbar, useMessage } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
-import { $t } from '@/locales';
+import { computed, h, ref, watch } from 'vue';
 import {
-  fetchApplicationList,
-  fetchAppGroupTree,
-  type Application,
-  type AppGroup
-} from '@/service/api/freeflow';
+  NAvatar,
+  NBadge,
+  NButton,
+  NCard,
+  NCheckbox,
+  NDataTable,
+  NEmpty,
+  NGi,
+  NGrid,
+  NInput,
+  NModal,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import { type AppGroup, type Application, fetchAppGroupTree, fetchApplicationList } from '@/service/api/freeflow';
+import { $t } from '@/locales';
+
+const props = withDefaults(defineProps<Props>(), {
+  visible: false,
+  multiple: false,
+  value: () => []
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'FreeFlowApplicationSelector' });
 
@@ -33,14 +51,6 @@ interface Emits {
   (e: 'update:visible', value: boolean): void;
   (e: 'confirm', selectedApps: Application[]): void;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  visible: false,
-  multiple: false,
-  value: () => []
-});
-
-const emit = defineEmits<Emits>();
 
 // ==================== 状态 ====================
 const message = useMessage();
@@ -66,33 +76,39 @@ const selectedApp = ref<Application | null>(null);
 
 // ==================== 表格列定义 ====================
 const columns = computed<DataTableColumns<Application>>(() => [
-  ...(props.multiple ? [{
-    title: '选择',
-    key: 'selection',
-    width: 60,
-    render: (row) => h(NCheckbox, {
-      checked: selectedAppIds.value.includes(row.id!),
-      onUpdateChecked: (checked: boolean) => {
-        if (checked) {
-          if (!selectedAppIds.value.includes(row.id!)) {
-            selectedAppIds.value.push(row.id!);
-          }
-        } else {
-          selectedAppIds.value = selectedAppIds.value.filter(id => id !== row.id);
+  ...(props.multiple
+    ? [
+        {
+          title: '选择',
+          key: 'selection',
+          width: 60,
+          render: row =>
+            h(NCheckbox, {
+              checked: selectedAppIds.value.includes(row.id!),
+              onUpdateChecked: (checked: boolean) => {
+                if (checked) {
+                  if (!selectedAppIds.value.includes(row.id!)) {
+                    selectedAppIds.value.push(row.id!);
+                  }
+                } else {
+                  selectedAppIds.value = selectedAppIds.value.filter(id => id !== row.id);
+                }
+              }
+            })
         }
-      }
-    })
-  }] : []),
+      ]
+    : []),
   {
     title: '应用图标',
     key: 'webIcon',
     width: 80,
-    render: (row) => h(NAvatar, {
-      src: row.webIcon?.startsWith('http') ? row.webIcon : `/api${row.webIcon}`,
-      size: 'small',
-      round: true,
-      fallbackSrc: '/placeholder.png'
-    })
+    render: row =>
+      h(NAvatar, {
+        src: row.webIcon?.startsWith('http') ? row.webIcon : `/api${row.webIcon}`,
+        size: 'small',
+        round: true,
+        fallbackSrc: '/placeholder.png'
+      })
   },
   {
     title: '应用名称',
@@ -110,11 +126,12 @@ const columns = computed<DataTableColumns<Application>>(() => [
     title: '状态',
     key: 'num',
     width: 80,
-    render: (row) => h(NBadge, {
-      value: row.num || 0,
-      max: 99,
-      show: !!row.num
-    })
+    render: row =>
+      h(NBadge, {
+        value: row.num || 0,
+        max: 99,
+        show: Boolean(row.num)
+      })
   }
 ]);
 
@@ -123,21 +140,20 @@ const columns = computed<DataTableColumns<Application>>(() => [
 /** 过滤后的应用列表 */
 const filteredAppList = computed(() => {
   let list = appList.value;
-  
+
   // 按分类过滤
   if (currentGroupId.value) {
     list = list.filter(app => app.appGroup?.includes(currentGroupId.value));
   }
-  
+
   // 按关键词过滤
   if (searchKeyword.value) {
     const keyword = searchKeyword.value.toLowerCase();
-    list = list.filter(app =>
-      app.appName?.toLowerCase().includes(keyword) ||
-      app.appNoun?.toLowerCase().includes(keyword)
+    list = list.filter(
+      app => app.appName?.toLowerCase().includes(keyword) || app.appNoun?.toLowerCase().includes(keyword)
     );
   }
-  
+
   return list;
 });
 
@@ -238,7 +254,7 @@ function clearSelection() {
 /** 监听弹窗打开 */
 watch(
   () => props.visible,
-  (val) => {
+  val => {
     if (val) {
       // 初始化已选中的应用
       selectedAppIds.value = [...props.value];
@@ -260,7 +276,7 @@ watch(
   >
     <NSpin :show="loading">
       <!-- 工具栏 -->
-      <div class="flex justify-between items-center mb-4">
+      <div class="mb-4 flex items-center justify-between">
         <NSelect
           v-model:value="currentGroupId"
           :options="groupOptions"
@@ -269,12 +285,7 @@ watch(
           clearable
         />
 
-        <NInput
-          v-model:value="searchKeyword"
-          placeholder="搜索应用名称/名词"
-          clearable
-          style="width: 220px"
-        />
+        <NInput v-model:value="searchKeyword" placeholder="搜索应用名称/名词" clearable style="width: 220px" />
 
         <NSpace v-if="multiple">
           <NText depth="3">已选: {{ selectedAppIds.length }} 个</NText>
@@ -287,20 +298,18 @@ watch(
         :columns="columns"
         :data="filteredAppList"
         :row-key="(row: Application) => row.id"
-        :row-props="(row: Application) => ({
-          style: 'cursor: pointer',
-          onClick: () => handleRowClick(row)
-        })"
+        :row-props="
+          (row: Application) => ({
+            style: 'cursor: pointer',
+            onClick: () => handleRowClick(row)
+          })
+        "
         :row-class-name="getRowClassName"
         :scroll-x="800"
         striped
       />
 
-      <NEmpty
-        v-if="!loading && filteredAppList.length === 0"
-        :description="'暂无应用'"
-        class="mt-8"
-      />
+      <NEmpty v-if="!loading && filteredAppList.length === 0" description="暂无应用" class="mt-8" />
     </NSpin>
 
     <template #footer>

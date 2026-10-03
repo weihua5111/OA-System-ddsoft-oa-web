@@ -1,18 +1,3 @@
-<template>
-  <div class="fc-macroinput">
-    <el-input
-      v-model="inputValue"
-      :placeholder="column?.placeholder || ''"
-      :readonly="column?.readonly"
-      :disabled="column?.disabled"
-      :clearable="!column?.readonly"
-      @input="handleInput"
-      @change="handleChange"
-    >
-    </el-input>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 
@@ -38,12 +23,26 @@ function handleChange(val: string) {
 
 watch(
   () => props.value,
-  (val) => {
+  val => {
     inputValue.value = val || '';
   },
   { immediate: true }
 );
 </script>
+
+<template>
+  <div class="fc-macroinput">
+    <ElInput
+      v-model="inputValue"
+      :placeholder="column?.placeholder || ''"
+      :readonly="column?.readonly"
+      :disabled="column?.disabled"
+      :clearable="!column?.readonly"
+      @input="handleInput"
+      @change="handleChange"
+    ></ElInput>
+  </div>
+</template>
 
 <style scoped>
 .fc-macroinput {

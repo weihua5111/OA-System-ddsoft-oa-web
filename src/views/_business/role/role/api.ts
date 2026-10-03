@@ -49,7 +49,11 @@ export function fetchUpdateRoleStatus(params: { roleId: CommonType.IdType; statu
 }
 
 /** 修改角色数据权限 */
-export function fetchUpdateRoleDataScope(data: { roleId: CommonType.IdType; dataScope: string; deptIds?: CommonType.IdType[] }) {
+export function fetchUpdateRoleDataScope(data: {
+  roleId: CommonType.IdType;
+  dataScope: string;
+  deptIds?: CommonType.IdType[];
+}) {
   return http.createRequest('/admin/role/dataScope', {
     method: 'PUT',
     data

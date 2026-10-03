@@ -4,10 +4,10 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
-  fetchOperateLogList: vi.fn(),
+  fetchOperateLogList: vi.fn()
 }));
 
 describe('ProcessInstOperateLog - 日志加载测试', () => {
@@ -21,8 +21,8 @@ describe('ProcessInstOperateLog - 日志加载测试', () => {
       code: 200,
       data: [
         { id: '1', operator: '张三', action: '提交申请', time: '2024-01-15 10:00' },
-        { id: '2', operator: '李四', action: '审批通过', time: '2024-01-15 14:00' },
-      ],
+        { id: '2', operator: '李四', action: '审批通过', time: '2024-01-15 14:00' }
+      ]
     });
 
     const result = await fetchOperateLogList('instance1');
@@ -34,7 +34,7 @@ describe('ProcessInstOperateLog - 日志加载测试', () => {
     const { fetchOperateLogList } = await import('@/service/api/workflow');
     (fetchOperateLogList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: [],
+      data: []
     });
 
     const result = await fetchOperateLogList('instance1');
@@ -48,7 +48,7 @@ describe('ProcessInstOperateLog - 日志类型测试', () => {
       submit: '提交',
       approve: '审批',
       reject: '拒绝',
-      transfer: '转交',
+      transfer: '转交'
     };
     expect(actionMap.submit).toBe('提交');
   });

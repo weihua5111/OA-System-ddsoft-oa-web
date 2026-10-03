@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 菜单URL配置面板 - Menu URL Configuration Panel
  *
@@ -10,12 +10,24 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI
  */
-import { defineOptions, ref, computed, watch, onMounted } from 'vue';
-import { NForm, NFormItem, NInput, NButton, NSpace, NGrid, NGi, NInputNumber, NSelect, NCard, NIcon, NText, NDivider, useMessage } from 'naive-ui';
-
+import { computed, defineOptions, onMounted, ref, watch } from 'vue';
 import {
-  LinkOutline
-} from '@vicons/ionicons5';;;
+  NButton,
+  NCard,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NSelect,
+  NSpace,
+  NText,
+  useMessage
+} from 'naive-ui';
+import { LinkOutline } from '@vicons/ionicons5';
 
 export interface MenuUrlConfig {
   linkType: 'internal' | 'external' | 'popup';
@@ -30,8 +42,6 @@ export interface MenuUrlConfig {
   parameters: Array<{ key: string; value: string }>;
 }
 
-defineOptions({ name: 'MenuUrlPanel' });
-
 const props = defineProps<{
   modelValue?: MenuUrlConfig;
 }>();
@@ -40,6 +50,8 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: MenuUrlConfig): void;
   (e: 'change', value: MenuUrlConfig): void;
 }>();
+
+defineOptions({ name: 'MenuUrlPanel' });
 
 const message = useMessage();
 
@@ -89,9 +101,11 @@ const targetOptions = [
 
 // ==================== 计算属性 ====================
 const showPopupConfig = computed(() => {
-  return localConfig.value.linkType === 'popup' ||
-         localConfig.value.openMode === 'popup' ||
-         localConfig.value.openMode === 'drawer';
+  return (
+    localConfig.value.linkType === 'popup' ||
+    localConfig.value.openMode === 'popup' ||
+    localConfig.value.openMode === 'drawer'
+  );
 });
 
 const showParameters = computed(() => {
@@ -140,11 +154,14 @@ function generateFullUrl(): string {
 /** 复制URL */
 function copyUrl() {
   const url = generateFullUrl();
-  navigator.clipboard.writeText(url).then(() => {
-    message.success('URL已复制到剪贴板');
-  }).catch(() => {
-    message.error('复制失败，请手动复制');
-  });
+  navigator.clipboard
+    .writeText(url)
+    .then(() => {
+      message.success('URL已复制到剪贴板');
+    })
+    .catch(() => {
+      message.error('复制失败，请手动复制');
+    });
 }
 
 /** 预览URL */
@@ -154,17 +171,25 @@ function previewUrl() {
 }
 
 // 监听配置变化
-watch(localConfig, (newConfig) => {
-  emit('update:modelValue', newConfig);
-  emit('change', newConfig);
-}, { deep: true });
+watch(
+  localConfig,
+  newConfig => {
+    emit('update:modelValue', newConfig);
+    emit('change', newConfig);
+  },
+  { deep: true }
+);
 
 // 监听外部配置变化
-watch(() => props.modelValue, (newVal) => {
-  if (newVal) {
-    localConfig.value = { ...newVal };
-  }
-}, { deep: true });
+watch(
+  () => props.modelValue,
+  newVal => {
+    if (newVal) {
+      localConfig.value = { ...newVal };
+    }
+  },
+  { deep: true }
+);
 
 // ==================== 生命周期 ====================
 onMounted(() => {
@@ -178,29 +203,18 @@ onMounted(() => {
       <NGrid :cols="2" :x-gap="16" :y-gap="12">
         <NGi>
           <NFormItem label="链接类型" label-placement="left">
-            <NSelect
-              v-model:value="localConfig.linkType"
-              :options="linkTypeOptions"
-              placeholder="请选择链接类型"
-            />
+            <NSelect v-model:value="localConfig.linkType" :options="linkTypeOptions" placeholder="请选择链接类型" />
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem label="URL类型" label-placement="left">
-            <NSelect
-              v-model:value="localConfig.urlType"
-              :options="urlTypeOptions"
-              placeholder="请选择URL类型"
-            />
+            <NSelect v-model:value="localConfig.urlType" :options="urlTypeOptions" placeholder="请选择URL类型" />
           </NFormItem>
         </NGi>
       </NGrid>
 
       <NFormItem label="URL地址" label-placement="left">
-        <NInput
-          v-model:value="localConfig.href"
-          placeholder="请输入URL地址"
-        >
+        <NInput v-model:value="localConfig.href" placeholder="请输入URL地址">
           <template #prefix>
             <NIcon aria-hidden="true"><LinkOutline /></NIcon>
           </template>
@@ -210,20 +224,12 @@ onMounted(() => {
       <NGrid :cols="2" :x-gap="16" :y-gap="12">
         <NGi>
           <NFormItem label="打开方式" label-placement="left">
-            <NSelect
-              v-model:value="localConfig.openMode"
-              :options="openModeOptions"
-              placeholder="请选择打开方式"
-            />
+            <NSelect v-model:value="localConfig.openMode" :options="openModeOptions" placeholder="请选择打开方式" />
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem label="目标窗口" label-placement="left">
-            <NSelect
-              v-model:value="localConfig.target"
-              :options="targetOptions"
-              placeholder="请选择目标窗口"
-            />
+            <NSelect v-model:value="localConfig.target" :options="targetOptions" placeholder="请选择目标窗口" />
           </NFormItem>
         </NGi>
       </NGrid>
@@ -233,31 +239,18 @@ onMounted(() => {
         <NDivider>弹窗配置</NDivider>
 
         <NFormItem label="弹窗标题" label-placement="left">
-          <NInput
-            v-model:value="localConfig.popupTitle"
-            placeholder="请输入弹窗标题"
-          />
+          <NInput v-model:value="localConfig.popupTitle" placeholder="请输入弹窗标题" />
         </NFormItem>
 
         <NGrid :cols="2" :x-gap="16" :y-gap="12">
           <NGi>
             <NFormItem label="弹窗宽度" label-placement="left">
-              <NInputNumber
-                v-model:value="localConfig.popupWidth"
-                :min="400"
-                :max="1920"
-                placeholder="弹窗宽度(px)"
-              />
+              <NInputNumber v-model:value="localConfig.popupWidth" :min="400" :max="1920" placeholder="弹窗宽度(px)" />
             </NFormItem>
           </NGi>
           <NGi>
             <NFormItem label="弹窗高度" label-placement="left">
-              <NInputNumber
-                v-model:value="localConfig.popupHeight"
-                :min="300"
-                :max="1080"
-                placeholder="弹窗高度(px)"
-              />
+              <NInputNumber v-model:value="localConfig.popupHeight" :min="300" :max="1080" placeholder="弹窗高度(px)" />
             </NFormItem>
           </NGi>
         </NGrid>
@@ -270,49 +263,21 @@ onMounted(() => {
 
       <NFormItem label="启用参数" label-placement="left">
         <NSpace>
-          <NSwitch
-            v-model:value="localConfig.enableParameters"
-          />
+          <NSwitch v-model:value="localConfig.enableParameters" />
           <NText depth="3">启用后将自动追加到URL</NText>
         </NSpace>
       </NFormItem>
 
       <template v-if="showParameters">
         <div class="parameters-list">
-          <div
-            v-for="(param, index) in localConfig.parameters"
-            :key="index"
-            class="parameter-item"
-          >
-            <NInput
-              v-model:value="param.key"
-              placeholder="参数名"
-              size="small"
-              style="width: 150px;"
-            />
+          <div v-for="(param, index) in localConfig.parameters" :key="index" class="parameter-item">
+            <NInput v-model:value="param.key" placeholder="参数名" size="small" style="width: 150px" />
             <span class="equal">=</span>
-            <NInput
-              v-model:value="param.value"
-              placeholder="参数值"
-              size="small"
-              style="width: 150px;"
-            />
-            <NButton
-              size="small"
-              type="error"
-              @click="removeParameter(index)"
-            >
-              删除
-            </NButton>
+            <NInput v-model:value="param.value" placeholder="参数值" size="small" style="width: 150px" />
+            <NButton size="small" type="error" @click="removeParameter(index)">删除</NButton>
           </div>
 
-          <NButton
-            size="small"
-            type="info"
-            @click="addParameter"
-          >
-            添加参数
-          </NButton>
+          <NButton size="small" type="info" @click="addParameter">添加参数</NButton>
         </div>
       </template>
 
@@ -320,12 +285,8 @@ onMounted(() => {
       <NDivider />
 
       <NSpace>
-        <NButton size="small" type="primary" @click="previewUrl">
-          预览URL
-        </NButton>
-        <NButton size="small" @click="copyUrl">
-          复制URL
-        </NButton>
+        <NButton size="small" type="primary" @click="previewUrl">预览URL</NButton>
+        <NButton size="small" @click="copyUrl">复制URL</NButton>
       </NSpace>
     </NCard>
 

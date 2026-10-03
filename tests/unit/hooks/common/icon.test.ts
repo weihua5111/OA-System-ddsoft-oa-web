@@ -1,14 +1,14 @@
 /**
  * useSvgIcon Hook 单元测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useSvgIcon } from '@/hooks/common/icon';
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
 }));
-
-import { useSvgIcon } from '@/hooks/common/icon';
 
 describe('useSvgIcon Hook 测试', () => {
   let wrapper: VueWrapper<any>;

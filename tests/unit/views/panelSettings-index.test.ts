@@ -4,22 +4,21 @@
  *
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/panelSettings', () => ({
   fetchSettingList: vi.fn(),
   fetchSettingDetail: vi.fn(),
   fetchSettingCreate: vi.fn(),
   fetchSettingUpdate: vi.fn(),
-  fetchSettingDelete: vi.fn(),
+  fetchSettingDelete: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/panelSettings', name: 'panelsettings', component: { template: '<div>PanelSettings</div>' } },
+  { path: '/panelSettings', name: 'panelsettings', component: { template: '<div>PanelSettings</div>' } }
 ];
 
 const mockSettingList = {
@@ -221,21 +220,13 @@ describe('PanelSettings - 默认设置测试', () => {
 
 describe('PanelSettings - 搜索功能测试', () => {
   it('应正确按名称搜索', () => {
-    const settings = [
-      { name: '首页面板' },
-      { name: '工作台面板' },
-      { name: '数据分析面板' }
-    ];
+    const settings = [{ name: '首页面板' }, { name: '工作台面板' }, { name: '数据分析面板' }];
     const filtered = settings.filter(s => s.name.includes('面板'));
     expect(filtered).toHaveLength(3);
   });
 
   it('应正确按类型筛选', () => {
-    const settings = [
-      { type: 'home' },
-      { type: 'workspace' },
-      { type: 'home' }
-    ];
+    const settings = [{ type: 'home' }, { type: 'workspace' }, { type: 'home' }];
     const filtered = settings.filter(s => s.type === 'home');
     expect(filtered).toHaveLength(2);
   });

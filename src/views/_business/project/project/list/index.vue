@@ -2,21 +2,19 @@
 /**
  * 项目列表视图
  * j前端参考: projectList.vue, list/
- * 
+ *
  * 功能说明：
  * 1. 项目列表展示
  * 2. 搜索筛选
  * 3. 列表操作
  */
-import { ref, onMounted, computed } from 'vue';
-import { NCard, NDataTable, NButton, NIcon, NTag, NInput, NSpace, useMessage } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import PanelContainer from '../components/PanelContainer.vue';
+import { NButton, NCard, NDataTable, NIcon, NInput, NSpace, NTag, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
 import { fetchProjectList } from '@/service/api/project';
 import type { Project } from '@/types/api/project';
+import PanelContainer from '../components/PanelContainer.vue';
 
 const router = useRouter();
 const message = useMessage();
@@ -31,10 +29,14 @@ const columns: DataTableColumns<Project> = [
     key: 'title',
     ellipsis: { tooltip: true },
     render(row) {
-      return h('span', {
-        class: 'project-title',
-        onClick: () => goToDetail(row.id)
-      }, row.title);
+      return h(
+        'span',
+        {
+          class: 'project-title',
+          onClick: () => goToDetail(row.id)
+        },
+        row.title
+      );
     }
   },
   {
@@ -78,9 +80,8 @@ const columns: DataTableColumns<Project> = [
 
 const filteredData = computed(() => {
   if (!searchText.value) return tableData.value;
-  return tableData.value.filter(item => 
-    item.title?.includes(searchText.value) || 
-    item.leaderName?.includes(searchText.value)
+  return tableData.value.filter(
+    item => item.title?.includes(searchText.value) || item.leaderName?.includes(searchText.value)
   );
 });
 
@@ -129,12 +130,7 @@ onMounted(() => {
       </template>
 
       <div class="list-toolbar">
-        <NInput 
-          v-model:value="searchText" 
-          placeholder="搜索项目名称或负责人"
-          clearable
-          style="width: 300px;"
-        >
+        <NInput v-model:value="searchText" placeholder="搜索项目名称或负责人" clearable style="width: 300px">
           <template #prefix>
             <NIcon :component="SearchOutline" aria-hidden="true" />
           </template>

@@ -4,18 +4,18 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
   fetchBpmnDefinition: vi.fn(),
   fetchSaveBpmn: vi.fn(),
-  fetchDeployBpmn: vi.fn(),
+  fetchDeployBpmn: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/workflow/bpmn-editor', name: 'bpmnEditor', component: { template: '<div>Editor</div>' } },
+  { path: '/workflow/bpmn-editor', name: 'bpmnEditor', component: { template: '<div>Editor</div>' } }
 ];
 
 describe('Bpmn Editor - 页面加载测试', () => {
@@ -33,8 +33,8 @@ describe('Bpmn Editor - 页面加载测试', () => {
       data: {
         id: 'process1',
         name: '请假流程',
-        xml: '<bpmn:definitions>...</bpmn:definitions>',
-      },
+        xml: '<bpmn:definitions>...</bpmn:definitions>'
+      }
     });
 
     const result = await fetchBpmnDefinition('process1');
@@ -73,14 +73,14 @@ describe('Bpmn Editor - 属性配置测试', () => {
       id: 'task1',
       name: '审批任务',
       assignee: 'user1',
-      dueDate: 'P5D',
+      dueDate: 'P5D'
     };
     expect(task.name).toBe('审批任务');
   });
 
   it('应正确验证必填属性', () => {
     const validateTask = (task: { name?: string; assignee?: string }) => {
-      return !!(task.name && task.assignee);
+      return Boolean(task.name && task.assignee);
     };
     expect(validateTask({ name: '任务', assignee: 'user1' })).toBe(true);
     expect(validateTask({ name: '任务' })).toBe(false);
@@ -110,7 +110,7 @@ describe('Bpmn Editor - 部署功能测试', () => {
     const { fetchDeployBpmn } = await import('@/service/api/workflow');
     (fetchDeployBpmn as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { deploymentId: 'deploy1' },
+      data: { deploymentId: 'deploy1' }
     });
 
     const result = await fetchDeployBpmn('process1');

@@ -1,9 +1,17 @@
-﻿<script setup lang="ts">
-import { ref, computed, watch } from 'vue';
-import { NImage, NImageGroup, NButton, NProgress, useMessage } from 'naive-ui';
-
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue';
+import { NButton, NImage, NImageGroup, NProgress, useMessage } from 'naive-ui';
 import { useLoading } from '@sa/hooks';
 import { fetchOssUpload } from '@/service/api/system/oss';
+
+const props = withDefaults(defineProps<Props>(), {
+  modelValue: '',
+  action: '/api/flow/oss/upload',
+  maxSize: 2,
+  accept: 'image/jpeg,image/png,image/jpg'
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'ImageUploader'
@@ -16,19 +24,10 @@ interface Props {
   accept?: string;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  modelValue: '',
-  action: '/api/flow/oss/upload',
-  maxSize: 2,
-  accept: 'image/jpeg,image/png,image/jpg'
-});
-
 interface Emits {
   (e: 'update:modelValue', value: string): void;
   (e: 'change', value: string): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const message = useMessage();
 
@@ -40,7 +39,7 @@ const currentUrl = ref(props.modelValue);
 
 const fileInputRef = ref<HTMLInputElement | null>(null);
 
-const hasImage = computed(() => !!currentUrl.value);
+const hasImage = computed(() => Boolean(currentUrl.value));
 
 function getFullUrl(url: string): string {
   if (!url) return '';
@@ -139,20 +138,26 @@ watch(
 
 <template>
   <div class="image-uploader">
-    <input
-      ref="fileInputRef"
-      type="file"
-      :accept="accept"
-      style="display: none"
-      @change="handleFileChange"
-    />
+    <input ref="fileInputRef" type="file" :accept="accept" style="display: none" @change="handleFileChange" />
 
-    <div v-if="!hasImage" class="upload-trigger" @click="handleClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+    <div
+      v-if="!hasImage"
+      class="upload-trigger"
+      role="button"
+      tabindex="0"
+      @click="handleClick"
+      @keydown.enter.prevent="$event.currentTarget?.click()"
+      @keydown.space.prevent="$event.currentTarget?.click()"
+    >
       <div v-if="loading" class="loading-state">
-        <NProgress type="circle" :percentage="uploadProgress" :status="uploadProgress === 100 ? 'success' : 'default'" />
+        <NProgress
+          type="circle"
+          :percentage="uploadProgress"
+          :status="uploadProgress === 100 ? 'success' : 'default'"
+        />
       </div>
       <div v-else class="empty-state">
-        <n-icon aria-hidden="true"><i class="i-material-symbols:add-photo-alternate-outline" /></n-icon>
+        <NIcon aria-hidden="true"><i class="i-material-symbols:add-photo-alternate-outline" /></NIcon>
         <span class="upload-text">点击上传</span>
         <span class="upload-hint">建议尺寸 200x200，最大 {{ maxSize }}MB</span>
       </div>
@@ -164,19 +169,19 @@ watch(
         :preview-src-list="[getFullUrl(currentUrl)]"
         object-fit="cover"
         class="preview-image"
-        :imgProps="{ style: { width: '100%', height: '100%' } }"
+        :img-props="{ style: { width: '100%', height: '100%' } }"
       />
 
       <div class="preview-actions">
         <NButton size="small" @click="handlePreview">
           <template #icon>
-            <n-icon aria-hidden="true"><i class="i-material-symbols:visibility-outline" /></n-icon>
+            <NIcon aria-hidden="true"><i class="i-material-symbols:visibility-outline" /></NIcon>
           </template>
           预览
         </NButton>
         <NButton size="small" type="error" @click="handleRemove">
           <template #icon>
-            <n-icon aria-hidden="true"><i class="i-material-symbols:delete-outline" /></n-icon>
+            <NIcon aria-hidden="true"><i class="i-material-symbols:delete-outline" /></NIcon>
           </template>
           删除
         </NButton>
@@ -204,7 +209,13 @@ watch(
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 
   &:hover {
     border-color: var(--n-primary-color);

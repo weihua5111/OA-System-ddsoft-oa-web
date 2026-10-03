@@ -1,21 +1,21 @@
-﻿/**
+/**
  * 工作记录 API
  * 对接后端 D:\20250122\oa\flowengine-reborn\RuoYi-Vue-Plus-5.X
  */
-import { request } from '../request';
 import type {
   CheckinTypeOption,
-  DayWorkRecord,
   DayRecordSearchParams,
-  WeekWorkRecord,
-  WeekRecordSearchParams,
-  MonthWorkRecord,
+  DayWorkRecord,
   MonthRecordSearchParams,
-  QuarterWorkRecord,
+  MonthWorkRecord,
   QuarterRecordSearchParams,
+  QuarterWorkRecord,
   UpdateRecordContentParams,
+  WeekRecordSearchParams,
+  WeekWorkRecord,
   WorkRecordListResponse
 } from '@/types/api/workRecord';
+import { request } from '../request';
 
 /**
  * 获取考勤类型列表
@@ -32,9 +32,7 @@ export function fetchCheckinType(): Promise<CheckinTypeOption[]> {
  * 获取日工作总结记录列表
  * 后端 /oa/doc-sum/day/list
  */
-export function fetchDayWorkRecordList(
-  data: DayRecordSearchParams
-): Promise<WorkRecordListResponse<DayWorkRecord>> {
+export function fetchDayWorkRecordList(data: DayRecordSearchParams): Promise<WorkRecordListResponse<DayWorkRecord>> {
   return request<WorkRecordListResponse<DayWorkRecord>>({
     url: '/oa/doc-sum/day/list',
     method: 'post',
@@ -58,9 +56,7 @@ export function updateDayWorkRecord(data: UpdateRecordContentParams): Promise<vo
  * 获取周工作总结记录列表
  * 后端 /oa/doc-sum/week/list
  */
-export function fetchWeekWorkRecordList(
-  data: WeekRecordSearchParams
-): Promise<WorkRecordListResponse<WeekWorkRecord>> {
+export function fetchWeekWorkRecordList(data: WeekRecordSearchParams): Promise<WorkRecordListResponse<WeekWorkRecord>> {
   return request<WorkRecordListResponse<WeekWorkRecord>>({
     url: '/oa/doc-sum/week/list',
     method: 'post',

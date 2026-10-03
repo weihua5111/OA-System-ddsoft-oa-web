@@ -7,6 +7,10 @@ import ButtonIcon from '@/components/custom/button-icon.vue';
 import type { DictionaryItem } from '../api';
 import DictTypeSelect from './DictTypeSelect.vue';
 
+const props = defineProps<Props>();
+
+const emit = defineEmits<Emits>();
+
 defineOptions({
   name: 'DictDataModal'
 });
@@ -19,14 +23,10 @@ interface Props {
   rowData?: DictionaryItem | null;
 }
 
-const props = defineProps<Props>();
-
 interface Emits {
   (e: 'update:visible', visible: boolean): void;
   (e: 'submitted'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const { formRef, validate, restoreValidation } = useNaiveForm();
 const { createRequiredRule } = useFormRules();
@@ -37,9 +37,7 @@ const drawerWidth = computed(() => {
 });
 
 const title = computed(() => {
-  return props.operateType === 'add'
-    ? $t('page.tools.dictionary.addDict')
-    : $t('page.tools.dictionary.editDict');
+  return props.operateType === 'add' ? $t('page.tools.dictionary.addDict') : $t('page.tools.dictionary.editDict');
 });
 
 type Model = Partial<DictionaryItem>;
@@ -80,17 +78,14 @@ function closeModal() {
 async function handleSubmit() {
   await validate();
 
-  const { error } = props.operateType === 'add'
-    ? await import('../api').then(m => m.fetchCreateDictionary(model.value))
-    : await import('../api').then(m => m.fetchUpdateDictionary(model.value));
+  const { error } =
+    props.operateType === 'add'
+      ? await import('../api').then(m => m.fetchCreateDictionary(model.value))
+      : await import('../api').then(m => m.fetchUpdateDictionary(model.value));
 
   if (error) return;
 
-  window.$message?.success(
-    props.operateType === 'add'
-      ? $t('common.addSuccess')
-      : $t('common.updateSuccess')
-  );
+  window.$message?.success(props.operateType === 'add' ? $t('common.addSuccess') : $t('common.updateSuccess'));
 
   closeModal();
   emit('submitted');
@@ -112,32 +107,27 @@ function handleSelectType(type: string) {
 </script>
 
 <template>
-  <NDrawer :show="visible" :title="title" display-directive="show" :width="drawerWidth" class="max-w-90%" @update:show="(val: boolean) => emit('update:visible', val)">
+  <NDrawer
+    :show="visible"
+    :title="title"
+    display-directive="show"
+    :width="drawerWidth"
+    class="max-w-90%"
+    @update:show="(val: boolean) => emit('update:visible', val)"
+  >
     <NDrawerContent :title="title" :native-scrollbar="false" closable>
       <NForm ref="formRef" :model="model" :rules="rules" label-placement="top">
         <NFormItem :label="$t('page.tools.dictionary.type')" path="type">
-          <DictTypeSelect
-            :model-value="model.type"
-            @update:model-value="handleSelectType"
-          />
+          <DictTypeSelect :model-value="model.type" @update:model-value="handleSelectType" />
         </NFormItem>
         <NFormItem :label="$t('page.tools.dictionary.name')" path="name">
-          <NInput
-            v-model:value="model.name"
-            :placeholder="$t('page.tools.dictionary.form.name.required')"
-          />
+          <NInput v-model:value="model.name" :placeholder="$t('page.tools.dictionary.form.name.required')" />
         </NFormItem>
         <NFormItem :label="$t('page.tools.dictionary.value')" path="value">
-          <NInput
-            v-model:value="model.value"
-            :placeholder="$t('page.tools.dictionary.form.value.required')"
-          />
+          <NInput v-model:value="model.value" :placeholder="$t('page.tools.dictionary.form.value.required')" />
         </NFormItem>
         <NFormItem :label="$t('page.tools.dictionary.picture')" path="picture">
-          <NInput
-            v-model:value="model.picture"
-            :placeholder="$t('page.tools.dictionary.form.picture.placeholder')"
-          />
+          <NInput v-model:value="model.picture" :placeholder="$t('page.tools.dictionary.form.picture.placeholder')" />
         </NFormItem>
         <NFormItem :label="$t('page.tools.dictionary.description')" path="description">
           <NInput

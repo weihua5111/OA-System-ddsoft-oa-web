@@ -2,19 +2,18 @@
  * Office 文档预览 API 测试
  * @description 测试 office/preview.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  getOfficePreviewConfig,
-  convertOfficeDocument,
-  queryConversionStatus,
-  getConvertedPdfPreview,
-  getOfficeFileInfo,
-  getOfficeDownloadUrl,
   batchConvertOffice,
   cancelConversion,
+  convertOfficeDocument,
+  getConvertedPdfPreview,
+  getOfficeDownloadUrl,
+  getOfficeFileInfo,
+  getOfficePreviewConfig,
+  queryConversionStatus
 } from '@/service/api/office/preview';
 
 const BASE_URL = '/api';
@@ -30,7 +29,7 @@ describe('getOfficePreviewConfig - 获取嵌入预览配置', () => {
     const mockData = {
       documentType: 'word',
       document: { title: 'test.docx', url: '/files/test.docx', fileType: 'docx' },
-      editorConfig: { mode: 'view' },
+      editorConfig: { mode: 'view' }
     };
     mock.onGet(`${BASE_URL}/fe/file/office/embed/config`).reply(200, mockData);
 

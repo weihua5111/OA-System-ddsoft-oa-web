@@ -2,12 +2,12 @@
  * 服务专题详情页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse } from './mocks';
 
 vi.mock('@/service/api/modules/service', () => ({
   fetchServiceDetail: vi.fn(),
-  fetchServiceStat: vi.fn(),
+  fetchServiceStat: vi.fn()
 }));
 
 describe('服务专题详情 - 页面加载测试', () => {
@@ -26,8 +26,8 @@ describe('服务专题详情 - 页面加载测试', () => {
         comprehensiveTypeName: '标准服务',
         createName: 'admin',
         createTime: '2024-01-15 10:00:00',
-        router: '/serviceDetail?id=1',
-      },
+        router: '/serviceDetail?id=1'
+      }
     };
     (fetchServiceDetail as ReturnType<typeof vi.fn>).mockResolvedValue(mockData);
 
@@ -56,7 +56,7 @@ describe('服务专题详情 - 路由生成测试', () => {
 
   it('应正确处理复制路由', () => {
     const mockClipboard = {
-      writeText: vi.fn().mockResolvedValue(undefined),
+      writeText: vi.fn().mockResolvedValue(undefined)
     };
     global.navigator.clipboard = mockClipboard as any;
 
@@ -73,7 +73,7 @@ describe('服务专题详情 - 数据展示测试', () => {
   it('应正确渲染专题名称', () => {
     const service = {
       comprehensiveName: '企业服务A',
-      comprehensiveColumnName: '企业服务',
+      comprehensiveColumnName: '企业服务'
     };
 
     expect(service.comprehensiveName).toBeTruthy();
@@ -83,7 +83,7 @@ describe('服务专题详情 - 数据展示测试', () => {
   it('应正确渲染栏目类型', () => {
     const types = [
       { name: '标准服务', expected: true },
-      { name: '增值服务', expected: true },
+      { name: '增值服务', expected: true }
     ];
 
     types.forEach(t => {
@@ -112,7 +112,7 @@ describe('服务专题详情 - 表格数据测试', () => {
       { title: '创建人', key: 'createName' },
       { title: '创建时间', key: 'createTime' },
       { title: '路由', key: 'router' },
-      { title: '操作', key: 'actions' },
+      { title: '操作', key: 'actions' }
     ];
 
     expect(columns).toHaveLength(7);
@@ -127,7 +127,7 @@ describe('服务专题详情 - 分页配置测试', () => {
       pageSize: 10,
       pageSizes: [10, 20, 30, 50],
       showSizePicker: true,
-      showQuickJumper: true,
+      showQuickJumper: true
     };
 
     expect(pagination.page).toBe(1);

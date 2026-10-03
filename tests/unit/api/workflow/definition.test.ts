@@ -2,25 +2,24 @@
  * 流程定义 API 测试
  * @description 测试 workflow/definition.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import axios from 'axios';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchDefinitionList,
-  fetchDefinitionDetail,
-  fetchDefinitionXml,
-  fetchDefinitionImage,
-  fetchSuspendDefinition,
-  fetchActivateDefinition,
-  fetchDeleteDefinition,
-  fetchConvertDefinition,
-  fetchAllDefinitions,
-  fetchDefinitionCount,
-  fetchDefinitionExtDetail,
-  fetchSaveDefinitionExt,
   DefinitionPageQuery,
   DefinitionRecord,
+  fetchActivateDefinition,
+  fetchAllDefinitions,
+  fetchConvertDefinition,
+  fetchDefinitionCount,
+  fetchDefinitionDetail,
+  fetchDefinitionExtDetail,
+  fetchDefinitionImage,
+  fetchDefinitionList,
+  fetchDefinitionXml,
+  fetchDeleteDefinition,
+  fetchSaveDefinitionExt,
+  fetchSuspendDefinition
 } from '@/service/api/workflow/definition';
 
 const BASE_URL = '/api';
@@ -40,11 +39,11 @@ describe('fetchDefinitionList - 获取流程定义列表', () => {
     const mockData = {
       list: [
         { id: 'def-1', name: '请假流程', key: 'leave', version: 1, suspended: false },
-        { id: 'def-2', name: '报销流程', key: 'expense', version: 2, suspended: false },
+        { id: 'def-2', name: '报销流程', key: 'expense', version: 2, suspended: false }
       ],
       total: 2,
       pageNum: 1,
-      pageSize: 10,
+      pageSize: 10
     };
     mock.onGet(`${BASE_URL}/workflow/definition/list`).reply(200, mockData);
 
@@ -270,7 +269,7 @@ describe('fetchAllDefinitions - 获取所有流程定义列表', () => {
   it('应正确返回所有流程定义', async () => {
     const mockData = [
       { id: 'def-1', name: '请假流程' },
-      { id: 'def-2', name: '报销流程' },
+      { id: 'def-2', name: '报销流程' }
     ];
     mock.onGet(`${BASE_URL}/workflow/definition/all`).reply(200, mockData);
 
@@ -353,7 +352,7 @@ describe('fetchSaveDefinitionExt - 保存流程定义扩展信息', () => {
       color: '#00ff00',
       defaultUrgency: 'urgent',
       formId: 'form-2',
-      externalUse: true,
+      externalUse: true
     });
 
     expect(mock.history.put[0].data).toBeDefined();

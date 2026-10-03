@@ -2,8 +2,9 @@
  * 工作流视图测试 - 任务/定义/流程应用
  * @description 测试 workflow/task, workflow/definition, workflow/process-app 视图
  */
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
   fetchTodoTasks: vi.fn(() => Promise.resolve({ rows: [], total: 0 })),
@@ -26,7 +27,7 @@ vi.mock('@/service/api/workflow', () => ({
   fetchDeleteModel: vi.fn(() => Promise.resolve()),
   fetchRestoreModel: vi.fn(() => Promise.resolve()),
   fetchUpdateExternalUse: vi.fn(() => Promise.resolve()),
-  fetchExternalApply: vi.fn(() => Promise.resolve()),
+  fetchExternalApply: vi.fn(() => Promise.resolve())
 }));
 
 describe('WorkflowTaskIndex 流程任务视图', () => {
@@ -56,9 +57,30 @@ describe('WorkflowTaskIndex 流程任务视图', () => {
       const handleConfirmTransfer = vi.fn();
       const handleOpenBack = vi.fn();
       const handleConfirmBack = vi.fn();
-      return { loadCategoryTree, loadTaskCounts, loadData, handleTabChange, handleTreeSelect, handleSearch, handleReset, handleTask, handleView, handleWithdraw, handleUrge, handleOpenAddSign, handleConfirmAddSign, handleDelegate, confirmDelegate, handleOpenTransfer, handleConfirmTransfer, handleOpenBack, handleConfirmBack };
+      return {
+        loadCategoryTree,
+        loadTaskCounts,
+        loadData,
+        handleTabChange,
+        handleTreeSelect,
+        handleSearch,
+        handleReset,
+        handleTask,
+        handleView,
+        handleWithdraw,
+        handleUrge,
+        handleOpenAddSign,
+        handleConfirmAddSign,
+        handleDelegate,
+        confirmDelegate,
+        handleOpenTransfer,
+        handleConfirmTransfer,
+        handleOpenBack,
+        handleConfirmBack
+      };
     },
-    template: '<div class="workflow-task-index"><button @click="handleOpenAddSign">加签</button><button @click="handleDelegate">委托</button><button @click="handleOpenTransfer">转派</button><button @click="handleOpenBack">退回</button></div>'
+    template:
+      '<div class="workflow-task-index"><button @click="handleOpenAddSign">加签</button><button @click="handleDelegate">委托</button><button @click="handleOpenTransfer">转派</button><button @click="handleOpenBack">退回</button></div>'
   };
 
   afterEach(() => wrapper?.unmount());
@@ -171,9 +193,28 @@ describe('WorkflowDefinitionIndex 流程定义视图', () => {
       const handleToggleExternalUse = vi.fn();
       const handleGetExternalUseAddress = vi.fn();
       const copyToClipboard = vi.fn();
-      return { loadCategoryTree, loadData, handleTreeSelect, handleSearch, handleReset, handleCreate, handleEdit, handleStepSetting, handlePropertySettings, handleGuideConfig, handleBpmnEditor, handleAuthority, handleDelete, handleRestore, handleToggleExternalUse, handleGetExternalUseAddress, copyToClipboard };
+      return {
+        loadCategoryTree,
+        loadData,
+        handleTreeSelect,
+        handleSearch,
+        handleReset,
+        handleCreate,
+        handleEdit,
+        handleStepSetting,
+        handlePropertySettings,
+        handleGuideConfig,
+        handleBpmnEditor,
+        handleAuthority,
+        handleDelete,
+        handleRestore,
+        handleToggleExternalUse,
+        handleGetExternalUseAddress,
+        copyToClipboard
+      };
     },
-    template: '<div class="workflow-definition-index"><button @click="handleCreate">新建</button><button @click="handleBpmnEditor">BPMN编辑器</button></div>'
+    template:
+      '<div class="workflow-definition-index"><button @click="handleCreate">新建</button><button @click="handleBpmnEditor">BPMN编辑器</button></div>'
   };
 
   afterEach(() => wrapper?.unmount());

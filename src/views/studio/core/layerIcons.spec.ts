@@ -2,9 +2,9 @@
  * 图层图标 / 缩略图单测（P1-T26-11）。20260922-chenweihua
  */
 import { describe, expect, it } from 'vitest';
+import type { ComponentSchema, ComponentType } from '../types/schema';
 import { layerTypeIcon, layerTypeIconEntries } from './layerIcons';
 import { layerThumbOf } from './layerThumb';
-import type { ComponentSchema, ComponentType } from '../types/schema';
 
 function node(partial: Partial<ComponentSchema> & { id: string; type: ComponentType }): ComponentSchema {
   return {
@@ -50,9 +50,7 @@ describe('layerThumbOf', () => {
   });
 
   it('文本取首字', () => {
-    const t = layerThumbOf(
-      node({ id: 't', type: 'text', props: { text: '你好世界' }, style: { color: '#111' } })
-    );
+    const t = layerThumbOf(node({ id: 't', type: 'text', props: { text: '你好世界' }, style: { color: '#111' } }));
     expect(t).toEqual({ kind: 'text', letter: '你', color: '#111' });
   });
 

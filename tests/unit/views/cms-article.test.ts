@@ -4,18 +4,18 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/cms', () => ({
   fetchArticleList: vi.fn(),
   deleteArticle: vi.fn(),
-  publishArticle: vi.fn(),
+  publishArticle: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/cms/article', name: 'cmsarticle', component: { template: '<div>Article</div>' } },
+  { path: '/cms/article', name: 'cmsarticle', component: { template: '<div>Article</div>' } }
 ];
 
 const mockArticleList = {
@@ -29,7 +29,7 @@ const mockArticleList = {
         author: '张三',
         status: 'published',
         views: 1000,
-        createTime: '2024-01-15 10:00:00',
+        createTime: '2024-01-15 10:00:00'
       },
       {
         id: '2',
@@ -38,11 +38,11 @@ const mockArticleList = {
         author: '李四',
         status: 'draft',
         views: 0,
-        createTime: '2024-01-14 10:00:00',
-      },
+        createTime: '2024-01-14 10:00:00'
+      }
     ],
-    total: 2,
-  },
+    total: 2
+  }
 };
 
 describe('CMS Article - 页面加载测试', () => {
@@ -66,7 +66,7 @@ describe('CMS Article - 页面加载测试', () => {
     const { fetchArticleList } = await import('@/service/api/cms');
     (fetchArticleList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [], total: 0 },
+      data: { list: [], total: 0 }
     });
 
     const result = await fetchArticleList({});
@@ -110,20 +110,13 @@ describe('CMS Article - 状态管理测试', () => {
 
 describe('CMS Article - 状态筛选测试', () => {
   it('应正确筛选已发布文章', () => {
-    const articles = [
-      { status: 'published' },
-      { status: 'draft' },
-      { status: 'published' },
-    ];
+    const articles = [{ status: 'published' }, { status: 'draft' }, { status: 'published' }];
     const filtered = articles.filter(a => a.status === 'published');
     expect(filtered).toHaveLength(2);
   });
 
   it('应正确筛选草稿文章', () => {
-    const articles = [
-      { status: 'published' },
-      { status: 'draft' },
-    ];
+    const articles = [{ status: 'published' }, { status: 'draft' }];
     const filtered = articles.filter(a => a.status === 'draft');
     expect(filtered).toHaveLength(1);
   });
@@ -131,11 +124,7 @@ describe('CMS Article - 状态筛选测试', () => {
 
 describe('CMS Article - 搜索功能测试', () => {
   it('应正确按标题搜索', () => {
-    const articles = [
-      { title: '产品发布会' },
-      { title: '新功能介绍' },
-      { title: '产品手册' },
-    ];
+    const articles = [{ title: '产品发布会' }, { title: '新功能介绍' }, { title: '产品手册' }];
     const filtered = articles.filter(a => a.title.includes('产品'));
     expect(filtered).toHaveLength(2);
   });
@@ -147,7 +136,7 @@ describe('CMS Article - 数据格式化测试', () => {
       const map: Record<string, string> = {
         draft: '草稿',
         published: '已发布',
-        archived: '已归档',
+        archived: '已归档'
       };
       return map[status] || '未知';
     };

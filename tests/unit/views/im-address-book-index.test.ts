@@ -3,17 +3,24 @@
  * 企业通讯录管理界面
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const mockUsers = [
   { id: '1', name: '张三', mobile: '13800138000', officeName: '技术部' },
   { id: '2', name: '李四', mobile: '13800138001', officeName: '产品部' },
-  { id: '3', name: '王五', mobile: '13800138002', officeName: '市场部' },
+  { id: '3', name: '王五', mobile: '13800138002', officeName: '市场部' }
 ];
 
 const mockDeptTree = [
-  { id: 'd1', name: '总公司', children: [{ id: 'd2', name: '技术部' }, { id: 'd3', name: '产品部' }] },
-  { id: 'd4', name: '分公司', children: [{ id: 'd5', name: '市场部' }] },
+  {
+    id: 'd1',
+    name: '总公司',
+    children: [
+      { id: 'd2', name: '技术部' },
+      { id: 'd3', name: '产品部' }
+    ]
+  },
+  { id: 'd4', name: '分公司', children: [{ id: 'd5', name: '市场部' }] }
 ];
 
 describe('通讯录 - 数据加载', () => {
@@ -114,7 +121,7 @@ describe('通讯录 - 树形数据转换', () => {
     const treeData = mockDeptTree.map(dept => ({
       key: dept.id,
       label: dept.name,
-      children: dept.children,
+      children: dept.children
     }));
     expect(treeData[0].key).toBe('d1');
     expect(treeData[0].label).toBe('总公司');

@@ -1,26 +1,26 @@
-﻿<template>
-  <el-drawer v-model="props.hasHotkey" :with-header="false" size="320">
-    <div class="hotkey-doc">
-      <template v-for="item in HOTKEY_DOC" :key="item.type">
-        <div class="title">{{item.type}}</div>
-        <div class="hotkey-item" v-for="hotkey in item.children" :key="hotkey.label">
-          <div class="label">{{hotkey.label}}</div>
-          <div class="value">{{hotkey.value}}</div>
-        </div>
-      </template>
-    </div>
-  </el-drawer>
-</template>
-
 <script lang="ts" setup>
-import { HOTKEY_DOC } from '@/views/design/configs/hotkey' 
+import { HOTKEY_DOC } from '@/views/design/configs/hotkey';
 const props = defineProps({
   hasHotkey: {
     type: Boolean,
     default: false
   }
-})
+});
 </script>
+
+<template>
+  <ElDrawer v-model="props.hasHotkey" :with-header="false" size="320">
+    <div class="hotkey-doc">
+      <template v-for="item in HOTKEY_DOC" :key="item.type">
+        <div class="title">{{ item.type }}</div>
+        <div v-for="hotkey in item.children" :key="hotkey.label" class="hotkey-item">
+          <div class="label">{{ hotkey.label }}</div>
+          <div class="value">{{ hotkey.value }}</div>
+        </div>
+      </template>
+    </div>
+  </ElDrawer>
+</template>
 
 <style lang="scss" scoped>
 .hotkey-doc {

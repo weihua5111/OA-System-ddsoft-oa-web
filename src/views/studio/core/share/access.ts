@@ -7,7 +7,7 @@
  * 约束：预览热路径不连协作写；本文件无 DOM / 无网络。
  */
 
-import { ensureShare, type ShareRole } from './roster';
+import { type ShareRole, ensureShare } from './roster';
 
 /** viewer / commenter 不得进编辑壳 */
 export function isReadOnlyShareRole(role: ShareRole): boolean {

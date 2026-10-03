@@ -5,63 +5,137 @@
  */
 
 import type {
+  CrmContact,
+  CrmContract,
+  CrmContractStatus,
   CrmCustomer,
   CrmCustomerFull,
+  CrmCustomerLevel,
   CrmCustomerQuery,
-  CrmContact,
+  CrmCustomerStatus,
+  CrmDashboardStats,
   CrmFollowupRecord,
   CrmLead,
+  CrmLeadStatus,
   CrmOpportunity,
-  CrmContract,
+  CrmOpportunityStage,
   CrmOrder,
   CrmProject,
-  CrmTask,
   CrmPublicPoolCustomer,
-  CrmDashboardStats,
+  CrmPublicPoolStatus,
   CrmSalesFunnel,
   CrmSalesRanking,
-  CrmCustomerStatus,
-  CrmCustomerLevel,
-  CrmLeadStatus,
-  CrmOpportunityStage,
-  CrmContractStatus,
-  CrmPublicPoolStatus,
-  CrmScale
+  CrmScale,
+  CrmTask
 } from './types';
 
 // ==================== 基础数据 ====================
 
 export const ownerNames = ['张三', '李四', '王五', '赵六', '孙七', '周八', '吴九', '郑十'];
-export const ownerIds = ['owner_001', 'owner_002', 'owner_003', 'owner_004', 'owner_005', 'owner_006', 'owner_007', 'owner_008'];
+export const ownerIds = [
+  'owner_001',
+  'owner_002',
+  'owner_003',
+  'owner_004',
+  'owner_005',
+  'owner_006',
+  'owner_007',
+  'owner_008'
+];
 export const teamNames = ['销售一部', '销售二部', '销售三部', '大客户部'];
 export const teamIds = ['team_001', 'team_002', 'team_003', 'team_004'];
 
 export const industries = [
-  '信息技术', '制造业', '金融', '医疗健康', '教育培训',
-  '房地产', '批发零售', '物流运输', '能源化工', '建筑工程',
-  '餐饮酒店', '其他'
+  '信息技术',
+  '制造业',
+  '金融',
+  '医疗健康',
+  '教育培训',
+  '房地产',
+  '批发零售',
+  '物流运输',
+  '能源化工',
+  '建筑工程',
+  '餐饮酒店',
+  '其他'
 ];
 
 export const cities = [
-  '北京', '上海', '广州', '深圳', '杭州', '南京', '成都', '武汉',
-  '西安', '苏州', '天津', '重庆', '长沙', '郑州', '青岛', '大连',
-  '厦门', '宁波', '沈阳', '济南'
+  '北京',
+  '上海',
+  '广州',
+  '深圳',
+  '杭州',
+  '南京',
+  '成都',
+  '武汉',
+  '西安',
+  '苏州',
+  '天津',
+  '重庆',
+  '长沙',
+  '郑州',
+  '青岛',
+  '大连',
+  '厦门',
+  '宁波',
+  '沈阳',
+  '济南'
 ];
 
 export const companyNames = [
-  '北京华盛科技有限公司', '上海鼎新信息技术有限公司', '深圳前海创新科技集团', '广州云智数据服务有限公司',
-  '杭州数字未来网络科技', '成都天府智能科技有限公司', '武汉光谷创新软件股份', '南京紫金山软件集团',
-  '西安古都信息技术有限公司', '苏州工业园区智造科技', '北京中科软信息技术研究院', '上海浦东软件园股份',
-  '深圳腾讯云科技有限公司', '广州网易网络有限公司', '杭州阿里巴巴云计算', '成都华为技术有限公司',
-  '武汉小米科技有限公司', '南京苏宁易购集团', '西安比亚迪汽车工业', '苏州京东物流有限公司',
-  '北京联想科技集团', '上海百度在线网络技术', '深圳大疆创新科技', '广州恒大集团',
-  '杭州海康威视数字技术', '成都京东方科技集团', '武汉长江存储技术', '南京中兴通讯股份',
-  '西安三星电子技术研究所', '苏州华大半导体有限公司', '北京字节跳动网络技术', '上海拼多多网络科技',
-  '深圳顺丰速运集团', '广州碧桂园房地产开发', '杭州农夫山泉股份有限公司', '成都五粮液集团',
-  '武汉东风汽车集团', '南京雨润食品集团', '西安航空发动机集团', '苏州波司登服饰集团',
-  '北京同仁堂健康药业', '上海医药集团股份', '深圳华大基因科技', '广州白云山制药集团',
-  '杭州娃哈哈集团', '成都新希望农业股份', '武汉人福医药集团', '南京中央商场集团',
-  '西安旅游集团', '苏州金螳螂建筑装饰', '北京居然之家家居', '上海红星美凯龙家居'
+  '北京华盛科技有限公司',
+  '上海鼎新信息技术有限公司',
+  '深圳前海创新科技集团',
+  '广州云智数据服务有限公司',
+  '杭州数字未来网络科技',
+  '成都天府智能科技有限公司',
+  '武汉光谷创新软件股份',
+  '南京紫金山软件集团',
+  '西安古都信息技术有限公司',
+  '苏州工业园区智造科技',
+  '北京中科软信息技术研究院',
+  '上海浦东软件园股份',
+  '深圳腾讯云科技有限公司',
+  '广州网易网络有限公司',
+  '杭州阿里巴巴云计算',
+  '成都华为技术有限公司',
+  '武汉小米科技有限公司',
+  '南京苏宁易购集团',
+  '西安比亚迪汽车工业',
+  '苏州京东物流有限公司',
+  '北京联想科技集团',
+  '上海百度在线网络技术',
+  '深圳大疆创新科技',
+  '广州恒大集团',
+  '杭州海康威视数字技术',
+  '成都京东方科技集团',
+  '武汉长江存储技术',
+  '南京中兴通讯股份',
+  '西安三星电子技术研究所',
+  '苏州华大半导体有限公司',
+  '北京字节跳动网络技术',
+  '上海拼多多网络科技',
+  '深圳顺丰速运集团',
+  '广州碧桂园房地产开发',
+  '杭州农夫山泉股份有限公司',
+  '成都五粮液集团',
+  '武汉东风汽车集团',
+  '南京雨润食品集团',
+  '西安航空发动机集团',
+  '苏州波司登服饰集团',
+  '北京同仁堂健康药业',
+  '上海医药集团股份',
+  '深圳华大基因科技',
+  '广州白云山制药集团',
+  '杭州娃哈哈集团',
+  '成都新希望农业股份',
+  '武汉人福医药集团',
+  '南京中央商场集团',
+  '西安旅游集团',
+  '苏州金螳螂建筑装饰',
+  '北京居然之家家居',
+  '上海红星美凯龙家居'
 ];
 
 // ==================== 工具函数 ====================
@@ -166,7 +240,9 @@ function generateContractNo(): string {
 export function generateContract(customerId: string, customerName: string): CrmContract {
   const signedDate = randomDate(new Date(Date.now() - 2 * 365 * 24 * 60 * 60 * 1000), new Date());
   const contractAmount = randomInt(10, 500) * 10000;
-  const expireDate = new Date(new Date(signedDate).getTime() + randomInt(1, 3) * 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+  const expireDate = new Date(new Date(signedDate).getTime() + randomInt(1, 3) * 365 * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .split('T')[0];
   const receivedAmount = Math.random() > 0.3 ? Math.floor(contractAmount * Math.random()) : 0;
 
   const ownerIdx = randomInt(0, ownerIds.length - 1);
@@ -180,10 +256,11 @@ export function generateContract(customerId: string, customerName: string): CrmC
     contractAmount,
     signedDate,
     expireDate,
-    contractStatus: new Date(expireDate) < new Date() ? 'expired' : (Math.random() > 0.2 ? 'effective' : 'not_effective'),
+    contractStatus: new Date(expireDate) < new Date() ? 'expired' : Math.random() > 0.2 ? 'effective' : 'not_effective',
     receivedAmount,
     unreceivedAmount: contractAmount - receivedAmount,
-    overdueAmount: receivedAmount < contractAmount && new Date(expireDate) < new Date() ? contractAmount - receivedAmount : 0,
+    overdueAmount:
+      receivedAmount < contractAmount && new Date(expireDate) < new Date() ? contractAmount - receivedAmount : 0,
     paymentCycle: randomElement(['immediate', 'days_30', 'days_60', 'days_90'] as const),
     paymentMethods: randomElement([['银行转账'], ['银行承兑汇票'], ['现金'], ['转账+承兑']]),
     paymentPlans: [],
@@ -229,7 +306,15 @@ export function generateCustomer(index: number): CrmCustomer {
     id: generateId('cust'),
     customerNo: `KH${String(index + 1).padStart(6, '0')}`,
     customerName,
-    customerType: randomElement(['enterprise', 'enterprise', 'enterprise', 'government', 'individual', 'channel', 'partner'] as const),
+    customerType: randomElement([
+      'enterprise',
+      'enterprise',
+      'enterprise',
+      'government',
+      'individual',
+      'channel',
+      'partner'
+    ] as const),
     contactName: `联系人${randomInt(1, 100)}`,
     contactPhone: `1${randomInt(3, 9)}${randomInt(100000000, 999999999)}`,
     contactEmail: `contact${randomInt(1, 100)}@company.com`,
@@ -335,7 +420,16 @@ export function generateLead(): CrmLead {
 
 export function generateOpportunity(): CrmOpportunity {
   const ownerIdx = randomInt(0, ownerIds.length - 1);
-  const stages: CrmOpportunityStage[] = ['potential', 'qualified', 'solution', 'proposal', 'negotiation', 'contracting', 'won', 'lost'];
+  const stages: CrmOpportunityStage[] = [
+    'potential',
+    'qualified',
+    'solution',
+    'proposal',
+    'negotiation',
+    'contracting',
+    'won',
+    'lost'
+  ];
 
   return {
     id: generateId('opp'),
@@ -417,10 +511,11 @@ export function getMockCustomerList(query: CrmCustomerQuery): { rows: CrmCustome
 
   if (query.keyword) {
     const keyword = query.keyword.toLowerCase();
-    filtered = filtered.filter(c =>
-      c.customerName.toLowerCase().includes(keyword) ||
-      c.contactName.toLowerCase().includes(keyword) ||
-      c.contactPhone.includes(keyword)
+    filtered = filtered.filter(
+      c =>
+        c.customerName.toLowerCase().includes(keyword) ||
+        c.contactName.toLowerCase().includes(keyword) ||
+        c.contactPhone.includes(keyword)
     );
   }
 
@@ -470,9 +565,14 @@ export function getMockCustomerDetail(id: string): CrmCustomerFull | null {
     ownerName: customer.ownerName,
     teamId: customer.teamId,
     teamName: customer.teamName,
-    followStatus: customer.customerStatus === 'active' ? 'completed' as const :
-                 customer.customerStatus === 'developing' ? 'in_progress' as const :
-                 customer.customerStatus === 'potential' ? 'pending' as const : 'completed' as const,
+    followStatus:
+      customer.customerStatus === 'active'
+        ? ('completed' as const)
+        : customer.customerStatus === 'developing'
+          ? ('in_progress' as const)
+          : customer.customerStatus === 'potential'
+            ? ('pending' as const)
+            : ('completed' as const),
     followCount: customer.followCount,
     lastFollowTime: customer.lastFollowTime,
     nextFollowTime: customer.nextFollowTime
@@ -526,7 +626,9 @@ export function getMockDashboardStats(): CrmDashboardStats {
     pendingFollowups: allFollowupRecords.filter(f => f.followStatus === 'pending').length,
     wonOpportunities: allOpportunities.filter(o => o.stage === 'won').length,
     lostOpportunities: allOpportunities.filter(o => o.stage === 'lost').length,
-    conversionRate: Math.round((allOpportunities.filter(o => o.stage === 'won').length / Math.max(allOpportunities.length, 1)) * 100)
+    conversionRate: Math.round(
+      (allOpportunities.filter(o => o.stage === 'won').length / Math.max(allOpportunities.length, 1)) * 100
+    )
   };
 }
 
@@ -543,7 +645,7 @@ export function getMockSalesFunnel(): CrmSalesFunnel[] {
 
   let prevCount = 0;
   return stages.map((s, idx) => {
-    const count = idx === 0 ? randomInt(80, 120) : Math.floor(prevCount * randomInt(30, 50) / 100);
+    const count = idx === 0 ? randomInt(80, 120) : Math.floor((prevCount * randomInt(30, 50)) / 100);
     prevCount = count;
     return {
       stage: s.stage,
@@ -557,16 +659,19 @@ export function getMockSalesFunnel(): CrmSalesFunnel[] {
 
 /** 获取销售排行 */
 export function getMockSalesRanking(): CrmSalesRanking[] {
-  return ownerIds.map((ownerId, idx) => ({
-    rank: idx + 1,
-    ownerId,
-    ownerName: ownerNames[idx],
-    teamName: teamNames[Math.floor(idx / 2)],
-    dealCount: randomInt(5, 30),
-    dealAmount: randomInt(50, 500) * 10000,
-    newCustomers: randomInt(3, 15),
-    followupCount: randomInt(20, 100)
-  })).sort((a, b) => b.dealAmount - a.dealAmount).map((item, idx) => ({ ...item, rank: idx + 1 }));
+  return ownerIds
+    .map((ownerId, idx) => ({
+      rank: idx + 1,
+      ownerId,
+      ownerName: ownerNames[idx],
+      teamName: teamNames[Math.floor(idx / 2)],
+      dealCount: randomInt(5, 30),
+      dealAmount: randomInt(50, 500) * 10000,
+      newCustomers: randomInt(3, 15),
+      followupCount: randomInt(20, 100)
+    }))
+    .sort((a, b) => b.dealAmount - a.dealAmount)
+    .map((item, idx) => ({ ...item, rank: idx + 1 }));
 }
 
 /** 获取跟进记录列表 */
@@ -575,9 +680,8 @@ export function getMockFollowupList(query: CrmFollowupQuery): { rows: CrmFollowu
 
   if (query.keyword) {
     const keyword = query.keyword.toLowerCase();
-    filtered = filtered.filter(f =>
-      f.customerName.toLowerCase().includes(keyword) ||
-      f.followContent.toLowerCase().includes(keyword)
+    filtered = filtered.filter(
+      f => f.customerName.toLowerCase().includes(keyword) || f.followContent.toLowerCase().includes(keyword)
     );
   }
 
@@ -606,10 +710,11 @@ export function getMockLeadList(query: CrmLeadQuery): { rows: CrmLead[]; total: 
 
   if (query.keyword) {
     const keyword = query.keyword.toLowerCase();
-    filtered = filtered.filter(l =>
-      l.leadName.toLowerCase().includes(keyword) ||
-      l.contactName.toLowerCase().includes(keyword) ||
-      l.contactPhone.includes(keyword)
+    filtered = filtered.filter(
+      l =>
+        l.leadName.toLowerCase().includes(keyword) ||
+        l.contactName.toLowerCase().includes(keyword) ||
+        l.contactPhone.includes(keyword)
     );
   }
 
@@ -638,9 +743,8 @@ export function getMockOpportunityList(query: CrmOpportunityQuery): { rows: CrmO
 
   if (query.keyword) {
     const keyword = query.keyword.toLowerCase();
-    filtered = filtered.filter(o =>
-      o.opportunityName.toLowerCase().includes(keyword) ||
-      o.customerName.toLowerCase().includes(keyword)
+    filtered = filtered.filter(
+      o => o.opportunityName.toLowerCase().includes(keyword) || o.customerName.toLowerCase().includes(keyword)
     );
   }
 

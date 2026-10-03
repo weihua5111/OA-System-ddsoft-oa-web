@@ -3,8 +3,10 @@
  * @description src/components/ListSelector.vue 列表选择器弹窗组件
  * 用于任务迷你表单中选择清单
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import ListSelector from '@/components/ListSelector.vue';
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
@@ -40,8 +42,6 @@ vi.mock('naive-ui', () => ({
     props: ['style']
   }
 }));
-
-import ListSelector from '@/components/ListSelector.vue';
 
 interface ListItem {
   id: string;

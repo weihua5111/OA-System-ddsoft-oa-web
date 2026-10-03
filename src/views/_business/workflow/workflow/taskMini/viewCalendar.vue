@@ -4,20 +4,31 @@
  * 对应j前端 taskMini/viewCalendarRouter.vue
  */
 import { defineOptions } from 'vue';
-import { ref, onMounted, computed } from 'vue';
-import { NCard, NCalendar, NInput, NButton, NSpace, NIcon, NScrollbar, NTag, NPopover, NEmpty, useMessage } from 'naive-ui';
-
-import { $t } from '@/locales';
-import { useTaskMiniStore } from '@/store/modules/taskMini';
+import { computed, onMounted, ref } from 'vue';
+import {
+  NButton,
+  NCalendar,
+  NCard,
+  NEmpty,
+  NIcon,
+  NInput,
+  NPopover,
+  NScrollbar,
+  NSpace,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import {
   fetchTaskMiniCalendarCount,
+  fetchTaskMiniCategoryDelete,
   fetchTaskMiniCategoryList,
   fetchTaskMiniCategorySave,
-  fetchTaskMiniCategoryDelete,
   fetchTaskMiniList
 } from '@/service/api/oa';
-import TaskMiniAddMatter from './addMatter.vue';
+import { useTaskMiniStore } from '@/store/modules/taskMini';
+import { $t } from '@/locales';
 import UserSelector from '@/components/UserSelector.vue';
+import TaskMiniAddMatter from './addMatter.vue';
 
 defineOptions({ name: 'TaskMiniViewCalendar' });
 
@@ -88,8 +99,8 @@ async function initDotList() {
     const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
 
     const res = await fetchTaskMiniCalendarCount({
-      beginCreateDate: formatDate(firstDay) + ' 00:00:00',
-      endCreateDate: formatDate(lastDay) + ' 23:59:59'
+      beginCreateDate: `${formatDate(firstDay)} 00:00:00`,
+      endCreateDate: `${formatDate(lastDay)} 23:59:59`
     });
 
     if (res.data) {
@@ -139,8 +150,8 @@ async function loadDateData() {
   try {
     // 调用API加载指定日期的任务数据
     const result = await fetchTaskMiniList({
-      beginCreateDate: activeDate.value + ' 00:00:00',
-      endCreateDate: activeDate.value + ' 23:59:59',
+      beginCreateDate: `${activeDate.value} 00:00:00`,
+      endCreateDate: `${activeDate.value} 23:59:59`,
       pageNo: 1,
       pageSize: 50
     });
@@ -269,12 +280,7 @@ function getDateCellRender(date: Date) {
       <!-- 左侧日历卡片 -->
       <NCard class="calendar-card" :style="{ height: calendarHeight }">
         <div class="calendar-header">
-          <NInput
-            v-model:value="searchTitle"
-            placeholder="搜索日程"
-            clearable
-            @input="handleSearch"
-          >
+          <NInput v-model:value="searchTitle" placeholder="搜索日程" clearable @input="handleSearch">
             <template #prefix>
               <NIcon name="search" aria-hidden="true" />
             </template>
@@ -283,7 +289,8 @@ function getDateCellRender(date: Date) {
                 v-if="searchTitle"
                 name="close-circle"
                 class="clear-icon"
-                @click="handleClearSearch" aria-hidden="true"
+                aria-hidden="true"
+                @click="handleClearSearch"
               />
               <NIcon
                 :name="searchUserList.length > 0 ? 'filter' : 'filter-outline'"
@@ -297,17 +304,12 @@ function getDateCellRender(date: Date) {
             <NIcon name="plus" aria-hidden="true" />
           </NButton>
 
-          <NInput
-            v-if="usersName"
-            :value="usersName"
-            readonly
-            placeholder="选择人员"
-          >
+          <NInput v-if="usersName" :value="usersName" readonly placeholder="选择人员">
             <template #prefix>
               <NIcon name="user" aria-hidden="true" />
             </template>
             <template #suffix>
-              <NIcon name="close" @click="handleClearUser" aria-hidden="true" />
+              <NIcon name="close" aria-hidden="true" @click="handleClearUser" />
             </template>
           </NInput>
         </div>
@@ -336,23 +338,23 @@ function getDateCellRender(date: Date) {
 
           <NScrollbar style="max-height: calc(100vh - 420px)">
             <div class="category-list">
-              <div
-                v-for="item in categoryList"
-                :key="item.id"
-                class="category-item"
-              >
-                <div class="category-check" @click="handleToggleCheck(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                  <div
-                    class="check-box"
-                    :style="{ background: item.check ? item.color : '#d9d9d9' }"
-                  />
+              <div v-for="item in categoryList" :key="item.id" class="category-item">
+                <div
+                  class="category-check"
+                  role="button"
+                  tabindex="0"
+                  @click="handleToggleCheck(item)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  <div class="check-box" :style="{ background: item.check ? item.color : '#d9d9d9' }" />
                   <span :style="{ color: item.check ? item.color : '#909399' }">
                     {{ item.title }}
                   </span>
                 </div>
                 <div class="category-actions">
-                  <NIcon name="edit" @click="handleEditCategory(item)" aria-hidden="true" />
-                  <NIcon name="delete" @click="handleDeleteCategory(item)" aria-hidden="true" />
+                  <NIcon name="edit" aria-hidden="true" @click="handleEditCategory(item)" />
+                  <NIcon name="delete" aria-hidden="true" @click="handleDeleteCategory(item)" />
                 </div>
               </div>
 
@@ -371,9 +373,7 @@ function getDateCellRender(date: Date) {
         <div class="calendar-placeholder">
           <NEmpty description="日历内容区域">
             <template #extra>
-              <NButton type="primary" size="small">
-                新建任务
-              </NButton>
+              <NButton type="primary" size="small">新建任务</NButton>
             </template>
           </NEmpty>
         </div>
@@ -384,11 +384,7 @@ function getDateCellRender(date: Date) {
     <TaskMiniAddMatter ref="addMatterRef" @saved="handleCategorySaved" />
 
     <!-- 用户选择器 -->
-    <UserSelector
-      ref="userSelectorRef"
-      :limit="0"
-      @ok="handleUserSelected"
-    />
+    <UserSelector ref="userSelectorRef" :limit="0" @ok="handleUserSelected" />
   </div>
 </template>
 

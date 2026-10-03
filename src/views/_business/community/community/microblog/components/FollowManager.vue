@@ -3,16 +3,15 @@
  * 关注管理组件
  * @author chenweihua
  */
-import { ref, onMounted, computed } from 'vue';
-import { NButton, NModal, NInput, NEmpty, NSpin, NAvatar, NBadge } from 'naive-ui';
-
+import { computed, onMounted, ref } from 'vue';
+import { NAvatar, NBadge, NButton, NEmpty, NInput, NModal, NSpin } from 'naive-ui';
 import type { CommunityFollow } from '@/service/api/community/types';
-
-defineOptions({ name: 'FollowManager' });
 
 const emit = defineEmits<{
   (e: 'follow-change'): void;
 }>();
+
+defineOptions({ name: 'FollowManager' });
 
 const visible = ref(false);
 const loading = ref(false);
@@ -126,9 +125,7 @@ function goToUserPage(userId: string) {
 // 过滤后的列表
 function getFilteredList(list: CommunityFollow[]) {
   if (!searchKeyword.value) return list;
-  return list.filter(item => 
-    item.userName?.includes(searchKeyword.value)
-  );
+  return list.filter(item => item.userName?.includes(searchKeyword.value));
 }
 
 onMounted(() => {
@@ -139,141 +136,124 @@ defineExpose({ open, close });
 </script>
 
 <template>
-  <n-modal
-    v-model:show="visible"
-    preset="card"
-    title="关注管理"
-    style="width: 600px"
-    :mask-closable="false"
-  >
+  <NModal v-model:show="visible" preset="card" title="关注管理" style="width: 600px" :mask-closable="false">
     <div class="follow-manager">
-      <n-spin :show="loading">
+      <NSpin :show="loading">
         <!-- 搜索 -->
         <div class="search-bar">
-          <n-input
-            v-model:value="searchKeyword"
-            placeholder="搜索..."
-            clearable
-            style="width: 200px"
-          >
+          <NInput v-model:value="searchKeyword" placeholder="搜索..." clearable style="width: 200px">
             <template #prefix>
               <icon-park-outline-search />
             </template>
-          </n-input>
+          </NInput>
         </div>
 
         <!-- 标签页 -->
-        <n-tabs v-model:value="activeTab" class="follow-tabs">
-          <n-tab name="apply">
+        <NTabs v-model:value="activeTab" class="follow-tabs">
+          <NTab name="apply">
             关注申请
-            <n-badge v-if="stats.applyCount > 0" :value="stats.applyCount" :max="99" />
-          </n-tab>
-          <n-tab name="following">
+            <NBadge v-if="stats.applyCount > 0" :value="stats.applyCount" :max="99" />
+          </NTab>
+          <NTab name="following">
             我关注的
-            <n-badge v-if="stats.followingCount > 0" :value="stats.followingCount" :max="99" />
-          </n-tab>
-          <n-tab name="followers">
+            <NBadge v-if="stats.followingCount > 0" :value="stats.followingCount" :max="99" />
+          </NTab>
+          <NTab name="followers">
             关注我的
-            <n-badge v-if="stats.followersCount > 0" :value="stats.followersCount" :max="99" />
-          </n-tab>
-        </n-tabs>
+            <NBadge v-if="stats.followersCount > 0" :value="stats.followersCount" :max="99" />
+          </NTab>
+        </NTabs>
 
         <!-- 关注申请列表 -->
         <div v-if="activeTab === 'apply'" class="user-list">
-          <div
-            v-for="item in getFilteredList(applyList)"
-            :key="item.id"
-            class="user-item"
-          >
-            <div class="user-info" @click="goToUserPage(item.userId)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <n-avatar
-                v-if="item.photo"
-                :src="item.photo"
-                :size="48"
-                round
-              />
-              <n-avatar v-else :size="48" round>
+          <div v-for="item in getFilteredList(applyList)" :key="item.id" class="user-item">
+            <div
+              class="user-info"
+              role="button"
+              tabindex="0"
+              @click="goToUserPage(item.userId)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <NAvatar v-if="item.photo" :src="item.photo" :size="48" round />
+              <NAvatar v-else :size="48" round>
                 <icon-park-outline-user />
-              </n-avatar>
+              </NAvatar>
               <div class="user-detail">
                 <div class="user-name">{{ item.userName }}</div>
                 <div class="user-meta">{{ item.officeName }}</div>
               </div>
             </div>
             <div class="user-actions">
-              <n-button type="primary" size="small" @click="approve(item.id)">同意</n-button>
-              <n-button size="small" @click="reject(item.id)">拒绝</n-button>
+              <NButton type="primary" size="small" @click="approve(item.id)">同意</NButton>
+              <NButton size="small" @click="reject(item.id)">拒绝</NButton>
             </div>
           </div>
-          <n-empty v-if="getFilteredList(applyList).length === 0" description="暂无申请" />
+          <NEmpty v-if="getFilteredList(applyList).length === 0" description="暂无申请" />
         </div>
 
         <!-- 我关注的列表 -->
         <div v-if="activeTab === 'following'" class="user-list">
-          <div
-            v-for="item in getFilteredList(followingList)"
-            :key="item.id"
-            class="user-item"
-          >
-            <div class="user-info" @click="goToUserPage(item.userId)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <n-avatar
-                v-if="item.photo"
-                :src="item.photo"
-                :size="48"
-                round
-              />
-              <n-avatar v-else :size="48" round>
+          <div v-for="item in getFilteredList(followingList)" :key="item.id" class="user-item">
+            <div
+              class="user-info"
+              role="button"
+              tabindex="0"
+              @click="goToUserPage(item.userId)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <NAvatar v-if="item.photo" :src="item.photo" :size="48" round />
+              <NAvatar v-else :size="48" round>
                 <icon-park-outline-user />
-              </n-avatar>
+              </NAvatar>
               <div class="user-detail">
                 <div class="user-name">{{ item.userName }}</div>
                 <div class="user-meta">{{ item.officeName }}</div>
               </div>
             </div>
             <div class="user-actions">
-              <n-button size="small" @click="unfollow(item.id)">取消关注</n-button>
+              <NButton size="small" @click="unfollow(item.id)">取消关注</NButton>
             </div>
           </div>
-          <n-empty v-if="getFilteredList(followingList).length === 0" description="暂无关注" />
+          <NEmpty v-if="getFilteredList(followingList).length === 0" description="暂无关注" />
         </div>
 
         <!-- 关注我的列表 -->
         <div v-if="activeTab === 'followers'" class="user-list">
-          <div
-            v-for="item in getFilteredList(followersList)"
-            :key="item.id"
-            class="user-item"
-          >
-            <div class="user-info" @click="goToUserPage(item.userId)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <n-avatar
-                v-if="item.photo"
-                :src="item.photo"
-                :size="48"
-                round
-              />
-              <n-avatar v-else :size="48" round>
+          <div v-for="item in getFilteredList(followersList)" :key="item.id" class="user-item">
+            <div
+              class="user-info"
+              role="button"
+              tabindex="0"
+              @click="goToUserPage(item.userId)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <NAvatar v-if="item.photo" :src="item.photo" :size="48" round />
+              <NAvatar v-else :size="48" round>
                 <icon-park-outline-user />
-              </n-avatar>
+              </NAvatar>
               <div class="user-detail">
                 <div class="user-name">{{ item.userName }}</div>
                 <div class="user-meta">{{ item.officeName }}</div>
               </div>
             </div>
             <div class="user-actions">
-              <n-button size="small" type="warning" @click="removeFollower(item.id)">移除</n-button>
+              <NButton size="small" type="warning" @click="removeFollower(item.id)">移除</NButton>
             </div>
           </div>
-          <n-empty v-if="getFilteredList(followersList).length === 0" description="暂无粉丝" />
+          <NEmpty v-if="getFilteredList(followersList).length === 0" description="暂无粉丝" />
         </div>
-      </n-spin>
+      </NSpin>
     </div>
 
     <template #footer>
-      <n-space justify="end">
-        <n-button @click="close">关闭</n-button>
-      </n-space>
+      <NSpace justify="end">
+        <NButton @click="close">关闭</NButton>
+      </NSpace>
     </template>
-  </n-modal>
+  </NModal>
 </template>
 
 <style scoped>

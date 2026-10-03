@@ -1,145 +1,21 @@
-<template>
-  <div class="college-home">
-    <!-- 顶部 Banner -->
-    <div class="home-banner">
-      <div class="banner-content">
-        <h1>培训学院</h1>
-        <p>专业课程 · 专栏学习 · 内部培训</p>
-      </div>
-    </div>
-
-    <div class="home-container">
-      <!-- 学习进度概览 -->
-      <div class="progress-overview">
-        <n-card class="progress-card">
-          <div class="progress-header">
-            <h3>我的学习进度</h3>
-            <n-button text type="primary" @click="$router.push('/college/my-learning')">
-              查看详情
-              <template #icon>
-                <n-icon aria-hidden="true"><chevron-forward /></n-icon>
-              </template>
-            </n-button>
-          </div>
-          <div class="progress-content">
-            <div class="progress-ring">
-              <n-progress type="circle" :percentage="progressData.percentage" :stroke-width="10" status="success">
-                <span class="progress-text">{{ progressData.percentage }}%</span>
-              </n-progress>
-            </div>
-            <div class="progress-stats">
-              <div class="stat-item">
-                <span class="stat-value">{{ progressData.courseCount }}</span>
-                <span class="stat-label">学习中</span>
-              </div>
-              <div class="stat-item">
-                <span class="stat-value">{{ progressData.completedCount }}</span>
-                <span class="stat-label">已完成</span>
-              </div>
-              <div class="stat-item">
-                <span class="stat-value">{{ progressData.weekHours }}</span>
-                <span class="stat-label">本周学时</span>
-              </div>
-            </div>
-          </div>
-        </n-card>
-      </div>
-
-      <!-- 课程分类标签 -->
-      <div class="category-tabs">
-        <n-tabs v-model:value="activeCategory" type="line" @update:value="handleCategoryChange">
-          <n-tab-pane name="professional" tab="专业课程" />
-          <n-tab-pane name="column" tab="专栏" />
-          <n-tab-pane name="inner" tab="内部培训" />
-        </n-tabs>
-      </div>
-
-      <!-- 课程分类标签（子分类） -->
-      <div class="sub-category">
-        <n-tag
-          v-for="item in subCategories"
-          :key="item.id"
-          :type="activeSubCategory === item.id ? 'primary' : 'default'"
-          :bordered="activeSubCategory !== item.id"
-          checkable
-          @update:checked="handleSubCategoryChange(item.id)"
-          :checked="activeSubCategory === item.id"
-        >
-          {{ item.name }}
-        </n-tag>
-      </div>
-
-      <!-- 推荐课程 -->
-      <div class="recommend-section">
-        <div class="section-header">
-          <h3>推荐课程</h3>
-          <n-button text type="primary" @click="$router.push(`/college/${activeCategory}`)">
-            查看更多
-            <template #icon>
-              <n-icon aria-hidden="true"><chevron-forward /></n-icon>
-            </template>
-          </n-button>
-        </div>
-        <div class="course-grid">
-          <CourseCard
-            v-for="course in recommendCourses"
-            :key="course.id"
-            :course="course"
-            @click="goToDetail(course)"
-          />
-        </div>
-      </div>
-
-      <!-- 我的课程进度列表 -->
-      <div class="my-course-section">
-        <div class="section-header">
-          <h3>我的课程</h3>
-          <n-button text type="primary" @click="$router.push('/college/my-courses')">
-            查看全部
-            <template #icon>
-              <n-icon aria-hidden="true"><chevron-forward /></n-icon>
-            </template>
-          </n-button>
-        </div>
-        <n-list hoverable clickable>
-          <n-list-item v-for="item in myCourses" :key="item.id" @click="goToDetail(item)">
-            <div class="my-course-item">
-              <div class="course-cover">
-                <img :src="item.coverImage || '/placeholder.png'" :alt="item.courseName" />
-              </div>
-              <div class="course-info">
-                <h4>{{ item.courseName }}</h4>
-                <p class="teacher">{{ item.teacherName }}</p>
-                <n-progress
-                  type="line"
-                  :percentage="item.progress || 0"
-                  :show-indicator="false"
-                  :height="4"
-                  status="success"
-                />
-              </div>
-              <div class="course-action">
-                <n-button type="primary" size="small" @click.stop="continueLearn(item)">
-                  {{ (item.progress || 0) > 0 ? '继续学习' : '开始学习' }}
-                </n-button>
-              </div>
-            </div>
-          </n-list-item>
-        </n-list>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, onMounted, computed } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NGrid, NGi, NTabs, NTabPane, NTag, NList, NListItem, NProgress, NButton, NIcon, useMessage } from 'naive-ui';
-
 import {
-  fetchCollegeCourseList,
-  fetchCollegeMyLearning
-} from '@/service/api/market';
+  NButton,
+  NCard,
+  NGi,
+  NGrid,
+  NIcon,
+  NList,
+  NListItem,
+  NProgress,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import { fetchCollegeCourseList, fetchCollegeMyLearning } from '@/service/api/market';
 import CourseCard from './CourseCard.vue';
 
 const router = useRouter();
@@ -240,6 +116,139 @@ onMounted(() => {
   loadProgress();
 });
 </script>
+
+<template>
+  <div class="college-home">
+    <!-- 顶部 Banner -->
+    <div class="home-banner">
+      <div class="banner-content">
+        <h1>培训学院</h1>
+        <p>专业课程 · 专栏学习 · 内部培训</p>
+      </div>
+    </div>
+
+    <div class="home-container">
+      <!-- 学习进度概览 -->
+      <div class="progress-overview">
+        <NCard class="progress-card">
+          <div class="progress-header">
+            <h3>我的学习进度</h3>
+            <NButton text type="primary" @click="$router.push('/college/my-learning')">
+              查看详情
+              <template #icon>
+                <NIcon aria-hidden="true"><ChevronForward /></NIcon>
+              </template>
+            </NButton>
+          </div>
+          <div class="progress-content">
+            <div class="progress-ring">
+              <NProgress type="circle" :percentage="progressData.percentage" :stroke-width="10" status="success">
+                <span class="progress-text">{{ progressData.percentage }}%</span>
+              </NProgress>
+            </div>
+            <div class="progress-stats">
+              <div class="stat-item">
+                <span class="stat-value">{{ progressData.courseCount }}</span>
+                <span class="stat-label">学习中</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-value">{{ progressData.completedCount }}</span>
+                <span class="stat-label">已完成</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-value">{{ progressData.weekHours }}</span>
+                <span class="stat-label">本周学时</span>
+              </div>
+            </div>
+          </div>
+        </NCard>
+      </div>
+
+      <!-- 课程分类标签 -->
+      <div class="category-tabs">
+        <NTabs v-model:value="activeCategory" type="line" @update:value="handleCategoryChange">
+          <NTabPane name="professional" tab="专业课程" />
+          <NTabPane name="column" tab="专栏" />
+          <NTabPane name="inner" tab="内部培训" />
+        </NTabs>
+      </div>
+
+      <!-- 课程分类标签（子分类） -->
+      <div class="sub-category">
+        <NTag
+          v-for="item in subCategories"
+          :key="item.id"
+          :type="activeSubCategory === item.id ? 'primary' : 'default'"
+          :bordered="activeSubCategory !== item.id"
+          checkable
+          :checked="activeSubCategory === item.id"
+          @update:checked="handleSubCategoryChange(item.id)"
+        >
+          {{ item.name }}
+        </NTag>
+      </div>
+
+      <!-- 推荐课程 -->
+      <div class="recommend-section">
+        <div class="section-header">
+          <h3>推荐课程</h3>
+          <NButton text type="primary" @click="$router.push(`/college/${activeCategory}`)">
+            查看更多
+            <template #icon>
+              <NIcon aria-hidden="true"><ChevronForward /></NIcon>
+            </template>
+          </NButton>
+        </div>
+        <div class="course-grid">
+          <CourseCard
+            v-for="course in recommendCourses"
+            :key="course.id"
+            :course="course"
+            @click="goToDetail(course)"
+          />
+        </div>
+      </div>
+
+      <!-- 我的课程进度列表 -->
+      <div class="my-course-section">
+        <div class="section-header">
+          <h3>我的课程</h3>
+          <NButton text type="primary" @click="$router.push('/college/my-courses')">
+            查看全部
+            <template #icon>
+              <NIcon aria-hidden="true"><ChevronForward /></NIcon>
+            </template>
+          </NButton>
+        </div>
+        <NList hoverable clickable>
+          <NListItem v-for="item in myCourses" :key="item.id" @click="goToDetail(item)">
+            <div class="my-course-item">
+              <div class="course-cover">
+                <img :src="item.coverImage || '/placeholder.png'" :alt="item.courseName" />
+              </div>
+              <div class="course-info">
+                <h4>{{ item.courseName }}</h4>
+                <p class="teacher">{{ item.teacherName }}</p>
+                <NProgress
+                  type="line"
+                  :percentage="item.progress || 0"
+                  :show-indicator="false"
+                  :height="4"
+                  status="success"
+                />
+              </div>
+              <div class="course-action">
+                <NButton type="primary" size="small" @click.stop="continueLearn(item)">
+                  {{ (item.progress || 0) > 0 ? '继续学习' : '开始学习' }}
+                </NButton>
+              </div>
+            </div>
+          </NListItem>
+        </NList>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .college-home {

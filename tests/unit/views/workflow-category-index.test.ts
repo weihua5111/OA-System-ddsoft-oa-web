@@ -4,19 +4,19 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
   fetchCategoryList: vi.fn(),
   fetchAddCategory: vi.fn(),
   fetchUpdateCategory: vi.fn(),
-  fetchDeleteCategory: vi.fn(),
+  fetchDeleteCategory: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/workflow/category', name: 'category', component: { template: '<div>Category</div>' } },
+  { path: '/workflow/category', name: 'category', component: { template: '<div>Category</div>' } }
 ];
 
 describe('Workflow Category - 页面加载测试', () => {
@@ -33,8 +33,8 @@ describe('Workflow Category - 页面加载测试', () => {
       code: 200,
       data: [
         { id: '1', name: '审批流程', code: 'approval', sort: 1 },
-        { id: '2', name: '知会流程', code: 'notification', sort: 2 },
-      ],
+        { id: '2', name: '知会流程', code: 'notification', sort: 2 }
+      ]
     });
 
     const result = await fetchCategoryList();
@@ -74,7 +74,7 @@ describe('Workflow Category - 排序功能测试', () => {
     const categories = [
       { id: '1', sort: 3 },
       { id: '2', sort: 1 },
-      { id: '3', sort: 2 },
+      { id: '3', sort: 2 }
     ];
     const sorted = [...categories].sort((a, b) => a.sort - b.sort);
     expect(sorted[0].id).toBe('2');

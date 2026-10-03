@@ -2,17 +2,21 @@
  * OssUpload OSS文件上传组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import OssUpload from '@/components/custom/oss-upload.vue';
 
 vi.mock('@/service/api/system/oss', () => ({
-  fetchGetOssListByIds: vi.fn(() => Promise.resolve({
-    error: null,
-    data: [
-      { ossId: 1, url: 'https://example.com/1.jpg', originalName: 'file1.jpg' },
-      { ossId: 2, url: 'https://example.com/2.jpg', originalName: 'file2.jpg' }
-    ]
-  }))
+  fetchGetOssListByIds: vi.fn(() =>
+    Promise.resolve({
+      error: null,
+      data: [
+        { ossId: 1, url: 'https://example.com/1.jpg', originalName: 'file1.jpg' },
+        { ossId: 2, url: 'https://example.com/2.jpg', originalName: 'file2.jpg' }
+      ]
+    })
+  )
 }));
 
 vi.mock('@/utils/common', () => ({
@@ -31,8 +35,6 @@ vi.mock('naive-ui', () => ({
   NSpin: { template: '<div class="n-spin-mock"></div>', props: ['show'] }
 }));
 
-import OssUpload from '@/components/custom/oss-upload.vue';
-
 describe('OssUpload', () => {
   let wrapper: VueWrapper<any>;
 
@@ -43,7 +45,9 @@ describe('OssUpload', () => {
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   describe('组件挂载', () => {
     it('应该正确挂载', () => {

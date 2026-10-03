@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 商品管理 API 服务
  * FlowEngine 社区 OA 模块 - 商品管理
  * 基于前端 product.js + price.js API 设计
@@ -6,27 +6,27 @@
  */
 import { request } from '@/service/request';
 import type {
-  ProductItem,
-  ProductDetail,
-  ProductQuery,
-  ProductSaveParams,
-  ProductStatistics,
-  ProductCategory,
-  ProductCategoryQuery,
-  ProductCategorySaveParams,
-  PriceItem,
-  PriceDetail,
-  PriceQuery,
-  PriceSaveParams,
   OrderItem,
   OrderQuery,
   OrderStatistics,
-  SettlementParams,
   PayResult,
+  PriceDetail,
+  PriceItem,
   PriceLogItem,
-  TradeItem,
+  PriceQuery,
+  PriceSaveParams,
+  ProductCategory,
+  ProductCategoryQuery,
+  ProductCategorySaveParams,
+  ProductDetail,
+  ProductItem,
   ProductItemQuery,
   ProductItemSaveParams,
+  ProductQuery,
+  ProductSaveParams,
+  ProductStatistics,
+  SettlementParams,
+  TradeItem
 } from '@/types/api/product';
 
 /**
@@ -315,12 +315,7 @@ export function payOrder(orderId: string, payType: number) {
 /**
  * 核销 / 驳回核销
  */
-export function writeOffOrder(data: {
-  orderId: string;
-  illustrate: string;
-  type: number;
-  filePath?: string;
-}) {
+export function writeOffOrder(data: { orderId: string; illustrate: string; type: number; filePath?: string }) {
   return request<void>({
     url: '/market/product/order/writeoff',
     method: 'post',
@@ -331,11 +326,7 @@ export function writeOffOrder(data: {
 /**
  * 申请退款
  */
-export function refundOrder(data: {
-  orderId: string;
-  illustrate: string;
-  filePath?: string;
-}) {
+export function refundOrder(data: { orderId: string; illustrate: string; filePath?: string }) {
   return request<void>({
     url: '/market/product/order/refund',
     method: 'post',
@@ -346,11 +337,7 @@ export function refundOrder(data: {
 /**
  * 同意退款
  */
-export function approveRefund(data: {
-  orderId: string;
-  illustrate: string;
-  filePath?: string;
-}) {
+export function approveRefund(data: { orderId: string; illustrate: string; filePath?: string }) {
   return request<void>({
     url: '/market/product/order/approve-refund',
     method: 'post',

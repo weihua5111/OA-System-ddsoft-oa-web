@@ -2,20 +2,20 @@
  * Community Ebook Read 电子书阅读页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/community', () => ({
   fetchEbookDetail: vi.fn(),
   fetchEbookChapterList: vi.fn(),
   fetchEbookChapterContent: vi.fn(),
   fetchEbookAddToShelf: vi.fn(),
-  fetchEbookUpdateReadProgress: vi.fn(),
+  fetchEbookUpdateReadProgress: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/community/ebook/read/:id/:chapterId', name: 'ebookread', component: { template: '<div>EbookRead</div>' } },
+  { path: '/community/ebook/read/:id/:chapterId', name: 'ebookread', component: { template: '<div>EbookRead</div>' } }
 ];
 
 const mockEbook = {

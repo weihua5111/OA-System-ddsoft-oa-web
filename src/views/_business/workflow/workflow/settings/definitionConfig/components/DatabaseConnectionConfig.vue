@@ -8,9 +8,18 @@
  * 3. 测试数据库连接
  */
 import { defineOptions } from 'vue';
-import { ref, reactive, watch } from 'vue';
-import { NModal, NForm, NFormItem, NInput, NSelect, NButton, NSpace, NText, useMessage } from 'naive-ui';
+import { reactive, ref, watch } from 'vue';
+import { NButton, NForm, NFormItem, NInput, NModal, NSelect, NSpace, NText, useMessage } from 'naive-ui';
 
+const props = withDefaults(defineProps<Props>(), {
+  visible: false
+});
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'confirm', value: FormData): void;
+  (e: 'onClose'): void;
+}>();
 
 defineOptions({ name: 'DatabaseConnectionConfig' });
 
@@ -29,16 +38,6 @@ interface FormData {
   password: string;
   database: string;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  visible: false
-});
-
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  (e: 'confirm', value: FormData): void;
-  (e: 'onClose'): void;
-}>();
 
 // ==================== 状态定义 ====================
 
@@ -67,16 +66,19 @@ const dataSourceOptions = [
 // ==================== 方法定义 ====================
 
 // 当前编辑的字段索引
-let currentEditRecord: FormFieldItem | null = null;
+const currentEditRecord: FormFieldItem | null = null;
 
 /**
  * 监听visible变化
  */
-watch(() => props.visible, (val) => {
-  visible.value = val;
-});
+watch(
+  () => props.visible,
+  val => {
+    visible.value = val;
+  }
+);
 
-watch(visible, (val) => {
+watch(visible, val => {
   emit('update:visible', val);
 });
 
@@ -104,7 +106,7 @@ function setData(data: any) {
 async function testConnect() {
   confirmLoading.value = true;
   connectStatus.value = 0;
-  
+
   try {
     // TODO: 调用后端API测试连接
     // const rst = await testDatabaseConnection({
@@ -114,13 +116,13 @@ async function testConnect() {
     //   password: formData.password,
     //   dataName: formData.database
     // });
-    // 
+    //
     // if (rst.data) {
     //   connectStatus.value = 1;
     // } else {
     //   connectStatus.value = 2;
     // }
-    
+
     // 模拟测试
     await new Promise(resolve => setTimeout(resolve, 1000));
     if (formData.url && formData.database) {
@@ -169,34 +171,24 @@ function onClose() {
     preset="card"
     :mask-closable="false"
     style="width: 600px"
-    @positive-click="confirm"
-    @negative-click="cancel"
     positive-text="确定"
     negative-text="取消"
+    @positive-click="confirm"
+    @negative-click="cancel"
   >
     <NForm label-placement="left" label-width="100">
       <NFormItem label="数据源">
-        <NSelect
-          v-model:value="formData.dataSource"
-          :options="dataSourceOptions"
-          style="width: 100%"
-        />
+        <NSelect v-model:value="formData.dataSource" :options="dataSourceOptions" style="width: 100%" />
       </NFormItem>
-      
+
       <NFormItem label="数据链接">
-        <NInput
-          v-model:value="formData.url"
-          placeholder="请输入数据库连接URL"
-        />
+        <NInput v-model:value="formData.url" placeholder="请输入数据库连接URL" />
       </NFormItem>
-      
+
       <NFormItem label="用户名">
-        <NInput
-          v-model:value="formData.user"
-          placeholder="请输入用户名"
-        />
+        <NInput v-model:value="formData.user" placeholder="请输入用户名" />
       </NFormItem>
-      
+
       <NFormItem label="密码">
         <NInput
           v-model:value="formData.password"
@@ -205,42 +197,22 @@ function onClose() {
           show-password-on="mousedown"
         />
       </NFormItem>
-      
+
       <NFormItem label="数据库">
-        <NInput
-          v-model:value="formData.database"
-          placeholder="请输入数据库名称"
-        />
+        <NInput v-model:value="formData.database" placeholder="请输入数据库名称" />
       </NFormItem>
-      
+
       <NFormItem label="">
         <NSpace>
-          <NButton
-            type="primary"
-            :loading="confirmLoading"
-            @click="testConnect"
-          >
-            测试连接
-          </NButton>
-          
-          <NText
-            v-if="connectStatus === 1"
-            style="color: #18a058; margin-left: 10px"
-          >
-            连接正常
-          </NText>
-          
-          <NText
-            v-if="connectStatus === 2"
-            style="color: #d03050; margin-left: 10px"
-          >
-            连接失败
-          </NText>
+          <NButton type="primary" :loading="confirmLoading" @click="testConnect">测试连接</NButton>
+
+          <NText v-if="connectStatus === 1" style="color: #18a058; margin-left: 10px">连接正常</NText>
+
+          <NText v-if="connectStatus === 2" style="color: #d03050; margin-left: 10px">连接失败</NText>
         </NSpace>
       </NFormItem>
     </NForm>
   </NModal>
 </template>
 
-<style scoped>
-</style>
+<style scoped></style>

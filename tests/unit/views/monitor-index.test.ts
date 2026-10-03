@@ -4,12 +4,12 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/monitor', () => ({
   fetchMonitorOverview: vi.fn(),
-  fetchMonitorStats: vi.fn(),
+  fetchMonitorStats: vi.fn()
 }));
 
 const routes = [
@@ -18,7 +18,7 @@ const routes = [
   { path: '/monitor/online', name: 'monitoronline', component: { template: '<div>Online</div>' } },
   { path: '/monitor/cache', name: 'monitorcache', component: { template: '<div>Cache</div>' } },
   { path: '/monitor/logs', name: 'monitorlogs', component: { template: '<div>Logs</div>' } },
-  { path: '/monitor/websocket', name: 'monitorwebsocket', component: { template: '<div>WebSocket</div>' } },
+  { path: '/monitor/websocket', name: 'monitorwebsocket', component: { template: '<div>WebSocket</div>' } }
 ];
 
 const mockMonitorOverview = {
@@ -27,8 +27,8 @@ const mockMonitorOverview = {
     onlineUsers: 50,
     cacheHitRate: 85,
     errorLogs: 10,
-    activeConnections: 100,
-  },
+    activeConnections: 100
+  }
 };
 
 describe('Monitor Index - 页面加载测试', () => {
@@ -52,7 +52,7 @@ describe('Monitor Index - 页面加载测试', () => {
     const { fetchMonitorOverview } = await import('@/service/api/monitor');
     (fetchMonitorOverview as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: null,
+      data: null
     });
 
     const result = await fetchMonitorOverview();
@@ -66,7 +66,7 @@ describe('Monitor Index - 快捷入口测试', () => {
       { key: 'online', title: '在线用户', routeName: 'monitoronline' },
       { key: 'cache', title: '缓存监控', routeName: 'monitorcache' },
       { key: 'logs', title: '日志管理', routeName: 'monitorlogs' },
-      { key: 'websocket', title: 'WebSocket', routeName: 'monitorwebsocket' },
+      { key: 'websocket', title: 'WebSocket', routeName: 'monitorwebsocket' }
     ];
     expect(quickEntries).toHaveLength(4);
   });
@@ -120,7 +120,7 @@ describe('Monitor Index - 状态映射测试', () => {
       const map: Record<string, string> = {
         normal: '正常',
         warning: '警告',
-        error: '异常',
+        error: '异常'
       };
       return map[status] || '未知';
     };

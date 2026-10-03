@@ -2,7 +2,7 @@
  * useContentLoading Hook 测试
  * 测试内容加载状态功能
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock @sa/hooks
 vi.mock('@sa/hooks', () => ({

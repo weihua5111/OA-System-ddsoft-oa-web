@@ -4,15 +4,28 @@
  * 支持用户、部门、角色的选择
  * 对应j前端 AuthoritySet.vue
  */
-import { ref, shallowRef, computed, watch, onMounted, nextTick } from 'vue';
-import { NModal, NCard, NButton, NTag, NSpin, NGrid, NGridItem, NSpace, useMessage } from 'naive-ui';
-
+import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
 import { h } from 'vue';
-import { $t } from '@/locales';
+import { NButton, NCard, NGrid, NGridItem, NModal, NSpace, NSpin, NTag, useMessage } from 'naive-ui';
 import { request } from '@/service/request';
+import { $t } from '@/locales';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
 import RoleSelectorModal from '@/components/RoleSelectorModal.vue';
+
+const props = withDefaults(defineProps<Props>(), {
+  visible: false,
+  show: false,
+  data: () => ({}),
+  formData: () => ({}),
+  authorityObj: () => ({ userList: [], deptList: [], roleList: [] }),
+  zIndex: 4000
+});
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'close', userList: AuthorityItem[], deptList: AuthorityItem[], roleList: AuthorityItem[]): void;
+}>();
 
 defineOptions({ name: 'AuthoritySetModal' });
 
@@ -34,26 +47,12 @@ interface Props {
   zIndex?: number;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  visible: false,
-  show: false,
-  data: () => ({}),
-  formData: () => ({}),
-  authorityObj: () => ({ userList: [], deptList: [], roleList: [] }),
-  zIndex: 4000
-});
-
 const modalVisible = computed({
   get: () => props.visible || props.show || false,
   set: (val: boolean) => emit('update:visible', val)
 });
 
 const modalData = computed(() => props.data || props.formData || props.authorityObj || {});
-
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  (e: 'close', userList: AuthorityItem[], deptList: AuthorityItem[], roleList: AuthorityItem[]): void;
-}>();
 
 const message = useMessage();
 
@@ -149,14 +148,18 @@ function handleCancel() {
   emit('update:visible', false);
 }
 
-watch(() => [props.visible, props.show], ([newVisible, newShow]) => {
-  if (newVisible || newShow) {
-    const data = modalData.value;
-    userList.value = data.userList ? [...data.userList] : [];
-    deptList.value = data.deptList ? [...data.deptList] : [];
-    roleList.value = data.roleList ? [...data.roleList] : [];
-  }
-}, { immediate: true });
+watch(
+  () => [props.visible, props.show],
+  ([newVisible, newShow]) => {
+    if (newVisible || newShow) {
+      const data = modalData.value;
+      userList.value = data.userList ? [...data.userList] : [];
+      deptList.value = data.deptList ? [...data.deptList] : [];
+      roleList.value = data.roleList ? [...data.roleList] : [];
+    }
+  },
+  { immediate: true }
+);
 </script>
 
 <template>
@@ -270,11 +273,7 @@ watch(() => [props.visible, props.show], ([newVisible, newShow]) => {
   </NModal>
 
   <!-- 用户选择器 -->
-  <UserSelector
-    ref="userSelectorRef"
-    :limit="0"
-    @confirm="handleUserSelect"
-  />
+  <UserSelector ref="userSelectorRef" :limit="0" @confirm="handleUserSelect" />
 
   <!-- 部门选择器 -->
   <DeptSelectorModal

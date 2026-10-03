@@ -2,7 +2,7 @@
  * useRouterPush Hook 测试
  * 测试路由导航功能
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock vue-router
 vi.mock('vue-router', () => ({
@@ -48,7 +48,7 @@ vi.mock('@elegant-router/types', () => ({
     home: 'home',
     login: 'login',
     'login_pwd-login': 'login_pwd-login',
-    'login_register': 'login_register',
+    login_register: 'login_register',
     'login_reset-pwd': 'login_reset-pwd'
   }
 }));

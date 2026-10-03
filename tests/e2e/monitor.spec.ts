@@ -2,8 +2,9 @@
  * 监控面板 E2E 测试
  * @description 测试系统监控、日志查询、性能监控等功能
  */
-import { test, expect, Page } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS } from './utils/test-helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
 import { waitForLoadingSpinner } from './utils/wait-helpers';
 
 /** 测试数据 */
@@ -27,17 +28,23 @@ class MonitorPage {
   /** 等待页面加载完成 */
   async waitForPageLoad() {
     await this.page.waitForLoadState('networkidle');
-    await this.page.waitForSelector('.monitor-container, .monitor-panel, [class*="monitor"]', { timeout: 10000 }).catch(() => {});
+    await this.page
+      .waitForSelector('.monitor-container, .monitor-panel, [class*="monitor"]', { timeout: 10000 })
+      .catch(() => {});
   }
 
   /** 获取搜索输入框 */
   getSearchInput() {
-    return this.page.locator('input[placeholder*="搜索"], input[placeholder*="查询"], input[placeholder*="日志"]').first();
+    return this.page
+      .locator('input[placeholder*="搜索"], input[placeholder*="查询"], input[placeholder*="日志"]')
+      .first();
   }
 
   /** 获取刷新按钮 */
   getRefreshButton() {
-    return this.page.locator('button:has-text("刷新"), button:has-text("刷新数据"), button[aria-label*="refresh"]').first();
+    return this.page
+      .locator('button:has-text("刷新"), button:has-text("刷新数据"), button[aria-label*="refresh"]')
+      .first();
   }
 }
 
@@ -52,14 +59,19 @@ describe('监控面板 E2E 测试', () => {
   describe('监控面板首页', () => {
     test('应该能够加载监控面板首页', async ({ page }) => {
       await monitorPage.goto();
-      await expect(page.locator('.monitor-container, .monitor-panel, [class*="monitor"]')).toBeVisible({ timeout: 15000 });
+      await expect(page.locator('.monitor-container, .monitor-panel, [class*="monitor"]')).toBeVisible({
+        timeout: 15000
+      });
     });
 
     test('应该能够显示服务器状态卡片', async ({ page }) => {
       await monitorPage.goto();
       await page.waitForTimeout(1000);
       const serverCards = page.locator('[class*="server"], [class*="host"], .n-card');
-      const isVisible = await serverCards.first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isVisible = await serverCards
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       if (isVisible) {
         await expect(serverCards.first()).toBeVisible();
       }
@@ -69,7 +81,10 @@ describe('监控面板 E2E 测试', () => {
       await monitorPage.goto();
       await page.waitForTimeout(1000);
       const cpuInfo = page.locator('text=CPU, [class*="cpu"]');
-      const isVisible = await cpuInfo.first().isVisible({ timeout: 3000 }).catch(() => false);
+      const isVisible = await cpuInfo
+        .first()
+        .isVisible({ timeout: 3000 })
+        .catch(() => false);
       if (isVisible) {
         await expect(cpuInfo.first()).toBeVisible();
       }
@@ -79,7 +94,10 @@ describe('监控面板 E2E 测试', () => {
       await monitorPage.goto();
       await page.waitForTimeout(1000);
       const memoryInfo = page.locator('text=内存, [class*="memory"]');
-      const isVisible = await memoryInfo.first().isVisible({ timeout: 3000 }).catch(() => false);
+      const isVisible = await memoryInfo
+        .first()
+        .isVisible({ timeout: 3000 })
+        .catch(() => false);
       if (isVisible) {
         await expect(memoryInfo.first()).toBeVisible();
       }
@@ -89,7 +107,10 @@ describe('监控面板 E2E 测试', () => {
       await monitorPage.goto();
       await page.waitForTimeout(1000);
       const diskInfo = page.locator('text=磁盘, [class*="disk"]');
-      const isVisible = await diskInfo.first().isVisible({ timeout: 3000 }).catch(() => false);
+      const isVisible = await diskInfo
+        .first()
+        .isVisible({ timeout: 3000 })
+        .catch(() => false);
       if (isVisible) {
         await expect(diskInfo.first()).toBeVisible();
       }
@@ -99,7 +120,10 @@ describe('监控面板 E2E 测试', () => {
       await monitorPage.goto();
       await page.waitForTimeout(1000);
       const networkInfo = page.locator('text=网络, [class*="network"]');
-      const isVisible = await networkInfo.first().isVisible({ timeout: 3000 }).catch(() => false);
+      const isVisible = await networkInfo
+        .first()
+        .isVisible({ timeout: 3000 })
+        .catch(() => false);
       if (isVisible) {
         await expect(networkInfo.first()).toBeVisible();
       }
@@ -119,7 +143,10 @@ describe('监控面板 E2E 测试', () => {
       await monitorPage.goto();
       await page.waitForTimeout(1000);
       const charts = page.locator('canvas, [class*="chart"], [class*="echarts"]');
-      const isVisible = await charts.first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isVisible = await charts
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       if (isVisible) {
         await expect(charts.first()).toBeVisible();
       }
@@ -130,13 +157,17 @@ describe('监控面板 E2E 测试', () => {
     test('应该能够进入日志查询页面', async ({ page }) => {
       await monitorPage.goto('/monitor/log');
       await page.waitForTimeout(1000);
-      await expect(page.locator('.log-container, .log-list, table')).toBeVisible({ timeout: 15000 }).catch(() => {});
+      await expect(page.locator('.log-container, .log-list, table'))
+        .toBeVisible({ timeout: 15000 })
+        .catch(() => {});
     });
 
     test('应该能够显示日志列表', async ({ page }) => {
       await monitorPage.goto('/monitor/log');
       await page.waitForTimeout(2000);
-      await expect(page.locator('table, .n-data-table, .log-table')).toBeVisible({ timeout: 15000 }).catch(() => {});
+      await expect(page.locator('table, .n-data-table, .log-table'))
+        .toBeVisible({ timeout: 15000 })
+        .catch(() => {});
     });
 
     test('应该能够按关键词搜索日志', async ({ page }) => {
@@ -191,7 +222,9 @@ describe('监控面板 E2E 测试', () => {
         await logRow.click();
         await page.waitForTimeout(1000);
         const detailPanel = page.locator('.log-detail, .detail-panel, .n-drawer');
-        await expect(detailPanel).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(detailPanel)
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
@@ -212,7 +245,9 @@ describe('监控面板 E2E 测试', () => {
       if (await clearBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await clearBtn.click();
         await page.waitForTimeout(500);
-        await expect(page.locator('.n-popconfirm, .n-dialog, text:has-text("确认")')).toBeVisible({ timeout: 3000 }).catch(() => {});
+        await expect(page.locator('.n-popconfirm, .n-dialog, text:has-text("确认")'))
+          .toBeVisible({ timeout: 3000 })
+          .catch(() => {});
       }
     });
 
@@ -234,14 +269,19 @@ describe('监控面板 E2E 测试', () => {
     test('应该能够进入性能监控页面', async ({ page }) => {
       await monitorPage.goto('/monitor/performance');
       await page.waitForTimeout(1000);
-      await expect(page.locator('.performance-container, [class*="performance"]')).toBeVisible({ timeout: 15000 }).catch(() => {});
+      await expect(page.locator('.performance-container, [class*="performance"]'))
+        .toBeVisible({ timeout: 15000 })
+        .catch(() => {});
     });
 
     test('应该能够显示接口响应时间图表', async ({ page }) => {
       await monitorPage.goto('/monitor/performance');
       await page.waitForTimeout(1000);
       const responseChart = page.locator('canvas, [class*="chart"], [class*="response"]');
-      const isVisible = await responseChart.first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isVisible = await responseChart
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       if (isVisible) {
         await expect(responseChart.first()).toBeVisible();
       }
@@ -251,7 +291,10 @@ describe('监控面板 E2E 测试', () => {
       await monitorPage.goto('/monitor/performance');
       await page.waitForTimeout(1000);
       const statsCards = page.locator('[class*="stat"], [class*="card"]');
-      const isVisible = await statsCards.first().isVisible({ timeout: 3000 }).catch(() => false);
+      const isVisible = await statsCards
+        .first()
+        .isVisible({ timeout: 3000 })
+        .catch(() => false);
       if (isVisible) {
         const count = await statsCards.count();
         expect(count).toBeGreaterThan(0);
@@ -265,7 +308,9 @@ describe('监控面板 E2E 测试', () => {
       if (await slowApiTab.isVisible({ timeout: 3000 }).catch(() => false)) {
         await slowApiTab.click();
         await page.waitForTimeout(1000);
-        await expect(page.locator('table, .slow-api-list')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('table, .slow-api-list'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
@@ -276,7 +321,9 @@ describe('监控面板 E2E 测试', () => {
       if (await errorApiTab.isVisible({ timeout: 3000 }).catch(() => false)) {
         await errorApiTab.click();
         await page.waitForTimeout(1000);
-        await expect(page.locator('table, .error-api-list')).toBeVisible({ timeout: 5000 }).catch(() => {});
+        await expect(page.locator('table, .error-api-list'))
+          .toBeVisible({ timeout: 5000 })
+          .catch(() => {});
       }
     });
 
@@ -308,7 +355,7 @@ describe('监控面板 E2E 测试', () => {
       if (await chart.isVisible({ timeout: 5000 }).catch(() => false)) {
         await chart.hover();
         await page.waitForTimeout(500);
-        
+
         const tooltip = page.locator('[class*="tooltip"], [class*="tip"]').first();
         const isTooltipVisible = await tooltip.isVisible({ timeout: 2000 }).catch(() => false);
         if (isTooltipVisible) {
@@ -322,7 +369,9 @@ describe('监控面板 E2E 测试', () => {
     test('应该能够查看在线用户列表', async ({ page }) => {
       await monitorPage.goto('/monitor/online');
       await page.waitForTimeout(1000);
-      await expect(page.locator('.online-user-list, table, .n-data-table')).toBeVisible({ timeout: 15000 }).catch(() => {});
+      await expect(page.locator('.online-user-list, table, .n-data-table'))
+        .toBeVisible({ timeout: 15000 })
+        .catch(() => {});
     });
 
     test('应该能够强制用户下线', async ({ page }) => {
@@ -332,7 +381,9 @@ describe('监控面板 E2E 测试', () => {
       if (await kickBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await kickBtn.click();
         await page.waitForTimeout(500);
-        await expect(page.locator('.n-popconfirm, .n-dialog, text:has-text("确认")')).toBeVisible({ timeout: 3000 }).catch(() => {});
+        await expect(page.locator('.n-popconfirm, .n-dialog, text:has-text("确认")'))
+          .toBeVisible({ timeout: 3000 })
+          .catch(() => {});
       }
     });
 
@@ -352,7 +403,10 @@ describe('监控面板 E2E 测试', () => {
       await monitorPage.goto('/monitor/cache');
       await page.waitForTimeout(1000);
       const cacheInfo = page.locator('[class*="cache"], [class*="redis"]');
-      const isVisible = await cacheInfo.first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isVisible = await cacheInfo
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       if (isVisible) {
         await expect(cacheInfo.first()).toBeVisible();
       }
@@ -362,7 +416,10 @@ describe('监控面板 E2E 测试', () => {
       await monitorPage.goto('/monitor/cache');
       await page.waitForTimeout(1000);
       const hitRate = page.locator('text=命中率, [class*="hit"]');
-      const isVisible = await hitRate.first().isVisible({ timeout: 3000 }).catch(() => false);
+      const isVisible = await hitRate
+        .first()
+        .isVisible({ timeout: 3000 })
+        .catch(() => false);
       if (isVisible) {
         await expect(hitRate.first()).toBeVisible();
       }
@@ -375,7 +432,9 @@ describe('监控面板 E2E 测试', () => {
       if (await clearBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await clearBtn.click();
         await page.waitForTimeout(500);
-        await expect(page.locator('.n-popconfirm, .n-dialog, text:has-text("确认")')).toBeVisible({ timeout: 3000 }).catch(() => {});
+        await expect(page.locator('.n-popconfirm, .n-dialog, text:has-text("确认")'))
+          .toBeVisible({ timeout: 3000 })
+          .catch(() => {});
       }
     });
   });
@@ -384,7 +443,9 @@ describe('监控面板 E2E 测试', () => {
     test('应该能够查看定时任务列表', async ({ page }) => {
       await monitorPage.goto('/monitor/job');
       await page.waitForTimeout(1000);
-      await expect(page.locator('.job-list, table, .n-data-table')).toBeVisible({ timeout: 15000 }).catch(() => {});
+      await expect(page.locator('.job-list, table, .n-data-table'))
+        .toBeVisible({ timeout: 15000 })
+        .catch(() => {});
     });
 
     test('应该能够执行一次任务', async ({ page }) => {
@@ -434,7 +495,9 @@ describe('监控面板 E2E 测试', () => {
       if (await deleteBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await deleteBtn.click();
         await page.waitForTimeout(500);
-        await expect(page.locator('.n-popconfirm, .n-dialog, text:has-text("确认")')).toBeVisible({ timeout: 3000 }).catch(() => {});
+        await expect(page.locator('.n-popconfirm, .n-dialog, text:has-text("确认")'))
+          .toBeVisible({ timeout: 3000 })
+          .catch(() => {});
       }
     });
 
@@ -446,7 +509,10 @@ describe('监控面板 E2E 测试', () => {
         await logBtn.click();
         await page.waitForTimeout(1000);
         const logPanel = page.locator('.n-drawer, .n-modal, [class*="log"]');
-        const isPanelVisible = await logPanel.first().isVisible({ timeout: 5000 }).catch(() => false);
+        const isPanelVisible = await logPanel
+          .first()
+          .isVisible({ timeout: 5000 })
+          .catch(() => false);
         expect(isPanelVisible).toBeTruthy();
       }
     });
@@ -454,7 +520,9 @@ describe('监控面板 E2E 测试', () => {
     test('任务列表应该能够搜索', async ({ page }) => {
       await monitorPage.goto('/monitor/job');
       await page.waitForTimeout(1000);
-      const searchInput = page.locator('input[placeholder*="搜索"], input[placeholder*="查询"], .n-input input').first();
+      const searchInput = page
+        .locator('input[placeholder*="搜索"], input[placeholder*="查询"], .n-input input')
+        .first();
       if (await searchInput.isVisible({ timeout: 3000 }).catch(() => false)) {
         await searchInput.fill('test');
         await page.waitForTimeout(1000);
@@ -501,7 +569,10 @@ describe('监控面板 E2E 测试', () => {
         await firstRow.click();
         await page.waitForTimeout(1000);
         const detailPanel = page.locator('.log-detail, .detail-panel, .n-drawer');
-        const isDetailVisible = await detailPanel.first().isVisible({ timeout: 5000 }).catch(() => false);
+        const isDetailVisible = await detailPanel
+          .first()
+          .isVisible({ timeout: 5000 })
+          .catch(() => false);
         expect(isDetailVisible).toBeTruthy();
       }
     });
@@ -568,7 +639,9 @@ describe('监控面板 E2E 测试', () => {
         await statusSelect.click();
         await page.waitForTimeout(500);
 
-        const successOption = page.locator('.n-select-option:has-text("成功"), .n-select-option:has-text("正常")').first();
+        const successOption = page
+          .locator('.n-select-option:has-text("成功"), .n-select-option:has-text("正常")')
+          .first();
         if (await successOption.isVisible({ timeout: 2000 }).catch(() => false)) {
           await successOption.click();
           await page.waitForTimeout(1000);
@@ -584,7 +657,10 @@ describe('监控面板 E2E 测试', () => {
         await firstRow.click();
         await page.waitForTimeout(1000);
         const detailPanel = page.locator('.log-detail, .detail-panel, .n-drawer');
-        const isDetailVisible = await detailPanel.first().isVisible({ timeout: 5000 }).catch(() => false);
+        const isDetailVisible = await detailPanel
+          .first()
+          .isVisible({ timeout: 5000 })
+          .catch(() => false);
         expect(isDetailVisible).toBeTruthy();
       }
     });
@@ -598,7 +674,10 @@ describe('监控面板 E2E 测试', () => {
         await page.waitForTimeout(1000);
 
         const paramSection = page.locator('[class*="param"], [class*="request"], text=请求参数');
-        const isParamVisible = await paramSection.first().isVisible({ timeout: 3000 }).catch(() => false);
+        const isParamVisible = await paramSection
+          .first()
+          .isVisible({ timeout: 3000 })
+          .catch(() => false);
         expect(isParamVisible).toBeTruthy();
       }
     });
@@ -612,7 +691,10 @@ describe('监控面板 E2E 测试', () => {
         await page.waitForTimeout(1000);
 
         const resultSection = page.locator('[class*="result"], [class*="response"], text=返回结果');
-        const isResultVisible = await resultSection.first().isVisible({ timeout: 3000 }).catch(() => false);
+        const isResultVisible = await resultSection
+          .first()
+          .isVisible({ timeout: 3000 })
+          .catch(() => false);
         expect(isResultVisible).toBeTruthy();
       }
     });
@@ -624,7 +706,9 @@ describe('监控面板 E2E 测试', () => {
       if (await deleteBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await deleteBtn.click();
         await page.waitForTimeout(500);
-        await expect(page.locator('.n-popconfirm, .n-dialog, text:has-text("确认")')).toBeVisible({ timeout: 3000 }).catch(() => {});
+        await expect(page.locator('.n-popconfirm, .n-dialog, text:has-text("确认")'))
+          .toBeVisible({ timeout: 3000 })
+          .catch(() => {});
       }
     });
   });
@@ -639,7 +723,10 @@ describe('监控面板 E2E 测试', () => {
         await page.waitForTimeout(1000);
 
         const ipInfo = page.locator('text=IP, text=IP地址, [class*="ip"]');
-        const isIpVisible = await ipInfo.first().isVisible({ timeout: 3000 }).catch(() => false);
+        const isIpVisible = await ipInfo
+          .first()
+          .isVisible({ timeout: 3000 })
+          .catch(() => false);
         expect(isIpVisible).toBeTruthy();
       }
     });
@@ -653,7 +740,10 @@ describe('监控面板 E2E 测试', () => {
         await page.waitForTimeout(1000);
 
         const timeInfo = page.locator('text=时间, text=登录时间, [class*="time"]');
-        const isTimeVisible = await timeInfo.first().isVisible({ timeout: 3000 }).catch(() => false);
+        const isTimeVisible = await timeInfo
+          .first()
+          .isVisible({ timeout: 3000 })
+          .catch(() => false);
         expect(isTimeVisible).toBeTruthy();
       }
     });
@@ -665,7 +755,9 @@ describe('监控面板 E2E 测试', () => {
       if (await kickBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await kickBtn.click();
         await page.waitForTimeout(500);
-        await expect(page.locator('.n-popconfirm, .n-dialog, text:has-text("确认")')).toBeVisible({ timeout: 3000 }).catch(() => {});
+        await expect(page.locator('.n-popconfirm, .n-dialog, text:has-text("确认")'))
+          .toBeVisible({ timeout: 3000 })
+          .catch(() => {});
       }
     });
 
@@ -705,7 +797,10 @@ describe('监控面板 E2E 测试', () => {
       await monitorPage.goto('/monitor/server');
       await page.waitForTimeout(1000);
       const cpuDetail = page.locator('[class*="cpu"], text=CPU');
-      const isCpuVisible = await cpuDetail.first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isCpuVisible = await cpuDetail
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isCpuVisible).toBeTruthy();
     });
 
@@ -713,7 +808,10 @@ describe('监控面板 E2E 测试', () => {
       await monitorPage.goto('/monitor/server');
       await page.waitForTimeout(1000);
       const memoryDetail = page.locator('[class*="memory"], text=内存');
-      const isMemoryVisible = await memoryDetail.first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isMemoryVisible = await memoryDetail
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isMemoryVisible).toBeTruthy();
     });
 
@@ -721,7 +819,10 @@ describe('监控面板 E2E 测试', () => {
       await monitorPage.goto('/monitor/server');
       await page.waitForTimeout(1000);
       const diskDetail = page.locator('[class*="disk"], text=磁盘');
-      const isDiskVisible = await diskDetail.first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isDiskVisible = await diskDetail
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isDiskVisible).toBeTruthy();
     });
 
@@ -729,7 +830,10 @@ describe('监控面板 E2E 测试', () => {
       await monitorPage.goto('/monitor/server');
       await page.waitForTimeout(1000);
       const networkDetail = page.locator('[class*="network"], text=网络');
-      const isNetworkVisible = await networkDetail.first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isNetworkVisible = await networkDetail
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isNetworkVisible).toBeTruthy();
     });
 
@@ -749,7 +853,10 @@ describe('监控面板 E2E 测试', () => {
       await monitorPage.goto('/monitor/database');
       await page.waitForTimeout(1000);
       const dbInfo = page.locator('[class*="database"], [class*="db"]');
-      const isDbVisible = await dbInfo.first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isDbVisible = await dbInfo
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isDbVisible).toBeTruthy();
     });
 
@@ -757,7 +864,10 @@ describe('监控面板 E2E 测试', () => {
       await monitorPage.goto('/monitor/database');
       await page.waitForTimeout(1000);
       const connectionInfo = page.locator('text=连接, [class*="connection"]');
-      const isConnectionVisible = await connectionInfo.first().isVisible({ timeout: 3000 }).catch(() => false);
+      const isConnectionVisible = await connectionInfo
+        .first()
+        .isVisible({ timeout: 3000 })
+        .catch(() => false);
       if (isConnectionVisible) {
         expect(isConnectionVisible).toBeTruthy();
       }
@@ -767,7 +877,10 @@ describe('监控面板 E2E 测试', () => {
       await monitorPage.goto('/monitor/database');
       await page.waitForTimeout(1000);
       const sessionInfo = page.locator('text=会话, text=活跃, [class*="session"]');
-      const isSessionVisible = await sessionInfo.first().isVisible({ timeout: 3000 }).catch(() => false);
+      const isSessionVisible = await sessionInfo
+        .first()
+        .isVisible({ timeout: 3000 })
+        .catch(() => false);
       if (isSessionVisible) {
         expect(isSessionVisible).toBeTruthy();
       }

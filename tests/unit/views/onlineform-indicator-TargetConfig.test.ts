@@ -2,19 +2,19 @@
  * 指标配置页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse } from './mocks';
 
 vi.mock('@/service/api/onlineform/indicator', () => ({
   fetchIndicatorDetail: vi.fn(),
   configIndicator: vi.fn(),
-  toggleIndicatorFollow: vi.fn(),
+  toggleIndicatorFollow: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/onlineform/indicator/config', name: 'target-config', component: { template: '<div>TargetConfig</div>' } },
+  { path: '/onlineform/indicator/config', name: 'target-config', component: { template: '<div>TargetConfig</div>' } }
 ];
 
 const mockDetail = {
@@ -26,8 +26,8 @@ const mockDetail = {
     personResponsibleName: '张三',
     responsibleDepartmentName: '研发部',
     startSwitch: 1,
-    ifFollowWithInterest: false,
-  },
+    ifFollowWithInterest: false
+  }
 };
 
 const ruleOptions = [
@@ -35,7 +35,7 @@ const ruleOptions = [
   { label: '小于', value: 'lt' },
   { label: '等于', value: 'eq' },
   { label: '大于等于', value: 'gte' },
-  { label: '小于等于', value: 'lte' },
+  { label: '小于等于', value: 'lte' }
 ];
 
 describe('指标配置 - 页面加载', () => {
@@ -186,7 +186,7 @@ describe('指标配置 - 预警规则', () => {
       threshold: 100,
       rule: 'gt',
       message: '测试消息',
-      enabled: true,
+      enabled: true
     });
     expect(warningRules).toHaveLength(1);
   });
@@ -194,7 +194,7 @@ describe('指标配置 - 预警规则', () => {
   it('应正确删除预警规则', () => {
     const warningRules = [
       { id: '1', fieldName: 'currentValue' },
-      { id: '2', fieldName: 'accumulateValue' },
+      { id: '2', fieldName: 'accumulateValue' }
     ];
     const filtered = warningRules.filter(r => r.id !== '1');
     expect(filtered).toHaveLength(1);

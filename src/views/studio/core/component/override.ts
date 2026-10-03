@@ -29,8 +29,7 @@ export function isOverrideKey(key: string): boolean {
 
 /** 写入目标：实例某路径，或普通实节点 */
 export type OverrideWriteTarget =
-  | { kind: 'override'; instance: ComponentSchema; path: string }
-  | { kind: 'plain'; node: ComponentSchema };
+  { kind: 'override'; instance: ComponentSchema; path: string } | { kind: 'plain'; node: ComponentSchema };
 
 /**
  * 解析选中 id 的写入目标。

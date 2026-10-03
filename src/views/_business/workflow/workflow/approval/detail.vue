@@ -11,28 +11,40 @@
  * 5. 操作日志
  */
 import { defineOptions, onMounted } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
 import { reactive, ref } from 'vue';
-import { NCard, NSpace, NButton, NInput, NForm, NFormItem, NSelect, NSteps, NStep, NTimeline, NTimelineItem, NTag, NSpin, NAlert, NModal, useMessage, useDialog } from 'naive-ui';
-
+import { useRoute, useRouter } from 'vue-router';
+import type { NModal } from 'naive-ui';
 import {
-  CheckCircleOutlined,
-  CloseCircleOutlined,
-  SwapOutlined,
-  SendOutlined
-} from '@vicons/antd';
-import { $t } from '@/locales';
+  NAlert,
+  NButton,
+  NCard,
+  NForm,
+  NFormItem,
+  NInput,
+  NSelect,
+  NSpace,
+  NSpin,
+  NStep,
+  NSteps,
+  NTag,
+  NTimeline,
+  NTimelineItem,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import { CheckCircleOutlined, CloseCircleOutlined, SendOutlined, SwapOutlined } from '@vicons/antd';
 import {
-  fetchApprovalDetail,
-  fetchUserOperationAuth,
-  fetchSaveApproval,
-  fetchOpinionUpdateRecord,
-  fetchDelegateTask,
   type FlowApprovalData,
+  type OpinionRecord,
   type UserOperationAuth,
-  type OpinionRecord
+  fetchApprovalDetail,
+  fetchDelegateTask,
+  fetchOpinionUpdateRecord,
+  fetchSaveApproval,
+  fetchUserOperationAuth
 } from '@/service/api/workflow/tableFlowData';
 import { fetchTransferTask } from '@/service/api/workflow/task';
+import { $t } from '@/locales';
 import UrgeButton from '../components/UrgeButton.vue';
 import UrgeHistoryModal from '../components/UrgeHistoryModal.vue';
 import EntrustSelector from '../components/EntrustSelector.vue';
@@ -281,7 +293,16 @@ onMounted(() => {
                 </div>
                 <div class="form-field">
                   <span class="field-label">紧急程度：</span>
-                  <NTag :type="approvalData.urgency === 'urgent' ? 'warning' : approvalData.urgency === 'very_urgent' ? 'error' : 'default'" size="small">
+                  <NTag
+                    :type="
+                      approvalData.urgency === 'urgent'
+                        ? 'warning'
+                        : approvalData.urgency === 'very_urgent'
+                          ? 'error'
+                          : 'default'
+                    "
+                    size="small"
+                  >
                     {{ approvalData.urgencyText || '一般' }}
                   </NTag>
                 </div>
@@ -301,9 +322,7 @@ onMounted(() => {
                   />
                 </div>
               </div>
-              <div v-else class="empty-data">
-                暂无数据
-              </div>
+              <div v-else class="empty-data">暂无数据</div>
             </div>
           </NCard>
 
@@ -323,12 +342,7 @@ onMounted(() => {
                 />
               </NFormItem>
               <NFormItem label="审批意见">
-                <NInput
-                  v-model:value="approvalForm.opinion"
-                  type="textarea"
-                  placeholder="请输入审批意见"
-                  :rows="4"
-                />
+                <NInput v-model:value="approvalForm.opinion" type="textarea" placeholder="请输入审批意见" :rows="4" />
               </NFormItem>
             </NForm>
             <div class="approval-actions">
@@ -375,26 +389,19 @@ onMounted(() => {
                 </div>
               </NTimelineItem>
             </NTimeline>
-            <NAlert v-else type="info" :show-icon="false">
-              暂无审批记录
-            </NAlert>
+            <NAlert v-else type="info" :show-icon="false">暂无审批记录</NAlert>
           </NCard>
 
           <!-- 操作日志 -->
           <NCard title="操作日志" :bordered="false" class="mt-4">
-            <NAlert type="info" :show-icon="false">
-              暂无操作日志
-            </NAlert>
+            <NAlert type="info" :show-icon="false">暂无操作日志</NAlert>
           </NCard>
         </div>
       </div>
     </NSpin>
 
     <!-- 催办历史弹窗 -->
-    <UrgeHistoryModal
-      v-model:show="showUrgeHistory"
-      :data-id="approvalData?.dataId || ''"
-    />
+    <UrgeHistoryModal v-model:show="showUrgeHistory" :data-id="approvalData?.dataId || ''" />
 
     <!-- 委托选择器弹窗（20260717-修复委托功能） -->
     <EntrustSelector

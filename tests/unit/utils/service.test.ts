@@ -2,12 +2,11 @@
  * Service 服务配置测试
  * 测试 src/utils/service.ts 中所有导出函数
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { SSO_PROXY_PATTERN, createServiceConfig, getServiceBaseURL } from '@/utils/service';
 
 // Mock console.error to suppress noise
 const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-
-import { createServiceConfig, getServiceBaseURL, SSO_PROXY_PATTERN } from '@/utils/service';
 
 describe('SSO_PROXY_PATTERN', () => {
   it('应等于 /sso', () => {
@@ -91,9 +90,7 @@ describe('createServiceConfig', () => {
       VITE_APP_WEBSOCKET: 'N'
     };
     const config = createServiceConfig(env);
-    expect(consoleErrorSpy).toHaveBeenCalledWith(
-      'VITE_OTHER_SERVICE_BASE_URL is not a valid json5 string'
-    );
+    expect(consoleErrorSpy).toHaveBeenCalledWith('VITE_OTHER_SERVICE_BASE_URL is not a valid json5 string');
     // other 为空（只有 SSO 配置）
     const nonSSOItems = config.other.filter(item => item.key !== 'sso');
     expect(nonSSOItems).toHaveLength(0);
@@ -312,8 +309,8 @@ describe('getServiceBaseURL', () => {
       VITE_HTTP_PROXY: 'Y'
     };
     const result = getServiceBaseURL(env, true);
-    expect(result.otherBaseURL['ruoyi']).toBe('/proxy-ruoyi');
-    expect(result.otherBaseURL['sso']).toBe('/sso');
+    expect(result.otherBaseURL.ruoyi).toBe('/proxy-ruoyi');
+    expect(result.otherBaseURL.sso).toBe('/sso');
   });
 
   it('其他服务在 isProxy=false 时应返回真实 baseURL', () => {
@@ -326,8 +323,8 @@ describe('getServiceBaseURL', () => {
       DEV: false
     };
     const result = getServiceBaseURL(env, false);
-    expect(result.otherBaseURL['ruoyi']).toBe('http://ruoyi:8080');
-    expect(result.otherBaseURL['sso']).toBe('http://sso:9000');
+    expect(result.otherBaseURL.ruoyi).toBe('http://ruoyi:8080');
+    expect(result.otherBaseURL.sso).toBe('http://sso:9000');
   });
 
   it('无其他服务配置时 otherBaseURL 应只包含 SSO', () => {
@@ -399,8 +396,8 @@ describe('getServiceBaseURL', () => {
       DEV: false
     };
     const result = getServiceBaseURL(env, false);
-    expect(result.otherBaseURL['svc1']).toBe('http://svc1:8080');
-    expect(result.otherBaseURL['svc2']).toBe('http://svc2:8080');
-    expect(result.otherBaseURL['svc3']).toBe('http://svc3:8080');
+    expect(result.otherBaseURL.svc1).toBe('http://svc1:8080');
+    expect(result.otherBaseURL.svc2).toBe('http://svc2:8080');
+    expect(result.otherBaseURL.svc3).toBe('http://svc3:8080');
   });
 });

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 
+const emit = defineEmits<Emits>();
+
 defineOptions({
   name: 'CalendarIntegration'
 });
@@ -9,8 +11,6 @@ interface Emits {
   (e: 'edit', data: any): void;
   (e: 'close'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 /** 弹窗显示状态 */
 const showModal = ref(false);
@@ -61,7 +61,7 @@ defineExpose({
   <NModal
     v-model:show="showModal"
     preset="card"
-    :title="'日程详情'"
+    title="日程详情"
     class="calendar-detail-modal"
     :style="{ width: '800px' }"
     :bordered="false"

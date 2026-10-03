@@ -1,8 +1,8 @@
-﻿import { DefaultDPI, DefaultRatio } from "@/views/design/configs/size"
+import { DefaultDPI, DefaultRatio } from '@/views/design/configs/size';
 
 interface ImageSize {
-  width: number
-  height: number
+  width: number;
+  height: number;
 }
 
 /**
@@ -11,43 +11,43 @@ interface ImageSize {
  */
 export const getImageSize = (src: string): Promise<ImageSize> => {
   return new Promise(resolve => {
-    const img = document.createElement('img')
-    img.src = src
-    img.style.opacity = '0'
-    document.body.appendChild(img)
+    const img = document.createElement('img');
+    img.src = src;
+    img.style.opacity = '0';
+    document.body.appendChild(img);
 
     img.onload = () => {
-      const imgWidth = img.clientWidth
-      const imgHeight = img.clientHeight
-    
-      img.onload = null
-      img.onerror = null
+      const imgWidth = img.clientWidth;
+      const imgHeight = img.clientHeight;
 
-      document.body.removeChild(img)
+      img.onload = null;
+      img.onerror = null;
 
-      resolve({ width: imgWidth, height: imgHeight })
-    }
+      document.body.removeChild(img);
+
+      resolve({ width: imgWidth, height: imgHeight });
+    };
 
     img.onerror = () => {
-      img.onload = null
-      img.onerror = null
-    }
-  })
-}
+      img.onload = null;
+      img.onerror = null;
+    };
+  });
+};
 
 /**
  * 读取图片文件的dataURL
  * @param file 图片文件
  */
- export const getImageDataURL = (file: File): Promise<string> => {
+export const getImageDataURL = (file: File): Promise<string> => {
   return new Promise(resolve => {
-    const reader = new FileReader()
+    const reader = new FileReader();
     reader.addEventListener('load', () => {
-      resolve(reader.result as string)
-    })
-    reader.readAsDataURL(file)
-  })
-}
+      resolve(reader.result as string);
+    });
+    reader.readAsDataURL(file);
+  });
+};
 
 /**
  * 读取图片文件的dataURL
@@ -55,14 +55,14 @@ export const getImageSize = (src: string): Promise<ImageSize> => {
  */
 export const getImageText = (file: File): Promise<string> => {
   return new Promise(resolve => {
-    const reader = new FileReader()
+    const reader = new FileReader();
     reader.addEventListener('load', () => {
       // //console.log(reader.result)
-      resolve(reader.result as string)
-    })
-    reader.readAsText(file)
-  })
-}
+      resolve(reader.result as string);
+    });
+    reader.readAsText(file);
+  });
+};
 
 const isUrl = (src: string) => {
   try {
@@ -71,42 +71,45 @@ const isUrl = (src: string) => {
   } catch (err) {
     return false;
   }
-}
+};
 
 const toDataUrl = (url: string): Promise<string | ArrayBuffer | null> => {
   return new Promise(function (resolve) {
-    var xhr = new XMLHttpRequest();
+    const xhr = new XMLHttpRequest();
     xhr.onload = function () {
-      var reader = new FileReader();
+      const reader = new FileReader();
       reader.onloadend = function () {
         resolve(reader.result);
       };
       reader.readAsDataURL(xhr.response);
     };
-    xhr.open("GET", url);
-    xhr.responseType = "blob";
+    xhr.open('GET', url);
+    xhr.responseType = 'blob';
     xhr.send();
-  })
-}
+  });
+};
 
 export const src2blob = async (src: string) => {
-  let dataURL = src
+  let dataURL = src;
   if (isUrl(src)) {
-    dataURL = await toDataUrl(src) as string
+    dataURL = (await toDataUrl(src)) as string;
   }
-  if (!dataURL) return
-  let arr = dataURL.split(',') as any[]
-  let mime = arr[0].match(/:(.*?);/)[1], bstr = atob(arr[1]), n = bstr.length, u8arr = new Uint8Array(n);
+  if (!dataURL) return;
+  const arr = dataURL.split(',') as any[];
+  const mime = arr[0].match(/:(.*?);/)[1];
+  const bstr = atob(arr[1]);
+  let n = bstr.length;
+  const u8arr = new Uint8Array(n);
   while (n--) {
     u8arr[n] = bstr.charCodeAt(n);
   }
   return new Blob([u8arr], { type: mime });
-}
+};
 
 // px2mm
 export const px2mm = (value: number) => {
-  return value / 300 * DefaultRatio
-}
+  return (value / 300) * DefaultRatio;
+};
 
 /**
  * 压缩图片
@@ -117,45 +120,45 @@ export const px2mm = (value: number) => {
  */
 export const compressImage = (file: File, maxWidth: number = 800, quality: number = 0.7): Promise<string> => {
   return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      const img = new Image()
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
       img.onload = () => {
         // 计算缩放比例
-        let width = img.width
-        let height = img.height
-        
+        let width = img.width;
+        let height = img.height;
+
         if (width > maxWidth) {
-          height = (height * maxWidth) / width
-          width = maxWidth
+          height = (height * maxWidth) / width;
+          width = maxWidth;
         }
-        
+
         // 创建 canvas 进行压缩
-        const canvas = document.createElement('canvas')
-        canvas.width = width
-        canvas.height = height
-        
-        const ctx = canvas.getContext('2d')
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+
+        const ctx = canvas.getContext('2d');
         if (!ctx) {
-          reject(new Error('Failed to get canvas context'))
-          return
+          reject(new Error('Failed to get canvas context'));
+          return;
         }
-        
-        ctx.drawImage(img, 0, 0, width, height)
-        
+
+        ctx.drawImage(img, 0, 0, width, height);
+
         // 转换为 base64，使用 JPEG 格式压缩
-        const compressedDataUrl = canvas.toDataURL('image/jpeg', quality)
-        resolve(compressedDataUrl)
-      }
-      img.onerror = () => reject(new Error('Failed to load image'))
-      img.src = e.target?.result as string
-    }
-    reader.onerror = () => reject(new Error('Failed to read file'))
-    reader.readAsDataURL(file)
-  })
-}
+        const compressedDataUrl = canvas.toDataURL('image/jpeg', quality);
+        resolve(compressedDataUrl);
+      };
+      img.onerror = () => reject(new Error('Failed to load image'));
+      img.src = e.target?.result as string;
+    };
+    reader.onerror = () => reject(new Error('Failed to read file'));
+    reader.readAsDataURL(file);
+  });
+};
 
 // mm2px
 export const mm2px = (value: number) => {
-  return value * 300 / DefaultRatio
-}
+  return (value * 300) / DefaultRatio;
+};

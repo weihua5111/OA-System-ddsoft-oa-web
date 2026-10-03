@@ -6,16 +6,39 @@
  * - 进程（可终止）
  * - 数据库管理
  */
-import { ref, reactive, watch, computed, h } from 'vue';
-import { NModal, NSpace, NButton, NInput, NDataTable, NPopconfirm, NTabs, NTabPane, useMessage, NTag, NEmpty, NSpin, NCard, NStatistic, NGrid, NGi, NProgress, NSelect, NInputNumber } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
+import { computed, h, reactive, ref, watch } from 'vue';
 import {
-  fetchServerStatus, fetchServerVariables, fetchServerProcesses, fetchKillProcess,
-  fetchDatabaseList, fetchCreateDatabase, fetchDropDatabase
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NProgress,
+  NSelect,
+  NSpace,
+  NSpin,
+  NStatistic,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import {
+  fetchCreateDatabase,
+  fetchDatabaseList,
+  fetchDropDatabase,
+  fetchKillProcess,
+  fetchServerProcesses,
+  fetchServerStatus,
+  fetchServerVariables
 } from '@/service/api/database';
-import type { ServerStatus, ServerProcess, ServerVariable } from '@/service/api/database';
+import type { ServerProcess, ServerStatus, ServerVariable } from '@/service/api/database';
 
 interface Props {
   visible: boolean;
@@ -46,16 +69,29 @@ const procColumns: DataTableColumns<ServerProcess> = [
   { title: '数据库', key: 'database', width: 120 },
   { title: '命令', key: 'command', width: 100 },
   { title: '时间(s)', key: 'time', width: 80, align: 'right' },
-  { title: '状态', key: 'state', width: 100, render: (r) => h(NTag, { size: 'small', type: 'info', bordered: false }, () => r.state || '-') },
+  {
+    title: '状态',
+    key: 'state',
+    width: 100,
+    render: r => h(NTag, { size: 'small', type: 'info', bordered: false }, () => r.state || '-')
+  },
   { title: 'SQL', key: 'info', ellipsis: { tooltip: true } },
   {
-    title: '操作', key: 'op', width: 80, fixed: 'right',
-    render: (r) => h(NPopconfirm, {
-      onPositiveClick: () => handleKill(r)
-    }, {
-      trigger: () => h(NButton, { size: 'tiny', type: 'error' }, () => '终止'),
-      default: () => `确定终止进程 ${r.id}？`
-    })
+    title: '操作',
+    key: 'op',
+    width: 80,
+    fixed: 'right',
+    render: r =>
+      h(
+        NPopconfirm,
+        {
+          onPositiveClick: () => handleKill(r)
+        },
+        {
+          trigger: () => h(NButton, { size: 'tiny', type: 'error' }, () => '终止'),
+          default: () => `确定终止进程 ${r.id}？`
+        }
+      )
   }
 ];
 
@@ -63,8 +99,10 @@ const varColumns: DataTableColumns<ServerVariable> = [
   { title: '变量名', key: 'name', width: 280, ellipsis: { tooltip: true } },
   { title: '当前值', key: 'value', ellipsis: { tooltip: true } },
   {
-    title: '作用域', key: 'scope', width: 100,
-    render: (r) => r.scope ? h(NTag, { size: 'small', type: 'info' }, () => r.scope) : '-'
+    title: '作用域',
+    key: 'scope',
+    width: 100,
+    render: r => (r.scope ? h(NTag, { size: 'small', type: 'info' }, () => r.scope) : '-')
   }
 ];
 
@@ -157,14 +195,17 @@ function handleRefresh() {
   else if (activeTab.value === 'databases') loadDatabases();
 }
 
-watch(() => props.visible, (v) => {
-  if (v) {
-    loadStatus();
-    loadVariables();
-    loadProcesses();
-    loadDatabases();
+watch(
+  () => props.visible,
+  v => {
+    if (v) {
+      loadStatus();
+      loadVariables();
+      loadProcesses();
+      loadDatabases();
+    }
   }
-});
+);
 
 /** 运行时长格式化 */
 function formatUptime(seconds?: number): string {
@@ -202,7 +243,7 @@ function formatBytes(bytes?: number): string {
       <!-- 状态 -->
       <NTabPane name="status" tab="状态">
         <NSpin :show="loading">
-          <NGrid :cols="3" :x-gap="12" :y-gap="12" v-if="status">
+          <NGrid v-if="status" :cols="3" :x-gap="12" :y-gap="12">
             <NGi>
               <NCard size="small" hoverable>
                 <NStatistic label="版本">
@@ -243,17 +284,13 @@ function formatBytes(bytes?: number): string {
           <NSpace align="center">
             <NInput v-model:value="varSearch" placeholder="搜索变量..." clearable style="width: 240px" />
             <NButton @click="loadVariables">
-              <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-refresh" /></n-icon></template>
+              <template #icon>
+                <NIcon aria-hidden="true"><i class="i-material-symbols-refresh" /></NIcon>
+              </template>
               刷新
             </NButton>
           </NSpace>
-          <NDataTable
-            :columns="varColumns"
-            :data="filteredVars"
-            :bordered="true"
-            size="small"
-            :max-height="500"
-          />
+          <NDataTable :columns="varColumns" :data="filteredVars" :bordered="true" size="small" :max-height="500" />
         </NSpace>
       </NTabPane>
 
@@ -261,8 +298,10 @@ function formatBytes(bytes?: number): string {
       <NTabPane name="processes" tab="进程列表">
         <NSpace vertical>
           <NSpace>
-            <NButton @click="loadProcesses" type="primary">
-              <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-refresh" /></n-icon></template>
+            <NButton type="primary" @click="loadProcesses">
+              <template #icon>
+                <NIcon aria-hidden="true"><i class="i-material-symbols-refresh" /></NIcon>
+              </template>
               刷新
             </NButton>
             <NTag :bordered="false" type="info">共 {{ processes.length }} 个进程</NTag>
@@ -297,7 +336,9 @@ function formatBytes(bytes?: number): string {
                 style="width: 140px"
               />
               <NButton type="primary" @click="handleCreateDb">
-                <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-add" /></n-icon></template>
+                <template #icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols-add" /></NIcon>
+                </template>
                 创建
               </NButton>
             </NSpace>
@@ -310,13 +351,20 @@ function formatBytes(bytes?: number): string {
                   { title: '序号', key: 'index', width: 60, render: (_r, i) => i + 1 },
                   { title: '数据库名', key: 'name' },
                   {
-                    title: '操作', key: 'op', width: 100,
-                    render: (r: any) => h(NPopconfirm, {
-                      onPositiveClick: () => handleDropDb(r.name)
-                    }, {
-                      trigger: () => h(NButton, { size: 'tiny', type: 'error' }, () => '删除'),
-                      default: () => `确定删除数据库 ${r.name}？此操作不可恢复！`
-                    })
+                    title: '操作',
+                    key: 'op',
+                    width: 100,
+                    render: (r: any) =>
+                      h(
+                        NPopconfirm,
+                        {
+                          onPositiveClick: () => handleDropDb(r.name)
+                        },
+                        {
+                          trigger: () => h(NButton, { size: 'tiny', type: 'error' }, () => '删除'),
+                          default: () => `确定删除数据库 ${r.name}？此操作不可恢复！`
+                        }
+                      )
                   }
                 ]"
                 :data="databases.map(d => ({ name: d }))"
@@ -333,6 +381,10 @@ function formatBytes(bytes?: number): string {
 </template>
 
 <style scoped>
-.text-12px { font-size: 12px; }
-.font-mono { font-family: 'Monaco', 'Menlo', 'Courier New', monospace; }
+.text-12px {
+  font-size: 12px;
+}
+.font-mono {
+  font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
+}
 </style>

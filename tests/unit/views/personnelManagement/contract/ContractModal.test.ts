@@ -2,9 +2,10 @@
  * 合同模态框测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { ref, nextTick, computed } from 'vue';
+import { computed, nextTick, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/modules/personnel', () => ({
   fetchContractTemplate: vi.fn().mockResolvedValue({
@@ -103,8 +104,15 @@ describe('合同模态框 - 页面加载', () => {
         };
 
         return {
-          visible, submitting, formRef, contractTypes, formData, rules,
-          handleFileChange, handleCancel, handleSubmit
+          visible,
+          submitting,
+          formRef,
+          contractTypes,
+          formData,
+          rules,
+          handleFileChange,
+          handleCancel,
+          handleSubmit
         };
       }
     });
@@ -243,9 +251,9 @@ describe('合同模态框 - 数据加载', () => {
 
   it('文件大小格式化正确', () => {
     const formatSize = (bytes: number) => {
-      if (bytes < 1024) return bytes + ' B';
-      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + ' KB';
-      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
     };
     expect(formatSize(512000)).toBe('500.00 KB');
     expect(formatSize(1048576)).toBe('1.00 MB');
@@ -354,7 +362,9 @@ describe('合同模态框 - 组件交互', () => {
       setup() {
         return {
           visible,
-          handleCancel: () => { visible.value = false; }
+          handleCancel: () => {
+            visible.value = false;
+          }
         };
       }
     });
@@ -432,7 +442,9 @@ describe('合同模态框 - 组件交互', () => {
       setup() {
         return {
           attachment,
-          remove: () => { attachment.value = null; }
+          remove: () => {
+            attachment.value = null;
+          }
         };
       }
     });
@@ -728,7 +740,10 @@ describe('合同模态框 - 错误处理', () => {
       setup() {
         return {
           hasError,
-          retry: () => { retryCount.value++; hasError.value = false; }
+          retry: () => {
+            retryCount.value++;
+            hasError.value = false;
+          }
         };
       }
     });
@@ -749,7 +764,9 @@ describe('合同模态框 - 错误处理', () => {
       setup() {
         return {
           error,
-          dismiss: () => { error.value = null; }
+          dismiss: () => {
+            error.value = null;
+          }
         };
       }
     });

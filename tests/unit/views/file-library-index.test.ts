@@ -1,27 +1,128 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { defineComponent, h } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => {
-  const NButton = defineComponent({ name: 'NButton', props: ['type', 'size'], setup(p, { slots }) { return () => h('button', { class: 'n-button' }, slots.default?.()); } });
-  const NIcon = defineComponent({ name: 'NIcon', props: ['component'], setup() { return () => h('i', { class: 'n-icon' }); } });
-  const NGrid = defineComponent({ name: 'NGrid', props: ['cols', 'xGap', 'yGap'], setup(p, { slots }) { return () => h('div', { class: 'n-grid' }); } });
-  const NGi = defineComponent({ name: 'NGi', props: ['span'], setup(p, { slots }) { return () => h('div', { class: 'n-gi' }); } });
-  const NCard = defineComponent({ name: 'NCard', props: ['bordered', 'size', 'title'], setup(p, { slots }) { return () => h('div', { class: 'n-card' }); } });
-  const NSpace = defineComponent({ name: 'NSpace', props: ['vertical', 'justify'], setup(p, { slots }) { return () => h('div', { class: 'n-space' }); } });
-  const NInput = defineComponent({ name: 'NInput', props: ['value', 'placeholder', 'clearable'], setup() { return () => h('input', { class: 'n-input' }); } });
-  const NInputGroup = defineComponent({ name: 'NInputGroup', props: [], setup(p, { slots }) { return () => h('div', { class: 'n-input-group' }); } });
-  const NSpin = defineComponent({ name: 'NSpin', props: ['show'], setup(p, { slots }) { return () => h('div', { class: 'n-spin' }); } });
-  const NDataTable = defineComponent({ name: 'NDataTable', props: ['columns', 'data', 'rowKey', 'pagination', 'scrollX'], setup() { return () => h('table', { class: 'n-data-table' }); } });
-  const NTag = defineComponent({ name: 'NTag', props: ['size', 'type'], setup(p) { return () => h('span', { class: 'n-tag' }); } });
-  const NText = defineComponent({ name: 'NText', props: ['depth'], setup(p, { slots }) { return () => h('span', { class: 'n-text' }, p.depth); } });
-  const NImage = defineComponent({ name: 'NImage', props: ['width', 'height', 'src', 'objectFit'], setup() { return () => h('img', { class: 'n-image' }); } });
-  const NPopconfirm = defineComponent({ name: 'NPopconfirm', setup(p, { slots }) { return () => h('div', { class: 'n-popconfirm' }); } });
+  const NButton = defineComponent({
+    name: 'NButton',
+    props: ['type', 'size'],
+    setup(p, { slots }) {
+      return () => h('button', { class: 'n-button' }, slots.default?.());
+    }
+  });
+  const NIcon = defineComponent({
+    name: 'NIcon',
+    props: ['component'],
+    setup() {
+      return () => h('i', { class: 'n-icon' });
+    }
+  });
+  const NGrid = defineComponent({
+    name: 'NGrid',
+    props: ['cols', 'xGap', 'yGap'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-grid' });
+    }
+  });
+  const NGi = defineComponent({
+    name: 'NGi',
+    props: ['span'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-gi' });
+    }
+  });
+  const NCard = defineComponent({
+    name: 'NCard',
+    props: ['bordered', 'size', 'title'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-card' });
+    }
+  });
+  const NSpace = defineComponent({
+    name: 'NSpace',
+    props: ['vertical', 'justify'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-space' });
+    }
+  });
+  const NInput = defineComponent({
+    name: 'NInput',
+    props: ['value', 'placeholder', 'clearable'],
+    setup() {
+      return () => h('input', { class: 'n-input' });
+    }
+  });
+  const NInputGroup = defineComponent({
+    name: 'NInputGroup',
+    props: [],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-input-group' });
+    }
+  });
+  const NSpin = defineComponent({
+    name: 'NSpin',
+    props: ['show'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-spin' });
+    }
+  });
+  const NDataTable = defineComponent({
+    name: 'NDataTable',
+    props: ['columns', 'data', 'rowKey', 'pagination', 'scrollX'],
+    setup() {
+      return () => h('table', { class: 'n-data-table' });
+    }
+  });
+  const NTag = defineComponent({
+    name: 'NTag',
+    props: ['size', 'type'],
+    setup(p) {
+      return () => h('span', { class: 'n-tag' });
+    }
+  });
+  const NText = defineComponent({
+    name: 'NText',
+    props: ['depth'],
+    setup(p, { slots }) {
+      return () => h('span', { class: 'n-text' }, p.depth);
+    }
+  });
+  const NImage = defineComponent({
+    name: 'NImage',
+    props: ['width', 'height', 'src', 'objectFit'],
+    setup() {
+      return () => h('img', { class: 'n-image' });
+    }
+  });
+  const NPopconfirm = defineComponent({
+    name: 'NPopconfirm',
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-popconfirm' });
+    }
+  });
   const useBoolean = () => ({ bool: { value: false }, setTrue: vi.fn(), setFalse: vi.fn() });
-  return { NButton, NIcon, NGrid, NGi, NCard, NSpace, NInput, NInputGroup, NSpin, NDataTable, NTag, NText, NImage, NPopconfirm, useBoolean };
+  return {
+    NButton,
+    NIcon,
+    NGrid,
+    NGi,
+    NCard,
+    NSpace,
+    NInput,
+    NInputGroup,
+    NSpin,
+    NDataTable,
+    NTag,
+    NText,
+    NImage,
+    NPopconfirm,
+    useBoolean
+  };
 });
 
-vi.mock('@sa/hooks', () => ({ useLoading: () => ({ loading: { value: false }, startLoading: vi.fn(), endLoading: vi.fn() }) }));
+vi.mock('@sa/hooks', () => ({
+  useLoading: () => ({ loading: { value: false }, startLoading: vi.fn(), endLoading: vi.fn() })
+}));
 vi.mock('@vueuse/core', () => ({ useDebounceFn: (fn: Function) => fn }));
 
 const mockFetchGetFileLibraryList = vi.fn().mockResolvedValue({ data: { rows: [] } });
@@ -31,16 +132,23 @@ const mockFetchGetFileLibraryDetail = vi.fn().mockResolvedValue({ data: null });
 vi.mock('@/service/api/file-library', () => ({
   fetchGetFileLibraryList: (...args: any[]) => mockFetchGetFileLibraryList(...args),
   fetchDeleteFileLibrary: (...args: any[]) => mockFetchDeleteFileLibrary(...args),
-  fetchGetFileLibraryDetail: (...args: any[]) => mockFetchGetFileLibraryDetail(...args),
+  fetchGetFileLibraryDetail: (...args: any[]) => mockFetchGetFileLibraryDetail(...args)
 }));
 
 vi.mock('@/hooks/business/auth', () => ({ useAuth: () => ({ hasAuth: (n: string) => true }) }));
 vi.mock('@/hooks/common/router', () => ({ useRouterPush: () => ({ routerPushByKey: vi.fn() }) }));
 vi.mock('@/locales', () => ({ $t: (k: string) => k }));
-vi.mock('@/components/custom/button-icon.vue', () => ({ default: { name: 'ButtonIcon', template: '<span>ButtonIcon</span>' } }));
-vi.mock('./modules/add-library-modal.vue', () => ({ default: { name: 'AddLibraryModal', template: '<div>AddLibraryModal</div>' } }));
+vi.mock('@/components/custom/button-icon.vue', () => ({
+  default: { name: 'ButtonIcon', template: '<span>ButtonIcon</span>' }
+}));
+vi.mock('./modules/add-library-modal.vue', () => ({
+  default: { name: 'AddLibraryModal', template: '<div>AddLibraryModal</div>' }
+}));
 
-const router = createRouter({ history: createWebHistory(), routes: [{ path: '/', component: { template: '<div />' } }] });
+const router = createRouter({
+  history: createWebHistory(),
+  routes: [{ path: '/', component: { template: '<div />' } }]
+});
 
 describe('文件库管理首页测试', () => {
   beforeEach(() => {

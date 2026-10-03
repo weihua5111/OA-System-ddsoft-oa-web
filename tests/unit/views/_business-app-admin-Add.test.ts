@@ -2,42 +2,137 @@
  * 应用管理添加页面测试
  * @description 应用管理新增应用页面测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { defineComponent, h } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => {
-  const NCard = defineComponent({ name: 'NCard', props: ['title', 'bordered'], setup(p, { slots }) { return () => h('div', { class: 'n-card' }); } });
-  const NForm = defineComponent({ name: 'NForm', props: ['model', 'labelWidth', 'rules'], setup(p, { slots }) { return () => h('form', { class: 'n-form' }); } });
-  const NFormItem = defineComponent({ name: 'NFormItem', props: ['label', 'path', 'rule'], setup(p, { slots }) { return () => h('div', { class: 'n-form-item' }); } });
-  const NInput = defineComponent({ name: 'NInput', props: ['value', 'placeholder', 'type'], setup() { return () => h('input', { class: 'n-input' }); } });
-  const NInputNumber = defineComponent({ name: 'NInputNumber', props: ['value', 'min', 'max'], setup() { return () => h('input', { class: 'n-input-number' }); } });
-  const NSelect = defineComponent({ name: 'NSelect', props: ['options', 'value', 'multiple'], setup() { return () => h('select', { class: 'n-select' }); } });
-  const NSwitch = defineComponent({ name: 'NSwitch', props: ['value'], setup() { return () => h('div', { class: 'n-switch' }); } });
-  const NButton = defineComponent({ name: 'NButton', props: ['type', 'size'], setup(p, { slots }) { return () => h('button', { class: 'n-button' }, slots.default?.()); } });
-  const NSpace = defineComponent({ name: 'NSpace', setup(p, { slots }) { return () => h('div', { class: 'n-space' }); } });
-  const NGrid = defineComponent({ name: 'NGrid', props: ['cols'], setup(p, { slots }) { return () => h('div', { class: 'n-grid' }); } });
-  const NGi = defineComponent({ name: 'NGi', props: ['span'], setup(p, { slots }) { return () => h('div', { class: 'n-gi' }); } });
-  const NImage = defineComponent({ name: 'NImage', props: ['width', 'height', 'src'], setup() { return () => h('img', { class: 'n-image' }); } });
-  const NUpload = defineComponent({ name: 'NUpload', props: ['action', 'accept', 'max'], setup(p, { slots }) { return () => h('div', { class: 'n-upload' }); } });
+  const NCard = defineComponent({
+    name: 'NCard',
+    props: ['title', 'bordered'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-card' });
+    }
+  });
+  const NForm = defineComponent({
+    name: 'NForm',
+    props: ['model', 'labelWidth', 'rules'],
+    setup(p, { slots }) {
+      return () => h('form', { class: 'n-form' });
+    }
+  });
+  const NFormItem = defineComponent({
+    name: 'NFormItem',
+    props: ['label', 'path', 'rule'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-form-item' });
+    }
+  });
+  const NInput = defineComponent({
+    name: 'NInput',
+    props: ['value', 'placeholder', 'type'],
+    setup() {
+      return () => h('input', { class: 'n-input' });
+    }
+  });
+  const NInputNumber = defineComponent({
+    name: 'NInputNumber',
+    props: ['value', 'min', 'max'],
+    setup() {
+      return () => h('input', { class: 'n-input-number' });
+    }
+  });
+  const NSelect = defineComponent({
+    name: 'NSelect',
+    props: ['options', 'value', 'multiple'],
+    setup() {
+      return () => h('select', { class: 'n-select' });
+    }
+  });
+  const NSwitch = defineComponent({
+    name: 'NSwitch',
+    props: ['value'],
+    setup() {
+      return () => h('div', { class: 'n-switch' });
+    }
+  });
+  const NButton = defineComponent({
+    name: 'NButton',
+    props: ['type', 'size'],
+    setup(p, { slots }) {
+      return () => h('button', { class: 'n-button' }, slots.default?.());
+    }
+  });
+  const NSpace = defineComponent({
+    name: 'NSpace',
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-space' });
+    }
+  });
+  const NGrid = defineComponent({
+    name: 'NGrid',
+    props: ['cols'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-grid' });
+    }
+  });
+  const NGi = defineComponent({
+    name: 'NGi',
+    props: ['span'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-gi' });
+    }
+  });
+  const NImage = defineComponent({
+    name: 'NImage',
+    props: ['width', 'height', 'src'],
+    setup() {
+      return () => h('img', { class: 'n-image' });
+    }
+  });
+  const NUpload = defineComponent({
+    name: 'NUpload',
+    props: ['action', 'accept', 'max'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-upload' });
+    }
+  });
   const useMessage = () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() });
-  return { NCard, NForm, NFormItem, NInput, NInputNumber, NSelect, NSwitch, NButton, NSpace, NGrid, NGi, NImage, NUpload, useMessage };
+  return {
+    NCard,
+    NForm,
+    NFormItem,
+    NInput,
+    NInputNumber,
+    NSelect,
+    NSwitch,
+    NButton,
+    NSpace,
+    NGrid,
+    NGi,
+    NImage,
+    NUpload,
+    useMessage
+  };
 });
 
 vi.mock('@vicons/ionicons5', () => ({
   AddOutline: defineComponent({ name: 'AddOutline', setup: () => () => h('span') }),
-  ArrowBackOutline: defineComponent({ name: 'ArrowBackOutline', setup: () => () => h('span') }),
+  ArrowBackOutline: defineComponent({ name: 'ArrowBackOutline', setup: () => () => h('span') })
 }));
 
 vi.mock('@/service/api/app-admin', () => ({
   createApp: vi.fn().mockResolvedValue({ code: 200, data: { id: 1 } }),
   getAppDetail: vi.fn().mockResolvedValue({ data: {} }),
-  getCategoryList: vi.fn().mockResolvedValue({ data: [] }),
+  getCategoryList: vi.fn().mockResolvedValue({ data: [] })
 }));
 
 const router = createRouter({
   history: createWebHistory(),
-  routes: [{ path: '/', component: { template: '<div />' } }, { path: '/app-admin', component: { template: '<div />' } }]
+  routes: [
+    { path: '/', component: { template: '<div />' } },
+    { path: '/app-admin', component: { template: '<div />' } }
+  ]
 });
 
 describe('应用管理添加页面测试', () => {
@@ -54,7 +149,7 @@ describe('应用管理添加页面测试', () => {
       description: '',
       sort: 0,
       status: 1,
-      appUrl: '',
+      appUrl: ''
     };
     expect(formData.appName).toBe('');
     expect(formData.sort).toBe(0);
@@ -119,7 +214,7 @@ describe('应用管理添加页面测试', () => {
       appCode: 'test-app',
       categoryId: 1,
       sort: 0,
-      status: 1,
+      status: 1
     };
     expect(formData.appName).toBeTruthy();
     expect(formData.appCode).toBeTruthy();

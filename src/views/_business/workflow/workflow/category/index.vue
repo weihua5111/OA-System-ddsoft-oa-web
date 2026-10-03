@@ -9,20 +9,26 @@
  * 3. 新建/编辑/删除分类
  */
 import { defineOptions } from 'vue';
-import { reactive, ref, onMounted, h, computed, watch } from 'vue';
-import { NCard, NDataTable, NButton, NInput, NTreeSelect, NSpace, NModal, NForm, NFormItem, NSpin, NTree, NPopconfirm, useMessage } from 'naive-ui';
-import type { DataTableColumns, TreeOption } from 'naive-ui';
-
-
-;;;
-import { $t } from '@/locales';
+import { computed, h, onMounted, reactive, ref, watch } from 'vue';
 import {
-  fetchCategoryTree,
-  fetchCategoryList,
-  fetchSaveCategory,
-  fetchDeleteCategory
-} from '@/service/api/workflow';
+  NButton,
+  NCard,
+  NDataTable,
+  NForm,
+  NFormItem,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSpace,
+  NSpin,
+  NTree,
+  NTreeSelect,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, TreeOption } from 'naive-ui';
+import { fetchCategoryList, fetchCategoryTree, fetchDeleteCategory, fetchSaveCategory } from '@/service/api/workflow';
 import type { FlowCategory } from '@/service/api/workflow/types';
+import { $t } from '@/locales';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
 
 defineOptions({ name: 'WorkflowCategoryIndex' });
@@ -68,10 +74,7 @@ const selectedCategoryId = ref<string | null>(null);
 
 /** 分类树下拉选项，首项为"顶级分类" */
 const categorySelectTree = computed(() => {
-  return [
-    { key: '0', label: $t('workflow.topCategory'), isLeaf: true },
-    ...categoryTree.value
-  ];
+  return [{ key: '0', label: $t('workflow.topCategory'), isLeaf: true }, ...categoryTree.value];
 });
 
 // 搜索
@@ -114,7 +117,7 @@ const columns: DataTableColumns<FlowCategory> = [
     title: $t('workflow.parentCategory'),
     key: 'parentCategory',
     width: 150,
-    render: (row) => {
+    render: row => {
       if (!row || !row.parentId || row.parentId === '0') return '-';
       const findParent = (nodes: any[]): string | null => {
         for (const node of nodes) {
@@ -135,10 +138,12 @@ const columns: DataTableColumns<FlowCategory> = [
     key: 'actions',
     width: 230,
     fixed: 'right',
-    render: (row) =>
+    render: row =>
       h(NSpace, { size: 'small', wrap: true }, () => [
         h(NButton, { size: 'small', onClick: () => handleEdit(row) }, () => $t('common.edit')),
-        h(NButton, { size: 'small', type: 'info', onClick: () => handleAddChild(row) }, () => $t('workflow.addSubCategory')),
+        h(NButton, { size: 'small', type: 'info', onClick: () => handleAddChild(row) }, () =>
+          $t('workflow.addSubCategory')
+        ),
         h(
           NPopconfirm,
           {
@@ -178,7 +183,7 @@ async function loadData() {
       parentId: selectedCategoryId.value || undefined
     });
     const list: FlowCategory[] = Array.isArray(res) ? res : (res?.data ?? []);
-    tableData.value = list.filter((item): item is FlowCategory => !!item && !!item.id);
+    tableData.value = list.filter((item): item is FlowCategory => Boolean(item) && Boolean(item.id));
     total.value = tableData.value.length;
   } catch {
     message.error($t('workflow.fail'));
@@ -254,16 +259,15 @@ async function handleSave() {
     //      "未修改 parentId" 和 "改为顶级"。如果省略字段,axios 会丢掉,
     //      后端会误判为"用户没动 parentId" → 保留旧值。
     const rawParent = categoryForm.parentId;
-    const parentId =
-      rawParent == null || rawParent === '' ? '0' : String(rawParent);
+    const parentId = rawParent == null || rawParent === '' ? '0' : String(rawParent);
     const rawId = categoryForm.id;
     await fetchSaveCategory({
-      id: rawId ? rawId : undefined,
+      id: rawId || undefined,
       // 业务分类ID（UUID）：后端用此回查分类，避免雪花ID与DB序列主键不一致问题
       categoryId: categoryForm.categoryId || undefined,
       categoryName: categoryForm.name,
       parentId,
-      sort: parseInt(categoryForm.sort) || 0,
+      sort: Number.parseInt(categoryForm.sort) || 0,
       remark: categoryForm.remark
     });
 
@@ -302,7 +306,7 @@ onMounted(() => {
 });
 
 /** 模态框打开时刷新分类树，确保下拉数据最新 */
-watch(formVisible, (val) => {
+watch(formVisible, val => {
   if (val) {
     loadCategoryTree();
   }
@@ -327,7 +331,7 @@ watch(formVisible, (val) => {
 
     <!-- 标题栏右侧操作按钮 -->
     <template #header-extra>
-      <NButton size="tiny" quaternary @click="handleAdd" :aria-label="$t('common.ariaLabel.add')">
+      <NButton size="tiny" quaternary :aria-label="$t('common.ariaLabel.add')" @click="handleAdd">
         <template #icon>
           <Icon icon="material-symbols:add" aria-hidden="true" />
         </template>

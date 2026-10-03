@@ -1,3 +1,72 @@
+<script setup lang="ts">
+import { onMounted, onUnmounted, ref } from 'vue';
+
+// 20260429-支持动态标题配置
+withDefaults(
+  defineProps<{
+    showBuiltinTitle?: boolean;
+    builtinTitle?: string;
+  }>(),
+  {
+    showBuiltinTitle: true
+  }
+);
+
+const companyName = ref('若依科技');
+const userName = ref('张明');
+const currentTime = ref('');
+const currentDate = ref('');
+const currentWeekday = ref('');
+const location = ref('公司总部');
+const distance = ref('86');
+
+const hasPunchedIn = ref(false);
+const hasPunchedOut = ref(false);
+const punchInTime = ref('');
+const punchOutTime = ref('');
+
+const records = ref([
+  { id: 1, date: '今天', inTime: '08:32', outTime: '18:05', status: 'normal', statusText: '正常' },
+  { id: 2, date: '昨天', inTime: '08:28', outTime: '18:12', status: 'normal', statusText: '正常' },
+  { id: 3, date: '前天', inTime: '08:45', outTime: '18:03', status: 'late', statusText: '迟到' },
+  { id: 4, date: '周一', inTime: '08:30', outTime: '17:58', status: 'normal', statusText: '正常' }
+]);
+
+let timer: number | null = null;
+
+const updateTime = () => {
+  const now = new Date();
+  currentTime.value = now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  currentDate.value = now.toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' });
+
+  const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+  currentWeekday.value = weekdays[now.getDay()];
+};
+
+const handlePunchIn = () => {
+  if (hasPunchedIn.value) return;
+  const now = new Date();
+  punchInTime.value = now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+  hasPunchedIn.value = true;
+};
+
+const handlePunchOut = () => {
+  if (!hasPunchedIn.value || hasPunchedOut.value) return;
+  const now = new Date();
+  punchOutTime.value = now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+  hasPunchedOut.value = true;
+};
+
+onMounted(() => {
+  updateTime();
+  timer = window.setInterval(updateTime, 1000);
+});
+
+onUnmounted(() => {
+  if (timer) clearInterval(timer);
+});
+</script>
+
 <template>
   <div class="checkin-panel1-viewer">
     <!-- 20260429-显示内置标题 -->
@@ -22,28 +91,44 @@
         </div>
 
         <div class="puncher-buttons">
-          <div class="puncher-btn punchin" @click="handlePunchIn" :class="{ disabled: hasPunchedIn }" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <div
+            class="puncher-btn punchin"
+            :class="{ disabled: hasPunchedIn }"
+            role="button"
+            tabindex="0"
+            @click="handlePunchIn"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="btn-icon">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="10"/>
-                <polyline points="12 6 12 12 16 14"/>
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
               </svg>
             </div>
             <div class="btn-text">上班打卡</div>
-            <div class="btn-time" v-if="punchInTime">{{ punchInTime }}</div>
-            <div class="btn-time placeholder" v-else>--:--</div>
+            <div v-if="punchInTime" class="btn-time">{{ punchInTime }}</div>
+            <div v-else class="btn-time placeholder">--:--</div>
           </div>
 
-          <div class="puncher-btn punchout" @click="handlePunchOut" :class="{ disabled: !hasPunchedIn || hasPunchedOut }" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <div
+            class="puncher-btn punchout"
+            :class="{ disabled: !hasPunchedIn || hasPunchedOut }"
+            role="button"
+            tabindex="0"
+            @click="handlePunchOut"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="btn-icon">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="10"/>
-                <polyline points="12 6 12 12 16 14"/>
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
               </svg>
             </div>
             <div class="btn-text">下班打卡</div>
-            <div class="btn-time" v-if="punchOutTime">{{ punchOutTime }}</div>
-            <div class="btn-time placeholder" v-else>--:--</div>
+            <div v-if="punchOutTime" class="btn-time">{{ punchOutTime }}</div>
+            <div v-else class="btn-time placeholder">--:--</div>
           </div>
         </div>
       </div>
@@ -51,9 +136,12 @@
       <div class="puncher-records">
         <div class="records-title">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/>
-            <line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/>
-            <line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+            <line x1="8" y1="6" x2="21" y2="6" />
+            <line x1="8" y1="12" x2="21" y2="12" />
+            <line x1="8" y1="18" x2="21" y2="18" />
+            <line x1="3" y1="6" x2="3.01" y2="6" />
+            <line x1="3" y1="12" x2="3.01" y2="12" />
+            <line x1="3" y1="18" x2="3.01" y2="18" />
           </svg>
           打卡记录
         </div>
@@ -79,8 +167,8 @@
       <div class="puncher-footer">
         <div class="footer-info">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
-            <circle cx="12" cy="10" r="3"/>
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+            <circle cx="12" cy="10" r="3" />
           </svg>
           <span>{{ location }}</span>
         </div>
@@ -92,78 +180,12 @@
   </div>
 </template>
 
-<script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
-
-// 20260429-支持动态标题配置
-withDefaults(defineProps<{
-  showBuiltinTitle?: boolean
-  builtinTitle?: string
-}>(), {
-  showBuiltinTitle: true
-})
-
-const companyName = ref('若依科技')
-const userName = ref('张明')
-const currentTime = ref('')
-const currentDate = ref('')
-const currentWeekday = ref('')
-const location = ref('公司总部')
-const distance = ref('86')
-
-const hasPunchedIn = ref(false)
-const hasPunchedOut = ref(false)
-const punchInTime = ref('')
-const punchOutTime = ref('')
-
-const records = ref([
-  { id: 1, date: '今天', inTime: '08:32', outTime: '18:05', status: 'normal', statusText: '正常' },
-  { id: 2, date: '昨天', inTime: '08:28', outTime: '18:12', status: 'normal', statusText: '正常' },
-  { id: 3, date: '前天', inTime: '08:45', outTime: '18:03', status: 'late', statusText: '迟到' },
-  { id: 4, date: '周一', inTime: '08:30', outTime: '17:58', status: 'normal', statusText: '正常' }
-])
-
-let timer: number | null = null
-
-const updateTime = () => {
-  const now = new Date()
-  currentTime.value = now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-  currentDate.value = now.toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' })
-
-  const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
-  currentWeekday.value = weekdays[now.getDay()]
-}
-
-const handlePunchIn = () => {
-  if (hasPunchedIn.value) return
-  const now = new Date()
-  punchInTime.value = now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
-  hasPunchedIn.value = true
-}
-
-const handlePunchOut = () => {
-  if (!hasPunchedIn.value || hasPunchedOut.value) return
-  const now = new Date()
-  punchOutTime.value = now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
-  hasPunchedOut.value = true
-}
-
-onMounted(() => {
-  updateTime()
-  timer = window.setInterval(updateTime, 1000)
-})
-
-onUnmounted(() => {
-  if (timer) clearInterval(timer)
-})
-</script>
-
 <style lang="scss" scoped>
 .checkin-panel1-viewer {
   width: 100%;
   min-height: 100%;
   background: linear-gradient(180deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
 .puncher-container {

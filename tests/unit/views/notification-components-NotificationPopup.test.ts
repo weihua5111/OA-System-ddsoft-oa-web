@@ -4,13 +4,13 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/notification', () => ({
   fetchFindUnreadCountList: vi.fn(),
   fetchFindPcTotalNoticeList: vi.fn(),
-  fetchReadAllNotice: vi.fn(),
+  fetchReadAllNotice: vi.fn()
 }));
 
 describe('NotificationPopup - 组件状态测试', () => {

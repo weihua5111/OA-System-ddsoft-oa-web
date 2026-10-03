@@ -1,3 +1,8 @@
+<script setup lang="ts">
+// 纯展示组件：4 张统计卡强制单行等宽排列，数值为静态演示数据
+import WecomIcon from '@/views/wecom/components/WecomIcon.vue';
+</script>
+
 <template>
   <!-- 动态数据：复现 /wecom/workbench 顶部 4 张统计卡片外观（纯展示） -->
   <div class="dynamic-data-viewer">
@@ -41,11 +46,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-// 纯展示组件：4 张统计卡强制单行等宽排列，数值为静态演示数据
-import WecomIcon from '@/views/wecom/components/WecomIcon.vue'
-</script>
 
 <style scoped>
 .dynamic-data-viewer {

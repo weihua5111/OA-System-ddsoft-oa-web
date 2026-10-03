@@ -1,12 +1,8 @@
-﻿/**
- * DocViewer 组件使用示例
- *
- * @description 展示如何在项目中使用文档预览组件
- */
+/** * DocViewer 组件使用示例 * * @description 展示如何在项目中使用文档预览组件 */
 
 <script setup lang="ts">
 import { ref } from 'vue';
-import { DocViewer, PdfViewer, WordViewer, ExcelViewer, TextViewer } from './index';
+import { DocViewer, ExcelViewer, PdfViewer, TextViewer, WordViewer } from './index';
 
 // 基础用法 - 自动检测文档类型
 const basicUrl = ref('https://example.com/document.pdf');
@@ -84,14 +80,10 @@ function downloadDocument() {
   <div class="demo-container">
     <h3>使用 ref 控制</h3>
     <div class="control-buttons">
-      <n-button @click="loadDocument">重新加载</n-button>
-      <n-button @click="downloadDocument">下载</n-button>
+      <NButton @click="loadDocument">重新加载</NButton>
+      <NButton @click="downloadDocument">下载</NButton>
     </div>
-    <DocViewer
-      ref="docViewerRef"
-      url="https://example.com/document.pdf"
-      file-name="示例文档.pdf"
-    />
+    <DocViewer ref="docViewerRef" url="https://example.com/document.pdf" file-name="示例文档.pdf" />
   </div>
 
   <!-- 直接使用子组件 - PDF -->
@@ -108,29 +100,19 @@ function downloadDocument() {
   <!-- 直接使用子组件 - Word -->
   <div class="demo-container">
     <h3>直接使用 Word 组件</h3>
-    <WordViewer
-      url="https://example.com/contract.docx"
-      file-name="合同.docx"
-    />
+    <WordViewer url="https://example.com/contract.docx" file-name="合同.docx" />
   </div>
 
   <!-- 直接使用子组件 - Excel -->
   <div class="demo-container">
     <h3>直接使用 Excel 组件</h3>
-    <ExcelViewer
-      url="https://example.com/data.xlsx"
-      file-name="数据表.xlsx"
-    />
+    <ExcelViewer url="https://example.com/data.xlsx" file-name="数据表.xlsx" />
   </div>
 
   <!-- 直接使用子组件 - 文本 -->
   <div class="demo-container">
     <h3>直接使用文本组件</h3>
-    <TextViewer
-      url="https://example.com/readme.md"
-      file-name="说明文档.md"
-      file-type="md"
-    />
+    <TextViewer url="https://example.com/readme.md" file-name="说明文档.md" file-type="md" />
   </div>
 </template>
 

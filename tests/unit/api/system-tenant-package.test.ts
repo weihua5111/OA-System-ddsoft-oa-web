@@ -2,16 +2,15 @@
  * 租户套餐 API 测试
  * @description 测试 modules/system/tenant-package.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchGetTenantPackageList,
-  fetchGetTenantPackageDetail,
-  fetchCreateTenantPackage,
-  fetchUpdateTenantPackage,
   fetchBatchDeleteTenantPackage,
+  fetchCreateTenantPackage,
+  fetchGetTenantPackageDetail,
+  fetchGetTenantPackageList,
+  fetchUpdateTenantPackage
 } from '@/service/api/system/tenant-package';
 
 const BASE_URL = '/api';
@@ -26,7 +25,7 @@ describe('fetchGetTenantPackageList - 获取租户套餐列表', () => {
   it('should return tenant package list', async () => {
     const mockData = {
       rows: [{ id: 1, packageName: '基础版', packageType: 'basic' }],
-      total: 10,
+      total: 10
     };
     mock.onGet(`${BASE_URL}/system/tenant/package/list`).reply(200, mockData);
 
@@ -48,7 +47,7 @@ describe('fetchGetTenantPackageDetail - 获取租户套餐详情', () => {
       id: 1,
       packageName: '企业版',
       packageType: 'enterprise',
-      status: '0',
+      status: '0'
     };
     mock.onGet(`${BASE_URL}/system/tenant/package/detail`).reply(200, mockData);
 

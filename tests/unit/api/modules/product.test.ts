@@ -2,42 +2,41 @@
  * 商品管理 API 测试
  * @description 测试 modules/product.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchProductList,
-  fetchProductDetail,
-  saveProduct,
-  deleteProduct,
-  copyProduct,
-  fetchProductStatistics,
-  fetchPriceList,
-  fetchPriceDetail,
-  savePrice,
-  deletePrice,
+  addToCart,
+  approveRefund,
   copyPrice,
-  updatePriceState,
+  copyProduct,
+  deleteOrder,
+  deletePrice,
+  deleteProduct,
+  deleteProductCategory,
   fetchOrderList,
   fetchOrderStatistics,
-  deleteOrder,
-  addToCart,
-  settlementPay,
-  payOrder,
-  writeOffOrder,
-  refundOrder,
-  approveRefund,
-  updateOrderPrice,
+  fetchPriceDetail,
+  fetchPriceList,
   fetchPriceLog,
-  fetchTradeList,
-  fetchPurchaseRecords,
-  fetchProductCategoryTree,
-  fetchProductCategoryList,
   fetchProductCategoryDetail,
+  fetchProductCategoryList,
+  fetchProductCategoryTree,
+  fetchProductDetail,
+  fetchProductList,
+  fetchProductStatistics,
+  fetchPurchaseRecords,
+  fetchTradeList,
+  payOrder,
+  refundOrder,
+  savePrice,
+  saveProduct,
   saveProductCategory,
+  settlementPay,
+  updateOrderPrice,
+  updatePriceState,
   updateProductCategory,
-  deleteProductCategory,
+  writeOffOrder
 } from '@/service/api/modules/product';
 
 const BASE_URL = '/api';

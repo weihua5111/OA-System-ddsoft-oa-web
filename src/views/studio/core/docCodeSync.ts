@@ -12,7 +12,7 @@
  * 20260924-chenweihua
  */
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, normalize } from 'node:path';
 
 const CODE_EXT = /\.(?:ts|tsx|vue|css|mjs|js|cjs)$/i;
@@ -28,9 +28,7 @@ export const AUTHORITATIVE_DOC_NAMES = [
 ] as const;
 
 /** 按落点列解析的台账文 */
-export const LEDGER_DOC_NAMES = new Set<string>([
-  '20260917-Studio综合设计工具-12-实现状态总台账与超高性能基线.md'
-]);
+export const LEDGER_DOC_NAMES = new Set<string>(['20260917-Studio综合设计工具-12-实现状态总台账与超高性能基线.md']);
 
 export type DocRefIssueKind = 'missing' | 'ambiguous';
 
@@ -60,7 +58,7 @@ export function expandBracePath(raw: string): string[] {
 }
 
 function normalizeRawPath(raw: string): string | null {
-  let value = raw.trim().replace(/[，。；;、）)\]]+$/u, '');
+  const value = raw.trim().replace(/[，。；;、）)\]]+$/u, '');
   if (!CODE_EXT.test(value)) return null;
   if (/\s/.test(value) || value.includes('(')) return null;
   return value;
@@ -161,9 +159,7 @@ export function buildStudioFileIndex(studioRoot: string): StudioFileIndex {
 }
 
 export type PathResolveResult =
-  | { ok: true }
-  | { ok: false; kind: 'missing' }
-  | { ok: false; kind: 'ambiguous'; hits: string[] };
+  { ok: true } | { ok: false; kind: 'missing' } | { ok: false; kind: 'ambiguous'; hits: string[] };
 
 function uniqueSuffixHits(index: StudioFileIndex, needle: string): string[] {
   const hits: string[] = [];

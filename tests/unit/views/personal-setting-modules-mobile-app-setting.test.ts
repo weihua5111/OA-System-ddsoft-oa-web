@@ -2,8 +2,8 @@
  * 移动应用设置 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import MobileAppSetting from '@/views/personal-setting/modules/mobile-app-setting.vue';
 
 const mockApi = {

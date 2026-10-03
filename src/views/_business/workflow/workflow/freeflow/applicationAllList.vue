@@ -4,19 +4,26 @@
  * @description 展示所有自由流程申请记录，包括待我审批、我的申请、抄送我的、我已办理的、全部
  */
 import { defineOptions } from 'vue';
-import { ref, reactive, computed, onMounted, h } from 'vue';
+import { computed, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NTabs, NTabPane, NDataTable, NButton, NInput, NSpace, NTag, NBadge, NSpin, NEmpty, NPagination, useMessage } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
-import { $t } from '@/locales';
 import {
-  fetchAllTableTotalNum,
-  fetchAllTableInfo,
-  type Application
-} from '@/service/api/freeflow';
+  NBadge,
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NInput,
+  NPagination,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import { type Application, fetchAllTableInfo, fetchAllTableTotalNum } from '@/service/api/freeflow';
+import { $t } from '@/locales';
 
 defineOptions({ name: 'FreeFlowApplicationAllList' });
 
@@ -111,7 +118,7 @@ const columns = computed<DataTableColumns<Application>>(() => [
     title: '状态',
     key: 'approvalState',
     width: 100,
-    render: (row) => {
+    render: row => {
       const config = STATUS_MAP[row.approvalState!] || STATUS_MAP['0'];
       return h(NTag, { type: config.type, size: 'small' }, () => config.label);
     }
@@ -121,19 +128,11 @@ const columns = computed<DataTableColumns<Application>>(() => [
     key: 'actions',
     width: 120,
     fixed: 'right',
-    render: (row) =>
+    render: row =>
       h(NSpace, { size: 'small' }, () => [
         currentTab.value === '3'
-          ? h(
-              NButton,
-              { size: 'small', type: 'primary', onClick: () => handleAudit(row, 'audit') },
-              () => '审批'
-            )
-          : h(
-              NButton,
-              { size: 'small', type: 'info', onClick: () => handleAudit(row, 'view') },
-              () => '查看'
-            )
+          ? h(NButton, { size: 'small', type: 'primary', onClick: () => handleAudit(row, 'audit') }, () => '审批')
+          : h(NButton, { size: 'small', type: 'info', onClick: () => handleAudit(row, 'view') }, () => '查看')
       ])
   }
 ]);
@@ -163,20 +162,20 @@ async function loadStats() {
 async function loadData() {
   loading.value = true;
   try {
-    const res = await fetchAllTableInfo({ type: parseInt(currentTab.value) });
+    const res = await fetchAllTableInfo({ type: Number.parseInt(currentTab.value) });
     let list = res.data || [];
-    
+
     // 搜索过滤
     if (searchKeyword.value) {
       const keyword = searchKeyword.value.toLowerCase();
       list = list.filter(
-        (item) =>
+        item =>
           item.tableName?.toLowerCase().includes(keyword) ||
           item.userName?.toLowerCase().includes(keyword) ||
           item.approvalUser?.toLowerCase().includes(keyword)
       );
     }
-    
+
     tableData.value = list;
   } catch {
     message.error('加载数据失败');
@@ -219,7 +218,7 @@ function handleAudit(row: Application, type: 'audit' | 'view') {
     message.warning('表单ID不存在');
     return;
   }
-  
+
   router.push({
     path: '/workflow/form',
     query: {
@@ -247,54 +246,57 @@ onMounted(() => {
   <div class="freeflow-all-list h-full">
     <NCard :bordered="false" class="mb-4">
       <template #header>
-        <NTabs
-          type="line"
-          :value="currentTab"
-          @update:value="handleTabChange"
-        >
+        <NTabs type="line" :value="currentTab" @update:value="handleTabChange">
           <NTabPane
             name="3"
-            :tab="h('span', { class: 'tab-with-badge' }, [
-              '待我审批',
-              h(NBadge, { value: stats.myApprovalNum, offset: [10, 0] })
-            ])"
+            :tab="
+              h('span', { class: 'tab-with-badge' }, [
+                '待我审批',
+                h(NBadge, { value: stats.myApprovalNum, offset: [10, 0] })
+              ])
+            "
           />
           <NTabPane
             name="2"
-            :tab="h('span', { class: 'tab-with-badge' }, [
-              '我的申请',
-              h(NBadge, { value: stats.myApplyNum, offset: [10, 0] })
-            ])"
+            :tab="
+              h('span', { class: 'tab-with-badge' }, [
+                '我的申请',
+                h(NBadge, { value: stats.myApplyNum, offset: [10, 0] })
+              ])
+            "
           />
           <NTabPane
             name="4"
-            :tab="h('span', { class: 'tab-with-badge' }, [
-              '抄送我的',
-              h(NBadge, { value: stats.copyToNum, offset: [10, 0] })
-            ])"
+            :tab="
+              h('span', { class: 'tab-with-badge' }, [
+                '抄送我的',
+                h(NBadge, { value: stats.copyToNum, offset: [10, 0] })
+              ])
+            "
           />
           <NTabPane
             name="5"
-            :tab="h('span', { class: 'tab-with-badge' }, [
-              '我已办理的',
-              h(NBadge, { value: stats.myApprovalEdNum, offset: [10, 0] })
-            ])"
+            :tab="
+              h('span', { class: 'tab-with-badge' }, [
+                '我已办理的',
+                h(NBadge, { value: stats.myApprovalEdNum, offset: [10, 0] })
+              ])
+            "
           />
           <NTabPane
             name="1"
-            :tab="h('span', { class: 'tab-with-badge' }, [
-              '全部',
-              h(NBadge, { value: stats.totalNum, offset: [10, 0] })
-            ])"
+            :tab="
+              h('span', { class: 'tab-with-badge' }, ['全部', h(NBadge, { value: stats.totalNum, offset: [10, 0] })])
+            "
           />
         </NTabs>
       </template>
 
       <!-- 搜索栏 -->
-      <div class="flex flex-wrap gap-3 mb-4">
+      <div class="mb-4 flex flex-wrap gap-3">
         <NInput
           v-model:value="searchKeyword"
-          :placeholder="'搜索工作名称/发起人/办理人'"
+          placeholder="搜索工作名称/发起人/办理人"
           clearable
           style="width: 280px"
           @keyup.enter="handleSearch"
@@ -331,11 +333,7 @@ onMounted(() => {
           striped
         />
 
-        <NEmpty
-          v-if="!loading && tableData.length === 0"
-          :description="'暂无数据'"
-          class="mt-8"
-        />
+        <NEmpty v-if="!loading && tableData.length === 0" description="暂无数据" class="mt-8" />
       </NSpin>
     </NCard>
   </div>

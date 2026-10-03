@@ -1,42 +1,8 @@
-<template>
-  <div class="menu-wrapper" :style="{ overflow: barStatus }">
-    <!-- 主导航菜单 -->
-    <n-menu
-      v-model:value="activeKey"
-      :options="mainMenuOptions"
-      :indent="18"
-      @update:value="handleMenuClick"
-    />
-    
-    <n-divider />
-    
-    <!-- 常用文件标题 -->
-    <div class="common-use-title">常用</div>
-    
-    <!-- 常用文件列表 -->
-    <n-menu
-      v-model:value="commonUseKey"
-      :options="commonUseOptions"
-      :indent="18"
-      @update:value="handleCommonUseClick"
-    />
-    
-    <!-- 红点提示 -->
-    <n-badge
-      v-if="hasUnRead === '1'"
-      :value="''"
-      :max="99"
-      class="unread-badge"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, h } from 'vue';
-import { NIcon, NMenu, NDivider, NBadge } from 'naive-ui';
-
-import { useFileStore } from '@/store/modules/file';
+import { computed, h, ref } from 'vue';
+import { NBadge, NDivider, NIcon, NMenu } from 'naive-ui';
 import { fetchGetToMeShare } from '@/service/api/file';
+import { useFileStore } from '@/store/modules/file';
 import type { FileItem, LeftMenuKey } from '@/types/api/file';
 
 const props = defineProps<{
@@ -61,46 +27,54 @@ const mainMenuOptions = computed(() => [
   {
     label: '全部文件',
     key: '0',
-    icon: () => h(NIcon, null, {
-      default: () => h('img', {
-        src: '/png/filesystem/fileicon_all_new.svg',
-        alt: '全部文件',
-        class: 'menu-icon'
+    icon: () =>
+      h(NIcon, null, {
+        default: () =>
+          h('img', {
+            src: '/png/filesystem/fileicon_all_new.svg',
+            alt: '全部文件',
+            class: 'menu-icon'
+          })
       })
-    })
   },
   {
     label: '最近使用',
     key: '5',
-    icon: () => h(NIcon, null, {
-      default: () => h('img', {
-        src: '/png/filesystem/fileicon_time_new.svg',
-        alt: '最近使用',
-        class: 'menu-icon'
+    icon: () =>
+      h(NIcon, null, {
+        default: () =>
+          h('img', {
+            src: '/png/filesystem/fileicon_time_new.svg',
+            alt: '最近使用',
+            class: 'menu-icon'
+          })
       })
-    })
   },
   {
     label: '我分享的',
     key: '2',
-    icon: () => h(NIcon, null, {
-      default: () => h('img', {
-        src: '/png/filesystem/fileicon_share_new.svg',
-        alt: '我分享的',
-        class: 'menu-icon'
+    icon: () =>
+      h(NIcon, null, {
+        default: () =>
+          h('img', {
+            src: '/png/filesystem/fileicon_share_new.svg',
+            alt: '我分享的',
+            class: 'menu-icon'
+          })
       })
-    })
   },
   {
     label: '我的收藏',
     key: '6',
-    icon: () => h(NIcon, null, {
-      default: () => h('img', {
-        src: '/png/filesystem/fileicon_collect.svg',
-        alt: '我的收藏',
-        class: 'menu-icon'
+    icon: () =>
+      h(NIcon, null, {
+        default: () =>
+          h('img', {
+            src: '/png/filesystem/fileicon_collect.svg',
+            alt: '我的收藏',
+            class: 'menu-icon'
+          })
       })
-    })
   },
   {
     label: () => {
@@ -111,24 +85,28 @@ const mainMenuOptions = computed(() => [
       return h('div', { class: 'menu-item-with-dot' }, children);
     },
     key: '3',
-    icon: () => h(NIcon, null, {
-      default: () => h('img', {
-        src: '/png/filesystem/fileicon_sm_new.svg',
-        alt: '分享给我',
-        class: 'menu-icon'
+    icon: () =>
+      h(NIcon, null, {
+        default: () =>
+          h('img', {
+            src: '/png/filesystem/fileicon_sm_new.svg',
+            alt: '分享给我',
+            class: 'menu-icon'
+          })
       })
-    })
   },
   {
     label: '回收站',
     key: '4',
-    icon: () => h(NIcon, null, {
-      default: () => h('img', {
-        src: '/png/filesystem/fileicon_recycle_new.svg',
-        alt: '回收站',
-        class: 'menu-icon'
+    icon: () =>
+      h(NIcon, null, {
+        default: () =>
+          h('img', {
+            src: '/png/filesystem/fileicon_recycle_new.svg',
+            alt: '回收站',
+            class: 'menu-icon'
+          })
       })
-    })
   }
 ]);
 
@@ -137,27 +115,29 @@ const commonUseOptions = computed(() => {
   return props.commonUseList.map(item => ({
     label: item.fileShowName,
     key: String(item.id),
-    icon: () => h(NIcon, null, {
-      default: () => h('img', {
-        src: '/png/filesystem/wenjianjia.svg',
-        alt: item.fileShowName,
-        class: 'menu-icon'
+    icon: () =>
+      h(NIcon, null, {
+        default: () =>
+          h('img', {
+            src: '/png/filesystem/wenjianjia.svg',
+            alt: item.fileShowName,
+            class: 'menu-icon'
+          })
       })
-    })
   }));
 });
 
 // 菜单点击
 function handleMenuClick(key: string) {
-  const menuKey = parseInt(key) as LeftMenuKey;
-  
+  const menuKey = Number.parseInt(key) as LeftMenuKey;
+
   // 检查是否是当前选中项
   if (menuKey === fileStore.leftMenuKey) {
     fileStore.setLeftReloadFlag(true);
   } else {
     fileStore.setLeftMenuKey(menuKey);
   }
-  
+
   fileStore.setCurrentShowPath([]);
   emit('viewFileClick');
 }
@@ -194,6 +174,24 @@ async function checkUnreadStatus() {
 // 初始化
 checkUnreadStatus();
 </script>
+
+<template>
+  <div class="menu-wrapper" :style="{ overflow: barStatus }">
+    <!-- 主导航菜单 -->
+    <NMenu v-model:value="activeKey" :options="mainMenuOptions" :indent="18" @update:value="handleMenuClick" />
+
+    <NDivider />
+
+    <!-- 常用文件标题 -->
+    <div class="common-use-title">常用</div>
+
+    <!-- 常用文件列表 -->
+    <NMenu v-model:value="commonUseKey" :options="commonUseOptions" :indent="18" @update:value="handleCommonUseClick" />
+
+    <!-- 红点提示 -->
+    <NBadge v-if="hasUnRead === '1'" value="" :max="99" class="unread-badge" />
+  </div>
+</template>
 
 <style scoped>
 .menu-wrapper {

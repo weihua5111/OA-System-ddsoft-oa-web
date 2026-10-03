@@ -1,14 +1,36 @@
-﻿<script setup lang="ts">
-import { reactive, ref, onMounted, computed } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NInputNumber, NSelect, NSwitch, NButton, NCheckboxGroup, NCheckbox, NSpace, NSpin, NAlert, NTabs, NTabPane, NTable, NTag, NPopconfirm, NEmpty, NTooltip } from 'naive-ui';
-
-import { $t } from '@/locales';
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue';
 import {
-  fetchGetSystemConfig,
-  fetchUpdateSystemConfig,
+  NAlert,
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTabPane,
+  NTable,
+  NTabs,
+  NTag,
+  NTooltip
+} from 'naive-ui';
+import {
   fetchGetProcessConfig,
-  fetchSaveProcessConfig
+  fetchGetSystemConfig,
+  fetchSaveProcessConfig,
+  fetchUpdateSystemConfig
 } from '@/service/api/system/personal-setting';
+import { $t } from '@/locales';
 
 defineOptions({
   name: 'FlowSetting'
@@ -31,7 +53,7 @@ interface FlowPreference {
   processSortOrder: string;
 }
 
-/** 流程配置类型（用于API调用）*/
+/** 流程配置类型（用于API调用） */
 type ProcessConfig = {
   defaultStartFlow?: string;
   defaultStartFlowName?: string;
@@ -44,7 +66,7 @@ type ProcessConfig = {
   processSortOrder?: string;
   quickComments?: string;
   [key: string]: unknown;
-}
+};
 
 const flowPreference = reactive<FlowPreference>({
   defaultStartFlow: '',
@@ -243,8 +265,10 @@ async function loadData() {
       if (configData.defaultStartFlow) flowPreference.defaultStartFlow = configData.defaultStartFlow;
       if (configData.defaultStartFlowName) flowPreference.defaultStartFlowName = configData.defaultStartFlowName;
       if (configData.autoSaveInterval) flowPreference.autoSaveInterval = Number(configData.autoSaveInterval);
-      if (configData.showProcessDiagram !== undefined) flowPreference.showProcessDiagram = configData.showProcessDiagram === '1';
-      if (configData.confirmBeforeSubmit !== undefined) flowPreference.confirmBeforeSubmit = configData.confirmBeforeSubmit === '1';
+      if (configData.showProcessDiagram !== undefined)
+        flowPreference.showProcessDiagram = configData.showProcessDiagram === '1';
+      if (configData.confirmBeforeSubmit !== undefined)
+        flowPreference.confirmBeforeSubmit = configData.confirmBeforeSubmit === '1';
       if (configData.enableDraftSave !== undefined) flowPreference.enableDraftSave = configData.enableDraftSave === '1';
       if (configData.defaultViewMode) flowPreference.defaultViewMode = Number(configData.defaultViewMode);
       if (configData.processSortField) flowPreference.processSortField = configData.processSortField;
@@ -253,9 +277,10 @@ async function loadData() {
       // 快捷意见
       if (configData.quickComments) {
         try {
-          const comments = typeof configData.quickComments === 'string'
-            ? JSON.parse(configData.quickComments)
-            : configData.quickComments;
+          const comments =
+            typeof configData.quickComments === 'string'
+              ? JSON.parse(configData.quickComments)
+              : configData.quickComments;
           if (Array.isArray(comments)) {
             quickComments.splice(0, quickComments.length, ...comments);
           }
@@ -272,8 +297,10 @@ async function loadData() {
       if (configData.enable企业微信 !== undefined) flowNotifyConfig.enable企业微信 = configData.enable企业微信 === '1';
       if (configData.enable钉钉 !== undefined) flowNotifyConfig.enable钉钉 = configData.enable钉钉 === '1';
       if (configData.notifyOnStart !== undefined) flowNotifyConfig.notifyOnStart = configData.notifyOnStart === '1';
-      if (configData.notifyOnApproval !== undefined) flowNotifyConfig.notifyOnApproval = configData.notifyOnApproval === '1';
-      if (configData.notifyOnComplete !== undefined) flowNotifyConfig.notifyOnComplete = configData.notifyOnComplete === '1';
+      if (configData.notifyOnApproval !== undefined)
+        flowNotifyConfig.notifyOnApproval = configData.notifyOnApproval === '1';
+      if (configData.notifyOnComplete !== undefined)
+        flowNotifyConfig.notifyOnComplete = configData.notifyOnComplete === '1';
       if (configData.notifyOnReject !== undefined) flowNotifyConfig.notifyOnReject = configData.notifyOnReject === '1';
       if (configData.notifyOnCancel !== undefined) flowNotifyConfig.notifyOnCancel = configData.notifyOnCancel === '1';
       if (configData.notifyOnCC !== undefined) flowNotifyConfig.notifyOnCC = configData.notifyOnCC === '1';
@@ -288,10 +315,13 @@ async function loadData() {
       if (configData.allowAddSign !== undefined) signPreference.allowAddSign = configData.allowAddSign === '1';
       if (configData.allowRemoveSign !== undefined) signPreference.allowRemoveSign = configData.allowRemoveSign === '1';
       if (configData.signNotifyType) signPreference.signNotifyType = Number(configData.signNotifyType);
-      if (configData.signRequireReason !== undefined) signPreference.signRequireReason = configData.signRequireReason === '1';
+      if (configData.signRequireReason !== undefined)
+        signPreference.signRequireReason = configData.signRequireReason === '1';
       if (configData.maxAddSignCount) signPreference.maxAddSignCount = Number(configData.maxAddSignCount);
-      if (configData.autoCompleteAfterSign !== undefined) signPreference.autoCompleteAfterSign = configData.autoCompleteAfterSign === '1';
-      if (configData.keepOriginalApprovers !== undefined) signPreference.keepOriginalApprovers = configData.keepOriginalApprovers === '1';
+      if (configData.autoCompleteAfterSign !== undefined)
+        signPreference.autoCompleteAfterSign = configData.autoCompleteAfterSign === '1';
+      if (configData.keepOriginalApprovers !== undefined)
+        signPreference.keepOriginalApprovers = configData.keepOriginalApprovers === '1';
     }
   } finally {
     loading.value = false;
@@ -405,7 +435,9 @@ onMounted(() => {
         <NTabPane name="preference" :tab="$t('page.personalSetting.flowSetting.preference') || '流程偏好'">
           <NCard :bordered="false" size="small" class="mt-16px">
             <template #header>
-              <span class="text-14px font-500">{{ $t('page.personalSetting.flowSetting.preferenceConfig') || '偏好配置' }}</span>
+              <span class="text-14px font-500">
+                {{ $t('page.personalSetting.flowSetting.preferenceConfig') || '偏好配置' }}
+              </span>
             </template>
             <NGrid :cols="2" :x-gap="24" :y-gap="16">
               <NGi>
@@ -429,11 +461,7 @@ onMounted(() => {
               </NGi>
               <NGi>
                 <NFormItem :label="$t('page.personalSetting.flowSetting.defaultViewMode') || '默认视图模式'">
-                  <NSelect
-                    v-model:value="flowPreference.defaultViewMode"
-                    :options="viewModeOptions"
-                    class="w-150px"
-                  />
+                  <NSelect v-model:value="flowPreference.defaultViewMode" :options="viewModeOptions" class="w-150px" />
                 </NFormItem>
               </NGi>
               <NGi>
@@ -446,7 +474,7 @@ onMounted(() => {
                   <NSelect
                     v-model:value="flowPreference.processSortOrder"
                     :options="sortOrderOptions"
-                    class="w-100px ml-8px"
+                    class="ml-8px w-100px"
                   />
                 </NFormItem>
               </NGi>
@@ -467,7 +495,7 @@ onMounted(() => {
               </NGi>
             </NGrid>
             <div class="mt-16px">
-              <NButton type="primary" @click="handleSavePreference" :loading="saving">
+              <NButton type="primary" :loading="saving" @click="handleSavePreference">
                 {{ $t('common.save') }}
               </NButton>
             </div>
@@ -479,7 +507,9 @@ onMounted(() => {
           <NCard :bordered="false" size="small" class="mt-16px">
             <template #header>
               <div class="flex items-center justify-between">
-                <span class="text-14px font-500">{{ $t('page.personalSetting.flowSetting.quickCommentManage') || '快捷意见管理' }}</span>
+                <span class="text-14px font-500">
+                  {{ $t('page.personalSetting.flowSetting.quickCommentManage') || '快捷意见管理' }}
+                </span>
                 <NButton size="small" type="primary" @click="addComment">
                   <template #icon>
                     <span class="i-ant-design-plus-outlined" />
@@ -489,11 +519,14 @@ onMounted(() => {
               </div>
             </template>
             <NAlert type="info" class="mb-16px">
-              {{ $t('page.personalSetting.flowSetting.quickCommentTip') || '快捷意见可在流程审批时快速选择使用，支持增删改和排序。' }}
+              {{
+                $t('page.personalSetting.flowSetting.quickCommentTip') ||
+                '快捷意见可在流程审批时快速选择使用，支持增删改和排序。'
+              }}
             </NAlert>
 
             <!-- 添加新意见 -->
-            <div v-if="isAddingComment" class="mb-16px p-16px border border-radius-8px bg-gray-50">
+            <div v-if="isAddingComment" class="border-radius-8px mb-16px border bg-gray-50 p-16px">
               <NInput
                 v-model:value="newCommentContent"
                 type="textarea"
@@ -566,9 +599,7 @@ onMounted(() => {
                           <NButton size="tiny" @click="editComment(item)">
                             {{ $t('common.edit') || '编辑' }}
                           </NButton>
-                          <NPopconfirm
-                            @positive-click="deleteComment(index)"
-                          >
+                          <NPopconfirm @positive-click="deleteComment(index)">
                             <template #trigger>
                               <NButton size="tiny" type="error">
                                 {{ $t('common.delete') || '删除' }}
@@ -586,7 +617,7 @@ onMounted(() => {
             <NEmpty v-else :description="$t('page.personalSetting.flowSetting.noQuickComment') || '暂无快捷意见'" />
 
             <div v-if="quickComments.length > 0" class="mt-16px">
-              <NButton type="primary" @click="handleSaveQuickComments" :loading="saving">
+              <NButton type="primary" :loading="saving" @click="handleSaveQuickComments">
                 {{ $t('common.save') }}
               </NButton>
             </div>
@@ -597,7 +628,9 @@ onMounted(() => {
         <NTabPane name="notification" :tab="$t('page.personalSetting.flowSetting.notification') || '流程通知'">
           <NCard :bordered="false" size="small" class="mt-16px">
             <template #header>
-              <span class="text-14px font-500">{{ $t('page.personalSetting.flowSetting.notifyType') || '通知方式' }}</span>
+              <span class="text-14px font-500">
+                {{ $t('page.personalSetting.flowSetting.notifyType') || '通知方式' }}
+              </span>
             </template>
             <NGrid :cols="3" :x-gap="24" :y-gap="16">
               <NGi>
@@ -635,7 +668,9 @@ onMounted(() => {
 
           <NCard :bordered="false" size="small" class="mt-16px">
             <template #header>
-              <span class="text-14px font-500">{{ $t('page.personalSetting.flowSetting.notifyEvent') || '通知事件' }}</span>
+              <span class="text-14px font-500">
+                {{ $t('page.personalSetting.flowSetting.notifyEvent') || '通知事件' }}
+              </span>
             </template>
             <NGrid :cols="3" :x-gap="24" :y-gap="16">
               <NGi>
@@ -673,7 +708,9 @@ onMounted(() => {
 
           <NCard :bordered="false" size="small" class="mt-16px">
             <template #header>
-              <span class="text-14px font-500">{{ $t('page.personalSetting.flowSetting.notifyAdvanced') || '高级设置' }}</span>
+              <span class="text-14px font-500">
+                {{ $t('page.personalSetting.flowSetting.notifyAdvanced') || '高级设置' }}
+              </span>
             </template>
             <NGrid :cols="2" :x-gap="24" :y-gap="16">
               <NGi>
@@ -698,7 +735,9 @@ onMounted(() => {
                 <NFormItem :label="$t('page.personalSetting.flowSetting.filterKeywords') || '过滤关键词'">
                   <NInput
                     v-model:value="flowNotifyConfig.notifyFilterKeywords"
-                    :placeholder="$t('page.personalSetting.flowSetting.filterKeywordsPlaceholder') || '多个关键词用逗号分隔'"
+                    :placeholder="
+                      $t('page.personalSetting.flowSetting.filterKeywordsPlaceholder') || '多个关键词用逗号分隔'
+                    "
                     class="w-400px"
                   />
                 </NFormItem>
@@ -717,7 +756,7 @@ onMounted(() => {
               </NGi>
             </NGrid>
             <div class="mt-16px">
-              <NButton type="primary" @click="handleSaveNotifyConfig" :loading="saving">
+              <NButton type="primary" :loading="saving" @click="handleSaveNotifyConfig">
                 {{ $t('common.save') }}
               </NButton>
             </div>
@@ -728,10 +767,15 @@ onMounted(() => {
         <NTabPane name="signPreference" :tab="$t('page.personalSetting.flowSetting.signPreference') || '加签/减签'">
           <NCard :bordered="false" size="small" class="mt-16px">
             <template #header>
-              <span class="text-14px font-500">{{ $t('page.personalSetting.flowSetting.signConfig') || '加签/减签配置' }}</span>
+              <span class="text-14px font-500">
+                {{ $t('page.personalSetting.flowSetting.signConfig') || '加签/减签配置' }}
+              </span>
             </template>
             <NAlert type="info" class="mb-16px">
-              {{ $t('page.personalSetting.flowSetting.signTip') || '配置流程加签和减签的偏好设置，包括权限、通知方式和限制条件。' }}
+              {{
+                $t('page.personalSetting.flowSetting.signTip') ||
+                '配置流程加签和减签的偏好设置，包括权限、通知方式和限制条件。'
+              }}
             </NAlert>
             <NGrid :cols="2" :x-gap="24" :y-gap="16">
               <NGi>
@@ -775,7 +819,7 @@ onMounted(() => {
               </NGi>
             </NGrid>
             <div class="mt-16px">
-              <NButton type="primary" @click="handleSaveSignPreference" :loading="saving">
+              <NButton type="primary" :loading="saving" @click="handleSaveSignPreference">
                 {{ $t('common.save') }}
               </NButton>
             </div>

@@ -8,9 +8,30 @@
  * 3. 单选模式 - 选择一个流程后确定
  */
 import { defineOptions } from 'vue';
-import { ref, reactive } from 'vue';
-import { NModal, NLayout, NLayoutSider, NLayoutContent, NInput, NButton, NSpin, NDataTable, NTree, NPagination, NSpace, useMessage } from 'naive-ui';
+import { reactive, ref } from 'vue';
+import {
+  NButton,
+  NDataTable,
+  NInput,
+  NLayout,
+  NLayoutContent,
+  NLayoutSider,
+  NModal,
+  NPagination,
+  NSpace,
+  NSpin,
+  NTree,
+  useMessage
+} from 'naive-ui';
 
+const props = defineProps<{
+  visible: boolean;
+}>();
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'ok', value: FlowItem[]): void;
+}>();
 
 defineOptions({ name: 'FlowModal' });
 
@@ -33,15 +54,6 @@ interface TreeNode {
   children?: TreeNode[];
   instNum?: number;
 }
-
-const props = defineProps<{
-  visible: boolean;
-}>();
-
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  (e: 'ok', value: FlowItem[]): void;
-}>();
 
 // ==================== 状态定义 ====================
 
@@ -211,10 +223,10 @@ defineExpose({
     :width="1000"
     :mask-closable="false"
     preset="card"
-    @positive-click="handleSubmit"
-    @negative-click="handleCancel"
     positive-text="确定"
     negative-text="取消"
+    @positive-click="handleSubmit"
+    @negative-click="handleCancel"
   >
     <NLayout has-sider style="height: 600px; background: rgb(var(--container-bg-color)); border-radius: 12px">
       <!-- 左侧分类树 -->
@@ -235,11 +247,17 @@ defineExpose({
 
       <!-- 右侧流程列表 -->
       <NLayoutContent
-        style="background: rgb(var(--container-bg-color)); margin-left: 16px; height: 600px; overflow: auto; border-radius: 12px"
+        style="
+          background: rgb(var(--container-bg-color));
+          margin-left: 16px;
+          height: 600px;
+          overflow: auto;
+          border-radius: 12px;
+        "
         content-style="padding: 0;"
       >
         <!-- 搜索工具栏 -->
-        <div style="padding: 10px; display: flex; justify-content: flex-end;">
+        <div style="padding: 10px; display: flex; justify-content: flex-end">
           <NInput
             v-model:value="searchName"
             placeholder="工作名称"
@@ -251,9 +269,7 @@ defineExpose({
               <NIcon :component="SearchOutline" aria-hidden="true" />
             </template>
           </NInput>
-          <NButton type="primary" style="margin-left: 8px" @click="handleSearch">
-            搜索
-          </NButton>
+          <NButton type="primary" style="margin-left: 8px" @click="handleSearch">搜索</NButton>
         </div>
 
         <!-- 流程列表 -->
@@ -273,7 +289,7 @@ defineExpose({
         </NSpin>
 
         <!-- 分页 -->
-        <div style="padding: 16px; display: flex; justify-content: flex-end;">
+        <div style="padding: 16px; display: flex; justify-content: flex-end">
           <NPagination
             v-model:page="pagination.page"
             v-model:page-size="pagination.pageSize"

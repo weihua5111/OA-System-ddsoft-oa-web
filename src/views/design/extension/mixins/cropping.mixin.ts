@@ -1,53 +1,50 @@
-﻿import { containsPoint } from '@/views/design/utils/utility'
-import { CLIPPATHS, ClipPathType } from '@/views/design/configs/key'
-import { defaultControls } from '@/views/design/app/fabricControls'
-import { fireCropImageEvent } from '@/views/design/extension/controls/cropping/cropping.controls.handlers'
-import { config, Object as FabricObject, Path, util, Canvas, Point, TPointerEventInfo, TPointerEvent, Image, } from 'fabric'
-
+import type { Image, TPointerEvent, TPointerEventInfo } from 'fabric';
+import { Canvas, Object as FabricObject, Path, Point, config, util } from 'fabric';
+import { containsPoint } from '@/views/design/utils/utility';
+import type { ClipPathType } from '@/views/design/configs/key';
+import { CLIPPATHS } from '@/views/design/configs/key';
+import { defaultControls } from '@/views/design/app/fabricControls';
+import { fireCropImageEvent } from '@/views/design/extension/controls/cropping/cropping.controls.handlers';
 
 export function isolateObjectForEdit(context: FabricObject) {
-  const { canvas } = context
-  if (!canvas) return
-  context.hoverCursor = FabricObject.prototype.hoverCursor
+  const { canvas } = context;
+  if (!canvas) return;
+  context.hoverCursor = FabricObject.prototype.hoverCursor;
   canvas.requestRenderAll();
-  const deselect = context.onDeselect
+  const deselect = context.onDeselect;
   context.onDeselect = (...args: any) => {
-    deselect.call(context, ...args)
-    return true
+    deselect.call(context, ...args);
+    return true;
   };
 }
-  
 
 export function unisolateObjectForEdit(context: FabricObject) {
-  const { canvas } = context
-  if (!canvas) return
+  const { canvas } = context;
+  if (!canvas) return;
   canvas.requestRenderAll();
-  const deselect = context.onDeselect
+  const deselect = context.onDeselect;
   context.onDeselect = (...args: any) => {
-    deselect.call(context, ...args)
+    deselect.call(context, ...args);
     return false;
   };
 }
 
-
 function canvasMouseUp() {
   // @ts-ignore
   delete this.__targetlessCanvasDrag;
-   // @ts-ignore
+  // @ts-ignore
   this.defaultCursor = this.__defaultCursor;
-   // @ts-ignore
+  // @ts-ignore
   delete this.__defaultCursor;
 }
-
 
 function canvasMouseDown(e: TPointerEventInfo<TPointerEvent>) {
   const target = e.target;
   // @ts-ignore
-  const activeObject = this.getActiveObject()
+  const activeObject = this.getActiveObject();
   if (!activeObject) return;
 
-  if ((!target || (activeObject.id !== target.id)) && activeObject.isCropping) {
-
+  if ((!target || activeObject.id !== target.id) && activeObject.isCropping) {
     const { tlS, trS, blS, brS } = activeObject.oCoords;
     const vs = [
       { x: tlS.x, y: tlS.y },
@@ -55,9 +52,9 @@ function canvasMouseDown(e: TPointerEventInfo<TPointerEvent>) {
       { x: brS.x, y: brS.y },
       { x: blS.x, y: blS.y }
     ];
-    if (activeObject.__corner) return
+    if (activeObject.__corner) return;
     const pointer = activeObject.canvas.getPointer(e, true);
-    const checkClickInside = containsPoint(pointer, vs)
+    const checkClickInside = containsPoint(pointer, vs);
     if (checkClickInside) {
       activeObject.resetCropModeAnchors();
       activeObject.canvas.__targetlessCanvasDrag = true;
@@ -65,30 +62,29 @@ function canvasMouseDown(e: TPointerEventInfo<TPointerEvent>) {
       activeObject.canvas.defaultCursor = 'move';
       activeObject.canvas.selectable = false;
       activeObject.canvas.evented = false;
-      return
+      return;
     }
     if (activeObject.cropPath) {
-      const clipPath = new Path(activeObject.cropPath)
+      const clipPath = new Path(activeObject.cropPath);
       // clipPath.set({left: -clipPath.width/2, top: -clipPath.height/2})
-      activeObject.set({clipPath, width: clipPath.width, height: clipPath.height})
+      activeObject.set({ clipPath, width: clipPath.width, height: clipPath.height });
     }
-    activeObject.onDeselectEvent()
-    activeObject.isCropping = false
-    activeObject.canvas.defaultCursor = 'default'
-    activeObject.canvas.renderAll()
+    activeObject.onDeselectEvent();
+    activeObject.isCropping = false;
+    activeObject.canvas.defaultCursor = 'default';
+    activeObject.canvas.renderAll();
   }
 }
 
- 
 export function canvasMouseMove({ e }: TPointerEventInfo<MouseEvent>) {
-   // @ts-ignore
-  const activeObject = this.getActiveObject() as Image
+  // @ts-ignore
+  const activeObject = this.getActiveObject() as Image;
   if (!activeObject || !activeObject.canvas?.__targetlessCanvasDrag || e.type !== 'mousemove' || !activeObject) {
     return;
   }
   const point = {
     x: e.movementX,
-    y: e.movementY,
+    y: e.movementY
   };
   const objM = activeObject.calcTransformMatrix();
   const canvasM = activeObject.canvas.viewportTransform;
@@ -102,7 +98,6 @@ export function canvasMouseMove({ e }: TPointerEventInfo<MouseEvent>) {
   activeObject.canvas.requestRenderAll();
 }
 
-
 export function addCropImageInteractions() {
   const cropping: any = {
     cropBorderColor: '#43b9d3',
@@ -110,7 +105,7 @@ export function addCropImageInteractions() {
     cropCornerStyle: 'default',
     cropDarkLayer: '#16191e',
     cropLinesColor: '#f6f7fa',
-    croppingBeforeVals: ['stroke', 'strokeWidth', 'cornerSize'], 
+    croppingBeforeVals: ['stroke', 'strokeWidth', 'cornerSize'],
     bindCropModeHandlers() {
       this.unbindCropModeHandlers();
       this.on('moving', this.cropModeHandlerMoveImage);
@@ -134,8 +129,8 @@ export function addCropImageInteractions() {
     },
 
     onDeselectEvent() {
-      const fabricCanvas = this.canvas
-      if (!fabricCanvas) return
+      const fabricCanvas = this.canvas;
+      if (!fabricCanvas) return;
       unisolateObjectForEdit(this);
       delete this.lastEventTop;
       delete this.lastEventLeft;
@@ -143,14 +138,14 @@ export function addCropImageInteractions() {
       fabricCanvas.centeredKey = Canvas.prototype.centeredKey;
       fabricCanvas.altActionKey = Canvas.prototype.altActionKey;
       fabricCanvas.selection = true;
-      this.controls = defaultControls()
+      this.controls = defaultControls();
       this.setCoords();
       fireCropImageEvent(this);
     },
 
     _drawDarkLayer(ctx: CanvasRenderingContext2D) {
-      const shouldNotDraw = !this.isCropping && !this.isInPerspectiveMode
-      if (shouldNotDraw || this === this.canvas.backgroundImage) return
+      const shouldNotDraw = !this.isCropping && !this.isInPerspectiveMode;
+      if (shouldNotDraw || this === this.canvas.backgroundImage) return;
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.globalAlpha = 0.5;
@@ -173,25 +168,25 @@ export function addCropImageInteractions() {
       ctx.beginPath();
       ctx.moveTo(-w / 2 + w / 3, -h / 2);
       ctx.lineTo(-w / 2 + w / 3, h / 2);
-      ctx.moveTo(-w / 2 + 2 * w / 3, -h / 2);
-      ctx.lineTo(-w / 2 + 2 * w / 3, h / 2);
+      ctx.moveTo(-w / 2 + (2 * w) / 3, -h / 2);
+      ctx.lineTo(-w / 2 + (2 * w) / 3, h / 2);
       ctx.moveTo(-w / 2, -h / 2 + h / 3);
       ctx.lineTo(w / 2, -h / 2 + h / 3);
-      ctx.moveTo(-w / 2, -h / 2 + 2 * h / 3);
-      ctx.lineTo(w / 2, -h / 2 + 2 * h / 3);
+      ctx.moveTo(-w / 2, -h / 2 + (2 * h) / 3);
+      ctx.lineTo(w / 2, -h / 2 + (2 * h) / 3);
       ctx.scale(1 / (this.scaleX * zoom), 1 / (this.scaleY * zoom));
       ctx.stroke();
       ctx.restore();
     },
 
     _drawCroppingPath(ctx: CanvasRenderingContext2D) {
-      if (!this.__isCropping || !this.canvas || !this.cropKey) return
+      if (!this.__isCropping || !this.canvas || !this.cropKey) return;
       const zoom = this.canvas.getZoom() * config.devicePixelRatio;
       ctx.save();
       ctx.lineWidth = 1;
       ctx.globalAlpha = 1;
-      ctx.strokeStyle = this.cropLinesColor;;
-      this.cropPath = CLIPPATHS[this.cropKey as ClipPathType].createPath(this.width, this.height)
+      ctx.strokeStyle = this.cropLinesColor;
+      this.cropPath = CLIPPATHS[this.cropKey as ClipPathType].createPath(this.width, this.height);
       ctx.stroke(new Path2D(this.cropPath));
       ctx.scale(1 / (this.scaleX * zoom), 1 / (this.scaleY * zoom));
       ctx.restore();
@@ -223,7 +218,7 @@ export function addCropImageInteractions() {
         target.cropAnchorPoint = target.translateToOriginPoint(
           target.getCenterPoint(),
           transform.originX,
-          transform.originY,
+          transform.originY
         );
       }
     },
@@ -246,16 +241,14 @@ export function addCropImageInteractions() {
       if (cropX < 0) {
         limitChangeVector.x = -this.cropX;
         cropX = 0;
-      } 
-      else if (cropX + this.width > width) {
+      } else if (cropX + this.width > width) {
         cropX = width - this.width;
         limitChangeVector.x = width - this.cropX - this.width;
       }
       if (cropY < 0) {
         limitChangeVector.y = -this.cropY;
         cropY = 0;
-      } 
-      else if (cropY + this.height > height) {
+      } else if (cropY + this.height > height) {
         cropY = height - this.height;
         limitChangeVector.y = height - this.cropY - this.height;
       }
@@ -265,7 +258,7 @@ export function addCropImageInteractions() {
       this.lastLeft = this.left;
       this.top = this.lastEventTop;
       this.left = this.lastEventLeft;
-    },
-  }
-  return cropping
+    }
+  };
+  return cropping;
 }

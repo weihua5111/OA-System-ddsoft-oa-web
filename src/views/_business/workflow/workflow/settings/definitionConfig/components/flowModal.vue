@@ -1,97 +1,28 @@
-<template>
-  <NModal
-    v-model:show="dialogVisible"
-    preset="card"
-    title="选择流程"
-    :style="{ width: '900px' }"
-    :mask-closable="false"
-    @close="handleClose"
-  >
-    <div class="flow-modal-content">
-      <NGrid :cols="24" :x-gap="16">
-        <NGi :span="6">
-          <div class="category-panel">
-            <div class="panel-header">流程分类</div>
-            <NInput
-              v-model:value="categorySearch"
-              placeholder="搜索分类"
-              clearable
-              class="mb-10"
-            >
-              <template #prefix>
-                <NIcon aria-hidden="true"><SearchOutline /></NIcon>
-              </template>
-            </NInput>
-            <NSpin :show="categoryLoading">
-              <NTree
-                ref="categoryTreeRef"
-                :data="categoryTree"
-                :default-expand-all="true"
-                block-line
-                selectable
-                @update:selected-keys="handleCategoryClick"
-              />
-            </NSpin>
-          </div>
-        </NGi>
-        <NGi :span="18">
-          <div class="flow-list-panel">
-            <div class="panel-header">
-              <span>流程列表</span>
-              <NInput
-                v-model:value="flowSearch"
-                placeholder="搜索流程名称"
-                clearable
-                style="width: 200px"
-                @update:value="handleFlowSearch"
-              >
-                <template #prefix>
-                  <NIcon aria-hidden="true"><SearchOutline /></NIcon>
-                </template>
-              </NInput>
-            </div>
-            <NSpin :show="flowLoading">
-              <NDataTable
-                ref="flowTableRef"
-                :columns="columns"
-                :data="filteredFlowList"
-                :row-key="(row: FlowItem) => row.id"
-                :row-props="() => ({ style: 'cursor: pointer' })"
-                :pagination="false"
-                @update:checked-row-keys="handleSelectionChange"
-              />
-            </NSpin>
-          </div>
-        </NGi>
-      </NGrid>
-    </div>
-    <template #footer>
-      <NSpace justify="end">
-        <NButton @click="handleCancel">取消</NButton>
-        <NButton type="primary" @click="handleConfirm">确定</NButton>
-      </NSpace>
-    </template>
-  </NModal>
-</template>
-
 <script setup lang="ts">
 /**
  * 流程选择弹窗组件
  */
-import { ref, computed, watch } from 'vue';
-import { NModal, NGrid, NGi, NInput, NIcon, NTree, NDataTable, NButton, NSpace, NSpin, useMessage } from 'naive-ui';
-
-import {
-  SearchOutline
-} from '@vicons/ionicons5';;;
+import { computed, ref, watch } from 'vue';
+import { NButton, NDataTable, NGi, NGrid, NIcon, NInput, NModal, NSpace, NSpin, NTree, useMessage } from 'naive-ui';
+import { SearchOutline } from '@vicons/ionicons5';
 import { fetchCategoryDeployTree, fetchLoadProcs } from '@/service/api/workflow';
+
+const props = withDefaults(defineProps<Props>(), {
+  visible: false
+});
+
+const emit = defineEmits<{
+  confirm: [flows: FlowItem[]];
+  cancel: [];
+  'update:visible': [value: boolean];
+}>();
 
 const message = useMessage();
 
 // Types
 interface FlowItem {
   id: string;
-  modelid?: string;  // 添加 modelid 字段用于获取步骤
+  modelid?: string; // 添加 modelid 字段用于获取步骤
   name: string;
   version: string;
   categoryName?: string;
@@ -110,16 +41,6 @@ interface CategoryTreeNode {
 interface Props {
   visible?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  visible: false
-});
-
-const emit = defineEmits<{
-  confirm: [flows: FlowItem[]];
-  cancel: [];
-  'update:visible': [value: boolean];
-}>();
 
 defineOptions({ name: 'FlowModal' });
 
@@ -215,7 +136,7 @@ async function fetchFlows() {
     if (res.data && res.data.list) {
       flowList.value = res.data.list.map((item: any) => ({
         id: item.id || item.flowId,
-        modelid: item.id || item.flowId,  // 添加 modelid 字段
+        modelid: item.id || item.flowId, // 添加 modelid 字段
         name: item.name || item.flowName,
         version: item.version || 'v1.0',
         categoryName: item.catename || item.categoryName,
@@ -224,7 +145,7 @@ async function fetchFlows() {
     } else if (res.data && res.data.records) {
       flowList.value = res.data.records.map((item: any) => ({
         id: item.id || item.flowId,
-        modelid: item.id || item.flowId,  // 添加 modelid 字段
+        modelid: item.id || item.flowId, // 添加 modelid 字段
         name: item.name || item.flowName,
         version: item.version || 'v1.0',
         categoryName: item.catename || item.categoryName,
@@ -233,7 +154,7 @@ async function fetchFlows() {
     } else if (Array.isArray(res.data)) {
       flowList.value = res.data.map((item: any) => ({
         id: item.id || item.flowId,
-        modelid: item.id || item.flowId,  // 添加 modelid 字段
+        modelid: item.id || item.flowId, // 添加 modelid 字段
         name: item.name || item.flowName,
         version: item.version || 'v1.0',
         categoryName: item.catename || item.categoryName,
@@ -256,12 +177,12 @@ const filteredFlowList = computed(() => {
   let result = flowList.value;
 
   if (selectedCategoryId.value) {
-    result = result.filter((flow) => flow.categoryId === selectedCategoryId.value);
+    result = result.filter(flow => flow.categoryId === selectedCategoryId.value);
   }
 
   if (flowSearch.value) {
     const keyword = flowSearch.value.toLowerCase();
-    result = result.filter((flow) => flow.name.toLowerCase().includes(keyword));
+    result = result.filter(flow => flow.name.toLowerCase().includes(keyword));
   }
 
   return result;
@@ -270,7 +191,7 @@ const filteredFlowList = computed(() => {
 // Watch props.visible
 watch(
   () => props.visible,
-  (val) => {
+  val => {
     dialogVisible.value = val;
     if (val) {
       fetchCategories();
@@ -279,7 +200,7 @@ watch(
   }
 );
 
-watch(dialogVisible, (val) => {
+watch(dialogVisible, val => {
   emit('update:visible', val);
 });
 
@@ -339,6 +260,77 @@ const show = () => {
 
 defineExpose({ show });
 </script>
+
+<template>
+  <NModal
+    v-model:show="dialogVisible"
+    preset="card"
+    title="选择流程"
+    :style="{ width: '900px' }"
+    :mask-closable="false"
+    @close="handleClose"
+  >
+    <div class="flow-modal-content">
+      <NGrid :cols="24" :x-gap="16">
+        <NGi :span="6">
+          <div class="category-panel">
+            <div class="panel-header">流程分类</div>
+            <NInput v-model:value="categorySearch" placeholder="搜索分类" clearable class="mb-10">
+              <template #prefix>
+                <NIcon aria-hidden="true"><SearchOutline /></NIcon>
+              </template>
+            </NInput>
+            <NSpin :show="categoryLoading">
+              <NTree
+                ref="categoryTreeRef"
+                :data="categoryTree"
+                :default-expand-all="true"
+                block-line
+                selectable
+                @update:selected-keys="handleCategoryClick"
+              />
+            </NSpin>
+          </div>
+        </NGi>
+        <NGi :span="18">
+          <div class="flow-list-panel">
+            <div class="panel-header">
+              <span>流程列表</span>
+              <NInput
+                v-model:value="flowSearch"
+                placeholder="搜索流程名称"
+                clearable
+                style="width: 200px"
+                @update:value="handleFlowSearch"
+              >
+                <template #prefix>
+                  <NIcon aria-hidden="true"><SearchOutline /></NIcon>
+                </template>
+              </NInput>
+            </div>
+            <NSpin :show="flowLoading">
+              <NDataTable
+                ref="flowTableRef"
+                :columns="columns"
+                :data="filteredFlowList"
+                :row-key="(row: FlowItem) => row.id"
+                :row-props="() => ({ style: 'cursor: pointer' })"
+                :pagination="false"
+                @update:checked-row-keys="handleSelectionChange"
+              />
+            </NSpin>
+          </div>
+        </NGi>
+      </NGrid>
+    </div>
+    <template #footer>
+      <NSpace justify="end">
+        <NButton @click="handleCancel">取消</NButton>
+        <NButton type="primary" @click="handleConfirm">确定</NButton>
+      </NSpace>
+    </template>
+  </NModal>
+</template>
 
 <style scoped lang="scss">
 .flow-modal-content {

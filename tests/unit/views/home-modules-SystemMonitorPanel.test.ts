@@ -3,7 +3,7 @@
  * 首页系统状态监控
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const mockMonitorData = {
   poolUsage: 45,
@@ -15,14 +15,43 @@ const mockMonitorData = {
   heapUsed: '256MB',
   heapMax: '512MB',
   youngGC: 15,
-  fullGC: 2,
+  fullGC: 2
 };
 
 const monitorItems = [
-  { key: 'pool', label: '连接池', icon: 'ant-design:database-outlined', value: () => mockMonitorData.poolUsage, unit: '%', color: '#1890ff' },
-  { key: 'memory', label: '内存', icon: 'ant-design:appstore-outlined', value: () => mockMonitorData.memoryUsage, unit: '%', color: '#52c41a' },
-  { key: 'thread', label: '线程', icon: 'ant-design:cluster-outlined', value: () => mockMonitorData.threadCount, unit: '', max: () => mockMonitorData.maxThreads, color: '#722ed1' },
-  { key: 'gc', label: 'Young GC', icon: 'ant-design:delete-outlined', value: () => mockMonitorData.youngGC, unit: '次', color: '#fa8c16' },
+  {
+    key: 'pool',
+    label: '连接池',
+    icon: 'ant-design:database-outlined',
+    value: () => mockMonitorData.poolUsage,
+    unit: '%',
+    color: '#1890ff'
+  },
+  {
+    key: 'memory',
+    label: '内存',
+    icon: 'ant-design:appstore-outlined',
+    value: () => mockMonitorData.memoryUsage,
+    unit: '%',
+    color: '#52c41a'
+  },
+  {
+    key: 'thread',
+    label: '线程',
+    icon: 'ant-design:cluster-outlined',
+    value: () => mockMonitorData.threadCount,
+    unit: '',
+    max: () => mockMonitorData.maxThreads,
+    color: '#722ed1'
+  },
+  {
+    key: 'gc',
+    label: 'Young GC',
+    icon: 'ant-design:delete-outlined',
+    value: () => mockMonitorData.youngGC,
+    unit: '次',
+    color: '#fa8c16'
+  }
 ];
 
 describe('系统监控 - 数据展示', () => {
@@ -66,8 +95,8 @@ describe('系统监控 - 内存监控', () => {
   });
 
   it('使用量应小于最大值', () => {
-    const used = parseInt(mockMonitorData.heapUsed);
-    const max = parseInt(mockMonitorData.heapMax);
+    const used = Number.parseInt(mockMonitorData.heapUsed);
+    const max = Number.parseInt(mockMonitorData.heapMax);
     expect(used).toBeLessThan(max);
   });
 });
@@ -88,17 +117,17 @@ describe('系统监控 - GC监控', () => {
 
 describe('系统监控 - 状态判断', () => {
   it('正常状态阈值应正确', () => {
-    const getStatusType = (usage: number) => usage > 80 ? 'exception' : usage > 60 ? 'warning' : 'normal';
+    const getStatusType = (usage: number) => (usage > 80 ? 'exception' : usage > 60 ? 'warning' : 'normal');
     expect(getStatusType(45)).toBe('normal');
   });
 
   it('警告状态阈值应正确', () => {
-    const getStatusType = (usage: number) => usage > 80 ? 'exception' : usage > 60 ? 'warning' : 'normal';
+    const getStatusType = (usage: number) => (usage > 80 ? 'exception' : usage > 60 ? 'warning' : 'normal');
     expect(getStatusType(65)).toBe('warning');
   });
 
   it('异常状态阈值应正确', () => {
-    const getStatusType = (usage: number) => usage > 80 ? 'exception' : usage > 60 ? 'warning' : 'normal';
+    const getStatusType = (usage: number) => (usage > 80 ? 'exception' : usage > 60 ? 'warning' : 'normal');
     expect(getStatusType(85)).toBe('exception');
   });
 });

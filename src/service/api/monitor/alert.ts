@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 告警管理 API - Alert Management API
  *
  * 提供资源监测告警、内存泄漏检测、WebSocket连接监控等功能
@@ -203,7 +203,9 @@ export function fetchConnectionPoolStats(project: ProjectType = 'srjeeping') {
  */
 export function cleanupConnectionPool(project: ProjectType) {
   const config = projectConfig[project];
-  return request.post<{ result: ConnectionPoolCleanupResult }>(`${config.baseUrl}${config.apiPrefix}/connectionPool/cleanup`);
+  return request.post<{ result: ConnectionPoolCleanupResult }>(
+    `${config.baseUrl}${config.apiPrefix}/connectionPool/cleanup`
+  );
 }
 
 /**
@@ -219,7 +221,9 @@ export function fetchSmartCleanerStats(project: ProjectType = 'srjeeping') {
  */
 export function fetchSmartConnectionPoolCleanerStats(project: ProjectType = 'srjeeping') {
   const config = projectConfig[project];
-  return request.get<{ stats: SmartCleanerStats }>(`${config.baseUrl}${config.apiPrefix}/smartConnectionPoolCleaner/stats`);
+  return request.get<{ stats: SmartCleanerStats }>(
+    `${config.baseUrl}${config.apiPrefix}/smartConnectionPoolCleaner/stats`
+  );
 }
 
 /**
@@ -353,9 +357,9 @@ export function triggerLeakDetection(project: ProjectType = 'srjeeping') {
  */
 export function fetchCleanupHistory(project: ProjectType = 'srjeeping') {
   const config = projectConfig[project];
-  return request.get<{ history: Array<{ timestamp: number; beforeThreadCount: number; afterThreadCount: number; cleanedCount: number }> }>(
-    `${config.baseUrl}${config.apiPrefix}/leak/cleanupHistory`
-  );
+  return request.get<{
+    history: Array<{ timestamp: number; beforeThreadCount: number; afterThreadCount: number; cleanedCount: number }>;
+  }>(`${config.baseUrl}${config.apiPrefix}/leak/cleanupHistory`);
 }
 
 /**
@@ -363,9 +367,7 @@ export function fetchCleanupHistory(project: ProjectType = 'srjeeping') {
  */
 export function fetchConnectionPoolInfo(project: ProjectType = 'srjeeping') {
   const config = projectConfig[project];
-  return request.get<{ pool: Record<string, any> }>(
-    `${config.baseUrl}${config.apiPrefix}/leak/connectionPool`
-  );
+  return request.get<{ pool: Record<string, any> }>(`${config.baseUrl}${config.apiPrefix}/leak/connectionPool`);
 }
 
 /**

@@ -2,8 +2,8 @@
  * 数据库管理页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/database', () => ({
   fetchConnectionList: vi.fn(),
@@ -38,8 +38,26 @@ const DATABASE_PORTS: Record<string, number> = {
 
 const mockConnectionList = {
   list: [
-    { id: '1', name: '生产数据库', type: 'mysql', host: '192.168.1.100', port: 3306, database: 'production', status: 'connected', createTime: '2024-01-01' },
-    { id: '2', name: '测试数据库', type: 'postgresql', host: '192.168.1.101', port: 5432, database: 'test', status: 'disconnected', createTime: '2024-01-02' }
+    {
+      id: '1',
+      name: '生产数据库',
+      type: 'mysql',
+      host: '192.168.1.100',
+      port: 3306,
+      database: 'production',
+      status: 'connected',
+      createTime: '2024-01-01'
+    },
+    {
+      id: '2',
+      name: '测试数据库',
+      type: 'postgresql',
+      host: '192.168.1.101',
+      port: 5432,
+      database: 'test',
+      status: 'disconnected',
+      createTime: '2024-01-02'
+    }
   ],
   total: 2
 };
@@ -71,16 +89,16 @@ describe('数据库管理 - 页面加载测试', () => {
 
 describe('数据库管理 - 数据库类型测试', () => {
   it('应正确显示数据库类型标签', () => {
-    expect(DATABASE_TYPE_LABELS['mysql']).toBe('MySQL');
-    expect(DATABASE_TYPE_LABELS['postgresql']).toBe('PostgreSQL');
-    expect(DATABASE_TYPE_LABELS['oracle']).toBe('Oracle');
+    expect(DATABASE_TYPE_LABELS.mysql).toBe('MySQL');
+    expect(DATABASE_TYPE_LABELS.postgresql).toBe('PostgreSQL');
+    expect(DATABASE_TYPE_LABELS.oracle).toBe('Oracle');
   });
 
   it('应正确获取数据库默认端口', () => {
-    expect(DATABASE_PORTS['mysql']).toBe(3306);
-    expect(DATABASE_PORTS['postgresql']).toBe(5432);
-    expect(DATABASE_PORTS['oracle']).toBe(1521);
-    expect(DATABASE_PORTS['sqlite']).toBe(0);
+    expect(DATABASE_PORTS.mysql).toBe(3306);
+    expect(DATABASE_PORTS.postgresql).toBe(5432);
+    expect(DATABASE_PORTS.oracle).toBe(1521);
+    expect(DATABASE_PORTS.sqlite).toBe(0);
   });
 
   it('应正确根据类型切换端口', () => {
@@ -258,7 +276,11 @@ describe('数据库管理 - 连接测试', () => {
 
   it('应正确处理连接失败', async () => {
     const { fetchTestConnection } = await import('@/service/api/database');
-    (fetchTestConnection as ReturnType<typeof vi.fn>).mockResolvedValue({ code: 500, success: false, message: '连接失败' });
+    (fetchTestConnection as ReturnType<typeof vi.fn>).mockResolvedValue({
+      code: 500,
+      success: false,
+      message: '连接失败'
+    });
 
     const result = await fetchTestConnection({ host: 'invalid', port: 9999 });
     expect(result.success).toBe(false);

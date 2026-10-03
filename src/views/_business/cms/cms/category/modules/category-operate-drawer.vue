@@ -1,9 +1,24 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
-import { NButton, NDrawer, NDrawerContent, NForm, NFormItem, NGrid, NInput, NInputNumber, NSelect, NSpace, NSpin, NSwitch, NTree, NScrollbar, NTabs, NTabPane } from 'naive-ui';
+import {
+  NButton,
+  NDrawer,
+  NDrawerContent,
+  NForm,
+  NFormItem,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTree
+} from 'naive-ui';
 import type { FormRule, SelectOption } from 'naive-ui';
-
-
 import { useBoolean } from '@sa/hooks';
 import { fetchCreateCategory, fetchUpdateCategory } from '@/service/api/cms';
 import { $t } from '@/locales';
@@ -188,13 +203,7 @@ function handleCancel() {
     <NDrawerContent :title="title" closable>
       <NSpin :show="loading">
         <NScrollbar style="max-height: calc(100vh - 140px)">
-          <NForm
-            ref="formRef"
-            :model="formModel"
-            :rules="rules"
-            label-placement="top"
-            class="px-4"
-          >
+          <NForm ref="formRef" :model="formModel" :rules="rules" label-placement="top" class="px-4">
             <NTabs type="line" animated>
               <NTabPane name="basic" tab="基本信息">
                 <NGrid :cols="2" :x-gap="16" :y-gap="12">
@@ -238,23 +247,23 @@ function handleCancel() {
               <NTabPane name="display" tab="显示设置">
                 <NGrid :cols="2" :x-gap="16" :y-gap="12">
                   <NFormItem label="导航显示">
-                    <NSwitch v-model:value="formModel.inMenu" :checked-value="'0'" :unchecked-value="'1'" />
+                    <NSwitch v-model:value="formModel.inMenu" checked-value="0" unchecked-value="1" />
                   </NFormItem>
 
                   <NFormItem label="列表显示">
-                    <NSwitch v-model:value="formModel.inList" :checked-value="'0'" :unchecked-value="'1'" />
+                    <NSwitch v-model:value="formModel.inList" checked-value="0" unchecked-value="1" />
                   </NFormItem>
 
                   <NFormItem label="允许评论">
-                    <NSwitch v-model:value="formModel.allowComment" :checked-value="'0'" :unchecked-value="'1'" />
+                    <NSwitch v-model:value="formModel.allowComment" checked-value="0" unchecked-value="1" />
                   </NFormItem>
 
                   <NFormItem label="需要审核">
-                    <NSwitch v-model:value="formModel.isAudit" :checked-value="'0'" :unchecked-value="'1'" />
+                    <NSwitch v-model:value="formModel.isAudit" checked-value="0" unchecked-value="1" />
                   </NFormItem>
 
                   <NFormItem label="是否公开">
-                    <NSwitch v-model:value="formModel.isPublic" :checked-value="'0'" :unchecked-value="'1'" />
+                    <NSwitch v-model:value="formModel.isPublic" checked-value="0" unchecked-value="1" />
                   </NFormItem>
 
                   <NFormItem label="展现方式">

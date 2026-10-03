@@ -5,15 +5,9 @@
  * 功能：用户头像更换
  */
 import { ref, watch } from 'vue';
-import { NModal, NUpload, NButton, NIcon, NSpin, useMessage } from 'naive-ui';
+import { NButton, NIcon, NModal, NSpin, NUpload, useMessage } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
-
-
-import {
-  CloudUploadOutline
-} from '@vicons/ionicons5';;;
-
-defineOptions({ name: 'AvatarUploadModal' });
+import { CloudUploadOutline } from '@vicons/ionicons5';
 
 const props = defineProps<{
   visible: boolean;
@@ -25,6 +19,8 @@ const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void;
   (e: 'success', avatar: string): void;
 }>();
+
+defineOptions({ name: 'AvatarUploadModal' });
 
 const message = useMessage();
 
@@ -41,11 +37,14 @@ const uploadHeaders = {
 };
 
 // 监听visible变化
-watch(() => props.visible, (val) => {
-  if (val) {
-    previewUrl.value = props.currentAvatar || '';
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      previewUrl.value = props.currentAvatar || '';
+    }
   }
-});
+);
 
 // 处理文件上传
 async function handleUpload(options: { file: UploadFileInfo }) {
@@ -106,18 +105,13 @@ function handleConfirm() {
     style="width: 400px"
     :mask-closable="false"
     :bordered="false"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="val => emit('update:visible', val)"
   >
     <div class="avatar-upload-container">
       <NSpin :show="uploading">
         <!-- 当前头像预览 -->
         <div class="avatar-preview">
-          <img
-            v-if="previewUrl"
-            :src="previewUrl"
-            alt="头像预览"
-            class="preview-image"
-          />
+          <img v-if="previewUrl" :src="previewUrl" alt="头像预览" class="preview-image" />
           <div v-else class="preview-placeholder">
             {{ userName?.charAt(0) || '用户' }}
           </div>
@@ -147,9 +141,7 @@ function handleConfirm() {
     <template #footer>
       <div class="modal-footer">
         <NButton @click="handleClose">取消</NButton>
-        <NButton type="primary" @click="handleConfirm" :disabled="!previewUrl">
-          确认更换
-        </NButton>
+        <NButton type="primary" :disabled="!previewUrl" @click="handleConfirm">确认更换</NButton>
       </div>
     </template>
   </NModal>

@@ -4,24 +4,39 @@
  * 支持服务专题详情展示，包括服务基本信息、评价、工单、咨询等功能
  * @author chenweihua
  */
-import { ref, computed, onMounted, h } from 'vue';
+import { computed, h, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NButton, NCard, NDrawer, NDrawerContent, NEmpty, NForm, NFormItem, NGrid, NGi, NIcon, NInput, NMessageProvider, NSpace, NSplit, NTabs, NTabPane, NText, useMessage, useDialog } from 'naive-ui';
-
 import {
+  NButton,
+  NCard,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NMessageProvider,
+  NSpace,
+  NSplit,
+  NTabPane,
+  NTabs,
+  NText,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import {
+  applyForService,
+  checkFavoriteStatus,
+  fetchServiceBaseInfo,
   fetchServiceDetail,
   fetchServiceSpecialById,
-  fetchServiceBaseInfo,
-  toggleFavorite,
-  checkFavoriteStatus,
-  applyForService,
-  getServiceShareUrl
+  getServiceShareUrl,
+  toggleFavorite
 } from '@/service/api/modules/service';
-import type {
-  ServiceSpecialDTO,
-  ServiceBaseInfo,
-  ServiceDetailTabType
-} from './types';
+import type { ServiceBaseInfo, ServiceDetailTabType, ServiceSpecialDTO } from './types';
 import TopHeader from './components/TopHeader.vue';
 import LeftNav from './components/LeftNav.vue';
 import CarouselBanner from './components/CarouselBanner.vue';
@@ -30,6 +45,13 @@ import ServiceReviews from './components/ServiceReviews.vue';
 import ServiceWorkOrders from './components/ServiceWorkOrders.vue';
 import ServiceConsult from './components/ServiceConsult.vue';
 
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  close: [];
+  success: [];
+}>();
+
 defineOptions({
   name: 'ServiceDetail'
 });
@@ -37,13 +59,6 @@ defineOptions({
 interface Props {
   id?: string | number;
 }
-
-const props = defineProps<Props>();
-
-const emit = defineEmits<{
-  close: [];
-  success: [];
-}>();
 
 const route = useRoute();
 const router = useRouter();
@@ -117,11 +132,8 @@ const backgroundStyle = computed(() => {
       }
     }
     return '';
-  } else {
-    return detailData.value.comprehensiveImage
-      ? `url(${detailData.value.comprehensiveImage})`
-      : '';
   }
+  return detailData.value.comprehensiveImage ? `url(${detailData.value.comprehensiveImage})` : '';
 });
 
 // 头部背景样式
@@ -137,11 +149,8 @@ const headBackgroundStyle = computed(() => {
       }
     }
     return '';
-  } else {
-    return detailData.value.headImage
-      ? `url(${detailData.value.headImage})`
-      : '';
   }
+  return detailData.value.headImage ? `url(${detailData.value.headImage})` : '';
 });
 
 // 右侧按钮列表
@@ -155,7 +164,7 @@ interface ServiceBtn {
 
 const rightBtnList = computed(() => {
   const btns: ServiceBtn[] = [];
-  rightSetting.value.forEach((item) => {
+  rightSetting.value.forEach(item => {
     if (item && typeof item === 'object') {
       const btnList = item.btnList as ServiceBtn[] | undefined;
       btnList?.forEach((btn: ServiceBtn) => {
@@ -247,11 +256,14 @@ async function handleShare() {
   try {
     const res = await getServiceShareUrl(serviceId.value);
     const shareUrl = res.data || `${window.location.origin}/service/${serviceId.value}`;
-    navigator.clipboard.writeText(shareUrl).then(() => {
-      message.success('分享链接已复制到剪贴板');
-    }).catch(() => {
-      message.error('复制失败');
-    });
+    navigator.clipboard
+      .writeText(shareUrl)
+      .then(() => {
+        message.success('分享链接已复制到剪贴板');
+      })
+      .catch(() => {
+        message.error('复制失败');
+      });
   } catch (error) {
     console.error('Failed to get share url', error);
     message.error('获取分享链接失败');
@@ -367,36 +379,18 @@ onMounted(() => {
 
             <!-- 服务详情Tab -->
             <NTabs v-model:value="activeTab" type="line" animated>
-              <NTabPane
-                v-for="tab in detailTabs"
-                :key="tab.name"
-                :name="tab.name"
-                :tab="tab.label"
-              >
+              <NTabPane v-for="tab in detailTabs" :key="tab.name" :name="tab.name" :tab="tab.label">
                 <!-- 服务介绍 -->
-                <ServiceIntroduction
-                  v-if="tab.name === 'intro'"
-                  :service-info="serviceInfo"
-                  @apply="handleApply"
-                />
+                <ServiceIntroduction v-if="tab.name === 'intro'" :service-info="serviceInfo" @apply="handleApply" />
 
                 <!-- 服务评价 -->
-                <ServiceReviews
-                  v-else-if="tab.name === 'reviews'"
-                  :service-id="serviceId"
-                />
+                <ServiceReviews v-else-if="tab.name === 'reviews'" :service-id="serviceId" />
 
                 <!-- 服务工单 -->
-                <ServiceWorkOrders
-                  v-else-if="tab.name === 'workorders'"
-                  :service-id="serviceId"
-                />
+                <ServiceWorkOrders v-else-if="tab.name === 'workorders'" :service-id="serviceId" />
 
                 <!-- 服务咨询 -->
-                <ServiceConsult
-                  v-else-if="tab.name === 'consult'"
-                  :service-id="serviceId"
-                />
+                <ServiceConsult v-else-if="tab.name === 'consult'" :service-id="serviceId" />
               </NTabPane>
             </NTabs>
           </NCard>
@@ -427,25 +421,13 @@ onMounted(() => {
       <NDrawerContent title="申请服务" closable>
         <NForm :model="applyForm" label-placement="top">
           <NFormItem label="姓名" required>
-            <NInput
-              v-model:value="applyForm.name"
-              placeholder="请输入您的姓名"
-              :maxlength="50"
-            />
+            <NInput v-model:value="applyForm.name" placeholder="请输入您的姓名" :maxlength="50" />
           </NFormItem>
           <NFormItem label="联系电话">
-            <NInput
-              v-model:value="applyForm.phone"
-              placeholder="请输入您的联系电话"
-              :maxlength="20"
-            />
+            <NInput v-model:value="applyForm.phone" placeholder="请输入您的联系电话" :maxlength="20" />
           </NFormItem>
           <NFormItem label="期望服务时间">
-            <NInput
-              v-model:value="applyForm.expectDate"
-              placeholder="请输入期望的服务时间"
-              :maxlength="100"
-            />
+            <NInput v-model:value="applyForm.expectDate" placeholder="请输入期望的服务时间" :maxlength="100" />
           </NFormItem>
           <NFormItem label="申请说明" required>
             <NInput

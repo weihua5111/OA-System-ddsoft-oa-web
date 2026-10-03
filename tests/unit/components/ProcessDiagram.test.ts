@@ -2,21 +2,28 @@
  * ProcessDiagram 组件单元测试
  * @description 流程图组件测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
 import { nextTick } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import ProcessDiagram from '@/components/workflow/ProcessDiagram.vue';
 
 vi.mock('@iconify/vue', () => ({
   Icon: { name: 'Icon', props: ['icon'], template: '<span class="icon">{{ icon }}</span>' }
 }));
 
-import ProcessDiagram from '@/components/workflow/ProcessDiagram.vue';
-
 describe('ProcessDiagram 组件测试', () => {
   let wrapper: VueWrapper<any>;
 
   const mockSteps = [
-    { id: '1', name: '开始', status: 'completed', assigneeName: '张三', startTime: '2024-01-01', endTime: '2024-01-02' },
+    {
+      id: '1',
+      name: '开始',
+      status: 'completed',
+      assigneeName: '张三',
+      startTime: '2024-01-01',
+      endTime: '2024-01-02'
+    },
     { id: '2', name: '审批', status: 'current', assigneeName: '李四', startTime: '2024-01-02' },
     { id: '3', name: '结束', status: 'pending', assigneeName: '' }
   ];

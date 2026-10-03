@@ -1,48 +1,48 @@
-﻿/**
+/**
  * OA任务管理模块 API 接口
  * @author chenweihua
  * @version 1.0.0
  */
 import { request } from '@/service/request';
 import type {
-  Task,
-  TaskQuery,
-  TaskCreateDTO,
-  TaskListResp,
-  TaskCountStat,
-  TaskTreeNode,
-  TaskWorker,
-  TaskComment,
-  TaskReport,
-  TaskReportDTO,
-  TaskAssignDTO,
-  TaskUrgeDTO,
-  TaskFinishApplyDTO,
-  TaskCommentDTO,
-  TaskCheckDTO,
-  TaskSelectorDTO,
-  TaskStatus,
-  Priority,
+  ApiResult,
+  CompletionHistory,
   EmergencyLevel,
-  TaskMember,
+  JoinType,
+  KanbanColumn,
+  PageResult,
+  Priority,
+  ReportDetail,
+  Task,
+  TaskAssignDTO,
+  TaskCheckDTO,
+  TaskComment,
+  TaskCommentDTO,
+  TaskCountStat,
+  TaskCreateDTO,
+  TaskCreateUser,
   TaskFile,
-  TaskTarget,
+  TaskFinishApplyDTO,
+  TaskLabel,
+  TaskListResp,
   TaskLog,
+  TaskMember,
+  TaskParent,
   TaskProject,
   TaskProjectStage,
-  TaskWorkNode,
-  TaskParent,
-  TaskCreateUser,
-  TaskLabel,
+  TaskQuery,
+  TaskReport,
+  TaskReportDTO,
+  TaskSelectorDTO,
+  TaskStatus,
+  TaskTarget,
   TaskTargetResult,
-  CompletionHistory,
-  ReportDetail,
-  UserTaskStat,
-  KanbanColumn,
+  TaskTreeNode,
+  TaskUrgeDTO,
   TaskViewMode,
-  JoinType,
-  ApiResult,
-  PageResult
+  TaskWorkNode,
+  TaskWorker,
+  UserTaskStat
 } from '@/views/_business/oa/oa/task/types';
 
 // ============================================================
@@ -78,25 +78,28 @@ export function fetchTaskDelete(id: string) {
   return request<void>({ url: `/oa/task/delete/${id}`, method: 'delete' });
 }
 
-/** 获取任务树*/
+/** 获取任务树 */
 export function fetchTaskTree(params?: { projectId?: string }) {
   return request<TaskTreeNode[]>({ url: '/oa/task/tree', method: 'get', params });
 }
 
 /** 获取任务标签统计 */
 export function fetchTaskCountStat(params?: Partial<TaskQuery>) {
-  return request<{ data: TaskCountStat[] }>({ url: '/oa/task/count/stat', method: 'get', params }).then(res => res.data?.[0] || {
-    countAll: 0,
-    countUnAssign: 0,
-    countUnstarted: 0,
-    countOngoing: 0,
-    countTimeOut: 0,
-    countPause: 0,
-    countFinished: 0
-  });
+  return request<{ data: TaskCountStat[] }>({ url: '/oa/task/count/stat', method: 'get', params }).then(
+    res =>
+      res.data?.[0] || {
+        countAll: 0,
+        countUnAssign: 0,
+        countUnstarted: 0,
+        countOngoing: 0,
+        countTimeOut: 0,
+        countPause: 0,
+        countFinished: 0
+      }
+  );
 }
 
-/** 获取流水号*/
+/** 获取流水号 */
 export function fetchTaskSerial() {
   return request<string>({ url: '/oa/task/serial', method: 'get' });
 }
@@ -140,7 +143,7 @@ export function fetchTaskCancelFinishApply(id: string) {
   return request<void>({ url: '/oa/task/cancel/finish/apply', method: 'post', params: { id } });
 }
 
-/** 开启任务*/
+/** 开启任务 */
 export function fetchTaskStart(id: string) {
   return request<void>({ url: '/oa/task/start', method: 'post', params: { id } });
 }
@@ -179,7 +182,7 @@ export function fetchTaskUpdateCheckResult(data: TaskCheckDTO) {
   return request<void>({ url: '/oa/task/check/update', method: 'post', data });
 }
 
-/** 完成子任务*/
+/** 完成子任务 */
 export function fetchTaskCompleteSub(id: string, resultId: string) {
   return request<void>({ url: '/oa/task/complete/sub', method: 'post', params: { id, resultId } });
 }
@@ -236,17 +239,17 @@ export function fetchTaskHistory(taskId: string) {
 // 任务选择器 API
 // ============================================================
 
-/** 任务选择器*/
+/** 任务选择器 */
 export function fetchTaskSelector(data: TaskSelectorDTO) {
   return request<TaskListResp>({ url: '/oa/task/selector', method: 'post', data });
 }
 
-/** 列表选择器*/
+/** 列表选择器 */
 export function fetchTaskListSelector(data: TaskSelectorDTO) {
   return request<TaskListResp>({ url: '/oa/task/list/selector', method: 'post', data });
 }
 
-/** 获取可选任务列表*/
+/** 获取可选任务列表 */
 export function fetchTaskSelectableList(params?: { projectId?: string; keyword?: string }) {
   return request<Task[]>({ url: '/oa/task/selectable/list', method: 'get', params });
 }
@@ -255,7 +258,7 @@ export function fetchTaskSelectableList(params?: { projectId?: string; keyword?:
 // 字典 API
 // ============================================================
 
-/** 获取任务状态字典*/
+/** 获取任务状态字典 */
 export function fetchTaskStatusDict() {
   return request<{ label: string; value: string }[]>({ url: '/oa/task/status/dict', method: 'get' });
 }
@@ -265,7 +268,7 @@ export function fetchTaskTypeDict() {
   return request<{ label: string; value: string }[]>({ url: '/oa/task/type/dict', method: 'get' });
 }
 
-/** 获取紧急程度字典*/
+/** 获取紧急程度字典 */
 export function fetchTaskEmergencyDict() {
   return request<{ label: string; value: string }[]>({ url: '/oa/task/emergency/dict', method: 'get' });
 }

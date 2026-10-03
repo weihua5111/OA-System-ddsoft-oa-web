@@ -1,10 +1,14 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { jsonClone } from '@sa/utils';
 import { ossAccessPolicyOptions, ossConfigIsHttpsOptions } from '@/constants/business';
 import { fetchCreateOssConfig, fetchUpdateOssConfig } from '@/service/api/system/oss-config';
 import { useFormRules, useNaiveForm } from '@/hooks/common/form';
 import { $t } from '@/locales';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'OssConfigOperateDrawer'
@@ -17,13 +21,9 @@ interface Props {
   rowData?: Api.System.OssConfig | null;
 }
 
-const props = defineProps<Props>();
-
 interface Emits {
   (e: 'submitted'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const visible = defineModel<boolean>('visible', {
   default: false

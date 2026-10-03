@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
-import { NButton, NForm, NFormItem, NGrid, NInput, NSelect, NSpace, NSpin, NScrollbar } from 'naive-ui';
+import { NButton, NForm, NFormItem, NGrid, NInput, NScrollbar, NSelect, NSpace, NSpin } from 'naive-ui';
 import type { FormRule } from 'naive-ui';
-
-
 import { useBoolean } from '@sa/hooks';
 import { fetchCreateSite, fetchUpdateSite } from '@/service/api/cms';
 import { $t } from '@/locales';

@@ -2,9 +2,10 @@
  * UniLogin 统一登录组件单元测试
  * @description SSO 统一登录组件测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
 import { ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/utils/sso', () => ({
   saveLoginData: vi.fn()
@@ -43,7 +44,17 @@ describe('UniLogin 组件测试', () => {
           return false;
         }
 
-        return { ssoLoading, localLoading, errorMsg, formRef, form, rules, handleSSOLogin, handleLocalLogin, handleSSOCallback };
+        return {
+          ssoLoading,
+          localLoading,
+          errorMsg,
+          formRef,
+          form,
+          rules,
+          handleSSOLogin,
+          handleLocalLogin,
+          handleSSOCallback
+        };
       },
       template: `<div class="uni-login-card">
         <div class="sso-section">
@@ -62,8 +73,12 @@ describe('UniLogin 组件测试', () => {
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
-  afterEach(() => { wrapper?.unmount(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+  afterEach(() => {
+    wrapper?.unmount();
+  });
 
   describe('渲染测试', () => {
     it('组件正常挂载', () => {

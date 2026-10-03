@@ -2,8 +2,10 @@
  * StatusSwitch 状态切换开关组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import StatusSwitch from '@/components/custom/status-switch.vue';
 
 vi.mock('@/constants/business', () => ({
   enableStatusRecord: { '0': '启用', '1': '停用' }
@@ -27,8 +29,6 @@ vi.stubGlobal('$dialog', {
   })
 });
 
-import StatusSwitch from '@/components/custom/status-switch.vue';
-
 describe('StatusSwitch', () => {
   let wrapper: VueWrapper<any>;
 
@@ -44,7 +44,9 @@ describe('StatusSwitch', () => {
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   describe('组件挂载', () => {
     it('应该正确挂载', () => {

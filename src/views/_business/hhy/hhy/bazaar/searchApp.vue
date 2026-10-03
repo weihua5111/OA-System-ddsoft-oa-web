@@ -1,188 +1,22 @@
-<template>
-  <div class="search-app-container">
-    <!-- 搜索区域 -->
-    <div class="search-header">
-      <n-card :bordered="false" class="search-card">
-        <div class="search-box">
-          <n-input
-            ref="searchInputRef"
-            v-model:value="searchKeyword"
-            size="large"
-            placeholder="搜索应用名称..."
-            clearable
-            @keyup.enter="handleSearch"
-          >
-            <template #prefix>
-              <n-icon :component="SearchOutline" aria-hidden="true" />
-            </template>
-          </n-input>
-          <n-button type="primary" size="large" @click="handleSearch">搜索</n-button>
-        </div>
-
-        <!-- 分类筛选 -->
-        <div class="category-filter">
-          <span class="filter-label">分类:</span>
-          <n-space>
-            <n-tag
-              v-for="cat in categoryList"
-              :key="cat.id"
-              :type="selectedCategory === cat.id ? 'primary' : 'default'"
-              :bordered="selectedCategory !== cat.id"
-              checkable
-              :checked="selectedCategory === cat.id"
-              @update:checked="() => handleCategoryChange(cat.id)"
-            >
-              {{ cat.categoryName }}
-            </n-tag>
-          </n-space>
-        </div>
-      </n-card>
-    </div>
-
-    <!-- 搜索历史和热搜 -->
-    <div v-if="!hasSearched" class="search-suggestions">
-      <n-card :bordered="false" class="suggestion-card">
-        <!-- 搜索历史 -->
-        <div v-if="searchHistory.length > 0" class="history-section">
-          <div class="section-header">
-            <span class="section-title">
-              <n-icon :component="HistoryOutline" aria-hidden="true" />
-              搜索历史
-            </span>
-            <n-button text size="small" @click="clearHistory">清空</n-button>
-          </div>
-          <div class="history-tags">
-            <n-tag
-              v-for="(keyword, index) in searchHistory"
-              :key="index"
-              :bordered="false"
-              class="history-tag"
-              @click="handleHistoryClick(keyword)"
-            >
-              {{ keyword }}
-            </n-tag>
-          </div>
-        </div>
-
-        <!-- 热搜词 -->
-        <div class="hot-section">
-          <div class="section-header">
-            <span class="section-title">
-              <n-icon :component="HotOutline" aria-hidden="true" />
-              热搜词
-            </span>
-          </div>
-          <div class="hot-tags">
-            <div
-              v-for="(word, index) in hotWords"
-              :key="index"
-              :class="['hot-tag', { top: index < 3 }]"
-              @click="handleHotClick(word)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <span class="hot-rank">{{ index + 1 }}</span>
-              <span class="hot-text">{{ word }}</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- 热门应用推荐 -->
-        <div class="recommend-section">
-          <div class="section-header">
-            <span class="section-title">
-              <n-icon :component="StarOutline" aria-hidden="true" />
-              热门应用推荐
-            </span>
-          </div>
-          <n-grid :cols="4" :x-gap="16" :y-gap="16">
-            <n-gi v-for="app in recommendApps" :key="app.id">
-              <div class="app-card" @click="goDetail(app.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <div class="app-card-icon">
-                  <n-avatar :size="48" :src="app.appIcon" @error="handleImgError" />
-                </div>
-                <div class="app-card-content">
-                  <div class="app-card-name">{{ app.appName }}</div>
-                  <div class="app-card-meta">
-                    <span>
-                      <n-icon :component="DownloadOutline" size="12" aria-hidden="true" />
-                      {{ formatCount(app.downloadCount) }}
-                    </span>
-                    <span>
-                      <n-icon :component="StarOutline" size="12" aria-hidden="true" />
-                      {{ formatRating(app.rating) }}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </n-gi>
-          </n-grid>
-        </div>
-      </n-card>
-    </div>
-
-    <!-- 搜索结果 -->
-    <div v-else class="search-results">
-      <n-spin :show="loading">
-        <div v-if="resultList.length > 0">
-          <div class="results-header">
-            <span class="results-count">找到 {{ total }} 个相关应用</span>
-          </div>
-          <n-grid :cols="4" :x-gap="16" :y-gap="16" class="results-grid">
-            <n-gi v-for="app in resultList" :key="app.id">
-              <div class="app-card" @click="goDetail(app.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <div class="app-card-header">
-                  <n-avatar :size="56" :src="app.appIcon" @error="handleImgError" />
-                  <div class="app-card-info">
-                    <div class="app-card-name">{{ app.appName }}</div>
-                    <div class="app-card-version">v{{ app.version || '1.0.0' }}</div>
-                  </div>
-                </div>
-                <div class="app-card-desc">{{ app.appDesc || '暂无描述' }}</div>
-                <div class="app-card-footer">
-                  <div class="app-card-meta">
-                    <span>
-                      <n-icon :component="DownloadOutline" size="12" aria-hidden="true" />
-                      {{ formatCount(app.downloadCount) }}
-                    </span>
-                    <n-tag size="tiny" type="info">{{ app.categoryName || '未分类' }}</n-tag>
-                  </div>
-                  <n-button size="small" type="primary" @click.stop="handleInstall(app)">
-                    安装
-                  </n-button>
-                </div>
-              </div>
-            </n-gi>
-          </n-grid>
-
-          <div class="pagination-wrapper">
-            <n-pagination
-              v-model:page="pageNo"
-              :page-count="totalPages"
-              :page-slot="5"
-              @update:page="handlePageChange"
-            />
-          </div>
-        </div>
-
-        <n-empty v-else-if="!loading" description="未找到相关应用" size="huge">
-          <template #icon>
-            <n-icon :component="SearchOutline" size="48" aria-hidden="true" />
-          </template>
-          <template #extra>
-            <n-button size="small" @click="searchKeyword = ''; hasSearched = false">
-              清除搜索
-            </n-button>
-          </template>
-        </n-empty>
-      </n-spin>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted, nextTick } from 'vue';
+import { nextTick, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NInput, NIcon, NGrid, NGi, NAvatar, NTag, NButton, NSpace, NEmpty, NSelect, NSpin, NPagination, useMessage } from 'naive-ui';
-
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NPagination,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import { fetchMarketAppList } from '@/service/api/market';
 
 interface AppItem {
@@ -219,8 +53,14 @@ const searchHistory = ref<string[]>([]);
 
 // 热搜词
 const hotWords = ref<string[]>([
-  '工作流引擎', '表单设计', '报表统计', '权限管理',
-  '数据分析', '移动端', '企业微信', '钉钉集成'
+  '工作流引擎',
+  '表单设计',
+  '报表统计',
+  '权限管理',
+  '数据分析',
+  '移动端',
+  '企业微信',
+  '钉钉集成'
 ]);
 
 // 分类列表
@@ -374,6 +214,209 @@ onMounted(async () => {
 });
 </script>
 
+<template>
+  <div class="search-app-container">
+    <!-- 搜索区域 -->
+    <div class="search-header">
+      <NCard :bordered="false" class="search-card">
+        <div class="search-box">
+          <NInput
+            ref="searchInputRef"
+            v-model:value="searchKeyword"
+            size="large"
+            placeholder="搜索应用名称..."
+            clearable
+            @keyup.enter="handleSearch"
+          >
+            <template #prefix>
+              <NIcon :component="SearchOutline" aria-hidden="true" />
+            </template>
+          </NInput>
+          <NButton type="primary" size="large" @click="handleSearch">搜索</NButton>
+        </div>
+
+        <!-- 分类筛选 -->
+        <div class="category-filter">
+          <span class="filter-label">分类:</span>
+          <NSpace>
+            <NTag
+              v-for="cat in categoryList"
+              :key="cat.id"
+              :type="selectedCategory === cat.id ? 'primary' : 'default'"
+              :bordered="selectedCategory !== cat.id"
+              checkable
+              :checked="selectedCategory === cat.id"
+              @update:checked="() => handleCategoryChange(cat.id)"
+            >
+              {{ cat.categoryName }}
+            </NTag>
+          </NSpace>
+        </div>
+      </NCard>
+    </div>
+
+    <!-- 搜索历史和热搜 -->
+    <div v-if="!hasSearched" class="search-suggestions">
+      <NCard :bordered="false" class="suggestion-card">
+        <!-- 搜索历史 -->
+        <div v-if="searchHistory.length > 0" class="history-section">
+          <div class="section-header">
+            <span class="section-title">
+              <NIcon :component="HistoryOutline" aria-hidden="true" />
+              搜索历史
+            </span>
+            <NButton text size="small" @click="clearHistory">清空</NButton>
+          </div>
+          <div class="history-tags">
+            <NTag
+              v-for="(keyword, index) in searchHistory"
+              :key="index"
+              :bordered="false"
+              class="history-tag"
+              @click="handleHistoryClick(keyword)"
+            >
+              {{ keyword }}
+            </NTag>
+          </div>
+        </div>
+
+        <!-- 热搜词 -->
+        <div class="hot-section">
+          <div class="section-header">
+            <span class="section-title">
+              <NIcon :component="HotOutline" aria-hidden="true" />
+              热搜词
+            </span>
+          </div>
+          <div class="hot-tags">
+            <div
+              v-for="(word, index) in hotWords"
+              :key="index"
+              class="hot-tag"
+              :class="[{ top: index < 3 }]"
+              role="button"
+              tabindex="0"
+              @click="handleHotClick(word)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <span class="hot-rank">{{ index + 1 }}</span>
+              <span class="hot-text">{{ word }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 热门应用推荐 -->
+        <div class="recommend-section">
+          <div class="section-header">
+            <span class="section-title">
+              <NIcon :component="StarOutline" aria-hidden="true" />
+              热门应用推荐
+            </span>
+          </div>
+          <NGrid :cols="4" :x-gap="16" :y-gap="16">
+            <NGi v-for="app in recommendApps" :key="app.id">
+              <div
+                class="app-card"
+                role="button"
+                tabindex="0"
+                @click="goDetail(app.id)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <div class="app-card-icon">
+                  <NAvatar :size="48" :src="app.appIcon" @error="handleImgError" />
+                </div>
+                <div class="app-card-content">
+                  <div class="app-card-name">{{ app.appName }}</div>
+                  <div class="app-card-meta">
+                    <span>
+                      <NIcon :component="DownloadOutline" size="12" aria-hidden="true" />
+                      {{ formatCount(app.downloadCount) }}
+                    </span>
+                    <span>
+                      <NIcon :component="StarOutline" size="12" aria-hidden="true" />
+                      {{ formatRating(app.rating) }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </NGi>
+          </NGrid>
+        </div>
+      </NCard>
+    </div>
+
+    <!-- 搜索结果 -->
+    <div v-else class="search-results">
+      <NSpin :show="loading">
+        <div v-if="resultList.length > 0">
+          <div class="results-header">
+            <span class="results-count">找到 {{ total }} 个相关应用</span>
+          </div>
+          <NGrid :cols="4" :x-gap="16" :y-gap="16" class="results-grid">
+            <NGi v-for="app in resultList" :key="app.id">
+              <div
+                class="app-card"
+                role="button"
+                tabindex="0"
+                @click="goDetail(app.id)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <div class="app-card-header">
+                  <NAvatar :size="56" :src="app.appIcon" @error="handleImgError" />
+                  <div class="app-card-info">
+                    <div class="app-card-name">{{ app.appName }}</div>
+                    <div class="app-card-version">v{{ app.version || '1.0.0' }}</div>
+                  </div>
+                </div>
+                <div class="app-card-desc">{{ app.appDesc || '暂无描述' }}</div>
+                <div class="app-card-footer">
+                  <div class="app-card-meta">
+                    <span>
+                      <NIcon :component="DownloadOutline" size="12" aria-hidden="true" />
+                      {{ formatCount(app.downloadCount) }}
+                    </span>
+                    <NTag size="tiny" type="info">{{ app.categoryName || '未分类' }}</NTag>
+                  </div>
+                  <NButton size="small" type="primary" @click.stop="handleInstall(app)">安装</NButton>
+                </div>
+              </div>
+            </NGi>
+          </NGrid>
+
+          <div class="pagination-wrapper">
+            <NPagination
+              v-model:page="pageNo"
+              :page-count="totalPages"
+              :page-slot="5"
+              @update:page="handlePageChange"
+            />
+          </div>
+        </div>
+
+        <NEmpty v-else-if="!loading" description="未找到相关应用" size="huge">
+          <template #icon>
+            <NIcon :component="SearchOutline" size="48" aria-hidden="true" />
+          </template>
+          <template #extra>
+            <NButton
+              size="small"
+              @click="
+                searchKeyword = '';
+                hasSearched = false;
+              "
+            >
+              清除搜索
+            </NButton>
+          </template>
+        </NEmpty>
+      </NSpin>
+    </div>
+  </div>
+</template>
+
 <style scoped>
 .search-app-container {
   padding: 16px;
@@ -473,7 +516,13 @@ onMounted(async () => {
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .hot-tag:hover {
@@ -513,7 +562,13 @@ onMounted(async () => {
   border-radius: 12px;
   padding: 16px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   height: 100%;
   display: flex;
   flex-direction: column;

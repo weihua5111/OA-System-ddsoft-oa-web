@@ -2,9 +2,11 @@
  * TenantSelect 组件单元测试
  * @description 租户选择组件测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { ref, nextTick } from 'vue';
+import { nextTick, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import TenantSelect from '@/components/custom/tenant-select.vue';
 
 vi.mock('@/service/api', () => ({
   fetchTenantList: vi.fn(() => Promise.resolve({ error: null, data: { tenantEnabled: false, voList: [] } }))
@@ -47,8 +49,6 @@ vi.mock('@sa/hooks', () => ({
   })
 }));
 
-import TenantSelect from '@/components/custom/tenant-select.vue';
-
 describe('TenantSelect 组件测试', () => {
   let wrapper: VueWrapper<any>;
 
@@ -62,7 +62,10 @@ describe('TenantSelect 组件测试', () => {
       },
       global: {
         stubs: {
-          'n-select': { template: '<select class="n-select"></select>', props: ['value', 'options', 'loading', 'clearable', 'placeholder'] }
+          'n-select': {
+            template: '<select class="n-select"></select>',
+            props: ['value', 'options', 'loading', 'clearable', 'placeholder']
+          }
         }
       }
     });

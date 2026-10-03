@@ -2,32 +2,31 @@
  * 流程模型管理 API 测试
  * @description 测试 workflow/model.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import axios from 'axios';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchModelList,
-  fetchModelDetail,
-  fetchModelXml,
-  fetchCreateModel,
-  fetchUpdateModel,
-  fetchSaveModelXml,
-  fetchDeployModel,
-  fetchDeleteModel,
-  fetchModelVersions,
-  fetchExportModel,
-  fetchImportModel,
-  fetchCopyModel,
+  FlowModel,
+  ModelPageQuery,
   fetchCategoryList,
   fetchCategoryTree,
-  fetchModelBpmnXml,
-  fetchSaveModelBpmnXml,
+  fetchCopyModel,
+  fetchCreateModel,
+  fetchDeleteModel,
+  fetchDeployModel,
   fetchDeployProc,
+  fetchExportModel,
   fetchExportProcModel,
+  fetchImportModel,
   fetchImportProcModel,
-  ModelPageQuery,
-  FlowModel,
+  fetchModelBpmnXml,
+  fetchModelDetail,
+  fetchModelList,
+  fetchModelVersions,
+  fetchModelXml,
+  fetchSaveModelBpmnXml,
+  fetchSaveModelXml,
+  fetchUpdateModel
 } from '@/service/api/workflow/model';
 
 const BASE_URL = '/api';
@@ -47,11 +46,11 @@ describe('fetchModelList - 获取模型列表', () => {
     const mockData = {
       list: [
         { id: 'model-1', name: '请假模型', key: 'leave', version: 1, status: 1 },
-        { id: 'model-2', name: '报销模型', key: 'expense', version: 2, status: 1 },
+        { id: 'model-2', name: '报销模型', key: 'expense', version: 2, status: 1 }
       ],
       total: 2,
       pageNum: 1,
-      pageSize: 10,
+      pageSize: 10
     };
     mock.onGet(`${BASE_URL}/workflow/model/page`).reply(200, mockData);
 
@@ -166,7 +165,7 @@ describe('fetchCreateModel - 新增模型', () => {
       name: '完整模型',
       key: 'full-model',
       description: '模型描述',
-      categoryId: 'cate-001',
+      categoryId: 'cate-001'
     });
 
     expect(mock.history.post[0].data).toBeDefined();
@@ -192,7 +191,7 @@ describe('fetchUpdateModel - 更新模型基本信息', () => {
     await fetchUpdateModel('model-1', {
       name: '更新后的名称',
       description: '更新后的描述',
-      categoryId: 'cate-002',
+      categoryId: 'cate-002'
     });
 
     expect(mock.history.put[0].data).toBeDefined();
@@ -267,7 +266,7 @@ describe('fetchModelVersions - 获取模型版本列表', () => {
   it('应正确返回版本列表', async () => {
     const mockData = [
       { id: 'model-1', version: 2, name: '请假模型v2' },
-      { id: 'model-1', version: 1, name: '请假模型v1' },
+      { id: 'model-1', version: 1, name: '请假模型v1' }
     ];
     mock.onGet(`${BASE_URL}/workflow/model/model-1/versions`).reply(200, mockData);
 
@@ -378,7 +377,7 @@ describe('fetchCategoryList - 获取模型分类列表', () => {
   it('应正确返回分类列表', async () => {
     const mockData = [
       { id: 'cate-1', name: '行政类' },
-      { id: 'cate-2', name: '财务类' },
+      { id: 'cate-2', name: '财务类' }
     ];
     mock.onGet(`${BASE_URL}/workflow/category/list`).reply(200, mockData);
 
@@ -400,7 +399,7 @@ describe('fetchCategoryTree - 获取模型分类树', () => {
   it('应正确返回分类树', async () => {
     const mockData = [
       { id: 'cate-1', name: '行政类', children: [{ id: 'cate-1-1', name: '请假' }] },
-      { id: 'cate-2', name: '财务类', children: [{ id: 'cate-2-1', name: '报销' }] },
+      { id: 'cate-2', name: '财务类', children: [{ id: 'cate-2-1', name: '报销' }] }
     ];
     mock.onGet(`${BASE_URL}/workflow/category/tree`).reply(200, mockData);
 
@@ -486,7 +485,7 @@ describe('fetchExportProcModel - 导出流程模型', () => {
 
     await fetchExportProcModel('model-1');
 
-    expect(mock.history.get[0].headers['Accept']).toBeUndefined();
+    expect(mock.history.get[0].headers.Accept).toBeUndefined();
   });
 });
 

@@ -2,16 +2,18 @@
  * PdfViewer PDF预览组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import PdfViewer from '@/components/DocViewer/PdfViewer.vue';
 import { nextTick } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import PdfViewer from '@/components/DocViewer/PdfViewer.vue';
 
 vi.mock('naive-ui', () => ({
   NButton: {
     name: 'NButton',
     props: ['size', 'quaternary', 'disabled'],
-    template: '<button class="n-button" :disabled="disabled" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>'
+    template:
+      '<button class="n-button" :disabled="disabled" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>'
   },
   NButtonGroup: {
     name: 'NButtonGroup',
@@ -23,7 +25,8 @@ vi.mock('naive-ui', () => ({
     props: ['options', 'value', 'size', 'style'],
     setup(_: any, { attrs, emit }: any) {
       return {
-        attrs, emit,
+        attrs,
+        emit,
         render() {
           return null;
         }
@@ -37,7 +40,8 @@ vi.mock('naive-ui', () => ({
     props: ['value', 'type', 'size', 'min', 'max', 'show-button', 'style'],
     setup(_: any, { attrs, emit }: any) {
       return {
-        attrs, emit,
+        attrs,
+        emit,
         render() {
           return null;
         }
@@ -49,7 +53,8 @@ vi.mock('naive-ui', () => ({
   NSpin: {
     name: 'NSpin',
     props: ['show', 'description'],
-    template: '<div class="n-spin" :class="{ loading: show }"><slot v-if="!show" /><span v-if="show && description">{{ description }}</span></div>'
+    template:
+      '<div class="n-spin" :class="{ loading: show }"><slot v-if="!show" /><span v-if="show && description">{{ description }}</span></div>'
   },
   NEmpty: {
     name: 'NEmpty',
@@ -72,10 +77,12 @@ vi.mock('pdfjs-dist', () => ({
   getDocument: vi.fn(() => ({
     promise: Promise.resolve({
       numPages: 10,
-      getPage: vi.fn(() => Promise.resolve({
-        getViewport: vi.fn(() => ({ width: 800, height: 600 })),
-        render: vi.fn(() => ({ promise: Promise.resolve() }))
-      })),
+      getPage: vi.fn(() =>
+        Promise.resolve({
+          getViewport: vi.fn(() => ({ width: 800, height: 600 })),
+          render: vi.fn(() => ({ promise: Promise.resolve() }))
+        })
+      ),
       destroy: vi.fn()
     })
   })),

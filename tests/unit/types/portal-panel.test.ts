@@ -2,15 +2,15 @@
  * 门户面板类型定义测试
  * @vitest-environment jsdom
  */
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type {
+  HomePanelData,
+  PanelDataQueryDTO,
   PanelItem,
   PortalPanel,
-  PortalUserLayout,
-  HomePanelData,
   PortalPanelSaveDTO,
-  PortalUserLayoutSaveDTO,
-  PanelDataQueryDTO,
+  PortalUserLayout,
+  PortalUserLayoutSaveDTO
 } from '@/types/api/portal-panel';
 
 describe('portal-panel.ts 类型定义测试', () => {
@@ -30,7 +30,7 @@ describe('portal-panel.ts 类型定义测试', () => {
         y: 0,
         sort: 1,
         collapsed: false,
-        refreshing: false,
+        refreshing: false
       };
 
       expect(item.panelCode).toBe('project_stats');
@@ -53,7 +53,7 @@ describe('portal-panel.ts 类型定义测试', () => {
         y: 0,
         sort: 2,
         collapsed: true,
-        refreshing: false,
+        refreshing: false
       };
 
       expect(item.collapsed).toBe(true);
@@ -78,7 +78,7 @@ describe('portal-panel.ts 类型定义测试', () => {
         userConfigurable: '1',
         defaultSpan: 6,
         defaultHeight: 300,
-        createTime: '2026-04-01 00:00:00',
+        createTime: '2026-04-01 00:00:00'
       };
 
       expect(panel.panelCode).toBe('project_stats');
@@ -100,7 +100,7 @@ describe('portal-panel.ts 类型定义测试', () => {
         sortNo: 1,
         remark: '自定义工作台布局',
         createTime: '2026-04-01 00:00:00',
-        updateTime: '2026-04-07 00:00:00',
+        updateTime: '2026-04-07 00:00:00'
       };
 
       expect(layout.layoutName).toBe('我的工作台');
@@ -123,7 +123,7 @@ describe('portal-panel.ts 类型定义测试', () => {
           sortNo: 1,
           remark: '',
           createTime: '',
-          updateTime: '',
+          updateTime: ''
         },
         panels: [
           {
@@ -140,13 +140,13 @@ describe('portal-panel.ts 类型定义测试', () => {
             y: 0,
             sort: 1,
             collapsed: false,
-            refreshing: false,
-          },
+            refreshing: false
+          }
         ],
         panelData: {
           project_stats: { total: 100, completed: 80 },
-          task_list: { total: 500, pending: 100 },
-        },
+          task_list: { total: 500, pending: 100 }
+        }
       };
 
       expect(data.layout?.layoutName).toBe('我的工作台');
@@ -158,7 +158,7 @@ describe('portal-panel.ts 类型定义测试', () => {
       const data: HomePanelData = {
         layout: null,
         panels: [],
-        panelData: {},
+        panelData: {}
       };
 
       expect(data.layout).toBeNull();
@@ -182,7 +182,7 @@ describe('portal-panel.ts 类型定义测试', () => {
         status: '1',
         userConfigurable: '1',
         defaultSpan: 6,
-        defaultHeight: 300,
+        defaultHeight: 300
       };
 
       expect(params.panelCode).toBe('custom_panel');
@@ -193,7 +193,7 @@ describe('portal-panel.ts 类型定义测试', () => {
       const params: PortalPanelSaveDTO = {
         id: 'P001',
         panelCode: 'updated_panel',
-        panelName: '更新面板',
+        panelName: '更新面板'
       };
 
       expect(params.id).toBe('P001');
@@ -210,7 +210,7 @@ describe('portal-panel.ts 类型定义测试', () => {
         isDefault: '0',
         status: '1',
         sortNo: 1,
-        remark: '备注',
+        remark: '备注'
       };
 
       expect(params.layoutName).toBe('新建布局');
@@ -221,7 +221,7 @@ describe('portal-panel.ts 类型定义测试', () => {
       const params: PortalUserLayoutSaveDTO = {
         id: 'L001',
         layoutName: '更新布局',
-        layoutConfig: '{"columns": 2}',
+        layoutConfig: '{"columns": 2}'
       };
 
       expect(params.id).toBe('L001');
@@ -231,7 +231,7 @@ describe('portal-panel.ts 类型定义测试', () => {
       const params: PortalUserLayoutSaveDTO = {
         layoutName: '默认布局',
         layoutConfig: '{}',
-        isDefault: '1',
+        isDefault: '1'
       };
 
       expect(params.isDefault).toBe('1');
@@ -244,7 +244,7 @@ describe('portal-panel.ts 类型定义测试', () => {
         layoutId: 'L001',
         layoutType: 'custom',
         panelCodes: 'stats,tasks,meetings',
-        userId: 1,
+        userId: 1
       };
 
       expect(params.layoutId).toBe('L001');
@@ -253,7 +253,7 @@ describe('portal-panel.ts 类型定义测试', () => {
 
     it('应该支持最小化查询', () => {
       const params: PanelDataQueryDTO = {
-        layoutId: 'L001',
+        layoutId: 'L001'
       };
 
       expect(params.layoutType).toBeUndefined();

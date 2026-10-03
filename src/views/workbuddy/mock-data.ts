@@ -25,9 +25,7 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItem[] = [
 ];
 
 /** 任务列表 */
-export const TASK_LIST: TaskItem[] = [
-  { id: '1', title: '运维工具开发', time: '9天前' }
-];
+export const TASK_LIST: TaskItem[] = [{ id: '1', title: '运维工具开发', time: '9天前' }];
 
 /**
  * 默认会话"运维工具开发"的演示对话数据
@@ -159,11 +157,36 @@ export const EXPERT_LIST: ExpertItem[] = [
 
 /** 技能列表 */
 export const SKILL_LIST: SkillItem[] = [
-  { key: 'ardot-design-core', name: 'ardot-design-core', description: 'Foundational workflow and hard rules sh...', color: '#A3E635' },
-  { key: 'ardot-design-router', name: 'ardot-design-router', description: 'Dispatcher for WorkAi Ardot design...', color: '#A3E635' },
-  { key: 'ardot-design-to-code', name: 'ardot-design-to-code', description: 'Use this skill for Ardot canvas tasks that c...', color: '#A78BFA' },
-  { key: 'ardot-poster', name: 'ardot-poster', description: 'Use this skill for Ardot canvas design task...', color: '#86EFAC' },
-  { key: 'ardot-slides', name: 'ardot-slides', description: 'Use this skill for Ardot canvas design task...', color: '#93C5FD' }
+  {
+    key: 'ardot-design-core',
+    name: 'ardot-design-core',
+    description: 'Foundational workflow and hard rules sh...',
+    color: '#A3E635'
+  },
+  {
+    key: 'ardot-design-router',
+    name: 'ardot-design-router',
+    description: 'Dispatcher for WorkAi Ardot design...',
+    color: '#A3E635'
+  },
+  {
+    key: 'ardot-design-to-code',
+    name: 'ardot-design-to-code',
+    description: 'Use this skill for Ardot canvas tasks that c...',
+    color: '#A78BFA'
+  },
+  {
+    key: 'ardot-poster',
+    name: 'ardot-poster',
+    description: 'Use this skill for Ardot canvas design task...',
+    color: '#86EFAC'
+  },
+  {
+    key: 'ardot-slides',
+    name: 'ardot-slides',
+    description: 'Use this skill for Ardot canvas design task...',
+    color: '#93C5FD'
+  }
 ];
 
 /** 连接器列表 */

@@ -2,8 +2,9 @@
  * 数字动画/按钮/布尔标签组件测试
  * @description 测试 count-to, button-icon, boolean-tag 组件
  */
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 describe('CountTo 数字动画组件', () => {
   let wrapper: VueWrapper<any>;
@@ -143,7 +144,8 @@ describe('BooleanTag 布尔标签组件', () => {
       });
       return { toggle };
     },
-    template: '<div class="boolean-tag"><span :class="modelValue" @click="toggle">{{ modelValue === "1" ? "是" : "否" }}</span></div>'
+    template:
+      '<div class="boolean-tag"><span :class="modelValue" @click="toggle">{{ modelValue === "1" ? "是" : "否" }}</span></div>'
   };
 
   afterEach(() => wrapper?.unmount());

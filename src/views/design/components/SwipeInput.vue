@@ -1,74 +1,65 @@
-﻿<template>
-  <el-input-number
-    class="swipe-input"
-    v-model="numberValue"
-    :step="step"
-    :max="max"
-    :min="min"
-    :controls="false"
-    :label="label"
-    @change="change"
-  >
-  </el-input-number>
-</template>
 <script setup lang="ts">
-import { usePointerSwipe, useVModel, isDefined, useMagicKeys } from '@vueuse/core'
-import { useSlots, watch, ref, computed, onMounted } from 'vue'
-import { toFixed } from '@/views/design/utils/common'
-import useHandleActive from '@/views/design/hooks/useHandleActive'
-
-// 20260328-开发-延迟到onMounted，避免Pinia 未就绪
-let handleInput: (value: number) => number = (v) => v
-
-onMounted(() => {
-  handleInput = useHandleActive().handleInput
-})
+import { computed, onMounted, ref, useSlots, watch } from 'vue';
+import { isDefined, useMagicKeys, usePointerSwipe, useVModel } from '@vueuse/core';
+import { toFixed } from '@/views/design/utils/common';
+import useHandleActive from '@/views/design/hooks/useHandleActive';
 
 const props = withDefaults(
   defineProps<{
-    label?: string
-    modelValue?: number
-    modelEvent?: 'change' | 'input'
-    step?: number
-    max?: number
-    min?: number
+    label?: string;
+    modelValue?: number;
+    modelEvent?: 'change' | 'input';
+    step?: number;
+    max?: number;
+    min?: number;
   }>(),
   {
     modelEvent: 'change',
-    step: 1,
-  },
-)
+    step: 1
+  }
+);
 
 const emit = defineEmits<{
-  (e: 'update:modelValue', value: number | undefined): void
-  (e: 'change', value: number | undefined, ev: Event): void
-  (e: 'swipe', value: number | undefined, ev: Event): void
-}>()
+  (e: 'update:modelValue', value: number | undefined): void;
+  (e: 'change', value: number | undefined, ev: Event): void;
+  (e: 'swipe', value: number | undefined, ev: Event): void;
+}>();
 
-const slots = useSlots()
+// 20260328-开发-延迟到onMounted，避免Pinia 未就绪
+let handleInput: (value: number) => number = v => v;
 
-let lockWatch = false
+onMounted(() => {
+  handleInput = useHandleActive().handleInput;
+});
 
-const numberValue = useVModel(props, 'modelValue', emit)
+const slots = useSlots();
 
-watch(numberValue, (value) => {
-  if (lockWatch) return
-  if (value === undefined || value === null) return
-  const fixedValue = toFixed(value)
-  if (Math.abs(numberValue.value - fixedValue) > 0.01) {
-    lockWatch = true
-    numberValue.value = fixedValue
-    setTimeout(() => lockWatch = false, 300)
-  }
-}, { immediate: true})
+let lockWatch = false;
+
+const numberValue = useVModel(props, 'modelValue', emit);
+
+watch(
+  numberValue,
+  value => {
+    if (lockWatch) return;
+    if (value === undefined || value === null) return;
+    const fixedValue = toFixed(value);
+    if (Math.abs(numberValue.value - fixedValue) > 0.01) {
+      lockWatch = true;
+      numberValue.value = fixedValue;
+      setTimeout(() => (lockWatch = false), 300);
+    }
+  },
+  { immediate: true }
+);
 
 // 20260318-开发-处理 el-input-number 的 change 事件，将单位转换后触发 change 事件
 // el-input-number 的 change 事件签名为：(cur: number | undefined, prev: number | undefined)
 const change = (value: number | undefined, prev: number | undefined) => {
-  if (value === undefined || value === null) return
-  const convertedValue = handleInput(value)
-  emit('change', convertedValue, new Event('change'))
-}
+  if (value === undefined || value === null) return;
+  const convertedValue = handleInput(value);
+  emit('change', convertedValue, new Event('change'));
+};
 
 // 20260318-开发-处理滑动事件，确保用户输入数值后回车都能正确应用
 // el-input-number 可能不直接支持 @keydown，使用 blur 事件作为回车方案
@@ -109,8 +100,18 @@ const change = (value: number | undefined, prev: number | undefined) => {
 // const hasLabel = computed(() => !!props.label || !!slots.label)
 </script>
 
-
-
+<template>
+  <ElInputNumber
+    v-model="numberValue"
+    class="swipe-input"
+    :step="step"
+    :max="max"
+    :min="min"
+    :controls="false"
+    :label="label"
+    @change="change"
+  ></ElInputNumber>
+</template>
 
 <style scoped lang="scss">
 .swipe-input {

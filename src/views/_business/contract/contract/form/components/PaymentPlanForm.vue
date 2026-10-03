@@ -4,22 +4,29 @@
  *
  * 提供付款计划的管理功能
  */
-import { ref, computed } from 'vue';
-
-function formatNumber(value: number | undefined | null): string {
-  if (value === undefined || value === null) return '-';
-  return value.toLocaleString(getLocale());
-}
-import { NCard, NButton, NIcon, NDataTable, NTag, NSpace, NPopconfirm, NModal, NForm, NFormItem, NInput, NInputNumber, NSelect, NDatePicker, useMessage, NEmpty } from 'naive-ui';
+import { computed, ref } from 'vue';
+import { h } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
+import { getLocale } from '@/utils/format';
 import type { ContractFormData, PaymentPlanItem } from '../../types';
-
-interface Props {
-  /** 表单数据 */
-  modelValue: ContractFormData;
-}
 
 const props = defineProps<Props>();
 
@@ -27,12 +34,22 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: ContractFormData): void;
 }>();
 
+function formatNumber(value: number | undefined | null): string {
+  if (value === undefined || value === null) return '-';
+  return value.toLocaleString(getLocale());
+}
+
+interface Props {
+  /** 表单数据 */
+  modelValue: ContractFormData;
+}
+
 const message = useMessage();
 
 /** 付款计划列表 */
 const paymentPlanList = computed({
   get: () => props.modelValue.paymentPlanList || [],
-  set: (val) => {
+  set: val => {
     emit('update:modelValue', {
       ...props.modelValue,
       paymentPlanList: val
@@ -154,11 +171,15 @@ const columns: DataTableColumns<PaymentPlanItem> = [
         '2': { label: '已逾期', type: 'error' }
       };
       const status = statusMap[row.status || '0'] || statusMap['0'];
-      return h(NTag, {
-        type: status.type,
-        size: 'small',
-        round: true
-      }, { default: () => status.label });
+      return h(
+        NTag,
+        {
+          type: status.type,
+          size: 'small',
+          round: true
+        },
+        { default: () => status.label }
+      );
     }
   },
   {
@@ -167,28 +188,37 @@ const columns: DataTableColumns<PaymentPlanItem> = [
     width: 120,
     fixed: 'right',
     render(row, index) {
-      return h(NSpace, { size: 'small' }, {
-        default: () => [
-          h(NButton, {
-            size: 'small',
-            type: 'primary',
-            text: true,
-            onClick: () => handleEdit(index, row)
-          }, { default: () => '编辑' }),
-          h(NPopconfirm, {
-            onPositiveClick: () => handleDelete(index)
-          }, {
-            trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
-            default: () => '确定删除该计划？'
-          })
-        ]
-      });
+      return h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => [
+            h(
+              NButton,
+              {
+                size: 'small',
+                type: 'primary',
+                text: true,
+                onClick: () => handleEdit(index, row)
+              },
+              { default: () => '编辑' }
+            ),
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => handleDelete(index)
+              },
+              {
+                trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
+                default: () => '确定删除该计划？'
+              }
+            )
+          ]
+        }
+      );
     }
   }
 ];
-
-import { h } from 'vue';
-import { getLocale } from '@/utils/format';
 
 /** 总批次 */
 const totalBatches = computed(() => paymentPlanList.value.length);
@@ -316,46 +346,27 @@ const totalAmount = computed(() => {
       v-model:show="editModalVisible"
       preset="card"
       :title="editingIndex !== null ? '编辑付款计划' : '添加付款计划'"
-      style="width: 600px;"
+      style="width: 600px"
     >
       <NForm label-placement="left" label-width="100">
         <NFormItem label="批次号">
-          <NInputNumber
-            v-model:value="editForm.sequenceNo"
-            :min="1"
-            :precision="0"
-            style="width: 100%;"
-          />
+          <NInputNumber v-model:value="editForm.sequenceNo" :min="1" :precision="0" style="width: 100%" />
         </NFormItem>
 
         <NFormItem label="付款比例(%)">
-          <NInputNumber
-            v-model:value="editForm.ratio"
-            :min="0"
-            :max="100"
-            :precision="2"
-            style="width: 100%;"
-          >
+          <NInputNumber v-model:value="editForm.ratio" :min="0" :max="100" :precision="2" style="width: 100%">
             <template #suffix>%</template>
           </NInputNumber>
         </NFormItem>
 
         <NFormItem label="付款金额">
-          <NInputNumber
-            v-model:value="editForm.amount"
-            :min="0"
-            :precision="2"
-            style="width: 100%;"
-          >
+          <NInputNumber v-model:value="editForm.amount" :min="0" :precision="2" style="width: 100%">
             <template #suffix>元</template>
           </NInputNumber>
         </NFormItem>
 
         <NFormItem label="付款条件">
-          <NInput
-            v-model:value="editForm.condition"
-            placeholder="请输入付款条件"
-          />
+          <NInput v-model:value="editForm.condition" placeholder="请输入付款条件" />
         </NFormItem>
 
         <NFormItem label="付款方式">
@@ -364,17 +375,12 @@ const totalAmount = computed(() => {
             :options="paymentMethodOptions"
             placeholder="请选择"
             clearable
-            style="width: 100%;"
+            style="width: 100%"
           />
         </NFormItem>
 
         <NFormItem label="验收标准">
-          <NInput
-            v-model:value="editForm.acceptanceStandard"
-            type="textarea"
-            placeholder="请输入验收标准"
-            :rows="2"
-          />
+          <NInput v-model:value="editForm.acceptanceStandard" type="textarea" placeholder="请输入验收标准" :rows="2" />
         </NFormItem>
 
         <NFormItem label="结算方式">
@@ -383,15 +389,12 @@ const totalAmount = computed(() => {
             :options="settlementMethodOptions"
             placeholder="请选择"
             clearable
-            style="width: 100%;"
+            style="width: 100%"
           />
         </NFormItem>
 
         <NFormItem label="账期">
-          <NInput
-            v-model:value="editForm.accountPeriod"
-            placeholder="请输入账期"
-          />
+          <NInput v-model:value="editForm.accountPeriod" placeholder="请输入账期" />
         </NFormItem>
 
         <NFormItem label="任务时间">
@@ -399,18 +402,13 @@ const totalAmount = computed(() => {
             v-model:formatted-value="editForm.taskTime"
             type="date"
             clearable
-            style="width: 100%;"
-            @update:formatted-value="(v: string) => editForm.taskTime = v"
+            style="width: 100%"
+            @update:formatted-value="(v: string) => (editForm.taskTime = v)"
           />
         </NFormItem>
 
         <NFormItem label="备注">
-          <NInput
-            v-model:value="editForm.remarks"
-            type="textarea"
-            placeholder="请输入备注"
-            :rows="2"
-          />
+          <NInput v-model:value="editForm.remarks" type="textarea" placeholder="请输入备注" :rows="2" />
         </NFormItem>
       </NForm>
 

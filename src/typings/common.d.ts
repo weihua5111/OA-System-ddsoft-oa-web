@@ -1,4 +1,4 @@
-﻿/** The common type namespace */
+/** The common type namespace */
 declare namespace CommonType {
   /** The strategic pattern */
   interface StrategicPattern {

@@ -4,10 +4,10 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
-  fetchFlowList: vi.fn(),
+  fetchFlowList: vi.fn()
 }));
 
 describe('FlowSelector - 组件初始化测试', () => {
@@ -26,8 +26,8 @@ describe('FlowSelector - 组件初始化测试', () => {
       code: 200,
       data: [
         { id: '1', name: '请假流程', version: '1.0' },
-        { id: '2', name: '报销流程', version: '1.0' },
-      ],
+        { id: '2', name: '报销流程', version: '1.0' }
+      ]
     });
 
     const result = await fetchFlowList();
@@ -43,11 +43,7 @@ describe('FlowSelector - 选择功能测试', () => {
   });
 
   it('应正确搜索流程', () => {
-    const flows = [
-      { name: '请假流程' },
-      { name: '报销流程' },
-      { name: '采购流程' },
-    ];
+    const flows = [{ name: '请假流程' }, { name: '报销流程' }, { name: '采购流程' }];
     const keyword = '报销';
     const filtered = flows.filter(f => f.name.includes(keyword));
     expect(filtered).toHaveLength(1);

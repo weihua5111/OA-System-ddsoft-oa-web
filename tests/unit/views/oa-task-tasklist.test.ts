@@ -4,20 +4,20 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/oa/task', () => ({
   fetchTaskList: vi.fn(),
   fetchTaskDelete: vi.fn(),
   fetchTaskFinish: vi.fn(),
   fetchTaskPause: vi.fn(),
-  fetchTaskResume: vi.fn(),
+  fetchTaskResume: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/oa/task', name: 'oatask', component: { template: '<div>Task</div>' } },
+  { path: '/oa/task', name: 'oatask', component: { template: '<div>Task</div>' } }
 ];
 
 const mockTaskList = {
@@ -153,32 +153,20 @@ describe('OA TaskList - 状态管理测试', () => {
 
 describe('OA TaskList - 搜索功能测试', () => {
   it('应正确按关键词搜索', () => {
-    const tasks = [
-      { title: '完成项目需求' },
-      { title: '编写技术文档' },
-      { title: '项目测试' }
-    ];
+    const tasks = [{ title: '完成项目需求' }, { title: '编写技术文档' }, { title: '项目测试' }];
     const searchKeyword = '项目';
     const filtered = tasks.filter(t => t.title.includes(searchKeyword));
     expect(filtered).toHaveLength(2);
   });
 
   it('应正确按状态筛选', () => {
-    const tasks = [
-      { status: 'todo' },
-      { status: 'in_progress' },
-      { status: 'todo' }
-    ];
+    const tasks = [{ status: 'todo' }, { status: 'in_progress' }, { status: 'todo' }];
     const filtered = tasks.filter(t => t.status === 'todo');
     expect(filtered).toHaveLength(2);
   });
 
   it('应正确按优先级筛选', () => {
-    const tasks = [
-      { priority: 1 },
-      { priority: 2 },
-      { priority: 1 }
-    ];
+    const tasks = [{ priority: 1 }, { priority: 2 }, { priority: 1 }];
     const filtered = tasks.filter(t => t.priority === 1);
     expect(filtered).toHaveLength(2);
   });
@@ -189,9 +177,7 @@ describe('OA TaskList - 搜索功能测试', () => {
       { status: 'todo', priority: 2, title: '普通任务' },
       { status: 'in_progress', priority: 1, title: '紧急进行中' }
     ];
-    const filtered = tasks.filter(t =>
-      t.status === 'todo' && t.priority === 1
-    );
+    const filtered = tasks.filter(t => t.status === 'todo' && t.priority === 1);
     expect(filtered).toHaveLength(1);
   });
 });

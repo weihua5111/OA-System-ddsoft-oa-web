@@ -11,7 +11,13 @@ import {
   previewSnapshotSize,
   putPreviewSnapshot
 } from '../core/previewCache';
-import { clampSlideIndex, listFrameSlides, PREVIEW_BUDGET, studioPreviewHref, studioPreviewPath } from '../utils/preview';
+import {
+  PREVIEW_BUDGET,
+  clampSlideIndex,
+  listFrameSlides,
+  studioPreviewHref,
+  studioPreviewPath
+} from '../utils/preview';
 
 function node(id: string, extra: Partial<ComponentSchema> = {}): ComponentSchema {
   return {

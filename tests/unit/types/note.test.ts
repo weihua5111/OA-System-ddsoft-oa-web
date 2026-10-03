@@ -2,22 +2,22 @@
  * 笔记类型定义测试
  * @vitest-environment jsdom
  */
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type {
-  NoteLabel,
-  Note,
-  NoteQuery,
-  NoteListResp,
-  NoteSaveParams,
-  NoteShare,
-  NoteRecord,
-  NOTE_OPERATION_TYPE,
+  COLOR_TAG_OPTIONS,
   LABEL_OPERATION_TYPE,
+  NOTE_CATEGORY_OPTIONS,
+  NOTE_OPERATION_TYPE,
   NOTE_TYPE,
   NOTE_TYPE_OPTIONS,
-  NOTE_CATEGORY_OPTIONS,
   NOTE_VISIBILITY_OPTIONS,
-  COLOR_TAG_OPTIONS,
+  Note,
+  NoteLabel,
+  NoteListResp,
+  NoteQuery,
+  NoteRecord,
+  NoteSaveParams,
+  NoteShare
 } from '@/types/api/note';
 
 describe('note.ts 类型定义测试', () => {
@@ -32,7 +32,7 @@ describe('note.ts 类型定义测试', () => {
         sortOrder: 1,
         useCount: 50,
         createTime: '2026-04-01 00:00:00',
-        updateTime: '2026-04-07 00:00:00',
+        updateTime: '2026-04-07 00:00:00'
       };
 
       expect(label.name).toBe('工作');
@@ -42,7 +42,7 @@ describe('note.ts 类型定义测试', () => {
 
     it('应该支持最小化创建', () => {
       const label: NoteLabel = {
-        name: '学习',
+        name: '学习'
       };
 
       expect(label.id).toBeUndefined();
@@ -76,8 +76,8 @@ describe('note.ts 类型定义测试', () => {
         updateTime: '2026-04-07 00:00:00',
         labels: [
           { id: 1, name: '技术', color: '#1890ff' },
-          { id: 2, name: '项目', color: '#52c41a' },
-        ],
+          { id: 2, name: '项目', color: '#52c41a' }
+        ]
       };
 
       expect(note.title).toBe('FlowEngine开发笔记');
@@ -92,7 +92,7 @@ describe('note.ts 类型定义测试', () => {
         title: 'Markdown示例',
         content: '# Markdown\n\n- 列表\n- 列表项',
         noteType: 1,
-        status: 1,
+        status: 1
       };
 
       expect(note.noteType).toBe(1);
@@ -104,7 +104,7 @@ describe('note.ts 类型定义测试', () => {
         title: '纯文本笔记',
         content: '纯文本内容',
         noteType: 2,
-        status: 1,
+        status: 1
       };
 
       expect(note.noteType).toBe(2);
@@ -117,7 +117,7 @@ describe('note.ts 类型定义测试', () => {
         pageNo: 1,
         pageSize: 20,
         searchGlobal: 'FlowEngine',
-        delFlag: '0',
+        delFlag: '0'
       };
 
       expect(query.pageNo).toBe(1);
@@ -136,11 +136,11 @@ describe('note.ts 类型定义测试', () => {
       const resp: NoteListResp = {
         data: [
           { id: 1, title: '笔记1', noteType: 1, status: 1 },
-          { id: 2, title: '笔记2', noteType: 0, status: 1 },
+          { id: 2, title: '笔记2', noteType: 0, status: 1 }
         ],
         total: 100,
         pageNo: 1,
-        pageSize: 20,
+        pageSize: 20
       };
 
       expect(resp.data).toHaveLength(2);
@@ -153,7 +153,7 @@ describe('note.ts 类型定义测试', () => {
       const params: NoteSaveParams = {
         noteTitle: '新建笔记',
         noteContent: '笔记内容...',
-        operationType: 0,
+        operationType: 0
       };
 
       expect(params.noteTitle).toBe('新建笔记');
@@ -166,7 +166,7 @@ describe('note.ts 类型定义测试', () => {
         noteTitle: '更新笔记',
         noteContent: '更新内容...',
         noteLabel: '1,2,3',
-        operationType: 0,
+        operationType: 0
       };
 
       expect(params.id).toBe(1);
@@ -175,7 +175,7 @@ describe('note.ts 类型定义测试', () => {
     it('应该支持删除操作', () => {
       const params: NoteSaveParams = {
         id: 1,
-        operationType: 1,
+        operationType: 1
       };
 
       expect(params.operationType).toBe(1);
@@ -197,7 +197,7 @@ describe('note.ts 类型定义测试', () => {
         shareBy: 'zhangsan',
         shareTo: '',
         enabled: 1,
-        createTime: '2026-04-07 10:00:00',
+        createTime: '2026-04-07 10:00:00'
       };
 
       expect(share.shareType).toBe('link');
@@ -212,7 +212,7 @@ describe('note.ts 类型定义测试', () => {
         shareScope: 'private',
         expireType: 'days',
         expireValue: 7,
-        enabled: 1,
+        enabled: 1
       };
 
       expect(share.expireType).toBe('days');
@@ -228,7 +228,7 @@ describe('note.ts 类型定义测试', () => {
         expireType: 'times',
         expireValue: 10,
         maxAccessTimes: 10,
-        enabled: 1,
+        enabled: 1
       };
 
       expect(share.expireType).toBe('times');
@@ -247,7 +247,7 @@ describe('note.ts 类型定义测试', () => {
         operateBy: 'zhangsan',
         operateName: '张三',
         operateIp: '192.168.1.100',
-        createTime: '2026-04-07 10:00:00',
+        createTime: '2026-04-07 10:00:00'
       };
 
       expect(record.operateType).toBe('create');
@@ -257,12 +257,12 @@ describe('note.ts 类型定义测试', () => {
     it('应该支持各种操作类型', () => {
       const types = ['create', 'update', 'delete', 'restore', 'share', 'like', 'comment'];
 
-      types.forEach((type) => {
+      types.forEach(type => {
         const record: NoteRecord = {
           id: 1,
           noteId: 100,
           operateType: type,
-          createTime: '2026-04-07',
+          createTime: '2026-04-07'
         };
 
         expect(record.operateType).toBe(type);
@@ -281,7 +281,7 @@ describe('note.ts 类型定义测试', () => {
       expect(NOTE_OPERATION_TYPE).toEqual({
         SAVE: 0,
         DELETE: 1,
-        RECOVER: 2,
+        RECOVER: 2
       });
     });
   });
@@ -337,7 +337,7 @@ describe('note.ts 类型定义测试', () => {
     });
 
     it('应该包含彩虹色系', () => {
-      const colors = COLOR_TAG_OPTIONS.map((opt) => opt.color);
+      const colors = COLOR_TAG_OPTIONS.map(opt => opt.color);
       expect(colors).toContain('#f5222d');
       expect(colors).toContain('#52c41a');
       expect(colors).toContain('#1890ff');

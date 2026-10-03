@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 招标公告 + 聚合云市场 + 训练学院 + 图书馆 + 论坛 + 百科 + 模块管理 API
  * 对应后端 Market/College/Library/Answer/Wiki/Module API 模块
  * @author chenweihua
@@ -7,38 +7,47 @@
 
 import { request } from '@/service/request';
 import type {
-  MarketTender,
-  MarketTenderQuery,
-  MarketTenderListResp,
-  MarketTenderCreateDTO,
-  MarketApp,
-  MarketAppQuery,
-  MarketAppListResp,
-  MarketFormTemplate,
-  MarketFormTemplateQuery,
-  MarketFormTemplateListResp,
-  MarketProcessTemplate,
-  MarketProcessTemplateQuery,
-  MarketProcessTemplateListResp,
-  CollegeCourse,
-  CollegeCourseQuery,
-  CollegeCourseListResp,
+  AnswerQuestion,
+  AnswerQuestionListResp,
+  AnswerQuestionQuery,
+  AnswerReply,
   CollegeChapter,
+  CollegeCourse,
+  CollegeCourseListResp,
+  CollegeCourseQuery,
   CollegeLearningRecord,
   LibraryBook,
-  LibraryBookQuery,
   LibraryBookListResp,
+  LibraryBookQuery,
   LibraryChapter,
-  AnswerQuestion,
-  AnswerQuestionQuery,
-  AnswerQuestionListResp,
-  AnswerReply,
-  WikiEntry,
-  WikiEntryQuery,
-  WikiEntryListResp,
+  MarketApp,
+  MarketAppListResp,
+  MarketAppQuery,
+  MarketFormTemplate,
+  MarketFormTemplateListResp,
+  MarketFormTemplateQuery,
+  MarketProcessTemplate,
+  MarketProcessTemplateListResp,
+  MarketProcessTemplateQuery,
+  MarketTender,
+  MarketTenderAttachment,
+  MarketTenderCreateDTO,
+  MarketTenderDetail,
+  MarketTenderEnrollment,
+  MarketTenderEnrollmentDTO,
+  MarketTenderListResp,
+  MarketTenderNotice,
+  MarketTenderQuery,
   WikiCategory,
+  WikiEntry,
+  WikiEntryListResp,
+  WikiEntryQuery,
   WikiVersion
 } from './types';
+
+// ============================================================
+// 招标公告应用增强 API
+// ============================================================
 
 // ============================================================
 // 招标公告系统 API
@@ -281,7 +290,7 @@ export function fetchCollegeChapterList(courseId: string | number) {
   });
 }
 
-/** 开始学习*/
+/** 开始学习 */
 export function fetchCollegeStartLearn(courseId: string | number, chapterId: string | number) {
   return request<void>({
     url: '/college/course/learn/start',
@@ -388,7 +397,7 @@ export function fetchLibraryBookRecommend() {
   });
 }
 
-/** 获取图书排行榜*/
+/** 获取图书排行榜 */
 export function fetchLibraryBookRanking(type: 'hot' | 'new' | 'favorite') {
   return request<LibraryBook[]>({
     url: '/library/book/ranking',
@@ -661,7 +670,7 @@ export function fetchHhyMarketAppDetail(id: string | number) {
   });
 }
 
-/** 应用市场排行榜*/
+/** 应用市场排行榜 */
 export function fetchAppRanking(params: { type: string; pageSize?: number }) {
   return request<{ list: Record<string, unknown>[] }>({
     url: '/hhy/app/ranking',
@@ -730,12 +739,8 @@ export function fetchProcessMarketDetail(id: string | number) {
   });
 }
 
-/** 获取栏列表（流程栅格）*/
-export function fetchLineTableList(params?: {
-  keyword?: string;
-  pageNo?: number;
-  pageSize?: number;
-}) {
+/** 获取栏列表（流程栅格） */
+export function fetchLineTableList(params?: { keyword?: string; pageNo?: number; pageSize?: number }) {
   return request<{ records: Record<string, unknown>[]; total: number }>({
     url: '/hhy/linetable/list',
     method: 'get',
@@ -751,7 +756,7 @@ export function fetchLineTableConfig(id: string | number) {
   });
 }
 
-/** 获取移动端配置*/
+/** 获取移动端配置 */
 export function fetchMobileDeployConfig() {
   return request<Record<string, unknown>>({
     url: '/hhy/mobile/deploy/config',
@@ -768,23 +773,13 @@ export function fetchPcImConfig() {
 }
 
 /** 获取报表系统数据 */
-export function fetchReportingList(params?: {
-  keyword?: string;
-  pageNo?: number;
-  pageSize?: number;
-}) {
+export function fetchReportingList(params?: { keyword?: string; pageNo?: number; pageSize?: number }) {
   return request<{ records: Record<string, unknown>[]; total: number }>({
     url: '/hhy/reporting/list',
     method: 'get',
     params
   });
 }
-
-// ============================================================
-// 招标公告应用增强 API
-// ============================================================
-
-import type { MarketTenderDetail, MarketTenderAttachment, MarketTenderEnrollment, MarketTenderEnrollmentDTO, MarketTenderNotice } from './types';
 
 /** 获取招标详情(扩展) */
 export function fetchTenderDetailExtended(id: string | number) {

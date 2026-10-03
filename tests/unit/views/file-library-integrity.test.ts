@@ -2,27 +2,30 @@
  * 文件库完整性检查测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/file', () => ({
   fetchIntegrityCheckList: vi.fn(),
   fetchIntegrityCheckDetail: vi.fn(),
   fetchIntegrityRepair: vi.fn(),
-  fetchIntegritySettings: vi.fn(),
+  fetchIntegritySettings: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/file-library/integrity-check', name: 'fileintegrity', component: { template: '<div>Integrity</div>' } },
+  { path: '/file-library/integrity-check', name: 'fileintegrity', component: { template: '<div>Integrity</div>' } }
 ];
 
-const mockIntegrityList = createPaginatedResponse([
-  { id: 1, fileName: '项目文档.pdf', status: 'normal', checkTime: '2024-01-15 10:00', fileSize: 1024 * 500 },
-  { id: 2, fileName: '产品图片.png', status: 'missing', checkTime: '2024-01-15 10:00', fileSize: 0 },
-  { id: 3, fileName: '数据表格.xlsx', status: 'corrupted', checkTime: '2024-01-15 10:00', fileSize: 1024 * 100 },
-], 3);
+const mockIntegrityList = createPaginatedResponse(
+  [
+    { id: 1, fileName: '项目文档.pdf', status: 'normal', checkTime: '2024-01-15 10:00', fileSize: 1024 * 500 },
+    { id: 2, fileName: '产品图片.png', status: 'missing', checkTime: '2024-01-15 10:00', fileSize: 0 },
+    { id: 3, fileName: '数据表格.xlsx', status: 'corrupted', checkTime: '2024-01-15 10:00', fileSize: 1024 * 100 }
+  ],
+  3
+);
 
 describe('文件完整性检查 - 页面加载', () => {
   let router: ReturnType<typeof createRouter>;
@@ -41,7 +44,10 @@ describe('文件完整性检查 - 页面加载', () => {
 
   it('应正确加载检查详情', async () => {
     const { fetchIntegrityCheckDetail } = await import('@/service/api/file');
-    (fetchIntegrityCheckDetail as ReturnType<typeof vi.fn>).mockResolvedValue({ code: 200, data: mockIntegrityList.data.list[1] });
+    (fetchIntegrityCheckDetail as ReturnType<typeof vi.fn>).mockResolvedValue({
+      code: 200,
+      data: mockIntegrityList.data.list[1]
+    });
     const result = await fetchIntegrityCheckDetail(2);
     expect(result.data.status).toBe('missing');
   });
@@ -55,7 +61,9 @@ describe('文件完整性检查 - 页面加载', () => {
 });
 
 describe('文件完整性检查 - 数据请求', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('应正确执行修复操作', async () => {
     const { fetchIntegrityRepair } = await import('@/service/api/file');
@@ -66,7 +74,10 @@ describe('文件完整性检查 - 数据请求', () => {
 
   it('应正确加载检查设置', async () => {
     const { fetchIntegritySettings } = await import('@/service/api/file');
-    (fetchIntegritySettings as ReturnType<typeof vi.fn>).mockResolvedValue({ code: 200, data: { autoCheck: true, schedule: 'daily' } });
+    (fetchIntegritySettings as ReturnType<typeof vi.fn>).mockResolvedValue({
+      code: 200,
+      data: { autoCheck: true, schedule: 'daily' }
+    });
     const result = await fetchIntegritySettings();
     expect(result.data.autoCheck).toBe(true);
   });
@@ -146,7 +157,7 @@ describe('文件完整性检查 - 数据显示', () => {
         normal: '正常',
         missing: '缺失',
         corrupted: '损坏',
-        pending: '待检查',
+        pending: '待检查'
       };
       return map[status] || '未知';
     };
@@ -160,7 +171,7 @@ describe('文件完整性检查 - 数据显示', () => {
       const map: Record<string, string> = {
         normal: 'success',
         missing: 'error',
-        corrupted: 'warning',
+        corrupted: 'warning'
       };
       return map[status] || 'default';
     };

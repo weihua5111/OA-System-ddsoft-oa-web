@@ -1,10 +1,8 @@
-﻿<script setup lang="tsx">
+<script setup lang="tsx">
 import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { NDivider, NEllipsis, NTooltip } from 'naive-ui';
 import type { TreeOption } from 'naive-ui';
-
-
 import { useBoolean, useLoading } from '@sa/hooks';
 import {
   fetchBatchDeleteDictData,
@@ -417,7 +415,7 @@ const tableTitle = computed(() => {
             <template #prefix>
               <NButton ghost size="small" @click="handleRefreshCache">
                 <template #icon>
-                  <n-icon aria-hidden="true"><i class="i-material-symbols-refresh-rounded" /></n-icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols-refresh-rounded" /></NIcon>
                 </template>
                 {{ $t('page.system.dict.refreshCache') }}
               </NButton>

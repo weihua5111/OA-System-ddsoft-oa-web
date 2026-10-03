@@ -1,4 +1,4 @@
-﻿import { addAPIProvider, addCollection } from '@iconify/vue';
+import { addAPIProvider, addCollection } from '@iconify/vue';
 // 20260822-性能优化-菜单/路由图标本地化：
 // 项目里菜单与路由图标名来自配置数据，原先由 @iconify/vue 在运行时逐批请求
 // /iconify-api（公网 Iconify API）拉取，实测每批 0.6~3.2 秒，登录后图标迟迟
@@ -30,7 +30,7 @@ export function setupIconifyOffline() {
   } else {
     // 默认使用本地代理的 Iconify API（解决 api.unisvg.com 国内无法访问的问题）
     addAPIProvider('', {
-      resources: [window.location.origin + '/iconify-api']
+      resources: [`${window.location.origin}/iconify-api`]
     });
   }
 }

@@ -1,4 +1,4 @@
-﻿/* IM 消息行 / 气泡共享样式（MessageListItem + MessageBubbleContent）
+/* IM 消息行 / 气泡共享样式（MessageListItem + MessageBubbleContent）
  * 非 scoped：类名均带 message-/merge- 前缀，供行组件与气泡正文共用。
  */
 .message-item {
@@ -527,4 +527,3 @@
   color: var(--text-3);
   font-style: italic;
 }
-

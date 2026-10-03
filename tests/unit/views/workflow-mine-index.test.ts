@@ -4,17 +4,15 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
   fetchMyProcessList: vi.fn(),
-  fetchCancelProcess: vi.fn(),
+  fetchCancelProcess: vi.fn()
 }));
 
-const routes = [
-  { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-];
+const routes = [{ path: '/', name: 'home', component: { template: '<div>Home</div>' } }];
 
 describe('Workflow Mine - 页面加载测试', () => {
   let router: ReturnType<typeof createRouter>;
@@ -30,8 +28,8 @@ describe('Workflow Mine - 页面加载测试', () => {
       code: 200,
       data: [
         { id: '1', title: '请假申请', status: 'pending' },
-        { id: '2', title: '报销申请', status: 'approved' },
-      ],
+        { id: '2', title: '报销申请', status: 'approved' }
+      ]
     });
 
     const result = await fetchMyProcessList();

@@ -2,8 +2,8 @@
  * 工作流任务中心测试 - 待办/已办/我的申请/抄送
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/workflow', () => ({
@@ -19,19 +19,36 @@ vi.mock('@/service/api/workflow', () => ({
   fetchUrgeProcess: vi.fn(),
   fetchDelegateTask: vi.fn(),
   fetchTransferTask: vi.fn(),
-  fetchSubmitTask: vi.fn(),
+  fetchSubmitTask: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
   { path: '/workflow/task', name: 'workflowtask', component: { template: '<div>Task</div>' } },
-  { path: '/workflow/form', name: 'workflowform', component: { template: '<div>Form</div>' } },
+  { path: '/workflow/form', name: 'workflowform', component: { template: '<div>Form</div>' } }
 ];
 
-const mockTaskList = createPaginatedResponse([
-  { id: '1', title: '请假申请', definitionName: '请假流程', stepName: '部门审批', urgency: 'general', createTime: '2024-01-15' },
-  { id: '2', title: '采购申请', definitionName: '采购流程', stepName: '财务审批', urgency: 'urgent', createTime: '2024-01-15' },
-], 2);
+const mockTaskList = createPaginatedResponse(
+  [
+    {
+      id: '1',
+      title: '请假申请',
+      definitionName: '请假流程',
+      stepName: '部门审批',
+      urgency: 'general',
+      createTime: '2024-01-15'
+    },
+    {
+      id: '2',
+      title: '采购申请',
+      definitionName: '采购流程',
+      stepName: '财务审批',
+      urgency: 'urgent',
+      createTime: '2024-01-15'
+    }
+  ],
+  2
+);
 
 const mockTaskCounts = { code: 200, data: { todoCount: 5, doneCount: 10, ccCount: 3, myApplyCount: 8 } };
 
@@ -72,7 +89,9 @@ describe('工作流任务中心 - 页面加载', () => {
 });
 
 describe('工作流任务中心 - 数据请求', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('应正确传递分页参数', async () => {
     const { fetchTodoTasks } = await import('@/service/api/workflow');
@@ -83,7 +102,9 @@ describe('工作流任务中心 - 数据请求', () => {
 
   it('应正确加载已办任务', async () => {
     const { fetchDoneTasks } = await import('@/service/api/workflow');
-    (fetchDoneTasks as ReturnType<typeof vi.fn>).mockResolvedValue(createPaginatedResponse([{ id: '1', title: '已完成' }], 1));
+    (fetchDoneTasks as ReturnType<typeof vi.fn>).mockResolvedValue(
+      createPaginatedResponse([{ id: '1', title: '已完成' }], 1)
+    );
     const result = await fetchDoneTasks({ page: 1, size: 20 });
     expect(result.data.list).toHaveLength(1);
   });
@@ -132,7 +153,9 @@ describe('工作流任务中心 - 用户交互', () => {
 });
 
 describe('工作流任务中心 - 任务操作', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('应正确撤回流程', async () => {
     const { fetchWithdrawProcess } = await import('@/service/api/workflow');
@@ -165,7 +188,12 @@ describe('工作流任务中心 - 任务操作', () => {
   it('应正确加签任务', async () => {
     const { fetchAddSignTyped } = await import('@/service/api/workflow');
     (fetchAddSignTyped as ReturnType<typeof vi.fn>).mockResolvedValue({ code: 200 });
-    const result = await fetchAddSignTyped({ instId: 'inst-001', stepId: 'step-001', targetUserId: 'user-001', signType: 'after' });
+    const result = await fetchAddSignTyped({
+      instId: 'inst-001',
+      stepId: 'step-001',
+      targetUserId: 'user-001',
+      signType: 'after'
+    });
     expect(result.code).toBe(200);
   });
 
@@ -221,7 +249,8 @@ describe('工作流任务中心 - 数据格式化', () => {
   });
 
   it('应正确截断文本显示', () => {
-    const truncate = (text: string, maxLength: number) => text.length <= maxLength ? text : text.substring(0, maxLength) + '...';
+    const truncate = (text: string, maxLength: number) =>
+      text.length <= maxLength ? text : `${text.substring(0, maxLength)}...`;
     expect(truncate('短文本', 10)).toBe('短文本');
     expect(truncate('这是一个很长的文本内容', 5)).toBe('这是...');
   });

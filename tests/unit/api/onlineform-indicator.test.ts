@@ -2,20 +2,19 @@
  * 指标管理 API 测试
  * @description 测试 onlineform/indicator.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchIndicatorList,
-  fetchIndicatorDetail,
   configIndicator,
-  fetchWarningList,
-  toggleIndicatorFollow,
+  exportIndicatorDetail,
+  fetchIndicatorDetail,
+  fetchIndicatorList,
   fetchIndicatorOverview,
   fetchIndicatorReport,
   fetchWarningHistory,
-  exportIndicatorDetail,
+  fetchWarningList,
+  toggleIndicatorFollow
 } from '@/service/api/onlineform/indicator';
 
 const BASE_URL = '/api';
@@ -32,12 +31,12 @@ describe('fetchIndicatorList - 获取指标列表', () => {
       data: {
         list: [
           { id: 1, formName: '指标1', warningStatus: 0 },
-          { id: 2, formName: '指标2', warningStatus: 1 },
+          { id: 2, formName: '指标2', warningStatus: 1 }
         ],
         count: 2,
         pageNo: 1,
-        pageSize: 10,
-      },
+        pageSize: 10
+      }
     };
     mock.onGet(`${BASE_URL}/formDataReport/indicator/list`).reply(200, mockData);
 
@@ -51,7 +50,7 @@ describe('fetchIndicatorList - 获取指标列表', () => {
     await fetchIndicatorList({
       formName: '销售',
       personResponsible: '张三',
-      warningStatus: 1,
+      warningStatus: 1
     });
     expect(mock.history.get[0].params.warningStatus).toBe(1);
   });
@@ -76,8 +75,8 @@ describe('fetchIndicatorDetail - 获取指标详情', () => {
       data: {
         id: 1,
         formName: '指标详情',
-        description: '详细描述',
-      },
+        description: '详细描述'
+      }
     };
     mock.onGet(`${BASE_URL}/formDataReport/indicator/1`).reply(200, mockData);
 
@@ -96,14 +95,16 @@ describe('configIndicator - 配置指标', () => {
   it('should config indicator successfully', async () => {
     mock.onPost(`${BASE_URL}/formDataReport/indicator/config`).reply(200);
 
-    await expect(configIndicator({
-      formId: 1,
-      startSwitch: 1,
-      dataPermission: {
-        type: 'dept',
-        deptIds: ['dept-1'],
-      },
-    })).resolves.toBeDefined();
+    await expect(
+      configIndicator({
+        formId: 1,
+        startSwitch: 1,
+        dataPermission: {
+          type: 'dept',
+          deptIds: ['dept-1']
+        }
+      })
+    ).resolves.toBeDefined();
   });
 
   it('should send warning config', async () => {
@@ -111,9 +112,7 @@ describe('configIndicator - 配置指标', () => {
 
     await configIndicator({
       formId: 1,
-      warningConfig: [
-        { fieldName: 'sales', threshold: 100, rule: 'gt', message: '超过阈值' },
-      ],
+      warningConfig: [{ fieldName: 'sales', threshold: 100, rule: 'gt', message: '超过阈值' }]
     });
     expect(mock.history.post[0].data).toBeDefined();
   });
@@ -124,8 +123,8 @@ describe('fetchWarningList - 获取预警列表', () => {
     const mockData = {
       data: [
         { id: 1, warningprompt: '预警1' },
-        { id: 2, warningprompt: '预警2' },
-      ],
+        { id: 2, warningprompt: '预警2' }
+      ]
     };
     mock.onGet(`${BASE_URL}/formDataReport/indicator/warnings`).reply(200, mockData);
 
@@ -167,8 +166,8 @@ describe('fetchIndicatorOverview - 获取指标汇总数据', () => {
         indicators: [{ id: 1, formName: '指标' }],
         warningStats: { normal: 10, warning: 3, exceed: 1 },
         followCount: 5,
-        categoryCount: 4,
-      },
+        categoryCount: 4
+      }
     };
     mock.onGet(`${BASE_URL}/formDataReport/indicator/overview`).reply(200, mockData);
 
@@ -192,8 +191,8 @@ describe('fetchIndicatorReport - 获取指标数据报表', () => {
         formName: '销售报表',
         switchAll: 1,
         oneFieldData: { currentValue: 1000 },
-        label: '销售额',
-      },
+        label: '销售额'
+      }
     };
     mock.onGet(`${BASE_URL}/formDataReport/indicator/report`).reply(200, mockData);
 
@@ -207,7 +206,7 @@ describe('fetchIndicatorReport - 获取指标数据报表', () => {
     await fetchIndicatorReport({
       formId: 1,
       startTime: '2024-01-01',
-      endTime: '2024-12-31',
+      endTime: '2024-12-31'
     });
     expect(mock.history.get[0].params).toBeDefined();
   });
@@ -218,7 +217,7 @@ describe('fetchIndicatorReport - 获取指标数据报表', () => {
     await fetchIndicatorReport({
       formId: 1,
       userId: 'user-1',
-      deptId: 'dept-1',
+      deptId: 'dept-1'
     });
     expect(mock.history.get[0].params.userId).toBe('user-1');
   });
@@ -230,10 +229,10 @@ describe('fetchWarningHistory - 获取预警历史', () => {
       data: {
         list: [
           { id: 1, warningprompt: '预警记录1' },
-          { id: 2, warningprompt: '预警记录2' },
+          { id: 2, warningprompt: '预警记录2' }
         ],
-        totalCount: 2,
-      },
+        totalCount: 2
+      }
     };
     mock.onGet(`${BASE_URL}/formDataReport/indicator/warningHistory`).reply(200, mockData);
 

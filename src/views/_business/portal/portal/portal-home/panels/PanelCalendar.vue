@@ -3,24 +3,23 @@
  * 日历面板组件
  * 日程视图
  * j前端参考: calendar.vue
- * 
+ *
  * 功能说明：
  * 1. 月历视图展示（支持切换月份）
  * 2. 今日日程列表展示
  * 3. 支持查看指定日期的日程
  * 4. 日程类型区分（会议/任务/提醒等）
- * 
+ *
  * 性能优化：
  * - 使用 shallowRef 优化日程数据响应式
  * - 计算属性缓存日历数据
  * - 骨架屏加载状态
  * - 防抖加载（切换月份时）
  */
-import { ref, computed, onMounted, shallowRef } from 'vue';
-import { NButton, NIcon, NTag, NEmpty, NSpin } from 'naive-ui';
-
-import PanelContainer from '../../components/PanelContainer.vue';
+import { computed, onMounted, ref, shallowRef } from 'vue';
+import { NButton, NEmpty, NIcon, NSpin, NTag } from 'naive-ui';
 import type { ScheduleEvent } from '@/types/api/portal-panel-enhanced';
+import PanelContainer from '../../components/PanelContainer.vue';
 
 // ========== Props & Emits ==========
 
@@ -89,7 +88,7 @@ const calendarDays = computed(() => {
   // 获取今天的日期字符串用于比较
   const today = new Date();
   const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-  
+
   // 获取选中日期的字符串
   const selectedStr = selectedDate.value;
 
@@ -206,7 +205,7 @@ function goToToday() {
 /**
  * 选择日期
  */
-function selectDay(dayInfo: typeof calendarDays.value[0]) {
+function selectDay(dayInfo: (typeof calendarDays.value)[0]) {
   if (!dayInfo.isCurrentMonth) {
     // 切换到对应月份
     currentDate.value = new Date(dayInfo.dateStr);
@@ -239,19 +238,19 @@ function handleScheduleClick(schedule: ScheduleEvent) {
  */
 async function loadSchedules() {
   loading.value = true;
-  
+
   try {
     // 计算月份范围
     const startDate = `${year.value}-${String(month.value).padStart(2, '0')}-01`;
     const lastDay = new Date(year.value, month.value, 0).getDate();
     const endDate = `${year.value}-${String(month.value).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
-    
+
     // 获取我的日程
     const res = await fetchMySchedules({
       startDate,
       endDate
     });
-    
+
     if (res.code === 0 || res.code === '0') {
       // 标准化日程数据
       schedules.value = (Array.isArray(res.data) ? res.data : res.data?.list || []).map((s: ScheduleEvent) => ({
@@ -286,32 +285,27 @@ onMounted(() => {
 </script>
 
 <template>
-  <PanelContainer 
-    title="日历" 
-    icon="i-carbon-calendar" 
-    :loading="loading" 
-    @refresh="handleRefresh"
-  >
+  <PanelContainer title="日历" icon="i-carbon-calendar" :loading="loading" @refresh="handleRefresh">
     <div class="calendar-panel">
       <!-- 日历头部 -->
       <div class="calendar-header">
-        <NButton text @click="prevMonth" :disabled="loading">
+        <NButton text :disabled="loading" @click="prevMonth">
           <template #icon>
             <NIcon :component="ChevronBackOutline" aria-hidden="true" />
           </template>
         </NButton>
-        
+
         <div class="calendar-title">
           <span class="year-month">{{ year }}年{{ month }}月</span>
-          <NButton text size="small" @click="goToToday" :disabled="loading">
+          <NButton text size="small" :disabled="loading" @click="goToToday">
             <template #icon>
               <NIcon :component="TodayOutline" aria-hidden="true" />
             </template>
             今天
           </NButton>
         </div>
-        
-        <NButton text @click="nextMonth" :disabled="loading">
+
+        <NButton text :disabled="loading" @click="nextMonth">
           <template #icon>
             <NIcon :component="ChevronForwardOutline" aria-hidden="true" />
           </template>
@@ -320,11 +314,11 @@ onMounted(() => {
 
       <!-- 星期标题 -->
       <div class="week-header">
-        <div 
-          v-for="(day, index) in weekDays" 
-          :key="day" 
-          class="week-day" 
-          :class="{ 'weekend': index === 0 || index === 6 }"
+        <div
+          v-for="(day, index) in weekDays"
+          :key="day"
+          class="week-day"
+          :class="{ weekend: index === 0 || index === 6 }"
         >
           {{ day }}
         </div>
@@ -338,12 +332,16 @@ onMounted(() => {
           class="calendar-day"
           :class="{
             'other-month': !dayInfo.isCurrentMonth,
-            'today': dayInfo.isToday,
-            'selected': dayInfo.isSelected,
+            today: dayInfo.isToday,
+            selected: dayInfo.isSelected,
             'has-schedule': dayInfo.hasSchedule
           }"
+          role="button"
+          tabindex="0"
           @click="selectDay(dayInfo)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <span class="day-number">{{ dayInfo.day }}</span>
           <!-- 有日程指示点 -->
           <div v-if="dayInfo.hasSchedule && dayInfo.isCurrentMonth" class="schedule-indicator"></div>
@@ -356,35 +354,39 @@ onMounted(() => {
           <span class="schedule-date">
             {{ selectedDate ? `${selectedDate.slice(5)} 日程` : `${month}月${day}日 今日日程` }}
           </span>
-          <span class="schedule-count" v-if="selectedDateSchedules.length > 0">
+          <span v-if="selectedDateSchedules.length > 0" class="schedule-count">
             {{ selectedDateSchedules.length }}个
           </span>
         </div>
-        
+
         <!-- 加载状态 -->
         <div v-if="loading" class="schedule-loading">
           <NSpin size="small" />
         </div>
-        
+
         <!-- 日程列表 -->
         <div v-else-if="selectedDateSchedules.length > 0" class="schedule-list">
-          <div 
-            v-for="item in selectedDateSchedules" 
-            :key="item.id" 
+          <div
+            v-for="item in selectedDateSchedules"
+            :key="item.id"
             class="schedule-item"
             :style="{ borderLeftColor: item.color || getScheduleTypeTag(item.type).color }"
+            role="button"
+            tabindex="0"
             @click="handleScheduleClick(item)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="schedule-time">
               {{ item.startTime?.slice(11, 16) || '' }}
-              <span v-if="item.endTime"> - {{ item.endTime?.slice(11, 16) }}</span>
+              <span v-if="item.endTime">- {{ item.endTime?.slice(11, 16) }}</span>
             </div>
             <div class="schedule-info">
-              <NTag 
-                size="small" 
-                :color="{ 
-                  color: (item.color || getScheduleTypeTag(item.type).color) + '20', 
-                  textColor: item.color || getScheduleTypeTag(item.type).color 
+              <NTag
+                size="small"
+                :color="{
+                  color: (item.color || getScheduleTypeTag(item.type).color) + '20',
+                  textColor: item.color || getScheduleTypeTag(item.type).color
                 }"
               >
                 {{ getScheduleTypeTag(item.type).text }}
@@ -393,7 +395,7 @@ onMounted(() => {
             </div>
           </div>
         </div>
-        
+
         <!-- 无日程状态 -->
         <NEmpty v-else size="small" description="暂无日程" />
       </div>
@@ -459,7 +461,13 @@ onMounted(() => {
   justify-content: center;
   cursor: pointer;
   border-radius: 8px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   position: relative;
   min-height: 36px;
 }
@@ -560,7 +568,13 @@ onMounted(() => {
   border-radius: 6px;
   border-left: 3px solid;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .schedule-item:hover {
@@ -596,16 +610,16 @@ onMounted(() => {
   .calendar-day {
     min-height: 32px;
   }
-  
+
   .day-number {
     font-size: 12px;
   }
-  
+
   .schedule-item {
     flex-direction: column;
     gap: 6px;
   }
-  
+
   .schedule-time {
     min-width: unset;
   }

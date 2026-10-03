@@ -2,21 +2,19 @@
  * OpinionManager 组件单元测试
  * @description 快捷意见管理组件
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import OpinionManager from '@/components/workflow/OpinionManager.vue';
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
 }));
 
-import OpinionManager from '@/components/workflow/OpinionManager.vue';
-
 describe('OpinionManager 组件测试', () => {
   let wrapper: VueWrapper<any>;
 
-  const mockOpinions: any[] = [
-    { id: '1', content: '同意', type: 'pass', score: 5, isDefault: true }
-  ];
+  const mockOpinions: any[] = [{ id: '1', content: '同意', type: 'pass', score: 5, isDefault: true }];
 
   const createWrapper = (props = {}) => {
     return mount(OpinionManager, {

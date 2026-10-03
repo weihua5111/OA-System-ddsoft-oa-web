@@ -1,18 +1,77 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { defineComponent, h } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => {
-  const NInput = defineComponent({ name: 'NInput', props: ['value', 'placeholder', 'size'], setup(p, { slots }) { return () => h('input', { class: 'n-input' }); } });
-  const NButton = defineComponent({ name: 'NButton', props: ['type', 'size'], setup(p, { slots }) { return () => h('button', { class: 'n-button' }, slots.default?.()); } });
-  const NIcon = defineComponent({ name: 'NIcon', setup() { return () => h('i', { class: 'n-icon' }); } });
-  const NGrid = defineComponent({ name: 'NGrid', props: ['cols'], setup(p, { slots }) { return () => h('div', { class: 'n-grid' }); } });
-  const NGi = defineComponent({ name: 'NGi', props: ['span'], setup(p, { slots }) { return () => h('div', { class: 'n-gi' }); } });
-  const NCard = defineComponent({ name: 'NCard', props: ['title'], setup(p, { slots }) { return () => h('div', { class: 'n-card' }, [p.title, slots.default?.()]); } });
-  const NAvatar = defineComponent({ name: 'NAvatar', props: ['src', 'size'], setup() { return () => h('div', { class: 'n-avatar' }); } });
-  const NBadge = defineComponent({ name: 'NBadge', props: ['value', 'show', 'color'], setup() { return () => h('span', { class: 'n-badge' }); } });
-  const NPagination = defineComponent({ name: 'NPagination', props: ['page', 'pageCount'], setup(p, { slots }) { return () => h('div', { class: 'n-pagination' }); } });
-  const NEmpty = defineComponent({ name: 'NEmpty', props: ['description'], setup(p) { return () => h('div', { class: 'n-empty' }, p.description); } });
+  const NInput = defineComponent({
+    name: 'NInput',
+    props: ['value', 'placeholder', 'size'],
+    setup(p, { slots }) {
+      return () => h('input', { class: 'n-input' });
+    }
+  });
+  const NButton = defineComponent({
+    name: 'NButton',
+    props: ['type', 'size'],
+    setup(p, { slots }) {
+      return () => h('button', { class: 'n-button' }, slots.default?.());
+    }
+  });
+  const NIcon = defineComponent({
+    name: 'NIcon',
+    setup() {
+      return () => h('i', { class: 'n-icon' });
+    }
+  });
+  const NGrid = defineComponent({
+    name: 'NGrid',
+    props: ['cols'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-grid' });
+    }
+  });
+  const NGi = defineComponent({
+    name: 'NGi',
+    props: ['span'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-gi' });
+    }
+  });
+  const NCard = defineComponent({
+    name: 'NCard',
+    props: ['title'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-card' }, [p.title, slots.default?.()]);
+    }
+  });
+  const NAvatar = defineComponent({
+    name: 'NAvatar',
+    props: ['src', 'size'],
+    setup() {
+      return () => h('div', { class: 'n-avatar' });
+    }
+  });
+  const NBadge = defineComponent({
+    name: 'NBadge',
+    props: ['value', 'show', 'color'],
+    setup() {
+      return () => h('span', { class: 'n-badge' });
+    }
+  });
+  const NPagination = defineComponent({
+    name: 'NPagination',
+    props: ['page', 'pageCount'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-pagination' });
+    }
+  });
+  const NEmpty = defineComponent({
+    name: 'NEmpty',
+    props: ['description'],
+    setup(p) {
+      return () => h('div', { class: 'n-empty' }, p.description);
+    }
+  });
   const useMessage = () => ({ success: vi.fn(), warning: vi.fn(), error: vi.fn() });
   return { NInput, NButton, NIcon, NGrid, NGi, NCard, NAvatar, NBadge, NPagination, NEmpty, useMessage };
 });
@@ -23,7 +82,7 @@ vi.mock('@vicons/ionicons5', () => ({
   FolderOutline: { name: 'FolderOutline', setup: () => () => h('span') },
   EyeOutline: { name: 'EyeOutline', setup: () => () => h('span') },
   HeartOutline: { name: 'HeartOutline', setup: () => () => h('span') },
-  CreateOutline: { name: 'CreateOutline', setup: () => () => h('span') },
+  CreateOutline: { name: 'CreateOutline', setup: () => () => h('span') }
 }));
 
 const mockFetchWikiList = vi.fn().mockResolvedValue({ list: [], total: 0 });
@@ -33,10 +92,13 @@ const mockFetchWikiContributors = vi.fn().mockResolvedValue([]);
 vi.mock('./api', () => ({
   fetchWikiList: (...args: any[]) => mockFetchWikiList(...args),
   fetchWikiCategories: (...args: any[]) => mockFetchWikiCategories(...args),
-  fetchWikiContributors: (...args: any[]) => mockFetchWikiContributors(...args),
+  fetchWikiContributors: (...args: any[]) => mockFetchWikiContributors(...args)
 }));
 
-const router = createRouter({ history: createWebHistory(), routes: [{ path: '/', component: { template: '<div />' } }] });
+const router = createRouter({
+  history: createWebHistory(),
+  routes: [{ path: '/', component: { template: '<div />' } }]
+});
 
 describe('Wiki知识百科首页测试', () => {
   beforeEach(() => {
@@ -179,8 +241,22 @@ describe('Wiki知识百科首页测试', () => {
   it('should process wiki list response correctly', () => {
     const apiResponse = {
       list: [
-        { id: '1', entryTitle: 'Title 1', entryContent: 'Content 1', categoryName: '技术', readCount: 100, favoriteCount: 10 },
-        { id: '2', entryTitle: 'Title 2', entryContent: 'Content 2', categoryName: '产品', readCount: 200, favoriteCount: 20 }
+        {
+          id: '1',
+          entryTitle: 'Title 1',
+          entryContent: 'Content 1',
+          categoryName: '技术',
+          readCount: 100,
+          favoriteCount: 10
+        },
+        {
+          id: '2',
+          entryTitle: 'Title 2',
+          entryContent: 'Content 2',
+          categoryName: '产品',
+          readCount: 200,
+          favoriteCount: 20
+        }
       ],
       total: 100
     };

@@ -1,34 +1,46 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import { NButton, NSpace } from 'naive-ui';
+import FileSelector from './FileSelector.vue';
+
+const showSelector = ref(false);
+const showMultiSelector = ref(false);
+const showFolderSelector = ref(false);
+const selectedFiles = ref<any[]>([]);
+
+const handleSingleSelect = (files: any[]) => {
+  selectedFiles.value = files;
+  console.log('单选结果:', files);
+};
+
+const handleMultiSelect = (files: any[]) => {
+  selectedFiles.value = files;
+  console.log('多选结果:', files);
+};
+
+const handleFolderSelect = (folders: any[]) => {
+  selectedFiles.value = folders;
+  console.log('文件夹选择结果:', folders);
+};
+</script>
+
 <template>
   <div class="file-selector-demo">
     <h3>文件选择器使用示例</h3>
 
-    <n-space>
-      <n-button type="primary" @click="showSelector = true">
-        选择单个文件
-      </n-button>
+    <NSpace>
+      <NButton type="primary" @click="showSelector = true">选择单个文件</NButton>
 
-      <n-button type="success" @click="showMultiSelector = true">
-        选择多个文件
-      </n-button>
+      <NButton type="success" @click="showMultiSelector = true">选择多个文件</NButton>
 
-      <n-button type="info" @click="showFolderSelector = true">
-        选择文件夹
-      </n-button>
-    </n-space>
+      <NButton type="info" @click="showFolderSelector = true">选择文件夹</NButton>
+    </NSpace>
 
     <!-- 单选模式 -->
-    <FileSelector
-      v-model="showSelector"
-      :allow-multiple="false"
-      @confirm="handleSingleSelect"
-    />
+    <FileSelector v-model="showSelector" :allow-multiple="false" @confirm="handleSingleSelect" />
 
     <!-- 多选模式 -->
-    <FileSelector
-      v-model="showMultiSelector"
-      :allow-multiple="true"
-      @confirm="handleMultiSelect"
-    />
+    <FileSelector v-model="showMultiSelector" :allow-multiple="true" @confirm="handleMultiSelect" />
 
     <!-- 文件夹选择模式 -->
     <FileSelector
@@ -42,40 +54,11 @@
     <div v-if="selectedFiles.length > 0" class="result">
       <h4>已选文件：</h4>
       <ul>
-        <li v-for="file in selectedFiles" :key="file.id">
-          {{ file.fileName }} ({{ file.fileType }})
-        </li>
+        <li v-for="file in selectedFiles" :key="file.id">{{ file.fileName }} ({{ file.fileType }})</li>
       </ul>
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref } from "vue";
-import { NButton, NSpace } from 'naive-ui';
-
-import FileSelector from "./FileSelector.vue";
-
-const showSelector = ref(false);
-const showMultiSelector = ref(false);
-const showFolderSelector = ref(false);
-const selectedFiles = ref<any[]>([]);
-
-const handleSingleSelect = (files: any[]) => {
-  selectedFiles.value = files;
-  console.log("单选结果:", files);
-};
-
-const handleMultiSelect = (files: any[]) => {
-  selectedFiles.value = files;
-  console.log("多选结果:", files);
-};
-
-const handleFolderSelect = (folders: any[]) => {
-  selectedFiles.value = folders;
-  console.log("文件夹选择结果:", folders);
-};
-</script>
 
 <style scoped>
 .file-selector-demo {

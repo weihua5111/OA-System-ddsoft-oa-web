@@ -1,117 +1,8 @@
-<template>
-  <n-modal
-    v-model:show="visible"
-    :mask-closable="false"
-    preset="card"
-    :title="isEdit ? '编辑产品' : '新建产品'"
-    style="width: 900px; max-width: 95vw"
-    :segmented="{ content: true, footer: true }"
-  >
-    <n-form
-      ref="formRef"
-      :model="formData"
-      :rules="rules"
-      label-placement="top"
-      require-mark-placement="right-hanging"
-    >
-      <n-grid :cols="2" :x-gap="24">
-        <n-gi>
-          <n-form-item label="产品名称" path="productName">
-            <n-input v-model:value="formData.productName" placeholder="请输入产品名称" maxlength="100" show-count />
-          </n-form-item>
-        </n-gi>
-        <n-gi>
-          <n-form-item label="产品版本" path="version">
-            <n-input v-model:value="formData.version" placeholder="请输入产品版本，如：V1.0" />
-          </n-form-item>
-        </n-gi>
-      </n-grid>
-
-      <n-grid :cols="2" :x-gap="24">
-        <n-gi>
-          <n-form-item label="产品介绍页URL" path="url">
-            <n-input v-model:value="formData.url" placeholder="请输入产品介绍页面地址" />
-          </n-form-item>
-        </n-gi>
-        <n-gi>
-          <n-form-item label="所在公司" path="companyName">
-            <n-input v-model:value="formData.companyName" placeholder="请输入所属公司名称" />
-          </n-form-item>
-        </n-gi>
-      </n-grid>
-
-      <n-form-item label="标准内容（简介）" path="des">
-        <n-input
-          v-model:value="formData.des"
-          type="textarea"
-          placeholder="请输入产品标准内容简介，支持HTML格式"
-          :autosize="{ minRows: 3, maxRows: 8 }"
-          maxlength="2000"
-          show-count
-        />
-      </n-form-item>
-
-      <n-form-item label="产品详细介绍" path="description">
-        <n-input
-          v-model:value="formData.description"
-          type="textarea"
-          placeholder="请输入产品详细介绍，支持富文本"
-          :autosize="{ minRows: 5, maxRows: 12 }"
-        />
-      </n-form-item>
-
-      <!-- 版本差异对比说明 -->
-      <n-form-item label="版本差异对比说明" path="versionDifferences">
-        <n-input
-          v-model:value="formData.versionDifferences"
-          type="textarea"
-          placeholder="请输入各版本之间的差异对比说明"
-          :autosize="{ minRows: 3, maxRows: 8 }"
-        />
-      </n-form-item>
-
-      <!-- 产品介绍图片 -->
-      <n-form-item label="产品介绍图片" path="introImages">
-        <n-space vertical>
-          <n-text depth="3" style="font-size: 12px">支持上传多张图片，建议尺寸 800x600，支持 jpg/png/gif 格式</n-text>
-          <n-upload
-            action="/api/fe/FileUploadServer/uploadFile"
-            :headers="headers"
-            :data="{ direName: 'product' }"
-            list-type="image-card"
-            :max="9"
-            v-model:file-list="fileList"
-            @preview="handlePreview"
-          />
-        </n-space>
-      </n-form-item>
-
-      <!-- 产品介绍URL -->
-      <n-form-item label="产品介绍URL" path="introUrl">
-        <n-input v-model:value="formData.introUrl" placeholder="产品详细介绍页面URL，可使用iframe嵌入" />
-      </n-form-item>
-    </n-form>
-
-    <template #footer>
-      <div class="modal-footer">
-        <n-button @click="handleClose">取消</n-button>
-        <n-button type="primary" :loading="submitting" @click="handleSubmit">确定</n-button>
-      </div>
-    </template>
-  </n-modal>
-
-  <!-- 图片预览 -->
-  <n-modal v-model:show="previewVisible" preset="card" title="图片预览" style="width: 800px">
-    <img :src="previewUrl" style="width: 100%" alt="" />
-  </n-modal>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, computed, watch } from 'vue';
-import { NModal, NForm, NFormItem, NInput, NGrid, NGi, NSpace, NText, NUpload, NButton, useMessage } from 'naive-ui';
-
+import { computed, reactive, ref, watch } from 'vue';
+import { NButton, NForm, NFormItem, NGi, NGrid, NInput, NModal, NSpace, NText, NUpload, useMessage } from 'naive-ui';
+import { fetchProductDetail, saveProduct } from '@/service/api/modules/product';
 import { ACCESS_TOKEN } from '@/store/mutation-types';
-import { saveProduct, fetchProductDetail } from '@/service/api/modules/product';
 import type { ProductItem, ProductSaveParams } from '@/types/api/product';
 
 interface Props {
@@ -133,7 +24,7 @@ const visible = computed({
   set: (val: boolean) => emit('update:visible', val)
 });
 
-const isEdit = computed(() => !!props.productData?.id);
+const isEdit = computed(() => Boolean(props.productData?.id));
 const submitting = ref(false);
 const formRef = ref();
 const fileList = ref<any[]>([]);
@@ -161,15 +52,18 @@ const rules = {
 };
 
 // 监听 visible 变化，加载数据
-watch(() => props.visible, async (val) => {
-  if (val) {
-    if (props.productData?.id) {
-      await loadDetail(props.productData.id);
-    } else {
-      resetForm();
+watch(
+  () => props.visible,
+  async val => {
+    if (val) {
+      if (props.productData?.id) {
+        await loadDetail(props.productData.id);
+      } else {
+        resetForm();
+      }
     }
   }
-});
+);
 
 const loadDetail = async (id: string) => {
   try {
@@ -238,6 +132,108 @@ const handlePreview = (file: any) => {
   previewVisible.value = true;
 };
 </script>
+
+<template>
+  <NModal
+    v-model:show="visible"
+    :mask-closable="false"
+    preset="card"
+    :title="isEdit ? '编辑产品' : '新建产品'"
+    style="width: 900px; max-width: 95vw"
+    :segmented="{ content: true, footer: true }"
+  >
+    <NForm ref="formRef" :model="formData" :rules="rules" label-placement="top" require-mark-placement="right-hanging">
+      <NGrid :cols="2" :x-gap="24">
+        <NGi>
+          <NFormItem label="产品名称" path="productName">
+            <NInput v-model:value="formData.productName" placeholder="请输入产品名称" maxlength="100" show-count />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="产品版本" path="version">
+            <NInput v-model:value="formData.version" placeholder="请输入产品版本，如：V1.0" />
+          </NFormItem>
+        </NGi>
+      </NGrid>
+
+      <NGrid :cols="2" :x-gap="24">
+        <NGi>
+          <NFormItem label="产品介绍页URL" path="url">
+            <NInput v-model:value="formData.url" placeholder="请输入产品介绍页面地址" />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="所在公司" path="companyName">
+            <NInput v-model:value="formData.companyName" placeholder="请输入所属公司名称" />
+          </NFormItem>
+        </NGi>
+      </NGrid>
+
+      <NFormItem label="标准内容（简介）" path="des">
+        <NInput
+          v-model:value="formData.des"
+          type="textarea"
+          placeholder="请输入产品标准内容简介，支持HTML格式"
+          :autosize="{ minRows: 3, maxRows: 8 }"
+          maxlength="2000"
+          show-count
+        />
+      </NFormItem>
+
+      <NFormItem label="产品详细介绍" path="description">
+        <NInput
+          v-model:value="formData.description"
+          type="textarea"
+          placeholder="请输入产品详细介绍，支持富文本"
+          :autosize="{ minRows: 5, maxRows: 12 }"
+        />
+      </NFormItem>
+
+      <!-- 版本差异对比说明 -->
+      <NFormItem label="版本差异对比说明" path="versionDifferences">
+        <NInput
+          v-model:value="formData.versionDifferences"
+          type="textarea"
+          placeholder="请输入各版本之间的差异对比说明"
+          :autosize="{ minRows: 3, maxRows: 8 }"
+        />
+      </NFormItem>
+
+      <!-- 产品介绍图片 -->
+      <NFormItem label="产品介绍图片" path="introImages">
+        <NSpace vertical>
+          <NText depth="3" style="font-size: 12px">支持上传多张图片，建议尺寸 800x600，支持 jpg/png/gif 格式</NText>
+          <NUpload
+            v-model:file-list="fileList"
+            action="/api/fe/FileUploadServer/uploadFile"
+            :headers="headers"
+            :data="{ direName: 'product' }"
+            list-type="image-card"
+            :max="9"
+            @preview="handlePreview"
+          />
+        </NSpace>
+      </NFormItem>
+
+      <!-- 产品介绍URL -->
+      <NFormItem label="产品介绍URL" path="introUrl">
+        <NInput v-model:value="formData.introUrl" placeholder="产品详细介绍页面URL，可使用iframe嵌入" />
+      </NFormItem>
+    </NForm>
+
+    <template #footer>
+      <div class="modal-footer">
+        <NButton @click="handleClose">取消</NButton>
+        <NButton type="primary" :loading="submitting" @click="handleSubmit">确定</NButton>
+      </div>
+    </template>
+  </NModal>
+
+  <!-- 图片预览 -->
+  <NModal v-model:show="previewVisible" preset="card" title="图片预览" style="width: 800px">
+    <img :src="previewUrl" style="width: 100%" alt="" />
+  </NModal>
+</template>
 
 <style scoped>
 .modal-footer {

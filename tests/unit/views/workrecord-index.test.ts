@@ -4,9 +4,8 @@
  *
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ==================== Mock API ====================
 vi.mock('@/service/api/workRecord', () => ({
@@ -230,7 +229,7 @@ describe('Workrecord Index - 状态管理测试', () => {
   });
 
   it('应正确管理选中记录状态', () => {
-    const selectedRecord = ref<null | typeof mockWorkRecordList.data[0]>(null);
+    const selectedRecord = ref<null | (typeof mockWorkRecordList.data)[0]>(null);
     expect(selectedRecord.value).toBeNull();
 
     selectedRecord.value = mockWorkRecordList.data[0];
@@ -266,9 +265,7 @@ describe('Workrecord Index - 导出功能测试', () => {
 
   it('应正确导出为文本格式', () => {
     const exportAsText = (records: typeof mockWorkRecordList.data) => {
-      return records
-        .map(r => `[${r.date}] ${r.content}`)
-        .join('\n\n');
+      return records.map(r => `[${r.date}] ${r.content}`).join('\n\n');
     };
 
     const text = exportAsText(mockWorkRecordList.data);

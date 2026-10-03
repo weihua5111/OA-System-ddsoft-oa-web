@@ -5,25 +5,40 @@
  * @date 2026-04-22
  */
 import { defineOptions } from 'vue';
-import { ref, onMounted, h, computed } from 'vue';
-import { NCard, NButton, NDataTable, NIcon, NSpace, NTag, NInput, NSelect, NDatePicker, NDrawer, NDrawerContent, NEmpty, NSpin, NForm, NFormItem, NGrid, NGridItem, NModal, NPopover, useMessage, useDialog } from 'naive-ui';
+import { computed, h, onMounted, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGrid,
+  NGridItem,
+  NIcon,
+  NInput,
+  NModal,
+  NPopover,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import { getLocale } from '@/utils/format';
+import { convertLead, deleteLead, fetchLeadList, saveLead } from '../api';
 import {
-  fetchLeadList,
-  saveLead,
-  deleteLead,
-  convertLead
-} from '../api';
-import {
-  CrmLeadStatusLabels,
-  CrmLeadStatusColors,
   CrmIndustryOptions,
   type CrmLead,
   type CrmLeadQuery,
-  type CrmLeadStatus
+  type CrmLeadStatus,
+  CrmLeadStatusColors,
+  CrmLeadStatusLabels
 } from '../types';
 
 defineOptions({ name: 'CrmLead' });
@@ -52,7 +67,9 @@ const filterIntention = ref<string | null>(null);
 
 // 计算属性 - 替换模板中的filter方法调用
 const convertedCount = computed(() => dataList.value.filter(l => l.status === 'converted').length);
-const followingCount = computed(() => dataList.value.filter(l => l.status === 'contacted' || l.status === 'qualified').length);
+const followingCount = computed(
+  () => dataList.value.filter(l => l.status === 'contacted' || l.status === 'qualified').length
+);
 const aLevelCount = computed(() => dataList.value.filter(l => l.intentionLevel === 'A').length);
 const lostCount = computed(() => dataList.value.filter(l => l.status === 'lost').length);
 
@@ -106,11 +123,15 @@ const columns: DataTableColumns<CrmLead> = [
     width: 100,
     render(row) {
       const color = CrmLeadStatusColors[row.status];
-      return h(NTag, {
-        size: 'small',
-        bordered: false,
-        style: { backgroundColor: color + '15', color: color }
-      }, { default: () => CrmLeadStatusLabels[row.status] });
+      return h(
+        NTag,
+        {
+          size: 'small',
+          bordered: false,
+          style: { backgroundColor: `${color}15`, color }
+        },
+        { default: () => CrmLeadStatusLabels[row.status] }
+      );
     }
   },
   {
@@ -120,11 +141,19 @@ const columns: DataTableColumns<CrmLead> = [
     align: 'center',
     render(row) {
       const colors: Record<string, string> = { A: '#ef4444', B: '#f59e0b', C: '#3b82f6', D: '#94a3b8' };
-      return h(NTag, {
-        size: 'small',
-        bordered: false,
-        style: { backgroundColor: colors[row.intentionLevel] + '15', color: colors[row.intentionLevel], fontWeight: '600' }
-      }, { default: () => row.intentionLevel + '级' });
+      return h(
+        NTag,
+        {
+          size: 'small',
+          bordered: false,
+          style: {
+            backgroundColor: `${colors[row.intentionLevel]}15`,
+            color: colors[row.intentionLevel],
+            fontWeight: '600'
+          }
+        },
+        { default: () => `${row.intentionLevel}级` }
+      );
     }
   },
   {
@@ -162,29 +191,51 @@ const columns: DataTableColumns<CrmLead> = [
       const buttons = [];
       if (row.status === 'qualified' || row.status === 'contacted') {
         buttons.push(
-          h(NButton, {
-            size: 'small',
-            type: 'success',
-            ghost: true,
-            onClick: () => handleConvert(row)
-          }, { default: () => '转化' })
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'success',
+              ghost: true,
+              onClick: () => handleConvert(row)
+            },
+            { default: () => '转化' }
+          )
         );
       }
       buttons.push(
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          ghost: true,
-          onClick: () => handleEdit(row)
-        }, { default: () => '编辑' }),
-        h(NPopover, { trigger: 'hover' }, {
-          trigger: () => h(NButton, { size: 'small', circle: true, tertiary: true }, {
-            default: () => '...'
-          }),
-          default: () => h('div', { class: 'w-24' }, [
-            h(NButton, { block: true, text: true, size: 'small', type: 'error', onClick: () => handleDelete(row) }, { default: () => '删除' })
-          ])
-        })
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            ghost: true,
+            onClick: () => handleEdit(row)
+          },
+          { default: () => '编辑' }
+        ),
+        h(
+          NPopover,
+          { trigger: 'hover' },
+          {
+            trigger: () =>
+              h(
+                NButton,
+                { size: 'small', circle: true, tertiary: true },
+                {
+                  default: () => '...'
+                }
+              ),
+            default: () =>
+              h('div', { class: 'w-24' }, [
+                h(
+                  NButton,
+                  { block: true, text: true, size: 'small', type: 'error', onClick: () => handleDelete(row) },
+                  { default: () => '删除' }
+                )
+              ])
+          }
+        )
       );
       return h(NSpace, { size: 'small' }, () => buttons);
     }
@@ -195,7 +246,7 @@ const columns: DataTableColumns<CrmLead> = [
 
 function formatCurrency(value: number): string {
   if (value >= 10000) {
-    return (value / 10000).toFixed(2) + '万';
+    return `${(value / 10000).toFixed(2)}万`;
   }
   return value.toLocaleString(getLocale());
 }
@@ -209,7 +260,7 @@ async function loadData() {
       pageNo: pagination.value.page as number,
       pageSize: pagination.value.pageSize as number,
       keyword: searchKeyword.value || undefined,
-      status: filterStatus.value as CrmLeadStatus || undefined,
+      status: (filterStatus.value as CrmLeadStatus) || undefined,
       intentionLevel: filterIntention.value || undefined
     };
     const res = await fetchLeadList(params);
@@ -324,36 +375,39 @@ onMounted(() => {
     <div class="!p-0">
       <!-- 页面标题 -->
       <div class="mb-4">
-        <h1 class="text-xl font-bold text-gray-800">线索管理 <span class="text-sm font-normal text-gray-500 ml-2">管理销售线索，将线索转化为客户</span></h1>
+        <h1 class="text-xl text-gray-800 font-bold">
+          线索管理
+          <span class="ml-2 text-sm text-gray-500 font-normal">管理销售线索，将线索转化为客户</span>
+        </h1>
       </div>
 
       <!-- 统计卡片 -->
-      <div class="grid grid-cols-5 gap-4 mb-4">
+      <div class="grid grid-cols-5 mb-4 gap-4">
         <NCard size="small" class="!border-l-4 !border-l-blue-500">
-          <div class="text-gray-500 text-xs">线索总数</div>
+          <div class="text-xs text-gray-500">线索总数</div>
           <div class="text-2xl font-bold">{{ total }}</div>
         </NCard>
         <NCard size="small" class="!border-l-4 !border-l-green-500">
-          <div class="text-gray-500 text-xs">已转化</div>
-          <div class="text-2xl font-bold text-green-600">
+          <div class="text-xs text-gray-500">已转化</div>
+          <div class="text-2xl text-green-600 font-bold">
             {{ convertedCount }}
           </div>
         </NCard>
         <NCard size="small" class="!border-l-4 !border-l-orange-500">
-          <div class="text-gray-500 text-xs">跟进中</div>
-          <div class="text-2xl font-bold text-orange-600">
+          <div class="text-xs text-gray-500">跟进中</div>
+          <div class="text-2xl text-orange-600 font-bold">
             {{ followingCount }}
           </div>
         </NCard>
         <NCard size="small" class="!border-l-4 !border-l-purple-500">
-          <div class="text-gray-500 text-xs">A级线索</div>
-          <div class="text-2xl font-bold text-purple-600">
+          <div class="text-xs text-gray-500">A级线索</div>
+          <div class="text-2xl text-purple-600 font-bold">
             {{ aLevelCount }}
           </div>
         </NCard>
         <NCard size="small" class="!border-l-4 !border-l-red-500">
-          <div class="text-gray-500 text-xs">已流失</div>
-          <div class="text-2xl font-bold text-red-600">
+          <div class="text-xs text-gray-500">已流失</div>
+          <div class="text-2xl text-red-600 font-bold">
             {{ lostCount }}
           </div>
         </NCard>
@@ -362,12 +416,12 @@ onMounted(() => {
       <!-- 主内容卡片 -->
       <NCard>
         <!-- 搜索筛选区域 -->
-        <div class="flex flex-wrap items-center gap-3 mb-4">
+        <div class="mb-4 flex flex-wrap items-center gap-3">
           <NInput
             v-model:value="searchKeyword"
             placeholder="搜索线索名称、联系人..."
             clearable
-            style="width: 200px;"
+            style="width: 200px"
             @keyup.enter="handleSearch"
           />
           <NSelect
@@ -381,7 +435,7 @@ onMounted(() => {
             ]"
             placeholder="线索状态"
             clearable
-            style="width: 120px;"
+            style="width: 120px"
           />
           <NSelect
             v-model:value="filterIntention"
@@ -393,7 +447,7 @@ onMounted(() => {
             ]"
             placeholder="意向度"
             clearable
-            style="width: 130px;"
+            style="width: 130px"
           />
           <NButton type="primary" @click="handleSearch">搜索</NButton>
           <NButton @click="handleReset">重置</NButton>
@@ -411,8 +465,18 @@ onMounted(() => {
           striped
           scroll-x="1600"
           @update:checked-row-keys="(keys: any) => {}"
-          @update:page="(page: number) => { pagination.page = page; loadData(); }"
-          @update:page-size="(size: number) => { pagination.pageSize = size; loadData(); }"
+          @update:page="
+            (page: number) => {
+              pagination.page = page;
+              loadData();
+            }
+          "
+          @update:page-size="
+            (size: number) => {
+              pagination.pageSize = size;
+              loadData();
+            }
+          "
         />
 
         <!-- 空状态 -->
@@ -425,14 +489,10 @@ onMounted(() => {
       v-model:show="formVisible"
       preset="card"
       :title="isEdit ? '编辑线索' : '新建线索'"
-      style="width: 90%; max-width: 700px;"
+      style="width: 90%; max-width: 700px"
       :mask-closable="false"
     >
-      <NForm
-        :model="formData"
-        label-placement="left"
-        label-width="100"
-      >
+      <NForm :model="formData" label-placement="left" label-width="100">
         <NGrid :cols="2" :x-gap="16" :y-gap="12">
           <NGridItem class="col-span-2">
             <NFormItem label="线索名称" path="leadName" required>
@@ -510,12 +570,7 @@ onMounted(() => {
           </NGridItem>
           <NGridItem class="col-span-2">
             <NFormItem label="备注" path="remark">
-              <NInput
-                v-model:value="formData.remark"
-                type="textarea"
-                :rows="3"
-                placeholder="请输入备注信息"
-              />
+              <NInput v-model:value="formData.remark" type="textarea" :rows="3" placeholder="请输入备注信息" />
             </NFormItem>
           </NGridItem>
         </NGrid>

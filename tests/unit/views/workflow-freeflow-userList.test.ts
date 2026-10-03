@@ -4,10 +4,10 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow/freeflow', () => ({
-  fetchUserList: vi.fn(),
+  fetchUserList: vi.fn()
 }));
 
 describe('UserList - 用户列表测试', () => {
@@ -21,8 +21,8 @@ describe('UserList - 用户列表测试', () => {
       code: 200,
       data: [
         { id: '1', name: '张三', dept: '技术部' },
-        { id: '2', name: '李四', dept: '产品部' },
-      ],
+        { id: '2', name: '李四', dept: '产品部' }
+      ]
     });
 
     const result = await fetchUserList();
@@ -36,7 +36,7 @@ describe('UserList - 筛选功能测试', () => {
     const users = [
       { name: '张三', dept: '技术部' },
       { name: '李四', dept: '产品部' },
-      { name: '王五', dept: '技术部' },
+      { name: '王五', dept: '技术部' }
     ];
     const techUsers = users.filter(u => u.dept === '技术部');
     expect(techUsers).toHaveLength(2);

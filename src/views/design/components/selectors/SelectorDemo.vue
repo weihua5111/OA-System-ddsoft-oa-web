@@ -1,186 +1,13 @@
-<template>
-  <div class="selector-demo">
-    <el-card>
-      <template #header>
-        <div class="card-header">
-          <span>选择器组件示例</span>
-          <el-button type="primary" link @click="resetAll">重置所有</el-button>
-        </div>
-      </template>
-
-      <div class="demo-content">
-        <!-- 用户选择器 -->
-        <div class="demo-section">
-          <div class="section-title">
-            <span>1. 用户选择器</span>
-            <el-tag type="primary" size="small">多选</el-tag>
-          </div>
-          <div class="section-desc">支持最近、组织、分组、收藏四个页签，可多选人员</div>
-          <div class="section-control">
-            <el-button type="primary" @click="openUserSelector">
-              <el-icon><User /></el-icon>
-              选择人员
-            </el-button>
-            <div v-if="selectedUsers.length > 0" class="selected-tags">
-              <el-tag
-                v-for="user in selectedUsers"
-                :key="user.id"
-                closable
-                @close="removeUser(user.id)"
-              >
-                {{ user.name }}
-              </el-tag>
-            </div>
-          </div>
-        </div>
-
-        <el-divider />
-
-        <!-- 表单选择器 -->
-        <div class="demo-section">
-          <div class="section-title">
-            <span>2. 表单选择器</span>
-            <el-tag size="small">单选</el-tag>
-          </div>
-          <div class="section-desc">从表单列表中选择一个表单，支持搜索和分页</div>
-          <div class="section-control">
-            <el-button type="primary" @click="openFormSelector">
-              <el-icon><Document /></el-icon>
-              选择表单
-            </el-button>
-            <div v-if="selectedForm" class="selected-info">
-              <el-tag type="success">
-                {{ selectedForm.name }}
-              </el-tag>
-              <span class="info-text">编码: {{ selectedForm.code }}</span>
-            </div>
-          </div>
-        </div>
-
-        <el-divider />
-
-        <!-- 角色选择器 -->
-        <div class="demo-section">
-          <div class="section-title">
-            <span>3. 角色选择器</span>
-            <el-tag size="small">单选</el-tag>
-          </div>
-          <div class="section-desc">从角色列表中选择一个角色</div>
-          <div class="section-control">
-            <el-button type="primary" @click="openRoleSelector">
-              <el-icon><Key /></el-icon>
-              选择角色
-            </el-button>
-            <div v-if="selectedRole" class="selected-info">
-              <el-tag type="success">
-                {{ selectedRole.name }}
-              </el-tag>
-              <span v-if="selectedRole.code" class="info-text">编码: {{ selectedRole.code }}</span>
-            </div>
-          </div>
-        </div>
-
-        <el-divider />
-
-        <!-- 部门选择器 -->
-        <div class="demo-section">
-          <div class="section-title">
-            <span>4. 部门选择器</span>
-            <el-tag size="small">单选</el-tag>
-          </div>
-          <div class="section-desc">从组织架构树中选择一个部门</div>
-          <div class="section-control">
-            <el-button type="primary" @click="openDeptSelector">
-              <el-icon><OfficeBuilding /></el-icon>
-              选择部门
-            </el-button>
-            <div v-if="selectedDept" class="selected-info">
-              <el-tag type="success">
-                {{ selectedDept.name }}
-              </el-tag>
-              <span v-if="selectedDept.count" class="info-text">人数: {{ selectedDept.count }}</span>
-            </div>
-          </div>
-        </div>
-
-        <el-divider />
-
-        <!-- 岗位选择器 -->
-        <div class="demo-section">
-          <div class="section-title">
-            <span>5. 岗位选择器</span>
-            <el-tag size="small">单选</el-tag>
-          </div>
-          <div class="section-desc">从岗位列表中选择一个岗位</div>
-          <div class="section-control">
-            <el-button type="primary" @click="openPositionSelector">
-              <el-icon><Briefcase /></el-icon>
-              选择岗位
-            </el-button>
-            <div v-if="selectedPosition" class="selected-info">
-              <el-tag type="success">
-                {{ selectedPosition.label }}
-              </el-tag>
-            </div>
-          </div>
-        </div>
-      </div>
-    </el-card>
-
-    <!-- 用户选择器 -->
-    <UserSelector
-      ref="userSelectorRef"
-      :limit="10"
-      @confirm="handleUserConfirm"
-      @cancel="handleUserCancel"
-    />
-
-    <!-- 表单选择器 -->
-    <FormSelector
-      ref="formSelectorRef"
-      @confirm="handleFormConfirm"
-      @cancel="handleFormCancel"
-    />
-
-    <!-- 角色选择器 -->
-    <RoleSelector
-      ref="roleSelectorRef"
-      @confirm="handleRoleConfirm"
-      @cancel="handleRoleCancel"
-    />
-
-    <!-- 部门选择器 -->
-    <DepartmentSelector
-      ref="deptSelectorRef"
-      @confirm="handleDeptConfirm"
-      @cancel="handleDeptCancel"
-    />
-
-    <!-- 岗位选择器 -->
-    <PositionSelector
-      ref="positionSelectorRef"
-      @confirm="handlePositionConfirm"
-      @cancel="handlePositionCancel"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref } from "vue";
-import {
-  User,
-  Document,
-  Key,
-  OfficeBuilding,
-  Briefcase
-} from "@element-plus/icons-vue";
-import UserSelector from "@/views/design/components/UserSelector/index.vue";
-import FormSelector from "@/views/design/components/FormSelector/index.vue";
-import RoleSelector from "@/views/design/components/RoleSelector/index.vue";
-import DepartmentSelector from "@/views/design/components/DepartmentSelector/index.vue";
-import PositionSelector from "@/views/design/components/PositionSelector/index.vue";
+import { ref } from 'vue';
+import { Briefcase, Document, Key, OfficeBuilding, User } from '@element-plus/icons-vue';
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
+import FormSelector from '@/views/design/components/FormSelector/index.vue';
+import RoleSelector from '@/views/design/components/RoleSelector/index.vue';
+import DepartmentSelector from '@/views/design/components/DepartmentSelector/index.vue';
+import PositionSelector from '@/views/design/components/PositionSelector/index.vue';
 
-defineOptions({ name: "SelectorDemoPage" });
+defineOptions({ name: 'SelectorDemoPage' });
 
 // ==================== Refs ====================
 
@@ -264,47 +91,47 @@ function openPositionSelector() {
 
 function handleUserConfirm(users: UserItem[]) {
   selectedUsers.value = users;
-  console.log("选中的用户:", users);
+  console.log('选中的用户:', users);
 }
 
 function handleUserCancel() {
-  console.log("用户选择器取消");
+  console.log('用户选择器取消');
 }
 
 function handleFormConfirm(form: FormItem) {
   selectedForm.value = form;
-  console.log("选中的表单:", form);
+  console.log('选中的表单:', form);
 }
 
 function handleFormCancel() {
-  console.log("表单选择器取消");
+  console.log('表单选择器取消');
 }
 
 function handleRoleConfirm(role: RoleItem) {
   selectedRole.value = role;
-  console.log("选中的角色:", role);
+  console.log('选中的角色:', role);
 }
 
 function handleRoleCancel() {
-  console.log("角色选择器取消");
+  console.log('角色选择器取消');
 }
 
 function handleDeptConfirm(dept: DeptItem) {
   selectedDept.value = dept;
-  console.log("选中的部门:", dept);
+  console.log('选中的部门:', dept);
 }
 
 function handleDeptCancel() {
-  console.log("部门选择器取消");
+  console.log('部门选择器取消');
 }
 
 function handlePositionConfirm(position: PositionItem) {
   selectedPosition.value = position;
-  console.log("选中的岗位:", position);
+  console.log('选中的岗位:', position);
 }
 
 function handlePositionCancel() {
-  console.log("岗位选择器取消");
+  console.log('岗位选择器取消');
 }
 
 // ==================== 辅助方法 ====================
@@ -321,6 +148,147 @@ function resetAll() {
   selectedPosition.value = null;
 }
 </script>
+
+<template>
+  <div class="selector-demo">
+    <ElCard>
+      <template #header>
+        <div class="card-header">
+          <span>选择器组件示例</span>
+          <ElButton type="primary" link @click="resetAll">重置所有</ElButton>
+        </div>
+      </template>
+
+      <div class="demo-content">
+        <!-- 用户选择器 -->
+        <div class="demo-section">
+          <div class="section-title">
+            <span>1. 用户选择器</span>
+            <ElTag type="primary" size="small">多选</ElTag>
+          </div>
+          <div class="section-desc">支持最近、组织、分组、收藏四个页签，可多选人员</div>
+          <div class="section-control">
+            <ElButton type="primary" @click="openUserSelector">
+              <ElIcon><User /></ElIcon>
+              选择人员
+            </ElButton>
+            <div v-if="selectedUsers.length > 0" class="selected-tags">
+              <ElTag v-for="user in selectedUsers" :key="user.id" closable @close="removeUser(user.id)">
+                {{ user.name }}
+              </ElTag>
+            </div>
+          </div>
+        </div>
+
+        <ElDivider />
+
+        <!-- 表单选择器 -->
+        <div class="demo-section">
+          <div class="section-title">
+            <span>2. 表单选择器</span>
+            <ElTag size="small">单选</ElTag>
+          </div>
+          <div class="section-desc">从表单列表中选择一个表单，支持搜索和分页</div>
+          <div class="section-control">
+            <ElButton type="primary" @click="openFormSelector">
+              <ElIcon><Document /></ElIcon>
+              选择表单
+            </ElButton>
+            <div v-if="selectedForm" class="selected-info">
+              <ElTag type="success">
+                {{ selectedForm.name }}
+              </ElTag>
+              <span class="info-text">编码: {{ selectedForm.code }}</span>
+            </div>
+          </div>
+        </div>
+
+        <ElDivider />
+
+        <!-- 角色选择器 -->
+        <div class="demo-section">
+          <div class="section-title">
+            <span>3. 角色选择器</span>
+            <ElTag size="small">单选</ElTag>
+          </div>
+          <div class="section-desc">从角色列表中选择一个角色</div>
+          <div class="section-control">
+            <ElButton type="primary" @click="openRoleSelector">
+              <ElIcon><Key /></ElIcon>
+              选择角色
+            </ElButton>
+            <div v-if="selectedRole" class="selected-info">
+              <ElTag type="success">
+                {{ selectedRole.name }}
+              </ElTag>
+              <span v-if="selectedRole.code" class="info-text">编码: {{ selectedRole.code }}</span>
+            </div>
+          </div>
+        </div>
+
+        <ElDivider />
+
+        <!-- 部门选择器 -->
+        <div class="demo-section">
+          <div class="section-title">
+            <span>4. 部门选择器</span>
+            <ElTag size="small">单选</ElTag>
+          </div>
+          <div class="section-desc">从组织架构树中选择一个部门</div>
+          <div class="section-control">
+            <ElButton type="primary" @click="openDeptSelector">
+              <ElIcon><OfficeBuilding /></ElIcon>
+              选择部门
+            </ElButton>
+            <div v-if="selectedDept" class="selected-info">
+              <ElTag type="success">
+                {{ selectedDept.name }}
+              </ElTag>
+              <span v-if="selectedDept.count" class="info-text">人数: {{ selectedDept.count }}</span>
+            </div>
+          </div>
+        </div>
+
+        <ElDivider />
+
+        <!-- 岗位选择器 -->
+        <div class="demo-section">
+          <div class="section-title">
+            <span>5. 岗位选择器</span>
+            <ElTag size="small">单选</ElTag>
+          </div>
+          <div class="section-desc">从岗位列表中选择一个岗位</div>
+          <div class="section-control">
+            <ElButton type="primary" @click="openPositionSelector">
+              <ElIcon><Briefcase /></ElIcon>
+              选择岗位
+            </ElButton>
+            <div v-if="selectedPosition" class="selected-info">
+              <ElTag type="success">
+                {{ selectedPosition.label }}
+              </ElTag>
+            </div>
+          </div>
+        </div>
+      </div>
+    </ElCard>
+
+    <!-- 用户选择器 -->
+    <UserSelector ref="userSelectorRef" :limit="10" @confirm="handleUserConfirm" @cancel="handleUserCancel" />
+
+    <!-- 表单选择器 -->
+    <FormSelector ref="formSelectorRef" @confirm="handleFormConfirm" @cancel="handleFormCancel" />
+
+    <!-- 角色选择器 -->
+    <RoleSelector ref="roleSelectorRef" @confirm="handleRoleConfirm" @cancel="handleRoleCancel" />
+
+    <!-- 部门选择器 -->
+    <DepartmentSelector ref="deptSelectorRef" @confirm="handleDeptConfirm" @cancel="handleDeptCancel" />
+
+    <!-- 岗位选择器 -->
+    <PositionSelector ref="positionSelectorRef" @confirm="handlePositionConfirm" @cancel="handlePositionCancel" />
+  </div>
+</template>
 
 <style scoped lang="scss">
 .selector-demo {

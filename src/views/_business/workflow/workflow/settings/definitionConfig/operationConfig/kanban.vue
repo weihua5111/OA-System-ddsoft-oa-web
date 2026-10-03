@@ -1,405 +1,26 @@
-<template>
-  <n-card :bordered="false" :body-style="{ padding: 0 }">
-    <n-form style="margin-top: 15px" v-bind="formItemLayout">
-      <!-- 查询条件开关 -->
-      <span>查询条件：</span>
-      <n-switch v-model:value="option" checked-children="全部" unchecked-children="最新" @update:value="switchOnChange" />
-
-      <!-- tab步骤条配置 - 【对齐旧tr: a-form-item label="tab步骤条"】 -->
-      <n-form-item label="tab步骤条">
-        <n-checkbox :checked="tabFlag" @update:checked="isEnable('tab')" style="margin-right: 10px">是否启用 </n-checkbox>
-
-        <div v-for="(item, index) in stepKbList" :key="index" style="display: inline-block">
-          <n-checkbox :checked="item.value" @update:checked="setFunConfig(index, 'tab')" :class="0 == index ? null : 'funConfigItem'" :disabled="index == 0">
-          </n-checkbox>
-          <template v-if="!item.editable && item.label">
-            <span @click="editButton(index, 'tab')" :key="index" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> {{ item.label }}</span>
-          </template>
-          <n-input
-            v-else
-            ref="inputRef"
-            :value="item.label"
-            @change="(e: any) => handleEdit(e.target.value, index, 'tab')"
-            @keyup.enter="hideEdittable(index, item.label, 'tab')"
-            style="width: 80px; margin-left: 8px"
-            @blur="hideEdittable(index, item.label, 'tab')"
-          />
-        </div>
-        <n-select clearable style="margin-left: 10px; width: 200px" v-model:value="tabStepStyle" @update:value="changeStyle" placeholder="请选择样式" :options="stepStyleList" />
-        <n-checkbox :checked="stepFlag" @update:checked="isEnable('step')" style="margin: 0 10px">是否启用自定义列 </n-checkbox>
-        <n-checkbox :checked="showTabFlag" @update:checked="isEnable('showTabFlag')" style="margin: 0 10px">不显示原tab </n-checkbox>
-      </n-form-item>
-
-      <!-- 列表步骤条配置 - 【对齐旧tr: a-form-item label="列表步骤条"】 -->
-      <n-form-item label="列表步骤条">
-        <n-checkbox :checked="listFlag" @update:checked="isEnable('list')" style="margin-right: 10px">是否启用 </n-checkbox>
-        <div v-for="(item, idx) in listKbList" :key="idx" style="display: inline-block">
-          <n-checkbox :checked="item.value" @update:checked="setFunConfig(idx, 'list')" :class="0 == idx ? null : 'funConfigItem'" :disabled="idx == 0">
-          </n-checkbox>
-          <template v-if="!item.editable && item.label">
-            <span @click="editButton(idx, 'list')" :key="idx" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> {{ item.label }}</span>
-          </template>
-          <n-input
-            v-else
-            ref="inputRef"
-            :value="item.label"
-            @change="(e: any) => handleEdit(e.target.value, idx, 'list')"
-            @keyup.enter="hideEdittable(idx, item.label, 'list')"
-            style="width: 80px; margin-left: 8px"
-            :key="idx"
-            @blur="hideEdittable(idx, item.label, 'list')"
-          />
-        </div>
-        <n-select
-          clearable
-          style="width: 200px; margin-left: 10px"
-          class="mgr10"
-          v-model:value="listStepStyle"
-          @update:value="changeStyle"
-          placeholder="请选择样式"
-          :options="listStyleList"
-        />
-        <n-select clearable style="width: 200px" v-model:value="badgeStyle" @update:value="changeStyle" placeholder="请选择角标样式" class="mgr10" :options="badgeList" />
-        <n-select style="width: 200px" v-model:value="listPosition" @update:value="changeStyle" placeholder="显示位置" :options="positionOptions" />
-      </n-form-item>
-
-      <!-- 统计字段配置 - 【对齐旧tr: a-form-item label="统计字段"】 -->
-      <n-form-item label="统计字段">
-        <div style="position: absolute">
-          <n-checkbox :checked="statisticsFlag" @update:checked="isEnable('statistics')" style="margin-right: 10px">是否启用 </n-checkbox>
-        </div>
-        <template v-for="(item, index) in flowkbSet.statistics" :key="index">
-          <div class="stsatis">
-            <n-select clearable style="width: 200px" v-model:value="item.dataSource" placeholder="请选择数据来源" @update:value="changeData" class="mgr10" :options="dataSourceOptions" />
-            
-            <!-- 表单字段数据来源 -->
-            <template v-if="item.dataSource == 'form'">
-              <n-select
-                placeholder="选择业务步骤"
-                style="width: 200px"
-                v-model:value="item.stepId"
-                :options="stepOptions"
-                @update:value="(val: any) => changeUserStep(val, index)"
-                clearable
-                filterable
-                :filter="filterOption"
-                :style="{ minWidth: '180px', overflow: 'auto' }"
-                class="mgr10"
-              />
-              的
-              <n-select
-                placeholder="选择表单"
-                style="width: 180px"
-                v-model:value="item.formId"
-                :options="item.formList"
-                clearable
-                filterable
-                @update:value="(val: string) => onChangeForm(val, index)"
-                :filter="filterOption"
-                :style="{ minWidth: '180px', overflow: 'auto' }"
-                class="mgr10"
-              />
-              的
-              <n-select
-                placeholder="选择组件"
-                style="width: 180px"
-                v-model:value="item.formFieldId"
-                :options="item.formFieldList"
-                clearable
-                filterable
-                :filter="filterOption"
-                :style="{ minWidth: '180px', overflow: 'auto' }"
-                class="mgr10"
-                @update:value="onFieldChange"
-              />
-              <n-select
-                placeholder="统计周期"
-                style="width: 120px"
-                v-model:value="item.cycle"
-                :options="cycleList"
-                @update:value="changeCycle"
-                clearable
-                filterable
-                :filter="filterOption"
-                :style="{ minWidth: '120px', overflow: 'auto' }"
-                class="mgr10"
-              />
-              <n-select
-                placeholder="统计范围"
-                style="width: 120px"
-                v-model:value="item.range"
-                :options="rangeList"
-                @update:value="changeCycle"
-                clearable
-                filterable
-                :filter="filterOption"
-                :style="{ minWidth: '120px', overflow: 'auto' }"
-                class="mgr10"
-              />
-              <!-- 指定人 -->
-              <n-input
-                placeholder="请选择指定人"
-                @click="setAssignUser(index)"
-                v-model:value="item.assignUserName"
-                style="width: 300px; margin-left: 10px"
-                v-if="item.range == 'appointUser'"
-                readonly
-                class="mgr10"
-              />
-              <!-- 指定部门 -->
-              <n-input
-                placeholder="请选择指定部门"
-                @click="setAssignDept(index)"
-                v-model:value="item.assignDeptName"
-                readonly
-                style="width: 300px; margin-left: 10px"
-                class="mgr10"
-                v-if="item.range == 'appointDept'"
-              />
-              <!-- 指定角色 -->
-              <n-input
-                placeholder="请选择指定角色"
-                readonly
-                @click="setAssignRole(index)"
-                v-model:value="item.assignRoleName"
-                style="width: 300px; margin-left: 10px"
-                v-if="item.range == 'appointRole'"
-                class="mgr10"
-              />
-              <n-select
-                placeholder="统计类型"
-                style="width: 120px"
-                v-model:value="item.statisticsType"
-                @update:value="changeCycle"
-                :options="statisticsTypeList"
-                clearable
-                filterable
-                :filter="filterOption"
-                :style="{ minWidth: '120px', overflow: 'auto' }"
-                class="mgr10"
-              />
-            </template>
-
-            <!-- SQL数据来源 -->
-            <template v-if="item.dataSource == 'sql'">
-              <n-text tag="a" style="color: #1890ff; cursor: pointer;" @click="showConfigModal(index)">设置连接：</n-text>
-              <n-input
-                readonly
-                :value="item.databaseConnectionConfig?.database || ''"
-                placeholder="点击设置"
-                style="width: 200px"
-                @click="showConfigModal(index)"
-                class="mgr10"
-              />
-              <n-input v-model:value="item.sql" placeholder="输入sql语句" style="width: 500px" class="mgr10" />
-              <database-connection-config
-                @confirm="confirm"
-                :visible="item.showConnectConfigModal"
-                :data="item.databaseConnectionConfig"
-                @cancel="cancelConfigModal(index)"
-              />
-            </template>
-
-            <!-- 接口数据来源 -->
-            <template v-if="item.dataSource == 'Interface'">
-              <n-input v-model:value="item.Interface" placeholder="输入接口" style="width: 500px" class="mgr10" />
-            </template>
-
-            <!-- 固定值数据来源 -->
-            <template v-if="item.dataSource == 'fixed'">
-              <n-input v-model:value="item.fixed" placeholder="输入固定值" style="width: 500px" class="mgr10" />
-            </template>
-
-            <!-- 计量单位配置 -->
-            <n-input v-model:value="item.company" placeholder="计量单位" style="width: 100px" class="mgr10" />
-            <n-input v-model:value="item.companySize" placeholder="字号" style="width: 80px" class="mgr10" />
-            <div class="picker mgr10">
-              <n-color-picker v-model:value="item.companyColor" :show-alpha="true" :swatches="predefineColorsclone"></n-color-picker>
-            </div>
-
-            <!-- 自定义名称配置 -->
-            <n-input v-model:value="item.name" placeholder="自定义名称" style="width: 120px" class="mgr10" />
-            <n-input v-model:value="item.nameSize" placeholder="字号" style="width: 80px" class="mgr10" />
-            <n-input v-model:value="item.cardHeight" placeholder="自定义最小高度" style="width: 120px" class="mgr10" />
-            <div class="picker mgr10">
-              <n-color-picker v-model:value="item.nameColor" :show-alpha="true" :swatches="predefineColorsclone"></n-color-picker>
-            </div>
-
-            <!-- 背景图和样式配置 -->
-            <div>
-              <span style="padding-left: 10px">背景图：</span>
-              <div class="uploadImg">
-                <UploadControl
-                  style="position: relative; left: 4px; top: 20px"
-                  ref="UploadControlRef"
-                  v-model="item.backgroundfileList"
-                  :handleChangeDone="handleChange(item, 'backgroundImg')"
-                  :handleChangeRemoved="handleChange(item, 'backgroundImg')"
-                  :limit="1"
-                ></UploadControl>
-              </div>
-
-              <div class="btnblock">
-                <span style="margin-left: 10px">背景颜色:</span>
-                <div class="picker mgr10">
-                  <n-color-picker v-model:value="item.backgroundColor" :show-alpha="true" :swatches="predefineColorsclone"></n-color-picker>
-                </div>
-              </div>
-              <n-input-number v-model:value="item.backgroundWidth" placeholder="背景宽度" style="width: 100px" class="mgr10" />
-
-              <n-select
-                placeholder="设置分段参数"
-                style="width: 140px"
-                v-model:value="item.subsection"
-                :options="subsectionList"
-                clearable
-                filterable
-                :filter="filterOption"
-                :style="{ minWidth: '120px', overflow: 'auto' }"
-                class="mgr10"
-              />
-              <span>上传图标：</span>
-              <div class="uploadImg">
-                <UploadControl
-                  style="position: relative; left: 4px; top: 20px"
-                  ref="UploadControlRef"
-                  v-model="item.iconList"
-                  :handleChangeDone="handleChange(item, 'icon')"
-                  :handleChangeRemoved="handleChange(item, 'icon')"
-                  :limit="1"
-                ></UploadControl>
-              </div>
-              <n-input v-model:value="item.iconHeight" placeholder="图标高度" style="width: 100px; margin-right: 10px; margin-left: 10px" />
-              <n-input v-model:value="item.iconWidth" placeholder="图标宽度" style="width: 100px; margin-right: 10px" />
-              <n-select
-                placeholder="设置样式"
-                style="width: 120px"
-                v-model:value="item.style"
-                :options="styleList"
-                clearable
-                filterable
-                :filter="filterOption"
-                :style="{ minWidth: '120px', overflow: 'auto' }"
-                class="mgr10"
-              />
-              <n-select
-                placeholder="组合（默认不选）"
-                style="width: 160px"
-                v-model:value="item.combination"
-                :options="combinationList"
-                clearable
-                filterable
-                :filter="filterOption"
-                @update:value="changeCombination"
-                :style="{ minWidth: '120px', overflow: 'auto' }"
-                class="mgr10"
-              />
-              <n-select
-                placeholder="配套图表"
-                style="width: 160px"
-                v-model:value="item.chart"
-                :options="chartList"
-                clearable
-                filterable
-                :filter="filterOption"
-                :style="{ minWidth: '160px', overflow: 'auto' }"
-                class="mgr10"
-              />
-              <n-select
-                placeholder="趋势情况"
-                style="width: 120px"
-                v-model:value="item.trend"
-                :options="trendList"
-                clearable
-                filterable
-                :filter="filterOption"
-                :style="{ minWidth: '120px', overflow: 'auto' }"
-                class="mgr10"
-              />
-              <div class="btnblock">
-                <span>报表颜色:</span>
-                <div class="picker mgr10">
-                  <n-color-picker v-model:value="item.chartColor" :show-alpha="true" :swatches="predefineColorsclone"></n-color-picker>
-                </div>
-              </div>
-              <n-input v-model:value="item.tips" placeholder="提示内容" style="width: 120px; margin-right: 10px" />
-              <n-checkbox :checked="item.lightUpOpen" style="margin-right: 10px" @update:checked="setLightUp(index)"> </n-checkbox>
-              <n-text tag="a" style="color: #1890ff; cursor: pointer;" @click="showLightUp(item, index)">亮灯预警设置</n-text>
-
-              <n-text tag="a" style="color: #1890ff; cursor: pointer;" @click="showPermissions(item, index)">权限设置</n-text>
-              <n-icon :component="AddOutline" style="margin-left: 5px; cursor: pointer;" @click="copyKanban(index)" aria-hidden="true" />
-              <n-icon
-                :component="RemoveOutline"
-                style="margin-left: 5px; cursor: pointer; color: red"
-                v-if="flowkbSet.statistics.length > 1" aria-hidden="true"
-                @click="deleteKanban(index)"
-              />
-            </div>
-          </div>
-        </template>
-      </n-form-item>
-    </n-form>
-
-    <!-- 权限设置组件 -->
-    <AuthoritySet
-      ref="AuthoritySetRef"
-      v-model:visible="authorityShowFlag"
-      :authorityObj="formData"
-      @close="close"
-    />
-
-    <!-- 亮灯预警设置组件 -->
-    <lightUp
-      ref="lightUpRef"
-      :show-visible="showVisible"
-      :light-up-list="lightUpList"
-      @close="closeLight"
-    />
-
-    <!-- 用户选择器 -->
-    <UserSelector
-      ref="userSelectorModelRef"
-      :multiple="true"
-      @confirm="userSelectorFun"
-      v-bind="$attrs"
-    />
-
-    <!-- 部门选择器 -->
-    <DepartmentSelector
-      ref="deptSelectorRef"
-      :multiple="true"
-      @confirm="setSelectDept"
-      v-bind="$attrs"
-    />
-
-    <!-- 角色选择器 -->
-    <RoleSelector
-      ref="roleSelectorRef"
-      :multiple="true"
-      @confirm="selectRole"
-      v-bind="$attrs"
-    />
-  </n-card>
-</template>
-
 <script setup lang="ts">
-import { onMounted, watch, ref, reactive, computed } from 'vue';
-import { useMessage, NCard, NForm, NFormItem, NSwitch, NCheckbox, NInput, NSelect, NInputNumber, NIcon, NColorPicker, NText } from 'naive-ui';
-
-import UploadControl from '../components/UploadControl.vue';
-import AuthoritySet from '../components/AuthoritySet.vue';
-import lightUp from './lightUp.vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import {
+  NCard,
+  NCheckbox,
+  NColorPicker,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NSelect,
+  NSwitch,
+  NText,
+  useMessage
+} from 'naive-ui';
 import RoleSelector from '@/views/design/components/RoleSelector/index.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DepartmentSelector from '@/views/design/components/DepartmentSelector/index.vue';
+import UploadControl from '../components/UploadControl.vue';
+import AuthoritySet from '../components/AuthoritySet.vue';
 import DatabaseConnectionConfig from '../components/DatabaseConnectionConfig.vue';
-
-const message = useMessage();
-
-defineOptions({
-  name: 'Kanban',
-  inheritAttrs: false
-});
+import lightUp from './lightUp.vue';
 
 // Props
 const props = defineProps<{
@@ -412,6 +33,13 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'update:flowkbSet', value: Record<string, any>): void;
 }>();
+
+const message = useMessage();
+
+defineOptions({
+  name: 'Kanban',
+  inheritAttrs: false
+});
 
 /**
  * 【关键修复】把 props.stepList（StepInfo[] 结构 {key, label}）转换为 NSelect 期望的 {label, value} 格式。
@@ -456,17 +84,17 @@ const listKbList = ref<any[]>([]);
 // 监听 props 变化
 watch(
   () => props.flowkbSet,
-  (val) => {
+  val => {
     if (val) {
       flowkbSet.value = val;
-      tabFlag.value = val['tabStep']?.tabFlag || false;
-      stepFlag.value = val['tabStep']?.stepFlag || false;
-      showTabFlag.value = val['tabStep']?.showTabFlag || false;
-      listFlag.value = val['listStep']?.listFlag || false;
-      statisticsFlag.value = val['statisticsFlag'] || false;
-      tabStepIdList.value = val['tabStep']?.tabStepIdList || [];
-      listStepIdList.value = val['listStep']?.listStepIdList || [];
-      option.value = val['option'] ?? true;
+      tabFlag.value = val.tabStep?.tabFlag || false;
+      stepFlag.value = val.tabStep?.stepFlag || false;
+      showTabFlag.value = val.tabStep?.showTabFlag || false;
+      listFlag.value = val.listStep?.listFlag || false;
+      statisticsFlag.value = val.statisticsFlag || false;
+      tabStepIdList.value = val.tabStep?.tabStepIdList || [];
+      listStepIdList.value = val.listStep?.listStepIdList || [];
+      option.value = val.option ?? true;
     }
   },
   { immediate: true, deep: true }
@@ -474,7 +102,7 @@ watch(
 
 watch(
   () => props.stepList,
-  (val) => {
+  val => {
     if (val) {
       stepList.value = val;
     }
@@ -484,7 +112,7 @@ watch(
 
 watch(
   () => props.allFlowNodeData,
-  (val) => {
+  val => {
     if (val) {
       allFlowNodeData.value = val;
     }
@@ -500,35 +128,35 @@ function syncToParent() {
 // 表单布局
 const formItemLayout = reactive({
   labelCol: { span: 1 },
-  wrapperCol: { span: 23 },
+  wrapperCol: { span: 23 }
 });
 
 // 样式选项列表
 const stepStyleList = [
   { value: '1', label: '默认步骤条' },
-  { value: '2', label: '迷你步骤条' },
+  { value: '2', label: '迷你步骤条' }
 ];
 
 const listStyleList = [
   { value: '1', label: '默认步骤条' },
-  { value: '2', label: '卡片步骤条' },
+  { value: '2', label: '卡片步骤条' }
 ];
 
 const badgeList = [
   { value: '1', label: '默认' },
-  { value: '2', label: '圆形' },
+  { value: '2', label: '圆形' }
 ];
 
 const positionOptions = [
   { label: '上', value: 'top' },
-  { label: '左', value: 'left' },
+  { label: '左', value: 'left' }
 ];
 
 const dataSourceOptions = [
   { label: '表单字段', value: 'form' },
   { label: 'sql值', value: 'sql' },
   { label: '接口值', value: 'Interface' },
-  { label: '固定值', value: 'fixed' },
+  { label: '固定值', value: 'fixed' }
 ];
 
 const cycleList = [
@@ -540,7 +168,7 @@ const cycleList = [
   { key: 'twoYear', label: '近2年' },
   { key: 'threeYear', label: '近3年' },
   { key: 'fourYear', label: '近4年' },
-  { key: 'fiveYear', label: '近5年' },
+  { key: 'fiveYear', label: '近5年' }
 ];
 
 const rangeList = [
@@ -550,7 +178,7 @@ const rangeList = [
   { key: 'company', label: '本公司' },
   { key: 'appointUser', label: '指定人' },
   { key: 'appointDept', label: '指定部门' },
-  { key: 'appointRole', label: '指定角色' },
+  { key: 'appointRole', label: '指定角色' }
 ];
 
 const statisticsTypeList = [
@@ -558,13 +186,13 @@ const statisticsTypeList = [
   { key: 'maximum', label: '最大' },
   { key: 'minimum', label: '最小' },
   { key: 'average', label: '平均' },
-  { key: 'newest', label: '最新' },
+  { key: 'newest', label: '最新' }
 ];
 
 const subsectionList = [
   { key: 'left', label: '左边' },
   { key: 'center', label: '中间' },
-  { key: 'right', label: '右边' },
+  { key: 'right', label: '右边' }
 ];
 
 const predefineColorsclone = [
@@ -580,13 +208,13 @@ const predefineColorsclone = [
   'rgba(120,180,100,0.5)',
   '#008b8b',
   'rgba(80,130,220,0.73)',
-  '#c7158577',
+  '#c7158577'
 ];
 
 const sheetIdx = ref(0);
 const styleList = [
   { key: '1', label: '样式1' },
-  { key: '2', label: '样式2' },
+  { key: '2', label: '样式2' }
 ];
 
 const combinationList = [
@@ -596,7 +224,7 @@ const combinationList = [
   { key: '4', label: '4' },
   { key: '5', label: '5' },
   { key: '6', label: '6' },
-  { key: '7', label: '7' },
+  { key: '7', label: '7' }
 ];
 
 const chartList = [
@@ -609,13 +237,13 @@ const chartList = [
   { key: '10', label: '动态数据' },
   { key: '11', label: '折柱混合' },
   { key: 'pieHuan', label: '圆角环形图' },
-  { key: 'gauge', label: '仪表盘' },
+  { key: 'gauge', label: '仪表盘' }
 ];
 
 const trendList = [
   { key: '1', label: '同比' },
   { key: '2', label: '环比' },
-  { key: '3', label: '变化趋势' },
+  { key: '3', label: '变化趋势' }
 ];
 
 // Refs
@@ -639,19 +267,19 @@ onMounted(() => {
 function initFromProps() {
   if (props.flowkbSet) {
     flowkbSet.value = props.flowkbSet;
-    tabFlag.value = props.flowkbSet['tabStep']?.tabFlag || false;
-    stepFlag.value = props.flowkbSet['tabStep']?.stepFlag || false;
-    showTabFlag.value = props.flowkbSet['tabStep']?.showTabFlag || false;
-    listFlag.value = props.flowkbSet['listStep']?.listFlag || false;
-    tabStepStyle.value = props.flowkbSet['tabStep']?.tabStepStyle || '1';
-    listStepStyle.value = props.flowkbSet['listStep']?.listStepStyle || '1';
-    badgeStyle.value = props.flowkbSet['listStep']?.badgeStyle || '1';
-    listPosition.value = props.flowkbSet['listStep']?.listPosition || 'top';
-    statisticsFlag.value = props.flowkbSet['statisticsFlag'] || false;
-    tabStepIdList.value = props.flowkbSet['tabStep']?.tabStepIdList || [];
-    listStepIdList.value = props.flowkbSet['listStep']?.listStepIdList || [];
-    option.value = props.flowkbSet['option'] ?? true;
-    
+    tabFlag.value = props.flowkbSet.tabStep?.tabFlag || false;
+    stepFlag.value = props.flowkbSet.tabStep?.stepFlag || false;
+    showTabFlag.value = props.flowkbSet.tabStep?.showTabFlag || false;
+    listFlag.value = props.flowkbSet.listStep?.listFlag || false;
+    tabStepStyle.value = props.flowkbSet.tabStep?.tabStepStyle || '1';
+    listStepStyle.value = props.flowkbSet.listStep?.listStepStyle || '1';
+    badgeStyle.value = props.flowkbSet.listStep?.badgeStyle || '1';
+    listPosition.value = props.flowkbSet.listStep?.listPosition || 'top';
+    statisticsFlag.value = props.flowkbSet.statisticsFlag || false;
+    tabStepIdList.value = props.flowkbSet.tabStep?.tabStepIdList || [];
+    listStepIdList.value = props.flowkbSet.listStep?.listStepIdList || [];
+    option.value = props.flowkbSet.option ?? true;
+
     // 对齐旧tr: 确保statistics数组存在
     if (!flowkbSet.value.statistics) {
       flowkbSet.value.statistics = [];
@@ -697,7 +325,7 @@ function init() {
   if (listStepIdList.value.length <= 0) {
     listStepIdList.value.push({ editable: false, key: 'null', label: '全部', value: true, sort: 1 });
   }
-  
+
   for (var i in stepKbList.value) {
     stepKbList.value[i].value = false;
     for (var j in tabStepIdList.value) {
@@ -707,7 +335,7 @@ function init() {
       }
     }
   }
-  
+
   for (var i in listKbList.value) {
     listKbList.value[i].value = false;
     for (var j in listStepIdList.value) {
@@ -744,24 +372,24 @@ function submit() {
 }
 
 function changeStyle() {
-  flowkbSet.value['tabStep']['tabStepStyle'] = tabStepStyle.value;
-  flowkbSet.value['listStep']['listStepStyle'] = listStepStyle.value;
-  flowkbSet.value['listStep']['badgeStyle'] = badgeStyle.value;
-  flowkbSet.value['listStep']['listPosition'] = listPosition.value;
+  flowkbSet.value.tabStep.tabStepStyle = tabStepStyle.value;
+  flowkbSet.value.listStep.listStepStyle = listStepStyle.value;
+  flowkbSet.value.listStep.badgeStyle = badgeStyle.value;
+  flowkbSet.value.listStep.listPosition = listPosition.value;
   syncToParent();
 }
 
 function switchOnChange() {
-  flowkbSet.value['option'] = option.value;
+  flowkbSet.value.option = option.value;
   syncToParent();
 }
 
 function filterOption(input: string, option: any) {
-  return (option.label as string).toLowerCase().indexOf(input.toLowerCase()) >= 0;
+  return (option.label as string).toLowerCase().includes(input.toLowerCase());
 }
 
 function copyKanban() {
-  var obj = {
+  const obj = {
     dataSource: 'form',
     stepId: undefined,
     formId: undefined,
@@ -828,9 +456,9 @@ function copyKanban() {
         databaseConnectionConfigTwo: {},
         sqlTwo: '',
         InterfaceTwo: '',
-        fixedTwo: '',
-      },
-    ],
+        fixedTwo: ''
+      }
+    ]
   };
   flowkbSet.value.statistics.push(JSON.parse(JSON.stringify(obj)));
   syncToParent();
@@ -844,28 +472,28 @@ function deleteKanban(idx: number) {
 function isEnable(type: string) {
   if (type == 'tab') {
     tabFlag.value = !tabFlag.value;
-    flowkbSet.value['tabStep']['tabFlag'] = tabFlag.value;
+    flowkbSet.value.tabStep.tabFlag = tabFlag.value;
   } else if (type == 'list') {
     listFlag.value = !listFlag.value;
-    flowkbSet.value['listStep']['listFlag'] = listFlag.value;
+    flowkbSet.value.listStep.listFlag = listFlag.value;
   } else if (type == 'step') {
     stepFlag.value = !stepFlag.value;
-    flowkbSet.value['tabStep']['stepFlag'] = stepFlag.value;
+    flowkbSet.value.tabStep.stepFlag = stepFlag.value;
   } else if (type == 'showTabFlag') {
     showTabFlag.value = !showTabFlag.value;
-    flowkbSet.value['tabStep']['showTabFlag'] = showTabFlag.value;
+    flowkbSet.value.tabStep.showTabFlag = showTabFlag.value;
   } else {
     statisticsFlag.value = !statisticsFlag.value;
-    flowkbSet.value['statisticsFlag'] = statisticsFlag.value;
+    flowkbSet.value.statisticsFlag = statisticsFlag.value;
   }
   syncToParent();
 }
 
 function handleChangeStep(type: string, value: any) {
   if (type == 'tab') {
-    flowkbSet.value['tabStep']['tabStepIdList'] = tabStepIdList.value;
+    flowkbSet.value.tabStep.tabStepIdList = tabStepIdList.value;
   } else if (type == 'list') {
-    flowkbSet.value['listStep']['listStepIdList'] = listStepIdList.value;
+    flowkbSet.value.listStep.listStepIdList = listStepIdList.value;
   }
   syncToParent();
 }
@@ -884,12 +512,21 @@ function onChangeForm(formKey: string, index: number) {
   if (!stat) return;
   stat.formFieldId = '';
   stat.formFieldList = [];
-  if (!formKey) { syncToParent(); return; }
+  if (!formKey) {
+    syncToParent();
+    return;
+  }
   const flowNodeData = allFlowNodeData.value[stat.stepId];
-  if (!flowNodeData) { syncToParent(); return; }
+  if (!flowNodeData) {
+    syncToParent();
+    return;
+  }
   const formArr: any[] = flowNodeData?.form?.formList || [];
-  const target = formArr.find(f => (f.formId + '.' + f.formVersion) === formKey || String(f.formId) === String(formKey));
-  if (!target) { syncToParent(); return; }
+  const target = formArr.find(f => `${f.formId}.${f.formVersion}` === formKey || String(f.formId) === String(formKey));
+  if (!target) {
+    syncToParent();
+    return;
+  }
   stat.formFieldList = (target.fields || []).map((fd: any) => ({ label: fd.fieldName, key: fd.fieldId }));
   if (stat.formFieldList.length > 0) stat.formFieldId = stat.formFieldList[0].key;
   syncToParent();
@@ -915,22 +552,28 @@ function changeUserStep(stepId: string, index: number) {
   stat.formFieldList = [];
 
   const flowNodeData = allFlowNodeData.value[stepId];
-  if (!flowNodeData) { syncToParent(); return; }
+  if (!flowNodeData) {
+    syncToParent();
+    return;
+  }
 
   const formArr: any[] = flowNodeData?.form?.formList || [];
-  if (!Array.isArray(formArr) || formArr.length === 0) { syncToParent(); return; }
+  if (!Array.isArray(formArr) || formArr.length === 0) {
+    syncToParent();
+    return;
+  }
 
   // 所有有效表单都进下拉
   const validArr = formArr.filter(f => f && f.formId);
   stat.formList = validArr.map(f => ({
-    label: f.formName || (f.formId + '#' + f.formVersion),
-    key: (f.formId + '.' + f.formVersion)
+    label: f.formName || `${f.formId}#${f.formVersion}`,
+    key: `${f.formId}.${f.formVersion}`
   }));
 
   // 默认表单：先 defaultForm=true，再退回第一个
   const def = validArr.find(f => f.defaultForm) || validArr[0];
   if (def) {
-    stat.formId = def.formId + '.' + def.formVersion;
+    stat.formId = `${def.formId}.${def.formVersion}`;
     stat.formFieldList = (def.fields || []).map((fd: any) => ({ label: fd.fieldName, key: fd.fieldId }));
     if (stat.formFieldList.length > 0) stat.formFieldId = stat.formFieldList[0].key;
   }
@@ -945,9 +588,9 @@ function handleChange(listObj: any, key: string) {
 }
 
 function updateImg(fileList: any[], imgText?: string) {
-  let arr: string[] = [];
+  const arr: string[] = [];
   fileList.forEach(function (file: any, index: number) {
-    let url = file.url || file.response?.data?.url;
+    const url = file.url || file.response?.data?.url;
     arr.push(url);
   });
   return arr.join(',');
@@ -960,9 +603,9 @@ function showPermissions(item: any, index: number) {
 }
 
 function close(data: any) {
-  let userList = data[0] || [];
-  let deptList = data[1] || [];
-  let roleList = data[2] || [];
+  const userList = data[0] || [];
+  const deptList = data[1] || [];
+  const roleList = data[2] || [];
   flowkbSet.value.statistics[selectIndex.value].userList = userList;
   flowkbSet.value.statistics[selectIndex.value].deptList = deptList;
   flowkbSet.value.statistics[selectIndex.value].roleList = roleList;
@@ -1017,11 +660,11 @@ function setAssignRole(index: number) {
 }
 
 function userSelectorFun(data: any) {
-  let userArr: any[] = [];
-  var userName = '';
+  const userArr: any[] = [];
+  let userName = '';
 
   if (Array.isArray(data)) {
-    for (var i in data) {
+    for (const i in data) {
       if (userName.length > 0) {
         userName += '、';
       }
@@ -1030,38 +673,38 @@ function userSelectorFun(data: any) {
         id: data[i].id,
         name: data[i].name,
         loginname: data[i].loginName || data[i].loginame,
-        photo: data[i].photo,
+        photo: data[i].photo
       });
     }
   }
   flowkbSet.value.statistics[selectIndex.value].assignUserName = userName;
-  flowkbSet.value.statistics[selectIndex.value]['assignUserList'] = userArr;
+  flowkbSet.value.statistics[selectIndex.value].assignUserList = userArr;
   syncToParent();
 }
 
 function setSelectDept(data: any) {
-  var titles = '';
+  let titles = '';
   if (Array.isArray(data)) {
-    for (var i in data) {
+    for (const i in data) {
       if (titles.length > 0) {
         titles += '、';
       }
       titles += data[i].title || data[i].name;
     }
     flowkbSet.value.statistics[selectIndex.value].assignDeptName = titles;
-    flowkbSet.value.statistics[selectIndex.value]['assignDeptList'] = data;
+    flowkbSet.value.statistics[selectIndex.value].assignDeptList = data;
   }
   syncToParent();
 }
 
 function selectRole(data: any) {
-  let title: string[] = [];
+  const title: string[] = [];
   if (Array.isArray(data)) {
     data.forEach((item: any) => {
       title.push(item.roleName || item.name);
     });
     flowkbSet.value.statistics[selectIndex.value].assignRoleName = title.join(',');
-    flowkbSet.value.statistics[selectIndex.value]['assignRoleList'] = data;
+    flowkbSet.value.statistics[selectIndex.value].assignRoleList = data;
   }
   syncToParent();
 }
@@ -1072,10 +715,10 @@ function changeCombination(e: any) {
 
 function setFunConfig(index: number, type: string) {
   if (type == 'tab') {
-    stepKbList.value[index]['value'] = !stepKbList.value[index]['value'];
+    stepKbList.value[index].value = !stepKbList.value[index].value;
     var obj = JSON.parse(JSON.stringify(stepKbList.value[index]));
   } else if (type == 'list') {
-    listKbList.value[index]['value'] = !listKbList.value[index]['value'];
+    listKbList.value[index].value = !listKbList.value[index].value;
     var obj = JSON.parse(JSON.stringify(listKbList.value[index]));
   }
   updateStepFunConfig(obj, type);
@@ -1089,8 +732,8 @@ function updateStepFunConfig(obj: any, type: string) {
     var funArr = listStepIdList.value;
   }
 
-  for (let i in funArr) {
-    let children = funArr[i];
+  for (const i in funArr) {
+    const children = funArr[i];
     if (children.key == obj.key) {
       funArr.splice(i, 1);
     }
@@ -1101,18 +744,18 @@ function updateStepFunConfig(obj: any, type: string) {
   funArr.sort(function (a: any, b: any) {
     return (a.sort || 0) - (b.sort || 0);
   });
-  
+
   // 同步到 flowkbSet
   if (type == 'tab') {
-    flowkbSet.value['tabStep']['tabStepIdList'] = tabStepIdList.value;
+    flowkbSet.value.tabStep.tabStepIdList = tabStepIdList.value;
   } else if (type == 'list') {
-    flowkbSet.value['listStep']['listStepIdList'] = listStepIdList.value;
+    flowkbSet.value.listStep.listStepIdList = listStepIdList.value;
   }
 }
 
 function editButton(index: number, type: string) {
   if (type == 'tab') {
-    for (var i in stepKbList.value) {
+    for (const i in stepKbList.value) {
       if (!stepKbList.value[i].label) {
         stepKbList.value[index].editable = true;
       }
@@ -1123,7 +766,7 @@ function editButton(index: number, type: string) {
       inputRef.value?.[0]?.focus();
     }, 500);
   } else {
-    for (var j in listKbList.value) {
+    for (const j in listKbList.value) {
       if (!listKbList.value[j].label) {
         listKbList.value[index].editable = true;
       }
@@ -1165,6 +808,473 @@ function hideEdittable(index: number, label: string, type: string) {
   syncToParent();
 }
 </script>
+
+<template>
+  <NCard :bordered="false" :body-style="{ padding: 0 }">
+    <NForm style="margin-top: 15px" v-bind="formItemLayout">
+      <!-- 查询条件开关 -->
+      <span>查询条件：</span>
+      <NSwitch
+        v-model:value="option"
+        checked-children="全部"
+        unchecked-children="最新"
+        @update:value="switchOnChange"
+      />
+
+      <!-- tab步骤条配置 - 【对齐旧tr: a-form-item label="tab步骤条"】 -->
+      <NFormItem label="tab步骤条">
+        <NCheckbox :checked="tabFlag" style="margin-right: 10px" @update:checked="isEnable('tab')">是否启用</NCheckbox>
+
+        <div v-for="(item, index) in stepKbList" :key="index" style="display: inline-block">
+          <NCheckbox
+            :checked="item.value"
+            :class="0 == index ? null : 'funConfigItem'"
+            :disabled="index == 0"
+            @update:checked="setFunConfig(index, 'tab')"
+          ></NCheckbox>
+          <template v-if="!item.editable && item.label">
+            <span
+              :key="index"
+              role="button"
+              tabindex="0"
+              @click="editButton(index, 'tab')"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              {{ item.label }}
+            </span>
+          </template>
+          <NInput
+            v-else
+            ref="inputRef"
+            :value="item.label"
+            style="width: 80px; margin-left: 8px"
+            @change="(e: any) => handleEdit(e.target.value, index, 'tab')"
+            @keyup.enter="hideEdittable(index, item.label, 'tab')"
+            @blur="hideEdittable(index, item.label, 'tab')"
+          />
+        </div>
+        <NSelect
+          v-model:value="tabStepStyle"
+          clearable
+          style="margin-left: 10px; width: 200px"
+          placeholder="请选择样式"
+          :options="stepStyleList"
+          @update:value="changeStyle"
+        />
+        <NCheckbox :checked="stepFlag" style="margin: 0 10px" @update:checked="isEnable('step')">
+          是否启用自定义列
+        </NCheckbox>
+        <NCheckbox :checked="showTabFlag" style="margin: 0 10px" @update:checked="isEnable('showTabFlag')">
+          不显示原tab
+        </NCheckbox>
+      </NFormItem>
+
+      <!-- 列表步骤条配置 - 【对齐旧tr: a-form-item label="列表步骤条"】 -->
+      <NFormItem label="列表步骤条">
+        <NCheckbox :checked="listFlag" style="margin-right: 10px" @update:checked="isEnable('list')">
+          是否启用
+        </NCheckbox>
+        <div v-for="(item, idx) in listKbList" :key="idx" style="display: inline-block">
+          <NCheckbox
+            :checked="item.value"
+            :class="0 == idx ? null : 'funConfigItem'"
+            :disabled="idx == 0"
+            @update:checked="setFunConfig(idx, 'list')"
+          ></NCheckbox>
+          <template v-if="!item.editable && item.label">
+            <span
+              :key="idx"
+              role="button"
+              tabindex="0"
+              @click="editButton(idx, 'list')"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              {{ item.label }}
+            </span>
+          </template>
+          <NInput
+            v-else
+            ref="inputRef"
+            :key="idx"
+            :value="item.label"
+            style="width: 80px; margin-left: 8px"
+            @change="(e: any) => handleEdit(e.target.value, idx, 'list')"
+            @keyup.enter="hideEdittable(idx, item.label, 'list')"
+            @blur="hideEdittable(idx, item.label, 'list')"
+          />
+        </div>
+        <NSelect
+          v-model:value="listStepStyle"
+          clearable
+          style="width: 200px; margin-left: 10px"
+          class="mgr10"
+          placeholder="请选择样式"
+          :options="listStyleList"
+          @update:value="changeStyle"
+        />
+        <NSelect
+          v-model:value="badgeStyle"
+          clearable
+          style="width: 200px"
+          placeholder="请选择角标样式"
+          class="mgr10"
+          :options="badgeList"
+          @update:value="changeStyle"
+        />
+        <NSelect
+          v-model:value="listPosition"
+          style="width: 200px"
+          placeholder="显示位置"
+          :options="positionOptions"
+          @update:value="changeStyle"
+        />
+      </NFormItem>
+
+      <!-- 统计字段配置 - 【对齐旧tr: a-form-item label="统计字段"】 -->
+      <NFormItem label="统计字段">
+        <div style="position: absolute">
+          <NCheckbox :checked="statisticsFlag" style="margin-right: 10px" @update:checked="isEnable('statistics')">
+            是否启用
+          </NCheckbox>
+        </div>
+        <template v-for="(item, index) in flowkbSet.statistics" :key="index">
+          <div class="stsatis">
+            <NSelect
+              v-model:value="item.dataSource"
+              clearable
+              style="width: 200px"
+              placeholder="请选择数据来源"
+              class="mgr10"
+              :options="dataSourceOptions"
+              @update:value="changeData"
+            />
+            />
+
+            <!-- 表单字段数据来源 -->
+            <template v-if="item.dataSource == 'form'">
+              <NSelect
+                v-model:value="item.stepId"
+                placeholder="选择业务步骤"
+                style="width: 200px"
+                :options="stepOptions"
+                clearable
+                filterable
+                :filter="filterOption"
+                :style="{ minWidth: '180px', overflow: 'auto' }"
+                class="mgr10"
+                @update:value="(val: any) => changeUserStep(val, index)"
+              />
+              的
+              <NSelect
+                v-model:value="item.formId"
+                placeholder="选择表单"
+                style="width: 180px"
+                :options="item.formList"
+                clearable
+                filterable
+                :filter="filterOption"
+                :style="{ minWidth: '180px', overflow: 'auto' }"
+                class="mgr10"
+                @update:value="(val: string) => onChangeForm(val, index)"
+              />
+              的
+              <NSelect
+                v-model:value="item.formFieldId"
+                placeholder="选择组件"
+                style="width: 180px"
+                :options="item.formFieldList"
+                clearable
+                filterable
+                :filter="filterOption"
+                :style="{ minWidth: '180px', overflow: 'auto' }"
+                class="mgr10"
+                @update:value="onFieldChange"
+              />
+              <NSelect
+                v-model:value="item.cycle"
+                placeholder="统计周期"
+                style="width: 120px"
+                :options="cycleList"
+                clearable
+                filterable
+                :filter="filterOption"
+                :style="{ minWidth: '120px', overflow: 'auto' }"
+                class="mgr10"
+                @update:value="changeCycle"
+              />
+              <NSelect
+                v-model:value="item.range"
+                placeholder="统计范围"
+                style="width: 120px"
+                :options="rangeList"
+                clearable
+                filterable
+                :filter="filterOption"
+                :style="{ minWidth: '120px', overflow: 'auto' }"
+                class="mgr10"
+                @update:value="changeCycle"
+              />
+              <!-- 指定人 -->
+              <NInput
+                v-if="item.range == 'appointUser'"
+                v-model:value="item.assignUserName"
+                placeholder="请选择指定人"
+                style="width: 300px; margin-left: 10px"
+                readonly
+                class="mgr10"
+                @click="setAssignUser(index)"
+              />
+              <!-- 指定部门 -->
+              <NInput
+                v-model:value="item.assignDeptName"
+                placeholder="请选择指定部门"
+                readonly
+                style="width: 300px; margin-left: 10px"
+                v-if="item.range == 'appointDept'"
+                class="mgr10"
+                @click="setAssignDept(index)"
+              />
+              <!-- 指定角色 -->
+              <NInput
+                v-model:value="item.assignRoleName"
+                v-if="item.range == 'appointRole'"
+                placeholder="请选择指定角色"
+                readonly
+                style="width: 300px; margin-left: 10px"
+                class="mgr10"
+                @click="setAssignRole(index)"
+              />
+              <NSelect
+                v-model:value="item.statisticsType"
+                placeholder="统计类型"
+                style="width: 120px"
+                :options="statisticsTypeList"
+                clearable
+                filterable
+                :filter="filterOption"
+                :style="{ minWidth: '120px', overflow: 'auto' }"
+                class="mgr10"
+                @update:value="changeCycle"
+              />
+            </template>
+
+            <!-- SQL数据来源 -->
+            <template v-if="item.dataSource == 'sql'">
+              <NText tag="a" style="color: #1890ff; cursor: pointer" @click="showConfigModal(index)">设置连接：</NText>
+              <NInput
+                readonly
+                :value="item.databaseConnectionConfig?.database || ''"
+                placeholder="点击设置"
+                style="width: 200px"
+                class="mgr10"
+                @click="showConfigModal(index)"
+              />
+              <NInput v-model:value="item.sql" placeholder="输入sql语句" style="width: 500px" class="mgr10" />
+              <DatabaseConnectionConfig
+                :visible="item.showConnectConfigModal"
+                :data="item.databaseConnectionConfig"
+                @confirm="confirm"
+                @cancel="cancelConfigModal(index)"
+              />
+            </template>
+
+            <!-- 接口数据来源 -->
+            <template v-if="item.dataSource == 'Interface'">
+              <NInput v-model:value="item.Interface" placeholder="输入接口" style="width: 500px" class="mgr10" />
+            </template>
+
+            <!-- 固定值数据来源 -->
+            <template v-if="item.dataSource == 'fixed'">
+              <NInput v-model:value="item.fixed" placeholder="输入固定值" style="width: 500px" class="mgr10" />
+            </template>
+
+            <!-- 计量单位配置 -->
+            <NInput v-model:value="item.company" placeholder="计量单位" style="width: 100px" class="mgr10" />
+            <NInput v-model:value="item.companySize" placeholder="字号" style="width: 80px" class="mgr10" />
+            <div class="picker mgr10">
+              <NColorPicker
+                v-model:value="item.companyColor"
+                :show-alpha="true"
+                :swatches="predefineColorsclone"
+              ></NColorPicker>
+            </div>
+
+            <!-- 自定义名称配置 -->
+            <NInput v-model:value="item.name" placeholder="自定义名称" style="width: 120px" class="mgr10" />
+            <NInput v-model:value="item.nameSize" placeholder="字号" style="width: 80px" class="mgr10" />
+            <NInput v-model:value="item.cardHeight" placeholder="自定义最小高度" style="width: 120px" class="mgr10" />
+            <div class="picker mgr10">
+              <NColorPicker
+                v-model:value="item.nameColor"
+                :show-alpha="true"
+                :swatches="predefineColorsclone"
+              ></NColorPicker>
+            </div>
+
+            <!-- 背景图和样式配置 -->
+            <div>
+              <span style="padding-left: 10px">背景图：</span>
+              <div class="uploadImg">
+                <UploadControl
+                  ref="UploadControlRef"
+                  v-model="item.backgroundfileList"
+                  style="position: relative; left: 4px; top: 20px"
+                  :handle-change-done="handleChange(item, 'backgroundImg')"
+                  :handle-change-removed="handleChange(item, 'backgroundImg')"
+                  :limit="1"
+                ></UploadControl>
+              </div>
+
+              <div class="btnblock">
+                <span style="margin-left: 10px">背景颜色:</span>
+                <div class="picker mgr10">
+                  <NColorPicker
+                    v-model:value="item.backgroundColor"
+                    :show-alpha="true"
+                    :swatches="predefineColorsclone"
+                  ></NColorPicker>
+                </div>
+              </div>
+              <NInputNumber
+                v-model:value="item.backgroundWidth"
+                placeholder="背景宽度"
+                style="width: 100px"
+                class="mgr10"
+              />
+
+              <NSelect
+                v-model:value="item.subsection"
+                placeholder="设置分段参数"
+                style="width: 140px"
+                :options="subsectionList"
+                clearable
+                filterable
+                :filter="filterOption"
+                :style="{ minWidth: '120px', overflow: 'auto' }"
+                class="mgr10"
+              />
+              <span>上传图标：</span>
+              <div class="uploadImg">
+                <UploadControl
+                  ref="UploadControlRef"
+                  v-model="item.iconList"
+                  style="position: relative; left: 4px; top: 20px"
+                  :handle-change-done="handleChange(item, 'icon')"
+                  :handle-change-removed="handleChange(item, 'icon')"
+                  :limit="1"
+                ></UploadControl>
+              </div>
+              <NInput
+                v-model:value="item.iconHeight"
+                placeholder="图标高度"
+                style="width: 100px; margin-right: 10px; margin-left: 10px"
+              />
+              <NInput v-model:value="item.iconWidth" placeholder="图标宽度" style="width: 100px; margin-right: 10px" />
+              <NSelect
+                v-model:value="item.style"
+                placeholder="设置样式"
+                style="width: 120px"
+                :options="styleList"
+                clearable
+                filterable
+                :filter="filterOption"
+                :style="{ minWidth: '120px', overflow: 'auto' }"
+                class="mgr10"
+              />
+              <NSelect
+                v-model:value="item.combination"
+                placeholder="组合（默认不选）"
+                style="width: 160px"
+                :options="combinationList"
+                clearable
+                filterable
+                :filter="filterOption"
+                :style="{ minWidth: '120px', overflow: 'auto' }"
+                class="mgr10"
+                @update:value="changeCombination"
+              />
+              <NSelect
+                v-model:value="item.chart"
+                placeholder="配套图表"
+                style="width: 160px"
+                :options="chartList"
+                clearable
+                filterable
+                :filter="filterOption"
+                :style="{ minWidth: '160px', overflow: 'auto' }"
+                class="mgr10"
+              />
+              <NSelect
+                v-model:value="item.trend"
+                placeholder="趋势情况"
+                style="width: 120px"
+                :options="trendList"
+                clearable
+                filterable
+                :filter="filterOption"
+                :style="{ minWidth: '120px', overflow: 'auto' }"
+                class="mgr10"
+              />
+              <div class="btnblock">
+                <span>报表颜色:</span>
+                <div class="picker mgr10">
+                  <NColorPicker
+                    v-model:value="item.chartColor"
+                    :show-alpha="true"
+                    :swatches="predefineColorsclone"
+                  ></NColorPicker>
+                </div>
+              </div>
+              <NInput v-model:value="item.tips" placeholder="提示内容" style="width: 120px; margin-right: 10px" />
+              <NCheckbox
+                :checked="item.lightUpOpen"
+                style="margin-right: 10px"
+                @update:checked="setLightUp(index)"
+              ></NCheckbox>
+              <NText tag="a" style="color: #1890ff; cursor: pointer" @click="showLightUp(item, index)">
+                亮灯预警设置
+              </NText>
+
+              <NText tag="a" style="color: #1890ff; cursor: pointer" @click="showPermissions(item, index)">
+                权限设置
+              </NText>
+              <NIcon
+                :component="AddOutline"
+                style="margin-left: 5px; cursor: pointer"
+                aria-hidden="true"
+                @click="copyKanban(index)"
+              />
+              <NIcon
+                v-if="flowkbSet.statistics.length > 1"
+                :component="RemoveOutline"
+                style="margin-left: 5px; cursor: pointer; color: red"
+                aria-hidden="true"
+                @click="deleteKanban(index)"
+              />
+            </div>
+          </div>
+        </template>
+      </NFormItem>
+    </NForm>
+
+    <!-- 权限设置组件 -->
+    <AuthoritySet ref="AuthoritySetRef" v-model:visible="authorityShowFlag" :authority-obj="formData" @close="close" />
+
+    <!-- 亮灯预警设置组件 -->
+    <LightUp ref="lightUpRef" :show-visible="showVisible" :light-up-list="lightUpList" @close="closeLight" />
+
+    <!-- 用户选择器 -->
+    <UserSelector ref="userSelectorModelRef" :multiple="true" v-bind="$attrs" @confirm="userSelectorFun" />
+
+    <!-- 部门选择器 -->
+    <DepartmentSelector ref="deptSelectorRef" :multiple="true" v-bind="$attrs" @confirm="setSelectDept" />
+
+    <!-- 角色选择器 -->
+    <RoleSelector ref="roleSelectorRef" :multiple="true" v-bind="$attrs" @confirm="selectRole" />
+  </NCard>
+</template>
 
 <style lang="less" scoped>
 .n-form-item {

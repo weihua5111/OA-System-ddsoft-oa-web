@@ -4,22 +4,21 @@
  *
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/onlineform', () => ({
   fetchIndicatorList: vi.fn(),
   fetchIndicatorDetail: vi.fn(),
   fetchIndicatorCreate: vi.fn(),
   fetchIndicatorUpdate: vi.fn(),
-  fetchIndicatorDelete: vi.fn(),
+  fetchIndicatorDelete: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/onlineform/indicator', name: 'indicator', component: { template: '<div>Indicator</div>' } },
+  { path: '/onlineform/indicator', name: 'indicator', component: { template: '<div>Indicator</div>' } }
 ];
 
 const mockIndicatorList = {
@@ -244,11 +243,7 @@ describe('OnlineForm Indicator - 更新周期测试', () => {
 
 describe('OnlineForm Indicator - 筛选功能测试', () => {
   it('应正确按类型筛选', () => {
-    const indicators = [
-      { type: 'numeric' },
-      { type: 'percentage' },
-      { type: 'numeric' }
-    ];
+    const indicators = [{ type: 'numeric' }, { type: 'percentage' }, { type: 'numeric' }];
     const filtered = indicators.filter(i => i.type === 'numeric');
     expect(filtered).toHaveLength(2);
   });
@@ -266,13 +261,8 @@ describe('OnlineForm Indicator - 筛选功能测试', () => {
   });
 
   it('应正确按更新时间筛选', () => {
-    const indicators = [
-      { updateTime: '2024-01-15' },
-      { updateTime: '2024-01-10' }
-    ];
-    const sorted = [...indicators].sort((a, b) =>
-      new Date(b.updateTime).getTime() - new Date(a.updateTime).getTime()
-    );
+    const indicators = [{ updateTime: '2024-01-15' }, { updateTime: '2024-01-10' }];
+    const sorted = [...indicators].sort((a, b) => new Date(b.updateTime).getTime() - new Date(a.updateTime).getTime());
     expect(sorted[0].updateTime).toBe('2024-01-15');
   });
 });

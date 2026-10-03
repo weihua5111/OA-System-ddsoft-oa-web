@@ -7,12 +7,22 @@
  * 技术栈：Vue 3 Composition API + ECharts
  */
 import { defineOptions } from 'vue';
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { NCard, NSpin } from 'naive-ui';
-
 import type { EChartsOption, TooltipComponentFormatterCallbackParameters } from 'echarts';
 import * as echarts from 'echarts';
-import type { SystemMetrics, AlertThreshold } from '@/service/api/system-compare';
+import type { AlertThreshold, SystemMetrics } from '@/service/api/system-compare';
+
+const props = withDefaults(defineProps<Props>(), {
+  systems: () => [],
+  chartType: 'bar',
+  thresholds: () => []
+});
+
+// Emits
+const emit = defineEmits<{
+  (e: 'chart-ready'): void;
+}>();
 
 defineOptions({ name: 'CompareChart' });
 
@@ -26,24 +36,13 @@ interface Props {
   thresholds?: AlertThreshold[];
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  systems: () => [],
-  chartType: 'bar',
-  thresholds: () => []
-});
-
-// Emits
-const emit = defineEmits<{
-  (e: 'chart-ready'): void;
-}>();
-
 // ==================== 常量 ====================
 // 图表颜色
 const CHART_COLORS = [
   '#1890ff', // 蓝色
   '#52c41a', // 绿色
   '#faad14', // 橙色
-  '#f5222d'  // 红色
+  '#f5222d' // 红色
 ];
 
 // 雷达图指示器
@@ -98,13 +97,7 @@ const radarChartData = computed(() => {
     indicators: RADAR_INDICATORS,
     series: props.systems.map((system, index) => ({
       name: system.systemName,
-      value: [
-        system.cpuUsage,
-        system.memoryUsage,
-        system.diskUsage,
-        system.responseTime,
-        system.connections
-      ],
+      value: [system.cpuUsage, system.memoryUsage, system.diskUsage, system.responseTime, system.connections],
       color: CHART_COLORS[index % CHART_COLORS.length]
     }))
   };
@@ -132,7 +125,7 @@ function getBarOption(): EChartsOption {
         if (!Array.isArray(params) || params.length === 0) return '';
         const metric = params[0].name;
         let result = `<strong>${metric}</strong><br/>`;
-        params.forEach((item) => {
+        params.forEach(item => {
           const unit = data.units[item.seriesName] || '';
           result += `${item.marker} ${item.seriesName}: ${item.value}${unit}<br/>`;
         });
@@ -248,9 +241,9 @@ function getRadarOption(): EChartsOption {
 function adjustColorOpacity(color: string, opacity: number): string {
   // 处理hex颜色
   if (color.startsWith('#')) {
-    const r = parseInt(color.slice(1, 3), 16);
-    const g = parseInt(color.slice(3, 5), 16);
-    const b = parseInt(color.slice(5, 7), 16);
+    const r = Number.parseInt(color.slice(1, 3), 16);
+    const g = Number.parseInt(color.slice(3, 5), 16);
+    const b = Number.parseInt(color.slice(5, 7), 16);
     return `rgba(${r}, ${g}, ${b}, ${opacity})`;
   }
   return color;
@@ -298,13 +291,20 @@ async function exportChartImage(): Promise<string | null> {
 
 // ==================== 监听 ====================
 
-watch(() => props.systems, () => {
-  updateChart();
-}, { deep: true });
+watch(
+  () => props.systems,
+  () => {
+    updateChart();
+  },
+  { deep: true }
+);
 
-watch(() => props.chartType, () => {
-  updateChart();
-});
+watch(
+  () => props.chartType,
+  () => {
+    updateChart();
+  }
+);
 
 // ==================== 生命周期 ====================
 
@@ -332,18 +332,12 @@ defineExpose({
     <NCard title="性能指标对比" size="small">
       <template #header-extra>
         <div class="chart-info">
-          <span v-if="systems.length > 0" class="system-count">
-            共 {{ systems.length }} 个系统
-          </span>
+          <span v-if="systems.length > 0" class="system-count">共 {{ systems.length }} 个系统</span>
         </div>
       </template>
 
       <NSpin :show="loading">
-        <div
-          v-if="systems.length >= 2"
-          ref="chartRef"
-          class="chart-container"
-        />
+        <div v-if="systems.length >= 2" ref="chartRef" class="chart-container" />
         <div v-else class="chart-placeholder">
           <span>请至少选择2个系统以显示对比图表</span>
         </div>

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 表单模板类型定义
  * FlowEngine 社区 OA 模块 - 表单模板管理
  * 基于前端 formDesign.js + formDesignGroup.js API 设计
@@ -22,20 +22,20 @@ export interface FormTemplateItem {
 export interface FormTemplateDetail extends FormTemplateItem {
   formContent?: string;
   formDesignJson?: string;
-  marketFlag?: number;      // 上架市场: 0=不上架，1=上架
-  recommendFlag?: number;   // 推荐: 0=否，1=是
-  boutiqueFlag?: number;    // 精品: 0=否，1=是
-  selectedFlag?: number;    // 精选: 0=否，1=是
-  mostUsedFlag?: number;   // 最常用: 0=否，1=是
-  newFlag?: number;        // 新品: 0=否，1=是
-  priceType?: number;      // 定价方式: 0=免费，1=永久付费，2=年度付费
-  price?: number;          // 价格
-  trialDays?: number;      // 试用天数
-  industry?: string;      // 行业分类
-  tags?: string;          // 标签（逗号分隔）
-  coverImage?: string;     // 封面图
+  marketFlag?: number; // 上架市场: 0=不上架，1=上架
+  recommendFlag?: number; // 推荐: 0=否，1=是
+  boutiqueFlag?: number; // 精品: 0=否，1=是
+  selectedFlag?: number; // 精选: 0=否，1=是
+  mostUsedFlag?: number; // 最常用: 0=否，1=是
+  newFlag?: number; // 新品: 0=否，1=是
+  priceType?: number; // 定价方式: 0=免费，1=永久付费，2=年度付费
+  price?: number; // 价格
+  trialDays?: number; // 试用天数
+  industry?: string; // 行业分类
+  tags?: string; // 标签（逗号分隔）
+  coverImage?: string; // 封面图
   previewImages?: string[]; // 预览图列表
-  formIntro?: string;      // 表单介绍
+  formIntro?: string; // 表单介绍
 }
 
 /** 表单模板查询参数 */

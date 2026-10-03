@@ -2,9 +2,10 @@
  * PortalProjectWorkspace 视图单元测试
  * @description 门户项目工作空间测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { nextTick, h, ref, reactive } from 'vue';
+import { h, nextTick, reactive, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/portal', () => ({
   fetchWorkspaceData: vi.fn(() => Promise.resolve({})),
@@ -31,56 +32,60 @@ describe('PortalProjectWorkspace 组件测试', () => {
   ];
 
   const createWrapper = (props = {}) => {
-    return mount({
-      props: {
-        projectId: '',
-        ...props
+    return mount(
+      {
+        props: {
+          projectId: '',
+          ...props
+        },
+        setup() {
+          const loading = ref(false);
+          const taskList = ref<any[]>([]);
+          const selectedTask = ref<any>(null);
+          const viewMode = ref<'kanban' | 'list'>('kanban');
+
+          const loadData = vi.fn(async () => {
+            loading.value = true;
+            taskList.value = [...mockTasks];
+            loading.value = false;
+          });
+
+          const handleSelectTask = vi.fn((task: any) => {
+            selectedTask.value = task;
+          });
+
+          const handleUpdateTask = vi.fn((task: any, updates: any) => {
+            const index = taskList.value.findIndex(t => t.id === task.id);
+            if (index !== -1) {
+              taskList.value[index] = { ...taskList.value[index], ...updates };
+            }
+          });
+
+          const handleViewModeChange = vi.fn((mode: 'kanban' | 'list') => {
+            viewMode.value = mode;
+          });
+
+          const handleRefresh = vi.fn(() => {
+            loadData();
+          });
+
+          return {
+            loading,
+            taskList,
+            selectedTask,
+            viewMode,
+            loadData,
+            handleSelectTask,
+            handleUpdateTask,
+            handleViewModeChange,
+            handleRefresh
+          };
+        },
+        template:
+          '<div class="portal-project-workspace"><button @click="handleRefresh">刷新</button><button @click="handleViewModeChange(\'kanban\')">看板</button></div>'
       },
-      setup() {
-        const loading = ref(false);
-        const taskList = ref<any[]>([]);
-        const selectedTask = ref<any>(null);
-        const viewMode = ref<'kanban' | 'list'>('kanban');
-
-        const loadData = vi.fn(async () => {
-          loading.value = true;
-          taskList.value = [...mockTasks];
-          loading.value = false;
-        });
-
-        const handleSelectTask = vi.fn((task: any) => {
-          selectedTask.value = task;
-        });
-
-        const handleUpdateTask = vi.fn((task: any, updates: any) => {
-          const index = taskList.value.findIndex(t => t.id === task.id);
-          if (index !== -1) {
-            taskList.value[index] = { ...taskList.value[index], ...updates };
-          }
-        });
-
-        const handleViewModeChange = vi.fn((mode: 'kanban' | 'list') => {
-          viewMode.value = mode;
-        });
-
-        const handleRefresh = vi.fn(() => {
-          loadData();
-        });
-
-        return {
-          loading,
-          taskList,
-          selectedTask,
-          viewMode,
-          loadData,
-          handleSelectTask,
-          handleUpdateTask,
-          handleViewModeChange,
-          handleRefresh
-        };
-      },
-      template: '<div class="portal-project-workspace"><button @click="handleRefresh">刷新</button><button @click="handleViewModeChange(\'kanban\')">看板</button></div>'
-    }, { props });
+      { props }
+    );
   };
 
   beforeEach(() => {
@@ -215,22 +220,25 @@ describe('PortalProjectWorkspace 数据加载测试', () => {
   ];
 
   const createWrapper = (props = {}) => {
-    return mount({
-      props,
-      setup() {
-        const loading = ref(false);
-        const taskList = ref<any[]>([]);
+    return mount(
+      {
+        props,
+        setup() {
+          const loading = ref(false);
+          const taskList = ref<any[]>([]);
 
-        const loadData = vi.fn(async () => {
-          loading.value = true;
-          taskList.value = [...mockTasks];
-          loading.value = false;
-        });
+          const loadData = vi.fn(async () => {
+            loading.value = true;
+            taskList.value = [...mockTasks];
+            loading.value = false;
+          });
 
-        return { loading, taskList, loadData };
+          return { loading, taskList, loadData };
+        },
+        template: '<div class="portal-project-workspace"></div>'
       },
-      template: '<div class="portal-project-workspace"></div>'
-    }, { props });
+      { props }
+    );
   };
 
   afterEach(() => {

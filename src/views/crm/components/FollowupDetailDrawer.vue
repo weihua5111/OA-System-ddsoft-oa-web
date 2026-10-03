@@ -3,8 +3,7 @@
  * 跟进详情抽屉组件 - 原样复制自跟进记录页面
  */
 import { computed } from 'vue';
-import { NDrawer, NDrawerContent, NCard, NTag, NDivider } from 'naive-ui';
-
+import { NCard, NDivider, NDrawer, NDrawerContent, NTag } from 'naive-ui';
 import { getLocale } from '@/utils/format';
 
 const props = defineProps<{
@@ -19,7 +18,7 @@ const emit = defineEmits<{
 // 抽屉显示状态
 const drawerVisible = computed({
   get: () => props.visible,
-  set: (val) => emit('update:visible', val)
+  set: val => emit('update:visible', val)
 });
 
 // 跟进方式
@@ -101,9 +100,12 @@ const priorityColors: Record<string, string> = {
 
 function getImportanceTagType(importance: string) {
   switch (importance) {
-    case 'very_important': return 'error';
-    case 'important': return 'warning';
-    default: return 'info';
+    case 'very_important':
+      return 'error';
+    case 'important':
+      return 'warning';
+    default:
+      return 'info';
   }
 }
 
@@ -140,9 +142,17 @@ function formatDate(timestamp: number | string | null | undefined) {
               <span class="detail-label">跟进时间</span>
               <span class="detail-value">{{ formatDateTime(record.followTime) }}</span>
             </div>
-            <div class="flex items-start col-span-2">
+            <div class="col-span-2 flex items-start">
               <span class="detail-label">跟进方式</span>
-              <NTag :bordered="false" size="small" :color="{ color: methodColors[record.followMethod] + '15', textColor: methodColors[record.followMethod], borderColor: methodColors[record.followMethod] + '30' }">
+              <NTag
+                :bordered="false"
+                size="small"
+                :color="{
+                  color: methodColors[record.followMethod] + '15',
+                  textColor: methodColors[record.followMethod],
+                  borderColor: methodColors[record.followMethod] + '30'
+                }"
+              >
                 {{ methodLabels[record.followMethod] }}
               </NTag>
             </div>
@@ -154,12 +164,12 @@ function formatDate(timestamp: number | string | null | undefined) {
           <div class="space-y-3">
             <div>
               <div class="detail-label mb-1">客户</div>
-              <div class="detail-value text-blue-600 text-base">{{ record.customerName || '-' }}</div>
+              <div class="detail-value text-base text-blue-600">{{ record.customerName || '-' }}</div>
             </div>
-            <NDivider style="margin: 8px 0;" />
+            <NDivider style="margin: 8px 0" />
             <div>
               <div class="detail-label mb-1">跟进主题</div>
-              <div class="detail-value font-medium text-base">{{ record.followSubject || '-' }}</div>
+              <div class="detail-value text-base font-medium">{{ record.followSubject || '-' }}</div>
             </div>
           </div>
         </NCard>
@@ -206,7 +216,11 @@ function formatDate(timestamp: number | string | null | undefined) {
             <!-- 新增字段 -->
             <div>
               <div class="detail-label mb-2">公海状态</div>
-              <NTag v-if="record.publicPoolStatus" :type="record.publicPoolStatus === '公海池' ? 'warning' : 'success'" size="small">
+              <NTag
+                v-if="record.publicPoolStatus"
+                :type="record.publicPoolStatus === '公海池' ? 'warning' : 'success'"
+                size="small"
+              >
                 {{ record.publicPoolStatus }}
               </NTag>
               <span v-else class="text-gray-400">-</span>
@@ -228,7 +242,7 @@ function formatDate(timestamp: number | string | null | undefined) {
             </div>
             <div class="col-span-2">
               <div class="detail-label mb-2">客户标签</div>
-              <div class="flex gap-2 flex-wrap">
+              <div class="flex flex-wrap gap-2">
                 <template v-if="record.customerTags?.length">
                   <NTag v-for="tag in record.customerTags" :key="tag" size="small" type="primary">
                     {{ tag }}
@@ -251,7 +265,15 @@ function formatDate(timestamp: number | string | null | undefined) {
             <div class="grid grid-cols-2 gap-x-8 gap-y-4">
               <div>
                 <div class="detail-label mb-2">沟通结果</div>
-                <NTag :bordered="false" size="small" :color="{ color: resultColors[record.communicationResult] + '15', textColor: resultColors[record.communicationResult], borderColor: resultColors[record.communicationResult] + '30' }">
+                <NTag
+                  :bordered="false"
+                  size="small"
+                  :color="{
+                    color: resultColors[record.communicationResult] + '15',
+                    textColor: resultColors[record.communicationResult],
+                    borderColor: resultColors[record.communicationResult] + '30'
+                  }"
+                >
                   {{ resultLabels[record.communicationResult] }}
                 </NTag>
               </div>
@@ -261,15 +283,17 @@ function formatDate(timestamp: number | string | null | undefined) {
               </div>
               <div class="col-span-2">
                 <div class="detail-label mb-2">未解决问题</div>
-                <div class="detail-content text-orange-600" v-if="record.unresolvedIssue">{{ record.unresolvedIssue }}</div>
-                <div class="detail-content text-gray-400" v-else>无</div>
+                <div v-if="record.unresolvedIssue" class="detail-content text-orange-600">
+                  {{ record.unresolvedIssue }}
+                </div>
+                <div v-else class="detail-content text-gray-400">无</div>
               </div>
             </div>
           </div>
         </NCard>
 
         <!-- 关联计划区域 -->
-        <NCard title="关联计划" class="mb-4" v-if="record.relatedPlanId || record.planStatus || record.planRemarks">
+        <NCard v-if="record.relatedPlanId || record.planStatus || record.planRemarks" title="关联计划" class="mb-4">
           <div class="grid grid-cols-2 gap-x-8 gap-y-4">
             <div>
               <div class="detail-label mb-2">关联计划</div>
@@ -277,7 +301,16 @@ function formatDate(timestamp: number | string | null | undefined) {
             </div>
             <div>
               <div class="detail-label mb-2">计划状态</div>
-              <NTag v-if="record.planStatus" :bordered="false" size="small" :color="{ color: planStatusColors[record.planStatus] + '15', textColor: planStatusColors[record.planStatus], borderColor: planStatusColors[record.planStatus] + '30' }">
+              <NTag
+                v-if="record.planStatus"
+                :bordered="false"
+                size="small"
+                :color="{
+                  color: planStatusColors[record.planStatus] + '15',
+                  textColor: planStatusColors[record.planStatus],
+                  borderColor: planStatusColors[record.planStatus] + '30'
+                }"
+              >
                 {{ planStatusLabels[record.planStatus] }}
               </NTag>
               <span v-else class="text-gray-400">-</span>
@@ -290,7 +323,7 @@ function formatDate(timestamp: number | string | null | undefined) {
         </NCard>
 
         <!-- 下次跟进计划区域 -->
-        <NCard title="下次跟进计划" class="mb-4" v-if="record.nextFollowGoal || record.planSubject">
+        <NCard v-if="record.nextFollowGoal || record.planSubject" title="下次跟进计划" class="mb-4">
           <div class="grid grid-cols-2 gap-x-8 gap-y-4">
             <div>
               <div class="detail-label mb-2">计划主题</div>
@@ -306,7 +339,16 @@ function formatDate(timestamp: number | string | null | undefined) {
             </div>
             <div>
               <div class="detail-label mb-2">优先级</div>
-              <NTag v-if="record.priority" :bordered="false" size="small" :color="{ color: priorityColors[record.priority] + '15', textColor: priorityColors[record.priority], borderColor: priorityColors[record.priority] + '30' }">
+              <NTag
+                v-if="record.priority"
+                :bordered="false"
+                size="small"
+                :color="{
+                  color: priorityColors[record.priority] + '15',
+                  textColor: priorityColors[record.priority],
+                  borderColor: priorityColors[record.priority] + '30'
+                }"
+              >
                 {{ priorityLabels[record.priority] }}
               </NTag>
               <span v-else class="text-gray-400">-</span>
@@ -321,7 +363,16 @@ function formatDate(timestamp: number | string | null | undefined) {
             </div>
             <div>
               <div class="detail-label mb-2">计划方式</div>
-              <NTag v-if="record.planFollowMethod" :bordered="false" size="small" :color="{ color: methodColors[record.planFollowMethod] + '15', textColor: methodColors[record.planFollowMethod], borderColor: methodColors[record.planFollowMethod] + '30' }">
+              <NTag
+                v-if="record.planFollowMethod"
+                :bordered="false"
+                size="small"
+                :color="{
+                  color: methodColors[record.planFollowMethod] + '15',
+                  textColor: methodColors[record.planFollowMethod],
+                  borderColor: methodColors[record.planFollowMethod] + '30'
+                }"
+              >
                 {{ methodLabels[record.planFollowMethod] }}
               </NTag>
               <span v-else class="text-gray-400">-</span>
@@ -342,7 +393,7 @@ function formatDate(timestamp: number | string | null | undefined) {
         </NCard>
 
         <!-- 备注信息区域 -->
-        <NCard title="备注" v-if="record.remarks">
+        <NCard v-if="record.remarks" title="备注">
           <div class="detail-content">{{ record.remarks }}</div>
         </NCard>
 
@@ -356,9 +407,7 @@ function formatDate(timestamp: number | string | null | undefined) {
           </div>
         </NCard>
       </div>
-      <div v-else class="flex items-center justify-center h-full text-gray-400">
-        暂无数据
-      </div>
+      <div v-else class="h-full flex items-center justify-center text-gray-400">暂无数据</div>
     </NDrawerContent>
   </NDrawer>
 </template>

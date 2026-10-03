@@ -1,23 +1,35 @@
-﻿/**
- * 权限管理组件
- * 用于配置菜单的访问权限（用户/部门/角色）
- * 参见j前端menuAdmin/components/jurisdiction.vue 实现
- */
+/** * 权限管理组件 * 用于配置菜单的访问权限（用户/部门/角色） * 参见j前端menuAdmin/components/jurisdiction.vue 实现 */
 <script setup lang="ts">
-import { ref, reactive, watch, computed } from 'vue';
-import { NCard, NButton, NSpace, NInput, NAvatar, NGrid, NGi, NForm, NFormItem, NSelect, NInputNumber, NColorPicker, NTabs, NTabPane, useMessage, NIcon, NTag, NPopconfirm, NEmpty, NScrollbar } from 'naive-ui';
-
-import { $t } from '@/locales';
+import { computed, reactive, ref, watch } from 'vue';
 import {
-  fetchGetMenuExtendConfig,
-  fetchSaveMenuExtendConfig,
+  NAvatar,
+  NButton,
+  NCard,
+  NColorPicker,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NPopconfirm,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import {
+  type MenuExtendConfig,
   VerifyType,
-  type MenuExtendConfig
+  fetchGetMenuExtendConfig,
+  fetchSaveMenuExtendConfig
 } from '@/service/api/system/menu-admin';
-
-defineOptions({
-  name: 'Jurisdiction'
-});
+import { $t } from '@/locales';
 
 const props = defineProps<{
   /** 菜单ID */
@@ -31,6 +43,10 @@ const emit = defineEmits<{
   (e: 'close'): void;
   (e: 'saved'): void;
 }>();
+
+defineOptions({
+  name: 'Jurisdiction'
+});
 
 const message = useMessage();
 
@@ -69,11 +85,20 @@ const roleList = ref<any[]>([]);
 
 // 预设颜色
 const predefineColors = [
-  '#ff4500', '#ff8c00', '#ffd700', '#90ee90', '#1e90ff', '#c71585',
-  'rgba(255,69,0,0.68)', 'rgb(255,120,0)',
+  '#ff4500',
+  '#ff8c00',
+  '#ffd700',
+  '#90ee90',
+  '#1e90ff',
+  '#c71585',
+  'rgba(255,69,0,0.68)',
+  'rgb(255,120,0)',
   // hsv/hsl formats not supported by naive-ui
-  '#e5c100', 'rgba(120,180,100,0.5)',
-  '#008b8b', 'rgba(80,130,220,0.73)', '#c7158577'
+  '#e5c100',
+  'rgba(120,180,100,0.5)',
+  '#008b8b',
+  'rgba(80,130,220,0.73)',
+  '#c7158577'
 ];
 
 // 验证类型选项
@@ -111,12 +136,16 @@ const iconTypeOptions = [
 ];
 
 // 监听props变化
-watch(() => props.menuId, async (newVal) => {
-  if (newVal) {
-    formData.menuId = newVal;
-    await loadData();
-  }
-}, { immediate: true });
+watch(
+  () => props.menuId,
+  async newVal => {
+    if (newVal) {
+      formData.menuId = newVal;
+      await loadData();
+    }
+  },
+  { immediate: true }
+);
 
 // 加载数据
 async function loadData() {
@@ -268,7 +297,7 @@ async function handleSave() {
       emit('close');
     }
   } catch (error: any) {
-    message.error('保存失败：' + (error.message || '未知错误'));
+    message.error(`保存失败：${error.message || '未知错误'}`);
   } finally {
     saving.value = false;
   }
@@ -347,12 +376,7 @@ function getVerifyTypeName(type: number): string {
           </NFormItem>
 
           <NFormItem label="缓存时间(分钟)">
-            <NInputNumber
-              v-model:value="formData.verifyCacheMinutes"
-              :min="1"
-              :max="1440"
-              style="width: 150px"
-            />
+            <NInputNumber v-model:value="formData.verifyCacheMinutes" :min="1" :max="1440" style="width: 150px" />
           </NFormItem>
         </NForm>
       </NTabPane>
@@ -361,27 +385,15 @@ function getVerifyTypeName(type: number): string {
       <NTabPane name="style" tab="样式配置">
         <NForm label-placement="left" label-width="120">
           <NFormItem label="默认字体大小">
-            <NInput
-              v-model:value="formData.fontSize"
-              placeholder="如: 14px"
-              style="width: 150px"
-            />
+            <NInput v-model:value="formData.fontSize" placeholder="如: 14px" style="width: 150px" />
           </NFormItem>
 
           <NFormItem label="默认字体颜色">
-            <NColorPicker
-              v-model:value="formData.selectedColor"
-              :show-alpha="true"
-              :swatches="predefineColors"
-            />
+            <NColorPicker v-model:value="formData.selectedColor" :show-alpha="true" :swatches="predefineColors" />
           </NFormItem>
 
           <NFormItem label="选中字体大小">
-            <NInput
-              v-model:value="formData.selectedFontSize"
-              placeholder="如: 16px"
-              style="width: 150px"
-            />
+            <NInput v-model:value="formData.selectedFontSize" placeholder="如: 16px" style="width: 150px" />
           </NFormItem>
 
           <NFormItem label="选中字体粗细">
@@ -427,15 +439,9 @@ function getVerifyTypeName(type: number): string {
             </NButton>
           </div>
 
-          <NScrollbar style="max-height: 300px" v-if="userList.length > 0">
+          <NScrollbar v-if="userList.length > 0" style="max-height: 300px">
             <div class="tag-list">
-              <NTag
-                v-for="user in userList"
-                :key="user.id"
-                type="info"
-                closable
-                @close="handleRemoveUser(user)"
-              >
+              <NTag v-for="user in userList" :key="user.id" type="info" closable @close="handleRemoveUser(user)">
                 <template #avatar>
                   <NAvatar :size="24" round>
                     {{ user.name?.charAt(0) || '?' }}
@@ -463,15 +469,9 @@ function getVerifyTypeName(type: number): string {
             </NButton>
           </div>
 
-          <NScrollbar style="max-height: 300px" v-if="deptList.length > 0">
+          <NScrollbar v-if="deptList.length > 0" style="max-height: 300px">
             <div class="tag-list">
-              <NTag
-                v-for="dept in deptList"
-                :key="dept.id"
-                type="warning"
-                closable
-                @close="handleRemoveDept(dept)"
-              >
+              <NTag v-for="dept in deptList" :key="dept.id" type="warning" closable @close="handleRemoveDept(dept)">
                 {{ dept.name }}
               </NTag>
             </div>
@@ -494,15 +494,9 @@ function getVerifyTypeName(type: number): string {
             </NButton>
           </div>
 
-          <NScrollbar style="max-height: 300px" v-if="roleList.length > 0">
+          <NScrollbar v-if="roleList.length > 0" style="max-height: 300px">
             <div class="tag-list">
-              <NTag
-                v-for="role in roleList"
-                :key="role.id"
-                type="success"
-                closable
-                @close="handleRemoveRole(role)"
-              >
+              <NTag v-for="role in roleList" :key="role.id" type="success" closable @close="handleRemoveRole(role)">
                 {{ role.name }}
               </NTag>
             </div>

@@ -1,171 +1,8 @@
-<template>
-  <div class="inner-content">
-    <div class="content-container">
-      <!-- 返回按钮 -->
-      <div class="back-nav">
-        <n-button text @click="$router.back()">
-          <template #icon>
-            <n-icon aria-hidden="true"><arrow-back /></n-icon>
-          </template>
-          返回培训
-        </n-button>
-      </div>
-
-      <!-- 内训课程详情 -->
-      <n-card class="course-header-card">
-        <div class="course-header">
-          <div class="course-cover">
-            <img :src="courseDetail.coverImage || '/placeholder.png'" :alt="courseDetail.courseName" />
-            <div class="status-badge" :class="getStatusClass(courseDetail.status)">
-              {{ getStatusText(courseDetail.status) }}
-            </div>
-          </div>
-          <div class="course-info">
-            <h1 class="course-title">{{ courseDetail.courseName }}</h1>
-            <p class="course-desc">{{ courseDetail.courseDesc || '暂无培训介绍' }}</p>
-
-            <div class="course-tags">
-              <n-tag v-if="courseDetail.type" :type="getTypeTag(courseDetail.type)" size="small">
-                {{ getTypeText(courseDetail.type) }}
-              </n-tag>
-              <n-tag v-if="courseDetail.isFree" type="success" size="small">免费</n-tag>
-            </div>
-
-            <!-- 培训信息 -->
-            <div class="training-info">
-              <div class="info-item">
-                <div class="info-icon">
-                  <n-icon size="24" color="#667eea" aria-hidden="true"><calendar-icon /></n-icon>
-                </div>
-                <div class="info-content">
-                  <span class="info-label">培训时间</span>
-                  <span class="info-value">{{ courseDetail.trainingDate || '待定' }}</span>
-                </div>
-              </div>
-              <div class="info-item">
-                <div class="info-icon">
-                  <n-icon size="24" color="#667eea" aria-hidden="true"><location-icon /></n-icon>
-                </div>
-                <div class="info-content">
-                  <span class="info-label">培训地点</span>
-                  <span class="info-value">{{ courseDetail.trainingLocation || '线上培训' }}</span>
-                </div>
-              </div>
-              <div class="info-item">
-                <div class="info-icon">
-                  <n-icon size="24" color="#667eea" aria-hidden="true"><time-icon /></n-icon>
-                </div>
-                <div class="info-content">
-                  <span class="info-label">培训时长</span>
-                  <span class="info-value">{{ courseDetail.duration || 0 }} 分钟</span>
-                </div>
-              </div>
-              <div class="info-item">
-                <div class="info-icon">
-                  <n-icon size="24" color="#667eea" aria-hidden="true"><people-icon /></n-icon>
-                </div>
-                <div class="info-content">
-                  <span class="info-label">报名人数</span>
-                  <span class="info-value">{{ courseDetail.studentCount || 0 }} / {{ courseDetail.maxStudents || 50 }} 人</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- 讲师信息 -->
-            <div class="teacher-info">
-              <n-avatar :size="56" :src="courseDetail.teacherAvatar" />
-              <div class="teacher-detail">
-                <span class="teacher-name">{{ courseDetail.teacherName || '内部讲师' }}</span>
-                <span class="teacher-title">培训讲师</span>
-              </div>
-            </div>
-
-            <!-- 报名操作 -->
-            <div class="signup-action">
-              <div class="price-info">
-                <span class="current-price" v-if="!courseDetail.isFree">
-                  ￥{{ courseDetail.price || 0 }}
-                </span>
-                <span class="current-price free" v-else>免费</span>
-              </div>
-              <n-button
-                type="primary"
-                size="large"
-                :disabled="!canSignup"
-                @click="handleSignup"
-              >
-                <template #icon>
-                  <n-icon aria-hidden="true"><checkmark-icon /></n-icon>
-                </template>
-                {{ signupText }}
-              </n-button>
-              <n-button size="large" @click="handleCollect">
-                <template #icon>
-                  <n-icon aria-hidden="true"><heart-icon /></n-icon>
-                </template>
-                {{ isCollected ? '已收藏' : '收藏' }}
-              </n-button>
-            </div>
-          </div>
-        </div>
-      </n-card>
-
-      <!-- 课程大纲 -->
-      <div class="outline-section">
-        <n-card class="outline-card">
-          <template #header>
-            <div class="section-title">
-              <span>培训大纲</span>
-              <span class="outline-count">共 {{ chapters.length }} 章</span>
-            </div>
-          </template>
-          <n-timeline>
-            <n-timeline-item
-              v-for="(chapter, index) in chapters"
-              :key="chapter.id"
-              :title="chapter.chapterName"
-              :content="`时长：${chapter.duration || 0} 分钟`"
-              :time="`第 ${index + 1} 章`"
-              type="success"
-            />
-          </n-timeline>
-        </n-card>
-
-        <!-- 培训须知 -->
-        <n-card class="notice-card">
-          <template #header>
-            <span>培训须知</span>
-          </template>
-          <div class="notice-list">
-            <div class="notice-item">
-              <n-icon size="20" color="#52c41a" aria-hidden="true"><checkmark-circle-icon /></n-icon>
-              <span>培训前请准时参加，迟到超过15分钟将被视为放弃培训资格</span>
-            </div>
-            <div class="notice-item">
-              <n-icon size="20" color="#52c41a" aria-hidden="true"><checkmark-circle-icon /></n-icon>
-              <span>培训完成后需完成在线测试，合格后方可获得培训证书</span>
-            </div>
-            <div class="notice-item">
-              <n-icon size="20" color="#52c41a" aria-hidden="true"><checkmark-circle-icon /></n-icon>
-              <span>培训资料可在培训后下载，请注意保护知识产权</span>
-            </div>
-            <div class="notice-item">
-              <n-icon size="20" color="#52c41a" aria-hidden="true"><checkmark-circle-icon /></n-icon>
-              <span>如有特殊情况无法参加，请提前24小时请假</span>
-            </div>
-          </div>
-        </n-card>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { NCard, NButton, NIcon, NTag, NAvatar, NTimeline, NTimelineItem, useMessage, useDialog } from 'naive-ui';
-
-import { fetchCollegeCourseDetail, fetchCollegeChapterList } from '@/service/api/market';
+import { computed, onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { NAvatar, NButton, NCard, NIcon, NTag, NTimeline, NTimelineItem, useDialog, useMessage } from 'naive-ui';
+import { fetchCollegeChapterList, fetchCollegeCourseDetail } from '@/service/api/market';
 
 const router = useRouter();
 const route = useRoute();
@@ -195,19 +32,23 @@ const signupText = computed(() => {
 });
 
 const getStatusClass = (status: string) => {
-  return {
-    signup: 'status-signup',
-    ongoing: 'status-ongoing',
-    ended: 'status-ended'
-  }[status] || 'status-signup';
+  return (
+    {
+      signup: 'status-signup',
+      ongoing: 'status-ongoing',
+      ended: 'status-ended'
+    }[status] || 'status-signup'
+  );
 };
 
 const getStatusText = (status: string) => {
-  return {
-    signup: '报名中',
-    ongoing: '进行中',
-    ended: '已结束'
-  }[status] || '报名中';
+  return (
+    {
+      signup: '报名中',
+      ongoing: '进行中',
+      ended: '已结束'
+    }[status] || '报名中'
+  );
 };
 
 const getTypeTag = (type: string) => {
@@ -234,10 +75,7 @@ const loadCourseDetail = async () => {
   loading.value = true;
   try {
     const id = route.params.id as string;
-    const [detailRes, chapterRes] = await Promise.all([
-      fetchCollegeCourseDetail(id),
-      fetchCollegeChapterList(id)
-    ]);
+    const [detailRes, chapterRes] = await Promise.all([fetchCollegeCourseDetail(id), fetchCollegeChapterList(id)]);
     if (detailRes) {
       courseDetail.value = { ...courseDetail.value, ...detailRes };
     }
@@ -276,6 +114,163 @@ onMounted(() => {
   loadCourseDetail();
 });
 </script>
+
+<template>
+  <div class="inner-content">
+    <div class="content-container">
+      <!-- 返回按钮 -->
+      <div class="back-nav">
+        <NButton text @click="$router.back()">
+          <template #icon>
+            <NIcon aria-hidden="true"><ArrowBack /></NIcon>
+          </template>
+          返回培训
+        </NButton>
+      </div>
+
+      <!-- 内训课程详情 -->
+      <NCard class="course-header-card">
+        <div class="course-header">
+          <div class="course-cover">
+            <img :src="courseDetail.coverImage || '/placeholder.png'" :alt="courseDetail.courseName" />
+            <div class="status-badge" :class="getStatusClass(courseDetail.status)">
+              {{ getStatusText(courseDetail.status) }}
+            </div>
+          </div>
+          <div class="course-info">
+            <h1 class="course-title">{{ courseDetail.courseName }}</h1>
+            <p class="course-desc">{{ courseDetail.courseDesc || '暂无培训介绍' }}</p>
+
+            <div class="course-tags">
+              <NTag v-if="courseDetail.type" :type="getTypeTag(courseDetail.type)" size="small">
+                {{ getTypeText(courseDetail.type) }}
+              </NTag>
+              <NTag v-if="courseDetail.isFree" type="success" size="small">免费</NTag>
+            </div>
+
+            <!-- 培训信息 -->
+            <div class="training-info">
+              <div class="info-item">
+                <div class="info-icon">
+                  <NIcon size="24" color="#667eea" aria-hidden="true"><CalendarIcon /></NIcon>
+                </div>
+                <div class="info-content">
+                  <span class="info-label">培训时间</span>
+                  <span class="info-value">{{ courseDetail.trainingDate || '待定' }}</span>
+                </div>
+              </div>
+              <div class="info-item">
+                <div class="info-icon">
+                  <NIcon size="24" color="#667eea" aria-hidden="true"><LocationIcon /></NIcon>
+                </div>
+                <div class="info-content">
+                  <span class="info-label">培训地点</span>
+                  <span class="info-value">{{ courseDetail.trainingLocation || '线上培训' }}</span>
+                </div>
+              </div>
+              <div class="info-item">
+                <div class="info-icon">
+                  <NIcon size="24" color="#667eea" aria-hidden="true"><TimeIcon /></NIcon>
+                </div>
+                <div class="info-content">
+                  <span class="info-label">培训时长</span>
+                  <span class="info-value">{{ courseDetail.duration || 0 }} 分钟</span>
+                </div>
+              </div>
+              <div class="info-item">
+                <div class="info-icon">
+                  <NIcon size="24" color="#667eea" aria-hidden="true"><PeopleIcon /></NIcon>
+                </div>
+                <div class="info-content">
+                  <span class="info-label">报名人数</span>
+                  <span class="info-value">
+                    {{ courseDetail.studentCount || 0 }} / {{ courseDetail.maxStudents || 50 }} 人
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 讲师信息 -->
+            <div class="teacher-info">
+              <NAvatar :size="56" :src="courseDetail.teacherAvatar" />
+              <div class="teacher-detail">
+                <span class="teacher-name">{{ courseDetail.teacherName || '内部讲师' }}</span>
+                <span class="teacher-title">培训讲师</span>
+              </div>
+            </div>
+
+            <!-- 报名操作 -->
+            <div class="signup-action">
+              <div class="price-info">
+                <span v-if="!courseDetail.isFree" class="current-price">￥{{ courseDetail.price || 0 }}</span>
+                <span v-else class="current-price free">免费</span>
+              </div>
+              <NButton type="primary" size="large" :disabled="!canSignup" @click="handleSignup">
+                <template #icon>
+                  <NIcon aria-hidden="true"><CheckmarkIcon /></NIcon>
+                </template>
+                {{ signupText }}
+              </NButton>
+              <NButton size="large" @click="handleCollect">
+                <template #icon>
+                  <NIcon aria-hidden="true"><HeartIcon /></NIcon>
+                </template>
+                {{ isCollected ? '已收藏' : '收藏' }}
+              </NButton>
+            </div>
+          </div>
+        </div>
+      </NCard>
+
+      <!-- 课程大纲 -->
+      <div class="outline-section">
+        <NCard class="outline-card">
+          <template #header>
+            <div class="section-title">
+              <span>培训大纲</span>
+              <span class="outline-count">共 {{ chapters.length }} 章</span>
+            </div>
+          </template>
+          <NTimeline>
+            <NTimelineItem
+              v-for="(chapter, index) in chapters"
+              :key="chapter.id"
+              :title="chapter.chapterName"
+              :content="`时长：${chapter.duration || 0} 分钟`"
+              :time="`第 ${index + 1} 章`"
+              type="success"
+            />
+          </NTimeline>
+        </NCard>
+
+        <!-- 培训须知 -->
+        <NCard class="notice-card">
+          <template #header>
+            <span>培训须知</span>
+          </template>
+          <div class="notice-list">
+            <div class="notice-item">
+              <NIcon size="20" color="#52c41a" aria-hidden="true"><CheckmarkCircleIcon /></NIcon>
+              <span>培训前请准时参加，迟到超过15分钟将被视为放弃培训资格</span>
+            </div>
+            <div class="notice-item">
+              <NIcon size="20" color="#52c41a" aria-hidden="true"><CheckmarkCircleIcon /></NIcon>
+              <span>培训完成后需完成在线测试，合格后方可获得培训证书</span>
+            </div>
+            <div class="notice-item">
+              <NIcon size="20" color="#52c41a" aria-hidden="true"><CheckmarkCircleIcon /></NIcon>
+              <span>培训资料可在培训后下载，请注意保护知识产权</span>
+            </div>
+            <div class="notice-item">
+              <NIcon size="20" color="#52c41a" aria-hidden="true"><CheckmarkCircleIcon /></NIcon>
+              <span>如有特殊情况无法参加，请提前24小时请假</span>
+            </div>
+          </div>
+        </NCard>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .inner-content {

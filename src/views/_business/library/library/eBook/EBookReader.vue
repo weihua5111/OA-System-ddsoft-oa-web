@@ -1,138 +1,17 @@
-<template>
-  <div class="ebook-reader">
-    <!-- 阅读器头部 -->
-    <div class="reader-header">
-      <div class="header-left">
-        <n-button text @click="handleBack">
-          <template #icon>
-            <n-icon aria-hidden="true"><NIcon aria-hidden="true"><ArrowBackOutline /></NIcon></n-icon>
-          </template>
-          返回
-        </n-button>
-      </div>
-      <div class="header-center">
-        <h3 class="reader-title">{{ ebookData?.title || '电子书阅读器' }}</h3>
-      </div>
-      <div class="header-right">
-        <n-button-group size="small">
-          <n-button @click="handleZoomOut" :disabled="scale <= 0.5">
-            <template #icon>
-              <n-icon aria-hidden="true"><NIcon aria-hidden="true"><RemoveOutline /></NIcon></n-icon>
-            </template>
-          </n-button>
-          <n-button disabled>
-            {{ formatPercent(scale) }}%
-          </n-button>
-          <n-button @click="handleZoomIn" :disabled="scale >= 2">
-            <template #icon>
-              <n-icon aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
-            </template>
-          </n-button>
-        </n-button-group>
-        <n-button text size="small" @click="handleFullscreen">
-          <template #icon>
-            <n-icon aria-hidden="true"><NIcon aria-hidden="true"><ExpandOutline /></NIcon></n-icon>
-          </template>
-          全屏
-        </n-button>
-      </div>
-    </div>
-
-    <!-- 阅读器内容 -->
-    <div class="reader-content" :style="{ transform: `scale(${scale})` }">
-      <div class="reader-body" v-if="ebookData">
-        <div class="reader-cover">
-          <img
-            v-if="ebookData.coverPath"
-            :src="'/api' + ebookData.coverPath"
-            :alt="ebookData.title"
-          />
-          <div v-else class="cover-placeholder">
-            <n-icon size="120" color="#ccc" aria-hidden="true">
-              <NIcon aria-hidden="true"><BookOutline /></NIcon>
-            </n-icon>
-          </div>
-        </div>
-        <div class="reader-info">
-          <h1 class="info-title">{{ ebookData.title }}</h1>
-          <p class="info-subtitle" v-if="ebookData.subTitle">{{ ebookData.subTitle }}</p>
-          <div class="info-meta">
-            <span v-if="ebookData.columnName">{{ ebookData.columnName }}</span>
-            <span v-if="ebookData.className"> / {{ ebookData.className }}</span>
-          </div>
-          <div class="info-stats">
-            <span><n-icon aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon> {{ ebookData.readCount || 0 }}</span>
-            <span><n-icon aria-hidden="true"><NIcon aria-hidden="true"><HeartOutline /></NIcon></n-icon> {{ ebookData.favoriteCount || 0 }}</span>
-          </div>
-          <div class="info-actions">
-            <n-button type="primary" @click="handleReadOnline">
-              <template #icon>
-                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><BookOutline /></NIcon></n-icon>
-              </template>
-              在线阅读
-            </n-button>
-            <n-button @click="handleFavorite">
-              <template #icon>
-                <n-icon aria-hidden="true">
-                  <HeartOutline v-if="!isFavorite" />
-                  <Heart v-else />
-                </n-icon>
-              </template>
-              {{ isFavorite ? '已收藏' : '收藏' }}
-            </n-button>
-          </div>
-        </div>
-        <div class="reader-content-text" v-if="ebookData.content">
-          <h3>内容简介</h3>
-          <p>{{ ebookData.content }}</p>
-        </div>
-        <div class="reader-files" v-if="ebookData.fileList && ebookData.fileList.length > 0">
-          <h3>附件下载</h3>
-          <div class="file-list">
-            <div
-              v-for="file in ebookData.fileList"
-              :key="file.id"
-              class="file-item"
-            >
-              <n-icon size="20" aria-hidden="true"><NIcon aria-hidden="true"><DocumentTextOutline /></NIcon></n-icon>
-              <span class="file-name">{{ file.fileName }}</span>
-              <n-button text type="primary" size="small" @click="handleDownload(file)">
-                下载
-              </n-button>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="reader-loading" v-else>
-        <n-spin size="large" />
-        <p>加载中...</p>
-      </div>
-    </div>
-
-    <!-- 页脚 -->
-    <div class="reader-footer">
-      <span class="footer-info">
-        文档来源：知识图书馆 | 创建者：{{ ebookData?.createBy?.name || '未知' }}
-      </span>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NButtonGroup, NIcon, NSpin, useMessage } from 'naive-ui';
-
 import {
   AddOutline,
-  RemoveOutline,
-  EyeOutline,
-  DocumentTextOutline,
   ArrowBackOutline,
-  HeartOutline,
+  BookOutline,
+  DocumentTextOutline,
   ExpandOutline,
-  BookOutline
-} from '@vicons/ionicons5';;;
+  EyeOutline,
+  HeartOutline,
+  RemoveOutline
+} from '@vicons/ionicons5';
 import type { EBook } from './api';
 import { fetchEBookDetail, fetchEBookFavorite, fetchEBookUnfavorite } from './api';
 
@@ -256,7 +135,7 @@ const handleReadOnline = () => {
 
 const handleFavorite = async () => {
   if (!ebookData.value) return;
-  
+
   try {
     if (isFavorite.value) {
       await fetchEBookUnfavorite(ebookData.value.id);
@@ -303,6 +182,134 @@ const formatPercent = (value: number) => {
 
 defineExpose({ loadEbookDetail });
 </script>
+
+<template>
+  <div class="ebook-reader">
+    <!-- 阅读器头部 -->
+    <div class="reader-header">
+      <div class="header-left">
+        <NButton text @click="handleBack">
+          <template #icon>
+            <NIcon aria-hidden="true">
+              <NIcon aria-hidden="true"><ArrowBackOutline /></NIcon>
+            </NIcon>
+          </template>
+          返回
+        </NButton>
+      </div>
+      <div class="header-center">
+        <h3 class="reader-title">{{ ebookData?.title || '电子书阅读器' }}</h3>
+      </div>
+      <div class="header-right">
+        <NButtonGroup size="small">
+          <NButton :disabled="scale <= 0.5" @click="handleZoomOut">
+            <template #icon>
+              <NIcon aria-hidden="true">
+                <NIcon aria-hidden="true"><RemoveOutline /></NIcon>
+              </NIcon>
+            </template>
+          </NButton>
+          <NButton disabled>{{ formatPercent(scale) }}%</NButton>
+          <NButton :disabled="scale >= 2" @click="handleZoomIn">
+            <template #icon>
+              <NIcon aria-hidden="true">
+                <NIcon aria-hidden="true"><AddOutline /></NIcon>
+              </NIcon>
+            </template>
+          </NButton>
+        </NButtonGroup>
+        <NButton text size="small" @click="handleFullscreen">
+          <template #icon>
+            <NIcon aria-hidden="true">
+              <NIcon aria-hidden="true"><ExpandOutline /></NIcon>
+            </NIcon>
+          </template>
+          全屏
+        </NButton>
+      </div>
+    </div>
+
+    <!-- 阅读器内容 -->
+    <div class="reader-content" :style="{ transform: `scale(${scale})` }">
+      <div v-if="ebookData" class="reader-body">
+        <div class="reader-cover">
+          <img v-if="ebookData.coverPath" :src="'/api' + ebookData.coverPath" :alt="ebookData.title" />
+          <div v-else class="cover-placeholder">
+            <NIcon size="120" color="#ccc" aria-hidden="true">
+              <NIcon aria-hidden="true"><BookOutline /></NIcon>
+            </NIcon>
+          </div>
+        </div>
+        <div class="reader-info">
+          <h1 class="info-title">{{ ebookData.title }}</h1>
+          <p v-if="ebookData.subTitle" class="info-subtitle">{{ ebookData.subTitle }}</p>
+          <div class="info-meta">
+            <span v-if="ebookData.columnName">{{ ebookData.columnName }}</span>
+            <span v-if="ebookData.className">/ {{ ebookData.className }}</span>
+          </div>
+          <div class="info-stats">
+            <span>
+              <NIcon aria-hidden="true">
+                <NIcon aria-hidden="true"><EyeOutline /></NIcon>
+              </NIcon>
+              {{ ebookData.readCount || 0 }}
+            </span>
+            <span>
+              <NIcon aria-hidden="true">
+                <NIcon aria-hidden="true"><HeartOutline /></NIcon>
+              </NIcon>
+              {{ ebookData.favoriteCount || 0 }}
+            </span>
+          </div>
+          <div class="info-actions">
+            <NButton type="primary" @click="handleReadOnline">
+              <template #icon>
+                <NIcon aria-hidden="true">
+                  <NIcon aria-hidden="true"><BookOutline /></NIcon>
+                </NIcon>
+              </template>
+              在线阅读
+            </NButton>
+            <NButton @click="handleFavorite">
+              <template #icon>
+                <NIcon aria-hidden="true">
+                  <HeartOutline v-if="!isFavorite" />
+                  <Heart v-else />
+                </NIcon>
+              </template>
+              {{ isFavorite ? '已收藏' : '收藏' }}
+            </NButton>
+          </div>
+        </div>
+        <div v-if="ebookData.content" class="reader-content-text">
+          <h3>内容简介</h3>
+          <p>{{ ebookData.content }}</p>
+        </div>
+        <div v-if="ebookData.fileList && ebookData.fileList.length > 0" class="reader-files">
+          <h3>附件下载</h3>
+          <div class="file-list">
+            <div v-for="file in ebookData.fileList" :key="file.id" class="file-item">
+              <NIcon size="20" aria-hidden="true">
+                <NIcon aria-hidden="true"><DocumentTextOutline /></NIcon>
+              </NIcon>
+              <span class="file-name">{{ file.fileName }}</span>
+              <NButton text type="primary" size="small" @click="handleDownload(file)">下载</NButton>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div v-else class="reader-loading">
+        <NSpin size="large" />
+        <p>加载中...</p>
+      </div>
+    </div>
+
+    <!-- 页脚 -->
+    <div class="reader-footer">
+      <span class="footer-info">文档来源：知识图书馆 | 创建者：{{ ebookData?.createBy?.name || '未知' }}</span>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .ebook-reader {

@@ -4,8 +4,7 @@
  *
  * 提供合同的批量操作功能
  */
-import { NButton, NSpace, NIcon, NPopconfirm, useMessage } from 'naive-ui';
-
+import { NButton, NIcon, NPopconfirm, NSpace, useMessage } from 'naive-ui';
 import type { ContractDetail } from '../../types';
 
 interface Props {
@@ -43,7 +42,11 @@ function handleCancel() {
 <template>
   <div class="batch-actions">
     <div class="batch-info">
-      <span>已选择 <strong>{{ selectedRows.length }}</strong> 项</span>
+      <span>
+        已选择
+        <strong>{{ selectedRows.length }}</strong>
+        项
+      </span>
     </div>
     <NSpace>
       <NButton size="small" @click="handleCancel">
@@ -52,9 +55,7 @@ function handleCancel() {
         </template>
         取消
       </NButton>
-      <NButton size="small" type="info" @click="handleBatchExport">
-        批量导出
-      </NButton>
+      <NButton size="small" type="info" @click="handleBatchExport">批量导出</NButton>
       <NPopconfirm @positive-click="handleBatchDelete">
         <template #trigger>
           <NButton size="small" type="error">

@@ -4,9 +4,10 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
 import { h } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => {
   const actual = vi.importActual('naive-ui');
@@ -93,7 +94,9 @@ describe('DocumentHeader', () => {
 
   describe('视图切换', () => {
     it('应该能切换到列表视图', async () => {
-      const boxButton = wrapper.findAll('button').find(b => b.text().includes('Grid') || b.classes().includes('view-box'));
+      const boxButton = wrapper
+        .findAll('button')
+        .find(b => b.text().includes('Grid') || b.classes().includes('view-box'));
       if (boxButton) {
         await boxButton.trigger('click');
         expect(wrapper.emitted('update:viewType')).toBeTruthy();
@@ -101,7 +104,9 @@ describe('DocumentHeader', () => {
     });
 
     it('应该能切换到网格视图', async () => {
-      const listButton = wrapper.findAll('button').find(b => b.text().includes('List') || b.classes().includes('view-list'));
+      const listButton = wrapper
+        .findAll('button')
+        .find(b => b.text().includes('List') || b.classes().includes('view-list'));
       if (listButton) {
         await listButton.trigger('click');
         expect(wrapper.emitted('update:viewType')).toBeTruthy();
@@ -148,7 +153,9 @@ describe('DocumentHeader', () => {
 
   describe('工具栏功能', () => {
     it('应该能触发上传事件', async () => {
-      const uploadButton = wrapper.findAll('button').find(b => b.text().includes('Upload') || b.text().includes('上传'));
+      const uploadButton = wrapper
+        .findAll('button')
+        .find(b => b.text().includes('Upload') || b.text().includes('上传'));
       if (uploadButton) {
         await uploadButton.trigger('click');
         expect(wrapper.emitted('upload')).toBeTruthy();
@@ -156,7 +163,9 @@ describe('DocumentHeader', () => {
     });
 
     it('应该能触发新建文件夹事件', async () => {
-      const newFolderButton = wrapper.findAll('button').find(b => b.text().includes('Folder') || b.text().includes('新建'));
+      const newFolderButton = wrapper
+        .findAll('button')
+        .find(b => b.text().includes('Folder') || b.text().includes('新建'));
       if (newFolderButton) {
         await newFolderButton.trigger('click');
         expect(wrapper.emitted('newFolder')).toBeTruthy();
@@ -164,7 +173,9 @@ describe('DocumentHeader', () => {
     });
 
     it('应该能触发刷新事件', async () => {
-      const refreshButton = wrapper.findAll('button').find(b => b.text().includes('Refresh') || b.text().includes('刷新'));
+      const refreshButton = wrapper
+        .findAll('button')
+        .find(b => b.text().includes('Refresh') || b.text().includes('刷新'));
       if (refreshButton) {
         await refreshButton.trigger('click');
         expect(wrapper.emitted('refresh')).toBeTruthy();
@@ -174,7 +185,9 @@ describe('DocumentHeader', () => {
 
   describe('回收站功能', () => {
     it('应该能触发打开回收站事件', async () => {
-      const recycleBinButton = wrapper.findAll('button').find(b => b.text().includes('Trash') || b.text().includes('回收站'));
+      const recycleBinButton = wrapper
+        .findAll('button')
+        .find(b => b.text().includes('Trash') || b.text().includes('回收站'));
       if (recycleBinButton) {
         await recycleBinButton.trigger('click');
         expect(wrapper.emitted('openRecycleBin')).toBeTruthy();

@@ -2,15 +2,10 @@
  * 系统管理 API 测试
  * @description 测试 systemManagement.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
-import {
-  fetchGetModuleTree,
-  fetchGetSystemConfigList,
-  fetchUpdateSystemConfig,
-} from '@/service/api/systemManagement';
+import { fetchGetModuleTree, fetchGetSystemConfigList, fetchUpdateSystemConfig } from '@/service/api/systemManagement';
 
 const BASE_URL = '/api';
 
@@ -30,10 +25,10 @@ describe('fetchGetModuleTree - 获取模块树', () => {
           name: '系统模块',
           children: [
             { id: 2, name: '用户模块' },
-            { id: 3, name: '角色模块' },
-          ],
-        },
-      ],
+            { id: 3, name: '角色模块' }
+          ]
+        }
+      ]
     };
     mock.onGet(`${BASE_URL}/system/module/tree`).reply(200, mockData);
 
@@ -53,11 +48,11 @@ describe('fetchGetModuleTree - 获取模块树', () => {
             {
               id: 2,
               name: '子模块',
-              children: [{ id: 3, name: '孙模块' }],
-            },
-          ],
-        },
-      ],
+              children: [{ id: 3, name: '孙模块' }]
+            }
+          ]
+        }
+      ]
     };
     mock.onGet(`${BASE_URL}/system/module/tree`).reply(200, mockData);
 
@@ -86,8 +81,8 @@ describe('fetchGetSystemConfigList - 获取系统配置列表', () => {
       code: 200,
       data: [
         { id: 1, configKey: 'system.name', configValue: 'FlowEngine', configType: 'string' },
-        { id: 2, configKey: 'system.version', configValue: '1.0.0', configType: 'string' },
-      ],
+        { id: 2, configKey: 'system.version', configValue: '1.0.0', configType: 'string' }
+      ]
     };
     mock.onGet(`${BASE_URL}/system/config/list`).reply(200, mockData);
 
@@ -101,8 +96,8 @@ describe('fetchGetSystemConfigList - 获取系统配置列表', () => {
       data: [
         { id: 1, configKey: 'bool.setting', configValue: 'true', configType: 'boolean' },
         { id: 2, configKey: 'number.setting', configValue: '100', configType: 'number' },
-        { id: 3, configKey: 'json.setting', configValue: '{"key":"value"}', configType: 'json' },
-      ],
+        { id: 3, configKey: 'json.setting', configValue: '{"key":"value"}', configType: 'json' }
+      ]
     };
     mock.onGet(`${BASE_URL}/system/config/list`).reply(200, mockData);
 
@@ -161,7 +156,7 @@ describe('fetchUpdateSystemConfig - 更新系统配置', () => {
 
     const data = [
       { id: 1, configValue: 'value1' },
-      { id: 2, configValue: 'value2' },
+      { id: 2, configValue: 'value2' }
     ];
     await fetchUpdateSystemConfig(data);
     expect(mock.history.put[0].data).toBeDefined();

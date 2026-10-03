@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 后台管理配置组件
  * 功能需求：
@@ -12,11 +12,33 @@
  * 8. 联系我们
  * 9. 每个模块独立保存
  */
-import { shallowRef, shallowReactive, ref, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NInputNumber, NSwitch, NButton, NSpin, NSelect, NSpace, NColorPicker, NImage, NImageGroup, NUpload, NEmpty, NDivider, NTabs, NTabPane, useMessage, NScrollbar, NAlert } from 'naive-ui';
+import { onMounted, ref, shallowReactive, shallowRef } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NColorPicker,
+  NDivider,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NImage,
+  NImageGroup,
+  NInput,
+  NInputNumber,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NUpload,
+  useMessage
+} from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
-
-
 import { $t } from '@/locales';
 
 // 定义接口
@@ -320,7 +342,7 @@ function handleLogoUploadFinish(options: { file: UploadFileInfo; event?: Event }
 // ========== 应用选择相关 ==========
 const selectedHeadAppValue = computed({
   get: () => integratedAppConfig.headApp?.id,
-  set: (val) => {
+  set: val => {
     if (val) {
       integratedAppConfig.headApp = applicationList.value.find(a => a.id === val) || null;
     } else {
@@ -331,36 +353,36 @@ const selectedHeadAppValue = computed({
 
 const selectedAppsValue = computed({
   get: () => integratedAppConfig.apps.map(a => a.id),
-  set: (val) => {
-    integratedAppConfig.apps = (val as (string | number)[]).map(id =>
-      applicationList.value.find(a => a.id === id) || { id }
+  set: val => {
+    integratedAppConfig.apps = (val as (string | number)[]).map(
+      id => applicationList.value.find(a => a.id === id) || { id }
     );
   }
 });
 
 const selectedNewFeatureAppsValue = computed({
   get: () => newFeatureConfig.apps.map(a => a.id),
-  set: (val) => {
-    newFeatureConfig.apps = (val as (string | number)[]).map(id =>
-      applicationList.value.find(a => a.id === id) || { id }
+  set: val => {
+    newFeatureConfig.apps = (val as (string | number)[]).map(
+      id => applicationList.value.find(a => a.id === id) || { id }
     );
   }
 });
 
 const selectedLimitedFreeAppsValue = computed({
   get: () => limitedFreeConfig.apps.map(a => a.id),
-  set: (val) => {
-    limitedFreeConfig.apps = (val as (string | number)[]).map(id =>
-      applicationList.value.find(a => a.id === id) || { id }
+  set: val => {
+    limitedFreeConfig.apps = (val as (string | number)[]).map(
+      id => applicationList.value.find(a => a.id === id) || { id }
     );
   }
 });
 
 const selectedHelpCenterAppsValue = computed({
   get: () => helpCenterConfig.apps.map(a => a.id),
-  set: (val) => {
-    helpCenterConfig.apps = (val as (string | number)[]).map(id =>
-      applicationList.value.find(a => a.id === id) || { id }
+  set: val => {
+    helpCenterConfig.apps = (val as (string | number)[]).map(
+      id => applicationList.value.find(a => a.id === id) || { id }
     );
   }
 });
@@ -390,7 +412,10 @@ onMounted(() => {
             <NGrid :cols="2" :x-gap="24" :y-gap="16">
               <NGi>
                 <NFormItem :label="$t('page.personalSetting.systemBackend.versionName')">
-                  <NInput v-model:value="pcVersionConfig.versionName" :placeholder="$t('page.personalSetting.systemBackend.versionNamePlaceholder')" />
+                  <NInput
+                    v-model:value="pcVersionConfig.versionName"
+                    :placeholder="$t('page.personalSetting.systemBackend.versionNamePlaceholder')"
+                  />
                 </NFormItem>
               </NGi>
               <NGi>
@@ -400,7 +425,10 @@ onMounted(() => {
               </NGi>
               <NGi :span="2">
                 <NFormItem :label="$t('page.personalSetting.systemBackend.downloadUrl')">
-                  <NInput v-model:value="pcVersionConfig.downloadUrl" :placeholder="$t('page.personalSetting.systemBackend.downloadUrlPlaceholder')" />
+                  <NInput
+                    v-model:value="pcVersionConfig.downloadUrl"
+                    :placeholder="$t('page.personalSetting.systemBackend.downloadUrlPlaceholder')"
+                  />
                 </NFormItem>
               </NGi>
               <NGi :span="2">
@@ -428,7 +456,10 @@ onMounted(() => {
             <NGrid :cols="2" :x-gap="24" :y-gap="16">
               <NGi>
                 <NFormItem :label="$t('page.personalSetting.systemBackend.iosVersion')">
-                  <NInput v-model:value="appVersionConfig.iosVersion" :placeholder="$t('page.personalSetting.systemBackend.versionPlaceholder')" />
+                  <NInput
+                    v-model:value="appVersionConfig.iosVersion"
+                    :placeholder="$t('page.personalSetting.systemBackend.versionPlaceholder')"
+                  />
                 </NFormItem>
               </NGi>
               <NGi>
@@ -438,7 +469,10 @@ onMounted(() => {
               </NGi>
               <NGi>
                 <NFormItem :label="$t('page.personalSetting.systemBackend.androidVersion')">
-                  <NInput v-model:value="appVersionConfig.androidVersion" :placeholder="$t('page.personalSetting.systemBackend.versionPlaceholder')" />
+                  <NInput
+                    v-model:value="appVersionConfig.androidVersion"
+                    :placeholder="$t('page.personalSetting.systemBackend.versionPlaceholder')"
+                  />
                 </NFormItem>
               </NGi>
               <NGi>
@@ -514,7 +548,10 @@ onMounted(() => {
               </NGi>
               <NGi :span="2">
                 <NFormItem :label="$t('page.personalSetting.systemBackend.name')">
-                  <NInput v-model:value="newFeatureConfig.name" :placeholder="$t('page.personalSetting.systemBackend.namePlaceholder')" />
+                  <NInput
+                    v-model:value="newFeatureConfig.name"
+                    :placeholder="$t('page.personalSetting.systemBackend.namePlaceholder')"
+                  />
                 </NFormItem>
               </NGi>
               <NGi :span="2">
@@ -542,7 +579,10 @@ onMounted(() => {
             <NGrid :cols="1" :y-gap="16">
               <NGi>
                 <NFormItem :label="$t('page.personalSetting.systemBackend.name')">
-                  <NInput v-model:value="limitedFreeConfig.name" :placeholder="$t('page.personalSetting.systemBackend.namePlaceholder')" />
+                  <NInput
+                    v-model:value="limitedFreeConfig.name"
+                    :placeholder="$t('page.personalSetting.systemBackend.namePlaceholder')"
+                  />
                 </NFormItem>
               </NGi>
               <NGi>

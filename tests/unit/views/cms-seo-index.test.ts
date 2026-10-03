@@ -2,8 +2,8 @@
  * CMS SEO配置首页测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ref, reactive } from 'vue';
+import { reactive, ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock naive-ui 组件
 vi.mock('naive-ui', () => ({
@@ -96,7 +96,15 @@ vi.mock('naive-ui', () => ({
 vi.mock('@/service/api/cms', () => ({
   fetchGetSeoConfigList: vi.fn().mockResolvedValue({
     data: [
-      { id: 1, pageKey: 'index', pageTitle: '首页', seoTitle: '网站首页', seoKeywords: '关键词', seoDescription: '描述', isEnabled: '1' }
+      {
+        id: 1,
+        pageKey: 'index',
+        pageTitle: '首页',
+        seoTitle: '网站首页',
+        seoKeywords: '关键词',
+        seoDescription: '描述',
+        isEnabled: '1'
+      }
     ]
   }),
   fetchCreateSeoConfig: vi.fn().mockResolvedValue({}),
@@ -138,9 +146,7 @@ describe('CMS SEO配置 - 页面加载测试', () => {
   it('应正确加载SEO配置列表', async () => {
     const { fetchGetSeoConfigList } = await import('@/service/api/cms');
     const mockData = {
-      data: [
-        { id: 1, pageKey: 'index', seoTitle: '首页' }
-      ]
+      data: [{ id: 1, pageKey: 'index', seoTitle: '首页' }]
     };
     (fetchGetSeoConfigList as ReturnType<typeof vi.fn>).mockResolvedValue(mockData);
 

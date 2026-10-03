@@ -1,18 +1,18 @@
-/**
- * 问卷统计图表组件
- * FlowEngine 社区问卷模块
- * 功能：展示问卷题目统计结果的图表组件，支持柱状图、饼图、环形图
- * @author chenweihua
- */
+/** * 问卷统计图表组件 * FlowEngine 社区问卷模块 * 功能：展示问卷题目统计结果的图表组件，支持柱状图、饼图、环形图 *
+@author chenweihua */
 <script setup lang="tsx">
 import { computed, ref } from 'vue';
-import { NCard, NButton, NSpace, NTag, NProgress, NEmpty, NSpin, NGrid, NGi } from 'naive-ui';
-
+import { NButton, NCard, NEmpty, NGi, NGrid, NProgress, NSpace, NSpin, NTag } from 'naive-ui';
 import type {
-  CommunityQuestionnaireStatisticsResp,
+  CommunityQuestionnaireOptionStat,
   CommunityQuestionnaireQuestionStat,
-  CommunityQuestionnaireOptionStat
+  CommunityQuestionnaireStatisticsResp
 } from '@/service/api/community/types';
+
+const props = withDefaults(defineProps<Props>(), {
+  loading: false,
+  showChartToggle: true
+});
 
 defineOptions({ name: 'CommunityQuestionnaireStatisticsChart' });
 
@@ -25,11 +25,6 @@ interface Props {
   showChartToggle?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  loading: false,
-  showChartToggle: true
-});
-
 /** 当前图表模式：bar-柱状图 pie-饼图 */
 const chartMode = ref<'bar' | 'pie'>('bar');
 
@@ -41,9 +36,18 @@ function toggleChartMode() {
 /** 获取选项颜色 */
 function getOptionColor(index: number): string {
   const colors = [
-    '#667eea', '#764ba2', '#f093fb', '#f5576c',
-    '#4facfe', '#00f2fe', '#43e97b', '#38f9d7',
-    '#fa709a', '#fee140', '#a8edea', '#fed6e3'
+    '#667eea',
+    '#764ba2',
+    '#f093fb',
+    '#f5576c',
+    '#4facfe',
+    '#00f2fe',
+    '#43e97b',
+    '#38f9d7',
+    '#fa709a',
+    '#fee140',
+    '#a8edea',
+    '#fed6e3'
   ];
   return colors[index % colors.length];
 }
@@ -107,7 +111,9 @@ function renderSingleChoiceStat(stat: CommunityQuestionnaireQuestionStat, index:
           <span class="question-number">{index + 1}</span>
           <span class="question-content">{stat.questionContent}</span>
         </div>
-        <NTag size="small" type="info">单选题</NTag>
+        <NTag size="small" type="info">
+          单选题
+        </NTag>
       </div>
 
       <div class="stat-content">
@@ -170,10 +176,7 @@ function renderSingleChoiceStat(stat: CommunityQuestionnaireQuestionStat, index:
             <div class="pie-legend">
               {options.map((opt, optIndex) => (
                 <div class="legend-item" key={opt.optionId}>
-                  <span
-                    class="legend-color"
-                    style={{ backgroundColor: getOptionColor(optIndex) }}
-                  />
+                  <span class="legend-color" style={{ backgroundColor: getOptionColor(optIndex) }} />
                   <span class="legend-name">{opt.optionContent}</span>
                   <span class="legend-value">{opt.percent}%</span>
                 </div>
@@ -202,7 +205,9 @@ function renderMultiChoiceStat(stat: CommunityQuestionnaireQuestionStat, index: 
           <span class="question-number">{index + 1}</span>
           <span class="question-content">{stat.questionContent}</span>
         </div>
-        <NTag size="small" type="warning">多选题</NTag>
+        <NTag size="small" type="warning">
+          多选题
+        </NTag>
       </div>
 
       <div class="stat-content">
@@ -245,7 +250,9 @@ function renderTextStat(stat: CommunityQuestionnaireQuestionStat, index: number)
           <span class="question-number">{index + 1}</span>
           <span class="question-content">{stat.questionContent}</span>
         </div>
-        <NTag size="small" type="default">文本题</NTag>
+        <NTag size="small" type="default">
+          文本题
+        </NTag>
       </div>
 
       <div class="stat-content text-content">
@@ -275,12 +282,8 @@ function getQuestionTypeLabel(type: string): string {
       <div v-if="data && showChartToggle" class="toolbar">
         <span class="toolbar-title">图表展示</span>
         <NSpace>
-          <NTag :type="chartMode === 'bar' ? 'primary' : 'default'" size="small">
-            柱状图
-          </NTag>
-          <NTag :type="chartMode === 'pie' ? 'primary' : 'default'" size="small">
-            饼图
-          </NTag>
+          <NTag :type="chartMode === 'bar' ? 'primary' : 'default'" size="small">柱状图</NTag>
+          <NTag :type="chartMode === 'pie' ? 'primary' : 'default'" size="small">饼图</NTag>
         </NSpace>
       </div>
 
@@ -307,15 +310,9 @@ function getQuestionTypeLabel(type: string): string {
         <!-- 题目统计 -->
         <div class="question-stats">
           <template v-if="data.questionStats?.length">
-            {data.questionStats.map((stat, index) => {
-              if (stat.questionType === 'radio') {
-                return renderSingleChoiceStat(stat, index);
-              } else if (stat.questionType === 'checkbox') {
-                return renderMultiChoiceStat(stat, index);
-              } else {
-                return renderTextStat(stat, index);
-              }
-            })}
+            {data.questionStats.map((stat, index) => { if (stat.questionType === 'radio') { return
+            renderSingleChoiceStat(stat, index); } else if (stat.questionType === 'checkbox') { return
+            renderMultiChoiceStat(stat, index); } else { return renderTextStat(stat, index); } })}
           </template>
           <NEmpty v-else description="暂无统计数据" />
         </div>

@@ -2,8 +2,10 @@
  * JsonPreview JSON预览组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import JsonPreview from '@/components/custom/json-preview.vue';
 
 vi.mock('highlight.js/lib/core', () => ({
   default: {
@@ -30,8 +32,6 @@ vi.mock('naive-ui', () => ({
   }
 }));
 
-import JsonPreview from '@/components/custom/json-preview.vue';
-
 describe('JsonPreview', () => {
   let wrapper: VueWrapper<any>;
 
@@ -47,7 +47,9 @@ describe('JsonPreview', () => {
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   describe('组件挂载', () => {
     it('应该正确挂载', () => {

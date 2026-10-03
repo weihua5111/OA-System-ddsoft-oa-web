@@ -1,8 +1,28 @@
 <script setup lang="ts">
-import { ref, reactive, computed, watch } from 'vue';
-import { NModal, NForm, NFormItem, NTabs, NTabPane, NInput, NButton, NSpace, NCheckbox, NSwitch, NInputGroup, NColorPicker, useMessage } from 'naive-ui';
-
+import { computed, reactive, ref, watch } from 'vue';
+import {
+  NButton,
+  NCheckbox,
+  NColorPicker,
+  NForm,
+  NFormItem,
+  NInput,
+  NInputGroup,
+  NModal,
+  NSpace,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  useMessage
+} from 'naive-ui';
 import { $t } from '@/locales';
+
+const props = withDefaults(defineProps<Props>(), {
+  visible: false,
+  systemId: ''
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'LoginPageModal'
@@ -18,12 +38,6 @@ interface Emits {
   (e: 'submitted'): void;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  visible: false,
-  systemId: ''
-});
-
-const emit = defineEmits<Emits>();
 const message = useMessage();
 
 const formData = reactive({

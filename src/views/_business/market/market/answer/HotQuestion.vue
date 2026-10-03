@@ -1,48 +1,8 @@
-<template>
-  <div class="hot-question">
-    <!-- 排行榜头部 -->
-    <div class="ranking-header">
-      <n-icon size="20" color="#f0a020" aria-hidden="true"><NIcon aria-hidden="true"><FlameOutline /></NIcon></n-icon>
-      <span>热门问题排行榜</span>
-    </div>
-
-    <!-- 问题列表 -->
-    <div class="ranking-list">
-      <div
-        v-for="(item, index) in displayList"
-        :key="item.id"
-        class="ranking-item"
-        @click="handleItemClick(item)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <div :class="['rank-number', { top: index < 3 }]">
-          {{ index + 1 }}
-        </div>
-        <div class="rank-content">
-          <div class="rank-title">{{ item.questionTitle }}</div>
-          <div class="rank-meta">
-            <span class="meta-item">
-              <n-icon size="12" aria-hidden="true"><Icon icon="ion:-chatbox-ellipses-outline" aria-hidden="true" /></n-icon>
-              {{ item.answerCount || 0 }} 回答
-            </span>
-            <span class="meta-item hot-index">
-              <n-icon size="12" aria-hidden="true"><NIcon aria-hidden="true"><FlameOutline /></NIcon></n-icon>
-              热度 {{ getHotIndex(item) }}
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { NIcon } from 'naive-ui';
-
-import {
-  FlameOutline
-} from '@vicons/ionicons5';;;
+import { FlameOutline } from '@vicons/ionicons5';
 
 interface Question {
   id: string | number;
@@ -52,12 +12,15 @@ interface Question {
   likeCount?: number;
 }
 
-const props = withDefaults(defineProps<{
-  questionList: Question[];
-  maxCount?: number;
-}>(), {
-  maxCount: 10
-});
+const props = withDefaults(
+  defineProps<{
+    questionList: Question[];
+    maxCount?: number;
+  }>(),
+  {
+    maxCount: 10
+  }
+);
 
 const emit = defineEmits(['item-click']);
 const router = useRouter();
@@ -80,6 +43,53 @@ const handleItemClick = (item: Question) => {
   router.push(`/market/answer/detail/${item.id}`);
 };
 </script>
+
+<template>
+  <div class="hot-question">
+    <!-- 排行榜头部 -->
+    <div class="ranking-header">
+      <NIcon size="20" color="#f0a020" aria-hidden="true">
+        <NIcon aria-hidden="true"><FlameOutline /></NIcon>
+      </NIcon>
+      <span>热门问题排行榜</span>
+    </div>
+
+    <!-- 问题列表 -->
+    <div class="ranking-list">
+      <div
+        v-for="(item, index) in displayList"
+        :key="item.id"
+        class="ranking-item"
+        role="button"
+        tabindex="0"
+        @click="handleItemClick(item)"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        <div class="rank-number" :class="[{ top: index < 3 }]">
+          {{ index + 1 }}
+        </div>
+        <div class="rank-content">
+          <div class="rank-title">{{ item.questionTitle }}</div>
+          <div class="rank-meta">
+            <span class="meta-item">
+              <NIcon size="12" aria-hidden="true">
+                <Icon icon="ion:-chatbox-ellipses-outline" aria-hidden="true" />
+              </NIcon>
+              {{ item.answerCount || 0 }} 回答
+            </span>
+            <span class="meta-item hot-index">
+              <NIcon size="12" aria-hidden="true">
+                <NIcon aria-hidden="true"><FlameOutline /></NIcon>
+              </NIcon>
+              热度 {{ getHotIndex(item) }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .hot-question {
@@ -114,7 +124,13 @@ const handleItemClick = (item: Question) => {
   padding: 12px;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .ranking-item:hover {

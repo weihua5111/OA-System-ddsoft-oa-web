@@ -2,10 +2,11 @@
  * 合同详情页测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { ref, nextTick } from 'vue';
+import { nextTick, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
 import { useRouter } from 'vue-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/modules/personnel', () => ({
   fetchContract: vi.fn().mockResolvedValue({
@@ -43,8 +44,9 @@ describe('合同详情页 - 页面加载', () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
-    wrapper = mount({
-      template: `
+    wrapper = mount(
+      {
+        template: `
         <div class="contract-detail">
           <div class="header">
             <h1>合同详情</h1>
@@ -68,42 +70,46 @@ describe('合同详情页 - 页面加载', () => {
           </div>
         </div>
       `,
-      setup() {
-        const loading = ref(true);
-        const contract = ref(null);
-        const router = useRouter();
+        setup() {
+          const loading = ref(true);
+          const contract = ref(null);
+          const router = useRouter();
 
-        const loadContract = async () => {
-          loading.value = true;
-          const { fetchContract } = vi.fn(() => Promise.resolve({
-            id: '1',
-            employeeName: '张三',
-            contractType: '正式合同',
-            startDate: '2024-01-01',
-            endDate: '2026-12-31',
-            status: 'active'
-          }))();
-          await new Promise(resolve => setTimeout(resolve, 100));
-          contract.value = {
-            id: '1',
-            employeeName: '张三',
-            contractType: '正式合同',
-            startDate: '2024-01-01',
-            endDate: '2026-12-31',
-            status: 'active'
+          const loadContract = async () => {
+            loading.value = true;
+            const { fetchContract } = vi.fn(() =>
+              Promise.resolve({
+                id: '1',
+                employeeName: '张三',
+                contractType: '正式合同',
+                startDate: '2024-01-01',
+                endDate: '2026-12-31',
+                status: 'active'
+              })
+            )();
+            await new Promise(resolve => setTimeout(resolve, 100));
+            contract.value = {
+              id: '1',
+              employeeName: '张三',
+              contractType: '正式合同',
+              startDate: '2024-01-01',
+              endDate: '2026-12-31',
+              status: 'active'
+            };
+            loading.value = false;
           };
-          loading.value = false;
-        };
 
-        const handleBack = () => {
-          router.back();
-        };
+          const handleBack = () => {
+            router.back();
+          };
 
-        loadContract();
+          loadContract();
 
-        return { loading, contract, handleBack };
-      }
-    }, { global: { mocks: { $router: mockRouter } } });
+          return { loading, contract, handleBack };
+        }
+      },
+      { global: { mocks: { $router: mockRouter } } }
+    );
   });
 
   afterEach(() => {
@@ -244,7 +250,9 @@ describe('合同详情页 - 数据加载', () => {
       template: '<div>{{ count }}</div>',
       setup() {
         const count = ref(0);
-        setTimeout(() => { count.value = 5; }, 50);
+        setTimeout(() => {
+          count.value = 5;
+        }, 50);
         return { count };
       }
     });

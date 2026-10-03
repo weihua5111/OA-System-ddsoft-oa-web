@@ -2,15 +2,14 @@
  * 在线用户 API 测试
  * @description 测试 modules/monitor/online.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchGetOnlineUserList,
   fetchForceLogout,
-  fetchKickOutCurrentDevice,
   fetchGetOnlineDeviceList,
+  fetchGetOnlineUserList,
+  fetchKickOutCurrentDevice
 } from '@/service/api/monitor/online';
 
 const BASE_URL = '/api';
@@ -25,8 +24,20 @@ describe('fetchGetOnlineUserList - 获取在线用户列表', () => {
   it('should return online user list with pagination', async () => {
     const mockData = {
       rows: [
-        { tokenId: 'token-1', userName: 'admin', ipaddr: '127.0.0.1', loginTime: '2024-01-01 10:00:00', device: 'Chrome' },
-        { tokenId: 'token-2', userName: 'user1', ipaddr: '192.168.1.1', loginTime: '2024-01-01 11:00:00', device: 'Firefox' }
+        {
+          tokenId: 'token-1',
+          userName: 'admin',
+          ipaddr: '127.0.0.1',
+          loginTime: '2024-01-01 10:00:00',
+          device: 'Chrome'
+        },
+        {
+          tokenId: 'token-2',
+          userName: 'user1',
+          ipaddr: '192.168.1.1',
+          loginTime: '2024-01-01 11:00:00',
+          device: 'Firefox'
+        }
       ],
       total: 50,
       pageNum: 1,
@@ -115,8 +126,22 @@ describe('fetchGetOnlineDeviceList - 获取在线设备列表', () => {
   it('should return online device list', async () => {
     const mockData = {
       rows: [
-        { tokenId: 'token-1', userName: 'admin', device: 'Chrome', browser: 'Chrome 120', os: 'Windows 11', loginTime: '2024-01-01 10:00:00' },
-        { tokenId: 'token-2', userName: 'admin', device: 'Safari', browser: 'Safari 17', os: 'macOS', loginTime: '2024-01-01 09:00:00' }
+        {
+          tokenId: 'token-1',
+          userName: 'admin',
+          device: 'Chrome',
+          browser: 'Chrome 120',
+          os: 'Windows 11',
+          loginTime: '2024-01-01 10:00:00'
+        },
+        {
+          tokenId: 'token-2',
+          userName: 'admin',
+          device: 'Safari',
+          browser: 'Safari 17',
+          os: 'macOS',
+          loginTime: '2024-01-01 09:00:00'
+        }
       ],
       total: 2,
       pageNum: 1,

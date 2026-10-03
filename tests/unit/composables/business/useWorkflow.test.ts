@@ -2,7 +2,7 @@
  * useWorkflow Hook 测试
  * 测试工作流相关功能
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('useWorkflow Hook', () => {
   beforeEach(() => {

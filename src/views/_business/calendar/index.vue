@@ -266,7 +266,9 @@ const miniCells = computed<MiniCell[][]>(() => {
   for (let r = 0; r < 6; r++) {
     const row: MiniCell[] = [];
     for (let c = 0; c < 7; c++) {
-      const d = dayjs(start).add(r * 7 + c, 'day').toDate();
+      const d = dayjs(start)
+        .add(r * 7 + c, 'day')
+        .toDate();
       row.push({
         date: d,
         inMonth: d.getMonth() === m,

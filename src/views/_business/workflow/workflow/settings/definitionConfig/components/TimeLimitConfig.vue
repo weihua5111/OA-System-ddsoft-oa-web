@@ -13,12 +13,31 @@
  * 【对齐旧tr ProcessDefSet.vue: setAssignUser方法 - 用户选择器接入】
  */
 import { defineOptions } from 'vue';
-import { ref, computed } from 'vue';
-import { NCard, NGrid, NGi, NInputNumber, NRadioGroup, NRadio, NCheckbox, NCheckboxGroup, NSelect, NInput, NSpace, NButton, useMessage } from 'naive-ui';
-
+import { computed, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NRadio,
+  NRadioGroup,
+  NSelect,
+  NSpace,
+  useMessage
+} from 'naive-ui';
 import Icon from '@/components/common/Icon.vue';
-import type { TimeLimitConfig, StepInfo } from '../types';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
+import type { StepInfo, TimeLimitConfig } from '../types';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  (e: 'update:timeLimitConfig', value: TimeLimitConfig): void;
+}>();
 
 defineOptions({ name: 'TimeLimitConfig' });
 
@@ -37,12 +56,6 @@ interface Props {
   timeLimitConfig: TimeLimitConfig;
   steps: StepInfo[];
 }
-
-const props = defineProps<Props>();
-
-const emit = defineEmits<{
-  (e: 'update:timeLimitConfig', value: TimeLimitConfig): void;
-}>();
 
 const message = useMessage();
 
@@ -163,8 +176,8 @@ function setWeekDayExclude(values: number[]) {
             <NInputNumber
               :min="0"
               :value="timeLimitConfig.limitTime"
-              @update:value="setLimitTime"
               style="width: 100px"
+              @update:value="setLimitTime"
             />
             <span class="unit">小时</span>
             <div class="tip">按完整小时算，设置0小时表示不限时</div>
@@ -177,10 +190,7 @@ function setWeekDayExclude(values: number[]) {
         <div class="config-item">
           <div class="item-label">限时起算方式:</div>
           <div class="item-content">
-            <NRadioGroup
-              :value="timeLimitConfig.limitTimeCalMode"
-              @update:value="setLimitTimeCalMode"
-            >
+            <NRadioGroup :value="timeLimitConfig.limitTimeCalMode" @update:value="setLimitTimeCalMode">
               <NSpace vertical>
                 <NRadio value="submitTime">按上一步转交时间起算</NRadio>
                 <NRadio value="receiveTime">按接收时间起算</NRadio>
@@ -200,22 +210,22 @@ function setWeekDayExclude(values: number[]) {
               <NInputNumber
                 :min="0"
                 :value="timeLimitConfig.reminderTime"
-                @update:value="setReminderTime"
                 style="width: 80px"
+                @update:value="setReminderTime"
               />
               <span>分钟开始提醒，共提醒</span>
               <NInputNumber
                 :min="0"
                 :value="timeLimitConfig.reminderNumber"
-                @update:value="setReminderNumber"
                 style="width: 80px"
+                @update:value="setReminderNumber"
               />
               <span>次，间隔</span>
               <NInputNumber
                 :min="0"
                 :value="timeLimitConfig.reminderInterval"
-                @update:value="setReminderInterval"
                 style="width: 80px"
+                @update:value="setReminderInterval"
               />
               <span>分钟</span>
             </div>
@@ -228,31 +238,19 @@ function setWeekDayExclude(values: number[]) {
     <div class="config-section">
       <div class="section-title">超时后提醒人员</div>
       <div class="checkbox-wrap">
-        <NCheckbox
-          :checked="timeLimitConfig.nextStepUser"
-          @update:checked="updateRemindUser('nextStepUser')"
-        >
+        <NCheckbox :checked="timeLimitConfig.nextStepUser" @update:checked="updateRemindUser('nextStepUser')">
           下一步办理人
         </NCheckbox>
-        <NCheckbox
-          :checked="timeLimitConfig.allStepUser"
-          @update:checked="updateRemindUser('allStepUser')"
-        >
+        <NCheckbox :checked="timeLimitConfig.allStepUser" @update:checked="updateRemindUser('allStepUser')">
           全部经办人
         </NCheckbox>
-        <NCheckbox
-          :checked="timeLimitConfig.flowSponsor"
-          @update:checked="updateRemindUser('flowSponsor')"
-        >
+        <NCheckbox :checked="timeLimitConfig.flowSponsor" @update:checked="updateRemindUser('flowSponsor')">
           发起人
         </NCheckbox>
       </div>
 
       <div class="row-item">
-        <NCheckbox
-          :checked="timeLimitConfig.assignStepUser"
-          @update:checked="updateRemindUser('assignStepUser')"
-        >
+        <NCheckbox :checked="timeLimitConfig.assignStepUser" @update:checked="updateRemindUser('assignStepUser')">
           指定步骤办理人
         </NCheckbox>
         <NSelect
@@ -270,10 +268,7 @@ function setWeekDayExclude(values: number[]) {
       </div>
 
       <div class="row-item">
-        <NCheckbox
-          :checked="timeLimitConfig.assignUser"
-          @update:checked="updateRemindUser('assignUser')"
-        >
+        <NCheckbox :checked="timeLimitConfig.assignUser" @update:checked="updateRemindUser('assignUser')">
           指定人
         </NCheckbox>
         <NInput
@@ -294,10 +289,7 @@ function setWeekDayExclude(values: number[]) {
     <!-- 周排除日期 -->
     <div class="config-section">
       <div class="section-title">周排除日期</div>
-      <NCheckboxGroup
-        :value="weekDayExcludeValue"
-        @update:value="setWeekDayExclude"
-      >
+      <NCheckboxGroup :value="weekDayExcludeValue" @update:value="setWeekDayExclude">
         <NSpace>
           <NCheckbox v-for="item in weekDayOptions" :key="item.value" :value="item.value">
             {{ item.label }}
@@ -308,11 +300,7 @@ function setWeekDayExclude(values: number[]) {
 
     <!-- 用户选择器组件 -->
     <!-- 【对齐旧tr ProcessDefSet.vue: $refs.userSelectorModel.show()】 -->
-    <UserSelector
-      ref="userSelectorRef"
-      :limit="0"
-      @confirm="handleUserConfirm"
-    />
+    <UserSelector ref="userSelectorRef" :limit="0" @confirm="handleUserConfirm" />
   </div>
 </template>
 

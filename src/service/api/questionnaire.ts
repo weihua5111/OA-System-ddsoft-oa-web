@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 问卷管理模块 - API服务
  * @author chenweihua
  * @description 与后端 RuoYi-Vue-Plus-5.X CommunityQuestionnaireAdminController 接口对齐

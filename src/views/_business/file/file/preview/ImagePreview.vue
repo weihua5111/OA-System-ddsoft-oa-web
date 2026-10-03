@@ -2,15 +2,16 @@
 /**
  * 图片预览组件
  */
-import { ref, computed, onMounted } from 'vue';
-import { NIcon, NButton, NSpin, NText, NSpace, NImage, NImageGroup, useMessage } from 'naive-ui';
+import { computed, onMounted, ref } from 'vue';
+import { NButton, NIcon, NImage, NImageGroup, NSpace, NSpin, NText, useMessage } from 'naive-ui';
+import { ChevronBackOutline, ChevronForwardOutline, DownloadOutline, ExpandOutline } from '@vicons/ionicons5';
+const props = defineProps<Props>();
 
-import {
-  ChevronForwardOutline,
-  ChevronBackOutline,
-  DownloadOutline,
-  ExpandOutline
-} from '@vicons/ionicons5';;;
+const emit = defineEmits<{
+  (e: 'load'): void;
+  (e: 'error', error: any): void;
+}>();
+
 defineOptions({
   name: 'ImagePreview'
 });
@@ -25,13 +26,6 @@ interface Props {
   /** 图片列表（用于多图切换） */
   imageList?: string[];
 }
-
-const props = defineProps<Props>();
-
-const emit = defineEmits<{
-  (e: 'load'): void;
-  (e: 'error', error: any): void;
-}>();
 
 const message = useMessage();
 
@@ -50,18 +44,22 @@ const imageUrls = computed(() => {
       thumbnailSrc: getImageUrl(url)
     }));
   }
-  
+
   if (props.imageUrl) {
-    return [{
-      src: getImageUrl(props.imageUrl),
-      thumbnailSrc: getImageUrl(props.imageUrl)
-    }];
+    return [
+      {
+        src: getImageUrl(props.imageUrl),
+        thumbnailSrc: getImageUrl(props.imageUrl)
+      }
+    ];
   }
-  
-  return [{
-    src: `/api/fe/file_manager/download?fileId=${props.fileId}`,
-    thumbnailSrc: `/api/fe/file_manager/download?fileId=${props.fileId}`
-  }];
+
+  return [
+    {
+      src: `/api/fe/file_manager/download?fileId=${props.fileId}`,
+      thumbnailSrc: `/api/fe/file_manager/download?fileId=${props.fileId}`
+    }
+  ];
 });
 
 // 当前图片
@@ -143,58 +141,44 @@ const formatPercent = (value: number) => {
     <!-- 工具栏 -->
     <div class="toolbar">
       <NSpace align="center">
-        <NButton
-          v-if="total > 1"
-          size="small"
-          :disabled="currentIndex <= 0"
-          @click="handlePrev"
-        >
+        <NButton v-if="total > 1" size="small" :disabled="currentIndex <= 0" @click="handlePrev">
           <template #icon>
             <NIcon aria-hidden="true"><ChevronBackOutline /></NIcon>
           </template>
         </NButton>
-        
-        <NText v-if="total > 1">
-          {{ currentIndex + 1 }} / {{ total }}
-        </NText>
-        
-        <NButton
-          v-if="total > 1"
-          size="small"
-          :disabled="currentIndex >= total - 1"
-          @click="handleNext"
-        >
+
+        <NText v-if="total > 1">{{ currentIndex + 1 }} / {{ total }}</NText>
+
+        <NButton v-if="total > 1" size="small" :disabled="currentIndex >= total - 1" @click="handleNext">
           <template #icon>
             <NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon>
           </template>
         </NButton>
-        
+
         <NDivider vertical />
-        
+
         <NButton size="small" :disabled="scale <= 0.25" @click="handleZoomOut">
           <template #icon>
             <Icon icon="ion:-zoom-out-outline" aria-hidden="true" />
           </template>
         </NButton>
-        
-        <NText @click="handleResetZoom" style="cursor: pointer;">
-          {{ formatPercent(scale) }}%
-        </NText>
-        
+
+        <NText style="cursor: pointer" @click="handleResetZoom">{{ formatPercent(scale) }}%</NText>
+
         <NButton size="small" :disabled="scale >= 3" @click="handleZoomIn">
           <template #icon>
             <Icon icon="ion:-zoom-in-outline" aria-hidden="true" />
           </template>
         </NButton>
-        
+
         <NDivider vertical />
-        
+
         <NButton size="small" @click="handleFullscreen">
           <template #icon>
             <NIcon aria-hidden="true"><ExpandOutline /></NIcon>
           </template>
         </NButton>
-        
+
         <NButton size="small" @click="handleDownload">
           <template #icon>
             <NIcon aria-hidden="true"><DownloadOutline /></NIcon>
@@ -207,22 +191,13 @@ const formatPercent = (value: number) => {
     <!-- 图片容器 -->
     <div class="image-container">
       <NSpin v-if="loading" />
-      
+
       <NText v-else-if="error" type="error">
         {{ error }}
       </NText>
-      
-      <div 
-        v-else 
-        class="image-wrapper"
-        :style="{ transform: `scale(${scale})` }"
-      >
-        <img 
-          :src="currentImage.src" 
-          :alt="fileName"
-          @load="handleLoad"
-          @error="handleError"
-        />
+
+      <div v-else class="image-wrapper" :style="{ transform: `scale(${scale})` }">
+        <img :src="currentImage.src" :alt="fileName" @load="handleLoad" @error="handleError" />
       </div>
     </div>
 
@@ -233,8 +208,12 @@ const formatPercent = (value: number) => {
         :key="index"
         class="thumbnail-item"
         :class="{ active: index === currentIndex }"
+        role="button"
+        tabindex="0"
         @click="currentIndex = index"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         <img :src="img.thumbnailSrc" alt="" />
       </div>
     </div>
@@ -258,23 +237,23 @@ const formatPercent = (value: number) => {
   flex-direction: column;
   height: 100%;
   background: #000;
-  
+
   .toolbar {
     flex-shrink: 0;
     padding: 12px 16px;
     background: rgba(0, 0, 0, 0.8);
     display: flex;
     justify-content: center;
-    
+
     :deep(.n-button) {
       color: #fff;
     }
-    
+
     :deep(.n-text) {
       color: #fff;
     }
   }
-  
+
   .image-container {
     flex: 1;
     display: flex;
@@ -282,11 +261,11 @@ const formatPercent = (value: number) => {
     justify-content: center;
     overflow: auto;
     padding: 20px;
-    
+
     .image-wrapper {
       transition: transform 0.2s;
       transform-origin: center center;
-      
+
       img {
         max-width: 100%;
         max-height: 100%;
@@ -294,7 +273,7 @@ const formatPercent = (value: number) => {
       }
     }
   }
-  
+
   .thumbnail-list {
     flex-shrink: 0;
     display: flex;
@@ -303,7 +282,7 @@ const formatPercent = (value: number) => {
     padding: 12px;
     background: rgba(0, 0, 0, 0.6);
     overflow-x: auto;
-    
+
     .thumbnail-item {
       width: 60px;
       height: 60px;
@@ -312,17 +291,23 @@ const formatPercent = (value: number) => {
       cursor: pointer;
       border: 2px solid transparent;
       opacity: 0.6;
-      transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
-      
+      transition:
+        transform 0.2s,
+        opacity 0.2s,
+        background-color 0.2s,
+        border-color 0.2s,
+        color 0.2s,
+        box-shadow 0.2s;
+
       &:hover {
         opacity: 0.8;
       }
-      
+
       &.active {
         border-color: #fff;
         opacity: 1;
       }
-      
+
       img {
         width: 100%;
         height: 100%;

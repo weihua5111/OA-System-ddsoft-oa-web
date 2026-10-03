@@ -3,11 +3,9 @@
  * 甘特图组件
  * 从 Vue 2 + Element UI 迁移到 Vue 3 + Naive UI + TypeScript
  */
-import { ref, onMounted, watch, h } from 'vue';
-import { NCard, NDataTable, NTag, NButton, NIcon, useMessage } from 'naive-ui';
+import { h, onMounted, ref, watch } from 'vue';
+import { NButton, NCard, NDataTable, NIcon, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import { fetchGanttData } from './api';
 import type { GanttTaskNode } from './types';
 
@@ -130,7 +128,7 @@ function getStatusLabel(status?: string): string {
 // 监听ID变化
 watch(
   () => props.id,
-  (newVal) => {
+  newVal => {
     if (newVal) {
       loadGanttData();
     }

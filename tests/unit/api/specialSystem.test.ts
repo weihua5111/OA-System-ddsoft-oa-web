@@ -2,37 +2,36 @@
  * 专题系统 API 测试
  * @description 测试 specialSystem.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
+import type { Special } from '@/service/api/specialSystem';
 import {
-  getServiceSpecialList,
-  getServiceSpecialById,
-  saveServiceSpecial,
-  deleteServiceSpecial,
-  getWorkSpecialList,
-  getWorkSpecialById,
-  saveWorkSpecial,
-  deleteWorkSpecial,
-  getAppSpecialList,
-  getAppSpecialById,
-  saveAppSpecial,
-  deleteAppSpecial,
-  getSpecialList,
-  getSpecialDetail,
-  createSpecial,
-  updateSpecial,
-  deleteSpecial,
-  getSpecialClass,
-  collectOrCancel,
-  shareSpecial,
-  generateShareImage,
-  downloadFile,
   checkSpecialPermission,
+  collectOrCancel,
+  createSpecial,
+  deleteAppSpecial,
+  deleteServiceSpecial,
+  deleteSpecial,
+  deleteWorkSpecial,
+  downloadFile,
   filterSpecialsByPermission,
+  generateShareImage,
+  getAppSpecialById,
+  getAppSpecialList,
+  getServiceSpecialById,
+  getServiceSpecialList,
+  getSpecialClass,
+  getSpecialDetail,
+  getSpecialList,
   getSubclassListValue,
-  Special,
+  getWorkSpecialById,
+  getWorkSpecialList,
+  saveAppSpecial,
+  saveServiceSpecial,
+  saveWorkSpecial,
+  shareSpecial,
+  updateSpecial
 } from '@/service/api/specialSystem';
 
 const BASE_URL = '/api';
@@ -40,7 +39,7 @@ const BASE_URL = '/api';
 let mock: MockAdapter;
 
 vi.mock('@/service/request', () => ({
-  request: axios.create(),
+  request: axios.create()
 }));
 
 beforeEach(() => {
@@ -49,7 +48,10 @@ beforeEach(() => {
 
 describe('getServiceSpecialList - 获取服务专题列表', () => {
   it('应正确返回服务专题列表', async () => {
-    const mockData = [{ id: 's1', name: '服务专题A' }, { id: 's2', name: '服务专题B' }];
+    const mockData = [
+      { id: 's1', name: '服务专题A' },
+      { id: 's2', name: '服务专题B' }
+    ];
     mock.onGet(`${BASE_URL}/business/special/service/list`).reply(200, mockData);
     const result = await getServiceSpecialList();
     expect(result.data).toHaveLength(2);
@@ -283,7 +285,7 @@ describe('filterSpecialsByPermission - 权限过滤', () => {
   it('应正确过滤专题列表', () => {
     const specials: Special[] = [
       { id: 's1', name: '专题1' },
-      { id: 's2', name: '专题2' },
+      { id: 's2', name: '专题2' }
     ];
     const result = filterSpecialsByPermission(specials);
     expect(result).toHaveLength(2);

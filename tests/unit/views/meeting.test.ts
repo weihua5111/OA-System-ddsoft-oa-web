@@ -2,8 +2,8 @@
  * 会议管理首页测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ref, reactive, computed } from 'vue';
+import { computed, reactive, ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock naive-ui 组件
 vi.mock('naive-ui', () => ({
@@ -422,10 +422,10 @@ describe('会议管理 - 状态类型测试', () => {
   it('应正确获取状态类型', () => {
     const getStatusType = (status?: string): 'default' | 'info' | 'success' | 'warning' | 'error' => {
       const map: Record<string, 'default' | 'info' | 'success' | 'warning' | 'error'> = {
-        '未开始': 'default',
-        '即将开始': 'warning',
-        '进行中': 'info',
-        '已完成': 'success'
+        未开始: 'default',
+        即将开始: 'warning',
+        进行中: 'info',
+        已完成: 'success'
       };
       return map[status || ''] || 'default';
     };
@@ -440,10 +440,10 @@ describe('会议管理 - 状态类型测试', () => {
   it('应正确获取状态颜色', () => {
     const getStatusColor = (status?: string): string => {
       const map: Record<string, string> = {
-        '未开始': '#8c8c8c',
-        '即将开始': '#FF685E',
-        '进行中': '#1890FF',
-        '已完成': '#52C41A'
+        未开始: '#8c8c8c',
+        即将开始: '#FF685E',
+        进行中: '#1890FF',
+        已完成: '#52C41A'
       };
       return map[status || ''] || '#8c8c8c';
     };
@@ -528,13 +528,21 @@ describe('会议管理 - 统计数据计算测试', () => {
     });
 
     let all = 0;
-    data.forEach((d) => {
+    data.forEach(d => {
       all += d.count;
       switch (d.status) {
-        case '未开始': statistics.value.notStarted = d.count; break;
-        case '即将开始': statistics.value.starting = d.count; break;
-        case '进行中': statistics.value.ongoing = d.count; break;
-        case '已完成': statistics.value.completed = d.count; break;
+        case '未开始':
+          statistics.value.notStarted = d.count;
+          break;
+        case '即将开始':
+          statistics.value.starting = d.count;
+          break;
+        case '进行中':
+          statistics.value.ongoing = d.count;
+          break;
+        case '已完成':
+          statistics.value.completed = d.count;
+          break;
       }
     });
     statistics.value.all = all;

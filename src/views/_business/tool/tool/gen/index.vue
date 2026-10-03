@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { ref, h } from 'vue';
+import { h, ref } from 'vue';
 import { NButton, NDivider } from 'naive-ui';
-
 import { useBoolean } from '@sa/hooks';
 import { jsonClone } from '@sa/utils';
 import {
@@ -279,16 +278,20 @@ getDataNames();
               size="small"
               ghost
               type="primary"
-              @click="() => { handleGenCode() }"
+              @click="
+                () => {
+                  handleGenCode();
+                }
+              "
             >
               <template #icon>
-                <n-icon aria-hidden="true"><i class="i-material-symbols-download-rounded" /></n-icon>
+                <NIcon aria-hidden="true"><i class="i-material-symbols-download-rounded" /></NIcon>
               </template>
               生成代码
             </NButton>
             <NButton size="small" ghost type="primary" @click="handleImport">
               <template #icon>
-                <n-icon aria-hidden="true"><i class="i-material-symbols-upload-rounded" /></n-icon>
+                <NIcon aria-hidden="true"><i class="i-material-symbols-upload-rounded" /></NIcon>
               </template>
               导入
             </NButton>

@@ -4,21 +4,23 @@
  * @author chenweihua
  * @description 任务目标/检查列表管理
  */
-import { ref, computed, reactive, onMounted } from 'vue';
-import { NButton, NIcon, NSpace, NCheckbox, NProgress, NEmpty, NInput, NModal, NForm, NFormItem, useMessage } from 'naive-ui';
-
-import {
-  TrashOutline,
-  CreateOutline,
-  AddOutline
-} from '@vicons/ionicons5';;;
+import { computed, onMounted, reactive, ref } from 'vue';
 import { h } from 'vue';
 import {
-  fetchTaskCheck,
-  fetchTaskTargetAdd,
-  fetchTaskUpdateCheckResult,
-  type TaskTarget
-} from '@/service/api/oa/task';
+  NButton,
+  NCheckbox,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NModal,
+  NProgress,
+  NSpace,
+  useMessage
+} from 'naive-ui';
+import { AddOutline, CreateOutline, TrashOutline } from '@vicons/ionicons5';
+import { type TaskTarget, fetchTaskCheck, fetchTaskTargetAdd, fetchTaskUpdateCheckResult } from '@/service/api/oa/task';
 
 const props = defineProps<{
   taskId: string;
@@ -49,9 +51,7 @@ const targetList = computed(() => props.targetList || []);
 // 计算进度
 const progress = computed(() => {
   if (targetList.value.length === 0) return 0;
-  const completed = targetList.value.filter(t =>
-    t.oaTaskTargetResultList?.some(r => r.isDone)
-  ).length;
+  const completed = targetList.value.filter(t => t.oaTaskTargetResultList?.some(r => r.isDone)).length;
   return Math.round((completed / targetList.value.length) * 100);
 });
 
@@ -160,7 +160,9 @@ async function handleDelete(target: TaskTarget) {
       </div>
       <div v-if="!readonly" class="header-right">
         <NButton size="small" @click="openCreate">
-          <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
+          <template #icon>
+            <NIcon aria-hidden="true"><AddOutline /></NIcon>
+          </template>
           添加
         </NButton>
       </div>
@@ -189,11 +191,7 @@ async function handleDelete(target: TaskTarget) {
           :class="{ completed: isTargetDone(target) }"
         >
           <div class="item-checkbox">
-            <NCheckbox
-              :checked="isTargetDone(target)"
-              :disabled="readonly"
-              @update:checked="handleToggle(target)"
-            />
+            <NCheckbox :checked="isTargetDone(target)" :disabled="readonly" @update:checked="handleToggle(target)" />
           </div>
           <div class="item-content">
             <span class="item-text">{{ target.target }}</span>
@@ -222,21 +220,14 @@ async function handleDelete(target: TaskTarget) {
     >
       <NForm label-placement="top">
         <NFormItem label="检查项内容" required>
-          <NInput
-            v-model:value="editForm.content"
-            type="textarea"
-            :rows="3"
-            placeholder="请输入检查项内容"
-          />
+          <NInput v-model:value="editForm.content" type="textarea" :rows="3" placeholder="请输入检查项内容" />
         </NFormItem>
       </NForm>
 
       <template #footer>
         <NSpace justify="end">
           <NButton @click="editVisible = false">取消</NButton>
-          <NButton type="primary" :loading="submitting" @click="handleSave">
-            保存
-          </NButton>
+          <NButton type="primary" :loading="submitting" @click="handleSave">保存</NButton>
         </NSpace>
       </template>
     </NModal>
@@ -287,7 +278,13 @@ async function handleDelete(target: TaskTarget) {
   padding: 12px;
   background: #f9f9f9;
   border-radius: 6px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .checklist-item:hover {

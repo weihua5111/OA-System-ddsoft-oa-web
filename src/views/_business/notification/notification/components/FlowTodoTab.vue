@@ -8,16 +8,9 @@
  * - v-model 暴露 readFlag，方便父组件统一管理
  */
 import { onMounted, watch } from 'vue';
+import type { SysMessage } from '@/service/api/notification';
 import { useMessageList } from '@/composables/use-message-list';
 import MessageListPanel from './MessageListPanel.vue';
-import type { SysMessage } from '@/service/api/notification';
-
-defineOptions({ name: 'FlowTodoTab' });
-
-interface Props {
-  showRead?: boolean;
-  pageSize?: number;
-}
 
 const props = withDefaults(defineProps<Props>(), {
   showRead: true,
@@ -28,6 +21,13 @@ const emit = defineEmits<{
   (e: 'unreadCountChange', count: number): void;
   (e: 'viewDetails', message: SysMessage): void;
 }>();
+
+defineOptions({ name: 'FlowTodoTab' });
+
+interface Props {
+  showRead?: boolean;
+  pageSize?: number;
+}
 
 const {
   messageList,

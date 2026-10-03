@@ -2,8 +2,10 @@
  * DataSelector 数据选择器组件 单元测试
  * @description 任务迷你表单中选择关联数据的弹窗组件
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import DataSelector from '@/components/DataSelector.vue';
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
@@ -17,8 +19,6 @@ vi.mock('naive-ui', () => ({
     info: vi.fn()
   })
 }));
-
-import DataSelector from '@/components/DataSelector.vue';
 
 const stubComponents = {
   'n-modal': {

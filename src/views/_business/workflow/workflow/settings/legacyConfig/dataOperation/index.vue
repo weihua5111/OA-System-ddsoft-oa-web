@@ -1,16 +1,11 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import { useMessage, NIcon } from 'naive-ui';
-
+import { NIcon, useMessage } from 'naive-ui';
+import { debounce } from 'lodash-es';
+import { getCloums, getTables } from '@/api-legacy/databaseApi';
 import { operators } from '../../definitionConfig/common/dict.js';
 import DatabaseConnectionConfig from '../../definitionConfig/components/DatabaseConnectionConfig.vue';
 import LinkExpression from '../../definitionConfig/linkExpression.vue';
-import { getTables, getCloums } from '@/api-legacy/databaseApi';
-import { debounce } from 'lodash-es';
-
-defineOptions({ name: 'DataOperation' });
-
-const message = useMessage();
 
 const props = defineProps<{
   stepList?: any[];
@@ -24,6 +19,10 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'update:flowSet', val: any[]): void;
 }>();
+
+defineOptions({ name: 'DataOperation' });
+
+const message = useMessage();
 
 const stepList = ref(props.stepList || []);
 const allFlowNodeData = ref(props.allFlowNodeData || {});
@@ -39,7 +38,7 @@ function syncFlowSetToParent() {
 
 watch(
   () => props.flowSet,
-  (val) => {
+  val => {
     flowSet.value = val || [];
   },
   { deep: true }
@@ -73,7 +72,7 @@ const doSearchList = (value: string) => {
     name: data.user,
     password: data.password,
     dataName: data.database,
-    key: value,
+    key: value
   })
     .then((res: any) => {
       if (res.code == 0) {
@@ -100,12 +99,12 @@ const valueTypes = ref([
   { value: 'formComponent', label: '表单字段' },
   { value: 'expression', label: '自动表达式' },
   { value: 'sql', label: 'SQL值' },
-  { value: 'Interface', label: '接口值' },
+  { value: 'Interface', label: '接口值' }
 ]);
 
 const needList = ref([
   { value: 1, label: '需要' },
-  { value: 2, label: '不需要' },
+  { value: 2, label: '不需要' }
 ]);
 
 const actionList = ref([
@@ -114,7 +113,7 @@ const actionList = ref([
   { value: 3, label: '业务到达时' },
   { value: 4, label: '业务离开时' },
   { value: 5, label: '业务超时时' },
-  { value: 6, label: '本步骤首次提交意见时' },
+  { value: 6, label: '本步骤首次提交意见时' }
 ]);
 
 const movementList = ref([
@@ -122,7 +121,7 @@ const movementList = ref([
   { value: 2, label: '编辑数据库数据' },
   { value: 3, label: '新建业务实体' },
   { value: 4, label: '编辑业务实体' },
-  { value: 5, label: '创建数据库表' },
+  { value: 5, label: '创建数据库表' }
 ]);
 
 const businessList = ref([
@@ -133,7 +132,7 @@ const businessList = ref([
   { value: 5, label: '新建文章' },
   { value: 6, label: '新建业务业务' },
   { value: 7, label: '新建表单' },
-  { value: 8, label: '新建合同' },
+  { value: 8, label: '新建合同' }
 ]);
 
 const valueTypeList = ref([
@@ -141,7 +140,7 @@ const valueTypeList = ref([
   { value: 'expression', label: '自动表达式' },
   { value: 'sql', label: 'SQL值' },
   { value: 'fixedVal', label: '固定值' },
-  { value: 'businessForm', label: '业务表单字段' },
+  { value: 'businessForm', label: '业务表单字段' }
 ]);
 
 const showConfigModal = (idx: number) => {
@@ -162,7 +161,7 @@ const changeSheet = (value: string, index: number) => {
     name: data.user,
     password: data.password,
     dataName: data.database,
-    table: value,
+    table: value
   })
     .then((res: any) => {
       if (res.code == 0) {
@@ -180,7 +179,7 @@ const changeSheet = (value: string, index: number) => {
 };
 
 const filterOption = (input: string, option: any) => {
-  return (option.label as string).toLowerCase().indexOf(input.toLowerCase()) >= 0;
+  return (option.label as string).toLowerCase().includes(input.toLowerCase());
 };
 
 const changeMotion = (val: number, idx: number) => {
@@ -188,27 +187,39 @@ const changeMotion = (val: number, idx: number) => {
     flowSet.value[idx].columns = [
       { title: '选择存值表单字段', align: 'center', dataIndex: 'formFields', key: 'formFields', slot: 'formFields' },
       { title: '选择被赋值数据库表字段', dataIndex: 'sqlField', key: 'sqlField', slot: 'sqlField' },
-      { title: '操作', dataIndex: 'action', slot: 'action' },
+      { title: '操作', dataIndex: 'action', slot: 'action' }
     ];
   } else if (val == 2) {
     flowSet.value[idx].columns = [
       { title: '选择存值表单字段', align: 'center', dataIndex: 'formFields', key: 'formFields', slot: 'formFields' },
       { title: '选择被编辑的数据库表字段', dataIndex: 'sqlField', key: 'sqlField', slot: 'sqlField' },
       { title: '设置数据筛选', dataIndex: 'setDataScreen', key: 'setDataScreen', slot: 'setDataScreen' },
-      { title: '操作', dataIndex: 'action', slot: 'action' },
+      { title: '操作', dataIndex: 'action', slot: 'action' }
     ];
   } else if (val == 3) {
     flowSet.value[idx].columns = [
-      { title: '选择新建时默认值来源', align: 'center', dataIndex: 'formFields', key: 'formFields', slot: 'formFields' },
+      {
+        title: '选择新建时默认值来源',
+        align: 'center',
+        dataIndex: 'formFields',
+        key: 'formFields',
+        slot: 'formFields'
+      },
       { title: '选择被默认赋值的字段', dataIndex: 'assignment', key: 'assignment', slot: 'assignment' },
-      { title: '操作', dataIndex: 'action', slot: 'action' },
+      { title: '操作', dataIndex: 'action', slot: 'action' }
     ];
   } else if (val == 4) {
     flowSet.value[idx].columns = [
-      { title: '选择编辑时默认值来源', align: 'center', dataIndex: 'formFields', key: 'formFields', slot: 'formFields' },
+      {
+        title: '选择编辑时默认值来源',
+        align: 'center',
+        dataIndex: 'formFields',
+        key: 'formFields',
+        slot: 'formFields'
+      },
       { title: '选择被修改的字段', dataIndex: 'assignment', key: 'assignment', slot: 'assignment' },
       { title: '设置数据筛选', dataIndex: 'setDataScreen', key: 'setDataScreen', slot: 'setDataScreen' },
-      { title: '操作', dataIndex: 'action', slot: 'action' },
+      { title: '操作', dataIndex: 'action', slot: 'action' }
     ];
   } else if (val == 5) {
     flowSet.value[idx].columns = [
@@ -220,10 +231,10 @@ const changeMotion = (val: number, idx: number) => {
           { title: '设置表字段备注', dataIndex: ' fieldNotes', key: ' fieldNotes', slot: 'fieldNotes' },
           { title: '设置字段类型', dataIndex: 'fieldType', key: 'fieldType', slot: 'fieldType' },
           { title: '设置长度', dataIndex: 'fieldLength', key: 'fieldLength', slot: 'fieldLength' },
-          { title: '字段说明', dataIndex: 'fieldExplain', key: 'fieldExplain', slot: 'fieldExplain' },
-        ],
+          { title: '字段说明', dataIndex: 'fieldExplain', key: 'fieldExplain', slot: 'fieldExplain' }
+        ]
       },
-      { title: '操作', dataIndex: 'action', slot: 'action' },
+      { title: '操作', dataIndex: 'action', slot: 'action' }
     ];
   }
 };
@@ -248,7 +259,7 @@ const copyOperation = (idx: number, index: number) => {
     formFieldIdTwo: '',
     formIdTwo: '',
     formListTwo: [],
-    formFieldListTwo: [],
+    formFieldListTwo: []
   };
   flowSet.value[idx].conditionList.push(JSON.parse(JSON.stringify(obj)));
 };
@@ -261,13 +272,13 @@ const changeStep = (stepId: string, index: number, idx: number) => {
   flowSet.value[idx].conditionList[index].formId = '';
   const flowNodeData = allFlowNodeData.value[stepId];
   if (flowNodeData == undefined) return;
-  const formArr = flowNodeData['form']['formList'];
+  const formArr = flowNodeData.form.formList;
   if (formArr != undefined && formArr != null) {
     const formList: any[] = [];
     const formFieldList: any[] = [];
     for (const i in formArr) {
       if (formArr[i].defaultForm) {
-        const key = formArr[i].formId + '.' + formArr[i].formVersion;
+        const key = `${formArr[i].formId}.${formArr[i].formVersion}`;
         if (i == '0') {
           flowSet.value[idx].conditionList[index].formId = key;
           const fields = formArr[i].fields;
@@ -280,7 +291,7 @@ const changeStep = (stepId: string, index: number, idx: number) => {
           }
           flowSet.value[idx].conditionList[index].formFieldList = formFieldList;
         }
-        formList.push({ label: formArr[i].formName, key: key });
+        formList.push({ label: formArr[i].formName, key });
       }
     }
     flowSet.value[idx].conditionList[index].formList = formList;
@@ -291,13 +302,13 @@ const changeStepValTwo = (stepId: string, index: number, idx: number) => {
   flowSet.value[idx].conditionList[index].formIdTwo = '';
   const flowNodeData = allFlowNodeData.value[stepId];
   if (flowNodeData == undefined) return;
-  const formArr = flowNodeData['form']['formList'];
+  const formArr = flowNodeData.form.formList;
   if (formArr != undefined && formArr != null) {
     const formList: any[] = [];
     const formFieldList: any[] = [];
     for (const i in formArr) {
       if (formArr[i].defaultForm) {
-        const key = formArr[i].formId + '.' + formArr[i].formVersion;
+        const key = `${formArr[i].formId}.${formArr[i].formVersion}`;
         if (i == '0') {
           flowSet.value[idx].conditionList[index].formIdTwo = key;
           const fields = formArr[i].fields;
@@ -310,7 +321,7 @@ const changeStepValTwo = (stepId: string, index: number, idx: number) => {
           }
           flowSet.value[idx].conditionList[index].formFieldListTwo = formFieldList;
         }
-        formList.push({ label: formArr[i].formName, key: key });
+        formList.push({ label: formArr[i].formName, key });
       }
     }
     flowSet.value[idx].conditionList[index].formListTwo = formList;
@@ -321,13 +332,13 @@ const changeStepValBetween = (stepId: string, index: number, idx: number) => {
   flowSet.value[idx].conditionList[index].formIdBetween = '';
   const flowNodeData = allFlowNodeData.value[stepId];
   if (flowNodeData == undefined) return;
-  const formArr = flowNodeData['form']['formList'];
+  const formArr = flowNodeData.form.formList;
   if (formArr != undefined && formArr != null) {
     const formList: any[] = [];
     const formFieldList: any[] = [];
     for (const i in formArr) {
       if (formArr[i].defaultForm) {
-        const key = formArr[i].formId + '.' + formArr[i].formVersion;
+        const key = `${formArr[i].formId}.${formArr[i].formVersion}`;
         if (i == '0') {
           flowSet.value[idx].conditionList[index].formIdBetween = key;
           const fields = formArr[i].fields;
@@ -340,7 +351,7 @@ const changeStepValBetween = (stepId: string, index: number, idx: number) => {
           }
           flowSet.value[idx].conditionList[index].formFieldListBetween = formFieldList;
         }
-        formList.push({ label: formArr[i].formName, key: key });
+        formList.push({ label: formArr[i].formName, key });
       }
     }
     flowSet.value[idx].conditionList[index].formListBetween = formList;
@@ -382,7 +393,7 @@ const copyTableData = (idx: number, index: number) => {
     fieldFormList: [],
     fieldFormFieldList: [],
     fieldStepFormId: '',
-    fieldStepFormFieldId: '',
+    fieldStepFormFieldId: ''
   };
   obj.sqlfieldList = flowSet.value[idx].tableData[0].sqlfieldList;
   flowSet.value[idx].tableData.push(JSON.parse(JSON.stringify(obj)));
@@ -434,13 +445,13 @@ const changeTableStep = (stepId: string, index: number, type: number | string, i
     }
     return;
   }
-  const formArr = flowNodeData['form']['formList'];
+  const formArr = flowNodeData.form.formList;
   if (formArr != undefined && formArr != null) {
     const formList: any[] = [];
     const formFieldList: any[] = [];
     for (const i in formArr) {
       if (formArr[i].defaultForm) {
-        const key = formArr[i].formId + '.' + formArr[i].formVersion;
+        const key = `${formArr[i].formId}.${formArr[i].formVersion}`;
         if (i == '0') {
           if (type == 1) {
             flowSet.value[idx].tableData[index].stepFormId = key;
@@ -460,38 +471,38 @@ const changeTableStep = (stepId: string, index: number, type: number | string, i
             }
             if (type == 1) {
               const stepFormFieldId = flowSet.value[idx].tableData[index].stepFormFieldId;
-              if (stepFormFieldId == '' || typeof stepFormFieldId == 'undefined') {
+              if (stepFormFieldId == '' || typeof stepFormFieldId === 'undefined') {
                 flowSet.value[idx].tableData[index].stepFormFieldId = fields[0].fieldId;
               }
               flowSet.value[idx].tableData[index].formFieldList = formFieldList;
             } else if (type == 2) {
               const stepFormFieldIdTwo = flowSet.value[idx].tableData[index].stepFormFieldIdTwo;
-              if (stepFormFieldIdTwo == '' || typeof stepFormFieldIdTwo == 'undefined') {
+              if (stepFormFieldIdTwo == '' || typeof stepFormFieldIdTwo === 'undefined') {
                 flowSet.value[idx].tableData[index].stepFormFieldIdTwo = fields[0].fieldId;
               }
               flowSet.value[idx].tableData[index].formFieldListTwo = formFieldList;
             } else if (type == 3) {
               const stepFormFieldIdThree = flowSet.value[idx].tableData[index].stepFormFieldIdThree;
-              if (stepFormFieldIdThree == '' || typeof stepFormFieldIdThree == 'undefined') {
+              if (stepFormFieldIdThree == '' || typeof stepFormFieldIdThree === 'undefined') {
                 flowSet.value[idx].tableData[index].stepFormFieldIdThree = fields[0].fieldId;
               }
               flowSet.value[idx].tableData[index].stepFormFieldListThree = formFieldList;
             } else if (type == 4) {
               const fieldStepFormFieldId = flowSet.value[idx].tableData[index].fieldStepFormFieldId;
-              if (fieldStepFormFieldId == '' || typeof fieldStepFormFieldId == 'undefined') {
+              if (fieldStepFormFieldId == '' || typeof fieldStepFormFieldId === 'undefined') {
                 flowSet.value[idx].tableData[index].fieldStepFormFieldId = fields[0].fieldId;
               }
               flowSet.value[idx].tableData[index].stepFormFieldListThree = formFieldList;
             } else if (type == 'Between') {
               const stepFormFieldIdBetween = flowSet.value[idx].tableData[index].stepFormFieldIdBetween;
-              if (stepFormFieldIdBetween == '' || typeof stepFormFieldIdBetween == 'undefined') {
+              if (stepFormFieldIdBetween == '' || typeof stepFormFieldIdBetween === 'undefined') {
                 flowSet.value[idx].tableData[index].stepFormFieldIdBetween = fields[0].fieldId;
               }
               flowSet.value[idx].tableData[index].stepFormFieldListBetween = formFieldList;
             }
           }
         }
-        formList.push({ label: formArr[i].formName, key: key });
+        formList.push({ label: formArr[i].formName, key });
       }
     }
     if (type == 1) {
@@ -509,8 +520,8 @@ const changeTableStep = (stepId: string, index: number, type: number | string, i
 };
 
 const setLinkExp = (values: any) => {
-  const index = values['index'];
-  const linkExpressionValue = values['linkExpression'];
+  const index = values.index;
+  const linkExpressionValue = values.linkExpression;
   if (selectType.value == 'condition') {
     flowSet.value[selectIdx.value].conditionList[index].expression = linkExpressionValue;
   } else if (selectType.value == 'expressionTwo') {
@@ -560,7 +571,7 @@ const copyFlowSet = () => {
     columns: [
       { title: '选择存值表单字段', align: 'center', dataIndex: 'formFields', key: 'formFields', slot: 'formFields' },
       { title: '选择被赋值数据库表字段', dataIndex: 'sqlField', key: 'sqlField', slot: 'sqlField' },
-      { title: '操作', dataIndex: 'action', slot: 'action' },
+      { title: '操作', dataIndex: 'action', slot: 'action' }
     ],
     conditionList: [
       {
@@ -579,8 +590,8 @@ const copyFlowSet = () => {
         formFieldIdTwo: '',
         formIdTwo: '',
         formListTwo: [],
-        formFieldListTwo: [],
-      },
+        formFieldListTwo: []
+      }
     ],
     tableData: [
       {
@@ -613,9 +624,9 @@ const copyFlowSet = () => {
         fieldFormList: [],
         fieldFormFieldList: [],
         fieldStepFormId: '',
-        fieldStepFormFieldId: '',
-      },
-    ],
+        fieldStepFormFieldId: ''
+      }
+    ]
   };
   flowSet.value.push(JSON.parse(JSON.stringify(obj)));
 };
@@ -626,14 +637,14 @@ const deleteflowSet = (idx: number) => {
 </script>
 
 <template>
-  <n-form>
-    <n-card v-for="(items, idx) in flowSet" :key="idx" style="margin-top: 10px">
+  <NForm>
+    <NCard v-for="(items, idx) in flowSet" :key="idx" style="margin-top: 10px">
       <div style="margin-left: 20px; margin-bottom: 15px">
         动作类型：
-        <n-select
+        <NSelect
+          v-model:value="items.action"
           style="width: 150px"
           placeholder="请选择"
-          v-model:value="items.action"
           :options="actionList"
           clearable
           filterable
@@ -641,11 +652,11 @@ const deleteflowSet = (idx: number) => {
           :style="{ minWidth: '180px', overflow: 'auto' }"
           class="mgr10"
         />
-        <n-select
+        <NSelect
           v-if="items.action == 1"
+          v-model:value="items.button"
           style="width: 150px"
           placeholder="选择按钮"
-          v-model:value="items.button"
           :options="stepAppendFunDefineList"
           clearable
           filterable
@@ -654,12 +665,12 @@ const deleteflowSet = (idx: number) => {
           class="mgr10"
         />
       </div>
-      <div style="margin-left: 20px; margin-bottom: 15px" v-for="(item, index) in items.conditionList" :key="index">
+      <div v-for="(item, index) in items.conditionList" :key="index" style="margin-left: 20px; margin-bottom: 15px">
         <template>
           是否需要条件:
-          <n-select
-            style="width: 100px"
+          <NSelect
             v-model:value="item.isNeed"
+            style="width: 100px"
             :options="needList"
             clearable
             filterable
@@ -668,22 +679,22 @@ const deleteflowSet = (idx: number) => {
             class="mgr10"
           />
           当
-          <n-select
+          <NSelect
+            v-model:value="item.stepId"
             placeholder="选择步骤"
             style="width: 120px; margin-left: 10px"
-            v-model:value="item.stepId"
             :options="stepList"
-            @update:value="changeStep(item.stepId, index, idx)"
             clearable
             filterable
             :filter="filterOption"
             :style="{ minWidth: '180px', overflow: 'auto' }"
             class="mgr10"
+            @update:value="changeStep(item.stepId, index, idx)"
           />
-          <n-select
+          <NSelect
+            v-model:value="item.formId"
             placeholder="请选择表单"
             style="width: 120px"
-            v-model:value="item.formId"
             :options="item.formList"
             clearable
             filterable
@@ -691,10 +702,10 @@ const deleteflowSet = (idx: number) => {
             :style="{ minWidth: '180px', overflow: 'auto' }"
             class="mgr10"
           />
-          <n-select
+          <NSelect
+            v-model:value="item.formFieldId"
             placeholder="请选择字段"
             style="width: 120px"
-            v-model:value="item.formFieldId"
             :options="item.formFieldList"
             clearable
             filterable
@@ -703,67 +714,79 @@ const deleteflowSet = (idx: number) => {
             class="mgr10"
           />
           的值
-          <n-select
+          <NSelect
+            v-model:value="item.operator"
             placeholder="请选择运算符"
             style="width: 120px"
-            v-model:value="item.operator"
             :options="operators"
-            @update:value="changeOperators('stepRouter', item.operator, index)"
             clearable
             filterable
             :filter="filterOption"
             class="mgr10"
+            @update:value="changeOperators('stepRouter', item.operator, index)"
           />
-          <template v-if="item.operator == 'BETWEEN'"> 值1： </template>
-          <n-select
+          <template v-if="item.operator == 'BETWEEN'">值1：</template>
+          <NSelect
+            v-model:value="item.valType"
             placeholder="请选择表达式"
             style="width: 120px"
-            v-model:value="item.valType"
             :options="valueTypes"
-            @update:value="changeValueTypes('stepRouter', item.valType, index, idx)"
             clearable
             filterable
             :filter="filterOption"
             class="mgr10"
+            @update:value="changeValueTypes('stepRouter', item.valType, index, idx)"
           />
-          <n-input placeholder="输入固定值" style="width: 220px" v-if="item.valType == 'fixedVal'" v-model:value="item.fixedVal" class="mgr10"></n-input>
-          <n-input placeholder="输入SQL值" style="width: 220px" v-if="item.valType == 'sql'" v-model:value="item.sqlVal" class="mgr10"></n-input>
-          <n-input
-            placeholder="输入接口值"
+          <NInput
+            v-if="item.valType == 'fixedVal'"
+            v-model:value="item.fixedVal"
+            placeholder="输入固定值"
             style="width: 220px"
+            class="mgr10"
+          ></NInput>
+          <NInput
+            v-if="item.valType == 'sql'"
+            v-model:value="item.sqlVal"
+            placeholder="输入SQL值"
+            style="width: 220px"
+            class="mgr10"
+          ></NInput>
+          <NInput
             v-if="item.valType == 'Interface'"
             v-model:value="item.InterfaceVal"
+            placeholder="输入接口值"
+            style="width: 220px"
             class="mgr10"
-          ></n-input>
+          ></NInput>
 
           <template v-if="item.valType == 'expression'">
-            <n-input
+            <NInput
+              v-model:value="item.expression"
               placeholder="输入表达式"
               style="width: 220px; margin-top: 5px"
-              v-model:value="item.expression"
               readonly
-              @click="showLinkExpression(index, 'condition', idx)"
               class="mgr10"
-            ></n-input>
+              @click="showLinkExpression(index, 'condition', idx)"
+            ></NInput>
           </template>
-          <n-select
-            placeholder="选择步骤"
-            style="width: 120px; margin-top: 3px"
+          <NSelect
             v-if="item.valType == 'formComponent'"
             v-model:value="item.stepIdTwo"
+            placeholder="选择步骤"
+            style="width: 120px; margin-top: 3px"
             :options="stepList"
-            @update:value="changeStepValTwo(item.stepIdTwo, index, idx)"
             clearable
             filterable
             :filter="filterOption"
             :style="{ minWidth: '180px', overflow: 'auto' }"
             class="mgr10"
+            @update:value="changeStepValTwo(item.stepIdTwo, index, idx)"
           />
-          <n-select
-            placeholder="请选择表单"
-            style="width: 120px"
+          <NSelect
             v-if="item.valType == 'formComponent'"
             v-model:value="item.formIdTwo"
+            placeholder="请选择表单"
+            style="width: 120px"
             :options="item.formListTwo"
             clearable
             filterable
@@ -771,11 +794,11 @@ const deleteflowSet = (idx: number) => {
             :style="{ minWidth: '180px', overflow: 'auto' }"
             class="mgr10"
           />
-          <n-select
-            placeholder="请选择字段"
-            style="width: 100px"
+          <NSelect
             v-if="item.valType == 'formComponent'"
             v-model:value="item.formFieldIdTwo"
+            placeholder="请选择字段"
+            style="width: 100px"
             :options="item.formFieldListTwo"
             clearable
             filterable
@@ -785,50 +808,56 @@ const deleteflowSet = (idx: number) => {
           />
           <template v-if="item.operator == 'BETWEEN'">
             与 值2：
-            <n-input
-              placeholder="输入固定值"
-              style="width: 220px"
+            <NInput
               v-if="item.valType == 'fixedVal'"
               v-model:value="item.fixedValTwo"
-              class="mgr10"
-            ></n-input>
-            <n-input placeholder="输入SQL值" style="width: 220px" v-if="item.valType == 'sql'" v-model:value="item.sqlValTwo" class="mgr10"></n-input>
-            <n-input
-              placeholder="输入接口值"
+              placeholder="输入固定值"
               style="width: 220px"
+              class="mgr10"
+            ></NInput>
+            <NInput
+              v-if="item.valType == 'sql'"
+              v-model:value="item.sqlValTwo"
+              placeholder="输入SQL值"
+              style="width: 220px"
+              class="mgr10"
+            ></NInput>
+            <NInput
               v-if="item.valType == 'Interface'"
               v-model:value="item.InterfaceValTwo"
+              placeholder="输入接口值"
+              style="width: 220px"
               class="mgr10"
-            ></n-input>
+            ></NInput>
 
             <template v-if="item.valType == 'expression'">
-              <n-input
+              <NInput
+                v-model:value="item.expressionTwo"
                 placeholder="输入表达式"
                 style="width: 220px; margin-top: 5px"
-                v-model:value="item.expressionTwo"
                 readonly
-                @click="showLinkExpression(index, 'expressionTwo', idx)"
                 class="mgr10"
-              ></n-input>
+                @click="showLinkExpression(index, 'expressionTwo', idx)"
+              ></NInput>
             </template>
-            <n-select
-              placeholder="选择步骤"
-              style="width: 120px; margin-top: 3px"
+            <NSelect
               v-if="item.valType == 'formComponent'"
               v-model:value="item.stepIdBetween"
+              placeholder="选择步骤"
+              style="width: 120px; margin-top: 3px"
               :options="stepList"
-              @update:value="changeStepValBetween(item.stepIdBetween, index, idx)"
               clearable
               filterable
               :filter="filterOption"
               :style="{ minWidth: '180px', overflow: 'auto' }"
               class="mgr10"
+              @update:value="changeStepValBetween(item.stepIdBetween, index, idx)"
             />
-            <n-select
-              placeholder="请选择表单"
-              style="width: 120px"
+            <NSelect
               v-if="item.valType == 'formComponent'"
               v-model:value="item.formIdBetween"
+              placeholder="请选择表单"
+              style="width: 120px"
               :options="item.formListBetween"
               clearable
               filterable
@@ -836,11 +865,11 @@ const deleteflowSet = (idx: number) => {
               :style="{ minWidth: '180px', overflow: 'auto' }"
               class="mgr10"
             />
-            <n-select
-              placeholder="请选择字段"
-              style="width: 100px"
+            <NSelect
               v-if="item.valType == 'formComponent'"
               v-model:value="item.formFieldIdBetween"
+              placeholder="请选择字段"
+              style="width: 100px"
               :options="item.formFieldListBetween"
               clearable
               filterable
@@ -849,83 +878,89 @@ const deleteflowSet = (idx: number) => {
               class="mgr10"
             />
           </template>
-          <n-icon :component="AddOutline" style="margin-left: 5px" @click="copyOperation(idx, index)" aria-hidden="true" />
-          <n-icon
+          <NIcon
+            :component="AddOutline"
+            style="margin-left: 5px"
+            aria-hidden="true"
+            @click="copyOperation(idx, index)"
+          />
+          <NIcon
+            v-if="items.conditionList.length > 1"
             :component="RemoveOutline"
             style="margin-left: 5px"
             :style="{ color: 'red' }"
-            v-if="items.conditionList.length > 1" aria-hidden="true"
+            aria-hidden="true"
             @click="deleteStepRouter(idx, index)"
           />
         </template>
       </div>
       <div style="margin-left: 20px">
         选择动作：
-        <n-select
+        <NSelect
+          v-model:value="items.movement"
           placeholder="请选择"
           style="width: 200px"
-          v-model:value="items.movement"
           :options="movementList"
           clearable
           filterable
-          @update:value="changeMotion(items.movement, idx)"
           :filter="filterOption"
           :style="{ minWidth: '180px', overflow: 'auto' }"
           class="mgr10"
+          @update:value="changeMotion(items.movement, idx)"
         />
         <template v-if="items.movement != 3 && items.movement != 4">
           <a href="#">设置连接：</a>
-          <n-input
-            readonly
+          <NInput
             v-model:value="items.databaseConnectionConfig.database"
+            readonly
             placeholder="点击设置"
             style="width: 200px; margin-left: 10px"
-            @click="showConfigModal(idx)"
             class="mgr10"
+            @click="showConfigModal(idx)"
           />
           <template v-if="items.databaseConnectionConfig && items.movement != 5">
             选择表
-            <n-select
+            <NSelect
+              v-model:value="items.sheet"
               placeholder="请输入表名"
               style="width: 200px; margin-left: 10px"
-              v-model:value="items.sheet"
               :options="dataSheet.map(i => ({ label: i['TABLES.TABLE_NAME'], value: i['TABLES.TABLE_NAME'] }))"
               clearable
               filterable
               :show-arrow="false"
               :filter="() => false"
-              @update:value="changeSheet(items.sheet, idx)"
               :loading="fetching"
               :style="{ minWidth: '180px', overflow: 'auto' }"
+              @update:value="changeSheet(items.sheet, idx)"
             />
           </template>
           <template v-if="items.databaseConnectionConfig && items.movement == 5">
             设置表名
-            <n-input placeholder="输入表名" style="width: 200px" v-model:value="items.sheet"></n-input>
+            <NInput v-model:value="items.sheet" placeholder="输入表名" style="width: 200px"></NInput>
             设置表说明
-            <n-input placeholder="输入表说明" style="width: 200px" v-model:value="items.explain"></n-input>
+            <NInput v-model:value="items.explain" placeholder="输入表说明" style="width: 200px"></NInput>
           </template>
         </template>
         <template v-else>
           选择新建业务实体：
-          <n-select
+          <NSelect
+            v-model:value="items.businessType"
             placeholder="请选择"
             style="width: 200px"
-            v-model:value="items.businessType"
             :options="businessList"
             clearable
             filterable
-            @update:value="selectBusiness(items.businessType, idx)"
             :filter="filterOption"
             :style="{ minWidth: '180px', overflow: 'auto' }"
             class="mgr10"
+            @update:value="selectBusiness(items.businessType, idx)"
           />
           <template v-if="items.businessType == 6">
             设置启动业务时发起人：
-            <n-select
+            <NSelect
+              v-model:value="items.valueType"
               placeholder="请选择值来源类型"
               style="width: 200px"
-              v-model:value="items.valueType"
               :options="valueTypeList"
               clearable
               filterable
@@ -937,27 +972,28 @@ const deleteflowSet = (idx: number) => {
         </template>
       </div>
       <div style="margin-left: 20px; margin-top: 20px">
-        <n-data-table bordered :columns="items.columns" :data="items.tableData" :pagination="false" />
+        <NDataTable bordered :columns="items.columns" :data="items.tableData" :pagination="false" />
       </div>
-      <database-connection-config
-        @confirm="confirm"
+      <DatabaseConnectionConfig
+        ref="connectConfig"
         :visible.sync="items.showConnectConfigModal"
         :data="items.databaseConnectionConfig"
-        ref="connectConfig"
+        @confirm="confirm"
       />
       <div style="margin-top: 20px">
-        <n-icon :component="AddOutline" style="margin-left: 5px" @click="copyFlowSet" aria-hidden="true" />
-        <n-icon
+        <NIcon :component="AddOutline" style="margin-left: 5px" aria-hidden="true" @click="copyFlowSet" />
+        <NIcon
+          v-if="flowSet.length > 1"
           :component="RemoveOutline"
           style="margin-left: 5px"
           :style="{ color: 'red' }"
-          v-if="flowSet.length > 1" aria-hidden="true"
+          aria-hidden="true"
           @click="deleteflowSet(idx)"
         />
       </div>
-    </n-card>
+    </NCard>
     <LinkExpression ref="linkExpressionModal" @confirm="setLinkExp" />
-  </n-form>
+  </NForm>
 </template>
 
 <style lang="less" scoped>

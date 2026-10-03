@@ -2,7 +2,7 @@
  * IM WebSocket 实时通信服务测试
  * 测试 src/utils/im-websocket.ts 中的 WebSocket 服务
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type WsMessageType = 'chat' | 'system' | 'ack' | 'heartbeat' | 'read' | 'withdraw' | 'typing';
 
@@ -73,7 +73,7 @@ class MockImWebSocketService {
     this.send({
       type: 'chat',
       data,
-      timestamp: Date.now(),
+      timestamp: Date.now()
     });
   }
 
@@ -81,7 +81,7 @@ class MockImWebSocketService {
     this.send({
       type: 'read',
       data: { msgId, toUserId },
-      timestamp: Date.now(),
+      timestamp: Date.now()
     });
   }
 
@@ -89,7 +89,7 @@ class MockImWebSocketService {
     this.send({
       type: 'typing',
       data: { toUserId },
-      timestamp: Date.now(),
+      timestamp: Date.now()
     });
   }
 
@@ -131,7 +131,7 @@ class MockImWebSocketService {
       clearTimeout(this.reconnectTimer);
     }
 
-    const delay = Math.min(1000 * Math.pow(2, this.reconnectAttempts), 30000);
+    const delay = Math.min(1000 * 2 ** this.reconnectAttempts, 30000);
     this.reconnectAttempts++;
 
     this.reconnectTimer = setTimeout(() => {
@@ -272,7 +272,7 @@ describe('工具: im-websocket IM WebSocket 实时通信', () => {
         content: 'Hello World',
         contentType: 'text',
         cid: 'cid-001',
-        replyInfo: undefined,
+        replyInfo: undefined
       };
 
       service.sendChatMessage(chatData);
@@ -291,7 +291,7 @@ describe('工具: im-websocket IM WebSocket 实时通信', () => {
         type: 'friend',
         content: 'test',
         contentType: 'text',
-        cid: 'c1',
+        cid: 'c1'
       });
 
       const after = Date.now();
@@ -310,7 +310,7 @@ describe('工具: im-websocket IM WebSocket 实时通信', () => {
         content: 'reply message',
         contentType: 'text',
         cid: 'c2',
-        replyInfo,
+        replyInfo
       });
 
       const msg = service.messageQueue[0] as WsMessage;
@@ -521,7 +521,7 @@ describe('工具: im-websocket IM WebSocket 实时通信', () => {
         type: 'friend',
         content: '消息内容',
         contentType: 'text',
-        timestamp: Date.now(),
+        timestamp: Date.now()
       };
 
       expect(chatData.msgId).toBe('msg-001');
@@ -539,7 +539,7 @@ describe('工具: im-websocket IM WebSocket 实时通信', () => {
         type: 'group',
         content: '群消息',
         contentType: 'text',
-        timestamp: Date.now(),
+        timestamp: Date.now()
       };
 
       expect(chatData.type).toBe('group');
@@ -558,7 +558,7 @@ describe('工具: im-websocket IM WebSocket 实时通信', () => {
         contentType: 'text',
         timestamp: Date.now(),
         cid: 'client-id-001',
-        replyInfo: { replyId: 'orig-msg' },
+        replyInfo: { replyId: 'orig-msg' }
       };
 
       expect(chatData.cid).toBe('client-id-001');
@@ -577,7 +577,7 @@ describe('工具: im-websocket IM WebSocket 实时通信', () => {
           type: 'friend',
           content: `message ${i}`,
           contentType: 'text',
-          cid: `c${i}`,
+          cid: `c${i}`
         });
       }
 

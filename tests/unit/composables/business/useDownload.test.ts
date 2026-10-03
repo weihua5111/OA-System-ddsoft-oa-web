@@ -2,7 +2,7 @@
  * useDownload Hook 测试
  * 测试文件下载功能
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock 依赖
 vi.mock('streamsaver', () => ({
@@ -132,7 +132,7 @@ describe('useDownload', () => {
       await download.download('/api/export', { id: 1 }, 'test.xlsx');
 
       const fetchCall = mockFetch.mock.calls[0];
-      expect(fetchCall[1].headers['Authorization']).toBe('Bearer mock-token');
+      expect(fetchCall[1].headers.Authorization).toBe('Bearer mock-token');
     });
 
     it('响应状态非 200 时应该抛出错误', async () => {

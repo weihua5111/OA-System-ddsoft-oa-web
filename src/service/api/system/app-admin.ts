@@ -300,7 +300,7 @@ export function fetchGetAppByClassifyIds(params: { groupIds: string }) {
 
 // ========== 应用 API ==========
 
-/** 获取应用列表（带角标）*/
+/** 获取应用列表（带角标） */
 export function fetchGetAppList(params?: AppSearchParams) {
   return request<App[]>({
     url: '/sys/form/app/findSubscriptAppList',
@@ -364,7 +364,7 @@ export function fetchDeleteApp(ids: string | number | (string | number)[]) {
   });
 }
 
-/** 初始化应用（记录使用）*/
+/** 初始化应用（记录使用） */
 export function fetchInitApp(appId: string | number, source?: string) {
   return request<void>({
     url: '/sys/form/app/initApp',
@@ -425,7 +425,9 @@ export function fetchGetAppBadgeCount(appIds: (string | number)[]) {
 
 /** 获取字典子选项 */
 export function fetchGetDictOptions(value: string) {
-  return request<{ id?: string | number; name?: string; text?: string; value?: string; label?: string; children?: any[] }[]>({
+  return request<
+    { id?: string | number; name?: string; text?: string; value?: string; label?: string; children?: any[] }[]
+  >({
     url: '/admin/api/dict/getSubclassListValue',
     method: 'get',
     params: { value }
@@ -434,7 +436,9 @@ export function fetchGetDictOptions(value: string) {
 
 /** 获取旧应用字典子选项 */
 export function fetchGetLegacyDictOptions(value: string) {
-  return request<{ id?: string | number; name?: string; text?: string; value?: string; label?: string; children?: any[] }[]>({
+  return request<
+    { id?: string | number; name?: string; text?: string; value?: string; label?: string; children?: any[] }[]
+  >({
     url: '/admin/api/dict/getSubclassListValue',
     method: 'get',
     params: { value }
@@ -462,7 +466,7 @@ export function fetchGetFlowStepList(procId: string | number) {
 
 // ========== 表格 API ==========
 
-/** 获取可用表格列表*/
+/** 获取可用表格列表 */
 export function fetchGetTableDesignList() {
   return request<{ formId: string | number; tableName: string }[]>({
     url: '/fe/tableDesign/findPage',
@@ -470,7 +474,7 @@ export function fetchGetTableDesignList() {
   });
 }
 
-/** 获取表格选择器列表*/
+/** 获取表格选择器列表 */
 export function fetchGetDataSelectorList() {
   return request<{ orderId: string | number; name: string; type: string }[]>({
     url: '/fe/excel/dataSelector/list',

@@ -4,16 +4,14 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/system-design', () => ({
-  fetchGetSystemDesignList: vi.fn(),
+  fetchGetSystemDesignList: vi.fn()
 }));
 
-const routes = [
-  { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-];
+const routes = [{ path: '/', name: 'home', component: { template: '<div>Home</div>' } }];
 
 describe('SplideCarousel - 组件初始化测试', () => {
   let router: ReturnType<typeof createRouter>;
@@ -26,7 +24,7 @@ describe('SplideCarousel - 组件初始化测试', () => {
   it('应正确初始化轮播数据', () => {
     const slides = [
       { id: 1, image: 'slide1.jpg', title: 'Slide 1' },
-      { id: 2, image: 'slide2.jpg', title: 'Slide 2' },
+      { id: 2, image: 'slide2.jpg', title: 'Slide 2' }
     ];
     expect(slides).toHaveLength(2);
   });
@@ -79,7 +77,9 @@ describe('SplideCarousel - 导航功能测试', () => {
 
   it('应正确跳转到指定页', () => {
     let currentIndex = 0;
-    const goToSlide = (index: number) => { currentIndex = index; };
+    const goToSlide = (index: number) => {
+      currentIndex = index;
+    };
     goToSlide(3);
     expect(currentIndex).toBe(3);
   });
@@ -136,13 +136,15 @@ describe('SplideCarousel - 指示器测试', () => {
 describe('SplideCarousel - 事件处理测试', () => {
   it('应正确触发点击事件', () => {
     let clicked = false;
-    const handleClick = () => { clicked = true; };
+    const handleClick = () => {
+      clicked = true;
+    };
     handleClick();
     expect(clicked).toBe(true);
   });
 
   it('应正确处理拖拽事件', () => {
-    const handleDrag = (deltaX: number) => deltaX > 50 ? 'next' : 'stay';
+    const handleDrag = (deltaX: number) => (deltaX > 50 ? 'next' : 'stay');
     expect(handleDrag(100)).toBe('next');
     expect(handleDrag(30)).toBe('stay');
   });
@@ -155,7 +157,7 @@ describe('SplideCarousel - 数据加载测试', () => {
     const { fetchGetSystemDesignList } = await import('@/service/api/system-design');
     (fetchGetSystemDesignList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [{ id: 1, image: 'slide.jpg' }] },
+      data: { list: [{ id: 1, image: 'slide.jpg' }] }
     });
 
     const result = await fetchGetSystemDesignList({ pageNum: 1, pageSize: 10 });

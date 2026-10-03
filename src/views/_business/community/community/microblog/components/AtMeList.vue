@@ -3,9 +3,8 @@
  * @我的列表组件
  * @author chenweihua
  */
-import { ref, onMounted } from 'vue';
-import { NModal, NEmpty, NSpin, NAvatar, NButton, NBadge } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NAvatar, NBadge, NButton, NEmpty, NModal, NSpin } from 'naive-ui';
 import type { CommunityWeibo } from '@/service/api/community/types';
 
 defineOptions({ name: 'AtMeList' });
@@ -74,7 +73,7 @@ function formatTime(time?: string): string {
   const date = new Date(time);
   const now = new Date();
   const diff = now.getTime() - date.getTime();
-  
+
   if (diff < 60000) return '刚刚';
   if (diff < 3600000) return `${Math.floor(diff / 60000)}分钟前`;
   if (diff < 86400000) return `${Math.floor(diff / 3600000)}小时前`;
@@ -85,51 +84,56 @@ defineExpose({ open, close });
 </script>
 
 <template>
-  <n-modal
-    v-model:show="visible"
-    preset="card"
-    title="@我的"
-    style="width: 600px"
-    :mask-closable="false"
-  >
+  <NModal v-model:show="visible" preset="card" title="@我的" style="width: 600px" :mask-closable="false">
     <div class="at-me-list">
-      <n-spin :show="loading">
+      <NSpin :show="loading">
         <div class="at-me-items">
-          <div v-for="item in atMeList" :key="item.id" class="at-me-item" @click="goToDetail(item.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <div class="user-info" @click.stop="goToUserPage(item.userId)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <n-avatar
-                v-if="item.userPhoto"
-                :src="item.userPhoto"
-                :size="44"
-                round
-              />
-              <n-avatar v-else :size="44" round>
+          <div
+            v-for="item in atMeList"
+            :key="item.id"
+            class="at-me-item"
+            role="button"
+            tabindex="0"
+            @click="goToDetail(item.id)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <div
+              class="user-info"
+              role="button"
+              tabindex="0"
+              @click.stop="goToUserPage(item.userId)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <NAvatar v-if="item.userPhoto" :src="item.userPhoto" :size="44" round />
+              <NAvatar v-else :size="44" round>
                 <icon-park-outline-user />
-              </n-avatar>
+              </NAvatar>
             </div>
             <div class="item-content">
               <div class="item-header">
                 <span class="user-name">{{ item.userName }}</span>
                 <span class="at-time">{{ formatTime(item.createTime) }}</span>
               </div>
-              <div class="article-title" v-if="item.articleTitle">
+              <div v-if="item.articleTitle" class="article-title">
                 {{ item.articleTitle }}
               </div>
               <div class="item-text" v-html="item.content"></div>
             </div>
           </div>
 
-          <n-empty v-if="atMeList.length === 0 && !loading" description="暂无@提醒" />
+          <NEmpty v-if="atMeList.length === 0 && !loading" description="暂无@提醒" />
         </div>
-      </n-spin>
+      </NSpin>
     </div>
 
     <template #footer>
-      <n-space justify="end">
-        <n-button @click="close">关闭</n-button>
-      </n-space>
+      <NSpace justify="end">
+        <NButton @click="close">关闭</NButton>
+      </NSpace>
     </template>
-  </n-modal>
+  </NModal>
 </template>
 
 <style scoped>

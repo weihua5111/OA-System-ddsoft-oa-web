@@ -17,27 +17,7 @@
  */
 import { defineOptions } from 'vue';
 import { ref, watch } from 'vue';
-import { NForm, NFormItem, NRadio, NRadioGroup, NCheckbox, NInputNumber, NSelect } from 'naive-ui';
-
-
-defineOptions({ name: 'CollaborationPanel' });
-
-// ==================== 接口定义 ====================
-
-interface Props {
-  signOrder?: string;
-  signNoticeRule?: string;
-  sponsorSubmitRule?: string;
-  signApprovalNum?: number;
-  signApprovalRate?: number;
-  forceSubmitFlag?: boolean;
-  notSponsorSubmitRule?: string;
-  assignApprovalUserIndex?: number;
-  assignApprovalUser?: string;
-  signOpinionOption?: boolean;
-  signOpinionMaskFlag?: boolean;
-  participantList?: Array<{ label: string; value: string }>;
-}
+import { NCheckbox, NForm, NFormItem, NInputNumber, NRadio, NRadioGroup, NSelect } from 'naive-ui';
 
 const props = withDefaults(defineProps<Props>(), {
   signOrder: 'free',
@@ -67,6 +47,25 @@ const emit = defineEmits<{
   (e: 'update:signOpinionOption', value: boolean): void;
   (e: 'update:signOpinionMaskFlag', value: boolean): void;
 }>();
+
+defineOptions({ name: 'CollaborationPanel' });
+
+// ==================== 接口定义 ====================
+
+interface Props {
+  signOrder?: string;
+  signNoticeRule?: string;
+  sponsorSubmitRule?: string;
+  signApprovalNum?: number;
+  signApprovalRate?: number;
+  forceSubmitFlag?: boolean;
+  notSponsorSubmitRule?: string;
+  assignApprovalUserIndex?: number;
+  assignApprovalUser?: string;
+  signOpinionOption?: boolean;
+  signOpinionMaskFlag?: boolean;
+  participantList?: Array<{ label: string; value: string }>;
+}
 
 // ==================== 本地状态（与父组件扁平变量一一对应） ====================
 
@@ -135,54 +134,76 @@ function setSignMaskOption() {
 
 /** NSelect 过滤函数 */
 function filterOption(input: string, option: { label: string }) {
-  return option.label.toLowerCase().indexOf(input.toLowerCase()) !== -1;
+  return option.label.toLowerCase().includes(input.toLowerCase());
 }
 
 // ==================== 监听props变化（切换步骤时从父组件同步新值） ====================
 
 watch(
   () => props.signOrder,
-  (v) => { signOrder.value = v || 'free'; }
+  v => {
+    signOrder.value = v || 'free';
+  }
 );
 watch(
   () => props.signNoticeRule,
-  (v) => { signNoticeRule.value = v || 'all'; }
+  v => {
+    signNoticeRule.value = v || 'all';
+  }
 );
 watch(
   () => props.sponsorSubmitRule,
-  (v) => { sponsorSubmitRule.value = v || 'signApprovalRate_radio'; }
+  v => {
+    sponsorSubmitRule.value = v || 'signApprovalRate_radio';
+  }
 );
 watch(
   () => props.signApprovalNum,
-  (v) => { signApprovalNum.value = v ?? 1; }
+  v => {
+    signApprovalNum.value = v ?? 1;
+  }
 );
 watch(
   () => props.signApprovalRate,
-  (v) => { signApprovalRate.value = v ?? 100; }
+  v => {
+    signApprovalRate.value = v ?? 100;
+  }
 );
 watch(
   () => props.forceSubmitFlag,
-  (v) => { forceSubmitFlag.value = !!v; }
+  v => {
+    forceSubmitFlag.value = Boolean(v);
+  }
 );
 watch(
   () => props.notSponsorSubmitRule,
-  (v) => { notSponsorSubmitRule.value = v || 'lastApprovalUser'; }
+  v => {
+    notSponsorSubmitRule.value = v || 'lastApprovalUser';
+  }
 );
 watch(
   () => props.assignApprovalUserIndex,
-  (v) => { assignApprovalUserIndex.value = v ?? 1; }
+  v => {
+    assignApprovalUserIndex.value = v ?? 1;
+  }
 );
 watch(
   () => props.assignApprovalUser,
-  (v) => { assignApprovalUser.value = v || ''; }
+  v => {
+    assignApprovalUser.value = v || '';
+  }
 );
 watch(
   () => props.signOpinionOption,
-  (v) => { signOpinionOption.value = v !== undefined ? v : true; }
+  v => {
+    signOpinionOption.value = v !== undefined ? v : true;
+  }
 );
 watch(
   () => props.signOpinionMaskFlag,
-  (v) => { signOpinionMaskFlag.value = !!v; }
+  v => {
+    signOpinionMaskFlag.value = Boolean(v);
+  }
 );
 </script>
 
@@ -190,7 +211,7 @@ watch(
   <NForm layout="vertical" style="height: 85vh">
     <!-- 会签顺序 - 【对齐tr: 第3301-3307行】 -->
     <NFormItem label="会签顺序:" style="margin-top: 15px">
-      <NRadioGroup :value="signOrder" style="margin-left: 20px" @update:value="setSignOrder" class="collab-radio-group">
+      <NRadioGroup :value="signOrder" style="margin-left: 20px" class="collab-radio-group" @update:value="setSignOrder">
         <NRadio value="free">自由审批</NRadio>
         <NRadio value="queue">顺序审批</NRadio>
         <NRadio value="reverse">逆序审批</NRadio>
@@ -198,12 +219,13 @@ watch(
     </NFormItem>
 
     <!-- 会签通知规则 - 【对齐tr: 第3308-3313行，仅在顺序或逆序审批时显示】 -->
-    <NFormItem
-      label="会签通知规则:"
-      style="margin-top: 15px"
-      v-if="signOrder === 'queue' || signOrder === 'reverse'"
-    >
-      <NRadioGroup :value="signNoticeRule" style="margin-left: 20px" @update:value="setSignNoticeRule" class="collab-radio-group">
+    <NFormItem v-if="signOrder === 'queue' || signOrder === 'reverse'" label="会签通知规则:" style="margin-top: 15px">
+      <NRadioGroup
+        :value="signNoticeRule"
+        style="margin-left: 20px"
+        class="collab-radio-group"
+        @update:value="setSignNoticeRule"
+      >
         <NRadio value="all">通知所有经办人</NRadio>
         <NRadio value="order">顺序通知经办人</NRadio>
       </NRadioGroup>
@@ -211,7 +233,7 @@ watch(
 
     <!-- 有主办人会签提交规则 - 【对齐tr: 第3314-3327行】 -->
     <NFormItem label="有主办人会签提交规则:" style="margin-top: 15px">
-      <NRadioGroup :value="sponsorSubmitRule" @update:value="setSponsorSubmitRule" class="collab-radio-group">
+      <NRadioGroup :value="sponsorSubmitRule" class="collab-radio-group" @update:value="setSponsorSubmitRule">
         <NRadio value="signApprovalNum_radio">
           <span class="collab-radio-text">经办人已审批人数大于等于</span>
           <NInputNumber
@@ -235,18 +257,20 @@ watch(
           <span class="collab-radio-text">%</span>
         </NRadio>
       </NRadioGroup>
-      <NCheckbox
-        :checked="forceSubmitFlag"
-        @update:checked="setForceSubmit"
-        class="collab-checkbox"
-      >
-        强制提交<span class="force-submit-tip">（指经办人已审批人数未达到指定要求，主办人也可以提交）</span>
+      <NCheckbox :checked="forceSubmitFlag" class="collab-checkbox" @update:checked="setForceSubmit">
+        强制提交
+        <span class="force-submit-tip">（指经办人已审批人数未达到指定要求，主办人也可以提交）</span>
       </NCheckbox>
     </NFormItem>
 
     <!-- 无主办人会签提交规则 - 【对齐tr: 第3328-3353行】 -->
     <NFormItem label="无主办人会签提交规则:" style="margin-top: 15px">
-      <NRadioGroup :value="notSponsorSubmitRule" @update:value="setNotSponsorSubmitRule" style="margin-left: 20px" class="collab-radio-group">
+      <NRadioGroup
+        :value="notSponsorSubmitRule"
+        style="margin-left: 20px"
+        class="collab-radio-group"
+        @update:value="setNotSponsorSubmitRule"
+      >
         <NRadio value="lastApprovalUser">
           <span class="collab-radio-text">最后审批经办人往下提交</span>
         </NRadio>
@@ -296,7 +320,8 @@ watch(
         :checked="signOpinionMaskFlag"
         @update:checked="setSignMaskOption"
       >
-        允许显示但意见打<span class="force-submit-tip">**</span>
+        允许显示但意见打
+        <span class="force-submit-tip">**</span>
       </NCheckbox>
     </NFormItem>
   </NForm>

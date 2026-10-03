@@ -12,6 +12,8 @@ import plaintext from 'highlight.js/lib/languages/plaintext';
 import { fetchGetGenPreview } from '@/service/api/tool';
 import { $t } from '@/locales';
 
+const props = defineProps<Props>();
+const emit = defineEmits<Emits>();
 hljs.registerLanguage('java', java);
 hljs.registerLanguage('xml', xml);
 hljs.registerLanguage('sql', sql);
@@ -28,13 +30,9 @@ interface Props {
   rowData?: Api.Tool.GenTable | null;
 }
 
-const props = defineProps<Props>();
-
 interface Emits {
   (e: 'submitted'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const visible = defineModel<boolean>('visible', {
   default: false

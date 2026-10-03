@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 合同详情页面
- * 
+ *
  * 功能：
  * 1. 基本信息展示（编号、标题、状态、金额等）
  * 2. 甲乙丙丁方信息展示
@@ -9,28 +9,49 @@
  * 4. 主要内容、重要条款、说明备注展示
  * 5. 合同附件展示和下载
  * 6. 付款计划展示
- * 
+ *
  * @author chenweihua
  * @version 1.0.0
  */
-import { ref, computed, onMounted, h } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { NCard, NGrid, NGi, NButton, NTabs, NTabPane, NTag, NIcon, NSpace, NAvatar, NPopover, NImage, NImageGroup, NDescriptions, NDescriptionsItem, NEmpty, NSpin, useMessage, NDrawer, NDataTable, NBadge, NResult } from 'naive-ui';
+import { computed, h, onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import {
+  NAvatar,
+  NBadge,
+  NButton,
+  NCard,
+  NDataTable,
+  NDescriptions,
+  NDescriptionsItem,
+  NDrawer,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NImageGroup,
+  NPopover,
+  NResult,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import dayjs from 'dayjs';
 
 // 引入API和类型
 import {
-  fetchContractDetail,
-  fetchContractPlanList,
-  type Contract,
-  type ContractPlan,
-  type PaymentPlanItem,
   CONTRACT_STATUS_MAP,
   CONTRACT_TYPE_OPTIONS,
-  PAYMENT_TYPE_OPTIONS
+  type Contract,
+  type ContractPlan,
+  PAYMENT_TYPE_OPTIONS,
+  type PaymentPlanItem,
+  fetchContractDetail,
+  fetchContractPlanList
 } from '@/service/api/oa';
 import { getLocale } from '@/utils/format';
 
@@ -91,13 +112,13 @@ const paymentPlanColumns: DataTableColumns<PaymentPlanItem> = [
     title: '付款比例',
     key: 'paymentRatio',
     width: 100,
-    render: (row) => `${row.paymentRatio}%`
+    render: row => `${row.paymentRatio}%`
   },
   {
     title: '付款金额',
     key: 'paymentAmount',
     width: 120,
-    render: (row) => `¥${row.paymentAmount.toLocaleString(getLocale())}`
+    render: row => `¥${row.paymentAmount.toLocaleString(getLocale())}`
   },
   {
     title: '付款条件',
@@ -137,7 +158,7 @@ const paymentPlanColumns: DataTableColumns<PaymentPlanItem> = [
     title: '付款状态',
     key: 'statusName',
     width: 100,
-    render: (row) => {
+    render: row => {
       const statusColor = row.status === 'paid' ? 'success' : row.status === 'overdue' ? 'error' : 'warning';
       return h(NTag, { type: statusColor, size: 'small' }, { default: () => row.statusName || row.status });
     }
@@ -190,7 +211,7 @@ const partyInfo = computed(() => {
 
 /** 有丙方或丁方 */
 const hasMoreParties = computed(() => {
-  return !!(contractDetail.value?.partyC || contractDetail.value?.partyD);
+  return Boolean(contractDetail.value?.partyC || contractDetail.value?.partyD);
 });
 
 // ==================== 方法定义 ====================
@@ -200,12 +221,12 @@ const hasMoreParties = computed(() => {
  */
 async function loadContractDetail() {
   if (!contractId.value) return;
-  
+
   loading.value = true;
   try {
     const res = await fetchContractDetail(contractId.value);
     contractDetail.value = res;
-    
+
     // 如果有付款计划，加载付款计划列表
     if (res.paymentPlanList && res.paymentPlanList.length > 0) {
       paymentPlanList.value = res.paymentPlanList;
@@ -225,7 +246,7 @@ async function loadContractDetail() {
  */
 async function loadPaymentPlan() {
   if (!contractId.value) return;
-  
+
   try {
     const res = await fetchContractPlanList(contractId.value);
     paymentPlanList.value = res;
@@ -256,7 +277,7 @@ function handleEdit() {
  */
 function handleDelete() {
   if (!contractDetail.value) return;
-  
+
   // 触发确认删除事件
   emit('delete', contractDetail.value.id);
 }
@@ -290,126 +311,120 @@ onMounted(() => {
 <template>
   <div class="contract-detail-container">
     <!-- 加载状态 -->
-    <n-spin :show="loading">
+    <NSpin :show="loading">
       <!-- 基本信息卡片 -->
-      <n-card class="basic-info-card" v-if="contractDetail">
+      <NCard v-if="contractDetail" class="basic-info-card">
         <template #header>
           <div class="card-header">
             <div class="header-left">
-              <n-button text @click="handleBack" v-if="mode === 'view'">
+              <NButton v-if="mode === 'view'" text @click="handleBack">
                 <template #icon>
-                  <n-icon :component="ArrowBackOutline" aria-hidden="true" />
+                  <NIcon :component="ArrowBackOutline" aria-hidden="true" />
                 </template>
-              </n-button>
+              </NButton>
               <span class="contract-title">{{ contractDetail.title || contractDetail.name }}</span>
-              <n-tag :type="statusConfig?.color as any" size="small">
+              <NTag :type="statusConfig?.color as any" size="small">
                 {{ statusConfig?.label }}
-              </n-tag>
+              </NTag>
             </div>
             <div class="header-right">
-              <n-space>
-                <n-button type="primary" @click="handleEdit">
+              <NSpace>
+                <NButton type="primary" @click="handleEdit">
                   <template #icon>
-                    <n-icon :component="CreateOutline" aria-hidden="true" />
+                    <NIcon :component="CreateOutline" aria-hidden="true" />
                   </template>
                   编辑
-                </n-button>
-                <n-popconfirm @positive-click="handleDelete">
+                </NButton>
+                <NPopconfirm @positive-click="handleDelete">
                   <template #trigger>
-                    <n-button type="error">
+                    <NButton type="error">
                       <template #icon>
-                        <n-icon :component="TrashOutline" aria-hidden="true" />
+                        <NIcon :component="TrashOutline" aria-hidden="true" />
                       </template>
-                        删除
-                      </n-button>
-                    </template>
-                    <template #default><span>确定删除该合同吗？此操作不可恢复！</span></template>
-                </n-popconfirm>
-              </n-space>
+                      删除
+                    </NButton>
+                  </template>
+                  <template #default><span>确定删除该合同吗？此操作不可恢复！</span></template>
+                </NPopconfirm>
+              </NSpace>
             </div>
           </div>
         </template>
 
         <!-- 基本信息展示 -->
-        <n-descriptions :column="4" label-placement="left" bordered size="small">
-          <n-descriptions-item label="合同编号">
+        <NDescriptions :column="4" label-placement="left" bordered size="small">
+          <NDescriptionsItem label="合同编号">
             {{ contractDetail.contractNo || '-' }}
-          </n-descriptions-item>
-          <n-descriptions-item label="合同状态">
-            <n-tag :type="statusConfig?.color as any" size="small">
+          </NDescriptionsItem>
+          <NDescriptionsItem label="合同状态">
+            <NTag :type="statusConfig?.color as any" size="small">
               {{ statusConfig?.label }}
-            </n-tag>
-          </n-descriptions-item>
-          <n-descriptions-item label="合同类型">
+            </NTag>
+          </NDescriptionsItem>
+          <NDescriptionsItem label="合同类型">
             {{ typeName }}
-          </n-descriptions-item>
-          <n-descriptions-item label="付款类型">
+          </NDescriptionsItem>
+          <NDescriptionsItem label="付款类型">
             {{ paymentTypeName }}
-          </n-descriptions-item>
-          <n-descriptions-item label="起止时间" :span="2">
+          </NDescriptionsItem>
+          <NDescriptionsItem label="起止时间" :span="2">
             {{ contractDuration }}
-            <span v-if="contractDetail.autoTime" class="duration-tag">
-              ({{ contractDetail.autoTime }})
-            </span>
-          </n-descriptions-item>
-          <n-descriptions-item label="签署日期">
+            <span v-if="contractDetail.autoTime" class="duration-tag">({{ contractDetail.autoTime }})</span>
+          </NDescriptionsItem>
+          <NDescriptionsItem label="签署日期">
             {{ contractDetail.signTime ? dayjs(contractDetail.signTime).format('YYYY-MM-DD') : '-' }}
-          </n-descriptions-item>
-          <n-descriptions-item label="合同总金额">
+          </NDescriptionsItem>
+          <NDescriptionsItem label="合同总金额">
             <span class="money-value">{{ formatMoney(contractDetail.contractMoney || contractDetail.amount) }}</span>
-          </n-descriptions-item>
-          <n-descriptions-item label="已收金额">
+          </NDescriptionsItem>
+          <NDescriptionsItem label="已收金额">
             <span class="money-value money-received">{{ formatMoney(contractDetail.gathering) }}</span>
-          </n-descriptions-item>
-          <n-descriptions-item label="已付金额">
+          </NDescriptionsItem>
+          <NDescriptionsItem label="已付金额">
             <span class="money-value money-paid">{{ formatMoney(contractDetail.payment) }}</span>
-          </n-descriptions-item>
-        </n-descriptions>
-      </n-card>
+          </NDescriptionsItem>
+        </NDescriptions>
+      </NCard>
 
       <!-- Tabs区域 -->
-      <n-card class="detail-tabs-card" v-if="contractDetail">
-        <n-tabs type="line" animated v-model:value="currentTab">
+      <NCard v-if="contractDetail" class="detail-tabs-card">
+        <NTabs v-model:value="currentTab" type="line" animated>
           <!-- 基本信息Tab -->
-          <n-tab-pane name="basic" tab="基本信息">
-            <n-grid :cols="2" :x-gap="24">
+          <NTabPane name="basic" tab="基本信息">
+            <NGrid :cols="2" :x-gap="24">
               <!-- 甲乙丙丁方信息 -->
-              <n-gi>
-                <n-card title="相对方信息" size="small" class="party-card">
-                  <n-descriptions :column="1" label-placement="left" size="small">
-                    <n-descriptions-item label="甲方">
+              <NGi>
+                <NCard title="相对方信息" size="small" class="party-card">
+                  <NDescriptions :column="1" label-placement="left" size="small">
+                    <NDescriptionsItem label="甲方">
                       {{ partyInfo?.partyA || '-' }}
-                    </n-descriptions-item>
-                    <n-descriptions-item label="乙方">
+                    </NDescriptionsItem>
+                    <NDescriptionsItem label="乙方">
                       {{ partyInfo?.partyB || '-' }}
-                    </n-descriptions-item>
-                    <n-descriptions-item v-if="partyInfo?.partyC" label="丙方">
+                    </NDescriptionsItem>
+                    <NDescriptionsItem v-if="partyInfo?.partyC" label="丙方">
                       {{ partyInfo?.partyC }}
-                    </n-descriptions-item>
-                    <n-descriptions-item v-if="partyInfo?.partyD" label="丁方">
+                    </NDescriptionsItem>
+                    <NDescriptionsItem v-if="partyInfo?.partyD" label="丁方">
                       {{ partyInfo?.partyD }}
-                    </n-descriptions-item>
-                  </n-descriptions>
-                </n-card>
-              </n-gi>
+                    </NDescriptionsItem>
+                  </NDescriptions>
+                </NCard>
+              </NGi>
 
               <!-- 人员信息 -->
-              <n-gi>
-                <n-card title="人员信息" size="small" class="person-card">
+              <NGi>
+                <NCard title="人员信息" size="small" class="person-card">
                   <!-- 负责人 -->
-                  <div class="person-section" v-if="contractDetail.principalName">
+                  <div v-if="contractDetail.principalName" class="person-section">
                     <div class="person-label">
-                      <n-icon :component="PersonOutline" aria-hidden="true" />
+                      <NIcon :component="PersonOutline" aria-hidden="true" />
                       <span>负责人</span>
                     </div>
-                    <n-popover trigger="hover" placement="right">
+                    <NPopover trigger="hover" placement="right">
                       <template #trigger>
                         <div class="person-item">
-                          <n-avatar
-                            :src="contractDetail.principalImage"
-                            :size="32"
-                            round
-                          />
+                          <NAvatar :src="contractDetail.principalImage" :size="32" round />
                           <span>{{ contractDetail.principalName }}</span>
                         </div>
                       </template>
@@ -419,17 +434,20 @@ onMounted(() => {
                           <div>工号: {{ contractDetail.principal }}</div>
                         </div>
                       </template>
-                    </n-popover>
+                    </NPopover>
                   </div>
 
                   <!-- 合同成员 -->
-                  <div class="person-section" v-if="contractDetail.contractMember && contractDetail.contractMember.length > 0">
+                  <div
+                    v-if="contractDetail.contractMember && contractDetail.contractMember.length > 0"
+                    class="person-section"
+                  >
                     <div class="person-label">
-                      <n-icon :component="PersonOutline" aria-hidden="true" />
+                      <NIcon :component="PersonOutline" aria-hidden="true" />
                       <span>合同成员</span>
                     </div>
                     <div class="person-list">
-                      <n-popover
+                      <NPopover
                         v-for="member in contractDetail.contractMember"
                         :key="member.userId"
                         trigger="hover"
@@ -437,11 +455,7 @@ onMounted(() => {
                       >
                         <template #trigger>
                           <div class="person-item">
-                            <n-avatar
-                              :src="member.userImage"
-                              :size="32"
-                              round
-                            />
+                            <NAvatar :src="member.userImage" :size="32" round />
                             <span>{{ member.userName }}</span>
                           </div>
                         </template>
@@ -451,18 +465,21 @@ onMounted(() => {
                             <div>工号: {{ member.userId }}</div>
                           </div>
                         </template>
-                      </n-popover>
+                      </NPopover>
                     </div>
                   </div>
 
                   <!-- 抄送成员 -->
-                  <div class="person-section" v-if="contractDetail.cCpersonnel && contractDetail.cCpersonnel.length > 0">
+                  <div
+                    v-if="contractDetail.cCpersonnel && contractDetail.cCpersonnel.length > 0"
+                    class="person-section"
+                  >
                     <div class="person-label">
-                      <n-icon :component="PersonOutline" aria-hidden="true" />
+                      <NIcon :component="PersonOutline" aria-hidden="true" />
                       <span>抄送成员</span>
                     </div>
                     <div class="person-list">
-                      <n-popover
+                      <NPopover
                         v-for="cc in contractDetail.cCpersonnel"
                         :key="cc.userId"
                         trigger="hover"
@@ -470,11 +487,7 @@ onMounted(() => {
                       >
                         <template #trigger>
                           <div class="person-item">
-                            <n-avatar
-                              :src="cc.userImage"
-                              :size="32"
-                              round
-                            />
+                            <NAvatar :src="cc.userImage" :size="32" round />
                             <span>{{ cc.userName }}</span>
                           </div>
                         </template>
@@ -484,58 +497,54 @@ onMounted(() => {
                             <div>工号: {{ cc.userId }}</div>
                           </div>
                         </template>
-                      </n-popover>
+                      </NPopover>
                     </div>
                   </div>
-                </n-card>
-              </n-gi>
-            </n-grid>
+                </NCard>
+              </NGi>
+            </NGrid>
 
             <!-- 主要内容 -->
-            <n-card title="主要内容" size="small" class="content-card" v-if="contractDetail.content">
+            <NCard v-if="contractDetail.content" title="主要内容" size="small" class="content-card">
               <div class="content-text" v-html="contractDetail.content"></div>
-            </n-card>
+            </NCard>
 
             <!-- 重要条款 -->
-            <n-card title="重要条款" size="small" class="content-card" v-if="contractDetail.important">
+            <NCard v-if="contractDetail.important" title="重要条款" size="small" class="content-card">
               <div class="content-text" v-html="contractDetail.important"></div>
-            </n-card>
+            </NCard>
 
             <!-- 说明备注 -->
-            <n-card title="说明备注" size="small" class="content-card" v-if="contractDetail.remarks">
+            <NCard v-if="contractDetail.remarks" title="说明备注" size="small" class="content-card">
               <div class="content-text" v-html="contractDetail.remarks"></div>
-            </n-card>
+            </NCard>
 
             <!-- 合同附件 -->
-            <n-card title="合同附件" size="small" class="content-card" v-if="contractDetail.fileList && contractDetail.fileList.length > 0">
-              <n-space vertical :size="8">
-                <div
-                  v-for="file in contractDetail.fileList"
-                  :key="file.id"
-                  class="file-item"
-                >
-                  <n-icon :component="AttachOutline" :size="16" aria-hidden="true" />
+            <NCard
+              v-if="contractDetail.fileList && contractDetail.fileList.length > 0"
+              title="合同附件"
+              size="small"
+              class="content-card"
+            >
+              <NSpace vertical :size="8">
+                <div v-for="file in contractDetail.fileList" :key="file.id" class="file-item">
+                  <NIcon :component="AttachOutline" :size="16" aria-hidden="true" />
                   <a :href="file.filePath" target="_blank" class="file-name">
                     {{ file.fileName }}
                   </a>
-                  <n-button
-                    text
-                    type="primary"
-                    size="small"
-                    @click="handleDownload(file)"
-                  >
+                  <NButton text type="primary" size="small" @click="handleDownload(file)">
                     <template #icon>
-                      <n-icon :component="CloudDownloadOutline" aria-hidden="true" />
+                      <NIcon :component="CloudDownloadOutline" aria-hidden="true" />
                     </template>
-                  </n-button>
+                  </NButton>
                 </div>
-              </n-space>
-            </n-card>
-          </n-tab-pane>
+              </NSpace>
+            </NCard>
+          </NTabPane>
 
           <!-- 付款计划Tab -->
-          <n-tab-pane name="payment" tab="付款计划">
-            <n-data-table
+          <NTabPane name="payment" tab="付款计划">
+            <NDataTable
               :columns="paymentPlanColumns"
               :data="paymentPlanList"
               :pagination="false"
@@ -543,23 +552,18 @@ onMounted(() => {
               striped
               size="small"
             />
-            <n-empty v-if="paymentPlanList.length === 0" description="暂无付款计划" />
-          </n-tab-pane>
-        </n-tabs>
-      </n-card>
+            <NEmpty v-if="paymentPlanList.length === 0" description="暂无付款计划" />
+          </NTabPane>
+        </NTabs>
+      </NCard>
 
       <!-- 无数据状态 -->
-      <n-result
-        v-if="!loading && !contractDetail"
-        status="info"
-        title="暂无数据"
-        description="未找到合同信息"
-      >
+      <NResult v-if="!loading && !contractDetail" status="info" title="暂无数据" description="未找到合同信息">
         <template #footer>
-          <n-button type="primary" @click="handleBack">返回列表</n-button>
+          <NButton type="primary" @click="handleBack">返回列表</NButton>
         </template>
-      </n-result>
-    </n-spin>
+      </NResult>
+    </NSpin>
   </div>
 </template>
 
@@ -711,7 +715,7 @@ onMounted(() => {
   .basic-info-card :deep(.n-descriptions) {
     font-size: 12px;
   }
-  
+
   .card-header {
     flex-direction: column;
     align-items: flex-start;

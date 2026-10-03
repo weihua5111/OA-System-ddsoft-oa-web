@@ -1,9 +1,12 @@
-﻿<script setup lang="tsx">
+<script setup lang="tsx">
 import { onMounted, ref, useAttrs, watch } from 'vue';
 import type { TreeSelectInst, TreeSelectProps } from 'naive-ui';
-
 import { useBoolean } from '@sa/hooks';
 import { fetchGetDeptTree } from '@/service/api/system/dept';
+
+const props = withDefaults(defineProps<Props>(), {
+  immediate: true
+});
 
 defineOptions({ name: 'DeptTree' });
 
@@ -11,10 +14,6 @@ interface Props {
   immediate?: boolean;
   [key: string]: any;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  immediate: true
-});
 
 const { bool: expandAll } = useBoolean();
 const { bool: checkAll } = useBoolean();

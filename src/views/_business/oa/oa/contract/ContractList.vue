@@ -1,56 +1,70 @@
 <script setup lang="ts">
 /**
  * 合同列表页面
- * 
+ *
  * 功能：
  * 1. 合同状态统计概览
  * 2. 多条件筛选（姓名、部门、岗位、合同类型、签订时间）
  * 3. 合同列表展示（编号、标题、甲乙丙丁方、金额、状态等）
  * 4. 新建、编辑、删除、查看合同
  * 5. 导出、导入合同
- * 
+ *
  * @author chenweihua
  * @version 1.0.0
  */
-import { ref, computed, onMounted, reactive, watch, h } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-
-function formatNumber(value: number | undefined | null): string {
-  if (value === undefined || value === null) return '-';
-  return value.toLocaleString(getLocale());
-}
+import { computed, h, onMounted, reactive, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 // NDropdownItem 在 naive-ui 2.45 不存在，本文件模板也未使用下拉项子组件，故删除该无效导入
-import { NCard, NGrid, NGi, NButton, NDataTable, NTabs, NTabPane, NProgress, NTag, NIcon, NSpace, NInput, NSelect, NDatePicker, NForm, NFormItem, NPopconfirm, NEmpty, useMessage, useDialog, useLoadingBar, NAvatar, NPopover, NDropdown, NButtonGroup, NModal } from 'naive-ui';
-import type { DataTableColumns, SelectOption, FormRules } from 'naive-ui';
-
-
+import {
+  NAvatar,
+  NButton,
+  NButtonGroup,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDropdown,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NPopover,
+  NProgress,
+  NSelect,
+  NSpace,
+  NTabPane,
+  NTabs,
+  NTag,
+  useDialog,
+  useLoadingBar,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, FormRules, SelectOption } from 'naive-ui';
 import dayjs from 'dayjs';
 
 // 引入API和类型
 import {
-  fetchContractList,
-  fetchContractDetail,
-  fetchContractDelete,
-  fetchContractStatList,
-  fetchContractExport,
-  fetchContractTypeDict,
-  type Contract,
-  type ContractQuery,
-  type ContractStatus,
-  type ContractType,
-  type ContractStatItem,
-  type PaymentType,
   CONTRACT_STATUS_MAP,
   CONTRACT_TYPE_OPTIONS,
-  PAYMENT_TYPE_OPTIONS
+  type Contract,
+  type ContractQuery,
+  type ContractStatItem,
+  type ContractStatus,
+  type ContractType,
+  PAYMENT_TYPE_OPTIONS,
+  type PaymentType,
+  fetchContractDelete,
+  fetchContractDetail,
+  fetchContractExport,
+  fetchContractList,
+  fetchContractStatList,
+  fetchContractTypeDict
 } from '@/service/api/oa';
 import { getLocale } from '@/utils/format';
-
-// Props定义
-interface Props {
-  mode?: 'list' | 'select';
-  selectedIds?: string[];
-}
 
 const props = withDefaults(defineProps<Props>(), {
   mode: 'list',
@@ -62,6 +76,17 @@ const emit = defineEmits<{
   (e: 'select', contract: Contract): void;
   (e: 'batch-select', contracts: Contract[]): void;
 }>();
+
+function formatNumber(value: number | undefined | null): string {
+  if (value === undefined || value === null) return '-';
+  return value.toLocaleString(getLocale());
+}
+
+// Props定义
+interface Props {
+  mode?: 'list' | 'select';
+  selectedIds?: string[];
+}
 
 // 路由
 const router = useRouter();
@@ -196,36 +221,42 @@ const columns: DataTableColumns<Contract> = [
     key: 'title',
     width: 200,
     ellipsis: { tooltip: true },
-    render: (row) => h('strong', row.title || row.name)
+    render: row => h('strong', row.title || row.name)
   },
   {
     title: '负责人',
     key: 'principalName',
     width: 100,
-    render: (row) => {
+    render: row => {
       if (!row.principalName) return '-';
-      return h(NPopover, { trigger: 'hover', placement: 'right' }, {
-        trigger: () => h('div', { class: 'user-info-cell' }, [
-          h(NAvatar, {
-            size: 'small',
-            src: row.principalImage,
-            round: true,
-            style: 'margin-right: 6px; vertical-align: middle;'
-          }),
-          h('span', { style: 'vertical-align: middle;' }, row.principalName)
-        ]),
-        default: () => h('div', { style: 'padding: 4px;' }, [
-          h('div', `姓名: ${row.principalName}`),
-          h('div', `工号: ${row.principal}`)
-        ])
-      });
+      return h(
+        NPopover,
+        { trigger: 'hover', placement: 'right' },
+        {
+          trigger: () =>
+            h('div', { class: 'user-info-cell' }, [
+              h(NAvatar, {
+                size: 'small',
+                src: row.principalImage,
+                round: true,
+                style: 'margin-right: 6px; vertical-align: middle;'
+              }),
+              h('span', { style: 'vertical-align: middle;' }, row.principalName)
+            ]),
+          default: () =>
+            h('div', { style: 'padding: 4px;' }, [
+              h('div', `姓名: ${row.principalName}`),
+              h('div', `工号: ${row.principal}`)
+            ])
+        }
+      );
     }
   },
   {
     title: '履行状态',
     key: 'status',
     width: 100,
-    render: (row) => {
+    render: row => {
       const statusConfig = CONTRACT_STATUS_MAP[row.status] || { label: row.status, color: 'default' };
       return h(NTag, { type: statusConfig.color as any, size: 'small' }, { default: () => statusConfig.label });
     }
@@ -234,13 +265,13 @@ const columns: DataTableColumns<Contract> = [
     title: '开始时间',
     key: 'startTime',
     width: 120,
-    render: (row) => row.startTime ? dayjs(row.startTime).format('YYYY-MM-DD') : '-'
+    render: row => (row.startTime ? dayjs(row.startTime).format('YYYY-MM-DD') : '-')
   },
   {
     title: '结束时间',
     key: 'endTime',
     width: 120,
-    render: (row) => row.endTime ? dayjs(row.endTime).format('YYYY-MM-DD') : '-'
+    render: row => (row.endTime ? dayjs(row.endTime).format('YYYY-MM-DD') : '-')
   },
   {
     title: '甲方',
@@ -259,32 +290,32 @@ const columns: DataTableColumns<Contract> = [
     key: 'partyC',
     width: 100,
     ellipsis: { tooltip: true },
-    render: (row) => row.partyC || '-'
+    render: row => row.partyC || '-'
   },
   {
     title: '丁方',
     key: 'partyD',
     width: 100,
     ellipsis: { tooltip: true },
-    render: (row) => row.partyD || '-'
+    render: row => row.partyD || '-'
   },
   {
     title: '签署日期',
     key: 'signTime',
     width: 120,
-    render: (row) => row.signTime ? dayjs(row.signTime).format('YYYY-MM-DD') : '-'
+    render: row => (row.signTime ? dayjs(row.signTime).format('YYYY-MM-DD') : '-')
   },
   {
     title: '付款类型',
     key: 'paymentType',
     width: 80,
-    render: (row) => row.paymentType === 1 ? '收款' : row.paymentType === 2 ? '付款' : '-'
+    render: row => (row.paymentType === 1 ? '收款' : row.paymentType === 2 ? '付款' : '-')
   },
   {
     title: '合同类型',
     key: 'type',
     width: 100,
-    render: (row) => {
+    render: row => {
       const typeMap: Record<number, string> = { 1: '正式合同', 2: '临时合同', 3: '编外合同' };
       return typeMap[row.type] || '-';
     }
@@ -293,7 +324,7 @@ const columns: DataTableColumns<Contract> = [
     title: '签订状态',
     key: 'signStatus',
     width: 100,
-    render: (row) => {
+    render: row => {
       const signMap: Record<string, string> = { unsigned: '未签署', signed: '已签署', cancelled: '已取消' };
       return signMap[row.signStatus || ''] || '-';
     }
@@ -302,26 +333,26 @@ const columns: DataTableColumns<Contract> = [
     title: '已付金额',
     key: 'payment',
     width: 100,
-    render: (row) => `¥${(row.payment || 0).toLocaleString(getLocale())}`
+    render: row => `¥${(row.payment || 0).toLocaleString(getLocale())}`
   },
   {
     title: '已收金额',
     key: 'gathering',
     width: 100,
-    render: (row) => `¥${(row.gathering || 0).toLocaleString(getLocale())}`
+    render: row => `¥${(row.gathering || 0).toLocaleString(getLocale())}`
   },
   {
     title: '合同总金额',
     key: 'contractMoney',
     width: 120,
-    render: (row) => `¥${(row.contractMoney || row.amount || 0).toLocaleString(getLocale())}`
+    render: row => `¥${(row.contractMoney || row.amount || 0).toLocaleString(getLocale())}`
   },
   {
     title: '合同附件',
     key: 'fileList',
     width: 150,
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       if (!row.fileList || row.fileList.length === 0) return '-';
       return h('span', {}, row.fileList.map(f => f.fileName).join(', '));
     }
@@ -331,40 +362,65 @@ const columns: DataTableColumns<Contract> = [
     key: 'actions',
     width: 150,
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       if (props.mode === 'select') {
-        return h(NButton, {
-          size: 'tiny',
-          type: 'primary',
-          onClick: () => handleSelect(row)
-        }, { default: () => '选择' });
-      }
-      return h(NSpace, { size: 'small' }, {
-        default: () => [
-          h(NButton, {
+        return h(
+          NButton,
+          {
             size: 'tiny',
             type: 'primary',
-            quaternary: true,
-            onClick: () => handleView(row)
-          }, { default: () => '查看' }),
-          h(NButton, {
-            size: 'tiny',
-            type: 'info',
-            quaternary: true,
-            onClick: () => handleEdit(row)
-          }, { default: () => '编辑' }),
-          h(NPopconfirm, {
-            onPositiveClick: () => handleDelete(row)
-          }, {
-            trigger: () => h(NButton, {
-              size: 'tiny',
-              type: 'error',
-              quaternary: true
-            }, { default: () => '删除' }),
-            default: () => '确定删除该合同吗？'
-          })
-        ]
-      });
+            onClick: () => handleSelect(row)
+          },
+          { default: () => '选择' }
+        );
+      }
+      return h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => [
+            h(
+              NButton,
+              {
+                size: 'tiny',
+                type: 'primary',
+                quaternary: true,
+                onClick: () => handleView(row)
+              },
+              { default: () => '查看' }
+            ),
+            h(
+              NButton,
+              {
+                size: 'tiny',
+                type: 'info',
+                quaternary: true,
+                onClick: () => handleEdit(row)
+              },
+              { default: () => '编辑' }
+            ),
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => handleDelete(row)
+              },
+              {
+                trigger: () =>
+                  h(
+                    NButton,
+                    {
+                      size: 'tiny',
+                      type: 'error',
+                      quaternary: true
+                    },
+                    { default: () => '删除' }
+                  ),
+                default: () => '确定删除该合同吗？'
+              }
+            )
+          ]
+        }
+      );
     }
   }
 ];
@@ -385,17 +441,18 @@ const statusOptions = computed(() => [
 /** 筛选后的合同列表 */
 const filteredContracts = computed(() => {
   let result = [...contractList.value];
-  
+
   // 关键词筛选
   if (searchParams.keyword) {
     const keyword = searchParams.keyword.toLowerCase();
-    result = result.filter(c => 
-      (c.title && c.title.toLowerCase().includes(keyword)) ||
-      (c.name && c.name.toLowerCase().includes(keyword)) ||
-      c.contractNo.toLowerCase().includes(keyword)
+    result = result.filter(
+      c =>
+        (c.title && c.title.toLowerCase().includes(keyword)) ||
+        (c.name && c.name.toLowerCase().includes(keyword)) ||
+        c.contractNo.toLowerCase().includes(keyword)
     );
   }
-  
+
   return result;
 });
 
@@ -423,7 +480,7 @@ async function loadContractList() {
       signYear: searchParams.signYear || undefined,
       signMonth: searchParams.signMonth || undefined
     };
-    
+
     const res = await fetchContractList(params);
     contractList.value = res.list;
     pagination.itemCount = res.total;
@@ -564,7 +621,7 @@ async function handleExport() {
       status: searchParams.status || undefined,
       type: searchParams.type || undefined
     });
-    
+
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -607,11 +664,11 @@ function handleStatClick(stat: ContractStatItem) {
  */
 function getStatusByName(name: string): ContractStatus {
   const statusMap: Record<string, ContractStatus> = {
-    '履行中合同': 'signed',
-    '有风险合同': 'terminated',
-    '已违约合同': 'terminated',
-    '即将到期合同': 'expired',
-    '已到期合同': 'expired'
+    履行中合同: 'signed',
+    有风险合同: 'terminated',
+    已违约合同: 'terminated',
+    即将到期合同: 'expired',
+    已到期合同: 'expired'
   };
   return statusMap[name] || '';
 }
@@ -623,7 +680,7 @@ function getStatusByName(name: string): ContractStatus {
  */
 watch(
   () => route.query,
-  (query) => {
+  query => {
     if (query.status) {
       searchParams.status = query.status as ContractStatus;
     }
@@ -640,10 +697,7 @@ watch(
 onMounted(async () => {
   loading.value = true;
   try {
-    await Promise.all([
-      loadContractList(),
-      loadContractStat()
-    ]);
+    await Promise.all([loadContractList(), loadContractStat()]);
   } finally {
     loading.value = false;
   }
@@ -653,16 +707,12 @@ onMounted(async () => {
 <template>
   <div class="contract-list-container">
     <!-- 统计卡片区域 -->
-    <n-grid :cols="5" :x-gap="12" class="stats-grid">
-      <n-gi v-for="(stat, index) in statList" :key="stat.id">
-        <n-card 
-          class="stat-card" 
-          hoverable 
-          @click="handleStatClick(stat)"
-        >
+    <NGrid :cols="5" :x-gap="12" class="stats-grid">
+      <NGi v-for="(stat, index) in statList" :key="stat.id">
+        <NCard class="stat-card" hoverable @click="handleStatClick(stat)">
           <div class="stat-content">
             <div class="stat-progress">
-              <n-progress
+              <NProgress
                 type="circle"
                 :percentage="stat.percent"
                 :stroke-width="8"
@@ -677,18 +727,18 @@ onMounted(async () => {
               <div class="stat-name">{{ stat.name }}</div>
             </div>
           </div>
-        </n-card>
-      </n-gi>
-    </n-grid>
+        </NCard>
+      </NGi>
+    </NGrid>
 
     <!-- 主内容区域 -->
-    <n-card class="main-card" :bordered="false">
+    <NCard class="main-card" :bordered="false">
       <!-- 搜索筛选区 -->
       <div class="search-bar">
-        <n-space vertical :size="12">
+        <NSpace vertical :size="12">
           <!-- 基础搜索行 -->
-          <n-space wrap :size="[12, 12]">
-            <n-input
+          <NSpace wrap :size="[12, 12]">
+            <NInput
               v-model:value="searchParams.keyword"
               placeholder="搜索合同编号/标题"
               clearable
@@ -696,19 +746,19 @@ onMounted(async () => {
               @input="handleSearch"
             >
               <template #prefix>
-                <n-icon :component="SearchOutline" aria-hidden="true" />
+                <NIcon :component="SearchOutline" aria-hidden="true" />
               </template>
-            </n-input>
-            
-            <n-input
+            </NInput>
+
+            <NInput
               v-model:value="searchParams.name"
               placeholder="姓名"
               clearable
               style="width: 120px"
               @input="handleSearch"
             />
-            
-            <n-select
+
+            <NSelect
               v-model:value="searchParams.type"
               :options="contractTypeOptions"
               placeholder="合同类型"
@@ -716,8 +766,8 @@ onMounted(async () => {
               style="width: 120px"
               @update:value="handleSearch"
             />
-            
-            <n-select
+
+            <NSelect
               v-model:value="searchParams.status"
               :options="statusOptions"
               placeholder="合同状态"
@@ -725,50 +775,50 @@ onMounted(async () => {
               style="width: 120px"
               @update:value="handleSearch"
             />
-            
-            <n-button type="primary" @click="handleSearch">
+
+            <NButton type="primary" @click="handleSearch">
               <template #icon>
-                <n-icon :component="SearchOutline" aria-hidden="true" />
+                <NIcon :component="SearchOutline" aria-hidden="true" />
               </template>
               搜索
-            </n-button>
-            
-            <n-button @click="toggleAdvanced">
+            </NButton>
+
+            <NButton @click="toggleAdvanced">
               {{ advanced ? '收起' : '展开' }}
               <template #icon>
-                <n-icon :component="advanced ? ArrowUpOutline : ArrowDownOutline" aria-hidden="true" />
+                <NIcon :component="advanced ? ArrowUpOutline : ArrowDownOutline" aria-hidden="true" />
               </template>
-            </n-button>
-            
+            </NButton>
+
             <!-- 操作按钮 -->
-            <n-space style="margin-left: auto;">
-              <n-button type="primary" @click="handleAdd">
+            <NSpace style="margin-left: auto">
+              <NButton type="primary" @click="handleAdd">
                 <template #icon>
-                  <n-icon :component="AddOutline" aria-hidden="true" />
+                  <NIcon :component="AddOutline" aria-hidden="true" />
                 </template>
                 新建合同
-              </n-button>
-              
-              <n-button-group>
-                <n-button @click="handleExport">
+              </NButton>
+
+              <NButtonGroup>
+                <NButton @click="handleExport">
                   <template #icon>
-                    <n-icon :component="CloudDownloadOutline" aria-hidden="true" />
+                    <NIcon :component="CloudDownloadOutline" aria-hidden="true" />
                   </template>
                   导出
-                </n-button>
-                <n-button>
+                </NButton>
+                <NButton>
                   <template #icon>
-                    <n-icon :component="CloudUploadOutline" aria-hidden="true" />
+                    <NIcon :component="CloudUploadOutline" aria-hidden="true" />
                   </template>
                   导入
-                </n-button>
-              </n-button-group>
-            </n-space>
-          </n-space>
-          
+                </NButton>
+              </NButtonGroup>
+            </NSpace>
+          </NSpace>
+
           <!-- 高级搜索区域 -->
-          <n-space v-if="advanced" wrap :size="[12, 12]">
-            <n-select
+          <NSpace v-if="advanced" wrap :size="[12, 12]">
+            <NSelect
               v-model:value="searchParams.paymentType"
               :options="PAYMENT_TYPE_OPTIONS"
               placeholder="付款类型"
@@ -776,8 +826,8 @@ onMounted(async () => {
               style="width: 120px"
               @update:value="handleSearch"
             />
-            
-            <n-select
+
+            <NSelect
               v-model:value="searchParams.principalPost"
               :options="postOptions"
               placeholder="岗位"
@@ -785,8 +835,8 @@ onMounted(async () => {
               style="width: 120px"
               @update:value="handleSearch"
             />
-            
-            <n-select
+
+            <NSelect
               v-model:value="searchParams.signYear"
               :options="yearOptions"
               placeholder="签订年份"
@@ -794,8 +844,8 @@ onMounted(async () => {
               style="width: 100px"
               @update:value="handleSearch"
             />
-            
-            <n-select
+
+            <NSelect
               v-model:value="searchParams.signMonth"
               :options="monthOptions"
               placeholder="签订月份"
@@ -803,8 +853,8 @@ onMounted(async () => {
               style="width: 100px"
               @update:value="handleSearch"
             />
-            
-            <n-date-picker
+
+            <NDatePicker
               v-model:value="signDateRange"
               type="daterange"
               placeholder="签订时间"
@@ -812,20 +862,20 @@ onMounted(async () => {
               style="width: 260px"
               @update:value="handleDateRangeChange"
             />
-            
-            <n-button @click="handleReset">
+
+            <NButton @click="handleReset">
               <template #icon>
-                <n-icon :component="RefreshOutline" aria-hidden="true" />
+                <NIcon :component="RefreshOutline" aria-hidden="true" />
               </template>
               重置
-            </n-button>
-          </n-space>
-        </n-space>
+            </NButton>
+          </NSpace>
+        </NSpace>
       </div>
 
       <!-- 表格区域 -->
       <div class="table-container">
-        <n-data-table
+        <NDataTable
           :columns="columns"
           :data="filteredContracts"
           :loading="tableLoading"
@@ -838,7 +888,7 @@ onMounted(async () => {
           @update:page-size="handlePageSizeChange"
         />
       </div>
-    </n-card>
+    </NCard>
   </div>
 </template>
 
@@ -855,7 +905,13 @@ onMounted(async () => {
 
 .stat-card {
   cursor: pointer;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
   border-radius: 8px;
 }
 
@@ -933,7 +989,7 @@ onMounted(async () => {
   .stats-grid {
     flex-wrap: wrap;
   }
-  
+
   .stats-grid > :deep(.n-gi) {
     flex: 0 0 50%;
   }

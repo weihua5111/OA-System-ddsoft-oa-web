@@ -14,25 +14,34 @@
  * 2026-06-08 从Mock数据迁移到真实API对接
  */
 import { defineOptions } from 'vue';
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { h } from 'vue';
-import dayjs from 'dayjs';
-import { NCard, NGrid, NGi, NStatistic, NTag, NButton, NSpace, NSpin, NAlert, NDataTable, NEmpty, NIcon, NText, useMessage } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
 import {
-  RefreshOutline,
-  AnalyticsOutline,
-  FlameOutline
-} from '@vicons/ionicons5';;;
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NSpace,
+  NSpin,
+  NStatistic,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import dayjs from 'dayjs';
+import { AnalyticsOutline, FlameOutline, RefreshOutline } from '@vicons/ionicons5';
 
 // 2026-06-08 从Mock迁移：引入真实资源监控API
 import {
-  fetchResourceStatus,
-  fetchResourceReport,
   fetchResourceHistory,
-  fetchResourceHot
+  fetchResourceHot,
+  fetchResourceReport,
+  fetchResourceStatus
 } from '@/service/api/workflow/workflow-monitor';
 
 defineOptions({ name: 'WorkflowResource' });
@@ -107,13 +116,13 @@ const historyColumns: DataTableColumns<ResourceHistory> = [
     title: '内存使用率',
     key: 'memoryUsage',
     width: 120,
-    render: (row) => `${row.memoryUsage.toFixed(1)}%`
+    render: row => `${row.memoryUsage.toFixed(1)}%`
   },
   {
     title: 'CPU使用率',
     key: 'cpuUsage',
     width: 120,
-    render: (row) => `${row.cpuUsage.toFixed(1)}%`
+    render: row => `${row.cpuUsage.toFixed(1)}%`
   }
 ];
 
@@ -127,7 +136,7 @@ const hotResourceColumns: DataTableColumns<HotResource> = [
     title: '状态',
     key: 'status',
     width: 100,
-    render: (row) => {
+    render: row => {
       const typeMap = { normal: 'success', warning: 'warning', critical: 'error' };
       const labelMap = { normal: '正常', warning: '警告', critical: '严重' };
       return h(NTag, { type: typeMap[row.status], size: 'small' }, () => labelMap[row.status]);
@@ -400,10 +409,10 @@ function stopAutoRefresh() {
 /** 获取资源图标 */
 function getResourceIcon(type: string) {
   const icons: Record<string, typeof ServerOutline> = {
-    '线程数': HardwareChipOutline,
-    '数据库连接': GitNetworkOutline,
-    '内存使用': ServerOutline,
-    'CPU使用率': AnalyticsOutline
+    线程数: HardwareChipOutline,
+    数据库连接: GitNetworkOutline,
+    内存使用: ServerOutline,
+    CPU使用率: AnalyticsOutline
   };
   return icons[type] || ServerOutline;
 }
@@ -443,7 +452,10 @@ const formatUsage = (value?: number) => {
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-4">
             <span class="text-lg font-medium">资源管理</span>
-            <NTag :type="overallHealth === 'critical' ? 'error' : overallHealth === 'warning' ? 'warning' : 'success'" size="small">
+            <NTag
+              :type="overallHealth === 'critical' ? 'error' : overallHealth === 'warning' ? 'warning' : 'success'"
+              size="small"
+            >
               {{ healthText }}
             </NTag>
           </div>

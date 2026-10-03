@@ -1,119 +1,9 @@
-﻿<template>
-  <div>
-    <div v-if="column.secret">
-      <div class="opinion-box" v-for="(d, index) in opinionData" :key="index">
-        <span>......</span>
-        <el-divider v-if="column.pictureSignature" class="opinion-divider"></el-divider>
-      </div>
-    </div>
-    <div v-else>
-      <div class="opinion-box" v-for="(d, index) in opinionData" :key="index">
-        <div v-if="!column.pictureSignature" class="text-signature">
-          <span>{{ d.userData.name }}({{ d.dateValue }})：</span>
-        </div>
-        <el-input
-          type="textarea"
-          autosize
-          style="resize:none;"
-          v-model="d.value"
-          :readonly="true"
-          :class="{ 'hidden-textarea': true, 'change-textarea': opinionIndex == index }"
-        ></el-input>
-        <el-button
-          v-if="!column.readonly && opinionIndex == index"
-          class="opinion-action-change"
-          type="info"
-          size="mini"
-          @click="handleOpinionChange(-1, '')"
-        >
-          <i class="el-icon-loading"></i>&nbsp;&nbsp;&nbsp;&nbsp;意见修改中，点击取消
-        </el-button>
-        <el-button
-          v-if="!column.readonly && opinionIndex != index && column.currentUserModify && d.userData.id == userInfo().id"
-          class="opinion-action-change"
-          type="success"
-          icon="el-icon-edit"
-          size="mini"
-          title="修改"
-          circle
-          @click="handleOpinionChange(index, d.value)"
-        ></el-button>
-        <el-button
-          v-if="!column.readonly && column.currentUserModify && d.userData.id == userInfo().id"
-          class="opinion-action-delete"
-          type="danger"
-          icon="el-icon-delete"
-          size="mini"
-          title="删除"
-          circle
-          @click="handleOpinionDelete(index)"
-        ></el-button>
-        <div v-if="column.pictureSignature" class="text-signature-picture">
-          <div
-            v-if="hasNoSignature(d.userData.signature)"
-            :style="{ width: '100px', height: '40px', lineHeight: '40px', display: 'contents' }"
-          >
-            {{ d.userData.name }}
-          </div>
-          <img v-else :style="{ width: '100px', height: '40px' }" :src="setOpinionImg(d.userData.signature)" />
-          <div>{{ d.dateValue }}</div>
-          <el-divider class="opinion-divider"></el-divider>
-        </div>
-      </div>
-    </div>
-
-    <template v-if="!column.readonly">
-      <el-input
-        type="textarea"
-        :autosize="{ minRows: column.minRows || 2, maxRows: column.maxRows || 4 }"
-        :placeholder="column.placeholder ? column.placeholder : '请填写意见'"
-        v-model="opinionText"
-        :maxLength="column.maxlength"
-        :show-word-limit="column.showWordLimit"
-      ></el-input>
-
-      <div class="opinion-editor">
-        <span>我的意见</span>
-        <el-select
-          :style="{ width: '50% !important', margin: '0 10px' }"
-          v-model="selectOpinion"
-          placeholder="请选择意见"
-          size="small"
-          @change="handleOpinionSelect"
-        >
-          <el-option key="-1" value="增加常用意见">
-            <span @click.stop="addOption()" style="display:block;width:100%;color:#87d068" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">增加常用意见</span>
-          </el-option>
-          <el-option v-for="(opinion, index) in opinionList" :key="index" :value="opinion.content">
-            <span>{{ opinion.content }}</span>
-           <i class="el-icon-delete" style="color:#F56C6C;position: absolute;right: 10px;" @click.stop="delOption(opinion.id)"> </i>
-          </el-option>
-        </el-select>
-        <el-button type="primary" size="small" @click="setOpinion">保存意见</el-button>
-      </div>
-      <el-dialog
-        title="新增意见"
-        :visible.sync="dialogVisible"
-        width="300px"
-        :modal-append-to-body="false"
-        :append-to-body="false"
-        :before-close="handleClose"
-      >
-        <el-input v-model="optionValue"></el-input>
-        <template #footer>
-          <el-button type="primary" @click="saveOption">确 定</el-button>
-        </template>
-      </el-dialog>
-    </template>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { useAuthStore } from '@/store/modules/auth';
+import { onMounted, reactive, ref, watch } from 'vue';
+import { ElMessage, ElMessageBox } from 'element-plus';
 import moment from 'dayjs';
 import { userApi } from '@/service/api/system/user';
-import { ref, reactive, watch, onMounted } from 'vue';
-import { ElMessage, ElMessageBox } from 'element-plus';
+import { useAuthStore } from '@/store/modules/auth';
 
 const props = defineProps<{
   column: any;
@@ -153,11 +43,13 @@ function handleClose() {
 
 function saveOption() {
   if (optionValue.value != '') {
-    userApi.saveUserCommonWords({ userId: userInfo()?.user?.id || userInfo()?.id, str: optionValue.value }).then((res) => {
-      if (res.code == 0) {
-        getOpinionList();
-      }
-    });
+    userApi
+      .saveUserCommonWords({ userId: userInfo()?.user?.id || userInfo()?.id, str: optionValue.value })
+      .then(res => {
+        if (res.code == 0) {
+          getOpinionList();
+        }
+      });
   }
   dialogVisible.value = false;
 }
@@ -166,10 +58,10 @@ function delOption(id: string) {
   ElMessageBox.confirm('是否删除?', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
-    type: 'warning',
+    type: 'warning'
   })
     .then(() => {
-      userApi.delUserCommonWords({ id: id }).then((res) => {
+      userApi.delUserCommonWords({ id }).then(res => {
         if (res.code == 0) {
           getOpinionList();
         }
@@ -189,24 +81,24 @@ function setOpinionData(multi: boolean, val?: any) {
         {
           value: '逐个保存意见样式--1',
           userData: { id: '1', name: '用户1', signature: '/png/other/autograph-photo.png' },
-          date: date,
-          dateValue: dateValue,
+          date,
+          dateValue
         },
         {
           value: '逐个保存意见样式--2',
           userData: { id: '2', name: '用户2', signature: '/png/other/autograph-photo.png' },
-          date: date,
-          dateValue: dateValue,
-        },
+          date,
+          dateValue
+        }
       ];
     } else {
       opinionData.value = [
         {
           value: '意见显示样式',
           userData: { id: '1', name: '用户', signature: '/png/other/autograph-photo.png' },
-          date: date,
-          dateValue: dateValue,
-        },
+          date,
+          dateValue
+        }
       ];
     }
   } else {
@@ -215,7 +107,7 @@ function setOpinionData(multi: boolean, val?: any) {
 }
 
 function getOpinionList() {
-  userApi.getUserCommonWords({ userId: userInfo().id }).then((res) => {
+  userApi.getUserCommonWords({ userId: userInfo().id }).then(res => {
     if (res.code == 0) {
       opinionList.value = res.data;
     }
@@ -235,19 +127,19 @@ function setOpinion() {
   if (opinionText.value) {
     const date = new Date();
     const dateValue = moment(date).format(props.column.dateFormat ? props.column.dateFormat : 'YYYY-MM-DD HH:mm:ss');
-    var autographPhoto;
+    let autographPhoto;
     if (userInfo().autographPhoto == null) {
       userInfo().autographPhoto = '';
     }
     if (userInfo().autographPhoto != '') {
       userInfo().autographPhoto = userInfo().autographPhoto.replace('/oa', '');
-      autographPhoto = '/api' + userInfo().autographPhoto;
+      autographPhoto = `/api${userInfo().autographPhoto}`;
     }
-    let data = {
+    const data = {
       value: opinionText.value,
       userData: { id: userInfo().id, name: userInfo().name, signature: autographPhoto },
-      date: date,
-      dateValue: dateValue,
+      date,
+      dateValue
     };
     if (props.column.multipleValue) {
       if (opinionIndex.value == -1) {
@@ -277,10 +169,9 @@ function handleOpinionDelete(index: number) {
 function setOpinionImg(str: string) {
   if (str.includes('/api')) {
     return str;
-  } else {
-    var text = '/api' + str;
-    return text;
   }
+  const text = `/api${str}`;
+  return text;
 }
 
 watch(
@@ -294,7 +185,7 @@ watch(
 
 watch(
   () => opinionData.value,
-  (val) => {
+  val => {
     emit('update:value', val);
   },
   { deep: true }
@@ -302,7 +193,7 @@ watch(
 
 watch(
   () => props.value,
-  (val) => {
+  val => {
     setOpinionData(props.column.multipleValue, val);
   },
   { deep: true }
@@ -313,6 +204,131 @@ onMounted(() => {
   getOpinionList();
 });
 </script>
+
+<template>
+  <div>
+    <div v-if="column.secret">
+      <div v-for="(d, index) in opinionData" :key="index" class="opinion-box">
+        <span>......</span>
+        <ElDivider v-if="column.pictureSignature" class="opinion-divider"></ElDivider>
+      </div>
+    </div>
+    <div v-else>
+      <div v-for="(d, index) in opinionData" :key="index" class="opinion-box">
+        <div v-if="!column.pictureSignature" class="text-signature">
+          <span>{{ d.userData.name }}({{ d.dateValue }})：</span>
+        </div>
+        <ElInput
+          v-model="d.value"
+          type="textarea"
+          autosize
+          style="resize: none"
+          :readonly="true"
+          class="hidden-textarea"
+          :class="{ 'change-textarea': opinionIndex == index }"
+        ></ElInput>
+        <ElButton
+          v-if="!column.readonly && opinionIndex == index"
+          class="opinion-action-change"
+          type="info"
+          size="mini"
+          @click="handleOpinionChange(-1, '')"
+        >
+          <i class="el-icon-loading"></i>
+          &nbsp;&nbsp;&nbsp;&nbsp;意见修改中，点击取消
+        </ElButton>
+        <ElButton
+          v-if="!column.readonly && opinionIndex != index && column.currentUserModify && d.userData.id == userInfo().id"
+          class="opinion-action-change"
+          type="success"
+          icon="el-icon-edit"
+          size="mini"
+          title="修改"
+          circle
+          @click="handleOpinionChange(index, d.value)"
+        ></ElButton>
+        <ElButton
+          v-if="!column.readonly && column.currentUserModify && d.userData.id == userInfo().id"
+          class="opinion-action-delete"
+          type="danger"
+          icon="el-icon-delete"
+          size="mini"
+          title="删除"
+          circle
+          @click="handleOpinionDelete(index)"
+        ></ElButton>
+        <div v-if="column.pictureSignature" class="text-signature-picture">
+          <div
+            v-if="hasNoSignature(d.userData.signature)"
+            :style="{ width: '100px', height: '40px', lineHeight: '40px', display: 'contents' }"
+          >
+            {{ d.userData.name }}
+          </div>
+          <img v-else :style="{ width: '100px', height: '40px' }" :src="setOpinionImg(d.userData.signature)" />
+          <div>{{ d.dateValue }}</div>
+          <ElDivider class="opinion-divider"></ElDivider>
+        </div>
+      </div>
+    </div>
+
+    <template v-if="!column.readonly">
+      <ElInput
+        v-model="opinionText"
+        type="textarea"
+        :autosize="{ minRows: column.minRows || 2, maxRows: column.maxRows || 4 }"
+        :placeholder="column.placeholder ? column.placeholder : '请填写意见'"
+        :max-length="column.maxlength"
+        :show-word-limit="column.showWordLimit"
+      ></ElInput>
+
+      <div class="opinion-editor">
+        <span>我的意见</span>
+        <ElSelect
+          v-model="selectOpinion"
+          :style="{ width: '50% !important', margin: '0 10px' }"
+          placeholder="请选择意见"
+          size="small"
+          @change="handleOpinionSelect"
+        >
+          <ElOption key="-1" value="增加常用意见">
+            <span
+              style="display: block; width: 100%; color: #87d068"
+              role="button"
+              tabindex="0"
+              @click.stop="addOption()"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              增加常用意见
+            </span>
+          </ElOption>
+          <ElOption v-for="(opinion, index) in opinionList" :key="index" :value="opinion.content">
+            <span>{{ opinion.content }}</span>
+            <i
+              class="el-icon-delete"
+              style="color: #f56c6c; position: absolute; right: 10px"
+              @click.stop="delOption(opinion.id)"
+            ></i>
+          </ElOption>
+        </ElSelect>
+        <ElButton type="primary" size="small" @click="setOpinion">保存意见</ElButton>
+      </div>
+      <ElDialog
+        title="新增意见"
+        :visible.sync="dialogVisible"
+        width="300px"
+        :modal-append-to-body="false"
+        :append-to-body="false"
+        :before-close="handleClose"
+      >
+        <ElInput v-model="optionValue"></ElInput>
+        <template #footer>
+          <ElButton type="primary" @click="saveOption">确 定</ElButton>
+        </template>
+      </ElDialog>
+    </template>
+  </div>
+</template>
 
 <style lang="less" scoped>
 .opinion-box {

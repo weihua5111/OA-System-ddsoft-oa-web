@@ -2,8 +2,10 @@
  * DataTable 数据表格组件 单元测试
  * @description 基于 NDataTable 的封装组件，继承主题配置
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import DataTable from '@/components/common/data-table.vue';
 
 vi.mock('@/store/modules/theme', () => ({
   useThemeStore: () => ({
@@ -21,12 +23,21 @@ vi.mock('@/store/modules/theme', () => ({
 const stubComponents = {
   'n-data-table': {
     name: 'NDataTable',
-    props: ['bordered', 'bottomBordered', 'singleColumn', 'singleLine', 'size', 'striped', 'rowKey', 'data', 'columns', 'pagination'],
+    props: [
+      'bordered',
+      'bottomBordered',
+      'singleColumn',
+      'singleLine',
+      'size',
+      'striped',
+      'rowKey',
+      'data',
+      'columns',
+      'pagination'
+    ],
     template: '<div class="n-data-table"></div>'
   }
 };
-
-import DataTable from '@/components/common/data-table.vue';
 
 describe('DataTable 组件测试', () => {
   let wrapper: VueWrapper<any>;

@@ -25,26 +25,37 @@
  * 路由配置：{ path: '/workflow/designer/:modelId', component: BpmnModeler }
  */
 import { defineOptions, h } from 'vue';
-import { ref, onMounted, onBeforeUnmount, computed, markRaw } from 'vue';
+import { computed, markRaw, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NSpin, useMessage, useDialog, NModal, NCard, NAlert, NDataTable, NButton, NSpace, NDrawer, NDrawerContent, NCode } from 'naive-ui';
-
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NCode,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NModal,
+  NSpace,
+  NSpin,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { Element as BpmnElement, BpmnModeler as BpmnModelerType, Modeling } from 'bpmn-js';
+import {
+  fetchDeployModel,
+  fetchModelDetail,
+  fetchModelList,
+  fetchModelSaveAs,
+  fetchModelVersionXml,
+  fetchModelVersions,
+  fetchModelXml,
+  fetchSaveModelBpmnXml
+} from '@/service/api/workflow/model';
+import { getLocale } from '@/utils/format';
 import Canvas from './components/Canvas.vue';
 import PropertiesPanel from './components/PropertiesPanel.vue';
 import Toolbar from './components/Toolbar.vue';
-import {
-  fetchModelDetail,
-  fetchModelXml,
-  fetchSaveModelBpmnXml,
-  fetchDeployModel,
-  fetchModelList,
-  fetchModelVersions,
-  fetchModelVersionXml,
-  fetchModelSaveAs
-} from '@/service/api/workflow/model';
-import type { BpmnModeler as BpmnModelerType } from 'bpmn-js';
-import type { Element as BpmnElement, Modeling } from 'bpmn-js';
-import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'BpmnModeler' });
 
@@ -306,13 +317,13 @@ export default defineComponent({
       'ctrl.c': { action: 'copy', description: '复制' },
       'ctrl.v': { action: 'paste', description: '粘贴' },
       'ctrl.x': { action: 'cut', description: '剪切' },
-      'delete': { action: 'delete', description: '删除选中' },
-      'backspace': { action: 'delete', description: '删除选中' },
+      delete: { action: 'delete', description: '删除选中' },
+      backspace: { action: 'delete', description: '删除选中' },
       'ctrl.a': { action: 'selectAll', description: '全选' },
-      'escape': { action: 'deselect', description: '取消选中' },
+      escape: { action: 'deselect', description: '取消选中' },
       'ctrl.0': { action: 'zoomReset', description: '重置缩放' },
       'ctrl.1': { action: 'zoomToFit', description: '适应画布' },
-      'f11': { action: 'fullscreen', description: '全屏' },
+      f11: { action: 'fullscreen', description: '全屏' }
     };
 
     /**
@@ -350,12 +361,7 @@ export default defineComponent({
      */
     function isInputElement(el: HTMLElement): boolean {
       const tagName = el.tagName.toLowerCase();
-      return (
-        tagName === 'input' ||
-        tagName === 'textarea' ||
-        tagName === 'select' ||
-        el.isContentEditable
-      );
+      return tagName === 'input' || tagName === 'textarea' || tagName === 'select' || el.isContentEditable;
     }
 
     /**
@@ -433,7 +439,7 @@ export default defineComponent({
         const newBo = elementFactory.create(sourceBo.$type, {
           ...sourceBo,
           id: generateId(),
-          name: `${sourceBo.name || 'Element'}_copy`,
+          name: `${sourceBo.name || 'Element'}_copy`
         });
 
         // 计算新位置
@@ -443,10 +449,14 @@ export default defineComponent({
         newPosition.y += 50;
 
         // 创建新元素
-        const newElement = modeling.createShape(newBo, {
-          x: copiedElement.value.x + 50,
-          y: copiedElement.value.y + 50,
-        }, rootElement);
+        const newElement = modeling.createShape(
+          newBo,
+          {
+            x: copiedElement.value.x + 50,
+            y: copiedElement.value.y + 50
+          },
+          rootElement
+        );
 
         // 选中新元素
         selectElement(newElement);
@@ -477,9 +487,7 @@ export default defineComponent({
       const allElements = elementRegistry.getAll();
 
       // 过滤出可选择的元素
-      const selectable = allElements.filter(
-        (el) => el.type !== 'label' && el.type !== 'BpmnLabel'
-      );
+      const selectable = allElements.filter(el => el.type !== 'label' && el.type !== 'BpmnLabel');
 
       selection.select(selectable);
     }
@@ -537,7 +545,7 @@ export default defineComponent({
         name,
         type: bo.$type,
         properties: extractProperties(bo),
-        createTime: new Date(),
+        createTime: new Date()
       };
 
       elementTemplates.value.push(template);
@@ -571,10 +579,10 @@ export default defineComponent({
         'allowBack',
         'allowDelegate',
         'allowWithdraw',
-        'allowReject',
+        'allowReject'
       ];
 
-      flowableProps.forEach((prop) => {
+      flowableProps.forEach(prop => {
         const value = bo.get(`flowable:${prop}`);
         if (value !== undefined && value !== null) {
           properties[prop] = value;
@@ -600,7 +608,7 @@ export default defineComponent({
      * 删除模板
      */
     function deleteTemplate(templateId: string) {
-      elementTemplates.value = elementTemplates.value.filter((t) => t.id !== templateId);
+      elementTemplates.value = elementTemplates.value.filter(t => t.id !== templateId);
       saveTemplatesToStorage();
       message.success('模板已删除');
     }
@@ -640,7 +648,7 @@ export default defineComponent({
         historyItems.value.unshift({
           id: Date.now().toString(),
           description: event.command?.description || event.command?.constructor?.name || '操作',
-          time: new Date(),
+          time: new Date()
         });
 
         // 只保留最近50条
@@ -840,7 +848,7 @@ export default defineComponent({
         day: '2-digit',
         hour: '2-digit',
         minute: '2-digit',
-        second: '2-digit',
+        second: '2-digit'
       });
     }
 
@@ -858,9 +866,10 @@ export default defineComponent({
       const myRev = myMatch ? Number(myMatch[1]) : currentRev.value;
       const serverRev = curMatch ? Number(curMatch[1]) : null;
 
-      const reason = serverRev != null
-        ? `BPMN 已被他人修改（您=rev${myRev}，服务端=rev${serverRev}）。请选择：`
-        : `BPMN 已被他人修改。请选择：`;
+      const reason =
+        serverRev != null
+          ? `BPMN 已被他人修改（您=rev${myRev}，服务端=rev${serverRev}）。请选择：`
+          : `BPMN 已被他人修改。请选择：`;
 
       message.warning(reason, { duration: 6000 });
 
@@ -871,12 +880,10 @@ export default defineComponent({
         negativeText: '加载最新版本（放弃本地）',
         onPositiveClick: async () => {
           // 二次确认：forceSave 会覆盖他人并发修改，不可撤销
-          const ok = await new Promise<boolean>((resolve) => {
+          const ok = await new Promise<boolean>(resolve => {
             dialog.warning({
               title: '二次确认：强制覆盖',
-              content:
-                '此操作会用您本地的版本覆盖服务端的最新版本，' +
-                '其他人对该模型的并发修改将丢失，且不可恢复。',
+              content: '此操作会用您本地的版本覆盖服务端的最新版本，' + '其他人对该模型的并发修改将丢失，且不可恢复。',
               positiveText: '确认覆盖',
               negativeText: '取消',
               onPositiveClick: () => resolve(true),
@@ -892,7 +899,7 @@ export default defineComponent({
             const detail = await fetchModelDetail(modelId.value);
             currentRev.value = detail?.rev ?? currentRev.value;
             await fetchSaveModelBpmnXml(modelId.value, currentXml, currentRev.value);
-            if (currentRev.value != null) currentRev.value = currentRev.value + 1;
+            if (currentRev.value != null) currentRev.value += 1;
             message.success('已强制覆盖保存');
           } catch (e: any) {
             console.error('[409] forceSave 失败:', e);
@@ -945,13 +952,7 @@ export default defineComponent({
         const { xml } = await modeler.value.saveXML({ format: true });
 
         // 20260730-best practice：透传 currentRev（乐观锁）
-        const xmlSaveRes: any = await fetchSaveModelBpmnXml(
-          modelId.value,
-          xml,
-          currentRev.value,
-          undefined,
-          undefined
-        );
+        const xmlSaveRes: any = await fetchSaveModelBpmnXml(modelId.value, xml, currentRev.value, undefined, undefined);
         // @sa/axios 的 createFlatRequest：业务失败时返回 {error}，也可能 res.data.code=409
         const isConflict =
           xmlSaveRes?.error?.response?.status === 409 ||
@@ -968,7 +969,7 @@ export default defineComponent({
         }
         if (xmlSaveRes?.error) {
           if (!isAutoSave) {
-            message.error('保存失败: ' + (xmlSaveRes.error?.message || '未知错误'));
+            message.error(`保存失败: ${xmlSaveRes.error?.message || '未知错误'}`);
           }
           return;
         }
@@ -984,7 +985,7 @@ export default defineComponent({
 
         // 保存成功：本地 rev 自增
         if (currentRev.value != null) {
-          currentRev.value = currentRev.value + 1;
+          currentRev.value += 1;
         }
 
         if (!isAutoSave) {
@@ -995,7 +996,7 @@ export default defineComponent({
       } catch (error) {
         console.error('保存失败:', error);
         if (!isAutoSave) {
-          message.error('保存失败: ' + (error as Error).message);
+          message.error(`保存失败: ${(error as Error).message}`);
         }
       } finally {
         saving.value = false;
@@ -1023,7 +1024,7 @@ export default defineComponent({
         return result?.deploymentId ?? null;
       } catch (error) {
         console.error('部署失败:', error);
-        message.error('部署失败: ' + (error as Error).message);
+        message.error(`部署失败: ${(error as Error).message}`);
         return null;
       } finally {
         deploying.value = false;
@@ -1057,17 +1058,18 @@ export default defineComponent({
 
       const newVersion = currentVersion + 1;
 
-      return new Promise((resolve) => {
+      return new Promise(resolve => {
         dialog.warning({
           title: '确认部署',
           content: () =>
             h('div', {}, [
-              h('p', { style: { marginBottom: '8px' } },
-                `即将为流程「${modelName.value || '未命名'}」创建新版本：`),
-              h('p', { style: { marginLeft: '16px', color: '#999', fontSize: '14px' } },
-                `v${currentVersion} → v${newVersion}`),
-              h('p', { style: { marginTop: '12px', color: '#e6a23c' } },
-                '发布后，旧版本流程实例不受影响。')
+              h('p', { style: { marginBottom: '8px' } }, `即将为流程「${modelName.value || '未命名'}」创建新版本：`),
+              h(
+                'p',
+                { style: { marginLeft: '16px', color: '#999', fontSize: '14px' } },
+                `v${currentVersion} → v${newVersion}`
+              ),
+              h('p', { style: { marginTop: '12px', color: '#e6a23c' } }, '发布后，旧版本流程实例不受影响。')
             ]),
           positiveText: '确认部署',
           negativeText: '取消',
@@ -1097,7 +1099,7 @@ export default defineComponent({
         showPreviewModal.value = true;
       } catch (error) {
         console.error('预览失败:', error);
-        message.error('预览失败: ' + (error as Error).message);
+        message.error(`预览失败: ${(error as Error).message}`);
       }
     }
 
@@ -1113,7 +1115,7 @@ export default defineComponent({
         const resp = await fetchModelList({ keyword: modelName.value });
         if (resp && resp.list) {
           versionList.value = resp.list
-            .filter((item) => item.name === modelName.value)
+            .filter(item => item.name === modelName.value)
             .map((item, index) => ({
               version: item.version || index + 1,
               name: item.name,
@@ -1279,7 +1281,7 @@ export default defineComponent({
         message.success('导出成功');
       } catch (error) {
         console.error('导出失败:', error);
-        message.error('导出失败: ' + (error as Error).message);
+        message.error(`导出失败: ${(error as Error).message}`);
       }
     }
 
@@ -1302,7 +1304,7 @@ export default defineComponent({
 
         // 读取文件内容
         const reader = new FileReader();
-        reader.onload = async (e) => {
+        reader.onload = async e => {
           try {
             const bpmnXml = e.target?.result as string;
             await modeler.value!.importXML(bpmnXml);
@@ -1311,13 +1313,13 @@ export default defineComponent({
             message.success('导入成功');
           } catch (err) {
             console.error('导入失败:', err);
-            message.error('导入失败: ' + (err as Error).message);
+            message.error(`导入失败: ${(err as Error).message}`);
           }
         };
         reader.readAsText(file);
       } catch (error) {
         console.error('读取文件失败:', error);
-        message.error('读取文件失败: ' + (error as Error).message);
+        message.error(`读取文件失败: ${(error as Error).message}`);
       }
     }
 
@@ -1328,7 +1330,7 @@ export default defineComponent({
       const input = document.createElement('input');
       input.type = 'file';
       input.accept = '.bpmn,.xml';
-      input.onchange = async (e) => {
+      input.onchange = async e => {
         const file = (e.target as HTMLInputElement).files?.[0];
         if (file) {
           await handleImport(file);
@@ -1409,7 +1411,7 @@ export default defineComponent({
      */
     function handleError(error: Error) {
       console.error('BPMN Modeler 错误:', error);
-      message.error('操作失败: ' + error.message);
+      message.error(`操作失败: ${error.message}`);
     }
 
     // ==================== BPMN 属性读写 ====================
@@ -1497,7 +1499,7 @@ export default defineComponent({
       const props: BpmnElementProperties = {
         id: bo.get('id') || '',
         name: bo.get('name') || '',
-        documentation: documentation
+        documentation
       };
 
       // Flowable 扩展属性
@@ -1519,7 +1521,7 @@ export default defineComponent({
         'timeLimitAction'
       ];
 
-      flowableAttrs.forEach((attr) => {
+      flowableAttrs.forEach(attr => {
         const value = getFlowableAttr(bo, attr);
         if (value !== undefined && value !== null) {
           (props as unknown as Record<string, unknown>)[attr] = value;
@@ -1530,9 +1532,7 @@ export default defineComponent({
       const loopCharacteristics = bo.get('loopCharacteristics');
       if (loopCharacteristics) {
         props.loopCharacteristics = loopCharacteristics;
-        props.multiInstanceType = loopCharacteristics.get('isSequential')
-          ? 'sequential'
-          : 'parallel';
+        props.multiInstanceType = loopCharacteristics.get('isSequential') ? 'sequential' : 'parallel';
       }
 
       // 连线条件表达式
@@ -1564,7 +1564,7 @@ export default defineComponent({
       const modeling: Modeling = modeler.value.get('modeling');
 
       // 处理 flowable 扩展属性
-      let updateProps: Record<string, unknown> = {};
+      const updateProps: Record<string, unknown> = {};
       if (property.startsWith('flowable:')) {
         updateProps[property] = value;
       } else if (property === 'name' || property === 'id') {
@@ -1576,9 +1576,9 @@ export default defineComponent({
           const documentation = moddle.create('bpmn:Documentation', {
             text: value
           });
-          updateProps['documentation'] = [documentation];
+          updateProps.documentation = [documentation];
         } else {
-          updateProps['documentation'] = [];
+          updateProps.documentation = [];
         }
       } else {
         // 其他属性直接添加 flowable: 前缀
@@ -1606,7 +1606,7 @@ export default defineComponent({
         if (key === 'name' || key === 'id' || key === 'documentation') {
           if (key === 'documentation' && value) {
             const documentation = moddle.create('bpmn:Documentation', { text: value });
-            updateProps['documentation'] = [documentation];
+            updateProps.documentation = [documentation];
           } else {
             updateProps[key] = value;
           }
@@ -1625,11 +1625,7 @@ export default defineComponent({
      * @param type - 条件类型 ('none' | 'expression')
      * @param expression - 条件表达式
      */
-    function updateSequenceFlowCondition(
-      element: BpmnElement,
-      type: 'none' | 'expression',
-      expression: string
-    ) {
+    function updateSequenceFlowCondition(element: BpmnElement, type: 'none' | 'expression', expression: string) {
       if (!modeler.value || !element) return;
       if (element.type !== 'bpmn:SequenceFlow') return;
 
@@ -1647,7 +1643,7 @@ export default defineComponent({
           body: expression
         });
         modeling.updateProperties(element, {
-          conditionExpression: conditionExpression
+          conditionExpression
         });
       }
 
@@ -1677,7 +1673,7 @@ export default defineComponent({
           completionCondition: config.completionCondition || ''
         });
         modeling.updateProperties(element, {
-          loopCharacteristics: loopCharacteristics
+          loopCharacteristics
         });
       }
 
@@ -1809,7 +1805,7 @@ export default defineComponent({
       const elementRegistry = modeler.value.get('elementRegistry');
       const allElements = elementRegistry.getAll() as BpmnElement[];
 
-      return allElements.filter((el) => el.type === type);
+      return allElements.filter(el => el.type === type);
     }
 
     // ==================== 节点操作方法 ====================
@@ -1834,8 +1830,8 @@ export default defineComponent({
       });
 
       modeling.addShape(task, {
-        x: x,
-        y: y
+        x,
+        y
       });
 
       selectElement(task);
@@ -1858,8 +1854,8 @@ export default defineComponent({
       });
 
       modeling.addShape(gateway, {
-        x: x,
-        y: y
+        x,
+        y
       });
 
       selectElement(gateway);
@@ -1882,8 +1878,8 @@ export default defineComponent({
       });
 
       modeling.addShape(gateway, {
-        x: x,
-        y: y
+        x,
+        y
       });
 
       selectElement(gateway);
@@ -1906,8 +1902,8 @@ export default defineComponent({
       });
 
       modeling.addShape(startEvent, {
-        x: x,
-        y: y
+        x,
+        y
       });
 
       selectElement(startEvent);
@@ -1930,8 +1926,8 @@ export default defineComponent({
       });
 
       modeling.addShape(endEvent, {
-        x: x,
-        y: y
+        x,
+        y
       });
 
       selectElement(endEvent);
@@ -1958,8 +1954,8 @@ export default defineComponent({
       });
 
       modeling.addShape(serviceTask, {
-        x: x,
-        y: y
+        x,
+        y
       });
 
       selectElement(serviceTask);
@@ -2182,11 +2178,7 @@ export default defineComponent({
       <!-- 主内容区 -->
       <div class="modeler-content">
         <!-- 画布区域 -->
-        <Canvas
-          ref="canvasRef"
-          @ready="handleCanvasReady"
-          @error="handleError"
-        />
+        <Canvas ref="canvasRef" @ready="handleCanvasReady" @error="handleError" />
 
         <!-- 属性面板 -->
         <PropertiesPanel v-if="modeler" :modeler="modeler" />
@@ -2198,7 +2190,7 @@ export default defineComponent({
       v-model:show="showPreviewModal"
       preset="card"
       title="BPMN XML 预览"
-      style="width: 800px; max-width: 90vw;"
+      style="width: 800px; max-width: 90vw"
       :mask-closable="true"
     >
       <NCard :bordered="false" size="small">
@@ -2224,13 +2216,11 @@ export default defineComponent({
       v-model:show="showVersionModal"
       preset="card"
       title="版本管理"
-      style="width: 700px; max-width: 90vw;"
+      style="width: 700px; max-width: 90vw"
       :mask-closable="false"
     >
       <NCard :bordered="false" size="small">
-        <NAlert type="info" :show-icon="true" style="margin-bottom: 16px;">
-          当前版本: v{{ currentVersion }}
-        </NAlert>
+        <NAlert type="info" :show-icon="true" style="margin-bottom: 16px">当前版本: v{{ currentVersion }}</NAlert>
 
         <NDataTable
           :columns="versionColumns"
@@ -2253,13 +2243,11 @@ export default defineComponent({
       v-model:show="showTemplateModal"
       preset="card"
       title="元素模板管理"
-      style="width: 600px; max-width: 90vw;"
+      style="width: 600px; max-width: 90vw"
       :mask-closable="true"
     >
       <NCard :bordered="false" size="small">
-        <NAlert type="info" :show-icon="true" style="margin-bottom: 16px;">
-          选择元素后，可将其保存为模板以便复用
-        </NAlert>
+        <NAlert type="info" :show-icon="true" style="margin-bottom: 16px">选择元素后，可将其保存为模板以便复用</NAlert>
 
         <div v-if="elementTemplates.length === 0" class="empty-templates">
           <p>暂无保存的模板</p>
@@ -2267,11 +2255,7 @@ export default defineComponent({
         </div>
 
         <div v-else class="template-list">
-          <div
-            v-for="template in elementTemplates"
-            :key="template.id"
-            class="template-item"
-          >
+          <div v-for="template in elementTemplates" :key="template.id" class="template-item">
             <div class="template-info">
               <div class="template-name">{{ template.name }}</div>
               <div class="template-meta">
@@ -2280,12 +2264,8 @@ export default defineComponent({
               </div>
             </div>
             <NSpace>
-              <NButton size="tiny" type="primary" @click="applyTemplate(selectedElement, template)">
-                应用
-              </NButton>
-              <NButton size="tiny" type="error" @click="deleteTemplate(template.id)">
-                删除
-              </NButton>
+              <NButton size="tiny" type="primary" @click="applyTemplate(selectedElement, template)">应用</NButton>
+              <NButton size="tiny" type="error" @click="deleteTemplate(template.id)">删除</NButton>
             </NSpace>
           </div>
         </div>
@@ -2299,11 +2279,7 @@ export default defineComponent({
     </NModal>
 
     <!-- 历史记录面板 -->
-    <NDrawer
-      v-model:show="historyPanelVisible"
-      :width="320"
-      placement="right"
-    >
+    <NDrawer v-model:show="historyPanelVisible" :width="320" placement="right">
       <NDrawerContent title="操作历史" closable>
         <template #header>
           <div class="history-header">
@@ -2313,9 +2289,7 @@ export default defineComponent({
         </template>
 
         <div class="history-list">
-          <div v-if="historyItems.length === 0" class="empty-history">
-            暂无操作记录
-          </div>
+          <div v-if="historyItems.length === 0" class="empty-history">暂无操作记录</div>
           <div
             v-for="(item, index) in historyItems"
             :key="item.id"
@@ -2450,7 +2424,13 @@ export default defineComponent({
   background: var(--hover-bg-color);
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   border-left: 3px solid transparent;
 }
 

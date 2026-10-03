@@ -4,8 +4,28 @@
  * 包含右键菜单配置、页面布局设计、组件拖拽配置、样式配置等功能
  */
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
-import { NButton, NCard, NColorPicker, NDivider, NEmpty, NForm, NFormItem, NGrid, NGridItem, NIcon, NInput, NInputNumber, NScrollbar, NSelect, NSpace, NSwitch, NTabPane, NTabs, NTree, NPopconfirm } from 'naive-ui';
-
+import {
+  NButton,
+  NCard,
+  NColorPicker,
+  NDivider,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGrid,
+  NGridItem,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NPopconfirm,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTree
+} from 'naive-ui';
 import { useBoolean } from '@sa/hooks';
 import PageLayout from './PageLayout.vue';
 import ComponentDrag from './ComponentDrag.vue';
@@ -123,10 +143,11 @@ const componentTreeData = computed(() => {
     {
       key: 'components',
       label: '已配置组件',
-      children: configData.value.config?.components?.map((c: ComponentConfig, i: number) => ({
-        key: `component_${i}`,
-        label: c.name || `组件${i + 1}`
-      })) || []
+      children:
+        configData.value.config?.components?.map((c: ComponentConfig, i: number) => ({
+          key: `component_${i}`,
+          label: c.name || `组件${i + 1}`
+        })) || []
     }
   ];
 });
@@ -188,10 +209,7 @@ function addComponent(component: ComponentItem) {
     props: {},
     style: {}
   };
-  configData.value.config.components = [
-    ...(configData.value.config.components || []),
-    newComponent
-  ];
+  configData.value.config.components = [...(configData.value.config.components || []), newComponent];
 }
 
 // 移除组件
@@ -259,10 +277,7 @@ function resetConfig() {
           <ContextMenuEditor v-model="configData.config.menuItems" />
         </NTabPane>
         <NTabPane name="pageDesign" tab="页面布局设计">
-          <PageLayout
-            v-model:layout="configData.config.layout"
-            :components="configData.config.components"
-          />
+          <PageLayout v-model:layout="configData.config.layout" :components="configData.config.components" />
         </NTabPane>
         <NTabPane name="componentDrag" tab="组件拖拽">
           <ComponentDrag
@@ -274,10 +289,7 @@ function resetConfig() {
           />
         </NTabPane>
         <NTabPane name="styleConfig" tab="样式配置">
-          <StyleConfig
-            :style-config="styleConfig"
-            @update="updateStyle"
-          />
+          <StyleConfig :style-config="styleConfig" @update="updateStyle" />
         </NTabPane>
       </NTabs>
     </NCard>
@@ -297,21 +309,12 @@ function resetConfig() {
         </NGridItem>
         <NGridItem span="2">
           <NFormItem label="描述" path="description">
-            <NInput
-              v-model:value="configData.description"
-              type="textarea"
-              placeholder="请输入描述"
-              :rows="3"
-            />
+            <NInput v-model:value="configData.description" type="textarea" placeholder="请输入描述" :rows="3" />
           </NFormItem>
         </NGridItem>
         <NGridItem v-if="activeConfigType === 'pageDesign'">
           <NFormItem label="布局类型" path="layout">
-            <NSelect
-              v-model:value="configData.config.layout"
-              :options="layoutOptions"
-              placeholder="请选择布局"
-            />
+            <NSelect v-model:value="configData.config.layout" :options="layoutOptions" placeholder="请选择布局" />
           </NFormItem>
         </NGridItem>
       </NGrid>
@@ -324,22 +327,14 @@ function resetConfig() {
           <NEmpty description="暂无配置组件" />
         </div>
         <div v-else class="component-list">
-          <div
-            v-for="(component, index) in configData.config.components"
-            :key="component.id"
-            class="component-item"
-          >
+          <div v-for="(component, index) in configData.config.components" :key="component.id" class="component-item">
             <div class="component-info">
               <i :class="component.icon || 'material-symbols:widget'" />
               <span>{{ component.name }}</span>
               <NTag size="small" type="info">{{ component.type }}</NTag>
             </div>
             <NSpace>
-              <NButton
-                size="tiny"
-                :disabled="index === 0"
-                @click="moveComponent(index, 'up')"
-              >
+              <NButton size="tiny" :disabled="index === 0" @click="moveComponent(index, 'up')">
                 <icon-material-symbols:arrow-upward class="text-icon" />
               </NButton>
               <NButton

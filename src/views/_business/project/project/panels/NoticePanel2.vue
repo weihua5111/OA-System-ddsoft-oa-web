@@ -1,25 +1,21 @@
 <script setup lang="ts">
 /**
  * 通知公告面板组件变体2
- * 
+ *
  * 功能说明：
  * 1. 轮播图展示
  * 2. 公告列表展示
  * 3. 支持标题、时间、分类展示
  * 4. 支持点击查看详情
  * 5. 支持"更多"链接跳转
- * 
+ *
  * j前端参考：
  * - 旧tr/src/components/CustomLayoutComponents/NewsPanel2/NewsPanel.vue (轮播图+列表)
  * - 旧tr/src/components/CustomLayoutComponents/BulletinPanels/newsPanel.vue (Tab+列表+多列布局)
  */
-import { ref, onMounted, computed } from 'vue';
-import { NCard, NTag, NButton, NIcon, NEmpty, NSpin, NCarousel, NBadge } from 'naive-ui';
-
-import {
-  EyeOutline,
-  TimeOutline
-} from '@vicons/ionicons5';;;
+import { computed, onMounted, ref } from 'vue';
+import { NBadge, NButton, NCard, NCarousel, NEmpty, NIcon, NSpin, NTag } from 'naive-ui';
+import { EyeOutline, TimeOutline } from '@vicons/ionicons5';
 import PanelContainer from '../components/PanelContainer.vue';
 
 interface NoticeItem {
@@ -75,14 +71,78 @@ const showCarousel = computed(() => props.config.showCarousel !== false);
 
 // Mock数据
 const mockNotices: NoticeItem[] = [
-  { id: 1, title: '关于系统升级维护的通知', type: 'notice', isTop: true, readStatus: 0, publishTime: '2026-04-02', publisher: '系统管理员' },
-  { id: 2, title: '清明节放假安排', type: 'notice', isTop: true, readStatus: 0, publishTime: '2026-04-01', publisher: '人事部' },
-  { id: 3, title: '新功能上线公告', type: 'notice', isTop: false, readStatus: 1, publishTime: '2026-03-28', publisher: '产品部' },
-  { id: 4, title: '安全漏洞修复通知', type: 'notice', isTop: false, readStatus: 1, publishTime: '2026-03-25', publisher: '技术部' },
-  { id: 5, title: '2026年度春季团建活动', type: 'activity', isTop: false, readStatus: 0, publishTime: '2026-03-20', publisher: '行政部' },
-  { id: 6, title: '企业文化培训通知', type: 'activity', isTop: false, readStatus: 1, publishTime: '2026-03-18', publisher: '人力资源部' },
-  { id: 7, title: '公司荣获行业创新奖', type: 'news', isTop: false, readStatus: 1, publishTime: '2026-03-15', publisher: '市场部' },
-  { id: 8, title: '年度优秀员工表彰', type: 'news', isTop: false, readStatus: 1, publishTime: '2026-03-10', publisher: '人事部' }
+  {
+    id: 1,
+    title: '关于系统升级维护的通知',
+    type: 'notice',
+    isTop: true,
+    readStatus: 0,
+    publishTime: '2026-04-02',
+    publisher: '系统管理员'
+  },
+  {
+    id: 2,
+    title: '清明节放假安排',
+    type: 'notice',
+    isTop: true,
+    readStatus: 0,
+    publishTime: '2026-04-01',
+    publisher: '人事部'
+  },
+  {
+    id: 3,
+    title: '新功能上线公告',
+    type: 'notice',
+    isTop: false,
+    readStatus: 1,
+    publishTime: '2026-03-28',
+    publisher: '产品部'
+  },
+  {
+    id: 4,
+    title: '安全漏洞修复通知',
+    type: 'notice',
+    isTop: false,
+    readStatus: 1,
+    publishTime: '2026-03-25',
+    publisher: '技术部'
+  },
+  {
+    id: 5,
+    title: '2026年度春季团建活动',
+    type: 'activity',
+    isTop: false,
+    readStatus: 0,
+    publishTime: '2026-03-20',
+    publisher: '行政部'
+  },
+  {
+    id: 6,
+    title: '企业文化培训通知',
+    type: 'activity',
+    isTop: false,
+    readStatus: 1,
+    publishTime: '2026-03-18',
+    publisher: '人力资源部'
+  },
+  {
+    id: 7,
+    title: '公司荣获行业创新奖',
+    type: 'news',
+    isTop: false,
+    readStatus: 1,
+    publishTime: '2026-03-15',
+    publisher: '市场部'
+  },
+  {
+    id: 8,
+    title: '年度优秀员工表彰',
+    type: 'news',
+    isTop: false,
+    readStatus: 1,
+    publishTime: '2026-03-10',
+    publisher: '人事部'
+  }
 ];
 
 const mockCarouselImages: CarouselImage[] = [
@@ -116,7 +176,7 @@ function getTypeTag(type: string): { text: string; color: string } {
  */
 async function loadNotices() {
   loading.value = true;
-  
+
   try {
     // 实际项目中替换为API调用
     // const res = await fetchNoticeList({ columnId: props.config.columnId, pageSize: props.config.pageSize || 8 });
@@ -124,7 +184,7 @@ async function loadNotices() {
     //   notices.value = res.data;
     //   carouselImages.value = res.data.carouselImages || [];
     // }
-    
+
     // 使用Mock数据
     notices.value = mockNotices;
     carouselImages.value = mockCarouselImages;
@@ -192,10 +252,10 @@ onMounted(() => {
 </script>
 
 <template>
-  <PanelContainer 
-    :title="config.columnTitle || '通知公告'" 
-    icon="i-carbon-notification" 
-    :loading="loading" 
+  <PanelContainer
+    :title="config.columnTitle || '通知公告'"
+    icon="i-carbon-notification"
+    :loading="loading"
     @refresh="handleRefresh"
   >
     <template #header-actions>
@@ -211,19 +271,17 @@ onMounted(() => {
         <div class="notice-content" :class="{ 'no-carousel': !showCarousel }">
           <!-- 轮播图区域 -->
           <div v-if="showCarousel && carouselImages.length > 0" class="carousel-section">
-            <NCarousel 
-              :interval="4000" 
-              :show-arrow="true" 
-              :show-dots="true"
-              autoplay
-              class="notice-carousel"
-            >
-              <div 
-                v-for="img in carouselImages" 
+            <NCarousel :interval="4000" :show-arrow="true" :show-dots="true" autoplay class="notice-carousel">
+              <div
+                v-for="img in carouselImages"
                 :key="img.infoId"
                 class="carousel-item"
+                role="button"
+                tabindex="0"
                 @click="viewCarouselDetail(img)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <img :src="img.src" alt="轮播图" />
               </div>
             </NCarousel>
@@ -232,13 +290,17 @@ onMounted(() => {
           <!-- Tab标签 -->
           <div class="tab-section">
             <div class="tab-list">
-              <div 
-                v-for="tab in tabs" 
+              <div
+                v-for="tab in tabs"
                 :key="tab.key"
                 class="tab-item"
                 :class="{ active: activeTab === tab.key }"
+                role="button"
+                tabindex="0"
                 @click="handleTabChange(tab.key)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 {{ tab.title }}
               </div>
             </div>
@@ -247,36 +309,39 @@ onMounted(() => {
           <!-- 公告列表 -->
           <div class="notice-list-container">
             <NEmpty v-if="filteredNotices.length === 0" description="暂无公告" />
-            
+
             <div v-else class="notice-list">
-              <div 
-                v-for="notice in filteredNotices" 
+              <div
+                v-for="notice in filteredNotices"
                 :key="notice.id"
                 class="notice-item"
+                role="button"
+                tabindex="0"
                 @click="viewNotice(notice)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <div class="notice-icon">
                   <NBadge v-if="notice.readStatus === 0" dot color="#ff4d4f">
                     <Icon icon="ion:-notification-outline" aria-hidden="true" />
                   </NBadge>
                   <Icon icon="ion:-notification-outline" aria-hidden="true" />
                 </div>
-                
+
                 <div class="notice-body">
                   <div class="notice-header">
-                    <NTag 
-                      v-if="notice.isTop" 
-                      size="small" 
-                      type="error"
-                    >
+                    <NTag v-if="notice.isTop" size="small" type="error">
                       <template #icon>
                         <NIcon :component="PinOutline" :size="12" aria-hidden="true" />
                       </template>
                       置顶
                     </NTag>
-                    <NTag 
-                      size="small" 
-                      :style="{ backgroundColor: getTypeTag(notice.type).color + '20', color: getTypeTag(notice.type).color }"
+                    <NTag
+                      size="small"
+                      :style="{
+                        backgroundColor: getTypeTag(notice.type).color + '20',
+                        color: getTypeTag(notice.type).color
+                      }"
                     >
                       {{ getTypeTag(notice.type).text }}
                     </NTag>
@@ -388,7 +453,13 @@ onMounted(() => {
   color: #666;
   cursor: pointer;
   border-bottom: 2px solid transparent;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .tab-item:hover {
@@ -421,7 +492,13 @@ onMounted(() => {
   background: var(--hover-bg-color);
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .notice-item:hover {

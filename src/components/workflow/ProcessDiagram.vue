@@ -1,17 +1,24 @@
-﻿/**
- * ProcessDiagram - 流程图组件
- *
- * 功能:
- * 1. 显示流程进度图
- * 2. 高亮当前步骤
- * 3. 显示已完成和待处理步骤
- * 4. SVG渲染
- */
+/** * ProcessDiagram - 流程图组件 * * 功能: * 1. 显示流程进度图 * 2. 高亮当前步骤 * 3. 显示已完成和待处理步骤 * 4.
+SVG渲染 */
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue';
-import { NSpin, NEmpty, NTooltip, useMessage } from 'naive-ui';
-
+import { computed, onMounted, ref, watch } from 'vue';
+import { NEmpty, NSpin, NTooltip, useMessage } from 'naive-ui';
 import type { FlowStep, StepStatus } from '@/service/api/workflow/types';
+
+const props = withDefaults(defineProps<Props>(), {
+  steps: () => [],
+  currentStepId: '',
+  definitionId: '',
+  showDetails: true,
+  direction: 'horizontal',
+  height: 200,
+  loading: false
+});
+
+const emit = defineEmits<{
+  (e: 'nodeClick', step: FlowStep): void;
+  (e: 'refresh'): void;
+}>();
 
 defineOptions({ name: 'ProcessDiagram' });
 
@@ -42,21 +49,6 @@ interface Props {
   /** 加载状态 */
   loading?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  steps: () => [],
-  currentStepId: '',
-  definitionId: '',
-  showDetails: true,
-  direction: 'horizontal',
-  height: 200,
-  loading: false
-});
-
-const emit = defineEmits<{
-  (e: 'nodeClick', step: FlowStep): void;
-  (e: 'refresh'): void;
-}>();
 
 const message = useMessage();
 
@@ -120,9 +112,7 @@ function getNodeStatus(step: FlowStep): StepStatus {
       return 'current';
     }
     // 找到当前步骤的索引
-    const currentIndex = props.steps.findIndex(
-      s => s.stepId === props.currentStepId || s.id === props.currentStepId
-    );
+    const currentIndex = props.steps.findIndex(s => s.stepId === props.currentStepId || s.id === props.currentStepId);
     if (currentIndex !== -1 && index < currentIndex) {
       return 'completed';
     }
@@ -140,11 +130,10 @@ const svgSize = computed(() => {
     const width = count * nodeWidth + (count - 1) * (lineLength + nodeGap) + 40;
     const height = nodeHeight + 80;
     return { width, height };
-  } else {
-    const width = nodeWidth + 40;
-    const height = count * nodeHeight + (count - 1) * (lineLength + nodeGap) + 40;
-    return { width, height };
   }
+  const width = nodeWidth + 40;
+  const height = count * nodeHeight + (count - 1) * (lineLength + nodeGap) + 40;
+  return { width, height };
 });
 
 // 计算节点位置
@@ -154,12 +143,11 @@ function getNodePosition(index: number): { x: number; y: number } {
       x: 20 + index * (nodeWidth + lineLength + nodeGap),
       y: 20
     };
-  } else {
-    return {
-      x: 20,
-      y: 20 + index * (nodeHeight + lineLength + nodeGap)
-    };
   }
+  return {
+    x: 20,
+    y: 20 + index * (nodeHeight + lineLength + nodeGap)
+  };
 }
 
 // 获取连线端点
@@ -174,14 +162,13 @@ function getLinePoints(index: number): { x1: number; y1: number; x2: number; y2:
       x2: nextPos.x,
       y2: nextPos.y + nodeHeight / 2
     };
-  } else {
-    return {
-      x1: pos.x + nodeWidth / 2,
-      y1: pos.y + nodeHeight,
-      x2: nextPos.x + nodeWidth / 2,
-      y2: nextPos.y
-    };
   }
+  return {
+    x1: pos.x + nodeWidth / 2,
+    y1: pos.y + nodeHeight,
+    x2: nextPos.x + nodeWidth / 2,
+    y2: nextPos.y
+  };
 }
 
 // 获取节点颜色
@@ -198,11 +185,10 @@ function getArrowPoints(index: number): string {
     const x = linePoints.x2;
     const y = linePoints.y2;
     return `${x},${y - arrowSize} ${x - arrowSize * 1.5},${y - arrowSize / 2} ${x - arrowSize * 1.5},${y + arrowSize / 2}`;
-  } else {
-    const x = linePoints.x2;
-    const y = linePoints.y2;
-    return `${x - arrowSize},${y} ${x - arrowSize / 2},${y - arrowSize * 1.5} ${x + arrowSize / 2},${y - arrowSize * 1.5}`;
   }
+  const x = linePoints.x2;
+  const y = linePoints.y2;
+  return `${x - arrowSize},${y} ${x - arrowSize / 2},${y - arrowSize * 1.5} ${x + arrowSize / 2},${y - arrowSize * 1.5}`;
 }
 
 // 点击节点
@@ -261,10 +247,7 @@ defineExpose({
                   :stroke-dasharray="nodes[index + 1].status === 'pending' ? '5,5' : 'none'"
                 />
                 <!-- 箭头 -->
-                <polygon
-                  :points="getArrowPoints(index)"
-                  :fill="statusColors[nodes[index + 1].status].border"
-                />
+                <polygon :points="getArrowPoints(index)" :fill="statusColors[nodes[index + 1].status].border" />
               </g>
             </template>
           </g>
@@ -303,32 +286,17 @@ defineExpose({
               />
 
               <!-- 状态图标 -->
-              <text
-                x="15"
-                y="35"
-                class="node-icon"
-                :fill="getNodeColor(node).text"
-              >
+              <text x="15" y="35" class="node-icon" :fill="getNodeColor(node).text">
                 {{ node.index + 1 }}
               </text>
 
               <!-- 节点名称 -->
-              <text
-                x="35"
-                y="28"
-                class="node-name"
-                :fill="getNodeColor(node).text"
-              >
+              <text x="35" y="28" class="node-name" :fill="getNodeColor(node).text">
                 {{ node.name.length > 8 ? node.name.substring(0, 8) + '...' : node.name }}
               </text>
 
               <!-- 办理人 -->
-              <text
-                x="35"
-                y="46"
-                class="node-assignee"
-                fill="#8c8c8c"
-              >
+              <text x="35" y="46" class="node-assignee" fill="#8c8c8c">
                 {{ node.assigneeName || '待分配' }}
               </text>
             </g>
@@ -342,17 +310,18 @@ defineExpose({
             :key="`detail-${node.id}`"
             class="detail-item"
             :class="{ active: node.status === 'current' }"
+            role="button"
+            tabindex="0"
             @click="handleNodeClick(node)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="detail-header">
               <span class="detail-index">{{ node.index + 1 }}</span>
               <span class="detail-name">{{ node.name }}</span>
               <NTooltip>
                 <template #trigger>
-                  <span
-                    class="detail-status"
-                    :style="{ color: getNodeColor(node).text }"
-                  >
+                  <span class="detail-status" :style="{ color: getNodeColor(node).text }">
                     <Icon :icon="statusIcons[node.status]" aria-hidden="true" />
                     {{ statusText[node.status] }}
                   </span>
@@ -365,7 +334,7 @@ defineExpose({
             </div>
             <div class="detail-time">
               <span>{{ formatDate(node.startTime) }}</span>
-              <span v-if="node.endTime"> → {{ formatDate(node.endTime) }}</span>
+              <span v-if="node.endTime">→ {{ formatDate(node.endTime) }}</span>
             </div>
           </div>
         </div>
@@ -402,7 +371,13 @@ defineExpose({
 }
 
 .node-bg {
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .node:hover .node-bg {
@@ -453,7 +428,13 @@ defineExpose({
   border-radius: 8px;
   border-left: 3px solid var(--n-border-color);
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .detail-item:hover {

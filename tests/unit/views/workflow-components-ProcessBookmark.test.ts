@@ -4,7 +4,7 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 describe('ProcessBookmark - 书签初始化测试', () => {
   it('应正确初始化书签数据', () => {
@@ -35,7 +35,7 @@ describe('ProcessBookmark - 书签导航测试', () => {
   it('应正确排序书签', () => {
     const bookmarks = [
       { id: '1', order: 2 },
-      { id: '2', order: 1 },
+      { id: '2', order: 1 }
     ];
     const sorted = [...bookmarks].sort((a, b) => a.order - b.order);
     expect(sorted[0].id).toBe('2');

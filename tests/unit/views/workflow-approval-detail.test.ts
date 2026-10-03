@@ -4,19 +4,19 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow/tableFlowData', () => ({
   fetchProcessDetail: vi.fn(),
   fetchApprovalHistory: vi.fn(),
   fetchApprove: vi.fn(),
-  fetchReject: vi.fn(),
+  fetchReject: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/workflow/approval/detail', name: 'approvalDetail', component: { template: '<div>Detail</div>' } },
+  { path: '/workflow/approval/detail', name: 'approvalDetail', component: { template: '<div>Detail</div>' } }
 ];
 
 describe('Approval Detail - 页面加载测试', () => {
@@ -36,8 +36,8 @@ describe('Approval Detail - 页面加载测试', () => {
         businessTitle: '请假申请',
         businessKey: 'LEAVE_20240101_001',
         currentStep: '部门经理审批',
-        status: 'pending',
-      },
+        status: 'pending'
+      }
     });
 
     const result = await fetchProcessDetail('1', '1', '1');
@@ -50,8 +50,8 @@ describe('Approval Detail - 页面加载测试', () => {
       code: 200,
       data: [
         { stepName: '提交申请', approver: '张三', result: '通过', time: '2024-01-01 10:00' },
-        { stepName: '主管审批', approver: '李四', result: '通过', time: '2024-01-01 14:00' },
-      ],
+        { stepName: '主管审批', approver: '李四', result: '通过', time: '2024-01-01 14:00' }
+      ]
     });
 
     const result = await fetchApprovalHistory('instanceId');
@@ -90,7 +90,7 @@ describe('Approval Detail - 表单数据测试', () => {
       leaveType: '年假',
       startDate: '2024-01-15',
       endDate: '2024-01-17',
-      reason: '家庭旅行',
+      reason: '家庭旅行'
     };
     expect(formData.leaveType).toBe('年假');
   });
@@ -98,7 +98,7 @@ describe('Approval Detail - 表单数据测试', () => {
   it('应正确处理附件列表', () => {
     const attachments = [
       { name: '证明材料.pdf', url: '/files/1.pdf' },
-      { name: '照片.jpg', url: '/files/2.jpg' },
+      { name: '照片.jpg', url: '/files/2.jpg' }
     ];
     expect(attachments).toHaveLength(2);
   });
@@ -110,7 +110,7 @@ describe('Approval Detail - 历史记录测试', () => {
       { stepName: '提交申请', status: 'completed' },
       { stepName: '部门审批', status: 'completed' },
       { stepName: '经理审批', status: 'current' },
-      { stepName: 'HR备案', status: 'pending' },
+      { stepName: 'HR备案', status: 'pending' }
     ];
     const completed = history.filter(h => h.status === 'completed');
     expect(completed).toHaveLength(2);
@@ -120,7 +120,7 @@ describe('Approval Detail - 历史记录测试', () => {
     const statusMap: Record<string, { label: string; color: string }> = {
       completed: { label: '已完成', color: 'success' },
       current: { label: '进行中', color: 'primary' },
-      pending: { label: '待处理', color: 'warning' },
+      pending: { label: '待处理', color: 'warning' }
     };
     expect(statusMap.completed.label).toBe('已完成');
   });
@@ -132,7 +132,7 @@ describe('Approval Detail - 流程图测试', () => {
     const nodes = [
       { id: 'submit', status: 'completed' },
       { id: 'manager_approval', status: 'current' },
-      { id: 'hr_record', status: 'pending' },
+      { id: 'hr_record', status: 'pending' }
     ];
     const highlight = nodes.find(n => n.id === currentNode);
     expect(highlight?.status).toBe('current');

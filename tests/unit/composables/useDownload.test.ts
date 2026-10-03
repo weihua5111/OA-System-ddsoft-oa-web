@@ -2,7 +2,7 @@
  * useDownload Hook 测试
  * 测试文件下载功能
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock StreamSaver
 vi.mock('streamsaver', () => ({
@@ -20,7 +20,7 @@ vi.mock('streamsaver', () => ({
 // Mock 依赖
 vi.mock('@/utils/storage', () => ({
   localStg: {
-    get: vi.fn((key) => {
+    get: vi.fn(key => {
       if (key === 'token') return 'mock-token';
       return null;
     })
@@ -32,7 +32,7 @@ vi.mock('@/utils/service', () => ({
 }));
 
 vi.mock('@/utils/common', () => ({
-  transformToURLSearchParams: vi.fn((params) => new URLSearchParams(params).toString())
+  transformToURLSearchParams: vi.fn(params => new URLSearchParams(params).toString())
 }));
 
 vi.mock('@/constants/common', () => ({
@@ -107,13 +107,16 @@ describe('useDownload', () => {
         close: vi.fn()
       };
 
-      vi.stubGlobal('WritableStream', class {
-        constructor() {
-          return {
-            getWriter: () => mockWriter
-          };
+      vi.stubGlobal(
+        'WritableStream',
+        class {
+          constructor() {
+            return {
+              getWriter: () => mockWriter
+            };
+          }
         }
-      });
+      );
 
       await download.downloadByStream(mockStream as any, 'test.pdf', 1024);
 
@@ -125,7 +128,8 @@ describe('useDownload', () => {
       const download = useDownload();
 
       const mockReader = {
-        read: vi.fn()
+        read: vi
+          .fn()
           .mockResolvedValueOnce({ done: false, value: new Uint8Array([1, 2, 3]) })
           .mockResolvedValueOnce({ done: true })
       };
@@ -153,16 +157,14 @@ describe('useDownload', () => {
 
       const mockResponse = {
         headers: {
-          get: vi.fn((name) => {
+          get: vi.fn(name => {
             if (name === 'Content-Type') return 'application/json';
             return null;
           })
         }
       };
 
-      await expect(
-        download.handleResponse(mockResponse as any)
-      ).rejects.toThrow('Success');
+      await expect(download.handleResponse(mockResponse as any)).rejects.toThrow('Success');
     });
   });
 
@@ -174,7 +176,7 @@ describe('useDownload', () => {
       const mockFetch = vi.fn().mockResolvedValue({
         status: 200,
         headers: {
-          get: vi.fn((name) => {
+          get: vi.fn(name => {
             if (name === 'Content-Type') return 'application/json';
             if (name === 'Download-Filename') return 'test.xlsx';
             return null;
@@ -200,7 +202,7 @@ describe('useDownload', () => {
         return Promise.resolve({
           status: 200,
           headers: {
-            get: vi.fn((name) => {
+            get: vi.fn(name => {
               if (name === 'Content-Type') return 'application/json';
               return null;
             })
@@ -225,7 +227,7 @@ describe('useDownload', () => {
       const mockFetch = vi.fn().mockResolvedValue({
         status: 200,
         headers: {
-          get: vi.fn((name) => {
+          get: vi.fn(name => {
             if (name === 'Content-Type') return 'application/json';
             return null;
           })
@@ -249,7 +251,7 @@ describe('useDownload', () => {
       const mockFetch = vi.fn().mockResolvedValue({
         status: 200,
         headers: {
-          get: vi.fn((name) => {
+          get: vi.fn(name => {
             if (name === 'Content-Type') return 'application/json';
             return null;
           })
@@ -302,12 +304,12 @@ describe('useDownload', () => {
       const download = useDownload();
 
       let capturedUrl = '';
-      const mockFetch = vi.fn().mockImplementation((url) => {
+      const mockFetch = vi.fn().mockImplementation(url => {
         capturedUrl = url;
         return Promise.resolve({
           status: 200,
           headers: {
-            get: vi.fn((name) => {
+            get: vi.fn(name => {
               if (name === 'Content-Type') return 'application/json';
               return null;
             })
@@ -328,12 +330,12 @@ describe('useDownload', () => {
       const download = useDownload();
 
       let capturedUrl = '';
-      const mockFetch = vi.fn().mockImplementation((url) => {
+      const mockFetch = vi.fn().mockImplementation(url => {
         capturedUrl = url;
         return Promise.resolve({
           status: 200,
           headers: {
-            get: vi.fn((name) => {
+            get: vi.fn(name => {
               if (name === 'Content-Type') return 'application/json';
               return null;
             })
@@ -360,7 +362,7 @@ describe('useDownload', () => {
       expect(headers).toHaveProperty('Authorization');
       expect(headers).toHaveProperty('clientid');
       expect(headers).toHaveProperty('Content-Type');
-      expect(headers['Authorization']).toBe('Bearer mock-token');
+      expect(headers.Authorization).toBe('Bearer mock-token');
     });
 
     it('应该支持自定义 Content-Type', async () => {

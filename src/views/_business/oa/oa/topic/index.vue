@@ -1,8 +1,20 @@
 <script setup lang="ts">
-import { ref, onMounted, h } from 'vue';
-import { NSelect, NTag, NButton, NIcon, NDataTable, NCard, NModal, NImage, NImageGroup, NSpace, NDescriptions, NDescriptionsItem } from 'naive-ui';
-
-import { fetchTopicList, fetchTopicDetail, type Topic, type TopicType, type TopicStatus } from '@/service/api/oa';
+import { h, onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDescriptions,
+  NDescriptionsItem,
+  NIcon,
+  NImage,
+  NImageGroup,
+  NModal,
+  NSelect,
+  NSpace,
+  NTag
+} from 'naive-ui';
+import { type Topic, type TopicStatus, type TopicType, fetchTopicDetail, fetchTopicList } from '@/service/api/oa';
 
 const loading = ref(false);
 const topicList = ref<Topic[]>([]);
@@ -36,19 +48,50 @@ const columns = [
     title: '封面',
     key: 'coverImage',
     width: 80,
-    render: (row: Topic) => row.coverImage
-      ? h(NImage, { src: row.coverImage, width: 60, height: 40, objectFit: 'cover', style: 'border-radius: 4px' })
-      : h('div', { style: 'width:60px;height:40px;background:#f0f0f0;border-radius:4px;display:flex;align-items:center;justify-content:center;color:#999;font-size:12px' }, '暂无')
+    render: (row: Topic) =>
+      row.coverImage
+        ? h(NImage, { src: row.coverImage, width: 60, height: 40, objectFit: 'cover', style: 'border-radius: 4px' })
+        : h(
+            'div',
+            {
+              style:
+                'width:60px;height:40px;background:#f0f0f0;border-radius:4px;display:flex;align-items:center;justify-content:center;color:#999;font-size:12px'
+            },
+            '暂无'
+          )
   },
   { title: '标题', key: 'title', ellipsis: { tooltip: true } },
-  { title: '类型', key: 'type', width: 100, render: (row: Topic) => h(NTag, { type: typeMap[row.type]?.color as any, size: 'small' }, { default: () => typeMap[row.type]?.label || '-' }) },
-  { title: '状态', key: 'status', width: 100, render: (row: Topic) => h(NTag, { type: statusMap[row.status]?.color as any, size: 'small' }, { default: () => statusMap[row.status]?.label || '-' }) },
+  {
+    title: '类型',
+    key: 'type',
+    width: 100,
+    render: (row: Topic) =>
+      h(
+        NTag,
+        { type: typeMap[row.type]?.color as any, size: 'small' },
+        { default: () => typeMap[row.type]?.label || '-' }
+      )
+  },
+  {
+    title: '状态',
+    key: 'status',
+    width: 100,
+    render: (row: Topic) =>
+      h(
+        NTag,
+        { type: statusMap[row.status]?.color as any, size: 'small' },
+        { default: () => statusMap[row.status]?.label || '-' }
+      )
+  },
   { title: '浏览量', key: 'viewCount', width: 80 },
   { title: '创建时间', key: 'createTime', width: 160 },
-  { title: '操作', key: 'actions', width: 100, render: (row: Topic) => h(NButton, { size: 'tiny', onClick: () => openDetail(row.id) }, { default: () => '查看' }) }
+  {
+    title: '操作',
+    key: 'actions',
+    width: 100,
+    render: (row: Topic) => h(NButton, { size: 'tiny', onClick: () => openDetail(row.id) }, { default: () => '查看' })
+  }
 ];
-
-import { reactive } from 'vue';
 
 async function loadTopicList() {
   loading.value = true;
@@ -92,30 +135,64 @@ onMounted(() => {
         <div class="card-header">
           <span class="title">专题管理</span>
           <NSpace>
-            <NSelect v-model:value="type" placeholder="专题类型" clearable style="width: 120px" :options="typeOptions" @update:value="handleSearch" />
-            <NInput v-model:value="keyword" placeholder="搜索专题" clearable style="width: 200px" @update:value="handleSearch" />
+            <NSelect
+              v-model:value="type"
+              placeholder="专题类型"
+              clearable
+              style="width: 120px"
+              :options="typeOptions"
+              @update:value="handleSearch"
+            />
+            <NInput
+              v-model:value="keyword"
+              placeholder="搜索专题"
+              clearable
+              style="width: 200px"
+              @update:value="handleSearch"
+            />
           </NSpace>
         </div>
       </template>
 
-      <NDataTable :columns="columns" :data="topicList" :loading="loading" :pagination="pagination" :row-key="(row: Topic) => row.id" @update:page="(page) => { pagination.page = page; loadTopicList(); }" />
+      <NDataTable
+        :columns="columns"
+        :data="topicList"
+        :loading="loading"
+        :pagination="pagination"
+        :row-key="(row: Topic) => row.id"
+        @update:page="
+          page => {
+            pagination.page = page;
+            loadTopicList();
+          }
+        "
+      />
     </NCard>
 
     <NModal v-model:show="showDetailModal" preset="dialog" title="专题详情" style="width: 900px">
       <NDescriptions v-if="currentTopic" :column="1" bordered label-placement="left">
         <NDescriptionsItem label="标题">{{ currentTopic.title }}</NDescriptionsItem>
-        <NDescriptionsItem label="类型"><NTag :type="typeMap[currentTopic.type]?.color as any">{{ typeMap[currentTopic.type]?.label }}</NTag></NDescriptionsItem>
-        <NDescriptionsItem label="状态"><NTag :type="statusMap[currentTopic.status]?.color as any">{{ statusMap[currentTopic.status]?.label }}</NTag></NDescriptionsItem>
+        <NDescriptionsItem label="类型">
+          <NTag :type="typeMap[currentTopic.type]?.color as any">{{ typeMap[currentTopic.type]?.label }}</NTag>
+        </NDescriptionsItem>
+        <NDescriptionsItem label="状态">
+          <NTag :type="statusMap[currentTopic.status]?.color as any">{{ statusMap[currentTopic.status]?.label }}</NTag>
+        </NDescriptionsItem>
         <NDescriptionsItem label="浏览量">{{ currentTopic.viewCount }}</NDescriptionsItem>
         <NDescriptionsItem label="创建时间">{{ currentTopic.createTime }}</NDescriptionsItem>
         <NDescriptionsItem label="发布时间">{{ currentTopic.publishTime || '-' }}</NDescriptionsItem>
         <NDescriptionsItem label="摘要">{{ currentTopic.summary || '-' }}</NDescriptionsItem>
         <NDescriptionsItem label="封面">
-          <NImage v-if="currentTopic.coverImage" :src="currentTopic.coverImage" width="200" style="border-radius: 8px" />
+          <NImage
+            v-if="currentTopic.coverImage"
+            :src="currentTopic.coverImage"
+            width="200"
+            style="border-radius: 8px"
+          />
           <span v-else>暂无封面</span>
         </NDescriptionsItem>
         <NDescriptionsItem label="内容" :span="2">
-          <div v-html="currentTopic.content" style="max-height: 400px; overflow-y: auto"></div>
+          <div style="max-height: 400px; overflow-y: auto" v-html="currentTopic.content"></div>
         </NDescriptionsItem>
       </NDescriptions>
     </NModal>
@@ -123,8 +200,20 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.oa-topic-container { padding: 16px; background: var(--hover-bg-color); }
-.topic-card { border-radius: 8px; }
-.card-header { display: flex; justify-content: space-between; align-items: center; }
-.card-header .title { font-size: 18px; font-weight: 600; }
+.oa-topic-container {
+  padding: 16px;
+  background: var(--hover-bg-color);
+}
+.topic-card {
+  border-radius: 8px;
+}
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.card-header .title {
+  font-size: 18px;
+  font-weight: 600;
+}
 </style>

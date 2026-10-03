@@ -3,23 +3,24 @@
  * 回收站管理组件
  * 管理已删除文件的还原和彻底删除
  */
-import { ref, computed, onMounted, h } from 'vue';
-import { NCard, NDataTable, NButton, NSpace, NTag, NText, NIcon, NModal, NEmpty, useMessage, useDialog } from 'naive-ui';
+import { computed, h, onMounted, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NIcon,
+  NModal,
+  NSpace,
+  NTag,
+  NText,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-import { Icon } from '@iconify/vue';;
-import { fetchGetRecycleList, fetchRestoreRecycle, fetchDeleteRecycle } from '@/service/api/file';
+import { Icon } from '@iconify/vue';
+import { fetchDeleteRecycle, fetchGetRecycleList, fetchRestoreRecycle } from '@/service/api/file';
 import type { RecycleFileItem } from '@/types/api/file';
-
-defineOptions({
-  name: 'RecycleBin'
-});
-
-interface Props {
-  /** 是否显示 */
-  visible: boolean;
-}
 
 const props = defineProps<Props>();
 
@@ -29,6 +30,15 @@ const emit = defineEmits<{
   (e: 'delete'): void;
   (e: 'clear'): void;
 }>();
+
+defineOptions({
+  name: 'RecycleBin'
+});
+
+interface Props {
+  /** 是否显示 */
+  visible: boolean;
+}
 
 const message = useMessage();
 const dialog = useDialog();
@@ -46,7 +56,7 @@ function renderFileType(row: RecycleFileItem) {
       size: 'small',
       type: row.fileType === 'dir' ? 'warning' : 'info'
     },
-    () => row.fileType === 'dir' ? '文件夹' : '文件'
+    () => (row.fileType === 'dir' ? '文件夹' : '文件')
   );
 }
 
@@ -231,15 +241,18 @@ onMounted(() => {
 });
 
 // 监听显示状态
-watch(() => props.visible, (visible) => {
-  if (visible) {
-    loadData();
+watch(
+  () => props.visible,
+  visible => {
+    if (visible) {
+      loadData();
+    }
   }
-});
+);
 </script>
 
 <template>
-  <n-modal
+  <NModal
     :show="props.visible"
     preset="card"
     title="回收站"
@@ -250,23 +263,13 @@ watch(() => props.visible, (visible) => {
     <!-- 工具栏 -->
     <div class="toolbar">
       <NSpace>
-        <NButton
-          size="small"
-          type="primary"
-          :disabled="selectedRowKeys.length === 0"
-          @click="handleRestoreSelected"
-        >
+        <NButton size="small" type="primary" :disabled="selectedRowKeys.length === 0" @click="handleRestoreSelected">
           <template #icon>
             <Icon icon="ion:-undo" aria-hidden="true" />
           </template>
           还原
         </NButton>
-        <NButton
-          size="small"
-          type="error"
-          :disabled="selectedRowKeys.length === 0"
-          @click="handleDeleteSelected"
-        >
+        <NButton size="small" type="error" :disabled="selectedRowKeys.length === 0" @click="handleDeleteSelected">
           <template #icon>
             <Icon icon="ion:-trash" aria-hidden="true" />
           </template>
@@ -289,26 +292,26 @@ watch(() => props.visible, (visible) => {
     </div>
 
     <!-- 文件列表 -->
-    <n-data-table
+    <NDataTable
+      v-model:selected-row-keys="selectedRowKeys"
       :columns="columns"
       :data="fileList"
       :loading="loading"
       :row-key="(row: RecycleFileItem) => row.id"
-      v-model:selected-row-keys="selectedRowKeys"
       :pagination="{
         pageSize: 10
       }"
     />
 
     <!-- 空状态 -->
-    <n-empty v-if="!loading && fileList.length === 0" description="回收站是空的" />
+    <NEmpty v-if="!loading && fileList.length === 0" description="回收站是空的" />
 
     <template #footer>
       <NSpace justify="end">
         <NButton @click="handleClose">关闭</NButton>
       </NSpace>
     </template>
-  </n-modal>
+  </NModal>
 </template>
 
 <style scoped lang="scss">

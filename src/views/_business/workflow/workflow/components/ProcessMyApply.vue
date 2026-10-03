@@ -10,15 +10,10 @@
  *   :showScreen="true"
  * />
  */
-import { defineComponent, ref, reactive, onMounted, h } from 'vue';
-import { NDataTable, NInput, NButton, NDatePicker, NTag, NPopconfirm, NIcon, useMessage, useDialog } from 'naive-ui';
-
+import { defineComponent, h, onMounted, reactive, ref } from 'vue';
+import { NButton, NDataTable, NDatePicker, NIcon, NInput, NPopconfirm, NTag, useDialog, useMessage } from 'naive-ui';
+import { fetchBackPrevStep, fetchDeleteProcess, fetchMyProcess } from '@/service/api/workflow';
 import { $t } from '@/locales';
-import {
-  fetchMyProcess,
-  fetchBackPrevStep,
-  fetchDeleteProcess
-} from '@/service/api/workflow';
 import FilterColumn from './FilterColumn.vue';
 const FilterColumnComponent = FilterColumn;
 
@@ -158,11 +153,12 @@ export default defineComponent({
         key: 'name',
         minWidth: 300,
         ellipsis: { tooltip: true },
-        render: (row: MyApplyRecord) => h(
-          'div',
-          { style: { maxWidth: '450px', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' } },
-          row.name
-        )
+        render: (row: MyApplyRecord) =>
+          h(
+            'div',
+            { style: { maxWidth: '450px', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' } },
+            row.name
+          )
       },
       {
         title: '新建日期',
@@ -204,7 +200,7 @@ export default defineComponent({
               'div',
               { style: { width: '280px', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' } },
               arr.map((item: { content: string; color: string }, index: number) =>
-                h('span', { key: index, style: { color: item.color || 'inherit' } }, item.content + ' ')
+                h('span', { key: index, style: { color: item.color || 'inherit' } }, `${item.content} `)
               )
             );
           } catch {
@@ -236,14 +232,15 @@ export default defineComponent({
 
     // 操作列配置 - 动态创建以支持响应式更新
     const actionColumn = () => ({
-      title: () => h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'center' } }, [
-        h('span', {}, '操作'),
-        h(FilterColumnComponent, {
-          columns: columns.value,
-          hasActionColumn: true,
-          onChange: handleColumnsChange
-        })
-      ]),
+      title: () =>
+        h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'center' } }, [
+          h('span', {}, '操作'),
+          h(FilterColumnComponent, {
+            columns: columns.value,
+            hasActionColumn: true,
+            onChange: handleColumnsChange
+          })
+        ]),
       key: 'action',
       width: 220,
       fixed: 'right' as const,
@@ -271,9 +268,7 @@ export default defineComponent({
         }
 
         // 查看按钮
-        buttons.push(
-          h(NButton, { size: 'small', type: 'default', onClick: () => handleSeeMore(row) }, () => '查看')
-        );
+        buttons.push(h(NButton, { size: 'small', type: 'default', onClick: () => handleSeeMore(row) }, () => '查看'));
 
         // 删除按钮
         if (row.status === '1' || row.deletePower) {
@@ -356,7 +351,7 @@ export default defineComponent({
           todate: qparams.todate || undefined,
           status: qparams.status || undefined
         });
-        
+
         if (res && res.data) {
           tableData.value = res.data || [];
           total.value = res.totalCount || res.data.length || 0;

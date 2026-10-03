@@ -1,12 +1,35 @@
-/**
- * 资源库组件
- * 提供模板、图片、图标等资源的分类浏览
- */
+/** * 资源库组件 * 提供模板、图片、图标等资源的分类浏览 */
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { NAvatar, NButton, NCard, NEmpty, NGrid, NGridItem, NImage, NInput, NScrollbar, NSpace, NSpin, NTag, NTabs, NTabPane, useMessage } from 'naive-ui';
-
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NEmpty,
+  NGrid,
+  NGridItem,
+  NImage,
+  NInput,
+  NScrollbar,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import { getLocale } from '@/utils/format';
+
+const props = withDefaults(defineProps<Props>(), {
+  type: 'template',
+  showSidebar: true,
+  multiple: false
+});
+
+const emit = defineEmits<{
+  (e: 'select', items: ResourceItem | ResourceItem[]): void;
+  (e: 'preview', item: ResourceItem): void;
+}>();
 
 defineOptions({ name: 'ResourceLibrary' });
 
@@ -20,17 +43,6 @@ interface Props {
   /** 是否支持多选 */
   multiple?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  type: 'template',
-  showSidebar: true,
-  multiple: false
-});
-
-const emit = defineEmits<{
-  (e: 'select', items: ResourceItem | ResourceItem[]): void;
-  (e: 'preview', item: ResourceItem): void;
-}>();
 
 // 状态
 const loading = ref(false);
@@ -78,9 +90,8 @@ const filteredList = computed(() => {
 
   if (searchValue.value) {
     const keyword = searchValue.value.toLowerCase();
-    result = result.filter(item =>
-      item.name.toLowerCase().includes(keyword) ||
-      item.tags?.some(tag => tag.toLowerCase().includes(keyword))
+    result = result.filter(
+      item => item.name.toLowerCase().includes(keyword) || item.tags?.some(tag => tag.toLowerCase().includes(keyword))
     );
   }
 
@@ -172,14 +183,33 @@ onMounted(() => {
             :key="category.id"
             class="category-item"
             :class="{ active: selectedCategory === category.id }"
+            role="button"
+            tabindex="0"
             @click="handleCategoryChange(category.id)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <icon-material-symbols:apps v-if="category.icon === 'material-symbols:apps'" class="category-icon" />
-            <icon-material-symbols:business v-else-if="category.icon === 'material-symbols:business'" class="category-icon" />
-            <icon-material-symbols:school-outline v-else-if="category.icon === 'material-symbols:school-outline'" class="category-icon" />
-            <icon-material-symbols:medical-services-outline v-else-if="category.icon === 'material-symbols:medical-services-outline'" class="category-icon" />
-            <icon-material-symbols:account-balance-outline v-else-if="category.icon === 'material-symbols:account-balance-outline'" class="category-icon" />
-            <icon-material-symbols:shopping-cart-outline v-else-if="category.icon === 'material-symbols:shopping-cart-outline'" class="category-icon" />
+            <icon-material-symbols:business
+              v-else-if="category.icon === 'material-symbols:business'"
+              class="category-icon"
+            />
+            <icon-material-symbols:school-outline
+              v-else-if="category.icon === 'material-symbols:school-outline'"
+              class="category-icon"
+            />
+            <icon-material-symbols:medical-services-outline
+              v-else-if="category.icon === 'material-symbols:medical-services-outline'"
+              class="category-icon"
+            />
+            <icon-material-symbols:account-balance-outline
+              v-else-if="category.icon === 'material-symbols:account-balance-outline'"
+              class="category-icon"
+            />
+            <icon-material-symbols:shopping-cart-outline
+              v-else-if="category.icon === 'material-symbols:shopping-cart-outline'"
+              class="category-icon"
+            />
             <icon-material-symbols:folder-outline v-else class="category-icon" />
             <span class="category-name">{{ category.name }}</span>
           </div>
@@ -203,19 +233,15 @@ onMounted(() => {
           </template>
         </NInput>
         <NSpace>
-          <NTag v-if="selectedItems.length > 0" type="info">
-            已选择 {{ selectedItems.length }} 项
-          </NTag>
-          <NButton size="small" @click="handleClear" :disabled="selectedItems.length === 0">
-            清空选择
-          </NButton>
+          <NTag v-if="selectedItems.length > 0" type="info">已选择 {{ selectedItems.length }} 项</NTag>
+          <NButton size="small" :disabled="selectedItems.length === 0" @click="handleClear">清空选择</NButton>
         </NSpace>
       </div>
 
       <!-- 资源列表 -->
       <NScrollbar class="resource-scroll">
         <NSpin :show="loading">
-          <NGrid :cols="4" :x-gap="16" :y-gap="16" v-if="filteredList.length > 0">
+          <NGrid v-if="filteredList.length > 0" :cols="4" :x-gap="16" :y-gap="16">
             <NGridItem v-for="item in filteredList" :key="item.id">
               <NCard
                 class="resource-card"
@@ -225,12 +251,7 @@ onMounted(() => {
                 @dblclick="handleItemDoubleClick(item)"
               >
                 <div class="resource-thumbnail">
-                  <NImage
-                    :src="item.thumbnail"
-                    object-fit="cover"
-                    preview-disabled
-                    class="thumbnail-image"
-                  />
+                  <NImage :src="item.thumbnail" object-fit="cover" preview-disabled class="thumbnail-image" />
                   <div v-if="isSelected(item)" class="selected-badge">
                     <icon-material-symbols:check-circle class="text-2xl text-white" />
                   </div>
@@ -295,7 +316,13 @@ onMounted(() => {
     padding: 10px 12px;
     border-radius: 8px;
     cursor: pointer;
-    transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+    transition:
+      transform 0.2s,
+      opacity 0.2s,
+      background-color 0.2s,
+      border-color 0.2s,
+      color 0.2s,
+      box-shadow 0.2s;
 
     &:hover {
       background: #f0f0f0;
@@ -340,7 +367,13 @@ onMounted(() => {
 .resource-card {
   cursor: pointer;
   border-radius: 8px;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 
   &:hover {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);

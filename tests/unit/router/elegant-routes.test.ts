@@ -3,7 +3,7 @@
  * @description 测试 src/router/elegant/routes.ts 的 generatedRoutes 导出
  * 该文件由 elegant-router 自动生成，测试其导出和结构完整性
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('elegant/routes', () => {
   beforeEach(() => {
@@ -225,17 +225,13 @@ describe('elegant/routes', () => {
       const { generatedRoutes } = await import('@/router/elegant/routes');
       const routesWithComponent = generatedRoutes.filter((r: any) => r.component);
       routesWithComponent.forEach((route: any) => {
-        expect(
-          route.component.startsWith('layout.') || route.component.startsWith('view.')
-        ).toBe(true);
+        expect(route.component.startsWith('layout.') || route.component.startsWith('view.')).toBe(true);
       });
     });
 
     it('单层路由应该使用 layout$view 格式', async () => {
       const { generatedRoutes } = await import('@/router/elegant/routes');
-      const singleLevelRoutes = generatedRoutes.filter((r: any) =>
-        r.component?.includes('$')
-      );
+      const singleLevelRoutes = generatedRoutes.filter((r: any) => r.component?.includes('$'));
       singleLevelRoutes.forEach((route: any) => {
         const parts = route.component.split('$');
         expect(parts.length).toBe(2);

@@ -1,24 +1,7 @@
-<template>
-  <n-dropdown
-    trigger="click"
-    :options="sortOptions"
-    @select="handleSortSelect"
-  >
-    <n-button text>
-      <template #icon>
-        <n-icon aria-hidden="true"><Icon icon="ion:-sort-asc" aria-hidden="true" /></n-icon>
-      </template>
-      {{ currentSortLabel }}
-      <n-icon size="12" aria-hidden="true"><Icon icon="ion:-chevron-down" aria-hidden="true" /></n-icon>
-    </n-button>
-  </n-dropdown>
-</template>
-
 <script setup lang="ts">
 import { computed, h } from 'vue';
-import { NDropdown, NButton, NIcon } from 'naive-ui';
-
-import { Icon } from '@iconify/vue';;
+import { NButton, NDropdown, NIcon } from 'naive-ui';
+import { Icon } from '@iconify/vue';
 import { useFileStore } from '@/store/modules/file';
 import type { SortType } from '@/types/api/file';
 
@@ -79,3 +62,15 @@ function handleSortSelect(key: string) {
   fileStore.changeSortType([type as SortType, ascending]);
 }
 </script>
+
+<template>
+  <NDropdown trigger="click" :options="sortOptions" @select="handleSortSelect">
+    <NButton text>
+      <template #icon>
+        <NIcon aria-hidden="true"><Icon icon="ion:-sort-asc" aria-hidden="true" /></NIcon>
+      </template>
+      {{ currentSortLabel }}
+      <NIcon size="12" aria-hidden="true"><Icon icon="ion:-chevron-down" aria-hidden="true" /></NIcon>
+    </NButton>
+  </NDropdown>
+</template>

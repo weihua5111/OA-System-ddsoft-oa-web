@@ -2,8 +2,8 @@
  * 项目BI统计页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ref, reactive, computed } from 'vue';
+import { computed, reactive, ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock naive-ui 组件
 vi.mock('naive-ui', () => ({
@@ -189,9 +189,7 @@ describe('项目BI - 状态管理测试', () => {
   });
 
   it('应正确管理项目选项列表', () => {
-    const projectOptions = ref([
-      { label: '所有项目', value: 'all' }
-    ]);
+    const projectOptions = ref([{ label: '所有项目', value: 'all' }]);
 
     projectOptions.value = [
       { label: '所有项目', value: 'all' },
@@ -231,9 +229,7 @@ describe('项目BI - 状态管理测试', () => {
   });
 
   it('应正确管理环形图数据', () => {
-    const donutData = ref([
-      { name: '待开始', value: 0, percent: 0, color: '#C0C4CC' }
-    ]);
+    const donutData = ref([{ name: '待开始', value: 0, percent: 0, color: '#C0C4CC' }]);
 
     donutData.value = [
       { name: '待开始', value: 10, percent: 10, color: '#C0C4CC' },

@@ -2,33 +2,32 @@
  * 合同管理 API 测试
  * @description 测试 contract.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchContractList,
-  fetchContractDetail,
-  createContract,
-  updateContract,
-  deleteContract,
-  submitContract,
   approveContract,
-  rejectContract,
-  signContract,
+  createContract,
+  deleteContract,
+  deleteContractAttachment,
   downloadContract,
   exportContract,
-  fetchContractCount,
-  fetchContractStatistics,
-  uploadContractAttachment,
-  deleteContractAttachment,
   fetchContractAttachments,
+  fetchContractCount,
+  fetchContractDetail,
+  fetchContractList,
+  fetchContractRenewalHistory,
+  fetchContractStatistics,
+  fetchContractTerminationHistory,
   fetchContractWorkflow,
   fetchContractWorkflowProgress,
-  terminateContract,
+  rejectContract,
   renewContract,
-  fetchContractRenewalHistory,
-  fetchContractTerminationHistory,
+  signContract,
+  submitContract,
+  terminateContract,
+  updateContract,
+  uploadContractAttachment
 } from '@/service/api/contract';
 
 const BASE_URL = '/api';
@@ -44,9 +43,9 @@ describe('fetchContractList - 获取合同列表', () => {
     const mockData = {
       rows: [
         { id: 'contract-1', contractNo: 'HT2024001', status: 3 },
-        { id: 'contract-2', contractNo: 'HT2024002', status: 3 },
+        { id: 'contract-2', contractNo: 'HT2024002', status: 3 }
       ],
-      total: 2,
+      total: 2
     };
     mock.onGet(`${BASE_URL}/oa/contract/list`).reply(200, mockData);
 
@@ -82,7 +81,7 @@ describe('fetchContractDetail - 获取合同详情', () => {
       contractNo: 'HT2024001',
       contractName: '劳动合同',
       status: 3,
-      files: [],
+      files: []
     };
     mock.onGet(`${BASE_URL}/oa/contract/contract-1`).reply(200, mockData);
 
@@ -104,7 +103,7 @@ describe('createContract - 创建合同', () => {
 
     const result = await createContract({
       contractNo: 'HT2024003',
-      contractName: '新合同',
+      contractName: '新合同'
     });
     expect(result.data).toBe('contract-new');
   });
@@ -116,7 +115,7 @@ describe('createContract - 创建合同', () => {
       contractNo: 'HT2024003',
       contractName: '完整合同',
       amount: 100000,
-      signDate: '2024-01-01',
+      signDate: '2024-01-01'
     });
     expect(mock.history.post[0].data).toBeDefined();
   });
@@ -212,7 +211,7 @@ describe('fetchContractCount - 获取合同数量', () => {
       draft: 5,
       pendingSign: 10,
       executing: 70,
-      finished: 15,
+      finished: 15
     };
     mock.onGet(`${BASE_URL}/oa/contract/count`).reply(200, mockData);
 
@@ -230,7 +229,7 @@ describe('fetchContractStatistics - 获取合同统计', () => {
       finished: 10,
       expired30Days: 5,
       expired90Days: 2,
-      amount: 10000000,
+      amount: 10000000
     };
     mock.onGet(`${BASE_URL}/oa/contract/statistics`).reply(200, mockData);
 
@@ -263,7 +262,7 @@ describe('fetchContractAttachments - 获取合同附件列表', () => {
   it('should return attachment list', async () => {
     const mockData = [
       { fileId: 'file-1', fileName: '合同正文.pdf' },
-      { fileId: 'file-2', fileName: '附件1.docx' },
+      { fileId: 'file-2', fileName: '附件1.docx' }
     ];
     mock.onGet(`${BASE_URL}/oa/contract/contract-1/attachments`).reply(200, mockData);
 
@@ -279,8 +278,8 @@ describe('fetchContractWorkflow - 获取合同审批流程', () => {
       workflowName: '合同审批',
       nodes: [
         { nodeId: 'node-1', nodeName: '部门审批', status: 'approved' },
-        { nodeId: 'node-2', nodeName: 'HR审批', status: 'pending' },
-      ],
+        { nodeId: 'node-2', nodeName: 'HR审批', status: 'pending' }
+      ]
     };
     mock.onGet(`${BASE_URL}/oa/contract/contract-1/workflow`).reply(200, mockData);
 
@@ -295,7 +294,7 @@ describe('fetchContractWorkflowProgress - 获取合同审批进度', () => {
       progress: 50,
       currentNode: 'node-2',
       approvedNodes: ['node-1'],
-      pendingNodes: ['node-2'],
+      pendingNodes: ['node-2']
     };
     mock.onGet(`${BASE_URL}/oa/contract/contract-1/workflow/progress`).reply(200, mockData);
 
@@ -318,7 +317,7 @@ describe('renewContract - 续签合同', () => {
     mock.onPost(`${BASE_URL}/oa/contract/contract-1/renew`).reply(200, mockData);
 
     const result = await renewContract('contract-1', {
-      newEndDate: '2026-01-14',
+      newEndDate: '2026-01-14'
     });
     expect(result.data.id).toBe('contract-new');
   });
@@ -328,7 +327,7 @@ describe('fetchContractRenewalHistory - 获取合同续签历史', () => {
   it('should return renewal history', async () => {
     const mockData = [
       { id: 'renew-1', originalEndDate: '2024-01-14', newEndDate: '2025-01-14', createTime: '2024-01-01' },
-      { id: 'renew-2', originalEndDate: '2023-01-14', newEndDate: '2024-01-14', createTime: '2023-01-01' },
+      { id: 'renew-2', originalEndDate: '2023-01-14', newEndDate: '2024-01-14', createTime: '2023-01-01' }
     ];
     mock.onGet(`${BASE_URL}/oa/contract/contract-1/renewal/history`).reply(200, mockData);
 
@@ -339,9 +338,7 @@ describe('fetchContractRenewalHistory - 获取合同续签历史', () => {
 
 describe('fetchContractTerminationHistory - 获取合同终止历史', () => {
   it('should return termination history', async () => {
-    const mockData = [
-      { id: 'term-1', reason: '双方协商终止', createTime: '2024-01-15' },
-    ];
+    const mockData = [{ id: 'term-1', reason: '双方协商终止', createTime: '2024-01-15' }];
     mock.onGet(`${BASE_URL}/oa/contract/contract-1/termination/history`).reply(200, mockData);
 
     const result = await fetchContractTerminationHistory('contract-1');

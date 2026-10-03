@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 页面配置类型定义
  * @author chenweihua
  */

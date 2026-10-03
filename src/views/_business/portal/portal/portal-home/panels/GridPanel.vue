@@ -3,9 +3,8 @@
  * 网格面板组件
  * 展示网格布局内容
  */
-import { ref, onMounted } from 'vue';
-import { NIcon, NGrid, NGi, NButton, NEmpty } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NButton, NEmpty, NGi, NGrid, NIcon } from 'naive-ui';
 import PanelContainer from '../../components/PanelContainer.vue';
 
 interface GridItem {
@@ -81,25 +80,17 @@ onMounted(() => {
     <div class="grid-panel">
       <NEmpty v-if="gridItems.length === 0" description="暂无数据" size="small" />
 
-      <NGrid
-        v-else
-        :cols="columns"
-        :x-gap="12"
-        :y-gap="12"
-        responsive="screen"
-        :item-responsive="true"
-      >
-        <NGi
-          v-for="item in gridItems"
-          :key="item.id"
-          :span="Math.floor(24 / columns)"
-          :md="Math.floor(24 / columns)"
-        >
+      <NGrid v-else :cols="columns" :x-gap="12" :y-gap="12" responsive="screen" :item-responsive="true">
+        <NGi v-for="item in gridItems" :key="item.id" :span="Math.floor(24 / columns)" :md="Math.floor(24 / columns)">
           <div
             class="grid-item"
             :style="{ '--item-color': item.color || '#0088fe' }"
+            role="button"
+            tabindex="0"
             @click="handleItemClick(item)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="grid-icon">
               <span :class="item.icon" :style="{ fontSize: '28px', color: item.color || '#0088fe' }" />
             </div>
@@ -129,7 +120,13 @@ onMounted(() => {
   background: var(--hover-bg-color);
   border-radius: 12px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   overflow: hidden;
 }
 

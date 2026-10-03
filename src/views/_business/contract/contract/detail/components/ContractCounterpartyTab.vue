@@ -10,11 +10,30 @@
  * 5. 信用记录Tab - 信用评分历史与风险事件
  * 6. 合作评价Tab - 满意度评价历史
  */
-import { ref, computed, h } from 'vue';
-import { NCard, NGrid, NGi, NButton, NIcon, NSpace, NTabs, NTabPane, NDataTable, NTag, NEmpty, NDrawer, NDrawerContent, NDescriptions, NDescriptionsItem, NProgress, NImage, NImageGroup, useMessage, NSpin } from 'naive-ui';
-import type { SelectBaseOption, DataTableColumns } from 'naive-ui';
-
-
+import { computed, h, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDescriptions,
+  NDescriptionsItem,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NImageGroup,
+  NProgress,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, SelectBaseOption } from 'naive-ui';
 import { getLocale } from '@/utils/format';
 
 // ==================== 类型定义 ====================
@@ -132,6 +151,30 @@ interface EvaluationRecord {
   replyDate: string;
 }
 
+const props = withDefaults(defineProps<Props>(), {
+  counterparty: null,
+  cooperationRecords: () => [],
+  cooperationStats: () => ({
+    totalContracts: 0,
+    totalAmount: 0,
+    avgAmount: 0,
+    completedContracts: 0,
+    inProgressContracts: 0
+  }),
+  creditRecords: () => [],
+  riskEvents: () => [],
+  evaluationRecords: () => [],
+  loading: false,
+  canEdit: true
+});
+
+const emit = defineEmits<{
+  (e: 'refresh'): void;
+  (e: 'viewContract', record: CooperationRecord): void;
+  (e: 'viewRisk', event: RiskEvent): void;
+  (e: 'evaluate', record: EvaluationRecord): void;
+}>();
+
 // ==================== 常量定义 ====================
 
 /** 相对方类型映射 */
@@ -157,7 +200,10 @@ const CREDIT_LEVEL_MAP: Record<CreditLevel, { label: string; color: string; minS
 };
 
 /** 合作状态映射 */
-const COOPERATION_STATUS_MAP: Record<CooperationStatus, { label: string; type: 'success' | 'info' | 'warning' | 'error' }> = {
+const COOPERATION_STATUS_MAP: Record<
+  CooperationStatus,
+  { label: string; type: 'success' | 'info' | 'warning' | 'error' }
+> = {
   in_progress: { label: '进行中', type: 'info' },
   completed: { label: '已完成', type: 'success' },
   terminated: { label: '已终止', type: 'error' },
@@ -165,7 +211,10 @@ const COOPERATION_STATUS_MAP: Record<CooperationStatus, { label: string; type: '
 };
 
 /** 资质状态映射 */
-const QUALIFICATION_STATUS_MAP: Record<'valid' | 'expiring' | 'expired', { label: string; type: 'success' | 'warning' | 'error' }> = {
+const QUALIFICATION_STATUS_MAP: Record<
+  'valid' | 'expiring' | 'expired',
+  { label: string; type: 'success' | 'warning' | 'error' }
+> = {
   valid: { label: '有效', type: 'success' },
   expiring: { label: '即将到期', type: 'warning' },
   expired: { label: '已过期', type: 'error' }
@@ -193,30 +242,6 @@ interface Props {
   /** 是否可编辑 */
   canEdit?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  counterparty: null,
-  cooperationRecords: () => [],
-  cooperationStats: () => ({
-    totalContracts: 0,
-    totalAmount: 0,
-    avgAmount: 0,
-    completedContracts: 0,
-    inProgressContracts: 0
-  }),
-  creditRecords: () => [],
-  riskEvents: () => [],
-  evaluationRecords: () => [],
-  loading: false,
-  canEdit: true
-});
-
-const emit = defineEmits<{
-  (e: 'refresh'): void;
-  (e: 'viewContract', record: CooperationRecord): void;
-  (e: 'viewRisk', event: RiskEvent): void;
-  (e: 'evaluate', record: EvaluationRecord): void;
-}>();
 
 const message = useMessage();
 
@@ -295,10 +320,14 @@ const cooperationColumns: DataTableColumns<CooperationRecord> = [
     align: 'center',
     render(row) {
       const info = COOPERATION_STATUS_MAP[row.status];
-      return h(NTag, {
-        size: 'small',
-        type: info?.type || 'default'
-      }, { default: () => info?.label || row.status });
+      return h(
+        NTag,
+        {
+          size: 'small',
+          type: info?.type || 'default'
+        },
+        { default: () => info?.label || row.status }
+      );
     }
   },
   {
@@ -317,12 +346,16 @@ const cooperationColumns: DataTableColumns<CooperationRecord> = [
     width: 80,
     fixed: 'right',
     render(row) {
-      return h(NButton, {
-        size: 'small',
-        type: 'primary',
-        text: true,
-        onClick: () => handleViewContract(row)
-      }, { default: () => '查看' });
+      return h(
+        NButton,
+        {
+          size: 'small',
+          type: 'primary',
+          text: true,
+          onClick: () => handleViewContract(row)
+        },
+        { default: () => '查看' }
+      );
     }
   }
 ];
@@ -354,11 +387,15 @@ const creditColumns: DataTableColumns<CreditRecord> = [
     align: 'center',
     render(row) {
       const info = CREDIT_LEVEL_MAP[row.level];
-      return h(NTag, {
-        size: 'small',
-        bordered: false,
-        style: { backgroundColor: info?.color + '20', color: info?.color }
-      }, { default: () => info?.label || row.level });
+      return h(
+        NTag,
+        {
+          size: 'small',
+          bordered: false,
+          style: { backgroundColor: `${info?.color}20`, color: info?.color }
+        },
+        { default: () => info?.label || row.level }
+      );
     }
   },
   {
@@ -408,11 +445,15 @@ const riskColumns: DataTableColumns<RiskEvent> = [
     align: 'center',
     render(row) {
       const info = COUNTERPARTY_LEVEL_MAP[row.level];
-      return h(NTag, {
-        size: 'small',
-        bordered: false,
-        style: { backgroundColor: info?.color + '20', color: info?.color }
-      }, { default: () => info?.label || row.level });
+      return h(
+        NTag,
+        {
+          size: 'small',
+          bordered: false,
+          style: { backgroundColor: `${info?.color}20`, color: info?.color }
+        },
+        { default: () => info?.label || row.level }
+      );
     }
   },
   {
@@ -434,10 +475,14 @@ const riskColumns: DataTableColumns<RiskEvent> = [
         handling: 'warning',
         accepted: 'error'
       };
-      return h(NTag, {
-        size: 'small',
-        type: typeMap[row.status] || 'default'
-      }, { default: () => row.statusName });
+      return h(
+        NTag,
+        {
+          size: 'small',
+          type: typeMap[row.status] || 'default'
+        },
+        { default: () => row.statusName }
+      );
     }
   },
   {
@@ -446,12 +491,16 @@ const riskColumns: DataTableColumns<RiskEvent> = [
     width: 80,
     fixed: 'right',
     render(row) {
-      return h(NButton, {
-        size: 'small',
-        type: 'primary',
-        text: true,
-        onClick: () => handleViewRisk(row)
-      }, { default: () => '详情' });
+      return h(
+        NButton,
+        {
+          size: 'small',
+          type: 'primary',
+          text: true,
+          onClick: () => handleViewRisk(row)
+        },
+        { default: () => '详情' }
+      );
     }
   }
 ];
@@ -604,10 +653,22 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
             <div class="info-title">
               <h3>{{ counterparty.name }}</h3>
               <div class="info-badges">
-                <NTag size="small" :style="{ backgroundColor: COUNTERPARTY_TYPE_MAP[counterparty.type]?.color + '20', color: COUNTERPARTY_TYPE_MAP[counterparty.type]?.color }">
+                <NTag
+                  size="small"
+                  :style="{
+                    backgroundColor: COUNTERPARTY_TYPE_MAP[counterparty.type]?.color + '20',
+                    color: COUNTERPARTY_TYPE_MAP[counterparty.type]?.color
+                  }"
+                >
                   {{ counterparty.typeName }}
                 </NTag>
-                <NTag size="small" :style="{ backgroundColor: COUNTERPARTY_LEVEL_MAP[counterparty.level]?.color + '20', color: COUNTERPARTY_LEVEL_MAP[counterparty.level]?.color }">
+                <NTag
+                  size="small"
+                  :style="{
+                    backgroundColor: COUNTERPARTY_LEVEL_MAP[counterparty.level]?.color + '20',
+                    color: COUNTERPARTY_LEVEL_MAP[counterparty.level]?.color
+                  }"
+                >
                   {{ counterparty.levelName }}
                 </NTag>
               </div>
@@ -642,10 +703,7 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
               <NIcon :component="StarOutline" :size="20" aria-hidden="true" />
               <span>信用评分</span>
             </div>
-            <NTag
-              size="small"
-              :style="{ backgroundColor: creditScoreColor + '20', color: creditScoreColor }"
-            >
+            <NTag size="small" :style="{ backgroundColor: creditScoreColor + '20', color: creditScoreColor }">
               {{ counterparty.creditLevelName }}
             </NTag>
           </div>
@@ -659,7 +717,7 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
             type="line"
             :percentage="counterparty.creditScore"
             :color="creditScoreColor"
-            :rail-color="'#f0f0f0'"
+            rail-color="#f0f0f0"
             :height="8"
             :show-indicator="false"
           />
@@ -722,7 +780,10 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
           <!-- 资质证书 -->
           <NTabPane name="qualification" tab="资质证书">
             <!-- 证照提醒 -->
-            <div v-if="expiringQualifications.length > 0 || expiredQualifications.length > 0" class="qualification-alerts">
+            <div
+              v-if="expiringQualifications.length > 0 || expiredQualifications.length > 0"
+              class="qualification-alerts"
+            >
               <div v-if="expiringQualifications.length > 0" class="alert-item alert-warning">
                 <NIcon :component="WarningOutline" :size="18" aria-hidden="true" />
                 <span>有 {{ expiringQualifications.length }} 项资质即将到期</span>
@@ -757,11 +818,7 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
                 <NEmpty description="暂无资质证书" size="small" />
               </div>
               <div v-else class="qualification-cards">
-                <div
-                  v-for="item in counterparty.qualifications"
-                  :key="item.id"
-                  class="qualification-card"
-                >
+                <div v-for="item in counterparty.qualifications" :key="item.id" class="qualification-card">
                   <div class="qualification-header">
                     <span class="qualification-name">{{ item.name }}</span>
                     <NTag :type="getQualificationTagType(item.status)" size="small">
@@ -876,7 +933,8 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
                     :key="i"
                     :component="i <= satisfactionStars ? ThumbsUpOutline : ThumbsDownOutline"
                     :size="24"
-                    :color="i <= satisfactionStars ? '#f0ad4e' : '#d0d0d0'" aria-hidden="true"
+                    :color="i <= satisfactionStars ? '#f0ad4e' : '#d0d0d0'"
+                    aria-hidden="true"
                   />
                 </div>
                 <span class="satisfaction-score">{{ counterparty?.avgSatisfaction }}%</span>
@@ -930,7 +988,9 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
               </NTag>
             </NDescriptionsItem>
             <NDescriptionsItem label="履约评分">
-              <span :style="{ color: currentCooperation.performanceScore >= 90 ? '#67c23a' : '#e6a23c', fontWeight: 600 }">
+              <span
+                :style="{ color: currentCooperation.performanceScore >= 90 ? '#67c23a' : '#e6a23c', fontWeight: 600 }"
+              >
                 {{ currentCooperation.performanceScore }}
               </span>
             </NDescriptionsItem>
@@ -958,10 +1018,23 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
             <h3>{{ currentRisk.title }}</h3>
             <div class="risk-badges">
               <NTag>{{ currentRisk.type }}</NTag>
-              <NTag :style="{ backgroundColor: COUNTERPARTY_LEVEL_MAP[currentRisk.level]?.color + '20', color: COUNTERPARTY_LEVEL_MAP[currentRisk.level]?.color }">
+              <NTag
+                :style="{
+                  backgroundColor: COUNTERPARTY_LEVEL_MAP[currentRisk.level]?.color + '20',
+                  color: COUNTERPARTY_LEVEL_MAP[currentRisk.level]?.color
+                }"
+              >
                 {{ currentRisk.levelName }}
               </NTag>
-              <NTag :type="currentRisk.status === 'resolved' ? 'success' : currentRisk.status === 'handling' ? 'warning' : 'error'">
+              <NTag
+                :type="
+                  currentRisk.status === 'resolved'
+                    ? 'success'
+                    : currentRisk.status === 'handling'
+                      ? 'warning'
+                      : 'error'
+                "
+              >
                 {{ currentRisk.statusName }}
               </NTag>
             </div>

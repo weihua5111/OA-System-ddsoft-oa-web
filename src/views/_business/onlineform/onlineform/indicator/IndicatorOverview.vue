@@ -4,25 +4,38 @@
  * @author chenweihua
  * @description 指标汇总展示，包含分类列表、关注列表、全部指标卡片展示
  */
-import { ref, reactive, onMounted, computed, h } from 'vue';
+import { computed, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import {
+  NButton,
+  NCard,
+  NEmpty,
+  NGrid,
+  NGridItem,
+  NIcon,
+  NInput,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
+import type { TreeOption } from 'naive-ui';
+import {
+  type IndicatorCard,
+  type TreeNode,
+  fetchIndicatorOverview,
+  toggleIndicatorFollow
+} from '@/service/api/onlineform/indicator';
+import { getLocale } from '@/utils/format';
+import { $t } from '@/locales';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import { NCard, NInput, NButton, NIcon, NSpace, NGrid, NGridItem, NTabs, NTabPane, NTag, NText, NEmpty, NSpin, useMessage } from 'naive-ui';
-import type { TreeOption } from 'naive-ui';
-
-
-import {
-  fetchIndicatorOverview,
-  toggleIndicatorFollow,
-  type IndicatorCard,
-  type TreeNode
-} from '@/service/api/onlineform/indicator';
-import { getLocale } from '@/utils/format';
-import { $t } from '@/locales';
 
 defineOptions({
   name: 'IndicatorOverview'
@@ -68,9 +81,7 @@ const categoryStats = ref<Map<string, { normal: number; warning: number; exceed:
 // 过滤后的卡片
 const filteredCards = computed(() => {
   if (!searchKeyword.value) return indicatorCards.value;
-  return indicatorCards.value.filter(card =>
-    card.formName?.toLowerCase().includes(searchKeyword.value.toLowerCase())
-  );
+  return indicatorCards.value.filter(card => card.formName?.toLowerCase().includes(searchKeyword.value.toLowerCase()));
 });
 
 // ============ 生命周期 ============
@@ -239,10 +250,7 @@ function renderIndicatorCard(card: IndicatorCard) {
             NSpace,
             { align: 'center', size: 'small' },
             {
-              default: () => [
-                renderWarningDot(card.warningStatus),
-                h('span', { class: 'card-title' }, card.formName)
-              ]
+              default: () => [renderWarningDot(card.warningStatus), h('span', { class: 'card-title' }, card.formName)]
             }
           ),
           h(
@@ -263,8 +271,7 @@ function renderIndicatorCard(card: IndicatorCard) {
                 })
             }
           )
-        ]
-      ),
+        ]),
       default: () =>
         h(
           'div',
@@ -322,16 +329,16 @@ function renderIndicatorCard(card: IndicatorCard) {
 
 <template>
   <div class="indicator-overview-container">
-    <n-spin :show="loading">
-      <n-grid :cols="4" :x-gap="16" :y-gap="16">
+    <NSpin :show="loading">
+      <NGrid :cols="4" :x-gap="16" :y-gap="16">
         <!-- 左侧分类树 -->
-        <n-grid-item :span="1">
-          <n-card class="left-panel" :content-style="{ padding: '12px' }">
+        <NGridItem :span="1">
+          <NCard class="left-panel" :content-style="{ padding: '12px' }">
             <template #header>
-              <n-text strong>指标分类</n-text>
+              <NText strong>指标分类</NText>
             </template>
 
-            <n-tree
+            <NTree
               v-model:expanded-keys="expandedKeys"
               v-model:selected-keys="selectedCategoryId"
               :data="treeData"
@@ -344,65 +351,65 @@ function renderIndicatorCard(card: IndicatorCard) {
             />
 
             <template #action>
-              <n-space justify="center">
-                <n-button size="small" @click="handleRefresh">
+              <NSpace justify="center">
+                <NButton size="small" @click="handleRefresh">
                   <template #icon>
-                    <n-icon aria-hidden="true"><refresh-icon /></n-icon>
+                    <NIcon aria-hidden="true"><RefreshIcon /></NIcon>
                   </template>
                   刷新
-                </n-button>
-              </n-space>
+                </NButton>
+              </NSpace>
             </template>
-          </n-card>
-        </n-grid-item>
+          </NCard>
+        </NGridItem>
 
         <!-- 右侧内容区 -->
-        <n-grid-item :span="3">
+        <NGridItem :span="3">
           <!-- 统计卡片 -->
-          <n-grid :cols="4" :x-gap="12" :y-gap="12" style="margin-bottom: 16px">
-            <n-grid-item>
-              <n-card class="stat-card" size="small">
+          <NGrid :cols="4" :x-gap="12" :y-gap="12" style="margin-bottom: 16px">
+            <NGridItem>
+              <NCard class="stat-card" size="small">
                 <div class="stat-content">
                   <div class="stat-value" style="color: #1890ff">{{ stats.total }}</div>
                   <div class="stat-label">全部指标</div>
                 </div>
-              </n-card>
-            </n-grid-item>
-            <n-grid-item>
-              <n-card class="stat-card" size="small">
+              </NCard>
+            </NGridItem>
+            <NGridItem>
+              <NCard class="stat-card" size="small">
                 <div class="stat-content">
                   <div class="stat-value" style="color: #52c41a">{{ stats.normal }}</div>
                   <div class="stat-label">正常</div>
                 </div>
-              </n-card>
-            </n-grid-item>
-            <n-grid-item>
-              <n-card class="stat-card" size="small">
+              </NCard>
+            </NGridItem>
+            <NGridItem>
+              <NCard class="stat-card" size="small">
                 <div class="stat-content">
                   <div class="stat-value" style="color: #faad14">{{ stats.warning }}</div>
                   <div class="stat-label">预警</div>
                 </div>
-              </n-card>
-            </n-grid-item>
-            <n-grid-item>
-              <n-card class="stat-card" size="small">
+              </NCard>
+            </NGridItem>
+            <NGridItem>
+              <NCard class="stat-card" size="small">
                 <div class="stat-content">
                   <div class="stat-value" style="color: #f5222d">{{ stats.exceed }}</div>
                   <div class="stat-label">超限</div>
                 </div>
-              </n-card>
-            </n-grid-item>
-          </n-grid>
+              </NCard>
+            </NGridItem>
+          </NGrid>
 
           <!-- Tab切换 + 搜索 -->
-          <n-card class="content-card">
+          <NCard class="content-card">
             <template #header>
-              <n-tabs v-model:value="activeTab" type="line" @update:value="handleTabChange">
-                <n-tab-pane name="category" tab="全部指标" />
-                <n-tab-pane name="follow" tab="关注列表">
+              <NTabs v-model:value="activeTab" type="line" @update:value="handleTabChange">
+                <NTabPane name="category" tab="全部指标" />
+                <NTabPane name="follow" tab="关注列表">
                   <template #tab>
                     关注列表
-                    <n-badge
+                    <NBadge
                       v-if="stats.followCount > 0"
                       :value="stats.followCount"
                       :max="99"
@@ -410,13 +417,13 @@ function renderIndicatorCard(card: IndicatorCard) {
                       type="error"
                     />
                   </template>
-                </n-tab-pane>
-              </n-tabs>
+                </NTabPane>
+              </NTabs>
             </template>
 
             <!-- 搜索栏 -->
             <div class="search-bar">
-              <n-input
+              <NInput
                 v-model:value="searchKeyword"
                 placeholder="搜索指标名称"
                 clearable
@@ -424,107 +431,88 @@ function renderIndicatorCard(card: IndicatorCard) {
                 @keyup.enter="handleSearch"
               >
                 <template #prefix>
-                  <n-icon aria-hidden="true"><search-icon /></n-icon>
+                  <NIcon aria-hidden="true"><SearchIcon /></NIcon>
                 </template>
-              </n-input>
-              <n-button type="primary" @click="handleSearch">搜索</n-button>
-              <n-button @click="handleReset">重置</n-button>
+              </NInput>
+              <NButton type="primary" @click="handleSearch">搜索</NButton>
+              <NButton @click="handleReset">重置</NButton>
             </div>
 
             <!-- 指标卡片网格 -->
-            <div class="cards-grid" v-if="filteredCards.length > 0">
-              <div
-                v-for="card in filteredCards"
-                :key="card.id"
-                class="indicator-card-wrapper"
-              >
-                <n-card
-                  class="indicator-card"
-                  hoverable
-                  :bordered="true"
-                  :content-style="{ padding: '12px' }"
-                >
+            <div v-if="filteredCards.length > 0" class="cards-grid">
+              <div v-for="card in filteredCards" :key="card.id" class="indicator-card-wrapper">
+                <NCard class="indicator-card" hoverable :bordered="true" :content-style="{ padding: '12px' }">
                   <template #header>
-                    <n-space justify="space-between" align="center">
-                      <n-space align="center" :size="8">
+                    <NSpace justify="space-between" align="center">
+                      <NSpace align="center" :size="8">
                         <span
                           class="warning-dot"
                           :style="{ backgroundColor: getWarningColor(card.warningStatus) }"
                         ></span>
-                        <n-text strong style="font-size: 14px; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                        <NText strong style="font-size: 14px; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                          {{ card.formName }}
+                        </NText>
                           {{ card.formName }}
                         </n-text>
-                      </n-space>
-                      <n-button
-                        text
-                        size="small"
-                        :loading="followLoading === card.id"
-                        @click="handleToggleFollow(card)"
-                      >
+                      </NSpace>
+                      <NButton text size="small" :loading="followLoading === card.id" @click="handleToggleFollow(card)">
                         <template #icon>
-                          <n-icon aria-hidden="true">
-                            <heart-filled-icon
+                          <NIcon aria-hidden="true">
+                            <HeartFilledIcon
                               v-if="card.isFollowed"
                               style="color: #f5222d"
                             />
-                            <heart-icon v-else />
-                          </n-icon>
+                            <HeartIcon v-else />
+                          </NIcon>
                         </template>
-                      </n-button>
-                    </n-space>
+                      </NButton>
+                    </NSpace>
                   </template>
 
                   <div class="card-body">
                     <div class="value-display">
                       <span class="value-label">当前值</span>
-                      <span
-                        class="value-number"
-                        :style="{ color: getWarningColor(card.warningStatus) }"
-                      >
+                      <span class="value-number" :style="{ color: getWarningColor(card.warningStatus) }">
                         {{ formatNumber(card.currentValue) }}
                       </span>
                     </div>
-                    <n-tag
-                      :type="getWarningTagType(card.warningStatus)"
-                      size="small"
-                      round
-                    >
+                    <NTag :type="getWarningTagType(card.warningStatus)" size="small" round>
                       {{ getWarningText(card.warningStatus) }}
-                    </n-tag>
+                    </NTag>
                   </div>
 
                   <template #action>
-                    <n-space justify="end" :size="8">
-                      <n-button size="small" type="primary" @click="handleViewReport(card)">
+                    <NSpace justify="end" :size="8">
+                      <NButton size="small" type="primary" @click="handleViewReport(card)">
                         <template #icon>
-                          <n-icon aria-hidden="true"><analytics-icon /></n-icon>
+                          <NIcon aria-hidden="true"><AnalyticsIcon /></NIcon>
                         </template>
                         报表
-                      </n-button>
-                      <n-button size="small" @click="handleConfig(card)">
+                      </NButton>
+                      <NButton size="small" @click="handleConfig(card)">
                         <template #icon>
-                          <n-icon aria-hidden="true"><edit-icon /></n-icon>
+                          <NIcon aria-hidden="true"><EditIcon /></NIcon>
                         </template>
                         配置
-                      </n-button>
-                    </n-space>
+                      </NButton>
+                    </NSpace>
                   </template>
-                </n-card>
+                </NCard>
               </div>
             </div>
 
             <!-- 空状态 -->
-            <n-empty v-else description="暂无指标数据" style="margin-top: 48px">
+            <NEmpty v-else description="暂无指标数据" style="margin-top: 48px">
               <template #icon>
-                <n-icon size="48" color="#ccc" aria-hidden="true">
-                  <folder-icon />
-                </n-icon>
+                <NIcon size="48" color="#ccc" aria-hidden="true">
+                  <FolderIcon />
+                </NIcon>
               </template>
-            </n-empty>
-          </n-card>
-        </n-grid-item>
-      </n-grid>
-    </n-spin>
+            </NEmpty>
+          </NCard>
+        </NGridItem>
+      </NGrid>
+    </NSpin>
   </div>
 </template>
 
@@ -587,7 +575,13 @@ function renderIndicatorCard(card: IndicatorCard) {
 
 .indicator-card {
   border-radius: 8px;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .indicator-card:hover {

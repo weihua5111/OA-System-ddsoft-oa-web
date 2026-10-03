@@ -1,43 +1,28 @@
-<template>
-  <div class="color-picker-wrapper">
-    <n-popover trigger="click" placement="bottom-start" :width="280">
-      <template #trigger>
-        <div class="color-trigger" :style="{ backgroundColor: modelValue || '#ffffff' }">
-          <span class="color-value">{{ modelValue || '选择颜色' }}</span>
-          <n-icon aria-hidden="true"><color-palette-icon /></n-icon>
-        </div>
-      </template>
-      <div class="color-picker-content">
-        <n-space vertical>
-          <n-text depth="3" style="font-size: 12px">预设颜色</n-text>
-          <div class="predefine-colors">
-            <div
-              v-for="color in predefineColors"
-              :key="color"
-              class="color-swatch"
-              :style="{ backgroundColor: color }"
-              :class="{ active: modelValue === color }"
-              @click="handleColorSelect(color)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"
-            />
-          </div>
-          <n-divider style="margin: 8px 0" />
-          <n-text depth="3" style="font-size: 12px">自定义颜色</n-text>
-          <n-color-picker
-            :value="modelValue"
-            :show-alpha="false"
-            :modes="['hex']"
-            @update:value="handleColorChange"
-          />
-        </n-space>
-      </div>
-    </n-popover>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import { NPopover, NSpace, NText, NDivider, NColorPicker, NIcon } from 'naive-ui';
+import { NColorPicker, NDivider, NIcon, NPopover, NSpace, NText } from 'naive-ui';
 
+const props = withDefaults(defineProps<Props>(), {
+  modelValue: '',
+  predefineColors: () => [
+    '#ff4d4f',
+    '#fa8c16',
+    '#fadb14',
+    '#52c41a',
+    '#1890ff',
+    '#722ed1',
+    '#eb2f96',
+    '#000000',
+    '#ffffff',
+    '#f0f0f0',
+    '#d9d9d9',
+    '#8c8c8c'
+  ]
+});
+
+const emit = defineEmits<{
+  'update:modelValue': [value: string];
+}>();
 
 defineOptions({
   name: 'ColorPicker'
@@ -48,24 +33,14 @@ interface Props {
   predefineColors?: string[];
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  modelValue: '',
-  predefineColors: () => [
-    '#ff4d4f', '#fa8c16', '#fadb14', '#52c41a',
-    '#1890ff', '#722ed1', '#eb2f96', '#000000',
-    '#ffffff', '#f0f0f0', '#d9d9d9', '#8c8c8c'
-  ]
-});
-
-const emit = defineEmits<{
-  'update:modelValue': [value: string];
-}>();
-
 const currentColor = ref(props.modelValue || '');
 
-watch(() => props.modelValue, (val) => {
-  currentColor.value = val || '';
-});
+watch(
+  () => props.modelValue,
+  val => {
+    currentColor.value = val || '';
+  }
+);
 
 function handleColorSelect(color: string) {
   currentColor.value = color;
@@ -77,6 +52,41 @@ function handleColorChange(value: string) {
   emit('update:modelValue', value);
 }
 </script>
+
+<template>
+  <div class="color-picker-wrapper">
+    <NPopover trigger="click" placement="bottom-start" :width="280">
+      <template #trigger>
+        <div class="color-trigger" :style="{ backgroundColor: modelValue || '#ffffff' }">
+          <span class="color-value">{{ modelValue || '选择颜色' }}</span>
+          <NIcon aria-hidden="true"><ColorPaletteIcon /></NIcon>
+        </div>
+      </template>
+      <div class="color-picker-content">
+        <NSpace vertical>
+          <NText depth="3" style="font-size: 12px">预设颜色</NText>
+          <div class="predefine-colors">
+            <div
+              v-for="color in predefineColors"
+              :key="color"
+              class="color-swatch"
+              :style="{ backgroundColor: color }"
+              :class="{ active: modelValue === color }"
+              role="button"
+              tabindex="0"
+              @click="handleColorSelect(color)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            />
+          </div>
+          <NDivider style="margin: 8px 0" />
+          <NText depth="3" style="font-size: 12px">自定义颜色</NText>
+          <NColorPicker :value="modelValue" :show-alpha="false" :modes="['hex']" @update:value="handleColorChange" />
+        </NSpace>
+      </div>
+    </NPopover>
+  </div>
+</template>
 
 <style scoped>
 .color-picker-wrapper {
@@ -121,7 +131,13 @@ function handleColorChange(value: string) {
   border-radius: 4px;
   cursor: pointer;
   border: 2px solid transparent;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .color-swatch:hover {

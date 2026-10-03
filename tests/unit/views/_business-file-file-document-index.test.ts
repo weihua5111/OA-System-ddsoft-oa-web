@@ -2,29 +2,133 @@
  * 文件管理核心页面测试
  * @description 核心文件管理主页面测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { defineComponent, h } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => {
-  const NLayout = defineComponent({ name: 'NLayout', props: ['position', 'has-sider'], setup(p, { slots }) { return () => h('div', { class: 'n-layout' }); } });
-  const NLayoutSider = defineComponent({ name: 'NLayoutSider', props: ['width', 'collapse', 'collapsed-width'], setup(p, { slots }) { return () => h('div', { class: 'n-layout-sider' }); } });
-  const NLayoutContent = defineComponent({ name: 'NLayoutContent', setup(p, { slots }) { return () => h('div', { class: 'n-layout-content' }); } });
-  const NButton = defineComponent({ name: 'NButton', props: ['type', 'size'], setup(p, { slots }) { return () => h('button', { class: 'n-button' }, slots.default?.()); } });
-  const NInput = defineComponent({ name: 'NInput', props: ['value', 'placeholder', 'clearable'], setup() { return () => h('input', { class: 'n-input' }); } });
-  const NDataTable = defineComponent({ name: 'NDataTable', props: ['columns', 'data', 'pagination', 'row-key'], setup() { return () => h('table', { class: 'n-data-table' }); } });
-  const NSpace = defineComponent({ name: 'NSpace', setup(p, { slots }) { return () => h('div', { class: 'n-space' }); } });
-  const NTag = defineComponent({ name: 'NTag', props: ['type'], setup(p) { return () => h('span', { class: 'n-tag' }); } });
-  const NDropdown = defineComponent({ name: 'NDropdown', props: ['options', 'trigger'], setup() { return () => h('div', { class: 'n-dropdown' }); } });
-  const NModal = defineComponent({ name: 'NModal', props: ['show', 'title'], setup(p, { slots }) { return () => h('div', { class: 'n-modal' }); } });
-  const NBreadcrumb = defineComponent({ name: 'NBreadcrumb', setup(p, { slots }) { return () => h('div', { class: 'n-breadcrumb' }); } });
-  const NBreadcrumbItem = defineComponent({ name: 'NBreadcrumbItem', setup(p, { slots }) { return () => h('span', { class: 'n-breadcrumb-item' }); } });
-  const NEmpty = defineComponent({ name: 'NEmpty', props: ['description'], setup(p) { return () => h('div', { class: 'n-empty' }); } });
-  const NSpin = defineComponent({ name: 'NSpin', props: ['show'], setup(p, { slots }) { return () => h('div', { class: 'n-spin' }); } });
-  const NText = defineComponent({ name: 'NText', props: ['depth'], setup(p, { slots }) { return () => h('span', { class: 'n-text' }); } });
+  const NLayout = defineComponent({
+    name: 'NLayout',
+    props: ['position', 'has-sider'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-layout' });
+    }
+  });
+  const NLayoutSider = defineComponent({
+    name: 'NLayoutSider',
+    props: ['width', 'collapse', 'collapsed-width'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-layout-sider' });
+    }
+  });
+  const NLayoutContent = defineComponent({
+    name: 'NLayoutContent',
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-layout-content' });
+    }
+  });
+  const NButton = defineComponent({
+    name: 'NButton',
+    props: ['type', 'size'],
+    setup(p, { slots }) {
+      return () => h('button', { class: 'n-button' }, slots.default?.());
+    }
+  });
+  const NInput = defineComponent({
+    name: 'NInput',
+    props: ['value', 'placeholder', 'clearable'],
+    setup() {
+      return () => h('input', { class: 'n-input' });
+    }
+  });
+  const NDataTable = defineComponent({
+    name: 'NDataTable',
+    props: ['columns', 'data', 'pagination', 'row-key'],
+    setup() {
+      return () => h('table', { class: 'n-data-table' });
+    }
+  });
+  const NSpace = defineComponent({
+    name: 'NSpace',
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-space' });
+    }
+  });
+  const NTag = defineComponent({
+    name: 'NTag',
+    props: ['type'],
+    setup(p) {
+      return () => h('span', { class: 'n-tag' });
+    }
+  });
+  const NDropdown = defineComponent({
+    name: 'NDropdown',
+    props: ['options', 'trigger'],
+    setup() {
+      return () => h('div', { class: 'n-dropdown' });
+    }
+  });
+  const NModal = defineComponent({
+    name: 'NModal',
+    props: ['show', 'title'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-modal' });
+    }
+  });
+  const NBreadcrumb = defineComponent({
+    name: 'NBreadcrumb',
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-breadcrumb' });
+    }
+  });
+  const NBreadcrumbItem = defineComponent({
+    name: 'NBreadcrumbItem',
+    setup(p, { slots }) {
+      return () => h('span', { class: 'n-breadcrumb-item' });
+    }
+  });
+  const NEmpty = defineComponent({
+    name: 'NEmpty',
+    props: ['description'],
+    setup(p) {
+      return () => h('div', { class: 'n-empty' });
+    }
+  });
+  const NSpin = defineComponent({
+    name: 'NSpin',
+    props: ['show'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-spin' });
+    }
+  });
+  const NText = defineComponent({
+    name: 'NText',
+    props: ['depth'],
+    setup(p, { slots }) {
+      return () => h('span', { class: 'n-text' });
+    }
+  });
   const useMessage = () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() });
   const useDialog = () => ({ warning: vi.fn(), error: vi.fn(), info: vi.fn() });
-  return { NLayout, NLayoutSider, NLayoutContent, NButton, NInput, NDataTable, NSpace, NTag, NDropdown, NModal, NBreadcrumb, NBreadcrumbItem, NEmpty, NSpin, NText, useMessage, useDialog };
+  return {
+    NLayout,
+    NLayoutSider,
+    NLayoutContent,
+    NButton,
+    NInput,
+    NDataTable,
+    NSpace,
+    NTag,
+    NDropdown,
+    NModal,
+    NBreadcrumb,
+    NBreadcrumbItem,
+    NEmpty,
+    NSpin,
+    NText,
+    useMessage,
+    useDialog
+  };
 });
 
 vi.mock('@vicons/ionicons5', () => ({
@@ -33,7 +137,7 @@ vi.mock('@vicons/ionicons5', () => ({
   CloudUploadOutline: defineComponent({ name: 'CloudUploadOutline', setup: () => () => h('span') }),
   TrashOutline: defineComponent({ name: 'TrashOutline', setup: () => () => h('span') }),
   SearchOutline: defineComponent({ name: 'SearchOutline', setup: () => () => h('span') }),
-  CreateOutline: defineComponent({ name: 'CreateOutline', setup: () => () => h('span') }),
+  CreateOutline: defineComponent({ name: 'CreateOutline', setup: () => () => h('span') })
 }));
 
 vi.mock('@/service/api/file', () => ({
@@ -45,7 +149,7 @@ vi.mock('@/service/api/file', () => ({
   renameFile: vi.fn().mockResolvedValue({ code: 200 }),
   moveFile: vi.fn().mockResolvedValue({ code: 200 }),
   copyFile: vi.fn().mockResolvedValue({ code: 200 }),
-  downloadFile: vi.fn().mockResolvedValue({ code: 200 }),
+  downloadFile: vi.fn().mockResolvedValue({ code: 200 })
 }));
 
 vi.mock('@/hooks/business/auth', () => ({ useAuth: () => ({ hasAuth: () => true }) }));
@@ -123,7 +227,7 @@ describe('文件管理核心页面测试', () => {
         audio: 'musical-notes',
         document: 'document',
         compressed: 'archive',
-        other: 'document-outline',
+        other: 'document-outline'
       };
       return iconMap[fileType] || iconMap.other;
     };
@@ -138,7 +242,7 @@ describe('文件管理核心页面测试', () => {
       const k = 1024;
       const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
       const i = Math.floor(Math.log(bytes) / Math.log(k));
-      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+      return `${Number.parseFloat((bytes / k ** i).toFixed(2))} ${sizes[i]}`;
     };
     expect(formatSize(0)).toBe('0 B');
     expect(formatSize(1024)).toBe('1 KB');
@@ -150,7 +254,7 @@ describe('文件管理核心页面测试', () => {
     const allFiles = [
       { id: 1, fileName: '报告.pdf', fileType: 'document' },
       { id: 2, fileName: '图片.jpg', fileType: 'image' },
-      { id: 3, fileName: '文档.docx', fileType: 'document' },
+      { id: 3, fileName: '文档.docx', fileType: 'document' }
     ];
     const keyword = '报告';
     const filtered = allFiles.filter(f => f.fileName.includes(keyword));
@@ -162,7 +266,7 @@ describe('文件管理核心页面测试', () => {
     const files = [
       { id: 1, fileName: '报告.pdf', fileSize: 1024, updateTime: '2024-01-03' },
       { id: 2, fileName: '图片.jpg', fileSize: 2048, updateTime: '2024-01-01' },
-      { id: 3, fileName: '文档.docx', fileSize: 512, updateTime: '2024-01-02' },
+      { id: 3, fileName: '文档.docx', fileSize: 512, updateTime: '2024-01-02' }
     ];
 
     const sortedByName = [...files].sort((a, b) => a.fileName.localeCompare(b.fileName));

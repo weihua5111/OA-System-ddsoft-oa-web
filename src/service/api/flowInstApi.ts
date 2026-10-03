@@ -66,9 +66,7 @@ export function getReportValue(parameter: any) {
  * @param parameter 流程实例参数
  */
 export function openWorkFlow(parameter: any) {
-  return request
-    .post(flowInstApiDef.openWorkFlowUrl, parameter)
-    .then((res: any) => res.response?.data ?? res.data);
+  return request.post(flowInstApiDef.openWorkFlowUrl, parameter).then((res: any) => res.response?.data ?? res.data);
 }
 
 /**
@@ -122,7 +120,5 @@ export function getFlowInstFormValueList(parameter: any) {
 
 /** 获取流程实例文件 */
 export function getFlowInstFile(parameter: any) {
-  return request
-    .post(flowInstApiDef.getFlowInstFileUrl, parameter)
-    .then((res: any) => res.response?.data ?? res.data);
+  return request.post(flowInstApiDef.getFlowInstFileUrl, parameter).then((res: any) => res.response?.data ?? res.data);
 }

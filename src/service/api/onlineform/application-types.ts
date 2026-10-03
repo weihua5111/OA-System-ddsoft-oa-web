@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 业务应用类型定义
  * @author chenweihua
  */

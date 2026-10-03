@@ -2,14 +2,15 @@
  * 会议新增/编辑弹窗测试
  * @description 会议新建/编辑表单测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api', () => ({
   saveMeeting: vi.fn(() => Promise.resolve({ code: '0' })),
   uploadMeetingFile: vi.fn(() => Promise.resolve({})),
-  deleteUploadedFile: vi.fn(() => Promise.resolve({})),
+  deleteUploadedFile: vi.fn(() => Promise.resolve({}))
 }));
 
 vi.mock('moment', () => ({
@@ -63,7 +64,7 @@ describe('MeetingAddModal 组件测试', () => {
         const agendaList = ref<any[]>([]);
         const fileList = ref<any[]>([]);
 
-        const title = computed(() => props.meetingData ? '编辑会议' : '新建会议');
+        const title = computed(() => (props.meetingData ? '编辑会议' : '新建会议'));
 
         function handleClose() {
           console.log('close');
@@ -81,10 +82,23 @@ describe('MeetingAddModal 组件测试', () => {
 
         function resetForm() {
           formData.value = {
-            title: '', type: '', beginDate: null, endDate: null, deadline: null,
-            roomId: '', hostUser: '', logUser: '', content: '', noticeText: '',
-            noticeType: '2,3', noticeBeforeMinutes: 30, noticeTimes: 3,
-            noticeTimeInterval: 10, oaMeetingPersonList: [], oaMeetingDeptList: [], oaMeetingAgendaList: []
+            title: '',
+            type: '',
+            beginDate: null,
+            endDate: null,
+            deadline: null,
+            roomId: '',
+            hostUser: '',
+            logUser: '',
+            content: '',
+            noticeText: '',
+            noticeType: '2,3',
+            noticeBeforeMinutes: 30,
+            noticeTimes: 3,
+            noticeTimeInterval: 10,
+            oaMeetingPersonList: [],
+            oaMeetingDeptList: [],
+            oaMeetingAgendaList: []
           };
           hostUserList.value = [];
           logUserList.value = [];
@@ -125,11 +139,14 @@ describe('MeetingAddModal 组件测试', () => {
           disabledDeadline
         };
       },
-      template: '<div class="meeting-add-modal"><button @click="handleClose">关闭</button><button @click="handleSubmit">提交</button></div>'
+      template:
+        '<div class="meeting-add-modal"><button @click="handleClose">关闭</button><button @click="handleSubmit">提交</button></div>'
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
   afterEach(() => wrapper?.unmount());
 
   describe('状态管理', () => {

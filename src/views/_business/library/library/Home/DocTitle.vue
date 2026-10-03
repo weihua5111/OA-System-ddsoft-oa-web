@@ -1,43 +1,8 @@
-<template>
-  <div class="doc-title">
-    <div class="doc-box">
-      <div class="doc-class" @mouseleave="mouseDoc" @mouseenter="mouserDoc">
-        <div
-          v-for="(item, index) in categoryGroups"
-          :key="index"
-          class="doc-content"
-          @click="getList(item.columnId)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <div class="doc" style="padding-left: 20px">
-            <div class="doc-title-name">
-              <span class="icon-wendang"></span>
-              <span style="margin-left: 12px">{{ item.name }}</span>
-            </div>
-            <div class="doc-meg">
-              <span
-                v-for="(child, i) in item.children.slice(0, item.expanded ? undefined : 6)"
-                :key="i"
-                class="doc-meg-span"
-                @click.stop="getListChild(child.id, item.columnId)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                {{ child.name }}
-              </span>
-              <span v-if="item.children.length > 6 && !item.expanded" class="doc-meg-span more" @click.stop="toggleExpand(index)">更多</span>
-            </div>
-          </div>
-          <div v-if="index < categoryGroups.length - 1" class="doc-solid"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NIcon } from 'naive-ui';
-
-import { getLibraryColumns, getLibraryClasses } from '@/service/api/library';
+import { getLibraryClasses, getLibraryColumns } from '@/service/api/library';
 
 const router = useRouter();
 
@@ -116,6 +81,54 @@ const getListChild = (childId: string, columnId: string) => {
   router.push({ path: '/library/list', query: { setid: columnId, childId } });
 };
 </script>
+
+<template>
+  <div class="doc-title">
+    <div class="doc-box">
+      <div class="doc-class" @mouseleave="mouseDoc" @mouseenter="mouserDoc">
+        <div
+          v-for="(item, index) in categoryGroups"
+          :key="index"
+          class="doc-content"
+          role="button"
+          tabindex="0"
+          @click="getList(item.columnId)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <div class="doc" style="padding-left: 20px">
+            <div class="doc-title-name">
+              <span class="icon-wendang"></span>
+              <span style="margin-left: 12px">{{ item.name }}</span>
+            </div>
+            <div class="doc-meg">
+              <span
+                v-for="(child, i) in item.children.slice(0, item.expanded ? undefined : 6)"
+                :key="i"
+                class="doc-meg-span"
+                role="button"
+                tabindex="0"
+                @click.stop="getListChild(child.id, item.columnId)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                {{ child.name }}
+              </span>
+              <span
+                v-if="item.children.length > 6 && !item.expanded"
+                class="doc-meg-span more"
+                @click.stop="toggleExpand(index)"
+              >
+                更多
+              </span>
+            </div>
+          </div>
+          <div v-if="index < categoryGroups.length - 1" class="doc-solid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .doc-box {

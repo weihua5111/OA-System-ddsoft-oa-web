@@ -2,22 +2,21 @@
  * 代码生成 API 测试
  * @description 测试 modules/tool/gen.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchGetGenTableList,
-  fetchImportGenTable,
-  fetchUpdateGenTable,
-  fetchGetGenTableInfo,
   fetchBatchDeleteGenTable,
+  fetchBatchGenCode,
+  fetchGenCode,
   fetchGetGenDataNames,
   fetchGetGenDbList,
-  fetchSynchGenDbList,
   fetchGetGenPreview,
-  fetchGenCode,
-  fetchBatchGenCode,
+  fetchGetGenTableInfo,
+  fetchGetGenTableList,
+  fetchImportGenTable,
+  fetchSynchGenDbList,
+  fetchUpdateGenTable
 } from '@/service/api/tool/gen';
 
 const BASE_URL = '/api';
@@ -33,9 +32,9 @@ describe('fetchGetGenTableList - 查询代码生成列表', () => {
     const mockData = {
       rows: [
         { tableId: 1, tableName: 'sys_user', tableComment: '用户表', className: 'SysUser' },
-        { tableId: 2, tableName: 'sys_role', tableComment: '角色表', className: 'SysRole' },
+        { tableId: 2, tableName: 'sys_role', tableComment: '角色表', className: 'SysRole' }
       ],
-      total: 10,
+      total: 10
     };
     mock.onGet(`${BASE_URL}/tool/gen/list`).reply(200, mockData);
 
@@ -90,7 +89,7 @@ describe('fetchUpdateGenTable - 修改代码生成', () => {
       businessName: 'system',
       moduleName: 'system',
       packageName: 'com.ruoyi',
-      functionAuthor: 'admin',
+      functionAuthor: 'admin'
     };
     const result = await fetchUpdateGenTable(data);
     expect(result.data).toBe(true);
@@ -113,12 +112,12 @@ describe('fetchGetGenTableInfo - 获取代码生成信息', () => {
         tableId: 1,
         tableName: 'sys_user',
         tableComment: '用户表',
-        className: 'SysUser',
+        className: 'SysUser'
       },
       rows: [
         { columnName: 'user_id', columnComment: '用户ID', dataType: 'bigint' },
-        { columnName: 'user_name', columnComment: '用户名', dataType: 'varchar' },
-      ],
+        { columnName: 'user_name', columnComment: '用户名', dataType: 'varchar' }
+      ]
     };
     mock.onGet(`${BASE_URL}/tool/gen/1`).reply(200, mockData);
 
@@ -182,9 +181,9 @@ describe('fetchGetGenDbList - 查询数据库列表', () => {
     const mockData = {
       rows: [
         { tableName: 'sys_user', tableComment: '用户表', dataRows: 100 },
-        { tableName: 'sys_role', tableComment: '角色表', dataRows: 50 },
+        { tableName: 'sys_role', tableComment: '角色表', dataRows: 50 }
       ],
-      total: 20,
+      total: 20
     };
     mock.onGet(`${BASE_URL}/tool/gen/db/list`).reply(200, mockData);
 
@@ -205,7 +204,7 @@ describe('fetchSynchGenDbList - 同步数据库', () => {
   it('should synch database successfully', async () => {
     const mockData = {
       rows: [{ columnName: 'id', columnComment: 'ID', dataType: 'bigint' }],
-      total: 5,
+      total: 5
     };
     mock.onGet(`${BASE_URL}/tool/gen/synchDb/1`).reply(200, mockData);
 
@@ -227,7 +226,7 @@ describe('fetchGetGenPreview - 预览代码', () => {
       'Entity.java': 'public class SysUser {}',
       'Mapper.java': 'public interface SysUserMapper {}',
       'Service.java': 'public interface SysUserService {}',
-      'Controller.java': '@RestController public class SysUserController {}',
+      'Controller.java': '@RestController public class SysUserController {}'
     };
     mock.onGet(`${BASE_URL}/tool/gen/preview/1`).reply(200, mockData);
 
@@ -248,7 +247,7 @@ describe('fetchGenCode - 生成代码（自定义路径）', () => {
   it('should generate code successfully', async () => {
     const mockData = {
       rows: [{ fileName: 'SysUser.java', filePath: '/gen/java/SysUser.java' }],
-      total: 1,
+      total: 1
     };
     mock.onGet(`${BASE_URL}/tool/gen/genCode/1`).reply(200, mockData);
 
@@ -269,9 +268,9 @@ describe('fetchBatchGenCode - 批量生成代码', () => {
     const mockData = {
       rows: [
         { fileName: 'SysUser.java', filePath: '/gen/java/SysUser.java' },
-        { fileName: 'SysRole.java', filePath: '/gen/java/SysRole.java' },
+        { fileName: 'SysRole.java', filePath: '/gen/java/SysRole.java' }
       ],
-      total: 2,
+      total: 2
     };
     mock.onGet(`${BASE_URL}/tool/gen/genCode/`).reply(200, mockData);
 

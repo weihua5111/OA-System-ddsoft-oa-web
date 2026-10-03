@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 会议新建/编辑组件 - 100%对齐j前端
- * 
+ *
  * 功能清单（与j前端完全一致）：
  * 1. 会议名称 - 必填
  * 2. 开始/结束时间 - 日期时间选择器，带禁用日期逻辑
@@ -19,31 +19,81 @@
  * 14. 通知文本 - 文本域
  * 15. 通知方式 - 复选框：发到聊天、系统信息、短信通知
  * 16. 提醒设置 - 提前分钟数、提醒次数、间隔
- * 
+ *
  * @author chenweihua (对齐j前端 meetingAdd.vue)
  */
-import { ref, reactive, computed, watch } from 'vue';
-import { getToken } from '@/store/modules/auth/shared';
-import { NModal, NCard, NForm, NFormItem, NInput, NDatePicker, NSelect, NButton, NSpace, NIcon, NUpload, NImage, NTimePicker, NCheckboxGroup, NCheckbox, NText, NDivider, NAlert, NDataTable, useMessage, NRadioGroup, NRadio, NSwitch, NTag, NPopconfirm, NScrollbar, NAvatar, NEmpty, NGrid, NGi } from 'naive-ui';
-import type { DataTableColumns, FormRules, SelectOption, UploadFile, TreeSelectOption } from 'naive-ui';
-
-
-
+import { computed, reactive, ref, watch } from 'vue';
+import {
+  NAlert,
+  NAvatar,
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NDataTable,
+  NDatePicker,
+  NDivider,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NRadio,
+  NRadioGroup,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTag,
+  NText,
+  NTimePicker,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, FormRules, SelectOption, TreeSelectOption, UploadFile } from 'naive-ui';
 import dayjs from 'dayjs';
 
 // 引入API和类型
 import {
-  fetchMeetingCreate, fetchMeetingUpdate, fetchMeetingDetail,
-  fetchMeetingRoomList, fetchMeetingTypeDict,
-  fetchMeetingAgendaList, fetchMeetingPersonList, fetchMeetingDeptList,
-  type Meeting, type MeetingRoom, type MeetingAgenda,
-  type FileInfo, type SysData, type TaskMember
+  type FileInfo,
+  type Meeting,
+  type MeetingAgenda,
+  type MeetingRoom,
+  type SysData,
+  type TaskMember,
+  fetchMeetingAgendaList,
+  fetchMeetingCreate,
+  fetchMeetingDeptList,
+  fetchMeetingDetail,
+  fetchMeetingPersonList,
+  fetchMeetingRoomList,
+  fetchMeetingTypeDict,
+  fetchMeetingUpdate
 } from '@/service/api/oa';
+import { getToken } from '@/store/modules/auth/shared';
 
 // 引入选择器组件（按新系统规范）
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DepartmentSelector from '@/views/design/components/DepartmentSelector/index.vue';
 import DataSelector from '@/components/DataSelector.vue';
+
+const props = withDefaults(defineProps<Props>(), {
+  show: false,
+  meetingId: null,
+  roomList: () => [],
+  typeList: () => []
+});
+
+const emit = defineEmits<{
+  (e: 'update:show', value: boolean): void;
+  (e: 'success'): void;
+  (e: 'view-occupy'): void;
+}>();
 
 // 消息实例
 const message = useMessage();
@@ -61,25 +111,12 @@ interface Props {
   typeList?: SelectOption[];
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  show: false,
-  meetingId: null,
-  roomList: () => [],
-  typeList: () => []
-});
-
-const emit = defineEmits<{
-  (e: 'update:show', value: boolean): void;
-  (e: 'success'): void;
-  (e: 'view-occupy'): void;
-}>();
-
 // ==================== 状态定义 ====================
 
 /** 弹窗显示状态 */
 const modalShow = computed({
   get: () => props.show,
-  set: (val) => emit('update:show', val)
+  set: val => emit('update:show', val)
 });
 
 /** 确认加载状态 */
@@ -89,7 +126,7 @@ const confirmLoading = ref(false);
 const pageLoading = ref(false);
 
 /** 是否为编辑模式 */
-const isEdit = computed(() => !!props.meetingId);
+const isEdit = computed(() => Boolean(props.meetingId));
 
 /** 会议室列表 */
 const roomList = ref<MeetingRoom[]>([]);
@@ -194,7 +231,7 @@ const agendaColumns: DataTableColumns<MeetingAgenda> = [
     title: '汇报单位/部门',
     key: 'reportDept',
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       if (!row.reportDept) return '-';
       const depts = Array.isArray(row.reportDept) ? row.reportDept : [row.reportDept];
       return depts.map((d: any) => d.name || d.title || '-').join(',') || '-';
@@ -204,7 +241,7 @@ const agendaColumns: DataTableColumns<MeetingAgenda> = [
     title: '汇报人',
     key: 'reportUser',
     width: 100,
-    render: (row) => {
+    render: row => {
       if (!row.reportUser) return '-';
       const users = Array.isArray(row.reportUser) ? row.reportUser : [row.reportUser];
       return users.map((u: any) => u.name || '-').join(',') || '-';
@@ -217,18 +254,26 @@ const agendaColumns: DataTableColumns<MeetingAgenda> = [
     align: 'center',
     render: (row, index) => {
       return h(NSpace, { size: 'small' }, () => [
-        h(NButton, {
-          text: true,
-          type: 'primary',
-          size: 'small',
-          onClick: () => handleEditAgenda(row, index)
-        }, () => '编辑'),
-        h(NButton, {
-          text: true,
-          type: 'error',
-          size: 'small',
-          onClick: () => handleDeleteAgenda(row, index)
-        }, () => '删除')
+        h(
+          NButton,
+          {
+            text: true,
+            type: 'primary',
+            size: 'small',
+            onClick: () => handleEditAgenda(row, index)
+          },
+          () => '编辑'
+        ),
+        h(
+          NButton,
+          {
+            text: true,
+            type: 'error',
+            size: 'small',
+            onClick: () => handleDeleteAgenda(row, index)
+          },
+          () => '删除'
+        )
       ]);
     }
   }
@@ -237,7 +282,7 @@ const agendaColumns: DataTableColumns<MeetingAgenda> = [
 // ==================== 计算属性 ====================
 
 /** 弹窗标题 */
-const modalTitle = computed(() => isEdit.value ? '修改会议' : '新建会议');
+const modalTitle = computed(() => (isEdit.value ? '修改会议' : '新建会议'));
 
 /** 会议室选项 */
 const roomOptions = computed(() => {
@@ -257,21 +302,25 @@ const noticeTypeOptions = [
 /** 通知类型复选框值 - 使用 ref 替代 computed 以适配 checkbox-group */
 const noticeTypeChecked = ref<string[]>([]);
 
-watch(() => formData.noticeType, (type) => {
-  const checked: string[] = [];
-  const parts = (type || '').split(',').filter(Boolean);
-  if (parts.includes('1')) checked.push('1');
-  if (parts.includes('2') || parts.includes('3')) checked.push('2,3');
-  if (parts.includes('4')) checked.push('4');
-  noticeTypeChecked.value = checked;
-}, { immediate: true });
+watch(
+  () => formData.noticeType,
+  type => {
+    const checked: string[] = [];
+    const parts = (type || '').split(',').filter(Boolean);
+    if (parts.includes('1')) checked.push('1');
+    if (parts.includes('2') || parts.includes('3')) checked.push('2,3');
+    if (parts.includes('4')) checked.push('4');
+    noticeTypeChecked.value = checked;
+  },
+  { immediate: true }
+);
 
 function updateNoticeType(checked: string[]) {
   const types: string[] = [];
   if (checked.includes('1')) types.push('1');
   if (checked.includes('2,3')) types.push('2', '3');
   if (checked.includes('4')) types.push('4');
-  formData.noticeType = [...new Set(types)].sort((a, b) => parseInt(a) - parseInt(b)).join(',');
+  formData.noticeType = [...new Set(types)].sort((a, b) => Number.parseInt(a) - Number.parseInt(b)).join(',');
 }
 
 // ==================== 方法定义 ====================
@@ -296,7 +345,7 @@ function resetForm() {
   formData.noticeBeforeMinutes = 30;
   formData.noticeTimes = 3;
   formData.noticeTimeInterval = 10;
-  
+
   hostUserList.value = [];
   logUserList.value = [];
   participantList.value = [];
@@ -313,11 +362,11 @@ function resetForm() {
  */
 async function fillFormData() {
   if (!props.meetingId) return;
-  
+
   pageLoading.value = true;
   try {
     const detail = await fetchMeetingDetail(props.meetingId);
-    
+
     formData.title = detail.title || '';
     formData.type = detail.type || null;
     formData.roomId = detail.roomId || null;
@@ -327,7 +376,7 @@ async function fillFormData() {
     formData.noticeBeforeMinutes = detail.noticeBeforeMinutes || 30;
     formData.noticeTimes = detail.noticeTimes || 3;
     formData.noticeTimeInterval = detail.noticeTimeInterval || 10;
-    
+
     // 时间转换
     if (detail.startTime) {
       formData.beginDate = new Date(detail.startTime).getTime();
@@ -338,7 +387,7 @@ async function fillFormData() {
     if (detail.deadline) {
       formData.deadline = new Date(detail.deadline).getTime();
     }
-    
+
     // 主持人/记录人
     if (detail.hostUser) {
       formData.hostUser = [detail.hostUser];
@@ -348,7 +397,7 @@ async function fillFormData() {
       formData.logUser = [detail.logUser];
       logUserList.value = [detail.logUser];
     }
-    
+
     // 附件
     if (detail.dataFileList && detail.dataFileList.length > 0) {
       fileList.value = detail.dataFileList.map((f: any) => ({
@@ -361,21 +410,20 @@ async function fillFormData() {
         response: { data: { url: f.filePath, relativeUrl: f.filePath } }
       }));
     }
-    
+
     // 相关数据
     if (detail.sysDataList) {
       sysDataList.value = detail.sysDataList;
     }
-    
+
     // 加载参会人员
     await loadMeetingPersonList();
-    
+
     // 加载参会部门
     await loadMeetingDeptList();
-    
+
     // 加载会议议题
     await loadMeetingAgendaList();
-    
   } catch (error) {
     console.error('Load meeting detail error:', error);
     message.error('加载会议详情失败');
@@ -419,9 +467,7 @@ async function loadMeetingPersonList() {
     const res = await fetchMeetingPersonList(props.meetingId);
     const data = res?.rows || res || [];
     // 过滤出有user的记录并提取user
-    participantList.value = Array.isArray(data)
-      ? data.filter((p: any) => p.user).map((p: any) => p.user)
-      : [];
+    participantList.value = Array.isArray(data) ? data.filter((p: any) => p.user).map((p: any) => p.user) : [];
     formData.oaMeetingPersonList = participantList.value;
   } catch (error) {
     console.error('Load person list error:', error);
@@ -451,11 +497,13 @@ async function loadMeetingAgendaList() {
   try {
     const res = await fetchMeetingAgendaList(props.meetingId);
     const data = res?.rows || res || [];
-    agendaData.value = Array.isArray(data) ? data.map((a: any) => ({
-      ...a,
-      reportDept: a.reportDept ? [a.reportDept] : [],
-      reportUser: a.reportUser ? [a.reportUser] : []
-    })) : [];
+    agendaData.value = Array.isArray(data)
+      ? data.map((a: any) => ({
+          ...a,
+          reportDept: a.reportDept ? [a.reportDept] : [],
+          reportUser: a.reportUser ? [a.reportUser] : []
+        }))
+      : [];
   } catch (error) {
     console.error('Load agenda list error:', error);
   }
@@ -526,13 +574,13 @@ async function handleSubmit() {
     message.error('请添加会议议程！');
     return;
   }
-  
+
   // 校验时间逻辑
   if (dayjs(formData.deadline).isAfter(dayjs(formData.beginDate), 'day')) {
     message.error('报名截止时间必须早于开始时间！');
     return;
   }
-  
+
   confirmLoading.value = true;
   try {
     // 构建提交数据
@@ -585,12 +633,12 @@ async function handleSubmit() {
       contentUrl: '/meeting/meetingDetails?id=',
       appContentUrl: '/app/index.html#/meeting/meetingDetails?id='
     };
-    
+
     // 默认通知文本
     if (!formData.noticeText) {
       data.noticeText = `${formData.title}将在${data.startTime}开始，请留意以免错过。`;
     }
-    
+
     if (isEdit.value && props.meetingId) {
       // 更新会议
       data.id = props.meetingId;
@@ -601,13 +649,12 @@ async function handleSubmit() {
       await fetchMeetingCreate(data);
       message.success('创建成功');
     }
-    
+
     modalShow.value = false;
     emit('success');
-    
+
     // 清理已删除的文件
     await cleanupDeletedFiles();
-    
   } catch (error) {
     console.error('Submit error:', error);
     message.error(isEdit.value ? '修改失败' : '创建失败');
@@ -815,8 +862,16 @@ function handleEditAgenda(agenda: MeetingAgenda, index: number) {
   agendaForm.sort = index + 1;
   agendaForm.title = agenda.title;
   agendaForm.content = agenda.content;
-  agendaForm.reportDept = agenda.reportDept ? (Array.isArray(agenda.reportDept) ? agenda.reportDept : [agenda.reportDept]) : [];
-  agendaForm.reportUser = agenda.reportUser ? (Array.isArray(agenda.reportUser) ? agenda.reportUser : [agenda.reportUser]) : [];
+  agendaForm.reportDept = agenda.reportDept
+    ? Array.isArray(agenda.reportDept)
+      ? agenda.reportDept
+      : [agenda.reportDept]
+    : [];
+  agendaForm.reportUser = agenda.reportUser
+    ? Array.isArray(agenda.reportUser)
+      ? agenda.reportUser
+      : [agenda.reportUser]
+    : [];
   agendaVisible.value = true;
   isAddAgenda.value = false;
   agendaFailed.value = false;
@@ -844,14 +899,19 @@ function handleDeleteAgenda(agenda: MeetingAgenda, index: number) {
  */
 function handleAgendaOk() {
   // 验证必填项
-  if (!agendaForm.title || !agendaForm.content || agendaForm.reportDept.length === 0 || agendaForm.reportUser.length === 0) {
+  if (
+    !agendaForm.title ||
+    !agendaForm.content ||
+    agendaForm.reportDept.length === 0 ||
+    agendaForm.reportUser.length === 0
+  ) {
     agendaFailed.value = true;
     return;
   }
-  
+
   agendaFailed.value = false;
   agendaVisible.value = false;
-  
+
   const agendaItem: MeetingAgenda = {
     sort: agendaForm.sort,
     title: agendaForm.title,
@@ -859,7 +919,7 @@ function handleAgendaOk() {
     reportDept: agendaForm.reportDept,
     reportUser: agendaForm.reportUser
   };
-  
+
   if (isAddAgenda.value) {
     // 新增
     agendaData.value.push(agendaItem);
@@ -870,7 +930,7 @@ function handleAgendaOk() {
       agendaData.value[editIndex] = { ...agendaData.value[editIndex], ...agendaItem };
     }
   }
-  
+
   // 刷新表格
   agendaTableKey.value++;
 }
@@ -900,27 +960,28 @@ function handleRemoveAgendaDept(index: number) {
 // ==================== 监听器 ====================
 
 /** 监听显示状态和编辑ID变化 */
-watch(() => [props.show, props.meetingId], async ([show, id]) => {
-  if (show) {
-    // 重置表单
-    resetForm();
-    
-    // 加载下拉数据
-    await Promise.all([
-      loadMeetingRoomList(),
-      loadMeetingTypeDict()
-    ]);
-    
-    // 如果是编辑模式，加载详情
-    if (id) {
-      await fillFormData();
+watch(
+  () => [props.show, props.meetingId],
+  async ([show, id]) => {
+    if (show) {
+      // 重置表单
+      resetForm();
+
+      // 加载下拉数据
+      await Promise.all([loadMeetingRoomList(), loadMeetingTypeDict()]);
+
+      // 如果是编辑模式，加载详情
+      if (id) {
+        await fillFormData();
+      }
     }
-  }
-}, { immediate: true });
+  },
+  { immediate: true }
+);
 </script>
 
 <template>
-  <n-modal
+  <NModal
     v-model:show="modalShow"
     :mask-closable="false"
     preset="dialog"
@@ -932,191 +993,157 @@ watch(() => [props.show, props.meetingId], async ([show, id]) => {
     @positive-click="handleSubmit"
     @negative-click="handleCancel"
   >
-    <n-spin :show="pageLoading">
-      <n-form
-        :model="formData"
-        label-placement="left"
-        label-width="100"
-        require-mark-placement="right-hanging"
-      >
-        <n-grid :cols="3" :x-gap="24">
+    <NSpin :show="pageLoading">
+      <NForm :model="formData" label-placement="left" label-width="100" require-mark-placement="right-hanging">
+        <NGrid :cols="3" :x-gap="24">
           <!-- 会议名称 -->
-          <n-gi span="3">
-            <n-form-item label="会议名称" path="title">
-              <n-input
-                v-model:value="formData.title"
-                placeholder="请输入会议名称"
-                maxlength="100"
-              />
-            </n-form-item>
-          </n-gi>
-          
+          <NGi span="3">
+            <NFormItem label="会议名称" path="title">
+              <NInput v-model:value="formData.title" placeholder="请输入会议名称" maxlength="100" />
+            </NFormItem>
+          </NGi>
+
           <!-- 开始时间 -->
-          <n-gi>
-            <n-form-item label="开始时间" path="beginDate">
-              <n-date-picker
+          <NGi>
+            <NFormItem label="开始时间" path="beginDate">
+              <NDatePicker
                 v-model:value="formData.beginDate"
                 type="datetime"
                 placeholder="开始时间"
                 :is-date-disabled="disabledBeginDate"
                 style="width: 100%"
               />
-            </n-form-item>
-          </n-gi>
-          
+            </NFormItem>
+          </NGi>
+
           <!-- 结束时间 -->
-          <n-gi>
-            <n-form-item label="结束时间" path="endDate">
-              <n-date-picker
+          <NGi>
+            <NFormItem label="结束时间" path="endDate">
+              <NDatePicker
                 v-model:value="formData.endDate"
                 type="datetime"
                 placeholder="结束时间"
                 :is-date-disabled="disabledEndDate"
                 style="width: 100%"
               />
-            </n-form-item>
-          </n-gi>
-          
+            </NFormItem>
+          </NGi>
+
           <!-- 报名截止时间 -->
-          <n-gi>
-            <n-form-item label="报名截止" path="deadline">
-              <n-date-picker
+          <NGi>
+            <NFormItem label="报名截止" path="deadline">
+              <NDatePicker
                 v-model:value="formData.deadline"
                 type="datetime"
                 placeholder="截止时间"
                 :is-date-disabled="disabledDeadline"
                 style="width: 100%"
               />
-            </n-form-item>
-          </n-gi>
-          
+            </NFormItem>
+          </NGi>
+
           <!-- 会议类型 -->
-          <n-gi>
-            <n-form-item label="会议类型" path="type">
-              <n-select
+          <NGi>
+            <NFormItem label="会议类型" path="type">
+              <NSelect
                 v-model:value="formData.type"
                 :options="typeList.length > 0 ? typeList : []"
                 placeholder="请选择会议类型"
               />
-            </n-form-item>
-          </n-gi>
-          
+            </NFormItem>
+          </NGi>
+
           <!-- 会议室 -->
-          <n-gi span="2">
-            <n-form-item label="会议室">
-              <n-space>
-                <n-select
+          <NGi span="2">
+            <NFormItem label="会议室">
+              <NSpace>
+                <NSelect
                   v-model:value="formData.roomId"
                   :options="roomOptions"
                   placeholder="请选择会议室"
                   style="width: 200px"
                 />
-                <n-button text type="primary" @click="handleShowRoomOccupy">
-                  会议室占用查询
-                </n-button>
-              </n-space>
-            </n-form-item>
-          </n-gi>
-          
+                <NButton text type="primary" @click="handleShowRoomOccupy">会议室占用查询</NButton>
+              </NSpace>
+            </NFormItem>
+          </NGi>
+
           <!-- 主持人 -->
-          <n-gi>
-            <n-form-item label="主持人">
-              <n-space>
-                <n-avatar
-                  v-for="u in hostUserList"
-                  :key="u.id"
-                  :src="u.photo"
-                  round
-                  :size="40"
-                />
-                <n-button circle @click="handleSelectUser('hostUser', 1)">
+          <NGi>
+            <NFormItem label="主持人">
+              <NSpace>
+                <NAvatar v-for="u in hostUserList" :key="u.id" :src="u.photo" round :size="40" />
+                <NButton circle @click="handleSelectUser('hostUser', 1)">
                   <template #icon>
-                    <n-icon :component="AddOutline" aria-hidden="true" />
+                    <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
-                </n-button>
-              </n-space>
-            </n-form-item>
-          </n-gi>
-          
+                </NButton>
+              </NSpace>
+            </NFormItem>
+          </NGi>
+
           <!-- 记录人 -->
-          <n-gi>
-            <n-form-item label="记录人">
-              <n-space>
-                <n-avatar
-                  v-for="u in logUserList"
-                  :key="u.id"
-                  :src="u.photo"
-                  round
-                  :size="40"
-                />
-                <n-button circle @click="handleSelectUser('logUser', 1)">
+          <NGi>
+            <NFormItem label="记录人">
+              <NSpace>
+                <NAvatar v-for="u in logUserList" :key="u.id" :src="u.photo" round :size="40" />
+                <NButton circle @click="handleSelectUser('logUser', 1)">
                   <template #icon>
-                    <n-icon :component="AddOutline" aria-hidden="true" />
+                    <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
-                </n-button>
-              </n-space>
-            </n-form-item>
-          </n-gi>
-          
+                </NButton>
+              </NSpace>
+            </NFormItem>
+          </NGi>
+
           <!-- 参加人 -->
-          <n-gi span="3">
-            <n-form-item label="参加人">
-              <n-space>
-                <n-avatar
-                  v-for="u in participantList"
-                  :key="u.id"
-                  :src="u.photo"
-                  round
-                  :size="40"
-                />
-                <n-button circle @click="handleSelectUser('oaMeetingPersonList', 0)">
+          <NGi span="3">
+            <NFormItem label="参加人">
+              <NSpace>
+                <NAvatar v-for="u in participantList" :key="u.id" :src="u.photo" round :size="40" />
+                <NButton circle @click="handleSelectUser('oaMeetingPersonList', 0)">
                   <template #icon>
-                    <n-icon :component="AddOutline" aria-hidden="true" />
+                    <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
-                </n-button>
-              </n-space>
-            </n-form-item>
-          </n-gi>
-          
+                </NButton>
+              </NSpace>
+            </NFormItem>
+          </NGi>
+
           <!-- 参加部门 -->
-          <n-gi span="3">
-            <n-form-item label="参加部门">
-              <n-space>
-                <n-tag 
-                  v-for="(d, index) in deptList" 
-                  :key="d.id" 
-                  closable 
-                  @close="handleRemoveDept(index)"
-                >
+          <NGi span="3">
+            <NFormItem label="参加部门">
+              <NSpace>
+                <NTag v-for="(d, index) in deptList" :key="d.id" closable @close="handleRemoveDept(index)">
                   {{ d.name || d.title }}
-                </n-tag>
-                <n-button @click="handleSelectDept('oaMeetingDeptList', 0)">
+                </NTag>
+                <NButton @click="handleSelectDept('oaMeetingDeptList', 0)">
                   <template #icon>
-                    <n-icon :component="AddOutline" aria-hidden="true" />
+                    <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
                   部门
-                </n-button>
-              </n-space>
-            </n-form-item>
-          </n-gi>
-          
+                </NButton>
+              </NSpace>
+            </NFormItem>
+          </NGi>
+
           <!-- 会议内容 -->
-          <n-gi span="3">
-            <n-form-item label="会议内容" path="content">
-              <n-input
+          <NGi span="3">
+            <NFormItem label="会议内容" path="content">
+              <NInput
                 v-model:value="formData.content"
                 type="textarea"
                 placeholder="请输入会议内容"
                 :autosize="{ minRows: 4, maxRows: 8 }"
                 maxlength="5000"
               />
-            </n-form-item>
-          </n-gi>
-          
+            </NFormItem>
+          </NGi>
+
           <!-- 相关附件 -->
-          <n-gi span="3">
-            <n-form-item label="相关附件">
-              <n-upload
+          <NGi span="3">
+            <NFormItem label="相关附件">
+              <NUpload
                 v-model:file-list="fileList"
                 :max="10"
                 action="/api/admin/FileUploadServer/uploadFile"
@@ -1125,55 +1152,53 @@ watch(() => [props.show, props.meetingId], async ([show, id]) => {
                 @change="handleFileChange"
                 @remove="(file: any) => handleRemoveFile(fileList.indexOf(file))"
               >
-                <n-button>
+                <NButton>
                   <template #icon>
-                    <n-icon :component="AttachOutline" aria-hidden="true" />
+                    <NIcon :component="AttachOutline" aria-hidden="true" />
                   </template>
                   上传附件
-                </n-button>
-              </n-upload>
-            </n-form-item>
-          </n-gi>
-          
+                </NButton>
+              </NUpload>
+            </NFormItem>
+          </NGi>
+
           <!-- 相关数据 -->
-          <n-gi span="3">
-            <n-form-item label="相关数据">
-              <n-space vertical style="width: 100%">
-                <n-space>
-                  <n-button @click="handleSelectData">
+          <NGi span="3">
+            <NFormItem label="相关数据">
+              <NSpace vertical style="width: 100%">
+                <NSpace>
+                  <NButton @click="handleSelectData">
                     <template #icon>
-                      <n-icon :component="LinkOutline" aria-hidden="true" />
+                      <NIcon :component="LinkOutline" aria-hidden="true" />
                     </template>
                     添加数据
-                  </n-button>
-                </n-space>
+                  </NButton>
+                </NSpace>
                 <div v-for="(sd, index) in sysDataList" :key="index" class="sys-data-item">
-                  <a :href="sd.dataUrl" target="_blank">
-                    {{ sd.dataSources }}： {{ sd.dataName }}
-                  </a>
-                  <n-button text type="error" size="small" @click="handleDeleteSysData(index)">
+                  <a :href="sd.dataUrl" target="_blank">{{ sd.dataSources }}： {{ sd.dataName }}</a>
+                  <NButton text type="error" size="small" @click="handleDeleteSysData(index)">
                     <template #icon>
-                      <n-icon :component="CloseOutline" aria-hidden="true" />
+                      <NIcon :component="CloseOutline" aria-hidden="true" />
                     </template>
-                  </n-button>
+                  </NButton>
                 </div>
-              </n-space>
-            </n-form-item>
-          </n-gi>
-          
+              </NSpace>
+            </NFormItem>
+          </NGi>
+
           <!-- 会议议题 -->
-          <n-gi span="3">
-            <n-form-item label="会议议题">
-              <n-space vertical style="width: 100%">
-                <n-space justify="end">
-                  <n-button type="primary" @click="handleAddAgenda">
+          <NGi span="3">
+            <NFormItem label="会议议题">
+              <NSpace vertical style="width: 100%">
+                <NSpace justify="end">
+                  <NButton type="primary" @click="handleAddAgenda">
                     <template #icon>
-                      <n-icon :component="AddOutline" aria-hidden="true" />
+                      <NIcon :component="AddOutline" aria-hidden="true" />
                     </template>
                     新建议题
-                  </n-button>
-                </n-space>
-                <n-data-table
+                  </NButton>
+                </NSpace>
+                <NDataTable
                   :key="agendaTableKey"
                   :columns="agendaColumns"
                   :data="agendaData"
@@ -1181,68 +1206,68 @@ watch(() => [props.show, props.meetingId], async ([show, id]) => {
                   :bordered="true"
                   size="small"
                 />
-                <n-empty v-if="agendaData.length === 0" description="暂无议题" size="small" />
-              </n-space>
-            </n-form-item>
-          </n-gi>
-          
+                <NEmpty v-if="agendaData.length === 0" description="暂无议题" size="small" />
+              </NSpace>
+            </NFormItem>
+          </NGi>
+
           <!-- 通知文本 -->
-          <n-gi span="3">
-            <n-form-item label="通知文本">
-              <n-input
+          <NGi span="3">
+            <NFormItem label="通知文本">
+              <NInput
                 v-model:value="formData.noticeText"
                 type="textarea"
                 placeholder="会议标题+将在+会议时间开始，请留意以免错过。"
                 :autosize="{ minRows: 2, maxRows: 4 }"
               />
-            </n-form-item>
-          </n-gi>
-          
+            </NFormItem>
+          </NGi>
+
           <!-- 通知方式 -->
-          <n-gi span="3">
-            <n-form-item label="通知方式">
-              <n-space align="center" wrap>
-                <n-checkbox-group v-model:value="noticeTypeChecked" @update:value="updateNoticeType">
-                  <n-space>
-                    <n-checkbox value="1" label="发到聊天" />
-                    <n-checkbox value="2,3" label="系统信息" />
-                    <n-checkbox value="4" label="短信通知" />
-                  </n-space>
-                </n-checkbox-group>
-                <n-text depth="3">会议开始前</n-text>
-                <n-input-number
+          <NGi span="3">
+            <NFormItem label="通知方式">
+              <NSpace align="center" wrap>
+                <NCheckboxGroup v-model:value="noticeTypeChecked" @update:value="updateNoticeType">
+                  <NSpace>
+                    <NCheckbox value="1" label="发到聊天" />
+                    <NCheckbox value="2,3" label="系统信息" />
+                    <NCheckbox value="4" label="短信通知" />
+                  </NSpace>
+                </NCheckboxGroup>
+                <NText depth="3">会议开始前</NText>
+                <NInputNumber
                   v-model:value="formData.noticeBeforeMinutes"
                   :min="1"
                   :max="1440"
                   size="small"
                   style="width: 80px"
                 />
-                <n-text depth="3">分钟提醒参与人</n-text>
-                <n-input-number
+                <NText depth="3">分钟提醒参与人</NText>
+                <NInputNumber
                   v-model:value="formData.noticeTimes"
                   :min="1"
                   :max="10"
                   size="small"
                   style="width: 60px"
                 />
-                <n-text depth="3">次，提醒间隔</n-text>
-                <n-input-number
+                <NText depth="3">次，提醒间隔</NText>
+                <NInputNumber
                   v-model:value="formData.noticeTimeInterval"
                   :min="1"
                   :max="60"
                   size="small"
                   style="width: 60px"
                 />
-                <n-text depth="3">分钟</n-text>
-              </n-space>
-            </n-form-item>
-          </n-gi>
-        </n-grid>
-      </n-form>
-    </n-spin>
-    
+                <NText depth="3">分钟</NText>
+              </NSpace>
+            </NFormItem>
+          </NGi>
+        </NGrid>
+      </NForm>
+    </NSpin>
+
     <!-- 会议议题弹窗（对应j前端议题弹窗） -->
-    <n-modal
+    <NModal
       v-model:show="agendaVisible"
       preset="dialog"
       title="会议议题"
@@ -1252,63 +1277,57 @@ watch(() => [props.show, props.meetingId], async ([show, id]) => {
       @positive-click="handleAgendaOk"
       @negative-click="handleAgendaCancel"
     >
-      <n-form label-placement="left" label-width="80">
-        <n-form-item label="议题标题" :required="true">
-          <n-input
+      <NForm label-placement="left" label-width="80">
+        <NFormItem label="议题标题" :required="true">
+          <NInput
             v-model:value="agendaForm.title"
             placeholder="请输入议题标题"
             :status="agendaFailed && !agendaForm.title ? 'error' : undefined"
           />
-        </n-form-item>
-        
-        <n-form-item label="议题内容" :required="true">
-          <n-input
+        </NFormItem>
+
+        <NFormItem label="议题内容" :required="true">
+          <NInput
             v-model:value="agendaForm.content"
             type="textarea"
             placeholder="请输入议题内容"
             :autosize="{ minRows: 2, maxRows: 6 }"
             :status="agendaFailed && !agendaForm.content ? 'error' : undefined"
           />
-        </n-form-item>
-        
-        <n-form-item label="汇报部门" :required="true">
-          <n-space>
-            <n-tag 
-              v-for="(d, index) in agendaForm.reportDept" 
-              :key="d.id" 
-              closable 
+        </NFormItem>
+
+        <NFormItem label="汇报部门" :required="true">
+          <NSpace>
+            <NTag
+              v-for="(d, index) in agendaForm.reportDept"
+              :key="d.id"
+              closable
               @close="handleRemoveAgendaDept(index)"
             >
               {{ d.name || d.title }}
-            </n-tag>
-            <n-button @click="handleSelectDept('agenda.reportDept', 0)">选择部门</n-button>
-          </n-space>
-          <n-text v-if="agendaFailed && agendaForm.reportDept.length === 0" type="error" style="margin-left: 12px">
+            </NTag>
+            <NButton @click="handleSelectDept('agenda.reportDept', 0)">选择部门</NButton>
+          </NSpace>
+          <NText v-if="agendaFailed && agendaForm.reportDept.length === 0" type="error" style="margin-left: 12px">
             请选择汇报部门
-          </n-text>
-        </n-form-item>
-        
-        <n-form-item label="汇报人" :required="true">
-          <n-space>
-            <n-avatar
-              v-for="u in agendaForm.reportUser"
-              :key="u.id"
-              :src="u.photo"
-              round
-              :size="40"
-            />
-            <n-button circle @click="handleSelectUser('agenda.reportUser', 1)">
+          </NText>
+        </NFormItem>
+
+        <NFormItem label="汇报人" :required="true">
+          <NSpace>
+            <NAvatar v-for="u in agendaForm.reportUser" :key="u.id" :src="u.photo" round :size="40" />
+            <NButton circle @click="handleSelectUser('agenda.reportUser', 1)">
               <template #icon>
-                <n-icon :component="AddOutline" aria-hidden="true" />
+                <NIcon :component="AddOutline" aria-hidden="true" />
               </template>
-            </n-button>
-          </n-space>
-          <n-text v-if="agendaFailed && agendaForm.reportUser.length === 0" type="error" style="margin-left: 12px">
+            </NButton>
+          </NSpace>
+          <NText v-if="agendaFailed && agendaForm.reportUser.length === 0" type="error" style="margin-left: 12px">
             请选择汇报人
-          </n-text>
-        </n-form-item>
-      </n-form>
-    </n-modal>
+          </NText>
+        </NFormItem>
+      </NForm>
+    </NModal>
 
     <!-- 用户选择器组件（集成新系统） -->
     <UserSelector
@@ -1319,19 +1338,11 @@ watch(() => [props.show, props.meetingId], async ([show, id]) => {
     />
 
     <!-- 部门选择器组件（集成新系统） -->
-    <DepartmentSelector
-      ref="deptSelectorRef"
-      @confirm="handleDeptConfirm"
-      @cancel="() => {}"
-    />
+    <DepartmentSelector ref="deptSelectorRef" @confirm="handleDeptConfirm" @cancel="() => {}" />
 
     <!-- 数据选择器组件（集成新系统） -->
-    <DataSelector
-      ref="dataSelectorRef"
-      v-model:visible="dataSelectorVisible"
-      @ok="handleDataConfirm"
-    />
-  </n-modal>
+    <DataSelector ref="dataSelectorRef" v-model:visible="dataSelectorVisible" @ok="handleDataConfirm" />
+  </NModal>
 </template>
 
 <style scoped>

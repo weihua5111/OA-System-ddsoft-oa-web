@@ -2,17 +2,17 @@
  * 轮播图类型定义测试
  * @vitest-environment jsdom
  */
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type {
-  HomeCarousel,
-  CarouselQuery,
-  CarouselListResp,
-  CarouselSaveParams,
+  CAROUSEL_TYPE_OPTIONS,
   CarouselBatchSortParams,
   CarouselImportParams,
+  CarouselListResp,
+  CarouselQuery,
+  CarouselSaveParams,
+  HomeCarousel,
   STATUS_OPTIONS,
-  TARGET_OPTIONS,
-  CAROUSEL_TYPE_OPTIONS,
+  TARGET_OPTIONS
 } from '@/types/api/carousel';
 
 describe('carousel.ts 类型定义测试', () => {
@@ -30,7 +30,7 @@ describe('carousel.ts 类型定义测试', () => {
         createBy: 'admin',
         createTime: '2026-04-01 10:00:00',
         updateBy: 'admin',
-        updateTime: '2026-04-01 10:00:00',
+        updateTime: '2026-04-01 10:00:00'
       };
 
       expect(carousel.title).toBe('首页横幅');
@@ -43,7 +43,7 @@ describe('carousel.ts 类型定义测试', () => {
     it('应该允许创建最小化的轮播图对象', () => {
       const carousel: HomeCarousel = {
         title: '首页横幅',
-        imageUrl: 'https://example.com/banner.jpg',
+        imageUrl: 'https://example.com/banner.jpg'
       };
 
       expect(carousel.title).toBe('首页横幅');
@@ -66,7 +66,7 @@ describe('carousel.ts 类型定义测试', () => {
         pageNum: 1,
         pageSize: 10,
         title: '首页',
-        status: 1,
+        status: 1
       };
 
       expect(query.pageNum).toBe(1);
@@ -88,11 +88,11 @@ describe('carousel.ts 类型定义测试', () => {
         list: [
           { title: '横幅1', imageUrl: 'url1' },
           { title: '横幅2', imageUrl: 'url2' },
-          { title: '横幅3', imageUrl: 'url3' },
+          { title: '横幅3', imageUrl: 'url3' }
         ],
         total: 100,
         pageNum: 1,
-        pageSize: 10,
+        pageSize: 10
       };
 
       expect(resp.list).toHaveLength(3);
@@ -109,7 +109,7 @@ describe('carousel.ts 类型定义测试', () => {
         target: '_self',
         sortOrder: 1,
         status: 1,
-        remark: '新横幅备注',
+        remark: '新横幅备注'
       };
 
       expect(params.title).toBe('新建横幅');
@@ -120,7 +120,7 @@ describe('carousel.ts 类型定义测试', () => {
       const params: CarouselSaveParams = {
         id: 1,
         title: '更新横幅',
-        imageUrl: 'https://example.com/updated.jpg',
+        imageUrl: 'https://example.com/updated.jpg'
       };
 
       expect(params.id).toBe(1);
@@ -131,7 +131,7 @@ describe('carousel.ts 类型定义测试', () => {
   describe('CarouselBatchSortParams 轮播图批量排序参数', () => {
     it('应该正确表示批量排序参数', () => {
       const params: CarouselBatchSortParams = {
-        ids: [3, 1, 2, 5, 4],
+        ids: [3, 1, 2, 5, 4]
       };
 
       expect(params.ids).toHaveLength(5);
@@ -141,9 +141,11 @@ describe('carousel.ts 类型定义测试', () => {
 
   describe('CarouselImportParams 轮播图导入参数', () => {
     it('应该支持文件导入', () => {
-      const file = new File(['test'], 'carousel.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const file = new File(['test'], 'carousel.xlsx', {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      });
       const params: CarouselImportParams = {
-        file,
+        file
       };
 
       expect(params.file).toBeDefined();

@@ -1,24 +1,18 @@
-﻿/**
+/**
  * 任务相关 API 包装
  * 提供任务操作的组合式函数
  */
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
 import {
-  fetchTodoTasks,
-  fetchDoneTasks,
-  fetchTaskDetail,
   fetchCompleteTask,
   fetchDelegateTask,
+  fetchDoneTasks,
   fetchRejectTask,
+  fetchTaskDetail,
+  fetchTodoTasks,
   fetchWithdrawTask
 } from '@/service/api/workflow';
-import type {
-  FlowTask,
-  TaskActionDTO,
-  DelegateDTO,
-  RejectDTO,
-  WithdrawDTO
-} from '@/service/api/workflow/types';
+import type { DelegateDTO, FlowTask, RejectDTO, TaskActionDTO, WithdrawDTO } from '@/service/api/workflow/types';
 
 /** 任务列表相关状态 */
 export function useTask() {

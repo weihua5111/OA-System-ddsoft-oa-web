@@ -2,20 +2,20 @@
  * 登录页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse } from './mocks';
 
 vi.mock('@/service/api/auth', () => ({
   fetchLogin: vi.fn(),
   fetchLogout: vi.fn(),
   fetchCaptcha: vi.fn(),
-  fetchUserInfo: vi.fn(),
+  fetchUserInfo: vi.fn()
 }));
 
 const routes = [
   { path: '/login', name: 'login', component: { template: '<div>Login</div>' } },
-  { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
+  { path: '/', name: 'home', component: { template: '<div>Home</div>' } }
 ];
 
 const mockLoginResponse = {
@@ -29,17 +29,17 @@ const mockLoginResponse = {
       username: 'admin',
       nickname: '管理员',
       avatar: '/avatar.jpg',
-      roles: ['admin'],
-    },
-  },
+      roles: ['admin']
+    }
+  }
 };
 
 const mockCaptcha = {
   code: 200,
   data: {
     uuid: 'captcha-uuid-123',
-    image: 'data:image/png;base64,xxx',
-  },
+    image: 'data:image/png;base64,xxx'
+  }
 };
 
 describe('登录页面 - 页面加载', () => {
@@ -64,7 +64,9 @@ describe('登录页面 - 页面加载', () => {
 });
 
 describe('登录页面 - 登录功能', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('应正确执行登录', async () => {
     const { fetchLogin } = await import('@/service/api/auth');
@@ -194,7 +196,7 @@ describe('登录页面 - 安全功能', () => {
     const checkAutoLogin = () => {
       const token = localStorage.getItem('token');
       const userInfo = localStorage.getItem('userInfo');
-      return !!(token && userInfo);
+      return Boolean(token && userInfo);
     };
     expect(checkAutoLogin()).toBe(true);
   });

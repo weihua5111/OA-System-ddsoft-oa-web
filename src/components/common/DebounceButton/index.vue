@@ -1,5 +1,5 @@
-﻿<script setup lang="ts">
-import { ref, computed, onUnmounted } from 'vue';
+<script setup lang="ts">
+import { computed, onUnmounted, ref } from 'vue';
 
 interface Props {
   /** 防抖延迟时间（毫秒） */
@@ -13,7 +13,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   time: 2000,
   loading: false,
-  disabled: false,
+  disabled: false
 });
 
 const emit = defineEmits<{
@@ -56,14 +56,9 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <el-button
-    :disabled="isDisabled"
-    :loading="isLoading"
-    v-bind="$attrs"
-    @click="handleClick"
-  >
-    <template v-for="(_, name) in ($slots as Record<string, () => any>)" #[name]>
+  <ElButton :disabled="isDisabled" :loading="isLoading" v-bind="$attrs" @click="handleClick">
+    <template v-for="(_, name) in $slots as Record<string, () => any>" #[name]>
       <slot :name="name" />
     </template>
-  </el-button>
+  </ElButton>
 </template>

@@ -3,69 +3,69 @@
  * 可拖动弹窗组件
  * 基于 NModal 实现可拖动效果
  */
-import { ref, watch, onMounted, onUnmounted } from 'vue'
-import { NModal, NSpace, NButton } from 'naive-ui';
-
-
+import { onMounted, onUnmounted, ref, watch } from 'vue';
+import { NButton, NModal, NSpace } from 'naive-ui';
 
 const props = defineProps<{
-  visible: boolean
-  title: string
-  width?: number | string
-}>()
+  visible: boolean;
+  title: string;
+  width?: number | string;
+}>();
 
 const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void
-}>()
+  (e: 'update:visible', value: boolean): void;
+}>();
 
-const modalRef = ref<InstanceType<typeof NModal> | null>(null)
-const dialogRef = ref<HTMLElement | null>(null)
-const headerRef = ref<HTMLElement | null>(null)
-const isDragging = ref(false)
-const dragOffset = ref({ x: 0, y: 0 })
+const modalRef = ref<InstanceType<typeof NModal> | null>(null);
+const dialogRef = ref<HTMLElement | null>(null);
+const headerRef = ref<HTMLElement | null>(null);
+const isDragging = ref(false);
+const dragOffset = ref({ x: 0, y: 0 });
 
 function handleMousedown(e: MouseEvent) {
-  if (!headerRef.value || !dialogRef.value) return
-  
-  const header = headerRef.value
-  const dialog = dialogRef.value
-  
+  if (!headerRef.value || !dialogRef.value) return;
+
+  const header = headerRef.value;
+  const dialog = dialogRef.value;
+
   // 检查是否点击的是标题栏区域
-  const target = e.target as HTMLElement
-  if (!header.contains(target) && target !== header) return
-  
-  isDragging.value = true
-  const rect = dialog.getBoundingClientRect()
+  const target = e.target as HTMLElement;
+  if (!header.contains(target) && target !== header) return;
+
+  isDragging.value = true;
+  const rect = dialog.getBoundingClientRect();
   dragOffset.value = {
     x: e.clientX - rect.left,
     y: e.clientY - rect.top
-  }
-  
-  document.addEventListener('mousemove', handleMousemove)
-  document.addEventListener('mouseup', handleMouseup)
+  };
+
+  document.addEventListener('mousemove', handleMousemove);
+  document.addEventListener('mouseup', handleMouseup);
 }
 
 function handleMousemove(e: MouseEvent) {
-  if (!isDragging.value || !dialogRef.value) return
-  
-  const x = e.clientX - dragOffset.value.x
-  const y = e.clientY - dragOffset.value.y
-  
-  dialogRef.value.style.left = `${x}px`
-  dialogRef.value.style.top = `${y}px`
+  if (!isDragging.value || !dialogRef.value) return;
+
+  const x = e.clientX - dragOffset.value.x;
+  const y = e.clientY - dragOffset.value.y;
+
+  dialogRef.value.style.left = `${x}px`;
+  dialogRef.value.style.top = `${y}px`;
 }
 
 function handleMouseup() {
-  isDragging.value = false
-  document.removeEventListener('mousemove', handleMousemove)
-  document.removeEventListener('mouseup', handleMouseup)
+  isDragging.value = false;
+  document.removeEventListener('mousemove', handleMousemove);
+  document.removeEventListener('mouseup', handleMouseup);
 }
 
 onUnmounted(() => {
-  document.removeEventListener('mousemove', handleMousemove)
-  document.removeEventListener('mouseup', handleMouseup)
-})
+  document.removeEventListener('mousemove', handleMousemove);
+  document.removeEventListener('mouseup', handleMouseup);
+});
 </script>
+
+<script lang="ts"></script>
 
 <template>
   <NModal
@@ -76,14 +76,14 @@ onUnmounted(() => {
     :width="width || 800"
     :mask-closable="false"
     :block-scroll="false"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="val => emit('update:visible', val)"
   >
     <template #header>
       <div ref="headerRef" class="draggable-header">
         <span>{{ title }}</span>
       </div>
     </template>
-    
+
     <div ref="dialogRef" class="draggable-dialog-content">
       <slot />
     </div>
@@ -98,10 +98,6 @@ onUnmounted(() => {
     </template>
   </NModal>
 </template>
-
-<script lang="ts">
-
-</script>
 
 <style scoped>
 .draggable-header {

@@ -1,42 +1,5 @@
-<template>
-  <div class="doc-ranking">
-    <div class="ranking-title">
-      <span class="icon-paihang"></span>
-      <span class="title-text">文档排行</span>
-    </div>
-    <div class="ranking-tabs">
-      <div
-        v-for="(item, i) in tabList"
-        :key="i"
-        :class="['tabs-item', { active: activeTab === i }]"
-        @click="switchTab(i)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        {{ item.name }}
-      </div>
-    </div>
-    <div class="ranking-list">
-      <div
-        v-for="(item, i) in showList"
-        :key="i"
-        class="ranking-item"
-        @click="goDetail(item.id)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <div :class="['rank-num', { top: i < 3 }]">{{ i + 1 }}</div>
-        <div class="rank-info">
-          <div class="rank-title">{{ item.title }}</div>
-          <div class="rank-meta">
-            <span>{{ item.author || '匿名' }}</span>
-            <span class="dot">·</span>
-            <span>{{ item.viewCount || 0 }}浏览</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
 
 interface RankingItem {
   id: string;
@@ -65,12 +28,14 @@ const showList = computed(() => {
     return [];
   }
   const field = props.tabList[activeTab.value].field;
-  return [...(props.list || [])].sort((a, b) => {
-    if (field === 'viewCount') return (b.viewCount || 0) - (a.viewCount || 0);
-    if (field === 'downloadCount') return (b.downloadCount || 0) - (a.downloadCount || 0);
-    if (field === 'collectCount') return (b.collectCount || 0) - (a.collectCount || 0);
-    return 0;
-  }).slice(0, 10);
+  return [...(props.list || [])]
+    .sort((a, b) => {
+      if (field === 'viewCount') return (b.viewCount || 0) - (a.viewCount || 0);
+      if (field === 'downloadCount') return (b.downloadCount || 0) - (a.downloadCount || 0);
+      if (field === 'collectCount') return (b.collectCount || 0) - (a.collectCount || 0);
+      return 0;
+    })
+    .slice(0, 10);
 });
 
 const switchTab = (index: number) => {
@@ -81,6 +46,52 @@ const goDetail = (id: string) => {
   window.open(`/library/detail/${id}`, '_blank');
 };
 </script>
+
+<template>
+  <div class="doc-ranking">
+    <div class="ranking-title">
+      <span class="icon-paihang"></span>
+      <span class="title-text">文档排行</span>
+    </div>
+    <div class="ranking-tabs">
+      <div
+        v-for="(item, i) in tabList"
+        :key="i"
+        class="tabs-item"
+        :class="[{ active: activeTab === i }]"
+        role="button"
+        tabindex="0"
+        @click="switchTab(i)"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        {{ item.name }}
+      </div>
+    </div>
+    <div class="ranking-list">
+      <div
+        v-for="(item, i) in showList"
+        :key="i"
+        class="ranking-item"
+        role="button"
+        tabindex="0"
+        @click="goDetail(item.id)"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        <div class="rank-num" :class="[{ top: i < 3 }]">{{ i + 1 }}</div>
+        <div class="rank-info">
+          <div class="rank-title">{{ item.title }}</div>
+          <div class="rank-meta">
+            <span>{{ item.author || '匿名' }}</span>
+            <span class="dot">·</span>
+            <span>{{ item.viewCount || 0 }}浏览</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .doc-ranking {

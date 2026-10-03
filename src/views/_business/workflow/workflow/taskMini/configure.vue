@@ -12,12 +12,11 @@
  * 6. 监控设置
  */
 import { defineOptions } from 'vue';
-import { ref, onMounted } from 'vue';
-import { NCard, NSwitch, NButton, NSpace, NInput, NIcon, NCheckbox, useMessage } from 'naive-ui';
-
-import { $t } from '@/locales';
-import { useTaskMiniStore } from '@/store/modules/taskMini';
+import { onMounted, ref } from 'vue';
+import { NButton, NCard, NCheckbox, NIcon, NInput, NSpace, NSwitch, useMessage } from 'naive-ui';
 import { fetchTaskMiniConfigSave } from '@/service/api/oa';
+import { useTaskMiniStore } from '@/store/modules/taskMini';
+import { $t } from '@/locales';
 
 defineOptions({ name: 'TaskMiniConfigure' });
 
@@ -316,15 +315,15 @@ function handleUserSelected(data: any[]) {
     <!-- 界面设置 -->
     <NCard title="界面设置" class="config-card">
       <div class="config-row">
-        <div :class="['mode-label', { active: uiType === '1' }]">综合模式</div>
+        <div class="mode-label" :class="[{ active: uiType === '1' }]">综合模式</div>
         <NInput placeholder="选择人员（第一优先）" readonly />
       </div>
       <div class="config-row">
-        <div :class="['mode-label', { active: uiType === '3' }]">待办模式</div>
+        <div class="mode-label" :class="[{ active: uiType === '3' }]">待办模式</div>
         <NInput placeholder="所有人默认已经是此模式（不可再选），有设置其他模式时其他模式优先（第三优先）" readonly />
       </div>
       <div class="config-row">
-        <div :class="['mode-label', { active: uiType === '2' }]">微博模式</div>
+        <div class="mode-label" :class="[{ active: uiType === '2' }]">微博模式</div>
         <NInput placeholder="选择人员（第二优先）" readonly />
       </div>
     </NCard>
@@ -434,27 +433,14 @@ function handleUserSelected(data: any[]) {
 
     <!-- 监控设置 -->
     <NCard title="监控设置" class="config-card">
-      <div
-        v-for="(item, index) in monitors"
-        :key="index"
-        class="monitor-row"
-      >
-        <NInput
-          :value="item.userNameList"
-          readonly
-          placeholder="选择监控人员"
-          @click="selectMonitor(index, 1)"
-        />
-        <NInput
-          :value="item.onUserNameList"
-          readonly
-          placeholder="选择被监控人员"
-          @click="selectMonitor(index, 0)"
-        />
+      <div v-for="(item, index) in monitors" :key="index" class="monitor-row">
+        <NInput :value="item.userNameList" readonly placeholder="选择监控人员" @click="selectMonitor(index, 1)" />
+        <NInput :value="item.onUserNameList" readonly placeholder="选择被监控人员" @click="selectMonitor(index, 0)" />
         <NSpace>
-          <NIcon name="plus-circle" class="add-icon" @click="addMonitor" aria-hidden="true" />
+          <NIcon name="plus-circle" class="add-icon" aria-hidden="true" @click="addMonitor" />
           <NIcon
-            v-if="monitors.length > 1" aria-hidden="true"
+            v-if="monitors.length > 1"
+            aria-hidden="true"
             name="minus-circle"
             class="remove-icon"
             @click="deleteMonitor(index)"
@@ -465,9 +451,7 @@ function handleUserSelected(data: any[]) {
 
     <!-- 保存按钮 -->
     <div class="save-button">
-      <NButton type="primary" size="large" :loading="saveLoading" @click="handleSave">
-        保存
-      </NButton>
+      <NButton type="primary" size="large" :loading="saveLoading" @click="handleSave">保存</NButton>
     </div>
 
     <!-- 用户选择器 -->

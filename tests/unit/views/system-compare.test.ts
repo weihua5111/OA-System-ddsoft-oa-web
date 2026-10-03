@@ -2,15 +2,14 @@
  * 系统对比测试
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse } from './mocks';
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/system-compare', name: 'system-compare', component: { template: '<div>Compare</div>' } },
+  { path: '/system-compare', name: 'system-compare', component: { template: '<div>Compare</div>' } }
 ];
 
 const mockSystems = [
@@ -19,8 +18,14 @@ const mockSystems = [
 ];
 
 const mockMetrics = new Map([
-  ['flowsvc', { systemId: 'flowsvc', systemName: 'FlowEngine', cpuUsage: 35, memoryUsage: 55, diskUsage: 45, responseTime: 80 }],
-  ['srjeeping', { systemId: 'srjeeping', systemName: 'OA系统', cpuUsage: 45, memoryUsage: 65, diskUsage: 50, responseTime: 120 }]
+  [
+    'flowsvc',
+    { systemId: 'flowsvc', systemName: 'FlowEngine', cpuUsage: 35, memoryUsage: 55, diskUsage: 45, responseTime: 80 }
+  ],
+  [
+    'srjeeping',
+    { systemId: 'srjeeping', systemName: 'OA系统', cpuUsage: 45, memoryUsage: 65, diskUsage: 50, responseTime: 120 }
+  ]
 ]);
 
 describe('系统对比 - 页面加载', () => {

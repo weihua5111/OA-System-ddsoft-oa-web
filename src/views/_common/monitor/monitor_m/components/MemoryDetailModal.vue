@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 内存详情弹窗组件 - Memory Detail Modal
  *
@@ -10,16 +10,27 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + ECharts
  */
-import { defineOptions, ref, computed, watch, onMounted, onUnmounted, h } from 'vue';
-import { NModal, NCard, NGrid, NGi, NStatistic, NProgress, NDataTable, NAlert, NSpin, NTag, NDescriptions, NDescriptionsItem, useMessage } from 'naive-ui';
+import { computed, defineOptions, h, onMounted, onUnmounted, ref, watch } from 'vue';
+import {
+  NAlert,
+  NCard,
+  NDataTable,
+  NDescriptions,
+  NDescriptionsItem,
+  NGi,
+  NGrid,
+  NModal,
+  NProgress,
+  NSpin,
+  NStatistic,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
+import * as echarts from 'echarts';
 import type { ProjectType } from '@/service/api/monitor';
 import type { MemoryDetail } from '@/service/api/monitor/alert';
 import { fetchMemoryDetails } from '@/service/api/monitor/alert';
-import * as echarts from 'echarts';
 
 export interface MemoryInfo {
   memoryMax: number;
@@ -34,8 +45,6 @@ export interface MemoryInfo {
   metaspaceUsed?: number;
 }
 
-defineOptions({ name: 'MemoryDetailModal' });
-
 const props = defineProps<{
   show: boolean;
   data?: MemoryInfo;
@@ -45,6 +54,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   'update:show': [value: boolean];
 }>();
+
+defineOptions({ name: 'MemoryDetailModal' });
 
 const message = useMessage();
 
@@ -74,13 +85,13 @@ const columns: DataTableColumns<MemoryDetail> = [
     title: '占用大小',
     key: 'size',
     width: 120,
-    render: (row) => formatSize(row.size)
+    render: row => formatSize(row.size)
   },
   {
     title: '占比',
     key: 'percent',
     width: 150,
-    render: (row) => {
+    render: row => {
       return h('div', { style: 'display: flex; align-items: center; gap: 8px;' }, [
         h(NProgress, {
           type: 'line',
@@ -100,7 +111,7 @@ const memoryUsed = computed(() => props.data?.memoryUsed || 0);
 const memoryMax = computed(() => props.data?.memoryMax || 1);
 const availableMemory = computed(() => memoryMax.value - memoryUsed.value);
 const memoryUsagePercent = computed(() => {
-  return parseFloat(props.data?.memoryUsagePercent?.toFixed(2) || '0');
+  return Number.parseFloat(props.data?.memoryUsagePercent?.toFixed(2) || '0');
 });
 
 const heapUsed = computed(() => props.data?.heapUsed || memoryUsed.value * 0.7);
@@ -119,9 +130,9 @@ function getProgressStatus(percent: number): 'success' | 'warning' | 'error' {
 function formatSize(size: number): string {
   if (!size) return '-';
   if (size >= 1024) {
-    return (size / 1024).toFixed(2) + ' GB';
+    return `${(size / 1024).toFixed(2)} GB`;
   }
-  return size.toFixed(2) + ' MB';
+  return `${size.toFixed(2)} MB`;
 }
 
 // 加载内存详情
@@ -288,7 +299,8 @@ function initMemoryPieChart() {
             fontWeight: 'bold'
           }
         },
-        data: pieData.length > 0 ? pieData : [{ name: '堆内存', value: memoryUsed.value, itemStyle: { color: '#1890ff' } }]
+        data:
+          pieData.length > 0 ? pieData : [{ name: '堆内存', value: memoryUsed.value, itemStyle: { color: '#1890ff' } }]
       }
     ]
   };
@@ -321,21 +333,28 @@ function destroyCharts() {
 }
 
 // 监听显示状态
-watch(() => props.show, (newVal) => {
-  if (newVal) {
-    loadMemoryDetails();
-    initCharts();
-  } else {
-    destroyCharts();
+watch(
+  () => props.show,
+  newVal => {
+    if (newVal) {
+      loadMemoryDetails();
+      initCharts();
+    } else {
+      destroyCharts();
+    }
   }
-});
+);
 
 // 监听数据变化
-watch(() => props.data, () => {
-  if (props.show) {
-    initCharts();
-  }
-}, { deep: true });
+watch(
+  () => props.data,
+  () => {
+    if (props.show) {
+      initCharts();
+    }
+  },
+  { deep: true }
+);
 
 // 窗口大小变化
 function handleResize() {
@@ -382,7 +401,9 @@ const formatPercent = (used: number, max: number) => {
       <!-- 内部堆说明 -->
       <NAlert type="info" class="mb-4" closable>
         <template #header>内部堆说明</template>
-        此处显示的是JVM内部堆（Java虚拟机），不属于操作系统内存。JVM最大内存由运行参数-Xmx设置，当前为{{ memoryMax }}MB。
+        此处显示的是JVM内部堆（Java虚拟机），不属于操作系统内存。JVM最大内存由运行参数-Xmx设置，当前为{{
+          memoryMax
+        }}MB。
       </NAlert>
 
       <!-- 内存概览 -->
@@ -406,7 +427,7 @@ const formatPercent = (used: number, max: number) => {
             <NStatistic label="可用内存" :value="availableMemory">
               <template #suffix>MB</template>
               <template #default>
-                <span style="color: #52c41a;">{{ availableMemory }}</span>
+                <span style="color: #52c41a">{{ availableMemory }}</span>
               </template>
             </NStatistic>
           </NCard>
@@ -436,15 +457,9 @@ const formatPercent = (used: number, max: number) => {
         <NGi>
           <NCard title="堆内存" size="small">
             <NDescriptions :column="1" size="small">
-              <NDescriptionsItem label="已使用">
-                {{ formatMB(heapUsed) }} MB
-              </NDescriptionsItem>
-              <NDescriptionsItem label="最大">
-                {{ formatMB(heapMax) }} MB
-              </NDescriptionsItem>
-              <NDescriptionsItem label="使用率">
-                {{ formatPercent(heapUsed, heapMax) }}%
-              </NDescriptionsItem>
+              <NDescriptionsItem label="已使用">{{ formatMB(heapUsed) }} MB</NDescriptionsItem>
+              <NDescriptionsItem label="最大">{{ formatMB(heapMax) }} MB</NDescriptionsItem>
+              <NDescriptionsItem label="使用率">{{ formatPercent(heapUsed, heapMax) }}%</NDescriptionsItem>
             </NDescriptions>
             <NProgress
               type="line"
@@ -458,15 +473,9 @@ const formatPercent = (used: number, max: number) => {
         <NGi>
           <NCard title="非堆内存" size="small">
             <NDescriptions :column="1" size="small">
-              <NDescriptionsItem label="已使用">
-                {{ formatMB(nonHeapUsed) }} MB
-              </NDescriptionsItem>
-              <NDescriptionsItem label="最大">
-                {{ formatMB(nonHeapMax) }} MB
-              </NDescriptionsItem>
-              <NDescriptionsItem label="使用率">
-                {{ formatPercent(nonHeapUsed, nonHeapMax) }}%
-              </NDescriptionsItem>
+              <NDescriptionsItem label="已使用">{{ formatMB(nonHeapUsed) }} MB</NDescriptionsItem>
+              <NDescriptionsItem label="最大">{{ formatMB(nonHeapMax) }} MB</NDescriptionsItem>
+              <NDescriptionsItem label="使用率">{{ formatPercent(nonHeapUsed, nonHeapMax) }}%</NDescriptionsItem>
             </NDescriptions>
             <NProgress
               type="line"
@@ -483,25 +492,19 @@ const formatPercent = (used: number, max: number) => {
       <NGrid :cols="2" :x-gap="16" :y-gap="16" class="mb-4">
         <NGi>
           <NCard title="当日内存变化趋势" size="small">
-            <div ref="chartRef" style="width: 100%; height: 250px;"></div>
+            <div ref="chartRef" style="width: 100%; height: 250px"></div>
           </NCard>
         </NGi>
         <NGi>
           <NCard title="内存分布" size="small">
-            <div ref="pieChartRef" style="width: 100%; height: 250px;"></div>
+            <div ref="pieChartRef" style="width: 100%; height: 250px"></div>
           </NCard>
         </NGi>
       </NGrid>
 
       <!-- 内存占用明细 -->
       <NCard title="内存占用明细（Top 10）" size="small">
-        <NDataTable
-          :columns="columns"
-          :data="memoryDetails"
-          :pagination="false"
-          size="small"
-          :loading="loading"
-        />
+        <NDataTable :columns="columns" :data="memoryDetails" :pagination="false" size="small" :loading="loading" />
 
         <!-- 空状态 -->
         <div v-if="memoryDetails.length === 0 && !loading" class="empty-state">

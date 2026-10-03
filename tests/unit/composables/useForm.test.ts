@@ -2,8 +2,8 @@
  * useFormRules Hook 测试
  * 测试表单验证规则功能
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock 依赖
 vi.mock('@/locales', () => ({
@@ -12,7 +12,7 @@ vi.mock('@/locales', () => ({
 }));
 
 vi.mock('@/utils/common', () => ({
-  isNull: vi.fn((val) => val === null || val === undefined || val === '')
+  isNull: vi.fn(val => val === null || val === undefined || val === '')
 }));
 
 vi.mock('@/constants/reg', () => ({
@@ -123,7 +123,7 @@ describe('useFormRules', () => {
     it('空数组应该返回错误', async () => {
       const { useFormRules } = await import('@/hooks/common/form');
       const { isNull } = await import('@/utils/common');
-      vi.mocked(isNull).mockImplementation((val) => Array.isArray(val) && val.length === 0);
+      vi.mocked(isNull).mockImplementation(val => Array.isArray(val) && val.length === 0);
 
       const rules = useFormRules();
       const rule = rules.createRequiredRule('Required');

@@ -4,11 +4,11 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/tool', () => ({
   fetchGetGenTable: vi.fn(),
-  fetchGenCode: vi.fn(),
+  fetchGenCode: vi.fn()
 }));
 
 describe('gen-table-preview-drawer - 组件初始化测试', () => {
@@ -20,7 +20,7 @@ describe('gen-table-preview-drawer - 组件初始化测试', () => {
     const previewData = {
       tableId: null as number | null,
       tableName: '',
-      columns: [],
+      columns: []
     };
     expect(previewData.tableId).toBeNull();
   });
@@ -35,7 +35,7 @@ describe('gen-table-preview-drawer - 组件初始化测试', () => {
     const { fetchGetGenTable } = await import('@/service/api/tool');
     (fetchGetGenTable as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { tableId: 1, tableName: 'sys_user' },
+      data: { tableId: 1, tableName: 'sys_user' }
     });
 
     const result = await fetchGetGenTable(1);

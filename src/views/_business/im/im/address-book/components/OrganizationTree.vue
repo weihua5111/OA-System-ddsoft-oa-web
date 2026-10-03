@@ -4,11 +4,9 @@
  * 企业级通讯录-部门树组件
  * @author chenweihua
  */
-import { ref, computed, watch } from 'vue';
-import { NTree, NSpin } from 'naive-ui';
+import { computed, ref, watch } from 'vue';
+import { NSpin, NTree } from 'naive-ui';
 import type { TreeOption } from 'naive-ui';
-
-
 import type { DeptTreeNode } from '../types';
 import ImEmpty from './ImEmpty.vue';
 
@@ -27,7 +25,7 @@ const props = withDefaults(defineProps<Props>(), {
   data: () => [],
   loading: false,
   selectedKeys: () => [],
-  lazyLoad: true,
+  lazyLoad: true
 });
 
 const emit = defineEmits<{
@@ -41,7 +39,7 @@ const internalSelectedKeys = ref<string[]>([]);
 /** 监听外部selectedKeys变化 */
 watch(
   () => props.selectedKeys,
-  (val) => {
+  val => {
     internalSelectedKeys.value = val;
   },
   { immediate: true }
@@ -49,14 +47,14 @@ watch(
 
 /** 转换部门数据为树组件格式 */
 function transformToTreeOptions(nodes: DeptTreeNode[]): TreeOption[] {
-  return nodes.map((node) => ({
+  return nodes.map(node => ({
     key: node.id,
     label: node.name,
     userCount: node.userCount,
     hasChildren: node.hasChildren,
     isLeaf: !node.hasChildren,
     children: node.children ? transformToTreeOptions(node.children) : undefined,
-    raw: node,
+    raw: node
   }));
 }
 
@@ -94,7 +92,7 @@ function clearSelection() {
 
 /** 暴露方法 */
 defineExpose({
-  clearSelection,
+  clearSelection
 });
 </script>
 

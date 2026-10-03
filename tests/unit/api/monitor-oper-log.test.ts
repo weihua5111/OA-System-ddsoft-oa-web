@@ -2,15 +2,10 @@
  * 操作日志 API 测试
  * @description 测试 modules/monitor/oper-log.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
-import {
-  fetchGetOperLogList,
-  fetchBatchDeleteOperLog,
-  fetchCleanOperLog,
-} from '@/service/api/monitor/oper-log';
+import { fetchBatchDeleteOperLog, fetchCleanOperLog, fetchGetOperLogList } from '@/service/api/monitor/oper-log';
 
 const BASE_URL = '/api';
 
@@ -24,8 +19,24 @@ describe('fetchGetOperLogList - 获取操作日志列表', () => {
   it('should return oper log list with pagination', async () => {
     const mockData = {
       rows: [
-        { operId: 1, title: '用户管理', businessType: '新增', operType: 'insert', operName: 'admin', operTime: '2024-01-01 10:00:00', status: 0 },
-        { operId: 2, title: '角色管理', businessType: '修改', operType: 'update', operName: 'admin', operTime: '2024-01-01 11:00:00', status: 0 }
+        {
+          operId: 1,
+          title: '用户管理',
+          businessType: '新增',
+          operType: 'insert',
+          operName: 'admin',
+          operTime: '2024-01-01 10:00:00',
+          status: 0
+        },
+        {
+          operId: 2,
+          title: '角色管理',
+          businessType: '修改',
+          operType: 'update',
+          operName: 'admin',
+          operTime: '2024-01-01 11:00:00',
+          status: 0
+        }
       ],
       total: 100,
       pageNum: 1,

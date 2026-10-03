@@ -1,26 +1,26 @@
-/**
- * ProcessStartTabs - 流程发起Tab页组件
- * @description 流程发起页面Tab切换组件，包含提交成功提示和进度查看
- * 功能：
- * 1. 提交成功提示和查看详情
- * 2. 订阅/取消订阅动态
- * 3. 步骤进度展示
- * 4. 看板视图集成
- */
+/** * ProcessStartTabs - 流程发起Tab页组件 * @description 流程发起页面Tab切换组件，包含提交成功提示和进度查看 * 功能： *
+1. 提交成功提示和查看详情 * 2. 订阅/取消订阅动态 * 3. 步骤进度展示 * 4. 看板视图集成 */
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NLayout, NLayoutSider, NLayoutContent, NSteps, NStep, NButton, NSpace, NSpin, NResult, NIcon, useMessage, useDialog } from 'naive-ui';
-
-import FlowKanban from '@/views/_business/workflow/workflow/task/components/FlowKanban.vue';
+import {
+  NButton,
+  NCard,
+  NIcon,
+  NLayout,
+  NLayoutContent,
+  NLayoutSider,
+  NResult,
+  NSpace,
+  NSpin,
+  NStep,
+  NSteps,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import { fetchFlowSubscribe } from '@/service/api/workflow';
 import { getLocale } from '@/utils/format';
-
-defineOptions({ name: 'ProcessStartTabs' });
-
-const router = useRouter();
-const message = useMessage();
-const dialog = useDialog();
+import FlowKanban from '@/views/_business/workflow/workflow/task/components/FlowKanban.vue';
 
 const props = defineProps<{
   /** 流程实例ID */
@@ -93,6 +93,12 @@ const emit = defineEmits<{
   (e: 'dataLoaded'): void;
 }>();
 
+defineOptions({ name: 'ProcessStartTabs' });
+
+const router = useRouter();
+const message = useMessage();
+const dialog = useDialog();
+
 // 加载状态
 const loading = ref(false);
 
@@ -100,9 +106,13 @@ const loading = ref(false);
 const localIsSubscribe = ref(false);
 
 // 监听props中的订阅状态
-watch(() => props.isSubscribe, (val) => {
-  localIsSubscribe.value = val || false;
-}, { immediate: true });
+watch(
+  () => props.isSubscribe,
+  val => {
+    localIsSubscribe.value = val || false;
+  },
+  { immediate: true }
+);
 
 // 当前Tab步骤索引
 const currentStep = computed(() => {
@@ -172,10 +182,14 @@ function formatTime(time?: string): string {
 }
 
 // 监听props变化
-watch(() => [props.instId, props.stepId], () => {
-  // 当实例ID或步骤ID变化时，触发数据加载完成事件
-  emit('dataLoaded');
-}, { immediate: true });
+watch(
+  () => [props.instId, props.stepId],
+  () => {
+    // 当实例ID或步骤ID变化时，触发数据加载完成事件
+    emit('dataLoaded');
+  },
+  { immediate: true }
+);
 
 // 暴露方法
 defineExpose({
@@ -189,42 +203,21 @@ defineExpose({
     <!-- 提交成功提示 -->
     <NCard v-if="showSuccess" class="success-card">
       <NLayout>
-        <NLayoutSider
-          :width="220"
-          content-style="text-align: center; padding: 16px"
-        >
+        <NLayoutSider :width="220" content-style="text-align: center; padding: 16px">
           <NIcon size="50" color="#52c41a" aria-hidden="true">
             <CheckCircleFilled />
           </NIcon>
           <div class="success-title">提交成功</div>
           <NSpace vertical :size="8">
-            <NButton type="primary" @click="openDetail">
-              查看详情
-            </NButton>
-            <NButton
-              v-if="!localIsSubscribe"
-              type="primary"
-              @click="handleSubscribe(1)"
-            >
-              订阅动态
-            </NButton>
-            <NButton
-              v-else
-              type="default"
-              @click="handleSubscribe(2)"
-            >
-              取消订阅
-            </NButton>
+            <NButton type="primary" @click="openDetail">查看详情</NButton>
+            <NButton v-if="!localIsSubscribe" type="primary" @click="handleSubscribe(1)">订阅动态</NButton>
+            <NButton v-else type="default" @click="handleSubscribe(2)">取消订阅</NButton>
           </NSpace>
         </NLayoutSider>
 
         <NLayoutContent content-style="padding: 16px">
           <div class="progress-title">当前进度</div>
-          <NSteps
-            :current="currentStep"
-            progress-dot
-            style="margin-top: 26px"
-          >
+          <NSteps :current="currentStep" progress-dot style="margin-top: 26px">
             <NStep
               v-for="(step, index) in stepList"
               :key="step.stepId + '_' + index"

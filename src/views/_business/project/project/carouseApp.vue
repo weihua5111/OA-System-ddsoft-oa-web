@@ -2,15 +2,14 @@
 /**
  * 轮播图应用视图
  * j前端参考: carouseApp.vue
- * 
+ *
  * 功能说明：
  * 1. 应用轮播视图
  */
-import { ref, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NIcon, useMessage } from 'naive-ui';
-
-import PanelContainer from './components/PanelContainer.vue';
+import { onMounted, ref } from 'vue';
+import { NCard, NGi, NGrid, NIcon, useMessage } from 'naive-ui';
 import CarouselAppPanel from '../panels/CarouselAppPanel.vue';
+import PanelContainer from './components/PanelContainer.vue';
 
 const message = useMessage();
 
@@ -21,7 +20,7 @@ onMounted(() => {
 
 <template>
   <div class="carouse-app-view">
-    <NCard title="应用中心" :bordered="false" style="border-radius: 8px;">
+    <NCard title="应用中心" :bordered="false" style="border-radius: 8px">
       <CarouselAppPanel />
     </NCard>
   </div>

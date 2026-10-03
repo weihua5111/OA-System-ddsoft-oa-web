@@ -16,8 +16,6 @@ import {
   stepUnitDelta
 } from '../../core/panelNumber';
 
-defineOptions({ name: 'StudioNumberField' });
-
 const props = withDefaults(
   defineProps<{
     /** 当前值；mixed 时可为任意，显示由 mixed 决定 */
@@ -40,6 +38,8 @@ const emit = defineEmits<{
   /** scrub / ↑↓ 相对增量 */
   adjust: [delta: number];
 }>();
+
+defineOptions({ name: 'StudioNumberField' });
 
 const draft = ref('');
 const editing = ref(false);

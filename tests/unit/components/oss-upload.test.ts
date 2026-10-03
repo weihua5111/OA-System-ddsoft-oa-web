@@ -2,9 +2,11 @@
  * OssUpload 组件单元测试
  * @description OSS上传组件测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { ref, nextTick } from 'vue';
+import { nextTick, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import OssUpload from '@/components/custom/oss-upload.vue';
 
 vi.mock('@/service/api/system/oss', () => ({
   fetchGetOssListByIds: vi.fn(() => Promise.resolve({ error: null, data: [] }))
@@ -23,10 +25,8 @@ vi.mock('@sa/hooks', () => ({
 }));
 
 vi.mock('@/utils/common', () => ({
-  isNotNull: vi.fn((val) => val != null)
+  isNotNull: vi.fn(val => val != null)
 }));
-
-import OssUpload from '@/components/custom/oss-upload.vue';
 
 describe('OssUpload 组件测试', () => {
   let wrapper: VueWrapper<any>;

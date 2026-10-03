@@ -3,18 +3,25 @@
  * 自定义布局面板组件
  * 支持用户自定义拖拽布局，整合多种自定义组件
  */
-import { ref, computed, onMounted } from 'vue';
-import { NGrid, NGi, NCard, NButton, NIcon, NSpace, NInput, NModal, NForm, NFormItem, NSelect, NColorPicker, NSwitch, useMessage } from 'naive-ui';
-
+import { computed, onMounted, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NColorPicker,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NSelect,
+  NSpace,
+  NSwitch,
+  useMessage
+} from 'naive-ui';
 import { getLocale } from '@/utils/format';
 import PanelContainer from '../../components/PanelContainer.vue';
-
-const message = useMessage();
-
-interface Props {
-  config?: Record<string, any>;
-  panelData?: Record<string, any>;
-}
 
 const props = withDefaults(defineProps<Props>(), {
   config: () => ({})
@@ -24,6 +31,13 @@ const emit = defineEmits<{
   (e: 'refresh'): void;
   (e: 'update:layout', layout: CustomItem[]): void;
 }>();
+
+const message = useMessage();
+
+interface Props {
+  config?: Record<string, any>;
+  panelData?: Record<string, any>;
+}
 
 // 自定义组件类型
 interface CustomItem {
@@ -283,12 +297,7 @@ onMounted(() => {
       <!-- 添加组件按钮 -->
       <div v-if="editMode" class="add-components">
         <NSpace>
-          <NButton
-            v-for="comp in componentTypes"
-            :key="comp.value"
-            size="small"
-            @click="addCustomItem(comp.value)"
-          >
+          <NButton v-for="comp in componentTypes" :key="comp.value" size="small" @click="addCustomItem(comp.value)">
             <template #icon>
               <NIcon :component="AddOutline" aria-hidden="true" />
             </template>
@@ -312,10 +321,7 @@ onMounted(() => {
             @drop="onDrop($event, item)"
             @dragend="onDragEnd"
           >
-            <div
-              class="custom-item"
-              :style="getItemStyle(item)"
-            >
+            <div class="custom-item" :style="getItemStyle(item)">
               <!-- 组件头部 -->
               <div class="item-header">
                 <span class="item-title">{{ item.title }}</span>
@@ -396,12 +402,7 @@ onMounted(() => {
       </div>
 
       <!-- 配置弹窗 -->
-      <NModal
-        v-model:show="showConfigModal"
-        preset="card"
-        title="组件配置"
-        style="width: 400px"
-      >
+      <NModal v-model:show="showConfigModal" preset="card" title="组件配置" style="width: 400px">
         <NForm label-placement="left" label-width="100">
           <NFormItem label="组件标题">
             <NInput v-model:value="configForm.title" placeholder="请输入组件标题" />
@@ -448,7 +449,13 @@ onMounted(() => {
   border-radius: 12px;
   padding: 16px;
   min-height: 120px;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
   cursor: grab;
 }
 

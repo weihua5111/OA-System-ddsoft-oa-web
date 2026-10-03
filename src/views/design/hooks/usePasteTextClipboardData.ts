@@ -1,15 +1,15 @@
-﻿import { pasteCustomClipboardString } from '@/views/design/utils/clipboard'
-import useHandleCreate from '@/views/design/hooks/useHandleCreate'
-import useAddTemplateElement from '@/views/design/hooks/useAddTemplateElement'
+import { pasteCustomClipboardString } from '@/views/design/utils/clipboard';
+import useHandleCreate from '@/views/design/hooks/useHandleCreate';
+import useAddTemplateElement from '@/views/design/hooks/useAddTemplateElement';
 
 interface PasteTextClipboardDataOptions {
-  onlySlide?: boolean
-  onlyElements?: boolean
+  onlySlide?: boolean;
+  onlyElements?: boolean;
 }
 
 export default () => {
-  const { createTextElement } = useHandleCreate()
-  const { addElementsFromData, addTemplatesFromData } = useAddTemplateElement()
+  const { createTextElement } = useHandleCreate();
+  const { addElementsFromData, addTemplatesFromData } = useAddTemplateElement();
 
   /**
    * 解析粘贴板内容，根据解析结果选择合适的粘贴方式
@@ -17,26 +17,26 @@ export default () => {
    * @param options 配置项：onlySlide -- 仅处理页面粘贴；onlyElements -- 仅处理元素粘贴
    */
   const pasteTextClipboardData = (text: string, options?: PasteTextClipboardDataOptions) => {
-    const onlySlide = options?.onlySlide || false
-    const onlyElements = options?.onlyElements || false
+    const onlySlide = options?.onlySlide || false;
+    const onlyElements = options?.onlyElements || false;
 
-    const clipboardData = pasteCustomClipboardString(text)
+    const clipboardData = pasteCustomClipboardString(text);
 
     // 元素或页面
     if (typeof clipboardData === 'object') {
-      const { type, data } = clipboardData
+      const { type, data } = clipboardData;
 
-      if (type === 'elements' && !onlySlide) addElementsFromData(data)
-      else if (type === 'templates' && !onlyElements) addTemplatesFromData(data)
+      if (type === 'elements' && !onlySlide) addElementsFromData(data);
+      else if (type === 'templates' && !onlyElements) addTemplatesFromData(data);
     }
 
     // 普通文本
     else if (!onlyElements && !onlySlide) {
-      createTextElement(36)
+      createTextElement(36);
     }
-  }
+  };
 
   return {
-    pasteTextClipboardData,
-  }
-}
+    pasteTextClipboardData
+  };
+};

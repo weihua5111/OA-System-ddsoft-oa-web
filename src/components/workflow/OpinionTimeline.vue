@@ -15,11 +15,24 @@
  * - 按需渲染
  */
 import { computed, defineOptions } from 'vue';
-import { NCard, NScrollbar, NEmpty, NTag, NAvatar, NRate, NSpace, NButton, NImage, NImageGroup } from 'naive-ui';
-
+import { NAvatar, NButton, NCard, NEmpty, NImage, NImageGroup, NRate, NScrollbar, NSpace, NTag } from 'naive-ui';
 import type { FlowOpinion } from '@/service/api/workflow/types';
 import { getLocale } from '@/utils/format';
 import { $t } from '@/locales';
+
+const props = withDefaults(defineProps<Props>(), {
+  opinions: () => [],
+  showScore: true,
+  showAvatar: true,
+  showAttachments: true,
+  readonly: false,
+  height: '400px'
+});
+
+const emit = defineEmits<{
+  (e: 'click', opinion: FlowOpinion): void;
+  (e: 'imagePreview', url: string): void;
+}>();
 
 defineOptions({ name: 'OpinionTimeline' });
 
@@ -37,22 +50,6 @@ interface Props {
   /** 虚拟滚动高度 */
   height?: string;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  opinions: () => [],
-  showScore: true,
-  showAvatar: true,
-  showAttachments: true,
-  readonly: false,
-  height: '400px'
-});
-
-const emit = defineEmits<{
-  (e: 'click', opinion: FlowOpinion): void;
-  (e: 'imagePreview', url: string): void;
-}>();
-
-
 
 // ==================== 计算属性 ====================
 
@@ -129,35 +126,20 @@ function formatTime(time?: string): string {
     minute: '2-digit'
   });
 }
-
 </script>
 
 <template>
   <div class="opinion-timeline">
-    <NCard
-      :title="$t('workflow.form.opinion')"
-      :bordered="true"
-      size="small"
-      class="timeline-card"
-    >
+    <NCard :title="$t('workflow.form.opinion')" :bordered="true" size="small" class="timeline-card">
       <template #header-extra>
         <NSpace :size="12">
-          <NTag type="info" size="small">
-            {{ totalCount }} 条意见
-          </NTag>
+          <NTag type="info" size="small">{{ totalCount }} 条意见</NTag>
         </NSpace>
       </template>
 
-      <NScrollbar
-        v-if="groupedOpinions.length > 0"
-        :style="{ height: height }"
-      >
+      <NScrollbar v-if="groupedOpinions.length > 0" :style="{ height: height }">
         <div class="timeline-container">
-          <div
-            v-for="(group, groupIndex) in groupedOpinions"
-            :key="`group-${groupIndex}`"
-            class="step-group"
-          >
+          <div v-for="(group, groupIndex) in groupedOpinions" :key="`group-${groupIndex}`" class="step-group">
             <!-- 步骤标题 -->
             <div class="step-header">
               <Icon icon="material-symbols:account-tree" class="step-icon" aria-hidden="true" />
@@ -174,18 +156,15 @@ function formatTime(time?: string): string {
                 :key="opinion.id"
                 class="timeline-item"
                 :class="{ 'timeline-item--last': index === group.opinions.length - 1 }"
-                @click="emit('click', opinion)"
                 role="button"
                 tabindex="0"
+                @click="emit('click', opinion)"
                 @keydown.enter.prevent="$event.currentTarget?.click()"
                 @keydown.space.prevent="$event.currentTarget?.click()"
               >
                 <!-- 时间线节点 -->
                 <div class="timeline-node">
-                  <div
-                    class="node-dot"
-                    :class="`node-dot--${getResultTagConfig(opinion.result).type}`"
-                  />
+                  <div class="node-dot" :class="`node-dot--${getResultTagConfig(opinion.result).type}`" />
                   <div v-if="index < group.opinions.length - 1" class="node-line" />
                 </div>
 
@@ -211,12 +190,7 @@ function formatTime(time?: string): string {
                     <span class="user-name">{{ opinion.userName }}</span>
 
                     <!-- 步骤名 -->
-                    <NTag
-                      v-if="opinion.stepName"
-                      size="small"
-                      type="default"
-                      :bordered="false"
-                    >
+                    <NTag v-if="opinion.stepName" size="small" type="default" :bordered="false">
                       {{ opinion.stepName }}
                     </NTag>
 
@@ -241,12 +215,7 @@ function formatTime(time?: string): string {
                   <!-- 评分 -->
                   <div v-if="showScore && opinion.score" class="opinion-score">
                     <span class="score-label">{{ $t('workflow.form.efficiencyRating') }}:</span>
-                    <NRate
-                      :value="opinion.score"
-                      :count="5"
-                      readonly
-                      size="small"
-                    />
+                    <NRate :value="opinion.score" :count="5" readonly size="small" />
                     <span class="score-value">{{ opinion.score }}分</span>
                   </div>
 
@@ -268,14 +237,7 @@ function formatTime(time?: string): string {
                             style="border-radius: 4px; cursor: pointer"
                             preview
                           />
-                          <NButton
-                            v-else
-                            size="small"
-                            quaternary
-                            tag="a"
-                            :href="att.fileUrl"
-                            target="_blank"
-                          >
+                          <NButton v-else size="small" quaternary tag="a" :href="att.fileUrl" target="_blank">
                             <template #icon>
                               <Icon icon="material-symbols:description" aria-hidden="true" />
                             </template>
@@ -292,11 +254,7 @@ function formatTime(time?: string): string {
         </div>
       </NScrollbar>
 
-      <NEmpty
-        v-else
-        :description="$t('workflow.noData')"
-        class="timeline-empty"
-      >
+      <NEmpty v-else :description="$t('workflow.noData')" class="timeline-empty">
         <template #icon>
           <Icon icon="material-symbols:chat-bubble-outline" aria-hidden="true" />
         </template>
@@ -353,7 +311,13 @@ function formatTime(time?: string): string {
   padding-bottom: 16px;
   position: relative;
   cursor: pointer;
-  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .timeline-item:hover {

@@ -2,29 +2,40 @@
 /**
  * 值班管理面板组件
  * j前端参考: dutyManagement.vue, j前端MealPanels/MealPanel1.vue
- * 
+ *
  * 功能说明：
  * 1. 值班表卡片式展示（日期+班次+值班人员）
  * 2. 白班/夜班筛选
  * 3. 月份导航
  * 4. 值班统计概览
  * 5. 刷新功能
- * 
+ *
  * 样式对齐：
  * - 卡片式布局，圆角8px
  * - 日期区块使用渐变背景
  * - 值班人员头像展示
  * - 与j前端面板风格一致
  */
-import { ref, onMounted, computed, h } from 'vue';
-import { NCard, NButton, NIcon, NTag, NAvatar, NEmpty, NSpin, NTabs, NTabPane, NGrid, NGi, NTooltip, useMessage } from 'naive-ui';
+import { computed, h, onMounted, ref } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
-import PanelContainer from '../components/PanelContainer.vue';
-import { fetchOndutyList, fetchDutyList } from '@/service/api/project';
+import { fetchDutyList, fetchOndutyList } from '@/service/api/project';
 import type { DutyRecord, DutyUser } from '@/types/api/project';
+import PanelContainer from '../components/PanelContainer.vue';
 import { mockDutyList, mockDutyStatistics } from './mock-data';
 
 const message = useMessage();
@@ -92,7 +103,7 @@ function getShiftText(type: string | undefined): string {
  */
 async function loadDutyData() {
   loading.value = true;
-  
+
   try {
     if (useMockData.value) {
       // 使用Mock数据
@@ -170,16 +181,17 @@ onMounted(() => {
 
 <template>
   <div class="duty-management-panel">
-    <NCard 
-      :bordered="false" 
-      :body-style="{ padding: '0' }" 
-      style="border-radius: 8px; overflow: hidden;"
-    >
+    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 8px; overflow: hidden">
       <template #header>
         <div class="panel-header">
           <div class="header-left">
             <span class="panel-title">
-              <NIcon :component="CalendarOutline" :size="18" style="margin-right: 8px; color: #0088fe;" aria-hidden="true" />
+              <NIcon
+                :component="CalendarOutline"
+                :size="18"
+                style="margin-right: 8px; color: #0088fe"
+                aria-hidden="true"
+              />
               值班安排
             </span>
             <div class="month-nav">
@@ -231,12 +243,17 @@ onMounted(() => {
 
       <!-- Tab筛选 -->
       <div class="duty-tabs">
-        <div 
-          v-for="tab in tabOptions" 
+        <div
+          v-for="tab in tabOptions"
           :key="tab.value"
-          :class="['tab-item', { active: activeTab === tab.value }]"
+          class="tab-item"
+          :class="[{ active: activeTab === tab.value }]"
+          role="button"
+          tabindex="0"
           @click="handleTabChange(tab.value)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           {{ tab.label }}
         </div>
       </div>
@@ -245,31 +262,23 @@ onMounted(() => {
       <NSpin :show="loading">
         <div class="duty-list">
           <NEmpty v-if="!loading && filteredDutyList.length === 0" description="暂无值班安排" />
-          
-          <div 
-            v-for="record in filteredDutyList" 
-            :key="record.id"
-            class="duty-item"
-          >
+
+          <div v-for="record in filteredDutyList" :key="record.id" class="duty-item">
             <!-- 日期区块 -->
             <div class="duty-date">
               <div class="date-day">{{ record.date?.slice(-2) || '01' }}</div>
               <div class="date-month">{{ record.date?.slice(0, 7) || '2026-01' }}</div>
             </div>
-            
+
             <!-- 值班信息 -->
             <div class="duty-info">
               <!-- 班次标签 -->
               <div class="duty-type">
-                <NTag 
-                  :type="getShiftTagType(record.type)" 
-                  size="small"
-                  round
-                >
+                <NTag :type="getShiftTagType(record.type)" size="small" round>
                   {{ getShiftText(record.type) }}
                 </NTag>
               </div>
-              
+
               <!-- 带班领导 -->
               <div v-if="record.leaderList && record.leaderList.length > 0" class="duty-leaders">
                 <span class="duty-label">
@@ -277,18 +286,9 @@ onMounted(() => {
                   带班领导：
                 </span>
                 <div class="leader-avatars">
-                  <NTooltip 
-                    v-for="leader in record.leaderList.slice(0, 2)" 
-                    :key="leader.id"
-                    trigger="hover"
-                  >
+                  <NTooltip v-for="leader in record.leaderList.slice(0, 2)" :key="leader.id" trigger="hover">
                     <template #trigger>
-                      <NAvatar
-                        :size="22"
-                        :src="getAvatarUrl(leader.photo)"
-                        round
-                        class="leader-avatar"
-                      />
+                      <NAvatar :size="22" :src="getAvatarUrl(leader.photo)" round class="leader-avatar" />
                     </template>
                     {{ leader.name }}
                   </NTooltip>
@@ -297,7 +297,7 @@ onMounted(() => {
                   </span>
                 </div>
               </div>
-              
+
               <!-- 值班人员 -->
               <div v-if="record.ontudyList && record.ontudyList.length > 0" class="duty-persons">
                 <span class="duty-label">
@@ -305,18 +305,9 @@ onMounted(() => {
                   值班人员：
                 </span>
                 <div class="person-avatars">
-                  <NTooltip 
-                    v-for="person in record.ontudyList.slice(0, 4)" 
-                    :key="person.id"
-                    trigger="hover"
-                  >
+                  <NTooltip v-for="person in record.ontudyList.slice(0, 4)" :key="person.id" trigger="hover">
                     <template #trigger>
-                      <NAvatar
-                        :size="22"
-                        :src="getAvatarUrl(person.photo)"
-                        round
-                        class="person-avatar"
-                      />
+                      <NAvatar :size="22" :src="getAvatarUrl(person.photo)" round class="person-avatar" />
                     </template>
                     {{ person.name }}
                   </NTooltip>
@@ -436,7 +427,13 @@ onMounted(() => {
   color: #666;
   cursor: pointer;
   border-bottom: 2px solid transparent;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .tab-item:hover {
@@ -463,7 +460,13 @@ onMounted(() => {
   background: var(--hover-bg-color);
   border-radius: 8px;
   margin-bottom: 10px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .duty-item:hover {

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 笔记类型定义
  * FlowEngine 工具与配置模块
  * 生成时间：2026-04-02
@@ -28,18 +28,18 @@ export interface Note {
   title: string;
   content?: string;
   summary?: string;
-  noteType?: number;       // 0=富文本，1=Markdown，2=纯文本
-  category?: string;       // personal=个人，project=项目，shared=共享
+  noteType?: number; // 0=富文本，1=Markdown，2=纯文本
+  category?: string; // personal=个人，project=项目，shared=共享
   projectId?: number;
   labelIds?: number[];
-  colorTag?: string;       // red, orange, yellow, green, blue, purple, pink
-  isTop?: number;          // 0=否，1=是
-  isStar?: number;          // 0=否，1=是
-  visibility?: string;      // private=私有，team=团队，public=公开
+  colorTag?: string; // red, orange, yellow, green, blue, purple, pink
+  isTop?: number; // 0=否，1=是
+  isStar?: number; // 0=否，1=是
+  visibility?: string; // private=私有，team=团队，public=公开
   likeCount?: number;
   commentCount?: number;
   viewCount?: number;
-  status?: number;         // 0=草稿，1=已发布
+  status?: number; // 0=草稿，1=已发布
   userId?: string;
   createBy?: string;
   createTime?: string;
@@ -97,10 +97,10 @@ export interface NoteShare {
   noteId?: number;
   shareCode?: string;
   shareTitle?: string;
-  shareType?: string;      // link=链接分享，email=邮件分享
-  shareScope?: string;     // public=公开，private=私密
+  shareType?: string; // link=链接分享，email=邮件分享
+  shareScope?: string; // public=公开，private=私密
   accessPassword?: string;
-  expireType?: string;     // forever=永久，days=限天数，times=限次数
+  expireType?: string; // forever=永久，days=限天数，times=限次数
   expireValue?: number;
   maxAccessTimes?: number;
   accessTimes?: number;
@@ -117,7 +117,7 @@ export interface NoteShare {
 export interface NoteRecord {
   id?: number;
   noteId?: number;
-  operateType?: string;    // create=创建，update=更新，delete=删除，restore=恢复，share=分享，like=点赞，comment=评论
+  operateType?: string; // create=创建，update=更新，delete=删除，restore=恢复，share=分享，like=点赞，comment=评论
   operateDesc?: string;
   operateDetail?: string;
   operateBy?: string;

@@ -4,16 +4,14 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
-  fetchFormList: vi.fn(),
+  fetchFormList: vi.fn()
 }));
 
-const routes = [
-  { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-];
+const routes = [{ path: '/', name: 'home', component: { template: '<div>Home</div>' } }];
 
 describe('Workflow External - 页面加载测试', () => {
   let router: ReturnType<typeof createRouter>;
@@ -29,8 +27,8 @@ describe('Workflow External - 页面加载测试', () => {
       code: 200,
       data: [
         { id: '1', name: '请假申请', category: '审批' },
-        { id: '2', name: '报销申请', category: '审批' },
-      ],
+        { id: '2', name: '报销申请', category: '审批' }
+      ]
     });
 
     const result = await fetchFormList();
@@ -43,7 +41,7 @@ describe('Workflow External - 表单筛选测试', () => {
     const forms = [
       { name: '请假申请', category: '审批' },
       { name: '加班申请', category: '审批' },
-      { name: '会议室预约', category: '预约' },
+      { name: '会议室预约', category: '预约' }
     ];
     const approvalForms = forms.filter(f => f.category === '审批');
     expect(approvalForms).toHaveLength(2);

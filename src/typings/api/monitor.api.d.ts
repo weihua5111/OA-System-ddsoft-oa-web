@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Namespace Api
  *
  * All backend api type
@@ -43,13 +43,13 @@ declare namespace Api {
       operParam: string;
       /** 返回参数 */
       jsonResult: string;
-      /** 操作状态*/
+      /** 操作状态 */
       status: Common.EnableStatus;
       /** 错误消息 */
       errorMsg: string;
       /** 操作时间 */
       operTime: string;
-      /** 消耗时间*/
+      /** 消耗时间 */
       costTime: number;
     }>;
 
@@ -70,7 +70,7 @@ declare namespace Api {
       tenantId: CommonType.IdType;
       /** 用户昵称 */
       userName: string;
-      /** 客户端*/
+      /** 客户端 */
       clientKey: string;
       /** 设备类型 */
       deviceType: System.DeviceType;
@@ -78,11 +78,11 @@ declare namespace Api {
       ipaddr: string;
       /** 登录地点 */
       loginLocation: string;
-      /** 浏览器类型*/
+      /** 浏览器类型 */
       browser: string;
       /** 操作系统 */
       os: string;
-      /** 登录状态（0成功 1失败）*/
+      /** 登录状态（0成功 1失败） */
       status: Common.EnableStatus;
       /** 提示消息 */
       msg: string;
@@ -118,7 +118,7 @@ declare namespace Api {
         used_cpu_user_children: string;
         /** 内存配置 */
         maxmemory_human: number;
-        /** AOF 是否开启*/
+        /** AOF 是否开启 */
         aof_enabled: string;
         /** RDB 是否成功 */
         rdb_last_bgsave_status: string;
@@ -145,11 +145,11 @@ declare namespace Api {
       ipaddr: string;
       /** 登录地点 */
       loginLocation: string;
-      /** 浏览器类型*/
+      /** 浏览器类型 */
       browser: string;
       /** 操作系统 */
       os: string;
-      /** 所在部门*/
+      /** 所在部门 */
       deptName: string;
       /** 设备类型 */
       deviceType: System.DeviceType;

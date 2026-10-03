@@ -10,30 +10,39 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI
  */
-import { defineOptions, ref, computed } from 'vue';
-import { NCard, NGrid, NGi, NStatistic, NSwitch, NButton, NSpace, NTag, NDropdown, NModal, NDescriptions, NDescriptionsItem, NFormItem, NSelect, NInputNumber, NAlert, NTooltip, useMessage, useDialog } from 'naive-ui';
-import type { DropdownOption } from 'naive-ui';
-
-
-;;;
+import { computed, defineOptions, ref } from 'vue';
 import {
-  RefreshOutline,
-  TrashOutline,
+  NAlert,
+  NButton,
+  NCard,
+  NDescriptions,
+  NDescriptionsItem,
+  NDropdown,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInputNumber,
+  NModal,
+  NSelect,
+  NSpace,
+  NStatistic,
+  NSwitch,
+  NTag,
+  NTooltip,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DropdownOption } from 'naive-ui';
+import {
+  AlertCircleOutline,
   ChevronDownOutline,
+  RefreshOutline,
   SettingsOutline,
-  AlertCircleOutline
-} from '@vicons/ionicons5';;;
+  TrashOutline
+} from '@vicons/ionicons5';
 import type { ProjectType } from '@/service/api/monitor';
 import type { AlertConfig } from '@/service/api/monitor/alert';
-import {
-  fetchAlertConfig,
-  setAutoCleanup,
-  ignoreAlert,
-  resetBaseline,
-  clearAlerts
-} from '@/service/api/monitor/alert';
-
-defineOptions({ name: 'AlertPanel' });
+import { clearAlerts, fetchAlertConfig, ignoreAlert, resetBaseline, setAutoCleanup } from '@/service/api/monitor/alert';
 
 const props = defineProps<{
   currentProject?: ProjectType;
@@ -43,6 +52,8 @@ const emit = defineEmits<{
   refresh: [];
   configChange: [config: AlertConfig];
 }>();
+
+defineOptions({ name: 'AlertPanel' });
 
 const message = useMessage();
 const dialog = useDialog();
@@ -270,16 +281,13 @@ defineExpose({
   <NCard title="告警管理面板" size="small">
     <template #header-extra>
       <NSpace>
-        <NButton size="tiny" @click="loadAlertConfig" :loading="configLoading">
+        <NButton size="tiny" :loading="configLoading" @click="loadAlertConfig">
           <template #icon>
             <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
           </template>
           刷新配置
         </NButton>
-        <NDropdown
-          :options="alertMenuOptions"
-          @select="handleAlertMenuSelect"
-        >
+        <NDropdown :options="alertMenuOptions" @select="handleAlertMenuSelect">
           <NButton size="tiny">
             <template #icon>
               <NIcon aria-hidden="true"><AlertCircleOutline /></NIcon>
@@ -325,11 +333,7 @@ defineExpose({
           <template #header>
             <div class="flex items-center justify-between">
               <span>自动清理</span>
-              <NSwitch
-                :value="alertConfig.autoCleanupEnabled"
-                size="small"
-                @update:value="handleToggleAutoCleanup"
-              />
+              <NSwitch :value="alertConfig.autoCleanupEnabled" size="small" @update:value="handleToggleAutoCleanup" />
             </div>
           </template>
           <NTag :type="getAutoCleanupType()" size="small">
@@ -357,28 +361,20 @@ defineExpose({
         <NGi>
           <div class="stat-item">
             <div class="stat-label">线程增长</div>
-            <div
-              class="stat-value"
-              :style="{ color: threadGrowthWarning ? '#f5222d' : '#52c41a' }"
-            >
+            <div class="stat-value" :style="{ color: threadGrowthWarning ? '#f5222d' : '#52c41a' }">
               +{{ alertConfig.threadGrowth }}
-              <NTag :type="getThreadGrowthType()" size="tiny" class="ml-2">
-                {{ threadGrowthPercent }}%
-              </NTag>
+              <NTag :type="getThreadGrowthType()" size="tiny" class="ml-2">{{ threadGrowthPercent }}%</NTag>
             </div>
           </div>
         </NGi>
       </NGrid>
 
       <!-- 线程增长告警 -->
-      <NAlert
-        v-if="threadGrowthWarning"
-        type="error"
-        class="mt-4"
-        closable
-      >
+      <NAlert v-if="threadGrowthWarning" type="error" class="mt-4" closable>
         <template #header>线程增长告警</template>
-        当前线程增长数已达到基线的{{ threadGrowthPercent }}%，超过阈值{{ alertConfig.threadGrowthThreshold }}，建议执行清理操作。
+        当前线程增长数已达到基线的{{ threadGrowthPercent }}%，超过阈值{{
+          alertConfig.threadGrowthThreshold
+        }}，建议执行清理操作。
       </NAlert>
     </NCard>
 
@@ -386,10 +382,7 @@ defineExpose({
     <NCard title="操作面板" size="small">
       <NSpace vertical>
         <NSpace>
-          <NButton
-            size="small"
-            @click="handleIgnoreAlert"
-          >
+          <NButton size="small" @click="handleIgnoreAlert">
             <template #icon>
               <Icon icon="ion:-stop-outline" aria-hidden="true" />
             </template>
@@ -406,20 +399,13 @@ defineExpose({
             </template>
             将当前线程数设为新的基线
           </NTooltip>
-          <NButton
-            size="small"
-            type="error"
-            @click="handleClearAlerts"
-          >
+          <NButton size="small" type="error" @click="handleClearAlerts">
             <template #icon>
               <NIcon aria-hidden="true"><TrashOutline /></NIcon>
             </template>
             清除告警
           </NButton>
-          <NButton
-            size="small"
-            @click="handleViewAlertConfig"
-          >
+          <NButton size="small" @click="handleViewAlertConfig">
             <template #icon>
               <NIcon aria-hidden="true"><SettingsOutline /></NIcon>
             </template>
@@ -430,27 +416,13 @@ defineExpose({
     </NCard>
 
     <!-- 屏蔽告警对话框 -->
-    <NModal
-      v-model:show="ignoreAlertVisible"
-      preset="dialog"
-      title="屏蔽告警"
-      style="width: 400px"
-    >
+    <NModal v-model:show="ignoreAlertVisible" preset="dialog" title="屏蔽告警" style="width: 400px">
       <div class="ignore-form">
         <NFormItem label="告警类型">
-          <NSelect
-            v-model:value="ignoreAlertType"
-            :options="alertTypeOptions"
-            placeholder="请选择要屏蔽的告警类型"
-          />
+          <NSelect v-model:value="ignoreAlertType" :options="alertTypeOptions" placeholder="请选择要屏蔽的告警类型" />
         </NFormItem>
         <NFormItem label="屏蔽时长（分钟）">
-          <NInputNumber
-            v-model:value="ignoreAlertDuration"
-            :min="1"
-            :max="1440"
-            style="width: 100%"
-          />
+          <NInputNumber v-model:value="ignoreAlertDuration" :min="1" :max="1440" style="width: 100%" />
         </NFormItem>
       </div>
       <template #action>
@@ -462,12 +434,7 @@ defineExpose({
     </NModal>
 
     <!-- 告警配置详情 -->
-    <NModal
-      v-model:show="alertConfigVisible"
-      preset="dialog"
-      title="告警配置详情"
-      style="width: 600px"
-    >
+    <NModal v-model:show="alertConfigVisible" preset="dialog" title="告警配置详情" style="width: 600px">
       <NDescriptions :column="1" bordered size="small">
         <NDescriptionsItem label="检测间隔">
           {{ alertConfig.detectionInterval }}
@@ -502,10 +469,22 @@ defineExpose({
       <NAlert type="info" class="mt-4">
         <template #header>配置说明</template>
         <ul class="config-info">
-          <li><strong>检测间隔</strong>：系统定时检测线程数量的时间间隔</li>
-          <li><strong>线程增长阈值</strong>：超过基线数量的百分比阈值</li>
-          <li><strong>自动清理阈值</strong>：超过此阈值时自动执行清理</li>
-          <li><strong>告警冷却时间</strong>：告警触发后的冷却时间，防止重复告警</li>
+          <li>
+            <strong>检测间隔</strong>
+            ：系统定时检测线程数量的时间间隔
+          </li>
+          <li>
+            <strong>线程增长阈值</strong>
+            ：超过基线数量的百分比阈值
+          </li>
+          <li>
+            <strong>自动清理阈值</strong>
+            ：超过此阈值时自动执行清理
+          </li>
+          <li>
+            <strong>告警冷却时间</strong>
+            ：告警触发后的冷却时间，防止重复告警
+          </li>
         </ul>
       </NAlert>
 

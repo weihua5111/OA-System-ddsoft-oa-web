@@ -2,8 +2,8 @@
  * 文件库首页测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/file', () => ({
@@ -12,12 +12,10 @@ vi.mock('@/service/api/file', () => ({
   fetchFileDelete: vi.fn(),
   fetchFileDownload: vi.fn(),
   fetchFileUpload: vi.fn(),
-  fetchFileStats: vi.fn(),
+  fetchFileStats: vi.fn()
 }));
 
-const routes = [
-  { path: '/file-library', name: 'file-library', component: { template: '<div>File Library</div>' } },
-];
+const routes = [{ path: '/file-library', name: 'file-library', component: { template: '<div>File Library</div>' } }];
 
 // ==================== 测试数据 ====================
 const mockFileStats = {
@@ -29,15 +27,32 @@ const mockFileStats = {
     imageCount: 30,
     documentCount: 40,
     videoCount: 10,
-    otherCount: 20,
-  },
+    otherCount: 20
+  }
 };
 
-const mockFileList = createPaginatedResponse([
-  { id: '1', name: '项目文档.pdf', type: 'document', size: 1024 * 500, createTime: '2024-01-15 10:00', creator: '张三' },
-  { id: '2', name: '产品图片.png', type: 'image', size: 1024 * 200, createTime: '2024-01-15 11:00', creator: '李四' },
-  { id: '3', name: '演示视频.mp4', type: 'video', size: 1024 * 1024 * 50, createTime: '2024-01-15 12:00', creator: '王五' },
-], 3);
+const mockFileList = createPaginatedResponse(
+  [
+    {
+      id: '1',
+      name: '项目文档.pdf',
+      type: 'document',
+      size: 1024 * 500,
+      createTime: '2024-01-15 10:00',
+      creator: '张三'
+    },
+    { id: '2', name: '产品图片.png', type: 'image', size: 1024 * 200, createTime: '2024-01-15 11:00', creator: '李四' },
+    {
+      id: '3',
+      name: '演示视频.mp4',
+      type: 'video',
+      size: 1024 * 1024 * 50,
+      createTime: '2024-01-15 12:00',
+      creator: '王五'
+    }
+  ],
+  3
+);
 
 // ==================== 测试用例 ====================
 describe('文件库首页 - 页面加载测试', () => {
@@ -46,7 +61,7 @@ describe('文件库首页 - 页面加载测试', () => {
   beforeEach(() => {
     router = createRouter({
       history: createWebHistory(),
-      routes,
+      routes
     });
     vi.clearAllMocks();
   });
@@ -89,9 +104,9 @@ describe('文件库首页 - 统计展示测试', () => {
   it('应正确计算存储空间', () => {
     const stats = mockFileStats.data;
     const formatSize = (bytes: number) => {
-      if (bytes < 1024) return bytes + 'B';
-      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + 'KB';
-      return (bytes / (1024 * 1024)).toFixed(2) + 'MB';
+      if (bytes < 1024) return `${bytes}B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)}KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)}MB`;
     };
 
     const formatted = formatSize(stats.totalSize);
@@ -104,7 +119,7 @@ describe('文件库首页 - 统计展示测试', () => {
       { type: 'total', label: '文件总数', value: stats.totalCount },
       { type: 'image', label: '图片', value: stats.imageCount },
       { type: 'document', label: '文档', value: stats.documentCount },
-      { type: 'video', label: '视频', value: stats.videoCount },
+      { type: 'video', label: '视频', value: stats.videoCount }
     ];
 
     expect(cards).toHaveLength(4);
@@ -117,21 +132,23 @@ describe('文件库首页 - 统计展示测试', () => {
 describe('文件库首页 - 文件类型测试', () => {
   it('应正确识别图片文件', () => {
     const file = mockFileList.data.list[1];
-    const isImage = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].some(ext => file.name.endsWith('.' + ext));
+    const isImage = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].some(ext => file.name.endsWith(`.${ext}`));
 
     expect(isImage).toBe(true);
   });
 
   it('应正确识别文档文件', () => {
     const file = mockFileList.data.list[0];
-    const isDocument = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt'].some(ext => file.name.endsWith('.' + ext));
+    const isDocument = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt'].some(ext =>
+      file.name.endsWith(`.${ext}`)
+    );
 
     expect(isDocument).toBe(true);
   });
 
   it('应正确识别视频文件', () => {
     const file = mockFileList.data.list[2];
-    const isVideo = ['mp4', 'avi', 'mov', 'wmv', 'flv'].some(ext => file.name.endsWith('.' + ext));
+    const isVideo = ['mp4', 'avi', 'mov', 'wmv', 'flv'].some(ext => file.name.endsWith(`.${ext}`));
 
     expect(isVideo).toBe(true);
   });
@@ -148,7 +165,9 @@ describe('文件库首页 - 文件操作测试', () => {
 
   it('应正确下载文件', async () => {
     const { fetchFileDownload } = await import('@/service/api/file');
-    (fetchFileDownload as ReturnType<typeof vi.fn>).mockResolvedValue(createMockResponse({ url: 'https://example.com/file.pdf' }));
+    (fetchFileDownload as ReturnType<typeof vi.fn>).mockResolvedValue(
+      createMockResponse({ url: 'https://example.com/file.pdf' })
+    );
 
     const result = await fetchFileDownload('1');
     expect(result.code).toBe(200);
@@ -157,7 +176,9 @@ describe('文件库首页 - 文件操作测试', () => {
 
   it('应正确上传文件', async () => {
     const { fetchFileUpload } = await import('@/service/api/file');
-    (fetchFileUpload as ReturnType<typeof vi.fn>).mockResolvedValue(createMockResponse({ id: '4', name: '新文件.pdf' }));
+    (fetchFileUpload as ReturnType<typeof vi.fn>).mockResolvedValue(
+      createMockResponse({ id: '4', name: '新文件.pdf' })
+    );
 
     const mockFile = new File(['content'], '新文件.pdf', { type: 'application/pdf' });
     const result = await fetchFileUpload(mockFile);

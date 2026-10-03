@@ -22,19 +22,12 @@ export function buildEventIndex(nodes: readonly ComponentSchema[]): EventIndex {
 }
 
 /** 单节点增删改后补丁；events 空则删键 */
-export function patchEventIndex(
-  index: EventIndex,
-  nodeId: string,
-  events: StudioEvent[] | null | undefined
-): void {
+export function patchEventIndex(index: EventIndex, nodeId: string, events: StudioEvent[] | null | undefined): void {
   if (events?.length) index.set(nodeId, events);
   else index.delete(nodeId);
 }
 
-export function eventsFromIndex(
-  index: EventIndex,
-  nodeId: string | null | undefined
-): StudioEvent[] {
+export function eventsFromIndex(index: EventIndex, nodeId: string | null | undefined): StudioEvent[] {
   if (!nodeId) return [];
   return index.get(nodeId) ?? [];
 }

@@ -1,4 +1,4 @@
-﻿import type { CSSProperties } from "vue";
+import type { CSSProperties } from 'vue';
 
 export interface IVirtualWaterFallProps {
   gap: number;
@@ -53,19 +53,19 @@ export interface IBookItemRect {
 }
 
 export interface DataState {
-  loading: boolean
-  isFinish: boolean
-  currentPage: number
-  list: ICardItem[]
+  loading: boolean;
+  isFinish: boolean;
+  currentPage: number;
+  list: ICardItem[];
 }
 
 export interface ScrollState {
-  viewWidth: number
-  viewHeight: number
-  start: number
+  viewWidth: number;
+  viewHeight: number;
+  start: number;
 }
 
 export interface QueueState {
-  queue: Array<any>
-  len: number
+  queue: Array<any>;
+  len: number;
 }

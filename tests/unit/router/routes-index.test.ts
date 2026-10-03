@@ -2,7 +2,7 @@
  * 路由配置索引测试
  * @description 测试 src/router/routes/index.ts 的 createStaticRoutes、createDynamicRoutes、getAuthVueRoutes
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockViews: Record<string, any> = {
   home: vi.fn(),
@@ -19,7 +19,7 @@ vi.mock('@/router/elegant/imports', () => ({
 }));
 
 vi.mock('@/router/elegant/transform', () => ({
-  transformElegantRoutesToVueRoutes: vi.fn((routes) => routes),
+  transformElegantRoutesToVueRoutes: vi.fn(routes => routes),
   getRouteName: vi.fn((path: string) => {
     if (path === '/login') return 'login';
     if (path === '/home') return 'home';
@@ -90,8 +90,8 @@ describe('routes/index', () => {
     it('应该过滤掉 design* 路由（保留 design-entry*）', async () => {
       const { createStaticRoutes } = await import('@/router/routes/index');
       const { authRoutes } = createStaticRoutes();
-      const designRoutes = authRoutes.filter((r: any) =>
-        String(r.name).startsWith('design') && !String(r.name).startsWith('design-entry')
+      const designRoutes = authRoutes.filter(
+        (r: any) => String(r.name).startsWith('design') && !String(r.name).startsWith('design-entry')
       );
       expect(designRoutes.length).toBe(0);
     });
@@ -121,9 +121,7 @@ describe('routes/index', () => {
     it('403/404/500 错误页面应该在 constantRoutes 中', async () => {
       const { createStaticRoutes } = await import('@/router/routes/index');
       const { constantRoutes } = createStaticRoutes();
-      const errorRoutes = constantRoutes.filter((r: any) =>
-        ['403', '404', '500'].includes(r.name)
-      );
+      const errorRoutes = constantRoutes.filter((r: any) => ['403', '404', '500'].includes(r.name));
       expect(errorRoutes.length).toBe(3);
     });
   });
@@ -174,11 +172,7 @@ describe('routes/index', () => {
       const { getAuthVueRoutes } = await import('@/router/routes/index');
       const { transformElegantRoutesToVueRoutes } = await import('@/router/elegant/transform');
       getAuthVueRoutes([] as any);
-      expect(transformElegantRoutesToVueRoutes).toHaveBeenCalledWith(
-        expect.any(Array),
-        mockLayouts,
-        mockViews
-      );
+      expect(transformElegantRoutesToVueRoutes).toHaveBeenCalledWith(expect.any(Array), mockLayouts, mockViews);
     });
   });
 
@@ -206,9 +200,7 @@ describe('routes/index', () => {
       const { createStaticRoutes } = await import('@/router/routes/index');
       const { constantRoutes, authRoutes } = createStaticRoutes();
       const allRoutes = [...constantRoutes, ...authRoutes];
-      const nestedRoutes = allRoutes.filter((r: any) =>
-        r.children?.some((c: any) => c.children?.length)
-      );
+      const nestedRoutes = allRoutes.filter((r: any) => r.children?.some((c: any) => c.children?.length));
       nestedRoutes.forEach((route: any) => {
         expect(route.children.length).toBeGreaterThan(0);
       });

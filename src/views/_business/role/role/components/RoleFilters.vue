@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { NTag, NIcon } from 'naive-ui';
-
+import { NIcon, NTag } from 'naive-ui';
 import { $t } from '@/locales';
 import { dataScopeOptions } from '../types';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'RoleFilters'
@@ -13,15 +16,11 @@ interface Props {
   modelValue: Api.System.RoleSearchParams;
 }
 
-const props = defineProps<Props>();
-
 interface Emits {
   (e: 'update:modelValue', value: Api.System.RoleSearchParams): void;
   (e: 'search'): void;
   (e: 'reset'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const formData = ref<Api.System.RoleSearchParams>({
   pageNum: 1,
@@ -86,12 +85,7 @@ function getDataScopeLabel(value: string | undefined): string {
           />
         </NFormItem>
         <NFormItem label="角色标识" path="roleKey">
-          <NInput
-            v-model:value="formData.roleKey"
-            placeholder="请输入角色标识"
-            clearable
-            @keyup.enter="handleSearch"
-          />
+          <NInput v-model:value="formData.roleKey" placeholder="请输入角色标识" clearable @keyup.enter="handleSearch" />
         </NFormItem>
         <NFormItem label="状态" path="status">
           <NSelect
@@ -118,13 +112,13 @@ function getDataScopeLabel(value: string | undefined): string {
           <NSpace>
             <NButton type="primary" @click="handleSearch">
               <template #icon>
-                <n-icon aria-hidden="true"><search-outline /></n-icon>
+                <NIcon aria-hidden="true"><SearchOutline /></NIcon>
               </template>
               搜索
             </NButton>
             <NButton @click="handleReset">
               <template #icon>
-                <n-icon aria-hidden="true"><close-outline /></n-icon>
+                <NIcon aria-hidden="true"><CloseOutline /></NIcon>
               </template>
               重置
             </NButton>

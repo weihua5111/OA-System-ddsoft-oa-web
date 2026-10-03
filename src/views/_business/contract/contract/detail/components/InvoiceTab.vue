@@ -4,11 +4,36 @@
  *
  * 支持发票列表、开具发票、收到发票、发票认证、红冲管理、发票统计、关联核销
  */
-import { ref, computed, h } from 'vue';
-import { NCard, NDataTable, NTag, NButton, NIcon, NSpace, NEmpty, NGrid, NGi, NStatistic, NDrawer, NDrawerContent, NForm, NFormItem, NInput, NInputNumber, NDatePicker, NSelect, NRadioGroup, NRadioButton, NPopconfirm, NPopover, useMessage, NText, NP, NDivider } from 'naive-ui';
+import { computed, h, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDivider,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NP,
+  NPopconfirm,
+  NPopover,
+  NRadioButton,
+  NRadioGroup,
+  NSelect,
+  NSpace,
+  NStatistic,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import { useI18n } from 'vue-i18n';
 import { getLocale } from '@/utils/format';
 
@@ -165,7 +190,7 @@ async function fetchInvoiceList(contractId: string): Promise<InvoiceItem[]> {
   // return await api.contract.invoice.list(contractId);
 
   // Mock数据
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve([
         {
@@ -248,7 +273,7 @@ async function saveInvoice(data: InvoiceItem): Promise<void> {
   // TODO: 后续对接后端API
   // return await api.contract.invoice.save(data);
 
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve();
     }, 500);
@@ -262,7 +287,7 @@ async function deleteInvoice(id: string): Promise<void> {
   // TODO: 后续对接后端API
   // return await api.contract.invoice.delete(id);
 
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve();
     }, 300);
@@ -279,11 +304,15 @@ const columns = computed<DataTableColumns<InvoiceItem>>(() => [
     align: 'center',
     render(row) {
       const isIssue = row.type === 'issue';
-      return h(NTag, {
-        type: isIssue ? 'info' : 'success',
-        size: 'small',
-        round: true
-      }, { default: () => isIssue ? 'Issue' : 'Receive' });
+      return h(
+        NTag,
+        {
+          type: isIssue ? 'info' : 'success',
+          size: 'small',
+          round: true
+        },
+        { default: () => (isIssue ? 'Issue' : 'Receive') }
+      );
     }
   },
   {
@@ -292,11 +321,15 @@ const columns = computed<DataTableColumns<InvoiceItem>>(() => [
     width: 100,
     align: 'center',
     render(row) {
-      return h(NTag, {
-        type: row.invoiceType === 'special' ? 'warning' : 'default',
-        size: 'small',
-        bordered: false
-      }, { default: () => row.invoiceType === 'special' ? 'Special' : 'Regular' });
+      return h(
+        NTag,
+        {
+          type: row.invoiceType === 'special' ? 'warning' : 'default',
+          size: 'small',
+          bordered: false
+        },
+        { default: () => (row.invoiceType === 'special' ? 'Special' : 'Regular') }
+      );
     }
   },
   {
@@ -358,11 +391,15 @@ const columns = computed<DataTableColumns<InvoiceItem>>(() => [
         rejected: { label: 'Rejected', type: 'error' }
       };
       const status = statusMap[row.certifyStatus] || statusMap.pending;
-      return h(NTag, {
-        type: status.type,
-        size: 'small',
-        round: true
-      }, { default: () => status.label });
+      return h(
+        NTag,
+        {
+          type: status.type,
+          size: 'small',
+          round: true
+        },
+        { default: () => status.label }
+      );
     }
   },
   {
@@ -372,11 +409,15 @@ const columns = computed<DataTableColumns<InvoiceItem>>(() => [
     align: 'center',
     render(row) {
       if (!row.redFlushed) return '-';
-      return h(NTag, {
-        type: 'error',
-        size: 'small',
-        round: true
-      }, { default: () => 'Yes' });
+      return h(
+        NTag,
+        {
+          type: 'error',
+          size: 'small',
+          round: true
+        },
+        { default: () => 'Yes' }
+      );
     }
   },
   {
@@ -385,11 +426,15 @@ const columns = computed<DataTableColumns<InvoiceItem>>(() => [
     width: 100,
     align: 'center',
     render(row) {
-      return h(NTag, {
-        type: row.status === 'completed' ? 'success' : 'info',
-        size: 'small',
-        bordered: false
-      }, { default: () => row.status === 'completed' ? 'Completed' : 'Pending' });
+      return h(
+        NTag,
+        {
+          type: row.status === 'completed' ? 'success' : 'info',
+          size: 'small',
+          bordered: false
+        },
+        { default: () => (row.status === 'completed' ? 'Completed' : 'Pending') }
+      );
     }
   },
   {
@@ -398,22 +443,34 @@ const columns = computed<DataTableColumns<InvoiceItem>>(() => [
     width: 140,
     fixed: 'right',
     render(row) {
-      return h(NSpace, { size: 'small' }, {
-        default: () => [
-          h(NButton, {
-            size: 'small',
-            type: 'primary',
-            text: true,
-            onClick: () => handleEdit(row)
-          }, { default: () => 'Edit' }),
-          h(NPopconfirm, {
-            onPositiveClick: () => handleDelete(row)
-          }, {
-            trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => 'Delete' }),
-            default: () => 'Confirm delete?'
-          })
-        ]
-      });
+      return h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => [
+            h(
+              NButton,
+              {
+                size: 'small',
+                type: 'primary',
+                text: true,
+                onClick: () => handleEdit(row)
+              },
+              { default: () => 'Edit' }
+            ),
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => handleDelete(row)
+              },
+              {
+                trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => 'Delete' }),
+                default: () => 'Confirm delete?'
+              }
+            )
+          ]
+        }
+      );
     }
   }
 ]);
@@ -491,7 +548,8 @@ async function handleSubmit() {
       title: formData.value.title,
       taxRate: formData.value.taxRate,
       amount: formData.value.amount,
-      taxAmount: Math.round(formData.value.amount * formData.value.taxRate / (100 + formData.value.taxRate) * 100) / 100,
+      taxAmount:
+        Math.round(((formData.value.amount * formData.value.taxRate) / (100 + formData.value.taxRate)) * 100) / 100,
       invoiceNo: formData.value.invoiceNo,
       invoiceDate: formData.value.invoiceDate ? new Date(formData.value.invoiceDate).toISOString().split('T')[0] : '',
       certifyStatus: 'pending',
@@ -525,7 +583,7 @@ function handlePageSizeChange(pageSize: number) {
 /** 计算税额 */
 const calculatedTaxAmount = computed(() => {
   if (!formData.value.amount || !formData.value.taxRate) return 0;
-  return Math.round(formData.value.amount * formData.value.taxRate / (100 + formData.value.taxRate) * 100) / 100;
+  return Math.round(((formData.value.amount * formData.value.taxRate) / (100 + formData.value.taxRate)) * 100) / 100;
 });
 
 // ============ 初始化 ============
@@ -576,18 +634,38 @@ loadInvoiceList();
     </NGrid>
 
     <!-- Action Bar -->
-    <div class="flex justify-between items-center mb-4">
+    <div class="mb-4 flex items-center justify-between">
       <NSpace>
         <NPopover trigger="hover">
           <NButton size="small">Filter</NButton>
           <NSpace vertical>
-            <NButton size="small" type="info" @click="formData.type = 'issue'; loadInvoiceList()">
+            <NButton
+              size="small"
+              type="info"
+              @click="
+                formData.type = 'issue';
+                loadInvoiceList();
+              "
+            >
               Issued Only
             </NButton>
-            <NButton size="small" type="success" @click="formData.type = 'receive'; loadInvoiceList()">
+            <NButton
+              size="small"
+              type="success"
+              @click="
+                formData.type = 'receive';
+                loadInvoiceList();
+              "
+            >
               Received Only
             </NButton>
-            <NButton size="small" @click="formData.type = undefined!; loadInvoiceList()">
+            <NButton
+              size="small"
+              @click="
+                formData.type = undefined!;
+                loadInvoiceList();
+              "
+            >
               All
             </NButton>
           </NSpace>
@@ -631,7 +709,7 @@ loadInvoiceList();
         <template #header>
           <NSpace vertical :size="0">
             <NText strong>{{ drawerTitle }}</NText>
-            <NText depth="3" style="font-size: 12px;">Contract ID: {{ contractId }}</NText>
+            <NText depth="3" style="font-size: 12px">Contract ID: {{ contractId }}</NText>
           </NSpace>
         </template>
 
@@ -671,23 +749,14 @@ loadInvoiceList();
 
           <!-- Invoice Title -->
           <NFormItem label="Invoice Title" path="title">
-            <NInput
-              v-model:value="formData.title"
-              placeholder="Enter invoice title"
-              maxlength="200"
-              show-count
-            />
+            <NInput v-model:value="formData.title" placeholder="Enter invoice title" maxlength="200" show-count />
           </NFormItem>
 
           <!-- Tax Rate & Amount -->
           <NGrid :cols="2" :x-gap="12">
             <NGi>
               <NFormItem label="Tax Rate" path="taxRate">
-                <NSelect
-                  v-model:value="formData.taxRate"
-                  :options="taxRateOptions"
-                  placeholder="Select tax rate"
-                />
+                <NSelect v-model:value="formData.taxRate" :options="taxRateOptions" placeholder="Select tax rate" />
               </NFormItem>
             </NGi>
             <NGi>
@@ -716,11 +785,7 @@ loadInvoiceList();
 
           <!-- Invoice Number -->
           <NFormItem label="Invoice Number" path="invoiceNo">
-            <NInput
-              v-model:value="formData.invoiceNo"
-              placeholder="Enter invoice number"
-              maxlength="50"
-            />
+            <NInput v-model:value="formData.invoiceNo" placeholder="Enter invoice number" maxlength="50" />
           </NFormItem>
 
           <!-- Invoice Date -->

@@ -77,15 +77,114 @@ export const tabConfig = [
 
 /** 项目成员数据 */
 export const memberList = [
-  { id: 1, name: '超级用户', role: '项目经理', roleType: 'manager', avatar: '', dept: '项目一部', phone: '138****0001', email: 'admin@example.com', joinDate: '2024-06-11', workload: 100 },
-  { id: 2, name: '赵天瑜', role: '商务人员', roleType: 'member', avatar: '', dept: '商务部', phone: '138****0002', email: 'zhaoty@example.com', joinDate: '2024-06-12', workload: 60 },
-  { id: 3, name: '时天澜', role: '总经理', roleType: 'viewer', avatar: '', dept: '总经办', phone: '138****0003', email: 'shitl@example.com', joinDate: '2024-06-11', workload: 20 },
-  { id: 4, name: '市场部负责人', role: '市场部负责人', roleType: 'member', avatar: '', dept: '市场部', phone: '138****0004', email: 'market@example.com', joinDate: '2024-06-13', workload: 40 },
-  { id: 5, name: '技术部负责人', role: '技术部负责人', roleType: 'member', avatar: '', dept: '技术部', phone: '138****0005', email: 'tech@example.com', joinDate: '2024-06-11', workload: 80 },
-  { id: 6, name: '吴佳怡', role: '解决方案部负责人', roleType: 'member', avatar: '', dept: '解决方案部', phone: '138****0006', email: 'wujiayi@example.com', joinDate: '2024-06-14', workload: 50 },
-  { id: 7, name: '马三术', role: '解决方案工程师', roleType: 'member', avatar: '', dept: '解决方案部', phone: '138****0007', email: 'mss@example.com', joinDate: '2024-06-15', workload: 70 },
-  { id: 8, name: '卜祥辉', role: '项目部负责人', roleType: 'member', avatar: '', dept: '项目部', phone: '138****0008', email: 'buxh@example.com', joinDate: '2024-06-11', workload: 90 },
-  { id: 9, name: '皮成刚', role: '采购部负责人', roleType: 'member', avatar: '', dept: '采购部', phone: '138****0009', email: 'picg@example.com', joinDate: '2024-06-20', workload: 45 }
+  {
+    id: 1,
+    name: '超级用户',
+    role: '项目经理',
+    roleType: 'manager',
+    avatar: '',
+    dept: '项目一部',
+    phone: '138****0001',
+    email: 'admin@example.com',
+    joinDate: '2024-06-11',
+    workload: 100
+  },
+  {
+    id: 2,
+    name: '赵天瑜',
+    role: '商务人员',
+    roleType: 'member',
+    avatar: '',
+    dept: '商务部',
+    phone: '138****0002',
+    email: 'zhaoty@example.com',
+    joinDate: '2024-06-12',
+    workload: 60
+  },
+  {
+    id: 3,
+    name: '时天澜',
+    role: '总经理',
+    roleType: 'viewer',
+    avatar: '',
+    dept: '总经办',
+    phone: '138****0003',
+    email: 'shitl@example.com',
+    joinDate: '2024-06-11',
+    workload: 20
+  },
+  {
+    id: 4,
+    name: '市场部负责人',
+    role: '市场部负责人',
+    roleType: 'member',
+    avatar: '',
+    dept: '市场部',
+    phone: '138****0004',
+    email: 'market@example.com',
+    joinDate: '2024-06-13',
+    workload: 40
+  },
+  {
+    id: 5,
+    name: '技术部负责人',
+    role: '技术部负责人',
+    roleType: 'member',
+    avatar: '',
+    dept: '技术部',
+    phone: '138****0005',
+    email: 'tech@example.com',
+    joinDate: '2024-06-11',
+    workload: 80
+  },
+  {
+    id: 6,
+    name: '吴佳怡',
+    role: '解决方案部负责人',
+    roleType: 'member',
+    avatar: '',
+    dept: '解决方案部',
+    phone: '138****0006',
+    email: 'wujiayi@example.com',
+    joinDate: '2024-06-14',
+    workload: 50
+  },
+  {
+    id: 7,
+    name: '马三术',
+    role: '解决方案工程师',
+    roleType: 'member',
+    avatar: '',
+    dept: '解决方案部',
+    phone: '138****0007',
+    email: 'mss@example.com',
+    joinDate: '2024-06-15',
+    workload: 70
+  },
+  {
+    id: 8,
+    name: '卜祥辉',
+    role: '项目部负责人',
+    roleType: 'member',
+    avatar: '',
+    dept: '项目部',
+    phone: '138****0008',
+    email: 'buxh@example.com',
+    joinDate: '2024-06-11',
+    workload: 90
+  },
+  {
+    id: 9,
+    name: '皮成刚',
+    role: '采购部负责人',
+    roleType: 'member',
+    avatar: '',
+    dept: '采购部',
+    phone: '138****0009',
+    email: 'picg@example.com',
+    joinDate: '2024-06-20',
+    workload: 45
+  }
 ];
 
 /** 销售/商机数据 */
@@ -98,18 +197,94 @@ export const salesFunnelData = [
 ];
 
 export const salesFollowList = [
-  { id: 1, type: '需求沟通', date: '2024-10-09', executor: '赵天瑜', stage: '跟进', progress: 60, nextAction: '2024-06-28' },
-  { id: 2, type: '详细沟通需求', date: '2024-06-10', executor: '上门', stage: '跟进', progress: 60, nextAction: '2024-06-29' },
-  { id: 3, type: '沟通返修事宜', date: '2024-06-20', executor: '超级用户', stage: '需求', progress: 50, nextAction: '-' },
-  { id: 4, type: '需求沟通', date: '2024-04-10', executor: '系统管理员', stage: '需求未明', progress: 30, nextAction: '-' },
-  { id: 5, type: '需求沟通', date: '2024-04-10', executor: '系统管理员', stage: '需求未明', progress: 30, nextAction: '-' }
+  {
+    id: 1,
+    type: '需求沟通',
+    date: '2024-10-09',
+    executor: '赵天瑜',
+    stage: '跟进',
+    progress: 60,
+    nextAction: '2024-06-28'
+  },
+  {
+    id: 2,
+    type: '详细沟通需求',
+    date: '2024-06-10',
+    executor: '上门',
+    stage: '跟进',
+    progress: 60,
+    nextAction: '2024-06-29'
+  },
+  {
+    id: 3,
+    type: '沟通返修事宜',
+    date: '2024-06-20',
+    executor: '超级用户',
+    stage: '需求',
+    progress: 50,
+    nextAction: '-'
+  },
+  {
+    id: 4,
+    type: '需求沟通',
+    date: '2024-04-10',
+    executor: '系统管理员',
+    stage: '需求未明',
+    progress: 30,
+    nextAction: '-'
+  },
+  {
+    id: 5,
+    type: '需求沟通',
+    date: '2024-04-10',
+    executor: '系统管理员',
+    stage: '需求未明',
+    progress: 30,
+    nextAction: '-'
+  }
 ];
 
 /** 投标数据 */
 export const biddingList = [
-  { id: 1, no: '投标保证金-20240607-0001', customer: '成都云链技术有限公司', project: '云链智慧园区项目', amount: 100000, submitDate: '2024-04-25', dueDate: '2024-06-25', applicant: '超级用户', status: '已退还', refundedAmount: 100000, unrefundedAmount: 0 },
-  { id: 2, no: '投标保证金-20240607-0002', customer: '成都云链技术有限公司', project: '云链智能制造项目', amount: 50000, submitDate: '2024-05-10', dueDate: '2024-07-10', applicant: '超级用户', status: '未退还', refundedAmount: 0, unrefundedAmount: 50000 },
-  { id: 3, no: '投标保证金-20240607-0003', customer: '成都云链技术有限公司', project: '智能工厂MES系统集成项目', amount: 100000, submitDate: '2024-05-21', dueDate: '2024-06-22', applicant: '系统管理员', status: '已退还', refundedAmount: 100000, unrefundedAmount: 0 }
+  {
+    id: 1,
+    no: '投标保证金-20240607-0001',
+    customer: '成都云链技术有限公司',
+    project: '云链智慧园区项目',
+    amount: 100000,
+    submitDate: '2024-04-25',
+    dueDate: '2024-06-25',
+    applicant: '超级用户',
+    status: '已退还',
+    refundedAmount: 100000,
+    unrefundedAmount: 0
+  },
+  {
+    id: 2,
+    no: '投标保证金-20240607-0002',
+    customer: '成都云链技术有限公司',
+    project: '云链智能制造项目',
+    amount: 50000,
+    submitDate: '2024-05-10',
+    dueDate: '2024-07-10',
+    applicant: '超级用户',
+    status: '未退还',
+    refundedAmount: 0,
+    unrefundedAmount: 50000
+  },
+  {
+    id: 3,
+    no: '投标保证金-20240607-0003',
+    customer: '成都云链技术有限公司',
+    project: '智能工厂MES系统集成项目',
+    amount: 100000,
+    submitDate: '2024-05-21',
+    dueDate: '2024-06-22',
+    applicant: '系统管理员',
+    status: '已退还',
+    refundedAmount: 100000,
+    unrefundedAmount: 0
+  }
 ];
 
 export const biddingStats = {
@@ -121,10 +296,62 @@ export const biddingStats = {
 
 /** 合同数据 */
 export const contractList = [
-  { id: 1, no: '销售合同-0001', customer: '成都云链技术有限公司', type: '销售', amount: 600000, signDate: '2024-06-19', receivable: 600000, received: 120000, outstanding: 480000, invoiceAmount: 120000, uninvoiced: 480000, status: '执行中' },
-  { id: 2, no: '销售合同-0004', customer: '成都云链技术有限公司', type: '销售', amount: 220000, signDate: '2024-06-27', receivable: 220000, received: 22000, outstanding: 198000, invoiceAmount: 22000, uninvoiced: 198000, status: '执行中' },
-  { id: 3, no: '采购合同-0003', customer: '成都云链技术有限公司', type: '采购', amount: 80000, signDate: '2024-06-08', receivable: 0, received: 0, outstanding: 0, invoiceAmount: 0, uninvoiced: 80000, status: '执行中' },
-  { id: 4, no: 'EPC合同-0003', customer: '成都云链技术有限公司', type: 'EPC总包', amount: 200000, signDate: '2024-06-06', receivable: 200000, received: 40000, outstanding: 160000, invoiceAmount: 40000, uninvoiced: 160000, status: '执行中' }
+  {
+    id: 1,
+    no: '销售合同-0001',
+    customer: '成都云链技术有限公司',
+    type: '销售',
+    amount: 600000,
+    signDate: '2024-06-19',
+    receivable: 600000,
+    received: 120000,
+    outstanding: 480000,
+    invoiceAmount: 120000,
+    uninvoiced: 480000,
+    status: '执行中'
+  },
+  {
+    id: 2,
+    no: '销售合同-0004',
+    customer: '成都云链技术有限公司',
+    type: '销售',
+    amount: 220000,
+    signDate: '2024-06-27',
+    receivable: 220000,
+    received: 22000,
+    outstanding: 198000,
+    invoiceAmount: 22000,
+    uninvoiced: 198000,
+    status: '执行中'
+  },
+  {
+    id: 3,
+    no: '采购合同-0003',
+    customer: '成都云链技术有限公司',
+    type: '采购',
+    amount: 80000,
+    signDate: '2024-06-08',
+    receivable: 0,
+    received: 0,
+    outstanding: 0,
+    invoiceAmount: 0,
+    uninvoiced: 80000,
+    status: '执行中'
+  },
+  {
+    id: 4,
+    no: 'EPC合同-0003',
+    customer: '成都云链技术有限公司',
+    type: 'EPC总包',
+    amount: 200000,
+    signDate: '2024-06-06',
+    receivable: 200000,
+    received: 40000,
+    outstanding: 160000,
+    invoiceAmount: 40000,
+    uninvoiced: 160000,
+    status: '执行中'
+  }
 ];
 
 export const contractStats = {
@@ -148,11 +375,51 @@ export const budgetSummary = {
 };
 
 export const budgetBreakdown = [
-  { id: 1, category: '材料/设备成本', firstBudget: 74870, costRate: 44.94, latestBudget: 90000, latestCostRate: 49.95, variance: 15130 },
-  { id: 2, category: '分包成本', firstBudget: 24107.02, costRate: 14.47, latestBudget: 24107.02, latestCostRate: 13.37, variance: 0 },
-  { id: 3, category: '人工成本', firstBudget: 30504.48, costRate: 18.31, latestBudget: 30504.48, latestCostRate: 16.91, variance: 0 },
-  { id: 4, category: '费用成本', firstBudget: 11596.2, costRate: 7.2, latestBudget: 11596.2, latestCostRate: 6.43, variance: 0 },
-  { id: 5, category: '机械 & 工具成本', firstBudget: 25523.33, costRate: 15.08, latestBudget: 25523.33, latestCostRate: 13.38, variance: 0 }
+  {
+    id: 1,
+    category: '材料/设备成本',
+    firstBudget: 74870,
+    costRate: 44.94,
+    latestBudget: 90000,
+    latestCostRate: 49.95,
+    variance: 15130
+  },
+  {
+    id: 2,
+    category: '分包成本',
+    firstBudget: 24107.02,
+    costRate: 14.47,
+    latestBudget: 24107.02,
+    latestCostRate: 13.37,
+    variance: 0
+  },
+  {
+    id: 3,
+    category: '人工成本',
+    firstBudget: 30504.48,
+    costRate: 18.31,
+    latestBudget: 30504.48,
+    latestCostRate: 16.91,
+    variance: 0
+  },
+  {
+    id: 4,
+    category: '费用成本',
+    firstBudget: 11596.2,
+    costRate: 7.2,
+    latestBudget: 11596.2,
+    latestCostRate: 6.43,
+    variance: 0
+  },
+  {
+    id: 5,
+    category: '机械 & 工具成本',
+    firstBudget: 25523.33,
+    costRate: 15.08,
+    latestBudget: 25523.33,
+    latestCostRate: 13.38,
+    variance: 0
+  }
 ];
 
 export const budgetCostPieData = [
@@ -178,74 +445,158 @@ export const budgetMonitorData = {
 
 /** 材料库存数据 */
 export const materialStats = [
-  { key: 'totalValue', label: '库存总金额', value: 1494.00, unit: '元' },
-  { key: 'totalCost', label: '库存总成本', value: 313700.00, unit: '元' },
-  { key: 'totalItems', label: '物料种类', value: 17.00, unit: '种' },
-  { key: 'totalQty', label: '库存数量', value: 8000.00, unit: '件' },
+  { key: 'totalValue', label: '库存总金额', value: 1494.0, unit: '元' },
+  { key: 'totalCost', label: '库存总成本', value: 313700.0, unit: '元' },
+  { key: 'totalItems', label: '物料种类', value: 17.0, unit: '种' },
+  { key: 'totalQty', label: '库存数量', value: 8000.0, unit: '件' },
   { key: 'turnoverRate', label: '库存周转率', value: 2.71, unit: '%' },
-  { key: 'warningItems', label: '预警物料', value: 1477.00, unit: '项' },
-  { key: 'inboundValue', label: '本期入库金额', value: 306200.00, unit: '元' },
+  { key: 'warningItems', label: '预警物料', value: 1477.0, unit: '项' },
+  { key: 'inboundValue', label: '本期入库金额', value: 306200.0, unit: '元' },
   { key: 'outboundValue', label: '本期出库金额', value: 4.44, unit: '元' },
-  { key: 'avgPrice', label: '平均单价', value: 888.00, unit: '元' },
-  { key: 'allocationCount', label: '调拨次数', value: 1920.00, unit: '次' }
+  { key: 'avgPrice', label: '平均单价', value: 888.0, unit: '元' },
+  { key: 'allocationCount', label: '调拨次数', value: 1920.0, unit: '次' }
 ];
 
 export const inventoryList = [
-  { id: 1, warehouse: '智能工厂一厂', category: '精密加工', materialCode: '500005', spec: '90001', unit: '套', stockQty: 2, inQty: 0, outQty: 3.44, amount: 688.00 },
-  { id: 2, warehouse: '智能工厂二厂', category: '485口IP电话交换机', materialCode: '90043', spec: 'PQ-AB85220-400740-IP', unit: '台', stockQty: 1, inQty: 0, outQty: 0, amount: 200.00 }
+  {
+    id: 1,
+    warehouse: '智能工厂一厂',
+    category: '精密加工',
+    materialCode: '500005',
+    spec: '90001',
+    unit: '套',
+    stockQty: 2,
+    inQty: 0,
+    outQty: 3.44,
+    amount: 688.0
+  },
+  {
+    id: 2,
+    warehouse: '智能工厂二厂',
+    category: '485口IP电话交换机',
+    materialCode: '90043',
+    spec: 'PQ-AB85220-400740-IP',
+    unit: '台',
+    stockQty: 1,
+    inQty: 0,
+    outQty: 0,
+    amount: 200.0
+  }
 ];
 
 export const materialCategoryTree = [
-  { id: '1', name: '产品分类', children: [
-    { id: '1-1', name: '钣金', children: [
-      { id: '1-1-1', name: '机柜' },
-      { id: '1-1-2', name: '操作台' }
-    ]},
-    { id: '1-2', name: '电气', children: [
-      { id: '1-2-1', name: '电力' },
-      { id: '1-2-2', name: '传动' },
-      { id: '1-2-3', name: '电缆' }
-    ]},
-    { id: '1-3', name: '机械', children: [
-      { id: '1-3-1', name: '标准件' },
-      { id: '1-3-2', name: '机械加工' }
-    ]},
-    { id: '1-4', name: '人工', children: [] },
-    { id: '1-5', name: '机械', children: [] },
-    { id: '1-6', name: '运输', children: [] },
-    { id: '1-7', name: '印刷', children: [] }
-  ]}
+  {
+    id: '1',
+    name: '产品分类',
+    children: [
+      {
+        id: '1-1',
+        name: '钣金',
+        children: [
+          { id: '1-1-1', name: '机柜' },
+          { id: '1-1-2', name: '操作台' }
+        ]
+      },
+      {
+        id: '1-2',
+        name: '电气',
+        children: [
+          { id: '1-2-1', name: '电力' },
+          { id: '1-2-2', name: '传动' },
+          { id: '1-2-3', name: '电缆' }
+        ]
+      },
+      {
+        id: '1-3',
+        name: '机械',
+        children: [
+          { id: '1-3-1', name: '标准件' },
+          { id: '1-3-2', name: '机械加工' }
+        ]
+      },
+      { id: '1-4', name: '人工', children: [] },
+      { id: '1-5', name: '机械', children: [] },
+      { id: '1-6', name: '运输', children: [] },
+      { id: '1-7', name: '印刷', children: [] }
+    ]
+  }
 ];
 
 export const productList = [
-  { id: 1, code: '90001', brand: '人工', name: '人工', specModel: '人工', budgetPrice: 0.00, costPrice: 0.00 },
-  { id: 2, code: '90076', brand: '云链', name: 'JD2020', specModel: 'JD2020', budgetPrice: 100.00, costPrice: 50.00 },
-  { id: 3, code: '90075', brand: '云链', name: 'JD2020', specModel: 'JD2020', budgetPrice: 100.00, costPrice: 50.00 },
-  { id: 4, code: '90074', brand: '云链', name: 'YJYS+10', specModel: 'YJYS+10', budgetPrice: 100.00, costPrice: 50.00 },
-  { id: 5, code: '90073', brand: '云链', name: 'BY-2J4', specModel: 'BY-2J4', budgetPrice: 100.00, costPrice: 50.00 },
-  { id: 6, code: '90072', brand: '云链', name: 'BY-2J4', specModel: 'BY-2J4', budgetPrice: 100.00, costPrice: 50.00 }
+  { id: 1, code: '90001', brand: '人工', name: '人工', specModel: '人工', budgetPrice: 0.0, costPrice: 0.0 },
+  { id: 2, code: '90076', brand: '云链', name: 'JD2020', specModel: 'JD2020', budgetPrice: 100.0, costPrice: 50.0 },
+  { id: 3, code: '90075', brand: '云链', name: 'JD2020', specModel: 'JD2020', budgetPrice: 100.0, costPrice: 50.0 },
+  { id: 4, code: '90074', brand: '云链', name: 'YJYS+10', specModel: 'YJYS+10', budgetPrice: 100.0, costPrice: 50.0 },
+  { id: 5, code: '90073', brand: '云链', name: 'BY-2J4', specModel: 'BY-2J4', budgetPrice: 100.0, costPrice: 50.0 },
+  { id: 6, code: '90072', brand: '云链', name: 'BY-2J4', specModel: 'BY-2J4', budgetPrice: 100.0, costPrice: 50.0 }
 ];
 
 /** 采购数据 */
 export const purchaseList = [
-  { id: 1, contractNo: 'CGHT-20240618-0000320', reqNo: '采购申请-20240618-0023', supplier: '成都云链技术有限公司', signDate: '2024-06-18', amount: 2888.00, paidAmount: 1944.00, unpaidAmount: 944.00, taxRate: 13, taxAmount: 332.55, inboundQty: 10, returnQty: 4.00 },
-  { id: 2, contractNo: 'CGHT-20240627-0000323', reqNo: '采购申请-20240627-0026', supplier: '上海集成制造公司', signDate: '2024-06-27', amount: 700.00, paidAmount: 700.00, unpaidAmount: 0, taxRate: 13, taxAmount: 80.53, inboundQty: 0, returnQty: 0 }
+  {
+    id: 1,
+    contractNo: 'CGHT-20240618-0000320',
+    reqNo: '采购申请-20240618-0023',
+    supplier: '成都云链技术有限公司',
+    signDate: '2024-06-18',
+    amount: 2888.0,
+    paidAmount: 1944.0,
+    unpaidAmount: 944.0,
+    taxRate: 13,
+    taxAmount: 332.55,
+    inboundQty: 10,
+    returnQty: 4.0
+  },
+  {
+    id: 2,
+    contractNo: 'CGHT-20240627-0000323',
+    reqNo: '采购申请-20240627-0026',
+    supplier: '上海集成制造公司',
+    signDate: '2024-06-27',
+    amount: 700.0,
+    paidAmount: 700.0,
+    unpaidAmount: 0,
+    taxRate: 13,
+    taxAmount: 80.53,
+    inboundQty: 0,
+    returnQty: 0
+  }
 ];
 
 export const purchaseStats = {
   totalOrders: 3,
-  totalAmount: 3608.00,
-  paidAmount: 2808.00,
-  unpaidAmount: 800.00,
+  totalAmount: 3608.0,
+  paidAmount: 2808.0,
+  unpaidAmount: 800.0,
   paymentRate: 77.83,
-  totalTax: 1948.00,
+  totalTax: 1948.0,
   inboundRate: 53.99
 };
 
 /** 分包数据 */
 export const subcontractList = [
-  { id: 1, contractNo: 'FBHT-0014', supplier: '成都云链IPaaS', signDate: '2025-09-27', amount: 2000.00, paidAmount: 1000.00, unpaidAmount: 1000.00, outputValue: 1750.00, progress: 75 },
-  { id: 2, contractNo: 'FBHT-0015', supplier: '成都云链IPaaS', signDate: '2025-09-20', amount: 750.00, paidAmount: 0, unpaidAmount: 750.00, outputValue: 0, progress: 0 }
+  {
+    id: 1,
+    contractNo: 'FBHT-0014',
+    supplier: '成都云链IPaaS',
+    signDate: '2025-09-27',
+    amount: 2000.0,
+    paidAmount: 1000.0,
+    unpaidAmount: 1000.0,
+    outputValue: 1750.0,
+    progress: 75
+  },
+  {
+    id: 2,
+    contractNo: 'FBHT-0015',
+    supplier: '成都云链IPaaS',
+    signDate: '2025-09-20',
+    amount: 750.0,
+    paidAmount: 0,
+    unpaidAmount: 750.0,
+    outputValue: 0,
+    progress: 0
+  }
 ];
 
 /** 计划/进度数据 */
@@ -254,19 +605,97 @@ export const progressStats = {
   planEndDate: '2024-11-24',
   totalDays: 220,
   usedDays: 80,
-  planCost: 3559.00,
+  planCost: 3559.0,
   actualCost: 366487.04,
-  costVariance: 52.00,
-  scheduleVariance: 8340.00
+  costVariance: 52.0,
+  scheduleVariance: 8340.0
 };
 
 export const wbsList = [
-  { id: 1, name: '1. 项目启动', level: 1, status: '已完成', weight: 0, planStart: '2024-01-20', planEnd: '2024-02-28', actualStart: '2024-01-20', actualEnd: '2024-02-28', assignee: '超级用户', keyNode: '正常', progress: 100 },
-  { id: 2, name: '1.1. 业务模型功能需求管理', level: 2, status: '正常', weight: 0, planStart: '2024-04-15', planEnd: '2024-04-15', actualStart: '2024-04-16', actualEnd: '2024-04-16', assignee: 'PMO', keyNode: '正常', progress: 100 },
-  { id: 3, name: '1.2. 需求及功能文档', level: 2, status: '正常', weight: 0, planStart: '2024-02-28', planEnd: '2024-03-15', actualStart: '2024-02-28', actualEnd: '2024-03-15', assignee: 'PMO', keyNode: '正常', progress: 100 },
-  { id: 4, name: '2. 设计阶段', level: 1, status: '进行中', weight: 0, planStart: '2024-06-14', planEnd: '2024-06-14', actualStart: '2024-06-16', actualEnd: '', assignee: '超级用户', keyNode: '正常', progress: 50 },
-  { id: 5, name: '3. 开发阶段', level: 1, status: '未开始', weight: 0, planStart: '2024-08-15', planEnd: '2025-08-15', actualStart: '', actualEnd: '', assignee: '', keyNode: '正常', progress: 0 },
-  { id: 6, name: '4. 测试阶段', level: 1, status: '未开始', weight: 0, planStart: '2024-09-15', planEnd: '2025-09-15', actualStart: '', actualEnd: '', assignee: '', keyNode: '正常', progress: 0 }
+  {
+    id: 1,
+    name: '1. 项目启动',
+    level: 1,
+    status: '已完成',
+    weight: 0,
+    planStart: '2024-01-20',
+    planEnd: '2024-02-28',
+    actualStart: '2024-01-20',
+    actualEnd: '2024-02-28',
+    assignee: '超级用户',
+    keyNode: '正常',
+    progress: 100
+  },
+  {
+    id: 2,
+    name: '1.1. 业务模型功能需求管理',
+    level: 2,
+    status: '正常',
+    weight: 0,
+    planStart: '2024-04-15',
+    planEnd: '2024-04-15',
+    actualStart: '2024-04-16',
+    actualEnd: '2024-04-16',
+    assignee: 'PMO',
+    keyNode: '正常',
+    progress: 100
+  },
+  {
+    id: 3,
+    name: '1.2. 需求及功能文档',
+    level: 2,
+    status: '正常',
+    weight: 0,
+    planStart: '2024-02-28',
+    planEnd: '2024-03-15',
+    actualStart: '2024-02-28',
+    actualEnd: '2024-03-15',
+    assignee: 'PMO',
+    keyNode: '正常',
+    progress: 100
+  },
+  {
+    id: 4,
+    name: '2. 设计阶段',
+    level: 1,
+    status: '进行中',
+    weight: 0,
+    planStart: '2024-06-14',
+    planEnd: '2024-06-14',
+    actualStart: '2024-06-16',
+    actualEnd: '',
+    assignee: '超级用户',
+    keyNode: '正常',
+    progress: 50
+  },
+  {
+    id: 5,
+    name: '3. 开发阶段',
+    level: 1,
+    status: '未开始',
+    weight: 0,
+    planStart: '2024-08-15',
+    planEnd: '2025-08-15',
+    actualStart: '',
+    actualEnd: '',
+    assignee: '',
+    keyNode: '正常',
+    progress: 0
+  },
+  {
+    id: 6,
+    name: '4. 测试阶段',
+    level: 1,
+    status: '未开始',
+    weight: 0,
+    planStart: '2024-09-15',
+    planEnd: '2025-09-15',
+    actualStart: '',
+    actualEnd: '',
+    assignee: '',
+    keyNode: '正常',
+    progress: 0
+  }
 ];
 
 /** 工时数据 */
@@ -285,28 +714,171 @@ export const workhourPieData = [
 ];
 
 export const workhourList = [
-  { id: 1, date: '2024-06-16', reporter: 'PMO', level1: '项目启动', level2: '业务模型功能需求管理', level3: '业务架构功能需求管理', level4: '业务架构功能需求管理', content: '需求调研', workHour: 4.00, overtime: 0.00, total: 4.00 },
-  { id: 2, date: '2024-06-16', reporter: 'PMO', level1: '项目启动', level2: '需求及功能文档', level3: '需求及功能文档', level4: '原型及产品需求文档', content: '编写需求文档', workHour: 4.00, overtime: 1.00, total: 5.00 },
-  { id: 3, date: '2024-06-18', reporter: 'PMO', level1: '设计阶段', level2: '概要设计', level3: '软件及产品概要设计', level4: '产品原型设计', content: '原型设计', workHour: 4.00, overtime: 0.00, total: 4.00 },
-  { id: 4, date: '2024-06-18', reporter: 'PMO', level1: '设计阶段', level2: '概要设计', level3: '软件及产品概要设计', level4: '方案设计', content: '方案编写', workHour: 12.00, overtime: 2.00, total: 14.00 },
-  { id: 5, date: '2024-09-27 15:00:00', reporter: '超级用户', level1: '设计', level2: 'UI设计', level3: '方案设计', level4: '方案设计', content: 'UI设计', workHour: 22.00, overtime: 0.00, total: 22.00 }
+  {
+    id: 1,
+    date: '2024-06-16',
+    reporter: 'PMO',
+    level1: '项目启动',
+    level2: '业务模型功能需求管理',
+    level3: '业务架构功能需求管理',
+    level4: '业务架构功能需求管理',
+    content: '需求调研',
+    workHour: 4.0,
+    overtime: 0.0,
+    total: 4.0
+  },
+  {
+    id: 2,
+    date: '2024-06-16',
+    reporter: 'PMO',
+    level1: '项目启动',
+    level2: '需求及功能文档',
+    level3: '需求及功能文档',
+    level4: '原型及产品需求文档',
+    content: '编写需求文档',
+    workHour: 4.0,
+    overtime: 1.0,
+    total: 5.0
+  },
+  {
+    id: 3,
+    date: '2024-06-18',
+    reporter: 'PMO',
+    level1: '设计阶段',
+    level2: '概要设计',
+    level3: '软件及产品概要设计',
+    level4: '产品原型设计',
+    content: '原型设计',
+    workHour: 4.0,
+    overtime: 0.0,
+    total: 4.0
+  },
+  {
+    id: 4,
+    date: '2024-06-18',
+    reporter: 'PMO',
+    level1: '设计阶段',
+    level2: '概要设计',
+    level3: '软件及产品概要设计',
+    level4: '方案设计',
+    content: '方案编写',
+    workHour: 12.0,
+    overtime: 2.0,
+    total: 14.0
+  },
+  {
+    id: 5,
+    date: '2024-09-27 15:00:00',
+    reporter: '超级用户',
+    level1: '设计',
+    level2: 'UI设计',
+    level3: '方案设计',
+    level4: '方案设计',
+    content: 'UI设计',
+    workHour: 22.0,
+    overtime: 0.0,
+    total: 22.0
+  }
 ];
 
 /** 质量数据 */
 export const qualityIssueList = [
-  { id: 1, type: '电机问题', checkItem: '检查项', description: '整改问题描述', requirement: '恢复正常运转', planDate: '2025-12-25', actualDate: '2025-12-25', status: '已修复', images: ['电机问题.jpg'] },
-  { id: 2, type: '电机故障', checkItem: '电机故障', description: '电机故障', requirement: '恢复正常', planDate: '2025-12-25', actualDate: '', status: '整改中', images: [] }
+  {
+    id: 1,
+    type: '电机问题',
+    checkItem: '检查项',
+    description: '整改问题描述',
+    requirement: '恢复正常运转',
+    planDate: '2025-12-25',
+    actualDate: '2025-12-25',
+    status: '已修复',
+    images: ['电机问题.jpg']
+  },
+  {
+    id: 2,
+    type: '电机故障',
+    checkItem: '电机故障',
+    description: '电机故障',
+    requirement: '恢复正常',
+    planDate: '2025-12-25',
+    actualDate: '',
+    status: '整改中',
+    images: []
+  }
 ];
 
 /** 风险数据 */
 export const riskList = [
-  { id: 1, level: '高', category: '进度延期风险', description: '设计工作【参数建模】计划完成日期为2024年12月15日，进度已超期。', owner: '项目部负责人', status: '处理中', reporter: '超级用户', createdAt: '2024-12-16' },
-  { id: 2, level: '中', category: '进度延期风险', description: '设计工作【设备布置图】计划完成日期为2024年11月15日，进度已超期。', owner: '项目部负责人', status: '处理中', reporter: '超级用户', createdAt: '2024-11-20' },
-  { id: 3, level: '中', category: '进度延期风险', description: '合同编号：IPD20240418-00047-0001 进度已超期', owner: '项目部负责人', status: '已关闭', reporter: '系统', createdAt: '2024-10-01' },
-  { id: 4, level: '中', category: '进度延期风险', description: '合同编号：IPD20240418-00047-0001 进度已超期', owner: '项目部负责人', status: '处理中', reporter: '系统', createdAt: '2024-09-15' },
-  { id: 5, level: '低', category: '进度延期风险', description: '设计工作【设备布置图】计划完成日期为2024年11月15日，进度已超期。', owner: '项目部负责人', status: '已关闭', reporter: '超级用户', createdAt: '2024-11-10' },
-  { id: 6, level: '低', category: '成本超支风险', description: '此阶段的保证金金额超预算', owner: '财务部', status: '监控中', reporter: '系统', createdAt: '2024-08-20' },
-  { id: 7, level: '低', category: '质量风险', description: '部分供应商交付质量不稳定', owner: '采购部', status: '监控中', reporter: '质检员', createdAt: '2024-07-15' }
+  {
+    id: 1,
+    level: '高',
+    category: '进度延期风险',
+    description: '设计工作【参数建模】计划完成日期为2024年12月15日，进度已超期。',
+    owner: '项目部负责人',
+    status: '处理中',
+    reporter: '超级用户',
+    createdAt: '2024-12-16'
+  },
+  {
+    id: 2,
+    level: '中',
+    category: '进度延期风险',
+    description: '设计工作【设备布置图】计划完成日期为2024年11月15日，进度已超期。',
+    owner: '项目部负责人',
+    status: '处理中',
+    reporter: '超级用户',
+    createdAt: '2024-11-20'
+  },
+  {
+    id: 3,
+    level: '中',
+    category: '进度延期风险',
+    description: '合同编号：IPD20240418-00047-0001 进度已超期',
+    owner: '项目部负责人',
+    status: '已关闭',
+    reporter: '系统',
+    createdAt: '2024-10-01'
+  },
+  {
+    id: 4,
+    level: '中',
+    category: '进度延期风险',
+    description: '合同编号：IPD20240418-00047-0001 进度已超期',
+    owner: '项目部负责人',
+    status: '处理中',
+    reporter: '系统',
+    createdAt: '2024-09-15'
+  },
+  {
+    id: 5,
+    level: '低',
+    category: '进度延期风险',
+    description: '设计工作【设备布置图】计划完成日期为2024年11月15日，进度已超期。',
+    owner: '项目部负责人',
+    status: '已关闭',
+    reporter: '超级用户',
+    createdAt: '2024-11-10'
+  },
+  {
+    id: 6,
+    level: '低',
+    category: '成本超支风险',
+    description: '此阶段的保证金金额超预算',
+    owner: '财务部',
+    status: '监控中',
+    reporter: '系统',
+    createdAt: '2024-08-20'
+  },
+  {
+    id: 7,
+    level: '低',
+    category: '质量风险',
+    description: '部分供应商交付质量不稳定',
+    owner: '采购部',
+    status: '监控中',
+    reporter: '质检员',
+    createdAt: '2024-07-15'
+  }
 ];
 
 export const riskStats = {
@@ -329,25 +901,89 @@ export const documentStats = [
 ];
 
 export const documentCategoryTree = [
-  { id: '1', name: '全部设计', children: [
-    { id: '1-1', name: '集成设计' },
-    { id: '1-2', name: '00合同及技术附件' },
-    { id: '1-3', name: '01开工报告' },
-    { id: '1-4', name: '02安全培训记录' },
-    { id: '1-5', name: '03施工记录' },
-    { id: '1-6', name: '04客户发文' },
-    { id: '1-7', name: '05周例会记录' },
-    { id: '1-8', name: '06报验资料' }
-  ]}
+  {
+    id: '1',
+    name: '全部设计',
+    children: [
+      { id: '1-1', name: '集成设计' },
+      { id: '1-2', name: '00合同及技术附件' },
+      { id: '1-3', name: '01开工报告' },
+      { id: '1-4', name: '02安全培训记录' },
+      { id: '1-5', name: '03施工记录' },
+      { id: '1-6', name: '04客户发文' },
+      { id: '1-7', name: '05周例会记录' },
+      { id: '1-8', name: '06报验资料' }
+    ]
+  }
 ];
 
 export const documentList = [
-  { id: 1, category: '集成设计', subCategory: '集成设计', name: '集成设计方案', type: '方案', uploader: '超级用户', uploadTime: '2024年06月20日09时27分', size: '2.5MB', status: '已归档' },
-  { id: 2, category: '集成设计', subCategory: '方案设计', name: '方案设计', type: '方案', uploader: '方案设计.md', uploadTime: '2024年06月20日09时27分', size: '1.8MB', status: '已归档' },
-  { id: 3, category: '00合同及技术附件', subCategory: '签字盖章版合同', name: '签字盖章版合同', type: '合同', uploader: '超级用户', uploadTime: '2024年06月19日15时30分', size: '3.2MB', status: '待归档' },
-  { id: 4, category: '00合同及技术附件', subCategory: '技术附件', name: '技术附件', type: '附件', uploader: '技术部', uploadTime: '2024年06月18日14时00分', size: '4.1MB', status: '已归档' },
-  { id: 5, category: '01开工报告', subCategory: '开工报告', name: '01内部开工会议', type: '报告', uploader: 'PMO', uploadTime: '2024年06月15日10时00分', size: '0.8MB', status: '已归档' },
-  { id: 6, category: '02件开工报告', subCategory: '外部开工报告', name: '02外部开工报告', type: '报告', uploader: 'PMO', uploadTime: '2024年06月16日09时00分', size: '1.2MB', status: '已归档' }
+  {
+    id: 1,
+    category: '集成设计',
+    subCategory: '集成设计',
+    name: '集成设计方案',
+    type: '方案',
+    uploader: '超级用户',
+    uploadTime: '2024年06月20日09时27分',
+    size: '2.5MB',
+    status: '已归档'
+  },
+  {
+    id: 2,
+    category: '集成设计',
+    subCategory: '方案设计',
+    name: '方案设计',
+    type: '方案',
+    uploader: '方案设计.md',
+    uploadTime: '2024年06月20日09时27分',
+    size: '1.8MB',
+    status: '已归档'
+  },
+  {
+    id: 3,
+    category: '00合同及技术附件',
+    subCategory: '签字盖章版合同',
+    name: '签字盖章版合同',
+    type: '合同',
+    uploader: '超级用户',
+    uploadTime: '2024年06月19日15时30分',
+    size: '3.2MB',
+    status: '待归档'
+  },
+  {
+    id: 4,
+    category: '00合同及技术附件',
+    subCategory: '技术附件',
+    name: '技术附件',
+    type: '附件',
+    uploader: '技术部',
+    uploadTime: '2024年06月18日14时00分',
+    size: '4.1MB',
+    status: '已归档'
+  },
+  {
+    id: 5,
+    category: '01开工报告',
+    subCategory: '开工报告',
+    name: '01内部开工会议',
+    type: '报告',
+    uploader: 'PMO',
+    uploadTime: '2024年06月15日10时00分',
+    size: '0.8MB',
+    status: '已归档'
+  },
+  {
+    id: 6,
+    category: '02件开工报告',
+    subCategory: '外部开工报告',
+    name: '02外部开工报告',
+    type: '报告',
+    uploader: 'PMO',
+    uploadTime: '2024年06月16日09时00分',
+    size: '1.2MB',
+    status: '已归档'
+  }
 ];
 
 /** 售后数据 */
@@ -364,37 +1000,168 @@ export const aftersalePieData = [
 ];
 
 export const aftersaleList = [
-  { id: 1, orderNo: '售后工单-20240927-0045', type: '设备故障', level: '一般', date: '2024/9/27 14:54:27', reporter: '系统管理员', handler: '张总', category: '系统故障', priority: '普通', status: '处理完成', workHour: 28.00 },
-  { id: 2, orderNo: '售后工单-20240927-0046', type: '设备故障', level: '一般', date: '2024/9/27 15:30:03', reporter: '超级用户', handler: '张总', category: '设备故障', priority: '普通', status: '处理完成', workHour: 42.00 },
-  { id: 3, orderNo: '售后工单-20240927-0047', type: '设备直连', level: '一般', date: '2024/9/28 15:56:03', reporter: 'PMO', handler: '张总', category: '其他', priority: '普通', status: '处理完成', workHour: 24.00 }
+  {
+    id: 1,
+    orderNo: '售后工单-20240927-0045',
+    type: '设备故障',
+    level: '一般',
+    date: '2024/9/27 14:54:27',
+    reporter: '系统管理员',
+    handler: '张总',
+    category: '系统故障',
+    priority: '普通',
+    status: '处理完成',
+    workHour: 28.0
+  },
+  {
+    id: 2,
+    orderNo: '售后工单-20240927-0046',
+    type: '设备故障',
+    level: '一般',
+    date: '2024/9/27 15:30:03',
+    reporter: '超级用户',
+    handler: '张总',
+    category: '设备故障',
+    priority: '普通',
+    status: '处理完成',
+    workHour: 42.0
+  },
+  {
+    id: 3,
+    orderNo: '售后工单-20240927-0047',
+    type: '设备直连',
+    level: '一般',
+    date: '2024/9/28 15:56:03',
+    reporter: 'PMO',
+    handler: '张总',
+    category: '其他',
+    priority: '普通',
+    status: '处理完成',
+    workHour: 24.0
+  }
 ];
 
 /** 问题数据 */
 export const issueList = [
-  { id: 1, title: '电机异响问题', type: '设备问题', level: '高', status: '处理中', reporter: '质检员', handler: '维修组', createdAt: '2024-09-15', deadline: '2024-09-25' },
-  { id: 2, title: '软件兼容性问题', type: '软件问题', level: '中', status: '已解决', reporter: '测试员', handler: '开发组', createdAt: '2024-09-10', deadline: '2024-09-20' },
-  { id: 3, title: '材料延期到货', type: '供应链问题', level: '高', status: '处理中', reporter: '采购员', handler: '供应商', createdAt: '2024-09-18', deadline: '2024-09-28' }
+  {
+    id: 1,
+    title: '电机异响问题',
+    type: '设备问题',
+    level: '高',
+    status: '处理中',
+    reporter: '质检员',
+    handler: '维修组',
+    createdAt: '2024-09-15',
+    deadline: '2024-09-25'
+  },
+  {
+    id: 2,
+    title: '软件兼容性问题',
+    type: '软件问题',
+    level: '中',
+    status: '已解决',
+    reporter: '测试员',
+    handler: '开发组',
+    createdAt: '2024-09-10',
+    deadline: '2024-09-20'
+  },
+  {
+    id: 3,
+    title: '材料延期到货',
+    type: '供应链问题',
+    level: '高',
+    status: '处理中',
+    reporter: '采购员',
+    handler: '供应商',
+    createdAt: '2024-09-18',
+    deadline: '2024-09-28'
+  }
 ];
 
 /** 收款数据 */
 export const receivableList = [
-  { id: 1, planNo: 'SKJH-001', contractNo: '销售合同-0001', stage: '预付款', amount: 120000, dueDate: '2024-06-25', actualDate: '2024-06-28', status: '已收款', invoiceNo: 'INV-2024-06-001' },
-  { id: 2, planNo: 'SKJH-002', contractNo: '销售合同-0001', stage: '进度款', amount: 300000, dueDate: '2024-09-30', actualDate: '-', status: '待收款', invoiceNo: '-' },
-  { id: 3, planNo: 'SKJH-003', contractNo: '销售合同-0001', stage: '验收款', amount: 180000, dueDate: '2024-12-31', actualDate: '-', status: '未到期', invoiceNo: '-' }
+  {
+    id: 1,
+    planNo: 'SKJH-001',
+    contractNo: '销售合同-0001',
+    stage: '预付款',
+    amount: 120000,
+    dueDate: '2024-06-25',
+    actualDate: '2024-06-28',
+    status: '已收款',
+    invoiceNo: 'INV-2024-06-001'
+  },
+  {
+    id: 2,
+    planNo: 'SKJH-002',
+    contractNo: '销售合同-0001',
+    stage: '进度款',
+    amount: 300000,
+    dueDate: '2024-09-30',
+    actualDate: '-',
+    status: '待收款',
+    invoiceNo: '-'
+  },
+  {
+    id: 3,
+    planNo: 'SKJH-003',
+    contractNo: '销售合同-0001',
+    stage: '验收款',
+    amount: 180000,
+    dueDate: '2024-12-31',
+    actualDate: '-',
+    status: '未到期',
+    invoiceNo: '-'
+  }
 ];
 
 /** 付款数据 */
 export const payableList = [
-  { id: 1, planNo: 'FKJH-001', contractNo: '采购合同-0003', stage: '预付款', amount: 24000, dueDate: '2024-06-15', actualDate: '2024-06-16', status: '已付款' },
-  { id: 2, planNo: 'FKJH-002', contractNo: '采购合同-0003', stage: '到货款', amount: 40000, dueDate: '2024-08-20', actualDate: '-', status: '待付款' },
-  { id: 3, planNo: 'FKJH-003', contractNo: 'EPC合同-0003', stage: '预付款', amount: 60000, dueDate: '2024-06-10', actualDate: '2024-06-12', status: '已付款' }
+  {
+    id: 1,
+    planNo: 'FKJH-001',
+    contractNo: '采购合同-0003',
+    stage: '预付款',
+    amount: 24000,
+    dueDate: '2024-06-15',
+    actualDate: '2024-06-16',
+    status: '已付款'
+  },
+  {
+    id: 2,
+    planNo: 'FKJH-002',
+    contractNo: '采购合同-0003',
+    stage: '到货款',
+    amount: 40000,
+    dueDate: '2024-08-20',
+    actualDate: '-',
+    status: '待付款'
+  },
+  {
+    id: 3,
+    planNo: 'FKJH-003',
+    contractNo: 'EPC合同-0003',
+    stage: '预付款',
+    amount: 60000,
+    dueDate: '2024-06-10',
+    actualDate: '2024-06-12',
+    status: '已付款'
+  }
 ];
 
 /** 费用数据 */
 export const expenseList = [
   { id: 1, type: '差旅费', amount: 8500, applicant: '超级用户', date: '2024-06-20', status: '已报销', dept: '项目部' },
   { id: 2, type: '招待费', amount: 3200, applicant: '赵天瑜', date: '2024-06-18', status: '已报销', dept: '商务部' },
-  { id: 3, type: '办公费', amount: 1500, applicant: '系统管理员', date: '2024-06-15', status: '审批中', dept: '综合部' },
+  {
+    id: 3,
+    type: '办公费',
+    amount: 1500,
+    applicant: '系统管理员',
+    date: '2024-06-15',
+    status: '审批中',
+    dept: '综合部'
+  },
   { id: 4, type: '交通费', amount: 2800, applicant: '超级用户', date: '2024-06-25', status: '待提交', dept: '项目部' }
 ];
 
@@ -424,7 +1191,7 @@ export const projectKickoffForm = {
   projectName: '工厂MES系统集成项目',
   projectNo: 'IPD20240618-00047',
   customerName: '云链技术有限公司',
-  projectAmount: 820000.00,
+  projectAmount: 820000.0,
   projectType: '软件件',
   projectManager: '点击选择项目经理',
   projectTarget: '2024-06-26',

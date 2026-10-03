@@ -2,8 +2,8 @@
  * 应用分组管理测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse } from './mocks';
 
 vi.mock('@/service/api/onlineform/application', () => ({
@@ -11,17 +11,17 @@ vi.mock('@/service/api/onlineform/application', () => ({
   fetchApplicationGroupDetail: vi.fn(),
   createApplicationGroup: vi.fn(),
   updateApplicationGroup: vi.fn(),
-  deleteApplicationGroup: vi.fn(),
+  deleteApplicationGroup: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/onlineform/application/group', name: 'app-group', component: { template: '<div>AppGroup</div>' } },
+  { path: '/onlineform/application/group', name: 'app-group', component: { template: '<div>AppGroup</div>' } }
 ];
 
 const mockGroupTree = [
   { id: '1', groupName: '分组A', parentId: null, children: [{ id: '2', groupName: '子分组A1', parentId: '1' }] },
-  { id: '3', groupName: '分组B', parentId: null },
+  { id: '3', groupName: '分组B', parentId: null }
 ];
 
 describe('应用分组 - 页面加载', () => {
@@ -149,7 +149,7 @@ describe('应用分组 - 树形数据处理', () => {
       for (const node of data) {
         result.push({ label: prefix + node.groupName, key: node.id });
         if (node.children && node.children.length > 0) {
-          result.push(...transformTreeOptions(node.children, prefix + '  '));
+          result.push(...transformTreeOptions(node.children, `${prefix}  `));
         }
       }
       return result;

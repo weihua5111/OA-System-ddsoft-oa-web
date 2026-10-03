@@ -4,9 +4,8 @@
  *
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ==================== Mock API ====================
 vi.mock('@/service/api/workflow', () => ({
@@ -161,11 +160,9 @@ describe('Workflow TaskMini Index - 任务筛选测试', () => {
 describe('Workflow TaskMini Index - 任务排序测试', () => {
   it('应正确按优先级排序', () => {
     const priorityOrder = { urgent: 0, high: 1, normal: 2, low: 3 };
-    
+
     const sortByPriority = (tasks: typeof mockMiniTaskList.data) => {
-      return [...tasks].sort((a, b) => 
-        (priorityOrder[a.priority] || 2) - (priorityOrder[b.priority] || 2)
-      );
+      return [...tasks].sort((a, b) => (priorityOrder[a.priority] || 2) - (priorityOrder[b.priority] || 2));
     };
 
     const sorted = sortByPriority(mockMiniTaskList.data);
@@ -174,9 +171,7 @@ describe('Workflow TaskMini Index - 任务排序测试', () => {
 
   it('应正确按截止日期排序', () => {
     const sortByDeadline = (tasks: typeof mockMiniTaskList.data) => {
-      return [...tasks].sort((a, b) => 
-        new Date(a.deadline).getTime() - new Date(b.deadline).getTime()
-      );
+      return [...tasks].sort((a, b) => new Date(a.deadline).getTime() - new Date(b.deadline).getTime());
     };
 
     const sorted = sortByDeadline(mockMiniTaskList.data);
@@ -244,7 +239,7 @@ describe('Workflow TaskMini Index - 状态管理测试', () => {
   });
 
   it('应正确管理选中任务状态', () => {
-    const selectedTask = ref<null | typeof mockMiniTaskList.data[0]>(null);
+    const selectedTask = ref<null | (typeof mockMiniTaskList.data)[0]>(null);
     expect(selectedTask.value).toBeNull();
 
     selectedTask.value = mockMiniTaskList.data[0];
@@ -289,7 +284,7 @@ describe('Workflow TaskMini Index - 任务操作测试', () => {
     const editTask = (
       tasks: typeof mockMiniTaskList.data,
       taskId: string,
-      updates: Partial<typeof mockMiniTaskList.data[0]>
+      updates: Partial<(typeof mockMiniTaskList.data)[0]>
     ) => {
       const task = tasks.find(t => t.id === taskId);
       if (task) Object.assign(task, updates);

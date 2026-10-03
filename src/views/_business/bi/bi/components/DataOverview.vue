@@ -4,9 +4,8 @@
  * 展示关键数据指标的卡片式概览
  * 使用 ECharts 展示环形进度
  */
-import { computed, ref, onMounted, watch } from 'vue';
-import { NCard, NGrid, NGi, NIcon, NSpin, NSpace, NTooltip } from 'naive-ui';
-
+import { computed, onMounted, ref, watch } from 'vue';
+import { NCard, NGi, NGrid, NIcon, NSpace, NSpin, NTooltip } from 'naive-ui';
 import * as echarts from 'echarts';
 import type { OverviewData } from '@/types/api/bi';
 
@@ -158,7 +157,7 @@ const formatRound = (value: number) => {
     <!-- 主要指标卡片行 -->
     <NGrid :cols="4" :x-gap="16" :y-gap="16" class="primary-cards">
       <NGi>
-        <NCard :bordered="false" style="border-radius: 12px;" body-style="padding: 20px;">
+        <NCard :bordered="false" style="border-radius: 12px" body-style="padding: 20px;">
           <div class="overview-card">
             <div class="card-icon gradient-blue">
               <NIcon :component="ConstructOutline" :size="26" aria-hidden="true" />
@@ -171,7 +170,7 @@ const formatRound = (value: number) => {
         </NCard>
       </NGi>
       <NGi>
-        <NCard :bordered="false" style="border-radius: 12px;" body-style="padding: 20px;">
+        <NCard :bordered="false" style="border-radius: 12px" body-style="padding: 20px;">
           <div class="overview-card">
             <div class="card-icon gradient-green">
               <NIcon :component="TrendingUpOutline" :size="26" aria-hidden="true" />
@@ -184,7 +183,7 @@ const formatRound = (value: number) => {
         </NCard>
       </NGi>
       <NGi>
-        <NCard :bordered="false" style="border-radius: 12px;" body-style="padding: 20px;">
+        <NCard :bordered="false" style="border-radius: 12px" body-style="padding: 20px;">
           <div class="overview-card">
             <div class="card-icon gradient-purple">
               <NIcon :component="CheckmarkCircleOutline" :size="26" aria-hidden="true" />
@@ -197,7 +196,7 @@ const formatRound = (value: number) => {
         </NCard>
       </NGi>
       <NGi>
-        <NCard :bordered="false" style="border-radius: 12px;" body-style="padding: 20px;">
+        <NCard :bordered="false" style="border-radius: 12px" body-style="padding: 20px;">
           <div class="overview-card">
             <div class="card-icon gradient-orange">
               <NIcon :component="AlertCircleOutline" :size="26" aria-hidden="true" />
@@ -214,7 +213,7 @@ const formatRound = (value: number) => {
     <!-- 任务指标卡片行 -->
     <NGrid :cols="4" :x-gap="16" :y-gap="16" class="task-cards">
       <NGi>
-        <NCard :bordered="false" style="border-radius: 12px;" body-style="padding: 20px;">
+        <NCard :bordered="false" style="border-radius: 12px" body-style="padding: 20px;">
           <div class="overview-card">
             <div class="card-icon gradient-cyan">
               <NIcon :component="AnalyticsOutline" :size="26" aria-hidden="true" />
@@ -227,7 +226,7 @@ const formatRound = (value: number) => {
         </NCard>
       </NGi>
       <NGi>
-        <NCard :bordered="false" style="border-radius: 12px;" body-style="padding: 20px;">
+        <NCard :bordered="false" style="border-radius: 12px" body-style="padding: 20px;">
           <div class="overview-card">
             <div class="card-icon gradient-teal">
               <NIcon :component="CheckmarkCircleOutline" :size="26" aria-hidden="true" />
@@ -240,7 +239,7 @@ const formatRound = (value: number) => {
         </NCard>
       </NGi>
       <NGi>
-        <NCard :bordered="false" style="border-radius: 12px;" body-style="padding: 20px;">
+        <NCard :bordered="false" style="border-radius: 12px" body-style="padding: 20px;">
           <div class="overview-card">
             <div class="card-icon gradient-pink">
               <NIcon :component="TimeOutline" :size="26" aria-hidden="true" />
@@ -253,7 +252,7 @@ const formatRound = (value: number) => {
         </NCard>
       </NGi>
       <NGi>
-        <NCard :bordered="false" style="border-radius: 12px;" body-style="padding: 20px;">
+        <NCard :bordered="false" style="border-radius: 12px" body-style="padding: 20px;">
           <div class="overview-card">
             <div class="card-icon gradient-red">
               <NIcon :component="AlertCircleOutline" :size="26" aria-hidden="true" />
@@ -270,20 +269,18 @@ const formatRound = (value: number) => {
     <!-- 效率指标环形图 -->
     <NGrid :cols="3" :x-gap="16" :y-gap="16" class="rate-cards">
       <NGi>
-        <NCard title="任务完成率" :bordered="false" style="border-radius: 12px;" body-style="padding: 16px;">
+        <NCard title="任务完成率" :bordered="false" style="border-radius: 12px" body-style="padding: 16px;">
           <div class="chart-container">
             <div ref="completionChartRef" class="ring-chart"></div>
             <div class="chart-detail">
               <div class="detail-label">已完成 / 总任务</div>
-              <div class="detail-value">
-                {{ data.completedTasks }} / {{ data.totalTasks }}
-              </div>
+              <div class="detail-value">{{ data.completedTasks }} / {{ data.totalTasks }}</div>
             </div>
           </div>
         </NCard>
       </NGi>
       <NGi>
-        <NCard title="团队效率" :bordered="false" style="border-radius: 12px;" body-style="padding: 16px;">
+        <NCard title="团队效率" :bordered="false" style="border-radius: 12px" body-style="padding: 16px;">
           <div class="chart-container">
             <div ref="efficiencyChartRef" class="ring-chart"></div>
             <div class="chart-detail">
@@ -294,14 +291,12 @@ const formatRound = (value: number) => {
         </NCard>
       </NGi>
       <NGi>
-        <NCard title="准时完成率" :bordered="false" style="border-radius: 12px;" body-style="padding: 16px;">
+        <NCard title="准时完成率" :bordered="false" style="border-radius: 12px" body-style="padding: 16px;">
           <div class="chart-container">
             <div ref="onTimeChartRef" class="ring-chart"></div>
             <div class="chart-detail">
               <div class="detail-label">按时完成任务数</div>
-              <div class="detail-value">
-                {{ formatRound((data.onTimeRate / 100) * data.completedTasks) }} 项
-              </div>
+              <div class="detail-value">{{ formatRound((data.onTimeRate / 100) * data.completedTasks) }} 项</div>
             </div>
           </div>
         </NCard>

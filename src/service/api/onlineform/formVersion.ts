@@ -1,10 +1,10 @@
-﻿/**
+/**
  * 表单版本管理 API
  * 模块: flowengine-onlineform
  * 功能: 版本对比、版本锁定、版本标签管理
  */
-import { request } from '@/service/request';
 import type { AxiosRequestConfig } from 'axios';
+import { request } from '@/service/request';
 
 // ==================== 类型定义 ====================
 
@@ -130,7 +130,7 @@ export const TAG_COLORS = [
   { label: '紫色', value: '#722ed1' },
   { label: '粉色', value: '#eb2f96' },
   { label: '青色', value: '#13c2c2' },
-  { label: '灰色', value: '#8c8c8c' },
+  { label: '灰色', value: '#8c8c8c' }
 ];
 
 // ==================== API 函数 ====================
@@ -146,34 +146,29 @@ export async function getVersionHistory(
   return request<PageResult<VersionHistoryRecord>>({
     url: `/formVersion/${formId}/history`,
     method: 'get',
-    params: { pageNo, pageSize },
+    params: { pageNo, pageSize }
   });
 }
 
 /**
  * 获取版本详情
  */
-export async function getVersionDetail(
-  formId: string,
-  versionNo: number
-): Promise<VersionHistoryRecord> {
+export async function getVersionDetail(formId: string, versionNo: number): Promise<VersionHistoryRecord> {
   return request<VersionHistoryRecord>({
     url: `/formVersion/${formId}/detail`,
     method: 'get',
-    params: { versionNo },
+    params: { versionNo }
   });
 }
 
 /**
  * 对比两个版本
  */
-export async function compareVersions(
-  data: VersionDiffRequest
-): Promise<VersionDiffResult> {
+export async function compareVersions(data: VersionDiffRequest): Promise<VersionDiffResult> {
   return request<VersionDiffResult>({
     url: '/formVersion/diff',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -188,50 +183,40 @@ export async function getDiffHistory(
   return request<PageResult<VersionDiffHistory>>({
     url: `/formVersion/${formId}/diffHistory`,
     method: 'get',
-    params: { pageNo, pageSize },
+    params: { pageNo, pageSize }
   });
 }
 
 /**
  * 预览版本差异高亮
  */
-export async function previewVersionDiff(
-  formId: string,
-  versionNo: number,
-  compareVersion?: number
-): Promise<any> {
+export async function previewVersionDiff(formId: string, versionNo: number, compareVersion?: number): Promise<any> {
   return request({
     url: `/formVersion/${formId}/previewDiff`,
     method: 'get',
-    params: { versionNo, compareVersion },
+    params: { versionNo, compareVersion }
   });
 }
 
 /**
  * 恢复版本
  */
-export async function restoreVersion(
-  formId: string,
-  versionNo: number
-): Promise<number> {
+export async function restoreVersion(formId: string, versionNo: number): Promise<number> {
   return request<number>({
     url: `/formVersion/${formId}/restore`,
     method: 'post',
-    params: { versionNo },
+    params: { versionNo }
   });
 }
 
 /**
  * 批量删除版本
  */
-export async function batchDeleteVersions(
-  formId: string,
-  versionNos: number[]
-): Promise<number> {
+export async function batchDeleteVersions(formId: string, versionNos: number[]): Promise<number> {
   return request<number>({
     url: `/formVersion/${formId}/batch`,
     method: 'delete',
-    data: versionNos,
+    data: versionNos
   });
 }
 
@@ -240,43 +225,33 @@ export async function batchDeleteVersions(
 /**
  * 锁定版本
  */
-export async function lockVersion(
-  formId: string,
-  versionNo: number,
-  reason?: string
-): Promise<void> {
+export async function lockVersion(formId: string, versionNo: number, reason?: string): Promise<void> {
   return request({
     url: `/formVersion/${formId}/lock`,
     method: 'post',
-    params: { versionNo, reason },
+    params: { versionNo, reason }
   });
 }
 
 /**
  * 解锁版本
  */
-export async function unlockVersion(
-  formId: string,
-  versionNo: number
-): Promise<void> {
+export async function unlockVersion(formId: string, versionNo: number): Promise<void> {
   return request({
     url: `/formVersion/${formId}/unlock`,
     method: 'post',
-    params: { versionNo },
+    params: { versionNo }
   });
 }
 
 /**
  * 获取版本锁定信息
  */
-export async function getLockInfo(
-  formId: string,
-  versionNo: number
-): Promise<VersionLockInfo> {
+export async function getLockInfo(formId: string, versionNo: number): Promise<VersionLockInfo> {
   return request<VersionLockInfo>({
     url: `/formVersion/${formId}/lockInfo`,
     method: 'get',
-    params: { versionNo },
+    params: { versionNo }
   });
 }
 
@@ -285,13 +260,11 @@ export async function getLockInfo(
 /**
  * 添加版本标签
  */
-export async function addVersionTag(
-  data: VersionTag
-): Promise<number> {
+export async function addVersionTag(data: VersionTag): Promise<number> {
   return request<number>({
     url: '/formVersion/tag',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -301,46 +274,39 @@ export async function addVersionTag(
 export async function removeVersionTag(tagId: number): Promise<void> {
   return request({
     url: `/formVersion/tag/${tagId}`,
-    method: 'delete',
+    method: 'delete'
   });
 }
 
 /**
  * 更新版本标签
  */
-export async function updateVersionTag(
-  data: VersionTag
-): Promise<void> {
+export async function updateVersionTag(data: VersionTag): Promise<void> {
   return request({
     url: '/formVersion/tag',
     method: 'put',
-    data,
+    data
   });
 }
 
 /**
  * 获取版本的所有标签
  */
-export async function getVersionTags(
-  formId: string,
-  versionNo: number
-): Promise<VersionTag[]> {
+export async function getVersionTags(formId: string, versionNo: number): Promise<VersionTag[]> {
   return request<VersionTag[]>({
     url: `/formVersion/${formId}/tags`,
     method: 'get',
-    params: { versionNo },
+    params: { versionNo }
   });
 }
 
 /**
  * 获取表单的所有标签
  */
-export async function getAllVersionTags(
-  formId: string
-): Promise<VersionTag[]> {
+export async function getAllVersionTags(formId: string): Promise<VersionTag[]> {
   return request<VersionTag[]>({
     url: `/formVersion/${formId}/allTags`,
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -366,7 +332,7 @@ export const formVersionApi = {
   removeVersionTag,
   updateVersionTag,
   getVersionTags,
-  getAllVersionTags,
+  getAllVersionTags
 };
 
 export default formVersionApi;

@@ -4,9 +4,8 @@
  *
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ==================== Mock API ====================
 vi.mock('@/service/api/workflow', () => ({
@@ -163,10 +162,7 @@ describe('Workflow Start ProcessCustomStart - 表单提交测试', () => {
   });
 
   it('应验证必填字段', () => {
-    const validateForm = (
-      formData: Record<string, unknown>,
-      fields: Array<{ name: string; required: boolean }>
-    ) => {
+    const validateForm = (formData: Record<string, unknown>, fields: Array<{ name: string; required: boolean }>) => {
       const errors: string[] = [];
       fields.forEach(field => {
         if (field.required && !formData[field.name]) {
@@ -245,7 +241,7 @@ describe('Workflow Start ProcessCustomStart - 状态管理测试', () => {
   });
 
   it('应正确管理选中流程状态', () => {
-    const selectedProcess = ref<null | typeof mockCustomProcessList.data[0]>(null);
+    const selectedProcess = ref<null | (typeof mockCustomProcessList.data)[0]>(null);
     expect(selectedProcess.value).toBeNull();
 
     selectedProcess.value = mockCustomProcessList.data[0];

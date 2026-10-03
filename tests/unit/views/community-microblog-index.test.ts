@@ -2,24 +2,23 @@
  * Community Microblog Index 微博/微播列表页面测试
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/community', () => ({
   fetchWeiboList: vi.fn(),
   fetchWeiboMyList: vi.fn(),
   fetchWeiboLike: vi.fn(),
   fetchWeiboDelete: vi.fn(),
-  fetchWeiboCommentList: vi.fn(),
+  fetchWeiboCommentList: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
   { path: '/community/microblog', name: 'index', component: { template: '<div>Index</div>' } },
   { path: '/community/microblog/detail/:id', name: 'detail', component: { template: '<div>Detail</div>' } },
-  { path: '/community/microblog/publish', name: 'publish', component: { template: '<div>Publish</div>' } },
+  { path: '/community/microblog/publish', name: 'publish', component: { template: '<div>Publish</div>' } }
 ];
 
 const mockWeiboList = {

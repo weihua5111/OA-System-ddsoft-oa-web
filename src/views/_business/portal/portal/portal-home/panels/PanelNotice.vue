@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 通知公告面板组件
- * 
+ *
  * 功能说明：
  * 1. 公告列表展示
  * 2. 支持标题、时间、分类展示
@@ -10,12 +10,9 @@
  * 5. 置顶公告标识
  * 6. 未读红点提醒
  */
-import { ref, onMounted, computed } from 'vue';
-import { NIcon, NTag, NEmpty, NButton, NScrollbar, NBadge } from 'naive-ui';
-
-import {
-  TimeOutline
-} from '@vicons/ionicons5';;;
+import { computed, onMounted, ref } from 'vue';
+import { NBadge, NButton, NEmpty, NIcon, NScrollbar, NTag } from 'naive-ui';
+import { TimeOutline } from '@vicons/ionicons5';
 import PanelContainer from '../../components/PanelContainer.vue';
 import { mockNoticeList } from '../../../../project/project/panels/mock-data.ts';
 import type { NoticeItem } from '../../../../project/project/panels/mock-data.ts';
@@ -132,10 +129,10 @@ onMounted(() => {
 </script>
 
 <template>
-  <PanelContainer 
-    :title="config.columnTitle || '通知公告'" 
-    icon="i-carbon-notification" 
-    :loading="loading" 
+  <PanelContainer
+    :title="config.columnTitle || '通知公告'"
+    icon="i-carbon-notification"
+    :loading="loading"
     @refresh="handleRefresh"
   >
     <template #header-actions>
@@ -149,14 +146,18 @@ onMounted(() => {
     <div class="notice-panel">
       <NEmpty v-if="notices.length === 0" description="暂无公告" />
 
-      <NScrollbar v-else style="max-height: 280px;">
+      <NScrollbar v-else style="max-height: 280px">
         <div class="notice-list">
           <div
             v-for="notice in notices"
             :key="notice.id"
             class="notice-item"
+            role="button"
+            tabindex="0"
             @click="viewNotice(notice)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <!-- 左侧图标区域 -->
             <div class="notice-icon">
               <NBadge v-if="notice.readStatus === 0" dot color="#ff4d4f">
@@ -164,7 +165,7 @@ onMounted(() => {
               </NBadge>
               <Icon icon="ion:-notification-outline" aria-hidden="true" />
             </div>
-            
+
             <!-- 右侧内容区域 -->
             <div class="notice-content">
               <div class="notice-header">
@@ -176,10 +177,13 @@ onMounted(() => {
                   置顶
                 </NTag>
                 <!-- 类型标签 -->
-                <NTag 
-                  v-if="config.showTypeTag !== false" 
-                  size="small" 
-                  :style="{ backgroundColor: getTypeTag(notice.type).color + '20', color: getTypeTag(notice.type).color }"
+                <NTag
+                  v-if="config.showTypeTag !== false"
+                  size="small"
+                  :style="{
+                    backgroundColor: getTypeTag(notice.type).color + '20',
+                    color: getTypeTag(notice.type).color
+                  }"
                 >
                   {{ getTypeTag(notice.type).text }}
                 </NTag>
@@ -237,7 +241,13 @@ onMounted(() => {
   background: var(--hover-bg-color);
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .notice-item:hover {

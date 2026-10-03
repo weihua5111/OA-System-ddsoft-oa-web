@@ -141,8 +141,8 @@ export function fetchModelList(params?: ModelPageQuery) {
  */
 export function fetchModelDetail(id: string | number) {
   return request<FlowModel>({
-    url: '/flow/model/' + id,
-    method: 'get',
+    url: `/flow/model/${id}`,
+    method: 'get'
   });
 }
 
@@ -157,7 +157,7 @@ export function fetchModelXml(id: string | number) {
   // 后端 R.ok(xml) 返回 {code,msg,data}，拦截器 transform 已解一层到 data 字段；
   // 这里再解一层 .data 拿到真正的 xml 字符串（兼容后端返回 null 的情况）。
   return request<string | null>({
-    url: '/flow/model/' + id + '/xml',
+    url: `/flow/model/${id}/xml`,
     method: 'get'
   }).then(res => res?.data ?? null);
 }
@@ -177,7 +177,7 @@ export function fetchModelXml(id: string | number) {
  */
 export function fetchDeployModel(id: string | number) {
   return request<DeployResult>({
-    url: '/flow/model/' + id + '/deploy',
+    url: `/flow/model/${id}/deploy`,
     method: 'post'
   });
 }
@@ -215,8 +215,8 @@ export function fetchUpdateModelStatus(id: string | number, status: 'draft' | 'p
  */
 export function fetchDeleteModelOld(id: string | number) {
   return request<void>({
-    url: '/flow/model/' + id,
-    method: 'delete',
+    url: `/flow/model/${id}`,
+    method: 'delete'
   });
 }
 
@@ -257,7 +257,7 @@ export function fetchSaveModelBpmnXml(
   updateBy?: string
 ) {
   return request<void>({
-    url: '/flow/model/' + id + '/xml',
+    url: `/flow/model/${id}/xml`,
     method: 'put',
     data: {
       xml: bpmnXml,
@@ -279,7 +279,7 @@ export function fetchSaveModelSteps(
   steps: Array<{ stepId: string; stepName: string; stepType: string; iconType: number }>
 ) {
   return request<void>({
-    url: '/flow/model/' + modelId + '/steps',
+    url: `/flow/model/${modelId}/steps`,
     method: 'post',
     data: { steps }
   });
@@ -293,7 +293,7 @@ export function fetchSaveModelSteps(
  */
 export function fetchModelSteps(modelId: string | number) {
   return request<Array<{ stepId: string; stepName: string; stepType: string; iconType: number }> | null>({
-    url: '/flow/model/' + modelId + '/steps',
+    url: `/flow/model/${modelId}/steps`,
     method: 'get'
   }).then(res => res?.data ?? null);
 }
@@ -305,8 +305,8 @@ export function fetchModelSteps(modelId: string | number) {
  */
 export function fetchModelVersions(id: string | number) {
   return request<FlowModel[]>({
-    url: '/flow/model/' + id + '/versions',
-    method: 'get',
+    url: `/flow/model/${id}/versions`,
+    method: 'get'
   });
 }
 
@@ -318,8 +318,8 @@ export function fetchModelVersions(id: string | number) {
  */
 export function fetchModelVersionXml(modelId: string | number, version: string | number) {
   return request<string>({
-    url: '/flow/model/' + modelId + '/versions/' + version + '/xml',
-    method: 'get',
+    url: `/flow/model/${modelId}/versions/${version}/xml`,
+    method: 'get'
   });
 }
 
@@ -330,7 +330,7 @@ export function fetchModelVersionXml(modelId: string | number, version: string |
  */
 export function fetchModelSaveAs(modelId: string | number, xml: string, name?: string) {
   return request<{ id?: string | number; version?: number }>({
-    url: '/flow/model/' + modelId + '/save-as',
+    url: `/flow/model/${modelId}/save-as`,
     method: 'post',
     data: { xml, name }
   });
@@ -431,7 +431,7 @@ export interface FlowableShapeData {
 export function fetchModelEditorJson(modelId: string | number) {
   // 同 fetchModelXml：解包 .data 拿真正的对象，避免调用方拿到 wrapper
   return request<FlowableEditorJson>({
-    url: '/flowable/rest/models/' + modelId + '/editor/json',
+    url: `/flowable/rest/models/${modelId}/editor/json`,
     method: 'get'
   }).then(res => res?.data ?? null);
 }
@@ -443,8 +443,8 @@ export function fetchModelEditorJson(modelId: string | number) {
  */
 export function fetchSaveModelEditorJson(modelId: string | number, editorJson: FlowableEditorJson) {
   return request<void>({
-    url: '/flowable/rest/models/' + modelId + '/editor/json',
+    url: `/flowable/rest/models/${modelId}/editor/json`,
     method: 'put',
-    data: editorJson,
+    data: editorJson
   });
 }

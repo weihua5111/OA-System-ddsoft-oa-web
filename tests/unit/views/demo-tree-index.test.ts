@@ -2,17 +2,17 @@
  * Demo Tree Index 测试树表列表页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/demo/tree', () => ({
   fetchGetTreeList: vi.fn(),
-  fetchBatchDeleteTree: vi.fn(),
+  fetchBatchDeleteTree: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/demo/tree', name: 'treelist', component: { template: '<div>Tree</div>' } },
+  { path: '/demo/tree', name: 'treelist', component: { template: '<div>Tree</div>' } }
 ];
 
 const mockTreeList = {
@@ -20,7 +20,7 @@ const mockTreeList = {
   data: [
     { id: '1', parentId: null, treeName: '根节点1', deptId: '1', userId: '1', children: [] },
     { id: '2', parentId: '1', treeName: '子节点1-1', deptId: '1', userId: '1', children: [] },
-    { id: '3', parentId: null, treeName: '根节点2', deptId: '2', userId: '2', children: [] },
+    { id: '3', parentId: null, treeName: '根节点2', deptId: '2', userId: '2', children: [] }
   ]
 };
 

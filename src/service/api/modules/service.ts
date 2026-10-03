@@ -1,27 +1,27 @@
-﻿/**
+/**
  * 服务管理模块 - API 接口
  * @author chenweihua
  */
 
 import { request } from '@/service/request';
 import type {
-  ServiceSpecialDTO,
-  WorkSpecialDTO,
-  ColumnDTO,
+  ApplyServiceParams,
   ClassifyDTO,
-  ServiceListParams,
-  WorkSpecialListParams,
-  ServiceSpecialSaveParams,
-  WorkSpecialSaveParams,
-  ServiceBaseInfo,
-  ServiceReviewDTO,
-  ServiceWorkOrderDTO,
-  ServiceConsultDTO,
-  ReviewListParams,
-  WorkOrderListParams,
+  ColumnDTO,
   ConsultListParams,
   FavoriteParams,
-  ApplyServiceParams
+  ReviewListParams,
+  ServiceBaseInfo,
+  ServiceConsultDTO,
+  ServiceListParams,
+  ServiceReviewDTO,
+  ServiceSpecialDTO,
+  ServiceSpecialSaveParams,
+  ServiceWorkOrderDTO,
+  WorkOrderListParams,
+  WorkSpecialDTO,
+  WorkSpecialListParams,
+  WorkSpecialSaveParams
 } from '../../../views/_business/service/service/types';
 
 /** 栏目API前缀 */
@@ -422,10 +422,7 @@ export function fetchServiceConsults(params: ConsultListParams) {
  * 提交服务咨询
  * @param data 咨询数据
  */
-export function submitServiceConsult(data: {
-  serviceId: string | number;
-  question: string;
-}) {
+export function submitServiceConsult(data: { serviceId: string | number; question: string }) {
   return request<string>({
     url: `${SERVICE_DETAIL_API_PREFIX}/consult`,
     method: 'post',
@@ -437,10 +434,7 @@ export function submitServiceConsult(data: {
  * 回复咨询
  * @param data 回复数据
  */
-export function replyServiceConsult(data: {
-  consultId: string | number;
-  answer: string;
-}) {
+export function replyServiceConsult(data: { consultId: string | number; answer: string }) {
   return request<string>({
     url: `${SERVICE_DETAIL_API_PREFIX}/consult/reply`,
     method: 'put',

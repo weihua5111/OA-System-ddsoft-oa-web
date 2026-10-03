@@ -2,10 +2,11 @@
  * DocViewer 文档预览主组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import DocViewer from '@/components/DocViewer/DocViewer.vue';
 import { nextTick, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import DocViewer from '@/components/DocViewer/DocViewer.vue';
 
 vi.mock('naive-ui', () => ({
   NButton: {
@@ -16,7 +17,8 @@ vi.mock('naive-ui', () => ({
   NSpin: {
     name: 'NSpin',
     props: ['show', 'description'],
-    template: '<div class="n-spin" :class="{ loading: show }"><slot v-if="!show" /><span v-if="show && description">{{ description }}</span></div>'
+    template:
+      '<div class="n-spin" :class="{ loading: show }"><slot v-if="!show" /><span v-if="show && description">{{ description }}</span></div>'
   },
   NEmpty: {
     name: 'NEmpty',
@@ -31,7 +33,8 @@ vi.mock('naive-ui', () => ({
   NModal: {
     name: 'NModal',
     props: ['show', 'title', 'preset', 'style', 'mask-closable'],
-    template: '<div class="n-modal" v-if="show"><div class="n-modal-header">{{ title }}</div><slot /><slot name="header-extra" /></div>'
+    template:
+      '<div class="n-modal" v-if="show"><div class="n-modal-header">{{ title }}</div><slot /><slot name="header-extra" /></div>'
   },
   useMessage: vi.fn(() => ({
     warning: vi.fn(),

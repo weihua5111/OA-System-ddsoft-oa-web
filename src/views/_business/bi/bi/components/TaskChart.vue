@@ -4,18 +4,16 @@
  * 展示任务相关的统计图表
  * 包含：状态分布饼图、优先级柱状图、趋势折线图、人员排名
  */
-import { ref, onMounted, watch, onUnmounted, h } from 'vue';
-import { NCard, NGrid, NGi, NSpin, NEmpty, NTabs, NTabPane, NDataTable, NAvatar } from 'naive-ui';
+import { h, onMounted, onUnmounted, ref, watch } from 'vue';
+import { NAvatar, NCard, NDataTable, NEmpty, NGi, NGrid, NSpin, NTabPane, NTabs } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import * as echarts from 'echarts';
 import type {
-  TaskStatusStats,
-  TaskPriorityStats,
-  TaskTrendData,
+  TaskDistributionStats,
   TaskMemberStats,
-  TaskDistributionStats
+  TaskPriorityStats,
+  TaskStatusStats,
+  TaskTrendData
 } from '@/types/api/bi';
 
 interface Props {
@@ -354,7 +352,7 @@ watch(
 </script>
 
 <template>
-  <NCard title="任务统计" :bordered="false" style="border-radius: 12px;">
+  <NCard title="任务统计" :bordered="false" style="border-radius: 12px">
     <template #header-extra>
       <NTabs v-model:value="activeTab" type="line" size="small">
         <NTabPane name="status" tab="状态分布" />

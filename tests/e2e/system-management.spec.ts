@@ -2,13 +2,17 @@
  * 系统管理 E2E 测试
  * @description 测试系统管理模块（用户、角色、部门、字典、配置、租户、岗位）
  */
-import { test, expect, Page } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS } from './utils/test-helpers';
-import { waitForLoadingSpinner, waitForModalOpen, waitForModalClose } from './utils/wait-helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
+import { waitForLoadingSpinner, waitForModalClose, waitForModalOpen } from './utils/wait-helpers';
 
 /** 通用页面对象 */
 class SystemPage {
-  constructor(protected page: Page, protected url: string) {}
+  constructor(
+    protected page: Page,
+    protected url: string
+  ) {}
 
   async goto() {
     await this.page.goto(this.url);
@@ -17,14 +21,20 @@ class SystemPage {
   }
 
   async waitForPageReady() {
-    await this.page.waitForSelector('[class*="page"], [class*="container"], [class*="layout"]', { timeout: 10000 }).catch(() => {});
+    await this.page
+      .waitForSelector('[class*="page"], [class*="container"], [class*="layout"]', { timeout: 10000 })
+      .catch(() => {});
   }
 
   async search(keyword: string) {
-    const searchInput = this.page.locator('input[placeholder*="搜索"], input[placeholder*="查询"], input[placeholder*="名称"], .n-input input').first();
+    const searchInput = this.page
+      .locator('input[placeholder*="搜索"], input[placeholder*="查询"], input[placeholder*="名称"], .n-input input')
+      .first();
     if (await searchInput.isVisible({ timeout: 3000 }).catch(() => false)) {
       await searchInput.fill(keyword);
-      const searchBtn = this.page.locator('button:has-text("搜索"), button:has-text("查询"), button:has-text("Search")').first();
+      const searchBtn = this.page
+        .locator('button:has-text("搜索"), button:has-text("查询"), button:has-text("Search")')
+        .first();
       if (await searchBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
         await searchBtn.click();
       }
@@ -33,7 +43,11 @@ class SystemPage {
   }
 
   async clickAddButton() {
-    const addBtn = this.page.locator('button:has-text("新增"), button:has-text("添加"), button:has-text("创建"), button:has-text("新建"), .add-btn, [aria-label*="添加"]').first();
+    const addBtn = this.page
+      .locator(
+        'button:has-text("新增"), button:has-text("添加"), button:has-text("创建"), button:has-text("新建"), .add-btn, [aria-label*="添加"]'
+      )
+      .first();
     if (await addBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
       await addBtn.click();
       await waitForModalOpen(this.page);
@@ -41,7 +55,9 @@ class SystemPage {
   }
 
   async clickFirstRowEditButton() {
-    const editBtn = this.page.locator('tbody tr:first-child button:has-text("编辑"), tbody tr:first-child .edit-btn').first();
+    const editBtn = this.page
+      .locator('tbody tr:first-child button:has-text("编辑"), tbody tr:first-child .edit-btn')
+      .first();
     if (await editBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
       await editBtn.click();
       await waitForModalOpen(this.page);
@@ -99,7 +115,11 @@ test.describe('系统管理 - 角色管理', () => {
   test('角色列表页面加载', async ({ page }) => {
     await page.goto('/system/role');
     await waitForLoadingSpinner(page);
-    const isVisible = await page.locator('tbody, [class*="table"], [class*="data"]').first().isVisible({ timeout: 5000 }).catch(() => false);
+    const isVisible = await page
+      .locator('tbody, [class*="table"], [class*="data"]')
+      .first()
+      .isVisible({ timeout: 5000 })
+      .catch(() => false);
     expect(isVisible).toBeTruthy();
   });
 
@@ -197,7 +217,11 @@ test.describe('系统管理 - 租户管理', () => {
   test('租户列表页面加载', async ({ page }) => {
     await page.goto('/system/tenant');
     await waitForLoadingSpinner(page);
-    const isVisible = await page.locator('tbody, [class*="table"], [class*="data"]').first().isVisible({ timeout: 5000 }).catch(() => false);
+    const isVisible = await page
+      .locator('tbody, [class*="table"], [class*="data"]')
+      .first()
+      .isVisible({ timeout: 5000 })
+      .catch(() => false);
     expect(isVisible).toBeTruthy();
   });
 
@@ -220,7 +244,11 @@ test.describe('系统管理 - 岗位管理', () => {
   test('岗位列表页面加载', async ({ page }) => {
     await page.goto('/system/post');
     await waitForLoadingSpinner(page);
-    const isVisible = await page.locator('tbody, [class*="table"], [class*="data"]').first().isVisible({ timeout: 5000 }).catch(() => false);
+    const isVisible = await page
+      .locator('tbody, [class*="table"], [class*="data"]')
+      .first()
+      .isVisible({ timeout: 5000 })
+      .catch(() => false);
     expect(isVisible).toBeTruthy();
   });
 
@@ -240,7 +268,11 @@ test.describe('系统管理 - 配置参数', () => {
   test('参数配置列表页面加载', async ({ page }) => {
     await page.goto('/system/config');
     await waitForLoadingSpinner(page);
-    const isVisible = await page.locator('tbody, [class*="table"], [class*="data"]').first().isVisible({ timeout: 5000 }).catch(() => false);
+    const isVisible = await page
+      .locator('tbody, [class*="table"], [class*="data"]')
+      .first()
+      .isVisible({ timeout: 5000 })
+      .catch(() => false);
     expect(isVisible).toBeTruthy();
   });
 
@@ -263,7 +295,11 @@ test.describe('系统管理 - 通知公告', () => {
   test('通知公告列表页面加载', async ({ page }) => {
     await page.goto('/system/notice');
     await waitForLoadingSpinner(page);
-    const isVisible = await page.locator('tbody, [class*="table"], [class*="data"]').first().isVisible({ timeout: 5000 }).catch(() => false);
+    const isVisible = await page
+      .locator('tbody, [class*="table"], [class*="data"]')
+      .first()
+      .isVisible({ timeout: 5000 })
+      .catch(() => false);
     expect(isVisible).toBeTruthy();
   });
 
@@ -323,7 +359,10 @@ test.describe('系统管理 - 用户管理增强测试', () => {
       await page.waitForTimeout(500);
 
       const errorMsg = page.locator('.n-form-item-feedback-wrapper, [class*="error"], text:has-text("必填")');
-      const isErrorVisible = await errorMsg.first().isVisible({ timeout: 3000 }).catch(() => false);
+      const isErrorVisible = await errorMsg
+        .first()
+        .isVisible({ timeout: 3000 })
+        .catch(() => false);
       expect(isErrorVisible).toBeTruthy();
     }
   });
@@ -350,7 +389,9 @@ test.describe('系统管理 - 用户管理增强测试', () => {
   test('删除用户_正常流程', async ({ page }) => {
     await page.goto('/system/user');
     await waitForLoadingSpinner(page);
-    const deleteBtn = page.locator('tbody tr:first-child button:has-text("删除"), tbody tr:first-child .delete-btn').first();
+    const deleteBtn = page
+      .locator('tbody tr:first-child button:has-text("删除"), tbody tr:first-child .delete-btn')
+      .first();
     if (await deleteBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
       await deleteBtn.click();
       await waitForModalOpen(page);
@@ -790,7 +831,11 @@ test.describe('系统管理 - 系统配置增强测试', () => {
   test('系统配置列表页面加载', async ({ page }) => {
     await page.goto('/system/config');
     await waitForLoadingSpinner(page);
-    const isVisible = await page.locator('tbody, [class*="table"], [class*="data"]').first().isVisible({ timeout: 5000 }).catch(() => false);
+    const isVisible = await page
+      .locator('tbody, [class*="table"], [class*="data"]')
+      .first()
+      .isVisible({ timeout: 5000 })
+      .catch(() => false);
     expect(isVisible).toBeTruthy();
   });
 

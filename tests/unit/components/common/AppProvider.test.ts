@@ -2,8 +2,10 @@
  * AppProvider 组件单元测试
  * @description 应用全局上下文提供者
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import AppProvider from '@/components/common/app-provider.vue';
 
 vi.mock('@/hooks/common/loading', () => ({
   default: () => ({
@@ -11,8 +13,6 @@ vi.mock('@/hooks/common/loading', () => ({
     description: { value: '' }
   })
 }));
-
-import AppProvider from '@/components/common/app-provider.vue';
 
 describe('AppProvider 组件测试', () => {
   let wrapper: VueWrapper<any>;

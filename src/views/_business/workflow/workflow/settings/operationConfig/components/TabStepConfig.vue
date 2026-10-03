@@ -1,11 +1,7 @@
-/**
- * TabStepConfig - Tab步骤条配置组件
- * @description Tab步骤条配置，包含启用开关、步骤选择、样式选择
- */
+/** * TabStepConfig - Tab步骤条配置组件 * @description Tab步骤条配置，包含启用开关、步骤选择、样式选择 */
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
 import { NCheckbox, NSelect, NSpace } from 'naive-ui';
-
 
 interface StepItem {
   key: string;
@@ -79,9 +75,12 @@ function toggleShowTab() {
 function toggleStep(index: number) {
   const step = mergedStepList.value[index];
   step.value = !step.value;
-  
+
   const selected = mergedStepList.value.filter(s => s.value);
-  emit('update:tabStepIdList', selected.map(s => ({ ...s })));
+  emit(
+    'update:tabStepIdList',
+    selected.map(s => ({ ...s }))
+  );
 }
 
 // 更新样式
@@ -93,23 +92,21 @@ function updateStyle(value: string) {
 <template>
   <div class="tab-step-config">
     <div class="config-row">
-      <NCheckbox :checked="modelValue" @change="toggleMain" class="mr-2">
-        启用Tab步骤条
-      </NCheckbox>
-      
+      <NCheckbox :checked="modelValue" class="mr-2" @change="toggleMain">启用Tab步骤条</NCheckbox>
+
       <NSpace align="center" :wrap="false">
         <NCheckbox
           v-for="(item, index) in mergedStepList"
           :key="item.key"
           :checked="item.value"
-          @change="toggleStep(index)"
           :disabled="index === 0"
           class="mr-2"
+          @change="toggleStep(index)"
         >
           {{ item.label }}
         </NCheckbox>
       </NSpace>
-      
+
       <NSelect
         :value="tabStepStyle"
         :options="styleOptions"
@@ -117,14 +114,10 @@ function updateStyle(value: string) {
         style="width: 200px; margin-left: 10px"
         @update:value="updateStyle"
       />
-      
-      <NCheckbox :checked="stepFlag" @change="toggleStepFlag" class="ml-4">
-        自定义列
-      </NCheckbox>
-      
-      <NCheckbox :checked="showTabFlag" @change="toggleShowTab" class="ml-4">
-        隐藏原Tab
-      </NCheckbox>
+
+      <NCheckbox :checked="stepFlag" class="ml-4" @change="toggleStepFlag">自定义列</NCheckbox>
+
+      <NCheckbox :checked="showTabFlag" class="ml-4" @change="toggleShowTab">隐藏原Tab</NCheckbox>
     </div>
   </div>
 </template>

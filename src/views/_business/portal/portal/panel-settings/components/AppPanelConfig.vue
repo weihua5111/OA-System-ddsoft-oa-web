@@ -2,9 +2,22 @@
 /**
  * 应用面板配置组件
  */
-import { ref, computed, onMounted } from 'vue';
-import { NIcon, NCarousel, NButton, NAvatar, NBadge, NGrid, NGi, NInput, NSelect, NSpace, NSwitch, NUpload, useMessage } from 'naive-ui';
-
+import { computed, onMounted, ref } from 'vue';
+import {
+  NAvatar,
+  NBadge,
+  NButton,
+  NCarousel,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NUpload,
+  useMessage
+} from 'naive-ui';
 
 interface AppItem {
   id: string;
@@ -108,7 +121,14 @@ onMounted(() => {
           <span v-if="formData.appList.length === 0" class="placeholder">请选择应用</span>
           <template v-else>
             <NBadge v-for="app in formData.appList" :key="app.id" :value="app.num" :max="99" :offset="[10, -5]">
-              <div class="selected-app-item" @click="handleRemoveApp(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              <div
+                class="selected-app-item"
+                role="button"
+                tabindex="0"
+                @click="handleRemoveApp(app)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <NAvatar :size="24" :src="app.webIcon" @error="handleAppIconError" />
                 <span class="app-name">{{ app.appName }}</span>
               </div>
@@ -119,7 +139,11 @@ onMounted(() => {
 
       <div class="config-item">
         <label>应用列表</label>
-        <NCarousel :interval="0" :dots="pages.length > 1 ? undefined : false" :arrow="pages.length > 1 ? 'hover' : false">
+        <NCarousel
+          :interval="0"
+          :dots="pages.length > 1 ? undefined : false"
+          :arrow="pages.length > 1 ? 'hover' : false"
+        >
           <div v-for="(page, index) in pages" :key="index" class="app-page">
             <div
               v-for="app in page"
@@ -206,7 +230,13 @@ onMounted(() => {
   background: rgb(var(--container-bg-color));
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .selected-app-item:hover {
@@ -237,7 +267,13 @@ onMounted(() => {
   padding: 12px;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .app-item:hover {

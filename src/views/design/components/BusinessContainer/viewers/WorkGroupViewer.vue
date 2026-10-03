@@ -1,143 +1,40 @@
-<template>
-  <div class="work-group-viewer">
-    <!-- 20260429-显示内置标题：根据配置控制标题栏显示 -->
-    <div v-if="showBuiltinTitle !== false" class="panel-header">
-      <span class="title">{{ builtinTitle || '工作小组' }}</span>
-      <div class="header-actions">
-        <el-button size="small" type="primary" @click="showCreate = true">创建小组</el-button>
-        <el-button
-          v-if="builtinMore?.enabled !== false"
-          type="primary"
-          link
-          size="small"
-          @click="handleBuiltinMore"
-        >{{ builtinMore?.text || '更多' }}<i class="el-icon-arrow-right"></i></el-button>
-      </div>
-    </div>
-    <div class="panel-content">
-      <el-tabs v-model="activeTab">
-        <el-tab-pane label="我的小组" name="my" />
-        <el-tab-pane label="全部小组" name="all" />
-      </el-tabs>
-      <div class="group-list">
-        <div v-for="group in displayGroups" :key="group.id" class="group-card">
-          <div class="group-header">
-            <div class="group-avatar" :style="{ background: group.color }">{{ group.name[0] }}</div>
-            <div class="group-info">
-              <div class="group-name">{{ group.name }}</div>
-              <div class="group-meta">
-                <span>{{ group.memberCount }}人</span>
-                <span>·</span>
-                <span>{{ group.taskCount }}个任务</span>
-              </div>
-            </div>
-            <el-dropdown trigger="click">
-              <el-button size="small" text>...</el-button>
-              <template #dropdown>
-                <el-dropdown-menu>
-                  <el-dropdown-item @click="viewGroup(group)">查看详情</el-dropdown-item>
-                  <el-dropdown-item @click="inviteMember(group)">邀请成员</el-dropdown-item>
-                  <el-dropdown-item divided @click="leaveGroup(group)">退出小组</el-dropdown-item>
-                </el-dropdown-menu>
-              </template>
-            </el-dropdown>
-          </div>
-          <div class="group-desc">{{ group.description }}</div>
-          <div class="group-progress">
-            <div class="progress-label">
-              <span>整体进度</span>
-              <span class="progress-value">{{ group.progress }}%</span>
-            </div>
-            <el-progress :percentage="group.progress" :color="getProgressColor(group.progress)" :show-text="false" />
-          </div>
-          <div class="member-section">
-            <div class="section-title">成员进度</div>
-            <div class="member-list">
-              <div v-for="member in group.members" :key="member.name" class="member-item">
-                <div class="member-info">
-                  <el-avatar :size="28" :style="{ background: member.color }">{{ member.name[0] }}</el-avatar>
-                  <div class="member-detail">
-                    <div class="member-name">{{ member.name }}</div>
-                    <div class="member-role">{{ member.role }}</div>
-                  </div>
-                </div>
-                <div class="member-progress">
-                  <div class="progress-text">
-                    <span>{{ member.completed }}/{{ member.total }}</span>
-                    <span class="percent">{{ formatPercent(member.completed, member.total) }}%</span>
-                  </div>
-                  <el-progress :percentage="formatPercent(member.completed, member.total)" :show-text="false" :color="getMemberColor(member)" size="small" />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div v-if="displayGroups.length === 0" class="empty-state">
-          <el-icon><UserFilled /></el-icon>
-          <span>暂无小组</span>
-        </div>
-      </div>
-    </div>
-    <el-dialog v-model="showCreate" title="创建小组" width="450px">
-      <el-form :model="groupForm" label-width="80px">
-        <el-form-item label="小组名称" required>
-          <el-input v-model="groupForm.name" placeholder="请输入小组名称" />
-        </el-form-item>
-        <el-form-item label="小组描述">
-          <el-input v-model="groupForm.description" type="textarea" :rows="3" placeholder="请输入小组描述" />
-        </el-form-item>
-        <el-form-item label="小组成员">
-          <el-select v-model="groupForm.members" multiple placeholder="请选择成员" style="width: 100%">
-            <el-option label="张三" value="张三" />
-            <el-option label="李四" value="李四" />
-            <el-option label="王五" value="王五" />
-            <el-option label="赵六" value="赵六" />
-            <el-option label="钱七" value="钱七" />
-          </el-select>
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="showCreate = false">取消</el-button>
-        <el-button type="primary" @click="createGroup">创建</el-button>
-      </template>
-    </el-dialog>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { UserFilled } from '@element-plus/icons-vue'
+import { computed, ref } from 'vue';
+import { UserFilled } from '@element-plus/icons-vue';
 
 // 20260429-支持动态标题配置
-withDefaults(defineProps<{
-  showBuiltinTitle?: boolean
-  builtinTitle?: string
-  builtinMore?: {
-    enabled?: boolean
-    text?: string
-    url?: string
-    openMode?: 'modal' | 'newWindow'
-    modalSize?: {
-      sizeMode?: 'default' | 'custom'
-      width?: number
-      height?: number
-    }
+withDefaults(
+  defineProps<{
+    showBuiltinTitle?: boolean;
+    builtinTitle?: string;
+    builtinMore?: {
+      enabled?: boolean;
+      text?: string;
+      url?: string;
+      openMode?: 'modal' | 'newWindow';
+      modalSize?: {
+        sizeMode?: 'default' | 'custom';
+        width?: number;
+        height?: number;
+      };
+    };
+  }>(),
+  {
+    showBuiltinTitle: true,
+    builtinMore: () => ({ enabled: true })
   }
-}>(), {
-  showBuiltinTitle: true,
-  builtinMore: () => ({ enabled: true })
-})
+);
 
-const activeTab = ref('my')
-const showCreate = ref(false)
+const activeTab = ref('my');
+const showCreate = ref(false);
 
 const groupForm = ref({
   name: '',
   description: '',
   members: [] as string[]
-})
+});
 
-const colors = ['#409EFF', '#67C23A', '#E6A23C', '#909399', '#F56C6C', '#9c27b0', '#00bcd4', '#ff5722']
+const colors = ['#409EFF', '#67C23A', '#E6A23C', '#909399', '#F56C6C', '#9c27b0', '#00bcd4', '#ff5722'];
 
 const allGroups = ref([
   {
@@ -199,43 +96,43 @@ const allGroups = ref([
       { name: '产品经理B', role: 'PM', color: '#67C23A', completed: 3, total: 4 }
     ]
   }
-])
+]);
 
 const displayGroups = computed(() => {
   if (activeTab.value === 'my') {
-    return allGroups.value.slice(0, 3)
+    return allGroups.value.slice(0, 3);
   }
-  return allGroups.value
-})
+  return allGroups.value;
+});
 
 function getProgressColor(progress: number) {
-  if (progress >= 80) return '#67C23A'
-  if (progress >= 50) return '#409EFF'
-  return '#E6A23C'
+  if (progress >= 80) return '#67C23A';
+  if (progress >= 50) return '#409EFF';
+  return '#E6A23C';
 }
 
 function getMemberColor(member: any) {
-  const percent = member.completed / member.total
-  if (percent >= 1) return '#67C23A'
-  if (percent >= 0.5) return '#409EFF'
-  return '#E6A23C'
+  const percent = member.completed / member.total;
+  if (percent >= 1) return '#67C23A';
+  if (percent >= 0.5) return '#409EFF';
+  return '#E6A23C';
 }
 
 function viewGroup(group: any) {
-  console.log('查看小组:', group.name)
+  console.log('查看小组:', group.name);
 }
 
 function inviteMember(group: any) {
-  console.log('邀请成员到:', group.name)
+  console.log('邀请成员到:', group.name);
 }
 
 function leaveGroup(group: any) {
-  allGroups.value = allGroups.value.filter(g => g.id !== group.id)
+  allGroups.value = allGroups.value.filter(g => g.id !== group.id);
 }
 
 function createGroup() {
-  if (!groupForm.value.name) return
-  const color = colors[allGroups.value.length % colors.length]
+  if (!groupForm.value.name) return;
+  const color = colors[allGroups.value.length % colors.length];
   allGroups.value.push({
     id: Date.now(),
     name: groupForm.value.name,
@@ -244,24 +141,30 @@ function createGroup() {
     memberCount: groupForm.value.members.length,
     taskCount: 0,
     progress: 0,
-    members: groupForm.value.members.map((m, i) => ({ name: m, role: '成员', color: colors[i % colors.length], completed: 0, total: 0 }))
-  })
-  showCreate.value = false
-  groupForm.value = { name: '', description: '', members: [] }
+    members: groupForm.value.members.map((m, i) => ({
+      name: m,
+      role: '成员',
+      color: colors[i % colors.length],
+      completed: 0,
+      total: 0
+    }))
+  });
+  showCreate.value = false;
+  groupForm.value = { name: '', description: '', members: [] };
 }
 
 // 20260429-更多按钮点击处理
 const handleBuiltinMore = () => {
   if (builtinMore?.url) {
     if (builtinMore?.openMode === 'newWindow') {
-      window.open(builtinMore.url, '_blank')
+      window.open(builtinMore.url, '_blank');
     } else {
-      console.log('跳转至:', builtinMore.url)
+      console.log('跳转至:', builtinMore.url);
     }
   } else {
-    console.log('更多按钮点击')
+    console.log('更多按钮点击');
   }
-}
+};
 
 const formatPercent = (completed: number, total: number) => {
   if (total === 0) return 0;
@@ -269,12 +172,120 @@ const formatPercent = (completed: number, total: number) => {
 };
 </script>
 
+<template>
+  <div class="work-group-viewer">
+    <!-- 20260429-显示内置标题：根据配置控制标题栏显示 -->
+    <div v-if="showBuiltinTitle !== false" class="panel-header">
+      <span class="title">{{ builtinTitle || '工作小组' }}</span>
+      <div class="header-actions">
+        <ElButton size="small" type="primary" @click="showCreate = true">创建小组</ElButton>
+        <ElButton v-if="builtinMore?.enabled !== false" type="primary" link size="small" @click="handleBuiltinMore">
+          {{ builtinMore?.text || '更多' }}
+          <i class="el-icon-arrow-right"></i>
+        </ElButton>
+      </div>
+    </div>
+    <div class="panel-content">
+      <ElTabs v-model="activeTab">
+        <ElTabPane label="我的小组" name="my" />
+        <ElTabPane label="全部小组" name="all" />
+      </ElTabs>
+      <div class="group-list">
+        <div v-for="group in displayGroups" :key="group.id" class="group-card">
+          <div class="group-header">
+            <div class="group-avatar" :style="{ background: group.color }">{{ group.name[0] }}</div>
+            <div class="group-info">
+              <div class="group-name">{{ group.name }}</div>
+              <div class="group-meta">
+                <span>{{ group.memberCount }}人</span>
+                <span>·</span>
+                <span>{{ group.taskCount }}个任务</span>
+              </div>
+            </div>
+            <ElDropdown trigger="click">
+              <ElButton size="small" text>...</ElButton>
+              <template #dropdown>
+                <ElDropdownMenu>
+                  <ElDropdownItem @click="viewGroup(group)">查看详情</ElDropdownItem>
+                  <ElDropdownItem @click="inviteMember(group)">邀请成员</ElDropdownItem>
+                  <ElDropdownItem divided @click="leaveGroup(group)">退出小组</ElDropdownItem>
+                </ElDropdownMenu>
+              </template>
+            </ElDropdown>
+          </div>
+          <div class="group-desc">{{ group.description }}</div>
+          <div class="group-progress">
+            <div class="progress-label">
+              <span>整体进度</span>
+              <span class="progress-value">{{ group.progress }}%</span>
+            </div>
+            <ElProgress :percentage="group.progress" :color="getProgressColor(group.progress)" :show-text="false" />
+          </div>
+          <div class="member-section">
+            <div class="section-title">成员进度</div>
+            <div class="member-list">
+              <div v-for="member in group.members" :key="member.name" class="member-item">
+                <div class="member-info">
+                  <ElAvatar :size="28" :style="{ background: member.color }">{{ member.name[0] }}</ElAvatar>
+                  <div class="member-detail">
+                    <div class="member-name">{{ member.name }}</div>
+                    <div class="member-role">{{ member.role }}</div>
+                  </div>
+                </div>
+                <div class="member-progress">
+                  <div class="progress-text">
+                    <span>{{ member.completed }}/{{ member.total }}</span>
+                    <span class="percent">{{ formatPercent(member.completed, member.total) }}%</span>
+                  </div>
+                  <ElProgress
+                    :percentage="formatPercent(member.completed, member.total)"
+                    :show-text="false"
+                    :color="getMemberColor(member)"
+                    size="small"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div v-if="displayGroups.length === 0" class="empty-state">
+          <ElIcon><UserFilled /></ElIcon>
+          <span>暂无小组</span>
+        </div>
+      </div>
+    </div>
+    <ElDialog v-model="showCreate" title="创建小组" width="450px">
+      <ElForm :model="groupForm" label-width="80px">
+        <ElFormItem label="小组名称" required>
+          <ElInput v-model="groupForm.name" placeholder="请输入小组名称" />
+        </ElFormItem>
+        <ElFormItem label="小组描述">
+          <ElInput v-model="groupForm.description" type="textarea" :rows="3" placeholder="请输入小组描述" />
+        </ElFormItem>
+        <ElFormItem label="小组成员">
+          <ElSelect v-model="groupForm.members" multiple placeholder="请选择成员" style="width: 100%">
+            <ElOption label="张三" value="张三" />
+            <ElOption label="李四" value="李四" />
+            <ElOption label="王五" value="王五" />
+            <ElOption label="赵六" value="赵六" />
+            <ElOption label="钱七" value="钱七" />
+          </ElSelect>
+        </ElFormItem>
+      </ElForm>
+      <template #footer>
+        <ElButton @click="showCreate = false">取消</ElButton>
+        <ElButton type="primary" @click="createGroup">创建</ElButton>
+      </template>
+    </ElDialog>
+  </div>
+</template>
+
 <style scoped>
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 .work-group-viewer {
   width: 100%;

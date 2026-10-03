@@ -2,14 +2,14 @@
  * LangSwitch 语言切换组件单元测试
  * @description 测试语言切换下拉组件的选项渲染和切换事件
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import LangSwitch from '@/components/common/lang-switch.vue';
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
 }));
-
-import LangSwitch from '@/components/common/lang-switch.vue';
 
 describe('LangSwitch 语言切换组件测试', () => {
   let wrapper: VueWrapper<any>;
@@ -96,9 +96,7 @@ describe('LangSwitch 语言切换组件测试', () => {
     });
 
     it('自定义语言选项', () => {
-      const customOptions: App.I18n.LangOption[] = [
-        { key: 'ja-JP', label: '日本語' }
-      ];
+      const customOptions: App.I18n.LangOption[] = [{ key: 'ja-JP', label: '日本語' }];
       wrapper = createWrapper({ langOptions: customOptions });
       expect(wrapper.props('langOptions')).toEqual(customOptions);
     });

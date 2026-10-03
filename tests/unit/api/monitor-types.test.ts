@@ -2,29 +2,29 @@
  * 定时任务类型测试
  * @description 测试 monitor/types.ts 中的类型定义和常量
  */
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type {
+  ExecStatus,
   SchedulerTask,
-  SchedulerTaskQuery,
   SchedulerTaskPageResp,
+  SchedulerTaskQuery,
   TaskExecLog,
-  TaskExecLogQuery,
   TaskExecLogPageResp,
+  TaskExecLogQuery,
   TaskStatistics,
   TaskStatus,
-  TaskType,
-  ExecStatus,
+  TaskType
 } from '@/service/api/monitor/scheduler';
 import {
-  TASK_STATUS_OPTIONS,
-  TASK_TYPE_OPTIONS,
+  CRON_PRESETS,
+  EXEC_STATUS_LIST,
   EXEC_STATUS_OPTIONS,
   HTTP_METHOD_OPTIONS,
-  CRON_PRESETS,
   STATUS_LIST,
-  TASK_TYPE_LIST,
-  EXEC_STATUS_LIST,
   TASK_FORM_DEFAULTS,
+  TASK_STATUS_OPTIONS,
+  TASK_TYPE_LIST,
+  TASK_TYPE_OPTIONS
 } from '@/service/api/monitor/types';
 
 describe('TASK_STATUS_OPTIONS 常量', () => {
@@ -37,7 +37,7 @@ describe('TASK_STATUS_OPTIONS 常量', () => {
   });
 
   it('每个状态应该有label和type', () => {
-    Object.values(TASK_STATUS_OPTIONS).forEach((opt) => {
+    Object.values(TASK_STATUS_OPTIONS).forEach(opt => {
       expect(opt).toHaveProperty('label');
       expect(opt).toHaveProperty('type');
     });
@@ -70,7 +70,7 @@ describe('EXEC_STATUS_OPTIONS 常量', () => {
 describe('HTTP_METHOD_OPTIONS 常量', () => {
   it('应该包含常用HTTP方法', () => {
     expect(HTTP_METHOD_OPTIONS).toHaveLength(4);
-    const methods = HTTP_METHOD_OPTIONS.map((m) => m.value);
+    const methods = HTTP_METHOD_OPTIONS.map(m => m.value);
     expect(methods).toContain('GET');
     expect(methods).toContain('POST');
     expect(methods).toContain('PUT');
@@ -86,7 +86,7 @@ describe('CRON_PRESETS 常量', () => {
   });
 
   it('应该包含测试用预设', () => {
-    const testPreset = CRON_PRESETS.find((p) => p.label === '每10秒执行');
+    const testPreset = CRON_PRESETS.find(p => p.label === '每10秒执行');
     expect(testPreset).toBeDefined();
     expect(testPreset!.value).toBe('0/10 * * * * ?');
   });
@@ -94,14 +94,14 @@ describe('CRON_PRESETS 常量', () => {
 
 describe('STATUS_LIST 常量', () => {
   it('应该包含全部选项', () => {
-    const allOption = STATUS_LIST.find((s) => s.value === '');
+    const allOption = STATUS_LIST.find(s => s.value === '');
     expect(allOption).toBeDefined();
     expect(allOption!.label).toBe('全部');
   });
 
   it('应该包含所有状态选项', () => {
     expect(STATUS_LIST).toHaveLength(5);
-    const values = STATUS_LIST.map((s) => s.value);
+    const values = STATUS_LIST.map(s => s.value);
     expect(values).toContain('NORMAL');
     expect(values).toContain('PAUSED');
     expect(values).toContain('RUNNING');
@@ -111,12 +111,12 @@ describe('STATUS_LIST 常量', () => {
 
 describe('TASK_TYPE_LIST 常量', () => {
   it('应该包含全部选项', () => {
-    const allOption = TASK_TYPE_LIST.find((t) => t.value === '');
+    const allOption = TASK_TYPE_LIST.find(t => t.value === '');
     expect(allOption).toBeDefined();
   });
 
   it('应该包含所有任务类型', () => {
-    const values = TASK_TYPE_LIST.map((t) => t.value);
+    const values = TASK_TYPE_LIST.map(t => t.value);
     expect(values).toContain('HTTP');
     expect(values).toContain('SCRIPT');
     expect(values).toContain('JAVA_CLASS');
@@ -125,12 +125,12 @@ describe('TASK_TYPE_LIST 常量', () => {
 
 describe('EXEC_STATUS_LIST 常量', () => {
   it('应该包含全部选项', () => {
-    const allOption = EXEC_STATUS_LIST.find((e) => e.value === '');
+    const allOption = EXEC_STATUS_LIST.find(e => e.value === '');
     expect(allOption).toBeDefined();
   });
 
   it('应该包含所有执行状态', () => {
-    const values = EXEC_STATUS_LIST.map((e) => e.value);
+    const values = EXEC_STATUS_LIST.map(e => e.value);
     expect(values).toContain('SUCCESS');
     expect(values).toContain('FAIL');
     expect(values).toContain('RUNNING');
@@ -159,7 +159,7 @@ describe('SchedulerTask 类型定义', () => {
       httpMethod: 'POST',
       httpUrl: 'https://api.example.com',
       cronExpression: '0 0 0 * * ?',
-      timeout: 30000,
+      timeout: 30000
     };
     expect(task.taskName).toBe('测试任务');
     expect(task.taskType).toBe('HTTP');
@@ -178,7 +178,7 @@ describe('TaskExecLog 类型定义', () => {
       execStatus: 'SUCCESS',
       execTime: 100,
       execMessage: '执行成功',
-      createTime: '2024-01-01 10:00:00',
+      createTime: '2024-01-01 10:00:00'
     };
     expect(log.execStatus).toBe('SUCCESS');
     expect(log.execTime).toBe(100);
@@ -191,7 +191,7 @@ describe('TaskStatistics 类型定义', () => {
       totalCount: 100,
       successCount: 90,
       failCount: 10,
-      runningCount: 5,
+      runningCount: 5
     };
     expect(stats.totalCount).toBe(100);
     expect(stats.successCount).toBe(90);
@@ -201,16 +201,16 @@ describe('TaskStatistics 类型定义', () => {
 describe('枚举类型', () => {
   it('TaskStatus应该包含有效状态', () => {
     const validStatuses: TaskStatus[] = ['NORMAL', 'PAUSED', 'RUNNING', 'FAILED', 'STOPPED'];
-    validStatuses.forEach((s) => expect(typeof s).toBe('string'));
+    validStatuses.forEach(s => expect(typeof s).toBe('string'));
   });
 
   it('TaskType应该包含有效类型', () => {
     const validTypes: TaskType[] = ['HTTP', 'SCRIPT', 'JAVA_CLASS'];
-    validTypes.forEach((t) => expect(typeof t).toBe('string'));
+    validTypes.forEach(t => expect(typeof t).toBe('string'));
   });
 
   it('ExecStatus应该包含有效状态', () => {
     const validStatuses: ExecStatus[] = ['SUCCESS', 'FAIL', 'RUNNING', 'TIMEOUT'];
-    validStatuses.forEach((s) => expect(typeof s).toBe('string'));
+    validStatuses.forEach(s => expect(typeof s).toBe('string'));
   });
 });

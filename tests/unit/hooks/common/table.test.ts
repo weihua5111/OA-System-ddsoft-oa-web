@@ -1,9 +1,11 @@
 /**
  * useNaiveTable / useNaivePaginatedTable / useTableOperate / useNaiveTreeTable Hooks 单元测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ref } from 'vue';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { defaultTransform, isTableColumnHasKey, useTableOperate } from '@/hooks/common/table';
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
@@ -15,12 +17,6 @@ vi.mock('@/store/modules/app', () => ({
     isMobile: ref(false)
   })
 }));
-
-import {
-  useTableOperate,
-  defaultTransform,
-  isTableColumnHasKey
-} from '@/hooks/common/table';
 
 describe('useTableOperate Hook 测试', () => {
   beforeEach(() => {

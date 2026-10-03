@@ -1,108 +1,24 @@
-<template>
-  <NModal
-    :show="show"
-    preset="dialog"
-    :title="isEdit ? '编辑角色' : '新建角色'"
-    :style="{ width: '100%', maxWidth: '900px' }"
-    :mask-closable="false"
-    positive-text="保存"
-    negative-text="取消"
-    @positive-click="handleSubmit"
-    @negative-click="handleClose"
-    @update:show="(val) => emit('update:show', val)"
-  >
-    <NForm
-      ref="formRef"
-      :model="formData"
-      :rules="rules"
-      label-placement="left"
-      label-width="100"
-    >
-      <NGrid :cols="2" :x-gap="24">
-        <NGi>
-          <NFormItem label="部门" path="officeName">
-            <NSpace align="center">
-              <NInput v-model:value="formData.officeName" readonly placeholder="请选择部门" />
-              <NButton @click="handleSelectDept">选择</NButton>
-            </NSpace>
-          </NFormItem>
-        </NGi>
-        <NGi>
-          <NFormItem label="角色名称" path="name">
-            <NInput v-model:value="formData.name" placeholder="请输入角色名称" />
-          </NFormItem>
-        </NGi>
-        <NGi>
-          <NFormItem label="英文名称" path="enname">
-            <NInput v-model:value="formData.enname" placeholder="请输入英文名称" />
-          </NFormItem>
-        </NGi>
-        <NGi>
-          <NFormItem label="角色类型" path="roleType">
-            <NSelect
-              v-model:value="formData.roleType"
-              :options="roleTypeOptions"
-              placeholder="请选择角色类型"
-            />
-          </NFormItem>
-        </NGi>
-        <NGi>
-          <NFormItem label="系统数据" path="sysData">
-            <NRadioGroup v-model:value="formData.sysData">
-              <NRadio :value="0">否</NRadio>
-              <NRadio :value="1">是</NRadio>
-            </NRadioGroup>
-          </NFormItem>
-        </NGi>
-        <NGi>
-          <NFormItem label="是否可用" path="useable">
-            <NRadioGroup v-model:value="formData.useable">
-              <NRadio :value="0">否</NRadio>
-              <NRadio :value="1">是</NRadio>
-            </NRadioGroup>
-          </NFormItem>
-        </NGi>
-        <NGi>
-          <NFormItem label="数据范围" path="dataScope">
-            <NSelect
-              v-model:value="formData.dataScope"
-              :options="dataScopeOptions"
-              placeholder="请选择数据范围"
-            />
-          </NFormItem>
-        </NGi>
-        <NGi :span="2">
-          <NFormItem label="备注" path="remarks">
-            <NInput
-              v-model:value="formData.remarks"
-              type="textarea"
-              :rows="3"
-              placeholder="请输入备注"
-            />
-          </NFormItem>
-        </NGi>
-      </NGrid>
-    </NForm>
-
-    <!-- 部门选择器 -->
-    <DeptSelectorModal
-      v-model:show="deptSelectorVisible"
-      :limit="1"
-      @confirm="handleDeptSelected"
-    />
-  </NModal>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
-import { NModal, NForm, NFormItem, NInput, NSelect, NRadioGroup, NRadio, NButton, NSpace, NGrid, NGi, NInputNumber, useMessage } from 'naive-ui';
+import { computed, ref, watch } from 'vue';
+import {
+  NButton,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NModal,
+  NRadio,
+  NRadioGroup,
+  NSelect,
+  NSpace,
+  useMessage
+} from 'naive-ui';
 import type { FormRules } from 'naive-ui';
-
-
-;;;
-
+import type { RoleInfo } from '@/service/api/system/role';
+import { DataScope } from '@/service/api/system/role';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
-import {  RoleInfo,  DataScope } from '@/service/api/system/role';
 
 const props = defineProps<{
   show: boolean;
@@ -159,14 +75,17 @@ const rules: FormRules = {
 };
 
 // 是否编辑模式
-const isEdit = computed(() => !!props.editData?.id);
+const isEdit = computed(() => Boolean(props.editData?.id));
 
 // 监听显示状态
-watch(() => props.show, (val) => {
-  if (val) {
-    initForm();
+watch(
+  () => props.show,
+  val => {
+    if (val) {
+      initForm();
+    }
   }
-});
+);
 
 // 初始化表单
 function initForm() {
@@ -253,6 +172,78 @@ function handleClose() {
   emit('update:show', false);
 }
 </script>
+
+<template>
+  <NModal
+    :show="show"
+    preset="dialog"
+    :title="isEdit ? '编辑角色' : '新建角色'"
+    :style="{ width: '100%', maxWidth: '900px' }"
+    :mask-closable="false"
+    positive-text="保存"
+    negative-text="取消"
+    @positive-click="handleSubmit"
+    @negative-click="handleClose"
+    @update:show="val => emit('update:show', val)"
+  >
+    <NForm ref="formRef" :model="formData" :rules="rules" label-placement="left" label-width="100">
+      <NGrid :cols="2" :x-gap="24">
+        <NGi>
+          <NFormItem label="部门" path="officeName">
+            <NSpace align="center">
+              <NInput v-model:value="formData.officeName" readonly placeholder="请选择部门" />
+              <NButton @click="handleSelectDept">选择</NButton>
+            </NSpace>
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="角色名称" path="name">
+            <NInput v-model:value="formData.name" placeholder="请输入角色名称" />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="英文名称" path="enname">
+            <NInput v-model:value="formData.enname" placeholder="请输入英文名称" />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="角色类型" path="roleType">
+            <NSelect v-model:value="formData.roleType" :options="roleTypeOptions" placeholder="请选择角色类型" />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="系统数据" path="sysData">
+            <NRadioGroup v-model:value="formData.sysData">
+              <NRadio :value="0">否</NRadio>
+              <NRadio :value="1">是</NRadio>
+            </NRadioGroup>
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="是否可用" path="useable">
+            <NRadioGroup v-model:value="formData.useable">
+              <NRadio :value="0">否</NRadio>
+              <NRadio :value="1">是</NRadio>
+            </NRadioGroup>
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="数据范围" path="dataScope">
+            <NSelect v-model:value="formData.dataScope" :options="dataScopeOptions" placeholder="请选择数据范围" />
+          </NFormItem>
+        </NGi>
+        <NGi :span="2">
+          <NFormItem label="备注" path="remarks">
+            <NInput v-model:value="formData.remarks" type="textarea" :rows="3" placeholder="请输入备注" />
+          </NFormItem>
+        </NGi>
+      </NGrid>
+    </NForm>
+
+    <!-- 部门选择器 -->
+    <DeptSelectorModal v-model:show="deptSelectorVisible" :limit="1" @confirm="handleDeptSelected" />
+  </NModal>
+</template>
 
 <style scoped lang="scss">
 .n-form {

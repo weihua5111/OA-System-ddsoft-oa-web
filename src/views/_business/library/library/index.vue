@@ -1,142 +1,29 @@
-<template>
-  <div class="library-container">
-    <!-- 搜索区域 -->
-    <div class="library-header">
-      <h2>知识图书馆</h2>
-      <div class="search-bar">
-        <n-input
-          v-model:value="searchKeyword"
-          placeholder="搜索书名、作者..."
-          size="large"
-          clearable
-          @keyup.enter="handleSearch"
-        >
-          <template #prefix>
-            <n-icon aria-hidden="true"><search-icon /></n-icon>
-          </template>
-        </n-input>
-        <n-button type="primary" size="large" @click="handleSearch">搜索</n-button>
-      </div>
-    </div>
-
-    <!-- 热门搜索 -->
-    <div class="hot-search">
-      <span class="hot-title">热门搜索:</span>
-      <n-tag
-        v-for="word in hotSearchWords"
-        :key="word.id"
-        :bordered="false"
-        class="hot-tag"
-        @click="handleHotSearch(word.keyword)"
-      >
-        {{ word.keyword }}
-      </n-tag>
-    </div>
-
-    <n-grid :cols="4" :x-gap="24" :y-gap="24">
-      <!-- 左侧边栏 -->
-      <n-gi :span="1">
-        <!-- 图书分类 -->
-        <n-card class="sidebar-card" title="图书分类">
-          <div class="category-list">
-            <div
-              v-for="item in categoryList"
-              :key="item.id"
-              :class="['category-item', { active: activeCategory === item.id }]"
-              @click="handleCategoryChange(item.id)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <span>{{ item.name }}</span>
-              <span class="count">({{ item.count }})</span>
-            </div>
-          </div>
-        </n-card>
-
-        <!-- 主编推荐 -->
-        <n-card class="sidebar-card" title="主编推荐" style="margin-top: 16px;">
-          <div class="recommend-list">
-            <div
-              v-for="book in editorRecommend"
-              :key="book.id"
-              class="recommend-item"
-              @click="goToBookDetail(book.id)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <img :src="book.coverUrl || '/placeholder.png'" class="recommend-cover" alt="" />
-              <div class="recommend-info">
-                <div class="recommend-name">{{ book.bookName }}</div>
-                <div class="recommend-author">{{ book.author }}</div>
-              </div>
-            </div>
-          </div>
-        </n-card>
-      </n-gi>
-
-      <!-- 右侧内容 -->
-      <n-gi :span="3">
-        <!-- 排行榜标签 -->
-        <n-tabs v-model:value="activeSort" type="line" class="rank-tabs" @update:value="handleSortChange">
-          <n-tab-pane name="rating" tab="好评榜" />
-          <n-tab-pane name="hot" tab="热门榜" />
-          <n-tab-pane name="new" tab="新品榜" />
-          <n-tab-pane name="favorite" tab="收藏榜" />
-        </n-tabs>
-
-        <!-- 图书列表 -->
-        <div class="book-list" v-loading="loading">
-          <n-empty v-if="!loading && bookList.length === 0" description="暂无图书" />
-          <div v-else class="book-grid">
-            <n-card
-              v-for="item in bookList"
-              :key="item.id"
-              class="book-card"
-              hoverable
-              @click="goToBookDetail(item.id)"
-            >
-              <div class="book-cover">
-                <img :src="item.coverUrl || '/placeholder.png'" :alt="item.bookName" />
-              </div>
-              <div class="book-info">
-                <h4 class="book-name">{{ item.bookName }}</h4>
-                <div class="book-author">{{ item.author }}</div>
-                <div class="book-desc">{{ item.description }}</div>
-                <div class="book-stats">
-                  <span><n-icon aria-hidden="true"><eye-icon /></n-icon> {{ item.readCount || 0 }}</span>
-                  <span><n-icon aria-hidden="true"><heart-icon /></n-icon> {{ item.favoriteCount || 0 }}</span>
-                  <span><n-icon aria-hidden="true"><star-icon /></n-icon> {{ formatRating(item.rating) }}</span>
-                </div>
-              </div>
-            </n-card>
-          </div>
-        </div>
-
-        <!-- 分页 -->
-        <div class="pagination" v-if="totalCount > 0">
-          <n-pagination
-            v-model:page="pageNo"
-            :page-count="totalPages"
-            :page-slot="7"
-            show-quick-jumper
-            @update:page="handlePageChange"
-          />
-        </div>
-      </n-gi>
-    </n-grid>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NInput, NButton, NIcon, NGrid, NGi, NCard, NTabs, NTabPane, NTag, NPagination, NEmpty, useMessage } from 'naive-ui';
-
 import {
-  fetchBookList,
-  fetchBookCategories,
-  fetchEditorRecommend,
-  fetchHotSearchWords,
-  type BookItem,
+  NButton,
+  NCard,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NPagination,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import {
   type BookCategory,
+  type BookItem,
   type EditorRecommend,
-  type HotSearchWord
+  type HotSearchWord,
+  fetchBookCategories,
+  fetchBookList,
+  fetchEditorRecommend,
+  fetchHotSearchWords
 } from './api';
 
 const router = useRouter();
@@ -266,6 +153,143 @@ const formatRating = (rating?: number) => {
 };
 </script>
 
+<template>
+  <div class="library-container">
+    <!-- 搜索区域 -->
+    <div class="library-header">
+      <h2>知识图书馆</h2>
+      <div class="search-bar">
+        <NInput
+          v-model:value="searchKeyword"
+          placeholder="搜索书名、作者..."
+          size="large"
+          clearable
+          @keyup.enter="handleSearch"
+        >
+          <template #prefix>
+            <NIcon aria-hidden="true"><SearchIcon /></NIcon>
+          </template>
+        </NInput>
+        <NButton type="primary" size="large" @click="handleSearch">搜索</NButton>
+      </div>
+    </div>
+
+    <!-- 热门搜索 -->
+    <div class="hot-search">
+      <span class="hot-title">热门搜索:</span>
+      <NTag
+        v-for="word in hotSearchWords"
+        :key="word.id"
+        :bordered="false"
+        class="hot-tag"
+        @click="handleHotSearch(word.keyword)"
+      >
+        {{ word.keyword }}
+      </NTag>
+    </div>
+
+    <NGrid :cols="4" :x-gap="24" :y-gap="24">
+      <!-- 左侧边栏 -->
+      <NGi :span="1">
+        <!-- 图书分类 -->
+        <NCard class="sidebar-card" title="图书分类">
+          <div class="category-list">
+            <div
+              v-for="item in categoryList"
+              :key="item.id"
+              class="category-item"
+              :class="[{ active: activeCategory === item.id }]"
+              role="button"
+              tabindex="0"
+              @click="handleCategoryChange(item.id)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <span>{{ item.name }}</span>
+              <span class="count">({{ item.count }})</span>
+            </div>
+          </div>
+        </NCard>
+
+        <!-- 主编推荐 -->
+        <NCard class="sidebar-card" title="主编推荐" style="margin-top: 16px">
+          <div class="recommend-list">
+            <div
+              v-for="book in editorRecommend"
+              :key="book.id"
+              class="recommend-item"
+              role="button"
+              tabindex="0"
+              @click="goToBookDetail(book.id)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <img :src="book.coverUrl || '/placeholder.png'" class="recommend-cover" alt="" />
+              <div class="recommend-info">
+                <div class="recommend-name">{{ book.bookName }}</div>
+                <div class="recommend-author">{{ book.author }}</div>
+              </div>
+            </div>
+          </div>
+        </NCard>
+      </NGi>
+
+      <!-- 右侧内容 -->
+      <NGi :span="3">
+        <!-- 排行榜标签 -->
+        <NTabs v-model:value="activeSort" type="line" class="rank-tabs" @update:value="handleSortChange">
+          <NTabPane name="rating" tab="好评榜" />
+          <NTabPane name="hot" tab="热门榜" />
+          <NTabPane name="new" tab="新品榜" />
+          <NTabPane name="favorite" tab="收藏榜" />
+        </NTabs>
+
+        <!-- 图书列表 -->
+        <div v-loading="loading" class="book-list">
+          <NEmpty v-if="!loading && bookList.length === 0" description="暂无图书" />
+          <div v-else class="book-grid">
+            <NCard v-for="item in bookList" :key="item.id" class="book-card" hoverable @click="goToBookDetail(item.id)">
+              <div class="book-cover">
+                <img :src="item.coverUrl || '/placeholder.png'" :alt="item.bookName" />
+              </div>
+              <div class="book-info">
+                <h4 class="book-name">{{ item.bookName }}</h4>
+                <div class="book-author">{{ item.author }}</div>
+                <div class="book-desc">{{ item.description }}</div>
+                <div class="book-stats">
+                  <span>
+                    <NIcon aria-hidden="true"><EyeIcon /></NIcon>
+                    {{ item.readCount || 0 }}
+                  </span>
+                  <span>
+                    <NIcon aria-hidden="true"><HeartIcon /></NIcon>
+                    {{ item.favoriteCount || 0 }}
+                  </span>
+                  <span>
+                    <NIcon aria-hidden="true"><StarIcon /></NIcon>
+                    {{ formatRating(item.rating) }}
+                  </span>
+                </div>
+              </div>
+            </NCard>
+          </div>
+        </div>
+
+        <!-- 分页 -->
+        <div v-if="totalCount > 0" class="pagination">
+          <NPagination
+            v-model:page="pageNo"
+            :page-count="totalPages"
+            :page-slot="7"
+            show-quick-jumper
+            @update:page="handlePageChange"
+          />
+        </div>
+      </NGi>
+    </NGrid>
+  </div>
+</template>
+
 <style scoped>
 .library-container {
   padding: 20px;
@@ -326,7 +350,13 @@ const formatRating = (rating?: number) => {
   padding: 10px 12px;
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   color: #666;
 }
 
@@ -396,7 +426,13 @@ const formatRating = (rating?: number) => {
 
 .book-card {
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   border-radius: 8px;
   overflow: hidden;
 }

@@ -2,12 +2,12 @@
  * 页面配置首页测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/onlineform/page-config', name: 'page-config', component: { template: '<div>PageConfig</div>' } },
+  { path: '/onlineform/page-config', name: 'page-config', component: { template: '<div>PageConfig</div>' } }
 ];
 
 describe('页面配置 - 页面加载', () => {

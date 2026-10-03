@@ -1,83 +1,3 @@
-<template>
-  <n-card :bordered="false" class="form-list-container" content-style="padding: 0;">
-    <!-- 搜索区域 -->
-    <div class="search-wrapper">
-      <n-space :size="20" align="center" wrap>
-        <!-- 表单名称搜索 -->
-        <n-space :size="6" align="center">
-          <span class="form-label">表单名称</span>
-          <n-input
-            v-model:value="queryParam.formName"
-            placeholder="输入表单名称"
-            clearable
-            style="width: 200px"
-            @keyup.enter="handleSearch"
-          />
-        </n-space>
-
-        <!-- 表单描述搜索 -->
-        <n-space :size="6" align="center">
-          <span class="form-label">表单描述</span>
-          <n-input
-            v-model:value="queryParam.description"
-            placeholder="输入表单描述"
-            clearable
-            style="width: 200px"
-            @keyup.enter="handleSearch"
-          />
-        </n-space>
-
-        <!-- 表单分类筛选 -->
-        <n-space :size="6" align="center">
-          <span class="form-label">表单分类</span>
-          <n-tree-select
-            v-model:value="queryParam.formGroup"
-            :options="treeData"
-            placeholder="选择表单分类"
-            clearable
-            style="width: 200px"
-            :show-path="true"
-            :cascade="false"
-            :check-strategy="'child'"
-            virtual-scroll
-          />
-        </n-space>
-
-        <!-- 操作按钮 -->
-        <n-space :size="12">
-          <n-button type="primary" @click="handleSearch">查询</n-button>
-          <n-button @click="handleReset">重置</n-button>
-          <n-button type="primary" @click="handleCreate">
-            <template #icon>
-              <n-icon aria-hidden="true"><plus-icon /></n-icon>
-            </template>
-            新建
-          </n-button>
-        </n-space>
-      </n-space>
-    </div>
-
-    <!-- 表格区域 -->
-    <n-data-table
-      ref="tableRef"
-      :columns="columns"
-      :data="tableData"
-      :loading="loading"
-      :pagination="pagination"
-      :row-key="(row: FormRecord) => row.id"
-      :scroll-x="1120"
-      striped
-    />
-
-    <!-- 创建表单弹窗 -->
-    <create-form-modal
-      v-model:visible="createModalVisible"
-      :form-data="editingForm"
-      @success="handleSuccess"
-    />
-  </n-card>
-</template>
-
 <script setup lang="ts">
 /**
  * 表单列表页面 - Vue3版本
@@ -88,14 +8,27 @@
  * @迁移日期 2026-05-28
  * @适配说明 已从Ant Design Vue + Options API迁移到Naive UI + Composition API
  */
-import { ref, reactive, computed, onMounted, h } from 'vue';
-import { NCard, NSpace, NButton, NInput, NFormItem, NDataTable, NTabs, NTabPane, NIcon, NTag, NPopconfirm, NTreeSelect, useMessage, useDialog } from 'naive-ui';
+import { computed, h, onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NFormItem,
+  NIcon,
+  NInput,
+  NPopconfirm,
+  NSpace,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTreeSelect,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
-
-
-import { getFormDesignPage, deleteFormDesign } from '@/service/api/formDesign/formDesign';
+import { deleteFormDesign, getFormDesignPage } from '@/service/api/formDesign/formDesign';
 import { fetchGetAppClassifyTreeByBusinessType } from '@/service/api/app-classify';
-import type { FormDesignVo, FormDesignQuery } from '@/service/api/formDesign/formDesign';
+import type { FormDesignQuery, FormDesignVo } from '@/service/api/formDesign/formDesign';
 import CreateFormModal from './createForm.vue';
 
 defineOptions({ name: 'FormDesignList' });
@@ -165,7 +98,7 @@ const columns: DataTableColumns<FormDesignVo> = [
     key: 'id',
     width: 100,
     fixed: 'left',
-    render: (row) => {
+    render: row => {
       const id = row.id ?? row.formId;
       return id != null && id !== '' ? String(id) : '-';
     }
@@ -175,7 +108,7 @@ const columns: DataTableColumns<FormDesignVo> = [
     key: 'formGroupName',
     width: 140,
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       // 这里"无意义"地读取 formGroupMap.value，
       // 是为了让该 render 函数订阅这个 computed 依赖，
       // 当分类树加载完成（treeData.value 变化）时，
@@ -202,13 +135,13 @@ const columns: DataTableColumns<FormDesignVo> = [
     key: 'formName',
     width: 180,
     ellipsis: { tooltip: true },
-    render: (row) => row.formName || row.name || '-'
+    render: row => row.formName || row.name || '-'
   },
   {
     title: '表单版本',
     key: 'formVersion',
     width: 80,
-    render: (row) => `V${row.formVersion || row.version || 1}`
+    render: row => `V${row.formVersion || row.version || 1}`
   },
   {
     title: '描述',
@@ -226,30 +159,46 @@ const columns: DataTableColumns<FormDesignVo> = [
     key: 'actions',
     width: 240,
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       return h(NSpace, { size: 'small' }, () => [
-        h(NButton, {
-          size: 'small',
-          text: true,
-          type: 'primary',
-          onClick: () => handleEdit(row)
-        }, { default: () => '编辑' }),
-        h(NButton, {
-          size: 'small',
-          text: true,
-          type: 'error',
-          onClick: () => handleDelete(row)
-        }, { default: () => '删除' }),
-        h(NButton, {
-          size: 'small',
-          text: true,
-          onClick: () => handleFormDesign(row)
-        }, { default: () => '设计表单' }),
-        h(NButton, {
-          size: 'small',
-          text: true,
-          onClick: () => handleTableDef(row)
-        }, { default: () => '设计表格' })
+        h(
+          NButton,
+          {
+            size: 'small',
+            text: true,
+            type: 'primary',
+            onClick: () => handleEdit(row)
+          },
+          { default: () => '编辑' }
+        ),
+        h(
+          NButton,
+          {
+            size: 'small',
+            text: true,
+            type: 'error',
+            onClick: () => handleDelete(row)
+          },
+          { default: () => '删除' }
+        ),
+        h(
+          NButton,
+          {
+            size: 'small',
+            text: true,
+            onClick: () => handleFormDesign(row)
+          },
+          { default: () => '设计表单' }
+        ),
+        h(
+          NButton,
+          {
+            size: 'small',
+            text: true,
+            onClick: () => handleTableDef(row)
+          },
+          { default: () => '设计表格' }
+        )
       ]);
     }
   }
@@ -284,7 +233,7 @@ async function loadTreeData() {
     const res: any = await fetchGetAppClassifyTreeByBusinessType('form');
     // 项目里 request 包装层已经做了 transform（提取 data 字段），
     // 所以 res 通常就是数组。但有些接口未走 transform，这里做兼容。
-    const data = Array.isArray(res) ? res : (res.data || res.rows || res || []);
+    const data = Array.isArray(res) ? res : res.data || res.rows || res || [];
     treeData.value = convertTreeData(Array.isArray(data) ? data : []);
   } catch {
     console.error('加载分类树失败');
@@ -427,6 +376,82 @@ onMounted(() => {
   loadTreeData();
 });
 </script>
+
+<template>
+  <NCard :bordered="false" class="form-list-container" content-style="padding: 0;">
+    <!-- 搜索区域 -->
+    <div class="search-wrapper">
+      <NSpace :size="20" align="center" wrap>
+        <!-- 表单名称搜索 -->
+        <NSpace :size="6" align="center">
+          <span class="form-label">表单名称</span>
+          <NInput
+            v-model:value="queryParam.formName"
+            placeholder="输入表单名称"
+            clearable
+            style="width: 200px"
+            @keyup.enter="handleSearch"
+          />
+        </NSpace>
+
+        <!-- 表单描述搜索 -->
+        <NSpace :size="6" align="center">
+          <span class="form-label">表单描述</span>
+          <NInput
+            v-model:value="queryParam.description"
+            placeholder="输入表单描述"
+            clearable
+            style="width: 200px"
+            @keyup.enter="handleSearch"
+          />
+        </NSpace>
+
+        <!-- 表单分类筛选 -->
+        <NSpace :size="6" align="center">
+          <span class="form-label">表单分类</span>
+          <NTreeSelect
+            v-model:value="queryParam.formGroup"
+            :options="treeData"
+            placeholder="选择表单分类"
+            clearable
+            style="width: 200px"
+            :show-path="true"
+            :cascade="false"
+            check-strategy="child"
+            virtual-scroll
+          />
+        </NSpace>
+
+        <!-- 操作按钮 -->
+        <NSpace :size="12">
+          <NButton type="primary" @click="handleSearch">查询</NButton>
+          <NButton @click="handleReset">重置</NButton>
+          <NButton type="primary" @click="handleCreate">
+            <template #icon>
+              <NIcon aria-hidden="true"><PlusIcon /></NIcon>
+            </template>
+            新建
+          </NButton>
+        </NSpace>
+      </NSpace>
+    </div>
+
+    <!-- 表格区域 -->
+    <NDataTable
+      ref="tableRef"
+      :columns="columns"
+      :data="tableData"
+      :loading="loading"
+      :pagination="pagination"
+      :row-key="(row: FormRecord) => row.id"
+      :scroll-x="1120"
+      striped
+    />
+
+    <!-- 创建表单弹窗 -->
+    <CreateFormModal v-model:visible="createModalVisible" :form-data="editingForm" @success="handleSuccess" />
+  </NCard>
+</template>
 
 <style scoped>
 .form-list-container {

@@ -9,22 +9,27 @@
  * 3. 分页查询
  */
 import { defineOptions } from 'vue';
-import { ref, reactive, onMounted, h } from 'vue';
-import { NCard, NForm, NFormItem, NInput, NButton, NSelect, NSpace, NDatePicker, NDataTable, NIcon, NPagination, useMessage } from 'naive-ui';
-import type { DataTableColumns, SelectOption } from 'naive-ui';
-
-
-;;;
-// 20260825-修复：lucide-vue-next 未安装（漏装依赖导致冷启动依赖解析失败），改用项目标准图标库 @vicons/antd
-import { SearchOutlined as Search, ReloadOutlined as Refresh } from '@vicons/antd';
+import { h, onMounted, reactive, ref } from 'vue';
 import {
-  fetchWeekWorkRecordList
-} from '@/service/api/workRecord';
-import type {
-  WeekWorkRecord,
-  WeekRecordSearchParams
-} from '@/types/api/workRecord';
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NPagination,
+  NSelect,
+  NSpace,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, SelectOption } from 'naive-ui';
+// 20260825-修复：lucide-vue-next 未安装（漏装依赖导致冷启动依赖解析失败），改用项目标准图标库 @vicons/antd
 import dayjs from 'dayjs';
+import { ReloadOutlined as Refresh, SearchOutlined as Search } from '@vicons/antd';
+import { fetchWeekWorkRecordList } from '@/service/api/workRecord';
+import type { WeekRecordSearchParams, WeekWorkRecord } from '@/types/api/workRecord';
 
 defineOptions({ name: 'WeekRecord' });
 
@@ -217,37 +222,17 @@ onMounted(() => {
   <div class="week-record">
     <!-- 搜索区域 -->
     <NCard class="search-card" size="small">
-      <NForm
-        :model="searchForm"
-        :show-feedback="false"
-        label-placement="left"
-        inline
-      >
+      <NForm :model="searchForm" :show-feedback="false" label-placement="left" inline>
         <NFormItem label="姓名" path="userName">
-          <NInput
-            v-model:value="searchForm.userName"
-            placeholder="请输入姓名"
-            clearable
-            style="width: 150px"
-          />
+          <NInput v-model:value="searchForm.userName" placeholder="请输入姓名" clearable style="width: 150px" />
         </NFormItem>
 
         <NFormItem label="部门" path="dept">
-          <NInput
-            v-model:value="searchForm.dept"
-            placeholder="请输入部门"
-            clearable
-            style="width: 150px"
-          />
+          <NInput v-model:value="searchForm.dept" placeholder="请输入部门" clearable style="width: 150px" />
         </NFormItem>
 
         <NFormItem label="公司" path="company">
-          <NInput
-            v-model:value="searchForm.company"
-            placeholder="请输入公司"
-            clearable
-            style="width: 150px"
-          />
+          <NInput v-model:value="searchForm.company" placeholder="请输入公司" clearable style="width: 150px" />
         </NFormItem>
 
         <NFormItem label="年月" path="monthPicker">

@@ -2,15 +2,16 @@
  * 合同仪表盘首页测试
  * @description 合同管理仪表盘主页面测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { ref, reactive } from 'vue';
+import { reactive, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api', () => ({
   fetchContractDashboard: vi.fn(() => Promise.resolve({ total: 0, pending: 0, executing: 0, expiring: 0, risk: 0 })),
   fetchContractPrice: vi.fn(() => Promise.resolve({ received: 0, unreceived: 0, quarter: 1 })),
   fetchYearContractCount: vi.fn(() => Promise.resolve({ data: [] })),
-  fetchHealthIndicator: vi.fn(() => Promise.resolve([])),
+  fetchHealthIndicator: vi.fn(() => Promise.resolve([]))
 }));
 
 describe('ContractDashboardIndex 组件测试', () => {
@@ -42,7 +43,9 @@ describe('ContractDashboardIndex 组件测试', () => {
 
         function loadDashboardData() {
           loading.value = true;
-          setTimeout(() => { loading.value = false; }, 100);
+          setTimeout(() => {
+            loading.value = false;
+          }, 100);
         }
 
         function handleRefresh() {
@@ -87,11 +90,14 @@ describe('ContractDashboardIndex 组件测试', () => {
           goToAddContract
         };
       },
-      template: '<div class="contract-dashboard-page"><button @click="handleRefresh">刷新</button><button @click="goToAddContract">新建合同</button></div>'
+      template:
+        '<div class="contract-dashboard-page"><button @click="handleRefresh">刷新</button><button @click="goToAddContract">新建合同</button></div>'
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
   afterEach(() => wrapper?.unmount());
 
   describe('状态管理', () => {

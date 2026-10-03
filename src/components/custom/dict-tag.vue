@@ -1,11 +1,17 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed, useAttrs } from 'vue';
 import type { TagProps } from 'naive-ui';
-
 import { jsonClone } from '@sa/utils';
 import { useDict } from '@/hooks/business/dict';
 import { isNotNull } from '@/utils/common';
 import { $t } from '@/locales';
+
+const props = withDefaults(defineProps<Props>(), {
+  immediate: false,
+  dictData: undefined,
+  dictCode: '',
+  value: () => []
+});
 
 defineOptions({ name: 'DictTag' });
 
@@ -16,13 +22,6 @@ interface Props {
   dictData?: Api.System.DictData;
   [key: string]: any;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  immediate: false,
-  dictData: undefined,
-  dictCode: '',
-  value: () => []
-});
 
 const attrs = useAttrs() as TagProps;
 

@@ -3,18 +3,17 @@
  * 费用管理标签页
  * 功能：项目费用管理页面，包含费用统计、费用分类饼图、费用列表
  */
-import { ref, computed, h } from 'vue';
-import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NTabs, NTabPane, useMessage } from 'naive-ui';
-
+import { computed, h, ref } from 'vue';
+import { NButton, NCard, NDataTable, NIcon, NSpace, NTabPane, NTabs, NTag, useMessage } from 'naive-ui';
 import {
-  ReceiptOutline,
-  CheckmarkCircleOutline,
-  TimeOutline,
-  PieChartOutline,
-  DownloadOutline,
   AddOutline,
+  CheckmarkCircleOutline,
+  DocumentTextOutline,
+  DownloadOutline,
+  PieChartOutline,
+  ReceiptOutline,
   RefreshOutline,
-  DocumentTextOutline
+  TimeOutline
 } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 
@@ -37,7 +36,7 @@ const subTabOptions = [
  */
 function formatAmount(amount: number): string {
   if (amount >= 10000) {
-    return (amount / 10000).toFixed(2) + '万';
+    return `${(amount / 10000).toFixed(2)}万`;
   }
   return amount.toLocaleString(getLocale());
 }
@@ -89,7 +88,7 @@ const statCards = computed(() => [
   {
     key: 'rate',
     label: '报销率',
-    value: expenseStats.value.reimburseRate + '%',
+    value: `${expenseStats.value.reimburseRate}%`,
     fullValue: expenseStats.value.reimburseRate,
     color: '#722ed1',
     icon: PieChartOutline
@@ -187,9 +186,9 @@ const reimburseColumns = [
     align: 'center' as const,
     render: (row: any) => {
       const typeMap: Record<string, 'success' | 'warning' | 'default'> = {
-        '已报销': 'success',
-        '审批中': 'warning',
-        '待提交': 'default'
+        已报销: 'success',
+        审批中: 'warning',
+        待提交: 'default'
       };
       return h(NTag, { type: typeMap[row.status] || 'default', size: 'small', round: true }, () => row.status);
     }
@@ -220,7 +219,7 @@ const expensePlanList = [
     budgetAmount: 5000,
     usedAmount: 3200,
     remainingAmount: 1800,
-    usageRate: 64.00,
+    usageRate: 64.0,
     dept: '商务部',
     period: '2024年Q2'
   },
@@ -230,7 +229,7 @@ const expensePlanList = [
     budgetAmount: 3000,
     usedAmount: 1500,
     remainingAmount: 1500,
-    usageRate: 50.00,
+    usageRate: 50.0,
     dept: '综合部',
     period: '2024年Q2'
   },
@@ -240,7 +239,7 @@ const expensePlanList = [
     budgetAmount: 4000,
     usedAmount: 2800,
     remainingAmount: 1200,
-    usageRate: 70.00,
+    usageRate: 70.0,
     dept: '项目部',
     period: '2024年Q2'
   }
@@ -290,13 +289,9 @@ const planColumns = [
     render: (row: any) => {
       const rate = row.usageRate;
       const color = rate > 80 ? '#f5222d' : rate > 60 ? '#faad14' : '#52c41a';
-      return h(
-        'div',
-        { style: 'display: flex; align-items: center; justify-content: center; gap: 6px;' },
-        [
-          h('span', { style: `font-size: 12px; color: ${color}; font-weight: 500;` }, `${rate}%`)
-        ]
-      );
+      return h('div', { style: 'display: flex; align-items: center; justify-content: center; gap: 6px;' }, [
+        h('span', { style: `font-size: 12px; color: ${color}; font-weight: 500;` }, `${rate}%`)
+      ]);
     }
   },
   {
@@ -331,7 +326,7 @@ const subTableColumns: Record<string, any[]> = {
     <!-- 顶部标题栏 -->
     <div class="page-header">
       <div class="page-title">
-        <NIcon :component="DocumentTextOutline" size="20" style="color: #1890ff;" aria-hidden="true" />
+        <NIcon :component="DocumentTextOutline" size="20" style="color: #1890ff" aria-hidden="true" />
         <span>费用管理</span>
       </div>
       <NSpace size="small">
@@ -358,11 +353,7 @@ const subTableColumns: Record<string, any[]> = {
 
     <!-- 统计卡片 -->
     <div class="stat-cards">
-      <div
-        v-for="card in statCards"
-        :key="card.key"
-        class="stat-card"
-      >
+      <div v-for="card in statCards" :key="card.key" class="stat-card">
         <div class="stat-card-icon" :style="{ background: card.color + '15', color: card.color }">
           <NIcon :component="card.icon" size="22" aria-hidden="true" />
         </div>
@@ -406,11 +397,7 @@ const subTableColumns: Record<string, any[]> = {
 
           <!-- 图例 -->
           <div class="pie-legend">
-            <div
-              v-for="item in expenseCategoryData"
-              :key="item.name"
-              class="legend-item"
-            >
+            <div v-for="item in expenseCategoryData" :key="item.name" class="legend-item">
               <span class="legend-dot" :style="{ background: item.color }"></span>
               <span class="legend-name">{{ item.name }}</span>
               <span class="legend-value">{{ item.value }}%</span>
@@ -442,12 +429,7 @@ const subTableColumns: Record<string, any[]> = {
     <!-- 子Tab区域 -->
     <NCard class="sub-tab-card" content-style="padding: 0;">
       <NTabs v-model:value="activeSubTab" type="line" size="small" class="sub-tabs">
-        <NTabPane
-          v-for="tab in subTabOptions"
-          :key="tab.key"
-          :name="tab.key"
-          :tab="tab.label"
-        >
+        <NTabPane v-for="tab in subTabOptions" :key="tab.key" :name="tab.key" :tab="tab.label">
           <div class="sub-tab-content">
             <NDataTable
               :columns="subTableColumns[tab.key]"
@@ -510,7 +492,13 @@ const subTableColumns: Record<string, any[]> = {
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
   border: 1px solid #e8ecf0;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .stat-card:hover {

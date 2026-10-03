@@ -1,26 +1,49 @@
 <script setup lang="ts">
-import { h, onMounted, ref, computed } from 'vue';
-import { NCard, NButton, NDataTable, NIcon, NModal, NForm, NFormItem, NGrid, NGi, NSpace, NPopconfirm, NTag, NEmpty, NSpin, NTabs, NTabPane, NSwitch, NInput, NInputNumber, useMessage, NBadge, NPopover, NText, NDivider } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
+import { computed, h, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  fetchBusinessConfigList,
-  saveBusinessConfig,
+  NBadge,
+  NButton,
+  NCard,
+  NDataTable,
+  NDivider,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NPopover,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import {
   deleteBusinessConfig,
+  fetchBusinessConfigList,
+  saveBusinessConfig
 } from '@/service/api/modules/businessConfig';
 import type { BusinessConfigDTO } from '@/service/api/modules/businessConfig';
 
 // 导入新组件
 import {
   AuthoritySetDrawer,
-  WorkNameExpression,
   BusinessAuditConfig,
-  FieldSummaryConfig,
+  BusinessPreview,
   CustomTabConfig,
+  FieldSummaryConfig,
   MainSubTableConfig,
-  BusinessPreview
+  WorkNameExpression
 } from '../components';
 
 defineOptions({ name: 'BusinessPortfolioIndex' });
@@ -69,9 +92,45 @@ const mainSubTableConfig = ref({
 
 // Mock 列表数据（接口未实现时使用）
 const tableData = ref<BusinessConfigDTO[]>([
-  { id: '1', name: '客户管理系统', subName: 'CRM系统', columnName: '客户管理', typeName: '管理系统', classifyName: '客户', menuId: '1', mainTable: 'crm_customer', subTable: '', status: '1', createTime: '2026-03-01' },
-  { id: '2', name: '订单管理系统', subName: 'OMS系统', columnName: '订单管理', typeName: '管理系统', classifyName: '订单', menuId: '1', mainTable: 'oms_order', subTable: 'oms_order_item', status: '1', createTime: '2026-02-15' },
-  { id: '3', name: '财务报销系统', subName: 'Finance', columnName: '财务管理', typeName: '财务系统', classifyName: '报销', menuId: '0', mainTable: 'fin_expense', subTable: '', status: '0', createTime: '2026-01-20' }
+  {
+    id: '1',
+    name: '客户管理系统',
+    subName: 'CRM系统',
+    columnName: '客户管理',
+    typeName: '管理系统',
+    classifyName: '客户',
+    menuId: '1',
+    mainTable: 'crm_customer',
+    subTable: '',
+    status: '1',
+    createTime: '2026-03-01'
+  },
+  {
+    id: '2',
+    name: '订单管理系统',
+    subName: 'OMS系统',
+    columnName: '订单管理',
+    typeName: '管理系统',
+    classifyName: '订单',
+    menuId: '1',
+    mainTable: 'oms_order',
+    subTable: 'oms_order_item',
+    status: '1',
+    createTime: '2026-02-15'
+  },
+  {
+    id: '3',
+    name: '财务报销系统',
+    subName: 'Finance',
+    columnName: '财务管理',
+    typeName: '财务系统',
+    classifyName: '报销',
+    menuId: '0',
+    mainTable: 'fin_expense',
+    subTable: '',
+    status: '0',
+    createTime: '2026-01-20'
+  }
 ]);
 
 const pagination = ref({ page: 1, pageSize: 20, total: 3 });
@@ -92,9 +151,14 @@ const columns: DataTableColumns<BusinessConfigDTO> = [
     title: '状态',
     key: 'status',
     width: 80,
-    render: (row) => h(NTag, { type: row.status === '1' ? 'success' : 'default', size: 'small' }, {
-      default: () => row.status === '1' ? '启用' : '禁用'
-    })
+    render: row =>
+      h(
+        NTag,
+        { type: row.status === '1' ? 'success' : 'default', size: 'small' },
+        {
+          default: () => (row.status === '1' ? '启用' : '禁用')
+        }
+      )
   },
   { title: '创建时间', key: 'createTime', width: 160 },
   {
@@ -102,16 +166,40 @@ const columns: DataTableColumns<BusinessConfigDTO> = [
     key: 'actions',
     width: 320,
     fixed: 'right',
-    render: (row) =>
-      h(NSpace, { size: 12 }, {
-        default: () => [
-          h(NButton, { size: 'small', type: 'primary', text: true, onClick: () => handleEdit(row) }, { default: () => '编辑' }),
-          h(NButton, { size: 'small', type: 'info', text: true, onClick: () => openAuthorityDrawer(row) }, { default: () => '权限' }),
-          h(NButton, { size: 'small', type: 'warning', text: true, onClick: () => openWorkNameExpression(row) }, { default: () => '标题' }),
-          h(NButton, { size: 'small', type: 'success', text: true, onClick: () => openPreview(row) }, { default: () => '预览' }),
-          h(NButton, { size: 'small', type: 'error', text: true, onClick: () => handleDelete(row.id!) }, { default: () => '删除' })
-        ]
-      })
+    render: row =>
+      h(
+        NSpace,
+        { size: 12 },
+        {
+          default: () => [
+            h(
+              NButton,
+              { size: 'small', type: 'primary', text: true, onClick: () => handleEdit(row) },
+              { default: () => '编辑' }
+            ),
+            h(
+              NButton,
+              { size: 'small', type: 'info', text: true, onClick: () => openAuthorityDrawer(row) },
+              { default: () => '权限' }
+            ),
+            h(
+              NButton,
+              { size: 'small', type: 'warning', text: true, onClick: () => openWorkNameExpression(row) },
+              { default: () => '标题' }
+            ),
+            h(
+              NButton,
+              { size: 'small', type: 'success', text: true, onClick: () => openPreview(row) },
+              { default: () => '预览' }
+            ),
+            h(
+              NButton,
+              { size: 'small', type: 'error', text: true, onClick: () => handleDelete(row.id!) },
+              { default: () => '删除' }
+            )
+          ]
+        }
+      )
   }
 ];
 
@@ -257,54 +345,56 @@ onMounted(() => {
     <!-- 页面标题 -->
     <div class="page-header">
       <h1 class="page-title">
-        <n-icon size="24" color="#667eea" aria-hidden="true"><i class="i-ant-design-deploymentunit-outlined" /></n-icon>
+        <NIcon size="24" color="#667eea" aria-hidden="true"><i class="i-ant-design-deploymentunit-outlined" /></NIcon>
         业务配置管理
       </h1>
-      <n-button type="primary" @click="handleEdit()">
-        <template #icon><n-icon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></n-icon></template>
+      <NButton type="primary" @click="handleEdit()">
+        <template #icon>
+          <NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon>
+        </template>
         新建配置
-      </n-button>
+      </NButton>
     </div>
 
     <!-- 统计 -->
-    <n-grid :cols="4" :x-gap="16" :y-gap="16" class="stat-row">
-      <n-gi>
-        <n-card size="small" class="mini-stat">
+    <NGrid :cols="4" :x-gap="16" :y-gap="16" class="stat-row">
+      <NGi>
+        <NCard size="small" class="mini-stat">
           <div class="mini-stat-content">
             <span class="mini-stat-label">配置总数</span>
             <span class="mini-stat-value">{{ pagination.total }}</span>
           </div>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card size="small" class="mini-stat">
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard size="small" class="mini-stat">
           <div class="mini-stat-content">
             <span class="mini-stat-label">已启用</span>
             <span class="mini-stat-value" style="color: #18a058">{{ enabledCount }}</span>
           </div>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card size="small" class="mini-stat">
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard size="small" class="mini-stat">
           <div class="mini-stat-content">
             <span class="mini-stat-label">已禁用</span>
             <span class="mini-stat-value" style="color: #86909c">{{ disabledCount }}</span>
           </div>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card size="small" class="mini-stat">
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard size="small" class="mini-stat">
           <div class="mini-stat-content">
             <span class="mini-stat-label">接口配置</span>
             <span class="mini-stat-value" style="color: #667eea">{{ tableData.length }}</span>
           </div>
-        </n-card>
-      </n-gi>
-    </n-grid>
+        </NCard>
+      </NGi>
+    </NGrid>
 
     <!-- 数据表格 -->
-    <n-card>
-      <n-data-table
+    <NCard>
+      <NDataTable
         :columns="columns"
         :data="tableData"
         :loading="tableLoading"
@@ -313,55 +403,55 @@ onMounted(() => {
         :row-key="(row: BusinessConfigDTO) => row.id"
         @update:page="handlePageChange"
       />
-    </n-card>
+    </NCard>
 
     <!-- 编辑弹窗 -->
-    <n-modal
+    <NModal
       v-model:show="modalVisible"
       :title="isEdit ? '编辑业务配置' : '新建业务配置'"
       preset="card"
       style="width: 900px; max-width: 90vw"
       :segmented="{ content: true, footer: true }"
     >
-      <n-spin :show="modalLoading">
-        <n-tabs type="line" animated>
+      <NSpin :show="modalLoading">
+        <NTabs type="line" animated>
           <!-- 基础配置 -->
-          <n-tab-pane name="basic" tab="基础配置">
-            <n-form label-placement="left" label-width="110">
-              <n-grid :cols="2" :x-gap="16">
-                <n-gi>
-                  <n-form-item label="配置名称" required>
-                    <n-input v-model:value="currentItem.name" placeholder="输入配置名称" />
-                  </n-form-item>
-                </n-gi>
-                <n-gi>
-                  <n-form-item label="副标题">
-                    <n-input v-model:value="currentItem.subName" placeholder="副标题" />
-                  </n-form-item>
-                </n-gi>
-                <n-gi>
-                  <n-form-item label="栏目">
-                    <n-input v-model:value="currentItem.columnName" placeholder="栏目名称" />
-                  </n-form-item>
-                </n-gi>
-                <n-gi>
-                  <n-form-item label="类型">
-                    <n-input v-model:value="currentItem.typeName" placeholder="类型名称" />
-                  </n-form-item>
-                </n-gi>
-                <n-gi>
-                  <n-form-item label="分类">
-                    <n-input v-model:value="currentItem.classifyName" placeholder="分类名称" />
-                  </n-form-item>
-                </n-gi>
-                <n-gi>
-                  <n-form-item label="菜单节点">
-                    <n-input-number v-model:value="currentItem.menuId as any" :min="0" style="width: 100%" />
-                  </n-form-item>
-                </n-gi>
-                <n-gi>
-                  <n-form-item label="权限类型">
-                    <n-select
+          <NTabPane name="basic" tab="基础配置">
+            <NForm label-placement="left" label-width="110">
+              <NGrid :cols="2" :x-gap="16">
+                <NGi>
+                  <NFormItem label="配置名称" required>
+                    <NInput v-model:value="currentItem.name" placeholder="输入配置名称" />
+                  </NFormItem>
+                </NGi>
+                <NGi>
+                  <NFormItem label="副标题">
+                    <NInput v-model:value="currentItem.subName" placeholder="副标题" />
+                  </NFormItem>
+                </NGi>
+                <NGi>
+                  <NFormItem label="栏目">
+                    <NInput v-model:value="currentItem.columnName" placeholder="栏目名称" />
+                  </NFormItem>
+                </NGi>
+                <NGi>
+                  <NFormItem label="类型">
+                    <NInput v-model:value="currentItem.typeName" placeholder="类型名称" />
+                  </NFormItem>
+                </NGi>
+                <NGi>
+                  <NFormItem label="分类">
+                    <NInput v-model:value="currentItem.classifyName" placeholder="分类名称" />
+                  </NFormItem>
+                </NGi>
+                <NGi>
+                  <NFormItem label="菜单节点">
+                    <NInputNumber v-model:value="currentItem.menuId as any" :min="0" style="width: 100%" />
+                  </NFormItem>
+                </NGi>
+                <NGi>
+                  <NFormItem label="权限类型">
+                    <NSelect
                       v-model:value="currentItem.authType"
                       :options="[
                         { label: '部门权限', value: 'dept' },
@@ -370,90 +460,90 @@ onMounted(() => {
                       ]"
                       style="width: 100%"
                     />
-                  </n-form-item>
-                </n-gi>
-                <n-gi>
-                  <n-form-item label="状态">
-                    <n-switch
+                  </NFormItem>
+                </NGi>
+                <NGi>
+                  <NFormItem label="状态">
+                    <NSwitch
                       v-model:value="currentItem.status"
                       checked-value="1"
                       unchecked-value="0"
-                      :unchecked-text="'禁用'"
-                      :checked-text="'启用'"
+                      unchecked-text="禁用"
+                      checked-text="启用"
                     />
-                  </n-form-item>
-                </n-gi>
-                <n-gi span="2">
-                  <n-form-item label="描述">
-                    <n-input v-model:value="currentItem.description" type="textarea" :rows="2" placeholder="配置描述" />
-                  </n-form-item>
-                </n-gi>
-              </n-grid>
-            </n-form>
-          </n-tab-pane>
+                  </NFormItem>
+                </NGi>
+                <NGi span="2">
+                  <NFormItem label="描述">
+                    <NInput v-model:value="currentItem.description" type="textarea" :rows="2" placeholder="配置描述" />
+                  </NFormItem>
+                </NGi>
+              </NGrid>
+            </NForm>
+          </NTabPane>
 
           <!-- 高级配置 -->
-          <n-tab-pane name="advanced" tab="高级配置">
-            <n-grid :cols="2" :x-gap="16">
-              <n-gi>
-                <n-card title="主表副表配置" size="small" hoverable @click="openMainSubTable(currentItem!)">
+          <NTabPane name="advanced" tab="高级配置">
+            <NGrid :cols="2" :x-gap="16">
+              <NGi>
+                <NCard title="主表副表配置" size="small" hoverable @click="openMainSubTable(currentItem!)">
                   <template #header-extra>
-                    <n-icon aria-hidden="true"><i class="i-ant-design-setting-outlined" /></n-icon>
+                    <NIcon aria-hidden="true"><i class="i-ant-design-setting-outlined" /></NIcon>
                   </template>
-                  <n-text depth="3">配置主表副表字段映射和联动关系</n-text>
-                </n-card>
-              </n-gi>
-              <n-gi>
-                <n-card title="自动标题配置" size="small" hoverable @click="openWorkNameExpression(currentItem!)">
+                  <NText depth="3">配置主表副表字段映射和联动关系</NText>
+                </NCard>
+              </NGi>
+              <NGi>
+                <NCard title="自动标题配置" size="small" hoverable @click="openWorkNameExpression(currentItem!)">
                   <template #header-extra>
-                    <n-icon aria-hidden="true"><i class="i-ant-design-setting-outlined" /></n-icon>
+                    <NIcon aria-hidden="true"><i class="i-ant-design-setting-outlined" /></NIcon>
                   </template>
-                  <n-text depth="3">配置自动编号和标题表达式</n-text>
-                </n-card>
-              </n-gi>
-              <n-gi>
-                <n-card title="业务审核配置" size="small" hoverable @click="openAuditConfig(currentItem!)">
+                  <NText depth="3">配置自动编号和标题表达式</NText>
+                </NCard>
+              </NGi>
+              <NGi>
+                <NCard title="业务审核配置" size="small" hoverable @click="openAuditConfig(currentItem!)">
                   <template #header-extra>
-                    <n-icon aria-hidden="true"><i class="i-ant-design-setting-outlined" /></n-icon>
+                    <NIcon aria-hidden="true"><i class="i-ant-design-setting-outlined" /></NIcon>
                   </template>
-                  <n-text depth="3">配置业务审核流程和自由审核</n-text>
-                </n-card>
-              </n-gi>
-              <n-gi>
-                <n-card title="字段摘要配置" size="small" hoverable @click="openFieldSummary(currentItem!)">
+                  <NText depth="3">配置业务审核流程和自由审核</NText>
+                </NCard>
+              </NGi>
+              <NGi>
+                <NCard title="字段摘要配置" size="small" hoverable @click="openFieldSummary(currentItem!)">
                   <template #header-extra>
-                    <n-icon aria-hidden="true"><i class="i-ant-design-setting-outlined" /></n-icon>
+                    <NIcon aria-hidden="true"><i class="i-ant-design-setting-outlined" /></NIcon>
                   </template>
-                  <n-text depth="3">配置列表和详情页显示字段</n-text>
-                </n-card>
-              </n-gi>
-              <n-gi>
-                <n-card title="自定义Tab配置" size="small" hoverable @click="openCustomTab(currentItem!)">
+                  <NText depth="3">配置列表和详情页显示字段</NText>
+                </NCard>
+              </NGi>
+              <NGi>
+                <NCard title="自定义Tab配置" size="small" hoverable @click="openCustomTab(currentItem!)">
                   <template #header-extra>
-                    <n-icon aria-hidden="true"><i class="i-ant-design-setting-outlined" /></n-icon>
+                    <NIcon aria-hidden="true"><i class="i-ant-design-setting-outlined" /></NIcon>
                   </template>
-                  <n-text depth="3">配置详情页Tab页签</n-text>
-                </n-card>
-              </n-gi>
-              <n-gi>
-                <n-card title="权限设置" size="small" hoverable @click="openAuthorityDrawer(currentItem!)">
+                  <NText depth="3">配置详情页Tab页签</NText>
+                </NCard>
+              </NGi>
+              <NGi>
+                <NCard title="权限设置" size="small" hoverable @click="openAuthorityDrawer(currentItem!)">
                   <template #header-extra>
-                    <n-icon aria-hidden="true"><i class="i-ant-design-setting-outlined" /></n-icon>
+                    <NIcon aria-hidden="true"><i class="i-ant-design-setting-outlined" /></NIcon>
                   </template>
-                  <n-text depth="3">配置人员、部门、角色权限</n-text>
-                </n-card>
-              </n-gi>
-            </n-grid>
-          </n-tab-pane>
-        </n-tabs>
-      </n-spin>
+                  <NText depth="3">配置人员、部门、角色权限</NText>
+                </NCard>
+              </NGi>
+            </NGrid>
+          </NTabPane>
+        </NTabs>
+      </NSpin>
       <template #footer>
-        <n-space justify="end">
-          <n-button @click="modalVisible = false">取消</n-button>
-          <n-button type="primary" :loading="modalLoading" @click="handleSave">保存</n-button>
-        </n-space>
+        <NSpace justify="end">
+          <NButton @click="modalVisible = false">取消</NButton>
+          <NButton type="primary" :loading="modalLoading" @click="handleSave">保存</NButton>
+        </NSpace>
       </template>
-    </n-modal>
+    </NModal>
 
     <!-- 权限设置抽屉 -->
     <AuthoritySetDrawer

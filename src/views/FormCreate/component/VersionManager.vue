@@ -1,124 +1,7 @@
-<template>
-  <!-- 20260105-陈伟华-版本管理组件 -->
-  <div class="version-manager">
-    <!-- 20260105-陈伟华-版本历史抽屉 -->
-    <el-drawer
-      :visible.sync="drawerVisible"
-      :with-header="true"
-      :size="'600'"
-      direction="rtl"
-      title="版本历史"
-      @close="handleClose"
-    >
-      <div class="version-drawer-content">
-        <!-- 20260105-陈伟华-版本列表 -->
-        <div class="version-list">
-          <el-timeline v-if="versionList.length > 0">
-            <el-timeline-item
-              v-for="version in versionList"
-              :key="version.id"
-              :timestamp="version.createDate"
-              placement="top"
-            >
-              <el-card shadow="hover" class="version-card">
-                <div class="version-header">
-                  <div class="version-info">
-                    <span class="version-no">版本 {{ version.versionNo }}</span>
-                    <span class="version-name" v-if="version.versionName">
-                      {{ version.versionName }}
-                    </span>
-                  </div>
-                  <div class="version-actions">
-                    <el-button link icon="el-icon-view" @click="handlePreview(version)">
-                      预览
-                    </el-button>
-                    <el-button link icon="el-icon-refresh-left" @click="handleRestore(version)">
-                      恢复
-                    </el-button>
-                    <el-button link icon="el-icon-delete" @click="handleDelete(version)" style="color: #f56c6c">
-                      删除
-                    </el-button>
-                  </div>
-                </div>
-                <div class="version-desc" v-if="version.versionDesc">
-                  {{ version.versionDesc }}
-                </div>
-                <div class="version-meta">
-                  <span>创建人: {{ version.createByName || '未知' }}</span>
-                  <span>内容长度: {{ version.contentLength || 0 }} 字符</span>
-                </div>
-              </el-card>
-            </el-timeline-item>
-          </el-timeline>
-          <!-- 20260307-陈伟华-Element UI 2.13.2 没有 el-empty 组件，使用简单的空状态提示 -->
-          <div v-else style="text-align: center; padding: 20px; color: #909399;">
-            <p>暂无版本历史</p>
-          </div>
-        </div>
-      </div>
-    </el-drawer>
-
-    <!-- 20260105-陈伟华-保存版本对话框 -->
-    <el-dialog
-      :visible.sync="saveDialogVisible"
-      title="保存版本"
-      width="500px"
-      @close="handleSaveDialogClose"
-    >
-      <el-form :model="saveForm" :rules="saveRules" ref="saveFormRef" label-width="100px">
-        <el-form-item label="版本名称" prop="versionName">
-          <el-input
-            v-model="saveForm.versionName"
-            placeholder="请输入版本名称，如：初稿、修订版等"
-            maxlength="200"
-            show-word-limit
-          ></el-input>
-        </el-form-item>
-        <el-form-item label="版本说明" prop="versionDesc">
-          <el-input
-            type="textarea"
-            v-model="saveForm.versionDesc"
-            placeholder="请输入版本说明"
-            :rows="4"
-            maxlength="500"
-            show-word-limit
-          ></el-input>
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button @click="saveDialogVisible = false">取 消</el-button>
-          <el-button type="primary" @click="handleSaveConfirm" :loading="saving">
-            确 定
-          </el-button>
-        </div>
-      </template>
-    </el-dialog>
-
-    <!-- 20260105-陈伟华-版本预览对话框 -->
-    <el-dialog
-      :visible.sync="previewDialogVisible"
-      title="版本预览"
-      width="800px"
-      top="5vh"
-    >
-      <div class="version-preview">
-        <div class="preview-header">
-          <span class="preview-version">版本 {{ previewVersion.versionNo }}</span>
-          <span class="preview-name" v-if="previewVersion.versionName">
-            {{ previewVersion.versionName }}
-          </span>
-          <span class="preview-date">{{ previewVersion.createDate }}</span>
-        </div>
-        <div class="preview-content" v-html="previewVersion.fieldContent"></div>
-      </div>
-    </el-dialog>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive } from 'vue';
-import { ElMessage, ElMessageBox, FormInstance } from 'element-plus';
+import { reactive, ref } from 'vue';
+import type { FormInstance } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
 import formFieldVersionApi from '@/service/api/formFieldVersion';
 
 const props = defineProps<{
@@ -140,15 +23,11 @@ const versionList = ref<any[]>([]);
 const saving = ref(false);
 const saveForm = reactive({
   versionName: '',
-  versionDesc: '',
+  versionDesc: ''
 });
 const saveRules = reactive({
-  versionName: [
-    { max: 200, message: '版本名称长度不能超过200个字符', trigger: 'blur' },
-  ],
-  versionDesc: [
-    { max: 500, message: '版本说明长度不能超过500个字符', trigger: 'blur' },
-  ],
+  versionName: [{ max: 200, message: '版本名称长度不能超过200个字符', trigger: 'blur' }],
+  versionDesc: [{ max: 500, message: '版本说明长度不能超过500个字符', trigger: 'blur' }]
 });
 const previewVersion = ref<any>({});
 
@@ -167,9 +46,15 @@ async function loadVersionList() {
   try {
     const response = await formFieldVersionApi.getVersionList({
       formId: props.formId,
-      fieldProp: props.fieldProp,
+      fieldProp: props.fieldProp
     });
-    if (response.code === '0' || response.code === 0 || response.code === 200 || response.code === '200' || response.code == null) {
+    if (
+      response.code === '0' ||
+      response.code === 0 ||
+      response.code === 200 ||
+      response.code === '200' ||
+      response.code == null
+    ) {
       versionList.value = response.data || [];
     } else {
       ElMessage.error(response.message || '获取版本列表失败');
@@ -181,7 +66,7 @@ async function loadVersionList() {
 }
 
 function handleSaveConfirm() {
-  saveFormRef.value?.validate(async (valid) => {
+  saveFormRef.value?.validate(async valid => {
     if (valid) {
       saving.value = true;
       try {
@@ -190,9 +75,15 @@ function handleSaveConfirm() {
           fieldProp: props.fieldProp,
           content: props.content,
           versionName: saveForm.versionName,
-          versionDesc: saveForm.versionDesc,
+          versionDesc: saveForm.versionDesc
         });
-        if (response.code === '0' || response.code === 0 || response.code === 200 || response.code === '200' || response.code == null) {
+        if (
+          response.code === '0' ||
+          response.code === 0 ||
+          response.code === 200 ||
+          response.code === '200' ||
+          response.code == null
+        ) {
           ElMessage.success('版本保存成功');
           saveDialogVisible.value = false;
           if (drawerVisible.value) {
@@ -221,7 +112,7 @@ function handleRestore(version: any) {
   ElMessageBox.confirm(`确定要恢复到版本 ${version.versionNo} 吗？`, '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
-    type: 'warning',
+    type: 'warning'
   })
     .then(() => {
       emit('restore-version', version);
@@ -236,11 +127,17 @@ async function handleDelete(version: any) {
     await ElMessageBox.confirm(`确定要删除版本 ${version.versionNo} 吗？此操作不可恢复！`, '警告', {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
-      type: 'warning',
+      type: 'warning'
     });
     try {
       const response = await formFieldVersionApi.deleteVersion(version.id);
-      if (response.code === '0' || response.code === 0 || response.code === 200 || response.code === '200' || response.code == null) {
+      if (
+        response.code === '0' ||
+        response.code === 0 ||
+        response.code === 200 ||
+        response.code === '200' ||
+        response.code == null
+      ) {
         ElMessage.success('版本已删除');
         loadVersionList();
       } else {
@@ -265,9 +162,111 @@ function handleSaveDialogClose() {
 
 defineExpose({
   showVersionHistory,
-  showSaveDialog,
+  showSaveDialog
 });
 </script>
+
+<template>
+  <!-- 20260105-陈伟华-版本管理组件 -->
+  <div class="version-manager">
+    <!-- 20260105-陈伟华-版本历史抽屉 -->
+    <ElDrawer
+      :visible.sync="drawerVisible"
+      :with-header="true"
+      size="600"
+      direction="rtl"
+      title="版本历史"
+      @close="handleClose"
+    >
+      <div class="version-drawer-content">
+        <!-- 20260105-陈伟华-版本列表 -->
+        <div class="version-list">
+          <ElTimeline v-if="versionList.length > 0">
+            <ElTimelineItem
+              v-for="version in versionList"
+              :key="version.id"
+              :timestamp="version.createDate"
+              placement="top"
+            >
+              <ElCard shadow="hover" class="version-card">
+                <div class="version-header">
+                  <div class="version-info">
+                    <span class="version-no">版本 {{ version.versionNo }}</span>
+                    <span v-if="version.versionName" class="version-name">
+                      {{ version.versionName }}
+                    </span>
+                  </div>
+                  <div class="version-actions">
+                    <ElButton link icon="el-icon-view" @click="handlePreview(version)">预览</ElButton>
+                    <ElButton link icon="el-icon-refresh-left" @click="handleRestore(version)">恢复</ElButton>
+                    <ElButton link icon="el-icon-delete" style="color: #f56c6c" @click="handleDelete(version)">
+                      删除
+                    </ElButton>
+                  </div>
+                </div>
+                <div v-if="version.versionDesc" class="version-desc">
+                  {{ version.versionDesc }}
+                </div>
+                <div class="version-meta">
+                  <span>创建人: {{ version.createByName || '未知' }}</span>
+                  <span>内容长度: {{ version.contentLength || 0 }} 字符</span>
+                </div>
+              </ElCard>
+            </ElTimelineItem>
+          </ElTimeline>
+          <!-- 20260307-陈伟华-Element UI 2.13.2 没有 el-empty 组件，使用简单的空状态提示 -->
+          <div v-else style="text-align: center; padding: 20px; color: #909399">
+            <p>暂无版本历史</p>
+          </div>
+        </div>
+      </div>
+    </ElDrawer>
+
+    <!-- 20260105-陈伟华-保存版本对话框 -->
+    <ElDialog :visible.sync="saveDialogVisible" title="保存版本" width="500px" @close="handleSaveDialogClose">
+      <ElForm ref="saveFormRef" :model="saveForm" :rules="saveRules" label-width="100px">
+        <ElFormItem label="版本名称" prop="versionName">
+          <ElInput
+            v-model="saveForm.versionName"
+            placeholder="请输入版本名称，如：初稿、修订版等"
+            maxlength="200"
+            show-word-limit
+          ></ElInput>
+        </ElFormItem>
+        <ElFormItem label="版本说明" prop="versionDesc">
+          <ElInput
+            v-model="saveForm.versionDesc"
+            type="textarea"
+            placeholder="请输入版本说明"
+            :rows="4"
+            maxlength="500"
+            show-word-limit
+          ></ElInput>
+        </ElFormItem>
+      </ElForm>
+      <template #footer>
+        <div class="dialog-footer">
+          <ElButton @click="saveDialogVisible = false">取 消</ElButton>
+          <ElButton type="primary" :loading="saving" @click="handleSaveConfirm">确 定</ElButton>
+        </div>
+      </template>
+    </ElDialog>
+
+    <!-- 20260105-陈伟华-版本预览对话框 -->
+    <ElDialog :visible.sync="previewDialogVisible" title="版本预览" width="800px" top="5vh">
+      <div class="version-preview">
+        <div class="preview-header">
+          <span class="preview-version">版本 {{ previewVersion.versionNo }}</span>
+          <span v-if="previewVersion.versionName" class="preview-name">
+            {{ previewVersion.versionName }}
+          </span>
+          <span class="preview-date">{{ previewVersion.createDate }}</span>
+        </div>
+        <div class="preview-content" v-html="previewVersion.fieldContent"></div>
+      </div>
+    </ElDialog>
+  </div>
+</template>
 
 <style scoped>
 /* 20260105-陈伟华-版本管理组件样式 */

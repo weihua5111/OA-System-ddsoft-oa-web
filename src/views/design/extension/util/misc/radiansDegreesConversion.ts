@@ -1,4 +1,4 @@
-﻿import type { TRadian, TDegree } from 'fabric';
+import type { TDegree, TRadian } from 'fabric';
 import { PiBy180 } from '../../constants';
 
 /**
@@ -6,13 +6,11 @@ import { PiBy180 } from '../../constants';
  * @param {TDegree} degrees value in degrees
  * @return {TRadian} value in radians
  */
-export const degreesToRadians = (degrees: TDegree): TRadian =>
-  (degrees * PiBy180) as TRadian;
+export const degreesToRadians = (degrees: TDegree): TRadian => (degrees * PiBy180) as TRadian;
 
 /**
  * Transforms radians to degrees.
  * @param {TRadian} radians value in radians
  * @return {TDegree} value in degrees
  */
-export const radiansToDegrees = (radians: TRadian): TDegree =>
-  (radians / PiBy180) as TDegree;
+export const radiansToDegrees = (radians: TRadian): TDegree => (radians / PiBy180) as TDegree;

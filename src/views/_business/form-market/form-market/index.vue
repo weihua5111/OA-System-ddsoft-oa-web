@@ -1,140 +1,14 @@
-<template>
-  <div class="form-market-index">
-    <!-- 搜索和筛选区域 -->
-    <n-card class="search-card">
-      <n-space vertical :size="16">
-        <n-space justify="space-between" align="center">
-          <n-input
-            v-model:value="searchKeyword"
-            placeholder="搜索表单名称、描述..."
-            clearable
-            style="width: 360px"
-            @keyup.enter="handleSearch"
-          >
-            <template #prefix>
-              <n-icon aria-hidden="true"><NIcon aria-hidden="true"><SearchOutline /></NIcon></n-icon>
-            </template>
-          </n-input>
-          <n-space>
-            <n-button @click="loadFormList">
-              <template #icon>
-                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><RefreshOutline /></NIcon></n-icon>
-              </template>
-              刷新
-            </n-button>
-            <n-button type="primary" @click="handleOpenFormManage">
-              <template #icon>
-                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><SettingsOutline /></NIcon></n-icon>
-              </template>
-              表单管理
-            </n-button>
-          </n-space>
-        </n-space>
-
-        <n-space align="center" wrap>
-          <!-- 分类（市场属性）：显示各分类数量角标，如"精品表单(4)" -->
-          <n-space align="center" :wrap="false">
-            <span class="filter-label">分类:</span>
-            <n-button
-              v-for="cat in categoryOptions"
-              :key="cat.value"
-              :type="selectedCategory === cat.value ? 'primary' : 'default'"
-              size="small"
-              @click="handleCategoryChange(cat.value)"
-            >
-              <!-- 20260825-需求：勾了哪个市场属性，分类按钮就显示对应数量 (5) 标记 -->
-              {{ cat.label }}<template v-if="cat.value && getCategoryCount(cat.value) > 0">({{ getCategoryCount(cat.value) }})</template>
-              <template v-if="!cat.value && totalCount > 0">({{ totalCount }})</template>
-            </n-button>
-          </n-space>
-
-          <!-- 表单分类：与"新建表单"弹框中的分类选择器数据同源 -->
-          <n-space align="center" :wrap="false">
-            <span class="filter-label">表单分类:</span>
-            <n-tree-select
-              v-model:value="selectedFormCategory"
-              :options="formCategoryTreeData"
-              placeholder="选择表单分类"
-              clearable
-              style="width: 200px"
-              size="small"
-              :show-path="true"
-              :cascade="false"
-              :check-strategy="'child'"
-              @update:value="handleFormCategoryChange"
-            />
-          </n-space>
-
-          <!-- 价格 -->
-          <n-space align="center" :wrap="false">
-            <span class="filter-label">价格:</span>
-            <n-button
-              v-for="pt in priceTypeOptions"
-              :key="pt.value"
-              :type="selectedPriceType === pt.value ? 'primary' : 'default'"
-              size="small"
-              @click="handlePriceTypeChange(pt.value)"
-            >
-              {{ pt.label }}
-            </n-button>
-          </n-space>
-
-          <!-- 排序 -->
-          <n-space align="center" :wrap="false">
-            <span class="filter-label">排序:</span>
-            <n-select
-              v-model:value="selectedSort"
-              :options="sortOptions"
-              style="width: 140px"
-              size="small"
-              @update:value="handleSortChange"
-            />
-          </n-space>
-
-          <n-text depth="3">共 {{ pagination.total }} 个表单</n-text>
-        </n-space>
-      </n-space>
-    </n-card>
-
-    <!-- 表单列表区域 -->
-    <n-card class="list-card">
-      <n-spin :show="loading">
-        <n-empty v-if="!loading && formList.length === 0" description="暂无表单" />
-        <n-grid v-else :x-gap="16" :y-gap="16" :cols="4">
-          <n-gi v-for="form in formList" :key="form.formId">
-            <FormMarketCard :form="form" @click="handleFormClick" @use="handleFormUse" />
-          </n-gi>
-        </n-grid>
-      </n-spin>
-    </n-card>
-
-    <!-- 分页 -->
-    <div v-if="pagination.total > 0" class="pagination">
-      <n-pagination
-        v-model:page="pagination.pageNum"
-        :page-size="pagination.pageSize"
-        :page-sizes="[12, 24, 36, 48]"
-        :total="pagination.total"
-        show-size-picker
-        @update:page="handlePageChange"
-        @update:page-size="handlePageSizeChange"
-      />
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { SearchOutline, SettingsOutline, RefreshOutline } from '@vicons/ionicons5';
 import { useMessage } from 'naive-ui';
-
+import { RefreshOutline, SearchOutline, SettingsOutline } from '@vicons/ionicons5';
 import {
-  fetchFormMarketList,
   fetchFormMarketCategoryCounts,
+  fetchFormMarketList,
   useFormFromMarket
 } from '@/service/api/onlineform/formMarket';
-import type { FormMarketQuery, FormMarketVo, FormMarketCategoryCount } from '@/service/api/onlineform/formMarket';
+import type { FormMarketCategoryCount, FormMarketQuery, FormMarketVo } from '@/service/api/onlineform/formMarket';
 import { fetchGetAppClassifyTreeByBusinessType } from '@/service/api/app-classify';
 import FormMarketCard from './components/FormMarketCard.vue';
 
@@ -218,8 +92,7 @@ function buildQueryParams(): FormMarketQuery {
 
   // 分类（市场属性）→ 设置对应属性筛选
   if (selectedCategory.value) {
-    params.category = selectedCategory.value as
-      | 'recommend' | 'boutique' | 'selected' | 'useMost' | 'justIn';
+    params.category = selectedCategory.value as 'recommend' | 'boutique' | 'selected' | 'useMost' | 'justIn';
     params.marketGroup = selectedCategory.value;
   }
 
@@ -296,7 +169,7 @@ async function loadFormCategoryTree() {
   try {
     const res: any = await fetchGetAppClassifyTreeByBusinessType('form');
     // 兼容 request 包装层 transform 前后两种响应结构
-    const data = Array.isArray(res) ? res : (res?.data || res?.rows || []);
+    const data = Array.isArray(res) ? res : res?.data || res?.rows || [];
     formCategoryTreeData.value = convertTreeData(Array.isArray(data) ? data : []);
   } catch {
     console.warn('加载表单分类树失败');
@@ -369,6 +242,140 @@ onMounted(() => {
 });
 </script>
 
+<template>
+  <div class="form-market-index">
+    <!-- 搜索和筛选区域 -->
+    <NCard class="search-card">
+      <NSpace vertical :size="16">
+        <NSpace justify="space-between" align="center">
+          <NInput
+            v-model:value="searchKeyword"
+            placeholder="搜索表单名称、描述..."
+            clearable
+            style="width: 360px"
+            @keyup.enter="handleSearch"
+          >
+            <template #prefix>
+              <NIcon aria-hidden="true">
+                <NIcon aria-hidden="true"><SearchOutline /></NIcon>
+              </NIcon>
+            </template>
+          </NInput>
+          <NSpace>
+            <NButton @click="loadFormList">
+              <template #icon>
+                <NIcon aria-hidden="true">
+                  <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
+                </NIcon>
+              </template>
+              刷新
+            </NButton>
+            <NButton type="primary" @click="handleOpenFormManage">
+              <template #icon>
+                <NIcon aria-hidden="true">
+                  <NIcon aria-hidden="true"><SettingsOutline /></NIcon>
+                </NIcon>
+              </template>
+              表单管理
+            </NButton>
+          </NSpace>
+        </NSpace>
+
+        <NSpace align="center" wrap>
+          <!-- 分类（市场属性）：显示各分类数量角标，如"精品表单(4)" -->
+          <NSpace align="center" :wrap="false">
+            <span class="filter-label">分类:</span>
+            <NButton
+              v-for="cat in categoryOptions"
+              :key="cat.value"
+              :type="selectedCategory === cat.value ? 'primary' : 'default'"
+              size="small"
+              @click="handleCategoryChange(cat.value)"
+            >
+              <!-- 20260825-需求：勾了哪个市场属性，分类按钮就显示对应数量 (5) 标记 -->
+              {{ cat.label }}
+              <template v-if="cat.value && getCategoryCount(cat.value) > 0">
+                ({{ getCategoryCount(cat.value) }})
+              </template>
+              <template v-if="!cat.value && totalCount > 0">({{ totalCount }})</template>
+            </NButton>
+          </NSpace>
+
+          <!-- 表单分类：与"新建表单"弹框中的分类选择器数据同源 -->
+          <NSpace align="center" :wrap="false">
+            <span class="filter-label">表单分类:</span>
+            <NTreeSelect
+              v-model:value="selectedFormCategory"
+              :options="formCategoryTreeData"
+              placeholder="选择表单分类"
+              clearable
+              style="width: 200px"
+              size="small"
+              :show-path="true"
+              :cascade="false"
+              check-strategy="child"
+              @update:value="handleFormCategoryChange"
+            />
+          </NSpace>
+
+          <!-- 价格 -->
+          <NSpace align="center" :wrap="false">
+            <span class="filter-label">价格:</span>
+            <NButton
+              v-for="pt in priceTypeOptions"
+              :key="pt.value"
+              :type="selectedPriceType === pt.value ? 'primary' : 'default'"
+              size="small"
+              @click="handlePriceTypeChange(pt.value)"
+            >
+              {{ pt.label }}
+            </NButton>
+          </NSpace>
+
+          <!-- 排序 -->
+          <NSpace align="center" :wrap="false">
+            <span class="filter-label">排序:</span>
+            <NSelect
+              v-model:value="selectedSort"
+              :options="sortOptions"
+              style="width: 140px"
+              size="small"
+              @update:value="handleSortChange"
+            />
+          </NSpace>
+
+          <NText depth="3">共 {{ pagination.total }} 个表单</NText>
+        </NSpace>
+      </NSpace>
+    </NCard>
+
+    <!-- 表单列表区域 -->
+    <NCard class="list-card">
+      <NSpin :show="loading">
+        <NEmpty v-if="!loading && formList.length === 0" description="暂无表单" />
+        <NGrid v-else :x-gap="16" :y-gap="16" :cols="4">
+          <NGi v-for="form in formList" :key="form.formId">
+            <FormMarketCard :form="form" @click="handleFormClick" @use="handleFormUse" />
+          </NGi>
+        </NGrid>
+      </NSpin>
+    </NCard>
+
+    <!-- 分页 -->
+    <div v-if="pagination.total > 0" class="pagination">
+      <NPagination
+        v-model:page="pagination.pageNum"
+        :page-size="pagination.pageSize"
+        :page-sizes="[12, 24, 36, 48]"
+        :total="pagination.total"
+        show-size-picker
+        @update:page="handlePageChange"
+        @update:page-size="handlePageSizeChange"
+      />
+    </div>
+  </div>
+</template>
+
 <style scoped>
 .form-market-index {
   padding: 16px;
@@ -379,7 +386,7 @@ onMounted(() => {
 }
 
 .filter-label {
-  color: var(--primary-color, #0E42D2);
+  color: var(--primary-color, #0e42d2);
   font-size: 14px;
   font-weight: 700;
   margin-right: 8px;

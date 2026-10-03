@@ -60,7 +60,12 @@ export function loadDraft(modelId: string | number | undefined | null): DraftEnt
  * 写本地草稿缓存（XML + 当时 rev）。
  * 调用方负责 debounce（例如 5s 一次），避免每个字符触发 IO。
  */
-export function saveDraft(modelId: string | number | undefined | null, xml: string, rev: number | null, userId?: string) {
+export function saveDraft(
+  modelId: string | number | undefined | null,
+  xml: string,
+  rev: number | null,
+  userId?: string
+) {
   const k = key(modelId);
   if (!k) return;
   try {
@@ -107,7 +112,7 @@ export function useDraftXml(
   revProvider: () => number | null
 ) {
   const draftXml = ref<string>('');
-  watch(draftXml, (v) => {
+  watch(draftXml, v => {
     if (!v) return;
     saveDraft(modelIdProvider(), v, revProvider());
   });

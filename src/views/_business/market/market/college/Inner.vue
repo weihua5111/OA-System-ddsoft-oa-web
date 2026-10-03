@@ -1,164 +1,19 @@
-<template>
-  <div class="inner-page">
-    <!-- 顶部 Banner -->
-    <div class="page-banner">
-      <div class="banner-content">
-        <h1>内部培训</h1>
-        <p>企业内训 · 技能提升 · 团队成长</p>
-      </div>
-    </div>
-
-    <div class="page-container">
-      <!-- 内部培训公告 -->
-      <n-card class="announcement-card" v-if="announcement">
-        <template #header>
-          <div class="announcement-header">
-            <n-icon size="20" color="#faad14" aria-hidden="true"><megaphone-icon /></n-icon>
-            <span>培训公告</span>
-          </div>
-        </template>
-        <div class="announcement-content">
-          <h3 class="announcement-title">{{ announcement.title }}</h3>
-          <p class="announcement-desc">{{ announcement.content }}</p>
-          <div class="announcement-meta">
-            <span><n-icon size="14" aria-hidden="true"><time-icon /></n-icon> 发布时间：{{ announcement.createTime }}</span>
-          </div>
-        </div>
-      </n-card>
-
-      <!-- 筛选和搜索 -->
-      <div class="filter-bar">
-        <n-input
-          v-model:value="searchKeyword"
-          placeholder="搜索培训课程..."
-          clearable
-          @keyup.enter="handleSearch"
-          style="width: 280px"
-        >
-          <template #prefix>
-            <n-icon aria-hidden="true"><search-icon /></n-icon>
-          </template>
-        </n-input>
-        <n-select
-          v-model:value="filterType"
-          :options="typeOptions"
-          placeholder="培训类型"
-          clearable
-          style="width: 140px"
-        />
-        <n-select
-          v-model:value="filterStatus"
-          :options="statusOptions"
-          placeholder="培训状态"
-          clearable
-          style="width: 140px"
-        />
-      </div>
-
-      <!-- 内训课程列表 -->
-      <div class="course-list">
-        <n-card
-          v-for="item in courseList"
-          :key="item.id"
-          class="inner-course-card"
-          hoverable
-          @click="goToDetail(item)"
-        >
-          <div class="course-content">
-            <div class="course-cover">
-              <img :src="item.coverImage || '/placeholder.png'" :alt="item.courseName" />
-              <div class="status-badge" :class="getStatusClass(item.status)">
-                {{ getStatusText(item.status) }}
-              </div>
-            </div>
-            <div class="course-info">
-              <h3 class="course-title">{{ item.courseName }}</h3>
-              <p class="course-desc">{{ item.courseDesc || '暂无简介' }}</p>
-              <div class="course-meta">
-                <div class="meta-item">
-                  <n-icon size="16" aria-hidden="true"><calendar-icon /></n-icon>
-                  <span>{{ item.trainingDate || '待定' }}</span>
-                </div>
-                <div class="meta-item">
-                  <n-icon size="16" aria-hidden="true"><location-icon /></n-icon>
-                  <span>{{ item.trainingLocation || '线上' }}</span>
-                </div>
-                <div class="meta-item">
-                  <n-icon size="16" aria-hidden="true"><person-icon /></n-icon>
-                  <span>{{ item.teacherName || '内部讲师' }}</span>
-                </div>
-              </div>
-              <div class="course-stats">
-                <span class="stat-item">
-                  <n-icon size="14" aria-hidden="true"><people-icon /></n-icon>
-                  {{ item.studentCount || 0 }}/{{ item.maxStudents || 50 }} 人
-                </span>
-                <n-tag v-if="item.type" :type="getTypeTag(item.type)" size="small">
-                  {{ getTypeText(item.type) }}
-                </n-tag>
-              </div>
-            </div>
-            <div class="course-action">
-              <div class="action-content">
-                <span class="price" v-if="item.isFree === false">￥{{ item.price || 0 }}</span>
-                <span class="price free" v-else>免费</span>
-                <n-button
-                  :type="canSignup(item) ? 'primary' : 'default'"
-                  :disabled="!canSignup(item)"
-                  @click.stop="handleSignup(item)"
-                >
-                  {{ getSignupText(item) }}
-                </n-button>
-              </div>
-            </div>
-          </div>
-        </n-card>
-
-        <n-empty v-if="!loading && courseList.length === 0" description="暂无培训课程" />
-      </div>
-
-      <!-- 分页 -->
-      <div class="pagination" v-if="totalCount > 0">
-        <n-pagination
-          v-model:page="pageNo"
-          :page-count="totalPages"
-          :page-slot="7"
-          show-quick-jumper
-          @update:page="handlePageChange"
-        />
-      </div>
-
-      <!-- 培训资料下载 -->
-      <n-card class="materials-card" title="培训资料下载">
-        <n-list hoverable clickable>
-          <n-list-item v-for="item in materials" :key="item.id">
-            <div class="material-item">
-              <div class="material-icon">
-                <n-icon size="24" color="#667eea" aria-hidden="true"><document-icon /></n-icon>
-              </div>
-              <div class="material-info">
-                <span class="material-name">{{ item.name }}</span>
-                <span class="material-size">{{ item.size }}</span>
-              </div>
-              <n-button size="small" @click="handleDownload(item)">
-                <template #icon>
-                  <n-icon aria-hidden="true"><download-icon /></n-icon>
-                </template>
-                下载
-              </n-button>
-            </div>
-          </n-list-item>
-        </n-list>
-      </n-card>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NInput, NIcon, NSelect, NButton, NTag, NList, NListItem, NPagination, NEmpty, useMessage } from 'naive-ui';
-
+import {
+  NButton,
+  NCard,
+  NEmpty,
+  NIcon,
+  NInput,
+  NList,
+  NListItem,
+  NPagination,
+  NSelect,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import { fetchCollegeCourseList } from '@/service/api/market';
 
 const router = useRouter();
@@ -231,37 +86,45 @@ const goToDetail = (course: any) => {
 };
 
 const getStatusClass = (status: string) => {
-  return {
-    signup: 'status-signup',
-    ongoing: 'status-ongoing',
-    ended: 'status-ended'
-  }[status] || 'status-signup';
+  return (
+    {
+      signup: 'status-signup',
+      ongoing: 'status-ongoing',
+      ended: 'status-ended'
+    }[status] || 'status-signup'
+  );
 };
 
 const getStatusText = (status: string) => {
-  return {
-    signup: '报名中',
-    ongoing: '进行中',
-    ended: '已结束'
-  }[status] || '报名中';
+  return (
+    {
+      signup: '报名中',
+      ongoing: '进行中',
+      ended: '已结束'
+    }[status] || '报名中'
+  );
 };
 
 const getTypeTag = (type: string) => {
-  return {
-    new: 'success',
-    skill: 'info',
-    management: 'warning',
-    special: 'error'
-  }[type] || 'info';
+  return (
+    {
+      new: 'success',
+      skill: 'info',
+      management: 'warning',
+      special: 'error'
+    }[type] || 'info'
+  );
 };
 
 const getTypeText = (type: string) => {
-  return {
-    new: '新人培训',
-    skill: '技能提升',
-    management: '管理培训',
-    special: '专题培训'
-  }[type] || '专题培训';
+  return (
+    {
+      new: '新人培训',
+      skill: '技能提升',
+      management: '管理培训',
+      special: '专题培训'
+    }[type] || '专题培训'
+  );
 };
 
 const canSignup = (item: any) => {
@@ -296,6 +159,159 @@ onMounted(() => {
   ];
 });
 </script>
+
+<template>
+  <div class="inner-page">
+    <!-- 顶部 Banner -->
+    <div class="page-banner">
+      <div class="banner-content">
+        <h1>内部培训</h1>
+        <p>企业内训 · 技能提升 · 团队成长</p>
+      </div>
+    </div>
+
+    <div class="page-container">
+      <!-- 内部培训公告 -->
+      <NCard v-if="announcement" class="announcement-card">
+        <template #header>
+          <div class="announcement-header">
+            <NIcon size="20" color="#faad14" aria-hidden="true"><MegaphoneIcon /></NIcon>
+            <span>培训公告</span>
+          </div>
+        </template>
+        <div class="announcement-content">
+          <h3 class="announcement-title">{{ announcement.title }}</h3>
+          <p class="announcement-desc">{{ announcement.content }}</p>
+          <div class="announcement-meta">
+            <span>
+              <NIcon size="14" aria-hidden="true"><TimeIcon /></NIcon>
+              发布时间：{{ announcement.createTime }}
+            </span>
+          </div>
+        </div>
+      </NCard>
+
+      <!-- 筛选和搜索 -->
+      <div class="filter-bar">
+        <NInput
+          v-model:value="searchKeyword"
+          placeholder="搜索培训课程..."
+          clearable
+          style="width: 280px"
+          @keyup.enter="handleSearch"
+        >
+          <template #prefix>
+            <NIcon aria-hidden="true"><SearchIcon /></NIcon>
+          </template>
+        </NInput>
+        <NSelect
+          v-model:value="filterType"
+          :options="typeOptions"
+          placeholder="培训类型"
+          clearable
+          style="width: 140px"
+        />
+        <NSelect
+          v-model:value="filterStatus"
+          :options="statusOptions"
+          placeholder="培训状态"
+          clearable
+          style="width: 140px"
+        />
+      </div>
+
+      <!-- 内训课程列表 -->
+      <div class="course-list">
+        <NCard v-for="item in courseList" :key="item.id" class="inner-course-card" hoverable @click="goToDetail(item)">
+          <div class="course-content">
+            <div class="course-cover">
+              <img :src="item.coverImage || '/placeholder.png'" :alt="item.courseName" />
+              <div class="status-badge" :class="getStatusClass(item.status)">
+                {{ getStatusText(item.status) }}
+              </div>
+            </div>
+            <div class="course-info">
+              <h3 class="course-title">{{ item.courseName }}</h3>
+              <p class="course-desc">{{ item.courseDesc || '暂无简介' }}</p>
+              <div class="course-meta">
+                <div class="meta-item">
+                  <NIcon size="16" aria-hidden="true"><CalendarIcon /></NIcon>
+                  <span>{{ item.trainingDate || '待定' }}</span>
+                </div>
+                <div class="meta-item">
+                  <NIcon size="16" aria-hidden="true"><LocationIcon /></NIcon>
+                  <span>{{ item.trainingLocation || '线上' }}</span>
+                </div>
+                <div class="meta-item">
+                  <NIcon size="16" aria-hidden="true"><PersonIcon /></NIcon>
+                  <span>{{ item.teacherName || '内部讲师' }}</span>
+                </div>
+              </div>
+              <div class="course-stats">
+                <span class="stat-item">
+                  <NIcon size="14" aria-hidden="true"><PeopleIcon /></NIcon>
+                  {{ item.studentCount || 0 }}/{{ item.maxStudents || 50 }} 人
+                </span>
+                <NTag v-if="item.type" :type="getTypeTag(item.type)" size="small">
+                  {{ getTypeText(item.type) }}
+                </NTag>
+              </div>
+            </div>
+            <div class="course-action">
+              <div class="action-content">
+                <span v-if="item.isFree === false" class="price">￥{{ item.price || 0 }}</span>
+                <span v-else class="price free">免费</span>
+                <NButton
+                  :type="canSignup(item) ? 'primary' : 'default'"
+                  :disabled="!canSignup(item)"
+                  @click.stop="handleSignup(item)"
+                >
+                  {{ getSignupText(item) }}
+                </NButton>
+              </div>
+            </div>
+          </div>
+        </NCard>
+
+        <NEmpty v-if="!loading && courseList.length === 0" description="暂无培训课程" />
+      </div>
+
+      <!-- 分页 -->
+      <div v-if="totalCount > 0" class="pagination">
+        <NPagination
+          v-model:page="pageNo"
+          :page-count="totalPages"
+          :page-slot="7"
+          show-quick-jumper
+          @update:page="handlePageChange"
+        />
+      </div>
+
+      <!-- 培训资料下载 -->
+      <NCard class="materials-card" title="培训资料下载">
+        <NList hoverable clickable>
+          <NListItem v-for="item in materials" :key="item.id">
+            <div class="material-item">
+              <div class="material-icon">
+                <NIcon size="24" color="#667eea" aria-hidden="true"><DocumentIcon /></NIcon>
+              </div>
+              <div class="material-info">
+                <span class="material-name">{{ item.name }}</span>
+                <span class="material-size">{{ item.size }}</span>
+              </div>
+              <NButton size="small" @click="handleDownload(item)">
+                <template #icon>
+                  <NIcon aria-hidden="true"><DownloadIcon /></NIcon>
+                </template>
+                下载
+              </NButton>
+            </div>
+          </NListItem>
+        </NList>
+      </NCard>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .inner-page {
@@ -383,7 +399,13 @@ onMounted(() => {
 .inner-course-card {
   border-radius: 12px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .inner-course-card:hover {

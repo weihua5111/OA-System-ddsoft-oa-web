@@ -1,21 +1,6 @@
-<template>
-  <div class="category-tree">
-    <n-tree
-      :data="treeData"
-      :selected-keys="selectedKeys"
-      :expanded-keys="expandedKeys"
-      block-line
-      select-mode="single"
-      @update:selected-keys="handleSelect"
-      @update:expanded-keys="handleExpand"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { NTree, useMessage } from 'naive-ui';
-
 
 interface Category {
   id: string;
@@ -70,25 +55,33 @@ const convertToTreeNode = (category: Category): TreeNode => {
 };
 
 // 监听选中分类变化
-watch(() => props.selectedCategory, (newVal) => {
-  if (newVal) {
-    selectedKeys.value = [newVal];
-    // 确保父节点展开
-    const parentKey = findParentKey(newVal);
-    if (parentKey && !expandedKeys.value.includes(parentKey)) {
-      expandedKeys.value.push(parentKey);
+watch(
+  () => props.selectedCategory,
+  newVal => {
+    if (newVal) {
+      selectedKeys.value = [newVal];
+      // 确保父节点展开
+      const parentKey = findParentKey(newVal);
+      if (parentKey && !expandedKeys.value.includes(parentKey)) {
+        expandedKeys.value.push(parentKey);
+      }
+    } else {
+      selectedKeys.value = [];
     }
-  } else {
-    selectedKeys.value = [];
-  }
-}, { immediate: true });
+  },
+  { immediate: true }
+);
 
 // 默认展开第一个分类
-watch(() => props.categories, (newCategories) => {
-  if (newCategories.length > 0 && expandedKeys.value.length === 0) {
-    expandedKeys.value = [newCategories[0].id];
-  }
-}, { immediate: true });
+watch(
+  () => props.categories,
+  newCategories => {
+    if (newCategories.length > 0 && expandedKeys.value.length === 0) {
+      expandedKeys.value = [newCategories[0].id];
+    }
+  },
+  { immediate: true }
+);
 
 const findParentKey = (key: string): string | null => {
   for (const cat of props.categories) {
@@ -111,6 +104,20 @@ const handleExpand = (keys: string[]) => {
 };
 </script>
 
+<template>
+  <div class="category-tree">
+    <NTree
+      :data="treeData"
+      :selected-keys="selectedKeys"
+      :expanded-keys="expandedKeys"
+      block-line
+      select-mode="single"
+      @update:selected-keys="handleSelect"
+      @update:expanded-keys="handleExpand"
+    />
+  </div>
+</template>
+
 <style scoped>
 .category-tree {
   padding: 8px 0;
@@ -123,7 +130,13 @@ const handleExpand = (keys: string[]) => {
 :deep(.n-tree-node-content) {
   padding: 8px 12px;
   border-radius: 8px;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 :deep(.n-tree-node-content:hover) {

@@ -25,7 +25,7 @@ export function normalizeSexValue(source: any): string {
     source?.userSex,
     source?.toUserSex,
     source?.fromSex,
-    source?.fromUserSex,
+    source?.fromUserSex
   ];
 
   for (const candidate of numericCandidates) {
@@ -36,12 +36,7 @@ export function normalizeSexValue(source: any): string {
     if (sexValue === 2) return '1';
   }
 
-  const textCandidates = [
-    source?.sexName,
-    source?.genderName,
-    source?.sexText,
-    source?.genderText,
-  ];
+  const textCandidates = [source?.sexName, source?.genderName, source?.sexText, source?.genderText];
 
   const textToValue: Record<string, string> = {
     男: '0',
@@ -55,7 +50,7 @@ export function normalizeSexValue(source: any): string {
     先生: '0',
     女士: '1',
     unknown: '',
-    未知: '',
+    未知: ''
   };
 
   for (const candidate of textCandidates) {

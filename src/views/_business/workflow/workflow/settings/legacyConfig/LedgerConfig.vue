@@ -1,214 +1,9 @@
-<template>
-  <!-- 20260117-陈伟华-流程台账配置组件 -->
-  <div class="ledger-config">
-    <!-- 台账URL -->
-    <div class="config-item">
-      <span class="item-label">台账URL</span>
-      <div class="item-content">
-        <n-input 
-          v-model:value="ledgerUrlDisplay" 
-          readonly 
-          placeholder="保存后自动生成"
-          style="width: 500px;"
-        >
-          <template #prefix>
-            <n-icon :component="LinkOutline" aria-hidden="true" />
-          </template>
-        </n-input>
-        <n-button text @click="openUrl" :disabled="!ledgerUrl">打开</n-button>
-        <n-button text @click="copyUrl" :disabled="!ledgerUrl">复制</n-button>
-        <n-button text @click="refreshUrl" :disabled="!configId">刷新</n-button>
-      </div>
-    </div>
-
-    <!-- 默认每页条数 -->
-    <div class="config-item">
-      <span class="item-label">默认每页条数</span>
-      <div class="item-content">
-        <n-input-number 
-          v-model:value="pageSize" 
-          :min="5" 
-          :max="100" 
-          style="width: 100px;"
-        />
-        <span class="item-tip">（台账数据列表默认15条/页,最大100）</span>
-      </div>
-    </div>
-
-    <!-- 可查看全部数据人员 -->
-    <div class="config-item">
-      <span class="item-label">可查看全部数据人员</span>
-      <div class="item-content">
-        <n-input 
-          v-model:value="viewAllUsersText" 
-          readonly 
-          placeholder="请选择" 
-          @click="selectUsers('viewAll')"
-          style="width: 500px; cursor: pointer;"
-        >
-          <template #prefix>
-            <n-icon :component="PersonOutline" aria-hidden="true" />
-          </template>
-          <template #suffix>
-            <n-icon :component="AddOutline" @click.stop="selectUsers('viewAll')" style="cursor: pointer;" aria-hidden="true" />
-          </template>
-        </n-input>
-      </div>
-    </div>
-
-    <!-- 可导出全部数据人员 -->
-    <div class="config-item">
-      <span class="item-label">可导出全部数据人员</span>
-      <div class="item-content">
-        <n-input 
-          v-model:value="exportAllUsersText" 
-          readonly 
-          placeholder="请选择" 
-          @click="selectUsers('exportAll')"
-          style="width: 500px; cursor: pointer;"
-        >
-          <template #prefix>
-            <n-icon :component="PersonOutline" aria-hidden="true" />
-          </template>
-          <template #suffix>
-            <n-icon :component="AddOutline" @click.stop="selectUsers('exportAll')" style="cursor: pointer;" aria-hidden="true" />
-          </template>
-        </n-input>
-        <span class="item-tip">只能导出自己发起与经手的数据，授权后可导出全部</span>
-      </div>
-    </div>
-
-    <!-- 设置台账表格列 -->
-    <div class="config-item">
-      <span class="item-label">设置台账表格列</span>
-      <div class="item-content">
-        <span class="item-tip">只能查看自己发起与经手的数据，授权后可查看全部</span>
-      </div>
-    </div>
-
-    <!-- 列配置区域 -->
-    <div class="column-list">
-      <div 
-        v-for="(column, index) in columns" 
-        :key="index" 
-        class="column-item"
-      >
-        <!-- 可搜索开关 -->
-        <n-switch 
-          v-model="column.searchable" 
-          checked-children="可搜索"
-          unchecked-children="不可搜索"
-          style="margin-right: 10px;"
-        />
-        
-        <!-- 设置列值来源 -->
-        <span style="margin-right: 5px;">设置列值来源</span>
-        <n-radio-group v-model="column.dataSource" @update:value="onDataSourceChange(index)" style="margin-right: 10px;">
-          <n-radio value="flow_property">流程属性</n-radio>
-          <n-radio value="form_field">流程表单</n-radio>
-        </n-radio-group>
-        
-        <!-- 流程属性选择 -->
-        <template v-if="column.dataSource === 'flow_property'">
-          <n-select 
-            v-model="column.propertyKey"
-            placeholder="选择流程字段"
-            style="width: 140px;"
-            :options="flowProperties.map(p => ({ label: p.name, value: p.key }))"
-            @update:value="onPropertyChange(index)"
-            clearable
-            filterable
-            :filter="filterOption"
-          />
-        </template>
-        
-        <!-- 表单字段选择（级联：步骤->表单->字段） -->
-        <template v-if="column.dataSource === 'form_field'">
-          <!-- 选择步骤 -->
-          <n-select 
-            v-model="column.sourceStepId"
-            placeholder="选择步骤"
-            style="width: 120px;"
-            :options="stepList.map(s => ({ label: s.label, value: s.key }))"
-            @update:value="onStepChange(index)"
-            clearable
-            filterable
-            :filter="filterOption"
-          />
-          
-          <!-- 选择表单 -->
-          <n-select 
-            v-model="column.sourceFormKey"
-            placeholder="选择表单"
-            style="width: 120px; margin-left: 5px;"
-            :options="column.formList.map(f => ({ label: f.label, value: f.key }))"
-            @update:value="onFormChange(index)"
-            clearable
-            filterable
-            :filter="filterOption"
-          />
-          
-          <!-- 选择字段 -->
-          <n-select 
-            v-model="column.sourceFieldId"
-            placeholder="选择字段"
-            style="width: 120px; margin-left: 5px;"
-            :options="column.formFieldList.map(f => ({ label: f.label, value: f.key }))"
-            @update:value="onFieldChange(index)"
-            clearable
-            filterable
-            :filter="filterOption"
-          />
-        </template>
-        
-        <!-- 操作按钮 -->
-        <n-icon 
-          :component="AddOutline"
-          style="font-size: 20px; margin-left: 15px; cursor: pointer; color: #1890ff;"
-          @click="addColumn(index)" aria-hidden="true"
-        />
-        <n-icon 
-          :component="CloseCircle"
-          style="font-size: 20px; margin-left: 8px; cursor: pointer; color: #ff4d4f;"
-          v-if="columns.length > 1" aria-hidden="true"
-          @click="removeColumn(index)"
-        />
-      </div>
-    </div>
-
-    <!-- 保存按钮 -->
-    <div class="save-area">
-      <n-button type="primary" @click="saveConfig" :loading="saving">
-        保存台账配置
-      </n-button>
-    </div>
-
-    <!-- 人员选择弹窗 -->
-    <UserSelector 
-      ref="userSelectorRef"
-      @confirm="onUserSelected"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
 // 20260117-陈伟华-流程台账配置组件
-import {
-  getLedgerConfig,
-  saveLedgerConfig,
-  refreshLedgerUrl
-} from '@/api-legacy/flow';
+import { computed, h, reactive, ref, watch } from 'vue';
+import { NIcon, useDialog, useMessage } from 'naive-ui';
+import { getLedgerConfig, refreshLedgerUrl, saveLedgerConfig } from '@/api-legacy/flow';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
-import { useMessage, useDialog, NIcon } from 'naive-ui';
-
-import { ref, reactive, computed, watch, h } from 'vue';
-
-const message = useMessage();
-const dialog = useDialog();
-
-defineOptions({
-  name: 'LedgerConfig'
-});
 
 const props = defineProps({
   // 流程定义ID
@@ -236,6 +31,12 @@ const props = defineProps({
     type: Object,
     default: () => ({})
   }
+});
+const message = useMessage();
+const dialog = useDialog();
+
+defineOptions({
+  name: 'LedgerConfig'
 });
 
 // 20260117-陈伟华-配置数据
@@ -289,21 +90,28 @@ const exportAllUsersText = computed(() => {
 // ref
 const userSelectorRef = ref();
 
-watch(() => props.procDefId, (val) => {
-  if (val) {
-    loadConfig();
-  }
-}, { immediate: true });
+watch(
+  () => props.procDefId,
+  val => {
+    if (val) {
+      loadConfig();
+    }
+  },
+  { immediate: true }
+);
 
-watch(() => props.stepId, (val) => {
-  if (val && props.procDefId) {
-    loadConfig();
+watch(
+  () => props.stepId,
+  val => {
+    if (val && props.procDefId) {
+      loadConfig();
+    }
   }
-});
+);
 
 // 20260117-陈伟华-下拉搜索过滤
 function filterOption(input, option) {
-  return (option.label as string).toLowerCase().indexOf(input.toLowerCase()) >= 0;
+  return (option.label as string).toLowerCase().includes(input.toLowerCase());
 }
 
 // 20260117-陈伟华-创建空列配置
@@ -319,15 +127,15 @@ function createEmptyColumn() {
     sourceFieldId: '',
     searchable: false,
     sortOrder: 0,
-    formList: [],      // 表单列表
-    formFieldList: []  // 字段列表
+    formList: [], // 表单列表
+    formFieldList: [] // 字段列表
   };
 }
 
 // 20260117-陈伟华-加载台账配置
 async function loadConfig() {
   if (!props.procDefId || !props.stepId) return;
-  
+
   try {
     const res = await getLedgerConfig(props.procDefId, props.stepId);
     if (res.success && res.data) {
@@ -335,7 +143,7 @@ async function loadConfig() {
       configId.value = config.id;
       ledgerUrl.value = config.ledgerUrl || '';
       pageSize.value = config.pageSize || 15;
-      
+
       if (config.viewAllUsers) {
         try {
           viewAllUsers.value = JSON.parse(config.viewAllUsers);
@@ -350,15 +158,15 @@ async function loadConfig() {
           exportAllUsers.value = [];
         }
       }
-      
+
       if (config.columns && config.columns.length > 0) {
         columns.length = 0;
         config.columns.forEach(col => {
           const column = {
             ...col,
             searchable: col.searchable === 1 || col.searchable === true,
-            sourceFormKey: col.sourceFormId && col.sourceFormVersion ? 
-              col.sourceFormId + '.' + col.sourceFormVersion : '',
+            sourceFormKey:
+              col.sourceFormId && col.sourceFormVersion ? `${col.sourceFormId}.${col.sourceFormVersion}` : '',
             formList: [],
             formFieldList: []
           };
@@ -389,10 +197,10 @@ function loadFormListForColumn(column) {
     column.formList = [];
     return;
   }
-  
+
   const formArr = flowNodeData.form.formList;
   const formList = [];
-  for (let i in formArr) {
+  for (const i in formArr) {
     // 20260122-陈伟华-如果是共享表单，需要从被共享的步骤获取字段
     if (formArr[i].shareStepId) {
       // 共享表单：使用被共享步骤的表单
@@ -400,13 +208,13 @@ function loadFormListForColumn(column) {
       const shareStepData = props.allFlowNodeData[shareStepId];
       if (shareStepData && shareStepData.form && shareStepData.form.formList) {
         // 找到被共享的表单
-        for (let j in shareStepData.form.formList) {
+        for (const j in shareStepData.form.formList) {
           if (shareStepData.form.formList[j].formId === formArr[i].formId) {
-            const key = formArr[i].formId + '.' + formArr[i].formVersion;
-            formList.push({ 
-              label: formArr[i].formName + ' (共享)', 
-              key: key,
-              shareStepId: shareStepId  // 标记这是共享表单
+            const key = `${formArr[i].formId}.${formArr[i].formVersion}`;
+            formList.push({
+              label: `${formArr[i].formName} (共享)`,
+              key,
+              shareStepId // 标记这是共享表单
             });
             break;
           }
@@ -414,8 +222,8 @@ function loadFormListForColumn(column) {
       }
     } else if (formArr[i].defaultForm) {
       // 非共享表单：只添加默认表单
-      const key = formArr[i].formId + '.' + formArr[i].formVersion;
-      formList.push({ label: formArr[i].formName, key: key });
+      const key = `${formArr[i].formId}.${formArr[i].formVersion}`;
+      formList.push({ label: formArr[i].formName, key });
     }
   }
   column.formList = formList;
@@ -429,16 +237,16 @@ function loadFieldListForColumn(column) {
     column.formFieldList = [];
     return;
   }
-  
+
   const flowNodeData = props.allFlowNodeData[stepId];
   if (!flowNodeData || !flowNodeData.form || !flowNodeData.form.formList) {
     column.formFieldList = [];
     return;
   }
-  
+
   const formArr = flowNodeData.form.formList;
-  for (let i in formArr) {
-    const key = formArr[i].formId + '.' + formArr[i].formVersion;
+  for (const i in formArr) {
+    const key = `${formArr[i].formId}.${formArr[i].formVersion}`;
     if (key === formKey) {
       // 20260122-陈伟华-如果是共享表单，从被共享的步骤获取字段
       if (formArr[i].shareStepId) {
@@ -446,14 +254,13 @@ function loadFieldListForColumn(column) {
         const shareStepData = props.allFlowNodeData[shareStepId];
         if (shareStepData && shareStepData.form && shareStepData.form.formList) {
           // 找到被共享的表单
-          for (let j in shareStepData.form.formList) {
-            if (shareStepData.form.formList[j].formId === formArr[i].formId && 
-                shareStepData.form.formList[j].fields) {
+          for (const j in shareStepData.form.formList) {
+            if (shareStepData.form.formList[j].formId === formArr[i].formId && shareStepData.form.formList[j].fields) {
               const fieldList = [];
-              for (let k in shareStepData.form.formList[j].fields) {
-                fieldList.push({ 
-                  label: shareStepData.form.formList[j].fields[k].fieldName, 
-                  key: shareStepData.form.formList[j].fields[k].fieldId 
+              for (const k in shareStepData.form.formList[j].fields) {
+                fieldList.push({
+                  label: shareStepData.form.formList[j].fields[k].fieldName,
+                  key: shareStepData.form.formList[j].fields[k].fieldId
                 });
               }
               column.formFieldList = fieldList;
@@ -464,10 +271,10 @@ function loadFieldListForColumn(column) {
       } else if (formArr[i].fields) {
         // 非共享表单：直接使用当前步骤的字段
         const fieldList = [];
-        for (let j in formArr[i].fields) {
-          fieldList.push({ 
-            label: formArr[i].fields[j].fieldName, 
-            key: formArr[i].fields[j].fieldId 
+        for (const j in formArr[i].fields) {
+          fieldList.push({
+            label: formArr[i].fields[j].fieldName,
+            key: formArr[i].fields[j].fieldId
           });
         }
         column.formFieldList = fieldList;
@@ -512,18 +319,18 @@ function onStepChange(index) {
   column.sourceFieldId = '';
   column.formFieldList = [];
   column.columnName = '';
-  
+
   const stepId = column.sourceStepId;
   const flowNodeData = props.allFlowNodeData[stepId];
-  
+
   if (!flowNodeData || !flowNodeData.form || !flowNodeData.form.formList) {
     column.formList = [];
     return;
   }
-  
+
   const formArr = flowNodeData.form.formList;
   const formList = [];
-  for (let i in formArr) {
+  for (const i in formArr) {
     // 20260122-陈伟华-如果是共享表单，需要从被共享的步骤获取字段
     if (formArr[i].shareStepId) {
       // 共享表单：使用被共享步骤的表单
@@ -531,13 +338,13 @@ function onStepChange(index) {
       const shareStepData = props.allFlowNodeData[shareStepId];
       if (shareStepData && shareStepData.form && shareStepData.form.formList) {
         // 找到被共享的表单
-        for (let j in shareStepData.form.formList) {
+        for (const j in shareStepData.form.formList) {
           if (shareStepData.form.formList[j].formId === formArr[i].formId) {
-            const key = formArr[i].formId + '.' + formArr[i].formVersion;
-            formList.push({ 
-              label: formArr[i].formName + ' (共享)', 
-              key: key,
-              shareStepId: shareStepId  // 标记这是共享表单
+            const key = `${formArr[i].formId}.${formArr[i].formVersion}`;
+            formList.push({
+              label: `${formArr[i].formName} (共享)`,
+              key,
+              shareStepId // 标记这是共享表单
             });
             break;
           }
@@ -545,8 +352,8 @@ function onStepChange(index) {
       }
     } else if (formArr[i].defaultForm) {
       // 非共享表单：只添加默认表单
-      const key = formArr[i].formId + '.' + formArr[i].formVersion;
-      formList.push({ label: formArr[i].formName, key: key });
+      const key = `${formArr[i].formId}.${formArr[i].formVersion}`;
+      formList.push({ label: formArr[i].formName, key });
     }
   }
   column.formList = formList;
@@ -557,7 +364,7 @@ function onFormChange(index) {
   const column = columns[index];
   column.sourceFieldId = '';
   column.columnName = '';
-  
+
   const formKey = column.sourceFormKey;
   if (!formKey) {
     column.formFieldList = [];
@@ -565,23 +372,23 @@ function onFormChange(index) {
     column.sourceFormVersion = 1;
     return;
   }
-  
+
   // 20260117-陈伟华-解析formId和formVersion
   const parts = formKey.split('.');
   column.sourceFormId = parts[0];
-  column.sourceFormVersion = parts.length > 1 ? parseInt(parts[1]) : 1;
-  
+  column.sourceFormVersion = parts.length > 1 ? Number.parseInt(parts[1]) : 1;
+
   const stepId = column.sourceStepId;
   const flowNodeData = props.allFlowNodeData[stepId];
-  
+
   if (!flowNodeData || !flowNodeData.form || !flowNodeData.form.formList) {
     column.formFieldList = [];
     return;
   }
-  
+
   const formArr = flowNodeData.form.formList;
-  for (let i in formArr) {
-    const key = formArr[i].formId + '.' + formArr[i].formVersion;
+  for (const i in formArr) {
+    const key = `${formArr[i].formId}.${formArr[i].formVersion}`;
     if (key === formKey) {
       // 20260122-陈伟华-如果是共享表单，从被共享的步骤获取字段
       if (formArr[i].shareStepId) {
@@ -589,14 +396,13 @@ function onFormChange(index) {
         const shareStepData = props.allFlowNodeData[shareStepId];
         if (shareStepData && shareStepData.form && shareStepData.form.formList) {
           // 找到被共享的表单
-          for (let j in shareStepData.form.formList) {
-            if (shareStepData.form.formList[j].formId === formArr[i].formId && 
-                shareStepData.form.formList[j].fields) {
+          for (const j in shareStepData.form.formList) {
+            if (shareStepData.form.formList[j].formId === formArr[i].formId && shareStepData.form.formList[j].fields) {
               const fieldList = [];
-              for (let k in shareStepData.form.formList[j].fields) {
-                fieldList.push({ 
-                  label: shareStepData.form.formList[j].fields[k].fieldName, 
-                  key: shareStepData.form.formList[j].fields[k].fieldId 
+              for (const k in shareStepData.form.formList[j].fields) {
+                fieldList.push({
+                  label: shareStepData.form.formList[j].fields[k].fieldName,
+                  key: shareStepData.form.formList[j].fields[k].fieldId
                 });
               }
               column.formFieldList = fieldList;
@@ -607,10 +413,10 @@ function onFormChange(index) {
       } else if (formArr[i].fields) {
         // 非共享表单：直接使用当前步骤的字段
         const fieldList = [];
-        for (let j in formArr[i].fields) {
-          fieldList.push({ 
-            label: formArr[i].fields[j].fieldName, 
-            key: formArr[i].fields[j].fieldId 
+        for (const j in formArr[i].fields) {
+          fieldList.push({
+            label: formArr[i].fields[j].fieldName,
+            key: formArr[i].fields[j].fieldId
           });
         }
         column.formFieldList = fieldList;
@@ -671,7 +477,7 @@ function onUserSelected(users: any[]) {
     userId: u.loginame || u.loginName || u.id,
     userName: u.name
   }));
-  
+
   if (userSelectType.value === 'viewAll') {
     viewAllUsers.value = formattedUsers;
   } else {
@@ -685,7 +491,7 @@ function openUrl() {
     message.warning('请先保存配置生成URL');
     return;
   }
-  const fullUrl = window.location.origin + '/flow/ledger/' + ledgerUrl.value;
+  const fullUrl = `${window.location.origin}/flow/ledger/${ledgerUrl.value}`;
   window.open(fullUrl, '_blank');
 }
 
@@ -696,21 +502,21 @@ function copyUrl() {
     message.warning('请先保存配置生成URL');
     return;
   }
-  const fullUrl = window.location.origin + '/flow/ledger/' + ledgerUrl.value;
-  
+  const fullUrl = `${window.location.origin}/flow/ledger/${ledgerUrl.value}`;
+
   // 创建临时textarea元素
   const textarea = document.createElement('textarea');
   textarea.value = fullUrl;
   textarea.style.position = 'fixed';
   textarea.style.opacity = '0';
   document.body.appendChild(textarea);
-  
+
   try {
     // 选中并复制
     textarea.select();
     textarea.setSelectionRange(0, textarea.value.length);
     const successful = document.execCommand('copy');
-    
+
     if (successful) {
       message.success('URL已复制到剪贴板');
     } else {
@@ -731,7 +537,7 @@ async function refreshUrl() {
     message.warning('请先保存配置');
     return;
   }
-  
+
   dialog.confirm({
     title: '确认刷新URL？',
     content: '刷新后原URL将失效，确定要刷新吗？',
@@ -767,7 +573,7 @@ async function saveConfig() {
       return;
     }
   }
-  
+
   saving.value = true;
   try {
     const config = {
@@ -789,7 +595,7 @@ async function saveConfig() {
         sortOrder: idx
       }))
     };
-    
+
     const res = await saveLedgerConfig(config);
     if (res.success) {
       message.success('保存成功');
@@ -808,6 +614,192 @@ async function saveConfig() {
   }
 }
 </script>
+
+<template>
+  <!-- 20260117-陈伟华-流程台账配置组件 -->
+  <div class="ledger-config">
+    <!-- 台账URL -->
+    <div class="config-item">
+      <span class="item-label">台账URL</span>
+      <div class="item-content">
+        <NInput v-model:value="ledgerUrlDisplay" readonly placeholder="保存后自动生成" style="width: 500px">
+          <template #prefix>
+            <NIcon :component="LinkOutline" aria-hidden="true" />
+          </template>
+        </NInput>
+        <NButton text :disabled="!ledgerUrl" @click="openUrl">打开</NButton>
+        <NButton text :disabled="!ledgerUrl" @click="copyUrl">复制</NButton>
+        <NButton text :disabled="!configId" @click="refreshUrl">刷新</NButton>
+      </div>
+    </div>
+
+    <!-- 默认每页条数 -->
+    <div class="config-item">
+      <span class="item-label">默认每页条数</span>
+      <div class="item-content">
+        <NInputNumber v-model:value="pageSize" :min="5" :max="100" style="width: 100px" />
+        <span class="item-tip">（台账数据列表默认15条/页,最大100）</span>
+      </div>
+    </div>
+
+    <!-- 可查看全部数据人员 -->
+    <div class="config-item">
+      <span class="item-label">可查看全部数据人员</span>
+      <div class="item-content">
+        <NInput
+          v-model:value="viewAllUsersText"
+          readonly
+          placeholder="请选择"
+          style="width: 500px; cursor: pointer"
+          @click="selectUsers('viewAll')"
+        >
+          <template #prefix>
+            <NIcon :component="PersonOutline" aria-hidden="true" />
+          </template>
+          <template #suffix>
+            <NIcon
+              :component="AddOutline"
+              style="cursor: pointer"
+              aria-hidden="true"
+              @click.stop="selectUsers('viewAll')"
+            />
+          </template>
+        </NInput>
+      </div>
+    </div>
+
+    <!-- 可导出全部数据人员 -->
+    <div class="config-item">
+      <span class="item-label">可导出全部数据人员</span>
+      <div class="item-content">
+        <NInput
+          v-model:value="exportAllUsersText"
+          readonly
+          placeholder="请选择"
+          style="width: 500px; cursor: pointer"
+          @click="selectUsers('exportAll')"
+        >
+          <template #prefix>
+            <NIcon :component="PersonOutline" aria-hidden="true" />
+          </template>
+          <template #suffix>
+            <NIcon
+              :component="AddOutline"
+              style="cursor: pointer"
+              aria-hidden="true"
+              @click.stop="selectUsers('exportAll')"
+            />
+          </template>
+        </NInput>
+        <span class="item-tip">只能导出自己发起与经手的数据，授权后可导出全部</span>
+      </div>
+    </div>
+
+    <!-- 设置台账表格列 -->
+    <div class="config-item">
+      <span class="item-label">设置台账表格列</span>
+      <div class="item-content">
+        <span class="item-tip">只能查看自己发起与经手的数据，授权后可查看全部</span>
+      </div>
+    </div>
+
+    <!-- 列配置区域 -->
+    <div class="column-list">
+      <div v-for="(column, index) in columns" :key="index" class="column-item">
+        <!-- 可搜索开关 -->
+        <NSwitch
+          v-model="column.searchable"
+          checked-children="可搜索"
+          unchecked-children="不可搜索"
+          style="margin-right: 10px"
+        />
+
+        <!-- 设置列值来源 -->
+        <span style="margin-right: 5px">设置列值来源</span>
+        <NRadioGroup v-model="column.dataSource" style="margin-right: 10px" @update:value="onDataSourceChange(index)">
+          <NRadio value="flow_property">流程属性</NRadio>
+          <NRadio value="form_field">流程表单</NRadio>
+        </NRadioGroup>
+
+        <!-- 流程属性选择 -->
+        <template v-if="column.dataSource === 'flow_property'">
+          <NSelect
+            v-model="column.propertyKey"
+            placeholder="选择流程字段"
+            style="width: 140px"
+            :options="flowProperties.map(p => ({ label: p.name, value: p.key }))"
+            clearable
+            filterable
+            :filter="filterOption"
+            @update:value="onPropertyChange(index)"
+          />
+        </template>
+
+        <!-- 表单字段选择（级联：步骤->表单->字段） -->
+        <template v-if="column.dataSource === 'form_field'">
+          <!-- 选择步骤 -->
+          <NSelect
+            v-model="column.sourceStepId"
+            placeholder="选择步骤"
+            style="width: 120px"
+            :options="stepList.map(s => ({ label: s.label, value: s.key }))"
+            clearable
+            filterable
+            :filter="filterOption"
+            @update:value="onStepChange(index)"
+          />
+
+          <!-- 选择表单 -->
+          <NSelect
+            v-model="column.sourceFormKey"
+            placeholder="选择表单"
+            style="width: 120px; margin-left: 5px"
+            :options="column.formList.map(f => ({ label: f.label, value: f.key }))"
+            clearable
+            filterable
+            :filter="filterOption"
+            @update:value="onFormChange(index)"
+          />
+
+          <!-- 选择字段 -->
+          <NSelect
+            v-model="column.sourceFieldId"
+            placeholder="选择字段"
+            style="width: 120px; margin-left: 5px"
+            :options="column.formFieldList.map(f => ({ label: f.label, value: f.key }))"
+            clearable
+            filterable
+            :filter="filterOption"
+            @update:value="onFieldChange(index)"
+          />
+        </template>
+
+        <!-- 操作按钮 -->
+        <NIcon
+          :component="AddOutline"
+          style="font-size: 20px; margin-left: 15px; cursor: pointer; color: #1890ff"
+          aria-hidden="true"
+          @click="addColumn(index)"
+        />
+        <NIcon
+          v-if="columns.length > 1"
+          :component="CloseCircle"
+          style="font-size: 20px; margin-left: 8px; cursor: pointer; color: #ff4d4f"
+          aria-hidden="true"
+          @click="removeColumn(index)"
+        />
+      </div>
+    </div>
+
+    <!-- 保存按钮 -->
+    <div class="save-area">
+      <NButton type="primary" :loading="saving" @click="saveConfig">保存台账配置</NButton>
+    </div>
+
+    <!-- 人员选择弹窗 -->
+    <UserSelector ref="userSelectorRef" @confirm="onUserSelected" />
+  </div>
+</template>
 
 <style scoped>
 /* 20260117-陈伟华-台账配置样式 */

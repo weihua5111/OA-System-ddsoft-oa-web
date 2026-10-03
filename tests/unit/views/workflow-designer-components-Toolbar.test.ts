@@ -4,7 +4,7 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 describe('Toolbar - 工具栏初始化测试', () => {
   it('应正确初始化工具列表', () => {
@@ -13,7 +13,7 @@ describe('Toolbar - 工具栏初始化测试', () => {
       { id: 'start', name: '开始节点', icon: 'play' },
       { id: 'end', name: '结束节点', icon: 'stop' },
       { id: 'task', name: '任务节点', icon: 'task' },
-      { id: 'gateway', name: '网关', icon: 'diamond' },
+      { id: 'gateway', name: '网关', icon: 'diamond' }
     ];
     expect(tools).toHaveLength(5);
   });

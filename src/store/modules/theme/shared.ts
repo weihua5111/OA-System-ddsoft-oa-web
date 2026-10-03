@@ -1,5 +1,4 @@
-﻿import type { GlobalThemeOverrides } from 'naive-ui';
-
+import type { GlobalThemeOverrides } from 'naive-ui';
 import { defu } from 'defu';
 import { addColorAlpha, getColorPalette, getPaletteColorByNumber, getRgb } from '@sa/color';
 import { DARK_CLASS } from '@/constants/app';

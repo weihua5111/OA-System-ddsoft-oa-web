@@ -1,6 +1,5 @@
 import { getLocale } from '@/utils/format';
 
-
 // ==================== 考勤打卡相关类型 ====================
 
 /**
@@ -396,7 +395,7 @@ export async function fetchCheckInTypes(): Promise<any> {
  * @returns Promise<ApiResult>
  */
 export async function addCheckIn(data: { type?: string; addressId?: number; clockInDate?: string }): Promise<any> {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve({
         code: 0,
@@ -407,7 +406,7 @@ export async function addCheckIn(data: { type?: string; addressId?: number; cloc
           startTime: new Date().toTimeString().split(' ')[0],
           startAddress: mockCheckInAddresses.find(a => a.id === data.addressId)?.label || '公司总部',
           startType: mockCheckInTypes.find(t => t.id === Number(data.type))?.label || '正常打卡',
-          startIp: '192.168.1.' + Math.floor(Math.random() * 255)
+          startIp: `192.168.1.${Math.floor(Math.random() * 255)}`
         }
       });
     }, 500);
@@ -420,7 +419,7 @@ export async function addCheckIn(data: { type?: string; addressId?: number; cloc
  * @returns Promise<ApiResult>
  */
 export async function addCheckOut(data: { type?: string; addressId?: number; clockInDate?: string }): Promise<any> {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve({
         code: 0,
@@ -431,7 +430,7 @@ export async function addCheckOut(data: { type?: string; addressId?: number; clo
           endTime: new Date().toTimeString().split(' ')[0],
           endAddress: mockCheckInAddresses.find(a => a.id === data.addressId)?.label || '公司总部',
           endType: mockCheckInTypes.find(t => t.id === Number(data.type))?.label || '正常打卡',
-          endIp: '192.168.1.' + Math.floor(Math.random() * 255)
+          endIp: `192.168.1.${Math.floor(Math.random() * 255)}`
         }
       });
     }, 500);

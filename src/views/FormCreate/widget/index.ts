@@ -19,7 +19,7 @@ export function getColumnLabel(_column: Record<string, any>): string {
  * 隐藏部分标签宽度
  */
 export function getColumnLabelWidth(_column: Record<string, any>, labelWidth?: number): string {
-  let width = (labelWidth || 100) + 'px';
+  let width = `${labelWidth || 100}px`;
   if (['elDivider', 'tyeditor', 'ckeditor'].includes(_column.type)) {
     width = '0px';
   }
@@ -42,11 +42,11 @@ export function setFcFormColumn(_data: Record<string, any>, _prop: string): void
     columnList.forEach(c => {
       if (_prop !== c.prop) {
         const columnObj = {
-          key: c['prop'],
-          value: value + (c['label'] || c['title'])
+          key: c.prop,
+          value: value + (c.label || c.title)
         };
         fieldArr.push(columnObj);
-        if (!['calculate', 'dynamic', 'title', 'font', 'elDivider'].includes(c['type'])) {
+        if (!['calculate', 'dynamic', 'title', 'font', 'elDivider'].includes(c.type)) {
           columnArr.push(columnObj);
           columnJson[columnObj.key] = columnObj.value;
         }
@@ -59,13 +59,13 @@ export function setFcFormColumn(_data: Record<string, any>, _prop: string): void
       const colunmList = g.column || [];
       const cRes = colunmList.some((c: Record<string, any>) => c.prop === _prop);
       const groupObj = {
-        key: g['prop'],
-        value: value + (g['label'] || g['title'])
+        key: g.prop,
+        value: value + (g.label || g.title)
       };
       if (_prop !== g.prop && !cRes) {
         fieldArr.push(groupObj);
       }
-      setColumn(colunmList, groupObj.value + '__');
+      setColumn(colunmList, `${groupObj.value}__`);
     });
   };
 
@@ -74,12 +74,12 @@ export function setFcFormColumn(_data: Record<string, any>, _prop: string): void
     setColumn(dataColumnArr, '');
   } else if (_data.formType === 'tabs' && _data.column && _data.column.length > 0) {
     _data.column.forEach((t: Record<string, any>) => {
-      const tabValue = t['label'] || t['title'];
+      const tabValue = t.label || t.title;
       if (t.option?.column?.length) {
-        setColumn(t.option.column, tabValue + '__');
+        setColumn(t.option.column, `${tabValue}__`);
       }
       if (t.option?.group?.length > 0) {
-        setGroup(t.option.group, tabValue + '__');
+        setGroup(t.option.group, `${tabValue}__`);
       }
     });
   } else {
@@ -99,7 +99,10 @@ export function setFcFormColumn(_data: Record<string, any>, _prop: string): void
 /**
  * 重置控件数据
  */
-export function resetControlData(condition: Array<any>, _that: any): { condition: Array<any>; controlElement: Array<any> } {
+export function resetControlData(
+  condition: Array<any>,
+  _that: any
+): { condition: Array<any>; controlElement: Array<any> } {
   console.log(condition);
 
   const fcFormFieldArr = localStorage.getItem('fc-form-field-arr');

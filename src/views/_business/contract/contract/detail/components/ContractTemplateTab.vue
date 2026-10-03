@@ -12,12 +12,35 @@
  * 7. 范本使用统计 - 使用次数、修改频率
  * 8. 一键生成 - 基于范本快速创建合同
  */
-import { ref, computed, h } from 'vue';
-import { NCard, NGrid, NGi, NButton, NIcon, NDataTable, NTag, NSpace, NEmpty, NDrawer, NDrawerContent, NInput, NInputGroup, NSelect, NSplit, NText, NPopconfirm, NModal, NScrollbar, useMessage, NStatistic, NBadge, NTooltip, NSwitch, NDivider } from 'naive-ui';
+import { computed, h, ref } from 'vue';
+import {
+  NBadge,
+  NButton,
+  NCard,
+  NDataTable,
+  NDivider,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NModal,
+  NPopconfirm,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NSplit,
+  NStatistic,
+  NSwitch,
+  NTag,
+  NText,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns, SelectOption } from 'naive-ui';
-
-
-
 
 /** ========== 类型定义 ========== */
 
@@ -128,6 +151,19 @@ interface ClauseItem {
   useCount: number;
 }
 
+const props = withDefaults(defineProps<Props>(), {
+  contractId: '',
+  loading: false
+});
+
+const emit = defineEmits<{
+  (e: 'use', template: ContractTemplate): void;
+  (e: 'create', category?: TemplateCategory): void;
+  (e: 'edit', template: ContractTemplate): void;
+  (e: 'delete', template: ContractTemplate): void;
+  (e: 'refresh'): void;
+}>();
+
 /** ========== 常量定义 ========== */
 
 /**
@@ -146,7 +182,10 @@ const CATEGORY_MAP: Record<TemplateCategory, { label: string; color: string }> =
 /**
  * 状态映射
  */
-const STATUS_MAP: Record<TemplateStatus, { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }> = {
+const STATUS_MAP: Record<
+  TemplateStatus,
+  { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }
+> = {
   draft: { label: '草稿', type: 'default' },
   published: { label: '已发布', type: 'success' },
   archived: { label: '已归档', type: 'warning' }
@@ -182,19 +221,6 @@ interface Props {
   /** 加载状态 */
   loading?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  contractId: '',
-  loading: false
-});
-
-const emit = defineEmits<{
-  (e: 'use', template: ContractTemplate): void;
-  (e: 'create', category?: TemplateCategory): void;
-  (e: 'edit', template: ContractTemplate): void;
-  (e: 'delete', template: ContractTemplate): void;
-  (e: 'refresh'): void;
-}>();
 
 const message = useMessage();
 
@@ -264,10 +290,11 @@ const filteredTemplateList = computed(() => {
   // 按关键词过滤
   if (searchKeyword.value) {
     const keyword = searchKeyword.value.toLowerCase();
-    result = result.filter(t =>
-      t.name.toLowerCase().includes(keyword) ||
-      t.tags.some(tag => tag.toLowerCase().includes(keyword)) ||
-      t.categoryName.toLowerCase().includes(keyword)
+    result = result.filter(
+      t =>
+        t.name.toLowerCase().includes(keyword) ||
+        t.tags.some(tag => tag.toLowerCase().includes(keyword)) ||
+        t.categoryName.toLowerCase().includes(keyword)
     );
   }
 
@@ -319,11 +346,15 @@ const columns: DataTableColumns<ContractTemplate> = [
     align: 'center',
     render(row) {
       const info = CATEGORY_MAP[row.category] || CATEGORY_MAP.other;
-      return h(NTag, {
-        size: 'small',
-        bordered: false,
-        style: { backgroundColor: info.color + '20', color: info.color }
-      }, { default: () => row.categoryName || info.label });
+      return h(
+        NTag,
+        {
+          size: 'small',
+          bordered: false,
+          style: { backgroundColor: `${info.color}20`, color: info.color }
+        },
+        { default: () => row.categoryName || info.label }
+      );
     }
   },
   {
@@ -332,11 +363,21 @@ const columns: DataTableColumns<ContractTemplate> = [
     width: 180,
     ellipsis: { tooltip: true },
     render(row) {
-      return h(NSpace, { size: 'small' }, {
-        default: () => row.tags.slice(0, 3).map(tag =>
-          h(NTag, { size: 'tiny', type: 'info', bordered: false }, { default: () => tag })
-        ).concat(row.tags.length > 3 ? [h('span', { style: { fontSize: '12px', color: '#999' } }, `+${row.tags.length - 3}`)] : [])
-      });
+      return h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () =>
+            row.tags
+              .slice(0, 3)
+              .map(tag => h(NTag, { size: 'tiny', type: 'info', bordered: false }, { default: () => tag }))
+              .concat(
+                row.tags.length > 3
+                  ? [h('span', { style: { fontSize: '12px', color: '#999' } }, `+${row.tags.length - 3}`)]
+                  : []
+              )
+        }
+      );
     }
   },
   {
@@ -363,9 +404,14 @@ const columns: DataTableColumns<ContractTemplate> = [
     width: 90,
     align: 'center',
     render(row) {
-      return h(NTooltip, null, {
-        default: () => row.lastUseTime ? `最后使用: ${row.lastUseTime.substring(0, 10)}` : '从未使用'
-      }, h('span', { style: { cursor: 'pointer', color: row.useCount > 0 ? '#0088fe' : '#999' } }, row.useCount));
+      return h(
+        NTooltip,
+        null,
+        {
+          default: () => (row.lastUseTime ? `最后使用: ${row.lastUseTime.substring(0, 10)}` : '从未使用')
+        },
+        h('span', { style: { cursor: 'pointer', color: row.useCount > 0 ? '#0088fe' : '#999' } }, row.useCount)
+      );
     }
   },
   {
@@ -375,11 +421,15 @@ const columns: DataTableColumns<ContractTemplate> = [
     align: 'center',
     render(row) {
       const info = STATUS_MAP[row.status];
-      return h(NTag, {
-        size: 'small',
-        type: info.type,
-        round: true
-      }, { default: () => info.label });
+      return h(
+        NTag,
+        {
+          size: 'small',
+          type: info.type,
+          round: true
+        },
+        { default: () => info.label }
+      );
     }
   },
   {
@@ -400,42 +450,58 @@ const columns: DataTableColumns<ContractTemplate> = [
 
       // 预览
       actions.push(
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          text: true,
-          onClick: () => openPreview(row)
-        }, { default: () => '预览' })
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            text: true,
+            onClick: () => openPreview(row)
+          },
+          { default: () => '预览' }
+        )
       );
 
       // 编辑
       actions.push(
-        h(NButton, {
-          size: 'small',
-          type: 'info',
-          text: true,
-          onClick: () => openEdit(row)
-        }, { default: () => '编辑' })
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'info',
+            text: true,
+            onClick: () => openEdit(row)
+          },
+          { default: () => '编辑' }
+        )
       );
 
       // 一键使用
       actions.push(
-        h(NButton, {
-          size: 'small',
-          type: 'success',
-          text: true,
-          onClick: () => handleUse(row)
-        }, { default: () => '使用' })
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'success',
+            text: true,
+            onClick: () => handleUse(row)
+          },
+          { default: () => '使用' }
+        )
       );
 
       // 删除
       actions.push(
-        h(NPopconfirm, {
-          onPositiveClick: () => handleDelete(row)
-        }, {
-          trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
-          default: () => '确定删除该范本?'
-        })
+        h(
+          NPopconfirm,
+          {
+            onPositiveClick: () => handleDelete(row)
+          },
+          {
+            trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
+            default: () => '确定删除该范本?'
+          }
+        )
       );
 
       return h(NSpace, { size: 'small' }, { default: () => actions });
@@ -502,7 +568,13 @@ function generateMockTemplates(): ContractTemplate[] {
         { key: 'totalAmount', label: '总价', type: 'number', required: true },
         { key: 'deliveryAddress', label: '交货地址', type: 'text', required: true },
         { key: 'deliveryDate', label: '交货日期', type: 'date', required: true },
-        { key: 'paymentMethod', label: '付款方式', type: 'select', required: true, options: ['一次性付款', '分期付款', '预付30%'] },
+        {
+          key: 'paymentMethod',
+          label: '付款方式',
+          type: 'select',
+          required: true,
+          options: ['一次性付款', '分期付款', '预付30%']
+        },
         { key: 'qualityStandard', label: '质量标准', type: 'text', required: false },
         { key: 'breachResponsibility', label: '违约责任', type: 'text', required: false },
         { key: 'signDate', label: '签订日期', type: 'date', required: true }
@@ -656,7 +728,13 @@ function generateMockTemplates(): ContractTemplate[] {
         { key: 'qualityStandard', label: '质量标准', type: 'text', required: false },
         { key: 'deliveryAddress', label: '交货地点', type: 'text', required: true },
         { key: 'deliveryDate', label: '交货日期', type: 'date', required: true },
-        { key: 'shippingMethod', label: '运输方式', type: 'select', required: true, options: ['快递', '物流', '自提', '送货上门'] },
+        {
+          key: 'shippingMethod',
+          label: '运输方式',
+          type: 'select',
+          required: true,
+          options: ['快递', '物流', '自提', '送货上门']
+        },
         { key: 'paymentTerms', label: '付款条款', type: 'text', required: true },
         { key: 'signDate', label: '签订日期', type: 'date', required: true }
       ],
@@ -711,7 +789,13 @@ function generateMockTemplates(): ContractTemplate[] {
         { key: 'phone', label: '联系电话', type: 'text', required: true },
         { key: 'position', label: '职位', type: 'text', required: true },
         { key: 'department', label: '部门', type: 'text', required: true },
-        { key: 'contractType', label: '合同类型', type: 'select', required: true, options: ['固定期限', '无固定期限', '以完成一定任务为期限'] },
+        {
+          key: 'contractType',
+          label: '合同类型',
+          type: 'select',
+          required: true,
+          options: ['固定期限', '无固定期限', '以完成一定任务为期限']
+        },
         { key: 'startDate', label: '起始日期', type: 'date', required: true },
         { key: 'endDate', label: '结束日期', type: 'date', required: false },
         { key: 'workContent', label: '工作内容与地点', type: 'text', required: false },
@@ -808,11 +892,41 @@ function closeEditDrawer() {
 function openClauseDrawer() {
   // 模拟条款数据
   clauseList.value = [
-    { id: 'c1', title: '知识产权归属', content: '本合同项下乙方完成的所有成果，包括但不限于源代码、设计文档、技术方案等，其知识产权归甲方所有。', category: '知识产权', useCount: 89 },
-    { id: 'c2', title: '保密义务', content: '双方应对在合作过程中知悉的对方商业秘密负有保密义务，未经对方书面同意，不得向任何第三方披露。', category: '保密', useCount: 156 },
-    { id: 'c3', title: '违约金条款', content: '若一方违反本合同约定的任何条款，守约方有权要求违约方支付合同总金额20%的违约金。', category: '违约', useCount: 234 },
-    { id: 'c4', title: '不可抗力', content: '因地震、台风、战争、政府行为等不可抗力因素导致本合同无法履行的，受影响方应及时通知对方，双方协商解决。', category: '免责', useCount: 178 },
-    { id: 'c5', title: '争议解决', content: '本合同在履行过程中如发生争议，双方应友好协商解决；协商不成的，提交甲方所在地人民法院管辖。', category: '争议', useCount: 312 }
+    {
+      id: 'c1',
+      title: '知识产权归属',
+      content: '本合同项下乙方完成的所有成果，包括但不限于源代码、设计文档、技术方案等，其知识产权归甲方所有。',
+      category: '知识产权',
+      useCount: 89
+    },
+    {
+      id: 'c2',
+      title: '保密义务',
+      content: '双方应对在合作过程中知悉的对方商业秘密负有保密义务，未经对方书面同意，不得向任何第三方披露。',
+      category: '保密',
+      useCount: 156
+    },
+    {
+      id: 'c3',
+      title: '违约金条款',
+      content: '若一方违反本合同约定的任何条款，守约方有权要求违约方支付合同总金额20%的违约金。',
+      category: '违约',
+      useCount: 234
+    },
+    {
+      id: 'c4',
+      title: '不可抗力',
+      content: '因地震、台风、战争、政府行为等不可抗力因素导致本合同无法履行的，受影响方应及时通知对方，双方协商解决。',
+      category: '免责',
+      useCount: 178
+    },
+    {
+      id: 'c5',
+      title: '争议解决',
+      content: '本合同在履行过程中如发生争议，双方应友好协商解决；协商不成的，提交甲方所在地人民法院管辖。',
+      category: '争议',
+      useCount: 312
+    }
   ];
   clauseDrawerVisible.value = true;
 }
@@ -934,8 +1048,12 @@ loadData();
                   :key="item.value"
                   class="category-item"
                   :class="{ active: selectedCategory === item.value }"
+                  role="button"
+                  tabindex="0"
                   @click="handleCategoryChange(item.value as TemplateCategory | 'all')"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <span class="category-name">{{ item.label }}</span>
                   <span class="category-count">{{ categoryStats[item.value] || 0 }}</span>
                 </div>
@@ -945,7 +1063,14 @@ loadData();
             <NDivider />
 
             <!-- 条款库入口 -->
-            <div class="clause-entry" @click="openClauseDrawer" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div
+              class="clause-entry"
+              role="button"
+              tabindex="0"
+              @click="openClauseDrawer"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <NIcon :component="PricetagsOutline" :size="16" aria-hidden="true" />
               <span>条款库</span>
               <NIcon :component="ChevronForwardOutline" :size="14" aria-hidden="true" />
@@ -959,12 +1084,7 @@ loadData();
             <!-- 工具栏 -->
             <div class="toolbar">
               <NInputGroup>
-                <NInput
-                  v-model:value="searchKeyword"
-                  placeholder="搜索范本..."
-                  clearable
-                  style="width: 200px"
-                >
+                <NInput v-model:value="searchKeyword" placeholder="搜索范本..." clearable style="width: 200px">
                   <template #prefix>
                     <NIcon :component="SearchOutline" aria-hidden="true" />
                   </template>
@@ -1024,11 +1144,7 @@ loadData();
 
                 <NScrollbar>
                   <div class="variable-form">
-                    <div
-                      v-for="variable in previewTemplate.variables"
-                      :key="variable.key"
-                      class="variable-item"
-                    >
+                    <div v-for="variable in previewTemplate.variables" :key="variable.key" class="variable-item">
                       <div class="variable-label">
                         {{ variable.label }}
                         <span v-if="variable.required" class="required">*</span>
@@ -1131,11 +1247,7 @@ loadData();
     >
       <NDrawerContent title="条款库" closable>
         <div class="clause-list">
-          <div
-            v-for="clause in clauseList"
-            :key="clause.id"
-            class="clause-item"
-          >
+          <div v-for="clause in clauseList" :key="clause.id" class="clause-item">
             <div class="clause-header">
               <span class="clause-title">{{ clause.title }}</span>
               <NTag size="small" type="info">{{ clause.category }}</NTag>
@@ -1146,7 +1258,16 @@ loadData();
                 <NIcon :component="StatsChartOutline" :size="12" aria-hidden="true" />
                 使用 {{ clause.useCount }} 次
               </span>
-              <NButton size="tiny" quaternary @click="() => { navigator.clipboard.writeText(clause.content); message.success('已复制'); }">
+              <NButton
+                size="tiny"
+                quaternary
+                @click="
+                  () => {
+                    navigator.clipboard.writeText(clause.content);
+                    message.success('已复制');
+                  }
+                "
+              >
                 <template #icon>
                   <NIcon :component="CopyOutline" :size="14" aria-hidden="true" />
                 </template>
@@ -1263,7 +1384,13 @@ loadData();
   padding: 8px 12px;
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .category-item:hover {
@@ -1301,7 +1428,13 @@ loadData();
   background: var(--surface-bg-color);
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   color: #666;
   font-size: 13px;
 }

@@ -1,4 +1,4 @@
-﻿/** 个人设置模块 - TypeScript 类型定义 */
+/** 个人设置模块 - TypeScript 类型定义 */
 
 export interface HomeLogoItem {
   id?: string | number;
@@ -329,7 +329,7 @@ export interface StyleConfig {
   isGrayscale?: boolean;
   /** 色弱模式 */
   isColourWeakness?: boolean;
-  /** 侧边栏深色反转*/
+  /** 侧边栏深色反转 */
   siderInverted?: boolean;
   /** 页面切换动画 */
   pageAnimate?: boolean;

@@ -2,7 +2,8 @@
  * E2E 测试工具函数
  * @description 提供公共的测试辅助函数和 fixtures
  */
-import { test as base, Page, expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { test as base, expect } from '@playwright/test';
 
 /** 扩展的 Page 类型 */
 interface ExtendedPage extends Page {
@@ -64,14 +65,22 @@ const testFixtures = base.extend<{ extendedPage: ExtendedPage }>({
     };
 
     extendedPage.confirmDialog = async () => {
-      await page.waitForSelector('.n-dialog, .n-modal, .n-popconfirm, [role="dialog"]', { timeout: 3000 }).catch(() => {});
-      await page.click('.n-dialog button:has-text("确定"), .n-modal button:has-text("确定"), .n-popconfirm button:has-text("确认"), button:has-text("确认")');
+      await page
+        .waitForSelector('.n-dialog, .n-modal, .n-popconfirm, [role="dialog"]', { timeout: 3000 })
+        .catch(() => {});
+      await page.click(
+        '.n-dialog button:has-text("确定"), .n-modal button:has-text("确定"), .n-popconfirm button:has-text("确认"), button:has-text("确认")'
+      );
       await page.waitForTimeout(500);
     };
 
     extendedPage.cancelDialog = async () => {
-      await page.waitForSelector('.n-dialog, .n-modal, .n-popconfirm, [role="dialog"]', { timeout: 3000 }).catch(() => {});
-      await page.click('.n-dialog button:has-text("取消"), .n-modal button:has-text("取消"), .n-popconfirm button:has-text("取消"), button:has-text("取消")');
+      await page
+        .waitForSelector('.n-dialog, .n-modal, .n-popconfirm, [role="dialog"]', { timeout: 3000 })
+        .catch(() => {});
+      await page.click(
+        '.n-dialog button:has-text("取消"), .n-modal button:has-text("取消"), .n-popconfirm button:has-text("取消"), button:has-text("取消")'
+      );
       await page.waitForTimeout(500);
     };
 
@@ -82,7 +91,12 @@ const testFixtures = base.extend<{ extendedPage: ExtendedPage }>({
         warning: '警告'
       };
       const searchText = message || typeMap[type];
-      await page.waitForSelector(`.n-message:has-text("${searchText}"), .n-notification:has-text("${searchText}"), text:has-text("${searchText}")`, { timeout: 5000 }).catch(() => {});
+      await page
+        .waitForSelector(
+          `.n-message:has-text("${searchText}"), .n-notification:has-text("${searchText}"), text:has-text("${searchText}")`,
+          { timeout: 5000 }
+        )
+        .catch(() => {});
     };
 
     extendedPage.waitForTableLoaded = async () => {

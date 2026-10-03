@@ -2,8 +2,9 @@
  * 字典组件族单元测试
  * @description 测试 dict-tag, dict-select, dict-radio, dict-checkbox 组件
  */
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/hooks/common', () => ({
   useDict: vi.fn(() => ({
@@ -30,7 +31,8 @@ describe('DictTag 字典标签组件', () => {
       const tagList = vi.fn(() => props.dictData || []);
       return { tagList };
     },
-    template: '<div class="dict-tag"><span v-for="tag in tagList()" :key="tag.dictValue" :class="tag.dictValue">{{ tag.dictLabel }}</span></div>'
+    template:
+      '<div class="dict-tag"><span v-for="tag in tagList()" :key="tag.dictValue" :class="tag.dictValue">{{ tag.dictLabel }}</span></div>'
   };
 
   afterEach(() => wrapper?.unmount());
@@ -77,7 +79,8 @@ describe('DictSelect 字典选择组件', () => {
       const handleChange = vi.fn((val: any) => emit('update:value', val));
       return { options, handleChange };
     },
-    template: '<div class="dict-select"><select @change="handleChange($event.target.value)"><option v-for="opt in options()" :key="opt.value" :value="opt.value">{{ opt.label }}</option></select></div>'
+    template:
+      '<div class="dict-select"><select @change="handleChange($event.target.value)"><option v-for="opt in options()" :key="opt.value" :value="opt.value">{{ opt.label }}</option></select></div>'
   };
 
   afterEach(() => wrapper?.unmount());
@@ -107,11 +110,15 @@ describe('DictRadio 字典单选组件', () => {
     props: ['dictCode', 'immediate'],
     emits: ['update:value'],
     setup(props: any, { emit }: any) {
-      const options = vi.fn(() => [{ label: '男', value: '1' }, { label: '女', value: '0' }]);
+      const options = vi.fn(() => [
+        { label: '男', value: '1' },
+        { label: '女', value: '0' }
+      ]);
       const handleChange = vi.fn((val: string) => emit('update:value', val));
       return { options, handleChange };
     },
-    template: '<div class="dict-radio"><span v-for="opt in options()" :key="opt.value" @click="handleChange(opt.value)">{{ opt.label }}</span></div>'
+    template:
+      '<div class="dict-radio"><span v-for="opt in options()" :key="opt.value" @click="handleChange(opt.value)">{{ opt.label }}</span></div>'
   };
 
   afterEach(() => wrapper?.unmount());
@@ -141,11 +148,16 @@ describe('DictCheckbox 字典多选组件', () => {
     props: ['dictCode', 'immediate'],
     emits: ['update:value'],
     setup(props: any, { emit }: any) {
-      const options = vi.fn(() => [{ label: '红', value: 'red' }, { label: '绿', value: 'green' }, { label: '蓝', value: 'blue' }]);
+      const options = vi.fn(() => [
+        { label: '红', value: 'red' },
+        { label: '绿', value: 'green' },
+        { label: '蓝', value: 'blue' }
+      ]);
       const handleChange = vi.fn((val: string) => emit('update:value', val));
       return { options, handleChange };
     },
-    template: '<div class="dict-checkbox"><label v-for="opt in options()" :key="opt.value"><input type="checkbox" :value="opt.value" @change="handleChange(opt.value)"/>{{ opt.label }}</label></div>'
+    template:
+      '<div class="dict-checkbox"><label v-for="opt in options()" :key="opt.value"><input type="checkbox" :value="opt.value" @change="handleChange(opt.value)"/>{{ opt.label }}</label></div>'
   };
 
   afterEach(() => wrapper?.unmount());

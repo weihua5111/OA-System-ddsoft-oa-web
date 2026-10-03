@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Office 在线预览 API
  * @author chenweihua
  */
@@ -119,10 +119,13 @@ export function saveOfficeFile(fileId: string) {
  * @param fileId 文件ID
  * @param data 保存参数
  */
-export function saveAsOfficeFile(fileId: string, data: {
-  fileName: string;
-  folderId?: string;
-}) {
+export function saveAsOfficeFile(
+  fileId: string,
+  data: {
+    fileName: string;
+    folderId?: string;
+  }
+) {
   return request<{ fileId: string }>({
     url: `/office/edit/${fileId}/saveAs`,
     method: 'post',
@@ -214,16 +217,19 @@ export function closeCollabSession(sessionId: string) {
  * @param fileId 文件ID
  * @param data 签名参数
  */
-export function initiateSignature(fileId: string, data: {
-  signers: Array<{
-    name: string;
-    email: string;
-    order: number;
-    required?: boolean;
-  }>;
-  message?: string;
-  dueDate?: string;
-}) {
+export function initiateSignature(
+  fileId: string,
+  data: {
+    signers: Array<{
+      name: string;
+      email: string;
+      order: number;
+      required?: boolean;
+    }>;
+    message?: string;
+    dueDate?: string;
+  }
+) {
   return request<{ signatureId: string }>({
     url: `/office/signature/${fileId}/initiate`,
     method: 'post',
@@ -304,10 +310,7 @@ export function splitOfficeFile(data: {
  * 提取页面
  * @param data 提取参数
  */
-export function extractOfficePages(data: {
-  fileId: string;
-  pages: number[];
-}) {
+export function extractOfficePages(data: { fileId: string; pages: number[] }) {
   return request<{ taskId: string }>({
     url: '/office/tools/extract',
     method: 'post',

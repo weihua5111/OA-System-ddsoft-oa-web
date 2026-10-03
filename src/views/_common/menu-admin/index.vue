@@ -1,27 +1,47 @@
 <script setup lang="ts">
-import { reactive, ref, onMounted, h } from 'vue';
-import { NCard, NDataTable, NButton, NModal, NForm, NFormItem, NInput, NSelect, NSwitch, NSpace, NGrid, NGi, NInputNumber, NPopconfirm, NAlert, NSpin, NText, NIcon, NTree, NTabs, NTabPane, NColorPicker, useMessage } from 'naive-ui';
-import type { DataTableColumns, TreeOption } from 'naive-ui';
-
-
-;;;
-import { $t } from '@/locales';
+import { h, onMounted, reactive, ref } from 'vue';
 import {
-  fetchGetMenuTypeList,
+  NAlert,
+  NButton,
+  NCard,
+  NColorPicker,
+  NDataTable,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NText,
+  NTree,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, TreeOption } from 'naive-ui';
+import {
+  type MenuExtendConfig,
+  VerifyType,
   fetchAddMenuType,
+  fetchCopyMenuType,
+  fetchDeleteMenu,
   fetchDeleteMenuType,
   fetchGetMenu,
-  fetchSaveMenuNode,
-  fetchDeleteMenu,
-  fetchCopyMenuType,
-  fetchUpdateSort,
   fetchGetMenuByMenuType,
-  VerifyType,
   fetchGetMenuExtendConfig,
+  fetchGetMenuTypeList,
   fetchSaveMenuExtendConfig,
-  
-  type MenuExtendConfig
+  fetchSaveMenuNode,
+  fetchUpdateSort
 } from '@/service/api/system/menu-admin';
+import { $t } from '@/locales';
 
 defineOptions({
   name: 'MenuAdmin'
@@ -91,27 +111,43 @@ const columns: DataTableColumns<MenuItem> = [
     fixed: 'right',
     render(row) {
       return h(NSpace, { size: 'small' }, () => [
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          onClick: () => handleCopy(row)
-        }, { default: () => '复制' }),
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          onClick: () => handleEdit(row)
-        }, { default: () => '编辑' }),
-        h(NButton, {
-          size: 'small',
-          type: 'info',
-          onClick: () => handleNodeMenu(row)
-        }, { default: () => '节点菜单' }),
-        h(NPopconfirm, {
-          onPositiveClick: () => handleDelete(row)
-        }, {
-          trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => '删除' }),
-          default: () => '确认删除此菜单类型？'
-        })
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            onClick: () => handleCopy(row)
+          },
+          { default: () => '复制' }
+        ),
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            onClick: () => handleEdit(row)
+          },
+          { default: () => '编辑' }
+        ),
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'info',
+            onClick: () => handleNodeMenu(row)
+          },
+          { default: () => '节点菜单' }
+        ),
+        h(
+          NPopconfirm,
+          {
+            onPositiveClick: () => handleDelete(row)
+          },
+          {
+            trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => '删除' }),
+            default: () => '确认删除此菜单类型？'
+          }
+        )
       ]);
     }
   }
@@ -436,7 +472,7 @@ async function handleOpenVerifyConfig(node: TreeOption) {
   currentNode.value = node.data;
   verifyForm.menuId = node.key;
   verifyModalTitle.value = `验证配置 - ${(node.data as any)?.name || '节点'}`;
-  
+
   // 加载现有配置
   try {
     const res = await fetchGetMenuExtendConfig(node.key);
@@ -462,7 +498,7 @@ async function handleOpenVerifyConfig(node: TreeOption) {
     verifyForm.verifyPassword = '';
     verifyForm.verifyCacheMinutes = 30;
   }
-  
+
   verifyModalVisible.value = true;
 }
 
@@ -513,39 +549,60 @@ function handlePageSizeChange(pageSize: number) {
 // 渲染树节点
 function renderSuffix({ option }: { option: TreeOption }) {
   return h(NSpace, { size: 'small' }, () => [
-    h(NButton, {
-      size: 'tiny',
-      type: 'warning',
-      onClick: (e: MouseEvent) => {
-        e.stopPropagation();
-        handleOpenVerifyConfig(option);
-      }
-    }, { default: () => '验证' }),
-    h(NButton, {
-      size: 'tiny',
-      onClick: (e: MouseEvent) => {
-        e.stopPropagation();
-        handleAddChildNode(option);
-      }
-    }, { default: () => '添加' }),
-    h(NButton, {
-      size: 'tiny',
-      type: 'primary',
-      onClick: (e: MouseEvent) => {
-        e.stopPropagation();
-        handleEditNode(option);
-      }
-    }, { default: () => '编辑' }),
-    h(NPopconfirm, {
-      onPositiveClick: () => handleDeleteNode(option)
-    }, {
-      trigger: () => h(NButton, {
+    h(
+      NButton,
+      {
         size: 'tiny',
-        type: 'error',
-        onClick: (e: MouseEvent) => e.stopPropagation()
-      }, { default: () => '删除' }),
-      default: () => '确认删除此节点？'
-    })
+        type: 'warning',
+        onClick: (e: MouseEvent) => {
+          e.stopPropagation();
+          handleOpenVerifyConfig(option);
+        }
+      },
+      { default: () => '验证' }
+    ),
+    h(
+      NButton,
+      {
+        size: 'tiny',
+        onClick: (e: MouseEvent) => {
+          e.stopPropagation();
+          handleAddChildNode(option);
+        }
+      },
+      { default: () => '添加' }
+    ),
+    h(
+      NButton,
+      {
+        size: 'tiny',
+        type: 'primary',
+        onClick: (e: MouseEvent) => {
+          e.stopPropagation();
+          handleEditNode(option);
+        }
+      },
+      { default: () => '编辑' }
+    ),
+    h(
+      NPopconfirm,
+      {
+        onPositiveClick: () => handleDeleteNode(option)
+      },
+      {
+        trigger: () =>
+          h(
+            NButton,
+            {
+              size: 'tiny',
+              type: 'error',
+              onClick: (e: MouseEvent) => e.stopPropagation()
+            },
+            { default: () => '删除' }
+          ),
+        default: () => '确认删除此节点？'
+      }
+    )
   ]);
 }
 
@@ -574,7 +631,7 @@ onMounted(() => {
         :data="tableData"
         :loading="tableLoading"
         :pagination="pagination"
-        :row-key="(row) => row.id"
+        :row-key="row => row.id"
         :scroll-x="1000"
         striped
       />
@@ -632,9 +689,7 @@ onMounted(() => {
           新增根节点
         </NButton>
       </div>
-      <NAlert v-if="!nodeTreeData.length" type="info" class="mb-16px">
-        暂无节点菜单类型，请点击上方按钮添加
-      </NAlert>
+      <NAlert v-if="!nodeTreeData.length" type="info" class="mb-16px">暂无节点菜单类型，请点击上方按钮添加</NAlert>
       <NTree
         v-else
         v-model:expanded-keys="expandedKeys"
@@ -744,12 +799,7 @@ onMounted(() => {
     >
       <NForm label-placement="left" label-width="80">
         <NFormItem label="验证密码" required>
-          <NInput
-            v-model:value="deletePassword"
-            type="password"
-            placeholder="请输入密码"
-            show-password-on="click"
-          />
+          <NInput v-model:value="deletePassword" type="password" placeholder="请输入密码" show-password-on="click" />
         </NFormItem>
       </NForm>
       <template #footer>
@@ -784,7 +834,7 @@ onMounted(() => {
                 ]"
               />
             </NFormItem>
-            
+
             <!-- 密码验证 -->
             <NFormItem v-if="verifyForm.verifyType === VerifyType.PASSWORD" label="访问密码" required>
               <NInput
@@ -794,41 +844,28 @@ onMounted(() => {
                 show-password-on="click"
               />
             </NFormItem>
-            
+
             <!-- 用户验证 -->
             <NFormItem v-if="verifyForm.verifyType === VerifyType.USER" label="指定用户ID">
-              <NInput
-                v-model:value="verifyForm.verifyUserIds"
-                placeholder="请输入用户ID，多个用逗号分隔，如: 1,2,3"
-              />
+              <NInput v-model:value="verifyForm.verifyUserIds" placeholder="请输入用户ID，多个用逗号分隔，如: 1,2,3" />
             </NFormItem>
-            
+
             <!-- 部门验证 -->
             <NFormItem v-if="verifyForm.verifyType === VerifyType.DEPT" label="指定部门ID">
-              <NInput
-                v-model:value="verifyForm.verifyDeptIds"
-                placeholder="请输入部门ID，多个用逗号分隔，如: 1,2,3"
-              />
+              <NInput v-model:value="verifyForm.verifyDeptIds" placeholder="请输入部门ID，多个用逗号分隔，如: 1,2,3" />
             </NFormItem>
-            
+
             <!-- 角色验证 -->
             <NFormItem v-if="verifyForm.verifyType === VerifyType.ROLE" label="指定角色ID">
-              <NInput
-                v-model:value="verifyForm.verifyRoleIds"
-                placeholder="请输入角色ID，多个用逗号分隔，如: 1,2,3"
-              />
+              <NInput v-model:value="verifyForm.verifyRoleIds" placeholder="请输入角色ID，多个用逗号分隔，如: 1,2,3" />
             </NFormItem>
-            
+
             <NFormItem label="缓存时间(分钟)">
-              <NInputNumber
-                v-model:value="verifyForm.verifyCacheMinutes"
-                :min="1"
-                :max="1440"
-              />
+              <NInputNumber v-model:value="verifyForm.verifyCacheMinutes" :min="1" :max="1440" />
             </NFormItem>
           </NForm>
         </NTabPane>
-        
+
         <!-- 样式配置 -->
         <NTabPane name="style" tab="样式配置">
           <NForm label-placement="left" label-width="120">
@@ -839,14 +876,11 @@ onMounted(() => {
                 :swatches="['#FFFFFF', '#18A058', '#F4D03F', '#E74C3C', '#3498DB']"
               />
             </NFormItem>
-            
+
             <NFormItem label="默认字体大小">
-              <NInput
-                v-model:value="verifyForm.fontSize"
-                placeholder="如: 14px"
-              />
+              <NInput v-model:value="verifyForm.fontSize" placeholder="如: 14px" />
             </NFormItem>
-            
+
             <NFormItem label="选中字体颜色">
               <NColorPicker
                 v-model:value="verifyForm.selectedColor"
@@ -854,14 +888,11 @@ onMounted(() => {
                 :swatches="['#FFFFFF', '#18A058', '#F4D03F', '#E74C3C', '#3498DB']"
               />
             </NFormItem>
-            
+
             <NFormItem label="选中字体大小">
-              <NInput
-                v-model:value="verifyForm.selectedFontSize"
-                placeholder="如: 16px"
-              />
+              <NInput v-model:value="verifyForm.selectedFontSize" placeholder="如: 16px" />
             </NFormItem>
-            
+
             <NFormItem label="选中字体粗细">
               <NSelect
                 v-model:value="verifyForm.selectedFontWeight"
@@ -871,7 +902,7 @@ onMounted(() => {
                 ]"
               />
             </NFormItem>
-            
+
             <NFormItem label="背景颜色">
               <NColorPicker
                 v-model:value="verifyForm.backgroundColor"
@@ -881,7 +912,7 @@ onMounted(() => {
             </NFormItem>
           </NForm>
         </NTabPane>
-        
+
         <!-- 高级配置 -->
         <NTabPane name="advanced" tab="高级配置">
           <NForm label-placement="left" label-width="120">
@@ -895,21 +926,15 @@ onMounted(() => {
                 ]"
               />
             </NFormItem>
-            
+
             <NFormItem label="微缩配置">
-              <NInput
-                v-model:value="verifyForm.microscale"
-                placeholder="微缩配置"
-              />
+              <NInput v-model:value="verifyForm.microscale" placeholder="微缩配置" />
             </NFormItem>
-            
+
             <NFormItem label="微缩URL">
-              <NInput
-                v-model:value="verifyForm.microscaleUrl"
-                placeholder="微缩数据URL"
-              />
+              <NInput v-model:value="verifyForm.microscaleUrl" placeholder="微缩数据URL" />
             </NFormItem>
-            
+
             <NFormItem label="请求方法">
               <NSelect
                 v-model:value="verifyForm.microscaleMethod"
@@ -919,13 +944,9 @@ onMounted(() => {
                 ]"
               />
             </NFormItem>
-            
+
             <NFormItem label="刷新间隔(秒)">
-              <NInputNumber
-                v-model:value="verifyForm.microscaleInterval"
-                :min="0"
-                :max="3600"
-              />
+              <NInputNumber v-model:value="verifyForm.microscaleInterval" :min="0" :max="3600" />
             </NFormItem>
           </NForm>
         </NTabPane>

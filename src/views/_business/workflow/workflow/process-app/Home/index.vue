@@ -1,59 +1,9 @@
-<template>
-  <div v-if="loadState === 'loading'" class="process-home-error">流程应用加载中...</div>
-  <div v-else-if="loadState === 'error'" class="process-home-error">
-    <div class="error-panel">
-      <div class="error-title">{{ loadError.title }}</div>
-      <div class="error-desc">{{ loadError.message }}</div>
-      <div class="error-actions">
-        <n-button v-if="loadError.retryable" type="primary" @click="retryLoad">重试</n-button>
-        <n-button tertiary @click="goStart">返回发起页</n-button>
-      </div>
-    </div>
-  </div>
-  <div v-else class="process-home">
-    <Top
-      :head-setting="formData.headSetting"
-      :form-data="formData"
-      :flow-info="flowInfo"
-      :modelid="modelid"
-      @month-change="handleMonthChange"
-    />
-    <div class="process-content">
-      <div class="process-left">
-        <ProcessLeft :tab-setting="formData.tabSetting" :tab-css="formData.tabCss" />
-      </div>
-      <div class="process-right">
-        <div v-for="(item, index) in formData.rightSetting" :key="index" class="right-box">
-          <n-tabs default-value="1">
-            <n-tab-pane name="1" :tab="item.title">
-              <div class="right-box-content" v-html="item.content"></div>
-              <div class="right-box-btns">
-                <n-grid :cols="2" :x-gap="24" :y-gap="10">
-                  <n-gi v-for="(btn, idx) in item.btnList" :key="idx">
-                    <n-button
-                      :type="btn.type == '1' ? 'primary' : 'default'"
-                      block
-                      @click="handleBtnClick(btn)"
-                    >
-                      {{ btn.btnName }}
-                    </n-button>
-                  </n-gi>
-                </n-grid>
-              </div>
-            </n-tab-pane>
-          </n-tabs>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { onMounted, ref, reactive } from 'vue';
+import { onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { fetchGetFlowableInfo, fetchGuideConfigList } from '@/service/api/workflow';
 import Top from '../components/Top.vue';
 import ProcessLeft from '../components/ProcessLeft.vue';
-import { fetchGetFlowableInfo, fetchGuideConfigList } from '@/service/api/workflow';
 
 /** 流程统计数据 */
 interface FlowInfo {
@@ -266,6 +216,52 @@ onMounted(async () => {
   await loadPage();
 });
 </script>
+
+<template>
+  <div v-if="loadState === 'loading'" class="process-home-error">流程应用加载中...</div>
+  <div v-else-if="loadState === 'error'" class="process-home-error">
+    <div class="error-panel">
+      <div class="error-title">{{ loadError.title }}</div>
+      <div class="error-desc">{{ loadError.message }}</div>
+      <div class="error-actions">
+        <NButton v-if="loadError.retryable" type="primary" @click="retryLoad">重试</NButton>
+        <NButton tertiary @click="goStart">返回发起页</NButton>
+      </div>
+    </div>
+  </div>
+  <div v-else class="process-home">
+    <Top
+      :head-setting="formData.headSetting"
+      :form-data="formData"
+      :flow-info="flowInfo"
+      :modelid="modelid"
+      @month-change="handleMonthChange"
+    />
+    <div class="process-content">
+      <div class="process-left">
+        <ProcessLeft :tab-setting="formData.tabSetting" :tab-css="formData.tabCss" />
+      </div>
+      <div class="process-right">
+        <div v-for="(item, index) in formData.rightSetting" :key="index" class="right-box">
+          <NTabs default-value="1">
+            <NTabPane name="1" :tab="item.title">
+              <div class="right-box-content" v-html="item.content"></div>
+              <div class="right-box-btns">
+                <NGrid :cols="2" :x-gap="24" :y-gap="10">
+                  <NGi v-for="(btn, idx) in item.btnList" :key="idx">
+                    <NButton :type="btn.type == '1' ? 'primary' : 'default'" block @click="handleBtnClick(btn)">
+                      {{ btn.btnName }}
+                    </NButton>
+                  </NGi>
+                </NGrid>
+              </div>
+            </NTabPane>
+          </NTabs>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped lang="scss">
 .process-home {

@@ -1,6 +1,6 @@
-import { test, expect, Page } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS } from './utils/test-helpers';
-import { waitForLoadingSpinner, waitForModalOpen, waitForModalClose } from './utils/wait-helpers';
+import { Page, expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
+import { waitForLoadingSpinner, waitForModalClose, waitForModalOpen } from './utils/wait-helpers';
 import { generateWorkflowData } from './utils/data-helpers';
 
 test.describe('工作流测试', () => {
@@ -13,7 +13,11 @@ test.describe('工作流测试', () => {
     await waitForLoadingSpinner(page);
 
     const tableSelector = '.n-data-table, [class*="data-table"], [class*="table"]';
-    const isTableVisible = await page.locator(tableSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+    const isTableVisible = await page
+      .locator(tableSelector)
+      .first()
+      .isVisible({ timeout: 5000 })
+      .catch(() => false);
 
     if (isTableVisible) {
       const table = page.locator(tableSelector).first();
@@ -41,10 +45,16 @@ test.describe('工作流测试', () => {
       await waitForLoadingSpinner(page);
 
       const formSelector = 'form, [class*="form"], .n-form';
-      const isFormVisible = await page.locator(formSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isFormVisible = await page
+        .locator(formSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
 
       if (isFormVisible) {
-        const submitBtn = page.locator('button:has-text("提交"), button:has-text("发起"), button:has-text("Start")').first();
+        const submitBtn = page
+          .locator('button:has-text("提交"), button:has-text("发起"), button:has-text("Start")')
+          .first();
         if (await submitBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
           await submitBtn.click();
           await waitForLoadingSpinner(page);
@@ -64,7 +74,9 @@ test.describe('工作流测试', () => {
       await pendingTask.click();
       await waitForLoadingSpinner(page);
 
-      const approveBtn = page.locator('button:has-text("同意"), button:has-text("通过"), button:has-text("批准")').first();
+      const approveBtn = page
+        .locator('button:has-text("同意"), button:has-text("通过"), button:has-text("批准")')
+        .first();
       const isApproveVisible = await approveBtn.isVisible({ timeout: 3000 }).catch(() => false);
 
       if (isApproveVisible) {
@@ -106,7 +118,11 @@ test.describe('工作流测试', () => {
       await waitForLoadingSpinner(page);
 
       const detailSelector = '[class*="detail"], [class*="info"], .n-card';
-      const isDetailVisible = await page.locator(detailSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isDetailVisible = await page
+        .locator(detailSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isDetailVisible).toBeTruthy();
     }
   });
@@ -160,7 +176,9 @@ test.describe('工作流测试', () => {
       await firstRow.click();
       await waitForLoadingSpinner(page);
 
-      const rejectBtn = page.locator('button:has-text("驳回"), button:has-text("拒绝"), button:has-text("退回")').first();
+      const rejectBtn = page
+        .locator('button:has-text("驳回"), button:has-text("拒绝"), button:has-text("退回")')
+        .first();
       const isRejectVisible = await rejectBtn.isVisible({ timeout: 3000 }).catch(() => false);
 
       if (isRejectVisible) {
@@ -211,7 +229,9 @@ test.describe('工作流测试', () => {
       await firstRow.click();
       await waitForLoadingSpinner(page);
 
-      const historyTab = page.locator('button:has-text("记录"), button:has-text("历史"), [class*="tab"]:has-text("记录")').first();
+      const historyTab = page
+        .locator('button:has-text("记录"), button:has-text("历史"), [class*="tab"]:has-text("记录")')
+        .first();
       const isTabVisible = await historyTab.isVisible({ timeout: 3000 }).catch(() => false);
 
       if (isTabVisible) {
@@ -219,7 +239,10 @@ test.describe('工作流测试', () => {
         await page.waitForTimeout(1000);
 
         const historyList = page.locator('[class*="history"], [class*="record"], [class*="timeline"]');
-        const isHistoryVisible = await historyList.first().isVisible({ timeout: 3000 }).catch(() => false);
+        const isHistoryVisible = await historyList
+          .first()
+          .isVisible({ timeout: 3000 })
+          .catch(() => false);
         expect(isHistoryVisible).toBeTruthy();
       }
     }
@@ -236,7 +259,9 @@ test.describe('工作流测试', () => {
       await firstRow.click();
       await waitForLoadingSpinner(page);
 
-      const processTab = page.locator('button:has-text("流程图"), button:has-text("流程"), [class*="tab"]:has-text("流程图")').first();
+      const processTab = page
+        .locator('button:has-text("流程图"), button:has-text("流程"), [class*="tab"]:has-text("流程图")')
+        .first();
       const isTabVisible = await processTab.isVisible({ timeout: 3000 }).catch(() => false);
 
       if (isTabVisible) {
@@ -244,7 +269,10 @@ test.describe('工作流测试', () => {
         await page.waitForTimeout(1000);
 
         const processSvg = page.locator('svg[class*="process"], [class*="flow-chart"], [class*="bpmn"]');
-        const isSvgVisible = await processSvg.first().isVisible({ timeout: 5000 }).catch(() => false);
+        const isSvgVisible = await processSvg
+          .first()
+          .isVisible({ timeout: 5000 })
+          .catch(() => false);
         expect(isSvgVisible).toBeTruthy();
       }
     }
@@ -261,7 +289,9 @@ test.describe('工作流测试', () => {
       await filterSelect.click();
       await page.waitForTimeout(500);
 
-      const statusOption = page.locator('.n-select-option:has-text("已完成"), .n-select-option:has-text("已完成")').first();
+      const statusOption = page
+        .locator('.n-select-option:has-text("已完成"), .n-select-option:has-text("已完成")')
+        .first();
       if (await statusOption.isVisible({ timeout: 2000 }).catch(() => false)) {
         await statusOption.click();
         await page.waitForTimeout(1000);
@@ -374,7 +404,9 @@ test.describe('工作流测试', () => {
       await firstRow.click();
       await waitForLoadingSpinner(page);
 
-      const commentInput = page.locator('textarea[placeholder*="意见"], input[placeholder*="意见"], .n-input input').first();
+      const commentInput = page
+        .locator('textarea[placeholder*="意见"], input[placeholder*="意见"], .n-input input')
+        .first();
       const isCommentVisible = await commentInput.isVisible({ timeout: 3000 }).catch(() => false);
 
       if (isCommentVisible) {
@@ -491,7 +523,10 @@ test.describe('工作流测试', () => {
     await waitForLoadingSpinner(page);
 
     const statCards = page.locator('[class*="stat"], [class*="card"], .n-card');
-    const isStatVisible = await statCards.first().isVisible({ timeout: 5000 }).catch(() => false);
+    const isStatVisible = await statCards
+      .first()
+      .isVisible({ timeout: 5000 })
+      .catch(() => false);
     expect(isStatVisible).toBeTruthy();
   });
 
@@ -500,7 +535,10 @@ test.describe('工作流测试', () => {
     await waitForLoadingSpinner(page);
 
     const charts = page.locator('canvas, [class*="chart"], [class*="echarts"]');
-    const isChartVisible = await charts.first().isVisible({ timeout: 5000 }).catch(() => false);
+    const isChartVisible = await charts
+      .first()
+      .isVisible({ timeout: 5000 })
+      .catch(() => false);
     if (isChartVisible) {
       expect(isChartVisible).toBeTruthy();
     }

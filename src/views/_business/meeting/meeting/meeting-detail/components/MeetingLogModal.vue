@@ -4,9 +4,20 @@
  *
  * 展示会议的操作日志记录
  */
-import { ref, computed, watch } from 'vue';
-import { NModal, NCard, NList, NListItem, NSpace, NAvatar, NEmpty, NSpin, NTimeline, NTimelineItem, useMessage } from 'naive-ui';
-
+import { computed, ref, watch } from 'vue';
+import {
+  NAvatar,
+  NCard,
+  NEmpty,
+  NList,
+  NListItem,
+  NModal,
+  NSpace,
+  NSpin,
+  NTimeline,
+  NTimelineItem,
+  useMessage
+} from 'naive-ui';
 import type { MeetingLog } from '../../types';
 import { fetchMeetingLog } from '../../api';
 
@@ -71,41 +82,31 @@ function handleClose() {
 }
 
 /** 监听显示状态 */
-watch(() => props.visible, (val) => {
-  if (val) {
-    loadLogList();
-  }
-}, { immediate: true });
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      loadLogList();
+    }
+  },
+  { immediate: true }
+);
 </script>
 
 <template>
-  <NModal
-    :show="visible"
-    preset="card"
-    title="会议日志"
-    style="width: 600px;"
-    @close="handleClose"
-  >
+  <NModal :show="visible" preset="card" title="会议日志" style="width: 600px" @close="handleClose">
     <NSpin :show="loading">
       <NEmpty v-if="!loading && logList.length === 0" description="暂无日志" />
 
       <div v-else class="log-timeline">
         <NTimeline>
-          <NTimelineItem
-            v-for="log in logList"
-            :key="log.id"
-            type="info"
-            :title="log.userName"
-            :content="log.memo"
-          >
+          <NTimelineItem v-for="log in logList" :key="log.id" type="info" :title="log.userName" :content="log.memo">
             <template #header>
               <NSpace align="center" :size="16">
                 <NAvatar :size="32" round>{{ log.userName?.charAt(0) || 'U' }}</NAvatar>
                 <div class="log-user-info">
                   <span class="log-username">{{ log.userName }}</span>
-                  <span class="log-date">
-                    {{ (log as any)._formattedDate }} {{ (log as any)._formattedTime }}
-                  </span>
+                  <span class="log-date">{{ (log as any)._formattedDate }} {{ (log as any)._formattedTime }}</span>
                 </div>
               </NSpace>
             </template>

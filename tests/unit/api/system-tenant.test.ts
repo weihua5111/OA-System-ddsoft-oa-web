@@ -2,17 +2,16 @@
  * 租户管理 API 测试
  * @description 测试 modules/system/tenant.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchGetTenantList,
-  fetchGetTenantDetail,
-  fetchCreateTenant,
-  fetchUpdateTenant,
   fetchBatchDeleteTenant,
   fetchChangeTenantStatus,
+  fetchCreateTenant,
+  fetchGetTenantDetail,
+  fetchGetTenantList,
+  fetchUpdateTenant
 } from '@/service/api/system/tenant';
 
 const BASE_URL = '/api';
@@ -27,7 +26,7 @@ describe('fetchGetTenantList - 获取租户列表', () => {
   it('should return tenant list', async () => {
     const mockData = {
       rows: [{ id: 1, tenantName: '租户1', tenantId: '000000' }],
-      total: 10,
+      total: 10
     };
     mock.onGet(`${BASE_URL}/system/tenant/list`).reply(200, mockData);
 
@@ -49,7 +48,7 @@ describe('fetchGetTenantDetail - 获取租户详情', () => {
       id: 1,
       tenantId: '000001',
       tenantName: '租户详情',
-      status: '0',
+      status: '0'
     };
     mock.onGet(`${BASE_URL}/system/tenant/detail`).reply(200, mockData);
 

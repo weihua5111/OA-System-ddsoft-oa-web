@@ -1,39 +1,143 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import { View } from '@element-plus/icons-vue';
+
+// 20260429-支持动态标题配置
+withDefaults(
+  defineProps<{
+    showBuiltinTitle?: boolean;
+    builtinTitle?: string;
+    builtinMore?: {
+      enabled?: boolean;
+      text?: string;
+      url?: string;
+      openMode?: 'modal' | 'newWindow';
+      modalSize?: {
+        sizeMode?: 'default' | 'custom';
+        width?: number;
+        height?: number;
+      };
+    };
+  }>(),
+  {
+    showBuiltinTitle: true,
+    builtinMore: () => ({ enabled: true, text: '更多', openMode: 'newWindow' })
+  }
+);
+
+// 20260429-更多按钮点击处理
+const handleBuiltinMore = () => {
+  if (builtinMore?.url) {
+    if (builtinMore?.openMode === 'newWindow') {
+      window.open(builtinMore.url, '_blank');
+    } else {
+      console.log('跳转至:', builtinMore.url);
+    }
+  } else {
+    console.log('更多按钮点击');
+  }
+};
+
+interface Banner {
+  id: number;
+  title: string;
+  tag: string;
+  time: string;
+  color1: string;
+  color2: string;
+}
+
+interface News {
+  id: number;
+  title: string;
+  source: string;
+  time: string;
+  views: number;
+  cover?: string;
+}
+
+const banners = ref<Banner[]>([
+  {
+    id: 1,
+    title: '公司2024年度战略规划发布',
+    tag: '公司要闻',
+    time: '2024-04-15',
+    color1: '#667eea',
+    color2: '#764ba2'
+  },
+  { id: 2, title: '新产品研发取得重大突破', tag: '科技动态', time: '2024-04-14', color1: '#f093fb', color2: '#f5576c' },
+  { id: 3, title: '2024年Q1季度业绩创新高', tag: '经营动态', time: '2024-04-13', color1: '#4facfe', color2: '#00f2fe' }
+]);
+
+const newsList = ref<News[]>([
+  {
+    id: 1,
+    title: '人力资源部举办新员工入职培训',
+    source: '人力资源部',
+    time: '2小时前',
+    views: 1256,
+    cover:
+      'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120"><rect width="200" height="120" fill="%23667eea"/><text x="100" y="65" text-anchor="middle" font-size="24" fill="white">新闻封面</text></svg>'
+  },
+  { id: 2, title: '市场营销部召开季度工作总结会议', source: '市场营销部', time: '4小时前', views: 892 },
+  { id: 3, title: '技术研发团队获得年度创新奖', source: '技术研发部', time: '6小时前', views: 2341 },
+  { id: 4, title: '公司健身房正式开放使用', source: '行政部', time: '1天前', views: 567 },
+  { id: 5, title: '财务部门完成年度审计工作', source: '财务部', time: '2天前', views: 423 }
+]);
+
+const handleClick = (news: News) => {
+  console.log('查看新闻:', news.title);
+};
+</script>
+
 <template>
   <div class="news-panel-viewer">
     <!-- 20260429-显示内置标题：根据配置控制标题栏显示 -->
     <div v-if="showBuiltinTitle !== false" class="panel-header">
       <span class="title">{{ builtinTitle || '新闻资讯' }}</span>
-      <el-button
-        v-if="builtinMore?.enabled !== false"
-        type="primary"
-        link
-        size="small"
-        @click="handleBuiltinMore"
-      >{{ builtinMore?.text || '更多' }}<i class="el-icon-arrow-right"></i></el-button>
+      <ElButton v-if="builtinMore?.enabled !== false" type="primary" link size="small" @click="handleBuiltinMore">
+        {{ builtinMore?.text || '更多' }}
+        <i class="el-icon-arrow-right"></i>
+      </ElButton>
     </div>
     <div class="panel-content">
       <div class="carousel-wrapper">
-        <el-carousel :interval="5000" height="160px" indicator-position="outside" arrow="always">
-          <el-carousel-item v-for="banner in banners" :key="banner.id">
-            <div class="banner-item" :style="{ background: `linear-gradient(135deg, ${banner.color1} 0%, ${banner.color2} 100%)` }">
+        <ElCarousel :interval="5000" height="160px" indicator-position="outside" arrow="always">
+          <ElCarouselItem v-for="banner in banners" :key="banner.id">
+            <div
+              class="banner-item"
+              :style="{ background: `linear-gradient(135deg, ${banner.color1} 0%, ${banner.color2} 100%)` }"
+            >
               <div class="banner-content">
                 <div class="banner-tag">{{ banner.tag }}</div>
                 <div class="banner-title">{{ banner.title }}</div>
                 <div class="banner-time">{{ banner.time }}</div>
               </div>
             </div>
-          </el-carousel-item>
-        </el-carousel>
+          </ElCarouselItem>
+        </ElCarousel>
       </div>
       <div class="news-list">
-        <div v-for="news in newsList" :key="news.id" class="news-item" @click="handleClick(news)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <el-avatar v-if="news.cover" :size="48" shape="square" :src="news.cover" class="news-cover" />
+        <div
+          v-for="news in newsList"
+          :key="news.id"
+          class="news-item"
+          role="button"
+          tabindex="0"
+          @click="handleClick(news)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <ElAvatar v-if="news.cover" :size="48" shape="square" :src="news.cover" class="news-cover" />
           <div class="news-info">
             <div class="news-title">{{ news.title }}</div>
             <div class="news-meta">
               <span class="news-source">{{ news.source }}</span>
               <span class="news-time">{{ news.time }}</span>
-              <span class="news-views"><el-icon><View /></el-icon> {{ news.views }}</span>
+              <span class="news-views">
+                <ElIcon><View /></ElIcon>
+                {{ news.views }}
+              </span>
             </div>
           </div>
         </div>
@@ -42,86 +146,12 @@
   </div>
 </template>
 
-<script setup lang="ts">
-import { ref } from 'vue'
-import { View } from '@element-plus/icons-vue'
-
-// 20260429-支持动态标题配置
-withDefaults(defineProps<{
-  showBuiltinTitle?: boolean
-  builtinTitle?: string
-  builtinMore?: {
-    enabled?: boolean
-    text?: string
-    url?: string
-    openMode?: 'modal' | 'newWindow'
-    modalSize?: {
-      sizeMode?: 'default' | 'custom'
-      width?: number
-      height?: number
-    }
-  }
-}>(), {
-  showBuiltinTitle: true,
-  builtinMore: () => ({ enabled: true, text: '更多', openMode: 'newWindow' })
-})
-
-// 20260429-更多按钮点击处理
-const handleBuiltinMore = () => {
-  if (builtinMore?.url) {
-    if (builtinMore?.openMode === 'newWindow') {
-      window.open(builtinMore.url, '_blank')
-    } else {
-      console.log('跳转至:', builtinMore.url)
-    }
-  } else {
-    console.log('更多按钮点击')
-  }
-}
-
-interface Banner {
-  id: number
-  title: string
-  tag: string
-  time: string
-  color1: string
-  color2: string
-}
-
-interface News {
-  id: number
-  title: string
-  source: string
-  time: string
-  views: number
-  cover?: string
-}
-
-const banners = ref<Banner[]>([
-  { id: 1, title: '公司2024年度战略规划发布', tag: '公司要闻', time: '2024-04-15', color1: '#667eea', color2: '#764ba2' },
-  { id: 2, title: '新产品研发取得重大突破', tag: '科技动态', time: '2024-04-14', color1: '#f093fb', color2: '#f5576c' },
-  { id: 3, title: '2024年Q1季度业绩创新高', tag: '经营动态', time: '2024-04-13', color1: '#4facfe', color2: '#00f2fe' }
-])
-
-const newsList = ref<News[]>([
-  { id: 1, title: '人力资源部举办新员工入职培训', source: '人力资源部', time: '2小时前', views: 1256, cover: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120"><rect width="200" height="120" fill="%23667eea"/><text x="100" y="65" text-anchor="middle" font-size="24" fill="white">新闻封面</text></svg>' },
-  { id: 2, title: '市场营销部召开季度工作总结会议', source: '市场营销部', time: '4小时前', views: 892 },
-  { id: 3, title: '技术研发团队获得年度创新奖', source: '技术研发部', time: '6小时前', views: 2341 },
-  { id: 4, title: '公司健身房正式开放使用', source: '行政部', time: '1天前', views: 567 },
-  { id: 5, title: '财务部门完成年度审计工作', source: '财务部', time: '2天前', views: 423 }
-])
-
-const handleClick = (news: News) => {
-  console.log('查看新闻:', news.title)
-}
-</script>
-
 <style scoped>
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 .news-panel-viewer {
   width: 100%;

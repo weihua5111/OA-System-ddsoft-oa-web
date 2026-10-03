@@ -2,17 +2,16 @@
 /**
  * 首页面板组件
  * j前端参考: HomePanel.vue
- * 
+ *
  * 功能说明：
  * 1. 首页综合信息展示
  * 2. 任务统计、流程统计、会议统计
  */
-import { ref, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NStatistic, NProgress, NTag, NIcon, useMessage } from 'naive-ui';
-
-import PanelContainer from '../components/PanelContainer.vue';
+import { onMounted, ref } from 'vue';
+import { NCard, NGi, NGrid, NIcon, NProgress, NStatistic, NTag, useMessage } from 'naive-ui';
 import { fetchProjectHomeData } from '@/service/api/project';
-import type { ProjectAnalysisData, TaskCount, FlowCount, MeetingCount } from '@/types/api/project';
+import type { FlowCount, MeetingCount, ProjectAnalysisData, TaskCount } from '@/types/api/project';
+import PanelContainer from '../components/PanelContainer.vue';
 
 const message = useMessage();
 
@@ -29,7 +28,7 @@ const homeData = ref<{
  */
 async function loadHomeData() {
   loading.value = true;
-  
+
   try {
     const res = await fetchProjectHomeData();
     if (res?.data) {
@@ -57,11 +56,7 @@ onMounted(() => {
 
 <template>
   <div class="home-panel">
-    <NCard 
-      :bordered="false" 
-      :body-style="{ padding: '16px' }" 
-      style="border-radius: 8px; height: 100%;"
-    >
+    <NCard :bordered="false" :body-style="{ padding: '16px' }" style="border-radius: 8px; height: 100%">
       <template #header>
         <div class="panel-header">
           <span class="panel-title">数据概览</span>

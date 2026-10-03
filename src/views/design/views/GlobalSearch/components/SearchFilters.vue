@@ -1,179 +1,22 @@
-﻿<template>
-  <div class="search-filters">
-    <!-- 内容类型筛选 -->
-    <div class="filter-section">
-      <div class="section-header">
-        <el-icon :size="18" color="#409eff"><Grid /></el-icon>
-        <h4>内容类型</h4>
-      </div>
-      <div class="type-tags">
-        <div
-          v-for="type in typeOptions"
-          :key="type.value"
-          :class="['type-tag', { 'is-checked': isTypeChecked(type.value) }]"
-          @click="handleTypeChange(type.value)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <span class="type-icon">{{ getTypeEmoji(type.value) }}</span>
-          <span>{{ type.label }}</span>
-          <el-badge
-            v-if="getCount('types', type.value) > 0"
-            :value="getCount('types', type.value)"
-            :max="99"
-            class="type-badge"
-          />
-        </div>
-      </div>
-    </div>
-
-    <el-divider />
-
-    <!-- 时间范围 -->
-    <div class="filter-section">
-      <div class="section-header">
-        <el-icon :size="18" color="#409eff"><Calendar /></el-icon>
-        <h4>时间范围</h4>
-      </div>
-      <div class="time-range-section">
-        <!-- 使用按钮组切换el-segmented -->
-        <div class="time-range-buttons">
-          <el-button
-            v-for="option in timeRangeOptions"
-            :key="option.value"
-            :type="localFilters.timeRange === option.value ? 'primary' : 'default'"
-            size="small"
-            @click="handleTimeRangeChange(option.value)"
-            class="time-range-btn"
-          >
-            {{ option.label }}
-          </el-button>
-        </div>
-
-        <!-- 自定义日期范围 -->
-        <div v-show="localFilters.timeRange === 'custom'" class="custom-date-range">
-          <el-date-picker
-            v-model="localFilters.customDateRange"
-            type="daterange"
-            range-separator="至"
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
-            size="default"
-            style="width: 100%"
-            @change="handleChange"
-            :shortcuts="dateShortcuts"
-          />
-        </div>
-      </div>
-    </div>
-
-    <el-divider />
-
-    <!-- 作者筛选 -->
-    <div class="filter-section">
-      <div class="section-header">
-        <el-icon :size="18" color="#409eff"><User /></el-icon>
-        <h4>作者</h4>
-      </div>
-      <el-select
-        v-model="localFilters.author"
-        placeholder="选择作者"
-        clearable
-        filterable
-        size="default"
-        style="width: 100%"
-        @change="handleChange"
-      >
-        <el-option
-          v-for="author in authorOptions"
-          :key="author"
-          :label="author"
-          :value="author"
-        >
-          <div class="option-item">
-            <el-icon><User /></el-icon>
-            <span>{{ author }}</span>
-          </div>
-        </el-option>
-      </el-select>
-    </div>
-
-    <el-divider />
-
-    <!-- 部门筛选 -->
-    <div class="filter-section">
-      <div class="section-header">
-        <el-icon :size="18" color="#409eff"><OfficeBuilding /></el-icon>
-        <h4>部门</h4>
-      </div>
-      <el-select
-        v-model="localFilters.department"
-        placeholder="选择部门"
-        clearable
-        filterable
-        size="default"
-        style="width: 100%"
-        @change="handleChange"
-      >
-        <el-option
-          v-for="dept in departmentOptions"
-          :key="dept"
-          :label="dept"
-          :value="dept"
-        >
-          <div class="option-item">
-            <el-icon><OfficeBuilding /></el-icon>
-            <span>{{ dept }}</span>
-          </div>
-        </el-option>
-      </el-select>
-    </div>
-
-    <!-- 操作按钮 -->
-    <div class="filter-actions">
-      <el-button
-        type="primary"
-        :icon="Filter"
-        @click="handleApply"
-        style="width: 100%"
-      >
-        应用筛选
-      </el-button>
-      <el-button
-        :icon="RefreshLeft"
-        @click="handleReset"
-        style="width: 100%"
-      >
-        重置
-      </el-button>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, watch, computed } from 'vue'
-import {
-  Grid,
-  Calendar,
-  User,
-  OfficeBuilding,
-  Filter,
-  RefreshLeft
-} from '@element-plus/icons-vue'
+import { computed, ref, watch } from 'vue';
+import { Calendar, Filter, Grid, OfficeBuilding, RefreshLeft, User } from '@element-plus/icons-vue';
 
 interface Props {
-  modelValue: any
-  aggregations?: any
+  modelValue: any;
+  aggregations?: any;
 }
 
 interface Emits {
-  (e: 'update:modelValue', value: any): void
-  (e: 'change'): void
+  (e: 'update:modelValue', value: any): void;
+  (e: 'change'): void;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   aggregations: () => ({})
-})
+});
 
-const emit = defineEmits<Emits>()
+const emit = defineEmits<Emits>();
 
 const localFilters = ref({
   types: [] as string[],
@@ -181,11 +24,11 @@ const localFilters = ref({
   customDateRange: null,
   author: '',
   department: ''
-})
+});
 
 const isTypeChecked = (typeValue: string) => {
-  return localFilters.value.types && localFilters.value.types.includes(typeValue)
-}
+  return localFilters.value.types && localFilters.value.types.includes(typeValue);
+};
 
 const typeOptions = [
   { label: '文档', value: 'document' },
@@ -193,7 +36,7 @@ const typeOptions = [
   { label: '用户', value: 'user' },
   { label: '部门', value: 'department' },
   { label: '文件', value: 'file' }
-]
+];
 
 // 获取类型图标（Emoji）
 const getTypeEmoji = (type: string) => {
@@ -203,9 +46,9 @@ const getTypeEmoji = (type: string) => {
     user: '👤',
     department: '🏢',
     file: '📁'
-  }
-  return emojiMap[type] || '📌'
-}
+  };
+  return emojiMap[type] || '📌';
+};
 
 const timeRangeOptions = [
   { label: '全部', value: 'all' },
@@ -214,78 +57,78 @@ const timeRangeOptions = [
   { label: '本月', value: 'month' },
   { label: '本年', value: 'year' },
   { label: '自定义', value: 'custom' }
-]
+];
 
 const dateShortcuts = [
   {
     text: '最近一周',
     value: () => {
-      const end = new Date()
-      const start = new Date()
-      start.setTime(start.getTime() - 3600 * 1000 * 24 * 7)
-      return [start, end]
+      const end = new Date();
+      const start = new Date();
+      start.setTime(start.getTime() - 3600 * 1000 * 24 * 7);
+      return [start, end];
     }
   },
   {
     text: '最近一个月',
     value: () => {
-      const end = new Date()
-      const start = new Date()
-      start.setTime(start.getTime() - 3600 * 1000 * 24 * 30)
-      return [start, end]
+      const end = new Date();
+      const start = new Date();
+      start.setTime(start.getTime() - 3600 * 1000 * 24 * 30);
+      return [start, end];
     }
   },
   {
     text: '最近三个月',
     value: () => {
-      const end = new Date()
-      const start = new Date()
-      start.setTime(start.getTime() - 3600 * 1000 * 24 * 90)
-      return [start, end]
+      const end = new Date();
+      const start = new Date();
+      start.setTime(start.getTime() - 3600 * 1000 * 24 * 90);
+      return [start, end];
     }
   }
-]
+];
 
 const authorOptions = computed(() => {
-  return props.aggregations?.authors?.buckets?.map((b: any) => b.key) || []
-})
+  return props.aggregations?.authors?.buckets?.map((b: any) => b.key) || [];
+});
 
 const departmentOptions = computed(() => {
-  return props.aggregations?.departments?.buckets?.map((b: any) => b.key) || []
-})
+  return props.aggregations?.departments?.buckets?.map((b: any) => b.key) || [];
+});
 
 const getCount = (field: string, value: string) => {
-  const buckets = props.aggregations?.[field]?.buckets || []
-  const bucket = buckets.find((b: any) => b.key === value)
-  return bucket?.doc_count || 0
-}
+  const buckets = props.aggregations?.[field]?.buckets || [];
+  const bucket = buckets.find((b: any) => b.key === value);
+  return bucket?.doc_count || 0;
+};
 
 const handleTypeChange = (value: string) => {
   if (!localFilters.value.types) {
-    localFilters.value.types = []
+    localFilters.value.types = [];
   }
-  const index = localFilters.value.types.indexOf(value)
+  const index = localFilters.value.types.indexOf(value);
   if (index > -1) {
-    localFilters.value.types.splice(index, 1)
+    localFilters.value.types.splice(index, 1);
   } else {
-    localFilters.value.types.push(value)
+    localFilters.value.types.push(value);
   }
-  handleChange()
-}
+  handleChange();
+};
 
 const handleTimeRangeChange = (value: string) => {
-  localFilters.value.timeRange = value
-  handleChange()
-}
+  localFilters.value.timeRange = value;
+  handleChange();
+};
 
 const handleChange = () => {
-  emit('update:modelValue', localFilters.value)
-  emit('change')
-}
+  emit('update:modelValue', localFilters.value);
+  emit('change');
+};
 
 const handleApply = () => {
-  handleChange()
-}
+  handleChange();
+};
 
 const handleReset = () => {
   localFilters.value = {
@@ -294,22 +137,158 @@ const handleReset = () => {
     customDateRange: null,
     author: '',
     department: ''
-  }
-  handleChange()
-}
+  };
+  handleChange();
+};
 
-watch(() => props.modelValue, (val) => {
-  if (val) {
-    localFilters.value = {
-      types: val.types || [],
-      timeRange: val.timeRange || 'all',
-      customDateRange: val.customDateRange || null,
-      author: val.author || '',
-      department: val.department || ''
+watch(
+  () => props.modelValue,
+  val => {
+    if (val) {
+      localFilters.value = {
+        types: val.types || [],
+        timeRange: val.timeRange || 'all',
+        customDateRange: val.customDateRange || null,
+        author: val.author || '',
+        department: val.department || ''
+      };
     }
-  }
-}, { immediate: true })
+  },
+  { immediate: true }
+);
 </script>
+
+<template>
+  <div class="search-filters">
+    <!-- 内容类型筛选 -->
+    <div class="filter-section">
+      <div class="section-header">
+        <ElIcon :size="18" color="#409eff"><Grid /></ElIcon>
+        <h4>内容类型</h4>
+      </div>
+      <div class="type-tags">
+        <div
+          v-for="type in typeOptions"
+          :key="type.value"
+          class="type-tag"
+          :class="[{ 'is-checked': isTypeChecked(type.value) }]"
+          role="button"
+          tabindex="0"
+          @click="handleTypeChange(type.value)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <span class="type-icon">{{ getTypeEmoji(type.value) }}</span>
+          <span>{{ type.label }}</span>
+          <ElBadge
+            v-if="getCount('types', type.value) > 0"
+            :value="getCount('types', type.value)"
+            :max="99"
+            class="type-badge"
+          />
+        </div>
+      </div>
+    </div>
+
+    <ElDivider />
+
+    <!-- 时间范围 -->
+    <div class="filter-section">
+      <div class="section-header">
+        <ElIcon :size="18" color="#409eff"><Calendar /></ElIcon>
+        <h4>时间范围</h4>
+      </div>
+      <div class="time-range-section">
+        <!-- 使用按钮组切换el-segmented -->
+        <div class="time-range-buttons">
+          <ElButton
+            v-for="option in timeRangeOptions"
+            :key="option.value"
+            :type="localFilters.timeRange === option.value ? 'primary' : 'default'"
+            size="small"
+            class="time-range-btn"
+            @click="handleTimeRangeChange(option.value)"
+          >
+            {{ option.label }}
+          </ElButton>
+        </div>
+
+        <!-- 自定义日期范围 -->
+        <div v-show="localFilters.timeRange === 'custom'" class="custom-date-range">
+          <ElDatePicker
+            v-model="localFilters.customDateRange"
+            type="daterange"
+            range-separator="至"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+            size="default"
+            style="width: 100%"
+            :shortcuts="dateShortcuts"
+            @change="handleChange"
+          />
+        </div>
+      </div>
+    </div>
+
+    <ElDivider />
+
+    <!-- 作者筛选 -->
+    <div class="filter-section">
+      <div class="section-header">
+        <ElIcon :size="18" color="#409eff"><User /></ElIcon>
+        <h4>作者</h4>
+      </div>
+      <ElSelect
+        v-model="localFilters.author"
+        placeholder="选择作者"
+        clearable
+        filterable
+        size="default"
+        style="width: 100%"
+        @change="handleChange"
+      >
+        <ElOption v-for="author in authorOptions" :key="author" :label="author" :value="author">
+          <div class="option-item">
+            <ElIcon><User /></ElIcon>
+            <span>{{ author }}</span>
+          </div>
+        </ElOption>
+      </ElSelect>
+    </div>
+
+    <ElDivider />
+
+    <!-- 部门筛选 -->
+    <div class="filter-section">
+      <div class="section-header">
+        <ElIcon :size="18" color="#409eff"><OfficeBuilding /></ElIcon>
+        <h4>部门</h4>
+      </div>
+      <ElSelect
+        v-model="localFilters.department"
+        placeholder="选择部门"
+        clearable
+        filterable
+        size="default"
+        style="width: 100%"
+        @change="handleChange"
+      >
+        <ElOption v-for="dept in departmentOptions" :key="dept" :label="dept" :value="dept">
+          <div class="option-item">
+            <ElIcon><OfficeBuilding /></ElIcon>
+            <span>{{ dept }}</span>
+          </div>
+        </ElOption>
+      </ElSelect>
+    </div>
+
+    <!-- 操作按钮 -->
+    <div class="filter-actions">
+      <ElButton type="primary" :icon="Filter" style="width: 100%" @click="handleApply">应用筛选</ElButton>
+      <ElButton :icon="RefreshLeft" style="width: 100%" @click="handleReset">重置</ElButton>
+    </div>
+  </div>
+</template>
 
 <style scoped lang="scss">
 .search-filters {

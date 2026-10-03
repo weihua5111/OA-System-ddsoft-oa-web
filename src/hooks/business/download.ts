@@ -1,4 +1,4 @@
-﻿import StreamSaver from 'streamsaver';
+import StreamSaver from 'streamsaver';
 import { errorCodeRecord } from '@/constants/common';
 import { localStg } from '@/utils/storage';
 import { getServiceBaseURL } from '@/utils/service';

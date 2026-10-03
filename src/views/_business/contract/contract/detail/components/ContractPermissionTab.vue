@@ -10,11 +10,37 @@
  * 5. Permission Logs - Audit trail for permission changes
  * 6. Batch Authorization - Bulk permission assignment
  */
-import { h, ref, computed, reactive } from 'vue';
-import { NCard, NGrid, NGi, NButton, NIcon, NSpace, NTag, NDataTable, NEmpty, NDrawer, NDrawerContent, NForm, NFormItem, NInput, NSelect, NSwitch, NDatePicker, NTabs, NTabPane, NModal, NCheckbox, NCheckboxGroup, NPopconfirm, NAlert, useMessage, useDialog, NStatistic } from 'naive-ui';
-import type { DataTableColumns, SelectOption, FormItemRule } from 'naive-ui';
-
-
+import { computed, h, reactive, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NDataTable,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NStatistic,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, FormItemRule, SelectOption } from 'naive-ui';
 import { getLocale } from '@/utils/format';
 
 // ==================== Type Definitions ====================
@@ -110,6 +136,30 @@ interface UserPermissionFormData {
   roleId: string | null;
 }
 
+const props = withDefaults(defineProps<Props>(), {
+  userPermissions: () => [],
+  rolePermissions: () => [],
+  deptPermissions: () => [],
+  permissionLogs: () => [],
+  stats: () => ({
+    totalUsers: 0,
+    adminCount: 0,
+    participantCount: 0,
+    viewerCount: 0,
+    deptCount: 0
+  }),
+  canManage: false
+});
+
+const emit = defineEmits<{
+  (e: 'grant', data: UserPermissionFormData): void;
+  (e: 'revoke', userId: number): void;
+  (e: 'modify', data: UserPermissionFormData): void;
+  (e: 'batchGrant', data: { userIds: number[]; roleId: string; permissions: UserPermission['permissions'] }): void;
+  (e: 'roleUpdate', roleId: string, permissions: PermissionAction[]): void;
+  (e: 'deptUpdate', data: DeptPermission): void;
+}>();
+
 // ==================== Constants ====================
 
 /** Role type configuration */
@@ -166,30 +216,6 @@ interface Props {
   canManage?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  userPermissions: () => [],
-  rolePermissions: () => [],
-  deptPermissions: () => [],
-  permissionLogs: () => [],
-  stats: () => ({
-    totalUsers: 0,
-    adminCount: 0,
-    participantCount: 0,
-    viewerCount: 0,
-    deptCount: 0
-  }),
-  canManage: false
-});
-
-const emit = defineEmits<{
-  (e: 'grant', data: UserPermissionFormData): void;
-  (e: 'revoke', userId: number): void;
-  (e: 'modify', data: UserPermissionFormData): void;
-  (e: 'batchGrant', data: { userIds: number[]; roleId: string; permissions: UserPermission['permissions'] }): void;
-  (e: 'roleUpdate', roleId: string, permissions: PermissionAction[]): void;
-  (e: 'deptUpdate', data: DeptPermission): void;
-}>();
-
 // ==================== Reactive Data ====================
 
 const message = useMessage();
@@ -224,15 +250,17 @@ const formData = reactive<UserPermissionFormData>({
 /** Form validation rules */
 const formRules: Record<string, FormItemRule[]> = {
   userName: [{ required: true, message: 'Please select a user', trigger: 'blur' }],
-  'permissions.view': [{
-    validator: (_rule, value: boolean) => {
-      if (!value) {
-        return new Error('View permission is required');
-      }
-      return true;
-    },
-    trigger: ['change', 'blur']
-  }]
+  'permissions.view': [
+    {
+      validator: (_rule, value: boolean) => {
+        if (!value) {
+          return new Error('View permission is required');
+        }
+        return true;
+      },
+      trigger: ['change', 'blur']
+    }
+  ]
 };
 
 /** Batch authorization modal */
@@ -290,11 +318,15 @@ const userPermissionColumns = computed<DataTableColumns<UserPermission>>(() => [
     render(row) {
       const roleType = row.roleId as RoleType;
       const roleInfo = ROLE_TYPE_MAP[roleType] || ROLE_TYPE_MAP.viewer;
-      return h(NTag, {
-        size: 'small',
-        color: { color: roleInfo.color + '20', textColor: roleInfo.color },
-        bordered: false
-      }, { default: () => roleInfo.label });
+      return h(
+        NTag,
+        {
+          size: 'small',
+          color: { color: `${roleInfo.color}20`, textColor: roleInfo.color },
+          bordered: false
+        },
+        { default: () => roleInfo.label }
+      );
     }
   },
   {
@@ -305,10 +337,14 @@ const userPermissionColumns = computed<DataTableColumns<UserPermission>>(() => [
       const permTags: unknown[] = [];
       const perms = row.permissions;
       if (perms.view) permTags.push(h(NTag, { size: 'small', type: 'info', round: true }, { default: () => 'View' }));
-      if (perms.edit) permTags.push(h(NTag, { size: 'small', type: 'warning', round: true }, { default: () => 'Edit' }));
-      if (perms.approve) permTags.push(h(NTag, { size: 'small', type: 'success', round: true }, { default: () => 'Approve' }));
-      if (perms.delete) permTags.push(h(NTag, { size: 'small', type: 'error', round: true }, { default: () => 'Delete' }));
-      if (perms.export) permTags.push(h(NTag, { size: 'small', type: 'default', round: true }, { default: () => 'Export' }));
+      if (perms.edit)
+        permTags.push(h(NTag, { size: 'small', type: 'warning', round: true }, { default: () => 'Edit' }));
+      if (perms.approve)
+        permTags.push(h(NTag, { size: 'small', type: 'success', round: true }, { default: () => 'Approve' }));
+      if (perms.delete)
+        permTags.push(h(NTag, { size: 'small', type: 'error', round: true }, { default: () => 'Delete' }));
+      if (perms.export)
+        permTags.push(h(NTag, { size: 'small', type: 'default', round: true }, { default: () => 'Export' }));
       if (perms.share) permTags.push(h(NTag, { size: 'small', type: 'info', round: true }, { default: () => 'Share' }));
       return h(NSpace, { size: 'small' }, { default: () => permTags });
     }
@@ -322,9 +358,13 @@ const userPermissionColumns = computed<DataTableColumns<UserPermission>>(() => [
       const date = new Date(row.expireDate);
       const now = new Date();
       const isExpired = date < now;
-      return h('span', {
-        class: isExpired ? 'text-danger' : 'text-muted'
-      }, date.toLocaleDateString(getLocale()));
+      return h(
+        'span',
+        {
+          class: isExpired ? 'text-danger' : 'text-muted'
+        },
+        date.toLocaleDateString(getLocale())
+      );
     }
   },
   {
@@ -336,28 +376,41 @@ const userPermissionColumns = computed<DataTableColumns<UserPermission>>(() => [
       const actions: unknown[] = [];
       if (props.canManage) {
         actions.push(
-          h(NButton, {
-            size: 'small',
-            type: 'primary',
-            text: true,
-            onClick: () => handleEditUser(row)
-          }, {
-            default: () => 'Edit',
-            icon: () => h(NIcon, { component: CreateOutline, size: 14 })
-          }),
-          h(NPopconfirm, {
-            onPositiveClick: () => handleRevokeUser(row.userId)
-          }, {
-            trigger: () => h(NButton, {
+          h(
+            NButton,
+            {
               size: 'small',
-              type: 'error',
-              text: true
-            }, {
-              default: () => 'Remove',
-              icon: () => h(NIcon, { component: TrashOutline, size: 14 })
-            }),
-            default: () => 'Are you sure to remove this permission?'
-          })
+              type: 'primary',
+              text: true,
+              onClick: () => handleEditUser(row)
+            },
+            {
+              default: () => 'Edit',
+              icon: () => h(NIcon, { component: CreateOutline, size: 14 })
+            }
+          ),
+          h(
+            NPopconfirm,
+            {
+              onPositiveClick: () => handleRevokeUser(row.userId)
+            },
+            {
+              trigger: () =>
+                h(
+                  NButton,
+                  {
+                    size: 'small',
+                    type: 'error',
+                    text: true
+                  },
+                  {
+                    default: () => 'Remove',
+                    icon: () => h(NIcon, { component: TrashOutline, size: 14 })
+                  }
+                ),
+              default: () => 'Are you sure to remove this permission?'
+            }
+          )
         );
       }
       return h(NSpace, { size: 'small' }, { default: () => actions });
@@ -374,11 +427,15 @@ const rolePermissionColumns = computed<DataTableColumns<RolePermission>>(() => [
     render(row) {
       const roleInfo = ROLE_TYPE_MAP[row.roleType];
       return h('div', { class: 'role-cell' }, [
-        h(NTag, {
-          size: 'small',
-          color: { color: roleInfo.color + '20', textColor: roleInfo.color },
-          bordered: false
-        }, { default: () => roleInfo.label }),
+        h(
+          NTag,
+          {
+            size: 'small',
+            color: { color: `${roleInfo.color}20`, textColor: roleInfo.color },
+            bordered: false
+          },
+          { default: () => roleInfo.label }
+        ),
         h('span', { class: 'role-desc' }, roleInfo.description)
       ]);
     }
@@ -389,12 +446,16 @@ const rolePermissionColumns = computed<DataTableColumns<RolePermission>>(() => [
     render(row) {
       const permTags: unknown[] = row.permissions.map(perm => {
         const isActive = true;
-        return h(NTag, {
-          size: 'small',
-          type: isActive ? 'success' : 'default',
-          round: true,
-          style: { marginRight: '4px' }
-        }, { default: () => PERMISSION_ACTION_LABELS[perm] });
+        return h(
+          NTag,
+          {
+            size: 'small',
+            type: isActive ? 'success' : 'default',
+            round: true,
+            style: { marginRight: '4px' }
+          },
+          { default: () => PERMISSION_ACTION_LABELS[perm] }
+        );
       });
       return h(NSpace, { size: 'small' }, { default: () => permTags });
     }
@@ -508,11 +569,15 @@ const logColumns = computed<DataTableColumns<PermissionLog>>(() => [
     width: 100,
     render(row) {
       const actionInfo = LOG_ACTION_MAP[row.action];
-      return h(NTag, {
-        size: 'small',
-        type: actionInfo.type,
-        round: true
-      }, { default: () => actionInfo.label });
+      return h(
+        NTag,
+        {
+          size: 'small',
+          type: actionInfo.type,
+          round: true
+        },
+        { default: () => actionInfo.label }
+      );
     }
   },
   {
@@ -525,11 +590,15 @@ const logColumns = computed<DataTableColumns<PermissionLog>>(() => [
         role: '#e6a23c',
         dept: '#67c23a'
       };
-      return h(NTag, {
-        size: 'small',
-        bordered: false,
-        color: { color: targetTypeColors[row.targetType] + '20', textColor: targetTypeColors[row.targetType] }
-      }, { default: () => row.target });
+      return h(
+        NTag,
+        {
+          size: 'small',
+          bordered: false,
+          color: { color: `${targetTypeColors[row.targetType]}20`, textColor: targetTypeColors[row.targetType] }
+        },
+        { default: () => row.target }
+      );
     }
   },
   {
@@ -804,8 +873,9 @@ function handleUserSearch(query: string) {
             </div>
           </template>
 
-          <NAlert type="info" :bordered="false" style="margin-bottom: 16px;">
-            Role permissions define the default permissions for each role type. Click on a role to customize its permissions.
+          <NAlert type="info" :bordered="false" style="margin-bottom: 16px">
+            Role permissions define the default permissions for each role type. Click on a role to customize its
+            permissions.
           </NAlert>
 
           <NDataTable
@@ -854,7 +924,11 @@ function handleUserSearch(query: string) {
             :scroll-x="700"
           />
 
-          <NEmpty v-if="deptPermissions.length === 0" description="No department permissions configured" class="empty-state">
+          <NEmpty
+            v-if="deptPermissions.length === 0"
+            description="No department permissions configured"
+            class="empty-state"
+          >
             <template #icon>
               <NIcon :component="BusinessOutline" :size="48" aria-hidden="true" />
             </template>
@@ -1032,7 +1106,12 @@ function handleUserSearch(query: string) {
         <NFormItem label="Permissions">
           <NCheckboxGroup v-model:value="batchPermissions">
             <NSpace>
-              <NCheckbox v-for="perm in permissionActionOptions" :key="perm.value" :value="perm.value" :label="perm.label" />
+              <NCheckbox
+                v-for="perm in permissionActionOptions"
+                :key="perm.value"
+                :value="perm.value"
+                :label="perm.label"
+              />
             </NSpace>
           </NCheckboxGroup>
         </NFormItem>
@@ -1057,7 +1136,9 @@ function handleUserSearch(query: string) {
 
 .stat-card {
   text-align: center;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .stat-card:hover {

@@ -2,14 +2,18 @@
 /**
  * PDF预览组件
  */
-import { ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
-import { NIcon, NButton, NSpin, NText, NSpace } from 'naive-ui';
-
-import {
-  DownloadOutline
-} from '@vicons/ionicons5';;;
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
+import { NButton, NIcon, NSpace, NSpin, NText } from 'naive-ui';
+import { DownloadOutline } from '@vicons/ionicons5';
 import { fetchGetFileInfoToById, fetchOnlinePreview } from '@/service/api/document-api';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  (e: 'load'): void;
+  (e: 'error', error: any): void;
+}>();
 
 defineOptions({
   name: 'PdfPreview'
@@ -21,13 +25,6 @@ interface Props {
   /** 文件名 */
   fileName?: string;
 }
-
-const props = defineProps<Props>();
-
-const emit = defineEmits<{
-  (e: 'load'): void;
-  (e: 'error', error: any): void;
-}>();
 
 const route = useRoute();
 
@@ -95,7 +92,7 @@ async function loadPdf() {
 
     // 渲染第一页
     await renderPage(1);
-    
+
     emit('load');
   } catch (err: any) {
     console.error('PDF 加载失败:', err);
@@ -112,17 +109,17 @@ async function renderPage(pageNum: number) {
 
   try {
     const page = await pdfDoc.value.getPage(pageNum);
-    
+
     // 计算缩放比例
     const containerWidth = containerRef.value?.clientWidth || 800;
     const viewport = page.getViewport({ scale: 1 });
     const scaledScale = Math.min(2, containerWidth / viewport.width);
-    
+
     const scaledViewport = page.getViewport({ scale: scaledScale * scale.value });
-    
+
     const canvas = canvasRef.value;
     const context = canvas.getContext('2d');
-    
+
     if (!context) return;
 
     canvas.width = scaledViewport.width;
@@ -180,9 +177,13 @@ function handlePrint() {
 }
 
 // 监听文件ID变化
-watch(() => props.fileId, () => {
-  loadPdf();
-}, { immediate: true });
+watch(
+  () => props.fileId,
+  () => {
+    loadPdf();
+  },
+  { immediate: true }
+);
 
 // 生命周期
 onMounted(() => {
@@ -205,54 +206,44 @@ const formatPercent = (value: number) => {
     <!-- 工具栏 -->
     <div class="toolbar">
       <NSpace align="center">
-        <NButton
-          size="small"
-          :disabled="currentPage <= 1"
-          @click="handlePrevPage"
-        >
+        <NButton size="small" :disabled="currentPage <= 1" @click="handlePrevPage">
           <template #icon>
             <Icon icon="ion:-chevron-back-circle-outline" aria-hidden="true" />
           </template>
         </NButton>
-        
-        <NText>
-          {{ currentPage }} / {{ totalPages }}
-        </NText>
-        
-        <NButton
-          size="small"
-          :disabled="currentPage >= totalPages"
-          @click="handleNextPage"
-        >
+
+        <NText>{{ currentPage }} / {{ totalPages }}</NText>
+
+        <NButton size="small" :disabled="currentPage >= totalPages" @click="handleNextPage">
           <template #icon>
             <Icon icon="ion:-chevron-forward-circle-outline" aria-hidden="true" />
           </template>
         </NButton>
-        
+
         <NDivider vertical />
-        
+
         <NButton size="small" :disabled="scale >= 3" @click="handleZoomOut">
           <template #icon>
             <Icon icon="ion:-zoom-out-outline" aria-hidden="true" />
           </template>
         </NButton>
-        
+
         <NText>{{ formatPercent(scale) }}%</NText>
-        
+
         <NButton size="small" :disabled="scale <= 0.5" @click="handleZoomIn">
           <template #icon>
             <Icon icon="ion:-zoom-in-outline" aria-hidden="true" />
           </template>
         </NButton>
-        
+
         <NDivider vertical />
-        
+
         <NButton size="small" @click="handleDownload">
           <template #icon>
             <NIcon aria-hidden="true"><DownloadOutline /></NIcon>
           </template>
         </NButton>
-        
+
         <NButton size="small" @click="handlePrint">
           <template #icon>
             <Icon icon="ion:-print-outline" aria-hidden="true" />
@@ -264,11 +255,11 @@ const formatPercent = (value: number) => {
     <!-- PDF 容器 -->
     <div ref="containerRef" class="pdf-container">
       <NSpin v-if="loading" />
-      
+
       <NText v-else-if="error" type="error">
         {{ error }}
       </NText>
-      
+
       <canvas v-show="!loading && !error" ref="canvasRef" class="pdf-canvas" />
     </div>
   </div>
@@ -280,21 +271,21 @@ const formatPercent = (value: number) => {
   flex-direction: column;
   height: 100%;
   background: #525659;
-  
+
   .toolbar {
     flex-shrink: 0;
     padding: 12px 16px;
     background: rgb(var(--container-bg-color));
     border-bottom: 1px solid #f0f0f0;
   }
-  
+
   .pdf-container {
     flex: 1;
     overflow: auto;
     display: flex;
     justify-content: center;
     padding: 20px;
-    
+
     .pdf-canvas {
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
       background: rgb(var(--container-bg-color));

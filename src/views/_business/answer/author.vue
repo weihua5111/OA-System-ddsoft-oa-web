@@ -1,79 +1,6 @@
-<template>
-  <div class="author-center">
-    <n-grid :cols="3" :x-gap="20" :y-gap="20" responsive="screen" item-responsive>
-      <n-gi span="3">
-        <n-card class="hero-card" :bordered="false">
-          <div class="hero-content">
-            <div class="user-block">
-              <n-avatar round :size="64" :src="userInfo.avatar" />
-              <div class="user-meta">
-                <div class="user-name">{{ userInfo.name || '我' }}</div>
-                <div class="user-sub">问答中心 · 我的积分</div>
-              </div>
-            </div>
-            <div class="points-block">
-              <div class="points-cell big">
-                <div class="label">可用积分</div>
-                <div class="value">{{ account?.availablePoints ?? 0 }}</div>
-              </div>
-              <div class="points-cell">
-                <div class="label">冻结中</div>
-                <div class="value">{{ account?.frozenPoints ?? 0 }}</div>
-              </div>
-              <div class="points-cell">
-                <div class="label">总积分</div>
-                <div class="value">{{ account?.totalPoints ?? 0 }}</div>
-              </div>
-              <n-button type="primary" @click="loadAll">刷新</n-button>
-            </div>
-          </div>
-        </n-card>
-      </n-gi>
-
-      <n-gi span="2">
-        <n-card title="积分流水" :bordered="false">
-          <template #header-extra>
-            <n-pagination
-              v-model:page="pageNo"
-              :page-size="pageSize"
-              :item-count="total"
-              :on-update:page="onPageChange"
-              size="small"
-              show-size-picker
-              :page-sizes="[10, 20, 50]"
-              @update:page-size="onPageSizeChange"
-            />
-          </template>
-
-          <n-data-table
-            :columns="columns"
-            :data="records"
-            :loading="loading"
-            :bordered="false"
-            size="medium"
-            :row-key="(r) => r.id"
-          />
-        </n-card>
-      </n-gi>
-
-      <n-gi span="1">
-        <n-card title="积分规则" :bordered="false">
-          <ul class="rule-list">
-            <li>提问时可设置悬赏积分，系统将立即从可用积分中冻结相应数额。</li>
-            <li>悬赏被答主采纳后，冻结积分将自动结算给答主。</li>
-            <li>若长时间未被采纳，悬赏积分会退还到可用积分。</li>
-            <li>积分流水可在此页查看，便于对账。</li>
-          </ul>
-        </n-card>
-      </n-gi>
-    </n-grid>
-  </div>
-</template>
-
 <script setup lang="tsx">
 import { h, onMounted, ref } from 'vue';
 import { NTag, NText, useMessage } from 'naive-ui';
-
 import { fetchPointsAccount, fetchPointsRecords } from '@/service/api/community/answer';
 import { getLocale } from '@/utils/format';
 
@@ -203,6 +130,78 @@ function onPageSizeChange(p: number) {
 
 onMounted(loadAll);
 </script>
+
+<template>
+  <div class="author-center">
+    <NGrid :cols="3" :x-gap="20" :y-gap="20" responsive="screen" item-responsive>
+      <NGi span="3">
+        <NCard class="hero-card" :bordered="false">
+          <div class="hero-content">
+            <div class="user-block">
+              <NAvatar round :size="64" :src="userInfo.avatar" />
+              <div class="user-meta">
+                <div class="user-name">{{ userInfo.name || '我' }}</div>
+                <div class="user-sub">问答中心 · 我的积分</div>
+              </div>
+            </div>
+            <div class="points-block">
+              <div class="points-cell big">
+                <div class="label">可用积分</div>
+                <div class="value">{{ account?.availablePoints ?? 0 }}</div>
+              </div>
+              <div class="points-cell">
+                <div class="label">冻结中</div>
+                <div class="value">{{ account?.frozenPoints ?? 0 }}</div>
+              </div>
+              <div class="points-cell">
+                <div class="label">总积分</div>
+                <div class="value">{{ account?.totalPoints ?? 0 }}</div>
+              </div>
+              <NButton type="primary" @click="loadAll">刷新</NButton>
+            </div>
+          </div>
+        </NCard>
+      </NGi>
+
+      <NGi span="2">
+        <NCard title="积分流水" :bordered="false">
+          <template #header-extra>
+            <NPagination
+              v-model:page="pageNo"
+              :page-size="pageSize"
+              :item-count="total"
+              :on-update:page="onPageChange"
+              size="small"
+              show-size-picker
+              :page-sizes="[10, 20, 50]"
+              @update:page-size="onPageSizeChange"
+            />
+          </template>
+
+          <NDataTable
+            :columns="columns"
+            :data="records"
+            :loading="loading"
+            :bordered="false"
+            size="medium"
+            :row-key="r => r.id"
+          />
+        </NCard>
+      </NGi>
+
+      <NGi span="1">
+        <NCard title="积分规则" :bordered="false">
+          <ul class="rule-list">
+            <li>提问时可设置悬赏积分，系统将立即从可用积分中冻结相应数额。</li>
+            <li>悬赏被答主采纳后，冻结积分将自动结算给答主。</li>
+            <li>若长时间未被采纳，悬赏积分会退还到可用积分。</li>
+            <li>积分流水可在此页查看，便于对账。</li>
+          </ul>
+        </NCard>
+      </NGi>
+    </NGrid>
+  </div>
+</template>
 
 <style scoped lang="scss">
 .author-center {

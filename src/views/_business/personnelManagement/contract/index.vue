@@ -4,21 +4,54 @@
  * FlowEngine 人事管理模块
  * 功能：合同列表、筛选、导出、详情查看
  */
-import { defineOptions } from 'vue';
-import { ref, reactive, computed, h, onMounted } from 'vue';
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NButton, NDataTable, NInput, NSelect, NSpace, NTag, NIcon, NGrid, NGi, NForm, NFormItem, NDatePicker, NRadioGroup, NRadio, NPopconfirm, useMessage, useDialog, NModal, NSpin, NAlert, NText, NDivider } from 'naive-ui';
-import type { DataTableColumns, PaginationProps } from 'naive-ui';
-
-
-import { CONTRACT_TYPE_OPTIONS, CONTRACT_STATUS_OPTIONS, type ContractPO, type ContractQuery } from '@/types/api/personnel';
 import {
-  fetchContractList,
-  fetchContractStats,
-  deleteContract,
-  exportContractExcel
-} from '@/service/api/modules/personnel';
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NRadio,
+  NRadioGroup,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  NText,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, PaginationProps } from 'naive-ui';
 import dayjs from 'dayjs';
+import {
+  deleteContract,
+  exportContractExcel,
+  fetchContractList,
+  fetchContractStats
+} from '@/service/api/modules/personnel';
+import {
+  CONTRACT_STATUS_OPTIONS,
+  CONTRACT_TYPE_OPTIONS,
+  type ContractPO,
+  type ContractQuery
+} from '@/types/api/personnel';
+</script>
+
+<script lang="ts">
+import ContractModal from './ContractModal.vue';
+defineOptions({
+  components: { ContractModal }
+});
 
 defineOptions({ name: 'PersonnelmanagementContract' });
 
@@ -68,12 +101,12 @@ const pagination = reactive<PaginationProps>({
   showSizePicker: true,
   pageSizes: [10, 20, 50, 100],
   showQuickJumper: true,
-  onUpdatePage: (page) => {
+  onUpdatePage: page => {
     pagination.page = page;
     searchForm.pageNum = page;
     loadData();
   },
-  onUpdatePageSize: (pageSize) => {
+  onUpdatePageSize: pageSize => {
     pagination.pageSize = pageSize;
     searchForm.pageSize = pageSize;
     pagination.page = 1;
@@ -113,13 +146,13 @@ const columns: DataTableColumns<ContractPO> = [
     title: '试用期（月）',
     key: 'probationTime',
     width: 100,
-    render: (row) => row.probationTime ?? '-'
+    render: row => row.probationTime ?? '-'
   },
   {
     title: '合同年限',
     key: 'numberOfYears',
     width: 100,
-    render: (row) => row.numberOfYears ? `${row.numberOfYears}年` : '-'
+    render: row => (row.numberOfYears ? `${row.numberOfYears}年` : '-')
   },
   {
     title: '合同开始时间',
@@ -135,7 +168,7 @@ const columns: DataTableColumns<ContractPO> = [
     title: '合同类型',
     key: 'type',
     width: 100,
-    render: (row) => {
+    render: row => {
       const opt = CONTRACT_TYPE_OPTIONS.find(o => o.value === row.type);
       return opt?.label || row.type || '-';
     }
@@ -144,7 +177,7 @@ const columns: DataTableColumns<ContractPO> = [
     title: '合同状态',
     key: 'status',
     width: 100,
-    render: (row) => {
+    render: row => {
       const statusMap: Record<string, { type: 'error' | 'success' | 'warning'; text: string }> = {
         '0': { type: 'error', text: '已过期' },
         '1': { type: 'success', text: '正常' },
@@ -159,16 +192,20 @@ const columns: DataTableColumns<ContractPO> = [
     key: 'dataFileList',
     width: 150,
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       const files = row.dataFileList || [];
       if (files.length === 0) return '-';
       const children: ReturnType<typeof h>[] = files.slice(0, 2).map((file, idx) =>
-        h('a', {
-          key: idx,
-          href: `/api${file.filePath}`,
-          download: file.fileName,
-          style: { marginRight: '8px', display: 'block' }
-        }, file.fileName)
+        h(
+          'a',
+          {
+            key: idx,
+            href: `/api${file.filePath}`,
+            download: file.fileName,
+            style: { marginRight: '8px', display: 'block' }
+          },
+          file.fileName
+        )
       );
       if (files.length > 2) {
         children.push(h('span', { style: { color: '#666' } }, `+${files.length - 2} 个文件`));
@@ -181,42 +218,62 @@ const columns: DataTableColumns<ContractPO> = [
     key: 'remarks',
     width: 150,
     ellipsis: { tooltip: true },
-    render: (row) => row.remarks || '-'
+    render: row => row.remarks || '-'
   },
   {
     title: '操作',
     key: 'actions',
     width: 180,
     fixed: 'right',
-    render: (row) =>
-      h(NSpace, { size: 12 }, {
-        default: () => [
-          h(NButton, {
-            size: 'small',
-            type: 'primary',
-            text: true,
-            onClick: () => handleView(row)
-          }, { default: () => '查看' }),
-          h(NButton, {
-            size: 'small',
-            type: 'info',
-            text: true,
-            onClick: () => handleSign(row)
-          }, { default: () => '签署' }),
-          h(NButton, {
-            size: 'small',
-            type: 'warning',
-            text: true,
-            onClick: () => handleEdit(row)
-          }, { default: () => '编辑' }),
-          h(NPopconfirm, {
-            onPositiveClick: () => handleDelete(row)
-          }, {
-            trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
-            default: () => '确认删除该合同？'
-          })
-        ]
-      })
+    render: row =>
+      h(
+        NSpace,
+        { size: 12 },
+        {
+          default: () => [
+            h(
+              NButton,
+              {
+                size: 'small',
+                type: 'primary',
+                text: true,
+                onClick: () => handleView(row)
+              },
+              { default: () => '查看' }
+            ),
+            h(
+              NButton,
+              {
+                size: 'small',
+                type: 'info',
+                text: true,
+                onClick: () => handleSign(row)
+              },
+              { default: () => '签署' }
+            ),
+            h(
+              NButton,
+              {
+                size: 'small',
+                type: 'warning',
+                text: true,
+                onClick: () => handleEdit(row)
+              },
+              { default: () => '编辑' }
+            ),
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => handleDelete(row)
+              },
+              {
+                trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
+                default: () => '确认删除该合同？'
+              }
+            )
+          ]
+        }
+      )
   }
 ];
 
@@ -398,91 +455,133 @@ onMounted(() => {
     <!-- 页面标题 -->
     <div class="page-header">
       <h1 class="page-title">
-        <n-icon size="24" color="#18a058" aria-hidden="true">
+        <NIcon size="24" color="#18a058" aria-hidden="true">
           <i class="i-ant-design-file-text-outlined" />
-        </n-icon>
+        </NIcon>
         合同管理
       </h1>
-      <n-space>
-        <n-button @click="handleExport">
+      <NSpace>
+        <NButton @click="handleExport">
           <template #icon>
-            <n-icon aria-hidden="true"><i class="i-ant-design-download-outlined" /></n-icon>
+            <NIcon aria-hidden="true"><i class="i-ant-design-download-outlined" /></NIcon>
           </template>
           导出
-        </n-button>
-        <n-button type="primary" @click="handleAdd">
+        </NButton>
+        <NButton type="primary" @click="handleAdd">
           <template #icon>
-            <n-icon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></n-icon>
+            <NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon>
           </template>
           新建合同
-        </n-button>
-      </n-space>
+        </NButton>
+      </NSpace>
     </div>
 
     <!-- 统计卡片 -->
-    <n-grid :cols="6" :x-gap="12" :y-gap="12" class="stat-grid">
-      <n-gi>
-        <n-card size="small" class="stat-card" @click="searchForm.type = 'formal'; handleSearch()">
+    <NGrid :cols="6" :x-gap="12" :y-gap="12" class="stat-grid">
+      <NGi>
+        <NCard
+          size="small"
+          class="stat-card"
+          @click="
+            searchForm.type = 'formal';
+            handleSearch();
+          "
+        >
           <div class="stat-content">
             <div class="stat-value" style="color: #18a058">{{ stats.formalCount }}</div>
             <div class="stat-label">正式合同</div>
           </div>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card size="small" class="stat-card" @click="searchForm.type = 'temp'; handleSearch()">
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard
+          size="small"
+          class="stat-card"
+          @click="
+            searchForm.type = 'temp';
+            handleSearch();
+          "
+        >
           <div class="stat-content">
             <div class="stat-value" style="color: #667eea">{{ stats.tempCount }}</div>
             <div class="stat-label">临时工合同</div>
           </div>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card size="small" class="stat-card" @click="searchForm.type = 'intern'; handleSearch()">
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard
+          size="small"
+          class="stat-card"
+          @click="
+            searchForm.type = 'intern';
+            handleSearch();
+          "
+        >
           <div class="stat-content">
             <div class="stat-value" style="color: #d46b08">{{ stats.internCount }}</div>
             <div class="stat-label">实习协议</div>
           </div>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card size="small" class="stat-card" @click="searchForm.type = 'labor'; handleSearch()">
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard
+          size="small"
+          class="stat-card"
+          @click="
+            searchForm.type = 'labor';
+            handleSearch();
+          "
+        >
           <div class="stat-content">
             <div class="stat-value" style="color: #722ed1">{{ stats.laborCount }}</div>
             <div class="stat-label">劳务合同</div>
           </div>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card size="small" class="stat-card warning" @click="searchForm.status = '2'; handleSearch()">
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard
+          size="small"
+          class="stat-card warning"
+          @click="
+            searchForm.status = '2';
+            handleSearch();
+          "
+        >
           <div class="stat-content">
             <div class="stat-value" style="color: #d4240e">{{ stats.expiringCount }}</div>
             <div class="stat-label">45天内到期</div>
           </div>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card size="small" class="stat-card danger" @click="searchForm.status = '0'; handleSearch()">
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard
+          size="small"
+          class="stat-card danger"
+          @click="
+            searchForm.status = '0';
+            handleSearch();
+          "
+        >
           <div class="stat-content">
             <div class="stat-value" style="color: #999">{{ stats.expiredCount }}</div>
             <div class="stat-label">已过期</div>
           </div>
-        </n-card>
-      </n-gi>
-    </n-grid>
+        </NCard>
+      </NGi>
+    </NGrid>
 
     <!-- 搜索区域 -->
-    <n-card size="small" class="search-card">
-      <n-form :model="searchForm" layout="inline" label-placement="left">
-        <n-grid :cols="4" :x-gap="12" :y-gap="8" responsive="screen" item-responsive>
-          <n-gi span="1">
-            <n-form-item label="姓名" path="name">
-              <n-input v-model:value="searchForm.name" placeholder="输入姓名" clearable style="width: 100%" />
-            </n-form-item>
-          </n-gi>
-          <n-gi span="1">
-            <n-form-item label="部门" path="departmentId">
-              <n-cascader
+    <NCard size="small" class="search-card">
+      <NForm :model="searchForm" layout="inline" label-placement="left">
+        <NGrid :cols="4" :x-gap="12" :y-gap="8" responsive="screen" item-responsive>
+          <NGi span="1">
+            <NFormItem label="姓名" path="name">
+              <NInput v-model:value="searchForm.name" placeholder="输入姓名" clearable style="width: 100%" />
+            </NFormItem>
+          </NGi>
+          <NGi span="1">
+            <NFormItem label="部门" path="departmentId">
+              <NCascader
                 v-model:value="searchForm.departmentId"
                 :options="deptOptions"
                 placeholder="请选择"
@@ -490,52 +589,52 @@ onMounted(() => {
                 check-strategy="child"
                 style="width: 100%"
               />
-            </n-form-item>
-          </n-gi>
-          <n-gi span="1">
-            <n-form-item label="合同类型" path="type">
-              <n-select
+            </NFormItem>
+          </NGi>
+          <NGi span="1">
+            <NFormItem label="合同类型" path="type">
+              <NSelect
                 v-model:value="searchForm.type"
                 :options="CONTRACT_TYPE_OPTIONS"
                 placeholder="请选择"
                 clearable
                 style="width: 100%"
               />
-            </n-form-item>
-          </n-gi>
-          <n-gi span="1">
-            <n-form-item label="合同状态" path="status">
-              <n-select
+            </NFormItem>
+          </NGi>
+          <NGi span="1">
+            <NFormItem label="合同状态" path="status">
+              <NSelect
                 v-model:value="searchForm.status"
                 :options="CONTRACT_STATUS_OPTIONS"
                 placeholder="请选择"
                 clearable
                 style="width: 100%"
               />
-            </n-form-item>
-          </n-gi>
-          <n-gi span="4">
-            <n-form-item label="签订时间" path="dateRange">
-              <n-date-picker
+            </NFormItem>
+          </NGi>
+          <NGi span="4">
+            <NFormItem label="签订时间" path="dateRange">
+              <NDatePicker
                 v-model:value="searchForm.dateRange"
                 type="daterange"
                 clearable
                 style="width: 100%"
                 @update:value="handleDateChange"
               />
-            </n-form-item>
-          </n-gi>
-        </n-grid>
-        <n-space justify="end" style="margin-top: 8px">
-          <n-button @click="handleReset">重置</n-button>
-          <n-button type="primary" @click="handleSearch">搜索</n-button>
-        </n-space>
-      </n-form>
-    </n-card>
+            </NFormItem>
+          </NGi>
+        </NGrid>
+        <NSpace justify="end" style="margin-top: 8px">
+          <NButton @click="handleReset">重置</NButton>
+          <NButton type="primary" @click="handleSearch">搜索</NButton>
+        </NSpace>
+      </NForm>
+    </NCard>
 
     <!-- 数据表格 -->
-    <n-card>
-      <n-data-table
+    <NCard>
+      <NDataTable
         :columns="columns"
         :data="tableData"
         :loading="tableLoading"
@@ -544,10 +643,10 @@ onMounted(() => {
         :scroll-x="1800"
         striped
       />
-    </n-card>
+    </NCard>
 
     <!-- 新建/编辑弹窗 -->
-    <n-modal
+    <NModal
       v-model:show="modalVisible"
       preset="card"
       :title="currentContract ? '编辑合同' : '新建合同'"
@@ -561,17 +660,9 @@ onMounted(() => {
         @success="handleModalSuccess"
         @cancel="modalVisible = false"
       />
-    </n-modal>
+    </NModal>
   </div>
 </template>
-
-<script lang="ts">
-import ContractModal from './ContractModal.vue';
-
-export default {
-  components: { ContractModal }
-};
-</script>
 
 <style scoped>
 .contract-list-container {
@@ -602,7 +693,13 @@ export default {
 
 .stat-card {
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .stat-card:hover {

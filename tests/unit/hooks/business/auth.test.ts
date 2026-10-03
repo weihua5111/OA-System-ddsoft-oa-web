@@ -1,14 +1,14 @@
 /**
  * useAuth Hook 单元测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useAuth } from '@/hooks/business/auth';
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
 }));
-
-import { useAuth } from '@/hooks/business/auth';
 
 describe('useAuth Hook 测试', () => {
   let wrapper: VueWrapper<any>;

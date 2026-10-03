@@ -4,11 +4,11 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('AddEbook - 表单验证测试', () => {
   it('应正确验证标题必填', () => {
-    const validateTitle = (title: string) => !!title.trim();
+    const validateTitle = (title: string) => Boolean(title.trim());
     expect(validateTitle('')).toBe(false);
     expect(validateTitle('电子书标题')).toBe(true);
   });
@@ -29,7 +29,7 @@ describe('AddEbook - CRUD操作测试', () => {
 
   it('应正确创建电子书', async () => {
     vi.mock('@/service/api/modules/ebook', () => ({
-      fetchEBookSave: vi.fn(),
+      fetchEBookSave: vi.fn()
     }));
 
     const { fetchEBookSave } = await import('@/service/api/modules/ebook');
@@ -38,7 +38,7 @@ describe('AddEbook - CRUD操作测试', () => {
     const formData = {
       title: '新电子书',
       columnId: 6,
-      subTitle: '副标题',
+      subTitle: '副标题'
     };
 
     const result = await fetchEBookSave(formData);
@@ -58,7 +58,7 @@ describe('AddEbook - 表单数据初始化测试', () => {
       url: '',
       content: '',
       fileList: [] as any[],
-      publicFlag: 1,
+      publicFlag: 1
     });
 
     const form = initAddForm();
@@ -77,7 +77,7 @@ describe('AddEbook - 表单数据初始化测试', () => {
       coverPath: '/uploads/cover.png',
       url: 'https://example.com',
       content: '内容简介',
-      fileList: [{ id: 1, fileName: '附件.pdf', filePath: '/uploads/file.pdf' }],
+      fileList: [{ id: 1, fileName: '附件.pdf', filePath: '/uploads/file.pdf' }]
     };
 
     const initEditForm = (data: any) => ({
@@ -89,7 +89,7 @@ describe('AddEbook - 表单数据初始化测试', () => {
       coverPath: data.coverPath || '',
       url: data.url || '',
       content: data.content || '',
-      fileList: data.fileList || [],
+      fileList: data.fileList || []
     });
 
     const form = initEditForm(editData);
@@ -114,7 +114,7 @@ describe('AddEbook - 文件上传处理测试', () => {
 
     const file = {
       status: 'done',
-      response: { data: { relativeUrl: '/uploads/cover.png' } },
+      response: { data: { relativeUrl: '/uploads/cover.png' } }
     };
 
     handleCoverChange({ file, fileList: [file] });
@@ -129,7 +129,7 @@ describe('AddEbook - 文件上传处理测试', () => {
         if (relativeUrl) {
           formData.fileList.push({
             fileName: options.file.name,
-            filePath: relativeUrl,
+            filePath: relativeUrl
           });
         }
       }
@@ -139,7 +139,7 @@ describe('AddEbook - 文件上传处理测试', () => {
     const file = {
       name: '附件.pdf',
       status: 'done',
-      response: { data: { relativeUrl: '/uploads/file.pdf' } },
+      response: { data: { relativeUrl: '/uploads/file.pdf' } }
     };
 
     handleAttachChange({ file, fileList: [file] });
@@ -151,8 +151,8 @@ describe('AddEbook - 文件上传处理测试', () => {
     const formData = {
       fileList: [
         { fileName: '文件1.pdf', filePath: '/uploads/1.pdf' },
-        { fileName: '文件2.pdf', filePath: '/uploads/2.pdf' },
-      ],
+        { fileName: '文件2.pdf', filePath: '/uploads/2.pdf' }
+      ]
     };
 
     const handleAttachRemove = (file: any) => {
@@ -204,7 +204,7 @@ describe('AddEbook - 分类选项生成测试', () => {
           { label: '前端电子书', value: 101 },
           { label: '后端电子书', value: 102 },
           { label: '运维电子书', value: 103 },
-          { label: '数据电子书', value: 104 },
+          { label: '数据电子书', value: 104 }
         ];
       }
       return [];
@@ -219,7 +219,7 @@ describe('AddEbook - 分类选项生成测试', () => {
 describe('AddEbook - 提交表单测试', () => {
   it('应正确构建提交数据', async () => {
     vi.mock('@/service/api/modules/ebook', () => ({
-      fetchEBookSave: vi.fn(),
+      fetchEBookSave: vi.fn()
     }));
 
     const { fetchEBookSave } = await import('@/service/api/modules/ebook');
@@ -229,7 +229,7 @@ describe('AddEbook - 提交表单测试', () => {
       title: '电子书标题',
       columnId: 6,
       coverPath: '/uploads/cover.png',
-      fileList: [{ fileName: 'test.pdf', filePath: '/uploads/test.pdf' }],
+      fileList: [{ fileName: 'test.pdf', filePath: '/uploads/test.pdf' }]
     };
 
     const result = await fetchEBookSave(formData);
@@ -247,7 +247,7 @@ describe('AddEbook - 编辑数据解析测试', () => {
       classId: 101,
       coverPath: '/uploads/cover.png',
       url: 'https://example.com',
-      content: '内容简介',
+      content: '内容简介'
     };
 
     const formData: any = {};
@@ -259,7 +259,7 @@ describe('AddEbook - 编辑数据解析测试', () => {
       classId: editData.classId as number,
       coverPath: editData.coverPath || '',
       url: editData.url || '',
-      content: editData.content || '',
+      content: editData.content || ''
     });
 
     expect(formData.id).toBe(1);
@@ -275,9 +275,9 @@ describe('AddEbook - 封面上传文件列表测试', () => {
           {
             id: 1,
             name: 'cover',
-            url: '/api' + coverPath,
-            status: 'done' as const,
-          },
+            url: `/api${coverPath}`,
+            status: 'done' as const
+          }
         ]
       : [];
 

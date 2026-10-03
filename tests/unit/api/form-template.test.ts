@@ -2,25 +2,24 @@
  * 表单模板 API 测试
  * @description 测试 modules/formTemplate.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchFormTemplatePage,
-  fetchFormTemplateDetail,
-  saveFormTemplate,
-  deleteFormTemplate,
-  fetchFormContent,
-  saveFormContent,
-  fetchFormFields,
-  fetchFormCategoryTree,
-  fetchFormCategoryPage,
-  saveFormCategory,
   deleteFormCategory,
-  fetchFormVersionHistory,
-  fetchFormDataPage,
+  deleteFormTemplate,
+  fetchFormCategoryPage,
+  fetchFormCategoryTree,
+  fetchFormContent,
   fetchFormDataDetail,
+  fetchFormDataPage,
+  fetchFormFields,
+  fetchFormTemplateDetail,
+  fetchFormTemplatePage,
+  fetchFormVersionHistory,
+  saveFormCategory,
+  saveFormContent,
+  saveFormTemplate
 } from '@/service/api/modules/formTemplate';
 
 const BASE_URL = '/api';
@@ -36,9 +35,9 @@ describe('fetchFormTemplatePage - 分页查询表单模板', () => {
     const mockData = {
       data: [
         { id: '1', name: '请假申请', categoryId: 'cat-1' },
-        { id: '2', name: '报销申请', categoryId: 'cat-2' },
+        { id: '2', name: '报销申请', categoryId: 'cat-2' }
       ],
-      totalCount: 10,
+      totalCount: 10
     };
     mock.onPost(`${BASE_URL}/community/oa/formTemplate/page`).reply(200, mockData);
 
@@ -62,7 +61,7 @@ describe('fetchFormTemplateDetail - 获取表单模板详情', () => {
       id: '1',
       name: '请假申请',
       categoryId: 'cat-1',
-      content: '{"type":"form","fields":[]}',
+      content: '{"type":"form","fields":[]}'
     };
     mock.onGet(`${BASE_URL}/community/oa/formTemplate/1`).reply(200, mockData);
 
@@ -86,7 +85,7 @@ describe('saveFormTemplate - 保存表单模板', () => {
     const data = {
       name: '新表单模板',
       categoryId: 'cat-1',
-      content: '{"type":"form"}',
+      content: '{"type":"form"}'
     };
     const result = await saveFormTemplate(data);
     expect(result.data).toBe('new-form-id');
@@ -118,7 +117,7 @@ describe('deleteFormTemplate - 删除表单模板', () => {
 describe('fetchFormContent - 获取表单内容', () => {
   it('should return form content', async () => {
     const mockData = {
-      content: '{"type":"form","fields":[{"type":"input","label":"姓名"}]}',
+      content: '{"type":"form","fields":[{"type":"input","label":"姓名"}]}'
     };
     mock.onGet(`${BASE_URL}/community/oa/formTemplate/1/content`).reply(200, mockData);
 
@@ -148,7 +147,7 @@ describe('fetchFormFields - 获取表单字段列表', () => {
   it('should return form fields', async () => {
     const mockData = [
       { fieldName: 'name', fieldType: 'input', label: '姓名' },
-      { fieldName: 'date', fieldType: 'date', label: '日期' },
+      { fieldName: 'date', fieldType: 'date', label: '日期' }
     ];
     mock.onGet(`${BASE_URL}/community/oa/formTemplate/1/fields`).reply(200, mockData);
 
@@ -163,11 +162,9 @@ describe('fetchFormCategoryTree - 获取表单分类树', () => {
       {
         id: 'cat-1',
         name: '行政类',
-        children: [
-          { id: 'cat-1-1', name: '请假', parentId: 'cat-1' },
-        ],
+        children: [{ id: 'cat-1-1', name: '请假', parentId: 'cat-1' }]
       },
-      { id: 'cat-2', name: '财务类', children: [] },
+      { id: 'cat-2', name: '财务类', children: [] }
     ];
     mock.onGet(`${BASE_URL}/community/oa/formTemplate/category/tree`).reply(200, mockData);
 
@@ -182,9 +179,9 @@ describe('fetchFormCategoryPage - 分页查询表单分类', () => {
     const mockData = {
       data: [
         { id: 'cat-1', name: '行政类', parentId: null },
-        { id: 'cat-2', name: '财务类', parentId: null },
+        { id: 'cat-2', name: '财务类', parentId: null }
       ],
-      totalCount: 5,
+      totalCount: 5
     };
     mock.onGet(`${BASE_URL}/community/oa/formTemplate/category/page`).reply(200, mockData);
 
@@ -237,7 +234,7 @@ describe('fetchFormVersionHistory - 获取表单版本历史', () => {
   it('should return version history', async () => {
     const mockData = [
       { version: '1.0', createTime: '2024-01-15', operator: '张三' },
-      { version: '1.1', createTime: '2024-01-20', operator: '李四' },
+      { version: '1.1', createTime: '2024-01-20', operator: '李四' }
     ];
     mock.onGet(`${BASE_URL}/community/oa/formTemplate/1/version-history`).reply(200, mockData);
 
@@ -252,9 +249,9 @@ describe('fetchFormDataPage - 分页查询表单数据', () => {
     const mockData = {
       data: [
         { seqId: 'seq-1', formId: '1', createTime: '2024-01-15' },
-        { seqId: 'seq-2', formId: '1', createTime: '2024-01-16' },
+        { seqId: 'seq-2', formId: '1', createTime: '2024-01-16' }
       ],
-      totalCount: 10,
+      totalCount: 10
     };
     mock.onPost(`${BASE_URL}/community/oa/formTemplate/data/page`).reply(200, mockData);
 
@@ -279,7 +276,7 @@ describe('fetchFormDataDetail - 获取表单数据详情', () => {
       formId: '1',
       data: { name: '张三', reason: '出差' },
       createTime: '2024-01-15',
-      status: 'pending',
+      status: 'pending'
     };
     mock.onGet(`${BASE_URL}/community/oa/formTemplate/data/seq-1`).reply(200, mockData);
 

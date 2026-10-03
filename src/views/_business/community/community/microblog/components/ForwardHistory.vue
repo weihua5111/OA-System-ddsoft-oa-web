@@ -3,9 +3,8 @@
  * 转发记录组件
  * @author chenweihua
  */
-import { ref, onMounted } from 'vue';
-import { NModal, NEmpty, NSpin, NAvatar, NButton } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NAvatar, NButton, NEmpty, NModal, NSpin } from 'naive-ui';
 import type { CommunityWeibo } from '@/service/api/community/types';
 
 defineOptions({ name: 'ForwardHistory' });
@@ -13,14 +12,16 @@ defineOptions({ name: 'ForwardHistory' });
 const visible = ref(false);
 const loading = ref(false);
 const weiboId = ref<string | number>('');
-const forwardList = ref<{
-  id: string | number;
-  name: string;
-  photo: string;
-  content: string;
-  createTime: string;
-  userNames: string;
-}[]>([]);
+const forwardList = ref<
+  {
+    id: string | number;
+    name: string;
+    photo: string;
+    content: string;
+    createTime: string;
+    userNames: string;
+  }[]
+>([]);
 
 // 打开
 function open(id: string | number) {
@@ -42,19 +43,19 @@ async function loadData() {
   try {
     // 模拟数据
     forwardList.value = [
-      { 
-        id: 1, 
-        name: '张三', 
-        photo: '', 
-        content: '这个内容很好', 
+      {
+        id: 1,
+        name: '张三',
+        photo: '',
+        content: '这个内容很好',
         createTime: '2026-04-07 10:30:00',
         userNames: '李四,王五'
       },
-      { 
-        id: 2, 
-        name: '李四', 
-        photo: '', 
-        content: '确实不错', 
+      {
+        id: 2,
+        name: '李四',
+        photo: '',
+        content: '确实不错',
         createTime: '2026-04-07 09:15:00',
         userNames: '王五'
       }
@@ -75,7 +76,7 @@ function formatTime(time: string): string {
   const date = new Date(time);
   const now = new Date();
   const diff = now.getTime() - date.getTime();
-  
+
   if (diff < 60000) return '刚刚';
   if (diff < 3600000) return `${Math.floor(diff / 60000)}分钟前`;
   if (diff < 86400000) return `${Math.floor(diff / 3600000)}小时前`;
@@ -86,28 +87,24 @@ defineExpose({ open, close });
 </script>
 
 <template>
-  <n-modal
-    v-model:show="visible"
-    preset="card"
-    title="转发记录"
-    style="width: 500px"
-    :mask-closable="false"
-  >
+  <NModal v-model:show="visible" preset="card" title="转发记录" style="width: 500px" :mask-closable="false">
     <div class="forward-history">
-      <n-spin :show="loading">
+      <NSpin :show="loading">
         <div class="forward-list">
           <div v-for="item in forwardList" :key="item.id" class="forward-item">
             <div class="forward-header">
-              <div class="user-info" @click="goToUserPage(item.name)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <n-avatar
-                  v-if="item.photo"
-                  :src="item.photo"
-                  :size="32"
-                  round
-                />
-                <n-avatar v-else :size="32" round>
+              <div
+                class="user-info"
+                role="button"
+                tabindex="0"
+                @click="goToUserPage(item.name)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <NAvatar v-if="item.photo" :src="item.photo" :size="32" round />
+                <NAvatar v-else :size="32" round>
                   <icon-park-outline-user />
-                </n-avatar>
+                </NAvatar>
                 <span class="user-name">{{ item.name }}</span>
               </div>
               <span class="forward-time">{{ formatTime(item.createTime) }}</span>
@@ -121,17 +118,17 @@ defineExpose({ open, close });
             </div>
           </div>
 
-          <n-empty v-if="forwardList.length === 0 && !loading" description="暂无转发记录" />
+          <NEmpty v-if="forwardList.length === 0 && !loading" description="暂无转发记录" />
         </div>
-      </n-spin>
+      </NSpin>
     </div>
 
     <template #footer>
-      <n-space justify="end">
-        <n-button @click="close">关闭</n-button>
-      </n-space>
+      <NSpace justify="end">
+        <NButton @click="close">关闭</NButton>
+      </NSpace>
     </template>
-  </n-modal>
+  </NModal>
 </template>
 
 <style scoped>

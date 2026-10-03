@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 菜单样式配置组件 - Menu Style Configuration Component
  *
@@ -13,16 +13,27 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI
  */
-import { defineOptions, ref, computed, watch, onMounted } from 'vue';
-import { NForm, NFormItem, NInput, NColorPicker, NButton, NSpace, NGrid, NGi, NInputNumber, NSwitch, NCard, NIcon, NSelect, NSlider, NDivider, NText, useMessage } from 'naive-ui';
-
+import { computed, defineOptions, onMounted, ref, watch } from 'vue';
 import {
-  RefreshOutline,
-  CopyOutline,
-  CheckmarkOutline,
-  DownloadOutline,
-  TextOutline
-} from '@vicons/ionicons5';;;
+  NButton,
+  NCard,
+  NColorPicker,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NSelect,
+  NSlider,
+  NSpace,
+  NSwitch,
+  NText,
+  useMessage
+} from 'naive-ui';
+import { CheckmarkOutline, CopyOutline, DownloadOutline, RefreshOutline, TextOutline } from '@vicons/ionicons5';
 
 export interface MenuStyleConfig {
   // 颜色配置
@@ -71,8 +82,6 @@ export interface MenuStyleConfig {
   marginBottom: number;
 }
 
-defineOptions({ name: 'MenuStyleConfig' });
-
 const props = defineProps<{
   modelValue?: MenuStyleConfig;
   configKey?: string;
@@ -82,6 +91,8 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: MenuStyleConfig): void;
   (e: 'change', value: MenuStyleConfig): void;
 }>();
+
+defineOptions({ name: 'MenuStyleConfig' });
 
 const message = useMessage();
 
@@ -262,11 +273,14 @@ function resetToDefault() {
 /** 复制配置 */
 function copyConfig() {
   const configStr = JSON.stringify(localConfig.value, null, 2);
-  navigator.clipboard.writeText(configStr).then(() => {
-    message.success('配置已复制到剪贴板');
-  }).catch(() => {
-    message.error('复制失败，请手动复制');
-  });
+  navigator.clipboard
+    .writeText(configStr)
+    .then(() => {
+      message.success('配置已复制到剪贴板');
+    })
+    .catch(() => {
+      message.error('复制失败，请手动复制');
+    });
 }
 
 /** 导入配置 */
@@ -312,17 +326,25 @@ const previewStyle = computed(() => {
 });
 
 // 监听配置变化
-watch(localConfig, (newConfig) => {
-  emit('update:modelValue', newConfig);
-  emit('change', newConfig);
-}, { deep: true });
+watch(
+  localConfig,
+  newConfig => {
+    emit('update:modelValue', newConfig);
+    emit('change', newConfig);
+  },
+  { deep: true }
+);
 
 // 监听外部配置变化
-watch(() => props.modelValue, (newVal) => {
-  if (newVal) {
-    localConfig.value = { ...newVal };
-  }
-}, { deep: true });
+watch(
+  () => props.modelValue,
+  newVal => {
+    if (newVal) {
+      localConfig.value = { ...newVal };
+    }
+  },
+  { deep: true }
+);
 
 // ==================== 生命周期 ====================
 onMounted(() => {
@@ -375,43 +397,27 @@ const formatScale = (value: number) => {
         </NGi>
         <NGi>
           <NFormItem label="背景色" label-placement="top">
-            <NColorPicker
-              v-model:value="localConfig.backgroundColor"
-              :show-alpha="true"
-              :show-alpha-text="false"
-            />
+            <NColorPicker v-model:value="localConfig.backgroundColor" :show-alpha="true" :show-alpha-text="false" />
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem label="文字颜色" label-placement="top">
-            <NColorPicker
-              v-model:value="localConfig.textColor"
-              :show-alpha="false"
-            />
+            <NColorPicker v-model:value="localConfig.textColor" :show-alpha="false" />
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem label="悬停文字色" label-placement="top">
-            <NColorPicker
-              v-model:value="localConfig.textHoverColor"
-              :show-alpha="false"
-            />
+            <NColorPicker v-model:value="localConfig.textHoverColor" :show-alpha="false" />
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem label="边框颜色" label-placement="top">
-            <NColorPicker
-              v-model:value="localConfig.borderColor"
-              :show-alpha="false"
-            />
+            <NColorPicker v-model:value="localConfig.borderColor" :show-alpha="false" />
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem label="激活色" label-placement="top">
-            <NColorPicker
-              v-model:value="localConfig.activeColor"
-              :show-alpha="false"
-            />
+            <NColorPicker v-model:value="localConfig.activeColor" :show-alpha="false" />
           </NFormItem>
         </NGi>
       </NGrid>
@@ -424,29 +430,18 @@ const formatScale = (value: number) => {
           <NFormItem label="字体大小" label-placement="top">
             <NSpace vertical>
               <NText depth="3">{{ localConfig.fontSize }}px</NText>
-              <NSlider
-                v-model:value="localConfig.fontSize"
-                :min="10"
-                :max="24"
-                :step="1"
-              />
+              <NSlider v-model:value="localConfig.fontSize" :min="10" :max="24" :step="1" />
             </NSpace>
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem label="字体粗细" label-placement="top">
-            <NSelect
-              v-model:value="localConfig.fontWeight"
-              :options="fontWeightOptions"
-            />
+            <NSelect v-model:value="localConfig.fontWeight" :options="fontWeightOptions" />
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem label="文字对齐" label-placement="top">
-            <NSelect
-              v-model:value="localConfig.textAlign"
-              :options="textAlignOptions"
-            />
+            <NSelect v-model:value="localConfig.textAlign" :options="textAlignOptions" />
           </NFormItem>
         </NGi>
       </NGrid>
@@ -459,33 +454,20 @@ const formatScale = (value: number) => {
           <NFormItem label="边框宽度" label-placement="top">
             <NSpace vertical>
               <NText depth="3">{{ localConfig.borderWidth }}px</NText>
-              <NSlider
-                v-model:value="localConfig.borderWidth"
-                :min="0"
-                :max="5"
-                :step="1"
-              />
+              <NSlider v-model:value="localConfig.borderWidth" :min="0" :max="5" :step="1" />
             </NSpace>
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem label="边框样式" label-placement="top">
-            <NSelect
-              v-model:value="localConfig.borderStyle"
-              :options="borderStyleOptions"
-            />
+            <NSelect v-model:value="localConfig.borderStyle" :options="borderStyleOptions" />
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem label="圆角" label-placement="top">
             <NSpace vertical>
               <NText depth="3">{{ localConfig.borderRadius }}px</NText>
-              <NSlider
-                v-model:value="localConfig.borderRadius"
-                :min="0"
-                :max="50"
-                :step="1"
-              />
+              <NSlider v-model:value="localConfig.borderRadius" :min="0" :max="50" :step="1" />
             </NSpace>
           </NFormItem>
         </NGi>
@@ -497,22 +479,14 @@ const formatScale = (value: number) => {
       <NGrid :cols="3" :x-gap="16" :y-gap="12">
         <NGi>
           <NFormItem label="悬停效果" label-placement="top">
-            <NSelect
-              v-model:value="localConfig.hoverEffect"
-              :options="hoverEffectOptions"
-            />
+            <NSelect v-model:value="localConfig.hoverEffect" :options="hoverEffectOptions" />
           </NFormItem>
         </NGi>
         <NGi v-if="localConfig.hoverEffect === 'scale'">
           <NFormItem label="缩放比例" label-placement="top">
             <NSpace vertical>
               <NText depth="3">{{ formatScale(localConfig.hoverScale) }}</NText>
-              <NSlider
-                v-model:value="localConfig.hoverScale"
-                :min="1"
-                :max="1.5"
-                :step="0.05"
-              />
+              <NSlider v-model:value="localConfig.hoverScale" :min="1" :max="1.5" :step="0.05" />
             </NSpace>
           </NFormItem>
         </NGi>
@@ -520,12 +494,7 @@ const formatScale = (value: number) => {
           <NFormItem label="上移距离" label-placement="top">
             <NSpace vertical>
               <NText depth="3">{{ localConfig.hoverTranslateY }}px</NText>
-              <NSlider
-                v-model:value="localConfig.hoverTranslateY"
-                :min="0"
-                :max="20"
-                :step="1"
-              />
+              <NSlider v-model:value="localConfig.hoverTranslateY" :min="0" :max="20" :step="1" />
             </NSpace>
           </NFormItem>
         </NGi>
@@ -533,12 +502,7 @@ const formatScale = (value: number) => {
           <NFormItem label="过渡时长" label-placement="top">
             <NSpace vertical>
               <NText depth="3">{{ localConfig.hoverTransitionDuration }}ms</NText>
-              <NSlider
-                v-model:value="localConfig.hoverTransitionDuration"
-                :min="100"
-                :max="1000"
-                :step="50"
-              />
+              <NSlider v-model:value="localConfig.hoverTransitionDuration" :min="100" :max="1000" :step="50" />
             </NSpace>
           </NFormItem>
         </NGi>
@@ -557,33 +521,20 @@ const formatScale = (value: number) => {
           <NFormItem label="图标大小" label-placement="top">
             <NSpace vertical>
               <NText depth="3">{{ localConfig.iconSize }}px</NText>
-              <NSlider
-                v-model:value="localConfig.iconSize"
-                :min="12"
-                :max="32"
-                :step="2"
-              />
+              <NSlider v-model:value="localConfig.iconSize" :min="12" :max="32" :step="2" />
             </NSpace>
           </NFormItem>
         </NGi>
         <NGi v-if="localConfig.showIcon">
           <NFormItem label="图标颜色" label-placement="top">
-            <NColorPicker
-              v-model:value="localConfig.iconColor"
-              :show-alpha="false"
-            />
+            <NColorPicker v-model:value="localConfig.iconColor" :show-alpha="false" />
           </NFormItem>
         </NGi>
         <NGi v-if="localConfig.showIcon">
           <NFormItem label="图标右边距" label-placement="top">
             <NSpace vertical>
               <NText depth="3">{{ localConfig.iconMarginRight }}px</NText>
-              <NSlider
-                v-model:value="localConfig.iconMarginRight"
-                :min="0"
-                :max="20"
-                :step="2"
-              />
+              <NSlider v-model:value="localConfig.iconMarginRight" :min="0" :max="20" :step="2" />
             </NSpace>
           </NFormItem>
         </NGi>
@@ -597,7 +548,8 @@ const formatScale = (value: number) => {
           <NFormItem label="内边距" label-placement="top">
             <NSpace vertical>
               <NText depth="3">
-                上: {{ localConfig.paddingTop }}px | 右: {{ localConfig.paddingRight }}px | 下: {{ localConfig.paddingBottom }}px | 左: {{ localConfig.paddingLeft }}px
+                上: {{ localConfig.paddingTop }}px | 右: {{ localConfig.paddingRight }}px | 下:
+                {{ localConfig.paddingBottom }}px | 左: {{ localConfig.paddingLeft }}px
               </NText>
               <NGrid :cols="4" :x-gap="8">
                 <NGi>
@@ -644,12 +596,7 @@ const formatScale = (value: number) => {
           <NFormItem label="下边距" label-placement="top">
             <NSpace vertical>
               <NText depth="3">{{ localConfig.marginBottom }}px</NText>
-              <NSlider
-                v-model:value="localConfig.marginBottom"
-                :min="0"
-                :max="20"
-                :step="1"
-              />
+              <NSlider v-model:value="localConfig.marginBottom" :min="0" :max="20" :step="1" />
             </NSpace>
           </NFormItem>
         </NGi>

@@ -6,14 +6,14 @@
  * 内部实现改为异步调用后端 API，调用方无需改动。
  */
 import { computed, ref } from 'vue';
+import { ConfigType, fetchUserConfig, saveUserConfig } from '@/service/api/system/user-config';
 import {
+  type ContextMenuConfig,
   cloneConfig,
   createDefaultMenuItems,
   createEmptyContextMenuConfig,
-  ensureDefaultMenu,
-  type ContextMenuConfig
+  ensureDefaultMenu
 } from './context-menu-types';
-import { fetchUserConfig, saveUserConfig, ConfigType } from '@/service/api/system/user-config';
 
 /** 全局响应式存储 */
 const configList = ref<ContextMenuConfig[]>([]);

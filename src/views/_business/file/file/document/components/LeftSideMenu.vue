@@ -3,14 +3,20 @@
  * 左侧菜单导航组件
  * 提供文件管理的快速导航功能
  */
-import { ref, computed } from 'vue';
-import { NLayoutSider, NMenu, NIcon, NBadge, NButton, NTooltip } from 'naive-ui';
+import { computed, ref } from 'vue';
+import { NBadge, NButton, NIcon, NLayoutSider, NMenu, NTooltip } from 'naive-ui';
 import type { MenuOption } from 'naive-ui';
+import { StarOutline } from '@vicons/ionicons5';
 
+const props = withDefaults(defineProps<Props>(), {
+  commonUseList: () => []
+});
 
-import {
-  StarOutline
-} from '@vicons/ionicons5';;;
+const emit = defineEmits<{
+  (e: 'click'): void;
+  (e: 'getIntoFolder', id: string | number): void;
+  (e: 'menuChange', key: string): void;
+}>();
 
 defineOptions({
   name: 'LeftSideMenu'
@@ -25,16 +31,6 @@ interface Props {
   }>;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  commonUseList: () => []
-});
-
-const emit = defineEmits<{
-  (e: 'click'): void;
-  (e: 'getIntoFolder', id: string | number): void;
-  (e: 'menuChange', key: string): void;
-}>();
-
 // 当前选中的菜单
 const currentKey = ref('all-files');
 
@@ -48,37 +44,33 @@ const menuOptions = computed<MenuOption[]>(() => [
     key: 'all-files',
     icon: () => (
       <NIcon size={18} aria-hidden="true">
-        {currentKey.value === 'all-files' ? <Icon icon="ion:-folder-open" aria-hidden="true" /> : <Icon icon="ion:-folder" aria-hidden="true" />}
+        {currentKey.value === 'all-files' ? (
+          <Icon icon="ion:-folder-open" aria-hidden="true" />
+        ) : (
+          <Icon icon="ion:-folder" aria-hidden="true" />
+        )}
       </NIcon>
     )
   },
   {
     label: '我分享的',
     key: 'shared-by-me',
-    icon: () => (
-      <Icon icon="ion:-share" aria-hidden="true" />
-    )
+    icon: () => <Icon icon="ion:-share" aria-hidden="true" />
   },
   {
     label: () => (
       <div class="menu-label-with-badge">
         <span>分享给我</span>
-        {hasUnreadShare.value && (
-          <NBadge dot processing />
-        )}
+        {hasUnreadShare.value && <NBadge dot processing />}
       </div>
     ),
     key: 'shared-to-me',
-    icon: () => (
-      <Icon icon="ion:-share-outline" aria-hidden="true" />
-    )
+    icon: () => <Icon icon="ion:-share-outline" aria-hidden="true" />
   },
   {
     label: '回收站',
     key: 'recycle-bin',
-    icon: () => (
-      <Icon icon="ion:-trash" aria-hidden="true" />
-    )
+    icon: () => <Icon icon="ion:-trash" aria-hidden="true" />
   },
   {
     type: 'divider',
@@ -87,16 +79,20 @@ const menuOptions = computed<MenuOption[]>(() => [
   {
     label: '最近使用',
     key: 'recent-files',
-    icon: () => (
-      <Icon icon="ion:-time" aria-hidden="true" />
-    )
+    icon: () => <Icon icon="ion:-time" aria-hidden="true" />
   },
   {
     label: '我的收藏',
     key: 'favorite-files',
     icon: () => (
       <NIcon size={18} aria-hidden="true">
-        {currentKey.value === 'favorite-files' ? <Icon icon="ion:-star" aria-hidden="true" /> : <NIcon aria-hidden="true"><StarOutline /></NIcon>}
+        {currentKey.value === 'favorite-files' ? (
+          <Icon icon="ion:-star" aria-hidden="true" />
+        ) : (
+          <NIcon aria-hidden="true">
+            <StarOutline />
+          </NIcon>
+        )}
       </NIcon>
     )
   },
@@ -107,15 +103,17 @@ const menuOptions = computed<MenuOption[]>(() => [
   {
     label: '常用文件夹',
     key: 'common-use',
-    icon: () => (
-      <Icon icon="ion:-documents" aria-hidden="true" />
-    ),
-    children: props.commonUseList.slice(0, 5).map((file) => ({
+    icon: () => <Icon icon="ion:-documents" aria-hidden="true" />,
+    children: props.commonUseList.slice(0, 5).map(file => ({
       label: file.fileShowName,
       key: `common-${file.id}`,
       icon: () => (
         <NIcon size={16} aria-hidden="true">
-          {file.fileType === 'dir' ? <Icon icon="ion:-folder" aria-hidden="true" /> : <Icon icon="ion:-document-lock-outline" aria-hidden="true" />}
+          {file.fileType === 'dir' ? (
+            <Icon icon="ion:-folder" aria-hidden="true" />
+          ) : (
+            <Icon icon="ion:-document-lock-outline" aria-hidden="true" />
+          )}
         </NIcon>
       )
     }))
@@ -125,14 +123,14 @@ const menuOptions = computed<MenuOption[]>(() => [
 // 处理菜单点击
 function handleMenuUpdate(key: string) {
   currentKey.value = key;
-  
+
   // 常用文件夹项
   if (key.startsWith('common-')) {
     const fileId = key.replace('common-', '');
     emit('getIntoFolder', fileId);
     return;
   }
-  
+
   emit('menuChange', key);
 }
 
@@ -176,17 +174,17 @@ defineExpose({
     <div class="menu-header">
       <span class="header-title">文件管理</span>
     </div>
-    
+
     <NMenu
+      v-model:value="currentKey"
       :options="menuOptions"
       :indent="20"
       :collapsed-icon-size="20"
       :collapsed-width="60"
       :collapsed="false"
-      v-model:value="currentKey"
       @update:value="handleMenuUpdate"
     />
-    
+
     <div class="menu-footer">
       <NTooltip trigger="hover">
         <template #trigger>
@@ -210,18 +208,18 @@ defineExpose({
   background: rgb(var(--container-bg-color));
   border-radius: 12px;
   overflow: hidden;
-  
+
   .menu-header {
     padding: 16px;
     border-bottom: 1px solid #f0f0f0;
-    
+
     .header-title {
       font-size: 16px;
       font-weight: 600;
       color: #333;
     }
   }
-  
+
   .menu-footer {
     margin-top: auto;
     padding: 12px;

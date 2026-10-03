@@ -1,11 +1,11 @@
-﻿/**
+/**
  * 商品管理类型定义
  * FlowEngine 社区 OA 模块 - 商品管理
  * 基于前端 product.js + price.js API 设计
  * 生成时间：2026-04-02
  */
 
-/** 商品列表项*/
+/** 商品列表项 */
 export interface ProductItem {
   id?: string;
   productName?: string;
@@ -71,7 +71,7 @@ export interface ProductSaveParams {
   buttons?: ProductButton[];
 }
 
-/** 商品列表项*/
+/** 商品列表项 */
 export interface PriceItem {
   priceId?: string;
   id?: string;
@@ -149,14 +149,14 @@ export interface PriceSaveParams {
   copywriting?: ProductCopywriting;
 }
 
-/** 订单状态枚举*/
+/** 订单状态枚举 */
 export const ORDER_STATE = {
-  PENDING: 0,   // 待支付
-  PAID: 1,      // 已支付
-  REFUNDED: 3,  // 已退款
+  PENDING: 0, // 待支付
+  PAID: 1, // 已支付
+  REFUNDED: 3 // 已退款
 } as const;
 
-/** 订单项*/
+/** 订单项 */
 export interface OrderItem {
   orderId?: string;
   priceId?: string;
@@ -186,7 +186,7 @@ export interface OrderItem {
   oaProductOrderRefund?: RefundItem[];
 }
 
-/** 核销项*/
+/** 核销项 */
 export interface WriteOffItem {
   id?: string;
   orderId?: string;
@@ -263,7 +263,7 @@ export interface PriceLogItem {
   createDate?: string;
 }
 
-/** 交易流水项*/
+/** 交易流水项 */
 export interface TradeItem {
   payOrder?: string;
   orderId?: string;
@@ -315,7 +315,7 @@ export interface ProductCategorySaveParams {
  * ========== 商品项（ProductItem）类型定义==========
  */
 
-/** 商品项列表*/
+/** 商品项列表 */
 export interface ProductItem {
   id?: string;
   name?: string;
@@ -338,7 +338,7 @@ export interface ProductItem {
   updateBy?: string;
 }
 
-/** 商品项查询参数*/
+/** 商品项查询参数 */
 export interface ProductItemQuery {
   pageNum?: number;
   pageSize?: number;
@@ -348,7 +348,7 @@ export interface ProductItemQuery {
   status?: number;
 }
 
-/** 商品项保存参数*/
+/** 商品项保存参数 */
 export interface ProductItemSaveParams {
   id?: string;
   name: string;

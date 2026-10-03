@@ -1,23 +1,40 @@
 <script setup lang="ts">
 /**
  * 会议分享组件 - 100%对齐j前端
- * 
+ *
  * 功能清单（与j前端完全一致）：
  * 1. 选择分享人员（多选）
  * 2. 选择分享类型：发到聊天、系统信息、短信通知
- * 
+ *
  * @author chenweihua (对齐j前端 meetingShare.vue)
  */
-import { ref, reactive, computed, watch } from 'vue';
-import { NModal, NForm, NFormItem, NButton, NSpace, NIcon, NAvatar, NCheckboxGroup, NCheckbox, useMessage } from 'naive-ui';
-
+import { computed, reactive, ref, watch } from 'vue';
 import {
-  fetchMeetingShare,
-  type TaskMember
-} from '@/service/api/oa';
+  NAvatar,
+  NButton,
+  NCheckbox,
+  NCheckboxGroup,
+  NForm,
+  NFormItem,
+  NIcon,
+  NModal,
+  NSpace,
+  useMessage
+} from 'naive-ui';
+import { type TaskMember, fetchMeetingShare } from '@/service/api/oa';
 
 // 引入选择器组件
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
+
+const props = withDefaults(defineProps<Props>(), {
+  show: false,
+  meetingId: null
+});
+
+const emit = defineEmits<{
+  (e: 'update:show', value: boolean): void;
+  (e: 'success'): void;
+}>();
 
 // 消息实例
 const message = useMessage();
@@ -31,22 +48,12 @@ interface Props {
   meetingId?: string | null;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  show: false,
-  meetingId: null
-});
-
-const emit = defineEmits<{
-  (e: 'update:show', value: boolean): void;
-  (e: 'success'): void;
-}>();
-
 // ==================== 状态定义 ====================
 
 /** 弹窗显示状态 */
 const modalShow = computed({
   get: () => props.show,
-  set: (val) => emit('update:show', val)
+  set: val => emit('update:show', val)
 });
 
 /** 确认加载状态 */
@@ -83,12 +90,12 @@ const shareTypeChecked = computed({
       '4': type.includes('4')
     };
   },
-  set: (val) => {
+  set: val => {
     const types: string[] = [];
     if (val['1']) types.push('1');
     if (val['2,3']) types.push('2', '3');
     if (val['4']) types.push('4');
-    const uniqueTypes = [...new Set(types)].sort((a, b) => parseInt(a) - parseInt(b));
+    const uniqueTypes = [...new Set(types)].sort((a, b) => Number.parseInt(a) - Number.parseInt(b));
     shareType.value = uniqueTypes.join(',');
   }
 });
@@ -119,9 +126,9 @@ async function handleSubmit() {
     message.error('请选择分享类型！');
     return;
   }
-  
+
   confirmLoading.value = true;
-  
+
   try {
     const data = {
       meetingId: meetingId.value,
@@ -130,7 +137,7 @@ async function handleSubmit() {
       shareType: shareType.value,
       userIds: userList.value.map(u => u.id)
     };
-    
+
     await fetchMeetingShare(data);
     message.success('分享成功！');
     modalShow.value = false;
@@ -182,15 +189,18 @@ defineExpose({
 });
 
 /** 监听 props.meetingId 变化，自动加载数据 */
-watch(() => props.meetingId, (val) => {
-  if (val) {
-    handleShow(val);
+watch(
+  () => props.meetingId,
+  val => {
+    if (val) {
+      handleShow(val);
+    }
   }
-});
+);
 </script>
 
 <template>
-  <n-modal
+  <NModal
     v-model:show="modalShow"
     preset="dialog"
     title="会议分享"
@@ -200,59 +210,41 @@ watch(() => props.meetingId, (val) => {
     @positive-click="handleSubmit"
     @negative-click="handleCancel"
   >
-    <n-form label-placement="left" label-width="80">
+    <NForm label-placement="left" label-width="80">
       <!-- 分享人员 -->
-      <n-form-item label="分享人员">
-        <n-space vertical align="start">
-          <n-space>
-            <div 
-              v-for="(u, index) in userList" 
-              :key="u.id" 
-              class="user-avatar"
-            >
-              <n-avatar :src="u.photo" round :size="40" />
+      <NFormItem label="分享人员">
+        <NSpace vertical align="start">
+          <NSpace>
+            <div v-for="(u, index) in userList" :key="u.id" class="user-avatar">
+              <NAvatar :src="u.photo" round :size="40" />
               <div>{{ u.name }}</div>
-              <n-button 
-                text 
-                type="error" 
-                size="tiny"
-                @click="handleRemoveUser(index)"
-              >
-                移除
-              </n-button>
+              <NButton text type="error" size="tiny" @click="handleRemoveUser(index)">移除</NButton>
             </div>
-            <n-button circle @click="handleOpenUserSelector">
+            <NButton circle @click="handleOpenUserSelector">
               <template #icon>
-                <n-icon :component="AddOutline" aria-hidden="true" />
+                <NIcon :component="AddOutline" aria-hidden="true" />
               </template>
-            </n-button>
-          </n-space>
-          <n-text depth="3" style="font-size: 12px">
-            点击 + 选择分享人员
-          </n-text>
-        </n-space>
-      </n-form-item>
+            </NButton>
+          </NSpace>
+          <NText depth="3" style="font-size: 12px">点击 + 选择分享人员</NText>
+        </NSpace>
+      </NFormItem>
 
       <!-- 分享类型 -->
-      <n-form-item label="分享类型">
-        <n-checkbox-group v-model:value="shareTypeChecked">
-          <n-space>
-            <n-checkbox value="1" label="发到聊天" />
-            <n-checkbox value="2,3" label="系统信息" />
-            <n-checkbox value="4" label="短信通知" />
-          </n-space>
-        </n-checkbox-group>
-      </n-form-item>
-    </n-form>
+      <NFormItem label="分享类型">
+        <NCheckboxGroup v-model:value="shareTypeChecked">
+          <NSpace>
+            <NCheckbox value="1" label="发到聊天" />
+            <NCheckbox value="2,3" label="系统信息" />
+            <NCheckbox value="4" label="短信通知" />
+          </NSpace>
+        </NCheckboxGroup>
+      </NFormItem>
+    </NForm>
 
     <!-- 用户选择器组件（集成新系统） -->
-    <UserSelector
-      ref="userSelectorRef"
-      :limit="0"
-      @confirm="handleUserConfirm"
-      @cancel="() => {}"
-    />
-  </n-modal>
+    <UserSelector ref="userSelectorRef" :limit="0" @confirm="handleUserConfirm" @cancel="() => {}" />
+  </NModal>
 </template>
 
 <style scoped>

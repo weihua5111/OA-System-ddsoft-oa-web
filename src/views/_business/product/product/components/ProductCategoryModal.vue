@@ -4,13 +4,37 @@
  * @author chenweihua
  * @description 产品分类的增删改查管理
  */
-import { ref, reactive, watch, h } from 'vue';
-import { NModal, NCard, NTree, NButton, NInput, NSpace, NIcon, NForm, NFormItem, NSelect, NPopconfirm, useMessage, NSpin, NEmpty, NGrid, NGi } from 'naive-ui';
-import type { TreeOption, SelectOption } from 'naive-ui';
-
-
+import { h, reactive, ref, watch } from 'vue';
+import {
+  NButton,
+  NCard,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTree,
+  useMessage
+} from 'naive-ui';
+import type { SelectOption, TreeOption } from 'naive-ui';
 import type { ProductCategory } from '@/types/api/product';
 import { $t } from '@/locales';
+
+const props = withDefaults(defineProps<Props>(), {
+  visible: false,
+  operateType: 'add',
+  categoryData: null,
+  categoryTree: () => []
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'ProductCategoryModal'
@@ -28,15 +52,6 @@ interface Emits {
   (e: 'submitted', data: ProductCategory): void;
   (e: 'delete', id: string): void;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  visible: false,
-  operateType: 'add',
-  categoryData: null,
-  categoryTree: () => []
-});
-
-const emit = defineEmits<Emits>();
 
 const message = useMessage();
 
@@ -62,9 +77,7 @@ const categoryOptions = computedSelectOptions();
 
 // 计算分类选项（排除自己和子分类）
 function computedSelectOptions(): SelectOption[] {
-  const options: SelectOption[] = [
-    { label: $t('page.product.rootCategory'), value: '' }
-  ];
+  const options: SelectOption[] = [{ label: $t('page.product.rootCategory'), value: '' }];
 
   function traverse(nodes: ProductCategory[], level = 0) {
     for (const node of nodes) {
@@ -88,7 +101,7 @@ function computedSelectOptions(): SelectOption[] {
 // 监听 visible 变化
 watch(
   () => props.visible,
-  (val) => {
+  val => {
     if (val) {
       initForm();
     }
@@ -170,7 +183,7 @@ function getNodePath(id: string, nodes: ProductCategory[], path: string[] = []):
 
 // 转换为树组件需要的格式
 function transformToTreeOptions(nodes: ProductCategory[], level = 0): TreeOption[] {
-  return nodes.map((node) => ({
+  return nodes.map(node => ({
     key: node.id,
     label: node.name,
     children: node.children ? transformToTreeOptions(node.children, level + 1) : undefined,
@@ -255,31 +268,31 @@ function handleAddCategory() {
 </script>
 
 <template>
-  <n-modal
+  <NModal
     :show="visible"
     :mask-closable="false"
     preset="card"
     :title="$t('page.product.categoryManage')"
     style="width: 900px; max-width: 95vw"
     :segmented="{ content: true, footer: true }"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="val => emit('update:visible', val)"
   >
-    <n-grid :cols="2" :x-gap="24" class="category-grid">
+    <NGrid :cols="2" :x-gap="24" class="category-grid">
       <!-- 左侧：分类树 -->
-      <n-gi>
-        <n-card :title="$t('page.product.categoryList')" size="small" class="category-tree-card">
+      <NGi>
+        <NCard :title="$t('page.product.categoryList')" size="small" class="category-tree-card">
           <template #header-extra>
-            <n-button size="small" type="primary" @click="handleAddCategory">
+            <NButton size="small" type="primary" @click="handleAddCategory">
               <template #icon>
-                <n-icon aria-hidden="true"><add-icon /></n-icon>
+                <NIcon aria-hidden="true"><AddIcon /></NIcon>
               </template>
               {{ $t('common.add') }}
-            </n-button>
+            </NButton>
           </template>
 
-          <n-spin :show="loading">
+          <NSpin :show="loading">
             <div v-if="categoryTree && categoryTree.length > 0">
-              <n-tree
+              <NTree
                 :data="transformToTreeOptions(categoryTree)"
                 :expanded-keys="expandedKeys"
                 :selected-keys="selectedKeys"
@@ -288,88 +301,83 @@ function handleAddCategory() {
                 expand-on-click
                 virtual-scroll
                 :max-height="400"
-                @update:expanded-keys="(keys) => (expandedKeys = keys)"
+                @update:expanded-keys="keys => (expandedKeys = keys)"
                 @update:selected-keys="handleSelect"
               >
                 <template #render-label="{ option }">
                   <span class="tree-node-label">{{ option.label }}</span>
                 </template>
-              </n-tree>
+              </NTree>
             </div>
-            <n-empty v-else :description="$t('common.noData')" />
-          </n-spin>
-        </n-card>
-      </n-gi>
+            <NEmpty v-else :description="$t('common.noData')" />
+          </NSpin>
+        </NCard>
+      </NGi>
 
       <!-- 右侧：分类表单 -->
-      <n-gi>
-        <n-card :title="$t('page.product.categoryForm')" size="small" class="category-form-card">
-          <n-form
+      <NGi>
+        <NCard :title="$t('page.product.categoryForm')" size="small" class="category-form-card">
+          <NForm
             ref="formRef"
             :model="formData"
             label-placement="left"
             label-width="100"
             require-mark-placement="right-hanging"
           >
-            <n-form-item :label="$t('page.product.categoryName')" path="name">
-              <n-input
+            <NFormItem :label="$t('page.product.categoryName')" path="name">
+              <NInput
                 v-model:value="formData.name"
                 :placeholder="$t('page.product.categoryNamePlaceholder')"
                 maxlength="50"
                 show-count
               />
-            </n-form-item>
+            </NFormItem>
 
-            <n-form-item :label="$t('page.product.parentCategory')">
-              <n-select
+            <NFormItem :label="$t('page.product.parentCategory')">
+              <NSelect
                 v-model:value="formData.parentId"
                 :options="categoryOptions"
                 :placeholder="$t('page.product.selectParentCategory')"
                 clearable
               />
-            </n-form-item>
+            </NFormItem>
 
-            <n-form-item :label="$t('page.product.sort')">
-              <n-input-number
-                v-model:value="formData.sort"
-                :min="0"
-                :max="9999"
-                style="width: 100%"
-              />
-            </n-form-item>
+            <NFormItem :label="$t('page.product.sort')">
+              <NInputNumber v-model:value="formData.sort" :min="0" :max="9999" style="width: 100%" />
+            </NFormItem>
 
-            <n-form-item :label="$t('page.product.status')">
-              <n-select
+            <NFormItem :label="$t('page.product.status')">
+              <NSelect
                 v-model:value="formData.status"
                 :options="[
                   { label: $t('common.enable'), value: 1 },
                   { label: $t('common.disable'), value: 0 }
                 ]"
               />
-            </n-form-item>
+            </NFormItem>
 
-            <n-form-item :label="$t('page.product.remark')">
-              <n-input
+            <NFormItem :label="$t('page.product.remark')">
+              <NInput
                 v-model:value="formData.remark"
                 type="textarea"
                 :placeholder="$t('page.product.remarkPlaceholder')"
                 :rows="3"
               />
-            </n-form-item>
-          </n-form>
-        </n-card>
-      </n-gi>
-    </n-grid>
+            </NFormItem>
+          </NForm>
+        </NCard>
+      </NGi>
+    </NGrid>
 
     <template #footer>
       <div class="modal-footer">
-        <n-button @click="handleClose">{{ $t('common.cancel') }}</n-button>
-        <n-button type="primary" :loading="submitting" @click="handleSubmit">
+        <NButton @click="handleClose">{{ $t('common.cancel') }}</NButton>
+        <NButton type="primary" :loading="submitting" @click="handleSubmit">
           {{ $t('common.submit') }}
-        </n-button>
+        </NButton>
       </div>
     </template>
-  </n-modal>
+  </NModal>
 </template>
 
 <style scoped>

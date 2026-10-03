@@ -4,14 +4,13 @@
  * 对应j前端 taskMini/viewWeek.vue
  */
 import { defineOptions } from 'vue';
-import { ref, onMounted, computed } from 'vue';
-import { NCard, NDataTable, NButton, NSpace, NInput, NSelect, NDatePicker, NTag, NIcon, useMessage } from 'naive-ui';
-
-import { $t } from '@/locales';
+import { computed, onMounted, ref } from 'vue';
+import { NButton, NCard, NDataTable, NDatePicker, NIcon, NInput, NSelect, NSpace, NTag, useMessage } from 'naive-ui';
+import { fetchTaskMiniExport, fetchTaskMiniWeek } from '@/service/api/oa';
 import { useTaskMiniStore } from '@/store/modules/taskMini';
-import { fetchTaskMiniWeek, fetchTaskMiniExport } from '@/service/api/oa';
-import TaskMiniDetails from './taskDetails.vue';
+import { $t } from '@/locales';
 import UserSelector from '@/components/UserSelector.vue';
+import TaskMiniDetails from './taskDetails.vue';
 
 defineOptions({ name: 'TaskMiniViewWeek' });
 
@@ -208,7 +207,7 @@ function handleDateChange(date: number | null, dateString: string) {
     let weekDate = dateString.substring(0, idx);
     if (weekDate.length === 6) {
       const idx2 = weekDate.lastIndexOf('-');
-      weekDate = weekDate.substring(0, idx2) + '0' + weekDate.substring(idx2);
+      weekDate = `${weekDate.substring(0, idx2)}0${weekDate.substring(idx2)}`;
     }
     weekDate = weekDate.split('-');
     searchForm.value.searchYearWeek = weekDate[0] + weekDate[1];
@@ -328,19 +327,9 @@ async function handleExport() {
           @click="handleSelectCreateUser"
         />
 
-        <NInput
-          :value="searchMember"
-          placeholder="办理人"
-          readonly
-          style="width: 140px"
-          @click="handleSelectHandler"
-        />
+        <NInput :value="searchMember" placeholder="办理人" readonly style="width: 140px" @click="handleSelectHandler" />
 
-        <NDatePicker
-          type="week"
-          clearable
-          @update:value="handleDateChange"
-        />
+        <NDatePicker type="week" clearable @update:value="handleDateChange" />
 
         <NSelect
           v-model:value="searchForm.type"
@@ -377,14 +366,13 @@ async function handleExport() {
           @update:value="handleEmergenryChange"
         />
 
-        <NButton type="primary" @click="handleExport">
-          导出
-        </NButton>
+        <NButton type="primary" @click="handleExport">导出</NButton>
       </NSpace>
     </NCard>
 
     <div class="week-header">
-      周工作安排表<span>（{{ weekString }}）</span>
+      周工作安排表
+      <span>（{{ weekString }}）</span>
     </div>
 
     <NCard>
@@ -404,8 +392,12 @@ async function handleExport() {
           <div
             class="task-title"
             :style="{ color: row.color }"
+            role="button"
+            tabindex="0"
             @click="handleDetail(row)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             {{ row.title }}
           </div>
         </template>
@@ -422,11 +414,7 @@ async function handleExport() {
     <TaskMiniDetails ref="detailsRef" />
 
     <!-- 用户选择器 -->
-    <UserSelector
-      ref="userSelectorRef"
-      :limit="1"
-      @ok="handleUserSelected"
-    />
+    <UserSelector ref="userSelectorRef" :limit="1" @ok="handleUserSelected" />
   </div>
 </template>
 

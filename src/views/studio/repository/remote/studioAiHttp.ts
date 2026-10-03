@@ -63,10 +63,7 @@ export async function createStudioAiProvider(body: AiProviderUpsertRequest): Pro
 }
 
 /** 管理端：更新供应商（apiKey 留空表示不替换） */
-export async function updateStudioAiProvider(
-  id: string,
-  body: AiProviderUpsertRequest
-): Promise<AiProviderConfigView> {
+export async function updateStudioAiProvider(id: string, body: AiProviderUpsertRequest): Promise<AiProviderConfigView> {
   return unwrap(
     request<AiProviderConfigView>({
       url: `${BASE}/providers/${id}`,

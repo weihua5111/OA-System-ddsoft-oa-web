@@ -2,17 +2,17 @@
  * 面板排名组件测试
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createMockResponse } from './mocks';
 
 vi.mock('@/service/api/portal', () => ({
-  fetchRankingList: vi.fn(),
+  fetchRankingList: vi.fn()
 }));
 
 const mockRankingData = [
   { id: '1', name: '用户A', score: 100, rank: 1 },
   { id: '2', name: '用户B', score: 90, rank: 2 },
-  { id: '3', name: '用户C', score: 80, rank: 3 },
+  { id: '3', name: '用户C', score: 80, rank: 3 }
 ];
 
 describe('面板排名 - 数据加载', () => {

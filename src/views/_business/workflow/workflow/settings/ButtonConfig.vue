@@ -11,12 +11,30 @@
  * 6. 应用选择器弹窗集成
  */
 import { defineOptions } from 'vue';
-import { ref, onMounted } from 'vue';
-import { NCard, NForm, NFormItem, NInput, NButton, NSpace, NSwitch, NSelect, useMessage, NGrid, NGi, NDivider } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NSelect,
+  NSpace,
+  NSwitch,
+  useMessage
+} from 'naive-ui';
+import { request } from '@/service/request';
 import Icon from '@/components/common/Icon.vue';
 import AppSelector from '@/views/_business/workflow/workflow/components/Selector/AppSelector.vue';
-import { request } from '@/service/request';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  (e: 'success'): void;
+}>();
 
 defineOptions({ name: 'ButtonConfig' });
 
@@ -89,12 +107,6 @@ interface Props {
   flowData?: FlowDefinition;
 }
 
-const props = defineProps<Props>();
-
-const emit = defineEmits<{
-  (e: 'success'): void;
-}>();
-
 const message = useMessage();
 
 // ==================== 状态 ====================
@@ -122,9 +134,7 @@ const actionList = ref<ActionButton[]>([
 ]);
 
 /** 自定义按钮列表 - 对应j前端 buttonList */
-const buttonList = ref<CustomButton[]>([
-  { value: false, label: '', scene: '0', type: '0', default: true }
-]);
+const buttonList = ref<CustomButton[]>([{ value: false, label: '', scene: '0', type: '0', default: true }]);
 
 /** 头部位置 - 对应j前端 headPosition */
 const headPosition = ref('center');
@@ -178,7 +188,7 @@ async function getConfig() {
   loading.value = true;
   try {
     const res = await request<FlowDefinition>({
-      url: '/workflow/instance/' + instanceId,
+      url: `/workflow/instance/${instanceId}`,
       method: 'get'
     });
 
@@ -366,11 +376,7 @@ onMounted(() => {
         <span style="min-width: 60px; margin-right: 10px">
           {{ item.key === 'allView' ? '全部' : item.key === 'view' ? '已完成' : '' }}
         </span>
-        <NInput
-          v-model:value="item.label"
-          :placeholder="item.placeholder"
-          style="width: 200px"
-        />
+        <NInput v-model:value="item.label" :placeholder="item.placeholder" style="width: 200px" />
       </div>
     </div>
 
@@ -384,12 +390,7 @@ onMounted(() => {
         <div style="display: flex; align-items: center; margin-bottom: 12px">
           <NSwitch v-model:value="item.value" style="margin-right: 10px" />
           <span style="font-weight: 500; margin-right: 10px">按钮{{ index + 1 }}</span>
-          <NButton
-            v-if="index === 0"
-            text
-            type="primary"
-            @click="copyCustomButton(index)"
-          >
+          <NButton v-if="index === 0" text type="primary" @click="copyCustomButton(index)">
             <Icon icon="material-symbols:content-copy" aria-hidden="true" />
             复制
           </NButton>
@@ -408,36 +409,21 @@ onMounted(() => {
         <NGrid :cols="4" :x-gap="12" :y-gap="12">
           <NGi>
             <NFormItem label="按钮文案" label-placement="top">
-              <NInput
-                v-model:value="item.label"
-                placeholder="请输入按钮文案"
-              />
+              <NInput v-model:value="item.label" placeholder="请输入按钮文案" />
             </NFormItem>
           </NGi>
           <NGi>
             <NFormItem label="选择场景" label-placement="top">
-              <NSelect
-                v-model:value="item.scene"
-                :options="sceneOptions"
-                placeholder="请选择"
-              />
+              <NSelect v-model:value="item.scene" :options="sceneOptions" placeholder="请选择" />
             </NFormItem>
           </NGi>
           <NGi>
             <NFormItem label="类型" label-placement="top">
-              <NSelect
-                v-model:value="item.type"
-                :options="typeOptions"
-                placeholder="请选择"
-              />
+              <NSelect v-model:value="item.type" :options="typeOptions" placeholder="请选择" />
             </NFormItem>
           </NGi>
           <NGi>
-            <NFormItem
-              v-if="item.type === '0'"
-              label="选择应用"
-              label-placement="top"
-            >
+            <NFormItem v-if="item.type === '0'" label="选择应用" label-placement="top">
               <NInput
                 v-model:value="item.appName"
                 placeholder="点击选择应用"
@@ -446,22 +432,15 @@ onMounted(() => {
                 @click="handleSelectApp(index)"
               />
             </NFormItem>
-            <NFormItem
-              v-else-if="item.type === '1'"
-              label="URL地址"
-              label-placement="top"
-            >
-              <NInput
-                v-model:value="item.url"
-                placeholder="请输入URL地址"
-              />
+            <NFormItem v-else-if="item.type === '1'" label="URL地址" label-placement="top">
+              <NInput v-model:value="item.url" placeholder="请输入URL地址" />
             </NFormItem>
           </NGi>
         </NGrid>
       </div>
 
       <!-- 添加按钮 -->
-      <NButton type="primary" dashed @click="addCustomButton" style="margin-top: 12px">
+      <NButton type="primary" dashed style="margin-top: 12px" @click="addCustomButton">
         <template #icon>
           <Icon icon="material-symbols:add" aria-hidden="true" />
         </template>
@@ -474,39 +453,24 @@ onMounted(() => {
       <NGrid :cols="3" :x-gap="12">
         <NGi>
           <NFormItem label="头部位置" label-placement="top">
-            <NSelect
-              v-model:value="headPosition"
-              :options="headPositionOptions"
-              placeholder="请选择"
-            />
+            <NSelect v-model:value="headPosition" :options="headPositionOptions" placeholder="请选择" />
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem label="页面上下间距" label-placement="top">
-            <NInput
-              v-model:value="upAndDownSpacing"
-              placeholder="如: 10px"
-            />
+            <NInput v-model:value="upAndDownSpacing" placeholder="如: 10px" />
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem label="圆角度" label-placement="top">
-            <NInput
-              v-model:value="originalAngle"
-              placeholder="如: 8px"
-            />
+            <NInput v-model:value="originalAngle" placeholder="如: 8px" />
           </NFormItem>
         </NGi>
       </NGrid>
     </div>
 
     <!-- 保存按钮 - 对应j前端 -->
-    <NButton
-      type="primary"
-      size="large"
-      :loading="saveLoading"
-      @click="onSave"
-    >
+    <NButton type="primary" size="large" :loading="saveLoading" @click="onSave">
       <template #icon>
         <Icon icon="material-symbols:save" aria-hidden="true" />
       </template>
@@ -517,7 +481,7 @@ onMounted(() => {
     <AppSelector
       :visible="appSelectorVisible"
       :limit="1"
-      @update:visible="(val: boolean) => appSelectorVisible = val"
+      @update:visible="(val: boolean) => (appSelectorVisible = val)"
       @confirm="handleAppSelected"
     />
   </div>

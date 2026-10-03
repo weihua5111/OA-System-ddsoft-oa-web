@@ -2,24 +2,10 @@
 /**
  * SQL查询结果表格组件
  */
-import { ref, computed, h } from 'vue';
-import { NDataTable, NTag, NButton, NInput, NSpace, NPagination, NEmpty, NSpin, NCard } from 'naive-ui';
+import { computed, h, ref } from 'vue';
+import { NButton, NCard, NDataTable, NEmpty, NInput, NPagination, NSpace, NSpin, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import type { SqlResultData } from '../types';
-
-defineOptions({
-  name: 'ResultTable'
-});
-
-interface Props {
-  data: SqlResultData | null;
-  loading?: boolean;
-  total?: number;
-  page?: number;
-  pageSize?: number;
-}
 
 const props = withDefaults(defineProps<Props>(), {
   data: null,
@@ -34,6 +20,18 @@ const emit = defineEmits<{
   (e: 'page-size-change', pageSize: number): void;
 }>();
 
+defineOptions({
+  name: 'ResultTable'
+});
+
+interface Props {
+  data: SqlResultData | null;
+  loading?: boolean;
+  total?: number;
+  page?: number;
+  pageSize?: number;
+}
+
 /** 搜索关键字 */
 const searchKeyword = ref('');
 
@@ -44,8 +42,7 @@ const filteredColumns = computed(() => {
 
   const keyword = searchKeyword.value.toLowerCase();
   return props.data.columns.filter(
-    col => col.name?.toLowerCase().includes(keyword) ||
-           col.comment?.toLowerCase().includes(keyword)
+    col => col.name?.toLowerCase().includes(keyword) || col.comment?.toLowerCase().includes(keyword)
   );
 });
 
@@ -63,8 +60,7 @@ const filteredRows = computed(() => {
   return props.data.rows.filter(row => {
     return displayColumnNames.value.some(colName => {
       const value = row[colName];
-      return value !== null && value !== undefined &&
-             String(value).toLowerCase().includes(keyword);
+      return value !== null && value !== undefined && String(value).toLowerCase().includes(keyword);
     });
   });
 });
@@ -85,7 +81,7 @@ const columns = computed<DataTableColumns<Record<string, any>>>(() => {
         return h('span', { class: 'text-gray-400' }, 'NULL');
       }
       if (typeof value === 'boolean') {
-        return h(NTag, { size: 'small', type: value ? 'success' : 'default' }, () => value ? 'true' : 'false');
+        return h(NTag, { size: 'small', type: value ? 'success' : 'default' }, () => (value ? 'true' : 'false'));
       }
       if (typeof value === 'number') {
         return h('span', { class: 'text-blue-500 font-mono' }, String(value));
@@ -130,12 +126,8 @@ const emptyDescription = computed(() => {
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-12px">
           <span class="font-medium">查询结果</span>
-          <NTag v-if="data" size="small" type="info">
-            {{ data.total || filteredRows.length }} 行
-          </NTag>
-          <NTag v-if="data?.columns" size="small" type="success">
-            {{ data.columns.length }} 列
-          </NTag>
+          <NTag v-if="data" size="small" type="info">{{ data.total || filteredRows.length }} 行</NTag>
+          <NTag v-if="data?.columns" size="small" type="success">{{ data.columns.length }} 列</NTag>
         </div>
         <div v-if="data?.columns?.length" class="flex items-center gap-8px">
           <NInput
@@ -154,7 +146,7 @@ const emptyDescription = computed(() => {
     </template>
 
     <NSpin :show="loading">
-      <div v-if="!data && !loading" class="flex-center h-200px">
+      <div v-if="!data && !loading" class="h-200px flex-center">
         <NEmpty :description="emptyDescription" />
       </div>
 
@@ -172,7 +164,7 @@ const emptyDescription = computed(() => {
         />
       </div>
 
-      <div v-else class="flex-center h-200px">
+      <div v-else class="h-200px flex-center">
         <NEmpty :description="emptyDescription" />
       </div>
     </NSpin>

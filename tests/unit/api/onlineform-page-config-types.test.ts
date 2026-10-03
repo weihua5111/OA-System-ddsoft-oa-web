@@ -2,16 +2,16 @@
  * 页面配置类型测试
  * @description 测试 onlineform/page-config-types.ts 中的类型定义
  */
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type {
-  PageConfig,
-  PageConfigQuery,
-  PageConfigPageResult,
-  PageComponentTemplate,
-  ComponentTree,
-  ComponentPosition,
   ComponentItem,
-  PageLayoutConfig,
+  ComponentPosition,
+  ComponentTree,
+  PageComponentTemplate,
+  PageConfig,
+  PageConfigPageResult,
+  PageConfigQuery,
+  PageLayoutConfig
 } from '@/service/api/onlineform/page-config-types';
 
 describe('PageConfig 类型定义', () => {
@@ -21,7 +21,7 @@ describe('PageConfig 类型定义', () => {
       pageName: '测试页面',
       configType: 'layout',
       configData: '{}',
-      configDesc: '页面配置描述',
+      configDesc: '页面配置描述'
     };
     expect(config.pageCode).toBe('page-001');
     expect(config.pageName).toBe('测试页面');
@@ -39,7 +39,7 @@ describe('PageConfig 类型定义', () => {
       createTime: '2024-01-01 00:00:00',
       updateBy: 'admin',
       updateTime: '2024-01-01 00:00:00',
-      remark: '备注',
+      remark: '备注'
     };
     expect(config.id).toBe('config-1');
     expect(config.createBy).toBe('admin');
@@ -56,7 +56,7 @@ describe('PageConfigQuery 类型定义', () => {
       pageNum: 1,
       pageSize: 20,
       orderByColumn: 'createTime',
-      isAsc: 'desc',
+      isAsc: 'desc'
     };
     expect(query.pageCode).toBe('search-code');
     expect(query.pageNum).toBe(1);
@@ -74,7 +74,7 @@ describe('PageConfigPageResult 类型定义', () => {
       records: [],
       total: 0,
       pageNum: 1,
-      pageSize: 10,
+      pageSize: 10
     };
     expect(result.pageNum).toBe(1);
     expect(result.pageSize).toBe(10);
@@ -91,7 +91,7 @@ describe('PageComponentTemplate 类型定义', () => {
       propsSchema: '{}',
       category: 'func',
       icon: 'icon-url',
-      sortNo: 1,
+      sortNo: 1
     };
     expect(template.componentCode).toBe('button');
     expect(template.componentName).toBe('按钮组件');
@@ -100,11 +100,11 @@ describe('PageComponentTemplate 类型定义', () => {
 
   it('应该支持分类类型', () => {
     const categories: PageComponentTemplate['category'][] = ['layout', 'content', 'chart', 'func', 'other'];
-    categories.forEach((cat) => {
+    categories.forEach(cat => {
       const template: PageComponentTemplate = {
         componentCode: 'test',
         componentName: '测试',
-        category: cat,
+        category: cat
       };
       expect(template.category).toBe(cat);
     });
@@ -116,7 +116,7 @@ describe('ComponentTree 类型定义', () => {
     const tree: ComponentTree = {
       key: 'layout',
       label: '布局组件',
-      children: [],
+      children: []
     };
     expect(tree.key).toBe('layout');
     expect(tree.label).toBe('布局组件');
@@ -128,8 +128,8 @@ describe('ComponentTree 类型定义', () => {
       label: '内容组件',
       children: [
         { componentCode: 'text', componentName: '文本', category: 'content' },
-        { componentCode: 'image', componentName: '图片', category: 'content' },
-      ],
+        { componentCode: 'image', componentName: '图片', category: 'content' }
+      ]
     };
     expect(tree.children).toHaveLength(2);
   });
@@ -141,7 +141,7 @@ describe('ComponentPosition 类型定义', () => {
       row: 0,
       col: 1,
       rowSpan: 2,
-      colSpan: 1,
+      colSpan: 1
     };
     expect(position.row).toBe(0);
     expect(position.col).toBe(1);
@@ -151,7 +151,7 @@ describe('ComponentPosition 类型定义', () => {
   it('应该支持默认跨度', () => {
     const position: ComponentPosition = {
       row: 0,
-      col: 0,
+      col: 0
     };
     expect(position.rowSpan).toBeUndefined();
   });
@@ -163,7 +163,7 @@ describe('ComponentItem 类型定义', () => {
       id: 'item-1',
       type: 'button',
       position: { row: 0, col: 0 },
-      config: { label: '提交', type: 'primary' },
+      config: { label: '提交', type: 'primary' }
     };
     expect(item.id).toBe('item-1');
     expect(item.type).toBe('button');
@@ -178,7 +178,7 @@ describe('PageLayoutConfig 类型定义', () => {
       layout: 'grid',
       columns: 3,
       gap: 10,
-      components: [],
+      components: []
     };
     expect(layout.layout).toBe('grid');
     expect(layout.columns).toBe(3);
@@ -187,10 +187,10 @@ describe('PageLayoutConfig 类型定义', () => {
 
   it('应该支持不同的布局类型', () => {
     const layouts: PageLayoutConfig['layout'][] = ['grid', 'flex', 'stack'];
-    layouts.forEach((layoutType) => {
+    layouts.forEach(layoutType => {
       const layout: PageLayoutConfig = {
         layout: layoutType,
-        components: [],
+        components: []
       };
       expect(layout.layout).toBe(layoutType);
     });
@@ -201,8 +201,8 @@ describe('PageLayoutConfig 类型定义', () => {
       layout: 'flex',
       components: [
         { id: '1', type: 'button', position: { row: 0, col: 0 }, config: {} },
-        { id: '2', type: 'input', position: { row: 0, col: 1 }, config: {} },
-      ],
+        { id: '2', type: 'input', position: { row: 0, col: 1 }, config: {} }
+      ]
     };
     expect(layout.components).toHaveLength(2);
   });

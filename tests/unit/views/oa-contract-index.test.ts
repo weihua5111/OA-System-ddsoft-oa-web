@@ -4,12 +4,12 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ref, reactive, computed } from 'vue';
+import { computed, reactive, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/oa', () => ({
   fetchContractHomeStat: vi.fn(),
-  fetchContractList: vi.fn(),
+  fetchContractList: vi.fn()
 }));
 
 describe('OA Contract - 页面加载测试', () => {
@@ -127,9 +127,9 @@ describe('OA Contract - 合同状态测试', () => {
   it('应正确获取状态标签', () => {
     const getStatusLabel = (status: string) => {
       const map: Record<string, string> = {
-        'signed': '已签署',
-        'draft': '草稿',
-        'pending': '待审批'
+        signed: '已签署',
+        draft: '草稿',
+        pending: '待审批'
       };
       return map[status] || '未知';
     };
@@ -141,9 +141,9 @@ describe('OA Contract - 合同状态测试', () => {
   it('应正确获取状态类型', () => {
     const getStatusType = (status: string) => {
       const map: Record<string, string> = {
-        'signed': 'success',
-        'draft': 'default',
-        'pending': 'warning'
+        signed: 'success',
+        draft: 'default',
+        pending: 'warning'
       };
       return map[status] || 'default';
     };

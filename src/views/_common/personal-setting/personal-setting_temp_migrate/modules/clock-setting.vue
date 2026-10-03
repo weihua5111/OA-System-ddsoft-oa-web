@@ -1,9 +1,22 @@
-﻿<script setup lang="ts">
-import { reactive, ref, computed, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NInputNumber, NSwitch, NButton, NSelect, NTimePicker, NSpace, NSpin } from 'naive-ui';
-
-import { $t } from '@/locales';
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTimePicker
+} from 'naive-ui';
 import { fetchGetCheckInOption, fetchSaveCheckInOption } from '@/service/api/system/personal-setting';
+import { $t } from '@/locales';
 
 defineOptions({
   name: 'ClockSetting'
@@ -13,7 +26,13 @@ const loading = ref(false);
 const saving = ref(false);
 
 const checkInData = reactive<{
-  locList: { position: { formattedAddress: string; longitude: string; latitude: string }; scope: number; userName: string; outsideFlag: boolean; checkInUserList: { user: { id: string } }[] }[];
+  locList: {
+    position: { formattedAddress: string; longitude: string; latitude: string };
+    scope: number;
+    userName: string;
+    outsideFlag: boolean;
+    checkInUserList: { user: { id: string } }[];
+  }[];
   pcUserList: { user: { id: string } }[];
   freeUserList: { user: { id: string } }[];
   checkInGroupOption: { flag: boolean };
@@ -80,7 +99,7 @@ onMounted(() => {
       <template #header>
         <span class="text-16px font-500">{{ $t('page.personalSetting.clock.locationCheckIn') }}</span>
       </template>
-      <div v-for="(item, index) in checkInData.locList" :key="index" class="mb-16px p-16px border border-radius-8px">
+      <div v-for="(item, index) in checkInData.locList" :key="index" class="border-radius-8px mb-16px border p-16px">
         <NGrid :cols="4" :x-gap="16" :y-gap="12">
           <NGi>
             <NFormItem :label="$t('page.personalSetting.clock.checkInLocation')">

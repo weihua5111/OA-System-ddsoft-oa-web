@@ -2,7 +2,7 @@
  * useDict Hook 测试
  * 测试字典数据获取和转换功能
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock 依赖
 vi.mock('@/service/api/system', () => ({
@@ -18,7 +18,7 @@ vi.mock('@/store/modules/dict', () => ({
 }));
 
 vi.mock('@/utils/common', () => ({
-  isNull: vi.fn((val) => val === null || val === undefined || val === '')
+  isNull: vi.fn(val => val === null || val === undefined || val === '')
 }));
 
 describe('useDict', () => {
@@ -79,9 +79,7 @@ describe('useDict', () => {
   describe('getData', () => {
     it('应该从 store 获取已缓存的数据', async () => {
       const { useDictStore } = await import('@/store/modules/dict');
-      const cachedData = [
-        { dictValue: '1', dictLabel: 'Cached Option' }
-      ];
+      const cachedData = [{ dictValue: '1', dictLabel: 'Cached Option' }];
       vi.mocked(useDictStore().getDict).mockReturnValue(cachedData);
 
       const { useDict } = await import('@/hooks/business/dict');
@@ -139,9 +137,7 @@ describe('useDict', () => {
 
       vi.mocked(useDictStore().getDict).mockReturnValue(null);
       vi.mocked(fetchGetDictDataByType).mockResolvedValue({
-        data: [
-          { dictValue: '1', dictLabel: 'dict.test_dict.option1' }
-        ],
+        data: [{ dictValue: '1', dictLabel: 'dict.test_dict.option1' }],
         error: null
       });
 
@@ -267,9 +263,7 @@ describe('useDict', () => {
 
     it('应该处理数字类型值', async () => {
       const { useDictStore } = await import('@/store/modules/dict');
-      const cachedData = [
-        { dictValue: '1', dictLabel: 'Option 1' }
-      ];
+      const cachedData = [{ dictValue: '1', dictLabel: 'Option 1' }];
       vi.mocked(useDictStore().getDict).mockReturnValue(cachedData);
 
       const { useDict } = await import('@/hooks/business/dict');
@@ -292,9 +286,7 @@ describe('useDict', () => {
 
     it('空值时应该返回 undefined', async () => {
       const { useDictStore } = await import('@/store/modules/dict');
-      const cachedData = [
-        { dictValue: '1', dictLabel: 'Option 1' }
-      ];
+      const cachedData = [{ dictValue: '1', dictLabel: 'Option 1' }];
       vi.mocked(useDictStore().getDict).mockReturnValue(cachedData);
 
       const { useDict } = await import('@/hooks/business/dict');

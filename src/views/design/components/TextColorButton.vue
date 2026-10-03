@@ -1,4 +1,13 @@
-﻿<template>
+<script lang="ts" setup>
+defineProps({
+  color: {
+    type: String,
+    required: true
+  }
+});
+</script>
+
+<template>
   <div class="text-color-btn">
     <slot></slot>
     <div class="text-color-block">
@@ -6,15 +15,6 @@
     </div>
   </div>
 </template>
-
-<script lang="ts" setup>
-defineProps({
-  color: {
-    type: String,
-    required: true,
-  },
-})
-</script>
 
 <style lang="scss" scoped>
 .text-color-btn {

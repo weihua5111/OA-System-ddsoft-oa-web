@@ -1,4 +1,4 @@
-﻿import { request } from '@/service/request';
+import { request } from '@/service/request';
 
 /** 菜单类型列表参数 */
 export interface MenuTypeListParams {

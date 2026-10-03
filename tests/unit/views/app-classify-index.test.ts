@@ -4,8 +4,8 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/app-classify', () => ({
   fetchGetAppClassifyList: vi.fn(),
@@ -13,20 +13,20 @@ vi.mock('@/service/api/app-classify', () => ({
   fetchUpdateAppClassifyStatus: vi.fn(),
   fetchUpdateAppClassifySort: vi.fn(),
   fetchExportClassifyConfig: vi.fn(),
-  fetchBatchDeleteAppClassifies: vi.fn(),
+  fetchBatchDeleteAppClassifies: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/app-classify', name: 'appClassify', component: { template: '<div>AppClassify</div>' } },
+  { path: '/app-classify', name: 'appClassify', component: { template: '<div>AppClassify</div>' } }
 ];
 
 const mockClassifyList = {
   code: 200,
   data: [
     { id: 1, name: '分类A', code: 'codeA', status: 0, sort: 1, parentId: 0, children: [] },
-    { id: 2, name: '分类B', code: 'codeB', status: 0, sort: 2, parentId: 0, children: [] },
-  ],
+    { id: 2, name: '分类B', code: 'codeB', status: 0, sort: 2, parentId: 0, children: [] }
+  ]
 };
 
 describe('AppClassify - 页面加载测试', () => {
@@ -50,7 +50,7 @@ describe('AppClassify - 页面加载测试', () => {
     const { fetchGetAppClassifyList } = await import('@/service/api/app-classify');
     (fetchGetAppClassifyList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: [],
+      data: []
     });
 
     const result = await fetchGetAppClassifyList();
@@ -70,7 +70,7 @@ describe('AppClassify - 树形结构测试', () => {
     const flatList = [
       { id: 1, name: '根节点', parentId: 0 },
       { id: 2, name: '子节点1', parentId: 1 },
-      { id: 3, name: '子节点2', parentId: 1 },
+      { id: 3, name: '子节点2', parentId: 1 }
     ];
 
     const buildTree = (list: any[]) => {
@@ -117,7 +117,7 @@ describe('AppClassify - 状态管理测试', () => {
   });
 
   it('应正确处理状态值转换', () => {
-    const getNewStatus = (currentStatus: number) => currentStatus === 0 ? 1 : 0;
+    const getNewStatus = (currentStatus: number) => (currentStatus === 0 ? 1 : 0);
     expect(getNewStatus(0)).toBe(1);
     expect(getNewStatus(1)).toBe(0);
   });
@@ -131,7 +131,7 @@ describe('AppClassify - 排序功能测试', () => {
     const siblings = [
       { id: 1, sort: 1 },
       { id: 2, sort: 2 },
-      { id: 3, sort: 3 },
+      { id: 3, sort: 3 }
     ];
 
     const tempSort = siblings[2].sort;
@@ -146,7 +146,7 @@ describe('AppClassify - 排序功能测试', () => {
     const siblings = [
       { id: 1, sort: 1 },
       { id: 2, sort: 2 },
-      { id: 3, sort: 3 },
+      { id: 3, sort: 3 }
     ];
 
     const tempSort = siblings[0].sort;
@@ -158,7 +158,10 @@ describe('AppClassify - 排序功能测试', () => {
   });
 
   it('应防止边界上移', () => {
-    const siblings = [{ id: 1, sort: 1 }, { id: 2, sort: 2 }];
+    const siblings = [
+      { id: 1, sort: 1 },
+      { id: 2, sort: 2 }
+    ];
     const canMoveUp = (index: number) => index > 0;
 
     expect(canMoveUp(0)).toBe(false);
@@ -166,7 +169,10 @@ describe('AppClassify - 排序功能测试', () => {
   });
 
   it('应防止边界下移', () => {
-    const siblings = [{ id: 1, sort: 1 }, { id: 2, sort: 2 }];
+    const siblings = [
+      { id: 1, sort: 1 },
+      { id: 2, sort: 2 }
+    ];
     const canMoveDown = (index: number, length: number) => index < length - 1;
 
     expect(canMoveDown(0, 2)).toBe(true);
@@ -206,7 +212,7 @@ describe('AppClassify - 搜索功能测试', () => {
     const list = [
       { id: 1, name: '技术分类' },
       { id: 2, name: '产品分类' },
-      { id: 3, name: '技术文档' },
+      { id: 3, name: '技术文档' }
     ];
 
     const filtered = list.filter(item => item.name.includes('技术'));

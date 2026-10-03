@@ -1,4 +1,4 @@
-﻿import type { Router } from 'vue-router';
+import type { Router } from 'vue-router';
 import { useTitle } from '@vueuse/core';
 import { $t } from '@/locales';
 

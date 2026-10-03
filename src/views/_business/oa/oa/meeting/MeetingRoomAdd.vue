@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 会议室新建/编辑组件 - 100%对齐j前端
- * 
+ *
  * 功能清单（与j前端完全一致）：
  * 1. 归属公司选择（树形下拉）
  * 2. 会议室名称输入
@@ -13,20 +13,49 @@
  * 8. 开放日选择（周一至周日多选）
  * 9. 可用时间段设置
  * 10. 会议室说明
- * 
+ *
  * @author chenweihua (对齐j前端 meetingRoomAdd.vue)
  */
-import { ref, reactive, computed } from 'vue';
-import { NModal, NForm, NFormItem, NInput, NButton, NSpace, NIcon, NTreeSelect, NSelect, NInputNumber, NTimePicker, NUpload, NImage, NImageGroup, NCheckboxGroup, NCheckbox, NGrid, NGi, useMessage } from 'naive-ui';
-import type { UploadFile, TreeSelectOption } from 'naive-ui';
-
-
+import { computed, reactive, ref } from 'vue';
+import {
+  NButton,
+  NCheckbox,
+  NCheckboxGroup,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NImageGroup,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSelect,
+  NSpace,
+  NTimePicker,
+  NTreeSelect,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { TreeSelectOption, UploadFile } from 'naive-ui';
 import dayjs from 'dayjs';
 import {
-  fetchMeetingRoomCreate, fetchMeetingRoomUpdate,
+  type MeetingRoom,
+  fetchMeetingRoomCreate,
   fetchMeetingRoomTypeDict,
-  type MeetingRoom
+  fetchMeetingRoomUpdate
 } from '@/service/api/oa';
+
+const props = withDefaults(defineProps<Props>(), {
+  companyList: () => [],
+  typeList: () => []
+});
+
+const emit = defineEmits<{
+  (e: 'update:show', value: boolean): void;
+  (e: 'success'): void;
+}>();
 
 // 消息实例
 const message = useMessage();
@@ -40,16 +69,6 @@ interface Props {
   typeList?: { label: string; value: string }[];
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  companyList: () => [],
-  typeList: () => []
-});
-
-const emit = defineEmits<{
-  (e: 'update:show', value: boolean): void;
-  (e: 'success'): void;
-}>();
-
 // ==================== 状态定义 ====================
 
 /** 弹窗显示状态 */
@@ -59,7 +78,7 @@ const modalShow = ref(false);
 const confirmLoading = ref(false);
 
 /** 是否为编辑模式 */
-const isEdit = computed(() => !!currentRoom.value);
+const isEdit = computed(() => Boolean(currentRoom.value));
 
 /** 当前编辑的会议室 */
 const currentRoom = ref<MeetingRoom | null>(null);
@@ -126,7 +145,7 @@ function handleAdd() {
 function handleEdit(room: MeetingRoom) {
   currentRoom.value = room;
   roomId.value = room.id || null;
-  
+
   // 填充表单数据
   formData.companyId = room.companyId || room.company?.id || null;
   formData.name = room.name || '';
@@ -135,7 +154,7 @@ function handleEdit(room: MeetingRoom) {
   formData.capacity = room.capacity || null;
   formData.device = room.device || '';
   formData.memo = room.memo || '';
-  
+
   // 处理时间
   if (room.beginOpenTime) {
     const [hours, minutes, seconds] = (room.beginOpenTime as string).split(':');
@@ -145,27 +164,27 @@ function handleEdit(room: MeetingRoom) {
     const [hours, minutes, seconds] = (room.endOpenTime as string).split(':');
     formData.endOpenTime = new Date().setHours(+hours, +minutes, 0);
   }
-  
+
   // 处理开放日
   openDays.value.forEach(day => {
     if (room.openDays) {
-      const days = ',' + room.openDays + ',';
-      day.checked = days.indexOf(',' + day.key + ',') >= 0;
+      const days = `,${room.openDays},`;
+      day.checked = days.includes(`,${day.key},`);
     } else {
       day.checked = false;
     }
   });
-  
+
   // 处理图片
   picList.value = (room.picList || []).map((pic: any) => ({
     id: pic.id,
     uid: pic.id,
     name: pic.fileName || pic.name,
     status: 'done' as const,
-    url: '/api' + (pic.filePath || pic.url),
+    url: `/api${pic.filePath || pic.url}`,
     relativeUrl: pic.filePath || pic.url
   }));
-  
+
   modalShow.value = true;
 }
 
@@ -182,11 +201,11 @@ function resetForm() {
   formData.memo = '';
   formData.beginOpenTime = null;
   formData.endOpenTime = null;
-  
+
   openDays.value.forEach(day => {
     day.checked = false;
   });
-  
+
   picList.value = [];
   deletedFileUrls.value = [];
 }
@@ -216,22 +235,22 @@ async function handleSubmit() {
     message.error('请选择可用时间段');
     return;
   }
-  
+
   // 验证时间
   if (formData.beginOpenTime >= formData.endOpenTime) {
     message.error('结束时间必须大于开始时间');
     return;
   }
-  
+
   // 验证开放日
   const selectedDays = openDays.value.filter(d => d.checked);
   if (selectedDays.length === 0) {
     message.error('请至少选择一个开放日');
     return;
   }
-  
+
   confirmLoading.value = true;
-  
+
   try {
     // 构建提交数据
     const data: any = {
@@ -252,7 +271,7 @@ async function handleSubmit() {
           filePath: p.relativeUrl || p.url
         }))
     };
-    
+
     if (isEdit.value && roomId.value) {
       data.id = roomId.value;
       await fetchMeetingRoomUpdate(roomId.value, data);
@@ -261,7 +280,7 @@ async function handleSubmit() {
       await fetchMeetingRoomCreate(data);
       message.success('创建成功');
     }
-    
+
     modalShow.value = false;
     emit('success');
   } catch (error) {
@@ -310,7 +329,7 @@ function handleEndTimeChange(time: number) {
 function handleBeforeUpload(file: File): boolean {
   const isImage = ['image/jpeg', 'image/png'].includes(file.type);
   const isLt500K = file.size / 1024 < 500;
-  
+
   if (!isImage) {
     message.error('只能上传JPG/PNG格式的图片');
     return false;
@@ -329,7 +348,7 @@ function handlePicChange({ file, fileList: newFileList }: { file: UploadFile; fi
   if (file.status === 'error') {
     message.error('图片上传失败');
   }
-  
+
   // 更新相对路径
   const mappedList = newFileList.map(f => {
     if (f.response?.data) {
@@ -338,14 +357,14 @@ function handlePicChange({ file, fileList: newFileList }: { file: UploadFile; fi
     }
     return f;
   });
-  
+
   // 处理删除
   if (file.status === 'removed') {
     if (file.relativeUrl || file.response?.data?.relativeUrl) {
       deletedFileUrls.value.push(file.relativeUrl || file.response.data.relativeUrl);
     }
   }
-  
+
   picList.value = mappedList;
 }
 
@@ -378,7 +397,7 @@ defineExpose({
 </script>
 
 <template>
-  <n-modal
+  <NModal
     v-model:show="modalShow"
     preset="dialog"
     :title="isEdit ? '修改会议室' : '新建会议室'"
@@ -389,117 +408,99 @@ defineExpose({
     @positive-click="handleSubmit"
     @negative-click="handleCancel"
   >
-    <n-form label-placement="left" label-width="100">
+    <NForm label-placement="left" label-width="100">
       <!-- 归属公司 -->
-      <n-form-item label="归属公司" required>
-        <n-tree-select
+      <NFormItem label="归属公司" required>
+        <NTreeSelect
           v-model:value="formData.companyId"
           :options="companyList"
           placeholder="选择归属公司"
           clearable
           style="width: 100%"
         />
-      </n-form-item>
-      
+      </NFormItem>
+
       <!-- 会议室名称 -->
-      <n-form-item label="会议室名称" required>
-        <n-input
-          v-model:value="formData.name"
-          placeholder="请输入会议室名称"
-          maxlength="50"
-        />
-      </n-form-item>
-      
+      <NFormItem label="会议室名称" required>
+        <NInput v-model:value="formData.name" placeholder="请输入会议室名称" maxlength="50" />
+      </NFormItem>
+
       <!-- 会议室地点 -->
-      <n-form-item label="会议室地点">
-        <n-input
-          v-model:value="formData.address"
-          placeholder="请输入会议室地点"
-          maxlength="100"
-        />
-      </n-form-item>
-      
-      <n-grid :cols="2" :x-gap="12">
+      <NFormItem label="会议室地点">
+        <NInput v-model:value="formData.address" placeholder="请输入会议室地点" maxlength="100" />
+      </NFormItem>
+
+      <NGrid :cols="2" :x-gap="12">
         <!-- 会议室类型 -->
-        <n-gi>
-          <n-form-item label="会议室类型">
-            <n-select
-              v-model:value="formData.type"
-              :options="typeOptions"
-              placeholder="请选择类型"
-            />
-          </n-form-item>
-        </n-gi>
-        
+        <NGi>
+          <NFormItem label="会议室类型">
+            <NSelect v-model:value="formData.type" :options="typeOptions" placeholder="请选择类型" />
+          </NFormItem>
+        </NGi>
+
         <!-- 会议室容量 -->
-        <n-gi>
-          <n-form-item label="会议室容量">
-            <n-space>
-              <n-input-number
-                v-model:value="formData.capacity"
-                :min="0"
-                style="width: 120px"
-              />
+        <NGi>
+          <NFormItem label="会议室容量">
+            <NSpace>
+              <NInputNumber v-model:value="formData.capacity" :min="0" style="width: 120px" />
               <span>人</span>
-            </n-space>
-          </n-form-item>
-        </n-gi>
-      </n-grid>
-      
+            </NSpace>
+          </NFormItem>
+        </NGi>
+      </NGrid>
+
       <!-- 会议室设备 -->
-      <n-form-item label="会议室设备" required>
-        <n-input
+      <NFormItem label="会议室设备" required>
+        <NInput
           v-model:value="formData.device"
           type="textarea"
           placeholder="请输入会议室设备"
           :autosize="{ minRows: 2, maxRows: 4 }"
         />
-      </n-form-item>
-      
+      </NFormItem>
+
       <!-- 资料图 -->
-      <n-form-item label="资料图">
-        <n-space vertical>
-          <n-upload
+      <NFormItem label="资料图">
+        <NSpace vertical>
+          <NUpload
             :file-list="picList"
             :max="5"
             action="/api/admin/FileUploadServer/uploadFile"
             :data="{ direName: 'meetingroom' }"
             :before-upload="handleBeforeUpload"
+            list-type="picture-card"
             @change="handlePicChange"
             @remove="() => handleRemovePic(picList.indexOf($event))"
-            list-type="picture-card"
           >
-            <n-button size="small">
+            <NButton size="small">
               <template #icon>
-                <n-icon :component="UploadOutline" aria-hidden="true" />
+                <NIcon :component="UploadOutline" aria-hidden="true" />
               </template>
               上传
-            </n-button>
-          </n-upload>
-          <n-text depth="3" style="font-size: 12px">
-            建议尺寸：640X640像素，大小不超过500KB，支持JPG、PNG
-          </n-text>
-        </n-space>
-      </n-form-item>
-      
+            </NButton>
+          </NUpload>
+          <NText depth="3" style="font-size: 12px">建议尺寸：640X640像素，大小不超过500KB，支持JPG、PNG</NText>
+        </NSpace>
+      </NFormItem>
+
       <!-- 开放日 -->
-      <n-form-item label="开放日" required>
-        <n-space>
-          <n-button
+      <NFormItem label="开放日" required>
+        <NSpace>
+          <NButton
             v-for="day in openDays"
             :key="day.key"
             :type="day.checked ? 'primary' : 'default'"
             @click="toggleOpenDay(day.key)"
           >
             {{ day.label }}
-          </n-button>
-        </n-space>
-      </n-form-item>
-      
+          </NButton>
+        </NSpace>
+      </NFormItem>
+
       <!-- 可用时间段 -->
-      <n-form-item label="可用时间段" required>
-        <n-space align="center">
-          <n-time-picker
+      <NFormItem label="可用时间段" required>
+        <NSpace align="center">
+          <NTimePicker
             v-model:value="formData.beginOpenTime"
             format="HH:mm"
             placeholder="开始时间"
@@ -507,28 +508,27 @@ defineExpose({
             @update:value="handleBeginTimeChange"
           />
           <span>-</span>
-          <n-time-picker
+          <NTimePicker
             v-model:value="formData.endOpenTime"
             format="HH:mm"
             placeholder="结束时间"
             style="width: 160px"
             @update:value="handleEndTimeChange"
           />
-        </n-space>
-      </n-form-item>
-      
+        </NSpace>
+      </NFormItem>
+
       <!-- 会议室说明 -->
-      <n-form-item label="会议室说明" required>
-        <n-input
+      <NFormItem label="会议室说明" required>
+        <NInput
           v-model:value="formData.memo"
           type="textarea"
           placeholder="请输入会议室说明"
           :autosize="{ minRows: 3, maxRows: 6 }"
         />
-      </n-form-item>
-    </n-form>
-  </n-modal>
+      </NFormItem>
+    </NForm>
+  </NModal>
 </template>
 
-<style scoped>
-</style>
+<style scoped></style>

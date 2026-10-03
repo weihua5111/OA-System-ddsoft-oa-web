@@ -2,24 +2,31 @@
 /**
  * 打卡面板组件4 - 日历视图带周纪实
  * j前端参考: Checkin4/Checkin.vue
- * 
+ *
  * 功能说明：
  * 1. 日历展示
  * 2. 日期选择触发打卡
  * 3. 周纪实功能
  * 4. 已打卡日期高亮显示
  */
-import { ref, onMounted, nextTick } from 'vue';
-import { NCard, NButton, NCalendar, NIcon, NModal, NForm, NFormItem, NInput, NSelect, NDatePicker, useMessage, NEmpty } from 'naive-ui';
-
+import { nextTick, onMounted, ref } from 'vue';
+import {
+  NButton,
+  NCalendar,
+  NCard,
+  NDatePicker,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NModal,
+  NSelect,
+  useMessage
+} from 'naive-ui';
 import moment from 'dayjs';
 import isSameOrBefore from 'dayjs/plugin/isSameOrBefore';
-import { 
-  fetchClockInList, 
-  fetchCheckInRecord,
-  fetchFindZhou,
-  fetchUpdateZhou
-} from '@/service/api/checkin';
+import { fetchCheckInRecord, fetchClockInList, fetchFindZhou, fetchUpdateZhou } from '@/service/api/checkin';
 
 moment.extend(isSameOrBefore);
 
@@ -51,7 +58,7 @@ const weekOptions = ref([
   { label: '第1周', value: 1 },
   { label: '第2周', value: 2 },
   { label: '第3周', value: 3 },
-  { label: '第4周', value: 4 },
+  { label: '第4周', value: 4 }
 ]);
 
 /** 格式化月份 */
@@ -91,7 +98,7 @@ async function loadCheckinDetail(date: string) {
  */
 function handleSelect(date: Date) {
   selectedDate.value = moment(date).format('YYYY-MM-DD');
-  
+
   if (moment(date).isSameOrBefore(moment(), 'day')) {
     nextTick(() => {
       loadCheckinDetail(selectedDate.value);
@@ -180,16 +187,21 @@ onMounted(() => {
 
 <template>
   <div class="checkin4-panel">
-    <NCard 
-      :bordered="false" 
-      :body-style="{ paddingTop: '1px' }"
-      style="border-radius: 12px; min-height: 380px;"
-    >
+    <NCard :bordered="false" :body-style="{ paddingTop: '1px' }" style="border-radius: 12px; min-height: 380px">
       <template #header>
         <div class="panel-header">
           <span class="panel-title">
             考勤签到
-            <span class="week-link" @click="openWeekModal" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">周纪实</span>
+            <span
+              class="week-link"
+              role="button"
+              tabindex="0"
+              @click="openWeekModal"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              周纪实
+            </span>
           </span>
           <NIcon :component="CalendarOutline" :size="18" color="#878f9e" aria-hidden="true" />
         </div>
@@ -201,31 +213,26 @@ onMounted(() => {
       />
 
       <!-- 打卡详情弹窗 -->
-      <NModal
-        v-model:show="showRecordModal"
-        preset="card"
-        title="打卡记录"
-        style="width: 400px;"
-      >
-        <div class="record-content" v-if="currentCheckinDetail">
+      <NModal v-model:show="showRecordModal" preset="card" title="打卡记录" style="width: 400px">
+        <div v-if="currentCheckinDetail" class="record-content">
           <div class="record-item">
             <span class="record-label">打卡日期：</span>
             <span class="record-value">{{ selectedDate }}</span>
           </div>
-          <div class="record-item" v-if="currentCheckinDetail.startTime">
+          <div v-if="currentCheckinDetail.startTime" class="record-item">
             <span class="record-label">上班时间：</span>
             <span class="record-value">{{ currentCheckinDetail.startTime }}</span>
           </div>
-          <div class="record-item" v-if="currentCheckinDetail.endTime">
+          <div v-if="currentCheckinDetail.endTime" class="record-item">
             <span class="record-label">下班时间：</span>
             <span class="record-value">{{ currentCheckinDetail.endTime }}</span>
           </div>
-          <div class="record-item" v-if="currentCheckinDetail.address">
+          <div v-if="currentCheckinDetail.address" class="record-item">
             <span class="record-label">打卡地点：</span>
             <span class="record-value">{{ currentCheckinDetail.address }}</span>
           </div>
         </div>
-        <div class="no-record" v-else>
+        <div v-else class="no-record">
           <NEmpty description="暂无打卡记录" />
         </div>
       </NModal>
@@ -235,10 +242,10 @@ onMounted(() => {
         v-model:show="showWeekModal"
         preset="card"
         title="公务员平时考核周纪实表"
-        style="width: 600px;"
-        @positive-click="saveWeekContent"
+        style="width: 600px"
         positive-text="保存"
         negative-text="取消"
+        @positive-click="saveWeekContent"
       >
         <NForm label-placement="left" label-width="80">
           <NFormItem label="时间">
@@ -246,25 +253,20 @@ onMounted(() => {
               v-model:value="selectedMonth"
               type="month"
               :format="monthFormat"
-              style="width: 150px; margin-right: 10px;"
+              style="width: 150px; margin-right: 10px"
               @update:value="handleMonthChange"
             />
             第
             <NSelect
               v-model:value="selectedWeek"
               :options="weekOptions"
-              style="width: 100px; margin: 0 10px;"
+              style="width: 100px; margin: 0 10px"
               @update:value="handleWeekChange"
             />
             周
           </NFormItem>
           <NFormItem label="工作纪实">
-            <NInput
-              v-model:value="weekContent"
-              type="textarea"
-              :rows="8"
-              placeholder="请输入本周工作纪实..."
-            />
+            <NInput v-model:value="weekContent" type="textarea" :rows="8" placeholder="请输入本周工作纪实..." />
           </NFormItem>
         </NForm>
       </NModal>

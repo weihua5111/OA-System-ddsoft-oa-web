@@ -1,4 +1,4 @@
-﻿declare namespace defs.flowengine {
+declare namespace defs.flowengine {
   /** 菜单类型 */
   interface MenuType {
     id?: string | number;
@@ -22,7 +22,7 @@
     more?: string;
   }
 
-  /** 菜单项*/
+  /** 菜单项 */
   interface MenuItem {
     id?: string | number;
     menuType?: string;
@@ -58,9 +58,9 @@
     collapseIcon?: string;
     /** 菜单位置，1-靠左 2-靠右 */
     menuAddress?: string;
-    /** 菜单边距，1-左边距 2-右边距*/
+    /** 菜单边距，1-左边距 2-右边距 */
     menuAddressMargin?: string;
-    /** 菜单边距值*/
+    /** 菜单边距值 */
     menuAddressValue?: number;
     /** 菜单边距单位，1-px 2-rem 3-vw */
     menuAddressSuffix?: string;
@@ -80,7 +80,7 @@
     departmentList?: SkinDeptItem[];
   }
 
-  /** 颜色用户项*/
+  /** 颜色用户项 */
   interface SkinUserItem {
     /** 用户ID */
     id?: number;
@@ -94,7 +94,7 @@
     photo?: string;
   }
 
-  /** 颜色部门项*/
+  /** 颜色部门项 */
   interface SkinDeptItem {
     /** 部门ID */
     departmentId?: number;

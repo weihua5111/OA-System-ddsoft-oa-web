@@ -1,94 +1,24 @@
-<template>
-  <NModal
-    v-model:show="dialogVisible"
-    preset="card"
-    title="选择角色"
-    :style="{ width: '700px' }"
-    :mask-closable="false"
-    @close="handleClose"
-  >
-    <div class="role-selector-content">
-      <div class="search-bar">
-        <NInput
-          v-model:value="searchKeyword"
-          placeholder="搜索角色名称或标识"
-          clearable
-          @input="handleSearch"
-        >
-          <template #prefix>
-            <NIcon aria-hidden="true"><SearchOutline /></NIcon>
-          </template>
-        </NInput>
-      </div>
-
-      <div class="table-container">
-        <NDataTable
-          ref="tableRef"
-          :loading="loading"
-          :columns="columns"
-          :data="filteredRoles"
-          :row-key="(row: RoleItem) => row.id"
-          :row-props="(row: RoleItem) => ({ style: 'cursor: pointer', class: selectedRoles.some(role => role.id === row.id) ? 'selected-row' : '' })"
-          :pagination="false"
-          @update:checked-row-keys="handleSelectionChange"
-        />
-      </div>
-
-      <div class="selected-info" v-if="multiple && selectedRoles.length > 0">
-        <NTag
-          v-for="role in selectedRoles"
-          :key="role.id"
-          closable
-          @close="handleRemoveSelected(role)"
-          class="selected-tag"
-        >
-          {{ role.name || role.roleName }}
-        </NTag>
-      </div>
-
-      <div class="pagination-container" v-if="total > pageSize">
-        <NPagination
-          v-model:page="currentPage"
-          v-model:page-size="pageSize"
-          :page-sizes="[10, 20, 50, 100]"
-          :item-count="total"
-          show-size-picker
-          @update:page="handleCurrentChange"
-          @update:page-size="handleSizeChange"
-        />
-      </div>
-    </div>
-
-    <template #footer>
-      <div class="dialog-footer">
-        <span v-if="multiple && limit > 0" class="selection-hint">
-          已选择 {{ selectedRoles.length }} / {{ limit }} 项
-        </span>
-        <NSpace justify="end">
-          <NButton @click="handleCancel">取消</NButton>
-          <NButton type="primary" @click="handleConfirm" :disabled="multiple && selectedRoles.length === 0">确定</NButton>
-        </NSpace>
-      </div>
-    </template>
-  </NModal>
-</template>
-
 <script setup lang="ts">
 /**
  * 角色选择器组件
  * @description 从j前端旧tr完整迁移100%功能，使用真实API
  * @author 2026-06-08
  */
-import { ref, computed, watch, h } from 'vue';
-import { NModal, NInput, NIcon, NDataTable, NTag, NPagination, NButton, NSpace, useMessage } from 'naive-ui';
+import { computed, h, ref, watch } from 'vue';
+import { NButton, NDataTable, NIcon, NInput, NModal, NPagination, NSpace, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-import {
-  SearchOutline
-} from '@vicons/ionicons5';;;
+import { SearchOutline } from '@vicons/ionicons5';
 // 2026-06-08 从j前端旧tr迁移：引入真实API（之前是mock数据）
 import { fetchGetRoleList } from '@/service/api/system/role';
+
+const props = withDefaults(defineProps<Props>(), {
+  visible: false,
+  multiple: false,
+  limit: 0,
+  defaultSelected: () => []
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'RoleSelector',
@@ -118,15 +48,6 @@ interface Emits {
   (e: 'update:visible', value: boolean): void;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  visible: false,
-  multiple: false,
-  limit: 0,
-  defaultSelected: () => []
-});
-
-const emit = defineEmits<Emits>();
-
 // Refs
 const dialogVisible = ref(false);
 const searchKeyword = ref('');
@@ -143,11 +64,15 @@ const allRoles = ref<RoleItem[]>([]);
 
 // Table columns
 const columns: DataTableColumns<RoleItem> = computed(() => [
-  ...(props.multiple ? [{
-    type: 'selection',
-    width: 55,
-    align: 'center' as const
-  }] : []),
+  ...(props.multiple
+    ? [
+        {
+          type: 'selection',
+          width: 55,
+          align: 'center' as const
+        }
+      ]
+    : []),
   {
     title: '序号',
     type: 'index',
@@ -161,7 +86,7 @@ const columns: DataTableColumns<RoleItem> = computed(() => [
     ellipsis: {
       tooltip: true
     },
-    render: (row) => row.name || row.roleName || '-'
+    render: row => row.name || row.roleName || '-'
   },
   {
     title: '角色标识',
@@ -220,10 +145,11 @@ const filteredRoles = computed(() => {
 
   if (searchKeyword.value) {
     const keyword = searchKeyword.value.toLowerCase();
-    result = result.filter(role =>
-      (role.name || '').toLowerCase().includes(keyword) ||
-      (role.roleName || '').toLowerCase().includes(keyword) ||
-      (role.roleKey || '').toLowerCase().includes(keyword)
+    result = result.filter(
+      role =>
+        (role.name || '').toLowerCase().includes(keyword) ||
+        (role.roleName || '').toLowerCase().includes(keyword) ||
+        (role.roleKey || '').toLowerCase().includes(keyword)
     );
   }
 
@@ -233,14 +159,17 @@ const filteredRoles = computed(() => {
 });
 
 // Watch
-watch(() => props.visible, (newVal) => {
-  dialogVisible.value = newVal;
-  if (newVal) {
-    initData();
+watch(
+  () => props.visible,
+  newVal => {
+    dialogVisible.value = newVal;
+    if (newVal) {
+      initData();
+    }
   }
-});
+);
 
-watch(dialogVisible, (newVal) => {
+watch(dialogVisible, newVal => {
   emit('update:visible', newVal);
 });
 
@@ -317,6 +246,83 @@ defineExpose({
   }
 });
 </script>
+
+<template>
+  <NModal
+    v-model:show="dialogVisible"
+    preset="card"
+    title="选择角色"
+    :style="{ width: '700px' }"
+    :mask-closable="false"
+    @close="handleClose"
+  >
+    <div class="role-selector-content">
+      <div class="search-bar">
+        <NInput v-model:value="searchKeyword" placeholder="搜索角色名称或标识" clearable @input="handleSearch">
+          <template #prefix>
+            <NIcon aria-hidden="true"><SearchOutline /></NIcon>
+          </template>
+        </NInput>
+      </div>
+
+      <div class="table-container">
+        <NDataTable
+          ref="tableRef"
+          :loading="loading"
+          :columns="columns"
+          :data="filteredRoles"
+          :row-key="(row: RoleItem) => row.id"
+          :row-props="
+            (row: RoleItem) => ({
+              style: 'cursor: pointer',
+              class: selectedRoles.some(role => role.id === row.id) ? 'selected-row' : ''
+            })
+          "
+          :pagination="false"
+          @update:checked-row-keys="handleSelectionChange"
+        />
+      </div>
+
+      <div v-if="multiple && selectedRoles.length > 0" class="selected-info">
+        <NTag
+          v-for="role in selectedRoles"
+          :key="role.id"
+          closable
+          class="selected-tag"
+          @close="handleRemoveSelected(role)"
+        >
+          {{ role.name || role.roleName }}
+        </NTag>
+      </div>
+
+      <div v-if="total > pageSize" class="pagination-container">
+        <NPagination
+          v-model:page="currentPage"
+          v-model:page-size="pageSize"
+          :page-sizes="[10, 20, 50, 100]"
+          :item-count="total"
+          show-size-picker
+          @update:page="handleCurrentChange"
+          @update:page-size="handleSizeChange"
+        />
+      </div>
+    </div>
+
+    <template #footer>
+      <div class="dialog-footer">
+        <span v-if="multiple && limit > 0" class="selection-hint">
+          已选择 {{ selectedRoles.length }} / {{ limit }} 项
+        </span>
+        <NSpace justify="end">
+          <NButton @click="handleCancel">取消</NButton>
+          <NButton type="primary" :disabled="multiple && selectedRoles.length === 0" @click="handleConfirm">
+            确定
+          </NButton>
+        </NSpace>
+      </div>
+    </template>
+  </NModal>
+</template>
 
 <style scoped>
 .role-selector-content {

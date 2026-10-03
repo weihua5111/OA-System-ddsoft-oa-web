@@ -4,10 +4,10 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
-  fetchTodoList: vi.fn(),
+  fetchTodoList: vi.fn()
 }));
 
 describe('FlowTodoPanel - 待办加载测试', () => {
@@ -21,8 +21,8 @@ describe('FlowTodoPanel - 待办加载测试', () => {
       code: 200,
       data: [
         { id: '1', title: '请假审批', urgency: 'normal' },
-        { id: '2', title: '报销审批', urgency: 'high' },
-      ],
+        { id: '2', title: '报销审批', urgency: 'high' }
+      ]
     });
 
     const result = await fetchTodoList();
@@ -33,11 +33,7 @@ describe('FlowTodoPanel - 待办加载测试', () => {
 
 describe('FlowTodoPanel - 待办统计测试', () => {
   it('应正确统计待办数量', () => {
-    const todos = [
-      { id: '1' },
-      { id: '2' },
-      { id: '3' },
-    ];
+    const todos = [{ id: '1' }, { id: '2' }, { id: '3' }];
     expect(todos).toHaveLength(3);
   });
 
@@ -45,7 +41,7 @@ describe('FlowTodoPanel - 待办统计测试', () => {
     const summary = {
       total: 5,
       urgent: 2,
-      normal: 3,
+      normal: 3
     };
     expect(summary.total).toBe(5);
     expect(summary.urgent).toBe(2);

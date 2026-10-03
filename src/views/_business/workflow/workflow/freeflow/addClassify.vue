@@ -4,17 +4,37 @@
  * @description 用于创建或编辑应用分类，包含分类基本信息、图标、显示配置、权限设置等
  */
 import { defineOptions } from 'vue';
-import { ref, reactive, watch, computed } from 'vue';
-import { NModal, NCard, NForm, NFormItem, NInput, NSwitch, NButton, NSpace, NUpload, NInputNumber, NGrid, NGi, NText, NColorPicker, NScrollbar, useMessage, NSlider } from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
-
-
-import { $t } from '@/locales';
+import { computed, reactive, ref, watch } from 'vue';
 import {
-  fetchSaveAppGroup,
-  fetchAppGroupTree,
-  type AppGroup
-} from '@/service/api/freeflow';
+  NButton,
+  NCard,
+  NColorPicker,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NModal,
+  NScrollbar,
+  NSlider,
+  NSpace,
+  NSwitch,
+  NText,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+import { type AppGroup, fetchAppGroupTree, fetchSaveAppGroup } from '@/service/api/freeflow';
+import { $t } from '@/locales';
+
+const props = withDefaults(defineProps<Props>(), {
+  visible: false,
+  editData: null,
+  parentId: ''
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'FreeFlowAddClassify' });
 
@@ -29,14 +49,6 @@ interface Emits {
   (e: 'update:visible', value: boolean): void;
   (e: 'success'): void;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  visible: false,
-  editData: null,
-  parentId: ''
-});
-
-const emit = defineEmits<Emits>();
 
 // ==================== 状态 ====================
 const message = useMessage();
@@ -83,7 +95,7 @@ const rules = {
 // ==================== 计算属性 ====================
 
 /** 是否为编辑模式 */
-const isEdit = computed(() => !!props.editData?.id);
+const isEdit = computed(() => Boolean(props.editData?.id));
 
 // ==================== 方法 ====================
 
@@ -220,23 +232,30 @@ function initEditData() {
 // ==================== 监听器 ====================
 
 /** 监听编辑数据变化 */
-watch(() => props.editData, (val) => {
-  if (val) {
-    initEditData();
-  } else {
-    resetForm();
-  }
-}, { immediate: true });
-
-/** 监听弹窗打开 */
-watch(() => props.visible, (val) => {
-  if (val) {
-    loadParentOptions();
-    if (!props.editData) {
+watch(
+  () => props.editData,
+  val => {
+    if (val) {
+      initEditData();
+    } else {
       resetForm();
     }
+  },
+  { immediate: true }
+);
+
+/** 监听弹窗打开 */
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      loadParentOptions();
+      if (!props.editData) {
+        resetForm();
+      }
+    }
   }
-});
+);
 </script>
 
 <template>
@@ -249,33 +268,18 @@ watch(() => props.visible, (val) => {
     @update:show="handleClose"
   >
     <NScrollbar style="max-height: 65vh">
-      <NForm
-        ref="formRef"
-        :model="formData"
-        :rules="rules"
-        label-placement="top"
-      >
+      <NForm ref="formRef" :model="formData" :rules="rules" label-placement="top">
         <!-- 基础信息 -->
         <NGrid :cols="2" :x-gap="16">
           <NGi>
             <NFormItem label="分类名称" path="title">
-              <NInput
-                v-model:value="formData.title"
-                placeholder="请输入分类名称"
-                maxlength="50"
-                show-count
-              />
+              <NInput v-model:value="formData.title" placeholder="请输入分类名称" maxlength="50" show-count />
             </NFormItem>
           </NGi>
 
           <NGi>
             <NFormItem label="分类标识" path="key">
-              <NInput
-                v-model:value="formData.key"
-                placeholder="请输入分类唯一标识"
-                maxlength="50"
-                :disabled="isEdit"
-              />
+              <NInput v-model:value="formData.key" placeholder="请输入分类唯一标识" maxlength="50" :disabled="isEdit" />
             </NFormItem>
           </NGi>
 
@@ -365,7 +369,7 @@ watch(() => props.visible, (val) => {
                 <NButton size="small">上传图标</NButton>
               </NUpload>
               <div v-if="formData.icon" class="mt-2">
-                <img :src="formData.icon" alt="" style="width: 40px; height: 40px; border-radius: 4px;" />
+                <img :src="formData.icon" alt="" style="width: 40px; height: 40px; border-radius: 4px" />
               </div>
             </NFormItem>
           </NGi>
@@ -381,7 +385,7 @@ watch(() => props.visible, (val) => {
                 <NButton size="small">上传图标</NButton>
               </NUpload>
               <div v-if="formData.appIcon" class="mt-2">
-                <img :src="formData.appIcon" alt="" style="width: 40px; height: 40px; border-radius: 4px;" />
+                <img :src="formData.appIcon" alt="" style="width: 40px; height: 40px; border-radius: 4px" />
               </div>
             </NFormItem>
           </NGi>
@@ -397,7 +401,11 @@ watch(() => props.visible, (val) => {
                 <NButton size="small">上传图片</NButton>
               </NUpload>
               <div v-if="formData.displayDiagram" class="mt-2">
-                <img :src="formData.displayDiagram" alt="" style="width: 60px; height: 40px; border-radius: 4px; object-fit: cover;" />
+                <img
+                  :src="formData.displayDiagram"
+                  alt=""
+                  style="width: 60px; height: 40px; border-radius: 4px; object-fit: cover"
+                />
               </div>
             </NFormItem>
           </NGi>
@@ -414,12 +422,16 @@ watch(() => props.visible, (val) => {
             <NButton size="small">上传背景图</NButton>
           </NUpload>
           <div v-if="formData.backgroundImage" class="mt-2">
-            <img :src="formData.backgroundImage" alt="" style="width: 120px; height: 60px; border-radius: 4px; object-fit: cover;" />
+            <img
+              :src="formData.backgroundImage"
+              alt=""
+              style="width: 120px; height: 60px; border-radius: 4px; object-fit: cover"
+            />
           </div>
         </NFormItem>
 
         <!-- 消息样式配置 -->
-        <div class="mt-4 p-4 bg-gray-50 rounded">
+        <div class="mt-4 rounded bg-gray-50 p-4">
           <NText strong class="mb-4 block">消息样式配置</NText>
           <NGrid :cols="2" :x-gap="16">
             <NGi>

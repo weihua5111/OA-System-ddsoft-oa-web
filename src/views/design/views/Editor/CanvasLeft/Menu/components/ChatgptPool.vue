@@ -1,65 +1,29 @@
-﻿<template>
-  <div>
-    <el-row class="layout-search">
-      <el-input
-        :prefix-icon="Search"
-        :placeholder="$t('message.searchTools')"
-      ></el-input>
-    </el-row>
-    <el-row>
-      <el-row class="code-common" @click="openUseGPT">
-        <el-col :span="4" class="code-icon">
-          <i class="iconfont icon-gpt" />
-        </el-col>
-        <el-col :span="20" class="code-text">
-          <div class="font-middle">{{ $t("gpt.gptTitle") }}</div>
-          <div class="font-little">{{ $t("gpt.gptIntro") }}</div>
-        </el-col>
-      </el-row>
-    </el-row>
-    <el-row>
-      <el-row class="code-common" @click="openGPTServer">
-        <el-col :span="4" class="code-icon">
-          <i class="iconfont icon-gpt" />
-        </el-col>
-        <el-col :span="20" class="code-text">
-          <div class="font-middle">{{ $t("gpt.openGPTTitle") }}</div>
-          <div class="font-little">{{ $t("gpt.openGPTIntro") }}</div>
-        </el-col>
-      </el-row>
-    </el-row>
-    <OpenGpt :visible="openGPTVisible" @close="openGPTVisible = false"  />
-  </div>
-</template>
-
 <script lang="ts" setup>
-import { ref } from "vue";
-import { Search } from "@element-plus/icons-vue";
-
+import { ref } from 'vue';
+import { ElMessageBox } from 'element-plus';
+import type { Action } from 'element-plus';
+import { debounce } from 'lodash-es';
+import { Search } from '@element-plus/icons-vue';
+import type { CodeOption } from 'beautify-qrcode';
 import {
   encodeData,
   renderer25D,
-  rendererRect,
-  rendererRound,
-  rendererRandRound,
-  rendererDSJ,
-  rendererRandRect,
-  rendererImage,
   rendererCircle,
-  rendererLine,
-  rendererLine2,
+  rendererDSJ,
   rendererFuncA,
   rendererFuncB,
-  CodeOption,
-} from "beautify-qrcode";
-
-import { QRCodeType } from "@/views/design/types/canvas";
-import JsBarCode from "jsbarcode";
-import useHandleCreate from "@/views/design/hooks/useHandleCreate";
-import useI18n from "@/views/design/hooks/useI18n";
-import { debounce } from "lodash-es";
-import { ElMessageBox  } from 'element-plus'
-import type { Action } from 'element-plus'
+  rendererImage,
+  rendererLine,
+  rendererLine2,
+  rendererRandRect,
+  rendererRandRound,
+  rendererRect,
+  rendererRound
+} from 'beautify-qrcode';
+import JsBarCode from 'jsbarcode';
+import type { QRCodeType } from '@/views/design/types/canvas';
+import useHandleCreate from '@/views/design/hooks/useHandleCreate';
+import useI18n from '@/views/design/hooks/useI18n';
 
 const { t } = useI18n();
 const { createQRCodeElement, createBarCodeElement } = useHandleCreate();
@@ -68,7 +32,7 @@ const codeSpace = ref<boolean>(true);
 const codeError = ref<number>(0);
 const dialogVisible = ref(false);
 const ImageFillColorVisible = ref(false);
-const openGPTVisible = ref(false)
+const openGPTVisible = ref(false);
 const generateQRCodeMap = {
   A1: rendererRect,
   A2: rendererRound,
@@ -81,7 +45,7 @@ const generateQRCodeMap = {
   A_a1: rendererLine,
   A_a2: rendererLine2,
   A_b1: rendererFuncA,
-  A_b2: rendererFuncB,
+  A_b2: rendererFuncB
 };
 
 // 获取qrcode
@@ -91,35 +55,33 @@ const getEncodeData = (width = 118, height = 118) => {
     width,
     height,
     correctLevel: codeError.value,
-    isSpace: codeSpace.value,
+    isSpace: codeSpace.value
   };
   return encodeData(codeOption);
 };
 
 const createBarElement = () => {
   const codeOption: JsBarCode.BaseOptions = {
-    format: "pharmacode",
-    lineColor: "#0aa",
+    format: 'pharmacode',
+    lineColor: '#0aa',
     width: 4,
     height: 40,
-    displayValue: false,
+    displayValue: false
   };
-  JsBarCode("#barcode", "1234", codeOption);
-  const barcode = document.getElementById("barcode");
+  JsBarCode('#barcode', '1234', codeOption);
+  const barcode = document.getElementById('barcode');
   if (!barcode) return;
   const s = new XMLSerializer().serializeToString(barcode);
-  const src = `data:image/svg+xml;base64,` + btoa(s);
-  createBarCodeElement(src, "1234", codeOption);
+  const src = `data:image/svg+xml;base64,${btoa(s)}`;
+  createBarCodeElement(src, '1234', codeOption);
 };
 
 const createQRElement = (style: QRCodeType) => {
-  const src =
-    `data:image/svg+xml;base64,` +
-    btoa(generateQRCodeMap[style](getEncodeData(118, 118)));
+  const src = `data:image/svg+xml;base64,${btoa(generateQRCodeMap[style](getEncodeData(118, 118)))}`;
   const codeOption = {
     codeStyle: style,
     codeSpace: codeSpace.value,
-    codeError: codeError.value,
+    codeError: codeError.value
   };
   createQRCodeElement(src, codeOption, codeContent.value);
 };
@@ -139,18 +101,49 @@ const openImageFillColor = () => {
 const closeImageFillColor = () => {
   ImageFillColorVisible.value = false;
 };
-const openUseGPT = debounce(function() {
+const openUseGPT = debounce(function () {
   ElMessageBox.alert('功能开发中，敬请期待', '提示', {
     confirmButtonText: '我知道了',
     callback: (action: Action) => {
-      //console.log(action)
-    },
-  })
-}, 250)
-const openGPTServer = debounce(function() {
-  openGPTVisible.value = true
-}, 250)
+      // console.log(action)
+    }
+  });
+}, 250);
+const openGPTServer = debounce(function () {
+  openGPTVisible.value = true;
+}, 250);
 </script>
+
+<template>
+  <div>
+    <ElRow class="layout-search">
+      <ElInput :prefix-icon="Search" :placeholder="$t('message.searchTools')"></ElInput>
+    </ElRow>
+    <ElRow>
+      <ElRow class="code-common" @click="openUseGPT">
+        <ElCol :span="4" class="code-icon">
+          <i class="iconfont icon-gpt" />
+        </ElCol>
+        <ElCol :span="20" class="code-text">
+          <div class="font-middle">{{ $t('gpt.gptTitle') }}</div>
+          <div class="font-little">{{ $t('gpt.gptIntro') }}</div>
+        </ElCol>
+      </ElRow>
+    </ElRow>
+    <ElRow>
+      <ElRow class="code-common" @click="openGPTServer">
+        <ElCol :span="4" class="code-icon">
+          <i class="iconfont icon-gpt" />
+        </ElCol>
+        <ElCol :span="20" class="code-text">
+          <div class="font-middle">{{ $t('gpt.openGPTTitle') }}</div>
+          <div class="font-little">{{ $t('gpt.openGPTIntro') }}</div>
+        </ElCol>
+      </ElRow>
+    </ElRow>
+    <OpenGpt :visible="openGPTVisible" @close="openGPTVisible = false" />
+  </div>
+</template>
 
 <style lang="scss" scoped>
 .layout-search {

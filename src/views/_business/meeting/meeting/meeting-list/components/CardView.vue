@@ -3,11 +3,8 @@
  * 卡片视图组件
  */
 import { computed } from 'vue';
-import { NCard, NGrid, NGi, NTag, NButton, NIcon, NAvatar, NDropdown, NSpace } from 'naive-ui';
+import { NAvatar, NButton, NCard, NDropdown, NGi, NGrid, NIcon, NSpace, NTag } from 'naive-ui';
 import type { DropdownOption } from 'naive-ui';
-
-
-;;;
 import type { MeetingDetail } from '../../types';
 
 const props = defineProps<{
@@ -23,10 +20,10 @@ const emit = defineEmits<{
 /** 获取状态类型 */
 function getStatusType(status?: string): 'default' | 'info' | 'success' | 'warning' | 'error' {
   const map: Record<string, 'default' | 'info' | 'success' | 'warning' | 'error'> = {
-    '未开始': 'default',
-    '即将开始': 'warning',
-    '进行中': 'info',
-    '已完成': 'success'
+    未开始: 'default',
+    即将开始: 'warning',
+    进行中: 'info',
+    已完成: 'success'
   };
   return map[status || ''] || 'default';
 }
@@ -34,10 +31,10 @@ function getStatusType(status?: string): 'default' | 'info' | 'success' | 'warni
 /** 获取状态颜色 */
 function getStatusColor(status?: string): string {
   const map: Record<string, string> = {
-    '未开始': '#8c8c8c',
-    '即将开始': '#FF685E',
-    '进行中': '#1890FF',
-    '已完成': '#52C41A'
+    未开始: '#8c8c8c',
+    即将开始: '#FF685E',
+    进行中: '#1890FF',
+    已完成: '#52C41A'
   };
   return map[status || ''] || '#8c8c8c';
 }
@@ -62,11 +59,7 @@ function handleCardClick(meeting: MeetingDetail) {
 <template>
   <NGrid :cols="4" :x-gap="16" :y-gap="16">
     <NGi v-for="meeting in data" :key="meeting.id">
-      <NCard
-        class="meeting-card"
-        hoverable
-        @click="handleCardClick(meeting)"
-      >
+      <NCard class="meeting-card" hoverable @click="handleCardClick(meeting)">
         <template #header>
           <div class="card-header">
             <NTag :type="getStatusType(meeting.status)" size="small" round>
@@ -74,8 +67,8 @@ function handleCardClick(meeting: MeetingDetail) {
             </NTag>
             <NDropdown
               :options="getActionMenu(meeting)"
-              @select="(key) => handleAction(key, meeting)"
               trigger="click"
+              @select="key => handleAction(key, meeting)"
               @click.stop
             >
               <NButton quaternary circle size="small" @click.stop>
@@ -140,7 +133,13 @@ function handleCardClick(meeting: MeetingDetail) {
   border-radius: 8px;
   cursor: pointer;
   height: 100%;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 
   &:hover {
     transform: translateY(-4px);
@@ -202,7 +201,7 @@ function handleCardClick(meeting: MeetingDetail) {
         color: #666;
 
         &.warning {
-          color: #FF685E;
+          color: #ff685e;
         }
       }
     }

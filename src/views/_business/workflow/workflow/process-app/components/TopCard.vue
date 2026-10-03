@@ -9,10 +9,31 @@
  * - 月份选择器
  */
 import { defineOptions } from 'vue';
-import { ref, computed, watch } from 'vue';
-import { NCard, NGrid, NGi, NDatePicker, useMessage } from 'naive-ui';
-
+import { computed, ref, watch } from 'vue';
+import { NCard, NDatePicker, NGi, NGrid, useMessage } from 'naive-ui';
 import Icon from '@/components/common/Icon.vue';
+
+const props = withDefaults(defineProps<Props>(), {
+  backgroundPicture: '',
+  title: '流程应用',
+  content: '欢迎使用企业流程管理系统',
+  headButtons: () => [
+    { id: '1', title: '发起流程', icon: 'material-symbols:add', action: 'start' },
+    { id: '2', title: '我的申请', icon: 'material-symbols:description-outline', action: 'myApply' },
+    { id: '3', title: '待办任务', icon: 'material-symbols:task-outline', action: 'todo' }
+  ],
+  stats: () => [
+    { value: 12, label: '本月发起(件)', icon: 'material-symbols:send-outline' },
+    { value: 25, label: '本月经办(件)', icon: 'material-symbols:edit-outline' },
+    { value: 8, label: '本月阅读(件)', icon: 'material-symbols:visibility-outline' },
+    { value: 2, label: '本月退回(件)', icon: 'material-symbols:undo-outline' }
+  ]
+});
+
+const emit = defineEmits<{
+  (e: 'month-change', value: number | null): void;
+  (e: 'button-click', action: string): void;
+}>();
 
 defineOptions({ name: 'ProcessAppTopCard' });
 
@@ -41,28 +62,6 @@ interface Props {
   /** 统计数据 */
   stats?: StatItem[];
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  backgroundPicture: '',
-  title: '流程应用',
-  content: '欢迎使用企业流程管理系统',
-  headButtons: () => [
-    { id: '1', title: '发起流程', icon: 'material-symbols:add', action: 'start' },
-    { id: '2', title: '我的申请', icon: 'material-symbols:description-outline', action: 'myApply' },
-    { id: '3', title: '待办任务', icon: 'material-symbols:task-outline', action: 'todo' }
-  ],
-  stats: () => [
-    { value: 12, label: '本月发起(件)', icon: 'material-symbols:send-outline' },
-    { value: 25, label: '本月经办(件)', icon: 'material-symbols:edit-outline' },
-    { value: 8, label: '本月阅读(件)', icon: 'material-symbols:visibility-outline' },
-    { value: 2, label: '本月退回(件)', icon: 'material-symbols:undo-outline' }
-  ]
-});
-
-const emit = defineEmits<{
-  (e: 'month-change', value: number | null): void;
-  (e: 'button-click', action: string): void;
-}>();
 
 const message = useMessage();
 const selectedMonth = ref<number | null>(null);
@@ -111,8 +110,12 @@ function getCurrentMonthTimestamp(): number {
             v-for="btn in headButtons"
             :key="btn.id"
             class="top-btn"
+            role="button"
+            tabindex="0"
             @click="handleButtonClick(btn.action || '')"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <Icon :icon="btn.icon || 'material-symbols:circle'" class="btn-icon" aria-hidden="true" />
             <span>{{ btn.title }}</span>
           </div>
@@ -206,7 +209,13 @@ function getCurrentMonthTimestamp(): number {
   background: rgba(255, 255, 255, 0.95);
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 
   &:hover {
     background: rgb(var(--container-bg-color));
@@ -269,7 +278,13 @@ function getCurrentMonthTimestamp(): number {
   background: rgba(255, 255, 255, 0.15);
   border-radius: 10px;
   backdrop-filter: blur(10px);
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 
   &:hover {
     background: rgba(255, 255, 255, 0.25);

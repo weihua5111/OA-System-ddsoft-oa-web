@@ -2,9 +2,11 @@
  * OpinionEditor 组件单元测试
  * @description 审批意见编辑组件
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
 import { nextTick, ref, watch } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import OpinionEditor from '@/views/workflow/task/components/OpinionEditor.vue';
 
 vi.mock('@/utils/auth', () => ({
   getAccessToken: vi.fn(() => 'mock-token')
@@ -14,8 +16,6 @@ vi.mock('@/service/api/file', () => ({
   uploadFile: vi.fn(() => Promise.resolve({})),
   deleteFile: vi.fn(() => Promise.resolve({}))
 }));
-
-import OpinionEditor from '@/views/workflow/task/components/OpinionEditor.vue';
 
 describe('OpinionEditor 组件测试', () => {
   let wrapper: VueWrapper<any>;
@@ -43,10 +43,16 @@ describe('OpinionEditor 组件测试', () => {
             emits: ['update:show', 'positive-click', 'negative-click']
           },
           'n-card': { template: '<div class="n-card"><slot /></div>', props: ['bordered', 'contentStyle'] },
-          'n-input': { template: '<textarea class="n-input"></textarea>', props: ['value', 'type', 'rows', 'placeholder', 'showCount', 'maxlength'] },
+          'n-input': {
+            template: '<textarea class="n-input"></textarea>',
+            props: ['value', 'type', 'rows', 'placeholder', 'showCount', 'maxlength']
+          },
           'n-button': { template: '<button class="n-button"><slot /></button>', props: ['type', 'size', 'loading'] },
           'n-space': { template: '<div class="n-space"><slot /></div>', props: ['justify'] },
-          'n-upload': { template: '<div class="n-upload"><slot /></div>', props: ['action', 'headers', 'multiple', 'max', 'accept', 'showFileList'] },
+          'n-upload': {
+            template: '<div class="n-upload"><slot /></div>',
+            props: ['action', 'headers', 'multiple', 'max', 'accept', 'showFileList']
+          },
           'n-icon': { template: '<span class="n-icon"></span>' },
           'n-popover': { template: '<div class="n-popover"><slot /></div>', props: ['trigger'] }
         },
@@ -156,9 +162,7 @@ describe('OpinionEditor 组件测试', () => {
     it('有附件时显示附件列表', () => {
       wrapper = createWrapper({ visible: true });
       const vm = wrapper.vm as any;
-      vm.fileList = [
-        { uid: '1', name: 'test.pdf', url: '/test.pdf', size: 1024 }
-      ];
+      vm.fileList = [{ uid: '1', name: 'test.pdf', url: '/test.pdf', size: 1024 }];
       expect(vm.fileList.length).toBe(1);
     });
 
@@ -205,7 +209,7 @@ describe('OpinionEditor 组件测试', () => {
     it('文件大小格式化', () => {
       wrapper = createWrapper({ visible: true });
       const vm = wrapper.vm as any;
-      
+
       expect(vm.formatFileSize(0)).toBe('');
       expect(vm.formatFileSize(512)).toBe('512 B');
       expect(vm.formatFileSize(1024)).toBe('1.00 KB');

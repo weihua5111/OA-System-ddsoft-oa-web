@@ -1,5 +1,15 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { $t } from '@/locales';
+
+withDefaults(defineProps<Props>(), {
+  itemAlign: undefined,
+  showAdd: true,
+  showDelete: true,
+  showExport: false,
+  showImport: false
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'TableHeaderOperation'
@@ -16,14 +26,6 @@ interface Props {
   showImport?: boolean;
 }
 
-withDefaults(defineProps<Props>(), {
-  itemAlign: undefined,
-  showAdd: true,
-  showDelete: true,
-  showExport: false,
-  showImport: false
-});
-
 interface Emits {
   (e: 'add'): void;
   (e: 'delete'): void;
@@ -31,8 +33,6 @@ interface Emits {
   (e: 'export'): void;
   (e: 'import'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const columns = defineModel<NaiveUI.TableColumnCheck[]>('columns', {
   default: () => []
@@ -65,7 +65,7 @@ function handleImport() {
     <slot name="default">
       <NButton v-if="showAdd" :disabled="disableAdd" size="small" ghost type="primary" @click="add">
         <template #icon>
-          <n-icon aria-hidden="true"><i class="i-lucide-plus" /></n-icon>
+          <NIcon aria-hidden="true"><i class="i-lucide-plus" /></NIcon>
         </template>
         {{ $t('common.add') }}
       </NButton>
@@ -73,7 +73,7 @@ function handleImport() {
         <template #trigger>
           <NButton size="small" ghost type="error" :disabled="disabledDelete">
             <template #icon>
-              <n-icon aria-hidden="true"><i class="i-lucide-trash-2" /></n-icon>
+              <NIcon aria-hidden="true"><i class="i-lucide-trash-2" /></NIcon>
             </template>
             {{ $t('common.batchDelete') }}
           </NButton>
@@ -82,13 +82,13 @@ function handleImport() {
       </NPopconfirm>
       <NButton v-if="showExport" size="small" ghost @click="handleExport">
         <template #icon>
-          <n-icon aria-hidden="true"><i class="i-lucide-download" /></n-icon>
+          <NIcon aria-hidden="true"><i class="i-lucide-download" /></NIcon>
         </template>
         {{ $t('common.export') }}
       </NButton>
       <NButton v-if="showImport" size="small" ghost @click="handleImport">
         <template #icon>
-          <n-icon aria-hidden="true"><i class="i-lucide-upload" /></n-icon>
+          <NIcon aria-hidden="true"><i class="i-lucide-upload" /></NIcon>
         </template>
         {{ $t('common.import') }}
       </NButton>
@@ -96,7 +96,7 @@ function handleImport() {
     <slot name="after"></slot>
     <NButton size="small" @click="refresh">
       <template #icon>
-        <n-icon aria-hidden="true"><i class="i-lucide-refresh-cw" :class="{ 'animate-spin': loading }" /></n-icon>
+        <NIcon aria-hidden="true"><i class="i-lucide-refresh-cw" :class="{ 'animate-spin': loading }" /></NIcon>
       </template>
       {{ $t('common.refresh') }}
     </NButton>

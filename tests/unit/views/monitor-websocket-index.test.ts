@@ -4,17 +4,17 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/monitor', () => ({
   fetchWebSocketStats: vi.fn(),
-  fetchWebSocketConnections: vi.fn(),
+  fetchWebSocketConnections: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/monitor/websocket', name: 'monitorwebsocket', component: { template: '<div>WebSocket</div>' } },
+  { path: '/monitor/websocket', name: 'monitorwebsocket', component: { template: '<div>WebSocket</div>' } }
 ];
 
 const mockWebSocketStats = {
@@ -23,8 +23,8 @@ const mockWebSocketStats = {
     totalConnections: 100,
     activeConnections: 50,
     messageCount: 10000,
-    avgMessageSize: 1024,
-  },
+    avgMessageSize: 1024
+  }
 };
 
 const mockWebSocketConnections = {
@@ -38,7 +38,7 @@ const mockWebSocketConnections = {
         userName: '张三',
         connectedTime: '2024-01-15 10:00:00',
         lastHeartbeat: '2024-01-15 11:30:00',
-        messageCount: 100,
+        messageCount: 100
       },
       {
         id: '2',
@@ -47,11 +47,11 @@ const mockWebSocketConnections = {
         userName: '李四',
         connectedTime: '2024-01-15 09:00:00',
         lastHeartbeat: '2024-01-15 11:00:00',
-        messageCount: 50,
-      },
+        messageCount: 50
+      }
     ],
-    total: 2,
-  },
+    total: 2
+  }
 };
 
 describe('Monitor WebSocket - 页面加载测试', () => {
@@ -136,10 +136,7 @@ describe('Monitor WebSocket - 连接状态测试', () => {
 
 describe('Monitor WebSocket - 搜索功能测试', () => {
   it('应正确按用户名搜索', () => {
-    const connections = [
-      { userName: '张三' },
-      { userName: '李四' },
-    ];
+    const connections = [{ userName: '张三' }, { userName: '李四' }];
     const filtered = connections.filter(c => c.userName.includes('张'));
     expect(filtered).toHaveLength(1);
   });

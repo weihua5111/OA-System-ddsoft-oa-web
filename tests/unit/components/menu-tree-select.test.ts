@@ -2,9 +2,11 @@
  * MenuTreeSelect 组件单元测试
  * @description 菜单树选择组件测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { ref, nextTick } from 'vue';
+import { nextTick, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import MenuTreeSelect from '@/components/custom/menu-tree-select.vue';
 
 vi.mock('@/service/api/system', () => ({
   fetchGetMenuList: vi.fn(() => Promise.resolve({ error: null, data: [] }))
@@ -29,8 +31,6 @@ vi.mock('@sa/hooks', () => ({
     endLoading: vi.fn()
   })
 }));
-
-import MenuTreeSelect from '@/components/custom/menu-tree-select.vue';
 
 describe('MenuTreeSelect 组件测试', () => {
   let wrapper: VueWrapper<any>;

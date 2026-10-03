@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 内存详情弹窗组件 - Memory Detail Modal
  *
@@ -8,17 +8,24 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + ECharts
  */
-import { defineOptions, ref, computed, watch, onMounted, onUnmounted } from 'vue';
-import { NModal, NCard, NGrid, NGi, NStatistic, NProgress, NDataTable, NAlert, NSpin, NTag, useMessage } from 'naive-ui';
+import { computed, defineOptions, onMounted, onUnmounted, ref, watch } from 'vue';
+import {
+  NAlert,
+  NCard,
+  NDataTable,
+  NGi,
+  NGrid,
+  NModal,
+  NProgress,
+  NSpin,
+  NStatistic,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
 import type { ProjectType } from '@/service/api/monitor';
 import type { MemoryDetail } from '@/service/api/monitor/alert';
 import { fetchMemoryDetails } from '@/service/api/monitor/alert';
-
-defineOptions({ name: 'MemoryDetailModal' });
 
 const props = defineProps<{
   show: boolean;
@@ -30,6 +37,8 @@ const props = defineProps<{
   memoryDetails: MemoryDetail[];
   currentProject: ProjectType;
 }>();
+
+defineOptions({ name: 'MemoryDetailModal' });
 
 const message = useMessage();
 
@@ -54,13 +63,13 @@ const columns: DataTableColumns<MemoryDetail> = [
     title: '占用大小',
     key: 'size',
     width: 120,
-    render: (row) => formatSize(row.size)
+    render: row => formatSize(row.size)
   },
   {
     title: '占比',
     key: 'percent',
     width: 150,
-    render: (row) => {
+    render: row => {
       return h('div', { style: 'display: flex; align-items: center; gap: 8px;' }, [
         h(NProgress, {
           type: 'line',
@@ -80,25 +89,25 @@ const availableMemory = computed(() => {
 });
 
 const memoryUsagePercent = computed(() => {
-  return parseFloat(props.data.memoryUsagePercent?.toFixed(2) || '0');
+  return Number.parseFloat(props.data.memoryUsagePercent?.toFixed(2) || '0');
 });
 
 // ==================== 方法 ====================
 
-/** 获取进度条状态*/
+/** 获取进度条状态 */
 function getProgressStatus(percent: number): 'success' | 'warning' | 'error' {
   if (percent >= 90) return 'error';
   if (percent >= 70) return 'warning';
   return 'success';
 }
 
-/** 格式化内存大小*/
+/** 格式化内存大小 */
 function formatSize(size: number): string {
   if (!size) return '-';
   if (size >= 1024) {
-    return (size / 1024).toFixed(2) + ' GB';
+    return `${(size / 1024).toFixed(2)} GB`;
   }
-  return size.toFixed(2) + ' MB';
+  return `${size.toFixed(2)} MB`;
 }
 
 /** 加载内存详情 */
@@ -118,7 +127,7 @@ async function loadMemoryDetails() {
   }
 }
 
-/** 初始化图表*/
+/** 初始化图表 */
 function initChart() {
   if (!chartRef.value) return;
 
@@ -203,7 +212,7 @@ function updateChart() {
   }
 }
 
-/** 销毁图表*/
+/** 销毁图表 */
 function destroyChart() {
   if (chartInstance) {
     chartInstance.dispose();
@@ -212,16 +221,19 @@ function destroyChart() {
 }
 
 // ==================== 监听 ====================
-watch(() => props.show, (newVal) => {
-  if (newVal) {
-    loadMemoryDetails();
-    setTimeout(() => {
-      initChart();
-    }, 100);
-  } else {
-    destroyChart();
+watch(
+  () => props.show,
+  newVal => {
+    if (newVal) {
+      loadMemoryDetails();
+      setTimeout(() => {
+        initChart();
+      }, 100);
+    } else {
+      destroyChart();
+    }
   }
-});
+);
 
 // ==================== 生命周期 ====================
 onMounted(() => {
@@ -250,7 +262,9 @@ onUnmounted(() => {
       <!-- 内存说明 -->
       <NAlert type="info" class="mb-4" closable>
         <template #header>内存说明</template>
-        此处显示的是JVM内存（Java虚拟机），不包含操作系统物理内存。JVM最大内存由启动参数-Xmx设置，当前为{{ data.memoryMax }}MB。
+        此处显示的是JVM内存（Java虚拟机），不包含操作系统物理内存。JVM最大内存由启动参数-Xmx设置，当前为{{
+          data.memoryMax
+        }}MB。
       </NAlert>
 
       <!-- 内存概览 -->
@@ -274,7 +288,7 @@ onUnmounted(() => {
             <NStatistic label="可用内存" :value="availableMemory">
               <template #suffix>MB</template>
               <template #default>
-                <span style="color: #52c41a;">{{ availableMemory }}</span>
+                <span style="color: #52c41a">{{ availableMemory }}</span>
               </template>
             </NStatistic>
           </NCard>
@@ -294,7 +308,7 @@ onUnmounted(() => {
 
       <!-- 当日内存变化趋势-->
       <NCard title="当日内存变化趋势" size="small" class="mb-4">
-        <div ref="chartRef" style="width: 100%; height: 300px;"></div>
+        <div ref="chartRef" style="width: 100%; height: 300px"></div>
       </NCard>
 
       <!-- 内存占用明细 -->

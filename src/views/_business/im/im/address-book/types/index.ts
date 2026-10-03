@@ -319,7 +319,7 @@ export enum AddressLevel {
   /** 同部门可见 */
   SAME_DEPT = 2,
   /** 指定人员可见 */
-  SPECIFIC = 3,
+  SPECIFIC = 3
 }
 
 /** ========== 组件 Props 类型 ========== */

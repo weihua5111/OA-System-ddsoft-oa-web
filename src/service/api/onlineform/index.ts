@@ -1,23 +1,23 @@
-﻿/**
+/**
  * 在线表单模块 API
  * @description 提供在线表单的 CRUD、版本管理、分享、评论等功能
  */
 import { request } from '@/service/request';
 import type {
-  OnlineForm,
-  OnlineFormQuery,
-  OnlineFormCreate,
-  OnlineFormUpdate,
-  OnlineFormContent,
-  OnlineFormVersion,
-  OnlineFormShare,
-  OnlineFormComment,
-  ExcelImportResult,
+  BatchExportParams,
   ExcelExportParams,
-  ExportHistoryRecord,
+  ExcelImportResult,
   ExportHistoryQuery,
+  ExportHistoryRecord,
   ExportSetting,
-  BatchExportParams
+  OnlineForm,
+  OnlineFormComment,
+  OnlineFormContent,
+  OnlineFormCreate,
+  OnlineFormQuery,
+  OnlineFormShare,
+  OnlineFormUpdate,
+  OnlineFormVersion
 } from './types';
 
 // ============================================================
@@ -158,11 +158,7 @@ export function fetchUserOnlineFormContent(id: string, userId: number) {
 }
 
 /** 保存表单内容（自动保存） */
-export function saveOnlineFormContent(data: {
-  formId: string;
-  content: string;
-  userId?: number;
-}) {
+export function saveOnlineFormContent(data: { formId: string; content: string; userId?: number }) {
   return request<void>({
     url: '/fe/onlineform/content/save',
     method: 'post',
@@ -171,11 +167,7 @@ export function saveOnlineFormContent(data: {
 }
 
 /** 保存表单内容（按钮触发） */
-export function saveOnlineFormContentButton(data: {
-  formId: string;
-  content: string;
-  userId?: number;
-}) {
+export function saveOnlineFormContentButton(data: { formId: string; content: string; userId?: number }) {
   return request<void>({
     url: '/fe/onlineform/content/save/button',
     method: 'post',
@@ -196,11 +188,7 @@ export function fetchOnlineFormVersionList(formId: string) {
 }
 
 /** 保存版本 */
-export function saveOnlineFormVersion(data: {
-  formId: string;
-  versionName?: string;
-  content: string;
-}) {
+export function saveOnlineFormVersion(data: { formId: string; versionName?: string; content: string }) {
   return request<void>({
     url: '/fe/onlineform/version/save',
     method: 'post',
@@ -259,11 +247,7 @@ export function fetchOnlineFormCommentList(formId: string) {
 }
 
 /** 添加评论 */
-export function addOnlineFormComment(data: {
-  formId: string;
-  content: string;
-  parentId?: string;
-}) {
+export function addOnlineFormComment(data: { formId: string; content: string; parentId?: string }) {
   return request<OnlineFormComment>({
     url: '/fe/onlineform/comment/add',
     method: 'post',
@@ -408,17 +392,12 @@ export function downloadBatchExport(zipPath: string, fileName?: string) {
 }
 
 /** 获取导出数据（分页，大数据量时） */
-export function fetchExportDataPaged(params: {
-  formId: string
-  pageNo: number
-  pageSize: number
-  columns?: string[]
-}) {
+export function fetchExportDataPaged(params: { formId: string; pageNo: number; pageSize: number; columns?: string[] }) {
   return request<{
-    list: Record<string, unknown>[]
-    total: number
-    pageNo: number
-    pageSize: number
+    list: Record<string, unknown>[];
+    total: number;
+    pageNo: number;
+    pageSize: number;
   }>({
     url: '/fe/onlineform/export/data/paged',
     method: 'get',

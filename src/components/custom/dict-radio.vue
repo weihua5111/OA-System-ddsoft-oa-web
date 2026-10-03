@@ -1,5 +1,9 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { useDict } from '@/hooks/business/dict';
+
+const props = withDefaults(defineProps<Props>(), {
+  immediate: false
+});
 
 defineOptions({ name: 'DictRadio' });
 
@@ -7,10 +11,6 @@ interface Props {
   dictCode: string;
   immediate?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  immediate: false
-});
 
 const value = defineModel<string | null>('value', { required: false });
 

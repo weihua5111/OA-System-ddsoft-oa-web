@@ -2,8 +2,8 @@
  * 演示模式设置 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import DemoModeSetting from '@/views/personal-setting/modules/demo-mode-setting.vue';
 
 const mockApi = {
@@ -90,7 +90,17 @@ describe('DemoModeSetting - 数据加载', () => {
   it('应该调用API获取演示模式配置', async () => {
     mockApi.getDemoModeConfig.mockResolvedValue({ data: { enabled: false } });
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     expect(mockApi.getDemoModeConfig).toHaveBeenCalled();
@@ -99,7 +109,17 @@ describe('DemoModeSetting - 数据加载', () => {
   it('应该正确解析启用状态', async () => {
     mockApi.getDemoModeConfig.mockResolvedValue({ data: { enabled: true } });
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.enabled).toBe(true);
@@ -108,7 +128,17 @@ describe('DemoModeSetting - 数据加载', () => {
   it('应该正确解析演示数据启用状态', async () => {
     mockApi.getDemoModeConfig.mockResolvedValue({ data: { demoDataEnabled: true } });
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.demoDataEnabled).toBe(true);
@@ -118,7 +148,17 @@ describe('DemoModeSetting - 数据加载', () => {
     const features = ['feature1', 'feature2', 'feature3'];
     mockApi.getDemoModeConfig.mockResolvedValue({ data: { features } });
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.features).toEqual(features);
@@ -127,7 +167,17 @@ describe('DemoModeSetting - 数据加载', () => {
   it('应该正确解析过期日期', async () => {
     mockApi.getDemoModeConfig.mockResolvedValue({ data: { expiryDate: '2025-12-31' } });
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.expiryDate).toBe('2025-12-31');
@@ -136,7 +186,17 @@ describe('DemoModeSetting - 数据加载', () => {
   it('应该处理禁用状态的配置', async () => {
     mockApi.getDemoModeConfig.mockResolvedValue({ data: { enabled: false } });
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.enabled).toBe(false);
@@ -145,7 +205,17 @@ describe('DemoModeSetting - 数据加载', () => {
   it('应该处理空功能列表', async () => {
     mockApi.getDemoModeConfig.mockResolvedValue({ data: { features: [] } });
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.features).toEqual([]);
@@ -154,7 +224,17 @@ describe('DemoModeSetting - 数据加载', () => {
   it('应该处理空配置数据的默认值', async () => {
     mockApi.getDemoModeConfig.mockResolvedValue({ data: null });
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData).toBeDefined();
@@ -163,7 +243,17 @@ describe('DemoModeSetting - 数据加载', () => {
   it('应该处理加载状态', async () => {
     mockApi.getDemoModeConfig.mockImplementation(() => new Promise(() => {}));
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     expect(wrapper.vm.loading).toBe(true);
   });
@@ -177,7 +267,17 @@ describe('DemoModeSetting - 数据加载', () => {
     };
     mockApi.getDemoModeConfig.mockResolvedValue({ data: config });
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData).toMatchObject(config);
@@ -188,7 +288,17 @@ describe('DemoModeSetting - 表单操作', () => {
   it('应该允许切换演示模式启用状态', async () => {
     mockApi.getDemoModeConfig.mockResolvedValue({ data: { enabled: false } });
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.enabled = true;
@@ -198,7 +308,17 @@ describe('DemoModeSetting - 表单操作', () => {
   it('应该允许修改演示数据启用状态', async () => {
     mockApi.getDemoModeConfig.mockResolvedValue({ data: { demoDataEnabled: false } });
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.demoDataEnabled = true;
@@ -208,7 +328,17 @@ describe('DemoModeSetting - 表单操作', () => {
   it('应该允许切换功能复选框', async () => {
     mockApi.getDemoModeConfig.mockResolvedValue({ data: { features: ['f1'] } });
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.features.push('f2');
@@ -218,7 +348,17 @@ describe('DemoModeSetting - 表单操作', () => {
   it('应该允许修改过期日期', async () => {
     mockApi.getDemoModeConfig.mockResolvedValue({ data: { expiryDate: '2025-12-31' } });
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.expiryDate = '2026-12-31';
@@ -228,7 +368,17 @@ describe('DemoModeSetting - 表单操作', () => {
   it('修改配置后应该启用保存按钮', async () => {
     mockApi.getDemoModeConfig.mockResolvedValue({ data: { enabled: false } });
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.enabled = true;
@@ -239,7 +389,17 @@ describe('DemoModeSetting - 表单操作', () => {
     mockApi.getDemoModeConfig.mockResolvedValue({ data: {} });
     mockApi.saveDemoModeConfig.mockResolvedValue({ data: true });
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleSave();
@@ -249,7 +409,17 @@ describe('DemoModeSetting - 表单操作', () => {
   it('应该禁用保存按钮当没有修改时', async () => {
     mockApi.getDemoModeConfig.mockResolvedValue({ data: { enabled: true } });
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.saveDisabled).toBe(true);
@@ -259,7 +429,17 @@ describe('DemoModeSetting - 表单操作', () => {
     mockApi.getDemoModeConfig.mockResolvedValue({ data: {} });
     mockApi.enableDemoMode.mockResolvedValue({ data: true });
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleEnable();
@@ -270,7 +450,17 @@ describe('DemoModeSetting - 表单操作', () => {
     mockApi.getDemoModeConfig.mockResolvedValue({ data: {} });
     mockApi.disableDemoMode.mockResolvedValue({ data: true });
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleDisable();
@@ -279,7 +469,17 @@ describe('DemoModeSetting - 表单操作', () => {
 
   it('应该提供功能选项列表', () => {
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     expect(wrapper.vm.featureOptions).toBeDefined();
   });
@@ -288,7 +488,17 @@ describe('DemoModeSetting - 表单操作', () => {
 describe('DemoModeSetting - 状态管理', () => {
   it('应该正确初始化状态', () => {
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     expect(wrapper.vm.loading).toBe(false);
     expect(wrapper.vm.saveDisabled).toBe(true);
@@ -298,7 +508,17 @@ describe('DemoModeSetting - 状态管理', () => {
   it('应该正确追踪加载状态', async () => {
     mockApi.getDemoModeConfig.mockImplementation(() => new Promise(() => {}));
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     expect(wrapper.vm.loading).toBe(true);
   });
@@ -307,7 +527,17 @@ describe('DemoModeSetting - 状态管理', () => {
     mockApi.getDemoModeConfig.mockResolvedValue({ data: {} });
     mockApi.saveDemoModeConfig.mockResolvedValue({ data: true });
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleSave();
@@ -317,7 +547,17 @@ describe('DemoModeSetting - 状态管理', () => {
   it('修改数据应该标记为脏数据', async () => {
     mockApi.getDemoModeConfig.mockResolvedValue({ data: { enabled: false } });
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.enabled = true;
@@ -328,7 +568,17 @@ describe('DemoModeSetting - 状态管理', () => {
     const originalData = { enabled: true };
     mockApi.getDemoModeConfig.mockResolvedValue({ data: originalData });
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.originalData).toEqual(originalData);
@@ -338,7 +588,17 @@ describe('DemoModeSetting - 状态管理', () => {
     mockApi.getDemoModeConfig.mockResolvedValue({ data: {} });
     mockApi.saveDemoModeConfig.mockImplementation(() => new Promise(() => {}));
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.handleSave();
@@ -348,7 +608,17 @@ describe('DemoModeSetting - 状态管理', () => {
   it('组件卸载应该清理状态', async () => {
     mockApi.getDemoModeConfig.mockResolvedValue({ data: {} });
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     wrapper.unmount();
@@ -360,7 +630,17 @@ describe('DemoModeSetting - 错误处理', () => {
   it('应该处理API请求失败', async () => {
     mockApi.getDemoModeConfig.mockRejectedValue(new Error('Network error'));
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.error).toBeDefined();
@@ -369,7 +649,17 @@ describe('DemoModeSetting - 错误处理', () => {
   it('应该显示错误消息', async () => {
     mockApi.getDemoModeConfig.mockRejectedValue(new Error('Failed to load'));
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.errorMessage).toBeDefined();
@@ -379,7 +669,17 @@ describe('DemoModeSetting - 错误处理', () => {
     mockApi.getDemoModeConfig.mockResolvedValue({ data: {} });
     mockApi.saveDemoModeConfig.mockRejectedValue(new Error('Save failed'));
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleSave();
@@ -389,7 +689,17 @@ describe('DemoModeSetting - 错误处理', () => {
   it('应该处理网络错误', async () => {
     mockApi.getDemoModeConfig.mockRejectedValue(new Error('Network connection failed'));
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.errorMessage).toContain('网络');
@@ -398,7 +708,17 @@ describe('DemoModeSetting - 错误处理', () => {
   it('应该处理超时时情况', async () => {
     mockApi.getDemoModeConfig.mockRejectedValue(new Error('Timeout'));
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.error).toBeDefined();
@@ -407,7 +727,17 @@ describe('DemoModeSetting - 错误处理', () => {
   it('应该处理过期日期验证', async () => {
     mockApi.getDemoModeConfig.mockResolvedValue({ data: { expiryDate: '2020-01-01' } });
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.isExpired).toBeDefined();
@@ -416,7 +746,17 @@ describe('DemoModeSetting - 错误处理', () => {
   it('应该处理无效的过期日期格式', async () => {
     mockApi.getDemoModeConfig.mockResolvedValue({ data: { expiryDate: 'invalid-date' } });
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.expiryDate).toBe('invalid-date');
@@ -425,7 +765,17 @@ describe('DemoModeSetting - 错误处理', () => {
   it('应该处理缺失的必要字段', async () => {
     mockApi.getDemoModeConfig.mockResolvedValue({ data: { enabled: null } });
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.enabled).toBeNull();
@@ -435,7 +785,17 @@ describe('DemoModeSetting - 错误处理', () => {
     mockApi.getDemoModeConfig.mockResolvedValue({ data: {} });
     mockApi.enableDemoMode.mockRejectedValue(new Error('Enable failed'));
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleEnable();
@@ -445,7 +805,17 @@ describe('DemoModeSetting - 错误处理', () => {
   it('错误状态应该允许重试', async () => {
     mockApi.getDemoModeConfig.mockRejectedValueOnce(new Error('Error')).mockResolvedValueOnce({ data: {} });
     const wrapper = mount(DemoModeSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-switch': true, 'n-date-picker': true, 'n-checkbox-group': true, 'n-checkbox': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-switch': true,
+          'n-date-picker': true,
+          'n-checkbox-group': true,
+          'n-checkbox': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.retry();

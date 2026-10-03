@@ -1,4 +1,4 @@
-﻿declare namespace Api {
+declare namespace Api {
   /**
    * namespace Route
    *

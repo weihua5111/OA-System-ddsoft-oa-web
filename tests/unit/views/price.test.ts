@@ -2,8 +2,8 @@
  * 价格管理页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/modules/product', () => ({
   fetchPriceList: vi.fn(),
@@ -20,9 +20,33 @@ const routes = [
 
 const mockPriceList = {
   data: [
-    { priceId: '1', name: '基础版', selectedProductId: 'p1', selectedVersionName: 'v1.0', createBy: 'admin', createDate: '2024-01-01T10:00:00Z', state: 0 },
-    { priceId: '2', name: '专业版', selectedProductId: 'p1', selectedVersionName: 'v2.0', createBy: 'admin', createDate: '2024-01-02T10:00:00Z', state: 0 },
-    { priceId: '3', name: '企业版', selectedProductId: 'p1', selectedVersionName: 'v3.0', createBy: 'user', createDate: '2024-01-03T10:00:00Z', state: 1 }
+    {
+      priceId: '1',
+      name: '基础版',
+      selectedProductId: 'p1',
+      selectedVersionName: 'v1.0',
+      createBy: 'admin',
+      createDate: '2024-01-01T10:00:00Z',
+      state: 0
+    },
+    {
+      priceId: '2',
+      name: '专业版',
+      selectedProductId: 'p1',
+      selectedVersionName: 'v2.0',
+      createBy: 'admin',
+      createDate: '2024-01-02T10:00:00Z',
+      state: 0
+    },
+    {
+      priceId: '3',
+      name: '企业版',
+      selectedProductId: 'p1',
+      selectedVersionName: 'v3.0',
+      createBy: 'user',
+      createDate: '2024-01-03T10:00:00Z',
+      state: 1
+    }
   ],
   totalCount: 3
 };
@@ -84,9 +108,7 @@ describe('价格管理 - 状态筛选测试', () => {
 describe('价格管理 - 搜索功能测试', () => {
   it('应正确按名称搜索', () => {
     const searchName = '基础';
-    const filtered = mockPriceList.data.filter(p =>
-      p.name.includes(searchName)
-    );
+    const filtered = mockPriceList.data.filter(p => p.name.includes(searchName));
 
     expect(filtered).toHaveLength(1);
     expect(filtered[0].name).toBe('基础版');

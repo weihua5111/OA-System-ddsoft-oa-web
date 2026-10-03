@@ -1,32 +1,52 @@
-﻿<script setup lang="ts">
-import { reactive, ref, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NInputNumber, NSwitch, NButton, NSpin, NSelect, NSpace, NColorPicker, NAlert, NModal, NDataTable, NTag, NTabs, NTabPane, NText, NDivider, useMessage } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-import { h } from 'vue';
-import { $t } from '@/locales';
+<script setup lang="ts">
+import { h, onMounted, reactive, ref } from 'vue';
 import {
-  fetchGetHomePageConfig,
-  fetchSaveHomePageConfig,
-  fetchGetMenuTypeList,
-  fetchSetDefaultMenu,
-  fetchGetRegisterSettings,
-  fetchSaveRegisterSettings,
-  fetchGetAppVersion,
-  fetchSaveAppVersion,
-  fetchGetPaymentConfig,
-  fetchSavePaymentConfig,
-  fetchGetCompanyConfig,
-  fetchSaveCompanyConfig,
+  NAlert,
+  NButton,
+  NCard,
+  NColorPicker,
+  NDataTable,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import {
   fetchDeleteCompanyConfig,
-  fetchGetOrderSetting,
-  fetchSaveOrderSetting,
-  fetchGetWeiboConfig,
-  fetchSaveWeiboConfig,
+  fetchGetAppVersion,
+  fetchGetApplicationList,
   fetchGetCarouselList,
-  fetchGetApplicationList
+  fetchGetCompanyConfig,
+  fetchGetHomePageConfig,
+  fetchGetMenuTypeList,
+  fetchGetOrderSetting,
+  fetchGetPaymentConfig,
+  fetchGetRegisterSettings,
+  fetchGetWeiboConfig,
+  fetchSaveAppVersion,
+  fetchSaveCompanyConfig,
+  fetchSaveHomePageConfig,
+  fetchSaveOrderSetting,
+  fetchSavePaymentConfig,
+  fetchSaveRegisterSettings,
+  fetchSaveWeiboConfig,
+  fetchSetDefaultMenu
 } from '@/service/api/system/personal-setting';
+import { $t } from '@/locales';
 
 defineOptions({
   name: 'BasicsSetting'
@@ -145,19 +165,33 @@ const companyColumns: DataTableColumns<any> = [
   { title: '公司名称', key: 'companyName', width: 150 },
   { title: 'ID', key: 'generateId', width: 200 },
   { title: 'KEY', key: 'generateKey', width: 200 },
-  { title: '组织同步', key: 'organizationStructureSwitch', width: 80, render: (row) => row.organizationStructureSwitch === '1' ? '开' : '关' },
-  { title: '用户同步', key: 'userSwitch', width: 80, render: (row) => row.userSwitch === '1' ? '开' : '关' },
-  { title: '角色同步', key: 'roleSwitch', width: 80, render: (row) => row.roleSwitch === '1' ? '开' : '关' },
-  { title: '消息推送', key: 'messageSwitch', width: 80, render: (row) => row.messageSwitch === '1' ? '开' : '关' },
-  { title: '单点登录', key: 'loginSwitch', width: 80, render: (row) => row.loginSwitch === '1' ? '开' : '关' },
+  {
+    title: '组织同步',
+    key: 'organizationStructureSwitch',
+    width: 80,
+    render: row => (row.organizationStructureSwitch === '1' ? '开' : '关')
+  },
+  { title: '用户同步', key: 'userSwitch', width: 80, render: row => (row.userSwitch === '1' ? '开' : '关') },
+  { title: '角色同步', key: 'roleSwitch', width: 80, render: row => (row.roleSwitch === '1' ? '开' : '关') },
+  { title: '消息推送', key: 'messageSwitch', width: 80, render: row => (row.messageSwitch === '1' ? '开' : '关') },
+  { title: '单点登录', key: 'loginSwitch', width: 80, render: row => (row.loginSwitch === '1' ? '开' : '关') },
   {
     title: '操作',
     key: 'actions',
     width: 120,
-    render: (row, index) => h(NSpace, { size: 'small' }, () => [
-      h(NButton, { size: 'small', type: 'primary', onClick: () => handleSaveCompany(row) }, { default: () => '保存' }),
-      h(NButton, { size: 'small', type: 'error', onClick: () => handleDeleteCompany(index, row.id) }, { default: () => '删除' })
-    ])
+    render: (row, index) =>
+      h(NSpace, { size: 'small' }, () => [
+        h(
+          NButton,
+          { size: 'small', type: 'primary', onClick: () => handleSaveCompany(row) },
+          { default: () => '保存' }
+        ),
+        h(
+          NButton,
+          { size: 'small', type: 'error', onClick: () => handleDeleteCompany(index, row.id) },
+          { default: () => '删除' }
+        )
+      ])
   }
 ];
 
@@ -190,20 +224,33 @@ const carouselPositionOptions = [
 ];
 
 // ========== 微博默认关注数据 ==========
-const weiboList = ref<any[]>([{
-  userList: [],
-  deptList: [],
-  roleList: [],
-  beingFollowedUserList: [],
-  beingFollowedDeptList: [],
-  beingFollowedRoleList: []
-}]);
+const weiboList = ref<any[]>([
+  {
+    userList: [],
+    deptList: [],
+    roleList: [],
+    beingFollowedUserList: [],
+    beingFollowedDeptList: [],
+    beingFollowedRoleList: []
+  }
+]);
 
 // ========== 数据加载 ==========
 async function loadData() {
   loading.value = true;
   try {
-    const [configRes, menuRes, registerRes, versionRes, paymentRes, companyRes, orderRes, weiboRes, carouselDataRes, appDataRes] = await Promise.allSettled([
+    const [
+      configRes,
+      menuRes,
+      registerRes,
+      versionRes,
+      paymentRes,
+      companyRes,
+      orderRes,
+      weiboRes,
+      carouselDataRes,
+      appDataRes
+    ] = await Promise.allSettled([
       fetchGetHomePageConfig(),
       fetchGetMenuTypeList(),
       fetchGetRegisterSettings(),
@@ -463,7 +510,11 @@ onMounted(() => {
           <template #header>
             <span class="text-16px font-500">{{ $t('page.personalSetting.basics.homeLogo') }}</span>
           </template>
-          <div v-for="(item, index) in configData.homeLogoList" :key="index" class="mb-12px p-12px border border-radius-8px">
+          <div
+            v-for="(item, index) in configData.homeLogoList"
+            :key="index"
+            class="border-radius-8px mb-12px border p-12px"
+          >
             <NGrid :cols="4" :x-gap="16" :y-gap="12">
               <NGi>
                 <NFormItem :label="$t('page.personalSetting.basics.homeLogo')">
@@ -480,7 +531,12 @@ onMounted(() => {
                   <NButton size="small" @click="addHomeLogoList">
                     <template #icon><span class="i-ant-design-plus-outlined" /></template>
                   </NButton>
-                  <NButton v-if="configData.homeLogoList?.length > 1" size="small" type="error" @click="removeHomeLogoList(index)">
+                  <NButton
+                    v-if="configData.homeLogoList?.length > 1"
+                    size="small"
+                    type="error"
+                    @click="removeHomeLogoList(index)"
+                  >
                     <template #icon><span class="i-ant-design-minus-outlined" /></template>
                   </NButton>
                 </NSpace>
@@ -510,7 +566,12 @@ onMounted(() => {
                   <NButton size="small" @click="addNavigationItem">
                     <template #icon><span class="i-ant-design-plus-outlined" /></template>
                   </NButton>
-                  <NButton v-if="configData.navigationItemList?.length > 1" size="small" type="error" @click="removeNavigationItem(index)">
+                  <NButton
+                    v-if="configData.navigationItemList?.length > 1"
+                    size="small"
+                    type="error"
+                    @click="removeNavigationItem(index)"
+                  >
                     <template #icon><span class="i-ant-design-minus-outlined" /></template>
                   </NButton>
                 </NSpace>
@@ -534,7 +595,10 @@ onMounted(() => {
               <NFormItem :label="$t('page.personalSetting.basics.forceModify')">
                 <NSelect
                   v-model:value="configData.forceModifyFlag"
-                  :options="[{ label: '是', value: '1' }, { label: '否', value: '0' }]"
+                  :options="[
+                    { label: '是', value: '1' },
+                    { label: '否', value: '0' }
+                  ]"
                   class="w-120px"
                 />
               </NFormItem>
@@ -556,16 +620,15 @@ onMounted(() => {
             </NGi>
             <NGi>
               <NFormItem :label="$t('page.personalSetting.basics.defaultLayout')">
-                <NSelect
-                  v-model:value="configData.defaultHomeLayout"
-                  :options="layoutOptions"
-                  class="w-200px"
-                />
+                <NSelect v-model:value="configData.defaultHomeLayout" :options="layoutOptions" class="w-200px" />
               </NFormItem>
             </NGi>
             <NGi>
               <NFormItem :label="$t('page.personalSetting.basics.defaultHome')">
-                <NInput v-model:value="configData.loginRedirectRoute" :placeholder="$t('page.personalSetting.basics.defaultHomePlaceholder')" />
+                <NInput
+                  v-model:value="configData.loginRedirectRoute"
+                  :placeholder="$t('page.personalSetting.basics.defaultHomePlaceholder')"
+                />
               </NFormItem>
             </NGi>
           </NGrid>
@@ -586,18 +649,17 @@ onMounted(() => {
               <NFormItem :label="$t('page.personalSetting.basics.enableWatermark')">
                 <NSelect
                   v-model:value="configData.isEnableWatermark"
-                  :options="[{ label: '关闭', value: '0' }, { label: '启用', value: '1' }]"
+                  :options="[
+                    { label: '关闭', value: '0' },
+                    { label: '启用', value: '1' }
+                  ]"
                   class="w-120px"
                 />
               </NFormItem>
             </NGi>
             <NGi v-if="configData.isEnableWatermark === '1'">
               <NFormItem :label="$t('page.personalSetting.basics.watermarkType')">
-                <NSelect
-                  v-model:value="configData.watermarkType"
-                  :options="watermarkTypeOptions"
-                  class="w-150px"
-                />
+                <NSelect v-model:value="configData.watermarkType" :options="watermarkTypeOptions" class="w-150px" />
               </NFormItem>
             </NGi>
             <NGi v-if="configData.watermarkType === 'invisible'">
@@ -882,11 +944,7 @@ onMounted(() => {
             </NGi>
             <NGi>
               <NFormItem :label="$t('page.personalSetting.basics.dynamicData')">
-                <NSelect
-                  v-model:value="carouseData.dynamicData"
-                  clearable
-                  class="w-200px"
-                />
+                <NSelect v-model:value="carouseData.dynamicData" clearable class="w-200px" />
               </NFormItem>
             </NGi>
           </NGrid>
@@ -901,7 +959,7 @@ onMounted(() => {
       <!-- 微博默认关注 -->
       <NTabPane name="weibo" :tab="$t('page.personalSetting.basics.weiboFollow')">
         <NCard :bordered="false" size="small">
-          <div v-for="(item, index) in weiboList" :key="index" class="mb-16px p-16px border border-radius-8px">
+          <div v-for="(item, index) in weiboList" :key="index" class="border-radius-8px mb-16px border p-16px">
             <NGrid :cols="2" :x-gap="24" :y-gap="16">
               <NGi>
                 <NFormItem :label="$t('page.personalSetting.basics.defaultFollow')">

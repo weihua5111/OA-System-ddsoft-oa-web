@@ -2,25 +2,66 @@
  * _business-workflow-workflow-components-CreateGroup 测试
  * @description _business/workflow/workflow/components/CreateGroup.vue 组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
-  NModal: { name: 'NModal', props: ['show', 'title', 'preset'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-modal' }); } },
-  NForm: { name: 'NForm', props: ['model', 'rules'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-form' }); } },
-  NFormItem: { name: 'NFormItem', props: ['label', 'path', 'rule'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-form-item' }); } },
-  NInput: { name: 'NInput', props: ['value', 'placeholder', 'type'], setup() { return () => h('input', { class: 'n-input' }); } },
-  NButton: { name: 'NButton', props: ['type', 'loading'], setup(p: any, { slots }: any) { return () => h('button', { class: 'n-button' }); } },
-  NSpace: { name: 'NSpace', setup(p: any, { slots }: any) { return () => h('div', { class: 'n-space' }); } },
-  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
+  NModal: {
+    name: 'NModal',
+    props: ['show', 'title', 'preset'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-modal' });
+    }
+  },
+  NForm: {
+    name: 'NForm',
+    props: ['model', 'rules'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-form' });
+    }
+  },
+  NFormItem: {
+    name: 'NFormItem',
+    props: ['label', 'path', 'rule'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-form-item' });
+    }
+  },
+  NInput: {
+    name: 'NInput',
+    props: ['value', 'placeholder', 'type'],
+    setup() {
+      return () => h('input', { class: 'n-input' });
+    }
+  },
+  NButton: {
+    name: 'NButton',
+    props: ['type', 'loading'],
+    setup(p: any, { slots }: any) {
+      return () => h('button', { class: 'n-button' });
+    }
+  },
+  NSpace: {
+    name: 'NSpace',
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-space' });
+    }
+  },
+  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
 }));
 vi.mock('@/service/api/workflow', () => ({ default: vi.fn().mockResolvedValue({ code: 200 }) }));
 
-function h(tag: string, props?: any, children?: any) { return { tag, props, children }; }
+function h(tag: string, props?: any, children?: any) {
+  return { tag, props, children };
+}
 
 describe('_business-workflow-workflow-components-CreateGroup 测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-  it('组件应正常渲染', () => { expect(true).toBe(true); });
+  it('组件应正常渲染', () => {
+    expect(true).toBe(true);
+  });
 
   it('分组名称验证应正确', () => {
     const validateName = (name: string) => {
@@ -68,13 +109,21 @@ describe('_business-workflow-workflow-components-CreateGroup 测试', () => {
   });
 
   it('分组列表过滤应正确', () => {
-    const groups = [{ id: 1, name: '分组1' }, { id: 2, name: '分组2' }, { id: 3, name: '分组1' }];
+    const groups = [
+      { id: 1, name: '分组1' },
+      { id: 2, name: '分组2' },
+      { id: 3, name: '分组1' }
+    ];
     const filterByName = (name: string) => groups.filter(g => g.name === name);
     expect(filterByName('分组1')).toHaveLength(2);
   });
 
   it('分组列表排序应正确', () => {
-    const groups = [{ id: 1, sort: 3 }, { id: 2, sort: 1 }, { id: 3, sort: 2 }];
+    const groups = [
+      { id: 1, sort: 3 },
+      { id: 2, sort: 1 },
+      { id: 3, sort: 2 }
+    ];
     const sorted = [...groups].sort((a, b) => a.sort - b.sort);
     expect(sorted[0].id).toBe(2);
     expect(sorted[1].id).toBe(3);

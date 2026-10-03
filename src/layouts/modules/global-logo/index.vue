@@ -1,7 +1,11 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed } from 'vue';
-import { $t } from '@/locales';
 import { useSiteSettingsStore } from '@/store/modules/site-settings';
+import { $t } from '@/locales';
+
+withDefaults(defineProps<Props>(), {
+  showTitle: true
+});
 
 defineOptions({
   name: 'GlobalLogo'
@@ -19,19 +23,15 @@ const siteStore = useSiteSettingsStore();
  * 标题优先级：站点设置的自定义系统标题 > 国际化默认标题（综合智慧工作平台）
  */
 const displayTitle = computed(() => siteStore.title || $t('system.title'));
-
-withDefaults(defineProps<Props>(), {
-  showTitle: true
-});
 </script>
 
 <template>
-  <RouterLink to="/" class="flex justify-start items-center w-full whitespace-nowrap overflow-hidden pl-16px">
+  <RouterLink to="/" class="w-full flex items-center justify-start overflow-hidden whitespace-nowrap pl-16px">
     <img
       v-if="siteStore.logoUrl"
       :src="siteStore.logoUrl"
       class="rounded object-contain"
-      style="width: 30px; height: 30px;"
+      style="width: 30px; height: 30px"
       alt="logo"
     />
     <SystemLogo v-else class="fill-primary text-30px" />

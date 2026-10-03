@@ -1,10 +1,35 @@
 <script setup lang="ts">
-import { ref, computed, h } from 'vue';
+import { computed, h, ref } from 'vue';
 // NMenuItem / NSubmenu 在 naive-ui 2.45 不存在，菜单项通过 NMenu 的 options prop 传入，故删除这俩无效导入
-import { NMenu, NIcon } from 'naive-ui';
+import { NIcon, NMenu } from 'naive-ui';
 import type { MenuOption } from 'naive-ui';
 
+const props = withDefaults(
+  defineProps<{
+    menuList: MenuInfo[];
+    selectedKeys?: string[];
+    openKeys?: string[];
+    mode?: 'horizontal' | 'vertical' | 'popover';
+    fixedLeft?: boolean;
+    parentPLNum?: number;
+    showDownIcon?: boolean;
+  }>(),
+  {
+    menuList: () => [],
+    selectedKeys: () => [],
+    openKeys: () => [],
+    mode: 'horizontal',
+    fixedLeft: false,
+    parentPLNum: 21,
+    showDownIcon: true
+  }
+);
 
+const emit = defineEmits<{
+  (e: 'update:selectedKeys', keys: string[]): void;
+  (e: 'update:openKeys', keys: string[]): void;
+  (e: 'select', option: MenuOption): void;
+}>();
 
 defineOptions({
   name: 'SubMenuComponent'
@@ -16,38 +41,14 @@ interface MenuInfo {
   children?: MenuInfo[];
 }
 
-const props = withDefaults(defineProps<{
-  menuList: MenuInfo[];
-  selectedKeys?: string[];
-  openKeys?: string[];
-  mode?: 'horizontal' | 'vertical' | 'popover';
-  fixedLeft?: boolean;
-  parentPLNum?: number;
-  showDownIcon?: boolean;
-}>(), {
-  menuList: () => [],
-  selectedKeys: () => [],
-  openKeys: () => [],
-  mode: 'horizontal',
-  fixedLeft: false,
-  parentPLNum: 21,
-  showDownIcon: true
-});
-
-const emit = defineEmits<{
-  (e: 'update:selectedKeys', keys: string[]): void;
-  (e: 'update:openKeys', keys: string[]): void;
-  (e: 'select', option: MenuOption): void;
-}>();
-
 const currentSelectedKeys = computed({
   get: () => props.selectedKeys,
-  set: (val) => emit('update:selectedKeys', val)
+  set: val => emit('update:selectedKeys', val)
 });
 
 const currentOpenKeys = computed({
   get: () => props.openKeys,
-  set: (val) => emit('update:openKeys', val)
+  set: val => emit('update:openKeys', val)
 });
 
 const rootSubmenuKeys = computed(() => {
@@ -58,29 +59,24 @@ const menuOptions = computed(() => {
   return buildMenuOptions(props.menuList, props.parentPLNum);
 });
 
-function buildMenuOptions(
-  list: MenuInfo[],
-  paddingLeft: number,
-  depth = 0
-): MenuOption[] {
+function buildMenuOptions(list: MenuInfo[], paddingLeft: number, depth = 0): MenuOption[] {
   return list.map(item => {
     const hasChildren = item.children && item.children.length > 0;
     const option: MenuOption = {
       key: item.key,
       label: item.title,
       showDownArrow: props.showDownIcon && hasChildren,
-      style: props.mode === 'horizontal' ? {
-        paddingLeft: `${paddingLeft}px`,
-        paddingRight: '12px'
-      } : undefined
+      style:
+        props.mode === 'horizontal'
+          ? {
+              paddingLeft: `${paddingLeft}px`,
+              paddingRight: '12px'
+            }
+          : undefined
     };
 
     if (hasChildren) {
-      option.children = buildMenuOptions(
-        item.children!,
-        props.fixedLeft ? 15 : paddingLeft + 15,
-        depth + 1
-      );
+      option.children = buildMenuOptions(item.children!, props.fixedLeft ? 15 : paddingLeft + 15, depth + 1);
     }
 
     return option;
@@ -93,7 +89,7 @@ function handleSelect(option: MenuOption) {
 
 function handleOpenChange(option: MenuOption[], key: string) {
   const latestOpenKey = key;
-  if (latestOpenKey && rootSubmenuKeys.value.indexOf(latestOpenKey) === -1) {
+  if (latestOpenKey && !rootSubmenuKeys.value.includes(latestOpenKey)) {
     currentOpenKeys.value = option.map(item => String(item.key));
   } else {
     currentOpenKeys.value = option.length > 0 ? [String(option[option.length - 1].key)] : [];

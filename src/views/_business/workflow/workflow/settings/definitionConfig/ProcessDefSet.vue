@@ -1,34 +1,50 @@
-/**
- * ProcessDefSet - 流程定义设置主组件
- *
- * 【对齐tr 旧tr\src\views\flow\ProcessDefSet.vue 100%】
- *
- * 功能：
- * 1. 流程步骤的基本属性配置（意见框配置、样式设置、可见性设置、限时设置、公共附件权限、效率评价、图标设置）
- * 2. 按钮配置（主办人、经办人、临时经办人、被抄送人、指定人员按钮）
- * 3. 用户设置（主办人设置、经办人设置、抄送人设置）
- * 4. 表单设置
- * 5. 自动化配置
- * 6. 附加操作配置
- * 7. 支持批量设置多步骤
- */
+/** * ProcessDefSet - 流程定义设置主组件 * * 【对齐tr 旧tr\src\views\flow\ProcessDefSet.vue 100%】 * * 功能： * 1.
+流程步骤的基本属性配置（意见框配置、样式设置、可见性设置、限时设置、公共附件权限、效率评价、图标设置） * 2.
+按钮配置（主办人、经办人、临时经办人、被抄送人、指定人员按钮） * 3. 用户设置（主办人设置、经办人设置、抄送人设置） * 4.
+表单设置 * 5. 自动化配置 * 6. 附加操作配置 * 7. 支持批量设置多步骤 */
 <script setup lang="ts">
-import { defineOptions } from 'vue';
-import { ref, reactive, computed, watch, onMounted, onBeforeUnmount, nextTick, h } from 'vue';
+import { computed, defineOptions, h, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 // ============ 诊断日志结束 ============
 // Naive UI 组件
-import { NModal, NTabs, NTabPane, NTab, NCard, NSpin, NAlert, NButton, NCheckbox, NCheckboxGroup, NGrid, NGi, NSpace, NFormItem, NRadioGroup, NRadio, NSwitch, NInputNumber, NSelect, NInput, NRate, NColorPicker, useMessage } from 'naive-ui';
+import type { Ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NColorPicker,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NModal,
+  NRadio,
+  NRadioGroup,
+  NRate,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTab,
+  NTabPane,
+  NTabs,
+  useMessage
+} from 'naive-ui';
 
 // 图标 - 使用Naive UI内置图标
 import {
-  fetchGetModelSteps,
-  fetchOaSteps,
-  fetchSaveStepSettingBatch,
-  fetchGetStepSetting,
   fetchBatchGetStepSettings,
-  fetchStepSettingLastUpdated,
-  fetchProcessVersions
+  fetchGetModelSteps,
+  fetchGetStepSetting,
+  fetchOaSteps,
+  fetchProcessVersions,
+  fetchSaveStepSettingBatch,
+  fetchStepSettingLastUpdated
 } from '@/service/api/workflow';
+import { fetchModelSteps, fetchModelXml } from '@/service/api/workflow/model';
+import { fetchGetFormDesignPage, getFormDesignList } from '@/service/api/formDesign';
 import { useAppStore } from '@/store/modules/app';
 import Icon from '@/components/common/Icon.vue';
 // 子面板组件 - 【对齐tr ProcessDefSet.vue: 各Tab对应的配置组件】
@@ -37,8 +53,52 @@ import ButtonConfigPanel from './components/ButtonConfigPanel.vue';
 import BasicOptionsPanel from './components/BasicOptionsPanel.vue';
 import StartEventBasicPanel from './components/StartEventBasicPanel.vue';
 import UserConfigPanel from './components/UserConfigPanel.vue';
-import FormManagementPanel from './components/FormManagementPanel.vue';
+import FormManagementPanel from './components/FormManagementPanel.vue'; // 【新增】表单管理（完整版）
+import ProcessRouterPanel from './components/ProcessRouterPanel.vue';
+import StepAppendFunPanel from './components/StepAppendFunPanel.vue';
+import CollaborationPanel from './components/CollaborationPanel.vue'; // 【新增】协同工作
+import StorageConfigPanel from './components/StorageConfigPanel.vue'; // 【新增】存储配置
+import AttachStorageConfig from './components/AttachStorageConfig.vue'; // 【新增】附件存储名称配置
+import LedgerConfig from './components/LedgerConfig.vue';
+// 子组件
+import dataOperation from './dataOperation/index.vue';
+import operationConfig from './operationConfig/index.vue'; // 【新增】联动操作
+import kanbanConfig from './operationConfig/kanban.vue'; // 【新增】应用看板
+import splicing from './operationConfig/splicing.vue'; // 【新增】拼接设置
+// 类型定义
+import type {
+  BasicOptions,
+  ButtonFunctionConfig,
+  CustomLabelConfig,
+  OpinionConfig,
+  PcStepConfig,
+  ProcessDefConfig,
+  PublicAttAuthority,
+  StepInfo,
+  TimeLimitConfig,
+  VisibilityConfig
+} from './types';
+// API
+// app store - 用于保存成功后整体刷新页面
+// 模型API - 用于获取BPMN XML 和步骤缓存
+// 表单API - 用于加载表单选项列表
+// 应用分类API - 用于按 formGroup 名称分组展示表单
+import { fetchGetAppClassifyTreeByBusinessType } from '@/service/api/app-classify';
 
+// 20260729-对齐 doc/FILE_UPLOAD_GUIDE.md：统一鉴权 + 统一上传接口
+import { getAuthorization } from '@/service/request/shared';
+
+const props = withDefaults(defineProps<Props>(), {
+  visible: false,
+  flowId: '',
+  modelId: '',
+  procVersion: 0,
+  modelKey: ''
+});
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'success'): void;
+}>();
 // ============ 步骤配置同步诊断日志（自动 stack trace + 上下文快照） ============
 const STEP_SYNC_TAG = '%c[__stepSync]%c';
 const STEP_SYNC_STYLE_TAG = 'background:#722ed1;color:#fff;padding:2px 6px;border-radius:3px;font-weight:bold';
@@ -101,7 +161,11 @@ function dumpCache() {
   return dump;
 }
 
-function diffCacheAndTopRef(): { diffKeys: string[]; onlyInTopRef: Record<string, any>; onlyInCache: Record<string, any> } {
+function diffCacheAndTopRef(): {
+  diffKeys: string[];
+  onlyInTopRef: Record<string, any>;
+  onlyInCache: Record<string, any>;
+} {
   const k = activeStepKey.value;
   const cached: any = basicOptionsMap.value[k] || {};
   const top: any = basicOptions.value || {};
@@ -128,49 +192,18 @@ function logSync(event: string, payload: Record<string, any>) {
   console.log('activeStepKey:', activeStepKey.value);
   console.log('prevStepKey:', prevStepKey.value);
   console.log('topRef.basicOptions:', JSON.parse(JSON.stringify(basicOptions.value || {})));
-  console.log('topRef.basicOptions.showQuick/showAgree:', basicOptions.value?.showQuick, '/', basicOptions.value?.showAgree);
+  console.log(
+    'topRef.basicOptions.showQuick/showAgree:',
+    basicOptions.value?.showQuick,
+    '/',
+    basicOptions.value?.showAgree
+  );
   console.log('cache[activeStepKey]:', basicOptionsMap.value[activeStepKey.value] || null);
   console.log('allStepsInCache:', dumpCache());
   console.log('diff topRef vs cache[active]:', diffCacheAndTopRef());
   console.log('extra:', payload);
   console.groupEnd();
-} // 【新增】表单管理（完整版）
-import ProcessRouterPanel from './components/ProcessRouterPanel.vue';
-import StepAppendFunPanel from './components/StepAppendFunPanel.vue';
-import CollaborationPanel from './components/CollaborationPanel.vue'; // 【新增】协同工作
-import StorageConfigPanel from './components/StorageConfigPanel.vue'; // 【新增】存储配置
-import AttachStorageConfig from './components/AttachStorageConfig.vue'; // 【新增】附件存储名称配置
-import LedgerConfig from './components/LedgerConfig.vue';
-// 子组件
-import dataOperation from './dataOperation/index.vue';
-import operationConfig from './operationConfig/index.vue'; // 【新增】联动操作
-import kanbanConfig from './operationConfig/kanban.vue'; // 【新增】应用看板
-import splicing from './operationConfig/splicing.vue'; // 【新增】拼接设置
-// 类型定义
-import type {
-  BasicOptions,
-  ButtonFunctionConfig,
-  CustomLabelConfig,
-  OpinionConfig,
-  PcStepConfig,
-  ProcessDefConfig,
-  PublicAttAuthority,
-  StepInfo,
-  TimeLimitConfig,
-  VisibilityConfig
-} from './types';
-import type { Ref } from 'vue';
-// API
-// app store - 用于保存成功后整体刷新页面
-// 模型API - 用于获取BPMN XML 和步骤缓存
-import { fetchModelSteps, fetchModelXml } from '@/service/api/workflow/model';
-// 表单API - 用于加载表单选项列表
-import { fetchGetFormDesignPage, getFormDesignList } from '@/service/api/formDesign';
-// 应用分类API - 用于按 formGroup 名称分组展示表单
-import { fetchGetAppClassifyTreeByBusinessType } from '@/service/api/app-classify';
-
-// 20260729-对齐 doc/FILE_UPLOAD_GUIDE.md：统一鉴权 + 统一上传接口
-import { getAuthorization } from '@/service/request/shared';
+}
 
 // 用户选择器组件 - 【接入选择器组件】
 
@@ -191,19 +224,6 @@ interface Props {
   procVersion?: number;
   modelKey?: string; // 20260805-新增：用于获取版本列表
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  visible: false,
-  flowId: '',
-  modelId: '',
-  procVersion: 0,
-  modelKey: ''
-});
-
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  (e: 'success'): void;
-}>();
 
 const message = useMessage();
 const appStore = useAppStore();

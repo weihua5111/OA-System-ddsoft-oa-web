@@ -1,6 +1,95 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { ElButton, ElInput } from 'element-plus';
+import { fetchCarouselById } from '@/service/api/carousel';
+import { useAuthStore } from '@/store/modules/auth';
+import WecomIcon from '@/views/wecom/components/WecomIcon.vue';
+import { type WeatherMeta, fetchWeatherMeta, formatToday } from '@/views/wecom/utils/weather';
+import type { WorkbenchComponentConfig } from '@/views/design/types/businessContainer';
+
+// 纯展示组件：轮播自动切换仅演示外观，不触发业务跳转
+const props = defineProps<{ config?: WorkbenchComponentConfig }>();
+
+/** 默认静态轮播图（与 /wecom/workbench 默认一致，位于 public/png） */
+const defaultSlides = [
+  { id: 1, img: '/png/1.jpg' },
+  { id: 2, img: '/png/2.png' },
+  { id: 3, img: '/png/3.png' }
+];
+
+const slides = ref<{ id: number | string; img: string }[]>(defaultSlides.map(s => ({ ...s })));
+const slideIndex = ref(0);
+
+/** 自动播放间隔（毫秒），与工作台一致 */
+const CAROUSEL_INTERVAL = 5000;
+let timer: ReturnType<typeof setInterval> | null = null;
+
+/** 图片地址补全：绝对地址原样，其余补根路径 */
+function normalizeImg(url: string): string {
+  if (!url) return '';
+  if (/^https?:\/\//.test(url)) return url;
+  return url.startsWith('/') ? url : `/${url}`;
+}
+
+/** 加载绑定的轮播图（来自 /portal/portal/carousel）；空或失败时保持默认静态图 */
+async function loadBoundCarouselSlides() {
+  const carouselId = props.config?.carouselId;
+  if (carouselId == null || carouselId === '') return;
+  try {
+    const detail = await fetchCarouselById(carouselId);
+    const images = (detail?.images || []).filter(img => img?.imageUrl);
+    if (images.length) {
+      slides.value = images.map((img, i) => ({
+        id: img.id ?? `b${Date.now()}-${i}`,
+        img: normalizeImg(img.imageUrl)
+      }));
+      slideIndex.value = 0;
+    }
+  } catch (e) {
+    // 绑定轮播图加载失败时回退默认图，不影响画布渲染
+    console.error('[CarouselBannerViewer] 加载绑定轮播图失败，使用默认静态图', e);
+  }
+}
+
+/** 打开后的最近搜索标签（静态演示，仅渲染外观） */
+const recentSearches = ['氢能', '储能技术', '光伏组件', '风力发电', '碳捕集'];
+
+const authStore = useAuthStore();
+const userName = computed(() => authStore.userInfo?.user?.nickName || authStore.userInfo?.user?.userName || '同事');
+const greetWord = computed(() => {
+  const h = new Date().getHours();
+  if (h < 6) return '凌晨好';
+  if (h < 9) return '早上好';
+  if (h < 12) return '上午好';
+  if (h < 14) return '中午好';
+  if (h < 18) return '下午好';
+  return '晚上好';
+});
+/** 日期含星期，如「8月21日 · 周四」（与工作台一致） */
+const todayText = formatToday();
+/** 天气/位置：外部接口，加载失败保持 null（对应天气/位置徽章自动隐藏） */
+const weatherMeta = ref<WeatherMeta | null>(null);
+
+onMounted(() => {
+  loadBoundCarouselSlides();
+  // 天气/定位为外部接口，失败静默降级（与工作台一致）
+  fetchWeatherMeta().then(meta => {
+    weatherMeta.value = meta;
+  });
+  timer = setInterval(() => {
+    slideIndex.value = (slideIndex.value + 1) % slides.value.length;
+  }, CAROUSEL_INTERVAL);
+});
+onUnmounted(() => {
+  if (timer) clearInterval(timer);
+});
+</script>
+
 <template>
-  <!-- 轮播横幅：复现 /wecom/workbench 顶部搜索轮播横幅外观（纯展示）
-       未绑定时使用默认静态图（public/png），配置了 carouselId 则加载对应轮播图替换 -->
+  <!--
+ 轮播横幅：复现 /wecom/workbench 顶部搜索轮播横幅外观（纯展示）
+       未绑定时使用默认静态图（public/png），配置了 carouselId 则加载对应轮播图替换 
+-->
   <div class="carousel-banner-viewer">
     <!-- 轮播背景图 -->
     <div class="cb-slides">
@@ -22,7 +111,11 @@
           <span class="cb-greet">{{ greetWord }}</span>
           <span class="cb-user">{{ userName }}</span>
           <span class="cb-welcome">，欢迎回来</span>
-          <span class="cb-todo">今日待办 <em>12</em> 项</span>
+          <span class="cb-todo">
+            今日待办
+            <em>12</em>
+            项
+          </span>
         </h2>
         <div class="cb-meta">
           <span class="cb-badge">
@@ -42,12 +135,12 @@
           </template>
         </div>
         <div class="cb-search">
-          <el-input class="cb-search-input" placeholder="请输入关键词，例如：氢能 储能 光伏 新材料..." size="large">
+          <ElInput class="cb-search-input" placeholder="请输入关键词，例如：氢能 储能 光伏 新材料..." size="large">
             <template #prefix>
               <WecomIcon name="search" :size="16" color="#999" />
             </template>
-          </el-input>
-          <el-button type="primary" size="large">搜索</el-button>
+          </ElInput>
+          <ElButton type="primary" size="large">搜索</ElButton>
         </div>
         <!-- 最近搜索（静态演示，与工作台搜索历史外观一致） -->
         <div class="cb-search-history">
@@ -57,11 +150,20 @@
         </div>
       </div>
       <div class="cb-stats">
-        <div class="cb-stat-item"><span class="cb-stat-num">12</span><span class="cb-stat-label">待办</span></div>
+        <div class="cb-stat-item">
+          <span class="cb-stat-num">12</span>
+          <span class="cb-stat-label">待办</span>
+        </div>
         <div class="cb-stat-divider"></div>
-        <div class="cb-stat-item"><span class="cb-stat-num">3</span><span class="cb-stat-label">待阅</span></div>
+        <div class="cb-stat-item">
+          <span class="cb-stat-num">3</span>
+          <span class="cb-stat-label">待阅</span>
+        </div>
         <div class="cb-stat-divider"></div>
-        <div class="cb-stat-item"><span class="cb-stat-num">5</span><span class="cb-stat-label">通知</span></div>
+        <div class="cb-stat-item">
+          <span class="cb-stat-num">5</span>
+          <span class="cb-stat-label">通知</span>
+        </div>
       </div>
     </div>
 
@@ -76,95 +178,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { ElInput, ElButton } from 'element-plus'
-import WecomIcon from '@/views/wecom/components/WecomIcon.vue'
-import { useAuthStore } from '@/store/modules/auth'
-import { fetchCarouselById } from '@/service/api/carousel'
-import { formatToday, fetchWeatherMeta, type WeatherMeta } from '@/views/wecom/utils/weather'
-import type { WorkbenchComponentConfig } from '@/views/design/types/businessContainer'
-
-// 纯展示组件：轮播自动切换仅演示外观，不触发业务跳转
-const props = defineProps<{ config?: WorkbenchComponentConfig }>()
-
-/** 默认静态轮播图（与 /wecom/workbench 默认一致，位于 public/png） */
-const defaultSlides = [
-  { id: 1, img: '/png/1.jpg' },
-  { id: 2, img: '/png/2.png' },
-  { id: 3, img: '/png/3.png' }
-]
-
-const slides = ref<{ id: number | string; img: string }[]>(defaultSlides.map(s => ({ ...s })))
-const slideIndex = ref(0)
-
-/** 自动播放间隔（毫秒），与工作台一致 */
-const CAROUSEL_INTERVAL = 5000
-let timer: ReturnType<typeof setInterval> | null = null
-
-/** 图片地址补全：绝对地址原样，其余补根路径 */
-function normalizeImg(url: string): string {
-  if (!url) return ''
-  if (/^https?:\/\//.test(url)) return url
-  return url.startsWith('/') ? url : `/${url}`
-}
-
-/** 加载绑定的轮播图（来自 /portal/portal/carousel）；空或失败时保持默认静态图 */
-async function loadBoundCarouselSlides() {
-  const carouselId = props.config?.carouselId
-  if (carouselId == null || carouselId === '') return
-  try {
-    const detail = await fetchCarouselById(carouselId)
-    const images = (detail?.images || []).filter(img => img?.imageUrl)
-    if (images.length) {
-      slides.value = images.map((img, i) => ({
-        id: img.id ?? `b${Date.now()}-${i}`,
-        img: normalizeImg(img.imageUrl)
-      }))
-      slideIndex.value = 0
-    }
-  } catch (e) {
-    // 绑定轮播图加载失败时回退默认图，不影响画布渲染
-    console.error('[CarouselBannerViewer] 加载绑定轮播图失败，使用默认静态图', e)
-  }
-}
-
-/** 打开后的最近搜索标签（静态演示，仅渲染外观） */
-const recentSearches = ['氢能', '储能技术', '光伏组件', '风力发电', '碳捕集']
-
-const authStore = useAuthStore()
-const userName = computed(
-  () => authStore.userInfo?.user?.nickName || authStore.userInfo?.user?.userName || '同事'
-)
-const greetWord = computed(() => {
-  const h = new Date().getHours()
-  if (h < 6) return '凌晨好'
-  if (h < 9) return '早上好'
-  if (h < 12) return '上午好'
-  if (h < 14) return '中午好'
-  if (h < 18) return '下午好'
-  return '晚上好'
-})
-/** 日期含星期，如「8月21日 · 周四」（与工作台一致） */
-const todayText = formatToday()
-/** 天气/位置：外部接口，加载失败保持 null（对应天气/位置徽章自动隐藏） */
-const weatherMeta = ref<WeatherMeta | null>(null)
-
-onMounted(() => {
-  loadBoundCarouselSlides()
-  // 天气/定位为外部接口，失败静默降级（与工作台一致）
-  fetchWeatherMeta().then(meta => {
-    weatherMeta.value = meta
-  })
-  timer = setInterval(() => {
-    slideIndex.value = (slideIndex.value + 1) % slides.value.length
-  }, CAROUSEL_INTERVAL)
-})
-onUnmounted(() => {
-  if (timer) clearInterval(timer)
-})
-</script>
 
 <style scoped>
 .carousel-banner-viewer {
@@ -187,11 +200,18 @@ onUnmounted(() => {
   opacity: 0;
   transition: opacity 0.8s ease;
 }
-.cb-slide.active { opacity: 1; }
+.cb-slide.active {
+  opacity: 1;
+}
 .cb-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgba(10, 30, 80, 0.62) 0%, rgba(10, 30, 80, 0.35) 60%, rgba(10, 30, 80, 0.18) 100%);
+  background: linear-gradient(
+    90deg,
+    rgba(10, 30, 80, 0.62) 0%,
+    rgba(10, 30, 80, 0.35) 60%,
+    rgba(10, 30, 80, 0.18) 100%
+  );
 }
 .cb-content {
   position: absolute;
@@ -202,7 +222,13 @@ onUnmounted(() => {
   padding: 0 40px;
   box-sizing: border-box;
 }
-.cb-main { display: flex; flex-direction: column; gap: 12px; flex: 1; min-width: 0; }
+.cb-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
 .cb-title {
   margin: 0;
   color: #fff;
@@ -214,7 +240,9 @@ onUnmounted(() => {
   flex-wrap: wrap;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
-.cb-user { font-weight: 700; }
+.cb-user {
+  font-weight: 700;
+}
 .cb-todo {
   font-size: 14px;
   padding: 3px 9px;
@@ -222,8 +250,17 @@ onUnmounted(() => {
   border-radius: 20px;
   white-space: nowrap;
 }
-.cb-todo em { font-style: normal; font-weight: 700; color: #ffd700; }
-.cb-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.cb-todo em {
+  font-style: normal;
+  font-weight: 700;
+  color: #ffd700;
+}
+.cb-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
 .cb-badge {
   display: inline-flex;
   align-items: center;
@@ -265,8 +302,16 @@ onUnmounted(() => {
   box-shadow: none;
   padding: 0 4px;
 }
-.cb-search-input :deep(.el-input__inner) { color: #333; }
-.cb-stats { display: flex; align-items: center; gap: 8px; color: #fff; flex-shrink: 0; }
+.cb-search-input :deep(.el-input__inner) {
+  color: #333;
+}
+.cb-stats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #fff;
+  flex-shrink: 0;
+}
 .cb-stat-item {
   display: flex;
   flex-direction: column;
@@ -302,11 +347,13 @@ onUnmounted(() => {
 .cb-stat-divider {
   width: 1px;
   height: 32px;
-  background: linear-gradient(180deg,
+  background: linear-gradient(
+    180deg,
     rgba(255, 255, 255, 0) 0%,
     rgba(255, 255, 255, 0.35) 30%,
     rgba(255, 255, 255, 0.35) 70%,
-    rgba(255, 255, 255, 0) 100%);
+    rgba(255, 255, 255, 0) 100%
+  );
 }
 .cb-dots {
   position: absolute;
@@ -324,5 +371,8 @@ onUnmounted(() => {
   background: rgba(255, 255, 255, 0.55);
   transition: all 0.2s;
 }
-.cb-dot.active { width: 18px; background: #fff; }
+.cb-dot.active {
+  width: 18px;
+  background: #fff;
+}
 </style>

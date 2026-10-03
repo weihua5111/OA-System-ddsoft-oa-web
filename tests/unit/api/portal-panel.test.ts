@@ -2,28 +2,27 @@
  * 门户面板 API 测试
  * @description 测试 modules/portal-panel.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchEnabledPanels,
+  deleteLayout,
+  deletePanel,
   fetchAllPanels,
-  fetchPanelsByCategory,
+  fetchEnabledPanels,
+  fetchHomePanelData,
+  fetchLayoutById,
   fetchPanelByCode,
   fetchPanelById,
-  savePanel,
-  deletePanel,
-  updatePanelStatus,
-  initDefaultPanels,
-  fetchHomePanelData,
+  fetchPanelsByCategory,
   fetchUserLayouts,
-  fetchLayoutById,
+  initDefaultPanels,
+  initUserLayout,
   saveLayout,
   saveLayoutConfig,
-  deleteLayout,
+  savePanel,
   setDefaultLayout,
-  initUserLayout,
+  updatePanelStatus
 } from '@/service/api/portal-panel';
 
 const BASE_URL = '/api';

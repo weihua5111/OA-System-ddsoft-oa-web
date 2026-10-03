@@ -2,9 +2,10 @@
  * WorkflowTaskIndex 视图单元测试
  * @description 流程任务主页测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { nextTick, h, ref, reactive } from 'vue';
+import { h, nextTick, reactive, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
   fetchTodoTasks: vi.fn(() => Promise.resolve({ rows: [], total: 0 })),
@@ -47,141 +48,145 @@ describe('WorkflowTaskIndex 组件测试', () => {
   ];
 
   const createWrapper = (props = {}) => {
-    return mount({
-      props: {
-        ...props
-      },
-      setup() {
-        const activeTab = ref('todo');
-        const loading = ref(false);
-        const treeLoading = ref(false);
-        const tableData = ref<any[]>([]);
-        const pagination = reactive({
-          page: 1,
-          pageSize: 20,
-          showSizePicker: true,
-          pageSizes: [10, 20, 50, 100]
-        });
-        const total = ref(0);
+    return mount(
+      {
+        props: {
+          ...props
+        },
+        setup() {
+          const activeTab = ref('todo');
+          const loading = ref(false);
+          const treeLoading = ref(false);
+          const tableData = ref<any[]>([]);
+          const pagination = reactive({
+            page: 1,
+            pageSize: 20,
+            showSizePicker: true,
+            pageSizes: [10, 20, 50, 100]
+          });
+          const total = ref(0);
 
-        const categoryTree = ref<any[]>([]);
-        const expandedKeys = ref<string[]>([]);
-        const selectedCategoryId = ref<string | null>(null);
+          const categoryTree = ref<any[]>([]);
+          const expandedKeys = ref<string[]>([]);
+          const selectedCategoryId = ref<string | null>(null);
 
-        const taskCounts = ref({
-          todoCount: 0,
-          doneCount: 0,
-          ccCount: 0,
-          myApplyCount: 0,
-          ccMeCount: 0
-        });
+          const taskCounts = ref({
+            todoCount: 0,
+            doneCount: 0,
+            ccCount: 0,
+            myApplyCount: 0,
+            ccMeCount: 0
+          });
 
-        const searchForm = reactive({
-          keyword: '',
-          sn: '',
-          definitionId: '',
-          startDateFrom: null,
-          startDateTo: null
-        });
+          const searchForm = reactive({
+            keyword: '',
+            sn: '',
+            definitionId: '',
+            startDateFrom: null,
+            startDateTo: null
+          });
 
-        const loadData = vi.fn(async () => {
-          loading.value = true;
-          try {
-            tableData.value = [...mockTasks];
-            total.value = mockTasks.length;
-          } finally {
-            loading.value = false;
-          }
-        });
+          const loadData = vi.fn(async () => {
+            loading.value = true;
+            try {
+              tableData.value = [...mockTasks];
+              total.value = mockTasks.length;
+            } finally {
+              loading.value = false;
+            }
+          });
 
-        const loadCategoryTree = vi.fn(async () => {
-          treeLoading.value = true;
-          categoryTree.value = [
-            { id: '1', name: '请假流程', children: [] },
-            { id: '2', name: '报销流程', children: [] }
-          ];
-          treeLoading.value = false;
-        });
+          const loadCategoryTree = vi.fn(async () => {
+            treeLoading.value = true;
+            categoryTree.value = [
+              { id: '1', name: '请假流程', children: [] },
+              { id: '2', name: '报销流程', children: [] }
+            ];
+            treeLoading.value = false;
+          });
 
-        const loadTaskCounts = vi.fn(async () => {
-          taskCounts.value = {
-            todoCount: 5,
-            doneCount: 10,
-            ccCount: 2,
-            myApplyCount: 3,
-            ccMeCount: 1
+          const loadTaskCounts = vi.fn(async () => {
+            taskCounts.value = {
+              todoCount: 5,
+              doneCount: 10,
+              ccCount: 2,
+              myApplyCount: 3,
+              ccMeCount: 1
+            };
+          });
+
+          const handleTabChange = vi.fn((tab: string) => {
+            activeTab.value = tab;
+            pagination.page = 1;
+            loadData();
+          });
+
+          const handleTreeSelect = vi.fn((keys: string[]) => {
+            selectedCategoryId.value = keys[0] || null;
+            loadData();
+          });
+
+          const handleSearch = vi.fn(() => {
+            pagination.page = 1;
+            loadData();
+          });
+
+          const handleReset = vi.fn(() => {
+            searchForm.keyword = '';
+            searchForm.sn = '';
+            searchForm.definitionId = '';
+            searchForm.startDateFrom = null;
+            searchForm.startDateTo = null;
+            pagination.page = 1;
+            loadData();
+          });
+
+          const handleTask = vi.fn((row: any) => {
+            console.log('办理任务', row);
+          });
+
+          const handleView = vi.fn((row: any) => {
+            console.log('查看任务', row);
+          });
+
+          const handleWithdraw = vi.fn((row: any) => {
+            console.log('撤回任务', row);
+          });
+
+          const handleUrge = vi.fn((row: any) => {
+            console.log('催办任务', row);
+          });
+
+          return {
+            activeTab,
+            loading,
+            treeLoading,
+            tableData,
+            pagination,
+            total,
+            categoryTree,
+            expandedKeys,
+            selectedCategoryId,
+            taskCounts,
+            searchForm,
+            loadData,
+            loadCategoryTree,
+            loadTaskCounts,
+            handleTabChange,
+            handleTreeSelect,
+            handleSearch,
+            handleReset,
+            handleTask,
+            handleView,
+            handleWithdraw,
+            handleUrge
           };
-        });
-
-        const handleTabChange = vi.fn((tab: string) => {
-          activeTab.value = tab;
-          pagination.page = 1;
-          loadData();
-        });
-
-        const handleTreeSelect = vi.fn((keys: string[]) => {
-          selectedCategoryId.value = keys[0] || null;
-          loadData();
-        });
-
-        const handleSearch = vi.fn(() => {
-          pagination.page = 1;
-          loadData();
-        });
-
-        const handleReset = vi.fn(() => {
-          searchForm.keyword = '';
-          searchForm.sn = '';
-          searchForm.definitionId = '';
-          searchForm.startDateFrom = null;
-          searchForm.startDateTo = null;
-          pagination.page = 1;
-          loadData();
-        });
-
-        const handleTask = vi.fn((row: any) => {
-          console.log('办理任务', row);
-        });
-
-        const handleView = vi.fn((row: any) => {
-          console.log('查看任务', row);
-        });
-
-        const handleWithdraw = vi.fn((row: any) => {
-          console.log('撤回任务', row);
-        });
-
-        const handleUrge = vi.fn((row: any) => {
-          console.log('催办任务', row);
-        });
-
-        return {
-          activeTab,
-          loading,
-          treeLoading,
-          tableData,
-          pagination,
-          total,
-          categoryTree,
-          expandedKeys,
-          selectedCategoryId,
-          taskCounts,
-          searchForm,
-          loadData,
-          loadCategoryTree,
-          loadTaskCounts,
-          handleTabChange,
-          handleTreeSelect,
-          handleSearch,
-          handleReset,
-          handleTask,
-          handleView,
-          handleWithdraw,
-          handleUrge
-        };
+        },
+        template:
+          '<div class="workflow-task-index"><button @click="handleTask({id: \'1\'})">办理</button><button @click="handleSearch">搜索</button></div>'
       },
-      template: '<div class="workflow-task-index"><button @click="handleTask({id: \'1\'})">办理</button><button @click="handleSearch">搜索</button></div>'
-    }, { props });
+      { props }
+    );
   };
 
   beforeEach(() => {
@@ -382,25 +387,28 @@ describe('WorkflowTaskIndex 数据加载测试', () => {
   ];
 
   const createWrapper = (props = {}) => {
-    return mount({
-      props,
-      setup() {
-        const loading = ref(false);
-        const tableData = ref<any[]>([]);
-        const total = ref(0);
-        const pagination = reactive({ page: 1, pageSize: 20 });
+    return mount(
+      {
+        props,
+        setup() {
+          const loading = ref(false);
+          const tableData = ref<any[]>([]);
+          const total = ref(0);
+          const pagination = reactive({ page: 1, pageSize: 20 });
 
-        const loadData = vi.fn(async () => {
-          loading.value = true;
-          tableData.value = [...mockTasks];
-          total.value = mockTasks.length;
-          loading.value = false;
-        });
+          const loadData = vi.fn(async () => {
+            loading.value = true;
+            tableData.value = [...mockTasks];
+            total.value = mockTasks.length;
+            loading.value = false;
+          });
 
-        return { loading, tableData, total, pagination, loadData };
+          return { loading, tableData, total, pagination, loadData };
+        },
+        template: '<div class="workflow-task-index"></div>'
       },
-      template: '<div class="workflow-task-index"></div>'
-    }, { props });
+      { props }
+    );
   };
 
   afterEach(() => {

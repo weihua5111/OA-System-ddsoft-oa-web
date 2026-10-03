@@ -30,11 +30,7 @@ export function createTokenCollection(name = '新集合'): TokenCollection {
 }
 
 /** 按集合现有模式填默认字面量。 */
-export function createToken(
-  name: string,
-  type: TokenType,
-  modes: readonly { id: string }[]
-): Token {
+export function createToken(name: string, type: TokenType, modes: readonly { id: string }[]): Token {
   const values: Record<string, TokenValue> = {};
   const literal = defaultLiteralForType(type);
   for (let i = 0; i < modes.length; i += 1) {
@@ -239,9 +235,7 @@ export function scrubDocumentTokenBindings(
 }
 
 /** 合并跨集合模式（编辑器全局预览用，先出现者优先）。 */
-export function collectEditorModes(
-  collections: readonly TokenCollection[]
-): { id: string; name: string }[] {
+export function collectEditorModes(collections: readonly TokenCollection[]): { id: string; name: string }[] {
   const seen = new Set<string>();
   const out: { id: string; name: string }[] = [];
   for (let i = 0; i < collections.length; i += 1) {

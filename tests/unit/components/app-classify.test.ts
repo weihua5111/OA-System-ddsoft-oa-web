@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { mount, flushPromises } from '@vue/test-utils'
-import { ref, reactive, nextTick } from 'vue'
-import AppClassifyVue from '@/views/app-classify/index.vue'
+import { nextTick, reactive, ref } from 'vue';
+import { flushPromises, mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import AppClassifyVue from '@/views/app-classify/index.vue';
 
 // Mock naive-ui
 vi.mock('naive-ui', () => ({
@@ -69,7 +69,7 @@ vi.mock('naive-ui', () => ({
     props: ['preset', 'title', 'show', 'style', 'bordered'],
     template: '<div class="n-modal"><slot /><slot name="footer" /></div>'
   }
-}))
+}));
 
 // Mock hooks
 vi.mock('@/hooks', () => ({
@@ -83,7 +83,7 @@ vi.mock('@/hooks', () => ({
     startLoading: vi.fn(),
     endLoading: vi.fn()
   })
-}))
+}));
 
 // Mock API
 vi.mock('@/service/api/app-classify', () => ({
@@ -93,19 +93,21 @@ vi.mock('@/service/api/app-classify', () => ({
   fetchUpdateAppClassifySort: vi.fn().mockResolvedValue({ error: null }),
   fetchExportClassifyConfig: vi.fn().mockResolvedValue({}),
   fetchBatchDeleteAppClassifies: vi.fn().mockResolvedValue({ error: null })
-}))
+}));
 
 // Mock locales
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
-}))
+}));
 
 describe('AppClassify 组件测试', () => {
   const createWrapper = () => {
     return mount(AppClassifyVue, {
       global: {
         stubs: {
-          'n-card': { template: '<div class="n-card"><slot /><slot name="header" /><slot name="header-extra" /></div>' },
+          'n-card': {
+            template: '<div class="n-card"><slot /><slot name="header" /><slot name="header-extra" /></div>'
+          },
           'n-tree': { template: '<div class="n-tree"><slot /></div>' },
           'n-input': { template: '<input class="n-input" />' },
           'n-button': { template: '<button class="n-button"><slot /></button>' },
@@ -125,80 +127,80 @@ describe('AppClassify 组件测试', () => {
           'dict-tag': { template: '<span class="dict-tag"></span>' }
         }
       }
-    })
-  }
+    });
+  };
 
   beforeEach(() => {
-    vi.clearAllMocks()
-  })
+    vi.clearAllMocks();
+  });
 
   afterEach(() => {
-    vi.restoreAllMocks()
-  })
+    vi.restoreAllMocks();
+  });
 
   describe('组件挂载测试', () => {
     it('应该正确挂载组件', () => {
-      const wrapper = createWrapper()
-      expect(wrapper.exists()).toBe(true)
-    })
-  })
+      const wrapper = createWrapper();
+      expect(wrapper.exists()).toBe(true);
+    });
+  });
 
   describe('组件名称测试', () => {
     it('组件应该有正确的名称', () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.$options.name).toBe('AppClassifyIndex')
-    })
-  })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.$options.name).toBe('AppClassifyIndex');
+    });
+  });
 
   describe('状态初始化测试', () => {
     it('searchName 初始为 undefined', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.searchName).toBeUndefined()
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.searchName).toBeUndefined();
+    });
 
     it('treeData 初始为空数组', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(Array.isArray(instance.treeData.value)).toBe(true)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(Array.isArray(instance.treeData.value)).toBe(true);
+    });
 
     it('checkedKeys 初始为空数组', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(Array.isArray(instance.checkedKeys)).toBe(true)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(Array.isArray(instance.checkedKeys)).toBe(true);
+    });
 
     it('expandedKeys 初始为空数组', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(Array.isArray(instance.expandedKeys)).toBe(true)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(Array.isArray(instance.expandedKeys)).toBe(true);
+    });
 
     it('editingId 初始为 null', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.editingId).toBeNull()
-    })
-  })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.editingId).toBeNull();
+    });
+  });
 
   describe('操作功能测试', () => {
     it('handleAdd 应该重置编辑状态', async () => {
-      const wrapper = createWrapper()
-      await flushPromises()
-      const instance = wrapper.vm as any
-      instance.handleAdd()
-      expect(instance.editingId).toBeNull()
-    })
+      const wrapper = createWrapper();
+      await flushPromises();
+      const instance = wrapper.vm as any;
+      instance.handleAdd();
+      expect(instance.editingId).toBeNull();
+    });
 
     it('handleAddChild 应该设置父分类', async () => {
-      const wrapper = createWrapper()
-      await flushPromises()
-      const instance = wrapper.vm as any
-      const parent = { id: 1, name: '父分类' }
-      instance.handleAddChild(parent)
-      expect(instance.editingId).toBeNull()
-    })
-  })
-})
+      const wrapper = createWrapper();
+      await flushPromises();
+      const instance = wrapper.vm as any;
+      const parent = { id: 1, name: '父分类' };
+      instance.handleAddChild(parent);
+      expect(instance.editingId).toBeNull();
+    });
+  });
+});

@@ -1,134 +1,21 @@
-<template>
-  <div class="book-list">
-    <!-- 筛选栏 -->
-    <n-card class="filter-bar" :bordered="false">
-      <div class="filter-row">
-        <div class="filter-item">
-          <span class="filter-label">分类：</span>
-          <n-select
-            v-model:value="filterCategory"
-            :options="categoryOptions"
-            placeholder="全部分类"
-            clearable
-            style="width: 160px"
-          />
-        </div>
-        <div class="filter-item">
-          <span class="filter-label">排序：</span>
-          <n-select
-            v-model:value="sortBy"
-            :options="sortOptions"
-            style="width: 140px"
-          />
-        </div>
-        <div class="filter-item">
-          <span class="filter-label">评分：</span>
-          <n-rate v-model:value="filterRating" allow-half />
-        </div>
-        <n-button type="primary" @click="handleSearch">筛选</n-button>
-        <n-button @click="handleReset">重置</n-button>
-      </div>
-    </n-card>
-
-    <!-- 图书列表 -->
-    <div class="list-content">
-      <div class="list-header">
-        <span class="total-count">共找到 <strong>{{ total }}</strong> 本图书</span>
-        <div class="view-toggle">
-          <n-button-group>
-            <n-button :type="viewMode === 'grid' ? 'primary' : 'default'" @click="viewMode = 'grid'">
-              <template #icon>
-                <n-icon aria-hidden="true"><grid-icon /></n-icon>
-              </template>
-            </n-button>
-            <n-button :type="viewMode === 'list' ? 'primary' : 'default'" @click="viewMode = 'list'">
-              <template #icon>
-                <n-icon aria-hidden="true"><list-icon /></n-icon>
-              </template>
-            </n-button>
-          </n-button-group>
-        </div>
-      </div>
-
-      <!-- 网格视图 -->
-      <div v-if="viewMode === 'grid'" class="book-grid">
-        <BookCard
-          v-for="book in bookList"
-          :key="book.id"
-          :book="book"
-          @click="goToDetail(book.id)"
-        />
-        <n-empty v-if="bookList.length === 0 && !loading" description="暂无数据" />
-      </div>
-
-      <!-- 列表视图 -->
-      <div v-else class="book-list-view">
-        <div
-          v-for="book in bookList"
-          :key="book.id"
-          class="list-item"
-          @click="goToDetail(book.id)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <div class="item-cover">
-            <img :src="book.coverImage || '/placeholder-book.png'" :alt="book.bookName" />
-          </div>
-          <div class="item-info">
-            <h3 class="item-title">{{ book.bookName }}</h3>
-            <p class="item-author">{{ book.author || '未知作者' }}</p>
-            <p class="item-desc">{{ book.description || '暂无简介' }}</p>
-            <div class="item-meta">
-              <span class="meta-item">
-                <n-icon aria-hidden="true"><star-icon /></n-icon>
-                {{ formatRating(book.rating) }}
-              </span>
-              <span class="meta-item">
-                <n-icon aria-hidden="true"><eye-icon /></n-icon>
-                {{ formatCount(book.readCount) }}
-              </span>
-              <span class="meta-item">
-                <n-icon aria-hidden="true"><heart-icon /></n-icon>
-                {{ formatCount(book.favoriteCount) }}
-              </span>
-              <n-tag v-if="book.categoryName" size="small" type="info">{{ book.categoryName }}</n-tag>
-            </div>
-          </div>
-          <div class="item-action">
-            <n-button type="primary" size="small">立即阅读</n-button>
-            <n-button size="small">收藏</n-button>
-          </div>
-        </div>
-        <n-empty v-if="bookList.length === 0 && !loading" description="暂无数据" />
-      </div>
-
-      <!-- 加载状态 -->
-      <div v-if="loading" class="loading-container">
-        <n-spin size="large" />
-        <span>加载中...</span>
-      </div>
-
-      <!-- 分页 -->
-      <div class="pagination-wrapper" v-if="total > 0">
-        <n-pagination
-          v-model:page="pageNum"
-          :page-size="pageSize"
-          :page-sizes="[12, 24, 36, 48]"
-          :total="total"
-          show-size-picker
-          @update:page="handlePageChange"
-          @update:page-size="handlePageSizeChange"
-        />
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, watch, onMounted } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { NCard, NSelect, NButton, NButtonGroup, NIcon, NRate, NTag, NPagination, NEmpty, NSpin, useMessage } from 'naive-ui';
-
-import BookCard from './BookCard.vue';
+import { onMounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import {
+  NButton,
+  NButtonGroup,
+  NCard,
+  NEmpty,
+  NIcon,
+  NPagination,
+  NRate,
+  NSelect,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import { fetchLibraryBookList } from '@/service/api/market';
+import BookCard from './BookCard.vue';
 
 interface Book {
   id: string | number;
@@ -214,11 +101,26 @@ const loadBookList = async () => {
 
 const generateMockBooks = (): Book[] => {
   const books = [
-    '深入理解Java虚拟机', 'Spring实战第5版', 'Vue.js设计与实现', 'Python编程',
-    '算法导论', '重构改善既有代码', '代码整洁之道', '设计模式',
-    'Redis设计与实现', 'MySQL必知必会', 'Docker容器实战', 'Kubernetes权威指南',
-    '微服务架构设计', '大型网站技术架构', '高性能MySQL', 'Effective Java',
-    '深入浅出Node.js', '计算机网络：自顶向下方法', '操作系统概念', '编译原理'
+    '深入理解Java虚拟机',
+    'Spring实战第5版',
+    'Vue.js设计与实现',
+    'Python编程',
+    '算法导论',
+    '重构改善既有代码',
+    '代码整洁之道',
+    '设计模式',
+    'Redis设计与实现',
+    'MySQL必知必会',
+    'Docker容器实战',
+    'Kubernetes权威指南',
+    '微服务架构设计',
+    '大型网站技术架构',
+    '高性能MySQL',
+    'Effective Java',
+    '深入浅出Node.js',
+    '计算机网络：自顶向下方法',
+    '操作系统概念',
+    '编译原理'
   ];
   const authors = ['周志明', 'Craig Walls', '霍春阳', 'Eric Matthes', 'Thomas H. Cormen'];
 
@@ -237,8 +139,8 @@ const generateMockBooks = (): Book[] => {
 
 const formatCount = (count?: number) => {
   if (!count) return '0';
-  if (count >= 10000) return (count / 10000).toFixed(1) + 'w';
-  if (count >= 1000) return (count / 1000).toFixed(1) + 'k';
+  if (count >= 10000) return `${(count / 10000).toFixed(1)}w`;
+  if (count >= 1000) return `${(count / 1000).toFixed(1)}k`;
   return count.toString();
 };
 
@@ -290,6 +192,129 @@ onMounted(() => {
   loadBookList();
 });
 </script>
+
+<template>
+  <div class="book-list">
+    <!-- 筛选栏 -->
+    <NCard class="filter-bar" :bordered="false">
+      <div class="filter-row">
+        <div class="filter-item">
+          <span class="filter-label">分类：</span>
+          <NSelect
+            v-model:value="filterCategory"
+            :options="categoryOptions"
+            placeholder="全部分类"
+            clearable
+            style="width: 160px"
+          />
+        </div>
+        <div class="filter-item">
+          <span class="filter-label">排序：</span>
+          <NSelect v-model:value="sortBy" :options="sortOptions" style="width: 140px" />
+        </div>
+        <div class="filter-item">
+          <span class="filter-label">评分：</span>
+          <NRate v-model:value="filterRating" allow-half />
+        </div>
+        <NButton type="primary" @click="handleSearch">筛选</NButton>
+        <NButton @click="handleReset">重置</NButton>
+      </div>
+    </NCard>
+
+    <!-- 图书列表 -->
+    <div class="list-content">
+      <div class="list-header">
+        <span class="total-count">
+          共找到
+          <strong>{{ total }}</strong>
+          本图书
+        </span>
+        <div class="view-toggle">
+          <NButtonGroup>
+            <NButton :type="viewMode === 'grid' ? 'primary' : 'default'" @click="viewMode = 'grid'">
+              <template #icon>
+                <NIcon aria-hidden="true"><GridIcon /></NIcon>
+              </template>
+            </NButton>
+            <NButton :type="viewMode === 'list' ? 'primary' : 'default'" @click="viewMode = 'list'">
+              <template #icon>
+                <NIcon aria-hidden="true"><ListIcon /></NIcon>
+              </template>
+            </NButton>
+          </NButtonGroup>
+        </div>
+      </div>
+
+      <!-- 网格视图 -->
+      <div v-if="viewMode === 'grid'" class="book-grid">
+        <BookCard v-for="book in bookList" :key="book.id" :book="book" @click="goToDetail(book.id)" />
+        <NEmpty v-if="bookList.length === 0 && !loading" description="暂无数据" />
+      </div>
+
+      <!-- 列表视图 -->
+      <div v-else class="book-list-view">
+        <div
+          v-for="book in bookList"
+          :key="book.id"
+          class="list-item"
+          role="button"
+          tabindex="0"
+          @click="goToDetail(book.id)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <div class="item-cover">
+            <img :src="book.coverImage || '/placeholder-book.png'" :alt="book.bookName" />
+          </div>
+          <div class="item-info">
+            <h3 class="item-title">{{ book.bookName }}</h3>
+            <p class="item-author">{{ book.author || '未知作者' }}</p>
+            <p class="item-desc">{{ book.description || '暂无简介' }}</p>
+            <div class="item-meta">
+              <span class="meta-item">
+                <NIcon aria-hidden="true"><StarIcon /></NIcon>
+                {{ formatRating(book.rating) }}
+              </span>
+              <span class="meta-item">
+                <NIcon aria-hidden="true"><EyeIcon /></NIcon>
+                {{ formatCount(book.readCount) }}
+              </span>
+              <span class="meta-item">
+                <NIcon aria-hidden="true"><HeartIcon /></NIcon>
+                {{ formatCount(book.favoriteCount) }}
+              </span>
+              <NTag v-if="book.categoryName" size="small" type="info">{{ book.categoryName }}</NTag>
+            </div>
+          </div>
+          <div class="item-action">
+            <NButton type="primary" size="small">立即阅读</NButton>
+            <NButton size="small">收藏</NButton>
+          </div>
+        </div>
+        <NEmpty v-if="bookList.length === 0 && !loading" description="暂无数据" />
+      </div>
+
+      <!-- 加载状态 -->
+      <div v-if="loading" class="loading-container">
+        <NSpin size="large" />
+        <span>加载中...</span>
+      </div>
+
+      <!-- 分页 -->
+      <div v-if="total > 0" class="pagination-wrapper">
+        <NPagination
+          v-model:page="pageNum"
+          :page-size="pageSize"
+          :page-sizes="[12, 24, 36, 48]"
+          :total="total"
+          show-size-picker
+          @update:page="handlePageChange"
+          @update:page-size="handlePageSizeChange"
+        />
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .book-list {
@@ -367,7 +392,13 @@ onMounted(() => {
   background: var(--hover-bg-color);
   border-radius: 12px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .list-item:hover {

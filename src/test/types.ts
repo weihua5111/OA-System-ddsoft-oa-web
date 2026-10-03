@@ -1,5 +1,5 @@
-﻿import type { VueWrapper } from '@vue/test-utils';
 import type { MountingOptions, Vue } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
 
 // 全局测试类型声明
 

@@ -4,19 +4,18 @@
  *
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/system/personal-setting', () => ({
   fetchGetCheckInOption: vi.fn(),
-  fetchSaveCheckInOption: vi.fn(),
+  fetchSaveCheckInOption: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/personal/clock-setting', name: 'personalclocksetting', component: { template: '<div>ClockSetting</div>' } },
+  { path: '/personal/clock-setting', name: 'personalclocksetting', component: { template: '<div>ClockSetting</div>' } }
 ];
 
 const mockCheckInOption = {
@@ -28,9 +27,7 @@ const mockCheckInOption = {
       { time: '18:00', name: '下班打卡' }
     ],
     locationEnabled: true,
-    locations: [
-      { id: '1', name: '公司地址', address: '北京市朝阳区xxx', lat: 39.9, lng: 116.4 }
-    ],
+    locations: [{ id: '1', name: '公司地址', address: '北京市朝阳区xxx', lat: 39.9, lng: 116.4 }],
     photosEnabled: false,
     noticeEnabled: true
   }
@@ -141,11 +138,7 @@ describe('Personal ClockSetting - 打卡时间测试', () => {
   });
 
   it('应正确排序打卡时间', () => {
-    const times = [
-      { time: '18:00' },
-      { time: '09:00' },
-      { time: '12:00' }
-    ];
+    const times = [{ time: '18:00' }, { time: '09:00' }, { time: '12:00' }];
     const sorted = [...times].sort((a, b) => a.time.localeCompare(b.time));
     expect(sorted[0].time).toBe('09:00');
   });
@@ -176,11 +169,11 @@ describe('Personal ClockSetting - 位置配置测试', () => {
   it('应正确计算打卡距离', () => {
     const calculateDistance = (lat1: number, lng1: number, lat2: number, lng2: number) => {
       const R = 6371;
-      const dLat = (lat2 - lat1) * Math.PI / 180;
-      const dLng = (lng2 - lng1) * Math.PI / 180;
-      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-        Math.sin(dLng / 2) * Math.sin(dLng / 2);
+      const dLat = ((lat2 - lat1) * Math.PI) / 180;
+      const dLng = ((lng2 - lng1) * Math.PI) / 180;
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
       const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
       return R * c;
     };

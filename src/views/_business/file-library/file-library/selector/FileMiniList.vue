@@ -3,11 +3,23 @@
  * 迷你文件列表组件
  * 用于文件选择器等场景的紧凑型文件列表展示
  */
-import { ref, computed } from 'vue';
-import { NGrid, NGridItem, NSpin, NEmpty, NIcon } from 'naive-ui';
-
+import { computed, ref } from 'vue';
+import { NEmpty, NGrid, NGridItem, NIcon, NSpin } from 'naive-ui';
 import type { FileItem } from '@/types/api/file';
 import FileMini from './FileMini.vue';
+
+const props = withDefaults(defineProps<Props>(), {
+  loading: false,
+  multiple: false,
+  cols: 6
+});
+
+const emit = defineEmits<{
+  (e: 'select', file: FileItem): void;
+  (e: 'open', file: FileItem): void;
+  (e: 'enter', file: FileItem): void;
+  (e: 'checkedChange', checkedList: FileItem[]): void;
+}>();
 
 defineOptions({
   name: 'FileMiniList'
@@ -26,19 +38,6 @@ interface Props {
   cols?: number;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  loading: false,
-  multiple: false,
-  cols: 6
-});
-
-const emit = defineEmits<{
-  (e: 'select', file: FileItem): void;
-  (e: 'open', file: FileItem): void;
-  (e: 'enter', file: FileItem): void;
-  (e: 'checkedChange', checkedList: FileItem[]): void;
-}>();
-
 // 是否选中
 function isChecked(file: FileItem): boolean {
   return props.checkedList?.some(f => f.id === file.id) || false;
@@ -50,13 +49,13 @@ function handleClick(file: FileItem) {
     // 多选模式
     const newList = [...(props.checkedList || [])];
     const index = newList.findIndex(f => f.id === file.id);
-    
+
     if (index > -1) {
       newList.splice(index, 1);
     } else {
       newList.push(file);
     }
-    
+
     emit('checkedChange', newList);
   } else {
     // 单选模式

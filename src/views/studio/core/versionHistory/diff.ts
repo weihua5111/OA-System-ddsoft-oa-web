@@ -11,12 +11,7 @@ import type { PageVersionSlice } from './persist';
 
 /** 单条差异；面板按 kind 上色。20260923-chenweihua */
 export type VersionDiffKind =
-  | 'page-added'
-  | 'page-removed'
-  | 'node-added'
-  | 'node-removed'
-  | 'node-changed'
-  | 'page-background';
+  'page-added' | 'page-removed' | 'node-added' | 'node-removed' | 'node-changed' | 'page-background';
 
 export interface VersionDiffItem {
   kind: VersionDiffKind;
@@ -63,11 +58,7 @@ function emptyCounts(): VersionDiffSummary['counts'] {
 /** 几何/层级标量：任一变就算「位置」或「尺寸」「层级」等。20260923-chenweihua */
 function collectNodeChanges(before: ComponentSchema, after: ComponentSchema): string[] {
   const changes: string[] = [];
-  if (
-    before.left !== after.left ||
-    before.top !== after.top ||
-    before.rotate !== after.rotate
-  ) {
+  if (before.left !== after.left || before.top !== after.top || before.rotate !== after.rotate) {
     changes.push('位置');
   }
   if (before.width !== after.width || before.height !== after.height) {
@@ -75,11 +66,7 @@ function collectNodeChanges(before: ComponentSchema, after: ComponentSchema): st
   }
   if (before.name !== after.name) changes.push('名称');
   if (before.type !== after.type) changes.push('类型');
-  if (
-    before.zIndex !== after.zIndex ||
-    before.parentId !== after.parentId ||
-    before.groupId !== after.groupId
-  ) {
+  if (before.zIndex !== after.zIndex || before.parentId !== after.parentId || before.groupId !== after.groupId) {
     changes.push('层级');
   }
   if (before.locked !== after.locked || before.hidden !== after.hidden) {
@@ -226,10 +213,7 @@ export function diffVersionSlices(
  * 当前页上可高亮的节点 id（增/改）；已删节点不存在，跳过。
  * 20260923-chenweihua
  */
-export function diffHighlightNodeIds(
-  summary: VersionDiffSummary,
-  currentPageId: string
-): string[] {
+export function diffHighlightNodeIds(summary: VersionDiffSummary, currentPageId: string): string[] {
   const ids: string[] = [];
   const seen = new Set<string>();
   for (const item of summary.items) {
@@ -265,16 +249,8 @@ export function formatDiffItem(item: VersionDiffItem): string {
 
 /** 汇总一行；无差异时返回「与当前相同」。20260923-chenweihua */
 export function formatDiffCounts(counts: VersionDiffSummary['counts']): string {
-  const {
-    pagesAdded,
-    pagesRemoved,
-    nodesAdded,
-    nodesRemoved,
-    nodesChanged,
-    backgroundsChanged
-  } = counts;
-  const total =
-    pagesAdded + pagesRemoved + nodesAdded + nodesRemoved + nodesChanged + backgroundsChanged;
+  const { pagesAdded, pagesRemoved, nodesAdded, nodesRemoved, nodesChanged, backgroundsChanged } = counts;
+  const total = pagesAdded + pagesRemoved + nodesAdded + nodesRemoved + nodesChanged + backgroundsChanged;
   if (total === 0) return '与当前相同';
   const parts: string[] = [];
   if (pagesAdded) parts.push(`+${pagesAdded} 页`);

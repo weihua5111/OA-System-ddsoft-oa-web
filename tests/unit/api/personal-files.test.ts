@@ -2,26 +2,25 @@
  * 个人档案 API 测试
  * @description 测试 modules/personal-files.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchUserArchive,
-  saveUserInfo,
-  uploadAvatar,
-  uploadSignature,
-  saveUserDegree,
-  uploadDegreeCertificate,
-  saveUserWork,
-  saveHomePerson,
-  saveOrderMessage,
   fetchDictData,
   fetchEducationOptions,
-  fetchPostOptions,
   fetchPostLevelOptions,
-  fetchUserTypeOptions,
+  fetchPostOptions,
+  fetchUserArchive,
   fetchUserQrCode,
+  fetchUserTypeOptions,
+  saveHomePerson,
+  saveOrderMessage,
+  saveUserDegree,
+  saveUserInfo,
+  saveUserWork,
+  uploadAvatar,
+  uploadDegreeCertificate,
+  uploadSignature
 } from '@/service/api/modules/personal-files';
 
 const BASE_URL = '/api';
@@ -38,7 +37,7 @@ describe('fetchUserArchive - 获取用户档案详情', () => {
       id: 1,
       name: '张三',
       deptName: '技术部',
-      avatar: '/uploads/avatar.jpg',
+      avatar: '/uploads/avatar.jpg'
     };
     mock.onGet(`${BASE_URL}/system/user/profile/1`).reply(200, mockData);
 
@@ -101,7 +100,7 @@ describe('saveUserDegree - 保存学历信息', () => {
     mock.onPut(`${BASE_URL}/system/user/education`).reply(200);
 
     const data = {
-      userDegreeList: [{ school: '清华大学', degree: '本科' }],
+      userDegreeList: [{ school: '清华大学', degree: '本科' }]
     };
     await expect(saveUserDegree(data)).resolves.toBeDefined();
   });
@@ -124,7 +123,7 @@ describe('saveUserWork - 保存工作经历', () => {
     mock.onPut(`${BASE_URL}/system/user/job`).reply(200);
 
     const data = {
-      userJobInfoList: [{ company: '公司A', position: '工程师' }],
+      userJobInfoList: [{ company: '公司A', position: '工程师' }]
     };
     await expect(saveUserWork(data)).resolves.toBeDefined();
   });
@@ -135,7 +134,7 @@ describe('saveHomePerson - 保存家庭联系人', () => {
     mock.onPut(`${BASE_URL}/system/user/contact`).reply(200);
 
     const data = {
-      userContactPersonList: [{ name: '父亲', phone: '13900139000' }],
+      userContactPersonList: [{ name: '父亲', phone: '13900139000' }]
     };
     await expect(saveHomePerson(data)).resolves.toBeDefined();
   });
@@ -146,7 +145,7 @@ describe('saveOrderMessage - 保存其他信息', () => {
     mock.onPut(`${BASE_URL}/system/user/other`).reply(200);
 
     const data = {
-      userOtherInfoList: [{ label: '紧急联系人', value: '张三' }],
+      userOtherInfoList: [{ label: '紧急联系人', value: '张三' }]
     };
     await expect(saveOrderMessage(data)).resolves.toBeDefined();
   });
@@ -156,7 +155,7 @@ describe('fetchDictData - 获取字典数据', () => {
   it('should return dict data', async () => {
     const mockData = [
       { dictLabel: '博士', dictValue: 'doctor' },
-      { dictLabel: '硕士', dictValue: 'master' },
+      { dictLabel: '硕士', dictValue: 'master' }
     ];
     mock.onGet(`${BASE_URL}/system/dict/data/type/sys_user_education`).reply(200, mockData);
 

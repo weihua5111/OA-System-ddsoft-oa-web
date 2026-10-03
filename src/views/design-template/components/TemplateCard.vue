@@ -1,86 +1,6 @@
-﻿<template>
-  <div class="template-card" @click="handleClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-    <n-card hoverable class="card-inner">
-      <!-- 封面图 -->
-      <div class="cover-wrapper">
-        <img v-if="coverImage" :src="coverImage" class="cover-image" alt="" />
-        <div v-else class="cover-placeholder">
-          <n-icon size="48" aria-hidden="true"><template-icon /></n-icon>
-        </div>
-        <div v-if="template.isSystem === '1'" class="system-badge">系统</div>
-      </div>
-
-      <!-- 模板信息 -->
-      <div class="info-section">
-        <n-text strong class="template-name">{{ template.templateName }}</n-text>
-        <n-text depth="3" class="template-desc" :ellipsis="{ rows: 2 }">
-          {{ template.description || '暂无描述' }}
-        </n-text>
-
-        <!-- 分类标签 -->
-        <div class="category-row">
-          <n-tag v-if="template.categoryName" size="small" type="info">
-            {{ template.categoryName }}
-          </n-tag>
-        </div>
-
-        <!-- 统计数据 -->
-        <div class="stats-row">
-          <span class="stat-item">
-            <n-icon aria-hidden="true"><eye /></n-icon>
-            {{ template.useCount || 0 }}
-          </span>
-          <span class="stat-item">
-            <n-icon aria-hidden="true"><star /></n-icon>
-            {{ template.collectCount || 0 }}
-          </span>
-          <n-rate
-            v-model:value="template.score"
-            :count="1"
-            size="small"
-            readonly
-          />
-        </div>
-      </div>
-
-      <!-- 操作按钮 -->
-      <template #footer>
-        <n-space justify="space-between" align="center">
-          <n-space>
-            <n-button
-              size="tiny"
-              quaternary
-              type="warning"
-              @click.stop="handleCollect"
-            >
-              <template #icon>
-                <n-icon aria-hidden="true">
-                  <component :is="template.collected ? 'heart' : 'heart-outline'" />
-                </n-icon>
-              </template>
-            </n-button>
-          </n-space>
-          <n-space>
-            <n-button size="tiny" @click.stop="handlePreview">
-              预览
-            </n-button>
-            <n-button size="tiny" type="primary" @click.stop="handleUse">
-              使用
-            </n-button>
-          </n-space>
-        </n-space>
-      </template>
-    </n-card>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { computed } from 'vue';
-import {
-  Heart,
-  HeartOutline,
-  Cube,
-} from '@vicons/ionicons5';
+import { Cube, Heart, HeartOutline } from '@vicons/ionicons5';
 import type { DesignTemplate } from '../api/designTemplate';
 
 const props = defineProps<{
@@ -122,6 +42,75 @@ const handleUse = () => {
   emit('use', props.template);
 };
 </script>
+
+<template>
+  <div
+    class="template-card"
+    role="button"
+    tabindex="0"
+    @click="handleClick"
+    @keydown.enter.prevent="$event.currentTarget?.click()"
+    @keydown.space.prevent="$event.currentTarget?.click()"
+  >
+    <NCard hoverable class="card-inner">
+      <!-- 封面图 -->
+      <div class="cover-wrapper">
+        <img v-if="coverImage" :src="coverImage" class="cover-image" alt="" />
+        <div v-else class="cover-placeholder">
+          <NIcon size="48" aria-hidden="true"><TemplateIcon /></NIcon>
+        </div>
+        <div v-if="template.isSystem === '1'" class="system-badge">系统</div>
+      </div>
+
+      <!-- 模板信息 -->
+      <div class="info-section">
+        <NText strong class="template-name">{{ template.templateName }}</NText>
+        <NText depth="3" class="template-desc" :ellipsis="{ rows: 2 }">
+          {{ template.description || '暂无描述' }}
+        </NText>
+
+        <!-- 分类标签 -->
+        <div class="category-row">
+          <NTag v-if="template.categoryName" size="small" type="info">
+            {{ template.categoryName }}
+          </NTag>
+        </div>
+
+        <!-- 统计数据 -->
+        <div class="stats-row">
+          <span class="stat-item">
+            <NIcon aria-hidden="true"><Eye /></NIcon>
+            {{ template.useCount || 0 }}
+          </span>
+          <span class="stat-item">
+            <NIcon aria-hidden="true"><Star /></NIcon>
+            {{ template.collectCount || 0 }}
+          </span>
+          <NRate v-model:value="template.score" :count="1" size="small" readonly />
+        </div>
+      </div>
+
+      <!-- 操作按钮 -->
+      <template #footer>
+        <NSpace justify="space-between" align="center">
+          <NSpace>
+            <NButton size="tiny" quaternary type="warning" @click.stop="handleCollect">
+              <template #icon>
+                <NIcon aria-hidden="true">
+                  <component :is="template.collected ? 'heart' : 'heart-outline'" />
+                </NIcon>
+              </template>
+            </NButton>
+          </NSpace>
+          <NSpace>
+            <NButton size="tiny" @click.stop="handlePreview">预览</NButton>
+            <NButton size="tiny" type="primary" @click.stop="handleUse">使用</NButton>
+          </NSpace>
+        </NSpace>
+      </template>
+    </NCard>
+  </div>
+</template>
 
 <style scoped>
 .template-card {

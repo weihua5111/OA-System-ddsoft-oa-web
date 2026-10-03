@@ -5,10 +5,10 @@
  * 显示合同的付款记录列表
  */
 import { h } from 'vue';
-import { NCard, NDataTable, NTag, NButton, NIcon, NSpace, NEmpty, NPopconfirm } from 'naive-ui';
+import { computed } from 'vue';
+import { NButton, NCard, NDataTable, NEmpty, NIcon, NPopconfirm, NSpace, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
+import { getLocale } from '@/utils/format';
 import type { PaymentRecord } from '../../types';
 
 interface Props {
@@ -85,31 +85,40 @@ const tableColumns = computed(() => {
         width: 120,
         fixed: 'right',
         render(row) {
-          return h(NSpace, { size: 'small' }, {
-            default: () => [
-              h(NButton, {
-                size: 'small',
-                type: 'primary',
-                text: true,
-                onClick: () => emit('edit', row)
-              }, { default: () => '编辑' }),
-              h(NPopconfirm, {
-                onPositiveClick: () => emit('delete', row)
-              }, {
-                trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
-                default: () => '确定删除该记录？'
-              })
-            ]
-          });
+          return h(
+            NSpace,
+            { size: 'small' },
+            {
+              default: () => [
+                h(
+                  NButton,
+                  {
+                    size: 'small',
+                    type: 'primary',
+                    text: true,
+                    onClick: () => emit('edit', row)
+                  },
+                  { default: () => '编辑' }
+                ),
+                h(
+                  NPopconfirm,
+                  {
+                    onPositiveClick: () => emit('delete', row)
+                  },
+                  {
+                    trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
+                    default: () => '确定删除该记录？'
+                  }
+                )
+              ]
+            }
+          );
         }
       }
     ];
   }
   return columns;
 });
-
-import { computed } from 'vue';
-import { getLocale } from '@/utils/format';
 </script>
 
 <template>

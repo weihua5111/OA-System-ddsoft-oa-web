@@ -1,214 +1,33 @@
-<template>
-  <div class="price-list-container">
-    <!-- 搜索区域 -->
-    <div class="search-area">
-      <n-input-group>
-        <n-input
-          v-model:value="searchName"
-          :placeholder="$t('page.price.namePlaceholder')"
-          clearable
-          @keyup.enter="handleSearch"
-          style="width: 160px"
-        />
-        <n-input
-          v-model:value="searchProductName"
-          :placeholder="$t('page.price.productNamePlaceholder')"
-          clearable
-          @keyup.enter="handleSearch"
-          style="width: 160px"
-        />
-        <n-input
-          v-model:value="searchCreateBy"
-          :placeholder="$t('page.price.createByPlaceholder')"
-          clearable
-          @keyup.enter="handleSearch"
-          style="width: 140px"
-        />
-        <n-button type="primary" @click="handleSearch">
-          <template #icon>
-            <n-icon aria-hidden="true"><search-icon /></n-icon>
-          </template>
-          {{ $t('common.search') }}
-        </n-button>
-        <n-button @click="handleReset">{{ $t('common.reset') }}</n-button>
-      </n-input-group>
-      <n-space>
-        <n-button type="primary" @click="openModal()">
-          <template #icon>
-            <n-icon aria-hidden="true"><add-icon /></n-icon>
-          </template>
-          {{ $t('page.price.addPrice') }}
-        </n-button>
-      </n-space>
-    </div>
-
-    <!-- 统计卡片 -->
-    <n-grid :cols="3" :x-gap="16" :y-gap="16" class="stat-cards">
-      <n-gi>
-        <n-card class="stat-card" hoverable>
-          <div class="stat-content">
-            <n-icon size="36" color="#18a058" aria-hidden="true"><pricetag-icon /></n-icon>
-            <div class="stat-info">
-              <div class="stat-value">{{ stats.total }}</div>
-              <div class="stat-label">{{ $t('page.price.total') }}</div>
-            </div>
-          </div>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card class="stat-card" hoverable>
-          <div class="stat-content">
-            <n-icon size="36" color="#00d300" aria-hidden="true"><checkmark-circle-icon /></n-icon>
-            <div class="stat-info">
-              <div class="stat-value">{{ stats.online }}</div>
-              <div class="stat-label">{{ $t('page.price.onlineTotal') }}</div>
-            </div>
-          </div>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card class="stat-card" hoverable>
-          <div class="stat-content">
-            <n-icon size="36" color="#d03050" aria-hidden="true"><pause-circle-icon /></n-icon>
-            <div class="stat-info">
-              <div class="stat-value">{{ stats.offline }}</div>
-              <div class="stat-label">{{ $t('page.price.offlineTotal') }}</div>
-            </div>
-          </div>
-        </n-card>
-      </n-gi>
-    </n-grid>
-
-    <!-- 批量操作栏 -->
-    <n-card class="batch-action-card" v-if="selectedRows.length > 0">
-      <n-space>
-        <n-text>{{ $t('page.price.selected') }}: {{ selectedRows.length }} {{ $t('page.price.items') }}</n-text>
-        <n-divider vertical />
-        <n-button size="small" type="warning" @click="handleBatchOnline" :loading="batchLoading">
-          {{ $t('page.price.batchOnline') }}
-        </n-button>
-        <n-button size="small" type="error" @click="handleBatchOffline" :loading="batchLoading">
-          {{ $t('page.price.batchOffline') }}
-        </n-button>
-        <n-button size="small" type="error" @click="handleBatchDelete" :loading="batchLoading">
-          {{ $t('page.price.batchDelete') }}
-        </n-button>
-        <n-button size="small" @click="handleClearSelection">{{ $t('common.clearSelection') }}</n-button>
-      </n-space>
-    </n-card>
-
-    <!-- 数据表格 -->
-    <n-card class="table-card">
-      <template #header-extra>
-        <n-space>
-          <n-button size="small" @click="handleExport">
-            <template #icon>
-              <n-icon aria-hidden="true"><download-icon /></n-icon>
-            </template>
-            {{ $t('common.export') }}
-          </n-button>
-          <n-button size="small" @click="handlePrint">
-            <template #icon>
-              <n-icon aria-hidden="true"><print-icon /></n-icon>
-            </template>
-            {{ $t('common.print') }}
-          </n-button>
-        </n-space>
-      </template>
-
-      <n-tabs v-model:value="stateFilter" type="segment" size="small" @update:value="handleStateFilter">
-        <n-tab-pane name="all" :tab="$t('common.all')" />
-        <n-tab-pane name="0" :tab="$t('page.price.online')" />
-        <n-tab-pane name="1" :tab="$t('page.price.offline')" />
-      </n-tabs>
-
-      <n-table
-        :columns="columns"
-        :data="tableData"
-        :loading="loading"
-        :bordered="false"
-        :single-line="false"
-        :row-key="(row: PriceItem) => row.priceId"
-        size="large"
-        :row-class-name="() => 'cursor-pointer'"
-        @update:checked-row-keys="handleSelectionChange"
-        class="mt-16px"
-      >
-        <template #checkbox="{ checked }">
-          <n-checkbox :checked="checked" />
-        </template>
-        <template #state="{ row }">
-          <n-tag :type="row.state === 0 ? 'success' : 'warning'" size="small">
-            {{ row.state === 0 ? $t('page.price.online') : $t('page.price.offline') }}
-          </n-tag>
-        </template>
-        <template #productName="{ row }">
-          {{ getProductName(row.selectedProductId) }}
-        </template>
-        <template #createDate="{ row }">
-          {{ formatDate(row.createDate) }}
-        </template>
-        <template #action="{ row }">
-          <n-space>
-            <n-button size="small" quaternary type="primary" @click="handleCopy(row)">
-              {{ $t('page.price.copy') }}
-            </n-button>
-            <n-button size="small" quaternary type="primary" @click="goToDetail(row)">
-              {{ $t('common.view') }}
-            </n-button>
-            <n-button size="small" quaternary type="primary" @click="openModal(row)">
-              {{ $t('common.edit') }}
-            </n-button>
-            <n-popconfirm @positive-click="handleDelete(row)">
-              <template #trigger>
-                <n-button size="small" quaternary type="error">
-                  {{ $t('common.delete') }}
-                </n-button>
-              </template>
-              {{ $t('page.price.deleteConfirm') }}
-            </n-popconfirm>
-            <n-button size="small" quaternary type="success" @click="toggleState(row)" v-if="row.state === 1">
-              {{ $t('page.price.online') }}
-            </n-button>
-            <n-button size="small" quaternary type="warning" @click="toggleState(row)" v-else>
-              {{ $t('page.price.offline') }}
-            </n-button>
-          </n-space>
-        </template>
-      </n-table>
-
-      <!-- 分页 -->
-      <div class="pagination-wrapper">
-        <n-pagination
-          v-model:page="pageNo"
-          :page-size="pageSize"
-          :page-sizes="[10, 20, 30, 50]"
-          :item-count="totalCount"
-          show-size-changer
-          show-quick-jumper
-          @update:page="handlePageChange"
-          @update:page-size="handlePageSizeChange"
-        />
-      </div>
-    </n-card>
-
-    <!-- 新建/编辑弹窗 -->
-    <price-modal
-      v-model:visible="modalVisible"
-      :price-data="currentPrice"
-      :product-list="productList"
-      @refresh="loadData"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
+import { onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NInput, NInputGroup, NButton, NIcon, NCard, NGrid, NGi, NTable, NSpace, NPagination, NTag, NTabs, NTabPane, NText, NDivider, NPopconfirm, NCheckbox, useMessage, useDialog } from 'naive-ui';
-
 import {
-  fetchPriceList, deletePrice, copyPrice, updatePriceState, fetchProductList
+  NButton,
+  NCard,
+  NCheckbox,
+  NDivider,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NPagination,
+  NPopconfirm,
+  NSpace,
+  NTabPane,
+  NTable,
+  NTabs,
+  NTag,
+  NText,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import {
+  copyPrice,
+  deletePrice,
+  fetchPriceList,
+  fetchProductList,
+  updatePriceState
 } from '@/service/api/modules/product';
 import type { PriceItem, ProductItem } from '@/types/api/product';
 import { $t } from '@/locales';
@@ -264,7 +83,9 @@ const loadProductList = async () => {
     if (res) {
       productList.value = res.data || [];
     }
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
 };
 
 onMounted(() => {
@@ -494,11 +315,9 @@ const handleExport = () => {
     row.state === 0 ? $t('page.price.online') : $t('page.price.offline')
   ]);
 
-  const csvContent = [headers, ...rows]
-    .map(r => r.map(c => `"${c}"`).join(','))
-    .join('\n');
+  const csvContent = [headers, ...rows].map(r => r.map(c => `"${c}"`).join(',')).join('\n');
 
-  const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
+  const blob = new Blob([`\uFEFF${csvContent}`], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -513,6 +332,210 @@ const handlePrint = () => {
   window.print();
 };
 </script>
+
+<template>
+  <div class="price-list-container">
+    <!-- 搜索区域 -->
+    <div class="search-area">
+      <NInputGroup>
+        <NInput
+          v-model:value="searchName"
+          :placeholder="$t('page.price.namePlaceholder')"
+          clearable
+          style="width: 160px"
+          @keyup.enter="handleSearch"
+        />
+        <NInput
+          v-model:value="searchProductName"
+          :placeholder="$t('page.price.productNamePlaceholder')"
+          clearable
+          style="width: 160px"
+          @keyup.enter="handleSearch"
+        />
+        <NInput
+          v-model:value="searchCreateBy"
+          :placeholder="$t('page.price.createByPlaceholder')"
+          clearable
+          style="width: 140px"
+          @keyup.enter="handleSearch"
+        />
+        <NButton type="primary" @click="handleSearch">
+          <template #icon>
+            <NIcon aria-hidden="true"><SearchIcon /></NIcon>
+          </template>
+          {{ $t('common.search') }}
+        </NButton>
+        <NButton @click="handleReset">{{ $t('common.reset') }}</NButton>
+      </NInputGroup>
+      <NSpace>
+        <NButton type="primary" @click="openModal()">
+          <template #icon>
+            <NIcon aria-hidden="true"><AddIcon /></NIcon>
+          </template>
+          {{ $t('page.price.addPrice') }}
+        </NButton>
+      </NSpace>
+    </div>
+
+    <!-- 统计卡片 -->
+    <NGrid :cols="3" :x-gap="16" :y-gap="16" class="stat-cards">
+      <NGi>
+        <NCard class="stat-card" hoverable>
+          <div class="stat-content">
+            <NIcon size="36" color="#18a058" aria-hidden="true"><PricetagIcon /></NIcon>
+            <div class="stat-info">
+              <div class="stat-value">{{ stats.total }}</div>
+              <div class="stat-label">{{ $t('page.price.total') }}</div>
+            </div>
+          </div>
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard class="stat-card" hoverable>
+          <div class="stat-content">
+            <NIcon size="36" color="#00d300" aria-hidden="true"><CheckmarkCircleIcon /></NIcon>
+            <div class="stat-info">
+              <div class="stat-value">{{ stats.online }}</div>
+              <div class="stat-label">{{ $t('page.price.onlineTotal') }}</div>
+            </div>
+          </div>
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard class="stat-card" hoverable>
+          <div class="stat-content">
+            <NIcon size="36" color="#d03050" aria-hidden="true"><PauseCircleIcon /></NIcon>
+            <div class="stat-info">
+              <div class="stat-value">{{ stats.offline }}</div>
+              <div class="stat-label">{{ $t('page.price.offlineTotal') }}</div>
+            </div>
+          </div>
+        </NCard>
+      </NGi>
+    </NGrid>
+
+    <!-- 批量操作栏 -->
+    <NCard v-if="selectedRows.length > 0" class="batch-action-card">
+      <NSpace>
+        <NText>{{ $t('page.price.selected') }}: {{ selectedRows.length }} {{ $t('page.price.items') }}</NText>
+        <NDivider vertical />
+        <NButton size="small" type="warning" :loading="batchLoading" @click="handleBatchOnline">
+          {{ $t('page.price.batchOnline') }}
+        </NButton>
+        <NButton size="small" type="error" :loading="batchLoading" @click="handleBatchOffline">
+          {{ $t('page.price.batchOffline') }}
+        </NButton>
+        <NButton size="small" type="error" :loading="batchLoading" @click="handleBatchDelete">
+          {{ $t('page.price.batchDelete') }}
+        </NButton>
+        <NButton size="small" @click="handleClearSelection">{{ $t('common.clearSelection') }}</NButton>
+      </NSpace>
+    </NCard>
+
+    <!-- 数据表格 -->
+    <NCard class="table-card">
+      <template #header-extra>
+        <NSpace>
+          <NButton size="small" @click="handleExport">
+            <template #icon>
+              <NIcon aria-hidden="true"><DownloadIcon /></NIcon>
+            </template>
+            {{ $t('common.export') }}
+          </NButton>
+          <NButton size="small" @click="handlePrint">
+            <template #icon>
+              <NIcon aria-hidden="true"><PrintIcon /></NIcon>
+            </template>
+            {{ $t('common.print') }}
+          </NButton>
+        </NSpace>
+      </template>
+
+      <NTabs v-model:value="stateFilter" type="segment" size="small" @update:value="handleStateFilter">
+        <NTabPane name="all" :tab="$t('common.all')" />
+        <NTabPane name="0" :tab="$t('page.price.online')" />
+        <NTabPane name="1" :tab="$t('page.price.offline')" />
+      </NTabs>
+
+      <NTable
+        :columns="columns"
+        :data="tableData"
+        :loading="loading"
+        :bordered="false"
+        :single-line="false"
+        :row-key="(row: PriceItem) => row.priceId"
+        size="large"
+        :row-class-name="() => 'cursor-pointer'"
+        class="mt-16px"
+        @update:checked-row-keys="handleSelectionChange"
+      >
+        <template #checkbox="{ checked }">
+          <NCheckbox :checked="checked" />
+        </template>
+        <template #state="{ row }">
+          <NTag :type="row.state === 0 ? 'success' : 'warning'" size="small">
+            {{ row.state === 0 ? $t('page.price.online') : $t('page.price.offline') }}
+          </NTag>
+        </template>
+        <template #productName="{ row }">
+          {{ getProductName(row.selectedProductId) }}
+        </template>
+        <template #createDate="{ row }">
+          {{ formatDate(row.createDate) }}
+        </template>
+        <template #action="{ row }">
+          <NSpace>
+            <NButton size="small" quaternary type="primary" @click="handleCopy(row)">
+              {{ $t('page.price.copy') }}
+            </NButton>
+            <NButton size="small" quaternary type="primary" @click="goToDetail(row)">
+              {{ $t('common.view') }}
+            </NButton>
+            <NButton size="small" quaternary type="primary" @click="openModal(row)">
+              {{ $t('common.edit') }}
+            </NButton>
+            <NPopconfirm @positive-click="handleDelete(row)">
+              <template #trigger>
+                <NButton size="small" quaternary type="error">
+                  {{ $t('common.delete') }}
+                </NButton>
+              </template>
+              {{ $t('page.price.deleteConfirm') }}
+            </NPopconfirm>
+            <NButton v-if="row.state === 1" size="small" quaternary type="success" @click="toggleState(row)">
+              {{ $t('page.price.online') }}
+            </NButton>
+            <NButton v-else size="small" quaternary type="warning" @click="toggleState(row)">
+              {{ $t('page.price.offline') }}
+            </NButton>
+          </NSpace>
+        </template>
+      </NTable>
+
+      <!-- 分页 -->
+      <div class="pagination-wrapper">
+        <NPagination
+          v-model:page="pageNo"
+          :page-size="pageSize"
+          :page-sizes="[10, 20, 30, 50]"
+          :item-count="totalCount"
+          show-size-changer
+          show-quick-jumper
+          @update:page="handlePageChange"
+          @update:page-size="handlePageSizeChange"
+        />
+      </div>
+    </NCard>
+
+    <!-- 新建/编辑弹窗 -->
+    <PriceModal
+      v-model:visible="modalVisible"
+      :price-data="currentPrice"
+      :product-list="productList"
+      @refresh="loadData"
+    />
+  </div>
+</template>
 
 <style scoped>
 .price-list-container {

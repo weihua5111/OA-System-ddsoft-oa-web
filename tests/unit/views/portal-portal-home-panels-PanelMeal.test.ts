@@ -2,12 +2,17 @@
  * PanelMeal 套餐面板测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock naive-ui
 vi.mock('naive-ui', () => ({
-  NButton: { name: 'NButton', props: ['type', 'size', 'quaternary', 'loading'], emits: ['click'], template: '<button @click="$emit(\'click\')"><slot /></button>' },
+  NButton: {
+    name: 'NButton',
+    props: ['type', 'size', 'quaternary', 'loading'],
+    emits: ['click'],
+    template: '<button @click="$emit(\'click\')"><slot /></button>'
+  },
   NIcon: { name: 'NIcon', props: ['component', 'size', 'color', 'depth'], template: '<span class="n-icon"></span>' },
   NTag: { name: 'NTag', props: ['type', 'size'], template: '<span class="n-tag"><slot /></span>' },
   NSpin: { name: 'NSpin', props: ['size'], template: '<span class="n-spin"></span>' },
@@ -20,12 +25,21 @@ vi.mock('naive-ui', () => ({
 }));
 
 vi.mock('../../components/PanelContainer.vue', () => ({
-  default: { name: 'PanelContainer', props: ['title', 'icon', 'loading'], emits: ['refresh'], template: '<div class="panel-container"><slot /></div>' }
+  default: {
+    name: 'PanelContainer',
+    props: ['title', 'icon', 'loading'],
+    emits: ['refresh'],
+    template: '<div class="panel-container"><slot /></div>'
+  }
 }));
 
 describe('PanelMeal 套餐面板测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
-  afterEach(() => { vi.restoreAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   describe('状态管理测试', () => {
     it('应正确管理加载状态', () => {

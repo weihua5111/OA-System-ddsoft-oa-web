@@ -1,4 +1,4 @@
-﻿import type { TMat2D } from 'fabric';
+import type { TMat2D } from 'fabric';
 // // use this syntax so babel plugin see this import here
 import { version } from 'fabric';
 

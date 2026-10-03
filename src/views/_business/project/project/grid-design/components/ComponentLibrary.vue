@@ -2,16 +2,28 @@
 /**
  * 组件库面板组件
  * GridDesign 模块
- * 
+ *
  * 功能说明：
  * 1. 左侧组件选择面板
  * 2. 分组展示组件
  * 3. 搜索功能
  * 4. 拖拽支持
  */
-import { ref, computed } from 'vue';
-import { NIcon, NCollapse, NCollapseItem, NInput, NScrollbar, NEmpty, NTag, NGrid, NGi, NCard, NButton, useMessage } from 'naive-ui';
-
+import { computed, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NCollapse,
+  NCollapseItem,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NScrollbar,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { GridComponentOption } from '../types';
 
 interface Props {
@@ -45,36 +57,176 @@ const componentCategories = ref<Record<string, { label: string; components: Grid
     components: [
       { label: '首页面板', value: 'HomePanel', group: 'basic', description: '数据概览面板', defaultW: 6, defaultH: 4 },
       { label: '任务面板', value: 'TaskPanel', group: 'basic', description: '任务列表展示', defaultW: 4, defaultH: 5 },
-      { label: '项目面板', value: 'ProjectPanel', group: 'basic', description: '项目卡片列表', defaultW: 4, defaultH: 5 },
-      { label: '日历面板', value: 'CalendarPanel', group: 'basic', description: '日历视图组件', defaultW: 6, defaultH: 4 }
+      {
+        label: '项目面板',
+        value: 'ProjectPanel',
+        group: 'basic',
+        description: '项目卡片列表',
+        defaultW: 4,
+        defaultH: 5
+      },
+      {
+        label: '日历面板',
+        value: 'CalendarPanel',
+        group: 'basic',
+        description: '日历视图组件',
+        defaultW: 6,
+        defaultH: 4
+      }
     ]
   },
   original: {
     label: '原有组件',
     components: [
-      { label: '业务流程', value: 'BusinessPanel', group: 'original', description: '业务流程展示', defaultW: 4, defaultH: 3 },
-      { label: '评论面板', value: 'CommentPanel', group: 'original', description: '评论列表展示', defaultW: 4, defaultH: 4 },
-      { label: '新闻快讯', value: 'NewsPanel', group: 'original', description: '新闻资讯展示', defaultW: 4, defaultH: 3 },
-      { label: '会议面板', value: 'ConferencePanel', group: 'original', description: '会议列表展示', defaultW: 4, defaultH: 4 },
-      { label: '排行列表', value: 'RankingPanel', group: 'original', description: '数据排行榜', defaultW: 3, defaultH: 4 },
-      { label: '快捷应用', value: 'QuickApplication', group: 'original', description: '快捷应用入口', defaultW: 4, defaultH: 2 },
-      { label: '快捷应用2', value: 'QuickApplication2', group: 'original', description: '快捷应用变体2', defaultW: 4, defaultH: 2 },
-      { label: '待办清单', value: 'BacklogPanel', group: 'original', description: '待办事项列表', defaultW: 4, defaultH: 4 },
-      { label: '考勤打卡', value: 'CheckInPanel', group: 'original', description: '考勤打卡记录', defaultW: 3, defaultH: 3 },
-      { label: '天气面板', value: 'WeatherPanel', group: 'original', description: '天气信息展示', defaultW: 2, defaultH: 2 },
-      { label: '数据表格', value: 'TablePanel', group: 'original', description: '数据表格展示', defaultW: 6, defaultH: 4 },
-      { label: '轮播快讯', value: 'CarouselPanel', group: 'original', description: '轮播快讯展示', defaultW: 6, defaultH: 3 },
-      { label: '文件面板', value: 'FliePanel', group: 'original', description: '文件列表展示', defaultW: 4, defaultH: 4 }
+      {
+        label: '业务流程',
+        value: 'BusinessPanel',
+        group: 'original',
+        description: '业务流程展示',
+        defaultW: 4,
+        defaultH: 3
+      },
+      {
+        label: '评论面板',
+        value: 'CommentPanel',
+        group: 'original',
+        description: '评论列表展示',
+        defaultW: 4,
+        defaultH: 4
+      },
+      {
+        label: '新闻快讯',
+        value: 'NewsPanel',
+        group: 'original',
+        description: '新闻资讯展示',
+        defaultW: 4,
+        defaultH: 3
+      },
+      {
+        label: '会议面板',
+        value: 'ConferencePanel',
+        group: 'original',
+        description: '会议列表展示',
+        defaultW: 4,
+        defaultH: 4
+      },
+      {
+        label: '排行列表',
+        value: 'RankingPanel',
+        group: 'original',
+        description: '数据排行榜',
+        defaultW: 3,
+        defaultH: 4
+      },
+      {
+        label: '快捷应用',
+        value: 'QuickApplication',
+        group: 'original',
+        description: '快捷应用入口',
+        defaultW: 4,
+        defaultH: 2
+      },
+      {
+        label: '快捷应用2',
+        value: 'QuickApplication2',
+        group: 'original',
+        description: '快捷应用变体2',
+        defaultW: 4,
+        defaultH: 2
+      },
+      {
+        label: '待办清单',
+        value: 'BacklogPanel',
+        group: 'original',
+        description: '待办事项列表',
+        defaultW: 4,
+        defaultH: 4
+      },
+      {
+        label: '考勤打卡',
+        value: 'CheckInPanel',
+        group: 'original',
+        description: '考勤打卡记录',
+        defaultW: 3,
+        defaultH: 3
+      },
+      {
+        label: '天气面板',
+        value: 'WeatherPanel',
+        group: 'original',
+        description: '天气信息展示',
+        defaultW: 2,
+        defaultH: 2
+      },
+      {
+        label: '数据表格',
+        value: 'TablePanel',
+        group: 'original',
+        description: '数据表格展示',
+        defaultW: 6,
+        defaultH: 4
+      },
+      {
+        label: '轮播快讯',
+        value: 'CarouselPanel',
+        group: 'original',
+        description: '轮播快讯展示',
+        defaultW: 6,
+        defaultH: 3
+      },
+      {
+        label: '文件面板',
+        value: 'FliePanel',
+        group: 'original',
+        description: '文件列表展示',
+        defaultW: 4,
+        defaultH: 4
+      }
     ]
   },
   advanced: {
     label: '高级组件',
     components: [
-      { label: '数据中心', value: 'DataCenterPanel', group: 'advanced', description: '数据中心入口', defaultW: 4, defaultH: 3 },
-      { label: '工作小组', value: 'WorkGroupPanel', group: 'advanced', description: '工作小组展示', defaultW: 4, defaultH: 3 },
-      { label: '学习面板', value: 'LearningPanel', group: 'advanced', description: '学习资源展示', defaultW: 4, defaultH: 3 },
-      { label: '任务数据', value: 'TaskDataPanel', group: 'advanced', description: '任务数据分析', defaultW: 6, defaultH: 4 },
-      { label: '关键任务', value: 'KeyTaskPanel', group: 'advanced', description: '关键任务展示', defaultW: 4, defaultH: 4 },
+      {
+        label: '数据中心',
+        value: 'DataCenterPanel',
+        group: 'advanced',
+        description: '数据中心入口',
+        defaultW: 4,
+        defaultH: 3
+      },
+      {
+        label: '工作小组',
+        value: 'WorkGroupPanel',
+        group: 'advanced',
+        description: '工作小组展示',
+        defaultW: 4,
+        defaultH: 3
+      },
+      {
+        label: '学习面板',
+        value: 'LearningPanel',
+        group: 'advanced',
+        description: '学习资源展示',
+        defaultW: 4,
+        defaultH: 3
+      },
+      {
+        label: '任务数据',
+        value: 'TaskDataPanel',
+        group: 'advanced',
+        description: '任务数据分析',
+        defaultW: 6,
+        defaultH: 4
+      },
+      {
+        label: '关键任务',
+        value: 'KeyTaskPanel',
+        group: 'advanced',
+        description: '关键任务展示',
+        defaultW: 4,
+        defaultH: 4
+      }
     ]
   }
 });
@@ -93,15 +245,16 @@ const filteredCategories = computed(() => {
   if (!searchKeyword.value) {
     return componentCategories.value;
   }
-  
+
   const keyword = searchKeyword.value.toLowerCase();
   const result: Record<string, { label: string; components: GridComponentOption[] }> = {};
-  
+
   Object.entries(componentCategories.value).forEach(([key, cat]) => {
-    const filtered = cat.components.filter(c => 
-      c.label.toLowerCase().includes(keyword) ||
-      c.value.toLowerCase().includes(keyword) ||
-      c.description?.toLowerCase().includes(keyword)
+    const filtered = cat.components.filter(
+      c =>
+        c.label.toLowerCase().includes(keyword) ||
+        c.value.toLowerCase().includes(keyword) ||
+        c.description?.toLowerCase().includes(keyword)
     );
     if (filtered.length > 0) {
       result[key] = {
@@ -110,7 +263,7 @@ const filteredCategories = computed(() => {
       };
     }
   });
-  
+
   return result;
 });
 
@@ -162,44 +315,32 @@ function getCategoryColor(category: string): string {
       <NIcon :component="GridOutline" :size="18" aria-hidden="true" />
       <span>组件库</span>
     </div>
-    
+
     <!-- 搜索框 -->
     <div class="library-search">
-      <NInput
-        v-model:value="searchKeyword"
-        placeholder="搜索组件..."
-        clearable
-        size="small"
-      >
+      <NInput v-model:value="searchKeyword" placeholder="搜索组件..." clearable size="small">
         <template #prefix>
           <NIcon :component="SearchOutline" aria-hidden="true" />
         </template>
       </NInput>
     </div>
-    
+
     <!-- 组件列表 -->
     <NScrollbar class="library-scroll">
       <div v-if="categoryKeys.length === 0" class="empty-state">
         <NEmpty description="未找到匹配的组件" size="small" />
       </div>
-      
+
       <div v-else class="category-list">
-        <div
-          v-for="category in categoryKeys"
-          :key="category"
-          class="category-section"
-        >
+        <div v-for="category in categoryKeys" :key="category" class="category-section">
           <!-- 分类标题 -->
-          <div 
-            class="category-header"
-            :style="{ borderLeftColor: getCategoryColor(category) }"
-          >
+          <div class="category-header" :style="{ borderLeftColor: getCategoryColor(category) }">
             <span class="category-name">{{ filteredCategories[category].label }}</span>
             <NTag size="tiny" round>
               {{ filteredCategories[category].components.length }}
             </NTag>
           </div>
-          
+
           <!-- 组件网格 -->
           <div class="component-grid">
             <div
@@ -207,13 +348,15 @@ function getCategoryColor(category: string): string {
               :key="comp.value"
               class="component-card"
               draggable="true"
+              role="button"
+              tabindex="0"
               @dragstart="handleDragStart($event, comp)"
               @click="handleSelect(comp)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <div 
-                class="component-icon"
-                :style="{ background: getCategoryColor(category) }"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               >
+              <div class="component-icon" :style="{ background: getCategoryColor(category) }">
                 {{ getComponentIcon(comp) }}
               </div>
               <div class="component-info">
@@ -222,7 +365,14 @@ function getCategoryColor(category: string): string {
                   {{ comp.description }}
                 </div>
               </div>
-              <div class="component-add" @click.stop="addComponent(comp)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              <div
+                class="component-add"
+                role="button"
+                tabindex="0"
+                @click.stop="addComponent(comp)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <NIcon :component="AddOutline" :size="14" aria-hidden="true" />
               </div>
             </div>
@@ -230,7 +380,7 @@ function getCategoryColor(category: string): string {
         </div>
       </div>
     </NScrollbar>
-    
+
     <!-- 提示信息 -->
     <div class="library-tip">
       <span>拖拽组件到画布添加</span>
@@ -317,7 +467,13 @@ function getCategoryColor(category: string): string {
   border: 1px solid transparent;
   border-radius: 8px;
   cursor: grab;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   position: relative;
 }
 

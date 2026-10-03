@@ -3,22 +3,34 @@
  * 结算管理标签页
  * 功能：项目结算管理页面，包含统计卡片、结算汇总、结算列表
  */
-import { ref, computed, h } from 'vue';
-import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NTabs, NTabPane, NDescriptions, NDescriptionsItem, NProgress, useMessage } from 'naive-ui';
-
+import { computed, h, ref } from 'vue';
 import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDescriptions,
+  NDescriptionsItem,
+  NIcon,
+  NProgress,
+  NSpace,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import {
+  AddOutline,
+  ArrowDownOutline,
+  ArrowUpOutline,
   CalculatorOutline,
   CardOutline,
-  TrendingUpOutline,
-  TrendingDownOutline,
-  PieChartOutline,
-  ArrowUpOutline,
-  ArrowDownOutline,
   CashOutline,
-  WalletOutline,
-  FilterOutline,
   DownloadOutline,
-  AddOutline
+  FilterOutline,
+  PieChartOutline,
+  TrendingDownOutline,
+  TrendingUpOutline,
+  WalletOutline
 } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 
@@ -39,7 +51,7 @@ const subTabOptions = [
  */
 function formatAmount(amount: number): string {
   if (amount >= 10000) {
-    return (amount / 10000).toFixed(2) + '万';
+    return `${(amount / 10000).toFixed(2)}万`;
   }
   return amount.toLocaleString(getLocale());
 }
@@ -130,7 +142,13 @@ const totalIncome = computed(() => {
 
 /** 计算总支出 */
 const totalExpense = computed(() => {
-  return expenseDetail.laborCost + expenseDetail.materialCost + expenseDetail.subcontractCost + expenseDetail.feeCost + expenseDetail.otherCost;
+  return (
+    expenseDetail.laborCost +
+    expenseDetail.materialCost +
+    expenseDetail.subcontractCost +
+    expenseDetail.feeCost +
+    expenseDetail.otherCost
+  );
 });
 
 /** 计算总利润 */
@@ -144,23 +162,104 @@ const profitRate = computed(() => {
 
 /** 项目结算列表数据 */
 const projectSettlementList = [
-  { id: 1, settlementNo: 'XMJS-202409-001', type: '进度结算', amount: 120000, date: '2024-09-30', handler: '超级用户', status: '已通过', remark: '第一期进度结算' },
-  { id: 2, settlementNo: 'XMJS-202410-002', type: '进度结算', amount: 100000, date: '2024-10-31', handler: '超级用户', status: '审核中', remark: '第二期进度结算' },
-  { id: 3, settlementNo: 'XMJS-202411-003', type: '中间结算', amount: 80000, date: '2024-11-15', handler: '赵天瑜', status: '待审核', remark: '设计变更中间结算' },
-  { id: 4, settlementNo: 'XMJS-202408-004', type: '进度结算', amount: 20000, date: '2024-08-25', handler: '超级用户', status: '已驳回', remark: '资料不全，需补充' }
+  {
+    id: 1,
+    settlementNo: 'XMJS-202409-001',
+    type: '进度结算',
+    amount: 120000,
+    date: '2024-09-30',
+    handler: '超级用户',
+    status: '已通过',
+    remark: '第一期进度结算'
+  },
+  {
+    id: 2,
+    settlementNo: 'XMJS-202410-002',
+    type: '进度结算',
+    amount: 100000,
+    date: '2024-10-31',
+    handler: '超级用户',
+    status: '审核中',
+    remark: '第二期进度结算'
+  },
+  {
+    id: 3,
+    settlementNo: 'XMJS-202411-003',
+    type: '中间结算',
+    amount: 80000,
+    date: '2024-11-15',
+    handler: '赵天瑜',
+    status: '待审核',
+    remark: '设计变更中间结算'
+  },
+  {
+    id: 4,
+    settlementNo: 'XMJS-202408-004',
+    type: '进度结算',
+    amount: 20000,
+    date: '2024-08-25',
+    handler: '超级用户',
+    status: '已驳回',
+    remark: '资料不全，需补充'
+  }
 ];
 
 /** 甲方结算列表数据 */
 const partyASettlementList = [
-  { id: 1, settlementNo: 'JFJS-202409-001', type: '进度结算', amount: 120000, date: '2024-09-28', handler: '赵天瑜', status: '已通过', remark: '甲方确认第一期进度款' },
-  { id: 2, settlementNo: 'JFJS-202410-002', type: '进度结算', amount: 100000, date: '2024-10-30', handler: '赵天瑜', status: '审核中', remark: '甲方第二期进度款审核中' },
-  { id: 3, settlementNo: 'JFJS-202411-003', type: '中间结算', amount: 50000, date: '2024-11-20', handler: '赵天瑜', status: '待审核', remark: '变更签证结算' }
+  {
+    id: 1,
+    settlementNo: 'JFJS-202409-001',
+    type: '进度结算',
+    amount: 120000,
+    date: '2024-09-28',
+    handler: '赵天瑜',
+    status: '已通过',
+    remark: '甲方确认第一期进度款'
+  },
+  {
+    id: 2,
+    settlementNo: 'JFJS-202410-002',
+    type: '进度结算',
+    amount: 100000,
+    date: '2024-10-30',
+    handler: '赵天瑜',
+    status: '审核中',
+    remark: '甲方第二期进度款审核中'
+  },
+  {
+    id: 3,
+    settlementNo: 'JFJS-202411-003',
+    type: '中间结算',
+    amount: 50000,
+    date: '2024-11-20',
+    handler: '赵天瑜',
+    status: '待审核',
+    remark: '变更签证结算'
+  }
 ];
 
 /** 分包结算列表数据 */
 const subcontractSettlementList = [
-  { id: 1, settlementNo: 'FBJS-0001', type: '进度结算', amount: 1000, date: '2025-10-15', handler: '皮成刚', status: '已通过', remark: '成都云链IPaaS第一期结算' },
-  { id: 2, settlementNo: 'FBJS-0002', type: '进度结算', amount: 750, date: '2025-11-20', handler: '皮成刚', status: '待审核', remark: '成都云链IPaaS第二期结算' }
+  {
+    id: 1,
+    settlementNo: 'FBJS-0001',
+    type: '进度结算',
+    amount: 1000,
+    date: '2025-10-15',
+    handler: '皮成刚',
+    status: '已通过',
+    remark: '成都云链IPaaS第一期结算'
+  },
+  {
+    id: 2,
+    settlementNo: 'FBJS-0002',
+    type: '进度结算',
+    amount: 750,
+    date: '2025-11-20',
+    handler: '皮成刚',
+    status: '待审核',
+    remark: '成都云链IPaaS第二期结算'
+  }
 ];
 
 /** 结算列表表格列 */
@@ -185,9 +284,9 @@ const settlementColumns = [
     align: 'center' as const,
     render: (row: any) => {
       const typeMap: Record<string, 'info' | 'success' | 'warning'> = {
-        '进度结算': 'info',
-        '竣工结算': 'success',
-        '中间结算': 'warning'
+        进度结算: 'info',
+        竣工结算: 'success',
+        中间结算: 'warning'
       };
       return h(NTag, { type: typeMap[row.type] || 'default', size: 'small', round: true }, () => row.type);
     }
@@ -197,7 +296,8 @@ const settlementColumns = [
     key: 'amount',
     width: 120,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'font-weight: 500; color: #1f2937;' }, `¥${row.amount.toLocaleString(getLocale())}`)
+    render: (row: any) =>
+      h('span', { style: 'font-weight: 500; color: #1f2937;' }, `¥${row.amount.toLocaleString(getLocale())}`)
   },
   {
     title: '结算日期',
@@ -218,10 +318,10 @@ const settlementColumns = [
     align: 'center' as const,
     render: (row: any) => {
       const typeMap: Record<string, 'default' | 'info' | 'success' | 'error'> = {
-        '待审核': 'default',
-        '审核中': 'info',
-        '已通过': 'success',
-        '已驳回': 'error'
+        待审核: 'default',
+        审核中: 'info',
+        已通过: 'success',
+        已驳回: 'error'
       };
       return h(NTag, { type: typeMap[row.status] || 'default', size: 'small', round: true }, () => row.status);
     }
@@ -245,11 +345,7 @@ const subTableData = computed(() => ({
   <div class="settlement-tab">
     <!-- 统计卡片 -->
     <div class="stat-cards">
-      <div
-        v-for="card in statCards"
-        :key="card.key"
-        class="stat-card"
-      >
+      <div v-for="card in statCards" :key="card.key" class="stat-card">
         <div class="stat-card-icon" :style="{ background: card.color + '15', color: card.color }">
           <NIcon :component="card.icon" size="20" aria-hidden="true" />
         </div>
@@ -268,7 +364,7 @@ const subTableData = computed(() => ({
       <template #header>
         <div class="card-header">
           <div class="card-title-wrap">
-            <NIcon :component="CalculatorOutline" size="18" style="color: #1890ff;" aria-hidden="true" />
+            <NIcon :component="CalculatorOutline" size="18" style="color: #1890ff" aria-hidden="true" />
             <span class="card-title">项目结算汇总</span>
           </div>
         </div>
@@ -278,7 +374,7 @@ const subTableData = computed(() => ({
         <!-- 收入明细 -->
         <div class="summary-section">
           <div class="section-title">
-            <NIcon :component="ArrowUpOutline" size="16" style="color: #52c41a;" aria-hidden="true" />
+            <NIcon :component="ArrowUpOutline" size="16" style="color: #52c41a" aria-hidden="true" />
             <span>收入明细</span>
           </div>
           <div class="section-items">
@@ -311,7 +407,7 @@ const subTableData = computed(() => ({
         <!-- 支出明细 -->
         <div class="summary-section">
           <div class="section-title">
-            <NIcon :component="ArrowDownOutline" size="16" style="color: #f5222d;" aria-hidden="true" />
+            <NIcon :component="ArrowDownOutline" size="16" style="color: #f5222d" aria-hidden="true" />
             <span>支出明细</span>
           </div>
           <div class="section-items">
@@ -348,7 +444,7 @@ const subTableData = computed(() => ({
         <!-- 利润 -->
         <div class="summary-section profit-section">
           <div class="section-title">
-            <NIcon :component="WalletOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
+            <NIcon :component="WalletOutline" size="16" style="color: #1890ff" aria-hidden="true" />
             <span>利润</span>
           </div>
           <div class="profit-items">
@@ -405,12 +501,7 @@ const subTableData = computed(() => ({
       </template>
 
       <NTabs v-model:value="activeSubTab" type="line" size="small" class="sub-tabs">
-        <NTabPane
-          v-for="tab in subTabOptions"
-          :key="tab.key"
-          :name="tab.key"
-          :tab="tab.label"
-        >
+        <NTabPane v-for="tab in subTabOptions" :key="tab.key" :name="tab.key" :tab="tab.label">
           <div class="sub-tab-content">
             <NDataTable
               :columns="settlementColumns"
@@ -455,7 +546,13 @@ const subTableData = computed(() => ({
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
   border: 1px solid #e8ecf0;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .stat-card:hover {

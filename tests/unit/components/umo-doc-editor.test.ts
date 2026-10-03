@@ -2,9 +2,11 @@
  * UmoDocEditor 组件单元测试
  * @description UMO文档编辑器组件测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { ref, nextTick } from 'vue';
+import { nextTick, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import UmoDocEditor from '@/components/custom/umo-doc-editor.vue';
 
 vi.mock('@/service/api/system/oss', () => ({
   fetchBatchDeleteOss: vi.fn(() => Promise.resolve({ error: null })),
@@ -27,8 +29,6 @@ vi.mock('@umoteam/editor', () => ({
   UmoEditor: { name: 'UmoEditor', template: '<div class="umo-editor"></div>' }
 }));
 
-import UmoDocEditor from '@/components/custom/umo-doc-editor.vue';
-
 describe('UmoDocEditor 组件测试', () => {
   let wrapper: VueWrapper<any>;
 
@@ -40,7 +40,11 @@ describe('UmoDocEditor 组件测试', () => {
       },
       global: {
         stubs: {
-          'umo-editor': { template: '<div class="umo-editor"></div>', props: ['theme'], methods: { setContent: vi.fn(), saveContent: vi.fn() } }
+          'umo-editor': {
+            template: '<div class="umo-editor"></div>',
+            props: ['theme'],
+            methods: { setContent: vi.fn(), saveContent: vi.fn() }
+          }
         }
       }
     });

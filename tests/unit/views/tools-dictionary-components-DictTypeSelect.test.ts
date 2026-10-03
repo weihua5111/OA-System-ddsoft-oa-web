@@ -4,10 +4,10 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/tools', () => ({
-  fetchGetDictTypeList: vi.fn(),
+  fetchGetDictTypeList: vi.fn()
 }));
 
 describe('DictTypeSelect - 组件初始化测试', () => {
@@ -21,7 +21,7 @@ describe('DictTypeSelect - 组件初始化测试', () => {
       options: [] as Array<{ label: string; value: string }>,
       placeholder: '请选择字典类型',
       clearable: true,
-      filterable: true,
+      filterable: true
     };
     expect(selectData.clearable).toBe(true);
   });
@@ -32,8 +32,8 @@ describe('DictTypeSelect - 组件初始化测试', () => {
       code: 200,
       data: [
         { dictId: 1, dictName: '用户性别', dictType: 'sys_user_sex' },
-        { dictId: 2, dictName: '菜单状态', dictType: 'sys_normal_disable' },
-      ],
+        { dictId: 2, dictName: '菜单状态', dictType: 'sys_normal_disable' }
+      ]
     });
 
     const result = await fetchGetDictTypeList();
@@ -45,11 +45,11 @@ describe('DictTypeSelect - 选项配置测试', () => {
   it('应正确生成选项列表', () => {
     const dictTypes = [
       { dictType: 'sys_user_sex', dictName: '用户性别' },
-      { dictType: 'sys_normal_disable', dictName: '菜单状态' },
+      { dictType: 'sys_normal_disable', dictName: '菜单状态' }
     ];
     const options = dictTypes.map(d => ({
       label: `${d.dictName}(${d.dictType})`,
-      value: d.dictType,
+      value: d.dictType
     }));
     expect(options).toHaveLength(2);
     expect(options[0].value).toBe('sys_user_sex');
@@ -58,7 +58,7 @@ describe('DictTypeSelect - 选项配置测试', () => {
   it('应正确添加全部选项', () => {
     const options = [
       { label: '全部', value: '' },
-      { label: '用户性别', value: 'sys_user_sex' },
+      { label: '用户性别', value: 'sys_user_sex' }
     ];
     expect(options[0].label).toBe('全部');
     expect(options[0].value).toBe('');
@@ -83,7 +83,7 @@ describe('DictTypeSelect - 搜索功能测试', () => {
   it('应正确按类型搜索', () => {
     const options = [
       { label: '用户性别', value: 'sys_user_sex' },
-      { label: '菜单状态', value: 'sys_normal_disable' },
+      { label: '菜单状态', value: 'sys_normal_disable' }
     ];
     const filtered = options.filter(o => o.value.includes('sys'));
     expect(filtered).toHaveLength(2);
@@ -92,7 +92,7 @@ describe('DictTypeSelect - 搜索功能测试', () => {
   it('应正确按名称搜索', () => {
     const options = [
       { label: '用户性别', value: 'sys_user_sex' },
-      { label: '菜单状态', value: 'sys_normal_disable' },
+      { label: '菜单状态', value: 'sys_normal_disable' }
     ];
     const filtered = options.filter(o => o.label.includes('性别'));
     expect(filtered).toHaveLength(1);
@@ -109,7 +109,7 @@ describe('DictTypeSelect - 禁用状态测试', () => {
   it('应正确处理单个选项禁用', () => {
     const options = [
       { label: '用户性别', value: 'sys_user_sex', disabled: false },
-      { label: '菜单状态', value: 'sys_normal_disable', disabled: true },
+      { label: '菜单状态', value: 'sys_normal_disable', disabled: true }
     ];
     const disabledOptions = options.filter(o => o.disabled);
     expect(disabledOptions).toHaveLength(1);

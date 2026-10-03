@@ -3,21 +3,52 @@
  * 业务类型选择器组件
  * 功能：展示业务类型Tab，支持管理弹框进行增删改查
  */
-import { ref, computed, onMounted } from 'vue';
-import { NButton, NCard, NDrawer, NDrawerContent, NDataTable, NForm, NFormItem, NInput, NInputNumber, NColorPicker, NPopconfirm, NSpace, NTag, NSelect, useMessage, NIcon, NEmpty, NSpin } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-import { useLoading } from '@sa/hooks';
+import { computed, h, onMounted, ref } from 'vue';
 import {
-  fetchGetBusinessTypeList,
-  fetchCreateBusinessType,
-  fetchUpdateBusinessType,
-  fetchDeleteBusinessType,
+  NButton,
+  NCard,
+  NColorPicker,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import { useLoading } from '@sa/hooks';
+import { AddOutline } from '@vicons/ionicons5';
+import {
   type BusinessType,
-  type BusinessTypeOperateParams
+  type BusinessTypeOperateParams,
+  fetchCreateBusinessType,
+  fetchDeleteBusinessType,
+  fetchGetBusinessTypeList,
+  fetchUpdateBusinessType
 } from '@/service/api/app-classify';
 import { $t } from '@/locales';
+defineOptions({
+  data() {
+    return {
+      AddOutline
+    };
+  }
+});
+
+// 导入 h 函数
+</script>
+
+<script lang="ts">
+// 图标导入
 
 defineOptions({
   name: 'BusinessTypeSelector'
@@ -41,7 +72,7 @@ const emit = defineEmits<Emits>();
 /** 抽屉可见性（内部状态，与 visible prop 双向绑定） */
 const drawerVisible = computed({
   get: () => props.visible,
-  set: (val) => emit('update:visible', val)
+  set: val => emit('update:visible', val)
 });
 
 const message = useMessage();
@@ -138,9 +169,7 @@ async function handleSave() {
   }
 
   // 检查编码重复
-  const exists = businessTypes.value.some(
-    (item) => item.code === editingForm.value.code && item.id !== editingId.value
-  );
+  const exists = businessTypes.value.some(item => item.code === editingForm.value.code && item.id !== editingId.value);
   if (exists) {
     message.error('业务类型编码已存在');
     return;
@@ -182,7 +211,7 @@ async function handleDelete(id: number) {
   await loadBusinessTypes();
 
   // 如果删除的是当前选中项，重置选中
-  if (activeTab.value && !businessTypes.value.find((item) => item.code === activeTab.value)) {
+  if (activeTab.value && !businessTypes.value.find(item => item.code === activeTab.value)) {
     activeTab.value = undefined;
   }
 }
@@ -208,7 +237,7 @@ const columns: DataTableColumns<BusinessType> = [
     title: '颜色',
     key: 'color',
     width: 80,
-    render: (row) => {
+    render: row => {
       return h('div', {
         style: {
           width: '20px',
@@ -224,13 +253,13 @@ const columns: DataTableColumns<BusinessType> = [
     key: 'icon',
     width: 120,
     ellipsis: { tooltip: true },
-    render: (row) => row.icon || '-'
+    render: row => row.icon || '-'
   },
   {
     title: '状态',
     key: 'status',
     width: 80,
-    render: (row) => {
+    render: row => {
       return h(
         NTag,
         { type: row.status === 1 ? 'success' : 'error', size: 'small' },
@@ -248,7 +277,7 @@ const columns: DataTableColumns<BusinessType> = [
     key: 'actions',
     width: 120,
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       return h(
         NSpace,
         { size: 'small' },
@@ -263,8 +292,7 @@ const columns: DataTableColumns<BusinessType> = [
               NPopconfirm,
               { onPositiveClick: () => handleDelete(row.id) },
               {
-                trigger: () =>
-                  h(NButton, { size: 'small', text: true, type: 'error' }, { default: () => '删除' }),
+                trigger: () => h(NButton, { size: 'small', text: true, type: 'error' }, { default: () => '删除' }),
                 default: () => '确定删除该业务类型?'
               }
             )
@@ -274,62 +302,55 @@ const columns: DataTableColumns<BusinessType> = [
     }
   }
 ];
-
-// 导入 h 函数
-import { h } from 'vue';
 </script>
 
 <template>
   <div class="business-type-selector">
     <!-- 管理抽屉 -->
-    <n-drawer v-model:show="drawerVisible" :width="800" placement="right">
-      <n-drawer-content :title="'业务类型管理'" closable>
+    <NDrawer v-model:show="drawerVisible" :width="800" placement="right">
+      <NDrawerContent title="业务类型管理" closable>
         <template #header>
           <div class="drawer-header">
             <span>业务类型管理</span>
-            <n-button type="primary" size="small" @click="handleAdd">
+            <NButton type="primary" size="small" @click="handleAdd">
               <template #icon>
-                <n-icon :component="AddOutline" aria-hidden="true" />
+                <NIcon :component="AddOutline" aria-hidden="true" />
               </template>
               新增
-            </n-button>
+            </NButton>
           </div>
         </template>
 
-        <n-spin :show="loading">
+        <NSpin :show="loading">
           <!-- 编辑/新增表单 -->
-          <n-card v-if="isEdit || showAddForm" :bordered="false" class="edit-form-card">
-            <n-form
+          <NCard v-if="isEdit || showAddForm" :bordered="false" class="edit-form-card">
+            <NForm
               :model="editingForm"
               :rules="formRules"
               label-placement="left"
               label-width="80"
               require-mark-placement="right-hanging"
             >
-              <n-form-item label="名称" path="name">
-                <n-input v-model:value="editingForm.name" placeholder="请输入业务类型名称" />
-              </n-form-item>
-              <n-form-item label="编码" path="code">
-                <n-input
-                  v-model:value="editingForm.code"
-                  placeholder="请输入业务类型编码"
-                  :disabled="isEdit"
-                />
-              </n-form-item>
-              <n-form-item label="颜色" path="color">
-                <n-color-picker
+              <NFormItem label="名称" path="name">
+                <NInput v-model:value="editingForm.name" placeholder="请输入业务类型名称" />
+              </NFormItem>
+              <NFormItem label="编码" path="code">
+                <NInput v-model:value="editingForm.code" placeholder="请输入业务类型编码" :disabled="isEdit" />
+              </NFormItem>
+              <NFormItem label="颜色" path="color">
+                <NColorPicker
                   v-model:value="editingForm.color"
                   :swatches="['#667eea', '#10b981', '#f59e0b', '#3b82f6', '#ec4899', '#ef4444']"
                 />
-              </n-form-item>
-              <n-form-item label="图标" path="icon">
-                <n-input v-model:value="editingForm.icon" placeholder="请输入图标名称，如 material-symbols:apps" />
-              </n-form-item>
-              <n-form-item label="排序" path="sort">
-                <n-input-number v-model:value="editingForm.sort" :min="0" :max="999" />
-              </n-form-item>
-              <n-form-item label="状态" path="status">
-                <n-select
+              </NFormItem>
+              <NFormItem label="图标" path="icon">
+                <NInput v-model:value="editingForm.icon" placeholder="请输入图标名称，如 material-symbols:apps" />
+              </NFormItem>
+              <NFormItem label="排序" path="sort">
+                <NInputNumber v-model:value="editingForm.sort" :min="0" :max="999" />
+              </NFormItem>
+              <NFormItem label="状态" path="status">
+                <NSelect
                   v-model:value="editingForm.status"
                   :options="[
                     { label: '启用', value: 1 },
@@ -337,50 +358,35 @@ import { h } from 'vue';
                   ]"
                   style="width: 120px"
                 />
-              </n-form-item>
-              <n-form-item label="备注" path="remark">
-                <n-input
-                  v-model:value="editingForm.remark"
-                  type="textarea"
-                  placeholder="请输入备注"
-                  :rows="2"
-                />
-              </n-form-item>
-              <n-form-item>
-                <n-space>
-                  <n-button type="primary" @click="handleSave">保存</n-button>
-                  <n-button @click="showAddForm = false; isEdit = false">取消</n-button>
-                </n-space>
-              </n-form-item>
-            </n-form>
-          </n-card>
+              </NFormItem>
+              <NFormItem label="备注" path="remark">
+                <NInput v-model:value="editingForm.remark" type="textarea" placeholder="请输入备注" :rows="2" />
+              </NFormItem>
+              <NFormItem>
+                <NSpace>
+                  <NButton type="primary" @click="handleSave">保存</NButton>
+                  <NButton
+                    @click="
+                      showAddForm = false;
+                      isEdit = false;
+                    "
+                  >
+                    取消
+                  </NButton>
+                </NSpace>
+              </NFormItem>
+            </NForm>
+          </NCard>
 
           <!-- 数据表格 -->
-          <n-data-table
-            :columns="columns"
-            :data="businessTypes"
-            :pagination="{ pageSize: 10 }"
-            :bordered="false"
-          />
+          <NDataTable :columns="columns" :data="businessTypes" :pagination="{ pageSize: 10 }" :bordered="false" />
 
-          <n-empty v-if="businessTypes.length === 0 && !loading" description="暂无业务类型" />
-        </n-spin>
-      </n-drawer-content>
-    </n-drawer>
+          <NEmpty v-if="businessTypes.length === 0 && !loading" description="暂无业务类型" />
+        </NSpin>
+      </NDrawerContent>
+    </NDrawer>
   </div>
 </template>
-
-<script lang="ts">
-// 图标导入
-import { AddOutline } from '@vicons/ionicons5';
-export default {
-  data() {
-    return {
-      AddOutline
-    };
-  }
-};
-</script>
 
 <style scoped>
 .drawer-header {

@@ -3,20 +3,38 @@
  * 风险管理标签页
  * 功能：项目风险管理页面，包含风险统计、风险列表、提醒规则设置
  */
-import { ref, computed, h } from 'vue';
-import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NGrid, NGi, NDrawer, NDrawerContent, NForm, NFormItem, NInputNumber, NSwitch, NRadioGroup, NRadio, useMessage, useDialog } from 'naive-ui';
-
+import { computed, h, ref } from 'vue';
 import {
-  AlertCircleOutline,
-  WarningOutline,
-  EyeOutline,
+  NButton,
+  NCard,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInputNumber,
+  NRadio,
+  NRadioGroup,
+  NSpace,
+  NSwitch,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import {
   AddOutline,
-  SettingsOutline,
-  RefreshOutline,
+  AlertCircleOutline,
   CheckmarkCircleOutline,
-  TimeOutline,
+  EyeOutline,
   NotificationsOutline,
-  RocketOutline
+  RefreshOutline,
+  RocketOutline,
+  SettingsOutline,
+  TimeOutline,
+  WarningOutline
 } from '@vicons/ionicons5';
 
 // Mock数据
@@ -44,19 +62,19 @@ const ruleForm = ref({
  * 风险等级标签类型映射
  */
 const levelTagType: Record<string, { type: 'error' | 'warning' | 'info'; color: string }> = {
-  '高': { type: 'error', color: '#f5222d' },
-  '中': { type: 'warning', color: '#faad14' },
-  '低': { type: 'info', color: '#1890ff' }
+  高: { type: 'error', color: '#f5222d' },
+  中: { type: 'warning', color: '#faad14' },
+  低: { type: 'info', color: '#1890ff' }
 };
 
 /**
  * 状态标签类型映射
  */
 const statusTagType: Record<string, 'success' | 'info' | 'warning' | 'default'> = {
-  '已关闭': 'success',
-  '处理中': 'warning',
-  '监控中': 'info',
-  '已处理': 'success'
+  已关闭: 'success',
+  处理中: 'warning',
+  监控中: 'info',
+  已处理: 'success'
 };
 
 /** 风险统计卡片 */
@@ -125,19 +143,20 @@ const riskColumns = [
     key: 'view',
     width: 70,
     align: 'center' as const,
-    render: (row: any) => h(
-      NButton,
-      {
-        size: 'tiny',
-        quaternary: true,
-        type: 'primary',
-        onClick: () => handleViewRisk(row)
-      },
-      {
-        icon: () => h(NIcon, { size: 14 }, { default: () => h(EyeOutline) }),
-        default: () => '查看'
-      }
-    )
+    render: (row: any) =>
+      h(
+        NButton,
+        {
+          size: 'tiny',
+          quaternary: true,
+          type: 'primary',
+          onClick: () => handleViewRisk(row)
+        },
+        {
+          icon: () => h(NIcon, { size: 14 }, { default: () => h(EyeOutline) }),
+          default: () => '查看'
+        }
+      )
   },
   {
     title: '等级',
@@ -146,11 +165,7 @@ const riskColumns = [
     align: 'center' as const,
     render: (row: any) => {
       const levelInfo = levelTagType[row.level] || { type: 'default', color: '#999' };
-      return h(
-        NTag,
-        { type: levelInfo.type as any, size: 'small', round: true },
-        { default: () => row.level }
-      );
+      return h(NTag, { type: levelInfo.type as any, size: 'small', round: true }, { default: () => row.level });
     }
   },
   {
@@ -174,11 +189,8 @@ const riskColumns = [
     key: 'status',
     width: 90,
     align: 'center' as const,
-    render: (row: any) => h(
-      NTag,
-      { type: statusTagType[row.status] || 'default', size: 'small' },
-      { default: () => row.status }
-    )
+    render: (row: any) =>
+      h(NTag, { type: statusTagType[row.status] || 'default', size: 'small' }, { default: () => row.status })
   },
   {
     title: '提醒人',
@@ -194,40 +206,41 @@ const riskColumns = [
     title: '操作',
     key: 'action',
     width: 150,
-    render: (row: any) => h(
-      NSpace,
-      { size: 'small' },
-      {
-        default: () => [
-          h(
-            NButton,
-            {
-              size: 'tiny',
-              quaternary: true,
-              type: 'primary',
-              onClick: () => handleSetReminder(row)
-            },
-            {
-              icon: () => h(NIcon, { size: 14 }, { default: () => h(NotificationsOutline) }),
-              default: () => '提醒规则'
-            }
-          ),
-          h(
-            NButton,
-            {
-              size: 'tiny',
-              quaternary: true,
-              type: 'success',
-              onClick: () => handleResolve(row)
-            },
-            {
-              icon: () => h(NIcon, { size: 14 }, { default: () => h(CheckmarkCircleOutline) }),
-              default: () => '处理'
-            }
-          )
-        ]
-      }
-    )
+    render: (row: any) =>
+      h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => [
+            h(
+              NButton,
+              {
+                size: 'tiny',
+                quaternary: true,
+                type: 'primary',
+                onClick: () => handleSetReminder(row)
+              },
+              {
+                icon: () => h(NIcon, { size: 14 }, { default: () => h(NotificationsOutline) }),
+                default: () => '提醒规则'
+              }
+            ),
+            h(
+              NButton,
+              {
+                size: 'tiny',
+                quaternary: true,
+                type: 'success',
+                onClick: () => handleResolve(row)
+              },
+              {
+                icon: () => h(NIcon, { size: 14 }, { default: () => h(CheckmarkCircleOutline) }),
+                default: () => '处理'
+              }
+            )
+          ]
+        }
+      )
   }
 ];
 
@@ -290,11 +303,11 @@ function handleRefresh() {
     <div class="page-header">
       <div class="page-title">
         <div class="title-left">
-          <NIcon :component="AlertCircleOutline" size="20" style="color: #f5222d;" aria-hidden="true" />
+          <NIcon :component="AlertCircleOutline" size="20" style="color: #f5222d" aria-hidden="true" />
           <span>项目风险管理</span>
         </div>
         <NTag class="ai-tag" size="small" type="info" round>
-          <NIcon :component="RocketOutline" size="12" style="margin-right: 4px;" aria-hidden="true" />
+          <NIcon :component="RocketOutline" size="12" style="margin-right: 4px" aria-hidden="true" />
           AI风险识别
         </NTag>
       </div>
@@ -316,11 +329,7 @@ function handleRefresh() {
 
     <!-- 风险统计卡片 -->
     <div class="stat-cards">
-      <div
-        v-for="card in statCards"
-        :key="card.key"
-        class="stat-card"
-      >
+      <div v-for="card in statCards" :key="card.key" class="stat-card">
         <div class="stat-card-icon" :style="{ background: card.color + '15', color: card.color }">
           <NIcon :component="card.icon" size="22" aria-hidden="true" />
         </div>
@@ -339,7 +348,7 @@ function handleRefresh() {
       <template #header>
         <div class="card-header">
           <div class="card-title-wrap">
-            <NIcon :component="WarningOutline" size="16" style="color: #faad14;" aria-hidden="true" />
+            <NIcon :component="WarningOutline" size="16" style="color: #faad14" aria-hidden="true" />
             <span class="card-title">风险列表</span>
           </div>
           <NSpace size="small">
@@ -364,116 +373,111 @@ function handleRefresh() {
     </NCard>
 
     <!-- 提醒规则抽屉 -->
-    <NDrawer
-      v-model:show="showRuleDrawer"
-      :width="420"
-      placement="right"
-      @after-hide="handleCloseDrawer"
-    >
+    <NDrawer v-model:show="showRuleDrawer" :width="420" placement="right" @after-hide="handleCloseDrawer">
       <NDrawerContent>
         <template #header>
           <div class="drawer-header">
-            <NIcon :component="SettingsOutline" size="18" style="color: #1890ff;" aria-hidden="true" />
+            <NIcon :component="SettingsOutline" size="18" style="color: #1890ff" aria-hidden="true" />
             <span>绑定提醒规则</span>
           </div>
         </template>
         <div class="rule-form">
-            <!-- 风险信息 -->
-            <div v-if="currentRisk" class="risk-info-box">
-              <div class="risk-info-title">当前风险</div>
-              <div class="risk-info-content">
-                <NTag :type="levelTagType[currentRisk.level]?.type || 'default'" size="small" round>
-                  {{ currentRisk.level }}
-                </NTag>
-                <span class="risk-info-text">{{ currentRisk.category }}</span>
+          <!-- 风险信息 -->
+          <div v-if="currentRisk" class="risk-info-box">
+            <div class="risk-info-title">当前风险</div>
+            <div class="risk-info-content">
+              <NTag :type="levelTagType[currentRisk.level]?.type || 'default'" size="small" round>
+                {{ currentRisk.level }}
+              </NTag>
+              <span class="risk-info-text">{{ currentRisk.category }}</span>
+            </div>
+          </div>
+
+          <NForm label-placement="top" label-align="left">
+            <!-- 提醒时间区间 -->
+            <div class="form-section">
+              <div class="section-title">
+                <NIcon :component="TimeOutline" size="14" aria-hidden="true" />
+                <span>提醒时间区间</span>
+              </div>
+              <NGrid :cols="2" :x-gap="12">
+                <NGi>
+                  <NFormItem label="开始提醒天数">
+                    <NInputNumber
+                      v-model:value="ruleForm.startDays"
+                      :min="0"
+                      :max="30"
+                      placeholder="请输入"
+                      style="width: 100%"
+                    />
+                    <div class="form-tip">风险到期前N天开始提醒</div>
+                  </NFormItem>
+                </NGi>
+                <NGi>
+                  <NFormItem label="结束提醒天数">
+                    <NInputNumber
+                      v-model:value="ruleForm.endDays"
+                      :min="0"
+                      :max="30"
+                      placeholder="请输入"
+                      style="width: 100%"
+                    />
+                    <div class="form-tip">风险到期后N天停止提醒</div>
+                  </NFormItem>
+                </NGi>
+              </NGrid>
+            </div>
+
+            <!-- 周期提醒设置 -->
+            <div class="form-section">
+              <div class="section-title">
+                <NIcon :component="NotificationsOutline" size="14" aria-hidden="true" />
+                <span>周期提醒设置</span>
+              </div>
+              <div class="cycle-setting">
+                <div class="cycle-switch">
+                  <span class="switch-label">开启周期提醒</span>
+                  <NSwitch v-model:value="ruleForm.cycleEnabled" />
+                </div>
+                <div v-if="ruleForm.cycleEnabled" class="cycle-detail">
+                  <NFormItem label="提醒周期（天）">
+                    <NInputNumber
+                      v-model:value="ruleForm.cycleDays"
+                      :min="1"
+                      :max="30"
+                      placeholder="请输入"
+                      style="width: 160px"
+                    />
+                  </NFormItem>
+                </div>
               </div>
             </div>
 
-            <NForm label-placement="top" label-align="left">
-              <!-- 提醒时间区间 -->
-              <div class="form-section">
-                <div class="section-title">
-                  <NIcon :component="TimeOutline" size="14" aria-hidden="true" />
-                  <span>提醒时间区间</span>
-                </div>
-                <NGrid :cols="2" :x-gap="12">
-                  <NGi>
-                    <NFormItem label="开始提醒天数">
-                      <NInputNumber
-                        v-model:value="ruleForm.startDays"
-                        :min="0"
-                        :max="30"
-                        placeholder="请输入"
-                        style="width: 100%;"
-                      />
-                      <div class="form-tip">风险到期前N天开始提醒</div>
-                    </NFormItem>
-                  </NGi>
-                  <NGi>
-                    <NFormItem label="结束提醒天数">
-                      <NInputNumber
-                        v-model:value="ruleForm.endDays"
-                        :min="0"
-                        :max="30"
-                        placeholder="请输入"
-                        style="width: 100%;"
-                      />
-                      <div class="form-tip">风险到期后N天停止提醒</div>
-                    </NFormItem>
-                  </NGi>
-                </NGrid>
+            <!-- 提醒人员设置 -->
+            <div class="form-section">
+              <div class="section-title">
+                <NIcon :component="EyeOutline" size="14" aria-hidden="true" />
+                <span>提醒哪些人员</span>
               </div>
-
-              <!-- 周期提醒设置 -->
-              <div class="form-section">
-                <div class="section-title">
-                  <NIcon :component="NotificationsOutline" size="14" aria-hidden="true" />
-                  <span>周期提醒设置</span>
-                </div>
-                <div class="cycle-setting">
-                  <div class="cycle-switch">
-                    <span class="switch-label">开启周期提醒</span>
-                    <NSwitch v-model:value="ruleForm.cycleEnabled" />
+              <NRadioGroup v-model:value="ruleForm.remindType">
+                <div class="remind-options">
+                  <div class="remind-option">
+                    <NRadio value="all">提醒所有人</NRadio>
+                    <div class="remind-desc">所有项目相关人员都会收到提醒</div>
                   </div>
-                  <div v-if="ruleForm.cycleEnabled" class="cycle-detail">
-                    <NFormItem label="提醒周期（天）">
-                      <NInputNumber
-                        v-model:value="ruleForm.cycleDays"
-                        :min="1"
-                        :max="30"
-                        placeholder="请输入"
-                        style="width: 160px;"
-                      />
-                    </NFormItem>
+                  <div class="remind-option">
+                    <NRadio value="creator">提醒创建人</NRadio>
+                    <div class="remind-desc">仅提醒该风险的创建人</div>
+                  </div>
+                  <div class="remind-option">
+                    <NRadio value="permission">提醒有权限的人</NRadio>
+                    <div class="remind-desc">仅提醒拥有风险处理权限的人员</div>
                   </div>
                 </div>
-              </div>
-
-              <!-- 提醒人员设置 -->
-              <div class="form-section">
-                <div class="section-title">
-                  <NIcon :component="EyeOutline" size="14" aria-hidden="true" />
-                  <span>提醒哪些人员</span>
-                </div>
-                <NRadioGroup v-model:value="ruleForm.remindType">
-                  <div class="remind-options">
-                    <div class="remind-option">
-                      <NRadio value="all">提醒所有人</NRadio>
-                      <div class="remind-desc">所有项目相关人员都会收到提醒</div>
-                    </div>
-                    <div class="remind-option">
-                      <NRadio value="creator">提醒创建人</NRadio>
-                      <div class="remind-desc">仅提醒该风险的创建人</div>
-                    </div>
-                    <div class="remind-option">
-                      <NRadio value="permission">提醒有权限的人</NRadio>
-                      <div class="remind-desc">仅提醒拥有风险处理权限的人员</div>
-                    </div>
-                  </div>
-                </NRadioGroup>
-              </div>
-            </NForm>
-          </div>
+              </NRadioGroup>
+            </div>
+          </NForm>
+        </div>
         <template #footer>
           <NSpace justify="end">
             <NButton @click="showRuleDrawer = false">取消</NButton>
@@ -540,7 +544,13 @@ function handleRefresh() {
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
   border: 1px solid #e8ecf0;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .stat-card:hover {
@@ -706,7 +716,13 @@ function handleRefresh() {
   background: #f9fafb;
   border-radius: 6px;
   border: 1px solid #e8ecf0;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .remind-option:hover {

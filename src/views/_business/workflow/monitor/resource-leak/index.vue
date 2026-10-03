@@ -10,21 +10,34 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI
  */
-import { defineOptions } from 'vue';
-import { ref, computed, onMounted, onUnmounted } from 'vue';
-import dayjs from 'dayjs';
-import { NCard, NGrid, NGi, NStatistic, NTag, NButton, NSpace, NSpin, NAlert, NDataTable, NEmpty, NIcon, useMessage } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
+import { computed, defineOptions, h, onMounted, onUnmounted, ref } from 'vue';
 import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NSpace,
+  NSpin,
+  NStatistic,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import dayjs from 'dayjs';
+import {
+  AlertCircleOutline,
   RefreshOutline,
   ShieldCheckmarkOutline,
-  AlertCircleOutline,
-  WarningOutline,
-  TimeOutline
-} from '@vicons/ionicons5';;;
+  TimeOutline,
+  WarningOutline
+} from '@vicons/ionicons5';
+</script>
 
+<script lang="ts">
 defineOptions({ name: 'WorkflowResourceLeak' });
 
 const message = useMessage();
@@ -82,12 +95,12 @@ const statusText = computed(() => {
 const leakColumns: DataTableColumns<LeakItem> = [
   { title: '资源类型', key: 'resourceType', width: 120 },
   { title: '资源名称', key: 'resourceName', width: 180 },
-  { title: '泄漏数量', key: 'leakCount', width: 100, render: (row) => row.leakCount.toString() },
+  { title: '泄漏数量', key: 'leakCount', width: 100, render: row => row.leakCount.toString() },
   {
     title: '严重程度',
     key: 'severity',
     width: 100,
-    render: (row) => {
+    render: row => {
       const typeMap = { high: 'error', medium: 'warning', low: 'info' };
       const labelMap = { high: '高', medium: '中', low: '低' };
       return h(NTag, { type: typeMap[row.severity], size: 'small' }, () => labelMap[row.severity]);
@@ -225,6 +238,15 @@ onMounted(() => {
 onUnmounted(() => {
   // 清理
 });
+
+function getSeverityType(severity: string): 'success' | 'warning' | 'error' | 'info' | 'default' {
+  const map: Record<string, 'success' | 'warning' | 'error' | 'info' | 'default'> = {
+    high: 'error',
+    medium: 'warning',
+    low: 'info'
+  };
+  return map[severity] || 'default';
+}
 </script>
 
 <template>
@@ -240,7 +262,7 @@ onUnmounted(() => {
             </NTag>
           </div>
           <NSpace>
-            <NButton size="small" type="primary" @click="handleScan" :loading="leakStatus === 'scanning'">
+            <NButton size="small" type="primary" :loading="leakStatus === 'scanning'" @click="handleScan">
               <template #icon>
                 <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
               </template>
@@ -265,10 +287,7 @@ onUnmounted(() => {
               <NStatistic label="检测状态">
                 <template #default>
                   <div class="flex items-center gap-2">
-                    <div
-                      class="status-dot"
-                      :style="{ backgroundColor: statusColor }"
-                    ></div>
+                    <div class="status-dot" :style="{ backgroundColor: statusColor }"></div>
                     <span class="font-medium" :style="{ color: statusColor }">
                       {{ statusText }}
                     </span>
@@ -394,19 +413,6 @@ onUnmounted(() => {
     </NCard>
   </div>
 </template>
-
-<script lang="ts">
-import { h } from 'vue';
-
-function getSeverityType(severity: string): 'success' | 'warning' | 'error' | 'info' | 'default' {
-  const map: Record<string, 'success' | 'warning' | 'error' | 'info' | 'default'> = {
-    high: 'error',
-    medium: 'warning',
-    low: 'info'
-  };
-  return map[severity] || 'default';
-}
-</script>
 
 <style scoped>
 .resource-leak {

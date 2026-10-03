@@ -286,7 +286,7 @@ const generateMockHotSearch = (): HotSearchWord[] => [
  * 获取图书列表
  */
 export const fetchBookList = (params: BookListParams = {}) => {
-  return new Promise<{ list: BookItem[]; total: number }>((resolve) => {
+  return new Promise<{ list: BookItem[]; total: number }>(resolve => {
     setTimeout(() => {
       resolve(generateMockBookList(params));
     }, 300);
@@ -297,7 +297,7 @@ export const fetchBookList = (params: BookListParams = {}) => {
  * 获取图书详情
  */
 export const fetchBookDetail = (id: string | number) => {
-  return new Promise<BookItem>((resolve) => {
+  return new Promise<BookItem>(resolve => {
     setTimeout(() => {
       resolve(generateMockBookDetail(id));
     }, 300);
@@ -308,7 +308,7 @@ export const fetchBookDetail = (id: string | number) => {
  * 获取图书分类
  */
 export const fetchBookCategories = () => {
-  return new Promise<BookCategory[]>((resolve) => {
+  return new Promise<BookCategory[]>(resolve => {
     setTimeout(() => {
       resolve(generateMockCategories());
     }, 200);
@@ -319,7 +319,7 @@ export const fetchBookCategories = () => {
  * 获取主编推荐
  */
 export const fetchEditorRecommend = (limit: number = 5) => {
-  return new Promise<EditorRecommend[]>((resolve) => {
+  return new Promise<EditorRecommend[]>(resolve => {
     setTimeout(() => {
       resolve(generateMockEditorRecommend().slice(0, limit));
     }, 200);
@@ -330,7 +330,7 @@ export const fetchEditorRecommend = (limit: number = 5) => {
  * 获取热搜词
  */
 export const fetchHotSearchWords = (limit: number = 10) => {
-  return new Promise<HotSearchWord[]>((resolve) => {
+  return new Promise<HotSearchWord[]>(resolve => {
     setTimeout(() => {
       resolve(generateMockHotSearch().slice(0, limit));
     }, 200);
@@ -341,7 +341,7 @@ export const fetchHotSearchWords = (limit: number = 10) => {
  * 获取图书排行榜
  */
 export const fetchBookRanking = (type: 'rating' | 'hot' | 'new' | 'favorite' = 'hot', limit: number = 10) => {
-  return new Promise<BookRankingItem[]>((resolve) => {
+  return new Promise<BookRankingItem[]>(resolve => {
     setTimeout(() => {
       const list: BookRankingItem[] = [];
       const books = generateMockBookList({ pageSize: limit, sortBy: type });
@@ -369,7 +369,7 @@ export const fetchBookRanking = (type: 'rating' | 'hot' | 'new' | 'favorite' = '
  * 收藏图书
  */
 export const favoriteBook = (id: string | number) => {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve({ code: 0, msg: '收藏成功' });
     }, 200);
@@ -380,7 +380,7 @@ export const favoriteBook = (id: string | number) => {
  * 取消收藏图书
  */
 export const unfavoriteBook = (id: string | number) => {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve({ code: 0, msg: '取消收藏成功' });
     }, 200);
@@ -391,7 +391,7 @@ export const unfavoriteBook = (id: string | number) => {
  * 获取图书章节列表
  */
 export const fetchBookChapters = (id: string | number) => {
-  return new Promise<Chapter[]>((resolve) => {
+  return new Promise<Chapter[]>(resolve => {
     setTimeout(() => {
       resolve(generateMockChapters());
     }, 200);
@@ -402,7 +402,7 @@ export const fetchBookChapters = (id: string | number) => {
  * 搜索图书建议
  */
 export const fetchBookSuggestions = (keyword: string) => {
-  return new Promise<string[]>((resolve) => {
+  return new Promise<string[]>(resolve => {
     setTimeout(() => {
       const suggestions = ['Java', 'Spring', 'Vue', 'Python', '分布式', '微服务'];
       resolve(suggestions.filter(s => s.includes(keyword)));

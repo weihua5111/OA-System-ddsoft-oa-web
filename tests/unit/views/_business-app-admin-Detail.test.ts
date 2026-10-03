@@ -2,40 +2,96 @@
  * 应用管理详情页面测试
  * @description 应用管理详情页面测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { defineComponent, h } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => {
-  const NCard = defineComponent({ name: 'NCard', props: ['title', 'bordered'], setup(p, { slots }) { return () => h('div', { class: 'n-card' }); } });
-  const NDescriptions = defineComponent({ name: 'NDescriptions', props: ['columns', 'labelPlacement'], setup(p, { slots }) { return () => h('div', { class: 'n-descriptions' }); } });
-  const NDescriptionsItem = defineComponent({ name: 'NDescriptionsItem', props: ['label'], setup(p, { slots }) { return () => h('div', { class: 'n-descriptions-item' }); } });
-  const NButton = defineComponent({ name: 'NButton', props: ['type', 'size'], setup(p, { slots }) { return () => h('button', { class: 'n-button' }, slots.default?.()); } });
-  const NSpace = defineComponent({ name: 'NSpace', setup(p, { slots }) { return () => h('div', { class: 'n-space' }); } });
-  const NImage = defineComponent({ name: 'NImage', props: ['width', 'height', 'src'], setup() { return () => h('img', { class: 'n-image' }); } });
-  const NTag = defineComponent({ name: 'NTag', props: ['type'], setup(p) { return () => h('span', { class: 'n-tag' }); } });
-  const NGrid = defineComponent({ name: 'NGrid', props: ['cols'], setup(p, { slots }) { return () => h('div', { class: 'n-grid' }); } });
-  const NGi = defineComponent({ name: 'NGi', props: ['span'], setup(p, { slots }) { return () => h('div', { class: 'n-gi' }); } });
+  const NCard = defineComponent({
+    name: 'NCard',
+    props: ['title', 'bordered'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-card' });
+    }
+  });
+  const NDescriptions = defineComponent({
+    name: 'NDescriptions',
+    props: ['columns', 'labelPlacement'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-descriptions' });
+    }
+  });
+  const NDescriptionsItem = defineComponent({
+    name: 'NDescriptionsItem',
+    props: ['label'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-descriptions-item' });
+    }
+  });
+  const NButton = defineComponent({
+    name: 'NButton',
+    props: ['type', 'size'],
+    setup(p, { slots }) {
+      return () => h('button', { class: 'n-button' }, slots.default?.());
+    }
+  });
+  const NSpace = defineComponent({
+    name: 'NSpace',
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-space' });
+    }
+  });
+  const NImage = defineComponent({
+    name: 'NImage',
+    props: ['width', 'height', 'src'],
+    setup() {
+      return () => h('img', { class: 'n-image' });
+    }
+  });
+  const NTag = defineComponent({
+    name: 'NTag',
+    props: ['type'],
+    setup(p) {
+      return () => h('span', { class: 'n-tag' });
+    }
+  });
+  const NGrid = defineComponent({
+    name: 'NGrid',
+    props: ['cols'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-grid' });
+    }
+  });
+  const NGi = defineComponent({
+    name: 'NGi',
+    props: ['span'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-gi' });
+    }
+  });
   const useMessage = () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() });
   return { NCard, NDescriptions, NDescriptionsItem, NButton, NSpace, NImage, NTag, NGrid, NGi, useMessage };
 });
 
 vi.mock('@vicons/ionicons5', () => ({
   ArrowBackOutline: defineComponent({ name: 'ArrowBackOutline', setup: () => () => h('span') }),
-  CreateOutline: defineComponent({ name: 'CreateOutline', setup: () => () => h('span') }),
+  CreateOutline: defineComponent({ name: 'CreateOutline', setup: () => () => h('span') })
 }));
 
 vi.mock('@/service/api/app-admin', () => ({
   getAppDetail: vi.fn().mockResolvedValue({ data: { id: 1, appName: '测试应用' } }),
   updateApp: vi.fn().mockResolvedValue({ code: 200 }),
-  deleteApp: vi.fn().mockResolvedValue({ code: 200 }),
+  deleteApp: vi.fn().mockResolvedValue({ code: 200 })
 }));
 
 vi.mock('@/hooks/common/router', () => ({ useRouterPush: () => ({ routerPushByKey: vi.fn() }) }));
 
 const router = createRouter({
   history: createWebHistory(),
-  routes: [{ path: '/', component: { template: '<div />' } }, { path: '/app-admin', component: { template: '<div />' } }]
+  routes: [
+    { path: '/', component: { template: '<div />' } },
+    { path: '/app-admin', component: { template: '<div />' } }
+  ]
 });
 
 describe('应用管理详情页面测试', () => {
@@ -57,7 +113,7 @@ describe('应用管理详情页面测试', () => {
       categoryName: '业务应用',
       status: 1,
       createTime: '2024-01-01 10:00:00',
-      description: '这是一个测试应用',
+      description: '这是一个测试应用'
     };
     expect(appDetail.appName).toBe('测试应用');
     expect(appDetail.status).toBe(1);

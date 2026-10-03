@@ -4,9 +4,8 @@
  *
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ==================== Mock API ====================
 vi.mock('@/service/api/workflow', () => ({
@@ -199,7 +198,7 @@ describe('Workflow Start ProcessOneStart - 状态管理测试', () => {
   });
 
   it('应正确管理选中流程状态', () => {
-    const selectedProcess = ref<null | typeof mockQuickProcessList.data[0]>(null);
+    const selectedProcess = ref<null | (typeof mockQuickProcessList.data)[0]>(null);
     selectedProcess.value = mockQuickProcessList.data[0];
     expect(selectedProcess.value?.name).toBe('请假申请');
   });
@@ -254,9 +253,7 @@ describe('Workflow Start ProcessOneStart - 错误处理测试', () => {
 describe('Workflow Start ProcessOneStart - 常用流程推荐测试', () => {
   it('应正确推荐常用流程', () => {
     const recommendByUsage = (processes: typeof mockQuickProcessList.data, limit: number = 3) => {
-      return [...processes]
-        .sort((a, b) => b.usageCount - a.usageCount)
-        .slice(0, limit);
+      return [...processes].sort((a, b) => b.usageCount - a.usageCount).slice(0, limit);
     };
 
     const recommended = recommendByUsage(mockQuickProcessList.data, 2);

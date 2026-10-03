@@ -2,8 +2,8 @@
  * useVirtualScroll Hook 测试
  * 测试虚拟滚动功能
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('useVirtualScroll Hook', () => {
   beforeEach(() => {
@@ -26,7 +26,7 @@ describe('useVirtualScroll Hook', () => {
       const result = useVirtualScroll({
         items,
         itemHeight: 48,
-        containerHeight: 600,
+        containerHeight: 600
       });
 
       expect(result).toBeDefined();
@@ -46,7 +46,7 @@ describe('useVirtualScroll Hook', () => {
       const result = useVirtualScroll({
         items,
         itemHeight,
-        containerHeight: 600,
+        containerHeight: 600
       });
 
       expect(result.totalHeight.value).toBe(100 * itemHeight);
@@ -59,7 +59,7 @@ describe('useVirtualScroll Hook', () => {
       const result = useVirtualScroll({
         items,
         itemHeight: 48,
-        containerHeight: 600,
+        containerHeight: 600
       });
 
       // 验证 scrollTop 初始为 0
@@ -76,7 +76,7 @@ describe('useVirtualScroll Hook', () => {
         items,
         itemHeight: 48,
         containerHeight: 600,
-        overscan: 5,
+        overscan: 5
       });
 
       // 可见数量 = ceil(600/48) + 5*2 = 12 + 10 = 22
@@ -91,7 +91,7 @@ describe('useVirtualScroll Hook', () => {
       const result = useVirtualScroll({
         items,
         itemHeight: 48,
-        containerHeight: 600,
+        containerHeight: 600
       });
 
       expect(result.startIndex.value).toBeGreaterThanOrEqual(0);
@@ -104,7 +104,7 @@ describe('useVirtualScroll Hook', () => {
       const result = useVirtualScroll({
         items,
         itemHeight: 48,
-        containerHeight: 600,
+        containerHeight: 600
       });
 
       expect(result.endIndex.value).toBeLessThanOrEqual(50);
@@ -117,7 +117,7 @@ describe('useVirtualScroll Hook', () => {
       const result = useVirtualScroll({
         items,
         itemHeight: 48,
-        containerHeight: 600,
+        containerHeight: 600
       });
 
       expect(result.visibleItems.value).toEqual([]);
@@ -132,12 +132,12 @@ describe('useVirtualScroll Hook', () => {
       const result = useVirtualScroll({
         items,
         itemHeight: 48,
-        containerHeight: 600,
+        containerHeight: 600
       });
 
       const visibleItems = result.visibleItems.value;
 
-      visibleItems.forEach((item) => {
+      visibleItems.forEach(item => {
         expect(item.index).toBeGreaterThanOrEqual(result.startIndex.value);
         expect(item.index).toBeLessThan(result.endIndex.value);
       });
@@ -150,12 +150,12 @@ describe('useVirtualScroll Hook', () => {
       const result = useVirtualScroll({
         items,
         itemHeight: 48,
-        containerHeight: 600,
+        containerHeight: 600
       });
 
       const visibleItems = result.visibleItems.value;
 
-      visibleItems.forEach((item) => {
+      visibleItems.forEach(item => {
         expect(item.data).toBeDefined();
       });
     });
@@ -167,12 +167,12 @@ describe('useVirtualScroll Hook', () => {
       const result = useVirtualScroll({
         items,
         itemHeight: 48,
-        containerHeight: 600,
+        containerHeight: 600
       });
 
       const visibleItems = result.visibleItems.value;
 
-      visibleItems.forEach((item) => {
+      visibleItems.forEach(item => {
         expect(item.style).toBeDefined();
         expect(item.style.position).toBe('absolute');
         expect(item.style.height).toBe('48px');
@@ -188,12 +188,12 @@ describe('useVirtualScroll Hook', () => {
       const result = useVirtualScroll({
         items,
         itemHeight,
-        containerHeight: 600,
+        containerHeight: 600
       });
 
       const visibleItems = result.visibleItems.value;
 
-      visibleItems.forEach((item) => {
+      visibleItems.forEach(item => {
         expect(item.style.top).toBe(`${item.index * itemHeight}px`);
       });
     });
@@ -207,14 +207,14 @@ describe('useVirtualScroll Hook', () => {
       const result = useVirtualScroll({
         items,
         itemHeight: 48,
-        containerHeight: 600,
+        containerHeight: 600
       });
 
       // 模拟滚动事件
       const mockEvent = {
         target: {
-          scrollTop: 500,
-        },
+          scrollTop: 500
+        }
       } as unknown as Event;
 
       result.handleScroll(mockEvent);
@@ -229,7 +229,7 @@ describe('useVirtualScroll Hook', () => {
       const result = useVirtualScroll({
         items,
         itemHeight: 48,
-        containerHeight: 600,
+        containerHeight: 600
       });
 
       const initialStartIndex = result.startIndex.value;
@@ -237,8 +237,8 @@ describe('useVirtualScroll Hook', () => {
       // 滚动到中间位置
       const mockEvent = {
         target: {
-          scrollTop: 48 * 10, // 滚动到第10项
-        },
+          scrollTop: 48 * 10 // 滚动到第10项
+        }
       } as unknown as Event;
 
       result.handleScroll(mockEvent);
@@ -256,7 +256,7 @@ describe('useVirtualScroll Hook', () => {
       const result = useVirtualScroll({
         items,
         itemHeight: 48,
-        containerHeight: 600,
+        containerHeight: 600
       });
 
       expect(result.visibleItems.value).toBeDefined();
@@ -269,7 +269,7 @@ describe('useVirtualScroll Hook', () => {
       const result = useVirtualScroll({
         items,
         itemHeight: 0,
-        containerHeight: 600,
+        containerHeight: 600
       });
 
       expect(result.totalHeight.value).toBe(0);
@@ -282,7 +282,7 @@ describe('useVirtualScroll Hook', () => {
       const result = useVirtualScroll({
         items,
         itemHeight: 48,
-        containerHeight: 0,
+        containerHeight: 0
       });
 
       // 当容器高度为0时，visibleCount 会是一个很大的数字
@@ -297,7 +297,7 @@ describe('useVirtualScroll Hook', () => {
       const result = useVirtualScroll({
         items,
         itemHeight: 48,
-        containerHeight: 600,
+        containerHeight: 600
       });
 
       expect(result.startIndex.value).toBe(0);
@@ -310,14 +310,14 @@ describe('useVirtualScroll Hook', () => {
       const result = useVirtualScroll({
         items,
         itemHeight: 48,
-        containerHeight: 600,
+        containerHeight: 600
       });
 
       // 滚动到足够远
       const mockEvent = {
         target: {
-          scrollTop: 10000,
-        },
+          scrollTop: 10000
+        }
       } as unknown as Event;
 
       result.handleScroll(mockEvent);
@@ -334,11 +334,11 @@ describe('useVirtualScroll Hook', () => {
       const result = useVirtualScroll({
         items,
         itemHeight: 48,
-        containerHeight: 600,
+        containerHeight: 600
       });
 
       const mockEvent = {
-        target: null,
+        target: null
       } as unknown as Event;
 
       expect(() => result.handleScroll(mockEvent)).not.toThrow();

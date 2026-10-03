@@ -1,25 +1,81 @@
-﻿<template>
+<script setup lang="ts">
+import dayjs from 'dayjs';
+import { Clock, Close, Download, Share, User, View } from '@element-plus/icons-vue';
+import relativeTime from 'dayjs/plugin/relativeTime';
+import 'dayjs/locale/zh-cn';
+
+defineProps<Props>();
+const emit = defineEmits<Emits>();
+dayjs.extend(relativeTime);
+dayjs.locale('zh-cn');
+
+interface Props {
+  result: any;
+}
+
+interface Emits {
+  (e: 'close'): void;
+}
+
+const getTypeName = (type: string) => {
+  const nameMap: Record<string, string> = {
+    document: '文档',
+    process: '流程',
+    user: '用户',
+    department: '部门',
+    file: '文件',
+    default: '其他'
+  };
+  return nameMap[type] || nameMap.default;
+};
+
+const getTypeTagType = (type: string) => {
+  const tagTypeMap: Record<string, any> = {
+    document: 'primary',
+    process: 'danger',
+    user: 'info',
+    department: 'success',
+    file: 'warning',
+    default: ''
+  };
+  return tagTypeMap[type] || tagTypeMap.default;
+};
+
+const formatTime = (time: string) => {
+  try {
+    return dayjs(time).fromNow();
+  } catch {
+    return time;
+  }
+};
+
+const handleClose = () => {
+  emit('close');
+};
+</script>
+
+<template>
   <div class="result-detail">
     <div class="detail-header">
       <h2>{{ result._source.title }}</h2>
-      <el-button text circle :icon="Close" @click="handleClose" />
+      <ElButton text circle :icon="Close" @click="handleClose" />
     </div>
 
     <div class="detail-meta">
-      <el-tag :type="getTypeTagType(result._source.type)">
+      <ElTag :type="getTypeTagType(result._source.type)">
         {{ getTypeName(result._source.type) }}
-      </el-tag>
+      </ElTag>
       <span class="meta-item">
-        <el-icon><User /></el-icon>
+        <ElIcon><User /></ElIcon>
         {{ result._source.author }}
       </span>
       <span class="meta-item">
-        <el-icon><Clock /></el-icon>
+        <ElIcon><Clock /></ElIcon>
         {{ formatTime(result._source.createTime) }}
       </span>
     </div>
 
-    <el-divider />
+    <ElDivider />
 
     <div class="detail-content">
       <div v-if="result._source.description" class="content-section">
@@ -35,82 +91,20 @@
       <div v-if="result._source.tags && result._source.tags.length" class="content-section">
         <h4>标签</h4>
         <div class="tags-list">
-          <el-tag
-            v-for="tag in result._source.tags"
-            :key="tag"
-            size="small"
-            effect="plain"
-          >
+          <ElTag v-for="tag in result._source.tags" :key="tag" size="small" effect="plain">
             {{ tag }}
-          </el-tag>
+          </ElTag>
         </div>
       </div>
     </div>
 
     <div class="detail-actions">
-      <el-button type="primary" :icon="View">查看详情</el-button>
-      <el-button :icon="Download">下载</el-button>
-      <el-button :icon="Share">分享</el-button>
+      <ElButton type="primary" :icon="View">查看详情</ElButton>
+      <ElButton :icon="Download">下载</ElButton>
+      <ElButton :icon="Share">分享</ElButton>
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { Close, User, Clock, View, Download, Share } from '@element-plus/icons-vue'
-import dayjs from 'dayjs'
-import relativeTime from 'dayjs/plugin/relativeTime'
-import 'dayjs/locale/zh-cn'
-
-dayjs.extend(relativeTime)
-dayjs.locale('zh-cn')
-
-interface Props {
-  result: any
-}
-
-interface Emits {
-  (e: 'close'): void
-}
-
-defineProps<Props>()
-const emit = defineEmits<Emits>()
-
-const getTypeName = (type: string) => {
-  const nameMap: Record<string, string> = {
-    document: '文档',
-    process: '流程',
-    user: '用户',
-    department: '部门',
-    file: '文件',
-    default: '其他'
-  }
-  return nameMap[type] || nameMap.default
-}
-
-const getTypeTagType = (type: string) => {
-  const tagTypeMap: Record<string, any> = {
-    document: 'primary',
-    process: 'danger',
-    user: 'info',
-    department: 'success',
-    file: 'warning',
-    default: ''
-  }
-  return tagTypeMap[type] || tagTypeMap.default
-}
-
-const formatTime = (time: string) => {
-  try {
-    return dayjs(time).fromNow()
-  } catch {
-    return time
-  }
-}
-
-const handleClose = () => {
-  emit('close')
-}
-</script>
 
 <style scoped lang="scss">
 .result-detail {

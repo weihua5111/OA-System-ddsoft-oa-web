@@ -70,8 +70,12 @@ function goToModule(path: string) {
         :key="module.key"
         class="module-card"
         :style="{ '--module-color': module.color }"
+        role="button"
+        tabindex="0"
         @click="goToModule(module.path)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         <div class="module-icon">
           <Icon :icon="module.icon" aria-hidden="true" />
         </div>
@@ -125,7 +129,13 @@ function goToModule(path: string) {
   border: 1px solid var(--n-border-color);
   border-radius: 12px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .module-card:hover {

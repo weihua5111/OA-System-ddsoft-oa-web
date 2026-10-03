@@ -42,16 +42,11 @@ export interface CategoryRecord {
 /**
  * 获取模型列表
  */
-export function getModelList(params?: {
-  name?: string;
-  categoryId?: number;
-  page?: number;
-  size?: number;
-}) {
+export function getModelList(params?: { name?: string; categoryId?: number; page?: number; size?: number }) {
   return request<{ list: ModelRecord[]; total: number }>({
     url: '/flow/model/list',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -61,7 +56,7 @@ export function getModelList(params?: {
 export function getModelDetail(id: number) {
   return request<ModelRecord>({
     url: `/flow/model/${id}`,
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -71,38 +66,36 @@ export function getModelDetail(id: number) {
 export function getModelXml(id: number) {
   return request<string>({
     url: `/flow/model/${id}/xml`,
-    method: 'get',
+    method: 'get'
   });
 }
 
 /**
  * 创建模型
  */
-export function createModel(data: {
-  name: string;
-  key: string;
-  description?: string;
-  categoryId?: number;
-}) {
+export function createModel(data: { name: string; key: string; description?: string; categoryId?: number }) {
   return request<number>({
     url: '/flow/model/create',
     method: 'post',
-    data,
+    data
   });
 }
 
 /**
  * 更新模型基本信息
  */
-export function updateModel(id: number, data: {
-  name?: string;
-  description?: string;
-  categoryId?: number;
-}) {
+export function updateModel(
+  id: number,
+  data: {
+    name?: string;
+    description?: string;
+    categoryId?: number;
+  }
+) {
   return request({
     url: `/flow/model/${id}`,
     method: 'put',
-    data,
+    data
   });
 }
 
@@ -113,7 +106,7 @@ export function saveModelXml(id: number, xml: string) {
   return request({
     url: `/flow/model/${id}/xml`,
     method: 'put',
-    data: { xml },
+    data: { xml }
   });
 }
 
@@ -123,7 +116,7 @@ export function saveModelXml(id: number, xml: string) {
 export function deployModel(id: number) {
   return request<string>({
     url: `/flow/model/${id}/deploy`,
-    method: 'post',
+    method: 'post'
   });
 }
 
@@ -133,7 +126,7 @@ export function deployModel(id: number) {
 export function deleteModel(id: number) {
   return request({
     url: `/flow/model/${id}`,
-    method: 'delete',
+    method: 'delete'
   });
 }
 
@@ -143,7 +136,7 @@ export function deleteModel(id: number) {
 export function getModelVersions(id: number) {
   return request<ModelVersion[]>({
     url: `/flow/model/${id}/versions`,
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -153,7 +146,7 @@ export function getModelVersions(id: number) {
 export async function exportModel(id: number, filename?: string) {
   const xml = await getModelXml(id);
   const detail = await getModelDetail(id);
-  
+
   const blob = new Blob([xml as unknown as string], { type: 'application/xml' });
   const url = window.URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -169,23 +162,18 @@ export async function exportModel(id: number, filename?: string) {
 export function getModelCategoryList() {
   return request<CategoryRecord[]>({
     url: '/flow/model/category/list',
-    method: 'get',
+    method: 'get'
   });
 }
 
 /**
  * 创建分类
  */
-export function createCategory(data: {
-  name: string;
-  code?: string;
-  parentId?: number;
-  sort?: number;
-}) {
+export function createCategory(data: { name: string; code?: string; parentId?: number; sort?: number }) {
   return request<number>({
     url: '/flow/model/category',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -201,5 +189,5 @@ export default {
   getModelVersions,
   exportModel,
   getModelCategoryList,
-  createCategory,
+  createCategory
 };

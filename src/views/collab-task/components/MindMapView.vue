@@ -5,9 +5,8 @@
  * - 节点颜色区分状态（复用 TASK_STATUS_COLOR）；支持悬停高亮与点击选择；
  * - 导出 PNG 由调用方通过 toDataURL 实现。
  */
-import { NCard, NEmpty, NTag } from 'naive-ui';
-
 import { computed } from 'vue';
+import { NCard, NEmpty, NTag } from 'naive-ui';
 import type { GanttNode } from '@/types/api/collab-task';
 import { TASK_STATUS_COLOR, TASK_STATUS_LABEL } from '@/types/api/collab-task';
 
@@ -90,13 +89,40 @@ const nodeById = (id: string) => mind.value.find(n => n.id === id);
       <NTag size="small" :bordered="false" :color="{ color: '#2080f01a', textColor: '#2080f0' }">点击节点跳转详情</NTag>
     </div>
     <NEmpty v-if="!mind.length" description="暂无任务" />
-    <svg v-else :width="W" :height="H" :viewBox="`0 0 ${W} ${H}`" style="max-width: 100%; background: var(--hover-bg-color); border-radius: 6px">
+    <svg
+      v-else
+      :width="W"
+      :height="H"
+      :viewBox="`0 0 ${W} ${H}`"
+      style="max-width: 100%; background: var(--hover-bg-color); border-radius: 6px"
+    >
       <!-- 连线 -->
-      <line v-for="(l, i) in links" :key="'l' + i" :x1="l.x1" :y1="l.y1" :x2="l.x2" :y2="l.y2" stroke="#d9d9d9" stroke-width="1.5" />
+      <line
+        v-for="(l, i) in links"
+        :key="'l' + i"
+        :x1="l.x1"
+        :y1="l.y1"
+        :x2="l.x2"
+        :y2="l.y2"
+        stroke="#d9d9d9"
+        stroke-width="1.5"
+      />
       <!-- 节点 -->
-      <g v-for="n in mind" :key="n.id" :transform="`translate(${n.x}, ${n.y})`" style="cursor: pointer" @click="emit('select', n.id)">
+      <g
+        v-for="n in mind"
+        :key="n.id"
+        :transform="`translate(${n.x}, ${n.y})`"
+        style="cursor: pointer"
+        @click="emit('select', n.id)"
+      >
         <title>{{ nodeById(n.id)?.title }}｜{{ TASK_STATUS_LABEL[n.status] }}</title>
-        <circle :r="n.level === 0 ? 26 : 20" :fill="TASK_STATUS_COLOR[n.status]" :opacity="n.level === 0 ? 0.9 : 0.7" stroke="#fff" stroke-width="2" />
+        <circle
+          :r="n.level === 0 ? 26 : 20"
+          :fill="TASK_STATUS_COLOR[n.status]"
+          :opacity="n.level === 0 ? 0.9 : 0.7"
+          stroke="#fff"
+          stroke-width="2"
+        />
         <text y="4" text-anchor="middle" fill="#fff" font-size="12">{{ n.title }}</text>
       </g>
     </svg>

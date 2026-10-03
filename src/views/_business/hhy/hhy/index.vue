@@ -1,55 +1,7 @@
-<template>
-  <div class="hhy-container">
-    <!-- 左侧导航 -->
-    <div class="hhy-sidebar">
-      <n-card class="sidebar-card">
-        <!-- 用户信息 -->
-        <div class="user-info">
-          <n-avatar :src="userInfo.avatar" size="large" />
-          <div class="user-text">
-            <div class="user-name">{{ userInfo.name }}</div>
-            <div class="user-stats">
-              <span>应用 {{ userInfo.appCount }}</span>
-              <span>|</span>
-              <span>收藏 {{ userInfo.favoriteCount }}</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- 导航菜单 -->
-        <div class="nav-menu">
-          <div
-            v-for="item in navMenu"
-            :key="item.key"
-            :class="['nav-item', { active: activeNav === item.key }]"
-            @click="handleNavChange(item.key)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <n-icon size="20" aria-hidden="true"><component :is="item.icon" /></n-icon>
-            <span>{{ item.label }}</span>
-          </div>
-        </div>
-
-        <!-- 设置入口 -->
-        <div class="settings-link">
-          <n-icon aria-hidden="true"><settings-icon /></n-icon>
-          <span>开发者设置</span>
-        </div>
-      </n-card>
-    </div>
-
-    <!-- 右侧内容 -->
-    <div class="hhy-content">
-      <!-- 子模块内容 -->
-      <router-view />
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, markRaw } from 'vue';
+import { markRaw, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NIcon, NAvatar } from 'naive-ui';
-
+import { NAvatar, NCard, NIcon } from 'naive-ui';
 
 const router = useRouter();
 
@@ -72,6 +24,58 @@ const handleNavChange = (key: string) => {
   router.push(`/hhy/${key}`);
 };
 </script>
+
+<template>
+  <div class="hhy-container">
+    <!-- 左侧导航 -->
+    <div class="hhy-sidebar">
+      <NCard class="sidebar-card">
+        <!-- 用户信息 -->
+        <div class="user-info">
+          <NAvatar :src="userInfo.avatar" size="large" />
+          <div class="user-text">
+            <div class="user-name">{{ userInfo.name }}</div>
+            <div class="user-stats">
+              <span>应用 {{ userInfo.appCount }}</span>
+              <span>|</span>
+              <span>收藏 {{ userInfo.favoriteCount }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 导航菜单 -->
+        <div class="nav-menu">
+          <div
+            v-for="item in navMenu"
+            :key="item.key"
+            class="nav-item"
+            :class="[{ active: activeNav === item.key }]"
+            role="button"
+            tabindex="0"
+            @click="handleNavChange(item.key)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <NIcon size="20" aria-hidden="true"><component :is="item.icon" /></NIcon>
+            <span>{{ item.label }}</span>
+          </div>
+        </div>
+
+        <!-- 设置入口 -->
+        <div class="settings-link">
+          <NIcon aria-hidden="true"><SettingsIcon /></NIcon>
+          <span>开发者设置</span>
+        </div>
+      </NCard>
+    </div>
+
+    <!-- 右侧内容 -->
+    <div class="hhy-content">
+      <!-- 子模块内容 -->
+      <RouterView />
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .hhy-container {
@@ -128,7 +132,13 @@ const handleNavChange = (key: string) => {
   padding: 12px 16px;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   color: #666;
 }
 

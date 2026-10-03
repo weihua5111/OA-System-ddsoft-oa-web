@@ -5,14 +5,36 @@
  * @date 2026-04-24
  */
 import { ref, watch } from 'vue';
+import {
+  NButton,
+  NDatePicker,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGrid,
+  NGridItem,
+  NInput,
+  NInputNumber,
+  NSelect,
+  NSpace,
+  useMessage
+} from 'naive-ui';
+import { getLocale } from '@/utils/format';
+
+const props = defineProps<{
+  initialData?: Partial<OrderFormData>;
+  readonly?: boolean;
+}>();
+
+const emit = defineEmits<{
+  submit: [data: OrderFormData];
+  cancel: [];
+}>();
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import { NForm, NFormItem, NInput, NSelect, NDatePicker, NDivider, NButton, NInputNumber, NGrid, NGridItem, NSpace, useMessage } from 'naive-ui';
-
-import { getLocale } from '@/utils/format';
 
 // 订单表单数据类型
 export interface OrderFormData {
@@ -38,16 +60,6 @@ export interface OrderFormData {
 
 defineOptions({ name: 'OrderForm' });
 
-const props = defineProps<{
-  initialData?: Partial<OrderFormData>;
-  readonly?: boolean;
-}>();
-
-const emit = defineEmits<{
-  submit: [data: OrderFormData];
-  cancel: [];
-}>();
-
 const message = useMessage();
 
 // 表单数据
@@ -69,12 +81,16 @@ const formData = ref<OrderFormData>({
 const newItem = ref({ productName: '', quantity: 1, unitPrice: 0, subtotal: 0 });
 
 // 监听 initialData 变化
-watch(() => props.initialData, (val) => {
-  if (!val) return;
-  Object.keys(val).forEach(key => {
-    (formData.value as any)[key] = (val as any)[key];
-  });
-}, { deep: true });
+watch(
+  () => props.initialData,
+  val => {
+    if (!val) return;
+    Object.keys(val).forEach(key => {
+      (formData.value as any)[key] = (val as any)[key];
+    });
+  },
+  { deep: true }
+);
 
 // 客户选项（模拟数据）
 const customerOptions = [
@@ -192,7 +208,7 @@ defineExpose({
   <div class="p-4">
     <NForm :model="formData" label-placement="top">
       <!-- 客户和订单日期 -->
-      <div class="grid grid-cols-2 gap-4 mb-4">
+      <div class="grid grid-cols-2 mb-4 gap-4">
         <NFormItem label="客户" required>
           <NSelect
             v-model:value="formData.customerId"
@@ -207,7 +223,7 @@ defineExpose({
           <NDatePicker
             v-model:value="formData.orderDate"
             type="date"
-            style="width: 100%;"
+            style="width: 100%"
             placeholder="选择日期"
             :disabled="readonly"
           />
@@ -219,7 +235,7 @@ defineExpose({
           <NDatePicker
             v-model:value="formData.deliveryDate"
             type="date"
-            style="width: 100%;"
+            style="width: 100%"
             placeholder="选择日期"
             clearable
             :disabled="readonly"
@@ -252,7 +268,7 @@ defineExpose({
             :min="0"
             :precision="2"
             placeholder="自动计算或手动输入"
-            style="width: 100%;"
+            style="width: 100%"
             :disabled="readonly"
           >
             <template #suffix>元</template>
@@ -264,28 +280,16 @@ defineExpose({
 
       <div class="grid grid-cols-2 gap-4">
         <NFormItem label="收货人" required>
-          <NInput
-            v-model:value="formData.receiverName"
-            placeholder="请输入收货人姓名"
-            :disabled="readonly"
-          />
+          <NInput v-model:value="formData.receiverName" placeholder="请输入收货人姓名" :disabled="readonly" />
         </NFormItem>
 
         <NFormItem label="联系电话" required>
-          <NInput
-            v-model:value="formData.receiverPhone"
-            placeholder="请输入联系电话"
-            :disabled="readonly"
-          />
+          <NInput v-model:value="formData.receiverPhone" placeholder="请输入联系电话" :disabled="readonly" />
         </NFormItem>
       </div>
 
       <NFormItem label="收货地址" required>
-        <NInput
-          v-model:value="formData.receiverAddress"
-          placeholder="请输入详细收货地址"
-          :disabled="readonly"
-        />
+        <NInput v-model:value="formData.receiverAddress" placeholder="请输入详细收货地址" :disabled="readonly" />
       </NFormItem>
 
       <NDivider>商品明细</NDivider>
@@ -295,44 +299,27 @@ defineExpose({
         <div
           v-for="(item, index) in formData.items"
           :key="index"
-          class="flex items-center gap-3 mb-2 p-3 bg-gray-50 rounded-lg"
+          class="mb-2 flex items-center gap-3 rounded-lg bg-gray-50 p-3"
         >
           <span class="flex-1 text-sm">{{ item.productName }}</span>
-          <span class="w-20 text-sm text-center">x{{ item.quantity }}</span>
-          <span class="w-28 text-sm text-right text-orange-500">¥{{ formatNumber(item.subtotal) }}</span>
-          <NButton
-            v-if="!readonly"
-            size="small"
-            type="error"
-            ghost
-            @click="deleteItem(index)"
-          >
-            删除
-          </NButton>
+          <span class="w-20 text-center text-sm">x{{ item.quantity }}</span>
+          <span class="w-28 text-right text-sm text-orange-500">¥{{ formatNumber(item.subtotal) }}</span>
+          <NButton v-if="!readonly" size="small" type="error" ghost @click="deleteItem(index)">删除</NButton>
         </div>
       </div>
 
       <!-- 添加商品 -->
-      <div v-if="!readonly" class="mb-4 p-4 border border-dashed border-gray-300 rounded-lg">
-        <p class="text-sm text-gray-500 mb-3">添加商品</p>
+      <div v-if="!readonly" class="mb-4 border border-gray-300 rounded-lg border-dashed p-4">
+        <p class="mb-3 text-sm text-gray-500">添加商品</p>
         <div class="flex items-center gap-3">
-          <NInput
-            v-model:value="newItem.productName"
-            placeholder="商品名称"
-            style="flex: 2;"
-          />
-          <NInputNumber
-            v-model:value="newItem.quantity"
-            :min="1"
-            placeholder="数量"
-            style="width: 100px;"
-          />
+          <NInput v-model:value="newItem.productName" placeholder="商品名称" style="flex: 2" />
+          <NInputNumber v-model:value="newItem.quantity" :min="1" placeholder="数量" style="width: 100px" />
           <NInputNumber
             v-model:value="newItem.unitPrice"
             :min="0"
             :precision="2"
             placeholder="单价"
-            style="width: 140px;"
+            style="width: 140px"
           >
             <template #suffix>元</template>
           </NInputNumber>
@@ -353,7 +340,7 @@ defineExpose({
       </NFormItem>
     </NForm>
 
-    <div class="flex justify-end gap-3 mt-4">
+    <div class="mt-4 flex justify-end gap-3">
       <NButton @click="handleCancel">{{ readonly ? '关闭' : '取消' }}</NButton>
       <NButton v-if="!readonly" type="primary" @click="handleSubmit">保存</NButton>
     </div>

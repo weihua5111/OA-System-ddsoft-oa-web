@@ -2,18 +2,18 @@
  * 在线用户监控页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse } from './mocks';
 
 vi.mock('@/service/api/monitor/online', () => ({
   fetchGetOnlineUserList: vi.fn(),
-  fetchForceLogout: vi.fn(),
+  fetchForceLogout: vi.fn()
 }));
 
 vi.mock('@/hooks/business/auth', () => ({
   useAuth: () => ({
-    hasAuth: vi.fn().mockReturnValue(true),
-  }),
+    hasAuth: vi.fn().mockReturnValue(true)
+  })
 }));
 
 describe('在线用户监控 - 页面加载测试', () => {
@@ -33,10 +33,10 @@ describe('在线用户监控 - 页面加载测试', () => {
           loginLocation: '北京',
           browser: 'Chrome',
           os: 'Windows 10',
-          loginTime: '2024-01-15 10:00:00',
-        },
+          loginTime: '2024-01-15 10:00:00'
+        }
       ],
-      total: 1,
+      total: 1
     });
     (fetchGetOnlineUserList as ReturnType<typeof vi.fn>).mockResolvedValue(mockData);
 
@@ -49,7 +49,7 @@ describe('在线用户监控 - 页面加载测试', () => {
     const { fetchGetOnlineUserList } = await import('@/service/api/monitor/online');
     (fetchGetOnlineUserList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { rows: [], total: 0 },
+      data: { rows: [], total: 0 }
     });
 
     const result = await fetchGetOnlineUserList({});
@@ -81,7 +81,7 @@ describe('在线用户监控 - 搜索筛选测试', () => {
     expect(buildSearchParams({ userName: 'admin' })).toEqual({ userName: 'admin' });
     expect(buildSearchParams({ userName: 'admin', ipaddr: '192.168.1.1' })).toEqual({
       userName: 'admin',
-      ipaddr: '192.168.1.1',
+      ipaddr: '192.168.1.1'
     });
     expect(buildSearchParams({})).toEqual({});
   });
@@ -90,7 +90,7 @@ describe('在线用户监控 - 搜索筛选测试', () => {
     const resetSearchParams = () => ({
       userName: null,
       ipaddr: null,
-      params: {},
+      params: {}
     });
 
     const params = resetSearchParams();
@@ -109,7 +109,7 @@ describe('在线用户监控 - 表格列测试', () => {
       { key: 'browser', title: '浏览器类型' },
       { key: 'os', title: '操作系统' },
       { key: 'loginTime', title: '登录时间' },
-      { key: 'operate', title: '操作' },
+      { key: 'operate', title: '操作' }
     ];
 
     expect(columns).toHaveLength(8);
@@ -122,7 +122,7 @@ describe('在线用户监控 - 表格列测试', () => {
       const map: Record<string, string> = {
         PC: '电脑',
         Mobile: '手机',
-        Tablet: '平板',
+        Tablet: '平板'
       };
       return map[type] || type;
     };
@@ -177,7 +177,7 @@ describe('在线用户监控 - 设备信息格式化测试', () => {
         Chrome: 'chrome',
         Firefox: 'firefox',
         Safari: 'safari',
-        Edge: 'edge',
+        Edge: 'edge'
       };
       return iconMap[browser] || 'unknown';
     };
@@ -196,7 +196,7 @@ describe('在线用户监控 - 分页测试', () => {
       total: 100,
       get totalPages() {
         return Math.ceil(this.total / this.pageSize);
-      },
+      }
     };
 
     expect(pagination.totalPages).toBe(5);
@@ -222,7 +222,7 @@ describe('在线用户监控 - 时间格式化测试', () => {
         day: '2-digit',
         hour: '2-digit',
         minute: '2-digit',
-        second: '2-digit',
+        second: '2-digit'
       });
     };
 

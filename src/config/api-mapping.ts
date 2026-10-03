@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 前后端API路径映射文件
  * 统一所有前端API对接后端RuoYi-Vue-Plus-5.X
  *
@@ -85,7 +85,7 @@ export const CMS_API = {
 
   // 党员管理
   PARTY_MEMBER_LIST: '/cms/party/member/list',
-  PARTY_MEMBER_DETAIL: '/cms/party/member',
+  PARTY_MEMBER_DETAIL: '/cms/party/member'
 };
 
 // ========== BI统计 ==========
@@ -100,7 +100,7 @@ export const BI_API = {
   TASK_PRIORITY: '/bi/task/priority',
   TASK_TREND: '/bi/task/trend',
   TEAM_EFFICIENCY: '/bi/team/efficiency',
-  TEAM_WORKLOAD: '/bi/team/workload',
+  TEAM_WORKLOAD: '/bi/team/workload'
 };
 
 // ========== 业务配置 ==========
@@ -118,7 +118,7 @@ export const BUSINESS_API = {
   APP_SPECIAL_LIST: '/business/special/app/list',
   SPECIAL_SAVE: '/business/special',
   SPECIAL_DELETE: '/business/special',
-  SPECIAL_LOGIN_CONFIG: '/business/special/login-config',
+  SPECIAL_LOGIN_CONFIG: '/business/special/login-config'
 };
 
 // ========== 产品/价格/服务 ==========
@@ -157,7 +157,7 @@ export const MARKET_API = {
 
   // 栏目分类
   COLUMN_LIST: '/market/column/list',
-  CLASS_LIST: '/market/class/list',
+  CLASS_LIST: '/market/class/list'
 };
 
 // ========== OA办公 ==========
@@ -203,7 +203,7 @@ export const OA_API = {
   RECRUIT_RESUME_LIST: '/recruit/resume/list',
   RECRUIT_RESUME_DETAIL: '/recruit/resume',
   RECRUIT_RESUME_SAVE: '/recruit/resume',
-  RECRUIT_RESUME_AUDIT: '/recruit/resume/audit',
+  RECRUIT_RESUME_AUDIT: '/recruit/resume/audit'
 };
 
 // ========== 人员管理 ==========
@@ -232,7 +232,7 @@ export const PERSONNEL_API = {
   // 合同
   CONTRACT_LIST: '/personnel/contract/list',
   CONTRACT_SAVE: '/personnel/contract',
-  CONTRACT_DELETE: '/personnel/contract',
+  CONTRACT_DELETE: '/personnel/contract'
 };
 
 // ========== 工作小结 ==========
@@ -242,7 +242,7 @@ export const DOC_SUM_API = {
   MONTH_LIST: '/oa/doc-sum/month/list',
   QUARTER_LIST: '/oa/doc-sum/quarter/list',
   DAY_UPDATE: '/oa/doc-sum/day',
-  WEEK_UPDATE: '/oa/doc-sum/week',
+  WEEK_UPDATE: '/oa/doc-sum/week'
 };
 
 // ========== 文件管理 ==========
@@ -288,7 +288,7 @@ export const FILE_API = {
   // Office预览
   OFFICE_PREVIEW: '/fe/file/office/preview',
   PDF_PREVIEW: '/fe/file/office/pdf',
-  EXCEL_PREVIEW: '/fe/file/office/excel',
+  EXCEL_PREVIEW: '/fe/file/office/excel'
 };
 
 // ========== 知识库/文库 ==========
@@ -304,7 +304,7 @@ export const LIBRARY_API = {
   EBOOK_LIST: '/library/ebook/list',
   EBOOK_DETAIL: '/library/ebook',
   EBOOK_SAVE: '/library/ebook',
-  EBOOK_DELETE: '/library/ebook',
+  EBOOK_DELETE: '/library/ebook'
 };
 
 // ========== 监控 ==========
@@ -336,7 +336,7 @@ export const MONITOR_API = {
 
   // WebSocket
   WEBSOCKET_STATS: '/monitor/websocket/stats',
-  WEBSOCKET_CLEANUP: '/monitor/websocket/cleanup',
+  WEBSOCKET_CLEANUP: '/monitor/websocket/cleanup'
 };
 
 // ========== 系统管理 ==========
@@ -401,7 +401,7 @@ export const SYSTEM_API = {
   POST_DETAIL: '/system/post',
   POST_SAVE: '/system/post',
   POST_UPDATE: '/system/post',
-  POST_DELETE: '/system/post',
+  POST_DELETE: '/system/post'
 };
 
 // ========== 工作流 ==========
@@ -473,7 +473,7 @@ export const WORKFLOW_API = {
 
   // 外部调用
   EXTERNAL_LIST: '/flow/external/list',
-  EXTERNAL_QUERY: '/flow/external/query',
+  EXTERNAL_QUERY: '/flow/external/query'
 };
 
 // ========== 项目管理 ==========
@@ -492,7 +492,7 @@ export const PROJECT_API = {
 
   MILESTONE_LIST: '/oa/milestone/list',
   MILESTONE_SAVE: '/oa/milestone',
-  MILESTONE_DELETE: '/oa/milestone',
+  MILESTONE_DELETE: '/oa/milestone'
 };
 
 // ========== 应用市场 ==========
@@ -510,7 +510,7 @@ export const MARKETPLACE_API = {
   CLASSIFY_DELETE: '/market/classify',
 
   BOUTIQUE_LIST: '/market/boutique/list',
-  RECOMMEND_LIST: '/market/recommend/list',
+  RECOMMEND_LIST: '/market/recommend/list'
 };
 
 // ========== 应用分类 ==========
@@ -546,7 +546,7 @@ export const APP_API = {
 
   // 分类
   CLASS_LIST: '/module/class/list',
-  CLASS_SAVE: '/module/class',
+  CLASS_SAVE: '/module/class'
 };
 
 // ========== 通讯录 ==========
@@ -555,7 +555,7 @@ export const ADDRESS_BOOK_API = {
   USER_DETAIL: '/system/user',
   USER_EXPORT: '/system/user/export',
   USER_IMPORT: '/system/user/import',
-  DEPT_TREE: '/system/dept/treeselect',
+  DEPT_TREE: '/system/dept/treeselect'
 };
 
 // ========== 即时通讯 ==========
@@ -569,7 +569,7 @@ export const IM_API = {
   GROUP_DETAIL: '/im/group/detail',
   GROUP_CREATE: '/im/group',
   GROUP_UPDATE: '/im/group',
-  GROUP_DELETE: '/im/group',
+  GROUP_DELETE: '/im/group'
 };
 
 // ========== 通知 ==========
@@ -578,7 +578,7 @@ export const NOTICE_API = {
   NOTICE_DETAIL: '/system/notice',
   NOTICE_SAVE: '/system/notice',
   NOTICE_UPDATE: '/system/notice',
-  NOTICE_DELETE: '/system/notice',
+  NOTICE_DELETE: '/system/notice'
 };
 
 // ========== 社区 ==========
@@ -604,7 +604,7 @@ export const COMMUNITY_API = {
   COLLECTED_WORKS_LIST: '/community/collected-works/list',
   COLLECTED_WORKS_DETAIL: '/community/collected-works',
   COLLECTED_WORKS_SAVE: '/community/collected-works',
-  COLLECTED_WORKS_DELETE: '/community/collected-works',
+  COLLECTED_WORKS_DELETE: '/community/collected-works'
 };
 
 // ========== 问卷 ==========
@@ -615,7 +615,7 @@ export const QUESTIONNAIRE_API = {
   QUESTIONNAIRE_DELETE: '/community/questionnaire',
   QUESTIONNAIRE_PUBLISH: '/community/questionnaire',
   QUESTIONNAIRE_CLOSE: '/community/questionnaire',
-  QUESTIONNAIRE_STATISTICS: '/community/questionnaire',
+  QUESTIONNAIRE_STATISTICS: '/community/questionnaire'
 };
 
 // ========== 表单设计 ==========
@@ -630,7 +630,7 @@ export const FORM_DESIGN_API = {
   FORM_VERSIONS: '/formDesign/versions',
   FORM_EXPORT: '/formDesign/export',
   FORM_IMPORT: '/formDesign/import',
-  FORM_PREVIEW: '/formDesign/preview',
+  FORM_PREVIEW: '/formDesign/preview'
 };
 
 // ========== 在线表单 ==========
@@ -644,7 +644,7 @@ export const ONLINE_FORM_API = {
   FORM_COPY: '/fe/onlineform/copy',
   FORM_SHARE: '/fe/onlineform/share',
   FORM_COMMENT_LIST: '/fe/onlineform/comment/list',
-  FORM_COMMENT_SAVE: '/fe/onlineform/comment',
+  FORM_COMMENT_SAVE: '/fe/onlineform/comment'
 };
 
 // ========== 表单市场 ==========
@@ -655,5 +655,5 @@ export const FORM_MARKET_API = {
   FORM_UNPUBLISH: '/formMarket/unpublish',
   FORM_FAVORITE: '/formMarket/favorite',
   FORM_USE: '/formMarket/use',
-  FORM_SEARCH: '/formMarket/search',
+  FORM_SEARCH: '/formMarket/search'
 };

@@ -2,13 +2,17 @@
 /**
  * 用户选择器（Mock 环境内置用户，后续可替换为项目 UserSelector 组件）
  */
-import { NSelect } from 'naive-ui';
-
 import { computed } from 'vue';
+import { NSelect } from 'naive-ui';
 import { mockUsers } from '@/views/collab-task/mock/data';
 
 const props = withDefaults(
-  defineProps<{ value?: string | string[] | null; multiple?: boolean; placeholder?: string; size?: 'small' | 'medium' | 'large' }>(),
+  defineProps<{
+    value?: string | string[] | null;
+    multiple?: boolean;
+    placeholder?: string;
+    size?: 'small' | 'medium' | 'large';
+  }>(),
   { multiple: false, placeholder: '请选择用户', size: 'medium' }
 );
 
@@ -27,7 +31,7 @@ const options = computed(() =>
 
 <template>
   <NSelect
-    :value="(value)"
+    :value="value"
     :options="options"
     :multiple="multiple"
     :size="size"

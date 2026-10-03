@@ -1,15 +1,18 @@
 <script setup lang="tsx">
 import { computed, ref, watch } from 'vue';
+import { NButton, NCard, NDrawer, NDrawerContent, NSpace, NTag, NTree } from 'naive-ui';
 import { jsonClone } from '@sa/utils';
-import { NCard, NButton, NTag, NSpace, NDrawer, NDrawerContent, NTree } from 'naive-ui';
-
 import { useLoading } from '@sa/hooks';
-import { useAuth } from '@/hooks/business/auth';
 import { useAppStore } from '@/store/modules/app';
+import { useAuth } from '@/hooks/business/auth';
+import { handleTree } from '@/utils/common';
+import { $t } from '@/locales';
 import { fetchUpdateRoleDataScope } from '../api';
 import { dataScopeOptions } from '../types';
-import { $t } from '@/locales';
-import { handleTree } from '@/utils/common';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'RoleDataScopeDrawer'
@@ -20,14 +23,10 @@ interface Props {
   rowData?: Api.System.Role | null;
 }
 
-const props = defineProps<Props>();
-
 interface Emits {
   (e: 'update:visible', value: boolean): void;
   (e: 'submitted'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const { hasAuth } = useAuth();
 const appStore = useAppStore();
@@ -149,7 +148,11 @@ function renderDeptLabel({ option }: { option: { deptName: string } }) {
             <div v-for="option in dataScopeOptions" :key="option.value" class="scope-option">
               <NRadio
                 :checked="localData?.dataScope === option.value"
-                @update:checked="() => { if(localData) localData.dataScope = option.value }"
+                @update:checked="
+                  () => {
+                    if (localData) localData.dataScope = option.value;
+                  }
+                "
               >
                 <NSpace vertical :size="4">
                   <span class="scope-label">{{ option.label }}</span>

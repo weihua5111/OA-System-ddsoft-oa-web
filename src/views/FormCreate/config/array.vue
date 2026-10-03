@@ -1,30 +1,3 @@
-<template>
-  <div>
-    <el-form-item label="占位内容">
-      <el-input v-model="data.placeholder" placeholder="占位内容"></el-input>
-    </el-form-item>
-    <el-form-item label="默认值">
-      <el-input v-model="data.valueDefault" placeholder="默认值"></el-input>
-    </el-form-item>
-    <el-form-item label="尺寸">
-      <el-radio-group v-model="data.size" size="mini">
-        <el-radio-button label="medium">正常</el-radio-button>
-        <el-radio-button label="small">小</el-radio-button>
-        <el-radio-button label="mini">超小</el-radio-button>
-      </el-radio-group>
-    </el-form-item>
-    <el-form-item label="是否禁用">
-      <el-switch v-model="data.disabled"></el-switch>
-    </el-form-item>
-    <el-form-item label="是否可见">
-      <el-switch v-model="data.display"></el-switch>
-    </el-form-item>
-    <el-form-item label="是否必填">
-      <el-switch v-model="data.required"></el-switch>
-    </el-form-item>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { reactive, watch } from 'vue';
 
@@ -34,7 +7,7 @@ const validator = reactive({
   type: null as any,
   required: null as any,
   pattern: null as any,
-  length: null as any,
+  length: null as any
 });
 
 const generateRule = () => {
@@ -45,9 +18,39 @@ const generateRule = () => {
   props.data.rules = rules;
 };
 
-watch(() => props.data.required, (val) => {
-  if (val) validator.required = { required: true, message: `请输入${props.data.label}` };
-  else validator.required = null;
-  generateRule();
-});
+watch(
+  () => props.data.required,
+  val => {
+    if (val) validator.required = { required: true, message: `请输入${props.data.label}` };
+    else validator.required = null;
+    generateRule();
+  }
+);
 </script>
+
+<template>
+  <div>
+    <ElFormItem label="占位内容">
+      <ElInput v-model="data.placeholder" placeholder="占位内容"></ElInput>
+    </ElFormItem>
+    <ElFormItem label="默认值">
+      <ElInput v-model="data.valueDefault" placeholder="默认值"></ElInput>
+    </ElFormItem>
+    <ElFormItem label="尺寸">
+      <ElRadioGroup v-model="data.size" size="mini">
+        <ElRadioButton label="medium">正常</ElRadioButton>
+        <ElRadioButton label="small">小</ElRadioButton>
+        <ElRadioButton label="mini">超小</ElRadioButton>
+      </ElRadioGroup>
+    </ElFormItem>
+    <ElFormItem label="是否禁用">
+      <ElSwitch v-model="data.disabled"></ElSwitch>
+    </ElFormItem>
+    <ElFormItem label="是否可见">
+      <ElSwitch v-model="data.display"></ElSwitch>
+    </ElFormItem>
+    <ElFormItem label="是否必填">
+      <ElSwitch v-model="data.required"></ElSwitch>
+    </ElFormItem>
+  </div>
+</template>

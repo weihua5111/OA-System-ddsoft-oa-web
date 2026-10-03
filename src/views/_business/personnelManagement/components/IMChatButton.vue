@@ -6,13 +6,8 @@
  */
 import { ref } from 'vue';
 import { NButton, NIcon, useMessage } from 'naive-ui';
-
-import {
-  ChatbubblesOutline
-} from '@vicons/ionicons5';;;
+import { ChatbubblesOutline } from '@vicons/ionicons5';
 import { useAuthStore } from '@/store/modules/auth';
-
-defineOptions({ name: 'IMChatButton' });
 
 const props = defineProps<{
   userId: string;
@@ -23,6 +18,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'click'): void;
 }>();
+
+defineOptions({ name: 'IMChatButton' });
 
 const message = useMessage();
 const authStore = useAuthStore();
@@ -70,12 +67,7 @@ async function handleOpenChat() {
 </script>
 
 <template>
-  <NButton
-    :loading="opening"
-    type="info"
-    size="small"
-    @click="handleOpenChat"
-  >
+  <NButton :loading="opening" type="info" size="small" @click="handleOpenChat">
     <template #icon>
       <NIcon aria-hidden="true"><ChatbubblesOutline /></NIcon>
     </template>

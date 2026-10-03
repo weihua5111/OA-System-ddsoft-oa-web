@@ -281,7 +281,7 @@ export function bpmnXmlToFlowableJson(bpmnXml: string): string {
       properties: {
         process_id: processId,
         name: processName,
-        documentation: documentation,
+        documentation,
         process_author: '',
         process_version: '',
         process_namespace: namespace,
@@ -328,16 +328,16 @@ function convertChildShapes(childShapes: FlowableShape[]): { elements: string; f
   // 构建 outgoing 映射
   const outgoingMap = new Map<string, string[]>();
 
-  childShapes.forEach((shape) => {
+  childShapes.forEach(shape => {
     const stencilId = shape.stencil?.id || '';
     if (stencilId !== 'SequenceFlow' && shape.outgoing && shape.outgoing.length > 0) {
-      const outgoingFlows = shape.outgoing.map((o) => o.resourceId || '');
+      const outgoingFlows = shape.outgoing.map(o => o.resourceId || '');
       outgoingMap.set(shape.resourceId || '', outgoingFlows);
     }
   });
 
   // 处理所有元素
-  childShapes.forEach((shape) => {
+  childShapes.forEach(shape => {
     const stencilId = shape.stencil?.id || '';
     const resourceId = shape.resourceId || '';
     const properties = shape.properties || {};
@@ -453,7 +453,7 @@ function convertChildShapes(childShapes: FlowableShape[]): { elements: string; f
 function convertDiagramInfo(childShapes: FlowableShape[]): string {
   let diagramInfo = '';
 
-  childShapes.forEach((shape) => {
+  childShapes.forEach(shape => {
     const resourceId = shape.resourceId || '';
     const bounds = shape.bounds || {};
     const stencilId = shape.stencil?.id || '';
@@ -464,7 +464,7 @@ function convertDiagramInfo(childShapes: FlowableShape[]): string {
       let waypoints = '';
 
       if (dockers.length >= 2) {
-        dockers.forEach((docker) => {
+        dockers.forEach(docker => {
           const x = docker.x || 0;
           const y = docker.y || 0;
           waypoints += `
@@ -589,9 +589,9 @@ function convertBpmnElements(processElement: Element, xmlDoc: Document): Flowabl
   }
 
   // 填充节点的 outgoing
-  childShapes.forEach((shape) => {
+  childShapes.forEach(shape => {
     if (shape.stencil?.id === 'SequenceFlow' && shape._sourceRef) {
-      const sourceNode = childShapes.find((s) => s.resourceId === shape._sourceRef);
+      const sourceNode = childShapes.find(s => s.resourceId === shape._sourceRef);
       if (sourceNode) {
         sourceNode.outgoing!.push({ resourceId: shape.resourceId });
       }
@@ -609,7 +609,7 @@ function createStartEventShape(id: string, name: string, bounds: ShapeBounds) {
     resourceId: id,
     properties: {
       overrideid: '',
-      name: name,
+      name,
       documentation: '',
       executionlisteners: '',
       initiator: '',
@@ -621,7 +621,7 @@ function createStartEventShape(id: string, name: string, bounds: ShapeBounds) {
     stencil: { id: 'StartNoneEvent' },
     childShapes: [],
     outgoing: [],
-    bounds: bounds,
+    bounds,
     dockers: []
   };
 }
@@ -631,14 +631,14 @@ function createEndEventShape(id: string, name: string, bounds: ShapeBounds) {
     resourceId: id,
     properties: {
       overrideid: '',
-      name: name,
+      name,
       documentation: '',
       executionlisteners: ''
     },
     stencil: { id: 'EndNoneEvent' },
     childShapes: [],
     outgoing: [],
-    bounds: bounds,
+    bounds,
     dockers: []
   };
 }
@@ -649,7 +649,7 @@ function createUserTaskShape(element: Element, id: string, name: string, bounds:
     resourceId: id,
     properties: {
       overrideid: '',
-      name: name,
+      name,
       documentation: '',
       asynchronousdefinition: 'false',
       exclusivedefinition: 'false',
@@ -674,7 +674,7 @@ function createUserTaskShape(element: Element, id: string, name: string, bounds:
     stencil: { id: 'UserTask' },
     childShapes: [],
     outgoing: [],
-    bounds: bounds,
+    bounds,
     dockers: []
   };
 }
@@ -684,7 +684,7 @@ function createServiceTaskShape(id: string, name: string, bounds: ShapeBounds) {
     resourceId: id,
     properties: {
       overrideid: '',
-      name: name,
+      name,
       documentation: '',
       asynchronousdefinition: 'false',
       exclusivedefinition: 'false',
@@ -699,7 +699,7 @@ function createServiceTaskShape(id: string, name: string, bounds: ShapeBounds) {
     stencil: { id: 'ServiceTask' },
     childShapes: [],
     outgoing: [],
-    bounds: bounds,
+    bounds,
     dockers: []
   };
 }
@@ -709,7 +709,7 @@ function createTaskShape(id: string, name: string, bounds: ShapeBounds) {
     resourceId: id,
     properties: {
       overrideid: '',
-      name: name,
+      name,
       documentation: '',
       asynchronousdefinition: 'false',
       exclusivedefinition: 'false',
@@ -723,7 +723,7 @@ function createTaskShape(id: string, name: string, bounds: ShapeBounds) {
     stencil: { id: 'UserTask' },
     childShapes: [],
     outgoing: [],
-    bounds: bounds,
+    bounds,
     dockers: []
   };
 }
@@ -733,7 +733,7 @@ function createGatewayShape(id: string, name: string, bounds: ShapeBounds, type:
     resourceId: id,
     properties: {
       overrideid: '',
-      name: name,
+      name,
       documentation: '',
       asynchronousdefinition: 'false',
       exclusivedefinition: 'false',
@@ -743,7 +743,7 @@ function createGatewayShape(id: string, name: string, bounds: ShapeBounds, type:
     stencil: { id: type },
     childShapes: [],
     outgoing: [],
-    bounds: bounds,
+    bounds,
     dockers: []
   };
 }
@@ -758,7 +758,7 @@ function createSequenceFlowShape(element: Element, id: string, name: string, chi
     resourceId: id,
     properties: {
       overrideid: '',
-      name: name,
+      name,
       documentation: '',
       conditionsequenceflow: '',
       executionlisteners: '',
@@ -769,7 +769,7 @@ function createSequenceFlowShape(element: Element, id: string, name: string, chi
     childShapes: [],
     outgoing: [{ resourceId: targetRef }],
     target: { resourceId: targetRef },
-    dockers: dockers,
+    dockers,
     bounds: { lowerRight: { x: 0, y: 0 }, upperLeft: { x: 0, y: 0 } },
     _sourceRef: sourceRef
   };
@@ -790,10 +790,10 @@ function getBoundsFromDiagram(xmlDoc: Document, elementId: string): ShapeBounds 
       if (bpmnElement === elementId) {
         const boundsElement = shape.getElementsByTagName('omgdc:Bounds')[0];
         if (boundsElement) {
-          const x = parseFloat(boundsElement.getAttribute('x') || '100');
-          const y = parseFloat(boundsElement.getAttribute('y') || '100');
-          const width = parseFloat(boundsElement.getAttribute('width') || '30');
-          const height = parseFloat(boundsElement.getAttribute('height') || '30');
+          const x = Number.parseFloat(boundsElement.getAttribute('x') || '100');
+          const y = Number.parseFloat(boundsElement.getAttribute('y') || '100');
+          const width = Number.parseFloat(boundsElement.getAttribute('width') || '30');
+          const height = Number.parseFloat(boundsElement.getAttribute('height') || '30');
 
           return {
             lowerRight: { x: Math.round(x + width), y: Math.round(y + height) },
@@ -818,8 +818,8 @@ function getWaypointsFromDiagram(
 ): { x: number; y: number }[] {
   const dockers: { x: number; y: number }[] = [];
 
-  const sourceShape = childShapes.find((s) => s.resourceId === sourceRef);
-  const targetShape = childShapes.find((s) => s.resourceId === targetRef);
+  const sourceShape = childShapes.find(s => s.resourceId === sourceRef);
+  const targetShape = childShapes.find(s => s.resourceId === targetRef);
 
   if (sourceShape && targetShape) {
     // 根据源节点类型设置起点
@@ -1014,7 +1014,7 @@ export function convertElementToJson(element: BpmnElement): BpmnElementJson | nu
   // 监听器
   const taskListeners = bo.get('flowable:taskListeners');
   if (taskListeners && Array.isArray(taskListeners)) {
-    result.listeners = (taskListeners as ListenerWithGet[]).map((listener) => ({
+    result.listeners = (taskListeners as ListenerWithGet[]).map(listener => ({
       event: (listener.get('event') as string) || 'create',
       class: (listener.get('class') as string) || '',
       expression: (listener.get('expression') as string) || '',
@@ -1116,7 +1116,7 @@ export function convertJsonToElement(json: BpmnElementJson): Record<string, unkn
 
   // 监听器
   if (json.listeners && Array.isArray(json.listeners)) {
-    result['flowable:taskListeners'] = json.listeners.map((listener) => ({
+    result['flowable:taskListeners'] = json.listeners.map(listener => ({
       $type: 'flowable:TaskListener',
       event: listener.event || 'create',
       class: listener.class || '',
@@ -1215,7 +1215,9 @@ export function parseListeners(listeners: unknown[] | undefined): ListenerConfig
   return listeners.map((listener: unknown) => {
     const listenerWithGet = listener as ListenerWithGet;
     const result: ListenerConfig = {
-      event: listenerWithGet.get ? listenerWithGet.get('event') as string || 'create' : (listener as ListenerConfig).event || 'create'
+      event: listenerWithGet.get
+        ? (listenerWithGet.get('event') as string) || 'create'
+        : (listener as ListenerConfig).event || 'create'
     };
 
     if (listenerWithGet.get) {
@@ -1280,7 +1282,10 @@ export function createListenerBpmnObject(listener: ListenerConfig, moddle: unkno
  * @param elementRegistry - 元素注册表
  * @returns 包含流程和元素信息的对象
  */
-export function exportProcessWithProperties(rootElement: BpmnElement, elementRegistry: unknown): {
+export function exportProcessWithProperties(
+  rootElement: BpmnElement,
+  elementRegistry: unknown
+): {
   process: Record<string, unknown>;
   elements: BpmnElementJson[];
 } {
@@ -1300,7 +1305,7 @@ export function exportProcessWithProperties(rootElement: BpmnElement, elementReg
   result.process = {
     id: (bo.get('id') as string) || '',
     name: (bo.get('name') as string) || '',
-    documentation: documentation?.[0]?.get('text') as string || '',
+    documentation: (documentation?.[0]?.get('text') as string) || '',
     isExecutable: bo.get('isExecutable') !== false
   };
 
@@ -1341,9 +1346,7 @@ export function importProcessWithProperties(
     };
 
     if (processData.process.documentation) {
-      processProps.documentation = [
-        { $type: 'bpmn:Documentation', text: processData.process.documentation }
-      ];
+      processProps.documentation = [{ $type: 'bpmn:Documentation', text: processData.process.documentation }];
     }
 
     elementPropertiesMap.set('process', processProps);

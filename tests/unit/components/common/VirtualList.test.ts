@@ -2,9 +2,10 @@
  * VirtualList 组件单元测试
  * @description 虚拟列表组件测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { nextTick, h, ref } from 'vue';
+import { h, nextTick, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('VirtualList 组件测试', () => {
   let wrapper: VueWrapper<any>;
@@ -16,71 +17,75 @@ describe('VirtualList 组件测试', () => {
   }));
 
   const createWrapper = (props = {}) => {
-    return mount({
-      props: {
-        items: [],
-        itemHeight: 50,
-        containerHeight: 400,
-        overscan: 5,
-        ...props
+    return mount(
+      {
+        props: {
+          items: [],
+          itemHeight: 50,
+          containerHeight: 400,
+          overscan: 5,
+          ...props
+        },
+        setup(props: any) {
+          const containerRef = { value: null };
+
+          const startIndex = { value: 0 };
+          const offsetY = { value: 0 };
+
+          const visibleItems = {
+            get value() {
+              const items = props.items || [];
+              const endIndex = Math.min(
+                startIndex.value + Math.ceil(props.containerHeight / props.itemHeight) + (props.overscan || 5),
+                items.length
+              );
+              return items.slice(startIndex.value, endIndex).map((item: any, index: number) => ({
+                data: item,
+                index: startIndex.value + index,
+                style: {
+                  position: 'absolute',
+                  top: `${(startIndex.value + index) * props.itemHeight}px`,
+                  height: `${props.itemHeight}px`,
+                  width: '100%'
+                }
+              }));
+            }
+          };
+
+          const totalHeight = {
+            get value() {
+              return (props.items?.length || 0) * props.itemHeight;
+            }
+          };
+
+          const visibleCount = {
+            get value() {
+              return Math.ceil(props.containerHeight / props.itemHeight) + (props.overscan || 5) * 2;
+            }
+          };
+
+          return {
+            containerRef,
+            startIndex,
+            offsetY,
+            visibleItems,
+            totalHeight,
+            visibleCount
+          };
+        },
+        template:
+          '<div class="virtual-list"><div v-for="item in visibleItems.value" :key="item.index" :style="item.style">{{ item.data.name }}</div></div>'
       },
-      setup(props: any) {
-        const containerRef = { value: null };
-
-        const startIndex = { value: 0 };
-        const offsetY = { value: 0 };
-
-        const visibleItems = {
-          get value() {
-            const items = props.items || [];
-            const endIndex = Math.min(
-              startIndex.value + Math.ceil(props.containerHeight / props.itemHeight) + (props.overscan || 5),
-              items.length
-            );
-            return items.slice(startIndex.value, endIndex).map((item: any, index: number) => ({
-              data: item,
-              index: startIndex.value + index,
-              style: {
-                position: 'absolute',
-                top: `${(startIndex.value + index) * props.itemHeight}px`,
-                height: `${props.itemHeight}px`,
-                width: '100%'
-              }
-            }));
-          }
-        };
-
-        const totalHeight = {
-          get value() {
-            return (props.items?.length || 0) * props.itemHeight;
-          }
-        };
-
-        const visibleCount = {
-          get value() {
-            return Math.ceil(props.containerHeight / props.itemHeight) + (props.overscan || 5) * 2;
-          }
-        };
-
-        return {
-          containerRef,
-          startIndex,
-          offsetY,
-          visibleItems,
-          totalHeight,
-          visibleCount
-        };
-      },
-      template: '<div class="virtual-list"><div v-for="item in visibleItems.value" :key="item.index" :style="item.style">{{ item.data.name }}</div></div>'
-    }, {
-      props: {
-        items: [],
-        itemHeight: 50,
-        containerHeight: 400,
-        overscan: 5,
-        ...props
+      {
+        props: {
+          items: [],
+          itemHeight: 50,
+          containerHeight: 400,
+          overscan: 5,
+          ...props
+        }
       }
-    });
+    );
   };
 
   beforeEach(() => {
@@ -236,53 +241,56 @@ describe('VirtualList 大数据性能测试', () => {
   let wrapper: VueWrapper<any>;
 
   const createWrapper = (props = {}) => {
-    return mount({
-      props: {
-        items: [],
-        itemHeight: 50,
-        containerHeight: 400,
-        overscan: 5,
-        ...props
-      },
-      setup(props: any) {
-        const visibleItems = {
-          get value() {
-            const items = props.items || [];
-            const endIndex = Math.min(
-              Math.ceil(props.containerHeight / props.itemHeight) + (props.overscan || 5) * 2,
-              items.length
-            );
-            return items.slice(0, endIndex).map((item: any, index: number) => ({
-              data: item,
-              index,
-              style: {
-                position: 'absolute',
-                top: `${index * props.itemHeight}px`,
-                height: `${props.itemHeight}px`,
-                width: '100%'
-              }
-            }));
-          }
-        };
+    return mount(
+      {
+        props: {
+          items: [],
+          itemHeight: 50,
+          containerHeight: 400,
+          overscan: 5,
+          ...props
+        },
+        setup(props: any) {
+          const visibleItems = {
+            get value() {
+              const items = props.items || [];
+              const endIndex = Math.min(
+                Math.ceil(props.containerHeight / props.itemHeight) + (props.overscan || 5) * 2,
+                items.length
+              );
+              return items.slice(0, endIndex).map((item: any, index: number) => ({
+                data: item,
+                index,
+                style: {
+                  position: 'absolute',
+                  top: `${index * props.itemHeight}px`,
+                  height: `${props.itemHeight}px`,
+                  width: '100%'
+                }
+              }));
+            }
+          };
 
-        const totalHeight = {
-          get value() {
-            return (props.items?.length || 0) * props.itemHeight;
-          }
-        };
+          const totalHeight = {
+            get value() {
+              return (props.items?.length || 0) * props.itemHeight;
+            }
+          };
 
-        return { visibleItems, totalHeight };
+          return { visibleItems, totalHeight };
+        },
+        template: '<div class="virtual-list"></div>'
       },
-      template: '<div class="virtual-list"></div>'
-    }, {
-      props: {
-        items: [],
-        itemHeight: 50,
-        containerHeight: 400,
-        overscan: 5,
-        ...props
+      {
+        props: {
+          items: [],
+          itemHeight: 50,
+          containerHeight: 400,
+          overscan: 5,
+          ...props
+        }
       }
-    });
+    );
   };
 
   afterEach(() => {
@@ -336,43 +344,43 @@ describe('VirtualList 索引计算测试', () => {
   let wrapper: VueWrapper<any>;
 
   const createWrapper = (props = {}) => {
-    return mount({
-      props: {
-        items: [],
-        itemHeight: 50,
-        containerHeight: 400,
-        ...props
-      },
-      setup(props: any) {
-        const visibleItems = {
-          get value() {
-            const items = props.items || [];
-            const endIndex = Math.min(
-              Math.ceil(props.containerHeight / props.itemHeight) + 10,
-              items.length
-            );
-            return items.slice(0, endIndex).map((item: any, index: number) => ({
-              data: item,
-              index,
-              style: {
-                top: `${index * props.itemHeight}px`,
-                height: `${props.itemHeight}px`
-              }
-            }));
-          }
-        };
+    return mount(
+      {
+        props: {
+          items: [],
+          itemHeight: 50,
+          containerHeight: 400,
+          ...props
+        },
+        setup(props: any) {
+          const visibleItems = {
+            get value() {
+              const items = props.items || [];
+              const endIndex = Math.min(Math.ceil(props.containerHeight / props.itemHeight) + 10, items.length);
+              return items.slice(0, endIndex).map((item: any, index: number) => ({
+                data: item,
+                index,
+                style: {
+                  top: `${index * props.itemHeight}px`,
+                  height: `${props.itemHeight}px`
+                }
+              }));
+            }
+          };
 
-        return { visibleItems };
+          return { visibleItems };
+        },
+        template: '<div class="virtual-list"></div>'
       },
-      template: '<div class="virtual-list"></div>'
-    }, {
-      props: {
-        items: [],
-        itemHeight: 50,
-        containerHeight: 400,
-        ...props
+      {
+        props: {
+          items: [],
+          itemHeight: 50,
+          containerHeight: 400,
+          ...props
+        }
       }
-    });
+    );
   };
 
   afterEach(() => {

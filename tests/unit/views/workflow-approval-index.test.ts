@@ -4,8 +4,8 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow/tableFlowData', () => ({
   fetchTodoList: vi.fn(),
@@ -13,12 +13,12 @@ vi.mock('@/service/api/workflow/tableFlowData', () => ({
   fetchMyApplyList: vi.fn(),
   fetchCCList: vi.fn(),
   fetchAllList: vi.fn(),
-  fetchUrgent: vi.fn(),
+  fetchUrgent: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/workflow/approval', name: 'approval', component: { template: '<div>Approval</div>' } },
+  { path: '/workflow/approval', name: 'approval', component: { template: '<div>Approval</div>' } }
 ];
 
 describe('Approval Index - 页面加载测试', () => {
@@ -33,7 +33,7 @@ describe('Approval Index - 页面加载测试', () => {
     const { fetchTodoList } = await import('@/service/api/workflow/tableFlowData');
     (fetchTodoList as ReturnType<typeof vi.fn>).mockResolvedValue([
       { id: '1', businessTitle: '请假申请', stepName: '部门审批' },
-      { id: '2', businessTitle: '报销申请', stepName: '财务审批' },
+      { id: '2', businessTitle: '报销申请', stepName: '财务审批' }
     ]);
 
     const result = await fetchTodoList('');
@@ -43,7 +43,7 @@ describe('Approval Index - 页面加载测试', () => {
   it('应正确加载我已办理列表', async () => {
     const { fetchDoneList } = await import('@/service/api/workflow/tableFlowData');
     (fetchDoneList as ReturnType<typeof vi.fn>).mockResolvedValue([
-      { id: '1', businessTitle: '采购申请', result: '已通过' },
+      { id: '1', businessTitle: '采购申请', result: '已通过' }
     ]);
 
     const result = await fetchDoneList('');
@@ -52,9 +52,7 @@ describe('Approval Index - 页面加载测试', () => {
 
   it('应正确加载我的申请列表', async () => {
     const { fetchMyApplyList } = await import('@/service/api/workflow/tableFlowData');
-    (fetchMyApplyList as ReturnType<typeof vi.fn>).mockResolvedValue([
-      { id: '1', businessTitle: '我的申请1' },
-    ]);
+    (fetchMyApplyList as ReturnType<typeof vi.fn>).mockResolvedValue([{ id: '1', businessTitle: '我的申请1' }]);
 
     const result = await fetchMyApplyList('');
     expect(result).toHaveLength(1);
@@ -96,7 +94,7 @@ describe('Approval Index - 紧急程度测试', () => {
     const urgencyMap: Record<string, { type: string; label: string }> = {
       general: { type: 'default', label: '一般' },
       urgent: { type: 'warning', label: '紧急' },
-      very_urgent: { type: 'error', label: '非常紧急' },
+      very_urgent: { type: 'error', label: '非常紧急' }
     };
     expect(urgencyMap.urgent.label).toBe('紧急');
   });
@@ -108,7 +106,7 @@ describe('Approval Index - 审批状态测试', () => {
       0: { type: 'warning', label: '待审批' },
       1: { type: 'success', label: '已审批' },
       2: { type: 'info', label: '已转交' },
-      3: { type: 'info', label: '已委托' },
+      3: { type: 'info', label: '已委托' }
     };
     expect(statusMap[0].label).toBe('待审批');
     expect(statusMap[1].label).toBe('已审批');
@@ -117,11 +115,7 @@ describe('Approval Index - 审批状态测试', () => {
 
 describe('Approval Index - 搜索功能测试', () => {
   it('应正确处理关键词搜索', () => {
-    const list = [
-      { businessTitle: '请假申请' },
-      { businessTitle: '采购申请' },
-      { businessTitle: '请假流程' },
-    ];
+    const list = [{ businessTitle: '请假申请' }, { businessTitle: '采购申请' }, { businessTitle: '请假流程' }];
     const keyword = '请假';
     const filtered = list.filter(item => item.businessTitle.includes(keyword));
     expect(filtered).toHaveLength(2);

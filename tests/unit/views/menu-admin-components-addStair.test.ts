@@ -4,17 +4,17 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ref, reactive } from 'vue';
+import { reactive, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/system/menu-admin', () => ({
   fetchAddMenuType: vi.fn(),
   fetchGetMenuTypeConfigs: vi.fn(),
-  fetchSaveMenuTypeConfigs: vi.fn(),
+  fetchSaveMenuTypeConfigs: vi.fn()
 }));
 
 vi.mock('@/locales', () => ({
-  $t: (key: string) => key,
+  $t: (key: string) => key
 }));
 
 describe('MenuAdmin AddStair - 表单初始化测试', () => {
@@ -31,7 +31,7 @@ describe('MenuAdmin AddStair - 表单初始化测试', () => {
       color: '',
       fontSize: '',
       more: undefined,
-      configs: [],
+      configs: []
     });
 
     expect(formMenu.value.name).toBe('');
@@ -40,8 +40,15 @@ describe('MenuAdmin AddStair - 表单初始化测试', () => {
 
   it('应正确处理预定义颜色列表', () => {
     const predefineColors = [
-      '#ff4500', '#ff8c00', '#ffd700', '#90ee90', '#1e90ff', '#c71585',
-      'rgba(255,69,0,0.68)', 'rgb(255,120,0)', 'hsv(51,100,98)',
+      '#ff4500',
+      '#ff8c00',
+      '#ffd700',
+      '#90ee90',
+      '#1e90ff',
+      '#c71585',
+      'rgba(255,69,0,0.68)',
+      'rgb(255,120,0)',
+      'hsv(51,100,98)'
     ];
     expect(predefineColors).toHaveLength(9);
     expect(predefineColors).toContain('#ff4500');
@@ -80,7 +87,7 @@ describe('MenuAdmin AddStair - 菜单类型配置测试', () => {
   it('应正确检查重复配置', () => {
     const configs = [
       { displayType: 'hover', effectPage: '/home' },
-      { displayType: 'hover', effectPage: '/home' },
+      { displayType: 'hover', effectPage: '/home' }
     ];
     const seen = new Set<string>();
     let hasDuplicate = false;
@@ -99,7 +106,7 @@ describe('MenuAdmin AddStair - 菜单类型配置测试', () => {
 
 describe('MenuAdmin AddStair - 表单验证测试', () => {
   it('应正确验证必填字段', () => {
-    const validateRequired = (value: string) => !!value;
+    const validateRequired = (value: string) => Boolean(value);
     expect(validateRequired('菜单名称')).toBe(true);
     expect(validateRequired('')).toBe(false);
   });
@@ -121,7 +128,7 @@ describe('MenuAdmin AddStair - 表单验证测试', () => {
 
     const duplicateConfigs = [
       { displayType: 'hover', effectPage: '/page1' },
-      { displayType: 'hover', effectPage: '/page1' },
+      { displayType: 'hover', effectPage: '/page1' }
     ];
     expect(checkDuplicate(duplicateConfigs)).toBe(true);
   });
@@ -164,8 +171,8 @@ describe('MenuAdmin AddStair - 显示类型测试', () => {
   it('应正确获取显示类型名称', () => {
     const getDisplayTypeName = (type: string) => {
       const map: Record<string, string> = {
-        'hover': '悬浮',
-        'rightclick': '右键'
+        hover: '悬浮',
+        rightclick: '右键'
       };
       return map[type] || '未知';
     };
@@ -263,12 +270,10 @@ describe('MenuAdmin AddStair - 数据转换测试', () => {
     const configs = [
       { displayType: 'hover', effectPage: '/page1' },
       { displayType: '', effectPage: '' },
-      { displayType: 'rightclick', effectPage: '/page2' },
+      { displayType: 'rightclick', effectPage: '/page2' }
     ];
 
-    const filtered = configs.filter(config =>
-      config.displayType && config.effectPage
-    );
+    const filtered = configs.filter(config => config.displayType && config.effectPage);
 
     expect(filtered).toHaveLength(2);
   });

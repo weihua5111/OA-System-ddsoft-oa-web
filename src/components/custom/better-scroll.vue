@@ -1,8 +1,10 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useElementSize } from '@vueuse/core';
 import BScroll from '@better-scroll/core';
 import type { Options } from '@better-scroll/core';
+
+const props = defineProps<Props>();
 
 defineOptions({ name: 'BetterScroll' });
 
@@ -14,8 +16,6 @@ interface Props {
    */
   options: Options;
 }
-
-const props = defineProps<Props>();
 
 const bsWrapper = ref<HTMLElement>();
 const bsContent = ref<HTMLElement>();

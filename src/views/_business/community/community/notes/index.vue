@@ -3,28 +3,44 @@
  * 笔记管理页面
  * @author chenweihua
  */
-import { ref, reactive, onMounted, h } from 'vue';
-import { NCard, NButton, NGrid, NGi, NDataTable, NModal, NForm, NFormItem, NInput, NSelect, NSpace, NTag, NIcon, NPopconfirm, NEmpty, NSpin, NTabs, NTabPane, useMessage, NInputGroup, NColorPicker } from 'naive-ui';
+import { h, onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NColorPicker,
+  NDataTable,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
+import { AddOutline, BookOutline, SearchOutline } from '@vicons/ionicons5';
 import {
-  AddOutline,
-  SearchOutline,
-  BookOutline
-} from '@vicons/ionicons5';;;
-import {
-  fetchNotesMyList,
-  fetchNotesList,
+  type CommunityNote,
+  type CommunityNoteLabel,
   fetchNoteCreate,
-  fetchNoteUpdate,
   fetchNoteDelete,
-  fetchNoteLabelList,
   fetchNoteLabelCreate,
   fetchNoteLabelDelete,
+  fetchNoteLabelList,
   fetchNoteSearch,
-  type CommunityNote,
-  type CommunityNoteLabel
+  fetchNoteUpdate,
+  fetchNotesList,
+  fetchNotesMyList
 } from '@/service/api/community';
 
 defineOptions({ name: 'CommunityNotesIndex' });
@@ -76,37 +92,69 @@ const labelFormLoading = ref(false);
 
 // 表格列
 const columns: DataTableColumns<CommunityNote> = [
-  { title: '标题', key: 'title', minWidth: 200,
+  {
+    title: '标题',
+    key: 'title',
+    minWidth: 200,
     ellipsis: { tooltip: true },
-    render: (row) => h('span', { class: 'cursor-pointer text-primary hover:underline', onClick: () => handleView(row) }, row.title)
+    render: row =>
+      h('span', { class: 'cursor-pointer text-primary hover:underline', onClick: () => handleView(row) }, row.title)
   },
-  { title: '标签', key: 'labelName', width: 100,
-    render: (row) => h(NTag, { size: 'small', type: 'info' }, { default: () => row.labelName || '未分类' })
+  {
+    title: '标签',
+    key: 'labelName',
+    width: 100,
+    render: row => h(NTag, { size: 'small', type: 'info' }, { default: () => row.labelName || '未分类' })
   },
-  { title: '公开', key: 'isPublic', width: 80,
-    render: (row) => h(NTag, { size: 'small', type: row.isPublic ? 'success' : 'default' },
-      { default: () => row.isPublic ? '是' : '否' })
+  {
+    title: '公开',
+    key: 'isPublic',
+    width: 80,
+    render: row =>
+      h(
+        NTag,
+        { size: 'small', type: row.isPublic ? 'success' : 'default' },
+        { default: () => (row.isPublic ? '是' : '否') }
+      )
   },
   { title: '浏览', key: 'viewCount', width: 80 },
   { title: '评论', key: 'commentCount', width: 80 },
   { title: '分享', key: 'shareCount', width: 80 },
-  { title: '更新时间', key: 'updateTime', width: 180,
-    render: (row) => row.updateTime?.substring(0, 19) || '-'
-  },
-  { title: '操作', key: 'actions', width: 150, fixed: 'right',
-    render: (row) => h(NSpace, { size: 'small' }, { default: () => [
-      h(NButton, { size: 'small', text: true, type: 'primary', onClick: () => handleEdit(row) },
-        { default: () => '编辑' }),
-      h(NButton, { size: 'small', text: true, type: 'info', onClick: () => handleShare(row) },
-        { default: () => '分享' }),
-      h(NPopconfirm, {
-        onPositiveClick: () => handleDelete(row.id)
-      }, {
-        trigger: () => h(NButton, { size: 'small', text: true, type: 'error' },
-          { default: () => '删除' }),
-        default: () => '确定删除该笔记？'
-      })
-    ]})
+  { title: '更新时间', key: 'updateTime', width: 180, render: row => row.updateTime?.substring(0, 19) || '-' },
+  {
+    title: '操作',
+    key: 'actions',
+    width: 150,
+    fixed: 'right',
+    render: row =>
+      h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => [
+            h(
+              NButton,
+              { size: 'small', text: true, type: 'primary', onClick: () => handleEdit(row) },
+              { default: () => '编辑' }
+            ),
+            h(
+              NButton,
+              { size: 'small', text: true, type: 'info', onClick: () => handleShare(row) },
+              { default: () => '分享' }
+            ),
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => handleDelete(row.id)
+              },
+              {
+                trigger: () => h(NButton, { size: 'small', text: true, type: 'error' }, { default: () => '删除' }),
+                default: () => '确定删除该笔记？'
+              }
+            )
+          ]
+        }
+      )
   }
 ];
 
@@ -119,9 +167,7 @@ async function loadNoteList() {
       pageSize: pagination.pageSize,
       labelId: selectedLabelId.value || undefined
     };
-    const res = activeTab.value === 'my'
-      ? await fetchNotesMyList(params)
-      : await fetchNotesList(params);
+    const res = activeTab.value === 'my' ? await fetchNotesMyList(params) : await fetchNotesList(params);
     if (res) {
       noteList.value = res.list || [];
       pagination.total = res.total || 0;
@@ -160,7 +206,9 @@ function handleSearch() {
       }
     })
     .catch(() => message.error('搜索失败'))
-    .finally(() => { loading.value = false; });
+    .finally(() => {
+      loading.value = false;
+    });
 }
 
 // 切换Tab
@@ -287,25 +335,41 @@ onMounted(() => {
   <div class="community-notes-index p-16px">
     <!-- 操作栏 -->
     <NCard class="mb-16px">
-      <div class="flex justify-between items-center">
+      <div class="flex items-center justify-between">
         <NSpace>
           <NInputGroup>
-            <NInput v-model:value="searchKeyword" placeholder="搜索笔记..." style="width: 200px"
-              @keyup.enter="handleSearch" />
+            <NInput
+              v-model:value="searchKeyword"
+              placeholder="搜索笔记..."
+              style="width: 200px"
+              @keyup.enter="handleSearch"
+            />
             <NButton @click="handleSearch">
-              <template #icon><NIcon aria-hidden="true"><SearchOutline /></NIcon></template>
+              <template #icon>
+                <NIcon aria-hidden="true"><SearchOutline /></NIcon>
+              </template>
             </NButton>
           </NInputGroup>
-          <NSelect v-model:value="selectedLabelId" :options="getLabelOptions()"
-            placeholder="筛选标签" clearable style="width: 140px" @update:value="loadNoteList" />
+          <NSelect
+            v-model:value="selectedLabelId"
+            :options="getLabelOptions()"
+            placeholder="筛选标签"
+            clearable
+            style="width: 140px"
+            @update:value="loadNoteList"
+          />
         </NSpace>
         <NSpace>
           <NButton @click="openLabelModal">
-            <template #icon><NIcon aria-hidden="true"><BookOutline /></NIcon></template>
+            <template #icon>
+              <NIcon aria-hidden="true"><BookOutline /></NIcon>
+            </template>
             管理标签
           </NButton>
           <NButton type="primary" @click="handleAdd">
-            <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
+            <template #icon>
+              <NIcon aria-hidden="true"><AddOutline /></NIcon>
+            </template>
             新建笔记
           </NButton>
         </NSpace>
@@ -338,7 +402,11 @@ onMounted(() => {
             showQuickJumper: true,
             total: pagination.total,
             onUpdatePage: handlePageChange,
-            onUpdatePageSize: (size: number) => { pagination.pageSize = size; pagination.page = 1; loadNoteList(); }
+            onUpdatePageSize: (size: number) => {
+              pagination.pageSize = size;
+              pagination.page = 1;
+              loadNoteList();
+            }
           }"
         />
       </NSpin>
@@ -365,12 +433,7 @@ onMounted(() => {
           />
         </NFormItem>
         <NFormItem label="内容">
-          <NInput
-            v-model:value="formData.content"
-            type="textarea"
-            :rows="10"
-            placeholder="请输入笔记内容..."
-          />
+          <NInput v-model:value="formData.content" type="textarea" :rows="10" placeholder="请输入笔记内容..." />
         </NFormItem>
       </NForm>
       <template #footer>
@@ -384,15 +447,10 @@ onMounted(() => {
     </NModal>
 
     <!-- 笔记详情 -->
-    <NModal
-      v-model:show="detailVisible"
-      preset="card"
-      title="笔记详情"
-      style="width: 800px"
-    >
+    <NModal v-model:show="detailVisible" preset="card" title="笔记详情" style="width: 800px">
       <div v-if="detailNote">
-        <div class="text-18px font-bold mb-16px">{{ detailNote.title }}</div>
-        <div class="flex items-center gap-16px mb-16px text-gray-500 text-12px">
+        <div class="mb-16px text-18px font-bold">{{ detailNote.title }}</div>
+        <div class="mb-16px flex items-center gap-16px text-12px text-gray-500">
           <span>{{ detailNote.userName }}</span>
           <span>更新于 {{ detailNote.updateTime?.substring(0, 19) }}</span>
           <span>浏览 {{ detailNote.viewCount }}</span>
@@ -404,16 +462,14 @@ onMounted(() => {
     </NModal>
 
     <!-- 标签管理弹窗 -->
-    <NModal
-      v-model:show="labelModalVisible"
-      preset="card"
-      title="管理标签"
-      style="width: 400px"
-    >
+    <NModal v-model:show="labelModalVisible" preset="card" title="管理标签" style="width: 400px">
       <div class="mb-16px">
-        <div class="flex gap-8px mb-16px">
+        <div class="mb-16px flex gap-8px">
           <NInput v-model:value="labelFormData.name" placeholder="标签名称" />
-          <NColorPicker v-model:value="labelFormData.color" :swatches="['#1890ff', '#52c41a', '#faad14', '#f5222d', '#722ed1', '#13c2c2']" />
+          <NColorPicker
+            v-model:value="labelFormData.color"
+            :swatches="['#1890ff', '#52c41a', '#faad14', '#f5222d', '#722ed1', '#13c2c2']"
+          />
           <NButton type="primary" :loading="labelFormLoading" @click="handleSaveLabel">添加</NButton>
         </div>
       </div>

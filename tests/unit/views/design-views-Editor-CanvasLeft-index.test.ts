@@ -4,18 +4,16 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/design', () => ({
   fetchMenuData: vi.fn(),
   fetchLabelData: vi.fn(),
-  fetchThumbnails: vi.fn(),
+  fetchThumbnails: vi.fn()
 }));
 
-const routes = [
-  { path: '/design', name: 'design', component: { template: '<div>Design</div>' } },
-];
+const routes = [{ path: '/design', name: 'design', component: { template: '<div>Design</div>' } }];
 
 describe('Design CanvasLeft - 组件加载测试', () => {
   let router: ReturnType<typeof createRouter>;
@@ -29,7 +27,7 @@ describe('Design CanvasLeft - 组件加载测试', () => {
     const { fetchMenuData } = await import('@/service/api/design');
     (fetchMenuData as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { categories: ['基础组件', '高级组件', '业务组件'] },
+      data: { categories: ['基础组件', '高级组件', '业务组件'] }
     });
 
     const result = await fetchMenuData();
@@ -41,7 +39,7 @@ describe('Design CanvasLeft - 组件加载测试', () => {
     const { fetchLabelData } = await import('@/service/api/design');
     (fetchLabelData as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { labels: ['图片', '文字', '形状', '图表'] },
+      data: { labels: ['图片', '文字', '形状', '图表'] }
     });
 
     const result = await fetchLabelData();
@@ -53,7 +51,12 @@ describe('Design CanvasLeft - 组件加载测试', () => {
     const { fetchThumbnails } = await import('@/service/api/design');
     (fetchThumbnails as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { items: [{ id: '1', thumb: 'url1' }, { id: '2', thumb: 'url2' }] },
+      data: {
+        items: [
+          { id: '1', thumb: 'url1' },
+          { id: '2', thumb: 'url2' }
+        ]
+      }
     });
 
     const result = await fetchThumbnails({ page: 1 });
@@ -75,7 +78,7 @@ describe('Design CanvasLeft - 菜单分类测试', () => {
     const menuItems = [
       { category: 'basic', name: '矩形' },
       { category: 'basic', name: '圆形' },
-      { category: 'advanced', name: '图表' },
+      { category: 'advanced', name: '图表' }
     ];
 
     const filtered = menuItems.filter(item => item.category === 'basic');
@@ -91,11 +94,7 @@ describe('Design CanvasLeft - 菜单分类测试', () => {
 
 describe('Design CanvasLeft - 搜索功能测试', () => {
   it('应正确按名称搜索菜单项', () => {
-    const menuItems = [
-      { name: '矩形' },
-      { name: '圆形' },
-      { name: '图片' },
-    ];
+    const menuItems = [{ name: '矩形' }, { name: '圆形' }, { name: '图片' }];
 
     const searchKeyword = '圆';
     const filtered = menuItems.filter(item => item.name.includes(searchKeyword));
@@ -106,9 +105,7 @@ describe('Design CanvasLeft - 搜索功能测试', () => {
   it('应正确处理空搜索关键词', () => {
     const menuItems = [{ name: '矩形' }, { name: '圆形' }];
     const searchKeyword = '';
-    const filtered = menuItems.filter(item =>
-      searchKeyword === '' || item.name.includes(searchKeyword)
-    );
+    const filtered = menuItems.filter(item => searchKeyword === '' || item.name.includes(searchKeyword));
     expect(filtered).toHaveLength(2);
   });
 
@@ -125,7 +122,7 @@ describe('Design CanvasLeft - 拖拽功能测试', () => {
     const createDragData = (type: string, data: Record<string, unknown>) => ({
       type,
       data,
-      timestamp: Date.now(),
+      timestamp: Date.now()
     });
 
     const dragData = createDragData('component', { id: '1', name: '矩形' });

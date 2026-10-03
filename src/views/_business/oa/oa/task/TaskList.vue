@@ -4,31 +4,41 @@
  * @author chenweihua
  * @description 任务列表视图，支持多种视图模式（表格视图、卡片视图）
  */
-import { ref, computed, onMounted, watch } from 'vue';
-import { NDataTable, NCard, NButton, NIcon, NSpace, NTag, NAvatar, NDropdown, NInput, NSelect, NEmpty, NSpin, NPopconfirm, NTooltip, NRadioGroup, NRadioButton, useMessage } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-import {
-  RefreshOutline,
-  AddOutline,
-  SearchOutline,
-  GridOutline,
-  ListOutline
-} from '@vicons/ionicons5';;;
+import { computed, onMounted, ref, watch } from 'vue';
 import { h } from 'vue';
 import {
-  fetchTaskList,
+  NAvatar,
+  NButton,
+  NCard,
+  NDataTable,
+  NDropdown,
+  NEmpty,
+  NIcon,
+  NInput,
+  NPopconfirm,
+  NRadioButton,
+  NRadioGroup,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import { AddOutline, GridOutline, ListOutline, RefreshOutline, SearchOutline } from '@vicons/ionicons5';
+import {
+  TASK_PRIORITY_MAP,
+  TASK_STATUS_MAP,
+  TASK_STATUS_OPTIONS,
+  type Task,
+  type TaskQuery,
+  type TaskStatus,
   fetchTaskDelete,
   fetchTaskFinish,
+  fetchTaskList,
   fetchTaskPause,
-  fetchTaskResume,
-  type Task,
-  type TaskStatus,
-  type TaskQuery,
-  TASK_STATUS_MAP,
-  TASK_PRIORITY_MAP,
-  TASK_STATUS_OPTIONS
+  fetchTaskResume
 } from '@/service/api/oa/task';
 
 const props = defineProps<{
@@ -67,12 +77,15 @@ const searchStatus = ref<TaskStatus | undefined>(props.status);
 const searchPriority = ref<number | undefined>();
 
 // 监听 props 变化
-watch(() => props.viewMode, (val) => {
-  if (val) currentViewMode.value = val;
-});
+watch(
+  () => props.viewMode,
+  val => {
+    if (val) currentViewMode.value = val;
+  }
+);
 
 // 监听视图模式变化
-watch(currentViewMode, (val) => {
+watch(currentViewMode, val => {
   emit('update:viewMode', val);
 });
 
@@ -121,18 +134,20 @@ const columns = computed<DataTableColumns<Task>>(() => [
     key: 'title',
     minWidth: 250,
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       const items = [
         h('span', {
-          style: row.color ? {
-            display: 'inline-block',
-            width: '4px',
-            height: '16px',
-            background: row.color,
-            marginRight: '8px',
-            borderRadius: '2px',
-            verticalAlign: 'middle'
-          } : {}
+          style: row.color
+            ? {
+                display: 'inline-block',
+                width: '4px',
+                height: '16px',
+                background: row.color,
+                marginRight: '8px',
+                borderRadius: '2px',
+                verticalAlign: 'middle'
+              }
+            : {}
         }),
         h('span', { style: { fontWeight: 500 } }, row.title)
       ];
@@ -146,20 +161,24 @@ const columns = computed<DataTableColumns<Task>>(() => [
     title: '紧急程度',
     key: 'emergenry',
     width: 100,
-    render: (row) => {
+    render: row => {
       const emergency = getEmergencyTag(row.emergenry);
       if (!emergency) return '-';
-      return h(NTag, {
-        size: 'small',
-        color: { color: emergency.color, textColor: '#fff' }
-      }, { default: () => emergency.label });
+      return h(
+        NTag,
+        {
+          size: 'small',
+          color: { color: emergency.color, textColor: '#fff' }
+        },
+        { default: () => emergency.label }
+      );
     }
   },
   {
     title: '优先级',
     key: 'priority',
     width: 80,
-    render: (row) => {
+    render: row => {
       const priority = getPriorityInfo(row.priority);
       if (!priority) return '-';
       return h(NTag, { type: priority.type, size: 'small' }, { default: () => priority.label });
@@ -169,7 +188,7 @@ const columns = computed<DataTableColumns<Task>>(() => [
     title: '负责人',
     key: 'executor',
     width: 130,
-    render: (row) => {
+    render: row => {
       const leader = getLeader(row);
       if (!leader) return h('span', { style: { color: '#999' } }, '未指派');
       return h('div', { class: 'user-cell' }, [
@@ -194,18 +213,22 @@ const columns = computed<DataTableColumns<Task>>(() => [
     key: 'deadline',
     width: 120,
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       const overdue = isOverdue(row);
-      return h('span', {
-        style: overdue ? { color: '#f5212d' } : {}
-      }, row.deadline || '-');
+      return h(
+        'span',
+        {
+          style: overdue ? { color: '#f5212d' } : {}
+        },
+        row.deadline || '-'
+      );
     }
   },
   {
     title: '工时',
     key: 'workHour',
     width: 100,
-    render: (row) => {
+    render: row => {
       if (!row.workHour && !row.workHourCost) return '-';
       return `${row.workHourCost || 0} / ${row.workHour || 0} h`;
     }
@@ -214,7 +237,7 @@ const columns = computed<DataTableColumns<Task>>(() => [
     title: '状态',
     key: 'status',
     width: 100,
-    render: (row) => {
+    render: row => {
       const statusInfo = getStatusInfo(row.status);
       return h(NTag, { type: statusInfo.type, size: 'small' }, { default: () => statusInfo.label });
     }
@@ -224,7 +247,7 @@ const columns = computed<DataTableColumns<Task>>(() => [
     key: 'actions',
     width: 150,
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       const options: DropdownOption[] = [
         {
           label: '查看详情',
@@ -271,20 +294,37 @@ const columns = computed<DataTableColumns<Task>>(() => [
         icon: () => h(NIcon, null, { default: () => h(TrashOutline) })
       });
 
-      return h(NSpace, { size: 4 }, {
-        default: () => [
-          h(NButton, { size: 'tiny', quaternary: true, onClick: () => handleAction('detail', row) }, { default: () => '查看' }),
-          h(NDropdown, {
-            trigger: 'click',
-            options,
-            onSelect: (key: string) => handleAction(key, row)
-          }, {
-            default: () => h(NButton, { size: 'tiny', quaternary: true }, {
-              default: () => h(NIcon, null, { default: () => h(EllipsisHorizontalOutline) })
-            })
-          })
-        ]
-      });
+      return h(
+        NSpace,
+        { size: 4 },
+        {
+          default: () => [
+            h(
+              NButton,
+              { size: 'tiny', quaternary: true, onClick: () => handleAction('detail', row) },
+              { default: () => '查看' }
+            ),
+            h(
+              NDropdown,
+              {
+                trigger: 'click',
+                options,
+                onSelect: (key: string) => handleAction(key, row)
+              },
+              {
+                default: () =>
+                  h(
+                    NButton,
+                    { size: 'tiny', quaternary: true },
+                    {
+                      default: () => h(NIcon, null, { default: () => h(EllipsisHorizontalOutline) })
+                    }
+                  )
+              }
+            )
+          ]
+        }
+      );
     }
   }
 ]);
@@ -432,11 +472,15 @@ defineExpose({
     <div class="list-toolbar">
       <NSpace>
         <NButton type="primary" @click="handleCreate">
-          <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
+          <template #icon>
+            <NIcon aria-hidden="true"><AddOutline /></NIcon>
+          </template>
           新建任务
         </NButton>
         <NButton @click="handleRefresh">
-          <template #icon><NIcon aria-hidden="true"><RefreshOutline /></NIcon></template>
+          <template #icon>
+            <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
+          </template>
           刷新
         </NButton>
       </NSpace>
@@ -497,7 +541,15 @@ defineExpose({
         :columns="columns"
         :data="taskList"
         :row-key="(row: Task) => row.id"
-        :row-props="(row: Task) => ({ style: 'cursor: pointer;', onClick: (e: Event) => { if ((e.target as HTMLElement).closest('.n-button, .n-checkbox, .n-dropdown')) return; handleAction('detail', row); } })"
+        :row-props="
+          (row: Task) => ({
+            style: 'cursor: pointer;',
+            onClick: (e: Event) => {
+              if ((e.target as HTMLElement).closest('.n-button, .n-checkbox, .n-dropdown')) return;
+              handleAction('detail', row);
+            }
+          })
+        "
         :pagination="{
           page: pagination.page,
           pageSize: pagination.pageSize,
@@ -524,10 +576,7 @@ defineExpose({
         >
           <template #header>
             <div class="card-header">
-              <span
-                class="card-title"
-                :style="{ color: task.color || undefined }"
-              >
+              <span class="card-title" :style="{ color: task.color || undefined }">
                 {{ task.title }}
               </span>
               <NTooltip v-if="isOverdue(task)">
@@ -542,11 +591,7 @@ defineExpose({
               <NTag :type="getStatusInfo(task.status).type" size="small">
                 {{ getStatusInfo(task.status).label }}
               </NTag>
-              <NTag
-                v-if="task.priority"
-                :type="getPriorityInfo(task.priority)?.type"
-                size="small"
-              >
+              <NTag v-if="task.priority" :type="getPriorityInfo(task.priority)?.type" size="small">
                 {{ getPriorityInfo(task.priority)?.label }}
               </NTag>
               <NTag
@@ -583,29 +628,14 @@ defineExpose({
             <div class="card-footer">
               <NSpace justify="space-between" align="center">
                 <NSpace align="center" :size="4">
-                  <NAvatar
-                    v-if="task.createUser"
-                    :src="task.createUser.photo"
-                    :size="20"
-                    round
-                  />
+                  <NAvatar v-if="task.createUser" :src="task.createUser.photo" :size="20" round />
                   <span class="creator-name">{{ task.createUser?.name || '未知' }}</span>
                 </NSpace>
                 <NSpace :size="4">
-                  <NButton
-                    size="tiny"
-                    quaternary
-                    @click.stop="handleAction('detail', task)"
-                  >
-                    查看
-                  </NButton>
-                  <NPopconfirm
-                    @positive-click.stop="handleAction('delete', task)"
-                  >
+                  <NButton size="tiny" quaternary @click.stop="handleAction('detail', task)">查看</NButton>
+                  <NPopconfirm @positive-click.stop="handleAction('delete', task)">
                     <template #trigger>
-                      <NButton size="tiny" quaternary type="error" @click.stop>
-                        删除
-                      </NButton>
+                      <NButton size="tiny" quaternary type="error" @click.stop>删除</NButton>
                     </template>
                     <template #default><span>确定删除该任务?</span></template>
                   </NPopconfirm>
@@ -656,7 +686,13 @@ defineExpose({
 
 .task-card {
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .task-card:hover {

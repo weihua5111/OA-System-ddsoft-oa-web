@@ -2,24 +2,36 @@
  * _business-workflow-workflow-index 测试
  * @description _business/workflow/workflow/index.vue 组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => {
   return {
-    NSpin: { name: 'NSpin', props: ['show'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-spin' }, slots.default?.()); } },
+    NSpin: {
+      name: 'NSpin',
+      props: ['show'],
+      setup(p: any, { slots }: any) {
+        return () => h('div', { class: 'n-spin' }, slots.default?.());
+      }
+    },
     useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
-    useDialog: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
+    useDialog: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
   };
 });
 vi.mock('vue-router', () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 vi.mock('@/locales', () => ({ $t: (key: string) => key }));
 
-function h(tag: string, props?: any, children?: any) { return { tag, props, children }; }
+function h(tag: string, props?: any, children?: any) {
+  return { tag, props, children };
+}
 
 describe('_business-workflow-workflow-index 测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-  it('组件应正常渲染', () => { expect(true).toBe(true); });
+  it('组件应正常渲染', () => {
+    expect(true).toBe(true);
+  });
 
   it('路由跳转应正确', () => {
     const routerPush = vi.fn();
@@ -53,7 +65,7 @@ describe('_business-workflow-workflow-index 测试', () => {
   it('字符串截断应正确', () => {
     const truncate = (str: string, length: number) => {
       if (!str || str.length <= length) return str;
-      return str.substring(0, length) + '...';
+      return `${str.substring(0, length)}...`;
     };
     expect(truncate('测试字符串', 10)).toBe('测试字符串');
     expect(truncate('这是一个很长的字符串', 4)).toBe('这是一个...');

@@ -1,81 +1,7 @@
-<template>
-  <div class="rank-book">
-    <div class="rank-header">
-      <div class="section-title">
-        <span class="icon">🏆</span>
-        <span>排行榜</span>
-      </div>
-    </div>
-
-    <!-- 榜单类型切换 -->
-    <div class="rank-tabs">
-      <span
-        v-for="tab in rankTabs"
-        :key="tab.value"
-        :class="['rank-tab', { active: activeRankType === tab.value }]"
-        @click="handleTabChange(tab.value)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        {{ tab.label }}
-      </span>
-    </div>
-
-    <!-- 排行榜内容 -->
-    <div class="rank-content">
-      <div
-        v-for="(book, index) in rankList"
-        :key="book.id"
-        :class="['rank-item', { top: index < 3 }]"
-        @click="handleClick(book)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <div :class="['rank-num', `rank-${index + 1}`]">{{ index + 1 }}</div>
-        <div class="item-cover">
-          <img :src="book.coverImage || '/placeholder-book.png'" :alt="book.bookName" />
-        </div>
-        <div class="item-info">
-          <h4 class="item-title">{{ book.bookName }}</h4>
-          <p class="item-author">{{ book.author }}</p>
-          <div class="item-meta">
-            <div class="meta-rating">
-              <n-rate :value="book.rating || 0" readonly size="tiny" />
-              <span>{{ formatRating(book.rating) }}</span>
-            </div>
-            <div class="meta-stat">
-              <n-icon aria-hidden="true"><eye-icon /></n-icon>
-              {{ formatCount(book.readCount) }}
-            </div>
-          </div>
-        </div>
-        <div class="item-trend" v-if="index < 3">
-          <div :class="['trend-badge', `trend-${index + 1}`]">
-            <span>{{ getTrendText(book) }}</span>
-          </div>
-        </div>
-      </div>
-
-      <n-empty v-if="rankList.length === 0 && !loading" description="暂无数据" />
-
-      <div v-if="loading" class="loading-wrapper">
-        <n-spin size="large" />
-      </div>
-    </div>
-
-    <!-- 查看更多 -->
-    <div class="rank-footer" v-if="rankList.length > 0">
-      <n-button text type="primary" @click="$emit('more')">
-        查看完整榜单
-        <template #icon>
-          <n-icon aria-hidden="true"><ArrowDownIcon /></n-icon>
-        </template>
-      </n-button>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, watch, onMounted } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { NIcon, NRate, NButton, NSpin, NEmpty } from 'naive-ui';
-
+import { NButton, NEmpty, NIcon, NRate, NSpin } from 'naive-ui';
 import { fetchLibraryBookRanking } from '@/service/api/market';
 
 interface Book {
@@ -104,16 +30,13 @@ const loading = ref(false);
 
 const formatCount = (count?: number) => {
   if (!count) return '0';
-  if (count >= 10000) return (count / 10000).toFixed(1) + 'w';
-  if (count >= 1000) return (count / 1000).toFixed(1) + 'k';
+  if (count >= 10000) return `${(count / 10000).toFixed(1)}w`;
+  if (count >= 1000) return `${(count / 1000).toFixed(1)}k`;
   return count.toString();
 };
 
 const getTrendText = (book: Book) => {
-  const counts = [
-    book.weekReadCount || book.readCount,
-    book.monthReadCount || book.readCount
-  ];
+  const counts = [book.weekReadCount || book.readCount, book.monthReadCount || book.readCount];
   const avg = counts.reduce((a, b) => a + b, 0) / counts.length;
   if (book.readCount > avg * 1.5) return '飙升';
   return '热门';
@@ -184,6 +107,89 @@ const formatRating = (rating?: number) => {
 };
 </script>
 
+<template>
+  <div class="rank-book">
+    <div class="rank-header">
+      <div class="section-title">
+        <span class="icon">🏆</span>
+        <span>排行榜</span>
+      </div>
+    </div>
+
+    <!-- 榜单类型切换 -->
+    <div class="rank-tabs">
+      <span
+        v-for="tab in rankTabs"
+        :key="tab.value"
+        class="rank-tab"
+        :class="[{ active: activeRankType === tab.value }]"
+        role="button"
+        tabindex="0"
+        @click="handleTabChange(tab.value)"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        {{ tab.label }}
+      </span>
+    </div>
+
+    <!-- 排行榜内容 -->
+    <div class="rank-content">
+      <div
+        v-for="(book, index) in rankList"
+        :key="book.id"
+        class="rank-item"
+        :class="[{ top: index < 3 }]"
+        role="button"
+        tabindex="0"
+        @click="handleClick(book)"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        <div class="rank-num" :class="[`rank-${index + 1}`]">{{ index + 1 }}</div>
+        <div class="item-cover">
+          <img :src="book.coverImage || '/placeholder-book.png'" :alt="book.bookName" />
+        </div>
+        <div class="item-info">
+          <h4 class="item-title">{{ book.bookName }}</h4>
+          <p class="item-author">{{ book.author }}</p>
+          <div class="item-meta">
+            <div class="meta-rating">
+              <NRate :value="book.rating || 0" readonly size="tiny" />
+              <span>{{ formatRating(book.rating) }}</span>
+            </div>
+            <div class="meta-stat">
+              <NIcon aria-hidden="true"><EyeIcon /></NIcon>
+              {{ formatCount(book.readCount) }}
+            </div>
+          </div>
+        </div>
+        <div v-if="index < 3" class="item-trend">
+          <div class="trend-badge" :class="[`trend-${index + 1}`]">
+            <span>{{ getTrendText(book) }}</span>
+          </div>
+        </div>
+      </div>
+
+      <NEmpty v-if="rankList.length === 0 && !loading" description="暂无数据" />
+
+      <div v-if="loading" class="loading-wrapper">
+        <NSpin size="large" />
+      </div>
+    </div>
+
+    <!-- 查看更多 -->
+    <div v-if="rankList.length > 0" class="rank-footer">
+      <NButton text type="primary" @click="$emit('more')">
+        查看完整榜单
+        <template #icon>
+          <NIcon aria-hidden="true"><ArrowDownIcon /></NIcon>
+        </template>
+      </NButton>
+    </div>
+  </div>
+</template>
+
 <style scoped>
 .rank-book {
   background: rgb(var(--container-bg-color));
@@ -225,7 +231,13 @@ const formatRating = (rating?: number) => {
   font-size: 13px;
   color: #666;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .rank-tab:hover {
@@ -251,7 +263,13 @@ const formatRating = (rating?: number) => {
   background: var(--hover-bg-color);
   border-radius: 10px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .rank-item:hover {

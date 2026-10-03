@@ -1,23 +1,7 @@
-<template>
-  <div class="config-list">
-    <n-spin :show="loading">
-      <n-data-table
-        :columns="columns"
-        :data="dataList"
-        :pagination="pagination"
-        :row-key="(row: ConfigItem) => row.id"
-        :loading="loading"
-      />
-    </n-spin>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, onMounted, h, watch } from 'vue';
-import { NDataTable, NButton, NTag, NSpace, NIcon, NPopconfirm, NAvatar, NImage, useMessage } from 'naive-ui';
+import { h, onMounted, reactive, ref, watch } from 'vue';
+import { NAvatar, NButton, NDataTable, NIcon, NImage, NPopconfirm, NSpace, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 
 interface ConfigItem {
   id: string | number;
@@ -96,7 +80,7 @@ const columns: DataTableColumns<ConfigItem> = [
     title: '功能分类',
     key: 'functionClassify',
     width: 120,
-    render: (row) => {
+    render: row => {
       const option = functionClassOptions.find(opt => opt.value === row.functionClassify);
       return h(NTag, { size: 'small', type: 'info' }, () => option?.label || row.functionClassify);
     }
@@ -106,7 +90,7 @@ const columns: DataTableColumns<ConfigItem> = [
     key: 'content',
     width: 200,
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       const linkType = functionLinkOptions[row.functionLink] || '未知';
       return h('div', {}, [
         h('span', { style: { color: '#999', marginRight: '8px' } }, `[${linkType}]`),
@@ -119,13 +103,13 @@ const columns: DataTableColumns<ConfigItem> = [
     key: 'buttonText',
     width: 120,
     ellipsis: { tooltip: true },
-    render: (row) => row.buttonText || '-'
+    render: row => row.buttonText || '-'
   },
   {
     title: '应用图标',
     key: 'icon',
     width: 80,
-    render: (row) => {
+    render: row => {
       if (!row.icon) return h('span', { style: { color: '#999' } }, '无');
       return h(NAvatar, {
         size: 32,
@@ -138,7 +122,7 @@ const columns: DataTableColumns<ConfigItem> = [
     title: '背景图片',
     key: 'backgroundImage',
     width: 100,
-    render: (row) => {
+    render: row => {
       if (!row.backgroundImage) return h('span', { style: { color: '#999' } }, '无');
       return h(NImage, {
         src: row.backgroundImage,
@@ -155,45 +139,58 @@ const columns: DataTableColumns<ConfigItem> = [
     key: 'synopsis',
     width: 150,
     ellipsis: { tooltip: true },
-    render: (row) => row.synopsis || '-'
+    render: row => row.synopsis || '-'
   },
   {
     title: '可见人员',
     key: 'userNames',
     width: 120,
     ellipsis: { tooltip: true },
-    render: (row) => row.userNames || '-'
+    render: row => row.userNames || '-'
   },
   {
     title: '可见部门',
     key: 'deptNames',
     width: 120,
     ellipsis: { tooltip: true },
-    render: (row) => row.deptNames || '-'
+    render: row => row.deptNames || '-'
   },
   {
     title: '操作',
     key: 'actions',
     width: 120,
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       return h(NSpace, { size: 'small' }, () => [
-        h(NButton, {
-          size: 'tiny',
-          quaternary: true,
-          type: 'primary',
-          onClick: () => emit('edit', row)
-        }, { icon: () => h(NIcon, { component: CreateOutline }), default: () => '编辑' }),
-        h(NPopconfirm, {
-          onPositiveClick: () => handleDelete(row)
-        }, {
-          trigger: () => h(NButton, {
+        h(
+          NButton,
+          {
             size: 'tiny',
             quaternary: true,
-            type: 'error'
-          }, { icon: () => h(NIcon, { component: TrashOutline }), default: () => '删除' }),
-          default: () => '确定要删除该配置吗？'
-        })
+            type: 'primary',
+            onClick: () => emit('edit', row)
+          },
+          { icon: () => h(NIcon, { component: CreateOutline }), default: () => '编辑' }
+        ),
+        h(
+          NPopconfirm,
+          {
+            onPositiveClick: () => handleDelete(row)
+          },
+          {
+            trigger: () =>
+              h(
+                NButton,
+                {
+                  size: 'tiny',
+                  quaternary: true,
+                  type: 'error'
+                },
+                { icon: () => h(NIcon, { component: TrashOutline }), default: () => '删除' }
+              ),
+            default: () => '确定要删除该配置吗？'
+          }
+        )
       ]);
     }
   }
@@ -328,10 +325,27 @@ onMounted(() => {
   loadData();
 });
 
-watch(() => props.keyword, () => {
-  reload();
-});
+watch(
+  () => props.keyword,
+  () => {
+    reload();
+  }
+);
 </script>
+
+<template>
+  <div class="config-list">
+    <NSpin :show="loading">
+      <NDataTable
+        :columns="columns"
+        :data="dataList"
+        :pagination="pagination"
+        :row-key="(row: ConfigItem) => row.id"
+        :loading="loading"
+      />
+    </NSpin>
+  </div>
+</template>
 
 <style scoped>
 .config-list {

@@ -1,4 +1,4 @@
-﻿import type { PiniaPluginContext } from 'pinia';
+import type { PiniaPluginContext } from 'pinia';
 import { jsonClone } from '@sa/utils';
 import { SetupStoreId } from '@/enum';
 

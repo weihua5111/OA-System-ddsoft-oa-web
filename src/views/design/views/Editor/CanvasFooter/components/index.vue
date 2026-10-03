@@ -1,61 +1,42 @@
-﻿<template>
-  <el-dialog v-model="dialogVisible" width="35%" class="export-dialog" :before-close="closeExport">
-    <div class="export-dialog">
-      <div class="tabs">
-        <div 
-          class="tab" 
-          :class="{ 'active': tab.key === exportType }"
-          v-for="tab in tabs" 
-          :key="tab.key"
-          @click="setExportType(tab.key)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{tab.label}}</div>
-      </div>
-      <div class="content">
-        <component :is="currentDialogComponent" @close="closeExport"></component>
-      </div>
-    </div>
-  </el-dialog>
-</template>
-
 <script lang="ts" setup>
-import { computed, defineAsyncComponent, ref, watch } from 'vue'
-import { storeToRefs } from 'pinia'
-import { useMainStore } from '@/views/design/store'
-import { ExportTypes } from '@/views/design/types/common'
-
-// 20260810-陈伟华-性能优化：5 个 Export 弹窗改为 defineAsyncComponent。
-// 原因：这些组件只在用户点"导出"按钮时才需要渲染，
-// 静态 import 会把 psd.js / pdf.js / svg 序列化 等大体积依赖打进主 chunk。
-const ExportImage = defineAsyncComponent(() => import('./ExportImage.vue'))
-const ExportSVG = defineAsyncComponent(() => import('./ExportSVG.vue'))
-const ExportPDF = defineAsyncComponent(() => import('./ExportPDF.vue'))
-const ExportPSD = defineAsyncComponent(() => import('./ExportPSD.vue'))
-const ExportJSON = defineAsyncComponent(() => import('./ExportJSON.vue'))
-
-const mainStore = useMainStore()
-const { exportType } = storeToRefs(mainStore)
-const dialogVisible = ref(false)
-const setExportType = mainStore.setExportType
-
+import { computed, defineAsyncComponent, ref, watch } from 'vue';
+import { storeToRefs } from 'pinia';
+import { useMainStore } from '@/views/design/store';
+import type { ExportTypes } from '@/views/design/types/common';
 
 const props = defineProps({
   visible: {
     type: Boolean,
-    required: true,
-  },
-})
-
+    required: true
+  }
+});
 const emit = defineEmits<{
-  (event: 'close'): void
-}>()
+  (event: 'close'): void;
+}>();
+// 20260810-陈伟华-性能优化：5 个 Export 弹窗改为 defineAsyncComponent。
+// 原因：这些组件只在用户点"导出"按钮时才需要渲染，
+// 静态 import 会把 psd.js / pdf.js / svg 序列化 等大体积依赖打进主 chunk。
+const ExportImage = defineAsyncComponent(() => import('./ExportImage.vue'));
+const ExportSVG = defineAsyncComponent(() => import('./ExportSVG.vue'));
+const ExportPDF = defineAsyncComponent(() => import('./ExportPDF.vue'));
+const ExportPSD = defineAsyncComponent(() => import('./ExportPSD.vue'));
+const ExportJSON = defineAsyncComponent(() => import('./ExportJSON.vue'));
 
-watch(() => props.visible, (val) => {
-  dialogVisible.value = val
-})
+const mainStore = useMainStore();
+const { exportType } = storeToRefs(mainStore);
+const dialogVisible = ref(false);
+const setExportType = mainStore.setExportType;
+
+watch(
+  () => props.visible,
+  val => {
+    dialogVisible.value = val;
+  }
+);
 
 interface TabItem {
-  key: ExportTypes
-  label: string
+  key: ExportTypes;
+  label: string;
 }
 
 const tabs: TabItem[] = [
@@ -63,29 +44,52 @@ const tabs: TabItem[] = [
   { key: 'svg', label: '导出SVG' },
   { key: 'pdf', label: '导出PDF' },
   // { key: 'psd', label: '导出PSD' },
-  { key: 'json', label: '导出JSON' },
-]
+  { key: 'json', label: '导出JSON' }
+];
 
 const currentDialogComponent = computed(() => {
   const dialogMap = {
-    'image': ExportImage,
-    'svg': ExportSVG,
-    'pdf': ExportPDF,
-    'psd': ExportPSD,
-    'json': ExportJSON,
-    '': '',
-  }
-  return dialogMap[exportType.value] || null
-})
+    image: ExportImage,
+    svg: ExportSVG,
+    pdf: ExportPDF,
+    psd: ExportPSD,
+    json: ExportJSON,
+    '': ''
+  };
+  return dialogMap[exportType.value] || null;
+});
 
 const closeExport = () => {
-  emit('close')
-}
-
+  emit('close');
+};
 </script>
 
-<style lang="scss" scoped>
+<template>
+  <ElDialog v-model="dialogVisible" width="35%" class="export-dialog" :before-close="closeExport">
+    <div class="export-dialog">
+      <div class="tabs">
+        <div
+          v-for="tab in tabs"
+          :key="tab.key"
+          class="tab"
+          :class="{ active: tab.key === exportType }"
+          role="button"
+          tabindex="0"
+          @click="setExportType(tab.key)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          {{ tab.label }}
+        </div>
+      </div>
+      <div class="content">
+        <component :is="currentDialogComponent" @close="closeExport"></component>
+      </div>
+    </div>
+  </ElDialog>
+</template>
 
+<style lang="scss" scoped>
 .tabs {
   height: 50px;
   font-size: 12px;

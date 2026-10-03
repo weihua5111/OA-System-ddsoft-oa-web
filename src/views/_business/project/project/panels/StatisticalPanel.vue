@@ -16,18 +16,17 @@
  * 接口返回: [{item: '项目管理', '个人': 70, '团队': 60, '部门': 50}, ...]
  * 转换后: [{name: '项目管理', personal: 70, team: 60, department: 50}, ...]
  */
-import { ref, onMounted, onUnmounted } from 'vue';
-import { NCard, NGrid, NGi, NButton, NIcon, NSpin, useMessage } from 'naive-ui';
-
+import { onMounted, onUnmounted, ref } from 'vue';
+import { NButton, NCard, NGi, NGrid, NIcon, NSpin, useMessage } from 'naive-ui';
 import * as echarts from 'echarts';
 import PanelContainer from '../components/PanelContainer.vue';
 
 // Types
 interface RadarItem {
   item: string;
-  '个人': number;
-  '团队': number;
-  '部门': number;
+  个人: number;
+  团队: number;
+  部门: number;
 }
 
 interface TransformedRadarData {
@@ -81,11 +80,11 @@ const statistics = ref([
 
 // Mock 雷达图数据
 const mockRadarData: RadarItem[] = [
-  { item: '项目管理', '个人': 70, '团队': 60, '部门': 50 },
-  { item: '任务完成', '个人': 85, '团队': 75, '部门': 65 },
-  { item: '流程效率', '个人': 75, '团队': 80, '部门': 70 },
-  { item: '协作沟通', '个人': 80, '团队': 70, '部门': 60 },
-  { item: '创新能力', '个人': 65, '团队': 55, '部门': 45 }
+  { item: '项目管理', 个人: 70, 团队: 60, 部门: 50 },
+  { item: '任务完成', 个人: 85, 团队: 75, 部门: 65 },
+  { item: '流程效率', 个人: 75, 团队: 80, 部门: 70 },
+  { item: '协作沟通', 个人: 80, 团队: 70, 部门: 60 },
+  { item: '创新能力', 个人: 65, 团队: 55, 部门: 45 }
 ];
 
 /**
@@ -331,19 +330,10 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <PanelContainer
-    title="统计指数"
-    icon="i-carbon-chart-line"
-    :loading="loading"
-    @refresh="handleRefresh"
-  >
+  <PanelContainer title="统计指数" icon="i-carbon-chart-line" :loading="loading" @refresh="handleRefresh">
     <div class="statistical-panel">
       <!-- 雷达图卡片 -->
-      <NCard
-        :bordered="false"
-        :body-style="{ padding: '20px' }"
-        style="border-radius: 12px; margin-bottom: 16px;"
-      >
+      <NCard :bordered="false" :body-style="{ padding: '20px' }" style="border-radius: 12px; margin-bottom: 16px">
         <template #header>
           <div class="card-header">
             <span class="card-title">工作台统计</span>
@@ -357,21 +347,14 @@ onUnmounted(() => {
 
             <!-- 数据列表 -->
             <div class="data-list">
-              <div
-                v-for="item in radarData"
-                :key="item.name"
-                class="data-item"
-              >
+              <div v-for="item in radarData" :key="item.name" class="data-item">
                 <div class="data-label">{{ item.name }}</div>
                 <div class="data-bars">
                   <!-- 个人 -->
                   <div class="bar-row">
                     <span class="bar-label personal">个人</span>
                     <div class="bar-track">
-                      <div
-                        class="bar-fill personal"
-                        :style="{ width: `${item.personal}%` }"
-                      ></div>
+                      <div class="bar-fill personal" :style="{ width: `${item.personal}%` }"></div>
                     </div>
                     <span class="bar-value">{{ item.personal }}</span>
                   </div>
@@ -379,10 +362,7 @@ onUnmounted(() => {
                   <div class="bar-row">
                     <span class="bar-label team">团队</span>
                     <div class="bar-track">
-                      <div
-                        class="bar-fill team"
-                        :style="{ width: `${item.team}%` }"
-                      ></div>
+                      <div class="bar-fill team" :style="{ width: `${item.team}%` }"></div>
                     </div>
                     <span class="bar-value">{{ item.team }}</span>
                   </div>
@@ -390,10 +370,7 @@ onUnmounted(() => {
                   <div class="bar-row">
                     <span class="bar-label department">部门</span>
                     <div class="bar-track">
-                      <div
-                        class="bar-fill department"
-                        :style="{ width: `${item.department}%` }"
-                      ></div>
+                      <div class="bar-fill department" :style="{ width: `${item.department}%` }"></div>
                     </div>
                     <span class="bar-value">{{ item.department }}</span>
                   </div>
@@ -471,7 +448,13 @@ onUnmounted(() => {
   padding: 12px 16px;
   background: var(--hover-bg-color);
   border-radius: 8px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .data-item:hover {
@@ -557,7 +540,13 @@ onUnmounted(() => {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   border-radius: 12px;
   color: #fff;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .stat-card:nth-child(2) {

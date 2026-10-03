@@ -2,12 +2,14 @@
  * IconSelector 组件单元测试
  * @description 图标选择器组件测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { ref, nextTick } from 'vue';
+import { nextTick, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import IconSelector from '@/components/selector/IconSelector.vue';
 
 vi.mock('@vueuse/core', () => ({
-  useDebounceFn: vi.fn((fn) => fn)
+  useDebounceFn: vi.fn(fn => fn)
 }));
 
 vi.mock('@iconify/vue', () => ({
@@ -20,8 +22,6 @@ vi.mock('$httpajax', () => ({
     post: vi.fn(() => Promise.resolve({ code: 0 }))
   }
 }));
-
-import IconSelector from '@/components/selector/IconSelector.vue';
 
 describe('IconSelector 组件测试', () => {
   let wrapper: VueWrapper<any>;
@@ -36,8 +36,14 @@ describe('IconSelector 组件测试', () => {
       },
       global: {
         stubs: {
-          'n-modal': { template: '<div class="n-modal"><slot /><slot name="footer" /></div>', props: ['show', 'preset', 'title', 'zIndex', 'bordered', 'segmented'] },
-          'n-card': { template: '<div class="n-card"><slot /><slot name="header-extra" /></div>', props: ['title', 'bordered', 'size'] },
+          'n-modal': {
+            template: '<div class="n-modal"><slot /><slot name="footer" /></div>',
+            props: ['show', 'preset', 'title', 'zIndex', 'bordered', 'segmented']
+          },
+          'n-card': {
+            template: '<div class="n-card"><slot /><slot name="header-extra" /></div>',
+            props: ['title', 'bordered', 'size']
+          },
           'n-input': { template: '<input class="n-input" />', props: ['value', 'placeholder', 'clearable'] },
           'n-button': { template: '<button class="n-button"><slot /></button>', props: ['type', 'size'] },
           'n-tabs': { template: '<div class="n-tabs"><slot /></div>', props: ['type', 'value'] },

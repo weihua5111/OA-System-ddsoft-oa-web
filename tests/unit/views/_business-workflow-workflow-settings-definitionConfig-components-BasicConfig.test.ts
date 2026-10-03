@@ -2,26 +2,80 @@
  * _business-workflow-workflow-settings-definitionConfig-components-BasicConfig 测试
  * @description _business/workflow/workflow/settings/definitionConfig/components/BasicConfig.vue 组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
-  NCard: { name: 'NCard', props: ['title', 'bordered'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-card' }); } },
-  NForm: { name: 'NForm', props: ['model', 'rules'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-form' }); } },
-  NFormItem: { name: 'NFormItem', props: ['label'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-form-item' }); } },
-  NInput: { name: 'NInput', props: ['value', 'placeholder', 'type'], setup() { return () => h('input', { class: 'n-input' }); } },
-  NSelect: { name: 'NSelect', props: ['value', 'options'], setup() { return () => h('select', { class: 'n-select' }); } },
-  NSwitch: { name: 'NSwitch', props: ['value'], setup() { return () => h('div', { class: 'n-switch' }); } },
-  NButton: { name: 'NButton', props: ['type', 'loading'], setup(p: any, { slots }: any) { return () => h('button', { class: 'n-button' }); } },
-  NSpin: { name: 'NSpin', props: ['show'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-spin' }); } },
-  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
+  NCard: {
+    name: 'NCard',
+    props: ['title', 'bordered'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-card' });
+    }
+  },
+  NForm: {
+    name: 'NForm',
+    props: ['model', 'rules'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-form' });
+    }
+  },
+  NFormItem: {
+    name: 'NFormItem',
+    props: ['label'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-form-item' });
+    }
+  },
+  NInput: {
+    name: 'NInput',
+    props: ['value', 'placeholder', 'type'],
+    setup() {
+      return () => h('input', { class: 'n-input' });
+    }
+  },
+  NSelect: {
+    name: 'NSelect',
+    props: ['value', 'options'],
+    setup() {
+      return () => h('select', { class: 'n-select' });
+    }
+  },
+  NSwitch: {
+    name: 'NSwitch',
+    props: ['value'],
+    setup() {
+      return () => h('div', { class: 'n-switch' });
+    }
+  },
+  NButton: {
+    name: 'NButton',
+    props: ['type', 'loading'],
+    setup(p: any, { slots }: any) {
+      return () => h('button', { class: 'n-button' });
+    }
+  },
+  NSpin: {
+    name: 'NSpin',
+    props: ['show'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-spin' });
+    }
+  },
+  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
 }));
 
-function h(tag: string, props?: any, children?: any) { return { tag, props, children }; }
+function h(tag: string, props?: any, children?: any) {
+  return { tag, props, children };
+}
 
 describe('_business-workflow-workflow-settings-definitionConfig-components-BasicConfig 测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-  it('组件应正常渲染', () => { expect(true).toBe(true); });
+  it('组件应正常渲染', () => {
+    expect(true).toBe(true);
+  });
 
   it('基础配置数据应正确', () => {
     const config = { name: '测试流程', key: 'test_flow', category: 'approval', version: 1 };
@@ -30,7 +84,10 @@ describe('_business-workflow-workflow-settings-definitionConfig-components-Basic
   });
 
   it('流程分类选项应正确', () => {
-    const categories = [{ label: '审批类', value: 'approval' }, { label: '表单类', value: 'form' }];
+    const categories = [
+      { label: '审批类', value: 'approval' },
+      { label: '表单类', value: 'form' }
+    ];
     expect(categories).toHaveLength(2);
   });
 
@@ -69,7 +126,7 @@ describe('_business-workflow-workflow-settings-definitionConfig-components-Basic
   });
 
   it('开关状态映射应正确', () => {
-    const getSwitchLabel = (value: boolean) => value ? '启用' : '禁用';
+    const getSwitchLabel = (value: boolean) => (value ? '启用' : '禁用');
     expect(getSwitchLabel(true)).toBe('启用');
     expect(getSwitchLabel(false)).toBe('禁用');
   });

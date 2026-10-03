@@ -1,11 +1,11 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
+defineProps<Props>();
+
 defineOptions({ name: 'DarkModeContainer' });
 
 interface Props {
   inverted?: boolean;
 }
-
-defineProps<Props>();
 </script>
 
 <template>

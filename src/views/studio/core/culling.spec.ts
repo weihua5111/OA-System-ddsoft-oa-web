@@ -122,14 +122,7 @@ describe('cullVisibleNodes 裁剪', () => {
 
   it('谓词存在时快速返回失效：画布全覆盖也必须剔除 hidden 节点', () => {
     const full = viewportWorldRect({ x: 0, y: 0, zoom: 1 }, { width: 5000, height: 3000 });
-    const out = cullVisibleNodes(
-      nodes,
-      full,
-      new Set(),
-      { width: 5000, height: 3000 },
-      n => n.id !== 'a',
-      force
-    );
+    const out = cullVisibleNodes(nodes, full, new Set(), { width: 5000, height: 3000 }, n => n.id !== 'a', force);
     // a 被谓词剔除；b、c 都在 5000×3000 视口矩形内，正常保留
     expect(out.map(n => n.id)).toEqual(['b', 'c']);
   });

@@ -2,7 +2,7 @@
  * Agent 客户端检测工具测试
  * 测试 src/utils/agent.ts 中的客户端检测工具
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('工具: agent 客户端检测', () => {
   describe('isPC', () => {
@@ -108,7 +108,8 @@ describe('工具: agent 客户端检测', () => {
 
   describe('User Agent 解析', () => {
     it('应该正确解析 Chrome Windows UA', () => {
-      const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/100.0.0.0 Safari/537.36';
+      const ua =
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/100.0.0.0 Safari/537.36';
       const isChrome = ua.includes('Chrome');
       const isWindows = ua.includes('Windows');
       expect(isChrome).toBe(true);
@@ -116,7 +117,8 @@ describe('工具: agent 客户端检测', () => {
     });
 
     it('应该正确解析 Safari iOS UA', () => {
-      const ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 14_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/14.0 Mobile/15E148 Safari/604.1';
+      const ua =
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 14_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/14.0 Mobile/15E148 Safari/604.1';
       const isSafari = ua.includes('Safari');
       const isMobile = ua.includes('Mobile');
       expect(isSafari).toBe(true);
@@ -141,7 +143,7 @@ describe('工具: agent 客户端检测', () => {
     });
 
     it('应该处理超长 User Agent', () => {
-      const userAgent = 'Mozilla/5.0 ' + 'x'.repeat(1000);
+      const userAgent = `Mozilla/5.0 ${'x'.repeat(1000)}`;
       const agents = ['Android', 'iPhone', 'webOS', 'BlackBerry', 'SymbianOS', 'Windows Phone', 'iPad', 'iPod'];
       const isMobile = agents.some(agent => userAgent.includes(agent));
       expect(isMobile).toBe(false);

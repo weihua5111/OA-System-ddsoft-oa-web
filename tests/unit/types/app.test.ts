@@ -2,7 +2,7 @@
  * 应用全局类型定义测试 (app.d.ts)
  * @vitest-environment jsdom
  */
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 describe('app.d.ts 类型定义测试', () => {
   describe('App.Theme.ThemeSetting', () => {
@@ -18,36 +18,36 @@ describe('app.d.ts 类型定义测试', () => {
           info: '#909399',
           success: '#67c23a',
           warning: '#e6a23c',
-          error: '#f56c6c',
+          error: '#f56c6c'
         },
         isInfoFollowPrimary: true,
         layout: {
           mode: 'vertical',
-          scrollMode: 'content',
+          scrollMode: 'content'
         },
         page: {
           animate: true,
-          animateMode: 'fade-slide',
+          animateMode: 'fade-slide'
         },
         header: {
           height: 64,
           breadcrumb: {
             visible: true,
-            showIcon: true,
+            showIcon: true
           },
           multilingual: {
-            visible: true,
+            visible: true
           },
           globalSearch: {
-            visible: true,
-          },
+            visible: true
+          }
         },
         tab: {
           visible: true,
           cache: true,
           height: 44,
           mode: 'chrome',
-          closeTabByMiddleClick: true,
+          closeTabByMiddleClick: true
         },
         fixedHeaderAndTab: true,
         sider: {
@@ -57,20 +57,20 @@ describe('app.d.ts 类型定义测试', () => {
           mixWidth: 80,
           mixCollapsedWidth: 48,
           mixChildMenuWidth: 200,
-          autoSelectFirstMenu: false,
+          autoSelectFirstMenu: false
         },
         footer: {
           visible: false,
           fixed: false,
           height: 48,
-          right: false,
+          right: false
         },
         watermark: {
           visible: false,
           text: '',
           enableUserName: false,
           enableTime: false,
-          timeFormat: 'YYYY-MM-DD HH:mm:ss',
+          timeFormat: 'YYYY-MM-DD HH:mm:ss'
         },
         table: {
           bordered: false,
@@ -78,7 +78,7 @@ describe('app.d.ts 类型定义测试', () => {
           singleColumn: false,
           singleLine: true,
           size: 'medium',
-          striped: false,
+          striped: false
         },
         tokens: {
           light: {
@@ -87,15 +87,15 @@ describe('app.d.ts 类型定义测试', () => {
               container: '#ffffff',
               layout: '#ffffff',
               inverted: '#001529',
-              'base-text': '#000000',
+              'base-text': '#000000'
             },
             boxShadow: {
               header: 'none',
               sider: 'none',
-              tab: 'none',
-            },
-          },
-        },
+              tab: 'none'
+            }
+          }
+        }
       };
 
       expect(setting.themeScheme).toBe('light');
@@ -115,36 +115,36 @@ describe('app.d.ts 类型定义测试', () => {
           info: '#909399',
           success: '#67c23a',
           warning: '#e6a23c',
-          error: '#f56c6c',
+          error: '#f56c6c'
         },
         isInfoFollowPrimary: true,
         layout: {
           mode: 'horizontal',
-          scrollMode: 'content',
+          scrollMode: 'content'
         },
         page: {
           animate: true,
-          animateMode: 'fade',
+          animateMode: 'fade'
         },
         header: {
           height: 64,
           breadcrumb: {
             visible: true,
-            showIcon: false,
+            showIcon: false
           },
           multilingual: {
-            visible: false,
+            visible: false
           },
           globalSearch: {
-            visible: true,
-          },
+            visible: true
+          }
         },
         tab: {
           visible: true,
           cache: false,
           height: 44,
           mode: 'button',
-          closeTabByMiddleClick: false,
+          closeTabByMiddleClick: false
         },
         fixedHeaderAndTab: false,
         sider: {
@@ -154,20 +154,20 @@ describe('app.d.ts 类型定义测试', () => {
           mixWidth: 80,
           mixCollapsedWidth: 48,
           mixChildMenuWidth: 200,
-          autoSelectFirstMenu: true,
+          autoSelectFirstMenu: true
         },
         footer: {
           visible: true,
           fixed: true,
           height: 48,
-          right: true,
+          right: true
         },
         watermark: {
           visible: true,
           text: 'FlowEngine',
           enableUserName: true,
           enableTime: true,
-          timeFormat: 'YYYY-MM-DD HH:mm',
+          timeFormat: 'YYYY-MM-DD HH:mm'
         },
         table: {
           bordered: true,
@@ -175,7 +175,7 @@ describe('app.d.ts 类型定义测试', () => {
           singleColumn: true,
           singleLine: false,
           size: 'small',
-          striped: true,
+          striped: true
         },
         tokens: {
           light: {
@@ -183,23 +183,23 @@ describe('app.d.ts 类型定义测试', () => {
               container: '#ffffff',
               layout: '#ffffff',
               inverted: '#001529',
-              'base-text': '#000000',
+              'base-text': '#000000'
             },
             boxShadow: {
               header: 'none',
               sider: 'none',
-              tab: 'none',
-            },
+              tab: 'none'
+            }
           },
           dark: {
             colors: {
               container: '#141414',
               layout: '#141414',
               inverted: '#ffffff',
-              'base-text': '#ffffff',
-            },
-          },
-        },
+              'base-text': '#ffffff'
+            }
+          }
+        }
       };
 
       expect(setting.themeScheme).toBe('dark');
@@ -221,7 +221,7 @@ describe('app.d.ts 类型定义测试', () => {
         fixedIndex: null,
         icon: 'i-carbon-home',
         localIcon: undefined,
-        i18nKey: null,
+        i18nKey: null
       };
 
       expect(tab.id).toBe('tab-1');
@@ -246,7 +246,7 @@ describe('app.d.ts 类型定义测试', () => {
         msg: 'success',
         data: { name: 'test' },
         rows: [{ name: 'row1' }],
-        total: 100,
+        total: 100
       };
 
       expect(response.code).toBe('0000');
@@ -276,17 +276,17 @@ describe('app.d.ts 类型定义测试', () => {
         'vertical-mix',
         'vertical-hybrid-header-first',
         'top-hybrid-sidebar-first',
-        'top-hybrid-header-first',
+        'top-hybrid-header-first'
       ];
 
-      modes.forEach((mode) => {
+      modes.forEach(mode => {
         expect([
           'vertical',
           'horizontal',
           'vertical-mix',
           'vertical-hybrid-header-first',
           'top-hybrid-sidebar-first',
-          'top-hybrid-header-first',
+          'top-hybrid-header-first'
         ]).toContain(mode);
       });
     });
@@ -301,19 +301,11 @@ describe('app.d.ts 类型定义测试', () => {
         'fade-scale',
         'zoom-fade',
         'zoom-out',
-        'none',
+        'none'
       ];
 
-      modes.forEach((mode) => {
-        expect([
-          'fade',
-          'fade-slide',
-          'fade-bottom',
-          'fade-scale',
-          'zoom-fade',
-          'zoom-out',
-          'none',
-        ]).toContain(mode);
+      modes.forEach(mode => {
+        expect(['fade', 'fade-slide', 'fade-bottom', 'fade-scale', 'zoom-fade', 'zoom-out', 'none']).toContain(mode);
       });
     });
   });
@@ -322,7 +314,7 @@ describe('app.d.ts 类型定义测试', () => {
     it('应该支持所有表格尺寸', () => {
       const sizes: UnionKey.ThemeTableSize[] = ['small', 'medium', 'large'];
 
-      sizes.forEach((size) => {
+      sizes.forEach(size => {
         expect(['small', 'medium', 'large']).toContain(size);
       });
     });
@@ -336,18 +328,11 @@ describe('app.d.ts 类型定义测试', () => {
         'register',
         'reset-pwd',
         'bind-wechat',
-        'sso-pwd-login',
+        'sso-pwd-login'
       ];
 
-      modules.forEach((module) => {
-        expect([
-          'pwd-login',
-          'code-login',
-          'register',
-          'reset-pwd',
-          'bind-wechat',
-          'sso-pwd-login',
-        ]).toContain(module);
+      modules.forEach(module => {
+        expect(['pwd-login', 'code-login', 'register', 'reset-pwd', 'bind-wechat', 'sso-pwd-login']).toContain(module);
       });
     });
   });

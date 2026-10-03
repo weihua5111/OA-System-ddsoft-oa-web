@@ -3,14 +3,32 @@
  * 用户信息面板组件
  * 支持三种样式：styleOne(横向)、styleTwo(带待办统计)、styleThree(紧凑型)
  */
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
-import { NCard, NAvatar, NButton, NIcon, NUpload, NImage, NSpace, NTag, NTooltip, useMessage, NProgress, NGrid, NGi } from 'naive-ui';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NProgress,
+  NSpace,
+  NTag,
+  NTooltip,
+  NUpload,
+  useMessage
+} from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
-
-
 import { useAuthStore } from '@/store/modules/auth';
 import PanelContainer from '../../components/PanelContainer.vue';
 
+const props = withDefaults(defineProps<Props>(), {
+  config: () => ({})
+});
+const emit = defineEmits<{
+  (e: 'refresh'): void;
+}>();
 const message = useMessage();
 const authStore = useAuthStore();
 
@@ -18,14 +36,6 @@ interface Props {
   config?: Record<string, any>;
   panelData?: Record<string, any>;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  config: () => ({})
-});
-
-const emit = defineEmits<{
-  (e: 'refresh'): void;
-}>();
 
 // 用户信息类型
 interface UserInfo {
@@ -100,9 +110,9 @@ const currentStyle = computed<UserInfoStyle>(() => {
 // 方法
 function updateTime() {
   const now = new Date();
-  const hh = now.getHours() < 10 ? '0' + now.getHours() : now.getHours();
-  const mm = now.getMinutes() < 10 ? '0' + now.getMinutes() : now.getMinutes();
-  const ss = now.getSeconds() < 10 ? '0' + now.getSeconds() : now.getSeconds();
+  const hh = now.getHours() < 10 ? `0${now.getHours()}` : now.getHours();
+  const mm = now.getMinutes() < 10 ? `0${now.getMinutes()}` : now.getMinutes();
+  const ss = now.getSeconds() < 10 ? `0${now.getSeconds()}` : now.getSeconds();
   currentTime.value = `${hh}:${mm}:${ss}`;
 
   const weeks = ['日', '一', '二', '三', '四', '五', '六'];
@@ -127,12 +137,12 @@ function handleAvatarUpload(options: { file: UploadFileInfo }) {
 
 function viewQrCode() {
   // 模拟获取二维码
-  qrCodeUrl.value = '/api/qrcode/' + userInfo.value.id;
+  qrCodeUrl.value = `/api/qrcode/${userInfo.value.id}`;
   showQrCode.value = true;
 }
 
 function editUser() {
-  window.open('/personnelManagement/personalFiles?id=' + userInfo.value.id, '_blank');
+  window.open(`/personnelManagement/personalFiles?id=${userInfo.value.id}`, '_blank');
 }
 
 function goToApp(app: { url: string }) {
@@ -178,7 +188,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <PanelContainer :title="'用户信息'" icon="i-carbon:user" :loading="loading" @refresh="handleRefresh">
+  <PanelContainer title="用户信息" icon="i-carbon:user" :loading="loading" @refresh="handleRefresh">
     <div class="user-info-panel">
       <!-- Style One - 横向布局 -->
       <div
@@ -189,16 +199,18 @@ onBeforeUnmount(() => {
         @mouseleave="handleMouseLeave"
       >
         <div class="style1-header">
-          <NIcon :component="QrCodeOutline" class="header-icon" @click="viewQrCode" aria-hidden="true" />
-          <NIcon v-if="showEdit" :component="EditOutline" class="header-icon edit-icon" @click="editUser" aria-hidden="true" />
+          <NIcon :component="QrCodeOutline" class="header-icon" aria-hidden="true" @click="viewQrCode" />
+          <NIcon
+            v-if="showEdit"
+            :component="EditOutline"
+            class="header-icon edit-icon"
+            aria-hidden="true"
+            @click="editUser"
+          />
         </div>
         <div class="style1-content">
           <div class="style1-left">
-            <NUpload
-              :show-file-list="false"
-              :custom-request="handleAvatarUpload"
-              accept="image/*"
-            >
+            <NUpload :show-file-list="false" :custom-request="handleAvatarUpload" accept="image/*">
               <div class="avatar-wrapper">
                 <NAvatar :size="78" :src="userInfo.photo" round class="user-avatar" />
               </div>
@@ -211,7 +223,7 @@ onBeforeUnmount(() => {
             </div>
             <div class="user-info-row" :style="{ color: fontColor }">
               <span>{{ userInfo.office }}</span>
-              <span v-if="userInfo.position"> - {{ userInfo.position }}</span>
+              <span v-if="userInfo.position">- {{ userInfo.position }}</span>
               <span class="user-day">{{ currentDay }}</span>
             </div>
             <div class="user-company" :style="{ color: fontColor }">
@@ -220,7 +232,17 @@ onBeforeUnmount(() => {
           </div>
         </div>
         <div class="style1-apps">
-          <div v-for="app in appList" :key="app.id" class="app-icon" @click="goToApp(app)" :title="app.name" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <div
+            v-for="app in appList"
+            :key="app.id"
+            class="app-icon"
+            :title="app.name"
+            role="button"
+            tabindex="0"
+            @click="goToApp(app)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <img v-if="app.icon" :src="app.icon" :alt="app.name" />
             <span v-else class="app-placeholder">{{ app.name[0] }}</span>
           </div>
@@ -236,18 +258,20 @@ onBeforeUnmount(() => {
         @mouseleave="handleMouseLeave"
       >
         <div class="style2-header">
-          <NIcon :component="QrCodeOutline" class="header-icon" @click="viewQrCode" aria-hidden="true" />
+          <NIcon :component="QrCodeOutline" class="header-icon" aria-hidden="true" @click="viewQrCode" />
           <span class="edit-wrapper">
-            <NIcon v-if="showEdit" :component="EditOutline" class="header-icon edit-icon" @click="editUser" aria-hidden="true" />
+            <NIcon
+              v-if="showEdit"
+              :component="EditOutline"
+              class="header-icon edit-icon"
+              aria-hidden="true"
+              @click="editUser"
+            />
           </span>
         </div>
         <div class="style2-content">
           <div class="style2-left">
-            <NUpload
-              :show-file-list="false"
-              :custom-request="handleAvatarUpload"
-              accept="image/*"
-            >
+            <NUpload :show-file-list="false" :custom-request="handleAvatarUpload" accept="image/*">
               <div class="avatar-wrapper">
                 <NAvatar :size="81" :src="userInfo.photo" round class="user-avatar" />
               </div>
@@ -268,7 +292,17 @@ onBeforeUnmount(() => {
           </div>
         </div>
         <div class="style2-apps">
-          <div v-for="app in appList" :key="app.id" class="app-icon" @click="goToApp(app)" :title="app.name" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <div
+            v-for="app in appList"
+            :key="app.id"
+            class="app-icon"
+            :title="app.name"
+            role="button"
+            tabindex="0"
+            @click="goToApp(app)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <img v-if="app.icon" :src="app.icon" :alt="app.name" />
             <span v-else class="app-placeholder">{{ app.name[0] }}</span>
           </div>
@@ -276,30 +310,72 @@ onBeforeUnmount(() => {
 
         <!-- 待办统计 -->
         <div class="flow-stats">
-          <div class="stat-item" @click="goToFlow(1)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <div
+            class="stat-item"
+            role="button"
+            tabindex="0"
+            @click="goToFlow(1)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <span class="stat-value" style="color: #3aa0ff">{{ flowStats.daiBan }}</span>
             <span class="stat-label">待办工作</span>
           </div>
-          <div class="stat-item" @click="goToFlow(4)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <div
+            class="stat-item"
+            role="button"
+            tabindex="0"
+            @click="goToFlow(4)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <span class="stat-value" style="color: #36cbcb">{{ flowStats.daiYue }}</span>
             <span class="stat-label">待阅工作</span>
           </div>
-          <div class="stat-item" @click="goToFlow(2)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <div
+            class="stat-item"
+            role="button"
+            tabindex="0"
+            @click="goToFlow(2)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <span class="stat-value" style="color: #4ecb73">{{ flowStats.yiBan }}</span>
             <span class="stat-label">已办工作</span>
           </div>
         </div>
         <div class="mini-pie-wrapper">
           <svg viewBox="0 0 100 100" class="mini-pie-chart">
-            <circle cx="50" cy="50" r="30" fill="none" stroke="#3aa0ff" stroke-width="15"
+            <circle
+              cx="50"
+              cy="50"
+              r="30"
+              fill="none"
+              stroke="#3aa0ff"
+              stroke-width="15"
               :stroke-dasharray="`${(flowStats.daiBan / (flowStats.daiBan + flowStats.daiYue + flowStats.yiBan)) * 188.5} 188.5`"
-              stroke-dashoffset="0" />
-            <circle cx="50" cy="50" r="30" fill="none" stroke="#4ecb73" stroke-width="15"
+              stroke-dashoffset="0"
+            />
+            <circle
+              cx="50"
+              cy="50"
+              r="30"
+              fill="none"
+              stroke="#4ecb73"
+              stroke-width="15"
               :stroke-dasharray="`${(flowStats.yiBan / (flowStats.daiBan + flowStats.daiYue + flowStats.yiBan)) * 188.5} 188.5`"
-              :stroke-dashoffset="`-${(flowStats.daiBan / (flowStats.daiBan + flowStats.daiYue + flowStats.yiBan)) * 188.5}`" />
-            <circle cx="50" cy="50" r="30" fill="none" stroke="#36cbcb" stroke-width="15"
+              :stroke-dashoffset="`-${(flowStats.daiBan / (flowStats.daiBan + flowStats.daiYue + flowStats.yiBan)) * 188.5}`"
+            />
+            <circle
+              cx="50"
+              cy="50"
+              r="30"
+              fill="none"
+              stroke="#36cbcb"
+              stroke-width="15"
               :stroke-dasharray="`${(flowStats.daiYue / (flowStats.daiBan + flowStats.daiYue + flowStats.yiBan)) * 188.5} 188.5`"
-              :stroke-dashoffset="`-${((flowStats.daiBan + flowStats.yiBan) / (flowStats.daiBan + flowStats.daiYue + flowStats.yiBan)) * 188.5}`" />
+              :stroke-dashoffset="`-${((flowStats.daiBan + flowStats.yiBan) / (flowStats.daiBan + flowStats.daiYue + flowStats.yiBan)) * 188.5}`"
+            />
           </svg>
         </div>
       </div>
@@ -313,16 +389,18 @@ onBeforeUnmount(() => {
         @mouseleave="handleMouseLeave"
       >
         <div class="style3-header">
-          <NIcon :component="QrCodeOutline" class="header-icon" @click="viewQrCode" aria-hidden="true" />
-          <NIcon v-if="showEdit" :component="EditOutline" class="header-icon edit-icon" @click="editUser" aria-hidden="true" />
+          <NIcon :component="QrCodeOutline" class="header-icon" aria-hidden="true" @click="viewQrCode" />
+          <NIcon
+            v-if="showEdit"
+            :component="EditOutline"
+            class="header-icon edit-icon"
+            aria-hidden="true"
+            @click="editUser"
+          />
         </div>
         <div class="style3-content">
           <div class="style3-left">
-            <NUpload
-              :show-file-list="false"
-              :custom-request="handleAvatarUpload"
-              accept="image/*"
-            >
+            <NUpload :show-file-list="false" :custom-request="handleAvatarUpload" accept="image/*">
               <div class="avatar-wrapper">
                 <NAvatar :size="65" :src="userInfo.photo" round class="user-avatar" />
               </div>
@@ -345,14 +423,7 @@ onBeforeUnmount(() => {
       </div>
 
       <!-- 二维码预览弹窗 -->
-      <NImage
-        v-if="qrCodeUrl"
-        :src="qrCodeUrl"
-        width="200"
-        preview
-        :show-toolbar="false"
-        class="qrcode-preview"
-      />
+      <NImage v-if="qrCodeUrl" :src="qrCodeUrl" width="200" preview :show-toolbar="false" class="qrcode-preview" />
     </div>
   </PanelContainer>
 </template>
@@ -408,7 +479,13 @@ onBeforeUnmount(() => {
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.2);
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   margin-right: 10px;
 }
 

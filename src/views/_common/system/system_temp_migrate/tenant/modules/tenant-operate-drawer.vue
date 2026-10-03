@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useLoading } from '@sa/hooks';
 import { jsonClone } from '@sa/utils';
@@ -6,6 +6,10 @@ import { fetchCreateTenant, fetchUpdateTenant } from '@/service/api/system/tenan
 import { fetchGetTenantPackageSelectList } from '@/service/api/system/tenant-package';
 import { useFormRules, useNaiveForm } from '@/hooks/common/form';
 import { $t } from '@/locales';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'TenantOperateDrawer'
@@ -18,13 +22,9 @@ interface Props {
   rowData?: Api.System.Tenant | null;
 }
 
-const props = defineProps<Props>();
-
 interface Emits {
   (e: 'submitted'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const visible = defineModel<boolean>('visible', {
   default: false

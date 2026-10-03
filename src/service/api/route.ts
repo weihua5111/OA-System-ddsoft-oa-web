@@ -1,4 +1,4 @@
-﻿import type { ElegantConstRoute } from '@elegant-router/types';
+import type { ElegantConstRoute } from '@elegant-router/types';
 import { request } from '../request';
 
 /** get routes */

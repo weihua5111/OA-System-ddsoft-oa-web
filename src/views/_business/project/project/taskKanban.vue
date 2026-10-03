@@ -2,19 +2,18 @@
 /**
  * 项目看板视图
  * j前端参考: taskKanban.vue
- * 
+ *
  * 功能说明：
  * 1. 看板视图展示
  * 2. 任务拖拽
  * 3. 列管理
  */
-import { ref, onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NButton, NIcon, NTag, NAvatar, NEmpty, NSpin, NGrid, NGi, useMessage } from 'naive-ui';
-
-import PanelContainer from './components/PanelContainer.vue';
+import { NAvatar, NButton, NCard, NEmpty, NGi, NGrid, NIcon, NSpin, NTag, useMessage } from 'naive-ui';
 import { fetchKanbanBoard, moveTaskToColumn } from '@/service/api/project';
 import type { KanbanBoard, KanbanColumn, KanbanTask } from '@/types/api/project';
+import PanelContainer from './components/PanelContainer.vue';
 
 const router = useRouter();
 const message = useMessage();
@@ -53,7 +52,7 @@ function getStatusColor(status: string | undefined): string {
  */
 async function loadKanbanData() {
   loading.value = true;
-  
+
   try {
     const res = await fetchKanbanBoard();
     if (res?.data) {
@@ -86,9 +85,9 @@ function handleDragEnd() {
  */
 async function handleDrop(column: KanbanColumn, event: DragEvent) {
   event.preventDefault();
-  
+
   if (!draggedTask.value) return;
-  
+
   try {
     await moveTaskToColumn(draggedTask.value.id, column.id);
     message.success(`已移动到"${column.name}"`);
@@ -118,6 +117,16 @@ onMounted(() => {
 });
 </script>
 
+<script lang="ts">
+function handleAddTask() {
+  window.location.href = '/project/index';
+}
+
+function handleAddTaskToColumn(column: { id: string; name: string }) {
+  window.location.href = `/project/index?column=${column.id}`;
+}
+</script>
+
 <template>
   <div class="task-kanban-view">
     <!-- 工具栏 -->
@@ -144,10 +153,10 @@ onMounted(() => {
       <div v-if="!boardData" class="kanban-empty">
         <NEmpty description="暂无看板数据" />
       </div>
-      
+
       <div v-else class="kanban-board">
-        <div 
-          v-for="column in boardData.columns" 
+        <div
+          v-for="column in boardData.columns"
           :key="column.id"
           class="kanban-column"
           :style="{ borderTopColor: column.color || getStatusColor(column.status) }"
@@ -161,11 +170,11 @@ onMounted(() => {
               <NTag size="small" round>{{ column.taskCount }}</NTag>
             </div>
           </div>
-          
+
           <!-- 任务列表 -->
           <div class="column-body">
-            <div 
-              v-for="task in boardData.tasks.filter(t => t.status === column.status)" 
+            <div
+              v-for="task in boardData.tasks.filter(t => t.status === column.status)"
               :key="task.id"
               class="kanban-card"
               draggable="true"
@@ -173,50 +182,52 @@ onMounted(() => {
               @dragend="handleDragEnd"
             >
               <!-- 优先级指示 -->
-              <div 
-                v-if="task.priority" 
+              <div
+                v-if="task.priority"
                 class="card-priority"
                 :style="{ background: getPriorityColor(task.priority) }"
               ></div>
-              
+
               <!-- 任务标题 -->
               <div class="card-title">{{ task.title }}</div>
-              
+
               <!-- 标签 -->
               <div v-if="task.tags && task.tags.length > 0" class="card-tags">
                 <NTag v-for="tag in task.tags" :key="tag" size="tiny">{{ tag }}</NTag>
               </div>
-              
+
               <!-- 底部信息 -->
               <div class="card-footer">
                 <div v-if="task.deadline" class="card-deadline">
                   <NIcon :component="TimeOutline" :size="12" aria-hidden="true" />
                   <span>{{ task.deadline }}</span>
                 </div>
-                
+
                 <div v-if="task.assignee" class="card-assignee">
                   <NAvatar :size="20" :src="task.assignee.photo || '/image/touxiang.svg'" round />
                 </div>
               </div>
-              
+
               <!-- 子任务进度 -->
               <div v-if="task.subtasks" class="card-subtasks">
                 <div class="subtask-progress">
-                  <span class="subtask-text">
-                    {{ task.subtasks.completed }}/{{ task.subtasks.total }}
-                  </span>
+                  <span class="subtask-text">{{ task.subtasks.completed }}/{{ task.subtasks.total }}</span>
                 </div>
-                <NTag 
-                  size="tiny" 
-                  :type="task.subtasks.completed === task.subtasks.total ? 'success' : 'info'"
-                >
+                <NTag size="tiny" :type="task.subtasks.completed === task.subtasks.total ? 'success' : 'info'">
                   子任务
                 </NTag>
               </div>
             </div>
-            
+
             <!-- 添加任务按钮 -->
-            <div class="add-task-btn" @click="handleAddTaskToColumn(column)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div
+              class="add-task-btn"
+              role="button"
+              tabindex="0"
+              @click="handleAddTaskToColumn(column)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <NIcon :component="AddOutline" :size="16" aria-hidden="true" />
               <span>添加任务</span>
             </div>
@@ -226,16 +237,6 @@ onMounted(() => {
     </NSpin>
   </div>
 </template>
-
-<script lang="ts">
-function handleAddTask() {
-  window.location.href = '/project/index';
-}
-
-function handleAddTaskToColumn(column: { id: string; name: string }) {
-  window.location.href = `/project/index?column=${column.id}`;
-}
-</script>
 
 <style scoped>
 .task-kanban-view {
@@ -316,7 +317,13 @@ function handleAddTaskToColumn(column: { id: string; name: string }) {
   border-radius: 8px;
   margin-bottom: 8px;
   cursor: grab;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
@@ -393,7 +400,13 @@ function handleAddTaskToColumn(column: { id: string; name: string }) {
   color: #999;
   font-size: 13px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .add-task-btn:hover {

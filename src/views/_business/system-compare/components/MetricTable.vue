@@ -6,7 +6,17 @@
  *
  * 技术栈：Vue 3 Composition API + Naive UI
  */
-import { defineOptions, computed, h, ref } from 'vue';
+import { computed, defineOptions, h, ref } from 'vue';
+import { NCard, NDataTable, NIcon, NProgress, NSpace, NTag, NTooltip } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import { AlertCircleOutline, CheckmarkCircleOutline, CloseCircleOutline } from '@vicons/ionicons5';
+import type { AlertThreshold, SystemMetrics } from '@/service/api/system-compare';
+import { getLocale } from '@/utils/format';
+
+const props = withDefaults(defineProps<Props>(), {
+  systems: () => [],
+  thresholds: () => []
+});
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
@@ -14,18 +24,6 @@ function formatNumber(value: number | undefined | null): string {
 }
 
 const currentDateTime = computed(() => new Date().toLocaleString(getLocale()));
-import { NCard, NDataTable, NTag, NProgress, NSpace, NTooltip, NIcon } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
-import {
-  AlertCircleOutline,
-  CheckmarkCircleOutline,
-  CloseCircleOutline
-} from '@vicons/ionicons5';;;
-import type { SystemMetrics, AlertThreshold } from '@/service/api/system-compare';
-import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'MetricTable' });
 
@@ -36,11 +34,6 @@ interface Props {
   /** 告警阈值 */
   thresholds?: AlertThreshold[];
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  systems: () => [],
-  thresholds: () => []
-});
 
 // ==================== 常量 ====================
 
@@ -146,7 +139,7 @@ const columns = computed<DataTableColumns<any>>(() => {
       key: 'metric',
       width: 140,
       fixed: 'left',
-      render: (row) => {
+      render: row => {
         return h('div', { class: 'metric-cell' }, [
           h('span', { class: 'metric-icon' }, row.icon),
           h('span', { class: 'metric-label' }, row.label)
@@ -168,7 +161,7 @@ const columns = computed<DataTableColumns<any>>(() => {
       key: `system_${index}`,
       width: 150,
       align: 'center',
-      render: (row) => {
+      render: row => {
         const value = row[`value_${index}`];
         if (value === undefined || value === null) {
           return h('span', { class: 'no-data' }, '-');
@@ -186,10 +179,14 @@ const columns = computed<DataTableColumns<any>>(() => {
             height: 6,
             style: { width: '100%', marginBottom: row.key.includes('Usage') || row.key === 'diskUsage' ? '4px' : 0 }
           }),
-          h('span', {
-            class: 'value-text',
-            style: { color: statusColor }
-          }, `${value.toFixed(row.decimals)}${row.unit}`)
+          h(
+            'span',
+            {
+              class: 'value-text',
+              style: { color: statusColor }
+            },
+            `${value.toFixed(row.decimals)}${row.unit}`
+          )
         ]);
       }
     });
@@ -201,25 +198,29 @@ const columns = computed<DataTableColumns<any>>(() => {
     key: 'best',
     width: 100,
     align: 'center',
-    render: (row) => {
+    render: row => {
       const { bestIndex, bestValue, trend } = getBestValue(row);
       if (bestIndex === -1) {
         return h('span', { class: 'no-data' }, '-');
       }
 
       return h('div', { class: 'best-cell' }, [
-        h(NIcon, {
-          size: 16,
-          color: trend === 'down' ? '#52c41a' : trend === 'up' ? '#f5222d' : '#999'
-        }, () => trend === 'down'
-          ? h(TrendingDownOutline)
-          : trend === 'up'
-            ? h(TrendingUpOutline)
-            : h(RemoveOutline)),
-        h('span', {
-          class: 'best-value',
-          style: { color: '#52c41a' }
-        }, `${bestValue.toFixed(row.decimals)}${row.unit}`)
+        h(
+          NIcon,
+          {
+            size: 16,
+            color: trend === 'down' ? '#52c41a' : trend === 'up' ? '#f5222d' : '#999'
+          },
+          () => (trend === 'down' ? h(TrendingDownOutline) : trend === 'up' ? h(TrendingUpOutline) : h(RemoveOutline))
+        ),
+        h(
+          'span',
+          {
+            class: 'best-value',
+            style: { color: '#52c41a' }
+          },
+          `${bestValue.toFixed(row.decimals)}${row.unit}`
+        )
       ]);
     }
   });
@@ -265,12 +266,11 @@ function getCellStatus(key: string, value: number): 'normal' | 'warning' | 'dang
     if (value >= threshold.danger) return 'danger';
     if (value >= threshold.warning) return 'warning';
     return 'normal';
-  } else {
-    // 响应时间等指标：越大越危险
-    if (value >= threshold.danger) return 'danger';
-    if (value >= threshold.warning) return 'warning';
-    return 'normal';
   }
+  // 响应时间等指标：越大越危险
+  if (value >= threshold.danger) return 'danger';
+  if (value >= threshold.warning) return 'warning';
+  return 'normal';
 }
 
 /** 获取状态颜色 */
@@ -316,10 +316,10 @@ function getBestValue(row: Record<string, any>): {
   }
 
   // 找到最小值（对于使用率和响应时间，最小值最佳）
-  let minValue = Math.min(...values);
-  let maxValue = Math.max(...values);
+  const minValue = Math.min(...values);
+  const maxValue = Math.max(...values);
   let bestIndex = 0;
-  let bestValue = minValue;
+  const bestValue = minValue;
 
   // 找到最小值的索引
   props.systems.forEach((_, index) => {
@@ -397,9 +397,7 @@ function getRowProps(row: Record<string, any>, index: number) {
           <span class="update-info">
             数据更新时间: {{ systems.length > 0 && systems[0].updateTime ? currentDateTime : '-' }}
           </span>
-          <span class="hint">
-            * 最佳值标记为绿色，红色图标表示该指标相对较差
-          </span>
+          <span class="hint">* 最佳值标记为绿色，红色图标表示该指标相对较差</span>
         </div>
       </template>
     </NCard>

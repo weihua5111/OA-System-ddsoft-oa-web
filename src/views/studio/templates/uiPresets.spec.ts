@@ -2,7 +2,7 @@
  * 组件预设 / 页面模板单测。20260922-chenweihua
  */
 import { describe, expect, it } from 'vitest';
-import { groupUiComponentPresets, UI_COMPONENT_PRESETS, UI_PRESET_GROUP_ORDER } from './uiPresets';
+import { UI_COMPONENT_PRESETS, UI_PRESET_GROUP_ORDER, groupUiComponentPresets } from './uiPresets';
 import { PAGE_TEMPLATES } from './pageTemplates';
 import { nodesBounds } from './apply';
 

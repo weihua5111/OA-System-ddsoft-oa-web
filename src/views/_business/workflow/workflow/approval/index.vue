@@ -2,7 +2,7 @@
 /**
  * 流程审批 - 待办审批列表页面
  * 对应旧系统前端 tableFlowDataTabs.vue
- * 
+ *
  * 20260522-对齐说明:
  * 1. 5个Tab: 待我审批、我的申请、抄送我的、我已办理、全部
  * 2. 左侧分类树（20260625-添加，与task页面对齐）
@@ -13,33 +13,42 @@
  * 7. 异常处理对齐 FormDesignResponseInfoUtils 错误码体系
  */
 import { defineOptions } from 'vue';
+import { computed, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { reactive, ref, computed, onMounted, h } from 'vue';
-import { NCard, NTabs, NTabPane, NDataTable, NButton, NInput, NDatePicker, NSpace, NTag, NEmpty, NTree, NSpin, NIcon, useMessage, useDialog } from 'naive-ui';
-import type { DataTableColumns, TreeOption } from 'naive-ui';
-
-
-;;;
 import {
-  EyeOutlined,
-  UndoOutlined,
-  BellOutlined,
-  ClockCircleOutlined
-} from '@vicons/antd';
-import { $t } from '@/locales';
-import { fetchTodoList,
-  fetchDoneList,
-  fetchMyApplyList,
-  fetchCCList,
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NEmpty,
+  NIcon,
+  NInput,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTree,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, TreeOption } from 'naive-ui';
+import { BellOutlined, ClockCircleOutlined, EyeOutlined, UndoOutlined } from '@vicons/antd';
+import {
+  type FlowApprovalData,
   fetchAllList,
-  fetchUrgent,
+  fetchCCList,
+  fetchDoneList,
   fetchGetUserTaskNum,
-  type FlowApprovalData
+  fetchMyApplyList,
+  fetchTodoList,
+  fetchUrgent
 } from '@/service/api/workflow/tableFlowData';
 import { fetchMySentCcList, fetchWithdrawProcess } from '@/service/api/workflow/task';
-import { fetchCategoryInstTree, fetchApprovalCounts } from '@/service/api/workflow';
+import { fetchApprovalCounts, fetchCategoryInstTree } from '@/service/api/workflow';
 import type { FlowCategory } from '@/service/api/workflow/types';
 import { useAuthStore } from '@/store/modules/auth';
+import { $t } from '@/locales';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
 
 defineOptions({ name: 'WorkflowApprovalIndex' });
@@ -161,14 +170,14 @@ const columns = computed<DataTableColumns<FlowApprovalData>>(() => [
     key: 'businessTitle',
     minWidth: 200,
     ellipsis: { tooltip: true },
-    render: (row) => row.businessTitle || row.title || row.instName || row.processName || row.name || '-'
+    render: row => row.businessTitle || row.title || row.instName || row.processName || row.name || '-'
   },
   {
     title: '流水号',
     key: 'businessKey',
     width: 150,
     ellipsis: { tooltip: true },
-    render: (row) => row.businessKey || row.sn || '-'
+    render: row => row.businessKey || row.sn || '-'
   },
   {
     title: '当前办理人',
@@ -189,12 +198,13 @@ const columns = computed<DataTableColumns<FlowApprovalData>>(() => [
      *   - 否则按 currentHandler → curhandler 顺序取（这些才是真正的"当前办理人"字段）
      *   - 仍为空 → "—"（不再兜底到 userName/starter——避免把发起人当成当前办理人）
      */
-    render: (row) => {
-      const ended = row.isEnd === 1 ||
+    render: row => {
+      const ended =
+        row.isEnd === 1 ||
         (typeof row.status === 'number' && (row.status === 3 || row.status === 9 || row.status === 99));
       if (ended) return '-';
       const handler = row.currentHandler || row.curhandler;
-      return (handler && String(handler).trim() !== '') ? handler : '-';
+      return handler && String(handler).trim() !== '' ? handler : '-';
     }
   },
   {
@@ -206,7 +216,7 @@ const columns = computed<DataTableColumns<FlowApprovalData>>(() => [
      * 20260723-兜底：步骤名 = 当前节点名称。后端在 TaskVO 里同时填充 curstep/currentStepName/stepName，
      * 之前只读 stepName 有时为空；这里读多个兜底字段。
      */
-    render: (row) => row.stepName || row.currentStepName || row.curstep || row.definitionName || '-'
+    render: row => row.stepName || row.currentStepName || row.curstep || row.definitionName || '-'
   },
   {
     /**
@@ -217,13 +227,13 @@ const columns = computed<DataTableColumns<FlowApprovalData>>(() => [
     key: 'businessType',
     width: 120,
     ellipsis: { tooltip: true },
-    render: (row) => row.businessType || row.business_type || '-'
+    render: row => row.businessType || row.business_type || '-'
   },
   {
     title: '紧急程度',
     key: 'urgency',
     width: 100,
-    render: (row) => {
+    render: row => {
       const urgencyMap: Record<string, { type: 'default' | 'warning' | 'error'; label: string }> = {
         general: { type: 'default', label: '一般' },
         urgent: { type: 'warning', label: '紧急' },
@@ -237,7 +247,7 @@ const columns = computed<DataTableColumns<FlowApprovalData>>(() => [
     title: '审批状态',
     key: 'approvalStatus',
     width: 100,
-    render: (row) => {
+    render: row => {
       /**
        * 20260801-修复：审批状态列改为读"流程实例 status"（fe_wf_inst_info.status），
        * 与 detail.vue / FormBody.vue / StepSelector.vue 的全项目约定一致：
@@ -302,7 +312,7 @@ const columns = computed<DataTableColumns<FlowApprovalData>>(() => [
     key: 'userName',
     width: 100,
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       /**
        * 20260723-修复：申请人必须是发起人，不能回退到当前待办人 userName。
        * 业务规则（用户 9:25 明确指出）："申请人" = 流程发起人(inst_info.starter)，
@@ -319,7 +329,7 @@ const columns = computed<DataTableColumns<FlowApprovalData>>(() => [
     key: 'createTime',
     width: 170,
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       const v = row.createTime;
       if (!v) return '-';
       const d = new Date(v);
@@ -333,7 +343,7 @@ const columns = computed<DataTableColumns<FlowApprovalData>>(() => [
     key: 'actions',
     width: 400,
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       const buttons = [];
       // 是否当前用户是该流程的待办人（用于控制"办理/加签/委托"按钮显示）
       const isHandler = isCurrentUserHandler(row);
@@ -343,7 +353,8 @@ const columns = computed<DataTableColumns<FlowApprovalData>>(() => [
        * 点了后端也会报"流程已结束"或操作无效。
        * 剩下的"查看"按钮对已结束流程仍要保留（要能查看详情）。
        */
-      const isEnded = row.isEnd === 1 ||
+      const isEnded =
+        row.isEnd === 1 ||
         (typeof row.status === 'number' && (row.status === 3 || row.status === 9 || row.status === 99));
 
       /**
@@ -365,52 +376,32 @@ const columns = computed<DataTableColumns<FlowApprovalData>>(() => [
         case 'todo':
           // 待办：本人待办→办理/加签/委托/收回/催办/查看；非本人待办→只显示收回/催办/查看
           if (isHandler) {
-            buttons.push(
-              h(NButton, { size: 'small', type: 'primary', onClick: () => handleView(row) }, () => '办理')
-            );
-            buttons.push(
-              h(NButton, { size: 'small', onClick: () => handleAddSign(row) }, () => '加签')
-            );
-            buttons.push(
-              h(NButton, { size: 'small', onClick: () => handleEntrust(row) }, () => '委托')
-            );
+            buttons.push(h(NButton, { size: 'small', type: 'primary', onClick: () => handleView(row) }, () => '办理'));
+            buttons.push(h(NButton, { size: 'small', onClick: () => handleAddSign(row) }, () => '加签'));
+            buttons.push(h(NButton, { size: 'small', onClick: () => handleEntrust(row) }, () => '委托'));
           }
           if (!isEnded) {
-            buttons.push(
-              h(NButton, { size: 'small', onClick: () => handleWithdraw(row) }, () => '收回')
-            );
+            buttons.push(h(NButton, { size: 'small', onClick: () => handleWithdraw(row) }, () => '收回'));
           }
           if (!isEnded) {
-            buttons.push(
-              h(NButton, { size: 'small', onClick: () => handleUrge(row) }, () => '催办')
-            );
+            buttons.push(h(NButton, { size: 'small', onClick: () => handleUrge(row) }, () => '催办'));
           }
-          buttons.push(
-            h(NButton, { size: 'small', onClick: () => handleView(row) }, () => '查看')
-          );
+          buttons.push(h(NButton, { size: 'small', onClick: () => handleView(row) }, () => '查看'));
           break;
 
         case 'done':
           // 已办：已处理过的任务，不再显示加签/委托（只有待办人才有权操作）
           // 只显示收回/催办/查看；本人再次待办时才显示办理按钮
           if (isHandler) {
-            buttons.push(
-              h(NButton, { size: 'small', type: 'primary', onClick: () => handleView(row) }, () => '办理')
-            );
+            buttons.push(h(NButton, { size: 'small', type: 'primary', onClick: () => handleView(row) }, () => '办理'));
           }
           if (!isEnded) {
-            buttons.push(
-              h(NButton, { size: 'small', onClick: () => handleWithdraw(row) }, () => '收回')
-            );
+            buttons.push(h(NButton, { size: 'small', onClick: () => handleWithdraw(row) }, () => '收回'));
           }
           if (!isEnded) {
-            buttons.push(
-              h(NButton, { size: 'small', onClick: () => handleUrge(row) }, () => '催办')
-            );
+            buttons.push(h(NButton, { size: 'small', onClick: () => handleUrge(row) }, () => '催办'));
           }
-          buttons.push(
-            h(NButton, { size: 'small', onClick: () => handleView(row) }, () => '查看')
-          );
+          buttons.push(h(NButton, { size: 'small', onClick: () => handleView(row) }, () => '查看'));
           break;
 
         case 'myApply':
@@ -421,29 +412,17 @@ const columns = computed<DataTableColumns<FlowApprovalData>>(() => [
           // 我的申请 / 我抄送的 / 抄送我的 / 全部：
           // 本人待办→办理/加签/委托/收回/催办/查看；非本人待办→只显示收回/催办/查看
           if (isHandler) {
-            buttons.push(
-              h(NButton, { size: 'small', type: 'primary', onClick: () => handleView(row) }, () => '办理')
-            );
-            buttons.push(
-              h(NButton, { size: 'small', onClick: () => handleAddSign(row) }, () => '加签')
-            );
-            buttons.push(
-              h(NButton, { size: 'small', onClick: () => handleEntrust(row) }, () => '委托')
-            );
+            buttons.push(h(NButton, { size: 'small', type: 'primary', onClick: () => handleView(row) }, () => '办理'));
+            buttons.push(h(NButton, { size: 'small', onClick: () => handleAddSign(row) }, () => '加签'));
+            buttons.push(h(NButton, { size: 'small', onClick: () => handleEntrust(row) }, () => '委托'));
           }
           if (!isEnded) {
-            buttons.push(
-              h(NButton, { size: 'small', onClick: () => handleWithdraw(row) }, () => '收回')
-            );
+            buttons.push(h(NButton, { size: 'small', onClick: () => handleWithdraw(row) }, () => '收回'));
           }
           if (!isEnded) {
-            buttons.push(
-              h(NButton, { size: 'small', onClick: () => handleUrge(row) }, () => '催办')
-            );
+            buttons.push(h(NButton, { size: 'small', onClick: () => handleUrge(row) }, () => '催办'));
           }
-          buttons.push(
-            h(NButton, { size: 'small', onClick: () => handleView(row) }, () => '查看')
-          );
+          buttons.push(h(NButton, { size: 'small', onClick: () => handleView(row) }, () => '查看'));
           break;
       }
 
@@ -490,7 +469,7 @@ async function loadCategoryTree() {
     const res = await fetchCategoryInstTree({ me: 'true' });
     categoryTree.value = res.data || [];
   } catch {
-    message.error($t("workflow.fail"));
+    message.error($t('workflow.fail'));
   } finally {
     treeLoading.value = false;
   }
@@ -548,7 +527,7 @@ async function loadData() {
   }
 }
 
-/** 
+/**
  * 20260522-对齐旧系统：更新统计数量
  * 调用新接口 getUserTaskNum，基于 formId 过滤
  * 对齐旧系统 /admin/tableData/getUserTaskNum
@@ -604,7 +583,10 @@ async function updateCounts() {
     const url = !searchForm.formId ? '/workflow/task/counts' : '/workflow/task/counts/formId';
     const status = error?.response?.status;
     const respBody = error?.response?.data;
-    console.groupCollapsed('%c[updateCounts] ❌ 请求失败', 'color:#fff;background:#ff4d4f;padding:2px 6px;border-radius:3px;font-weight:bold;');
+    console.groupCollapsed(
+      '%c[updateCounts] ❌ 请求失败',
+      'color:#fff;background:#ff4d4f;padding:2px 6px;border-radius:3px;font-weight:bold;'
+    );
     console.error({
       url,
       params: { userId: authStore.userInfo.userId, formId: searchForm.formId },
@@ -659,7 +641,10 @@ function handleView(row: FlowApprovalData) {
     taskId: (row as any).taskId || ''
   });
   if (isReadOnly) query.set('view', 'true');
-  window.open(`${window.location.origin}/workflow/form-detail/${encodeURIComponent(instanceId)}/${encodeURIComponent(definitionId)}?${query}`, '_blank');
+  window.open(
+    `${window.location.origin}/workflow/form-detail/${encodeURIComponent(instanceId)}/${encodeURIComponent(definitionId)}?${query}`,
+    '_blank'
+  );
 }
 
 /** 催办 */
@@ -683,7 +668,10 @@ function handleAddSign(row: FlowApprovalData) {
     taskId: (row as any).taskId || '',
     action: 'addSign'
   });
-  window.open(`${window.location.origin}/workflow/form-detail/${encodeURIComponent(instanceId)}/${encodeURIComponent(definitionId)}?${query}`, '_blank');
+  window.open(
+    `${window.location.origin}/workflow/form-detail/${encodeURIComponent(instanceId)}/${encodeURIComponent(definitionId)}?${query}`,
+    '_blank'
+  );
 }
 
 /** 委托 - 无导航窗口打开 */
@@ -697,7 +685,10 @@ function handleEntrust(row: FlowApprovalData) {
     taskId: (row as any).taskId || '',
     action: 'entrust'
   });
-  window.open(`${window.location.origin}/workflow/form-detail/${encodeURIComponent(instanceId)}/${encodeURIComponent(definitionId)}?${query}`, '_blank');
+  window.open(
+    `${window.location.origin}/workflow/form-detail/${encodeURIComponent(instanceId)}/${encodeURIComponent(definitionId)}?${query}`,
+    '_blank'
+  );
 }
 
 /** 收回 - 撤回当前任务 */
@@ -754,11 +745,7 @@ onMounted(() => {
           selectable
           @update:selected-keys="handleTreeSelect"
         />
-        <NEmpty
-          v-else-if="!treeLoading"
-          :description="$t('workflow.noCategoryData')"
-          class="py-8"
-        />
+        <NEmpty v-else-if="!treeLoading" :description="$t('workflow.noCategoryData')" class="py-8" />
       </NSpin>
     </template>
 
@@ -767,19 +754,22 @@ onMounted(() => {
       <!-- 顶部Tab + 筛选表单（同一行，顶部对齐） -->
       <div class="flex items-start justify-between">
         <!-- 左侧Tab -->
-        <NTabs
-          v-model:value="activeTab"
-          type="bar"
-          animated
-          class="pt-1"
-          @update:value="handleTabChange"
-        >
+        <NTabs v-model:value="activeTab" type="bar" animated class="pt-1" @update:value="handleTabChange">
           <NTabPane name="todo">
             <template #tab>
               <span class="flex items-center gap-1">
                 <span>待我办理</span>
                 <!-- 20260804-角标字段：todoCount 直接 = 该 tab 列表里 status=1（进行中）的行数 -->
-                <NTag v-if="taskCounts.todoCount > 0" size="small" :style="{ '--n-color': '#80ffac', '--n-color-modal': '#bbf7d0', '--n-border-color': '#22c55e', color: '#15803d' }">
+                <NTag
+                  v-if="taskCounts.todoCount > 0"
+                  size="small"
+                  :style="{
+                    '--n-color': '#80ffac',
+                    '--n-color-modal': '#bbf7d0',
+                    '--n-border-color': '#22c55e',
+                    color: '#15803d'
+                  }"
+                >
                   {{ taskCounts.todoCount }}
                 </NTag>
               </span>
@@ -843,7 +833,7 @@ onMounted(() => {
         </NTabs>
 
         <!-- 右侧搜索筛选 -->
-        <div class="flex items-center gap-3 mt-1" style="background: transparent;">
+        <div class="mt-1 flex items-center gap-3" style="background: transparent">
           <NInput
             v-model:value="searchForm.keyword"
             placeholder="搜索业务标题/流水号"
@@ -858,19 +848,17 @@ onMounted(() => {
             style="width: 200px"
             placeholder="日期范围"
           />
-          <NButton type="primary" size="small" @click="handleSearch">
-            搜索
-          </NButton>
-          <NButton size="small" @click="handleReset">
-            重置
-          </NButton>
+          <NButton type="primary" size="small" @click="handleSearch">搜索</NButton>
+          <NButton size="small" @click="handleReset">重置</NButton>
         </div>
       </div>
 
       <!-- 数据表格 -->
-      <!-- 20260804-说明：表格滚动条已统一在 styles/css/global.css 里全局处理，
+      <!--
+ 20260804-说明：表格滚动条已统一在 styles/css/global.css 里全局处理，
            scroll-x 仍按列宽总和设置（>= 列宽总和 = 1460 + 留白 ≈ 1800）。
-           全局样式保证：外层 layout 不被表格撑大，滚动条只在表格内。 -->
+           全局样式保证：外层 layout 不被表格撑大，滚动条只在表格内。 
+-->
       <div class="mt-4">
         <NDataTable
           v-model:loading="loading"
@@ -882,11 +870,7 @@ onMounted(() => {
           striped
         />
 
-        <NEmpty
-          v-if="!loading && tableData.length === 0"
-          description="暂无数据"
-          class="mt-8"
-        />
+        <NEmpty v-if="!loading && tableData.length === 0" description="暂无数据" class="mt-8" />
       </div>
     </NCard>
   </TableSiderLayout>

@@ -15,12 +15,12 @@
  */
 import { h } from 'vue';
 import type { MenuItem } from '@/service/api/system/menu-admin';
+import { useThemeStore } from '@/store/modules/theme';
 import { useSvgIcon } from '@/hooks/common/icon';
 // 20260830-陈伟华-引入 SmartIcon 组件，用于在侧边栏统一渲染 iconify:// 和 library:// 前缀的图标
 import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
 // 20260831-陈伟华-引入 themeStore，用于动态读取菜单图标大小（menuIconSize）
 // 注意：useThemeStore 在运行时调用（resolveMenuIcon 被执行时），Pinia 已初始化，无时序问题
-import { useThemeStore } from '@/store/modules/theme';
 
 /** SvgIcon 渲染器：把菜单节点的 icon 字符串转成 NMenu 的图标 render 函数 */
 const { SvgIconVNode } = useSvgIcon();
@@ -49,7 +49,7 @@ export interface AppMenuOption {
 function normalizeIconUrl(iconPath: string): string {
   if (!iconPath) return '';
   if (/^https?:\/\//i.test(iconPath)) return iconPath;
-  let normalizedPath = iconPath.startsWith('/') ? iconPath : `/${iconPath}`;
+  const normalizedPath = iconPath.startsWith('/') ? iconPath : `/${iconPath}`;
   if (normalizedPath.startsWith('/api/upload/') || normalizedPath.startsWith('/api/userfiles/')) {
     return normalizedPath.replace('/api', '');
   }
@@ -84,7 +84,12 @@ function resolveMenuIcon(node: MenuItem): AppMenuOption['icon'] {
     }
     if (structureValue.startsWith('library://')) {
       const url = structureValue.slice('library://'.length);
-      return () => h('img', { src: normalizeIconUrl(url), alt: '', style: { width: `${menuIconSize}px`, height: `${menuIconSize}px`, objectFit: 'contain', display: 'block' } });
+      return () =>
+        h('img', {
+          src: normalizeIconUrl(url),
+          alt: '',
+          style: { width: `${menuIconSize}px`, height: `${menuIconSize}px`, objectFit: 'contain', display: 'block' }
+        });
     }
     const src = normalizeIconUrl(structureValue);
     return () =>
@@ -111,7 +116,12 @@ function resolveMenuIcon(node: MenuItem): AppMenuOption['icon'] {
   // 20260830-陈伟华-新增：支持 library:// 前缀（来自 IconLibrarySelector 的图标库）
   if (iconStr.startsWith('library://')) {
     const url = iconStr.slice('library://'.length);
-    return () => h('img', { src: normalizeIconUrl(url), alt: '', style: { width: `${menuIconSize}px`, height: `${menuIconSize}px`, objectFit: 'contain', display: 'block' } });
+    return () =>
+      h('img', {
+        src: normalizeIconUrl(url),
+        alt: '',
+        style: { width: `${menuIconSize}px`, height: `${menuIconSize}px`, objectFit: 'contain', display: 'block' }
+      });
   }
   // 本地图标：'local-icon-xxx' → localIcon 'menu-xxx'
   if (iconStr.startsWith('local-icon-')) {
@@ -264,9 +274,7 @@ export function convertMenuNodesToTree(nodes: MenuItem[]): AppMenuOption[] {
     const routeName = getNodeRouteName(node);
     const routePath = getNodeRoutePath(node);
     const key = routeName || idRaw || name;
-    const children = (node.children && node.children.length > 0 ? node.children : [])
-      .map(buildRecurse)
-      .filter(Boolean);
+    const children = (node.children && node.children.length > 0 ? node.children : []).map(buildRecurse).filter(Boolean);
     const result: AppMenuOption = {
       key,
       label: name || key,

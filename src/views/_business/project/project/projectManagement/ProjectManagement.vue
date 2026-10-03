@@ -3,25 +3,47 @@
  * 项目管理主页
  * 从 Vue 2 + Ant Design Vue 迁移到 Vue 3 + Naive UI + TypeScript
  */
-import { ref, computed, onMounted, h } from 'vue';
+import { computed, h, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NButton, NGrid, NGi, NProgress, NDataTable, NAvatar, NSelect, NInput, NIcon, NSpace, NTag, NModal, NForm, NFormItem, NPagination, NEmpty, NCheckbox, NCheckboxGroup, NAlert, NDropdown, useMessage, NPopconfirm } from 'naive-ui';
+import {
+  NAlert,
+  NAvatar,
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NDataTable,
+  NDropdown,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NPagination,
+  NPopconfirm,
+  NProgress,
+  NSelect,
+  NSpace,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns, DropdownOption } from 'naive-ui';
-
-
 import { useAuthStore } from '@/store/modules/auth';
 import {
+  batchDeleteProject,
+  deleteProject,
+  fetchProjectDetail,
+  fetchProjectLabelDict,
   fetchProjectList,
   fetchProjectStatistics,
-  fetchProjectDetail,
-  deleteProject,
-  batchDeleteProject,
   fetchProjectTypeDict,
-  fetchProjectLabelDict,
   fetchSerialNo
 } from './api';
-import type { Project, ProjectStatistics, MemberType } from './types';
-import { PROJECT_STATUS_MAP, JOIN_TYPE_OPTIONS } from './types';
+import type { MemberType, Project, ProjectStatistics } from './types';
+import { JOIN_TYPE_OPTIONS, PROJECT_STATUS_MAP } from './types';
 import ModalProject from './ModalProject.vue';
 
 const router = useRouter();
@@ -175,8 +197,7 @@ const columns: DataTableColumns<Project> = [
             NPopconfirm,
             { onPositiveClick: () => handleDelete(row.id) },
             {
-              trigger: () =>
-                h(NButton, { size: 'small', text: true, type: 'error' }, { default: () => '删除' }),
+              trigger: () => h(NButton, { size: 'small', text: true, type: 'error' }, { default: () => '删除' }),
               default: () => '确定删除该项目？'
             }
           )
@@ -190,15 +211,13 @@ const columns: DataTableColumns<Project> = [
 
 // 计算属性：成员列表
 function getMemberList(project: Project) {
-  return (project.oaProjectMemberList || []).filter(
-    (m: { type: string }) => m.type === '3'
-  );
+  return (project.oaProjectMemberList || []).filter((m: { type: string }) => m.type === '3');
 }
 
 // 权限判断：是否可以编辑
 function canEdit(project: Project): boolean {
   if (isAdmin.value) return true;
-  const member = project.oaProjectMemberList?.find((m) => m.type === '2');
+  const member = project.oaProjectMemberList?.find(m => m.type === '2');
   return member?.userId === currentUserId.value;
 }
 
@@ -571,20 +590,12 @@ onMounted(async () => {
 
         <div class="toolbar-right">
           <NSpace>
-            <NButton
-              :type="viewMode === 'block' ? 'primary' : 'default'"
-              quaternary
-              @click="handleViewChange('block')"
-            >
+            <NButton :type="viewMode === 'block' ? 'primary' : 'default'" quaternary @click="handleViewChange('block')">
               <template #icon>
                 <NIcon :component="GridOutline" aria-hidden="true" />
               </template>
             </NButton>
-            <NButton
-              :type="viewMode === 'list' ? 'primary' : 'default'"
-              quaternary
-              @click="handleViewChange('list')"
-            >
+            <NButton :type="viewMode === 'list' ? 'primary' : 'default'" quaternary @click="handleViewChange('list')">
               <template #icon>
                 <NIcon :component="ListOutline" aria-hidden="true" />
               </template>
@@ -613,7 +624,7 @@ onMounted(async () => {
           showBatchTip
             ? {
                 checkedRowKeys: selectedRowKeys,
-                onUpdate:checkedRowKeys => (selectedRowKeys = checkedRowKeys)
+                onUpdate: checkedRowKeys => (selectedRowKeys = checkedRowKeys)
               }
             : undefined
         "
@@ -706,12 +717,7 @@ onMounted(async () => {
     </NCard>
 
     <!-- 项目编辑弹窗 -->
-    <ModalProject
-      v-model:show="showModal"
-      :title="modalTitle"
-      :project="currentProject"
-      @saved="handleProjectSaved"
-    />
+    <ModalProject v-model:show="showModal" :title="modalTitle" :project="currentProject" @saved="handleProjectSaved" />
   </div>
 </template>
 

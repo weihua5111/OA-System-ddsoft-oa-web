@@ -4,11 +4,11 @@
  * 20260924-chenweihua：createNodeFromRect（D3.13 拖拽绘制）。
  */
 
-import { clampToCanvas, type ContainerSize } from './coords';
 import { getMaterial } from '../materials';
 import { SHAPE_TO_COMPONENT, type ShapeTypeId, type StudioToolId } from '../stores/tool';
 import type { Point, Rect } from '../types/geometry';
 import type { ComponentSchema } from '../types/schema';
+import { type ContainerSize, clampToCanvas } from './coords';
 
 /** 创建类工具 → 素材 key；非创建类返回 null。 */
 export function materialKeyForTool(toolId: StudioToolId, shape: ShapeTypeId): string | null {
@@ -59,11 +59,7 @@ export function createPlacedNode(
 }
 
 /** 按拖出矩形创建节点（宽高覆盖默认尺寸）。20260924-chenweihua（D3.13） */
-export function createNodeFromRect(
-  materialKey: string,
-  rect: Rect,
-  canvas: ContainerSize
-): ComponentSchema | null {
+export function createNodeFromRect(materialKey: string, rect: Rect, canvas: ContainerSize): ComponentSchema | null {
   const material = getMaterial(materialKey);
   if (!material) return null;
   const clamped = clampToCanvas(

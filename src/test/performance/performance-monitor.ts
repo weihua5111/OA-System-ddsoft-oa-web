@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 性能监控工具 - Performance Monitor
  *
  * 提供前端性能监控能力：
@@ -129,7 +129,7 @@ export const DEFAULT_THRESHOLDS: PerformanceThreshold = {
   apiResponseTime: 1000,
   renderTime: 16.67,
   fps: 30,
-  memoryUsage: 524288000,
+  memoryUsage: 524288000
 };
 
 /** 默认监控配置 */
@@ -140,7 +140,7 @@ export const DEFAULT_CONFIG: MonitorConfig = {
   enableApiMonitoring: true,
   enableFpsMonitoring: true,
   enableMemoryMonitoring: true,
-  sampleRate: 1.0,
+  sampleRate: 1.0
 };
 
 // ============= 性能监控器类 =============
@@ -215,16 +215,10 @@ export class PerformanceMonitor {
     const { thresholds } = this.config;
 
     // 计算平均值
-    const avgPageLoadTime = this.calculateAverage(
-      this.pageLoadMetrics.map((m) => m.value)
-    );
-    const avgRenderTime = this.calculateAverage(
-      this.componentRenderMetrics.map((m) => m.value)
-    );
-    const avgApiTime = this.calculateAverage(
-      this.apiRequestMetrics.map((m) => m.value)
-    );
-    const avgFps = this.calculateAverage(this.fpsMetrics.map((m) => m.value));
+    const avgPageLoadTime = this.calculateAverage(this.pageLoadMetrics.map(m => m.value));
+    const avgRenderTime = this.calculateAverage(this.componentRenderMetrics.map(m => m.value));
+    const avgApiTime = this.calculateAverage(this.apiRequestMetrics.map(m => m.value));
+    const avgFps = this.calculateAverage(this.fpsMetrics.map(m => m.value));
     const memoryPeak = this.getMemoryPeak();
 
     // 检查阈值并添加警告
@@ -234,7 +228,7 @@ export class PerformanceMonitor {
       avgApiTime,
       avgFps,
       memoryPeak,
-      thresholds,
+      thresholds
     });
 
     return {
@@ -248,10 +242,10 @@ export class PerformanceMonitor {
           this.memoryMetrics.length +
           this.fpsMetrics.length,
         avgLoadTime: avgPageLoadTime,
-        avgRenderTime: avgRenderTime,
-        avgApiTime: avgApiTime,
-        avgFps: avgFps,
-        memoryPeak: memoryPeak,
+        avgRenderTime,
+        avgApiTime,
+        avgFps,
+        memoryPeak
       },
       pageLoadMetrics: [...this.pageLoadMetrics],
       componentRenderMetrics: [...this.componentRenderMetrics],
@@ -259,31 +253,25 @@ export class PerformanceMonitor {
       memoryMetrics: [...this.memoryMetrics],
       fpsMetrics: [...this.fpsMetrics],
       warnings: [...this.warnings],
-      errors: [...this.errors],
+      errors: [...this.errors]
     };
   }
 
   /** 记录组件渲染时间 */
-  recordComponentRender(
-    componentName: string,
-    renderType: 'mount' | 'update' | 'unmount',
-    duration: number
-  ): void {
+  recordComponentRender(componentName: string, renderType: 'mount' | 'update' | 'unmount', duration: number): void {
     const metric: ComponentRenderMetric = {
       name: 'componentRender',
       value: duration,
       timestamp: Date.now(),
       metadata: {
         componentName,
-        renderType,
-      },
+        renderType
+      }
     };
     this.componentRenderMetrics.push(metric);
 
     if (duration > this.config.thresholds.renderTime * 10) {
-      this.warnings.push(
-        `[${componentName}] 渲染时间过长: ${duration.toFixed(2)}ms`
-      );
+      this.warnings.push(`[${componentName}] 渲染时间过长: ${duration.toFixed(2)}ms`);
     }
   }
 
@@ -301,8 +289,8 @@ export class PerformanceMonitor {
       metadata: {
         url,
         method,
-        ...metadata,
-      },
+        ...metadata
+      }
     };
     this.apiRequestMetrics.push(metric);
 
@@ -326,11 +314,10 @@ export class PerformanceMonitor {
             url: window.location.href,
             navigationType: timing.type,
             ttfb: timing.responseStart - timing.requestStart,
-            domContentLoaded:
-              timing.domContentLoadedEventEnd - timing.fetchStart,
+            domContentLoaded: timing.domContentLoadedEventEnd - timing.fetchStart,
             domComplete: timing.domComplete - timing.fetchStart,
-            loadComplete: timing.loadEventEnd - timing.fetchStart,
-          },
+            loadComplete: timing.loadEventEnd - timing.fetchStart
+          }
         };
         this.pageLoadMetrics.push(metric);
 
@@ -378,15 +365,13 @@ export class PerformanceMonitor {
         timestamp: Date.now(),
         metadata: {
           droppedFrames,
-          totalFrames,
-        },
+          totalFrames
+        }
       };
       this.fpsMetrics.push(metric);
 
       if (fps < this.config.thresholds.fps) {
-        this.warnings.push(
-          `FPS 过低: ${fps} (阈值: ${this.config.thresholds.fps})`
-        );
+        this.warnings.push(`FPS 过低: ${fps} (阈值: ${this.config.thresholds.fps})`);
       }
     });
     this.fpsObserver.start();
@@ -407,7 +392,7 @@ export class PerformanceMonitor {
           name: 'memory',
           value: memory.usedJSHeapSize,
           timestamp: Date.now(),
-          metadata: memory,
+          metadata: memory
         };
         this.memoryMetrics.push(metric);
 
@@ -446,7 +431,7 @@ export class PerformanceMonitor {
       return {
         usedJSHeapSize: memory.usedJSHeapSize,
         totalJSHeapSize: memory.totalJSHeapSize,
-        jsHeapSizeLimit: memory.jsHeapSizeLimit,
+        jsHeapSizeLimit: memory.jsHeapSizeLimit
       };
     }
     return null;
@@ -455,7 +440,7 @@ export class PerformanceMonitor {
   /** 获取内存峰值 */
   private getMemoryPeak(): number | undefined {
     if (this.memoryMetrics.length === 0) return undefined;
-    return Math.max(...this.memoryMetrics.map((m) => m.value));
+    return Math.max(...this.memoryMetrics.map(m => m.value));
   }
 
   /** 计算平均值 */
@@ -476,27 +461,19 @@ export class PerformanceMonitor {
     const { thresholds } = data;
 
     if (data.avgPageLoadTime && data.avgPageLoadTime > thresholds.pageLoadTime) {
-      this.warnings.push(
-        `平均页面加载时间超过阈值: ${data.avgPageLoadTime.toFixed(2)}ms`
-      );
+      this.warnings.push(`平均页面加载时间超过阈值: ${data.avgPageLoadTime.toFixed(2)}ms`);
     }
 
     if (data.avgApiTime && data.avgApiTime > thresholds.apiResponseTime) {
-      this.warnings.push(
-        `平均 API 响应时间超过阈值: ${data.avgApiTime.toFixed(2)}ms`
-      );
+      this.warnings.push(`平均 API 响应时间超过阈值: ${data.avgApiTime.toFixed(2)}ms`);
     }
 
     if (data.avgFps && data.avgFps < thresholds.fps) {
-      this.warnings.push(
-        `平均 FPS 低于阈值: ${data.avgFps.toFixed(2)}`
-      );
+      this.warnings.push(`平均 FPS 低于阈值: ${data.avgFps.toFixed(2)}`);
     }
 
     if (data.memoryPeak && data.memoryPeak > thresholds.memoryUsage) {
-      this.warnings.push(
-        `内存峰值超过阈值: ${(data.memoryPeak / 1024 / 1024).toFixed(2)}MB`
-      );
+      this.warnings.push(`内存峰值超过阈值: ${(data.memoryPeak / 1024 / 1024).toFixed(2)}MB`);
     }
   }
 }
@@ -581,8 +558,7 @@ class FPSObserver {
       }
 
       // 计算平均 FPS
-      const avgFps =
-        this.fpsHistory.reduce((a, b) => a + b, 0) / this.fpsHistory.length;
+      const avgFps = this.fpsHistory.reduce((a, b) => a + b, 0) / this.fpsHistory.length;
 
       this.callback(Math.round(avgFps), this.droppedFrames, this.frameCount);
 
@@ -599,19 +575,14 @@ class FPSObserver {
 /**
  * 创建性能监控器实例
  */
-export function createPerformanceMonitor(
-  config?: Partial<MonitorConfig>
-): PerformanceMonitor {
+export function createPerformanceMonitor(config?: Partial<MonitorConfig>): PerformanceMonitor {
   return new PerformanceMonitor(config);
 }
 
 /**
  * 测量函数执行时间
  */
-export function measureExecutionTime<T>(
-  fn: () => T,
-  name?: string
-): { result: T; duration: number } {
+export function measureExecutionTime<T>(fn: () => T, name?: string): { result: T; duration: number } {
   const start = performance.now();
   const result = fn();
   const duration = performance.now() - start;
@@ -644,9 +615,7 @@ export async function measureAsyncExecutionTime<T>(
 /**
  * 创建 API 请求拦截器用于性能监控
  */
-export function createApiMonitorInterceptor(
-  monitor: PerformanceMonitor
-): {
+export function createApiMonitorInterceptor(monitor: PerformanceMonitor): {
   requestInterceptor: (config: AxiosRequestConfig) => AxiosRequestConfig;
   responseInterceptor: {
     onSuccess: (response: { config: AxiosRequestConfig; data: unknown }) => void;
@@ -669,16 +638,11 @@ export function createApiMonitorInterceptor(
           const duration = performance.now() - startTime;
           const responseSize = JSON.stringify(response.data).length;
 
-          monitor.recordApiRequest(
-            response.config.url || '',
-            response.config.method || 'GET',
-            duration,
-            {
-              status: 200,
-              statusText: 'OK',
-              responseSize,
-            }
-          );
+          monitor.recordApiRequest(response.config.url || '', response.config.method || 'GET', duration, {
+            status: 200,
+            statusText: 'OK',
+            responseSize
+          });
 
           requestTimes.delete(key);
         }
@@ -690,22 +654,17 @@ export function createApiMonitorInterceptor(
         if (startTime) {
           const duration = performance.now() - startTime;
 
-          monitor.recordApiRequest(
-            error.config?.url || '',
-            error.config?.method || 'GET',
-            duration,
-            {
-              status: 0,
-              statusText: 'Error',
-              error: error.message || 'Unknown error',
-            }
-          );
+          monitor.recordApiRequest(error.config?.url || '', error.config?.method || 'GET', duration, {
+            status: 0,
+            statusText: 'Error',
+            error: error.message || 'Unknown error'
+          });
 
           requestTimes.delete(key);
         }
         return Promise.reject(error);
-      },
-    },
+      }
+    }
   };
 }
 
@@ -722,7 +681,7 @@ export function formatPerformanceReport(report: PerformanceReport): string {
     '-'.repeat(60),
     '概要统计',
     '-'.repeat(60),
-    `总指标数: ${report.summary.totalMetrics}`,
+    `总指标数: ${report.summary.totalMetrics}`
   ];
 
   if (report.summary.avgLoadTime !== undefined) {
@@ -738,21 +697,19 @@ export function formatPerformanceReport(report: PerformanceReport): string {
     lines.push(`平均 FPS: ${report.summary.avgFps.toFixed(2)}`);
   }
   if (report.summary.memoryPeak !== undefined) {
-    lines.push(
-      `内存峰值: ${(report.summary.memoryPeak / 1024 / 1024).toFixed(2)}MB`
-    );
+    lines.push(`内存峰值: ${(report.summary.memoryPeak / 1024 / 1024).toFixed(2)}MB`);
   }
 
   if (report.warnings.length > 0) {
     lines.push('-'.repeat(60));
     lines.push(`警告 (${report.warnings.length})`);
-    lines.push(...report.warnings.map((w) => `  \u2714 ${w}`));
+    lines.push(...report.warnings.map(w => `  \u2714 ${w}`));
   }
 
   if (report.errors.length > 0) {
     lines.push('-'.repeat(60));
     lines.push(`错误 (${report.errors.length})`);
-    lines.push(...report.errors.map((e) => `  \u2718 ${e}`));
+    lines.push(...report.errors.map(e => `  \u2718 ${e}`));
   }
 
   lines.push('='.repeat(60));
@@ -768,11 +725,7 @@ export function formatPerformanceReport(report: PerformanceReport): string {
 export function useComponentPerformanceMonitor() {
   const metrics: ComponentRenderMetric[] = [];
 
-  function measureRender(
-    componentName: string,
-    renderType: 'mount' | 'update' | 'unmount',
-    callback: () => void
-  ) {
+  function measureRender(componentName: string, renderType: 'mount' | 'update' | 'unmount', callback: () => void) {
     const start = performance.now();
     callback();
     const duration = performance.now() - start;
@@ -783,8 +736,8 @@ export function useComponentPerformanceMonitor() {
       timestamp: Date.now(),
       metadata: {
         componentName,
-        renderType,
-      },
+        renderType
+      }
     };
 
     metrics.push(metric);
@@ -808,7 +761,7 @@ export function useComponentPerformanceMonitor() {
     measureRender,
     getMetrics,
     getAverageRenderTime,
-    clearMetrics,
+    clearMetrics
   };
 }
 
@@ -822,5 +775,5 @@ export type {
   FpsMetric,
   PerformanceReport,
   PerformanceThreshold,
-  MonitorConfig,
+  MonitorConfig
 } from './types';

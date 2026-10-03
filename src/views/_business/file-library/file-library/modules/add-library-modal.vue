@@ -1,12 +1,26 @@
 <script setup lang="tsx">
-import { computed, shallowRef, ref, watch } from 'vue';
-import { NButton, NColorPicker, NForm, NFormItem, NGrid, NGi, NInput, NSelect, NSpace, NSpin, NUpload, NUploadDragger, NIcon, NText, useMessage } from 'naive-ui';
+import { computed, ref, shallowRef, watch } from 'vue';
+import {
+  NButton,
+  NColorPicker,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NSelect,
+  NSpace,
+  NSpin,
+  NText,
+  NUpload,
+  NUploadDragger,
+  useMessage
+} from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
-
-
-import { fetchGetFileLibraryDetail, fetchSaveFileLibrary, type FileLibraryItem } from '@/service/api/file-library';
-import { $t } from '@/locales';
+import { type FileLibraryItem, fetchGetFileLibraryDetail, fetchSaveFileLibrary } from '@/service/api/file-library';
 import { getFileIcon } from '@/utils/common';
+import { $t } from '@/locales';
 
 export interface AddLibraryModalProps {
   visible: boolean;
@@ -41,7 +55,7 @@ const formData = ref({
 const coverFileList = ref<UploadFileInfo[]>([]);
 const backgroundFileList = ref<UploadFileInfo[]>([]);
 
-const isEdit = computed(() => !!props.libraryId);
+const isEdit = computed(() => Boolean(props.libraryId));
 
 const predefineColors = [
   '#ff4500',
@@ -188,16 +202,12 @@ function handleCancel() {
 }
 
 function handleCoverChange(options: { file: UploadFileInfo; fileList: UploadFileInfo[] }) {
-  const urls = options.fileList
-    .filter(f => f.status === 'finished' && f.url)
-    .map(f => f.url as string);
+  const urls = options.fileList.filter(f => f.status === 'finished' && f.url).map(f => f.url as string);
   formData.value.cover = urls.join(',');
 }
 
 function handleBackgroundChange(options: { file: UploadFileInfo; fileList: UploadFileInfo[] }) {
-  const urls = options.fileList
-    .filter(f => f.status === 'finished' && f.url)
-    .map(f => f.url as string);
+  const urls = options.fileList.filter(f => f.status === 'finished' && f.url).map(f => f.url as string);
   formData.value.backgroundImageUrl = urls.join(',');
 }
 
@@ -207,11 +217,14 @@ function copyShareUrl() {
     return;
   }
   const url = `${window.location.origin}/file-library/file-library/detail?id=${formData.value.haoFileManagerId}`;
-  navigator.clipboard.writeText(url).then(() => {
-    message.success('链接已复制到剪贴板');
-  }).catch(() => {
-    message.error('复制失败');
-  });
+  navigator.clipboard
+    .writeText(url)
+    .then(() => {
+      message.success('链接已复制到剪贴板');
+    })
+    .catch(() => {
+      message.error('复制失败');
+    });
 }
 
 watch(
@@ -226,7 +239,7 @@ watch(
 </script>
 
 <template>
-  <n-modal
+  <NModal
     :show="visible"
     preset="card"
     :title="isEdit ? '编辑文件库' : '新增文件库'"
@@ -288,11 +301,7 @@ watch(
                 :show-alpha="true"
                 :modes="['hex', 'rgb', 'hsl']"
               />
-              <NInput
-                v-model:value="formData.color"
-                placeholder="#1890ff"
-                style="width: 100px"
-              />
+              <NInput v-model:value="formData.color" placeholder="#1890ff" style="width: 100px" />
             </NSpace>
           </NFormItem>
         </NGi>
@@ -309,22 +318,14 @@ watch(
         <!-- 每行Tab数 -->
         <NGi>
           <NFormItem label="每行Tab数">
-            <NInput
-              v-model:value="formData.tabNum"
-              placeholder="5"
-              style="width: 100%"
-            />
+            <NInput v-model:value="formData.tabNum" placeholder="5" style="width: 100%" />
           </NFormItem>
         </NGi>
 
         <!-- 布局 -->
         <NGi>
           <NFormItem label="设置布局">
-            <NSelect
-              v-model:value="formData.layout"
-              :options="layoutOptions"
-              placeholder="请选择布局"
-            />
+            <NSelect v-model:value="formData.layout" :options="layoutOptions" placeholder="请选择布局" />
           </NFormItem>
         </NGi>
 
@@ -347,12 +348,7 @@ watch(
 
       <!-- 简介 -->
       <NFormItem label="简介" class="mt-16px">
-        <NInput
-          v-model:value="formData.description"
-          type="textarea"
-          placeholder="请输入文件库简介..."
-          :rows="3"
-        />
+        <NInput v-model:value="formData.description" type="textarea" placeholder="请输入文件库简介..." :rows="3" />
       </NFormItem>
     </NSpin>
 
@@ -373,7 +369,7 @@ watch(
         </NSpace>
       </NSpace>
     </template>
-  </n-modal>
+  </NModal>
 </template>
 
 <style scoped lang="scss">

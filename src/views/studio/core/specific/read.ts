@@ -829,9 +829,7 @@ export function readImageSrc(value: unknown): string {
     return text;
   }
   // /dev-api/filemanager/... 或 /filemanager/...
-  const bare = text
-    .replace(/^\/(dev-api|prod-api|test-api|api)(?=\/)/, '')
-    .slice(0, 2000);
+  const bare = text.replace(/^\/(dev-api|prod-api|test-api|api)(?=\/)/, '').slice(0, 2000);
   if (bare.startsWith('/') && isStudioMediaPath(bare) && text.length <= 2000) {
     return text.length <= 2000 ? text : '';
   }
@@ -1551,7 +1549,10 @@ export function readRateCount(value: unknown): number {
 /** 步骤条。20260923-chenweihua */
 export function readStepsItems(value: unknown): string[] {
   if (!Array.isArray(value) || value.length === 0) return ['步骤一', '步骤二', '步骤三'];
-  return value.map(v => (typeof v === 'string' ? v : String(v ?? ''))).filter(Boolean).slice(0, 20);
+  return value
+    .map(v => (typeof v === 'string' ? v : String(v ?? '')))
+    .filter(Boolean)
+    .slice(0, 20);
 }
 
 export function readStepsCurrent(value: unknown, len: number): number {
@@ -1611,16 +1612,26 @@ export function readTreeLabelNodes(value: unknown): TreeLabelNode[] {
     const o = row as { label?: unknown; children?: unknown };
     const label = typeof o.label === 'string' ? o.label : String(o.label ?? '节点');
     const children = Array.isArray(o.children)
-      ? o.children.map(walk).filter((n): n is TreeLabelNode => Boolean(n)).slice(0, 20)
+      ? o.children
+          .map(walk)
+          .filter((n): n is TreeLabelNode => Boolean(n))
+          .slice(0, 20)
       : undefined;
     return { label, ...(children?.length ? { children } : {}) };
   };
-  return value.map(walk).filter((n): n is TreeLabelNode => Boolean(n)).slice(0, 40);
+  return value
+    .map(walk)
+    .filter((n): n is TreeLabelNode => Boolean(n))
+    .slice(0, 40);
 }
 
 /** 级联/树选显示值。20260923-chenweihua */
 export function readPathLabels(value: unknown): string {
-  if (Array.isArray(value)) return value.map(v => String(v ?? '')).filter(Boolean).join(' / ');
+  if (Array.isArray(value))
+    return value
+      .map(v => String(v ?? ''))
+      .filter(Boolean)
+      .join(' / ');
   if (typeof value === 'string' && value.trim()) return value.trim();
   return '';
 }

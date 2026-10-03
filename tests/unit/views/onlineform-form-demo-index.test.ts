@@ -2,12 +2,12 @@
  * 表单示例测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/onlineform/demo', name: 'form-demo', component: { template: '<div>FormDemo</div>' } },
+  { path: '/onlineform/demo', name: 'form-demo', component: { template: '<div>FormDemo</div>' } }
 ];
 
 describe('表单示例 - 页面加载', () => {
@@ -151,7 +151,7 @@ describe('表单示例 - 表单数据管理', () => {
       invitees: '',
       weight: null,
       publicType: 1,
-      shareWith: null,
+      shareWith: null
     };
     formData.name = '测试';
     expect(formData.name).toBe('测试');
@@ -167,7 +167,7 @@ describe('表单示例 - 表单数据管理', () => {
       invitees: '邀评人',
       weight: 50,
       publicType: 2,
-      shareWith: ['1', '2'],
+      shareWith: ['1', '2']
     };
     const resetForm = () => {
       Object.assign(formData, {
@@ -179,7 +179,7 @@ describe('表单示例 - 表单数据管理', () => {
         invitees: '',
         weight: null,
         publicType: 1,
-        shareWith: null,
+        shareWith: null
       });
     };
     resetForm();
@@ -193,7 +193,7 @@ describe('表单示例 - 分享选项', () => {
     const shareOptions = [
       { label: '同事一', value: '4' },
       { label: '同事二', value: '5' },
-      { label: '同事三', value: '6' },
+      { label: '同事三', value: '6' }
     ];
     expect(shareOptions).toHaveLength(3);
   });

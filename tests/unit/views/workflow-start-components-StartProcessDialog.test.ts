@@ -4,9 +4,8 @@
  *
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ==================== Mock API ====================
 vi.mock('@/service/api/workflow', () => ({
@@ -211,7 +210,7 @@ describe('Workflow Start StartProcessDialog - 弹窗状态测试', () => {
   });
 
   it('应正确管理选中流程状态', () => {
-    const selectedProcess = ref<null | typeof mockProcessList.data[0]>(null);
+    const selectedProcess = ref<null | (typeof mockProcessList.data)[0]>(null);
     expect(selectedProcess.value).toBeNull();
 
     selectedProcess.value = mockProcessList.data[0];

@@ -2,7 +2,7 @@
  * usePerformanceMonitor Hook 测试
  * 测试前端性能监控功能
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('usePerformanceMonitor Hook', () => {
   beforeEach(() => {
@@ -48,7 +48,7 @@ describe('usePerformanceMonitor Hook', () => {
         cls: { good: 0.05, needsImprovement: 0.15 },
         fcp: { good: 1000, needsImprovement: 2000 },
         ttfb: { good: 500, needsImprovement: 1000 },
-        longTask: { threshold: 100 },
+        longTask: { threshold: 100 }
       };
 
       const { usePerformanceMonitor } = await import('@/composables/usePerformanceMonitor');
@@ -77,7 +77,7 @@ describe('usePerformanceMonitor Hook', () => {
         rating: 'good' as const,
         delta: 1500,
         id: 'test-id-1',
-        entries: [],
+        entries: []
       };
 
       monitor.sendToAnalytics(payload);
@@ -98,7 +98,7 @@ describe('usePerformanceMonitor Hook', () => {
         rating: 'good',
         delta: 1000,
         id: 'id-1',
-        entries: [],
+        entries: []
       });
 
       expect(monitor.reportCount).toBe(1);
@@ -115,7 +115,7 @@ describe('usePerformanceMonitor Hook', () => {
         rating: 'good' as const,
         delta: 0.05,
         id: 'test-id-2',
-        entries: [],
+        entries: []
       };
 
       monitor.sendToAnalytics(payload);
@@ -133,7 +133,7 @@ describe('usePerformanceMonitor Hook', () => {
         rating: 'good' as const,
         delta: 50,
         id: 'test-id-3',
-        entries: [],
+        entries: []
       };
 
       monitor.sendToAnalytics(payload);
@@ -157,7 +157,7 @@ describe('usePerformanceMonitor Hook', () => {
         rating: 'good',
         delta: 300,
         id: 'test-id-4',
-        entries: [],
+        entries: []
       });
 
       expect(consoleSpy).toHaveBeenCalled();
@@ -177,7 +177,7 @@ describe('usePerformanceMonitor Hook', () => {
         rating: 'good',
         delta: 1500,
         id: 'id-1',
-        entries: [],
+        entries: []
       });
 
       monitor.sendToAnalytics({
@@ -186,13 +186,13 @@ describe('usePerformanceMonitor Hook', () => {
         rating: 'needs-improvement',
         delta: 2000,
         id: 'id-2',
-        entries: [],
+        entries: []
       });
 
       const summary = monitor.getSummary();
 
-      expect(summary['LCP']).toBeDefined();
-      expect(summary['LCP'].value).toBe(2000); // 应该取最大值
+      expect(summary.LCP).toBeDefined();
+      expect(summary.LCP.value).toBe(2000); // 应该取最大值
     });
 
     it('空 metrics 时应该返回空对象', async () => {
@@ -229,7 +229,7 @@ describe('usePerformanceMonitor Hook', () => {
         rating: 'good',
         delta: 2000,
         id: 'id-1',
-        entries: [],
+        entries: []
       });
 
       expect(monitor.metrics.value[0].rating).toBe('good');
@@ -245,7 +245,7 @@ describe('usePerformanceMonitor Hook', () => {
         rating: 'needs-improvement',
         delta: 0.2,
         id: 'id-2',
-        entries: [],
+        entries: []
       });
 
       expect(monitor.metrics.value[0].rating).toBe('needs-improvement');
@@ -261,7 +261,7 @@ describe('usePerformanceMonitor Hook', () => {
         rating: 'poor',
         delta: 500,
         id: 'id-3',
-        entries: [],
+        entries: []
       });
 
       expect(monitor.metrics.value[0].rating).toBe('poor');
@@ -289,7 +289,7 @@ describe('usePerformanceMonitor Hook', () => {
     it('应该支持自定义上报端点', async () => {
       const { usePerformanceMonitor } = await import('@/composables/usePerformanceMonitor');
       const monitor = usePerformanceMonitor({
-        endpoint: 'https://analytics.example.com/report',
+        endpoint: 'https://analytics.example.com/report'
       });
 
       expect(monitor).toBeDefined();
@@ -307,7 +307,7 @@ describe('usePerformanceMonitor Hook', () => {
         rating: 'good',
         delta: 1000,
         id: 'id-1',
-        entries: [],
+        entries: []
       });
 
       monitor.sendToAnalytics({
@@ -316,7 +316,7 @@ describe('usePerformanceMonitor Hook', () => {
         rating: 'good',
         delta: 500,
         id: 'id-2',
-        entries: [],
+        entries: []
       });
 
       expect(monitor.metrics.value).toHaveLength(2);
@@ -332,7 +332,7 @@ describe('usePerformanceMonitor Hook', () => {
         rating: 'good',
         delta: 1000,
         id: 'id-1',
-        entries: [],
+        entries: []
       });
 
       monitor.sendToAnalytics({
@@ -341,13 +341,13 @@ describe('usePerformanceMonitor Hook', () => {
         rating: 'poor',
         delta: 5000,
         id: 'id-2',
-        entries: [],
+        entries: []
       });
 
       const summary = monitor.getSummary();
 
-      expect(summary['resource'].value).toBe(5000);
-      expect(summary['resource'].rating).toBe('poor');
+      expect(summary.resource.value).toBe(5000);
+      expect(summary.resource.rating).toBe('poor');
     });
   });
 });

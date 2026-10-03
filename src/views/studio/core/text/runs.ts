@@ -266,4 +266,3 @@ export function spanStyleInRange(
   }
   return acc ?? {};
 }
-

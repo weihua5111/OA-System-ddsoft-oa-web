@@ -20,8 +20,16 @@
  *
  * 20260831-陈伟华-初始版本
  */
-import { computed, type CSSProperties } from 'vue';
+import { type CSSProperties, computed } from 'vue';
 import { useGlassTheme } from '@/hooks/business/useGlassTheme';
+
+const props = withDefaults(defineProps<Props>(), {
+  dark: false,
+  blur: 12,
+  radius: '16px',
+  padding: '24px',
+  width: undefined
+});
 
 defineOptions({
   name: 'GlassCard'
@@ -39,14 +47,6 @@ interface Props {
   /** 自定义宽度 */
   width?: string;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  dark: false,
-  blur: 12,
-  radius: '16px',
-  padding: '24px',
-  width: undefined
-});
 
 const { glassStyle } = useGlassTheme(props.dark);
 
@@ -70,6 +70,9 @@ const cardStyle = computed<CSSProperties>(() => ({
   /* 确保子元素超出时被圆角裁切 */
   overflow: hidden;
   /* 平滑过渡，主题切换时更自然 */
-  transition: background 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+  transition:
+    background 0.3s ease,
+    box-shadow 0.3s ease,
+    border-color 0.3s ease;
 }
 </style>

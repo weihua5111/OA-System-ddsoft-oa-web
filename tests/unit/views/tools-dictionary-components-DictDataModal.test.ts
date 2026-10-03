@@ -4,12 +4,12 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/tools', () => ({
   fetchGetDictData: vi.fn(),
   fetchAddDictData: vi.fn(),
-  fetchUpdateDictData: vi.fn(),
+  fetchUpdateDictData: vi.fn()
 }));
 
 describe('DictDataModal - 组件初始化测试', () => {
@@ -28,7 +28,7 @@ describe('DictDataModal - 组件初始化测试', () => {
       isDefault: 'N',
       status: '0',
       sort: 0,
-      remark: '',
+      remark: ''
     };
     expect(dictData.isDefault).toBe('N');
   });
@@ -43,7 +43,7 @@ describe('DictDataModal - 组件初始化测试', () => {
     const { fetchGetDictData } = await import('@/service/api/tools');
     (fetchGetDictData as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { dictCode: 1, dictLabel: '启用' },
+      data: { dictCode: 1, dictLabel: '启用' }
     });
 
     const result = await fetchGetDictData(1);

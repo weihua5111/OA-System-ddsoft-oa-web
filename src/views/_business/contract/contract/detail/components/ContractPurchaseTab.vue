@@ -11,17 +11,57 @@
  * 6. Purchase Statistics - amount, progress
  * 7. Supplier Management - related supplier info
  */
-import { h, ref, computed, reactive } from 'vue';
+import { computed, h, reactive, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NStatistic,
+  NStep,
+  NSteps,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, FormItemRule, SelectOption } from 'naive-ui';
+import { getLocale } from '@/utils/format';
+
+const props = withDefaults(defineProps<Props>(), {
+  contractId: '',
+  contractAmount: 0,
+  canInitiate: false
+});
+
+const emit = defineEmits<{
+  (e: 'apply', data: PurchaseFormData): void;
+  (e: 'view', item: PurchaseApply): void;
+  (e: 'submitApproval', item: PurchaseApply): void;
+  (e: 'createOrder', item: PurchaseApply): void;
+  (e: 'confirmDelivery', item: PurchaseOrder): void;
+  (e: 'accept', item: DeliveryAcceptance): void;
+  (e: 'storage', item: PurchaseStorage): void;
+}>();
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import { NCard, NGrid, NGi, NButton, NIcon, NSpace, NTag, NTabs, NTabPane, NDataTable, NEmpty, NDrawer, NDrawerContent, NForm, NFormItem, NInput, NInputNumber, NSelect, NDatePicker, NPopconfirm, NAlert, NSteps, NStep, NStatistic, useMessage } from 'naive-ui';
-import type { DataTableColumns, SelectOption, FormItemRule } from 'naive-ui';
-
-
-import { getLocale } from '@/utils/format';
 
 // ==================== Type Definitions ====================
 
@@ -153,7 +193,10 @@ interface StorageFormData {
 // ==================== Constant Definitions ====================
 
 /** Purchase status mapping */
-const PURCHASE_STATUS_MAP: Record<PurchaseStatus, { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }> = {
+const PURCHASE_STATUS_MAP: Record<
+  PurchaseStatus,
+  { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }
+> = {
   draft: { label: 'Draft', type: 'default' },
   pending: { label: 'Pending Approval', type: 'warning' },
   approved: { label: 'Approved', type: 'success' },
@@ -164,7 +207,10 @@ const PURCHASE_STATUS_MAP: Record<PurchaseStatus, { label: string; type: 'defaul
 };
 
 /** Quality check status mapping */
-const QUALITY_STATUS_MAP: Record<QualityCheckStatus, { label: string; type: 'default' | 'warning' | 'success' | 'error' }> = {
+const QUALITY_STATUS_MAP: Record<
+  QualityCheckStatus,
+  { label: string; type: 'default' | 'warning' | 'success' | 'error' }
+> = {
   pending: { label: 'Pending', type: 'warning' },
   passed: { label: 'Passed', type: 'success' },
   rejected: { label: 'Rejected', type: 'error' }
@@ -189,22 +235,6 @@ interface Props {
   /** Whether can initiate purchase */
   canInitiate?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  contractId: '',
-  contractAmount: 0,
-  canInitiate: false
-});
-
-const emit = defineEmits<{
-  (e: 'apply', data: PurchaseFormData): void;
-  (e: 'view', item: PurchaseApply): void;
-  (e: 'submitApproval', item: PurchaseApply): void;
-  (e: 'createOrder', item: PurchaseApply): void;
-  (e: 'confirmDelivery', item: PurchaseOrder): void;
-  (e: 'accept', item: DeliveryAcceptance): void;
-  (e: 'storage', item: PurchaseStorage): void;
-}>();
 
 // ==================== Reactive Data ====================
 
@@ -379,11 +409,15 @@ const applyColumns = computed<DataTableColumns<PurchaseApply>>(() => [
     align: 'center',
     render(row) {
       const statusInfo = PURCHASE_STATUS_MAP[row.status];
-      return h(NTag, {
-        type: statusInfo.type,
-        size: 'small',
-        round: true
-      }, { default: () => statusInfo.label });
+      return h(
+        NTag,
+        {
+          type: statusInfo.type,
+          size: 'small',
+          round: true
+        },
+        { default: () => statusInfo.label }
+      );
     }
   },
   {
@@ -402,40 +436,52 @@ const applyColumns = computed<DataTableColumns<PurchaseApply>>(() => [
     fixed: 'right',
     render(row) {
       const actions: unknown[] = [
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          text: true,
-          onClick: () => handleViewApply(row)
-        }, {
-          default: () => 'View'
-        })
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            text: true,
+            onClick: () => handleViewApply(row)
+          },
+          {
+            default: () => 'View'
+          }
+        )
       ];
 
       if (row.status === 'draft') {
         actions.push(
-          h(NButton, {
-            size: 'small',
-            type: 'info',
-            text: true,
-            onClick: () => handleSubmitApproval(row)
-          }, {
-            default: () => 'Submit',
-            icon: () => h(NIcon, { component: SendOutline, size: 14 })
-          })
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'info',
+              text: true,
+              onClick: () => handleSubmitApproval(row)
+            },
+            {
+              default: () => 'Submit',
+              icon: () => h(NIcon, { component: SendOutline, size: 14 })
+            }
+          )
         );
       }
 
       if (row.status === 'approved') {
         actions.push(
-          h(NButton, {
-            size: 'small',
-            type: 'success',
-            text: true,
-            onClick: () => handleCreateOrder(row)
-          }, {
-            default: () => 'Order'
-          })
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'success',
+              text: true,
+              onClick: () => handleCreateOrder(row)
+            },
+            {
+              default: () => 'Order'
+            }
+          )
         );
       }
 
@@ -494,11 +540,15 @@ const orderColumns = computed<DataTableColumns<PurchaseOrder>>(() => [
     align: 'center',
     render(row) {
       const statusInfo = QUALITY_STATUS_MAP[row.qualityCheck];
-      return h(NTag, {
-        type: statusInfo.type,
-        size: 'small',
-        round: true
-      }, { default: () => statusInfo.label });
+      return h(
+        NTag,
+        {
+          type: statusInfo.type,
+          size: 'small',
+          round: true
+        },
+        { default: () => statusInfo.label }
+      );
     }
   },
   {
@@ -508,11 +558,15 @@ const orderColumns = computed<DataTableColumns<PurchaseOrder>>(() => [
     align: 'center',
     render(row) {
       const statusInfo = PURCHASE_STATUS_MAP[row.status];
-      return h(NTag, {
-        type: statusInfo.type,
-        size: 'small',
-        round: true
-      }, { default: () => statusInfo.label });
+      return h(
+        NTag,
+        {
+          type: statusInfo.type,
+          size: 'small',
+          round: true
+        },
+        { default: () => statusInfo.label }
+      );
     }
   },
   {
@@ -522,26 +576,34 @@ const orderColumns = computed<DataTableColumns<PurchaseOrder>>(() => [
     fixed: 'right',
     render(row) {
       const actions: unknown[] = [
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          text: true,
-          onClick: () => handleViewOrder(row)
-        }, {
-          default: () => 'View'
-        })
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            text: true,
+            onClick: () => handleViewOrder(row)
+          },
+          {
+            default: () => 'View'
+          }
+        )
       ];
 
       if (row.status === 'ordered') {
         actions.push(
-          h(NButton, {
-            size: 'small',
-            type: 'success',
-            text: true,
-            onClick: () => handleConfirmDelivery(row)
-          }, {
-            default: () => 'Deliver'
-          })
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'success',
+              text: true,
+              onClick: () => handleConfirmDelivery(row)
+            },
+            {
+              default: () => 'Deliver'
+            }
+          )
         );
       }
 
@@ -616,11 +678,15 @@ const acceptanceColumns = computed<DataTableColumns<DeliveryAcceptance>>(() => [
     align: 'center',
     render(row) {
       const statusInfo = QUALITY_STATUS_MAP[row.qualityCheck];
-      return h(NTag, {
-        type: statusInfo.type,
-        size: 'small',
-        round: true
-      }, { default: () => statusInfo.label });
+      return h(
+        NTag,
+        {
+          type: statusInfo.type,
+          size: 'small',
+          round: true
+        },
+        { default: () => statusInfo.label }
+      );
     }
   },
   {
@@ -630,26 +696,34 @@ const acceptanceColumns = computed<DataTableColumns<DeliveryAcceptance>>(() => [
     fixed: 'right',
     render(row) {
       const actions: unknown[] = [
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          text: true,
-          onClick: () => handleViewAcceptance(row)
-        }, {
-          default: () => 'View'
-        })
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            text: true,
+            onClick: () => handleViewAcceptance(row)
+          },
+          {
+            default: () => 'View'
+          }
+        )
       ];
 
       if (row.qualityCheck === 'passed' && row.status !== 'warehoused') {
         actions.push(
-          h(NButton, {
-            size: 'small',
-            type: 'success',
-            text: true,
-            onClick: () => handleStorage(row)
-          }, {
-            default: () => 'Storage'
-          })
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'success',
+              text: true,
+              onClick: () => handleStorage(row)
+            },
+            {
+              default: () => 'Storage'
+            }
+          )
         );
       }
 
@@ -719,14 +793,18 @@ const storageColumns = computed<DataTableColumns<PurchaseStorage>>(() => [
     width: 120,
     fixed: 'right',
     render(row) {
-      return h(NButton, {
-        size: 'small',
-        type: 'primary',
-        text: true,
-        onClick: () => handleViewStorage(row)
-      }, {
-        default: () => 'View'
-      });
+      return h(
+        NButton,
+        {
+          size: 'small',
+          type: 'primary',
+          text: true,
+          onClick: () => handleViewStorage(row)
+        },
+        {
+          default: () => 'View'
+        }
+      );
     }
   }
 ]);
@@ -769,11 +847,15 @@ const supplierColumns = computed<DataTableColumns<Supplier>>(() => [
     width: 100,
     align: 'center',
     render(row) {
-      return h(NTag, {
-        type: row.status === 'active' ? 'success' : 'default',
-        size: 'small',
-        round: true
-      }, { default: () => row.status === 'active' ? 'Active' : 'Inactive' });
+      return h(
+        NTag,
+        {
+          type: row.status === 'active' ? 'success' : 'default',
+          size: 'small',
+          round: true
+        },
+        { default: () => (row.status === 'active' ? 'Active' : 'Inactive') }
+      );
     }
   },
   {
@@ -782,22 +864,34 @@ const supplierColumns = computed<DataTableColumns<Supplier>>(() => [
     width: 120,
     fixed: 'right',
     render(row) {
-      return h(NSpace, { size: 'small' }, {
-        default: () => [
-          h(NButton, {
-            size: 'small',
-            type: 'primary',
-            text: true,
-            onClick: () => handleViewSupplier(row)
-          }, { default: () => 'View' }),
-          h(NButton, {
-            size: 'small',
-            type: 'info',
-            text: true,
-            onClick: () => handleSelectSupplier(row)
-          }, { default: () => 'Select' })
-        ]
-      });
+      return h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => [
+            h(
+              NButton,
+              {
+                size: 'small',
+                type: 'primary',
+                text: true,
+                onClick: () => handleViewSupplier(row)
+              },
+              { default: () => 'View' }
+            ),
+            h(
+              NButton,
+              {
+                size: 'small',
+                type: 'info',
+                text: true,
+                onClick: () => handleSelectSupplier(row)
+              },
+              { default: () => 'Select' }
+            )
+          ]
+        }
+      );
     }
   }
 ]);
@@ -1164,11 +1258,7 @@ function handleStorageSubmit() {
             </NGi>
             <NGi>
               <NFormItem label="Unit" path="unit">
-                <NSelect
-                  v-model:value="applyForm.unit"
-                  :options="UNIT_OPTIONS"
-                  placeholder="Select unit"
-                />
+                <NSelect v-model:value="applyForm.unit" :options="UNIT_OPTIONS" placeholder="Select unit" />
               </NFormItem>
             </NGi>
           </NGrid>
@@ -1223,7 +1313,7 @@ function handleStorageSubmit() {
         <template #header>
           <div class="drawer-header">
             <span>Order Details</span>
-            <NTag v-if="currentOrder" type="info" size="small" style="margin-left: 12px;">
+            <NTag v-if="currentOrder" type="info" size="small" style="margin-left: 12px">
               {{ currentOrder.orderNo }}
             </NTag>
           </div>
@@ -1232,7 +1322,12 @@ function handleStorageSubmit() {
         <div v-if="currentOrder" class="order-detail">
           <!-- Order Status Steps -->
           <NCard title="Order Progress" :bordered="false" size="small" class="detail-card">
-            <NSteps :current="['draft', 'pending', 'approved', 'ordered', 'delivered', 'warehoused'].indexOf(currentOrder.status)" vertical>
+            <NSteps
+              :current="
+                ['draft', 'pending', 'approved', 'ordered', 'delivered', 'warehoused'].indexOf(currentOrder.status)
+              "
+              vertical
+            >
               <NStep title="Draft" description="Order created" />
               <NStep title="Pending" description="Waiting for approval" />
               <NStep title="Approved" description="Order approved" />
@@ -1306,7 +1401,7 @@ function handleStorageSubmit() {
               <span class="info-label">Content</span>
               <span class="info-value">{{ currentOrder.content }}</span>
             </div>
-            <div class="info-item" style="margin-top: 12px;">
+            <div class="info-item" style="margin-top: 12px">
               <span class="info-label">Quantity</span>
               <span class="info-value">{{ currentOrder.quantity }} {{ currentOrder.unit }}</span>
             </div>
@@ -1317,7 +1412,11 @@ function handleStorageSubmit() {
           <div class="drawer-footer">
             <NSpace justify="end">
               <NButton @click="orderDrawerVisible = false">Close</NButton>
-              <NButton v-if="currentOrder?.status === 'ordered'" type="success" @click="handleConfirmDelivery(currentOrder!)">
+              <NButton
+                v-if="currentOrder?.status === 'ordered'"
+                type="success"
+                @click="handleConfirmDelivery(currentOrder!)"
+              >
                 Confirm Delivery
               </NButton>
             </NSpace>
@@ -1332,7 +1431,7 @@ function handleStorageSubmit() {
         <template #header>
           <div class="drawer-header">
             <span>Acceptance Details</span>
-            <NTag v-if="currentAcceptance" type="info" size="small" style="margin-left: 12px;">
+            <NTag v-if="currentAcceptance" type="info" size="small" style="margin-left: 12px">
               {{ currentAcceptance.acceptanceNo }}
             </NTag>
           </div>
@@ -1398,7 +1497,7 @@ function handleStorageSubmit() {
                 {{ QUALITY_STATUS_MAP[currentAcceptance.qualityCheck]?.label || currentAcceptance.qualityCheck }}
               </NTag>
             </div>
-            <div v-if="currentAcceptance.inspector" class="info-item" style="margin-top: 12px;">
+            <div v-if="currentAcceptance.inspector" class="info-item" style="margin-top: 12px">
               <span class="info-label">Inspector</span>
               <span class="info-value">{{ currentAcceptance.inspector }}</span>
             </div>
@@ -1431,28 +1530,20 @@ function handleStorageSubmit() {
           </div>
         </template>
 
-        <NForm
-          ref="storageFormRef"
-          :model="storageForm"
-          label-placement="top"
-          require-mark-placement="right-hanging"
-        >
+        <NForm ref="storageFormRef" :model="storageForm" label-placement="top" require-mark-placement="right-hanging">
           <NCard title="Acceptance Reference" :bordered="false" size="small" class="detail-card">
             <div v-if="currentAcceptance" class="info-item">
               <span class="info-label">Content</span>
               <span class="info-value">{{ currentAcceptance.content }}</span>
             </div>
-            <div v-if="currentAcceptance" class="info-item" style="margin-top: 12px;">
+            <div v-if="currentAcceptance" class="info-item" style="margin-top: 12px">
               <span class="info-label">Accepted Quantity</span>
               <span class="info-value">{{ currentAcceptance.acceptedQuantity ?? 0 }}</span>
             </div>
           </NCard>
 
           <NFormItem label="Warehouse" path="warehouse">
-            <NInput
-              v-model:value="storageForm.warehouse"
-              placeholder="Please enter warehouse location"
-            />
+            <NInput v-model:value="storageForm.warehouse" placeholder="Please enter warehouse location" />
           </NFormItem>
 
           <NFormItem label="Storage Quantity" path="storageQuantity">
@@ -1497,7 +1588,7 @@ function handleStorageSubmit() {
           </div>
         </template>
 
-        <NAlert type="info" :bordered="false" style="margin-bottom: 16px;">
+        <NAlert type="info" :bordered="false" style="margin-bottom: 16px">
           Manage suppliers for purchase. Click "Select" to use a supplier in your purchase application.
         </NAlert>
 
@@ -1541,7 +1632,9 @@ function handleStorageSubmit() {
 
 .stat-card {
   text-align: center;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .stat-card:hover {

@@ -1,132 +1,8 @@
-<template>
-  <div class="search-result-container">
-    <!-- 搜索头部 -->
-    <div class="search-header">
-      <div class="search-info">
-        <span class="keyword">"{{ keyword }}"</span>
-        <span class="result-count">找到 {{ totalCount }} 条相关结果</span>
-      </div>
-      <!-- 筛选条件 -->
-      <div class="filter-tags" v-if="hasFilters">
-        <n-tag
-          v-for="(tag, index) in filterTags"
-          :key="index"
-          closable
-          @close="removeFilter(tag)"
-        >
-          {{ tag.label }}: {{ tag.value }}
-        </n-tag>
-        <n-button text size="small" @click="clearFilters">清除筛选</n-button>
-      </div>
-    </div>
-
-    <!-- 排序和视图切换 -->
-    <div class="list-toolbar">
-      <div class="sort-options">
-        <span class="sort-label">排序：</span>
-        <n-radio-group v-model:value="orderBy" @update:value="handleOrderChange">
-          <n-radio-button value="relevance">相关度</n-radio-button>
-          <n-radio-button value="latest">最新发布</n-radio-button>
-          <n-radio-button value="deadline">即将截止</n-radio-button>
-          <n-radio-button value="budget">金额最高</n-radio-button>
-        </n-radio-group>
-      </div>
-    </div>
-
-    <!-- 搜索结果 -->
-    <div class="search-content" v-loading="loading">
-      <!-- 结果列表 -->
-      <div class="result-list" v-if="resultList.length > 0">
-        <div
-          v-for="item in resultList"
-          :key="item.id"
-          class="result-item"
-          @click="handleItemClick(item)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <div class="item-header">
-            <n-tag :type="getStatusType(item.status)" size="small">
-              {{ getStatusText(item.status) }}
-            </n-tag>
-            <span class="item-time">{{ formatDate(item.createTime) }}</span>
-          </div>
-          <h3 class="item-title">{{ item.tenderTitle }}</h3>
-          <div class="item-meta">
-            <span class="meta-item">
-              <n-icon size="14" aria-hidden="true"><NIcon aria-hidden="true"><LocationOutline /></NIcon></n-icon>
-              {{ item.region || '全国' }}
-            </span>
-            <span class="meta-item">
-              <n-icon size="14" aria-hidden="true"><NIcon aria-hidden="true"><BusinessOutline /></NIcon></n-icon>
-              {{ item.industry || '-' }}
-            </span>
-            <span class="meta-item budget">
-              <n-icon size="14" aria-hidden="true"><NIcon aria-hidden="true"><CashOutline /></NIcon></n-icon>
-              {{ item.budgetAmount ? `¥${formatMoney(item.budgetAmount)}` : '面议' }}
-            </span>
-            <span class="meta-item deadline">
-              <n-icon size="14" aria-hidden="true"><NIcon aria-hidden="true"><CalendarOutline /></NIcon></n-icon>
-              截止: {{ item.deadline || '长期' }}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <!-- 空状态 -->
-      <n-empty v-else-if="!loading" description="未找到相关招标信息" class="empty-state">
-        <template #extra>
-          <p>试试其他关键词或调整筛选条件</p>
-          <n-button type="primary" @click="goToHome">返回首页</n-button>
-        </template>
-      </n-empty>
-
-      <!-- 分页 -->
-      <div class="pagination" v-if="totalCount > pageSize">
-        <n-pagination
-          v-model:page="pageNo"
-          :page-count="totalPages"
-          :page-slot="7"
-          show-quick-jumper
-          @update:page="handlePageChange"
-        />
-      </div>
-    </div>
-
-    <!-- 相关搜索推荐 -->
-    <n-card class="related-search" :bordered="false" v-if="relatedSearches.length > 0">
-      <template #header>
-        <div class="card-header">
-          <n-icon size="18" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><SearchOutline /></NIcon></n-icon>
-          <span>相关搜索</span>
-        </div>
-      </template>
-      <div class="related-tags">
-        <n-tag
-          v-for="tag in relatedSearches"
-          :key="tag"
-          :bordered="false"
-          type="info"
-          class="related-tag"
-          @click="handleRelatedSearch(tag)"
-        >
-          {{ tag }}
-        </n-tag>
-      </div>
-    </n-card>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { NCard, NTag, NIcon, NButton, NEmpty, NPagination, NRadioGroup, NRadioButton } from 'naive-ui';
-
-import {
-  SearchOutline,
-  CalendarOutline,
-  BusinessOutline,
-  CashOutline,
-  LocationOutline
-} from '@vicons/ionicons5';;;
+import { computed, onMounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { NButton, NCard, NEmpty, NIcon, NPagination, NRadioButton, NRadioGroup, NTag } from 'naive-ui';
+import { BusinessOutline, CalendarOutline, CashOutline, LocationOutline, SearchOutline } from '@vicons/ionicons5';
 import { fetchTenderList } from '@/service/api/market';
 import type { TenderItem } from '@/service/api/market';
 import { getLocale } from '@/utils/format';
@@ -153,8 +29,16 @@ const totalPages = computed(() => Math.ceil(totalCount.value / pageSize.value));
 
 // 相关搜索
 const relatedSearches = ref([
-  '智慧城市', '政府采购', 'IT服务', '工程建设', '咨询服务',
-  '设备采购', '系统集成', '软件开发', '运维服务', '数据治理'
+  '智慧城市',
+  '政府采购',
+  'IT服务',
+  '工程建设',
+  '咨询服务',
+  '设备采购',
+  '系统集成',
+  '软件开发',
+  '运维服务',
+  '数据治理'
 ]);
 
 // 筛选标签
@@ -261,13 +145,17 @@ const formatMoney = (amount: number) => {
 };
 
 // 监听路由参数变化
-watch(() => route.query.keyword, (newKeyword) => {
-  if (newKeyword) {
-    keyword.value = newKeyword as string;
-    pageNo.value = 1;
-    loadResults();
-  }
-}, { immediate: true });
+watch(
+  () => route.query.keyword,
+  newKeyword => {
+    if (newKeyword) {
+      keyword.value = newKeyword as string;
+      pageNo.value = 1;
+      loadResults();
+    }
+  },
+  { immediate: true }
+);
 
 // 初始化
 onMounted(() => {
@@ -277,6 +165,132 @@ onMounted(() => {
   loadResults();
 });
 </script>
+
+<template>
+  <div class="search-result-container">
+    <!-- 搜索头部 -->
+    <div class="search-header">
+      <div class="search-info">
+        <span class="keyword">"{{ keyword }}"</span>
+        <span class="result-count">找到 {{ totalCount }} 条相关结果</span>
+      </div>
+      <!-- 筛选条件 -->
+      <div v-if="hasFilters" class="filter-tags">
+        <NTag v-for="(tag, index) in filterTags" :key="index" closable @close="removeFilter(tag)">
+          {{ tag.label }}: {{ tag.value }}
+        </NTag>
+        <NButton text size="small" @click="clearFilters">清除筛选</NButton>
+      </div>
+    </div>
+
+    <!-- 排序和视图切换 -->
+    <div class="list-toolbar">
+      <div class="sort-options">
+        <span class="sort-label">排序：</span>
+        <NRadioGroup v-model:value="orderBy" @update:value="handleOrderChange">
+          <NRadioButton value="relevance">相关度</NRadioButton>
+          <NRadioButton value="latest">最新发布</NRadioButton>
+          <NRadioButton value="deadline">即将截止</NRadioButton>
+          <NRadioButton value="budget">金额最高</NRadioButton>
+        </NRadioGroup>
+      </div>
+    </div>
+
+    <!-- 搜索结果 -->
+    <div v-loading="loading" class="search-content">
+      <!-- 结果列表 -->
+      <div v-if="resultList.length > 0" class="result-list">
+        <div
+          v-for="item in resultList"
+          :key="item.id"
+          class="result-item"
+          role="button"
+          tabindex="0"
+          @click="handleItemClick(item)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <div class="item-header">
+            <NTag :type="getStatusType(item.status)" size="small">
+              {{ getStatusText(item.status) }}
+            </NTag>
+            <span class="item-time">{{ formatDate(item.createTime) }}</span>
+          </div>
+          <h3 class="item-title">{{ item.tenderTitle }}</h3>
+          <div class="item-meta">
+            <span class="meta-item">
+              <NIcon size="14" aria-hidden="true">
+                <NIcon aria-hidden="true"><LocationOutline /></NIcon>
+              </NIcon>
+              {{ item.region || '全国' }}
+            </span>
+            <span class="meta-item">
+              <NIcon size="14" aria-hidden="true">
+                <NIcon aria-hidden="true"><BusinessOutline /></NIcon>
+              </NIcon>
+              {{ item.industry || '-' }}
+            </span>
+            <span class="meta-item budget">
+              <NIcon size="14" aria-hidden="true">
+                <NIcon aria-hidden="true"><CashOutline /></NIcon>
+              </NIcon>
+              {{ item.budgetAmount ? `¥${formatMoney(item.budgetAmount)}` : '面议' }}
+            </span>
+            <span class="meta-item deadline">
+              <NIcon size="14" aria-hidden="true">
+                <NIcon aria-hidden="true"><CalendarOutline /></NIcon>
+              </NIcon>
+              截止: {{ item.deadline || '长期' }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 空状态 -->
+      <NEmpty v-else-if="!loading" description="未找到相关招标信息" class="empty-state">
+        <template #extra>
+          <p>试试其他关键词或调整筛选条件</p>
+          <NButton type="primary" @click="goToHome">返回首页</NButton>
+        </template>
+      </NEmpty>
+
+      <!-- 分页 -->
+      <div v-if="totalCount > pageSize" class="pagination">
+        <NPagination
+          v-model:page="pageNo"
+          :page-count="totalPages"
+          :page-slot="7"
+          show-quick-jumper
+          @update:page="handlePageChange"
+        />
+      </div>
+    </div>
+
+    <!-- 相关搜索推荐 -->
+    <NCard v-if="relatedSearches.length > 0" class="related-search" :bordered="false">
+      <template #header>
+        <div class="card-header">
+          <NIcon size="18" color="#667eea" aria-hidden="true">
+            <NIcon aria-hidden="true"><SearchOutline /></NIcon>
+          </NIcon>
+          <span>相关搜索</span>
+        </div>
+      </template>
+      <div class="related-tags">
+        <NTag
+          v-for="tag in relatedSearches"
+          :key="tag"
+          :bordered="false"
+          type="info"
+          class="related-tag"
+          @click="handleRelatedSearch(tag)"
+        >
+          {{ tag }}
+        </NTag>
+      </div>
+    </NCard>
+  </div>
+</template>
 
 <style scoped>
 .search-result-container {
@@ -352,7 +366,13 @@ onMounted(() => {
   background: #f9fafb;
   border-radius: 12px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   border: 1px solid transparent;
 }
 
@@ -441,7 +461,13 @@ onMounted(() => {
 
 .related-tag {
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .related-tag:hover {

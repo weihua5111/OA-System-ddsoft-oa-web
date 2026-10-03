@@ -18,26 +18,32 @@
  * - 界面布局与UI设计与j前端一致
  */
 import { defineOptions } from 'vue';
-import { ref, reactive, onMounted } from 'vue';
-import { NModal, NForm, NFormItem, NInputNumber, NInput, NButton, NSelect, NSpin, useMessage } from 'naive-ui';
+import { onMounted, reactive, ref } from 'vue';
+import { watch } from 'vue';
+import { NButton, NForm, NFormItem, NInput, NInputNumber, NModal, NSelect, NSpin, useMessage } from 'naive-ui';
 import type { SelectOption } from 'naive-ui';
-
-
-;;;
-import Icon from '@/components/common/Icon.vue';
 import {
-  fetchGetWorkNameExpression,
-  fetchSaveWorkNameExpressionV2,
+  type WorkNameExpressionDTO,
   fetchGetModelSteps,
   fetchGetStepSetting,
-  type WorkNameExpressionDTO
+  fetchGetWorkNameExpression,
+  fetchSaveWorkNameExpressionV2
 } from '@/service/api/workflow';
 import {
+  buildStepSettingIndex,
   extractFormListFromStepSet,
-  normalizeFormList,
   loadFormFieldsForForm,
-  buildStepSettingIndex
+  normalizeFormList
 } from '@/composables/useStepFormFieldCascade';
+import Icon from '@/components/common/Icon.vue';
+
+const props = withDefaults(defineProps<Props>(), {
+  procVersion: 1
+});
+
+const emit = defineEmits<Emits>();
+
+// ==================== 监听器 ====================
 
 defineOptions({ name: 'WorkNameExpressionModal' });
 
@@ -54,11 +60,6 @@ interface Emits {
   (e: 'success'): void;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  procVersion: 1
-});
-const emit = defineEmits<Emits>();
-
 // ==================== 状态 ====================
 const message = useMessage();
 const loading = ref(false);
@@ -67,9 +68,9 @@ const submitting = ref(false);
 // 表单数据 - 与j前端完全一致
 const formData = reactive<WorkNameExpressionDTO>({
   definitionId: '',
-  autoBeginNumber: 1,          // 自动编号计数器起始值
-  autoNumberLength: 0,         // 自动编号显示长度
-  workNameExpression: ''        // 自动工作名称表达式
+  autoBeginNumber: 1, // 自动编号计数器起始值
+  autoNumberLength: 0, // 自动编号显示长度
+  workNameExpression: '' // 自动工作名称表达式
 });
 
 // 步骤列表 - 对应j前端 allSteps
@@ -314,11 +315,11 @@ function insertFormFieldExpression() {
     formData.workNameExpression = '';
   }
 
-  const fieldExpression = stepVal.value + '#' + formVal.value + '#' + formFieldVal.value;
-  const upperFieldExpression = '{' + fieldExpression.toUpperCase() + '}';
+  const fieldExpression = `${stepVal.value}#${formVal.value}#${formFieldVal.value}`;
+  const upperFieldExpression = `{${fieldExpression.toUpperCase()}}`;
 
   // 检查是否已存在
-  if (formData.workNameExpression.indexOf(upperFieldExpression) >= 0) {
+  if (formData.workNameExpression.includes(upperFieldExpression)) {
     message.error('表单字段已存在，请选择其它表单字段');
     return;
   }
@@ -326,21 +327,21 @@ function insertFormFieldExpression() {
   formData.workNameExpression += upperFieldExpression;
 }
 
-// ==================== 监听器 ====================
-import { watch } from 'vue';
-
-watch(() => props.visible, (newVal) => {
-  if (newVal) {
-    // 重置状态
-    stepVal.value = '';
-    formList.value = [];
-    formVal.value = '';
-    stepAllFormFieldList.length = 0;
-    formFieldList.value = [];
-    formFieldVal.value = '';
-    loadData();
+watch(
+  () => props.visible,
+  newVal => {
+    if (newVal) {
+      // 重置状态
+      stepVal.value = '';
+      formList.value = [];
+      formVal.value = '';
+      stepAllFormFieldList.length = 0;
+      formFieldList.value = [];
+      formFieldVal.value = '';
+      loadData();
+    }
   }
-});
+);
 </script>
 
 <template>
@@ -357,29 +358,16 @@ watch(() => props.visible, (newVal) => {
     @close="handleClose"
   >
     <NSpin :show="loading">
-      <NForm
-        label-placement="left"
-        label-width="180"
-      >
+      <NForm label-placement="left" label-width="180">
         <!-- 自动编号计数器起始值 -->
         <NFormItem label="自动编号计数器起始值">
-          <NInputNumber
-            v-model:value="formData.autoBeginNumber"
-            :min="1"
-            :max="100"
-            style="width: 200px"
-          />
+          <NInputNumber v-model:value="formData.autoBeginNumber" :min="1" :max="100" style="width: 200px" />
           <span style="color: #ff4d4f; margin-left: 8px">表示从什么数值开始计数</span>
         </NFormItem>
 
         <!-- 自动编号显示长度 -->
         <NFormItem label="自动编号显示长度">
-          <NInputNumber
-            v-model:value="formData.autoNumberLength"
-            :min="0"
-            :max="100"
-            style="width: 200px"
-          />
+          <NInputNumber v-model:value="formData.autoNumberLength" :min="0" :max="100" style="width: 200px" />
           <span style="color: #ff4d4f; margin-left: 8px">为0表示按实际编号位数显示</span>
         </NFormItem>
 
@@ -400,26 +388,16 @@ watch(() => props.visible, (newVal) => {
             <!-- 第一行：年、月 -->
             <div class="helper-row">
               <span class="helper-item">
-                <span class="helper-label">{Y}</span>：表示年
-                <NButton
-                  text
-                  type="primary"
-                  size="small"
-                  style="margin-left: 8px"
-                  @click="insertExpression('{Y}')"
-                >
+                <span class="helper-label">{Y}</span>
+                ：表示年
+                <NButton text type="primary" size="small" style="margin-left: 8px" @click="insertExpression('{Y}')">
                   插入年
                 </NButton>
               </span>
               <span class="helper-item">
-                <span class="helper-label">{M}</span>：表示月
-                <NButton
-                  text
-                  type="primary"
-                  size="small"
-                  style="margin-left: 8px"
-                  @click="insertExpression('{M}')"
-                >
+                <span class="helper-label">{M}</span>
+                ：表示月
+                <NButton text type="primary" size="small" style="margin-left: 8px" @click="insertExpression('{M}')">
                   插入月
                 </NButton>
               </span>
@@ -428,26 +406,16 @@ watch(() => props.visible, (newVal) => {
             <!-- 第二行：日、时 -->
             <div class="helper-row">
               <span class="helper-item">
-                <span class="helper-label">{D}</span>：表示日
-                <NButton
-                  text
-                  type="primary"
-                  size="small"
-                  style="margin-left: 8px"
-                  @click="insertExpression('{D}')"
-                >
+                <span class="helper-label">{D}</span>
+                ：表示日
+                <NButton text type="primary" size="small" style="margin-left: 8px" @click="insertExpression('{D}')">
                   插入日
                 </NButton>
               </span>
               <span class="helper-item">
-                <span class="helper-label">{H}</span>：表示时
-                <NButton
-                  text
-                  type="primary"
-                  size="small"
-                  style="margin-left: 8px"
-                  @click="insertExpression('{H}')"
-                >
+                <span class="helper-label">{H}</span>
+                ：表示时
+                <NButton text type="primary" size="small" style="margin-left: 8px" @click="insertExpression('{H}')">
                   插入时
                 </NButton>
               </span>
@@ -456,26 +424,16 @@ watch(() => props.visible, (newVal) => {
             <!-- 第三行：分、秒 -->
             <div class="helper-row">
               <span class="helper-item">
-                <span class="helper-label">{I}</span>：表示分
-                <NButton
-                  text
-                  type="primary"
-                  size="small"
-                  style="margin-left: 8px"
-                  @click="insertExpression('{I}')"
-                >
+                <span class="helper-label">{I}</span>
+                ：表示分
+                <NButton text type="primary" size="small" style="margin-left: 8px" @click="insertExpression('{I}')">
                   插入分
                 </NButton>
               </span>
               <span class="helper-item">
-                <span class="helper-label">{S}</span>：表示秒
-                <NButton
-                  text
-                  type="primary"
-                  size="small"
-                  style="margin-left: 8px"
-                  @click="insertExpression('{S}')"
-                >
+                <span class="helper-label">{S}</span>
+                ：表示秒
+                <NButton text type="primary" size="small" style="margin-left: 8px" @click="insertExpression('{S}')">
                   插入秒
                 </NButton>
               </span>
@@ -484,26 +442,16 @@ watch(() => props.visible, (newVal) => {
             <!-- 第四行：用户姓名、角色 -->
             <div class="helper-row">
               <span class="helper-item">
-                <span class="helper-label">{U}</span>：表示用户姓名
-                <NButton
-                  text
-                  type="primary"
-                  size="small"
-                  style="margin-left: 8px"
-                  @click="insertExpression('{U}')"
-                >
+                <span class="helper-label">{U}</span>
+                ：表示用户姓名
+                <NButton text type="primary" size="small" style="margin-left: 8px" @click="insertExpression('{U}')">
                   插入用户姓名
                 </NButton>
               </span>
               <span class="helper-item">
-                <span class="helper-label">{R}</span>：表示角色
-                <NButton
-                  text
-                  type="primary"
-                  size="small"
-                  style="margin-left: 8px"
-                  @click="insertExpression('{R}')"
-                >
+                <span class="helper-label">{R}</span>
+                ：表示角色
+                <NButton text type="primary" size="small" style="margin-left: 8px" @click="insertExpression('{R}')">
                   插入角色
                 </NButton>
               </span>
@@ -512,26 +460,16 @@ watch(() => props.visible, (newVal) => {
             <!-- 第五行：短部门、长部门 -->
             <div class="helper-row">
               <span class="helper-item">
-                <span class="helper-label">{SD}</span>：表示短部门
-                <NButton
-                  text
-                  type="primary"
-                  size="small"
-                  style="margin-left: 8px"
-                  @click="insertExpression('{SD}')"
-                >
+                <span class="helper-label">{SD}</span>
+                ：表示短部门
+                <NButton text type="primary" size="small" style="margin-left: 8px" @click="insertExpression('{SD}')">
                   插入短部门
                 </NButton>
               </span>
               <span class="helper-item">
-                <span class="helper-label">{LD}</span>：表示长部门
-                <NButton
-                  text
-                  type="primary"
-                  size="small"
-                  style="margin-left: 8px"
-                  @click="insertExpression('{LD}')"
-                >
+                <span class="helper-label">{LD}</span>
+                ：表示长部门
+                <NButton text type="primary" size="small" style="margin-left: 8px" @click="insertExpression('{LD}')">
                   插入长部门
                 </NButton>
               </span>
@@ -540,26 +478,16 @@ watch(() => props.visible, (newVal) => {
             <!-- 第六行：业务名、业务分类名称 -->
             <div class="helper-row">
               <span class="helper-item">
-                <span class="helper-label">{F}</span>：表示业务名
-                <NButton
-                  text
-                  type="primary"
-                  size="small"
-                  style="margin-left: 8px"
-                  @click="insertExpression('{F}')"
-                >
+                <span class="helper-label">{F}</span>
+                ：表示业务名
+                <NButton text type="primary" size="small" style="margin-left: 8px" @click="insertExpression('{F}')">
                   插入业务名
                 </NButton>
               </span>
               <span class="helper-item">
-                <span class="helper-label">{FS}</span>：表示业务分类名称
-                <NButton
-                  text
-                  type="primary"
-                  size="small"
-                  style="margin-left: 8px"
-                  @click="insertExpression('{FS}')"
-                >
+                <span class="helper-label">{FS}</span>
+                ：表示业务分类名称
+                <NButton text type="primary" size="small" style="margin-left: 8px" @click="insertExpression('{FS}')">
                   插入业务分类名称
                 </NButton>
               </span>
@@ -568,26 +496,16 @@ watch(() => props.visible, (newVal) => {
             <!-- 第七行：流水号、步骤名称 -->
             <div class="helper-row">
               <span class="helper-item">
-                <span class="helper-label">{RUN}</span>：表示流水号
-                <NButton
-                  text
-                  type="primary"
-                  size="small"
-                  style="margin-left: 8px"
-                  @click="insertExpression('{RUN}')"
-                >
+                <span class="helper-label">{RUN}</span>
+                ：表示流水号
+                <NButton text type="primary" size="small" style="margin-left: 8px" @click="insertExpression('{RUN}')">
                   插入流水号
                 </NButton>
               </span>
               <span class="helper-item">
-                <span class="helper-label">{FTN}</span>：表示步骤名称
-                <NButton
-                  text
-                  type="primary"
-                  size="small"
-                  style="margin-left: 8px"
-                  @click="insertExpression('{FTN}')"
-                >
+                <span class="helper-label">{FTN}</span>
+                ：表示步骤名称
+                <NButton text type="primary" size="small" style="margin-left: 8px" @click="insertExpression('{FTN}')">
                   插入步骤名称
                 </NButton>
               </span>
@@ -596,14 +514,9 @@ watch(() => props.visible, (newVal) => {
             <!-- 第八行：编号 -->
             <div class="helper-row">
               <span class="helper-item">
-                <span class="helper-label">{N}</span>：表示编号，通过编号计数器取值并自动增加计数值
-                <NButton
-                  text
-                  type="primary"
-                  size="small"
-                  style="margin-left: 8px"
-                  @click="insertExpression('{N}')"
-                >
+                <span class="helper-label">{N}</span>
+                ：表示编号，通过编号计数器取值并自动增加计数值
+                <NButton text type="primary" size="small" style="margin-left: 8px" @click="insertExpression('{N}')">
                   插入编号
                 </NButton>
               </span>
@@ -636,20 +549,15 @@ watch(() => props.visible, (newVal) => {
                 clearable
                 @update:value="onFieldChange"
               />
-              <NButton
-                type="primary"
-                size="small"
-                @click="insertFormFieldExpression"
-              >
-                插入表单字段
-              </NButton>
+              <NButton type="primary" size="small" @click="insertFormFieldExpression">插入表单字段</NButton>
             </div>
 
             <!-- 示例 -->
             <div class="example-section">
               <span class="helper-label">例如</span>
               <div class="example-content">
-                表达式为：成建委发[{Y}]{N}号；同时设置自动编号显示长度为4<br />
+                表达式为：成建委发[{Y}]{N}号；同时设置自动编号显示长度为4
+                <br />
                 则自动生成的文号如下：成建委发[2006]0001号
               </div>
             </div>

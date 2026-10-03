@@ -2,23 +2,22 @@
  * 定时任务调度 API 测试
  * @description 测试 modules/monitor/scheduler.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchSchedulerTaskList,
-  fetchSchedulerTaskDetail,
   fetchAddSchedulerTask,
-  fetchUpdateSchedulerTask,
+  fetchCleanTaskExecLog,
   fetchDeleteSchedulerTask,
   fetchExecuteSchedulerTask,
   fetchPauseSchedulerTask,
   fetchResumeSchedulerTask,
+  fetchSchedulerTaskDetail,
+  fetchSchedulerTaskList,
   fetchTaskExecLogList,
-  fetchCleanTaskExecLog,
-  fetchValidateCronExpression,
   fetchTaskStatistics,
+  fetchUpdateSchedulerTask,
+  fetchValidateCronExpression
 } from '@/service/api/monitor/scheduler';
 
 const BASE_URL = '/api';

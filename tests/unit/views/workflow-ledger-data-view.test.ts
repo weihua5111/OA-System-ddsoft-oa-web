@@ -4,16 +4,14 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
-  fetchLedgerData: vi.fn(),
+  fetchLedgerData: vi.fn()
 }));
 
-const routes = [
-  { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-];
+const routes = [{ path: '/', name: 'home', component: { template: '<div>Home</div>' } }];
 
 describe('Workflow Ledger DataView - 数据加载测试', () => {
   let router: ReturnType<typeof createRouter>;
@@ -28,11 +26,9 @@ describe('Workflow Ledger DataView - 数据加载测试', () => {
     (fetchLedgerData as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
       data: {
-        list: [
-          { id: '1', businessKey: 'LEAVE_001', status: 'approved' },
-        ],
-        total: 1,
-      },
+        list: [{ id: '1', businessKey: 'LEAVE_001', status: 'approved' }],
+        total: 1
+      }
     });
 
     const result = await fetchLedgerData({ pageNum: 1, pageSize: 10 });

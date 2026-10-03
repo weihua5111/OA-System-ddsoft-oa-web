@@ -4,7 +4,7 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 describe('FlowCondition - 条件配置测试', () => {
   it('应正确初始化条件数据', () => {
@@ -12,7 +12,7 @@ describe('FlowCondition - 条件配置测试', () => {
       type: 'approval',
       field: '',
       operator: 'eq',
-      value: '',
+      value: ''
     };
     expect(condition.type).toBe('approval');
   });

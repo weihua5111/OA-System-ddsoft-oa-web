@@ -1,3 +1,93 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+
+const activeTab = ref('company');
+const keyword = ref('');
+
+const navTabs = [
+  {
+    key: 'company',
+    label: '企业通讯录',
+    icon: '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>'
+  },
+  {
+    key: 'external',
+    label: '外部联系人',
+    icon: '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>'
+  },
+  {
+    key: 'groups',
+    label: '我的群组',
+    icon: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'
+  }
+];
+
+const recentContacts = ref([
+  { id: 1, name: '张明', avatar: '' },
+  { id: 2, name: '李华', avatar: '' },
+  { id: 3, name: '王芳', avatar: '' },
+  { id: 4, name: '刘伟', avatar: '' },
+  { id: 5, name: '陈静', avatar: '' }
+]);
+
+const departmentList = ref([
+  { id: 1, name: '总经理办公室', count: 3, expanded: true },
+  { id: 2, name: '技术研发部', count: 28, expanded: false },
+  { id: 3, name: '市场营销部', count: 15, expanded: false },
+  { id: 4, name: '财务部', count: 8, expanded: false },
+  { id: 5, name: '人力资源部', count: 6, expanded: false }
+]);
+
+const companyContacts = ref([
+  { id: 1, name: '张明', position: '技术总监', deptId: 2, color: '#409eff', online: true },
+  { id: 2, name: '李华', position: '前端负责人', deptId: 2, color: '#67c23a', online: true },
+  { id: 3, name: '王芳', position: '后端开发', deptId: 2, color: '#e6a23c', online: false },
+  { id: 4, name: '刘伟', position: '测试工程师', deptId: 2, color: '#f56c6c', online: true },
+  { id: 5, name: '陈静', position: '产品经理', deptId: 1, color: '#909399', online: true },
+  { id: 6, name: '赵强', position: '市场总监', deptId: 3, color: '#c71585', online: false },
+  { id: 7, name: '孙丽', position: '财务经理', deptId: 4, color: '#008b8b', online: true },
+  { id: 8, name: '周杰', position: 'HR主管', deptId: 5, color: '#6b8e23', online: false }
+]);
+
+const externalContacts = ref([
+  { id: 101, name: '李总', company: '某某科技公司', type: '客户' },
+  { id: 102, name: '王总', company: '某某实业集团', type: '合作伙伴' },
+  { id: 103, name: '张经理', company: '某某供应链', type: '供应商' }
+]);
+
+const groups = ref([
+  { id: 1, name: '项目一组', memberCount: 12, avatar: '' },
+  { id: 2, name: '项目二组', memberCount: 8, avatar: '' },
+  { id: 3, name: '技术交流群', memberCount: 56, avatar: '' },
+  { id: 4, name: '年会筹备组', memberCount: 15, avatar: '' }
+]);
+
+const getContactsByDept = (deptId: number) => {
+  return companyContacts.value.filter(c => c.deptId === deptId);
+};
+
+const toggleDept = (deptId: number) => {
+  const dept = departmentList.value.find(d => d.id === deptId);
+  if (dept) {
+    dept.expanded = !dept.expanded;
+  }
+};
+
+const searchResults = computed(() => {
+  if (!keyword.value) return [];
+  const kw = keyword.value.toLowerCase();
+  return companyContacts.value.filter(c => c.name.toLowerCase().includes(kw) || c.position.toLowerCase().includes(kw));
+});
+
+const handleContactClick = (contact: any) => {
+  console.log('查看联系人:', contact.name);
+};
+
+const handleGroupClick = (group: any) => {
+  console.log('查看群组:', group.name);
+};
+</script>
+
 <template>
   <div class="address-book-panel-v3">
     <!-- 顶部导航 -->
@@ -8,9 +98,22 @@
           :key="tab.key"
           class="nav-tab"
           :class="{ active: activeTab === tab.key }"
+          role="button"
+          tabindex="0"
           @click="activeTab = tab.key"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <svg class="tab-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" v-html="tab.icon"></svg>
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <svg
+            class="tab-icon"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            v-html="tab.icon"
+          ></svg>
           <span>{{ tab.label }}</span>
         </div>
       </div>
@@ -19,27 +122,34 @@
     <!-- 搜索区域 -->
     <div class="search-section">
       <div class="search-wrapper">
-        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="11" cy="11" r="8"/>
-          <path d="M21 21l-4.35-4.35"/>
+        <svg
+          class="search-icon"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <circle cx="11" cy="11" r="8" />
+          <path d="M21 21l-4.35-4.35" />
         </svg>
-        <input
-          v-model="keyword"
-          type="text"
-          placeholder="搜索联系人"
-          class="search-input"
-        />
+        <input v-model="keyword" type="text" placeholder="搜索联系人" class="search-input" />
       </div>
-      <div class="recent-contacts" v-if="!keyword">
+      <div v-if="!keyword" class="recent-contacts">
         <div class="section-label">最近联系</div>
         <div class="avatar-list">
           <div
             v-for="contact in recentContacts"
             :key="contact.id"
             class="avatar-item"
+            role="button"
+            tabindex="0"
             @click="handleContactClick(contact)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <el-avatar :size="44" :src="contact.avatar" />
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <ElAvatar :size="44" :src="contact.avatar" />
             <span class="avatar-name">{{ contact.name }}</span>
           </div>
         </div>
@@ -47,27 +157,30 @@
     </div>
 
     <!-- 联系人列表 -->
-    <div class="contacts-list" v-if="!keyword">
+    <div v-if="!keyword" class="contacts-list">
       <!-- 企业通讯录 -->
       <div v-if="activeTab === 'company'" class="contact-section">
         <div class="section-header">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-            <polyline points="9 22 9 12 15 12 15 22"/>
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            <polyline points="9 22 9 12 15 12 15 22" />
           </svg>
           <span>企业通讯录</span>
           <span class="total-count">{{ companyContacts.length }}人</span>
         </div>
-        <div
-          v-for="dept in departmentList"
-          :key="dept.id"
-          class="dept-item"
-        >
-          <div class="dept-header" @click="toggleDept(dept.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div v-for="dept in departmentList" :key="dept.id" class="dept-item">
+          <div
+            class="dept-header"
+            role="button"
+            tabindex="0"
+            @click="toggleDept(dept.id)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="dept-left">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <polyline v-if="dept.expanded" points="6 9 12 15 18 9"/>
-                <polyline v-else points="9 18 15 12 9 6"/>
+                <polyline v-if="dept.expanded" points="6 9 12 15 18 9" />
+                <polyline v-else points="9 18 15 12 9 6" />
               </svg>
               <span class="dept-name">{{ dept.name }}</span>
             </div>
@@ -78,11 +191,15 @@
               v-for="contact in getContactsByDept(dept.id)"
               :key="contact.id"
               class="contact-item"
+              role="button"
+              tabindex="0"
               @click="handleContactClick(contact)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <el-avatar :size="40" :style="{ backgroundColor: contact.color }">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <ElAvatar :size="40" :style="{ backgroundColor: contact.color }">
                 {{ contact.name.charAt(0) }}
-              </el-avatar>
+              </ElAvatar>
               <div class="contact-info">
                 <div class="contact-name">{{ contact.name }}</div>
                 <div class="contact-title">{{ contact.position }}</div>
@@ -99,9 +216,9 @@
       <div v-if="activeTab === 'external'" class="contact-section">
         <div class="section-header">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="10"/>
-            <line x1="2" y1="12" x2="22" y2="12"/>
-            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+            <circle cx="12" cy="12" r="10" />
+            <line x1="2" y1="12" x2="22" y2="12" />
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
           </svg>
           <span>外部联系人</span>
           <span class="total-count">{{ externalContacts.length }}人</span>
@@ -110,9 +227,13 @@
           v-for="contact in externalContacts"
           :key="contact.id"
           class="contact-item"
+          role="button"
+          tabindex="0"
           @click="handleContactClick(contact)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <el-avatar :size="40" :src="contact.avatar" />
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <ElAvatar :size="40" :src="contact.avatar" />
           <div class="contact-info">
             <div class="contact-name">{{ contact.name }}</div>
             <div class="contact-title">{{ contact.company }}</div>
@@ -125,10 +246,10 @@
       <div v-if="activeTab === 'groups'" class="contact-section">
         <div class="section-header">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-            <circle cx="9" cy="7" r="4"/>
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
           </svg>
           <span>我的群组</span>
           <span class="total-count">{{ groups.length }}个</span>
@@ -137,8 +258,12 @@
           v-for="group in groups"
           :key="group.id"
           class="group-item"
+          role="button"
+          tabindex="0"
           @click="handleGroupClick(group)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="group-avatar">
             <img :src="group.avatar" :alt="group.name" />
           </div>
@@ -148,7 +273,7 @@
           </div>
           <div class="group-arrow">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="9 18 15 12 9 6"/>
+              <polyline points="9 18 15 12 9 6" />
             </svg>
           </div>
         </div>
@@ -156,17 +281,21 @@
     </div>
 
     <!-- 搜索结果 -->
-    <div class="search-results" v-if="keyword">
+    <div v-if="keyword" class="search-results">
       <div class="section-label">搜索结果</div>
       <div
         v-for="contact in searchResults"
         :key="contact.id"
         class="contact-item"
+        role="button"
+        tabindex="0"
         @click="handleContactClick(contact)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <el-avatar :size="40" :style="{ backgroundColor: contact.color }">
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        <ElAvatar :size="40" :style="{ backgroundColor: contact.color }">
           {{ contact.name.charAt(0) }}
-        </el-avatar>
+        </ElAvatar>
         <div class="contact-info">
           <div class="contact-name">{{ contact.name }}</div>
           <div class="contact-title">{{ contact.dept || contact.company }}</div>
@@ -174,97 +303,16 @@
       </div>
       <div v-if="searchResults.length === 0" class="no-results">
         <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-          <circle cx="11" cy="11" r="8"/>
-          <path d="M21 21l-4.35-4.35"/>
-          <line x1="8" y1="8" x2="14" y2="14"/>
-          <line x1="14" y1="8" x2="8" y2="14"/>
+          <circle cx="11" cy="11" r="8" />
+          <path d="M21 21l-4.35-4.35" />
+          <line x1="8" y1="8" x2="14" y2="14" />
+          <line x1="14" y1="8" x2="8" y2="14" />
         </svg>
         <p>未找到相关联系人</p>
       </div>
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, computed } from 'vue'
-
-const activeTab = ref('company')
-const keyword = ref('')
-
-const navTabs = [
-  { key: 'company', label: '企业通讯录', icon: '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>' },
-  { key: 'external', label: '外部联系人', icon: '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>' },
-  { key: 'groups', label: '我的群组', icon: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>' }
-]
-
-const recentContacts = ref([
-  { id: 1, name: '张明', avatar: '' },
-  { id: 2, name: '李华', avatar: '' },
-  { id: 3, name: '王芳', avatar: '' },
-  { id: 4, name: '刘伟', avatar: '' },
-  { id: 5, name: '陈静', avatar: '' }
-])
-
-const departmentList = ref([
-  { id: 1, name: '总经理办公室', count: 3, expanded: true },
-  { id: 2, name: '技术研发部', count: 28, expanded: false },
-  { id: 3, name: '市场营销部', count: 15, expanded: false },
-  { id: 4, name: '财务部', count: 8, expanded: false },
-  { id: 5, name: '人力资源部', count: 6, expanded: false }
-])
-
-const companyContacts = ref([
-  { id: 1, name: '张明', position: '技术总监', deptId: 2, color: '#409eff', online: true },
-  { id: 2, name: '李华', position: '前端负责人', deptId: 2, color: '#67c23a', online: true },
-  { id: 3, name: '王芳', position: '后端开发', deptId: 2, color: '#e6a23c', online: false },
-  { id: 4, name: '刘伟', position: '测试工程师', deptId: 2, color: '#f56c6c', online: true },
-  { id: 5, name: '陈静', position: '产品经理', deptId: 1, color: '#909399', online: true },
-  { id: 6, name: '赵强', position: '市场总监', deptId: 3, color: '#c71585', online: false },
-  { id: 7, name: '孙丽', position: '财务经理', deptId: 4, color: '#008b8b', online: true },
-  { id: 8, name: '周杰', position: 'HR主管', deptId: 5, color: '#6b8e23', online: false }
-])
-
-const externalContacts = ref([
-  { id: 101, name: '李总', company: '某某科技公司', type: '客户' },
-  { id: 102, name: '王总', company: '某某实业集团', type: '合作伙伴' },
-  { id: 103, name: '张经理', company: '某某供应链', type: '供应商' }
-])
-
-const groups = ref([
-  { id: 1, name: '项目一组', memberCount: 12, avatar: '' },
-  { id: 2, name: '项目二组', memberCount: 8, avatar: '' },
-  { id: 3, name: '技术交流群', memberCount: 56, avatar: '' },
-  { id: 4, name: '年会筹备组', memberCount: 15, avatar: '' }
-])
-
-const getContactsByDept = (deptId: number) => {
-  return companyContacts.value.filter(c => c.deptId === deptId)
-}
-
-const toggleDept = (deptId: number) => {
-  const dept = departmentList.value.find(d => d.id === deptId)
-  if (dept) {
-    dept.expanded = !dept.expanded
-  }
-}
-
-const searchResults = computed(() => {
-  if (!keyword.value) return []
-  const kw = keyword.value.toLowerCase()
-  return companyContacts.value.filter(c =>
-    c.name.toLowerCase().includes(kw) ||
-    c.position.toLowerCase().includes(kw)
-  )
-})
-
-const handleContactClick = (contact: any) => {
-  console.log('查看联系人:', contact.name)
-}
-
-const handleGroupClick = (group: any) => {
-  console.log('查看群组:', group.name)
-}
-</script>
 
 <style scoped>
 .address-book-panel-v3 {

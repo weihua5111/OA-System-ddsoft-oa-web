@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 论坛 API
  * 对应后端 forum 模块
  * @author chenweihua

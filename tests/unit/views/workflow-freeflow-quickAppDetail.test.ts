@@ -4,16 +4,14 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow/freeflow', () => ({
-  fetchQuickAppDetail: vi.fn(),
+  fetchQuickAppDetail: vi.fn()
 }));
 
-const routes = [
-  { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-];
+const routes = [{ path: '/', name: 'home', component: { template: '<div>Home</div>' } }];
 
 describe('QuickAppDetail - 应用详情测试', () => {
   let router: ReturnType<typeof createRouter>;
@@ -30,8 +28,8 @@ describe('QuickAppDetail - 应用详情测试', () => {
       data: {
         id: '1',
         name: '快速审批',
-        fields: [{ name: 'content', label: '内容' }],
-      },
+        fields: [{ name: 'content', label: '内容' }]
+      }
     });
 
     const result = await fetchQuickAppDetail('1');

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 项目详情页面
- * 
+ *
  * 功能说明：
  * 1. 项目概览信息展示
  * 2. 项目成员显示
@@ -9,17 +9,31 @@
  * 4. 甘特图/表格视图切换
  * 5. 评论功能
  */
-import { ref, computed, onMounted, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NCard, NButton, NTabs, NTabPane, NTag, NAvatar, NIcon, NSpace, NGrid, NGi, NProgress, NEmpty, NSpin, NPopover, useMessage, NRate, NDivider, NScrollbar } from 'naive-ui';
-
-import { GanttChart, TableGantt, CommentChildren, StageManager, ProjectContractTab } from './components';
-import type { ProjectDetail, ProjectMember } from './types';
 import {
-  fetchProjectManagementDetail,
-  updateProjectStatus,
-  fetchProjectRelation
-} from './api';
+  NAvatar,
+  NButton,
+  NCard,
+  NDivider,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NPopover,
+  NProgress,
+  NRate,
+  NScrollbar,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import { CommentChildren, GanttChart, ProjectContractTab, StageManager, TableGantt } from './components';
+import type { ProjectDetail, ProjectMember } from './types';
+import { fetchProjectManagementDetail, fetchProjectRelation, updateProjectStatus } from './api';
 
 const route = useRoute();
 const router = useRouter();
@@ -131,12 +145,9 @@ async function loadProjectDetail() {
     const res = await fetchProjectManagementDetail(projectId.value);
     if (res?.code === '0' || res?.code === 0) {
       projectDetail.value = res.data;
-      
+
       // 加载父子项目关系
-      await Promise.all([
-        loadParentProjects(),
-        loadChildrenProjects()
-      ]);
+      await Promise.all([loadParentProjects(), loadChildrenProjects()]);
     }
   } catch (error) {
     console.error('加载项目详情失败:', error);
@@ -220,9 +231,13 @@ async function handleRefresh() {
 }
 
 /** 监听路由参数变化 */
-watch(projectId, () => {
-  loadProjectDetail();
-}, { immediate: true });
+watch(
+  projectId,
+  () => {
+    loadProjectDetail();
+  },
+  { immediate: true }
+);
 
 /** 组件挂载时加载数据 */
 onMounted(() => {
@@ -238,9 +253,7 @@ onMounted(() => {
       <div v-if="!projectId" class="no-project">
         <NEmpty description="缺少项目ID，请从项目列表进入">
           <template #extra>
-            <NButton type="primary" @click="router.push('/project/list')">
-              返回项目列表
-            </NButton>
+            <NButton type="primary" @click="router.push('/project/list')">返回项目列表</NButton>
           </template>
         </NEmpty>
       </div>
@@ -248,9 +261,7 @@ onMounted(() => {
       <div v-else-if="!projectDetail && !loading" class="no-project">
         <NEmpty description="未找到项目信息">
           <template #extra>
-            <NButton type="primary" @click="handleRefresh">
-              刷新
-            </NButton>
+            <NButton type="primary" @click="handleRefresh">刷新</NButton>
           </template>
         </NEmpty>
       </div>
@@ -279,19 +290,19 @@ onMounted(() => {
                   </template>
                   刷新
                 </NButton>
-                <NButton size="small" @click="handleResume" v-if="projectDetail?.status === '4'">
+                <NButton v-if="projectDetail?.status === '4'" size="small" @click="handleResume">
                   <template #icon>
                     <NIcon :component="PlayOutline" aria-hidden="true" />
                   </template>
                   启动
                 </NButton>
-                <NButton size="small" @click="handlePause" v-if="projectDetail?.status !== '4'">
+                <NButton v-if="projectDetail?.status !== '4'" size="small" @click="handlePause">
                   <template #icon>
                     <NIcon :component="PauseOutline" aria-hidden="true" />
                   </template>
                   暂停
                 </NButton>
-                <NButton size="small" type="success" @click="handleComplete" v-if="projectDetail?.status !== '3'">
+                <NButton v-if="projectDetail?.status !== '3'" size="small" type="success" @click="handleComplete">
                   <template #icon>
                     <NIcon :component="CheckmarkCircleOutline" aria-hidden="true" />
                   </template>
@@ -326,7 +337,7 @@ onMounted(() => {
                   <span class="meta-separator">|</span>
                   <span>结束：{{ projectDetail?.endDate?.substring(0, 10) || '-' }}</span>
                 </div>
-                <div class="meta-item" v-if="projectDetail?.client">
+                <div v-if="projectDetail?.client" class="meta-item">
                   <NIcon :component="PersonOutline" aria-hidden="true" />
                   <span>客户：{{ projectDetail.client }}</span>
                 </div>
@@ -340,11 +351,7 @@ onMounted(() => {
                 <div v-if="memberCategory.directors.length > 0" class="member-group">
                   <span class="member-label">负责人：</span>
                   <div class="member-avatars">
-                    <NPopover
-                      v-for="member in memberCategory.directors"
-                      :key="member.userId"
-                      trigger="hover"
-                    >
+                    <NPopover v-for="member in memberCategory.directors" :key="member.userId" trigger="hover">
                       <template #trigger>
                         <NAvatar
                           :size="32"
@@ -364,11 +371,7 @@ onMounted(() => {
                 <div v-if="memberCategory.monitors.length > 0" class="member-group">
                   <span class="member-label">监控人：</span>
                   <div class="member-avatars">
-                    <NPopover
-                      v-for="member in memberCategory.monitors"
-                      :key="member.userId"
-                      trigger="hover"
-                    >
+                    <NPopover v-for="member in memberCategory.monitors" :key="member.userId" trigger="hover">
                       <template #trigger>
                         <NAvatar
                           :size="32"
@@ -388,11 +391,7 @@ onMounted(() => {
                 <div v-if="memberCategory.members.length > 0" class="member-group">
                   <span class="member-label">成员：</span>
                   <div class="member-avatars">
-                    <NPopover
-                      v-for="member in memberCategory.members"
-                      :key="member.userId"
-                      trigger="hover"
-                    >
+                    <NPopover v-for="member in memberCategory.members" :key="member.userId" trigger="hover">
                       <template #trigger>
                         <NAvatar
                           :size="32"
@@ -413,7 +412,7 @@ onMounted(() => {
               <NDivider>项目描述</NDivider>
 
               <div class="project-content-body">
-                <div v-if="projectDetail?.comment" v-html="projectDetail.comment" class="comment-html"></div>
+                <div v-if="projectDetail?.comment" class="comment-html" v-html="projectDetail.comment"></div>
                 <NEmpty v-else description="暂无项目描述" />
               </div>
 
@@ -421,11 +420,7 @@ onMounted(() => {
               <NDivider v-if="projectDetail?.oaProjectTargetList?.length">项目目标</NDivider>
 
               <div v-if="projectDetail?.oaProjectTargetList?.length" class="target-list">
-                <div
-                  v-for="(target, index) in projectDetail.oaProjectTargetList"
-                  :key="index"
-                  class="target-item"
-                >
+                <div v-for="(target, index) in projectDetail.oaProjectTargetList" :key="index" class="target-item">
                   <div class="target-header">
                     <span class="target-num">{{ index + 1 }}</span>
                     <span class="target-text">{{ target.target }}</span>
@@ -446,8 +441,8 @@ onMounted(() => {
             </NCard>
 
             <!-- 甘特图/表格视图 -->
-            <NCard title="项目工作" :bordered="false" style="margin-top: 16px;">
-              <NTabs type="line" v-model:value="currentTab">
+            <NCard title="项目工作" :bordered="false" style="margin-top: 16px">
+              <NTabs v-model:value="currentTab" type="line">
                 <NTabPane name="gantt" tab="甘特图视图">
                   <GanttChart :model-id="ganttModelId" />
                 </NTabPane>
@@ -458,7 +453,7 @@ onMounted(() => {
             </NCard>
 
             <!-- 关联合同 -->
-            <NCard title="关联合同" :bordered="false" style="margin-top: 16px;">
+            <NCard title="关联合同" :bordered="false" style="margin-top: 16px">
               <ProjectContractTab :project-id="projectId" @refresh="loadProjectDetail" />
             </NCard>
 
@@ -467,7 +462,7 @@ onMounted(() => {
               v-if="projectDetail?.commentFlag === '1'"
               title="项目评论"
               :bordered="false"
-              style="margin-top: 16px;"
+              style="margin-top: 16px"
             >
               <CommentChildren :project-id="projectId" @refresh="loadProjectDetail" />
             </NCard>
@@ -484,7 +479,7 @@ onMounted(() => {
             </NCard>
 
             <!-- 项目关系 -->
-            <NCard title="项目关系" :bordered="false" style="margin-top: 16px;">
+            <NCard title="项目关系" :bordered="false" style="margin-top: 16px">
               <div class="relation-section">
                 <div class="relation-label">父项目：</div>
                 <div v-if="parentProjects.length === 0" class="relation-empty">暂无数据</div>
@@ -493,8 +488,12 @@ onMounted(() => {
                     v-for="item in parentProjects"
                     :key="item.id"
                     class="relation-item"
+                    role="button"
+                    tabindex="0"
                     @click="goToProjectDetail(item.id)"
-                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
                     {{ item.name }}
                   </span>
                 </div>
@@ -510,8 +509,12 @@ onMounted(() => {
                     v-for="item in childrenProjects"
                     :key="item.id"
                     class="relation-item"
+                    role="button"
+                    tabindex="0"
                     @click="goToProjectDetail(item.id)"
-                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
                     {{ item.name }}
                   </span>
                 </div>
@@ -753,7 +756,13 @@ onMounted(() => {
   border-radius: 4px;
   font-size: 13px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .relation-item:hover {

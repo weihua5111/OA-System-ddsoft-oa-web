@@ -2,10 +2,9 @@
  * 代码生成测试
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/tool', () => ({
@@ -13,19 +12,49 @@ vi.mock('@/service/api/tool', () => ({
   fetchBatchDeleteGenTable: vi.fn(),
   fetchGenCode: vi.fn(),
   fetchSynchGenDbList: vi.fn(),
-  fetchGetGenDataNames: vi.fn(),
+  fetchGetGenDataNames: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/tool/gen', name: 'tool_gen', component: { template: '<div>GenCode</div>' } },
+  { path: '/tool/gen', name: 'tool_gen', component: { template: '<div>GenCode</div>' } }
 ];
 
-const mockGenTableList = createPaginatedResponse([
-  { tableId: 1, dataName: 'master', tableName: 'sys_user', tableComment: '用户表', className: 'SysUser', genType: '0', createTime: '2024-01-01', updateTime: '2024-01-02' },
-  { tableId: 2, dataName: 'master', tableName: 'sys_role', tableComment: '角色表', className: 'SysRole', genType: '1', createTime: '2024-01-03', updateTime: '2024-01-04' },
-  { tableId: 3, dataName: 'master', tableName: 'sys_menu', tableComment: '菜单表', className: 'SysMenu', genType: '0', createTime: '2024-01-05', updateTime: '2024-01-06' },
-], 3);
+const mockGenTableList = createPaginatedResponse(
+  [
+    {
+      tableId: 1,
+      dataName: 'master',
+      tableName: 'sys_user',
+      tableComment: '用户表',
+      className: 'SysUser',
+      genType: '0',
+      createTime: '2024-01-01',
+      updateTime: '2024-01-02'
+    },
+    {
+      tableId: 2,
+      dataName: 'master',
+      tableName: 'sys_role',
+      tableComment: '角色表',
+      className: 'SysRole',
+      genType: '1',
+      createTime: '2024-01-03',
+      updateTime: '2024-01-04'
+    },
+    {
+      tableId: 3,
+      dataName: 'master',
+      tableName: 'sys_menu',
+      tableComment: '菜单表',
+      className: 'SysMenu',
+      genType: '0',
+      createTime: '2024-01-05',
+      updateTime: '2024-01-06'
+    }
+  ],
+  3
+);
 
 describe('代码生成 - 页面加载', () => {
   let router: ReturnType<typeof createRouter>;
@@ -58,7 +87,9 @@ describe('代码生成 - 页面加载', () => {
 });
 
 describe('代码生成 - 数据操作', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('应正确删除代码生成表', async () => {
     const { fetchBatchDeleteGenTable } = await import('@/service/api/tool');

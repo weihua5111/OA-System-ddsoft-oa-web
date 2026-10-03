@@ -1,10 +1,8 @@
-﻿import { noop } from '../../constants';
-import type { FabricObject } from 'fabric';
+import type { FabricObject as BaseFabricObject, FabricObject, Pattern, filters } from 'fabric';
+import { classRegistry } from 'fabric';
+import { noop } from '../../constants';
 import type { Abortable, TCrossOrigin, TFiller } from '../../typedefs';
 import { createImage } from './dom';
-import { classRegistry, Pattern } from 'fabric';
-import type { filters } from 'fabric';
-import type { FabricObject as BaseFabricObject } from 'fabric';
 
 export type LoadImageOptions = Abortable & {
   /**
@@ -19,10 +17,7 @@ export type LoadImageOptions = Abortable & {
  * @param {LoadImageOptions} [options] image loading options
  * @returns {Promise<HTMLImageElement>} the loaded image.
  */
-export const loadImage = (
-  url: string,
-  { signal, crossOrigin = null }: LoadImageOptions = {}
-) =>
+export const loadImage = (url: string, { signal, crossOrigin = null }: LoadImageOptions = {}) =>
   new Promise<HTMLImageElement>(function (resolve, reject) {
     if (signal && signal.aborted) {
       return reject(new Error('`options.signal` is in `aborted` state'));
@@ -48,7 +43,7 @@ export const loadImage = (
     img.onload = done;
     img.onerror = function () {
       abort && signal?.removeEventListener('abort', abort);
-      reject(new Error('Error loading ' + img.src));
+      reject(new Error(`Error loading ${img.src}`));
     };
     crossOrigin && (img.crossOrigin = crossOrigin);
     img.src = url;
@@ -74,9 +69,7 @@ export type EnlivenObjectOptions = Abortable & {
  * @param {AbortSignal} [options.signal] handle aborting, see https://developer.mozilla.org/en-US/docs/Web/API/AbortController/signal
  * @returns {Promise<FabricObject[]>}
  */
-export const enlivenObjects = <
-  T extends BaseFabricObject | FabricObject | filters.BaseFilter
->(
+export const enlivenObjects = <T extends BaseFabricObject | FabricObject | filters.BaseFilter>(
   objects: any[],
   { signal, reviver = noop }: EnlivenObjectOptions = {}
 ) =>
@@ -84,12 +77,11 @@ export const enlivenObjects = <
     const instances: T[] = [];
     signal && signal.addEventListener('abort', reject, { once: true });
     Promise.all(
-      objects.map((obj) =>
-        (classRegistry
-          .getClass(obj.type) as any)
+      objects.map(obj =>
+        (classRegistry.getClass(obj.type) as any)
           .fromObject(obj, {
             signal,
-            reviver,
+            reviver
           })
           .then((fabricInstance: T) => {
             reviver<T>(obj, fabricInstance);
@@ -99,11 +91,10 @@ export const enlivenObjects = <
       )
     )
       .then(resolve)
-      .catch((error) => {
+      .catch(error => {
         // cleanup
-        instances.forEach((instance) => {
-          (instance as FabricObject).dispose &&
-            (instance as FabricObject).dispose();
+        instances.forEach(instance => {
+          (instance as FabricObject).dispose && (instance as FabricObject).dispose();
         });
         reject(error);
       })
@@ -119,9 +110,7 @@ export const enlivenObjects = <
  * @param {AbortSignal} [options.signal] handle aborting, see https://developer.mozilla.org/en-US/docs/Web/API/AbortController/signal
  * @returns {Promise<Record<string, FabricObject | TFiller | null>>} the input object with enlived values
  */
-export const enlivenObjectEnlivables = <
-  R = Record<string, FabricObject | TFiller | null>
->(
+export const enlivenObjectEnlivables = <R = Record<string, FabricObject | TFiller | null>>(
   serializedObject: any,
   { signal }: Abortable = {}
 ) =>
@@ -139,35 +128,30 @@ export const enlivenObjectEnlivables = <
       }
       // clipPath
       if (value.type) {
-        return enlivenObjects<FabricObject>([value], { signal }).then(
-          ([enlived]) => {
-            instances.push(enlived);
-            return enlived;
-          }
-        );
+        return enlivenObjects<FabricObject>([value], { signal }).then(([enlived]) => {
+          instances.push(enlived);
+          return enlived;
+        });
       }
       // pattern
       if (value.source) {
-        return (classRegistry
-          .getClass('pattern') as any)
-          .fromObject(value, { signal })
-          .then((pattern: Pattern) => {
-            instances.push(pattern);
-            return pattern;
-          });
+        return (classRegistry.getClass('pattern') as any).fromObject(value, { signal }).then((pattern: Pattern) => {
+          instances.push(pattern);
+          return pattern;
+        });
       }
       return value;
     });
     const keys = Object.keys(serializedObject);
     Promise.all(promises)
-      .then((enlived) => {
+      .then(enlived => {
         return enlived.reduce((acc, instance, index) => {
           acc[keys[index]] = instance;
           return acc;
         }, {});
       })
       .then(resolve)
-      .catch((error) => {
+      .catch(error => {
         // cleanup
         instances.forEach((instance: any) => {
           instance.dispose && instance.dispose();

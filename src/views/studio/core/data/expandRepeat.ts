@@ -4,7 +4,7 @@
  * 20260923-chenweihua
  */
 
-import { clampRepeatLimit, type RepeatConfig } from '../../types/datasource';
+import { type RepeatConfig, clampRepeatLimit } from '../../types/datasource';
 import type { ComponentSchema } from '../../types/schema';
 import { cloneValue } from '../historySnapshot';
 import { collectSubtree } from '../component/model';
@@ -49,10 +49,7 @@ function bakeBindings(node: ComponentSchema, roots: DataRoots): void {
  * 无 repeat / 源非数组 / 空数组 → 去掉该子树（不渲染模板本体）。
  * 20260923-chenweihua
  */
-export function expandRepeatsForPreview(
-  nodes: readonly ComponentSchema[],
-  roots: DataRoots
-): ComponentSchema[] {
+export function expandRepeatsForPreview(nodes: readonly ComponentSchema[], roots: DataRoots): ComponentSchema[] {
   const byId = new Map(nodes.map(n => [n.id, n]));
   const consumed = new Set<string>();
   const out: ComponentSchema[] = [];

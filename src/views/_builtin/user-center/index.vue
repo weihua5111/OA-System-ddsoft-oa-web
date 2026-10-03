@@ -11,27 +11,44 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI
  */
-import { defineOptions, ref, computed, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NButton, NSpace, NAvatar, NTabs, NTabPane, NAlert, NTag, NDivider, NImage, NUpload, NSpin, useMessage, useDialog } from 'naive-ui';
+import { computed, defineOptions, onMounted, ref } from 'vue';
+import { h } from 'vue';
+import {
+  NAlert,
+  NAvatar,
+  NButton,
+  NCard,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NImage,
+  NInput,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  NUpload,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
-
-
+import { CallOutline, CameraOutline, MailOutline, PersonOutline } from '@vicons/ionicons5';
 import {
-  PersonOutline,
-  CameraOutline,
-  MailOutline,
-  CallOutline
-} from '@vicons/ionicons5';;
-import {
-  getUserInfo,
-  updateUserInfo,
-  updatePassword,
-  getSocialAccounts,
   getOnlineDevices,
+  getSocialAccounts,
+  getUserInfo,
+  logoutDevice,
   unbindSocialAccount,
-  logoutDevice
+  updatePassword,
+  updateUserInfo
 } from '@/service/api/user';
-import type { UserInfo, SocialAccount, OnlineDevice } from '@/service/model/user';
+import type { OnlineDevice, SocialAccount, UserInfo } from '@/service/model/user';
+
+// 导入h函数
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'UserCenter' });
 
@@ -74,9 +91,7 @@ const userInfo = ref<UserInfo | null>(null);
 
 // ==================== 校验规则 ====================
 const passwordRules = {
-  oldPassword: [
-    { required: true, message: '请输入原密码', trigger: 'blur' }
-  ],
+  oldPassword: [{ required: true, message: '请输入原密码', trigger: 'blur' }],
   newPassword: [
     { required: true, message: '请输入新密码', trigger: 'blur' },
     { min: 6, message: '密码长度不能少于6位', trigger: 'blur' }
@@ -322,10 +337,6 @@ function formatTime(time: string) {
 onMounted(() => {
   loadUserInfo();
 });
-
-// 导入h函数
-import { h } from 'vue';
-import { getLocale } from '@/utils/format';
 </script>
 
 <template>
@@ -335,30 +346,18 @@ import { getLocale } from '@/utils/format';
       <NGi :span="1">
         <NCard title="个人信息" size="small">
           <template #header-extra>
-            <NTag v-if="userInfo?.status === '0'" type="success" size="small">
-              正常
-            </NTag>
-            <NTag v-else type="error" size="small">
-              停用
-            </NTag>
+            <NTag v-if="userInfo?.status === '0'" type="success" size="small">正常</NTag>
+            <NTag v-else type="error" size="small">停用</NTag>
           </template>
 
           <div class="profile-section">
             <!-- 头像 -->
             <div class="avatar-section">
-              <NAvatar
-                :src="userForm.avatar"
-                :size="80"
-                round
-              >
+              <NAvatar :src="userForm.avatar" :size="80" round>
                 {{ userForm.userName?.slice(0, 1).toUpperCase() }}
               </NAvatar>
               <div class="avatar-overlay">
-                <NUpload
-                  :custom-request="handleAvatarUpload"
-                  :show-file-list="false"
-                  accept="image/*"
-                >
+                <NUpload :custom-request="handleAvatarUpload" :show-file-list="false" accept="image/*">
                   <NButton size="tiny" circle>
                     <template #icon>
                       <NIcon aria-hidden="true"><CameraOutline /></NIcon>
@@ -402,13 +401,7 @@ import { getLocale } from '@/utils/format';
           <NTabs v-model:value="activeTab" type="line">
             <!-- 基本信息 -->
             <NTabPane name="info" tab="基本信息">
-              <NForm
-                ref="userFormRef"
-                :model="userForm"
-                label-placement="left"
-                label-width="100"
-                class="mt-4"
-              >
+              <NForm ref="userFormRef" :model="userForm" label-placement="left" label-width="100" class="mt-4">
                 <NGrid :cols="2" :x-gap="24">
                   <NGi>
                     <NFormItem label="用户名称" path="userName">
@@ -433,18 +426,8 @@ import { getLocale } from '@/utils/format';
                   <NGi>
                     <NFormItem label="性别" path="sex">
                       <NSpace>
-                        <NRadio
-                          :checked="userForm.sex === '0'"
-                          @change="userForm.sex = '0'"
-                        >
-                          男
-                        </NRadio>
-                        <NRadio
-                          :checked="userForm.sex === '1'"
-                          @change="userForm.sex = '1'"
-                        >
-                          女
-                        </NRadio>
+                        <NRadio :checked="userForm.sex === '0'" @change="userForm.sex = '0'">男</NRadio>
+                        <NRadio :checked="userForm.sex === '1'" @change="userForm.sex = '1'">女</NRadio>
                       </NSpace>
                     </NFormItem>
                   </NGi>
@@ -453,9 +436,7 @@ import { getLocale } from '@/utils/format';
                 <NDivider />
 
                 <NSpace justify="end">
-                  <NButton type="primary" @click="handleUpdateUserInfo" :loading="submitting">
-                    保存修改
-                  </NButton>
+                  <NButton type="primary" :loading="submitting" @click="handleUpdateUserInfo">保存修改</NButton>
                 </NSpace>
               </NForm>
             </NTabPane>
@@ -501,9 +482,7 @@ import { getLocale } from '@/utils/format';
                   <NButton @click="passwordForm = { oldPassword: '', newPassword: '', confirmPassword: '' }">
                     重置
                   </NButton>
-                  <NButton type="primary" @click="handleChangePassword" :loading="submitting">
-                    确定修改
-                  </NButton>
+                  <NButton type="primary" :loading="submitting" @click="handleChangePassword">确定修改</NButton>
                 </NSpace>
               </NForm>
 
@@ -522,10 +501,7 @@ import { getLocale } from '@/utils/format';
             <NTabPane name="social" tab="社交账号">
               <div class="social-accounts mt-4">
                 <template v-for="account in socialAccounts" :key="account.id">
-                  <div
-                    v-if="account"
-                    class="account-item"
-                  >
+                  <div v-if="account" class="account-item">
                     <div class="account-info">
                       <NTag :type="account.bound ? 'success' : 'default'" size="small">
                         {{ account.platformName }}
@@ -535,23 +511,14 @@ import { getLocale } from '@/utils/format';
                           <span class="nickname">{{ account.nickname }}</span>
                           <span class="bind-time">绑定于 {{ formatTime(account.bindTime) }}</span>
                         </div>
-                        <div v-else class="account-unbound">
-                          未绑定
-                        </div>
+                        <div v-else class="account-unbound">未绑定</div>
                       </div>
                     </div>
                     <div class="account-action">
-                      <NButton
-                        v-if="account.bound"
-                        type="error"
-                        size="small"
-                        @click="handleUnbindSocial(account)"
-                      >
+                      <NButton v-if="account.bound" type="error" size="small" @click="handleUnbindSocial(account)">
                         解绑
                       </NButton>
-                      <NButton v-else type="primary" size="small">
-                        绑定
-                      </NButton>
+                      <NButton v-else type="primary" size="small">绑定</NButton>
                     </div>
                   </div>
                 </template>
@@ -562,20 +529,19 @@ import { getLocale } from '@/utils/format';
             <NTabPane name="devices" tab="在线设备">
               <div class="devices-list mt-4">
                 <template v-for="device in onlineDevices" :key="device.id">
-                  <div
-                    v-if="device"
-                    class="device-item"
-                    :class="{ current: device.isCurrent }"
-                  >
+                  <div v-if="device" class="device-item" :class="{ current: device.isCurrent }">
                     <div class="device-icon">
-                      <Icon :icon="getDeviceIcon(device.deviceType)" :size="32" :color="getDeviceColor(device)" aria-hidden="true" />
+                      <Icon
+                        :icon="getDeviceIcon(device.deviceType)"
+                        :size="32"
+                        :color="getDeviceColor(device)"
+                        aria-hidden="true"
+                      />
                     </div>
                     <div class="device-info">
                       <div class="device-name">
                         {{ device.deviceName }}
-                        <NTag v-if="device.isCurrent" type="success" size="small">
-                          当前设备
-                        </NTag>
+                        <NTag v-if="device.isCurrent" type="success" size="small">当前设备</NTag>
                       </div>
                       <div class="device-detail">
                         <span>{{ device.browser }}</span>
@@ -583,17 +549,10 @@ import { getLocale } from '@/utils/format';
                         <span>{{ device.ip }}</span>
                         <span>{{ device.location }}</span>
                       </div>
-                      <div class="device-time">
-                        登录时间: {{ formatTime(device.loginTime) }}
-                      </div>
+                      <div class="device-time">登录时间: {{ formatTime(device.loginTime) }}</div>
                     </div>
                     <div class="device-action">
-                      <NButton
-                        v-if="!device.isCurrent"
-                        type="error"
-                        size="small"
-                        @click="handleLogoutDevice(device)"
-                      >
+                      <NButton v-if="!device.isCurrent" type="error" size="small" @click="handleLogoutDevice(device)">
                         踢出
                       </NButton>
                     </div>
@@ -601,7 +560,7 @@ import { getLocale } from '@/utils/format';
                 </template>
               </div>
 
-              <NAlert type="warning" class="mt-4" v-if="onlineDevices.length > 1">
+              <NAlert v-if="onlineDevices.length > 1" type="warning" class="mt-4">
                 <template #header>安全提示</template>
                 如果发现陌生设备，请立即点击"踢出"按钮将其移除，并建议修改密码。
               </NAlert>

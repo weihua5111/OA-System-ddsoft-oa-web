@@ -3,12 +3,37 @@
  * 用户选择器组件
  * 用于选择用户进行文件分享等操作
  */
-import { ref, computed, onMounted, h } from 'vue';
-import { NModal, NCard, NDataTable, NButton, NSpace, NTag, NIcon, NInput, NCheckbox, NCheckboxGroup, NPagination, NEmpty, useMessage } from 'naive-ui';
+import { computed, h, onMounted, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NDataTable,
+  NEmpty,
+  NIcon,
+  NInput,
+  NModal,
+  NPagination,
+  NSpace,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns, DataTableRowKey } from 'naive-ui';
+import { Icon } from '@iconify/vue';
 
+const props = withDefaults(defineProps<Props>(), {
+  multiple: true,
+  maxCount: 10,
+  selectedIds: () => [],
+  title: '选择用户'
+});
 
-import { Icon } from '@iconify/vue';;
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'confirm', users: UserItem[]): void;
+  (e: 'cancel'): void;
+}>();
 
 defineOptions({
   name: 'UserSelector'
@@ -36,19 +61,6 @@ interface Props {
   title?: string;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  multiple: true,
-  maxCount: 10,
-  selectedIds: () => [],
-  title: '选择用户'
-});
-
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  (e: 'confirm', users: UserItem[]): void;
-  (e: 'cancel'): void;
-}>();
-
 const message = useMessage();
 
 // 状态
@@ -69,9 +81,13 @@ function renderUserName(row: UserItem) {
 
 // 表格列定义
 const columns: DataTableColumns<UserItem> = [
-  ...(props.multiple ? [{
-    type: 'selection'
-  }] : []),
+  ...(props.multiple
+    ? [
+        {
+          type: 'selection'
+        }
+      ]
+    : []),
   {
     title: '用户名称',
     key: 'nickName',
@@ -140,12 +156,12 @@ function handlePageChange(page: number) {
 // 选中变化
 function handleSelectionChange(keys: DataTableRowKey[]) {
   const selected = userList.value.filter(u => keys.includes(u.id));
-  
+
   if (selected.length > props.maxCount) {
     message.warning(`最多只能选择 ${props.maxCount} 个用户`);
     return;
   }
-  
+
   selectedUsers.value = selected;
 }
 
@@ -155,7 +171,7 @@ function handleConfirm() {
     message.warning('请先选择用户');
     return;
   }
-  
+
   emit('confirm', selectedUsers.value);
   handleClose();
 }
@@ -173,19 +189,22 @@ function handleClose() {
 }
 
 // 监听显示状态
-watch(() => props.visible, (visible) => {
-  if (visible) {
-    loadUserList();
-    // 初始化已选中的用户
-    if (props.selectedIds.length > 0) {
-      // TODO: 根据ID列表获取用户详情
+watch(
+  () => props.visible,
+  visible => {
+    if (visible) {
+      loadUserList();
+      // 初始化已选中的用户
+      if (props.selectedIds.length > 0) {
+        // TODO: 根据ID列表获取用户详情
+      }
     }
   }
-});
+);
 </script>
 
 <template>
-  <n-modal
+  <NModal
     :show="props.visible"
     preset="card"
     :title="props.title"
@@ -199,8 +218,8 @@ watch(() => props.visible, (visible) => {
         v-model:value="searchKeyword"
         placeholder="搜索用户名或昵称..."
         clearable
-        @keydown.enter="handleSearch"
         style="width: 240px"
+        @keydown.enter="handleSearch"
       >
         <template #prefix>
           <Icon icon="ion:-search" aria-hidden="true" />
@@ -210,7 +229,7 @@ watch(() => props.visible, (visible) => {
     </div>
 
     <!-- 用户列表 -->
-    <n-data-table
+    <NDataTable
       :columns="columns"
       :data="paginatedData"
       :loading="loading"
@@ -238,7 +257,7 @@ watch(() => props.visible, (visible) => {
           v-for="user in selectedUsers"
           :key="user.id"
           closable
-          @close="() => selectedUsers = selectedUsers.filter(u => u.id !== user.id)"
+          @close="() => (selectedUsers = selectedUsers.filter(u => u.id !== user.id))"
         >
           {{ user.nickName }}
         </NTag>
@@ -251,7 +270,7 @@ watch(() => props.visible, (visible) => {
         <NButton type="primary" @click="handleConfirm">确认</NButton>
       </NSpace>
     </template>
-  </n-modal>
+  </NModal>
 </template>
 
 <style scoped lang="scss">

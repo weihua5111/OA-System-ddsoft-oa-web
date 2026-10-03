@@ -1,23 +1,25 @@
-﻿/**
- * PdfPreview - PDF预览组件
- *
- * 功能:
- * 1. 使用 pdf.js 渲染 PDF 文件
- * 2. 支持缩放
- * 3. 支持页码导航
- * 4. 支持下载
- */
+/** * PdfPreview - PDF预览组件 * * 功能: * 1. 使用 pdf.js 渲染 PDF 文件 * 2. 支持缩放 * 3. 支持页码导航 * 4. 支持下载 */
 <script setup lang="ts">
-import { ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
-import { NButton, NButtonGroup, NSlider, NSpace, NTooltip, NSpin, NEmpty, useMessage } from 'naive-ui';
-
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { NButton, NButtonGroup, NEmpty, NSlider, NSpace, NSpin, NTooltip, useMessage } from 'naive-ui';
 import * as pdfjsLib from 'pdfjs-dist';
 
+const props = withDefaults(defineProps<Props>(), {
+  url: '',
+  title: '',
+  initialScale: 1.0,
+  showDownload: true,
+  showPageInput: true
+});
+
+const emit = defineEmits<{
+  (e: 'load', pageCount: number): void;
+  (e: 'error', error: Error): void;
+  (e: 'pageChange', currentPage: number): void;
+}>();
+
 // 设置 PDF.js worker
-pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-  'pdfjs-dist/build/pdf.worker.min.mjs',
-  import.meta.url
-).toString();
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
 
 defineOptions({ name: 'PdfPreview' });
 
@@ -35,20 +37,6 @@ interface Props {
   /** 是否显示页码输入 */
   showPageInput?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  url: '',
-  title: '',
-  initialScale: 1.0,
-  showDownload: true,
-  showPageInput: true
-});
-
-const emit = defineEmits<{
-  (e: 'load', pageCount: number): void;
-  (e: 'error', error: Error): void;
-  (e: 'pageChange', currentPage: number): void;
-}>();
 
 const message = useMessage();
 
@@ -130,7 +118,7 @@ async function renderPage(pageNum: number) {
     // 渲染页面
     const renderContext = {
       canvasContext: context,
-      viewport: viewport
+      viewport
     };
 
     await page.render(renderContext).promise;
@@ -232,14 +220,20 @@ watch(scale, () => {
 });
 
 // 监听 URL 变化
-watch(() => props.url, () => {
-  loadPdf();
-});
+watch(
+  () => props.url,
+  () => {
+    loadPdf();
+  }
+);
 
 // 监听数据变化
-watch(() => props.data, () => {
-  loadPdf();
-});
+watch(
+  () => props.data,
+  () => {
+    loadPdf();
+  }
+);
 
 // 组件挂载
 onMounted(() => {
@@ -280,8 +274,9 @@ defineExpose({
               <NButton
                 :disabled="currentPage <= 1"
                 quaternary
+                :aria-label="$t('common.ariaLabel.back')"
                 @click="prevPage"
-               :aria-label="$t('common.ariaLabel.back')">
+              >
                 <template #icon>
                   <Icon icon="material-symbols:chevron-left" aria-hidden="true" />
                 </template>
@@ -299,7 +294,7 @@ defineExpose({
               :max="pageCount"
               type="number"
               :show-button="false"
-              style="width: 50px; text-align: center;"
+              style="width: 50px; text-align: center"
               @blur="goToPage(currentPage)"
               @keyup.enter="goToPage(currentPage)"
             />
@@ -310,11 +305,7 @@ defineExpose({
 
           <NTooltip :delay="300">
             <template #trigger>
-              <NButton
-                :disabled="currentPage >= pageCount"
-                quaternary
-                @click="nextPage"
-              >
+              <NButton :disabled="currentPage >= pageCount" quaternary @click="nextPage">
                 <template #icon>
                   <Icon icon="material-symbols:chevron-right" aria-hidden="true" />
                 </template>
@@ -341,8 +332,8 @@ defineExpose({
             v-model:value="scale"
             :options="scaleOptions"
             size="small"
-            style="width: 90px;"
-            @update:value="(val) => scale = val"
+            style="width: 90px"
+            @update:value="val => (scale = val)"
           />
 
           <NTooltip :delay="300">
@@ -382,7 +373,7 @@ defineExpose({
         <!-- 下载按钮 -->
         <NTooltip v-if="showDownload" :delay="300">
           <template #trigger>
-            <NButton size="small" quaternary @click="downloadPdf" :aria-label="$t('common.ariaLabel.download')">
+            <NButton size="small" quaternary :aria-label="$t('common.ariaLabel.download')" @click="downloadPdf">
               <template #icon>
                 <Icon icon="material-symbols:download" aria-hidden="true" />
               </template>
@@ -402,13 +393,13 @@ defineExpose({
           <NEmpty
             v-if="!loading && !url && !data && pageCount === 0"
             description="暂无 PDF 文件"
-            style="margin-top: 100px;"
+            style="margin-top: 100px"
           />
 
           <NEmpty
             v-if="!loading && pageCount === 0 && (url || data)"
             description="PDF 文件加载失败"
-            style="margin-top: 100px;"
+            style="margin-top: 100px"
           >
             <template #extra>
               <NButton size="small" @click="loadPdf">重新加载</NButton>

@@ -2,14 +2,13 @@
  * 菜单管理 API 测试
  * @description 测试 menuManagement.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import axios from 'axios';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchGetDesignModuleDataList,
-  fetchSaveDesignModuleData,
   fetchDeleteDesignModuleData,
+  fetchGetDesignModuleDataList,
+  fetchSaveDesignModuleData
 } from '@/service/api/menuManagement';
 
 const BASE_URL = '/api';
@@ -30,8 +29,8 @@ describe('fetchGetDesignModuleDataList - 获取设计模块数据列表', () => 
       code: '0000',
       data: [
         { id: 1, name: '模块A', type: 'component' },
-        { id: 2, name: '模块B', type: 'layout' },
-      ],
+        { id: 2, name: '模块B', type: 'layout' }
+      ]
     };
     mock.onGet(`${BASE_URL}/design/module/list`).reply(200, mockData);
 
@@ -79,9 +78,9 @@ describe('fetchGetDesignModuleDataList - 获取设计模块数据列表', () => 
           id: 10,
           name: '复杂模块',
           config: { width: 100, height: 50 },
-          children: [{ id: 11, name: '子模块' }],
-        },
-      ],
+          children: [{ id: 11, name: '子模块' }]
+        }
+      ]
     };
     mock.onGet(`${BASE_URL}/design/module/list`).reply(200, mockData);
 

@@ -3,26 +3,52 @@
  * 业务配置服务 - 完整实现（对照j前端813行源码）
  * 功能：采购平台CRUD、栏目选择、应用选择、图片上传、权限设置等
  */
-import { ref, reactive, onMounted, h } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NInputNumber, NSelect, NSwitch, NButton, NSpace, NSpin, NAlert, NDataTable, NPagination, NModal, NImage, NPopconfirm, NTag, NEmpty, NUpload, NIcon, NText, NTabs, NTabPane, useMessage, useDialog } from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
-
-
+import { h, onMounted, reactive, ref } from 'vue';
 import { useDebounceFn } from '@vueuse/core';
 import {
-  getAllProcurementPlatform,
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPagination,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  NText,
+  NUpload,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+import {
   addSysProcurementPlatform,
-  deleteProcurementPlatform
+  deleteProcurementPlatform,
+  getAllProcurementPlatform
 } from '@/service/api/application';
 import {
-  fetchGetColumnList,
-  fetchGetMenuTypeList,
+  fetchGetApplicationList,
   fetchGetCarouselList,
-  fetchGetApplicationList
+  fetchGetColumnList,
+  fetchGetMenuTypeList
 } from '@/service/api/system/personal-setting';
 import { fetchDeleteFile } from '@/service/api/project';
-import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import { request } from '@/service/request';
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
 
 defineOptions({
   name: 'ServiceConfigSetting'
@@ -198,32 +224,32 @@ const purchaseObj = reactive<PurchaseObj>({
   QRcodeImg: ''
 });
 
-  // 统计列表
-  // 【对齐旧tr第380-388行】purcloumCensusList初始结构，有img字段
-  const purcloumCensusList = ref<CensusItem[]>([
-    {
-      position: '',
-      name: '',
-      company: '',
-      Interface: '',
-      appName: '',
-      appList: [],
-      img: ''
-    }
-  ]);
+// 统计列表
+// 【对齐旧tr第380-388行】purcloumCensusList初始结构，有img字段
+const purcloumCensusList = ref<CensusItem[]>([
+  {
+    position: '',
+    name: '',
+    company: '',
+    Interface: '',
+    appName: '',
+    appList: [],
+    img: ''
+  }
+]);
 
-  // 采购列表（应用分类）
-  // 【对齐旧tr第341-349行】purchaseList初始结构，无img字段
-  const purchaseList = ref<PurchaseListItem[]>([
-    {
-      name: '',
-      appName: '',
-      appList: [],
-      userList: [],
-      deptList: [],
-      roleList: []
-    }
-  ]);
+// 采购列表（应用分类）
+// 【对齐旧tr第341-349行】purchaseList初始结构，无img字段
+const purchaseList = ref<PurchaseListItem[]>([
+  {
+    name: '',
+    appName: '',
+    appList: [],
+    userList: [],
+    deptList: [],
+    roleList: []
+  }
+]);
 
 // ========== 选择器数据 ==========
 
@@ -589,8 +615,8 @@ async function handleSave() {
 
 // 【对齐旧tr第564-576行】用于动态访问数据的映射
 const dataMapper = {
-  purcloumCensusList: purcloumCensusList,
-  purchaseList: purchaseList
+  purcloumCensusList,
+  purchaseList
 };
 
 function openUserApp(limitNum: number, type: string, index: number | string, data: any[]) {
@@ -605,17 +631,17 @@ function openUserApp(limitNum: number, type: string, index: number | string, dat
 function handleAppSelected(users: any[]) {
   // 【对齐旧tr第549-554行】处理选中应用数据
   if (users.length > 0) {
-    var name = users[0].appName;
-    var id = users[0].id;
-    var webIcon = users[0].webIcon;
-    var appNoun = users[0].appNoun;
-    var num = users[0].num;
+    const name = users[0].appName;
+    const id = users[0].id;
+    const webIcon = users[0].webIcon;
+    const appNoun = users[0].appNoun;
+    const num = users[0].num;
   }
 
   // 【对齐旧tr第557-561行】构建应用列表和名称列表
-  var list: AppItem[] = [];
-  var nameList: string[] = [];
-  for (var i in users) {
+  const list: AppItem[] = [];
+  const nameList: string[] = [];
+  for (const i in users) {
     list.push({
       id: users[i].id,
       name: users[i].appName,
@@ -765,7 +791,7 @@ function handleUploadChange(options: { file: UploadFileInfo; event?: Event }, in
   }
   if (file.status === 'done') {
     // 【对齐旧tr第604行】检查response.code == '0'（字符串比较）
-    const response = (file.response as any);
+    const response = file.response as any;
     if (response.code == '0') {
       if (type === 'logo') {
         // 【对齐旧tr第606行】使用response.data.relativeUrl
@@ -836,7 +862,7 @@ function openImagePreview(url: string) {
   // 【对齐旧tr第654-656行】openImage函数
   // j前端使用 this.$ImagePreview(data)
   // 新前端使用NImage组件预览
-  previewImage.value = '/api' + url;
+  previewImage.value = `/api${url}`;
   previewVisible.value = true;
 }
 
@@ -870,19 +896,11 @@ function filterOption(input: string, option: any) {
       <template #header>
         <div class="flex items-center justify-between">
           <span class="text-16px font-500">业务配置服务</span>
-          <NButton type="primary" size="small" @click="add">
-            新建
-          </NButton>
+          <NButton type="primary" size="small" @click="add">新建</NButton>
         </div>
       </template>
 
-      <NDataTable
-        :bordered="false"
-        :columns="columns"
-        :data="tableList"
-        :pagination="false"
-        size="small"
-      />
+      <NDataTable :bordered="false" :columns="columns" :data="tableList" :pagination="false" size="small" />
 
       <div v-if="pagination.total > 0" class="mt-16px flex justify-end">
         <NPagination
@@ -890,10 +908,10 @@ function filterOption(input: string, option: any) {
           :page-size="pagination.pageSize"
           :page-sizes="[20, 30, 40]"
           :total="pagination.total"
-          @update:page="handlePageChange"
-          @update:page-size="handlePageSizeChange"
           show-size-picker
           show-quick-jumper
+          @update:page="handlePageChange"
+          @update:page-size="handlePageSizeChange"
         />
       </div>
 
@@ -902,13 +920,7 @@ function filterOption(input: string, option: any) {
   </NSpin>
 
   <!-- 编辑弹窗 -->
-  <NModal
-    v-model:show="visible"
-    preset="card"
-    title="业务配置服务"
-    :width="1600"
-    class="service-config-modal"
-  >
+  <NModal v-model:show="visible" preset="card" title="业务配置服务" :width="1600" class="service-config-modal">
     <NForm label-placement="left" label-width="120">
       <!-- 名称 -->
       <NFormItem label="名称">
@@ -984,22 +996,22 @@ function filterOption(input: string, option: any) {
           v-model:value="purchaseObj.centerAppName"
           placeholder="选择中间应用（可多选）"
           readonly
-          @click="openUserApp(0, 'centerAppList', '', purchaseObj.centerAppList)"
           style="width: 800px"
+          @click="openUserApp(0, 'centerAppList', '', purchaseObj.centerAppList)"
         />
       </NFormItem>
 
       <!-- 应用列表管理 -->
       <!-- 【对齐旧tr第54-91行】purchaseList宽度370px和400px -->
       <div class="mb-16px">
-        <div v-for="(item, index) in purchaseList" :key="index" class="flex items-center gap-8px mb-8px">
+        <div v-for="(item, index) in purchaseList" :key="index" class="mb-8px flex items-center gap-8px">
           <NInput v-model="item.name" placeholder="请输入tab或标题名" style="width: 370px" />
           <NInput
             v-model="item.appName"
             placeholder="选择应用（可多选）"
             readonly
-            @click="openUserApp(0, 'purchaseList', index, item.appList)"
             style="width: 400px"
+            @click="openUserApp(0, 'purchaseList', index, item.appList)"
           />
           <NButton size="small" @click="showPermissions(item, 'purchaseList', index)">权限设置</NButton>
           <NButton size="small" @click="addAppClassify(index, 'purchaseList')">
@@ -1023,11 +1035,14 @@ function filterOption(input: string, option: any) {
       <!-- 统计列表 -->
       <!-- 【对齐旧tr第93-168行】统计列表宽度250px -->
       <div class="mb-16px">
-        <NText class="text-14px font-500 mb-8px">统计列表</NText>
-        <div v-for="(item, index) in purcloumCensusList" :key="index" class="flex items-center gap-8px mb-8px">
+        <NText class="mb-8px text-14px font-500">统计列表</NText>
+        <div v-for="(item, index) in purcloumCensusList" :key="index" class="mb-8px flex items-center gap-8px">
           <NSelect
             v-model="item.position"
-            :options="[{ label: '中间', value: '1' }, { label: '右下', value: '2' }]"
+            :options="[
+              { label: '中间', value: '1' },
+              { label: '右下', value: '2' }
+            ]"
             placeholder="统计位置"
             style="width: 250px"
           />
@@ -1045,8 +1060,8 @@ function filterOption(input: string, option: any) {
             v-model="item.appName"
             placeholder="打开应用"
             readonly
-            @click="openUserApp(1, 'purcloumCensusList', index, item.appList)"
             style="width: 250px"
+            @click="openUserApp(1, 'purcloumCensusList', index, item.appList)"
           />
           <NUpload
             :action="fileAction"
@@ -1059,8 +1074,8 @@ function filterOption(input: string, option: any) {
           >
             <NButton size="small">
               <template v-if="item.img">
-                <div class="picture-box" style="width: 55px; height: 55px; position: relative;">
-                  <img :src="item.img" alt="avatar" style="width: 100%; height: 100%;" />
+                <div class="picture-box" style="width: 55px; height: 55px; position: relative">
+                  <img :src="item.img" alt="avatar" style="width: 100%; height: 100%" />
                 </div>
               </template>
               <template v-else>
@@ -1073,12 +1088,7 @@ function filterOption(input: string, option: any) {
               <i class="i-tabler-plus text-18px" />
             </template>
           </NButton>
-          <NButton
-            v-if="purcloumCensusList.length > 1"
-            size="small"
-            type="error"
-            @click="removeCensusItem(index)"
-          >
+          <NButton v-if="purcloumCensusList.length > 1" size="small" type="error" @click="removeCensusItem(index)">
             <template #icon>
               <i class="i-tabler-minus text-18px" />
             </template>
@@ -1094,8 +1104,8 @@ function filterOption(input: string, option: any) {
               v-model="purchaseObj.topAppName"
               placeholder="选择头部应用（可多选）"
               readonly
-              @click="openUserApp(0, 'purchaseTop', '', purchaseObj.topAppList)"
               style="width: 100%"
+              @click="openUserApp(0, 'purchaseTop', '', purchaseObj.topAppList)"
             />
           </NFormItem>
         </NGi>
@@ -1105,8 +1115,8 @@ function filterOption(input: string, option: any) {
               v-model="purchaseObj.bottomAppName"
               placeholder="选择头部下方应用（可多选）"
               readonly
-              @click="openUserApp(0, 'purchaseBottom', '', purchaseObj.bottomAppList)"
               style="width: 100%"
+              @click="openUserApp(0, 'purchaseBottom', '', purchaseObj.bottomAppList)"
             />
           </NFormItem>
         </NGi>
@@ -1126,8 +1136,8 @@ function filterOption(input: string, option: any) {
         >
           <NButton size="small">
             <template v-if="purchaseObj.logo">
-              <div class="picture-box" style="width: 55px; height: 55px; position: relative;">
-                <img :src="purchaseObj.logo" alt="logo" style="width: 100%; height: 100%;" />
+              <div class="picture-box" style="width: 55px; height: 55px; position: relative">
+                <img :src="purchaseObj.logo" alt="logo" style="width: 100%; height: 100%" />
               </div>
             </template>
             <template v-else>
@@ -1226,8 +1236,8 @@ function filterOption(input: string, option: any) {
             >
               <NButton size="small">
                 <template v-if="purchaseObj.QRcodeImg">
-                  <div class="picture-box" style="width: 55px; height: 55px; position: relative;">
-                    <img :src="purchaseObj.QRcodeImg" alt="qrcode" style="width: 100%; height: 100%;" />
+                  <div class="picture-box" style="width: 55px; height: 55px; position: relative">
+                    <img :src="purchaseObj.QRcodeImg" alt="qrcode" style="width: 100%; height: 100%" />
                   </div>
                 </template>
                 <template v-else>
@@ -1247,11 +1257,7 @@ function filterOption(input: string, option: any) {
   </NModal>
 
   <!-- 用户选择器弹窗 -->
-  <UserSelector
-    ref="userSelectorRef"
-    :limit="limit"
-    @confirm="handleAppSelected"
-  />
+  <UserSelector ref="userSelectorRef" :limit="limit" @confirm="handleAppSelected" />
 
   <!-- 图片预览 -->
   <NModal v-model:show="previewVisible" preset="card" title="图片预览" style="width: 600px">

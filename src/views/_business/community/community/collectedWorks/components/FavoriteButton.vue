@@ -7,6 +7,19 @@
 import { ref } from 'vue';
 import { fetchWorkFavorite } from '@/service/api/community';
 
+const props = withDefaults(defineProps<Props>(), {
+  favorited: false,
+  count: 0,
+  displayType: 'button',
+  showCount: true
+});
+
+const emit = defineEmits<{
+  (e: 'update:favorited', value: boolean): void;
+  (e: 'update:count', value: number): void;
+  (e: 'change', result: { favorited: boolean; count: number }): void;
+}>();
+
 defineOptions({ name: 'FavoriteButton' });
 
 interface Props {
@@ -21,19 +34,6 @@ interface Props {
   /** 是否显示数量 */
   showCount?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  favorited: false,
-  count: 0,
-  displayType: 'button',
-  showCount: true
-});
-
-const emit = defineEmits<{
-  (e: 'update:favorited', value: boolean): void;
-  (e: 'update:count', value: number): void;
-  (e: 'change', result: { favorited: boolean; count: number }): void;
-}>();
 
 const loading = ref(false);
 const localFavorited = ref(props.favorited);
@@ -63,10 +63,10 @@ async function handleClick(e: Event) {
 
 function formatCount(num: number): string {
   if (num >= 10000) {
-    return (num / 10000).toFixed(1) + '万';
+    return `${(num / 10000).toFixed(1)}万`;
   }
   if (num >= 1000) {
-    return (num / 1000).toFixed(1) + 'k';
+    return `${(num / 1000).toFixed(1)}k`;
   }
   return num.toString();
 }
@@ -74,7 +74,7 @@ function formatCount(num: number): string {
 
 <template>
   <!-- 按钮样式 -->
-  <n-button
+  <NButton
     v-if="displayType === 'button'"
     :type="localFavorited ? 'warning' : 'default'"
     :loading="loading"
@@ -90,27 +90,22 @@ function formatCount(num: number): string {
     <template v-else>
       {{ localFavorited ? '已收藏' : '收藏' }}
     </template>
-  </n-button>
+  </NButton>
 
   <!-- 图标样式 -->
-  <n-tooltip v-else trigger="hover">
+  <NTooltip v-else trigger="hover">
     <template #trigger>
-      <n-button
-        text
-        :type="localFavorited ? 'warning' : 'default'"
-        :loading="loading"
-        @click="handleClick"
-      >
+      <NButton text :type="localFavorited ? 'warning' : 'default'" :loading="loading" @click="handleClick">
         <template #icon>
           <icon-park-outline-like :theme="localFavorited ? 'filled' : 'outline'" />
         </template>
         <template v-if="showCount">
           <span class="icon-count">{{ formatCount(localCount) }}</span>
         </template>
-      </n-button>
+      </NButton>
     </template>
     {{ localFavorited ? '取消收藏' : '收藏作品' }}
-  </n-tooltip>
+  </NTooltip>
 </template>
 
 <style scoped>

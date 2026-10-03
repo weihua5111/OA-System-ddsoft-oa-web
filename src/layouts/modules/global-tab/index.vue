@@ -1,5 +1,5 @@
-﻿<script setup lang="ts">
-import { nextTick, reactive, ref, watch, onMounted } from 'vue';
+<script setup lang="ts">
+import { nextTick, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useElementBounding } from '@vueuse/core';
 import { PageTab } from '@sa/materials';

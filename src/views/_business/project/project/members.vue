@@ -2,20 +2,40 @@
 /**
  * 成员管理视图
  * j前端参考: members.vue
- * 
+ *
  * 功能说明：
  * 1. 成员列表展示
  * 2. 成员角色管理
  * 3. 成员搜索筛选
  * 4. 成员工作量统计
  */
-import { ref, onMounted, computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NButton, NIcon, NTag, NAvatar, NInput, NSelect, NSpace, NDataTable, NEmpty, NSpin, useMessage, NModal, NForm, NFormItem, NPopconfirm, NGrid, NGi, NStatistic, NProgress, NDropdown } from 'naive-ui';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NDataTable,
+  NDropdown,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NProgress,
+  NSelect,
+  NSpace,
+  NSpin,
+  NStatistic,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns, DropdownOption } from 'naive-ui';
-
-
-import { fetchProjectList, fetchMemberWorkload } from '@/service/api/project';
+import { fetchMemberWorkload, fetchProjectList } from '@/service/api/project';
 import type { Project, ProjectMember } from '@/types/api/project';
 
 const router = useRouter();
@@ -89,10 +109,10 @@ const columns: DataTableColumns<ProjectMember> = [
     width: 220,
     render(row) {
       return h('div', { class: 'member-cell' }, [
-        h(NAvatar, { 
-          src: row.userAvatar || '/image/touxiang.svg', 
-          size: 40, 
-          round: true 
+        h(NAvatar, {
+          src: row.userAvatar || '/image/touxiang.svg',
+          size: 40,
+          round: true
         }),
         h('div', { class: 'member-info' }, [
           h('div', { class: 'member-name' }, row.userName),
@@ -106,11 +126,15 @@ const columns: DataTableColumns<ProjectMember> = [
     key: 'role',
     width: 100,
     render(row) {
-      return h(NTag, { 
-        type: getRoleType(row.role), 
-        size: 'small',
-        round: true 
-      }, { default: () => getRoleText(row.role) });
+      return h(
+        NTag,
+        {
+          type: getRoleType(row.role),
+          size: 'small',
+          round: true
+        },
+        { default: () => getRoleText(row.role) }
+      );
     }
   },
   {
@@ -127,26 +151,43 @@ const columns: DataTableColumns<ProjectMember> = [
     width: 120,
     fixed: 'right',
     render(row) {
-      return h(NSpace, { size: 'small' }, {
-        default: () => [
-          h(NButton, { 
-            size: 'small', 
-            type: 'primary', 
-            text: true,
-            onClick: () => handleEditRole(row)
-          }, { default: () => '编辑角色' }),
-          h(NPopconfirm, {
-            onPositiveClick: () => handleRemoveMember(row)
-          }, {
-            trigger: () => h(NButton, { 
-              size: 'small', 
-              type: 'error', 
-              text: true 
-            }, { default: () => '移除' }),
-            default: () => '确定要移除该成员吗？'
-          })
-        ]
-      });
+      return h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => [
+            h(
+              NButton,
+              {
+                size: 'small',
+                type: 'primary',
+                text: true,
+                onClick: () => handleEditRole(row)
+              },
+              { default: () => '编辑角色' }
+            ),
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => handleRemoveMember(row)
+              },
+              {
+                trigger: () =>
+                  h(
+                    NButton,
+                    {
+                      size: 'small',
+                      type: 'error',
+                      text: true
+                    },
+                    { default: () => '移除' }
+                  ),
+                default: () => '确定要移除该成员吗？'
+              }
+            )
+          ]
+        }
+      );
     }
   }
 ];
@@ -170,9 +211,9 @@ async function loadProjects() {
 // 加载项目成员
 async function loadProjectMembers() {
   if (!selectedProject.value) return;
-  
+
   loading.value = true;
-  
+
   try {
     const res = await fetchMemberWorkload(selectedProject.value.id);
     if (res?.data) {
@@ -199,7 +240,7 @@ async function loadProjectMembers() {
 // 加载成员工作量统计
 async function loadMemberStats() {
   if (!selectedProject.value) return;
-  
+
   try {
     const res = await fetchMemberWorkload(selectedProject.value.id);
     if (res?.data) {
@@ -255,9 +296,9 @@ async function handleAdd() {
     message.warning('请选择成员');
     return;
   }
-  
+
   submitting.value = true;
-  
+
   try {
     message.success('添加成功');
     closeAddModal();
@@ -282,8 +323,7 @@ const filteredMembers = computed(() => {
     return projectMembers.value;
   }
   return projectMembers.value.filter(m => {
-    const matchKeyword = !searchKeyword.value || 
-      m.userName.toLowerCase().includes(searchKeyword.value.toLowerCase());
+    const matchKeyword = !searchKeyword.value || m.userName.toLowerCase().includes(searchKeyword.value.toLowerCase());
     const matchRole = !roleFilter.value || m.role === roleFilter.value;
     return matchKeyword && matchRole;
   });
@@ -308,9 +348,9 @@ onMounted(async () => {
     </div>
 
     <!-- 统计概览 -->
-    <NGrid :cols="4" :x-gap="16" :y-gap="16" style="margin-bottom: 16px;">
+    <NGrid :cols="4" :x-gap="16" :y-gap="16" style="margin-bottom: 16px">
       <NGi>
-        <NCard :bordered="false" style="border-radius: 8px;">
+        <NCard :bordered="false" style="border-radius: 8px">
           <div class="stat-item">
             <div class="stat-value">{{ totalMembers }}</div>
             <div class="stat-label">团队总人数</div>
@@ -318,7 +358,7 @@ onMounted(async () => {
         </NCard>
       </NGi>
       <NGi>
-        <NCard :bordered="false" style="border-radius: 8px;">
+        <NCard :bordered="false" style="border-radius: 8px">
           <div class="stat-item">
             <div class="stat-value primary">{{ activeMembers }}</div>
             <div class="stat-label">活跃成员</div>
@@ -326,7 +366,7 @@ onMounted(async () => {
         </NCard>
       </NGi>
       <NGi>
-        <NCard :bordered="false" style="border-radius: 8px;">
+        <NCard :bordered="false" style="border-radius: 8px">
           <div class="stat-item">
             <div class="stat-value success">{{ projects.length }}</div>
             <div class="stat-label">参与项目</div>
@@ -334,7 +374,7 @@ onMounted(async () => {
         </NCard>
       </NGi>
       <NGi>
-        <NCard :bordered="false" style="border-radius: 8px;">
+        <NCard :bordered="false" style="border-radius: 8px">
           <div class="stat-item">
             <div class="stat-value info">{{ activeProjectCount }}</div>
             <div class="stat-label">进行中项目</div>
@@ -344,41 +384,41 @@ onMounted(async () => {
     </NGrid>
 
     <!-- 操作栏 -->
-    <NCard :bordered="false" style="border-radius: 8px; margin-bottom: 16px;">
+    <NCard :bordered="false" style="border-radius: 8px; margin-bottom: 16px">
       <div class="list-toolbar">
         <div class="toolbar-left">
           <NSelect
             v-model:value="selectedProject"
             :options="projects.map(p => ({ label: p.title || p.name, value: p.id }))"
             placeholder="选择项目"
-            style="width: 200px;"
+            style="width: 200px"
             label-field="title"
             value-field="id"
             @update:value="handleProjectChange"
           />
-          
-          <NInput 
+
+          <NInput
             v-model:value="searchKeyword"
             placeholder="搜索成员姓名"
             clearable
-            style="width: 200px;"
+            style="width: 200px"
             @keyup.enter="handleSearch"
           >
             <template #prefix>
               <NIcon :component="SearchOutline" aria-hidden="true" />
             </template>
           </NInput>
-          
+
           <NSelect
             v-model:value="roleFilter"
             :options="roleOptions"
             placeholder="筛选角色"
             clearable
-            style="width: 120px;"
+            style="width: 120px"
             @update:value="handleRoleChange"
           />
         </div>
-        
+
         <div class="toolbar-right">
           <NButton @click="handleRefresh">
             <template #icon>
@@ -386,7 +426,7 @@ onMounted(async () => {
             </template>
             刷新
           </NButton>
-          
+
           <NButton type="primary" @click="openAddModal">
             <template #icon>
               <NIcon :component="AddOutline" aria-hidden="true" />
@@ -398,10 +438,10 @@ onMounted(async () => {
     </NCard>
 
     <!-- 列表 -->
-    <NCard :bordered="false" style="border-radius: 8px;">
+    <NCard :bordered="false" style="border-radius: 8px">
       <NSpin :show="loading">
         <NEmpty v-if="!loading && filteredMembers.length === 0" description="暂无成员" />
-        
+
         <NDataTable
           v-else
           :columns="columns"
@@ -420,7 +460,7 @@ onMounted(async () => {
       v-model:show="showAddModal"
       preset="dialog"
       title="添加成员"
-      style="width: 450px;"
+      style="width: 450px"
       positive-text="添加"
       negative-text="取消"
       :loading="submitting"
@@ -429,18 +469,10 @@ onMounted(async () => {
     >
       <NForm :model="addForm" label-placement="left" label-width="80">
         <NFormItem label="用户ID" path="userId" required>
-          <NInput 
-            v-model:value="addForm.userId" 
-            type="number"
-            placeholder="请输入用户ID" 
-          />
+          <NInput v-model:value="addForm.userId" type="number" placeholder="请输入用户ID" />
         </NFormItem>
         <NFormItem label="成员角色" path="role">
-          <NSelect
-            v-model:value="addForm.role"
-            :options="getRoleOptions()"
-            placeholder="请选择角色"
-          />
+          <NSelect v-model:value="addForm.role" :options="getRoleOptions()" placeholder="请选择角色" />
         </NFormItem>
       </NForm>
     </NModal>
@@ -499,9 +531,15 @@ onMounted(async () => {
   color: #333;
 }
 
-.stat-value.primary { color: #0088fe; }
-.stat-value.success { color: #52c41a; }
-.stat-value.info { color: #fa8c16; }
+.stat-value.primary {
+  color: #0088fe;
+}
+.stat-value.success {
+  color: #52c41a;
+}
+.stat-value.info {
+  color: #fa8c16;
+}
 
 .stat-label {
   font-size: 13px;

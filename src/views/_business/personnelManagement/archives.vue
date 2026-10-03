@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 员工档案管理页面
- * 
+ *
  * 功能列表：
  * 1. 部门树选择器（级联选择部门）
  * 2. 高级搜索（按合同类型、签订时间搜索）
@@ -10,51 +10,75 @@
  * 5. 开放编辑功能（授权用户自行编辑档案）
  * 6. 查看档案详情（新窗口打开个人档案）
  * 7. 权限控制（维护/监控角色判断）
- * 
+ *
  * @author chenweihua Migration
  */
 import { computed, h, onMounted, ref, watch } from 'vue';
-import { NButton, NCard, NDataTable, NDatePicker, NDivider, NDynamicTags, NForm, NFormItem, NGrid, NGi, NIcon, NInput, NInputGroup, NLayout, NLayoutContent, NLayoutSider, NModal, NPopconfirm, NScrollbar, NSelect, NSpace, NSpin, NTag, NTree, NUpload, NAlert, NDescriptions, NDescriptionsItem, useMessage, useDialog } from 'naive-ui';
-import type { DataTableColumns, TreeOption } from 'naive-ui';
-
-
 import { useRouter } from 'vue-router';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDescriptions,
+  NDescriptionsItem,
+  NDivider,
+  NDynamicTags,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NLayout,
+  NLayoutContent,
+  NLayoutSider,
+  NModal,
+  NPopconfirm,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  NTree,
+  NUpload,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, TreeOption } from 'naive-ui';
 import dayjs from 'dayjs';
 
 // API
 import {
-  fetchEmployeeList,
-  fetchEmployee,
-  saveEmployee,
-  deleteEmployee,
-  fetchEmployeeDetail,
-  
-  downloadEmployeeTemplate,
   batchImportEmployees,
-  
-  
-  
-  
+  deleteEmployee,
+  downloadEmployeeTemplate,
   fetchDeptTree,
+  fetchEmployee,
+  fetchEmployeeDetail,
+  fetchEmployeeList,
+  saveEmployee
 } from '@/service/api/modules/personnel';
 import { fetchGetDeptSelect } from '@/service/api/system/dept';
 // 20260825-修复：移除未使用的 useTabbarStore（@/store 并未导出该名称，且赋值后从未使用）
 
 // 类型
 import type {
+  ArchivesForm,
+  ArchivesQuery,
+  DeptTreeNode,
   EmployeePO,
   EmployeeQuery,
-  ArchivesQuery,
-  ArchivesForm,
-  DeptTreeNode,
-  OpenEditConfig,
+  OpenEditConfig
 } from '@/types/api/personnel';
 import {
-  GENDER_OPTIONS,
-  MARITAL_OPTIONS,
-  JOB_STATUS_OPTIONS,
-  USER_TYPE_OPTIONS,
   CONTRACT_TYPE_OPTIONS,
+  GENDER_OPTIONS,
+  JOB_STATUS_OPTIONS,
+  MARITAL_OPTIONS,
+  USER_TYPE_OPTIONS
 } from '@/types/api/personnel';
 
 defineOptions({ name: 'PersonnelManagementArchives' });
@@ -80,7 +104,7 @@ const searchForm = ref<ArchivesQuery>({
   onJobStatus: undefined,
   contractType: undefined,
   startDate: undefined,
-  endDate: undefined,
+  endDate: undefined
 });
 
 // 搜索表单默认值（用于重置）
@@ -92,7 +116,7 @@ const searchFormDefault = ref<ArchivesQuery>({
   onJobStatus: undefined,
   contractType: undefined,
   startDate: undefined,
-  endDate: undefined,
+  endDate: undefined
 });
 
 // 高级搜索展开状态
@@ -107,8 +131,7 @@ const pagination = ref({
   pageSizes: [10, 20, 30, 50],
   showSizePicker: true,
   showQuickJumper: true,
-  prefix: (info: { page: number; pageSize: number; itemCount: number }) =>
-    `共 ${info.itemCount} 条`,
+  prefix: (info: { page: number; pageSize: number; itemCount: number }) => `共 ${info.itemCount} 条`
 });
 
 // 部门树
@@ -134,7 +157,7 @@ const openEditForm = ref<OpenEditConfig>({
   openUpTime: 7,
   expireTime: 24,
   history: '1',
-  insertData: '1',
+  insertData: '1'
 });
 const allowHistory = ref(true);
 const allowInsert = ref(true);
@@ -157,7 +180,7 @@ const importResult = ref<{
   show: false,
   successCount: 0,
   failCount: 0,
-  failList: [],
+  failList: []
 });
 
 // 权限状态
@@ -165,17 +188,14 @@ const permission = ref({
   maintainFlag: false,
   monitorFlag: false,
   maintainUsers: [] as Array<{ userId: number; userName: string }>,
-  monitorUsers: [] as Array<{ userId: number; userName: string }>,
+  monitorUsers: [] as Array<{ userId: number; userName: string }>
 });
 
 // 合同签订时间范围
 const contractDateRange = ref<[number, number] | null>(null);
 
 // 在职状态选项（带全部）
-const jobStatusWithAll = computed(() => [
-  { label: '全部', value: undefined },
-  ...JOB_STATUS_OPTIONS,
-]);
+const jobStatusWithAll = computed(() => [{ label: '全部', value: undefined }, ...JOB_STATUS_OPTIONS]);
 
 // ==================== 表格列定义 ====================
 
@@ -190,88 +210,87 @@ const columns: DataTableColumns<EmployeePO> = [
     title: '性别',
     key: 'gender',
     width: 70,
-    render: (row) => {
-      const opt = GENDER_OPTIONS.find((o) => o.value === row.gender);
+    render: row => {
+      const opt = GENDER_OPTIONS.find(o => o.value === row.gender);
       return opt ? opt.label : '-';
-    },
+    }
   },
   {
     title: '在职状态',
     key: 'onJobStatus',
     width: 90,
-    render: (row) => {
+    render: row => {
       const statusMap: Record<string, 'success' | 'error' | 'warning' | 'info'> = {
         '1': 'success',
         '0': 'error',
         '2': 'warning',
         '3': 'info',
-        '4': 'warning',
+        '4': 'warning'
       };
-      const opt = JOB_STATUS_OPTIONS.find((o) => o.value === row.onJobStatus);
+      const opt = JOB_STATUS_OPTIONS.find(o => o.value === row.onJobStatus);
       return h(
         NTag,
         { type: statusMap[row.onJobStatus || '1'] as any, size: 'small', bordered: false },
         { default: () => opt?.label || '-' }
       );
-    },
+    }
   },
   {
     title: '入职日期',
     key: 'entryDate',
     width: 110,
-    render: (row) => row.entryDate || '-',
+    render: row => row.entryDate || '-'
   },
   {
     title: '合同类型',
     key: 'contractType',
     width: 100,
-    render: (row) => {
-      const opt = CONTRACT_TYPE_OPTIONS.find((o) => o.value === row.contractType);
+    render: row => {
+      const opt = CONTRACT_TYPE_OPTIONS.find(o => o.value === row.contractType);
       return opt?.label || '-';
-    },
+    }
   },
   {
     title: '操作',
     key: 'actions',
     width: 240,
     fixed: 'right',
-    render: (row) =>
-      h(NSpace, { size: 12 }, {
-        default: () => [
-          h(
-            NButton,
-            { size: 'small', type: 'primary', text: true, onClick: () => handleView(row) },
-            { default: () => '查看' }
-          ),
-          permission.value.maintainFlag &&
+    render: row =>
+      h(
+        NSpace,
+        { size: 12 },
+        {
+          default: () => [
             h(
               NButton,
-              { size: 'small', type: 'primary', text: true, onClick: () => handleEdit(row) },
-              { default: () => '编辑' }
+              { size: 'small', type: 'primary', text: true, onClick: () => handleView(row) },
+              { default: () => '查看' }
             ),
-          permission.value.maintainFlag &&
-            h(
-              NButton,
-              { size: 'small', type: 'warning', text: true, onClick: () => handleOpenEdit(row) },
-              { default: () => '开放编辑' }
-            ),
-          permission.value.maintainFlag &&
-            h(
-              NPopconfirm,
-              { onPositiveClick: () => handleDelete(row.id!) },
-              {
-                trigger: () =>
-                  h(
-                    NButton,
-                    { size: 'small', type: 'error', text: true },
-                    { default: () => '删除' }
-                  ),
-                default: () => '确认删除该员工档案？',
-              }
-            ),
-        ],
-      }),
-  },
+            permission.value.maintainFlag &&
+              h(
+                NButton,
+                { size: 'small', type: 'primary', text: true, onClick: () => handleEdit(row) },
+                { default: () => '编辑' }
+              ),
+            permission.value.maintainFlag &&
+              h(
+                NButton,
+                { size: 'small', type: 'warning', text: true, onClick: () => handleOpenEdit(row) },
+                { default: () => '开放编辑' }
+              ),
+            permission.value.maintainFlag &&
+              h(
+                NPopconfirm,
+                { onPositiveClick: () => handleDelete(row.id!) },
+                {
+                  trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
+                  default: () => '确认删除该员工档案？'
+                }
+              )
+          ]
+        }
+      )
+  }
 ];
 
 // ==================== 表格选择 ====================
@@ -293,14 +312,10 @@ async function loadData() {
       departmentId: searchForm.value.departmentId || undefined,
       onJobStatus: searchForm.value.onJobStatus || undefined,
       contractType: searchForm.value.contractType || undefined,
-      startDate: contractDateRange.value
-        ? dayjs(contractDateRange.value[0]).format('YYYY-MM-DD')
-        : undefined,
-      endDate: contractDateRange.value
-        ? dayjs(contractDateRange.value[1]).format('YYYY-MM-DD')
-        : undefined,
+      startDate: contractDateRange.value ? dayjs(contractDateRange.value[0]).format('YYYY-MM-DD') : undefined,
+      endDate: contractDateRange.value ? dayjs(contractDateRange.value[1]).format('YYYY-MM-DD') : undefined,
       pageNum: pagination.value.page,
-      pageSize: pagination.value.pageSize,
+      pageSize: pagination.value.pageSize
     };
     const res = await fetchEmployeeList(params);
     tableData.value = res.data || [];
@@ -319,10 +334,11 @@ async function loadDeptTree() {
   try {
     const res = await fetchGetDeptSelect();
     // 转换为树形结构
-    deptSelectData.value = res.data?.map((item: any) => ({
-      label: item.name,
-      value: item.id,
-    })) || [];
+    deptSelectData.value =
+      res.data?.map((item: any) => ({
+        label: item.name,
+        value: item.id
+      })) || [];
     // 构建树形选项
     deptTreeData.value = buildTreeOptions(res.data || []);
     // 默认展开第一层
@@ -339,10 +355,10 @@ async function loadDeptTree() {
 
 /** 构建树形选项 */
 function buildTreeOptions(data: any[]): TreeOption[] {
-  return data.map((item) => ({
+  return data.map(item => ({
     key: item.id,
     label: item.name,
-    children: item.children ? buildTreeOptions(item.children) : undefined,
+    children: item.children ? buildTreeOptions(item.children) : undefined
   }));
 }
 
@@ -453,7 +469,7 @@ function handleViewInNewWindow(row: EmployeePO) {
     // 打开新窗口
     const url = router.resolve({
       path: '/personnel/archives/detail',
-      query: { id: row.id },
+      query: { id: row.id }
     }).href;
     window.open(url, '_blank');
   }
@@ -477,7 +493,7 @@ async function handleSave() {
     await saveEmployee({
       employee: currentEmployee.value as EmployeePO,
       workList: [],
-      familyList: [],
+      familyList: []
     });
     message.success(isEdit.value ? '更新成功' : '新增成功');
     modalVisible.value = false;
@@ -515,7 +531,7 @@ async function handleOpenEdit(row: EmployeePO) {
         openUpTime: 7,
         expireTime: 24,
         history: '1',
-        insertData: '1',
+        insertData: '1'
       };
       allowHistory.value = true;
       allowInsert.value = true;
@@ -527,7 +543,7 @@ async function handleOpenEdit(row: EmployeePO) {
       openUpTime: 7,
       expireTime: 24,
       history: '1',
-      insertData: '1',
+      insertData: '1'
     };
     allowHistory.value = true;
     allowInsert.value = true;
@@ -581,12 +597,8 @@ async function handleBatchExport() {
             departmentId: searchForm.value.departmentId || undefined,
             onJobStatus: searchForm.value.onJobStatus || undefined,
             contractType: searchForm.value.contractType || undefined,
-            startDate: contractDateRange.value
-              ? dayjs(contractDateRange.value[0]).format('YYYY-MM-DD')
-              : undefined,
-            endDate: contractDateRange.value
-              ? dayjs(contractDateRange.value[1]).format('YYYY-MM-DD')
-              : undefined,
+            startDate: contractDateRange.value ? dayjs(contractDateRange.value[0]).format('YYYY-MM-DD') : undefined,
+            endDate: contractDateRange.value ? dayjs(contractDateRange.value[1]).format('YYYY-MM-DD') : undefined
           });
           // 下载文件
           const url = window.URL.createObjectURL(blob as unknown as Blob);
@@ -599,7 +611,7 @@ async function handleBatchExport() {
         } catch {
           message.error('导出失败');
         }
-      },
+      }
     });
   } else {
     // 导出全部
@@ -609,7 +621,7 @@ async function handleBatchExport() {
         keyword: searchForm.value.keyword || undefined,
         departmentId: searchForm.value.departmentId || undefined,
         onJobStatus: searchForm.value.onJobStatus || undefined,
-        contractType: searchForm.value.contractType || undefined,
+        contractType: searchForm.value.contractType || undefined
       });
       const url = window.URL.createObjectURL(blob as unknown as Blob);
       const link = document.createElement('a');
@@ -649,7 +661,7 @@ function handleOpenImport() {
     show: false,
     successCount: 0,
     failCount: 0,
-    failList: [],
+    failList: []
   };
 }
 
@@ -674,14 +686,12 @@ async function handleImport() {
       show: true,
       successCount: res.data?.successCount || 0,
       failCount: res.data?.failCount || 0,
-      failList: res.data?.failList || [],
+      failList: res.data?.failList || []
     };
     if (res.data?.failCount === 0) {
       message.success(`导入成功：${res.data?.successCount} 条`);
     } else {
-      message.warning(
-        `导入完成：成功 ${res.data?.successCount} 条，失败 ${res.data?.failCount} 条`
-      );
+      message.warning(`导入完成：成功 ${res.data?.successCount} 条，失败 ${res.data?.failCount} 条`);
     }
     // 刷新列表
     loadData();
@@ -700,7 +710,7 @@ function handleCloseImport() {
     show: false,
     successCount: 0,
     failCount: 0,
-    failList: [],
+    failList: []
   };
 }
 
@@ -714,9 +724,9 @@ onMounted(() => {
 </script>
 
 <template>
-  <n-layout has-sider class="archives-layout">
+  <NLayout has-sider class="archives-layout">
     <!-- 左侧部门树 -->
-    <n-layout-sider
+    <NLayoutSider
       bordered
       content-style="padding: 12px;"
       :width="240"
@@ -725,199 +735,191 @@ onMounted(() => {
       collapse-mode="width"
       show-trigger="bar"
     >
-      <n-spin :show="siderLoading">
+      <NSpin :show="siderLoading">
         <div class="sider-title">
-          <n-icon size="18" aria-hidden="true"><i class="i-ant-design-apartment-outlined" /></n-icon>
+          <NIcon size="18" aria-hidden="true"><i class="i-ant-design-apartment-outlined" /></NIcon>
           <span>组织机构</span>
         </div>
-        <n-scrollbar style="max-height: calc(100vh - 180px)">
-          <n-tree
+        <NScrollbar style="max-height: calc(100vh - 180px)">
+          <NTree
             :data="deptTreeData"
             block-line
             expand-on-click
             :expanded-keys="deptExpandedKeys"
             :selected-keys="selectedDeptId ? [selectedDeptId] : []"
-            @update:expanded-keys="(keys) => (deptExpandedKeys = keys)"
+            @update:expanded-keys="keys => (deptExpandedKeys = keys)"
             @update:selected-keys="handleDeptTreeSelect"
           />
-        </n-scrollbar>
-      </n-spin>
-    </n-layout-sider>
+        </NScrollbar>
+      </NSpin>
+    </NLayoutSider>
 
     <!-- 右侧内容区 -->
-    <n-layout-content class="archives-content">
-      <n-spin :show="loading" size="large">
+    <NLayoutContent class="archives-content">
+      <NSpin :show="loading" size="large">
         <!-- 页面标题 -->
         <div class="page-header">
           <div class="header-left">
             <h1 class="page-title">
-              <n-icon size="24" color="#667eea" aria-hidden="true"><i class="i-ant-design-idcard-outlined" /></n-icon>
+              <NIcon size="24" color="#667eea" aria-hidden="true"><i class="i-ant-design-idcard-outlined" /></NIcon>
               员工档案管理
             </h1>
-            <n-tag v-if="permission.maintainFlag" type="success" size="small">维护权限</n-tag>
-            <n-tag v-if="permission.monitorFlag" type="info" size="small">监控权限</n-tag>
+            <NTag v-if="permission.maintainFlag" type="success" size="small">维护权限</NTag>
+            <NTag v-if="permission.monitorFlag" type="info" size="small">监控权限</NTag>
           </div>
-          <n-space>
-            <n-button
-              v-if="permission.maintainFlag"
-              type="primary"
-              @click="handleBatchExport"
-            >
+          <NSpace>
+            <NButton v-if="permission.maintainFlag" type="primary" @click="handleBatchExport">
               <template #icon>
-                <n-icon aria-hidden="true"><i class="i-ant-design-download-outlined" /></n-icon>
+                <NIcon aria-hidden="true"><i class="i-ant-design-download-outlined" /></NIcon>
               </template>
               批量导出
-            </n-button>
-            <n-button
-              v-if="permission.maintainFlag"
-              type="primary"
-              @click="handleOpenImport"
-            >
+            </NButton>
+            <NButton v-if="permission.maintainFlag" type="primary" @click="handleOpenImport">
               <template #icon>
-                <n-icon aria-hidden="true"><i class="i-ant-design-upload-outlined" /></n-icon>
+                <NIcon aria-hidden="true"><i class="i-ant-design-upload-outlined" /></NIcon>
               </template>
               批量导入
-            </n-button>
-            <n-button
-              v-if="permission.maintainFlag"
-              type="primary"
-              @click="handleAdd"
-            >
+            </NButton>
+            <NButton v-if="permission.maintainFlag" type="primary" @click="handleAdd">
               <template #icon>
-                <n-icon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></n-icon>
+                <NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon>
               </template>
               新建档案
-            </n-button>
-          </n-space>
+            </NButton>
+          </NSpace>
         </div>
 
         <!-- 搜索区域 -->
-        <n-card class="search-card" size="small">
-          <n-form :model="searchForm" :show-feedback="false" label-placement="left">
+        <NCard class="search-card" size="small">
+          <NForm :model="searchForm" :show-feedback="false" label-placement="left">
             <!-- 基础搜索行 -->
-            <n-grid :cols="4" :x-gap="16" :y-gap="12" responsive="screen" :item-responsive="true">
-              <n-gi span="4 m:1">
-                <n-form-item label="姓名/工号" path="keyword">
-                  <n-input
+            <NGrid :cols="4" :x-gap="16" :y-gap="12" responsive="screen" :item-responsive="true">
+              <NGi span="4 m:1">
+                <NFormItem label="姓名/工号" path="keyword">
+                  <NInput
                     v-model:value="searchForm.keyword"
                     placeholder="输入姓名或工号"
                     clearable
                     @keyup.enter="handleSearch"
                   />
-                </n-form-item>
-              </n-gi>
-              <n-gi span="4 m:1">
-                <n-form-item label="在职状态" path="onJobStatus">
-                  <n-select
+                </NFormItem>
+              </NGi>
+              <NGi span="4 m:1">
+                <NFormItem label="在职状态" path="onJobStatus">
+                  <NSelect
                     v-model:value="searchForm.onJobStatus"
                     :options="jobStatusWithAll"
                     placeholder="选择状态"
                     clearable
                   />
-                </n-form-item>
-              </n-gi>
-              <n-gi span="4 m:1">
-                <n-form-item label="合同类型" path="contractType">
-                  <n-select
+                </NFormItem>
+              </NGi>
+              <NGi span="4 m:1">
+                <NFormItem label="合同类型" path="contractType">
+                  <NSelect
                     v-model:value="searchForm.contractType"
                     :options="[{ label: '全部', value: undefined }, ...CONTRACT_TYPE_OPTIONS]"
                     placeholder="合同类型"
                     clearable
                   />
-                </n-form-item>
-              </n-gi>
-              <n-gi span="4 m:1">
-                <n-space>
-                  <n-button type="primary" @click="handleSearch">搜索</n-button>
-                  <n-button @click="handleReset">重置</n-button>
-                  <n-button text type="primary" @click="advancedSearchVisible = !advancedSearchVisible">
+                </NFormItem>
+              </NGi>
+              <NGi span="4 m:1">
+                <NSpace>
+                  <NButton type="primary" @click="handleSearch">搜索</NButton>
+                  <NButton @click="handleReset">重置</NButton>
+                  <NButton text type="primary" @click="advancedSearchVisible = !advancedSearchVisible">
                     {{ advancedSearchVisible ? '收起' : '展开' }}
                     <template #icon>
-                      <n-icon aria-hidden="true">
+                      <NIcon aria-hidden="true">
                         <i :class="advancedSearchVisible ? 'i-ant-design-up-outlined' : 'i-ant-design-down-outlined'" />
-                      </n-icon>
+                      </NIcon>
                     </template>
-                  </n-button>
-                </n-space>
-              </n-gi>
-            </n-grid>
+                  </NButton>
+                </NSpace>
+              </NGi>
+            </NGrid>
 
             <!-- 高级搜索 -->
             <div v-show="advancedSearchVisible" class="advanced-search">
-              <n-divider />
-              <n-grid :cols="4" :x-gap="16" :y-gap="12" responsive="screen" :item-responsive="true">
-                <n-gi span="4 m:2">
-                  <n-form-item label="合同签订时间" path="contractDate">
-                    <n-date-picker
+              <NDivider />
+              <NGrid :cols="4" :x-gap="16" :y-gap="12" responsive="screen" :item-responsive="true">
+                <NGi span="4 m:2">
+                  <NFormItem label="合同签订时间" path="contractDate">
+                    <NDatePicker
                       v-model:value="contractDateRange"
                       type="daterange"
                       clearable
                       style="width: 100%"
                       @update:value="handleContractDateChange"
                     />
-                  </n-form-item>
-                </n-gi>
-              </n-grid>
+                  </NFormItem>
+                </NGi>
+              </NGrid>
             </div>
-          </n-form>
-        </n-card>
+          </NForm>
+        </NCard>
 
         <!-- 统计卡片 -->
-        <n-grid :cols="4" :x-gap="12" :y-gap="12" class="stat-row">
-          <n-gi>
-            <n-card size="small" class="mini-stat">
+        <NGrid :cols="4" :x-gap="12" :y-gap="12" class="stat-row">
+          <NGi>
+            <NCard size="small" class="mini-stat">
               <div class="mini-stat-content">
                 <span class="mini-stat-label">全部</span>
                 <span class="mini-stat-value">{{ pagination.total }}</span>
               </div>
-            </n-card>
-          </n-gi>
-          <n-gi>
-            <n-card size="small" class="mini-stat">
+            </NCard>
+          </NGi>
+          <NGi>
+            <NCard size="small" class="mini-stat">
               <div class="mini-stat-content">
                 <span class="mini-stat-label">在职</span>
                 <span class="mini-stat-value" style="color: #18a058">-</span>
               </div>
-            </n-card>
-          </n-gi>
-          <n-gi>
-            <n-card size="small" class="mini-stat">
+            </NCard>
+          </NGi>
+          <NGi>
+            <NCard size="small" class="mini-stat">
               <div class="mini-stat-content">
                 <span class="mini-stat-label">实习</span>
                 <span class="mini-stat-value" style="color: #d46b08">-</span>
               </div>
-            </n-card>
-          </n-gi>
-          <n-gi>
-            <n-card size="small" class="mini-stat">
+            </NCard>
+          </NGi>
+          <NGi>
+            <NCard size="small" class="mini-stat">
               <div class="mini-stat-content">
                 <span class="mini-stat-label">离职</span>
                 <span class="mini-stat-value" style="color: #d4240e">-</span>
               </div>
-            </n-card>
-          </n-gi>
-        </n-grid>
+            </NCard>
+          </NGi>
+        </NGrid>
 
         <!-- 数据表格 -->
-        <n-card class="table-card">
-          <n-data-table
+        <NCard class="table-card">
+          <NDataTable
             :columns="columns"
             :data="tableData"
             :loading="tableLoading"
             :pagination="pagination"
-            :row-key="(row) => row.id"
+            :row-key="row => row.id"
             :scroll-x="1400"
-            :row-selection="permission.maintainFlag ? { checkedRowKeys: selectedRowKeys, 'onUpdate:checkedRowKeys': handleTableSelect } : undefined"
+            :row-selection="
+              permission.maintainFlag
+                ? { checkedRowKeys: selectedRowKeys, 'onUpdate:checkedRowKeys': handleTableSelect }
+                : undefined
+            "
             @update:page="handlePageChange"
             @update:page-size="handlePageSizeChange"
           />
-        </n-card>
-      </n-spin>
-    </n-layout-content>
-  </n-layout>
+        </NCard>
+      </NSpin>
+    </NLayoutContent>
+  </NLayout>
 
   <!-- 新建/编辑弹窗 -->
-  <n-modal
+  <NModal
     v-model:show="modalVisible"
     preset="card"
     :title="isEdit ? '编辑员工档案' : '新建员工档案'"
@@ -925,278 +927,253 @@ onMounted(() => {
     :segmented="{ content: true, footer: true }"
     :mask-closable="false"
   >
-    <n-spin :show="modalLoading">
-      <n-grid :cols="3" :x-gap="16" :y-gap="12">
-        <n-gi>
-          <n-form-item label="姓名" required>
-            <n-input v-model:value="currentEmployee.personnelName" placeholder="请输入姓名" />
-          </n-form-item>
-        </n-gi>
-        <n-gi>
-          <n-form-item label="工号">
-            <n-input v-model:value="currentEmployee.no" placeholder="工号" />
-          </n-form-item>
-        </n-gi>
-        <n-gi>
-          <n-form-item label="性别">
-            <n-select v-model:value="currentEmployee.gender" :options="GENDER_OPTIONS" placeholder="选择性别" />
-          </n-form-item>
-        </n-gi>
-        <n-gi>
-          <n-form-item label="手机号" required>
-            <n-input v-model:value="currentEmployee.phone" placeholder="手机号码" />
-          </n-form-item>
-        </n-gi>
-        <n-gi>
-          <n-form-item label="邮箱" required>
-            <n-input v-model:value="currentEmployee.email" placeholder="邮箱" />
-          </n-form-item>
-        </n-gi>
-        <n-gi>
-          <n-form-item label="身份证号" required>
-            <n-input v-model:value="currentEmployee.idCard" placeholder="身份证号" />
-          </n-form-item>
-        </n-gi>
-        <n-gi>
-          <n-form-item label="民族">
-            <n-input v-model:value="currentEmployee.nation" placeholder="民族" />
-          </n-form-item>
-        </n-gi>
-        <n-gi>
-          <n-form-item label="籍贯">
-            <n-input v-model:value="currentEmployee.nativePlace" placeholder="籍贯" />
-          </n-form-item>
-        </n-gi>
-        <n-gi>
-          <n-form-item label="婚姻状态">
-            <n-select v-model:value="currentEmployee.maritalStatus" :options="MARITAL_OPTIONS" />
-          </n-form-item>
-        </n-gi>
-        <n-gi>
-          <n-form-item label="学历">
-            <n-input v-model:value="currentEmployee.education" placeholder="学历" />
-          </n-form-item>
-        </n-gi>
-        <n-gi>
-          <n-form-item label="毕业院校">
-            <n-input v-model:value="currentEmployee.graduateSchool" placeholder="毕业院校" />
-          </n-form-item>
-        </n-gi>
-        <n-gi>
-          <n-form-item label="专业">
-            <n-input v-model:value="currentEmployee.major" placeholder="专业" />
-          </n-form-item>
-        </n-gi>
-        <n-gi>
-          <n-form-item label="部门">
-            <n-select
+    <NSpin :show="modalLoading">
+      <NGrid :cols="3" :x-gap="16" :y-gap="12">
+        <NGi>
+          <NFormItem label="姓名" required>
+            <NInput v-model:value="currentEmployee.personnelName" placeholder="请输入姓名" />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="工号">
+            <NInput v-model:value="currentEmployee.no" placeholder="工号" />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="性别">
+            <NSelect v-model:value="currentEmployee.gender" :options="GENDER_OPTIONS" placeholder="选择性别" />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="手机号" required>
+            <NInput v-model:value="currentEmployee.phone" placeholder="手机号码" />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="邮箱" required>
+            <NInput v-model:value="currentEmployee.email" placeholder="邮箱" />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="身份证号" required>
+            <NInput v-model:value="currentEmployee.idCard" placeholder="身份证号" />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="民族">
+            <NInput v-model:value="currentEmployee.nation" placeholder="民族" />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="籍贯">
+            <NInput v-model:value="currentEmployee.nativePlace" placeholder="籍贯" />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="婚姻状态">
+            <NSelect v-model:value="currentEmployee.maritalStatus" :options="MARITAL_OPTIONS" />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="学历">
+            <NInput v-model:value="currentEmployee.education" placeholder="学历" />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="毕业院校">
+            <NInput v-model:value="currentEmployee.graduateSchool" placeholder="毕业院校" />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="专业">
+            <NInput v-model:value="currentEmployee.major" placeholder="专业" />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="部门">
+            <NSelect
               v-model:value="currentEmployee.departmentId"
               :options="deptSelectData"
               placeholder="选择部门"
               clearable
             />
-          </n-form-item>
-        </n-gi>
-        <n-gi>
-          <n-form-item label="岗位">
-            <n-input v-model:value="currentEmployee.postName" placeholder="岗位" />
-          </n-form-item>
-        </n-gi>
-        <n-gi>
-          <n-form-item label="在职状态">
-            <n-select v-model:value="currentEmployee.onJobStatus" :options="JOB_STATUS_OPTIONS" />
-          </n-form-item>
-        </n-gi>
-        <n-gi>
-          <n-form-item label="用户类型">
-            <n-select v-model:value="currentEmployee.userType" :options="USER_TYPE_OPTIONS" />
-          </n-form-item>
-        </n-gi>
-        <n-gi>
-          <n-form-item label="合同类型">
-            <n-select v-model:value="currentEmployee.contractType" :options="CONTRACT_TYPE_OPTIONS" />
-          </n-form-item>
-        </n-gi>
-        <n-gi>
-          <n-form-item label="薪资">
-            <n-input-number
-              v-model:value="currentEmployee.salary"
-              placeholder="薪资"
-              :min="0"
-              style="width: 100%"
-            />
-          </n-form-item>
-        </n-gi>
-      </n-grid>
-    </n-spin>
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="岗位">
+            <NInput v-model:value="currentEmployee.postName" placeholder="岗位" />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="在职状态">
+            <NSelect v-model:value="currentEmployee.onJobStatus" :options="JOB_STATUS_OPTIONS" />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="用户类型">
+            <NSelect v-model:value="currentEmployee.userType" :options="USER_TYPE_OPTIONS" />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="合同类型">
+            <NSelect v-model:value="currentEmployee.contractType" :options="CONTRACT_TYPE_OPTIONS" />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="薪资">
+            <NInputNumber v-model:value="currentEmployee.salary" placeholder="薪资" :min="0" style="width: 100%" />
+          </NFormItem>
+        </NGi>
+      </NGrid>
+    </NSpin>
     <template #footer>
-      <n-space justify="end">
-        <n-button @click="handleCancelSave">取消</n-button>
-        <n-button type="primary" :loading="modalLoading" @click="handleSave">保存</n-button>
-      </n-space>
+      <NSpace justify="end">
+        <NButton @click="handleCancelSave">取消</NButton>
+        <NButton type="primary" :loading="modalLoading" @click="handleSave">保存</NButton>
+      </NSpace>
     </template>
-  </n-modal>
+  </NModal>
 
   <!-- 开放编辑弹窗 -->
-  <n-modal
-    v-model:show="openEditVisible"
-    preset="card"
-    title="开放编辑配置"
-    style="width: 500px"
-    :mask-closable="false"
-  >
-    <n-spin :show="openEditLoading">
-      <n-form label-placement="left" label-width="120">
-        <n-form-item label="开放编辑时间">
-          <n-space vertical>
-            <n-input-number
-              v-model:value="openEditForm.openUpTime"
-              :min="1"
-              :max="999"
-              placeholder="天数"
-            >
+  <NModal v-model:show="openEditVisible" preset="card" title="开放编辑配置" style="width: 500px" :mask-closable="false">
+    <NSpin :show="openEditLoading">
+      <NForm label-placement="left" label-width="120">
+        <NFormItem label="开放编辑时间">
+          <NSpace vertical>
+            <NInputNumber v-model:value="openEditForm.openUpTime" :min="1" :max="999" placeholder="天数">
               <template #suffix>天</template>
-            </n-input-number>
+            </NInputNumber>
             <span class="form-tip">设置员工可编辑档案的时间范围</span>
-          </n-space>
-        </n-form-item>
-        <n-form-item label="到期前提醒">
-          <n-input-number
+          </NSpace>
+        </NFormItem>
+        <NFormItem label="到期前提醒">
+          <NInputNumber
             v-model:value="openEditForm.expireTime"
             :min="0"
             :max="(openEditForm.openUpTime || 7) * 24 - 1"
             placeholder="小时"
           >
             <template #suffix>小时</template>
-          </n-input-number>
+          </NInputNumber>
           <span class="form-tip ml-8">未编辑时通知本人</span>
-        </n-form-item>
-        <n-form-item label="可修改历史数据">
-          <n-switch v-model:value="allowHistory" />
+        </NFormItem>
+        <NFormItem label="可修改历史数据">
+          <NSwitch v-model:value="allowHistory" />
           <span class="form-tip ml-8">允许员工修改已存在的信息</span>
-        </n-form-item>
-        <n-form-item label="只允许新增">
-          <n-switch v-model:value="allowInsert" />
+        </NFormItem>
+        <NFormItem label="只允许新增">
+          <NSwitch v-model:value="allowInsert" />
           <span class="form-tip ml-8">仅允许添加新信息，不允许修改</span>
-        </n-form-item>
-      </n-form>
-    </n-spin>
+        </NFormItem>
+      </NForm>
+    </NSpin>
     <template #footer>
-      <n-space justify="end">
-        <n-button @click="openEditVisible = false">取消</n-button>
-        <n-button type="primary" :loading="openEditLoading" @click="handleSaveOpenEdit">
-          保存配置
-        </n-button>
-      </n-space>
+      <NSpace justify="end">
+        <NButton @click="openEditVisible = false">取消</NButton>
+        <NButton type="primary" :loading="openEditLoading" @click="handleSaveOpenEdit">保存配置</NButton>
+      </NSpace>
     </template>
-  </n-modal>
+  </NModal>
 
   <!-- 详情查看弹窗 -->
-  <n-modal
+  <NModal
     v-model:show="detailVisible"
     preset="card"
     title="员工档案详情"
     style="width: 800px; max-width: 90vw"
     :mask-closable="false"
   >
-    <n-spin :show="detailLoading">
-      <n-descriptions label-placement="left" :column="2" bordered size="small">
-        <n-descriptions-item label="工号">{{ currentDetail.no || '-' }}</n-descriptions-item>
-        <n-descriptions-item label="姓名">{{ currentDetail.personnelName || '-' }}</n-descriptions-item>
-        <n-descriptions-item label="部门">{{ currentDetail.departmentName || '-' }}</n-descriptions-item>
-        <n-descriptions-item label="岗位">{{ currentDetail.postName || '-' }}</n-descriptions-item>
-        <n-descriptions-item label="性别">
+    <NSpin :show="detailLoading">
+      <NDescriptions label-placement="left" :column="2" bordered size="small">
+        <NDescriptionsItem label="工号">{{ currentDetail.no || '-' }}</NDescriptionsItem>
+        <NDescriptionsItem label="姓名">{{ currentDetail.personnelName || '-' }}</NDescriptionsItem>
+        <NDescriptionsItem label="部门">{{ currentDetail.departmentName || '-' }}</NDescriptionsItem>
+        <NDescriptionsItem label="岗位">{{ currentDetail.postName || '-' }}</NDescriptionsItem>
+        <NDescriptionsItem label="性别">
           {{ GENDER_OPTIONS.find(o => o.value === currentDetail.gender)?.label || '-' }}
-        </n-descriptions-item>
-        <n-descriptions-item label="手机">{{ currentDetail.phone || '-' }}</n-descriptions-item>
-        <n-descriptions-item label="邮箱">{{ currentDetail.email || '-' }}</n-descriptions-item>
-        <n-descriptions-item label="身份证">{{ currentDetail.idCard || '-' }}</n-descriptions-item>
-        <n-descriptions-item label="民族">{{ currentDetail.nation || '-' }}</n-descriptions-item>
-        <n-descriptions-item label="籍贯">{{ currentDetail.nativePlace || '-' }}</n-descriptions-item>
-        <n-descriptions-item label="婚姻状态">
+        </NDescriptionsItem>
+        <NDescriptionsItem label="手机">{{ currentDetail.phone || '-' }}</NDescriptionsItem>
+        <NDescriptionsItem label="邮箱">{{ currentDetail.email || '-' }}</NDescriptionsItem>
+        <NDescriptionsItem label="身份证">{{ currentDetail.idCard || '-' }}</NDescriptionsItem>
+        <NDescriptionsItem label="民族">{{ currentDetail.nation || '-' }}</NDescriptionsItem>
+        <NDescriptionsItem label="籍贯">{{ currentDetail.nativePlace || '-' }}</NDescriptionsItem>
+        <NDescriptionsItem label="婚姻状态">
           {{ MARITAL_OPTIONS.find(o => o.value === currentDetail.maritalStatus)?.label || '-' }}
-        </n-descriptions-item>
-        <n-descriptions-item label="学历">{{ currentDetail.education || '-' }}</n-descriptions-item>
-        <n-descriptions-item label="毕业院校">{{ currentDetail.graduateSchool || '-' }}</n-descriptions-item>
-        <n-descriptions-item label="专业">{{ currentDetail.major || '-' }}</n-descriptions-item>
-        <n-descriptions-item label="在职状态">
+        </NDescriptionsItem>
+        <NDescriptionsItem label="学历">{{ currentDetail.education || '-' }}</NDescriptionsItem>
+        <NDescriptionsItem label="毕业院校">{{ currentDetail.graduateSchool || '-' }}</NDescriptionsItem>
+        <NDescriptionsItem label="专业">{{ currentDetail.major || '-' }}</NDescriptionsItem>
+        <NDescriptionsItem label="在职状态">
           {{ JOB_STATUS_OPTIONS.find(o => o.value === currentDetail.onJobStatus)?.label || '-' }}
-        </n-descriptions-item>
-        <n-descriptions-item label="入职日期">{{ currentDetail.entryDate || '-' }}</n-descriptions-item>
-        <n-descriptions-item label="合同类型">
+        </NDescriptionsItem>
+        <NDescriptionsItem label="入职日期">{{ currentDetail.entryDate || '-' }}</NDescriptionsItem>
+        <NDescriptionsItem label="合同类型">
           {{ CONTRACT_TYPE_OPTIONS.find(o => o.value === currentDetail.contractType)?.label || '-' }}
-        </n-descriptions-item>
-        <n-descriptions-item label="薪资">{{ currentDetail.salary || '-' }}</n-descriptions-item>
-      </n-descriptions>
-    </n-spin>
+        </NDescriptionsItem>
+        <NDescriptionsItem label="薪资">{{ currentDetail.salary || '-' }}</NDescriptionsItem>
+      </NDescriptions>
+    </NSpin>
     <template #footer>
-      <n-space justify="end">
-        <n-button @click="detailVisible = false">关闭</n-button>
-        <n-button type="primary" @click="handleViewInNewWindow(currentDetail)">
-          新窗口打开
-        </n-button>
-      </n-space>
+      <NSpace justify="end">
+        <NButton @click="detailVisible = false">关闭</NButton>
+        <NButton type="primary" @click="handleViewInNewWindow(currentDetail)">新窗口打开</NButton>
+      </NSpace>
     </template>
-  </n-modal>
+  </NModal>
 
   <!-- 批量导入弹窗 -->
-  <n-modal
+  <NModal
     v-model:show="importVisible"
     preset="card"
     title="批量导入员工档案"
     style="width: 600px"
     :mask-closable="false"
   >
-    <n-space vertical size="large">
+    <NSpace vertical size="large">
       <!-- 下载模板 -->
-      <n-space>
-        <n-button size="small" @click="handleDownloadTemplate">
+      <NSpace>
+        <NButton size="small" @click="handleDownloadTemplate">
           <template #icon>
-            <n-icon aria-hidden="true"><i class="i-ant-design-download-outlined" /></n-icon>
+            <NIcon aria-hidden="true"><i class="i-ant-design-download-outlined" /></NIcon>
           </template>
           下载导入模板
-        </n-button>
+        </NButton>
         <span class="form-tip">请先下载导入模板，按照模板格式填写数据</span>
-      </n-space>
+      </NSpace>
 
       <!-- 上传组件 -->
-      <n-upload
-        v-model:file-list="importFileList"
-        :max="1"
-        accept=".xlsx,.xls"
-        @change="handleImportFileChange"
-      >
-        <n-button>
+      <NUpload v-model:file-list="importFileList" :max="1" accept=".xlsx,.xls" @change="handleImportFileChange">
+        <NButton>
           <template #icon>
-            <n-icon aria-hidden="true"><i class="i-ant-design-upload-outlined" /></n-icon>
+            <NIcon aria-hidden="true"><i class="i-ant-design-upload-outlined" /></NIcon>
           </template>
           选择文件
-        </n-button>
-      </n-upload>
+        </NButton>
+      </NUpload>
 
       <!-- 导入结果 -->
-      <n-alert v-if="importResult.show" :type="importResult.failCount > 0 ? 'warning' : 'success'">
+      <NAlert v-if="importResult.show" :type="importResult.failCount > 0 ? 'warning' : 'success'">
         <template #header>导入结果</template>
-        <n-space vertical>
-          <n-space>
-            <n-tag type="success">成功 {{ importResult.successCount }} 条</n-tag>
-            <n-tag v-if="importResult.failCount > 0" type="error">失败 {{ importResult.failCount }} 条</n-tag>
-          </n-space>
-          <n-scrollbar v-if="importResult.failList.length > 0" style="max-height: 150px">
+        <NSpace vertical>
+          <NSpace>
+            <NTag type="success">成功 {{ importResult.successCount }} 条</NTag>
+            <NTag v-if="importResult.failCount > 0" type="error">失败 {{ importResult.failCount }} 条</NTag>
+          </NSpace>
+          <NScrollbar v-if="importResult.failList.length > 0" style="max-height: 150px">
             <div v-for="(item, index) in importResult.failList" :key="index" class="fail-item">
               第{{ item.row }}行：{{ item.reason }}
             </div>
-          </n-scrollbar>
-        </n-space>
-      </n-alert>
-    </n-space>
+          </NScrollbar>
+        </NSpace>
+      </NAlert>
+    </NSpace>
     <template #footer>
-      <n-space justify="end">
-        <n-button @click="handleCloseImport">关闭</n-button>
-        <n-button type="primary" :loading="importLoading" @click="handleImport">开始导入</n-button>
-      </n-space>
+      <NSpace justify="end">
+        <NButton @click="handleCloseImport">关闭</NButton>
+        <NButton type="primary" :loading="importLoading" @click="handleImport">开始导入</NButton>
+      </NSpace>
     </template>
-  </n-modal>
+  </NModal>
 </template>
 
 <style scoped>

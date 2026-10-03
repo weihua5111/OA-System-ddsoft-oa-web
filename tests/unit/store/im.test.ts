@@ -2,8 +2,8 @@
  * useImStore 单元测试
  * 测试即时通讯状态管理
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { setActivePinia, createPinia } from 'pinia';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useImStore } from '@/store/modules/im';
 
 // Mock @/utils/storage
@@ -13,13 +13,13 @@ vi.mock('@/utils/storage', () => ({
       const mockData: Record<string, unknown> = {
         user_id: 'test-user-id',
         user_name: 'Test User',
-        user_avatar: 'avatar.png',
+        user_avatar: 'avatar.png'
       };
       return mockData[key];
     }),
     set: vi.fn(),
-    remove: vi.fn(),
-  },
+    remove: vi.fn()
+  }
 }));
 
 // Mock IM API
@@ -39,8 +39,8 @@ vi.mock('@/views/_business/im/im/api/index', () => ({
   fetchUploadFile: vi.fn().mockResolvedValue({
     relativeUrl: '/uploads/test.jpg',
     name: 'test.jpg',
-    size: 1024,
-  }),
+    size: 1024
+  })
 }));
 
 // Mock IM types
@@ -53,7 +53,7 @@ vi.mock('@/views/_business/im/im/types/im', () => ({
   AssistantSetting: {},
   SysMessage: {},
   MessageContentType: 'text',
-  SendMessageParams: {},
+  SendMessageParams: {}
 }));
 
 describe('useImStore', () => {
@@ -139,10 +139,7 @@ describe('useImStore', () => {
   describe('Getters - Computed Values', () => {
     it('should return totalUnreadCount as sum of session unreads', () => {
       const store = useImStore();
-      store.sessionList.value = [
-        { id: '1', unRead: 3 } as any,
-        { id: '2', unRead: 5 } as any,
-      ];
+      store.sessionList.value = [{ id: '1', unRead: 3 } as any, { id: '2', unRead: 5 } as any];
 
       expect(store.totalUnreadCount.value).toBe(8);
     });
@@ -157,7 +154,7 @@ describe('useImStore', () => {
       store.sessionList.value = [
         { id: '1', name: 'Alice' } as any,
         { id: '2', name: 'Bob' } as any,
-        { id: '3', name: 'Charlie' } as any,
+        { id: '3', name: 'Charlie' } as any
       ];
       store.searchKeyword.value = 'Ali';
 
@@ -167,10 +164,7 @@ describe('useImStore', () => {
 
     it('should return all sessions when searchKeyword is empty', () => {
       const store = useImStore();
-      store.sessionList.value = [
-        { id: '1', name: 'Alice' } as any,
-        { id: '2', name: 'Bob' } as any,
-      ];
+      store.sessionList.value = [{ id: '1', name: 'Alice' } as any, { id: '2', name: 'Bob' } as any];
       store.searchKeyword.value = '';
 
       expect(store.filteredSessionList.value.length).toBe(2);
@@ -178,10 +172,7 @@ describe('useImStore', () => {
 
     it('should filter groupList by searchKeyword', () => {
       const store = useImStore();
-      store.groupList.value = [
-        { id: '1', groupName: 'Team A' } as any,
-        { id: '2', groupName: 'Team B' } as any,
-      ];
+      store.groupList.value = [{ id: '1', groupName: 'Team A' } as any, { id: '2', groupName: 'Team B' } as any];
       store.searchKeyword.value = 'Team';
 
       expect(store.filteredGroupList.value.length).toBe(2);
@@ -299,9 +290,7 @@ describe('useImStore', () => {
       const store = useImStore();
       store.currentSessionId.value = null;
 
-      await expect(
-        store.sendMessage({ content: 'Hello', contentType: 'text' })
-      ).rejects.toThrow('未选择会话');
+      await expect(store.sendMessage({ content: 'Hello', contentType: 'text' })).rejects.toThrow('未选择会话');
     });
 
     it('should add message to list when session selected', async () => {
@@ -318,9 +307,7 @@ describe('useImStore', () => {
   describe('Actions - markAsRead', () => {
     it('should mark session as read', async () => {
       const store = useImStore();
-      store.sessionList.value = [
-        { id: 's1', unRead: 5 } as any,
-      ];
+      store.sessionList.value = [{ id: 's1', unRead: 5 } as any];
 
       await store.markAsRead('s1');
 
@@ -331,9 +318,7 @@ describe('useImStore', () => {
   describe('Actions - withdrawMessage', () => {
     it('should remove message from list', async () => {
       const store = useImStore();
-      store.messageList.value = [
-        { msgId: 'msg-1', content: 'Test' } as any,
-      ];
+      store.messageList.value = [{ msgId: 'msg-1', content: 'Test' } as any];
 
       await store.withdrawMessage('msg-1');
 
@@ -344,10 +329,7 @@ describe('useImStore', () => {
   describe('Actions - deleteSession', () => {
     it('should remove session from list', async () => {
       const store = useImStore();
-      store.sessionList.value = [
-        { id: 's1', name: 'Session 1' } as any,
-        { id: 's2', name: 'Session 2' } as any,
-      ];
+      store.sessionList.value = [{ id: 's1', name: 'Session 1' } as any, { id: 's2', name: 'Session 2' } as any];
       store.currentSessionId.value = 's1';
 
       await store.deleteSession('s1');
@@ -360,9 +342,7 @@ describe('useImStore', () => {
   describe('Actions - togglePinSession', () => {
     it('should toggle session pin status', async () => {
       const store = useImStore();
-      store.sessionList.value = [
-        { id: 's1', isTop: false } as any,
-      ];
+      store.sessionList.value = [{ id: 's1', isTop: false } as any];
 
       await store.togglePinSession('s1', false);
 
@@ -373,9 +353,7 @@ describe('useImStore', () => {
   describe('Actions - toggleNotDisturb', () => {
     it('should toggle not disturb status', async () => {
       const store = useImStore();
-      store.sessionList.value = [
-        { id: 's1', notDisturb: false } as any,
-      ];
+      store.sessionList.value = [{ id: 's1', notDisturb: false } as any];
 
       await store.toggleNotDisturb('s1', false);
 
@@ -448,9 +426,7 @@ describe('useImStore', () => {
   describe('Actions - updateSessionLastMessage', () => {
     it('should update session last message', () => {
       const store = useImStore();
-      store.sessionList.value = [
-        { id: 's1', message: [] } as any,
-      ];
+      store.sessionList.value = [{ id: 's1', message: [] } as any];
       const message = { content: 'Hello', timestamp: Date.now() } as any;
 
       store.updateSessionLastMessage('s1', message);

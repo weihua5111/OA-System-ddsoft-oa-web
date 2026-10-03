@@ -4,18 +4,18 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/wiki', () => ({
   fetchWikiCategories: vi.fn(),
   fetchCreateWiki: vi.fn(),
-  fetchUploadImage: vi.fn(),
+  fetchUploadImage: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/wiki/add', name: 'wikiAdd', component: { template: '<div>Add</div>' } },
+  { path: '/wiki/add', name: 'wikiAdd', component: { template: '<div>Add</div>' } }
 ];
 
 describe('Wiki Add - 页面初始化测试', () => {
@@ -33,7 +33,7 @@ describe('Wiki Add - 页面初始化测试', () => {
       content: '',
       tags: [] as string[],
       coverImage: '',
-      summary: '',
+      summary: ''
     };
     expect(formData.title).toBe('');
     expect(formData.tags).toHaveLength(0);
@@ -43,7 +43,7 @@ describe('Wiki Add - 页面初始化测试', () => {
     const { fetchWikiCategories } = await import('@/service/api/wiki');
     (fetchWikiCategories as ReturnType<typeof vi.fn>).mockResolvedValue([
       { id: '1', name: '技术百科' },
-      { id: '2', name: '产品百科' },
+      { id: '2', name: '产品百科' }
     ]);
 
     const result = await fetchWikiCategories();
@@ -105,7 +105,7 @@ describe('Wiki Add - 图片上传测试', () => {
     const { fetchUploadImage } = await import('@/service/api/wiki');
     (fetchUploadImage as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { url: '/uploads/cover.jpg' },
+      data: { url: '/uploads/cover.jpg' }
     });
 
     const result = await fetchUploadImage(new File([], 'cover.jpg'));
@@ -118,13 +118,13 @@ describe('Wiki Add - 保存操作测试', () => {
     const { fetchCreateWiki } = await import('@/service/api/wiki');
     (fetchCreateWiki as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { id: '1' },
+      data: { id: '1' }
     });
 
     const result = await fetchCreateWiki({
       title: '测试词条',
       categoryId: '1',
-      content: '测试内容',
+      content: '测试内容'
     });
     expect(result.code).toBe(200);
   });
@@ -133,7 +133,7 @@ describe('Wiki Add - 保存操作测试', () => {
     const { fetchCreateWiki } = await import('@/service/api/wiki');
     (fetchCreateWiki as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 500,
-      error: '创建失败',
+      error: '创建失败'
     });
 
     const result = await fetchCreateWiki({ title: '' });

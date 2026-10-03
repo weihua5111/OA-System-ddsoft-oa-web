@@ -2,22 +2,20 @@
 /**
  * 工资条视图
  * j前端参考: wages.vue
- * 
+ *
  * 功能说明：
  * 1. 工资条列表
  * 2. 工资详情查看
  */
-import { ref, onMounted } from 'vue';
-import { NCard, NDataTable, NTag, NButton, NIcon, NEmpty, NSpin, NModal, NStatistic, useMessage } from 'naive-ui';
+import { onMounted, ref } from 'vue';
+import { NButton, NCard, NDataTable, NEmpty, NIcon, NModal, NSpin, NStatistic, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
+import { getLocale } from '@/utils/format';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import { getLocale } from '@/utils/format';
 
 const message = useMessage();
 const loading = ref(false);
@@ -42,27 +40,81 @@ const selectedWage = ref<WageRecord | null>(null);
 
 const columns: DataTableColumns<WageRecord> = [
   { title: '月份', key: 'month', width: 120 },
-  { title: '基本工资', key: 'baseSalary', width: 120, render(row) { return `¥${row.baseSalary.toLocaleString(getLocale())}`; } },
-  { title: '奖金', key: 'bonus', width: 100, render(row) { return `¥${row.bonus.toLocaleString(getLocale())}`; } },
-  { title: '扣款', key: 'deduction', width: 100, render(row) { return `¥${row.deduction.toLocaleString(getLocale())}`; } },
-  { title: '实发工资', key: 'actualSalary', width: 120, render(row) { return `¥${row.actualSalary.toLocaleString(getLocale())}`; } },
-  { title: '状态', key: 'status', width: 80, render(row) {
-    return h(NTag, { type: row.status === 'paid' ? 'success' : 'warning', size: 'small' }, {
-      default: () => row.status === 'paid' ? '已发放' : '待发放'
-    });
-  }},
-  { title: '操作', key: 'actions', width: 120, render(row) {
-    return h(NSpace, { size: 'small' }, {
-      default: () => [
-        h(NButton, { size: 'small', type: 'primary', text: true, onClick: () => viewDetail(row) }, {
-          default: () => '查看'
-        }),
-        h(NButton, { size: 'small', text: true, onClick: () => download(row) }, {
-          default: () => '下载'
-        })
-      ]
-    });
-  }}
+  {
+    title: '基本工资',
+    key: 'baseSalary',
+    width: 120,
+    render(row) {
+      return `¥${row.baseSalary.toLocaleString(getLocale())}`;
+    }
+  },
+  {
+    title: '奖金',
+    key: 'bonus',
+    width: 100,
+    render(row) {
+      return `¥${row.bonus.toLocaleString(getLocale())}`;
+    }
+  },
+  {
+    title: '扣款',
+    key: 'deduction',
+    width: 100,
+    render(row) {
+      return `¥${row.deduction.toLocaleString(getLocale())}`;
+    }
+  },
+  {
+    title: '实发工资',
+    key: 'actualSalary',
+    width: 120,
+    render(row) {
+      return `¥${row.actualSalary.toLocaleString(getLocale())}`;
+    }
+  },
+  {
+    title: '状态',
+    key: 'status',
+    width: 80,
+    render(row) {
+      return h(
+        NTag,
+        { type: row.status === 'paid' ? 'success' : 'warning', size: 'small' },
+        {
+          default: () => (row.status === 'paid' ? '已发放' : '待发放')
+        }
+      );
+    }
+  },
+  {
+    title: '操作',
+    key: 'actions',
+    width: 120,
+    render(row) {
+      return h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => [
+            h(
+              NButton,
+              { size: 'small', type: 'primary', text: true, onClick: () => viewDetail(row) },
+              {
+                default: () => '查看'
+              }
+            ),
+            h(
+              NButton,
+              { size: 'small', text: true, onClick: () => download(row) },
+              {
+                default: () => '下载'
+              }
+            )
+          ]
+        }
+      );
+    }
+  }
 ];
 
 function viewDetail(wage: WageRecord) {
@@ -81,20 +133,20 @@ onMounted(() => {
 
 <template>
   <div class="wages-view">
-    <NCard title="工资条" :bordered="false" style="border-radius: 8px;">
+    <NCard title="工资条" :bordered="false" style="border-radius: 8px">
       <NSpin :show="loading">
         <NEmpty v-if="wages.length === 0" description="暂无工资条记录" />
         <NDataTable v-else :columns="columns" :data="wages" :row-key="(row: WageRecord) => row.id" />
       </NSpin>
     </NCard>
 
-    <NModal v-model:show="showDetailModal" preset="card" title="工资条详情" style="width: 600px;">
+    <NModal v-model:show="showDetailModal" preset="card" title="工资条详情" style="width: 600px">
       <div v-if="selectedWage" class="wage-detail">
         <div class="detail-header">
           <span class="detail-label">月份</span>
           <span class="detail-value">{{ selectedWage.month }}</span>
         </div>
-        
+
         <div class="detail-row">
           <div class="detail-item">
             <span class="detail-label">基本工资</span>
@@ -105,7 +157,7 @@ onMounted(() => {
             <span class="detail-value">¥{{ formatNumber(selectedWage.bonus) }}</span>
           </div>
         </div>
-        
+
         <div class="detail-row">
           <div class="detail-item">
             <span class="detail-label">扣款</span>

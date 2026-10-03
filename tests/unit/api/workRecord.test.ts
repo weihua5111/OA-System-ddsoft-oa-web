@@ -2,20 +2,19 @@
  * 工作纪实 API 测试
  * @description 测试 workRecord.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
   fetchCheckinType,
   fetchDayWorkRecordList,
-  updateDayWorkRecord,
-  fetchWeekWorkRecordList,
-  updateWeekWorkRecord,
   fetchMonthWorkRecordList,
-  updateMonthWorkRecord,
   fetchQuarterWorkRecordList,
+  fetchWeekWorkRecordList,
+  updateDayWorkRecord,
+  updateMonthWorkRecord,
   updateQuarterWorkRecord,
+  updateWeekWorkRecord
 } from '@/service/api/workRecord';
 
 const BASE_URL = '/api';
@@ -30,7 +29,7 @@ describe('fetchCheckinType - 获取考勤类型列表', () => {
   it('should return checkin types', async () => {
     const mockData = [
       { value: '1', label: '上班打卡' },
-      { value: '2', label: '下班打卡' },
+      { value: '2', label: '下班打卡' }
     ];
     mock.onGet(`${BASE_URL}/system/dict/data/type/clockInType`).reply(200, mockData);
 
@@ -55,10 +54,10 @@ describe('fetchDayWorkRecordList - 获取日工作纪实列表', () => {
           userName: '张三',
           deptName: '技术部',
           clockInDate: '2024-01-01',
-          content: '今日工作内容',
-        },
+          content: '今日工作内容'
+        }
       ],
-      total: 1,
+      total: 1
     };
     mock.onPost(`${BASE_URL}/oa/doc-sum/day/list`).reply(200, mockData);
 
@@ -116,10 +115,10 @@ describe('fetchWeekWorkRecordList - 获取周工作纪实列表', () => {
           userName: '张三',
           year: '2024',
           week: '1',
-          content: '本周工作内容',
-        },
+          content: '本周工作内容'
+        }
       ],
-      total: 1,
+      total: 1
     };
     mock.onPost(`${BASE_URL}/oa/doc-sum/week/list`).reply(200, mockData);
 
@@ -160,10 +159,10 @@ describe('fetchMonthWorkRecordList - 获取月工作纪实列表', () => {
           userName: '张三',
           year: '2024',
           month: '01',
-          content: '本月工作内容',
-        },
+          content: '本月工作内容'
+        }
       ],
-      total: 1,
+      total: 1
     };
     mock.onPost(`${BASE_URL}/oa/doc-sum/month/list`).reply(200, mockData);
 
@@ -199,10 +198,10 @@ describe('fetchQuarterWorkRecordList - 获取季度工作纪实列表', () => {
           userName: '张三',
           year: '2024',
           quarter: '1',
-          content: '本季度工作内容',
-        },
+          content: '本季度工作内容'
+        }
       ],
-      total: 1,
+      total: 1
     };
     mock.onPost(`${BASE_URL}/oa/doc-sum/quarter/list`).reply(200, mockData);
 

@@ -6,7 +6,7 @@
 
 import { nextId } from '../id';
 import { layoutConnector } from '../connector/route';
-import { clampToCanvas, type ContainerSize } from '../coords';
+import { type ContainerSize, clampToCanvas } from '../coords';
 import { cloneComponentStyle } from '../styleClone';
 import type { ComponentStyle } from '../../types/paint';
 import type { ComponentSchema } from '../../types/schema';
@@ -140,10 +140,7 @@ function tryColumn(
 ): MindmapChildPlan | null {
   const attempts = [naturalTop, parent.top + parent.height + GAP_Y];
   for (let i = 0; i < attempts.length; i += 1) {
-    let plan = clampToCanvas(
-      { left: idealLeft, top: attempts[i]!, width, height },
-      canvas
-    );
+    let plan = clampToCanvas({ left: idealLeft, top: attempts[i]!, width, height }, canvas);
     plan = pushPastKids(plan, kids, canvas);
     if (!overlapsAny(plan, parent, kids)) {
       return { left: plan.left, top: plan.top, width: plan.width, height: plan.height, side };
@@ -188,31 +185,13 @@ export function planMindmapChild(
 
   for (let i = 0; i < GAP_X_STEPS.length; i += 1) {
     const gap = GAP_X_STEPS[i]!;
-    const hit = tryColumn(
-      parent.left + parent.width + gap,
-      naturalTop,
-      width,
-      height,
-      parent,
-      kids,
-      canvas,
-      'right'
-    );
+    const hit = tryColumn(parent.left + parent.width + gap, naturalTop, width, height, parent, kids, canvas, 'right');
     if (hit) return hit;
   }
 
   for (let i = 0; i < GAP_X_STEPS.length; i += 1) {
     const gap = GAP_X_STEPS[i]!;
-    const hit = tryColumn(
-      parent.left - width - gap,
-      naturalTop,
-      width,
-      height,
-      parent,
-      kids,
-      canvas,
-      'left'
-    );
+    const hit = tryColumn(parent.left - width - gap, naturalTop, width, height, parent, kids, canvas, 'left');
     if (hit) return hit;
   }
 
@@ -222,10 +201,7 @@ export function planMindmapChild(
     canvas
   );
   if (rectsOverlap(fallback, parent)) {
-    fallback = clampToCanvas(
-      { left: fallback.left, top: parent.top + parent.height + GAP_Y, width, height },
-      canvas
-    );
+    fallback = clampToCanvas({ left: fallback.left, top: parent.top + parent.height + GAP_Y, width, height }, canvas);
   }
   fallback = pushPastKids(fallback, kids, canvas);
   return { left: fallback.left, top: fallback.top, width: fallback.width, height: fallback.height, side: 'right' };

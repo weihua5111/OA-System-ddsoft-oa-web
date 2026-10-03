@@ -4,22 +4,45 @@
  * @description 用于创建或编辑自由流程应用，包含应用基本信息、图标、分类、链接配置等
  */
 import { defineOptions } from 'vue';
-import { ref, reactive, computed, watch, nextTick } from 'vue';
-import { NModal, NCard, NForm, NFormItem, NInput, NSelect, NSwitch, NButton, NSpace, NUpload, NInputNumber, NGrid, NGi, NColorPicker, NText, useMessage, NScrollbar } from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
-
-
-import { $t } from '@/locales';
+import { computed, nextTick, reactive, ref, watch } from 'vue';
 import {
-  fetchAppGroupTree,
-  fetchSaveApplication,
-  fetchDictList,
-  fetchTableDesignList,
-  fetchFlowList,
-  fetchDataOptionList,
+  NButton,
+  NCard,
+  NColorPicker,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NModal,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NText,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+import {
   type AppGroup,
-  type Application
+  type Application,
+  fetchAppGroupTree,
+  fetchDataOptionList,
+  fetchDictList,
+  fetchFlowList,
+  fetchSaveApplication,
+  fetchTableDesignList
 } from '@/service/api/freeflow';
+import { $t } from '@/locales';
+
+const props = withDefaults(defineProps<Props>(), {
+  visible: false,
+  editData: null
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'FreeFlowAddApplication' });
 
@@ -33,13 +56,6 @@ interface Emits {
   (e: 'update:visible', value: boolean): void;
   (e: 'success'): void;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  visible: false,
-  editData: null
-});
-
-const emit = defineEmits<Emits>();
 
 // ==================== 状态 ====================
 const message = useMessage();
@@ -117,7 +133,7 @@ const showFlowSelect = computed(() => formData.linkType === 'bussProcess');
 const showDataSelector = computed(() => formData.linkType === 'tableSelector');
 
 /** 是否为编辑模式 */
-const isEdit = computed(() => !!props.editData?.id);
+const isEdit = computed(() => Boolean(props.editData?.id));
 
 // ==================== 方法 ====================
 
@@ -273,26 +289,33 @@ function initEditData() {
 // ==================== 监听器 ====================
 
 /** 监听编辑数据变化 */
-watch(() => props.editData, (val) => {
-  if (val) {
-    initEditData();
-  } else {
-    resetForm();
-  }
-}, { immediate: true });
-
-/** 监听弹窗打开 */
-watch(() => props.visible, (val) => {
-  if (val) {
-    loadGroupTree();
-    loadTableList();
-    loadFlowList();
-    loadDataOptionList();
-    if (!props.editData) {
+watch(
+  () => props.editData,
+  val => {
+    if (val) {
+      initEditData();
+    } else {
       resetForm();
     }
+  },
+  { immediate: true }
+);
+
+/** 监听弹窗打开 */
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      loadGroupTree();
+      loadTableList();
+      loadFlowList();
+      loadDataOptionList();
+      if (!props.editData) {
+        resetForm();
+      }
+    }
   }
-});
+);
 </script>
 
 <template>
@@ -305,33 +328,19 @@ watch(() => props.visible, (val) => {
     @update:show="handleClose"
   >
     <NScrollbar style="max-height: 60vh">
-      <NForm
-        ref="formRef"
-        :model="formData"
-        :rules="rules"
-        label-placement="top"
-      >
+      <NForm ref="formRef" :model="formData" :rules="rules" label-placement="top">
         <NGrid :cols="2" :x-gap="16">
           <!-- 应用名称 -->
           <NGi>
             <NFormItem label="应用名称" path="appName">
-              <NInput
-                v-model:value="formData.appName"
-                placeholder="请输入应用名称"
-                maxlength="50"
-                show-count
-              />
+              <NInput v-model:value="formData.appName" placeholder="请输入应用名称" maxlength="50" show-count />
             </NFormItem>
           </NGi>
 
           <!-- 应用名词 -->
           <NGi>
             <NFormItem label="应用名词" path="appNoun">
-              <NInput
-                v-model:value="formData.appNoun"
-                placeholder="请输入应用名词"
-                maxlength="50"
-              />
+              <NInput v-model:value="formData.appNoun" placeholder="请输入应用名词" maxlength="50" />
             </NFormItem>
           </NGi>
 
@@ -350,32 +359,21 @@ watch(() => props.visible, (val) => {
           <!-- 链接类型 -->
           <NGi>
             <NFormItem label="链接类型" path="linkType">
-              <NSelect
-                v-model:value="formData.linkType"
-                :options="linkTypeOptions"
-                placeholder="请选择链接类型"
-              />
+              <NSelect v-model:value="formData.linkType" :options="linkTypeOptions" placeholder="请选择链接类型" />
             </NFormItem>
           </NGi>
 
           <!-- 外部链接 -->
           <NGi v-if="showLinkUrl">
             <NFormItem label="链接地址" path="linkUrl">
-              <NInput
-                v-model:value="formData.linkUrl"
-                placeholder="请输入完整URL地址"
-              />
+              <NInput v-model:value="formData.linkUrl" placeholder="请输入完整URL地址" />
             </NFormItem>
           </NGi>
 
           <!-- 打开方式 -->
           <NGi v-if="showLinkUrl">
             <NFormItem label="打开方式" path="openMode">
-              <NSelect
-                v-model:value="formData.openMode"
-                :options="openModeOptions"
-                placeholder="请选择打开方式"
-              />
+              <NSelect v-model:value="formData.openMode" :options="openModeOptions" placeholder="请选择打开方式" />
             </NFormItem>
           </NGi>
 
@@ -462,7 +460,7 @@ watch(() => props.visible, (val) => {
                 <NButton>上传图标</NButton>
               </NUpload>
               <div v-if="formData.webIcon" class="mt-2">
-                <img :src="formData.webIcon" alt="" style="width: 54px; height: 54px; border-radius: 8px;" />
+                <img :src="formData.webIcon" alt="" style="width: 54px; height: 54px; border-radius: 8px" />
               </div>
             </NFormItem>
           </NGi>
@@ -478,7 +476,7 @@ watch(() => props.visible, (val) => {
                 <NButton>上传图标</NButton>
               </NUpload>
               <div v-if="formData.appIcon" class="mt-2">
-                <img :src="formData.appIcon" alt="" style="width: 54px; height: 54px; border-radius: 8px;" />
+                <img :src="formData.appIcon" alt="" style="width: 54px; height: 54px; border-radius: 8px" />
               </div>
             </NFormItem>
           </NGi>

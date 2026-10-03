@@ -112,8 +112,7 @@ export function nodeWithResolvedTokens(
   if (!paint) return node;
 
   const strokeW = node.style?.stroke?.width ?? 1;
-  const fillOp =
-    node.style?.fill && node.style.fill.type === 'solid' ? (node.style.fill.opacity ?? 1) : 1;
+  const fillOp = node.style?.fill && node.style.fill.type === 'solid' ? (node.style.fill.opacity ?? 1) : 1;
   const key = `${node.id}|${modeId}|${bindingFingerprint(bindings)}|${paint.fill ?? ''}|${paint.stroke ?? ''}|${paint.text ?? ''}|${paint.radius ?? ''}|${strokeW}|${fillOp}|${node.radius ?? ''}`;
   const hit = paintNodeCache.get(key);
   if (hit) return hit;

@@ -1,7 +1,6 @@
 <script setup lang="tsx">
 import { computed, ref, shallowRef } from 'vue';
 import { NButton, NCard, NDataTable, NDivider, NPopconfirm, NSpace, NTag, NTooltip } from 'naive-ui';
-
 import { useBoolean, useLoading } from '@sa/hooks';
 import {
   fetchBatchDeleteContextMenu,
@@ -257,14 +256,9 @@ function handleReset() {
     <NCard :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
       <template #header-extra>
         <NSpace align="center">
-          <NButton
-            v-if="hasAuth('system:contextMenu:add')"
-            type="primary"
-            size="small"
-            @click="handleAdd"
-          >
+          <NButton v-if="hasAuth('system:contextMenu:add')" type="primary" size="small" @click="handleAdd">
             <template #icon>
-              <n-icon><i class="i-material-symbols-add" /></n-icon>
+              <NIcon><i class="i-material-symbols-add" /></NIcon>
             </template>
             新增
           </NButton>
@@ -276,7 +270,7 @@ function handleReset() {
             @click="handleBatchDelete"
           >
             <template #icon>
-              <n-icon><i class="i-material-symbols:delete-outline" /></n-icon>
+              <NIcon><i class="i-material-symbols:delete-outline" /></NIcon>
             </template>
             批量删除
           </NButton>
@@ -307,10 +301,7 @@ function handleReset() {
     />
 
     <!-- 预览窗口 -->
-    <ContextMenuPreviewModal
-      v-model:visible="previewModalVisible"
-      :row-data="previewData"
-    />
+    <ContextMenuPreviewModal v-model:visible="previewModalVisible" :row-data="previewData" />
   </div>
 </template>
 

@@ -2,25 +2,24 @@
  * 表单模板管理 API 测试
  * @description 测试 modules/formTemplate.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchFormTemplatePage,
-  fetchFormTemplateDetail,
-  saveFormTemplate,
-  deleteFormTemplate,
-  fetchFormContent,
-  saveFormContent,
-  fetchFormFields,
-  fetchFormCategoryTree,
-  fetchFormCategoryPage,
-  saveFormCategory,
   deleteFormCategory,
-  fetchFormVersionHistory,
-  fetchFormDataPage,
+  deleteFormTemplate,
+  fetchFormCategoryPage,
+  fetchFormCategoryTree,
+  fetchFormContent,
   fetchFormDataDetail,
+  fetchFormDataPage,
+  fetchFormFields,
+  fetchFormTemplateDetail,
+  fetchFormTemplatePage,
+  fetchFormVersionHistory,
+  saveFormCategory,
+  saveFormContent,
+  saveFormTemplate
 } from '@/service/api/modules/formTemplate';
 
 const BASE_URL = '/api';

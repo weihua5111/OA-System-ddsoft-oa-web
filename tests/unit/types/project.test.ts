@@ -2,54 +2,54 @@
  * 项目管理模块类型定义测试
  * @vitest-environment jsdom
  */
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type {
   ApiResult,
-  PageResult,
-  DictItem,
-  Project,
-  ProjectQuery,
-  TaskStatus,
-  TaskJoinType,
-  Task,
-  TaskQuery,
-  TaskCount,
-  FlowInstance,
-  FlowQuery,
-  FlowCount,
-  FlowStatusType,
-  FlowListType,
-  MeetingStatus,
-  MeetingRoom,
-  Meeting,
-  MeetingQuery,
-  MeetingCount,
-  ScheduleType,
-  Schedule,
-  ScheduleQuery,
-  CheckInRecord,
   CheckInQuery,
+  CheckInRecord,
   CheckInStatistics,
-  DutyUser,
-  DutyRecord,
+  DictItem,
   DutyQuery,
-  RankingItem,
-  RankingType,
-  RankingPeriod,
-  RankingQuery,
-  NewsCategory,
-  NewsArticle,
-  NewsQuery,
+  DutyRecord,
+  DutyUser,
+  FlowCount,
+  FlowInstance,
+  FlowListType,
+  FlowQuery,
+  FlowStatusType,
+  GanttConfig,
+  GanttTask,
+  KanbanBoard,
   KanbanColumn,
   KanbanTask,
-  KanbanBoard,
-  GanttTask,
-  GanttConfig,
-  ProjectStatistics,
-  TaskStatistics,
+  Meeting,
+  MeetingCount,
+  MeetingQuery,
+  MeetingRoom,
+  MeetingStatus,
+  NewsArticle,
+  NewsCategory,
+  NewsQuery,
+  PageResult,
+  Project,
   ProjectAnalysisData,
-  ProjectPanelItem,
   ProjectHomeConfig,
+  ProjectPanelItem,
+  ProjectQuery,
+  ProjectStatistics,
+  RankingItem,
+  RankingPeriod,
+  RankingQuery,
+  RankingType,
+  Schedule,
+  ScheduleQuery,
+  ScheduleType,
+  Task,
+  TaskCount,
+  TaskJoinType,
+  TaskQuery,
+  TaskStatistics,
+  TaskStatus
 } from '@/types/api/project/index';
 
 describe('project/index.ts 类型定义测试', () => {
@@ -58,7 +58,7 @@ describe('project/index.ts 类型定义测试', () => {
       const result: ApiResult<{ id: string }> = {
         code: 200,
         message: 'success',
-        data: { id: '123' },
+        data: { id: '123' }
       };
 
       expect(result.code).toBe(200);
@@ -69,7 +69,7 @@ describe('project/index.ts 类型定义测试', () => {
       const result: ApiResult = {
         code: '0000',
         message: 'success',
-        data: null,
+        data: null
       };
 
       expect(typeof result.code).toBe('string');
@@ -82,7 +82,7 @@ describe('project/index.ts 类型定义测试', () => {
         list: [],
         total: 100,
         page: 1,
-        pageSize: 10,
+        pageSize: 10
       };
 
       expect(result.total).toBe(100);
@@ -104,7 +104,7 @@ describe('project/index.ts 类型定义测试', () => {
         createUser: {
           id: 1,
           name: '张三',
-          photo: 'https://example.com/photo.jpg',
+          photo: 'https://example.com/photo.jpg'
         },
         startDate: '2026-01-01',
         endDate: '2026-12-31',
@@ -115,7 +115,7 @@ describe('project/index.ts 类型定义测试', () => {
         completedTaskCount: 75,
         color: '#1890ff',
         priority: 'high',
-        createTime: '2026-01-01 00:00:00',
+        createTime: '2026-01-01 00:00:00'
       };
 
       expect(project.title).toBe('FlowEngine工作流平台');
@@ -128,7 +128,7 @@ describe('project/index.ts 类型定义测试', () => {
         id: 'P001',
         title: '简单项目',
         progress: 0,
-        status: 'planning',
+        status: 'planning'
       };
 
       expect(project.description).toBeUndefined();
@@ -151,12 +151,12 @@ describe('project/index.ts 类型定义测试', () => {
         createUser: {
           id: 1,
           name: '张三',
-          photo: 'https://example.com/photo.jpg',
+          photo: 'https://example.com/photo.jpg'
         },
         responsibleUser: {
           id: 2,
           name: '李四',
-          photo: 'https://example.com/photo2.jpg',
+          photo: 'https://example.com/photo2.jpg'
         },
         userId: 2,
         userName: '李四',
@@ -179,7 +179,7 @@ describe('project/index.ts 类型定义测试', () => {
         readOnly: '0',
         tableGroupName: 'default',
         abstractInFo: '任务摘要',
-        createTime: '2026-04-01 00:00:00',
+        createTime: '2026-04-01 00:00:00'
       };
 
       expect(task.title).toBe('完成模块设计');
@@ -192,7 +192,7 @@ describe('project/index.ts 类型定义测试', () => {
     it('应该支持所有任务状态', () => {
       const statuses: TaskStatus[] = ['unassigned', 'unstarted', 'ongoing', 'timeout', 'completed'];
 
-      statuses.forEach((status) => {
+      statuses.forEach(status => {
         expect(['unassigned', 'unstarted', 'ongoing', 'timeout', 'completed']).toContain(status);
       });
     });
@@ -202,7 +202,7 @@ describe('project/index.ts 类型定义测试', () => {
     it('应该支持所有参与方式', () => {
       const types: TaskJoinType[] = ['participate', 'assign', 'cc', 'responsible'];
 
-      types.forEach((type) => {
+      types.forEach(type => {
         expect(['participate', 'assign', 'cc', 'responsible']).toContain(type);
       });
     });
@@ -217,7 +217,7 @@ describe('project/index.ts 类型定义测试', () => {
         countUnstarted: 20,
         countOngoing: 40,
         countTimeOut: 5,
-        countFinished: 20,
+        countFinished: 20
       };
 
       expect(count.countAll).toBe(100);
@@ -255,7 +255,7 @@ describe('project/index.ts 类型定义测试', () => {
         abstractInFo: '请假摘要',
         consumeTime: '2天',
         status: 'pending',
-        readOnly: '0',
+        readOnly: '0'
       };
 
       expect(instance.name).toBe('请假申请流程');
@@ -273,7 +273,7 @@ describe('project/index.ts 类型定义测试', () => {
           name: '会议室A',
           capacity: 20,
           location: '3楼',
-          equipment: ['投影仪', '白板'],
+          equipment: ['投影仪', '白板']
         },
         status: 'not_started',
         statusText: '未开始',
@@ -283,16 +283,16 @@ describe('project/index.ts 类型定义测试', () => {
         organizer: {
           id: 1,
           name: '张三',
-          photo: 'https://example.com/photo.jpg',
+          photo: 'https://example.com/photo.jpg'
         },
         attendees: [
           { id: 2, name: '李四', photo: 'https://example.com/photo2.jpg' },
-          { id: 3, name: '王五', photo: 'https://example.com/photo3.jpg' },
+          { id: 3, name: '王五', photo: 'https://example.com/photo3.jpg' }
         ],
         description: '讨论项目进度',
         location: '会议室A',
         signUpCount: 15,
-        createTime: '2026-04-07 00:00:00',
+        createTime: '2026-04-07 00:00:00'
       };
 
       expect(meeting.title).toBe('项目周会');
@@ -305,7 +305,7 @@ describe('project/index.ts 类型定义测试', () => {
     it('应该支持所有会议状态', () => {
       const statuses: MeetingStatus[] = ['not_started', 'starting', 'ongoing', 'completed'];
 
-      statuses.forEach((status) => {
+      statuses.forEach(status => {
         expect(['not_started', 'starting', 'ongoing', 'completed']).toContain(status);
       });
     });
@@ -326,7 +326,7 @@ describe('project/index.ts 类型定义测试', () => {
         location: '培训室',
         attendees: ['张三', '李四'],
         status: 'scheduled',
-        createTime: '2026-04-07 00:00:00',
+        createTime: '2026-04-07 00:00:00'
       };
 
       expect(schedule.type).toBe('meeting');
@@ -338,7 +338,7 @@ describe('project/index.ts 类型定义测试', () => {
     it('应该支持所有日程类型', () => {
       const types: ScheduleType[] = ['meeting', 'task', 'reminder', 'other'];
 
-      types.forEach((type) => {
+      types.forEach(type => {
         expect(['meeting', 'task', 'reminder', 'other']).toContain(type);
       });
     });
@@ -365,7 +365,7 @@ describe('project/index.ts 类型定义测试', () => {
         checkOutIp: '192.168.1.100',
         checkInAddress: '公司地址',
         checkOutAddress: '公司地址',
-        createTime: '2026-04-07 18:05:00',
+        createTime: '2026-04-07 18:05:00'
       };
 
       expect(record.checkInFlag).toBe(1);
@@ -389,7 +389,7 @@ describe('project/index.ts 类型定义测试', () => {
         checkOutStatus: '未打卡',
         checkInDevice: 'PC',
         checkOutDevice: 'PC',
-        createTime: '2026-04-07 23:59:59',
+        createTime: '2026-04-07 23:59:59'
       };
 
       expect(record.checkInTime).toBeNull();
@@ -404,7 +404,7 @@ describe('project/index.ts 类型定义测试', () => {
         late: 10,
         early: 5,
         absent: 5,
-        total: 100,
+        total: 100
       };
 
       expect(stats.normal).toBe(80);
@@ -421,14 +421,30 @@ describe('project/index.ts 类型定义测试', () => {
         type: 'day',
         typeText: '白班',
         leaderList: [
-          { id: 1, name: '张三', userName: 'zhangsan', nickName: '小张', photo: 'photo1.jpg', deptName: '技术部', postName: '经理' },
+          {
+            id: 1,
+            name: '张三',
+            userName: 'zhangsan',
+            nickName: '小张',
+            photo: 'photo1.jpg',
+            deptName: '技术部',
+            postName: '经理'
+          }
         ],
         ontudyList: [
-          { id: 2, name: '李四', userName: 'lisi', nickName: '小李', photo: 'photo2.jpg', deptName: '技术部', postName: '工程师' },
+          {
+            id: 2,
+            name: '李四',
+            userName: 'lisi',
+            nickName: '小李',
+            photo: 'photo2.jpg',
+            deptName: '技术部',
+            postName: '工程师'
+          }
         ],
         isEdit: 1,
         status: 'scheduled',
-        createTime: '2026-04-01 00:00:00',
+        createTime: '2026-04-01 00:00:00'
       };
 
       expect(record.type).toBe('day');
@@ -450,7 +466,7 @@ describe('project/index.ts 类型定义测试', () => {
         unit: '任务',
         trend: 'up',
         change: 10,
-        medal: 'gold',
+        medal: 'gold'
       };
 
       expect(item.rank).toBe(1);
@@ -463,7 +479,7 @@ describe('project/index.ts 类型定义测试', () => {
     it('应该支持所有排名类型', () => {
       const types: RankingType[] = ['task', 'workflow', 'checkin'];
 
-      types.forEach((type) => {
+      types.forEach(type => {
         expect(['task', 'workflow', 'checkin']).toContain(type);
       });
     });
@@ -473,7 +489,7 @@ describe('project/index.ts 类型定义测试', () => {
     it('应该支持所有排名周期', () => {
       const periods: RankingPeriod[] = ['day', 'week', 'month', 'year'];
 
-      periods.forEach((period) => {
+      periods.forEach(period => {
         expect(['day', 'week', 'month', 'year']).toContain(period);
       });
     });
@@ -489,13 +505,13 @@ describe('project/index.ts 类型定义测试', () => {
           name: '公司新闻',
           code: 'company_news',
           parentId: '0',
-          sort: 1,
+          sort: 1
         },
         categoryId: 'C001',
         author: {
           id: 1,
           name: '张三',
-          photo: 'https://example.com/photo.jpg',
+          photo: 'https://example.com/photo.jpg'
         },
         coverImage: 'https://example.com/cover.jpg',
         summary: '新闻摘要',
@@ -505,7 +521,7 @@ describe('project/index.ts 类型定义测试', () => {
         viewCount: 1000,
         likeCount: 100,
         commentCount: 50,
-        createTime: '2026-04-07 09:00:00',
+        createTime: '2026-04-07 09:00:00'
       };
 
       expect(article.title).toBe('公司新闻标题');
@@ -518,8 +534,16 @@ describe('project/index.ts 类型定义测试', () => {
       const board: KanbanBoard = {
         columns: [
           { id: 'C1', name: '待办', status: 'todo', statusText: '待办', color: '#999', order: 1, taskCount: 5 },
-          { id: 'C2', name: '进行中', status: 'doing', statusText: '进行中', color: '#1890ff', order: 2, taskCount: 10 },
-          { id: 'C3', name: '已完成', status: 'done', statusText: '已完成', color: '#52c41a', order: 3, taskCount: 20 },
+          {
+            id: 'C2',
+            name: '进行中',
+            status: 'doing',
+            statusText: '进行中',
+            color: '#1890ff',
+            order: 2,
+            taskCount: 10
+          },
+          { id: 'C3', name: '已完成', status: 'done', statusText: '已完成', color: '#52c41a', order: 3, taskCount: 20 }
         ],
         tasks: [
           {
@@ -534,9 +558,9 @@ describe('project/index.ts 类型定义测试', () => {
             tags: ['紧急', '重要'],
             attachments: 2,
             comments: 5,
-            subtasks: { total: 5, completed: 3 },
-          },
-        ],
+            subtasks: { total: 5, completed: 3 }
+          }
+        ]
       };
 
       expect(board.columns).toHaveLength(3);
@@ -567,16 +591,14 @@ describe('project/index.ts 类型定义测试', () => {
             progress: 100,
             status: 'completed',
             statusText: '已完成',
-            parentId: 'G1',
-          },
+            parentId: 'G1'
+          }
         ],
-        assignees: [
-          { id: 1, name: '张三', photo: 'photo.jpg' },
-        ],
+        assignees: [{ id: 1, name: '张三', photo: 'photo.jpg' }],
         dependencies: ['G0'],
         color: '#1890ff',
         isMilestone: false,
-        isCritical: true,
+        isCritical: true
       };
 
       expect(task.progress).toBe(50);
@@ -590,10 +612,10 @@ describe('project/index.ts 类型定义测试', () => {
       const configs: GanttConfig[] = [
         { viewMode: 'day', showProgress: true, showCriticalPath: true, showDependencies: true },
         { viewMode: 'week', showProgress: true, showCriticalPath: false, showDependencies: false },
-        { viewMode: 'month', showProgress: false, showCriticalPath: false, showDependencies: false },
+        { viewMode: 'month', showProgress: false, showCriticalPath: false, showDependencies: false }
       ];
 
-      configs.forEach((config) => {
+      configs.forEach(config => {
         expect(['day', 'week', 'month']).toContain(config.viewMode);
       });
     });
@@ -615,7 +637,7 @@ describe('project/index.ts 类型定义测试', () => {
         y: 0,
         sort: 1,
         collapsed: false,
-        refreshing: false,
+        refreshing: false
       };
 
       expect(panel.span).toBe(6);

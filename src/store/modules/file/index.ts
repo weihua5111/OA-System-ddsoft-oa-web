@@ -1,11 +1,11 @@
-﻿/**
+/**
  * 文件管理系统 Store 模块
  * 从 trunk 的 Vuex 迁移到 soybean-master 的 Pinia
  * 用于管理文件系统的全局状态
  */
+import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
-import { ref, computed } from 'vue';
-import type { FileItem, PathCrumbItem, FileLogItem, SortType, ShowType, LeftMenuKey } from '@/types/api/file';
+import type { FileItem, FileLogItem, LeftMenuKey, PathCrumbItem, ShowType, SortType } from '@/types/api/file';
 
 /** 文件右键菜单点击状态 */
 interface ContextMenuClickStatus {

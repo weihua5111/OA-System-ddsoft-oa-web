@@ -1,10 +1,12 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { reactive, ref, watch } from 'vue';
 import { useLoading } from '@sa/hooks';
 import { fetchCascadeDeleteMenu } from '@/service/api/system';
 import { useFormRules, useNaiveForm } from '@/hooks/common/form';
 import { $t } from '@/locales';
 import MenuTree from '@/components/custom/menu-tree.vue';
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'MenuCascadeDeleteModal'
@@ -13,8 +15,6 @@ defineOptions({
 interface Emits {
   (e: 'submitted'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const visible = defineModel<boolean>('visible', {
   default: false

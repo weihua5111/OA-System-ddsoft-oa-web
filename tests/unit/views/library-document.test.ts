@@ -2,14 +2,14 @@
  * 文档库页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse } from './mocks';
 
 vi.mock('./api', () => ({
   fetchBookList: vi.fn(),
   fetchBookCategories: vi.fn(),
   fetchEditorRecommend: vi.fn(),
-  fetchHotSearchWords: vi.fn(),
+  fetchHotSearchWords: vi.fn()
 }));
 
 describe('文档库 - 页面加载测试', () => {
@@ -29,10 +29,10 @@ describe('文档库 - 页面加载测试', () => {
           description: 'JVM经典书籍',
           readCount: 1000,
           favoriteCount: 500,
-          rating: 4.5,
-        },
+          rating: 4.5
+        }
       ],
-      total: 1,
+      total: 1
     };
     (fetchBookList as ReturnType<typeof vi.fn>).mockResolvedValue(mockData);
 
@@ -45,7 +45,7 @@ describe('文档库 - 页面加载测试', () => {
     const { fetchBookCategories } = await import('./api');
     const mockData = [
       { id: 'all', name: '全部', count: 100 },
-      { id: 'programming', name: '编程开发', count: 45 },
+      { id: 'programming', name: '编程开发', count: 45 }
     ];
     (fetchBookCategories as ReturnType<typeof vi.fn>).mockResolvedValue(mockData);
 
@@ -57,7 +57,7 @@ describe('文档库 - 页面加载测试', () => {
     const { fetchHotSearchWords } = await import('./api');
     const mockData = [
       { id: 1, keyword: 'Java', count: 1256 },
-      { id: 2, keyword: 'Spring', count: 1089 },
+      { id: 2, keyword: 'Spring', count: 1089 }
     ];
     (fetchHotSearchWords as ReturnType<typeof vi.fn>).mockResolvedValue(mockData);
 
@@ -182,9 +182,7 @@ describe('文档库 - 评分格式化测试', () => {
 describe('文档库 - 主编推荐测试', () => {
   it('应正确加载主编推荐', async () => {
     const { fetchEditorRecommend } = await import('./api');
-    const mockData = [
-      { id: '1', bookName: '深入理解Java虚拟机', author: '周志明', coverUrl: '' },
-    ];
+    const mockData = [{ id: '1', bookName: '深入理解Java虚拟机', author: '周志明', coverUrl: '' }];
     (fetchEditorRecommend as ReturnType<typeof vi.fn>).mockResolvedValue(mockData);
 
     const result = await fetchEditorRecommend(3);

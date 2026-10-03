@@ -3,10 +3,21 @@
  * 管控操作（§6.5.3）
  * 结束(填原因)/删除(回收站)/暂停/启动/修改状态/批量延期；均留痕
  */
-import { NCard, NDataTable, NButton, NSpace, NModal, NInput, NSelect, NInputNumber, useMessage, NText, NTag } from 'naive-ui';
-
 import { computed, h, onMounted, ref, watch } from 'vue';
-import { fetchTaskPage, updateTaskStatus, deleteTask, updateTask } from '@/service/api/collab-task';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSelect,
+  NSpace,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
+import { deleteTask, fetchTaskPage, updateTask, updateTaskStatus } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
 import type { Task, TaskStatus } from '@/types/api/collab-task';
 import { TASK_STATUS_LABEL } from '@/types/api/collab-task';
@@ -77,7 +88,23 @@ const statusOptions = Object.entries(TASK_STATUS_LABEL).map(([v, l]) => ({ label
 const columns = computed(() => [
   { type: 'selection', width: 40 },
   { title: '编号', key: 'code', width: 100 },
-  { title: '任务', key: 'title', ellipsis: { tooltip: true }, render: (r: Task) => h('a', { style: 'cursor:pointer;color:#2080f0', onClick: () => { detailId.value = r.id; showDetail.value = true; } }, r.title) },
+  {
+    title: '任务',
+    key: 'title',
+    ellipsis: { tooltip: true },
+    render: (r: Task) =>
+      h(
+        'a',
+        {
+          style: 'cursor:pointer;color:#2080f0',
+          onClick: () => {
+            detailId.value = r.id;
+            showDetail.value = true;
+          }
+        },
+        r.title
+      )
+  },
   { title: '状态', key: 'status', width: 100, render: (r: Task) => h(TaskStatusTag, { status: r.status }) },
   { title: '负责人', key: 'assigneeName', width: 90 },
   { title: '截止', key: 'planEnd', width: 110 },
@@ -87,17 +114,55 @@ const columns = computed(() => [
     width: 340,
     fixed: 'right',
     render: (r: Task) =>
-      h(NSpace, { size: 4, wrap: false }, {
-        default: () => [
-          h(NButton, { size: 'tiny', type: 'success', secondary: true, onClick: () => openOp('END', r) }, { default: () => '结束' }),
-          h(NButton, { size: 'tiny', type: 'warning', secondary: true, onClick: () => openOp('PAUSE', r) }, { default: () => '暂停' }),
-          h(NButton, { size: 'tiny', type: 'info', secondary: true, onClick: () => openOp('START', r) }, { default: () => '启动' }),
-          h(NButton, { size: 'tiny', secondary: true, onClick: () => openOp('STATUS', r) }, { default: () => '改状态' }),
-          h(NButton, { size: 'tiny', secondary: true, onClick: () => openOp('DELAY', r) }, { default: () => '延期' }),
-          h(NButton, { size: 'tiny', type: 'error', text: true, onClick: () => openOp('VOID', r) }, { default: () => '作废' }),
-          h(NButton, { size: 'tiny', type: 'error', text: true, onClick: async () => { await deleteTask(r.id); message.success('已删除'); store.bump(); load(); } }, { default: () => '删' })
-        ]
-      })
+      h(
+        NSpace,
+        { size: 4, wrap: false },
+        {
+          default: () => [
+            h(
+              NButton,
+              { size: 'tiny', type: 'success', secondary: true, onClick: () => openOp('END', r) },
+              { default: () => '结束' }
+            ),
+            h(
+              NButton,
+              { size: 'tiny', type: 'warning', secondary: true, onClick: () => openOp('PAUSE', r) },
+              { default: () => '暂停' }
+            ),
+            h(
+              NButton,
+              { size: 'tiny', type: 'info', secondary: true, onClick: () => openOp('START', r) },
+              { default: () => '启动' }
+            ),
+            h(
+              NButton,
+              { size: 'tiny', secondary: true, onClick: () => openOp('STATUS', r) },
+              { default: () => '改状态' }
+            ),
+            h(NButton, { size: 'tiny', secondary: true, onClick: () => openOp('DELAY', r) }, { default: () => '延期' }),
+            h(
+              NButton,
+              { size: 'tiny', type: 'error', text: true, onClick: () => openOp('VOID', r) },
+              { default: () => '作废' }
+            ),
+            h(
+              NButton,
+              {
+                size: 'tiny',
+                type: 'error',
+                text: true,
+                onClick: async () => {
+                  await deleteTask(r.id);
+                  message.success('已删除');
+                  store.bump();
+                  load();
+                }
+              },
+              { default: () => '删' }
+            )
+          ]
+        }
+      )
   }
 ]);
 </script>
@@ -114,16 +179,35 @@ const columns = computed(() => [
         <NTag size="small" :bordered="false">已选 {{ checkedIds.length }} 个</NTag>
       </NSpace>
     </template>
-    <NDataTable :columns="columns" :data="tasks" :row-key="(r) => r.id" :pagination="{ pageSize: 15 }" size="small" :checked-row-keys="checkedIds" @update:checked-row-keys="(keys) => (checkedIds = keys)" />
+    <NDataTable
+      :columns="columns"
+      :data="tasks"
+      :row-key="r => r.id"
+      :pagination="{ pageSize: 15 }"
+      size="small"
+      :checked-row-keys="checkedIds"
+      @update:checked-row-keys="keys => (checkedIds = keys)"
+    />
   </NCard>
 
   <NModal v-model:show="showModal" preset="card" title="管控操作" style="width: 440px">
     <NText depth="2" style="display: block; margin-bottom: 12px">
       {{ current ? `任务「${current.title}」` : `已选 ${checkedIds.length} 个任务` }}
     </NText>
-    <NSelect v-if="opType === 'STATUS'" v-model:value="targetStatus" :options="statusOptions" style="margin-bottom: 12px" />
+    <NSelect
+      v-if="opType === 'STATUS'"
+      v-model:value="targetStatus"
+      :options="statusOptions"
+      style="margin-bottom: 12px"
+    />
     <NInputNumber v-if="opType === 'DELAY'" v-model:value="delayDays" :min="1" :max="60" style="width: 160px" />
-    <NInput v-if="['END', 'VOID'].includes(opType)" v-model:value="reason" type="textarea" :rows="2" placeholder="结束/作废原因（必填，留痕）" />
+    <NInput
+      v-if="['END', 'VOID'].includes(opType)"
+      v-model:value="reason"
+      type="textarea"
+      :rows="2"
+      placeholder="结束/作废原因（必填，留痕）"
+    />
     <template #footer>
       <NSpace justify="end">
         <NButton @click="showModal = false">取消</NButton>

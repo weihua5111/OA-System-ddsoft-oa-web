@@ -2,7 +2,7 @@
 /**
  * 最近应用面板组件
  * j前端参考: QuickApplication.vue
- * 
+ *
  * 功能说明：
  * 1. 最近使用的应用列表网格展示
  * 2. 应用图标、名称展示
@@ -12,12 +12,24 @@
  * 6. 搜索过滤功能
  * 7. 排序切换（按时间/按频率）
  */
-import { ref, computed, onMounted, h } from 'vue';
+import { computed, h, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NInput, NButton, NIcon, NEmpty, NSpin, NTag, NSelect, NTooltip, NAvatar, useMessage, NGrid, NGridItem } from 'naive-ui';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NEmpty,
+  NGrid,
+  NGridItem,
+  NIcon,
+  NInput,
+  NSelect,
+  NSpin,
+  NTag,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
 import type { SelectOption } from 'naive-ui';
-
-
 import PanelContainer from '../components/PanelContainer.vue';
 
 interface Props {
@@ -90,11 +102,11 @@ export interface RecentAppItem {
  */
 const iconMap: Record<string, any> = {
   'document-text': DocumentTextOutline,
-  'time': TimeIcon,
-  'cube': HammerOutline,
-  'rocket': RocketOutline,
-  'create': CreateOutline,
-  'default': HammerOutline
+  time: TimeIcon,
+  cube: HammerOutline,
+  rocket: RocketOutline,
+  create: CreateOutline,
+  default: HammerOutline
 };
 
 /**
@@ -115,29 +127,165 @@ const iconColors = [
  * 分类标签颜色
  */
 const categoryColors: Record<string, { bg: string; color: string }> = {
-  '流程': { bg: '#e6f7ff', color: '#1890ff' },
-  '考勤': { bg: '#f6ffed', color: '#52c41a' },
-  '文档': { bg: '#fff7e6', color: '#fa8c16' },
-  '项目': { bg: '#f9f0ff', color: '#722ed1' },
-  '会议': { bg: '#fff1f0', color: '#f5222d' },
-  '报表': { bg: '#e6f7ff', color: '#13c2c2' },
-  '系统': { bg: '#f5f5f5', color: '#666' }
+  流程: { bg: '#e6f7ff', color: '#1890ff' },
+  考勤: { bg: '#f6ffed', color: '#52c41a' },
+  文档: { bg: '#fff7e6', color: '#fa8c16' },
+  项目: { bg: '#f9f0ff', color: '#722ed1' },
+  会议: { bg: '#fff1f0', color: '#f5222d' },
+  报表: { bg: '#e6f7ff', color: '#13c2c2' },
+  系统: { bg: '#f5f5f5', color: '#666' }
 };
 
 // Mock数据
 const mockApps: RecentAppItem[] = [
-  { id: '1', name: 'OA审批', icon: 'document-text', iconColor: '#1890ff', lastUsed: '2分钟前', lastUsedTime: '2026-04-28 01:31:00', useCount: 156, description: '流程审批管理', url: '/workflow/approval', category: '流程', hot: true },
-  { id: '2', name: '考勤打卡', icon: 'time', iconColor: '#52c41a', lastUsed: '10分钟前', lastUsedTime: '2026-04-28 01:23:00', useCount: 89, description: '考勤记录查询', url: '/attendance/checkin', category: '考勤', hot: true },
-  { id: '3', name: '新闻公告', icon: 'document-text', iconColor: '#722ed1', lastUsed: '30分钟前', lastUsedTime: '2026-04-28 01:03:00', useCount: 234, description: '公司新闻公告', url: '/news/list', category: '文档', hot: true },
-  { id: '4', name: '项目管理', icon: 'cube', iconColor: '#fa8c16', lastUsed: '1小时前', lastUsedTime: '2026-04-28 00:33:00', useCount: 67, description: '项目进度管理', url: '/project/index', category: '项目' },
-  { id: '5', name: '会议预约', icon: 'time', iconColor: '#f5222d', lastUsed: '2小时前', lastUsedTime: '2026-04-27 23:33:00', useCount: 45, description: '会议室预约', url: '/meeting/book', category: '会议', hot: true },
-  { id: '6', name: '文档中心', icon: 'document-text', iconColor: '#13c2c2', lastUsed: '3小时前', lastUsedTime: '2026-04-27 22:33:00', useCount: 123, description: '文档管理', url: '/document/list', category: '文档' },
-  { id: '7', name: '数据报表', icon: 'cube', iconColor: '#1890ff', lastUsed: '1天前', lastUsedTime: '2026-04-27 01:33:00', useCount: 78, description: '数据统计分析', url: '/report/list', category: '报表' },
-  { id: '8', name: '系统设置', icon: 'cube', iconColor: '#666', lastUsed: '2天前', lastUsedTime: '2026-04-26 01:33:00', useCount: 34, description: '系统配置管理', url: '/system/settings', category: '系统' },
-  { id: '9', name: '任务管理', icon: 'create', iconColor: '#52c41a', lastUsed: '3天前', lastUsedTime: '2026-04-25 01:33:00', useCount: 56, description: '任务分配与跟踪', url: '/task/list', category: '项目' },
-  { id: '10', name: '通讯录', icon: 'document-text', iconColor: '#722ed1', lastUsed: '4天前', lastUsedTime: '2026-04-24 01:33:00', useCount: 45, description: '员工通讯录', url: '/contacts/list', category: '系统' },
-  { id: '11', name: '用车申请', icon: 'rocket', iconColor: '#fa8c16', lastUsed: '5天前', lastUsedTime: '2026-04-23 01:33:00', useCount: 23, description: '公务用车申请', url: '/vehicle/apply', category: '流程' },
-  { id: '12', name: '物品领用', icon: 'cube', iconColor: '#13c2c2', lastUsed: '6天前', lastUsedTime: '2026-04-22 01:33:00', useCount: 18, description: '办公物品领用', url: '/goods/apply', category: '流程' }
+  {
+    id: '1',
+    name: 'OA审批',
+    icon: 'document-text',
+    iconColor: '#1890ff',
+    lastUsed: '2分钟前',
+    lastUsedTime: '2026-04-28 01:31:00',
+    useCount: 156,
+    description: '流程审批管理',
+    url: '/workflow/approval',
+    category: '流程',
+    hot: true
+  },
+  {
+    id: '2',
+    name: '考勤打卡',
+    icon: 'time',
+    iconColor: '#52c41a',
+    lastUsed: '10分钟前',
+    lastUsedTime: '2026-04-28 01:23:00',
+    useCount: 89,
+    description: '考勤记录查询',
+    url: '/attendance/checkin',
+    category: '考勤',
+    hot: true
+  },
+  {
+    id: '3',
+    name: '新闻公告',
+    icon: 'document-text',
+    iconColor: '#722ed1',
+    lastUsed: '30分钟前',
+    lastUsedTime: '2026-04-28 01:03:00',
+    useCount: 234,
+    description: '公司新闻公告',
+    url: '/news/list',
+    category: '文档',
+    hot: true
+  },
+  {
+    id: '4',
+    name: '项目管理',
+    icon: 'cube',
+    iconColor: '#fa8c16',
+    lastUsed: '1小时前',
+    lastUsedTime: '2026-04-28 00:33:00',
+    useCount: 67,
+    description: '项目进度管理',
+    url: '/project/index',
+    category: '项目'
+  },
+  {
+    id: '5',
+    name: '会议预约',
+    icon: 'time',
+    iconColor: '#f5222d',
+    lastUsed: '2小时前',
+    lastUsedTime: '2026-04-27 23:33:00',
+    useCount: 45,
+    description: '会议室预约',
+    url: '/meeting/book',
+    category: '会议',
+    hot: true
+  },
+  {
+    id: '6',
+    name: '文档中心',
+    icon: 'document-text',
+    iconColor: '#13c2c2',
+    lastUsed: '3小时前',
+    lastUsedTime: '2026-04-27 22:33:00',
+    useCount: 123,
+    description: '文档管理',
+    url: '/document/list',
+    category: '文档'
+  },
+  {
+    id: '7',
+    name: '数据报表',
+    icon: 'cube',
+    iconColor: '#1890ff',
+    lastUsed: '1天前',
+    lastUsedTime: '2026-04-27 01:33:00',
+    useCount: 78,
+    description: '数据统计分析',
+    url: '/report/list',
+    category: '报表'
+  },
+  {
+    id: '8',
+    name: '系统设置',
+    icon: 'cube',
+    iconColor: '#666',
+    lastUsed: '2天前',
+    lastUsedTime: '2026-04-26 01:33:00',
+    useCount: 34,
+    description: '系统配置管理',
+    url: '/system/settings',
+    category: '系统'
+  },
+  {
+    id: '9',
+    name: '任务管理',
+    icon: 'create',
+    iconColor: '#52c41a',
+    lastUsed: '3天前',
+    lastUsedTime: '2026-04-25 01:33:00',
+    useCount: 56,
+    description: '任务分配与跟踪',
+    url: '/task/list',
+    category: '项目'
+  },
+  {
+    id: '10',
+    name: '通讯录',
+    icon: 'document-text',
+    iconColor: '#722ed1',
+    lastUsed: '4天前',
+    lastUsedTime: '2026-04-24 01:33:00',
+    useCount: 45,
+    description: '员工通讯录',
+    url: '/contacts/list',
+    category: '系统'
+  },
+  {
+    id: '11',
+    name: '用车申请',
+    icon: 'rocket',
+    iconColor: '#fa8c16',
+    lastUsed: '5天前',
+    lastUsedTime: '2026-04-23 01:33:00',
+    useCount: 23,
+    description: '公务用车申请',
+    url: '/vehicle/apply',
+    category: '流程'
+  },
+  {
+    id: '12',
+    name: '物品领用',
+    icon: 'cube',
+    iconColor: '#13c2c2',
+    lastUsed: '6天前',
+    lastUsedTime: '2026-04-22 01:33:00',
+    useCount: 18,
+    description: '办公物品领用',
+    url: '/goods/apply',
+    category: '流程'
+  }
 ];
 
 // 应用列表
@@ -148,17 +296,18 @@ const appList = ref<RecentAppItem[]>([]);
  */
 const filteredApps = computed(() => {
   let result = [...appList.value];
-  
+
   // 搜索过滤
   if (searchKeyword.value) {
     const keyword = searchKeyword.value.toLowerCase();
-    result = result.filter(app => 
-      app.name.toLowerCase().includes(keyword) ||
-      app.description?.toLowerCase().includes(keyword) ||
-      app.category?.toLowerCase().includes(keyword)
+    result = result.filter(
+      app =>
+        app.name.toLowerCase().includes(keyword) ||
+        app.description?.toLowerCase().includes(keyword) ||
+        app.category?.toLowerCase().includes(keyword)
     );
   }
-  
+
   // 排序
   if (sortBy.value === 'frequency') {
     result.sort((a, b) => b.useCount - a.useCount);
@@ -169,7 +318,7 @@ const filteredApps = computed(() => {
       return timeB.localeCompare(timeA);
     });
   }
-  
+
   return result;
 });
 
@@ -184,14 +333,14 @@ const displayApps = computed(() => {
  * 获取应用图标
  */
 function getAppIcon(iconName: string) {
-  return iconMap[iconName] || iconMap['default'];
+  return iconMap[iconName] || iconMap.default;
 }
 
 /**
  * 获取应用图标颜色配置
  */
 function getIconStyle(app: RecentAppItem) {
-  const colorIndex = parseInt(app.id) % iconColors.length;
+  const colorIndex = Number.parseInt(app.id) % iconColors.length;
   return iconColors[colorIndex];
 }
 
@@ -208,7 +357,7 @@ function getCategoryStyle(category?: string) {
  */
 async function loadApps() {
   loading.value = true;
-  
+
   try {
     // 模拟API调用延迟
     await new Promise(resolve => setTimeout(resolve, 300));
@@ -226,7 +375,7 @@ async function loadApps() {
  */
 function handleAppClick(app: RecentAppItem) {
   emit('appClick', app);
-  
+
   if (app.url) {
     // 判断是否内部路由
     if (app.url.startsWith('/')) {
@@ -235,7 +384,7 @@ function handleAppClick(app: RecentAppItem) {
       window.open(app.url, '_blank');
     }
   }
-  
+
   message.success(`启动应用: ${app.name}`);
 }
 
@@ -269,11 +418,7 @@ onMounted(() => {
 
 <template>
   <div class="recent-app-panel">
-    <NCard
-      :bordered="false"
-      :body-style="{ padding: '0' }"
-      style="border-radius: 12px;"
-    >
+    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 12px">
       <template #header>
         <div class="panel-header">
           <div class="header-left">
@@ -289,7 +434,7 @@ onMounted(() => {
               placeholder="搜索应用..."
               clearable
               size="small"
-              style="width: 160px;"
+              style="width: 160px"
               @keyup.enter="handleSearch(searchKeyword)"
             >
               <template #prefix>
@@ -303,17 +448,12 @@ onMounted(() => {
               :value="sortBy"
               :options="sortOptions"
               size="small"
-              style="width: 120px;"
+              style="width: 120px"
               @update:value="handleSortChange"
             />
 
             <!-- 刷新按钮 -->
-            <NButton
-              v-if="showRefresh"
-              text
-              type="primary"
-              @click="handleRefresh"
-            >
+            <NButton v-if="showRefresh" text type="primary" @click="handleRefresh">
               <template #icon>
                 <NIcon :component="RefreshOutline" aria-hidden="true" />
               </template>
@@ -330,26 +470,30 @@ onMounted(() => {
       <NSpin :show="loading">
         <div class="app-grid-container">
           <NEmpty v-if="!loading && displayApps.length === 0" description="暂无应用" />
-          
+
           <div v-else class="app-grid">
             <div
               v-for="app in displayApps"
               :key="app.id"
               class="app-item"
+              role="button"
+              tabindex="0"
               @click="handleAppClick(app)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <!-- 应用图标 -->
-              <div 
-                class="app-icon"
-                :style="{ background: getIconStyle(app).bg }"
-              >
-                <NIcon :component="getAppIcon(app.icon)" :size="28" :style="{ color: getIconStyle(app).text }" aria-hidden="true" />
-                
+              <div class="app-icon" :style="{ background: getIconStyle(app).bg }">
+                <NIcon
+                  :component="getAppIcon(app.icon)"
+                  :size="28"
+                  :style="{ color: getIconStyle(app).text }"
+                  aria-hidden="true"
+                />
+
                 <!-- 热门标签 -->
                 <div v-if="app.hot" class="hot-badge">
-                  <NTag size="tiny" type="warning" round>
-                    HOT
-                  </NTag>
+                  <NTag size="tiny" type="warning" round>HOT</NTag>
                 </div>
               </div>
 
@@ -370,9 +514,12 @@ onMounted(() => {
               <!-- 分类标签 -->
               <NTooltip v-if="app.category" trigger="hover">
                 <template #trigger>
-                  <div 
+                  <div
                     class="app-category"
-                    :style="{ background: getCategoryStyle(app.category).bg, color: getCategoryStyle(app.category).color }"
+                    :style="{
+                      background: getCategoryStyle(app.category).bg,
+                      color: getCategoryStyle(app.category).color
+                    }"
                   >
                     {{ app.category }}
                   </div>
@@ -457,7 +604,13 @@ onMounted(() => {
   padding: 16px 8px;
   border-radius: 12px;
   cursor: pointer;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
   background: rgb(var(--container-bg-color));
   border: 1px solid transparent;
 }

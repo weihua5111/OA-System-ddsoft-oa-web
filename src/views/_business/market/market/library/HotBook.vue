@@ -1,77 +1,7 @@
-<template>
-  <div class="hot-book">
-    <div class="hot-header">
-      <div class="section-title">
-        <span class="icon">🔥</span>
-        <span>热门图书</span>
-      </div>
-      <n-button text type="primary" @click="$emit('more')">
-        查看更多
-        <template #icon>
-          <n-icon aria-hidden="true"><ArrowForwardIcon /></n-icon>
-        </template>
-      </n-button>
-    </div>
-
-    <!-- 前三名大卡片 -->
-    <div class="top-books">
-      <div
-        v-for="(book, index) in topThreeBooks"
-        :key="book.id"
-        :class="['top-card', `rank-${index + 1}`]"
-        @click="handleClick(book)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <div class="rank-badge">
-          <span class="rank-number">{{ index + 1 }}</span>
-          <span class="rank-label">{{ ['冠', '亚', '季'][index] }}</span>
-        </div>
-        <div class="book-cover">
-          <img :src="book.coverImage || '/placeholder-book.png'" :alt="book.bookName" />
-        </div>
-        <div class="book-info">
-          <h3 class="book-title">{{ book.bookName }}</h3>
-          <p class="book-author">{{ book.author }}</p>
-          <div class="book-rating">
-            <n-rate :value="book.rating || 0" readonly size="small" />
-            <span class="rating-value">{{ formatRating(book.rating) }}</span>
-          </div>
-          <div class="book-stats">
-            <span><n-icon aria-hidden="true"><eye-icon /></n-icon> {{ formatCount(book.readCount) }}</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 其他排名 -->
-    <div class="rank-list">
-      <div
-        v-for="(book, index) in restBooks"
-        :key="book.id"
-        class="rank-item"
-        @click="handleClick(book)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <div class="rank-num">{{ index + 4 }}</div>
-        <div class="item-cover">
-          <img :src="book.coverImage || '/placeholder-book.png'" :alt="book.bookName" />
-        </div>
-        <div class="item-info">
-          <h4 class="item-title">{{ book.bookName }}</h4>
-          <p class="item-author">{{ book.author }}</p>
-          <div class="item-stats">
-            <span><n-icon aria-hidden="true"><eye-icon /></n-icon> {{ formatCount(book.readCount) }}</span>
-            <span><n-icon aria-hidden="true"><heart-icon /></n-icon> {{ formatCount(book.favoriteCount) }}</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NIcon, NRate, NButton, useMessage } from 'naive-ui';
-
+import { NButton, NIcon, NRate, useMessage } from 'naive-ui';
 import { fetchLibraryBookRanking } from '@/service/api/market';
 
 interface Book {
@@ -97,8 +27,8 @@ const restBooks = computed(() => books.value.slice(3, 10));
 
 const formatCount = (count?: number) => {
   if (!count) return '0';
-  if (count >= 10000) return (count / 10000).toFixed(1) + 'w';
-  if (count >= 1000) return (count / 1000).toFixed(1) + 'k';
+  if (count >= 10000) return `${(count / 10000).toFixed(1)}w`;
+  if (count >= 1000) return `${(count / 1000).toFixed(1)}k`;
   return count.toString();
 };
 
@@ -156,6 +86,93 @@ const formatRating = (rating?: number) => {
 };
 </script>
 
+<template>
+  <div class="hot-book">
+    <div class="hot-header">
+      <div class="section-title">
+        <span class="icon">🔥</span>
+        <span>热门图书</span>
+      </div>
+      <NButton text type="primary" @click="$emit('more')">
+        查看更多
+        <template #icon>
+          <NIcon aria-hidden="true"><ArrowForwardIcon /></NIcon>
+        </template>
+      </NButton>
+    </div>
+
+    <!-- 前三名大卡片 -->
+    <div class="top-books">
+      <div
+        v-for="(book, index) in topThreeBooks"
+        :key="book.id"
+        class="top-card"
+        :class="[`rank-${index + 1}`]"
+        role="button"
+        tabindex="0"
+        @click="handleClick(book)"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        <div class="rank-badge">
+          <span class="rank-number">{{ index + 1 }}</span>
+          <span class="rank-label">{{ ['冠', '亚', '季'][index] }}</span>
+        </div>
+        <div class="book-cover">
+          <img :src="book.coverImage || '/placeholder-book.png'" :alt="book.bookName" />
+        </div>
+        <div class="book-info">
+          <h3 class="book-title">{{ book.bookName }}</h3>
+          <p class="book-author">{{ book.author }}</p>
+          <div class="book-rating">
+            <NRate :value="book.rating || 0" readonly size="small" />
+            <span class="rating-value">{{ formatRating(book.rating) }}</span>
+          </div>
+          <div class="book-stats">
+            <span>
+              <NIcon aria-hidden="true"><EyeIcon /></NIcon>
+              {{ formatCount(book.readCount) }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 其他排名 -->
+    <div class="rank-list">
+      <div
+        v-for="(book, index) in restBooks"
+        :key="book.id"
+        class="rank-item"
+        role="button"
+        tabindex="0"
+        @click="handleClick(book)"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        <div class="rank-num">{{ index + 4 }}</div>
+        <div class="item-cover">
+          <img :src="book.coverImage || '/placeholder-book.png'" :alt="book.bookName" />
+        </div>
+        <div class="item-info">
+          <h4 class="item-title">{{ book.bookName }}</h4>
+          <p class="item-author">{{ book.author }}</p>
+          <div class="item-stats">
+            <span>
+              <NIcon aria-hidden="true"><EyeIcon /></NIcon>
+              {{ formatCount(book.readCount) }}
+            </span>
+            <span>
+              <NIcon aria-hidden="true"><HeartIcon /></NIcon>
+              {{ formatCount(book.favoriteCount) }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
 <style scoped>
 .hot-book {
   background: rgb(var(--container-bg-color));
@@ -197,7 +214,13 @@ const formatRating = (rating?: number) => {
   background: var(--hover-bg-color);
   border-radius: 12px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .top-card:hover {
@@ -327,7 +350,13 @@ const formatRating = (rating?: number) => {
   background: var(--hover-bg-color);
   border-radius: 10px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .rank-item:hover {

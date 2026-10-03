@@ -43,9 +43,7 @@ describe('component/library', () => {
       tokens: [],
       dataSources: [{ id: 'ds1', name: 'demo', type: 'static', staticData: { a: 1 } }]
     });
-    expect(parseLibrary(json).dataSources).toEqual([
-      { id: 'ds1', name: 'demo', type: 'static', staticData: { a: 1 } }
-    ]);
+    expect(parseLibrary(json).dataSources).toEqual([{ id: 'ds1', name: 'demo', type: 'static', staticData: { a: 1 } }]);
     expect(serializeLibrary({ defs: [], sets: [], tokens: [] })).not.toContain('dataSources');
   });
 

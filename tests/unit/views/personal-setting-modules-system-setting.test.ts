@@ -2,8 +2,8 @@
  * 系统设置 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import SystemSetting from '@/views/personal-setting/modules/system-setting.vue';
 
 const mockApi = {
@@ -80,7 +80,16 @@ describe('SystemSetting - 数据加载', () => {
   it('应该调用API获取系统配置', async () => {
     mockApi.getSystemConfig.mockResolvedValue({ data: { systemName: 'My System' } });
     const wrapper = mount(SystemSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(mockApi.getSystemConfig).toHaveBeenCalled();
@@ -89,7 +98,16 @@ describe('SystemSetting - 数据加载', () => {
   it('应该正确解析系统名称', async () => {
     mockApi.getSystemConfig.mockResolvedValue({ data: { systemName: 'New System' } });
     const wrapper = mount(SystemSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.systemName).toBe('New System');
@@ -98,7 +116,16 @@ describe('SystemSetting - 数据加载', () => {
   it('应该正确解析版本号', async () => {
     mockApi.getSystemConfig.mockResolvedValue({ data: { version: '2.0.0' } });
     const wrapper = mount(SystemSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.version).toBe('2.0.0');
@@ -107,7 +134,16 @@ describe('SystemSetting - 数据加载', () => {
   it('应该正确解析调试模式设置', async () => {
     mockApi.getSystemConfig.mockResolvedValue({ data: { enableDebug: true } });
     const wrapper = mount(SystemSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.enableDebug).toBe(true);
@@ -116,7 +152,16 @@ describe('SystemSetting - 数据加载', () => {
   it('应该正确解析日志级别', async () => {
     mockApi.getSystemConfig.mockResolvedValue({ data: { logLevel: 'debug' } });
     const wrapper = mount(SystemSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.logLevel).toBe('debug');
@@ -125,7 +170,16 @@ describe('SystemSetting - 数据加载', () => {
   it('应该正确解析维护模式设置', async () => {
     mockApi.getSystemConfig.mockResolvedValue({ data: { maintenanceMode: true } });
     const wrapper = mount(SystemSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.maintenanceMode).toBe(true);
@@ -134,7 +188,16 @@ describe('SystemSetting - 数据加载', () => {
   it('应该处理空配置数据', async () => {
     mockApi.getSystemConfig.mockResolvedValue({ data: null });
     const wrapper = mount(SystemSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData).toBeDefined();
@@ -143,7 +206,16 @@ describe('SystemSetting - 数据加载', () => {
   it('应该处理加载状态', async () => {
     mockApi.getSystemConfig.mockImplementation(() => new Promise(() => {}));
     const wrapper = mount(SystemSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     expect(wrapper.vm.loading).toBe(true);
   });
@@ -153,7 +225,16 @@ describe('SystemSetting - 表单操作', () => {
   it('应该允许修改系统名称', async () => {
     mockApi.getSystemConfig.mockResolvedValue({ data: { systemName: 'Old System' } });
     const wrapper = mount(SystemSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.systemName = 'New System';
@@ -163,7 +244,16 @@ describe('SystemSetting - 表单操作', () => {
   it('应该允许切换调试模式', async () => {
     mockApi.getSystemConfig.mockResolvedValue({ data: { enableDebug: false } });
     const wrapper = mount(SystemSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.enableDebug = true;
@@ -173,7 +263,16 @@ describe('SystemSetting - 表单操作', () => {
   it('应该允许修改日志级别', async () => {
     mockApi.getSystemConfig.mockResolvedValue({ data: { logLevel: 'info' } });
     const wrapper = mount(SystemSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.logLevel = 'warn';
@@ -183,7 +282,16 @@ describe('SystemSetting - 表单操作', () => {
   it('修改配置后应该启用保存按钮', async () => {
     mockApi.getSystemConfig.mockResolvedValue({ data: { systemName: 'System' } });
     const wrapper = mount(SystemSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.systemName = 'New System';
@@ -194,7 +302,16 @@ describe('SystemSetting - 表单操作', () => {
     mockApi.getSystemConfig.mockResolvedValue({ data: {} });
     mockApi.saveSystemConfig.mockResolvedValue({ data: true });
     const wrapper = mount(SystemSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleSave();
@@ -205,7 +322,16 @@ describe('SystemSetting - 表单操作', () => {
 describe('SystemSetting - 状态管理', () => {
   it('应该正确初始化状态', () => {
     const wrapper = mount(SystemSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     expect(wrapper.vm.loading).toBe(false);
     expect(wrapper.vm.saveDisabled).toBe(true);
@@ -214,7 +340,16 @@ describe('SystemSetting - 状态管理', () => {
   it('应该正确追踪加载状态', async () => {
     mockApi.getSystemConfig.mockImplementation(() => new Promise(() => {}));
     const wrapper = mount(SystemSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     expect(wrapper.vm.loading).toBe(true);
   });
@@ -222,7 +357,16 @@ describe('SystemSetting - 状态管理', () => {
   it('修改数据应该标记为脏数据', async () => {
     mockApi.getSystemConfig.mockResolvedValue({ data: { systemName: 'System' } });
     const wrapper = mount(SystemSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.systemName = 'New System';
@@ -234,7 +378,16 @@ describe('SystemSetting - 错误处理', () => {
   it('应该处理API请求失败', async () => {
     mockApi.getSystemConfig.mockRejectedValue(new Error('Network error'));
     const wrapper = mount(SystemSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.error).toBeDefined();
@@ -243,7 +396,16 @@ describe('SystemSetting - 错误处理', () => {
   it('应该显示错误消息', async () => {
     mockApi.getSystemConfig.mockRejectedValue(new Error('Failed to load'));
     const wrapper = mount(SystemSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.errorMessage).toBeDefined();
@@ -253,7 +415,16 @@ describe('SystemSetting - 错误处理', () => {
     mockApi.getSystemConfig.mockResolvedValue({ data: {} });
     mockApi.saveSystemConfig.mockRejectedValue(new Error('Save failed'));
     const wrapper = mount(SystemSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleSave();
@@ -263,7 +434,16 @@ describe('SystemSetting - 错误处理', () => {
   it('应该处理网络错误', async () => {
     mockApi.getSystemConfig.mockRejectedValue(new Error('Network connection failed'));
     const wrapper = mount(SystemSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.errorMessage).toContain('网络');
@@ -272,7 +452,16 @@ describe('SystemSetting - 错误处理', () => {
   it('应该处理超时时情况', async () => {
     mockApi.getSystemConfig.mockRejectedValue(new Error('Timeout'));
     const wrapper = mount(SystemSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.error).toBeDefined();
@@ -281,7 +470,16 @@ describe('SystemSetting - 错误处理', () => {
   it('错误状态应该允许重试', async () => {
     mockApi.getSystemConfig.mockRejectedValueOnce(new Error('Error')).mockResolvedValueOnce({ data: {} });
     const wrapper = mount(SystemSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-select': true, 'n-switch': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-select': true,
+          'n-switch': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.retry();

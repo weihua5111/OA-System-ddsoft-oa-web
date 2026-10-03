@@ -2,20 +2,24 @@
  * TenantSelect 租户选择下拉组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import TenantSelect from '@/components/custom/tenant-select.vue';
 
 vi.mock('@/service/api', () => ({
-  fetchTenantList: vi.fn(() => Promise.resolve({
-    error: null,
-    data: {
-      tenantEnabled: true,
-      voList: [
-        { tenantId: 1, companyName: '租户A' },
-        { tenantId: 2, companyName: '租户B' }
-      ]
-    }
-  }))
+  fetchTenantList: vi.fn(() =>
+    Promise.resolve({
+      error: null,
+      data: {
+        tenantEnabled: true,
+        voList: [
+          { tenantId: 1, companyName: '租户A' },
+          { tenantId: 2, companyName: '租户B' }
+        ]
+      }
+    })
+  )
 }));
 
 vi.mock('@/service/api/system/tenant', () => ({
@@ -59,8 +63,6 @@ vi.mock('naive-ui', () => ({
   }
 }));
 
-import TenantSelect from '@/components/custom/tenant-select.vue';
-
 describe('TenantSelect', () => {
   let wrapper: VueWrapper<any>;
 
@@ -76,7 +78,9 @@ describe('TenantSelect', () => {
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   describe('组件挂载', () => {
     it('应该正确挂载', () => {

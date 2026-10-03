@@ -1,12 +1,12 @@
-<template>
-  <div class="fc-designer-container">
-    <fc-designer height="100%" />
-  </div>
-</template>
-
 <script setup lang="ts">
 // FormCreate designer is registered globally via setupFormCreate
 </script>
+
+<template>
+  <div class="fc-designer-container">
+    <FcDesigner height="100%" />
+  </div>
+</template>
 
 <style lang="scss" scoped>
 .fc-designer-container {

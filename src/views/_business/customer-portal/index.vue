@@ -24,7 +24,7 @@
  *              （categories / serviceItems / myAffairs / steps / supportChannels / notices ...），
  *              并保留界面结构与交互即可。
  */
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { Icon } from '@iconify/vue';
 
 defineOptions({ name: 'CustomerPortal' });
@@ -383,10 +383,7 @@ const filteredServices = computed(() => {
   const kw = searchText.value.trim().toLowerCase();
   if (!kw) return serviceItems;
   return serviceItems.filter(
-    s =>
-      s.name.toLowerCase().includes(kw) ||
-      s.desc.toLowerCase().includes(kw) ||
-      s.category.toLowerCase().includes(kw)
+    s => s.name.toLowerCase().includes(kw) || s.desc.toLowerCase().includes(kw) || s.category.toLowerCase().includes(kw)
   );
 });
 
@@ -394,10 +391,38 @@ const filteredServices = computed(() => {
 const affairStats = computed(() => {
   const list = myAffairs;
   return [
-    { key: 'all', label: '全部办件', count: list.length, icon: 'mdi:file-document-multiple-outline', color: '#4f7cff', bg: '#eef4ff' },
-    { key: 'processing', label: '办理中', count: list.filter(a => a.status === 'processing').length, icon: 'mdi:progress-clock', color: '#f59e0b', bg: '#fffbeb' },
-    { key: 'approved', label: '已受理', count: list.filter(a => a.status === 'approved').length, icon: 'mdi:clipboard-check-outline', color: '#06b6d4', bg: '#ecfeff' },
-    { key: 'finished', label: '已办结', count: list.filter(a => a.status === 'finished').length, icon: 'mdi:check-circle-outline', color: '#10b981', bg: '#ecfdf5' }
+    {
+      key: 'all',
+      label: '全部办件',
+      count: list.length,
+      icon: 'mdi:file-document-multiple-outline',
+      color: '#4f7cff',
+      bg: '#eef4ff'
+    },
+    {
+      key: 'processing',
+      label: '办理中',
+      count: list.filter(a => a.status === 'processing').length,
+      icon: 'mdi:progress-clock',
+      color: '#f59e0b',
+      bg: '#fffbeb'
+    },
+    {
+      key: 'approved',
+      label: '已受理',
+      count: list.filter(a => a.status === 'approved').length,
+      icon: 'mdi:clipboard-check-outline',
+      color: '#06b6d4',
+      bg: '#ecfeff'
+    },
+    {
+      key: 'finished',
+      label: '已办结',
+      count: list.filter(a => a.status === 'finished').length,
+      icon: 'mdi:check-circle-outline',
+      color: '#10b981',
+      bg: '#ecfdf5'
+    }
   ];
 });
 
@@ -493,7 +518,14 @@ onUnmounted(() => {
     <header class="cp-header" :class="{ scrolled: headerScrolled }">
       <div class="cp-header-inner">
         <!-- Logo + 平台名 -->
-        <div class="cp-logo" @click="scrollToSection('home')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="cp-logo"
+          role="button"
+          tabindex="0"
+          @click="scrollToSection('home')"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <span class="cp-logo-icon">
             <Icon icon="mdi:handshake" :width="22" aria-hidden="true" />
           </span>
@@ -508,7 +540,9 @@ onUnmounted(() => {
               class="cp-nav-item"
               :class="{ active: activeSection === item.key }"
               @click.prevent="scrollToSection(item.key)"
-            >{{ item.label }}</a>
+            >
+              {{ item.label }}
+            </a>
           </template>
         </nav>
 
@@ -551,7 +585,8 @@ onUnmounted(() => {
           </span>
           <h1 class="cp-hero-title">{{ greeting }}，欢迎使用客户服务与合作平台</h1>
           <p class="cp-hero-sub">
-            为客户、供应商、合作伙伴、渠道商及上下游办事员提供在线服务与办事——<br />
+            为客户、供应商、合作伙伴、渠道商及上下游办事员提供在线服务与办事——
+            <br />
             合同签订、对账结算、订单物流、售后服务、资质认证等事项一站办理。
           </p>
 
@@ -589,12 +624,12 @@ onUnmounted(() => {
           <!-- 办事大厅统计 -->
           <div class="cp-hero-stats">
             <template v-for="s in hallStats" :key="s.label">
-            <div v-if="s" class="cp-hero-stat">
-              <Icon :icon="s.icon" :width="18" class="cp-hero-stat-icon" aria-hidden="true" />
-              <div class="cp-hero-stat-num">{{ s.value }}</div>
-              <div class="cp-hero-stat-label">{{ s.label }}</div>
-            </div>
-          </template>
+              <div v-if="s" class="cp-hero-stat">
+                <Icon :icon="s.icon" :width="18" class="cp-hero-stat-icon" aria-hidden="true" />
+                <div class="cp-hero-stat-num">{{ s.value }}</div>
+                <div class="cp-hero-stat-label">{{ s.label }}</div>
+              </div>
+            </template>
           </div>
         </div>
 
@@ -607,7 +642,15 @@ onUnmounted(() => {
               <div class="cp-hero-card-head">
                 <Icon icon="mdi:bullhorn-outline" :width="18" aria-hidden="true" />
                 最新公告
-                <span class="cp-hero-card-more" title="查看全部公告" @click="scrollToSection('home')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                <span
+                  class="cp-hero-card-more"
+                  title="查看全部公告"
+                  role="button"
+                  tabindex="0"
+                  @click="scrollToSection('home')"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <Icon icon="mdi:chevron-right" :width="14" aria-hidden="true" />
                 </span>
               </div>
@@ -616,8 +659,12 @@ onUnmounted(() => {
                   <div
                     v-if="n"
                     class="cp-notice-item"
+                    role="button"
+                    tabindex="0"
                     @click="window.$message?.info?.('演示环境：公告详情待接入')"
-                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
                     <span class="cp-notice-type">{{ n.type }}</span>
                     <span class="cp-notice-title">{{ n.text }}</span>
                     <span class="cp-notice-date">{{ n.date }}</span>
@@ -638,10 +685,26 @@ onUnmounted(() => {
                   <span class="cp-hero-ring-label">服务事项</span>
                 </div>
                 <ul class="cp-hero-card-list">
-                  <li><Icon icon="mdi:file-sign" :width="15" aria-hidden="true" />合同服务 <em>12</em></li>
-                  <li><Icon icon="mdi:calculator-variant-outline" :width="15" aria-hidden="true" />对账结算 <em>8</em></li>
-                  <li><Icon icon="mdi:truck-outline" :width="15" aria-hidden="true" />订单物流 <em>9</em></li>
-                  <li><Icon icon="mdi:certificate-outline" :width="15" aria-hidden="true" />资质认证 <em>5</em></li>
+                  <li>
+                    <Icon icon="mdi:file-sign" :width="15" aria-hidden="true" />
+                    合同服务
+                    <em>12</em>
+                  </li>
+                  <li>
+                    <Icon icon="mdi:calculator-variant-outline" :width="15" aria-hidden="true" />
+                    对账结算
+                    <em>8</em>
+                  </li>
+                  <li>
+                    <Icon icon="mdi:truck-outline" :width="15" aria-hidden="true" />
+                    订单物流
+                    <em>9</em>
+                  </li>
+                  <li>
+                    <Icon icon="mdi:certificate-outline" :width="15" aria-hidden="true" />
+                    资质认证
+                    <em>5</em>
+                  </li>
                 </ul>
               </div>
             </div>
@@ -654,9 +717,23 @@ onUnmounted(() => {
               {{ todayText }}
             </div>
             <div class="cp-hero-card-side-body">
-              <div><Icon icon="mdi:check-decagram-outline" :width="15" aria-hidden="true" />今日已办结 <b>128</b> 件</div>
-              <div><Icon icon="mdi:clock-outline" :width="15" aria-hidden="true" />平均办理时长 <b>1.8</b> 天</div>
-              <div><Icon icon="mdi:thumb-up-outline" :width="15" aria-hidden="true" />服务满意度 <b>98.6%</b></div>
+              <div>
+                <Icon icon="mdi:check-decagram-outline" :width="15" aria-hidden="true" />
+                今日已办结
+                <b>128</b>
+                件
+              </div>
+              <div>
+                <Icon icon="mdi:clock-outline" :width="15" aria-hidden="true" />
+                平均办理时长
+                <b>1.8</b>
+                天
+              </div>
+              <div>
+                <Icon icon="mdi:thumb-up-outline" :width="15" aria-hidden="true" />
+                服务满意度
+                <b>98.6%</b>
+              </div>
             </div>
           </div>
         </div>
@@ -671,16 +748,15 @@ onUnmounted(() => {
             <h2 class="cp-section-title">服务事项分类</h2>
             <p class="cp-section-sub">按业务域快速定位所需服务，点击进入对应事项</p>
           </div>
-          <span class="cp-section-tip"><Icon icon="mdi:information-outline" :width="14" aria-hidden="true" />共 {{ categories.length }} 大类</span>
+          <span class="cp-section-tip">
+            <Icon icon="mdi:information-outline" :width="14" aria-hidden="true" />
+            共 {{ categories.length }} 大类
+          </span>
         </div>
 
         <div class="cp-category-grid">
           <template v-for="c in categories" :key="c.key">
-            <button
-              v-if="c"
-              class="cp-category-card"
-              @click="scrollToSection('service')"
-            >
+            <button v-if="c" class="cp-category-card" @click="scrollToSection('service')">
               <span class="cp-category-icon" :style="{ color: c.color, background: c.bg }">
                 <Icon :icon="c.icon" :width="26" aria-hidden="true" />
               </span>
@@ -704,34 +780,49 @@ onUnmounted(() => {
             <h2 class="cp-section-title">热门服务事项</h2>
             <p class="cp-section-sub">常用办事事项，点击「在线办理」即刻发起</p>
           </div>
-          <span class="cp-section-tip"><Icon icon="mdi:magnify" :width="14" aria-hidden="true" />已显示 {{ filteredServices.length }} 项</span>
+          <span class="cp-section-tip">
+            <Icon icon="mdi:magnify" :width="14" aria-hidden="true" />
+            已显示 {{ filteredServices.length }} 项
+          </span>
         </div>
 
         <div class="cp-service-grid">
           <template v-for="s in filteredServices" :key="s?.name || ''">
             <div v-if="s" class="cp-service-card">
-            <div class="cp-service-top">
-              <span class="cp-service-icon" :style="{ color: s.color, background: s.bg }">
-                <Icon :icon="s.icon" :width="24" aria-hidden="true" />
-              </span>
-              <span v-if="s.hot" class="cp-service-hot"><Icon icon="mdi:fire" :width="12" aria-hidden="true" />热门</span>
+              <div class="cp-service-top">
+                <span class="cp-service-icon" :style="{ color: s.color, background: s.bg }">
+                  <Icon :icon="s.icon" :width="24" aria-hidden="true" />
+                </span>
+                <span v-if="s.hot" class="cp-service-hot">
+                  <Icon icon="mdi:fire" :width="12" aria-hidden="true" />
+                  热门
+                </span>
+              </div>
+              <h4 class="cp-service-name">{{ s.name }}</h4>
+              <p class="cp-service-desc">{{ s.desc }}</p>
+              <div class="cp-service-meta">
+                <span>
+                  <Icon icon="mdi:tag-outline" :width="13" aria-hidden="true" />
+                  {{ s.category }}
+                </span>
+                <span>
+                  <Icon icon="mdi:clock-outline" :width="13" aria-hidden="true" />
+                  {{ s.time }}
+                </span>
+                <span>
+                  <Icon icon="mdi:file-document-outline" :width="13" aria-hidden="true" />
+                  {{ s.materials }} 份材料
+                </span>
+              </div>
+              <div class="cp-service-foot">
+                <span class="cp-service-tag" :class="'cp-tag-' + s.tag">{{ s.tag }}</span>
+                <button class="cp-service-btn" @click="handleStartService(s.name)">
+                  在线办理
+                  <Icon icon="mdi:arrow-right" :width="14" aria-hidden="true" />
+                </button>
+              </div>
             </div>
-            <h4 class="cp-service-name">{{ s.name }}</h4>
-            <p class="cp-service-desc">{{ s.desc }}</p>
-            <div class="cp-service-meta">
-              <span><Icon icon="mdi:tag-outline" :width="13" aria-hidden="true" />{{ s.category }}</span>
-              <span><Icon icon="mdi:clock-outline" :width="13" aria-hidden="true" />{{ s.time }}</span>
-              <span><Icon icon="mdi:file-document-outline" :width="13" aria-hidden="true" />{{ s.materials }} 份材料</span>
-            </div>
-            <div class="cp-service-foot">
-              <span class="cp-service-tag" :class="'cp-tag-' + s.tag">{{ s.tag }}</span>
-              <button class="cp-service-btn" @click="handleStartService(s.name)">
-                在线办理
-                <Icon icon="mdi:arrow-right" :width="14" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-        </template>
+          </template>
         </div>
 
         <!-- 无搜索结果占位 -->
@@ -775,15 +866,18 @@ onUnmounted(() => {
             <div
               v-if="a"
               class="cp-affair-item"
+              role="button"
+              tabindex="0"
               @click="handleViewAffair(a.title)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="cp-affair-info">
                 <div class="cp-affair-title-row">
                   <span class="cp-affair-title">{{ a.title }}</span>
-                  <span
-                    class="cp-affair-status"
-                    :class="'cp-status-' + a.status"
-                  >{{ a.status === 'processing' ? '办理中' : a.status === 'approved' ? '已受理' : '已办结' }}</span>
+                  <span class="cp-affair-status" :class="'cp-status-' + a.status">
+                    {{ a.status === 'processing' ? '办理中' : a.status === 'approved' ? '已受理' : '已办结' }}
+                  </span>
                 </div>
                 <div class="cp-affair-meta">
                   <span>单号：{{ a.no }}</span>
@@ -849,15 +943,15 @@ onUnmounted(() => {
         <div class="cp-support-grid">
           <template v-for="ch in supportChannels" :key="ch?.name || ''">
             <div v-if="ch" class="cp-support-card">
-            <span class="cp-support-icon" :style="{ color: ch.color, background: ch.bg }">
-              <Icon :icon="ch.icon" :width="24" aria-hidden="true" />
-            </span>
-            <div class="cp-support-info">
-              <h4 class="cp-support-name">{{ ch.name }}</h4>
-              <p class="cp-support-desc">{{ ch.desc }}</p>
+              <span class="cp-support-icon" :style="{ color: ch.color, background: ch.bg }">
+                <Icon :icon="ch.icon" :width="24" aria-hidden="true" />
+              </span>
+              <div class="cp-support-info">
+                <h4 class="cp-support-name">{{ ch.name }}</h4>
+                <p class="cp-support-desc">{{ ch.desc }}</p>
+              </div>
+              <Icon icon="mdi:chevron-right" :width="18" class="cp-support-arrow" aria-hidden="true" />
             </div>
-            <Icon icon="mdi:chevron-right" :width="18" class="cp-support-arrow" aria-hidden="true" />
-          </div>
           </template>
         </div>
       </div>
@@ -899,11 +993,22 @@ onUnmounted(() => {
 .customer-portal {
   height: 100%;
   overflow-y: auto;
-  font-family: 'PingFang SC', 'Microsoft YaHei', -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family:
+    'PingFang SC',
+    'Microsoft YaHei',
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
   color: #1f2937;
 }
-.customer-portal::-webkit-scrollbar { width: 6px; }
-.customer-portal::-webkit-scrollbar-thumb { background: #d7dbe4; border-radius: 4px; }
+.customer-portal::-webkit-scrollbar {
+  width: 6px;
+}
+.customer-portal::-webkit-scrollbar-thumb {
+  background: #d7dbe4;
+  border-radius: 4px;
+}
 
 /* 通用：内容最大宽度并居中 */
 .cp-main,
@@ -927,7 +1032,9 @@ onUnmounted(() => {
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid transparent;
-  transition: box-shadow 0.25s, border-color 0.25s;
+  transition:
+    box-shadow 0.25s,
+    border-color 0.25s;
 }
 .cp-header.scrolled {
   border-bottom-color: #eef0f4;
@@ -980,11 +1087,24 @@ onUnmounted(() => {
   font-size: 14px;
   color: #4b5563;
   cursor: pointer;
-  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+  transition:
+    transform 0.15s,
+    opacity 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
   user-select: none;
 }
-.cp-nav-item:hover { color: #4f7cff; background: #eef4ff; }
-.cp-nav-item.active { color: #4f7cff; background: #eef4ff; font-weight: 600; }
+.cp-nav-item:hover {
+  color: #4f7cff;
+  background: #eef4ff;
+}
+.cp-nav-item.active {
+  color: #4f7cff;
+  background: #eef4ff;
+  font-weight: 600;
+}
 
 /* 右侧操作区 */
 .cp-header-actions {
@@ -1003,10 +1123,23 @@ onUnmounted(() => {
   border: 1px solid #e5e7eb;
   border-radius: 10px;
   background: #f9fafb;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
-.cp-search:focus-within { border-color: #4f7cff; background: rgb(var(--container-bg-color)); box-shadow: 0 0 0 3px rgba(79, 124, 255, 0.12); }
-.cp-search-icon { color: #9ca3af; flex-shrink: 0; }
+.cp-search:focus-within {
+  border-color: #4f7cff;
+  background: rgb(var(--container-bg-color));
+  box-shadow: 0 0 0 3px rgba(79, 124, 255, 0.12);
+}
+.cp-search-icon {
+  color: #9ca3af;
+  flex-shrink: 0;
+}
 .cp-search-input {
   flex: 1;
   min-width: 0;
@@ -1027,9 +1160,18 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+  transition:
+    transform 0.15s,
+    opacity 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
 }
-.cp-header-icon-btn:hover { background: #eef4ff; color: #4f7cff; }
+.cp-header-icon-btn:hover {
+  background: #eef4ff;
+  color: #4f7cff;
+}
 .cp-login-btn {
   display: flex;
   align-items: center;
@@ -1043,11 +1185,25 @@ onUnmounted(() => {
   color: #fff;
   background: linear-gradient(135deg, #4f7cff 0%, #2f5fe6 100%);
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   box-shadow: 0 4px 12px rgba(79, 124, 255, 0.28);
 }
-.cp-login-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(79, 124, 255, 0.34); }
-.cp-user { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.cp-login-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(79, 124, 255, 0.34);
+}
+.cp-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
 .cp-avatar {
   width: 34px;
   height: 34px;
@@ -1058,7 +1214,11 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
 }
-.cp-user-name { font-size: 13px; font-weight: 600; color: #1f2937; }
+.cp-user-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f2937;
+}
 
 /* ============================================================
  * 2. 办事大厅 Hero
@@ -1075,8 +1235,14 @@ onUnmounted(() => {
   align-items: center;
   gap: 48px;
 }
-.cp-hero-left { flex: 1.2; min-width: 0; }
-.cp-hero-right { flex: 0.95; min-width: 0; }
+.cp-hero-left {
+  flex: 1.2;
+  min-width: 0;
+}
+.cp-hero-right {
+  flex: 0.95;
+  min-width: 0;
+}
 
 .cp-hero-badge {
   display: inline-flex;
@@ -1117,10 +1283,22 @@ onUnmounted(() => {
   background: rgb(var(--container-bg-color));
   border: 1px solid #e5e7eb;
   box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
-.cp-hero-search:focus-within { border-color: #4f7cff; box-shadow: 0 10px 30px rgba(79, 124, 255, 0.18); }
-.cp-hero-search-icon { color: #9ca3af; flex-shrink: 0; }
+.cp-hero-search:focus-within {
+  border-color: #4f7cff;
+  box-shadow: 0 10px 30px rgba(79, 124, 255, 0.18);
+}
+.cp-hero-search-icon {
+  color: #9ca3af;
+  flex-shrink: 0;
+}
 .cp-hero-search-input {
   flex: 1;
   min-width: 0;
@@ -1144,12 +1322,26 @@ onUnmounted(() => {
   background: linear-gradient(135deg, #4f7cff 0%, #2f5fe6 100%);
   cursor: pointer;
   flex-shrink: 0;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
-.cp-hero-search-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(79, 124, 255, 0.35); }
+.cp-hero-search-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(79, 124, 255, 0.35);
+}
 
 /* 快速入口 */
-.cp-hero-quick { display: flex; gap: 12px; margin-top: 18px; flex-wrap: wrap; }
+.cp-hero-quick {
+  display: flex;
+  gap: 12px;
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
 .cp-quick-btn {
   display: inline-flex;
   align-items: center;
@@ -1162,9 +1354,19 @@ onUnmounted(() => {
   color: #4b5563;
   background: rgb(var(--container-bg-color));
   cursor: pointer;
-  transition: transform 0.18s, opacity 0.18s, background-color 0.18s, border-color 0.18s, color 0.18s, box-shadow 0.18s;
+  transition:
+    transform 0.18s,
+    opacity 0.18s,
+    background-color 0.18s,
+    border-color 0.18s,
+    color 0.18s,
+    box-shadow 0.18s;
 }
-.cp-quick-btn:hover { border-color: #4f7cff; color: #4f7cff; background: #eef4ff; }
+.cp-quick-btn:hover {
+  border-color: #4f7cff;
+  color: #4f7cff;
+  background: #eef4ff;
+}
 
 /* 大厅统计 */
 .cp-hero-stats {
@@ -1181,15 +1383,39 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
-.cp-hero-stat:hover { background: rgb(var(--container-bg-color)); box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08); transform: translateY(-2px); }
-.cp-hero-stat-icon { color: #4f7cff; }
-.cp-hero-stat-num { font-size: 24px; font-weight: 800; color: #111827; line-height: 1.2; }
-.cp-hero-stat-label { font-size: 12px; color: #9ca3af; }
+.cp-hero-stat:hover {
+  background: rgb(var(--container-bg-color));
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+  transform: translateY(-2px);
+}
+.cp-hero-stat-icon {
+  color: #4f7cff;
+}
+.cp-hero-stat-num {
+  font-size: 24px;
+  font-weight: 800;
+  color: #111827;
+  line-height: 1.2;
+}
+.cp-hero-stat-label {
+  font-size: 12px;
+  color: #9ca3af;
+}
 
 /* Hero 右侧卡片（整体收窄：左公告 / 右总览并排，日期卡置下） */
-.cp-hero-right { display: flex; flex-direction: column; gap: 16px; }
+.cp-hero-right {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
 .cp-hero-cards-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1219,11 +1445,22 @@ onUnmounted(() => {
   cursor: pointer;
   transition: color 0.15s;
 }
-.cp-hero-card-more:hover { color: #4f7cff; }
+.cp-hero-card-more:hover {
+  color: #4f7cff;
+}
 
 /* 办事能力总览：窄卡下压缩圆环与列表 */
-.cp-hero-card-main { display: flex; flex-direction: column; padding: 16px; border-radius: var(--app-radius); }
-.cp-hero-card-body { display: flex; align-items: center; gap: 14px; }
+.cp-hero-card-main {
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  border-radius: var(--app-radius);
+}
+.cp-hero-card-body {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
 .cp-hero-ring {
   width: 88px;
   height: 88px;
@@ -1243,10 +1480,30 @@ onUnmounted(() => {
   border-radius: 50%;
   background: rgb(var(--container-bg-color));
 }
-.cp-hero-ring-num, .cp-hero-ring-label { position: relative; z-index: 1; }
-.cp-hero-ring-num { font-size: 22px; font-weight: 800; color: #111827; line-height: 1.1; }
-.cp-hero-ring-label { font-size: 11px; color: #9ca3af; }
-.cp-hero-card-list { flex: 1; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.cp-hero-ring-num,
+.cp-hero-ring-label {
+  position: relative;
+  z-index: 1;
+}
+.cp-hero-ring-num {
+  font-size: 22px;
+  font-weight: 800;
+  color: #111827;
+  line-height: 1.1;
+}
+.cp-hero-ring-label {
+  font-size: 11px;
+  color: #9ca3af;
+}
+.cp-hero-card-list {
+  flex: 1;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 .cp-hero-card-list li {
   display: flex;
   align-items: center;
@@ -1256,7 +1513,10 @@ onUnmounted(() => {
   white-space: nowrap;
   overflow: hidden;
 }
-.cp-hero-card-list li svg { color: #4f7cff; flex-shrink: 0; }
+.cp-hero-card-list li svg {
+  color: #4f7cff;
+  flex-shrink: 0;
+}
 .cp-hero-card-list em {
   margin-left: auto;
   font-style: normal;
@@ -1270,8 +1530,13 @@ onUnmounted(() => {
 }
 
 /* 最新公告（Hero 内嵌紧凑版） */
-.cp-hero-card-notice { padding: 16px; }
-.cp-notice-compact { display: flex; flex-direction: column; }
+.cp-hero-card-notice {
+  padding: 16px;
+}
+.cp-notice-compact {
+  display: flex;
+  flex-direction: column;
+}
 .cp-notice-item {
   display: flex;
   align-items: center;
@@ -1281,8 +1546,12 @@ onUnmounted(() => {
   cursor: pointer;
   transition: background 0.15s;
 }
-.cp-notice-item:last-child { border-bottom: none; }
-.cp-notice-item:hover { background: #f6f8fd; }
+.cp-notice-item:last-child {
+  border-bottom: none;
+}
+.cp-notice-item:hover {
+  background: #f6f8fd;
+}
 .cp-notice-type {
   font-size: 11px;
   font-weight: 600;
@@ -1300,10 +1569,18 @@ onUnmounted(() => {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.cp-notice-date { font-size: 11px; color: #9ca3af; flex-shrink: 0; }
+.cp-notice-date {
+  font-size: 11px;
+  color: #9ca3af;
+  flex-shrink: 0;
+}
 
 /* 日期卡（置下） */
-.cp-hero-card-side-body { display: flex; flex-direction: column; gap: 12px; }
+.cp-hero-card-side-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
 .cp-hero-card-side-body div {
   display: flex;
   align-items: center;
@@ -1311,14 +1588,23 @@ onUnmounted(() => {
   font-size: 13px;
   color: #4b5563;
 }
-.cp-hero-card-side-body div svg { color: #10b981; }
-.cp-hero-card-side-body b { color: #111827; font-size: 15px; }
+.cp-hero-card-side-body div svg {
+  color: #10b981;
+}
+.cp-hero-card-side-body b {
+  color: #111827;
+  font-size: 15px;
+}
 
 /* ============================================================
  * 通用区块
  * ============================================================ */
-.cp-section { padding: 44px 0; }
-.cp-section-gray { background: rgb(var(--container-bg-color)); }
+.cp-section {
+  padding: 44px 0;
+}
+.cp-section-gray {
+  background: rgb(var(--container-bg-color));
+}
 .cp-section-head {
   display: flex;
   align-items: flex-end;
@@ -1332,7 +1618,11 @@ onUnmounted(() => {
   color: #111827;
   margin: 0 0 6px;
 }
-.cp-section-sub { font-size: 13px; color: #9ca3af; margin: 0; }
+.cp-section-sub {
+  font-size: 13px;
+  color: #9ca3af;
+  margin: 0;
+}
 .cp-section-tip {
   display: inline-flex;
   align-items: center;
@@ -1356,7 +1646,9 @@ onUnmounted(() => {
   font-weight: 600;
   flex-shrink: 0;
 }
-.cp-section-link:hover { text-decoration: underline; }
+.cp-section-link:hover {
+  text-decoration: underline;
+}
 
 /* ============================================================
  * 3. 服务事项分类
@@ -1376,7 +1668,13 @@ onUnmounted(() => {
   background: rgb(var(--container-bg-color));
   cursor: pointer;
   text-align: left;
-  transition: transform 0.22s, opacity 0.22s, background-color 0.22s, border-color 0.22s, color 0.22s, box-shadow 0.22s;
+  transition:
+    transform 0.22s,
+    opacity 0.22s,
+    background-color 0.22s,
+    border-color 0.22s,
+    color 0.22s,
+    box-shadow 0.22s;
 }
 .cp-category-card:hover {
   border-color: #4f7cff;
@@ -1392,9 +1690,25 @@ onUnmounted(() => {
   justify-content: center;
   flex-shrink: 0;
 }
-.cp-category-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.cp-category-name { font-size: 15px; font-weight: 700; color: #1f2937; }
-.cp-category-desc { font-size: 12px; color: #9ca3af; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-category-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.cp-category-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1f2937;
+}
+.cp-category-desc {
+  font-size: 12px;
+  color: #9ca3af;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .cp-category-count {
   font-size: 11px;
   font-weight: 600;
@@ -1404,7 +1718,10 @@ onUnmounted(() => {
   padding: 3px 9px;
   flex-shrink: 0;
 }
-.cp-category-arrow { color: #d1d5db; flex-shrink: 0; }
+.cp-category-arrow {
+  color: #d1d5db;
+  flex-shrink: 0;
+}
 
 /* ============================================================
  * 4. 热门服务事项
@@ -1421,14 +1738,25 @@ onUnmounted(() => {
   padding: 20px;
   display: flex;
   flex-direction: column;
-  transition: transform 0.22s, opacity 0.22s, background-color 0.22s, border-color 0.22s, color 0.22s, box-shadow 0.22s;
+  transition:
+    transform 0.22s,
+    opacity 0.22s,
+    background-color 0.22s,
+    border-color 0.22s,
+    color 0.22s,
+    box-shadow 0.22s;
 }
 .cp-service-card:hover {
   border-color: #4f7cff;
   box-shadow: 0 14px 30px -10px rgba(15, 23, 42, 0.14);
   transform: translateY(-4px);
 }
-.cp-service-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; }
+.cp-service-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
 .cp-service-icon {
   width: 48px;
   height: 48px;
@@ -1448,7 +1776,12 @@ onUnmounted(() => {
   border-radius: 999px;
   padding: 3px 9px;
 }
-.cp-service-name { font-size: 15px; font-weight: 700; color: #1f2937; margin: 0 0 6px; }
+.cp-service-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1f2937;
+  margin: 0 0 6px;
+}
 .cp-service-desc {
   font-size: 12px;
   color: #9ca3af;
@@ -1465,19 +1798,43 @@ onUnmounted(() => {
   background: #f9fafb;
   margin-bottom: 14px;
 }
-.cp-service-meta span { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #6b7280; }
-.cp-service-meta span svg { color: #9ca3af; }
-.cp-service-foot { display: flex; align-items: center; justify-content: space-between; }
+.cp-service-meta span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #6b7280;
+}
+.cp-service-meta span svg {
+  color: #9ca3af;
+}
+.cp-service-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
 .cp-service-tag {
   font-size: 11px;
   font-weight: 600;
   border-radius: 6px;
   padding: 3px 8px;
 }
-.cp-tag-在线办理 { color: #4f7cff; background: #eef4ff; }
-.cp-tag-材料申报 { color: #f59e0b; background: #fffbeb; }
-.cp-tag-实时查询 { color: #10b981; background: #ecfdf5; }
-.cp-tag-在线学习 { color: #06b6d4; background: #ecfeff; }
+.cp-tag-在线办理 {
+  color: #4f7cff;
+  background: #eef4ff;
+}
+.cp-tag-材料申报 {
+  color: #f59e0b;
+  background: #fffbeb;
+}
+.cp-tag-实时查询 {
+  color: #10b981;
+  background: #ecfdf5;
+}
+.cp-tag-在线学习 {
+  color: #06b6d4;
+  background: #ecfeff;
+}
 .cp-service-btn {
   display: inline-flex;
   align-items: center;
@@ -1488,9 +1845,17 @@ onUnmounted(() => {
   font-weight: 600;
   color: #4f7cff;
   cursor: pointer;
-  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+  transition:
+    transform 0.15s,
+    opacity 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
 }
-.cp-service-btn:hover { gap: 7px; }
+.cp-service-btn:hover {
+  gap: 7px;
+}
 
 /* 空结果 */
 .cp-empty {
@@ -1499,8 +1864,13 @@ onUnmounted(() => {
   padding: 48px 0;
   font-size: 14px;
 }
-.cp-empty svg { color: #d1d5db; margin-bottom: 8px; }
-.cp-empty p { margin: 0; }
+.cp-empty svg {
+  color: #d1d5db;
+  margin-bottom: 8px;
+}
+.cp-empty p {
+  margin: 0;
+}
 
 /* ============================================================
  * 5. 我的办件
@@ -1519,9 +1889,18 @@ onUnmounted(() => {
   border: 1px solid #eef0f4;
   border-radius: var(--app-radius);
   padding: 16px 18px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
-.cp-affair-stat:hover { box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08); transform: translateY(-2px); }
+.cp-affair-stat:hover {
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+  transform: translateY(-2px);
+}
 .cp-affair-stat-icon {
   width: 44px;
   height: 44px;
@@ -1531,8 +1910,16 @@ onUnmounted(() => {
   justify-content: center;
   flex-shrink: 0;
 }
-.cp-affair-stat-num { font-size: 22px; font-weight: 800; color: #111827; line-height: 1.2; }
-.cp-affair-stat-label { font-size: 12px; color: #9ca3af; }
+.cp-affair-stat-num {
+  font-size: 22px;
+  font-weight: 800;
+  color: #111827;
+  line-height: 1.2;
+}
+.cp-affair-stat-label {
+  font-size: 12px;
+  color: #9ca3af;
+}
 
 .cp-affair-list {
   display: flex;
@@ -1548,12 +1935,35 @@ onUnmounted(() => {
   border-radius: var(--app-radius);
   padding: 18px 20px;
   cursor: pointer;
-  transition: transform 0.18s, opacity 0.18s, background-color 0.18s, border-color 0.18s, color 0.18s, box-shadow 0.18s;
+  transition:
+    transform 0.18s,
+    opacity 0.18s,
+    background-color 0.18s,
+    border-color 0.18s,
+    color 0.18s,
+    box-shadow 0.18s;
 }
-.cp-affair-item:hover { border-color: #4f7cff; box-shadow: 0 8px 20px rgba(15, 23, 42, 0.07); }
-.cp-affair-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-.cp-affair-title-row { display: flex; align-items: center; gap: 12px; }
-.cp-affair-title { font-size: 14px; font-weight: 700; color: #1f2937; }
+.cp-affair-item:hover {
+  border-color: #4f7cff;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.07);
+}
+.cp-affair-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cp-affair-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cp-affair-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1f2937;
+}
 .cp-affair-status {
   font-size: 11px;
   font-weight: 600;
@@ -1561,18 +1971,62 @@ onUnmounted(() => {
   padding: 3px 10px;
   flex-shrink: 0;
 }
-.cp-status-processing { color: #f59e0b; background: #fffbeb; }
-.cp-status-approved { color: #06b6d4; background: #ecfeff; }
-.cp-status-finished { color: #10b981; background: #ecfdf5; }
-.cp-affair-meta { display: flex; gap: 18px; font-size: 12px; color: #9ca3af; flex-wrap: wrap; }
-.cp-affair-progress { display: flex; align-items: center; gap: 12px; max-width: 420px; }
-.cp-affair-progress-track { flex: 1; height: 6px; border-radius: 999px; background: #f0f1f4; overflow: hidden; }
-.cp-affair-progress-bar { height: 100%; border-radius: 999px; transition: width 0.5s; }
-.cp-progress-processing { background: linear-gradient(90deg, #fbbf24, #f59e0b); }
-.cp-progress-approved { background: linear-gradient(90deg, #22d3ee, #06b6d4); }
-.cp-progress-finished { background: linear-gradient(90deg, #34d399, #10b981); }
-.cp-affair-progress-num { font-size: 12px; font-weight: 600; color: #6b7280; flex-shrink: 0; }
-.cp-affair-arrow { color: #d1d5db; flex-shrink: 0; }
+.cp-status-processing {
+  color: #f59e0b;
+  background: #fffbeb;
+}
+.cp-status-approved {
+  color: #06b6d4;
+  background: #ecfeff;
+}
+.cp-status-finished {
+  color: #10b981;
+  background: #ecfdf5;
+}
+.cp-affair-meta {
+  display: flex;
+  gap: 18px;
+  font-size: 12px;
+  color: #9ca3af;
+  flex-wrap: wrap;
+}
+.cp-affair-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 420px;
+}
+.cp-affair-progress-track {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: #f0f1f4;
+  overflow: hidden;
+}
+.cp-affair-progress-bar {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.5s;
+}
+.cp-progress-processing {
+  background: linear-gradient(90deg, #fbbf24, #f59e0b);
+}
+.cp-progress-approved {
+  background: linear-gradient(90deg, #22d3ee, #06b6d4);
+}
+.cp-progress-finished {
+  background: linear-gradient(90deg, #34d399, #10b981);
+}
+.cp-affair-progress-num {
+  font-size: 12px;
+  font-weight: 600;
+  color: #6b7280;
+  flex-shrink: 0;
+}
+.cp-affair-arrow {
+  color: #d1d5db;
+  flex-shrink: 0;
+}
 
 /* ============================================================
  * 6. 办事流程指引
@@ -1591,9 +2045,19 @@ onUnmounted(() => {
   padding: 26px 20px;
   text-align: center;
   position: relative;
-  transition: transform 0.22s, opacity 0.22s, background-color 0.22s, border-color 0.22s, color 0.22s, box-shadow 0.22s;
+  transition:
+    transform 0.22s,
+    opacity 0.22s,
+    background-color 0.22s,
+    border-color 0.22s,
+    color 0.22s,
+    box-shadow 0.22s;
 }
-.cp-process-step:hover { border-color: #4f7cff; box-shadow: 0 12px 26px -8px rgba(79, 124, 255, 0.16); transform: translateY(-3px); }
+.cp-process-step:hover {
+  border-color: #4f7cff;
+  box-shadow: 0 12px 26px -8px rgba(79, 124, 255, 0.16);
+  transform: translateY(-3px);
+}
 .cp-process-icon {
   width: 56px;
   height: 56px;
@@ -1606,9 +2070,26 @@ onUnmounted(() => {
   box-shadow: 0 8px 18px rgba(79, 124, 255, 0.3);
   margin-bottom: 14px;
 }
-.cp-process-stepno { font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #4f7cff; display: block; margin-bottom: 6px; }
-.cp-process-title { font-size: 16px; font-weight: 700; color: #1f2937; margin: 0 0 8px; }
-.cp-process-desc { font-size: 12px; line-height: 1.7; color: #9ca3af; margin: 0; }
+.cp-process-stepno {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #4f7cff;
+  display: block;
+  margin-bottom: 6px;
+}
+.cp-process-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #1f2937;
+  margin: 0 0 8px;
+}
+.cp-process-desc {
+  font-size: 12px;
+  line-height: 1.7;
+  color: #9ca3af;
+  margin: 0;
+}
 .cp-process-arrow {
   display: flex;
   align-items: center;
@@ -1633,9 +2114,19 @@ onUnmounted(() => {
   border-radius: var(--app-radius);
   padding: 18px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
-.cp-support-card:hover { border-color: #4f7cff; box-shadow: 0 10px 24px -8px rgba(79, 124, 255, 0.16); transform: translateY(-3px); }
+.cp-support-card:hover {
+  border-color: #4f7cff;
+  box-shadow: 0 10px 24px -8px rgba(79, 124, 255, 0.16);
+  transform: translateY(-3px);
+}
 .cp-support-icon {
   width: 48px;
   height: 48px;
@@ -1645,10 +2136,25 @@ onUnmounted(() => {
   justify-content: center;
   flex-shrink: 0;
 }
-.cp-support-info { flex: 1; min-width: 0; }
-.cp-support-name { font-size: 15px; font-weight: 700; color: #1f2937; margin: 0 0 3px; }
-.cp-support-desc { font-size: 12px; color: #9ca3af; margin: 0; }
-.cp-support-arrow { color: #d1d5db; flex-shrink: 0; }
+.cp-support-info {
+  flex: 1;
+  min-width: 0;
+}
+.cp-support-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1f2937;
+  margin: 0 0 3px;
+}
+.cp-support-desc {
+  font-size: 12px;
+  color: #9ca3af;
+  margin: 0;
+}
+.cp-support-arrow {
+  color: #d1d5db;
+  flex-shrink: 0;
+}
 
 /* ============================================================
  * 8. 页脚
@@ -1673,10 +2179,25 @@ onUnmounted(() => {
   font-weight: 700;
   color: #e5e7eb;
 }
-.cp-footer-links { display: flex; gap: 24px; flex-wrap: wrap; justify-content: center; }
-.cp-footer-links a { color: #9ca3af; font-size: 13px; text-decoration: none; transition: color 0.15s; }
-.cp-footer-links a:hover { color: #fff; }
-.cp-footer-copy { font-size: 12px; color: #6b7280; }
+.cp-footer-links {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.cp-footer-links a {
+  color: #9ca3af;
+  font-size: 13px;
+  text-decoration: none;
+  transition: color 0.15s;
+}
+.cp-footer-links a:hover {
+  color: #fff;
+}
+.cp-footer-copy {
+  font-size: 12px;
+  color: #6b7280;
+}
 
 /* ============================================================
  * 返回顶部
@@ -1697,30 +2218,79 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   z-index: 200;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
-.cp-backtop:hover { background: #4f7cff; color: #fff; transform: translateY(-2px); }
-.cp-fade-enter-active, .cp-fade-leave-active { transition: opacity 0.25s, transform 0.25s; }
-.cp-fade-enter-from, .cp-fade-leave-to { opacity: 0; transform: translateY(10px); }
+.cp-backtop:hover {
+  background: #4f7cff;
+  color: #fff;
+  transform: translateY(-2px);
+}
+.cp-fade-enter-active,
+.cp-fade-leave-active {
+  transition:
+    opacity 0.25s,
+    transform 0.25s;
+}
+.cp-fade-enter-from,
+.cp-fade-leave-to {
+  opacity: 0;
+  transform: translateY(10px);
+}
 
 /* ============================================================
  * 响应式适配（主流浏览器 + 常见分辨率）
  * ============================================================ */
 @media (max-width: 1080px) {
-  .cp-nav { display: none; }
-  .cp-category-grid, .cp-service-grid, .cp-support-grid { grid-template-columns: repeat(2, 1fr); }
-  .cp-affair-stats, .cp-hero-stats { grid-template-columns: repeat(2, 1fr); }
-  .cp-hero-inner { flex-direction: column; }
-  .cp-process-flow { flex-direction: column; }
-  .cp-process-arrow { display: none; }
+  .cp-nav {
+    display: none;
+  }
+  .cp-category-grid,
+  .cp-service-grid,
+  .cp-support-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .cp-affair-stats,
+  .cp-hero-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .cp-hero-inner {
+    flex-direction: column;
+  }
+  .cp-process-flow {
+    flex-direction: column;
+  }
+  .cp-process-arrow {
+    display: none;
+  }
 }
 @media (max-width: 720px) {
-  .cp-search { display: none; }
-  .cp-category-grid, .cp-service-grid, .cp-support-grid,
-  .cp-affair-stats, .cp-hero-stats { grid-template-columns: 1fr; }
-  .cp-hero-cards-row { grid-template-columns: 1fr; }
-  .cp-hero { padding: 32px 0 40px; }
-  .cp-hero-title { font-size: 24px; }
-  .cp-section { padding: 32px 0; }
+  .cp-search {
+    display: none;
+  }
+  .cp-category-grid,
+  .cp-service-grid,
+  .cp-support-grid,
+  .cp-affair-stats,
+  .cp-hero-stats {
+    grid-template-columns: 1fr;
+  }
+  .cp-hero-cards-row {
+    grid-template-columns: 1fr;
+  }
+  .cp-hero {
+    padding: 32px 0 40px;
+  }
+  .cp-hero-title {
+    font-size: 24px;
+  }
+  .cp-section {
+    padding: 32px 0;
+  }
 }
 </style>

@@ -155,7 +155,7 @@ const generateMockWikiList = (params: WikiListParams): { list: WikiItem[]; total
       categoryId: category.id,
       categoryName: category.name,
       tags: ['技术', '实践', '精华'].slice(0, (index % 3) + 1),
-      editorId: `user_${index % 5 + 1}`,
+      editorId: `user_${(index % 5) + 1}`,
       editorName: editors[index % editors.length],
       editorAvatar: '',
       version: Math.floor(Math.random() * 10) + 1,
@@ -207,8 +207,22 @@ const generateMockWikiDetail = (id: string | number): WikiDetail => ({
     { id: 'ref_2', title: 'BPMN 2.0 规范', url: 'https://www.omg.org', description: 'OMG规范' }
   ],
   versionHistory: [
-    { id: 'v_5', version: 5, content: '最新版本内容...', editorName: '张三', summary: '补充示例代码', createTime: '2026-04-01 15:30:00' },
-    { id: 'v_4', version: 4, content: '第四版内容...', editorName: '李四', summary: '优化排版', createTime: '2026-03-15 10:00:00' }
+    {
+      id: 'v_5',
+      version: 5,
+      content: '最新版本内容...',
+      editorName: '张三',
+      summary: '补充示例代码',
+      createTime: '2026-04-01 15:30:00'
+    },
+    {
+      id: 'v_4',
+      version: 4,
+      content: '第四版内容...',
+      editorName: '李四',
+      summary: '优化排版',
+      createTime: '2026-03-15 10:00:00'
+    }
   ],
   relatedEntries: [
     { id: 'wiki_2', entryTitle: 'Spring Boot 权威指南', categoryName: '技术百科' },
@@ -241,7 +255,7 @@ const generateMockContributors = (): WikiContributor[] => [
  * 获取词条列表
  */
 export const fetchWikiList = (params: WikiListParams = {}) => {
-  return new Promise<{ list: WikiItem[]; total: number }>((resolve) => {
+  return new Promise<{ list: WikiItem[]; total: number }>(resolve => {
     setTimeout(() => {
       resolve(generateMockWikiList(params));
     }, 300);
@@ -252,7 +266,7 @@ export const fetchWikiList = (params: WikiListParams = {}) => {
  * 获取词条详情
  */
 export const fetchWikiDetail = (id: string | number) => {
-  return new Promise<WikiDetail>((resolve) => {
+  return new Promise<WikiDetail>(resolve => {
     setTimeout(() => {
       resolve(generateMockWikiDetail(id));
     }, 300);
@@ -263,7 +277,7 @@ export const fetchWikiDetail = (id: string | number) => {
  * 获取百科分类
  */
 export const fetchWikiCategories = () => {
-  return new Promise<WikiCategory[]>((resolve) => {
+  return new Promise<WikiCategory[]>(resolve => {
     setTimeout(() => {
       resolve(generateMockCategories());
     }, 200);
@@ -274,7 +288,7 @@ export const fetchWikiCategories = () => {
  * 获取贡献者排行榜
  */
 export const fetchWikiContributors = (limit: number = 10) => {
-  return new Promise<WikiContributor[]>((resolve) => {
+  return new Promise<WikiContributor[]>(resolve => {
     setTimeout(() => {
       resolve(generateMockContributors().slice(0, limit));
     }, 200);
@@ -285,7 +299,7 @@ export const fetchWikiContributors = (limit: number = 10) => {
  * 创建词条
  */
 export const createWiki = (data: WikiSaveParams) => {
-  return new Promise<{ id: string | number }>((resolve) => {
+  return new Promise<{ id: string | number }>(resolve => {
     setTimeout(() => {
       resolve({ id: `wiki_${Date.now()}` });
     }, 500);
@@ -296,7 +310,7 @@ export const createWiki = (data: WikiSaveParams) => {
  * 更新词条
  */
 export const updateWiki = (id: string | number, data: WikiSaveParams) => {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve({ code: 0, msg: '更新成功' });
     }, 300);
@@ -307,7 +321,7 @@ export const updateWiki = (id: string | number, data: WikiSaveParams) => {
  * 删除词条
  */
 export const deleteWiki = (id: string | number) => {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve({ code: 0, msg: '删除成功' });
     }, 300);
@@ -318,7 +332,7 @@ export const deleteWiki = (id: string | number) => {
  * 收藏词条
  */
 export const favoriteWiki = (id: string | number) => {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve({ code: 0, msg: '收藏成功' });
     }, 200);
@@ -329,7 +343,7 @@ export const favoriteWiki = (id: string | number) => {
  * 取消收藏词条
  */
 export const unfavoriteWiki = (id: string | number) => {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve({ code: 0, msg: '取消收藏成功' });
     }, 200);
@@ -340,7 +354,7 @@ export const unfavoriteWiki = (id: string | number) => {
  * 点赞词条
  */
 export const likeWiki = (id: string | number) => {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve({ code: 0, msg: '点赞成功' });
     }, 200);
@@ -351,7 +365,7 @@ export const likeWiki = (id: string | number) => {
  * 举报词条
  */
 export const reportWiki = (id: string | number, reason: string) => {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve({ code: 0, msg: '举报成功' });
     }, 300);
@@ -362,7 +376,7 @@ export const reportWiki = (id: string | number, reason: string) => {
  * 获取版本历史
  */
 export const fetchWikiVersionHistory = (id: string | number) => {
-  return new Promise<WikiVersion[]>((resolve) => {
+  return new Promise<WikiVersion[]>(resolve => {
     setTimeout(() => {
       resolve(generateMockWikiDetail(id).versionHistory || []);
     }, 300);
@@ -373,7 +387,7 @@ export const fetchWikiVersionHistory = (id: string | number) => {
  * 回滚词条版本
  */
 export const rollbackWikiVersion = (id: string | number, versionId: string | number) => {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve({ code: 0, msg: '回滚成功' });
     }, 500);
@@ -384,7 +398,7 @@ export const rollbackWikiVersion = (id: string | number, versionId: string | num
  * 搜索词条建议
  */
 export const fetchWikiSuggestions = (keyword: string) => {
-  return new Promise<WikiSuggestion[]>((resolve) => {
+  return new Promise<WikiSuggestion[]>(resolve => {
     setTimeout(() => {
       const suggestions: WikiSuggestion[] = [
         { id: '1', keyword: 'Flowable', count: 25 },
@@ -400,7 +414,7 @@ export const fetchWikiSuggestions = (keyword: string) => {
  * 获取相关词条
  */
 export const fetchRelatedWikis = (id: string | number, limit: number = 5) => {
-  return new Promise<WikiItem[]>((resolve) => {
+  return new Promise<WikiItem[]>(resolve => {
     setTimeout(() => {
       const detail = generateMockWikiDetail(id);
       resolve(detail.relatedEntries?.slice(0, limit) || []);

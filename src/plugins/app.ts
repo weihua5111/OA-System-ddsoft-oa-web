@@ -1,7 +1,6 @@
-﻿import { h } from 'vue';
+import { h } from 'vue';
 import type { App } from 'vue';
 import { NButton } from 'naive-ui';
-
 import { $t } from '@/locales';
 
 /**

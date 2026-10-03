@@ -2,8 +2,8 @@
  * 权限 Hook 测试
  * @description 测试 useAuth hook 的权限检查功能
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { setupAllMocks, mockAuthStore } from './mocks';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mockAuthStore, setupAllMocks } from './mocks';
 
 // Setup all mocks before importing modules
 setupAllMocks();
@@ -46,18 +46,14 @@ describe('useAuth Hook 权限检查测试', () => {
 
     it('应该支持检查多个权限（数组形式）', () => {
       const requiredPermissions = ['system:user:list', 'system:user:add'];
-      const hasAllPermissions = requiredPermissions.every(perm =>
-        mockAuthStore.userInfo.permissions.includes(perm)
-      );
+      const hasAllPermissions = requiredPermissions.every(perm => mockAuthStore.userInfo.permissions.includes(perm));
 
       expect(hasAllPermissions).toBe(true);
     });
 
     it('应该支持检查多个权限（至少有一个）', () => {
       const requiredPermissions = ['system:user:list', 'system:user:delete'];
-      const hasAnyPermission = requiredPermissions.some(perm =>
-        mockAuthStore.userInfo.permissions.includes(perm)
-      );
+      const hasAnyPermission = requiredPermissions.some(perm => mockAuthStore.userInfo.permissions.includes(perm));
 
       expect(hasAnyPermission).toBe(true);
     });
@@ -73,7 +69,8 @@ describe('useAuth Hook 权限检查测试', () => {
     it('应该返回 false 当权限为 undefined 时', () => {
       mockAuthStore.userInfo.permissions = undefined as any;
 
-      const hasPermission = Array.isArray(mockAuthStore.userInfo.permissions) &&
+      const hasPermission =
+        Array.isArray(mockAuthStore.userInfo.permissions) &&
         mockAuthStore.userInfo.permissions.includes('system:user:list');
 
       expect(hasPermission).toBe(false);
@@ -104,7 +101,7 @@ describe('useAuth Hook 权限检查测试', () => {
     it('应该正确识别超级管理员权限标识', () => {
       const permissions = ['system:user:list', '*:*:*', 'system:role:edit'];
 
-      const hasWildcard = permissions.some(perm => perm === '*:*:*');
+      const hasWildcard = permissions.includes('*:*:*');
 
       expect(hasWildcard).toBe(true);
     });
@@ -127,9 +124,7 @@ describe('useAuth Hook 权限检查测试', () => {
 
     it('应该支持检查多个角色（数组形式）', () => {
       const requiredRoles = ['admin', 'user'];
-      const hasAnyRole = requiredRoles.some(role =>
-        mockAuthStore.userInfo.roles.includes(role)
-      );
+      const hasAnyRole = requiredRoles.some(role => mockAuthStore.userInfo.roles.includes(role));
 
       expect(hasAnyRole).toBe(true);
     });
@@ -137,8 +132,8 @@ describe('useAuth Hook 权限检查测试', () => {
     it('应该识别超级管理员角色', () => {
       mockAuthStore.userInfo.roles = ['superadmin'];
 
-      const hasSuperAdmin = mockAuthStore.userInfo.roles.includes('superadmin') ||
-        mockAuthStore.userInfo.roles.includes('admin');
+      const hasSuperAdmin =
+        mockAuthStore.userInfo.roles.includes('superadmin') || mockAuthStore.userInfo.roles.includes('admin');
 
       expect(hasSuperAdmin).toBe(true);
     });
@@ -147,8 +142,7 @@ describe('useAuth Hook 权限检查测试', () => {
       mockAuthStore.isLogin = false;
       mockAuthStore.token = '';
 
-      const hasRole = mockAuthStore.isLogin &&
-        mockAuthStore.userInfo.roles.includes('admin');
+      const hasRole = mockAuthStore.isLogin && mockAuthStore.userInfo.roles.includes('admin');
 
       expect(hasRole).toBe(false);
     });
@@ -164,9 +158,7 @@ describe('useAuth Hook 权限检查测试', () => {
       if (!mockAuthStore.isLogin) {
         hasPermission = false;
       } else {
-        hasPermission = permissions.some(perm =>
-          mockAuthStore.userInfo.permissions.includes(perm)
-        );
+        hasPermission = permissions.some(perm => mockAuthStore.userInfo.permissions.includes(perm));
       }
 
       expect(hasPermission).toBe(false);
@@ -178,9 +170,10 @@ describe('useAuth Hook 权限检查测试', () => {
 
       const requiredPermission = 'system:user:list';
 
-      const hasPermission = mockAuthStore.isLogin &&
+      const hasPermission =
+        mockAuthStore.isLogin &&
         (mockAuthStore.userInfo.permissions.includes('*:*:*') ||
-         mockAuthStore.userInfo.permissions.includes(requiredPermission));
+          mockAuthStore.userInfo.permissions.includes(requiredPermission));
 
       expect(hasPermission).toBe(true);
     });
@@ -189,9 +182,7 @@ describe('useAuth Hook 权限检查测试', () => {
       const permissions = ['system:user:list', 'system:user:add', 'system:role:list'];
 
       // 检查是否有 system:user 模块下的任意权限
-      const hasSystemUserPermission = permissions.some(perm =>
-        perm.startsWith('system:user:')
-      );
+      const hasSystemUserPermission = permissions.some(perm => perm.startsWith('system:user:'));
 
       expect(hasSystemUserPermission).toBe(true);
     });
@@ -233,9 +224,9 @@ describe('useAuth Hook 权限检查测试', () => {
       const requiredRole = 'admin';
       const requiredPermission = 'system:user:list';
 
-      const hasAccess = (mockAuthStore.userInfo.roles.includes(requiredRole) ||
-                       mockAuthStore.userInfo.permissions.includes('*:*:*')) &&
-                      mockAuthStore.userInfo.permissions.includes(requiredPermission);
+      const hasAccess =
+        (mockAuthStore.userInfo.roles.includes(requiredRole) || mockAuthStore.userInfo.permissions.includes('*:*:*')) &&
+        mockAuthStore.userInfo.permissions.includes(requiredPermission);
 
       expect(hasAccess).toBe(true);
     });

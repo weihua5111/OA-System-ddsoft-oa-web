@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { $t } from '@/locales';
 import { fetchGetUnreadTotal } from '@/service/api/notification';
+import { $t } from '@/locales';
 import NotificationPopup from './components/NotificationPopup.vue';
 import CalendarIntegration from './components/CalendarIntegration.vue';
 import TaskIntegration from './components/TaskIntegration.vue';
@@ -110,16 +110,13 @@ onMounted(() => {
     <div
       v-if="isVisible"
       class="message-bottom-wrapper"
+      role="button"
+      tabindex="0"
       @click="handleClick"
-     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-      <NAvatar
-        v-if="avatarSrc"
-        :src="avatarSrc"
-        :size="40"
-        round
-        class="user-avatar"
-        @error="handleAvatarError"
-      />
+      @keydown.enter.prevent="$event.currentTarget?.click()"
+      @keydown.space.prevent="$event.currentTarget?.click()"
+    >
+      <NAvatar v-if="avatarSrc" :src="avatarSrc" :size="40" round class="user-avatar" @error="handleAvatarError" />
 
       <span class="message-title">{{ $t('page.notification.youHaveNewMessages') }}</span>
 
@@ -137,16 +134,10 @@ onMounted(() => {
   />
 
   <!-- 日程详情集成 -->
-  <CalendarIntegration
-    ref="calendarRef"
-    @edit="handleEditTask"
-  />
+  <CalendarIntegration ref="calendarRef" @edit="handleEditTask" />
 
   <!-- 任务编辑集成 -->
-  <TaskIntegration
-    ref="taskRef"
-    @update="handleUpdate"
-  />
+  <TaskIntegration ref="taskRef" @update="handleUpdate" />
 </template>
 
 <style scoped lang="scss">
@@ -167,7 +158,13 @@ onMounted(() => {
   box-shadow: 1px 1px 50px rgba(0, 0, 0, 0.3);
   cursor: pointer;
   user-select: none;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 
   &:hover {
     transform: translateX(-50%) scale(1.02);
@@ -195,7 +192,13 @@ onMounted(() => {
 
 .slide-up-enter-active,
 .slide-up-leave-active {
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .slide-up-enter-from,

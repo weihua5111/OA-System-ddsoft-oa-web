@@ -20,7 +20,7 @@
  * @author 陈伟华
  * @note 2026-08-08 新增：路由智能预加载（替代原 vue-router prefetch 默认行为）
  */
-import type { Router, RouteLocationNormalized } from 'vue-router';
+import type { RouteLocationNormalized, Router } from 'vue-router';
 
 interface PreloadOptions {
   /** hover 触发延迟（ms），过滤"扫过"误触发 */
@@ -87,9 +87,7 @@ async function preloadRoute(route: RouteLocationNormalized): Promise<void> {
     const comp = record.components?.default;
     // component 可能是：函数（动态 import）、对象（同步 import）、undefined（嵌套布局）
     if (typeof comp === 'function') {
-      promises.push(
-        (comp as () => Promise<unknown>)().catch(() => null)
-      );
+      promises.push((comp as () => Promise<unknown>)().catch(() => null));
     }
   });
 
@@ -132,44 +130,52 @@ export function setupSmartPreload(router: Router, options: Partial<PreloadOption
     let hoverTimer: number | null = null;
     let hoveredPath: string | null = null;
 
-    document.addEventListener('mouseover', (e) => {
-      const target = e.target as HTMLElement;
-      if (!target) return;
+    document.addEventListener(
+      'mouseover',
+      e => {
+        const target = e.target as HTMLElement;
+        if (!target) return;
 
-      const path = extractPathFromElement(target);
-      if (!path) return;
+        const path = extractPathFromElement(target);
+        if (!path) return;
 
-      // 同一个元素 hover 不重复触发
-      if (hoveredPath === path) return;
+        // 同一个元素 hover 不重复触发
+        if (hoveredPath === path) return;
 
-      hoveredPath = path;
+        hoveredPath = path;
 
-      if (hoverTimer) window.clearTimeout(hoverTimer);
+        if (hoverTimer) window.clearTimeout(hoverTimer);
 
-      hoverTimer = window.setTimeout(() => {
-        if (isInDebounceWindow(path, opts.hoverDebounce)) return;
+        hoverTimer = window.setTimeout(() => {
+          if (isInDebounceWindow(path, opts.hoverDebounce)) return;
 
-        const route = resolveRoute(router, path);
-        if (!route) return;
+          const route = resolveRoute(router, path);
+          if (!route) return;
 
-        markPreloaded(path);
-        preloadRoute(route);
-      }, opts.hoverDelay);
-    }, { passive: true });
+          markPreloaded(path);
+          preloadRoute(route);
+        }, opts.hoverDelay);
+      },
+      { passive: true }
+    );
 
-    document.addEventListener('mouseout', (e) => {
-      const target = e.target as HTMLElement;
-      if (!target) return;
+    document.addEventListener(
+      'mouseout',
+      e => {
+        const target = e.target as HTMLElement;
+        if (!target) return;
 
-      const path = extractPathFromElement(target);
-      if (path && hoveredPath === path) {
-        hoveredPath = null;
-        if (hoverTimer) {
-          window.clearTimeout(hoverTimer);
-          hoverTimer = null;
+        const path = extractPathFromElement(target);
+        if (path && hoveredPath === path) {
+          hoveredPath = null;
+          if (hoverTimer) {
+            window.clearTimeout(hoverTimer);
+            hoverTimer = null;
+          }
         }
-      }
-    }, { passive: true });
+      },
+      { passive: true }
+    );
   }
 
   // ============================================================
@@ -178,22 +184,25 @@ export function setupSmartPreload(router: Router, options: Partial<PreloadOption
   if (opts.enableViewport && 'IntersectionObserver' in window) {
     const observedElements = new WeakMap<Element, string>();
 
-    const viewportObserver = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (!entry.isIntersecting) return;
-        const path = observedElements.get(entry.target);
-        if (!path || isInDebounceWindow(path, opts.hoverDebounce)) return;
+    const viewportObserver = new IntersectionObserver(
+      entries => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          const path = observedElements.get(entry.target);
+          if (!path || isInDebounceWindow(path, opts.hoverDebounce)) return;
 
-        const route = resolveRoute(router, path);
-        if (!route) return;
+          const route = resolveRoute(router, path);
+          if (!route) return;
 
-        markPreloaded(path);
-        preloadRoute(route);
-      });
-    }, {
-      // 提前 200px 触发，给浏览器留下载时间
-      rootMargin: '200px 0px'
-    });
+          markPreloaded(path);
+          preloadRoute(route);
+        });
+      },
+      {
+        // 提前 200px 触发，给浏览器留下载时间
+        rootMargin: '200px 0px'
+      }
+    );
 
     // 20260822-性能优化：把“每 3 秒全量 querySelectorAll('a[href]') 扫描”
     // 替换为 MutationObserver 增量扫描。
@@ -253,24 +262,27 @@ export function setupSmartPreload(router: Router, options: Partial<PreloadOption
   // ============================================================
   if (opts.enableIdle && 'requestIdleCallback' in window) {
     const scheduleIdlePreload = () => {
-      (window as any).requestIdleCallback((deadline: any) => {
-        while (deadline.timeRemaining() > 0 && idleQueue.size > 0) {
-          const path = idleQueue.values().next().value as string;
-          idleQueue.delete(path);
+      (window as any).requestIdleCallback(
+        (deadline: any) => {
+          while (deadline.timeRemaining() > 0 && idleQueue.size > 0) {
+            const path = idleQueue.values().next().value as string;
+            idleQueue.delete(path);
 
-          if (isInDebounceWindow(path, opts.hoverDebounce)) continue;
+            if (isInDebounceWindow(path, opts.hoverDebounce)) continue;
 
-          const route = resolveRoute(router, path);
-          if (route) {
-            markPreloaded(path);
-            preloadRoute(route);
+            const route = resolveRoute(router, path);
+            if (route) {
+              markPreloaded(path);
+              preloadRoute(route);
+            }
           }
-        }
-      }, { timeout: 2000 });
+        },
+        { timeout: 2000 }
+      );
     };
 
     // 路由切换后把目标加入 idle 队列
-    router.afterEach((to) => {
+    router.afterEach(to => {
       if (to?.fullPath) {
         idleQueue.add(to.fullPath);
       }

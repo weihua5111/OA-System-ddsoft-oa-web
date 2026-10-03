@@ -11,24 +11,35 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI
  */
-import { defineOptions, ref, computed, onMounted } from 'vue';
-import { NCard, NDataTable, NButton, NSpace, NTag, NAlert, NModal, NSpin, NGrid, NGi, NStatistic, NEmpty, useMessage, useDialog } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
+import { computed, defineOptions, onMounted, ref } from 'vue';
 import {
-  RefreshOutline,
-  TrashOutline,
-  PlayCircleOutline
-} from '@vicons/ionicons5';;;
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NGi,
+  NGrid,
+  NModal,
+  NSpace,
+  NSpin,
+  NStatistic,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import { PlayCircleOutline, RefreshOutline, TrashOutline } from '@vicons/ionicons5';
 import type { ProjectType } from '@/service/api/monitor';
 import type { LeakRecord } from '@/service/api/monitor/alert';
-import {
-  fetchLeakRecords,
-  clearLeakRecords,
-  triggerLeakDetection
-} from '@/service/api/monitor/alert';
+import { clearLeakRecords, fetchLeakRecords, triggerLeakDetection } from '@/service/api/monitor/alert';
+
+const props = defineProps<LeakRecordsProps>();
+
+const emit = defineEmits<{
+  refresh: [];
+  trigger: [];
+}>();
 
 defineOptions({ name: 'LeakRecords' });
 
@@ -37,13 +48,6 @@ export interface LeakRecordsProps {
   records?: LeakRecord[];
   loading?: boolean;
 }
-
-const props = defineProps<LeakRecordsProps>();
-
-const emit = defineEmits<{
-  refresh: [];
-  trigger: [];
-}>();
 
 const message = useMessage();
 const dialog = useDialog();
@@ -62,11 +66,15 @@ const columns: DataTableColumns<LeakRecord> = [
     title: '严重程度',
     key: 'severity',
     width: 100,
-    render: (row) => {
-      return h(NTag, {
-        type: getSeverityType(row.severity),
-        size: 'small'
-      }, () => getSeverityIcon(row.severity) + ' ' + getSeverityText(row.severity));
+    render: row => {
+      return h(
+        NTag,
+        {
+          type: getSeverityType(row.severity),
+          size: 'small'
+        },
+        () => `${getSeverityIcon(row.severity)} ${getSeverityText(row.severity)}`
+      );
     }
   },
   {
@@ -84,22 +92,23 @@ const columns: DataTableColumns<LeakRecord> = [
     title: '时间',
     key: 'timestamp',
     width: 180,
-    render: (row) => formatTime(row.timestamp)
+    render: row => formatTime(row.timestamp)
   },
   {
     title: '操作',
     key: 'actions',
     width: 100,
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       return h(NSpace, { size: 'small' }, () => [
-        h(NButton, {
-          size: 'tiny',
-          onClick: () => showDetail(row)
-        }, () => [
-          h(NIcon, null, { default: () => h(EyeOutline) }),
-          ' 详情'
-        ])
+        h(
+          NButton,
+          {
+            size: 'tiny',
+            onClick: () => showDetail(row)
+          },
+          () => [h(NIcon, null, { default: () => h(EyeOutline) }), ' 详情']
+        )
       ]);
     }
   }
@@ -258,12 +267,14 @@ function getOptimizationSuggestion(record: LeakRecord): string {
 
     return suggestion;
   } else if (record.type === '内存泄漏') {
-    return '内存泄漏优化建议：\n\n' +
-           '1. 检查是否有大对象未释放\n' +
-           '2. 检查缓存是否设置了过期时间\n' +
-           '3. 检查是否有静态集合持续增长\n' +
-           '4. 使用 jmap 和 jhat 工具分析堆内存\n' +
-           '5. 建议定期重启服务释放内存';
+    return (
+      '内存泄漏优化建议：\n\n' +
+      '1. 检查是否有大对象未释放\n' +
+      '2. 检查缓存是否设置了过期时间\n' +
+      '3. 检查是否有静态集合持续增长\n' +
+      '4. 使用 jmap 和 jhat 工具分析堆内存\n' +
+      '5. 建议定期重启服务释放内存'
+    );
   } else if (record.type === '静态集合污染') {
     let suggestion = '静态集合污染优化建议：\n\n';
 
@@ -337,7 +348,7 @@ defineExpose({
           </template>
           手动检测
         </NButton>
-        <NButton size="tiny" @click="handleRefresh" :loading="loading">
+        <NButton size="tiny" :loading="loading" @click="handleRefresh">
           <template #icon>
             <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
           </template>
@@ -359,7 +370,7 @@ defineExpose({
         <NCard size="small" hoverable>
           <NStatistic label="严重">
             <template #default>
-              <span style="color: #f5222d;">{{ stats.critical }}</span>
+              <span style="color: #f5222d">{{ stats.critical }}</span>
             </template>
           </NStatistic>
         </NCard>
@@ -368,7 +379,7 @@ defineExpose({
         <NCard size="small" hoverable>
           <NStatistic label="高危">
             <template #default>
-              <span style="color: #f5222d;">{{ stats.high }}</span>
+              <span style="color: #f5222d">{{ stats.high }}</span>
             </template>
           </NStatistic>
         </NCard>
@@ -377,7 +388,7 @@ defineExpose({
         <NCard size="small" hoverable>
           <NStatistic label="中危">
             <template #default>
-              <span style="color: #faad14;">{{ stats.medium }}</span>
+              <span style="color: #faad14">{{ stats.medium }}</span>
             </template>
           </NStatistic>
         </NCard>
@@ -386,7 +397,7 @@ defineExpose({
         <NCard size="small" hoverable>
           <NStatistic label="低危">
             <template #default>
-              <span style="color: #52c41a;">{{ stats.low }}</span>
+              <span style="color: #52c41a">{{ stats.low }}</span>
             </template>
           </NStatistic>
         </NCard>
@@ -410,12 +421,7 @@ defineExpose({
     </NSpin>
 
     <!-- 详情窗口 -->
-    <NModal
-      v-model:show="detailVisible"
-      preset="dialog"
-      title="泄漏详情"
-      style="width: 800px"
-    >
+    <NModal v-model:show="detailVisible" preset="dialog" title="泄漏详情" style="width: 800px">
       <NSpin v-if="currentRecord">
         <NGrid :cols="2" :x-gap="12" :y-gap="12" class="mb-4">
           <NGi>
@@ -461,11 +467,7 @@ defineExpose({
         </div>
 
         <!-- 优化建议 -->
-        <NAlert
-          :title="getOptimizationTitle(currentRecord)"
-          type="info"
-          class="mt-4"
-        >
+        <NAlert :title="getOptimizationTitle(currentRecord)" type="info" class="mt-4">
           <pre class="suggestion-pre">{{ getOptimizationSuggestion(currentRecord) }}</pre>
         </NAlert>
       </NSpin>

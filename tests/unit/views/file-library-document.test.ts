@@ -2,8 +2,8 @@
  * 文件库文档管理测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/file', () => ({
@@ -12,19 +12,46 @@ vi.mock('@/service/api/file', () => ({
   fetchDocumentCreate: vi.fn(),
   fetchDocumentDelete: vi.fn(),
   fetchDocumentMove: vi.fn(),
-  fetchDocumentShare: vi.fn(),
+  fetchDocumentShare: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/file-library/document', name: 'filedocument', component: { template: '<div>FileDocument</div>' } },
+  { path: '/file-library/document', name: 'filedocument', component: { template: '<div>FileDocument</div>' } }
 ];
 
-const mockDocumentList = createPaginatedResponse([
-  { id: '1', name: '项目文档.pdf', type: 'pdf', size: 1024 * 500, folder: '/文档', createTime: '2024-01-15', creator: '张三' },
-  { id: '2', name: '需求文档.docx', type: 'docx', size: 1024 * 200, folder: '/文档', createTime: '2024-01-14', creator: '李四' },
-  { id: '3', name: '数据表格.xlsx', type: 'xlsx', size: 1024 * 300, folder: '/数据', createTime: '2024-01-13', creator: '王五' },
-], 3);
+const mockDocumentList = createPaginatedResponse(
+  [
+    {
+      id: '1',
+      name: '项目文档.pdf',
+      type: 'pdf',
+      size: 1024 * 500,
+      folder: '/文档',
+      createTime: '2024-01-15',
+      creator: '张三'
+    },
+    {
+      id: '2',
+      name: '需求文档.docx',
+      type: 'docx',
+      size: 1024 * 200,
+      folder: '/文档',
+      createTime: '2024-01-14',
+      creator: '李四'
+    },
+    {
+      id: '3',
+      name: '数据表格.xlsx',
+      type: 'xlsx',
+      size: 1024 * 300,
+      folder: '/数据',
+      createTime: '2024-01-13',
+      creator: '王五'
+    }
+  ],
+  3
+);
 
 describe('文件库文档 - 页面加载', () => {
   let router: ReturnType<typeof createRouter>;
@@ -43,7 +70,10 @@ describe('文件库文档 - 页面加载', () => {
 
   it('应正确加载文档详情', async () => {
     const { fetchDocumentDetail } = await import('@/service/api/file');
-    (fetchDocumentDetail as ReturnType<typeof vi.fn>).mockResolvedValue({ code: 200, data: mockDocumentList.data.list[0] });
+    (fetchDocumentDetail as ReturnType<typeof vi.fn>).mockResolvedValue({
+      code: 200,
+      data: mockDocumentList.data.list[0]
+    });
     const result = await fetchDocumentDetail('1');
     expect(result.data.name).toBe('项目文档.pdf');
   });
@@ -57,7 +87,9 @@ describe('文件库文档 - 页面加载', () => {
 });
 
 describe('文件库文档 - 数据请求', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('应正确创建文件夹', async () => {
     const { fetchDocumentCreate } = await import('@/service/api/file');
@@ -171,7 +203,7 @@ describe('文件库文档 - 数据显示', () => {
         docx: 'word',
         xlsx: 'excel',
         pptx: 'ppt',
-        folder: 'folder',
+        folder: 'folder'
       };
       return icons[type] || 'file';
     };
@@ -181,9 +213,9 @@ describe('文件库文档 - 数据显示', () => {
 
   it('应正确格式化文件大小', () => {
     const formatSize = (bytes: number) => {
-      if (bytes < 1024) return bytes + 'B';
-      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + 'KB';
-      return (bytes / (1024 * 1024)).toFixed(2) + 'MB';
+      if (bytes < 1024) return `${bytes}B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)}KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)}MB`;
     };
     expect(formatSize(1024 * 500)).toBe('500.00KB');
   });

@@ -1,10 +1,175 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import { NButton, NIcon, NInput, NModal, NSelect, NSpace } from 'naive-ui';
+import { AddOutline, RemoveOutline } from '@vicons/ionicons5';
+
+// emit
+const emit = defineEmits<{
+  (e: 'confirm', list: ListItem[]): void;
+}>();
+
+defineOptions({ name: 'SelectStep' });
+
+interface FormItem {
+  label: string;
+  key: string;
+}
+
+interface FormFieldItem {
+  label: string;
+  key: string;
+}
+
+interface ListItem {
+  stepId: string | undefined;
+  formId: string | undefined;
+  formFieldId: string;
+  formList: FormItem[];
+  formFieldList: FormFieldItem[];
+}
+
+interface StepItem {
+  label: string;
+  value: string;
+}
+
+// 响应式数据
+const visible = ref(false);
+const list = ref<ListItem[]>([]);
+const stepList = ref<StepItem[]>([]);
+const allFlowNodeData = ref<Record<string, any>>({});
+
+// 初始化
+function init(stepListData: StepItem[], flowNodeData: Record<string, any>, data: ListItem[]) {
+  stepList.value = stepListData;
+  allFlowNodeData.value = flowNodeData;
+  list.value = data;
+  console.log(allFlowNodeData.value);
+  visible.value = true;
+}
+
+defineExpose({ init });
+
+// 过滤选项
+function filterOption(input: string, option: { label: string }) {
+  return option.label.toLowerCase().includes(input.toLowerCase());
+}
+
+// 选择步骤后填表单 / 默认字段
+function changeStep(stepId: string, index: number) {
+  console.log(stepId, 'stepId');
+  const step = allFlowNodeData.value[stepId];
+  const row = list.value[index];
+  if (!row) return;
+  // 清旧值
+  row.formId = '';
+  row.formFieldId = '';
+  row.formList = [];
+  row.formFieldList = [];
+
+  if (!step) return;
+  let stepSet: any = {};
+  try {
+    const raw = (step.stepSet || '{}')
+      .replace(/&quot;/g, '"')
+      .replace(/&#34;/g, '"')
+      .replace(/&amp;/g, '&');
+    stepSet = JSON.parse(raw);
+  } catch (e) {
+    console.warn('[SelectStep] parse stepSet failed:', e);
+    return;
+  }
+
+  const formArr: any[] = stepSet?.form?.formList || [];
+  if (!Array.isArray(formArr) || formArr.length === 0) return;
+
+  // 把所有表单都给到下拉，但默认选中 defaultForm=true 的那一个（只填对应表单里的字段）
+  const formList: FormItem[] = formArr
+    .filter((f: any) => f && f.formId != null && f.formId !== '')
+    .map((f: any) => ({
+      label: f.formName || `${f.formId}#${f.formVersion}`,
+      key: `${f.formId}.${f.formVersion}`
+    }));
+
+  row.formList = formList;
+
+  // 优先选择默认表单
+  const def = formArr.find((f: any) => f.defaultForm) || formArr[0];
+  if (def) {
+    row.formId = `${def.formId}.${def.formVersion}`;
+    const fields: any[] = def.fields || [];
+    row.formFieldList = fields.map((fd: any) => ({ label: fd.fieldName, key: fd.fieldId }));
+    if (row.formFieldList.length > 0 && !row.formFieldId) row.formFieldId = row.formFieldList[0].key;
+  }
+}
+
+// 切表单后同步字段列表
+function changeForm(formKey: string, index: number) {
+  const row = list.value[index];
+  const step = row?.stepId ? allFlowNodeData.value[row.stepId] : null;
+  if (!row || !step) return;
+  row.formFieldId = '';
+  row.formFieldList = [];
+
+  let stepSet: any = {};
+  try {
+    const raw = (step.stepSet || '{}')
+      .replace(/&quot;/g, '"')
+      .replace(/&#34;/g, '"')
+      .replace(/&amp;/g, '&');
+    stepSet = JSON.parse(raw);
+  } catch {
+    return;
+  }
+
+  const formArr: any[] = stepSet?.form?.formList || [];
+  if (!formKey) return;
+  // formKey 形如 "formId.formVersion" / 或仅有 formId
+  const target = formArr.find(
+    (f: any) => `${f.formId}.${f.formVersion}` === formKey || String(f.formId) === String(formKey)
+  );
+  if (!target) return;
+  const fields: any[] = target.fields || [];
+  row.formFieldList = fields.map((fd: any) => ({ label: fd.fieldName, key: fd.fieldId }));
+  if (row.formFieldList.length > 0) row.formFieldId = row.formFieldList[0].key;
+}
+
+// 提交
+function handleSubmit() {
+  emit('confirm', list.value);
+  visible.value = false;
+}
+
+// 取消
+function handleCancel() {
+  visible.value = false;
+}
+
+// 复制
+function copy() {
+  const obj: ListItem = {
+    stepId: undefined,
+    formId: undefined,
+    formFieldId: '',
+    formList: [],
+    formFieldList: []
+  };
+  list.value.push(JSON.parse(JSON.stringify(obj)));
+}
+
+// 删除
+function deleteList(idx: number) {
+  list.value.splice(idx, 1);
+}
+</script>
+
 <template>
   <NModal
+    v-model:show="visible"
     preset="card"
     style="z-index: 9999; width: 600px"
     title="拼接业务"
     :segmented="{ content: true, footer: true }"
-    v-model:show="visible"
   >
     <div v-for="(item, index) in list" :key="index" style="margin-top: 10px; display: flex; align-items: center">
       <NSelect
@@ -41,7 +206,8 @@
       />
       <NIcon aria-hidden="true"><AddOutline /></NIcon>
       <NIcon
-        v-if="list.length > 1" aria-hidden="true"
+        v-if="list.length > 1"
+        aria-hidden="true"
         :size="18"
         style="margin-left: 5px; color: red; cursor: pointer"
         @click="deleteList(index)"
@@ -57,165 +223,6 @@
     </template>
   </NModal>
 </template>
-
-<script setup lang="ts">
-import { ref } from 'vue';
-import { NModal, NButton, NInput, NSelect, NIcon, NSpace } from 'naive-ui';
-
-import {
-  AddOutline,
-  RemoveOutline
-} from '@vicons/ionicons5';;;
-
-defineOptions({ name: 'SelectStep' });
-
-interface FormItem {
-  label: string;
-  key: string;
-}
-
-interface FormFieldItem {
-  label: string;
-  key: string;
-}
-
-interface ListItem {
-  stepId: string | undefined;
-  formId: string | undefined;
-  formFieldId: string;
-  formList: FormItem[];
-  formFieldList: FormFieldItem[];
-}
-
-interface StepItem {
-  label: string;
-  value: string;
-}
-
-// emit
-const emit = defineEmits<{
-  (e: 'confirm', list: ListItem[]): void;
-}>();
-
-// 响应式数据
-const visible = ref(false);
-const list = ref<ListItem[]>([]);
-const stepList = ref<StepItem[]>([]);
-const allFlowNodeData = ref<Record<string, any>>({});
-
-// 初始化
-function init(stepListData: StepItem[], flowNodeData: Record<string, any>, data: ListItem[]) {
-  stepList.value = stepListData;
-  allFlowNodeData.value = flowNodeData;
-  list.value = data;
-  console.log(allFlowNodeData.value);
-  visible.value = true;
-}
-
-defineExpose({ init });
-
-// 过滤选项
-function filterOption(input: string, option: { label: string }) {
-  return option.label.toLowerCase().indexOf(input.toLowerCase()) >= 0;
-}
-
-// 选择步骤后填表单 / 默认字段
-function changeStep(stepId: string, index: number) {
-  console.log(stepId, 'stepId');
-  const step = allFlowNodeData.value[stepId];
-  const row = list.value[index];
-  if (!row) return;
-  // 清旧值
-  row.formId = '';
-  row.formFieldId = '';
-  row.formList = [];
-  row.formFieldList = [];
-
-  if (!step) return;
-  let stepSet: any = {};
-  try {
-    const raw = (step.stepSet || '{}').replace(/&quot;/g, '"').replace(/&#34;/g, '"').replace(/&amp;/g, '&');
-    stepSet = JSON.parse(raw);
-  } catch (e) {
-    console.warn('[SelectStep] parse stepSet failed:', e);
-    return;
-  }
-
-  const formArr: any[] = stepSet?.form?.formList || [];
-  if (!Array.isArray(formArr) || formArr.length === 0) return;
-
-  // 把所有表单都给到下拉，但默认选中 defaultForm=true 的那一个（只填对应表单里的字段）
-  const formList: FormItem[] = formArr
-    .filter((f: any) => f && (f.formId != null && f.formId !== ''))
-    .map((f: any) => ({
-      label: f.formName || (f.formId + '#' + f.formVersion),
-      key: f.formId + '.' + f.formVersion
-    }));
-
-  row.formList = formList;
-
-  // 优先选择默认表单
-  const def = formArr.find((f: any) => f.defaultForm) || formArr[0];
-  if (def) {
-    row.formId = def.formId + '.' + def.formVersion;
-    const fields: any[] = def.fields || [];
-    row.formFieldList = fields.map((fd: any) => ({ label: fd.fieldName, key: fd.fieldId }));
-    if (row.formFieldList.length > 0 && !row.formFieldId) row.formFieldId = row.formFieldList[0].key;
-  }
-}
-
-// 切表单后同步字段列表
-function changeForm(formKey: string, index: number) {
-  const row = list.value[index];
-  const step = row?.stepId ? allFlowNodeData.value[row.stepId] : null;
-  if (!row || !step) return;
-  row.formFieldId = '';
-  row.formFieldList = [];
-
-  let stepSet: any = {};
-  try {
-    const raw = (step.stepSet || '{}').replace(/&quot;/g, '"').replace(/&#34;/g, '"').replace(/&amp;/g, '&');
-    stepSet = JSON.parse(raw);
-  } catch { return; }
-
-  const formArr: any[] = stepSet?.form?.formList || [];
-  if (!formKey) return;
-  // formKey 形如 "formId.formVersion" / 或仅有 formId
-  const target = formArr.find((f: any) => (f.formId + '.' + f.formVersion) === formKey || String(f.formId) === String(formKey));
-  if (!target) return;
-  const fields: any[] = target.fields || [];
-  row.formFieldList = fields.map((fd: any) => ({ label: fd.fieldName, key: fd.fieldId }));
-  if (row.formFieldList.length > 0) row.formFieldId = row.formFieldList[0].key;
-}
-
-// 提交
-function handleSubmit() {
-  emit('confirm', list.value);
-  visible.value = false;
-}
-
-// 取消
-function handleCancel() {
-  visible.value = false;
-}
-
-// 复制
-function copy() {
-  const obj: ListItem = {
-    stepId: undefined,
-    formId: undefined,
-    formFieldId: '',
-    formList: [],
-    formFieldList: [],
-  };
-  list.value.push(JSON.parse(JSON.stringify(obj)));
-}
-
-// 删除
-function deleteList(idx: number) {
-  list.value.splice(idx, 1);
-}
-</script>
 
 <style scoped lang="less">
 .mgr10 {

@@ -3,22 +3,31 @@
  * 微博首页
  * @author chenweihua
  */
-import { ref, reactive, onMounted, h } from 'vue';
-import { NCard, NButton, NInput, NSpace, NAvatar, NTag, NDropdown, NIcon, NSpin, NEmpty, NModal, NForm, NFormItem, NGrid, NGi, NImage, NImageGroup, useMessage, useDialog } from 'naive-ui';
-import type { DropdownOption } from 'naive-ui';
-
-
-import { Icon } from '@iconify/vue';;
+import { h, onMounted, reactive, ref } from 'vue';
 import {
-  
-  
-  
-  
-  
-  
-  type CommunityWeibo,
-  type CommunityWeiboQuery
-} from '@/service/api/community';
+  NAvatar,
+  NButton,
+  NCard,
+  NDropdown,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NImageGroup,
+  NInput,
+  NModal,
+  NSpace,
+  NSpin,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DropdownOption } from 'naive-ui';
+import { Icon } from '@iconify/vue';
+import { type CommunityWeibo, type CommunityWeiboQuery } from '@/service/api/community';
 import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CommunityWeiboIndex' });
@@ -256,51 +265,44 @@ onMounted(() => {
     <NCard class="mb-16px">
       <div class="flex items-center gap-12px">
         <NAvatar round size="large" src="/api/avatar/default.png" />
-        <NInput
-          placeholder="分享新鲜事..."
-          class="flex-1"
-          @click="openPublishModal"
-          readonly
-        />
+        <NInput placeholder="分享新鲜事..." class="flex-1" readonly @click="openPublishModal" />
       </div>
     </NCard>
 
     <!-- 微博列表 -->
     <NSpin :show="loading && !refreshing">
-      <div v-if="weiboList.length === 0 && !loading" class="text-center p-40px">
+      <div v-if="weiboList.length === 0 && !loading" class="p-40px text-center">
         <NEmpty description="暂无微博" />
       </div>
 
-      <NCard
-        v-for="weibo in weiboList"
-        :key="weibo.id"
-        class="mb-16px"
-      >
+      <NCard v-for="weibo in weiboList" :key="weibo.id" class="mb-16px">
         <!-- 用户信息 -->
-        <div class="flex items-start gap-12px mb-12px">
+        <div class="mb-12px flex items-start gap-12px">
           <NAvatar round size="large" :src="weibo.avatarUrl || '/api/avatar/default.png'" />
           <div class="flex-1">
             <div class="flex items-center justify-between">
               <div>
-                <span class="font-medium text-14px">{{ weibo.nickname || weibo.userName }}</span>
-                <span class="text-gray-500 text-12px ml-8px">{{ weibo.deptName }}</span>
+                <span class="text-14px font-medium">{{ weibo.nickname || weibo.userName }}</span>
+                <span class="ml-8px text-12px text-gray-500">{{ weibo.deptName }}</span>
               </div>
               <NDropdown
                 :options="getMoreOptions(weibo)"
-                @select="(key) => handleMore(weibo, key as string)"
                 trigger="click"
+                @select="key => handleMore(weibo, key as string)"
               >
                 <NButton quaternary circle size="small" :aria-label="$t('common.ariaLabel.more')">
                   <template #icon><Icon icon="ion:-ellipsis-horizontal-outline" aria-hidden="true" /></template>
                 </NButton>
               </NDropdown>
             </div>
-            <div class="text-12px text-gray-400 mt-4px">{{ formatTime(weibo.createTime || weibo.createDate || '') }}</div>
+            <div class="mt-4px text-12px text-gray-400">
+              {{ formatTime(weibo.createTime || weibo.createDate || '') }}
+            </div>
           </div>
         </div>
 
         <!-- 微博内容 -->
-        <div class="weibo-content text-14px mb-12px whitespace-pre-wrap">{{ weibo.content }}</div>
+        <div class="weibo-content mb-12px whitespace-pre-wrap text-14px">{{ weibo.content }}</div>
 
         <!-- 图片 -->
         <NImageGroup v-if="weibo.images?.length">
@@ -318,7 +320,7 @@ onMounted(() => {
         </NImageGroup>
 
         <!-- 操作栏 -->
-        <div class="flex justify-between items-center mt-12px pt-12px border-t border-gray-100">
+        <div class="mt-12px flex items-center justify-between border-t border-gray-100 pt-12px">
           <div class="flex items-center gap-24px">
             <NButton text @click="handleShare(weibo)">
               <template #icon><Icon icon="ion:-share-outline" aria-hidden="true" /></template>
@@ -341,7 +343,7 @@ onMounted(() => {
         </div>
       </NCard>
 
-      <div v-if="loading && weiboList.length > 0" class="text-center p-16px">
+      <div v-if="loading && weiboList.length > 0" class="p-16px text-center">
         <NButton text loading>加载中...</NButton>
       </div>
     </NSpin>
@@ -367,52 +369,47 @@ onMounted(() => {
       <template #footer>
         <NSpace justify="end">
           <NButton @click="publishModalVisible = false">取消</NButton>
-          <NButton type="primary" :loading="publishLoading" @click="handlePublish">
-            发布
-          </NButton>
+          <NButton type="primary" :loading="publishLoading" @click="handlePublish">发布</NButton>
         </NSpace>
       </template>
     </NModal>
 
     <!-- 评论区 -->
-    <NModal
-      v-model:show="commentModalVisible"
-      preset="card"
-      title="评论"
-      style="width: 600px"
-    >
+    <NModal v-model:show="commentModalVisible" preset="card" title="评论" style="width: 600px">
       <div v-if="currentWeibo" class="mb-16px">
-        <div class="flex items-start gap-12px p-12px bg-gray-50 rounded-8px">
+        <div class="flex items-start gap-12px rounded-8px bg-gray-50 p-12px">
           <NAvatar round size="small" :src="currentWeibo.avatarUrl" />
           <div class="flex-1">
             <div class="text-12px text-gray-500">{{ currentWeibo.nickname }}</div>
-            <div class="text-14px mt-4px">{{ currentWeibo.content }}</div>
+            <div class="mt-4px text-14px">{{ currentWeibo.content }}</div>
           </div>
         </div>
       </div>
 
       <!-- 评论列表 -->
       <div class="max-h-400px overflow-y-auto">
-        <div v-for="comment in commentList" :key="comment.id" class="flex items-start gap-12px p-12px border-b border-gray-100">
+        <div
+          v-for="comment in commentList"
+          :key="comment.id"
+          class="flex items-start gap-12px border-b border-gray-100 p-12px"
+        >
           <NAvatar round size="small" :src="comment.avatarUrl" />
           <div class="flex-1">
             <div class="flex items-center justify-between">
               <span class="text-12px text-gray-500">{{ comment.nickname || comment.userName }}</span>
               <span class="text-10px text-gray-400">{{ formatTime(comment.createTime || '') }}</span>
             </div>
-            <div class="text-14px mt-4px">{{ comment.content }}</div>
+            <div class="mt-4px text-14px">{{ comment.content }}</div>
           </div>
         </div>
-        <div v-if="commentLoading" class="text-center p-12px">
+        <div v-if="commentLoading" class="p-12px text-center">
           <NButton text loading size="small">加载中...</NButton>
         </div>
-        <div v-else-if="commentList.length === 0" class="text-center p-24px text-gray-400">
-          暂无评论，快来抢沙发吧~
-        </div>
+        <div v-else-if="commentList.length === 0" class="p-24px text-center text-gray-400">暂无评论，快来抢沙发吧~</div>
       </div>
 
       <!-- 输入框 -->
-      <div class="flex gap-12px mt-16px">
+      <div class="mt-16px flex gap-12px">
         <NInput v-model:value="commentContent" placeholder="写下你的评论..." @keyup.enter="handleSubmitComment" />
         <NButton type="primary" @click="handleSubmitComment">发送</NButton>
       </div>

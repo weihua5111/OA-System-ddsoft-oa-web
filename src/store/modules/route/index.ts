@@ -3,18 +3,18 @@ import type { RouteRecordRaw } from 'vue-router';
 import { defineStore } from 'pinia';
 import { useBoolean } from '@sa/hooks';
 import type { CustomRoute, ElegantConstRoute, LastLevelRouteKey, RouteKey, RouteMap } from '@elegant-router/types';
+import { getVueRouter } from '@/router';
 import { fetchGetRoutes } from '@/service/api';
 import { fetchGetDefaultMenu } from '@/service/api/system/menu-admin';
 import { isNotNull } from '@/utils/common';
 import { SetupStoreId } from '@/enum';
 import { createDynamicRoutes, createStaticRoutes } from '@/router/routes';
-import { layouts, views as elegantViews } from '@/router/elegant/imports';
-import { extendedViews } from './extended-views';
-import { getVueRouter } from '@/router';
+import { views as elegantViews, layouts } from '@/router/elegant/imports';
 import { ROOT_ROUTE, createRootRedirect } from '@/router/routes/builtin';
 import { getRouteName, getRoutePath } from '@/router/elegant/transform';
 import { useAuthStore } from '../auth';
 import { useTabStore } from '../tab';
+import { extendedViews } from './extended-views';
 import {
   deduplicateBreadcrumbs,
   filterAuthRoutesByRoles,
@@ -58,12 +58,14 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
           const viewName = safeGetViewName(viewComp.startsWith('view.') ? viewComp : `view.${viewComp}`);
           if (!layouts[layoutName]) throw new Error(`Layout "${layoutName}" not found`);
           if (!views[viewName]) throw new Error(`View "${viewName}" not found`);
-          return [{
-            path,
-            component: layouts[layoutName],
-            meta: { title: route.meta?.title || '' },
-            children: [{ name, path: '', component: views[viewName], ...rest }]
-          }];
+          return [
+            {
+              path,
+              component: layouts[layoutName],
+              meta: { title: route.meta?.title || '' },
+              children: [{ name, path: '', component: views[viewName], ...rest }]
+            }
+          ];
         }
         if (component.startsWith('layout.')) {
           const layoutName = component.replace('layout.', '');
@@ -97,11 +99,11 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
 
   function safeGetViewName(component: string) {
     const raw = component.replace(/^view\./, '');
-    if (Object.prototype.hasOwnProperty.call(views, raw)) return raw;
+    if (Object.hasOwn(views, raw)) return raw;
     const kebab = raw.replace(/_/g, '-');
-    if (Object.prototype.hasOwnProperty.call(views, kebab)) return kebab;
+    if (Object.hasOwn(views, kebab)) return kebab;
     const snake = raw.replace(/-/g, '_');
-    if (Object.prototype.hasOwnProperty.call(views, snake)) return snake;
+    if (Object.hasOwn(views, snake)) return snake;
     throw new Error(`View component "${raw}" not found`);
   }
 
@@ -207,7 +209,8 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
 
     // 20260326+陈伟华 SSO 兼容：backend 可能将外部链接放在 path 字段中（如 https://gitee.com/...）
     // 这类路由无需 path 拼接，直接跳过以避免 vue-router 报错 "Route paths should start with a /"
-    const isExternalPath = route.path.startsWith('http://') || route.path.startsWith('https://') || route.path.startsWith('//');
+    const isExternalPath =
+      route.path.startsWith('http://') || route.path.startsWith('https://') || route.path.startsWith('//');
 
     if (!isExternalPath) {
       route.path = route.path.startsWith('/') ? route.path : `/${route.path}`;
@@ -219,7 +222,8 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
     // 2. backend 返回的 component 为非标准格式（如 'system/user/index'），需要先规范化为 view.* 格式
     const rawComponent = route.component;
     const hasBackendComponent = rawComponent && !['Layout', 'FrameView', 'ParentView'].includes(rawComponent);
-    const isBackendNonStandard = hasBackendComponent && !rawComponent.startsWith('layout.') && !rawComponent.startsWith('view.');
+    const isBackendNonStandard =
+      hasBackendComponent && !rawComponent.startsWith('layout.') && !rawComponent.startsWith('view.');
 
     if (isBackendNonStandard) {
       // 20260328-陈伟华 路径段内 _ 改 -，确保生成的 name 与 imports.ts key 格式一致
@@ -227,8 +231,8 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
       // 转换链：路径段内 _ → -，再 / → _，驼峰 → kebab，全小写
       const normalized = rawComponent!
         .replace(/\/index$/, '')
-        .replace(/_/g, '-')       // 先把路径段内的下划线转连字符（先于 / 处理）
-        .replace(/\//g, '_')      // 再把 / 转下划线
+        .replace(/_/g, '-') // 先把路径段内的下划线转连字符（先于 / 处理）
+        .replace(/\//g, '_') // 再把 / 转下划线
         .replace(/([A-Z])/g, '-$1')
         .toLowerCase();
       route.name = normalized;
@@ -300,11 +304,13 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
     // Do not overwrite them from component path, otherwise menu key -> route component mapping can drift
     // and clicking one menu may navigate to another cached/generated route.
     if (!isLayout && !isFramePage && !isParentLayout && rawComponent && !isBackendNonStandard) {
-      route.name = route.name || rawComponent
-        .replace(/\/index$/, '')
-        .replace(/\//g, '_')
-        .replace(/([A-Z])/g, '-$1')
-        .toLowerCase();
+      route.name =
+        route.name ||
+        rawComponent
+          .replace(/\/index$/, '')
+          .replace(/\//g, '_')
+          .replace(/([A-Z])/g, '-$1')
+          .toLowerCase();
     }
 
     delete route.meta.link;
@@ -373,7 +379,9 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
    * 通过 getBreadcrumbsByRoute 获取路由对应的面包屑路径，然后使用 deduplicateBreadcrumbs
    * 进行去重处理，过滤掉连续的重复项（如两个同名"工作流"目录导致的重复）
    */
-  const breadcrumbs = computed(() => deduplicateBreadcrumbs(getBreadcrumbsByRoute(getVueRouter().currentRoute.value, menus.value)));
+  const breadcrumbs = computed(() =>
+    deduplicateBreadcrumbs(getBreadcrumbsByRoute(getVueRouter().currentRoute.value, menus.value))
+  );
 
   /** Reset store */
   async function resetStore() {
@@ -605,7 +613,8 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
       }
       if (route.name === '403') {
         console.error('[route] Adding 403 route:', {
-          name: route.name, path: route.path,
+          name: route.name,
+          path: route.path,
           children: route.children?.map(c => ({ n: c.name, p: c.path }))
         });
       }

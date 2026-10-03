@@ -2,27 +2,26 @@
  * 角色管理 API 测试
  * @description 测试 system/role.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchGetRoleList,
-  fetchGetAllRoleList,
-  fetchGetRoleDetail,
-  fetchCreateRole,
-  fetchUpdateRole,
-  fetchDeleteRole,
-  fetchBatchDeleteRole,
-  fetchUpdateRoleStatus,
-  fetchGetRoleMenuTreeSelect,
-  fetchGetAssignUserList,
-  fetchRemoveRoleUser,
-  fetchBatchAuthUser,
-  fetchGetRoleDeptTree,
-  fetchUpdateDataScope,
-  fetchGetRoleOptionselect,
   DataScope,
+  fetchBatchAuthUser,
+  fetchBatchDeleteRole,
+  fetchCreateRole,
+  fetchDeleteRole,
+  fetchGetAllRoleList,
+  fetchGetAssignUserList,
+  fetchGetRoleDeptTree,
+  fetchGetRoleDetail,
+  fetchGetRoleList,
+  fetchGetRoleMenuTreeSelect,
+  fetchGetRoleOptionselect,
+  fetchRemoveRoleUser,
+  fetchUpdateDataScope,
+  fetchUpdateRole,
+  fetchUpdateRoleStatus
 } from '@/service/api/system/role';
 
 const BASE_URL = '/api';
@@ -38,9 +37,9 @@ describe('fetchGetRoleList - 获取角色列表', () => {
     const mockData = {
       rows: [
         { roleId: 1, roleName: '管理员', roleKey: 'admin' },
-        { roleId: 2, roleName: '普通用户', roleKey: 'user' },
+        { roleId: 2, roleName: '普通用户', roleKey: 'user' }
       ],
-      total: 2,
+      total: 2
     };
     mock.onGet(`${BASE_URL}/system/role/list`).reply(200, mockData);
 
@@ -74,7 +73,7 @@ describe('fetchGetAllRoleList - 获取所有角色列表', () => {
     const mockData = [
       { roleId: 1, roleName: '管理员' },
       { roleId: 2, roleName: '普通用户' },
-      { roleId: 3, roleName: '访客' },
+      { roleId: 3, roleName: '访客' }
     ];
     mock.onGet(`${BASE_URL}/system/role/list`).reply(200, mockData);
 
@@ -90,7 +89,7 @@ describe('fetchGetRoleDetail - 获取角色详情', () => {
       roleName: '管理员',
       roleKey: 'admin',
       dataScope: 1,
-      menuCheckStrictly: true,
+      menuCheckStrictly: true
     };
     mock.onGet(`${BASE_URL}/system/role/1`).reply(200, mockData);
 
@@ -122,7 +121,7 @@ describe('fetchCreateRole - 新增角色', () => {
       roleKey: 'complete',
       roleSort: 1,
       dataScope: DataScope.DEPT,
-      menuCheckStrictly: true,
+      menuCheckStrictly: true
     });
     expect(mock.history.post[0].data).toBeDefined();
   });
@@ -177,9 +176,7 @@ describe('fetchGetRoleMenuTreeSelect - 获取角色菜单权限', () => {
   it('should return menu tree select', async () => {
     const mockData = {
       checkedKeys: [1, 2, 3],
-      menus: [
-        { menuId: 1, menuName: '系统管理', children: [{ menuId: 2, menuName: '用户管理' }] },
-      ],
+      menus: [{ menuId: 1, menuName: '系统管理', children: [{ menuId: 2, menuName: '用户管理' }] }]
     };
     mock.onGet(`${BASE_URL}/system/menu/roleMenuTreeselect/1`).reply(200, mockData);
 
@@ -193,9 +190,9 @@ describe('fetchGetAssignUserList - 获取角色已分配用户列表', () => {
     const mockData = {
       rows: [
         { userId: 1, userName: '张三', deptName: '技术部' },
-        { userId: 2, userName: '李四', deptName: '技术部' },
+        { userId: 2, userName: '李四', deptName: '技术部' }
       ],
-      total: 2,
+      total: 2
     };
     mock.onGet(`${BASE_URL}/system/role/authUser/allocatedList`).reply(200, mockData);
 
@@ -231,9 +228,7 @@ describe('fetchGetRoleDeptTree - 获取角色部门树', () => {
   it('should return dept tree', async () => {
     const mockData = {
       checkedKeys: [1, 2],
-      depts: [
-        { deptId: 1, deptName: '总公司', children: [{ deptId: 2, deptName: '分公司' }] },
-      ],
+      depts: [{ deptId: 1, deptName: '总公司', children: [{ deptId: 2, deptName: '分公司' }] }]
     };
     mock.onGet(`${BASE_URL}/system/role/deptTree/1`).reply(200, mockData);
 
@@ -246,11 +241,13 @@ describe('fetchUpdateDataScope - 修改数据权限', () => {
   it('should update data scope successfully', async () => {
     mock.onPut(`${BASE_URL}/system/role/dataScope`).reply(200);
 
-    await expect(fetchUpdateDataScope({
-      roleId: 1,
-      dataScope: DataScope.DEPT_FOLLOWING,
-      deptIds: [1, 2, 3],
-    })).resolves.toBeDefined();
+    await expect(
+      fetchUpdateDataScope({
+        roleId: 1,
+        dataScope: DataScope.DEPT_FOLLOWING,
+        deptIds: [1, 2, 3]
+      })
+    ).resolves.toBeDefined();
   });
 
   it('should handle all data scope', async () => {
@@ -265,7 +262,7 @@ describe('fetchGetRoleOptionselect - 获取角色选择框列表', () => {
   it('should return role options', async () => {
     const mockData = [
       { roleId: 1, roleName: '管理员' },
-      { roleId: 2, roleName: '普通用户' },
+      { roleId: 2, roleName: '普通用户' }
     ];
     mock.onGet(`${BASE_URL}/system/role/optionselect`).reply(200, mockData);
 

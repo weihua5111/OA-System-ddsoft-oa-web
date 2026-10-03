@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 任务 Store - 向后兼容更名
  * @deprecated 请使用 @/store/modules/workflow/index 中的 useWorkflowStore
  * @date 2026-04-09

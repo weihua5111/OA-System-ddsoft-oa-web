@@ -3,13 +3,9 @@
  * 进度面板
  * FlowEngine Reborn 前端项目
  */
-import { ref, computed, onMounted } from 'vue';
-import { NCard, NSpin, NProgress, NGrid, NGi, NStatistic, NIcon, useMessage } from 'naive-ui';
-
-import {
-  AlertCircleOutline,
-  TimeOutline
-} from '@vicons/ionicons5';;;
+import { computed, onMounted, ref } from 'vue';
+import { NCard, NGi, NGrid, NIcon, NProgress, NSpin, NStatistic, useMessage } from 'naive-ui';
+import { AlertCircleOutline, TimeOutline } from '@vicons/ionicons5';
 import type { TaskStatistics } from '../../types';
 import { fetchTaskStatistics } from '../../api';
 
@@ -123,7 +119,7 @@ onMounted(() => {
             :percentage="Math.round((taskStats.completed / (taskStats.total || 1)) * 100)"
             :height="8"
             color="#52c41a"
-            :rail-color="'#f0f0f0'"
+            rail-color="#f0f0f0"
           />
         </div>
       </div>

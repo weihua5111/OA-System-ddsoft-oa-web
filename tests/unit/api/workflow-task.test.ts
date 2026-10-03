@@ -1,32 +1,32 @@
 /**
  * 流程任务 API 测试
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import MockAdapter from 'axios-mock-adapter';
 import axios from 'axios';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import MockAdapter from 'axios-mock-adapter';
 import {
-  fetchTaskCount,
-  fetchTodoTaskList,
-  fetchDoneTaskList,
+  fetchAddSign,
+  fetchApproveTask,
   fetchCcTaskList,
+  fetchClaimTask,
+  fetchCompleteTask,
+  fetchConfirmCc,
+  fetchDelegateTask,
+  fetchDeleteCc,
+  fetchDoneTaskList,
   fetchMyLaunchTaskList,
+  fetchNextSteps,
+  fetchRejectTask,
+  fetchRejectableSteps,
+  fetchRemoveSign,
+  fetchReturnTask,
+  fetchTaskCount,
   fetchTaskDetail,
   fetchTaskNodeUsers,
-  fetchCompleteTask,
-  fetchApproveTask,
-  fetchRejectTask,
-  fetchReturnTask,
-  fetchRejectableSteps,
+  fetchTodoTaskList,
   fetchTransferTask,
-  fetchDelegateTask,
-  fetchAddSign,
-  fetchRemoveSign,
-  fetchClaimTask,
   fetchUnclaimTask,
-  fetchNextSteps,
-  fetchWithdrawProcess,
-  fetchConfirmCc,
-  fetchDeleteCc
+  fetchWithdrawProcess
 } from '@/service/api/workflow/task';
 
 describe('流程任务 API', () => {
@@ -231,9 +231,7 @@ describe('流程任务 API', () => {
 
   describe('fetchNextSteps', () => {
     it('应正确获取下一步骤', async () => {
-      const mockData = [
-        { stepId: 'next1', stepName: '下一步' }
-      ];
+      const mockData = [{ stepId: 'next1', stepName: '下一步' }];
       mock.onGet('/workflow/task/task1/next-steps').reply(200, mockData);
       const result = await fetchNextSteps('task1');
       expect(result.data).toHaveLength(1);

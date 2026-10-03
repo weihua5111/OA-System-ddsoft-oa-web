@@ -1,28 +1,40 @@
-﻿<script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import { NForm, NFormItem, NInput, NSelect, NButton, NSpace, NAlert, NList, NListItem, NThing, NTag, useMessage } from 'naive-ui';
-
+<script setup lang="ts">
+import { onMounted, ref } from 'vue';
 import {
+  NAlert,
+  NButton,
+  NForm,
+  NFormItem,
+  NInput,
+  NList,
+  NListItem,
+  NSelect,
+  NSpace,
+  NTag,
+  NThing,
+  useMessage
+} from 'naive-ui';
+import {
+  type SchedulerTask,
+  fetchGetNextExecTimes,
   fetchSchedulerTaskDetail,
   fetchUpdateSchedulerTask,
-  fetchGetNextExecTimes,
-  fetchValidateCronExpression,
-  type SchedulerTask
+  fetchValidateCronExpression
 } from '@/service/api/monitor/scheduler';
 import { CRON_PRESETS } from '@/service/api/monitor/types';
 import { $t } from '@/locales';
-
-defineOptions({ name: 'SchedulerTaskTrigger' });
-
-interface Props {
-  taskId?: string | null;
-}
 
 const props = defineProps<Props>();
 
 const emit = defineEmits<{
   close: [];
 }>();
+
+defineOptions({ name: 'SchedulerTaskTrigger' });
+
+interface Props {
+  taskId?: string | null;
+}
 
 const message = useMessage();
 
@@ -79,7 +91,7 @@ async function validateCronExpression(cron: string) {
   }
 }
 
-function applyPreset(preset: typeof CRON_PRESETS[number]) {
+function applyPreset(preset: (typeof CRON_PRESETS)[number]) {
   formData.value.cronExpression = preset.value;
   validateCronExpression(preset.value);
 }
@@ -117,9 +129,7 @@ onMounted(() => {
 <template>
   <div class="h-full flex flex-col">
     <NAlert v-if="taskData" type="info" class="mb-16px">
-      <template #header>
-        当前任务: {{ taskData.taskName }}
-      </template>
+      <template #header>当前任务: {{ taskData.taskName }}</template>
       <template v-if="taskData.description">
         {{ taskData.description }}
       </template>
@@ -141,12 +151,7 @@ onMounted(() => {
       <NFormItem label="常用预设">
         <NSpace vertical>
           <NSpace>
-            <NButton
-              v-for="preset in CRON_PRESETS"
-              :key="preset.value"
-              size="small"
-              @click="applyPreset(preset)"
-            >
+            <NButton v-for="preset in CRON_PRESETS" :key="preset.value" size="small" @click="applyPreset(preset)">
               {{ preset.label }}
             </NButton>
           </NSpace>
@@ -174,7 +179,7 @@ onMounted(() => {
       </NFormItem>
     </NForm>
 
-    <div class="flex justify-end gap-12px pt-16px border-t border-gray-200">
+    <div class="flex justify-end gap-12px border-t border-gray-200 pt-16px">
       <NButton @click="handleClose">{{ $t('common.cancel') }}</NButton>
       <NButton type="primary" :loading="submitting" @click="handleSave">
         {{ $t('common.save') }}

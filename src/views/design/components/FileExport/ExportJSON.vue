@@ -1,34 +1,34 @@
-﻿<template>
+<script lang="ts" setup>
+import { onMounted, ref } from 'vue';
+import useCanvasExport from '@/views/design/hooks/useCanvasExport';
+
+const emit = defineEmits<{ (event: 'close'): void }>();
+
+// 20260328-陈伟华-延迟到 onMounted，避免 Pinia 未就绪
+let _getJSONData: () => string = () => '';
+let _exportJSON: () => void = () => {};
+
+onMounted(() => {
+  const ce = useCanvasExport();
+  _getJSONData = ce.getJSONData;
+  _exportJSON = ce.exportJSON;
+});
+
+const getJSONData = () => _getJSONData();
+const exportJSON = () => _exportJSON();
+</script>
+
+<template>
   <div class="export-json-dialog">
     <div class="preview">
       <pre>{{ getJSONData() }}</pre>
     </div>
     <div class="btns">
-      <el-button class="btn export" type="primary" @click="exportJSON()">导出 JSON</el-button>
-      <el-button class="btn close" @click="emit('close')">关闭</el-button>
+      <ElButton class="btn export" type="primary" @click="exportJSON()">导出 JSON</ElButton>
+      <ElButton class="btn close" @click="emit('close')">关闭</ElButton>
     </div>
   </div>
 </template>
-
-<script lang="ts" setup>
-import { ref, onMounted } from 'vue'
-import useCanvasExport from '@/views/design/hooks/useCanvasExport'
-
-const emit = defineEmits<{(event: 'close'): void}>()
-
-// 20260328-陈伟华-延迟到 onMounted，避免 Pinia 未就绪
-let _getJSONData: () => string = () => ''
-let _exportJSON: () => void = () => {}
-
-onMounted(() => {
-  const ce = useCanvasExport()
-  _getJSONData = ce.getJSONData
-  _exportJSON = ce.exportJSON
-})
-
-const getJSONData = () => _getJSONData()
-const exportJSON = () => _exportJSON()
-</script>
 
 <style lang="scss" scoped>
 .export-json-dialog {
@@ -76,6 +76,7 @@ const exportJSON = () => _exportJSON()
   background-color: #c1c1c1;
 }
 </style>
+
 <style>
 .preview svg {
   width: 100%;

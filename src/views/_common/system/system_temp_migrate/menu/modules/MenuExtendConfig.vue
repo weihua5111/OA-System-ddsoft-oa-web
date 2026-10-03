@@ -1,42 +1,12 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 菜单扩展配置面板组件
  * 支持：红标配置、右键菜单、更多菜单等
  */
 import { ref, watch } from 'vue';
-import { NFormItem, NSwitch, NInput, NInputNumber, NGrid, NFormItemGi, NAlert } from 'naive-ui';
-
+import { NAlert, NFormItem, NFormItemGi, NGrid, NInput, NInputNumber, NSwitch } from 'naive-ui';
 import { fetchGetMenuExtendConfig, fetchSaveMenuExtendConfig } from '@/service/api/system/menu-extend';
 import { $t } from '@/locales';
-
-defineOptions({
-  name: 'MenuExtendConfig'
-});
-
-interface Props {
-  menuId?: number;
-  modelValue?: MenuExtendConfig;
-}
-
-interface MenuExtendConfig {
-  // ========== 红标配置 ==========
-  /** 红标开启?*/
-  badgeEnabled?: boolean;
-  /** 红标URL */
-  badgeUrl?: string;
-  /** 刷新间隔(秒) */
-  badgeRefreshInterval?: number;
-  /** 红标格式 */
-  badgeFormat?: string;
-  // ========== 右键菜单 ==========
-  /** 右键菜单ID */
-  contextMenuId?: number;
-  // ========== 更多菜单 ==========
-  /** 更多菜单开启?*/
-  moreEnabled?: boolean;
-  /** 更多样式: 0-默认 1-自定义*/
-  moreStyle?: number;
-}
 
 const props = withDefaults(defineProps<Props>(), {
   menuId: undefined,
@@ -55,6 +25,35 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: MenuExtendConfig): void;
   (e: 'change', value: MenuExtendConfig): void;
 }>();
+
+defineOptions({
+  name: 'MenuExtendConfig'
+});
+
+interface Props {
+  menuId?: number;
+  modelValue?: MenuExtendConfig;
+}
+
+interface MenuExtendConfig {
+  // ========== 红标配置 ==========
+  /** 红标开启? */
+  badgeEnabled?: boolean;
+  /** 红标URL */
+  badgeUrl?: string;
+  /** 刷新间隔(秒) */
+  badgeRefreshInterval?: number;
+  /** 红标格式 */
+  badgeFormat?: string;
+  // ========== 右键菜单 ==========
+  /** 右键菜单ID */
+  contextMenuId?: number;
+  // ========== 更多菜单 ==========
+  /** 更多菜单开启? */
+  moreEnabled?: boolean;
+  /** 更多样式: 0-默认 1-自定义 */
+  moreStyle?: number;
+}
 
 const localConfig = ref<MenuExtendConfig>({
   badgeEnabled: false,
@@ -162,14 +161,12 @@ defineExpose({
           />
         </NFormItemGi>
 
-        <NFormItemGi v-if="localConfig.badgeEnabled" :span="1" :label="$t('page.system.menu.extend.badgeRefreshInterval')">
-          <NInputNumber
-            v-model:value="localConfig.badgeRefreshInterval"
-            :min="5"
-            :max="3600"
-            :step="5"
-            class="w-full"
-          >
+        <NFormItemGi
+          v-if="localConfig.badgeEnabled"
+          :span="1"
+          :label="$t('page.system.menu.extend.badgeRefreshInterval')"
+        >
+          <NInputNumber v-model:value="localConfig.badgeRefreshInterval" :min="5" :max="3600" :step="5" class="w-full">
             <template #suffix>{{ $t('page.system.menu.extend.seconds') }}</template>
           </NInputNumber>
         </NFormItemGi>
@@ -209,11 +206,7 @@ defineExpose({
         </NFormItemGi>
 
         <NFormItemGi v-if="localConfig.moreEnabled" :span="2" :label="$t('page.system.menu.extend.moreStyle')">
-          <NSwitch
-            v-model:value="localConfig.moreStyle"
-            :checked-value="1"
-            :unchecked-value="0"
-          />
+          <NSwitch v-model:value="localConfig.moreStyle" :checked-value="1" :unchecked-value="0" />
           <span class="ml-8px">{{ localConfig.moreStyle === 1 ? '自定义' : '默认' }}</span>
         </NFormItemGi>
       </NGrid>

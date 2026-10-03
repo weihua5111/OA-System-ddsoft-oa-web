@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 性能监控模块 - 类型定义
  * @description 系统性能监控相关类型定义
  */
@@ -326,7 +326,7 @@ export interface DruidApiResponse {
   Message?: string;
   /** 数据内容 */
   Content?: DruidPoolData[];
-};
+}
 
 /** Actuator指标响应 */
 export interface ActuatorMetricResponse {

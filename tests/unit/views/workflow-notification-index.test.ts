@@ -4,17 +4,15 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
   fetchNotificationList: vi.fn(),
-  fetchMarkAsRead: vi.fn(),
+  fetchMarkAsRead: vi.fn()
 }));
 
-const routes = [
-  { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-];
+const routes = [{ path: '/', name: 'home', component: { template: '<div>Home</div>' } }];
 
 describe('Workflow Notification - 消息加载测试', () => {
   let router: ReturnType<typeof createRouter>;
@@ -30,8 +28,8 @@ describe('Workflow Notification - 消息加载测试', () => {
       code: 200,
       data: [
         { id: '1', title: '审批通知', type: 'approval', isRead: false },
-        { id: '2', title: '抄送通知', type: 'cc', isRead: true },
-      ],
+        { id: '2', title: '抄送通知', type: 'cc', isRead: true }
+      ]
     });
 
     const result = await fetchNotificationList();
@@ -50,11 +48,7 @@ describe('Workflow Notification - 已读功能测试', () => {
   });
 
   it('应正确统计未读数', () => {
-    const notifications = [
-      { isRead: false },
-      { isRead: true },
-      { isRead: false },
-    ];
+    const notifications = [{ isRead: false }, { isRead: true }, { isRead: false }];
     const unreadCount = notifications.filter(n => !n.isRead).length;
     expect(unreadCount).toBe(2);
   });
@@ -65,7 +59,7 @@ describe('Workflow Notification - 消息类型测试', () => {
     const typeMap: Record<string, { label: string; icon: string }> = {
       approval: { label: '审批', icon: 'check' },
       cc: { label: '抄送', icon: 'copy' },
-      urgency: { label: '催办', icon: 'bell' },
+      urgency: { label: '催办', icon: 'bell' }
     };
     expect(typeMap.approval.label).toBe('审批');
   });

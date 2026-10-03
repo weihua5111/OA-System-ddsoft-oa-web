@@ -1,90 +1,19 @@
-<template>
-  <div class="process-market-container">
-    <!-- 顶部搜索 -->
-    <n-card class="search-card" :bordered="false">
-      <n-input-group>
-        <n-input
-          v-model:value="searchKeyword"
-          placeholder="搜索流程名称..."
-          clearable
-          @keyup.enter="handleSearch"
-        />
-        <n-button type="primary" @click="handleSearch">
-          <!-- 修复：正确闭合图标插槽，避免按钮模板编译失败 -->
-          <template #icon><n-icon aria-hidden="true"><SearchIcon /></n-icon></template>
-          搜索
-        </n-button>
-      </n-input-group>
-
-      <!-- 流程分类 -->
-      <div class="category-tags">
-        <n-tag
-          v-for="cat in categoryList"
-          :key="cat.value"
-          :type="selectedCategory === cat.value ? 'primary' : 'default'"
-          checkable
-          @update:checked="handleCategoryChange(cat.value)"
-        >
-          {{ cat.label }}
-        </n-tag>
-      </div>
-    </n-card>
-
-    <!-- 流程模板网格 -->
-    <n-grid :cols="4" :x-gap="16" :y-gap="16" class="process-grid">
-      <n-gi v-for="process in processList" :key="process.id">
-        <n-card class="process-card" hoverable @click="goToDetail(process.id)">
-          <div class="process-icon">{{ process.icon }}</div>
-          <div class="process-name">{{ process.name }}</div>
-          <div class="process-industry">
-            <n-tag type="info" size="small">{{ process.industry }}</n-tag>
-          </div>
-          <div class="process-meta">
-            <span class="meta-item">
-              <!-- 修复：使用已导入的 PascalCase 图标组件，避免模板解析异常 -->
-              <n-icon size="14" aria-hidden="true"><NodesIcon /></n-icon>
-              {{ process.nodeCount }} 节点
-            </span>
-            <span class="meta-item">
-              <!-- 修复：使用已导入的 PascalCase 图标组件，避免模板解析异常 -->
-              <n-icon size="14" aria-hidden="true"><PeopleIcon /></n-icon>
-              {{ process.usageCount }} 使用
-            </span>
-          </div>
-          <div class="process-footer">
-            <n-button type="primary" size="small" @click.stop="useProcess(process)">
-              立即使用
-            </n-button>
-            <n-button size="small" @click.stop="handleFavorite(process)">
-              <!-- 修复：正确闭合图标插槽并使用已导入图标组件 -->
-              <template #icon><n-icon aria-hidden="true"><HeartIcon /></n-icon></template>
-            </n-button>
-          </div>
-        </n-card>
-      </n-gi>
-    </n-grid>
-
-    <!-- 空状态 -->
-    <n-empty v-if="processList.length === 0" description="暂无流程模板" class="empty-state" />
-
-    <!-- 分页 -->
-    <div class="pagination-wrapper" v-if="processList.length > 0">
-      <n-pagination
-        v-model:page="pageNo"
-        :page-size="pageSize"
-        :item-count="totalCount"
-        show-quick-jumper
-        @update:page="handlePageChange"
-      />
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NInput, NInputGroup, NButton, NIcon, NGrid, NGi, NTag, NPagination, NEmpty, useMessage } from 'naive-ui';
-
+import {
+  NButton,
+  NCard,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NPagination,
+  NTag,
+  useMessage
+} from 'naive-ui';
 
 const router = useRouter();
 const message = useMessage();
@@ -106,7 +35,7 @@ const mockProcesses = [
   { id: 'p5', name: '入职办理流程', icon: '👤', industry: '人事', nodeCount: 9, usageCount: 789 },
   { id: 'p6', name: '项目立项流程', icon: '📋', industry: '项目', nodeCount: 10, usageCount: 543 },
   { id: 'p7', name: '用车申请流程', icon: '🚗', industry: '行政', nodeCount: 4, usageCount: 876 },
-  { id: 'p8', name: '会议申请流程', icon: '🏢', industry: '行政', nodeCount: 3, usageCount: 1098 },
+  { id: 'p8', name: '会议申请流程', icon: '🏢', industry: '行政', nodeCount: 3, usageCount: 1098 }
 ];
 
 const searchKeyword = ref('');
@@ -162,6 +91,85 @@ onMounted(() => {
 });
 </script>
 
+<template>
+  <div class="process-market-container">
+    <!-- 顶部搜索 -->
+    <NCard class="search-card" :bordered="false">
+      <NInputGroup>
+        <NInput v-model:value="searchKeyword" placeholder="搜索流程名称..." clearable @keyup.enter="handleSearch" />
+        <NButton type="primary" @click="handleSearch">
+          <!-- 修复：正确闭合图标插槽，避免按钮模板编译失败 -->
+          <template #icon>
+            <NIcon aria-hidden="true"><SearchIcon /></NIcon>
+          </template>
+          搜索
+        </NButton>
+      </NInputGroup>
+
+      <!-- 流程分类 -->
+      <div class="category-tags">
+        <NTag
+          v-for="cat in categoryList"
+          :key="cat.value"
+          :type="selectedCategory === cat.value ? 'primary' : 'default'"
+          checkable
+          @update:checked="handleCategoryChange(cat.value)"
+        >
+          {{ cat.label }}
+        </NTag>
+      </div>
+    </NCard>
+
+    <!-- 流程模板网格 -->
+    <NGrid :cols="4" :x-gap="16" :y-gap="16" class="process-grid">
+      <NGi v-for="process in processList" :key="process.id">
+        <NCard class="process-card" hoverable @click="goToDetail(process.id)">
+          <div class="process-icon">{{ process.icon }}</div>
+          <div class="process-name">{{ process.name }}</div>
+          <div class="process-industry">
+            <NTag type="info" size="small">{{ process.industry }}</NTag>
+          </div>
+          <div class="process-meta">
+            <span class="meta-item">
+              <!-- 修复：使用已导入的 PascalCase 图标组件，避免模板解析异常 -->
+              <NIcon size="14" aria-hidden="true"><NodesIcon /></NIcon>
+              {{ process.nodeCount }} 节点
+            </span>
+            <span class="meta-item">
+              <!-- 修复：使用已导入的 PascalCase 图标组件，避免模板解析异常 -->
+              <NIcon size="14" aria-hidden="true"><PeopleIcon /></NIcon>
+              {{ process.usageCount }} 使用
+            </span>
+          </div>
+          <div class="process-footer">
+            <NButton type="primary" size="small" @click.stop="useProcess(process)">立即使用</NButton>
+            <NButton size="small" @click.stop="handleFavorite(process)">
+              <!-- 修复：正确闭合图标插槽并使用已导入图标组件 -->
+              <template #icon>
+                <NIcon aria-hidden="true"><HeartIcon /></NIcon>
+              </template>
+            </NButton>
+          </div>
+        </NCard>
+      </NGi>
+    </NGrid>
+
+    <!-- 空状态 -->
+    <NEmpty v-if="processList.length === 0" description="暂无流程模板" class="empty-state" />
+
+    <!-- 分页 -->
+    <div v-if="processList.length > 0" class="pagination-wrapper">
+      <NPagination
+        v-model:page="pageNo"
+        :page-size="pageSize"
+        :item-count="totalCount"
+        show-quick-jumper
+        @update:page="handlePageChange"
+      />
+    </div>
+  </div>
+</template>
+
 <style scoped>
 .process-market-container {
   padding: 20px;
@@ -187,7 +195,9 @@ onMounted(() => {
 .process-card {
   border-radius: 12px;
   cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
 }
 
 .process-card:hover {

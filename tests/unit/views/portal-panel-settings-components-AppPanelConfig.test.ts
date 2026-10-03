@@ -2,8 +2,8 @@
  * 应用面板配置 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
 import AppPanelConfig from '@/views/portal/panel-settings/components/AppPanelConfig.vue';
 
 describe('AppPanelConfig - 页面加载', () => {

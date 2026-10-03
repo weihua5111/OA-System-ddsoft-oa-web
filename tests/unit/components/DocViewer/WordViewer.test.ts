@@ -2,9 +2,11 @@
  * WordViewer Word文档预览组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
 import { nextTick } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import WordViewer from '@/components/DocViewer/WordViewer.vue';
 
 // Mock fetch globally to prevent network errors during loadWord on mount
 const mockFetch = vi.fn(() =>
@@ -25,7 +27,8 @@ vi.mock('naive-ui', () => ({
   NSpin: {
     name: 'NSpin',
     props: ['show', 'description'],
-    template: '<div class="n-spin" :class="{ loading: show }"><slot v-if="!show" /><span v-if="show && description">{{ description }}</span></div>'
+    template:
+      '<div class="n-spin" :class="{ loading: show }"><slot v-if="!show" /><span v-if="show && description">{{ description }}</span></div>'
   },
   NEmpty: {
     name: 'NEmpty',
@@ -51,14 +54,14 @@ vi.mock('naive-ui', () => ({
 
 vi.mock('mammoth', () => ({
   default: {
-    convertToHtml: vi.fn(() => Promise.resolve({
-      value: '<p>Converted HTML content</p>',
-      messages: []
-    }))
+    convertToHtml: vi.fn(() =>
+      Promise.resolve({
+        value: '<p>Converted HTML content</p>',
+        messages: []
+      })
+    )
   }
 }));
-
-import WordViewer from '@/components/DocViewer/WordViewer.vue';
 
 const createWrapper = (props = {}) => {
   return mount(WordViewer, {

@@ -1,7 +1,9 @@
-﻿<script lang="ts" setup>
+<script lang="ts" setup>
 import { computed } from 'vue';
 import { useRouterPush } from '@/hooks/common/router';
 import { $t } from '@/locales';
+
+const props = defineProps<Props>();
 
 defineOptions({ name: 'ExceptionBase' });
 
@@ -17,8 +19,6 @@ interface Props {
    */
   type: ExceptionType;
 }
-
-const props = defineProps<Props>();
 
 const { routerPushByKey } = useRouterPush();
 

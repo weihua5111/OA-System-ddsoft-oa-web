@@ -1,29 +1,7 @@
-<template>
-  <div
-    class="context-menu"
-    :style="menuStyle"
-    @click.stop
-    @contextmenu.prevent.stop
-  >
-    <div class="menu-item" @click="handleAddFolder" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-      <n-icon aria-hidden="true"><Icon icon="ion:-folder-add" aria-hidden="true" /></n-icon>
-      <span>新建文件夹</span>
-    </div>
-    
-    <n-divider />
-    
-    <div class="menu-item" @click="handleRecyclerClear" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-      <n-icon aria-hidden="true"><Icon icon="ion:-trash" aria-hidden="true" /></n-icon>
-      <span>清空回收站</span>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { computed } from 'vue';
-import { NIcon, NDivider } from 'naive-ui';
-
-import { Icon } from '@iconify/vue';;
+import { NDivider, NIcon } from 'naive-ui';
+import { Icon } from '@iconify/vue';
 import { useFileStore } from '@/store/modules/file';
 
 const emit = defineEmits<{
@@ -42,18 +20,18 @@ const menuStyle = computed(() => {
   const status = contextMenuShowClickStatus.value;
   const boxHeight = 150;
   const boxWidth = 180;
-  
+
   let top = status.pageY;
   let left = status.pageX;
-  
+
   if (window.innerHeight - status.pageY < boxHeight) {
     top = status.pageY - boxHeight;
   }
-  
+
   if (window.innerWidth - status.pageX < boxWidth) {
     left = status.pageX - boxWidth;
   }
-  
+
   return {
     top: `${top}px`,
     left: `${left}px`
@@ -71,6 +49,36 @@ function handleRecyclerClear() {
 }
 </script>
 
+<template>
+  <div class="context-menu" :style="menuStyle" @click.stop @contextmenu.prevent.stop>
+    <div
+      class="menu-item"
+      role="button"
+      tabindex="0"
+      @click="handleAddFolder"
+      @keydown.enter.prevent="$event.currentTarget?.click()"
+      @keydown.space.prevent="$event.currentTarget?.click()"
+    >
+      <NIcon aria-hidden="true"><Icon icon="ion:-folder-add" aria-hidden="true" /></NIcon>
+      <span>新建文件夹</span>
+    </div>
+
+    <NDivider />
+
+    <div
+      class="menu-item"
+      role="button"
+      tabindex="0"
+      @click="handleRecyclerClear"
+      @keydown.enter.prevent="$event.currentTarget?.click()"
+      @keydown.space.prevent="$event.currentTarget?.click()"
+    >
+      <NIcon aria-hidden="true"><Icon icon="ion:-trash" aria-hidden="true" /></NIcon>
+      <span>清空回收站</span>
+    </div>
+  </div>
+</template>
+
 <style scoped>
 .context-menu {
   position: fixed;
@@ -78,7 +86,9 @@ function handleRecyclerClear() {
   background: rgba(255, 255, 255, 0.95);
   backdrop-filter: saturate(180%) blur(20px);
   border-radius: 10px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15), 0 0 0 0.5px rgba(0, 0, 0, 0.1);
+  box-shadow:
+    0 10px 40px rgba(0, 0, 0, 0.15),
+    0 0 0 0.5px rgba(0, 0, 0, 0.1);
   padding: 5px;
   min-width: 180px;
   user-select: none;

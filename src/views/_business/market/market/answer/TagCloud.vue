@@ -1,45 +1,17 @@
-<template>
-  <div class="tag-cloud">
-    <div class="tags-wrapper">
-      <div
-        v-for="(tag, index) in tags"
-        :key="index"
-        :class="['tag-item', `heat-${getTagHeat(index)}`]"
-        :style="{ fontSize: getTagSize(index) + 'px' }"
-        @click="handleTagClick(tag)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <span class="tag-name">{{ tag }}</span>
-        <span class="tag-count" v-if="showCount">{{ getTagCount(index) }}</span>
-      </div>
-    </div>
-    <div class="tag-legend" v-if="showLegend">
-      <span class="legend-item">
-        <span class="legend-dot heat-high"></span>
-        热门
-      </span>
-      <span class="legend-item">
-        <span class="legend-dot heat-medium"></span>
-        一般
-      </span>
-      <span class="legend-item">
-        <span class="legend-dot heat-low"></span>
-        冷门
-      </span>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-const props = withDefaults(defineProps<{
-  tags: string[];
-  showCount?: boolean;
-  showLegend?: boolean;
-  counts?: Record<string, number>;
-}>(), {
-  showCount: false,
-  showLegend: false,
-  counts: () => ({})
-});
+const props = withDefaults(
+  defineProps<{
+    tags: string[];
+    showCount?: boolean;
+    showLegend?: boolean;
+    counts?: Record<string, number>;
+  }>(),
+  {
+    showCount: false,
+    showLegend: false,
+    counts: () => ({})
+  }
+);
 
 const emit = defineEmits(['tag-click']);
 
@@ -74,6 +46,42 @@ const handleTagClick = (tag: string) => {
 };
 </script>
 
+<template>
+  <div class="tag-cloud">
+    <div class="tags-wrapper">
+      <div
+        v-for="(tag, index) in tags"
+        :key="index"
+        class="tag-item"
+        :class="[`heat-${getTagHeat(index)}`]"
+        :style="{ fontSize: getTagSize(index) + 'px' }"
+        role="button"
+        tabindex="0"
+        @click="handleTagClick(tag)"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        <span class="tag-name">{{ tag }}</span>
+        <span v-if="showCount" class="tag-count">{{ getTagCount(index) }}</span>
+      </div>
+    </div>
+    <div v-if="showLegend" class="tag-legend">
+      <span class="legend-item">
+        <span class="legend-dot heat-high"></span>
+        热门
+      </span>
+      <span class="legend-item">
+        <span class="legend-dot heat-medium"></span>
+        一般
+      </span>
+      <span class="legend-item">
+        <span class="legend-dot heat-low"></span>
+        冷门
+      </span>
+    </div>
+  </div>
+</template>
+
 <style scoped>
 .tag-cloud {
   padding: 8px 0;
@@ -93,7 +101,13 @@ const handleTagClick = (tag: string) => {
   padding: 6px 12px;
   border-radius: 16px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   background: var(--hover-bg-color);
 }
 

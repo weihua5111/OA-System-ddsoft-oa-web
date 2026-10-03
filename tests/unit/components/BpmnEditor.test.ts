@@ -2,9 +2,11 @@
  * BpmnEditor 组件单元测试
  * @description BPMN流程编辑器组件测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
 import { nextTick } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import BpmnEditor from '@/components/workflow/BpmnEditor.vue';
 
 vi.mock('bpmn-js/lib/Modeler', () => ({
   default: vi.fn(() => ({
@@ -34,8 +36,6 @@ vi.mock('@iconify/vue', () => ({
   Icon: { name: 'Icon', props: ['icon'], template: '<span class="icon">{{ icon }}</span>' }
 }));
 
-import BpmnEditor from '@/components/workflow/BpmnEditor.vue';
-
 describe('BpmnEditor 组件测试', () => {
   let wrapper: VueWrapper<any>;
 
@@ -53,7 +53,10 @@ describe('BpmnEditor 组件测试', () => {
       },
       global: {
         stubs: {
-          'n-button': { template: '<button class="n-button"><slot /></button>', props: ['type', 'size', 'quaternary', 'disabled'] },
+          'n-button': {
+            template: '<button class="n-button"><slot /></button>',
+            props: ['type', 'size', 'quaternary', 'disabled']
+          },
           'n-button-group': { template: '<div class="n-button-group"><slot /></div>' },
           'n-space': { template: '<div class="n-space"><slot /></div>', props: ['size', 'align'] },
           'n-tooltip': { template: '<div class="n-tooltip"><slot /></div>' },

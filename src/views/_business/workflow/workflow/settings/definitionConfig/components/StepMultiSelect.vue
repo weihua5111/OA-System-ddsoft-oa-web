@@ -11,9 +11,8 @@
     - 父组件完全不参与 v-model → 不会出现 prop 流回覆盖内部状态的问题
 -->
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
-import { NPopover, NTag, NCheckbox, NCheckboxGroup, NScrollbar, NEmpty, NInput, NIcon } from 'naive-ui';
-
+import { computed, ref, watch } from 'vue';
+import { NCheckbox, NCheckboxGroup, NEmpty, NIcon, NInput, NPopover, NScrollbar, NTag } from 'naive-ui';
 
 interface StepOption {
   label: string;
@@ -51,8 +50,10 @@ const filterText = ref('');
 const filteredOptions = computed(() => {
   const kw = filterText.value.trim().toLowerCase();
   if (!kw) return props.options || [];
-  return (props.options || []).filter((o) =>
-    String(o.label || '').toLowerCase().includes(kw)
+  return (props.options || []).filter(o =>
+    String(o.label || '')
+      .toLowerCase()
+      .includes(kw)
   );
 });
 
@@ -83,7 +84,7 @@ const selectedItems = computed(() => {
 
 const summaryText = computed(() => {
   if (!selectedItems.value.length) return '';
-  const labels = selectedItems.value.map((s) => s.label);
+  const labels = selectedItems.value.map(s => s.label);
   if (labels.length <= 2) return labels.join('、');
   return `${labels.slice(0, 2).join('、')} 等 ${labels.length} 项`;
 });
@@ -110,7 +111,7 @@ function removeTag(value: string, e?: Event) {
   if (e) e.stopPropagation();
   emit(
     'update:value',
-    (props.value || []).filter((v) => v !== value)
+    (props.value || []).filter(v => v !== value)
   );
 }
 
@@ -122,24 +123,27 @@ function clearAll(e?: Event) {
 function selectAll() {
   emit(
     'update:value',
-    (props.options || []).map((o) => o.value)
+    (props.options || []).map(o => o.value)
   );
 }
 
 function invert() {
-  const all = (props.options || []).map((o) => o.value);
+  const all = (props.options || []).map(o => o.value);
   const current = new Set(props.value || []);
-  emit('update:value', all.filter((v) => !current.has(v)));
+  emit(
+    'update:value',
+    all.filter(v => !current.has(v))
+  );
 }
 
 // 关闭弹层时清空搜索框，避免下次打开残留
-watch(showPopover, (v) => {
+watch(showPopover, v => {
   if (!v) filterText.value = '';
 });
 </script>
 
 <template>
-  <div class="step-multi-select" v-if="visible" @click.stop>
+  <div v-if="visible" class="step-multi-select" @click.stop>
     <NPopover
       v-model:show="showPopover"
       trigger="click"
@@ -150,10 +154,7 @@ watch(showPopover, (v) => {
       :overlap="false"
     >
       <template #trigger>
-        <div
-          class="step-multi-select-trigger"
-          :class="{ 'is-active': showPopover, 'is-empty': !selectedItems.length }"
-        >
+        <div class="step-multi-select-trigger" :class="{ 'is-active': showPopover, 'is-empty': !selectedItems.length }">
           <div class="trigger-content">
             <template v-if="selectedItems.length">
               <NTag
@@ -162,8 +163,8 @@ watch(showPopover, (v) => {
                 type="info"
                 size="small"
                 closable
-                @close="(e: MouseEvent) => removeTag(String(item.value), e)"
                 style="margin: 2px"
+                @close="(e: MouseEvent) => removeTag(String(item.value), e)"
               >
                 {{ item.label }}
               </NTag>
@@ -175,8 +176,14 @@ watch(showPopover, (v) => {
               v-if="selectedItems.length"
               class="trigger-clear"
               title="清空"
+              role="button"
+              tabindex="0"
               @click.stop="clearAll"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">×</span>
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              ×
+            </span>
             <span class="trigger-arrow" :class="{ 'is-open': showPopover }">▾</span>
           </div>
         </div>
@@ -184,12 +191,7 @@ watch(showPopover, (v) => {
 
       <div class="step-multi-select-popover">
         <div class="popover-header">
-          <NInput
-            v-model:value="filterText"
-            placeholder="搜索步骤名称"
-            size="small"
-            clearable
-          />
+          <NInput v-model:value="filterText" placeholder="搜索步骤名称" size="small" clearable />
           <div class="popover-actions">
             <a class="link" @click="selectAll">全选</a>
             <a class="link" @click="invert">反选</a>
@@ -202,27 +204,25 @@ watch(showPopover, (v) => {
             <NEmpty description="无匹配步骤" />
           </div>
           <ul v-else class="step-list">
-              <li
-                v-for="opt in filteredOptions"
-                :key="String(opt.value)"
-                class="step-item"
-                :class="{ 'is-selected': (value || []).map(extractId).includes(extractId(opt.value)) }"
-                @click.prevent="toggle(opt.value)"
-              >
-                <NCheckbox
-                  :checked="(value || []).map(extractId).includes(extractId(opt.value))"
-                  @update:checked="toggle(opt.value)"
-                  @click.stop
-                />
+            <li
+              v-for="opt in filteredOptions"
+              :key="String(opt.value)"
+              class="step-item"
+              :class="{ 'is-selected': (value || []).map(extractId).includes(extractId(opt.value)) }"
+              @click.prevent="toggle(opt.value)"
+            >
+              <NCheckbox
+                :checked="(value || []).map(extractId).includes(extractId(opt.value))"
+                @update:checked="toggle(opt.value)"
+                @click.stop
+              />
               <span class="step-label">{{ opt.label }}</span>
             </li>
           </ul>
         </NScrollbar>
 
         <div class="popover-footer">
-          <span class="footer-text">
-            已选 {{ selectedItems.length }} / {{ (options || []).length }}
-          </span>
+          <span class="footer-text">已选 {{ selectedItems.length }} / {{ (options || []).length }}</span>
           <a class="link primary" @click="showPopover = false">关闭</a>
         </div>
       </div>

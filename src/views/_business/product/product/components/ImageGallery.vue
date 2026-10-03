@@ -1,114 +1,6 @@
-<template>
-  <div class="image-gallery">
-    <n-space vertical>
-      <n-text depth="3" style="font-size: 12px">
-        {{ tipText }}
-      </n-text>
-      <n-grid :cols="columns" :x-gap="12" :y-gap="12">
-        <n-gi v-for="(image, index) in imageList" :key="index">
-          <div class="image-item" :class="{ 'is-cover': index === 0 && enableCover }">
-            <n-image
-              :src="getImageUrl(image)"
-              object-fit="cover"
-              class="image-preview"
-              :preview-src-list="previewList"
-              :preview-disabled="!enablePreview"
-            />
-            <div class="image-actions">
-              <n-tooltip v-if="enableCover" trigger="hover">
-                <template #trigger>
-                  <n-button
-                    size="tiny"
-                    quaternary
-                    circle
-                    :type="index === 0 ? 'warning' : 'default'"
-                    @click="handleSetCover(index)"
-                  >
-                    <template #icon>
-                      <n-icon aria-hidden="true"><star-icon /></n-icon>
-                    </template>
-                  </n-button>
-                </template>
-                {{ index === 0 ? '已是封面' : '设为封面' }}
-              </n-tooltip>
-              <n-tooltip trigger="hover">
-                <template #trigger>
-                  <n-button size="tiny" quaternary circle type="default" @click="handleMoveLeft(index)" :disabled="index === 0">
-                    <template #icon>
-                      <n-icon aria-hidden="true"><arrow-back-icon /></n-icon>
-                    </template>
-                  </n-button>
-                </template>
-                左移
-              </n-tooltip>
-              <n-tooltip trigger="hover">
-                <template #trigger>
-                  <n-button size="tiny" quaternary circle type="default" @click="handleMoveRight(index)" :disabled="index === imageList.length - 1">
-                    <template #icon>
-                      <n-icon aria-hidden="true"><arrow-forward-icon /></n-icon>
-                    </template>
-                  </n-button>
-                </template>
-                右移
-              </n-tooltip>
-              <n-tooltip trigger="hover">
-                <template #trigger>
-                  <n-button size="tiny" quaternary circle type="error" @click="handleRemove(index)">
-                    <template #icon>
-                      <n-icon aria-hidden="true"><close-icon /></n-icon>
-                    </template>
-                  </n-button>
-                </template>
-                删除
-              </n-tooltip>
-            </div>
-            <n-badge v-if="index === 0 && enableCover" value="封面" class="cover-badge" />
-          </div>
-        </n-gi>
-
-        <!-- 上传按钮 -->
-        <n-gi v-if="imageList.length < maxCount">
-          <div class="upload-trigger" @click="handleUploadClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <n-icon size="32" color="#999" aria-hidden="true"><add-icon /></n-icon>
-            <n-text depth="3" style="margin-top: 8px">上传图片</n-text>
-          </div>
-        </n-gi>
-      </n-grid>
-
-      <n-text depth="3" style="font-size: 12px">
-        已上传 {{ imageList.length }}/{{ maxCount }} 张{{ sizeTip }}
-      </n-text>
-    </n-space>
-
-    <!-- 隐藏的文件输入 -->
-    <input
-      ref="fileInputRef"
-      type="file"
-      accept="image/*"
-      multiple
-      style="display: none"
-      @change="handleFileChange"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
-import { NSpace, NText, NGrid, NGi, NImage, NButton, NIcon, NTooltip, NBadge, useMessage } from 'naive-ui';
-
-
-defineOptions({
-  name: 'ImageGallery'
-});
-
-interface Props {
-  modelValue?: string[];
-  maxCount?: number;
-  enableCover?: boolean;
-  enablePreview?: boolean;
-  sizeTip?: string;
-  tipText?: string;
-}
+import { computed, ref, watch } from 'vue';
+import { NBadge, NButton, NGi, NGrid, NIcon, NImage, NSpace, NText, NTooltip, useMessage } from 'naive-ui';
 
 const props = withDefaults(defineProps<Props>(), {
   modelValue: () => [],
@@ -123,6 +15,19 @@ const emit = defineEmits<{
   'update:modelValue': [value: string[]];
 }>();
 
+defineOptions({
+  name: 'ImageGallery'
+});
+
+interface Props {
+  modelValue?: string[];
+  maxCount?: number;
+  enableCover?: boolean;
+  enablePreview?: boolean;
+  sizeTip?: string;
+  tipText?: string;
+}
+
 const message = useMessage();
 const fileInputRef = ref<HTMLInputElement | null>(null);
 const imageList = ref<string[]>([]);
@@ -135,9 +40,13 @@ const columns = computed(() => {
 
 const previewList = computed(() => imageList.value.map(getImageUrl));
 
-watch(() => props.modelValue, (val) => {
-  imageList.value = val || [];
-}, { immediate: true });
+watch(
+  () => props.modelValue,
+  val => {
+    imageList.value = val || [];
+  },
+  { immediate: true }
+);
 
 function getImageUrl(url: string): string {
   if (!url) return '';
@@ -237,6 +146,112 @@ function handleRemove(index: number) {
 }
 </script>
 
+<template>
+  <div class="image-gallery">
+    <NSpace vertical>
+      <NText depth="3" style="font-size: 12px">
+        {{ tipText }}
+      </NText>
+      <NGrid :cols="columns" :x-gap="12" :y-gap="12">
+        <NGi v-for="(image, index) in imageList" :key="index">
+          <div class="image-item" :class="{ 'is-cover': index === 0 && enableCover }">
+            <NImage
+              :src="getImageUrl(image)"
+              object-fit="cover"
+              class="image-preview"
+              :preview-src-list="previewList"
+              :preview-disabled="!enablePreview"
+            />
+            <div class="image-actions">
+              <NTooltip v-if="enableCover" trigger="hover">
+                <template #trigger>
+                  <NButton
+                    size="tiny"
+                    quaternary
+                    circle
+                    :type="index === 0 ? 'warning' : 'default'"
+                    @click="handleSetCover(index)"
+                  >
+                    <template #icon>
+                      <NIcon aria-hidden="true"><StarIcon /></NIcon>
+                    </template>
+                  </NButton>
+                </template>
+                {{ index === 0 ? '已是封面' : '设为封面' }}
+              </NTooltip>
+              <NTooltip trigger="hover">
+                <template #trigger>
+                  <NButton
+                    size="tiny"
+                    quaternary
+                    circle
+                    type="default"
+                    :disabled="index === 0"
+                    @click="handleMoveLeft(index)"
+                  >
+                    <template #icon>
+                      <NIcon aria-hidden="true"><ArrowBackIcon /></NIcon>
+                    </template>
+                  </NButton>
+                </template>
+                左移
+              </NTooltip>
+              <NTooltip trigger="hover">
+                <template #trigger>
+                  <NButton
+                    size="tiny"
+                    quaternary
+                    circle
+                    type="default"
+                    :disabled="index === imageList.length - 1"
+                    @click="handleMoveRight(index)"
+                  >
+                    <template #icon>
+                      <NIcon aria-hidden="true"><ArrowForwardIcon /></NIcon>
+                    </template>
+                  </NButton>
+                </template>
+                右移
+              </NTooltip>
+              <NTooltip trigger="hover">
+                <template #trigger>
+                  <NButton size="tiny" quaternary circle type="error" @click="handleRemove(index)">
+                    <template #icon>
+                      <NIcon aria-hidden="true"><CloseIcon /></NIcon>
+                    </template>
+                  </NButton>
+                </template>
+                删除
+              </NTooltip>
+            </div>
+            <NBadge v-if="index === 0 && enableCover" value="封面" class="cover-badge" />
+          </div>
+        </NGi>
+
+        <!-- 上传按钮 -->
+        <NGi v-if="imageList.length < maxCount">
+          <div
+            class="upload-trigger"
+            role="button"
+            tabindex="0"
+            @click="handleUploadClick"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <NIcon size="32" color="#999" aria-hidden="true"><AddIcon /></NIcon>
+            <NText depth="3" style="margin-top: 8px">上传图片</NText>
+          </div>
+        </NGi>
+      </NGrid>
+
+      <NText depth="3" style="font-size: 12px">已上传 {{ imageList.length }}/{{ maxCount }} 张{{ sizeTip }}</NText>
+    </NSpace>
+
+    <!-- 隐藏的文件输入 -->
+    <input ref="fileInputRef" type="file" accept="image/*" multiple style="display: none" @change="handleFileChange" />
+  </div>
+</template>
+
 <style scoped>
 .image-gallery {
   width: 100%;
@@ -249,7 +264,13 @@ function handleRemove(index: number) {
   border-radius: 8px;
   overflow: hidden;
   border: 2px solid transparent;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .image-item:hover {
@@ -305,7 +326,13 @@ function handleRemove(index: number) {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .upload-trigger:hover {

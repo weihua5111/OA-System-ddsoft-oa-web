@@ -2,14 +2,13 @@
 /**
  * 任务时间视图
  * j前端参考: taskTime.vue
- * 
+ *
  * 功能说明：
  * 1. 任务时间管理
  * 2. 工时统计
  */
-import { ref, onMounted } from 'vue';
-import { NCard, NButton, NIcon, NStatistic, NGrid, NGi, useMessage } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NButton, NCard, NGi, NGrid, NIcon, NStatistic, useMessage } from 'naive-ui';
 
 const message = useMessage();
 const loading = ref(false);
@@ -32,7 +31,7 @@ onMounted(() => {
 
 <template>
   <div class="task-time-view">
-    <NCard title="任务时间统计" :bordered="false" style="border-radius: 8px;">
+    <NCard title="任务时间统计" :bordered="false" style="border-radius: 8px">
       <NGrid :cols="4" :x-gap="16" :y-gap="16">
         <NGi>
           <div class="stat-card">

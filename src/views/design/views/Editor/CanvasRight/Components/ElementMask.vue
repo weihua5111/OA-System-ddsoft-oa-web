@@ -1,81 +1,16 @@
-﻿<template>
-  <div class="element-color-mask">
-    <div class="row">
-      <div style="flex: 1">
-        <b>{{ $t("style.enableMask") }}:</b>
-      </div>
-      <div class="switch-wrapper" style="flex: 1">
-        <el-switch
-          v-model="openColorMask"
-          @change="toggleColorMask"
-        ></el-switch>
-      </div>
-    </div>
-    <template v-if="openColorMask">
-      <el-row>
-        <el-col :span="7" class="slider-name"
-          >{{ $t("style.maskColor") }}:</el-col
-        >
-        <el-col :span="3"></el-col>
-        <el-col :span="14">
-          <el-popover trigger="click" width="265">
-            <template #reference>
-              <ColorButton :color="maskColor" style="flex: 3" />
-            </template>
-            <ColorPicker
-              :modelValue="maskColor"
-              @update:modelValue="(color: string) => updateMaskColor(color)"
-            />
-          </el-popover>
-        </el-col>
-      </el-row>
-      <el-row>
-        <el-col :span="7" class="slider-name"
-          >{{ $t("style.opacity") }}:</el-col
-        >
-        <el-col :span="3"></el-col>
-        <el-col :span="10">
-          <el-slider
-            class="slider"
-            v-model="maskAlpha"
-            :min="0"
-            :max="1"
-            :step="0.01"
-            @change="updateMaskAlpha"
-          ></el-slider>
-        </el-col>
-        <el-col :span="4" class="slider-num">{{ maskAlpha }}</el-col>
-      </el-row>
-      <el-row>
-        <el-select v-model="maskMode" @change="changeImageFilter">
-          <el-option value="add" label="add"></el-option>
-          <el-option value="difference" label="difference"></el-option>
-          <el-option value="subtract" label="subtract"></el-option>
-          <el-option value="multiply" label="multiply"></el-option>
-          <el-option value="screen" label="screen"></el-option>
-          <el-option value="lighten" label="lighten"></el-option>
-          <el-option value="darken" label="darken"></el-option>
-          <el-option value="overlay" label="overlay"></el-option>
-          <el-option value="exclusion" label="exclusion"></el-option>
-          <el-option value="tint" label="tint"></el-option>
-        </el-select>
-      </el-row>
-    </template>
-  </div>
-</template>
-
 <script lang="ts" setup>
-import { computed, ref } from "vue";
-import { storeToRefs } from "pinia";
-import { useMainStore } from "@/views/design/store";
-import { ImageElement } from "@/views/design/types/canvas";
-import { ElementNames } from "@/views/design/types/elements";
-import { filters, Image } from "fabric";
-import useCanvas from "@/views/design/views/Canvas/useCanvas";
+import { computed, ref } from 'vue';
+import { storeToRefs } from 'pinia';
+import type { Image } from 'fabric';
+import { filters } from 'fabric';
+import { useMainStore } from '@/views/design/store';
+import { ImageElement } from '@/views/design/types/canvas';
+import { ElementNames } from '@/views/design/types/elements';
+import useCanvas from '@/views/design/views/Canvas/useCanvas';
 
-const BlendColorFilter = "BlendColor";
-const maskColor = ref("");
-const maskMode = ref('add')
+const BlendColorFilter = 'BlendColor';
+const maskColor = ref('');
+const maskMode = ref('add');
 const maskAlpha = ref(0.3);
 const [canvas] = useCanvas();
 const { canvasObject } = storeToRefs(useMainStore());
@@ -85,13 +20,15 @@ const handleElement = computed(() => canvasObject.value as Image);
 // 20260109-陈伟华-触发object:modified事件，保存到后台
 const fireModifiedEvent = () => {
   if (handleElement.value && canvas) {
-    canvas.fire('object:modified', { target: handleElement.value })
+    canvas.fire('object:modified', { target: handleElement.value });
   }
-}
+};
 
 const hasColorMask = computed(() => {
   if (!handleElement.value || handleElement.value.type !== ElementNames.IMAGE) return false;
-  const blendColorFilter = handleElement.value.filters.filter((obj) => obj.type === BlendColorFilter)[0] as filters.BlendColor;
+  const blendColorFilter = handleElement.value.filters.filter(
+    obj => obj.type === BlendColorFilter
+  )[0] as filters.BlendColor;
   if (blendColorFilter) {
     maskColor.value = blendColorFilter.color;
     maskAlpha.value = blendColorFilter.alpha;
@@ -115,9 +52,9 @@ const changeImageFilter = () => {
   const blendFilter = new filters.BlendColor({
     color: maskColor.value,
     mode: maskMode.value,
-    alpha: maskAlpha.value,
+    alpha: maskAlpha.value
   });
-  handleElement.value.filters = handleElement.value.filters.filter((obj) => obj.type !== BlendColorFilter);
+  handleElement.value.filters = handleElement.value.filters.filter(obj => obj.type !== BlendColorFilter);
   handleElement.value.filters.push(blendFilter as filters.BaseFilter);
   handleElement.value.applyFilters();
   canvas.renderAll();
@@ -128,28 +65,80 @@ const toggleColorMask = () => {
   if (!handleElement.value) return;
   const [canvas] = useCanvas();
   if (openColorMask.value) {
-    const blendColorFilter = handleElement.value.filters.filter(
-      (obj) => obj.type === BlendColorFilter
-    )[0];
+    const blendColorFilter = handleElement.value.filters.filter(obj => obj.type === BlendColorFilter)[0];
     if (!blendColorFilter) {
       const blendFilter = new filters.BlendColor({
         color: maskColor.value,
-        mode: "add",
-        alpha: maskAlpha.value,
+        mode: 'add',
+        alpha: maskAlpha.value
       });
       handleElement.value.filters.push(blendFilter as filters.BaseFilter);
       handleElement.value.applyFilters();
     }
   } else {
-    handleElement.value.filters = handleElement.value.filters.filter(
-      (obj) => obj.type !== BlendColorFilter
-    );
+    handleElement.value.filters = handleElement.value.filters.filter(obj => obj.type !== BlendColorFilter);
     handleElement.value.applyFilters();
   }
   canvas.renderAll();
   fireModifiedEvent(); // 20260109-陈伟华-触发保存
 };
 </script>
+
+<template>
+  <div class="element-color-mask">
+    <div class="row">
+      <div style="flex: 1">
+        <b>{{ $t('style.enableMask') }}:</b>
+      </div>
+      <div class="switch-wrapper" style="flex: 1">
+        <ElSwitch v-model="openColorMask" @change="toggleColorMask"></ElSwitch>
+      </div>
+    </div>
+    <template v-if="openColorMask">
+      <ElRow>
+        <ElCol :span="7" class="slider-name">{{ $t('style.maskColor') }}:</ElCol>
+        <ElCol :span="3"></ElCol>
+        <ElCol :span="14">
+          <ElPopover trigger="click" width="265">
+            <template #reference>
+              <ColorButton :color="maskColor" style="flex: 3" />
+            </template>
+            <ColorPicker :model-value="maskColor" @update:modelValue="(color: string) => updateMaskColor(color)" />
+          </ElPopover>
+        </ElCol>
+      </ElRow>
+      <ElRow>
+        <ElCol :span="7" class="slider-name">{{ $t('style.opacity') }}:</ElCol>
+        <ElCol :span="3"></ElCol>
+        <ElCol :span="10">
+          <ElSlider
+            v-model="maskAlpha"
+            class="slider"
+            :min="0"
+            :max="1"
+            :step="0.01"
+            @change="updateMaskAlpha"
+          ></ElSlider>
+        </ElCol>
+        <ElCol :span="4" class="slider-num">{{ maskAlpha }}</ElCol>
+      </ElRow>
+      <ElRow>
+        <ElSelect v-model="maskMode" @change="changeImageFilter">
+          <ElOption value="add" label="add"></ElOption>
+          <ElOption value="difference" label="difference"></ElOption>
+          <ElOption value="subtract" label="subtract"></ElOption>
+          <ElOption value="multiply" label="multiply"></ElOption>
+          <ElOption value="screen" label="screen"></ElOption>
+          <ElOption value="lighten" label="lighten"></ElOption>
+          <ElOption value="darken" label="darken"></ElOption>
+          <ElOption value="overlay" label="overlay"></ElOption>
+          <ElOption value="exclusion" label="exclusion"></ElOption>
+          <ElOption value="tint" label="tint"></ElOption>
+        </ElSelect>
+      </ElRow>
+    </template>
+  </div>
+</template>
 
 <style lang="scss" scoped>
 .row {

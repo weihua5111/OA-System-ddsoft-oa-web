@@ -1,23 +1,23 @@
 /**
  * 消息通知 API 测试
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import MockAdapter from 'axios-mock-adapter';
 import axios from 'axios';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import MockAdapter from 'axios-mock-adapter';
 import {
-  fetchFindUnreadCountList,
-  fetchFindPcTotalNoticeList,
-  fetchFindNoticeList,
-  fetchFindSystemNoticeList,
-  fetchReadNotice,
-  fetchBatchReadNotice,
-  fetchReadAllNotice,
-  fetchDeleteNotice,
   fetchBatchDeleteNotice,
+  fetchBatchReadNotice,
+  fetchDeleteNotice,
   fetchFindModuleList,
+  fetchFindNoticeList,
   fetchFindOptionsList,
-  fetchInitUserNoticeOption,
+  fetchFindPcTotalNoticeList,
+  fetchFindSystemNoticeList,
+  fetchFindUnreadCountList,
   fetchGetUnreadTotal,
+  fetchInitUserNoticeOption,
+  fetchReadAllNotice,
+  fetchReadNotice,
   fetchWebSocketUnreadCount
 } from '@/service/api/notification';
 
@@ -155,9 +155,7 @@ describe('消息通知 API', () => {
   describe('fetchInitUserNoticeOption', () => {
     it('应正确初始化用户消息设置', async () => {
       mock.onPost('/msg/notice/initUserNoticeOption').reply(200, true);
-      const result = await fetchInitUserNoticeOption([
-        { code: 'system', name: '系统', sort: 1, status: '1' }
-      ]);
+      const result = await fetchInitUserNoticeOption([{ code: 'system', name: '系统', sort: 1, status: '1' }]);
       expect(result.data).toBe(true);
     });
   });

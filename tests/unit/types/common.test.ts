@@ -2,7 +2,7 @@
  * 通用类型定义测试 (common.d.ts)
  * @vitest-environment jsdom
  */
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 describe('common.d.ts 类型定义测试', () => {
   describe('Common.Option', () => {
@@ -55,7 +55,7 @@ describe('common.d.ts 类型定义测试', () => {
     it('应该允许字段为null', () => {
       const record: CommonType.RecordNullable<{ name: string; age: number }> = {
         name: '张三',
-        age: null,
+        age: null
       };
 
       expect(record.name).toBe('张三');
@@ -64,7 +64,7 @@ describe('common.d.ts 类型定义测试', () => {
 
     it('应该允许字段为undefined', () => {
       const record: CommonType.RecordNullable<{ name: string }> = {
-        name: undefined,
+        name: undefined
       };
 
       expect(record.name).toBeUndefined();
@@ -108,7 +108,7 @@ describe('common.d.ts 类型定义测试', () => {
         createBy: 'admin',
         createTime: '2026-04-01 00:00:00',
         updateBy: 'admin',
-        updateTime: '2026-04-07 00:00:00',
+        updateTime: '2026-04-07 00:00:00'
       };
 
       expect(record.createBy).toBe('admin');
@@ -124,7 +124,7 @@ describe('common.d.ts 类型定义测试', () => {
         createBy: 'admin',
         createTime: '2026-04-01 00:00:00',
         updateBy: 'admin',
-        updateTime: '2026-04-07 00:00:00',
+        updateTime: '2026-04-07 00:00:00'
       };
 
       expect(record.tenantId).toBe('TENANT001');
@@ -136,7 +136,7 @@ describe('common.d.ts 类型定义测试', () => {
       const params: Common.PaginatingCommonParams = {
         pageNum: 1,
         pageSize: 20,
-        total: 100,
+        total: 100
       };
 
       expect(params.pageNum).toBe(1);
@@ -150,11 +150,11 @@ describe('common.d.ts 类型定义测试', () => {
       const record: Common.PaginatingQueryRecord<{ id: number; name: string }> = {
         rows: [
           { id: 1, name: '张三' },
-          { id: 2, name: '李四' },
+          { id: 2, name: '李四' }
         ],
         pageNum: 1,
         pageSize: 20,
-        total: 100,
+        total: 100
       };
 
       expect(record.rows).toHaveLength(2);
@@ -167,7 +167,7 @@ describe('common.d.ts 类型定义测试', () => {
       const config: CommonType.TreeConfig<{ id: number; parentId: number }> = {
         idField: 'id',
         parentIdField: 'parentId',
-        childrenField: 'children',
+        childrenField: 'children'
       };
 
       expect(config.idField).toBe('id');

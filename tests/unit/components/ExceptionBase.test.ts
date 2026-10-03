@@ -2,8 +2,10 @@
  * ExceptionBase 异常基础组件单元测试
  * @description 测试异常页面组件（403/404/500）的图标显示和返回首页功能
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import ExceptionBase from '@/components/common/exception-base.vue';
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
@@ -14,8 +16,6 @@ vi.mock('@/hooks/common/router', () => ({
     routerPushByKey: vi.fn()
   })
 }));
-
-import ExceptionBase from '@/components/common/exception-base.vue';
 
 describe('ExceptionBase 异常基础组件测试', () => {
   let wrapper: VueWrapper<any>;
@@ -29,7 +29,10 @@ describe('ExceptionBase 异常基础组件测试', () => {
       global: {
         stubs: {
           'svg-icon': { template: '<span class="svg-icon">{{ localIcon }}</span>', props: ['localIcon'] },
-          'n-button': { template: '<button class="n-button" @click="$emit(\'click\')"><slot /></button>', props: ['type'] }
+          'n-button': {
+            template: '<button class="n-button" @click="$emit(\'click\')"><slot /></button>',
+            props: ['type']
+          }
         }
       }
     });

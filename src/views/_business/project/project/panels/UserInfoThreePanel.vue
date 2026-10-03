@@ -2,24 +2,16 @@
 /**
  * 个人信息面板组件 Three
  * j前端参考: HomeTop03.vue
- * 
+ *
  * 功能说明：
  * 1. 紧凑型横向布局
  * 2. 简化显示用户核心信息
  * 3. 显示实时时间
  * 4. 适合空间有限的场景
  */
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
-import { NCard, NAvatar, NIcon, NTooltip, useMessage } from 'naive-ui';
-
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { NAvatar, NCard, NIcon, NTooltip, useMessage } from 'naive-ui';
 import PanelContainer from '../components/PanelContainer.vue';
-
-const message = useMessage();
-
-interface Props {
-  config?: Record<string, any>;
-  panelData?: Record<string, any>;
-}
 
 const props = withDefaults(defineProps<Props>(), {
   config: () => ({}),
@@ -29,6 +21,13 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   (e: 'refresh'): void;
 }>();
+
+const message = useMessage();
+
+interface Props {
+  config?: Record<string, any>;
+  panelData?: Record<string, any>;
+}
 
 // 用户信息类型
 interface UserInfo {
@@ -80,8 +79,8 @@ const userInfo = ref<UserInfo>({
 // 更新时间
 function updateTime() {
   const now = new Date();
-  const hh = now.getHours() < 10 ? '0' + now.getHours() : now.getHours();
-  const mm = now.getMinutes() < 10 ? '0' + now.getMinutes() : now.getMinutes();
+  const hh = now.getHours() < 10 ? `0${now.getHours()}` : now.getHours();
+  const mm = now.getMinutes() < 10 ? `0${now.getMinutes()}` : now.getMinutes();
   currentTime.value = `${hh}:${mm}`;
 
   const weeks = ['日', '一', '二', '三', '四', '五', '六'];
@@ -111,7 +110,7 @@ function viewQrCode() {
 
 // 编辑用户信息
 function editUser() {
-  window.open('/personnelManagement/personalFiles?id=' + userInfo.value.id, '_blank');
+  window.open(`/personnelManagement/personalFiles?id=${userInfo.value.id}`, '_blank');
 }
 
 // 鼠标悬停
@@ -148,14 +147,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <PanelContainer 
-    :title="'个人信息'" 
-    icon="i-carbon:user" 
-    :loading="loading" 
-    @refresh="handleRefresh"
-  >
+  <PanelContainer title="个人信息" icon="i-carbon:user" :loading="loading" @refresh="handleRefresh">
     <div class="user-info-three-panel">
-      <div 
+      <div
         class="user-card-style3"
         :style="{ background: backgroundStyle }"
         @mouseover="handleMouseOver"
@@ -165,21 +159,18 @@ onBeforeUnmount(() => {
         <div class="card-header">
           <NTooltip trigger="hover">
             <template #trigger>
-              <NIcon 
-                :component="QrCodeOutline" 
-                class="header-icon" 
-                @click="viewQrCode" aria-hidden="true"
-              />
+              <NIcon :component="QrCodeOutline" class="header-icon" aria-hidden="true" @click="viewQrCode" />
             </template>
             我的二维码
           </NTooltip>
           <NTooltip trigger="hover">
             <template #trigger>
-              <NIcon 
-                v-if="showEditIcon" 
-                :component="EditOutline" 
-                class="header-icon" 
-                @click="editUser" aria-hidden="true"
+              <NIcon
+                v-if="showEditIcon"
+                :component="EditOutline"
+                class="header-icon"
+                aria-hidden="true"
+                @click="editUser"
               />
             </template>
             编辑资料
@@ -190,12 +181,7 @@ onBeforeUnmount(() => {
         <div class="user-content">
           <!-- 头像 -->
           <div class="user-avatar-wrapper">
-            <NAvatar
-              :src="userInfo.photo"
-              :size="65"
-              round
-              @error="handleAvatarError"
-            >
+            <NAvatar :src="userInfo.photo" :size="65" round @error="handleAvatarError">
               {{ userInfo.name?.charAt(0) || 'U' }}
             </NAvatar>
           </div>

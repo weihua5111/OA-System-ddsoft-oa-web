@@ -4,16 +4,14 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow/freeflow', () => ({
-  fetchQuickSubmit: vi.fn(),
+  fetchQuickSubmit: vi.fn()
 }));
 
-const routes = [
-  { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-];
+const routes = [{ path: '/', name: 'home', component: { template: '<div>Home</div>' } }];
 
 describe('Freeflow ANewFast - 快速提交测试', () => {
   let router: ReturnType<typeof createRouter>;
@@ -27,7 +25,7 @@ describe('Freeflow ANewFast - 快速提交测试', () => {
     const { fetchQuickSubmit } = await import('@/service/api/workflow/freeflow');
     (fetchQuickSubmit as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { instanceId: 'instance1' },
+      data: { instanceId: 'instance1' }
     });
 
     const result = await fetchQuickSubmit({ content: '快速申请内容' });

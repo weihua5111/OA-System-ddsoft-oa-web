@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import GlobalSettings from './modules/global-settings.vue';
 import FontSizeSettings from './modules/font-size-settings.vue';
 import BackgroundSettings from './modules/background-settings.vue';

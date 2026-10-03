@@ -2,9 +2,25 @@
 /**
  * 添加/编辑面板设置弹窗
  */
-import { ref, watch, computed } from 'vue';
-import { NModal, NForm, NFormItem, NInput, NSelect, NButton, NSpace, NGrid, NGi, NSwitch, NCard, NCollapse, NCollapseItem, NColorPicker, NIcon, useMessage } from 'naive-ui';
-
+import { computed, ref, watch } from 'vue';
+import {
+  NButton,
+  NCard,
+  NCollapse,
+  NCollapseItem,
+  NColorPicker,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NSelect,
+  NSpace,
+  NSwitch,
+  useMessage
+} from 'naive-ui';
 import AppPanelConfig from './AppPanelConfig.vue';
 import AppTodoPanel from './AppTodoPanel.vue';
 import ColumnPanel from './ColumnPanel.vue';
@@ -58,13 +74,13 @@ const typeOptions = [
 
 // 动态数据配置
 const trendList = ref([
-  { 
-    name: '待办任务', 
-    fontSize: 14, 
-    color: '#333333', 
-    valueFontSize: 28, 
-    valueColor: '#0088fe', 
-    bsStyle: '3', 
+  {
+    name: '待办任务',
+    fontSize: 14,
+    color: '#333333',
+    valueFontSize: 28,
+    valueColor: '#0088fe',
+    bsStyle: '3',
     radius: 8,
     backgroundColor: '#f0f7ff',
     backgroundImageType: 0,
@@ -84,54 +100,58 @@ const modalTitle = computed(() => {
 });
 
 // 监听编辑数据变化
-watch(() => props.editingData, (newVal) => {
-  if (newVal) {
-    formData.value.name = newVal.name || '';
-    formData.value.type = newVal.type || 'appPanel';
-    formData.value.nameSwitch = !!newVal.nameSwitch;
-    formData.value.parameter = newVal.parameter || {};
-    
-    // 如果是动态数据面板，加载trendList
-    if (formData.value.type === 'dataPanel' && newVal.parameter) {
-      try {
-        const param = typeof newVal.parameter === 'string' 
-          ? JSON.parse(newVal.parameter) 
-          : newVal.parameter;
-        if (Array.isArray(param) && param.length > 0) {
-          trendList.value = param;
+watch(
+  () => props.editingData,
+  newVal => {
+    if (newVal) {
+      formData.value.name = newVal.name || '';
+      formData.value.type = newVal.type || 'appPanel';
+      formData.value.nameSwitch = Boolean(newVal.nameSwitch);
+      formData.value.parameter = newVal.parameter || {};
+
+      // 如果是动态数据面板，加载trendList
+      if (formData.value.type === 'dataPanel' && newVal.parameter) {
+        try {
+          const param = typeof newVal.parameter === 'string' ? JSON.parse(newVal.parameter) : newVal.parameter;
+          if (Array.isArray(param) && param.length > 0) {
+            trendList.value = param;
+          }
+        } catch (e) {
+          console.error('解析动态数据配置失败', e);
         }
-      } catch (e) {
-        console.error('解析动态数据配置失败', e);
       }
+    } else {
+      formData.value = {
+        name: '',
+        type: 'appPanel',
+        nameSwitch: true,
+        parameter: {}
+      };
+      // 重置动态数据配置
+      trendList.value = [
+        {
+          name: '待办任务',
+          fontSize: 14,
+          color: '#333333',
+          valueFontSize: 28,
+          valueColor: '#0088fe',
+          bsStyle: '3',
+          radius: 8,
+          backgroundColor: '#f0f7ff',
+          backgroundImageType: 0,
+          backgroundImage: '',
+          icon: '',
+          interface: '',
+          appName: '',
+          appList: { id: '', name: '', webIcon: '' },
+          tip: '',
+          pwStyle: '1'
+        }
+      ];
     }
-  } else {
-    formData.value = {
-      name: '',
-      type: 'appPanel',
-      nameSwitch: true,
-      parameter: {}
-    };
-    // 重置动态数据配置
-    trendList.value = [{
-      name: '待办任务',
-      fontSize: 14,
-      color: '#333333',
-      valueFontSize: 28,
-      valueColor: '#0088fe',
-      bsStyle: '3',
-      radius: 8,
-      backgroundColor: '#f0f7ff',
-      backgroundImageType: 0,
-      backgroundImage: '',
-      icon: '',
-      interface: '',
-      appName: '',
-      appList: { id: '', name: '', webIcon: '' },
-      tip: '',
-      pwStyle: '1'
-    }];
-  }
-}, { immediate: true });
+  },
+  { immediate: true }
+);
 
 // 方法
 function handleClose() {
@@ -146,15 +166,13 @@ function handleSubmit() {
   }
 
   loading.value = true;
-  
+
   // 准备提交数据
   const submitData = {
     ...formData.value,
-    parameter: formData.value.type === 'dataPanel' 
-      ? JSON.stringify(trendList.value) 
-      : formData.value.parameter
+    parameter: formData.value.type === 'dataPanel' ? JSON.stringify(trendList.value) : formData.value.parameter
   };
-  
+
   // 模拟提交
   setTimeout(() => {
     loading.value = false;
@@ -218,7 +236,7 @@ function getTypeName(type: string): string {
     :mask-closable="false"
     preset="card"
     :title="modalTitle"
-    style="width: 900px; max-height: 85vh;"
+    style="width: 900px; max-height: 85vh"
     :bordered="false"
     size="huge"
     :segmented="{ content: true, footer: 'soft' }"
@@ -229,22 +247,14 @@ function getTypeName(type: string): string {
         <NGrid :cols="2" :x-gap="24">
           <NGi>
             <NFormItem label="选择类型">
-              <NSelect
-                v-model:value="formData.type"
-                :options="typeOptions"
-                placeholder="选择面板类型"
-              />
+              <NSelect v-model:value="formData.type" :options="typeOptions" placeholder="选择面板类型" />
             </NFormItem>
           </NGi>
           <NGi>
             <NFormItem label="面板名称">
               <div class="name-input-wrapper">
                 <NSwitch v-model:value="formData.nameSwitch" />
-                <NInput
-                  v-model:value="formData.name"
-                  placeholder="输入面板名称"
-                  :disabled="!formData.nameSwitch"
-                />
+                <NInput v-model:value="formData.name" placeholder="输入面板名称" :disabled="!formData.nameSwitch" />
               </div>
             </NFormItem>
           </NGi>
@@ -287,7 +297,7 @@ function getTypeName(type: string): string {
                 </NGi>
                 <NGi>
                   <NFormItem label="名称字号">
-                    <NInput-number v-model:value="item.fontSize" :min="10" :max="72" placeholder="14" />
+                    <NInputNumber v-model:value="item.fontSize" :min="10" :max="72" placeholder="14" />
                   </NFormItem>
                 </NGi>
                 <NGi>
@@ -297,7 +307,7 @@ function getTypeName(type: string): string {
                 </NGi>
                 <NGi>
                   <NFormItem label="数据字号">
-                    <NInput-number v-model:value="item.valueFontSize" :min="10" :max="100" placeholder="28" />
+                    <NInputNumber v-model:value="item.valueFontSize" :min="10" :max="100" placeholder="28" />
                   </NFormItem>
                 </NGi>
                 <NGi>
@@ -331,7 +341,7 @@ function getTypeName(type: string): string {
                 </NGi>
                 <NGi>
                   <NFormItem label="圆角">
-                    <NInput-number v-model:value="item.radius" :min="0" :max="50" placeholder="8" />
+                    <NInputNumber v-model:value="item.radius" :min="0" :max="50" placeholder="8" />
                   </NFormItem>
                 </NGi>
                 <NGi>

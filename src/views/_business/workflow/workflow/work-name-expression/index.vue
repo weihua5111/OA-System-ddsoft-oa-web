@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NCard, NButton, NSpace, NAlert, useMessage } from 'naive-ui';
-
+import { NAlert, NButton, NCard, NSpace, useMessage } from 'naive-ui';
 import Icon from '@/components/common/Icon.vue';
 import NumberConfig from '../settings/definitionConfig/components/NumberConfig.vue';
 
@@ -29,7 +28,7 @@ function handleSaved() {
     <NCard :bordered="false" class="header-card">
       <div class="header-bar">
         <div class="header-left">
-          <NButton quaternary @click="handleBack" :aria-label="$t('common.ariaLabel.back')">
+          <NButton quaternary :aria-label="$t('common.ariaLabel.back')" @click="handleBack">
             <template #icon>
               <Icon icon="material-symbols:arrow-back" aria-hidden="true" />
             </template>

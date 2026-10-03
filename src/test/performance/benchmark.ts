@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 性能基准测试配置 - Performance Benchmark Configuration
  *
  * 提供标准化的性能基准测试框架
@@ -6,7 +6,7 @@
  * @module performance/benchmark
  */
 
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { BenchmarkConfig, BenchmarkResult } from './types';
 
 // ============= 常量定义 =============
@@ -21,8 +21,8 @@ const DEFAULT_BENCHMARK_CONFIG: BenchmarkConfig = {
     maxDuration: 1000,
     avgDuration: 100,
     p95Duration: 500,
-    p99Duration: 800,
-  },
+    p99Duration: 800
+  }
 };
 
 /** 页面加载基准阈值 */
@@ -36,8 +36,8 @@ const PAGE_LOAD_BENCHMARKS: BenchmarkConfig[] = [
       maxDuration: 3000,
       avgDuration: 1500,
       p95Duration: 2500,
-      p99Duration: 2800,
-    },
+      p99Duration: 2800
+    }
   },
   {
     name: '工作流页面加载',
@@ -48,8 +48,8 @@ const PAGE_LOAD_BENCHMARKS: BenchmarkConfig[] = [
       maxDuration: 4000,
       avgDuration: 2000,
       p95Duration: 3500,
-      p99Duration: 3800,
-    },
+      p99Duration: 3800
+    }
   },
   {
     name: '合同页面加载',
@@ -60,8 +60,8 @@ const PAGE_LOAD_BENCHMARKS: BenchmarkConfig[] = [
       maxDuration: 4000,
       avgDuration: 2000,
       p95Duration: 3500,
-      p99Duration: 3800,
-    },
+      p99Duration: 3800
+    }
   },
   {
     name: 'BI页面加载',
@@ -72,9 +72,9 @@ const PAGE_LOAD_BENCHMARKS: BenchmarkConfig[] = [
       maxDuration: 6000,
       avgDuration: 3000,
       p95Duration: 5000,
-      p99Duration: 5500,
-    },
-  },
+      p99Duration: 5500
+    }
+  }
 ];
 
 /** API 响应时间基准阈值 */
@@ -88,8 +88,8 @@ const API_RESPONSE_BENCHMARKS: BenchmarkConfig[] = [
       maxDuration: 500,
       avgDuration: 200,
       p95Duration: 400,
-      p99Duration: 450,
-    },
+      p99Duration: 450
+    }
   },
   {
     name: '标准 API (GET)',
@@ -100,8 +100,8 @@ const API_RESPONSE_BENCHMARKS: BenchmarkConfig[] = [
       maxDuration: 1000,
       avgDuration: 500,
       p95Duration: 800,
-      p99Duration: 900,
-    },
+      p99Duration: 900
+    }
   },
   {
     name: '复杂 API (POST)',
@@ -112,8 +112,8 @@ const API_RESPONSE_BENCHMARKS: BenchmarkConfig[] = [
       maxDuration: 3000,
       avgDuration: 1500,
       p95Duration: 2500,
-      p99Duration: 2800,
-    },
+      p99Duration: 2800
+    }
   },
   {
     name: '文件上传',
@@ -124,9 +124,9 @@ const API_RESPONSE_BENCHMARKS: BenchmarkConfig[] = [
       maxDuration: 10000,
       avgDuration: 5000,
       p95Duration: 8000,
-      p99Duration: 9500,
-    },
-  },
+      p99Duration: 9500
+    }
+  }
 ];
 
 /** 组件渲染基准阈值 */
@@ -140,8 +140,8 @@ const COMPONENT_RENDER_BENCHMARKS: BenchmarkConfig[] = [
       maxDuration: 50,
       avgDuration: 10,
       p95Duration: 30,
-      p99Duration: 40,
-    },
+      p99Duration: 40
+    }
   },
   {
     name: '复杂表格渲染 (100行)',
@@ -152,8 +152,8 @@ const COMPONENT_RENDER_BENCHMARKS: BenchmarkConfig[] = [
       maxDuration: 500,
       avgDuration: 200,
       p95Duration: 400,
-      p99Duration: 450,
-    },
+      p99Duration: 450
+    }
   },
   {
     name: '图表组件渲染',
@@ -164,8 +164,8 @@ const COMPONENT_RENDER_BENCHMARKS: BenchmarkConfig[] = [
       maxDuration: 1000,
       avgDuration: 400,
       p95Duration: 800,
-      p99Duration: 900,
-    },
+      p99Duration: 900
+    }
   },
   {
     name: '表单组件渲染',
@@ -176,9 +176,9 @@ const COMPONENT_RENDER_BENCHMARKS: BenchmarkConfig[] = [
       maxDuration: 300,
       avgDuration: 100,
       p95Duration: 200,
-      p99Duration: 250,
-    },
-  },
+      p99Duration: 250
+    }
+  }
 ];
 
 /** 数据处理基准阈值 */
@@ -192,8 +192,8 @@ const DATA_PROCESSING_BENCHMARKS: BenchmarkConfig[] = [
       maxDuration: 20,
       avgDuration: 5,
       p95Duration: 15,
-      p99Duration: 18,
-    },
+      p99Duration: 18
+    }
   },
   {
     name: '数组映射 (1000条)',
@@ -204,8 +204,8 @@ const DATA_PROCESSING_BENCHMARKS: BenchmarkConfig[] = [
       maxDuration: 20,
       avgDuration: 5,
       p95Duration: 15,
-      p99Duration: 18,
-    },
+      p99Duration: 18
+    }
   },
   {
     name: 'JSON 序列化',
@@ -216,8 +216,8 @@ const DATA_PROCESSING_BENCHMARKS: BenchmarkConfig[] = [
       maxDuration: 50,
       avgDuration: 10,
       p95Duration: 30,
-      p99Duration: 40,
-    },
+      p99Duration: 40
+    }
   },
   {
     name: '深拷贝 (1000条)',
@@ -228,9 +228,9 @@ const DATA_PROCESSING_BENCHMARKS: BenchmarkConfig[] = [
       maxDuration: 100,
       avgDuration: 30,
       p95Duration: 70,
-      p99Duration: 85,
-    },
-  },
+      p99Duration: 85
+    }
+  }
 ];
 
 // ============= 基准测试执行器 =============
@@ -238,11 +238,7 @@ const DATA_PROCESSING_BENCHMARKS: BenchmarkConfig[] = [
 /**
  * 执行基准测试
  */
-function runBenchmark<T>(
-  name: string,
-  fn: () => T,
-  config: Partial<BenchmarkConfig> = {}
-): BenchmarkResult {
+function runBenchmark<T>(name: string, fn: () => T, config: Partial<BenchmarkConfig> = {}): BenchmarkResult {
   const fullConfig: BenchmarkConfig = { ...DEFAULT_BENCHMARK_CONFIG, ...config, name };
   const durations: number[] = [];
   const warmupDurations: number[] = [];
@@ -273,7 +269,7 @@ function runBenchmark<T>(
   const p99 = sortedDurations[Math.floor(sortedDurations.length * 0.99)];
 
   // 计算标准差
-  const squaredDiffs = durations.map((d) => Math.pow(d - mean, 2));
+  const squaredDiffs = durations.map(d => (d - mean) ** 2);
   const avgSquaredDiff = squaredDiffs.reduce((a, b) => a + b, 0) / squaredDiffs.length;
   const stdDev = Math.sqrt(avgSquaredDiff);
 
@@ -317,7 +313,7 @@ function runBenchmark<T>(
     stdDev,
     ops,
     passed,
-    warnings,
+    warnings
   };
 }
 
@@ -341,13 +337,13 @@ function formatBenchmarkResult(result: BenchmarkResult): string {
     `  标准差:   ${result.stdDev.toFixed(4)}ms`,
     `  OPS:      ${result.ops.toFixed(2)} ops/ms`,
     '-'.repeat(40),
-    `状态: ${result.passed ? '\u2714 通过' : '\u2718 失败'}`,
+    `状态: ${result.passed ? '\u2714 通过' : '\u2718 失败'}`
   ];
 
   if (result.warnings.length > 0) {
     lines.push('-'.repeat(40));
     lines.push('警告:');
-    result.warnings.forEach((w) => lines.push(`  \u2714 ${w}`));
+    result.warnings.forEach(w => lines.push(`  \u2714 ${w}`));
   }
 
   return lines.join('\n');
@@ -362,7 +358,7 @@ function generateTestData(size: number): { id: number; name: string; value: numb
   return Array.from({ length: size }, (_, i) => ({
     id: i,
     name: `item-${i}`,
-    value: Math.random() * 100,
+    value: Math.random() * 100
   }));
 }
 
@@ -382,11 +378,11 @@ describe('性能基准测试', () => {
     console.log('性能基准测试结果汇总');
     console.log('========================================\n');
 
-    allResults.forEach((result) => {
+    allResults.forEach(result => {
       console.log(formatBenchmarkResult(result));
     });
 
-    const passedCount = allResults.filter((r) => r.passed).length;
+    const passedCount = allResults.filter(r => r.passed).length;
     const failedCount = allResults.length - passedCount;
 
     console.log('\n========================================');
@@ -396,21 +392,25 @@ describe('性能基准测试', () => {
 
   // 页面加载基准测试
   describe('页面加载基准测试', () => {
-    PAGE_LOAD_BENCHMARKS.forEach((config) => {
+    PAGE_LOAD_BENCHMARKS.forEach(config => {
       it(`${config.name} - ${config.iterations} 次迭代`, () => {
-        const result = runBenchmark(config.name, () => {
-          // 模拟页面加载
-          const _container = document.createElement('div');
-          _container.className = 'page-container';
-          for (let i = 0; i < 100; i++) {
-            const _item = document.createElement('div');
-            _item.className = 'list-item';
-            _item.textContent = `Item ${i}`;
-            _container.appendChild(_item);
-          }
-          document.body.appendChild(_container);
-          document.body.removeChild(_container);
-        }, config);
+        const result = runBenchmark(
+          config.name,
+          () => {
+            // 模拟页面加载
+            const _container = document.createElement('div');
+            _container.className = 'page-container';
+            for (let i = 0; i < 100; i++) {
+              const _item = document.createElement('div');
+              _item.className = 'list-item';
+              _item.textContent = `Item ${i}`;
+              _container.appendChild(_item);
+            }
+            document.body.appendChild(_container);
+            document.body.removeChild(_container);
+          },
+          config
+        );
 
         allResults.push(result);
         console.log(formatBenchmarkResult(result));
@@ -422,14 +422,18 @@ describe('性能基准测试', () => {
 
   // API 响应时间基准测试
   describe('API 响应时间基准测试', () => {
-    API_RESPONSE_BENCHMARKS.forEach((config) => {
+    API_RESPONSE_BENCHMARKS.forEach(config => {
       it(`${config.name} - ${config.iterations} 次迭代`, () => {
-        const result = runBenchmark(config.name, () => {
-          // 模拟 API 调用
-          const _data = generateTestData(100);
-          const _filtered = _data.filter((item) => item.value > 50);
-          const _mapped = _filtered.map((item) => ({ ...item, processed: true }));
-        }, config);
+        const result = runBenchmark(
+          config.name,
+          () => {
+            // 模拟 API 调用
+            const _data = generateTestData(100);
+            const _filtered = _data.filter(item => item.value > 50);
+            const _mapped = _filtered.map(item => ({ ...item, processed: true }));
+          },
+          config
+        );
 
         allResults.push(result);
         console.log(formatBenchmarkResult(result));
@@ -441,24 +445,28 @@ describe('性能基准测试', () => {
 
   // 组件渲染基准测试
   describe('组件渲染基准测试', () => {
-    COMPONENT_RENDER_BENCHMARKS.forEach((config) => {
+    COMPONENT_RENDER_BENCHMARKS.forEach(config => {
       it(`${config.name} - ${config.iterations} 次迭代`, () => {
-        const result = runBenchmark(config.name, () => {
-          // 模拟组件渲染
-          const _container = document.createElement('div');
-          const rows = config.name.includes('100行') ? 100 : 10;
-          for (let i = 0; i < rows; i++) {
-            const _row = document.createElement('tr');
-            for (let j = 0; j < 5; j++) {
-              const _cell = document.createElement('td');
-              _cell.textContent = `Cell ${i}-${j}`;
-              _row.appendChild(_cell);
+        const result = runBenchmark(
+          config.name,
+          () => {
+            // 模拟组件渲染
+            const _container = document.createElement('div');
+            const rows = config.name.includes('100行') ? 100 : 10;
+            for (let i = 0; i < rows; i++) {
+              const _row = document.createElement('tr');
+              for (let j = 0; j < 5; j++) {
+                const _cell = document.createElement('td');
+                _cell.textContent = `Cell ${i}-${j}`;
+                _row.appendChild(_cell);
+              }
+              _container.appendChild(_row);
             }
-            _container.appendChild(_row);
-          }
-          document.body.appendChild(_container);
-          document.body.removeChild(_container);
-        }, config);
+            document.body.appendChild(_container);
+            document.body.removeChild(_container);
+          },
+          config
+        );
 
         allResults.push(result);
         console.log(formatBenchmarkResult(result));
@@ -470,22 +478,26 @@ describe('性能基准测试', () => {
 
   // 数据处理基准测试
   describe('数据处理基准测试', () => {
-    DATA_PROCESSING_BENCHMARKS.forEach((config) => {
+    DATA_PROCESSING_BENCHMARKS.forEach(config => {
       it(`${config.name} - ${config.iterations} 次迭代`, () => {
         const testData = generateTestData(1000);
 
-        const result = runBenchmark(config.name, () => {
-          if (config.name.includes('过滤')) {
-            return testData.filter((item) => item.value > 50);
-          } else if (config.name.includes('映射')) {
-            return testData.map((item) => ({ ...item, doubled: item.value * 2 }));
-          } else if (config.name.includes('JSON')) {
-            return JSON.stringify(testData);
-          } else if (config.name.includes('深拷贝')) {
-            return JSON.parse(JSON.stringify(testData));
-          }
-          return testData;
-        }, config);
+        const result = runBenchmark(
+          config.name,
+          () => {
+            if (config.name.includes('过滤')) {
+              return testData.filter(item => item.value > 50);
+            } else if (config.name.includes('映射')) {
+              return testData.map(item => ({ ...item, doubled: item.value * 2 }));
+            } else if (config.name.includes('JSON')) {
+              return JSON.stringify(testData);
+            } else if (config.name.includes('深拷贝')) {
+              return JSON.parse(JSON.stringify(testData));
+            }
+            return testData;
+          },
+          config
+        );
 
         allResults.push(result);
         console.log(formatBenchmarkResult(result));
@@ -515,7 +527,7 @@ export function createBenchmark<T>(
 export function runBenchmarks(
   benchmarks: { name: string; fn: () => void; config?: Partial<BenchmarkConfig> }[]
 ): BenchmarkResult[] {
-  return benchmarks.map((b) => createBenchmark(b.name, b.fn, b.config));
+  return benchmarks.map(b => createBenchmark(b.name, b.fn, b.config));
 }
 
 /**
@@ -541,7 +553,7 @@ export function compareBenchmarkResults(
     meanDiff,
     meanDiffPercent,
     p95Diff,
-    p95DiffPercent,
+    p95DiffPercent
   };
 }
 
@@ -565,7 +577,7 @@ export function formatBenchmarkComparison(
     `OPS           ${baseline.ops.toFixed(2)}        ${current.ops.toFixed(2)}        ${comparison.improvement ? '\u2191' : '\u2193'}`,
     '-'.repeat(40),
     `总结: 性能 ${comparison.improvement ? '提升' : '下降'} ${Math.abs(comparison.meanDiffPercent).toFixed(2)}%`,
-    '========================================',
+    '========================================'
   ];
 
   return lines.join('\n');
@@ -580,7 +592,7 @@ export {
   COMPONENT_RENDER_BENCHMARKS,
   DATA_PROCESSING_BENCHMARKS,
   generateTestData,
-  formatBenchmarkResult,
+  formatBenchmarkResult
 };
 
 export type { BenchmarkConfig, BenchmarkResult };

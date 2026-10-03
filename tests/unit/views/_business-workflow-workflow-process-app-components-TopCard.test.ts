@@ -2,23 +2,59 @@
  * _business-workflow-workflow-process-app-components-TopCard 测试
  * @description _business/workflow/workflow/process-app/components/TopCard.vue 组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
-  NCard: { name: 'NCard', props: ['title', 'bordered'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-card' }); } },
-  NGrid: { name: 'NGrid', props: ['cols', 'xGap', 'yGap'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-grid' }); } },
-  NGridItem: { name: 'NGridItem', props: ['span'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-grid-item' }); } },
-  NStatistic: { name: 'NStatistic', props: ['label', 'value'], setup() { return () => h('div', { class: 'n-statistic' }); } },
-  NButton: { name: 'NButton', props: ['type'], setup(p: any, { slots }: any) { return () => h('button', { class: 'n-button' }); } },
-  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
+  NCard: {
+    name: 'NCard',
+    props: ['title', 'bordered'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-card' });
+    }
+  },
+  NGrid: {
+    name: 'NGrid',
+    props: ['cols', 'xGap', 'yGap'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-grid' });
+    }
+  },
+  NGridItem: {
+    name: 'NGridItem',
+    props: ['span'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-grid-item' });
+    }
+  },
+  NStatistic: {
+    name: 'NStatistic',
+    props: ['label', 'value'],
+    setup() {
+      return () => h('div', { class: 'n-statistic' });
+    }
+  },
+  NButton: {
+    name: 'NButton',
+    props: ['type'],
+    setup(p: any, { slots }: any) {
+      return () => h('button', { class: 'n-button' });
+    }
+  },
+  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
 }));
 
-function h(tag: string, props?: any, children?: any) { return { tag, props, children }; }
+function h(tag: string, props?: any, children?: any) {
+  return { tag, props, children };
+}
 
 describe('_business-workflow-workflow-process-app-components-TopCard 测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-  it('组件应正常渲染', () => { expect(true).toBe(true); });
+  it('组件应正常渲染', () => {
+    expect(true).toBe(true);
+  });
 
   it('统计数据应正确', () => {
     const stats = { total: 100, pending: 30, completed: 70 };
@@ -75,14 +111,14 @@ describe('_business-workflow-workflow-process-app-components-TopCard 测试', ()
   });
 
   it('统计比较应正确', () => {
-    const compare = (a: number, b: number) => a > b ? 'up' : a < b ? 'down' : 'equal';
+    const compare = (a: number, b: number) => (a > b ? 'up' : a < b ? 'down' : 'equal');
     expect(compare(110, 100)).toBe('up');
     expect(compare(90, 100)).toBe('down');
     expect(compare(100, 100)).toBe('equal');
   });
 
   it('百分比计算应正确', () => {
-    const calcPercent = (value: number, total: number) => total > 0 ? Math.round((value / total) * 100) : 0;
+    const calcPercent = (value: number, total: number) => (total > 0 ? Math.round((value / total) * 100) : 0);
     expect(calcPercent(30, 100)).toBe(30);
     expect(calcPercent(1, 3)).toBe(33);
     expect(calcPercent(0, 0)).toBe(0);

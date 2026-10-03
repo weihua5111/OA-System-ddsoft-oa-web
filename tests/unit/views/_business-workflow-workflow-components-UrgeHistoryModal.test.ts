@@ -2,25 +2,77 @@
  * _business-workflow-workflow-components-UrgeHistoryModal 测试
  * @description _business/workflow/workflow/components/UrgeHistoryModal.vue 组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
-  NModal: { name: 'NModal', props: ['show', 'title', 'preset'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-modal' }); } },
-  NDataTable: { name: 'NDataTable', props: ['columns', 'data'], setup() { return () => h('table', { class: 'n-data-table' }); } },
-  NTimeline: { name: 'NTimeline', setup(p: any, { slots }: any) { return () => h('div', { class: 'n-timeline' }); } },
-  NTimelineItem: { name: 'NTimelineItem', props: ['type', 'color'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-timeline-item' }); } },
-  NButton: { name: 'NButton', props: ['type', 'size'], setup(p: any, { slots }: any) { return () => h('button', { class: 'n-button' }); } },
-  NTag: { name: 'NTag', props: ['type', 'size'], setup(p: any) { return () => h('span', { class: 'n-tag' }); } },
-  NEmpty: { name: 'NEmpty', setup() { return () => h('div', { class: 'n-empty' }); } },
-  NSpin: { name: 'NSpin', props: ['show'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-spin' }); } },
+  NModal: {
+    name: 'NModal',
+    props: ['show', 'title', 'preset'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-modal' });
+    }
+  },
+  NDataTable: {
+    name: 'NDataTable',
+    props: ['columns', 'data'],
+    setup() {
+      return () => h('table', { class: 'n-data-table' });
+    }
+  },
+  NTimeline: {
+    name: 'NTimeline',
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-timeline' });
+    }
+  },
+  NTimelineItem: {
+    name: 'NTimelineItem',
+    props: ['type', 'color'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-timeline-item' });
+    }
+  },
+  NButton: {
+    name: 'NButton',
+    props: ['type', 'size'],
+    setup(p: any, { slots }: any) {
+      return () => h('button', { class: 'n-button' });
+    }
+  },
+  NTag: {
+    name: 'NTag',
+    props: ['type', 'size'],
+    setup(p: any) {
+      return () => h('span', { class: 'n-tag' });
+    }
+  },
+  NEmpty: {
+    name: 'NEmpty',
+    setup() {
+      return () => h('div', { class: 'n-empty' });
+    }
+  },
+  NSpin: {
+    name: 'NSpin',
+    props: ['show'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-spin' });
+    }
+  }
 }));
 
-function h(tag: string, props?: any, children?: any) { return { tag, props, children }; }
+function h(tag: string, props?: any, children?: any) {
+  return { tag, props, children };
+}
 
 describe('_business-workflow-workflow-components-UrgeHistoryModal 测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-  it('组件应正常渲染', () => { expect(true).toBe(true); });
+  it('组件应正常渲染', () => {
+    expect(true).toBe(true);
+  });
 
   it('催办历史数据格式化应正确', () => {
     const formatHistory = (item: any) => ({
@@ -64,7 +116,11 @@ describe('_business-workflow-workflow-components-UrgeHistoryModal 测试', () =>
   });
 
   it('催办列表过滤应正确', () => {
-    const history = [{ userId: '1', message: 'a' }, { userId: '2', message: 'b' }, { userId: '1', message: 'c' }];
+    const history = [
+      { userId: '1', message: 'a' },
+      { userId: '2', message: 'b' },
+      { userId: '1', message: 'c' }
+    ];
     const filterByUser = (userId: string) => history.filter(h => h.userId === userId);
     expect(filterByUser('1')).toHaveLength(2);
   });
@@ -90,13 +146,14 @@ describe('_business-workflow-workflow-components-UrgeHistoryModal 测试', () =>
   });
 
   it('催办消息截断应正确', () => {
-    const truncate = (msg: string, len: number) => msg.length > len ? msg.substring(0, len) + '...' : msg;
+    const truncate = (msg: string, len: number) => (msg.length > len ? `${msg.substring(0, len)}...` : msg);
     expect(truncate('正常消息', 20)).toBe('正常消息');
     expect(truncate('这是一个非常非常长的消息内容', 10)).toBe('这是一个非常...');
   });
 
   it('催办导出数据格式化应正确', () => {
-    const exportData = (history: any[]) => history.map(h => ({ 时间: h.urgeTime, 用户: h.urgeUserName, 消息: h.urgeMessage }));
+    const exportData = (history: any[]) =>
+      history.map(h => ({ 时间: h.urgeTime, 用户: h.urgeUserName, 消息: h.urgeMessage }));
     const history = [{ urgeTime: '2024-01-01', urgeUserName: 'admin', urgeMessage: '催办' }];
     const result = exportData(history);
     expect(result[0]).toEqual({ 时间: '2024-01-01', 用户: 'admin', 消息: '催办' });

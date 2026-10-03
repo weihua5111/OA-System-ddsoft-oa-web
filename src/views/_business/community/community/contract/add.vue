@@ -3,22 +3,39 @@
  * 新建/编辑合同
  * @author chenweihua
  */
-import { ref, reactive, computed, onMounted } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NCard, NForm, NFormItem, NInput, NSelect, NDatePicker, NInputNumber, NButton, NSpace, NGrid, NGi, NDivider, NUpload, NUploadDragger, NIcon, NAlert, NTabs, NTabPane, NScrollbar, NTag, NPopconfirm, useMessage } from 'naive-ui';
-import type { UploadFileInfo, FormRules, FormItemRule } from 'naive-ui';
-
-
 import {
-  AddOutline,
-  CloudUploadOutline,
-  ArrowBackOutline
-} from '@vicons/ionicons5';;;
+  NAlert,
+  NButton,
+  NCard,
+  NDatePicker,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NPopconfirm,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NTabPane,
+  NTabs,
+  NTag,
+  NUpload,
+  NUploadDragger,
+  useMessage
+} from 'naive-ui';
+import type { FormItemRule, FormRules, UploadFileInfo } from 'naive-ui';
+import { AddOutline, ArrowBackOutline, CloudUploadOutline } from '@vicons/ionicons5';
 import {
+  type CommunityContractCreateDTO,
   fetchContractCreate,
-  fetchContractUpdate,
   fetchContractDetail,
-  type CommunityContractCreateDTO
+  fetchContractUpdate
 } from '@/service/api/community';
 
 defineOptions({ name: 'CommunityContractAdd' });
@@ -27,7 +44,7 @@ const route = useRoute();
 const router = useRouter();
 const message = useMessage();
 
-const isEdit = computed(() => !!route.params.id);
+const isEdit = computed(() => Boolean(route.params.id));
 const loading = ref(false);
 const submitting = ref(false);
 
@@ -76,15 +93,9 @@ const dateShortcuts = {
 
 // 表单验证规则
 const rules: FormRules = {
-  name: [
-    { required: true, message: '请输入合同名称', trigger: 'blur' }
-  ],
-  type: [
-    { required: true, message: '请选择合同类型', trigger: 'change' }
-  ],
-  paymentType: [
-    { required: true, message: '请选择付款类型', trigger: 'change' }
-  ]
+  name: [{ required: true, message: '请输入合同名称', trigger: 'blur' }],
+  type: [{ required: true, message: '请选择合同类型', trigger: 'change' }],
+  paymentType: [{ required: true, message: '请选择付款类型', trigger: 'change' }]
 };
 
 // 附件上传处理
@@ -204,9 +215,11 @@ onMounted(() => {
   <div class="community-contract-add p-16px">
     <!-- 操作栏 -->
     <NCard class="mb-16px">
-      <div class="flex justify-between items-center">
+      <div class="flex items-center justify-between">
         <NButton @click="goBack">
-          <template #icon><NIcon aria-hidden="true"><ArrowBackOutline /></NIcon></template>
+          <template #icon>
+            <NIcon aria-hidden="true"><ArrowBackOutline /></NIcon>
+          </template>
           返回
         </NButton>
         <NSpace>
@@ -232,20 +245,12 @@ onMounted(() => {
         </NGi>
         <NGi>
           <NFormItem label="付款类型" required>
-            <NSelect
-              v-model:value="formData.paymentType"
-              :options="paymentTypeOptions"
-              placeholder="请选择"
-            />
+            <NSelect v-model:value="formData.paymentType" :options="paymentTypeOptions" placeholder="请选择" />
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem label="合同类型" required>
-            <NSelect
-              v-model:value="formData.type"
-              :options="contractTypeOptions"
-              placeholder="请选择"
-            />
+            <NSelect v-model:value="formData.type" :options="contractTypeOptions" placeholder="请选择" />
           </NFormItem>
         </NGi>
         <NGi>
@@ -320,7 +325,7 @@ onMounted(() => {
       <NGrid :cols="3" :x-gap="24">
         <NGi>
           <NFormItem label="负责人">
-            <div class="flex flex-wrap gap-8px mb-8px">
+            <div class="mb-8px flex flex-wrap gap-8px">
               <NTag
                 v-for="person in formData.responsiblePersons"
                 :key="person"
@@ -331,16 +336,22 @@ onMounted(() => {
               </NTag>
             </div>
             <div class="flex gap-8px">
-              <NInput v-model:value="responsiblePersonInput" placeholder="输入后回车添加" @keyup.enter="addPerson('responsiblePersons', responsiblePersonInput)" />
+              <NInput
+                v-model:value="responsiblePersonInput"
+                placeholder="输入后回车添加"
+                @keyup.enter="addPerson('responsiblePersons', responsiblePersonInput)"
+              />
               <NButton @click="addPerson('responsiblePersons', responsiblePersonInput)">
-                <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
+                <template #icon>
+                  <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                </template>
               </NButton>
             </div>
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem label="参与人">
-            <div class="flex flex-wrap gap-8px mb-8px">
+            <div class="mb-8px flex flex-wrap gap-8px">
               <NTag
                 v-for="person in formData.members"
                 :key="person"
@@ -352,16 +363,22 @@ onMounted(() => {
               </NTag>
             </div>
             <div class="flex gap-8px">
-              <NInput v-model:value="memberInput" placeholder="输入后回车添加" @keyup.enter="addPerson('members', memberInput)" />
+              <NInput
+                v-model:value="memberInput"
+                placeholder="输入后回车添加"
+                @keyup.enter="addPerson('members', memberInput)"
+              />
               <NButton @click="addPerson('members', memberInput)">
-                <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
+                <template #icon>
+                  <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                </template>
               </NButton>
             </div>
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem label="抄送人">
-            <div class="flex flex-wrap gap-8px mb-8px">
+            <div class="mb-8px flex flex-wrap gap-8px">
               <NTag
                 v-for="person in formData.copyPersons"
                 :key="person"
@@ -373,9 +390,15 @@ onMounted(() => {
               </NTag>
             </div>
             <div class="flex gap-8px">
-              <NInput v-model:value="copyPersonInput" placeholder="输入后回车添加" @keyup.enter="addPerson('copyPersons', copyPersonInput)" />
+              <NInput
+                v-model:value="copyPersonInput"
+                placeholder="输入后回车添加"
+                @keyup.enter="addPerson('copyPersons', copyPersonInput)"
+              />
               <NButton @click="addPerson('copyPersons', copyPersonInput)">
-                <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
+                <template #icon>
+                  <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                </template>
               </NButton>
             </div>
           </NFormItem>
@@ -385,22 +408,23 @@ onMounted(() => {
 
     <NCard title="备注与附件" class="mt-16px">
       <NFormItem label="备注">
-        <NInput
-          v-model:value="formData.remark"
-          type="textarea"
-          :rows="4"
-          placeholder="请输入备注信息"
-        />
+        <NInput v-model:value="formData.remark" type="textarea" :rows="4" placeholder="请输入备注信息" />
       </NFormItem>
       <NFormItem label="附件上传">
         <NUpload
           :headers="uploadHeaders"
           action="/api/upload"
-          :file-list="(formData.attachmentUrls || []).map((url, i) => ({ id: String(i), url, name: url.split('/').pop() || '附件' }))"
+          :file-list="
+            (formData.attachmentUrls || []).map((url, i) => ({
+              id: String(i),
+              url,
+              name: url.split('/').pop() || '附件'
+            }))
+          "
           :on-finish="handleUploadFinish"
           :on-remove="handleUploadRemove"
           multiple
-          dragAccept="*"
+          drag-accept="*"
         >
           <NUploadDragger>
             <div class="p-16px text-center">

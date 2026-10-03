@@ -2,8 +2,10 @@
  * Icon 图标组件 单元测试
  * @description 基于 iconify 的统一图标渲染组件
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import Icon from '@/components/common/Icon.vue';
 
 vi.mock('@iconify/vue', () => ({
   Icon: {
@@ -12,8 +14,6 @@ vi.mock('@iconify/vue', () => ({
     template: '<span class="iconify-icon">{{ icon }}</span>'
   }
 }));
-
-import Icon from '@/components/common/Icon.vue';
 
 describe('Icon 组件测试', () => {
   let wrapper: VueWrapper<any>;

@@ -2,14 +2,13 @@
 /**
  * 数据中心首页面板组件
  * j前端参考: dcHome.vue (panel version)
- * 
+ *
  * 功能说明：
  * 1. 数据中心仪表盘面板
  * 2. 封装为 PanelContainer 样式
  */
-import { ref, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NStatistic, NProgress, NButton, NIcon, NEmpty, NSpin, useMessage } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NButton, NCard, NEmpty, NGi, NGrid, NIcon, NProgress, NSpin, NStatistic, useMessage } from 'naive-ui';
 import PanelContainer from '../components/PanelContainer.vue';
 
 const message = useMessage();

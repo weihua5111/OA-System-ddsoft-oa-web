@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { nextTick, ref } from 'vue';
-import { NAlert, NButton, NCard, NDivider, NIcon, NRadio, NRadioGroup, NSpace, NSpin, NUpload, NImage } from 'naive-ui';
+import { NAlert, NButton, NCard, NDivider, NIcon, NImage, NRadio, NRadioGroup, NSpace, NSpin, NUpload } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
-
-
 
 defineOptions({
   name: 'WatermarkExtractor'
@@ -34,7 +32,7 @@ function beforeUpload({ file }: { file: UploadFileInfo }) {
 
 function handleChange({ file }: { file: UploadFileInfo }) {
   const reader = new FileReader();
-  reader.onload = (e) => {
+  reader.onload = e => {
     const result = e.target?.result as string;
     imageUrl.value = result;
     loadImage(result);
@@ -85,7 +83,7 @@ async function extractWatermark() {
       window.$message?.success('水印提取完成');
     } catch (error: any) {
       console.error('提取失败:', error);
-      window.$message?.error('水印提取失败: ' + error.message);
+      window.$message?.error(`水印提取失败: ${error.message}`);
     } finally {
       processing.value = false;
     }
@@ -166,10 +164,10 @@ function extractByLSB() {
   for (let i = 0; i < Math.min(binaryString.length, 8000); i += 8) {
     const byte = binaryString.substring(i, i + 8);
     if (byte.length === 8) {
-      const charCode = parseInt(byte, 2);
+      const charCode = Number.parseInt(byte, 2);
       totalChars++;
 
-      if ((charCode >= 32 && charCode <= 126) || (charCode >= 0x4E00 && charCode <= 0x9FA5)) {
+      if ((charCode >= 32 && charCode <= 126) || (charCode >= 0x4e00 && charCode <= 0x9fa5)) {
         text += String.fromCharCode(charCode);
         validChars++;
       } else if (charCode === 0) {
@@ -191,7 +189,7 @@ function extractByLSB() {
   const validRatio = totalChars > 0 ? validChars / totalChars : 0;
 
   if (text.trim() && validRatio > 0.3) {
-    extractedText.value = '提取到的文本: ' + text.substring(0, 200);
+    extractedText.value = `提取到的文本: ${text.substring(0, 200)}`;
   } else {
     extractedText.value =
       '未检测到有效的LSB水印信息。\n\n提示: 此图片可能使用了其他水印方法(如极低透明度或Canvas频域)，请尝试:\n1. 对比度增强 - 适用于极低透明度水印\n2. 亮度调整 - 通过颜色反转显示水印\n3. 频域分析 - 显示高频信息';
@@ -255,24 +253,40 @@ function extractByFrequency() {
         </template>
         <div>
           <p>{{ $t('page.tools.watermark.usageDesc') }}</p>
-          <p><b>{{ $t('page.tools.watermark.recommendedMethods') }}:</b></p>
+          <p>
+            <b>{{ $t('page.tools.watermark.recommendedMethods') }}:</b>
+          </p>
           <ul style="margin-bottom: 0">
-            <li><b>{{ $t('page.tools.watermark.contrast') }}</b> - {{ $t('page.tools.watermark.contrastTip') }}</li>
-            <li><b>{{ $t('page.tools.watermark.brightness') }}</b> - {{ $t('page.tools.watermark.brightnessTip') }}</li>
-            <li><b>{{ $t('page.tools.watermark.lsb') }}</b> - {{ $t('page.tools.watermark.lsbTip') }}</li>
-            <li><b>{{ $t('page.tools.watermark.frequency') }}</b> - {{ $t('page.tools.watermark.frequencyTip') }}</li>
+            <li>
+              <b>{{ $t('page.tools.watermark.contrast') }}</b>
+              - {{ $t('page.tools.watermark.contrastTip') }}
+            </li>
+            <li>
+              <b>{{ $t('page.tools.watermark.brightness') }}</b>
+              - {{ $t('page.tools.watermark.brightnessTip') }}
+            </li>
+            <li>
+              <b>{{ $t('page.tools.watermark.lsb') }}</b>
+              - {{ $t('page.tools.watermark.lsbTip') }}
+            </li>
+            <li>
+              <b>{{ $t('page.tools.watermark.frequency') }}</b>
+              - {{ $t('page.tools.watermark.frequencyTip') }}
+            </li>
           </ul>
         </div>
       </NAlert>
 
       <NUpload
-        :custom-request="(o) => {
-          const file = o.file;
-          if (beforeUpload({ file })) {
-            return;
+        :custom-request="
+          o => {
+            const file = o.file;
+            if (beforeUpload({ file })) {
+              return;
+            }
+            handleChange({ file });
           }
-          handleChange({ file });
-        }"
+        "
         :max="1"
         accept="image/*"
         :show-file-list="false"
@@ -281,7 +295,7 @@ function extractByFrequency() {
         <div class="upload-area">
           <NIcon aria-hidden="true"><i class="i-material-symbols:upload" /></NIcon>
           <div class="text-gray-600">{{ $t('page.tools.watermark.uploadTip') }}</div>
-          <div class="text-gray-400 text-12px mt-8px">{{ $t('page.tools.watermark.uploadFormat') }}</div>
+          <div class="mt-8px text-12px text-gray-400">{{ $t('page.tools.watermark.uploadFormat') }}</div>
         </div>
       </NUpload>
 
@@ -296,7 +310,9 @@ function extractByFrequency() {
           <NRadioGroup v-model:value="extractMethod">
             <NSpace>
               <NRadio value="contrast">
-                <span class="cursor-pointer">{{ $t('page.tools.watermark.contrast') }} ({{ $t('page.tools.watermark.recommended') }})</span>
+                <span class="cursor-pointer">
+                  {{ $t('page.tools.watermark.contrast') }} ({{ $t('page.tools.watermark.recommended') }})
+                </span>
               </NRadio>
               <NRadio value="brightness">
                 <span class="cursor-pointer">{{ $t('page.tools.watermark.brightness') }}</span>
@@ -309,7 +325,7 @@ function extractByFrequency() {
               </NRadio>
             </NSpace>
           </NRadioGroup>
-          <NButton type="primary" @click="extractWatermark" :loading="processing">
+          <NButton type="primary" :loading="processing" @click="extractWatermark">
             <template #icon>
               <NIcon aria-hidden="true"><i class="i-material-symbols:auto-awesome" /></NIcon>
             </template>

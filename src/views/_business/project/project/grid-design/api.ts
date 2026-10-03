@@ -5,7 +5,7 @@
  */
 import { request } from '@/service/request';
 import type { ApiResult } from '@/types/api/project';
-import type { GridItemConfig, PanelSaveRequest, PanelDataResponse } from './types';
+import type { GridItemConfig, PanelDataResponse, PanelSaveRequest } from './types';
 
 /**
  * ========== 面板数据接口 ==========
@@ -62,12 +62,16 @@ export function deleteGridPanel(panelId: string): Promise<ApiResult<void>> {
 /**
  * 获取面板列表
  */
-export function fetchPanelList(): Promise<ApiResult<Array<{
-  panelId: string;
-  panelName: string;
-  createTime: string;
-  updateTime: string;
-}>>> {
+export function fetchPanelList(): Promise<
+  ApiResult<
+    Array<{
+      panelId: string;
+      panelName: string;
+      createTime: string;
+      updateTime: string;
+    }>
+  >
+> {
   return request({
     url: '/admin/task/getPanelList',
     method: 'get'
@@ -107,13 +111,17 @@ export function renameGridPanel(panelId: string, panelName: string): Promise<Api
 /**
  * 获取预设面板模板列表
  */
-export function fetchPanelTemplates(): Promise<ApiResult<Array<{
-  id: string;
-  name: string;
-  description: string;
-  preview: string;
-  items: GridItemConfig[];
-}>>> {
+export function fetchPanelTemplates(): Promise<
+  ApiResult<
+    Array<{
+      id: string;
+      name: string;
+      description: string;
+      preview: string;
+      items: GridItemConfig[];
+    }>
+  >
+> {
   return request({
     url: '/admin/task/getPanelTemplates',
     method: 'get'
@@ -141,10 +149,15 @@ export function applyPanelTemplate(templateId: string): Promise<ApiResult<GridIt
  * @param userId 用户ID（可选，默认当前用户）
  * @param layoutType 布局类型
  */
-export function fetchUserLayout(userId?: number, layoutType = 'home'): Promise<ApiResult<{
-  layoutConfig: string;
-  layoutId: string;
-}>> {
+export function fetchUserLayout(
+  userId?: number,
+  layoutType = 'home'
+): Promise<
+  ApiResult<{
+    layoutConfig: string;
+    layoutId: string;
+  }>
+> {
   return request({
     url: '/portal/layout/home',
     method: 'get',
@@ -158,11 +171,7 @@ export function fetchUserLayout(userId?: number, layoutType = 'home'): Promise<A
  * @param layoutType 布局类型
  * @param layoutConfig 布局配置JSON
  */
-export function saveUserLayout(
-  userId: number,
-  layoutType: string,
-  layoutConfig: string
-): Promise<ApiResult<void>> {
+export function saveUserLayout(userId: number, layoutType: string, layoutConfig: string): Promise<ApiResult<void>> {
   return request({
     url: '/portal/layout/config',
     method: 'put',

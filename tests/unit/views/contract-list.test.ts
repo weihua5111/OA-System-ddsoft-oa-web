@@ -4,14 +4,14 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock API
 vi.mock('@/service/api/contract', () => ({
   fetchContractList: vi.fn(),
   fetchContractDelete: vi.fn(),
-  fetchContractExport: vi.fn(),
+  fetchContractExport: vi.fn()
 }));
 
 // ==================== 测试数据 ====================
@@ -27,7 +27,7 @@ const mockContractList = {
         amount: 100000,
         partyA: '甲方公司A',
         partyB: '乙方公司A',
-        createTime: '2024-01-15 10:00:00',
+        createTime: '2024-01-15 10:00:00'
       },
       {
         id: 2,
@@ -37,13 +37,13 @@ const mockContractList = {
         amount: 200000,
         partyA: '甲方公司B',
         partyB: '乙方公司B',
-        createTime: '2024-01-16 10:00:00',
-      },
+        createTime: '2024-01-16 10:00:00'
+      }
     ],
     total: 2,
     pageNum: 1,
-    pageSize: 20,
-  },
+    pageSize: 20
+  }
 };
 
 // ==================== 路由配置 ====================
@@ -52,8 +52,8 @@ const routes = [
   {
     path: '/contract/list',
     name: 'contractlist',
-    component: { template: '<div>Contract List</div>' },
-  },
+    component: { template: '<div>Contract List</div>' }
+  }
 ];
 
 // ==================== 测试用例 ====================
@@ -63,7 +63,7 @@ describe('合同列表 - 页面加载测试', () => {
   beforeEach(() => {
     router = createRouter({
       history: createWebHistory(),
-      routes,
+      routes
     });
     vi.clearAllMocks();
   });
@@ -81,7 +81,7 @@ describe('合同列表 - 页面加载测试', () => {
     const { fetchContractList } = await import('@/service/api/contract');
     (fetchContractList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [], total: 0 },
+      data: { list: [], total: 0 }
     });
 
     const result = await fetchContractList({});
@@ -123,7 +123,7 @@ describe('合同列表 - 用户交互测试', () => {
   it('应正确导航到合同列表页面', async () => {
     const router = createRouter({
       history: createWebHistory(),
-      routes,
+      routes
     });
 
     await router.push({ name: 'contractlist' });
@@ -160,7 +160,7 @@ describe('合同列表 - 路由参数测试', () => {
     const query = { page: '1', status: '1' };
     const params = {
       page: Number(query.page),
-      status: Number(query.status),
+      status: Number(query.status)
     };
 
     expect(params.page).toBe(1);
@@ -173,7 +173,7 @@ describe('合同列表 - 数据格式化测试', () => {
     const formatAmount = (amount: number) => {
       return new Intl.NumberFormat('zh-CN', {
         style: 'currency',
-        currency: 'CNY',
+        currency: 'CNY'
       }).format(amount);
     };
 
@@ -188,7 +188,7 @@ describe('合同列表 - 数据格式化测试', () => {
         2: '已违约',
         3: '已到期',
         4: '已完成',
-        5: '已归档',
+        5: '已归档'
       };
       return map[status] || '未知';
     };
@@ -213,10 +213,10 @@ describe('合同列表 - 筛选功能测试', () => {
     const list = [
       { id: 1, status: 1 },
       { id: 2, status: 4 },
-      { id: 3, status: 1 },
+      { id: 3, status: 1 }
     ];
 
-    const filtered = list.filter((item) => item.status === 1);
+    const filtered = list.filter(item => item.status === 1);
     expect(filtered).toHaveLength(2);
   });
 
@@ -224,12 +224,10 @@ describe('合同列表 - 筛选功能测试', () => {
     const list = [
       { id: 1, contractName: '测试合同A' },
       { id: 2, contractName: '正式合同B' },
-      { id: 3, contractName: '测试合同C' },
+      { id: 3, contractName: '测试合同C' }
     ];
 
-    const searchResult = list.filter((item) =>
-      item.contractName.includes('测试')
-    );
+    const searchResult = list.filter(item => item.contractName.includes('测试'));
     expect(searchResult).toHaveLength(2);
   });
 
@@ -237,13 +235,13 @@ describe('合同列表 - 筛选功能测试', () => {
     const list = [
       { id: 1, createTime: '2024-01-01' },
       { id: 2, createTime: '2024-01-15' },
-      { id: 3, createTime: '2024-01-30' },
+      { id: 3, createTime: '2024-01-30' }
     ];
 
     const startDate = new Date('2024-01-10');
     const endDate = new Date('2024-01-20');
 
-    const filtered = list.filter((item) => {
+    const filtered = list.filter(item => {
       const createTime = new Date(item.createTime);
       return createTime >= startDate && createTime <= endDate;
     });
@@ -261,7 +259,7 @@ describe('合同列表 - 批量操作测试', () => {
 
   it('应正确全选', () => {
     const list = [{ id: 1 }, { id: 2 }];
-    const selectedIds = list.map((item) => item.id);
+    const selectedIds = list.map(item => item.id);
     expect(selectedIds).toHaveLength(2);
   });
 
@@ -308,7 +306,7 @@ describe('合同列表 - 导出功能测试', () => {
     const { fetchContractExport } = await import('@/service/api/contract');
     (fetchContractExport as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: '/exports/contracts.xlsx',
+      data: '/exports/contracts.xlsx'
     });
 
     const result = await fetchContractExport({});

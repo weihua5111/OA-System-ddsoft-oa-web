@@ -1,4 +1,4 @@
-﻿import { SystemFont } from "@/views/design/types/common"
+import type { SystemFont } from '@/views/design/types/common';
 
 export const SYS_FONTS: SystemFont[] = [
   { label: 'Arial', value: 'Arial' },
@@ -28,8 +28,8 @@ export const SYS_FONTS: SystemFont[] = [
   { label: '圆体', value: 'Yuanti SC' },
   { label: '华文细黑', value: 'STXihei' },
   { label: '幼圆', value: 'YouYuan' },
-  { label: '隶书', value: 'LiSu' },
-]
+  { label: '隶书', value: 'LiSu' }
+];
 
 export const WEB_FONTS = [
   { label: '站酷小酷体', value: '站酷小酷体' },
@@ -43,5 +43,5 @@ export const WEB_FONTS = [
   { label: '奶油猫儿圆体', value: '奶油猫儿圆体' },
   { label: '素材集市像素字体', value: '素材集市像素字体' },
   { label: '得意黑', value: '得意黑' },
-  { label: 'xuminY', value: 'xuminY' },
-]
+  { label: 'xuminY', value: 'xuminY' }
+];

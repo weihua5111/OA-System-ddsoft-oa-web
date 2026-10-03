@@ -2,26 +2,29 @@
  * 指标列表页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/onlineform/indicator', () => ({
   fetchIndicatorList: vi.fn(),
   fetchIndicatorOverview: vi.fn(),
-  toggleIndicatorFollow: vi.fn(),
+  toggleIndicatorFollow: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/onlineform/indicator', name: 'indicator-list', component: { template: '<div>IndicatorList</div>' } },
+  { path: '/onlineform/indicator', name: 'indicator-list', component: { template: '<div>IndicatorList</div>' } }
 ];
 
-const mockIndicatorList = createPaginatedResponse([
-  { id: '1', formName: '指标A', formGroupName: '分组A', personResponsibleName: '张三', warningStatus: 0 },
-  { id: '2', formName: '指标B', formGroupName: '分组A', personResponsibleName: '李四', warningStatus: 1 },
-  { id: '3', formName: '指标C', formGroupName: '分组B', personResponsibleName: '王五', warningStatus: 2 },
-], 3);
+const mockIndicatorList = createPaginatedResponse(
+  [
+    { id: '1', formName: '指标A', formGroupName: '分组A', personResponsibleName: '张三', warningStatus: 0 },
+    { id: '2', formName: '指标B', formGroupName: '分组A', personResponsibleName: '李四', warningStatus: 1 },
+    { id: '3', formName: '指标C', formGroupName: '分组B', personResponsibleName: '王五', warningStatus: 2 }
+  ],
+  3
+);
 
 describe('指标列表 - 页面加载', () => {
   let router: ReturnType<typeof createRouter>;
@@ -170,15 +173,13 @@ describe('指标列表 - 筛选功能', () => {
 
 describe('指标列表 - 树形数据处理', () => {
   it('应正确转换树形选项', () => {
-    const treeData = [
-      { value: '1', title: '分组1', num: 5, children: [{ value: '1-1', title: '子分组', num: 2 }] },
-    ];
+    const treeData = [{ value: '1', title: '分组1', num: 5, children: [{ value: '1-1', title: '子分组', num: 2 }] }];
     const transformTreeOptions = (data: any[]): any[] => {
       return data.map(item => ({
         key: item.value || item.key,
         label: item.title,
         num: item.num,
-        children: item.children ? transformTreeOptions(item.children) : undefined,
+        children: item.children ? transformTreeOptions(item.children) : undefined
       }));
     };
     const result = transformTreeOptions(treeData);

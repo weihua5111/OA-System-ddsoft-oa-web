@@ -4,21 +4,20 @@
  *
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/oa/task', () => ({
   fetchTaskDetail: vi.fn(),
   fetchTaskUpdate: vi.fn(),
   fetchTaskDelete: vi.fn(),
-  fetchTaskComment: vi.fn(),
+  fetchTaskComment: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/oa/task/detail/:id', name: 'oataskdetail', component: { template: '<div>TaskDetail</div>' } },
+  { path: '/oa/task/detail/:id', name: 'oataskdetail', component: { template: '<div>TaskDetail</div>' } }
 ];
 
 const mockTaskDetail = {
@@ -251,9 +250,7 @@ describe('OA Task Detail - 评论功能测试', () => {
     const { fetchTaskComment } = await import('@/service/api/oa/task');
     (fetchTaskComment as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: [
-        { id: '1', content: '评论内容', userName: '张三' }
-      ]
+      data: [{ id: '1', content: '评论内容', userName: '张三' }]
     });
 
     const result = await fetchTaskComment('1');

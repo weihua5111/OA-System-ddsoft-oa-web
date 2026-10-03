@@ -2,73 +2,72 @@
  * 人员管理 API 测试
  * @description 测试 modules/personnel.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchEmployeeList,
-  fetchEmployee,
-  saveEmployee,
-  updateEmployee,
-  deleteEmployee,
-  fetchEmployeeStats,
-  fetchPersonnelStats,
-  fetchEmployeeWork,
-  fetchEmployeeFamily,
-  fetchEmployeeDetail,
-  fetchWageList,
-  fetchWage,
-  saveWage,
-  updateWage,
-  publishWage,
-  deleteWage,
-  exportWageTemplate,
-  exportWage,
-  fetchWageItems,
-  fetchEmployeeWages,
-  fetchWageItem,
-  saveWageItem,
-  updateWageItem,
-  saveWageItems,
+  batchExportEmployees,
+  batchImportEmployees,
   batchUpdateWageItems,
+  calculateContractCountdown,
+  cancelOpenEdit,
+  createArchive,
+  createContract,
+  deleteContract,
+  deleteContractFile,
+  deleteEmployee,
+  deleteWage,
   deleteWageItem,
-  importWageItems,
-  uploadWageFile,
-  parseWageExcel,
+  downloadContract,
+  downloadEmployeeTemplate,
+  exportContractExcel,
+  exportWage,
+  exportWageTemplate,
   exportWages,
+  fetchArchivesPermission,
+  fetchContractDetail,
   fetchContractList,
   fetchContractStats,
-  fetchContractDetail,
-  createContract,
-  updateContract,
-  deleteContract,
-  signContract,
-  exportContractExcel,
-  deleteContractFile,
-  uploadContractFile,
-  createArchive,
-  batchExportEmployees,
-  downloadEmployeeTemplate,
-  batchImportEmployees,
-  fetchOpenEditConfig,
-  saveOpenEditConfig,
-  cancelOpenEdit,
-  fetchArchivesPermission,
-  fetchDeptTree,
-  fetchUserArchive,
-  saveUserInfo,
-  saveUserDegree,
-  saveUserWork,
-  saveHomePerson,
-  saveOrderMessage,
-  fetchUserQrCode,
-  uploadUserAvatar,
-  resetUserPassword,
   fetchContractWithCountdown,
-  calculateContractCountdown,
+  fetchDeptTree,
+  fetchEmployee,
+  fetchEmployeeDetail,
+  fetchEmployeeFamily,
+  fetchEmployeeList,
+  fetchEmployeeStats,
+  fetchEmployeeWages,
+  fetchEmployeeWork,
+  fetchOpenEditConfig,
+  fetchPersonnelStats,
+  fetchUserArchive,
+  fetchUserQrCode,
+  fetchWage,
+  fetchWageItem,
+  fetchWageItems,
+  fetchWageList,
+  importWageItems,
+  parseWageExcel,
+  publishWage,
+  resetUserPassword,
+  saveEmployee,
+  saveHomePerson,
+  saveOpenEditConfig,
+  saveOrderMessage,
+  saveUserDegree,
+  saveUserInfo,
+  saveUserWork,
+  saveWage,
+  saveWageItem,
+  saveWageItems,
+  signContract,
   signContractApi,
-  downloadContract,
+  updateContract,
+  updateEmployee,
+  updateWage,
+  updateWageItem,
+  uploadContractFile,
+  uploadUserAvatar,
+  uploadWageFile
 } from '@/service/api/modules/personnel';
 
 const BASE_URL = '/api';
@@ -83,7 +82,7 @@ describe('fetchEmployeeList - 获取员工列表', () => {
   it('should return employee list', async () => {
     const mockData = [
       { id: 'emp-1', name: '张三', deptName: '技术部' },
-      { id: 'emp-2', name: '李四', deptName: '运营部' },
+      { id: 'emp-2', name: '李四', deptName: '运营部' }
     ];
     mock.onGet(`${BASE_URL}/system/user/list`).reply(200, mockData);
 
@@ -168,9 +167,7 @@ describe('fetchPersonnelStats - 获取人事统计', () => {
 
 describe('fetchEmployeeWork - 获取员工工作经历', () => {
   it('should return employee work list', async () => {
-    const mockData = [
-      { id: 'w1', company: '公司A', position: '工程师', startDate: '2020-01' },
-    ];
+    const mockData = [{ id: 'w1', company: '公司A', position: '工程师', startDate: '2020-01' }];
     mock.onGet(`${BASE_URL}/personnel/employee/emp-1/work`).reply(200, mockData);
 
     const result = await fetchEmployeeWork('emp-1');
@@ -180,9 +177,7 @@ describe('fetchEmployeeWork - 获取员工工作经历', () => {
 
 describe('fetchEmployeeFamily - 获取员工家庭成员', () => {
   it('should return employee family list', async () => {
-    const mockData = [
-      { id: 'f1', name: '父亲', relationship: '父亲', phone: '13900139000' },
-    ];
+    const mockData = [{ id: 'f1', name: '父亲', relationship: '父亲', phone: '13900139000' }];
     mock.onGet(`${BASE_URL}/personnel/employee/emp-1/family`).reply(200, mockData);
 
     const result = await fetchEmployeeFamily('emp-1');
@@ -202,9 +197,7 @@ describe('fetchEmployeeDetail - 获取员工详情(综合)', () => {
 
 describe('fetchWageList - 获取工资单列表', () => {
   it('should return wage list', async () => {
-    const mockData = [
-      { id: 'wage-1', month: '2024-01', total: 10000 },
-    ];
+    const mockData = [{ id: 'wage-1', month: '2024-01', total: 10000 }];
     mock.onGet(`${BASE_URL}/personnel/payroll/list`).reply(200, mockData);
 
     const result = await fetchWageList({ pageNo: 1 });
@@ -278,7 +271,7 @@ describe('fetchWageItems - 获取工资明细列表', () => {
   it('should return wage items', async () => {
     const mockData = [
       { id: 'item-1', itemName: '基本工资', amount: 8000 },
-      { id: 'item-2', itemName: '奖金', amount: 2000 },
+      { id: 'item-2', itemName: '奖金', amount: 2000 }
     ];
     mock.onGet(`${BASE_URL}/personnel/payroll/wage-1/item/list`).reply(200, mockData);
 
@@ -373,7 +366,7 @@ describe('parseWageExcel - 解析工资Excel文件', () => {
   it('should parse excel successfully', async () => {
     const mockData = {
       headers: ['姓名', '基本工资', '奖金', '实发工资'],
-      rows: [{ 姓名: '张三', 基本工资: 8000, 奖金: 2000 }],
+      rows: [{ 姓名: '张三', 基本工资: 8000, 奖金: 2000 }]
     };
     mock.onPost(`${BASE_URL}/personnel/payroll/parse`).reply(200, mockData);
 
@@ -396,7 +389,7 @@ describe('fetchContractList - 获取合同列表', () => {
   it('should return contract list', async () => {
     const mockData = {
       rows: [{ id: 'contract-1', contractNo: 'HT2024001', status: '执行中' }],
-      total: 1,
+      total: 1
     };
     mock.onGet(`${BASE_URL}/oa/contract/list`).reply(200, mockData);
 
@@ -422,7 +415,7 @@ describe('fetchContractDetail - 获取合同详情', () => {
       contractNo: 'HT2024001',
       employeeName: '张三',
       startDate: '2024-01-01',
-      endDate: '2025-01-01',
+      endDate: '2025-01-01'
     };
     mock.onGet(`${BASE_URL}/oa/contract/contract-1`).reply(200, mockData);
 
@@ -566,7 +559,7 @@ describe('fetchArchivesPermission - 获取档案管理权限', () => {
     const mockData = {
       maintainFlag: true,
       monitorFlag: false,
-      maintainUsers: [{ userId: 1, userName: '张三' }],
+      maintainUsers: [{ userId: 1, userName: '张三' }]
     };
     mock.onGet(`${BASE_URL}/personnel/employee/permission`).reply(200, mockData);
 
@@ -577,9 +570,7 @@ describe('fetchArchivesPermission - 获取档案管理权限', () => {
 
 describe('fetchDeptTree - 获取部门树', () => {
   it('should return dept tree', async () => {
-    const mockData = [
-      { id: 1, name: '总公司', parentId: 0, children: [{ id: 2, name: '分公司', parentId: 1 }] },
-    ];
+    const mockData = [{ id: 1, name: '总公司', parentId: 0, children: [{ id: 2, name: '分公司', parentId: 1 }] }];
     mock.onGet(`${BASE_URL}/system/dept/treeselect`).reply(200, mockData);
 
     const result = await fetchDeptTree();
@@ -684,7 +675,7 @@ describe('calculateContractCountdown - 计算合同到期倒计时', () => {
       hoursRemaining: 720,
       isExpired: false,
       isWarning: true,
-      warningDays: 7,
+      warningDays: 7
     };
     mock.onGet(`${BASE_URL}/oa/contract/countdown`).reply(200, mockData);
 

@@ -1,14 +1,9 @@
-﻿/**
- * 电商菜单样式页面
- * 路由: /menuAdmin/commerceMenu
- * 参考前端路由 menuAdmin/menuCommerce.vue 实现
- */
+/** * 电商菜单样式页面 * 路由: /menuAdmin/commerceMenu * 参考前端路由 menuAdmin/menuCommerce.vue 实现 */
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { NSpin, NCarousel, NTag, NImage } from 'naive-ui';
-
-import { fetchGetMenuTypeList, fetchGetMenuByMenuType, type MenuItem } from '@/service/api/system/menu-admin';
+import { NCarousel, NImage, NSpin, NTag } from 'naive-ui';
+import { type MenuItem, fetchGetMenuByMenuType, fetchGetMenuTypeList } from '@/service/api/system/menu-admin';
 // 20260830-陈伟华-智能图标组件，支持三种图标类型统一渲染
 import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
 
@@ -41,13 +36,13 @@ const _isDestroyed = ref(false);
  */
 function getIconUrl(iconPath: string): string {
   if (!iconPath) return '';
-  
+
   // 如果已经是完整URL，直接返回
   if (iconPath.startsWith('http')) return iconPath;
-  
+
   // 确保路径以 / 开头
-  let normalizedPath = iconPath.startsWith('/') ? iconPath : `/${iconPath}`;
-  
+  const normalizedPath = iconPath.startsWith('/') ? iconPath : `/${iconPath}`;
+
   // 特殊处理：去除 /api 前缀
   if (normalizedPath.startsWith('/api/upload/')) {
     return normalizedPath.replace('/api', '');
@@ -55,7 +50,7 @@ function getIconUrl(iconPath: string): string {
   if (normalizedPath.startsWith('/api/userfiles/')) {
     return normalizedPath.replace('/api', '');
   }
-  
+
   return normalizedPath;
 }
 
@@ -64,13 +59,13 @@ function getIconUrl(iconPath: string): string {
  */
 function optimizedRefactorMenuList(data: MenuItem[]): MenuItem[] {
   if (!Array.isArray(data) || data.length === 0) return [];
-  
+
   const result: MenuItem[] = [];
-  
+
   for (const item of data) {
     // 只处理可见菜单项
     if (!['1', null, undefined].includes(item.isShow)) continue;
-    
+
     const menuItem: MenuItem = {
       key: item.id,
       value: item.id,
@@ -88,14 +83,14 @@ function optimizedRefactorMenuList(data: MenuItem[]): MenuItem[] {
       target: item.target,
       children: []
     };
-    
+
     if (item.children && item.children.length > 0) {
       menuItem.children = optimizedRefactorMenuList(item.children);
     }
-    
+
     result.push(menuItem);
   }
-  
+
   return result;
 }
 
@@ -124,7 +119,7 @@ async function loadMenuData() {
     if (menuRes.data) {
       const data = optimizedRefactorMenuList(menuRes.data);
       menuList.value = data;
-      
+
       // 默认选中第一个
       if (menuList.value[0]?.children?.length > 0) {
         checkMenuClick(menuList.value[0].children[0]);
@@ -153,14 +148,14 @@ function checkMenuClick(e: MenuItem) {
 async function handleClick(item: MenuItem) {
   // 根据urlType处理不同的打开方式
   console.log('菜单点击:', item);
-  
+
   if (item.href) {
     if (item.urlOpen === 'newPage' || item.urlOpen === 'newPage') {
       window.open(item.href, '_blank');
     } else if (item.urlOpen === 'modalWindow') {
       // 弹窗模式，需要根据popUpWidth和popUpHeight计算
-      const width = parseInt(item.popUpWidth || '800');
-      const height = parseInt(item.popUpHeight || '600');
+      const width = Number.parseInt(item.popUpWidth || '800');
+      const height = Number.parseInt(item.popUpHeight || '600');
       const left = (window.screen.width - width) / 2;
       const top = (window.screen.height - height) / 2;
       window.open(
@@ -232,20 +227,21 @@ onBeforeUnmount(() => {
           </div>
         </template>
       </div>
-      
+
       <!-- 菜单卡片列表 -->
-      <div class="menu-grid" v-if="menuDataList.length > 0">
-        <div 
-          v-for="item in menuDataList" 
-          :key="item.id" 
+      <div v-if="menuDataList.length > 0" class="menu-grid">
+        <div
+          v-for="item in menuDataList"
+          :key="item.id"
           class="menu-card"
+          role="button"
+          tabindex="0"
           @click="handleClick(item)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="menu-card-img">
-            <SmartIcon
-              :icon="item.structureValue"
-              :fallback="item.name?.charAt(0) || '?'"
-            />
+            <SmartIcon :icon="item.structureValue" :fallback="item.name?.charAt(0) || '?'" />
           </div>
           <div class="menu-card-info">
             <div class="menu-card-title">{{ item.name }}</div>
@@ -253,11 +249,9 @@ onBeforeUnmount(() => {
           </div>
         </div>
       </div>
-      
+
       <!-- 空状态 -->
-      <div v-else class="empty-tip">
-        暂无菜单数据
-      </div>
+      <div v-else class="empty-tip">暂无菜单数据</div>
     </NSpin>
   </div>
 </template>
@@ -313,7 +307,13 @@ onBeforeUnmount(() => {
   overflow: hidden;
   background: rgb(var(--container-bg-color));
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .menu-card:hover {

@@ -2,14 +2,13 @@
 /**
  * 消息中心视图
  * j前端参考: ByTheNewsTwo.vue
- * 
+ *
  * 功能说明：
  * 1. 消息中心
  * 2. 消息管理
  */
-import { ref, onMounted } from 'vue';
-import { NCard, NTabs, NTabPane, NTag, NButton, NIcon, NEmpty, NSpin, NBadge, useMessage } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NBadge, NButton, NCard, NEmpty, NIcon, NSpin, NTabPane, NTabs, NTag, useMessage } from 'naive-ui';
 
 const message = useMessage();
 const loading = ref(false);
@@ -46,7 +45,7 @@ async function loadNotices() {
 }
 
 function markAllAsRead() {
-  notices.value.forEach(n => n.unread = false);
+  notices.value.forEach(n => (n.unread = false));
   message.success('已全部标记为已读');
 }
 
@@ -57,14 +56,14 @@ onMounted(() => {
 
 <template>
   <div class="by-the-news-two-view">
-    <NCard :bordered="false" style="border-radius: 8px;">
+    <NCard :bordered="false" style="border-radius: 8px">
       <div class="header-bar">
         <NTabs type="line">
           <NTabPane v-for="tab in tabOptions" :key="tab.value" :name="tab.value">
             <template #tab>
               <NBadge :dot="tab.value === 'notice' && notices.some(n => n.unread)">
                 <NIcon :component="tab.icon" :size="18" aria-hidden="true" />
-                <span style="margin-left: 4px;">{{ tab.label }}</span>
+                <span style="margin-left: 4px">{{ tab.label }}</span>
               </NBadge>
             </template>
           </NTabPane>
@@ -75,7 +74,7 @@ onMounted(() => {
       <NSpin :show="loading">
         <div class="notice-list">
           <NEmpty v-if="!loading && notices.length === 0" description="暂无消息" />
-          
+
           <div v-for="notice in notices" :key="notice.id" class="notice-item">
             <div class="notice-indicator" :class="{ unread: notice.unread }"></div>
             <div class="notice-content">

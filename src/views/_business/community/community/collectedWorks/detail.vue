@@ -3,12 +3,9 @@
  * 文集/作品集详情页面
  * @author chenweihua
  */
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  fetchWorkDetail,
-  fetchWorkChapterDetail
-} from '@/service/api/community';
+import { fetchWorkChapterDetail, fetchWorkDetail } from '@/service/api/community';
 import type { CommunityCollectedWork, CommunityCollectedWorkChapter } from '@/service/api/community/types';
 import { getLocale } from '@/utils/format';
 import DirectoryManager from './components/DirectoryManager.vue';
@@ -75,7 +72,7 @@ function getTags(tags?: string): string[] {
 
 function formatWordCount(count?: number) {
   if (!count) return '0';
-  if (count >= 10000) return (count / 10000).toFixed(1) + '万';
+  if (count >= 10000) return `${(count / 10000).toFixed(1)}万`;
   return count.toString();
 }
 
@@ -107,14 +104,14 @@ onMounted(() => {
 
 <template>
   <div class="collected-work-detail">
-    <n-spin :show="loading">
+    <NSpin :show="loading">
       <!-- 阅读模式 -->
       <div v-if="readingMode && selectedChapter" class="reading-mode">
         <div class="reading-header">
-          <n-button text @click="goBack">
+          <NButton text @click="goBack">
             <template #icon><icon-park-outline-left /></template>
             返回目录
-          </n-button>
+          </NButton>
           <h2 class="chapter-title">{{ selectedChapter.title }}</h2>
           <div class="chapter-meta">
             <span>{{ selectedChapter.wordCount || 0 }}字</span>
@@ -127,20 +124,17 @@ onMounted(() => {
       <!-- 正常模式 -->
       <template v-else>
         <div class="back-bar">
-          <n-button text @click="goBack">
+          <NButton text @click="goBack">
             <template #icon><icon-park-outline-left /></template>
             返回
-          </n-button>
+          </NButton>
         </div>
 
         <!-- 作品信息卡片 -->
-        <n-card class="work-card">
+        <NCard class="work-card">
           <div class="work-header">
             <!-- 封面 -->
-            <div
-              class="work-cover"
-              :style="work.coverImage ? { backgroundImage: `url(${work.coverImage})` } : {}"
-            >
+            <div class="work-cover" :style="work.coverImage ? { backgroundImage: `url(${work.coverImage})` } : {}">
               <div v-if="!work.coverImage" class="cover-placeholder">
                 <icon-park-outline-book-one />
               </div>
@@ -151,68 +145,79 @@ onMounted(() => {
               <h1 class="work-title">{{ work.title }}</h1>
 
               <div class="work-meta">
-                <div class="author-info" @click="goToUser(work.userId)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                  <n-avatar
-                    v-if="work.userPhoto"
-                    :src="work.userPhoto"
-                    :size="36"
-                    round
-                  />
-                  <n-avatar v-else :size="36" round>
+                <div
+                  class="author-info"
+                  role="button"
+                  tabindex="0"
+                  @click="goToUser(work.userId)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  <NAvatar v-if="work.userPhoto" :src="work.userPhoto" :size="36" round />
+                  <NAvatar v-else :size="36" round>
                     <icon-park-outline-user />
-                  </n-avatar>
+                  </NAvatar>
                   <span class="author-name">{{ work.userName || '匿名' }}</span>
                 </div>
 
-                <n-space>
-                  <n-tag v-if="work.category" type="info">{{ work.category }}</n-tag>
-                  <n-tag v-if="work.isRecommend === '1'" type="warning">推荐</n-tag>
-                  <n-tag v-if="work.topFlag === '1'" type="success">置顶</n-tag>
-                </n-space>
+                <NSpace>
+                  <NTag v-if="work.category" type="info">{{ work.category }}</NTag>
+                  <NTag v-if="work.isRecommend === '1'" type="warning">推荐</NTag>
+                  <NTag v-if="work.topFlag === '1'" type="success">置顶</NTag>
+                </NSpace>
               </div>
 
               <p class="work-desc">{{ work.description || '暂无简介' }}</p>
 
               <!-- 标签 -->
               <div class="work-tags">
-                <TagDisplay
-                  :tags="work.tags"
-                  :max-show="5"
-                  clickable
-                  @tag-click="handleTagClick"
-                />
+                <TagDisplay :tags="work.tags" :max-show="5" clickable @tag-click="handleTagClick" />
               </div>
 
               <!-- 统计 -->
               <div class="work-stats">
-                <span class="stat"><icon-park-outline-eye /> {{ work.viewCount || 0 }}</span>
-                <span class="stat"><icon-park-outline-book-open /> {{ work.chapterCount || 0 }}章</span>
+                <span class="stat">
+                  <icon-park-outline-eye />
+                  {{ work.viewCount || 0 }}
+                </span>
+                <span class="stat">
+                  <icon-park-outline-book-open />
+                  {{ work.chapterCount || 0 }}章
+                </span>
                 <span class="stat">
                   <RatingDisplay :score="work.scoreAvg" :count="work.scoreCount" size="small" />
                 </span>
-                <span class="stat"><icon-park-outline-bookmark /> {{ work.collectCount || 0 }}收藏</span>
-                <span class="stat"><icon-park-outline-edit /> {{ formatWordCount(work.wordCount) }}字</span>
+                <span class="stat">
+                  <icon-park-outline-bookmark />
+                  {{ work.collectCount || 0 }}收藏
+                </span>
+                <span class="stat">
+                  <icon-park-outline-edit />
+                  {{ formatWordCount(work.wordCount) }}字
+                </span>
               </div>
 
               <!-- 操作按钮 -->
-              <n-space class="work-actions">
+              <NSpace class="work-actions">
                 <FavoriteButton
                   :work-id="work.id"
                   :favorited="favorited"
                   :count="work.collectCount || 0"
-                  @change="(res) => { favorited = res.favorited; work.collectCount = res.count; }"
+                  @change="
+                    res => {
+                      favorited = res.favorited;
+                      work.collectCount = res.count;
+                    }
+                  "
                 />
-                <ShareLink
-                  :work-id="work.id"
-                  :title="work.title"
-                />
-              </n-space>
+                <ShareLink :work-id="work.id" :title="work.title" />
+              </NSpace>
             </div>
           </div>
-        </n-card>
+        </NCard>
 
         <!-- 章节目录 -->
-        <n-card class="chapters-card">
+        <NCard class="chapters-card">
           <template #header>
             <span>目录</span>
           </template>
@@ -222,28 +227,28 @@ onMounted(() => {
             @chapter-click="handleChapterClick"
             @refresh="handleRefresh"
           />
-        </n-card>
+        </NCard>
 
         <!-- 作品信息补充 -->
-        <n-card class="info-card">
+        <NCard class="info-card">
           <template #header>
             <span>作品信息</span>
           </template>
-          <n-descriptions :column="2" label-placement="left">
-            <n-descriptions-item label="作者">{{ work.userName || '匿名' }}</n-descriptions-item>
-            <n-descriptions-item label="分类">{{ work.category || '未分类' }}</n-descriptions-item>
-            <n-descriptions-item label="创建时间">{{ formatDate(work.createTime) }}</n-descriptions-item>
-            <n-descriptions-item label="审核状态">
-              <n-tag v-if="work.auditStatus === '1'" type="success" size="small">已通过</n-tag>
-              <n-tag v-else-if="work.auditStatus === '0'" type="warning" size="small">待审核</n-tag>
-              <n-tag v-else type="error" size="small">已驳回</n-tag>
-            </n-descriptions-item>
-            <n-descriptions-item label="评分人数">{{ work.scoreCount || 0 }}人</n-descriptions-item>
-            <n-descriptions-item label="总字数">{{ formatWordCount(work.wordCount) }}字</n-descriptions-item>
-          </n-descriptions>
-        </n-card>
+          <NDescriptions :column="2" label-placement="left">
+            <NDescriptionsItem label="作者">{{ work.userName || '匿名' }}</NDescriptionsItem>
+            <NDescriptionsItem label="分类">{{ work.category || '未分类' }}</NDescriptionsItem>
+            <NDescriptionsItem label="创建时间">{{ formatDate(work.createTime) }}</NDescriptionsItem>
+            <NDescriptionsItem label="审核状态">
+              <NTag v-if="work.auditStatus === '1'" type="success" size="small">已通过</NTag>
+              <NTag v-else-if="work.auditStatus === '0'" type="warning" size="small">待审核</NTag>
+              <NTag v-else type="error" size="small">已驳回</NTag>
+            </NDescriptionsItem>
+            <NDescriptionsItem label="评分人数">{{ work.scoreCount || 0 }}人</NDescriptionsItem>
+            <NDescriptionsItem label="总字数">{{ formatWordCount(work.wordCount) }}字</NDescriptionsItem>
+          </NDescriptions>
+        </NCard>
       </template>
-    </n-spin>
+    </NSpin>
   </div>
 </template>
 

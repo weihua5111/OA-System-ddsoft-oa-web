@@ -5,8 +5,8 @@
  * 每个测试场景使用独立的 (createRouteGuard + 守卫调用) 链
  * 避免 Vitest 单进程模块缓存导致的状态污染
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { NavigationGuardNext, RouteLocationNormalized, Router } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RouteKey } from '@elegant-router/types';
 
 // ==================== 全局 Mock（顶层）====================
@@ -35,9 +35,12 @@ vi.stubGlobal('console', {
   log: vi.fn()
 });
 
-vi.stubGlobal('window', Object.assign(window, {
-  open: vi.fn()
-}));
+vi.stubGlobal(
+  'window',
+  Object.assign(window, {
+    open: vi.fn()
+  })
+);
 
 vi.mock('@/locales', () => ({
   $t: vi.fn((key: string) => key)
@@ -249,13 +252,15 @@ describe('router/guard/route', () => {
     });
 
     it('URL 有完整 token 参数时应写入 localStorage', async () => {
-      const userData = encodeURIComponent(JSON.stringify({
-        userId: '99',
-        username: 'sso_user',
-        name: 'SSO User',
-        roles: ['super'],
-        perms: ['*']
-      }));
+      const userData = encodeURIComponent(
+        JSON.stringify({
+          userId: '99',
+          username: 'sso_user',
+          name: 'SSO User',
+          roles: ['super'],
+          perms: ['*']
+        })
+      );
       Object.defineProperty(window, 'location', {
         value: { search: `?token=sso_tok&user=${userData}&backend=ruoyi` },
         writable: true
@@ -292,11 +297,7 @@ describe('router/guard/route', () => {
 
       const guard = beforeEachSpy.mock.calls[0][0];
       const next = vi.fn();
-      await guard(
-        makeTo({ name: 'login', meta: { constant: true } }),
-        makeFrom({ name: 'home' }),
-        next
-      );
+      await guard(makeTo({ name: 'login', meta: { constant: true } }), makeFrom({ name: 'home' }), next);
 
       expect(next).toHaveBeenCalledWith({ name: 'root' });
     });
@@ -316,11 +317,7 @@ describe('router/guard/route', () => {
 
       const guard = beforeEachSpy.mock.calls[0][0];
       const next = vi.fn();
-      await guard(
-        makeTo({ name: 'home', meta: {} }),
-        makeFrom(),
-        next
-      );
+      await guard(makeTo({ name: 'home', meta: {} }), makeFrom(), next);
 
       expect(next).toHaveBeenCalledWith(expect.objectContaining({ name: 'login' }));
     });
@@ -337,15 +334,13 @@ describe('router/guard/route', () => {
 
       const guard = beforeEachSpy.mock.calls[0][0];
       const next = vi.fn();
-      await guard(
-        makeTo({ name: 'profile', fullPath: '/profile?tab=1', meta: {} }),
-        makeFrom({ name: 'home' }),
-        next
-      );
+      await guard(makeTo({ name: 'profile', fullPath: '/profile?tab=1', meta: {} }), makeFrom({ name: 'home' }), next);
 
-      expect(next).toHaveBeenCalledWith(expect.objectContaining({
-        query: expect.objectContaining({ redirect: '/profile?tab=1' })
-      }));
+      expect(next).toHaveBeenCalledWith(
+        expect.objectContaining({
+          query: expect.objectContaining({ redirect: '/profile?tab=1' })
+        })
+      );
     });
   });
 
@@ -363,11 +358,7 @@ describe('router/guard/route', () => {
 
       const guard = beforeEachSpy.mock.calls[0][0];
       const next = vi.fn();
-      await guard(
-        makeTo({ name: 'social-callback', meta: { constant: true } }),
-        makeFrom(),
-        next
-      );
+      await guard(makeTo({ name: 'social-callback', meta: { constant: true } }), makeFrom(), next);
 
       expect(next).toHaveBeenCalled();
     });
@@ -383,11 +374,7 @@ describe('router/guard/route', () => {
 
       const guard = beforeEachSpy.mock.calls[0][0];
       const next = vi.fn();
-      await guard(
-        makeTo({ name: 'not-found', meta: { constant: true } }),
-        makeFrom(),
-        next
-      );
+      await guard(makeTo({ name: 'not-found', meta: { constant: true } }), makeFrom(), next);
 
       expect(next).toHaveBeenCalled();
     });
@@ -418,10 +405,12 @@ describe('router/guard/route', () => {
       );
 
       expect(window.open).toHaveBeenCalledWith('https://example.com', '_blank');
-      expect(next).toHaveBeenCalledWith(expect.objectContaining({
-        path: '/home',
-        replace: true
-      }));
+      expect(next).toHaveBeenCalledWith(
+        expect.objectContaining({
+          path: '/home',
+          replace: true
+        })
+      );
     });
   });
 
@@ -485,11 +474,7 @@ describe('router/guard/route', () => {
 
       const guard = beforeEachSpy.mock.calls[0][0];
       const next = vi.fn();
-      await guard(
-        makeTo({ name: 'public', meta: { roles: [], constant: false } }),
-        makeFrom({ name: 'home' }),
-        next
-      );
+      await guard(makeTo({ name: 'public', meta: { roles: [], constant: false } }), makeFrom({ name: 'home' }), next);
 
       expect(next).toHaveBeenCalled();
     });
@@ -521,12 +506,14 @@ describe('router/guard/route', () => {
 
       expect(mockState.route.initConstantRoute).toHaveBeenCalled();
       // 注意: initRoute 返回的 location 会保留 to.fullPath 中的 query 参数
-      expect(next).toHaveBeenCalledWith(expect.objectContaining({
-        hash: '#sec',
-        path: '/test?a=1',
-        query: { a: '1' },
-        replace: true
-      }));
+      expect(next).toHaveBeenCalledWith(
+        expect.objectContaining({
+          hash: '#sec',
+          path: '/test?a=1',
+          query: { a: '1' },
+          replace: true
+        })
+      );
     });
 
     it('已登录未初始化动态路由时应初始化并重定向到原路径', async () => {
@@ -545,17 +532,15 @@ describe('router/guard/route', () => {
 
       const guard = beforeEachSpy.mock.calls[0][0];
       const next = vi.fn();
-      await guard(
-        makeTo({ name: 'not-found', fullPath: '/protected', query: {}, hash: '' }),
-        makeFrom(),
-        next
-      );
+      await guard(makeTo({ name: 'not-found', fullPath: '/protected', query: {}, hash: '' }), makeFrom(), next);
 
       expect(mockState.route.initAuthRoute).toHaveBeenCalled();
-      expect(next).toHaveBeenCalledWith(expect.objectContaining({
-        path: '/protected',
-        replace: true
-      }));
+      expect(next).toHaveBeenCalledWith(
+        expect.objectContaining({
+          path: '/protected',
+          replace: true
+        })
+      );
     });
 
     it('initAuthRoute 失败时应重定向 login', async () => {
@@ -570,11 +555,7 @@ describe('router/guard/route', () => {
 
       const guard = beforeEachSpy.mock.calls[0][0];
       const next = vi.fn();
-      await guard(
-        makeTo({ name: 'not-found', fullPath: '/x', query: {}, hash: '' }),
-        makeFrom(),
-        next
-      );
+      await guard(makeTo({ name: 'not-found', fullPath: '/x', query: {}, hash: '' }), makeFrom(), next);
 
       expect(next).toHaveBeenCalledWith(expect.objectContaining({ name: 'login' }));
     });
@@ -592,11 +573,7 @@ describe('router/guard/route', () => {
 
       const guard = beforeEachSpy.mock.calls[0][0];
       const next = vi.fn();
-      await guard(
-        makeTo({ name: 'not-found', path: '/exists', meta: {} }),
-        makeFrom({ name: 'home' }),
-        next
-      );
+      await guard(makeTo({ name: 'not-found', path: '/exists', meta: {} }), makeFrom({ name: 'home' }), next);
 
       expect(next).toHaveBeenCalledWith(expect.objectContaining({ name: '403' }));
     });
@@ -613,11 +590,7 @@ describe('router/guard/route', () => {
 
       const guard = beforeEachSpy.mock.calls[0][0];
       const next = vi.fn();
-      await guard(
-        makeTo({ name: 'home', meta: { roles: [] } }),
-        makeFrom(),
-        next
-      );
+      await guard(makeTo({ name: 'home', meta: { roles: [] } }), makeFrom(), next);
 
       expect(next).toHaveBeenCalled();
     });
@@ -685,13 +658,16 @@ describe('router/guard/route', () => {
     it('restoreSSOLogin 应将 token 写入 window.localStorage', async () => {
       // 设置 SSO localStorage 数据
       mockLocalStorage.set('sso_token', 'sso_test_token');
-      mockLocalStorage.set('sso_user', JSON.stringify({
-        userId: '99',
-        username: 'sso_user',
-        name: 'SSO User',
-        roles: ['admin'],
-        perms: ['*']
-      }));
+      mockLocalStorage.set(
+        'sso_user',
+        JSON.stringify({
+          userId: '99',
+          username: 'sso_user',
+          name: 'SSO User',
+          roles: ['admin'],
+          perms: ['*']
+        })
+      );
       mockState.auth.token = '';
 
       // stub window.localStorage（route.ts 会调用 setItem）
@@ -709,11 +685,7 @@ describe('router/guard/route', () => {
 
       const guard = beforeEachSpy.mock.calls[0][0];
       const next = vi.fn();
-      await guard(
-        makeTo({ name: 'home' }),
-        makeFrom(),
-        next
-      );
+      await guard(makeTo({ name: 'home' }), makeFrom(), next);
 
       // 检查 token 写入 window.localStorage
       expect(windowLocalStorage.setItem).toHaveBeenCalledWith('access_token', 'sso_test_token');
@@ -754,11 +726,7 @@ describe('router/guard/route', () => {
 
       const guard = beforeEachSpy.mock.calls[0][0];
       const next = vi.fn();
-      await guard(
-        makeTo({ name: 'login', fullPath: '/login', meta: {} }),
-        makeFrom(),
-        next
-      );
+      await guard(makeTo({ name: 'login', fullPath: '/login', meta: {} }), makeFrom(), next);
 
       expect(next).toHaveBeenCalledWith(expect.objectContaining({ query: {} }));
     });
@@ -779,15 +747,13 @@ describe('router/guard/route', () => {
 
       const guard = beforeEachSpy.mock.calls[0][0];
       const next = vi.fn();
-      await guard(
-        makeTo({ name: 'home', fullPath: '/home?from=ext', meta: {} }),
-        makeFrom(),
-        next
-      );
+      await guard(makeTo({ name: 'home', fullPath: '/home?from=ext', meta: {} }), makeFrom(), next);
 
-      expect(next).toHaveBeenCalledWith(expect.objectContaining({
-        query: { redirect: '/?from=ext' }
-      }));
+      expect(next).toHaveBeenCalledWith(
+        expect.objectContaining({
+          query: { redirect: '/?from=ext' }
+        })
+      );
     });
 
     it('redirect 是首页且无查询参数时 query 为空对象', async () => {
@@ -802,15 +768,13 @@ describe('router/guard/route', () => {
 
       const guard = beforeEachSpy.mock.calls[0][0];
       const next = vi.fn();
-      await guard(
-        makeTo({ name: 'home', fullPath: '/home', meta: {} }),
-        makeFrom(),
-        next
-      );
+      await guard(makeTo({ name: 'home', fullPath: '/home', meta: {} }), makeFrom(), next);
 
-      expect(next).toHaveBeenCalledWith(expect.objectContaining({
-        query: {}
-      }));
+      expect(next).toHaveBeenCalledWith(
+        expect.objectContaining({
+          query: {}
+        })
+      );
     });
   });
 });

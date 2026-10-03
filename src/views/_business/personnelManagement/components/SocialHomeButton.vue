@@ -6,12 +6,7 @@
  */
 import { ref } from 'vue';
 import { NButton, NIcon, useMessage } from 'naive-ui';
-
-import {
-  GlobeOutline
-} from '@vicons/ionicons5';;;
-
-defineOptions({ name: 'SocialHomeButton' });
+import { GlobeOutline } from '@vicons/ionicons5';
 
 const props = defineProps<{
   userId?: string;
@@ -21,6 +16,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'click'): void;
 }>();
+
+defineOptions({ name: 'SocialHomeButton' });
 
 const message = useMessage();
 
@@ -53,11 +50,7 @@ async function handleSocialHome() {
 </script>
 
 <template>
-  <NButton
-    :loading="jumping"
-    size="small"
-    @click="handleSocialHome"
-  >
+  <NButton :loading="jumping" size="small" @click="handleSocialHome">
     <template #icon>
       <NIcon aria-hidden="true"><GlobeOutline /></NIcon>
     </template>

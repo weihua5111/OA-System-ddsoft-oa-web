@@ -4,14 +4,14 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 describe('ProcessBtn - 按钮配置测试', () => {
   it('应正确初始化按钮状态', () => {
     const btnState = {
       disabled: false,
       loading: false,
-      type: 'primary',
+      type: 'primary'
     };
     expect(btnState.disabled).toBe(false);
   });

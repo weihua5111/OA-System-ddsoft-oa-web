@@ -5,15 +5,11 @@
  * 基于 xterm.js + WebSocket 的浏览器端 Redis 命令行
  * 连接后端 /ws-redis/cli WebSocket 端点
  */
-import { ref, onMounted, onUnmounted, nextTick } from 'vue';
+import { nextTick, onMounted, onUnmounted, ref } from 'vue';
+import { NButton, NIcon, NSpace, useMessage } from 'naive-ui';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
-import { NButton, NIcon, NSpace, useMessage } from 'naive-ui';
-
-import {
-  RefreshOutline,
-  TrashOutline
-} from '@vicons/ionicons5';;;
+import { RefreshOutline, TrashOutline } from '@vicons/ionicons5';
 
 const props = defineProps<{
   visible: boolean;
@@ -77,7 +73,7 @@ function initTerminal() {
   fitAddon = new FitAddon();
   terminal.loadAddon(fitAddon);
 
-  terminal.onData((data) => {
+  terminal.onData(data => {
     if (!isConnected) return;
 
     // 换行 / 回车 → 发送命令
@@ -93,7 +89,7 @@ function initTerminal() {
     }
 
     // 退格
-    if (data === '\x7f') {
+    if (data === '\x7F') {
       if (inputBuffer.length > 0) {
         inputBuffer = inputBuffer.slice(0, -1);
         terminal?.write('\b \b');
@@ -109,7 +105,7 @@ function initTerminal() {
     }
 
     // Ctrl+L 清屏
-    if (data === '\x0c') {
+    if (data === '\x0C') {
       terminal?.clear();
       terminal?.write('> ');
       return;
@@ -142,7 +138,7 @@ function connectWebSocket() {
   wsStatus.value = 'connecting';
   wsUrl = getWsUrl();
 
-  terminal?.write(`\x1b[36m[连接中...] ${wsUrl}\x1b[0m\r\n`);
+  terminal?.write(`\x1B[36m[连接中...] ${wsUrl}\x1B[0m\r\n`);
 
   try {
     ws = new WebSocket(wsUrl);
@@ -153,7 +149,7 @@ function connectWebSocket() {
       isConnected = true;
     };
 
-    ws.onmessage = (event) => {
+    ws.onmessage = event => {
       const text = typeof event.data === 'string' ? event.data : new TextDecoder().decode(event.data);
       // xterm 支持直接写入带颜色的 ANSI 文本
       terminal?.write(text);
@@ -162,17 +158,17 @@ function connectWebSocket() {
     ws.onclose = () => {
       wsStatus.value = 'disconnected';
       isConnected = false;
-      terminal?.write('\r\n\x1b[33m[连接已断开，刷新页面重新连接]\x1b[0m\r\n');
+      terminal?.write('\r\n\x1B[33m[连接已断开，刷新页面重新连接]\x1B[0m\r\n');
     };
 
     ws.onerror = () => {
       wsStatus.value = 'error';
       isConnected = false;
-      terminal?.write('\r\n\x1b[31m[连接错误，请检查后端服务]\x1b[0m\r\n');
+      terminal?.write('\r\n\x1B[31m[连接错误，请检查后端服务]\x1B[0m\r\n');
     };
   } catch (e) {
     wsStatus.value = 'error';
-    terminal?.write(`\r\n\x1b[31m[WebSocket 创建失败: ${e}]\x1b[0m\r\n`);
+    terminal?.write(`\r\n\x1B[31m[WebSocket 创建失败: ${e}]\x1B[0m\r\n`);
   }
 }
 
@@ -183,7 +179,7 @@ function reconnect() {
 
 function clearTerminal() {
   terminal?.clear();
-  terminal?.write('\x1b[36m[终端已清空]\x1b[0m\r\n');
+  terminal?.write('\x1B[36m[终端已清空]\x1B[0m\r\n');
 }
 
 onMounted(() => {
@@ -209,21 +205,39 @@ onUnmounted(() => {
       <NSpace align="center">
         <span class="toolbar-title">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="vertical-align: middle; margin-right: 4px">
-            <path d="M4 17l6-6-6-6M12 19h8" stroke="#52c41a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path
+              d="M4 17l6-6-6-6M12 19h8"
+              stroke="#52c41a"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
           </svg>
           Redis Web CLI
         </span>
-        <span :class="['ws-badge', wsStatus]">
-          {{ wsStatus === 'connected' ? '已连接' : wsStatus === 'connecting' ? '连接中...' : wsStatus === 'error' ? '错误' : '未连接' }}
+        <span class="ws-badge" :class="[wsStatus]">
+          {{
+            wsStatus === 'connected'
+              ? '已连接'
+              : wsStatus === 'connecting'
+                ? '连接中...'
+                : wsStatus === 'error'
+                  ? '错误'
+                  : '未连接'
+          }}
         </span>
       </NSpace>
       <NSpace>
         <NButton size="tiny" :disabled="wsStatus === 'connected'" @click="connectWebSocket">
-          <template #icon><NIcon aria-hidden="true"><RefreshOutline /></NIcon></template>
+          <template #icon>
+            <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
+          </template>
           重连
         </NButton>
         <NButton size="tiny" @click="clearTerminal">
-          <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
+          <template #icon>
+            <NIcon aria-hidden="true"><TrashOutline /></NIcon>
+          </template>
           清屏
         </NButton>
       </NSpace>

@@ -2,17 +2,28 @@
  * OfficePdfPreview 组件单元测试
  * @description Office PDF 预览组件测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
-  NButton: { template: '<button @click="$emit(\'click\')"><slot /></button>', props: ['type', 'size', 'quaternary', 'disabled'], emits: ['click'] },
+  NButton: {
+    template: '<button @click="$emit(\'click\')"><slot /></button>',
+    props: ['type', 'size', 'quaternary', 'disabled'],
+    emits: ['click']
+  },
   NButtonGroup: { template: '<div class="n-button-group"><slot /></div>', props: ['size'] },
   NSlider: { template: '<div class="n-slider"></div>', props: ['value', 'min', 'max', 'step'] },
   NSpace: { template: '<div class="n-space"><slot /></div>', props: ['size', 'align', 'wrap', 'vertical'] },
-  NTooltip: { template: '<div class="n-tooltip"><slot /><template #trigger><slot name="trigger" /></template></div>', props: ['delay'] },
+  NTooltip: {
+    template: '<div class="n-tooltip"><slot /><template #trigger><slot name="trigger" /></template></div>',
+    props: ['delay']
+  },
   NSpin: { template: '<div class="n-spin"><slot /></div>', props: ['show', 'description'] },
-  NEmpty: { template: '<div class="n-empty"><slot /><template #extra><slot name="extra" /></template></div>', props: ['description'] },
+  NEmpty: {
+    template: '<div class="n-empty"><slot /><template #extra><slot name="extra" /></template></div>',
+    props: ['description']
+  },
   NInputNumber: { template: '<input class="n-input-number" />', props: ['value', 'min', 'max', 'show-button', 'size'] },
   useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
 }));
@@ -54,16 +65,35 @@ describe('OfficePdfPreview 组件测试', () => {
         const hasPrevPage = false;
         const hasNextPage = false;
 
-        function goToPage(pageNum: number) { currentPage; }
-        function zoomIn() { }
-        function zoomOut() { }
-        function resetZoom() { }
-        function fitWidth() { }
-        function fitPage() { }
-        function downloadPdf() { }
-        function loadPdf() { }
+        function goToPage(pageNum: number) {
+          currentPage;
+        }
+        function zoomIn() {}
+        function zoomOut() {}
+        function resetZoom() {}
+        function fitWidth() {}
+        function fitPage() {}
+        function downloadPdf() {}
+        function loadPdf() {}
 
-        return { loading, loadingProgress, loadingText, pageCount, currentPage, scale, hasPrevPage, hasNextPage, goToPage, zoomIn, zoomOut, resetZoom, fitWidth, fitPage, downloadPdf, loadPdf };
+        return {
+          loading,
+          loadingProgress,
+          loadingText,
+          pageCount,
+          currentPage,
+          scale,
+          hasPrevPage,
+          hasNextPage,
+          goToPage,
+          zoomIn,
+          zoomOut,
+          resetZoom,
+          fitWidth,
+          fitPage,
+          downloadPdf,
+          loadPdf
+        };
       },
       template: `<div class="office-pdf-preview">
         <div class="pdf-toolbar">
@@ -81,8 +111,12 @@ describe('OfficePdfPreview 组件测试', () => {
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
-  afterEach(() => { wrapper?.unmount(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+  afterEach(() => {
+    wrapper?.unmount();
+  });
 
   describe('渲染测试', () => {
     it('组件正常挂载', () => {

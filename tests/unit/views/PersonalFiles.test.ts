@@ -4,19 +4,19 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/personnel', () => ({
   fetchPersonalFiles: vi.fn(),
   updatePersonalFiles: vi.fn(),
   fetchEducationHistory: vi.fn(),
-  fetchWorkExperience: vi.fn(),
+  fetchWorkExperience: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/personnel/personal-files', name: 'personalfiles', component: { template: '<div>Personal Files</div>' } },
+  { path: '/personnel/personal-files', name: 'personalfiles', component: { template: '<div>Personal Files</div>' } }
 ];
 
 const mockPersonalFiles = {
@@ -38,8 +38,8 @@ const mockPersonalFiles = {
     hometown: '北京市',
     address: '北京市朝阳区',
     emergencyContact: '张妈',
-    emergencyPhone: '13900139000',
-  },
+    emergencyPhone: '13900139000'
+  }
 };
 
 const mockEducationHistory = {
@@ -51,9 +51,9 @@ const mockEducationHistory = {
       major: '计算机科学与技术',
       degree: '本科',
       startDate: '2010-09',
-      endDate: '2014-06',
-    },
-  ],
+      endDate: '2014-06'
+    }
+  ]
 };
 
 const mockWorkExperience = {
@@ -65,9 +65,9 @@ const mockWorkExperience = {
       position: '高级工程师',
       startDate: '2014-07',
       endDate: '2022-12',
-      description: '负责系统架构设计',
-    },
-  ],
+      description: '负责系统架构设计'
+    }
+  ]
 };
 
 describe('Personal Files - 页面加载测试', () => {
@@ -217,11 +217,11 @@ describe('Personal Files - 数据格式化测试', () => {
       college: '大专',
       bachelor: '本科',
       master: '硕士',
-      doctor: '博士',
+      doctor: '博士'
     };
 
-    expect(educationMap['bachelor']).toBe('本科');
-    expect(educationMap['master']).toBe('硕士');
+    expect(educationMap.bachelor).toBe('本科');
+    expect(educationMap.master).toBe('硕士');
   });
 });
 
@@ -297,7 +297,7 @@ describe('Personal Files - 计算统计测试', () => {
   it('应正确计算工作年限', () => {
     const workExperience = [
       { startDate: '2014-07', endDate: '2017-06' },
-      { startDate: '2017-07', endDate: '2022-12' },
+      { startDate: '2017-07', endDate: '2022-12' }
     ];
 
     let totalMonths = 0;

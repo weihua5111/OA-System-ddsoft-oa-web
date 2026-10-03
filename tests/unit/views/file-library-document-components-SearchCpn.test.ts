@@ -4,8 +4,9 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => {
   const actual = vi.importActual('naive-ui');
@@ -29,7 +30,8 @@ describe('SearchCpn', () => {
       global: {
         stubs: {
           'n-input': {
-            template: '<input class="n-input" :value="value" @input="$emit(\'update:value\', $event.target.value)" @keydown="$emit(\'keydown\', $event)" />',
+            template:
+              '<input class="n-input" :value="value" @input="$emit(\'update:value\', $event.target.value)" @keydown="$emit(\'keydown\', $event)" />',
             props: ['value']
           },
           'n-button': { template: '<button class="n-button" @click="$emit(\'click\')"><slot /></button>' },

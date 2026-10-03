@@ -9,10 +9,6 @@ import SliderTab from './slider-tab.vue';
 import SvgClose from './svg-close.vue';
 import style from './index.module.css';
 
-defineOptions({
-  name: 'PageTab'
-});
-
 const props = withDefaults(defineProps<PageTabProps>(), {
   mode: 'chrome',
   commonClass: 'transition-all-300',
@@ -20,11 +16,15 @@ const props = withDefaults(defineProps<PageTabProps>(), {
   closable: true
 });
 
+const emit = defineEmits<Emits>();
+
+defineOptions({
+  name: 'PageTab'
+});
+
 interface Emits {
   (e: 'close'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const activeTabComponent = computed(() => {
   const { mode, chromeClass, buttonClass, sliderClass } = props;

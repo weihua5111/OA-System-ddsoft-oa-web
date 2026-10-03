@@ -4,11 +4,11 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/modules/personnel', () => ({
   fetchEmployeeStats: vi.fn(),
-  fetchPersonnelStats: vi.fn(),
+  fetchPersonnelStats: vi.fn()
 }));
 
 const mockEmployeeStats = {
@@ -21,8 +21,8 @@ const mockEmployeeStats = {
     hrCostMonth: 50,
     hrCostTotal: 500,
     onJobCount: 97,
-    recruitingCount: 5,
-  },
+    recruitingCount: 5
+  }
 };
 
 describe('PersonnelManagement - 统计数据加载测试', () => {
@@ -53,7 +53,7 @@ describe('PersonnelManagement - 快捷入口测试', () => {
     const menuOptions = [
       { label: '员工档案', key: 'archives', path: '/personnel/archives' },
       { label: '工资管理', key: 'wages', path: '/personnel/wages' },
-      { label: '合同管理', key: 'contract', path: '/personnel/contract' },
+      { label: '合同管理', key: 'contract', path: '/personnel/contract' }
     ];
 
     expect(menuOptions).toHaveLength(3);
@@ -98,7 +98,7 @@ describe('PersonnelManagement - 提醒消息测试', () => {
     const reminders = [
       { type: 'system', title: '张三申请修改个人资料，请处理', status: 'error' },
       { type: 'success', title: '张三的转正即将到期，请处理', status: 'warning' },
-      { type: 'error', title: '张三的合同即将到期，请处理', status: 'error' },
+      { type: 'error', title: '张三的合同即将到期，请处理', status: 'error' }
     ];
 
     expect(reminders).toHaveLength(3);
@@ -108,9 +108,12 @@ describe('PersonnelManagement - 提醒消息测试', () => {
   it('应正确分类提醒类型', () => {
     const getReminderTypeLabel = (type: string) => {
       switch (type) {
-        case 'system': return '系统消息';
-        case 'success': return '转正提醒';
-        default: return '合同到期';
+        case 'system':
+          return '系统消息';
+        case 'success':
+          return '转正提醒';
+        default:
+          return '合同到期';
       }
     };
 
@@ -127,7 +130,7 @@ describe('PersonnelManagement - 状态颜色测试', () => {
         error: '#d4240e',
         warning: '#d46b08',
         success: '#18a058',
-        info: '#667eea',
+        info: '#667eea'
       };
       return colors[status] || '#86909c';
     };
@@ -154,7 +157,7 @@ describe('PersonnelManagement - 统计卡片测试', () => {
       trialCount: 5,
       totalCount: 100,
       newHireCount: 10,
-      leaveCount: 3,
+      leaveCount: 3
     };
 
     const calculateConversionRate = (trial: number, total: number) => {
@@ -169,7 +172,7 @@ describe('PersonnelManagement - 统计卡片测试', () => {
     const stats = {
       newHireCount: 10,
       leaveCount: 3,
-      totalCount: 100,
+      totalCount: 100
     };
 
     const calculateTurnoverRate = (hire: number, leave: number, total: number) => {
@@ -186,7 +189,7 @@ describe('PersonnelManagement - 导航功能测试', () => {
     const menuOptions = [
       { label: '员工档案', path: '/personnel/archives' },
       { label: '工资管理', path: '/personnel/wages' },
-      { label: '合同管理', path: '/personnel/contract' },
+      { label: '合同管理', path: '/personnel/contract' }
     ];
 
     const findPathByKey = (key: string) => {

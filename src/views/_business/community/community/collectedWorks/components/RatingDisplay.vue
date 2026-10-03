@@ -4,7 +4,22 @@
  * 显示星级评分，支持只读和可编辑模式
  * @author chenweihua
  */
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
+
+const props = withDefaults(defineProps<Props>(), {
+  score: 0,
+  count: 0,
+  readonly: true,
+  maxStars: 5,
+  size: 'medium',
+  showScore: true,
+  showCount: true
+});
+
+const emit = defineEmits<{
+  (e: 'update:score', value: number): void;
+  (e: 'rate', value: number): void;
+}>();
 
 defineOptions({ name: 'RatingDisplay' });
 
@@ -24,21 +39,6 @@ interface Props {
   /** 显示评分人数 */
   showCount?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  score: 0,
-  count: 0,
-  readonly: true,
-  maxStars: 5,
-  size: 'medium',
-  showScore: true,
-  showCount: true
-});
-
-const emit = defineEmits<{
-  (e: 'update:score', value: number): void;
-  (e: 'rate', value: number): void;
-}>();
 
 const currentScore = ref(props.score);
 const hoverScore = ref(0);
@@ -90,10 +90,10 @@ function handleClick(index: number) {
 
 function formatCount(num: number): string {
   if (num >= 10000) {
-    return (num / 10000).toFixed(1) + '万人评分';
+    return `${(num / 10000).toFixed(1)}万人评分`;
   }
   if (num >= 1000) {
-    return Math.floor(num / 1000) + 'k+人评分';
+    return `${Math.floor(num / 1000)}k+人评分`;
   }
   return `${num}人评分`;
 }
@@ -111,10 +111,14 @@ const formatScore = (score?: number) => {
         v-for="star in stars"
         :key="star.index"
         class="star"
+        role="button"
+        tabindex="0"
         @mouseenter="handleMouseEnter(star.index)"
         @mouseleave="handleMouseLeave"
         @click="handleClick(star.index)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         <!-- 满星 -->
         <icon-park-outline-star v-if="star.filled" theme="filled" />
         <!-- 半星 -->
@@ -145,7 +149,9 @@ const formatScore = (score?: number) => {
 
 .rating-display.clickable .star {
   cursor: pointer;
-  transition: transform 0.2s, color 0.2s;
+  transition:
+    transform 0.2s,
+    color 0.2s;
 }
 
 .rating-display.clickable .star:hover {

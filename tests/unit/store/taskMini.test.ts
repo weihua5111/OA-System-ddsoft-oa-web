@@ -2,8 +2,8 @@
  * useTaskMiniStore 单元测试
  * 测试待办任务状态管理
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { setActivePinia, createPinia } from 'pinia';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useTaskMiniStore } from '@/store/modules/taskMini';
 
 // Mock service API
@@ -32,7 +32,7 @@ vi.mock('@/service/api/oa', () => ({
   fetchTaskMiniTree: vi.fn().mockResolvedValue({ data: [] }),
   fetchTaskMiniSetChild: vi.fn().mockResolvedValue({}),
   fetchTaskMiniSetPredecessor: vi.fn().mockResolvedValue({}),
-  fetchTaskMiniSetSuccessor: vi.fn().mockResolvedValue({}),
+  fetchTaskMiniSetSuccessor: vi.fn().mockResolvedValue({})
 }));
 
 describe('useTaskMiniStore', () => {

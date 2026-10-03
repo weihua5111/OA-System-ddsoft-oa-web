@@ -7,12 +7,7 @@
  */
 
 import type { EventAction, EventConditionBranch } from '../../types/event';
-import {
-  emptyBuiltinSnapshot,
-  isBuiltinName,
-  resolveBuiltin,
-  type BuiltinSnapshot
-} from './builtin';
+import { type BuiltinSnapshot, emptyBuiltinSnapshot, isBuiltinName, resolveBuiltin } from './builtin';
 
 const MAX_EXPR_LEN = 500;
 const MAX_EVAL_DEPTH = 20;
@@ -329,10 +324,10 @@ function resolveMember(root: string, path: string[], ctx: EvalContext): EvalResu
   if (!node) return { ok: false, reason: `未知节点 ${root}` };
   if (path.length === 1) {
     const key = path[0]!;
-    if (key === 'isSelected') return { ok: true, value: !!node.isSelected };
+    if (key === 'isSelected') return { ok: true, value: Boolean(node.isSelected) };
     if (key === 'isEnabled') return { ok: true, value: node.isEnabled !== false };
     if (key === 'isVisible') return { ok: true, value: node.isVisible !== false };
-    if (key === 'isFocused') return { ok: true, value: !!node.isFocused };
+    if (key === 'isFocused') return { ok: true, value: Boolean(node.isFocused) };
   }
   if (path[0] === 'props' && path.length === 2) {
     const raw = node.props?.[path[1]!];

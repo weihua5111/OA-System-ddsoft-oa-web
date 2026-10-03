@@ -1,34 +1,69 @@
 <script setup lang="ts">
-import { computed, reactive, ref, onMounted, h, nextTick } from 'vue';
+import { computed, h, nextTick, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NButton, NSpace, NInput, NTreeSelect, NAvatar, NBadge, NTag, useMessage, NModal, NSpin, NEmpty, NGrid, NGi, NDivider, NForm, NFormItem, NInputNumber, NSwitch, NCheckbox, NCheckboxGroup, NText, NImage, NTooltip, NTree, NPopconfirm, NScrollbar, NCollapse, NCollapseItem, NUpload, NTabs, NTabPane, NDataTable, NPagination, NColorPicker, NSelect } from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
-
-
-;;;
 import {
-  fetchGetAppClassifyTree,
-  fetchGetAppList,
+  NAvatar,
+  NBadge,
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NCollapse,
+  NCollapseItem,
+  NColorPicker,
+  NDataTable,
+  NDivider,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NImage,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPagination,
+  NPopconfirm,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  NText,
+  NTooltip,
+  NTree,
+  NTreeSelect,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+import {
+  type App,
+  type AppClassify,
   fetchDeleteApp,
   fetchDeleteAppClassify,
-  fetchSaveAppClassify,
   fetchGetAppClassifyDetail,
   fetchGetAppClassifyList,
-  fetchGetLegacyDictOptions,
+  fetchGetAppClassifyTree,
+  fetchGetAppList,
+  fetchGetDataSelectorList,
   fetchGetFlowList,
   fetchGetFlowStepList,
-  fetchGetTableDesignList,
-  fetchGetDataSelectorList,
+  fetchGetLegacyDictOptions,
   fetchGetMenuTypeList,
-  type App,
-  type AppClassify
+  fetchGetTableDesignList,
+  fetchSaveAppClassify
 } from '@/service/api/system/app-admin';
+import { uploadFile } from '@/service/api/system/personal-setting';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
 import FileSelector from '@/views/_business/file/file/selector/FileSelector.vue';
 import Ckeditor from '@/components/Ckeditor.vue';
+
 // 20260816-陈伟华-统一附件上传：应用图标/图片/截图改用统一附件上传接口（见 docs/20260812-统一附件上传使用指南.md）
-import { uploadFile } from '@/service/api/system/personal-setting';
 
 defineOptions({ name: 'AppAdmin' });
 
@@ -227,7 +262,7 @@ function getImageUrl(path?: string) {
   if (path.startsWith('http')) return path;
   // 确保路径以 / 开头
   const normalized = path.replace(/^\//, '');
-  return '/' + normalized;
+  return `/${normalized}`;
 }
 
 function normalizeNumber(value: unknown): number | null | undefined {
@@ -250,7 +285,9 @@ async function loadGroupSelect() {
     if (res.data) {
       groupSelect.value = buildTree(res.data as unknown as AppClassify[]);
     }
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
 }
 
 function buildTree(data: AppClassify[]): TreeNode[] {
@@ -297,30 +334,54 @@ const legacyColumns = computed(() => [
     render: (row: App) => h(NAvatar, { shape: 'square', size: 56, src: getImageUrl(row.webIcon) })
   },
   { title: '应用名称', key: 'appName', align: 'center' as const },
-  { title: '应用分类', key: 'appGroupName', align: 'center' as const, render: (row: any) => row.appGroupName || row.appGroup || '-' },
-  { title: '创建时间', key: 'createtime', align: 'center' as const, render: (row: any) => row.createtime || row.createTime || '-' },
-  { title: '创建人员', key: 'createUser', align: 'center' as const, render: (row: any) => row.createUser || row.createBy || '-' },
+  {
+    title: '应用分类',
+    key: 'appGroupName',
+    align: 'center' as const,
+    render: (row: any) => row.appGroupName || row.appGroup || '-'
+  },
+  {
+    title: '创建时间',
+    key: 'createtime',
+    align: 'center' as const,
+    render: (row: any) => row.createtime || row.createTime || '-'
+  },
+  {
+    title: '创建人员',
+    key: 'createUser',
+    align: 'center' as const,
+    render: (row: any) => row.createUser || row.createBy || '-'
+  },
   {
     title: '使用人员',
     key: 'useUser',
     align: 'center' as const,
-    render: (row: any) => Array.isArray(row.useUser) ? row.useUser.map((item: any) => item.name || item.nickName || item.userName).join('、') : '-'
+    render: (row: any) =>
+      Array.isArray(row.useUser)
+        ? row.useUser.map((item: any) => item.name || item.nickName || item.userName).join('、')
+        : '-'
   },
   {
     title: '是否上架',
     key: 'app',
     align: 'center' as const,
-    render: (row: App) => String(row.app || '').split(',').includes('0') ? '是' : '否'
+    render: (row: App) =>
+      String(row.app || '')
+        .split(',')
+        .includes('0')
+        ? '是'
+        : '否'
   },
   {
     title: '操作',
     key: 'actions',
     align: 'center' as const,
-    render: (row: App) => h(NSpace, { justify: 'center' }, () => [
-      h(NButton, { text: true, type: 'primary', onClick: () => openApp(row) }, { default: () => '查看' }),
-      h(NButton, { text: true, type: 'primary', onClick: () => handleEditApp(row) }, { default: () => '编辑' }),
-      h(NButton, { text: true, type: 'error', onClick: () => handleDeleteApp(row) }, { default: () => '删除' })
-    ])
+    render: (row: App) =>
+      h(NSpace, { justify: 'center' }, () => [
+        h(NButton, { text: true, type: 'primary', onClick: () => openApp(row) }, { default: () => '查看' }),
+        h(NButton, { text: true, type: 'primary', onClick: () => handleEditApp(row) }, { default: () => '编辑' }),
+        h(NButton, { text: true, type: 'error', onClick: () => handleDeleteApp(row) }, { default: () => '删除' })
+      ])
   }
 ]);
 
@@ -334,7 +395,14 @@ function getAppsByGroup(groupId: string | number): App[] {
 
 function getAppGroupName(app: App) {
   const groups = String(app.appGroup || '').split(',');
-  return groupSelect.value.filter(group => groups.includes(String(group.value))).map(group => group.label).join('、') || (app as any).appGroupName || '';
+  return (
+    groupSelect.value
+      .filter(group => groups.includes(String(group.value)))
+      .map(group => group.label)
+      .join('、') ||
+    (app as any).appGroupName ||
+    ''
+  );
 }
 
 function getCreateUser(app: App) {
@@ -352,7 +420,9 @@ function getUseUserText(app: App) {
 }
 
 function isPublishedApp(app: App) {
-  return String(app.app || '').split(',').includes('0');
+  return String(app.app || '')
+    .split(',')
+    .includes('0');
 }
 
 // ========== 按钮操作 ==========
@@ -369,12 +439,16 @@ function handleEditClassify(node: TreeNode) {
   resetClassifyForm();
   classifyModalLoading.value = true;
   classifyModalVisible.value = true;
-  fetchGetAppClassifyDetail(node.value).then(res => {
-    if (res.data) {
-      Object.assign(classifyForm, res.data);
-    }
-    classifyModalLoading.value = false;
-  }).catch(() => { classifyModalLoading.value = false; });
+  fetchGetAppClassifyDetail(node.value)
+    .then(res => {
+      if (res.data) {
+        Object.assign(classifyForm, res.data);
+      }
+      classifyModalLoading.value = false;
+    })
+    .catch(() => {
+      classifyModalLoading.value = false;
+    });
 }
 
 async function handleDeleteClassify(node: TreeNode) {
@@ -407,7 +481,8 @@ async function handleEditApp(row: App) {
   appForm.popUpHeight = normalizeInteger((row as any).popUpHeight) as any;
   appForm.popUpWidth = normalizeInteger((row as any).popUpWidth) as any;
   if (row.appGroup) appForm.appGroup = String(row.appGroup).split(',') as any;
-  appForm.oaOpenType = row.oaOpenType === true || row.oaOpenType === 'true' || row.oaOpenType === 1 || row.oaOpenType === '1';
+  appForm.oaOpenType =
+    row.oaOpenType === true || row.oaOpenType === 'true' || row.oaOpenType === 1 || row.oaOpenType === '1';
   webIconPreview.value = row.webIcon || '';
   appIconPreview.value = row.appIcon || '';
   pcScreenshots.value = row.computerIcon ? [...row.computerIcon.split(','), '', '', ''].slice(0, 3) : ['', '', ''];
@@ -422,9 +497,15 @@ async function handleEditApp(row: App) {
   selectedDefaultUsers.value = (row.defaultUser as any[]) || [];
   selectedAppDepts.value = (row.useDepartment as any[]) || [];
   selectedPcDepts.value = (row.pcUseDepartment as any[]) || [];
-  userNameList.value = selectedAppUsers.value.map(item => item.name || item.nickName || item.userName || item.userId).join(',');
-  userNamePcList.value = selectedPcUsers.value.map(item => item.name || item.nickName || item.userName || item.userId).join(',');
-  defaultUserNameList.value = selectedDefaultUsers.value.map(item => item.name || item.nickName || item.userName || item.userId).join(',');
+  userNameList.value = selectedAppUsers.value
+    .map(item => item.name || item.nickName || item.userName || item.userId)
+    .join(',');
+  userNamePcList.value = selectedPcUsers.value
+    .map(item => item.name || item.nickName || item.userName || item.userId)
+    .join(',');
+  defaultUserNameList.value = selectedDefaultUsers.value
+    .map(item => item.name || item.nickName || item.userName || item.userId)
+    .join(',');
   userNameDepList.value = selectedAppDepts.value.map(item => item.name || item.deptName || item.officeId).join(',');
   userNamePcDepList.value = selectedPcDepts.value.map(item => item.name || item.deptName || item.officeId).join(',');
   if (row.busFlowId) await handleFlowChange(row.busFlowId);
@@ -462,9 +543,18 @@ async function handleSaveClassify() {
 
 // ========== 保存应用 ==========
 async function handleSaveApp() {
-  if (!appForm.appName) { message.warning('请输入应用名称'); return; }
-  if (!appForm.appGroup) { message.warning('请选择应用分类'); return; }
-  if (!appForm.linkType) { message.warning('请选择链接'); return; }
+  if (!appForm.appName) {
+    message.warning('请输入应用名称');
+    return;
+  }
+  if (!appForm.appGroup) {
+    message.warning('请选择应用分类');
+    return;
+  }
+  if (!appForm.linkType) {
+    message.warning('请选择链接');
+    return;
+  }
   appModalLoading.value = true;
   try {
     // 自动生成 appCode（如果未提供）
@@ -485,7 +575,9 @@ async function handleSaveApp() {
     appForm.pcUseUser = selectedPcUsers.value.map(item => ({ userId: item.userId || item.id }));
     appForm.defaultUser = selectedDefaultUsers.value.map(item => ({ userId: item.userId || item.id }));
     appForm.useDepartment = selectedAppDepts.value.map(item => ({ officeId: item.deptId || item.id || item.officeId }));
-    appForm.pcUseDepartment = selectedPcDepts.value.map(item => ({ officeId: item.deptId || item.id || item.officeId }));
+    appForm.pcUseDepartment = selectedPcDepts.value.map(item => ({
+      officeId: item.deptId || item.id || item.officeId
+    }));
     const { fetchSaveApp } = await import('@/service/api/system/app-admin');
     await fetchSaveApp(appForm);
     message.success('保存成功');
@@ -501,28 +593,76 @@ async function handleSaveApp() {
 // ========== 重置表单 ==========
 function resetClassifyForm() {
   Object.assign(classifyForm, {
-    id: undefined, parentId: 0, groupName: '', title: '', parentIds: '',
-    sort: 1, isShow: '1', pcShow: '1', appShow: '1', topping: '0',
-    listStyle: '1', range: '1', briefIntroduction: '', titleColour: '',
-    briefIntroductionColour: '', agencyWork: '', workDone: '',
-    reserveOne: '', reserveTwo: '', reserveTre: '',
-    icon: '', webIcon: '', backgroundImage: '', showImg: '',
-    menuCss: '', navigationCss: '', groupParameter: ''
+    id: undefined,
+    parentId: 0,
+    groupName: '',
+    title: '',
+    parentIds: '',
+    sort: 1,
+    isShow: '1',
+    pcShow: '1',
+    appShow: '1',
+    topping: '0',
+    listStyle: '1',
+    range: '1',
+    briefIntroduction: '',
+    titleColour: '',
+    briefIntroductionColour: '',
+    agencyWork: '',
+    workDone: '',
+    reserveOne: '',
+    reserveTwo: '',
+    reserveTre: '',
+    icon: '',
+    webIcon: '',
+    backgroundImage: '',
+    showImg: '',
+    menuCss: '',
+    navigationCss: '',
+    groupParameter: ''
   });
 }
 
 function resetAppForm() {
   Object.assign(appForm, {
-    id: undefined, uuid: undefined, appCode: '', appName: '', appNoun: '', linkType: undefined,
-    linkUrl: '', appShowStatus: 1, openMode: undefined,
-    tableFormId: '', dataSelectorId: '', busFlowStepId: '',
-    webIcon: '', appIcon: '', opemIcon: '', appGroup: '',
-    subscriptUrl: '', busFlowId: '', modelId: '',
-    appDescription: '', price: undefined, isTrial: 0, trialDay: undefined,
-    computerIcon: '', phoneIcon: '', tableIcon: '', oaOpenType: false,
-    menuId: '', navigationCss: '', roleButton: '', showCounts: '',
-    buttonCss: '', button: '', frameCss: '', popUpHeight: '',
-    popUpWidth: '', sortNo: 1, source: undefined
+    id: undefined,
+    uuid: undefined,
+    appCode: '',
+    appName: '',
+    appNoun: '',
+    linkType: undefined,
+    linkUrl: '',
+    appShowStatus: 1,
+    openMode: undefined,
+    tableFormId: '',
+    dataSelectorId: '',
+    busFlowStepId: '',
+    webIcon: '',
+    appIcon: '',
+    opemIcon: '',
+    appGroup: '',
+    subscriptUrl: '',
+    busFlowId: '',
+    modelId: '',
+    appDescription: '',
+    price: undefined,
+    isTrial: 0,
+    trialDay: undefined,
+    computerIcon: '',
+    phoneIcon: '',
+    tableIcon: '',
+    oaOpenType: false,
+    menuId: '',
+    navigationCss: '',
+    roleButton: '',
+    showCounts: '',
+    buttonCss: '',
+    button: '',
+    frameCss: '',
+    popUpHeight: '',
+    popUpWidth: '',
+    sortNo: 1,
+    source: undefined
   });
   webIconPreview.value = '';
   appIconPreview.value = '';
@@ -620,30 +760,47 @@ function clearScreenshot(target: typeof pcScreenshots, index: number) {
 }
 
 async function loadLegacyOptions() {
-  const toOptions = (items: any[] = []): any[] => items.map(item => ({
-    label: item.name || item.label || item.text || item.title,
-    key: item.value ?? item.id ?? item.key,
-    value: item.value ?? item.id ?? item.key,
-    children: item.children?.length ? toOptions(item.children) : undefined
-  }));
-  const [linkRes, modeRes, appTypeRes, industryRes, tableRes, selectorRes, menuRes, flowRes] = await Promise.allSettled([
-    fetchGetLegacyDictOptions('application_link_type'),
-    fetchGetLegacyDictOptions('application_open_mode'),
-    fetchGetLegacyDictOptions('application_group'),
-    fetchGetLegacyDictOptions('application_industry'),
-    fetchGetTableDesignList(),
-    fetchGetDataSelectorList(),
-    fetchGetMenuTypeList(),
-    fetchGetFlowList()
-  ]);
-  if (linkRes.status === 'fulfilled' && linkRes.value.data?.length) linkTypeOptions.value = toOptions(linkRes.value.data as any[]);
-  if (modeRes.status === 'fulfilled' && modeRes.value.data?.length) openModeOptions.value = toOptions(modeRes.value.data as any[]);
+  const toOptions = (items: any[] = []): any[] =>
+    items.map(item => ({
+      label: item.name || item.label || item.text || item.title,
+      key: item.value ?? item.id ?? item.key,
+      value: item.value ?? item.id ?? item.key,
+      children: item.children?.length ? toOptions(item.children) : undefined
+    }));
+  const [linkRes, modeRes, appTypeRes, industryRes, tableRes, selectorRes, menuRes, flowRes] = await Promise.allSettled(
+    [
+      fetchGetLegacyDictOptions('application_link_type'),
+      fetchGetLegacyDictOptions('application_open_mode'),
+      fetchGetLegacyDictOptions('application_group'),
+      fetchGetLegacyDictOptions('application_industry'),
+      fetchGetTableDesignList(),
+      fetchGetDataSelectorList(),
+      fetchGetMenuTypeList(),
+      fetchGetFlowList()
+    ]
+  );
+  if (linkRes.status === 'fulfilled' && linkRes.value.data?.length)
+    linkTypeOptions.value = toOptions(linkRes.value.data as any[]);
+  if (modeRes.status === 'fulfilled' && modeRes.value.data?.length)
+    openModeOptions.value = toOptions(modeRes.value.data as any[]);
   if (appTypeRes.status === 'fulfilled') appTypeOptions.value = toOptions(appTypeRes.value.data as any[]);
   if (industryRes.status === 'fulfilled') industryOptions.value = toOptions(industryRes.value.data as any[]);
-  if (tableRes.status === 'fulfilled') tableOptions.value = (tableRes.value.data || []).map(item => ({ label: item.tableName, value: item.formId }));
-  if (selectorRes.status === 'fulfilled') selectorOptions.value = (selectorRes.value.data || []).map(item => ({ label: item.name, value: item.orderId, type: item.type }));
-  if (menuRes.status === 'fulfilled') menuOptions.value = (menuRes.value.data || []).map(item => ({ label: item.name, value: item.id }));
-  if (flowRes.status === 'fulfilled') flowOptions.value = (flowRes.value.data || []).map(item => ({ label: item.name, value: item.id, modelid: item.modelid }));
+  if (tableRes.status === 'fulfilled')
+    tableOptions.value = (tableRes.value.data || []).map(item => ({ label: item.tableName, value: item.formId }));
+  if (selectorRes.status === 'fulfilled')
+    selectorOptions.value = (selectorRes.value.data || []).map(item => ({
+      label: item.name,
+      value: item.orderId,
+      type: item.type
+    }));
+  if (menuRes.status === 'fulfilled')
+    menuOptions.value = (menuRes.value.data || []).map(item => ({ label: item.name, value: item.id }));
+  if (flowRes.status === 'fulfilled')
+    flowOptions.value = (flowRes.value.data || []).map(item => ({
+      label: item.name,
+      value: item.id,
+      modelid: item.modelid
+    }));
 }
 
 function handleLinkTypeChange(value: string | number | null) {
@@ -677,7 +834,9 @@ async function handleFlowChange(value: string | number | null) {
   try {
     const res = await fetchGetFlowStepList(value);
     stepOptions.value = (res.data || []).map(item => ({ label: item.stepName, value: item.stepId }));
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
 }
 
 function handleDataSelectorChange(value: string | number | null) {
@@ -688,7 +847,8 @@ function handleDataSelectorChange(value: string | number | null) {
 
 function openUserSelector(type: 'app' | 'pc' | 'default') {
   currentUserSelectorType.value = type;
-  const preselected = type === 'app' ? selectedAppUsers.value : type === 'pc' ? selectedPcUsers.value : selectedDefaultUsers.value;
+  const preselected =
+    type === 'app' ? selectedAppUsers.value : type === 'pc' ? selectedPcUsers.value : selectedDefaultUsers.value;
   userSelectorRef.value?.show(preselected);
 }
 
@@ -813,7 +973,11 @@ function openApp(row: App) {
   const sep = target.includes('?') ? '&' : '?';
   const internalWithFull = target.endsWith('/') ? `${target.slice(0, -1)}${sep}_full=1` : `${target}${sep}_full=1`;
   const origin = window.location.origin;
-  window.open(`${origin}${internalWithFull.startsWith('/') ? '' : '/'}${internalWithFull}`, '_blank', 'noopener,noreferrer');
+  window.open(
+    `${origin}${internalWithFull.startsWith('/') ? '' : '/'}${internalWithFull}`,
+    '_blank',
+    'noopener,noreferrer'
+  );
 }
 
 onMounted(async () => {
@@ -839,11 +1003,24 @@ onMounted(async () => {
           <NSpace>
             <NButton text type="primary" @click="router.push('/app-admin/list')">办公应用详情页面</NButton>
             <NButton text type="primary" @click="router.push('/market/hhy/bazaar')">应用市场</NButton>
-            <NTreeSelect v-model:value="viewType" :options="[{ label: '列表视图', value: 'list' }, { label: '宫格视图', value: 'card' }]" />
+            <NTreeSelect
+              v-model:value="viewType"
+              :options="[
+                { label: '列表视图', value: 'list' },
+                { label: '宫格视图', value: 'card' }
+              ]"
+            />
             <NButton type="primary" size="small" @click="handleAddApp">新建应用</NButton>
             <NButton type="primary" size="small" @click="handleAddClassify">新建应用分类</NButton>
             <NButton type="primary" size="small" @click="classifyTreeModalVisible = true">编辑应用分类</NButton>
-            <NButton v-if="isEditMode || isDeleteMode" size="small" @click="isEditMode = false; isDeleteMode = false">
+            <NButton
+              v-if="isEditMode || isDeleteMode"
+              size="small"
+              @click="
+                isEditMode = false;
+                isDeleteMode = false;
+              "
+            >
               取消
             </NButton>
             <NButton v-if="!isEditMode && !isDeleteMode" type="default" size="small" @click="isEditMode = true">
@@ -890,7 +1067,13 @@ onMounted(async () => {
               <NGi v-for="app in getAppsByGroup(group.value)" :key="app.id">
                 <NCard hoverable class="legacy-app-card" @click="openApp(app)">
                   <div class="card-cover-wrap">
-                    <NImage :src="getImageUrl(app.webIcon)" height="160" width="100%" object-fit="cover" preview-disabled />
+                    <NImage
+                      :src="getImageUrl(app.webIcon)"
+                      height="160"
+                      width="100%"
+                      object-fit="cover"
+                      preview-disabled
+                    />
                     <div v-if="isPublishedApp(app)" class="shelves">已上架</div>
                   </div>
                   <template #action>
@@ -905,11 +1088,26 @@ onMounted(async () => {
                       </NPopconfirm>
                     </NSpace>
                   </template>
-                  <div class="cardLabel"><span>应用名称：</span>{{ app.appName }}</div>
-                  <div class="cardLabel"><span>应用分类：</span>{{ getAppGroupName(app) }}</div>
-                  <div class="cardLabel"><span>创建时间：</span>{{ getCreateTime(app) }}</div>
-                  <div class="cardLabel"><span>创建人员：</span>{{ getCreateUser(app) }}</div>
-                  <div class="cardLabel"><span>使用人员：</span>{{ getUseUserText(app) }}</div>
+                  <div class="cardLabel">
+                    <span>应用名称：</span>
+                    {{ app.appName }}
+                  </div>
+                  <div class="cardLabel">
+                    <span>应用分类：</span>
+                    {{ getAppGroupName(app) }}
+                  </div>
+                  <div class="cardLabel">
+                    <span>创建时间：</span>
+                    {{ getCreateTime(app) }}
+                  </div>
+                  <div class="cardLabel">
+                    <span>创建人员：</span>
+                    {{ getCreateUser(app) }}
+                  </div>
+                  <div class="cardLabel">
+                    <span>使用人员：</span>
+                    {{ getUseUserText(app) }}
+                  </div>
                 </NCard>
               </NGi>
             </NGrid>
@@ -993,12 +1191,20 @@ onMounted(async () => {
             </NGi>
             <NGi>
               <NFormItem label="标题颜色">
-                <NColorPicker v-model:value="classifyForm.titleColour" :show-alpha="false" placeholder="请选择标题颜色" />
+                <NColorPicker
+                  v-model:value="classifyForm.titleColour"
+                  :show-alpha="false"
+                  placeholder="请选择标题颜色"
+                />
               </NFormItem>
             </NGi>
             <NGi>
               <NFormItem label="简介颜色">
-                <NColorPicker v-model:value="classifyForm.briefIntroductionColour" :show-alpha="false" placeholder="请选择简介颜色" />
+                <NColorPicker
+                  v-model:value="classifyForm.briefIntroductionColour"
+                  :show-alpha="false"
+                  placeholder="请选择简介颜色"
+                />
               </NFormItem>
             </NGi>
             <NGi>
@@ -1019,9 +1225,15 @@ onMounted(async () => {
             <NGi>
               <NFormItem label="分类图标">
                 <div class="legacy-upload-card small">
-                  <NUpload :show-file-list="false" accept=".jpg,.jpeg,.png,.gif,.ico" :custom-request="classifyUpload('icon')">
+                  <NUpload
+                    :show-file-list="false"
+                    accept=".jpg,.jpeg,.png,.gif,.ico"
+                    :custom-request="classifyUpload('icon')"
+                  >
                     <div v-if="classifyForm.icon" class="picture-box">
-                      <div class="picture-mask"><NButton text type="error" size="tiny" @click.stop="clearClassifyImage('icon')">删除</NButton></div>
+                      <div class="picture-mask">
+                        <NButton text type="error" size="tiny" @click.stop="clearClassifyImage('icon')">删除</NButton>
+                      </div>
                       <NImage :src="getImageUrl(classifyForm.icon)" width="100%" height="100%" object-fit="cover" />
                     </div>
                     <div v-else class="upload-plus">+</div>
@@ -1032,9 +1244,17 @@ onMounted(async () => {
             <NGi>
               <NFormItem label="PC图标">
                 <div class="legacy-upload-card small">
-                  <NUpload :show-file-list="false" accept=".jpg,.jpeg,.png,.gif,.ico" :custom-request="classifyUpload('webIcon')">
+                  <NUpload
+                    :show-file-list="false"
+                    accept=".jpg,.jpeg,.png,.gif,.ico"
+                    :custom-request="classifyUpload('webIcon')"
+                  >
                     <div v-if="classifyForm.webIcon" class="picture-box">
-                      <div class="picture-mask"><NButton text type="error" size="tiny" @click.stop="clearClassifyImage('webIcon')">删除</NButton></div>
+                      <div class="picture-mask">
+                        <NButton text type="error" size="tiny" @click.stop="clearClassifyImage('webIcon')">
+                          删除
+                        </NButton>
+                      </div>
                       <NImage :src="getImageUrl(classifyForm.webIcon)" width="100%" height="100%" object-fit="cover" />
                     </div>
                     <div v-else class="upload-plus">+</div>
@@ -1045,10 +1265,23 @@ onMounted(async () => {
             <NGi>
               <NFormItem label="背景图片">
                 <div class="legacy-upload-card small">
-                  <NUpload :show-file-list="false" accept=".jpg,.jpeg,.png,.gif" :custom-request="classifyUpload('backgroundImage')">
+                  <NUpload
+                    :show-file-list="false"
+                    accept=".jpg,.jpeg,.png,.gif"
+                    :custom-request="classifyUpload('backgroundImage')"
+                  >
                     <div v-if="classifyForm.backgroundImage" class="picture-box">
-                      <div class="picture-mask"><NButton text type="error" size="tiny" @click.stop="clearClassifyImage('backgroundImage')">删除</NButton></div>
-                      <NImage :src="getImageUrl(classifyForm.backgroundImage)" width="100%" height="100%" object-fit="cover" />
+                      <div class="picture-mask">
+                        <NButton text type="error" size="tiny" @click.stop="clearClassifyImage('backgroundImage')">
+                          删除
+                        </NButton>
+                      </div>
+                      <NImage
+                        :src="getImageUrl(classifyForm.backgroundImage)"
+                        width="100%"
+                        height="100%"
+                        object-fit="cover"
+                      />
                     </div>
                     <div v-else class="upload-plus">+</div>
                   </NUpload>
@@ -1058,9 +1291,17 @@ onMounted(async () => {
             <NGi>
               <NFormItem label="展示图">
                 <div class="legacy-upload-card small">
-                  <NUpload :show-file-list="false" accept=".jpg,.jpeg,.png,.gif" :custom-request="classifyUpload('showImg')">
+                  <NUpload
+                    :show-file-list="false"
+                    accept=".jpg,.jpeg,.png,.gif"
+                    :custom-request="classifyUpload('showImg')"
+                  >
                     <div v-if="classifyForm.showImg" class="picture-box">
-                      <div class="picture-mask"><NButton text type="error" size="tiny" @click.stop="clearClassifyImage('showImg')">删除</NButton></div>
+                      <div class="picture-mask">
+                        <NButton text type="error" size="tiny" @click.stop="clearClassifyImage('showImg')">
+                          删除
+                        </NButton>
+                      </div>
                       <NImage :src="getImageUrl(classifyForm.showImg)" width="100%" height="100%" object-fit="cover" />
                     </div>
                     <div v-else class="upload-plus">+</div>
@@ -1123,11 +1364,14 @@ onMounted(async () => {
         block-line
         expand-on-click
         :data="groupSelect"
-        :render-suffix="(opt: any) => h('div', { class: 'tree-actions' }, [
-          h('a', { onClick: () => handleEditClassify(opt.option) }, '编辑'),
-          h('span', ' | '),
-          h('a', { onClick: () => handleDeleteClassify(opt.option) }, '删除'),
-        ])"
+        :render-suffix="
+          (opt: any) =>
+            h('div', { class: 'tree-actions' }, [
+              h('a', { onClick: () => handleEditClassify(opt.option) }, '编辑'),
+              h('span', ' | '),
+              h('a', { onClick: () => handleDeleteClassify(opt.option) }, '删除')
+            ])
+        "
       />
     </NModal>
 
@@ -1142,16 +1386,24 @@ onMounted(async () => {
       :bordered="false"
       :loading="appModalLoading"
     >
-      <NScrollbar style="max-height: calc(90vh - 120px); overflow: hidden;">
+      <NScrollbar style="max-height: calc(90vh - 120px); overflow: hidden">
         <NForm label-placement="left" label-width="100" class="modal-form">
           <!-- 图标上传区域 -->
           <div class="icon-row">
             <div class="icon-item">
               <div class="icon-label">PC图标</div>
-              <div class="legacy-upload-card square" style="width: 64px; height: 64px;">
-                <NUpload :show-file-list="false" accept=".jpg,.jpeg,.png,.gif,.ico" :custom-request="singleUpload('webIcon', webIconPreview)">
+              <div class="legacy-upload-card square" style="width: 64px; height: 64px">
+                <NUpload
+                  :show-file-list="false"
+                  accept=".jpg,.jpeg,.png,.gif,.ico"
+                  :custom-request="singleUpload('webIcon', webIconPreview)"
+                >
                   <div v-if="appForm.webIcon" class="picture-box">
-                    <div class="picture-mask"><NButton text type="error" size="tiny" @click.stop="clearSingleImage('webIcon', webIconPreview)">删除</NButton></div>
+                    <div class="picture-mask">
+                      <NButton text type="error" size="tiny" @click.stop="clearSingleImage('webIcon', webIconPreview)">
+                        删除
+                      </NButton>
+                    </div>
                     <NImage :src="getImageUrl(appForm.webIcon)" width="100%" height="100%" object-fit="cover" />
                   </div>
                   <div v-else class="upload-plus">+</div>
@@ -1160,22 +1412,36 @@ onMounted(async () => {
             </div>
             <div class="icon-item">
               <div class="icon-label">APP图标</div>
-              <div class="legacy-upload-card square" style="width: 64px; height: 64px;">
-                <NUpload :show-file-list="false" accept=".jpg,.jpeg,.png,.gif,.ico" :custom-request="singleUpload('appIcon', appIconPreview)">
+              <div class="legacy-upload-card square" style="width: 64px; height: 64px">
+                <NUpload
+                  :show-file-list="false"
+                  accept=".jpg,.jpeg,.png,.gif,.ico"
+                  :custom-request="singleUpload('appIcon', appIconPreview)"
+                >
                   <div v-if="appForm.appIcon" class="picture-box">
-                    <div class="picture-mask"><NButton text type="error" size="tiny" @click.stop="clearSingleImage('appIcon', appIconPreview)">删除</NButton></div>
+                    <div class="picture-mask">
+                      <NButton text type="error" size="tiny" @click.stop="clearSingleImage('appIcon', appIconPreview)">
+                        删除
+                      </NButton>
+                    </div>
                     <NImage :src="getImageUrl(appForm.appIcon)" width="100%" height="100%" object-fit="cover" />
                   </div>
                   <div v-else class="upload-plus">+</div>
                 </NUpload>
               </div>
             </div>
-            <div class="icon-item" v-if="appForm.linkType === 'menu'">
+            <div v-if="appForm.linkType === 'menu'" class="icon-item">
               <div class="icon-label">展开按钮</div>
-              <div class="legacy-upload-card square" style="width: 64px; height: 64px;">
-                <NUpload :show-file-list="false" accept=".jpg,.jpeg,.png,.gif,.ico" :custom-request="singleUpload('button')">
+              <div class="legacy-upload-card square" style="width: 64px; height: 64px">
+                <NUpload
+                  :show-file-list="false"
+                  accept=".jpg,.jpeg,.png,.gif,.ico"
+                  :custom-request="singleUpload('button')"
+                >
                   <div v-if="appForm.button" class="picture-box">
-                    <div class="picture-mask"><NButton text type="error" size="tiny" @click.stop="clearSingleImage('button')">删除</NButton></div>
+                    <div class="picture-mask">
+                      <NButton text type="error" size="tiny" @click.stop="clearSingleImage('button')">删除</NButton>
+                    </div>
                     <NImage :src="getImageUrl(appForm.button)" width="100%" height="100%" object-fit="cover" />
                   </div>
                   <div v-else class="upload-plus">+</div>
@@ -1198,12 +1464,26 @@ onMounted(async () => {
             </NGi>
             <NGi>
               <NFormItem label="应用分类" required>
-                <NTreeSelect v-model:value="appForm.appGroup" :options="groupSelect" multiple clearable cascade checkable placeholder="请选择" />
+                <NTreeSelect
+                  v-model:value="appForm.appGroup"
+                  :options="groupSelect"
+                  multiple
+                  clearable
+                  cascade
+                  checkable
+                  placeholder="请选择"
+                />
               </NFormItem>
             </NGi>
             <NGi>
               <NFormItem label="设置链接" required>
-                <NSelect v-model:value="appForm.linkType" :options="linkTypeOptions" placeholder="请选择" clearable @update:value="handleLinkTypeChange" />
+                <NSelect
+                  v-model:value="appForm.linkType"
+                  :options="linkTypeOptions"
+                  placeholder="请选择"
+                  clearable
+                  @update:value="handleLinkTypeChange"
+                />
               </NFormItem>
             </NGi>
             <NGi v-if="appForm.linkType === 'url'">
@@ -1213,12 +1493,24 @@ onMounted(async () => {
             </NGi>
             <NGi v-if="appForm.linkType === 'file'">
               <NFormItem label="选择文件">
-                <NInput v-model:value="appForm.fileShowName" readonly placeholder="请选择文件" @click="fileSelectorVisible = true" />
+                <NInput
+                  v-model:value="appForm.fileShowName"
+                  readonly
+                  placeholder="请选择文件"
+                  @click="fileSelectorVisible = true"
+                />
               </NFormItem>
             </NGi>
             <NGi v-if="appForm.linkType === 'bussProcess'">
               <NFormItem label="选择业务">
-                <NSelect v-model:value="appForm.busFlowId" :options="flowOptions" filterable clearable placeholder="请选择" @update:value="handleFlowChange" />
+                <NSelect
+                  v-model:value="appForm.busFlowId"
+                  :options="flowOptions"
+                  filterable
+                  clearable
+                  placeholder="请选择"
+                  @update:value="handleFlowChange"
+                />
               </NFormItem>
             </NGi>
             <NGi v-if="appForm.linkType === 'bussProcess'">
@@ -1228,22 +1520,46 @@ onMounted(async () => {
             </NGi>
             <NGi v-if="appForm.linkType === 'table'">
               <NFormItem label="选择表格">
-                <NSelect v-model:value="appForm.tableFormId" :options="tableOptions" clearable filterable placeholder="请选择" />
+                <NSelect
+                  v-model:value="appForm.tableFormId"
+                  :options="tableOptions"
+                  clearable
+                  filterable
+                  placeholder="请选择"
+                />
               </NFormItem>
             </NGi>
             <NGi v-if="appForm.linkType === 'tableSelector'">
               <NFormItem label="表格选择器">
-                <NSelect v-model:value="appForm.dataSelectorId" :options="selectorOptions" clearable filterable placeholder="请选择" @update:value="handleDataSelectorChange" />
+                <NSelect
+                  v-model:value="appForm.dataSelectorId"
+                  :options="selectorOptions"
+                  clearable
+                  filterable
+                  placeholder="请选择"
+                  @update:value="handleDataSelectorChange"
+                />
               </NFormItem>
             </NGi>
             <NGi v-if="appForm.linkType === 'menu'">
               <NFormItem label="选择菜单">
-                <NSelect v-model:value="appForm.menuId" :options="menuOptions" clearable filterable placeholder="请选择" />
+                <NSelect
+                  v-model:value="appForm.menuId"
+                  :options="menuOptions"
+                  clearable
+                  filterable
+                  placeholder="请选择"
+                />
               </NFormItem>
             </NGi>
             <NGi v-if="appForm.linkType === 'menu'">
               <NFormItem label="导航样式">
-                <NSelect v-model:value="appForm.navigationCss" :options="navigationOptions" clearable placeholder="请选择" />
+                <NSelect
+                  v-model:value="appForm.navigationCss"
+                  :options="navigationOptions"
+                  clearable
+                  placeholder="请选择"
+                />
               </NFormItem>
             </NGi>
             <NGi v-if="appForm.linkType === 'menu'">
@@ -1253,7 +1569,12 @@ onMounted(async () => {
             </NGi>
             <NGi v-if="appForm.linkType === 'menu'">
               <NFormItem label="展开样式">
-                <NSelect v-model:value="appForm.buttonCss" :options="navigationOptions" clearable placeholder="请选择" />
+                <NSelect
+                  v-model:value="appForm.buttonCss"
+                  :options="navigationOptions"
+                  clearable
+                  placeholder="请选择"
+                />
               </NFormItem>
             </NGi>
             <NGi v-if="appForm.linkType === 'menu'">
@@ -1268,11 +1589,13 @@ onMounted(async () => {
           </NGrid>
 
           <!-- 菜单显示选项 -->
-          <div class="checkbox-row" v-if="appForm.linkType === 'menu'">
+          <div v-if="appForm.linkType === 'menu'" class="checkbox-row">
             <NFormItem label="菜单显示">
               <NCheckboxGroup v-model:value="menuDisplayValue">
                 <NSpace>
-                  <NCheckbox v-for="item in menuDisplayOptions" :key="item.value" :value="item.value">{{ item.label }}</NCheckbox>
+                  <NCheckbox v-for="item in menuDisplayOptions" :key="item.value" :value="item.value">
+                    {{ item.label }}
+                  </NCheckbox>
                 </NSpace>
               </NCheckboxGroup>
             </NFormItem>
@@ -1287,12 +1610,22 @@ onMounted(async () => {
             </NGi>
             <NGi>
               <NFormItem label="应用行业">
-                <NTreeSelect v-model:value="appForm.appIndustry" :options="industryOptions" clearable placeholder="请选择" />
+                <NTreeSelect
+                  v-model:value="appForm.appIndustry"
+                  :options="industryOptions"
+                  clearable
+                  placeholder="请选择"
+                />
               </NFormItem>
             </NGi>
             <NGi>
               <NFormItem label="打开方式">
-                <NSelect v-model:value="appForm.openMode" :options="openModeOptions" placeholder="默认打开方式" clearable />
+                <NSelect
+                  v-model:value="appForm.openMode"
+                  :options="openModeOptions"
+                  placeholder="默认打开方式"
+                  clearable
+                />
               </NFormItem>
             </NGi>
             <NGi v-if="appForm.openMode === 'modalWin'">
@@ -1314,9 +1647,17 @@ onMounted(async () => {
               <div class="screenshot-label">电脑截图</div>
               <div class="screenshot-items">
                 <div v-for="(item, idx) in pcScreenshots" :key="'pc-' + idx" class="legacy-upload-card small">
-                  <NUpload :show-file-list="false" accept=".jpg,.jpeg,.png,.gif" :custom-request="screenshotUpload(pcScreenshots, idx)">
+                  <NUpload
+                    :show-file-list="false"
+                    accept=".jpg,.jpeg,.png,.gif"
+                    :custom-request="screenshotUpload(pcScreenshots, idx)"
+                  >
                     <div v-if="pcScreenshots[idx]" class="picture-box">
-                      <div class="picture-mask"><NButton text type="error" size="tiny" @click.stop="clearScreenshot(pcScreenshots, idx)">删除</NButton></div>
+                      <div class="picture-mask">
+                        <NButton text type="error" size="tiny" @click.stop="clearScreenshot(pcScreenshots, idx)">
+                          删除
+                        </NButton>
+                      </div>
                       <NImage :src="getImageUrl(pcScreenshots[idx])" width="100%" height="100%" object-fit="cover" />
                     </div>
                     <div v-else class="upload-plus">+</div>
@@ -1328,9 +1669,17 @@ onMounted(async () => {
               <div class="screenshot-label">手机截图</div>
               <div class="screenshot-items">
                 <div v-for="(item, idx) in appScreenshots" :key="'app-' + idx" class="legacy-upload-card small">
-                  <NUpload :show-file-list="false" accept=".jpg,.jpeg,.png,.gif" :custom-request="screenshotUpload(appScreenshots, idx)">
+                  <NUpload
+                    :show-file-list="false"
+                    accept=".jpg,.jpeg,.png,.gif"
+                    :custom-request="screenshotUpload(appScreenshots, idx)"
+                  >
                     <div v-if="appScreenshots[idx]" class="picture-box">
-                      <div class="picture-mask"><NButton text type="error" size="tiny" @click.stop="clearScreenshot(appScreenshots, idx)">删除</NButton></div>
+                      <div class="picture-mask">
+                        <NButton text type="error" size="tiny" @click.stop="clearScreenshot(appScreenshots, idx)">
+                          删除
+                        </NButton>
+                      </div>
                       <NImage :src="getImageUrl(appScreenshots[idx])" width="100%" height="100%" object-fit="cover" />
                     </div>
                     <div v-else class="upload-plus">+</div>
@@ -1342,9 +1691,17 @@ onMounted(async () => {
               <div class="screenshot-label">平板截图</div>
               <div class="screenshot-items">
                 <div v-for="(item, idx) in padScreenshots" :key="'pad-' + idx" class="legacy-upload-card small">
-                  <NUpload :show-file-list="false" accept=".jpg,.jpeg,.png,.gif" :custom-request="screenshotUpload(padScreenshots, idx)">
+                  <NUpload
+                    :show-file-list="false"
+                    accept=".jpg,.jpeg,.png,.gif"
+                    :custom-request="screenshotUpload(padScreenshots, idx)"
+                  >
                     <div v-if="padScreenshots[idx]" class="picture-box">
-                      <div class="picture-mask"><NButton text type="error" size="tiny" @click.stop="clearScreenshot(padScreenshots, idx)">删除</NButton></div>
+                      <div class="picture-mask">
+                        <NButton text type="error" size="tiny" @click.stop="clearScreenshot(padScreenshots, idx)">
+                          删除
+                        </NButton>
+                      </div>
                       <NImage :src="getImageUrl(padScreenshots[idx])" width="100%" height="100%" object-fit="cover" />
                     </div>
                     <div v-else class="upload-plus">+</div>
@@ -1359,27 +1716,52 @@ onMounted(async () => {
           <NGrid :cols="3" :x-gap="16" :y-gap="16" class="form-grid">
             <NGi>
               <NFormItem label="APP人员">
-                <NInput v-model:value="userNameList" readonly placeholder="选择使用APP人员" @click="openUserSelector('app')" />
+                <NInput
+                  v-model:value="userNameList"
+                  readonly
+                  placeholder="选择使用APP人员"
+                  @click="openUserSelector('app')"
+                />
               </NFormItem>
             </NGi>
             <NGi>
               <NFormItem label="PC人员">
-                <NInput v-model:value="userNamePcList" readonly placeholder="选择使用PC人员" @click="openUserSelector('pc')" />
+                <NInput
+                  v-model:value="userNamePcList"
+                  readonly
+                  placeholder="选择使用PC人员"
+                  @click="openUserSelector('pc')"
+                />
               </NFormItem>
             </NGi>
             <NGi>
               <NFormItem label="默认人员">
-                <NInput v-model:value="defaultUserNameList" readonly placeholder="默认人员" @click="openUserSelector('default')" />
+                <NInput
+                  v-model:value="defaultUserNameList"
+                  readonly
+                  placeholder="默认人员"
+                  @click="openUserSelector('default')"
+                />
               </NFormItem>
             </NGi>
             <NGi>
               <NFormItem label="APP部门">
-                <NInput v-model:value="userNameDepList" readonly placeholder="选择使用APP部门" @click="openDeptSelector('app')" />
+                <NInput
+                  v-model:value="userNameDepList"
+                  readonly
+                  placeholder="选择使用APP部门"
+                  @click="openDeptSelector('app')"
+                />
               </NFormItem>
             </NGi>
             <NGi>
               <NFormItem label="PC部门">
-                <NInput v-model:value="userNamePcDepList" readonly placeholder="选择使用PC部门" @click="openDeptSelector('pc')" />
+                <NInput
+                  v-model:value="userNamePcDepList"
+                  readonly
+                  placeholder="选择使用PC部门"
+                  @click="openDeptSelector('pc')"
+                />
               </NFormItem>
             </NGi>
             <NGi>
@@ -1392,17 +1774,35 @@ onMounted(async () => {
             </NGi>
             <NGi>
               <NFormItem label="上架类型">
-                <NSelect v-model:value="publishValue" :options="publishOptions.map(p => ({ label: p.label, value: p.value }))" multiple clearable placeholder="请选择" />
+                <NSelect
+                  v-model:value="publishValue"
+                  :options="publishOptions.map(p => ({ label: p.label, value: p.value }))"
+                  multiple
+                  clearable
+                  placeholder="请选择"
+                />
               </NFormItem>
             </NGi>
             <NGi>
               <NFormItem label="应用价格">
-                <NInputNumber v-model:value="appForm.price" :min="0" :precision="2" placeholder="默认免费" style="width: 100%" />
+                <NInputNumber
+                  v-model:value="appForm.price"
+                  :min="0"
+                  :precision="2"
+                  placeholder="默认免费"
+                  style="width: 100%"
+                />
               </NFormItem>
             </NGi>
             <NGi v-if="isTrial">
               <NFormItem label="试用天数">
-                <NInputNumber v-model:value="appForm.trialDay" :min="0" :max="10000" placeholder="不限制" style="width: 100%" />
+                <NInputNumber
+                  v-model:value="appForm.trialDay"
+                  :min="0"
+                  :max="10000"
+                  placeholder="不限制"
+                  style="width: 100%"
+                />
               </NFormItem>
             </NGi>
             <NGi>
@@ -1437,7 +1837,13 @@ onMounted(async () => {
           <NGrid :cols="1" :x-gap="16" :y-gap="12" class="form-grid">
             <NGi>
               <NFormItem label="应用说明">
-                <Ckeditor v-model="appForm.appDescription" :configs="true" :type="'ClassicEditor'" :placeholder="'应用说明'" :border="true" />
+                <Ckeditor
+                  v-model="appForm.appDescription"
+                  :configs="true"
+                  type="ClassicEditor"
+                  placeholder="应用说明"
+                  :border="true"
+                />
               </NFormItem>
             </NGi>
           </NGrid>
@@ -1473,23 +1879,14 @@ onMounted(async () => {
     </NModal>
 
     <!-- User Selector 等其他组件 -->
-    <UserSelector
-      ref="userSelectorRef"
-      :limit="0"
-      @confirm="handleUserConfirm"
-    />
+    <UserSelector ref="userSelectorRef" :limit="0" @confirm="handleUserConfirm" />
     <DeptSelectorModal
       v-model:visible="deptSelectorVisible"
       :model-value="currentDeptSelectorType === 'app' ? selectedAppDepts : selectedPcDepts"
       :limit="0"
       @confirm="handleDeptConfirm"
     />
-    <FileSelector
-      v-model:visible="fileSelectorVisible"
-      title="选择文件"
-      file-only
-      @confirm="handleFileConfirm"
-    />
+    <FileSelector v-model:visible="fileSelectorVisible" title="选择文件" file-only @confirm="handleFileConfirm" />
   </div>
 </template>
 
@@ -1580,7 +1977,9 @@ onMounted(async () => {
   padding: 8px 16px 0;
 }
 
-.mt-8px { margin-top: 8px; }
+.mt-8px {
+  margin-top: 8px;
+}
 
 .legacy-tabs {
   flex: 1;

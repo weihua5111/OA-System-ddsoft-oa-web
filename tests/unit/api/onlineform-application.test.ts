@@ -2,31 +2,30 @@
  * 业务应用 API 测试
  * @description 测试 modules/onlineform/application.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchApplicationList,
-  fetchApplicationDetail,
-  fetchApplicationPage,
   createApplication,
-  updateApplication,
+  createApplicationGroup,
   deleteApplication,
   deleteApplicationBatch,
-  updateApplicationSortNo,
+  deleteApplicationGroup,
+  deleteMyApp,
+  fetchApplicationBadge,
+  fetchApplicationBadgeCount,
+  fetchApplicationDetail,
+  fetchApplicationGroupDetail,
+  fetchApplicationGroupTree,
+  fetchApplicationList,
+  fetchApplicationPage,
+  fetchMyAppList,
   fetchUsedApplication,
   insertUsedApplication,
-  fetchMyAppList,
   saveMyApp,
-  deleteMyApp,
-  fetchApplicationBadgeCount,
-  fetchApplicationBadge,
-  fetchApplicationGroupTree,
-  fetchApplicationGroupDetail,
-  createApplicationGroup,
+  updateApplication,
   updateApplicationGroup,
-  deleteApplicationGroup,
+  updateApplicationSortNo
 } from '@/service/api/onlineform/application';
 
 const BASE_URL = '/api';
@@ -45,7 +44,7 @@ describe('fetchApplicationList - 查询应用列表', () => {
   it('should return application list', async () => {
     const mockData = [
       { id: '1', name: '应用1', code: 'app1' },
-      { id: '2', name: '应用2', code: 'app2' },
+      { id: '2', name: '应用2', code: 'app2' }
     ];
     mock.onGet(`${BASE_URL}/fe/formApplication/list`).reply(200, mockData);
 
@@ -85,7 +84,7 @@ describe('fetchApplicationPage - 分页查询应用', () => {
   it('should return paginated application list', async () => {
     const mockData = {
       records: [{ id: '1', name: '应用1' }],
-      total: 10,
+      total: 10
     };
     mock.onPost(`${BASE_URL}/fe/formApplication/page`).reply(200, mockData);
 
@@ -304,9 +303,7 @@ describe('fetchApplicationBadge - 获取单个应用角标', () => {
 
 describe('fetchApplicationGroupTree - 获取分组树形结构', () => {
   it('should return group tree', async () => {
-    const mockData = [
-      { id: '1', groupName: '分组1', children: [{ id: '2', groupName: '子分组' }] },
-    ];
+    const mockData = [{ id: '1', groupName: '分组1', children: [{ id: '2', groupName: '子分组' }] }];
     mock.onGet(`${BASE_URL}/fe/formApplication/group/treeData`).reply(200, mockData);
 
     const result = await fetchApplicationGroupTree();

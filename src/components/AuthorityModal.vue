@@ -7,12 +7,27 @@
  * - 标签可删除
  * - 用于首页Logo、微博默认关注等权限设置
  */
-import { ref, watch, computed } from 'vue';
-import { NModal, NCard, NGrid, NGi, NButton, NTag, NSpin, NSpace, NEmpty } from 'naive-ui';
-
+import { computed, ref, watch } from 'vue';
+import { NButton, NCard, NEmpty, NGi, NGrid, NModal, NSpace, NSpin, NTag } from 'naive-ui';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
 import RoleSelectorModal from '@/components/RoleSelectorModal.vue';
+
+const props = withDefaults(defineProps<Props>(), {
+  visible: false,
+  userList: () => [],
+  deptList: () => [],
+  roleList: () => [],
+  title: '修改权限',
+  width: '800px',
+  zIndex: 2000
+});
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'confirm', data: { userList: any[]; deptList: any[]; roleList: any[] }): void;
+  (e: 'cancel'): void;
+}>();
 
 defineOptions({ name: 'AuthorityModal' });
 
@@ -32,22 +47,6 @@ interface Props {
   /** 弹窗层级 */
   zIndex?: number;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  visible: false,
-  userList: () => [],
-  deptList: () => [],
-  roleList: () => [],
-  title: '修改权限',
-  width: '800px',
-  zIndex: 2000
-});
-
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  (e: 'confirm', data: { userList: any[]; deptList: any[]; roleList: any[] }): void;
-  (e: 'cancel'): void;
-}>();
 
 /** 内部状态 */
 const localUserList = ref<Array<{ id: string | number; name: string; photo?: string }>>([]);
@@ -70,30 +69,46 @@ function initData() {
 }
 
 /** 监听 visible 变化 */
-watch(() => props.visible, (newVal) => {
-  if (newVal) {
-    initData();
-  }
-}, { immediate: true });
+watch(
+  () => props.visible,
+  newVal => {
+    if (newVal) {
+      initData();
+    }
+  },
+  { immediate: true }
+);
 
 /** 监听外部数据变化 */
-watch(() => props.userList, () => {
-  if (props.visible) {
-    localUserList.value = [...props.userList];
-  }
-}, { deep: true });
+watch(
+  () => props.userList,
+  () => {
+    if (props.visible) {
+      localUserList.value = [...props.userList];
+    }
+  },
+  { deep: true }
+);
 
-watch(() => props.deptList, () => {
-  if (props.visible) {
-    localDeptList.value = [...props.deptList];
-  }
-}, { deep: true });
+watch(
+  () => props.deptList,
+  () => {
+    if (props.visible) {
+      localDeptList.value = [...props.deptList];
+    }
+  },
+  { deep: true }
+);
 
-watch(() => props.roleList, () => {
-  if (props.visible) {
-    localRoleList.value = [...props.roleList];
-  }
-}, { deep: true });
+watch(
+  () => props.roleList,
+  () => {
+    if (props.visible) {
+      localRoleList.value = [...props.roleList];
+    }
+  },
+  { deep: true }
+);
 
 // ==================== 用户操作 ====================
 
@@ -241,16 +256,11 @@ function handleClose() {
                     type="info"
                     closable
                     round
-                    @close="handleUserRemove(user)"
                     class="user-tag"
+                    @close="handleUserRemove(user)"
                   >
                     <template #avatar>
-                      <NAvatar
-                        v-if="user.photo"
-                        :size="20"
-                        :src="user.photo"
-                        round
-                      />
+                      <NAvatar v-if="user.photo" :size="20" :src="user.photo" round />
                     </template>
                     {{ user.name }}
                   </NTag>
@@ -280,8 +290,8 @@ function handleClose() {
                     type="warning"
                     closable
                     round
-                    @close="handleDeptRemove(dept)"
                     class="dept-tag"
+                    @close="handleDeptRemove(dept)"
                   >
                     {{ dept.name }}
                   </NTag>
@@ -311,8 +321,8 @@ function handleClose() {
                     type="success"
                     closable
                     round
-                    @close="handleRoleRemove(role)"
                     class="role-tag"
+                    @close="handleRoleRemove(role)"
                   >
                     {{ role.name }}
                   </NTag>
@@ -339,18 +349,10 @@ function handleClose() {
     </template>
 
     <!-- 用户选择器 -->
-    <UserSelector
-      ref="userSelectorRef"
-      :limit="0"
-      @confirm="handleUserConfirm"
-    />
+    <UserSelector ref="userSelectorRef" :limit="0" @confirm="handleUserConfirm" />
 
     <!-- 部门选择器 -->
-    <DeptSelectorModal
-      v-model:visible="deptSelectorVisible"
-      :multiple="true"
-      @confirm="handleDeptConfirm"
-    />
+    <DeptSelectorModal v-model:visible="deptSelectorVisible" :multiple="true" @confirm="handleDeptConfirm" />
 
     <!-- 角色选择器 -->
     <RoleSelectorModal

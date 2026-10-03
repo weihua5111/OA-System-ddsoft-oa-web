@@ -1,70 +1,8 @@
-﻿<template>
-  <div class="right-operate-area">
-    <NSpace align="center">
-      <!-- 语言切换 -->
-      <NDropdown
-        :options="languageOptions"
-        @select="handleLanguageChange"
-        trigger="click"
-      >
-        <NButton quaternary size="small" :aria-label="$t('common.ariaLabel.notification')">
-          <template #icon>
-            <NIcon aria-hidden="true"><LanguageOutline /></NIcon>
-          </template>
-          {{ currentLanguageLabel }}
-        </NButton>
-      </NDropdown>
-
-      <!-- 消息中心 -->
-      <NBadge v-if="showMessage" :value="unreadCount" :max="99">
-        <NButton quaternary size="small" @click="handleMessageClick" :aria-label="$t('common.ariaLabel.notification')">
-          <template #icon>
-            <Icon icon="ion:-notifications-outline" aria-hidden="true" />
-          </template>
-        </NButton>
-      </NBadge>
-
-      <!-- 主题菜单 -->
-      <NDropdown
-        v-if="showTheme"
-        :options="themeOptions"
-        @select="handleThemeClick"
-        trigger="click"
-      >
-        <NButton quaternary size="small">
-          <template #icon>
-            <NIcon aria-hidden="true"><AppsOutline /></NIcon>
-          </template>
-          应用
-        </NButton>
-      </NDropdown>
-
-      <!-- 用户信息 -->
-      <NButton v-if="showUserInfo" quaternary size="small" @click="handleUserClick">
-        <template #icon>
-          <NAvatar :size="24" round :src="userAvatar" fallback-src="/image/touxiang.svg">
-            <NIcon aria-hidden="true"><PersonOutline /></NIcon>
-          </NAvatar>
-        </template>
-        <span class="user-name">{{ userName }}</span>
-      </NButton>
-    </NSpace>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import { NSpace, NButton, NIcon, NDropdown, NAvatar, NBadge, useMessage } from 'naive-ui';
-
-import {
-  PersonOutline,
-  AppsOutline,
-  LanguageOutline
-} from '@vicons/ionicons5';;;
-
+import { computed, onMounted, ref } from 'vue';
+import { NAvatar, NBadge, NButton, NDropdown, NIcon, NSpace, useMessage } from 'naive-ui';
+import { AppsOutline, LanguageOutline, PersonOutline } from '@vicons/ionicons5';
 import { useAuthStore } from '@/store/modules/auth';
-
-defineOptions({ name: 'RightOperateArea' });
 
 const props = defineProps<{
   roleButton?: string;
@@ -72,6 +10,8 @@ const props = defineProps<{
   showTheme?: boolean;
   showUserInfo?: boolean;
 }>();
+
+defineOptions({ name: 'RightOperateArea' });
 
 const message = useMessage();
 const authStore = useAuthStore();
@@ -106,9 +46,9 @@ const userName = computed(() => authStore.userInfo.user?.name || authStore.userI
 const userAvatar = computed(() => authStore.userInfo.user?.avatar || '');
 
 // 是否显示按钮
-const canShowMessage = computed(() => !props.roleButton || props.roleButton.indexOf('3') !== -1);
-const canShowTheme = computed(() => !props.roleButton || props.roleButton.indexOf('1') !== -1);
-const canShowUserInfo = computed(() => !props.roleButton || props.roleButton.indexOf('2') !== -1);
+const canShowMessage = computed(() => !props.roleButton || props.roleButton.includes('3'));
+const canShowTheme = computed(() => !props.roleButton || props.roleButton.includes('1'));
+const canShowUserInfo = computed(() => !props.roleButton || props.roleButton.includes('2'));
 
 // 是否显示各功能
 const showMessage = computed(() => props.showMessage !== false && canShowMessage.value);
@@ -164,6 +104,51 @@ function handleUserClick() {
   // window.location.href = '/profile';
 }
 </script>
+
+<template>
+  <div class="right-operate-area">
+    <NSpace align="center">
+      <!-- 语言切换 -->
+      <NDropdown :options="languageOptions" trigger="click" @select="handleLanguageChange">
+        <NButton quaternary size="small" :aria-label="$t('common.ariaLabel.notification')">
+          <template #icon>
+            <NIcon aria-hidden="true"><LanguageOutline /></NIcon>
+          </template>
+          {{ currentLanguageLabel }}
+        </NButton>
+      </NDropdown>
+
+      <!-- 消息中心 -->
+      <NBadge v-if="showMessage" :value="unreadCount" :max="99">
+        <NButton quaternary size="small" :aria-label="$t('common.ariaLabel.notification')" @click="handleMessageClick">
+          <template #icon>
+            <Icon icon="ion:-notifications-outline" aria-hidden="true" />
+          </template>
+        </NButton>
+      </NBadge>
+
+      <!-- 主题菜单 -->
+      <NDropdown v-if="showTheme" :options="themeOptions" trigger="click" @select="handleThemeClick">
+        <NButton quaternary size="small">
+          <template #icon>
+            <NIcon aria-hidden="true"><AppsOutline /></NIcon>
+          </template>
+          应用
+        </NButton>
+      </NDropdown>
+
+      <!-- 用户信息 -->
+      <NButton v-if="showUserInfo" quaternary size="small" @click="handleUserClick">
+        <template #icon>
+          <NAvatar :size="24" round :src="userAvatar" fallback-src="/image/touxiang.svg">
+            <NIcon aria-hidden="true"><PersonOutline /></NIcon>
+          </NAvatar>
+        </template>
+        <span class="user-name">{{ userName }}</span>
+      </NButton>
+    </NSpace>
+  </div>
+</template>
 
 <style scoped lang="scss">
 .right-operate-area {

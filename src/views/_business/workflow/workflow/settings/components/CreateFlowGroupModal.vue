@@ -4,13 +4,32 @@
  * @description 用于创建或编辑流程分类，包含上级分类选择、分类名称、排序号、分类图标上传
  */
 import { defineOptions } from 'vue';
-import { ref, reactive, computed, watch } from 'vue';
-import { NModal, NForm, NFormItem, NInput, NInputNumber, NButton, NSpace, NUpload, NImage, NSpin, NSelect, useMessage } from 'naive-ui';
-import type { UploadFileInfo, SelectOption } from 'naive-ui';
+import { computed, reactive, ref, watch } from 'vue';
+import {
+  NButton,
+  NForm,
+  NFormItem,
+  NImage,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSelect,
+  NSpace,
+  NSpin,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { SelectOption, UploadFileInfo } from 'naive-ui';
+import { type FlowProcate, fetchSaveProcate } from '@/service/api/workflow';
 
+const props = withDefaults(defineProps<Props>(), {
+  visible: false,
+  mode: 'create',
+  data: null,
+  treeData: () => []
+});
 
-;;;
-import { fetchSaveProcate, type FlowProcate } from '@/service/api/workflow';
+const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'CreateFlowGroupModal' });
 
@@ -26,15 +45,6 @@ interface Emits {
   (e: 'update:visible', value: boolean): void;
   (e: 'success'): void;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  visible: false,
-  mode: 'create',
-  data: null,
-  treeData: () => []
-});
-
-const emit = defineEmits<Emits>();
 
 // ==================== 状态 ====================
 const message = useMessage();
@@ -118,12 +128,14 @@ function initFormData() {
     formData.icon = props.data.icon || '';
 
     if (props.data.icon) {
-      fileList.value = [{
-        id: 'icon',
-        name: 'icon',
-        status: 'finished',
-        url: formatIconUrl(props.data.icon)
-      }] as UploadFileInfo[];
+      fileList.value = [
+        {
+          id: 'icon',
+          name: 'icon',
+          status: 'finished',
+          url: formatIconUrl(props.data.icon)
+        }
+      ] as UploadFileInfo[];
     } else {
       fileList.value = [];
     }
@@ -150,7 +162,7 @@ function initFormData() {
 function formatIconUrl(url: string): string {
   if (!url) return '';
   if (url.startsWith('http')) return url;
-  return '/api' + url;
+  return `/api${url}`;
 }
 
 /**
@@ -239,12 +251,15 @@ function clearIcon() {
 
 // ==================== 监听器 ====================
 
-watch(() => props.visible, (newVal) => {
-  if (newVal) {
-    loadParentOptions();
-    initFormData();
+watch(
+  () => props.visible,
+  newVal => {
+    if (newVal) {
+      loadParentOptions();
+      initFormData();
+    }
   }
-});
+);
 </script>
 
 <template>
@@ -261,13 +276,7 @@ watch(() => props.visible, (newVal) => {
     @close="handleClose"
   >
     <NSpin :show="submitting">
-      <NForm
-        ref="formRef"
-        :model="formData"
-        :rules="rules"
-        label-placement="left"
-        label-width="100"
-      >
+      <NForm ref="formRef" :model="formData" :rules="rules" label-placement="left" label-width="100">
         <NFormItem label="上级分类" path="pid">
           <NSelect
             v-model:value="formData.pid"
@@ -279,12 +288,7 @@ watch(() => props.visible, (newVal) => {
         </NFormItem>
 
         <NFormItem label="分类名称" path="name" required>
-          <NInput
-            v-model:value="formData.name"
-            placeholder="请输入分类名称"
-            maxlength="50"
-            show-count
-          />
+          <NInput v-model:value="formData.name" placeholder="请输入分类名称" maxlength="50" show-count />
         </NFormItem>
 
         <NFormItem label="排序号" path="sort" required>
@@ -320,12 +324,12 @@ watch(() => props.visible, (newVal) => {
                 width="64"
                 height="64"
                 object-fit="contain"
-                class="border border-gray-200 dark:border-gray-700 rounded"
+                class="border border-gray-200 rounded dark:border-gray-700"
               />
               <NButton size="tiny" @click="clearIcon">清除</NButton>
             </div>
 
-            <span class="text-gray-400 text-xs">支持 JPG/PNG/GIF 格式，最大 2MB</span>
+            <span class="text-xs text-gray-400">支持 JPG/PNG/GIF 格式，最大 2MB</span>
           </div>
         </NFormItem>
       </NForm>
@@ -333,5 +337,4 @@ watch(() => props.visible, (newVal) => {
   </NModal>
 </template>
 
-<style scoped>
-</style>
+<style scoped></style>

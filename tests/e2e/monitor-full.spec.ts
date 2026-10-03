@@ -2,13 +2,17 @@
  * 监控管理 E2E 测试
  * @description 测试系统监控、在线用户、操作日志、Redis缓存、数据库连接池
  */
-import { test, expect, Page } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS } from './utils/test-helpers';
-import { waitForLoadingSpinner, waitForModalOpen, waitForModalClose, waitForNotification } from './utils/wait-helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
+import { waitForLoadingSpinner, waitForModalClose, waitForModalOpen, waitForNotification } from './utils/wait-helpers';
 
 /** 监控页面对象 */
 class MonitorPage {
-  constructor(private page: Page, private url: string) {}
+  constructor(
+    private page: Page,
+    private url: string
+  ) {}
 
   async goto() {
     await this.page.goto(this.url);
@@ -17,7 +21,9 @@ class MonitorPage {
   }
 
   async waitForReady() {
-    await this.page.waitForSelector('[class*="monitor"], [class*="chart"], [class*="data"]', { timeout: 10000 }).catch(() => {});
+    await this.page
+      .waitForSelector('[class*="monitor"], [class*="chart"], [class*="data"]', { timeout: 10000 })
+      .catch(() => {});
   }
 
   async getChart() {

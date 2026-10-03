@@ -2,8 +2,8 @@
  * 表单设计器测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/form', () => ({
@@ -11,19 +11,22 @@ vi.mock('@/service/api/form', () => ({
   fetchFormDetail: vi.fn(),
   fetchFormSave: vi.fn(),
   fetchFormDelete: vi.fn(),
-  fetchFormPublish: vi.fn(),
+  fetchFormPublish: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/form-designer', name: 'formdesigner', component: { template: '<div>FormDesigner</div>' } },
+  { path: '/form-designer', name: 'formdesigner', component: { template: '<div>FormDesigner</div>' } }
 ];
 
-const mockFormList = createPaginatedResponse([
-  { id: 1, name: '请假申请表单', category: '行政', version: 2, status: 'published', createTime: '2024-01-01' },
-  { id: 2, name: '采购申请表单', category: '财务', version: 1, status: 'draft', createTime: '2024-01-02' },
-  { id: 3, name: '费用报销表单', category: '财务', version: 3, status: 'published', createTime: '2024-01-03' },
-], 3);
+const mockFormList = createPaginatedResponse(
+  [
+    { id: 1, name: '请假申请表单', category: '行政', version: 2, status: 'published', createTime: '2024-01-01' },
+    { id: 2, name: '采购申请表单', category: '财务', version: 1, status: 'draft', createTime: '2024-01-02' },
+    { id: 3, name: '费用报销表单', category: '财务', version: 3, status: 'published', createTime: '2024-01-03' }
+  ],
+  3
+);
 
 const mockFormDetail = {
   code: 200,
@@ -33,11 +36,11 @@ const mockFormDetail = {
     fields: [
       { id: 'f1', type: 'input', label: '申请人', name: 'applicant', required: true },
       { id: 'f2', type: 'date', label: '开始日期', name: 'startDate', required: true },
-      { id: 'f3', type: 'textarea', label: '请假原因', name: 'reason', required: true },
+      { id: 'f3', type: 'textarea', label: '请假原因', name: 'reason', required: true }
     ],
     layout: 'pc',
-    version: 2,
-  },
+    version: 2
+  }
 };
 
 describe('表单设计器 - 页面加载', () => {
@@ -71,7 +74,9 @@ describe('表单设计器 - 页面加载', () => {
 });
 
 describe('表单设计器 - 数据请求', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('应正确保存表单', async () => {
     const { fetchFormSave } = await import('@/service/api/form');
@@ -145,7 +150,10 @@ describe('表单设计器 - 字段操作', () => {
   });
 
   it('应正确删除字段', () => {
-    const fields = [{ id: 'f1', label: '姓名' }, { id: 'f2', label: '年龄' }];
+    const fields = [
+      { id: 'f1', label: '姓名' },
+      { id: 'f2', label: '年龄' }
+    ];
     const filtered = fields.filter(f => f.id !== 'f1');
     expect(filtered).toHaveLength(1);
   });
@@ -168,7 +176,8 @@ describe('表单设计器 - 字段操作', () => {
 
 describe('表单设计器 - 字段验证', () => {
   it('应正确验证必填字段', () => {
-    const validateRequired = (field: any) => field.required && (!field.defaultValue || field.defaultValue.trim() === '');
+    const validateRequired = (field: any) =>
+      field.required && (!field.defaultValue || field.defaultValue.trim() === '');
     expect(validateRequired({ required: true, defaultValue: '' })).toBe(true);
     expect(validateRequired({ required: true, defaultValue: 'test' })).toBe(false);
   });

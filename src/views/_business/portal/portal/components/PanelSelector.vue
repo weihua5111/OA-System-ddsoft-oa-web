@@ -3,9 +3,8 @@
  * 面板选择器组件
  * 用于在编辑模式下选择要添加的面板
  */
-import { ref, computed, watch } from 'vue';
-import { NCard, NGrid, NGi, NButton, NIcon, NEmpty, NModal, NTag, NTooltip } from 'naive-ui';
-
+import { computed, ref, watch } from 'vue';
+import { NButton, NCard, NEmpty, NGi, NGrid, NIcon, NModal, NTag, NTooltip } from 'naive-ui';
 import type { PortalPanel } from '@/types/api/portal-panel';
 
 interface Props {
@@ -53,16 +52,23 @@ const groupedPanels = computed(() => {
   return groups;
 });
 
-watch(() => props.visible, async (val) => {
-  if (val) {
-    localSelected.value = [...props.selectedPanels];
-    await loadPanels();
+watch(
+  () => props.visible,
+  async val => {
+    if (val) {
+      localSelected.value = [...props.selectedPanels];
+      await loadPanels();
+    }
   }
-});
+);
 
-watch(() => props.selectedPanels, (val) => {
-  localSelected.value = [...val];
-}, { deep: true });
+watch(
+  () => props.selectedPanels,
+  val => {
+    localSelected.value = [...val];
+  },
+  { deep: true }
+);
 
 async function loadPanels() {
   loading.value = true;
@@ -121,7 +127,7 @@ function getCategoryColor(category: string) {
     :show="visible"
     preset="card"
     title="选择面板"
-    style="width: 800px; max-height: 80vh;"
+    style="width: 800px; max-height: 80vh"
     :mask-closable="false"
     @update:show="emit('update:visible', $event)"
   >
@@ -133,16 +139,14 @@ function getCategoryColor(category: string) {
           :type="categoryFilter === option.value ? 'primary' : 'default'"
           checkable
           :checked="categoryFilter === option.value"
+          style="margin-right: 8px"
           @update:checked="categoryFilter = option.value"
-          style="margin-right: 8px;"
         >
           {{ option.label }}
         </NTag>
       </div>
 
-      <div v-if="loading" class="loading-placeholder">
-        加载中...
-      </div>
+      <div v-if="loading" class="loading-placeholder">加载中...</div>
 
       <NEmpty v-else-if="filteredPanels.length === 0" description="暂无面板" />
 
@@ -166,7 +170,10 @@ function getCategoryColor(category: string) {
             </div>
             <div class="panel-item-info">
               <div class="panel-item-name">{{ panel.panelName }}</div>
-              <NTag size="small" :color="{ color: getCategoryColor(panel.category) + '20', textColor: getCategoryColor(panel.category) }">
+              <NTag
+                size="small"
+                :color="{ color: getCategoryColor(panel.category) + '20', textColor: getCategoryColor(panel.category) }"
+              >
                 {{ getCategoryLabel(panel.category) }}
               </NTag>
             </div>
@@ -214,7 +221,13 @@ function getCategoryColor(category: string) {
 
 .panel-item {
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   position: relative;
 }
 

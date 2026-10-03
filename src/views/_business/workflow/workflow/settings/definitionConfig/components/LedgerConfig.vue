@@ -1,204 +1,8 @@
-<template>
-  <!-- 20260117-陈伟华-流程台账配置组件【与旧tr/src/views/flow/LedgerConfig.vue 100%对齐】 -->
-  <div class="ledger-config">
-    <!-- 台账URL - 【对齐旧tr: 第5-20行】 -->
-    <div class="config-item">
-      <span class="item-label">台账URL</span>
-      <div class="item-content">
-        <n-input 
-          v-model:value="ledgerUrlDisplay" 
-          readonly 
-          placeholder="保存后自动生成"
-          style="width: 500px;"
-        >
-          <template #prefix>
-            <n-icon :component="LinkOutline" aria-hidden="true" />
-          </template>
-        </n-input>
-        <n-button text @click="openUrl" :disabled="!ledgerUrl">打开</n-button>
-        <n-button text @click="copyUrl" :disabled="!ledgerUrl">复制</n-button>
-        <n-button text @click="refreshUrl" :disabled="!configId">刷新</n-button>
-      </div>
-    </div>
-
-    <!-- 默认每页条数 - 【对齐旧tr: 第22-34行】 -->
-    <div class="config-item">
-      <span class="item-label">默认每页条数</span>
-      <div class="item-content">
-        <n-input-number 
-          v-model:value="pageSize" 
-          :min="5" 
-          :max="100" 
-          style="width: 100px;"
-        />
-        <span class="item-tip">（台账数据列表默认15条/页,最大100）</span>
-      </div>
-    </div>
-
-    <!-- 可查看全部数据人员 - 【对齐旧tr: 第36-51行】 -->
-    <div class="config-item">
-      <span class="item-label">可查看全部数据人员</span>
-      <div class="item-content">
-        <n-input 
-          v-model:value="viewAllUsersText" 
-          readonly 
-          placeholder="请选择" 
-          @click="selectUsers('viewAll')"
-          style="width: 500px; cursor: pointer;"
-        >
-          <template #prefix>
-            <n-icon :component="PersonOutline" aria-hidden="true" />
-          </template>
-          <template #suffix>
-            <n-icon :component="AddCircle" @click.stop="selectUsers('viewAll')" style="cursor: pointer;" aria-hidden="true" />
-          </template>
-        </n-input>
-      </div>
-    </div>
-
-    <!-- 可导出全部数据人员 - 【对齐旧tr: 第53-69行】 -->
-    <div class="config-item">
-      <span class="item-label">可导出全部数据人员</span>
-      <div class="item-content">
-        <n-input 
-          v-model:value="exportAllUsersText" 
-          readonly 
-          placeholder="请选择" 
-          @click="selectUsers('exportAll')"
-          style="width: 500px; cursor: pointer;"
-        >
-          <template #prefix>
-            <n-icon :component="PersonOutline" aria-hidden="true" />
-          </template>
-          <template #suffix>
-            <n-icon :component="AddCircle" @click.stop="selectUsers('exportAll')" style="cursor: pointer;" aria-hidden="true" />
-          </template>
-        </n-input>
-        <span class="item-tip">只能导出自己发起与经手的数据，授权后可导出全部</span>
-      </div>
-    </div>
-
-    <!-- 设置台账表格列 - 【对齐旧tr: 第71-77行】 -->
-    <div class="config-item">
-      <span class="item-label">设置台账表格列</span>
-      <div class="item-content">
-        <span class="item-tip">只能查看自己发起与经手的数据，授权后可查看全部</span>
-      </div>
-    </div>
-
-    <!-- 列配置区域 - 【对齐旧tr: 第79-205行】 -->
-    <div class="column-list">
-      <div 
-        v-for="(column, index) in columns" 
-        :key="index" 
-        class="column-item"
-      >
-        <!-- 可搜索开关 - 【对齐旧tr: 第86-92行】 -->
-        <!-- 旧tr用a-switch，checked-children="可搜索"，新前端用n-switch实现同样效果 -->
-        <n-switch 
-          v-model="column.searchable" 
-          checked-children="可搜索"
-          unchecked-children="可搜索"
-          style="margin-right: 10px;"
-        />
-        
-        <!-- 设置列值来源 - 【对齐旧tr: 第94-99行】 -->
-        <span style="margin-right: 5px;">设置列值来源</span>
-        <n-radio-group v-model="column.dataSource" @update:value="() => onDataSourceChange(index)" style="margin-right: 10px;">
-          <n-radio value="flow_property">流程属性</n-radio>
-          <n-radio value="form_field">流程表单</n-radio>
-        </n-radio-group>
-        
-        <!-- 流程属性选择 - 【对齐旧tr: 第101-122行】 -->
-        <template v-if="column.dataSource === 'flow_property'">
-          <n-select 
-            v-model="column.propertyKey"
-            placeholder="选择流程字段"
-            style="width: 140px;"
-            :options="flowProperties.map(p => ({ label: p.name, value: p.key }))"
-            @update:value="() => onPropertyChange(index)"
-            clearable
-            filterable
-            :filter="filterOption"
-          />
-        </template>
-        
-        <!-- 表单字段选择（级联：步骤->表单->字段）- 【对齐旧tr: 第124-188行】 -->
-        <template v-if="column.dataSource === 'form_field'">
-          <!-- 选择步骤 - 【对齐旧tr: 第127-145行】 -->
-          <n-select 
-            v-model="column.sourceStepId"
-            placeholder="选择步骤"
-            style="width: 120px;"
-            :options="stepList.map(s => ({ label: s.label, value: s.key }))"
-            @update:value="() => onStepChange(index)"
-            clearable
-            filterable
-            :filter="filterOption"
-          />
-          
-          <!-- 选择表单 - 【对齐旧tr: 第147-166行】 -->
-          <n-select 
-            v-model="column.sourceFormKey"
-            placeholder="选择表单"
-            style="width: 120px; margin-left: 5px;"
-            :options="column.formList.map(f => ({ label: f.label, value: f.key }))"
-            @update:value="() => onFormChange(index)"
-            clearable
-            filterable
-            :filter="filterOption"
-          />
-          
-          <!-- 选择字段 - 【对齐旧tr: 第168-187行】 -->
-          <n-select 
-            v-model="column.sourceFieldId"
-            placeholder="选择字段"
-            style="width: 120px; margin-left: 5px;"
-            :options="column.formFieldList.map(f => ({ label: f.label, value: f.key }))"
-            @update:value="() => onFieldChange(index)"
-            clearable
-            filterable
-            :filter="filterOption"
-          />
-        </template>
-        
-        <!-- 操作按钮 - 【对齐旧tr: 第190-204行】 -->
-        <!-- 添加按钮：使用加号图标，颜色#1890ff -->
-        <n-icon 
-          :component="AddCircle"
-          style="font-size: 20px; margin-left: 15px; cursor: pointer; color: #1890ff;"
-          @click="addColumn(index)" aria-hidden="true"
-        />
-        <!-- 删除按钮：当columns.length > 1时显示，使用关闭圆圈图标，颜色#ff4d4f -->
-        <n-icon 
-          :component="CloseCircle"
-          style="font-size: 20px; margin-left: 8px; cursor: pointer; color: #ff4d4f;"
-          v-if="columns.length > 1" aria-hidden="true"
-          @click="removeColumn(index)"
-        />
-      </div>
-    </div>
-
-    <!-- 保存按钮 - 【对齐旧tr: 第207-212行】 -->
-    <div class="save-area">
-      <n-button type="primary" @click="saveConfig" :loading="saving">
-        保存台账配置
-      </n-button>
-    </div>
-
-    <!-- 人员选择弹窗 - 【对齐旧tr: 第214-218行】 -->
-    <UserSelector 
-      ref="userSelectorRef"
-      @confirm="onUserSelected"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
 /**
  * 20260117-陈伟华-流程台账配置组件
  * 与 旧tr/src/views/flow/LedgerConfig.vue 100%对齐
- * 
+ *
  * 功能：
  * 1. 台账URL管理（显示/打开/复制/刷新）
  * 2. 每页条数设置（默认15，最大100）
@@ -207,23 +11,11 @@
  * 5. 表格列配置（可搜索、列值来源）
  * 6. 支持流程属性和表单字段两种数据来源
  */
-import {
-  getLedgerConfig,
-  saveLedgerConfig,
-  refreshLedgerUrl
-} from '@/api-legacy/flow';
-import UserSelector from '@/views/design/components/UserSelector/index.vue';
-import { useMessage, useDialog } from 'naive-ui';
-
-import { ref, reactive, computed, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
+import { useDialog, useMessage } from 'naive-ui';
 import { AddCircle, PersonOutline } from '@vicons/ionicons5';
-
-const message = useMessage();
-const dialog = useDialog();
-
-defineOptions({
-  name: 'LedgerConfig'
-});
+import { getLedgerConfig, refreshLedgerUrl, saveLedgerConfig } from '@/api-legacy/flow';
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
 
 // ==================== Props定义 - 【对齐旧tr: 第236-261行】 ====================
 
@@ -253,6 +45,12 @@ const props = defineProps({
     type: Object,
     default: () => ({})
   }
+});
+const message = useMessage();
+const dialog = useDialog();
+
+defineOptions({
+  name: 'LedgerConfig'
 });
 
 // ==================== 状态 - 【对齐旧tr: 第263-291行】 ====================
@@ -325,18 +123,25 @@ const userSelectorRef = ref();
 // ==================== 监听 - 【对齐旧tr: 第313-329行】 ====================
 
 /** 监听procDefId变化 - 【对齐旧tr: 第314-321行】 */
-watch(() => props.procDefId, (val) => {
-  if (val) {
-    loadConfig();
-  }
-}, { immediate: true });
+watch(
+  () => props.procDefId,
+  val => {
+    if (val) {
+      loadConfig();
+    }
+  },
+  { immediate: true }
+);
 
 /** 监听stepId变化 - 【对齐旧tr: 第322-328行】 */
-watch(() => props.stepId, (val) => {
-  if (val && props.procDefId) {
-    loadConfig();
+watch(
+  () => props.stepId,
+  val => {
+    if (val && props.procDefId) {
+      loadConfig();
+    }
   }
-});
+);
 
 // ==================== 方法 - 【对齐旧tr: 第330-842行】 ====================
 
@@ -344,7 +149,7 @@ watch(() => props.stepId, (val) => {
  * 下拉搜索过滤 - 【对齐旧tr: 第331-334行】
  */
 function filterOption(input, option) {
-  return option.label.toLowerCase().indexOf(input.toLowerCase()) >= 0;
+  return option.label.toLowerCase().includes(input.toLowerCase());
 }
 
 /**
@@ -362,8 +167,8 @@ function createEmptyColumn() {
     sourceFieldId: '',
     searchable: false,
     sortOrder: 0,
-    formList: [],      // 表单列表
-    formFieldList: []  // 字段列表
+    formList: [], // 表单列表
+    formFieldList: [] // 字段列表
   };
 }
 
@@ -373,7 +178,7 @@ function createEmptyColumn() {
  */
 async function loadConfig() {
   if (!props.procDefId || !props.stepId) return;
-  
+
   try {
     // 【对齐旧tr: getLedgerConfig(this.procDefId, this.stepId)】
     const res = await getLedgerConfig(props.procDefId, props.stepId);
@@ -382,7 +187,7 @@ async function loadConfig() {
       configId.value = config.id;
       ledgerUrl.value = config.ledgerUrl || '';
       pageSize.value = config.pageSize || 15;
-      
+
       if (config.viewAllUsers) {
         try {
           viewAllUsers.value = JSON.parse(config.viewAllUsers);
@@ -397,15 +202,15 @@ async function loadConfig() {
           exportAllUsers.value = [];
         }
       }
-      
+
       if (config.columns && config.columns.length > 0) {
         columns.length = 0;
         config.columns.forEach(col => {
           const column = {
             ...col,
             searchable: col.searchable === 1 || col.searchable === true,
-            sourceFormKey: col.sourceFormId && col.sourceFormVersion ? 
-              col.sourceFormId + '.' + col.sourceFormVersion : '',
+            sourceFormKey:
+              col.sourceFormId && col.sourceFormVersion ? `${col.sourceFormId}.${col.sourceFormVersion}` : '',
             formList: [],
             formFieldList: []
           };
@@ -438,22 +243,22 @@ function loadFormListForColumn(column: any) {
     column.formList = [];
     return;
   }
-  
+
   const formArr = flowNodeData.form.formList;
   const formList: any[] = [];
-  for (let i in formArr) {
+  for (const i in formArr) {
     // 如果是共享表单，需要从被共享的步骤获取字段 - 【对齐旧tr: 第421-439行】
     if (formArr[i].shareStepId) {
       const shareStepId = formArr[i].shareStepId;
       const shareStepData = props.allFlowNodeData[shareStepId];
       if (shareStepData && shareStepData.form && shareStepData.form.formList) {
-        for (let j in shareStepData.form.formList) {
+        for (const j in shareStepData.form.formList) {
           if (shareStepData.form.formList[j].formId === formArr[i].formId) {
-            const key = formArr[i].formId + '.' + formArr[i].formVersion;
-            formList.push({ 
-              label: formArr[i].formName + ' (共享)', 
-              key: key,
-              shareStepId: shareStepId
+            const key = `${formArr[i].formId}.${formArr[i].formVersion}`;
+            formList.push({
+              label: `${formArr[i].formName} (共享)`,
+              key,
+              shareStepId
             });
             break;
           }
@@ -461,8 +266,8 @@ function loadFormListForColumn(column: any) {
       }
     } else if (formArr[i].defaultForm) {
       // 非共享表单：只添加默认表单 - 【对齐旧tr: 第440-444行】
-      const key = formArr[i].formId + '.' + formArr[i].formVersion;
-      formList.push({ label: formArr[i].formName, key: key });
+      const key = `${formArr[i].formId}.${formArr[i].formVersion}`;
+      formList.push({ label: formArr[i].formName, key });
     }
   }
   column.formList = formList;
@@ -478,30 +283,29 @@ function loadFieldListForColumn(column: any) {
     column.formFieldList = [];
     return;
   }
-  
+
   const flowNodeData = props.allFlowNodeData[stepId];
   if (!flowNodeData || !flowNodeData.form || !flowNodeData.form.formList) {
     column.formFieldList = [];
     return;
   }
-  
+
   const formArr = flowNodeData.form.formList;
-  for (let i in formArr) {
-    const key = formArr[i].formId + '.' + formArr[i].formVersion;
+  for (const i in formArr) {
+    const key = `${formArr[i].formId}.${formArr[i].formVersion}`;
     if (key === formKey) {
       // 如果是共享表单，从被共享的步骤获取字段 - 【对齐旧tr: 第468-488行】
       if (formArr[i].shareStepId) {
         const shareStepId = formArr[i].shareStepId;
         const shareStepData = props.allFlowNodeData[shareStepId];
         if (shareStepData && shareStepData.form && shareStepData.form.formList) {
-          for (let j in shareStepData.form.formList) {
-            if (shareStepData.form.formList[j].formId === formArr[i].formId && 
-                shareStepData.form.formList[j].fields) {
+          for (const j in shareStepData.form.formList) {
+            if (shareStepData.form.formList[j].formId === formArr[i].formId && shareStepData.form.formList[j].fields) {
               const fieldList: any[] = [];
-              for (let k in shareStepData.form.formList[j].fields) {
-                fieldList.push({ 
-                  label: shareStepData.form.formList[j].fields[k].fieldName, 
-                  key: shareStepData.form.formList[j].fields[k].fieldId 
+              for (const k in shareStepData.form.formList[j].fields) {
+                fieldList.push({
+                  label: shareStepData.form.formList[j].fields[k].fieldName,
+                  key: shareStepData.form.formList[j].fields[k].fieldId
                 });
               }
               column.formFieldList = fieldList;
@@ -512,10 +316,10 @@ function loadFieldListForColumn(column: any) {
       } else if (formArr[i].fields) {
         // 非共享表单：直接使用当前步骤的字段 - 【对齐旧tr: 第489-500行】
         const fieldList: any[] = [];
-        for (let j in formArr[i].fields) {
-          fieldList.push({ 
-            label: formArr[i].fields[j].fieldName, 
-            key: formArr[i].fields[j].fieldId 
+        for (const j in formArr[i].fields) {
+          fieldList.push({
+            label: formArr[i].fields[j].fieldName,
+            key: formArr[i].fields[j].fieldId
           });
         }
         column.formFieldList = fieldList;
@@ -566,30 +370,30 @@ function onStepChange(index: number) {
   column.sourceFieldId = '';
   column.formFieldList = [];
   column.columnName = '';
-  
+
   const stepId = column.sourceStepId;
   const flowNodeData = props.allFlowNodeData[stepId];
-  
+
   if (!flowNodeData || !flowNodeData.form || !flowNodeData.form.formList) {
     column.formList = [];
     return;
   }
-  
+
   const formArr = flowNodeData.form.formList;
   const formList: any[] = [];
-  for (let i in formArr) {
+  for (const i in formArr) {
     // 如果是共享表单，需要从被共享的步骤获取字段 - 【对齐旧tr: 第555-573行】
     if (formArr[i].shareStepId) {
       const shareStepId = formArr[i].shareStepId;
       const shareStepData = props.allFlowNodeData[shareStepId];
       if (shareStepData && shareStepData.form && shareStepData.form.formList) {
-        for (let j in shareStepData.form.formList) {
+        for (const j in shareStepData.form.formList) {
           if (shareStepData.form.formList[j].formId === formArr[i].formId) {
-            const key = formArr[i].formId + '.' + formArr[i].formVersion;
-            formList.push({ 
-              label: formArr[i].formName + ' (共享)', 
-              key: key,
-              shareStepId: shareStepId
+            const key = `${formArr[i].formId}.${formArr[i].formVersion}`;
+            formList.push({
+              label: `${formArr[i].formName} (共享)`,
+              key,
+              shareStepId
             });
             break;
           }
@@ -597,8 +401,8 @@ function onStepChange(index: number) {
       }
     } else if (formArr[i].defaultForm) {
       // 非共享表单：只添加默认表单 - 【对齐旧tr: 第574-578行】
-      const key = formArr[i].formId + '.' + formArr[i].formVersion;
-      formList.push({ label: formArr[i].formName, key: key });
+      const key = `${formArr[i].formId}.${formArr[i].formVersion}`;
+      formList.push({ label: formArr[i].formName, key });
     }
   }
   column.formList = formList;
@@ -611,7 +415,7 @@ function onFormChange(index: number) {
   const column = columns[index];
   column.sourceFieldId = '';
   column.columnName = '';
-  
+
   const formKey = column.sourceFormKey;
   if (!formKey) {
     column.formFieldList = [];
@@ -619,37 +423,36 @@ function onFormChange(index: number) {
     column.sourceFormVersion = 1;
     return;
   }
-  
+
   // 解析formId和formVersion - 【对齐旧tr: 第599-602行】
   const parts = formKey.split('.');
   column.sourceFormId = parts[0];
-  column.sourceFormVersion = parts.length > 1 ? parseInt(parts[1]) : 1;
-  
+  column.sourceFormVersion = parts.length > 1 ? Number.parseInt(parts[1]) : 1;
+
   const stepId = column.sourceStepId;
   const flowNodeData = props.allFlowNodeData[stepId];
-  
+
   if (!flowNodeData || !flowNodeData.form || !flowNodeData.form.formList) {
     column.formFieldList = [];
     return;
   }
-  
+
   const formArr = flowNodeData.form.formList;
-  for (let i in formArr) {
-    const key = formArr[i].formId + '.' + formArr[i].formVersion;
+  for (const i in formArr) {
+    const key = `${formArr[i].formId}.${formArr[i].formVersion}`;
     if (key === formKey) {
       // 如果是共享表单，从被共享的步骤获取字段 - 【对齐旧tr: 第617-637行】
       if (formArr[i].shareStepId) {
         const shareStepId = formArr[i].shareStepId;
         const shareStepData = props.allFlowNodeData[shareStepId];
         if (shareStepData && shareStepData.form && shareStepData.form.formList) {
-          for (let j in shareStepData.form.formList) {
-            if (shareStepData.form.formList[j].formId === formArr[i].formId && 
-                shareStepData.form.formList[j].fields) {
+          for (const j in shareStepData.form.formList) {
+            if (shareStepData.form.formList[j].formId === formArr[i].formId && shareStepData.form.formList[j].fields) {
               const fieldList: any[] = [];
-              for (let k in shareStepData.form.formList[j].fields) {
-                fieldList.push({ 
-                  label: shareStepData.form.formList[j].fields[k].fieldName, 
-                  key: shareStepData.form.formList[j].fields[k].fieldId 
+              for (const k in shareStepData.form.formList[j].fields) {
+                fieldList.push({
+                  label: shareStepData.form.formList[j].fields[k].fieldName,
+                  key: shareStepData.form.formList[j].fields[k].fieldId
                 });
               }
               column.formFieldList = fieldList;
@@ -660,10 +463,10 @@ function onFormChange(index: number) {
       } else if (formArr[i].fields) {
         // 非共享表单：直接使用当前步骤的字段 - 【对齐旧tr: 第639-651行】
         const fieldList: any[] = [];
-        for (let j in formArr[i].fields) {
-          fieldList.push({ 
-            label: formArr[i].fields[j].fieldName, 
-            key: formArr[i].fields[j].fieldId 
+        for (const j in formArr[i].fields) {
+          fieldList.push({
+            label: formArr[i].fields[j].fieldName,
+            key: formArr[i].fields[j].fieldId
           });
         }
         column.formFieldList = fieldList;
@@ -736,7 +539,7 @@ function onUserSelected(users: any[]) {
     userId: u.loginame || u.loginName || u.id,
     userName: u.name
   }));
-  
+
   if (userSelectType.value === 'viewAll') {
     viewAllUsers.value = formattedUsers;
   } else {
@@ -752,7 +555,7 @@ function openUrl() {
     message.warning('请先保存配置生成URL');
     return;
   }
-  const fullUrl = window.location.origin + '/flow/ledger/' + ledgerUrl.value;
+  const fullUrl = `${window.location.origin}/flow/ledger/${ledgerUrl.value}`;
   window.open(fullUrl, '_blank');
 }
 
@@ -765,20 +568,20 @@ function copyUrl() {
     message.warning('请先保存配置生成URL');
     return;
   }
-  const fullUrl = window.location.origin + '/flow/ledger/' + ledgerUrl.value;
-  
+  const fullUrl = `${window.location.origin}/flow/ledger/${ledgerUrl.value}`;
+
   // 创建临时textarea元素
   const textarea = document.createElement('textarea');
   textarea.value = fullUrl;
   textarea.style.position = 'fixed';
   textarea.style.opacity = '0';
   document.body.appendChild(textarea);
-  
+
   try {
     textarea.select();
     textarea.setSelectionRange(0, textarea.value.length);
     const successful = document.execCommand('copy');
-    
+
     if (successful) {
       message.success('URL已复制到剪贴板');
     } else {
@@ -800,7 +603,7 @@ async function refreshUrl() {
     message.warning('请先保存配置');
     return;
   }
-  
+
   dialog.confirm({
     title: '确认刷新URL？',
     content: '刷新后原URL将失效，确定要刷新吗？',
@@ -839,7 +642,7 @@ async function saveConfig() {
       return;
     }
   }
-  
+
   saving.value = true;
   try {
     const config = {
@@ -861,7 +664,7 @@ async function saveConfig() {
         sortOrder: idx
       }))
     };
-    
+
     // 后端语义：仅当后端事务内 UPSERT + 同事务反查校验全部通过，才返回 R.data.saved === true。
     // 失败链路：flatRequest onError 全局已弹过一次具体 msg；这里不再 message.error，避免双 toast。
     let res;
@@ -893,6 +696,199 @@ async function saveConfig() {
   }
 }
 </script>
+
+<template>
+  <!-- 20260117-陈伟华-流程台账配置组件【与旧tr/src/views/flow/LedgerConfig.vue 100%对齐】 -->
+  <div class="ledger-config">
+    <!-- 台账URL - 【对齐旧tr: 第5-20行】 -->
+    <div class="config-item">
+      <span class="item-label">台账URL</span>
+      <div class="item-content">
+        <NInput v-model:value="ledgerUrlDisplay" readonly placeholder="保存后自动生成" style="width: 500px">
+          <template #prefix>
+            <NIcon :component="LinkOutline" aria-hidden="true" />
+          </template>
+        </NInput>
+        <NButton text :disabled="!ledgerUrl" @click="openUrl">打开</NButton>
+        <NButton text :disabled="!ledgerUrl" @click="copyUrl">复制</NButton>
+        <NButton text :disabled="!configId" @click="refreshUrl">刷新</NButton>
+      </div>
+    </div>
+
+    <!-- 默认每页条数 - 【对齐旧tr: 第22-34行】 -->
+    <div class="config-item">
+      <span class="item-label">默认每页条数</span>
+      <div class="item-content">
+        <NInputNumber v-model:value="pageSize" :min="5" :max="100" style="width: 100px" />
+        <span class="item-tip">（台账数据列表默认15条/页,最大100）</span>
+      </div>
+    </div>
+
+    <!-- 可查看全部数据人员 - 【对齐旧tr: 第36-51行】 -->
+    <div class="config-item">
+      <span class="item-label">可查看全部数据人员</span>
+      <div class="item-content">
+        <NInput
+          v-model:value="viewAllUsersText"
+          readonly
+          placeholder="请选择"
+          style="width: 500px; cursor: pointer"
+          @click="selectUsers('viewAll')"
+        >
+          <template #prefix>
+            <NIcon :component="PersonOutline" aria-hidden="true" />
+          </template>
+          <template #suffix>
+            <NIcon
+              :component="AddCircle"
+              style="cursor: pointer"
+              aria-hidden="true"
+              @click.stop="selectUsers('viewAll')"
+            />
+          </template>
+        </NInput>
+      </div>
+    </div>
+
+    <!-- 可导出全部数据人员 - 【对齐旧tr: 第53-69行】 -->
+    <div class="config-item">
+      <span class="item-label">可导出全部数据人员</span>
+      <div class="item-content">
+        <NInput
+          v-model:value="exportAllUsersText"
+          readonly
+          placeholder="请选择"
+          style="width: 500px; cursor: pointer"
+          @click="selectUsers('exportAll')"
+        >
+          <template #prefix>
+            <NIcon :component="PersonOutline" aria-hidden="true" />
+          </template>
+          <template #suffix>
+            <NIcon
+              :component="AddCircle"
+              style="cursor: pointer"
+              aria-hidden="true"
+              @click.stop="selectUsers('exportAll')"
+            />
+          </template>
+        </NInput>
+        <span class="item-tip">只能导出自己发起与经手的数据，授权后可导出全部</span>
+      </div>
+    </div>
+
+    <!-- 设置台账表格列 - 【对齐旧tr: 第71-77行】 -->
+    <div class="config-item">
+      <span class="item-label">设置台账表格列</span>
+      <div class="item-content">
+        <span class="item-tip">只能查看自己发起与经手的数据，授权后可查看全部</span>
+      </div>
+    </div>
+
+    <!-- 列配置区域 - 【对齐旧tr: 第79-205行】 -->
+    <div class="column-list">
+      <div v-for="(column, index) in columns" :key="index" class="column-item">
+        <!-- 可搜索开关 - 【对齐旧tr: 第86-92行】 -->
+        <!-- 旧tr用a-switch，checked-children="可搜索"，新前端用n-switch实现同样效果 -->
+        <NSwitch
+          v-model="column.searchable"
+          checked-children="可搜索"
+          unchecked-children="可搜索"
+          style="margin-right: 10px"
+        />
+
+        <!-- 设置列值来源 - 【对齐旧tr: 第94-99行】 -->
+        <span style="margin-right: 5px">设置列值来源</span>
+        <NRadioGroup
+          v-model="column.dataSource"
+          style="margin-right: 10px"
+          @update:value="() => onDataSourceChange(index)"
+        >
+          <NRadio value="flow_property">流程属性</NRadio>
+          <NRadio value="form_field">流程表单</NRadio>
+        </NRadioGroup>
+
+        <!-- 流程属性选择 - 【对齐旧tr: 第101-122行】 -->
+        <template v-if="column.dataSource === 'flow_property'">
+          <NSelect
+            v-model="column.propertyKey"
+            placeholder="选择流程字段"
+            style="width: 140px"
+            :options="flowProperties.map(p => ({ label: p.name, value: p.key }))"
+            clearable
+            filterable
+            :filter="filterOption"
+            @update:value="() => onPropertyChange(index)"
+          />
+        </template>
+
+        <!-- 表单字段选择（级联：步骤->表单->字段）- 【对齐旧tr: 第124-188行】 -->
+        <template v-if="column.dataSource === 'form_field'">
+          <!-- 选择步骤 - 【对齐旧tr: 第127-145行】 -->
+          <NSelect
+            v-model="column.sourceStepId"
+            placeholder="选择步骤"
+            style="width: 120px"
+            :options="stepList.map(s => ({ label: s.label, value: s.key }))"
+            clearable
+            filterable
+            :filter="filterOption"
+            @update:value="() => onStepChange(index)"
+          />
+
+          <!-- 选择表单 - 【对齐旧tr: 第147-166行】 -->
+          <NSelect
+            v-model="column.sourceFormKey"
+            placeholder="选择表单"
+            style="width: 120px; margin-left: 5px"
+            :options="column.formList.map(f => ({ label: f.label, value: f.key }))"
+            clearable
+            filterable
+            :filter="filterOption"
+            @update:value="() => onFormChange(index)"
+          />
+
+          <!-- 选择字段 - 【对齐旧tr: 第168-187行】 -->
+          <NSelect
+            v-model="column.sourceFieldId"
+            placeholder="选择字段"
+            style="width: 120px; margin-left: 5px"
+            :options="column.formFieldList.map(f => ({ label: f.label, value: f.key }))"
+            clearable
+            filterable
+            :filter="filterOption"
+            @update:value="() => onFieldChange(index)"
+          />
+        </template>
+
+        <!-- 操作按钮 - 【对齐旧tr: 第190-204行】 -->
+        <!-- 添加按钮：使用加号图标，颜色#1890ff -->
+        <NIcon
+          :component="AddCircle"
+          style="font-size: 20px; margin-left: 15px; cursor: pointer; color: #1890ff"
+          aria-hidden="true"
+          @click="addColumn(index)"
+        />
+        <!-- 删除按钮：当columns.length > 1时显示，使用关闭圆圈图标，颜色#ff4d4f -->
+        <NIcon
+          v-if="columns.length > 1"
+          :component="CloseCircle"
+          style="font-size: 20px; margin-left: 8px; cursor: pointer; color: #ff4d4f"
+          aria-hidden="true"
+          @click="removeColumn(index)"
+        />
+      </div>
+    </div>
+
+    <!-- 保存按钮 - 【对齐旧tr: 第207-212行】 -->
+    <div class="save-area">
+      <NButton type="primary" :loading="saving" @click="saveConfig">保存台账配置</NButton>
+    </div>
+
+    <!-- 人员选择弹窗 - 【对齐旧tr: 第214-218行】 -->
+    <UserSelector ref="userSelectorRef" @confirm="onUserSelected" />
+  </div>
+</template>
 
 <style scoped>
 /* 台账配置样式 - 【对齐旧tr: 第847-903行】 */

@@ -46,14 +46,14 @@ export interface Project {
   emergencyLevel?: EmergencyLevel;
   priority?: Priority;
   color?: string;
-  
+
   /** 时间相关 */
   startDate?: string;
   endDate?: string;
   deadline?: string;
   createTime?: string;
   updateTime?: string;
-  
+
   /** 人员相关 */
   leaderId?: number;
   leaderName?: string;
@@ -62,15 +62,15 @@ export interface Project {
   creatorName?: string;
   members?: ProjectMember[];
   memberCount?: number;
-  
+
   /** 任务相关 */
   taskCount?: number;
   completedTaskCount?: number;
   overdueTaskCount?: number;
-  
+
   /** 项目阶段 */
   stages?: ProjectStage[];
-  
+
   /** 其他 */
   tags?: string[];
   remark?: string;
@@ -277,19 +277,19 @@ export interface Task {
   label?: string;
   type?: string;
   workHour?: number;
-  
+
   /** 时间 */
   startDate?: string;
   deadline?: string;
   finishDate?: string;
-  
+
   /** 人员 */
   createBy?: string;
   createByName?: string;
   executor?: TaskMember;
   operator?: TaskMember;
   members?: TaskMember[];
-  
+
   /** 关联 */
   projectId?: string;
   projectName?: string;
@@ -297,7 +297,7 @@ export interface Task {
   stageName?: string;
   parentId?: string;
   parentTitle?: string;
-  
+
   /** 其他 */
   comment?: string;
   memo?: string;
@@ -437,7 +437,8 @@ export interface PageResult<T = unknown> {
 /** ========== 面板相关类型 ========== */
 
 /** 面板类型 */
-export type PanelType = 'summary' | 'progress' | 'members' | 'tasks' | 'files' | 'discussion' | 'milestone' | 'gantt' | 'calendar';
+export type PanelType =
+  'summary' | 'progress' | 'members' | 'tasks' | 'files' | 'discussion' | 'milestone' | 'gantt' | 'calendar';
 
 /** 面板配置 */
 export interface PanelConfig {

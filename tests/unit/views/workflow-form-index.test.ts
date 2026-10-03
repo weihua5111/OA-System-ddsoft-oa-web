@@ -4,18 +4,16 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
   fetchFormList: vi.fn(),
   fetchCreateForm: vi.fn(),
-  fetchDeleteForm: vi.fn(),
+  fetchDeleteForm: vi.fn()
 }));
 
-const routes = [
-  { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-];
+const routes = [{ path: '/', name: 'home', component: { template: '<div>Home</div>' } }];
 
 describe('Workflow Form - 页面加载测试', () => {
   let router: ReturnType<typeof createRouter>;
@@ -31,8 +29,8 @@ describe('Workflow Form - 页面加载测试', () => {
       code: 200,
       data: [
         { id: '1', name: '请假表单', type: 'custom' },
-        { id: '2', name: '报销表单', type: 'system' },
-      ],
+        { id: '2', name: '报销表单', type: 'system' }
+      ]
     });
 
     const result = await fetchFormList();

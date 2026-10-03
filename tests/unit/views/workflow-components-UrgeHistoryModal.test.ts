@@ -4,10 +4,10 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
-  fetchUrgeHistory: vi.fn(),
+  fetchUrgeHistory: vi.fn()
 }));
 
 describe('UrgeHistoryModal - 弹窗初始化测试', () => {
@@ -19,7 +19,7 @@ describe('UrgeHistoryModal - 弹窗初始化测试', () => {
     const modalData = {
       visible: false,
       taskId: '',
-      historyList: [] as Array<{ id: string }>,
+      historyList: [] as Array<{ id: string }>
     };
     expect(modalData.visible).toBe(false);
   });
@@ -30,8 +30,8 @@ describe('UrgeHistoryModal - 弹窗初始化测试', () => {
       code: 200,
       data: [
         { id: '1', urgeTime: '2024-01-15 10:00', urgeUser: '张三' },
-        { id: '2', urgeTime: '2024-01-15 14:00', urgeUser: '李四' },
-      ],
+        { id: '2', urgeTime: '2024-01-15 14:00', urgeUser: '李四' }
+      ]
     });
 
     const result = await fetchUrgeHistory('task1');
@@ -51,11 +51,7 @@ describe('UrgeHistoryModal - 历史记录显示测试', () => {
   });
 
   it('应正确统计催办次数', () => {
-    const history = [
-      { id: '1' },
-      { id: '2' },
-      { id: '3' },
-    ];
+    const history = [{ id: '1' }, { id: '2' }, { id: '3' }];
     expect(history).toHaveLength(3);
   });
 });

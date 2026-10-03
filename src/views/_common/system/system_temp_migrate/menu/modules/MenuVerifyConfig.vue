@@ -1,31 +1,33 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 菜单验证配置组件
  * 支持多种验证类型：无验证/密码验证/用户验证/部门验证/角色验证
  */
 import { computed, ref, shallowRef, watch } from 'vue';
-import { NButton, NCard, NDivider, NFormItem, NGrid, NGi, NInput, NSelect, NSpace, NSpin, NTag } from 'naive-ui';
+import { NButton, NCard, NDivider, NFormItem, NGi, NGrid, NInput, NSelect, NSpace, NSpin, NTag } from 'naive-ui';
 import type { SelectOption } from 'naive-ui';
-
-
 import { useBoolean, useLoading } from '@sa/hooks';
-import { VerifyType } from '@/service/api/system/menu-verify';
 import {
-  fetchClearVerifyCache,
+  VerifyType,
   fetchClearAllVerifyCache,
+  fetchClearVerifyCache,
   fetchGetMenuVerifyConfig,
   fetchGetVerifyStatus,
   fetchSaveMenuVerifyConfig
 } from '@/service/api/system/menu-verify';
-import { fetchGetUserSelect } from '@/service/api/system';
-import { fetchGetDeptSelect } from '@/service/api/system';
-import { fetchGetRoleSelect } from '@/service/api/system';
+import { fetchGetDeptSelect, fetchGetRoleSelect, fetchGetUserSelect } from '@/service/api/system';
 import { useFormRules, useNaiveForm } from '@/hooks/common/form';
 import { $t } from '@/locales';
 import UserSelect from '@/components/custom/user-select.vue';
 import DeptTreeSelect from '@/components/custom/dept-tree-select.vue';
 import RoleSelect from '@/components/custom/role-select.vue';
 import SvgIcon from '@/components/custom/svg-icon.vue';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  (e: 'saved'): void;
+}>();
 
 defineOptions({
   name: 'MenuVerifyConfig'
@@ -34,12 +36,6 @@ defineOptions({
 interface Props {
   menuId: string | number | undefined;
 }
-
-const props = defineProps<Props>();
-
-const emit = defineEmits<{
-  (e: 'saved'): void;
-}>();
 
 const { loading, startLoading, endLoading } = useLoading();
 const { bool: saving, setTrue: startSaving, setFalse: endSaving } = useBoolean();
@@ -293,7 +289,11 @@ watch(
         </template>
         <div class="flex flex-wrap gap-12px">
           <NTag :type="verifyStatus.isVerified ? 'success' : 'warning'" size="small">
-            {{ verifyStatus.isVerified ? $t('page.system.menu.verify.verified') : $t('page.system.menu.verify.unverified') }}
+            {{
+              verifyStatus.isVerified
+                ? $t('page.system.menu.verify.verified')
+                : $t('page.system.menu.verify.unverified')
+            }}
           </NTag>
           <NTag v-if="verifyStatus.verifiedAt" type="info" size="small">
             {{ $t('page.system.menu.verify.verifiedAt') }}: {{ verifyStatus.verifiedAt }}

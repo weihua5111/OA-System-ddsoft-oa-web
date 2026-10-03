@@ -2,7 +2,7 @@
  * useNotificationWebSocket 单元测试
  * 测试消息通知 WebSocket 功能
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useNotificationWebSocket } from '@/composables/useNotificationWebSocket';
 
 // Mock auth store

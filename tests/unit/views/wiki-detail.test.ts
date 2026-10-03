@@ -4,19 +4,19 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/wiki', () => ({
   fetchWikiDetail: vi.fn(),
   fetchWikiRelated: vi.fn(),
   fetchAddFavorite: vi.fn(),
-  fetchCreateRating: vi.fn(),
+  fetchCreateRating: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/wiki/detail/:id', name: 'wikiDetail', component: { template: '<div>Detail</div>' } },
+  { path: '/wiki/detail/:id', name: 'wikiDetail', component: { template: '<div>Detail</div>' } }
 ];
 
 describe('Wiki Detail - 页面加载测试', () => {
@@ -39,8 +39,8 @@ describe('Wiki Detail - 页面加载测试', () => {
         author: '张三',
         createTime: '2024-01-15',
         viewCount: 1000,
-        favoriteCount: 50,
-      },
+        favoriteCount: 50
+      }
     });
 
     const result = await fetchWikiDetail('1');
@@ -52,7 +52,7 @@ describe('Wiki Detail - 页面加载测试', () => {
     const { fetchWikiDetail } = await import('@/service/api/wiki');
     (fetchWikiDetail as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 404,
-      error: '词条不存在',
+      error: '词条不存在'
     });
 
     const result = await fetchWikiDetail('999');
@@ -88,8 +88,8 @@ describe('Wiki Detail - 相关词条测试', () => {
       code: 200,
       data: [
         { id: '2', title: 'Vue组件开发' },
-        { id: '3', title: 'Vue Router教程' },
-      ],
+        { id: '3', title: 'Vue Router教程' }
+      ]
     });
 
     const result = await fetchWikiRelated('1');
@@ -161,7 +161,7 @@ describe('Wiki Detail - 导航功能测试', () => {
     const headings = [
       { id: 'h1', text: '第一章', level: 1 },
       { id: 'h2', text: '1.1 安装', level: 2 },
-      { id: 'h3', text: '1.1.1 NPM', level: 3 },
+      { id: 'h3', text: '1.1.1 NPM', level: 3 }
     ];
     const jumpToHeading = (id: string) => headings.find(h => h.id === id);
     expect(jumpToHeading('h2')?.text).toBe('1.1 安装');

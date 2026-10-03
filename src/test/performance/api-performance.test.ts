@@ -1,4 +1,4 @@
-﻿/**
+/**
  * API 性能测试 - API Performance Tests
  *
  * 测试 API 响应时间和性能指标
@@ -6,8 +6,8 @@
  * @module performance/api-performance.test
  */
 
-import { describe, it, expect, beforeAll, afterAll, vi, beforeEach } from 'vitest';
-import type { ApiRequestMetric, ApiPerformanceResult } from './types';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ApiPerformanceResult, ApiRequestMetric } from './types';
 
 // ============= 测试配置 =============
 
@@ -21,7 +21,7 @@ interface ApiThreshold {
 const API_THRESHOLDS: ApiThreshold = {
   maxResponseTime: 5000,
   warningResponseTime: 1000,
-  p95ResponseTime: 2000,
+  p95ResponseTime: 2000
 };
 
 /** API 测试配置 */
@@ -74,9 +74,21 @@ const TEST_APIS: ApiTestConfig[] = [
   // 监控相关
   { name: '获取系统状态', url: '/monitor/status', method: 'GET', expectedResponseTime: 500, critical: false },
   { name: '获取JVM内存', url: '/monitor/jvm/memory', method: 'GET', expectedResponseTime: 300, critical: false },
-  { name: '获取数据库连接池', url: '/monitor/connection/pool', method: 'GET', expectedResponseTime: 300, critical: false },
-  { name: '获取接口响应时间', url: '/monitor/api/response-times', method: 'GET', expectedResponseTime: 500, critical: false },
-  { name: '获取健康状态', url: '/monitor/health', method: 'GET', expectedResponseTime: 300, critical: false },
+  {
+    name: '获取数据库连接池',
+    url: '/monitor/connection/pool',
+    method: 'GET',
+    expectedResponseTime: 300,
+    critical: false
+  },
+  {
+    name: '获取接口响应时间',
+    url: '/monitor/api/response-times',
+    method: 'GET',
+    expectedResponseTime: 500,
+    critical: false
+  },
+  { name: '获取健康状态', url: '/monitor/health', method: 'GET', expectedResponseTime: 300, critical: false }
 ];
 
 // ============= 模拟 API 响应时间 =============
@@ -93,15 +105,12 @@ function simulateApiResponseTime(config: ApiTestConfig): number {
     GET: 0,
     POST: 200,
     PUT: 300,
-    DELETE: 100,
+    DELETE: 100
   };
 
   // 根据 URL 类型添加延迟
-  const urlDelay = config.url.includes('upload') || config.url.includes('download')
-    ? 500
-    : config.url.includes('list')
-      ? 100
-      : 0;
+  const urlDelay =
+    config.url.includes('upload') || config.url.includes('download') ? 500 : config.url.includes('list') ? 100 : 0;
 
   // 添加随机波动 (±20%)
   const variance = baseTime * 0.2 * (Math.random() * 2 - 1);
@@ -124,7 +133,7 @@ function simulateApiPerformance(config: ApiTestConfig): ApiPerformanceResult {
     status: 200,
     responseSize: Math.floor(Math.random() * 50000) + 1000,
     passed: true,
-    warnings,
+    warnings
   };
 
   // 检查响应时间
@@ -176,17 +185,19 @@ describe('API 性能测试', () => {
 
     if (slowApis.length > 0) {
       console.log('\n警告: 以下 API 响应时间超过阈值');
-      slowApis.forEach((result) => {
+      slowApis.forEach(result => {
         console.log(`  - ${result.apiName}: ${result.responseTime.toFixed(2)}ms`);
-        result.warnings.forEach((w) => console.log(`    ${w}`));
+        result.warnings.forEach(w => console.log(`    ${w}`));
       });
     }
 
-    if (criticalApis.some((r) => !r.passed)) {
+    if (criticalApis.some(r => !r.passed)) {
       console.log('\n\u2718 关键 API 性能测试失败:');
-      criticalApis.filter((r) => !r.passed).forEach((result) => {
-        console.log(`  - ${result.apiName}: ${result.responseTime.toFixed(2)}ms`);
-      });
+      criticalApis
+        .filter(r => !r.passed)
+        .forEach(result => {
+          console.log(`  - ${result.apiName}: ${result.responseTime.toFixed(2)}ms`);
+        });
     } else {
       console.log('\n\u2714 所有关键 API 性能测试通过');
     }
@@ -194,9 +205,9 @@ describe('API 性能测试', () => {
 
   // 认证 API 测试
   describe('认证 API', () => {
-    const authApis = TEST_APIS.filter((api) => api.url.includes('auth') || api.url.includes('login'));
+    const authApis = TEST_APIS.filter(api => api.url.includes('auth') || api.url.includes('login'));
 
-    authApis.forEach((config) => {
+    authApis.forEach(config => {
       it(`${config.name} (${config.method}) 性能测试`, () => {
         const result = simulateApiPerformance(config);
         allResults.push(result);
@@ -221,9 +232,9 @@ describe('API 性能测试', () => {
 
   // 工作流 API 测试
   describe('工作流 API', () => {
-    const workflowApis = TEST_APIS.filter((api) => api.url.includes('workflow'));
+    const workflowApis = TEST_APIS.filter(api => api.url.includes('workflow'));
 
-    workflowApis.forEach((config) => {
+    workflowApis.forEach(config => {
       it(`${config.name} (${config.method}) 性能测试`, () => {
         const result = simulateApiPerformance(config);
         allResults.push(result);
@@ -248,9 +259,9 @@ describe('API 性能测试', () => {
 
   // 合同 API 测试
   describe('合同 API', () => {
-    const contractApis = TEST_APIS.filter((api) => api.url.includes('contract'));
+    const contractApis = TEST_APIS.filter(api => api.url.includes('contract'));
 
-    contractApis.forEach((config) => {
+    contractApis.forEach(config => {
       it(`${config.name} (${config.method}) 性能测试`, () => {
         const result = simulateApiPerformance(config);
         allResults.push(result);
@@ -275,9 +286,9 @@ describe('API 性能测试', () => {
 
   // BI API 测试
   describe('BI API', () => {
-    const biApis = TEST_APIS.filter((api) => api.url.includes('bi'));
+    const biApis = TEST_APIS.filter(api => api.url.includes('bi'));
 
-    biApis.forEach((config) => {
+    biApis.forEach(config => {
       it(`${config.name} (${config.method}) 性能测试`, () => {
         const result = simulateApiPerformance(config);
         allResults.push(result);
@@ -302,9 +313,9 @@ describe('API 性能测试', () => {
 
   // 系统 API 测试
   describe('系统 API', () => {
-    const systemApis = TEST_APIS.filter((api) => api.url.includes('system'));
+    const systemApis = TEST_APIS.filter(api => api.url.includes('system'));
 
-    systemApis.forEach((config) => {
+    systemApis.forEach(config => {
       it(`${config.name} (${config.method}) 性能测试`, () => {
         const result = simulateApiPerformance(config);
         allResults.push(result);
@@ -329,9 +340,9 @@ describe('API 性能测试', () => {
 
   // 文件 API 测试
   describe('文件 API', () => {
-    const fileApis = TEST_APIS.filter((api) => api.url.includes('file'));
+    const fileApis = TEST_APIS.filter(api => api.url.includes('file'));
 
-    fileApis.forEach((config) => {
+    fileApis.forEach(config => {
       it(`${config.name} (${config.method}) 性能测试`, () => {
         const result = simulateApiPerformance(config);
         allResults.push(result);
@@ -356,9 +367,9 @@ describe('API 性能测试', () => {
 
   // 监控 API 测试
   describe('监控 API', () => {
-    const monitorApis = TEST_APIS.filter((api) => api.url.includes('monitor'));
+    const monitorApis = TEST_APIS.filter(api => api.url.includes('monitor'));
 
-    monitorApis.forEach((config) => {
+    monitorApis.forEach(config => {
       it(`${config.name} (${config.method}) 性能测试`, () => {
         const result = simulateApiPerformance(config);
         allResults.push(result);
@@ -386,21 +397,21 @@ describe('API 性能测试', () => {
 
 describe('API 响应时间统计', () => {
   it('API 平均响应时间应在可接受范围内', () => {
-    const results = TEST_APIS.map((config) => simulateApiPerformance(config));
+    const results = TEST_APIS.map(config => simulateApiPerformance(config));
     const avgResponseTime = results.reduce((sum, r) => sum + r.responseTime, 0) / results.length;
 
     console.log(`\nAPI 响应时间统计:`);
     console.log(`  平均响应时间: ${avgResponseTime.toFixed(2)}ms`);
-    console.log(`  最大响应时间: ${Math.max(...results.map((r) => r.responseTime)).toFixed(2)}ms`);
-    console.log(`  最小响应时间: ${Math.min(...results.map((r) => r.responseTime)).toFixed(2)}ms`);
+    console.log(`  最大响应时间: ${Math.max(...results.map(r => r.responseTime)).toFixed(2)}ms`);
+    console.log(`  最小响应时间: ${Math.min(...results.map(r => r.responseTime)).toFixed(2)}ms`);
 
     // 平均响应时间不应超过 2 秒
     expect(avgResponseTime).toBeLessThan(2000);
   });
 
   it('95% 的 API 响应时间应在阈值内', () => {
-    const results = TEST_APIS.map((config) => simulateApiPerformance(config));
-    const sortedTimes = results.map((r) => r.responseTime).sort((a, b) => a - b);
+    const results = TEST_APIS.map(config => simulateApiPerformance(config));
+    const sortedTimes = results.map(r => r.responseTime).sort((a, b) => a - b);
     const p95Index = Math.floor(sortedTimes.length * 0.95);
     const p95ResponseTime = sortedTimes[p95Index];
 
@@ -410,13 +421,13 @@ describe('API 响应时间统计', () => {
   });
 
   it('关键 API 必须满足性能要求', () => {
-    const criticalApis = TEST_APIS.filter((api) => api.critical);
-    const results = criticalApis.map((config) => simulateApiPerformance(config));
+    const criticalApis = TEST_APIS.filter(api => api.critical);
+    const results = criticalApis.map(config => simulateApiPerformance(config));
 
-    const allPassed = results.every((r) => r.passed);
+    const allPassed = results.every(r => r.passed);
 
     console.log(`\n关键 API 性能:`);
-    results.forEach((result) => {
+    results.forEach(result => {
       console.log(`  ${result.apiName}: ${result.responseTime.toFixed(2)}ms ${result.passed ? '\u2714' : '\u2718'}`);
     });
 
@@ -431,7 +442,7 @@ describe('批量操作性能测试', () => {
     const batchSizes = [10, 50, 100, 500];
     const results: { size: number; time: number }[] = [];
 
-    batchSizes.forEach((size) => {
+    batchSizes.forEach(size => {
       const start = performance.now();
       // 模拟批量查询
       const _data = Array.from({ length: size }, (_, i) => ({ id: i, name: `item-${i}` }));
@@ -440,12 +451,12 @@ describe('批量操作性能测试', () => {
     });
 
     console.log('\n批量查询性能:');
-    results.forEach((r) => {
+    results.forEach(r => {
       console.log(`  ${r.size} 条数据: ${r.time.toFixed(2)}ms`);
     });
 
     // 1000 条数据的查询时间不应超过 100ms
-    const largeBatch = results.find((r) => r.size === 500);
+    const largeBatch = results.find(r => r.size === 500);
     if (largeBatch) {
       expect(largeBatch.time).toBeLessThan(100);
     }
@@ -455,7 +466,7 @@ describe('批量操作性能测试', () => {
     const batchSizes = [10, 50, 100];
     const results: { size: number; time: number }[] = [];
 
-    batchSizes.forEach((size) => {
+    batchSizes.forEach(size => {
       const start = performance.now();
       // 模拟批量更新
       const _data = Array.from({ length: size }, (_, i) => ({ id: i, name: `updated-${i}` }));
@@ -464,12 +475,12 @@ describe('批量操作性能测试', () => {
     });
 
     console.log('\n批量更新性能:');
-    results.forEach((r) => {
+    results.forEach(r => {
       console.log(`  ${r.size} 条数据: ${r.time.toFixed(2)}ms`);
     });
 
     // 100 条数据的更新时间不应超过 50ms
-    const largeBatch = results.find((r) => r.size === 100);
+    const largeBatch = results.find(r => r.size === 100);
     if (largeBatch) {
       expect(largeBatch.time).toBeLessThan(50);
     }
@@ -483,32 +494,34 @@ describe('并发性能测试', () => {
     const concurrencyLevels = [1, 5, 10, 20];
     const results: { concurrency: number; totalTime: number; avgTime: number }[] = [];
 
-    concurrencyLevels.forEach((concurrency) => {
+    concurrencyLevels.forEach(concurrency => {
       const start = performance.now();
       // 模拟并发请求
-      const requests = Array.from({ length: concurrency }, () => simulateApiResponseTime({
-        name: 'test',
-        url: '/test',
-        method: 'GET',
-        expectedResponseTime: 500,
-        critical: false,
-      }));
+      const requests = Array.from({ length: concurrency }, () =>
+        simulateApiResponseTime({
+          name: 'test',
+          url: '/test',
+          method: 'GET',
+          expectedResponseTime: 500,
+          critical: false
+        })
+      );
       const totalTime = performance.now() - start;
       results.push({
         concurrency,
         totalTime,
-        avgTime: totalTime / concurrency,
+        avgTime: totalTime / concurrency
       });
     });
 
     console.log('\n并发性能测试:');
-    results.forEach((r) => {
+    results.forEach(r => {
       console.log(`  ${r.concurrency} 并发: 总时间 ${r.totalTime.toFixed(2)}ms, 平均 ${r.avgTime.toFixed(2)}ms`);
     });
 
     // 并发 20 时，总时间不应超过单个请求的 5 倍
-    const maxConcurrency = results.find((r) => r.concurrency === 20);
-    const singleConcurrency = results.find((r) => r.concurrency === 1);
+    const maxConcurrency = results.find(r => r.concurrency === 20);
+    const singleConcurrency = results.find(r => r.concurrency === 1);
     if (maxConcurrency && singleConcurrency) {
       expect(maxConcurrency.totalTime).toBeLessThan(singleConcurrency.totalTime * 5);
     }

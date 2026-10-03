@@ -2,19 +2,18 @@
  * Community Questionnaire Create 创建问卷页面测试
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/community', () => ({
-  fetchQuestionnaireCreate: vi.fn(),
+  fetchQuestionnaireCreate: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
   { path: '/community/questionnaire/create', name: 'create', component: { template: '<div>Create</div>' } },
-  { path: '/community/questionnaire/detail/:id', name: 'detail', component: { template: '<div>Detail</div>' } },
+  { path: '/community/questionnaire/detail/:id', name: 'detail', component: { template: '<div>Detail</div>' } }
 ];
 
 const mockQuestionnaireQuestionDTO = {
@@ -22,10 +21,10 @@ const mockQuestionnaireQuestionDTO = {
   questionType: 'radio' as const,
   options: [
     { optionContent: '选项1', sort: 1 },
-    { optionContent: '选项2', sort: 2 },
+    { optionContent: '选项2', sort: 2 }
   ],
   required: true,
-  sort: 1,
+  sort: 1
 };
 
 describe('Community Questionnaire Create - 表单验证测试', () => {
@@ -68,7 +67,7 @@ describe('Community Questionnaire Create - 题目类型测试', () => {
     { label: '单选题', value: 'radio' },
     { label: '多选题', value: 'checkbox' },
     { label: '问答题', value: 'textarea' },
-    { label: '填空题', value: 'input' },
+    { label: '填空题', value: 'input' }
   ];
 
   it('应包含所有题目类型选项', () => {
@@ -99,7 +98,7 @@ describe('Community Questionnaire Create - 题目管理测试', () => {
         questionType: 'radio',
         options: [{ optionContent: '' }, { optionContent: '' }],
         required: true,
-        sort: questions.length + 1,
+        sort: questions.length + 1
       });
     };
     addQuestion();
@@ -114,7 +113,7 @@ describe('Community Questionnaire Create - 题目管理测试', () => {
     const questions = [
       { questionContent: '题目1', sort: 1 },
       { questionContent: '题目2', sort: 2 },
-      { questionContent: '题目3', sort: 3 },
+      { questionContent: '题目3', sort: 3 }
     ];
     const removeQuestion = (index: number) => {
       questions.splice(index, 1);
@@ -171,20 +170,22 @@ describe('Community Questionnaire Create - 提交测试', () => {
       title: '测试问卷',
       description: '问卷描述',
       anonymous: false,
-      questions: [mockQuestionnaireQuestionDTO],
+      questions: [mockQuestionnaireQuestionDTO]
     };
 
     const result = await fetchQuestionnaireCreate({
       title: formData.title,
       description: formData.description,
       anonymous: formData.anonymous,
-      questions: formData.questions,
+      questions: formData.questions
     });
 
     expect(result).toBe('123');
-    expect(fetchQuestionnaireCreate).toHaveBeenCalledWith(expect.objectContaining({
-      title: '测试问卷',
-    }));
+    expect(fetchQuestionnaireCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: '测试问卷'
+      })
+    );
   });
 
   it('应正确处理提交成功', async () => {
@@ -194,7 +195,7 @@ describe('Community Questionnaire Create - 提交测试', () => {
       title: '新问卷',
       description: '',
       anonymous: false,
-      questions: [],
+      questions: []
     });
     expect(result).toBe('456');
   });
@@ -202,12 +203,14 @@ describe('Community Questionnaire Create - 提交测试', () => {
   it('应正确处理提交失败', async () => {
     const { fetchQuestionnaireCreate } = await import('@/service/api/community');
     (fetchQuestionnaireCreate as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('Create failed'));
-    await expect(fetchQuestionnaireCreate({
-      title: '问卷',
-      description: '',
-      anonymous: false,
-      questions: [],
-    })).rejects.toThrow('Create failed');
+    await expect(
+      fetchQuestionnaireCreate({
+        title: '问卷',
+        description: '',
+        anonymous: false,
+        questions: []
+      })
+    ).rejects.toThrow('Create failed');
   });
 
   it('应正确管理提交状态', () => {
@@ -265,7 +268,7 @@ describe('Community Questionnaire Create - 表单数据测试', () => {
       startTime: null as Date | null,
       endTime: null as Date | null,
       anonymous: false,
-      questions: [] as unknown[],
+      questions: [] as unknown[]
     });
     expect(formData.title).toBe('');
     expect(formData.description).toBe('');

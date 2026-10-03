@@ -16,11 +16,24 @@
  */
 import { defineOptions } from 'vue';
 import { ref, watch } from 'vue';
-import { NForm, NFormItem, NCheckbox, NCheckboxGroup, NSelect, NInput, NIcon, useMessage } from 'naive-ui';
-
+import { NCheckbox, NCheckboxGroup, NForm, NFormItem, NIcon, NInput, NSelect, useMessage } from 'naive-ui';
 import Icon from '@/components/common/Icon.vue';
 import { FileSelector } from '@/views/_business/file-library/file-library/selector';
 import type { FileItem } from '@/types/api/file';
+
+const props = withDefaults(defineProps<Props>(), {
+  storageConfig: () => ({
+    storageContent: [],
+    fileFormat: [],
+    type: null,
+    fileName: '',
+    fileHref: ''
+  })
+});
+
+const emit = defineEmits<{
+  (e: 'update:storageConfig', value: any): void;
+}>();
 
 defineOptions({ name: 'StorageConfigPanel' });
 
@@ -43,20 +56,6 @@ interface Props {
     fileHref?: string;
   };
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  storageConfig: () => ({
-    storageContent: [],
-    fileFormat: [],
-    type: null,
-    fileName: '',
-    fileHref: ''
-  })
-});
-
-const emit = defineEmits<{
-  (e: 'update:storageConfig', value: any): void;
-}>();
 
 // ==================== 状态 ====================
 
@@ -186,7 +185,7 @@ function filterOption(input: string, option: any) {
  */
 watch(
   () => props.storageConfig,
-  (newVal) => {
+  newVal => {
     if (newVal) {
       storageContent.value = [...(newVal.storageContent || [])];
       fileFormat.value = [...(newVal.fileFormat || [])];
@@ -200,11 +199,7 @@ watch(
 </script>
 
 <template>
-  <NForm
-    style="height: 85vh; margin-top: 15px"
-    label-placement="left"
-    label-width="120"
-  >
+  <NForm style="height: 85vh; margin-top: 15px" label-placement="left" label-width="120">
     <!-- 存储内容 - 对齐旧tr: a-form-item label="存储内容" -->
     <NFormItem label="存储内容">
       <NCheckboxGroup v-model:value="storageContent" @update:value="onStorageContentChange">
@@ -230,14 +225,14 @@ watch(
     <!-- 文件夹格式 - 对齐旧tr: a-form-item label="文件夹格式" -->
     <NFormItem label="文件夹格式">
       <NSelect
+        v-model:value="type"
         style="width: 300px"
         placeholder="请选择生成文件夹格式"
         clearable
         filterable
         :filter-option="filterOption"
-        v-model:value="type"
-        @update:value="onTypeChange"
         :options="folderFormatOptions"
+        @update:value="onTypeChange"
       />
     </NFormItem>
 
@@ -246,9 +241,9 @@ watch(
       <NInput
         v-model:value="fileName"
         :readonly="true"
-        @click="openFolderSelector"
         style="width: 300px"
         placeholder="请选择存储位置"
+        @click="openFolderSelector"
       />
     </NFormItem>
   </NForm>
@@ -266,7 +261,7 @@ watch(
     :is-file-type="true"
     :multiple="false"
     @selected="onFolderSelected"
-    @update:visible="(val: boolean) => showFolderSelector = val"
+    @update:visible="(val: boolean) => (showFolderSelector = val)"
   />
 </template>
 

@@ -2,8 +2,8 @@
  * ThemeSchemaSwitch 主题切换组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
 import ThemeSchemaSwitch from '@/components/common/theme-schema-switch.vue';
 
 vi.mock('@/locales', () => ({

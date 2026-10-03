@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import { NModal, NDataTable, NTag, NSpace, NButton, useMessage } from 'naive-ui';
+import { NButton, NDataTable, NModal, NSpace, NTag, useMessage } from 'naive-ui';
 import type { ColumnsType } from 'naive-ui';
-
-
 import type { NoteRecord } from '@/types/api/note';
 const props = defineProps<{
   visible: boolean;
@@ -34,7 +32,7 @@ const columns: ColumnsType<NoteRecord> = [
     title: '操作类型',
     key: 'operateType',
     width: 100,
-    render: (row) => {
+    render: row => {
       const type = operateTypeMap[row.operateType || ''] || { label: '未知', type: 'default' };
       return h(NTag, { type: type.type as any }, { default: () => type.label });
     }
@@ -48,7 +46,7 @@ const columns: ColumnsType<NoteRecord> = [
     title: '操作人',
     key: 'operateName',
     width: 120,
-    render: (row) => row.operateName || row.operateBy || '-'
+    render: row => row.operateName || row.operateBy || '-'
   },
   {
     title: 'IP地址',
@@ -59,13 +57,13 @@ const columns: ColumnsType<NoteRecord> = [
     title: '操作时间',
     key: 'createTime',
     width: 180,
-    render: (row) => row.createTime || row.operationTime || '-'
+    render: row => row.createTime || row.operationTime || '-'
   }
 ];
 
 watch(
   () => props.visible,
-  async (val) => {
+  async val => {
     if (val && props.noteId) {
       await loadRecords();
     }
@@ -90,8 +88,8 @@ async function loadRecords() {
     :show="visible"
     preset="card"
     title="操作日志"
-    style="width: 800px; max-height: 80vh;"
-    @update:show="(val) => emit('update:visible', val)"
+    style="width: 800px; max-height: 80vh"
+    @update:show="val => emit('update:visible', val)"
   >
     <NDataTable
       :columns="columns"

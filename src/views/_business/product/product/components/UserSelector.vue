@@ -1,82 +1,31 @@
-<template>
-  <div class="user-selector">
-    <n-modal
-      v-model:show="visible"
-      preset="card"
-      title="选择客服人员"
-      style="width: 800px; max-width: 90vw"
-      :mask-closable="false"
-    >
-      <n-tabs type="line" animated>
-        <n-tab-pane name="search" tab="搜索选择">
-          <n-space vertical>
-            <n-input-group>
-              <n-input
-                v-model:value="searchKeyword"
-                placeholder="输入姓名或账号搜索"
-                clearable
-                style="width: 300px"
-              />
-              <n-button type="primary" @click="handleSearch">搜索</n-button>
-            </n-input-group>
-
-            <n-data-table
-              :columns="columns"
-              :data="userList"
-              :loading="loading"
-              :pagination="pagination"
-              :row-key="(row: UserItem) => row.id"
-              :row-props="(row: UserItem) => ({
-                style: 'cursor: pointer',
-                onClick: () => handleSelectUser(row)
-              })"
-            />
-          </n-space>
-        </n-tab-pane>
-
-        <n-tab-pane name="dept" tab="部门选择">
-          <n-tree
-            block-line
-            expand-on-click
-            :data="treeData"
-            :loaded-keys="loadedKeys"
-            :selected-keys="selectedKeys"
-            virtual-scroll
-            :render-suffix="renderSuffix"
-            @load="handleLoad"
-            @update:selected-keys="handleTreeSelect"
-          />
-        </n-tab-pane>
-      </n-tabs>
-
-      <template #footer>
-        <n-space justify="end">
-          <n-button @click="handleClose">取消</n-button>
-          <n-button type="primary" @click="handleConfirm">确定</n-button>
-        </n-space>
-      </template>
-    </n-modal>
-
-    <!-- 触发按钮 -->
-    <n-input
-      :value="selectedUserName"
-      placeholder="点击选择客服人员"
-      readonly
-      @click="visible = true"
-    >
-      <template #suffix>
-        <n-icon aria-hidden="true"><person-icon /></n-icon>
-      </template>
-    </n-input>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, computed, h } from 'vue';
-import { NModal, NInput, NInputGroup, NButton, NIcon, NSpace, NTabs, NTabPane, NDataTable, NTree, NTag, NText } from 'naive-ui';
+import { computed, h, reactive, ref } from 'vue';
+import {
+  NButton,
+  NDataTable,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NModal,
+  NSpace,
+  NTabPane,
+  NTabs,
+  NTag,
+  NText,
+  NTree
+} from 'naive-ui';
 import type { DataTableColumns, TreeOption } from 'naive-ui';
 
+const props = withDefaults(defineProps<Props>(), {
+  modelValue: null,
+  multiple: false,
+  limit: 1
+});
 
+const emit = defineEmits<{
+  'update:modelValue': [value: UserItem | UserItem[] | null];
+  ok: [users: UserItem[]];
+}>();
 
 defineOptions({
   name: 'UserSelector'
@@ -96,17 +45,6 @@ interface Props {
   multiple?: boolean;
   limit?: number;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  modelValue: null,
-  multiple: false,
-  limit: 1
-});
-
-const emit = defineEmits<{
-  'update:modelValue': [value: UserItem | UserItem[] | null];
-  ok: [users: UserItem[]];
-}>();
 
 const visible = ref(false);
 const searchKeyword = ref('');
@@ -143,28 +81,36 @@ const columns: DataTableColumns<UserItem> = [
     title: '状态',
     key: 'status',
     width: 80,
-    render: (row) => {
-      return h(NTag, {
-        type: row.status === 1 ? 'success' : 'default',
-        size: 'small'
-      }, { default: () => row.status === 1 ? '正常' : '禁用' });
+    render: row => {
+      return h(
+        NTag,
+        {
+          type: row.status === 1 ? 'success' : 'default',
+          size: 'small'
+        },
+        { default: () => (row.status === 1 ? '正常' : '禁用') }
+      );
     }
   },
   {
     title: '操作',
     key: 'actions',
     width: 80,
-    render: (row) => {
+    render: row => {
       const isSelected = selectedUsers.value.some(u => u.id === row.id);
-      return h(NButton, {
-        size: 'small',
-        type: isSelected ? 'warning' : 'primary',
-        quaternary: isSelected,
-        onClick: (e: Event) => {
-          e.stopPropagation();
-          handleSelectUser(row);
-        }
-      }, { default: () => isSelected ? '取消' : '选择' });
+      return h(
+        NButton,
+        {
+          size: 'small',
+          type: isSelected ? 'warning' : 'primary',
+          quaternary: isSelected,
+          onClick: (e: Event) => {
+            e.stopPropagation();
+            handleSelectUser(row);
+          }
+        },
+        { default: () => (isSelected ? '取消' : '选择') }
+      );
     }
   }
 ];
@@ -199,14 +145,12 @@ function handleSelectUser(user: UserItem) {
   const index = selectedUsers.value.findIndex(u => u.id === user.id);
   if (index > -1) {
     selectedUsers.value.splice(index, 1);
-  } else {
-    if (props.multiple) {
-      if (selectedUsers.value.length < props.limit) {
-        selectedUsers.value.push(user);
-      }
-    } else {
-      selectedUsers.value = [user];
+  } else if (props.multiple) {
+    if (selectedUsers.value.length < props.limit) {
+      selectedUsers.value.push(user);
     }
+  } else {
+    selectedUsers.value = [user];
   }
 }
 
@@ -240,6 +184,71 @@ function handleConfirm() {
   visible.value = false;
 }
 </script>
+
+<template>
+  <div class="user-selector">
+    <NModal
+      v-model:show="visible"
+      preset="card"
+      title="选择客服人员"
+      style="width: 800px; max-width: 90vw"
+      :mask-closable="false"
+    >
+      <NTabs type="line" animated>
+        <NTabPane name="search" tab="搜索选择">
+          <NSpace vertical>
+            <NInputGroup>
+              <NInput v-model:value="searchKeyword" placeholder="输入姓名或账号搜索" clearable style="width: 300px" />
+              <NButton type="primary" @click="handleSearch">搜索</NButton>
+            </NInputGroup>
+
+            <NDataTable
+              :columns="columns"
+              :data="userList"
+              :loading="loading"
+              :pagination="pagination"
+              :row-key="(row: UserItem) => row.id"
+              :row-props="
+                (row: UserItem) => ({
+                  style: 'cursor: pointer',
+                  onClick: () => handleSelectUser(row)
+                })
+              "
+            />
+          </NSpace>
+        </NTabPane>
+
+        <NTabPane name="dept" tab="部门选择">
+          <NTree
+            block-line
+            expand-on-click
+            :data="treeData"
+            :loaded-keys="loadedKeys"
+            :selected-keys="selectedKeys"
+            virtual-scroll
+            :render-suffix="renderSuffix"
+            @load="handleLoad"
+            @update:selected-keys="handleTreeSelect"
+          />
+        </NTabPane>
+      </NTabs>
+
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="handleClose">取消</NButton>
+          <NButton type="primary" @click="handleConfirm">确定</NButton>
+        </NSpace>
+      </template>
+    </NModal>
+
+    <!-- 触发按钮 -->
+    <NInput :value="selectedUserName" placeholder="点击选择客服人员" readonly @click="visible = true">
+      <template #suffix>
+        <NIcon aria-hidden="true"><PersonIcon /></NIcon>
+      </template>
+    </NInput>
+  </div>
+</template>
 
 <style scoped>
 .user-selector {

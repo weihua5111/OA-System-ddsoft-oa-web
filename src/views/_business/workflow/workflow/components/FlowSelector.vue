@@ -4,15 +4,20 @@
  * 用于选择流程定义
  */
 import { defineOptions } from 'vue';
-import { reactive, ref, computed, watch, onMounted, h } from 'vue';
-import { NModal, NCard, NDataTable, NButton, NInput, NSpace, NSpin, NEmpty, useMessage } from 'naive-ui';
+import { computed, h, onMounted, reactive, ref, watch } from 'vue';
+import { NButton, NCard, NDataTable, NEmpty, NInput, NModal, NSpace, NSpin, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
-import { $t } from '@/locales';
 import { fetchDefinitionList } from '@/service/api/workflow';
 import type { FlowDefinition } from '@/service/api/workflow/types';
+import { $t } from '@/locales';
+
+const props = withDefaults(defineProps<Props>(), {
+  multiple: false,
+  selectedIds: () => [],
+  limit: 0
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'FlowSelector' });
 
@@ -31,14 +36,6 @@ interface Emits {
   (e: 'confirm', selected: FlowDefinition | FlowDefinition[]): void;
   (e: 'cancel'): void;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  multiple: false,
-  selectedIds: () => [],
-  limit: 0
-});
-
-const emit = defineEmits<Emits>();
 
 const message = useMessage();
 
@@ -73,7 +70,7 @@ const columns = computed<DataTableColumns<FlowDefinition>>(() => [
   {
     type: 'selection',
     multiple: props.multiple,
-    disabled: (row) => !props.multiple && selectedRowKeys.value.length > 0 && !selectedRowKeys.value.includes(row.id)
+    disabled: row => !props.multiple && selectedRowKeys.value.length > 0 && !selectedRowKeys.value.includes(row.id)
   },
   {
     title: '序号',
@@ -103,13 +100,9 @@ const columns = computed<DataTableColumns<FlowDefinition>>(() => [
     title: '状态',
     key: 'status',
     width: 100,
-    render: (row) => {
+    render: row => {
       const isPublished = row.version > 0;
-      return h(
-        'span',
-        { style: { color: isPublished ? '#52c41a' : '#ff4d4f' } },
-        isPublished ? '已部署' : '未部署'
-      );
+      return h('span', { style: { color: isPublished ? '#52c41a' : '#ff4d4f' } }, isPublished ? '已部署' : '未部署');
     }
   }
 ]);
@@ -185,12 +178,15 @@ function handleSelectionChange(keys: string[], rows: FlowDefinition[]) {
 }
 
 // ==================== 监听 ====================
-watch(() => props.visible, (val) => {
-  if (val) {
-    selectedRowKeys.value = props.multiple ? [...props.selectedIds] : props.selectedIds.slice(0, 1);
-    loadData();
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      selectedRowKeys.value = props.multiple ? [...props.selectedIds] : props.selectedIds.slice(0, 1);
+      loadData();
+    }
   }
-});
+);
 
 // ==================== 生命周期 ====================
 onMounted(() => {
@@ -204,16 +200,16 @@ onMounted(() => {
   <NModal
     :show="visible"
     preset="card"
-    :title="'选择流程'"
+    title="选择流程"
     :style="{ width: '900px' }"
     :mask-closable="false"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="val => emit('update:visible', val)"
   >
     <!-- 搜索栏 -->
-    <div class="mb-4 flex flex-wrap gap-3 items-center">
+    <div class="mb-4 flex flex-wrap items-center gap-3">
       <NInput
         v-model:value="searchKeyword"
-        :placeholder="'搜索流程名称'"
+        placeholder="搜索流程名称"
         clearable
         style="width: 240px"
         @keyup.enter="handleSearch"
@@ -238,18 +234,20 @@ onMounted(() => {
       :pagination="pagination"
       :row-key="(row: FlowDefinition) => row.id"
       :scroll-x="800"
-      :row-props="(row: FlowDefinition) => ({
-        style: 'cursor: pointer',
-        onClick: () => {
-          if (!multiple) {
-            selectedRowKeys = [row.id];
+      :row-props="
+        (row: FlowDefinition) => ({
+          style: 'cursor: pointer',
+          onClick: () => {
+            if (!multiple) {
+              selectedRowKeys = [row.id];
+            }
           }
-        }
-      })"
+        })
+      "
       striped
     />
 
-    <NEmpty v-if="!loading && tableData.length === 0" :description="'暂无流程'" class="mt-8" />
+    <NEmpty v-if="!loading && tableData.length === 0" description="暂无流程" class="mt-8" />
 
     <!-- 底部按钮 -->
     <template #footer>

@@ -2,17 +2,17 @@
  * PptViewer 组件单元测试
  * @description PPT演示文稿预览组件测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
 import { nextTick } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import PptViewer from '@/components/DocViewer/PptViewer.vue';
 
 vi.mock('pptxgenjs', () => ({}));
 
 vi.mock('@iconify/vue', () => ({
   Icon: { name: 'Icon', props: ['icon'], template: '<span class="icon">{{ icon }}</span>' }
 }));
-
-import PptViewer from '@/components/DocViewer/PptViewer.vue';
 
 describe('PptViewer 组件测试', () => {
   let wrapper: VueWrapper<any>;
@@ -28,7 +28,10 @@ describe('PptViewer 组件测试', () => {
       },
       global: {
         stubs: {
-          'n-button': { template: '<button class="n-button"><slot /></button>', props: ['size', 'quaternary', 'disabled'] },
+          'n-button': {
+            template: '<button class="n-button"><slot /></button>',
+            props: ['size', 'quaternary', 'disabled']
+          },
           'n-spin': { template: '<div class="n-spin"><slot /></div>', props: ['show', 'description'] },
           'n-empty': { template: '<div class="n-empty"></div>', props: ['description'] },
           'n-tooltip': { template: '<div class="n-tooltip"><slot /></div>' },

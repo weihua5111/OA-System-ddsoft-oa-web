@@ -2,15 +2,14 @@
  * 性能监控测试
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse } from './mocks';
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/system/performance', name: 'system_performance', component: { template: '<div>Performance</div>' } },
+  { path: '/system/performance', name: 'system_performance', component: { template: '<div>Performance</div>' } }
 ];
 
 const mockFlowsvcData = {
@@ -69,7 +68,9 @@ describe('性能监控 - 页面加载', () => {
 });
 
 describe('性能监控 - 标签页切换', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('应正确切换到Flowsvc标签页', () => {
     const activeTab = ref('flowsvc');

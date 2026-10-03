@@ -1,93 +1,3 @@
-<template>
-  <n-form ref="formRef" :model="form" :rules="rules" size="large" @keydown.enter="handleLogin">
-    <!-- SSO 登录入口（优先） -->
-    <div class="sso-section">
-      <n-button type="primary" size="large" block :disabled="!eulaAgreed" :loading="ssoLoading" @click="handleSSOLogin">
-        <template #icon>
-          <n-icon aria-hidden="true">
-            <Key />
-          </n-icon>
-        </template>
-        企业统一登录 (SSO)
-      </n-button>
-      <p class="sso-tip">
-        <n-icon size="14" aria-hidden="true"><Info /></n-icon>
-        使用企业账号一键登录
-      </p>
-    </div>
-
-    <!-- 分隔线 -->
-    <n-divider>
-      <span class="divider-text">或使用本地账号</span>
-    </n-divider>
-
-    <!-- 本地登录表单 -->
-    <n-form-item path="username">
-      <n-input
-        v-model:value="form.username"
-        placeholder="请输入用户名"
-        autocomplete="username"
-        @keydown.enter="handleLogin"
-      >
-        <template #prefix>
-          <n-icon aria-hidden="true">
-            <User />
-          </n-icon>
-        </template>
-      </n-input>
-    </n-form-item>
-
-    <n-form-item path="password">
-      <n-input
-        v-model:value="form.password"
-        type="password"
-        placeholder="请输入密码"
-        autocomplete="current-password"
-        show-password-on="mousedown"
-        @keydown.enter="handleLogin"
-      >
-        <template #prefix>
-          <n-icon aria-hidden="true">
-            <Lock />
-          </n-icon>
-        </template>
-      </n-input>
-    </n-form-item>
-
-    <n-form-item v-if="isRememberMeEnabled">
-      <n-checkbox v-model:checked="form.rememberMe">
-        {{ $t('page.login.common.rememberMe') }}
-      </n-checkbox>
-    </n-form-item>
-
-    <!-- 错误提示 -->
-    <n-alert v-if="errorMsg" type="error" class="mb-16px" :show-icon="true">
-      {{ errorMsg }}
-    </n-alert>
-
-    <!-- 20260824-新增：EULA 同意勾选，未勾选不能登录 -->
-    <EulaAgreement />
-
-    <n-form-item>
-      <n-button
-        type="primary"
-        size="large"
-        block
-        :disabled="!eulaAgreed"
-        :loading="loginLoading"
-        @click="handleLogin"
-      >
-        {{ $t('page.login.common.loginBtn') }}
-      </n-button>
-    </n-form-item>
-
-    <div class="flex-y-center justify-between">
-      <n-button quaternary size="small" @click="toRegister">{{ $t('page.login.common.register') }}</n-button>
-      <n-button quaternary size="small" @click="toResetPwd">{{ $t('page.login.common.forgetPassword') }}</n-button>
-    </div>
-  </n-form>
-</template>
-
 <script setup lang="ts">
 /**
  * 20260325-陈伟华：SSO 密码登录模块
@@ -105,14 +15,12 @@
  * - SSO 统一存储（sso_token）：供其他应用共享登录状态
  */
 
-import { computed, reactive, ref, h } from 'vue';
+import { computed, h, reactive, ref } from 'vue';
 import { useMessage } from 'naive-ui';
 import type { FormInst, FormRules } from 'naive-ui';
-
-
-import { useLoginModule } from '@/hooks/common/login-module';
 import { useAppStore } from '@/store/modules/app';
 import { useAuthStore } from '@/store/modules/auth';
+import { useLoginModule } from '@/hooks/common/login-module';
 import { ssoLogin as apiSSOLogin } from '@/utils/ssoApi';
 import EulaAgreement from '@/components/EulaAgreement/index.vue';
 import { useEulaAgreement } from '@/components/EulaAgreement/useEulaAgreement';
@@ -125,38 +33,48 @@ const { agreed: eulaAgreed } = useEulaAgreement();
 
 // 20260324-陈伟华：SSO 密码登录模块
 // 功能：添加 SSO 登录入口，本地登录兜底
-const formRef = ref<FormInst | null>(null)
-const loginLoading = ref(false)
-const ssoLoading = ref(false)
-const errorMsg = ref('')
+const formRef = ref<FormInst | null>(null);
+const loginLoading = ref(false);
+const ssoLoading = ref(false);
+const errorMsg = ref('');
 
 const form = reactive({
   username: '',
   password: '',
   rememberMe: false
-})
+});
 
 const rules: FormRules = {
   username: { required: true, message: '请输入用户名', trigger: 'blur' },
   password: { required: true, message: '请输入密码', trigger: 'blur' }
-}
+};
 
 // 是否启用记住密码
-const isRememberMeEnabled = computed(() => appStore.basicTheme.isRememberMeEnabled)
+const isRememberMeEnabled = computed(() => appStore.basicTheme.isRememberMeEnabled);
 
 // 图标组件
-const User = () => h('svg', { xmlns: 'http://www.w3.org/2000/svg', viewBox: '0 0 24 24', fill: 'currentColor' }, [
-  h('path', { d: 'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z' })
-])
-const Lock = () => h('svg', { xmlns: 'http://www.w3.org/2000/svg', viewBox: '0 0 24 24', fill: 'currentColor' }, [
-  h('path', { d: 'M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z' })
-])
-const Key = () => h('svg', { xmlns: 'http://www.w3.org/2000/svg', viewBox: '0 0 24 24', fill: 'currentColor' }, [
-  h('path', { d: 'M12.65 10C11.83 7.67 9.61 6 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6c2.61 0 4.83-1.67 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z' })
-])
-const Info = () => h('svg', { xmlns: 'http://www.w3.org/2000/svg', viewBox: '0 0 24 24', fill: 'currentColor' }, [
-  h('path', { d: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z' })
-])
+const User = () =>
+  h('svg', { xmlns: 'http://www.w3.org/2000/svg', viewBox: '0 0 24 24', fill: 'currentColor' }, [
+    h('path', {
+      d: 'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'
+    })
+  ]);
+const Lock = () =>
+  h('svg', { xmlns: 'http://www.w3.org/2000/svg', viewBox: '0 0 24 24', fill: 'currentColor' }, [
+    h('path', {
+      d: 'M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z'
+    })
+  ]);
+const Key = () =>
+  h('svg', { xmlns: 'http://www.w3.org/2000/svg', viewBox: '0 0 24 24', fill: 'currentColor' }, [
+    h('path', {
+      d: 'M12.65 10C11.83 7.67 9.61 6 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6c2.61 0 4.83-1.67 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z'
+    })
+  ]);
+const Info = () =>
+  h('svg', { xmlns: 'http://www.w3.org/2000/svg', viewBox: '0 0 24 24', fill: 'currentColor' }, [
+    h('path', { d: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z' })
+  ]);
 
 /**
  * 20260325-陈伟华：SSO 跳转登录
@@ -210,7 +128,7 @@ async function handleLogin() {
   }
   if (!formRef.value) return;
 
-  await formRef.value.validate(async (valid) => {
+  await formRef.value.validate(async valid => {
     if (!valid) return;
 
     loginLoading.value = true;
@@ -237,7 +155,12 @@ async function handleLogin() {
       ]);
 
       // 2. SSO 成功优先
-      if (ssoResult.status === 'fulfilled' && ssoResult.value.success && (ssoResult.value as any).token && (ssoResult.value as any).user) {
+      if (
+        ssoResult.status === 'fulfilled' &&
+        ssoResult.value.success &&
+        (ssoResult.value as any).token &&
+        (ssoResult.value as any).user
+      ) {
         const result = ssoResult.value as { success: true; token: string; user: any };
         const loginToken: Api.Auth.LoginToken = {
           access_token: result.token,
@@ -256,12 +179,9 @@ async function handleLogin() {
       }
 
       // 4. 两者都失败，显示错误
-      const ssoError = ssoResult.status === 'rejected'
-        ? 'SSO登录失败'
-        : (ssoResult.value as any).error || 'SSO登录失败';
-      const localError = localResult.status === 'rejected'
-        ? '本地登录失败'
-        : '本地登录失败';
+      const ssoError =
+        ssoResult.status === 'rejected' ? 'SSO登录失败' : (ssoResult.value as any).error || 'SSO登录失败';
+      const localError = localResult.status === 'rejected' ? '本地登录失败' : '本地登录失败';
 
       errorMsg.value = `${ssoError}；${localError}`;
     } catch (error: any) {
@@ -273,6 +193,89 @@ async function handleLogin() {
   });
 }
 </script>
+
+<template>
+  <NForm ref="formRef" :model="form" :rules="rules" size="large" @keydown.enter="handleLogin">
+    <!-- SSO 登录入口（优先） -->
+    <div class="sso-section">
+      <NButton type="primary" size="large" block :disabled="!eulaAgreed" :loading="ssoLoading" @click="handleSSOLogin">
+        <template #icon>
+          <NIcon aria-hidden="true">
+            <Key />
+          </NIcon>
+        </template>
+        企业统一登录 (SSO)
+      </NButton>
+      <p class="sso-tip">
+        <NIcon size="14" aria-hidden="true"><Info /></NIcon>
+        使用企业账号一键登录
+      </p>
+    </div>
+
+    <!-- 分隔线 -->
+    <NDivider>
+      <span class="divider-text">或使用本地账号</span>
+    </NDivider>
+
+    <!-- 本地登录表单 -->
+    <NFormItem path="username">
+      <NInput
+        v-model:value="form.username"
+        placeholder="请输入用户名"
+        autocomplete="username"
+        @keydown.enter="handleLogin"
+      >
+        <template #prefix>
+          <NIcon aria-hidden="true">
+            <User />
+          </NIcon>
+        </template>
+      </NInput>
+    </NFormItem>
+
+    <NFormItem path="password">
+      <NInput
+        v-model:value="form.password"
+        type="password"
+        placeholder="请输入密码"
+        autocomplete="current-password"
+        show-password-on="mousedown"
+        @keydown.enter="handleLogin"
+      >
+        <template #prefix>
+          <NIcon aria-hidden="true">
+            <Lock />
+          </NIcon>
+        </template>
+      </NInput>
+    </NFormItem>
+
+    <NFormItem v-if="isRememberMeEnabled">
+      <NCheckbox v-model:checked="form.rememberMe">
+        {{ $t('page.login.common.rememberMe') }}
+      </NCheckbox>
+    </NFormItem>
+
+    <!-- 错误提示 -->
+    <NAlert v-if="errorMsg" type="error" class="mb-16px" :show-icon="true">
+      {{ errorMsg }}
+    </NAlert>
+
+    <!-- 20260824-新增：EULA 同意勾选，未勾选不能登录 -->
+    <EulaAgreement />
+
+    <NFormItem>
+      <NButton type="primary" size="large" block :disabled="!eulaAgreed" :loading="loginLoading" @click="handleLogin">
+        {{ $t('page.login.common.loginBtn') }}
+      </NButton>
+    </NFormItem>
+
+    <div class="flex-y-center justify-between">
+      <NButton quaternary size="small" @click="toRegister">{{ $t('page.login.common.register') }}</NButton>
+      <NButton quaternary size="small" @click="toResetPwd">{{ $t('page.login.common.forgetPassword') }}</NButton>
+    </div>
+  </NForm>
+</template>
 
 <style scoped>
 .sso-section {

@@ -1,8 +1,8 @@
-﻿// https://www.typescriptlang.org/docs/handbook/utility-types.html
+// https://www.typescriptlang.org/docs/handbook/utility-types.html
 // import type { Gradient } from './gradient/Gradient';
 // import type { Pattern } from './Pattern';
 // import type { XY, Point } from './Point';
-import type { Object as BaseFabricObject, XY, Point, Pattern, Gradient } from 'fabric';
+import type { Object as BaseFabricObject, Gradient, Pattern, Point, XY } from 'fabric';
 
 interface NominalTag<T> {
   nominalTag?: T;
@@ -57,14 +57,7 @@ export type SupportedSVGUnit = 'mm' | 'cm' | 'in' | 'pt' | 'pc' | 'em';
  * [ 0 0 1 ]
  * For more details, see @link https://developer.mozilla.org/en-US/docs/Web/SVG/Attribute/transform#matrix
  */
-export type TMat2D = [
-  a: number,
-  b: number,
-  c: number,
-  d: number,
-  e: number,
-  f: number
-];
+export type TMat2D = [a: number, b: number, c: number, d: number, e: number, f: number];
 
 /**
  * An invalid keyword and an empty string will be handled as the `anonymous` keyword.
@@ -97,9 +90,7 @@ export type TCacheCanvasDimensions = {
 
 export type TRectBounds = [min: XY, max: XY];
 
-export type TToCanvasElementOptions<
-  T extends BaseFabricObject = BaseFabricObject
-> = {
+export type TToCanvasElementOptions<T extends BaseFabricObject = BaseFabricObject> = {
   left?: number;
   top?: number;
   width?: number;
@@ -107,13 +98,12 @@ export type TToCanvasElementOptions<
   filter?: (object: T) => boolean;
 };
 
-export type TDataUrlOptions<T extends BaseFabricObject = BaseFabricObject> =
-  TToCanvasElementOptions<T> & {
-    multiplier: number;
-    format?: ImageFormat;
-    quality?: number;
-    enableRetinaScaling?: boolean;
-  };
+export type TDataUrlOptions<T extends BaseFabricObject = BaseFabricObject> = TToCanvasElementOptions<T> & {
+  multiplier: number;
+  format?: ImageFormat;
+  quality?: number;
+  enableRetinaScaling?: boolean;
+};
 
 export type Abortable = {
   /**

@@ -6,10 +6,9 @@
  * - 双击重命名
  * - 切换标签
  */
-import { ref, computed, watch } from 'vue';
-import { NButton, NInput, NDropdown, NIcon, NTooltip, useMessage } from 'naive-ui';
-
+import { computed, ref, watch } from 'vue';
 import { h } from 'vue';
+import { NButton, NDropdown, NIcon, NInput, NTooltip, useMessage } from 'naive-ui';
 
 export interface QueryTab {
   id: string;
@@ -112,7 +111,7 @@ function handleMenuSelect(key: string) {
         @keydown.enter.prevent="$event.currentTarget?.click()"
         @keydown.space.prevent="$event.currentTarget?.click()"
         @dblclick="startEdit(tab)"
-        @contextmenu="(e) => handleContextMenu(e, tab)"
+        @contextmenu="e => handleContextMenu(e, tab)"
       >
         <NIcon size="14" class="tab-icon" aria-hidden="true">
           <i class="i-material-symbols-code-blocks" />
@@ -131,11 +130,7 @@ function handleMenuSelect(key: string) {
           {{ tab.name }}
           <span v-if="tab.dirty" class="dirty-mark">●</span>
         </span>
-        <span
-          v-if="editingTabId !== tab.id"
-          class="tab-close"
-          @click="(e) => handleClose(e, tab)"
-        >
+        <span v-if="editingTabId !== tab.id" class="tab-close" @click="e => handleClose(e, tab)">
           <NIcon size="12" aria-hidden="true"><i class="i-material-symbols-close" /></NIcon>
         </span>
       </div>
@@ -238,7 +233,13 @@ function handleMenuSelect(key: string) {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   flex-shrink: 0;
 }
 

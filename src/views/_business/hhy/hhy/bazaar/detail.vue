@@ -1,153 +1,26 @@
-<template>
-  <div class="app-detail-container">
-    <!-- 顶部信息卡片 -->
-    <n-card class="app-header-card" :bordered="false">
-      <template #header>
-        <div class="app-header">
-          <div class="app-icon-wrap">
-            <n-avatar
-              :src="appDetail.appIcon"
-              :size="80"
-              round
-              @error="handleImgError"
-            />
-            <n-badge
-              v-if="appDetail.price && appDetail.price > 0"
-              :value="`¥${appDetail.price}`"
-              type="warning"
-              class="price-badge"
-            />
-          </div>
-          <div class="app-info">
-            <h2 class="app-name">{{ appDetail.appName }}</h2>
-            <div class="app-meta">
-              <n-tag v-if="appDetail.categoryName" size="small">{{ appDetail.categoryName }}</n-tag>
-              <span class="meta-item">
-                <n-icon :component="StarOutline" aria-hidden="true" />
-                {{ formatRating(appDetail.rating) }} 分
-              </span>
-              <span class="meta-item">
-                <n-icon :component="DownloadOutline" aria-hidden="true" />
-                {{ formatCount(appDetail.downloadCount) }} 次下载
-              </span>
-              <span class="meta-item">
-                <n-icon :component="TimeOutline" aria-hidden="true" />
-                {{ appDetail.createTime?.slice(0, 10) || '-' }}
-              </span>
-            </div>
-            <div class="app-desc">{{ appDetail.appDesc || '暂无描述' }}</div>
-          </div>
-          <div class="app-actions">
-            <n-button
-              type="primary"
-              size="large"
-              :disabled="appDetail.installed"
-              @click="handleInstall"
-            >
-              <template #icon>
-                <n-icon :component="CloudDownloadOutline" aria-hidden="true" />
-              </template>
-              {{ appDetail.installed ? '已安装' : '立即安装' }}
-            </n-button>
-            <n-button size="large" @click="handleTrial" v-if="appDetail.trialDay">
-              试用 {{ appDetail.trialDay }} 天
-            </n-button>
-            <n-button size="large" @click="handleCustomer">
-              <template #icon>
-                <n-icon :component="ChatbubblesOutline" aria-hidden="true" />
-              </template>
-              在线客服
-            </n-button>
-          </div>
-        </div>
-      </template>
-      <template #extra>
-        <n-button text @click="$router.go(-1)">
-          <n-icon :component="ArrowBackOutline" aria-hidden="true" />
-          返回
-        </n-button>
-      </template>
-    </n-card>
-
-    <!-- 截图轮播 -->
-    <n-card class="screenshot-card" :bordered="false" v-if="screenshots.length > 0">
-      <n-carousel
-        :interval="3000"
-        autoplay
-        :show-arrow="screenshots.length > 1"
-        :show-dots="screenshots.length > 1"
-        effect="card"
-      >
-        <div v-for="(img, index) in screenshots" :key="index" class="screenshot-item">
-          <img :src="img" @error="handleImgError" alt="" />
-        </div>
-      </n-carousel>
-    </n-card>
-
-    <!-- 应用详情 -->
-    <n-card class="app-content-card" :bordered="false">
-      <n-tabs type="line" v-model:value="activeTab">
-        <n-tab-pane name="intro" tab="应用介绍">
-          <div class="intro-content" v-html="appDetail.appDescription"></div>
-        </n-tab-pane>
-        <n-tab-pane name="version" tab="版本历史">
-          <n-timeline v-if="versionList.length > 0">
-            <n-timeline-item
-              v-for="v in versionList"
-              :key="v.id"
-              :type="v.latest ? 'success' : 'default'"
-              :title="`V${v.version}`"
-              :content="v.changeLog"
-              :time="v.createTime?.slice(0, 10)"
-            />
-          </n-timeline>
-          <n-empty v-else description="暂无版本记录" />
-        </n-tab-pane>
-        <n-tab-pane name="comment" tab="用户评价">
-          <div class="comment-section">
-            <div class="comment-stats">
-              <div class="rating-overview">
-                <div class="rating-score">{{ formatRating(appDetail.rating) }}</div>
-                <n-rate :value="appDetail.rating || 0" readonly />
-                <div class="rating-count">{{ appDetail.commentCount || 0 }} 条评价</div>
-              </div>
-            </div>
-            <n-divider />
-            <n-list v-if="commentList.length > 0" hoverable clickable>
-              <n-list-item v-for="c in commentList" :key="c.id">
-                <!-- NComment 在 naive-ui 2.45 不存在，改用 NThing 还原头像+作者+内容+点赞的评论样式 -->
-                <n-thing
-                  :title="c.userName"
-                  :description="c.createTime?.slice(0, 16)"
-                >
-                  <template #avatar>
-                    <n-avatar :src="c.userPhoto" round />
-                  </template>
-                  <template #default>
-                    <div>{{ c.content }}</div>
-                  </template>
-                  <template #action>
-                    <span key="like" @click.stop="handleLikeComment(c)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                      <n-icon :component="ThumbsUpOutline" aria-hidden="true" />
-                      {{ c.likeCount || 0 }}
-                    </span>
-                  </template>
-                </n-thing>
-              </n-list-item>
-            </n-list>
-            <n-empty v-else description="暂无评价" />
-          </div>
-        </n-tab-pane>
-      </n-tabs>
-    </n-card>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NCard, NAvatar, NTag, NButton, NIcon, NBadge, NCarousel, NTabs, NTabPane, NTimeline, NTimelineItem, NList, NListItem, NThing, NRate, NDivider, NEmpty, useMessage } from 'naive-ui';
-
+import {
+  NAvatar,
+  NBadge,
+  NButton,
+  NCard,
+  NCarousel,
+  NDivider,
+  NEmpty,
+  NIcon,
+  NList,
+  NListItem,
+  NRate,
+  NTabPane,
+  NTabs,
+  NTag,
+  NThing,
+  NTimeline,
+  NTimelineItem,
+  useMessage
+} from 'naive-ui';
 import { fetchMarketAppDetail } from '@/service/api/market/hhy';
 
 const route = useRoute();
@@ -213,6 +86,145 @@ onMounted(() => {
   loadDetail();
 });
 </script>
+
+<template>
+  <div class="app-detail-container">
+    <!-- 顶部信息卡片 -->
+    <NCard class="app-header-card" :bordered="false">
+      <template #header>
+        <div class="app-header">
+          <div class="app-icon-wrap">
+            <NAvatar :src="appDetail.appIcon" :size="80" round @error="handleImgError" />
+            <NBadge
+              v-if="appDetail.price && appDetail.price > 0"
+              :value="`¥${appDetail.price}`"
+              type="warning"
+              class="price-badge"
+            />
+          </div>
+          <div class="app-info">
+            <h2 class="app-name">{{ appDetail.appName }}</h2>
+            <div class="app-meta">
+              <NTag v-if="appDetail.categoryName" size="small">{{ appDetail.categoryName }}</NTag>
+              <span class="meta-item">
+                <NIcon :component="StarOutline" aria-hidden="true" />
+                {{ formatRating(appDetail.rating) }} 分
+              </span>
+              <span class="meta-item">
+                <NIcon :component="DownloadOutline" aria-hidden="true" />
+                {{ formatCount(appDetail.downloadCount) }} 次下载
+              </span>
+              <span class="meta-item">
+                <NIcon :component="TimeOutline" aria-hidden="true" />
+                {{ appDetail.createTime?.slice(0, 10) || '-' }}
+              </span>
+            </div>
+            <div class="app-desc">{{ appDetail.appDesc || '暂无描述' }}</div>
+          </div>
+          <div class="app-actions">
+            <NButton type="primary" size="large" :disabled="appDetail.installed" @click="handleInstall">
+              <template #icon>
+                <NIcon :component="CloudDownloadOutline" aria-hidden="true" />
+              </template>
+              {{ appDetail.installed ? '已安装' : '立即安装' }}
+            </NButton>
+            <NButton v-if="appDetail.trialDay" size="large" @click="handleTrial">
+              试用 {{ appDetail.trialDay }} 天
+            </NButton>
+            <NButton size="large" @click="handleCustomer">
+              <template #icon>
+                <NIcon :component="ChatbubblesOutline" aria-hidden="true" />
+              </template>
+              在线客服
+            </NButton>
+          </div>
+        </div>
+      </template>
+      <template #extra>
+        <NButton text @click="$router.go(-1)">
+          <NIcon :component="ArrowBackOutline" aria-hidden="true" />
+          返回
+        </NButton>
+      </template>
+    </NCard>
+
+    <!-- 截图轮播 -->
+    <NCard v-if="screenshots.length > 0" class="screenshot-card" :bordered="false">
+      <NCarousel
+        :interval="3000"
+        autoplay
+        :show-arrow="screenshots.length > 1"
+        :show-dots="screenshots.length > 1"
+        effect="card"
+      >
+        <div v-for="(img, index) in screenshots" :key="index" class="screenshot-item">
+          <img :src="img" alt="" @error="handleImgError" />
+        </div>
+      </NCarousel>
+    </NCard>
+
+    <!-- 应用详情 -->
+    <NCard class="app-content-card" :bordered="false">
+      <NTabs v-model:value="activeTab" type="line">
+        <NTabPane name="intro" tab="应用介绍">
+          <div class="intro-content" v-html="appDetail.appDescription"></div>
+        </NTabPane>
+        <NTabPane name="version" tab="版本历史">
+          <NTimeline v-if="versionList.length > 0">
+            <NTimelineItem
+              v-for="v in versionList"
+              :key="v.id"
+              :type="v.latest ? 'success' : 'default'"
+              :title="`V${v.version}`"
+              :content="v.changeLog"
+              :time="v.createTime?.slice(0, 10)"
+            />
+          </NTimeline>
+          <NEmpty v-else description="暂无版本记录" />
+        </NTabPane>
+        <NTabPane name="comment" tab="用户评价">
+          <div class="comment-section">
+            <div class="comment-stats">
+              <div class="rating-overview">
+                <div class="rating-score">{{ formatRating(appDetail.rating) }}</div>
+                <NRate :value="appDetail.rating || 0" readonly />
+                <div class="rating-count">{{ appDetail.commentCount || 0 }} 条评价</div>
+              </div>
+            </div>
+            <NDivider />
+            <NList v-if="commentList.length > 0" hoverable clickable>
+              <NListItem v-for="c in commentList" :key="c.id">
+                <!-- NComment 在 naive-ui 2.45 不存在，改用 NThing 还原头像+作者+内容+点赞的评论样式 -->
+                <NThing :title="c.userName" :description="c.createTime?.slice(0, 16)">
+                  <template #avatar>
+                    <NAvatar :src="c.userPhoto" round />
+                  </template>
+                  <template #default>
+                    <div>{{ c.content }}</div>
+                  </template>
+                  <template #action>
+                    <span
+                      key="like"
+                      role="button"
+                      tabindex="0"
+                      @click.stop="handleLikeComment(c)"
+                      @keydown.enter.prevent="$event.currentTarget?.click()"
+                      @keydown.space.prevent="$event.currentTarget?.click()"
+                    >
+                      <NIcon :component="ThumbsUpOutline" aria-hidden="true" />
+                      {{ c.likeCount || 0 }}
+                    </span>
+                  </template>
+                </NThing>
+              </NListItem>
+            </NList>
+            <NEmpty v-else description="暂无评价" />
+          </div>
+        </NTabPane>
+      </NTabs>
+    </NCard>
+  </div>
+</template>
 
 <style scoped>
 .app-detail-container {

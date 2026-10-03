@@ -2,16 +2,10 @@
  * 演示单表 API 测试
  * @description 测试 demo/demo.ts 中的演示单表 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
-import {
-  fetchGetDemoList,
-  fetchCreateDemo,
-  fetchUpdateDemo,
-  fetchBatchDeleteDemo,
-} from '@/service/api/demo/demo';
+import { fetchBatchDeleteDemo, fetchCreateDemo, fetchGetDemoList, fetchUpdateDemo } from '@/service/api/demo/demo';
 
 const BASE_URL = '/api';
 
@@ -26,9 +20,9 @@ describe('fetchGetDemoList - 获取演示列表', () => {
     const mockData = {
       rows: [
         { id: 1, name: '演示1', status: '1' },
-        { id: 2, name: '演示2', status: '2' },
+        { id: 2, name: '演示2', status: '2' }
       ],
-      total: 10,
+      total: 10
     };
     mock.onGet(`${BASE_URL}/demo/demo/list`).reply(200, mockData);
 
@@ -96,7 +90,7 @@ describe('fetchCreateDemo - 创建演示', () => {
       name: '完整数据',
       content: '内容',
       status: '1',
-      orderNum: 1,
+      orderNum: 1
     };
     await fetchCreateDemo(data);
     const requestData = JSON.parse(mock.history.post[0].data);

@@ -4,12 +4,21 @@
  * @description 展示用户最近使用过的应用，支持动态布局和配置
  */
 import { defineOptions } from 'vue';
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NGrid, NGi, NAvatar, NBadge, NSpin, NEmpty, useMessage } from 'naive-ui';
-
+import { NAvatar, NBadge, NCard, NEmpty, NGi, NGrid, NSpin, useMessage } from 'naive-ui';
+import { type Application, fetchRecentApps } from '@/service/api/freeflow';
 import { $t } from '@/locales';
-import { fetchRecentApps, type Application } from '@/service/api/freeflow';
+
+const props = withDefaults(defineProps<Props>(), {
+  cols: 6,
+  backgroundColor: '#fff',
+  textColor: '#333',
+  title: '最近使用',
+  showTitle: true
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'FreeFlowRecentlyPanel' });
 
@@ -31,16 +40,6 @@ interface Emits {
   (e: 'item-click', app: Application): void;
   (e: 'more-click'): void;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  cols: 6,
-  backgroundColor: '#fff',
-  textColor: '#333',
-  title: '最近使用',
-  showTitle: true
-});
-
-const emit = defineEmits<Emits>();
 
 // ==================== 状态 ====================
 const loading = ref(false);
@@ -137,7 +136,7 @@ defineExpose({
       color: textColor
     }"
   >
-    <template #header v-if="showTitle">
+    <template v-if="showTitle" #header>
       <span class="panel-title">{{ title }}</span>
     </template>
 
@@ -145,14 +144,16 @@ defineExpose({
       <template v-if="recentAppList.length > 0">
         <NGrid :cols="dynamicCols" :x-gap="16" :y-gap="16">
           <NGi v-for="app in displayAppList" :key="app.id">
-            <div class="app-item" @click="openApp(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div
+              class="app-item"
+              role="button"
+              tabindex="0"
+              @click="openApp(app)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <NBadge :value="app.num || 0" :max="99" :show="!!app.num">
-                <NAvatar
-                  :src="getAppIconUrl(app.webIcon)"
-                  :size="48"
-                  round
-                  fallback-src="/placeholder.png"
-                />
+                <NAvatar :src="getAppIconUrl(app.webIcon)" :size="48" round fallback-src="/placeholder.png" />
               </NBadge>
               <div class="app-name">
                 {{ app.appName }}
@@ -170,7 +171,7 @@ defineExpose({
         </div>
       </template>
 
-      <NEmpty v-else :description="'暂无最近使用的应用'" />
+      <NEmpty v-else description="暂无最近使用的应用" />
     </NSpin>
   </NCard>
 </template>
@@ -194,7 +195,13 @@ defineExpose({
   background: rgba(255, 255, 255, 0.8);
   border-radius: 10px;
   cursor: pointer;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .app-item:hover {

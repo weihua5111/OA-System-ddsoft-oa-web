@@ -1,56 +1,48 @@
-<template>
-  <div class="quick-app-viewer">
-    <!-- 20260428-支持动态标题配置：showBuiltinTitle 为 true 或 undefined(默认)时显示 -->
-    <div v-if="showBuiltinTitle !== false" class="panel-header">
-      <span class="title">{{ builtinTitle || '快捷应用' }}</span>
-      <span
-        v-if="builtinMore?.enabled !== false"
-        class="more"
-        @click="handleBuiltinMore"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ builtinMore?.text || '更多' }}<i class="el-icon-arrow-right"></i></span>
-    </div>
-    <div class="panel-content">
-      <div class="app-grid">
-        <div v-for="app in appList" :key="app.id" class="app-item" @click="handleClick(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <div class="app-icon" :style="{ background: app.bgColor }">
-            <el-icon :size="28"><component :is="app.icon" /></el-icon>
-          </div>
-          <div class="app-name">{{ app.name }}</div>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref } from 'vue'
-import { Document, Folder, Calendar, Mail, ChatDotRound, Setting, User, ShoppingCart, Wallet, Ticket, VideoCamera, Camera } from '@element-plus/icons-vue'
+import { ref } from 'vue';
+import {
+  Calendar,
+  Camera,
+  ChatDotRound,
+  Document,
+  Folder,
+  Mail,
+  Setting,
+  ShoppingCart,
+  Ticket,
+  User,
+  VideoCamera,
+  Wallet
+} from '@element-plus/icons-vue';
 
 // 20260428-支持动态标题配置
-withDefaults(defineProps<{
-  showBuiltinTitle?: boolean
-  builtinTitle?: string
-  builtinMore?: {
-    enabled?: boolean
-    text?: string
-    url?: string
-    openMode?: 'modal' | 'newWindow'
-    modalSize?: {
-      sizeMode?: 'default' | 'custom'
-      width?: number
-      height?: number
-    }
+withDefaults(
+  defineProps<{
+    showBuiltinTitle?: boolean;
+    builtinTitle?: string;
+    builtinMore?: {
+      enabled?: boolean;
+      text?: string;
+      url?: string;
+      openMode?: 'modal' | 'newWindow';
+      modalSize?: {
+        sizeMode?: 'default' | 'custom';
+        width?: number;
+        height?: number;
+      };
+    };
+  }>(),
+  {
+    showBuiltinTitle: true,
+    builtinMore: () => ({ enabled: true })
   }
-}>(), {
-  showBuiltinTitle: true,
-  builtinMore: () => ({ enabled: true })
-})
+);
 
 interface AppItem {
-  id: number
-  name: string
-  icon: string
-  bgColor: string
+  id: number;
+  name: string;
+  icon: string;
+  bgColor: string;
 }
 
 const appList = ref<AppItem[]>([
@@ -66,33 +58,73 @@ const appList = ref<AppItem[]>([
   { id: 10, name: '考勤打卡', icon: 'Ticket', bgColor: '#2f54d9' },
   { id: 11, name: '视频会议', icon: 'VideoCamera', bgColor: '#a0d911' },
   { id: 12, name: '拍照巡检', icon: 'Camera', bgColor: '#d9f7be' }
-])
+]);
 
 const handleClick = (app: AppItem) => {
-  console.log('打开应用:', app.name)
-}
+  console.log('打开应用:', app.name);
+};
 
 // 20260429-更多按钮点击处理
 const handleBuiltinMore = () => {
   if (builtinMore?.url) {
     if (builtinMore?.openMode === 'newWindow') {
-      window.open(builtinMore.url, '_blank')
+      window.open(builtinMore.url, '_blank');
     } else {
       // modal模式或其他情况，后续可扩展
-      console.log('跳转至:', builtinMore.url)
+      console.log('跳转至:', builtinMore.url);
     }
   } else {
-    console.log('更多按钮点击')
+    console.log('更多按钮点击');
   }
-}
+};
 </script>
+
+<template>
+  <div class="quick-app-viewer">
+    <!-- 20260428-支持动态标题配置：showBuiltinTitle 为 true 或 undefined(默认)时显示 -->
+    <div v-if="showBuiltinTitle !== false" class="panel-header">
+      <span class="title">{{ builtinTitle || '快捷应用' }}</span>
+      <span
+        v-if="builtinMore?.enabled !== false"
+        class="more"
+        role="button"
+        tabindex="0"
+        @click="handleBuiltinMore"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        {{ builtinMore?.text || '更多' }}
+        <i class="el-icon-arrow-right"></i>
+      </span>
+    </div>
+    <div class="panel-content">
+      <div class="app-grid">
+        <div
+          v-for="app in appList"
+          :key="app.id"
+          class="app-item"
+          role="button"
+          tabindex="0"
+          @click="handleClick(app)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <div class="app-icon" :style="{ background: app.bgColor }">
+            <ElIcon :size="28"><component :is="app.icon" /></ElIcon>
+          </div>
+          <div class="app-name">{{ app.name }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 .quick-app-viewer {
   width: 100%;

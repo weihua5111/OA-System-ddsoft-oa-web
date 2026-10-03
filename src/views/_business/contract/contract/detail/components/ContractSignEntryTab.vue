@@ -7,14 +7,33 @@
  * 2. 发起签署 - 发起签署流程入口
  * 3. 签署进度 - 签署流程进度展示
  */
-import { ref, computed } from 'vue';
-import { NCard, NGrid, NGi, NButton, NIcon, NSpace, NTag, NEmpty, NResult, NDescriptions, NDescriptionsItem, NDivider, NAlert, NSpin } from 'naive-ui';
-
+import { computed, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDescriptions,
+  NDescriptionsItem,
+  NDivider,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NResult,
+  NSpace,
+  NSpin,
+  NTag
+} from 'naive-ui';
 
 // ==================== 类型定义 ====================
 
 /** 签署状态枚举 */
 type SignStatus = 'unsigned' | 'pending' | 'signed' | 'rejected' | 'expired';
+
+const props = withDefaults(defineProps<Props>(), {
+  contractId: '',
+  contractName: ''
+});
 
 /** 签署状态配置 */
 const SIGN_STATUS_MAP: Record<SignStatus, { label: string; color: string; bgColor: string; description: string }> = {
@@ -80,11 +99,6 @@ interface Props {
   contractName?: string;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  contractId: '',
-  contractName: ''
-});
-
 // ==================== 组件状态 ====================
 
 const loading = ref(false);
@@ -147,9 +161,22 @@ function handleRemindSign() {
         <!-- 状态标签 -->
         <NGi>
           <div class="status-section">
-            <NTag :color="{ color: statusConfig.bgColor, textColor: statusConfig.color, borderColor: statusConfig.color }" round size="large">
+            <NTag
+              :color="{ color: statusConfig.bgColor, textColor: statusConfig.color, borderColor: statusConfig.color }"
+              round
+              size="large"
+            >
               <template #icon>
-                <NIcon :component="signStatus === 'signed' ? CheckmarkCircleOutline : signStatus === 'pending' ? TimeOutline : AlertCircleOutline" aria-hidden="true" />
+                <NIcon
+                  :component="
+                    signStatus === 'signed'
+                      ? CheckmarkCircleOutline
+                      : signStatus === 'pending'
+                        ? TimeOutline
+                        : AlertCircleOutline
+                  "
+                  aria-hidden="true"
+                />
               </template>
               {{ statusConfig.label }}
             </NTag>
@@ -164,11 +191,11 @@ function handleRemindSign() {
               <span class="progress-label">签署进度</span>
               <span class="progress-value">{{ signedCount }} / {{ totalSigners }}</span>
             </div>
-            <n-progress
+            <NProgress
               type="line"
               :percentage="signProgressPercentage"
               :color="statusConfig.color"
-              :rail-color="'#f0f0f0'"
+              rail-color="#f0f0f0"
               :height="8"
               :border-radius="4"
               :fill-border-radius="4"
@@ -196,9 +223,7 @@ function handleRemindSign() {
                     </template>
                     发起签署
                   </NButton>
-                  <NButton size="large" @click="handleViewSignDetail">
-                    查看合同内容
-                  </NButton>
+                  <NButton size="large" @click="handleViewSignDetail">查看合同内容</NButton>
                 </NSpace>
               </template>
             </NResult>
@@ -281,9 +306,7 @@ function handleRemindSign() {
     <!-- 签署进度占位 -->
     <NCard title="签署进度" :bordered="false" class="sign-progress-card">
       <template #header-extra>
-        <NButton text type="primary" @click="handleViewSignDetail">
-          查看全部
-        </NButton>
+        <NButton text type="primary" @click="handleViewSignDetail">查看全部</NButton>
       </template>
       <NEmpty description="暂无签署进度记录">
         <template #icon>

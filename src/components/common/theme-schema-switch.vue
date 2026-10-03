@@ -1,8 +1,14 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed } from 'vue';
 import type { PopoverPlacement } from 'naive-ui';
-
 import { $t } from '@/locales';
+
+const props = withDefaults(defineProps<Props>(), {
+  showTooltip: true,
+  tooltipPlacement: 'bottom'
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'ThemeSchemaSwitch' });
 
@@ -15,16 +21,9 @@ interface Props {
   tooltipPlacement?: PopoverPlacement;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  showTooltip: true,
-  tooltipPlacement: 'bottom'
-});
-
 interface Emits {
   (e: 'switch'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 function handleSwitch() {
   emit('switch');

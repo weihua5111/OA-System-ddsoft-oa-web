@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { $t } from '@/locales';
 
 defineOptions({
@@ -12,7 +12,16 @@ const checkedRowKeys = defineModel<CommonType.IdType[]>('checkedRowKeys', { requ
   <NAlert type="info">
     <span v-if="checkedRowKeys.length">
       {{ $t('common.selected') }} {{ checkedRowKeys.length }} {{ $t('common.anyRecords') }}
-      <NButton class="pl-6px" text type="primary" @click="() => { checkedRowKeys = [] }">
+      <NButton
+        class="pl-6px"
+        text
+        type="primary"
+        @click="
+          () => {
+            checkedRowKeys = [];
+          }
+        "
+      >
         {{ $t('common.clear') }}
       </NButton>
     </span>

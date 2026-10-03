@@ -95,9 +95,12 @@ export function fetchTask(id: string) {
 }
 
 /** 完成任务 */
-export function fetchCompleteTask(id: string, params?: {
-  variables?: Array<{ name: string; value: any; type?: string }>;
-}) {
+export function fetchCompleteTask(
+  id: string,
+  params?: {
+    variables?: Array<{ name: string; value: any; type?: string }>;
+  }
+) {
   return request.post<ApiResult<any>>(`/process-api/runtime/tasks/${id}`, params);
 }
 
@@ -136,18 +139,16 @@ export function fetchHistoricTaskInstances(params?: {
 // ========== DMN API ==========
 
 /** 查询决策表列表 */
-export function fetchDecisionTables(params?: {
-  key?: string;
-  name?: string;
-  page?: number;
-  size?: number;
-}) {
+export function fetchDecisionTables(params?: { key?: string; name?: string; page?: number; size?: number }) {
   return request.get<ApiResult<any>>('/dmn-api/dmn/repositories/decision-tables', { params });
 }
 
 /** 执行决策表 */
-export function fetchExecuteDecisionTable(id: string, params: {
-  variables?: Array<{ name: string; value: any; type?: string }>;
-}) {
+export function fetchExecuteDecisionTable(
+  id: string,
+  params: {
+    variables?: Array<{ name: string; value: any; type?: string }>;
+  }
+) {
   return request.post<ApiResult<any>>(`/dmn-api/dmn/decision-tables/${id}`, params);
 }

@@ -16,20 +16,29 @@
  *
  * @author 2026-07-16 通过 trunk 旧前端 100% 迁移
  */
-import { ref, computed, watch, h, onBeforeUnmount } from 'vue';
-import { NTabs, NTabPane, NDataTable, NButton, NSpace, NTag, NGrid, NGi, NCard, NEmpty, NModal, NPopover, useMessage } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
+import { computed, h, onBeforeUnmount, ref, watch } from 'vue';
 import {
-  fetchInstTypeDealList,
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NGi,
+  NGrid,
+  NModal,
+  NPopover,
+  NSpace,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import {
   fetchCountInstStepDealNum,
   fetchInstStepDealInfo,
+  fetchInstTypeDealList,
   fetchWorkFlowInstUrge
 } from '@/service/api/workflow';
-
-defineOptions({ name: 'DisposeDetail' });
 
 const props = withDefaults(
   defineProps<{
@@ -47,6 +56,8 @@ const props = withDefaults(
 const emit = defineEmits<{
   'update:visible': [val: boolean];
 }>();
+
+defineOptions({ name: 'DisposeDetail' });
 
 const message = useMessage();
 
@@ -101,17 +112,13 @@ let autoRefreshTimer: number | null = null;
 
 async function silentRefresh() {
   // 三路并发拉取（表格当前 tab 数据 + 计数 + 卡片视图数据）
-  await Promise.all([
-    getInstType(),
-    getCount(),
-    getInstStep(props.instId, props.stepId || '')
-  ]);
+  await Promise.all([getInstType(), getCount(), getInstStep(props.instId, props.stepId || '')]);
 }
 
 function startAutoRefresh() {
   stopAutoRefresh();
   autoRefreshTimer = window.setInterval(() => {
-    silentRefresh().catch((e) => {
+    silentRefresh().catch(e => {
       console.warn('[DisposeDetail] 自动刷新失败', e);
     });
   }, AUTO_REFRESH_INTERVAL_MS);
@@ -179,7 +186,7 @@ function getStatusColor(userStatus: number, isReadTab: boolean): string {
 }
 
 function getSpendTimeColor(text: string): string {
-  return text.indexOf('天') !== -1 ? '#ff685e' : '#0376f6';
+  return text.includes('天') ? '#ff685e' : '#0376f6';
 }
 
 // 渲染办理人：头像 + 姓名 (hover popover)
@@ -205,11 +212,7 @@ function renderLoginName(row: DisposeRow) {
               boxShadow: '0 0 4px rgba(0,0,0,0.1)'
             }
           }),
-          h(
-            'span',
-            { style: { position: 'relative', top: '1px' } },
-            row.userName || '-'
-          )
+          h('span', { style: { position: 'relative', top: '1px' } }, row.userName || '-')
         ]),
       default: () =>
         h('div', [
@@ -222,21 +225,13 @@ function renderLoginName(row: DisposeRow) {
 
 // 状态单元
 function renderStatus(userStatus: number, isReadTab: boolean) {
-  return h(
-    'span',
-    { style: { color: getStatusColor(userStatus, isReadTab) } },
-    getStatusText(userStatus, isReadTab)
-  );
+  return h('span', { style: { color: getStatusColor(userStatus, isReadTab) } }, getStatusText(userStatus, isReadTab));
 }
 
 // 耗时单元
 function renderSpendTime(text: string) {
   if (!text) return h('span', '-');
-  return h(
-    'span',
-    { style: { color: getSpendTimeColor(text) } },
-    text
-  );
+  return h('span', { style: { color: getSpendTimeColor(text) } }, text);
 }
 
 // 表格列定义（type != 7）
@@ -272,7 +267,7 @@ const columns = computed<DataTableColumns<DisposeRow>>(() => [
       const op = row.opinion || '';
       const resultText = getResultText(row.result);
       if (!op && !resultText) return h('span', '-');
-      const display = op ? `${resultText ? '【' + resultText + '】' : ''}${op}` : `【${resultText}】`;
+      const display = op ? `${resultText ? `【${resultText}】` : ''}${op}` : `【${resultText}】`;
       return h(
         NPopover,
         { trigger: 'hover', placement: 'top' },
@@ -281,7 +276,7 @@ const columns = computed<DataTableColumns<DisposeRow>>(() => [
             h(
               'span',
               { style: { color: op ? '#303133' : '#909399', cursor: 'default' } },
-              display.length > 30 ? display.slice(0, 30) + '...' : display
+              display.length > 30 ? `${display.slice(0, 30)}...` : display
             ),
           default: () => h('div', { style: { maxWidth: '360px', whiteSpace: 'pre-wrap' } }, display)
         }
@@ -329,16 +324,25 @@ function getResultText(result: string | null | undefined): string {
   if (!result) return '';
   const r = String(result).toLowerCase();
   switch (r) {
-    case 'approve': return '同意';
-    case 'reject': return '驳回';
-    case 'back': return '退回';
-    case 'transfer': return '转办';
+    case 'approve':
+      return '同意';
+    case 'reject':
+      return '驳回';
+    case 'back':
+      return '退回';
+    case 'transfer':
+      return '转办';
     case 'delegate':
-    case 'entrust': return '委托';
-    case 'cancel': return '取消';
-    case 'sign': return '会签';
-    case 'addsign': return '加签';
-    default: return result;
+    case 'entrust':
+      return '委托';
+    case 'cancel':
+      return '取消';
+    case 'sign':
+      return '会签';
+    case 'addsign':
+      return '加签';
+    default:
+      return result;
   }
 }
 
@@ -396,7 +400,8 @@ async function getInstType() {
   try {
     const res: any = await fetchInstTypeDealList(param as any);
     // 兼容两种返回：①已解包（{data:[..], total, hostList,...}） ②未解包（{code, msg, data:{...}}）
-    const payload = res?.data && Array.isArray(res.data) ? res.data : (Array.isArray(res?.data?.data) ? res.data.data : null);
+    const payload =
+      res?.data && Array.isArray(res.data) ? res.data : Array.isArray(res?.data?.data) ? res.data.data : null;
     if (payload !== null) {
       tableOneData.value = payload;
     }
@@ -410,7 +415,7 @@ async function getInstStep(instId: string, stepId: string) {
   try {
     const res: any = await fetchInstStepDealInfo(param);
     // 兼容两种返回：①已解包（{data:[..], ...}） ②未解包（{code, msg, data:{...}}）
-    const payload = Array.isArray(res?.data) ? res.data : (Array.isArray(res?.data?.data) ? res.data.data : null);
+    const payload = Array.isArray(res?.data) ? res.data : Array.isArray(res?.data?.data) ? res.data.data : null;
     if (payload !== null) {
       tableData.value = payload;
     }
@@ -425,7 +430,7 @@ async function getCount() {
   try {
     const res: any = await fetchCountInstStepDealNum(param);
     // 兼容两种返回：①已解包（{timedOutNum, ...}） ②未解包（{code, msg, data:{...}}）
-    const d = (res && typeof res === 'object' && res.timedOutNum !== undefined) ? res : (res?.data || {});
+    const d = res && typeof res === 'object' && res.timedOutNum !== undefined ? res : res?.data || {};
     timedOutNum.value = d.timedOutNum || 0;
     advanceRead.value = d.advanceRead || 0;
     noStartNum.value = d.noStartNum || 0;
@@ -458,7 +463,7 @@ async function pressTable(rec: DisposeRow, index: number) {
     message.error('催办失败');
   } finally {
     setTimeout(() => {
-      forbidden.value = forbidden.value.filter((i) => i !== index);
+      forbidden.value = forbidden.value.filter(i => i !== index);
     }, 60_000);
   }
 }
@@ -480,7 +485,7 @@ async function press(setpItem: any, item: any, index: number) {
     message.error('催办失败');
   } finally {
     setTimeout(() => {
-      forbidden.value = forbidden.value.filter((i) => i !== index);
+      forbidden.value = forbidden.value.filter(i => i !== index);
     }, 60_000);
   }
 }
@@ -522,7 +527,7 @@ function loadOperName() {
 
 watch(
   () => props.visible,
-  (v) => {
+  v => {
     if (v) {
       loadOperName();
       showVisble.value = true;
@@ -543,7 +548,6 @@ watch(
     }
   }
 );
-
 </script>
 
 <template>
@@ -560,17 +564,8 @@ watch(
       <NSpace justify="space-between" align="center" style="width: 100%">
         <span style="font-size: 16px; font-weight: 500">处理详情</span>
         <NSpace>
-          <NButton
-            v-if="showVisble"
-            type="primary"
-            size="small"
-            @click="showType(false)"
-          >
-            卡片视图
-          </NButton>
-          <NButton v-else type="primary" size="small" @click="showType(true)">
-            表格视图
-          </NButton>
+          <NButton v-if="showVisble" type="primary" size="small" @click="showType(false)">卡片视图</NButton>
+          <NButton v-else type="primary" size="small" @click="showType(true)">表格视图</NButton>
         </NSpace>
       </NSpace>
     </template>
@@ -582,12 +577,7 @@ watch(
         <NTabPane name="1">
           <template #tab>
             <span>已办理</span>
-            <NTag
-              v-if="dealNum !== 0"
-              :bordered="false"
-              size="small"
-              style="margin-left: 4px; color: #ff685e"
-            >
+            <NTag v-if="dealNum !== 0" :bordered="false" size="small" style="margin-left: 4px; color: #ff685e">
               {{ dealNum }}
             </NTag>
           </template>
@@ -595,12 +585,7 @@ watch(
         <NTabPane name="2">
           <template #tab>
             <span>进行中</span>
-            <NTag
-              v-if="doNum !== 0"
-              :bordered="false"
-              size="small"
-              style="margin-left: 4px; color: #05b400"
-            >
+            <NTag v-if="doNum !== 0" :bordered="false" size="small" style="margin-left: 4px; color: #05b400">
               {{ doNum }}
             </NTag>
           </template>
@@ -608,12 +593,7 @@ watch(
         <NTabPane name="3">
           <template #tab>
             <span>未读</span>
-            <NTag
-              v-if="noReadNum !== 0"
-              :bordered="false"
-              size="small"
-              style="margin-left: 4px; color: #05b400"
-            >
+            <NTag v-if="noReadNum !== 0" :bordered="false" size="small" style="margin-left: 4px; color: #05b400">
               {{ noReadNum }}
             </NTag>
           </template>
@@ -621,12 +601,7 @@ watch(
         <NTabPane name="4">
           <template #tab>
             <span>仅阅读</span>
-            <NTag
-              v-if="readNum !== 0"
-              :bordered="false"
-              size="small"
-              style="margin-left: 4px; color: #05b400"
-            >
+            <NTag v-if="readNum !== 0" :bordered="false" size="small" style="margin-left: 4px; color: #05b400">
               {{ readNum }}
             </NTag>
           </template>
@@ -634,12 +609,7 @@ watch(
         <NTabPane name="5">
           <template #tab>
             <span>已超时</span>
-            <NTag
-              v-if="timedOutNum !== 0"
-              :bordered="false"
-              size="small"
-              style="margin-left: 4px; color: #ffd754"
-            >
+            <NTag v-if="timedOutNum !== 0" :bordered="false" size="small" style="margin-left: 4px; color: #ffd754">
               {{ timedOutNum }}
             </NTag>
           </template>
@@ -647,12 +617,7 @@ watch(
         <NTabPane name="6">
           <template #tab>
             <span>未开始</span>
-            <NTag
-              v-if="noStartNum !== 0"
-              :bordered="false"
-              size="small"
-              style="margin-left: 4px; color: #ffd754"
-            >
+            <NTag v-if="noStartNum !== 0" :bordered="false" size="small" style="margin-left: 4px; color: #ffd754">
               {{ noStartNum }}
             </NTag>
           </template>
@@ -660,12 +625,7 @@ watch(
         <NTabPane name="7">
           <template #tab>
             <span>提前阅读</span>
-            <NTag
-              v-if="advanceRead !== 0"
-              :bordered="false"
-              size="small"
-              style="margin-left: 4px; color: #ffd754"
-            >
+            <NTag v-if="advanceRead !== 0" :bordered="false" size="small" style="margin-left: 4px; color: #ffd754">
               {{ advanceRead }}
             </NTag>
           </template>
@@ -710,20 +670,11 @@ watch(
                 <span v-if="(item as any).auto" class="dd-auto-tag">自动</span>
               </div>
               <!-- 20260723-新增：自动节点空内容兜底 -->
-              <div
-                v-if="!((item as any).children && (item as any).children.length)"
-                class="dd-card-empty"
-              >
+              <div v-if="!((item as any).children && (item as any).children.length)" class="dd-card-empty">
                 <span>系统自动处理</span>
-                <div v-if="(item as any).createTime" class="dd-card-time">
-                  激活: {{ (item as any).createTime }}
-                </div>
-                <div v-if="(item as any).dealTime" class="dd-card-time">
-                  完成: {{ (item as any).dealTime }}
-                </div>
-                <div v-if="(item as any).spendTime" class="dd-card-time">
-                  耗时: {{ (item as any).spendTime }}
-                </div>
+                <div v-if="(item as any).createTime" class="dd-card-time">激活: {{ (item as any).createTime }}</div>
+                <div v-if="(item as any).dealTime" class="dd-card-time">完成: {{ (item as any).dealTime }}</div>
+                <div v-if="(item as any).spendTime" class="dd-card-time">耗时: {{ (item as any).spendTime }}</div>
               </div>
               <div
                 v-for="(setpItem, setpIndex) in (item as any).children || []"
@@ -731,24 +682,18 @@ watch(
                 class="dd-card-row"
               >
                 <div class="dd-card-user">
-                  <img :src="setpItem.photo ? PHOTO_PREFIX + setpItem.photo : FALLBACK_AVATAR"
+                  <img
+                    :src="setpItem.photo ? PHOTO_PREFIX + setpItem.photo : FALLBACK_AVATAR"
+                    style="width: 32px; height: 32px; border-radius: 50%"
+                    alt=""
                     @error="onAvatarError"
-                    style="width: 32px; height: 32px; border-radius: 50%" alt="" />
-                  <span
-                    v-if="setpItem.dealTime"
-                    class="dd-cert"
-                    aria-label="已办理"
-                    title="已办理"
-                  >✓</span>
+                  />
+                  />
+                  <span v-if="setpItem.dealTime" class="dd-cert" aria-label="已办理" title="已办理">✓</span>
                   <div>{{ setpItem.userName }}</div>
                 </div>
                 <div class="dd-card-detail">
-                  <div
-                    v-if="(item as any).status === 2"
-                    style="position: relative; top: -15px"
-                  >
-                    未开始
-                  </div>
+                  <div v-if="(item as any).status === 2" style="position: relative; top: -15px">未开始</div>
                   <template v-else>
                     <div v-if="setpItem.readTime">
                       阅读时间:
@@ -763,12 +708,14 @@ watch(
                       <span>{{ setpItem.dealTime }}</span>
                     </div>
                     <div
-                      v-else-if="
-                        setpItem.urgeStatus === 1 && operName !== setpItem.userName
-                      "
-                      @click="press(setpItem, item, setpIndex)"
+                      v-else-if="setpItem.urgeStatus === 1 && operName !== setpItem.userName"
                       style="cursor: pointer"
-                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                      role="button"
+                      tabindex="0"
+                      @click="press(setpItem, item, setpIndex)"
+                      @keydown.enter.prevent="$event.currentTarget?.click()"
+                      @keydown.space.prevent="$event.currentTarget?.click()"
+                    >
                       <a
                         :style="{
                           textDecoration: 'underline',
@@ -777,13 +724,10 @@ watch(
                       >
                         催办
                       </a>
-                      <span v-if="setpItem.urgeNum !== 0"> ({{ setpItem.urgeNum }}次)</span>
+                      <span v-if="setpItem.urgeNum !== 0">({{ setpItem.urgeNum }}次)</span>
                     </div>
                     <div v-if="setpItem.spendTime">
-                      <div
-                        v-if="setpItem.spendTime.indexOf('天') !== -1"
-                        style="color: #ff685e"
-                      >
+                      <div v-if="setpItem.spendTime.includes('天')" style="color: #ff685e">
                         耗时:
                         <span>{{ setpItem.spendTime }}</span>
                       </div>

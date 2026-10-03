@@ -3,14 +3,13 @@
  * 投票列表页面
  * @author chenweihua
  */
-import { ref, reactive } from 'vue';
-import { NIcon, useLoadingBar } from 'naive-ui';
-
+import { reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { fetchVoteList, fetchVoteDelete, fetchVotePublish, fetchVoteEnd } from '@/service/api/community';
+import { NIcon, useLoadingBar } from 'naive-ui';
+import { fetchVoteDelete, fetchVoteEnd, fetchVoteList, fetchVotePublish } from '@/service/api/community';
 import type { CommunityVote } from '@/service/api/community/types';
-import PullRefresh from '@/components/common/PullRefresh.vue';
 import { getLocale } from '@/utils/format';
+import PullRefresh from '@/components/common/PullRefresh.vue';
 
 defineOptions({ name: 'CommunityVoteIndex' });
 
@@ -256,18 +255,18 @@ loadData();
         <h1 class="title">投票中心</h1>
         <span class="desc">发起投票，收集意见</span>
       </div>
-      <n-button type="primary" @click="goToCreate">
+      <NButton type="primary" @click="goToCreate">
         <template #icon>
           <NIcon aria-hidden="true"><i class="i-icon-park-outline-ballot" /></NIcon>
         </template>
         创建投票
-      </n-button>
+      </NButton>
     </div>
 
     <!-- 搜索区域 -->
-    <n-card class="search-card">
-      <n-space>
-        <n-input
+    <NCard class="search-card">
+      <NSpace>
+        <NInput
           v-model:value="searchForm.keyword"
           placeholder="搜索投票..."
           clearable
@@ -277,8 +276,8 @@ loadData();
           <template #prefix>
             <NIcon aria-hidden="true"><i class="i-icon-park-outline-search" /></NIcon>
           </template>
-        </n-input>
-        <n-select
+        </NInput>
+        <NSelect
           v-model:value="searchForm.state"
           placeholder="投票状态"
           :options="[
@@ -290,40 +289,44 @@ loadData();
           style="width: 120px"
           clearable
         />
-        <n-button @click="handleSearch">
+        <NButton @click="handleSearch">
           <template #icon>
             <NIcon aria-hidden="true"><i class="i-icon-park-outline-search" /></NIcon>
           </template>
           搜索
-        </n-button>
-        <n-button @click="handleReset">重置</n-button>
-      </n-space>
-    </n-card>
+        </NButton>
+        <NButton @click="handleReset">重置</NButton>
+      </NSpace>
+    </NCard>
 
     <!-- 投票列表 -->
-    <n-card class="list-card">
+    <NCard class="list-card">
       <!-- naive-ui 2.43 不再提供 n-pull-refresh，已替换为自研 PullRefresh 组件 -->
       <PullRefresh v-model:refreshing="refreshing" @refresh="handleRefresh">
-        <n-spin :show="loading && voteList.length === 0">
+        <NSpin :show="loading && voteList.length === 0">
           <div v-if="voteList.length === 0 && !loading" class="empty">
             <NIcon class="empty-icon" aria-hidden="true"><i class="i-icon-park-outline-ballot" /></NIcon>
             <p>暂无投票，试试发起投票吧</p>
-            <n-button type="primary" @click="goToCreate">创建投票</n-button>
+            <NButton type="primary" @click="goToCreate">创建投票</NButton>
           </div>
           <div v-else class="vote-grid">
             <div
               v-for="item in voteList"
               :key="item.id"
               class="vote-card"
+              role="button"
+              tabindex="0"
               @click="goToDetail(item.id)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <div class="vote-cover" :style="{ backgroundImage: item.backgroundPhoto ? `url(${item.backgroundPhoto})` : undefined }">
-                <n-tag
-                  :type="getStatusTag(item.state).type as any"
-                  class="vote-status"
-                >
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <div
+                class="vote-cover"
+                :style="{ backgroundImage: item.backgroundPhoto ? `url(${item.backgroundPhoto})` : undefined }"
+              >
+                <NTag :type="getStatusTag(item.state).type as any" class="vote-status">
                   {{ getStatusTag(item.state).text }}
-                </n-tag>
+                </NTag>
               </div>
               <div class="vote-info">
                 <h3 class="vote-title">{{ item.title }}</h3>
@@ -349,7 +352,7 @@ loadData();
                 <!-- 操作按钮 -->
                 <div class="vote-actions" @click.stop>
                   <template v-for="action in getActions(item)" :key="action.key">
-                    <n-button
+                    <NButton
                       size="small"
                       :type="action.type as any"
                       :danger="action.danger"
@@ -357,18 +360,18 @@ loadData();
                       @click="handleAction(action, item, $event)"
                     >
                       {{ action.label }}
-                    </n-button>
+                    </NButton>
                   </template>
                 </div>
               </div>
             </div>
           </div>
           <div v-if="voteList.length < total" class="load-more">
-            <n-button :loading="loading" @click="handleLoadMore">加载更多</n-button>
+            <NButton :loading="loading" @click="handleLoadMore">加载更多</NButton>
           </div>
-        </n-spin>
+        </NSpin>
       </PullRefresh>
-    </n-card>
+    </NCard>
   </div>
 </template>
 
@@ -437,7 +440,9 @@ loadData();
   background: var(--n-card-color);
   border: 1px solid var(--n-border-color);
   cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
 }
 
 .vote-card:hover {

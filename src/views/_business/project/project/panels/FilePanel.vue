@@ -2,18 +2,17 @@
 /**
  * 文件面板组件
  * j前端参考: 旧tr\src\views\file\FileMini.vue
- * 
+ *
  * 功能说明：
  * 1. Tab筛选（分享给我的、我分享的）
  * 2. 文件列表展示（文件名、缩略图、时间、大小）
  * 3. 分页显示
  * 4. 点击文件进入详情
  */
-import { ref, computed, onMounted } from 'vue';
-import { NCard, NButton, NIcon, NTabs, NTabPane, NEmpty, NPagination, NSpin, useMessage } from 'naive-ui';
-
+import { computed, onMounted, ref } from 'vue';
+import { NButton, NCard, NEmpty, NIcon, NPagination, NSpin, NTabPane, NTabs, useMessage } from 'naive-ui';
+import { fetchGetMeShareFile, fetchGetToMeShare, fetchReadShareDir } from '@/service/api/file';
 import FileListRow from './FileListRow.vue';
-import { fetchGetToMeShare, fetchGetMeShareFile, fetchReadShareDir } from '@/service/api/file';
 
 interface FileItem {
   id: string | number;
@@ -56,8 +55,8 @@ const currentPageSharedToMe = ref(1);
 const currentPageMyShared = ref(1);
 
 const currentPage = computed({
-  get: () => currentTab.value === 'sharedToMe' ? currentPageSharedToMe.value : currentPageMyShared.value,
-  set: (val) => {
+  get: () => (currentTab.value === 'sharedToMe' ? currentPageSharedToMe.value : currentPageMyShared.value),
+  set: val => {
     if (currentTab.value === 'sharedToMe') {
       currentPageSharedToMe.value = val;
     } else {
@@ -92,7 +91,7 @@ function handleTabChange(tab: string) {
  */
 async function loadSharedToMeFiles() {
   loading.value = true;
-  
+
   try {
     const res = await fetchGetToMeShare();
     if (res?.data) {
@@ -130,7 +129,7 @@ async function loadSharedToMeFiles() {
       } else {
         sharedToMeList.value = [];
       }
-      
+
       // 标记已读
       const unreadItems = sharedToMeList.value.filter(item => !item.isRead);
       if (unreadItems.length > 0 && unreadItems[0].shareId) {
@@ -152,7 +151,7 @@ async function loadSharedToMeFiles() {
  */
 async function loadMySharedFiles() {
   loading.value = true;
-  
+
   try {
     const res = await fetchGetMeShareFile();
     if (res?.data) {
@@ -200,9 +199,9 @@ async function loadMySharedFiles() {
  */
 function handleFileClick(file: FileItem) {
   if (file.fileType === 'dir') {
-    message.info('进入文件夹: ' + (file.fileShowName || file.fileName));
+    message.info(`进入文件夹: ${file.fileShowName || file.fileName}`);
   } else {
-    message.info('打开文件: ' + (file.fileShowName || file.fileName));
+    message.info(`打开文件: ${file.fileShowName || file.fileName}`);
   }
 }
 
@@ -231,26 +230,17 @@ onMounted(() => {
 
 <template>
   <div class="file-panel">
-    <NCard 
-      :bordered="false" 
-      :body-style="{ padding: '0' }" 
-      style="border-radius: 8px;"
-    >
+    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 8px">
       <template #header>
         <div class="panel-header">
           <span class="panel-title">文件系统</span>
-          
-          <NTabs 
-            :value="currentTab" 
-            type="line"
-            size="small"
-            @update:value="handleTabChange"
-          >
+
+          <NTabs :value="currentTab" type="line" size="small" @update:value="handleTabChange">
             <NTabPane name="sharedToMe" tab="分享给我的" />
             <NTabPane name="myShared" tab="我分享的" />
           </NTabs>
-          
-          <NButton text type="primary" @click="goToFileSystem" class="more-btn">
+
+          <NButton text type="primary" class="more-btn" @click="goToFileSystem">
             更多
             <template #icon>
               <NIcon :component="ChevronForwardOutline" aria-hidden="true" />
@@ -268,20 +258,20 @@ onMounted(() => {
             <span class="header-time">更新时间</span>
             <span class="header-size">大小</span>
           </div>
-          
+
           <!-- 文件列表 -->
           <div class="file-list">
             <NEmpty v-if="!loading && currentFileList.length === 0" description="暂无数据" />
-            
+
             <FileListRow
-              v-else
               v-for="file in paginatedFileList"
+              v-else
               :key="file.id"
               :file="file"
               @click="handleFileClick"
             />
           </div>
-          
+
           <!-- 分页 -->
           <div v-if="currentFileList.length > 0" class="pagination-container">
             <NPagination
@@ -291,7 +281,12 @@ onMounted(() => {
               :page-sizes="[5, 10]"
               size="small"
               @update:page="() => {}"
-              @update:page-size="(val) => { pageSize = val; currentPage = 1; }"
+              @update:page-size="
+                val => {
+                  pageSize = val;
+                  currentPage = 1;
+                }
+              "
             />
           </div>
         </div>

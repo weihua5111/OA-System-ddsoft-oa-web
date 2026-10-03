@@ -3,12 +3,12 @@
  * 数据报表展示页面
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const mockReportList = [
   { id: '1', name: '销售报表', type: 'sales', createTime: '2026-04-01' },
   { id: '2', name: '财务报表', type: 'finance', createTime: '2026-04-02' },
-  { id: '3', name: '运营报表', type: 'operation', createTime: '2026-04-03' },
+  { id: '3', name: '运营报表', type: 'operation', createTime: '2026-04-03' }
 ];
 
 describe('报表首页 - 数据展示', () => {
@@ -76,7 +76,9 @@ describe('报表首页 - 类型筛选', () => {
 
 describe('报表首页 - 时间排序', () => {
   it('应按时间倒序排列', () => {
-    const sorted = [...mockReportList].sort((a, b) => new Date(b.createTime).getTime() - new Date(a.createTime).getTime());
+    const sorted = [...mockReportList].sort(
+      (a, b) => new Date(b.createTime).getTime() - new Date(a.createTime).getTime()
+    );
     expect(sorted[0].id).toBe('3');
   });
 });

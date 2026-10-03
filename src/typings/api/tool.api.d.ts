@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Namespace Api
  *
  * All backend api type
@@ -21,15 +21,7 @@ declare namespace Api {
 
     /** 显示类型 */
     type HtmlType =
-      | 'input'
-      | 'textarea'
-      | 'select'
-      | 'radio'
-      | 'checkbox'
-      | 'datetime'
-      | 'imageUpload'
-      | 'fileUpload'
-      | 'editor';
+      'input' | 'textarea' | 'select' | 'radio' | 'checkbox' | 'datetime' | 'imageUpload' | 'fileUpload' | 'editor';
 
     /**
      * 生成代码方式

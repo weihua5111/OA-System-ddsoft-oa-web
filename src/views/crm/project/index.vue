@@ -5,12 +5,35 @@
  * @date 2026-04-22
  */
 import { defineOptions } from 'vue';
-import { ref, onMounted, computed, h } from 'vue';
-import { NCard, NButton, NDataTable, NIcon, NSpace, NTag, NInput, NSelect, NDrawer, NDrawerContent, NEmpty, NScrollbar, NProgress, NAvatar, NAvatarGroup, NModal, NForm, NFormItem, NGrid, NGridItem, NInputNumber, NDatePicker, useMessage, useDialog } from 'naive-ui';
+import { computed, h, onMounted, ref } from 'vue';
+import {
+  NAvatar,
+  NAvatarGroup,
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGrid,
+  NGridItem,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NProgress,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
-
-
-import { DeleteOutlined, PlusOutlined, SearchOutlined, TeamOutlined, FlagOutlined } from '@vicons/antd';
+import { DeleteOutlined, FlagOutlined, PlusOutlined, SearchOutlined, TeamOutlined } from '@vicons/antd';
 import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CrmProject' });
@@ -513,8 +536,8 @@ const filteredData = computed(() => {
 // ==================== 表格列定义 ====================
 
 function formatMoney(amount: number): string {
-  if (amount >= 100000000) return (amount / 100000000).toFixed(1) + '亿';
-  if (amount >= 10000) return (amount / 10000).toFixed(0) + '万';
+  if (amount >= 100000000) return `${(amount / 100000000).toFixed(1)}亿`;
+  if (amount >= 10000) return `${(amount / 10000).toFixed(0)}万`;
   return amount.toLocaleString(getLocale());
 }
 
@@ -525,10 +548,14 @@ const columns: DataTableColumns<Project> = [
     width: 220,
     ellipsis: { tooltip: true },
     render(row) {
-      return h('a', {
-        class: 'text-blue-500 cursor-pointer hover:underline',
-        onClick: () => openDetail(row)
-      }, row.projectName);
+      return h(
+        'a',
+        {
+          class: 'text-blue-500 cursor-pointer hover:underline',
+          onClick: () => openDetail(row)
+        },
+        row.projectName
+      );
     }
   },
   {
@@ -554,7 +581,7 @@ const columns: DataTableColumns<Project> = [
           type: 'line',
           percentage: row.progress,
           height: 6,
-          color: color,
+          color,
           railColor: '#e5e7eb',
           showIndicator: false,
           style: { width: '80px' }
@@ -582,10 +609,14 @@ const columns: DataTableColumns<Project> = [
     align: 'center',
     render(row) {
       const config = statusConfig[row.status];
-      return h(NTag, {
-        size: 'small',
-        style: { backgroundColor: config.color + '20', color: config.color, border: 'none' }
-      }, { default: () => config.label });
+      return h(
+        NTag,
+        {
+          size: 'small',
+          style: { backgroundColor: `${config.color}20`, color: config.color, border: 'none' }
+        },
+        { default: () => config.label }
+      );
     }
   },
   {
@@ -607,9 +638,21 @@ const columns: DataTableColumns<Project> = [
     fixed: 'right',
     render(row) {
       return h(NSpace, { size: 'small' }, () => [
-        h(NButton, { size: 'small', type: 'primary', ghost: true, onClick: () => openDetail(row) }, { default: () => '详情' }),
-        h(NButton, { size: 'small', type: 'warning', ghost: true, onClick: () => handleEdit(row) }, { default: () => '编辑' }),
-        h(NButton, { size: 'small', type: 'error', ghost: true, onClick: () => handleDelete(row) }, { default: () => '删除' })
+        h(
+          NButton,
+          { size: 'small', type: 'primary', ghost: true, onClick: () => openDetail(row) },
+          { default: () => '详情' }
+        ),
+        h(
+          NButton,
+          { size: 'small', type: 'warning', ghost: true, onClick: () => handleEdit(row) },
+          { default: () => '编辑' }
+        ),
+        h(
+          NButton,
+          { size: 'small', type: 'error', ghost: true, onClick: () => handleDelete(row) },
+          { default: () => '删除' }
+        )
       ]);
     }
   }
@@ -665,8 +708,8 @@ async function handleSave(data: Partial<Project>) {
     message.success('修改成功');
   } else {
     const newProject: Project = {
-      ...data as Project,
-      id: 'p' + Date.now(),
+      ...(data as Project),
+      id: `p${Date.now()}`,
       members: [],
       milestones: []
     };
@@ -693,19 +736,27 @@ function handleDelete(row: Project) {
 
 function getMilestoneStatusType(status: string) {
   switch (status) {
-    case 'completed': return 'success';
-    case 'in_progress': return 'info';
-    case 'overdue': return 'error';
-    default: return 'default';
+    case 'completed':
+      return 'success';
+    case 'in_progress':
+      return 'info';
+    case 'overdue':
+      return 'error';
+    default:
+      return 'default';
   }
 }
 
 function getMilestoneStatusLabel(status: string) {
   switch (status) {
-    case 'completed': return '已完成';
-    case 'in_progress': return '进行中';
-    case 'overdue': return '已逾期';
-    default: return '待开始';
+    case 'completed':
+      return '已完成';
+    case 'in_progress':
+      return '进行中';
+    case 'overdue':
+      return '已逾期';
+    default:
+      return '待开始';
   }
 }
 
@@ -719,95 +770,118 @@ onMounted(() => {
     <div class="!p-0">
       <!-- 页面标题 -->
       <div class="mb-4">
-        <h1 class="text-xl font-bold text-gray-800">客户项目 <span class="text-sm font-normal text-gray-500 ml-2">管理客户项目，跟踪项目进度和里程碑</span></h1>
+        <h1 class="text-xl text-gray-800 font-bold">
+          客户项目
+          <span class="ml-2 text-sm text-gray-500 font-normal">管理客户项目，跟踪项目进度和里程碑</span>
+        </h1>
       </div>
 
       <!-- 统计卡片 -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
-        <div class="bg-white rounded-xl shadow-sm p-4">
+      <div class="grid grid-cols-1 mb-4 gap-4 lg:grid-cols-4 sm:grid-cols-2">
+        <div class="rounded-xl bg-white p-4 shadow-sm">
           <div class="flex items-center justify-between">
             <div>
               <p class="text-sm text-gray-500">项目总数</p>
-              <p class="text-2xl font-bold text-gray-800 mt-1">{{ stats.total }}</p>
+              <p class="mt-1 text-2xl text-gray-800 font-bold">{{ stats.total }}</p>
             </div>
-            <div class="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
-              <n-icon size="20" color="#3b82f6" aria-hidden="true">
+            <div class="h-10 w-10 flex items-center justify-center rounded-lg bg-blue-100">
+              <NIcon size="20" color="#3b82f6" aria-hidden="true">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="#3b82f6">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                  />
                 </svg>
-              </n-icon>
+              </NIcon>
             </div>
           </div>
         </div>
 
-        <div class="bg-white rounded-xl shadow-sm p-4">
+        <div class="rounded-xl bg-white p-4 shadow-sm">
           <div class="flex items-center justify-between">
             <div>
               <p class="text-sm text-gray-500">进行中</p>
-              <p class="text-2xl font-bold text-blue-600 mt-1">{{ stats.inProgress }}</p>
+              <p class="mt-1 text-2xl text-blue-600 font-bold">{{ stats.inProgress }}</p>
             </div>
-            <div class="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
-              <n-icon size="20" color="#3b82f6" aria-hidden="true">
+            <div class="h-10 w-10 flex items-center justify-center rounded-lg bg-blue-100">
+              <NIcon size="20" color="#3b82f6" aria-hidden="true">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="#3b82f6">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M13 10V3L4 14h7v7l9-11h-7z"
+                  />
                 </svg>
-              </n-icon>
+              </NIcon>
             </div>
           </div>
         </div>
 
-        <div class="bg-white rounded-xl shadow-sm p-4">
+        <div class="rounded-xl bg-white p-4 shadow-sm">
           <div class="flex items-center justify-between">
             <div>
               <p class="text-sm text-gray-500">已完成</p>
-              <p class="text-2xl font-bold text-green-600 mt-1">{{ stats.completed }}</p>
+              <p class="mt-1 text-2xl text-green-600 font-bold">{{ stats.completed }}</p>
             </div>
-            <div class="w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center">
-              <n-icon size="20" color="#22c55e" aria-hidden="true">
+            <div class="h-10 w-10 flex items-center justify-center rounded-lg bg-green-100">
+              <NIcon size="20" color="#22c55e" aria-hidden="true">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="#22c55e">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                  />
                 </svg>
-              </n-icon>
+              </NIcon>
             </div>
           </div>
         </div>
 
-        <div class="bg-white rounded-xl shadow-sm p-4">
+        <div class="rounded-xl bg-white p-4 shadow-sm">
           <div class="flex items-center justify-between">
             <div>
               <p class="text-sm text-gray-500">延期风险</p>
-              <p class="text-2xl font-bold text-orange-600 mt-1">{{ stats.atRisk }}</p>
+              <p class="mt-1 text-2xl text-orange-600 font-bold">{{ stats.atRisk }}</p>
             </div>
-            <div class="w-10 h-10 rounded-lg bg-orange-100 flex items-center justify-center">
-              <n-icon size="20" color="#f59e0b" aria-hidden="true">
+            <div class="h-10 w-10 flex items-center justify-center rounded-lg bg-orange-100">
+              <NIcon size="20" color="#f59e0b" aria-hidden="true">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="#f59e0b">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+                  />
                 </svg>
-              </n-icon>
+              </NIcon>
             </div>
           </div>
         </div>
       </div>
 
       <!-- 搜索和操作栏 -->
-      <div class="bg-white rounded-xl shadow-sm p-4 mb-4">
+      <div class="mb-4 rounded-xl bg-white p-4 shadow-sm">
         <div class="flex flex-wrap items-center gap-3">
           <NInput
             v-model:value="searchProjectName"
             placeholder="搜索项目名称..."
             clearable
-            style="width: 180px;"
+            style="width: 180px"
             @keyup.enter="handleSearch"
           >
             <template #prefix>
-              <n-icon :component="SearchOutlined" aria-hidden="true" />
+              <NIcon :component="SearchOutlined" aria-hidden="true" />
             </template>
           </NInput>
           <NInput
             v-model:value="searchCustomerName"
             placeholder="搜索客户名称..."
             clearable
-            style="width: 180px;"
+            style="width: 180px"
             @keyup.enter="handleSearch"
           />
           <NSelect
@@ -815,14 +889,14 @@ onMounted(() => {
             :options="statusOptions"
             placeholder="项目状态"
             clearable
-            style="width: 120px;"
+            style="width: 120px"
           />
           <NButton type="primary" @click="handleSearch">搜索</NButton>
           <NButton @click="handleReset">重置</NButton>
           <div class="flex-1"></div>
           <NButton type="primary" @click="handleAdd">
             <template #icon>
-              <n-icon :component="PlusOutlined" aria-hidden="true" />
+              <NIcon :component="PlusOutlined" aria-hidden="true" />
             </template>
             新建项目
           </NButton>
@@ -830,7 +904,7 @@ onMounted(() => {
       </div>
 
       <!-- 数据表格 -->
-      <div class="bg-white rounded-xl shadow-sm p-4">
+      <div class="rounded-xl bg-white p-4 shadow-sm">
         <NDataTable
           :columns="columns"
           :data="filteredData"
@@ -839,8 +913,16 @@ onMounted(() => {
           :row-key="(row: Project) => row.id"
           :row-class-name="() => 'cursor-pointer'"
           striped
-          @update:page="(page: number) => { pagination.page = page; }"
-          @update:page-size="(size: number) => { pagination.pageSize = size; }"
+          @update:page="
+            (page: number) => {
+              pagination.page = page;
+            }
+          "
+          @update:page-size="
+            (size: number) => {
+              pagination.pageSize = size;
+            }
+          "
         />
       </div>
     </div>
@@ -855,15 +937,15 @@ onMounted(() => {
               <NGrid :cols="2" :x-gap="16" :y-gap="12">
                 <NGridItem>
                   <div class="text-sm text-gray-500">项目名称</div>
-                  <div class="text-base font-medium mt-1">{{ currentProject.projectName }}</div>
+                  <div class="mt-1 text-base font-medium">{{ currentProject.projectName }}</div>
                 </NGridItem>
                 <NGridItem>
                   <div class="text-sm text-gray-500">客户名称</div>
-                  <div class="text-base font-medium mt-1">{{ currentProject.customerName }}</div>
+                  <div class="mt-1 text-base font-medium">{{ currentProject.customerName }}</div>
                 </NGridItem>
                 <NGridItem>
                   <div class="text-sm text-gray-500">负责人</div>
-                  <div class="text-base font-medium mt-1">{{ currentProject.managerName }}</div>
+                  <div class="mt-1 text-base font-medium">{{ currentProject.managerName }}</div>
                 </NGridItem>
                 <NGridItem>
                   <div class="text-sm text-gray-500">项目状态</div>
@@ -882,23 +964,25 @@ onMounted(() => {
                 </NGridItem>
                 <NGridItem>
                   <div class="text-sm text-gray-500">开始日期</div>
-                  <div class="text-base font-medium mt-1">{{ currentProject.startDate }}</div>
+                  <div class="mt-1 text-base font-medium">{{ currentProject.startDate }}</div>
                 </NGridItem>
                 <NGridItem>
                   <div class="text-sm text-gray-500">截止日期</div>
-                  <div class="text-base font-medium mt-1">{{ currentProject.endDate }}</div>
+                  <div class="mt-1 text-base font-medium">{{ currentProject.endDate }}</div>
                 </NGridItem>
                 <NGridItem>
                   <div class="text-sm text-gray-500">预算金额</div>
-                  <div class="text-base font-medium text-blue-600 mt-1">¥{{ formatMoney(currentProject.budget) }}</div>
+                  <div class="mt-1 text-base text-blue-600 font-medium">¥{{ formatMoney(currentProject.budget) }}</div>
                 </NGridItem>
                 <NGridItem>
                   <div class="text-sm text-gray-500">已花费</div>
-                  <div class="text-base font-medium text-orange-600 mt-1">¥{{ formatMoney(currentProject.spentAmount) }}</div>
+                  <div class="mt-1 text-base text-orange-600 font-medium">
+                    ¥{{ formatMoney(currentProject.spentAmount) }}
+                  </div>
                 </NGridItem>
                 <NGridItem class="col-span-2">
                   <div class="text-sm text-gray-500">项目描述</div>
-                  <div class="text-base mt-1 text-gray-700">{{ currentProject.description }}</div>
+                  <div class="mt-1 text-base text-gray-700">{{ currentProject.description }}</div>
                 </NGridItem>
               </NGrid>
             </NCard>
@@ -911,16 +995,27 @@ onMounted(() => {
                     type="line"
                     :percentage="currentProject.progress"
                     :height="12"
-                    :color="currentProject.progress >= 80 ? '#22c55e' : currentProject.progress >= 50 ? '#3b82f6' : '#f59e0b'"
+                    :color="
+                      currentProject.progress >= 80 ? '#22c55e' : currentProject.progress >= 50 ? '#3b82f6' : '#f59e0b'
+                    "
                     rail-color="#e5e7eb"
                     :show-indicator="false"
                   />
                 </div>
-                <span class="text-lg font-bold" :class="currentProject.progress >= 80 ? 'text-green-600' : currentProject.progress >= 50 ? 'text-blue-600' : 'text-orange-600'">
+                <span
+                  class="text-lg font-bold"
+                  :class="
+                    currentProject.progress >= 80
+                      ? 'text-green-600'
+                      : currentProject.progress >= 50
+                        ? 'text-blue-600'
+                        : 'text-orange-600'
+                  "
+                >
                   {{ currentProject.progress }}%
                 </span>
               </div>
-              <div class="flex justify-between text-sm text-gray-500 mt-2">
+              <div class="mt-2 flex justify-between text-sm text-gray-500">
                 <span>已花费 ¥{{ formatMoney(currentProject.spentAmount) }}</span>
                 <span>预算 ¥{{ formatMoney(currentProject.budget) }}</span>
               </div>
@@ -939,21 +1034,19 @@ onMounted(() => {
                     {{ member.name.charAt(0) }}
                   </NAvatar>
                 </NAvatarGroup>
-                <div class="text-sm text-gray-500">
-                  共 {{ currentProject.memberCount }} 人
-                </div>
+                <div class="text-sm text-gray-500">共 {{ currentProject.memberCount }} 人</div>
               </div>
               <div class="mt-3 flex flex-wrap gap-2">
                 <div
                   v-for="member in currentProject.members"
                   :key="member.id"
-                  class="inline-flex items-center gap-2 px-3 py-1 bg-gray-100 rounded-full text-sm"
+                  class="inline-flex items-center gap-2 rounded-full bg-gray-100 px-3 py-1 text-sm"
                 >
                   <NAvatar round size="small" :style="{ backgroundColor: '#3b82f6' }">
                     {{ member.name.charAt(0) }}
                   </NAvatar>
                   <span>{{ member.name }}</span>
-                  <span class="text-gray-400 text-xs">{{ member.role }}</span>
+                  <span class="text-xs text-gray-400">{{ member.role }}</span>
                 </div>
               </div>
             </NCard>
@@ -964,23 +1057,31 @@ onMounted(() => {
                 <div
                   v-for="(milestone, index) in currentProject.milestones"
                   :key="milestone.id"
-                  class="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-50"
+                  class="flex items-center gap-3 rounded-lg p-2 hover:bg-gray-50"
                 >
                   <div
-                    class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold"
-                    :class="milestone.status === 'completed' ? 'bg-green-100 text-green-600' : milestone.status === 'in_progress' ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-400'"
+                    class="h-6 w-6 flex items-center justify-center rounded-full text-xs font-bold"
+                    :class="
+                      milestone.status === 'completed'
+                        ? 'bg-green-100 text-green-600'
+                        : milestone.status === 'in_progress'
+                          ? 'bg-blue-100 text-blue-600'
+                          : 'bg-gray-100 text-gray-400'
+                    "
                   >
-                    <n-icon v-if="milestone.status === 'completed'" :component="FlagOutlined" :size="14" aria-hidden="true" />
+                    <NIcon
+                      v-if="milestone.status === 'completed'"
+                      :component="FlagOutlined"
+                      :size="14"
+                      aria-hidden="true"
+                    />
                     <span v-else>{{ index + 1 }}</span>
                   </div>
                   <div class="flex-1">
-                    <div class="font-medium text-sm">{{ milestone.title }}</div>
+                    <div class="text-sm font-medium">{{ milestone.title }}</div>
                     <div class="text-xs text-gray-400">截止: {{ milestone.deadline }}</div>
                   </div>
-                  <NTag
-                    size="tiny"
-                    :type="getMilestoneStatusType(milestone.status) as any"
-                  >
+                  <NTag size="tiny" :type="getMilestoneStatusType(milestone.status) as any">
                     {{ getMilestoneStatusLabel(milestone.status) }}
                   </NTag>
                 </div>
@@ -997,7 +1098,7 @@ onMounted(() => {
       v-model:show="formVisible"
       preset="card"
       :title="isEdit ? '编辑项目' : '新建项目'"
-      style="width: 90%; max-width: 700px;"
+      style="width: 90%; max-width: 700px"
     >
       <NForm label-placement="left" label-width="100">
         <NGrid :cols="2" :x-gap="16">
@@ -1027,27 +1128,45 @@ onMounted(() => {
           </NGridItem>
           <NGridItem>
             <NFormItem label="团队人数">
-              <NInputNumber v-model:value="formData.memberCount" :min="1" :max="100" style="width: 100%;" placeholder="人数" />
+              <NInputNumber
+                v-model:value="formData.memberCount"
+                :min="1"
+                :max="100"
+                style="width: 100%"
+                placeholder="人数"
+              />
             </NFormItem>
           </NGridItem>
           <NGridItem>
             <NFormItem label="开始日期">
-              <NDatePicker v-model:value="formData.startDate" type="date" style="width: 100%;" placeholder="选择日期" />
+              <NDatePicker v-model:value="formData.startDate" type="date" style="width: 100%" placeholder="选择日期" />
             </NFormItem>
           </NGridItem>
           <NGridItem>
             <NFormItem label="截止日期">
-              <NDatePicker v-model:value="formData.endDate" type="date" style="width: 100%;" placeholder="选择日期" />
+              <NDatePicker v-model:value="formData.endDate" type="date" style="width: 100%" placeholder="选择日期" />
             </NFormItem>
           </NGridItem>
           <NGridItem>
             <NFormItem label="项目进度">
-              <NInputNumber v-model:value="formData.progress" :min="0" :max="100" style="width: 100%;" placeholder="0-100%" />
+              <NInputNumber
+                v-model:value="formData.progress"
+                :min="0"
+                :max="100"
+                style="width: 100%"
+                placeholder="0-100%"
+              />
             </NFormItem>
           </NGridItem>
           <NGridItem>
             <NFormItem label="预算金额">
-              <NInputNumber v-model:value="formData.budget" :min="0" :precision="0" style="width: 100%;" placeholder="单位：元" />
+              <NInputNumber
+                v-model:value="formData.budget"
+                :min="0"
+                :precision="0"
+                style="width: 100%"
+                placeholder="单位：元"
+              />
             </NFormItem>
           </NGridItem>
           <NGridItem class="col-span-2">
@@ -1056,7 +1175,7 @@ onMounted(() => {
             </NFormItem>
           </NGridItem>
         </NGrid>
-        <div class="flex justify-end gap-3 mt-4">
+        <div class="mt-4 flex justify-end gap-3">
           <NButton @click="formVisible = false">取消</NButton>
           <NButton type="primary" @click="handleSave(formData)">保存</NButton>
         </div>

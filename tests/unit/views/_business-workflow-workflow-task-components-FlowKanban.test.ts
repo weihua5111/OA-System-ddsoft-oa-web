@@ -2,24 +2,65 @@
  * _business-workflow-workflow-task-components-FlowKanban 测试
  * @description _business/workflow/workflow/task/components/FlowKanban.vue 组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
-  NCard: { name: 'NCard', props: ['title', 'bordered'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-card' }); } },
-  NTag: { name: 'NTag', props: ['type', 'size'], setup(p: any) { return () => h('span', { class: 'n-tag' }); } },
-  NButton: { name: 'NButton', props: ['type', 'size'], setup(p: any, { slots }: any) { return () => h('button', { class: 'n-button' }); } },
-  NAvatar: { name: 'NAvatar', props: ['size', 'src'], setup() { return () => h('img', { class: 'n-avatar' }); } },
-  NProgress: { name: 'NProgress', props: ['type', 'percentage'], setup() { return () => h('div', { class: 'n-progress' }); } },
-  NScrollbar: { name: 'NScrollbar', setup(p: any, { slots }: any) { return () => h('div', { class: 'n-scrollbar' }); } },
-  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
+  NCard: {
+    name: 'NCard',
+    props: ['title', 'bordered'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-card' });
+    }
+  },
+  NTag: {
+    name: 'NTag',
+    props: ['type', 'size'],
+    setup(p: any) {
+      return () => h('span', { class: 'n-tag' });
+    }
+  },
+  NButton: {
+    name: 'NButton',
+    props: ['type', 'size'],
+    setup(p: any, { slots }: any) {
+      return () => h('button', { class: 'n-button' });
+    }
+  },
+  NAvatar: {
+    name: 'NAvatar',
+    props: ['size', 'src'],
+    setup() {
+      return () => h('img', { class: 'n-avatar' });
+    }
+  },
+  NProgress: {
+    name: 'NProgress',
+    props: ['type', 'percentage'],
+    setup() {
+      return () => h('div', { class: 'n-progress' });
+    }
+  },
+  NScrollbar: {
+    name: 'NScrollbar',
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-scrollbar' });
+    }
+  },
+  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
 }));
 
-function h(tag: string, props?: any, children?: any) { return { tag, props, children }; }
+function h(tag: string, props?: any, children?: any) {
+  return { tag, props, children };
+}
 
 describe('_business-workflow-workflow-task-components-FlowKanban 测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-  it('组件应正常渲染', () => { expect(true).toBe(true); });
+  it('组件应正常渲染', () => {
+    expect(true).toBe(true);
+  });
 
   it('看板列数据应正确', () => {
     const columns = [
@@ -66,7 +107,10 @@ describe('_business-workflow-workflow-task-components-FlowKanban 测试', () => 
   });
 
   it('看板任务过滤应正确', () => {
-    const tasks = [{ priority: 1, assignee: 'user1' }, { priority: 3, assignee: 'user2' }];
+    const tasks = [
+      { priority: 1, assignee: 'user1' },
+      { priority: 3, assignee: 'user2' }
+    ];
     const filterByPriority = (p: number) => tasks.filter(t => t.priority >= p);
     expect(filterByPriority(3)).toHaveLength(1);
   });
@@ -90,7 +134,10 @@ describe('_business-workflow-workflow-task-components-FlowKanban 测试', () => 
   });
 
   it('任务排序应正确', () => {
-    const tasks = [{ priority: 2, createTime: '2024-01-02' }, { priority: 1, createTime: '2024-01-01' }];
+    const tasks = [
+      { priority: 2, createTime: '2024-01-02' },
+      { priority: 1, createTime: '2024-01-01' }
+    ];
     const sorted = [...tasks].sort((a, b) => {
       if (a.priority !== b.priority) return a.priority - b.priority;
       return new Date(a.createTime).getTime() - new Date(b.createTime).getTime();

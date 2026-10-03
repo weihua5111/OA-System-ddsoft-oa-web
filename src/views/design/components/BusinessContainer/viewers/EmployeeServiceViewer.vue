@@ -1,4 +1,376 @@
-﻿<template>
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+
+function formatNumber(value: number | undefined | null): string {
+  if (value === undefined || value === null) return '-';
+  return value.toLocaleString();
+}
+
+// 用户信息
+const userName = ref('张经理');
+const userRole = ref('技术研发部 - 高级工程师');
+
+// 当前时间
+const currentTime = ref('');
+const currentDate = ref('');
+let timer: any = null;
+
+const updateTime = () => {
+  const now = new Date();
+  currentTime.value = now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  currentDate.value = now.toLocaleDateString('zh-CN', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    weekday: 'long'
+  });
+};
+
+// 问候语
+const greeting = computed(() => {
+  const hour = new Date().getHours();
+  if (hour < 12) return '上午好';
+  if (hour < 18) return '下午好';
+  return '晚上好';
+});
+
+// 导航
+const navItems = [
+  { key: 'home', label: '首页', icon: '🏠' },
+  { key: 'attendance', label: '考勤', icon: '⏰' },
+  { key: 'salary', label: '薪资', icon: '💰' },
+  { key: 'leave', label: '请假', icon: '📝' },
+  { key: 'training', label: '培训', icon: '🎓' },
+  { key: 'service', label: '服务大厅', icon: '🏛️' },
+  { key: 'hr', label: '人力资源', icon: '👥' },
+  { key: 'notice', label: '通知', icon: '📢' },
+  { key: 'help', label: '帮助', icon: '❓' },
+  { key: 'knowledge', label: '知识库', icon: '📚' }
+];
+const activeNav = ref('home');
+
+// 统计数据
+const stats = ref({
+  pendingTasks: 5,
+  notifications: 3,
+  leaveDays: 12
+});
+
+// 快捷服务
+const quickServices = [
+  { icon: '📋', name: '费用报销', desc: '提交各类费用报销申请', bgColor: '#e6f7ff' },
+  { icon: '📧', name: '证明申请', desc: '在职证明、收入证明等', bgColor: '#f6ffed' },
+  { icon: '💳', name: '工资查询', desc: '查看工资条及明细', bgColor: '#fff7e6' },
+  { icon: '📦', name: '物品领用', desc: '办公用品、福利物资领用', bgColor: '#fff0f0' },
+  { icon: '🔧', name: '设备报修', desc: '办公设备故障报修', bgColor: '#f9f0ff' },
+  { icon: '🚗', name: '公务用车', desc: '公务出行用车申请', bgColor: '#fff9e6' }
+];
+
+const handleServiceClick = (service: any) => {
+  console.log('点击服务:', service.name);
+};
+
+// 考勤打卡
+const isClockIn = ref(false);
+const clockStatus = computed(() => (isClockIn.value ? '已上班打卡' : '未上班打卡'));
+const clockRecords = ref({
+  checkIn: '--:--',
+  checkOut: '--:--'
+});
+
+const handleClock = () => {
+  const now = new Date();
+  const time = now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+
+  if (!isClockIn.value) {
+    clockRecords.value.checkIn = time;
+    isClockIn.value = true;
+    console.log('上班打卡成功:', time);
+  } else {
+    clockRecords.value.checkOut = time;
+    isClockIn.value = false;
+    console.log('下班打卡成功:', time);
+  }
+};
+
+// 待办事项
+const pendingTodos = ref([
+  {
+    id: 1,
+    title: '完成季度工作报告',
+    type: '工作任务',
+    deadline: '今天 18:00',
+    priority: 'high',
+    priorityText: '紧急'
+  },
+  {
+    id: 2,
+    title: '审批部门请假申请（3份）',
+    type: '审批流程',
+    deadline: '今天 17:00',
+    priority: 'medium',
+    priorityText: '重要'
+  },
+  {
+    id: 3,
+    title: '参加项目评审会议',
+    type: '会议通知',
+    deadline: '明天 10:00',
+    priority: 'medium',
+    priorityText: '重要'
+  },
+  { id: 4, title: '更新系统用户权限', type: '系统维护', deadline: '明天 12:00', priority: 'low', priorityText: '普通' }
+]);
+
+const completeTodo = (id: number) => {
+  pendingTodos.value = pendingTodos.value.filter(t => t.id !== id);
+};
+
+const handleTodoClick = (todo: any) => {
+  console.log('点击待办:', todo.title);
+};
+
+// 公告通知
+const notices = ref([
+  { type: 'important', tagText: '重要', title: '关于2024年度调薪方案的通知', date: '2024-04-20' },
+  { type: 'normal', tagText: '公告', title: '公司端午节放假安排', date: '2024-04-18' },
+  { type: 'normal', tagText: '公告', title: '新版OA系统上线通知', date: '2024-04-15' },
+  { type: 'normal', tagText: '公告', title: '员工体检安排通知', date: '2024-04-10' }
+]);
+
+// 考勤记录
+const attendanceStartDate = ref('');
+const attendanceEndDate = ref('');
+const attendanceStats = ref({
+  normal: 18,
+  late: 1,
+  early: 0,
+  absent: 0
+});
+
+const attendanceRecords = ref([
+  {
+    date: '2024-04-23',
+    checkIn: '08:55',
+    checkOut: '18:10',
+    workHours: '9h 15m',
+    status: '正常',
+    statusClass: 'normal'
+  },
+  {
+    date: '2024-04-22',
+    checkIn: '08:58',
+    checkOut: '18:05',
+    workHours: '9h 7m',
+    status: '正常',
+    statusClass: 'normal'
+  },
+  { date: '2024-04-21', checkIn: '09:12', checkOut: '18:00', workHours: '8h 48m', status: '迟到', statusClass: 'late' },
+  {
+    date: '2024-04-20',
+    checkIn: '08:50',
+    checkOut: '17:30',
+    workHours: '8h 40m',
+    status: '早退',
+    statusClass: 'early'
+  },
+  {
+    date: '2024-04-19',
+    checkIn: '08:52',
+    checkOut: '18:08',
+    workHours: '9h 16m',
+    status: '正常',
+    statusClass: 'normal'
+  }
+]);
+
+// 薪资数据
+const selectedMonth = ref('2024-04');
+const salaryData = ref({
+  baseSalary: 15000,
+  positionSalary: 5000,
+  bonus: 3000,
+  overtimePay: 1500,
+  totalIncome: 24500,
+  pension: 1800,
+  medical: 600,
+  unemployment: 150,
+  housingFund: 1800,
+  tax: 2200,
+  totalDeduction: 6550,
+  actualSalary: 17950
+});
+
+// 请假
+const showLeaveForm = ref(false);
+const leaveBalance = ref({
+  annual: 10,
+  sick: 30,
+  personal: 5,
+  marriage: 0
+});
+
+const leaveRecords = ref([
+  { type: '年假', startDate: '2024-04-15', endDate: '2024-04-19', days: 5, status: '已通过', statusClass: 'approved' },
+  { type: '事假', startDate: '2024-03-20', endDate: '2024-03-20', days: 1, status: '已通过', statusClass: 'approved' },
+  { type: '病假', startDate: '2024-02-10', endDate: '2024-02-12', days: 3, status: '已通过', statusClass: 'approved' }
+]);
+
+// 培训课程
+const trainingCourses = ref([
+  {
+    icon: '💼',
+    title: '新员工入职培训',
+    desc: '了解公司文化、规章制度、工作流程',
+    hours: 8,
+    progress: 100,
+    bgColor: '#e6f7ff'
+  },
+  { icon: '🔒', title: '信息安全培训', desc: '学习信息安全知识和操作规范', hours: 4, progress: 60, bgColor: '#f6ffed' },
+  {
+    icon: '📊',
+    title: '数据分析基础',
+    desc: '掌握数据分析的基本方法和工具',
+    hours: 16,
+    progress: 35,
+    bgColor: '#fff7e6'
+  },
+  {
+    icon: '🎯',
+    title: '项目管理实战',
+    desc: '学习项目管理最佳实践和方法论',
+    hours: 12,
+    progress: 0,
+    bgColor: '#fff0f0'
+  }
+]);
+
+// 服务大厅
+const serviceCategories = ref([
+  {
+    name: '行政办公',
+    items: [
+      { icon: '📎', name: '用章申请', bgColor: '#e6f7ff' },
+      { icon: '📨', name: '快递收发', bgColor: '#f6ffed' },
+      { icon: '🔑', name: '门禁权限', bgColor: '#fff7e6' },
+      { icon: '🅿️', name: '停车登记', bgColor: '#fff0f0' }
+    ]
+  },
+  {
+    name: 'IT服务',
+    items: [
+      { icon: '💻', name: '电脑领用', bgColor: '#f9f0ff' },
+      { icon: '📶', name: '网络申请', bgColor: '#fff9e6' },
+      { icon: '📱', name: '设备借用', bgColor: '#e6f7ff' },
+      { icon: '🔧', name: '故障报修', bgColor: '#f6ffed' }
+    ]
+  },
+  {
+    name: '人事服务',
+    items: [
+      { icon: '📝', name: '证明申请', bgColor: '#fff7e6' },
+      { icon: '📋', name: '资料更新', bgColor: '#fff0f0' },
+      { icon: '🎓', name: '职称评定', bgColor: '#f9f0ff' },
+      { icon: '📈', name: '绩效考核', bgColor: '#fff9e6' }
+    ]
+  }
+]);
+
+const handleServiceItem = (item: any) => {
+  console.log('点击服务项:', item.name);
+};
+
+// 人力资源
+const hrItems = ref([
+  { icon: '👤', name: '个人信息', desc: '查看和修改个人信息' },
+  { icon: '📞', name: '通讯录', desc: '公司部门及员工通讯录' },
+  { icon: '📁', name: '合同管理', desc: '劳动合同及相关协议' },
+  { icon: '🏥', name: '社保公积金', desc: '社保公积金查询与办理' },
+  { icon: '🎁', name: '员工福利', desc: '福利政策及申请' },
+  { icon: '🏆', name: '荣誉墙', desc: '员工荣誉与表彰' }
+]);
+
+const handleHrItem = (item: any) => {
+  console.log('点击人力资源项:', item.name);
+};
+
+// 通知公告
+const fullNotices = ref([
+  {
+    type: 'important',
+    tagText: '重要',
+    title: '关于2024年度调薪方案的通知',
+    content: '经公司研究决定，现对全体员工进行年度薪资调整，具体方案请查看附件。请各部门于4月25日前完成确认。',
+    department: '人力资源部',
+    publishDate: '2024-04-20'
+  },
+  {
+    type: 'normal',
+    tagText: '公告',
+    title: '公司端午节放假安排',
+    content: '根据国家法定节假日安排，公司端午节放假时间为6月10日至6月12日，共3天。6月13日（周四）正常上班。',
+    department: '行政部',
+    publishDate: '2024-04-18'
+  },
+  {
+    type: 'normal',
+    tagText: '公告',
+    title: '新版OA系统上线通知',
+    content:
+      '新版OA系统已完成测试，将于4月25日正式上线。新版本增加了移动端支持、流程优化等功能，欢迎大家使用并提出宝贵意见。',
+    department: '信息中心',
+    publishDate: '2024-04-15'
+  }
+]);
+
+// 帮助中心
+const helpSearch = ref('');
+const helpCategories = ref([
+  {
+    name: '账号与登录',
+    questions: ['如何修改登录密码？', '忘记密码怎么办？', '如何绑定手机号？']
+  },
+  {
+    name: '考勤相关',
+    questions: ['忘记打卡怎么办？', '如何申请补卡？', '加班如何认定？']
+  },
+  {
+    name: '请假审批',
+    questions: ['请假流程是什么？', '年假如何计算？', '如何取消请假申请？']
+  },
+  {
+    name: '费用报销',
+    questions: ['报销标准是什么？', '如何提交报销单？', '报销多久到账？']
+  }
+]);
+
+// 知识库
+const knowledgeDocs = ref([
+  { title: '公司介绍与企业文化', category: '入职指南', date: '2024-01-01' },
+  { title: '行政办公流程规范', category: '制度文件', date: '2024-02-15' },
+  { title: 'IT设备使用指南', category: '操作手册', date: '2024-03-01' },
+  { title: '财务报销制度', category: '制度文件', date: '2024-03-10' },
+  { title: '绩效考核说明', category: '人力资源', date: '2024-03-15' },
+  { title: '信息安全规范', category: '安全培训', date: '2024-03-20' }
+]);
+
+const openDoc = (doc: any) => {
+  console.log('打开文档:', doc.title);
+};
+
+onMounted(() => {
+  updateTime();
+  timer = setInterval(updateTime, 1000);
+});
+
+onUnmounted(() => {
+  if (timer) {
+    clearInterval(timer);
+  }
+});
+</script>
+
+<template>
   <div class="employee-service-viewer">
     <!-- 头部区域 -->
     <div class="service-header">
@@ -28,8 +400,8 @@
     <!-- 导航栏 -->
     <div class="service-nav">
       <div class="nav-container">
-        <button 
-          v-for="item in navItems" 
+        <button
+          v-for="item in navItems"
           :key="item.key"
           class="nav-item"
           :class="{ active: activeNav === item.key }"
@@ -54,7 +426,8 @@
               <button class="btn-primary">
                 <span>进入服务大厅</span>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                  <polyline points="12 5 19 12 12 19" />
                 </svg>
               </button>
               <button class="btn-secondary">了解新功能</button>
@@ -80,12 +453,16 @@
         <div class="quick-services">
           <h3 class="section-title">快捷服务</h3>
           <div class="service-grid">
-            <div 
-              v-for="(service, index) in quickServices" 
+            <div
+              v-for="(service, index) in quickServices"
               :key="index"
               class="service-card"
+              role="button"
+              tabindex="0"
               @click="handleServiceClick(service)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="service-icon" :style="{ backgroundColor: service.bgColor }">
                 <span>{{ service.icon }}</span>
               </div>
@@ -106,7 +483,11 @@
               <p class="clock-status">{{ clockStatus }}</p>
             </div>
             <div class="clock-actions">
-              <button class="btn-clock" :class="{ 'btn-clock-in': !isClockIn, 'btn-clock-out': isClockIn }" @click="handleClock">
+              <button
+                class="btn-clock"
+                :class="{ 'btn-clock-in': !isClockIn, 'btn-clock-out': isClockIn }"
+                @click="handleClock"
+              >
                 {{ isClockIn ? '下班打卡' : '上班打卡' }}
               </button>
               <p class="clock-time-record">
@@ -121,10 +502,26 @@
         <div class="todo-section">
           <h3 class="section-title">待办事项</h3>
           <div class="todo-list">
-            <div v-for="(todo, index) in pendingTodos" :key="index" class="todo-item" @click="handleTodoClick(todo)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <div class="todo-check" @click.stop="completeTodo(todo.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div
+              v-for="(todo, index) in pendingTodos"
+              :key="index"
+              class="todo-item"
+              role="button"
+              tabindex="0"
+              @click="handleTodoClick(todo)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <div
+                class="todo-check"
+                role="button"
+                tabindex="0"
+                @click.stop="completeTodo(todo.id)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <circle cx="12" cy="12" r="10"/>
+                  <circle cx="12" cy="12" r="10" />
                 </svg>
               </div>
               <div class="todo-content">
@@ -157,9 +554,9 @@
         <div class="content-header">
           <h3>考勤记录</h3>
           <div class="date-range">
-            <input type="date" v-model="attendanceStartDate" />
+            <input v-model="attendanceStartDate" type="date" />
             <span>至</span>
-            <input type="date" v-model="attendanceEndDate" />
+            <input v-model="attendanceEndDate" type="date" />
             <button class="btn-query">查询</button>
           </div>
         </div>
@@ -167,7 +564,7 @@
           <div class="summary-card">
             <div class="summary-icon normal">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <polyline points="20 6 9 17 4 12"/>
+                <polyline points="20 6 9 17 4 12" />
               </svg>
             </div>
             <div class="summary-info">
@@ -178,7 +575,8 @@
           <div class="summary-card">
             <div class="summary-icon late">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
               </svg>
             </div>
             <div class="summary-info">
@@ -189,7 +587,8 @@
           <div class="summary-card">
             <div class="summary-icon early">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
               </svg>
             </div>
             <div class="summary-info">
@@ -200,7 +599,9 @@
           <div class="summary-card">
             <div class="summary-icon absent">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+                <circle cx="12" cy="12" r="10" />
+                <line x1="15" y1="9" x2="9" y2="15" />
+                <line x1="9" y1="9" x2="15" y2="15" />
               </svg>
             </div>
             <div class="summary-info">
@@ -226,7 +627,9 @@
                 <td>{{ record.checkIn }}</td>
                 <td>{{ record.checkOut }}</td>
                 <td>{{ record.workHours }}</td>
-                <td><span class="status-tag" :class="record.statusClass">{{ record.status }}</span></td>
+                <td>
+                  <span class="status-tag" :class="record.statusClass">{{ record.status }}</span>
+                </td>
               </tr>
             </tbody>
           </table>
@@ -316,7 +719,8 @@
           <h3>请假申请</h3>
           <button class="btn-primary" @click="showLeaveForm = true">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
             </svg>
             新建申请
           </button>
@@ -361,7 +765,9 @@
                   <td>{{ record.startDate }}</td>
                   <td>{{ record.endDate }}</td>
                   <td>{{ record.days }}天</td>
-                  <td><span class="status-tag" :class="record.statusClass">{{ record.status }}</span></td>
+                  <td>
+                    <span class="status-tag" :class="record.statusClass">{{ record.status }}</span>
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -406,7 +812,16 @@
           <div v-for="(category, index) in serviceCategories" :key="index" class="category-section">
             <h4 class="category-title">{{ category.name }}</h4>
             <div class="category-items">
-              <div v-for="item in category.items" :key="item.name" class="hall-item" @click="handleServiceItem(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              <div
+                v-for="item in category.items"
+                :key="item.name"
+                class="hall-item"
+                role="button"
+                tabindex="0"
+                @click="handleServiceItem(item)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <div class="item-icon" :style="{ backgroundColor: item.bgColor }">
                   <span>{{ item.icon }}</span>
                 </div>
@@ -423,7 +838,16 @@
           <h3>人力资源</h3>
         </div>
         <div class="hr-grid">
-          <div v-for="(item, index) in hrItems" :key="index" class="hr-card" @click="handleHrItem(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <div
+            v-for="(item, index) in hrItems"
+            :key="index"
+            class="hr-card"
+            role="button"
+            tabindex="0"
+            @click="handleHrItem(item)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="hr-icon">
               <span>{{ item.icon }}</span>
             </div>
@@ -461,7 +885,7 @@
           <h3>帮助中心</h3>
         </div>
         <div class="help-search">
-          <input type="text" placeholder="搜索帮助内容..." v-model="helpSearch" />
+          <input v-model="helpSearch" type="text" placeholder="搜索帮助内容..." />
           <button class="btn-search">搜索</button>
         </div>
         <div class="help-categories">
@@ -482,11 +906,20 @@
           <h3>知识库</h3>
         </div>
         <div class="knowledge-grid">
-          <div v-for="(doc, index) in knowledgeDocs" :key="index" class="knowledge-card" @click="openDoc(doc)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <div
+            v-for="(doc, index) in knowledgeDocs"
+            :key="index"
+            class="knowledge-card"
+            role="button"
+            tabindex="0"
+            @click="openDoc(doc)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="doc-icon">
               <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                <polyline points="14 2 14 8 20 8"/>
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
               </svg>
             </div>
             <div class="doc-info">
@@ -499,281 +932,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
-
-function formatNumber(value: number | undefined | null): string {
-  if (value === undefined || value === null) return '-';
-  return value.toLocaleString();
-}
-
-// 用户信息
-const userName = ref('张经理')
-const userRole = ref('技术研发部 - 高级工程师')
-
-// 当前时间
-const currentTime = ref('')
-const currentDate = ref('')
-let timer: any = null
-
-const updateTime = () => {
-  const now = new Date()
-  currentTime.value = now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-  currentDate.value = now.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' })
-}
-
-// 问候语
-const greeting = computed(() => {
-  const hour = new Date().getHours()
-  if (hour < 12) return '上午好'
-  if (hour < 18) return '下午好'
-  return '晚上好'
-})
-
-// 导航
-const navItems = [
-  { key: 'home', label: '首页', icon: '🏠' },
-  { key: 'attendance', label: '考勤', icon: '⏰' },
-  { key: 'salary', label: '薪资', icon: '💰' },
-  { key: 'leave', label: '请假', icon: '📝' },
-  { key: 'training', label: '培训', icon: '🎓' },
-  { key: 'service', label: '服务大厅', icon: '🏛️' },
-  { key: 'hr', label: '人力资源', icon: '👥' },
-  { key: 'notice', label: '通知', icon: '📢' },
-  { key: 'help', label: '帮助', icon: '❓' },
-  { key: 'knowledge', label: '知识库', icon: '📚' }
-]
-const activeNav = ref('home')
-
-// 统计数据
-const stats = ref({
-  pendingTasks: 5,
-  notifications: 3,
-  leaveDays: 12
-})
-
-// 快捷服务
-const quickServices = [
-  { icon: '📋', name: '费用报销', desc: '提交各类费用报销申请', bgColor: '#e6f7ff' },
-  { icon: '📧', name: '证明申请', desc: '在职证明、收入证明等', bgColor: '#f6ffed' },
-  { icon: '💳', name: '工资查询', desc: '查看工资条及明细', bgColor: '#fff7e6' },
-  { icon: '📦', name: '物品领用', desc: '办公用品、福利物资领用', bgColor: '#fff0f0' },
-  { icon: '🔧', name: '设备报修', desc: '办公设备故障报修', bgColor: '#f9f0ff' },
-  { icon: '🚗', name: '公务用车', desc: '公务出行用车申请', bgColor: '#fff9e6' }
-]
-
-const handleServiceClick = (service: any) => {
-  console.log('点击服务:', service.name)
-}
-
-// 考勤打卡
-const isClockIn = ref(false)
-const clockStatus = computed(() => isClockIn.value ? '已上班打卡' : '未上班打卡')
-const clockRecords = ref({
-  checkIn: '--:--',
-  checkOut: '--:--'
-})
-
-const handleClock = () => {
-  const now = new Date()
-  const time = now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
-  
-  if (!isClockIn.value) {
-    clockRecords.value.checkIn = time
-    isClockIn.value = true
-    console.log('上班打卡成功:', time)
-  } else {
-    clockRecords.value.checkOut = time
-    isClockIn.value = false
-    console.log('下班打卡成功:', time)
-  }
-}
-
-// 待办事项
-const pendingTodos = ref([
-  { id: 1, title: '完成季度工作报告', type: '工作任务', deadline: '今天 18:00', priority: 'high', priorityText: '紧急' },
-  { id: 2, title: '审批部门请假申请（3份）', type: '审批流程', deadline: '今天 17:00', priority: 'medium', priorityText: '重要' },
-  { id: 3, title: '参加项目评审会议', type: '会议通知', deadline: '明天 10:00', priority: 'medium', priorityText: '重要' },
-  { id: 4, title: '更新系统用户权限', type: '系统维护', deadline: '明天 12:00', priority: 'low', priorityText: '普通' }
-])
-
-const completeTodo = (id: number) => {
-  pendingTodos.value = pendingTodos.value.filter(t => t.id !== id)
-}
-
-const handleTodoClick = (todo: any) => {
-  console.log('点击待办:', todo.title)
-}
-
-// 公告通知
-const notices = ref([
-  { type: 'important', tagText: '重要', title: '关于2024年度调薪方案的通知', date: '2024-04-20' },
-  { type: 'normal', tagText: '公告', title: '公司端午节放假安排', date: '2024-04-18' },
-  { type: 'normal', tagText: '公告', title: '新版OA系统上线通知', date: '2024-04-15' },
-  { type: 'normal', tagText: '公告', title: '员工体检安排通知', date: '2024-04-10' }
-])
-
-// 考勤记录
-const attendanceStartDate = ref('')
-const attendanceEndDate = ref('')
-const attendanceStats = ref({
-  normal: 18,
-  late: 1,
-  early: 0,
-  absent: 0
-})
-
-const attendanceRecords = ref([
-  { date: '2024-04-23', checkIn: '08:55', checkOut: '18:10', workHours: '9h 15m', status: '正常', statusClass: 'normal' },
-  { date: '2024-04-22', checkIn: '08:58', checkOut: '18:05', workHours: '9h 7m', status: '正常', statusClass: 'normal' },
-  { date: '2024-04-21', checkIn: '09:12', checkOut: '18:00', workHours: '8h 48m', status: '迟到', statusClass: 'late' },
-  { date: '2024-04-20', checkIn: '08:50', checkOut: '17:30', workHours: '8h 40m', status: '早退', statusClass: 'early' },
-  { date: '2024-04-19', checkIn: '08:52', checkOut: '18:08', workHours: '9h 16m', status: '正常', statusClass: 'normal' }
-])
-
-// 薪资数据
-const selectedMonth = ref('2024-04')
-const salaryData = ref({
-  baseSalary: 15000,
-  positionSalary: 5000,
-  bonus: 3000,
-  overtimePay: 1500,
-  totalIncome: 24500,
-  pension: 1800,
-  medical: 600,
-  unemployment: 150,
-  housingFund: 1800,
-  tax: 2200,
-  totalDeduction: 6550,
-  actualSalary: 17950
-})
-
-// 请假
-const showLeaveForm = ref(false)
-const leaveBalance = ref({
-  annual: 10,
-  sick: 30,
-  personal: 5,
-  marriage: 0
-})
-
-const leaveRecords = ref([
-  { type: '年假', startDate: '2024-04-15', endDate: '2024-04-19', days: 5, status: '已通过', statusClass: 'approved' },
-  { type: '事假', startDate: '2024-03-20', endDate: '2024-03-20', days: 1, status: '已通过', statusClass: 'approved' },
-  { type: '病假', startDate: '2024-02-10', endDate: '2024-02-12', days: 3, status: '已通过', statusClass: 'approved' }
-])
-
-// 培训课程
-const trainingCourses = ref([
-  { icon: '💼', title: '新员工入职培训', desc: '了解公司文化、规章制度、工作流程', hours: 8, progress: 100, bgColor: '#e6f7ff' },
-  { icon: '🔒', title: '信息安全培训', desc: '学习信息安全知识和操作规范', hours: 4, progress: 60, bgColor: '#f6ffed' },
-  { icon: '📊', title: '数据分析基础', desc: '掌握数据分析的基本方法和工具', hours: 16, progress: 35, bgColor: '#fff7e6' },
-  { icon: '🎯', title: '项目管理实战', desc: '学习项目管理最佳实践和方法论', hours: 12, progress: 0, bgColor: '#fff0f0' }
-])
-
-// 服务大厅
-const serviceCategories = ref([
-  {
-    name: '行政办公',
-    items: [
-      { icon: '📎', name: '用章申请', bgColor: '#e6f7ff' },
-      { icon: '📨', name: '快递收发', bgColor: '#f6ffed' },
-      { icon: '🔑', name: '门禁权限', bgColor: '#fff7e6' },
-      { icon: '🅿️', name: '停车登记', bgColor: '#fff0f0' }
-    ]
-  },
-  {
-    name: 'IT服务',
-    items: [
-      { icon: '💻', name: '电脑领用', bgColor: '#f9f0ff' },
-      { icon: '📶', name: '网络申请', bgColor: '#fff9e6' },
-      { icon: '📱', name: '设备借用', bgColor: '#e6f7ff' },
-      { icon: '🔧', name: '故障报修', bgColor: '#f6ffed' }
-    ]
-  },
-  {
-    name: '人事服务',
-    items: [
-      { icon: '📝', name: '证明申请', bgColor: '#fff7e6' },
-      { icon: '📋', name: '资料更新', bgColor: '#fff0f0' },
-      { icon: '🎓', name: '职称评定', bgColor: '#f9f0ff' },
-      { icon: '📈', name: '绩效考核', bgColor: '#fff9e6' }
-    ]
-  }
-])
-
-const handleServiceItem = (item: any) => {
-  console.log('点击服务项:', item.name)
-}
-
-// 人力资源
-const hrItems = ref([
-  { icon: '👤', name: '个人信息', desc: '查看和修改个人信息' },
-  { icon: '📞', name: '通讯录', desc: '公司部门及员工通讯录' },
-  { icon: '📁', name: '合同管理', desc: '劳动合同及相关协议' },
-  { icon: '🏥', name: '社保公积金', desc: '社保公积金查询与办理' },
-  { icon: '🎁', name: '员工福利', desc: '福利政策及申请' },
-  { icon: '🏆', name: '荣誉墙', desc: '员工荣誉与表彰' }
-])
-
-const handleHrItem = (item: any) => {
-  console.log('点击人力资源项:', item.name)
-}
-
-// 通知公告
-const fullNotices = ref([
-  { type: 'important', tagText: '重要', title: '关于2024年度调薪方案的通知', content: '经公司研究决定，现对全体员工进行年度薪资调整，具体方案请查看附件。请各部门于4月25日前完成确认。', department: '人力资源部', publishDate: '2024-04-20' },
-  { type: 'normal', tagText: '公告', title: '公司端午节放假安排', content: '根据国家法定节假日安排，公司端午节放假时间为6月10日至6月12日，共3天。6月13日（周四）正常上班。', department: '行政部', publishDate: '2024-04-18' },
-  { type: 'normal', tagText: '公告', title: '新版OA系统上线通知', content: '新版OA系统已完成测试，将于4月25日正式上线。新版本增加了移动端支持、流程优化等功能，欢迎大家使用并提出宝贵意见。', department: '信息中心', publishDate: '2024-04-15' }
-])
-
-// 帮助中心
-const helpSearch = ref('')
-const helpCategories = ref([
-  {
-    name: '账号与登录',
-    questions: ['如何修改登录密码？', '忘记密码怎么办？', '如何绑定手机号？']
-  },
-  {
-    name: '考勤相关',
-    questions: ['忘记打卡怎么办？', '如何申请补卡？', '加班如何认定？']
-  },
-  {
-    name: '请假审批',
-    questions: ['请假流程是什么？', '年假如何计算？', '如何取消请假申请？']
-  },
-  {
-    name: '费用报销',
-    questions: ['报销标准是什么？', '如何提交报销单？', '报销多久到账？']
-  }
-])
-
-// 知识库
-const knowledgeDocs = ref([
-  { title: '公司介绍与企业文化', category: '入职指南', date: '2024-01-01' },
-  { title: '行政办公流程规范', category: '制度文件', date: '2024-02-15' },
-  { title: 'IT设备使用指南', category: '操作手册', date: '2024-03-01' },
-  { title: '财务报销制度', category: '制度文件', date: '2024-03-10' },
-  { title: '绩效考核说明', category: '人力资源', date: '2024-03-15' },
-  { title: '信息安全规范', category: '安全培训', date: '2024-03-20' }
-])
-
-const openDoc = (doc: any) => {
-  console.log('打开文档:', doc.title)
-}
-
-onMounted(() => {
-  updateTime()
-  timer = setInterval(updateTime, 1000)
-})
-
-onUnmounted(() => {
-  if (timer) {
-    clearInterval(timer)
-  }
-})
-</script>
 
 <style lang="scss" scoped>
 .employee-service-viewer {
@@ -826,12 +984,12 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  
+
   .current-date {
     font-size: 13px;
     color: #666;
   }
-  
+
   .current-time {
     font-size: 18px;
     font-weight: 600;
@@ -856,13 +1014,13 @@ onUnmounted(() => {
 .user-info {
   display: flex;
   flex-direction: column;
-  
+
   .user-name {
     font-size: 14px;
     font-weight: 500;
     color: #333;
   }
-  
+
   .user-role {
     font-size: 12px;
     color: #999;
@@ -897,11 +1055,11 @@ onUnmounted(() => {
   white-space: nowrap;
   border-bottom: 2px solid transparent;
   transition: all 0.2s;
-  
+
   &:hover {
     color: #667eea;
   }
-  
+
   &.active {
     color: #667eea;
     border-bottom-color: #667eea;
@@ -965,7 +1123,7 @@ onUnmounted(() => {
   font-size: 14px;
   cursor: pointer;
   transition: all 0.2s;
-  
+
   &:hover {
     transform: translateY(-2px);
     box-shadow: 0 4px 16px rgba(102, 126, 234, 0.4);
@@ -979,7 +1137,7 @@ onUnmounted(() => {
   border: 1px solid #667eea;
   font-size: 14px;
   cursor: pointer;
-  
+
   &:hover {
     background: #f5f0ff;
   }
@@ -992,7 +1150,7 @@ onUnmounted(() => {
 
 .stat-item {
   text-align: center;
-  
+
   .stat-value {
     display: block;
     font-size: 32px;
@@ -1000,7 +1158,7 @@ onUnmounted(() => {
     color: #667eea;
     margin-bottom: 4px;
   }
-  
+
   .stat-label {
     font-size: 13px;
     color: #999;
@@ -1039,7 +1197,7 @@ onUnmounted(() => {
   background: #fafafa;
   cursor: pointer;
   transition: all 0.2s;
-  
+
   &:hover {
     transform: translateY(-4px);
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
@@ -1084,13 +1242,13 @@ onUnmounted(() => {
 
 .clock-info {
   color: #fff;
-  
+
   .clock-time {
     font-size: 36px;
     font-weight: 600;
     margin-bottom: 8px;
   }
-  
+
   .clock-status {
     font-size: 14px;
     opacity: 0.9;
@@ -1104,21 +1262,21 @@ onUnmounted(() => {
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s;
-  
+
   &.btn-clock-in {
     background: #fff;
     color: #667eea;
-    
+
     &:hover {
       transform: scale(1.05);
       box-shadow: 0 4px 16px rgba(255, 255, 255, 0.3);
     }
   }
-  
+
   &.btn-clock-out {
     background: rgba(255, 255, 255, 0.2);
     color: #fff;
-    
+
     &:hover {
       background: rgba(255, 255, 255, 0.3);
     }
@@ -1155,7 +1313,7 @@ onUnmounted(() => {
   background: #fafafa;
   cursor: pointer;
   transition: all 0.2s;
-  
+
   &:hover {
     background: #f0f0f0;
   }
@@ -1164,7 +1322,7 @@ onUnmounted(() => {
 .todo-check {
   color: #d9d9d9;
   cursor: pointer;
-  
+
   &:hover {
     color: #52c41a;
   }
@@ -1194,17 +1352,17 @@ onUnmounted(() => {
 .todo-priority {
   padding: 4px 10px;
   font-size: 12px;
-  
+
   &.high {
     background: #fff1f0;
     color: #f5222d;
   }
-  
+
   &.medium {
     background: #fff7e6;
     color: #fa8c16;
   }
-  
+
   &.low {
     background: #f5f5f5;
     color: #999;
@@ -1235,12 +1393,12 @@ onUnmounted(() => {
 .notice-tag {
   padding: 4px 8px;
   font-size: 12px;
-  
+
   &.important {
     background: #fff1f0;
     color: #f5222d;
   }
-  
+
   &.normal {
     background: #f5f5f5;
     color: #666;
@@ -1264,7 +1422,7 @@ onUnmounted(() => {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 24px;
-  
+
   h3 {
     font-size: 20px;
     font-weight: 600;
@@ -1280,7 +1438,7 @@ onUnmounted(() => {
   border-radius: 6px;
   font-size: 14px;
   cursor: pointer;
-  
+
   &:hover {
     background: #f5f0ff;
   }
@@ -1292,7 +1450,7 @@ onUnmounted(() => {
     display: flex;
     align-items: center;
     gap: 12px;
-    
+
     input {
       padding: 8px 12px;
       border: none;
@@ -1326,11 +1484,23 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  
-  &.normal { background: #f6ffed; color: #52c41a; }
-  &.late { background: #fff7e6; color: #fa8c16; }
-  &.early { background: #fff7e6; color: #fa8c16; }
-  &.absent { background: #fff1f0; color: #f5222d; }
+
+  &.normal {
+    background: #f6ffed;
+    color: #52c41a;
+  }
+  &.late {
+    background: #fff7e6;
+    color: #fa8c16;
+  }
+  &.early {
+    background: #fff7e6;
+    color: #fa8c16;
+  }
+  &.absent {
+    background: #fff1f0;
+    color: #f5222d;
+  }
 }
 
 .summary-info {
@@ -1339,7 +1509,7 @@ onUnmounted(() => {
     font-weight: 600;
     color: #333;
   }
-  
+
   .summary-label {
     font-size: 13px;
     color: #999;
@@ -1351,23 +1521,24 @@ onUnmounted(() => {
   border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-  
+
   table {
     width: 100%;
     border-collapse: collapse;
-    
-    th, td {
+
+    th,
+    td {
       padding: 14px 20px;
       text-align: left;
       border-bottom: 1px solid #f0f0f0;
     }
-    
+
     th {
       background: #fafafa;
       font-size: 13px;
       color: #666;
     }
-    
+
     td {
       font-size: 14px;
       color: #333;
@@ -1380,11 +1551,23 @@ onUnmounted(() => {
   padding: 4px 10px;
   border-radius: 4px;
   font-size: 12px;
-  
-  &.normal { background: #f6ffed; color: #52c41a; }
-  &.late { background: #fff7e6; color: #fa8c16; }
-  &.early { background: #fff7e6; color: #fa8c16; }
-  &.approved { background: #f6ffed; color: #52c41a; }
+
+  &.normal {
+    background: #f6ffed;
+    color: #52c41a;
+  }
+  &.late {
+    background: #fff7e6;
+    color: #fa8c16;
+  }
+  &.early {
+    background: #fff7e6;
+    color: #fa8c16;
+  }
+  &.approved {
+    background: #f6ffed;
+    color: #52c41a;
+  }
 }
 
 /* 薪资内容 */
@@ -1413,11 +1596,11 @@ onUnmounted(() => {
   padding: 20px 24px;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: #fff;
-  
+
   .salary-month-label {
     font-size: 16px;
   }
-  
+
   .salary-status {
     padding: 4px 12px;
     background: rgba(255, 255, 255, 0.2);
@@ -1430,14 +1613,14 @@ onUnmounted(() => {
   text-align: center;
   padding: 32px;
   border-bottom: 1px solid #f0f0f0;
-  
+
   .amount-label {
     display: block;
     font-size: 14px;
     color: #999;
     margin-bottom: 8px;
   }
-  
+
   .amount-value {
     font-size: 40px;
     font-weight: 700;
@@ -1467,21 +1650,21 @@ onUnmounted(() => {
   justify-content: space-between;
   padding: 10px 0;
   font-size: 14px;
-  
+
   .detail-label {
     color: #666;
   }
-  
+
   .detail-value {
     color: #333;
   }
-  
+
   &.highlight {
     border-top: 1px dashed #f0f0f0;
     margin-top: 8px;
     padding-top: 16px;
     font-weight: 600;
-    
+
     .detail-value {
       color: #f5222d;
     }
@@ -1503,7 +1686,7 @@ onUnmounted(() => {
   padding: 24px;
   margin-bottom: 24px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-  
+
   h4 {
     font-size: 16px;
     color: #333;
@@ -1522,7 +1705,7 @@ onUnmounted(() => {
   padding: 20px;
   background: #fafafa;
   border-radius: 12px;
-  
+
   .balance-value {
     display: block;
     font-size: 28px;
@@ -1530,7 +1713,7 @@ onUnmounted(() => {
     color: #667eea;
     margin-bottom: 4px;
   }
-  
+
   .balance-label {
     font-size: 13px;
     color: #999;
@@ -1542,7 +1725,7 @@ onUnmounted(() => {
   border-radius: 16px;
   padding: 24px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-  
+
   h4 {
     font-size: 16px;
     color: #333;
@@ -1554,19 +1737,20 @@ onUnmounted(() => {
   table {
     width: 100%;
     border-collapse: collapse;
-    
-    th, td {
+
+    th,
+    td {
       padding: 12px 16px;
       text-align: left;
       border-bottom: 1px solid #f0f0f0;
     }
-    
+
     th {
       background: #fafafa;
       font-size: 13px;
       color: #666;
     }
-    
+
     td {
       font-size: 14px;
       color: #333;
@@ -1575,7 +1759,8 @@ onUnmounted(() => {
 }
 
 /* 培训内容 */
-.training-content {}
+.training-content {
+}
 
 .training-grid {
   display: grid;
@@ -1596,7 +1781,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  
+
   .course-icon {
     font-size: 48px;
   }
@@ -1625,12 +1810,12 @@ onUnmounted(() => {
   align-items: center;
   gap: 16px;
   margin-bottom: 16px;
-  
+
   .course-hours {
     font-size: 12px;
     color: #999;
   }
-  
+
   .course-progress {
     flex: 1;
     font-size: 12px;
@@ -1647,7 +1832,7 @@ onUnmounted(() => {
   background: #f0f0f0;
   border-radius: 3px;
   overflow: hidden;
-  
+
   .progress-fill {
     height: 100%;
     background: linear-gradient(90deg, #667eea, #764ba2);
@@ -1664,14 +1849,15 @@ onUnmounted(() => {
   border-radius: 6px;
   font-size: 14px;
   cursor: pointer;
-  
+
   &:hover {
     opacity: 0.9;
   }
 }
 
 /* 服务大厅内容 */
-.service-hall-content {}
+.service-hall-content {
+}
 
 .hall-categories {
   display: flex;
@@ -1711,7 +1897,7 @@ onUnmounted(() => {
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.2s;
-  
+
   &:hover {
     transform: translateY(-4px);
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
@@ -1734,7 +1920,8 @@ onUnmounted(() => {
 }
 
 /* 人力资源内容 */
-.hr-content {}
+.hr-content {
+}
 
 .hr-grid {
   display: grid;
@@ -1752,7 +1939,7 @@ onUnmounted(() => {
   cursor: pointer;
   transition: all 0.2s;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-  
+
   &:hover {
     transform: translateY(-4px);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
@@ -1783,7 +1970,8 @@ onUnmounted(() => {
 }
 
 /* 通知公告内容 */
-.notice-content {}
+.notice-content {
+}
 
 .notice-full-list {
   display: flex;
@@ -1805,12 +1993,12 @@ onUnmounted(() => {
   border-radius: 6px;
   font-size: 12px;
   height: fit-content;
-  
+
   &.important {
     background: #fff1f0;
     color: #f5222d;
   }
-  
+
   &.normal {
     background: #f5f5f5;
     color: #666;
@@ -1843,13 +2031,14 @@ onUnmounted(() => {
 }
 
 /* 帮助中心内容 */
-.help-content {}
+.help-content {
+}
 
 .help-search {
   display: flex;
   gap: 12px;
   margin-bottom: 24px;
-  
+
   input {
     flex: 1;
     padding: 12px 16px;
@@ -1858,7 +2047,7 @@ onUnmounted(() => {
     border-radius: 8px;
     font-size: 14px;
   }
-  
+
   .btn-search {
     padding: 12px 24px;
     background: #fff;
@@ -1881,7 +2070,7 @@ onUnmounted(() => {
   border-radius: 12px;
   padding: 20px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-  
+
   h4 {
     font-size: 15px;
     color: #333;
@@ -1902,7 +2091,7 @@ onUnmounted(() => {
   font-size: 13px;
   color: #666;
   cursor: pointer;
-  
+
   &:hover {
     background: #f0f0f0;
     color: #667eea;
@@ -1910,7 +2099,8 @@ onUnmounted(() => {
 }
 
 /* 知识库内容 */
-.knowledge-content {}
+.knowledge-content {
+}
 
 .knowledge-grid {
   display: grid;
@@ -1928,7 +2118,7 @@ onUnmounted(() => {
   cursor: pointer;
   transition: all 0.2s;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-  
+
   &:hover {
     transform: translateY(-4px);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);

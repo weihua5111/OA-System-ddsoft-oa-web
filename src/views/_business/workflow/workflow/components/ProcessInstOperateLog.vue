@@ -1,20 +1,30 @@
-/**
- * 流程实例操作日志组件
- * @author chenweihua
- * @description 展示流程实例的操作日志记录，使用时间线形式呈现
- */
+/** * 流程实例操作日志组件 * @author chenweihua * @description 展示流程实例的操作日志记录，使用时间线形式呈现 */
 <script setup lang="ts">
-import { ref, watch, computed, onMounted } from 'vue';
-import { NDrawer, NDrawerContent, NTimeline, NTimelineItem, NEmpty, NSpin, NTag, NIcon, NDataTable, useMessage } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
+import { computed, onMounted, ref, watch } from 'vue';
 import {
-  TimeOutline,
-  CheckmarkCircleOutline
-} from '@vicons/ionicons5';
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NIcon,
+  NSpin,
+  NTag,
+  NTimeline,
+  NTimelineItem,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import { CheckmarkCircleOutline, TimeOutline } from '@vicons/ionicons5';
 import { fetchInstOperateLogList } from '@/service/api/workflow/index';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  /** 更新绑定值 */
+  (e: 'update:visible', value: boolean): void;
+  /** 关闭抽屉 */
+  (e: 'close'): void;
+}>();
 
 defineOptions({
   name: 'ProcessInstOperateLog'
@@ -31,8 +41,6 @@ interface Props {
   stepId?: string;
 }
 
-const props = defineProps<Props>();
-
 // 20260723-修复：template 里用 :show="drawerVisible"（computed）替代不存在的局部变量 visible
 const drawerVisible = computed(() => props.visible);
 const drawerLoading = ref(false);
@@ -41,13 +49,6 @@ const drawerLogList = ref<OperateLogItem[]>([]);
 // 供 template 使用（Vue3 script setup 中 ref 在 template 直接用名字，不需 .value）
 const loading = drawerLoading;
 const logList = drawerLogList;
-
-const emit = defineEmits<{
-  /** 更新绑定值 */
-  (e: 'update:visible', value: boolean): void;
-  /** 关闭抽屉 */
-  (e: 'close'): void;
-}>();
 
 // 操作日志项接口（对齐后端 OperateLogVO）
 interface OperateLogItem {
@@ -83,7 +84,7 @@ const drawerTitle = computed(() => `${props.name || '流程实例'}操作日志`
 /** 监听visible变化，打开时加载数据 */
 watch(
   () => props.visible,
-  async (newVal) => {
+  async newVal => {
     if (newVal && props.instId) {
       try {
         await loadLogList();
@@ -118,9 +119,9 @@ async function loadLogList() {
     // 20260801-新方案：先尝试原生 fetch 直接打到 vite proxy，避免 axios 卡死问题
     const token = localStorage.getItem('Authorization') || '';
     const baseURL = (import.meta.env.VITE_APP_BASE_API as string) || '/dev-api';
-    const url = `${baseURL}/workflow/process/getInstOperateLogList?instId=${encodeURIComponent(props.instId || '')}`
-      + (props.stepId ? `&stepId=${encodeURIComponent(props.stepId)}` : '')
-      + '&pageNum=1&pageSize=50';
+    const url = `${baseURL}/workflow/process/getInstOperateLogList?instId=${encodeURIComponent(props.instId || '')}${
+      props.stepId ? `&stepId=${encodeURIComponent(props.stepId)}` : ''
+    }&pageNum=1&pageSize=50`;
 
     try {
       const r = await fetch(url, { headers: { Authorization: token } });
@@ -133,7 +134,7 @@ async function loadLogList() {
       if (json && json.code === 200 && json.data) {
         res = json.data;
       } else {
-        throw new Error('fetch 业务失败: ' + JSON.stringify(json).substring(0, 200));
+        throw new Error(`fetch 业务失败: ${JSON.stringify(json).substring(0, 200)}`);
       }
     } catch (fetchErr) {
       console.warn('[ProcessInstOperateLog] fetch 失败，回退 axios:', fetchErr);
@@ -170,8 +171,7 @@ async function loadLogList() {
       // 情况5: { data: [...] }
       else if ((res as any).data && Array.isArray((res as any).data)) {
         records = (res as any).data;
-      }
-      else {
+      } else {
         console.error('[ProcessInstOperateLog] 未命中任何分支！响应 keys=', Object.keys(res));
       }
     } else {
@@ -179,7 +179,7 @@ async function loadLogList() {
     }
 
     // 将后端字段转换为前端期望的字段
-    logList.value = records.map((item) => {
+    logList.value = records.map(item => {
       // 20260728-新增：从 extraData 中还原 saveSource（'manual' / 'auto'）给模板使用，
       // 用于在日志面板上以小标签显示"暂存 / 自动保存"。
       let parsedSaveSource: string | undefined;
@@ -192,19 +192,19 @@ async function loadLogList() {
         }
       }
       return {
-      id: item.id || item.logId,
-      instId: item.processInstanceId,
-      stepId: item.stepInstanceId,
-      content: item.operateContent || item.comment || item.action || '',
-      userName: item.operatorName || item.operator || item.createBy || '',
-      createBy: item.createBy || item.operatorName || '',
-      date: item.operateTime || item.date || item.createDate || '',
-      status: item.status || (item.bold ? 'end' : ''),
-      bold: item.bold || false,
-      extraData: item.extraData,
-      // 20260728-新增：原始 operateType + 派生 saveSource 标签
-      operateType: item.operateType || item.action || '',
-      saveSource: parsedSaveSource
+        id: item.id || item.logId,
+        instId: item.processInstanceId,
+        stepId: item.stepInstanceId,
+        content: item.operateContent || item.comment || item.action || '',
+        userName: item.operatorName || item.operator || item.createBy || '',
+        createBy: item.createBy || item.operatorName || '',
+        date: item.operateTime || item.date || item.createDate || '',
+        status: item.status || (item.bold ? 'end' : ''),
+        bold: item.bold || false,
+        extraData: item.extraData,
+        // 20260728-新增：原始 operateType + 派生 saveSource 标签
+        operateType: item.operateType || item.action || '',
+        saveSource: parsedSaveSource
       };
     });
   } catch (error) {
@@ -323,14 +323,17 @@ function renderExtraDataHtml(extraDataStr?: string): string {
       // 20260801-新增：后端返回的"大字段"渲染时只显示字段名 + 简述（如 "Array(8)"），
       // 避免日志面板被巨型 JSON 撑爆。
       if (f.large) {
-        const beforeSummary = (f.before == null || f.before === '') ? '空' : f.before;
-        const afterSummary = (f.after == null || f.after === '') ? '空' : f.after;
-        const change = (f.before && f.after)
-          ? `<span class="log-large-val">${beforeSummary}</span> → <span class="log-large-val">${afterSummary}</span>（已省略详情）`
-          : (f.before
+        const beforeSummary = f.before == null || f.before === '' ? '空' : f.before;
+        const afterSummary = f.after == null || f.after === '' ? '空' : f.after;
+        const change =
+          f.before && f.after
+            ? `<span class="log-large-val">${beforeSummary}</span> → <span class="log-large-val">${afterSummary}</span>（已省略详情）`
+            : f.before
               ? `<span class="log-large-val">${beforeSummary}</span> <span class="log-del-tag">(已清空)</span>`
-              : `<span class="log-large-val">${afterSummary}</span> <span class="log-add-tag">(新增)</span>`);
-        parts.push(`<div class="log-detail-row"><span class="log-field-label">${f.label || f.field}:</span> ${change}</div>`);
+              : `<span class="log-large-val">${afterSummary}</span> <span class="log-add-tag">(新增)</span>`;
+        parts.push(
+          `<div class="log-detail-row"><span class="log-field-label">${f.label || f.field}:</span> ${change}</div>`
+        );
         continue;
       }
       const safeBefore = f.before == null ? '' : truncateForLog(String(f.before));
@@ -340,7 +343,9 @@ function renderExtraDataHtml(extraDataStr?: string): string {
           ? `<span class="log-old-val">${safeBefore}</span> → <span class="log-new-val">${safeAfter}</span>`
           : `<span class="log-del-val">${safeBefore}</span> <span class="log-del-tag">(已清空)</span>`
         : `<span class="log-add-val">${safeAfter}</span> <span class="log-add-tag">(新增)</span>`;
-      parts.push(`<div class="log-detail-row"><span class="log-field-label">${f.label || f.field}:</span> ${change}</div>`);
+      parts.push(
+        `<div class="log-detail-row"><span class="log-field-label">${f.label || f.field}:</span> ${change}</div>`
+      );
     }
     parts.push('</div>');
   }
@@ -351,10 +356,14 @@ function renderExtraDataHtml(extraDataStr?: string): string {
     const removed = atts.filter(a => a.before && !a.after);
     parts.push('<div class="log-detail-section"><div class="log-detail-title">附件变更</div>');
     if (added.length) {
-      parts.push(`<div class="log-detail-row"><span class="log-add-tag">+ 上传:</span> ${added.map(a => a.name).join('、')}</div>`);
+      parts.push(
+        `<div class="log-detail-row"><span class="log-add-tag">+ 上传:</span> ${added.map(a => a.name).join('、')}</div>`
+      );
     }
     if (removed.length) {
-      parts.push(`<div class="log-detail-row"><span class="log-del-tag">- 删除:</span> ${removed.map(a => a.name).join('、')}</div>`);
+      parts.push(
+        `<div class="log-detail-row"><span class="log-del-tag">- 删除:</span> ${removed.map(a => a.name).join('、')}</div>`
+      );
     }
     parts.push('</div>');
   }
@@ -369,7 +378,9 @@ function renderExtraDataHtml(extraDataStr?: string): string {
           ? `<span class="log-old-val">${safeBefore}</span> → <span class="log-new-val">${safeAfter}</span>`
           : `<span class="log-del-val">${safeBefore}</span> <span class="log-del-tag">(已清空)</span>`
         : `<span class="log-add-val">${safeAfter}</span> <span class="log-add-tag">(新增)</span>`;
-      parts.push(`<div class="log-detail-section"><div class="log-detail-title">审批意见</div><div class="log-detail-row">${val}</div></div>`);
+      parts.push(
+        `<div class="log-detail-section"><div class="log-detail-title">审批意见</div><div class="log-detail-row">${val}</div></div>`
+      );
     }
   }
 
@@ -383,7 +394,9 @@ function renderExtraDataHtml(extraDataStr?: string): string {
           ? `${safeBefore} → ${safeAfter}`
           : `${safeBefore} → <span class="log-del-tag">(已清除)</span>`
         : `<span class="log-add-tag">+ ${safeAfter}</span>`;
-      parts.push(`<div class="log-detail-section"><div class="log-detail-title">审批结果</div><div class="log-detail-row">${val}</div></div>`);
+      parts.push(
+        `<div class="log-detail-section"><div class="log-detail-title">审批结果</div><div class="log-detail-row">${val}</div></div>`
+      );
     }
   }
 

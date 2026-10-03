@@ -3,17 +3,9 @@
  * 流程统计饼图面板组件
  * 显示流程统计的饼图和柱状图
  */
-import { ref, computed, onMounted } from 'vue';
-import { NGrid, NGi, NCard, NIcon, NEmpty, useMessage } from 'naive-ui';
-
+import { computed, onMounted, ref } from 'vue';
+import { NCard, NEmpty, NGi, NGrid, NIcon, useMessage } from 'naive-ui';
 import PanelContainer from '../../components/PanelContainer.vue';
-
-const message = useMessage();
-
-interface Props {
-  config?: Record<string, any>;
-  panelData?: Record<string, any>;
-}
 
 const props = withDefaults(defineProps<Props>(), {
   config: () => ({}),
@@ -23,6 +15,13 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   (e: 'refresh'): void;
 }>();
+
+const message = useMessage();
+
+interface Props {
+  config?: Record<string, any>;
+  panelData?: Record<string, any>;
+}
 
 // 状态
 const loading = ref(false);
@@ -76,12 +75,12 @@ const histogramData = ref<HistogramData[]>([
 
 // 颜色配置
 const colorMap: Record<string, string> = {
-  '我申请': '#0088fe',
-  '我办理': '#18a058',
-  '审批中': '#f0a020',
-  '已完成': '#18a058',
-  '已驳回': '#d03050',
-  '已撤回': '#909399'
+  我申请: '#0088fe',
+  我办理: '#18a058',
+  审批中: '#f0a020',
+  已完成: '#18a058',
+  已驳回: '#d03050',
+  已撤回: '#909399'
 };
 
 const pieColors = ['#0088fe', '#18a058', '#f0a020', '#d03050', '#909399'];
@@ -401,7 +400,13 @@ onMounted(() => {
   min-height: 4px;
   border-radius: 2px 2px 0 0;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .bar-item:hover {

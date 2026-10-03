@@ -1,6 +1,10 @@
-﻿<script lang="ts" setup>
+<script lang="ts" setup>
 import { useThemeStore } from '@/store/modules/theme';
 import { $t } from '@/locales';
+
+defineProps<Props>();
+
+const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'SearchResult' });
 
@@ -8,13 +12,9 @@ interface Props {
   options: App.Global.Menu[];
 }
 
-defineProps<Props>();
-
 interface Emits {
   (e: 'enter'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const theme = useThemeStore();
 
@@ -39,14 +39,18 @@ function handleTo() {
             background: item.routePath === active ? theme.themeColor : '',
             color: item.routePath === active ? '#fff' : ''
           }"
+          role="button"
+          tabindex="0"
           @click="handleTo"
           @mouseenter="handleMouseEnter(item)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <component :is="item.icon" />
           <span class="ml-5px flex-1">
             {{ (item.i18nKey && $t(item.i18nKey)) || item.label }}
           </span>
-          <n-icon aria-hidden="true"><i class="i-ant-design-enter-outlined" /></n-icon>
+          <NIcon aria-hidden="true"><i class="i-ant-design-enter-outlined" /></NIcon>
         </div>
       </template>
     </div>

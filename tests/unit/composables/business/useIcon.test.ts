@@ -2,7 +2,7 @@
  * useSvgIcon Hook 测试
  * 测试 SVG 图标渲染功能
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock 依赖
 vi.mock('@sa/hooks', () => ({

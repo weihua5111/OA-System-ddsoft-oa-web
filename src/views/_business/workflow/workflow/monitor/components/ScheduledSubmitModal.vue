@@ -2,21 +2,55 @@
 /**
  * 定时提交管理组件
  * @description 管理流程实例的定时提交任务
- * 
+ *
  * 功能:
  * 1. 定时提交任务列表
  * 2. 创建定时提交任务
  * 3. 修改/取消定时任务
  * 4. 查看定时任务执行历史
  */
-import { h, ref, reactive, computed } from 'vue';
-import { NModal, NCard, NButton, NDataTable, NGrid, NGi, NForm, NFormItem, NInput, NDatePicker, NTimePicker, NSelect, NSwitch, NTag, NSpace, NText, NIcon, NPopconfirm, useMessage, NTabs, NTabPane, NEmpty } from 'naive-ui';
-import type { DataTableColumns, FormItemRule } from 'naive-ui';
-
-
+import { computed, h, reactive, ref } from 'vue';
+import { watch } from 'vue';
 import {
-  AddOutline
-} from '@vicons/ionicons5';;;
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  NText,
+  NTimePicker,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, FormItemRule } from 'naive-ui';
+import { AddOutline } from '@vicons/ionicons5';
+
+// ==================== 监听 ====================
+
+/** 监听显示状态变化 */
+import { getLocale } from '@/utils/format';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'create-task', data: TaskFormData): Promise<void>;
+  (e: 'cancel-task', taskId: string): Promise<void>;
+  (e: 'execute-now', taskId: string): Promise<void>;
+}>();
 
 defineOptions({ name: 'ScheduledSubmitModal' });
 
@@ -60,15 +94,6 @@ interface Props {
   currentStepName?: string;
   targetSteps?: Array<{ label: string; value: string }>;
 }
-
-const props = defineProps<Props>();
-
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  (e: 'create-task', data: TaskFormData): Promise<void>;
-  (e: 'cancel-task', taskId: string): Promise<void>;
-  (e: 'execute-now', taskId: string): Promise<void>;
-}>();
 
 // ==================== 常量 ====================
 
@@ -122,7 +147,7 @@ const columns = computed<DataTableColumns<ScheduledTask>>(() => [
     title: '目标步骤',
     key: 'stepName',
     width: 120,
-    render: (row) => row.targetStepName || row.stepName || '-'
+    render: row => row.targetStepName || row.stepName || '-'
   },
   {
     title: '执行时间',
@@ -133,7 +158,7 @@ const columns = computed<DataTableColumns<ScheduledTask>>(() => [
     title: '状态',
     key: 'status',
     width: 100,
-    render: (row) => {
+    render: row => {
       const status = STATUS_MAP[row.status];
       return h(NTag, { type: status.type, size: 'small' }, { default: () => status.text });
     }
@@ -142,7 +167,7 @@ const columns = computed<DataTableColumns<ScheduledTask>>(() => [
     title: '下次执行',
     key: 'nextExecuteTime',
     width: 180,
-    render: (row) => row.nextExecuteTime || '-'
+    render: row => row.nextExecuteTime || '-'
   },
   {
     title: '备注',
@@ -154,38 +179,50 @@ const columns = computed<DataTableColumns<ScheduledTask>>(() => [
     key: 'actions',
     width: 180,
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       const buttons = [];
-      
+
       if (row.status === 'pending') {
         buttons.push(
-          h(NButton, {
-            size: 'small',
-            type: 'primary',
-            onClick: () => handleExecuteNow(row)
-          }, {
-            default: () => '立即执行'
-          })
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'primary',
+              onClick: () => handleExecuteNow(row)
+            },
+            {
+              default: () => '立即执行'
+            }
+          )
         );
         buttons.push(
-          h(NPopconfirm, {
-            onPositiveClick: () => handleCancelTask(row)
-          }, {
-            trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => '取消' }),
-            default: () => '确认取消该定时任务？'
-          })
+          h(
+            NPopconfirm,
+            {
+              onPositiveClick: () => handleCancelTask(row)
+            },
+            {
+              trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => '取消' }),
+              default: () => '确认取消该定时任务？'
+            }
+          )
         );
       } else if (row.status === 'failed') {
         buttons.push(
-          h(NButton, {
-            size: 'small',
-            onClick: () => handleRetryTask(row)
-          }, {
-            default: () => '重试'
-          })
+          h(
+            NButton,
+            {
+              size: 'small',
+              onClick: () => handleRetryTask(row)
+            },
+            {
+              default: () => '重试'
+            }
+          )
         );
       }
-      
+
       return h(NSpace, { size: 'small' }, { default: () => buttons });
     }
   }
@@ -196,7 +233,7 @@ const columns = computed<DataTableColumns<ScheduledTask>>(() => [
 /** 加载任务列表 */
 async function loadTaskList() {
   if (!props.instId) return;
-  
+
   loading.value = true;
   try {
     // 模拟加载数据
@@ -229,7 +266,7 @@ async function handleCreateTask() {
   } catch {
     return;
   }
-  
+
   submitting.value = true;
   try {
     await emit('create-task', { ...formData });
@@ -286,17 +323,14 @@ function handleClose() {
 function handleTimeChange(value: number | null) {
   formData.executeTime = value;
 }
-
-// ==================== 监听 ====================
-
-/** 监听显示状态变化 */
-import { watch } from 'vue';
-import { getLocale } from '@/utils/format';
-watch(() => props.visible, (val) => {
-  if (val) {
-    loadTaskList();
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      loadTaskList();
+    }
   }
-});
+);
 </script>
 
 <template>
@@ -304,7 +338,7 @@ watch(() => props.visible, (val) => {
     :show="visible"
     preset="card"
     title="定时提交管理"
-    style="width: 900px; max-width: 90vw;"
+    style="width: 900px; max-width: 90vw"
     :mask-closable="false"
     @close="handleClose"
   >
@@ -344,7 +378,7 @@ watch(() => props.visible, (val) => {
         <div class="create-task-container">
           <NGrid :cols="2" :x-gap="24">
             <NGi :span="2">
-              <NAlert type="info" :show-icon="false" style="margin-bottom: 16px;">
+              <NAlert type="info" :show-icon="false" style="margin-bottom: 16px">
                 <NSpace vertical>
                   <NText>流程实例：{{ instName || instId }}</NText>
                   <NText>当前步骤：{{ currentStepName || currentStepId || '-' }}</NText>
@@ -357,7 +391,7 @@ watch(() => props.visible, (val) => {
                 <NDatePicker
                   v-model:value="formData.executeTime"
                   type="datetime"
-                  style="width: 100%;"
+                  style="width: 100%"
                   placeholder="选择执行时间"
                   @update:value="handleTimeChange"
                 />
@@ -377,12 +411,7 @@ watch(() => props.visible, (val) => {
 
             <NGi :span="2">
               <NFormItem label="备注">
-                <NInput
-                  v-model:value="formData.remark"
-                  type="textarea"
-                  :rows="3"
-                  placeholder="添加任务备注（可选）"
-                />
+                <NInput v-model:value="formData.remark" type="textarea" :rows="3" placeholder="添加任务备注（可选）" />
               </NFormItem>
             </NGi>
           </NGrid>
@@ -404,10 +433,8 @@ watch(() => props.visible, (val) => {
       <!-- 执行历史 -->
       <NTabPane name="history" tab="执行历史">
         <div class="history-container">
-          <NAlert type="info" :show-icon="false">
-            执行历史功能开发中，可查看定时任务的执行记录和结果
-          </NAlert>
-          <NEmpty description="暂无执行历史记录" style="margin-top: 48px;" />
+          <NAlert type="info" :show-icon="false">执行历史功能开发中，可查看定时任务的执行记录和结果</NAlert>
+          <NEmpty description="暂无执行历史记录" style="margin-top: 48px" />
         </div>
       </NTabPane>
     </NTabs>

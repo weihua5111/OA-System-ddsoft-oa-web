@@ -4,10 +4,10 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/tool', () => ({
-  fetchGetGenTableList: vi.fn(),
+  fetchGetGenTableList: vi.fn()
 }));
 
 describe('gen-table-search - 搜索功能测试', () => {
@@ -21,7 +21,7 @@ describe('gen-table-search - 搜索功能测试', () => {
       tableName: null,
       tableComment: null,
       pageNum: 1,
-      pageSize: 10,
+      pageSize: 10
     };
     expect(searchParams.pageNum).toBe(1);
     expect(searchParams.pageSize).toBe(10);
@@ -31,7 +31,7 @@ describe('gen-table-search - 搜索功能测试', () => {
     const { fetchGetGenTableList } = await import('@/service/api/tool');
     (fetchGetGenTableList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [{ tableName: 'sys_user' }] },
+      data: { list: [{ tableName: 'sys_user' }] }
     });
 
     const result = await fetchGetGenTableList({ tableName: 'user' });
@@ -42,7 +42,7 @@ describe('gen-table-search - 搜索功能测试', () => {
     const { fetchGetGenTableList } = await import('@/service/api/tool');
     (fetchGetGenTableList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [] },
+      data: { list: [] }
     });
 
     const result = await fetchGetGenTableList({ dataName: 'master' });
@@ -107,7 +107,7 @@ describe('gen-table-search - 数据展示测试', () => {
     const formatResult = (result: { tableName: string; tableComment: string }) => {
       return {
         ...result,
-        displayName: `${result.tableName} - ${result.tableComment}`,
+        displayName: `${result.tableName} - ${result.tableComment}`
       };
     };
     const formatted = formatResult({ tableName: 'sys_user', tableComment: '用户表' });

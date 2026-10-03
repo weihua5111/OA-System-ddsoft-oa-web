@@ -14,18 +14,13 @@
  * ```
  */
 import { defineOptions } from 'vue';
-import { ref, computed, onMounted, reactive } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NGrid, NGi, NProgress, NSpin, NTooltip } from 'naive-ui';
-
-import Icon from '@/components/common/Icon.vue';
+import { NCard, NGi, NGrid, NProgress, NSpin, NTooltip } from 'naive-ui';
+import { fetchDoingWorkData, fetchReadWorkData, fetchTodoWorkData } from '@/service/api/workflow';
+import type { DoingWorkCard, ReadWorkCard, TodoWorkCard } from '@/service/api/workflow/types';
 import { useEcharts } from '@/hooks/common/echarts';
-import {
-  fetchTodoWorkData,
-  fetchDoingWorkData,
-  fetchReadWorkData
-} from '@/service/api/workflow';
-import type { TodoWorkCard, DoingWorkCard, ReadWorkCard } from '@/service/api/workflow/types';
+import Icon from '@/components/common/Icon.vue';
 
 defineOptions({ name: 'FlowTodoPanel' });
 
@@ -228,7 +223,7 @@ function goToBusiness(type: number) {
  */
 function formatNumber(num: number): string {
   if (num >= 10000) {
-    return (num / 10000).toFixed(1) + 'w';
+    return `${(num / 10000).toFixed(1)}w`;
   }
   return num.toString();
 }
@@ -257,14 +252,16 @@ onMounted(() => {
     <NGrid :x-gap="16" :y-gap="16" :cols="4" responsive="screen" :item-responsive="true">
       <!-- 待办工作卡片 -->
       <NGi :span="1">
-        <NCard
-          class="todo-card"
-          :bordered="false"
-          hoverable
-          @click="goToBusiness(1)"
-        >
+        <NCard class="todo-card" :bordered="false" hoverable @click="goToBusiness(1)">
           <template #header>
-            <div class="card-header" @click.stop="goToBusiness(1)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div
+              class="card-header"
+              role="button"
+              tabindex="0"
+              @click.stop="goToBusiness(1)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <span class="card-title">待办工作</span>
               <NTooltip trigger="hover">
                 <template #trigger>
@@ -297,13 +294,16 @@ onMounted(() => {
           <template #footer>
             <div class="card-footer">
               <span class="footer-item">
-                正常: <span class="footer-value">{{ todoWorkData.normal }}</span>
+                正常:
+                <span class="footer-value">{{ todoWorkData.normal }}</span>
               </span>
               <span class="footer-item warning">
-                预警: <span class="footer-value">{{ todoWorkData.earlyWarning }}</span>
+                预警:
+                <span class="footer-value">{{ todoWorkData.earlyWarning }}</span>
               </span>
               <span class="footer-item danger">
-                超时: <span class="footer-value">{{ todoWorkData.timeout }}</span>
+                超时:
+                <span class="footer-value">{{ todoWorkData.timeout }}</span>
               </span>
             </div>
           </template>
@@ -312,14 +312,16 @@ onMounted(() => {
 
       <!-- 在办工作卡片 -->
       <NGi :span="1">
-        <NCard
-          class="doing-card"
-          :bordered="false"
-          hoverable
-          @click="goToBusiness(2)"
-        >
+        <NCard class="doing-card" :bordered="false" hoverable @click="goToBusiness(2)">
           <template #header>
-            <div class="card-header" @click.stop="goToBusiness(2)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div
+              class="card-header"
+              role="button"
+              tabindex="0"
+              @click.stop="goToBusiness(2)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <span class="card-title">在办工作</span>
               <NTooltip trigger="hover">
                 <template #trigger>
@@ -345,7 +347,7 @@ onMounted(() => {
                 :border-radius="4"
                 :fill-border-radius="4"
                 :color="cardColors.doing"
-                :rail-color="'#e8e8e8'"
+                rail-color="#e8e8e8"
                 :show-indicator="false"
               />
             </div>
@@ -363,10 +365,12 @@ onMounted(() => {
           <template #footer>
             <div class="card-footer">
               <span class="footer-item">
-                本月进行中: <span class="footer-value">{{ doingWorkData.progress }}</span>
+                本月进行中:
+                <span class="footer-value">{{ doingWorkData.progress }}</span>
               </span>
               <span class="footer-item">
-                本月已完成: <span class="footer-value">{{ doingWorkData.done }}</span>
+                本月已完成:
+                <span class="footer-value">{{ doingWorkData.done }}</span>
               </span>
             </div>
           </template>
@@ -375,14 +379,16 @@ onMounted(() => {
 
       <!-- 待阅工作卡片 -->
       <NGi :span="1">
-        <NCard
-          class="read-card"
-          :bordered="false"
-          hoverable
-          @click="goToBusiness(4)"
-        >
+        <NCard class="read-card" :bordered="false" hoverable @click="goToBusiness(4)">
           <template #header>
-            <div class="card-header" @click.stop="goToBusiness(4)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div
+              class="card-header"
+              role="button"
+              tabindex="0"
+              @click.stop="goToBusiness(4)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <span class="card-title">待阅工作</span>
               <NTooltip trigger="hover">
                 <template #trigger>
@@ -415,10 +421,12 @@ onMounted(() => {
           <template #footer>
             <div class="card-footer">
               <span class="footer-item">
-                进行中: <span class="footer-value">{{ readWorkData.progress }}</span>
+                进行中:
+                <span class="footer-value">{{ readWorkData.progress }}</span>
               </span>
               <span class="footer-item">
-                已完成: <span class="footer-value">{{ readWorkData.done }}</span>
+                已完成:
+                <span class="footer-value">{{ readWorkData.done }}</span>
               </span>
             </div>
           </template>
@@ -427,14 +435,16 @@ onMounted(() => {
 
       <!-- 已办工作卡片 -->
       <NGi :span="1">
-        <NCard
-          class="done-card"
-          :bordered="false"
-          hoverable
-          @click="goToBusiness(3)"
-        >
+        <NCard class="done-card" :bordered="false" hoverable @click="goToBusiness(3)">
           <template #header>
-            <div class="card-header" @click.stop="goToBusiness(3)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div
+              class="card-header"
+              role="button"
+              tabindex="0"
+              @click.stop="goToBusiness(3)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <span class="card-title">已办工作</span>
               <NTooltip trigger="hover">
                 <template #trigger>
@@ -487,7 +497,13 @@ onMounted(() => {
 
 :deep(.n-card) {
   border-radius: 12px;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 :deep(.n-card:hover) {

@@ -1,11 +1,7 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { NCard, NStatistic, NGrid, NGi, NSpin, NAlert } from 'naive-ui';
-
-import {
-  fetchTaskStatistics,
-  type TaskStatistics
-} from '@/service/api/monitor/scheduler';
+import { NAlert, NCard, NGi, NGrid, NSpin, NStatistic } from 'naive-ui';
+import { type TaskStatistics, fetchTaskStatistics } from '@/service/api/monitor/scheduler';
 import { useAuth } from '@/hooks/business/auth';
 import { $t } from '@/locales';
 import TaskList from './components/TaskList.vue';
@@ -53,24 +49,23 @@ onMounted(() => {
 <template>
   <div class="min-h-500px flex-col-stretch gap-16px overflow-hidden">
     <!-- 统计卡片 -->
-    <NCard
-      v-if="hasAuth('monitor:scheduler:statistic')"
-      :bordered="false"
-      size="small"
-      class="statistics-card"
-    >
+    <NCard v-if="hasAuth('monitor:scheduler:statistic')" :bordered="false" size="small" class="statistics-card">
       <NSpin :show="loading">
         <NGrid :cols="5" :x-gap="16" :y-gap="16" responsive="screen" :item-responsive="true">
-          <NGi v-for="stat in [
-            { key: 'totalTasks', label: '总任务数', icon: 'material-symbols:task-outline' },
-            { key: 'runningTasks', label: '运行中', icon: 'material-symbols:play-circle-outline' },
-            { key: 'pausedTasks', label: '已暂停', icon: 'material-symbols:pause-circle-outline' },
-            { key: 'todayExecCount', label: '今日执行', icon: 'material-symbols:event-upcoming-outline' },
-            { key: 'successRate', label: '成功率', icon: 'material-symbols:percent', suffix: '%' }
-          ]" :key="stat.key" span="0:5 s:5 m:3 l:3">
+          <NGi
+            v-for="stat in [
+              { key: 'totalTasks', label: '总任务数', icon: 'material-symbols:task-outline' },
+              { key: 'runningTasks', label: '运行中', icon: 'material-symbols:play-circle-outline' },
+              { key: 'pausedTasks', label: '已暂停', icon: 'material-symbols:pause-circle-outline' },
+              { key: 'todayExecCount', label: '今日执行', icon: 'material-symbols:event-upcoming-outline' },
+              { key: 'successRate', label: '成功率', icon: 'material-symbols:percent', suffix: '%' }
+            ]"
+            :key="stat.key"
+            span="0:5 s:5 m:3 l:3"
+          >
             <div class="stat-item">
               <div class="stat-icon">
-                <icon :icon="stat.icon" class="text-24px" />
+                <Icon :icon="stat.icon" class="text-24px" />
               </div>
               <div class="stat-content">
                 <NStatistic :label="stat.label">
@@ -103,9 +98,13 @@ onMounted(() => {
             :key="tab.key"
             class="tab-item cursor-pointer transition-all duration-300"
             :class="{ 'tab-item--active': activeTab === tab.key }"
+            role="button"
+            tabindex="0"
             @click="handleTabChange(tab.key as 'task' | 'log')"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <icon :icon="tab.icon" class="text-18px" />
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <Icon :icon="tab.icon" class="text-18px" />
             <span class="ml-8px">{{ tab.label }}</span>
           </div>
         </div>
@@ -131,7 +130,13 @@ onMounted(() => {
   gap: 12px;
   padding: 8px 12px;
   border-radius: 8px;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .stat-item:hover {
@@ -161,7 +166,13 @@ onMounted(() => {
   border-radius: 8px;
   font-weight: 500;
   color: var(--n-text-color-3);
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .tab-item:hover {

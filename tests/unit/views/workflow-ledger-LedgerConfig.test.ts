@@ -4,11 +4,11 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
   fetchLedgerConfig: vi.fn(),
-  fetchSaveLedgerConfig: vi.fn(),
+  fetchSaveLedgerConfig: vi.fn()
 }));
 
 describe('LedgerConfig - 配置加载测试', () => {
@@ -23,9 +23,9 @@ describe('LedgerConfig - 配置加载测试', () => {
       data: {
         columns: [
           { field: 'businessKey', label: '流水号', visible: true },
-          { field: 'createTime', label: '创建时间', visible: true },
-        ],
-      },
+          { field: 'createTime', label: '创建时间', visible: true }
+        ]
+      }
     });
 
     const result = await fetchLedgerConfig();

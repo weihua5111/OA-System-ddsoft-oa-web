@@ -2,27 +2,26 @@
  * BI报表 API 测试
  * @description 测试 modules/bi.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
+  downloadExportFile,
+  exportBIReport,
+  fetchBIDashboardData,
   fetchOverviewData,
-  fetchProjectStatusStats,
-  fetchProjectTrendData,
   fetchProjectCategoryStats,
   fetchProjectProgressStats,
-  fetchTaskStatusStats,
-  fetchTaskPriorityStats,
-  fetchTaskTrendData,
+  fetchProjectStatusStats,
+  fetchProjectTrendData,
   fetchTaskMemberStats,
+  fetchTaskPriorityStats,
+  fetchTaskStatusStats,
+  fetchTaskTrendData,
   fetchTeamEfficiencyStats,
   fetchTeamWorkloadStats,
-  fetchBIDashboardData,
-  exportBIReport,
   generateExportTask,
-  getExportTaskStatus,
-  downloadExportFile,
+  getExportTaskStatus
 } from '@/service/api/modules/bi';
 
 const BASE_URL = '/api';
@@ -39,7 +38,7 @@ describe('数据概览 - fetchOverviewData', () => {
       totalProjects: 50,
       totalTasks: 200,
       completedTasks: 150,
-      inProgressTasks: 50,
+      inProgressTasks: 50
     };
     mock.onGet(`${BASE_URL}/bi/overview`).reply(200, mockData);
 
@@ -58,7 +57,7 @@ describe('fetchProjectStatusStats - 项目状态分布', () => {
   it('should return project status stats', async () => {
     const mockData = [
       { status: '进行中', count: 30 },
-      { status: '已完成', count: 20 },
+      { status: '已完成', count: 20 }
     ];
     mock.onGet(`${BASE_URL}/bi/project/status`).reply(200, mockData);
 
@@ -71,7 +70,7 @@ describe('fetchProjectTrendData - 项目趋势数据', () => {
   it('should return project trend data', async () => {
     const mockData = [
       { date: '2024-01', count: 5 },
-      { date: '2024-02', count: 8 },
+      { date: '2024-02', count: 8 }
     ];
     mock.onGet(`${BASE_URL}/bi/project/trend`).reply(200, mockData);
 
@@ -84,7 +83,7 @@ describe('fetchProjectCategoryStats - 项目分类统计', () => {
   it('should return category stats', async () => {
     const mockData = [
       { category: '技术', count: 25 },
-      { category: '运营', count: 15 },
+      { category: '运营', count: 15 }
     ];
     mock.onGet(`${BASE_URL}/bi/project/category`).reply(200, mockData);
 
@@ -97,7 +96,7 @@ describe('fetchProjectProgressStats - 项目进度分布', () => {
   it('should return progress stats', async () => {
     const mockData = [
       { progress: '0-25%', count: 10 },
-      { progress: '25-50%', count: 15 },
+      { progress: '25-50%', count: 15 }
     ];
     mock.onGet(`${BASE_URL}/bi/project/progress`).reply(200, mockData);
 
@@ -111,7 +110,7 @@ describe('fetchTaskStatusStats - 任务状态分布', () => {
     const mockData = [
       { status: '待处理', count: 30 },
       { status: '进行中', count: 20 },
-      { status: '已完成', count: 50 },
+      { status: '已完成', count: 50 }
     ];
     mock.onGet(`${BASE_URL}/bi/task/status`).reply(200, mockData);
 
@@ -125,7 +124,7 @@ describe('fetchTaskPriorityStats - 任务优先级分布', () => {
     const mockData = [
       { priority: '高', count: 10 },
       { priority: '中', count: 30 },
-      { priority: '低', count: 20 },
+      { priority: '低', count: 20 }
     ];
     mock.onGet(`${BASE_URL}/bi/task/priority`).reply(200, mockData);
 
@@ -138,7 +137,7 @@ describe('fetchTaskTrendData - 任务趋势数据', () => {
   it('should return task trend data', async () => {
     const mockData = [
       { date: '2024-01', created: 10, completed: 8 },
-      { date: '2024-02', created: 15, completed: 12 },
+      { date: '2024-02', created: 15, completed: 12 }
     ];
     mock.onGet(`${BASE_URL}/bi/task/trend`).reply(200, mockData);
 
@@ -151,7 +150,7 @@ describe('fetchTaskMemberStats - 任务人员统计', () => {
   it('should return member stats', async () => {
     const mockData = [
       { member: '张三', taskCount: 25 },
-      { member: '李四', taskCount: 20 },
+      { member: '李四', taskCount: 20 }
     ];
     mock.onGet(`${BASE_URL}/bi/task/member`).reply(200, mockData);
 
@@ -164,7 +163,7 @@ describe('fetchTeamEfficiencyStats - 团队效率统计', () => {
   it('should return team efficiency stats', async () => {
     const mockData = [
       { team: '前端组', efficiency: 95 },
-      { team: '后端组', efficiency: 88 },
+      { team: '后端组', efficiency: 88 }
     ];
     mock.onGet(`${BASE_URL}/bi/team/efficiency`).reply(200, mockData);
 
@@ -177,7 +176,7 @@ describe('fetchTeamWorkloadStats - 团队工作量统计', () => {
   it('should return team workload stats', async () => {
     const mockData = [
       { team: '前端组', workload: 80 },
-      { team: '后端组', workload: 65 },
+      { team: '后端组', workload: 65 }
     ];
     mock.onGet(`${BASE_URL}/bi/team/workload`).reply(200, mockData);
 
@@ -191,7 +190,7 @@ describe('fetchBIDashboardData - BI仪表盘综合数据', () => {
     const mockData = {
       overview: { totalProjects: 50 },
       projectStats: [],
-      taskStats: [],
+      taskStats: []
     };
     mock.onGet(`${BASE_URL}/bi/dashboard`).reply(200, mockData);
 
@@ -226,7 +225,7 @@ describe('getExportTaskStatus - 获取导出任务状态', () => {
       taskId: 'task-123',
       status: 'completed',
       progress: 100,
-      downloadUrl: '/downloads/report.xlsx',
+      downloadUrl: '/downloads/report.xlsx'
     };
     mock.onGet(`${BASE_URL}/bi/export/task/task-123/status`).reply(200, mockData);
 

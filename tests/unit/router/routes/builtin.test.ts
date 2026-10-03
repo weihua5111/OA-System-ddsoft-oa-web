@@ -7,7 +7,7 @@
  * - 使用 vi.mock + importOriginal 保留真实实现
  * - 注意: vi.mock factory 内不能有顶层变量，必须全部内联
  */
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 // Mock imports.ts（防止 .vue 文件解析失败）
 vi.mock('@/router/elegant/imports', () => ({
@@ -59,7 +59,6 @@ vi.mock('@/router/routes/builtin', async () => {
 });
 
 describe('router/routes/builtin', () => {
-
   describe('ROOT_ROUTE', () => {
     it('should have name: root', async () => {
       const mod = await import('@/router/routes/builtin');
@@ -88,14 +87,20 @@ describe('router/routes/builtin', () => {
 
     it('redirect returns home path', async () => {
       const mod = await import('@/router/routes/builtin');
-      const fn = mod.ROOT_ROUTE.redirect as (to: { query: Record<string, unknown> }) => { path: string; query: Record<string, unknown> };
+      const fn = mod.ROOT_ROUTE.redirect as (to: { query: Record<string, unknown> }) => {
+        path: string;
+        query: Record<string, unknown>;
+      };
       const result = fn({ query: {} });
       expect(result.path).toBe('/home');
     });
 
     it('redirect preserves query params', async () => {
       const mod = await import('@/router/routes/builtin');
-      const fn = mod.ROOT_ROUTE.redirect as (to: { query: Record<string, string> }) => { path: string; query: Record<string, string> };
+      const fn = mod.ROOT_ROUTE.redirect as (to: { query: Record<string, string> }) => {
+        path: string;
+        query: Record<string, string>;
+      };
       const result = fn({ query: { token: 'abc', foo: 'bar' } });
       expect(result.path).toBe('/home');
       expect(result.query).toEqual({ token: 'abc', foo: 'bar' });
@@ -103,7 +108,10 @@ describe('router/routes/builtin', () => {
 
     it('redirect with empty query returns empty query', async () => {
       const mod = await import('@/router/routes/builtin');
-      const fn = mod.ROOT_ROUTE.redirect as (to: { query: Record<string, unknown> }) => { path: string; query: Record<string, unknown> };
+      const fn = mod.ROOT_ROUTE.redirect as (to: { query: Record<string, unknown> }) => {
+        path: string;
+        query: Record<string, unknown>;
+      };
       const result = fn({ query: {} });
       expect(result.query).toEqual({});
     });
@@ -146,21 +154,27 @@ describe('router/routes/builtin', () => {
     it('uses provided homePath', async () => {
       const mod = await import('@/router/routes/builtin');
       const fn = mod.createRootRedirect('/dashboard');
-      const result = (fn as (to: { query: Record<string, unknown> }) => { path: string; query: Record<string, unknown> })({ query: {} });
+      const result = (
+        fn as (to: { query: Record<string, unknown> }) => { path: string; query: Record<string, unknown> }
+      )({ query: {} });
       expect(result.path).toBe('/dashboard');
     });
 
     it('preserves to.query', async () => {
       const mod = await import('@/router/routes/builtin');
       const fn = mod.createRootRedirect('/home');
-      const result = (fn as (to: { query: Record<string, string> }) => { path: string; query: Record<string, string> })({ query: { from: 'sso' } });
+      const result = (fn as (to: { query: Record<string, string> }) => { path: string; query: Record<string, string> })(
+        { query: { from: 'sso' } }
+      );
       expect(result.query).toEqual({ from: 'sso' });
     });
 
     it('supports query string in homePath', async () => {
       const mod = await import('@/router/routes/builtin');
       const fn = mod.createRootRedirect('/home?tab=1');
-      const result = (fn as (to: { query: Record<string, unknown> }) => { path: string; query: Record<string, unknown> })({ query: {} });
+      const result = (
+        fn as (to: { query: Record<string, unknown> }) => { path: string; query: Record<string, unknown> }
+      )({ query: {} });
       expect(result.path).toBe('/home?tab=1');
     });
   });
@@ -211,7 +225,10 @@ describe('router/routes/builtin', () => {
       const mod = await import('@/router/routes/builtin');
       const routes = mod.createBuiltinVueRoutes();
       const rootRoute = routes.find(r => r.name === 'root');
-      const fn = rootRoute!.redirect as (to: { query: Record<string, unknown> }) => { path: string; query: Record<string, unknown> };
+      const fn = rootRoute!.redirect as (to: { query: Record<string, unknown> }) => {
+        path: string;
+        query: Record<string, unknown>;
+      };
       const result = fn({ query: {} });
       expect(result.path).toBe('/home');
     });
@@ -248,7 +265,10 @@ describe('router/routes/builtin', () => {
       const mod = await import('@/router/routes/builtin');
       const routes = mod.createBuiltinVueRoutes();
       const rootRoute = routes.find(r => r.name === 'root');
-      const fn = rootRoute!.redirect as (to: { query: Record<string, string> }) => { path: string; query: Record<string, string> };
+      const fn = rootRoute!.redirect as (to: { query: Record<string, string> }) => {
+        path: string;
+        query: Record<string, string>;
+      };
       const result = fn({ query: { token: 'sso_token_xyz', user: 'encoded_user' } });
       expect(result.query.token).toBe('sso_token_xyz');
       expect(result.query.user).toBe('encoded_user');

@@ -1,12 +1,23 @@
-﻿/**
- * 表单市场页面
- * 提供表单模板的浏览、筛选和安装功能
- */
+/** * 表单市场页面 * 提供表单模板的浏览、筛选和安装功能 */
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { NAvatar, NButton, NCard, NEmpty, NGrid, NGridItem, NImage, NInput, NPagination, NSpace, NSpin, NTag, NCarousel, useMessage } from 'naive-ui';
-
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NCarousel,
+  NEmpty,
+  NGrid,
+  NGridItem,
+  NImage,
+  NInput,
+  NPagination,
+  NSpace,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import { fetchGetFormDesignPage, fetchGetSubclassListValue } from '@/service/api/formDesign';
 
 defineOptions({ name: 'FormMarket' });
@@ -69,7 +80,9 @@ const filteredList = computed(() => formList.value);
 async function loadCategoryOptions() {
   try {
     const marketId = route.query.markId;
-    const params: Record<string, unknown> = marketId ? { value: 'form_market_classification', marketId } : { value: 'form_market_classification' };
+    const params: Record<string, unknown> = marketId
+      ? { value: 'form_market_classification', marketId }
+      : { value: 'form_market_classification' };
     const res = await fetchGetSubclassListValue(params);
     if (res.code === 200) {
       res.data?.forEach((item: { value: string; name: string }) => {
@@ -99,7 +112,9 @@ async function loadTagOptions() {
 async function loadIndustryOptions() {
   try {
     const marketId = route.query.markId;
-    const params: Record<string, unknown> = marketId ? { value: 'form_industry', marketId } : { value: 'form_industry' };
+    const params: Record<string, unknown> = marketId
+      ? { value: 'form_industry', marketId }
+      : { value: 'form_industry' };
     const res = await fetchGetSubclassListValue(params);
     if (res.code === 200) {
       res.data?.forEach((item: { value: string; name: string }) => {
@@ -220,8 +235,12 @@ onMounted(() => {
           v-for="(img, index) in carouselList"
           :key="index"
           class="carousel-item"
+          role="button"
+          tabindex="0"
           @click="handleCarouselClick(img.imgUrl)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <NImage :src="imgUrl + img.img" object-fit="cover" class="carousel-image" preview-disabled />
         </div>
       </NCarousel>
@@ -307,7 +326,7 @@ onMounted(() => {
           @keyup.enter="handleSearch"
         >
           <template #prefix>
-            <n-icon aria-hidden="true"><i class="i-material-symbols:search" /></n-icon>
+            <NIcon aria-hidden="true"><i class="i-material-symbols:search" /></NIcon>
           </template>
         </NInput>
       </NSpace>
@@ -320,12 +339,7 @@ onMounted(() => {
           <NGridItem v-for="item in filteredList" :key="item.formId">
             <NCard class="form-card" hoverable @click="showFormDetail(item.formId)">
               <template #cover>
-                <NImage
-                  :src="imgUrl + item.cover"
-                  object-fit="cover"
-                  height="140"
-                  preview-disabled
-                />
+                <NImage :src="imgUrl + item.cover" object-fit="cover" height="140" preview-disabled />
               </template>
               <div class="form-info">
                 <div class="form-name" :title="item.formName">{{ item.formName }}</div>
@@ -348,12 +362,7 @@ onMounted(() => {
 
       <!-- 分页 -->
       <div v-if="total > pageSize" class="pagination-wrapper">
-        <NPagination
-          v-model:page="pageNo"
-          :page-size="pageSize"
-          :total="total"
-          @update:page="handlePageChange"
-        />
+        <NPagination v-model:page="pageNo" :page-size="pageSize" :total="total" @update:page="handlePageChange" />
       </div>
     </NCard>
   </div>

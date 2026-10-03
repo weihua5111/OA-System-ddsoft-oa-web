@@ -2,18 +2,18 @@
  * useAppStore 单元测试
  * 测试应用配置状态管理
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { setActivePinia, createPinia } from 'pinia';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAppStore } from '@/store/modules/app';
 
 // Mock @vueuse/core
 vi.mock('@vueuse/core', () => ({
   useBreakpoints: vi.fn(() => ({
     smaller: vi.fn(() => false),
-    greater: vi.fn(() => false),
+    greater: vi.fn(() => false)
   })),
   useEventListener: vi.fn(() => vi.fn()),
-  useTitle: vi.fn(),
+  useTitle: vi.fn()
 }));
 
 // Mock @sa/hooks
@@ -23,8 +23,8 @@ vi.mock('@sa/hooks', () => ({
     setBool: vi.fn(),
     setTrue: vi.fn(),
     setFalse: vi.fn(),
-    toggle: vi.fn(),
-  })),
+    toggle: vi.fn()
+  }))
 }));
 
 // Mock @/utils/storage
@@ -33,19 +33,19 @@ vi.mock('@/utils/storage', () => ({
     get: vi.fn((key: string) => {
       const mockData: Record<string, unknown> = {
         lang: 'zh-CN',
-        mixSiderFixed: 'N',
+        mixSiderFixed: 'N'
       };
       return mockData[key];
     }),
     set: vi.fn(),
-    remove: vi.fn(),
-  },
+    remove: vi.fn()
+  }
 }));
 
 // Mock @/locales
 vi.mock('@/locales', () => ({
   $t: vi.fn((key: string) => key),
-  setLocale: vi.fn(),
+  setLocale: vi.fn()
 }));
 
 // Mock router
@@ -55,31 +55,31 @@ vi.mock('vue-router', () => ({
       value: {
         name: 'home',
         path: '/',
-        meta: { title: 'Home' },
-      },
-    },
+        meta: { title: 'Home' }
+      }
+    }
   }),
   useRoute: () => ({
     path: '/',
     name: 'home',
-    meta: {},
-  }),
+    meta: {}
+  })
 }));
 
 // Mock theme store
 vi.mock('@/store/modules/theme', () => ({
   useThemeStore: vi.fn(() => ({
     page: { animate: true },
-    setThemeLayout: vi.fn(),
-  })),
+    setThemeLayout: vi.fn()
+  }))
 }));
 
 // Mock route store
 vi.mock('@/store/modules/route', () => ({
   useRouteStore: vi.fn(() => ({
     updateGlobalMenusByLocale: vi.fn(),
-    resetRouteCache: vi.fn(),
-  })),
+    resetRouteCache: vi.fn()
+  }))
 }));
 
 describe('useAppStore', () => {
@@ -110,12 +110,8 @@ describe('useAppStore', () => {
 
     it('should have localeOptions with default languages', () => {
       const store = useAppStore();
-      expect(store.localeOptions).toContainEqual(
-        expect.objectContaining({ key: 'zh-CN' })
-      );
-      expect(store.localeOptions).toContainEqual(
-        expect.objectContaining({ key: 'en-US' })
-      );
+      expect(store.localeOptions).toContainEqual(expect.objectContaining({ key: 'zh-CN' }));
+      expect(store.localeOptions).toContainEqual(expect.objectContaining({ key: 'en-US' }));
     });
   });
 

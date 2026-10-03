@@ -4,11 +4,8 @@
  * @description 流程监控列表的数据表格和操作列
  */
 import { computed, h, ref } from 'vue';
-import { NDataTable, NButton, NTag, NPopconfirm, NDropdown, NIcon, NSpace } from 'naive-ui';
+import { NButton, NDataTable, NDropdown, NIcon, NPopconfirm, NSpace, NTag } from 'naive-ui';
 import type { DataTableColumns, DropdownOption } from 'naive-ui';
-
-
-;;;
 import type { FlowCategory } from '@/service/api/workflow/types';
 
 interface MonitorRow {
@@ -92,7 +89,7 @@ const columns = computed<DataTableColumns<MonitorRow>>(() => [
     title: '紧急程度',
     key: 'urgency',
     width: 100,
-    render: (row) => {
+    render: row => {
       const isGeneral = row.urgency === '一般';
       return h(NTag, { type: isGeneral ? 'info' : 'error', size: 'small' }, () => row.urgency);
     }
@@ -108,7 +105,7 @@ const columns = computed<DataTableColumns<MonitorRow>>(() => [
     key: 'curstep',
     width: 120,
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       const children: ReturnType<typeof h>[] = [h('span', {}, row.curstep || '-')];
       if (row.deleteStatus === 1) {
         children.push(h('br'));
@@ -121,7 +118,7 @@ const columns = computed<DataTableColumns<MonitorRow>>(() => [
     title: '状态',
     key: 'status',
     width: 100,
-    render: (row) => {
+    render: row => {
       // 20260803-统一状态映射：与 approval/index.vue 对齐
       let statusText = '';
       let statusType: 'info' | 'success' | 'warning' | 'error' = 'info';
@@ -158,43 +155,47 @@ const columns = computed<DataTableColumns<MonitorRow>>(() => [
     key: 'actions',
     width: 320,
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       const buttons = [];
       const dropdownOptions: DropdownOption[] = [];
 
       // 查看
-      buttons.push(
-        h(NButton, { size: 'small', type: 'primary', onClick: () => props.onView(row) }, () => '查看')
-      );
+      buttons.push(h(NButton, { size: 'small', type: 'primary', onClick: () => props.onView(row) }, () => '查看'));
 
       // 转交
       if (row.status !== 3 && row.deleteStatus !== 1) {
-        buttons.push(
-          h(NButton, { size: 'small', onClick: () => props.onTransfer(row) }, () => '转交')
-        );
+        buttons.push(h(NButton, { size: 'small', onClick: () => props.onTransfer(row) }, () => '转交'));
       }
 
       // 终止
       if (row.status !== 3 && row.deleteStatus !== 1) {
         buttons.push(
-          h(NPopconfirm, {
-            onPositiveClick: () => props.onStop(row)
-          }, {
-            trigger: () => h(NButton, { size: 'small', type: 'warning' }, () => '终止'),
-            default: () => '确认要终止该业务实例吗？'
-          })
+          h(
+            NPopconfirm,
+            {
+              onPositiveClick: () => props.onStop(row)
+            },
+            {
+              trigger: () => h(NButton, { size: 'small', type: 'warning' }, () => '终止'),
+              default: () => '确认要终止该业务实例吗？'
+            }
+          )
         );
       }
 
       // 删除/恢复
       if (row.deleteStatus === 1) {
         buttons.push(
-          h(NPopconfirm, {
-            onPositiveClick: () => props.onRestore(row)
-          }, {
-            trigger: () => h(NButton, { size: 'small', type: 'success' }, () => '恢复'),
-            default: () => '确认恢复该流程实例？'
-          })
+          h(
+            NPopconfirm,
+            {
+              onPositiveClick: () => props.onRestore(row)
+            },
+            {
+              trigger: () => h(NButton, { size: 'small', type: 'success' }, () => '恢复'),
+              default: () => '确认恢复该流程实例？'
+            }
+          )
         );
       } else {
         dropdownOptions.push({
@@ -231,22 +232,31 @@ const columns = computed<DataTableColumns<MonitorRow>>(() => [
       }
 
       buttons.push(
-        h(NDropdown, {
-          trigger: 'click',
-          options: dropdownOptions,
-          onSelect: (key: string) => props.onDropdownAction(key, row)
-        }, {
-          default: () =>
-            h(NButton, { size: 'small' }, {
-              default: () =>
-                h(NSpace, { align: 'center', size: 'small' }, {
-                  default: () => [
-                    h('span', '更多'),
-                    h(NIcon, null, { default: () => h(MoreOutlined) })
-                  ]
-                })
-            })
-        })
+        h(
+          NDropdown,
+          {
+            trigger: 'click',
+            options: dropdownOptions,
+            onSelect: (key: string) => props.onDropdownAction(key, row)
+          },
+          {
+            default: () =>
+              h(
+                NButton,
+                { size: 'small' },
+                {
+                  default: () =>
+                    h(
+                      NSpace,
+                      { align: 'center', size: 'small' },
+                      {
+                        default: () => [h('span', '更多'), h(NIcon, null, { default: () => h(MoreOutlined) })]
+                      }
+                    )
+                }
+              )
+          }
+        )
       );
 
       return h(NSpace, { size: 'small' }, () => buttons);

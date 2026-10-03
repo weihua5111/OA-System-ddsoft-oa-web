@@ -4,18 +4,18 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/file', () => ({
   fetchFileList: vi.fn(),
   deleteFile: vi.fn(),
-  downloadFile: vi.fn(),
+  downloadFile: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/file-library/list', name: 'filelibrarylist', component: { template: '<div>File List</div>' } },
+  { path: '/file-library/list', name: 'filelibrarylist', component: { template: '<div>File List</div>' } }
 ];
 
 const mockFileList = {
@@ -29,7 +29,7 @@ const mockFileList = {
         fileSize: 1024 * 1024 * 5,
         uploader: '张三',
         uploadTime: '2024-01-15 10:00:00',
-        downloadCount: 100,
+        downloadCount: 100
       },
       {
         id: '2',
@@ -38,11 +38,11 @@ const mockFileList = {
         fileSize: 1024 * 500,
         uploader: '李四',
         uploadTime: '2024-01-14 10:00:00',
-        downloadCount: 50,
-      },
+        downloadCount: 50
+      }
     ],
-    total: 2,
-  },
+    total: 2
+  }
 };
 
 describe('File Library List - 页面加载测试', () => {
@@ -66,7 +66,7 @@ describe('File Library List - 页面加载测试', () => {
     const { fetchFileList } = await import('@/service/api/file');
     (fetchFileList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [], total: 0 },
+      data: { list: [], total: 0 }
     });
 
     const result = await fetchFileList({});
@@ -125,7 +125,7 @@ describe('File Library List - 数据格式化测试', () => {
         pdf: 'pdf',
         docx: 'word',
         xlsx: 'excel',
-        png: 'image',
+        png: 'image'
       };
       return map[fileType] || 'file';
     };
@@ -136,11 +136,7 @@ describe('File Library List - 数据格式化测试', () => {
 
 describe('File Library List - 搜索功能测试', () => {
   it('应正确按文件名搜索', () => {
-    const files = [
-      { name: '项目文档.pdf' },
-      { name: '设计稿.png' },
-      { name: '项目报告.docx' },
-    ];
+    const files = [{ name: '项目文档.pdf' }, { name: '设计稿.png' }, { name: '项目报告.docx' }];
     const filtered = files.filter(f => f.name.includes('项目'));
     expect(filtered).toHaveLength(2);
   });

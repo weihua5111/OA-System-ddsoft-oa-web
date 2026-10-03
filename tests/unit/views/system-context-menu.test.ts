@@ -2,27 +2,49 @@
  * 右键菜单管理测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/system/context-menu', () => ({
   fetchGetContextMenuList: vi.fn(),
   fetchDeleteContextMenu: vi.fn(),
   fetchBatchDeleteContextMenu: vi.fn(),
-  fetchUpdateContextMenu: vi.fn(),
+  fetchUpdateContextMenu: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/system/context-menu', name: 'system_context-menu', component: { template: '<div>ContextMenu</div>' } },
+  { path: '/system/context-menu', name: 'system_context-menu', component: { template: '<div>ContextMenu</div>' } }
 ];
 
-const mockContextMenuList = createPaginatedResponse([
-  { id: 1, name: '刷新页面', code: 'refresh', description: '刷新当前页面', items: [{ id: 1, name: '刷新' }], status: 0, createTime: '2024-01-01' },
-  { id: 2, name: '导出数据', code: 'export', description: '导出列表数据', items: [{ id: 2, name: '导出Excel' }, { id: 3, name: '导出CSV' }], status: 0, createTime: '2024-01-02' },
-  { id: 3, name: '打印', code: 'print', description: '打印当前页面', items: [], status: 1, createTime: '2024-01-03' },
-], 3);
+const mockContextMenuList = createPaginatedResponse(
+  [
+    {
+      id: 1,
+      name: '刷新页面',
+      code: 'refresh',
+      description: '刷新当前页面',
+      items: [{ id: 1, name: '刷新' }],
+      status: 0,
+      createTime: '2024-01-01'
+    },
+    {
+      id: 2,
+      name: '导出数据',
+      code: 'export',
+      description: '导出列表数据',
+      items: [
+        { id: 2, name: '导出Excel' },
+        { id: 3, name: '导出CSV' }
+      ],
+      status: 0,
+      createTime: '2024-01-02'
+    },
+    { id: 3, name: '打印', code: 'print', description: '打印当前页面', items: [], status: 1, createTime: '2024-01-03' }
+  ],
+  3
+);
 
 describe('右键菜单 - 页面加载', () => {
   let router: ReturnType<typeof createRouter>;
@@ -53,7 +75,9 @@ describe('右键菜单 - 页面加载', () => {
 });
 
 describe('右键菜单 - 数据操作', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('应正确删除菜单', async () => {
     const { fetchDeleteContextMenu } = await import('@/service/api/system/context-menu');

@@ -3,18 +3,24 @@
  * 项目评论组件
  * 从 Vue 2 + Ant Design Vue 迁移到 Vue 3 + Naive UI + TypeScript
  */
-import { ref, onMounted, h } from 'vue';
-import { NCard, NAvatar, NButton, NIcon, NInput, NSpace, NList, NListItem, NThing, NEmpty, NUpload, useMessage } from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
-
-
-import { useAuthStore } from '@/store/modules/auth';
+import { h, onMounted, ref } from 'vue';
 import {
-  fetchCommentList,
-  addComment,
-  addLike,
-  deleteLike
-} from './api';
+  NAvatar,
+  NButton,
+  NCard,
+  NEmpty,
+  NIcon,
+  NInput,
+  NList,
+  NListItem,
+  NSpace,
+  NThing,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+import { useAuthStore } from '@/store/modules/auth';
+import { addComment, addLike, deleteLike, fetchCommentList } from './api';
 import type { ProjectComment } from './types';
 import CommentChildren from './CommentChildren.vue';
 
@@ -75,8 +81,8 @@ async function handlePublishComment() {
 
   try {
     const fileData = fileList.value
-      .filter((f) => f.status === 'finished')
-      .map((f) => ({
+      .filter(f => f.status === 'finished')
+      .map(f => ({
         fileName: f.name,
         filePath: (f as any).response?.data?.relativeUrl || ''
       }));
@@ -185,13 +191,7 @@ onMounted(() => {
       <!-- 发布评论 -->
       <div class="comment-input">
         <NAvatar :src="currentUserPhoto" :size="40" round />
-        <NInput
-          v-model:value="commentText"
-          type="textarea"
-          placeholder="发表评论..."
-          :rows="3"
-          style="flex: 1"
-        />
+        <NInput v-model:value="commentText" type="textarea" placeholder="发表评论..." :rows="3" style="flex: 1" />
       </div>
 
       <div class="comment-actions">
@@ -199,8 +199,8 @@ onMounted(() => {
           action="/api/admin/FileUploadServer/uploadFile"
           :data="{ direName: 'project' }"
           :file-list="fileList"
-          @update:file-list="(list) => (fileList = list)"
           multiple
+          @update:file-list="list => (fileList = list)"
         >
           <NButton quaternary size="small">
             <template #icon>
@@ -210,9 +210,7 @@ onMounted(() => {
           </NButton>
         </NUpload>
 
-        <NButton type="primary" size="small" @click="handlePublishComment">
-          发表
-        </NButton>
+        <NButton type="primary" size="small" @click="handlePublishComment">发表</NButton>
       </div>
 
       <NDivider />
@@ -223,22 +221,36 @@ onMounted(() => {
 
         <div v-for="comment in commentList" :key="comment.id" class="comment-item">
           <!-- NComment 在 naive-ui 2.45 不存在，改用 NThing 还原头像+作者+内容+点赞/回复操作的评论样式 -->
-          <NThing
-            :title="comment.userName"
-            :description="formatDate(comment.createDate)"
-          >
+          <NThing :title="comment.userName" :description="formatDate(comment.createDate)">
             <template #avatar>
               <NAvatar :src="baseImgUrl + comment.userImage" :size="40" round />
             </template>
             <template #action>
-              <span class="action-btn" @click="handleLike(comment)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              <span
+                class="action-btn"
+                role="button"
+                tabindex="0"
+                @click="handleLike(comment)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <NIcon
                   :component="ThumbsUpOutline"
-                  :style="{ color: comment.like ? '#1890ff' : '#999' }" aria-hidden="true"
+                  :style="{ color: comment.like ? '#1890ff' : '#999' }"
+                  aria-hidden="true"
                 />
                 {{ comment.likeCount || 0 }}
               </span>
-              <span class="action-btn" @click="showReplyInput(comment)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">回复</span>
+              <span
+                class="action-btn"
+                role="button"
+                tabindex="0"
+                @click="showReplyInput(comment)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                回复
+              </span>
             </template>
 
             <template #default>
@@ -272,12 +284,7 @@ onMounted(() => {
 
             <!-- 回复输入框 -->
             <div v-if="currentReplyId === comment.id" class="reply-input">
-              <NInput
-                v-model:value="replyText"
-                type="textarea"
-                placeholder="输入回复..."
-                :rows="2"
-              />
+              <NInput v-model:value="replyText" type="textarea" placeholder="输入回复..." :rows="2" />
               <div class="reply-actions">
                 <NButton size="small" @click="cancelReply">取消</NButton>
                 <NButton type="primary" size="small" @click="handleSubmitReply">回复</NButton>

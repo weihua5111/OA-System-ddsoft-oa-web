@@ -3,16 +3,10 @@
  * 工作专题(平台)列表页面 - PlatformList.vue
  * @author chenweihua
  */
-import { ref, onMounted, h } from 'vue';
-import { NButton, NCard, NDataTable, NIcon, NModal, NPagination, NSpace, NTag, useMessage, useDialog } from 'naive-ui';
+import { h, onMounted, ref } from 'vue';
+import { NButton, NCard, NDataTable, NIcon, NModal, NPagination, NSpace, NTag, useDialog, useMessage } from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
-
-
-import {
-  fetchWorkList,
-  deleteWorkSpecial,
-  fetchWorkSpecialStat
-} from '@/service/api/modules/service';
+import { deleteWorkSpecial, fetchWorkList, fetchWorkSpecialStat } from '@/service/api/modules/service';
 import type { WorkSpecialDTO } from './types';
 import PlatformDetail from './platformDetail.vue';
 import AddPlatform from './addPlatform.vue';
@@ -68,9 +62,13 @@ const columns: DataTableColumns<WorkSpecialDTO> = [
     key: 'showRight',
     width: 120,
     render(row) {
-      return h(NTag, {
-        type: row.showRight === '1' ? 'success' : 'default'
-      }, { default: () => row.showRight === '1' ? '是' : '否' });
+      return h(
+        NTag,
+        {
+          type: row.showRight === '1' ? 'success' : 'default'
+        },
+        { default: () => (row.showRight === '1' ? '是' : '否') }
+      );
     }
   },
   {
@@ -80,10 +78,14 @@ const columns: DataTableColumns<WorkSpecialDTO> = [
     ellipsis: { tooltip: true },
     render(row) {
       const url = `${window.location.host}/platformDetail?id=${row.id}`;
-      return h('span', {
-        style: { color: '#1890ff', cursor: 'pointer' },
-        onClick: () => copyToClipboard(url)
-      }, url);
+      return h(
+        'span',
+        {
+          style: { color: '#1890ff', cursor: 'pointer' },
+          onClick: () => copyToClipboard(url)
+        },
+        url
+      );
     }
   },
   {
@@ -93,24 +95,36 @@ const columns: DataTableColumns<WorkSpecialDTO> = [
     fixed: 'right',
     render(row) {
       return h(NSpace, { size: 'small' }, () => [
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          ghost: true,
-          onClick: () => viewDetail(row.id)
-        }, { default: () => '查看' }),
-        h(NButton, {
-          size: 'small',
-          type: 'warning',
-          ghost: true,
-          onClick: () => handleEdit(row.id)
-        }, { default: () => '编辑' }),
-        h(NButton, {
-          size: 'small',
-          type: 'error',
-          ghost: true,
-          onClick: () => handleDelete(row.id as number)
-        }, { default: () => '删除' })
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            ghost: true,
+            onClick: () => viewDetail(row.id)
+          },
+          { default: () => '查看' }
+        ),
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'warning',
+            ghost: true,
+            onClick: () => handleEdit(row.id)
+          },
+          { default: () => '编辑' }
+        ),
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'error',
+            ghost: true,
+            onClick: () => handleDelete(row.id as number)
+          },
+          { default: () => '删除' }
+        )
       ]);
     }
   }
@@ -144,11 +158,14 @@ async function loadStat() {
 }
 
 function copyToClipboard(text: string) {
-  navigator.clipboard.writeText(text).then(() => {
-    message.success('复制成功');
-  }).catch(() => {
-    message.error('复制失败');
-  });
+  navigator.clipboard
+    .writeText(text)
+    .then(() => {
+      message.success('复制成功');
+    })
+    .catch(() => {
+      message.error('复制失败');
+    });
 }
 
 function viewDetail(id: string | number | undefined) {
@@ -206,7 +223,7 @@ onMounted(() => {
           <NTag type="info">共 {{ statCount }} 个专题</NTag>
           <NButton type="primary" @click="handleAdd">
             <template #icon>
-              <n-icon aria-hidden="true"><i class="i-material-symbols-add" /></n-icon>
+              <NIcon aria-hidden="true"><i class="i-material-symbols-add" /></NIcon>
             </template>
             新建
           </NButton>
@@ -230,8 +247,18 @@ onMounted(() => {
           :item-count="total"
           show-size-picker
           show-quick-jumper
-          @update:page="(page: number) => { pagination.page = page; loadData(); }"
-          @update:page-size="(pageSize: number) => { pagination.pageSize = pageSize; loadData(); }"
+          @update:page="
+            (page: number) => {
+              pagination.page = page;
+              loadData();
+            }
+          "
+          @update:page-size="
+            (pageSize: number) => {
+              pagination.pageSize = pageSize;
+              loadData();
+            }
+          "
         />
       </div>
     </NCard>
@@ -240,29 +267,20 @@ onMounted(() => {
       v-model:show="detailVisible"
       preset="card"
       title="工作专题详情"
-      style="width: 90%; max-width: 1400px;"
+      style="width: 90%; max-width: 1400px"
       :mask-closable="false"
     >
-      <PlatformDetail
-        v-if="detailVisible"
-        :id="currentId"
-        @close="detailVisible = false"
-      />
+      <PlatformDetail v-if="detailVisible" :id="currentId" @close="detailVisible = false" />
     </NModal>
 
     <NModal
       v-model:show="addVisible"
       preset="card"
       :title="currentId ? '编辑工作专题' : '新建工作专题'"
-      style="width: 90%; max-width: 1400px;"
+      style="width: 90%; max-width: 1400px"
       :mask-closable="false"
     >
-      <AddPlatform
-        v-if="addVisible"
-        :id="currentId"
-        @close="addVisible = false"
-        @success="handleRefresh"
-      />
+      <AddPlatform v-if="addVisible" :id="currentId" @close="addVisible = false" @success="handleRefresh" />
     </NModal>
   </div>
 </template>

@@ -2,9 +2,10 @@
  * PortalProjectList 视图单元测试
  * @description 门户项目列表测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { nextTick, h, ref, reactive } from 'vue';
+import { h, nextTick, reactive, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/portal', () => ({
   fetchProjectList: vi.fn(() => Promise.resolve({ rows: [], total: 0 })),
@@ -37,70 +38,74 @@ describe('PortalProjectList 组件测试', () => {
   ];
 
   const createWrapper = (props = {}) => {
-    return mount({
-      props: {
-        ...props
+    return mount(
+      {
+        props: {
+          ...props
+        },
+        setup() {
+          const loading = ref(false);
+          const tableData = ref<any[]>([]);
+          const pagination = reactive({
+            page: 1,
+            pageSize: 20,
+            total: 0,
+            showSizePicker: true,
+            pageSizes: [10, 20, 50, 100]
+          });
+
+          const loadData = vi.fn(async () => {
+            loading.value = true;
+            tableData.value = [...mockProjects];
+            pagination.total = mockProjects.length;
+            loading.value = false;
+          });
+
+          const handleSearch = vi.fn(() => {
+            pagination.page = 1;
+            loadData();
+          });
+
+          const handleReset = vi.fn(() => {
+            pagination.page = 1;
+            loadData();
+          });
+
+          const handleCreate = vi.fn(() => {
+            console.log('创建项目');
+          });
+
+          const handleEdit = vi.fn((row: any) => {
+            console.log('编辑项目', row);
+          });
+
+          const handleDelete = vi.fn((row: any) => {
+            tableData.value = tableData.value.filter(item => item.id !== row.id);
+            pagination.total--;
+          });
+
+          const handleView = vi.fn((row: any) => {
+            console.log('查看项目', row);
+          });
+
+          return {
+            loading,
+            tableData,
+            pagination,
+            loadData,
+            handleSearch,
+            handleReset,
+            handleCreate,
+            handleEdit,
+            handleDelete,
+            handleView
+          };
+        },
+        template:
+          '<div class="portal-project-list"><button @click="handleCreate">新建</button><button @click="handleSearch">搜索</button></div>'
       },
-      setup() {
-        const loading = ref(false);
-        const tableData = ref<any[]>([]);
-        const pagination = reactive({
-          page: 1,
-          pageSize: 20,
-          total: 0,
-          showSizePicker: true,
-          pageSizes: [10, 20, 50, 100]
-        });
-
-        const loadData = vi.fn(async () => {
-          loading.value = true;
-          tableData.value = [...mockProjects];
-          pagination.total = mockProjects.length;
-          loading.value = false;
-        });
-
-        const handleSearch = vi.fn(() => {
-          pagination.page = 1;
-          loadData();
-        });
-
-        const handleReset = vi.fn(() => {
-          pagination.page = 1;
-          loadData();
-        });
-
-        const handleCreate = vi.fn(() => {
-          console.log('创建项目');
-        });
-
-        const handleEdit = vi.fn((row: any) => {
-          console.log('编辑项目', row);
-        });
-
-        const handleDelete = vi.fn((row: any) => {
-          tableData.value = tableData.value.filter(item => item.id !== row.id);
-          pagination.total--;
-        });
-
-        const handleView = vi.fn((row: any) => {
-          console.log('查看项目', row);
-        });
-
-        return {
-          loading,
-          tableData,
-          pagination,
-          loadData,
-          handleSearch,
-          handleReset,
-          handleCreate,
-          handleEdit,
-          handleDelete,
-          handleView
-        };
-      },
-      template: '<div class="portal-project-list"><button @click="handleCreate">新建</button><button @click="handleSearch">搜索</button></div>'
-    }, { props });
+      { props }
+    );
   };
 
   beforeEach(() => {
@@ -223,24 +228,27 @@ describe('PortalProjectList 数据加载测试', () => {
   ];
 
   const createWrapper = (props = {}) => {
-    return mount({
-      props,
-      setup() {
-        const loading = ref(false);
-        const tableData = ref<any[]>([]);
-        const pagination = reactive({ page: 1, pageSize: 20, total: 0 });
+    return mount(
+      {
+        props,
+        setup() {
+          const loading = ref(false);
+          const tableData = ref<any[]>([]);
+          const pagination = reactive({ page: 1, pageSize: 20, total: 0 });
 
-        const loadData = vi.fn(async () => {
-          loading.value = true;
-          tableData.value = [...mockProjects];
-          pagination.total = mockProjects.length;
-          loading.value = false;
-        });
+          const loadData = vi.fn(async () => {
+            loading.value = true;
+            tableData.value = [...mockProjects];
+            pagination.total = mockProjects.length;
+            loading.value = false;
+          });
 
-        return { loading, tableData, pagination, loadData };
+          return { loading, tableData, pagination, loadData };
+        },
+        template: '<div class="portal-project-list"></div>'
       },
-      template: '<div class="portal-project-list"></div>'
-    }, { props });
+      { props }
+    );
   };
 
   afterEach(() => {

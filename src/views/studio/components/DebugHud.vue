@@ -1,15 +1,4 @@
 <script setup lang="ts">
-/**
- * 调试 HUD：对象/裁剪/批次/空间索引/吸附候选计数。
- *
- * 20260922-chenweihua
- * 依赖：无
- * 被依赖：editor/index.vue
- * 约束：纯展示；数据由外壳传入，本组件不采 rAF。
- */
-
-defineOptions({ name: 'StudioDebugHud' });
-
 defineProps<{
   objectCount: number;
   visibleCount: number;
@@ -20,6 +9,17 @@ defineProps<{
   snapCandidates: number;
   zoomPercent: number;
 }>();
+
+/**
+ * 调试 HUD：对象/裁剪/批次/空间索引/吸附候选计数。
+ *
+ * 20260922-chenweihua
+ * 依赖：无
+ * 被依赖：editor/index.vue
+ * 约束：纯展示；数据由外壳传入，本组件不采 rAF。
+ */
+
+defineOptions({ name: 'StudioDebugHud' });
 </script>
 
 <template>

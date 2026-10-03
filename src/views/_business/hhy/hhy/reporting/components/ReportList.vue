@@ -1,26 +1,7 @@
-<template>
-  <div class="report-list">
-    <n-spin :show="loading">
-      <n-data-table
-        ref="tableRef"
-        :columns="columns"
-        :data="dataList"
-        :pagination="pagination"
-        :row-key="(row: ReportItem) => row.ureportId"
-        :loading="loading"
-        :row-selection="rowSelection"
-        @update:checkbox-row-keys="handleSelection"
-      />
-    </n-spin>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, onMounted, h, computed } from 'vue';
-import { NDataTable, NButton, NTag, NSpace, NIcon, NPopconfirm, NAvatar, NImage, useMessage } from 'naive-ui';
+import { computed, h, onMounted, reactive, ref } from 'vue';
+import { NAvatar, NButton, NDataTable, NIcon, NImage, NPopconfirm, NSpace, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import { getLocale } from '@/utils/format';
 
 interface ReportItem {
@@ -109,7 +90,7 @@ const columns: DataTableColumns<ReportItem> = [
     key: 'description',
     width: 200,
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       if (!row.description) return '-';
       return h('span', { innerHTML: row.description, style: { maxWidth: '200px' } });
     }
@@ -118,7 +99,7 @@ const columns: DataTableColumns<ReportItem> = [
     title: '报表分类',
     key: 'ureportType',
     width: 120,
-    render: (row) => {
+    render: row => {
       return h(NTag, { size: 'small', type: 'info' }, () => reportTypeMap[row.ureportType] || row.ureportType);
     }
   },
@@ -126,7 +107,7 @@ const columns: DataTableColumns<ReportItem> = [
     title: '封面图',
     key: 'imagesUrl',
     width: 100,
-    render: (row) => {
+    render: row => {
       if (!row.imagesUrl) return h('span', { style: { color: '#999' } }, '无');
       return h(NImage, {
         src: row.imagesUrl,
@@ -149,7 +130,7 @@ const columns: DataTableColumns<ReportItem> = [
     key: 'userNames',
     width: 120,
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       if (!row.userNames || row.userNames.length === 0) return '-';
       return h('span', {}, row.userNames.slice(0, 2).join(', ') + (row.userNames.length > 2 ? '...' : ''));
     }
@@ -159,40 +140,65 @@ const columns: DataTableColumns<ReportItem> = [
     key: 'actions',
     width: 280,
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       return h(NSpace, { size: 'small' }, () => [
-        h(NButton, {
-          size: 'tiny',
-          quaternary: true,
-          onClick: () => emit('preview', row)
-        }, { icon: () => h(NIcon, { component: EyeOutline }), default: () => '预览' }),
-        h(NButton, {
-          size: 'tiny',
-          quaternary: true,
-          onClick: () => emit('copy', row)
-        }, { icon: () => h(NIcon, { component: CopyOutline }), default: () => '复制' }),
-        h(NButton, {
-          size: 'tiny',
-          quaternary: true,
-          type: 'primary',
-          onClick: () => emit('edit', row)
-        }, { icon: () => h(NIcon, { component: CreateOutline }), default: () => '编辑' }),
-        h(NButton, {
-          size: 'tiny',
-          quaternary: true,
-          type: 'warning',
-          onClick: () => emit('designer', row)
-        }, { icon: () => h(NIcon, { component: ConstructOutline }), default: () => '设计' }),
-        h(NPopconfirm, {
-          onPositiveClick: () => handleDelete(row)
-        }, {
-          trigger: () => h(NButton, {
+        h(
+          NButton,
+          {
             size: 'tiny',
             quaternary: true,
-            type: 'error'
-          }, { icon: () => h(NIcon, { component: TrashOutline }), default: () => '删除' }),
-          default: () => '确定要删除该报表吗？'
-        })
+            onClick: () => emit('preview', row)
+          },
+          { icon: () => h(NIcon, { component: EyeOutline }), default: () => '预览' }
+        ),
+        h(
+          NButton,
+          {
+            size: 'tiny',
+            quaternary: true,
+            onClick: () => emit('copy', row)
+          },
+          { icon: () => h(NIcon, { component: CopyOutline }), default: () => '复制' }
+        ),
+        h(
+          NButton,
+          {
+            size: 'tiny',
+            quaternary: true,
+            type: 'primary',
+            onClick: () => emit('edit', row)
+          },
+          { icon: () => h(NIcon, { component: CreateOutline }), default: () => '编辑' }
+        ),
+        h(
+          NButton,
+          {
+            size: 'tiny',
+            quaternary: true,
+            type: 'warning',
+            onClick: () => emit('designer', row)
+          },
+          { icon: () => h(NIcon, { component: ConstructOutline }), default: () => '设计' }
+        ),
+        h(
+          NPopconfirm,
+          {
+            onPositiveClick: () => handleDelete(row)
+          },
+          {
+            trigger: () =>
+              h(
+                NButton,
+                {
+                  size: 'tiny',
+                  quaternary: true,
+                  type: 'error'
+                },
+                { icon: () => h(NIcon, { component: TrashOutline }), default: () => '删除' }
+              ),
+            default: () => '确定要删除该报表吗？'
+          }
+        )
       ]);
     }
   }
@@ -258,6 +264,23 @@ onMounted(() => {
   loadData();
 });
 </script>
+
+<template>
+  <div class="report-list">
+    <NSpin :show="loading">
+      <NDataTable
+        ref="tableRef"
+        :columns="columns"
+        :data="dataList"
+        :pagination="pagination"
+        :row-key="(row: ReportItem) => row.ureportId"
+        :loading="loading"
+        :row-selection="rowSelection"
+        @update:checkbox-row-keys="handleSelection"
+      />
+    </NSpin>
+  </div>
+</template>
 
 <style scoped>
 .report-list {

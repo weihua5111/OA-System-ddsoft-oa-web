@@ -1,13 +1,13 @@
-﻿/**
+/**
  * 流程定义 API
  */
 import { request } from '@/service/request';
 import type {
   FlowDefinition,
-  FlowDefinitionQuery,
-  FlowDefinitionListResp,
   FlowDefinitionDetail,
-  PageResp,
+  FlowDefinitionListResp,
+  FlowDefinitionQuery,
+  PageResp
 } from './types';
 
 // ============================================================
@@ -67,7 +67,7 @@ export function fetchDefinitionList(params?: DefinitionPageQuery) {
   return request<FlowDefinitionListResp>({
     url: '/workflow/definition/list',
     method: 'get',
-    params: normalizeDefinitionQuery(params),
+    params: normalizeDefinitionQuery(params)
   });
 }
 
@@ -77,8 +77,8 @@ export function fetchDefinitionList(params?: DefinitionPageQuery) {
  */
 export function fetchDefinitionDetail(id: string) {
   return request<FlowDefinition>({
-    url: '/workflow/definition/' + id,
-    method: 'get',
+    url: `/workflow/definition/${id}`,
+    method: 'get'
   });
 }
 
@@ -88,8 +88,8 @@ export function fetchDefinitionDetail(id: string) {
  */
 export function fetchDefinitionXml(id: string) {
   return request<string>({
-    url: '/workflow/definition/' + id + '/xml',
-    method: 'get',
+    url: `/workflow/definition/${id}/xml`,
+    method: 'get'
   });
 }
 
@@ -99,9 +99,9 @@ export function fetchDefinitionXml(id: string) {
  */
 export function fetchDefinitionImage(id: string) {
   return request({
-    url: '/workflow/definition/' + id + '/image',
+    url: `/workflow/definition/${id}/image`,
     method: 'get',
-    responseType: 'blob',
+    responseType: 'blob'
   });
 }
 
@@ -111,8 +111,8 @@ export function fetchDefinitionImage(id: string) {
  */
 export function fetchSuspendDefinition(id: string) {
   return request<void>({
-    url: '/workflow/definition/' + id + '/suspend',
-    method: 'put',
+    url: `/workflow/definition/${id}/suspend`,
+    method: 'put'
   });
 }
 
@@ -122,8 +122,8 @@ export function fetchSuspendDefinition(id: string) {
  */
 export function fetchActivateDefinition(id: string) {
   return request<void>({
-    url: '/workflow/definition/' + id + '/activate',
-    method: 'put',
+    url: `/workflow/definition/${id}/activate`,
+    method: 'put'
   });
 }
 
@@ -133,9 +133,9 @@ export function fetchActivateDefinition(id: string) {
  */
 export function fetchDeleteDefinition(id: string, cascade?: boolean) {
   return request<void>({
-    url: '/workflow/definition/' + id,
+    url: `/workflow/definition/${id}`,
     method: 'delete',
-    params: cascade !== undefined ? { cascade } : undefined,
+    params: cascade !== undefined ? { cascade } : undefined
   });
 }
 
@@ -145,8 +145,8 @@ export function fetchDeleteDefinition(id: string, cascade?: boolean) {
  */
 export function fetchConvertDefinition(modelId: string | number) {
   return request<{ definitionId: string }>({
-    url: '/workflow/definition/convert/' + modelId,
-    method: 'post',
+    url: `/workflow/definition/convert/${modelId}`,
+    method: 'post'
   });
 }
 
@@ -157,16 +157,14 @@ export function fetchConvertDefinition(modelId: string | number) {
 export function fetchAllDefinitions() {
   return request<FlowDefinition[]>({
     url: '/workflow/definition/all',
-    method: 'get',
+    method: 'get'
   });
 }
 
 /**
  * 获取流程定义数量统计
  */
-export function fetchDefinitionCount(params?: {
-  categoryId?: string;
-}) {
+export function fetchDefinitionCount(params?: { categoryId?: string }) {
   return request<{
     total: number;
     active: number;
@@ -174,7 +172,7 @@ export function fetchDefinitionCount(params?: {
   }>({
     url: '/workflow/definition/count',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -183,8 +181,8 @@ export function fetchDefinitionCount(params?: {
  */
 export function fetchDefinitionExtDetail(id: string) {
   return request<FlowDefinitionDetail>({
-    url: '/workflow/definition/' + id + '/ext',
-    method: 'get',
+    url: `/workflow/definition/${id}/ext`,
+    method: 'get'
   });
 }
 
@@ -202,6 +200,6 @@ export function fetchSaveDefinitionExt(data: {
   return request<void>({
     url: '/workflow/definition/ext',
     method: 'put',
-    data,
+    data
   });
 }

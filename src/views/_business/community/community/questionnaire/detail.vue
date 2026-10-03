@@ -1,33 +1,48 @@
-/**
- * 问卷详情页面
- * FlowEngine 社区问卷模块
- * 功能：问卷详情展示、统计图表、参与名单、管理操作
- * @author chenweihua
- */
+/** * 问卷详情页面 * FlowEngine 社区问卷模块 * 功能：问卷详情展示、统计图表、参与名单、管理操作 * @author chenweihua */
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, h } from 'vue';
+import { computed, h, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NCard, NButton, NSpace, NTabs, NTabPane, NTag, NIcon, NSpin, NResult, NModal, useMessage, useDialog, NEmpty, NDataTable, NProgress, NAvatar, NPagination, NPopconfirm, NStatistic, NGrid, NGi } from 'naive-ui';
-import type { DataTableColumns, NTagType } from 'naive-ui';
-
-
 import {
+  NAvatar,
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NModal,
+  NPagination,
+  NPopconfirm,
+  NProgress,
+  NResult,
+  NSpace,
+  NSpin,
+  NStatistic,
+  NTabPane,
+  NTabs,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, NTagType } from 'naive-ui';
+import dayjs from 'dayjs';
+import {
+  fetchQuestionnaireClose,
   fetchQuestionnaireDetail,
-  fetchQuestionnaireStatistics,
+  fetchQuestionnaireExport,
   fetchQuestionnaireParticipants,
   fetchQuestionnairePublish,
-  fetchQuestionnaireClose,
   fetchQuestionnaireRemove,
-  fetchQuestionnaireExport
+  fetchQuestionnaireStatistics
 } from '@/service/api/community';
 import type {
   CommunityQuestionnaire,
   CommunityQuestionnaireParticipant,
   CommunityQuestionnaireParticipantQuery,
-  CommunityQuestionnaireStatisticsResp,
-  CommunityQuestionnaireQuestionStat
+  CommunityQuestionnaireQuestionStat,
+  CommunityQuestionnaireStatisticsResp
 } from '@/service/api/community/types';
-import dayjs from 'dayjs';
 
 defineOptions({ name: 'CommunityQuestionnaireDetail' });
 
@@ -287,9 +302,7 @@ const participantColumns: DataTableColumns<CommunityQuestionnaireParticipant> = 
     key: 'submitState',
     width: 100,
     render(row) {
-      const status = row.submitState === 1
-        ? { type: 'success', text: '已提交' }
-        : { type: 'warning', text: '未提交' };
+      const status = row.submitState === 1 ? { type: 'success', text: '已提交' } : { type: 'warning', text: '未提交' };
       return h(NTag, { type: status.type as NTagType, size: 'small' }, () => status.text);
     }
   },
@@ -323,7 +336,9 @@ function renderQuestionStatChart(stat: CommunityQuestionnaireQuestionStat, index
       h('span', { class: 'question-number' }, `${index + 1}.`),
       h('span', { class: 'question-content' }, stat.questionContent)
     ]),
-    h('div', { class: 'stat-options' },
+    h(
+      'div',
+      { class: 'stat-options' },
       stat.optionStats.map((opt, optIndex) =>
         h('div', { key: optIndex, class: 'stat-option' }, [
           h('div', { class: 'option-label' }, [
@@ -393,21 +408,13 @@ onMounted(() => {
             </template>
             编辑
           </NButton>
-          <NButton
-            v-if="questionnaire.state === 'draft'"
-            type="success"
-            @click="handlePublish"
-          >
+          <NButton v-if="questionnaire.state === 'draft'" type="success" @click="handlePublish">
             <template #icon>
               <Icon icon="material-symbols:publish" aria-hidden="true" />
             </template>
             发布
           </NButton>
-          <NButton
-            v-if="questionnaire.state === 'published'"
-            type="warning"
-            @click="handleClose"
-          >
+          <NButton v-if="questionnaire.state === 'published'" type="warning" @click="handleClose">
             <template #icon>
               <Icon icon="material-symbols:stop" aria-hidden="true" />
             </template>
@@ -433,11 +440,7 @@ onMounted(() => {
         </template>
 
         <!-- 参与按钮 -->
-        <NButton
-          v-if="canParticipate"
-          type="primary"
-          @click="handleParticipate"
-        >
+        <NButton v-if="canParticipate" type="primary" @click="handleParticipate">
           <template #icon>
             <Icon icon="material-symbols:how-to-reg" aria-hidden="true" />
           </template>
@@ -481,9 +484,7 @@ onMounted(() => {
           <NGi>
             <NCard class="stat-card">
               <NStatistic label="完成率">
-                <template #default>
-                  {{ statistics?.completionRate || 0 }}%
-                </template>
+                <template #default>{{ statistics?.completionRate || 0 }}%</template>
               </NStatistic>
             </NCard>
           </NGi>
@@ -499,7 +500,9 @@ onMounted(() => {
                 <div
                   class="questionnaire-header"
                   :style="{
-                    backgroundImage: questionnaire.description ? 'url(https://picsum.photos/1200/300?random=' + questionnaire.id + ')' : undefined
+                    backgroundImage: questionnaire.description
+                      ? 'url(https://picsum.photos/1200/300?random=' + questionnaire.id + ')'
+                      : undefined
                   }"
                 >
                   <div class="header-overlay">
@@ -530,27 +533,30 @@ onMounted(() => {
                 <!-- 题目列表 -->
                 <div class="questions-list">
                   <h3>问卷题目</h3>
-                  <div
-                    v-for="(question, index) in questionnaire.questions"
-                    :key="question.id"
-                    class="question-item"
-                  >
+                  <div v-for="(question, index) in questionnaire.questions" :key="question.id" class="question-item">
                     <div class="question-header">
                       <span class="question-number">{{ index + 1 }}.</span>
                       <span class="question-content" v-html="question.questionContent"></span>
                       <NTag v-if="question.required" type="error" size="small">必填</NTag>
                       <NTag type="info" size="small">
-                        {{ question.questionType === 'radio' ? '单选题' : question.questionType === 'checkbox' ? '多选题' : question.questionType === 'textarea' ? '问答题' : '填空题' }}
+                        {{
+                          question.questionType === 'radio'
+                            ? '单选题'
+                            : question.questionType === 'checkbox'
+                              ? '多选题'
+                              : question.questionType === 'textarea'
+                                ? '问答题'
+                                : '填空题'
+                        }}
                       </NTag>
                     </div>
 
                     <!-- 选择题选项 -->
-                    <div v-if="question.questionType === 'radio' || question.questionType === 'checkbox'" class="options-list">
-                      <div
-                        v-for="option in question.options"
-                        :key="option.id"
-                        class="option-item"
-                      >
+                    <div
+                      v-if="question.questionType === 'radio' || question.questionType === 'checkbox'"
+                      class="options-list"
+                    >
+                      <div v-for="option in question.options" :key="option.id" class="option-item">
                         <span class="option-prefix">{{ question.questionType === 'radio' ? '○' : '□' }}</span>
                         <span class="option-content" v-html="option.optionContent"></span>
                       </div>
@@ -587,7 +593,7 @@ onMounted(() => {
                       :key="stat.questionId"
                       class="stat-question-card"
                     >
-                      <renderQuestionStatChart :stat="stat" :index="index" />
+                      <RenderQuestionStatChart :stat="stat" :index="index" />
                     </div>
                   </div>
 

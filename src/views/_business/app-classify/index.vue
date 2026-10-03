@@ -1,19 +1,17 @@
 <script setup lang="ts">
-import { shallowRef, ref, h } from 'vue';
-import dayjs from 'dayjs';
-import { NButton, NCard, NPopconfirm, NSpace, NInput, NSwitch, NModal, NAlert, NEmpty, NTooltip } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-import { useBoolean, useLoading } from '@sa/hooks';
+import { h, ref, shallowRef } from 'vue';
 import { useDebounceFn } from '@vueuse/core';
+import { NAlert, NButton, NCard, NEmpty, NInput, NModal, NPopconfirm, NSpace, NSwitch, NTooltip } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import dayjs from 'dayjs';
+import { useBoolean, useLoading } from '@sa/hooks';
 import {
+  fetchBatchDeleteAppClassifies,
   fetchDeleteAppClassify,
-  fetchGetAppClassifyList,
-  fetchUpdateAppClassifyStatus,
-  fetchUpdateAppClassifySort,
   fetchExportClassifyConfig,
-  fetchBatchDeleteAppClassifies
+  fetchGetAppClassifyList,
+  fetchUpdateAppClassifySort,
+  fetchUpdateAppClassifyStatus
 } from '@/service/api/app-classify';
 import { useAppStore } from '@/store/modules/app';
 import { useDict } from '@/hooks/business/dict';
@@ -66,7 +64,7 @@ async function fetchClassifyList() {
     endLoading();
     return;
   }
-  const list = Array.isArray(data) ? data : ((data && data.list) ? data.list : (data.rows || []));
+  const list = Array.isArray(data) ? data : data && data.list ? data.list : data.rows || [];
 
   const normalizedList = list.map((item: Record<string, unknown>) => ({
     ...item,
@@ -286,7 +284,7 @@ function renderActions(row: Api.AppClassify, index: number, parentSiblings?: Api
               focusable: false,
               onClick: () => {
                 const siblings = parentSiblings || treeData.value;
-                const idx = siblings.findIndex((item) => item.id === row.id);
+                const idx = siblings.findIndex(item => item.id === row.id);
                 handleMoveUp(row, idx, siblings);
               }
             },
@@ -309,7 +307,7 @@ function renderActions(row: Api.AppClassify, index: number, parentSiblings?: Api
               focusable: false,
               onClick: () => {
                 const siblings = parentSiblings || treeData.value;
-                const idx = siblings.findIndex((item) => item.id === row.id);
+                const idx = siblings.findIndex(item => item.id === row.id);
                 handleMoveDown(row, idx, siblings);
               }
             },
@@ -322,15 +320,14 @@ function renderActions(row: Api.AppClassify, index: number, parentSiblings?: Api
 
   if (hasAuth('system:appClassify:remove')) {
     buttons.push(
-      h(NPopconfirm, { onPositiveClick: () => handleDelete(row.id!) }, {
-        trigger: () =>
-          h(
-            NButton,
-            { text: true, type: 'error', focusable: false },
-            () => tr('删除', 'Del')
-          ),
-        default: () => $t('common.confirmDelete')
-      })
+      h(
+        NPopconfirm,
+        { onPositiveClick: () => handleDelete(row.id!) },
+        {
+          trigger: () => h(NButton, { text: true, type: 'error', focusable: false }, () => tr('删除', 'Del')),
+          default: () => $t('common.confirmDelete')
+        }
+      )
     );
   }
 
@@ -390,7 +387,7 @@ const columns: DataTableColumns<Api.AppClassify> = [
     key: 'createTime',
     width: 170,
     align: 'center',
-    render: (row: Api.AppClassify) => row.createTime ? dayjs(row.createTime).format('YYYY-MM-DD HH:mm') : '-'
+    render: (row: Api.AppClassify) => (row.createTime ? dayjs(row.createTime).format('YYYY-MM-DD HH:mm') : '-')
   },
   {
     title: $t('common.action'),
@@ -426,11 +423,7 @@ const rowKey = (row: Api.AppClassify) => row.id as string;
             <span class="font-semibold">{{ tr('应用分类列表', 'App Classify List') }}</span>
           </NSpace>
           <NSpace :size="8">
-            <NButton
-              v-if="hasAuth('system:appClassify:add')"
-              size="small"
-              @click="handleAdd"
-            >
+            <NButton v-if="hasAuth('system:appClassify:add')" size="small" @click="handleAdd">
               <template #icon>
                 <SvgIcon icon="material-symbols:add-rounded" />
               </template>
@@ -467,11 +460,7 @@ const rowKey = (row: Api.AppClassify) => row.id as string;
     />
 
     <!-- 关联应用弹窗 -->
-    <AppLink
-      v-model:visible="appLinkVisible"
-      :classify-id="null"
-      @refresh="fetchClassifyList"
-    />
+    <AppLink v-model:visible="appLinkVisible" :classify-id="null" @refresh="fetchClassifyList" />
 
     <!-- 批量删除确认弹窗 -->
     <NModal
@@ -483,7 +472,12 @@ const rowKey = (row: Api.AppClassify) => row.id as string;
     >
       <div class="py-16px">
         <NAlert type="warning">
-          {{ tr('确定删除选中的分类？此操作不可恢复。', 'Are you sure to delete the selected classifies? This action cannot be undone.') }}
+          {{
+            tr(
+              '确定删除选中的分类？此操作不可恢复。',
+              'Are you sure to delete the selected classifies? This action cannot be undone.'
+            )
+          }}
         </NAlert>
       </div>
       <template #footer>

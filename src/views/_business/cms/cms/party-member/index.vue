@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
-import { NButton, NCard, NCol, NInput, NRow, NSpace, NSplit, NTree, NEmpty, NScrollbar } from 'naive-ui';
+import { NButton, NCard, NCol, NEmpty, NInput, NRow, NScrollbar, NSpace, NSplit, NTree } from 'naive-ui';
 import type { TreeOption } from 'naive-ui';
-
-
 import { useLoading } from '@sa/hooks';
 import { fetchGetOfficePartyTree, fetchGetPartyMemberPage } from '@/service/api/cms';
 import { useAuth } from '@/hooks/business/auth';
@@ -77,7 +75,7 @@ async function fetchData() {
 
 // 部门树选择
 function handleTreeSelect(keys: Array<string | number>, option: TreeOption[]) {
-  selectedOfficeId.value = keys[0] as CommonType.IdType || null;
+  selectedOfficeId.value = (keys[0] as CommonType.IdType) || null;
   pagination.page = 1;
   fetchData();
 }
@@ -134,7 +132,7 @@ onMounted(() => {
           </template>
           <MemberFilters
             v-model:name="searchParams.name"
-            v-model:loginName="searchParams.loginName"
+            v-model:login-name="searchParams.loginName"
             @search="handleSearch"
             @reset="handleReset"
           />

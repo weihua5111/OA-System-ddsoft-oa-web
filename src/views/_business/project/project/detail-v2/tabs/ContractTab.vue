@@ -3,20 +3,33 @@
  * 合同管理标签页
  * 功能：项目合同管理页面，包含统计卡片、合同列表、合同360°看板弹窗
  */
-import { ref, computed, h } from 'vue';
-import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NModal, NTabs, NTabPane, NProgress, NDescriptions, NDescriptionsItem, useMessage } from 'naive-ui';
-
+import { computed, h, ref } from 'vue';
 import {
-  EyeOutline,
+  NButton,
+  NCard,
+  NDataTable,
+  NDescriptions,
+  NDescriptionsItem,
+  NIcon,
+  NModal,
+  NProgress,
+  NSpace,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import {
   AddOutline,
-  SearchOutline,
-  FilterOutline,
-  DownloadOutline,
-  SparklesOutline,
-  DocumentTextOutline,
   CashOutline,
+  DocumentTextOutline,
+  DownloadOutline,
+  EyeOutline,
+  FilterOutline,
   ReceiptOutline,
-  RefreshOutline
+  RefreshOutline,
+  SearchOutline,
+  SparklesOutline
 } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 
@@ -83,7 +96,7 @@ const statCards = computed(() => [
  */
 function formatAmount(amount: number): string {
   if (amount >= 10000) {
-    return (amount / 10000).toFixed(2) + '万';
+    return `${(amount / 10000).toFixed(2)}万`;
   }
   return amount.toLocaleString(getLocale());
 }
@@ -99,11 +112,14 @@ function getReceiveProgress(row: any): number {
 /**
  * 获取合同类型标签颜色
  */
-function getContractTypeTag(type: string): { type: 'default' | 'info' | 'success' | 'warning' | 'error'; text: string } {
+function getContractTypeTag(type: string): {
+  type: 'default' | 'info' | 'success' | 'warning' | 'error';
+  text: string;
+} {
   const map: Record<string, { type: any; text: string }> = {
-    '销售': { type: 'success', text: '销售' },
-    '采购': { type: 'warning', text: '采购' },
-    'EPC总包': { type: 'info', text: 'EPC总包' }
+    销售: { type: 'success', text: '销售' },
+    采购: { type: 'warning', text: '采购' },
+    EPC总包: { type: 'info', text: 'EPC总包' }
   };
   return map[type] || { type: 'default', text: type };
 }
@@ -130,18 +146,19 @@ const columns = [
     key: 'view',
     width: 70,
     align: 'center' as const,
-    render: (row: any) => h(
-      NButton,
-      {
-        size: 'small',
-        quaternary: true,
-        onClick: () => openContract360(row)
-      },
-      {
-        icon: () => h(NIcon, null, { default: () => h(EyeOutline) }),
-        default: () => '查看'
-      }
-    )
+    render: (row: any) =>
+      h(
+        NButton,
+        {
+          size: 'small',
+          quaternary: true,
+          onClick: () => openContract360(row)
+        },
+        {
+          icon: () => h(NIcon, null, { default: () => h(EyeOutline) }),
+          default: () => '查看'
+        }
+      )
   },
   {
     title: '合同编号',
@@ -210,10 +227,8 @@ const columns = [
     title: '收款进度',
     key: 'progress',
     width: 140,
-    render: (row: any) => h(
-      'div',
-      { style: 'display: flex; align-items: center; gap: 8px;' },
-      [
+    render: (row: any) =>
+      h('div', { style: 'display: flex; align-items: center; gap: 8px;' }, [
         h(NProgress, {
           type: 'line',
           percentage: getReceiveProgress(row),
@@ -223,8 +238,7 @@ const columns = [
           showIndicator: false
         }),
         h('span', { style: 'font-size: 12px; color: #6b7280; min-width: 36px;' }, `${getReceiveProgress(row)}%`)
-      ]
-    )
+      ])
   },
   {
     title: '开票金额',
@@ -300,9 +314,7 @@ const paymentList = [
 ];
 
 /** 退款数据 */
-const refundList = [
-  { id: 1, reason: '无', amount: 0, date: '-', status: '-' }
-];
+const refundList = [{ id: 1, reason: '无', amount: 0, date: '-', status: '-' }];
 
 /** 结算数据 */
 const settlementData = {
@@ -318,7 +330,7 @@ const settlementData = {
     <!-- 顶部AI功能标签 -->
     <div class="ai-feature-bar">
       <div class="ai-feature-title">
-        <NIcon :component="SparklesOutline" size="18" style="color: #1890ff;" aria-hidden="true" />
+        <NIcon :component="SparklesOutline" size="18" style="color: #1890ff" aria-hidden="true" />
         <span>AI+合同管理</span>
       </div>
       <div class="ai-feature-tags">
@@ -336,11 +348,7 @@ const settlementData = {
 
     <!-- 统计卡片 -->
     <div class="stat-cards">
-      <div
-        v-for="card in statCards"
-        :key="card.key"
-        class="stat-card"
-      >
+      <div v-for="card in statCards" :key="card.key" class="stat-card">
         <div class="stat-card-icon" :style="{ background: card.color + '15', color: card.color }">
           <NIcon :component="card.icon" size="20" aria-hidden="true" />
         </div>
@@ -350,9 +358,7 @@ const settlementData = {
             <span class="value-num">{{ card.value }}</span>
             <span class="value-unit">{{ card.unit }}</span>
           </div>
-          <div v-if="card.subValue" class="stat-card-sub">
-            {{ card.subValue }}{{ card.subUnit }}
-          </div>
+          <div v-if="card.subValue" class="stat-card-sub">{{ card.subValue }}{{ card.subUnit }}</div>
         </div>
       </div>
     </div>
@@ -416,21 +422,14 @@ const settlementData = {
           <div class="overview-info">
             <h3 class="contract-no">{{ currentContract?.no }}</h3>
             <div class="contract-customer">{{ currentContract?.customer }}</div>
-            <NTag type="info" size="small" style="margin-top: 8px;">
+            <NTag type="info" size="small" style="margin-top: 8px">
               {{ currentContract?.type }}
             </NTag>
           </div>
           <div class="overview-chart">
             <div class="ring-progress">
               <svg viewBox="0 0 100 100" class="ring-svg">
-                <circle
-                  cx="50"
-                  cy="50"
-                  r="40"
-                  fill="none"
-                  stroke="#f0f0f0"
-                  stroke-width="10"
-                />
+                <circle cx="50" cy="50" r="40" fill="none" stroke="#f0f0f0" stroke-width="10" />
                 <circle
                   cx="50"
                   cy="50"
@@ -460,11 +459,17 @@ const settlementData = {
               <NDescriptionsItem label="合同编号">{{ currentContract?.no }}</NDescriptionsItem>
               <NDescriptionsItem label="客户名称">{{ currentContract?.customer }}</NDescriptionsItem>
               <NDescriptionsItem label="合同类型">{{ currentContract?.type }}</NDescriptionsItem>
-              <NDescriptionsItem label="合同金额">¥{{ currentContract?.amount?.toLocaleString(getLocale()) }}</NDescriptionsItem>
+              <NDescriptionsItem label="合同金额">
+                ¥{{ currentContract?.amount?.toLocaleString(getLocale()) }}
+              </NDescriptionsItem>
               <NDescriptionsItem label="签约日期">{{ currentContract?.signDate }}</NDescriptionsItem>
               <NDescriptionsItem label="合同状态">{{ currentContract?.status }}</NDescriptionsItem>
-              <NDescriptionsItem label="应收金额">¥{{ currentContract?.receivable?.toLocaleString(getLocale()) }}</NDescriptionsItem>
-              <NDescriptionsItem label="已收款">¥{{ currentContract?.received?.toLocaleString(getLocale()) }}</NDescriptionsItem>
+              <NDescriptionsItem label="应收金额">
+                ¥{{ currentContract?.receivable?.toLocaleString(getLocale()) }}
+              </NDescriptionsItem>
+              <NDescriptionsItem label="已收款">
+                ¥{{ currentContract?.received?.toLocaleString(getLocale()) }}
+              </NDescriptionsItem>
             </NDescriptions>
           </NTabPane>
 
@@ -477,7 +482,16 @@ const settlementData = {
                 { title: '金额', key: 'amount', render: (row: any) => `¥${row.amount.toLocaleString(getLocale())}` },
                 { title: '提交日期', key: 'submitDate' },
                 { title: '到期日期', key: 'dueDate' },
-                { title: '状态', key: 'status', render: (row: any) => h(NTag, { type: row.status === '有效' ? 'success' : 'warning', size: 'small' }, { default: () => row.status }) }
+                {
+                  title: '状态',
+                  key: 'status',
+                  render: (row: any) =>
+                    h(
+                      NTag,
+                      { type: row.status === '有效' ? 'success' : 'warning', size: 'small' },
+                      { default: () => row.status }
+                    )
+                }
               ]"
               :data="guaranteeList"
               :bordered="false"
@@ -495,7 +509,16 @@ const settlementData = {
                 { title: '发票类型', key: 'type' },
                 { title: '金额', key: 'amount', render: (row: any) => `¥${row.amount.toLocaleString(getLocale())}` },
                 { title: '开票日期', key: 'date' },
-                { title: '状态', key: 'status', render: (row: any) => h(NTag, { type: row.status === '已开具' ? 'success' : 'warning', size: 'small' }, { default: () => row.status }) }
+                {
+                  title: '状态',
+                  key: 'status',
+                  render: (row: any) =>
+                    h(
+                      NTag,
+                      { type: row.status === '已开具' ? 'success' : 'warning', size: 'small' },
+                      { default: () => row.status }
+                    )
+                }
               ]"
               :data="invoiceList"
               :bordered="false"
@@ -513,10 +536,18 @@ const settlementData = {
                 { title: '金额', key: 'amount', render: (row: any) => `¥${row.amount.toLocaleString(getLocale())}` },
                 { title: '到期日期', key: 'dueDate' },
                 { title: '实际到账', key: 'actualDate' },
-                { title: '状态', key: 'status', render: (row: any) => {
-                  const typeMap: Record<string, any> = { '已收款': 'success', '待收款': 'warning', '未到期': 'default' };
-                  return h(NTag, { type: typeMap[row.status] || 'default', size: 'small' }, { default: () => row.status });
-                }}
+                {
+                  title: '状态',
+                  key: 'status',
+                  render: (row: any) => {
+                    const typeMap: Record<string, any> = { 已收款: 'success', 待收款: 'warning', 未到期: 'default' };
+                    return h(
+                      NTag,
+                      { type: typeMap[row.status] || 'default', size: 'small' },
+                      { default: () => row.status }
+                    );
+                  }
+                }
               ]"
               :data="paymentList"
               :bordered="false"
@@ -531,7 +562,11 @@ const settlementData = {
               :columns="[
                 { title: '序号', key: 'index', width: 60, render: (_: any, i: number) => i + 1 },
                 { title: '退款原因', key: 'reason' },
-                { title: '退款金额', key: 'amount', render: (row: any) => row.amount ? `¥${row.amount.toLocaleString(getLocale())}` : '-' },
+                {
+                  title: '退款金额',
+                  key: 'amount',
+                  render: (row: any) => (row.amount ? `¥${row.amount.toLocaleString(getLocale())}` : '-')
+                },
                 { title: '退款日期', key: 'date' },
                 { title: '状态', key: 'status' }
               ]"
@@ -552,11 +587,15 @@ const settlementData = {
                 </div>
                 <div class="settlement-item">
                   <div class="settlement-label">已结算</div>
-                  <div class="settlement-value" style="color: #52c41a;">¥{{ settlementData.settledAmount.toLocaleString(getLocale()) }}</div>
+                  <div class="settlement-value" style="color: #52c41a">
+                    ¥{{ settlementData.settledAmount.toLocaleString(getLocale()) }}
+                  </div>
                 </div>
                 <div class="settlement-item">
                   <div class="settlement-label">未结算</div>
-                  <div class="settlement-value" style="color: #f5222d;">¥{{ settlementData.unsettledAmount.toLocaleString(getLocale()) }}</div>
+                  <div class="settlement-value" style="color: #f5222d">
+                    ¥{{ settlementData.unsettledAmount.toLocaleString(getLocale()) }}
+                  </div>
                 </div>
               </div>
               <div class="settlement-progress">
@@ -619,7 +658,13 @@ const settlementData = {
   font-size: 12px;
   background: rgb(var(--container-bg-color));
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .ai-feature-tag:hover {
@@ -642,7 +687,13 @@ const settlementData = {
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
   border: 1px solid #e8ecf0;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .stat-card:hover {

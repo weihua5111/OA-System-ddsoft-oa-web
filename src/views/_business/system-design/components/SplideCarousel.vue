@@ -1,10 +1,23 @@
-/**
- * 轮播图组件
- * 基于 Splide.js 的现代化轮播组件
- */
+/** * 轮播图组件 * 基于 Splide.js 的现代化轮播组件 */
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch, nextTick } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import '@splidejs/splide/dist/css/splide.min.css';
+
+const props = withDefaults(defineProps<Props>(), {
+  list: () => [],
+  perPage: 1,
+  autoplay: true,
+  interval: 3000,
+  loop: true,
+  arrows: true,
+  dots: true,
+  height: '280px',
+  borderRadius: '12px'
+});
+
+const emit = defineEmits<{
+  (e: 'click', item: CarouselItem, index: number): void;
+}>();
 
 defineOptions({ name: 'SplideCarousel' });
 
@@ -28,22 +41,6 @@ interface Props {
   /** 圆角 */
   borderRadius?: string;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  list: () => [],
-  perPage: 1,
-  autoplay: true,
-  interval: 3000,
-  loop: true,
-  arrows: true,
-  dots: true,
-  height: '280px',
-  borderRadius: '12px'
-});
-
-const emit = defineEmits<{
-  (e: 'click', item: CarouselItem, index: number): void;
-}>();
 
 interface CarouselItem {
   id?: string | number;
@@ -243,7 +240,13 @@ defineExpose({
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 
   &:hover {
     background: rgb(var(--container-bg-color));

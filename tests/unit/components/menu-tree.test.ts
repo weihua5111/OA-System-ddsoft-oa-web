@@ -2,9 +2,11 @@
  * MenuTree 组件单元测试
  * @description 菜单树组件测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { ref, nextTick } from 'vue';
+import { nextTick, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import MenuTree from '@/components/custom/menu-tree.vue';
 
 vi.mock('@/service/api/system', () => ({
   fetchGetMenuTreeSelect: vi.fn(() => Promise.resolve({ error: null, data: [] }))
@@ -26,14 +28,10 @@ vi.mock('@sa/hooks', () => ({
   })
 }));
 
-import MenuTree from '@/components/custom/menu-tree.vue';
-
 describe('MenuTree 组件测试', () => {
   let wrapper: VueWrapper<any>;
 
-  const mockMenuData = [
-    { id: 1, label: '菜单1', children: [{ id: 2, label: '菜单2' }] }
-  ];
+  const mockMenuData = [{ id: 1, label: '菜单1', children: [{ id: 2, label: '菜单2' }] }];
 
   const createWrapper = (props = {}) => {
     return mount(MenuTree, {
@@ -49,7 +47,10 @@ describe('MenuTree 组件测试', () => {
       global: {
         stubs: {
           'n-tree': { template: '<div class="n-tree"></div>', props: ['data', 'checkedKeys', 'expandedKeys'] },
-          'n-checkbox': { template: '<input type="checkbox" class="n-checkbox" />', props: ['checked', 'checkedValue', 'uncheckedValue'] },
+          'n-checkbox': {
+            template: '<input type="checkbox" class="n-checkbox" />',
+            props: ['checked', 'checkedValue', 'uncheckedValue']
+          },
           'n-spin': { template: '<div class="n-spin"></div>', props: ['show', 'loading'] },
           'svg-icon': { template: '<span class="svg-icon"></span>', props: ['icon', 'localIcon'] }
         }

@@ -1,19 +1,39 @@
-/**
- * ProcessTimeline - 流程时间线组件
- *
- * 功能:
- * 1. 展示流程流转记录
- * 2. 显示操作人信息
- * 3. 显示附件和印章
- * 4. 支持加载更多
- */
+/** * ProcessTimeline - 流程时间线组件 * * 功能: * 1. 展示流程流转记录 * 2. 显示操作人信息 * 3. 显示附件和印章 * 4.
+支持加载更多 */
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue';
-import { NCard, NAvatar, NTag, NSpace, NImage, NImageGroup, NButton, NEmpty, NSpin, NTooltip, useMessage } from 'naive-ui';
-
+import { computed, onMounted, ref, watch } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NEmpty,
+  NImage,
+  NImageGroup,
+  NSpace,
+  NSpin,
+  NTag,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
 import type { TimelineItem, TimelineItemType } from '@/service/api/workflow/types';
 import { fetchProcessTimeline } from '@/service/api/workflow';
 import { getLocale } from '@/utils/format';
+
+const props = withDefaults(defineProps<Props>(), {
+  data: () => [],
+  instId: '',
+  showAvatar: true,
+  showAttachments: true,
+  showStamps: true,
+  loading: false,
+  maxCount: 0
+});
+
+const emit = defineEmits<{
+  (e: 'itemClick', item: TimelineItem): void;
+  (e: 'loadMore'): void;
+  (e: 'refresh'): void;
+}>();
 
 defineOptions({ name: 'ProcessTimeline' });
 
@@ -33,22 +53,6 @@ interface Props {
   /** 最大显示数量 */
   maxCount?: number;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  data: () => [],
-  instId: '',
-  showAvatar: true,
-  showAttachments: true,
-  showStamps: true,
-  loading: false,
-  maxCount: 0
-});
-
-const emit = defineEmits<{
-  (e: 'itemClick', item: TimelineItem): void;
-  (e: 'loadMore'): void;
-  (e: 'refresh'): void;
-}>();
 
 const message = useMessage();
 
@@ -74,7 +78,6 @@ const typeConfig: Record<TimelineItemType, { icon: string; color: string; label:
   activate: { icon: 'material-symbols:play-circle', color: '#1890ff', label: '激活' }
 };
 
-
 // 合并数据
 const mergedData = computed(() => {
   const data = props.data?.length ? props.data : timelineData.value;
@@ -91,7 +94,6 @@ const showLoadMore = computed(() => {
 function getTypeConfig(type: TimelineItemType) {
   return typeConfig[type] || typeConfig.approve;
 }
-
 
 // 加载时间线数据
 async function loadTimeline() {
@@ -176,26 +178,40 @@ function formatDuration(ms?: number): string {
 // 获取结果标签类型
 function getResultTagType(result?: string): string {
   switch (result) {
-    case 'pass': return 'success';
-    case 'reject': return 'error';
-    case 'return': return 'warning';
-    case 'transfer': return 'info';
-    case 'delegate': return 'info';
-    case 'cancel': return 'default';
-    default: return 'default';
+    case 'pass':
+      return 'success';
+    case 'reject':
+      return 'error';
+    case 'return':
+      return 'warning';
+    case 'transfer':
+      return 'info';
+    case 'delegate':
+      return 'info';
+    case 'cancel':
+      return 'default';
+    default:
+      return 'default';
   }
 }
 
 // 获取结果文本
 function getResultText(result?: string): string {
   switch (result) {
-    case 'pass': return '通过';
-    case 'reject': return '驳回';
-    case 'return': return '退回';
-    case 'transfer': return '转发';
-    case 'delegate': return '转交';
-    case 'cancel': return '取消';
-    default: return result || '';
+    case 'pass':
+      return '通过';
+    case 'reject':
+      return '驳回';
+    case 'return':
+      return '退回';
+    case 'transfer':
+      return '转发';
+    case 'delegate':
+      return '转交';
+    case 'cancel':
+      return '取消';
+    default:
+      return result || '';
   }
 }
 
@@ -217,11 +233,14 @@ onMounted(() => {
 });
 
 // 监听实例ID变化
-watch(() => props.instId, (val) => {
-  if (val) {
-    loadTimeline();
+watch(
+  () => props.instId,
+  val => {
+    if (val) {
+      loadTimeline();
+    }
   }
-});
+);
 
 // 暴露方法
 defineExpose({
@@ -240,21 +259,18 @@ defineExpose({
           :key="item.id || index"
           class="timeline-item"
           :class="{ 'is-last': index === mergedData.length - 1 }"
-          @click="handleItemClick(item)"
           role="button"
           tabindex="0"
+          @click="handleItemClick(item)"
           @keydown.enter.prevent="$event.currentTarget?.click()"
           @keydown.space.prevent="$event.currentTarget?.click()"
         >
           <!-- 时间线 -->
-          <div class="timeline-line" v-if="index < mergedData.length - 1" />
+          <div v-if="index < mergedData.length - 1" class="timeline-line" />
 
           <!-- 节点图标 -->
           <div class="timeline-node">
-            <div
-              class="node-icon"
-              :style="{ backgroundColor: getTypeConfig(item.type).color }"
-            >
+            <div class="node-icon" :style="{ backgroundColor: getTypeConfig(item.type).color }">
               <Icon :icon="getTypeConfig(item.type).icon" aria-hidden="true" />
             </div>
           </div>
@@ -266,13 +282,7 @@ defineExpose({
               <div class="item-header">
                 <NSpace align="center" :size="12">
                   <!-- 头像 -->
-                  <NAvatar
-                    v-if="showAvatar"
-                    :src="getAvatar(item)"
-                    :size="32"
-                    round
-                    class="item-avatar"
-                  >
+                  <NAvatar v-if="showAvatar" :src="getAvatar(item)" :size="32" round class="item-avatar">
                     {{ getDisplayName(item).charAt(0) }}
                   </NAvatar>
 
@@ -282,24 +292,21 @@ defineExpose({
                       <span class="item-operator">{{ getDisplayName(item) }}</span>
                       <NTag
                         size="tiny"
-                        :color="{ color: getTypeConfig(item.type).color + '20', textColor: getTypeConfig(item.type).color }"
+                        :color="{
+                          color: getTypeConfig(item.type).color + '20',
+                          textColor: getTypeConfig(item.type).color
+                        }"
                       >
                         {{ getTypeConfig(item.type).label }}
                       </NTag>
-                      <NTag
-                        v-if="item.result"
-                        size="tiny"
-                        :type="getResultTagType(item.result) as any"
-                      >
+                      <NTag v-if="item.result" size="tiny" :type="getResultTagType(item.result) as any">
                         {{ getResultText(item.result) }}
                       </NTag>
                     </div>
                     <div class="item-meta">
                       <span v-if="item.stepName" class="item-step">{{ item.stepName }}</span>
                       <span class="item-time">{{ formatDate(item.operateTime) }}</span>
-                      <span v-if="item.duration" class="item-duration">
-                        ({{ formatDuration(item.duration) }})
-                      </span>
+                      <span v-if="item.duration" class="item-duration">({{ formatDuration(item.duration) }})</span>
                     </div>
                   </div>
                 </NSpace>
@@ -368,9 +375,7 @@ defineExpose({
 
         <!-- 加载更多 -->
         <div v-if="showLoadMore" class="load-more">
-          <NButton quaternary type="primary" @click="loadMore">
-            加载更多
-          </NButton>
+          <NButton quaternary type="primary" @click="loadMore">加载更多</NButton>
         </div>
       </div>
 
@@ -448,7 +453,13 @@ defineExpose({
 
 .item-card {
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .item-card:hover {

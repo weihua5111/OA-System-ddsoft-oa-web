@@ -1,120 +1,37 @@
-<template>
-  <div class="address-book-panel-v2">
-    <!-- 顶部搜索栏 -->
-    <div class="search-bar">
-      <div class="search-box">
-        <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="11" cy="11" r="8"/>
-          <path d="M21 21l-4.35-4.35"/>
-        </svg>
-        <input
-          v-model="searchText"
-          type="text"
-          class="search-input"
-          placeholder="搜索姓名、部门、职位..."
-        />
-        <button v-if="searchText" class="clear-btn" @click="searchText = ''">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="18" y1="6" x2="6" y2="18"/>
-            <line x1="6" y1="6" x2="18" y2="18"/>
-          </svg>
-        </button>
-      </div>
-    </div>
-
-    <!-- 快速索引 -->
-    <div class="quick-index">
-      <span
-        v-for="letter in alphabet"
-        :key="letter"
-        class="index-letter"
-        :class="{ active: currentLetter === letter }"
-        @click="scrollToLetter(letter)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        {{ letter }}
-      </span>
-    </div>
-
-    <!-- 通讯录列表 -->
-    <div class="contact-container">
-      <!-- 按字母分组 -->
-      <div v-for="group in groupedContacts" :key="group.letter" class="contact-group">
-        <div :id="'letter-' + group.letter" class="letter-header">
-          <span class="letter">{{ group.letter }}</span>
-          <span class="count">{{ group.contacts.length }}人</span>
-        </div>
-        <div class="group-contacts">
-          <div
-            v-for="contact in group.contacts"
-            :key="contact.id"
-            class="contact-row"
-            @click="handleContactClick(contact)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <div class="contact-left">
-              <el-avatar :size="44" :style="{ backgroundColor: contact.color }">
-                {{ contact.name.charAt(0) }}
-              </el-avatar>
-              <div class="contact-details">
-                <div class="contact-name">{{ contact.name }}</div>
-                <div class="contact-position">{{ contact.position }} · {{ contact.dept }}</div>
-              </div>
-            </div>
-            <div class="contact-right">
-              <div class="contact-phone">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/>
-                </svg>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 底部操作栏 -->
-    <div class="bottom-bar">
-      <div class="action-item" @click="showGroupChat" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <div class="action-icon blue">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-            <circle cx="9" cy="7" r="4"/>
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-          </svg>
-        </div>
-        <span>群聊</span>
-      </div>
-      <div class="action-item" @click="showAddFriend" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <div class="action-icon green">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-            <circle cx="8.5" cy="7" r="4"/>
-            <line x1="20" y1="8" x2="20" y2="14"/>
-            <line x1="23" y1="11" x2="17" y2="11"/>
-          </svg>
-        </div>
-        <span>添加</span>
-      </div>
-      <div class="action-item" @click="showScan" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <div class="action-icon purple">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
-            <circle cx="12" cy="13" r="4"/>
-          </svg>
-        </div>
-        <span>扫一扫</span>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { computed, ref } from 'vue';
 
-const searchText = ref('')
-const currentLetter = ref('')
+const searchText = ref('');
+const currentLetter = ref('');
 
-const alphabet = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z']
+const alphabet = [
+  'A',
+  'B',
+  'C',
+  'D',
+  'E',
+  'F',
+  'G',
+  'H',
+  'I',
+  'J',
+  'K',
+  'L',
+  'M',
+  'N',
+  'O',
+  'P',
+  'Q',
+  'R',
+  'S',
+  'T',
+  'U',
+  'V',
+  'W',
+  'X',
+  'Y',
+  'Z'
+];
 
 const allContacts = ref([
   { id: 1, name: '安琪', position: '产品经理', dept: '产品部', color: '#409eff' },
@@ -132,52 +49,197 @@ const allContacts = ref([
   { id: 13, name: '霍建华', position: '项目经理', dept: '项目部', color: '#dda0dd' },
   { id: 14, name: '贾乃亮', position: '商务专员', dept: '商务部', color: '#98fb98' },
   { id: 15, name: '金星', position: '行政专员', dept: '行政部', color: '#deb887' }
-])
+]);
 
 const filteredContacts = computed(() => {
-  if (!searchText.value) return allContacts.value
-  const keyword = searchText.value.toLowerCase()
-  return allContacts.value.filter(c =>
-    c.name.toLowerCase().includes(keyword) ||
-    c.position.toLowerCase().includes(keyword) ||
-    c.dept.toLowerCase().includes(keyword)
-  )
-})
+  if (!searchText.value) return allContacts.value;
+  const keyword = searchText.value.toLowerCase();
+  return allContacts.value.filter(
+    c =>
+      c.name.toLowerCase().includes(keyword) ||
+      c.position.toLowerCase().includes(keyword) ||
+      c.dept.toLowerCase().includes(keyword)
+  );
+});
 
 const groupedContacts = computed(() => {
-  const groups: Record<string, typeof allContacts.value> = {}
+  const groups: Record<string, typeof allContacts.value> = {};
   filteredContacts.value.forEach(contact => {
-    const letter = contact.name.charAt(0).toUpperCase()
+    const letter = contact.name.charAt(0).toUpperCase();
     if (!groups[letter]) {
-      groups[letter] = []
+      groups[letter] = [];
     }
-    groups[letter].push(contact)
-  })
+    groups[letter].push(contact);
+  });
 
   return Object.keys(groups)
     .sort()
     .map(letter => ({
       letter,
       contacts: groups[letter]
-    }))
-})
+    }));
+});
 
 const scrollToLetter = (letter: string) => {
-  currentLetter.value = letter
-  const element = document.getElementById('letter-' + letter)
+  currentLetter.value = letter;
+  const element = document.getElementById(`letter-${letter}`);
   if (element) {
-    element.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    element.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
-}
+};
 
 const handleContactClick = (contact: any) => {
-  console.log('查看联系人:', contact.name)
-}
+  console.log('查看联系人:', contact.name);
+};
 
-const showGroupChat = () => console.log('发起群聊')
-const showAddFriend = () => console.log('添加联系人')
-const showScan = () => console.log('扫一扫')
+const showGroupChat = () => console.log('发起群聊');
+const showAddFriend = () => console.log('添加联系人');
+const showScan = () => console.log('扫一扫');
 </script>
+
+<template>
+  <div class="address-book-panel-v2">
+    <!-- 顶部搜索栏 -->
+    <div class="search-bar">
+      <div class="search-box">
+        <svg
+          class="search-icon"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <circle cx="11" cy="11" r="8" />
+          <path d="M21 21l-4.35-4.35" />
+        </svg>
+        <input v-model="searchText" type="text" class="search-input" placeholder="搜索姓名、部门、职位..." />
+        <button v-if="searchText" class="clear-btn" @click="searchText = ''">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- 快速索引 -->
+    <div class="quick-index">
+      <span
+        v-for="letter in alphabet"
+        :key="letter"
+        class="index-letter"
+        :class="{ active: currentLetter === letter }"
+        role="button"
+        tabindex="0"
+        @click="scrollToLetter(letter)"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        {{ letter }}
+      </span>
+    </div>
+
+    <!-- 通讯录列表 -->
+    <div class="contact-container">
+      <!-- 按字母分组 -->
+      <div v-for="group in groupedContacts" :key="group.letter" class="contact-group">
+        <div :id="'letter-' + group.letter" class="letter-header">
+          <span class="letter">{{ group.letter }}</span>
+          <span class="count">{{ group.contacts.length }}人</span>
+        </div>
+        <div class="group-contacts">
+          <div
+            v-for="contact in group.contacts"
+            :key="contact.id"
+            class="contact-row"
+            role="button"
+            tabindex="0"
+            @click="handleContactClick(contact)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <div class="contact-left">
+              <ElAvatar :size="44" :style="{ backgroundColor: contact.color }">
+                {{ contact.name.charAt(0) }}
+              </ElAvatar>
+              <div class="contact-details">
+                <div class="contact-name">{{ contact.name }}</div>
+                <div class="contact-position">{{ contact.position }} · {{ contact.dept }}</div>
+              </div>
+            </div>
+            <div class="contact-right">
+              <div class="contact-phone">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path
+                    d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"
+                  />
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部操作栏 -->
+    <div class="bottom-bar">
+      <div
+        class="action-item"
+        role="button"
+        tabindex="0"
+        @click="showGroupChat"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        <div class="action-icon blue">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+        </div>
+        <span>群聊</span>
+      </div>
+      <div
+        class="action-item"
+        role="button"
+        tabindex="0"
+        @click="showAddFriend"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        <div class="action-icon green">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="8.5" cy="7" r="4" />
+            <line x1="20" y1="8" x2="20" y2="14" />
+            <line x1="23" y1="11" x2="17" y2="11" />
+          </svg>
+        </div>
+        <span>添加</span>
+      </div>
+      <div
+        class="action-item"
+        role="button"
+        tabindex="0"
+        @click="showScan"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        <div class="action-icon purple">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+            <circle cx="12" cy="13" r="4" />
+          </svg>
+        </div>
+        <span>扫一扫</span>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .address-book-panel-v2 {

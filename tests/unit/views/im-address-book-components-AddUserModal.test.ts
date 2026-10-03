@@ -3,7 +3,7 @@
  * 通讯录新增用户表单组件
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const mockFormData = {
   loginName: 'zhangsan',
@@ -19,7 +19,7 @@ const mockFormData = {
   userRoles: ['r1', 'r2'],
   post: 'p1',
   officeId: 'o1',
-  companyId: 'c1',
+  companyId: 'c1'
 };
 
 describe('新增用户 - 表单数据', () => {
@@ -83,7 +83,7 @@ describe('新增用户 - 下拉选项', () => {
   it('应包含公司选项', () => {
     const companyOptions = [
       { label: '总公司', value: 'c1' },
-      { label: '分公司A', value: 'c2' },
+      { label: '分公司A', value: 'c2' }
     ];
     expect(companyOptions).toHaveLength(2);
   });
@@ -91,7 +91,7 @@ describe('新增用户 - 下拉选项', () => {
   it('应包含部门选项', () => {
     const deptOptions = [
       { label: '技术部', value: 'o1' },
-      { label: '产品部', value: 'o2' },
+      { label: '产品部', value: 'o2' }
     ];
     expect(deptOptions).toHaveLength(2);
   });
@@ -99,7 +99,7 @@ describe('新增用户 - 下拉选项', () => {
   it('应包含角色选项', () => {
     const roleOptions = [
       { label: '管理员', value: 'r1' },
-      { label: '普通用户', value: 'r2' },
+      { label: '普通用户', value: 'r2' }
     ];
     expect(roleOptions).toHaveLength(2);
   });
@@ -107,7 +107,7 @@ describe('新增用户 - 下拉选项', () => {
   it('应包含岗位选项', () => {
     const positionOptions = [
       { label: '技术总监', value: 'p1' },
-      { label: '产品经理', value: 'p2' },
+      { label: '产品经理', value: 'p2' }
     ];
     expect(positionOptions).toHaveLength(2);
   });
@@ -115,12 +115,19 @@ describe('新增用户 - 下拉选项', () => {
 
 describe('新增用户 - 状态配置', () => {
   it('允许登录选项', () => {
-    const options = [{ label: '是', value: '1' }, { label: '否', value: '0' }];
+    const options = [
+      { label: '是', value: '1' },
+      { label: '否', value: '0' }
+    ];
     expect(options).toHaveLength(2);
   });
 
   it('在职状态选项', () => {
-    const options = [{ label: '在职', value: 1 }, { label: '离职', value: 0 }, { label: '停职', value: 2 }];
+    const options = [
+      { label: '在职', value: 1 },
+      { label: '离职', value: 0 },
+      { label: '停职', value: 2 }
+    ];
     expect(options).toHaveLength(3);
   });
 });
@@ -148,14 +155,14 @@ describe('新增用户 - 提交数据', () => {
       ...mockFormData,
       company: { id: mockFormData.companyId },
       office: { id: mockFormData.officeId },
-      roleList: mockFormData.userRoles.map((id) => ({ id })),
+      roleList: mockFormData.userRoles.map(id => ({ id }))
     };
     expect(submitData.company.id).toBe('c1');
     expect(submitData.office.id).toBe('o1');
   });
 
   it('角色列表应正确映射', () => {
-    const roleList = mockFormData.userRoles.map((id) => ({ id }));
+    const roleList = mockFormData.userRoles.map(id => ({ id }));
     expect(roleList).toEqual([{ id: 'r1' }, { id: 'r2' }]);
   });
 });
@@ -190,7 +197,7 @@ describe('新增用户 - 表单重置', () => {
       userRoles: [],
       post: null,
       officeId: null,
-      companyId: null,
+      companyId: null
     };
     expect(resetData.loginName).toBe('');
     expect(resetData.userRoles).toHaveLength(0);

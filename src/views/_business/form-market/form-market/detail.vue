@@ -1,119 +1,8 @@
-<template>
-  <div class="form-market-detail">
-    <n-spin :show="loading">
-      <n-empty v-if="!loading && !formData.id" description="表单不存在" />
-
-      <template v-else-if="formData.id">
-        <!-- 返回按钮 -->
-        <n-button quaternary @click="handleBack" style="margin-bottom: 16px">
-          <template #icon>
-            <n-icon aria-hidden="true"><NIcon aria-hidden="true"><ArrowBackOutline /></NIcon></n-icon>
-          </template>
-          返回
-        </n-button>
-
-        <n-grid :x-gap="24" :cols="3">
-          <!-- 左侧表单预览 -->
-          <n-gi :span="2">
-            <n-card class="preview-card">
-              <div class="form-preview">
-                <div class="cover-wrapper">
-                  <img v-if="formData.coverImage" :src="formData.coverImage" :alt="formData.formName" />
-                  <div v-else class="default-cover">
-                    <n-icon size="64" aria-hidden="true"><Icon icon="ion:apps" aria-hidden="true" /></n-icon>
-                    <n-text>表单封面</n-text>
-                  </div>
-                </div>
-              </div>
-            </n-card>
-          </n-gi>
-
-          <!-- 右侧信息 -->
-          <n-gi>
-            <n-card class="info-card">
-              <template #header>
-                <n-space vertical :size="8">
-                  <n-text strong style="font-size: 20px">{{ formData.formName }}</n-text>
-                  <n-space>
-                    <n-tag v-if="formData.isFree" type="success" size="small">免费</n-tag>
-                    <n-tag v-if="formData.recommend === '1'" type="warning" size="small">推荐</n-tag>
-                    <n-tag v-if="formData.boutique === '1'" type="info" size="small">精品</n-tag>
-                    <n-tag v-if="formData.selected === '1'" type="error" size="small">精选</n-tag>
-                  </n-space>
-                </n-space>
-              </template>
-
-              <n-space vertical :size="12">
-                <!-- 价格 -->
-                <n-space align="center">
-                  <n-text depth="3">价格:</n-text>
-                  <n-text strong type="error" style="font-size: 18px">
-                    {{ formData.price > 0 ? `¥${formData.price}` : '免费' }}
-                  </n-text>
-                </n-space>
-
-                <!-- 评分 -->
-                <n-space align="center">
-                  <n-text depth="3">评分:</n-text>
-                  <n-rate :value="formData.score || 5" readonly size="small" />
-                  <n-text>{{ formatScore(formData.score) }}</n-text>
-                </n-space>
-
-                <!-- 浏览量 -->
-                <n-space align="center">
-                  <n-text depth="3">浏览量:</n-text>
-                  <n-text>{{ formData.viewCount || 0 }}</n-text>
-                </n-space>
-
-                <!-- 使用量 -->
-                <n-space align="center">
-                  <n-text depth="3">使用量:</n-text>
-                  <n-text>{{ formData.useCount || 0 }}</n-text>
-                </n-space>
-
-                <!-- 收藏数 -->
-                <n-space align="center">
-                  <n-text depth="3">收藏数:</n-text>
-                  <n-text>{{ formData.favoriteCount || 0 }}</n-text>
-                </n-space>
-
-                <!-- 描述 -->
-                <n-divider />
-                <n-text depth="3">描述:</n-text>
-                <n-text>{{ formData.description || '暂无描述' }}</n-text>
-
-                <!-- 操作按钮 -->
-                <n-divider />
-                <n-space vertical :size="8" style="width: 100%">
-                  <n-button type="primary" block @click="handleUse">立即使用</n-button>
-                  <n-button block @click="handleFavorite">
-                    <template #icon>
-                      <n-icon aria-hidden="true">
-                        <Heart v-if="formData.isFavorited" />
-                        <HeartOutline v-else />
-                      </n-icon>
-                    </template>
-                    {{ formData.isFavorited ? '已收藏' : '收藏' }}
-                  </n-button>
-                  <n-button block @click="handlePreview">预览表单</n-button>
-                </n-space>
-              </n-space>
-            </n-card>
-          </n-gi>
-        </n-grid>
-      </template>
-    </n-spin>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import {
-  ArrowBackOutline
-} from '@vicons/ionicons5';;;
+import { onMounted, reactive, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { useMessage } from 'naive-ui';
-
+import { ArrowBackOutline } from '@vicons/ionicons5';
 import {
   fetchFormMarketDetail,
   toggleFormMarketFavorite,
@@ -180,6 +69,116 @@ const formatScore = (score?: number) => {
   return (score || 5.0).toFixed(1);
 };
 </script>
+
+<template>
+  <div class="form-market-detail">
+    <NSpin :show="loading">
+      <NEmpty v-if="!loading && !formData.id" description="表单不存在" />
+
+      <template v-else-if="formData.id">
+        <!-- 返回按钮 -->
+        <NButton quaternary style="margin-bottom: 16px" @click="handleBack">
+          <template #icon>
+            <NIcon aria-hidden="true">
+              <NIcon aria-hidden="true"><ArrowBackOutline /></NIcon>
+            </NIcon>
+          </template>
+          返回
+        </NButton>
+
+        <NGrid :x-gap="24" :cols="3">
+          <!-- 左侧表单预览 -->
+          <NGi :span="2">
+            <NCard class="preview-card">
+              <div class="form-preview">
+                <div class="cover-wrapper">
+                  <img v-if="formData.coverImage" :src="formData.coverImage" :alt="formData.formName" />
+                  <div v-else class="default-cover">
+                    <NIcon size="64" aria-hidden="true"><Icon icon="ion:apps" aria-hidden="true" /></NIcon>
+                    <NText>表单封面</NText>
+                  </div>
+                </div>
+              </div>
+            </NCard>
+          </NGi>
+
+          <!-- 右侧信息 -->
+          <NGi>
+            <NCard class="info-card">
+              <template #header>
+                <NSpace vertical :size="8">
+                  <NText strong style="font-size: 20px">{{ formData.formName }}</NText>
+                  <NSpace>
+                    <NTag v-if="formData.isFree" type="success" size="small">免费</NTag>
+                    <NTag v-if="formData.recommend === '1'" type="warning" size="small">推荐</NTag>
+                    <NTag v-if="formData.boutique === '1'" type="info" size="small">精品</NTag>
+                    <NTag v-if="formData.selected === '1'" type="error" size="small">精选</NTag>
+                  </NSpace>
+                </NSpace>
+              </template>
+
+              <NSpace vertical :size="12">
+                <!-- 价格 -->
+                <NSpace align="center">
+                  <NText depth="3">价格:</NText>
+                  <NText strong type="error" style="font-size: 18px">
+                    {{ formData.price > 0 ? `¥${formData.price}` : '免费' }}
+                  </NText>
+                </NSpace>
+
+                <!-- 评分 -->
+                <NSpace align="center">
+                  <NText depth="3">评分:</NText>
+                  <NRate :value="formData.score || 5" readonly size="small" />
+                  <NText>{{ formatScore(formData.score) }}</NText>
+                </NSpace>
+
+                <!-- 浏览量 -->
+                <NSpace align="center">
+                  <NText depth="3">浏览量:</NText>
+                  <NText>{{ formData.viewCount || 0 }}</NText>
+                </NSpace>
+
+                <!-- 使用量 -->
+                <NSpace align="center">
+                  <NText depth="3">使用量:</NText>
+                  <NText>{{ formData.useCount || 0 }}</NText>
+                </NSpace>
+
+                <!-- 收藏数 -->
+                <NSpace align="center">
+                  <NText depth="3">收藏数:</NText>
+                  <NText>{{ formData.favoriteCount || 0 }}</NText>
+                </NSpace>
+
+                <!-- 描述 -->
+                <NDivider />
+                <NText depth="3">描述:</NText>
+                <NText>{{ formData.description || '暂无描述' }}</NText>
+
+                <!-- 操作按钮 -->
+                <NDivider />
+                <NSpace vertical :size="8" style="width: 100%">
+                  <NButton type="primary" block @click="handleUse">立即使用</NButton>
+                  <NButton block @click="handleFavorite">
+                    <template #icon>
+                      <NIcon aria-hidden="true">
+                        <Heart v-if="formData.isFavorited" />
+                        <HeartOutline v-else />
+                      </NIcon>
+                    </template>
+                    {{ formData.isFavorited ? '已收藏' : '收藏' }}
+                  </NButton>
+                  <NButton block @click="handlePreview">预览表单</NButton>
+                </NSpace>
+              </NSpace>
+            </NCard>
+          </NGi>
+        </NGrid>
+      </template>
+    </NSpin>
+  </div>
+</template>
 
 <style scoped>
 .form-market-detail {

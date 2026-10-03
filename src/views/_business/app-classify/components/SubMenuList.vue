@@ -3,20 +3,42 @@
  * 子分类列表组件
  * 功能：展示和管理当前分类下的子分类，支持增删改查和排序
  */
-import { computed, ref, h } from 'vue';
-import { NButton, NDataTable, NPopconfirm, NTag, NEmpty, NSwitch, NInput, NSpace, NSpin, NDivider, useMessage } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-import { useLoading } from '@sa/hooks';
+import { computed, h, ref } from 'vue';
 import { useDebounceFn } from '@vueuse/core';
-import { useAuth } from '@/hooks/business/auth';
+import {
+  NButton,
+  NDataTable,
+  NDivider,
+  NEmpty,
+  NInput,
+  NPopconfirm,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import { useLoading } from '@sa/hooks';
+import {
+  fetchDeleteAppClassify,
+  fetchUpdateAppClassifySort,
+  fetchUpdateAppClassifyStatus
+} from '@/service/api/app-classify';
 import { useAppStore } from '@/store/modules/app';
+import { useAuth } from '@/hooks/business/auth';
 import { $t } from '@/locales';
 import SvgIcon from '@/components/custom/svg-icon.vue';
 import ButtonIcon from '@/components/custom/button-icon.vue';
 import DictTag from '@/components/custom/dict-tag.vue';
-import { fetchUpdateAppClassifySort, fetchUpdateAppClassifyStatus, fetchDeleteAppClassify } from '@/service/api/app-classify';
+
+const props = withDefaults(defineProps<Props>(), {
+  classifyId: null,
+  subClassifies: () => [],
+  loading: false
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'SubMenuList'
@@ -28,20 +50,12 @@ interface Props {
   loading?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  classifyId: null,
-  subClassifies: () => [],
-  loading: false
-});
-
 interface Emits {
   (e: 'edit', row: Api.AppClassify): void;
   (e: 'add'): void;
   (e: 'refresh'): void;
   (e: 'select', row: Api.AppClassify): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const message = useMessage();
 const { hasAuth } = useAuth();
@@ -212,15 +226,20 @@ function renderActions(row: Api.AppClassify) {
   if (hasAuth('system:appClassify:remove')) {
     if (buttons.length > 0) buttons.push(h(NDivider, { vertical }));
     buttons.push(
-      h(NPopconfirm, { onPositiveClick: () => handleDelete(row.id as number) }, {
-        trigger: () => h(ButtonIcon, {
-          text: true,
-          type: 'error',
-          icon: 'material-symbols:delete-outline',
-          tooltipContent: $t('common.delete')
-        }),
-        default: () => $t('common.confirmDelete')
-      })
+      h(
+        NPopconfirm,
+        { onPositiveClick: () => handleDelete(row.id as number) },
+        {
+          trigger: () =>
+            h(ButtonIcon, {
+              text: true,
+              type: 'error',
+              icon: 'material-symbols:delete-outline',
+              tooltipContent: $t('common.delete')
+            }),
+          default: () => $t('common.confirmDelete')
+        }
+      )
     );
   }
 
@@ -316,11 +335,7 @@ function handleClearSearch() {
           {{ tr('新增子分类', 'Add Sub Classify') }}
         </NButton>
 
-        <NButton
-          v-if="hasAuth('system:appClassify:list')"
-          size="small"
-          @click="emit('refresh')"
-        >
+        <NButton v-if="hasAuth('system:appClassify:list')" size="small" @click="emit('refresh')">
           <template #icon>
             <SvgIcon icon="material-symbols:refresh-rounded" />
           </template>
@@ -343,11 +358,7 @@ function handleClearSearch() {
         @row-click="(row: Api.AppClassify) => emit('select', row)"
       />
 
-      <NEmpty
-        v-else
-        :description="tr('暂无子分类', 'No sub classify')"
-        class="h-200px flex-center"
-      >
+      <NEmpty v-else :description="tr('暂无子分类', 'No sub classify')" class="h-200px flex-center">
         <template #extra>
           <NButton
             v-if="hasAuth('system:appClassify:add') && classifyId"

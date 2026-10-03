@@ -2,26 +2,25 @@
  * 个人档案 API 测试
  * @description 测试 modules/personal-files.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchUserArchive,
-  saveUserInfo,
-  uploadAvatar,
-  uploadSignature,
-  saveUserDegree,
-  uploadDegreeCertificate,
-  saveUserWork,
-  saveHomePerson,
-  saveOrderMessage,
   fetchDictData,
   fetchEducationOptions,
-  fetchPostOptions,
   fetchPostLevelOptions,
-  fetchUserTypeOptions,
+  fetchPostOptions,
+  fetchUserArchive,
   fetchUserQrCode,
+  fetchUserTypeOptions,
+  saveHomePerson,
+  saveOrderMessage,
+  saveUserDegree,
+  saveUserInfo,
+  saveUserWork,
+  uploadAvatar,
+  uploadDegreeCertificate,
+  uploadSignature
 } from '@/service/api/modules/personal-files';
 
 const BASE_URL = '/api';
@@ -159,7 +158,10 @@ describe('saveOrderMessage - 保存其他信息', () => {
 
 describe('fetchDictData - 获取字典数据', () => {
   it('应正确返回字典数据', async () => {
-    const mockData = [{ label: '男', value: '1' }, { label: '女', value: '0' }];
+    const mockData = [
+      { label: '男', value: '1' },
+      { label: '女', value: '0' }
+    ];
     mock.onGet(`${BASE_URL}/system/dict/data/type/sys_user_sex`).reply(200, mockData);
     const result = await fetchDictData('sys_user_sex');
     expect(result.data).toHaveLength(2);

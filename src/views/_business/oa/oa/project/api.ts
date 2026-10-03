@@ -187,7 +187,10 @@ export function fetchProjectMemberList(projectId: string): Promise<ApiResult<Pro
 /**
  * 添加项目成员
  */
-export function fetchProjectMemberAdd(projectId: string, data: { userId: number; role: string }): Promise<ApiResult<void>> {
+export function fetchProjectMemberAdd(
+  projectId: string,
+  data: { userId: number; role: string }
+): Promise<ApiResult<void>> {
   return request<void>({
     url: `/oa/project/member/add/${projectId}`,
     method: 'post',
@@ -198,7 +201,10 @@ export function fetchProjectMemberAdd(projectId: string, data: { userId: number;
 /**
  * 批量添加项目成员
  */
-export function fetchProjectMemberBatchAdd(projectId: string, members: { userId: number; role: string }[]): Promise<ApiResult<void>> {
+export function fetchProjectMemberBatchAdd(
+  projectId: string,
+  members: { userId: number; role: string }[]
+): Promise<ApiResult<void>> {
   return request<void>({
     url: `/oa/project/member/batch/add/${projectId}`,
     method: 'post',
@@ -209,7 +215,11 @@ export function fetchProjectMemberBatchAdd(projectId: string, members: { userId:
 /**
  * 更新项目成员角色
  */
-export function fetchProjectMemberUpdateRole(projectId: string, memberId: string, role: string): Promise<ApiResult<void>> {
+export function fetchProjectMemberUpdateRole(
+  projectId: string,
+  memberId: string,
+  role: string
+): Promise<ApiResult<void>> {
   return request<void>({
     url: `/oa/project/member/role/${projectId}/${memberId}`,
     method: 'put',
@@ -244,7 +254,10 @@ export function fetchProjectStageList(projectId: string): Promise<ApiResult<Proj
 /**
  * 创建项目阶段
  */
-export function fetchProjectStageCreate(projectId: string, data: { stageName: string; sort?: number; startDate?: string; endDate?: string }): Promise<ApiResult<string>> {
+export function fetchProjectStageCreate(
+  projectId: string,
+  data: { stageName: string; sort?: number; startDate?: string; endDate?: string }
+): Promise<ApiResult<string>> {
   return request<string>({
     url: `/oa/project/stage/create/${projectId}`,
     method: 'post',
@@ -255,7 +268,10 @@ export function fetchProjectStageCreate(projectId: string, data: { stageName: st
 /**
  * 更新项目阶段
  */
-export function fetchProjectStageUpdate(stageId: string, data: Partial<{ stageName: string; sort: number; startDate: string; endDate: string; status: string }>): Promise<ApiResult<void>> {
+export function fetchProjectStageUpdate(
+  stageId: string,
+  data: Partial<{ stageName: string; sort: number; startDate: string; endDate: string; status: string }>
+): Promise<ApiResult<void>> {
   return request<void>({
     url: `/oa/project/stage/update/${stageId}`,
     method: 'put',
@@ -312,7 +328,10 @@ export function fetchKanbanColumns(projectId: string): Promise<ApiResult<KanbanC
 /**
  * 创建看板列
  */
-export function fetchKanbanColumnCreate(projectId: string, data: { name: string; status: string; sort?: number }): Promise<ApiResult<string>> {
+export function fetchKanbanColumnCreate(
+  projectId: string,
+  data: { name: string; status: string; sort?: number }
+): Promise<ApiResult<string>> {
   return request<string>({
     url: `/oa/project/kanban/column/create/${projectId}`,
     method: 'post',
@@ -323,7 +342,10 @@ export function fetchKanbanColumnCreate(projectId: string, data: { name: string;
 /**
  * 更新看板列
  */
-export function fetchKanbanColumnUpdate(columnId: string, data: Partial<{ name: string; status: string; sort: number; wip: number }>): Promise<ApiResult<void>> {
+export function fetchKanbanColumnUpdate(
+  columnId: string,
+  data: Partial<{ name: string; status: string; sort: number; wip: number }>
+): Promise<ApiResult<void>> {
   return request<void>({
     url: `/oa/project/kanban/column/update/${columnId}`,
     method: 'put',
@@ -370,7 +392,10 @@ export function fetchProjectGanttData(projectId: string, config?: GanttConfig): 
 /**
  * 获取多项目甘特图数据
  */
-export function fetchProjectGanttMultiData(projectIds: string[], config?: GanttConfig): Promise<ApiResult<GanttTask[]>> {
+export function fetchProjectGanttMultiData(
+  projectIds: string[],
+  config?: GanttConfig
+): Promise<ApiResult<GanttTask[]>> {
   return request<GanttTask[]>({
     url: '/oa/project/gantt/multi/data',
     method: 'get',
@@ -381,7 +406,11 @@ export function fetchProjectGanttMultiData(projectIds: string[], config?: GanttC
 /**
  * 更新甘特图任务时间
  */
-export function fetchGanttTaskUpdateTime(taskId: string, startDate: string, endDate?: string): Promise<ApiResult<void>> {
+export function fetchGanttTaskUpdateTime(
+  taskId: string,
+  startDate: string,
+  endDate?: string
+): Promise<ApiResult<void>> {
   return request<void>({
     url: `/oa/project/gantt/task/time/${taskId}`,
     method: 'put',
@@ -407,7 +436,11 @@ export function fetchGanttTaskSetDependency(taskId: string, predecessorIds: stri
 /**
  * 获取日历事件
  */
-export function fetchCalendarEvents(params: { startDate: string; endDate: string; projectId?: string }): Promise<ApiResult<CalendarEvent[]>> {
+export function fetchCalendarEvents(params: {
+  startDate: string;
+  endDate: string;
+  projectId?: string;
+}): Promise<ApiResult<CalendarEvent[]>> {
   return request<CalendarEvent[]>({
     url: '/oa/project/calendar/events',
     method: 'get',
@@ -428,7 +461,10 @@ export function fetchMilestoneList(projectId: string): Promise<ApiResult<Calenda
 /**
  * 创建里程碑
  */
-export function fetchMilestoneCreate(projectId: string, data: { title: string; date: string; description?: string }): Promise<ApiResult<string>> {
+export function fetchMilestoneCreate(
+  projectId: string,
+  data: { title: string; date: string; description?: string }
+): Promise<ApiResult<string>> {
   return request<string>({
     url: `/oa/project/milestone/create/${projectId}`,
     method: 'post',
@@ -439,7 +475,10 @@ export function fetchMilestoneCreate(projectId: string, data: { title: string; d
 /**
  * 更新里程碑
  */
-export function fetchMilestoneUpdate(milestoneId: string, data: Partial<{ title: string; date: string; description: string; status: string }>): Promise<ApiResult<void>> {
+export function fetchMilestoneUpdate(
+  milestoneId: string,
+  data: Partial<{ title: string; date: string; description: string; status: string }>
+): Promise<ApiResult<void>> {
   return request<void>({
     url: `/oa/project/milestone/update/${milestoneId}`,
     method: 'put',
@@ -585,7 +624,11 @@ export function fetchTaskStatistics(projectId?: string): Promise<ApiResult<TaskS
 /**
  * 获取项目趋势数据
  */
-export function fetchProjectTrendData(params?: { startDate?: string; endDate?: string; type?: 'day' | 'week' | 'month' }): Promise<ApiResult<ProjectTrendData[]>> {
+export function fetchProjectTrendData(params?: {
+  startDate?: string;
+  endDate?: string;
+  type?: 'day' | 'week' | 'month';
+}): Promise<ApiResult<ProjectTrendData[]>> {
   return request<ProjectTrendData[]>({
     url: '/oa/project/statistics/trend',
     method: 'get',
@@ -596,8 +639,14 @@ export function fetchProjectTrendData(params?: { startDate?: string; endDate?: s
 /**
  * 获取项目成员工作量统计
  */
-export function fetchMemberWorkload(projectId: string): Promise<ApiResult<{ userId: number; userName: string; taskCount: number; completedCount: number; overdueCount: number }[]>> {
-  return request<{ userId: number; userName: string; taskCount: number; completedCount: number; overdueCount: number }[]>({
+export function fetchMemberWorkload(
+  projectId: string
+): Promise<
+  ApiResult<{ userId: number; userName: string; taskCount: number; completedCount: number; overdueCount: number }[]>
+> {
+  return request<
+    { userId: number; userName: string; taskCount: number; completedCount: number; overdueCount: number }[]
+  >({
     url: `/oa/project/statistics/workload/${projectId}`,
     method: 'get'
   });
@@ -610,7 +659,10 @@ export function fetchMemberWorkload(projectId: string): Promise<ApiResult<{ user
 /**
  * 获取项目文件列表
  */
-export function fetchProjectFileList(projectId: string, params?: { folderId?: string; pageNo?: number; pageSize?: number }): Promise<ApiResult<PageResult<FileInfo>>> {
+export function fetchProjectFileList(
+  projectId: string,
+  params?: { folderId?: string; pageNo?: number; pageSize?: number }
+): Promise<ApiResult<PageResult<FileInfo>>> {
   return request<PageResult<FileInfo>>({
     url: `/oa/project/file/list/${projectId}`,
     method: 'get',
@@ -658,7 +710,10 @@ export function fetchProjectFileBatchDelete(fileIds: string[]): Promise<ApiResul
 /**
  * 获取项目讨论列表
  */
-export function fetchProjectDiscussionList(projectId: string, params?: { pageNo?: number; pageSize?: number }): Promise<ApiResult<PageResult<Discussion>>> {
+export function fetchProjectDiscussionList(
+  projectId: string,
+  params?: { pageNo?: number; pageSize?: number }
+): Promise<ApiResult<PageResult<Discussion>>> {
   return request<PageResult<Discussion>>({
     url: `/oa/project/discussion/list/${projectId}`,
     method: 'get',
@@ -669,7 +724,10 @@ export function fetchProjectDiscussionList(projectId: string, params?: { pageNo?
 /**
  * 发布讨论
  */
-export function fetchProjectDiscussionCreate(projectId: string, data: { content: string; replyId?: string }): Promise<ApiResult<string>> {
+export function fetchProjectDiscussionCreate(
+  projectId: string,
+  data: { content: string; replyId?: string }
+): Promise<ApiResult<string>> {
   return request<string>({
     url: `/oa/project/discussion/create/${projectId}`,
     method: 'post',
@@ -737,7 +795,10 @@ export function fetchProjectTaskExport(projectId: string, params?: { format?: 'x
 /**
  * 导入项目任务
  */
-export function fetchProjectTaskImport(projectId: string, data: FormData): Promise<ApiResult<{ success: number; failed: number; errors: string[] }>> {
+export function fetchProjectTaskImport(
+  projectId: string,
+  data: FormData
+): Promise<ApiResult<{ success: number; failed: number; errors: string[] }>> {
   return request<{ success: number; failed: number; errors: string[] }>({
     url: `/oa/project/task/import/${projectId}`,
     method: 'post',

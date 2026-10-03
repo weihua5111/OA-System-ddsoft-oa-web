@@ -6,8 +6,6 @@
 import { ref, watch } from 'vue';
 import VotePhonePreview from './phonePreview.vue';
 
-defineOptions({ name: 'CommunityVotePreviewModal' });
-
 const props = defineProps<{
   /** 投票ID */
   voteId?: string | number | null;
@@ -19,19 +17,27 @@ const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void;
 }>();
 
+defineOptions({ name: 'CommunityVotePreviewModal' });
+
 const currentVoteId = ref<string | number | null>(null);
 
-watch(() => props.visible, (val) => {
-  if (val && props.voteId) {
-    currentVoteId.value = props.voteId;
+watch(
+  () => props.visible,
+  val => {
+    if (val && props.voteId) {
+      currentVoteId.value = props.voteId;
+    }
   }
-});
+);
 
-watch(() => props.voteId, (val) => {
-  if (props.visible && val) {
-    currentVoteId.value = val;
+watch(
+  () => props.voteId,
+  val => {
+    if (props.visible && val) {
+      currentVoteId.value = val;
+    }
   }
-});
+);
 
 function handleClose() {
   emit('update:visible', false);
@@ -39,7 +45,7 @@ function handleClose() {
 </script>
 
 <template>
-  <n-modal
+  <NModal
     :show="visible"
     preset="card"
     title="投票预览"
@@ -57,9 +63,9 @@ function handleClose() {
       @close="handleClose"
     />
     <template v-else>
-      <n-empty description="请先选择一个投票" />
+      <NEmpty description="请先选择一个投票" />
     </template>
-  </n-modal>
+  </NModal>
 </template>
 
 <style scoped>

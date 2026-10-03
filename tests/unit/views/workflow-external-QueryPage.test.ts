@@ -4,16 +4,14 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
-  fetchProcessList: vi.fn(),
+  fetchProcessList: vi.fn()
 }));
 
-const routes = [
-  { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-];
+const routes = [{ path: '/', name: 'home', component: { template: '<div>Home</div>' } }];
 
 describe('QueryPage - 页面加载测试', () => {
   let router: ReturnType<typeof createRouter>;
@@ -27,9 +25,7 @@ describe('QueryPage - 页面加载测试', () => {
     const { fetchProcessList } = await import('@/service/api/workflow');
     (fetchProcessList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: [
-        { id: '1', title: '请假申请', status: '审批中' },
-      ],
+      data: [{ id: '1', title: '请假申请', status: '审批中' }]
     });
 
     const result = await fetchProcessList('keyword');
@@ -39,10 +35,7 @@ describe('QueryPage - 页面加载测试', () => {
 
 describe('QueryPage - 搜索功能测试', () => {
   it('应正确按关键词搜索', () => {
-    const list = [
-      { title: '请假申请' },
-      { title: '报销申请' },
-    ];
+    const list = [{ title: '请假申请' }, { title: '报销申请' }];
     const filtered = list.filter(item => item.title.includes('请假'));
     expect(filtered).toHaveLength(1);
   });

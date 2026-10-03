@@ -2,14 +2,21 @@
 /**
  * 用户详情弹窗组件
  */
-import { ref, computed, watch } from 'vue';
-import { NModal, NCard, NAvatar, NTag, NDivider, NSpace, NButton, NGrid, NGridItem, useMessage } from 'naive-ui';
-
-import { $t } from '@/locales';
+import { computed, ref, watch } from 'vue';
+import { NAvatar, NButton, NCard, NDivider, NGrid, NGridItem, NModal, NSpace, NTag, useMessage } from 'naive-ui';
 import type { AddressBookUser } from '@/service/api/address-book';
 import { useDict } from '@/hooks/business/dict';
-import DictTag from '@/components/custom/dict-tag.vue';
 import { getDefaultAvatarBySex } from '@/utils/avatar';
+import { $t } from '@/locales';
+import DictTag from '@/components/custom/dict-tag.vue';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'edit', user: AddressBookUser): void;
+  (e: 'close'): void;
+}>();
 
 defineOptions({ name: 'UserModal' });
 
@@ -21,14 +28,6 @@ interface Props {
   /** 用户数据 */
   userData?: AddressBookUser | null;
 }
-
-const props = defineProps<Props>();
-
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  (e: 'edit', user: AddressBookUser): void;
-  (e: 'close'): void;
-}>();
 
 const message = useMessage();
 
@@ -89,11 +88,14 @@ function handleEdit() {
 }
 
 /** 监听visible变化 */
-watch(() => props.visible, (newVal) => {
-  if (!newVal) {
-    // 弹窗关闭时的清理操作
+watch(
+  () => props.visible,
+  newVal => {
+    if (!newVal) {
+      // 弹窗关闭时的清理操作
+    }
   }
-});
+);
 </script>
 
 <template>
@@ -101,7 +103,7 @@ watch(() => props.visible, (newVal) => {
     :show="visible"
     :z-index="2000"
     preset="card"
-    :title="'用户详情'"
+    title="用户详情"
     class="user-modal"
     :style="{ width: '480px' }"
     :bordered="false"
@@ -111,12 +113,7 @@ watch(() => props.visible, (newVal) => {
     <div v-if="userData" class="user-modal-content">
       <!-- 用户基本信息 -->
       <div class="user-header">
-        <NAvatar
-          :src="getUserAvatarSrc(userData) || undefined"
-          :size="80"
-          round
-          class="user-avatar"
-        >
+        <NAvatar :src="getUserAvatarSrc(userData) || undefined" :size="80" round class="user-avatar">
           {{ getDisplayName(userData).charAt(0) }}
         </NAvatar>
         <div class="user-name">{{ getDisplayName(userData) }}</div>

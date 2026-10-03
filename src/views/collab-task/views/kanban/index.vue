@@ -3,16 +3,15 @@
  * 看板视图（§6.3.4）
  * 按状态分列；卡片核心信息；拖拽变更状态；支持按优先级筛选
  */
-import { NCard, NSpace, NTag, NProgress, NText, NSelect, useMessage, NEmpty } from 'naive-ui';
-
-import draggable from 'vuedraggable';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
+import { NCard, NEmpty, NProgress, NSelect, NSpace, NTag, NText, useMessage } from 'naive-ui';
+import draggable from 'vuedraggable';
 import { fetchViewKanban, updateTaskStatus } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
 import { usePerms } from '@/views/collab-task/composables/usePerms';
-import type { Task, TaskStatus, Priority } from '@/types/api/collab-task';
-import { TASK_STATUS_LABEL, PRIORITY_LABEL } from '@/types/api/collab-task';
+import type { Priority, Task, TaskStatus } from '@/types/api/collab-task';
+import { PRIORITY_LABEL, TASK_STATUS_LABEL } from '@/types/api/collab-task';
 import TaskPriorityTag from '@/views/collab-task/components/TaskPriorityTag.vue';
 
 defineOptions({ name: 'CollabTaskViewsKanban' });
@@ -45,11 +44,13 @@ async function onDrop(status: TaskStatus) {
   // vuedraggable 已移动数组；对比目标列与任务原状态，若不同则更新
   const target = groups.value[status] || [];
   const moved = target.filter(t => t.status !== status);
-  await Promise.all(moved.map(async t => {
-    await updateTaskStatus(t.id, status);
-    t.status = status;
-    message.success(`「${t.title}」已移至 ${TASK_STATUS_LABEL[status]}`);
-  }));
+  await Promise.all(
+    moved.map(async t => {
+      await updateTaskStatus(t.id, status);
+      t.status = status;
+      message.success(`「${t.title}」已移至 ${TASK_STATUS_LABEL[status]}`);
+    })
+  );
   if (moved.length) store.bump();
 }
 
@@ -58,7 +59,10 @@ function openDetail(t: Task) {
   router.push({ name: 'collab-task_report_detail', params: { id: t.id } });
 }
 
-const priorityOptions = (Object.entries(PRIORITY_LABEL) as [string, string][]).map(([v, l]) => ({ label: l, value: Number(v) as Priority }));
+const priorityOptions = (Object.entries(PRIORITY_LABEL) as [string, string][]).map(([v, l]) => ({
+  label: l,
+  value: Number(v) as Priority
+}));
 </script>
 
 <template>
@@ -66,19 +70,36 @@ const priorityOptions = (Object.entries(PRIORITY_LABEL) as [string, string][]).m
     <NCard size="small" :bordered="true">
       <NSpace align="center" justify="space-between" style="width: 100%">
         <span>看板视图（拖拽卡片变更状态）</span>
-        <NSelect v-model:value="priorityFilter" :options="priorityOptions" placeholder="按优先级筛选" clearable style="width: 130px" />
+        <NSelect
+          v-model:value="priorityFilter"
+          :options="priorityOptions"
+          placeholder="按优先级筛选"
+          clearable
+          style="width: 130px"
+        />
       </NSpace>
     </NCard>
 
     <div style="display: flex; gap: 12px; align-items: flex-start; overflow-x: auto">
-      <div v-for="s in COLUMNS" :key="s" style="flex: 1; min-width: 210px; background: #f7f7f7; border-radius: 10px; padding: 8px">
+      <div
+        v-for="s in COLUMNS"
+        :key="s"
+        style="flex: 1; min-width: 210px; background: #f7f7f7; border-radius: 10px; padding: 8px"
+      >
         <div style="font-weight: 600; font-size: 13px; padding: 4px 6px; display: flex; justify-content: space-between">
           <span>{{ TASK_STATUS_LABEL[s] }}</span>
           <NTag size="tiny" :bordered="false">{{ columnTasks(s).length }}</NTag>
         </div>
-        <draggable :list="columnTasks(s)" group="tasks" item-key="id" style="min-height: 60px" @end="onDrop(s)">
+        <Draggable :list="columnTasks(s)" group="tasks" item-key="id" style="min-height: 60px" @end="onDrop(s)">
           <template #item="{ element }">
-            <div class="kanban-card" @click="openDetail(element)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div
+              class="kanban-card"
+              role="button"
+              tabindex="0"
+              @click="openDetail(element)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div style="display: flex; justify-content: space-between; align-items: center">
                 <NText depth="2" style="font-size: 13px; font-weight: 500">{{ element.title }}</NText>
                 <TaskPriorityTag :priority="element.priority" />
@@ -88,11 +109,13 @@ const priorityOptions = (Object.entries(PRIORITY_LABEL) as [string, string][]).m
                 <span>{{ element.assigneeName || '未分配' }}</span>
                 <span>{{ element.planEnd || '-' }}</span>
               </div>
-              <NTag v-if="element.blockReason" size="tiny" type="error" :bordered="false" style="margin-top: 4px">阻塞</NTag>
+              <NTag v-if="element.blockReason" size="tiny" type="error" :bordered="false" style="margin-top: 4px">
+                阻塞
+              </NTag>
             </div>
           </template>
-        </draggable>
-        <NEmpty v-if="!columnTasks(s).length" description="空" :size="'small'" style="padding: 12px 0" />
+        </Draggable>
+        <NEmpty v-if="!columnTasks(s).length" description="空" size="small" style="padding: 12px 0" />
       </div>
     </div>
   </div>

@@ -2,15 +2,29 @@
 /**
  * 项目账户视图
  * j前端参考: account.vue
- * 
+ *
  * 功能说明：
  * 1. 个人账户信息展示
  * 2. 账户设置
  * 3. 个人信息管理
  */
-import { ref, onMounted } from 'vue';
-import { NCard, NButton, NIcon, NTag, NAvatar, NInput, NForm, NFormItem, NSpace, NDivider, NGrid, NGi, NStatistic, useMessage } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NSpace,
+  NStatistic,
+  NTag,
+  useMessage
+} from 'naive-ui';
 
 const message = useMessage();
 
@@ -85,7 +99,7 @@ onMounted(() => {
     <NGrid :cols="3" :x-gap="16" :y-gap="16">
       <!-- 个人信息卡片 -->
       <NGi :span="2">
-        <NCard title="个人信息" :bordered="false" style="border-radius: 8px;">
+        <NCard title="个人信息" :bordered="false" style="border-radius: 8px">
           <div class="profile-section">
             <div class="profile-header">
               <NAvatar :size="80" src="/image/touxiang.svg" round />
@@ -95,12 +109,12 @@ onMounted(() => {
                 <div class="profile-join">加入时间: {{ userInfo.joinDate }}</div>
               </div>
             </div>
-            
+
             <NDivider />
-            
-            <NForm 
-              :model="isEditing ? editForm : userInfo" 
-              label-placement="left" 
+
+            <NForm
+              :model="isEditing ? editForm : userInfo"
+              label-placement="left"
               label-width="100"
               :disabled="!isEditing"
             >
@@ -121,7 +135,7 @@ onMounted(() => {
                 <span v-else>{{ userInfo.phone }}</span>
               </NFormItem>
             </NForm>
-            
+
             <div class="form-actions">
               <NSpace>
                 <NButton v-if="isEditing" type="primary" @click="handleSave">
@@ -142,10 +156,10 @@ onMounted(() => {
           </div>
         </NCard>
       </NGi>
-      
+
       <!-- 账户统计 -->
       <NGi>
-        <NCard title="账户统计" :bordered="false" style="border-radius: 8px; height: 100%;">
+        <NCard title="账户统计" :bordered="false" style="border-radius: 8px; height: 100%">
           <div class="stats-grid">
             <div class="stat-item">
               <NStatistic :value="statistics.totalTasks">
@@ -168,9 +182,9 @@ onMounted(() => {
               </NStatistic>
             </div>
           </div>
-          
+
           <NDivider />
-          
+
           <div class="stats-grid">
             <div class="stat-item">
               <NStatistic :value="statistics.totalProjects">
@@ -191,9 +205,9 @@ onMounted(() => {
         </NCard>
       </NGi>
     </NGrid>
-    
+
     <!-- 安全设置 -->
-    <NCard title="安全设置" :bordered="false" style="border-radius: 8px; margin-top: 16px;">
+    <NCard title="安全设置" :bordered="false" style="border-radius: 8px; margin-top: 16px">
       <div class="security-section">
         <div class="security-item">
           <div class="security-info">
@@ -205,9 +219,9 @@ onMounted(() => {
           </div>
           <NButton @click="handleChangePassword">修改密码</NButton>
         </div>
-        
+
         <NDivider />
-        
+
         <div class="security-item">
           <div class="security-info">
             <NIcon :component="PhoneLandscapeOutline" :size="24" aria-hidden="true" />
@@ -218,9 +232,9 @@ onMounted(() => {
           </div>
           <NButton>更换手机</NButton>
         </div>
-        
+
         <NDivider />
-        
+
         <div class="security-item">
           <div class="security-info">
             <NIcon :component="MailOutline" :size="24" aria-hidden="true" />

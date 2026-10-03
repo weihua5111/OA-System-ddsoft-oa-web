@@ -1,4 +1,4 @@
-﻿<script lang="ts" setup>
+<script lang="ts" setup>
 import { computed, nextTick, ref, useAttrs, watch } from 'vue';
 import type { UmoEditorOptions } from '@umoteam/editor';
 import { UmoEditor } from '@umoteam/editor';

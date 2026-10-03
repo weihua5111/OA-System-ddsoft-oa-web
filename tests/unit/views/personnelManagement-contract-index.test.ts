@@ -2,8 +2,8 @@
  * 合同列表页面 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ContractIndex from '@/views/personnelManagement/contract/index.vue';
 
 vi.mock('@/service/api/modules/personnel', () => ({
@@ -41,7 +41,7 @@ describe('ContractIndex - 数据加载', () => {
     ];
     const { fetchContractList } = await import('@/service/api/modules/personnel');
     fetchContractList.mockResolvedValue({ data: mockList });
-    
+
     const wrapper = mount(ContractIndex, {
       global: { stubs: { 'n-card': true, 'n-spin': true, 'n-data-table': true } }
     });

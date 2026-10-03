@@ -1,5 +1,5 @@
-﻿import * as fabric from 'fabric';
-import type { Object as FabricObject, Canvas, TPointerEvent, Transform, TransformActionHandler, TAxis } from 'fabric';
+import * as fabric from 'fabric';
+import type { Canvas, Object as FabricObject, TAxis, TPointerEvent, Transform, TransformActionHandler } from 'fabric';
 
 // import { TAxis } from '@/views/design/types/typedefs';
 import { invertOrigin, isLocked, isTransformCentered } from './util';
@@ -18,17 +18,11 @@ type ScaleBy = TAxis | 'equally' | '' | undefined;
  * @param {FabricObject} fabricObject the fabric object about to scale
  * @return {Boolean} true if scale is proportional
  */
- export function scaleIsProportional(
-  eventData: TPointerEvent,
-  fabricObject: FabricObject
-): boolean {
-  const canvas = fabricObject.canvas as Canvas,
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-    uniformIsToggled = eventData[canvas.uniScaleKey!];
-  return (
-    (canvas.uniformScaling && !uniformIsToggled) ||
-    (!canvas.uniformScaling && uniformIsToggled)
-  );
+export function scaleIsProportional(eventData: TPointerEvent, fabricObject: FabricObject): boolean {
+  const canvas = fabricObject.canvas as Canvas;
+  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+  const uniformIsToggled = eventData[canvas.uniScaleKey!];
+  return (canvas.uniformScaling && !uniformIsToggled) || (!canvas.uniformScaling && uniformIsToggled);
 }
 
 /**
@@ -38,13 +32,9 @@ type ScaleBy = TAxis | 'equally' | '' | undefined;
  * @param {Boolean} scaleProportionally true if we are trying to scale proportionally
  * @return {Boolean} true if scaling is not allowed at current conditions
  */
- export function scalingIsForbidden(
-  fabricObject: FabricObject,
-  by: ScaleBy,
-  scaleProportionally: boolean
-) {
-  const lockX = isLocked(fabricObject, 'lockScalingX'),
-    lockY = isLocked(fabricObject, 'lockScalingY');
+export function scalingIsForbidden(fabricObject: FabricObject, by: ScaleBy, scaleProportionally: boolean) {
+  const lockX = isLocked(fabricObject, 'lockScalingX');
+  const lockY = isLocked(fabricObject, 'lockScalingY');
   if (lockX && lockY) {
     return true;
   }
@@ -60,21 +50,27 @@ type ScaleBy = TAxis | 'equally' | '' | undefined;
   return false;
 }
 
-export const scaleObjectFromCorner: TransformActionHandler<ScaleTransform> = (
-  eventData,
-  transform,
-  x,
-  y
-) => {
+export const scaleObjectFromCorner: TransformActionHandler<ScaleTransform> = (eventData, transform, x, y) => {
   return scaleObject(eventData, transform, x, y);
 };
 
-function scaleObject(eventData: TPointerEvent, transform: ScaleTransform, x: number, y: number, options: { by?: ScaleBy } = {}) {
-  const target = transform.target,
-    by = options.by,
-    scaleProportionally = scaleIsProportional(eventData, target),
-    forbidScaling = scalingIsForbidden(target, by, scaleProportionally);
-  let newPoint, scaleX, scaleY, dim, signX, signY;
+function scaleObject(
+  eventData: TPointerEvent,
+  transform: ScaleTransform,
+  x: number,
+  y: number,
+  options: { by?: ScaleBy } = {}
+) {
+  const target = transform.target;
+  const by = options.by;
+  const scaleProportionally = scaleIsProportional(eventData, target);
+  const forbidScaling = scalingIsForbidden(target, by, scaleProportionally);
+  let dim;
+  let newPoint;
+  let scaleX;
+  let scaleY;
+  let signX;
+  let signY;
 
   if (forbidScaling) {
     return false;
@@ -105,10 +101,7 @@ function scaleObject(eventData: TPointerEvent, transform: ScaleTransform, x: num
       transform.signY = signY;
     }
 
-    if (
-      isLocked(target, 'lockScalingFlip') &&
-      (transform.signX !== signX || transform.signY !== signY)
-    ) {
+    if (isLocked(target, 'lockScalingFlip') && (transform.signX !== signX || transform.signY !== signY)) {
       return false;
     }
 
@@ -116,12 +109,11 @@ function scaleObject(eventData: TPointerEvent, transform: ScaleTransform, x: num
     // missing detection of flip and logic to switch the origin
     if (scaleProportionally && !by) {
       // uniform scaling
-      const distance = Math.abs(newPoint.x) + Math.abs(newPoint.y),
-        { original } = transform,
-        originalDistance =
-          Math.abs((dim.x * original.scaleX) / target.scaleX) +
-          Math.abs((dim.y * original.scaleY) / target.scaleY),
-        scale = distance / originalDistance;
+      const distance = Math.abs(newPoint.x) + Math.abs(newPoint.y);
+      const { original } = transform;
+      const originalDistance =
+        Math.abs((dim.x * original.scaleX) / target.scaleX) + Math.abs((dim.y * original.scaleY) / target.scaleY);
+      const scale = distance / originalDistance;
       scaleX = original.scaleX * scale;
       scaleY = original.scaleY * scale;
     } else {
@@ -158,9 +150,9 @@ function scaleObject(eventData: TPointerEvent, transform: ScaleTransform, x: num
     by === 'y' && target.set('scaleY', scaleY);
   }
   // @ts-ignore
-  if(target.clippingPath) {
+  if (target.clippingPath) {
     // @ts-ignore
-    target.clippingPath.sHeight = (target.clippingPath.height) * target.scaleY;
+    target.clippingPath.sHeight = target.clippingPath.height * target.scaleY;
   }
   return oldScaleX !== target.scaleX || oldScaleY !== target.scaleY;
 }

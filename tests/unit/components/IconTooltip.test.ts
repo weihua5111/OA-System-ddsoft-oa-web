@@ -2,9 +2,9 @@
  * IconTooltip 图标提示组件单元测试
  * @description 测试图标提示组件的自定义触发器和描述文本功能
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import IconTooltip from '@/components/common/icon-tooltip.vue';
 
 describe('IconTooltip 图标提示组件测试', () => {
@@ -26,7 +26,10 @@ describe('IconTooltip 图标提示组件测试', () => {
             template: '<div class="n-tooltip"><slot name="trigger" /><slot /></div>',
             props: ['placement']
           },
-          'svg-icon': { template: '<span class="svg-icon">{{ icon }}{{ localIcon }}</span>', props: ['icon', 'localIcon'] }
+          'svg-icon': {
+            template: '<span class="svg-icon">{{ icon }}{{ localIcon }}</span>',
+            props: ['icon', 'localIcon']
+          }
         }
       }
     });
@@ -133,10 +136,7 @@ describe('IconTooltip 图标提示组件测试', () => {
     });
 
     it('默认插槽可覆盖描述', () => {
-      wrapper = createWrapper(
-        { desc: 'Prop desc' },
-        { default: '<span class="slot-desc">Slot desc</span>' }
-      );
+      wrapper = createWrapper({ desc: 'Prop desc' }, { default: '<span class="slot-desc">Slot desc</span>' });
       expect(wrapper.find('.slot-desc').exists()).toBe(true);
     });
   });
@@ -163,10 +163,7 @@ describe('IconTooltip 图标提示组件测试', () => {
     });
 
     it('trigger 和 icon 同时存在时，trigger 优先', () => {
-      wrapper = createWrapper(
-        { icon: 'mdi-help' },
-        { trigger: '<button>Trigger</button>' }
-      );
+      wrapper = createWrapper({ icon: 'mdi-help' }, { trigger: '<button>Trigger</button>' });
       expect(wrapper.find('button').exists()).toBe(true);
     });
   });

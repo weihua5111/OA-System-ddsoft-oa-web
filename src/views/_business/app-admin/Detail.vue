@@ -1,8 +1,18 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { NCard, NDescriptions, NDescriptionsItem, NImage, NSpace, NButton, NGrid, NGi, NImageGroup, useMessage } from 'naive-ui';
-
+import {
+  NButton,
+  NCard,
+  NDescriptions,
+  NDescriptionsItem,
+  NGi,
+  NGrid,
+  NImage,
+  NImageGroup,
+  NSpace,
+  useMessage
+} from 'naive-ui';
 import { fetchGetAppSystemDetail } from '@/service/api/app-admin';
 import { $t } from '@/locales';
 

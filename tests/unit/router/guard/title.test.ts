@@ -2,7 +2,7 @@
  * src/router/guard/title.ts 标题守卫逻辑测试
  * 覆盖: createDocumentTitleGuard
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock useTitle
 const mockUseTitle = vi.fn();

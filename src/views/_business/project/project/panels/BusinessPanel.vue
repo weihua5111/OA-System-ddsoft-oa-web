@@ -2,7 +2,7 @@
 /**
  * 业务流程面板组件
  * j前端参考: ProcessTaskTabs.vue + ProcessTask.vue
- * 
+ *
  * 功能说明：
  * 1. 待办/已办/我申请的/我抄送的/抄送我的 Tab切换
  * 2. 紧急程度筛选（全部/紧急/一般/超时）
@@ -11,20 +11,34 @@
  * 5. 点击查看任务详情
  * 6. 订阅/取消订阅流程动态
  */
-import { ref, computed, onMounted, h } from 'vue';
-import { NCard, NTabs, NTabPane, NButton, NIcon, NTag, NAvatar, NEmpty, NSpin, NBadge, NTooltip, useMessage, NDataTable, NPopover, NProgress } from 'naive-ui';
+import { computed, h, onMounted, ref } from 'vue';
+import {
+  NAvatar,
+  NBadge,
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NIcon,
+  NPopover,
+  NProgress,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-import { 
-  fetchTodoTasks, 
-  fetchDoneTasks, 
-  fetchTaskCounts,
+import {
+  fetchDoneTasks,
   fetchMyCC,
-  fetchTodoWorkData,
-  fetchPanelData
+  fetchPanelData,
+  fetchTaskCounts,
+  fetchTodoTasks,
+  fetchTodoWorkData
 } from '@/service/api/workflow';
-import type { FlowTask, FlowTaskCount, TodoWorkCard, FlowTaskListResp } from '@/service/api/workflow/types';
+import type { FlowTask, FlowTaskCount, FlowTaskListResp, TodoWorkCard } from '@/service/api/workflow/types';
 
 const message = useMessage();
 
@@ -160,7 +174,7 @@ async function loadStats() {
         timedOutNum: 0
       };
     }
-    
+
     // 获取面板统计数据
     const panelRes = await fetchPanelData({ me: 'true' });
     if (panelRes?.data) {
@@ -186,27 +200,27 @@ async function loadListData() {
 
   try {
     const taskType = Number(activeTab.value);
-    
+
     if (taskType === 1) {
       // 待办
       const res = await fetchTodoTasks();
       if (res?.data) {
         const data = res.data;
-        tableData.value = Array.isArray(data) ? data : (data.list || []);
+        tableData.value = Array.isArray(data) ? data : data.list || [];
       }
     } else if (taskType === 2) {
       // 已办
       const res = await fetchDoneTasks();
       if (res?.data) {
         const data = res.data;
-        tableData.value = Array.isArray(data) ? data : (data.list || []);
+        tableData.value = Array.isArray(data) ? data : data.list || [];
       }
     } else if (taskType === 3 || taskType === 4) {
       // 抄送
       const res = await fetchMyCC({ type: String(taskType) });
       if (res?.data) {
         const data = res.data;
-        tableData.value = Array.isArray(data) ? data : (data.list || []);
+        tableData.value = Array.isArray(data) ? data : data.list || [];
       }
     }
   } catch (error) {
@@ -267,21 +281,36 @@ const columns: DataTableColumns<any> = [
     key: 'title',
     width: 220,
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       const urgency = row.urgency || '一般';
       const urgencyType = getUrgencyType(urgency);
       const title = row.title || row.name || '';
-      
+
       return h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
-        h(NTag, {
-          size: 'small',
-          type: urgencyType,
-          style: { marginRight: '8px' }
-        }, { default: () => urgency }),
-        h('span', {
-          style: { color: '#0088fe', cursor: 'pointer', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-          onClick: () => openDetail(row)
-        }, title)
+        h(
+          NTag,
+          {
+            size: 'small',
+            type: urgencyType,
+            style: { marginRight: '8px' }
+          },
+          { default: () => urgency }
+        ),
+        h(
+          'span',
+          {
+            style: {
+              color: '#0088fe',
+              cursor: 'pointer',
+              flex: 1,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap'
+            },
+            onClick: () => openDetail(row)
+          },
+          title
+        )
       ]);
     }
   },
@@ -289,52 +318,62 @@ const columns: DataTableColumns<any> = [
     title: '新建人',
     key: 'starterName',
     width: 130,
-    render: (row) => {
+    render: row => {
       const avatarSrc = getAvatarUrl(row.starterPhoto || row.userPhoto);
       const taskId = row.id || row.taskId || '';
       const showDefault = !avatarSrc || avatarErrors.value[taskId];
       const userName = row.starterName || row.userName || row.assigneeName || '';
 
-      return h(NPopover, { trigger: 'hover', placement: 'right' }, {
-        trigger: () => h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
-          h('span', { style: { position: 'relative', display: 'inline-block' } }, [
-            h('img', {
-              src: showDefault ? '/image/touxiang.svg' : avatarSrc,
-              style: {
-                width: '24px',
-                height: '24px',
-                borderRadius: '50%',
-                objectFit: 'cover',
-                verticalAlign: 'middle'
-              },
-              onError: () => {
-                avatarErrors.value[taskId] = true;
-              }
-            })
-          ]),
-          h('span', { 
-            style: { 
-              position: 'relative', 
-              top: '1px', 
-              maxWidth: '80px', 
-              overflow: 'hidden', 
-              textOverflow: 'ellipsis', 
-              whiteSpace: 'nowrap' 
-            } 
-          }, userName)
-        ]),
-        default: () => h('div', { style: { padding: '8px' } }, [
-          h('div', { style: { fontWeight: 500 } }, userName),
-          h('div', { style: { fontSize: '12px', color: '#666' } }, `用户ID: ${row.starterId || row.userId || ''}`)
-        ])
-      });
+      return h(
+        NPopover,
+        { trigger: 'hover', placement: 'right' },
+        {
+          trigger: () =>
+            h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
+              h('span', { style: { position: 'relative', display: 'inline-block' } }, [
+                h('img', {
+                  src: showDefault ? '/image/touxiang.svg' : avatarSrc,
+                  style: {
+                    width: '24px',
+                    height: '24px',
+                    borderRadius: '50%',
+                    objectFit: 'cover',
+                    verticalAlign: 'middle'
+                  },
+                  onError: () => {
+                    avatarErrors.value[taskId] = true;
+                  }
+                })
+              ]),
+              h(
+                'span',
+                {
+                  style: {
+                    position: 'relative',
+                    top: '1px',
+                    maxWidth: '80px',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap'
+                  }
+                },
+                userName
+              )
+            ]),
+          default: () =>
+            h('div', { style: { padding: '8px' } }, [
+              h('div', { style: { fontWeight: 500 } }, userName),
+              h('div', { style: { fontSize: '12px', color: '#666' } }, `用户ID: ${row.starterId || row.userId || ''}`)
+            ])
+        }
+      );
     }
   },
   {
     title: '新建时间',
     key: 'createTime',
     width: 160,
-    render: (row) => {
+    render: row => {
       const date = row.createTime || row.startTime || row.startDate || row.startdate;
       if (!date) return '-';
       return formatDate(date);
@@ -345,7 +384,7 @@ const columns: DataTableColumns<any> = [
     key: 'stepName',
     width: 120,
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       return row.stepName || row.curStep || row.curstep || '-';
     }
   },
@@ -353,7 +392,7 @@ const columns: DataTableColumns<any> = [
     title: '摘要',
     key: 'abstractInFo',
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       const text = row.abstractInFo || row.businessKey || '';
       if (!text) return '-';
 
@@ -365,16 +404,25 @@ const columns: DataTableColumns<any> = [
         // 解析失败，直接使用原文本
       }
 
-      return h(NTooltip, { placement: 'topLeft' }, {
-        default: () => content
-      }, h('div', {
-        style: {
-          overflow: 'hidden',
-          whiteSpace: 'nowrap',
-          textOverflow: 'ellipsis',
-          maxWidth: '200px'
-        }
-      }, content));
+      return h(
+        NTooltip,
+        { placement: 'topLeft' },
+        {
+          default: () => content
+        },
+        h(
+          'div',
+          {
+            style: {
+              overflow: 'hidden',
+              whiteSpace: 'nowrap',
+              textOverflow: 'ellipsis',
+              maxWidth: '200px'
+            }
+          },
+          content
+        )
+      );
     }
   },
   {
@@ -382,26 +430,35 @@ const columns: DataTableColumns<any> = [
     key: 'assigneeName',
     width: 100,
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       const handler = row.assigneeName || row.curHandler || row.curhandler || '-';
-      return h(NTooltip, null, {
-        default: () => handler
-      }, h('span', {
-        style: {
-          display: 'inline-block',
-          maxWidth: '80px',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap'
-        }
-      }, handler));
+      return h(
+        NTooltip,
+        null,
+        {
+          default: () => handler
+        },
+        h(
+          'span',
+          {
+            style: {
+              display: 'inline-block',
+              maxWidth: '80px',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap'
+            }
+          },
+          handler
+        )
+      );
     }
   },
   {
     title: '用时',
     key: 'consumeTime',
     width: 80,
-    render: (row) => {
+    render: row => {
       const time = row.consumeTime;
       if (!time) return '-';
       return h('span', { style: { color: '#f56c6c' } }, time);
@@ -417,39 +474,43 @@ onMounted(() => {
 
 <template>
   <div class="business-panel">
-    <NCard
-      :bordered="false"
-      :body-style="{ paddingBottom: '0' }"
-      style="border-radius: 12px; min-height: 500px;"
-    >
+    <NCard :bordered="false" :body-style="{ paddingBottom: '0' }" style="border-radius: 12px; min-height: 500px">
       <template #header>
         <div class="panel-header">
           <!-- 主Tab: 待办/已办/我申请的/我抄送的/抄送我的 -->
-          <NTabs
-            :value="activeTab"
-            type="line"
-            size="medium"
-            @update:value="handleTabChange"
-          >
+          <NTabs :value="activeTab" type="line" size="medium" @update:value="handleTabChange">
             <NTabPane
               v-for="tab in tabOptions"
               :key="tab.value"
               :name="tab.value"
-              :tab="() => h('span', { class: 'tab-label' }, [
-                h('span', { 
-                  class: 'tab-text',
-                  style: { marginRight: '4px' }
-                }, tab.label),
-                h(NBadge, {
-                  value: tab.key === 'doNum' ? stats.doNum : 
-                         tab.key === 'dealNum' ? stats.dealNum :
-                         tab.key === 'ccMyNum' ? stats.ccMyNum :
-                         tab.key === 'myCcNum' ? stats.myCcNum : 0,
-                  max: 999,
-                  type: tab.value === '1' ? 'error' : 'success',
-                  offset: [0, 0]
-                })
-              ])"
+              :tab="
+                () =>
+                  h('span', { class: 'tab-label' }, [
+                    h(
+                      'span',
+                      {
+                        class: 'tab-text',
+                        style: { marginRight: '4px' }
+                      },
+                      tab.label
+                    ),
+                    h(NBadge, {
+                      value:
+                        tab.key === 'doNum'
+                          ? stats.doNum
+                          : tab.key === 'dealNum'
+                            ? stats.dealNum
+                            : tab.key === 'ccMyNum'
+                              ? stats.ccMyNum
+                              : tab.key === 'myCcNum'
+                                ? stats.myCcNum
+                                : 0,
+                      max: 999,
+                      type: tab.value === '1' ? 'error' : 'success',
+                      offset: [0, 0]
+                    })
+                  ])
+              "
             />
           </NTabs>
 
@@ -471,13 +532,24 @@ onMounted(() => {
           <div
             v-for="status in statusOptions"
             :key="status.value"
-            :class="['status-tab', { active: activeStatus === status.value }]"
+            class="status-tab"
+            :class="[{ active: activeStatus === status.value }]"
+            role="button"
+            tabindex="0"
             @click="handleStatusChange(status.value)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <NBadge
-              :value="status.value === 'all' ? tableData.length : 
-                      status.value === 'urgent' ? stats.urgencyNum :
-                      status.value === 'timeout' ? stats.timedOutNum : 0"
+              :value="
+                status.value === 'all'
+                  ? tableData.length
+                  : status.value === 'urgent'
+                    ? stats.urgencyNum
+                    : status.value === 'timeout'
+                      ? stats.timedOutNum
+                      : 0
+              "
               :type="status.value === 'urgent' ? 'error' : status.value === 'timeout' ? 'warning' : 'default'"
               :max="999"
               :offset="[5, 0]"
@@ -489,7 +561,14 @@ onMounted(() => {
 
       <!-- 统计数据概览 -->
       <div class="stats-overview">
-        <div class="stats-card" @click="goToBusiness" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="stats-card"
+          role="button"
+          tabindex="0"
+          @click="goToBusiness"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="stats-icon todo">
             <NIcon :component="DocumentTextOutline" :size="20" aria-hidden="true" />
           </div>
@@ -499,7 +578,14 @@ onMounted(() => {
           </div>
         </div>
 
-        <div class="stats-card" @click="handleTabChange('2')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="stats-card"
+          role="button"
+          tabindex="0"
+          @click="handleTabChange('2')"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="stats-icon done">
             <NIcon :component="CheckmarkCircleOutline" :size="20" aria-hidden="true" />
           </div>
@@ -600,7 +686,13 @@ onMounted(() => {
   padding: 4px 12px;
   border-radius: 16px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   background: var(--hover-bg-color);
   font-size: 13px;
 }
@@ -644,7 +736,13 @@ onMounted(() => {
   border-radius: 8px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .stats-card:hover {

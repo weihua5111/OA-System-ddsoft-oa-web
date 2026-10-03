@@ -1,182 +1,24 @@
-<template>
-  <div class="tender-list-container">
-    <!-- 搜索区域 -->
-    <div class="search-area">
-      <n-input-group>
-        <n-input
-          v-model:value="searchKeyword"
-          placeholder="搜索招标标题、关键词..."
-          clearable
-          @keyup.enter="handleSearch"
-        />
-        <n-select
-          v-model:value="searchRegion"
-          :options="regionOptions"
-          placeholder="选择地区"
-          clearable
-          style="width: 140px"
-        />
-        <n-select
-          v-model:value="searchIndustry"
-          :options="industryOptions"
-          placeholder="选择行业"
-          clearable
-          style="width: 140px"
-        />
-        <n-select
-          v-model:value="searchStatus"
-          :options="statusOptions"
-          placeholder="选择状态"
-          clearable
-          style="width: 120px"
-        />
-        <n-button type="primary" @click="handleSearch">
-          <template #icon>
-            <n-icon aria-hidden="true"><search-icon /></n-icon>
-          </template>
-          搜索
-        </n-button>
-      </n-input-group>
-    </div>
-
-    <!-- 统计卡片 -->
-    <n-grid :cols="4" :x-gap="16" :y-gap="16" class="stat-cards">
-      <n-gi>
-        <n-card class="stat-card" hoverable>
-          <div class="stat-content">
-            <n-icon size="32" color="#18a058" aria-hidden="true"><document-text-icon /></n-icon>
-            <div class="stat-info">
-              <div class="stat-value">{{ stats.total }}</div>
-              <div class="stat-label">招标总数</div>
-            </div>
-          </div>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card class="stat-card" hoverable>
-          <div class="stat-content">
-            <n-icon size="32" color="#2080f0" aria-hidden="true"><time-icon /></n-icon>
-            <div class="stat-info">
-              <div class="stat-value">{{ stats.pending }}</div>
-              <div class="stat-label">报名中</div>
-            </div>
-          </div>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card class="stat-card" hoverable>
-          <div class="stat-content">
-            <n-icon size="32" color="#f0a020" aria-hidden="true"><checkmark-circle-icon /></n-icon>
-            <div class="stat-info">
-              <div class="stat-value">{{ stats.ongoing }}</div>
-              <div class="stat-label">进行中</div>
-            </div>
-          </div>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card class="stat-card" hoverable>
-          <div class="stat-content">
-            <n-icon size="32" color="#d03050" aria-hidden="true"><star-icon /></n-icon>
-            <div class="stat-info">
-              <div class="stat-value">{{ stats.myFavorites }}</div>
-              <div class="stat-label">我的收藏</div>
-            </div>
-          </div>
-        </n-card>
-      </n-gi>
-    </n-grid>
-
-    <!-- 分类标签 -->
-    <div class="category-tabs">
-      <n-tabs v-model:value="activeCategory" type="line" @update:value="handleCategoryChange">
-        <n-tab-pane name="all" tab="全部" />
-        <n-tab-pane name="engineering" tab="工程类" />
-        <n-tab-pane name="service" tab="服务类" />
-        <n-tab-pane name="goods" tab="货物类" />
-      </n-tabs>
-    </div>
-
-    <!-- 招标列表 -->
-    <div class="tender-list" v-loading="loading">
-      <n-empty v-if="!loading && tenderList.length === 0" description="暂无招标信息" />
-      <div v-else class="list-grid">
-        <n-card
-          v-for="item in tenderList"
-          :key="item.id"
-          class="tender-card"
-          hoverable
-          @click="goToDetail(item.id)"
-        >
-          <template #header>
-            <div class="card-header">
-              <n-tag :type="getStatusType(item.status)" size="small">
-                {{ getStatusText(item.status) }}
-              </n-tag>
-              <n-icon class="favorite-icon" @click.stop="handleFavorite(item.id)" aria-hidden="true">
-                <heart-outline-icon />
-              </n-icon>
-            </div>
-          </template>
-          <div class="tender-content">
-            <h3 class="tender-title">{{ item.tenderTitle }}</h3>
-            <div class="tender-info">
-              <div class="info-row">
-                <n-icon size="14" aria-hidden="true"><location-icon /></n-icon>
-                <span>{{ item.region || '全国' }}</span>
-              </div>
-              <div class="info-row">
-                <n-icon size="14" aria-hidden="true"><cash-icon /></n-icon>
-                <span>{{ item.budget || '面议' }}</span>
-              </div>
-              <div class="info-row">
-                <n-icon size="14" aria-hidden="true"><calendar-icon /></n-icon>
-                <span>截止: {{ item.deadline || '长期' }}</span>
-              </div>
-            </div>
-            <div class="tender-tags">
-              <n-tag v-if="item.industry" size="small" :bordered="false">{{ item.industry }}</n-tag>
-              <n-tag v-if="item.category" size="small" :bordered="false" type="info">{{ item.category }}</n-tag>
-            </div>
-          </div>
-          <template #footer>
-            <div class="card-footer">
-              <div class="publisher">
-                <n-avatar size="small" :src="item.publisherAvatar" />
-                <span>{{ item.publisherName || '系统发布' }}</span>
-              </div>
-              <div class="publish-time">{{ formatDate(item.createTime) }}</div>
-            </div>
-          </template>
-        </n-card>
-      </div>
-    </div>
-
-    <!-- 分页 -->
-    <div class="pagination" v-if="totalCount > 0">
-      <n-pagination
-        v-model:page="pageNo"
-        :page-count="totalPages"
-        :page-slot="7"
-        show-quick-jumper
-        @update:page="handlePageChange"
-      />
-    </div>
-
-    <!-- 发布按钮 -->
-    <n-button type="primary" class="publish-btn" circle @click="goToPublish">
-      <template #icon>
-        <n-icon aria-hidden="true"><add-icon /></n-icon>
-      </template>
-    </n-button>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NInput, NInputGroup, NButton, NIcon, NSelect, NGrid, NGi, NCard, NTabs, NTabPane, NTag, NAvatar, NPagination, NEmpty, NSpin, useMessage } from 'naive-ui';
-
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NPagination,
+  NSelect,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import { fetchTenderList } from '@/service/api/market';
 
 const router = useRouter();
@@ -322,6 +164,174 @@ const formatDate = (date: string) => {
 };
 </script>
 
+<template>
+  <div class="tender-list-container">
+    <!-- 搜索区域 -->
+    <div class="search-area">
+      <NInputGroup>
+        <NInput
+          v-model:value="searchKeyword"
+          placeholder="搜索招标标题、关键词..."
+          clearable
+          @keyup.enter="handleSearch"
+        />
+        <NSelect
+          v-model:value="searchRegion"
+          :options="regionOptions"
+          placeholder="选择地区"
+          clearable
+          style="width: 140px"
+        />
+        <NSelect
+          v-model:value="searchIndustry"
+          :options="industryOptions"
+          placeholder="选择行业"
+          clearable
+          style="width: 140px"
+        />
+        <NSelect
+          v-model:value="searchStatus"
+          :options="statusOptions"
+          placeholder="选择状态"
+          clearable
+          style="width: 120px"
+        />
+        <NButton type="primary" @click="handleSearch">
+          <template #icon>
+            <NIcon aria-hidden="true"><SearchIcon /></NIcon>
+          </template>
+          搜索
+        </NButton>
+      </NInputGroup>
+    </div>
+
+    <!-- 统计卡片 -->
+    <NGrid :cols="4" :x-gap="16" :y-gap="16" class="stat-cards">
+      <NGi>
+        <NCard class="stat-card" hoverable>
+          <div class="stat-content">
+            <NIcon size="32" color="#18a058" aria-hidden="true"><DocumentTextIcon /></NIcon>
+            <div class="stat-info">
+              <div class="stat-value">{{ stats.total }}</div>
+              <div class="stat-label">招标总数</div>
+            </div>
+          </div>
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard class="stat-card" hoverable>
+          <div class="stat-content">
+            <NIcon size="32" color="#2080f0" aria-hidden="true"><TimeIcon /></NIcon>
+            <div class="stat-info">
+              <div class="stat-value">{{ stats.pending }}</div>
+              <div class="stat-label">报名中</div>
+            </div>
+          </div>
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard class="stat-card" hoverable>
+          <div class="stat-content">
+            <NIcon size="32" color="#f0a020" aria-hidden="true"><CheckmarkCircleIcon /></NIcon>
+            <div class="stat-info">
+              <div class="stat-value">{{ stats.ongoing }}</div>
+              <div class="stat-label">进行中</div>
+            </div>
+          </div>
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard class="stat-card" hoverable>
+          <div class="stat-content">
+            <NIcon size="32" color="#d03050" aria-hidden="true"><StarIcon /></NIcon>
+            <div class="stat-info">
+              <div class="stat-value">{{ stats.myFavorites }}</div>
+              <div class="stat-label">我的收藏</div>
+            </div>
+          </div>
+        </NCard>
+      </NGi>
+    </NGrid>
+
+    <!-- 分类标签 -->
+    <div class="category-tabs">
+      <NTabs v-model:value="activeCategory" type="line" @update:value="handleCategoryChange">
+        <NTabPane name="all" tab="全部" />
+        <NTabPane name="engineering" tab="工程类" />
+        <NTabPane name="service" tab="服务类" />
+        <NTabPane name="goods" tab="货物类" />
+      </NTabs>
+    </div>
+
+    <!-- 招标列表 -->
+    <div v-loading="loading" class="tender-list">
+      <NEmpty v-if="!loading && tenderList.length === 0" description="暂无招标信息" />
+      <div v-else class="list-grid">
+        <NCard v-for="item in tenderList" :key="item.id" class="tender-card" hoverable @click="goToDetail(item.id)">
+          <template #header>
+            <div class="card-header">
+              <NTag :type="getStatusType(item.status)" size="small">
+                {{ getStatusText(item.status) }}
+              </NTag>
+              <NIcon class="favorite-icon" aria-hidden="true" @click.stop="handleFavorite(item.id)">
+                <HeartOutlineIcon />
+              </NIcon>
+            </div>
+          </template>
+          <div class="tender-content">
+            <h3 class="tender-title">{{ item.tenderTitle }}</h3>
+            <div class="tender-info">
+              <div class="info-row">
+                <NIcon size="14" aria-hidden="true"><LocationIcon /></NIcon>
+                <span>{{ item.region || '全国' }}</span>
+              </div>
+              <div class="info-row">
+                <NIcon size="14" aria-hidden="true"><CashIcon /></NIcon>
+                <span>{{ item.budget || '面议' }}</span>
+              </div>
+              <div class="info-row">
+                <NIcon size="14" aria-hidden="true"><CalendarIcon /></NIcon>
+                <span>截止: {{ item.deadline || '长期' }}</span>
+              </div>
+            </div>
+            <div class="tender-tags">
+              <NTag v-if="item.industry" size="small" :bordered="false">{{ item.industry }}</NTag>
+              <NTag v-if="item.category" size="small" :bordered="false" type="info">{{ item.category }}</NTag>
+            </div>
+          </div>
+          <template #footer>
+            <div class="card-footer">
+              <div class="publisher">
+                <NAvatar size="small" :src="item.publisherAvatar" />
+                <span>{{ item.publisherName || '系统发布' }}</span>
+              </div>
+              <div class="publish-time">{{ formatDate(item.createTime) }}</div>
+            </div>
+          </template>
+        </NCard>
+      </div>
+    </div>
+
+    <!-- 分页 -->
+    <div v-if="totalCount > 0" class="pagination">
+      <NPagination
+        v-model:page="pageNo"
+        :page-count="totalPages"
+        :page-slot="7"
+        show-quick-jumper
+        @update:page="handlePageChange"
+      />
+    </div>
+
+    <!-- 发布按钮 -->
+    <NButton type="primary" class="publish-btn" circle @click="goToPublish">
+      <template #icon>
+        <NIcon aria-hidden="true"><AddIcon /></NIcon>
+      </template>
+    </NButton>
+  </div>
+</template>
+
 <style scoped>
 .tender-list-container {
   width: 1440px;
@@ -388,7 +398,13 @@ const formatDate = (date: string) => {
 
 .tender-card {
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .tender-card:hover {

@@ -2,8 +2,9 @@
  * 合同管理视图测试 - 仪表盘/合同列表
  * @description 测试 contract/dashboard, contract/list 视图
  */
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api', () => ({
   fetchContractDashboard: vi.fn(() => Promise.resolve({ total: 0, pending: 0, executing: 0, expiring: 0, risk: 0 })),
@@ -13,7 +14,7 @@ vi.mock('@/service/api', () => ({
   fetchContractList: vi.fn(() => Promise.resolve({ rows: [], total: 0 })),
   fetchContractStatusList: vi.fn(() => Promise.resolve([])),
   deleteContract: vi.fn(() => Promise.resolve()),
-  batchDeleteContract: vi.fn(() => Promise.resolve()),
+  batchDeleteContract: vi.fn(() => Promise.resolve())
 }));
 
 describe('ContractDashboard 合同仪表盘视图', () => {
@@ -31,9 +32,18 @@ describe('ContractDashboard 合同仪表盘视图', () => {
       const handleCardClick = vi.fn();
       const goToContractDetail = vi.fn();
       const goToAddContract = vi.fn();
-      return { loadDashboardData, handleRefresh, handleQuarterChange, handleYearChange, handleCardClick, goToContractDetail, goToAddContract };
+      return {
+        loadDashboardData,
+        handleRefresh,
+        handleQuarterChange,
+        handleYearChange,
+        handleCardClick,
+        goToContractDetail,
+        goToAddContract
+      };
     },
-    template: '<div class="contract-dashboard"><button @click="handleRefresh">刷新</button><button @click="goToAddContract">新建合同</button></div>'
+    template:
+      '<div class="contract-dashboard"><button @click="handleRefresh">刷新</button><button @click="goToAddContract">新建合同</button></div>'
   };
 
   afterEach(() => wrapper?.unmount());
@@ -133,9 +143,26 @@ describe('ContractList 合同列表视图', () => {
       const handlePageChange = vi.fn();
       const handlePageSizeChange = vi.fn();
       const handleStatusCardClick = vi.fn();
-      return { loadContractList, loadStatusList, handleSearch, handleReset, handleRefresh, goToAddContract, goToContractDetail, goToEditContract, handleDeleteContract, handleBatchDelete, handleBatchExport, handleCancelSelect, handlePageChange, handlePageSizeChange, handleStatusCardClick };
+      return {
+        loadContractList,
+        loadStatusList,
+        handleSearch,
+        handleReset,
+        handleRefresh,
+        goToAddContract,
+        goToContractDetail,
+        goToEditContract,
+        handleDeleteContract,
+        handleBatchDelete,
+        handleBatchExport,
+        handleCancelSelect,
+        handlePageChange,
+        handlePageSizeChange,
+        handleStatusCardClick
+      };
     },
-    template: '<div class="contract-list"><button @click="goToAddContract">新建</button><button @click="handleBatchExport">批量导出</button></div>'
+    template:
+      '<div class="contract-list"><button @click="goToAddContract">新建</button><button @click="handleBatchExport">批量导出</button></div>'
   };
 
   afterEach(() => wrapper?.unmount());

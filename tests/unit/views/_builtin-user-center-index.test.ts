@@ -4,9 +4,8 @@
  *
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ==================== Mock API ====================
 vi.mock('@/service/api/system', () => ({
@@ -351,8 +350,20 @@ describe('Builtin UserCenter Index - 第三方应用测试', () => {
 describe('Builtin UserCenter Index - 在线设备测试', () => {
   it('应正确获取在线设备列表', () => {
     const onlineDevices = [
-      { deviceId: 'd001', deviceName: 'Chrome浏览器', loginTime: '2024-01-15 10:00:00', ip: '192.168.1.100', current: true },
-      { deviceId: 'd002', deviceName: 'Firefox浏览器', loginTime: '2024-01-14 15:00:00', ip: '192.168.1.101', current: false }
+      {
+        deviceId: 'd001',
+        deviceName: 'Chrome浏览器',
+        loginTime: '2024-01-15 10:00:00',
+        ip: '192.168.1.100',
+        current: true
+      },
+      {
+        deviceId: 'd002',
+        deviceName: 'Firefox浏览器',
+        loginTime: '2024-01-14 15:00:00',
+        ip: '192.168.1.101',
+        current: false
+      }
     ];
 
     expect(onlineDevices).toHaveLength(2);

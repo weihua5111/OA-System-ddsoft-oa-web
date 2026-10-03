@@ -4,10 +4,12 @@
  *
  * 显示合同的负责人、成员和抄送人
  */
-import { NCard, NAvatar, NPopover, NTag, NDivider, NEmpty, NIcon } from 'naive-ui';
-
+import { h } from 'vue';
+import { NAvatar, NCard, NDivider, NEmpty, NIcon, NPopover, NTag } from 'naive-ui';
 import type { ContractMember } from '../../types';
+</script>
 
+<script lang="ts">
 interface Props {
   /** 负责人列表 */
   principalList?: ContractMember[];
@@ -51,16 +53,8 @@ function getAvatarUrl(image?: string): string {
           <NTag type="warning" size="small" round>负责人</NTag>
         </div>
         <div class="participant-avatars">
-          <NPopover
-            v-for="item in principalList"
-            :key="item.userId"
-            trigger="hover"
-          >
-            <NAvatar
-              :size="40"
-              round
-              :src="getAvatarUrl(item.userImage)"
-            />
+          <NPopover v-for="item in principalList" :key="item.userId" trigger="hover">
+            <NAvatar :size="40" round :src="getAvatarUrl(item.userImage)" />
             <div class="user-info-card">
               <div class="user-name">{{ item.userName || '-' }}</div>
               <div class="user-role">负责人</div>
@@ -77,16 +71,8 @@ function getAvatarUrl(image?: string): string {
           <NTag type="info" size="small" round>参与人</NTag>
         </div>
         <div class="participant-avatars">
-          <NPopover
-            v-for="item in memberList"
-            :key="item.userId"
-            trigger="hover"
-          >
-            <NAvatar
-              :size="40"
-              round
-              :src="getAvatarUrl(item.userImage)"
-            />
+          <NPopover v-for="item in memberList" :key="item.userId" trigger="hover">
+            <NAvatar :size="40" round :src="getAvatarUrl(item.userImage)" />
             <div class="user-info-card">
               <div class="user-name">{{ item.userName || '-' }}</div>
               <div class="user-role">参与人</div>
@@ -103,16 +89,8 @@ function getAvatarUrl(image?: string): string {
           <NTag type="default" size="small" round>抄送人</NTag>
         </div>
         <div class="participant-avatars">
-          <NPopover
-            v-for="item in ccList"
-            :key="item.userId"
-            trigger="hover"
-          >
-            <NAvatar
-              :size="40"
-              round
-              :src="getAvatarUrl(item.userImage)"
-            />
+          <NPopover v-for="item in ccList" :key="item.userId" trigger="hover">
+            <NAvatar :size="40" round :src="getAvatarUrl(item.userImage)" />
             <div class="user-info-card">
               <div class="user-name">{{ item.userName || '-' }}</div>
               <div class="user-role">抄送人</div>
@@ -130,10 +108,6 @@ function getAvatarUrl(image?: string): string {
     </div>
   </NCard>
 </template>
-
-<script lang="ts">
-import { h } from 'vue';
-</script>
 
 <style scoped>
 .participant-list {
@@ -156,7 +130,13 @@ import { h } from 'vue';
 
 .participant-avatars :deep(.n-avatar) {
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   border: 2px solid #fff;
 }
 

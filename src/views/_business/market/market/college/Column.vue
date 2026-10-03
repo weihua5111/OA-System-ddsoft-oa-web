@@ -1,103 +1,7 @@
-<template>
-  <div class="column-page">
-    <!-- 顶部 Banner -->
-    <div class="page-banner">
-      <div class="banner-content">
-        <h1>专栏课程</h1>
-        <p>精选专栏 · 系统学习 · 持续成长</p>
-      </div>
-    </div>
-
-    <div class="page-container">
-      <!-- 搜索和筛选 -->
-      <div class="filter-bar">
-        <n-input
-          v-model:value="searchKeyword"
-          placeholder="搜索专栏..."
-          clearable
-          @keyup.enter="handleSearch"
-          style="width: 280px"
-        >
-          <template #prefix>
-            <n-icon aria-hidden="true"><search-icon /></n-icon>
-          </template>
-        </n-input>
-        <n-select
-          v-model:value="filterCategory"
-          :options="categoryOptions"
-          placeholder="选择分类"
-          clearable
-          style="width: 160px"
-        />
-        <n-select
-          v-model:value="filterSort"
-          :options="sortOptions"
-          placeholder="排序方式"
-          style="width: 140px"
-        />
-      </div>
-
-      <!-- 专栏列表 -->
-      <div class="column-grid" v-loading="loading">
-        <n-empty v-if="!loading && columnList.length === 0" description="暂无专栏" />
-        <div v-else class="grid-container">
-          <n-card
-            v-for="item in columnList"
-            :key="item.id"
-            class="column-card"
-            hoverable
-            @click="goToDetail(item)"
-          >
-            <div class="column-cover">
-              <img :src="item.coverImage || '/placeholder.png'" :alt="item.courseName" />
-              <div class="cover-overlay">
-                <span class="article-count">{{ item.chapterCount || 0 }} 节</span>
-              </div>
-            </div>
-            <div class="column-info">
-              <h3 class="column-title">{{ item.courseName }}</h3>
-              <p class="column-desc">{{ item.courseDesc || '暂无简介' }}</p>
-              <div class="column-meta">
-                <div class="teacher">
-                  <n-avatar :size="24" :src="item.teacherAvatar" />
-                  <span>{{ item.teacherName || '未知讲师' }}</span>
-                </div>
-                <div class="subscribe-count">
-                  <n-icon aria-hidden="true"><people-icon /></n-icon>
-                  <span>{{ item.studentCount || 0 }} 订阅</span>
-                </div>
-              </div>
-              <div class="column-footer">
-                <span class="price" v-if="item.isFree === false">￥{{ item.price || 0 }}</span>
-                <span class="price free" v-else>免费</span>
-                <n-button type="primary" size="small">
-                  {{ isSubscribed(item.id) ? '已订阅' : '立即订阅' }}
-                </n-button>
-              </div>
-            </div>
-          </n-card>
-        </div>
-      </div>
-
-      <!-- 分页 -->
-      <div class="pagination" v-if="totalCount > 0">
-        <n-pagination
-          v-model:page="pageNo"
-          :page-count="totalPages"
-          :page-slot="7"
-          show-quick-jumper
-          @update:page="handlePageChange"
-        />
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, onMounted, computed } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NInput, NIcon, NSelect, NAvatar, NButton, NPagination, NEmpty, NGrid, NGi, useMessage } from 'naive-ui';
-
+import { NAvatar, NButton, NCard, NEmpty, NGi, NGrid, NIcon, NInput, NPagination, NSelect, useMessage } from 'naive-ui';
 import { fetchCollegeCourseList } from '@/service/api/market';
 
 const router = useRouter();
@@ -174,6 +78,90 @@ onMounted(() => {
 });
 </script>
 
+<template>
+  <div class="column-page">
+    <!-- 顶部 Banner -->
+    <div class="page-banner">
+      <div class="banner-content">
+        <h1>专栏课程</h1>
+        <p>精选专栏 · 系统学习 · 持续成长</p>
+      </div>
+    </div>
+
+    <div class="page-container">
+      <!-- 搜索和筛选 -->
+      <div class="filter-bar">
+        <NInput
+          v-model:value="searchKeyword"
+          placeholder="搜索专栏..."
+          clearable
+          style="width: 280px"
+          @keyup.enter="handleSearch"
+        >
+          <template #prefix>
+            <NIcon aria-hidden="true"><SearchIcon /></NIcon>
+          </template>
+        </NInput>
+        <NSelect
+          v-model:value="filterCategory"
+          :options="categoryOptions"
+          placeholder="选择分类"
+          clearable
+          style="width: 160px"
+        />
+        <NSelect v-model:value="filterSort" :options="sortOptions" placeholder="排序方式" style="width: 140px" />
+      </div>
+
+      <!-- 专栏列表 -->
+      <div v-loading="loading" class="column-grid">
+        <NEmpty v-if="!loading && columnList.length === 0" description="暂无专栏" />
+        <div v-else class="grid-container">
+          <NCard v-for="item in columnList" :key="item.id" class="column-card" hoverable @click="goToDetail(item)">
+            <div class="column-cover">
+              <img :src="item.coverImage || '/placeholder.png'" :alt="item.courseName" />
+              <div class="cover-overlay">
+                <span class="article-count">{{ item.chapterCount || 0 }} 节</span>
+              </div>
+            </div>
+            <div class="column-info">
+              <h3 class="column-title">{{ item.courseName }}</h3>
+              <p class="column-desc">{{ item.courseDesc || '暂无简介' }}</p>
+              <div class="column-meta">
+                <div class="teacher">
+                  <NAvatar :size="24" :src="item.teacherAvatar" />
+                  <span>{{ item.teacherName || '未知讲师' }}</span>
+                </div>
+                <div class="subscribe-count">
+                  <NIcon aria-hidden="true"><PeopleIcon /></NIcon>
+                  <span>{{ item.studentCount || 0 }} 订阅</span>
+                </div>
+              </div>
+              <div class="column-footer">
+                <span v-if="item.isFree === false" class="price">￥{{ item.price || 0 }}</span>
+                <span v-else class="price free">免费</span>
+                <NButton type="primary" size="small">
+                  {{ isSubscribed(item.id) ? '已订阅' : '立即订阅' }}
+                </NButton>
+              </div>
+            </div>
+          </NCard>
+        </div>
+      </div>
+
+      <!-- 分页 -->
+      <div v-if="totalCount > 0" class="pagination">
+        <NPagination
+          v-model:page="pageNo"
+          :page-count="totalPages"
+          :page-slot="7"
+          show-quick-jumper
+          @update:page="handlePageChange"
+        />
+      </div>
+    </div>
+  </div>
+</template>
+
 <style scoped>
 .column-page {
   min-height: 100vh;
@@ -232,7 +220,13 @@ onMounted(() => {
   border-radius: 12px;
   overflow: hidden;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .column-card:hover {

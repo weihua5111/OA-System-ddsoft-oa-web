@@ -5,13 +5,23 @@
  * 功能：添加单个员工工资信息
  */
 import { defineOptions } from 'vue';
-import { ref, reactive, watch, computed } from 'vue';
-import { NModal, NCard, NForm, NFormItem, NInput, NInputNumber, NSelect, NButton, NSpace, NGrid, NGi, useMessage } from 'naive-ui';
-
-import type { EmployeePO } from '@/types/api/personnel';
+import { computed, reactive, ref, watch } from 'vue';
+import {
+  NButton,
+  NCard,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSelect,
+  NSpace,
+  useMessage
+} from 'naive-ui';
 import { getLocale } from '@/utils/format';
-
-defineOptions({ name: 'AddWageModal' });
+import type { EmployeePO } from '@/types/api/personnel';
 
 const props = defineProps<{
   visible: boolean;
@@ -24,6 +34,8 @@ const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void;
   (e: 'success'): void;
 }>();
+
+defineOptions({ name: 'AddWageModal' });
 
 const message = useMessage();
 const submitting = ref(false);
@@ -56,7 +68,8 @@ const formData = reactive({
 
 // 计算应发工资
 const netPay = computed(() => {
-  const income = (formData.baseSalary || 0) +
+  const income =
+    (formData.baseSalary || 0) +
     (formData.positionSalary || 0) +
     (formData.performanceSalary || 0) +
     (formData.allowance || 0) +
@@ -70,7 +83,8 @@ const netPay = computed(() => {
 
 // 计算实发工资
 const realPay = computed(() => {
-  const deduction = (formData.socialSecurity || 0) +
+  const deduction =
+    (formData.socialSecurity || 0) +
     (formData.housingFund || 0) +
     (formData.personalIncomeTax || 0) +
     (formData.lateDeduction || 0) +
@@ -85,32 +99,35 @@ function formatMoney(value: number): string {
 }
 
 // 监听props变化
-watch(() => props.visible, (val) => {
-  if (val) {
-    formData.employeeId = props.employeeId || '';
-    formData.employeeName = props.employeeName || '';
-    // 重置表单
-    Object.assign(formData, {
-      salaryMonth: Date.now(),
-      baseSalary: null,
-      positionSalary: null,
-      performanceSalary: null,
-      allowance: null,
-      overtimePay: null,
-      trafficAllowance: null,
-      communicationAllowance: null,
-      fullAttendanceAllowance: null,
-      otherAllowance: null,
-      socialSecurity: null,
-      housingFund: null,
-      personalIncomeTax: null,
-      lateDeduction: null,
-      absenceDeduction: null,
-      otherDeduction: null,
-      remark: ''
-    });
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      formData.employeeId = props.employeeId || '';
+      formData.employeeName = props.employeeName || '';
+      // 重置表单
+      Object.assign(formData, {
+        salaryMonth: Date.now(),
+        baseSalary: null,
+        positionSalary: null,
+        performanceSalary: null,
+        allowance: null,
+        overtimePay: null,
+        trafficAllowance: null,
+        communicationAllowance: null,
+        fullAttendanceAllowance: null,
+        otherAllowance: null,
+        socialSecurity: null,
+        housingFund: null,
+        personalIncomeTax: null,
+        lateDeduction: null,
+        absenceDeduction: null,
+        otherDeduction: null,
+        remark: ''
+      });
+    }
   }
-});
+);
 
 // 提交保存
 async function handleSubmit() {
@@ -136,15 +153,14 @@ async function handleSubmit() {
       baseSalary: formData.baseSalary || 0,
       positionSalary: formData.positionSalary || 0,
       performanceSalary: formData.performanceSalary || 0,
-      allowance: (formData.allowance || 0) +
+      allowance:
+        (formData.allowance || 0) +
         (formData.trafficAllowance || 0) +
         (formData.communicationAllowance || 0) +
         (formData.fullAttendanceAllowance || 0) +
         (formData.otherAllowance || 0),
       overtimePay: formData.overtimePay || 0,
-      deduction: (formData.lateDeduction || 0) +
-        (formData.absenceDeduction || 0) +
-        (formData.otherDeduction || 0),
+      deduction: (formData.lateDeduction || 0) + (formData.absenceDeduction || 0) + (formData.otherDeduction || 0),
       socialSecurity: formData.socialSecurity || 0,
       housingFund: formData.housingFund || 0,
       personalIncomeTax: formData.personalIncomeTax || 0,
@@ -168,13 +184,7 @@ function handleClose() {
 </script>
 
 <template>
-  <NModal
-    :show="visible"
-    preset="card"
-    title="新增薪资"
-    style="width: 800px"
-    @update:show="handleClose"
-  >
+  <NModal :show="visible" preset="card" title="新增薪资" style="width: 800px" @update:show="handleClose">
     <NForm :model="formData" label-placement="top">
       <!-- 基本信息 -->
       <NGrid :cols="2" :x-gap="16">
@@ -186,7 +196,11 @@ function handleClose() {
         <NGi>
           <NFormItem label="薪资月份" required>
             <NInput
-              :value="formData.salaryMonth ? new Date(formData.salaryMonth).toLocaleDateString(getLocale(), { year: 'numeric', month: 'long' }) : ''"
+              :value="
+                formData.salaryMonth
+                  ? new Date(formData.salaryMonth).toLocaleDateString(getLocale(), { year: 'numeric', month: 'long' })
+                  : ''
+              "
               placeholder="选择月份"
               disabled
             />
@@ -379,12 +393,7 @@ function handleClose() {
 
       <!-- 备注 -->
       <NFormItem label="备注">
-        <NInput
-          v-model:value="formData.remark"
-          type="textarea"
-          :rows="2"
-          placeholder="请输入备注信息"
-        />
+        <NInput v-model:value="formData.remark" type="textarea" :rows="2" placeholder="请输入备注信息" />
       </NFormItem>
     </NForm>
 

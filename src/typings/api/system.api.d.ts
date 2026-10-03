@@ -1,4 +1,4 @@
-﻿/**
+/**
  * System 系统管理模块类型定义
  */
 declare namespace Api {
@@ -263,9 +263,7 @@ declare namespace Api {
     };
 
     /** 菜单查询参数 */
-    type MenuSearchParams = CommonType.RecordNullable<
-      Pick<Menu, 'menuName' | 'status' | 'visible'>
-    >;
+    type MenuSearchParams = CommonType.RecordNullable<Pick<Menu, 'menuName' | 'status' | 'visible'>>;
 
     /** 菜单编辑参数 */
     type MenuOperateParams = CommonType.RecordNullable<
@@ -339,9 +337,7 @@ declare namespace Api {
     };
 
     /** 部门查询参数 */
-    type DeptSearchParams = CommonType.RecordNullable<
-      Pick<Dept, 'deptName' | 'status' | 'leader'>
-    >;
+    type DeptSearchParams = CommonType.RecordNullable<Pick<Dept, 'deptName' | 'status' | 'leader'>>;
 
     /** 部门编辑参数 */
     type DeptOperateParams = CommonType.RecordNullable<
@@ -390,9 +386,7 @@ declare namespace Api {
     };
 
     /** 字典查询参数 */
-    type DictSearchParams = CommonType.RecordNullable<
-      Pick<Dict, 'dictName' | 'dictType' | 'status'>
-    >;
+    type DictSearchParams = CommonType.RecordNullable<Pick<Dict, 'dictName' | 'dictType' | 'status'>>;
 
     /** 字典编辑参数 */
     type DictOperateParams = CommonType.RecordNullable<
@@ -508,9 +502,9 @@ declare namespace Api {
       noticeType: System.NoticeType;
       /** 公告内容 */
       noticeContent: string;
-      /** 公告状态*/
+      /** 公告状态 */
       status: Common.EnableStatus;
-      /** 创建人*/
+      /** 创建人 */
       createByName: string;
       /** 备注 */
       remark: string;
@@ -543,7 +537,7 @@ declare namespace Api {
       clientId: string;
       /** 客户端key */
       clientKey: string;
-      /** 客户端密钥*/
+      /** 客户端密钥 */
       clientSecret: string;
       /** 授权类型 */
       grantType: System.GrantType;
@@ -555,9 +549,9 @@ declare namespace Api {
       activeTimeout: number;
       /** token固定超时 */
       timeout: number;
-      /** 状态*/
+      /** 状态 */
       status: Common.EnableStatus;
-      /** 删除标志：0代表存在 1代表删除*/
+      /** 删除标志：0代表存在 1代表删除 */
       delFlag: string;
     }>;
 
@@ -610,19 +604,19 @@ declare namespace Api {
       ossId: CommonType.IdType;
       /** 租户编号 */
       tenantId: CommonType.IdType;
-      /** 文件名*/
+      /** 文件名 */
       fileName: string;
       /** 原名 */
       originalName: string;
-      /** 文件后缀名*/
+      /** 文件后缀名 */
       fileSuffix: string;
       /** URL地址 */
       url: string;
-      /** 扩展属性*/
+      /** 扩展属性 */
       ext1: string;
-      /** 服务商*/
+      /** 服务商 */
       service: string;
-      /** 创建人名称*/
+      /** 创建人名称 */
       createByName: string;
     }>;
 
@@ -649,19 +643,19 @@ declare namespace Api {
       accessKey: string;
       /** 密钥secretKey */
       secretKey: string;
-      /** 桶名称*/
+      /** 桶名称 */
       bucketName: string;
       /** 前缀 */
       prefix: string;
       /** 访问站点 */
       endpoint: string;
-      /** 自定义域名*/
+      /** 自定义域名 */
       domain: string;
       /** 是否https（A=是 N=否） */
       isHttps: Common.YesOrNoStatus;
-      /** 区域*/
+      /** 区域 */
       region: string;
-      /** 桶权限类型*/
+      /** 桶权限类型 */
       accessPolicy: System.OssAccessPolicy;
       /** 是否默认（A=是 1=否） */
       status: Common.EnableStatus;
@@ -699,26 +693,26 @@ declare namespace Api {
     /** oss config list */
     type OssConfigList = Api.Common.PaginatingQueryRecord<OssConfig>;
 
-    /** 右键菜单项操作类型*/
+    /** 右键菜单项操作类型 */
     type ContextMenuActionType = 'route' | 'link' | 'event' | 'iframe';
 
-    /** 右键菜单项*/
+    /** 右键菜单项 */
     type ContextMenuItem = Common.CommonRecord<{
       /** 主键ID */
       id: number;
       /** 菜单ID */
       menuId: number;
-      /** 菜单项名称*/
+      /** 菜单项名称 */
       name: string;
       /** 图标 */
       icon?: string;
       /** 操作类型 */
       actionType: ContextMenuActionType;
-      /** 操作值*/
+      /** 操作值 */
       actionValue?: string;
-      /** 排序号*/
+      /** 排序号 */
       orderNum: number;
-      /** 状态*/
+      /** 状态 */
       status: Common.EnableStatus;
     }>;
 
@@ -732,9 +726,9 @@ declare namespace Api {
       code: string;
       /** 描述 */
       description?: string;
-      /** 状态*/
+      /** 状态 */
       status: Common.EnableStatus;
-      /** 菜单项列表*/
+      /** 菜单项列表 */
       items?: ContextMenuItem[];
     }>;
 
@@ -748,7 +742,7 @@ declare namespace Api {
       Pick<ContextMenu, 'id' | 'name' | 'code' | 'description' | 'status'>
     >;
 
-    /** 右键菜单项操作参数*/
+    /** 右键菜单项操作参数 */
     type ContextMenuItemOperateParams = CommonType.RecordNullable<
       Pick<ContextMenuItem, 'menuId' | 'name' | 'icon' | 'actionType' | 'actionValue' | 'orderNum' | 'status'>
     >;

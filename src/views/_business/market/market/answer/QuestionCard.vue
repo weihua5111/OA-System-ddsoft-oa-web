@@ -1,89 +1,7 @@
-<template>
-  <div class="question-card" @click="$emit('click')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-    <!-- 卡片头部 -->
-    <div class="card-header">
-      <div class="category-badge" v-if="question.categoryName">
-        <n-icon size="14" aria-hidden="true"><NIcon aria-hidden="true"><FolderOutline /></NIcon></n-icon>
-        {{ question.categoryName }}
-      </div>
-      <div class="status-badge" :type="statusType">
-        {{ statusText }}
-      </div>
-    </div>
-
-    <!-- 问题标题 -->
-    <h3 class="card-title">{{ question.questionTitle }}</h3>
-
-    <!-- 问题摘要 -->
-    <p class="card-summary" v-if="question.questionContent">
-      {{ summaryText }}
-    </p>
-
-    <!-- 标签 -->
-    <div class="card-tags" v-if="question.tags && question.tags.length">
-      <n-tag
-        v-for="(tag, index) in question.tags.slice(0, 3)"
-        :key="index"
-        size="small"
-        :bordered="false"
-        type="info"
-      >
-        {{ tag }}
-      </n-tag>
-      <span v-if="question.tags.length > 3" class="more-tags">
-        +{{ question.tags.length - 3 }}
-      </span>
-    </div>
-
-    <!-- 悬赏信息 -->
-    <div class="reward-info" v-if="question.rewardPoints && question.rewardPoints > 0">
-      <n-icon size="14" color="#f0a020" aria-hidden="true"><NIcon aria-hidden="true"><StarOutline /></NIcon></n-icon>
-      <span>悬赏 {{ question.rewardPoints }} 积分</span>
-    </div>
-
-    <!-- 卡片底部 -->
-    <div class="card-footer">
-      <div class="author-info">
-        <n-avatar size="small" round :src="question.userPhoto">
-          {{ getAvatarText(question.userName) }}
-        </n-avatar>
-        <span class="author-name">{{ question.userName || '匿名用户' }}</span>
-      </div>
-      <div class="meta-info">
-        <span class="meta-item">
-          <n-icon size="14" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
-          {{ formatCount(question.readCount || 0) }}
-        </span>
-        <span class="meta-item">
-          <n-icon size="14" aria-hidden="true"><Icon icon="ion:-chatbox-ellipses-outline" aria-hidden="true" /></n-icon>
-          {{ formatCount(question.answerCount || 0) }}
-        </span>
-        <span class="meta-item time">
-          <n-icon size="14" aria-hidden="true"><NIcon aria-hidden="true"><TimeOutline /></NIcon></n-icon>
-          {{ formatTime(question.createTime) }}
-        </span>
-      </div>
-    </div>
-
-    <!-- 采纳标记 -->
-    <div class="accepted-mark" v-if="question.accepted">
-      <n-icon size="16" aria-hidden="true"><NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon></n-icon>
-      已采纳
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { computed } from 'vue';
-import { NIcon, NTag, NAvatar } from 'naive-ui';
-
-import {
-  EyeOutline,
-  FolderOutline,
-  CheckmarkCircleOutline,
-  TimeOutline,
-  StarOutline
-} from '@vicons/ionicons5';;;
+import { NAvatar, NIcon, NTag } from 'naive-ui';
+import { CheckmarkCircleOutline, EyeOutline, FolderOutline, StarOutline, TimeOutline } from '@vicons/ionicons5';
 
 interface Question {
   id: string | number;
@@ -110,7 +28,7 @@ defineEmits(['click']);
 const summaryText = computed(() => {
   if (!props.question.questionContent) return '';
   const content = props.question.questionContent.replace(/<[^>]*>/g, '');
-  return content.length > 120 ? content.substring(0, 120) + '...' : content;
+  return content.length > 120 ? `${content.substring(0, 120)}...` : content;
 });
 
 // 状态类型
@@ -165,13 +83,103 @@ const getAvatarText = (name?: string) => {
 };
 </script>
 
+<template>
+  <div
+    class="question-card"
+    role="button"
+    tabindex="0"
+    @click="$emit('click')"
+    @keydown.enter.prevent="$event.currentTarget?.click()"
+    @keydown.space.prevent="$event.currentTarget?.click()"
+  >
+    <!-- 卡片头部 -->
+    <div class="card-header">
+      <div v-if="question.categoryName" class="category-badge">
+        <NIcon size="14" aria-hidden="true">
+          <NIcon aria-hidden="true"><FolderOutline /></NIcon>
+        </NIcon>
+        {{ question.categoryName }}
+      </div>
+      <div class="status-badge" :type="statusType">
+        {{ statusText }}
+      </div>
+    </div>
+
+    <!-- 问题标题 -->
+    <h3 class="card-title">{{ question.questionTitle }}</h3>
+
+    <!-- 问题摘要 -->
+    <p v-if="question.questionContent" class="card-summary">
+      {{ summaryText }}
+    </p>
+
+    <!-- 标签 -->
+    <div v-if="question.tags && question.tags.length" class="card-tags">
+      <NTag v-for="(tag, index) in question.tags.slice(0, 3)" :key="index" size="small" :bordered="false" type="info">
+        {{ tag }}
+      </NTag>
+      <span v-if="question.tags.length > 3" class="more-tags">+{{ question.tags.length - 3 }}</span>
+    </div>
+
+    <!-- 悬赏信息 -->
+    <div v-if="question.rewardPoints && question.rewardPoints > 0" class="reward-info">
+      <NIcon size="14" color="#f0a020" aria-hidden="true">
+        <NIcon aria-hidden="true"><StarOutline /></NIcon>
+      </NIcon>
+      <span>悬赏 {{ question.rewardPoints }} 积分</span>
+    </div>
+
+    <!-- 卡片底部 -->
+    <div class="card-footer">
+      <div class="author-info">
+        <NAvatar size="small" round :src="question.userPhoto">
+          {{ getAvatarText(question.userName) }}
+        </NAvatar>
+        <span class="author-name">{{ question.userName || '匿名用户' }}</span>
+      </div>
+      <div class="meta-info">
+        <span class="meta-item">
+          <NIcon size="14" aria-hidden="true">
+            <NIcon aria-hidden="true"><EyeOutline /></NIcon>
+          </NIcon>
+          {{ formatCount(question.readCount || 0) }}
+        </span>
+        <span class="meta-item">
+          <NIcon size="14" aria-hidden="true"><Icon icon="ion:-chatbox-ellipses-outline" aria-hidden="true" /></NIcon>
+          {{ formatCount(question.answerCount || 0) }}
+        </span>
+        <span class="meta-item time">
+          <NIcon size="14" aria-hidden="true">
+            <NIcon aria-hidden="true"><TimeOutline /></NIcon>
+          </NIcon>
+          {{ formatTime(question.createTime) }}
+        </span>
+      </div>
+    </div>
+
+    <!-- 采纳标记 -->
+    <div v-if="question.accepted" class="accepted-mark">
+      <NIcon size="16" aria-hidden="true">
+        <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
+      </NIcon>
+      已采纳
+    </div>
+  </div>
+</template>
+
 <style scoped>
 .question-card {
   background: rgb(var(--container-bg-color));
   border-radius: 12px;
   padding: 20px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   border: 1px solid transparent;
   position: relative;
 }

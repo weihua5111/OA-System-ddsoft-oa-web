@@ -3,13 +3,12 @@
  * 问卷列表页面
  * @author chenweihua
  */
-import { ref, reactive } from 'vue';
-import { NIcon } from 'naive-ui';
-
+import { reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { NIcon } from 'naive-ui';
 import type { CommunityQuestionnaire } from '@/service/api/community/types';
-import PullRefresh from '@/components/common/PullRefresh.vue';
 import { getLocale } from '@/utils/format';
+import PullRefresh from '@/components/common/PullRefresh.vue';
 
 defineOptions({ name: 'CommunityQuestionnaireIndex' });
 
@@ -127,18 +126,18 @@ loadData();
         <h1 class="title">问卷调查</h1>
         <span class="desc">创建问卷，收集反馈</span>
       </div>
-      <n-button type="primary" @click="goToCreate">
+      <NButton type="primary" @click="goToCreate">
         <template #icon>
           <NIcon aria-hidden="true"><i class="i-icon-park-outline-file-search" /></NIcon>
         </template>
         创建问卷
-      </n-button>
+      </NButton>
     </div>
 
     <!-- 搜索区域 -->
-    <n-card class="search-card">
-      <n-space>
-        <n-input
+    <NCard class="search-card">
+      <NSpace>
+        <NInput
           v-model:value="searchForm.keyword"
           placeholder="搜索问卷..."
           clearable
@@ -148,8 +147,8 @@ loadData();
           <template #prefix>
             <NIcon aria-hidden="true"><i class="i-icon-park-outline-search" /></NIcon>
           </template>
-        </n-input>
-        <n-select
+        </NInput>
+        <NSelect
           v-model:value="searchForm.state"
           placeholder="问卷状态"
           :options="[
@@ -161,41 +160,42 @@ loadData();
           style="width: 120px"
           clearable
         />
-        <n-button @click="handleSearch">
+        <NButton @click="handleSearch">
           <template #icon>
             <NIcon aria-hidden="true"><i class="i-icon-park-outline-search" /></NIcon>
           </template>
           搜索
-        </n-button>
-        <n-button @click="handleReset">重置</n-button>
-      </n-space>
-    </n-card>
+        </NButton>
+        <NButton @click="handleReset">重置</NButton>
+      </NSpace>
+    </NCard>
 
     <!-- 问卷列表 -->
-    <n-card class="list-card">
+    <NCard class="list-card">
       <!-- naive-ui 2.43 不再提供 n-pull-refresh，已替换为自研 PullRefresh 组件 -->
       <PullRefresh v-model:refreshing="refreshing" @refresh="handleRefresh">
-        <n-spin :show="loading && questionnaireList.length === 0">
+        <NSpin :show="loading && questionnaireList.length === 0">
           <div v-if="questionnaireList.length === 0 && !loading" class="empty">
             <NIcon class="empty-icon" aria-hidden="true"><i class="i-icon-park-outline-file-search" /></NIcon>
             <p>暂无问卷，试试创建问卷吧</p>
-            <n-button type="primary" @click="goToCreate">创建问卷</n-button>
+            <NButton type="primary" @click="goToCreate">创建问卷</NButton>
           </div>
           <div v-else class="questionnaire-list">
             <div
               v-for="item in questionnaireList"
               :key="item.id"
               class="questionnaire-item"
+              role="button"
+              tabindex="0"
               @click="goToDetail(item.id)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="item-header">
                 <h3 class="item-title">{{ item.title }}</h3>
-                <n-tag
-                  :type="getStatusTag(item.state).type as any"
-                  size="small"
-                >
+                <NTag :type="getStatusTag(item.state).type as any" size="small">
                   {{ getStatusTag(item.state).text }}
-                </n-tag>
+                </NTag>
               </div>
               <p class="item-desc">
                 {{ item.description?.substring(0, 100) }}{{ (item.description?.length || 0) > 100 ? '...' : '' }}
@@ -212,24 +212,19 @@ loadData();
                     <NIcon aria-hidden="true"><i class="i-icon-park-outline-people" /></NIcon>
                     {{ item.submittedCount || 0 }} 人已填写
                   </span>
-                  <n-button
-                    v-if="canParticipate(item)"
-                    type="primary"
-                    size="tiny"
-                    @click.stop="goToDetail(item.id)"
-                  >
+                  <NButton v-if="canParticipate(item)" type="primary" size="tiny" @click.stop="goToDetail(item.id)">
                     立即参与
-                  </n-button>
+                  </NButton>
                 </div>
               </div>
             </div>
           </div>
           <div v-if="questionnaireList.length < total" class="load-more">
-            <n-button :loading="loading" @click="handleLoadMore">加载更多</n-button>
+            <NButton :loading="loading" @click="handleLoadMore">加载更多</NButton>
           </div>
-        </n-spin>
+        </NSpin>
       </PullRefresh>
-    </n-card>
+    </NCard>
   </div>
 </template>
 
@@ -297,7 +292,9 @@ loadData();
   border: 1px solid var(--n-border-color);
   border-radius: 8px;
   cursor: pointer;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
 }
 
 .questionnaire-item:hover {

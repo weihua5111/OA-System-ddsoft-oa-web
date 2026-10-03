@@ -2,9 +2,11 @@
  * ProcessTimeline 组件单元测试
  * @description 流程时间线组件测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
 import { nextTick, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import ProcessTimeline from '@/components/workflow/ProcessTimeline.vue';
 
 vi.mock('@/service/api/workflow', () => ({
   fetchProcessTimeline: vi.fn(() => Promise.resolve([]))
@@ -13,8 +15,6 @@ vi.mock('@/service/api/workflow', () => ({
 vi.mock('@iconify/vue', () => ({
   Icon: { name: 'Icon', props: ['icon'], template: '<span class="icon">{{ icon }}</span>' }
 }));
-
-import ProcessTimeline from '@/components/workflow/ProcessTimeline.vue';
 
 describe('ProcessTimeline 组件测试', () => {
   let wrapper: VueWrapper<any>;

@@ -9,12 +9,24 @@
  * 3. 业务TOP类别占比（饼图） - RT2nd
  * 4. 月度工作数据（折线图） - R3
  */
-import { ref, onMounted, onUnmounted, nextTick, computed } from 'vue';
-import { NCard, NGrid, NGi, NProgress, NSpin, NTabs, NTabPane, NDatePicker, NButton, NIcon, NTooltip, NDropdown, NEmpty, NSelect } from 'naive-ui';
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDatePicker,
+  NDropdown,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NProgress,
+  NSelect,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTooltip
+} from 'naive-ui';
 import type { DropdownOption } from 'naive-ui';
-
-
-
 import * as echarts from 'echarts';
 import { getLocale } from '@/utils/format';
 
@@ -99,9 +111,7 @@ const statCards = ref<StatCard[]>([
   {
     title: '月总经办业务数',
     value: 846,
-    trend: [
-      { label: '比上个月增加', value: 25, direction: 'up' }
-    ],
+    trend: [{ label: '比上个月增加', value: 25, direction: 'up' }],
     footer: '比上个月增加：25',
     footerColor: '#17d193',
     footerIcon: 'caret-down',
@@ -112,9 +122,7 @@ const statCards = ref<StatCard[]>([
   {
     title: '月总新建业务数',
     value: 660,
-    trend: [
-      { label: '比上个月增加', value: 60, direction: 'up' }
-    ],
+    trend: [{ label: '比上个月增加', value: 60, direction: 'up' }],
     footer: '比上个月增加：60%',
     footerColor: '#ff695e',
     footerIcon: 'caret-up',
@@ -328,23 +336,25 @@ function initPieChart() {
         }
       }
     },
-    series: [{
-      type: 'pie',
-      radius: ['50%', '80%'],
-      center: ['35%', '50%'],
-      avoidLabelOverlap: false,
-      label: { show: false },
-      emphasis: {
-        label: { show: false }
-      },
-      data: pieChartData.value.map((item, index) => ({
-        name: item.name,
-        value: item.value,
-        itemStyle: {
-          color: pieColors[index % pieColors.length]
-        }
-      }))
-    }]
+    series: [
+      {
+        type: 'pie',
+        radius: ['50%', '80%'],
+        center: ['35%', '50%'],
+        avoidLabelOverlap: false,
+        label: { show: false },
+        emphasis: {
+          label: { show: false }
+        },
+        data: pieChartData.value.map((item, index) => ({
+          name: item.name,
+          value: item.value,
+          itemStyle: {
+            color: pieColors[index % pieColors.length]
+          }
+        }))
+      }
+    ]
   };
 
   pieChart.setOption(option);
@@ -390,12 +400,15 @@ function initLineChart() {
       itemStyle: {
         color: ['#1890ff', '#52c41a', '#faad14', '#f5222d'][index]
       },
-      areaStyle: index < 2 ? {
-        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-          { offset: 0, color: `${['#1890ff', '#52c41a'][index]}40` },
-          { offset: 1, color: `${['#1890ff', '#52c41a'][index]}10` }
-        ])
-      } : undefined,
+      areaStyle:
+        index < 2
+          ? {
+              color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                { offset: 0, color: `${['#1890ff', '#52c41a'][index]}40` },
+                { offset: 1, color: `${['#1890ff', '#52c41a'][index]}10` }
+              ])
+            }
+          : undefined,
       lineStyle: {
         width: 2
       },
@@ -513,7 +526,6 @@ onUnmounted(() => {
 <template>
   <div class="data-center-panel">
     <NSpin :show="innerLoading">
-
       <!-- ==================== 第一行：6个统计卡片 ==================== -->
       <!-- 与j前端 RO1st ~ RO6th 完全一致 -->
       <NGrid :cols="6" :x-gap="16" :y-gap="16" class="stat-row">
@@ -522,7 +534,7 @@ onUnmounted(() => {
             :bordered="false"
             :body-style="{ padding: '16px' }"
             content-style="padding: 16px;"
-            style="border-radius: 6px;"
+            style="border-radius: 6px"
             class="stat-card"
           >
             <!-- 卡片头部：标题 + 提示 -->
@@ -544,12 +556,13 @@ onUnmounted(() => {
 
             <!-- 趋势信息 -->
             <div v-if="card.trend?.length" class="stat-trend">
-              <span
-                v-for="(t, i) in card.trend"
-                :key="i"
-                class="trend-item"
-              >
-                <NIcon :component="getTrendIcon(t.direction)" :size="14" :style="{ color: getTrendColor(t.direction) }" aria-hidden="true" />
+              <span v-for="(t, i) in card.trend" :key="i" class="trend-item">
+                <NIcon
+                  :component="getTrendIcon(t.direction)"
+                  :size="14"
+                  :style="{ color: getTrendColor(t.direction) }"
+                  aria-hidden="true"
+                />
                 {{ t.label }}
                 <span :style="{ color: getTrendColor(t.direction) }">{{ t.value }}%</span>
               </span>
@@ -561,7 +574,7 @@ onUnmounted(() => {
                 type="line"
                 :percentage="card.progress.value"
                 :color="card.progress.color"
-                :rail-color="'#f0f0f0'"
+                rail-color="#f0f0f0"
                 :height="8"
                 :show-indicator="false"
               />
@@ -574,7 +587,8 @@ onUnmounted(() => {
                 v-if="card.footerIcon"
                 :component="getFooterIcon(card.footerIcon)!"
                 class="footer-icon"
-                :style="{ color: card.footerColor }" aria-hidden="true"
+                :style="{ color: card.footerColor }"
+                aria-hidden="true"
               />
             </div>
           </NCard>
@@ -589,7 +603,7 @@ onUnmounted(() => {
             :bordered="false"
             :body-style="{ padding: '0' }"
             content-style="padding: 0;"
-            style="border-radius: 6px;"
+            style="border-radius: 6px"
           >
             <template #header>
               <div class="chart-header">
@@ -602,7 +616,7 @@ onUnmounted(() => {
                     v-model:value="currentPeriod"
                     :options="periodOptions"
                     size="small"
-                    style="width: 100px;"
+                    style="width: 100px"
                     @update:value="handlePeriodChange"
                   />
                   <NDatePicker
@@ -610,7 +624,7 @@ onUnmounted(() => {
                     type="daterange"
                     clearable
                     size="small"
-                    style="width: 240px; margin-left: 8px;"
+                    style="width: 240px; margin-left: 8px"
                   />
                 </div>
               </div>
@@ -626,11 +640,7 @@ onUnmounted(() => {
               <div class="rank-list-wrapper">
                 <div class="rank-title">业务办理排名</div>
                 <div class="rank-list">
-                  <div
-                    v-for="(item, index) in rankList"
-                    :key="index"
-                    class="rank-item"
-                  >
+                  <div v-for="(item, index) in rankList" :key="index" class="rank-item">
                     <span :class="getRankIndexClass(index)">{{ index + 1 }}</span>
                     <span class="rank-name">{{ item.name }}</span>
                     <span class="rank-value">{{ item.total }}</span>
@@ -648,16 +658,12 @@ onUnmounted(() => {
             :bordered="false"
             :body-style="{ padding: '16px' }"
             content-style="padding: 16px;"
-            style="border-radius: 6px;"
+            style="border-radius: 6px"
           >
             <template #header>
               <div class="chart-header">
                 <span class="chart-title">业务TOP类别占比</span>
-                <NDropdown
-                  trigger="click"
-                  :options="dropdownOptions"
-                  @select="handleDropdownSelect"
-                >
+                <NDropdown trigger="click" :options="dropdownOptions" @select="handleDropdownSelect">
                   <NButton text>
                     <NIcon :component="EllipsisVerticalOutline" :size="18" aria-hidden="true" />
                   </NButton>
@@ -678,18 +684,12 @@ onUnmounted(() => {
             :bordered="false"
             :body-style="{ padding: '16px' }"
             content-style="padding: 16px;"
-            style="border-radius: 6px;"
+            style="border-radius: 6px"
           >
             <template #header>
               <div class="chart-header">
                 <span class="chart-title">月度工作数据</span>
-                <NDatePicker
-                  v-model:value="timeRange"
-                  type="daterange"
-                  clearable
-                  size="small"
-                  style="width: 240px;"
-                />
+                <NDatePicker v-model:value="timeRange" type="daterange" clearable size="small" style="width: 240px" />
               </div>
             </template>
 
@@ -697,7 +697,6 @@ onUnmounted(() => {
           </NCard>
         </NGi>
       </NGrid>
-
     </NSpin>
   </div>
 </template>

@@ -4,20 +4,20 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/personnel', () => ({
   fetchPersonnelList: vi.fn(),
   fetchPersonnelDetail: vi.fn(),
   createPersonnel: vi.fn(),
   updatePersonnel: vi.fn(),
-  deletePersonnel: vi.fn(),
+  deletePersonnel: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/personnel/list', name: 'personnellist', component: { template: '<div>Personnel List</div>' } },
+  { path: '/personnel/list', name: 'personnellist', component: { template: '<div>Personnel List</div>' } }
 ];
 
 const mockPersonnelList = {
@@ -33,7 +33,7 @@ const mockPersonnelList = {
         department: '技术部',
         position: '高级工程师',
         status: 'active',
-        entryDate: '2022-01-15',
+        entryDate: '2022-01-15'
       },
       {
         id: '2',
@@ -44,11 +44,11 @@ const mockPersonnelList = {
         department: '产品部',
         position: '产品经理',
         status: 'probation',
-        entryDate: '2024-01-10',
-      },
+        entryDate: '2024-01-10'
+      }
     ],
-    total: 2,
-  },
+    total: 2
+  }
 };
 
 describe('Personnel List - 页面加载测试', () => {
@@ -72,7 +72,7 @@ describe('Personnel List - 页面加载测试', () => {
     const { fetchPersonnelList } = await import('@/service/api/personnel');
     (fetchPersonnelList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [], total: 0 },
+      data: { list: [], total: 0 }
     });
 
     const result = await fetchPersonnelList({});
@@ -104,7 +104,7 @@ describe('Personnel List - 状态管理测试', () => {
     const searchForm = {
       keyword: '',
       department: '',
-      status: '',
+      status: ''
     };
 
     searchForm.keyword = '张三';
@@ -145,7 +145,7 @@ describe('Personnel List - 状态筛选测试', () => {
     const personnel = [
       { id: '1', status: 'active' },
       { id: '2', status: 'probation' },
-      { id: '3', status: 'active' },
+      { id: '3', status: 'active' }
     ];
 
     const active = personnel.filter(p => p.status === 'active');
@@ -155,7 +155,7 @@ describe('Personnel List - 状态筛选测试', () => {
   it('应正确筛选试用期人员', () => {
     const personnel = [
       { id: '1', status: 'active' },
-      { id: '2', status: 'probation' },
+      { id: '2', status: 'probation' }
     ];
 
     const probation = personnel.filter(p => p.status === 'probation');
@@ -165,7 +165,7 @@ describe('Personnel List - 状态筛选测试', () => {
   it('应正确筛选离职人员', () => {
     const personnel = [
       { id: '1', status: 'active' },
-      { id: '2', status: 'resigned' },
+      { id: '2', status: 'resigned' }
     ];
 
     const resigned = personnel.filter(p => p.status === 'resigned');
@@ -202,22 +202,14 @@ describe('Personnel List - 数据格式化测试', () => {
 
 describe('Personnel List - 搜索功能测试', () => {
   it('应正确按姓名搜索', () => {
-    const personnel = [
-      { name: '张三' },
-      { name: '李四' },
-      { name: '张五' },
-    ];
+    const personnel = [{ name: '张三' }, { name: '李四' }, { name: '张五' }];
 
     const filtered = personnel.filter(p => p.name.includes('张'));
     expect(filtered).toHaveLength(2);
   });
 
   it('应正确按部门搜索', () => {
-    const personnel = [
-      { department: '技术部' },
-      { department: '产品部' },
-      { department: '技术部' },
-    ];
+    const personnel = [{ department: '技术部' }, { department: '产品部' }, { department: '技术部' }];
 
     const filtered = personnel.filter(p => p.department === '技术部');
     expect(filtered).toHaveLength(2);
@@ -272,20 +264,14 @@ describe('Personnel List - 批量操作测试', () => {
 
 describe('Personnel List - 排序功能测试', () => {
   it('应正确按姓名排序', () => {
-    const personnel = [
-      { name: '李四' },
-      { name: '张三' },
-    ];
+    const personnel = [{ name: '李四' }, { name: '张三' }];
 
     const sorted = [...personnel].sort((a, b) => a.name.localeCompare(b.name));
     expect(sorted[0].name).toBe('张三');
   });
 
   it('应正确按入职日期排序', () => {
-    const personnel = [
-      { entryDate: '2024-01-10' },
-      { entryDate: '2022-01-15' },
-    ];
+    const personnel = [{ entryDate: '2024-01-10' }, { entryDate: '2022-01-15' }];
 
     const sorted = [...personnel].sort((a, b) => new Date(b.entryDate).getTime() - new Date(a.entryDate).getTime());
     expect(sorted[0].entryDate).toBe('2024-01-10');

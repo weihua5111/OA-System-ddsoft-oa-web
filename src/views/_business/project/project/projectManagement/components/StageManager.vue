@@ -2,17 +2,15 @@
 /**
  * 阶段管理组件
  * 用于管理项目的阶段和里程碑
- * 
+ *
  * 功能说明：
  * 1. 阶段列表展示
  * 2. 阶段进度显示
  * 3. 点击查看详情
  */
-import { ref, computed } from 'vue';
-import { NTree, NProgress, NEmpty, NSpin, useMessage } from 'naive-ui';
+import { computed, ref } from 'vue';
+import { NEmpty, NProgress, NSpin, NTree, useMessage } from 'naive-ui';
 import type { TreeOption } from 'naive-ui';
-
-
 import type { Milestone } from '../types';
 import { fetchMilestone } from '../api';
 
@@ -68,11 +66,12 @@ const treeOptions = computed<TreeOption[]>(() => {
     key: m.id,
     label: m.name,
     data: m,
-    children: m.children?.map(c => ({
-      key: c.id,
-      label: c.name,
-      data: c
-    })) || []
+    children:
+      m.children?.map(c => ({
+        key: c.id,
+        label: c.name,
+        data: c
+      })) || []
   }));
 });
 
@@ -113,8 +112,12 @@ defineExpose({
           v-for="stage in milestoneData"
           :key="stage.id"
           class="stage-item"
+          role="button"
+          tabindex="0"
           @click="emit('stage-click', stage)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="stage-header">
             <span class="stage-name">{{ stage.name }}</span>
             <span class="stage-progress">{{ stage.progress || 0 }}%</span>
@@ -128,11 +131,7 @@ defineExpose({
             :border-radius="3"
           />
           <div v-if="stage.children && stage.children.length > 0" class="stage-children">
-            <div
-              v-for="child in stage.children"
-              :key="child.id"
-              class="child-stage"
-            >
+            <div v-for="child in stage.children" :key="child.id" class="child-stage">
               <span class="child-name">{{ child.name }}</span>
               <NProgress
                 type="line"
@@ -172,7 +171,13 @@ defineExpose({
   background: var(--hover-bg-color);
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .stage-item:hover {

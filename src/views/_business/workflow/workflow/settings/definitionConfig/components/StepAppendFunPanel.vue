@@ -1,27 +1,45 @@
-/**
- * StepAppendFunPanel - 附加操作配置面板组件
- *
- * 【对齐旧tr ProcessDefSet.vue: stepAppendFun Tab 100%】
- *
- * 功能：
- * 1. 指定按钮配置（按钮事件、触发动作，包括数据存储_单元格/列/sheet、执行SQL、执行接口）
- * 2. 业务被阅读时
- * 3. 业务到达时
- * 4. 业务离开时
- * 5. 业务超时时
- * 6. 业务首次提交意见时
- */
+/** * StepAppendFunPanel - 附加操作配置面板组件 * * 【对齐旧tr ProcessDefSet.vue: stepAppendFun Tab 100%】 * * 功能： *
+1. 指定按钮配置（按钮事件、触发动作，包括数据存储_单元格/列/sheet、执行SQL、执行接口） * 2. 业务被阅读时 * 3. 业务到达时
+* 4. 业务离开时 * 5. 业务超时时 * 6. 业务首次提交意见时 */
 <script setup lang="ts">
-import { defineOptions } from 'vue';
-import { ref, computed, watch, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NCheckbox, NInput, NButton, NSpace, NSelect, NSwitch, NIcon, useMessage, NPopover, NTooltip, NModal } from 'naive-ui';
-
+import { computed, defineOptions, onMounted, ref, watch } from 'vue';
+import {
+  NButton,
+  NCard,
+  NCheckbox,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NPopover,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
+import { fetchGetStepSetting as apiFetchGetStepSetting } from '@/service/api/workflow';
+import { getFormFields } from '@/service/api/formDesign/formDesign';
 import Icon from '@/components/common/Icon.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import StartProcessSet from './StartProcessSet.vue';
 import DatabaseConnectionConfig from './DatabaseConnectionConfig.vue';
-import { fetchGetStepSetting as apiFetchGetStepSetting } from '@/service/api/workflow';
-import { getFormFields } from '@/service/api/formDesign/formDesign';
+
+const props = withDefaults(defineProps<Props>(), {
+  appendFunConfig: () => ({}),
+  steps: () => [],
+  stepAppendFunDefineList: () => [],
+  publicAttStepList: () => [],
+  stepDefaultFormList: () => ({}),
+  procVersion: 1
+});
+
+const emit = defineEmits<{
+  (e: 'update:appendFunConfig', value: AppendFunConfig): void;
+}>();
 
 defineOptions({ name: 'StepAppendFunPanel' });
 
@@ -136,15 +154,6 @@ interface Props {
   procVersion?: number;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  appendFunConfig: () => ({}),
-  steps: () => [],
-  stepAppendFunDefineList: () => [],
-  publicAttStepList: () => [],
-  stepDefaultFormList: () => ({}),
-  procVersion: 1
-});
-
 /**
  * 【关键修复】把 props.steps（StepInfo[] 结构 {key, label}）转换为 NSelect 期望的 {label, value} 格式。
  * 之前直接 :options="stepOptions" 会让下拉打开后看不到任何选项，与 Bug 56 同根因。
@@ -156,17 +165,24 @@ const stepOptions = computed(() =>
   }))
 );
 
-const emit = defineEmits<{
-  (e: 'update:appendFunConfig', value: AppendFunConfig): void;
-}>();
-
 const message = useMessage();
 
 // ==================== 内置兜底：拉步骤/表单/字段 ====================
 function _parseStepSetForms(stepSetRaw: string) {
-  let text = (stepSetRaw || '{}').replace(/&quot;/g, '"').replace(/&#34;/g, '"').replace(/&amp;/g, '&');
+  const text = (stepSetRaw || '{}')
+    .replace(/&quot;/g, '"')
+    .replace(/&#34;/g, '"')
+    .replace(/&amp;/g, '&');
   let json: any = {};
-  try { json = JSON.parse(text); } catch { try { json = JSON.parse(text || '{}'); } catch { json = {}; } }
+  try {
+    json = JSON.parse(text);
+  } catch {
+    try {
+      json = JSON.parse(text || '{}');
+    } catch {
+      json = {};
+    }
+  }
   const formObj: any = (json as any).form || (json as any).formConfig || (json as any).formSetting || {};
   const list: any[] = formObj.formList || formObj.form_list || formObj.formlist || [];
   return list.map((f: any) => {
@@ -176,14 +192,19 @@ function _parseStepSetForms(stepSetRaw: string) {
     return {
       key: `${formId}.${formVersion}`,
       label: f.formName || f.name || `${formId}#${formVersion}`,
-      formId, formVersion,
-      fields: fieldsRaw.map((fd: any) => ({ key: String(fd.fieldId ?? fd.id ?? ''), label: fd.fieldName || fd.name || String(fd.fieldId ?? fd.id ?? '') }))
+      formId,
+      formVersion,
+      fields: fieldsRaw.map((fd: any) => ({
+        key: String(fd.fieldId ?? fd.id ?? ''),
+        label: fd.fieldName || fd.name || String(fd.fieldId ?? fd.id ?? '')
+      }))
     };
   });
 }
 
 async function _builtinGetStepForms(stepId: string) {
-  const modelId = (props.appendFunConfig as any)?.modelId || (props as any).flowId || (props.steps?.[0] as any)?.modelId || '';
+  const modelId =
+    (props.appendFunConfig as any)?.modelId || (props as any).flowId || (props.steps?.[0] as any)?.modelId || '';
   if (!stepId || !modelId) return [];
   try {
     const r: any = await apiFetchGetStepSetting(String(modelId), props.procVersion || 1, stepId);
@@ -207,8 +228,13 @@ async function _builtinGetFields(stepId: string, formKey: string) {
     const res: any = await getFormFields({ formId: fid, formVersion: fv });
     const arr: any[] = res?.data?.rows || res?.data?.records || res?.data || [];
     if (!Array.isArray(arr)) return [];
-    return arr.map((fd: any) => ({ key: String(fd.fieldId ?? fd.id ?? ''), label: fd.fieldName || fd.name || fd.fieldId }));
-  } catch (e) { return []; }
+    return arr.map((fd: any) => ({
+      key: String(fd.fieldId ?? fd.id ?? ''),
+      label: fd.fieldName || fd.name || fd.fieldId
+    }));
+  } catch (e) {
+    return [];
+  }
 }
 
 // ==================== Refs ====================
@@ -220,36 +246,38 @@ const startProcessSetRef = ref();
 /** 指定按钮列表 - 【对齐旧tr: stepAppendFun.assignButton】 */
 /** 初始状态：event为undefined，不显示任何子选项，用户选择后才显示 */
 const assignButtonList = ref<AppendButton[]>(
-  props.appendFunConfig?.assignButton ?? [{
-    button: undefined,
-    event: undefined,  // 【修改】初始为undefined，不默认选"通知"
-    target: undefined,
-    userList: [],
-    value: '',
-    flowName: '',
-    value2: '',
-    stepId: '',
-    stepFormId: '',
-    stepFormFieldId: '',
-    formList: [],
-    formFieldList: [],
-    operator: '',
-    valType: '',
-    fixedValOne: '',
-    fixedValTwo: '',
-    cellValOne: '',
-    cellValTwo: '',
-    stepIdOne: '',
-    formIdOne: '',
-    formFieldIdOne: '',
-    formOneList: [],
-    formFieldOneList: [],
-    stepIdTwo: '',
-    formIdTwo: '',
-    formFieldIdTwo: '',
-    formTwoList: [],
-    formFieldTwoList: []
-  }]
+  props.appendFunConfig?.assignButton ?? [
+    {
+      button: undefined,
+      event: undefined, // 【修改】初始为undefined，不默认选"通知"
+      target: undefined,
+      userList: [],
+      value: '',
+      flowName: '',
+      value2: '',
+      stepId: '',
+      stepFormId: '',
+      stepFormFieldId: '',
+      formList: [],
+      formFieldList: [],
+      operator: '',
+      valType: '',
+      fixedValOne: '',
+      fixedValTwo: '',
+      cellValOne: '',
+      cellValTwo: '',
+      stepIdOne: '',
+      formIdOne: '',
+      formFieldIdOne: '',
+      formOneList: [],
+      formFieldOneList: [],
+      stepIdTwo: '',
+      formIdTwo: '',
+      formFieldIdTwo: '',
+      formTwoList: [],
+      formFieldTwoList: []
+    }
+  ]
 );
 
 /** 业务被阅读时列表 - 【对齐旧tr: stepAppendFun.stepRead】 */
@@ -274,7 +302,9 @@ const stepTimeOutList = ref<TimeOutButton[]>(
 
 /** 业务首次提交意见时列表 - 【对齐旧tr: stepAppendFun.stepFirstSubmitOpinion】 */
 const stepFirstSubmitOpinionList = ref<AppendButton[]>(
-  props.appendFunConfig?.stepFirstSubmitOpinion ?? [{ event: undefined, target: undefined, userList: [], value: '', flowName: '' }]
+  props.appendFunConfig?.stepFirstSubmitOpinion ?? [
+    { event: undefined, target: undefined, userList: [], value: '', flowName: '' }
+  ]
 );
 
 // 用户选择相关状态
@@ -419,7 +449,7 @@ function setStepAssignBtnAppendEventsValue(type: string, event: string, index: n
 
   if (event === 'sendMsg' || event === 'copyTo') {
     item.target = 'stepUser';
-  } else if (event.indexOf('dataStorage') >= 0) {
+  } else if (event.includes('dataStorage')) {
     // 数据存储事件清空相关字段
     item.target = '';
     item.value2 = '';
@@ -526,7 +556,7 @@ async function changeStepAppendFunForm(type: string, stepId: string, formId: str
   if (!item) return;
 
   // 先从父组件缓存取，兜底回内置
-  let cached = props.stepDefaultFormList?.[stepId];
+  const cached = props.stepDefaultFormList?.[stepId];
   let formItem: any = cached?.find((f: any) => f.key === formId);
 
   if (!formItem || !formItem.fields) {
@@ -856,13 +886,13 @@ function handleUserConfirm(users: any[]) {
 
 /** 选择启动业务 */
 function selectStartFlow(type: string, index: number) {
-  startProcessSetRef.value?.add('', '', [], [], type + '#' + index, 'stepAppendFun');
+  startProcessSetRef.value?.add('', '', [], [], `${type}#${index}`, 'stepAppendFun');
 }
 
 /** 启动流程确认回调 */
 function handleStartFlowConfirm(result: any) {
   const [type, indexStr] = result.resultType.split('#');
-  const index = parseInt(indexStr);
+  const index = Number.parseInt(indexStr);
 
   if (type === 'assignButton') {
     assignButtonList.value[index].value = result.processId;
@@ -968,45 +998,61 @@ function isDataStorageEvent(event: string): boolean {
 }
 
 // 监听props变化 - 【修改】event和target初始为undefined，不默认选中任何选项
-watch(() => props.appendFunConfig, (newVal) => {
-  if (newVal) {
-    assignButtonList.value = newVal.assignButton ?? [{
-      button: undefined,
-      event: undefined,  // 不默认选中
-      target: undefined,
-      userList: [],
-      value: '',
-      flowName: '',
-      value2: '',
-      stepId: '',
-      stepFormId: '',
-      stepFormFieldId: '',
-      formList: [],
-      formFieldList: [],
-      operator: '',
-      valType: '',
-      fixedValOne: '',
-      fixedValTwo: '',
-      cellValOne: '',
-      cellValTwo: '',
-      stepIdOne: '',
-      formIdOne: '',
-      formFieldIdOne: '',
-      formOneList: [],
-      formFieldOneList: [],
-      stepIdTwo: '',
-      formIdTwo: '',
-      formFieldIdTwo: '',
-      formTwoList: [],
-      formFieldTwoList: []
-    }];
-    stepReadList.value = newVal.stepRead ?? [{ event: undefined, target: undefined, userList: [], value: '', flowName: '' }];
-    stepArriveList.value = newVal.stepArrive ?? [{ event: undefined, target: undefined, userList: [], value: '', flowName: '' }];
-    stepOutList.value = newVal.stepOut ?? [{ event: undefined, target: undefined, userList: [], value: '', flowName: '' }];
-    stepTimeOutList.value = newVal.stepTimeOut ?? [{ event: undefined, target: undefined, userList: [], value: '', flowName: '' }];
-    stepFirstSubmitOpinionList.value = newVal.stepFirstSubmitOpinion ?? [{ event: undefined, target: undefined, userList: [], value: '', flowName: '' }];
-  }
-}, { deep: true });
+watch(
+  () => props.appendFunConfig,
+  newVal => {
+    if (newVal) {
+      assignButtonList.value = newVal.assignButton ?? [
+        {
+          button: undefined,
+          event: undefined, // 不默认选中
+          target: undefined,
+          userList: [],
+          value: '',
+          flowName: '',
+          value2: '',
+          stepId: '',
+          stepFormId: '',
+          stepFormFieldId: '',
+          formList: [],
+          formFieldList: [],
+          operator: '',
+          valType: '',
+          fixedValOne: '',
+          fixedValTwo: '',
+          cellValOne: '',
+          cellValTwo: '',
+          stepIdOne: '',
+          formIdOne: '',
+          formFieldIdOne: '',
+          formOneList: [],
+          formFieldOneList: [],
+          stepIdTwo: '',
+          formIdTwo: '',
+          formFieldIdTwo: '',
+          formTwoList: [],
+          formFieldTwoList: []
+        }
+      ];
+      stepReadList.value = newVal.stepRead ?? [
+        { event: undefined, target: undefined, userList: [], value: '', flowName: '' }
+      ];
+      stepArriveList.value = newVal.stepArrive ?? [
+        { event: undefined, target: undefined, userList: [], value: '', flowName: '' }
+      ];
+      stepOutList.value = newVal.stepOut ?? [
+        { event: undefined, target: undefined, userList: [], value: '', flowName: '' }
+      ];
+      stepTimeOutList.value = newVal.stepTimeOut ?? [
+        { event: undefined, target: undefined, userList: [], value: '', flowName: '' }
+      ];
+      stepFirstSubmitOpinionList.value = newVal.stepFirstSubmitOpinion ?? [
+        { event: undefined, target: undefined, userList: [], value: '', flowName: '' }
+      ];
+    }
+  },
+  { deep: true }
+);
 </script>
 
 <template>
@@ -1015,7 +1061,11 @@ watch(() => props.appendFunConfig, (newVal) => {
     <NForm layout="vertical">
       <!-- 指定按钮配置 - 【对齐旧tr: assignButton】 -->
       <NFormItem label="指定按钮:">
-        <div v-for="(item, index) in assignButtonList" :key="index" style="display: flex; flex-wrap: wrap; align-items: center; margin-left: 20px; margin-top: 10px; gap: 5px;">
+        <div
+          v-for="(item, index) in assignButtonList"
+          :key="index"
+          style="display: flex; flex-wrap: wrap; align-items: center; margin-left: 20px; margin-top: 10px; gap: 5px"
+        >
           <!-- 使用flex布局，一行排列，超出换行 - 【对齐旧tr】 -->
           <NSelect
             v-model:value="item.button"
@@ -1040,7 +1090,10 @@ watch(() => props.appendFunConfig, (newVal) => {
 
           <!-- 通知/抄送 - 【对齐旧tr】 -->
           <!-- 只有选择"通知"或"抄送"时才显示目标选择 -->
-          <div v-if="item.event === 'sendMsg' || item.event === 'copyTo'" style="display: flex; flex-wrap: wrap; align-items: center; gap: 5px;">
+          <div
+            v-if="item.event === 'sendMsg' || item.event === 'copyTo'"
+            style="display: flex; flex-wrap: wrap; align-items: center; gap: 5px"
+          >
             <NSelect
               v-model:value="item.target"
               :options="targetOptions"
@@ -1071,18 +1124,18 @@ watch(() => props.appendFunConfig, (newVal) => {
             >
               <template #suffix>
                 <Icon icon="ph:user" aria-hidden="true" />
-                <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectAssignUser('assignButton-assignUser', index)" aria-hidden="true" />
+                <Icon
+                  icon="ant-design:plus-circle-outlined"
+                  aria-hidden="true"
+                  @click.stop="selectAssignUser('assignButton-assignUser', index)"
+                />
               </template>
             </NInput>
           </div>
 
           <!-- 启动业务 - 【对齐旧tr】 -->
-          <div v-if="item.event === 'startFlow'" style="display: flex; flex-wrap: wrap; align-items: center; gap: 5px;">
-            <NInput
-              v-model:value="item.value"
-              style="display: none"
-              readonly
-            ></NInput>
+          <div v-if="item.event === 'startFlow'" style="display: flex; flex-wrap: wrap; align-items: center; gap: 5px">
+            <NInput v-model:value="item.value" style="display: none" readonly></NInput>
             <NInput
               v-model:value="item.flowName"
               placeholder="选择启动业务"
@@ -1092,7 +1145,11 @@ watch(() => props.appendFunConfig, (newVal) => {
             >
               <template #suffix>
                 <Icon icon="ant-design:play-circle-outlined" aria-hidden="true" />
-                <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectStartFlow('assignButton', index)" aria-hidden="true" />
+                <Icon
+                  icon="ant-design:plus-circle-outlined"
+                  aria-hidden="true"
+                  @click.stop="selectStartFlow('assignButton', index)"
+                />
               </template>
             </NInput>
             <NSelect
@@ -1113,13 +1170,10 @@ watch(() => props.appendFunConfig, (newVal) => {
               :filter-option="filterOption"
             />
             <!-- 启动关联标签 checkbox - 【对齐旧tr】 -->
-            <NCheckbox
-              :checked="item.startLabel"
-              @update:checked="() => setStartLabel('assignButton', index)"
-            >
+            <NCheckbox :checked="item.startLabel" @update:checked="() => setStartLabel('assignButton', index)">
               启动关联标签
             </NCheckbox>
-            <div v-if="item.startLabel" style="display: flex; flex-wrap: wrap; align-items: center; gap: 5px;">
+            <div v-if="item.startLabel" style="display: flex; flex-wrap: wrap; align-items: center; gap: 5px">
               <NSelect
                 v-model:value="item.relationStep"
                 :options="publicAttStepList"
@@ -1170,13 +1224,10 @@ watch(() => props.appendFunConfig, (newVal) => {
                 placeholder="按钮名称"
                 style="width: 120px"
               />
-              <NCheckbox
-                :checked="item.isFlowBack"
-                @update:checked="() => setFlowBack('assignButton', index)"
-              >
+              <NCheckbox :checked="item.isFlowBack" @update:checked="() => setFlowBack('assignButton', index)">
                 被启动业务是否显示标签
               </NCheckbox>
-              <div v-if="item.isFlowBack" style="display: flex; flex-wrap: wrap; align-items: center; gap: 5px;">
+              <div v-if="item.isFlowBack" style="display: flex; flex-wrap: wrap; align-items: center; gap: 5px">
                 <NSelect
                   v-model:value="item.showType"
                   :options="relationTypeOptions"
@@ -1186,11 +1237,7 @@ watch(() => props.appendFunConfig, (newVal) => {
                   filterable
                   :filter-option="filterOption"
                 />
-                <NInput
-                  v-model:value="item.showName"
-                  placeholder="名称"
-                  style="width: 100px"
-                />
+                <NInput v-model:value="item.showName" placeholder="名称" style="width: 100px" />
                 <NSelect
                   v-if="item.showType === '1'"
                   v-model:value="item.showPosition"
@@ -1205,9 +1252,16 @@ watch(() => props.appendFunConfig, (newVal) => {
             </div>
 
             <!-- 复制/删除图标 - 【对齐旧tr】 -->
-            <Icon icon="ant-design:plus-circle-outlined" theme="twoTone" style="cursor: pointer; font-size: 18px" @click="copyStepAppendFun('assignButton', index)" aria-hidden="true" />
             <Icon
-              v-if="assignButtonList.length > 1" aria-hidden="true"
+              icon="ant-design:plus-circle-outlined"
+              theme="twoTone"
+              style="cursor: pointer; font-size: 18px"
+              aria-hidden="true"
+              @click="copyStepAppendFun('assignButton', index)"
+            />
+            <Icon
+              v-if="assignButtonList.length > 1"
+              aria-hidden="true"
               icon="ant-design:minus-circle-outlined"
               theme="twoTone"
               style="cursor: pointer; font-size: 18px; color: #f56c6c"
@@ -1217,7 +1271,10 @@ watch(() => props.appendFunConfig, (newVal) => {
 
           <!-- 数据存储UI - 【对齐旧tr: 当xxx时...从...存储到...】 -->
           <!-- 使用flex布局让内容在一行排列 -->
-          <div v-if="isDataStorageEvent(item.event)" style="display: flex; flex-wrap: wrap; align-items: center; margin-left: 70px; margin-top: 10px; gap: 5px;">
+          <div
+            v-if="isDataStorageEvent(item.event)"
+            style="display: flex; flex-wrap: wrap; align-items: center; margin-left: 70px; margin-top: 10px; gap: 5px"
+          >
             <span>当</span>
             <NSelect
               v-model:value="item.stepId"
@@ -1275,7 +1332,7 @@ watch(() => props.appendFunConfig, (newVal) => {
             />
 
             <!-- 固定值 - 【对齐旧tr】 -->
-            <template v-if="item.operator === 'BETWEEN'"> 值1：</template>
+            <template v-if="item.operator === 'BETWEEN'">值1：</template>
             <NInput
               v-if="item.valType === 'fixedVal'"
               v-model:value="item.fixedValOne"
@@ -1284,7 +1341,11 @@ watch(() => props.appendFunConfig, (newVal) => {
             />
             <NPopover v-if="item.valType === 'fixedVal'" trigger="hover">
               <template #trigger>
-                <Icon icon="ant-design:question-circle-outlined" style="font-size: 14px; color: #08c; margin-left: 5px" aria-hidden="true" />
+                <Icon
+                  icon="ant-design:question-circle-outlined"
+                  style="font-size: 14px; color: #08c; margin-left: 5px"
+                  aria-hidden="true"
+                />
               </template>
               <template #content>
                 <div>
@@ -1302,14 +1363,17 @@ watch(() => props.appendFunConfig, (newVal) => {
               v-model:value="item.cellValOne"
               placeholder="表格ID+sheet名称+单元格"
               style="width: 220px"
-              @keyup="(e: any) => getAppendEventDataStorageExcelName(e, item.cellValOne, 'assignButton', index, 'cellValOne')"
+              @keyup="
+                (e: any) => getAppendEventDataStorageExcelName(e, item.cellValOne, 'assignButton', index, 'cellValOne')
+              "
             />
             <NTooltip v-if="item.valType === 'cellVal'">
               <template #trigger>
                 <Icon
                   icon="ant-design:check-circle-outlined"
                   style="margin-left: 5px; cursor: pointer; color: #08c"
-                  @click="getExcelOneCellVal(item.cellValOne)" aria-hidden="true"
+                  aria-hidden="true"
+                  @click="getExcelOneCellVal(item.cellValOne)"
                 />
               </template>
               验证表达式是否正确
@@ -1364,7 +1428,11 @@ watch(() => props.appendFunConfig, (newVal) => {
               />
               <NPopover v-if="item.valType === 'fixedVal'" trigger="hover">
                 <template #trigger>
-                  <Icon icon="ant-design:question-circle-outlined" style="font-size: 14px; color: #08c; margin-left: 5px" aria-hidden="true" />
+                  <Icon
+                    icon="ant-design:question-circle-outlined"
+                    style="font-size: 14px; color: #08c; margin-left: 5px"
+                    aria-hidden="true"
+                  />
                 </template>
                 <template #content>
                   <div>
@@ -1380,14 +1448,18 @@ watch(() => props.appendFunConfig, (newVal) => {
                 v-model:value="item.cellValTwo"
                 placeholder="表格ID+sheet名称+单元格"
                 style="width: 220px; margin-top: 5px"
-                @keyup="(e: any) => getAppendEventDataStorageExcelName(e, item.cellValTwo, 'assignButton', index, 'cellValTwo')"
+                @keyup="
+                  (e: any) =>
+                    getAppendEventDataStorageExcelName(e, item.cellValTwo, 'assignButton', index, 'cellValTwo')
+                "
               />
               <NTooltip v-if="item.valType === 'cellVal'">
                 <template #trigger>
                   <Icon
                     icon="ant-design:check-circle-outlined"
                     style="margin-left: 5px; cursor: pointer; color: #08c"
-                    @click="getExcelOneCellVal(item.cellValTwo)" aria-hidden="true"
+                    aria-hidden="true"
+                    @click="getExcelOneCellVal(item.cellValTwo)"
                   />
                 </template>
                 验证表达式是否正确
@@ -1414,7 +1486,9 @@ watch(() => props.appendFunConfig, (newVal) => {
                 filterable
                 :filter-option="filterOption"
                 :dropdown-style="{ minWidth: '180px', overflow: 'auto' }"
-                @update:value="(val: string) => changeStepAppendFunForm('assignButton', item.stepId || '', val, index, 3)"
+                @update:value="
+                  (val: string) => changeStepAppendFunForm('assignButton', item.stepId || '', val, index, 3)
+                "
               />
               <NSelect
                 v-if="item.valType === 'formComponent'"
@@ -1451,15 +1525,25 @@ watch(() => props.appendFunConfig, (newVal) => {
             />
             <NPopover trigger="hover">
               <template #trigger>
-                <Icon icon="ant-design:question-circle-outlined" style="font-size: 14px; color: #08c; margin-left: 5px" aria-hidden="true" />
+                <Icon
+                  icon="ant-design:question-circle-outlined"
+                  style="font-size: 14px; color: #08c; margin-left: 5px"
+                  aria-hidden="true"
+                />
               </template>
               <template #content>
                 <div>
-                  <p v-if="item.event === 'dataStorage_cell'">复制指定单元格示例：考勤统计表.xlsx.F000020!软件部员工考勤!C2 ==> 统计表.xlsx.F000021!考勤汇总!A5</p>
+                  <p v-if="item.event === 'dataStorage_cell'">
+                    复制指定单元格示例：考勤统计表.xlsx.F000020!软件部员工考勤!C2 ==> 统计表.xlsx.F000021!考勤汇总!A5
+                  </p>
                   <p v-if="item.event === 'dataStorage_cell'">格式：[文件名].[文件ID]![sheet]![指定单元格]</p>
-                  <p v-if="item.event === 'dataStorage_column'">复制指定列示例：考勤统计表.xlsx.F000020!软件部员工考勤!C ==> 统计表.xlsx.F000021!考勤汇总!A</p>
+                  <p v-if="item.event === 'dataStorage_column'">
+                    复制指定列示例：考勤统计表.xlsx.F000020!软件部员工考勤!C ==> 统计表.xlsx.F000021!考勤汇总!A
+                  </p>
                   <p v-if="item.event === 'dataStorage_column'">格式：[文件名].[文件ID]![sheet]![指定列]</p>
-                  <p v-if="item.event === 'dataStorage_sheet'">复制指定sheet示例：考勤统计表.xlsx.F000020!软件部员工考勤 ==> 统计表.xlsx.F000021!考勤汇总</p>
+                  <p v-if="item.event === 'dataStorage_sheet'">
+                    复制指定sheet示例：考勤统计表.xlsx.F000020!软件部员工考勤 ==> 统计表.xlsx.F000021!考勤汇总
+                  </p>
                   <p v-if="item.event === 'dataStorage_sheet'">格式：[文件名].[文件ID]![sheet]</p>
                   <p>备注：写入表格ID加!，系统自动获取表格ID对应的表格名称</p>
                 </div>
@@ -1471,407 +1555,419 @@ watch(() => props.appendFunConfig, (newVal) => {
 
       <!-- 业务被阅读时 - 【对齐旧tr: stepRead】 -->
       <NFormItem label="业务被阅读时:">
-        <div style="width: 100%;">
+        <div style="width: 100%">
           <template v-for="(item, index) in stepReadList" :key="index + 'i'">
-            <div style="display: flex; flex-wrap: wrap; align-items: center; margin-left: 20px; margin-top: 10px; gap: 5px;">
-            <!-- 使用flex布局 - 【对齐旧tr】 -->
-            <NSelect
-              v-model:value="item.event"
-              :options="stepAppendEvents"
-              placeholder="选择事件"
-              style="width: 150px"
-              clearable
-              filterable
-              :filter-option="filterOption"
-              @update:value="(val: string) => setStepAssignBtnAppendEventsValue('stepRead', val, index)"
-            />
-
-          <template v-if="item.event === 'sendMsg' || item.event === 'copyTo'">
-            <NSelect
-              v-model:value="item.target"
-              :options="targetOptions"
-              placeholder="选择目标"
-              style="width: 150px"
-            />
-            <template v-if="item.target === 'stepUser'">
-              <NSelect
-                v-model:value="item.value"
-                :options="publicAttStepList"
-                placeholder="请选择步骤"
-                style="width: 150px"
-                clearable
-                filterable
-                :filter-option="filterOption"
-              />
-            </template>
-            <template v-else-if="item.target === 'assignUser'">
-              <NInput
-                v-model:value="item.value"
-                placeholder="请选择用户"
-                style="width: 500px; cursor: pointer"
-                readonly
-                @click="selectAssignUser('stepRead-assignUser', index)"
-              >
-                <template #suffix>
-                  <Icon icon="ph:user" aria-hidden="true" />
-                  <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectAssignUser('stepRead-assignUser', index)" aria-hidden="true" />
-                </template>
-              </NInput>
-            </template>
-          </template>
-
-          <template v-if="item.event === 'startFlow'">
-            <NInput v-model:value="item.value" style="display: none" readonly></NInput>
-            <NInput
-              v-model:value="item.flowName"
-              placeholder="选择启动业务"
-              style="width: 250px; cursor: pointer"
-              readonly
-              @click="selectStartFlow('stepRead', index)"
+            <div
+              style="display: flex; flex-wrap: wrap; align-items: center; margin-left: 20px; margin-top: 10px; gap: 5px"
             >
-              <template #suffix>
-                <Icon icon="ant-design:play-circle-outlined" aria-hidden="true" />
-                <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectStartFlow('stepRead', index)" aria-hidden="true" />
-              </template>
-            </NInput>
-            <NSelect
-              v-model:value="item.example"
-              placeholder="新建业务实例份数"
-              :options="exampleOptions"
-              clearable
-              style="width: 400px"
-            />
-            <template v-if="item.example === '2'">
+              <!-- 使用flex布局 - 【对齐旧tr】 -->
               <NSelect
-                v-model:value="item.addStepId"
-                :options="publicAttStepList"
-                placeholder="请选择步骤"
+                v-model:value="item.event"
+                :options="stepAppendEvents"
+                placeholder="选择事件"
                 style="width: 150px"
                 clearable
                 filterable
                 :filter-option="filterOption"
+                @update:value="(val: string) => setStepAssignBtnAppendEventsValue('stepRead', val, index)"
               />
-            </template>
-            <NCheckbox
-              :checked="item.startLabel"
-              @update:checked="() => setStartLabel('stepRead', index)"
-              style="margin-top: 5px"
-            >
-              启动关联标签
-            </NCheckbox>
-            <template v-if="item.startLabel">
-              <NSelect
-                v-model:value="item.relationStep"
-                :options="publicAttStepList"
-                placeholder="生效步骤"
-                style="width: 150px"
-                clearable
-                filterable
-                :filter-option="filterOption"
-              />
-              <NSelect
-                v-model:value="item.relationType"
-                :options="relationTypeOptions"
-                placeholder="关联类型"
-                style="width: 150px"
-                clearable
-                filterable
-                :filter-option="filterOption"
-              />
-              <template v-if="item.relationType === '1'">
-                <NInput
-                  v-model:value="item.copywriting"
-                  placeholder="输入文案"
-                  style="width: 120px"
-                />
+
+              <template v-if="item.event === 'sendMsg' || item.event === 'copyTo'">
                 <NSelect
-                  v-model:value="item.styleType"
-                  :options="styleOptions"
-                  placeholder="选择样式"
-                  style="width: 100px"
-                  clearable
-                  filterable
-                  :filter-option="filterOption"
-                />
-                <NSelect
-                  v-model:value="item.position"
-                  :options="positionOptions"
-                  placeholder="选择位置"
-                  style="width: 100px"
-                  clearable
-                  filterable
-                  :filter-option="filterOption"
-                />
-              </template>
-              <template v-if="item.relationType === '2'">
-                <NInput
-                  v-model:value="item.copywriting"
-                  placeholder="按钮名称"
-                  style="width: 120px"
-                />
-                <NCheckbox
-                  :checked="item.isFold"
-                  @update:checked="() => setFold('stepRead', index)"
-                  style="margin-top: 5px"
-                >
-                  是否折叠
-                </NCheckbox>
-              </template>
-              <NCheckbox
-                :checked="item.isFlowBack"
-                @update:checked="() => setFlowBack('stepRead', index)"
-                style="margin-top: 5px"
-              >
-                被启动业务是否显示标签
-              </NCheckbox>
-              <template v-if="item.isFlowBack">
-                <NSelect
-                  v-model:value="item.showType"
-                  :options="relationTypeOptions"
-                  placeholder="显示类型"
+                  v-model:value="item.target"
+                  :options="targetOptions"
+                  placeholder="选择目标"
                   style="width: 150px"
-                  clearable
-                  filterable
-                  :filter-option="filterOption"
                 />
-                <NInput
-                  v-model:value="item.showName"
-                  placeholder="名称"
-                  style="width: 100px"
-                />
-                <NSelect
-                  v-if="item.showType === '1'"
-                  v-model:value="item.showPosition"
-                  :options="positionOptions"
-                  placeholder="选择位置"
-                  style="width: 100px"
-                  clearable
-                  filterable
-                  :filter-option="filterOption"
-                />
+                <template v-if="item.target === 'stepUser'">
+                  <NSelect
+                    v-model:value="item.value"
+                    :options="publicAttStepList"
+                    placeholder="请选择步骤"
+                    style="width: 150px"
+                    clearable
+                    filterable
+                    :filter-option="filterOption"
+                  />
+                </template>
+                <template v-else-if="item.target === 'assignUser'">
+                  <NInput
+                    v-model:value="item.value"
+                    placeholder="请选择用户"
+                    style="width: 500px; cursor: pointer"
+                    readonly
+                    @click="selectAssignUser('stepRead-assignUser', index)"
+                  >
+                    <template #suffix>
+                      <Icon icon="ph:user" aria-hidden="true" />
+                      <Icon
+                        icon="ant-design:plus-circle-outlined"
+                        aria-hidden="true"
+                        @click.stop="selectAssignUser('stepRead-assignUser', index)"
+                      />
+                    </template>
+                  </NInput>
+                </template>
               </template>
-            </template>
-          </template>
 
-          <Icon icon="ant-design:plus-circle-outlined" theme="twoTone" style="margin-left: 5px; cursor: pointer; font-size: 18px" @click="copyStepAppendFun('stepRead', index)" aria-hidden="true" />
-          <Icon
-            v-if="stepReadList.length > 1" aria-hidden="true"
-            icon="ant-design:minus-circle-outlined"
-            theme="twoTone"
-            style="margin-left: 5px; cursor: pointer; font-size: 18px; color: #f56c6c"
-            @click="deleteStepAppendFun('stepRead', index)"
-          />
-          </div>
+              <template v-if="item.event === 'startFlow'">
+                <NInput v-model:value="item.value" style="display: none" readonly></NInput>
+                <NInput
+                  v-model:value="item.flowName"
+                  placeholder="选择启动业务"
+                  style="width: 250px; cursor: pointer"
+                  readonly
+                  @click="selectStartFlow('stepRead', index)"
+                >
+                  <template #suffix>
+                    <Icon icon="ant-design:play-circle-outlined" aria-hidden="true" />
+                    <Icon
+                      icon="ant-design:plus-circle-outlined"
+                      aria-hidden="true"
+                      @click.stop="selectStartFlow('stepRead', index)"
+                    />
+                  </template>
+                </NInput>
+                <NSelect
+                  v-model:value="item.example"
+                  placeholder="新建业务实例份数"
+                  :options="exampleOptions"
+                  clearable
+                  style="width: 400px"
+                />
+                <template v-if="item.example === '2'">
+                  <NSelect
+                    v-model:value="item.addStepId"
+                    :options="publicAttStepList"
+                    placeholder="请选择步骤"
+                    style="width: 150px"
+                    clearable
+                    filterable
+                    :filter-option="filterOption"
+                  />
+                </template>
+                <NCheckbox
+                  :checked="item.startLabel"
+                  style="margin-top: 5px"
+                  @update:checked="() => setStartLabel('stepRead', index)"
+                >
+                  启动关联标签
+                </NCheckbox>
+                <template v-if="item.startLabel">
+                  <NSelect
+                    v-model:value="item.relationStep"
+                    :options="publicAttStepList"
+                    placeholder="生效步骤"
+                    style="width: 150px"
+                    clearable
+                    filterable
+                    :filter-option="filterOption"
+                  />
+                  <NSelect
+                    v-model:value="item.relationType"
+                    :options="relationTypeOptions"
+                    placeholder="关联类型"
+                    style="width: 150px"
+                    clearable
+                    filterable
+                    :filter-option="filterOption"
+                  />
+                  <template v-if="item.relationType === '1'">
+                    <NInput v-model:value="item.copywriting" placeholder="输入文案" style="width: 120px" />
+                    <NSelect
+                      v-model:value="item.styleType"
+                      :options="styleOptions"
+                      placeholder="选择样式"
+                      style="width: 100px"
+                      clearable
+                      filterable
+                      :filter-option="filterOption"
+                    />
+                    <NSelect
+                      v-model:value="item.position"
+                      :options="positionOptions"
+                      placeholder="选择位置"
+                      style="width: 100px"
+                      clearable
+                      filterable
+                      :filter-option="filterOption"
+                    />
+                  </template>
+                  <template v-if="item.relationType === '2'">
+                    <NInput v-model:value="item.copywriting" placeholder="按钮名称" style="width: 120px" />
+                    <NCheckbox
+                      :checked="item.isFold"
+                      style="margin-top: 5px"
+                      @update:checked="() => setFold('stepRead', index)"
+                    >
+                      是否折叠
+                    </NCheckbox>
+                  </template>
+                  <NCheckbox
+                    :checked="item.isFlowBack"
+                    style="margin-top: 5px"
+                    @update:checked="() => setFlowBack('stepRead', index)"
+                  >
+                    被启动业务是否显示标签
+                  </NCheckbox>
+                  <template v-if="item.isFlowBack">
+                    <NSelect
+                      v-model:value="item.showType"
+                      :options="relationTypeOptions"
+                      placeholder="显示类型"
+                      style="width: 150px"
+                      clearable
+                      filterable
+                      :filter-option="filterOption"
+                    />
+                    <NInput v-model:value="item.showName" placeholder="名称" style="width: 100px" />
+                    <NSelect
+                      v-if="item.showType === '1'"
+                      v-model:value="item.showPosition"
+                      :options="positionOptions"
+                      placeholder="选择位置"
+                      style="width: 100px"
+                      clearable
+                      filterable
+                      :filter-option="filterOption"
+                    />
+                  </template>
+                </template>
+              </template>
+
+              <Icon
+                icon="ant-design:plus-circle-outlined"
+                theme="twoTone"
+                style="margin-left: 5px; cursor: pointer; font-size: 18px"
+                aria-hidden="true"
+                @click="copyStepAppendFun('stepRead', index)"
+              />
+              <Icon
+                v-if="stepReadList.length > 1"
+                aria-hidden="true"
+                icon="ant-design:minus-circle-outlined"
+                theme="twoTone"
+                style="margin-left: 5px; cursor: pointer; font-size: 18px; color: #f56c6c"
+                @click="deleteStepAppendFun('stepRead', index)"
+              />
+            </div>
           </template>
         </div>
       </NFormItem>
 
       <!-- 业务到达时 - 【对齐旧tr: stepArrive】 -->
       <NFormItem label="业务到达时:">
-        <div style="width: 100%;">
+        <div style="width: 100%">
           <template v-for="(item, index) in stepArriveList" :key="index + 'j'">
-            <div style="display: flex; flex-wrap: wrap; align-items: center; margin-left: 20px; margin-top: 10px; gap: 5px;">
-            <!-- 使用flex布局 - 【对齐旧tr】 -->
-            <NSelect
-              v-model:value="item.event"
-            :options="stepAppendEvents"
-            placeholder="选择事件"
-            style="width: 150px"
-            clearable
-            filterable
-            :filter-option="filterOption"
-            @update:value="(val: string) => setStepAssignBtnAppendEventsValue('stepArrive', val, index)"
-          />
-
-          <template v-if="item.event === 'sendMsg' || item.event === 'copyTo'">
-            <NSelect
-              v-model:value="item.target"
-              :options="targetOptions"
-              placeholder="选择目标"
-              style="width: 150px"
-              clearable
-              filterable
-              :filter-option="filterOption"
-              @update:value="() => updateTargetValue('stepArrive', index)"
-            />
-            <template v-if="item.target === 'stepUser'">
-              <NSelect
-                v-model:value="item.value"
-                :options="publicAttStepList"
-                placeholder="请选择步骤"
-                style="width: 150px"
-                clearable
-                filterable
-                :filter-option="filterOption"
-              />
-            </template>
-            <template v-else-if="item.target === 'assignUser'">
-              <NInput
-                v-model:value="item.value"
-                placeholder="请选择用户"
-                style="width: 500px; cursor: pointer"
-                readonly
-                @click="selectAssignUser('stepArrive-assignUser', index)"
-              >
-                <template #suffix>
-                  <Icon icon="ph:user" aria-hidden="true" />
-                  <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectAssignUser('stepArrive-assignUser', index)" aria-hidden="true" />
-                </template>
-              </NInput>
-            </template>
-          </template>
-
-          <template v-if="item.event === 'startFlow'">
-            <NInput v-model:value="item.value" style="display: none" readonly></NInput>
-            <NInput
-              v-model:value="item.flowName"
-              placeholder="选择启动业务"
-              style="width: 250px; cursor: pointer"
-              readonly
-              @click="selectStartFlow('stepArrive', index)"
+            <div
+              style="display: flex; flex-wrap: wrap; align-items: center; margin-left: 20px; margin-top: 10px; gap: 5px"
             >
-              <template #suffix>
-                <Icon icon="ant-design:play-circle-outlined" aria-hidden="true" />
-                <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectStartFlow('stepArrive', index)" aria-hidden="true" />
-              </template>
-            </NInput>
-            <NSelect
-              v-model:value="item.example"
-              placeholder="新建业务实例份数"
-              :options="exampleOptions"
-              clearable
-              style="width: 400px"
-            />
-            <template v-if="item.example === '2'">
+              <!-- 使用flex布局 - 【对齐旧tr】 -->
               <NSelect
-                v-model:value="item.addStepId"
-                :options="publicAttStepList"
-                placeholder="请选择步骤"
+                v-model:value="item.event"
+                :options="stepAppendEvents"
+                placeholder="选择事件"
                 style="width: 150px"
                 clearable
                 filterable
                 :filter-option="filterOption"
+                @update:value="(val: string) => setStepAssignBtnAppendEventsValue('stepArrive', val, index)"
               />
-            </template>
-            <NCheckbox
-              :checked="item.startLabel"
-              @update:checked="() => setStartLabel('stepArrive', index)"
-              style="margin-top: 5px"
-            >
-              启动关联标签
-            </NCheckbox>
-            <template v-if="item.startLabel">
-              <NSelect
-                v-model:value="item.relationStep"
-                :options="publicAttStepList"
-                placeholder="生效步骤"
-                style="width: 150px"
-                clearable
-                filterable
-                :filter-option="filterOption"
-              />
-              <NSelect
-                v-model:value="item.relationType"
-                :options="relationTypeOptions"
-                placeholder="关联类型"
-                style="width: 150px"
-                clearable
-                filterable
-                :filter-option="filterOption"
-              />
-              <template v-if="item.relationType === '1'">
-                <NInput
-                  v-model:value="item.copywriting"
-                  placeholder="输入文案"
-                  style="width: 120px"
-                />
+
+              <template v-if="item.event === 'sendMsg' || item.event === 'copyTo'">
                 <NSelect
-                  v-model:value="item.styleType"
-                  :options="styleOptions"
-                  placeholder="选择样式"
-                  style="width: 100px"
-                  clearable
-                  filterable
-                  :filter-option="filterOption"
-                />
-                <NSelect
-                  v-model:value="item.position"
-                  :options="positionOptions"
-                  placeholder="选择位置"
-                  style="width: 100px"
-                  clearable
-                  filterable
-                  :filter-option="filterOption"
-                />
-              </template>
-              <template v-if="item.relationType === '2'">
-                <NInput
-                  v-model:value="item.copywriting"
-                  placeholder="按钮名称"
-                  style="width: 120px"
-                />
-                <NCheckbox
-                  :checked="item.isFold"
-                  @update:checked="() => setFold('stepArrive', index)"
-                  style="margin-top: 5px"
-                >
-                  是否折叠
-                </NCheckbox>
-              </template>
-              <NCheckbox
-                :checked="item.isFlowBack"
-                @update:checked="() => setFlowBack('stepArrive', index)"
-                style="margin-top: 5px"
-              >
-                被启动业务是否显示标签
-              </NCheckbox>
-              <template v-if="item.isFlowBack">
-                <NSelect
-                  v-model:value="item.showType"
-                  :options="relationTypeOptions"
-                  placeholder="显示类型"
+                  v-model:value="item.target"
+                  :options="targetOptions"
+                  placeholder="选择目标"
                   style="width: 150px"
                   clearable
                   filterable
                   :filter-option="filterOption"
+                  @update:value="() => updateTargetValue('stepArrive', index)"
                 />
-                <NInput
-                  v-model:value="item.showName"
-                  placeholder="名称"
-                  style="width: 100px"
-                />
-                <NSelect
-                  v-if="item.showType === '1'"
-                  v-model:value="item.showPosition"
-                  :options="positionOptions"
-                  placeholder="选择位置"
-                  style="width: 100px"
-                  clearable
-                  filterable
-                  :filter-option="filterOption"
-                />
+                <template v-if="item.target === 'stepUser'">
+                  <NSelect
+                    v-model:value="item.value"
+                    :options="publicAttStepList"
+                    placeholder="请选择步骤"
+                    style="width: 150px"
+                    clearable
+                    filterable
+                    :filter-option="filterOption"
+                  />
+                </template>
+                <template v-else-if="item.target === 'assignUser'">
+                  <NInput
+                    v-model:value="item.value"
+                    placeholder="请选择用户"
+                    style="width: 500px; cursor: pointer"
+                    readonly
+                    @click="selectAssignUser('stepArrive-assignUser', index)"
+                  >
+                    <template #suffix>
+                      <Icon icon="ph:user" aria-hidden="true" />
+                      <Icon
+                        icon="ant-design:plus-circle-outlined"
+                        aria-hidden="true"
+                        @click.stop="selectAssignUser('stepArrive-assignUser', index)"
+                      />
+                    </template>
+                  </NInput>
+                </template>
               </template>
-            </template>
-          </template>
 
-          <Icon icon="ant-design:plus-circle-outlined" theme="twoTone" style="margin-left: 5px; cursor: pointer; font-size: 18px" @click="copyStepAppendFun('stepArrive', index)" aria-hidden="true" />
-          <Icon
-            v-if="stepArriveList.length > 1" aria-hidden="true"
-            icon="ant-design:minus-circle-outlined"
-            theme="twoTone"
-            style="margin-left: 5px; cursor: pointer; font-size: 18px; color: #f56c6c"
-            @click="deleteStepAppendFun('stepArrive', index)"
-          />
-          </div>
+              <template v-if="item.event === 'startFlow'">
+                <NInput v-model:value="item.value" style="display: none" readonly></NInput>
+                <NInput
+                  v-model:value="item.flowName"
+                  placeholder="选择启动业务"
+                  style="width: 250px; cursor: pointer"
+                  readonly
+                  @click="selectStartFlow('stepArrive', index)"
+                >
+                  <template #suffix>
+                    <Icon icon="ant-design:play-circle-outlined" aria-hidden="true" />
+                    <Icon
+                      icon="ant-design:plus-circle-outlined"
+                      aria-hidden="true"
+                      @click.stop="selectStartFlow('stepArrive', index)"
+                    />
+                  </template>
+                </NInput>
+                <NSelect
+                  v-model:value="item.example"
+                  placeholder="新建业务实例份数"
+                  :options="exampleOptions"
+                  clearable
+                  style="width: 400px"
+                />
+                <template v-if="item.example === '2'">
+                  <NSelect
+                    v-model:value="item.addStepId"
+                    :options="publicAttStepList"
+                    placeholder="请选择步骤"
+                    style="width: 150px"
+                    clearable
+                    filterable
+                    :filter-option="filterOption"
+                  />
+                </template>
+                <NCheckbox
+                  :checked="item.startLabel"
+                  style="margin-top: 5px"
+                  @update:checked="() => setStartLabel('stepArrive', index)"
+                >
+                  启动关联标签
+                </NCheckbox>
+                <template v-if="item.startLabel">
+                  <NSelect
+                    v-model:value="item.relationStep"
+                    :options="publicAttStepList"
+                    placeholder="生效步骤"
+                    style="width: 150px"
+                    clearable
+                    filterable
+                    :filter-option="filterOption"
+                  />
+                  <NSelect
+                    v-model:value="item.relationType"
+                    :options="relationTypeOptions"
+                    placeholder="关联类型"
+                    style="width: 150px"
+                    clearable
+                    filterable
+                    :filter-option="filterOption"
+                  />
+                  <template v-if="item.relationType === '1'">
+                    <NInput v-model:value="item.copywriting" placeholder="输入文案" style="width: 120px" />
+                    <NSelect
+                      v-model:value="item.styleType"
+                      :options="styleOptions"
+                      placeholder="选择样式"
+                      style="width: 100px"
+                      clearable
+                      filterable
+                      :filter-option="filterOption"
+                    />
+                    <NSelect
+                      v-model:value="item.position"
+                      :options="positionOptions"
+                      placeholder="选择位置"
+                      style="width: 100px"
+                      clearable
+                      filterable
+                      :filter-option="filterOption"
+                    />
+                  </template>
+                  <template v-if="item.relationType === '2'">
+                    <NInput v-model:value="item.copywriting" placeholder="按钮名称" style="width: 120px" />
+                    <NCheckbox
+                      :checked="item.isFold"
+                      style="margin-top: 5px"
+                      @update:checked="() => setFold('stepArrive', index)"
+                    >
+                      是否折叠
+                    </NCheckbox>
+                  </template>
+                  <NCheckbox
+                    :checked="item.isFlowBack"
+                    style="margin-top: 5px"
+                    @update:checked="() => setFlowBack('stepArrive', index)"
+                  >
+                    被启动业务是否显示标签
+                  </NCheckbox>
+                  <template v-if="item.isFlowBack">
+                    <NSelect
+                      v-model:value="item.showType"
+                      :options="relationTypeOptions"
+                      placeholder="显示类型"
+                      style="width: 150px"
+                      clearable
+                      filterable
+                      :filter-option="filterOption"
+                    />
+                    <NInput v-model:value="item.showName" placeholder="名称" style="width: 100px" />
+                    <NSelect
+                      v-if="item.showType === '1'"
+                      v-model:value="item.showPosition"
+                      :options="positionOptions"
+                      placeholder="选择位置"
+                      style="width: 100px"
+                      clearable
+                      filterable
+                      :filter-option="filterOption"
+                    />
+                  </template>
+                </template>
+              </template>
+
+              <Icon
+                icon="ant-design:plus-circle-outlined"
+                theme="twoTone"
+                style="margin-left: 5px; cursor: pointer; font-size: 18px"
+                aria-hidden="true"
+                @click="copyStepAppendFun('stepArrive', index)"
+              />
+              <Icon
+                v-if="stepArriveList.length > 1"
+                aria-hidden="true"
+                icon="ant-design:minus-circle-outlined"
+                theme="twoTone"
+                style="margin-left: 5px; cursor: pointer; font-size: 18px; color: #f56c6c"
+                @click="deleteStepAppendFun('stepArrive', index)"
+              />
+            </div>
           </template>
         </div>
       </NFormItem>
 
       <!-- 业务离开时 - 【对齐旧tr: stepOut】 -->
       <NFormItem label="业务离开时:">
-        <div style="width: 100%;">
+        <div style="width: 100%">
           <template v-for="(item, index) in stepOutList" :key="index + 'k'">
-            <div style="display: flex; flex-wrap: wrap; align-items: center; margin-left: 20px; margin-top: 10px; gap: 5px;">
+            <div
+              style="display: flex; flex-wrap: wrap; align-items: center; margin-left: 20px; margin-top: 10px; gap: 5px"
+            >
               <!-- 使用flex布局 - 【对齐旧tr】 -->
               <NSelect
                 v-model:value="item.event"
@@ -1916,7 +2012,11 @@ watch(() => props.appendFunConfig, (newVal) => {
                   >
                     <template #suffix>
                       <Icon icon="ph:user" aria-hidden="true" />
-                      <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectAssignUser('stepOut-assignUser', index)" aria-hidden="true" />
+                      <Icon
+                        icon="ant-design:plus-circle-outlined"
+                        aria-hidden="true"
+                        @click.stop="selectAssignUser('stepOut-assignUser', index)"
+                      />
                     </template>
                   </NInput>
                 </template>
@@ -1933,7 +2033,11 @@ watch(() => props.appendFunConfig, (newVal) => {
                 >
                   <template #suffix>
                     <Icon icon="ant-design:play-circle-outlined" aria-hidden="true" />
-                    <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectStartFlow('stepOut', index)" aria-hidden="true" />
+                    <Icon
+                      icon="ant-design:plus-circle-outlined"
+                      aria-hidden="true"
+                      @click.stop="selectStartFlow('stepOut', index)"
+                    />
                   </template>
                 </NInput>
                 <NSelect
@@ -1956,8 +2060,8 @@ watch(() => props.appendFunConfig, (newVal) => {
                 </template>
                 <NCheckbox
                   :checked="item.startLabel"
-                  @update:checked="() => setStartLabel('stepOut', index)"
                   style="margin-top: 5px"
+                  @update:checked="() => setStartLabel('stepOut', index)"
                 >
                   启动关联标签
                 </NCheckbox>
@@ -1981,11 +2085,7 @@ watch(() => props.appendFunConfig, (newVal) => {
                     :filter-option="filterOption"
                   />
                   <template v-if="item.relationType === '1'">
-                    <NInput
-                      v-model:value="item.copywriting"
-                      placeholder="输入文案"
-                      style="width: 120px"
-                    />
+                    <NInput v-model:value="item.copywriting" placeholder="输入文案" style="width: 120px" />
                     <NSelect
                       v-model:value="item.styleType"
                       :options="styleOptions"
@@ -2006,23 +2106,19 @@ watch(() => props.appendFunConfig, (newVal) => {
                     />
                   </template>
                   <template v-if="item.relationType === '2'">
-                    <NInput
-                      v-model:value="item.copywriting"
-                      placeholder="按钮名称"
-                      style="width: 120px"
-                    />
+                    <NInput v-model:value="item.copywriting" placeholder="按钮名称" style="width: 120px" />
                     <NCheckbox
                       :checked="item.isFold"
-                      @update:checked="() => setFold('stepOut', index)"
                       style="margin-top: 5px"
+                      @update:checked="() => setFold('stepOut', index)"
                     >
                       是否折叠
                     </NCheckbox>
                   </template>
                   <NCheckbox
                     :checked="item.isFlowBack"
-                    @update:checked="() => setFlowBack('stepOut', index)"
                     style="margin-top: 5px"
+                    @update:checked="() => setFlowBack('stepOut', index)"
                   >
                     被启动业务是否显示标签
                   </NCheckbox>
@@ -2036,11 +2132,7 @@ watch(() => props.appendFunConfig, (newVal) => {
                       filterable
                       :filter-option="filterOption"
                     />
-                    <NInput
-                      v-model:value="item.showName"
-                      placeholder="名称"
-                      style="width: 100px"
-                    />
+                    <NInput v-model:value="item.showName" placeholder="名称" style="width: 100px" />
                     <NSelect
                       v-if="item.showType === '1'"
                       v-model:value="item.showPosition"
@@ -2055,9 +2147,16 @@ watch(() => props.appendFunConfig, (newVal) => {
                 </template>
               </template>
 
-              <Icon icon="ant-design:plus-circle-outlined" theme="twoTone" style="margin-left: 5px; cursor: pointer; font-size: 18px" @click="copyStepAppendFun('stepOut', index)" aria-hidden="true" />
               <Icon
-                v-if="stepOutList.length > 1" aria-hidden="true"
+                icon="ant-design:plus-circle-outlined"
+                theme="twoTone"
+                style="margin-left: 5px; cursor: pointer; font-size: 18px"
+                aria-hidden="true"
+                @click="copyStepAppendFun('stepOut', index)"
+              />
+              <Icon
+                v-if="stepOutList.length > 1"
+                aria-hidden="true"
                 icon="ant-design:minus-circle-outlined"
                 theme="twoTone"
                 style="margin-left: 5px; cursor: pointer; font-size: 18px; color: #f56c6c"
@@ -2070,418 +2169,422 @@ watch(() => props.appendFunConfig, (newVal) => {
 
       <!-- 业务超时时 - 【对齐旧tr: stepTimeOut，使用stepTimeOutAppendEvents不含通知】 -->
       <NFormItem label="业务超时时:">
-        <div style="width: 100%;">
+        <div style="width: 100%">
           <template v-for="(item, index) in stepTimeOutList" :key="index + 'l'">
-            <div style="display: flex; flex-wrap: wrap; align-items: center; margin-left: 20px; margin-top: 10px; gap: 5px;">
-            <!-- 使用flex布局 - 【对齐旧tr】 -->
-            <NSelect
-            v-model:value="item.event"
-            :options="stepTimeOutAppendEvents"
-            placeholder="选择事件"
-            style="width: 150px"
-            clearable
-            filterable
-            :filter-option="filterOption"
-            @update:value="(val: string) => setStepAssignBtnAppendEventsValue('stepTimeOut', val, index)"
-          />
-
-          <template v-if="item.event === 'sendMsg' || item.event === 'copyTo'">
-            <NSelect
-              v-model:value="item.target"
-              :options="targetOptions"
-              placeholder="选择目标"
-              style="width: 150px"
-              clearable
-              filterable
-              :filter-option="filterOption"
-              @update:value="() => updateTargetValue('stepTimeOut', index)"
-            />
-            <template v-if="item.target === 'stepUser'">
-              <NSelect
-                v-model:value="item.value"
-                :options="publicAttStepList"
-                placeholder="请选择步骤"
-                style="width: 150px"
-                clearable
-                filterable
-                :filter-option="filterOption"
-              />
-            </template>
-            <template v-else-if="item.target === 'assignUser'">
-              <NInput
-                v-model:value="item.value"
-                placeholder="请选择用户"
-                style="width: 500px; cursor: pointer"
-                readonly
-                @click="selectAssignUser('stepTimeOut-assignUser', index)"
-              >
-                <template #suffix>
-                  <Icon icon="ph:user" aria-hidden="true" />
-                  <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectAssignUser('stepTimeOut-assignUser', index)" aria-hidden="true" />
-                </template>
-              </NInput>
-            </template>
-          </template>
-
-          <template v-if="item.event === 'startFlow'">
-            <NInput v-model:value="item.value" style="display: none" readonly></NInput>
-            <NInput
-              v-model:value="item.flowName"
-              placeholder="选择启动业务"
-              style="width: 250px; cursor: pointer"
-              readonly
-              @click="selectStartFlow('stepTimeOut', index)"
+            <div
+              style="display: flex; flex-wrap: wrap; align-items: center; margin-left: 20px; margin-top: 10px; gap: 5px"
             >
-              <template #suffix>
-                <Icon icon="ant-design:play-circle-outlined" aria-hidden="true" />
-                <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectStartFlow('stepTimeOut', index)" aria-hidden="true" />
-              </template>
-            </NInput>
-            <NSelect
-              v-model:value="item.example"
-              placeholder="新建业务实例份数"
-              :options="exampleOptions"
-              clearable
-              style="width: 400px"
-            />
-            <template v-if="item.example === '2'">
+              <!-- 使用flex布局 - 【对齐旧tr】 -->
               <NSelect
-                v-model:value="item.addStepId"
-                :options="publicAttStepList"
-                placeholder="请选择步骤"
+                v-model:value="item.event"
+                :options="stepTimeOutAppendEvents"
+                placeholder="选择事件"
                 style="width: 150px"
                 clearable
                 filterable
                 :filter-option="filterOption"
+                @update:value="(val: string) => setStepAssignBtnAppendEventsValue('stepTimeOut', val, index)"
               />
-            </template>
-            <NCheckbox
-              :checked="item.startLabel"
-              @update:checked="() => setStartLabel('stepTimeOut', index)"
-              style="margin-top: 5px"
-            >
-              启动关联标签
-            </NCheckbox>
-            <template v-if="item.startLabel">
-              <NSelect
-                v-model:value="item.relationStep"
-                :options="publicAttStepList"
-                placeholder="生效步骤"
-                style="width: 150px"
-                clearable
-                filterable
-                :filter-option="filterOption"
-              />
-              <NSelect
-                v-model:value="item.relationType"
-                :options="relationTypeOptions"
-                placeholder="关联类型"
-                style="width: 150px"
-                clearable
-                filterable
-                :filter-option="filterOption"
-              />
-              <template v-if="item.relationType === '1'">
-                <NInput
-                  v-model:value="item.copywriting"
-                  placeholder="输入文案"
-                  style="width: 120px"
-                />
+
+              <template v-if="item.event === 'sendMsg' || item.event === 'copyTo'">
                 <NSelect
-                  v-model:value="item.styleType"
-                  :options="styleOptions"
-                  placeholder="选择样式"
-                  style="width: 100px"
-                  clearable
-                  filterable
-                  :filter-option="filterOption"
-                />
-                <NSelect
-                  v-model:value="item.position"
-                  :options="positionOptions"
-                  placeholder="选择位置"
-                  style="width: 100px"
-                  clearable
-                  filterable
-                  :filter-option="filterOption"
-                />
-              </template>
-              <template v-if="item.relationType === '2'">
-                <NInput
-                  v-model:value="item.copywriting"
-                  placeholder="按钮名称"
-                  style="width: 120px"
-                />
-                <NCheckbox
-                  :checked="item.isFold"
-                  @update:checked="() => setFold('stepTimeOut', index)"
-                  style="margin-top: 5px"
-                >
-                  是否折叠
-                </NCheckbox>
-              </template>
-              <NCheckbox
-                :checked="item.isFlowBack"
-                @update:checked="() => setFlowBack('stepTimeOut', index)"
-                style="margin-top: 5px"
-              >
-                被启动业务是否显示标签
-              </NCheckbox>
-              <template v-if="item.isFlowBack">
-                <NSelect
-                  v-model:value="item.showType"
-                  :options="relationTypeOptions"
-                  placeholder="显示类型"
+                  v-model:value="item.target"
+                  :options="targetOptions"
+                  placeholder="选择目标"
                   style="width: 150px"
                   clearable
                   filterable
                   :filter-option="filterOption"
+                  @update:value="() => updateTargetValue('stepTimeOut', index)"
                 />
-                <NInput
-                  v-model:value="item.showName"
-                  placeholder="名称"
-                  style="width: 100px"
-                />
-                <NSelect
-                  v-if="item.showType === '1'"
-                  v-model:value="item.showPosition"
-                  :options="positionOptions"
-                  placeholder="选择位置"
-                  style="width: 100px"
-                  clearable
-                  filterable
-                  :filter-option="filterOption"
-                />
+                <template v-if="item.target === 'stepUser'">
+                  <NSelect
+                    v-model:value="item.value"
+                    :options="publicAttStepList"
+                    placeholder="请选择步骤"
+                    style="width: 150px"
+                    clearable
+                    filterable
+                    :filter-option="filterOption"
+                  />
+                </template>
+                <template v-else-if="item.target === 'assignUser'">
+                  <NInput
+                    v-model:value="item.value"
+                    placeholder="请选择用户"
+                    style="width: 500px; cursor: pointer"
+                    readonly
+                    @click="selectAssignUser('stepTimeOut-assignUser', index)"
+                  >
+                    <template #suffix>
+                      <Icon icon="ph:user" aria-hidden="true" />
+                      <Icon
+                        icon="ant-design:plus-circle-outlined"
+                        aria-hidden="true"
+                        @click.stop="selectAssignUser('stepTimeOut-assignUser', index)"
+                      />
+                    </template>
+                  </NInput>
+                </template>
               </template>
-            </template>
-          </template>
 
-          <Icon icon="ant-design:plus-circle-outlined" theme="twoTone" style="margin-left: 5px; cursor: pointer; font-size: 18px" @click="copyStepAppendFun('stepTimeOut', index)" aria-hidden="true" />
-          <Icon
-            v-if="stepTimeOutList.length > 1" aria-hidden="true"
-            icon="ant-design:minus-circle-outlined"
-            theme="twoTone"
-            style="margin-left: 5px; cursor: pointer; font-size: 18px; color: #f56c6c"
-            @click="deleteStepAppendFun('stepTimeOut', index)"
-          />
-          </div>
+              <template v-if="item.event === 'startFlow'">
+                <NInput v-model:value="item.value" style="display: none" readonly></NInput>
+                <NInput
+                  v-model:value="item.flowName"
+                  placeholder="选择启动业务"
+                  style="width: 250px; cursor: pointer"
+                  readonly
+                  @click="selectStartFlow('stepTimeOut', index)"
+                >
+                  <template #suffix>
+                    <Icon icon="ant-design:play-circle-outlined" aria-hidden="true" />
+                    <Icon
+                      icon="ant-design:plus-circle-outlined"
+                      aria-hidden="true"
+                      @click.stop="selectStartFlow('stepTimeOut', index)"
+                    />
+                  </template>
+                </NInput>
+                <NSelect
+                  v-model:value="item.example"
+                  placeholder="新建业务实例份数"
+                  :options="exampleOptions"
+                  clearable
+                  style="width: 400px"
+                />
+                <template v-if="item.example === '2'">
+                  <NSelect
+                    v-model:value="item.addStepId"
+                    :options="publicAttStepList"
+                    placeholder="请选择步骤"
+                    style="width: 150px"
+                    clearable
+                    filterable
+                    :filter-option="filterOption"
+                  />
+                </template>
+                <NCheckbox
+                  :checked="item.startLabel"
+                  style="margin-top: 5px"
+                  @update:checked="() => setStartLabel('stepTimeOut', index)"
+                >
+                  启动关联标签
+                </NCheckbox>
+                <template v-if="item.startLabel">
+                  <NSelect
+                    v-model:value="item.relationStep"
+                    :options="publicAttStepList"
+                    placeholder="生效步骤"
+                    style="width: 150px"
+                    clearable
+                    filterable
+                    :filter-option="filterOption"
+                  />
+                  <NSelect
+                    v-model:value="item.relationType"
+                    :options="relationTypeOptions"
+                    placeholder="关联类型"
+                    style="width: 150px"
+                    clearable
+                    filterable
+                    :filter-option="filterOption"
+                  />
+                  <template v-if="item.relationType === '1'">
+                    <NInput v-model:value="item.copywriting" placeholder="输入文案" style="width: 120px" />
+                    <NSelect
+                      v-model:value="item.styleType"
+                      :options="styleOptions"
+                      placeholder="选择样式"
+                      style="width: 100px"
+                      clearable
+                      filterable
+                      :filter-option="filterOption"
+                    />
+                    <NSelect
+                      v-model:value="item.position"
+                      :options="positionOptions"
+                      placeholder="选择位置"
+                      style="width: 100px"
+                      clearable
+                      filterable
+                      :filter-option="filterOption"
+                    />
+                  </template>
+                  <template v-if="item.relationType === '2'">
+                    <NInput v-model:value="item.copywriting" placeholder="按钮名称" style="width: 120px" />
+                    <NCheckbox
+                      :checked="item.isFold"
+                      style="margin-top: 5px"
+                      @update:checked="() => setFold('stepTimeOut', index)"
+                    >
+                      是否折叠
+                    </NCheckbox>
+                  </template>
+                  <NCheckbox
+                    :checked="item.isFlowBack"
+                    style="margin-top: 5px"
+                    @update:checked="() => setFlowBack('stepTimeOut', index)"
+                  >
+                    被启动业务是否显示标签
+                  </NCheckbox>
+                  <template v-if="item.isFlowBack">
+                    <NSelect
+                      v-model:value="item.showType"
+                      :options="relationTypeOptions"
+                      placeholder="显示类型"
+                      style="width: 150px"
+                      clearable
+                      filterable
+                      :filter-option="filterOption"
+                    />
+                    <NInput v-model:value="item.showName" placeholder="名称" style="width: 100px" />
+                    <NSelect
+                      v-if="item.showType === '1'"
+                      v-model:value="item.showPosition"
+                      :options="positionOptions"
+                      placeholder="选择位置"
+                      style="width: 100px"
+                      clearable
+                      filterable
+                      :filter-option="filterOption"
+                    />
+                  </template>
+                </template>
+              </template>
+
+              <Icon
+                icon="ant-design:plus-circle-outlined"
+                theme="twoTone"
+                style="margin-left: 5px; cursor: pointer; font-size: 18px"
+                aria-hidden="true"
+                @click="copyStepAppendFun('stepTimeOut', index)"
+              />
+              <Icon
+                v-if="stepTimeOutList.length > 1"
+                aria-hidden="true"
+                icon="ant-design:minus-circle-outlined"
+                theme="twoTone"
+                style="margin-left: 5px; cursor: pointer; font-size: 18px; color: #f56c6c"
+                @click="deleteStepAppendFun('stepTimeOut', index)"
+              />
+            </div>
           </template>
         </div>
       </NFormItem>
 
       <!-- 业务首次提交意见时 - 【对齐旧tr: stepFirstSubmitOpinion】 -->
       <NFormItem label="业务首次提交意见时:">
-        <div style="width: 100%;">
+        <div style="width: 100%">
           <template v-for="(item, index) in stepFirstSubmitOpinionList" :key="index + 'm'">
-            <div style="display: flex; flex-wrap: wrap; align-items: center; margin-left: 20px; margin-top: 10px; gap: 5px;">
-            <!-- 使用flex布局 - 【对齐旧tr】 -->
-          <NSelect
-            v-model:value="item.event"
-            :options="stepAppendEvents"
-            placeholder="选择事件"
-            style="width: 150px"
-            clearable
-            filterable
-            :filter-option="filterOption"
-            @update:value="(val: string) => setStepAssignBtnAppendEventsValue('stepFirstSubmitOpinion', val, index)"
-          />
-
-          <template v-if="item.event === 'sendMsg' || item.event === 'copyTo'">
-            <NSelect
-              v-model:value="item.target"
-              :options="targetOptions"
-              placeholder="选择目标"
-              style="width: 150px"
-              clearable
-              filterable
-              :filter-option="filterOption"
-              @update:value="() => updateTargetValue('stepFirstSubmitOpinion', index)"
-            />
-            <template v-if="item.target === 'stepUser'">
-              <NSelect
-                v-model:value="item.value"
-                :options="publicAttStepList"
-                placeholder="请选择步骤"
-                style="width: 150px"
-                clearable
-                filterable
-                :filter-option="filterOption"
-              />
-            </template>
-            <template v-else-if="item.target === 'assignUser'">
-              <NInput
-                v-model:value="item.value"
-                placeholder="请选择用户"
-                style="width: 500px; cursor: pointer"
-                readonly
-                @click="selectAssignUser('stepFirstSubmitOpinion-assignUser', index)"
-              >
-                <template #suffix>
-                  <Icon icon="ph:user" aria-hidden="true" />
-                  <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectAssignUser('stepFirstSubmitOpinion-assignUser', index)" aria-hidden="true" />
-                </template>
-              </NInput>
-            </template>
-          </template>
-
-          <template v-if="item.event === 'startFlow'">
-            <NInput v-model:value="item.value" style="display: none" readonly></NInput>
-            <NInput
-              v-model:value="item.flowName"
-              placeholder="选择启动业务"
-              style="width: 250px; cursor: pointer"
-              readonly
-              @click="selectStartFlow('stepFirstSubmitOpinion', index)"
+            <div
+              style="display: flex; flex-wrap: wrap; align-items: center; margin-left: 20px; margin-top: 10px; gap: 5px"
             >
-              <template #suffix>
-                <Icon icon="ant-design:play-circle-outlined" aria-hidden="true" />
-                <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectStartFlow('stepFirstSubmitOpinion', index)" aria-hidden="true" />
-              </template>
-            </NInput>
-            <NSelect
-              v-model:value="item.example"
-              placeholder="新建业务实例份数"
-              :options="exampleOptions"
-              clearable
-              style="width: 400px"
-            />
-            <template v-if="item.example === '2'">
+              <!-- 使用flex布局 - 【对齐旧tr】 -->
               <NSelect
-                v-model:value="item.addStepId"
-                :options="publicAttStepList"
-                placeholder="请选择步骤"
+                v-model:value="item.event"
+                :options="stepAppendEvents"
+                placeholder="选择事件"
                 style="width: 150px"
                 clearable
                 filterable
                 :filter-option="filterOption"
+                @update:value="(val: string) => setStepAssignBtnAppendEventsValue('stepFirstSubmitOpinion', val, index)"
               />
-            </template>
-            <NCheckbox
-              :checked="item.startLabel"
-              @update:checked="() => setStartLabel('stepFirstSubmitOpinion', index)"
-              style="margin-top: 5px"
-            >
-              启动关联标签
-            </NCheckbox>
-            <template v-if="item.startLabel">
-              <NSelect
-                v-model:value="item.relationStep"
-                :options="publicAttStepList"
-                placeholder="生效步骤"
-                style="width: 150px"
-                clearable
-                filterable
-                :filter-option="filterOption"
-              />
-              <NSelect
-                v-model:value="item.relationType"
-                :options="relationTypeOptions"
-                placeholder="关联类型"
-                style="width: 150px"
-                clearable
-                filterable
-                :filter-option="filterOption"
-              />
-              <template v-if="item.relationType === '1'">
-                <NInput
-                  v-model:value="item.copywriting"
-                  placeholder="输入文案"
-                  style="width: 120px"
-                />
+
+              <template v-if="item.event === 'sendMsg' || item.event === 'copyTo'">
                 <NSelect
-                  v-model:value="item.styleType"
-                  :options="styleOptions"
-                  placeholder="选择样式"
-                  style="width: 100px"
-                  clearable
-                  filterable
-                  :filter-option="filterOption"
-                />
-                <NSelect
-                  v-model:value="item.position"
-                  :options="positionOptions"
-                  placeholder="选择位置"
-                  style="width: 100px"
-                  clearable
-                  filterable
-                  :filter-option="filterOption"
-                />
-              </template>
-              <template v-if="item.relationType === '2'">
-                <NInput
-                  v-model:value="item.copywriting"
-                  placeholder="按钮名称"
-                  style="width: 120px"
-                />
-                <NCheckbox
-                  :checked="item.isFold"
-                  @update:checked="() => setFold('stepFirstSubmitOpinion', index)"
-                  style="margin-top: 5px"
-                >
-                  是否折叠
-                </NCheckbox>
-              </template>
-              <NCheckbox
-                :checked="item.isFlowBack"
-                @update:checked="() => setFlowBack('stepFirstSubmitOpinion', index)"
-                style="margin-top: 5px"
-              >
-                被启动业务是否显示标签
-              </NCheckbox>
-              <template v-if="item.isFlowBack">
-                <NSelect
-                  v-model:value="item.showType"
-                  :options="relationTypeOptions"
-                  placeholder="显示类型"
+                  v-model:value="item.target"
+                  :options="targetOptions"
+                  placeholder="选择目标"
                   style="width: 150px"
                   clearable
                   filterable
                   :filter-option="filterOption"
+                  @update:value="() => updateTargetValue('stepFirstSubmitOpinion', index)"
                 />
-                <NInput
-                  v-model:value="item.showName"
-                  placeholder="名称"
-                  style="width: 100px"
-                />
-                <NSelect
-                  v-if="item.showType === '1'"
-                  v-model:value="item.showPosition"
-                  :options="positionOptions"
-                  placeholder="选择位置"
-                  style="width: 100px"
-                  clearable
-                  filterable
-                  :filter-option="filterOption"
-                />
+                <template v-if="item.target === 'stepUser'">
+                  <NSelect
+                    v-model:value="item.value"
+                    :options="publicAttStepList"
+                    placeholder="请选择步骤"
+                    style="width: 150px"
+                    clearable
+                    filterable
+                    :filter-option="filterOption"
+                  />
+                </template>
+                <template v-else-if="item.target === 'assignUser'">
+                  <NInput
+                    v-model:value="item.value"
+                    placeholder="请选择用户"
+                    style="width: 500px; cursor: pointer"
+                    readonly
+                    @click="selectAssignUser('stepFirstSubmitOpinion-assignUser', index)"
+                  >
+                    <template #suffix>
+                      <Icon icon="ph:user" aria-hidden="true" />
+                      <Icon
+                        icon="ant-design:plus-circle-outlined"
+                        aria-hidden="true"
+                        @click.stop="selectAssignUser('stepFirstSubmitOpinion-assignUser', index)"
+                      />
+                    </template>
+                  </NInput>
+                </template>
               </template>
-            </template>
-          </template>
 
-          <Icon icon="ant-design:plus-circle-outlined" theme="twoTone" style="margin-left: 5px; cursor: pointer; font-size: 18px" @click="copyStepAppendFun('stepFirstSubmitOpinion', index)" aria-hidden="true" />
-          <Icon
-            v-if="stepFirstSubmitOpinionList.length > 1" aria-hidden="true"
-            icon="ant-design:minus-circle-outlined"
-            theme="twoTone"
-            style="margin-left: 5px; cursor: pointer; font-size: 18px; color: #f56c6c"
-            @click="deleteStepAppendFun('stepFirstSubmitOpinion', index)"
-          />
-          </div>
+              <template v-if="item.event === 'startFlow'">
+                <NInput v-model:value="item.value" style="display: none" readonly></NInput>
+                <NInput
+                  v-model:value="item.flowName"
+                  placeholder="选择启动业务"
+                  style="width: 250px; cursor: pointer"
+                  readonly
+                  @click="selectStartFlow('stepFirstSubmitOpinion', index)"
+                >
+                  <template #suffix>
+                    <Icon icon="ant-design:play-circle-outlined" aria-hidden="true" />
+                    <Icon
+                      icon="ant-design:plus-circle-outlined"
+                      aria-hidden="true"
+                      @click.stop="selectStartFlow('stepFirstSubmitOpinion', index)"
+                    />
+                  </template>
+                </NInput>
+                <NSelect
+                  v-model:value="item.example"
+                  placeholder="新建业务实例份数"
+                  :options="exampleOptions"
+                  clearable
+                  style="width: 400px"
+                />
+                <template v-if="item.example === '2'">
+                  <NSelect
+                    v-model:value="item.addStepId"
+                    :options="publicAttStepList"
+                    placeholder="请选择步骤"
+                    style="width: 150px"
+                    clearable
+                    filterable
+                    :filter-option="filterOption"
+                  />
+                </template>
+                <NCheckbox
+                  :checked="item.startLabel"
+                  style="margin-top: 5px"
+                  @update:checked="() => setStartLabel('stepFirstSubmitOpinion', index)"
+                >
+                  启动关联标签
+                </NCheckbox>
+                <template v-if="item.startLabel">
+                  <NSelect
+                    v-model:value="item.relationStep"
+                    :options="publicAttStepList"
+                    placeholder="生效步骤"
+                    style="width: 150px"
+                    clearable
+                    filterable
+                    :filter-option="filterOption"
+                  />
+                  <NSelect
+                    v-model:value="item.relationType"
+                    :options="relationTypeOptions"
+                    placeholder="关联类型"
+                    style="width: 150px"
+                    clearable
+                    filterable
+                    :filter-option="filterOption"
+                  />
+                  <template v-if="item.relationType === '1'">
+                    <NInput v-model:value="item.copywriting" placeholder="输入文案" style="width: 120px" />
+                    <NSelect
+                      v-model:value="item.styleType"
+                      :options="styleOptions"
+                      placeholder="选择样式"
+                      style="width: 100px"
+                      clearable
+                      filterable
+                      :filter-option="filterOption"
+                    />
+                    <NSelect
+                      v-model:value="item.position"
+                      :options="positionOptions"
+                      placeholder="选择位置"
+                      style="width: 100px"
+                      clearable
+                      filterable
+                      :filter-option="filterOption"
+                    />
+                  </template>
+                  <template v-if="item.relationType === '2'">
+                    <NInput v-model:value="item.copywriting" placeholder="按钮名称" style="width: 120px" />
+                    <NCheckbox
+                      :checked="item.isFold"
+                      style="margin-top: 5px"
+                      @update:checked="() => setFold('stepFirstSubmitOpinion', index)"
+                    >
+                      是否折叠
+                    </NCheckbox>
+                  </template>
+                  <NCheckbox
+                    :checked="item.isFlowBack"
+                    style="margin-top: 5px"
+                    @update:checked="() => setFlowBack('stepFirstSubmitOpinion', index)"
+                  >
+                    被启动业务是否显示标签
+                  </NCheckbox>
+                  <template v-if="item.isFlowBack">
+                    <NSelect
+                      v-model:value="item.showType"
+                      :options="relationTypeOptions"
+                      placeholder="显示类型"
+                      style="width: 150px"
+                      clearable
+                      filterable
+                      :filter-option="filterOption"
+                    />
+                    <NInput v-model:value="item.showName" placeholder="名称" style="width: 100px" />
+                    <NSelect
+                      v-if="item.showType === '1'"
+                      v-model:value="item.showPosition"
+                      :options="positionOptions"
+                      placeholder="选择位置"
+                      style="width: 100px"
+                      clearable
+                      filterable
+                      :filter-option="filterOption"
+                    />
+                  </template>
+                </template>
+              </template>
+
+              <Icon
+                icon="ant-design:plus-circle-outlined"
+                theme="twoTone"
+                style="margin-left: 5px; cursor: pointer; font-size: 18px"
+                aria-hidden="true"
+                @click="copyStepAppendFun('stepFirstSubmitOpinion', index)"
+              />
+              <Icon
+                v-if="stepFirstSubmitOpinionList.length > 1"
+                aria-hidden="true"
+                icon="ant-design:minus-circle-outlined"
+                theme="twoTone"
+                style="margin-left: 5px; cursor: pointer; font-size: 18px; color: #f56c6c"
+                @click="deleteStepAppendFun('stepFirstSubmitOpinion', index)"
+              />
+            </div>
           </template>
         </div>
       </NFormItem>
     </NForm>
 
     <!-- 用户选择组件 -->
-    <UserSelector
-      ref="userSelectorRef"
-      @confirm="handleUserConfirm"
-    />
+    <UserSelector ref="userSelectorRef" @confirm="handleUserConfirm" />
 
     <!-- 启动流程设置组件 -->
-    <StartProcessSet
-      ref="startProcessSetRef"
-      @ok="handleStartFlowConfirm"
-    />
+    <StartProcessSet ref="startProcessSetRef" @ok="handleStartFlowConfirm" />
   </div>
 </template>
 

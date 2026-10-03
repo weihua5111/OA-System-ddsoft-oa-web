@@ -2,9 +2,9 @@
  * SystemLogo 系统Logo组件单元测试
  * @description 测试系统 Logo 组件的渲染功能
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import SystemLogo from '@/components/common/system-logo.vue';
 
 describe('SystemLogo 系统Logo组件测试', () => {

@@ -2,7 +2,7 @@
  * useCaptcha Hook 测试
  * 测试验证码获取和倒计时功能
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock @sa/hooks
 vi.mock('@sa/hooks', () => ({
@@ -21,7 +21,8 @@ vi.mock('@sa/hooks', () => ({
 }));
 
 vi.mock('@/constants/reg', () => ({
-  REG_PHONE: /^[1](([3][0-9])|([4][01456789])|([5][012356789])|([6][2567])|([7][0-8])|([8][0-9])|([9][012356789]))[0-9]{8}$/
+  REG_PHONE:
+    /^[1](([3][0-9])|([4][01456789])|([5][012356789])|([6][2567])|([7][0-8])|([8][0-9])|([9][012356789]))[0-9]{8}$/
 }));
 
 describe('useCaptcha', () => {
@@ -136,13 +137,7 @@ describe('useCaptcha', () => {
       const { useCaptcha } = await import('@/hooks/business/captcha');
       const captcha = useCaptcha();
 
-      const validPhones = [
-        '13812345678',
-        '15912345678',
-        '18812345678',
-        '19812345678',
-        '14712345678'
-      ];
+      const validPhones = ['13812345678', '15912345678', '18812345678', '19812345678', '14712345678'];
 
       validPhones.forEach(phone => {
         expect(captcha.isPhoneValid(phone)).toBe(true);

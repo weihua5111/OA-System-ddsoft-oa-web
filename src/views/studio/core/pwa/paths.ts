@@ -4,11 +4,7 @@
  */
 
 export function isApiPath(pathname: string): boolean {
-  return (
-    pathname.startsWith('/api/') ||
-    pathname.startsWith('/dev-api') ||
-    pathname.startsWith('/prod-api')
-  );
+  return pathname.startsWith('/api/') || pathname.startsWith('/dev-api') || pathname.startsWith('/prod-api');
 }
 
 export function isStaticPath(pathname: string): boolean {

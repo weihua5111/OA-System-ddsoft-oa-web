@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
 import { Icon } from '@iconify/vue';
 
 /**
@@ -52,10 +52,38 @@ const myAffairs = [
 const affairStats = computed(() => {
   const list = myAffairs;
   return [
-    { key: 'all', label: '全部办件', count: list.length, icon: 'mdi:file-document-multiple-outline', color: '#2563eb', bg: '#eff6ff' },
-    { key: 'processing', label: '办理中', count: list.filter(a => a.status === 'processing').length, icon: 'mdi:progress-clock', color: '#d97706', bg: '#fffbeb' },
-    { key: 'approved', label: '已受理', count: list.filter(a => a.status === 'approved').length, icon: 'mdi:clipboard-check-outline', color: '#0891b2', bg: '#ecfeff' },
-    { key: 'finished', label: '已办结', count: list.filter(a => a.status === 'finished').length, icon: 'mdi:check-circle-outline', color: '#059669', bg: '#ecfdf5' }
+    {
+      key: 'all',
+      label: '全部办件',
+      count: list.length,
+      icon: 'mdi:file-document-multiple-outline',
+      color: '#2563eb',
+      bg: '#eff6ff'
+    },
+    {
+      key: 'processing',
+      label: '办理中',
+      count: list.filter(a => a.status === 'processing').length,
+      icon: 'mdi:progress-clock',
+      color: '#d97706',
+      bg: '#fffbeb'
+    },
+    {
+      key: 'approved',
+      label: '已受理',
+      count: list.filter(a => a.status === 'approved').length,
+      icon: 'mdi:clipboard-check-outline',
+      color: '#0891b2',
+      bg: '#ecfeff'
+    },
+    {
+      key: 'finished',
+      label: '已办结',
+      count: list.filter(a => a.status === 'finished').length,
+      icon: 'mdi:check-circle-outline',
+      color: '#059669',
+      bg: '#ecfdf5'
+    }
   ];
 });
 
@@ -123,15 +151,18 @@ function handleViewAffair(title: string) {
             v-for="a in myAffairs"
             :key="a.no"
             class="ap-affair-item"
+            role="button"
+            tabindex="0"
             @click="handleViewAffair(a.title)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="ap-affair-info">
               <div class="ap-affair-title-row">
                 <span class="ap-affair-title">{{ a.title }}</span>
-                <span
-                  class="ap-affair-status"
-                  :class="'ap-status-' + a.status"
-                >{{ a.status === 'processing' ? '办理中' : a.status === 'approved' ? '已受理' : '已办结' }}</span>
+                <span class="ap-affair-status" :class="'ap-status-' + a.status">
+                  {{ a.status === 'processing' ? '办理中' : a.status === 'approved' ? '已受理' : '已办结' }}
+                </span>
               </div>
               <div class="ap-affair-meta">
                 <span>受理编号：{{ a.no }}</span>
@@ -205,10 +236,29 @@ function handleViewAffair(title: string) {
   justify-content: center;
   flex-shrink: 0;
 }
-.ap-query-info { display: flex; flex-direction: column; gap: 3px; flex-shrink: 0; }
-.ap-query-info b { font-size: 15px; font-weight: 700; color: #1f2937; }
-.ap-query-info i { font-style: normal; font-size: 12px; color: #9ca3af; }
-.ap-query-form { flex: 1; min-width: 0; display: flex; gap: 10px; justify-content: flex-end; }
+.ap-query-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.ap-query-info b {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1f2937;
+}
+.ap-query-info i {
+  font-style: normal;
+  font-size: 12px;
+  color: #9ca3af;
+}
+.ap-query-form {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
 .ap-query-input {
   flex: 1;
   max-width: 380px;
@@ -220,9 +270,19 @@ function handleViewAffair(title: string) {
   color: #1f2937;
   outline: none;
   background: #f9fafb;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
-.ap-query-input:focus { border-color: #2563eb; background: rgb(var(--container-bg-color)); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+.ap-query-input:focus {
+  border-color: #2563eb;
+  background: rgb(var(--container-bg-color));
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
 .ap-query-btn {
   display: inline-flex;
   align-items: center;
@@ -237,9 +297,17 @@ function handleViewAffair(title: string) {
   background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
   cursor: pointer;
   flex-shrink: 0;
-  transition: transform 0.18s, opacity 0.18s, background-color 0.18s, border-color 0.18s, color 0.18s, box-shadow 0.18s;
+  transition:
+    transform 0.18s,
+    opacity 0.18s,
+    background-color 0.18s,
+    border-color 0.18s,
+    color 0.18s,
+    box-shadow 0.18s;
 }
-.ap-query-btn:hover { box-shadow: 0 6px 14px rgba(37, 99, 235, 0.3); }
+.ap-query-btn:hover {
+  box-shadow: 0 6px 14px rgba(37, 99, 235, 0.3);
+}
 
 /* 办件状态统计 */
 .ap-affair-stats {
@@ -256,9 +324,18 @@ function handleViewAffair(title: string) {
   border: 1px solid #eef0f4;
   border-radius: 16px;
   padding: 16px 18px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
-.ap-affair-stat:hover { box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08); transform: translateY(-2px); }
+.ap-affair-stat:hover {
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+  transform: translateY(-2px);
+}
 .ap-affair-stat-icon {
   width: 44px;
   height: 44px;
@@ -268,8 +345,16 @@ function handleViewAffair(title: string) {
   justify-content: center;
   flex-shrink: 0;
 }
-.ap-affair-stat-num { font-size: 22px; font-weight: 800; color: #111827; line-height: 1.2; }
-.ap-affair-stat-label { font-size: 12px; color: #9ca3af; }
+.ap-affair-stat-num {
+  font-size: 22px;
+  font-weight: 800;
+  color: #111827;
+  line-height: 1.2;
+}
+.ap-affair-stat-label {
+  font-size: 12px;
+  color: #9ca3af;
+}
 
 /* 我的办件列表 */
 .ap-affair-list {
@@ -286,12 +371,35 @@ function handleViewAffair(title: string) {
   border-radius: 14px;
   padding: 18px 20px;
   cursor: pointer;
-  transition: transform 0.18s, opacity 0.18s, background-color 0.18s, border-color 0.18s, color 0.18s, box-shadow 0.18s;
+  transition:
+    transform 0.18s,
+    opacity 0.18s,
+    background-color 0.18s,
+    border-color 0.18s,
+    color 0.18s,
+    box-shadow 0.18s;
 }
-.ap-affair-item:hover { border-color: #2563eb; box-shadow: 0 8px 20px rgba(15, 23, 42, 0.07); }
-.ap-affair-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-.ap-affair-title-row { display: flex; align-items: center; gap: 12px; }
-.ap-affair-title { font-size: 14px; font-weight: 700; color: #1f2937; }
+.ap-affair-item:hover {
+  border-color: #2563eb;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.07);
+}
+.ap-affair-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ap-affair-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ap-affair-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1f2937;
+}
 .ap-affair-status {
   font-size: 11px;
   font-weight: 600;
@@ -299,28 +407,81 @@ function handleViewAffair(title: string) {
   padding: 3px 10px;
   flex-shrink: 0;
 }
-.ap-status-processing { color: #d97706; background: #fffbeb; }
-.ap-status-approved { color: #0891b2; background: #ecfeff; }
-.ap-status-finished { color: #059669; background: #ecfdf5; }
-.ap-affair-meta { display: flex; gap: 18px; font-size: 12px; color: #9ca3af; flex-wrap: wrap; }
-.ap-affair-progress { display: flex; align-items: center; gap: 12px; max-width: 420px; }
-.ap-affair-progress-track { flex: 1; height: 6px; border-radius: 999px; background: #f0f1f4; overflow: hidden; }
-.ap-affair-progress-bar { height: 100%; border-radius: 999px; transition: width 0.5s; }
-.ap-progress-processing { background: linear-gradient(90deg, #fbbf24, #d97706); }
-.ap-progress-approved { background: linear-gradient(90deg, #22d3ee, #0891b2); }
-.ap-progress-finished { background: linear-gradient(90deg, #34d399, #059669); }
-.ap-affair-progress-num { font-size: 12px; font-weight: 600; color: #6b7280; flex-shrink: 0; }
-.ap-affair-arrow { color: #d1d5db; flex-shrink: 0; }
+.ap-status-processing {
+  color: #d97706;
+  background: #fffbeb;
+}
+.ap-status-approved {
+  color: #0891b2;
+  background: #ecfeff;
+}
+.ap-status-finished {
+  color: #059669;
+  background: #ecfdf5;
+}
+.ap-affair-meta {
+  display: flex;
+  gap: 18px;
+  font-size: 12px;
+  color: #9ca3af;
+  flex-wrap: wrap;
+}
+.ap-affair-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 420px;
+}
+.ap-affair-progress-track {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: #f0f1f4;
+  overflow: hidden;
+}
+.ap-affair-progress-bar {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.5s;
+}
+.ap-progress-processing {
+  background: linear-gradient(90deg, #fbbf24, #d97706);
+}
+.ap-progress-approved {
+  background: linear-gradient(90deg, #22d3ee, #0891b2);
+}
+.ap-progress-finished {
+  background: linear-gradient(90deg, #34d399, #059669);
+}
+.ap-affair-progress-num {
+  font-size: 12px;
+  font-weight: 600;
+  color: #6b7280;
+  flex-shrink: 0;
+}
+.ap-affair-arrow {
+  color: #d1d5db;
+  flex-shrink: 0;
+}
 
 /* ============================================================
  * 响应式
  * ============================================================ */
 @media (max-width: 1080px) {
-  .ap-affair-stats { grid-template-columns: repeat(2, 1fr); }
+  .ap-affair-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 @media (max-width: 720px) {
-  .ap-affair-stats { grid-template-columns: 1fr; }
-  .ap-query-card { flex-wrap: wrap; }
-  .ap-query-form { width: 100%; justify-content: stretch; }
+  .ap-affair-stats {
+    grid-template-columns: 1fr;
+  }
+  .ap-query-card {
+    flex-wrap: wrap;
+  }
+  .ap-query-form {
+    width: 100%;
+    justify-content: stretch;
+  }
 }
 </style>

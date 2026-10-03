@@ -4,19 +4,19 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/library', () => ({
   fetchDocumentList: vi.fn(),
   fetchDocumentDetail: vi.fn(),
   uploadDocument: vi.fn(),
-  deleteDocument: vi.fn(),
+  deleteDocument: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/library/document', name: 'librarydocument', component: { template: '<div>Document</div>' } },
+  { path: '/library/document', name: 'librarydocument', component: { template: '<div>Document</div>' } }
 ];
 
 const mockDocumentList = {
@@ -31,7 +31,7 @@ const mockDocumentList = {
         category: '技术',
         author: '张三',
         downloadCount: 100,
-        createTime: '2024-01-15 10:00:00',
+        createTime: '2024-01-15 10:00:00'
       },
       {
         id: '2',
@@ -41,11 +41,11 @@ const mockDocumentList = {
         category: '产品',
         author: '李四',
         downloadCount: 50,
-        createTime: '2024-01-10 10:00:00',
-      },
+        createTime: '2024-01-10 10:00:00'
+      }
     ],
-    total: 2,
-  },
+    total: 2
+  }
 };
 
 describe('Library Document - 页面加载测试', () => {
@@ -69,7 +69,7 @@ describe('Library Document - 页面加载测试', () => {
     const { fetchDocumentList } = await import('@/service/api/library');
     (fetchDocumentList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [], total: 0 },
+      data: { list: [], total: 0 }
     });
 
     const result = await fetchDocumentList({});
@@ -128,7 +128,7 @@ describe('Library Document - 数据格式化测试', () => {
         pdf: 'pdf',
         docx: 'word',
         xlsx: 'excel',
-        pptx: 'ppt',
+        pptx: 'ppt'
       };
       return map[fileType] || 'file';
     };
@@ -139,11 +139,7 @@ describe('Library Document - 数据格式化测试', () => {
 
 describe('Library Document - 搜索功能测试', () => {
   it('应正确按标题搜索', () => {
-    const documents = [
-      { title: '技术文档' },
-      { title: '产品手册' },
-      { title: '技术规范' },
-    ];
+    const documents = [{ title: '技术文档' }, { title: '产品手册' }, { title: '技术规范' }];
     const filtered = documents.filter(d => d.title.includes('技术'));
     expect(filtered).toHaveLength(2);
   });

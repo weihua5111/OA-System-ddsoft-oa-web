@@ -19,11 +19,7 @@ export function pickDominantAxis(dx: number, dy: number): MoveAxis {
 /**
  * 按轴向归零另一分量。axis 为 null 时原样返回（未钉轴前透传）。
  */
-export function constrainMoveDelta(
-  dx: number,
-  dy: number,
-  axis: MoveAxis | null
-): { dx: number; dy: number } {
+export function constrainMoveDelta(dx: number, dy: number, axis: MoveAxis | null): { dx: number; dy: number } {
   if (axis === 'x') return { dx, dy: 0 };
   if (axis === 'y') return { dx: 0, dy };
   return { dx, dy };

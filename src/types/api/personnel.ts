@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 人员管理类型定义
  * FlowEngine - 员工档案 / 薪资管理 / 合同管理
  * @author chenweihua

@@ -1,6 +1,6 @@
-﻿/** 轮播图管理 API，行为与旧轮播图模块保持一致。 */
+/** 轮播图管理 API，行为与旧轮播图模块保持一致。 */
 import { request } from '@/service/request';
-import { uploadFile, type FileInfo } from '@/service/api/system/personal-setting';
+import { type FileInfo, uploadFile } from '@/service/api/system/personal-setting';
 import type { CarouselSaveParams, HomeCarousel } from '@/types/api/carousel';
 
 const BASE_URL = '/carousel';
@@ -73,11 +73,13 @@ function toCarouselData(data: CarouselSaveParams & Partial<CarouselDetail>) {
 }
 
 export async function fetchAllCarousels(params: CarouselQuery = {}) {
-  const result = await unwrap(request<CarouselDetail[]>({
-    url: `${BASE_URL}/list`,
-    method: 'get',
-    params: { name: params.name || params.title, status: params.status }
-  }));
+  const result = await unwrap(
+    request<CarouselDetail[]>({
+      url: `${BASE_URL}/list`,
+      method: 'get',
+      params: { name: params.name || params.title, status: params.status }
+    })
+  );
   return (result || []).map(normalizeCarousel);
 }
 
@@ -107,11 +109,13 @@ export function createCarousel(data: CarouselSaveParams & Partial<CarouselDetail
 export const addCarousel = createCarousel;
 
 export async function updateCarousel(id: string | number, data: CarouselSaveParams & Partial<CarouselDetail>) {
-  await unwrap(request<void>({
-    url: `${BASE_URL}/update`,
-    method: 'put',
-    data: { ...toCarouselData(data), id }
-  }));
+  await unwrap(
+    request<void>({
+      url: `${BASE_URL}/update`,
+      method: 'put',
+      data: { ...toCarouselData(data), id }
+    })
+  );
 }
 
 export function saveCarousel(data: CarouselSaveParams & Partial<CarouselDetail>) {
@@ -139,7 +143,7 @@ export async function uploadCarouselImage(file: File) {
   const fileInfo: FileInfo | undefined = Array.isArray(uploaded)
     ? uploaded[0]
     : uploaded && typeof uploaded === 'object' && 'fileHref' in uploaded
-      ? uploaded as FileInfo
+      ? (uploaded as FileInfo)
       : undefined;
   if (!fileInfo?.fileHref) throw new Error('统一附件服务未返回文件地址');
   const url = fileInfo.fileHref.startsWith('/') ? fileInfo.fileHref : `/${fileInfo.fileHref}`;
@@ -163,11 +167,13 @@ export async function deleteCarouselImage(id: string | number) {
 }
 
 export async function sortCarouselImages(carouselId: string | number, imageIds: Array<string | number>) {
-  await unwrap(request<void>({
-    url: `${BASE_URL}/image/sort`,
-    method: 'put',
-    data: { carouselId, imageIds }
-  }));
+  await unwrap(
+    request<void>({
+      url: `${BASE_URL}/image/sort`,
+      method: 'put',
+      data: { carouselId, imageIds }
+    })
+  );
 }
 
 export function batchUpdateSortOrder() {

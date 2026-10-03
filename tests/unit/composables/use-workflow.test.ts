@@ -3,7 +3,7 @@
  * 测试 src/composables/useWorkflow.ts 中的工作流管理功能
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * ==================== 类型定义 ====================
@@ -399,10 +399,7 @@ describe('useWorkflow 工作流测试', () => {
       mockFetchDefinitionList.mockResolvedValue({ data: { list: [{ id: '1' }] } });
 
       const workflow = useWorkflow();
-      await Promise.all([
-        workflow.loadDefinitions(),
-        workflow.loadDefinitions()
-      ]);
+      await Promise.all([workflow.loadDefinitions(), workflow.loadDefinitions()]);
 
       expect(mockFetchDefinitionList).toHaveBeenCalledTimes(2);
     });

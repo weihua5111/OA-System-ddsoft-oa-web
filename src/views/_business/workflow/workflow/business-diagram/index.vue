@@ -14,19 +14,29 @@
  * - 保存: 编辑器 -> BPMN XML -> bpmnXmlToFlowableJson -> Flowable JSON
  */
 import { defineOptions } from 'vue';
+import { h, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ref, onMounted, h } from 'vue';
-import { NCard, NButton, NSpace, NAlert, NSpin, NModal, NInput, NForm, NFormItem, useMessage, useDialog, NGrid, NGi, NSwitch } from 'naive-ui';
-
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NModal,
+  NSpace,
+  NSpin,
+  NSwitch,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import { fetchDeployModel, fetchModelDetail } from '@/service/api/workflow/model';
+import { type FlowableEditorJson, fetchModelEditorJson, fetchSaveModelEditorJson } from '@/service/api/workflow/model';
 import Icon from '@/components/common/Icon.vue';
 import BpmnEditor from '@/components/workflow/BpmnEditor.vue';
-import { fetchModelDetail, fetchDeployModel } from '@/service/api/workflow/model';
-import {
-  fetchModelEditorJson,
-  fetchSaveModelEditorJson,
-  type FlowableEditorJson
-} from '@/service/api/workflow/model';
-import { flowableJsonToBpmnXml, bpmnXmlToFlowableJson } from '@/components/workflow/utils';
+import { bpmnXmlToFlowableJson, flowableJsonToBpmnXml } from '@/components/workflow/utils';
 
 defineOptions({ name: 'BusinessDiagram' });
 
@@ -38,10 +48,10 @@ const dialog = useDialog();
 // ==================== 状态 ====================
 
 /** 流程定义ID（也作为模型ID使用） */
-const definitionId = ref(route.query.definitionId as string || '');
+const definitionId = ref((route.query.definitionId as string) || '');
 
 /** 流程名称 */
-const processName = ref(route.query.name as string || '新流程');
+const processName = ref((route.query.name as string) || '新流程');
 
 /** 加载状态 */
 const loading = ref(false);
@@ -135,10 +145,7 @@ async function initializeData() {
   loading.value = true;
   try {
     // 1. 并行加载流程详情和Flowable编辑器JSON
-    const [detailData, editorJsonData] = await Promise.all([
-      loadProcessDetail(),
-      loadFlowableEditorJson()
-    ]);
+    const [detailData, editorJsonData] = await Promise.all([loadProcessDetail(), loadFlowableEditorJson()]);
 
     // 2. 如果有Flowable编辑器JSON，则转换为BPMN XML
     if (editorJsonData && editorJsonData.model) {
@@ -287,10 +294,12 @@ async function confirmAndDeploy() {
     content: () =>
       h('div', {}, [
         h('p', { style: { marginBottom: '8px' } }, `即将为流程「${processName.value}」创建新版本：`),
-        h('p', { style: { marginLeft: '16px', color: '#999', fontSize: '14px' } },
-          `v${currentVersion} → v${newVersion}`),
-        h('p', { style: { marginTop: '12px', color: '#e6a23c' } },
-          '发布后，旧版本流程实例不受影响。')
+        h(
+          'p',
+          { style: { marginLeft: '16px', color: '#999', fontSize: '14px' } },
+          `v${currentVersion} → v${newVersion}`
+        ),
+        h('p', { style: { marginTop: '12px', color: '#e6a23c' } }, '发布后，旧版本流程实例不受影响。')
       ]),
     positiveText: '确认部署',
     negativeText: '取消',
@@ -373,7 +382,7 @@ onMounted(() => {
     <NCard size="small" class="toolbar" :bordered="false">
       <div class="toolbar-content">
         <div class="toolbar-left">
-          <NButton quaternary @click="handleBack" :aria-label="$t('common.ariaLabel.back')">
+          <NButton quaternary :aria-label="$t('common.ariaLabel.back')" @click="handleBack">
             <template #icon>
               <Icon icon="material-symbols:arrow-back" aria-hidden="true" />
             </template>
@@ -415,13 +424,13 @@ onMounted(() => {
     </NCard>
 
     <!-- 提示信息 -->
-    <NAlert type="info" :show-icon="true" class="info-alert" v-if="definitionId">
-      <template #header>
-        业务图编辑器说明
-      </template>
+    <NAlert v-if="definitionId" type="info" :show-icon="true" class="info-alert">
+      <template #header>业务图编辑器说明</template>
       <div class="alert-content">
         <p>使用业务图编辑器设计流程图，包括开始事件、结束事件、用户任务、排他网关、并行网关等BPMN元素。</p>
-        <p class="tip">拖拽左侧工具栏的元素到画布中设计流程，右侧属性面板可设置节点属性。保存后点击"部署"使流程生效。</p>
+        <p class="tip">
+          拖拽左侧工具栏的元素到画布中设计流程，右侧属性面板可设置节点属性。保存后点击"部署"使流程生效。
+        </p>
       </div>
     </NAlert>
 
@@ -447,9 +456,7 @@ onMounted(() => {
               <Icon icon="material-symbols:warning" :size="48" class="empty-icon" aria-hidden="true" />
               <p class="empty-text">缺少流程定义ID</p>
               <p class="empty-tip">请从流程定义列表进入业务图编辑器</p>
-              <NButton type="primary" @click="handleBack">
-                返回流程定义列表
-              </NButton>
+              <NButton type="primary" @click="handleBack">返回流程定义列表</NButton>
             </div>
           </template>
           <!-- 加载中状态 -->

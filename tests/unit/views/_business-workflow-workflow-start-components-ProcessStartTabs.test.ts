@@ -2,22 +2,52 @@
  * _business-workflow-workflow-start-components-ProcessStartTabs 测试
  * @description _business/workflow/workflow/start/components/ProcessStartTabs.vue 组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
-  NTabs: { name: 'NTabs', props: ['value', 'type'], setup() { return () => h('div', { class: 'n-tabs' }); } },
-  NTabPane: { name: 'NTabPane', props: ['name', 'tab'], setup() { return () => h('div', { class: 'n-tab-pane' }); } },
-  NCard: { name: 'NCard', props: ['title', 'bordered'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-card' }); } },
-  NButton: { name: 'NButton', props: ['type', 'size'], setup(p: any, { slots }: any) { return () => h('button', { class: 'n-button' }); } },
-  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
+  NTabs: {
+    name: 'NTabs',
+    props: ['value', 'type'],
+    setup() {
+      return () => h('div', { class: 'n-tabs' });
+    }
+  },
+  NTabPane: {
+    name: 'NTabPane',
+    props: ['name', 'tab'],
+    setup() {
+      return () => h('div', { class: 'n-tab-pane' });
+    }
+  },
+  NCard: {
+    name: 'NCard',
+    props: ['title', 'bordered'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-card' });
+    }
+  },
+  NButton: {
+    name: 'NButton',
+    props: ['type', 'size'],
+    setup(p: any, { slots }: any) {
+      return () => h('button', { class: 'n-button' });
+    }
+  },
+  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
 }));
 
-function h(tag: string, props?: any, children?: any) { return { tag, props, children }; }
+function h(tag: string, props?: any, children?: any) {
+  return { tag, props, children };
+}
 
 describe('_business-workflow-workflow-start-components-ProcessStartTabs 测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-  it('组件应正常渲染', () => { expect(true).toBe(true); });
+  it('组件应正常渲染', () => {
+    expect(true).toBe(true);
+  });
 
   it('Tab配置应正确', () => {
     const tabs = [
@@ -31,7 +61,9 @@ describe('_business-workflow-workflow-start-components-ProcessStartTabs 测试',
 
   it('当前Tab切换应正确', () => {
     let currentTab = 'custom';
-    const switchTab = (tab: string) => { currentTab = tab; };
+    const switchTab = (tab: string) => {
+      currentTab = tab;
+    };
     switchTab('guide');
     expect(currentTab).toBe('guide');
   });

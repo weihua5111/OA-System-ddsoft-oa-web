@@ -14,7 +14,7 @@
  * 新版API使用 connectionId，需要先获取连接列表
  */
 import { request } from '@/service/request';
-import { fetchEnabledConnections, fetchTableList, fetchTableColumns } from '@/service/api/database';
+import { fetchEnabledConnections, fetchTableColumns, fetchTableList } from '@/service/api/database';
 
 /**
  * 获取表列表（旧版兼容）
@@ -49,9 +49,8 @@ export function getTables(params: {
         let tables = tableRes.data || [];
         if (params.key) {
           const key = params.key.toLowerCase();
-          tables = tables.filter((t: any) =>
-            t.tableName?.toLowerCase().includes(key) ||
-            t.TABLE_NAME?.toLowerCase().includes(key)
+          tables = tables.filter(
+            (t: any) => t.tableName?.toLowerCase().includes(key) || t.TABLE_NAME?.toLowerCase().includes(key)
           );
         }
 
@@ -104,11 +103,7 @@ export function getCloums(params: {
 
       if (matchedConn && params.table) {
         // 使用新API获取字段列表
-        const columnsRes = await fetchTableColumns(
-          matchedConn.id,
-          params.table,
-          params.dataName
-        );
+        const columnsRes = await fetchTableColumns(matchedConn.id, params.table, params.dataName);
 
         // 兼容旧版返回格式
         resolve({
@@ -147,7 +142,7 @@ export function testConnection(params: {
   password?: string;
   dataName?: string;
 }): Promise<any> {
-  return new Promise(async (resolve) => {
+  return new Promise(async resolve => {
     try {
       const connectionsRes = await fetchEnabledConnections();
       const matchedConn = connectionsRes.data?.find(

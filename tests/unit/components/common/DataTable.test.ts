@@ -2,8 +2,9 @@
  * DataTable 组件单元测试
  * @description 数据表格组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/store/modules/theme', () => ({
   useThemeStore: () => ({
@@ -32,33 +33,36 @@ describe('DataTable 组件测试', () => {
   ];
 
   const createWrapper = (props = {}) => {
-    return mount({
-      props: {
-        rowKey: 'name',
-        ...props
-      },
-      setup(props: any) {
-        const table = {
-          bordered: false,
-          bottomBordered: true,
-          singleColumn: false,
-          singleLine: false,
-          size: 'small',
-          striped: false
-        };
-        return { table };
-      },
-      template: `<div class="data-table-wrapper">
+    return mount(
+      {
+        props: {
+          rowKey: 'name',
+          ...props
+        },
+        setup(props: any) {
+          const table = {
+            bordered: false,
+            bottomBordered: true,
+            singleColumn: false,
+            singleLine: false,
+            size: 'small',
+            striped: false
+          };
+          return { table };
+        },
+        template: `<div class="data-table-wrapper">
         <table :bordered="table.bordered" :bottom-bordered="table.bottomBordered" :size="table.size" :striped="table.striped">
           <tr v-for="row in rows" :key="row.name"><td>{{ row.name }}</td></tr>
         </table>
       </div>`,
-      data() {
-        return { rows: mockData };
+        data() {
+          return { rows: mockData };
+        }
+      },
+      {
+        props: { rowKey: 'name' }
       }
-    }, {
-      props: { rowKey: 'name' }
-    });
+    );
   };
 
   beforeEach(() => {

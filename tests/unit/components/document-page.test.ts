@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { mount, flushPromises } from '@vue/test-utils'
-import { ref, nextTick } from 'vue'
-import DocumentPageVue from '@/views/file-library/document/DocumentPage.vue'
+import { nextTick, ref } from 'vue';
+import { flushPromises, mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import DocumentPageVue from '@/views/file-library/document/DocumentPage.vue';
 
 // Mock naive-ui
 vi.mock('naive-ui', () => ({
@@ -31,7 +31,8 @@ vi.mock('naive-ui', () => ({
   NInput: {
     name: 'NInput',
     props: ['value', 'placeholder'],
-    template: '<input class="n-input" :value="value" :placeholder="placeholder" @input="$emit(\'update:value\', $event.target.value)" />'
+    template:
+      '<input class="n-input" :value="value" :placeholder="placeholder" @input="$emit(\'update:value\', $event.target.value)" />'
   },
   NButton: {
     name: 'NButton',
@@ -78,7 +79,7 @@ vi.mock('naive-ui', () => ({
     warning: vi.fn(),
     info: vi.fn()
   })
-}))
+}));
 
 // Mock file store
 vi.mock('@/store/modules/file', () => ({
@@ -104,7 +105,7 @@ vi.mock('@/store/modules/file', () => ({
     hideContextMenu: vi.fn(),
     needRequestFuc: vi.fn()
   })
-}))
+}));
 
 // Mock API
 vi.mock('@/service/api/file', () => ({
@@ -153,14 +154,16 @@ vi.mock('@/service/api/file', () => ({
   fetchAddFileInCommonUse: vi.fn().mockResolvedValue({ code: 0, message: '操作成功' }),
   fetchGetFileInCollect: vi.fn().mockResolvedValue({ code: 0, data: [] }),
   fetchAddFileInCollect: vi.fn().mockResolvedValue({ code: 0, message: '操作成功' }),
-  fetchGetSystemConfig: vi.fn().mockResolvedValue({ code: 0, data: [{ previewIp: '', previewPost: '', previewSource: '' }] }),
+  fetchGetSystemConfig: vi
+    .fn()
+    .mockResolvedValue({ code: 0, data: [{ previewIp: '', previewPost: '', previewSource: '' }] }),
   fetchReadShareDir: vi.fn().mockResolvedValue({ code: 0 })
-}))
+}));
 
 // Mock locales
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
-}))
+}));
 
 describe('DocumentPage 组件测试', () => {
   const createWrapper = (props = {}) => {
@@ -198,181 +201,181 @@ describe('DocumentPage 组件测试', () => {
           'show-type-cpn': { template: '<div class="show-type-cpn"></div>' }
         }
       }
-    })
-  }
+    });
+  };
 
   beforeEach(() => {
-    vi.clearAllMocks()
-  })
+    vi.clearAllMocks();
+  });
 
   afterEach(() => {
-    vi.restoreAllMocks()
-  })
+    vi.restoreAllMocks();
+  });
 
   describe('组件挂载测试', () => {
     it('应该正确挂载组件', () => {
-      const wrapper = createWrapper()
-      expect(wrapper.exists()).toBe(true)
-      expect(wrapper.find('.n-el').exists()).toBe(true)
-    })
+      const wrapper = createWrapper();
+      expect(wrapper.exists()).toBe(true);
+      expect(wrapper.find('.n-el').exists()).toBe(true);
+    });
 
     it('默认 fileId 为 -1', () => {
-      const wrapper = createWrapper()
-      expect(wrapper.props('fileId')).toBe('-1')
-    })
+      const wrapper = createWrapper();
+      expect(wrapper.props('fileId')).toBe('-1');
+    });
 
     it('fileId 为空字符串时显示侧边栏', () => {
-      const wrapper = createWrapper({ fileId: '' })
-      expect(wrapper.props('fileId')).toBe('')
-    })
+      const wrapper = createWrapper({ fileId: '' });
+      expect(wrapper.props('fileId')).toBe('');
+    });
 
     it('fileId 为具体值时不显示侧边栏', () => {
-      const wrapper = createWrapper({ fileId: '123' })
-      expect(wrapper.props('fileId')).toBe('123')
-    })
-  })
+      const wrapper = createWrapper({ fileId: '123' });
+      expect(wrapper.props('fileId')).toBe('123');
+    });
+  });
 
   describe('面包屑导航测试', () => {
     it('应该渲染面包屑区域', () => {
-      const wrapper = createWrapper()
-      expect(wrapper.find('.compass').exists()).toBe(true)
-    })
+      const wrapper = createWrapper();
+      expect(wrapper.find('.compass').exists()).toBe(true);
+    });
 
     it('应该显示全选复选框', () => {
-      const wrapper = createWrapper()
-      expect(wrapper.find('.n-checkbox').exists()).toBe(true)
-    })
-  })
+      const wrapper = createWrapper();
+      expect(wrapper.find('.n-checkbox').exists()).toBe(true);
+    });
+  });
 
   describe('状态管理测试', () => {
     it('allFileList 初始为空数组', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(Array.isArray(instance.allFileList)).toBe(true)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(Array.isArray(instance.allFileList)).toBe(true);
+    });
 
     it('showAddFolder 初始为 false', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.showAddFolder).toBe(false)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.showAddFolder).toBe(false);
+    });
 
     it('newFolderName 初始为空字符串', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.newFolderName).toBe('')
-    })
-  })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.newFolderName).toBe('');
+    });
+  });
 
   describe('方法测试', () => {
     it('handleAddFolder 应该显示新建文件夹输入框', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      instance.handleAddFolder()
-      await nextTick()
-      expect(instance.showAddFolder).toBe(true)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      instance.handleAddFolder();
+      await nextTick();
+      expect(instance.showAddFolder).toBe(true);
+    });
 
     it('handleCheckBoxClick 选中所有文件', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      instance.sortedFileList = [{ id: 1 }, { id: 2 }]
-      instance.handleCheckBoxClick(true)
-      expect(instance.checkedList.value.length).toBe(2)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      instance.sortedFileList = [{ id: 1 }, { id: 2 }];
+      instance.handleCheckBoxClick(true);
+      expect(instance.checkedList.value.length).toBe(2);
+    });
 
     it('handleCheckBoxClick 取消选中', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      instance.handleCheckBoxClick(false)
-      expect(instance.checkedList.value.length).toBe(0)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      instance.handleCheckBoxClick(false);
+      expect(instance.checkedList.value.length).toBe(0);
+    });
 
     it('handleRootClick 应该重置路径', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      instance.handleRootClick()
-      expect(instance.allFileList).toEqual([])
-    })
-  })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      instance.handleRootClick();
+      expect(instance.allFileList).toEqual([]);
+    });
+  });
 
   describe('排序功能测试', () => {
     it('sortedFileList 应该去重', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
       instance.allFileList = [
         { id: '1', fileShowName: 'test1', updateDate: '2024-01-01' },
         { id: '1', fileShowName: 'test1', updateDate: '2024-01-01' }
-      ]
-      const result = instance.sortedFileList
-      expect(result.length).toBe(1)
-    })
+      ];
+      const result = instance.sortedFileList;
+      expect(result.length).toBe(1);
+    });
 
     it('文件夹应该排在前面', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
       instance.allFileList = [
         { id: '2', fileType: 'file', fileShowName: 'test.txt', updateDate: '2024-01-01' },
         { id: '1', fileType: 'dir', fileShowName: 'folder', updateDate: '2024-01-01' }
-      ]
-      const result = instance.sortedFileList
-      expect(result[0].fileType).toBe('dir')
-    })
-  })
+      ];
+      const result = instance.sortedFileList;
+      expect(result[0].fileType).toBe('dir');
+    });
+  });
 
   describe('边界条件测试', () => {
     it('空 allFileList 时 sortedFileList 返回空数组', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      instance.allFileList = []
-      expect(instance.sortedFileList).toEqual([])
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      instance.allFileList = [];
+      expect(instance.sortedFileList).toEqual([]);
+    });
 
     it('handleAddFolder 后 newFolderName 保持原值', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      instance.newFolderName = 'test'
-      instance.handleAddFolder()
-      expect(instance.newFolderName).toBe('test')
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      instance.newFolderName = 'test';
+      instance.handleAddFolder();
+      expect(instance.newFolderName).toBe('test');
+    });
 
     it('handleCrumbClick 正确处理索引', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      instance.handleCrumbClick(0)
-      expect(instance).toBeDefined()
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      instance.handleCrumbClick(0);
+      expect(instance).toBeDefined();
+    });
 
     it('refreshFileList 在 leftMenuKey 为 0 时调用 firstGetFiles', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      const firstGetFilesSpy = vi.spyOn(instance, 'firstGetFiles')
-      instance.refreshFileList()
-      expect(firstGetFilesSpy).toHaveBeenCalled()
-    })
-  })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      const firstGetFilesSpy = vi.spyOn(instance, 'firstGetFiles');
+      instance.refreshFileList();
+      expect(firstGetFilesSpy).toHaveBeenCalled();
+    });
+  });
 
   describe('禁止字符测试', () => {
     it('forbiddenList 包含正确的禁止字符', () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.forbiddenList).toContain('/')
-      expect(instance.forbiddenList).toContain('\\')
-      expect(instance.forbiddenList).toContain('*')
-    })
-  })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.forbiddenList).toContain('/');
+      expect(instance.forbiddenList).toContain('\\');
+      expect(instance.forbiddenList).toContain('*');
+    });
+  });
 
   describe('权限测试', () => {
     it('currentPageAuth 初始为全 false', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.currentPageAuth).toEqual([false, false, false, false, false, false, false])
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.currentPageAuth).toEqual([false, false, false, false, false, false, false]);
+    });
 
     it('currentPageAuth 应该包含 7 个元素', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.currentPageAuth.length).toBe(7)
-    })
-  })
-})
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.currentPageAuth.length).toBe(7);
+    });
+  });
+});

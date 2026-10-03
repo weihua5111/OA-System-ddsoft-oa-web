@@ -2,26 +2,50 @@
  * 通知公告管理测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/system/notice', () => ({
   fetchGetNoticeList: vi.fn(),
   fetchBatchDeleteNotice: vi.fn(),
-  fetchGetNoticeDetail: vi.fn(),
+  fetchGetNoticeDetail: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/system/notice', name: 'system_notice', component: { template: '<div>Notice</div>' } },
+  { path: '/system/notice', name: 'system_notice', component: { template: '<div>Notice</div>' } }
 ];
 
-const mockNoticeList = createPaginatedResponse([
-  { noticeId: 1, noticeTitle: '系统升级通知', noticeType: '1', status: '0', createByName: '管理员', createTime: '2024-01-01' },
-  { noticeId: 2, noticeTitle: '春节放假安排', noticeType: '2', status: '0', createByName: 'HR', createTime: '2024-01-02' },
-  { noticeId: 3, noticeTitle: '会议室预约通知', noticeType: '3', status: '1', createByName: '前台', createTime: '2024-01-03' },
-], 3);
+const mockNoticeList = createPaginatedResponse(
+  [
+    {
+      noticeId: 1,
+      noticeTitle: '系统升级通知',
+      noticeType: '1',
+      status: '0',
+      createByName: '管理员',
+      createTime: '2024-01-01'
+    },
+    {
+      noticeId: 2,
+      noticeTitle: '春节放假安排',
+      noticeType: '2',
+      status: '0',
+      createByName: 'HR',
+      createTime: '2024-01-02'
+    },
+    {
+      noticeId: 3,
+      noticeTitle: '会议室预约通知',
+      noticeType: '3',
+      status: '1',
+      createByName: '前台',
+      createTime: '2024-01-03'
+    }
+  ],
+  3
+);
 
 const mockNoticeDetail = {
   code: 200,
@@ -68,7 +92,9 @@ describe('通知公告 - 页面加载', () => {
 });
 
 describe('通知公告 - 数据操作', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('应正确删除公告', async () => {
     const { fetchBatchDeleteNotice } = await import('@/service/api/system/notice');

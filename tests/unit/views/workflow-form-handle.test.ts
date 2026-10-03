@@ -2,8 +2,8 @@
  * 工作流表单详情/办理测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse } from './mocks';
 
 vi.mock('@/service/api/workflow', () => ({
@@ -14,13 +14,13 @@ vi.mock('@/service/api/workflow', () => ({
   approveTask: vi.fn(),
   rejectTask: vi.fn(),
   delegateTask: vi.fn(),
-  backTask: vi.fn(),
+  backTask: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
   { path: '/workflow/form', name: 'workflowform', component: { template: '<div>Form</div>' } },
-  { path: '/workflow/task', name: 'workflowtask', component: { template: '<div>Task</div>' } },
+  { path: '/workflow/task', name: 'workflowtask', component: { template: '<div>Task</div>' } }
 ];
 
 const mockFormData = {
@@ -34,20 +34,20 @@ const mockFormData = {
       { name: 'applicant', label: '申请人', value: '张三', type: 'input' },
       { name: 'startDate', label: '开始日期', value: '2024-01-20', type: 'date' },
       { name: 'endDate', label: '结束日期', value: '2024-01-22', type: 'date' },
-      { name: 'reason', label: '请假原因', value: '个人原因', type: 'textarea' },
+      { name: 'reason', label: '请假原因', value: '个人原因', type: 'textarea' }
     ],
     businessKey: 'QJSQ-20240115-001',
     createTime: '2024-01-15 10:00:00',
-    assignee: '李四',
-  },
+    assignee: '李四'
+  }
 };
 
 const mockStepHistory = {
   code: 200,
   data: [
     { stepName: '发起申请', operator: '张三', action: 'submit', time: '2024-01-15 10:00', comment: '' },
-    { stepName: '部门审批', operator: '李四', action: 'approve', time: '2024-01-15 14:00', comment: '同意' },
-  ],
+    { stepName: '部门审批', operator: '李四', action: 'approve', time: '2024-01-15 14:00', comment: '同意' }
+  ]
 };
 
 describe('工作流表单办理 - 页面加载', () => {
@@ -81,7 +81,9 @@ describe('工作流表单办理 - 页面加载', () => {
 });
 
 describe('工作流表单办理 - 任务提交', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('应正确提交任务', async () => {
     const { submitTask } = await import('@/service/api/workflow');
@@ -205,7 +207,13 @@ describe('工作流表单办理 - 数据格式化', () => {
 
   it('应正确格式化操作动作', () => {
     const getActionText = (action: string) => {
-      const map: Record<string, string> = { submit: '提交', approve: '同意', reject: '驳回', delegate: '转派', back: '退回' };
+      const map: Record<string, string> = {
+        submit: '提交',
+        approve: '同意',
+        reject: '驳回',
+        delegate: '转派',
+        back: '退回'
+      };
       return map[action] || '未知';
     };
     expect(getActionText('approve')).toBe('同意');

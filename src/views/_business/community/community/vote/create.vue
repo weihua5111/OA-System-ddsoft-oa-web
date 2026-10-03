@@ -3,7 +3,7 @@
  * 创建投票页面
  * @author chenweihua
  */
-import { ref, reactive } from 'vue';
+import { reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { fetchVoteCreate } from '@/service/api/community';
 import type { CommunityVoteItemDTO } from '@/service/api/community/types';
@@ -95,121 +95,71 @@ function handleCancel() {
 
 <template>
   <div class="vote-create">
-    <n-card title="创建投票">
-      <n-form
-        ref="formRef"
-        :model="formData"
-        :rules="rules"
-        label-placement="top"
-      >
-        <n-form-item label="投票标题" path="title">
-          <n-input
-            v-model:value="formData.title"
-            placeholder="请输入投票标题"
-            maxlength="100"
-            show-count
-          />
-        </n-form-item>
+    <NCard title="创建投票">
+      <NForm ref="formRef" :model="formData" :rules="rules" label-placement="top">
+        <NFormItem label="投票标题" path="title">
+          <NInput v-model:value="formData.title" placeholder="请输入投票标题" maxlength="100" show-count />
+        </NFormItem>
 
-        <n-form-item label="投票说明">
-          <n-input
-            v-model:value="formData.explainText"
-            type="textarea"
-            placeholder="请输入投票说明（可选）"
-            :rows="3"
-          />
-        </n-form-item>
+        <NFormItem label="投票说明">
+          <NInput v-model:value="formData.explainText" type="textarea" placeholder="请输入投票说明（可选）" :rows="3" />
+        </NFormItem>
 
-        <n-grid :cols="2" :x-gap="16">
-          <n-gi>
-            <n-form-item label="开始时间">
-              <n-date-picker
-                v-model:value="formData.startTime"
-                type="datetime"
-                clearable
-                style="width: 100%"
-              />
-            </n-form-item>
-          </n-gi>
-          <n-gi>
-            <n-form-item label="结束时间">
-              <n-date-picker
-                v-model:value="formData.endTime"
-                type="datetime"
-                clearable
-                style="width: 100%"
-              />
-            </n-form-item>
-          </n-gi>
-        </n-grid>
+        <NGrid :cols="2" :x-gap="16">
+          <NGi>
+            <NFormItem label="开始时间">
+              <NDatePicker v-model:value="formData.startTime" type="datetime" clearable style="width: 100%" />
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="结束时间">
+              <NDatePicker v-model:value="formData.endTime" type="datetime" clearable style="width: 100%" />
+            </NFormItem>
+          </NGi>
+        </NGrid>
 
-        <n-grid :cols="2" :x-gap="16">
-          <n-gi>
-            <n-form-item label="是否所有人可投票">
-              <n-radio-group v-model:value="formData.authAllUser">
-                <n-space>
-                  <n-radio value="1">是</n-radio>
-                  <n-radio value="0">否</n-radio>
-                </n-space>
-              </n-radio-group>
-            </n-form-item>
-          </n-gi>
-          <n-gi>
-            <n-form-item label="每日最大投票次数">
-              <n-input-number
-                v-model:value="formData.everydayMaxNum"
-                :min="1"
-                :max="100"
-                style="width: 100%"
-              />
-            </n-form-item>
-          </n-gi>
-        </n-grid>
+        <NGrid :cols="2" :x-gap="16">
+          <NGi>
+            <NFormItem label="是否所有人可投票">
+              <NRadioGroup v-model:value="formData.authAllUser">
+                <NSpace>
+                  <NRadio value="1">是</NRadio>
+                  <NRadio value="0">否</NRadio>
+                </NSpace>
+              </NRadioGroup>
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="每日最大投票次数">
+              <NInputNumber v-model:value="formData.everydayMaxNum" :min="1" :max="100" style="width: 100%" />
+            </NFormItem>
+          </NGi>
+        </NGrid>
 
-        <n-form-item label="投票选项" path="items">
+        <NFormItem label="投票选项" path="items">
           <div class="vote-items">
-            <div
-              v-for="(item, index) in formData.items"
-              :key="index"
-              class="vote-item"
-            >
-              <n-input
-                v-model:value="item.itemName"
-                placeholder="选项名称"
-                style="flex: 1"
-              />
-              <n-input
-                v-model:value="item.itemContent"
-                placeholder="选项说明（可选）"
-                style="flex: 2"
-              />
-              <n-button
-                quaternary
-                circle
-                type="error"
-                @click="removeItem(index)"
-                :disabled="formData.items.length <= 2"
-              >
+            <div v-for="(item, index) in formData.items" :key="index" class="vote-item">
+              <NInput v-model:value="item.itemName" placeholder="选项名称" style="flex: 1" />
+              <NInput v-model:value="item.itemContent" placeholder="选项说明（可选）" style="flex: 2" />
+              <NButton quaternary circle type="error" :disabled="formData.items.length <= 2" @click="removeItem(index)">
                 <icon-park-outline-delete />
-              </n-button>
+              </NButton>
             </div>
-            <n-button dashed @click="addItem">
+            <NButton dashed @click="addItem">
               <template #icon>
                 <icon-park-outline-add />
               </template>
               添加选项
-            </n-button>
+            </NButton>
           </div>
-        </n-form-item>
+        </NFormItem>
 
-        <n-space>
-          <n-button type="primary" :loading="submitting" @click="handleSubmit">
-            创建投票
-          </n-button>
-          <n-button @click="handleCancel">取消</n-button>
-        </n-space>
-      </n-form>
-    </n-card>
+        <NSpace>
+          <NButton type="primary" :loading="submitting" @click="handleSubmit">创建投票</NButton>
+          <NButton @click="handleCancel">取消</NButton>
+        </NSpace>
+      </NForm>
+    </NCard>
   </div>
 </template>
 

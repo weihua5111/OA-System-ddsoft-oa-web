@@ -5,27 +5,33 @@
  * 功能：Excel批量导入员工档案
  */
 import { defineOptions } from 'vue';
-import { ref, reactive, computed } from 'vue';
-import { NModal, NCard, NSteps, NStep, NButton, NSpace, NUpload, NIcon, NAlert, NDataTable, NTag, useMessage, useDialog, NSpin } from 'naive-ui';
+import { computed, reactive, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NIcon,
+  NModal,
+  NSpace,
+  NSpin,
+  NStep,
+  NSteps,
+  NTag,
+  NUpload,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns, UploadFileInfo } from 'naive-ui';
-
-
-;;;
 import {
-  CloudUploadOutline,
-  DownloadOutline,
-  DocumentTextOutline,
   CheckmarkCircleOutline,
-  CloseCircleOutline
-} from '@vicons/ionicons5';;;
-import {
-  batchImportEmployees,
-  downloadEmployeeTemplate,
-  batchExportEmployees
-} from '@/service/api/modules/personnel';
+  CloseCircleOutline,
+  CloudUploadOutline,
+  DocumentTextOutline,
+  DownloadOutline
+} from '@vicons/ionicons5';
+import { batchExportEmployees, batchImportEmployees, downloadEmployeeTemplate } from '@/service/api/modules/personnel';
 import type { EmployeeImportTemplate, ImportResult } from '@/types/api/personnel';
-
-defineOptions({ name: 'BatchImportModal' });
 
 const props = defineProps<{
   visible: boolean;
@@ -35,6 +41,8 @@ const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void;
   (e: 'success'): void;
 }>();
+
+defineOptions({ name: 'BatchImportModal' });
 
 const message = useMessage();
 const dialog = useDialog();
@@ -189,11 +197,12 @@ async function handleImport() {
     const result = await batchImportEmployees(formData);
     if (result) {
       importResult.value = result;
-      errorRows.value = result.failList?.map((item: { row: number; reason: string }, idx: number) => ({
-        row: item.row,
-        field: '',
-        reason: item.reason
-      })) || [];
+      errorRows.value =
+        result.failList?.map((item: { row: number; reason: string }, idx: number) => ({
+          row: item.row,
+          field: '',
+          reason: item.reason
+        })) || [];
       currentStep.value = 3;
       emit('success');
       message.success(`导入完成：成功 ${result.successCount} 条，失败 ${result.failCount} 条`);
@@ -241,7 +250,7 @@ function formatFileSize(bytes: number): string {
   const k = 1024;
   const sizes = ['B', 'KB', 'MB', 'GB'];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  return `${Number.parseFloat((bytes / k ** i).toFixed(2))} ${sizes[i]}`;
 }
 
 // 下载错误报告
@@ -276,11 +285,7 @@ function handleDownloadErrorReport() {
     <div class="import-container">
       <!-- 步骤条 -->
       <NSteps :current="currentStep" class="step-bar">
-        <NStep
-          v-for="(title, index) in stepTitles"
-          :key="index"
-          :title="title"
-        />
+        <NStep v-for="(title, index) in stepTitles" :key="index" :title="title" />
       </NSteps>
 
       <!-- 步骤1: 下载模板 -->
@@ -295,9 +300,7 @@ function handleDownloadErrorReport() {
             </NButton>
           </template>
 
-          <NAlert type="info" :show-icon="true" class="mb-16">
-            请先下载导入模板，按模板格式填写员工信息后上传。
-          </NAlert>
+          <NAlert type="info" :show-icon="true" class="mb-16">请先下载导入模板，按模板格式填写员工信息后上传。</NAlert>
 
           <div class="template-fields">
             <div class="field-title">模板字段说明：</div>
@@ -305,7 +308,7 @@ function handleDownloadErrorReport() {
               :columns="[
                 { title: '字段名', key: 'field', width: 140 },
                 { title: '说明', key: 'label', width: 100 },
-                { title: '必填', key: 'required', width: 60, render: (row) => row.required ? '是' : '否' },
+                { title: '必填', key: 'required', width: 60, render: row => (row.required ? '是' : '否') },
                 { title: '示例', key: 'example' }
               ]"
               :data="templateFields"
@@ -318,7 +321,12 @@ function handleDownloadErrorReport() {
           <div class="tips mt-16">
             <div class="tips-title">注意事项：</div>
             <ul class="tips-list">
-              <li>Excel 文件后缀必须是 <strong>.xlsx</strong> 或 <strong>.xls</strong></li>
+              <li>
+                Excel 文件后缀必须是
+                <strong>.xlsx</strong>
+                或
+                <strong>.xls</strong>
+              </li>
               <li>文件大小不能超过 10MB</li>
               <li>必填字段（姓名、手机号、部门）不能为空</li>
               <li>日期格式请使用：YYYY-MM-DD（如：2024-01-01）</li>
@@ -382,9 +390,7 @@ function handleDownloadErrorReport() {
           </div>
 
           <NAlert v-if="errorRows.length > 0" type="warning" :show-icon="true" class="mt-16">
-            <template #header>
-              存在 {{ errorRows.length }} 条导入失败的记录
-            </template>
+            <template #header>存在 {{ errorRows.length }} 条导入失败的记录</template>
             <div class="error-actions">
               <NButton size="small" @click="handleDownloadErrorReport">
                 <template #icon>
@@ -424,9 +430,7 @@ function handleDownloadErrorReport() {
           >
             开始导入
           </NButton>
-          <NButton v-if="currentStep === 3" type="primary" @click="handleReset">
-            重新导入
-          </NButton>
+          <NButton v-if="currentStep === 3" type="primary" @click="handleReset">重新导入</NButton>
         </NSpace>
       </NSpace>
     </template>
@@ -503,7 +507,13 @@ function handleDownloadErrorReport() {
   border: 2px dashed #d9d9d9;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .upload-trigger:hover {

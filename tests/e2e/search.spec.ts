@@ -2,12 +2,12 @@
  * 全局搜索 E2E 测试
  * @author chenweihua
  */
-import { test, expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { login, logout } from './utils/test-helpers';
 
 const TEST_USER = {
   username: 'admin',
-  password: 'admin123',
+  password: 'admin123'
 };
 
 test.describe('全局搜索功能测试', () => {
@@ -51,7 +51,9 @@ test.describe('全局搜索功能测试', () => {
     if (await searchInput.isVisible({ timeout: 3000 }).catch(() => false)) {
       await searchInput.fill('请假');
       const [response] = await Promise.all([
-        page.waitForResponse(resp => resp.url().includes('/api/') || resp.url().includes('/search'), { timeout: 5000 }).catch(() => null),
+        page
+          .waitForResponse(resp => resp.url().includes('/api/') || resp.url().includes('/search'), { timeout: 5000 })
+          .catch(() => null),
         searchInput.press('Enter')
       ]);
       await page.waitForTimeout(1000);

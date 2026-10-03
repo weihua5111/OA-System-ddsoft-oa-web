@@ -10,14 +10,14 @@
 import { computed } from 'vue';
 import { useDocumentStore, useSelectionStore } from '../../stores';
 
-defineOptions({ name: 'StudioTextStyleLibraryPanel' });
-
 const props = withDefaults(
   defineProps<{
     keyword?: string;
   }>(),
   { keyword: '' }
 );
+
+defineOptions({ name: 'StudioTextStyleLibraryPanel' });
 
 const document = useDocumentStore();
 const selection = useSelectionStore();
@@ -97,7 +97,9 @@ function onRemove(styleId: string) {
       v-for="item in styles"
       :key="item.id"
       class="studio-lib__row studio-text-style-lib__row"
-      :class="{ 'is-active': selectedTextIds.some(id => document.componentById.get(id)?.props?.textStyleId === item.id) }"
+      :class="{
+        'is-active': selectedTextIds.some(id => document.componentById.get(id)?.props?.textStyleId === item.id)
+      }"
     >
       <span class="studio-text-style-lib__preview" :style="previewCss(item.style)">Ag</span>
       <input

@@ -1,11 +1,22 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import { NCard, NForm, NFormItem, NButton, NSpace, NGrid, NGi, NInput, NInputNumber, NSelect, NSwitch, NCollapse, NCollapseItem, NAlert } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
 import {
-  fetchGetProcessConfig,
-  fetchSaveProcessConfig
-} from '@/service/api/system/personal-setting';
+  NAlert,
+  NButton,
+  NCard,
+  NCollapse,
+  NCollapseItem,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NSelect,
+  NSpace,
+  NSwitch
+} from 'naive-ui';
+import { fetchGetProcessConfig, fetchSaveProcessConfig } from '@/service/api/system/personal-setting';
 import type { ProcessConfig } from '@/types/api/personal-setting';
 
 defineOptions({ name: 'ProcessSettings' });
@@ -29,7 +40,10 @@ async function loadData() {
 async function onSaveProcessWidth(field: string) {
   saving.value = true;
   try {
-    await fetchSaveProcessConfig({ id: data.value.id || '1', [field]: data.value[field as keyof ProcessConfig] } as ProcessConfig);
+    await fetchSaveProcessConfig({
+      id: data.value.id || '1',
+      [field]: data.value[field as keyof ProcessConfig]
+    } as ProcessConfig);
     window.$message?.success('保存成功');
   } catch {
     window.$message?.error('保存失败');
@@ -123,7 +137,7 @@ onMounted(() => {
     <NCollapse default-expanded-names="['width', 'plugin']" accordion>
       <!-- 流程宽度设置 -->
       <NCollapseItem title="流程宽度设置" name="width">
-        <NForm :label-placement="'left'" label-width="140">
+        <NForm label-placement="left" label-width="140">
           <NGrid :cols="2" :x-gap="16">
             <NGi>
               <NFormItem label="流程整体宽度">
@@ -136,7 +150,9 @@ onMounted(() => {
                     placeholder="px"
                     style="width: 120px"
                   />
-                  <NButton type="primary" size="small" :loading="saving" @click="onSaveProcessWidth('indexWith')">保存</NButton>
+                  <NButton type="primary" size="small" :loading="saving" @click="onSaveProcessWidth('indexWith')">
+                    保存
+                  </NButton>
                 </NSpace>
               </NFormItem>
             </NGi>
@@ -151,7 +167,9 @@ onMounted(() => {
                     placeholder="px"
                     style="width: 120px"
                   />
-                  <NButton type="primary" size="small" :loading="saving" @click="onSaveProcessWidth('headWith')">保存</NButton>
+                  <NButton type="primary" size="small" :loading="saving" @click="onSaveProcessWidth('headWith')">
+                    保存
+                  </NButton>
                 </NSpace>
               </NFormItem>
             </NGi>
@@ -166,7 +184,9 @@ onMounted(() => {
                     placeholder="px"
                     style="width: 120px"
                   />
-                  <NButton type="primary" size="small" :loading="saving" @click="onSaveProcessWidth('flowWith')">保存</NButton>
+                  <NButton type="primary" size="small" :loading="saving" @click="onSaveProcessWidth('flowWith')">
+                    保存
+                  </NButton>
                 </NSpace>
               </NFormItem>
             </NGi>
@@ -181,7 +201,9 @@ onMounted(() => {
                     placeholder="px"
                     style="width: 120px"
                   />
-                  <NButton type="primary" size="small" :loading="saving" @click="onSaveProcessWidth('formWith')">保存</NButton>
+                  <NButton type="primary" size="small" :loading="saving" @click="onSaveProcessWidth('formWith')">
+                    保存
+                  </NButton>
                 </NSpace>
               </NFormItem>
             </NGi>
@@ -196,7 +218,9 @@ onMounted(() => {
                     placeholder="px"
                     style="width: 120px"
                   />
-                  <NButton type="primary" size="small" :loading="saving" @click="onSaveProcessWidth('publicFileWith')">保存</NButton>
+                  <NButton type="primary" size="small" :loading="saving" @click="onSaveProcessWidth('publicFileWith')">
+                    保存
+                  </NButton>
                 </NSpace>
               </NFormItem>
             </NGi>
@@ -211,7 +235,9 @@ onMounted(() => {
                     placeholder="px"
                     style="width: 120px"
                   />
-                  <NButton type="primary" size="small" :loading="saving" @click="onSaveProcessWidth('relatedDataWith')">保存</NButton>
+                  <NButton type="primary" size="small" :loading="saving" @click="onSaveProcessWidth('relatedDataWith')">
+                    保存
+                  </NButton>
                 </NSpace>
               </NFormItem>
             </NGi>
@@ -226,7 +252,9 @@ onMounted(() => {
                     placeholder="px"
                     style="width: 120px"
                   />
-                  <NButton type="primary" size="small" :loading="saving" @click="onSaveProcessWidth('opinionWith')">保存</NButton>
+                  <NButton type="primary" size="small" :loading="saving" @click="onSaveProcessWidth('opinionWith')">
+                    保存
+                  </NButton>
                 </NSpace>
               </NFormItem>
             </NGi>
@@ -236,7 +264,7 @@ onMounted(() => {
 
       <!-- 附件插件配置 -->
       <NCollapseItem title="附件插件配置" name="plugin">
-        <NForm :label-placement="'left'" label-width="140">
+        <NForm label-placement="left" label-width="140">
           <NGrid :cols="1" :x-gap="16">
             <NGi>
               <NFormItem label="附件阅读插件">
@@ -294,7 +322,7 @@ onMounted(() => {
 
       <!-- WPS协同配置 -->
       <NCollapseItem title="WPS协同配置" name="wps">
-        <NForm :label-placement="'left'" label-width="140">
+        <NForm label-placement="left" label-width="140">
           <NGrid :cols="2" :x-gap="16">
             <NGi>
               <NFormItem label="AppId">
@@ -332,7 +360,7 @@ onMounted(() => {
 
       <!-- 文件服务器配置 -->
       <NCollapseItem title="文件服务器配置" name="file">
-        <NForm :label-placement="'left'" label-width="140">
+        <NForm label-placement="left" label-width="140">
           <NGrid :cols="1" :x-gap="16">
             <NGi>
               <NFormItem label="启用文件服务器">

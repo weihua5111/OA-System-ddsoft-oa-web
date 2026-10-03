@@ -9,19 +9,45 @@
  * 4. 异常标记 - 延期/变更/风险等异常事件标注
  * 5. 文档汇聚 - 该阶段相关的所有文档
  */
-import { ref, computed, h } from 'vue';
-import { NCard, NGrid, NGi, NButton, NIcon, NSpace, NTag, NEmpty, NDrawer, NDrawerContent, NDescriptions, NDescriptionsItem, NScrollbar, useMessage, NTimeline, NTimelineItem, NBadge, NTooltip, NPopconfirm, NImage, NImageGroup, NDivider, NAlert, NProgress, NText, NSelect } from 'naive-ui';
-
+import { computed, h, ref } from 'vue';
+import {
+  NAlert,
+  NBadge,
+  NButton,
+  NCard,
+  NDescriptions,
+  NDescriptionsItem,
+  NDivider,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NImageGroup,
+  NPopconfirm,
+  NProgress,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NTag,
+  NText,
+  NTimeline,
+  NTimelineItem,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
 
 // ==================== 类型定义 ====================
 
 /** 生命周期阶段枚举 */
 type LifecycleStage =
-  | 'pre_sign'    // 签订前
-  | 'signing'     // 签订中
-  | 'executing'   // 执行中
+  | 'pre_sign' // 签订前
+  | 'signing' // 签订中
+  | 'executing' // 执行中
   | 'performance' // 履行中
-  | 'archived';   // 已归档
+  | 'archived'; // 已归档
 
 /** 阶段状态 */
 type StageStatus = 'pending' | 'in_progress' | 'completed' | 'exception';
@@ -127,6 +153,24 @@ interface AnomalyInfo {
   handlingNote?: string;
 }
 
+const props = withDefaults(defineProps<Props>(), {
+  lifecycleData: () => [],
+  currentStage: 'pre_sign',
+  overallProgress: 0,
+  loading: false
+});
+
+const emit = defineEmits<{
+  /** 查看阶段详情 */
+  viewStageDetail: [stage: LifecycleStage];
+  /** 查看文档 */
+  viewDocument: [doc: DocumentInfo];
+  /** 查看异常 */
+  viewAnomaly: [anomaly: AnomalyInfo];
+  /** 刷新数据 */
+  refresh: [];
+}>();
+
 // ==================== 常量定义 ====================
 
 /** 阶段配置列表 */
@@ -164,7 +208,10 @@ const STAGE_CONFIGS: StageConfig[] = [
 ];
 
 /** 阶段状态映射 */
-const STAGE_STATUS_MAP: Record<StageStatus, { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error'; color: string }> = {
+const STAGE_STATUS_MAP: Record<
+  StageStatus,
+  { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error'; color: string }
+> = {
   pending: { label: '待开始', type: 'default', color: '#909399' },
   in_progress: { label: '进行中', type: 'info', color: '#0088fe' },
   completed: { label: '已完成', type: 'success', color: '#67c23a' },
@@ -203,24 +250,6 @@ interface Props {
   /** 是否加载中 */
   loading?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  lifecycleData: () => [],
-  currentStage: 'pre_sign',
-  overallProgress: 0,
-  loading: false
-});
-
-const emit = defineEmits<{
-  /** 查看阶段详情 */
-  viewStageDetail: [stage: LifecycleStage];
-  /** 查看文档 */
-  viewDocument: [doc: DocumentInfo];
-  /** 查看异常 */
-  viewAnomaly: [anomaly: AnomalyInfo];
-  /** 刷新数据 */
-  refresh: [];
-}>();
 
 // ==================== 响应式数据 ====================
 
@@ -327,11 +356,15 @@ function renderStageProgressItem(config: StageConfig, index: number) {
   const stageDotChildren: ReturnType<typeof h>[] = [];
   if (hasAnomaly) {
     stageDotChildren.push(
-      h(NBadge, {
-        value: stageData?.anomalyCount,
-        type: 'error',
-        class: 'anomaly-badge'
-      }, () => h(NIcon, { component: config.icon }))
+      h(
+        NBadge,
+        {
+          value: stageData?.anomalyCount,
+          type: 'error',
+          class: 'anomaly-badge'
+        },
+        () => h(NIcon, { component: config.icon })
+      )
     );
   } else {
     stageDotChildren.push(h(NIcon, { component: config.icon }));
@@ -339,25 +372,21 @@ function renderStageProgressItem(config: StageConfig, index: number) {
 
   const children: ReturnType<typeof h>[] = [
     // 阶段圆点
-    h('div', {
-      class: [
-        'stage-dot',
-        `stage-dot--${status}`,
-        { 'stage-dot--current': isCurrent }
-      ],
-      style: { backgroundColor: statusConfig.color }
-    }, stageDotChildren),
+    h(
+      'div',
+      {
+        class: ['stage-dot', `stage-dot--${status}`, { 'stage-dot--current': isCurrent }],
+        style: { backgroundColor: statusConfig.color }
+      },
+      stageDotChildren
+    ),
     // 阶段名称
-    h('div', { class: 'stage-name' }, config.name),
+    h('div', { class: 'stage-name' }, config.name)
     // 连接线（最后一个不需要）
   ];
 
   if (isCompleted && !isCurrent) {
-    children.push(
-      h('div', { class: 'stage-check' }, [
-        h(NIcon, { component: CheckmarkCircleOutline, size: 12 })
-      ])
-    );
+    children.push(h('div', { class: 'stage-check' }, [h(NIcon, { component: CheckmarkCircleOutline, size: 12 })]));
   }
 
   if (index < STAGE_CONFIGS.length - 1) {
@@ -380,11 +409,15 @@ function renderTimelineEvent(event: LifecycleEvent) {
   const contentChildren: ReturnType<typeof h>[] = [
     h('div', { class: 'event-content' }, [
       // 类型标签
-      h(NTag, {
-        size: 'small',
-        type: isAnomaly ? 'error' : 'info',
-        bordered: false
-      }, () => isAnomaly && anomalyConfig ? anomalyConfig.label : typeConfig.label),
+      h(
+        NTag,
+        {
+          size: 'small',
+          type: isAnomaly ? 'error' : 'info',
+          bordered: false
+        },
+        () => (isAnomaly && anomalyConfig ? anomalyConfig.label : typeConfig.label)
+      ),
       // 描述
       h('p', { class: 'event-description' }, event.description),
       // 操作人和文档
@@ -395,30 +428,37 @@ function renderTimelineEvent(event: LifecycleEvent) {
         }
         if ((event.documents?.length ?? 0) > 0) {
           metaChildren.push(
-            h(NTooltip, null, {
-              tooltip: () => event.documents?.map(d => d.name).join(', ')
-            }, h(NButton, {
-              text: true,
-              size: 'small',
-              onClick: () => handleViewEventDetail(event)
-            }, () => [
-              h(NIcon, { component: AttachOutline }),
-              h('span', {}, `(${event.documents?.length})`)
-            ]))
+            h(
+              NTooltip,
+              null,
+              {
+                tooltip: () => event.documents?.map(d => d.name).join(', ')
+              },
+              h(
+                NButton,
+                {
+                  text: true,
+                  size: 'small',
+                  onClick: () => handleViewEventDetail(event)
+                },
+                () => [h(NIcon, { component: AttachOutline }), h('span', {}, `(${event.documents?.length})`)]
+              )
+            )
           );
         }
         return metaChildren;
       }),
       // 操作按钮
       h(NSpace, { size: 8, class: 'event-actions' }, () => [
-        h(NButton, {
-          size: 'tiny',
-          quaternary: true,
-          onClick: () => handleViewEventDetail(event)
-        }, () => [
-          h(NIcon, { component: EyeOutline }),
-          h('span', {}, '详情')
-        ])
+        h(
+          NButton,
+          {
+            size: 'tiny',
+            quaternary: true,
+            onClick: () => handleViewEventDetail(event)
+          },
+          () => [h(NIcon, { component: EyeOutline }), h('span', {}, '详情')]
+        )
       ])
     ])
   ];
@@ -448,50 +488,65 @@ function renderDocumentCard(doc: DocumentInfo) {
       })
     );
   } else {
-    children.push(
-      h('div', { class: 'document-icon' }, [
-        h(NIcon, { component: DocumentTextOutline, size: 32 })
-      ])
-    );
+    children.push(h('div', { class: 'document-icon' }, [h(NIcon, { component: DocumentTextOutline, size: 32 })]));
   }
 
   // 文档信息
   children.push(
     h('div', { class: 'document-info' }, [
       h('div', { class: 'document-name', title: doc.name }, doc.name),
-      h('div', { class: 'document-meta' }, [
-        h('span', {}, doc.uploader),
-        h('span', {}, doc.uploadTime)
-      ])
+      h('div', { class: 'document-meta' }, [h('span', {}, doc.uploader), h('span', {}, doc.uploadTime)])
     ])
   );
 
   // 操作按钮
   children.push(
     h(NSpace, { size: 4, class: 'document-actions' }, () => [
-      h(NTooltip, null, {
-        tooltip: '预览'
-      }, h(NButton, {
-        size: 'tiny',
-        circle: true,
-        quaternary: true,
-        onClick: () => handleViewDocument(doc)
-      }, () => h(NIcon, { component: EyeOutline }))),
-      h(NTooltip, null, {
-        tooltip: '下载'
-      }, h(NButton, {
-        size: 'tiny',
-        circle: true,
-        quaternary: true,
-        onClick: () => handleDownloadDocument(doc)
-      }, () => h(NIcon, { component: CloudDownloadOutline })))
+      h(
+        NTooltip,
+        null,
+        {
+          tooltip: '预览'
+        },
+        h(
+          NButton,
+          {
+            size: 'tiny',
+            circle: true,
+            quaternary: true,
+            onClick: () => handleViewDocument(doc)
+          },
+          () => h(NIcon, { component: EyeOutline })
+        )
+      ),
+      h(
+        NTooltip,
+        null,
+        {
+          tooltip: '下载'
+        },
+        h(
+          NButton,
+          {
+            size: 'tiny',
+            circle: true,
+            quaternary: true,
+            onClick: () => handleDownloadDocument(doc)
+          },
+          () => h(NIcon, { component: CloudDownloadOutline })
+        )
+      )
     ])
   );
 
-  return h('div', {
-    key: doc.id,
-    class: 'document-card'
-  }, children);
+  return h(
+    'div',
+    {
+      key: doc.id,
+      class: 'document-card'
+    },
+    children
+  );
 }
 
 // ==================== 生命周期 ====================
@@ -531,20 +586,19 @@ const formatPercent = (value: number) => {
 
       <!-- 阶段进度条 -->
       <div class="stage-progress">
-        <div
-          v-for="(stage, index) in STAGE_CONFIGS"
-          :key="stage.code"
-          class="stage-progress-item"
-        >
+        <div v-for="(stage, index) in STAGE_CONFIGS" :key="stage.code" class="stage-progress-item">
           <!-- 阶段圆点 -->
           <div
+            class="stage-dot"
             :class="[
-              'stage-dot',
               `stage-dot--${getStageData(stage.code)?.status ?? (isStageCompleted(stage.code) ? 'completed' : 'pending')}`,
               { 'stage-dot--current': isStageActive(stage.code) }
             ]"
             :style="{
-              backgroundColor: getStageStatusConfig(getStageData(stage.code)?.status ?? (isStageCompleted(stage.code) ? 'completed' : 'pending') as StageStatus).color
+              backgroundColor: getStageStatusConfig(
+                getStageData(stage.code)?.status ??
+                  ((isStageCompleted(stage.code) ? 'completed' : 'pending') as StageStatus)
+              ).color
             }"
           >
             <NTooltip>
@@ -578,7 +632,8 @@ const formatPercent = (value: number) => {
           <!-- 连接线 -->
           <div
             v-if="index < STAGE_CONFIGS.length - 1"
-            :class="['stage-line', { 'stage-line--completed': isStageCompleted(STAGE_CONFIGS[index + 1]?.code) }]"
+            class="stage-line"
+            :class="[{ 'stage-line--completed': isStageCompleted(STAGE_CONFIGS[index + 1]?.code) }]"
           />
         </div>
       </div>
@@ -590,15 +645,34 @@ const formatPercent = (value: number) => {
         <template v-for="stage in STAGE_CONFIGS" :key="stage.code">
           <NCard
             size="small"
-            :class="['stage-detail-card', { 'stage-detail-card--active': isStageActive(stage.code) }]"
+            class="stage-detail-card"
+            :class="[{ 'stage-detail-card--active': isStageActive(stage.code) }]"
             hoverable
-            @click="handleViewStageDetail(getStageData(stage.code) || { code: stage.code, status: 'pending', events: [], documents: [], anomalyCount: 0, anomalies: [] })"
+            @click="
+              handleViewStageDetail(
+                getStageData(stage.code) || {
+                  code: stage.code,
+                  status: 'pending',
+                  events: [],
+                  documents: [],
+                  anomalyCount: 0,
+                  anomalies: []
+                }
+              )
+            "
           >
             <NGrid :cols="3" :x-gap="16" :y-gap="12">
               <!-- 阶段基本信息 -->
               <NGi>
                 <div class="stage-header">
-                  <div class="stage-icon" :style="{ backgroundColor: getStageStatusConfig(getStageData(stage.code)?.status ?? 'pending' as StageStatus).color }">
+                  <div
+                    class="stage-icon"
+                    :style="{
+                      backgroundColor: getStageStatusConfig(
+                        getStageData(stage.code)?.status ?? ('pending' as StageStatus)
+                      ).color
+                    }"
+                  >
                     <NIcon :component="stage.icon" aria-hidden="true" />
                   </div>
                   <div class="stage-info">
@@ -634,12 +708,7 @@ const formatPercent = (value: number) => {
               <!-- 操作 -->
               <NGi>
                 <div class="stage-actions">
-                  <NAlert
-                    v-if="getStageData(stage.code)?.anomalyCount"
-                    type="error"
-                    size="small"
-                    :show-icon="false"
-                  >
+                  <NAlert v-if="getStageData(stage.code)?.anomalyCount" type="error" size="small" :show-icon="false">
                     <NIcon :component="AlertCircleOutline" aria-hidden="true" />
                     {{ getStageData(stage.code)?.anomalyCount }} 个异常待处理
                   </NAlert>
@@ -677,14 +746,11 @@ const formatPercent = (value: number) => {
             <NIcon
               v-if="selectedStage"
               :component="getStageConfig(selectedStage.code)?.icon"
-              :size="20" aria-hidden="true"
+              :size="20"
+              aria-hidden="true"
             />
             <span>{{ selectedStage ? getStageConfig(selectedStage.code)?.name : '' }}</span>
-            <NTag
-              v-if="selectedStage"
-              size="small"
-              :type="getStageStatusConfig(selectedStage.status).type"
-            >
+            <NTag v-if="selectedStage" size="small" :type="getStageStatusConfig(selectedStage.status).type">
               {{ getStageStatusConfig(selectedStage.status).label }}
             </NTag>
           </NSpace>
@@ -718,15 +784,12 @@ const formatPercent = (value: number) => {
               :bordered="false"
             >
               <NSpace vertical :size="8">
-                <div
-                  v-for="anomaly in selectedStage.anomalies"
-                  :key="anomaly.id"
-                  class="anomaly-item"
-                >
+                <div v-for="anomaly in selectedStage.anomalies" :key="anomaly.id" class="anomaly-item">
                   <NSpace align="center">
                     <NIcon
                       :component="getAnomalyTypeConfig(anomaly.type).icon"
-                      :color="getAnomalyTypeConfig(anomaly.type).color" aria-hidden="true"
+                      :color="getAnomalyTypeConfig(anomaly.type).color"
+                      aria-hidden="true"
                     />
                     <span class="anomaly-title">{{ anomaly.title }}</span>
                     <NTag size="tiny" :type="anomaly.handleStatus === 'resolved' ? 'success' : 'error'">
@@ -777,19 +840,9 @@ const formatPercent = (value: number) => {
             <!-- 文档列表 -->
             <NCard size="small" title="相关文档">
               <NSpace v-if="selectedStage.documents.length > 0" :size="12" wrap>
-                <div
-                  v-for="doc in selectedStage.documents"
-                  :key="doc.id"
-                  class="document-card"
-                >
+                <div v-for="doc in selectedStage.documents" :key="doc.id" class="document-card">
                   <div class="document-thumb">
-                    <NImage
-                      v-if="doc.thumbnailUrl"
-                      :src="doc.thumbnailUrl"
-                      width="80"
-                      height="60"
-                      object-fit="cover"
-                    />
+                    <NImage v-if="doc.thumbnailUrl" :src="doc.thumbnailUrl" width="80" height="60" object-fit="cover" />
                     <div v-else class="document-icon">
                       <NIcon :component="DocumentTextOutline" :size="24" aria-hidden="true" />
                     </div>
@@ -876,7 +929,9 @@ const formatPercent = (value: number) => {
   font-size: 18px;
   position: relative;
   cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
   z-index: 1;
 }
 
@@ -973,7 +1028,9 @@ const formatPercent = (value: number) => {
 
 .stage-detail-card {
   cursor: pointer;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
 }
 
 .stage-detail-card:hover {
@@ -1085,7 +1142,9 @@ const formatPercent = (value: number) => {
   border-radius: 8px;
   overflow: hidden;
   background-color: var(--hover-bg-color);
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
 }
 
 .document-card:hover {

@@ -9,19 +9,120 @@
  *  - 渐变按钮 + 圆形第三方图标
  * 20260812-新增：集成实际的登录表单组件，支持真实的登录功能
  */
-import type { LoginTemplateConfig } from '../types';
-import { getDefaultConfig } from '../composables/useLoginSettings';
 import { computed } from 'vue';
 import PwdLogin from '@/views/_builtin/login/modules/pwd-login.vue';
+import type { LoginTemplateConfig } from '../types';
+import { getDefaultConfig } from '../composables/useLoginSettings';
 
 const props = defineProps<{ config?: LoginTemplateConfig }>();
 
 const config = props.config || getDefaultConfig('default');
 
-const rootStyle = computed(() => ({
-  ...(config.backgroundImageUrl ? { background: `url(${config.backgroundImageUrl}) center/cover no-repeat` } : {}),
-  '--primary': config.primaryColor || '#667eea'
-} as Record<string, string>));
+const rootStyle = computed(
+  () =>
+    ({
+      ...(config.backgroundImageUrl ? { background: `url(${config.backgroundImageUrl}) center/cover no-repeat` } : {}),
+      '--primary': config.primaryColor || '#667eea'
+    }) as Record<string, string>
+);
+</script>
+
+<script lang="ts">
+/**
+ * 静态渲染函数：生成自包含的 HTML 文档字符串，用于 iframe srcdoc 预览。
+ */
+export function renderStaticHtml(config: LoginTemplateConfig): string {
+  const primary = config.primaryColor || '#667eea';
+  const bg = config.backgroundImageUrl
+    ? `background: url('${config.backgroundImageUrl}') center/cover no-repeat;`
+    : `background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);`;
+
+  const logoHtml = config.logoUrl
+    ? `<img src="${config.logoUrl}" class="logo" alt="logo" />`
+    : `<span class="logo-placeholder">S</span>`;
+
+  const thirdPartyHtml =
+    config.wechatEnabled || config.qqEnabled || config.weiboEnabled
+      ? `<div class="third-party">
+      <div class="divider"><span>${config.thirdPartyTitle}</span></div>
+      <div class="third-icons">
+        ${config.wechatEnabled ? `<a href="${config.wechatLink}" class="third-icon wechat"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8.5 13.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm7 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/><path d="M12 2C6.48 2 2 5.58 2 10c0 2.55 1.49 4.82 3.79 6.28L5 19l3.05-1.55C9.27 17.8 10.6 18 12 18c5.52 0 10-3.58 10-8s-4.48-8-10-8z"/></svg></a>` : ''}
+        ${config.qqEnabled ? `<a href="${config.qqLink}" class="third-icon qq"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2c-3.31 0-6 2.69-6 6v2c0 1.1.9 2 2 2h.5l-.5 3c-.5 2 1 3 4 3s4.5-1 4-3l-.5-3h.5c1.1 0 2-.9 2-2V8c0-3.31-2.69-6-6-6z"/></svg></a>` : ''}
+        ${config.weiboEnabled ? `<a href="${config.weiboLink}" class="third-icon weibo"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="12" r="9"/></svg></a>` : ''}
+      </div>
+    </div>`
+      : '';
+
+  const techSupportHtml =
+    '<span class="footer-sep">·</span><a href="https://github.com/llm52283" class="footer-link" target="_blank" rel="noopener noreferrer">技术支持</a>';
+  const footerLinksHtml =
+    (config.footerLinks?.length ?? 0) > 0
+      ? techSupportHtml +
+        config.footerLinks
+          .map((l, i) => `<span class="footer-sep">·</span><a href="${l.link}" class="footer-link">${l.text}</a>`)
+          .join('')
+      : techSupportHtml;
+
+  return `<!DOCTYPE html><html><head><meta charset="utf-8" /><style>
+  :root{--primary:${primary};}
+  * { margin:0; padding:0; box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; }
+  body { min-height:100vh; display:flex; align-items:center; justify-content:center; ${bg} position:relative; overflow:hidden; }
+  .login-card { width:400px; background:rgb(var(--container-bg-color)); border-radius:16px; overflow:hidden; box-shadow:0 30px 80px rgba(0,0,0,0.25); }
+  .card-accent-bar { height:4px; background:linear-gradient(90deg,var(--primary),#f093fb); }
+  .card-header { text-align:center; padding:32px 36px 0; }
+  .logo { width:56px; height:56px; object-fit:contain; border-radius:12px; }
+  .logo-placeholder { display:inline-flex; align-items:center; justify-content:center; width:56px; height:56px; background:var(--primary); color:#fff; font-weight:700; font-size:20px; border-radius:12px; box-shadow:0 8px 20px rgba(102,126,234,0.4); }
+  .system-name { font-size:20px; color:#1f2937; margin:14px 0 4px; font-weight:600; }
+  .welcome { font-size:13px; color:#6b7280; margin:0; }
+  .form { padding:28px 36px 0; }
+  .field { position:relative; margin-bottom:24px; }
+  .input { width:100%; height:40px; padding:0; border:none; border-bottom:1.5px solid #d1d5db; font-size:15px; color:#1f2937; background:transparent; outline:none; box-sizing:border-box; transition:border-color .2s; }
+  .input:focus { border-bottom-color:var(--primary); }
+  .input-line { position:absolute; bottom:0; left:0; height:2px; width:0; background:var(--primary); transition:width .3s; }
+  .row { display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; font-size:13px; }
+  .remember { color:#6b7280; display:flex; align-items:center; gap:6px; cursor:pointer; }
+  .remember input { accent-color:var(--primary); }
+  .link { color:var(--primary); text-decoration:none; font-weight:500; }
+  .submit-btn { width:100%; height:46px; background:linear-gradient(135deg,var(--primary),#764ba2); color:#fff; border:none; border-radius:10px; font-size:15px; font-weight:600; cursor:pointer; letter-spacing:6px; box-shadow:0 8px 24px rgba(102,126,234,0.4); transition:transform .15s,box-shadow .2s,filter .2s; }
+  .submit-btn:hover { transform:translateY(-1px); box-shadow:0 10px 28px rgba(102,126,234,0.5); filter:brightness(1.05); }
+  .register-link { display:block; text-align:center; margin-top:16px; color:#6b7280; text-decoration:none; font-size:13px; transition:color .2s; }
+  .register-link:hover { color:var(--primary); }
+  .third-party { margin-top:28px; padding:0 36px 28px; }
+  .divider { text-align:center; position:relative; font-size:12px; color:#9ca3af; margin-bottom:16px; }
+  .divider::before, .divider::after { content:''; position:absolute; top:50%; width:35%; height:1px; background:#e5e7eb; }
+  .divider::before { left:0; } .divider::after { right:0; }
+  .third-icons { display:flex; justify-content:center; gap:16px; }
+  .third-icon { width:40px; height:40px; display:flex; align-items:center; justify-content:center; border-radius:50%; color:#fff; text-decoration:none; transition:transform .2s,box-shadow .2s; }
+  .third-icon:hover { transform:translateY(-3px); box-shadow:0 6px 16px rgba(0,0,0,0.2); }
+  .third-icon.wechat { background:#07c160; }
+  .third-icon.qq { background:#12b7f5; }
+  .third-icon.weibo { background:#e6162d; }
+  .footer { position:absolute; bottom:24px; left:0; right:0; text-align:center; font-size:12px; color:rgba(255,255,255,0.85); }
+  .footer-link { color:rgba(255,255,255,0.95); margin-left:8px; text-decoration:none; }
+  .footer-sep { margin:0 6px; opacity:0.5; }
+  </style></head><body>
+  <div class="login-card">
+    <div class="card-accent-bar"></div>
+    <div class="card-header">
+      ${logoHtml}
+      <h1 class="system-name">${config.systemName}</h1>
+      <p class="welcome">${config.welcomeText}</p>
+    </div>
+    <div class="form">
+      <div class="field"><input type="text" placeholder="${config.usernamePlaceholder}" class="input" /></div>
+      <div class="field"><input type="password" placeholder="${config.passwordPlaceholder}" class="input" /></div>
+      <div class="row">
+        <label class="remember"><input type="checkbox" /> ${config.rememberMeText}</label>
+        <a href="${config.forgetPasswordLink}" class="link">${config.forgetPasswordText}</a>
+      </div>
+      <button class="submit-btn">${config.loginButtonText}</button>
+      <a href="${config.registerLink}" class="register-link">${config.registerText}</a>
+    </div>
+    ${thirdPartyHtml}
+  </div>
+  <div class="footer"><span>${config.footerText}</span>${footerLinksHtml}</div>
+  </body></html>`;
+}
 </script>
 
 <template>
@@ -34,7 +135,15 @@ const rootStyle = computed(() => ({
         </a>
         <img v-else-if="config.logoUrl" :src="config.logoUrl" alt="logo" class="logo" />
         <span v-else class="logo-placeholder">SOFT</span>
-        <a v-if="config.systemNameLink" :href="config.systemNameLink" target="_blank" rel="noopener noreferrer" class="system-name">{{ config.systemName }}</a>
+        <a
+          v-if="config.systemNameLink"
+          :href="config.systemNameLink"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="system-name"
+        >
+          {{ config.systemName }}
+        </a>
         <h1 v-else class="system-name">{{ config.systemName }}</h1>
         <p class="welcome">{{ config.welcomeText }}</p>
       </div>
@@ -46,16 +155,16 @@ const rootStyle = computed(() => ({
     </div>
 
     <div class="footer">
-          <span>{{ config.footerText }}</span>
+      <span>{{ config.footerText }}</span>
+      <span class="footer-sep">·</span>
+      <a href="https://github.com/llm52283" target="_blank" rel="noopener noreferrer" class="footer-link">技术支持</a>
+      <template v-if="config.footerLinks?.length">
+        <template v-for="(link, idx) in config.footerLinks" :key="idx">
           <span class="footer-sep">·</span>
-          <a href="https://github.com/llm52283" target="_blank" rel="noopener noreferrer" class="footer-link">技术支持</a>
-          <template v-if="config.footerLinks?.length">
-            <template v-for="(link, idx) in config.footerLinks" :key="idx">
-              <span class="footer-sep">·</span>
-              <a :href="link.link" class="footer-link">{{ link.text }}</a>
-            </template>
-          </template>
-        </div>
+          <a :href="link.link" class="footer-link">{{ link.text }}</a>
+        </template>
+      </template>
+    </div>
   </div>
 </template>
 
@@ -66,7 +175,7 @@ const rootStyle = computed(() => ({
   align-items: center;
   justify-content: center;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
-  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
   position: relative;
 }
 
@@ -169,95 +278,3 @@ const rootStyle = computed(() => ({
   opacity: 0.5;
 }
 </style>
-
-<script lang="ts">
-/**
- * 静态渲染函数：生成自包含的 HTML 文档字符串，用于 iframe srcdoc 预览。
- */
-export function renderStaticHtml(config: LoginTemplateConfig): string {
-  const primary = config.primaryColor || '#667eea';
-  const bg = config.backgroundImageUrl
-    ? `background: url('${config.backgroundImageUrl}') center/cover no-repeat;`
-    : `background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);`;
-
-  const logoHtml = config.logoUrl
-    ? `<img src="${config.logoUrl}" class="logo" alt="logo" />`
-    : `<span class="logo-placeholder">S</span>`;
-
-  const thirdPartyHtml = (config.wechatEnabled || config.qqEnabled || config.weiboEnabled)
-    ? `<div class="third-party">
-      <div class="divider"><span>${config.thirdPartyTitle}</span></div>
-      <div class="third-icons">
-        ${config.wechatEnabled ? `<a href="${config.wechatLink}" class="third-icon wechat"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8.5 13.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm7 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/><path d="M12 2C6.48 2 2 5.58 2 10c0 2.55 1.49 4.82 3.79 6.28L5 19l3.05-1.55C9.27 17.8 10.6 18 12 18c5.52 0 10-3.58 10-8s-4.48-8-10-8z"/></svg></a>` : ''}
-        ${config.qqEnabled ? `<a href="${config.qqLink}" class="third-icon qq"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2c-3.31 0-6 2.69-6 6v2c0 1.1.9 2 2 2h.5l-.5 3c-.5 2 1 3 4 3s4.5-1 4-3l-.5-3h.5c1.1 0 2-.9 2-2V8c0-3.31-2.69-6-6-6z"/></svg></a>` : ''}
-        ${config.weiboEnabled ? `<a href="${config.weiboLink}" class="third-icon weibo"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="12" r="9"/></svg></a>` : ''}
-      </div>
-    </div>`
-    : '';
-
-  const techSupportHtml = '<span class="footer-sep">·</span><a href="https://github.com/llm52283" class="footer-link" target="_blank" rel="noopener noreferrer">技术支持</a>';
-  const footerLinksHtml = (config.footerLinks?.length ?? 0) > 0
-    ? techSupportHtml + config.footerLinks.map((l, i) => `<span class="footer-sep">·</span><a href="${l.link}" class="footer-link">${l.text}</a>`).join('')
-    : techSupportHtml;
-
-  return `<!DOCTYPE html><html><head><meta charset="utf-8" /><style>
-  :root{--primary:${primary};}
-  * { margin:0; padding:0; box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; }
-  body { min-height:100vh; display:flex; align-items:center; justify-content:center; ${bg} position:relative; overflow:hidden; }
-  .login-card { width:400px; background:rgb(var(--container-bg-color)); border-radius:16px; overflow:hidden; box-shadow:0 30px 80px rgba(0,0,0,0.25); }
-  .card-accent-bar { height:4px; background:linear-gradient(90deg,var(--primary),#f093fb); }
-  .card-header { text-align:center; padding:32px 36px 0; }
-  .logo { width:56px; height:56px; object-fit:contain; border-radius:12px; }
-  .logo-placeholder { display:inline-flex; align-items:center; justify-content:center; width:56px; height:56px; background:var(--primary); color:#fff; font-weight:700; font-size:20px; border-radius:12px; box-shadow:0 8px 20px rgba(102,126,234,0.4); }
-  .system-name { font-size:20px; color:#1f2937; margin:14px 0 4px; font-weight:600; }
-  .welcome { font-size:13px; color:#6b7280; margin:0; }
-  .form { padding:28px 36px 0; }
-  .field { position:relative; margin-bottom:24px; }
-  .input { width:100%; height:40px; padding:0; border:none; border-bottom:1.5px solid #d1d5db; font-size:15px; color:#1f2937; background:transparent; outline:none; box-sizing:border-box; transition:border-color .2s; }
-  .input:focus { border-bottom-color:var(--primary); }
-  .input-line { position:absolute; bottom:0; left:0; height:2px; width:0; background:var(--primary); transition:width .3s; }
-  .row { display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; font-size:13px; }
-  .remember { color:#6b7280; display:flex; align-items:center; gap:6px; cursor:pointer; }
-  .remember input { accent-color:var(--primary); }
-  .link { color:var(--primary); text-decoration:none; font-weight:500; }
-  .submit-btn { width:100%; height:46px; background:linear-gradient(135deg,var(--primary),#764ba2); color:#fff; border:none; border-radius:10px; font-size:15px; font-weight:600; cursor:pointer; letter-spacing:6px; box-shadow:0 8px 24px rgba(102,126,234,0.4); transition:transform .15s,box-shadow .2s,filter .2s; }
-  .submit-btn:hover { transform:translateY(-1px); box-shadow:0 10px 28px rgba(102,126,234,0.5); filter:brightness(1.05); }
-  .register-link { display:block; text-align:center; margin-top:16px; color:#6b7280; text-decoration:none; font-size:13px; transition:color .2s; }
-  .register-link:hover { color:var(--primary); }
-  .third-party { margin-top:28px; padding:0 36px 28px; }
-  .divider { text-align:center; position:relative; font-size:12px; color:#9ca3af; margin-bottom:16px; }
-  .divider::before, .divider::after { content:''; position:absolute; top:50%; width:35%; height:1px; background:#e5e7eb; }
-  .divider::before { left:0; } .divider::after { right:0; }
-  .third-icons { display:flex; justify-content:center; gap:16px; }
-  .third-icon { width:40px; height:40px; display:flex; align-items:center; justify-content:center; border-radius:50%; color:#fff; text-decoration:none; transition:transform .2s,box-shadow .2s; }
-  .third-icon:hover { transform:translateY(-3px); box-shadow:0 6px 16px rgba(0,0,0,0.2); }
-  .third-icon.wechat { background:#07c160; }
-  .third-icon.qq { background:#12b7f5; }
-  .third-icon.weibo { background:#e6162d; }
-  .footer { position:absolute; bottom:24px; left:0; right:0; text-align:center; font-size:12px; color:rgba(255,255,255,0.85); }
-  .footer-link { color:rgba(255,255,255,0.95); margin-left:8px; text-decoration:none; }
-  .footer-sep { margin:0 6px; opacity:0.5; }
-  </style></head><body>
-  <div class="login-card">
-    <div class="card-accent-bar"></div>
-    <div class="card-header">
-      ${logoHtml}
-      <h1 class="system-name">${config.systemName}</h1>
-      <p class="welcome">${config.welcomeText}</p>
-    </div>
-    <div class="form">
-      <div class="field"><input type="text" placeholder="${config.usernamePlaceholder}" class="input" /></div>
-      <div class="field"><input type="password" placeholder="${config.passwordPlaceholder}" class="input" /></div>
-      <div class="row">
-        <label class="remember"><input type="checkbox" /> ${config.rememberMeText}</label>
-        <a href="${config.forgetPasswordLink}" class="link">${config.forgetPasswordText}</a>
-      </div>
-      <button class="submit-btn">${config.loginButtonText}</button>
-      <a href="${config.registerLink}" class="register-link">${config.registerText}</a>
-    </div>
-    ${thirdPartyHtml}
-  </div>
-  <div class="footer"><span>${config.footerText}</span>${footerLinksHtml}</div>
-  </body></html>`;
-}
-</script>

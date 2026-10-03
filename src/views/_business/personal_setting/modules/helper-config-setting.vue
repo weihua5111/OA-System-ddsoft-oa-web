@@ -13,28 +13,46 @@
  * ⚠️ 硬上限：1200行，功能高度内聚（表单编辑+列表管理+多选择器集成），
  * 无法按功能域合理拆分为独立子组件，因业务逻辑强耦合于单一编辑弹窗。
  */
-import { ref, reactive, computed, onMounted } from 'vue';
-import { NCard, NButton, NSpace, NInput, NSelect, NSwitch, NTag, NIcon, NSpin, NEmpty, NDivider, NDataTable, NPopconfirm, NTooltip, NModal, NGrid, NGi, NForm, NFormItem, NColorPicker, NPagination, NUpload, useMessage, useDialog } from 'naive-ui';
-import type { DataTableColumns, UploadFileInfo } from 'naive-ui';
-
-
+import { computed, onMounted, reactive, ref } from 'vue';
 import {
-  AddCircleOutline,
-  RemoveCircleOutline,
-  TrashOutline,
-  EyeOutline
-} from '@vicons/ionicons5';;;
+  NButton,
+  NCard,
+  NColorPicker,
+  NDataTable,
+  NDivider,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NPagination,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTag,
+  NTooltip,
+  NUpload,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, UploadFileInfo } from 'naive-ui';
+import { AddCircleOutline, EyeOutline, RemoveCircleOutline, TrashOutline } from '@vicons/ionicons5';
+import {
+  fetchDeleteHelper,
+  fetchGetColumnList,
+  fetchGetHelperList,
+  fetchSaveHelper
+} from '@/service/api/system/personal-setting';
+import { fetchUploadFile } from '@/service/api/system/oss';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
 import AppSelector from '@/views/_business/workflow/workflow/components/Selector/AppSelector.vue';
 import FlowSelectorModal from '@/components/FlowSelectorModal.vue';
-import {
-  fetchGetHelperList,
-  fetchSaveHelper,
-  fetchDeleteHelper,
-  fetchGetColumnList
-} from '@/service/api/system/personal-setting';
-import { fetchUploadFile } from '@/service/api/system/oss';
 
 defineOptions({ name: 'HelperConfigSetting' });
 
@@ -55,10 +73,10 @@ const predefineColors = [
   'rgba(255,69,0,0.68)',
   'rgb(255,120,0)',
   // hsv/hsl formats not supported by naive-ui, converted to hex/rgba
-  '#e5c100',  // was hsv(51,100,98)
-  'rgba(120,180,100,0.5)',  // was hsva(120,40,94,0.5)
-  '#008b8b',  // was hsl(181,100%,37%)
-  'rgba(80,130,220,0.73)',  // was hsla(209,100%,56%,0.73)
+  '#e5c100', // was hsv(51,100,98)
+  'rgba(120,180,100,0.5)', // was hsva(120,40,94,0.5)
+  '#008b8b', // was hsl(181,100%,37%)
+  'rgba(80,130,220,0.73)', // was hsla(209,100%,56%,0.73)
   '#c7158577'
 ];
 
@@ -112,11 +130,11 @@ const formData = reactive<{
   logoImageAddress: string;
   robotImageAddress: string;
   isOpenColumn: string;
-  columnId: string | number;  // 【对齐】旧tr使用空字符串
+  columnId: string | number; // 【对齐】旧tr使用空字符串
   selectedAppName: string;
   selectedApp: Array<{ id: string | number; name: string }>;
   receptionList: Array<{
-    type: number;  // 【对齐来源: 旧tr helperConfig.vue】旧tr使用数字类型 1-部门 2-业务
+    type: number; // 【对齐来源: 旧tr helperConfig.vue】旧tr使用数字类型 1-部门 2-业务
     userId: string;
     userName: string;
     deptId: string;
@@ -141,12 +159,12 @@ const formData = reactive<{
   logoImageAddress: '',
   robotImageAddress: '',
   isOpenColumn: '1',
-  columnId: '',  // 【对齐】旧tr使用空字符串
+  columnId: '', // 【对齐】旧tr使用空字符串
   selectedAppName: '',
   selectedApp: [],
   receptionList: [
     {
-      type: 1,  // 【对齐】旧tr使用数字类型
+      type: 1, // 【对齐】旧tr使用数字类型
       userId: '',
       userName: '',
       deptId: '',
@@ -278,7 +296,7 @@ function handleView(record: any) {
 
 // 复制URL 【对齐来源: 旧tr helperConfig.vue copyUrl】
 function handleCopyUrl(record: any) {
-  const link = window.location.host + '/HelperIM?id=' + record.imAssistantSettingId;
+  const link = `${window.location.host}/HelperIM?id=${record.imAssistantSettingId}`;
   const oInput = document.createElement('input');
   oInput.value = link;
   document.body.appendChild(oInput);
@@ -330,7 +348,7 @@ function resetFormData() {
   formData.logoImageAddress = '';
   formData.robotImageAddress = '';
   formData.isOpenColumn = '1';
-  formData.columnId = '';  // 【对齐】旧tr用空字符串
+  formData.columnId = ''; // 【对齐】旧tr用空字符串
   formData.selectedAppName = '';
   formData.selectedApp = [];
   formData.receptionList = [
@@ -619,38 +637,26 @@ onMounted(() => {
       </div>
 
       <!-- 数据列表 -->
-      <NDataTable
-        :columns="columns"
-        :data="pagedHelperList"
-        :pagination="false"
-        :bordered="false"
-        striped
-      >
+      <NDataTable :columns="columns" :data="pagedHelperList" :pagination="false" :bordered="false" striped>
         <template #action="{ row }">
           <NSpace>
             <NTooltip>
               <template #trigger>
-                <NButton text type="primary" @click="handleView(row)">
-                  查看
-                </NButton>
+                <NButton text type="primary" @click="handleView(row)">查看</NButton>
               </template>
               在新窗口查看小助手
             </NTooltip>
             <NDivider vertical />
             <NTooltip>
               <template #trigger>
-                <NButton text type="primary" @click="handleCopyUrl(row)">
-                  复制URL
-                </NButton>
+                <NButton text type="primary" @click="handleCopyUrl(row)">复制URL</NButton>
               </template>
               复制小助手访问链接
             </NTooltip>
             <NDivider vertical />
             <NTooltip>
               <template #trigger>
-                <NButton text type="primary" @click="handleEdit(row)">
-                  编辑
-                </NButton>
+                <NButton text type="primary" @click="handleEdit(row)">编辑</NButton>
               </template>
               编辑小助手配置
             </NTooltip>
@@ -677,9 +683,7 @@ onMounted(() => {
           @update:page="handlePageChange"
           @update:page-size="handlePageSizeChange"
         >
-          <template #prefix="{ itemCount }">
-            共 {{ pagination.total }} 条
-          </template>
+          <template #prefix="{ itemCount }">共 {{ pagination.total }} 条</template>
         </NPagination>
       </div>
     </NSpin>
@@ -697,38 +701,22 @@ onMounted(() => {
         <NGrid :cols="4" :x-gap="16" :y-gap="12" class="form-row">
           <NGi>
             <NFormItem label="名称">
-              <NInput
-                v-model:value="formData.name"
-                placeholder="输入名称"
-                clearable
-              />
+              <NInput v-model:value="formData.name" placeholder="输入名称" clearable />
             </NFormItem>
           </NGi>
           <NGi>
             <NFormItem label="免登录">
-              <NSwitch
-                v-model:value="formData.isNoLogin"
-                checked-value="1"
-                unchecked-value="0"
-              />
+              <NSwitch v-model:value="formData.isNoLogin" checked-value="1" unchecked-value="0" />
             </NFormItem>
           </NGi>
           <NGi>
             <NFormItem label="历史输入">
-              <NSwitch
-                v-model:value="formData.isHistory"
-                checked-value="1"
-                unchecked-value="0"
-              />
+              <NSwitch v-model:value="formData.isHistory" checked-value="1" unchecked-value="0" />
             </NFormItem>
           </NGi>
           <NGi>
             <NFormItem label="来源标记">
-              <NInput
-                v-model:value="formData.originMarking"
-                placeholder="输入来源标记"
-                clearable
-              />
+              <NInput v-model:value="formData.originMarking" placeholder="输入来源标记" clearable />
             </NFormItem>
           </NGi>
         </NGrid>
@@ -737,11 +725,7 @@ onMounted(() => {
         <NGrid :cols="1" :x-gap="16" :y-gap="12" class="form-row">
           <NGi>
             <NFormItem label="使用帮助URL">
-              <NInput
-                v-model:value="formData.help"
-                placeholder="输入使用帮助URL"
-                clearable
-              />
+              <NInput v-model:value="formData.help" placeholder="输入使用帮助URL" clearable />
             </NFormItem>
           </NGi>
         </NGrid>
@@ -750,19 +734,11 @@ onMounted(() => {
 
         <!-- 人工接待设置 -->
         <div class="section-title">人工接待设置</div>
-        <div
-          v-for="(item, index) in formData.receptionList"
-          :key="index"
-          class="reception-item"
-        >
+        <div v-for="(item, index) in formData.receptionList" :key="index" class="reception-item">
           <NGrid :cols="5" :x-gap="12" :y-gap="12">
             <NGi :span="1">
               <NFormItem label="类型">
-                <NSelect
-                  v-model:value="item.type"
-                  :options="receptionTypeOptions"
-                  placeholder="选择类型"
-                />
+                <NSelect v-model:value="item.type" :options="receptionTypeOptions" placeholder="选择类型" />
               </NFormItem>
             </NGi>
             <NGi :span="2">
@@ -785,12 +761,7 @@ onMounted(() => {
             </NGi>
             <NGi :span="1">
               <NFormItem label="接待人">
-                <NInput
-                  :value="item.userName"
-                  placeholder="点击选择接待人"
-                  readonly
-                  @click="openUserSelector(index)"
-                />
+                <NInput :value="item.userName" placeholder="点击选择接待人" readonly @click="openUserSelector(index)" />
               </NFormItem>
             </NGi>
             <NGi :span="1">
@@ -818,7 +789,9 @@ onMounted(() => {
             当
             <NTag size="small" type="info">{{ item.type === 1 ? '部门' : '业务' }}</NTag>
             等于
-            <NTag size="small" type="success">{{ item.type === 1 ? item.deptName || '未选择' : item.flowName || '未选择' }}</NTag>
+            <NTag size="small" type="success">
+              {{ item.type === 1 ? item.deptName || '未选择' : item.flowName || '未选择' }}
+            </NTag>
             时，由
             <NTag size="small" type="warning">{{ item.userName || '未选择' }}</NTag>
             接待
@@ -832,10 +805,7 @@ onMounted(() => {
         <NGrid :cols="3" :x-gap="16" :y-gap="12" class="form-row">
           <NGi>
             <NFormItem label="背景类型">
-              <NSelect
-                v-model:value="formData.backgroundImageType"
-                :options="backgroundTypeOptions"
-              />
+              <NSelect v-model:value="formData.backgroundImageType" :options="backgroundTypeOptions" />
             </NFormItem>
           </NGi>
           <NGi v-if="formData.backgroundImageType === 0">
@@ -898,11 +868,7 @@ onMounted(() => {
           </NGi>
           <NGi>
             <NFormItem label="开启栏目">
-              <NSwitch
-                v-model:value="formData.isOpenColumn"
-                checked-value="1"
-                unchecked-value="0"
-              />
+              <NSwitch v-model:value="formData.isOpenColumn" checked-value="1" unchecked-value="0" />
             </NFormItem>
           </NGi>
           <NGi>
@@ -1039,39 +1005,27 @@ onMounted(() => {
         <div class="modal-footer">
           <NSpace justify="end">
             <NButton @click="handleCancel">取消</NButton>
-            <NButton type="primary" :loading="submitLoading" @click="handleSave">
-              保存
-            </NButton>
+            <NButton type="primary" :loading="submitLoading" @click="handleSave">保存</NButton>
           </NSpace>
         </div>
       </NSpin>
     </NModal>
 
     <!-- 用户选择器 -->
-    <UserSelector
-      ref="userSelectorRef"
-      :limit="0"
-      @confirm="handleUserSelected"
-    />
+    <UserSelector ref="userSelectorRef" :limit="0" @confirm="handleUserSelected" />
 
     <!-- 部门选择器 -->
-    <DeptSelectorModal
-      v-model:visible="deptSelectorVisible"
-      @confirm="onDeptSelect"
-    />
+    <DeptSelectorModal v-model:visible="deptSelectorVisible" @confirm="onDeptSelect" />
 
     <!-- 应用选择器 -->
     <AppSelector
       :visible="appSelectorVisible"
-      @update:visible="(val: boolean) => appSelectorVisible = val"
+      @update:visible="(val: boolean) => (appSelectorVisible = val)"
       @confirm="onAppSelect"
     />
 
     <!-- 流程选择器 【对齐来源: 旧tr helperConfig.vue flowSelector】 -->
-    <FlowSelectorModal
-      v-model:visible="flowSelectorVisible"
-      @confirm="onFlowSelect"
-    />
+    <FlowSelectorModal v-model:visible="flowSelectorVisible" @confirm="onFlowSelect" />
   </NCard>
 </template>
 

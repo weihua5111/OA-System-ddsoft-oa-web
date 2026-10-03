@@ -2,26 +2,25 @@
  * 系统设计模块 API 测试
  * @description 测试 system-design/index.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchGetSystemDesignList,
-  fetchGetSystemDesignDetail,
-  fetchCreateSystemDesign,
-  fetchUpdateSystemDesign,
-  fetchDeleteSystemDesign,
-  fetchBatchDeleteSystemDesign,
-  fetchGetContextMenuList,
-  fetchGetContextMenuDetail,
-  fetchCreateContextMenu,
-  fetchUpdateContextMenu,
-  fetchDeleteContextMenu,
   fetchBatchDeleteContextMenu,
+  fetchBatchDeleteSystemDesign,
+  fetchCreateContextMenu,
+  fetchCreateSystemDesign,
+  fetchDeleteContextMenu,
+  fetchDeleteSystemDesign,
+  fetchGetContextMenuDetail,
+  fetchGetContextMenuList,
   fetchGetPageDesignList,
-  fetchSavePageDesign,
+  fetchGetSystemDesignDetail,
+  fetchGetSystemDesignList,
   fetchPreviewPageDesign,
+  fetchSavePageDesign,
+  fetchUpdateContextMenu,
+  fetchUpdateSystemDesign
 } from '@/service/api/system-design';
 
 const BASE_URL = '/api';

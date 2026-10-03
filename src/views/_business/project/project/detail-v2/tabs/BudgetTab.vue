@@ -3,23 +3,35 @@
  * 预算/成本管理标签页
  * 功能：项目预算成本管理页面，包含预算汇总、明细、饼图分析、预算监控
  */
-import { ref, computed, h } from 'vue';
-import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NTabs, NTabPane, NGrid, NGi, NProgress, useMessage } from 'naive-ui';
-
+import { computed, h, ref } from 'vue';
 import {
-  WalletOutline,
-  TrendingUpOutline,
-  PieChartOutline,
+  NButton,
+  NCard,
+  NDataTable,
+  NGi,
+  NGrid,
+  NIcon,
+  NProgress,
+  NSpace,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import {
+  AlertCircleOutline,
   BarChartOutline,
   DownloadOutline,
-  SettingsOutline,
+  PieChartOutline,
   RefreshOutline,
-  AlertCircleOutline
+  SettingsOutline,
+  TrendingUpOutline,
+  WalletOutline
 } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 
 // Mock数据
-import { budgetSummary, budgetBreakdown, budgetCostPieData, budgetMonitorData } from '../mock';
+import { budgetBreakdown, budgetCostPieData, budgetMonitorData, budgetSummary } from '../mock';
 
 const message = useMessage();
 
@@ -40,7 +52,7 @@ const subTabOptions = [
  */
 function formatAmount(amount: number): string {
   if (amount >= 10000) {
-    return (amount / 10000).toFixed(2) + '万';
+    return `${(amount / 10000).toFixed(2)}万`;
   }
   return amount.toLocaleString(getLocale());
 }
@@ -74,7 +86,7 @@ const summaryCards = computed(() => [
   {
     key: 'grossProfitRate',
     label: '项目利润率',
-    value: budgetSummary.grossProfitRate + '%',
+    value: `${budgetSummary.grossProfitRate}%`,
     fullValue: budgetSummary.grossProfitRate,
     color: '#722ed1',
     icon: BarChartOutline
@@ -108,10 +120,8 @@ const budgetColumns = [
     key: 'costRate',
     width: 100,
     align: 'center' as const,
-    render: (row: any) => h(
-      'div',
-      { style: 'display: flex; align-items: center; justify-content: center; gap: 6px;' },
-      [
+    render: (row: any) =>
+      h('div', { style: 'display: flex; align-items: center; justify-content: center; gap: 6px;' }, [
         h(NProgress, {
           type: 'line',
           percentage: row.costRate,
@@ -122,8 +132,7 @@ const budgetColumns = [
           style: 'width: 40px;'
         }),
         h('span', { style: 'font-size: 12px; color: #6b7280;' }, `${row.costRate}%`)
-      ]
-    )
+      ])
   },
   {
     title: '最新预算',
@@ -137,10 +146,8 @@ const budgetColumns = [
     key: 'latestCostRate',
     width: 100,
     align: 'center' as const,
-    render: (row: any) => h(
-      'div',
-      { style: 'display: flex; align-items: center; justify-content: center; gap: 6px;' },
-      [
+    render: (row: any) =>
+      h('div', { style: 'display: flex; align-items: center; justify-content: center; gap: 6px;' }, [
         h(NProgress, {
           type: 'line',
           percentage: row.latestCostRate,
@@ -151,8 +158,7 @@ const budgetColumns = [
           style: 'width: 40px;'
         }),
         h('span', { style: 'font-size: 12px; color: #6b7280;' }, `${row.latestCostRate}%`)
-      ]
-    )
+      ])
   },
   {
     title: '差异',
@@ -163,7 +169,11 @@ const budgetColumns = [
       const diff = row.latestBudget - row.firstBudget;
       const color = diff > 0 ? '#f5222d' : diff < 0 ? '#52c41a' : '#6b7280';
       const prefix = diff > 0 ? '+' : '';
-      return h('span', { style: `color: ${color}; font-weight: 500;` }, `${prefix}¥${diff.toLocaleString(getLocale())}`);
+      return h(
+        'span',
+        { style: `color: ${color}; font-weight: 500;` },
+        `${prefix}¥${diff.toLocaleString(getLocale())}`
+      );
     }
   }
 ];
@@ -231,28 +241,108 @@ const monitorBarData = computed(() => {
 
 /** 材料预算mock数据 */
 const materialBudgetData = [
-  { id: 1, name: '钣金-机柜', spec: '定制', unit: '套', qty: 2, unitPrice: 3500, total: 7000, usedQty: 1, usedAmount: 3500, remaining: 3500 },
-  { id: 2, name: '电气-电力设备', spec: '标准', unit: '台', qty: 5, unitPrice: 12000, total: 60000, usedQty: 3, usedAmount: 36000, remaining: 24000 },
-  { id: 3, name: '电缆-主电缆', spec: '3*120+2*70', unit: '米', qty: 500, unitPrice: 85, total: 42500, usedQty: 200, usedAmount: 17000, remaining: 25500 }
+  {
+    id: 1,
+    name: '钣金-机柜',
+    spec: '定制',
+    unit: '套',
+    qty: 2,
+    unitPrice: 3500,
+    total: 7000,
+    usedQty: 1,
+    usedAmount: 3500,
+    remaining: 3500
+  },
+  {
+    id: 2,
+    name: '电气-电力设备',
+    spec: '标准',
+    unit: '台',
+    qty: 5,
+    unitPrice: 12000,
+    total: 60000,
+    usedQty: 3,
+    usedAmount: 36000,
+    remaining: 24000
+  },
+  {
+    id: 3,
+    name: '电缆-主电缆',
+    spec: '3*120+2*70',
+    unit: '米',
+    qty: 500,
+    unitPrice: 85,
+    total: 42500,
+    usedQty: 200,
+    usedAmount: 17000,
+    remaining: 25500
+  }
 ];
 
 /** 分包预算mock数据 */
 const subcontractBudgetData = [
-  { id: 1, name: '土建分包', contractor: '成都建筑工程公司', amount: 15000, usedAmount: 8000, remaining: 7000, progress: 53 },
-  { id: 2, name: '安装分包', contractor: '四川安装工程公司', amount: 9107.02, usedAmount: 5000, remaining: 4107.02, progress: 55 }
+  {
+    id: 1,
+    name: '土建分包',
+    contractor: '成都建筑工程公司',
+    amount: 15000,
+    usedAmount: 8000,
+    remaining: 7000,
+    progress: 53
+  },
+  {
+    id: 2,
+    name: '安装分包',
+    contractor: '四川安装工程公司',
+    amount: 9107.02,
+    usedAmount: 5000,
+    remaining: 4107.02,
+    progress: 55
+  }
 ];
 
 /** 人工预算mock数据 */
 const laborBudgetData = [
   { id: 1, role: '项目经理', hours: 160, rate: 150, total: 24000, usedHours: 80, usedAmount: 12000, remaining: 12000 },
-  { id: 2, role: '高级工程师', hours: 200, rate: 120, total: 24000, usedHours: 100, usedAmount: 12000, remaining: 12000 },
+  {
+    id: 2,
+    role: '高级工程师',
+    hours: 200,
+    rate: 120,
+    total: 24000,
+    usedHours: 100,
+    usedAmount: 12000,
+    remaining: 12000
+  },
   { id: 3, role: '实施工程师', hours: 150, rate: 80, total: 12000, usedHours: 60, usedAmount: 4800, remaining: 7200 }
 ];
 
 /** 机具预算mock数据 */
 const equipmentBudgetData = [
-  { id: 1, name: '吊车', spec: '50吨', unit: '台班', qty: 10, unitPrice: 1500, total: 15000, usedQty: 5, usedAmount: 7500, remaining: 7500 },
-  { id: 2, name: '叉车', spec: '3吨', unit: '台班', qty: 20, unitPrice: 500, total: 10000, usedQty: 8, usedAmount: 4000, remaining: 6000 }
+  {
+    id: 1,
+    name: '吊车',
+    spec: '50吨',
+    unit: '台班',
+    qty: 10,
+    unitPrice: 1500,
+    total: 15000,
+    usedQty: 5,
+    usedAmount: 7500,
+    remaining: 7500
+  },
+  {
+    id: 2,
+    name: '叉车',
+    spec: '3吨',
+    unit: '台班',
+    qty: 20,
+    unitPrice: 500,
+    total: 10000,
+    usedQty: 8,
+    usedAmount: 4000,
+    remaining: 6000
+  }
 ];
 
 /** 费用预算mock数据 */
@@ -271,37 +361,106 @@ const subTableColumns: Record<string, any[]> = {
     { title: '规格型号', key: 'spec', width: 120 },
     { title: '单位', key: 'unit', width: 70, align: 'center' as const },
     { title: '预算数量', key: 'qty', width: 90, align: 'right' as const },
-    { title: '单价', key: 'unitPrice', width: 90, align: 'right' as const, render: (r: any) => `¥${r.unitPrice.toLocaleString(getLocale())}` },
-    { title: '预算总额', key: 'total', width: 100, align: 'right' as const, render: (r: any) => `¥${r.total.toLocaleString(getLocale())}` },
+    {
+      title: '单价',
+      key: 'unitPrice',
+      width: 90,
+      align: 'right' as const,
+      render: (r: any) => `¥${r.unitPrice.toLocaleString(getLocale())}`
+    },
+    {
+      title: '预算总额',
+      key: 'total',
+      width: 100,
+      align: 'right' as const,
+      render: (r: any) => `¥${r.total.toLocaleString(getLocale())}`
+    },
     { title: '已用数量', key: 'usedQty', width: 90, align: 'right' as const },
-    { title: '已用金额', key: 'usedAmount', width: 100, align: 'right' as const, render: (r: any) => h('span', { style: 'color: #faad14;' }, `¥${r.usedAmount.toLocaleString(getLocale())}`) },
-    { title: '剩余金额', key: 'remaining', width: 100, align: 'right' as const, render: (r: any) => h('span', { style: 'color: #52c41a;' }, `¥${r.remaining.toLocaleString(getLocale())}`) }
+    {
+      title: '已用金额',
+      key: 'usedAmount',
+      width: 100,
+      align: 'right' as const,
+      render: (r: any) => h('span', { style: 'color: #faad14;' }, `¥${r.usedAmount.toLocaleString(getLocale())}`)
+    },
+    {
+      title: '剩余金额',
+      key: 'remaining',
+      width: 100,
+      align: 'right' as const,
+      render: (r: any) => h('span', { style: 'color: #52c41a;' }, `¥${r.remaining.toLocaleString(getLocale())}`)
+    }
   ],
   subcontract: [
     { title: '序号', key: 'index', width: 60, align: 'center' as const, render: (_: any, i: number) => i + 1 },
     { title: '分包项目', key: 'name', width: 140 },
     { title: '分包商', key: 'contractor', width: 160 },
-    { title: '预算金额', key: 'amount', width: 110, align: 'right' as const, render: (r: any) => `¥${r.amount.toLocaleString(getLocale())}` },
-    { title: '已用金额', key: 'usedAmount', width: 100, align: 'right' as const, render: (r: any) => h('span', { style: 'color: #faad14;' }, `¥${r.usedAmount.toLocaleString(getLocale())}`) },
-    { title: '剩余金额', key: 'remaining', width: 100, align: 'right' as const, render: (r: any) => h('span', { style: 'color: #52c41a;' }, `¥${r.remaining.toLocaleString(getLocale())}`) },
-    { title: '执行进度', key: 'progress', width: 120, render: (r: any) => h(
-      'div',
-      { style: 'display: flex; align-items: center; gap: 8px;' },
-      [
-        h(NProgress, { type: 'line', percentage: r.progress, color: '#1890ff', height: 6, showIndicator: false, style: 'flex: 1;' }),
-        h('span', { style: 'font-size: 12px; color: #6b7280; min-width: 32px;' }, `${r.progress}%`)
-      ]
-    )}
+    {
+      title: '预算金额',
+      key: 'amount',
+      width: 110,
+      align: 'right' as const,
+      render: (r: any) => `¥${r.amount.toLocaleString(getLocale())}`
+    },
+    {
+      title: '已用金额',
+      key: 'usedAmount',
+      width: 100,
+      align: 'right' as const,
+      render: (r: any) => h('span', { style: 'color: #faad14;' }, `¥${r.usedAmount.toLocaleString(getLocale())}`)
+    },
+    {
+      title: '剩余金额',
+      key: 'remaining',
+      width: 100,
+      align: 'right' as const,
+      render: (r: any) => h('span', { style: 'color: #52c41a;' }, `¥${r.remaining.toLocaleString(getLocale())}`)
+    },
+    {
+      title: '执行进度',
+      key: 'progress',
+      width: 120,
+      render: (r: any) =>
+        h('div', { style: 'display: flex; align-items: center; gap: 8px;' }, [
+          h(NProgress, {
+            type: 'line',
+            percentage: r.progress,
+            color: '#1890ff',
+            height: 6,
+            showIndicator: false,
+            style: 'flex: 1;'
+          }),
+          h('span', { style: 'font-size: 12px; color: #6b7280; min-width: 32px;' }, `${r.progress}%`)
+        ])
+    }
   ],
   labor: [
     { title: '序号', key: 'index', width: 60, align: 'center' as const, render: (_: any, i: number) => i + 1 },
     { title: '角色/岗位', key: 'role', width: 120 },
     { title: '预算工时', key: 'hours', width: 90, align: 'right' as const },
     { title: '小时费率', key: 'rate', width: 90, align: 'right' as const, render: (r: any) => `¥${r.rate}/h` },
-    { title: '预算总额', key: 'total', width: 100, align: 'right' as const, render: (r: any) => `¥${r.total.toLocaleString(getLocale())}` },
+    {
+      title: '预算总额',
+      key: 'total',
+      width: 100,
+      align: 'right' as const,
+      render: (r: any) => `¥${r.total.toLocaleString(getLocale())}`
+    },
     { title: '已用工时', key: 'usedHours', width: 90, align: 'right' as const },
-    { title: '已用金额', key: 'usedAmount', width: 100, align: 'right' as const, render: (r: any) => h('span', { style: 'color: #faad14;' }, `¥${r.usedAmount.toLocaleString(getLocale())}`) },
-    { title: '剩余金额', key: 'remaining', width: 100, align: 'right' as const, render: (r: any) => h('span', { style: 'color: #52c41a;' }, `¥${r.remaining.toLocaleString(getLocale())}`) }
+    {
+      title: '已用金额',
+      key: 'usedAmount',
+      width: 100,
+      align: 'right' as const,
+      render: (r: any) => h('span', { style: 'color: #faad14;' }, `¥${r.usedAmount.toLocaleString(getLocale())}`)
+    },
+    {
+      title: '剩余金额',
+      key: 'remaining',
+      width: 100,
+      align: 'right' as const,
+      render: (r: any) => h('span', { style: 'color: #52c41a;' }, `¥${r.remaining.toLocaleString(getLocale())}`)
+    }
   ],
   equipment: [
     { title: '序号', key: 'index', width: 60, align: 'center' as const, render: (_: any, i: number) => i + 1 },
@@ -309,29 +468,79 @@ const subTableColumns: Record<string, any[]> = {
     { title: '规格', key: 'spec', width: 100 },
     { title: '单位', key: 'unit', width: 70, align: 'center' as const },
     { title: '预算数量', key: 'qty', width: 90, align: 'right' as const },
-    { title: '单价', key: 'unitPrice', width: 90, align: 'right' as const, render: (r: any) => `¥${r.unitPrice.toLocaleString(getLocale())}` },
-    { title: '预算总额', key: 'total', width: 100, align: 'right' as const, render: (r: any) => `¥${r.total.toLocaleString(getLocale())}` },
+    {
+      title: '单价',
+      key: 'unitPrice',
+      width: 90,
+      align: 'right' as const,
+      render: (r: any) => `¥${r.unitPrice.toLocaleString(getLocale())}`
+    },
+    {
+      title: '预算总额',
+      key: 'total',
+      width: 100,
+      align: 'right' as const,
+      render: (r: any) => `¥${r.total.toLocaleString(getLocale())}`
+    },
     { title: '已用数量', key: 'usedQty', width: 90, align: 'right' as const },
-    { title: '已用金额', key: 'usedAmount', width: 100, align: 'right' as const, render: (r: any) => h('span', { style: 'color: #faad14;' }, `¥${r.usedAmount.toLocaleString(getLocale())}`) },
-    { title: '剩余金额', key: 'remaining', width: 100, align: 'right' as const, render: (r: any) => h('span', { style: 'color: #52c41a;' }, `¥${r.remaining.toLocaleString(getLocale())}`) }
+    {
+      title: '已用金额',
+      key: 'usedAmount',
+      width: 100,
+      align: 'right' as const,
+      render: (r: any) => h('span', { style: 'color: #faad14;' }, `¥${r.usedAmount.toLocaleString(getLocale())}`)
+    },
+    {
+      title: '剩余金额',
+      key: 'remaining',
+      width: 100,
+      align: 'right' as const,
+      render: (r: any) => h('span', { style: 'color: #52c41a;' }, `¥${r.remaining.toLocaleString(getLocale())}`)
+    }
   ],
   expense: [
     { title: '序号', key: 'index', width: 60, align: 'center' as const, render: (_: any, i: number) => i + 1 },
     { title: '费用类型', key: 'type', width: 140 },
-    { title: '预算金额', key: 'budget', width: 110, align: 'right' as const, render: (r: any) => `¥${r.budget.toLocaleString(getLocale())}` },
-    { title: '已用金额', key: 'used', width: 100, align: 'right' as const, render: (r: any) => h('span', { style: 'color: #faad14;' }, `¥${r.used.toLocaleString(getLocale())}`) },
-    { title: '剩余金额', key: 'remaining', width: 100, align: 'right' as const, render: (r: any) => h('span', { style: 'color: #52c41a;' }, `¥${r.remaining.toLocaleString(getLocale())}`) },
-    { title: '使用率', key: 'usage', width: 120, render: (r: any) => {
-      const rate = Math.round((r.used / r.budget) * 100);
-      return h(
-        'div',
-        { style: 'display: flex; align-items: center; gap: 8px;' },
-        [
-          h(NProgress, { type: 'line', percentage: rate, color: rate > 80 ? '#f5222d' : rate > 60 ? '#faad14' : '#52c41a', height: 6, showIndicator: false, style: 'flex: 1;' }),
+    {
+      title: '预算金额',
+      key: 'budget',
+      width: 110,
+      align: 'right' as const,
+      render: (r: any) => `¥${r.budget.toLocaleString(getLocale())}`
+    },
+    {
+      title: '已用金额',
+      key: 'used',
+      width: 100,
+      align: 'right' as const,
+      render: (r: any) => h('span', { style: 'color: #faad14;' }, `¥${r.used.toLocaleString(getLocale())}`)
+    },
+    {
+      title: '剩余金额',
+      key: 'remaining',
+      width: 100,
+      align: 'right' as const,
+      render: (r: any) => h('span', { style: 'color: #52c41a;' }, `¥${r.remaining.toLocaleString(getLocale())}`)
+    },
+    {
+      title: '使用率',
+      key: 'usage',
+      width: 120,
+      render: (r: any) => {
+        const rate = Math.round((r.used / r.budget) * 100);
+        return h('div', { style: 'display: flex; align-items: center; gap: 8px;' }, [
+          h(NProgress, {
+            type: 'line',
+            percentage: rate,
+            color: rate > 80 ? '#f5222d' : rate > 60 ? '#faad14' : '#52c41a',
+            height: 6,
+            showIndicator: false,
+            style: 'flex: 1;'
+          }),
           h('span', { style: 'font-size: 12px; color: #6b7280; min-width: 32px;' }, `${rate}%`)
-        ]
-      );
-    }}
+        ]);
+      }
+    }
   ]
 };
 
@@ -372,7 +581,9 @@ function createBudgetSummary(pageData: any[]) {
     variance: {
       value: h(
         'span',
-        { style: `font-weight: 600; color: ${varianceTotal > 0 ? '#f5222d' : varianceTotal < 0 ? '#52c41a' : '#6b7280'};` },
+        {
+          style: `font-weight: 600; color: ${varianceTotal > 0 ? '#f5222d' : varianceTotal < 0 ? '#52c41a' : '#6b7280'};`
+        },
         `${varianceTotal > 0 ? '+' : ''}¥${varianceTotal.toLocaleString(getLocale())}`
       )
     }
@@ -385,7 +596,7 @@ function createBudgetSummary(pageData: any[]) {
     <!-- 顶部标题栏 -->
     <div class="page-header">
       <div class="page-title">
-        <NIcon :component="WalletOutline" size="20" style="color: #1890ff;" aria-hidden="true" />
+        <NIcon :component="WalletOutline" size="20" style="color: #1890ff" aria-hidden="true" />
         <span>项目（实施）预算总表</span>
       </div>
       <NSpace size="small">
@@ -412,11 +623,7 @@ function createBudgetSummary(pageData: any[]) {
 
     <!-- 预算汇总卡片 -->
     <div class="summary-cards">
-      <div
-        v-for="card in summaryCards"
-        :key="card.key"
-        class="summary-card"
-      >
+      <div v-for="card in summaryCards" :key="card.key" class="summary-card">
         <div class="summary-card-icon" :style="{ background: card.color + '15', color: card.color }">
           <NIcon :component="card.icon" size="22" aria-hidden="true" />
         </div>
@@ -482,11 +689,7 @@ function createBudgetSummary(pageData: any[]) {
 
           <!-- 图例 -->
           <div class="pie-legend">
-            <div
-              v-for="item in budgetCostPieData"
-              :key="item.name"
-              class="legend-item"
-            >
+            <div v-for="item in budgetCostPieData" :key="item.name" class="legend-item">
               <span class="legend-dot" :style="{ background: item.color }"></span>
               <span class="legend-name">{{ item.name }}</span>
               <span class="legend-value">{{ item.value }}%</span>
@@ -502,8 +705,12 @@ function createBudgetSummary(pageData: any[]) {
         <div class="card-header">
           <span class="card-title">项目预算监控</span>
           <NSpace size="small">
-            <NTag type="info" size="small">总预算：¥{{ budgetMonitorData.totalBudget.toLocaleString(getLocale()) }}</NTag>
-            <NTag type="success" size="small">剩余：¥{{ budgetMonitorData.remainingBudget.toLocaleString(getLocale()) }}</NTag>
+            <NTag type="info" size="small">
+              总预算：¥{{ budgetMonitorData.totalBudget.toLocaleString(getLocale()) }}
+            </NTag>
+            <NTag type="success" size="small">
+              剩余：¥{{ budgetMonitorData.remainingBudget.toLocaleString(getLocale()) }}
+            </NTag>
             <NTag type="warning" size="small">剩余比例：{{ budgetMonitorData.remainingRate }}%</NTag>
           </NSpace>
         </div>
@@ -518,7 +725,9 @@ function createBudgetSummary(pageData: any[]) {
           </div>
           <div class="monitor-item">
             <div class="monitor-label">剩余预算</div>
-            <div class="monitor-value success">¥{{ budgetMonitorData.remainingBudget.toLocaleString(getLocale()) }}</div>
+            <div class="monitor-value success">
+              ¥{{ budgetMonitorData.remainingBudget.toLocaleString(getLocale()) }}
+            </div>
           </div>
           <div class="monitor-item">
             <div class="monitor-label">剩余预算比例</div>
@@ -530,11 +739,7 @@ function createBudgetSummary(pageData: any[]) {
         <div class="bar-chart">
           <div class="bar-chart-title">各分类预算使用情况</div>
           <div class="bar-chart-content">
-            <div
-              v-for="(item, index) in monitorBarData"
-              :key="index"
-              class="bar-item"
-            >
+            <div v-for="(item, index) in monitorBarData" :key="index" class="bar-item">
               <div class="bar-label">{{ item.name }}</div>
               <div class="bar-wrapper">
                 <div class="bar-total" :style="{ width: item.totalPercent + '%' }"></div>
@@ -554,12 +759,7 @@ function createBudgetSummary(pageData: any[]) {
     <!-- 子Tab区域 -->
     <NCard class="sub-tab-card" content-style="padding: 0;">
       <NTabs v-model:value="activeSubTab" type="line" size="small" class="sub-tabs">
-        <NTabPane
-          v-for="tab in subTabOptions"
-          :key="tab.key"
-          :name="tab.key"
-          :tab="tab.label"
-        >
+        <NTabPane v-for="tab in subTabOptions" :key="tab.key" :name="tab.key" :tab="tab.label">
           <div class="sub-tab-content">
             <NDataTable
               :columns="subTableColumns[tab.key]"
@@ -622,7 +822,13 @@ function createBudgetSummary(pageData: any[]) {
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
   border: 1px solid #e8ecf0;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .summary-card:hover {

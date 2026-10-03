@@ -5,12 +5,12 @@
 
 import { describe, expect, it } from 'vitest';
 import {
-  isTierManagedWidth,
-  resolveLayoutTier,
-  tierSuggestedWidth,
   STUDIO_PANEL_WIDTH_SPACIOUS,
   STUDIO_PANEL_WIDTH_STANDARD,
-  STUDIO_UNSUPPORTED_MESSAGE
+  STUDIO_UNSUPPORTED_MESSAGE,
+  isTierManagedWidth,
+  resolveLayoutTier,
+  tierSuggestedWidth
 } from './responsiveLayout';
 
 describe('responsiveLayout', () => {

@@ -1,82 +1,3 @@
-<template>
-  <div class="process-task-table">
-    <!-- 筛选栏 -->
-    <div v-if="showScreen" class="filter-bar">
-      <NInput
-        v-model:value="qparams.name"
-        placeholder="标题"
-        style="width: 150px"
-        clearable
-        @keydown.enter="handleSearch"
-      />
-      <NInput
-        v-model:value="qparams.sn"
-        placeholder="流水号"
-        style="width: 200px; margin-left: 10px"
-        clearable
-        @keydown.enter="handleSearch"
-      />
-      <NSelect
-        v-model:value="qparams.status"
-        placeholder="状态"
-        style="width: 120px; margin-left: 10px"
-        clearable
-        :options="statusOptions"
-      />
-      <NDatePicker
-        v-model:value="dateRange"
-        type="daterange"
-        style="width: 240px; margin-left: 10px"
-        clearable
-        @update:value="handleDateChange"
-      />
-      <NButton type="primary" style="margin-left: 10px" @click="handleSearch">
-        <template #icon><Icon icon="ri:search-line" aria-hidden="true" /></template>
-        查询
-      </NButton>
-      <NButton style="margin-left: 10px" @click="handleReset">
-        <template #icon><Icon icon="ri:refresh-line" aria-hidden="true" /></template>
-        重置
-      </NButton>
-    </div>
-
-    <!-- 数据表格 -->
-    <NDataTable
-      :loading="loading"
-      :columns="columns"
-      :data="tableData"
-      :pagination="pagination"
-      :row-key="(row: TaskRecord) => row.instid || row.id"
-      scroll-x="1200"
-      :scroll-y="400"
-    />
-
-    <!-- ============================================================
-         人员选择器 - 用于加签操作
-         ============================================================ -->
-    <UserSelector
-      ref="userSelectorRef"
-      v-model:visible="userSelectorVisible"
-      multiple
-      :limit="10"
-      @confirm="handleUserSelectorConfirm"
-    />
-
-    <!-- ============================================================
-         委托选择器 - 用于委托操作
-         ============================================================ -->
-    <EntrustSelector
-      ref="entrustSelectorRef"
-      v-model:visible="entrustSelectorVisible"
-      :inst-id="currentRow?.instid"
-      :task-id="currentRow?.taskid"
-      :step-id="currentRow?.stepid"
-      :bus-name="currentRow?.name"
-      @ok="handleEntrustSuccess"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
 /**
  * 任务表格组件 - 待办/已办列表
@@ -96,25 +17,35 @@
  *
  * @author 2026-07-16
  */
-import { defineComponent, ref, reactive, computed, onMounted, h, watch } from 'vue';
-import { NDataTable, NInput, NSelect, NButton, NDatePicker, NTag, NPopconfirm, NTooltip, NPopover, NSpace, useDialog, useMessage } from 'naive-ui';
+import { computed, defineComponent, h, onMounted, reactive, ref, watch } from 'vue';
+import {
+  NButton,
+  NDataTable,
+  NDatePicker,
+  NInput,
+  NPopconfirm,
+  NPopover,
+  NSelect,
+  NSpace,
+  NTag,
+  NTooltip,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
 import { Icon } from '@iconify/vue';
+import {
+  fetchAddSign,
+  fetchAppFindOne,
+  fetchBackPrevStep,
+  fetchDeleteInstTimingSubmit,
+  fetchDoneTasks,
+  fetchGetLinkButton,
+  fetchTodoTasks
+} from '@/service/api/workflow';
 import { $t } from '@/locales';
 import UserSelector from './UserSelector.vue';
 import EntrustSelector from './EntrustSelector.vue';
-import {
-  fetchTodoTasks,
-  fetchDoneTasks,
-  fetchBackPrevStep,
-  fetchDeleteInstTimingSubmit,
-  fetchAddSign,
-  fetchGetLinkButton,
-  fetchAppFindOne
-} from '@/service/api/workflow';
 
 // ============================================================
 // 类型定义
@@ -331,7 +262,7 @@ const columns = computed<DataTableColumns<TaskRecord>>(() => [
     title: '状态',
     key: 'status',
     width: 100,
-    render: (row) => {
+    render: row => {
       // 20260803-统一状态映射：与 approval/index.vue 的 statusMap 对齐
       const statusMap: Record<string, { color: string; text: string }> = {
         '1': { color: '#1890ff', text: '进行中' },
@@ -348,7 +279,7 @@ const columns = computed<DataTableColumns<TaskRecord>>(() => [
     title: '紧急程度',
     key: 'urgency',
     width: 100,
-    render: (row) => {
+    render: row => {
       const color = row.urgency === '一般' ? 'info' : 'error';
       return h(NTag, { type: color, size: 'small' }, () => row.urgency || '一般');
     }
@@ -358,7 +289,7 @@ const columns = computed<DataTableColumns<TaskRecord>>(() => [
     key: 'curstep',
     width: 180,
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       const children = [row.curstep || '-'];
       if (row.deleteStatus === '1') {
         children.push(h('br'), h('span', { style: { color: 'red', fontSize: '12px' } }, '已删除'));
@@ -371,7 +302,7 @@ const columns = computed<DataTableColumns<TaskRecord>>(() => [
     key: 'abstractInFo',
     width: 300,
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       if (!row.abstractInFo) return h('span', { style: { color: '#999' } }, '-');
       try {
         const arr = JSON.parse(row.abstractInFo);
@@ -381,7 +312,7 @@ const columns = computed<DataTableColumns<TaskRecord>>(() => [
             style: { width: '280px', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }
           },
           arr.map((item: { content: string; color: string }, index: number) =>
-            h('span', { key: index, style: { color: item.color || 'inherit' } }, item.content + ' ')
+            h('span', { key: index, style: { color: item.color || 'inherit' } }, `${item.content} `)
           )
         );
       } catch {
@@ -403,7 +334,7 @@ const columns = computed<DataTableColumns<TaskRecord>>(() => [
     key: 'action',
     width: 320,
     fixed: 'right',
-    render: (row) => renderActionButtons(row)
+    render: row => renderActionButtons(row)
   }
 ]);
 
@@ -425,12 +356,16 @@ function renderActionButtons(row: TaskRecord) {
   if (row.linkageButton?.length) {
     row.linkageButton.forEach((item, index) => {
       buttons.push(
-        h(NButton, {
-          key: `linkage-${index}`,
-          size: 'small',
-          type: 'default',
-          onClick: () => handleLinkageButton(item, row)
-        }, () => item.button),
+        h(
+          NButton,
+          {
+            key: `linkage-${index}`,
+            size: 'small',
+            type: 'default',
+            onClick: () => handleLinkageButton(item, row)
+          },
+          () => item.button
+        ),
         h('span', { key: `space-linkage-${index}` }, '\u00A0')
       );
     });
@@ -450,12 +385,16 @@ function renderActionButtons(row: TaskRecord) {
       // 办理按钮 [0]
       if (row.appConventionButton[0]?.value) {
         buttons.push(
-          h(NButton, {
-            key: 'handle',
-            size: 'small',
-            type: 'primary',
-            onClick: () => handleTask(row)
-          }, () => row.appConventionButton![0].label || '办理'),
+          h(
+            NButton,
+            {
+              key: 'handle',
+              size: 'small',
+              type: 'primary',
+              onClick: () => handleTask(row)
+            },
+            () => row.appConventionButton![0].label || '办理'
+          ),
           h('span', { key: 'space-handle' }, '\u00A0')
         );
       }
@@ -463,43 +402,60 @@ function renderActionButtons(row: TaskRecord) {
       // 定时提交状态
       if (row.timingSubmitValue) {
         buttons.push(
-          h(NPopover, {
-            key: 'timing-tip',
-            trigger: 'hover',
-            placement: 'top'
-          }, {
-            trigger: () => h(NButton, {
-              key: 'cancel-timing',
-              size: 'small',
-              type: 'warning',
-              onClick: () => handleCancelTimingSubmit(row)
-            }, () => '取消提交'),
-            default: () => h('div', {}, [`提交时间：${row.timingSubmitValue}`])
-          }),
+          h(
+            NPopover,
+            {
+              key: 'timing-tip',
+              trigger: 'hover',
+              placement: 'top'
+            },
+            {
+              trigger: () =>
+                h(
+                  NButton,
+                  {
+                    key: 'cancel-timing',
+                    size: 'small',
+                    type: 'warning',
+                    onClick: () => handleCancelTimingSubmit(row)
+                  },
+                  () => '取消提交'
+                ),
+              default: () => h('div', {}, [`提交时间：${row.timingSubmitValue}`])
+            }
+          ),
           h('span', { key: 'space-timing' }, '\u00A0')
         );
       } else {
         // 加签 [1]
         if (row.appConventionButton[1]?.value) {
           buttons.push(
-            h(NButton, {
-              key: 'transfer',
-              size: 'small',
-              type: 'default',
-              onClick: () => handleTransfer(row)
-            }, () => row.appConventionButton![1].label || '加签'),
+            h(
+              NButton,
+              {
+                key: 'transfer',
+                size: 'small',
+                type: 'default',
+                onClick: () => handleTransfer(row)
+              },
+              () => row.appConventionButton![1].label || '加签'
+            ),
             h('span', { key: 'space-transfer' }, '\u00A0')
           );
         }
         // 委托 [2]
         if (row.appConventionButton[2]?.value) {
           buttons.push(
-            h(NButton, {
-              key: 'entrust',
-              size: 'small',
-              type: 'default',
-              onClick: () => handleEntrust(row)
-            }, () => row.appConventionButton![2].label || '委托'),
+            h(
+              NButton,
+              {
+                key: 'entrust',
+                size: 'small',
+                type: 'default',
+                onClick: () => handleEntrust(row)
+              },
+              () => row.appConventionButton![2].label || '委托'
+            ),
             h('span', { key: 'space-entrust' }, '\u00A0')
           );
         }
@@ -510,27 +466,40 @@ function renderActionButtons(row: TaskRecord) {
     if (props.taskType === 2) {
       if (row.takeBack === 0 && row.appConventionButton[3]?.value) {
         buttons.push(
-          h(NPopconfirm, {
-            key: 'recover-confirm',
-            onPositiveClick: () => handleBackPrevStep(row)
-          }, {
-            trigger: () => h(NButton, {
-              key: 'recover',
-              size: 'small',
-              type: 'warning'
-            }, () => row.appConventionButton![3].label || '收回'),
-            default: () => '确定要收回吗？'
-          }),
+          h(
+            NPopconfirm,
+            {
+              key: 'recover-confirm',
+              onPositiveClick: () => handleBackPrevStep(row)
+            },
+            {
+              trigger: () =>
+                h(
+                  NButton,
+                  {
+                    key: 'recover',
+                    size: 'small',
+                    type: 'warning'
+                  },
+                  () => row.appConventionButton![3].label || '收回'
+                ),
+              default: () => '确定要收回吗？'
+            }
+          ),
           h('span', { key: 'space-recover' }, '\u00A0')
         );
       } else if (row.appConventionButton[3]?.value) {
         buttons.push(
-          h(NButton, {
-            key: 'recover-disabled',
-            size: 'small',
-            disabled: true,
-            style: { color: '#ccc', cursor: 'not-allowed' }
-          }, () => row.appConventionButton![3].label || '收回'),
+          h(
+            NButton,
+            {
+              key: 'recover-disabled',
+              size: 'small',
+              disabled: true,
+              style: { color: '#ccc', cursor: 'not-allowed' }
+            },
+            () => row.appConventionButton![3].label || '收回'
+          ),
           h('span', { key: 'space-recover-disabled' }, '\u00A0')
         );
       }
@@ -540,12 +509,16 @@ function renderActionButtons(row: TaskRecord) {
     if (!row.isru) {
       if (row.appConventionButton[4]?.value) {
         buttons.push(
-          h(NButton, {
-            key: 'view',
-            size: 'small',
-            type: 'default',
-            onClick: () => handleSeeMore(row)
-          }, () => row.appConventionButton![4].label || '查看'),
+          h(
+            NButton,
+            {
+              key: 'view',
+              size: 'small',
+              type: 'default',
+              onClick: () => handleSeeMore(row)
+            },
+            () => row.appConventionButton![4].label || '查看'
+          ),
           h('span', { key: 'space-view' }, '\u00A0')
         );
       }
@@ -558,49 +531,70 @@ function renderActionButtons(row: TaskRecord) {
     if (row.isru) {
       // 办理
       buttons.push(
-        h(NButton, {
-          key: 'handle-default',
-          size: 'small',
-          type: 'primary',
-          onClick: () => handleTask(row)
-        }, () => '办理'),
+        h(
+          NButton,
+          {
+            key: 'handle-default',
+            size: 'small',
+            type: 'primary',
+            onClick: () => handleTask(row)
+          },
+          () => '办理'
+        ),
         h('span', { key: 'space-handle-default' }, '\u00A0')
       );
 
       if (row.timingSubmitValue) {
         // 取消提交
         buttons.push(
-          h(NPopover, {
-            key: 'timing-tip-default',
-            trigger: 'hover',
-            placement: 'top'
-          }, {
-            trigger: () => h(NButton, {
-              key: 'cancel-timing-default',
-              size: 'small',
-              type: 'warning',
-              onClick: () => handleCancelTimingSubmit(row)
-            }, () => '取消提交'),
-            default: () => h('div', {}, [`提交时间：${row.timingSubmitValue}`])
-          }),
+          h(
+            NPopover,
+            {
+              key: 'timing-tip-default',
+              trigger: 'hover',
+              placement: 'top'
+            },
+            {
+              trigger: () =>
+                h(
+                  NButton,
+                  {
+                    key: 'cancel-timing-default',
+                    size: 'small',
+                    type: 'warning',
+                    onClick: () => handleCancelTimingSubmit(row)
+                  },
+                  () => '取消提交'
+                ),
+              default: () => h('div', {}, [`提交时间：${row.timingSubmitValue}`])
+            }
+          ),
           h('span', { key: 'space-timing-default' }, '\u00A0')
         );
       } else {
         // 加签和委托
         buttons.push(
-          h(NButton, {
-            key: 'transfer-default',
-            size: 'small',
-            type: 'default',
-            onClick: () => handleTransfer(row)
-          }, () => '加签'),
+          h(
+            NButton,
+            {
+              key: 'transfer-default',
+              size: 'small',
+              type: 'default',
+              onClick: () => handleTransfer(row)
+            },
+            () => '加签'
+          ),
           h('span', { key: 'space-transfer-default' }, '\u00A0'),
-          h(NButton, {
-            key: 'entrust-default',
-            size: 'small',
-            type: 'default',
-            onClick: () => handleEntrust(row)
-          }, () => '委托'),
+          h(
+            NButton,
+            {
+              key: 'entrust-default',
+              size: 'small',
+              type: 'default',
+              onClick: () => handleEntrust(row)
+            },
+            () => '委托'
+          ),
           h('span', { key: 'space-entrust-default' }, '\u00A0')
         );
       }
@@ -610,27 +604,40 @@ function renderActionButtons(row: TaskRecord) {
     if (props.taskType === 2) {
       if (row.takeBack === 0) {
         buttons.push(
-          h(NPopconfirm, {
-            key: 'recover-confirm-default',
-            onPositiveClick: () => handleBackPrevStep(row)
-          }, {
-            trigger: () => h(NButton, {
-              key: 'recover-default',
-              size: 'small',
-              type: 'warning'
-            }, () => '收回'),
-            default: () => '确定要收回吗？'
-          }),
+          h(
+            NPopconfirm,
+            {
+              key: 'recover-confirm-default',
+              onPositiveClick: () => handleBackPrevStep(row)
+            },
+            {
+              trigger: () =>
+                h(
+                  NButton,
+                  {
+                    key: 'recover-default',
+                    size: 'small',
+                    type: 'warning'
+                  },
+                  () => '收回'
+                ),
+              default: () => '确定要收回吗？'
+            }
+          ),
           h('span', { key: 'space-recover-default' }, '\u00A0')
         );
       } else {
         buttons.push(
-          h(NButton, {
-            key: 'recover-disabled-default',
-            size: 'small',
-            disabled: true,
-            style: { color: '#ccc', cursor: 'not-allowed' }
-          }, () => '收回'),
+          h(
+            NButton,
+            {
+              key: 'recover-disabled-default',
+              size: 'small',
+              disabled: true,
+              style: { color: '#ccc', cursor: 'not-allowed' }
+            },
+            () => '收回'
+          ),
           h('span', { key: 'space-recover-disabled-default' }, '\u00A0')
         );
       }
@@ -639,12 +646,16 @@ function renderActionButtons(row: TaskRecord) {
     // 非主办人：查看
     if (!row.isru) {
       buttons.push(
-        h(NButton, {
-          key: 'view-default',
-          size: 'small',
-          type: 'default',
-          onClick: () => handleSeeMore(row)
-        }, () => '查看'),
+        h(
+          NButton,
+          {
+            key: 'view-default',
+            size: 'small',
+            type: 'default',
+            onClick: () => handleSeeMore(row)
+          },
+          () => '查看'
+        ),
         h('span', { key: 'space-view-default' }, '\u00A0')
       );
     }
@@ -657,12 +668,16 @@ function renderActionButtons(row: TaskRecord) {
     row.appConfigurationButton.forEach((item, index) => {
       if (item.value) {
         buttons.push(
-          h(NButton, {
-            key: `custom-${index}`,
-            size: 'small',
-            type: 'default',
-            onClick: () => handleCustomButton(item, row)
-          }, () => item.label),
+          h(
+            NButton,
+            {
+              key: `custom-${index}`,
+              size: 'small',
+              type: 'default',
+              onClick: () => handleCustomButton(item, row)
+            },
+            () => item.label
+          ),
           h('span', { key: `space-custom-${index}` }, '\u00A0')
         );
       }
@@ -1005,6 +1020,89 @@ defineExpose({
   loadData
 });
 </script>
+
+<template>
+  <div class="process-task-table">
+    <!-- 筛选栏 -->
+    <div v-if="showScreen" class="filter-bar">
+      <NInput
+        v-model:value="qparams.name"
+        placeholder="标题"
+        style="width: 150px"
+        clearable
+        @keydown.enter="handleSearch"
+      />
+      <NInput
+        v-model:value="qparams.sn"
+        placeholder="流水号"
+        style="width: 200px; margin-left: 10px"
+        clearable
+        @keydown.enter="handleSearch"
+      />
+      <NSelect
+        v-model:value="qparams.status"
+        placeholder="状态"
+        style="width: 120px; margin-left: 10px"
+        clearable
+        :options="statusOptions"
+      />
+      <NDatePicker
+        v-model:value="dateRange"
+        type="daterange"
+        style="width: 240px; margin-left: 10px"
+        clearable
+        @update:value="handleDateChange"
+      />
+      <NButton type="primary" style="margin-left: 10px" @click="handleSearch">
+        <template #icon><Icon icon="ri:search-line" aria-hidden="true" /></template>
+        查询
+      </NButton>
+      <NButton style="margin-left: 10px" @click="handleReset">
+        <template #icon><Icon icon="ri:refresh-line" aria-hidden="true" /></template>
+        重置
+      </NButton>
+    </div>
+
+    <!-- 数据表格 -->
+    <NDataTable
+      :loading="loading"
+      :columns="columns"
+      :data="tableData"
+      :pagination="pagination"
+      :row-key="(row: TaskRecord) => row.instid || row.id"
+      scroll-x="1200"
+      :scroll-y="400"
+    />
+
+    <!--
+ ============================================================
+         人员选择器 - 用于加签操作
+         ============================================================ 
+-->
+    <UserSelector
+      ref="userSelectorRef"
+      v-model:visible="userSelectorVisible"
+      multiple
+      :limit="10"
+      @confirm="handleUserSelectorConfirm"
+    />
+
+    <!--
+ ============================================================
+         委托选择器 - 用于委托操作
+         ============================================================ 
+-->
+    <EntrustSelector
+      ref="entrustSelectorRef"
+      v-model:visible="entrustSelectorVisible"
+      :inst-id="currentRow?.instid"
+      :task-id="currentRow?.taskid"
+      :step-id="currentRow?.stepid"
+      :bus-name="currentRow?.name"
+      @ok="handleEntrustSuccess"
+    />
+  </div>
+</template>
 
 <style scoped>
 .process-task-table {

@@ -1,3 +1,208 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue';
+import {
+  NButton,
+  NCard,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NRadio,
+  NRadioGroup,
+  NSelect,
+  NSpace,
+  NTabPane,
+  NTabs
+} from 'naive-ui';
+import type {
+  BasicOptions,
+  ButtonFunctionConfig,
+  EfficiencyConfig,
+  OpinionConfig,
+  PublicAttAuthority,
+  StepIconConfig,
+  StepInfo,
+  TimeLimitConfig,
+  VisibilityConfig
+} from '../types';
+import OpinionConfigPanel from './OpinionConfigPanel.vue';
+import VisibilityConfigPanel from './VisibilityConfigPanel.vue';
+import TimeLimitConfigPanel from './TimeLimitConfigPanel.vue';
+import PublicAttAuthorityPanel from './PublicAttAuthorityPanel.vue';
+import EfficiencyConfigPanel from './EfficiencyConfigPanel.vue';
+import StepIconConfigPanel from './StepIconConfigPanel.vue';
+import ButtonConfigPanel from './ButtonConfigPanel.vue';
+
+interface BasicConfig {
+  icon?: string;
+  color?: string;
+  showInTimeline?: boolean;
+  allowBack?: boolean;
+  allowReject?: boolean;
+  allowWithdraw?: boolean;
+  allowDelegate?: boolean;
+  allowTransfer?: boolean;
+  allowAddSign?: boolean;
+  allowCounterSign?: boolean;
+  allowBackUpOpinion?: boolean;
+  allowPrint?: boolean;
+  draftEnabled?: boolean;
+  draftInterval?: number;
+  draftSaveType?: string;
+  titleSize?: number;
+  descSize?: number;
+  customStyle?: string;
+  // 驳回配置
+  rejectStrategy?: string;
+  rejectMaxCount?: number;
+  rejectTargetSteps?: string[];
+  rejectReasonRequired?: boolean;
+  rejectNotifyEnabled?: boolean;
+  rejectToInitiator?: boolean;
+  // 撤回配置
+  withdrawCondition?: string;
+  withdrawMaxCount?: number;
+}
+
+const props = defineProps<{
+  modelValue?: BasicConfig;
+  basicOptions?: BasicOptions;
+  opinionConfig?: OpinionConfig;
+  visibilityConfig?: VisibilityConfig;
+  timeLimitConfig?: TimeLimitConfig;
+  publicAttAuthority?: PublicAttAuthority;
+  efficiencyConfig?: EfficiencyConfig;
+  stepIconConfig?: StepIconConfig;
+  buttonFunctionConfig?: ButtonFunctionConfig;
+  pcStepPosition?: string;
+  pcStepStyle?: string;
+  opinionStyle?: string;
+  menuTypeId?: string;
+  steps?: StepInfo[];
+  pcStepPositionList?: Array<{ label: string; value: string }>;
+  pcStepStyleList?: Array<{ label: string; value: string }>;
+  opinionStyleList?: Array<{ label: string; value: string }>;
+  menuList?: Array<{ id: string; name: string }>;
+}>();
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: BasicConfig): void;
+  (e: 'update:basicOptions', value: BasicOptions): void;
+  (e: 'update:opinionConfig', value: OpinionConfig): void;
+  (e: 'update:visibilityConfig', value: VisibilityConfig): void;
+  (e: 'update:timeLimitConfig', value: TimeLimitConfig): void;
+  (e: 'update:publicAttAuthority', value: PublicAttAuthority): void;
+  (e: 'update:efficiencyConfig', value: EfficiencyConfig): void;
+  (e: 'update:stepIconConfig', value: StepIconConfig): void;
+  (e: 'update:buttonFunctionConfig', value: ButtonFunctionConfig): void;
+  (e: 'update:pcStepPosition', value: string): void;
+  (e: 'update:pcStepStyle', value: string): void;
+  (e: 'update:opinionStyle', value: string): void;
+  (e: 'update:menuTypeId', value: string): void;
+}>();
+
+const config = ref<BasicConfig>({
+  icon: 'check-circle',
+  color: '#1890ff',
+  showInTimeline: true,
+  allowBack: true,
+  allowReject: true,
+  allowWithdraw: true,
+  allowDelegate: true,
+  allowTransfer: false,
+  allowAddSign: false,
+  allowCounterSign: false,
+  allowBackUpOpinion: false,
+  allowPrint: true,
+  draftEnabled: true,
+  draftInterval: 30,
+  draftSaveType: 'local',
+  titleSize: 14,
+  descSize: 12
+});
+
+const pcStepPosition = ref('top');
+const pcStepStyle = ref('default');
+const opinionStyle = ref('default');
+
+const currentStepKey = computed(() => {
+  return props.steps?.[0]?.key || '';
+});
+
+const pcStepPositionList = [
+  { label: '顶部', value: 'top' },
+  { label: '底部', value: 'bottom' },
+  { label: '左侧', value: 'left' },
+  { label: '右侧', value: 'right' }
+];
+
+const pcStepStyleList = [
+  { label: '默认', value: 'default' },
+  { label: '简洁', value: 'simple' },
+  { label: '详细', value: 'detail' }
+];
+
+const opinionStyleList = [
+  { label: '默认', value: 'default' },
+  { label: '紧凑', value: 'compact' },
+  { label: '展开', value: 'expand' }
+];
+
+/** 驳回策略选项 */
+const rejectStrategyOptions = [
+  { label: '驳回到上一步', value: 'prev' },
+  { label: '驳回到任意步骤', value: 'any' },
+  { label: '驳回到发起人', value: 'initiator' },
+  { label: '驳回到指定步骤', value: 'specific' }
+];
+
+/** 撤回条件选项 */
+const withdrawConditionOptions = [
+  { label: '仅发起人可撤回', value: 'initiator' },
+  { label: '未处理前可撤回', value: 'unprocessed' },
+  { label: '任意时刻可撤回', value: 'anytime' }
+];
+
+/** 驳回目标步骤选项（从steps构建） */
+const rejectTargetOptions = computed(() => {
+  return (props.steps || []).map(step => ({
+    label: step.label || step.key,
+    value: step.key
+  }));
+});
+
+watch(
+  () => props.modelValue,
+  val => {
+    if (val) {
+      config.value = { ...config.value, ...val };
+    }
+  },
+  { immediate: true, deep: true }
+);
+
+watch(
+  config,
+  val => {
+    emit('update:modelValue', val);
+  },
+  { deep: true }
+);
+
+watch(pcStepPosition, val => {
+  emit('update:pcStepPosition', val);
+});
+
+watch(pcStepStyle, val => {
+  emit('update:pcStepStyle', val);
+});
+
+watch(opinionStyle, val => {
+  emit('update:opinionStyle', val);
+});
+</script>
+
 <template>
   <div class="basic-config">
     <NTabs type="line" class="config-tabs">
@@ -29,11 +234,7 @@
               <NGi>
                 <NFormItem label="显示位置">
                   <NRadioGroup v-model:value="pcStepPosition">
-                    <NRadio
-                      v-for="option in pcStepPositionList"
-                      :key="option.value"
-                      :value="option.value"
-                    >
+                    <NRadio v-for="option in pcStepPositionList" :key="option.value" :value="option.value">
                       {{ option.label }}
                     </NRadio>
                   </NRadioGroup>
@@ -42,11 +243,7 @@
               <NGi>
                 <NFormItem label="步骤条样式">
                   <NRadioGroup v-model:value="pcStepStyle">
-                    <NRadio
-                      v-for="option in pcStepStyleList"
-                      :key="option.value"
-                      :value="option.value"
-                    >
+                    <NRadio v-for="option in pcStepStyleList" :key="option.value" :value="option.value">
                       {{ option.label }}
                     </NRadio>
                   </NRadioGroup>
@@ -59,11 +256,7 @@
           <NCard title="审批意见样式" size="small">
             <NFormItem label="意见样式">
               <NRadioGroup v-model:value="opinionStyle">
-                <NRadio
-                  v-for="option in opinionStyleList"
-                  :key="option.value"
-                  :value="option.value"
-                >
+                <NRadio v-for="option in opinionStyleList" :key="option.value" :value="option.value">
                   {{ option.label }}
                 </NRadio>
               </NRadioGroup>
@@ -106,12 +299,7 @@
                 </NGi>
                 <NGi>
                   <NFormItem label="驳回次数限制">
-                    <NInputNumber
-                      v-model:value="config.rejectMaxCount"
-                      :min="0"
-                      :max="10"
-                      placeholder="0表示不限制"
-                    />
+                    <NInputNumber v-model:value="config.rejectMaxCount" :min="0" :max="10" placeholder="0表示不限制" />
                   </NFormItem>
                 </NGi>
               </NGrid>
@@ -269,190 +457,6 @@
     </NTabs>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, computed, watch } from 'vue';
-import { NTabs, NTabPane, NSpace, NFormItem, NButton, NGrid, NGi, NCard, NRadioGroup, NRadio, NInputNumber, NInput, NSelect } from 'naive-ui';
-
-import OpinionConfigPanel from './OpinionConfigPanel.vue';
-import VisibilityConfigPanel from './VisibilityConfigPanel.vue';
-import TimeLimitConfigPanel from './TimeLimitConfigPanel.vue';
-import PublicAttAuthorityPanel from './PublicAttAuthorityPanel.vue';
-import EfficiencyConfigPanel from './EfficiencyConfigPanel.vue';
-import StepIconConfigPanel from './StepIconConfigPanel.vue';
-import ButtonConfigPanel from './ButtonConfigPanel.vue';
-import type {
-  BasicOptions,
-  OpinionConfig,
-  VisibilityConfig,
-  TimeLimitConfig,
-  PublicAttAuthority,
-  EfficiencyConfig,
-  StepIconConfig,
-  ButtonFunctionConfig,
-  StepInfo
-} from '../types';
-
-interface BasicConfig {
-  icon?: string;
-  color?: string;
-  showInTimeline?: boolean;
-  allowBack?: boolean;
-  allowReject?: boolean;
-  allowWithdraw?: boolean;
-  allowDelegate?: boolean;
-  allowTransfer?: boolean;
-  allowAddSign?: boolean;
-  allowCounterSign?: boolean;
-  allowBackUpOpinion?: boolean;
-  allowPrint?: boolean;
-  draftEnabled?: boolean;
-  draftInterval?: number;
-  draftSaveType?: string;
-  titleSize?: number;
-  descSize?: number;
-  customStyle?: string;
-  // 驳回配置
-  rejectStrategy?: string;
-  rejectMaxCount?: number;
-  rejectTargetSteps?: string[];
-  rejectReasonRequired?: boolean;
-  rejectNotifyEnabled?: boolean;
-  rejectToInitiator?: boolean;
-  // 撤回配置
-  withdrawCondition?: string;
-  withdrawMaxCount?: number;
-}
-
-const props = defineProps<{
-  modelValue?: BasicConfig;
-  basicOptions?: BasicOptions;
-  opinionConfig?: OpinionConfig;
-  visibilityConfig?: VisibilityConfig;
-  timeLimitConfig?: TimeLimitConfig;
-  publicAttAuthority?: PublicAttAuthority;
-  efficiencyConfig?: EfficiencyConfig;
-  stepIconConfig?: StepIconConfig;
-  buttonFunctionConfig?: ButtonFunctionConfig;
-  pcStepPosition?: string;
-  pcStepStyle?: string;
-  opinionStyle?: string;
-  menuTypeId?: string;
-  steps?: StepInfo[];
-  pcStepPositionList?: Array<{ label: string; value: string }>;
-  pcStepStyleList?: Array<{ label: string; value: string }>;
-  opinionStyleList?: Array<{ label: string; value: string }>;
-  menuList?: Array<{ id: string; name: string }>;
-}>();
-
-const emit = defineEmits<{
-  (e: 'update:modelValue', value: BasicConfig): void;
-  (e: 'update:basicOptions', value: BasicOptions): void;
-  (e: 'update:opinionConfig', value: OpinionConfig): void;
-  (e: 'update:visibilityConfig', value: VisibilityConfig): void;
-  (e: 'update:timeLimitConfig', value: TimeLimitConfig): void;
-  (e: 'update:publicAttAuthority', value: PublicAttAuthority): void;
-  (e: 'update:efficiencyConfig', value: EfficiencyConfig): void;
-  (e: 'update:stepIconConfig', value: StepIconConfig): void;
-  (e: 'update:buttonFunctionConfig', value: ButtonFunctionConfig): void;
-  (e: 'update:pcStepPosition', value: string): void;
-  (e: 'update:pcStepStyle', value: string): void;
-  (e: 'update:opinionStyle', value: string): void;
-  (e: 'update:menuTypeId', value: string): void;
-}>();
-
-const config = ref<BasicConfig>({
-  icon: 'check-circle',
-  color: '#1890ff',
-  showInTimeline: true,
-  allowBack: true,
-  allowReject: true,
-  allowWithdraw: true,
-  allowDelegate: true,
-  allowTransfer: false,
-  allowAddSign: false,
-  allowCounterSign: false,
-  allowBackUpOpinion: false,
-  allowPrint: true,
-  draftEnabled: true,
-  draftInterval: 30,
-  draftSaveType: 'local',
-  titleSize: 14,
-  descSize: 12,
-});
-
-const pcStepPosition = ref('top');
-const pcStepStyle = ref('default');
-const opinionStyle = ref('default');
-
-const currentStepKey = computed(() => {
-  return props.steps?.[0]?.key || '';
-});
-
-const pcStepPositionList = [
-  { label: '顶部', value: 'top' },
-  { label: '底部', value: 'bottom' },
-  { label: '左侧', value: 'left' },
-  { label: '右侧', value: 'right' }
-];
-
-const pcStepStyleList = [
-  { label: '默认', value: 'default' },
-  { label: '简洁', value: 'simple' },
-  { label: '详细', value: 'detail' }
-];
-
-const opinionStyleList = [
-  { label: '默认', value: 'default' },
-  { label: '紧凑', value: 'compact' },
-  { label: '展开', value: 'expand' }
-];
-
-/** 驳回策略选项 */
-const rejectStrategyOptions = [
-  { label: '驳回到上一步', value: 'prev' },
-  { label: '驳回到任意步骤', value: 'any' },
-  { label: '驳回到发起人', value: 'initiator' },
-  { label: '驳回到指定步骤', value: 'specific' }
-];
-
-/** 撤回条件选项 */
-const withdrawConditionOptions = [
-  { label: '仅发起人可撤回', value: 'initiator' },
-  { label: '未处理前可撤回', value: 'unprocessed' },
-  { label: '任意时刻可撤回', value: 'anytime' }
-];
-
-/** 驳回目标步骤选项（从steps构建） */
-const rejectTargetOptions = computed(() => {
-  return (props.steps || []).map(step => ({
-    label: step.label || step.key,
-    value: step.key
-  }));
-});
-
-watch(() => props.modelValue, (val) => {
-  if (val) {
-    config.value = { ...config.value, ...val };
-  }
-}, { immediate: true, deep: true });
-
-watch(config, (val) => {
-  emit('update:modelValue', val);
-}, { deep: true });
-
-watch(pcStepPosition, (val) => {
-  emit('update:pcStepPosition', val);
-});
-
-watch(pcStepStyle, (val) => {
-  emit('update:pcStepStyle', val);
-});
-
-watch(opinionStyle, (val) => {
-  emit('update:opinionStyle', val);
-});
-</script>
 
 <style scoped>
 .basic-config {

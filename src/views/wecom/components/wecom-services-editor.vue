@@ -22,22 +22,35 @@
 
 <script setup lang="ts">
 import { computed, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NCard, NColorPicker, NDataTable, NDivider, NInput, NModal, NPopconfirm, NSelect, NSpace, NSwitch, NTag, NUpload, useMessage } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
+import { useRouter } from 'vue-router';
 import {
+  NButton,
+  NCard,
+  NColorPicker,
+  NDataTable,
+  NDivider,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTag,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import {
+  type ServicePageConfigDTO,
+  type ServicePageConfigPayload,
   deleteServicePageConfig,
   fetchServicePageConfigById,
   fetchServicePageConfigList,
-  saveServicePageConfig,
-  type ServicePageConfigDTO,
-  type ServicePageConfigPayload
+  saveServicePageConfig
 } from '@/service/api/modules/servicePageConfig';
-import { fetchGetMenuTypeList, type MenuType } from '@/service/api/system/menu-admin';
-import { uploadFile, type FileInfo } from '@/service/api/system/personal-setting';
+import { type MenuType, fetchGetMenuTypeList } from '@/service/api/system/menu-admin';
+import { type FileInfo, uploadFile } from '@/service/api/system/personal-setting';
 import { fetchActiveCarousels } from '@/service/api/carousel';
-import { useRouter } from 'vue-router';
 
 const message = useMessage();
 const router = useRouter();
@@ -104,17 +117,26 @@ const columns = computed<DataTableColumns<TableRow>>(() => [
     key: 'actions',
     width: 280,
     fixed: 'right',
-    render: row => h(NSpace, {}, {
-      default: () => [
-        // 预览按钮：跳转到 /wecom/hall/{id} 实例页面
-        h(NButton, { size: 'small', type: 'info', onClick: () => handlePreview(row) }, { default: () => '预览' }),
-        h(NButton, { size: 'small', type: 'primary', onClick: () => openEdit(row) }, { default: () => '编辑' }),
-        h(NPopconfirm, { onPositiveClick: () => handleDelete(row.id) }, {
-          trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => '删除' }),
-          default: () => '确定删除这条配置吗？'
-        })
-      ]
-    })
+    render: row =>
+      h(
+        NSpace,
+        {},
+        {
+          default: () => [
+            // 预览按钮：跳转到 /wecom/hall/{id} 实例页面
+            h(NButton, { size: 'small', type: 'info', onClick: () => handlePreview(row) }, { default: () => '预览' }),
+            h(NButton, { size: 'small', type: 'primary', onClick: () => openEdit(row) }, { default: () => '编辑' }),
+            h(
+              NPopconfirm,
+              { onPositiveClick: () => handleDelete(row.id) },
+              {
+                trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => '删除' }),
+                default: () => '确定删除这条配置吗？'
+              }
+            )
+          ]
+        }
+      )
   }
 ]);
 
@@ -173,7 +195,7 @@ async function loadMenuOptions() {
   try {
     const res = await fetchGetMenuTypeList();
     const raw = (res as any)?.data ?? res;
-    const rows: MenuType[] = Array.isArray(raw) ? raw : (Array.isArray(raw?.data) ? raw.data : []);
+    const rows: MenuType[] = Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data : [];
     menuOptions.value = rows
       .map(item => ({
         label: item.name || `菜单 ${item.idStr || item.id || item.menuTypeId || ''}`,
@@ -191,7 +213,11 @@ const bannerCarousel = ref('');
 const bannerApp = ref('');
 const bannerNoticeColumn = ref('');
 
-interface LinkRow { id: number; name: string; url: string }
+interface LinkRow {
+  id: number;
+  name: string;
+  url: string;
+}
 const headerLinks = ref<LinkRow[]>([{ id: 1, name: '', url: '' }]);
 
 interface ContentRow {
@@ -211,17 +237,93 @@ interface ContentRow {
 
 // 默认内容行配置
 const defaultContentRows: ContentRow[] = [
-  { id: 1, kind: 'app', title: '', app: '', column: '', moreUrl: '', style: '正方形样式', repeatable: true, label: '高频办事入口：', appPlaceholder: '选择应用', columnPlaceholder: '', titlePlaceholder: '高频办事入口tab名称' },
-  { id: 2, kind: 'app', title: '', app: '', column: '', moreUrl: '', style: '正方形样式', repeatable: true, label: '主题集成服务：', appPlaceholder: '选择应用', columnPlaceholder: '', titlePlaceholder: '主题集成服务tab名称' },
-  { id: 3, kind: 'info', title: '', app: '', column: '', moreUrl: '', style: '', repeatable: false, label: '设置资讯信息：', appPlaceholder: '', columnPlaceholder: '选择资讯信息栏目', titlePlaceholder: '设置资讯信息标题' },
-  { id: 4, kind: 'info', title: '', app: '', column: '', moreUrl: '', style: '', repeatable: false, label: '设置政策速递：', appPlaceholder: '', columnPlaceholder: '选择政策速递栏目', titlePlaceholder: '设置政策速递标题' },
-  { id: 5, kind: 'app', title: '', app: '', column: '', moreUrl: '', style: '正方形样式', repeatable: true, label: '便民服务矩阵：', appPlaceholder: '选择应用', columnPlaceholder: '', titlePlaceholder: '便民服务矩阵tab名称' }
+  {
+    id: 1,
+    kind: 'app',
+    title: '',
+    app: '',
+    column: '',
+    moreUrl: '',
+    style: '正方形样式',
+    repeatable: true,
+    label: '高频办事入口：',
+    appPlaceholder: '选择应用',
+    columnPlaceholder: '',
+    titlePlaceholder: '高频办事入口tab名称'
+  },
+  {
+    id: 2,
+    kind: 'app',
+    title: '',
+    app: '',
+    column: '',
+    moreUrl: '',
+    style: '正方形样式',
+    repeatable: true,
+    label: '主题集成服务：',
+    appPlaceholder: '选择应用',
+    columnPlaceholder: '',
+    titlePlaceholder: '主题集成服务tab名称'
+  },
+  {
+    id: 3,
+    kind: 'info',
+    title: '',
+    app: '',
+    column: '',
+    moreUrl: '',
+    style: '',
+    repeatable: false,
+    label: '设置资讯信息：',
+    appPlaceholder: '',
+    columnPlaceholder: '选择资讯信息栏目',
+    titlePlaceholder: '设置资讯信息标题'
+  },
+  {
+    id: 4,
+    kind: 'info',
+    title: '',
+    app: '',
+    column: '',
+    moreUrl: '',
+    style: '',
+    repeatable: false,
+    label: '设置政策速递：',
+    appPlaceholder: '',
+    columnPlaceholder: '选择政策速递栏目',
+    titlePlaceholder: '设置政策速递标题'
+  },
+  {
+    id: 5,
+    kind: 'app',
+    title: '',
+    app: '',
+    column: '',
+    moreUrl: '',
+    style: '正方形样式',
+    repeatable: true,
+    label: '便民服务矩阵：',
+    appPlaceholder: '选择应用',
+    columnPlaceholder: '',
+    titlePlaceholder: '便民服务矩阵tab名称'
+  }
 ];
 const contentRows = ref<ContentRow[]>(defaultContentRows.map(r => ({ ...r })));
 
 // 选项数据
-const appOptions = ['政务办事大厅', '高频办事入口', '主题集成服务', '便民服务矩阵', '资讯中心', '政策速递', '服务支持'].map(v => ({ label: v, value: v }));
-const columnOptions = ['通知公告', '资讯信息栏目', '政策速递栏目', '政务动态', '办事指南'].map(v => ({ label: v, value: v }));
+const appOptions = [
+  '政务办事大厅',
+  '高频办事入口',
+  '主题集成服务',
+  '便民服务矩阵',
+  '资讯中心',
+  '政策速递',
+  '服务支持'
+].map(v => ({ label: v, value: v }));
+const columnOptions = ['通知公告', '资讯信息栏目', '政策速递栏目', '政务动态', '办事指南'].map(v => ({
+  label: v,
+  value: v
+}));
 const styleOptions = ['正方形样式', '长方形样式', '卡片样式'].map(v => ({ label: v, value: v }));
 const carouselOptions = ref<Array<{ label: string; value: string }>>([]);
 const carouselLoading = ref(false);
@@ -246,7 +348,9 @@ async function loadCarouselOptions() {
 }
 
 let _idCounter = 1000;
-function nextId() { return ++_idCounter; }
+function nextId() {
+  return ++_idCounter;
+}
 
 function canRemoveContentRow(row: ContentRow): boolean {
   if (!row.repeatable) return false;
@@ -318,20 +422,24 @@ const logoUploadProps = {
 
 /** 构建配置 JSON */
 function buildConfigJson() {
-  return JSON.stringify({
-    welcomeText: welcomeText.value,
-    systemName: systemName.value,
-    systemSubtitle: systemSubtitle.value,
-    themeColor: themeColor.value,
-    logoUrl: logoUrl.value,
-    menuBinding: menuBinding.value,
-    dynamicData: dynamicData.value,
-    bannerCarousel: bannerCarousel.value,
-    bannerApp: bannerApp.value,
-    bannerNoticeColumn: bannerNoticeColumn.value,
-    headerLinks: headerLinks.value.map(({ id, ...rest }) => rest),
-    contentRows: contentRows.value.map(({ id, ...rest }) => rest)
-  }, null, 2);
+  return JSON.stringify(
+    {
+      welcomeText: welcomeText.value,
+      systemName: systemName.value,
+      systemSubtitle: systemSubtitle.value,
+      themeColor: themeColor.value,
+      logoUrl: logoUrl.value,
+      menuBinding: menuBinding.value,
+      dynamicData: dynamicData.value,
+      bannerCarousel: bannerCarousel.value,
+      bannerApp: bannerApp.value,
+      bannerNoticeColumn: bannerNoticeColumn.value,
+      headerLinks: headerLinks.value.map(({ id, ...rest }) => rest),
+      contentRows: contentRows.value.map(({ id, ...rest }) => rest)
+    },
+    null,
+    2
+  );
 }
 
 /** HTML 实体解码 - 兼容旧数据中被 XSS 过滤器转义的字符 */
@@ -345,8 +453,8 @@ function decodeHtmlEntities(str: string): string {
     .replace(/&#xff1a;/g, '：')
     .replace(/&#xff08;/g, '（')
     .replace(/&#xff09;/g, '）')
-    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
-    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)));
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(Number.parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number.parseInt(dec, 10)));
 }
 
 /** 解析配置 JSON */
@@ -369,19 +477,30 @@ function parseConfigJson(jsonText?: string) {
     bannerCarousel.value = data.bannerCarousel || '';
     bannerApp.value = data.bannerApp || '';
     bannerNoticeColumn.value = data.bannerNoticeColumn || '';
-    
+
     // 解析头部链接
     if (Array.isArray(data.headerLinks) && data.headerLinks.length) {
-      headerLinks.value = data.headerLinks.map((item: any) => ({ id: nextId(), name: item.name || '', url: item.url || '' }));
+      headerLinks.value = data.headerLinks.map((item: any) => ({
+        id: nextId(),
+        name: item.name || '',
+        url: item.url || ''
+      }));
     }
-    
+
     // 解析内容行
     if (Array.isArray(data.contentRows) && data.contentRows.length) {
       contentRows.value = data.contentRows.map((item: any) => ({
-        id: nextId(), kind: item.kind || 'app', title: item.title || '', app: item.app || '',
-        column: item.column || '', moreUrl: item.moreUrl || '', style: item.style || '',
-        repeatable: Boolean(item.repeatable), label: item.label || '',
-        appPlaceholder: item.appPlaceholder || '', columnPlaceholder: item.columnPlaceholder || '',
+        id: nextId(),
+        kind: item.kind || 'app',
+        title: item.title || '',
+        app: item.app || '',
+        column: item.column || '',
+        moreUrl: item.moreUrl || '',
+        style: item.style || '',
+        repeatable: Boolean(item.repeatable),
+        label: item.label || '',
+        appPlaceholder: item.appPlaceholder || '',
+        columnPlaceholder: item.columnPlaceholder || '',
         titlePlaceholder: item.titlePlaceholder || ''
       }));
     }
@@ -481,8 +600,20 @@ onMounted(() => {
     <NCard title="服务页配置列表" :bordered="false">
       <template #header-extra>
         <NSpace>
-          <NInput v-model:value="searchPageKey" placeholder="按页面标识搜索" clearable style="width: 180px" @clear="loadList" />
-          <NInput v-model:value="searchPageName" placeholder="按页面名称搜索" clearable style="width: 180px" @clear="loadList" />
+          <NInput
+            v-model:value="searchPageKey"
+            placeholder="按页面标识搜索"
+            clearable
+            style="width: 180px"
+            @clear="loadList"
+          />
+          <NInput
+            v-model:value="searchPageName"
+            placeholder="按页面名称搜索"
+            clearable
+            style="width: 180px"
+            @clear="loadList"
+          />
           <NButton @click="loadList">查询</NButton>
           <NButton type="primary" @click="openCreate">新建</NButton>
         </NSpace>
@@ -530,7 +661,12 @@ onMounted(() => {
               <NInput v-model:value="systemSubtitle" placeholder="输入系统副标题" />
             </div>
             <div class="theme-row">
-              <NColorPicker v-model:value="themeColor" :show-alpha="false" placeholder="选择主题色" style="width: 180px" />
+              <NColorPicker
+                v-model:value="themeColor"
+                :show-alpha="false"
+                placeholder="选择主题色"
+                style="width: 180px"
+              />
               <NButton tertiary size="small" @click="themeColor = ''">清空</NButton>
               <span class="theme-hint">不设置时使用系统主题色</span>
               <NUpload v-bind="logoUploadProps" :disabled="logoUploading">
@@ -543,7 +679,9 @@ onMounted(() => {
                 <NInput v-model:value="link.name" placeholder="链接名称" style="width: 200px" />
                 <NInput v-model:value="link.url" placeholder="输入url" style="flex: 1" />
                 <NButton circle quaternary @click="addHeaderLink(index)"><span class="plus-icon">+</span></NButton>
-                <NButton v-if="headerLinks.length > 1" circle quaternary type="error" @click="removeHeaderLink(index)"><span class="plus-icon">−</span></NButton>
+                <NButton v-if="headerLinks.length > 1" circle quaternary type="error" @click="removeHeaderLink(index)">
+                  <span class="plus-icon">−</span>
+                </NButton>
               </div>
             </div>
           </div>
@@ -580,9 +718,20 @@ onMounted(() => {
           <div class="section-label">横幅设置：</div>
           <div class="section-fields">
             <div class="grid-3">
-              <NSelect v-model:value="bannerCarousel" :options="carouselOptions" :loading="carouselLoading" placeholder="选择轮播图" clearable />
+              <NSelect
+                v-model:value="bannerCarousel"
+                :options="carouselOptions"
+                :loading="carouselLoading"
+                placeholder="选择轮播图"
+                clearable
+              />
               <NSelect v-model:value="bannerApp" :options="appOptions" placeholder="选择应用" clearable />
-              <NSelect v-model:value="bannerNoticeColumn" :options="columnOptions" placeholder="选择通知公告栏目" clearable />
+              <NSelect
+                v-model:value="bannerNoticeColumn"
+                :options="columnOptions"
+                placeholder="选择通知公告栏目"
+                clearable
+              />
             </div>
           </div>
         </div>
@@ -597,13 +746,42 @@ onMounted(() => {
               <div v-for="(row, index) in contentRows" :key="row.id" class="content-row">
                 <div class="row-label-inline">{{ row.label }}</div>
                 <NInput v-model:value="row.title" :placeholder="row.titlePlaceholder" style="width: 240px" />
-                <NSelect v-if="row.kind === 'app'" v-model:value="row.app" :options="appOptions" :placeholder="row.appPlaceholder" style="width: 200px" clearable />
-                <NSelect v-else v-model:value="row.column" :options="columnOptions" :placeholder="row.columnPlaceholder" style="width: 200px" clearable />
+                <NSelect
+                  v-if="row.kind === 'app'"
+                  v-model:value="row.app"
+                  :options="appOptions"
+                  :placeholder="row.appPlaceholder"
+                  style="width: 200px"
+                  clearable
+                />
+                <NSelect
+                  v-else
+                  v-model:value="row.column"
+                  :options="columnOptions"
+                  :placeholder="row.columnPlaceholder"
+                  style="width: 200px"
+                  clearable
+                />
                 <NInput v-model:value="row.moreUrl" placeholder="更多url" style="flex: 1; min-width: 160px" />
-                <NSelect v-if="row.kind === 'app'" v-model:value="row.style" :options="styleOptions" style="width: 160px" />
-                <NButton v-if="row.repeatable" circle quaternary type="primary" @click="addContentRow(index)"><span class="plus-icon">+</span></NButton>
+                <NSelect
+                  v-if="row.kind === 'app'"
+                  v-model:value="row.style"
+                  :options="styleOptions"
+                  style="width: 160px"
+                />
+                <NButton v-if="row.repeatable" circle quaternary type="primary" @click="addContentRow(index)">
+                  <span class="plus-icon">+</span>
+                </NButton>
                 <div v-else style="width: 28px" />
-                <NButton v-if="canRemoveContentRow(row)" circle quaternary type="error" @click="removeContentRow(index)"><span class="plus-icon">−</span></NButton>
+                <NButton
+                  v-if="canRemoveContentRow(row)"
+                  circle
+                  quaternary
+                  type="error"
+                  @click="removeContentRow(index)"
+                >
+                  <span class="plus-icon">−</span>
+                </NButton>
                 <div v-else style="width: 28px" />
               </div>
             </div>
@@ -622,29 +800,123 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.service-editor-page { min-height: 100%; background: var(--fill-3); padding: 0; color: var(--text-1); }
-.modal-body { max-height: 70vh; overflow-y: auto; }
-.form-section { display: grid; grid-template-columns: 110px 1fr; align-items: start; }
-.section-label { padding-top: 6px; font-size: 14px; font-weight: 600; color: var(--text-1); text-align: right; padding-right: 14px; white-space: nowrap; }
-.section-fields { min-width: 0; }
-.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 12px; }
-.theme-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-.theme-hint { font-size: 12px; color: var(--text-2); white-space: nowrap; }
-.logo-preview { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; border: 1px solid var(--line-color); }
-.links-stack { display: flex; flex-direction: column; gap: 10px; }
-.menu-dynamic-row { display: flex; align-items: center; gap: 16px; }
-.dynamic-inline { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
-.dynamic-label { font-size: 14px; color: var(--text-2); }
-.link-row { display: flex; align-items: center; gap: 10px; }
-.content-stack { display: flex; flex-direction: column; gap: 14px; }
-.content-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.row-label-inline { font-size: 14px; font-weight: 500; color: var(--text-2); white-space: nowrap; min-width: 120px; }
-.plus-icon { font-size: 20px; font-weight: 300; line-height: 1; }
-@media (max-width: 1280px) { 
-  .grid-3 { grid-template-columns: 1fr; } 
-  .form-section { grid-template-columns: 1fr; } 
-  .section-label { text-align: left; padding-right: 0; padding-bottom: 8px; } 
-  .content-row { flex-direction: column; align-items: stretch; } 
-  .row-label-inline { min-width: 0; } 
+.service-editor-page {
+  min-height: 100%;
+  background: var(--fill-3);
+  padding: 0;
+  color: var(--text-1);
+}
+.modal-body {
+  max-height: 70vh;
+  overflow-y: auto;
+}
+.form-section {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  align-items: start;
+}
+.section-label {
+  padding-top: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-1);
+  text-align: right;
+  padding-right: 14px;
+  white-space: nowrap;
+}
+.section-fields {
+  min-width: 0;
+}
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 12px;
+}
+.theme-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.theme-hint {
+  font-size: 12px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.logo-preview {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid var(--line-color);
+}
+.links-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.menu-dynamic-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.dynamic-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.dynamic-label {
+  font-size: 14px;
+  color: var(--text-2);
+}
+.link-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.content-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.content-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.row-label-inline {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-2);
+  white-space: nowrap;
+  min-width: 120px;
+}
+.plus-icon {
+  font-size: 20px;
+  font-weight: 300;
+  line-height: 1;
+}
+@media (max-width: 1280px) {
+  .grid-3 {
+    grid-template-columns: 1fr;
+  }
+  .form-section {
+    grid-template-columns: 1fr;
+  }
+  .section-label {
+    text-align: left;
+    padding-right: 0;
+    padding-bottom: 8px;
+  }
+  .content-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .row-label-inline {
+    min-width: 0;
+  }
 }
 </style>

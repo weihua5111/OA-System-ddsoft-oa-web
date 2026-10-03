@@ -1,23 +1,22 @@
 <script setup lang="ts">
 /**
  * 新闻面板组件变体2
- * 
+ *
  * 功能说明：
  * 1. 新闻列表展示（多列布局）
  * 2. 热点新闻排行展示
  * 3. 支持点击查看详情
  * 4. 支持"更多"链接跳转
- * 
+ *
  * j前端参考：
  * - 旧tr/src/views/project/ByTheNews.vue (热点新闻+轮播图布局)
  * - 旧tr/src/views/project/ByTheNewsTwo.vue (排行列表+轮播图布局)
  */
-import { ref, onMounted, computed } from 'vue';
-import { NCard, NTag, NButton, NIcon, NEmpty, NSpin, NCarousel, NAvatar } from 'naive-ui';
-
-import PanelContainer from '../components/PanelContainer.vue';
-import { fetchNewsList, fetchNewsCategoryList } from '@/service/api/project';
+import { computed, onMounted, ref } from 'vue';
+import { NAvatar, NButton, NCard, NCarousel, NEmpty, NIcon, NSpin, NTag } from 'naive-ui';
+import { fetchNewsCategoryList, fetchNewsList } from '@/service/api/project';
 import type { NewsArticle, NewsCategory } from '@/types/api/project';
+import PanelContainer from '../components/PanelContainer.vue';
 
 interface Props {
   config?: Record<string, any>;
@@ -74,11 +73,11 @@ async function loadCategory() {
  */
 async function loadNewsList() {
   loading.value = true;
-  
+
   try {
-    const res = await fetchNewsList({ 
+    const res = await fetchNewsList({
       categoryId: activeCategory.value || undefined,
-      pageSize: 15 
+      pageSize: 15
     });
     if (res?.data) {
       newsList.value = res.data;
@@ -151,12 +150,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <PanelContainer 
-    title="热点新闻" 
-    icon="i-carbon-news" 
-    :loading="loading" 
-    @refresh="handleRefresh"
-  >
+  <PanelContainer title="热点新闻" icon="i-carbon-news" :loading="loading" @refresh="handleRefresh">
     <template #header-actions>
       <NButton quaternary circle size="tiny" @click="goToNews">
         <template #icon>
@@ -173,16 +167,20 @@ onMounted(() => {
             <NIcon :component="FlameOutline" class="section-icon" aria-hidden="true" />
             <span>热点新闻</span>
           </div>
-          
+
           <NEmpty v-if="hotNews.length === 0" description="暂无热点新闻" size="small" />
-          
+
           <div v-else class="hot-news-list">
-            <div 
-              v-for="(item, index) in hotNews" 
+            <div
+              v-for="(item, index) in hotNews"
               :key="item.id"
               class="hot-news-item"
+              role="button"
+              tabindex="0"
               @click="goToDetail(item)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="rank-number" :style="getRankStyle(index + 1)">
                 {{ index + 1 }}
               </div>
@@ -204,15 +202,9 @@ onMounted(() => {
         <div class="news-main-section">
           <!-- 轮播图 -->
           <div v-if="showCarousel && carouselImages.length > 0" class="carousel-container">
-            <NCarousel 
-              :interval="4000" 
-              :show-arrow="true" 
-              :show-dots="true"
-              autoplay
-              effect="card"
-            >
-              <div 
-                v-for="img in carouselImages" 
+            <NCarousel :interval="4000" :show-arrow="true" :show-dots="true" autoplay effect="card">
+              <div
+                v-for="img in carouselImages"
                 :key="img.id"
                 class="carousel-item"
                 @click="goToDetail(newsList.find(n => n.id === img.id)!)"
@@ -228,14 +220,18 @@ onMounted(() => {
           <!-- 新闻列表 -->
           <div class="news-list-section">
             <NEmpty v-if="regularNews.length === 0" description="暂无更多新闻" size="small" />
-            
+
             <div v-else class="news-list">
-              <div 
-                v-for="item in regularNews" 
+              <div
+                v-for="item in regularNews"
                 :key="item.id"
                 class="news-item"
+                role="button"
+                tabindex="0"
                 @click="goToDetail(item)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <div v-if="item.coverImage" class="news-cover">
                   <img :src="getCoverUrl(item.coverImage)" alt="封面" />
                 </div>

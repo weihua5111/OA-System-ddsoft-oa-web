@@ -11,31 +11,31 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI
  */
-import { ref, reactive, computed, onMounted, watch } from 'vue';
-import { NCard, NGrid, NGi, NInput, NSelect, NSpace, NButton, NIcon, NSpin, NEmpty, NTabs, NTabPane, NTag, NTooltip, NModal, NForm, NFormItem, NColorPicker, NDataTable, useMessage, useDialog } from 'naive-ui';
-import type { DataTableRowKey, DataTableColumns } from 'naive-ui';
-
-
-;;;
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { NButton, NCard, NColorPicker, NDataTable, NEmpty, NForm, NFormItem, NGi, NGrid, NIcon, NInput, NModal, NSelect, NSpace, NSpin, NTabPane, NTabs, NTag, NTooltip, useDialog, useMessage } from 'naive-ui';
+import type { DataTableColumns, DataTableRowKey } from 'naive-ui';
 import {
   AddOutline,
+  CreateOutline,
   EyeOutline,
   StarOutline,
-  CreateOutline,
   TrashOutline
-} from '@vicons/ionicons5';;;
+} from '@vicons/ionicons5';
 import {
-  fetchThemeList,
-  fetchThemeDetail,
-  fetchCurrentTheme,
-  saveTheme,
-  deleteTheme,
-  setDefaultTheme,
-  fetchPresetThemes,
   type SysThemeOption,
-  type ThemeColors
+  type ThemeColors,
+  deleteTheme,
+  fetchCurrentTheme,
+  fetchPresetThemes,
+  fetchThemeDetail,
+  fetchThemeList,
+  saveTheme,
+  setDefaultTheme
 } from '@/service/api/system/theme';
 import { useAuthStore } from '@/store/modules/auth';
+
+
+;;;;;
 
 defineOptions({ name: 'ThemeConfiguration' });
 
@@ -572,7 +572,7 @@ onMounted(() => {
                     标题栏
                   </div>
                   <div class="preview-body" :style="{ background: colorForm.backgroundColor }">
-                    <NButton :type="'primary'" class="preview-btn">
+                    <NButton type="primary" class="preview-btn">
                       主按钮
                     </NButton>
                     <NButton type="success" class="preview-btn">

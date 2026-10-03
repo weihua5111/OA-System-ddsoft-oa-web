@@ -1,4 +1,4 @@
-﻿<!-- Copyright By https://github.com/Daymychen/art-design-pro/blob/main/src/components/core/views/login/LoginLeftView.vue -->
+<!-- Copyright By https://github.com/Daymychen/art-design-pro/blob/main/src/components/core/views/login/LoginLeftView.vue -->
 <script lang="ts" setup>
 import { useThemeStore } from '@/store/modules/theme';
 
@@ -32,8 +32,12 @@ function toggleThemeScheme() {
       <!-- 太阳/月寒 -->
       <div
         class="geo-element circle-top-right animate-fade-in-down animate-delay-0.5s"
+        role="button"
+        tabindex="0"
         @click="toggleThemeScheme"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></div>
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      ></div>
 
       <!-- 装饰点 -->
       <div class="geo-element dot dot-top-left animate-bounce-in animate-delay-0s"></div>
@@ -272,7 +276,13 @@ $bg-mix-light-7: color-mix(in srgb, $primary-light-7 80%, $main-bg);
       cursor: pointer;
       background: $bg-mix-light-7;
       border-radius: 50%;
-      transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+      transition:
+        transform 0.3s,
+        opacity 0.3s,
+        background-color 0.3s,
+        border-color 0.3s,
+        color 0.3s,
+        box-shadow 0.3s;
 
       &::after {
         position: absolute;
@@ -284,7 +294,13 @@ $bg-mix-light-7: color-mix(in srgb, $primary-light-7 80%, $main-bg);
         background: linear-gradient(to right, #fcbb04, #fffc00);
         border-radius: 50%;
         opacity: 0;
-        transition: transform 0.5s, opacity 0.5s, background-color 0.5s, border-color 0.5s, color 0.5s, box-shadow 0.5s;
+        transition:
+          transform 0.5s,
+          opacity 0.5s,
+          background-color 0.5s,
+          border-color 0.5s,
+          color 0.5s,
+          box-shadow 0.5s;
         transform: translate(-50%, -50%);
       }
 
@@ -446,7 +462,13 @@ $bg-mix-light-7: color-mix(in srgb, $primary-light-7 80%, $main-bg);
     .circle-top-right {
       background-color: $bg-mix-light-8;
       box-shadow: 0 0 25px #333 inset;
-      transition: transform 0.3s ease-in-out 0.1s, opacity 0.3s ease-in-out 0.1s, background-color 0.3s ease-in-out 0.1s, border-color 0.3s ease-in-out 0.1s, color 0.3s ease-in-out 0.1s, box-shadow 0.3s ease-in-out 0.1s;
+      transition:
+        transform 0.3s ease-in-out 0.1s,
+        opacity 0.3s ease-in-out 0.1s,
+        background-color 0.3s ease-in-out 0.1s,
+        border-color 0.3s ease-in-out 0.1s,
+        color 0.3s ease-in-out 0.1s,
+        box-shadow 0.3s ease-in-out 0.1s;
       rotate: -48deg;
 
       &::before {
@@ -458,7 +480,13 @@ $bg-mix-light-7: color-mix(in srgb, $primary-light-7 80%, $main-bg);
         content: '';
         background-color: $bg-mix-light-9;
         border-radius: 50%;
-        transition: transform 0.3s ease-in-out, opacity 0.3s ease-in-out, background-color 0.3s ease-in-out, border-color 0.3s ease-in-out, color 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+        transition:
+          transform 0.3s ease-in-out,
+          opacity 0.3s ease-in-out,
+          background-color 0.3s ease-in-out,
+          border-color 0.3s ease-in-out,
+          color 0.3s ease-in-out,
+          box-shadow 0.3s ease-in-out;
       }
 
       &:hover {

@@ -1,9 +1,26 @@
 <script setup lang="ts">
-import { computed, reactive, ref, h } from 'vue';
-import { NButton, NCard, NDataTable, NDescriptions, NDescriptionsItem, NForm, NFormItem, NGrid, NInput, NModal, NPagination, NPopconfirm, NSelect, NSpace, NSpin, NSwitch, NTag, NTooltip } from 'naive-ui';
+import { computed, h, reactive, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDescriptions,
+  NDescriptionsItem,
+  NForm,
+  NFormItem,
+  NGrid,
+  NInput,
+  NModal,
+  NPagination,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTag,
+  NTooltip
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import { useBoolean, useLoading } from '@sa/hooks';
 import { fetchAuditGuestbook, fetchGetGuestbookPage, fetchReplyGuestbook } from '@/service/api/cms';
 import { useAuth } from '@/hooks/business/auth';
@@ -54,10 +71,14 @@ const auditStatusTextMap: Record<string, string> = {
 
 // 渲染审核状态单元格
 function renderAuditStatus(row: Api.Cms.Guestbook) {
-  return h(NTag, {
-    type: auditStatusColorMap[row.auditStatus],
-    size: 'small'
-  }, () => auditStatusTextMap[row.auditStatus]);
+  return h(
+    NTag,
+    {
+      type: auditStatusColorMap[row.auditStatus],
+      size: 'small'
+    },
+    () => auditStatusTextMap[row.auditStatus]
+  );
 }
 
 // 渲染操作单元格
@@ -66,51 +87,71 @@ function renderActions(row: Api.Cms.Guestbook) {
 
   if (hasAuth('cms:guestbook:query')) {
     actions.push(
-      h(NTooltip, null, {
-        default: () => '查看'
-      }, h(ButtonIcon, {
-        text: true,
-        type: 'info',
-        icon: 'material-symbols:visibility-outline',
-        onClick: () => handleView(row)
-      }))
+      h(
+        NTooltip,
+        null,
+        {
+          default: () => '查看'
+        },
+        h(ButtonIcon, {
+          text: true,
+          type: 'info',
+          icon: 'material-symbols:visibility-outline',
+          onClick: () => handleView(row)
+        })
+      )
     );
   }
 
   if (hasAuth('cms:guestbook:reply') && row.auditStatus === '1') {
     actions.push(
-      h(NTooltip, null, {
-        default: () => '回复'
-      }, h(ButtonIcon, {
-        text: true,
-        type: 'primary',
-        icon: 'material-symbols:reply',
-        onClick: () => handleReply(row)
-      }))
+      h(
+        NTooltip,
+        null,
+        {
+          default: () => '回复'
+        },
+        h(ButtonIcon, {
+          text: true,
+          type: 'primary',
+          icon: 'material-symbols:reply',
+          onClick: () => handleReply(row)
+        })
+      )
     );
   }
 
   if (hasAuth('cms:guestbook:audit') && row.auditStatus === '0') {
     actions.push(
-      h(NTooltip, null, {
-        default: () => '通过'
-      }, h(ButtonIcon, {
-        text: true,
-        type: 'success',
-        icon: 'material-symbols:check',
-        onClick: () => handleAudit(row.id!, '1')
-      }))
+      h(
+        NTooltip,
+        null,
+        {
+          default: () => '通过'
+        },
+        h(ButtonIcon, {
+          text: true,
+          type: 'success',
+          icon: 'material-symbols:check',
+          onClick: () => handleAudit(row.id!, '1')
+        })
+      )
     );
 
     actions.push(
-      h(NTooltip, null, {
-        default: () => '驳回'
-      }, h(ButtonIcon, {
-        text: true,
-        type: 'error',
-        icon: 'material-symbols:close',
-        onClick: () => handleAudit(row.id!, '2')
-      }))
+      h(
+        NTooltip,
+        null,
+        {
+          default: () => '驳回'
+        },
+        h(ButtonIcon, {
+          text: true,
+          type: 'error',
+          icon: 'material-symbols:close',
+          onClick: () => handleAudit(row.id!, '2')
+        })
+      )
     );
   }
 
@@ -297,7 +338,7 @@ fetchData();
       </NForm>
     </NCard>
 
-    <NCard :bordered="false" size="small" class="card-wrapper flex-1 overflow-auto">
+    <NCard :bordered="false" size="small" class="flex-1 overflow-auto card-wrapper">
       <template #header>
         <NSpace align="center">
           <span>{{ $t('page.cms.guestbook.title') || '留言列表' }}</span>
@@ -308,17 +349,13 @@ fetchData();
         <NSpace v-if="hasAuth('cms:guestbook:audit')">
           <NPopconfirm @positive-click="() => handleBatchAudit('1')">
             <template #trigger>
-              <NButton size="small" type="success" :disabled="selectedRowKeys.length === 0">
-                批量通过
-              </NButton>
+              <NButton size="small" type="success" :disabled="selectedRowKeys.length === 0">批量通过</NButton>
             </template>
             <template #default><span>确认批量通过选中的留言？</span></template>
           </NPopconfirm>
           <NPopconfirm @positive-click="() => handleBatchAudit('2')">
             <template #trigger>
-              <NButton size="small" type="error" :disabled="selectedRowKeys.length === 0">
-                批量驳回
-              </NButton>
+              <NButton size="small" type="error" :disabled="selectedRowKeys.length === 0">批量驳回</NButton>
             </template>
             <template #default><span>确认批量驳回选中的留言？</span></template>
           </NPopconfirm>

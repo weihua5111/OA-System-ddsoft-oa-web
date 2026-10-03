@@ -1,9 +1,22 @@
-﻿<script setup lang="ts">
-import { reactive, ref, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NSwitch, NButton, NSpace, NSpin, NAlert, NTabs, NTabPane } from 'naive-ui';
-
-import { $t } from '@/locales';
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTabPane,
+  NTabs
+} from 'naive-ui';
 import { fetchGetSystemConfig, fetchUpdateSystemConfig } from '@/service/api/system/personal-setting';
+import { $t } from '@/locales';
 
 defineOptions({
   name: 'NotificationSetting'
@@ -138,7 +151,7 @@ onMounted(() => {
           <NSwitch v-model:value="pcNotifyData.enableDndMode" />
         </NFormItem>
         <NFormItem>
-          <NButton type="primary" @click="handleSave" :loading="saving">
+          <NButton type="primary" :loading="saving" @click="handleSave">
             {{ $t('common.save') }}
           </NButton>
         </NFormItem>

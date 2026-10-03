@@ -3,26 +3,38 @@
  * 售后管理标签页
  * 功能：项目售后管理页面，包含售后统计、饼图分析、工单列表
  */
-import { ref, computed, h } from 'vue';
-import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NTabs, NTabPane, NGrid, NGi, NProgress, useMessage } from 'naive-ui';
-
+import { computed, h, ref } from 'vue';
 import {
-  ConstructOutline,
-  SparklesOutline,
-  PieChartOutline,
-  TimeOutline,
-  PersonOutline,
-  EyeOutline,
-  DownloadOutline,
-  RefreshOutline,
+  NButton,
+  NCard,
+  NDataTable,
+  NGi,
+  NGrid,
+  NIcon,
+  NProgress,
+  NSpace,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import {
   AlertCircleOutline,
+  BuildOutline,
   CheckmarkCircleOutline,
-  BuildOutline
+  ConstructOutline,
+  DownloadOutline,
+  EyeOutline,
+  PersonOutline,
+  PieChartOutline,
+  RefreshOutline,
+  SparklesOutline,
+  TimeOutline
 } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 
 // Mock数据
-import { aftersaleStats, aftersalePieData, aftersaleList } from '../mock';
+import { aftersaleList, aftersalePieData, aftersaleStats } from '../mock';
 
 const message = useMessage();
 
@@ -40,7 +52,7 @@ const subTabOptions = [
  */
 function formatAmount(amount: number): string {
   if (amount >= 10000) {
-    return (amount / 10000).toFixed(2) + '万';
+    return `${(amount / 10000).toFixed(2)}万`;
   }
   return amount.toLocaleString(getLocale());
 }
@@ -126,7 +138,8 @@ const productStatsColumns = [
     key: 'laborCost',
     width: 90,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'color: #722ed1; font-weight: 500;' }, `¥${row.laborCost.toLocaleString(getLocale())}`)
+    render: (row: any) =>
+      h('span', { style: 'color: #722ed1; font-weight: 500;' }, `¥${row.laborCost.toLocaleString(getLocale())}`)
   }
 ];
 
@@ -152,28 +165,29 @@ const handlerStatsColumns = [
     title: '处理人',
     key: 'handler',
     width: 80,
-    render: (row: any) => h(
-      'div',
-      { style: 'display: flex; align-items: center; gap: 6px;' },
-      [
-        h('div', {
-          style: {
-            width: '22px',
-            height: '22px',
-            borderRadius: '50%',
-            background: '#1890ff',
-            color: '#fff',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '11px',
-            fontWeight: 500,
-            flexShrink: 0
-          }
-        }, row.handler.charAt(0)),
+    render: (row: any) =>
+      h('div', { style: 'display: flex; align-items: center; gap: 6px;' }, [
+        h(
+          'div',
+          {
+            style: {
+              width: '22px',
+              height: '22px',
+              borderRadius: '50%',
+              background: '#1890ff',
+              color: '#fff',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: '11px',
+              fontWeight: 500,
+              flexShrink: 0
+            }
+          },
+          row.handler.charAt(0)
+        ),
         h('span', { style: 'font-size: 12px; color: #374151;' }, row.handler)
-      ]
-    )
+      ])
   },
   {
     title: '工时',
@@ -187,7 +201,8 @@ const handlerStatsColumns = [
     key: 'laborCost',
     width: 85,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'color: #722ed1; font-weight: 500;' }, `¥${row.laborCost.toLocaleString(getLocale())}`)
+    render: (row: any) =>
+      h('span', { style: 'color: #722ed1; font-weight: 500;' }, `¥${row.laborCost.toLocaleString(getLocale())}`)
   }
 ];
 
@@ -200,7 +215,7 @@ const handlerPieData = computed(() => {
   const colors = ['#1890ff', '#52c41a', '#faad14', '#722ed1', '#eb2f96'];
   return handlerStatsData.map((item, index) => ({
     name: item.handler,
-    value: parseFloat(((item.workHours / total) * 100).toFixed(1)),
+    value: Number.parseFloat(((item.workHours / total) * 100).toFixed(1)),
     color: colors[index % colors.length]
   }));
 });
@@ -209,19 +224,19 @@ const handlerPieChartData = computed(() => computeDonutChart(handlerPieData.valu
 
 /** 紧急程度标签类型 */
 const priorityTagType: Record<string, 'error' | 'warning' | 'info' | 'default'> = {
-  '紧急': 'error',
-  '高': 'warning',
-  '普通': 'info',
-  '低': 'default'
+  紧急: 'error',
+  高: 'warning',
+  普通: 'info',
+  低: 'default'
 };
 
 /** 状态标签类型 */
 const statusTagType: Record<string, 'success' | 'info' | 'warning' | 'error' | 'default'> = {
-  '处理完成': 'success',
-  '处理中': 'info',
-  '待处理': 'warning',
-  '已关闭': 'default',
-  '已取消': 'error'
+  处理完成: 'success',
+  处理中: 'info',
+  待处理: 'warning',
+  已关闭: 'default',
+  已取消: 'error'
 };
 
 /** 售后工单列表列定义 */
@@ -238,21 +253,13 @@ const aftersaleColumns = [
     key: 'orderNo',
     width: 180,
     ellipsis: { tooltip: true },
-    render: (row: any) => h(
-      'span',
-      { style: 'color: #1890ff; cursor: pointer;' },
-      row.orderNo
-    )
+    render: (row: any) => h('span', { style: 'color: #1890ff; cursor: pointer;' }, row.orderNo)
   },
   {
     title: '流程步骤',
     key: 'type',
     width: 100,
-    render: (row: any) => h(
-      NTag,
-      { size: 'small', type: 'info' },
-      { default: () => row.type }
-    )
+    render: (row: any) => h(NTag, { size: 'small', type: 'info' }, { default: () => row.type })
   },
   {
     title: '故障主题',
@@ -280,22 +287,19 @@ const aftersaleColumns = [
     title: '分类',
     key: 'category',
     width: 90,
-    render: (row: any) => h(
-      NTag,
-      { size: 'small', type: 'default' },
-      { default: () => row.category }
-    )
+    render: (row: any) => h(NTag, { size: 'small', type: 'default' }, { default: () => row.category })
   },
   {
     title: '紧急程度',
     key: 'priority',
     width: 90,
     align: 'center' as const,
-    render: (row: any) => h(
-      NTag,
-      { size: 'small', type: priorityTagType[row.priority] || 'default', round: true },
-      { default: () => row.priority }
-    )
+    render: (row: any) =>
+      h(
+        NTag,
+        { size: 'small', type: priorityTagType[row.priority] || 'default', round: true },
+        { default: () => row.priority }
+      )
   },
   {
     title: '处理进度',
@@ -303,22 +307,18 @@ const aftersaleColumns = [
     width: 120,
     render: (row: any) => {
       const progress = row.status === '处理完成' ? 100 : row.status === '处理中' ? 60 : 0;
-      return h(
-        'div',
-        { style: 'display: flex; align-items: center; gap: 8px;' },
-        [
-          h(NProgress, {
-            type: 'line',
-            percentage: progress,
-            color: '#1890ff',
-            railColor: '#f0f0f0',
-            height: 4,
-            showIndicator: false,
-            style: 'width: 60px;'
-          }),
-          h('span', { style: 'font-size: 12px; color: #6b7280;' }, `${progress}%`)
-        ]
-      );
+      return h('div', { style: 'display: flex; align-items: center; gap: 8px;' }, [
+        h(NProgress, {
+          type: 'line',
+          percentage: progress,
+          color: '#1890ff',
+          railColor: '#f0f0f0',
+          height: 4,
+          showIndicator: false,
+          style: 'width: 60px;'
+        }),
+        h('span', { style: 'font-size: 12px; color: #6b7280;' }, `${progress}%`)
+      ]);
     }
   },
   {
@@ -326,11 +326,8 @@ const aftersaleColumns = [
     key: 'status',
     width: 100,
     align: 'center' as const,
-    render: (row: any) => h(
-      NTag,
-      { size: 'small', type: statusTagType[row.status] || 'default' },
-      { default: () => row.status }
-    )
+    render: (row: any) =>
+      h(NTag, { size: 'small', type: statusTagType[row.status] || 'default' }, { default: () => row.status })
   },
   {
     title: '工时',
@@ -368,9 +365,45 @@ const aftersaleSummary = computed(() => {
 
 /** 调试工单模拟数据 */
 const debugWorkOrderList = [
-  { id: 1, orderNo: '调试工单-20240927-0012', type: '现场调试', level: 'PLC程序调试', date: '2024/9/27 09:00:00', reporter: '系统管理员', handler: '李工', category: '设备调试', priority: '高', status: '处理中', workHour: 16.00 },
-  { id: 2, orderNo: '调试工单-20240927-0013', type: '远程调试', level: 'SCADA画面调整', date: '2024/9/28 10:30:00', reporter: '超级用户', handler: '王工', category: '系统调试', priority: '普通', status: '处理完成', workHour: 8.00 },
-  { id: 3, orderNo: '调试工单-20240928-0014', type: '现场调试', level: '数据采集调试', date: '2024/9/28 14:00:00', reporter: 'PMO', handler: '赵工', category: '设备调试', priority: '紧急', status: '待处理', workHour: 0.00 }
+  {
+    id: 1,
+    orderNo: '调试工单-20240927-0012',
+    type: '现场调试',
+    level: 'PLC程序调试',
+    date: '2024/9/27 09:00:00',
+    reporter: '系统管理员',
+    handler: '李工',
+    category: '设备调试',
+    priority: '高',
+    status: '处理中',
+    workHour: 16.0
+  },
+  {
+    id: 2,
+    orderNo: '调试工单-20240927-0013',
+    type: '远程调试',
+    level: 'SCADA画面调整',
+    date: '2024/9/28 10:30:00',
+    reporter: '超级用户',
+    handler: '王工',
+    category: '系统调试',
+    priority: '普通',
+    status: '处理完成',
+    workHour: 8.0
+  },
+  {
+    id: 3,
+    orderNo: '调试工单-20240928-0014',
+    type: '现场调试',
+    level: '数据采集调试',
+    date: '2024/9/28 14:00:00',
+    reporter: 'PMO',
+    handler: '赵工',
+    category: '设备调试',
+    priority: '紧急',
+    status: '待处理',
+    workHour: 0.0
+  }
 ];
 
 /** 调试工单合计行 */
@@ -424,7 +457,7 @@ function handleAIWorkOrder() {
     <!-- 顶部标题栏 -->
     <div class="page-header">
       <div class="page-title">
-        <NIcon :component="ConstructOutline" size="20" style="color: #1890ff;" aria-hidden="true" />
+        <NIcon :component="ConstructOutline" size="20" style="color: #1890ff" aria-hidden="true" />
         <span>项目售后管理</span>
         <NTag type="info" size="small" class="ai-tag" @click="handleAIWorkOrder">
           <template #icon>
@@ -457,7 +490,7 @@ function handleAIWorkOrder() {
           <template #header>
             <div class="card-header">
               <div class="card-title-wrap">
-                <NIcon :component="BuildOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
+                <NIcon :component="BuildOutline" size="16" style="color: #1890ff" aria-hidden="true" />
                 <span class="card-title">产品售后统计</span>
               </div>
               <NTag type="info" size="small">共 {{ productStatsData.length }} 项</NTag>
@@ -480,7 +513,7 @@ function handleAIWorkOrder() {
           <template #header>
             <div class="card-header">
               <div class="card-title-wrap">
-                <NIcon :component="PieChartOutline" size="16" style="color: #52c41a;" aria-hidden="true" />
+                <NIcon :component="PieChartOutline" size="16" style="color: #52c41a" aria-hidden="true" />
                 <span class="card-title">售后大类别占比分析</span>
               </div>
             </div>
@@ -503,11 +536,7 @@ function handleAIWorkOrder() {
               </div>
             </div>
             <div class="chart-legend">
-              <div
-                v-for="item in aftersalePieData"
-                :key="item.name"
-                class="legend-item"
-              >
+              <div v-for="item in aftersalePieData" :key="item.name" class="legend-item">
                 <span class="legend-dot" :style="{ background: item.color }"></span>
                 <span class="legend-name">{{ item.name }}</span>
                 <span class="legend-value">{{ item.value }}%</span>
@@ -523,7 +552,7 @@ function handleAIWorkOrder() {
           <template #header>
             <div class="card-header">
               <div class="card-title-wrap">
-                <NIcon :component="PersonOutline" size="16" style="color: #722ed1;" aria-hidden="true" />
+                <NIcon :component="PersonOutline" size="16" style="color: #722ed1" aria-hidden="true" />
                 <span class="card-title">处理人工时统计</span>
               </div>
             </div>

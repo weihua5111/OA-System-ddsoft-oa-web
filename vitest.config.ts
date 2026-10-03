@@ -1,6 +1,6 @@
-import { defineConfig } from 'vitest/config';
+import path from 'node:path';
 import vue from '@vitejs/plugin-vue';
-import path from 'path';
+import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   plugins: [vue()],
@@ -10,15 +10,11 @@ export default defineConfig({
     setupFiles: ['./tests/vitest-setup.ts'],
     deps: {
       virtual: {
-        'pptxgenjs': path.resolve(__dirname, 'src/__mocks__/pptxgenjs.ts'),
-        'mammoth': path.resolve(__dirname, 'src/__mocks__/mammoth.ts'),
+        pptxgenjs: path.resolve(__dirname, 'src/__mocks__/pptxgenjs.ts'),
+        mammoth: path.resolve(__dirname, 'src/__mocks__/mammoth.ts')
       }
     },
-    include: [
-      'src/**/*.{test,spec}.{ts,tsx,vue}',
-      'src/test/**/*.{ts,tsx,vue}',
-      'tests/**/*.{test,spec}.{ts,tsx,vue}'
-    ],
+    include: ['src/**/*.{test,spec}.{ts,tsx,vue}', 'src/test/**/*.{ts,tsx,vue}', 'tests/**/*.{test,spec}.{ts,tsx,vue}'],
     exclude: ['node_modules/**', 'dist/**', '**/*.md'],
     coverage: {
       provider: 'v8',
@@ -33,7 +29,7 @@ export default defineConfig({
         'src/enums/**/*',
         'src/locales/**/*',
         'src/config/**/*',
-        'src/views/login/**/*',
+        'src/views/login/**/*'
       ],
       thresholds: {
         lines: 100,
@@ -48,27 +44,27 @@ export default defineConfig({
           'src/views/**': { lines: 100, functions: 100, branches: 100, statements: 100 },
           'src/components/**': { lines: 100, functions: 100, branches: 100, statements: 100 },
           'src/api/**': { lines: 100, functions: 100, branches: 100, statements: 100 },
-          'src/service/**': { lines: 100, functions: 100, branches: 100, statements: 100 },
-        },
-      },
+          'src/service/**': { lines: 100, functions: 100, branches: 100, statements: 100 }
+        }
+      }
     },
     pool: 'forks',
     poolOptions: {
       forks: {
-        singleFork: true,
-      },
+        singleFork: true
+      }
     },
     testTimeout: 10000,
-    hookTimeout: 10000,
+    hookTimeout: 10000
   },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, 'src'),
-      '#': path.resolve(__dirname, 'src/types'),
-    },
+      '#': path.resolve(__dirname, 'src/types')
+    }
   },
   server: {
     port: 5173,
-    host: true,
-  },
+    host: true
+  }
 });

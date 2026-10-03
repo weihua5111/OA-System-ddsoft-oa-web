@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { NCard, NGrid, NGi, NStatistic, NSpin, NButton, NTag, NEmpty } from 'naive-ui';
-
 import { useRoute, useRouter } from 'vue-router';
+import { NButton, NCard, NEmpty, NGi, NGrid, NSpin, NStatistic, NTag } from 'naive-ui';
 import { Icon } from '@iconify/vue';
 import { fetchEmployeeStats, fetchPersonnelStats } from '@/service/api/modules/personnel';
 import type { EmployeeStatsVO, PersonnelStatsVO } from '@/types/api/personnel';
@@ -56,10 +55,7 @@ const reminders = ref([
 async function loadData() {
   loading.value = true;
   try {
-    const [employeeRes, personnelRes] = await Promise.all([
-      fetchEmployeeStats(),
-      fetchPersonnelStats()
-    ]);
+    const [employeeRes, personnelRes] = await Promise.all([fetchEmployeeStats(), fetchPersonnelStats()]);
     stats.value = employeeRes.data || {};
     personnelStats.value = personnelRes.data || {};
   } catch (error) {
@@ -94,19 +90,19 @@ onMounted(() => {
     <!-- 页面标题 -->
     <div class="page-header">
       <h1 class="page-title">
-        <n-icon size="28" color="#667eea" aria-hidden="true"><i class="i-ant-design-team-outlined" /></n-icon>
+        <NIcon size="28" color="#667eea" aria-hidden="true"><i class="i-ant-design-team-outlined" /></NIcon>
         人事管理
       </h1>
       <p class="page-subtitle">员工档案 / 工资管理 / 合同管理</p>
     </div>
 
     <!-- 核心统计数据 (从 旧tr 迁移) -->
-    <n-grid :cols="4" :x-gap="16" :y-gap="16" class="core-stats-grid">
-      <n-gi>
-        <n-card class="stat-card stat-primary" hoverable>
+    <NGrid :cols="4" :x-gap="16" :y-gap="16" class="core-stats-grid">
+      <NGi>
+        <NCard class="stat-card stat-primary" hoverable>
           <div class="stat-content">
             <div class="stat-icon-wrapper" style="background: rgba(102, 126, 234, 0.1)">
-              <n-icon size="28" color="#667eea" aria-hidden="true"><i class="i-ant-design-team-outlined" /></n-icon>
+              <NIcon size="28" color="#667eea" aria-hidden="true"><i class="i-ant-design-team-outlined" /></NIcon>
             </div>
             <div class="stat-info">
               <div class="stat-label">试用期/总人数</div>
@@ -118,14 +114,14 @@ onMounted(() => {
               </div>
             </div>
           </div>
-        </n-card>
-      </n-gi>
+        </NCard>
+      </NGi>
 
-      <n-gi>
-        <n-card class="stat-card stat-success" hoverable>
+      <NGi>
+        <NCard class="stat-card stat-success" hoverable>
           <div class="stat-content">
             <div class="stat-icon-wrapper" style="background: rgba(24, 160, 88, 0.1)">
-              <n-icon size="28" color="#18a058" aria-hidden="true"><i class="i-ant-design-user-add-outlined" /></n-icon>
+              <NIcon size="28" color="#18a058" aria-hidden="true"><i class="i-ant-design-user-add-outlined" /></NIcon>
             </div>
             <div class="stat-info">
               <div class="stat-label">新招人员/离职人员</div>
@@ -137,14 +133,14 @@ onMounted(() => {
               </div>
             </div>
           </div>
-        </n-card>
-      </n-gi>
+        </NCard>
+      </NGi>
 
-      <n-gi>
-        <n-card class="stat-card stat-warning" hoverable>
+      <NGi>
+        <NCard class="stat-card stat-warning" hoverable>
           <div class="stat-content">
             <div class="stat-icon-wrapper" style="background: rgba(212, 107, 8, 0.1)">
-              <n-icon size="28" color="#d46b08" aria-hidden="true"><i class="i-ant-design-wallet-outlined" /></n-icon>
+              <NIcon size="28" color="#d46b08" aria-hidden="true"><i class="i-ant-design-wallet-outlined" /></NIcon>
             </div>
             <div class="stat-info">
               <div class="stat-label">人月人力成本/本月人力成本</div>
@@ -156,14 +152,14 @@ onMounted(() => {
               </div>
             </div>
           </div>
-        </n-card>
-      </n-gi>
+        </NCard>
+      </NGi>
 
-      <n-gi>
-        <n-card class="stat-card stat-info" hoverable>
+      <NGi>
+        <NCard class="stat-card stat-info" hoverable>
           <div class="stat-content">
             <div class="stat-icon-wrapper" style="background: rgba(102, 126, 234, 0.1)">
-              <n-icon size="28" color="#667eea" aria-hidden="true"><i class="i-ant-design-shopping-outlined" /></n-icon>
+              <NIcon size="28" color="#667eea" aria-hidden="true"><i class="i-ant-design-shopping-outlined" /></NIcon>
             </div>
             <div class="stat-info">
               <div class="stat-label">在岗人数/待招人数</div>
@@ -175,59 +171,65 @@ onMounted(() => {
               </div>
             </div>
           </div>
-        </n-card>
-      </n-gi>
-    </n-grid>
+        </NCard>
+      </NGi>
+    </NGrid>
 
     <!-- 快捷入口 + 提醒 -->
-    <n-grid :cols="3" :x-gap="16" :y-gap="16" class="main-grid">
+    <NGrid :cols="3" :x-gap="16" :y-gap="16" class="main-grid">
       <!-- 快捷入口 -->
-      <n-gi :span="2">
-        <n-card title="快捷入口" class="shortcut-card">
+      <NGi :span="2">
+        <NCard title="快捷入口" class="shortcut-card">
           <div class="shortcut-grid">
             <div
               v-for="item in menuOptions"
               :key="item.key"
               class="shortcut-item"
+              role="button"
+              tabindex="0"
               @click="navigateTo(item.path)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="shortcut-icon">
                 <Icon :icon="item.icon" size="32" aria-hidden="true" />
               </div>
               <span class="shortcut-label">{{ item.label }}</span>
             </div>
           </div>
-        </n-card>
-      </n-gi>
+        </NCard>
+      </NGi>
 
       <!-- 提醒消息 (从 旧tr 迁移) -->
-      <n-gi>
-        <n-card title="提醒消息" class="reminder-card">
+      <NGi>
+        <NCard title="提醒消息" class="reminder-card">
           <template #header-extra>
-            <n-button text type="primary" size="small">更多</n-button>
+            <NButton text type="primary" size="small">更多</NButton>
           </template>
           <div v-if="reminders.length === 0">
-            <n-empty description="暂无提醒" />
+            <NEmpty description="暂无提醒" />
           </div>
           <div v-else class="reminder-list">
             <div v-for="(item, index) in reminders" :key="index" class="reminder-item">
               <div class="reminder-dot" :class="`dot-${item.status}`" />
               <div class="reminder-content">
                 <div class="reminder-title">
-                  <n-tag v-if="item.type === 'system'" type="error" size="small" :bordered="false">系统消息</n-tag>
-                  <n-tag v-else-if="item.type === 'success'" type="success" size="small" :bordered="false">转正提醒</n-tag>
-                  <n-tag v-else type="warning" size="small" :bordered="false">合同到期</n-tag>
+                  <NTag v-if="item.type === 'system'" type="error" size="small" :bordered="false">系统消息</NTag>
+                  <NTag v-else-if="item.type === 'success'" type="success" size="small" :bordered="false">
+                    转正提醒
+                  </NTag>
+                  <NTag v-else type="warning" size="small" :bordered="false">合同到期</NTag>
                   <span class="reminder-text">{{ item.title }}</span>
                 </div>
               </div>
             </div>
           </div>
-        </n-card>
-      </n-gi>
-    </n-grid>
+        </NCard>
+      </NGi>
+    </NGrid>
 
     <!-- 加载状态 -->
-    <n-spin :show="loading" class="loading-spinner" />
+    <NSpin :show="loading" class="loading-spinner" />
   </div>
 </template>
 
@@ -268,7 +270,13 @@ onMounted(() => {
 
 .stat-card {
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .stat-card:hover {
@@ -358,7 +366,13 @@ onMounted(() => {
   border-radius: 12px;
   background: var(--surface-bg-color);
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .shortcut-item:hover {

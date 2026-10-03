@@ -2,21 +2,25 @@
 /**
  * 文件选择器弹窗组件
  */
-import { ref, computed, watch } from 'vue';
-import { NModal, NButton, NIcon, NSpace, NInput, NEmpty, NSpin, NText, NBackTop, useMessage } from 'naive-ui';
-
-import {
-  SearchOutline,
-  DocumentOutline,
-  ArrowBackOutline,
-  HomeOutline
-} from '@vicons/ionicons5';;;
-import FileSelectorList from './FileSelectorList.vue';
-import {
-  fetchGetRoot,
-  fetchGetFileInfoById
-} from '@/service/api/file';
+import { computed, ref, watch } from 'vue';
+import { NBackTop, NButton, NEmpty, NIcon, NInput, NModal, NSpace, NSpin, NText, useMessage } from 'naive-ui';
+import { ArrowBackOutline, DocumentOutline, HomeOutline, SearchOutline } from '@vicons/ionicons5';
+import { fetchGetFileInfoById, fetchGetRoot } from '@/service/api/file';
 import type { FileItem } from '@/types/api/file';
+import FileSelectorList from './FileSelectorList.vue';
+const props = withDefaults(defineProps<Props>(), {
+  visible: false,
+  title: '选择文件',
+  fileOnly: false,
+  fileTypes: () => [],
+  multiple: false
+});
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'confirm', files: FileItem | FileItem[]): void;
+  (e: 'cancel'): void;
+}>();
 
 defineOptions({
   name: 'FileSelector'
@@ -35,20 +39,6 @@ interface Props {
   multiple?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  visible: false,
-  title: '选择文件',
-  fileOnly: false,
-  fileTypes: () => [],
-  multiple: false
-});
-
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  (e: 'confirm', files: FileItem | FileItem[]): void;
-  (e: 'cancel'): void;
-}>();
-
 const message = useMessage();
 
 // 状态
@@ -60,7 +50,22 @@ const selectedFile = ref<FileItem | null>(null);
 const searchKeyword = ref('');
 
 // 默认支持的文件类型
-const defaultFileTypes = ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'pdf', 'jpg', 'jpeg', 'png', 'gif', 'txt', 'zip', 'rar'];
+const defaultFileTypes = [
+  'doc',
+  'docx',
+  'xls',
+  'xlsx',
+  'ppt',
+  'pptx',
+  'pdf',
+  'jpg',
+  'jpeg',
+  'png',
+  'gif',
+  'txt',
+  'zip',
+  'rar'
+];
 
 // 支持的文件类型
 const supportedFileTypes = computed(() => {
@@ -71,11 +76,9 @@ const supportedFileTypes = computed(() => {
 // 过滤后的文件列表
 const filteredFileList = computed(() => {
   if (!searchKeyword.value) return fileList.value;
-  
+
   const keyword = searchKeyword.value.toLowerCase();
-  return fileList.value.filter(f => 
-    f.fileShowName.toLowerCase().includes(keyword)
-  );
+  return fileList.value.filter(f => f.fileShowName.toLowerCase().includes(keyword));
 });
 
 // 加载根目录
@@ -106,7 +109,7 @@ async function loadFolderFiles(folderId: string | number) {
     if (res.code === 0 || res.code === '0') {
       fileList.value = res.data.fileDatas || [];
       currentFolderId.value = folderId;
-      
+
       // 更新父文件夹路径
       const currentFolder = fileList.value.find(f => String(f.id) === String(folderId));
       if (currentFolder) {
@@ -184,11 +187,14 @@ function handleClose() {
 }
 
 // 监听显示状态
-watch(() => props.visible, (val) => {
-  if (val) {
-    loadRootFiles();
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      loadRootFiles();
+    }
   }
-});
+);
 </script>
 
 <template>
@@ -204,11 +210,7 @@ watch(() => props.visible, (val) => {
       <!-- 工具栏 -->
       <div class="toolbar">
         <NSpace align="center">
-          <NButton
-            size="tiny"
-            :disabled="parentFolders.length === 0"
-            @click="handleGoBack"
-          >
+          <NButton size="tiny" :disabled="parentFolders.length === 0" @click="handleGoBack">
             <template #icon>
               <NIcon aria-hidden="true"><ArrowBackOutline /></NIcon>
             </template>
@@ -220,13 +222,7 @@ watch(() => props.visible, (val) => {
           </NButton>
         </NSpace>
 
-        <NInput
-          v-model:value="searchKeyword"
-          placeholder="搜索文件..."
-          size="small"
-          clearable
-          style="width: 200px;"
-        >
+        <NInput v-model:value="searchKeyword" placeholder="搜索文件..." size="small" clearable style="width: 200px">
           <template #prefix>
             <NIcon aria-hidden="true"><SearchOutline /></NIcon>
           </template>
@@ -235,14 +231,27 @@ watch(() => props.visible, (val) => {
 
       <!-- 面包屑 -->
       <div class="breadcrumb">
-        <span class="crumb-item" @click="handleGoRoot" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">全部文件</span>
+        <span
+          class="crumb-item"
+          role="button"
+          tabindex="0"
+          @click="handleGoRoot"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          全部文件
+        </span>
         <template v-for="(folder, index) in parentFolders" :key="folder.id">
           <span class="crumb-separator">/</span>
-          <span 
-            class="crumb-item" 
+          <span
+            class="crumb-item"
             :class="{ active: index === parentFolders.length - 1 }"
+            role="button"
+            tabindex="0"
             @click="index < parentFolders.length - 1 && loadFolderFiles(folder.id)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             {{ folder.name }}
           </span>
         </template>
@@ -255,9 +264,9 @@ watch(() => props.visible, (val) => {
         <FileSelectorList
           v-else
           :files="filteredFileList"
-          :selectedFile="selectedFile"
-          :fileOnly="props.fileOnly"
-          :fileTypes="supportedFileTypes"
+          :selected-file="selectedFile"
+          :file-only="props.fileOnly"
+          :file-types="supportedFileTypes"
           @select="handleSelectFile"
           @enter="handleEnterFolder"
         />
@@ -273,9 +282,7 @@ watch(() => props.visible, (val) => {
     <template #footer>
       <NSpace justify="end">
         <NButton @click="handleClose">取消</NButton>
-        <NButton type="primary" @click="handleConfirm" :disabled="!selectedFile">
-          确认选择
-        </NButton>
+        <NButton type="primary" :disabled="!selectedFile" @click="handleConfirm">确认选择</NButton>
       </NSpace>
     </template>
   </NModal>
@@ -286,7 +293,7 @@ watch(() => props.visible, (val) => {
   display: flex;
   flex-direction: column;
   height: 400px;
-  
+
   .toolbar {
     display: flex;
     justify-content: space-between;
@@ -294,37 +301,37 @@ watch(() => props.visible, (val) => {
     padding-bottom: 12px;
     border-bottom: 1px solid #f0f0f0;
   }
-  
+
   .breadcrumb {
     padding: 12px 0;
     font-size: 13px;
     color: #666;
-    
+
     .crumb-item {
       cursor: pointer;
-      
+
       &:hover {
         color: #2080f0;
       }
-      
+
       &.active {
         color: #333;
         font-weight: 500;
       }
     }
-    
+
     .crumb-separator {
       margin: 0 6px;
       color: #d9d9d9;
     }
   }
-  
+
   .file-list {
     flex: 1;
     overflow: auto;
     padding: 12px 0;
   }
-  
+
   .selected-info {
     display: flex;
     align-items: center;

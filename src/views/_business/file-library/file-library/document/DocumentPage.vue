@@ -1,423 +1,34 @@
-<template>
-  <n-el
-    @contextmenu.prevent
-    @click="hideContextMenu"
-    class="system-wrapper"
-  >
-    <n-layout has-sider class="layout-container">
-      <!-- 左侧导航菜单 -->
-      <n-layout-sider
-        v-if="fileId === '-1' || fileId === ''"
-        class="left-side"
-        bordered
-        :width="220"
-        :native-scrollbar="false"
-      >
-        <left-side-menu
-          class="navigation"
-          :common-use-list="commonUseList"
-          @get-into-folder="handleFolderDoubleClick"
-          @view-file-click="viewFileClick"
-        />
-      </n-layout-sider>
-
-      <!-- 主内容区域 -->
-      <n-layout class="main-content">
-        <div
-          class="document-page-wrapper"
-          :class="{ 'no-sider': fileId !== '-1' && fileId !== '' }"
-        >
-          <!-- 顶部区域 -->
-          <div class="compass">
-            <!-- 工具栏 -->
-            <document-header
-              :current-page-auth="currentPageAuth"
-              :reupload-flag="reuploadFlag"
-              :left-menu-key="leftMenuKey"
-              @add-folder="handleAddFolder"
-              @show-log="handleShowLog"
-              @show-authority="handleShowAuthority"
-              @recycler-delete="recyclerDelete"
-              @recycler-clear="recyclerClear"
-              @recycle="recycle"
-              @show-share-selector="showShareSelector"
-              @refresh-file-list="refreshFileList"
-              @search="handleSearch"
-            />
-
-            <!-- 面包屑和全选 -->
-            <div class="compass-top">
-              <!-- 全选复选框 -->
-              <n-checkbox
-                class="checkbox"
-                :indeterminate="halfChecked"
-                :disabled="!sortedFileList.length"
-                @update:checked="handleCheckBoxClick"
-                :checked="checkedList.length === sortedFileList.length && checkedList.length !== 0"
-              >
-                <span v-if="checkedList.length" class="checkbox-info">
-                  已选中{{ checkedList.length }}项
-                </span>
-                <span v-else>全选</span>
-              </n-checkbox>
-
-              <!-- 面包屑导航 -->
-              <div class="compass-name-container" v-if="leftMenuKey === 0 && fileId === '-1'">
-                <!-- 全部文件 -->
-                <span
-                  v-if="currentShowPath.length === 0"
-                  class="compass-name root"
-                >
-                  全部文件
-                </span>
-
-                <!-- 路径长度小于4时 -->
-                <template v-if="currentShowPath.length > 0 && currentShowPath.length < 4">
-                  <span class="compass-name" @click="handleRootClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">全部文件</span>
-                  <template v-for="(item, index) in currentShowPath" :key="item.id">
-                    <span class="separator">/</span>
-                    <span
-                      class="compass-name"
-                      :class="{ 'current-path': currentShowPath.length === index + 1 }"
-                      :style="{ color: currentShowPath.length === index + 1 ? '#333' : '' }"
-                      :title="item.name"
-                      @click="handleCrumbClick(index)"
-                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                      {{ item.name }}
-                    </span>
-                  </template>
-                </template>
-
-                <!-- 路径长度大于3时（带省略号） -->
-                <template v-else-if="currentShowPath.length >= 4">
-                  <span class="compass-name" @click="handleRootClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">全部文件</span>
-                  <span class="separator">/</span>
-                  <span class="compass-name ellipsis" @click="handleEllipsisClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">......</span>
-                  <template v-for="(item, index) in currentShowPath.slice(-3)" :key="item.id">
-                    <span class="separator">/</span>
-                    <span
-                      class="compass-name"
-                      :class="{ 'current-path': index === 2 }"
-                      :title="item.name"
-                      @click="handleCrumbClick(currentShowPath.length - 3 + index)"
-                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                      {{ item.name }}
-                    </span>
-                  </template>
-                </template>
-              </div>
-
-              <!-- 分享页面面包屑 -->
-              <div class="compass-name-container" v-else-if="leftMenuKey === 2">
-                <span class="compass-name root" @click="handleCompassClick(2)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">我分享的</span>
-              </div>
-              <div class="compass-name-container" v-else-if="leftMenuKey === 3">
-                <span class="compass-name root" @click="handleCompassClick(3)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">分享给我</span>
-              </div>
-              <div class="compass-name-container" v-else-if="leftMenuKey === 4">
-                <span class="compass-name root" @click="handleCompassClick(4)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">回收站</span>
-              </div>
-              <div class="compass-name-container" v-else-if="leftMenuKey === 5">
-                <span class="compass-name root" @click="handleCompassClick(5)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">最近使用</span>
-              </div>
-              <div class="compass-name-container" v-else-if="leftMenuKey === 6">
-                <span class="compass-name root" @click="handleCompassClick(6)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">我的收藏</span>
-              </div>
-
-              <!-- 右侧信息 -->
-              <div class="compass-right">
-                <sort-type-cpn />
-                <n-text depth="3" class="load-info">
-                  <template v-if="listLoadingFlag">文件加载中...</template>
-                  <template v-else>已全部加载，共{{ allFileList.length }}项</template>
-                </n-text>
-                <show-type-cpn />
-              </div>
-            </div>
-          </div>
-
-          <!-- 列表模式头部 -->
-          <div class="title" v-if="showType === 'list' && leftMenuKey === 4">
-            <span class="name">名称</span>
-            <span class="time">删除时间</span>
-          </div>
-
-          <!-- 加载状态 -->
-          <div v-show="listLoadingFlag" class="loading-wrapper">
-            <n-spin size="large" />
-            <n-text>加载中...</n-text>
-          </div>
-
-          <!-- 内容区域 -->
-          <div
-            v-show="!listLoadingFlag && (allFileList.length > 0 || showAddFolder)"
-            class="file-wrapper"
-            @mouseover="handleScrollShow"
-            @mouseleave="handleScrollHide"
-            @drop.stop="handleDrop"
-            @dragover.stop="handleDragOver"
-            @contextmenu="handleContainerRightClick"
-            @click="handleContainerLeftClick"
-          >
-            <!-- 平铺模式 -->
-            <div v-if="showType === 'box'" class="file-container-box">
-              <!-- 新建文件夹 -->
-              <div v-show="showAddFolder" class="file-box">
-                <div class="pic-box">
-                  <img :src="folderIcon" class="file-box-pic" alt="文件夹图标" />
-                </div>
-                <div class="file-box-name">
-                  <n-input
-                    ref="newFolderInputRef"
-                    v-model:value="newFolderName"
-                    placeholder="请输入文件夹名称"
-                    @blur="addFolderInputBlur"
-                    @keyup.enter="addFolderInputEnter"
-                    @change="inputNewNameChange"
-                  />
-                </div>
-              </div>
-
-              <!-- 【对齐旧tr 旧tr/src/components/File/DocumentPage/VirtualList.vue:虚拟滚动】 -->
-              <!-- 虚拟滚动模式：文件数量超过500时启用 -->
-              <virtual-list
-                v-if="useVirtualScroll"
-                :list-data="sortedFileList"
-                :view-type="'box'"
-                :cols="5"
-                :item-height="120"
-                :buffer-size="5"
-                class="file-virtual-list"
-                @get-into-folder="handleFolderDoubleClick"
-                @show-log="handleShowLog"
-              />
-
-              <!-- 普通渲染模式 -->
-              <template v-else>
-                <file-box
-                  v-for="file in sortedFileList"
-                  :key="String(file.id)"
-                  :file="file"
-                  :online-form="onlineForm"
-                  @open-xls="handleOpenXls"
-                  @get-into-folder="handleFolderDoubleClick"
-                  @input-new-name-enter="inputNewNameEnter"
-                  @show-log="handleShowLog"
-                  @updade-ueditor="handleUpdateUeditor"
-                />
-              </template>
-            </div>
-
-            <!-- 列表模式 -->
-            <div v-if="showType === 'list'" class="file-container-list">
-              <!-- 新建文件夹 -->
-              <div v-show="showAddFolder" class="file-list">
-                <img :src="folderIcon" class="file-list-pic" alt="文件夹图标" />
-                <div class="file-list-name">
-                  <n-input
-                    ref="newFolderInputRef"
-                    v-model:value="newFolderName"
-                    placeholder="请输入文件夹名称"
-                    @blur="addFolderInputBlur"
-                    @keyup.enter="addFolderInputEnter"
-                    @change="inputNewNameChange"
-                  />
-                </div>
-              </div>
-
-              <!-- 【对齐旧tr 旧tr/src/components/File/DocumentPage/VirtualList.vue:虚拟滚动】 -->
-              <!-- 虚拟滚动模式：文件数量超过500时启用 -->
-              <virtual-list
-                v-if="useVirtualScroll"
-                :list-data="sortedFileList"
-                :view-type="'list'"
-                :item-height="40"
-                :buffer-size="5"
-                class="file-virtual-list"
-                @get-into-folder="handleFolderDoubleClick"
-                @show-log="handleShowLog"
-              />
-
-              <!-- 普通渲染模式 -->
-              <template v-else>
-                <file-list
-                  v-for="file in sortedFileList"
-                  :key="String(file.id)"
-                  :file="file"
-                  :online-form="onlineForm"
-                  @open-xls="handleOpenXls"
-                  @get-into-folder="handleFolderDoubleClick"
-                  @input-new-name-enter="inputNewNameEnter"
-                  @show-log="handleShowLog"
-                  @updade-ueditor="handleUpdateUeditor"
-                  class="sorted-file"
-                />
-              </template>
-            </div>
-          </div>
-
-          <!-- 空数据提示 -->
-          <n-empty
-            v-show="!listLoadingFlag && allFileList.length === 0 && !showAddFolder"
-            description="暂无数据"
-            class="empty"
-          />
-
-          <!-- 右键菜单 - 文件 -->
-          <context-menu
-            v-if="contextMenuShow"
-            :target="target"
-            @show-log="handleShowLog"
-            @show-authority="handleShowAuthority"
-            @recycler-delete="recyclerDelete"
-            @recycler-clear="recyclerClear"
-            @recycle="recycle"
-            @reupload="reupload"
-            @true-view="trueView"
-            @dir-log="dirLog"
-            @show-share-selector="showShareSelector"
-            @on-edit="onEdit"
-            @edit-attribute="editAttribute"
-            @common-use="handleCommonUse"
-            @collect="handleCollect"
-            @copy-folder-url="handleCopyFolderUrl"
-          />
-
-          <!-- 右键菜单 - 非文件区域 -->
-          <context-not-on-file
-            v-if="contextOtherMenuShow"
-            @add-folder="handleAddFolder"
-            @recycler-clear="recyclerClear"
-            @recycle="recycle"
-            @dir-log="dirLog"
-          />
-
-          <!-- 操作日志抽屉 -->
-          <n-drawer
-            v-model:show="logShowFlag"
-            :width="839"
-            placement="right"
-            :close-on-esc="false"
-          >
-            <log-cpn v-if="logShowFlag" />
-          </n-drawer>
-
-          <!-- 文件夹日志抽屉 -->
-          <n-drawer
-            v-model:show="dirLogDrawerShowFlag"
-            :width="532"
-            placement="right"
-            :close-on-esc="false"
-          >
-            <dir-log-cpn v-if="dirLogDrawerShowFlag" />
-          </n-drawer>
-
-          <!-- 修改权限抽屉 -->
-          <n-drawer
-            v-model:show="authorityShowFlag"
-            :width="670"
-            placement="right"
-            :close-on-esc="false"
-          >
-            <authority-cpn v-if="authorityShowFlag" />
-          </n-drawer>
-
-          <!-- 分享设置弹窗 -->
-          <n-modal
-            v-model:show="shareModalShowFlag"
-            preset="card"
-            title="设置文件分享"
-            :style="{ width: '600px' }"
-            :mask-closable="false"
-          >
-            <share-cpn />
-            <template #footer>
-              <n-button @click="shareModalShowFlag = false">关闭</n-button>
-            </template>
-          </n-modal>
-
-          <!-- 确认删除弹窗 -->
-          <n-modal
-            v-model:show="deleteConfirmFlag"
-            preset="card"
-            title="删除文件"
-            :style="{ width: '400px' }"
-          >
-            <n-space vertical>
-              <n-text>确定要完全删除这 {{ delIdList.length }} 项文件？</n-text>
-              <n-text depth="3">如果目标为文件夹，此操作将删除该目录下所有文件（包含之前已经删除并放入回收站的文件），</n-text>
-              <n-text depth="3">点击确认后，将真实删除这些文件，日后无法恢复</n-text>
-            </n-space>
-            <template #footer>
-              <n-space justify="end">
-                <n-button @click="deleteCancel">取消</n-button>
-                <n-button type="error" @click="confirmDelete">确认删除</n-button>
-              </n-space>
-            </template>
-          </n-modal>
-
-          <!-- 【对齐旧tr 旧tr/src/components/File/DocumentPage/DeleteProgressModal.vue:批量删除进度】 -->
-          <!-- 删除进度弹窗 -->
-          <delete-progress-modal
-            :visible="deleteProgressVisible"
-            :total-count="deleteProgress.total"
-            :deleted-count="deleteProgress.deleted"
-            :failed-count="deleteProgress.failed"
-            :is-completed="deleteProgress.isCompleted"
-            :has-error="deleteProgress.hasError"
-            @close="handleDeleteProgressClose"
-          />
-
-          <!-- 【对齐旧tr 旧tr/src/components/File/DocumentPage/ContextMenu.vue:重新上传功能】 -->
-          <!-- 隐藏的文件选择输入框，用于重新上传时触发 -->
-          <input
-            ref="hiddenFileInputRef"
-            type="file"
-            style="display: none"
-            @change="handleReuploadFileChange"
-          />
-        </div>
-      </n-layout>
-    </n-layout>
-  </n-el>
-</template>
-
 <script setup lang="ts">
-import { openFilePreview } from '@/components/file-viewer';
-import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { useMessage, useDialog } from 'naive-ui';
-
-import { useFileStore } from '@/store/modules/file';
+import { useDialog, useMessage } from 'naive-ui';
 import {
-  fetchGetRoot,
-  fetchGetFileInfoById,
-  fetchRename,
+  fetchAddFileInCollect,
+  fetchAddFileInCommonUse,
   fetchCreateFile,
+  fetchDeleteRecycle,
+  fetchGetFileInCollect,
+  fetchGetFileInCommonUse,
+  fetchGetFileInfoById,
+  fetchGetFileUserRecently,
   fetchGetMeShareFile,
+  fetchGetRecycleList,
+  fetchGetRoot,
+  fetchGetSystemConfig,
   fetchGetToMeShare,
   fetchReadShareDir,
-  fetchGetRecycleList,
+  fetchRename,
   fetchRestoreRecycle,
-  fetchDeleteRecycle,
-  fetchGetFileUserRecently,
-  fetchGetFileInCommonUse,
-  fetchAddFileInCommonUse,
-  fetchGetFileInCollect,
-  fetchAddFileInCollect,
-  fetchGetSystemConfig,
   fetchSearchFile
 } from '@/service/api/file';
-import {
-  fetchUserFileFilteringRule,
-  fetchCreateLinkFile,
-  getOnlinePreviewUrl
-} from '../preview/file-preview-api';
-import type { FileItem, PathCrumbItem, SortType } from '@/types/api/file';
+import { useFileStore } from '@/store/modules/file';
+import { type DeleteProgress, smartDelete } from '@/utils/batchDelete';
 import folderIcon from '@/assets/images/png/filesystem/wenjianjia.svg';
+import type { FileItem, PathCrumbItem, SortType } from '@/types/api/file';
 
 // 【对齐旧tr 旧tr/src/components/File/DocumentPage/DeleteProgressModal.vue:批量删除进度】
-import { smartDelete, type DeleteProgress } from '@/utils/batchDelete';
+import { openFilePreview } from '@/components/file-viewer';
+import { fetchCreateLinkFile, fetchUserFileFilteringRule, getOnlinePreviewUrl } from '../preview/file-preview-api';
 
 // 组件导入
 import LeftSideMenu from './components/LeftSideMenu.vue';
@@ -429,6 +40,15 @@ import ContextNotOnFile from './components/ContextNotOnFile.vue';
 import LogCpn from './components/LogCpn.vue';
 import DirLogCpn from './components/DirLogCpn.vue';
 import AuthorityCpn from './components/AuthorityCpn.vue';
+import ShareCpn from './components/ShareCpn.vue';
+import SortTypeCpn from './components/SortTypeCpn.vue';
+import ShowTypeCpn from './components/ShowTypeCpn.vue';
+import DeleteProgressModal from './components/DeleteProgressModal.vue';
+
+// Props 定义
+const props = defineProps<{
+  fileId?: string;
+}>();
 
 // 【对齐旧tr 旧tr/src/utils/sortWorker:Web Worker排序】 - Worker排序阈值
 const WORKER_SORT_THRESHOLD = 1000;
@@ -446,10 +66,7 @@ const workerSortedCache = ref<Map<string, FileItem[]>>(new Map());
 function getSortWorker(): Worker | null {
   if (!sortWorkerInstance) {
     try {
-      sortWorkerInstance = new Worker(
-        new URL('../../../workers/sortWorker.ts', import.meta.url),
-        { type: 'module' }
-      );
+      sortWorkerInstance = new Worker(new URL('../../../workers/sortWorker.ts', import.meta.url), { type: 'module' });
     } catch (error) {
       console.error('[SortWorker] 创建Worker失败:', error);
       return null;
@@ -466,11 +83,7 @@ function getSortWorker(): Worker | null {
  * @param ascending 是否升序
  * @returns 排序后的文件列表
  */
-async function sortWithWorker(
-  list: FileItem[],
-  sortKey: SortType,
-  ascending: boolean
-): Promise<FileItem[]> {
+async function sortWithWorker(list: FileItem[], sortKey: SortType, ascending: boolean): Promise<FileItem[]> {
   return new Promise((resolve, reject) => {
     const worker = getSortWorker();
     if (!worker) {
@@ -519,11 +132,7 @@ async function sortWithWorker(
  * 【对齐旧tr 旧tr/src/utils/sortWorker:Web Worker排序】
  * 主线程排序函数（文件数量较少时使用）
  */
-function sortFilesMainThread(
-  list: FileItem[],
-  sortKey: SortType,
-  ascending: boolean
-): FileItem[] {
+function sortFilesMainThread(list: FileItem[], sortKey: SortType, ascending: boolean): FileItem[] {
   const deduplicatedList = deduplicateById(list);
 
   let sorted: FileItem[];
@@ -557,15 +166,6 @@ function sortFilesMainThread(
 
   return [...dirList, ...fileList];
 }
-import ShareCpn from './components/ShareCpn.vue';
-import SortTypeCpn from './components/SortTypeCpn.vue';
-import ShowTypeCpn from './components/ShowTypeCpn.vue';
-import DeleteProgressModal from './components/DeleteProgressModal.vue';
-
-// Props 定义
-const props = defineProps<{
-  fileId?: string;
-}>();
 
 // Store
 const fileStore = useFileStore();
@@ -1641,6 +1241,423 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', resizeHandler);
 });
 </script>
+
+<template>
+  <NEl class="system-wrapper" @contextmenu.prevent @click="hideContextMenu">
+    <NLayout has-sider class="layout-container">
+      <!-- 左侧导航菜单 -->
+      <NLayoutSider
+        v-if="fileId === '-1' || fileId === ''"
+        class="left-side"
+        bordered
+        :width="220"
+        :native-scrollbar="false"
+      >
+        <LeftSideMenu
+          class="navigation"
+          :common-use-list="commonUseList"
+          @get-into-folder="handleFolderDoubleClick"
+          @view-file-click="viewFileClick"
+        />
+      </NLayoutSider>
+
+      <!-- 主内容区域 -->
+      <NLayout class="main-content">
+        <div class="document-page-wrapper" :class="{ 'no-sider': fileId !== '-1' && fileId !== '' }">
+          <!-- 顶部区域 -->
+          <div class="compass">
+            <!-- 工具栏 -->
+            <DocumentHeader
+              :current-page-auth="currentPageAuth"
+              :reupload-flag="reuploadFlag"
+              :left-menu-key="leftMenuKey"
+              @add-folder="handleAddFolder"
+              @show-log="handleShowLog"
+              @show-authority="handleShowAuthority"
+              @recycler-delete="recyclerDelete"
+              @recycler-clear="recyclerClear"
+              @recycle="recycle"
+              @show-share-selector="showShareSelector"
+              @refresh-file-list="refreshFileList"
+              @search="handleSearch"
+            />
+
+            <!-- 面包屑和全选 -->
+            <div class="compass-top">
+              <!-- 全选复选框 -->
+              <NCheckbox
+                class="checkbox"
+                :indeterminate="halfChecked"
+                :disabled="!sortedFileList.length"
+                :checked="checkedList.length === sortedFileList.length && checkedList.length !== 0"
+                @update:checked="handleCheckBoxClick"
+              >
+                <span v-if="checkedList.length" class="checkbox-info">已选中{{ checkedList.length }}项</span>
+                <span v-else>全选</span>
+              </NCheckbox>
+
+              <!-- 面包屑导航 -->
+              <div v-if="leftMenuKey === 0 && fileId === '-1'" class="compass-name-container">
+                <!-- 全部文件 -->
+                <span v-if="currentShowPath.length === 0" class="compass-name root">全部文件</span>
+
+                <!-- 路径长度小于4时 -->
+                <template v-if="currentShowPath.length > 0 && currentShowPath.length < 4">
+                  <span
+                    class="compass-name"
+                    role="button"
+                    @click="handleRootClick"
+                    tabindex="0"
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
+                    全部文件
+                  </span>
+                  <template v-for="(item, index) in currentShowPath" :key="item.id">
+                    <span class="separator">/</span>
+                    <span
+                      class="compass-name"
+                      :class="{ 'current-path': currentShowPath.length === index + 1 }"
+                      :style="{ color: currentShowPath.length === index + 1 ? '#333' : '' }"
+                      :title="item.name"
+                      role="button"
+                     tabindex="0" @click="handleCrumbClick(index)" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                      {{ item.name }}
+                    </span>
+                  </template>
+                </template>
+
+                <!-- 路径长度大于3时（带省略号） -->
+                <template v-else-if="currentShowPath.length >= 4">
+                  <span
+                    class="compass-name"
+                    role="button"
+                    @click="handleRootClick"
+                    tabindex="0"
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
+                    全部文件
+                  </span>
+                  <span class="separator">/</span>
+                  <span
+                    class="compass-name ellipsis"
+                    role="button"
+                    @click="handleEllipsisClick"
+                    tabindex="0"
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
+                    ......
+                  </span>
+                  <template v-for="(item, index) in currentShowPath.slice(-3)" :key="item.id">
+                    <span class="separator">/</span>
+                    <span
+                      class="compass-name"
+                      :class="{ 'current-path': index === 2 }"
+                      :title="item.name"
+                      role="button"
+                     tabindex="0" @click="handleCrumbClick(currentShowPath.length - 3 + index)" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                      {{ item.name }}
+                    </span>
+                  </template>
+                </template>
+              </div>
+
+              <!-- 分享页面面包屑 -->
+              <div v-else-if="leftMenuKey === 2" class="compass-name-container">
+                <span
+                  class="compass-name root"
+                  role="button"
+                  @click="handleCompassClick(2)"
+                  tabindex="0"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  我分享的
+                </span>
+              </div>
+              <div v-else-if="leftMenuKey === 3" class="compass-name-container">
+                <span
+                  class="compass-name root"
+                  role="button"
+                  @click="handleCompassClick(3)"
+                  tabindex="0"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  分享给我
+                </span>
+              </div>
+              <div v-else-if="leftMenuKey === 4" class="compass-name-container">
+                <span
+                  class="compass-name root"
+                  role="button"
+                  @click="handleCompassClick(4)"
+                  tabindex="0"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  回收站
+                </span>
+              </div>
+              <div v-else-if="leftMenuKey === 5" class="compass-name-container">
+                <span
+                  class="compass-name root"
+                  role="button"
+                  @click="handleCompassClick(5)"
+                  tabindex="0"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  最近使用
+                </span>
+              </div>
+              <div v-else-if="leftMenuKey === 6" class="compass-name-container">
+                <span
+                  class="compass-name root"
+                  role="button"
+                  @click="handleCompassClick(6)"
+                  tabindex="0"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  我的收藏
+                </span>
+              </div>
+
+              <!-- 右侧信息 -->
+              <div class="compass-right">
+                <SortTypeCpn />
+                <NText depth="3" class="load-info">
+                  <template v-if="listLoadingFlag">文件加载中...</template>
+                  <template v-else>已全部加载，共{{ allFileList.length }}项</template>
+                </NText>
+                <ShowTypeCpn />
+              </div>
+            </div>
+          </div>
+
+          <!-- 列表模式头部 -->
+          <div v-if="showType === 'list' && leftMenuKey === 4" class="title">
+            <span class="name">名称</span>
+            <span class="time">删除时间</span>
+          </div>
+
+          <!-- 加载状态 -->
+          <div v-show="listLoadingFlag" class="loading-wrapper">
+            <NSpin size="large" />
+            <NText>加载中...</NText>
+          </div>
+
+          <!-- 内容区域 -->
+          <div
+            v-show="!listLoadingFlag && (allFileList.length > 0 || showAddFolder)"
+            class="file-wrapper"
+            @mouseover="handleScrollShow"
+            @mouseleave="handleScrollHide"
+            @drop.stop="handleDrop"
+            @dragover.stop="handleDragOver"
+            @contextmenu="handleContainerRightClick"
+            @click="handleContainerLeftClick"
+          >
+            <!-- 平铺模式 -->
+            <div v-if="showType === 'box'" class="file-container-box">
+              <!-- 新建文件夹 -->
+              <div v-show="showAddFolder" class="file-box">
+                <div class="pic-box">
+                  <img :src="folderIcon" class="file-box-pic" alt="文件夹图标" />
+                </div>
+                <div class="file-box-name">
+                  <NInput
+                    ref="newFolderInputRef"
+                    v-model:value="newFolderName"
+                    placeholder="请输入文件夹名称"
+                    @blur="addFolderInputBlur"
+                    @keyup.enter="addFolderInputEnter"
+                    @change="inputNewNameChange"
+                  />
+                </div>
+              </div>
+
+              <!-- 【对齐旧tr 旧tr/src/components/File/DocumentPage/VirtualList.vue:虚拟滚动】 -->
+              <!-- 虚拟滚动模式：文件数量超过500时启用 -->
+              <VirtualList
+                v-if="useVirtualScroll"
+                :list-data="sortedFileList"
+                view-type="box"
+                :cols="5"
+                :item-height="120"
+                :buffer-size="5"
+                class="file-virtual-list"
+                @get-into-folder="handleFolderDoubleClick"
+                @show-log="handleShowLog"
+              />
+
+              <!-- 普通渲染模式 -->
+              <template v-else>
+                <FileBox
+                  v-for="file in sortedFileList"
+                  :key="String(file.id)"
+                  :file="file"
+                  :online-form="onlineForm"
+                  @open-xls="handleOpenXls"
+                  @get-into-folder="handleFolderDoubleClick"
+                  @input-new-name-enter="inputNewNameEnter"
+                  @show-log="handleShowLog"
+                  @updade-ueditor="handleUpdateUeditor"
+                />
+              </template>
+            </div>
+
+            <!-- 列表模式 -->
+            <div v-if="showType === 'list'" class="file-container-list">
+              <!-- 新建文件夹 -->
+              <div v-show="showAddFolder" class="file-list">
+                <img :src="folderIcon" class="file-list-pic" alt="文件夹图标" />
+                <div class="file-list-name">
+                  <NInput
+                    ref="newFolderInputRef"
+                    v-model:value="newFolderName"
+                    placeholder="请输入文件夹名称"
+                    @blur="addFolderInputBlur"
+                    @keyup.enter="addFolderInputEnter"
+                    @change="inputNewNameChange"
+                  />
+                </div>
+              </div>
+
+              <!-- 【对齐旧tr 旧tr/src/components/File/DocumentPage/VirtualList.vue:虚拟滚动】 -->
+              <!-- 虚拟滚动模式：文件数量超过500时启用 -->
+              <VirtualList
+                v-if="useVirtualScroll"
+                :list-data="sortedFileList"
+                view-type="list"
+                :item-height="40"
+                :buffer-size="5"
+                class="file-virtual-list"
+                @get-into-folder="handleFolderDoubleClick"
+                @show-log="handleShowLog"
+              />
+
+              <!-- 普通渲染模式 -->
+              <template v-else>
+                <FileList
+                  v-for="file in sortedFileList"
+                  :key="String(file.id)"
+                  :file="file"
+                  :online-form="onlineForm"
+                  @open-xls="handleOpenXls"
+                  @get-into-folder="handleFolderDoubleClick"
+                  @input-new-name-enter="inputNewNameEnter"
+                  class="sorted-file"
+                  @show-log="handleShowLog"
+                  @updade-ueditor="handleUpdateUeditor"
+                />
+              </template>
+            </div>
+          </div>
+
+          <!-- 空数据提示 -->
+          <NEmpty
+            v-show="!listLoadingFlag && allFileList.length === 0 && !showAddFolder"
+            description="暂无数据"
+            class="empty"
+          />
+
+          <!-- 右键菜单 - 文件 -->
+          <ContextMenu
+            v-if="contextMenuShow"
+            :target="target"
+            @show-log="handleShowLog"
+            @show-authority="handleShowAuthority"
+            @recycler-delete="recyclerDelete"
+            @recycler-clear="recyclerClear"
+            @recycle="recycle"
+            @reupload="reupload"
+            @true-view="trueView"
+            @dir-log="dirLog"
+            @show-share-selector="showShareSelector"
+            @on-edit="onEdit"
+            @edit-attribute="editAttribute"
+            @common-use="handleCommonUse"
+            @collect="handleCollect"
+            @copy-folder-url="handleCopyFolderUrl"
+          />
+
+          <!-- 右键菜单 - 非文件区域 -->
+          <ContextNotOnFile
+            v-if="contextOtherMenuShow"
+            @add-folder="handleAddFolder"
+            @recycler-clear="recyclerClear"
+            @recycle="recycle"
+            @dir-log="dirLog"
+          />
+
+          <!-- 操作日志抽屉 -->
+          <NDrawer v-model:show="logShowFlag" :width="839" placement="right" :close-on-esc="false">
+            <LogCpn v-if="logShowFlag" />
+          </NDrawer>
+
+          <!-- 文件夹日志抽屉 -->
+          <NDrawer v-model:show="dirLogDrawerShowFlag" :width="532" placement="right" :close-on-esc="false">
+            <DirLogCpn v-if="dirLogDrawerShowFlag" />
+          </NDrawer>
+
+          <!-- 修改权限抽屉 -->
+          <NDrawer v-model:show="authorityShowFlag" :width="670" placement="right" :close-on-esc="false">
+            <AuthorityCpn v-if="authorityShowFlag" />
+          </NDrawer>
+
+          <!-- 分享设置弹窗 -->
+          <NModal
+            v-model:show="shareModalShowFlag"
+            preset="card"
+            title="设置文件分享"
+            :style="{ width: '600px' }"
+            :mask-closable="false"
+          >
+            <ShareCpn />
+            <template #footer>
+              <NButton @click="shareModalShowFlag = false">关闭</NButton>
+            </template>
+          </NModal>
+
+          <!-- 确认删除弹窗 -->
+          <NModal v-model:show="deleteConfirmFlag" preset="card" title="删除文件" :style="{ width: '400px' }">
+            <NSpace vertical>
+              <n-text>确定要完全删除这 {{ delIdList.length }} 项文件？</n-text>
+              <n-text depth="3">如果目标为文件夹，此操作将删除该目录下所有文件（包含之前已经删除并放入回收站的文件），</n-text>
+              <n-text depth="3">点击确认后，将真实删除这些文件，日后无法恢复</n-text>
+            </NSpace>
+            <template #footer>
+              <NSpace justify="end">
+                <n-button @click="deleteCancel">取消</n-button>
+                <n-button type="error" @click="confirmDelete">确认删除</n-button>
+              </NSpace>
+            </template>
+          </NModal>
+
+          <!-- 【对齐旧tr 旧tr/src/components/File/DocumentPage/DeleteProgressModal.vue:批量删除进度】 -->
+          <!-- 删除进度弹窗 -->
+          <DeleteProgressModal
+            :visible="deleteProgressVisible"
+            :total-count="deleteProgress.total"
+            :deleted-count="deleteProgress.deleted"
+            :failed-count="deleteProgress.failed"
+            :is-completed="deleteProgress.isCompleted"
+            :has-error="deleteProgress.hasError"
+            @close="handleDeleteProgressClose"
+          />
+
+          <!-- 【对齐旧tr 旧tr/src/components/File/DocumentPage/ContextMenu.vue:重新上传功能】 -->
+          <!-- 隐藏的文件选择输入框，用于重新上传时触发 -->
+          <input ref="hiddenFileInputRef" type="file" style="display: none" @change="handleReuploadFileChange" />
+        </div>
+      </NLayout>
+    </NLayout>
+  </NEl>
+</template>
 
 <style scoped>
 .system-wrapper {

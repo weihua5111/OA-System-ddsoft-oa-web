@@ -4,12 +4,12 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/system/menu-admin', () => ({
   fetchGetMenuTypeList: vi.fn(),
-  fetchGetMenuByMenuType: vi.fn(),
+  fetchGetMenuByMenuType: vi.fn()
 }));
 
 describe('MenuAdmin Home - 页面加载测试', () => {
@@ -52,7 +52,7 @@ describe('MenuAdmin Home - 菜单类型操作测试', () => {
   it('应正确处理删除操作', () => {
     const menuTypeList = ref([
       { id: '1', name: '菜单1' },
-      { id: '2', name: '菜单2' },
+      { id: '2', name: '菜单2' }
     ]);
     const deleteId = '1';
     menuTypeList.value = menuTypeList.value.filter(m => m.id !== deleteId);
@@ -66,7 +66,7 @@ describe('MenuAdmin Home - 节点操作测试', () => {
     const nodeTreeData = ref<any[]>([]);
     const mockData = [
       { id: '1', name: '节点1', children: [] },
-      { id: '2', name: '节点2', children: [] },
+      { id: '2', name: '节点2', children: [] }
     ];
     nodeTreeData.value = mockData;
     expect(nodeTreeData.value).toHaveLength(2);

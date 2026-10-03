@@ -1,17 +1,17 @@
-﻿/**
+/**
  * 个人档案 API
  * 对接前端后端 D:\20250122\oa\flowengine-reborn\RuoYi-Vue-Plus-5.X
  */
 
 import { request } from '@/service/request';
 import type {
-  UserArchiveVO,
-  UserDegree,
-  UserJobInfo,
-  UserContactPerson,
-  UserOtherInfo,
-  UserInfoForm,
   DictItem,
+  UserArchiveVO,
+  UserContactPerson,
+  UserDegree,
+  UserInfoForm,
+  UserJobInfo,
+  UserOtherInfo
 } from '@/types/api/personal-files';
 
 interface FileInfo {

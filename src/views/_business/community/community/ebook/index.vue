@@ -3,13 +3,12 @@
  * 电子书列表页面
  * @author chenweihua
  */
-import { ref, reactive } from 'vue';
-import { NIcon } from 'naive-ui';
-
+import { reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import type { CommunityEbook, CommunityBookshelfItem } from '@/service/api/community/types';
-import PullRefresh from '@/components/common/PullRefresh.vue';
+import { NIcon } from 'naive-ui';
+import type { CommunityBookshelfItem, CommunityEbook } from '@/service/api/community/types';
 import { getLocale } from '@/utils/format';
+import PullRefresh from '@/components/common/PullRefresh.vue';
 
 defineOptions({ name: 'CommunityEbookIndex' });
 
@@ -98,7 +97,7 @@ function goToDetail(id: string | number) {
 }
 
 function goToRead(ebookId: string | number, chapterId?: string | number) {
-  router.push(`/community/ebook/read/${ebookId}${chapterId ? '/' + chapterId : ''}`);
+  router.push(`/community/ebook/read/${ebookId}${chapterId ? `/${chapterId}` : ''}`);
 }
 
 function formatTime(time?: string) {
@@ -118,11 +117,11 @@ loadData();
       </div>
     </div>
 
-    <n-tabs v-model:value="activeTab" type="line" @update:value="handleTabChange">
-      <n-tab-pane name="list" tab="书库">
-        <n-card class="search-card">
-          <n-space>
-            <n-input
+    <NTabs v-model:value="activeTab" type="line" @update:value="handleTabChange">
+      <NTabPane name="list" tab="书库">
+        <NCard class="search-card">
+          <NSpace>
+            <NInput
               v-model:value="searchForm.keyword"
               placeholder="搜索电子书..."
               clearable
@@ -132,15 +131,15 @@ loadData();
               <template #prefix>
                 <NIcon aria-hidden="true"><i class="i-icon-park-outline-search" /></NIcon>
               </template>
-            </n-input>
-            <n-button @click="handleSearch">搜索</n-button>
-            <n-button @click="handleReset">重置</n-button>
-          </n-space>
-        </n-card>
+            </NInput>
+            <NButton @click="handleSearch">搜索</NButton>
+            <NButton @click="handleReset">重置</NButton>
+          </NSpace>
+        </NCard>
 
-        <n-card class="list-card">
+        <NCard class="list-card">
           <PullRefresh v-model:refreshing="refreshing" @refresh="handleRefresh">
-            <n-spin :show="loading && ebookList.length === 0">
+            <NSpin :show="loading && ebookList.length === 0">
               <div v-if="ebookList.length === 0 && !loading" class="empty">
                 <NIcon class="empty-icon" aria-hidden="true"><i class="i-icon-park-outline-book-one" /></NIcon>
                 <p>暂无电子书</p>
@@ -150,8 +149,12 @@ loadData();
                   v-for="item in ebookList"
                   :key="item.id"
                   class="ebook-card"
+                  role="button"
+                  tabindex="0"
                   @click="goToDetail(item.id)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <div class="ebook-cover">
                     <img v-if="item.coverImage" :src="item.coverImage" :alt="item.ebookName" />
                     <div v-else class="cover-placeholder">
@@ -162,61 +165,67 @@ loadData();
                     <h3 class="ebook-name">{{ item.ebookName }}</h3>
                     <p class="ebook-author">{{ item.author || '未知作者' }}</p>
                     <div class="ebook-meta">
-                      <span><NIcon aria-hidden="true"><i class="i-icon-park-outline-book-one" /></NIcon> {{ item.chapterCount || 0 }} 章</span>
-                      <span><NIcon aria-hidden="true"><i class="i-icon-park-outline-eye" /></NIcon> {{ item.readCount || 0 }}</span>
+                      <span>
+                        <NIcon aria-hidden="true"><i class="i-icon-park-outline-book-one" /></NIcon>
+                        {{ item.chapterCount || 0 }} 章
+                      </span>
+                      <span>
+                        <NIcon aria-hidden="true"><i class="i-icon-park-outline-eye" /></NIcon>
+                        {{ item.readCount || 0 }}
+                      </span>
                     </div>
                   </div>
                 </div>
               </div>
               <div v-if="ebookList.length < total" class="load-more">
-                <n-button :loading="loading" @click="handleLoadMore">加载更多</n-button>
+                <NButton :loading="loading" @click="handleLoadMore">加载更多</NButton>
               </div>
-            </n-spin>
+            </NSpin>
           </PullRefresh>
-        </n-card>
-      </n-tab-pane>
+        </NCard>
+      </NTabPane>
 
-      <n-tab-pane name="shelf" tab="我的书架">
-        <n-card class="list-card">
+      <NTabPane name="shelf" tab="我的书架">
+        <NCard class="list-card">
           <PullRefresh v-model:refreshing="refreshing" @refresh="handleRefresh">
             <div v-if="bookshelfList.length === 0" class="empty">
               <NIcon class="empty-icon" aria-hidden="true"><i class="i-icon-park-outline-bookshelf" /></NIcon>
               <p>书架空空如也，快去添加书籍吧</p>
             </div>
             <div v-else class="ebook-list">
-              <div
-                v-for="item in bookshelfList"
-                :key="item.id"
-                class="shelf-item"
-              >
-                <div class="item-cover" @click="goToDetail(item.ebook.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              <div v-for="item in bookshelfList" :key="item.id" class="shelf-item">
+                <div
+                  class="item-cover"
+                  role="button"
+                  tabindex="0"
+                  @click="goToDetail(item.ebook.id)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <img v-if="item.ebook.coverImage" :src="item.ebook.coverImage" :alt="item.ebook.ebookName" />
-                  <div v-else class="cover-placeholder"><NIcon aria-hidden="true"><i class="i-icon-park-outline-book-one" /></NIcon></div>
+                  <div v-else class="cover-placeholder">
+                    <NIcon aria-hidden="true"><i class="i-icon-park-outline-book-one" /></NIcon>
+                  </div>
                 </div>
                 <div class="item-info">
                   <h3 class="item-name" @click="goToDetail(item.ebook.id)">{{ item.ebook.ebookName }}</h3>
                   <p class="item-author">{{ item.ebook.author || '未知作者' }}</p>
                   <div class="item-progress">
-                    <n-progress
-                      type="line"
-                      :percentage="item.readProgress || 0"
-                      :height="6"
-                      :show-indicator="false"
-                    />
+                    <NProgress type="line" :percentage="item.readProgress || 0" :height="6" :show-indicator="false" />
                     <span class="progress-text">阅读进度 {{ item.readProgress || 0 }}%</span>
                   </div>
                   <div class="item-actions">
-                    <n-button type="primary" size="small" @click="goToRead(item.ebook.id)">
+                    <NButton type="primary" size="small" @click="goToRead(item.ebook.id)">
                       {{ item.readProgress ? '继续阅读' : '开始阅读' }}
-                    </n-button>
+                    </NButton>
                   </div>
                 </div>
               </div>
             </div>
           </PullRefresh>
-        </n-card>
-      </n-tab-pane>
-    </n-tabs>
+        </NCard>
+      </NTabPane>
+    </NTabs>
   </div>
 </template>
 
@@ -279,7 +288,9 @@ loadData();
   overflow: hidden;
   background: var(--n-card-color);
   cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
 }
 
 .ebook-card:hover {

@@ -2,18 +2,17 @@
  * Community Questionnaire Detail 问卷详情页面测试
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  fetchQuestionnaireClose,
   fetchQuestionnaireDetail,
-  fetchQuestionnaireStatistics,
+  fetchQuestionnaireExport,
   fetchQuestionnaireParticipants,
   fetchQuestionnairePublish,
-  fetchQuestionnaireClose,
   fetchQuestionnaireRemove,
-  fetchQuestionnaireExport,
+  fetchQuestionnaireStatistics
 } from '@/service/api/community';
 
 vi.mock('@/service/api/community', () => ({
@@ -23,14 +22,14 @@ vi.mock('@/service/api/community', () => ({
   fetchQuestionnairePublish: vi.fn(),
   fetchQuestionnaireClose: vi.fn(),
   fetchQuestionnaireRemove: vi.fn(),
-  fetchQuestionnaireExport: vi.fn(),
+  fetchQuestionnaireExport: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
   { path: '/community/questionnaire', name: 'list', component: { template: '<div>List</div>' } },
   { path: '/community/questionnaire/detail/:id', name: 'detail', component: { template: '<div>Detail</div>' } },
-  { path: '/community/questionnaire/create', name: 'create', component: { template: '<div>Create</div>' } },
+  { path: '/community/questionnaire/create', name: 'create', component: { template: '<div>Create</div>' } }
 ];
 
 const mockQuestionnaire = {
@@ -54,10 +53,10 @@ const mockQuestionnaire = {
       options: [
         { id: 'o1', optionContent: '非常满意' },
         { id: 'o2', optionContent: '满意' },
-        { id: 'o3', optionContent: '不满意' },
-      ],
-    },
-  ],
+        { id: 'o3', optionContent: '不满意' }
+      ]
+    }
+  ]
 };
 
 const mockStatistics = {
@@ -71,18 +70,18 @@ const mockStatistics = {
       optionStats: [
         { optionContent: '非常满意', selectCount: 50, percent: 62.5 },
         { optionContent: '满意', selectCount: 25, percent: 31.25 },
-        { optionContent: '不满意', selectCount: 5, percent: 6.25 },
-      ],
-    },
-  ],
+        { optionContent: '不满意', selectCount: 5, percent: 6.25 }
+      ]
+    }
+  ]
 };
 
 const mockParticipants = {
   list: [
     { id: 'p1', userName: '用户1', submitState: 1, submitTime: '2024-01-15', duration: 120 },
-    { id: 'p2', userName: '用户2', submitState: 1, submitTime: '2024-01-16', duration: 90 },
+    { id: 'p2', userName: '用户2', submitState: 1, submitTime: '2024-01-16', duration: 90 }
   ],
-  total: 2,
+  total: 2
 };
 
 describe('Community Questionnaire Detail - 页面加载测试', () => {
@@ -165,7 +164,7 @@ describe('Community Questionnaire Detail - 状态管理测试', () => {
       const stateMap: Record<string, string> = {
         draft: '草稿',
         published: '收集中',
-        closed: '已结束',
+        closed: '已结束'
       };
       return stateMap[state] || '未知';
     };
@@ -180,7 +179,7 @@ describe('Community Questionnaire Detail - 状态管理测试', () => {
       const typeMap: Record<string, 'default' | 'success' | 'warning'> = {
         draft: 'default',
         published: 'success',
-        closed: 'warning',
+        closed: 'warning'
       };
       return typeMap[state] || 'default';
     };
@@ -306,7 +305,7 @@ describe('Community Questionnaire Detail - 统计图表测试', () => {
     const optionStats = [
       { optionContent: '选项1', selectCount: 50 },
       { optionContent: '选项2', selectCount: 30 },
-      { optionContent: '选项3', selectCount: 20 },
+      { optionContent: '选项3', selectCount: 20 }
     ];
     const total = optionStats.reduce((sum, opt) => sum + opt.selectCount, 0);
     expect(total).toBe(100);

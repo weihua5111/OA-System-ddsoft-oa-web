@@ -1,9 +1,24 @@
 <script setup lang="ts">
-import { reactive, ref, h } from 'vue';
-import { NButton, NCard, NDataTable, NForm, NFormItem, NGrid, NImage, NInput, NPagination, NPopconfirm, NSelect, NSpace, NSwitch, NTag, NText, NTooltip } from 'naive-ui';
+import { h, reactive, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NForm,
+  NFormItem,
+  NGrid,
+  NImage,
+  NInput,
+  NPagination,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTag,
+  NText,
+  NTooltip
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import { useBoolean, useLoading } from '@sa/hooks';
 import {
   fetchAuditFriendshipLink,
@@ -51,11 +66,15 @@ function renderLogo(row: Api.Cms.FriendshipLink) {
 
 // 渲染链接单元格
 function renderLinkUrl(row: Api.Cms.FriendshipLink) {
-  return h('a', {
-    href: row.linkUrl,
-    target: '_blank',
-    class: 'text-primary hover:underline'
-  }, row.linkUrl);
+  return h(
+    'a',
+    {
+      href: row.linkUrl,
+      target: '_blank',
+      class: 'text-primary hover:underline'
+    },
+    row.linkUrl
+  );
 }
 
 // 渲染联系方式单元格
@@ -89,54 +108,78 @@ function renderActions(row: Api.Cms.FriendshipLink) {
 
   if (hasAuth('cms:friendshipLink:edit')) {
     actions.push(
-      h(NTooltip, null, {
-        default: () => $t('common.edit')
-      }, h(ButtonIcon, {
-        text: true,
-        type: 'primary',
-        icon: 'material-symbols:drive-file-rename-outline-outline',
-        onClick: () => handleEdit(row)
-      }))
+      h(
+        NTooltip,
+        null,
+        {
+          default: () => $t('common.edit')
+        },
+        h(ButtonIcon, {
+          text: true,
+          type: 'primary',
+          icon: 'material-symbols:drive-file-rename-outline-outline',
+          onClick: () => handleEdit(row)
+        })
+      )
     );
   }
 
   if (hasAuth('cms:friendshipLink:audit') && row.auditStatus === '0') {
     actions.push(
-      h(NTooltip, null, {
-        default: () => '审核通过'
-      }, h(ButtonIcon, {
-        text: true,
-        type: 'success',
-        icon: 'material-symbols:check-circle-outline',
-        onClick: () => handleAudit(row.id!, '1')
-      }))
+      h(
+        NTooltip,
+        null,
+        {
+          default: () => '审核通过'
+        },
+        h(ButtonIcon, {
+          text: true,
+          type: 'success',
+          icon: 'material-symbols:check-circle-outline',
+          onClick: () => handleAudit(row.id!, '1')
+        })
+      )
     );
 
     actions.push(
-      h(NTooltip, null, {
-        default: () => '审核驳回'
-      }, h(ButtonIcon, {
-        text: true,
-        type: 'error',
-        icon: 'material-symbols:cancel-outline',
-        onClick: () => handleAudit(row.id!, '2')
-      }))
+      h(
+        NTooltip,
+        null,
+        {
+          default: () => '审核驳回'
+        },
+        h(ButtonIcon, {
+          text: true,
+          type: 'error',
+          icon: 'material-symbols:cancel-outline',
+          onClick: () => handleAudit(row.id!, '2')
+        })
+      )
     );
   }
 
   if (hasAuth('cms:friendshipLink:remove')) {
     actions.push(
-      h(NPopconfirm, { onPositiveClick: () => handleDelete(row.id!) }, {
-        trigger: () =>
-          h(NTooltip, null, {
-            default: () => $t('common.delete')
-          }, h(ButtonIcon, {
-            text: true,
-            type: 'error',
-            icon: 'material-symbols:delete-outline'
-          })),
-        default: () => $t('common.confirmDelete')
-      })
+      h(
+        NPopconfirm,
+        { onPositiveClick: () => handleDelete(row.id!) },
+        {
+          trigger: () =>
+            h(
+              NTooltip,
+              null,
+              {
+                default: () => $t('common.delete')
+              },
+              h(ButtonIcon, {
+                text: true,
+                type: 'error',
+                icon: 'material-symbols:delete-outline'
+              })
+            ),
+          default: () => $t('common.confirmDelete')
+        }
+      )
     );
   }
 
@@ -336,7 +379,7 @@ fetchData();
       </NForm>
     </NCard>
 
-    <NCard :bordered="false" size="small" class="card-wrapper flex-1 overflow-auto">
+    <NCard :bordered="false" size="small" class="flex-1 overflow-auto card-wrapper">
       <template #header>
         <NSpace align="center">
           <span>{{ $t('page.cms.friendshipLink.title') || '友链列表' }}</span>

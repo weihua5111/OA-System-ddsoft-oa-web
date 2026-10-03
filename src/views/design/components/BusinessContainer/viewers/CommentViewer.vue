@@ -1,29 +1,147 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import { ChatDotRound, Edit, Star } from '@element-plus/icons-vue';
+
+// 20260429-支持动态标题配置
+withDefaults(
+  defineProps<{
+    showBuiltinTitle?: boolean;
+    builtinTitle?: string;
+    builtinMore?: {
+      enabled?: boolean;
+      text?: string;
+      url?: string;
+      openMode?: 'modal' | 'newWindow';
+      modalSize?: {
+        sizeMode?: 'default' | 'custom';
+        width?: number;
+        height?: number;
+      };
+    };
+  }>(),
+  {
+    showBuiltinTitle: true,
+    builtinMore: () => ({ enabled: true })
+  }
+);
+
+// 20260429-更多按钮点击处理
+const handleBuiltinMore = () => {
+  if (builtinMore?.url) {
+    if (builtinMore?.openMode === 'newWindow') {
+      window.open(builtinMore.url, '_blank');
+    } else {
+      console.log('跳转至:', builtinMore.url);
+    }
+  } else {
+    console.log('更多按钮点击');
+  }
+};
+
+interface Reply {
+  id: number;
+  author: string;
+  avatar: string;
+  content: string;
+  replyTo: string;
+}
+
+interface Comment {
+  id: number;
+  author: string;
+  avatar: string;
+  content: string;
+  time: string;
+  likes: number;
+  isLiked: boolean;
+  replies: Reply[];
+}
+
+const showCommentInput = ref(false);
+const commentText = ref('');
+
+const comments = ref<Comment[]>([
+  {
+    id: 1,
+    author: '王建国',
+    avatar:
+      'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="%23f56c6c"/><text x="50" y="60" text-anchor="middle" font-size="40" fill="white">王</text></svg>',
+    content: '这个方案很有创意，期待最终效果！',
+    time: '10分钟前',
+    likes: 24,
+    isLiked: false,
+    replies: [
+      {
+        id: 11,
+        author: '李明',
+        avatar:
+          'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="%23e6a23c"/><text x="50" y="60" text-anchor="middle" font-size="40" fill="white">李</text></svg>',
+        content: '同意，确实很不错',
+        replyTo: '王建国'
+      }
+    ]
+  },
+  {
+    id: 2,
+    author: '张晓华',
+    avatar:
+      'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="%2367c23c"/><text x="50" y="60" text-anchor="middle" font-size="40" fill="white">张</text></svg>',
+    content: '建议增加用户调研环节，数据支撑更充分。',
+    time: '30分钟前',
+    likes: 18,
+    isLiked: true,
+    replies: []
+  },
+  {
+    id: 3,
+    author: '陈思远',
+    avatar:
+      'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="%2309c3fc"/><text x="50" y="60" text-anchor="middle" font-size="40" fill="white">陈</text></svg>',
+    content: '时间节点需要再确认一下，当前排期有些紧张。',
+    time: '1小时前',
+    likes: 12,
+    isLiked: false,
+    replies: []
+  }
+]);
+
+const handleLike = (comment: Comment) => {
+  comment.isLiked = !comment.isLiked;
+  comment.likes += comment.isLiked ? 1 : -1;
+};
+
+const handleReply = (comment: Comment) => {
+  console.log('回复评论:', comment.id);
+};
+
+const submitComment = () => {
+  if (!commentText.value.trim()) return;
+  console.log('发布评论:', commentText.value);
+  commentText.value = '';
+  showCommentInput.value = false;
+};
+</script>
+
 <template>
   <div class="comment-viewer">
     <!-- 20260429-显示内置标题：根据配置控制标题栏显示 -->
     <div v-if="showBuiltinTitle !== false" class="panel-header">
       <span class="title">{{ builtinTitle || '评论互动' }}</span>
-      <el-button
-        v-if="builtinMore?.enabled !== false"
-        type="primary"
-        text
-        size="small"
-        @click="handleBuiltinMore"
-      >
+      <ElButton v-if="builtinMore?.enabled !== false" type="primary" text size="small" @click="handleBuiltinMore">
         {{ builtinMore?.text || '评论' }}
-      </el-button>
+      </ElButton>
     </div>
     <div class="panel-content">
       <div v-if="showCommentInput" class="comment-input-wrapper">
-        <el-input v-model="commentText" type="textarea" :rows="2" placeholder="写下你的评论..." />
+        <ElInput v-model="commentText" type="textarea" :rows="2" placeholder="写下你的评论..." />
         <div class="comment-actions">
-          <el-button size="small" @click="showCommentInput = false">取消</el-button>
-          <el-button type="primary" size="small" @click="submitComment">发布</el-button>
+          <ElButton size="small" @click="showCommentInput = false">取消</ElButton>
+          <ElButton type="primary" size="small" @click="submitComment">发布</ElButton>
         </div>
       </div>
       <div class="comment-list">
         <div v-for="comment in comments" :key="comment.id" class="comment-item">
-          <el-avatar :size="36" :src="comment.avatar" />
+          <ElAvatar :size="36" :src="comment.avatar" />
           <div class="comment-body">
             <div class="comment-header">
               <span class="comment-author">{{ comment.author }}</span>
@@ -31,18 +149,32 @@
             </div>
             <div class="comment-content">{{ comment.content }}</div>
             <div class="comment-actions">
-              <div class="action-item" @click="handleLike(comment)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <el-icon :color="comment.isLiked ? '#f5222d' : '#999'"><Star /></el-icon>
+              <div
+                class="action-item"
+                role="button"
+                tabindex="0"
+                @click="handleLike(comment)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <ElIcon :color="comment.isLiked ? '#f5222d' : '#999'"><Star /></ElIcon>
                 <span>{{ comment.likes }}</span>
               </div>
-              <div class="action-item" @click="handleReply(comment)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <el-icon><ChatDotRound /></el-icon>
+              <div
+                class="action-item"
+                role="button"
+                tabindex="0"
+                @click="handleReply(comment)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <ElIcon><ChatDotRound /></ElIcon>
                 <span>回复</span>
               </div>
             </div>
             <div v-if="comment.replies && comment.replies.length > 0" class="reply-list">
               <div v-for="reply in comment.replies" :key="reply.id" class="reply-item">
-                <el-avatar :size="28" :src="reply.avatar" />
+                <ElAvatar :size="28" :src="reply.avatar" />
                 <div class="reply-body">
                   <span class="reply-author">{{ reply.author }}</span>
                   <span class="reply-separator">回复</span>
@@ -58,129 +190,12 @@
   </div>
 </template>
 
-<script setup lang="ts">
-import { ref } from 'vue'
-import { Edit, Star, ChatDotRound } from '@element-plus/icons-vue'
-
-// 20260429-支持动态标题配置
-withDefaults(defineProps<{
-  showBuiltinTitle?: boolean
-  builtinTitle?: string
-  builtinMore?: {
-    enabled?: boolean
-    text?: string
-    url?: string
-    openMode?: 'modal' | 'newWindow'
-    modalSize?: {
-      sizeMode?: 'default' | 'custom'
-      width?: number
-      height?: number
-    }
-  }
-}>(), {
-  showBuiltinTitle: true,
-  builtinMore: () => ({ enabled: true })
-})
-
-// 20260429-更多按钮点击处理
-const handleBuiltinMore = () => {
-  if (builtinMore?.url) {
-    if (builtinMore?.openMode === 'newWindow') {
-      window.open(builtinMore.url, '_blank')
-    } else {
-      console.log('跳转至:', builtinMore.url)
-    }
-  } else {
-    console.log('更多按钮点击')
-  }
-}
-
-interface Reply {
-  id: number
-  author: string
-  avatar: string
-  content: string
-  replyTo: string
-}
-
-interface Comment {
-  id: number
-  author: string
-  avatar: string
-  content: string
-  time: string
-  likes: number
-  isLiked: boolean
-  replies: Reply[]
-}
-
-const showCommentInput = ref(false)
-const commentText = ref('')
-
-const comments = ref<Comment[]>([
-  {
-    id: 1,
-    author: '王建国',
-    avatar: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="%23f56c6c"/><text x="50" y="60" text-anchor="middle" font-size="40" fill="white">王</text></svg>',
-    content: '这个方案很有创意，期待最终效果！',
-    time: '10分钟前',
-    likes: 24,
-    isLiked: false,
-    replies: [
-      {
-        id: 11,
-        author: '李明',
-        avatar: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="%23e6a23c"/><text x="50" y="60" text-anchor="middle" font-size="40" fill="white">李</text></svg>',
-        content: '同意，确实很不错',
-        replyTo: '王建国'
-      }
-    ]
-  },
-  {
-    id: 2,
-    author: '张晓华',
-    avatar: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="%2367c23c"/><text x="50" y="60" text-anchor="middle" font-size="40" fill="white">张</text></svg>',
-    content: '建议增加用户调研环节，数据支撑更充分。',
-    time: '30分钟前',
-    likes: 18,
-    isLiked: true,
-    replies: []
-  },
-  {
-    id: 3,
-    author: '陈思远',
-    avatar: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="%2309c3fc"/><text x="50" y="60" text-anchor="middle" font-size="40" fill="white">陈</text></svg>',
-    content: '时间节点需要再确认一下，当前排期有些紧张。',
-    time: '1小时前',
-    likes: 12,
-    isLiked: false,
-    replies: []
-  }
-])
-
-const handleLike = (comment: Comment) => {
-  comment.isLiked = !comment.isLiked
-  comment.likes += comment.isLiked ? 1 : -1
-}
-
-const handleReply = (comment: Comment) => {
-  console.log('回复评论:', comment.id)
-}
-
-const submitComment = () => {
-  if (!commentText.value.trim()) return
-  console.log('发布评论:', commentText.value)
-  commentText.value = ''
-  showCommentInput.value = false
-}
-</script>
-
 <style scoped>
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 .comment-viewer {
   width: 100%;

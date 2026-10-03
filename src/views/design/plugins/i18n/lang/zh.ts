@@ -1,4 +1,4 @@
-﻿/*
+/*
  * @Author: June 1601745371@qq.com
  * @Date: 2024-03-08 11:01:18
  * @LastEditors: June 1601745371@qq.com
@@ -6,15 +6,15 @@
  * @FilePath: \github\yft-design\src\plugins\i18n\lang\zh.ts
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
-import el_zh from 'element-plus/dist/locale/zh-cn.mjs'
+import el_zh from 'element-plus/dist/locale/zh-cn.mjs';
 export default {
   el: el_zh.el,
   systemg: {
-    error: '系统错误',
+    error: '系统错误'
   },
   message: {
     test: '测试',
-    edit: '组件', /* 20260914-chenweihua-由"常用"改为"组件" */
+    edit: '组件' /* 20260914-chenweihua-由"常用"改为"组件" */,
     template: '模板',
     chatgpt: '智能',
     material: '素材',
@@ -111,7 +111,7 @@ export default {
 
     searchTools: '搜索工具',
     barCode: '条形码',
-    fabricTable:"表格",
+    fabricTable: '表格',
     barCodeTips: '快速生成一维码,支持4种码制',
     QRCode: '二维码',
     QRCodeTips: '快速生成二维码,支持13种样式',
@@ -121,7 +121,7 @@ export default {
     ColorFillImageTips: '图片颜色填充，常用改造背景色',
 
     searchLayer: '搜索图层',
-    beginnerGuide: "新手入门",
+    beginnerGuide: '新手入门',
     userGuide: '使用教程',
     shortcuts: '快捷键',
     suggestions: '反馈建议',
@@ -321,22 +321,22 @@ export default {
     clearFormat: '清除格式',
     formatPainter: '格式刷',
     increaseIndent: '增大缩进',
-    decreaseIndent: '增大缩进',
+    decreaseIndent: '增大缩进'
   },
   waterMark: {
-    text: "画布水印",
-    modalTitle: "配置水印",
+    text: '画布水印',
+    modalTitle: '配置水印',
     setting: {
-      name: "名称",
-      size: "大小",
-      angle: "角度",
+      name: '名称',
+      size: '大小',
+      angle: '角度',
       position: {
-        label: "位置",
-        lt: "左上角",
-        rt: "右上角",
-        lb: "左下角",
-        rb: "右下角",
-        full: "平铺"
+        label: '位置',
+        lt: '左上角',
+        rt: '右上角',
+        lb: '左下角',
+        rb: '右下角',
+        full: '平铺'
       }
     }
   },
@@ -344,7 +344,7 @@ export default {
   gpt: {
     openGPTTitle: '开启ChatGPT-4',
     openGPTIntro: '开启GPT服务',
-    
+
     gptTitle: '体验GPT',
     gptIntro: '体验GPT服务'
   }

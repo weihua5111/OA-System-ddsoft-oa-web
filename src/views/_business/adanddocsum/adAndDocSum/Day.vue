@@ -3,19 +3,24 @@
  * 日工作纪实组件
  * j前端参考: 旧tr/src/views/adAndDocSum/components/Day.vue
  */
-import { ref, reactive, onMounted, h } from 'vue';
-import { NCard, NDataTable, NButton, NIcon, NSpace, NInput, NDatePicker, NSelect, NTag, NEmpty, NSpin, useMessage } from 'naive-ui';
+import { h, onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NEmpty,
+  NIcon,
+  NInput,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-import {
-  SearchOutline
-} from '@vicons/ionicons5';;;
-import {
-  getDayAdAndDocSumList,
-  type DocSumQuery,
-  type DocSumItem
-} from '@/service/api/adAndDocSum';
+import { SearchOutline } from '@vicons/ionicons5';
+import { type DocSumItem, type DocSumQuery, getDayAdAndDocSumList } from '@/service/api/adAndDocSum';
 import { getLocale } from '@/utils/format';
 
 const message = useMessage();
@@ -70,7 +75,7 @@ const columns: DataTableColumns<DocSumItem> = [
     key: 'clockInDate',
     width: 180,
     align: 'center',
-    render: (row) => {
+    render: row => {
       if (!row.clockInDate) return '-';
       return new Date(row.clockInDate).toLocaleString(getLocale(), {
         year: 'numeric',
@@ -86,7 +91,7 @@ const columns: DataTableColumns<DocSumItem> = [
     key: 'typeName',
     width: 120,
     align: 'center',
-    render: (row) => {
+    render: row => {
       if (!row.typeName) return '-';
       return h(NTag, { size: 'small', type: 'info' }, { default: () => row.typeName });
     }
@@ -96,7 +101,7 @@ const columns: DataTableColumns<DocSumItem> = [
     key: 'content',
     minWidth: 300,
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       if (!row.content) return h('span', { style: { color: '#999' } }, '暂无内容');
       const text = row.content.replace(/\n/g, '<br />');
       return h('div', {
@@ -115,7 +120,7 @@ async function loadData() {
       pageNo: pagination.page,
       pageSize: pagination.pageSize
     };
-    
+
     const res = await getDayAdAndDocSumList(params);
     if (res.code === 0) {
       data.value = res.data || [];
@@ -197,12 +202,7 @@ onMounted(() => {
           style="width: 140px"
           @keyup.enter="handleSearch"
         />
-        <NDatePicker
-          type="daterange"
-          clearable
-          style="width: 280px"
-          @update:value="onDateChange"
-        />
+        <NDatePicker type="daterange" clearable style="width: 280px" @update:value="onDateChange" />
         <NSelect
           v-model:value="searchForm.type"
           placeholder="考勤类型"

@@ -11,30 +11,45 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI
  */
-import { defineOptions } from 'vue';
-import { ref, computed, onMounted, h } from 'vue';
+import { computed, defineOptions, h, onMounted, ref } from 'vue';
 import {
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NSpace,
+  NSpin,
+  NStatistic,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import { CopyOutline, RefreshOutline } from '@vicons/ionicons5';
+import {
+  disableLog,
+  enableLog,
+  fetchBusinessLogContent,
+  fetchBusinessLogs,
+  fetchCompressedLogContent,
+  fetchCompressedLogs,
   fetchLogStatus,
   fetchLogUsage,
-  enableLog,
-  disableLog,
-  fetchNewLogs,
   fetchNewLogContent,
-  fetchCompressedLogs,
-  fetchBusinessLogs,
-  fetchPerformanceLogs,
-  fetchBusinessLogContent,
+  fetchNewLogs,
   fetchPerformanceLogContent,
-  fetchCompressedLogContent
+  fetchPerformanceLogs
 } from '@/service/api/workflow/workflow-log';
-import { NCard, NGrid, NGi, NStatistic, NTag, NButton, NSpace, NSpin, NSwitch, NDataTable, NEmpty, NIcon, NTabs, NTabPane, NInput, useMessage } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
+</script>
 
-
-import {
-  RefreshOutline,
-  CopyOutline
-} from '@vicons/ionicons5';;
+<script lang="ts">
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'WorkflowLog' });
 
@@ -107,7 +122,7 @@ const newLogColumns: DataTableColumns<LogEntry> = [
     title: '级别',
     key: 'level',
     width: 80,
-    render: (row) => {
+    render: row => {
       const typeMap: Record<string, 'success' | 'warning' | 'error' | 'info'> = {
         INFO: 'info',
         WARN: 'warning',
@@ -123,7 +138,7 @@ const newLogColumns: DataTableColumns<LogEntry> = [
     title: '操作',
     key: 'actions',
     width: 80,
-    render: (row) => h(NButton, { size: 'small', text: true, onClick: () => viewLogDetail(row) }, () => '查看')
+    render: row => h(NButton, { size: 'small', text: true, onClick: () => viewLogDetail(row) }, () => '查看')
   }
 ];
 
@@ -136,10 +151,11 @@ const compressedLogColumns: DataTableColumns<CompressedLog> = [
     title: '操作',
     key: 'actions',
     width: 150,
-    render: (row) => h(NSpace, { size: 'small' }, () => [
-      h(NButton, { size: 'small', onClick: () => downloadLog(row) }, () => '下载'),
-      h(NButton, { size: 'small', onClick: () => deleteLog(row) }, () => '删除')
-    ])
+    render: row =>
+      h(NSpace, { size: 'small' }, () => [
+        h(NButton, { size: 'small', onClick: () => downloadLog(row) }, () => '下载'),
+        h(NButton, { size: 'small', onClick: () => deleteLog(row) }, () => '删除')
+      ])
   }
 ];
 
@@ -151,7 +167,10 @@ const businessLogColumns: DataTableColumns<BusinessLog> = [
     title: '结果',
     key: 'result',
     width: 100,
-    render: (row) => h(NTag, { type: row.result === 'success' ? 'success' : 'error', size: 'small' }, () => row.result === 'success' ? '成功' : '失败')
+    render: row =>
+      h(NTag, { type: row.result === 'success' ? 'success' : 'error', size: 'small' }, () =>
+        row.result === 'success' ? '成功' : '失败'
+      )
   },
   { title: '详情', key: 'detail', ellipsis: { tooltip: true } }
 ];
@@ -165,7 +184,7 @@ const performanceLogColumns: DataTableColumns<PerformanceLog> = [
     title: '状态',
     key: 'status',
     width: 100,
-    render: (row) => {
+    render: row => {
       const typeMap: Record<string, 'success' | 'warning' | 'error'> = {
         normal: 'success',
         slow: 'warning',
@@ -331,6 +350,25 @@ function exportAllLogs() {
 onMounted(() => {
   loadData();
 });
+
+function getLevelType(level: string): 'success' | 'warning' | 'error' | 'info' | 'default' {
+  const map: Record<string, 'success' | 'warning' | 'error' | 'info' | 'default'> = {
+    INFO: 'info',
+    WARN: 'warning',
+    ERROR: 'error',
+    DEBUG: 'default'
+  };
+  return map[level] || 'default';
+}
+
+function getStatusType(status: string): 'success' | 'warning' | 'error' {
+  const map: Record<string, 'success' | 'warning' | 'error'> = {
+    normal: 'success',
+    slow: 'warning',
+    error: 'error'
+  };
+  return map[status] || 'success';
+}
 </script>
 
 <template>
@@ -536,30 +574,6 @@ onMounted(() => {
     </NCard>
   </div>
 </template>
-
-<script lang="ts">
-import { h } from 'vue';
-import { getLocale } from '@/utils/format';
-
-function getLevelType(level: string): 'success' | 'warning' | 'error' | 'info' | 'default' {
-  const map: Record<string, 'success' | 'warning' | 'error' | 'info' | 'default'> = {
-    INFO: 'info',
-    WARN: 'warning',
-    ERROR: 'error',
-    DEBUG: 'default'
-  };
-  return map[level] || 'default';
-}
-
-function getStatusType(status: string): 'success' | 'warning' | 'error' {
-  const map: Record<string, 'success' | 'warning' | 'error'> = {
-    normal: 'success',
-    slow: 'warning',
-    error: 'error'
-  };
-  return map[status] || 'success';
-}
-</script>
 
 <style scoped>
 .log-monitoring {

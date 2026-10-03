@@ -4,12 +4,7 @@
  */
 
 import { beforeEach, describe, expect, it } from 'vitest';
-import {
-  canOpenEditor,
-  isReadOnlyShareRole,
-  resolveLocalShareRole,
-  resolveShareAccess
-} from './access';
+import { canOpenEditor, isReadOnlyShareRole, resolveLocalShareRole, resolveShareAccess } from './access';
 import { ensureShare, setLinkPermission } from './roster';
 
 describe('share/access', () => {

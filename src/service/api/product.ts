@@ -1,4 +1,4 @@
-﻿import { request } from '@/service/request';
+import { request } from '@/service/request';
 
 export interface ProductItemParams {
   pageNum?: number;
@@ -69,7 +69,7 @@ export function fetchDeleteProductItem(id: string) {
   });
 }
 
-/** 更新产品项目状态*/
+/** 更新产品项目状态 */
 export function fetchUpdateProductItemStatus(data: { id: string; status: number }) {
   return request<boolean>({
     url: '/product/item/status',

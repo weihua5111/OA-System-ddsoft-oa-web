@@ -2,8 +2,8 @@
  * 项目工作台首页测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ref, reactive, computed } from 'vue';
+import { computed, reactive, ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock naive-ui 组件
 vi.mock('naive-ui', () => ({
@@ -279,9 +279,7 @@ describe('项目工作台 - 状态管理测试', () => {
   });
 
   it('应正确管理通知列表', () => {
-    const notices = ref([
-      { id: 1, tag: '公告', text: '通知内容', time: '2026-04-07' }
-    ]);
+    const notices = ref([{ id: 1, tag: '公告', text: '通知内容', time: '2026-04-07' }]);
 
     expect(notices.value).toHaveLength(1);
     expect(notices.value[0].tag).toBe('公告');
@@ -366,7 +364,14 @@ describe('项目工作台 - 标签类型测试', () => {
 describe('项目工作台 - 任务数据处理测试', () => {
   it('应正确转换任务数据', () => {
     const records = [
-      { id: 1, taskName: '任务1', projectName: '项目1', beginDate: '2026-03-01T00:00:00', endDate: '2026-06-01T00:00:00', progress: 80 },
+      {
+        id: 1,
+        taskName: '任务1',
+        projectName: '项目1',
+        beginDate: '2026-03-01T00:00:00',
+        endDate: '2026-06-01T00:00:00',
+        progress: 80
+      },
       { id: 2, taskName: '任务2', projectName: '项目2', beginDate: null, endDate: null, progress: 0 }
     ];
 

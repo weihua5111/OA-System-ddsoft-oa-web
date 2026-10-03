@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 项目管理模块 API 服务
  * FlowEngine 项目管理模块
  * 创建时间：2026-04-03
@@ -53,9 +53,10 @@ import type {
   // 工作小组
   MemberProgress,
   MemberProgressQuery,
-  ProjectMember
+  ProjectMember,
+  ApiResult,
+  PageResult
 } from '@/types/api/project';
-import type { ApiResult, PageResult } from '@/types/api/project';
 
 /**
  * ========== 字典接口 ==========
@@ -158,7 +159,7 @@ export async function fetchTaskList(params: TaskQuery): Promise<ApiResult<Task[]
   } catch (error) {
     console.warn('任务列表API调用失败，使用Mock数据:', error);
     // API调用失败时返回Mock数据
-    const mockResult = await import('@/views/_business/project/project/panels/mock-data').then(m => 
+    const mockResult = await import('@/views/_business/project/project/panels/mock-data').then(m =>
       m.fetchKeyTaskListMock({ pageSize: 20, ...params })
     );
     return mockResult as unknown as ApiResult<Task[]>;
@@ -280,12 +281,14 @@ export function fetchFlowCount(params: Partial<FlowQuery>): Promise<ApiResult<Fl
 /**
  * 获取流程统计数据
  */
-export function fetchFlowStatistics(): Promise<ApiResult<{
-  todo: number;
-  done: number;
-  cc: number;
-  start: number;
-}>> {
+export function fetchFlowStatistics(): Promise<
+  ApiResult<{
+    todo: number;
+    done: number;
+    cc: number;
+    start: number;
+  }>
+> {
   return request({
     url: '/workflow/task/count',
     method: 'get'
@@ -404,7 +407,10 @@ export function addCheckIn(data: { locationId?: string; type?: string }): Promis
 /**
  * 获取打卡统计
  */
-export function fetchCheckInStatistics(params?: { startDate?: string; endDate?: string }): Promise<ApiResult<CheckInStatistics>> {
+export function fetchCheckInStatistics(params?: {
+  startDate?: string;
+  endDate?: string;
+}): Promise<ApiResult<CheckInStatistics>> {
   return request({
     url: '/oa/checkin/statistics',
     method: 'get',
@@ -579,15 +585,17 @@ export function fetchGanttData(projectId?: string): Promise<ApiResult<GanttTask[
 /**
  * 主页初始化
  */
-export function fetchHomeInit(params?: { panelId?: string }): Promise<ApiResult<{
-  panel?: {
-    panelData?: ProjectPanelItem[];
-  };
-  config?: Record<string, unknown>[];
-  apps?: Array<{ id: string; name: string; icon: string; url: string }>;
-  unreadCount?: { count: number };
-  flowNum?: { doNum: number; dealNum: number };
-}>> {
+export function fetchHomeInit(params?: { panelId?: string }): Promise<
+  ApiResult<{
+    panel?: {
+      panelData?: ProjectPanelItem[];
+    };
+    config?: Record<string, unknown>[];
+    apps?: Array<{ id: string; name: string; icon: string; url: string }>;
+    unreadCount?: { count: number };
+    flowNum?: { doNum: number; dealNum: number };
+  }>
+> {
   return request({
     url: '/oa/home/init',
     method: 'get',
@@ -598,9 +606,11 @@ export function fetchHomeInit(params?: { panelId?: string }): Promise<ApiResult<
 /**
  * 获取用户主页面板
  */
-export function fetchUserHomePanel(): Promise<ApiResult<{
-  panelData?: ProjectPanelItem[];
-}>> {
+export function fetchUserHomePanel(): Promise<
+  ApiResult<{
+    panelData?: ProjectPanelItem[];
+  }>
+> {
   return request({
     url: '/oa/home/panel',
     method: 'get'
@@ -610,9 +620,11 @@ export function fetchUserHomePanel(): Promise<ApiResult<{
 /**
  * 获取指定面板
  */
-export function fetchHomePanelById(panelId: string): Promise<ApiResult<{
-  panelData?: ProjectPanelItem[];
-}>> {
+export function fetchHomePanelById(panelId: string): Promise<
+  ApiResult<{
+    panelData?: ProjectPanelItem[];
+  }>
+> {
   return request({
     url: '/oa/home/panelById',
     method: 'get',
@@ -627,16 +639,18 @@ export function fetchHomePanelById(panelId: string): Promise<ApiResult<{
 /**
  * 获取用户信息
  */
-export function fetchUserInfo(userId: number): Promise<ApiResult<{
-  id: number;
-  name: string;
-  nickName?: string;
-  avatar?: string;
-  deptName?: string;
-  postName?: string;
-  phone?: string;
-  email?: string;
-}>> {
+export function fetchUserInfo(userId: number): Promise<
+  ApiResult<{
+    id: number;
+    name: string;
+    nickName?: string;
+    avatar?: string;
+    deptName?: string;
+    postName?: string;
+    phone?: string;
+    email?: string;
+  }>
+> {
   return request({
     url: '/system/user/info',
     method: 'get',
@@ -651,18 +665,22 @@ export function fetchUserInfo(userId: number): Promise<ApiResult<{
 /**
  * 获取评论列表
  */
-export function fetchCommentList(taskId: string): Promise<ApiResult<Array<{
-  id: string;
-  content: string;
-  createUser: {
-    id: number;
-    name: string;
-    photo?: string;
-  };
-  createTime: string;
-  likeCount: number;
-  isLiked: boolean;
-}>>> {
+export function fetchCommentList(taskId: string): Promise<
+  ApiResult<
+    Array<{
+      id: string;
+      content: string;
+      createUser: {
+        id: number;
+        name: string;
+        photo?: string;
+      };
+      createTime: string;
+      likeCount: number;
+      isLiked: boolean;
+    }>
+  >
+> {
   return request({
     url: '/oa/comment/list',
     method: 'get',
@@ -709,12 +727,14 @@ export function fetchProjectAnalysisData(): Promise<ApiResult<ProjectAnalysisDat
 /**
  * 获取主页综合数据
  */
-export function fetchProjectHomeData(): Promise<ApiResult<{
-  statistics: ProjectAnalysisData;
-  taskCount: TaskCount;
-  flowCount: FlowCount;
-  meetingCount: MeetingCount;
-}>> {
+export function fetchProjectHomeData(): Promise<
+  ApiResult<{
+    statistics: ProjectAnalysisData;
+    taskCount: TaskCount;
+    flowCount: FlowCount;
+    meetingCount: MeetingCount;
+  }>
+> {
   return request({
     url: '/oa/project/homeData',
     method: 'get'
@@ -738,13 +758,17 @@ export function deleteTask(id: string): Promise<ApiResult<void>> {
 /**
  * 获取项目成员工作量统计
  */
-export function fetchMemberWorkload(projectId: string): Promise<ApiResult<Array<{
-  userId: number;
-  userName: string;
-  taskCount: number;
-  completedCount: number;
-  overdueCount: number;
-}>>> {
+export function fetchMemberWorkload(projectId: string): Promise<
+  ApiResult<
+    Array<{
+      userId: number;
+      userName: string;
+      taskCount: number;
+      completedCount: number;
+      overdueCount: number;
+    }>
+  >
+> {
   return request({
     url: `/oa/project/member/workload/${projectId}`,
     method: 'get'
@@ -765,7 +789,11 @@ export function fetchTaskStatistics(projectId?: string): Promise<ApiResult<TaskS
 /**
  * 获取成员列表
  */
-export function fetchMemberList(params?: { projectId?: string; page?: number; pageSize?: number }): Promise<ApiResult<ProjectMember[]>> {
+export function fetchMemberList(params?: {
+  projectId?: string;
+  page?: number;
+  pageSize?: number;
+}): Promise<ApiResult<ProjectMember[]>> {
   return request({
     url: '/oa/project/member/list',
     method: 'get',
@@ -780,16 +808,20 @@ export function fetchMemberList(params?: { projectId?: string; page?: number; pa
 /**
  * 获取日历事件列表
  */
-export function fetchCalendarEvents(params: { year: number; month: number; projectId?: string }): Promise<ApiResult<Array<{
-  id: string;
-  projectId?: string;
-  projectName?: string;
-  title: string;
-  type: 'milestone' | 'deadline' | 'meeting' | 'task';
-  date: string;
-  time?: string;
-  color?: string;
-}>>> {
+export function fetchCalendarEvents(params: { year: number; month: number; projectId?: string }): Promise<
+  ApiResult<
+    Array<{
+      id: string;
+      projectId?: string;
+      projectName?: string;
+      title: string;
+      type: 'milestone' | 'deadline' | 'meeting' | 'task';
+      date: string;
+      time?: string;
+      color?: string;
+    }>
+  >
+> {
   return request({
     url: '/oa/project/calendar/events',
     method: 'get',
@@ -804,30 +836,34 @@ export function fetchCalendarEvents(params: { year: number; month: number; proje
 /**
  * 获取甘特图树形数据
  */
-export function fetchGanttTreeData(projectId?: string): Promise<ApiResult<Array<{
-  id: string;
-  projectId?: string;
-  name: string;
-  parentId?: string | '0';
-  startDate?: string;
-  endDate?: string;
-  workHour?: number;
-  progress?: number;
-  status?: '0' | '1' | '2' | '3';
-  managerName?: string;
-  children?: Array<{
-    id: string;
-    projectId?: string;
-    name: string;
-    parentId?: string | '0';
-    startDate?: string;
-    endDate?: string;
-    workHour?: number;
-    progress?: number;
-    status?: '0' | '1' | '2' | '3';
-    managerName?: string;
-  }>;
-}>>> {
+export function fetchGanttTreeData(projectId?: string): Promise<
+  ApiResult<
+    Array<{
+      id: string;
+      projectId?: string;
+      name: string;
+      parentId?: string | '0';
+      startDate?: string;
+      endDate?: string;
+      workHour?: number;
+      progress?: number;
+      status?: '0' | '1' | '2' | '3';
+      managerName?: string;
+      children?: Array<{
+        id: string;
+        projectId?: string;
+        name: string;
+        parentId?: string | '0';
+        startDate?: string;
+        endDate?: string;
+        workHour?: number;
+        progress?: number;
+        status?: '0' | '1' | '2' | '3';
+        managerName?: string;
+      }>;
+    }>
+  >
+> {
   return request({
     url: '/oa/task/view/tree',
     method: 'get',
@@ -855,7 +891,11 @@ export function fetchMemberProgress(params?: MemberProgressQuery): Promise<ApiRe
  * 获取项目成员列表
  * @param params 查询参数
  */
-export function fetchProjectMemberList(params?: { projectId?: string; page?: number; pageSize?: number }): Promise<ApiResult<ProjectMember[]>> {
+export function fetchProjectMemberList(params?: {
+  projectId?: string;
+  page?: number;
+  pageSize?: number;
+}): Promise<ApiResult<ProjectMember[]>> {
   return request({
     url: '/oa/project/member/list',
     method: 'get',

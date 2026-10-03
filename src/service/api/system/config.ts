@@ -1,4 +1,4 @@
-﻿import { request } from '@/service/request';
+import { request } from '@/service/request';
 
 /** 获取参数配置列表 */
 export function fetchGetConfigList(params?: Api.System.ConfigSearchParams) {

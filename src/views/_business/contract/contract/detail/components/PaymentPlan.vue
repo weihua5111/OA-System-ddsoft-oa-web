@@ -5,10 +5,10 @@
  * 显示合同的付款计划列表
  */
 import { ref } from 'vue';
-import { NCard, NDataTable, NTag, NButton, NIcon, NSpace, NEmpty, NPopconfirm } from 'naive-ui';
+import { computed, h } from 'vue';
+import { NButton, NCard, NDataTable, NEmpty, NIcon, NPopconfirm, NSpace, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
+import { getLocale } from '@/utils/format';
 import type { PaymentPlanItem } from '../../types';
 
 interface Props {
@@ -105,11 +105,15 @@ const columns: DataTableColumns<PaymentPlanItem> = [
         '2': { label: '已逾期', type: 'error' }
       };
       const status = statusMap[row.status || '0'] || statusMap['0'];
-      return h(NTag, {
-        type: status.type,
-        size: 'small',
-        round: true
-      }, { default: () => status.label });
+      return h(
+        NTag,
+        {
+          type: status.type,
+          size: 'small',
+          round: true
+        },
+        { default: () => status.label }
+      );
     }
   },
   {
@@ -131,31 +135,40 @@ const tableColumns = computed(() => {
         width: 100,
         fixed: 'right',
         render(row) {
-          return h(NSpace, { size: 'small' }, {
-            default: () => [
-              h(NButton, {
-                size: 'small',
-                type: 'primary',
-                text: true,
-                onClick: () => emit('edit', row)
-              }, { default: () => '编辑' }),
-              h(NPopconfirm, {
-                onPositiveClick: () => emit('delete', row)
-              }, {
-                trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
-                default: () => '确定删除该计划？'
-              })
-            ]
-          });
+          return h(
+            NSpace,
+            { size: 'small' },
+            {
+              default: () => [
+                h(
+                  NButton,
+                  {
+                    size: 'small',
+                    type: 'primary',
+                    text: true,
+                    onClick: () => emit('edit', row)
+                  },
+                  { default: () => '编辑' }
+                ),
+                h(
+                  NPopconfirm,
+                  {
+                    onPositiveClick: () => emit('delete', row)
+                  },
+                  {
+                    trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
+                    default: () => '确定删除该计划？'
+                  }
+                )
+              ]
+            }
+          );
         }
       }
     ];
   }
   return columns;
 });
-
-import { h, computed } from 'vue';
-import { getLocale } from '@/utils/format';
 </script>
 
 <template>

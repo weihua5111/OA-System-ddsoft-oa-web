@@ -16,28 +16,43 @@
  * - 缓存分类树
  */
 import { defineOptions } from 'vue';
+import { computed, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { reactive, ref, computed, onMounted, h } from 'vue';
-import { NCard, NDataTable, NButton, NInput, NSpace, NTag, NPopconfirm, NSpin, NTree, NModal, NSelect, NDatePicker, NPagination, NDropdown, NIcon, NEmpty, useMessage, useDialog } from 'naive-ui';
-import type { DropdownOption, DataTableColumns, TreeOption } from 'naive-ui';
-
-
-;;;
 import {
-  StopOutlined,
-  DeleteOutlined,
-  UndoOutlined,
-  PauseCircleOutlined,
-  UserAddOutlined,
-  MoreOutlined,
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDropdown,
+  NEmpty,
+  NIcon,
+  NInput,
+  NModal,
+  NPagination,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  NTree,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, DropdownOption, TreeOption } from 'naive-ui';
+import {
   CheckCircleOutlined,
-  ExclamationCircleOutlined,
   ClockCircleOutlined,
   CloseCircleOutlined,
+  DeleteOutlined,
+  ExclamationCircleOutlined,
   EyeOutlined,
-  FileTextOutlined
+  FileTextOutlined,
+  MoreOutlined,
+  PauseCircleOutlined,
+  StopOutlined,
+  UndoOutlined,
+  UserAddOutlined
 } from '@vicons/antd';
-import { $t } from '@/locales';
 import {
   fetchCategoryMonitorTree,
   fetchMonitorInstList,
@@ -52,9 +67,10 @@ import {
   // 20260718-新增：监控页恢复已终止流程
   fetchRestartProcessInst
 } from '@/service/api/workflow';
-import UserSelector from '../components/UserSelector.vue';
 import type { FlowCategory } from '@/service/api/workflow/types';
+import { $t } from '@/locales';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
+import UserSelector from '../components/UserSelector.vue';
 
 /** 流程实例项 */
 interface FlowInstanceItem {
@@ -223,7 +239,7 @@ const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
     title: '紧急程度',
     key: 'urgency',
     width: 100,
-    render: (row) => {
+    render: row => {
       const isGeneral = row.urgency === '一般';
       return h(NTag, { type: isGeneral ? 'info' : 'error', size: 'small' }, () => row.urgency);
     }
@@ -239,7 +255,7 @@ const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
     key: 'curstep',
     width: 120,
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       const children: ReturnType<typeof h>[] = [h('span', {}, row.curstep || '-')];
       if (row.deleteStatus === 1) {
         children.push(h('br'));
@@ -252,7 +268,7 @@ const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
     title: '状态',
     key: 'status',
     width: 100,
-    render: (row) => {
+    render: row => {
       // 20260803-统一状态映射：与 approval/index.vue 对齐
       let statusText: string;
       let statusType: 'success' | 'warning' | 'error' | 'info' = 'info';
@@ -289,7 +305,7 @@ const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
     key: 'actions',
     width: 320,
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       const buttons = [];
       const dropdownOptions: DropdownOption[] = [];
 
@@ -329,12 +345,7 @@ const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
               onPositiveClick: () => handleStop(row)
             },
             {
-              trigger: () =>
-                h(
-                  NButton,
-                  { size: 'small', type: 'warning' },
-                  () => '终止'
-                ),
+              trigger: () => h(NButton, { size: 'small', type: 'warning' }, () => '终止'),
               default: () => '确认要终止该业务实例吗？'
             }
           )
@@ -350,12 +361,7 @@ const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
               onPositiveClick: () => handleRestart(row)
             },
             {
-              trigger: () =>
-                h(
-                  NButton,
-                  { size: 'small', type: 'success' },
-                  () => '恢复'
-                ),
+              trigger: () => h(NButton, { size: 'small', type: 'success' }, () => '恢复'),
               default: () => '确认恢复该已终止的流程实例？'
             }
           )
@@ -371,12 +377,7 @@ const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
               onPositiveClick: () => handleRestore(row)
             },
             {
-              trigger: () =>
-                h(
-                  NButton,
-                  { size: 'small', type: 'success' },
-                  () => '恢复'
-                ),
+              trigger: () => h(NButton, { size: 'small', type: 'success' }, () => '恢复'),
               default: () => '确认恢复该流程实例？'
             }
           )
@@ -390,20 +391,17 @@ const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
       }
 
       // 更多操作下拉菜单
-      dropdownOptions.push(
-        {
-          label: '彻底删除',
-          key: 'deleteThorough',
-          icon: () => h(NIcon, null, { default: () => h(DeleteOutlined) })
-        }
-      );
+      dropdownOptions.push({
+        label: '彻底删除',
+        key: 'deleteThorough',
+        icon: () => h(NIcon, null, { default: () => h(DeleteOutlined) })
+      });
 
       if (row.status !== 3 && row.status !== 9 && row.deleteStatus !== 1) {
         dropdownOptions.push({
           label: row.holdUpStatus === 1 ? '取消挂起' : '挂起',
           key: 'suspend',
-          icon: () =>
-            h(NIcon, null, { default: () => (row.holdUpStatus === 1 ? UndoOutlined : PauseCircleOutlined) })
+          icon: () => h(NIcon, null, { default: () => (row.holdUpStatus === 1 ? UndoOutlined : PauseCircleOutlined) })
         });
         dropdownOptions.push({
           label: '增加临时经办人',
@@ -431,10 +429,7 @@ const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
                       NSpace,
                       { align: 'center', size: 'small' },
                       {
-                        default: () => [
-                          h('span', '更多'),
-                          h(NIcon, null, { default: () => h(MoreOutlined) })
-                        ]
+                        default: () => [h('span', '更多'), h(NIcon, null, { default: () => h(MoreOutlined) })]
                       }
                     )
                 }
@@ -526,22 +521,9 @@ function handleReset() {
 
 /** 查看流程 */
 function handleView(row: FlowInstanceItem) {
-  const url =
-    '/flow/task/detail?flowId=' +
-    row.procid +
-    '&stepId=' +
-    row.stepid +
-    '&formId=' +
-    row.formid +
-    '&frmVer=' +
-    row.frmver +
-    '&instId=' +
-    row.instid +
-    '&taskId=' +
-    row.taskid +
-    '&stepName=' +
-    encodeURIComponent(row.curstep || '') +
-    '&readOnly=true';
+  const url = `/flow/task/detail?flowId=${row.procid}&stepId=${row.stepid}&formId=${row.formid}&frmVer=${
+    row.frmver
+  }&instId=${row.instid}&taskId=${row.taskid}&stepName=${encodeURIComponent(row.curstep || '')}&readOnly=true`;
   window.open(url, '_blank');
 }
 
@@ -777,11 +759,7 @@ onMounted(() => {
           selectable
           @update:selected-keys="handleTreeSelect"
         />
-        <NEmpty
-          v-else-if="!treeLoading"
-          :description="$t('workflow.noCategoryData')"
-          class="py-8"
-        />
+        <NEmpty v-else-if="!treeLoading" :description="$t('workflow.noCategoryData')" class="py-8" />
       </NSpin>
     </template>
 
@@ -816,59 +794,59 @@ onMounted(() => {
         </div>
       </template>
 
-        <!-- 筛选表单 -->
-        <div class="mb-4 flex flex-wrap gap-3 items-center">
-          <NInput
-            v-model:value="searchForm.name"
-            placeholder="工作名称"
-            clearable
-            style="width: 150px"
-            @keyup.enter="handleSearch"
-          />
-          <NInput
-            v-model:value="searchForm.sn"
-            placeholder="流水号"
-            clearable
-            style="width: 180px"
-            @keyup.enter="handleSearch"
-          />
-          <NSelect
-            v-model:value="searchForm.status"
-            :options="statusOptions"
-            placeholder="业务状态"
-            clearable
-            style="width: 120px"
-          />
-          <NDatePicker
-            v-model:value="searchForm.dateRange"
-            type="daterange"
-            clearable
-            style="width: 240px"
-            placeholder="开始日期 ~ 结束日期"
-          />
-          <NSpace>
-            <NButton type="primary" @click="handleSearch">
-              <template #icon>
-                <NIcon aria-hidden="true"><ClockCircleOutlined /></NIcon>
-              </template>
-              {{ $t('common.search') }}
-            </NButton>
-            <NButton @click="handleReset">
-              {{ $t('common.reset') }}
-            </NButton>
-          </NSpace>
-        </div>
-
-        <!-- 数据表格 -->
-        <NDataTable
-          v-model:loading="loading"
-          :columns="columns"
-          :data="tableData"
-          :pagination="pagination"
-          :row-key="(row: FlowInstanceItem) => row.instid"
-          :scroll-x="1400"
-          striped
+      <!-- 筛选表单 -->
+      <div class="mb-4 flex flex-wrap items-center gap-3">
+        <NInput
+          v-model:value="searchForm.name"
+          placeholder="工作名称"
+          clearable
+          style="width: 150px"
+          @keyup.enter="handleSearch"
         />
+        <NInput
+          v-model:value="searchForm.sn"
+          placeholder="流水号"
+          clearable
+          style="width: 180px"
+          @keyup.enter="handleSearch"
+        />
+        <NSelect
+          v-model:value="searchForm.status"
+          :options="statusOptions"
+          placeholder="业务状态"
+          clearable
+          style="width: 120px"
+        />
+        <NDatePicker
+          v-model:value="searchForm.dateRange"
+          type="daterange"
+          clearable
+          style="width: 240px"
+          placeholder="开始日期 ~ 结束日期"
+        />
+        <NSpace>
+          <NButton type="primary" @click="handleSearch">
+            <template #icon>
+              <NIcon aria-hidden="true"><ClockCircleOutlined /></NIcon>
+            </template>
+            {{ $t('common.search') }}
+          </NButton>
+          <NButton @click="handleReset">
+            {{ $t('common.reset') }}
+          </NButton>
+        </NSpace>
+      </div>
+
+      <!-- 数据表格 -->
+      <NDataTable
+        v-model:loading="loading"
+        :columns="columns"
+        :data="tableData"
+        :pagination="pagination"
+        :row-key="(row: FlowInstanceItem) => row.instid"
+        :scroll-x="1400"
+        striped
+      />
 
       <NEmpty v-if="!loading && tableData.length === 0" description="暂无数据" class="mt-8" />
     </NCard>
@@ -877,14 +855,9 @@ onMounted(() => {
     <UserSelector ref="userSelectorRef" />
 
     <!-- 操作日志弹窗 -->
-    <NModal
-      v-model:show="logModalVisible"
-      preset="card"
-      title="流程监控操作日志"
-      :style="{ width: '1000px' }"
-    >
+    <NModal v-model:show="logModalVisible" preset="card" title="流程监控操作日志" :style="{ width: '1000px' }">
       <!-- 搜索栏 -->
-      <div class="mb-4 flex flex-wrap gap-3 items-center">
+      <div class="mb-4 flex flex-wrap items-center gap-3">
         <NInput
           v-model:value="logSearchForm.userName"
           placeholder="操作人"
@@ -928,7 +901,12 @@ onMounted(() => {
       <NDataTable
         v-model:loading="logLoading"
         :columns="[
-          { title: '序号', key: 'index', width: 60, render: (_row, index) => (logPagination.page - 1) * logPagination.pageSize + index + 1 },
+          {
+            title: '序号',
+            key: 'index',
+            width: 60,
+            render: (_row, index) => (logPagination.page - 1) * logPagination.pageSize + index + 1
+          },
           { title: '操作人', key: 'userName', width: 120 },
           { title: '操作内容', key: 'content', ellipsis: { tooltip: true } },
           { title: '操作时间', key: 'createDate', width: 180 }
@@ -946,7 +924,12 @@ onMounted(() => {
           :page-sizes="[10, 20, 50]"
           :total="logTotal"
           @update:page="loadLogList"
-          @update:page-size="(size) => { logPagination.pageSize = size; loadLogList(); }"
+          @update:page-size="
+            size => {
+              logPagination.pageSize = size;
+              loadLogList();
+            }
+          "
         />
       </div>
     </NModal>

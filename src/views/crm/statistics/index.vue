@@ -5,12 +5,29 @@
  * @date 2026-04-22
  */
 import { defineOptions } from 'vue';
-import { ref, onMounted, computed } from 'vue';
-import { NCard, NGrid, NGridItem, NStatistic, NProgress, NDataTable, NTag, NButton, NDatePicker, NSelect, NTabs, NTabPane, NSpin, NEmpty } from 'naive-ui';
+import { computed, onMounted, ref } from 'vue';
+import { h } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NEmpty,
+  NGrid,
+  NGridItem,
+  NProgress,
+  NSelect,
+  NSpin,
+  NStatistic,
+  NTabPane,
+  NTabs,
+  NTag
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
+import { getLocale } from '@/utils/format';
 import { fetchStatistics } from '../api';
+
+// 导入h
 
 defineOptions({ name: 'CrmStatistics' });
 
@@ -31,10 +48,10 @@ const stats = ref<any>({
 
 function formatCurrency(value: number): string {
   if (value >= 100000000) {
-    return (value / 100000000).toFixed(2) + '亿';
+    return `${(value / 100000000).toFixed(2)}亿`;
   }
   if (value >= 10000) {
-    return (value / 10000).toFixed(2) + '万';
+    return `${(value / 10000).toFixed(2)}万`;
   }
   return value.toLocaleString(getLocale());
 }
@@ -114,12 +131,14 @@ const industryColumns: DataTableColumns<any> = [
 // ==================== 图表数据 ====================
 
 const trendChartData = computed(() => {
-  return stats.value.trend?.map((item: any) => ({
-    month: item.month,
-    revenue: item.revenue / 10000,
-    customers: item.customers,
-    contracts: item.contracts
-  })) || [];
+  return (
+    stats.value.trend?.map((item: any) => ({
+      month: item.month,
+      revenue: item.revenue / 10000,
+      customers: item.customers,
+      contracts: item.contracts
+    })) || []
+  );
 });
 
 // 柱状图数据
@@ -141,10 +160,6 @@ onMounted(() => {
 const formatRevenue = (value: number) => {
   return value.toFixed(0);
 };
-
-// 导入h
-import { h } from 'vue';
-import { getLocale } from '@/utils/format';
 </script>
 
 <template>
@@ -152,7 +167,10 @@ import { getLocale } from '@/utils/format';
     <div class="!p-0">
       <!-- 页面标题 -->
       <div class="mb-4">
-        <h1 class="text-xl font-bold text-gray-800">数据分析 <span class="text-sm font-normal text-gray-500 ml-2">全面了解CRM业务数据，发现增长机会</span></h1>
+        <h1 class="text-xl text-gray-800 font-bold">
+          数据分析
+          <span class="ml-2 text-sm text-gray-500 font-normal">全面了解CRM业务数据，发现增长机会</span>
+        </h1>
       </div>
 
       <!-- 筛选条件 -->
@@ -163,7 +181,7 @@ import { getLocale } from '@/utils/format';
             type="daterange"
             clearable
             placeholder="选择日期范围"
-            style="width: 260px;"
+            style="width: 260px"
           />
           <NSelect
             :options="[
@@ -172,7 +190,7 @@ import { getLocale } from '@/utils/format';
               { label: '本年', value: 'year' }
             ]"
             placeholder="时间粒度"
-            style="width: 120px;"
+            style="width: 120px"
           />
           <NSelect
             :options="[
@@ -183,15 +201,15 @@ import { getLocale } from '@/utils/format';
             ]"
             placeholder="负责人"
             clearable
-            style="width: 120px;"
+            style="width: 120px"
           />
           <NButton type="primary">查询</NButton>
           <NButton>重置</NButton>
           <div class="flex-1"></div>
           <NButton type="primary" ghost>
             <template #icon>
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3" />
               </svg>
             </template>
             导出报表
@@ -205,12 +223,12 @@ import { getLocale } from '@/utils/format';
           <NCard class="!border-l-4 !border-l-blue-500" :bordered="false" hoverable>
             <NStatistic label="客户总数" :value="80">
               <template #suffix>
-                <span class="text-xs text-gray-400 ml-1">个</span>
+                <span class="ml-1 text-xs text-gray-400">个</span>
               </template>
             </NStatistic>
             <div class="mt-2 flex items-center text-xs">
               <span class="text-green-600">+12</span>
-              <span class="text-gray-400 ml-1">较上月</span>
+              <span class="ml-1 text-gray-400">较上月</span>
             </div>
           </NCard>
         </NGridItem>
@@ -219,12 +237,12 @@ import { getLocale } from '@/utils/format';
           <NCard class="!border-l-4 !border-l-green-500" :bordered="false" hoverable>
             <NStatistic label="成交总额" :value="formatCurrency(25800000)">
               <template #suffix>
-                <span class="text-xs text-gray-400 ml-1">元</span>
+                <span class="ml-1 text-xs text-gray-400">元</span>
               </template>
             </NStatistic>
             <div class="mt-2 flex items-center text-xs">
               <span class="text-green-600">+18.5%</span>
-              <span class="text-gray-400 ml-1">较上月</span>
+              <span class="ml-1 text-gray-400">较上月</span>
             </div>
           </NCard>
         </NGridItem>
@@ -233,12 +251,12 @@ import { getLocale } from '@/utils/format';
           <NCard class="!border-l-4 !border-l-orange-500" :bordered="false" hoverable>
             <NStatistic label="合同数量" :value="42">
               <template #suffix>
-                <span class="text-xs text-gray-400 ml-1">份</span>
+                <span class="ml-1 text-xs text-gray-400">份</span>
               </template>
             </NStatistic>
             <div class="mt-2 flex items-center text-xs">
               <span class="text-green-600">+8</span>
-              <span class="text-gray-400 ml-1">较上月</span>
+              <span class="ml-1 text-gray-400">较上月</span>
             </div>
           </NCard>
         </NGridItem>
@@ -247,12 +265,12 @@ import { getLocale } from '@/utils/format';
           <NCard class="!border-l-4 !border-l-purple-500" :bordered="false" hoverable>
             <NStatistic label="平均客单价" :value="formatCurrency(322500)">
               <template #suffix>
-                <span class="text-xs text-gray-400 ml-1">元</span>
+                <span class="ml-1 text-xs text-gray-400">元</span>
               </template>
             </NStatistic>
             <div class="mt-2 flex items-center text-xs">
               <span class="text-red-500">-5.2%</span>
-              <span class="text-gray-400 ml-1">较上月</span>
+              <span class="ml-1 text-gray-400">较上月</span>
             </div>
           </NCard>
         </NGridItem>
@@ -263,14 +281,17 @@ import { getLocale } from '@/utils/format';
         <NTabPane name="overview" tab="总览">
           <!-- 趋势图 -->
           <NCard title="业绩趋势" class="mb-4">
-            <div class="h-80 flex items-center justify-center bg-gray-50 rounded">
+            <div class="h-80 flex items-center justify-center rounded bg-gray-50">
               <div class="text-center">
-                <div class="text-gray-500 mb-2">业绩趋势图表</div>
-                <div class="flex gap-4 justify-center">
+                <div class="mb-2 text-gray-500">业绩趋势图表</div>
+                <div class="flex justify-center gap-4">
                   <div v-for="item in trendChartData" :key="item.month" class="text-center">
                     <div class="text-sm font-medium">{{ item.month }}</div>
-                    <div class="text-lg font-bold text-blue-600">{{ formatRevenue(item.revenue) }}万</div>
-                    <div class="h-32 w-8 bg-blue-100 rounded mt-2 mx-auto" :style="{ height: Math.min(item.revenue / 5, 128) + 'px' }"></div>
+                    <div class="text-lg text-blue-600 font-bold">{{ formatRevenue(item.revenue) }}万</div>
+                    <div
+                      class="mx-auto mt-2 h-32 w-8 rounded bg-blue-100"
+                      :style="{ height: Math.min(item.revenue / 5, 128) + 'px' }"
+                    ></div>
                   </div>
                 </div>
               </div>
@@ -312,28 +333,28 @@ import { getLocale } from '@/utils/format';
                 <div class="space-y-4">
                   <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
-                      <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                      <div class="h-3 w-3 rounded-full bg-red-500"></div>
                       <span>A级客户</span>
                     </div>
                     <span class="font-bold">15个</span>
                   </div>
                   <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
-                      <div class="w-3 h-3 rounded-full bg-orange-500"></div>
+                      <div class="h-3 w-3 rounded-full bg-orange-500"></div>
                       <span>B级客户</span>
                     </div>
                     <span class="font-bold">25个</span>
                   </div>
                   <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
-                      <div class="w-3 h-3 rounded-full bg-blue-500"></div>
+                      <div class="h-3 w-3 rounded-full bg-blue-500"></div>
                       <span>C级客户</span>
                     </div>
                     <span class="font-bold">30个</span>
                   </div>
                   <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
-                      <div class="w-3 h-3 rounded-full bg-gray-400"></div>
+                      <div class="h-3 w-3 rounded-full bg-gray-400"></div>
                       <span>D级客户</span>
                     </div>
                     <span class="font-bold">10个</span>
@@ -347,28 +368,28 @@ import { getLocale } from '@/utils/format';
                 <div class="space-y-4">
                   <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
-                      <div class="w-3 h-3 rounded-full bg-blue-500"></div>
+                      <div class="h-3 w-3 rounded-full bg-blue-500"></div>
                       <span>潜在客户</span>
                     </div>
                     <span class="font-bold">20个</span>
                   </div>
                   <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
-                      <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                      <div class="h-3 w-3 rounded-full bg-green-500"></div>
                       <span>活跃客户</span>
                     </div>
                     <span class="font-bold">45个</span>
                   </div>
                   <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
-                      <div class="w-3 h-3 rounded-full bg-orange-500"></div>
+                      <div class="h-3 w-3 rounded-full bg-orange-500"></div>
                       <span>不活跃</span>
                     </div>
                     <span class="font-bold">10个</span>
                   </div>
                   <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
-                      <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                      <div class="h-3 w-3 rounded-full bg-red-500"></div>
                       <span>已流失</span>
                     </div>
                     <span class="font-bold">5个</span>
@@ -414,48 +435,90 @@ import { getLocale } from '@/utils/format';
           <NGrid :cols="2" :x-gap="16" :y-gap="16">
             <NGridItem>
               <NCard title="销售漏斗">
-                <div class="space-y-4 py-4">
+                <div class="py-4 space-y-4">
                   <div>
-                    <div class="flex justify-between text-sm mb-1">
+                    <div class="mb-1 flex justify-between text-sm">
                       <span>线索</span>
                       <span class="font-bold">500</span>
                     </div>
-                    <NProgress type="line" :percentage="100" color="#3b82f6" :rail-color="'#e5e7eb'" :height="16" :border-radius="8" />
+                    <NProgress
+                      type="line"
+                      :percentage="100"
+                      color="#3b82f6"
+                      rail-color="#e5e7eb"
+                      :height="16"
+                      :border-radius="8"
+                    />
                   </div>
                   <div>
-                    <div class="flex justify-between text-sm mb-1">
+                    <div class="mb-1 flex justify-between text-sm">
                       <span>需求确认</span>
                       <span class="font-bold">280 (56%)</span>
                     </div>
-                    <NProgress type="line" :percentage="56" color="#6366f1" :rail-color="'#e5e7eb'" :height="16" :border-radius="8" />
+                    <NProgress
+                      type="line"
+                      :percentage="56"
+                      color="#6366f1"
+                      rail-color="#e5e7eb"
+                      :height="16"
+                      :border-radius="8"
+                    />
                   </div>
                   <div>
-                    <div class="flex justify-between text-sm mb-1">
+                    <div class="mb-1 flex justify-between text-sm">
                       <span>方案制定</span>
                       <span class="font-bold">150 (54%)</span>
                     </div>
-                    <NProgress type="line" :percentage="54" color="#8b5cf6" :rail-color="'#e5e7eb'" :height="16" :border-radius="8" />
+                    <NProgress
+                      type="line"
+                      :percentage="54"
+                      color="#8b5cf6"
+                      rail-color="#e5e7eb"
+                      :height="16"
+                      :border-radius="8"
+                    />
                   </div>
                   <div>
-                    <div class="flex justify-between text-sm mb-1">
+                    <div class="mb-1 flex justify-between text-sm">
                       <span>商务谈判</span>
                       <span class="font-bold">80 (53%)</span>
                     </div>
-                    <NProgress type="line" :percentage="53" color="#d946ef" :rail-color="'#e5e7eb'" :height="16" :border-radius="8" />
+                    <NProgress
+                      type="line"
+                      :percentage="53"
+                      color="#d946ef"
+                      rail-color="#e5e7eb"
+                      :height="16"
+                      :border-radius="8"
+                    />
                   </div>
                   <div>
-                    <div class="flex justify-between text-sm mb-1">
+                    <div class="mb-1 flex justify-between text-sm">
                       <span>合同签订</span>
                       <span class="font-bold">45 (56%)</span>
                     </div>
-                    <NProgress type="line" :percentage="56" color="#ec4899" :rail-color="'#e5e7eb'" :height="16" :border-radius="8" />
+                    <NProgress
+                      type="line"
+                      :percentage="56"
+                      color="#ec4899"
+                      rail-color="#e5e7eb"
+                      :height="16"
+                      :border-radius="8"
+                    />
                   </div>
                   <div>
-                    <div class="flex justify-between text-sm mb-1">
+                    <div class="mb-1 flex justify-between text-sm">
                       <span>成交</span>
-                      <span class="font-bold text-green-600">30 (67%)</span>
+                      <span class="text-green-600 font-bold">30 (67%)</span>
                     </div>
-                    <NProgress type="line" :percentage="67" color="#22c55e" :rail-color="'#e5e7eb'" :height="16" :border-radius="8" />
+                    <NProgress
+                      type="line"
+                      :percentage="67"
+                      color="#22c55e"
+                      rail-color="#e5e7eb"
+                      :height="16"
+                      :border-radius="8"
+                    />
                   </div>
                 </div>
               </NCard>
@@ -463,27 +526,27 @@ import { getLocale } from '@/utils/format';
 
             <NGridItem>
               <NCard title="转化率统计">
-                <div class="space-y-6 py-4">
+                <div class="py-4 space-y-6">
                   <div class="text-center">
-                    <div class="text-4xl font-bold text-blue-600">6%</div>
-                    <div class="text-gray-500 text-sm">整体转化率</div>
+                    <div class="text-4xl text-blue-600 font-bold">6%</div>
+                    <div class="text-sm text-gray-500">整体转化率</div>
                   </div>
                   <div class="grid grid-cols-2 gap-4">
-                    <div class="text-center p-4 bg-gray-50 rounded-lg">
-                      <div class="text-2xl font-bold text-green-600">10.7%</div>
-                      <div class="text-gray-500 text-xs">线索→成交</div>
+                    <div class="rounded-lg bg-gray-50 p-4 text-center">
+                      <div class="text-2xl text-green-600 font-bold">10.7%</div>
+                      <div class="text-xs text-gray-500">线索→成交</div>
                     </div>
-                    <div class="text-center p-4 bg-gray-50 rounded-lg">
-                      <div class="text-2xl font-bold text-purple-600">33.3%</div>
-                      <div class="text-gray-500 text-xs">商机→成交</div>
+                    <div class="rounded-lg bg-gray-50 p-4 text-center">
+                      <div class="text-2xl text-purple-600 font-bold">33.3%</div>
+                      <div class="text-xs text-gray-500">商机→成交</div>
                     </div>
-                    <div class="text-center p-4 bg-gray-50 rounded-lg">
-                      <div class="text-2xl font-bold text-orange-600">66.7%</div>
-                      <div class="text-gray-500 text-xs">谈判→成交</div>
+                    <div class="rounded-lg bg-gray-50 p-4 text-center">
+                      <div class="text-2xl text-orange-600 font-bold">66.7%</div>
+                      <div class="text-xs text-gray-500">谈判→成交</div>
                     </div>
-                    <div class="text-center p-4 bg-gray-50 rounded-lg">
-                      <div class="text-2xl font-bold text-blue-600">93.3%</div>
-                      <div class="text-gray-500 text-xs">合同→回款</div>
+                    <div class="rounded-lg bg-gray-50 p-4 text-center">
+                      <div class="text-2xl text-blue-600 font-bold">93.3%</div>
+                      <div class="text-xs text-gray-500">合同→回款</div>
                     </div>
                   </div>
                 </div>

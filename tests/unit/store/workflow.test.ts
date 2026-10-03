@@ -2,8 +2,8 @@
  * useWorkflowStore 单元测试
  * 测试工作流状态管理
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { setActivePinia, createPinia } from 'pinia';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useWorkflowStore } from '@/store/modules/workflow';
 
 // Mock workflow API
@@ -18,11 +18,14 @@ vi.mock('@/service/api/workflow', () => ({
   fetchTodoTasks: vi.fn().mockResolvedValue({ data: { list: [] }, error: null }),
   fetchDoneTasks: vi.fn().mockResolvedValue({ data: { list: [] }, error: null }),
   fetchMyProcess: vi.fn().mockResolvedValue({ data: { list: [] }, error: null }),
-  fetchTaskCounts: vi.fn().mockResolvedValue({ data: { todoCount: 0, doneCount: 0, ccCount: 0, myApplyCount: 0, ccMeCount: 0 }, error: null }),
+  fetchTaskCounts: vi.fn().mockResolvedValue({
+    data: { todoCount: 0, doneCount: 0, ccCount: 0, myApplyCount: 0, ccMeCount: 0 },
+    error: null
+  }),
   fetchTaskDetail: vi.fn().mockResolvedValue({ data: {}, error: null }),
   fetchCompleteTask: vi.fn().mockResolvedValue({ error: null }),
   fetchDelegateTask: vi.fn().mockResolvedValue({ error: null }),
-  fetchRejectTask: vi.fn().mockResolvedValue({ error: null }),
+  fetchRejectTask: vi.fn().mockResolvedValue({ error: null })
 }));
 
 describe('useWorkflowStore', () => {
@@ -192,7 +195,7 @@ describe('useWorkflowStore', () => {
       const store = useWorkflowStore();
       const categories = [
         { id: 'cat-1', name: 'Category 1' },
-        { id: 'cat-2', name: 'Category 2' },
+        { id: 'cat-2', name: 'Category 2' }
       ];
 
       store.setCategories(categories);
@@ -295,7 +298,7 @@ describe('useWorkflowStore', () => {
         doneCount: 0,
         ccCount: 0,
         myApplyCount: 0,
-        ccMeCount: 0,
+        ccMeCount: 0
       });
       expect(store.loading.value).toBe(false);
       expect(store.error.value).toBeNull();
@@ -320,7 +323,7 @@ describe('useWorkflowStore', () => {
       const store = useWorkflowStore();
       const mockDefinitions = [
         { id: 'def-1', name: 'Process 1' },
-        { id: 'def-2', name: 'Process 2' },
+        { id: 'def-2', name: 'Process 2' }
       ];
 
       await store.loadDefinitions();

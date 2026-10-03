@@ -3,14 +3,14 @@
  * 首页项目动态展示
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const mockNews = [
   { id: 1, content: '项目启动', time: '2021-05-28 22:22:22' },
   { id: 2, content: '需求评审完成', time: '2021-10-27 10:24:54' },
   { id: 3, content: '开发完成', time: '2021-10-31 22:43:12' },
   { id: 4, content: '测试通过', time: '2021-11-03 20:33:31' },
-  { id: 5, content: '正式上线', time: '2021-11-07 22:45:32' },
+  { id: 5, content: '正式上线', time: '2021-11-07 22:45:32' }
 ];
 
 describe('项目动态 - 数据展示', () => {

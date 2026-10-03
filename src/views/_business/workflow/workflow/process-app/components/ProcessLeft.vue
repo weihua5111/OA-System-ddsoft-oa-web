@@ -1,45 +1,6 @@
-<template>
-  <div class="card-container">
-    <div class="card-box">
-      <n-tabs
-        v-model:value="tabKey"
-        :type="tabCss == 1 ? 'line' : 'card'"
-        :placement="tabCss == 1 ? 'top' : 'left'"
-        :bar-wrap-style="tabCss != 1 ? { width: '100%' } : undefined"
-        :tabs-padding="tabCss != 1 ? 16 : undefined"
-      >
-        <n-tab-pane
-          v-for="(item, index) in tabSetting"
-          :key="index"
-          :name="index"
-          :tab="item.tabName"
-        >
-          <div v-for="(i, idx) in item.tabList" :key="idx" class="box-content">
-            <div>
-              <div class="card-title">{{ i.title }}</div>
-              <div class="content-html" v-html="i.content"></div>
-              <div v-if="i.fileList && i.fileList.length > 0" class="file-list">
-                <div class="file-label">附件：</div>
-                <n-grid :cols="4" :x-gap="12" :y-gap="8">
-                  <n-gi v-for="att in i.fileList" :key="att.id">
-                    <a :href="att.url" target="_blank" class="file-link">
-                      <n-icon aria-hidden="true"><Icon icon="ion:-attach-outline" aria-hidden="true" /></n-icon>
-                      {{ att.name }}
-                    </a>
-                  </n-gi>
-                </n-grid>
-              </div>
-            </div>
-          </div>
-        </n-tab-pane>
-      </n-tabs>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { ref } from 'vue';
-import { Icon } from '@iconify/vue';;
+import { Icon } from '@iconify/vue';
 import type { TabSetting } from '../types';
 
 interface Props {
@@ -48,11 +9,45 @@ interface Props {
 }
 
 withDefaults(defineProps<Props>(), {
-  tabCss: '1',
+  tabCss: '1'
 });
 
 const tabKey = ref<number>(0);
 </script>
+
+<template>
+  <div class="card-container">
+    <div class="card-box">
+      <NTabs
+        v-model:value="tabKey"
+        :type="tabCss == 1 ? 'line' : 'card'"
+        :placement="tabCss == 1 ? 'top' : 'left'"
+        :bar-wrap-style="tabCss != 1 ? { width: '100%' } : undefined"
+        :tabs-padding="tabCss != 1 ? 16 : undefined"
+      >
+        <NTabPane v-for="(item, index) in tabSetting" :key="index" :name="index" :tab="item.tabName">
+          <div v-for="(i, idx) in item.tabList" :key="idx" class="box-content">
+            <div>
+              <div class="card-title">{{ i.title }}</div>
+              <div class="content-html" v-html="i.content"></div>
+              <div v-if="i.fileList && i.fileList.length > 0" class="file-list">
+                <div class="file-label">附件：</div>
+                <NGrid :cols="4" :x-gap="12" :y-gap="8">
+                  <NGi v-for="att in i.fileList" :key="att.id">
+                    <a :href="att.url" target="_blank" class="file-link">
+                      <NIcon aria-hidden="true"><Icon icon="ion:-attach-outline" aria-hidden="true" /></NIcon>
+                      {{ att.name }}
+                    </a>
+                  </NGi>
+                </NGrid>
+              </div>
+            </div>
+          </div>
+        </NTabPane>
+      </NTabs>
+    </div>
+  </div>
+</template>
 
 <style scoped lang="scss">
 .card-container {

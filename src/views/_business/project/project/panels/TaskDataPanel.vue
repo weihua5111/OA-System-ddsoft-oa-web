@@ -2,17 +2,16 @@
 /**
  * 任务数据面板组件
  * j前端参考: taskDataPlanel.vue
- * 
+ *
  * 功能说明：
  * 1. 任务统计数据展示
  * 2. 任务状态分布
  */
-import { ref, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NStatistic, NButton, NIcon, NProgress, useMessage } from 'naive-ui';
-
-import PanelContainer from '../components/PanelContainer.vue';
+import { onMounted, ref } from 'vue';
+import { NButton, NCard, NGi, NGrid, NIcon, NProgress, NStatistic, useMessage } from 'naive-ui';
 import { fetchTaskCount } from '@/service/api/project';
 import type { TaskCount } from '@/types/api/project';
+import PanelContainer from '../components/PanelContainer.vue';
 
 const message = useMessage();
 
@@ -32,7 +31,7 @@ const countData = ref<TaskCount>({
  */
 async function loadTaskCount() {
   loading.value = true;
-  
+
   try {
     const res = await fetchTaskCount();
     if (res?.data) {
@@ -65,11 +64,7 @@ const formatPercent = (finished: number, total: number) => {
 
 <template>
   <div class="task-data-panel">
-    <NCard 
-      :bordered="false" 
-      :body-style="{ padding: '16px' }" 
-      style="border-radius: 8px;"
-    >
+    <NCard :bordered="false" :body-style="{ padding: '16px' }" style="border-radius: 8px">
       <template #header>
         <div class="panel-header">
           <span class="panel-title">任务统计</span>
@@ -103,9 +98,7 @@ const formatPercent = (finished: number, total: number) => {
       <div class="completion-rate">
         <div class="rate-header">
           <span class="rate-label">完成率</span>
-          <span class="rate-value">
-            {{ formatPercent(countData.countFinished, countData.countAll) }}%
-          </span>
+          <span class="rate-value">{{ formatPercent(countData.countFinished, countData.countAll) }}%</span>
         </div>
         <NProgress
           type="line"

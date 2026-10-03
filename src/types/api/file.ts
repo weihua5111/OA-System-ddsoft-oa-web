@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 文件管理系统类型定义
  * 从 trunk 的 Vue 2 + Ant Design Vue 迁移到 soybean-master 的 Vue 3 + Naive UI + TypeScript
  */

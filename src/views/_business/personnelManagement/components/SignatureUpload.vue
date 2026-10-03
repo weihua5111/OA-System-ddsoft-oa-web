@@ -4,16 +4,9 @@
  * FlowEngine - 个人档案模块
  * 功能：用户电子签名上传、预览、删除
  */
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
 import { NButton, NCard, NIcon, NImage, NImageGroup, useMessage } from 'naive-ui';
-
-import {
-  CloseOutline,
-  CloudUploadOutline,
-  EyeOutline
-} from '@vicons/ionicons5';;;
-
-defineOptions({ name: 'SignatureUpload' });
+import { CloseOutline, CloudUploadOutline, EyeOutline } from '@vicons/ionicons5';
 
 const props = defineProps<{
   userId: string;
@@ -25,6 +18,8 @@ const emit = defineEmits<{
   (e: 'update:value', value: string): void;
   (e: 'change', value: string): void;
 }>();
+
+defineOptions({ name: 'SignatureUpload' });
 
 const message = useMessage();
 
@@ -41,11 +36,11 @@ const uploadHeaders = {
 // 当前签名URL
 const currentSignature = computed({
   get: () => props.value || '',
-  set: (val) => emit('update:value', val)
+  set: val => emit('update:value', val)
 });
 
 // 是否有签名
-const hasSignature = computed(() => !!currentSignature.value);
+const hasSignature = computed(() => Boolean(currentSignature.value));
 
 // 处理文件上传
 async function handleUpload(options: { file: File; event?: ProgressEvent }) {
@@ -81,7 +76,7 @@ async function handleUpload(options: { file: File; event?: ProgressEvent }) {
     const result = await response.json();
 
     if (result.code === '0' || result.code === 0) {
-      const fileUrl = '/api' + result.data.relativeUrl;
+      const fileUrl = `/api${result.data.relativeUrl}`;
       currentSignature.value = fileUrl;
       emit('change', fileUrl);
       message.success('签名上传成功');
@@ -170,12 +165,7 @@ function handlePreview() {
 
     <!-- 图片预览 -->
     <NImageGroup v-if="hasSignature">
-      <NImage
-        v-if="previewVisible"
-        :src="currentSignature"
-        :show-toolbar="false"
-        @click="previewVisible = false"
-      />
+      <NImage v-if="previewVisible" :src="currentSignature" :show-toolbar="false" @click="previewVisible = false" />
     </NImageGroup>
   </div>
 </template>

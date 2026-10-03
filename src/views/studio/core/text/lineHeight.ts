@@ -24,11 +24,7 @@ export function clampLineHeightRatio(ratio: number): number {
 }
 
 /** 存盘倍数 → 面板显示值（% 取整到 0.1；px 到 0.1） */
-export function lineHeightToDisplay(
-  ratio: number | undefined | null,
-  unit: LineHeightUnit,
-  fontSize: number
-): number {
+export function lineHeightToDisplay(ratio: number | undefined | null, unit: LineHeightUnit, fontSize: number): number {
   const r = clampLineHeightRatio(ratio ?? LINE_HEIGHT_RATIO_DEFAULT);
   if (unit === '%') return Math.round(r * 1000) / 10;
   const size = fontSize > 0 ? fontSize : 14;

@@ -2,11 +2,7 @@
  * moveAxis 单测。20260924-chenweihua
  */
 import { describe, expect, it } from 'vitest';
-import {
-  constrainMoveDelta,
-  pickDominantAxis,
-  resolveMoveAxisLock
-} from './moveAxis';
+import { constrainMoveDelta, pickDominantAxis, resolveMoveAxisLock } from './moveAxis';
 
 describe('moveAxis', () => {
   it('pickDominantAxis：相等取水平', () => {

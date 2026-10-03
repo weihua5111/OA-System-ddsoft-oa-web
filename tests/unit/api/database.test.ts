@@ -2,42 +2,41 @@
  * 数据库管理 API 测试
  * @description 测试 database.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchConnectionList,
-  fetchEnabledConnections,
+  fetchClearSqlHistory,
   fetchConnectionDetail,
+  fetchConnectionList,
   fetchDatabaseInfo,
-  fetchSaveConnection,
-  fetchUpdateConnection,
+  fetchDatabaseList,
   fetchDeleteConnection,
+  fetchDeleteSqlHistory,
+  fetchEnabledConnections,
+  fetchExecuteQuery,
+  fetchExecuteSql,
+  fetchExplainSql,
+  fetchExportCsv,
+  fetchExportExcel,
+  fetchFailedSqlHistory,
+  fetchFormatSql,
+  fetchSaveConnection,
+  fetchSchemaList,
+  fetchSetDefaultConnection,
+  fetchSqlHistory,
+  fetchSqlLogHistory,
+  fetchTableColumns,
+  fetchTableDDL,
+  fetchTableIndexes,
+  fetchTableList,
+  fetchTablePreview,
+  fetchTableStructure,
   fetchTestConnectionById,
   fetchTestNewConnection,
-  fetchSetDefaultConnection,
+  fetchUpdateConnection,
   fetchUpdateConnectionStatus,
-  fetchExecuteSql,
-  fetchExecuteQuery,
-  fetchExplainSql,
-  fetchFormatSql,
-  fetchDatabaseList,
-  fetchSchemaList,
-  fetchTableList,
-  fetchTableColumns,
-  fetchTableIndexes,
-  fetchTableDDL,
-  fetchTableStructure,
-  fetchTablePreview,
-  fetchSqlHistory,
-  fetchUserSqlHistory,
-  fetchSqlLogHistory,
-  fetchFailedSqlHistory,
-  fetchClearSqlHistory,
-  fetchDeleteSqlHistory,
-  fetchExportExcel,
-  fetchExportCsv,
+  fetchUserSqlHistory
 } from '@/service/api/database';
 
 const BASE_URL = '/api';
@@ -77,7 +76,10 @@ describe('数据库连接管理 API', () => {
 
   describe('fetchEnabledConnections', () => {
     it('应返回启用的连接列表', async () => {
-      const mockData = [{ id: 1, name: '启用连接1' }, { id: 2, name: '启用连接2' }];
+      const mockData = [
+        { id: 1, name: '启用连接1' },
+        { id: 2, name: '启用连接2' }
+      ];
       mock.onGet(`${BASE_URL}/database/conn/enabled`).reply(200, mockData);
       const result = await fetchEnabledConnections();
       expect(result.data).toHaveLength(2);
@@ -288,7 +290,10 @@ describe('表管理 API', () => {
 
   describe('fetchTableColumns', () => {
     it('应返回表字段信息', async () => {
-      const mockData = [{ columnName: 'id', dataType: 'integer' }, { columnName: 'name', dataType: 'varchar' }];
+      const mockData = [
+        { columnName: 'id', dataType: 'integer' },
+        { columnName: 'name', dataType: 'varchar' }
+      ];
       mock.onGet(`${BASE_URL}/database/sql/tables/users/columns`).reply(200, mockData);
       const result = await fetchTableColumns(1, 'users');
       expect(result.data).toHaveLength(2);

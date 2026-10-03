@@ -4,17 +4,17 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
   fetchAuthorityList: vi.fn(),
-  fetchAssignAuthority: vi.fn(),
+  fetchAssignAuthority: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/workflow/authority', name: 'authority', component: { template: '<div>Authority</div>' } },
+  { path: '/workflow/authority', name: 'authority', component: { template: '<div>Authority</div>' } }
 ];
 
 describe('Workflow Authority - 页面加载测试', () => {
@@ -31,8 +31,8 @@ describe('Workflow Authority - 页面加载测试', () => {
       code: 200,
       data: [
         { id: '1', name: '流程发起人', type: 'initiator' },
-        { id: '2', name: '流程审批人', type: 'approver' },
-      ],
+        { id: '2', name: '流程审批人', type: 'approver' }
+      ]
     });
 
     const result = await fetchAuthorityList();
@@ -48,7 +48,7 @@ describe('Workflow Authority - 权限配置测试', () => {
 
     const result = await fetchAssignAuthority({
       flowId: 'flow1',
-      authorities: [{ type: 'user', id: 'user1' }],
+      authorities: [{ type: 'user', id: 'user1' }]
     });
     expect(result.code).toBe(200);
   });
@@ -87,8 +87,7 @@ describe('Workflow Authority - 角色权限测试', () => {
   it('应正确检查角色权限', () => {
     const rolePermissions = new Map<string, string[]>();
     rolePermissions.set('admin', ['flow:all']);
-    const hasRolePermission = (role: string, perm: string) =>
-      rolePermissions.get(role)?.includes(perm) || false;
+    const hasRolePermission = (role: string, perm: string) => rolePermissions.get(role)?.includes(perm) || false;
     expect(hasRolePermission('admin', 'flow:all')).toBe(true);
     expect(hasRolePermission('user', 'flow:all')).toBe(false);
   });

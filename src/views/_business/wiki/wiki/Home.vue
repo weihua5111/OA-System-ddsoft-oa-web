@@ -1,189 +1,22 @@
-<template>
-  <div class="wiki-home-container">
-    <!-- 搜索区域 -->
-    <div class="search-section">
-      <div class="search-header">
-        <h1 class="search-title">知识百科</h1>
-        <p class="search-subtitle">探索知识，分享智慧</p>
-      </div>
-      <div class="search-box">
-        <n-input
-          v-model:value="searchKeyword"
-          size="large"
-          placeholder="搜索词条标题、内容..."
-          clearable
-          @keyup.enter="handleSearch"
-        >
-          <template #prefix>
-            <n-icon aria-hidden="true"><NIcon aria-hidden="true"><SearchOutline /></NIcon></n-icon>
-          </template>
-        </n-input>
-        <n-button type="primary" size="large" @click="handleSearch">搜索</n-button>
-      </div>
-      <div class="hot-tags">
-        <span class="hot-label">热搜词：</span>
-        <n-tag
-          v-for="tag in hotTags"
-          :key="tag"
-          size="small"
-          round
-          class="hot-tag"
-          @click="handleTagClick(tag)"
-        >
-          {{ tag }}
-        </n-tag>
-      </div>
-    </div>
-
-    <!-- 主内容区 -->
-    <n-grid :cols="4" :x-gap="24" :y-gap="24" class="main-content">
-      <!-- 左侧边栏 -->
-      <n-gi :span="1">
-        <!-- 分类导航 -->
-        <n-card class="sidebar-card" title="百科分类" :bordered="false">
-          <div class="category-list">
-            <div
-              v-for="item in categoryList"
-              :key="item.id"
-              :class="['category-item', { active: activeCategory === item.id }]"
-              @click="handleCategoryChange(item.id)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <n-icon size="18" :color="activeCategory === item.id ? '#667eea' : '#666'" aria-hidden="true">
-                <component :is="getCategoryIcon(item.icon)" />
-              </n-icon>
-              <span class="category-name">{{ item.name }}</span>
-              <span class="category-count">{{ item.count }}</span>
-            </div>
-          </div>
-        </n-card>
-
-        <!-- 贡献入口 -->
-        <n-card class="sidebar-card contribute-card" :bordered="false">
-          <div class="contribute-content">
-            <n-icon size="48" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><CreateOutline /></NIcon></n-icon>
-            <h4>编辑词条</h4>
-            <p>完善内容，共享知识</p>
-            <n-button type="primary" block @click="goToCreate">开始编辑</n-button>
-          </div>
-        </n-card>
-      </n-gi>
-
-      <!-- 中间内容 -->
-      <n-gi :span="2">
-        <!-- 词条列表 -->
-        <n-card class="content-card" :bordered="false">
-          <template #header>
-            <div class="list-header">
-              <span class="list-title">{{ currentCategoryName }}</span>
-              <n-button text type="primary" @click="handleCategoryChange('all')">
-                查看全部
-                <template #icon>
-                  <n-icon aria-hidden="true"><NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon></n-icon>
-                </template>
-              </n-button>
-            </div>
-          </template>
-
-          <div class="entry-list" v-loading="loading">
-            <n-empty v-if="!loading && entryList.length === 0" description="暂无词条" />
-            <div v-else class="entry-grid">
-              <div
-                v-for="item in entryList"
-                :key="item.id"
-                class="entry-card"
-                @click="goToDetail(item.id)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <div class="entry-header">
-                  <n-tag size="small" :bordered="false" type="info">{{
-                    item.categoryName || '未分类'
-                  }}</n-tag>
-                  <span class="entry-version">v{{ item.version || 1 }}</span>
-                </div>
-                <h3 class="entry-title">{{ item.entryTitle }}</h3>
-                <p class="entry-summary">{{ stripHtml(item.entryContent) }}</p>
-                <div class="entry-footer">
-                  <div class="entry-author">
-                    <n-avatar size="small" :src="item.userPhoto" round>
-                      {{ getAvatarText(item.userName) }}
-                    </n-avatar>
-                    <span>{{ item.userName || '匿名' }}</span>
-                  </div>
-                  <span class="entry-time">{{ formatDate(item.updateTime) }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 分页 -->
-          <div class="pagination" v-if="totalCount > 0">
-            <n-pagination
-              v-model:page="pageNo"
-              :page-count="totalPages"
-              :page-slot="5"
-              show-quick-jumper
-              @update:page="handlePageChange"
-            />
-          </div>
-        </n-card>
-      </n-gi>
-
-      <!-- 右侧边栏 -->
-      <n-gi :span="1">
-        <!-- 热搜排行榜 -->
-        <n-card class="sidebar-card ranking-card" title="热搜排行" :bordered="false">
-          <div class="ranking-list">
-            <div
-              v-for="(item, index) in rankingList"
-              :key="item.id"
-              class="ranking-item"
-              @click="goToDetail(item.id)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <span :class="['rank-number', getRankClass(index)]">{{ index + 1 }}</span>
-              <div class="rank-content">
-                <span class="rank-title">{{ item.entryTitle }}</span>
-                <span class="rank-count">
-                  <n-icon size="12" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
-                  {{ item.readCount || 0 }}
-                </span>
-              </div>
-            </div>
-          </div>
-        </n-card>
-
-        <!-- 最新词条 -->
-        <n-card class="sidebar-card latest-card" title="最新词条" :bordered="false">
-          <div class="latest-list">
-            <div
-              v-for="item in latestList"
-              :key="item.id"
-              class="latest-item"
-              @click="goToDetail(item.id)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <span class="latest-title">{{ item.entryTitle }}</span>
-              <span class="latest-time">{{ formatRelativeTime(item.updateTime) }}</span>
-            </div>
-          </div>
-        </n-card>
-      </n-gi>
-    </n-grid>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted, h } from 'vue';
+import { computed, h, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { useMessage, NInput, NButton, NIcon, NGrid, NGi, NCard, NTag, NAvatar, NPagination, NEmpty, NInputGroup } from 'naive-ui';
-
 import {
-  CreateOutline,
-  ChevronForwardOutline,
-  SearchOutline,
-  EyeOutline
-} from '@vicons/ionicons5';;;
-import {
-  fetchWikiEntryList,
-  fetchWikiCategoryList
-} from '@/service/api/market';
+  NAvatar,
+  NButton,
+  NCard,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NPagination,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import { ChevronForwardOutline, CreateOutline, EyeOutline, SearchOutline } from '@vicons/ionicons5';
+import { fetchWikiCategoryList, fetchWikiEntryList } from '@/service/api/market';
 
 const router = useRouter();
 const message = useMessage();
@@ -219,7 +52,7 @@ const latestList = ref<any[]>([]);
 // 分页
 const totalPages = computed(() => Math.ceil(totalCount.value / pageSize.value));
 const currentCategoryName = computed(() => {
-  const cat = categoryList.value.find((c) => c.id === activeCategory.value);
+  const cat = categoryList.value.find(c => c.id === activeCategory.value);
   return cat ? cat.name : '全部词条';
 });
 
@@ -355,7 +188,7 @@ const getRankClass = (index: number) => {
 // 去除HTML标签
 const stripHtml = (html: string) => {
   if (!html) return '';
-  return html.replace(/<[^>]+>/g, '').substring(0, 100) + '...';
+  return `${html.replace(/<[^>]+>/g, '').substring(0, 100)}...`;
 };
 
 // 格式化日期
@@ -384,6 +217,193 @@ const getAvatarText = (name: string) => {
   return name.substring(0, 1).toUpperCase();
 };
 </script>
+
+<template>
+  <div class="wiki-home-container">
+    <!-- 搜索区域 -->
+    <div class="search-section">
+      <div class="search-header">
+        <h1 class="search-title">知识百科</h1>
+        <p class="search-subtitle">探索知识，分享智慧</p>
+      </div>
+      <div class="search-box">
+        <NInput
+          v-model:value="searchKeyword"
+          size="large"
+          placeholder="搜索词条标题、内容..."
+          clearable
+          @keyup.enter="handleSearch"
+        >
+          <template #prefix>
+            <NIcon aria-hidden="true">
+              <NIcon aria-hidden="true"><SearchOutline /></NIcon>
+            </NIcon>
+          </template>
+        </NInput>
+        <NButton type="primary" size="large" @click="handleSearch">搜索</NButton>
+      </div>
+      <div class="hot-tags">
+        <span class="hot-label">热搜词：</span>
+        <NTag v-for="tag in hotTags" :key="tag" size="small" round class="hot-tag" @click="handleTagClick(tag)">
+          {{ tag }}
+        </NTag>
+      </div>
+    </div>
+
+    <!-- 主内容区 -->
+    <NGrid :cols="4" :x-gap="24" :y-gap="24" class="main-content">
+      <!-- 左侧边栏 -->
+      <NGi :span="1">
+        <!-- 分类导航 -->
+        <NCard class="sidebar-card" title="百科分类" :bordered="false">
+          <div class="category-list">
+            <div
+              v-for="item in categoryList"
+              :key="item.id"
+              class="category-item"
+              :class="[{ active: activeCategory === item.id }]"
+              role="button"
+              tabindex="0"
+              @click="handleCategoryChange(item.id)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <NIcon size="18" :color="activeCategory === item.id ? '#667eea' : '#666'" aria-hidden="true">
+                <component :is="getCategoryIcon(item.icon)" />
+              </NIcon>
+              <span class="category-name">{{ item.name }}</span>
+              <span class="category-count">{{ item.count }}</span>
+            </div>
+          </div>
+        </NCard>
+
+        <!-- 贡献入口 -->
+        <NCard class="sidebar-card contribute-card" :bordered="false">
+          <div class="contribute-content">
+            <NIcon size="48" color="#667eea" aria-hidden="true">
+              <NIcon aria-hidden="true"><CreateOutline /></NIcon>
+            </NIcon>
+            <h4>编辑词条</h4>
+            <p>完善内容，共享知识</p>
+            <NButton type="primary" block @click="goToCreate">开始编辑</NButton>
+          </div>
+        </NCard>
+      </NGi>
+
+      <!-- 中间内容 -->
+      <NGi :span="2">
+        <!-- 词条列表 -->
+        <NCard class="content-card" :bordered="false">
+          <template #header>
+            <div class="list-header">
+              <span class="list-title">{{ currentCategoryName }}</span>
+              <NButton text type="primary" @click="handleCategoryChange('all')">
+                查看全部
+                <template #icon>
+                  <NIcon aria-hidden="true">
+                    <NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon>
+                  </NIcon>
+                </template>
+              </NButton>
+            </div>
+          </template>
+
+          <div v-loading="loading" class="entry-list">
+            <NEmpty v-if="!loading && entryList.length === 0" description="暂无词条" />
+            <div v-else class="entry-grid">
+              <div
+                v-for="item in entryList"
+                :key="item.id"
+                class="entry-card"
+                role="button"
+                tabindex="0"
+                @click="goToDetail(item.id)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <div class="entry-header">
+                  <NTag size="small" :bordered="false" type="info">{{ item.categoryName || '未分类' }}</NTag>
+                  <span class="entry-version">v{{ item.version || 1 }}</span>
+                </div>
+                <h3 class="entry-title">{{ item.entryTitle }}</h3>
+                <p class="entry-summary">{{ stripHtml(item.entryContent) }}</p>
+                <div class="entry-footer">
+                  <div class="entry-author">
+                    <NAvatar size="small" :src="item.userPhoto" round>
+                      {{ getAvatarText(item.userName) }}
+                    </NAvatar>
+                    <span>{{ item.userName || '匿名' }}</span>
+                  </div>
+                  <span class="entry-time">{{ formatDate(item.updateTime) }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 分页 -->
+          <div v-if="totalCount > 0" class="pagination">
+            <NPagination
+              v-model:page="pageNo"
+              :page-count="totalPages"
+              :page-slot="5"
+              show-quick-jumper
+              @update:page="handlePageChange"
+            />
+          </div>
+        </NCard>
+      </NGi>
+
+      <!-- 右侧边栏 -->
+      <NGi :span="1">
+        <!-- 热搜排行榜 -->
+        <NCard class="sidebar-card ranking-card" title="热搜排行" :bordered="false">
+          <div class="ranking-list">
+            <div
+              v-for="(item, index) in rankingList"
+              :key="item.id"
+              class="ranking-item"
+              role="button"
+              tabindex="0"
+              @click="goToDetail(item.id)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <span class="rank-number" :class="[getRankClass(index)]">{{ index + 1 }}</span>
+              <div class="rank-content">
+                <span class="rank-title">{{ item.entryTitle }}</span>
+                <span class="rank-count">
+                  <NIcon size="12" aria-hidden="true">
+                    <NIcon aria-hidden="true"><EyeOutline /></NIcon>
+                  </NIcon>
+                  {{ item.readCount || 0 }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </NCard>
+
+        <!-- 最新词条 -->
+        <NCard class="sidebar-card latest-card" title="最新词条" :bordered="false">
+          <div class="latest-list">
+            <div
+              v-for="item in latestList"
+              :key="item.id"
+              class="latest-item"
+              role="button"
+              tabindex="0"
+              @click="goToDetail(item.id)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <span class="latest-title">{{ item.entryTitle }}</span>
+              <span class="latest-time">{{ formatRelativeTime(item.updateTime) }}</span>
+            </div>
+          </div>
+        </NCard>
+      </NGi>
+    </NGrid>
+  </div>
+</template>
 
 <style scoped>
 .wiki-home-container {
@@ -443,7 +463,13 @@ const getAvatarText = (name: string) => {
 
 .hot-tag {
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .hot-tag:hover {
@@ -495,7 +521,13 @@ const getAvatarText = (name: string) => {
   padding: 10px 12px;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   color: #666;
 }
 
@@ -554,7 +586,13 @@ const getAvatarText = (name: string) => {
   border-radius: 12px;
   padding: 16px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   border: 1px solid transparent;
 }
 
@@ -647,7 +685,13 @@ const getAvatarText = (name: string) => {
   padding: 8px;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .ranking-item:hover {
@@ -715,7 +759,13 @@ const getAvatarText = (name: string) => {
   padding: 8px;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .latest-item:hover {

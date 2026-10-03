@@ -2,31 +2,31 @@
  * 性能监控类型 API 测试
  * @description 测试 monitor/performance-types.ts 中的类型定义
  */
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type {
+  ActuatorMetricResponse,
+  DruidApiResponse,
   DruidPoolData,
+  GcData,
+  HealthData,
   HikariPoolData,
   JvmMemoryData,
   JvmThreadData,
-  GcData,
-  HealthData,
-  SlowSqlRecord,
-  DruidApiResponse,
-  ActuatorMetricResponse,
+  SlowSqlRecord
 } from '@/service/api/monitor/performance-types';
 
 describe('DruidPoolData - Druid连接池数据类型', () => {
   it('should create valid druid pool data', () => {
     const data: DruidPoolData = {
-     PoolingCount: 10,
-     PoolingPeak: 20,
-     ActiveCount: 5,
+      PoolingCount: 10,
+      PoolingPeak: 20,
+      ActiveCount: 5,
       ActivePeak: 15,
       WaitThreadCount: 0,
       MaxActive: 50,
       InitialSize: 5,
       MinIdle: 5,
-      MaxWait: 60000,
+      MaxWait: 60000
     };
 
     expect(data.PoolingCount).toBe(10);
@@ -36,7 +36,7 @@ describe('DruidPoolData - Druid连接池数据类型', () => {
   it('should work with partial data', () => {
     const data: DruidPoolData = {
       ActiveCount: 5,
-      MaxActive: 50,
+      MaxActive: 50
     };
 
     expect(data.PoolingCount).toBeUndefined();
@@ -52,7 +52,7 @@ describe('HikariPoolData - HikariCP连接池数据类型', () => {
       waiting: 0,
       total: 50,
       max: 50,
-      min: 10,
+      min: 10
     };
 
     expect(data.active).toBe(10);
@@ -63,7 +63,7 @@ describe('HikariPoolData - HikariCP连接池数据类型', () => {
     const data: HikariPoolData = {
       poolName: 'HikariPool-1',
       active: 5,
-      max: 100,
+      max: 100
     };
 
     expect(data.poolName).toBe('HikariPool-1');
@@ -79,8 +79,8 @@ describe('JvmMemoryData - JVM内存数据类型', () => {
       nonHeapMax: -1,
       memoryPools: [
         { name: 'PS Old Gen', used: 128000000, max: 716177408 },
-        { name: 'PS Survivor Space', used: 10000000, max: 100000000 },
-      ],
+        { name: 'PS Survivor Space', used: 10000000, max: 100000000 }
+      ]
     };
 
     expect(data.heapUsed).toBe(256000000);
@@ -97,8 +97,8 @@ describe('JvmThreadData - JVM线程数据类型', () => {
       totalStartedThreadCount: 200,
       threads: [
         { name: 'main', state: 'RUNNABLE', stackTrace: [] },
-        { name: 'GC task', state: 'WAITING', stackTrace: [] },
-      ],
+        { name: 'GC task', state: 'WAITING', stackTrace: [] }
+      ]
     };
 
     expect(data.threadCount).toBe(50);
@@ -117,9 +117,7 @@ describe('GcData - GC数据类型', () => {
       majorGcCount: 5,
       minorGcTime: 5000,
       majorGcTime: 3000,
-      gcPause: [
-        { name: 'GC Pause', count: 105, time: 8000 },
-      ],
+      gcPause: [{ name: 'GC Pause', count: 105, time: 8000 }]
     };
 
     expect(data.youngGcCount).toBe(100);
@@ -134,8 +132,8 @@ describe('HealthData - 健康检查数据类型', () => {
       components: {
         db: { status: 'UP', details: {} },
         diskSpace: { status: 'UP', details: {} },
-        redis: { status: 'UP', details: {} },
-      },
+        redis: { status: 'UP', details: {} }
+      }
     };
 
     expect(data.status).toBe('UP');
@@ -146,8 +144,8 @@ describe('HealthData - 健康检查数据类型', () => {
     const data: HealthData = {
       status: 'DOWN',
       components: {
-        db: { status: 'DOWN', details: { error: 'Connection refused' } },
-      },
+        db: { status: 'DOWN', details: { error: 'Connection refused' } }
+      }
     };
 
     expect(data.status).toBe('DOWN');
@@ -168,7 +166,7 @@ describe('SlowSqlRecord - 慢SQL记录类型', () => {
       lastTime: '2024-01-01 10:00:00',
       fetchRowCount: 1000,
       updateCount: 0,
-      inTransaction: false,
+      inTransaction: false
     };
 
     expect(data.sql).toContain('SELECT');
@@ -182,7 +180,7 @@ describe('SlowSqlRecord - 慢SQL记录类型', () => {
       executeCount: 10,
       updateCount: 1000,
       batchListSize: 100,
-      runningCount: 0,
+      runningCount: 0
     };
 
     expect(data.batchListSize).toBe(100);
@@ -195,7 +193,7 @@ describe('DruidApiResponse - Druid API响应类型', () => {
       Status: 200,
       Message: 'OK',
       ResultCode: 0,
-      Result: {},
+      Result: {}
     };
 
     expect(data.Status).toBe(200);
@@ -205,7 +203,7 @@ describe('DruidApiResponse - Druid API响应类型', () => {
   it('should handle error response', () => {
     const data: DruidApiResponse = {
       Status: 500,
-      Message: 'Internal Server Error',
+      Message: 'Internal Server Error'
     };
 
     expect(data.Status).toBe(500);
@@ -220,12 +218,12 @@ describe('ActuatorMetricResponse - Actuator指标响应类型', () => {
         { statistic: 'VALUE', value: 10 },
         { statistic: 'AVG', value: 8.5 },
         { statistic: 'MAX', value: 20 },
-        { statistic: 'MIN', value: 2 },
+        { statistic: 'MIN', value: 2 }
       ],
       availableTags: [
         { tag: 'pool', values: ['pool-1', 'pool-2'] },
-        { tag: 'state', values: ['active', 'idle'] },
-      ],
+        { tag: 'state', values: ['active', 'idle'] }
+      ]
     };
 
     expect(data.name).toBe('hikaricp.connections.active');
@@ -236,7 +234,7 @@ describe('ActuatorMetricResponse - Actuator指标响应类型', () => {
   it('should work with minimal data', () => {
     const data: ActuatorMetricResponse = {
       name: 'test.metric',
-      measurements: [{ statistic: 'VALUE', value: 100 }],
+      measurements: [{ statistic: 'VALUE', value: 100 }]
     };
 
     expect(data.name).toBe('test.metric');

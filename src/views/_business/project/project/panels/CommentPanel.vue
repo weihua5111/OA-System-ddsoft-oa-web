@@ -2,7 +2,7 @@
 /**
  * 评论面板组件
  * j前端参考: DiscussIndex.vue + DiszBody.vue
- * 
+ *
  * 功能说明：
  * 1. 评论列表展示（头像、用户名、发布时间、评论内容）
  * 2. 评论点赞功能
@@ -11,16 +11,28 @@
  * 5. 栏目分类切换
  * 6. 文章详情查看
  */
-import { ref, computed, onMounted, h } from 'vue';
-import { NCard, NAvatar, NButton, NIcon, NEmpty, NSpin, useMessage, NInput, NDivider, NTag, NDropdown, NScrollbar, NImage } from 'naive-ui';
+import { computed, h, onMounted, ref } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NDivider,
+  NDropdown,
+  NEmpty,
+  NIcon,
+  NImage,
+  NInput,
+  NScrollbar,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DropdownOption } from 'naive-ui';
-
-
-import { 
-  fetchCommentList,
+import {
   addComment as apiAddComment,
   likeComment as apiLikeComment,
-  fetchNewsList 
+  fetchCommentList,
+  fetchNewsList
 } from '@/service/api/project';
 
 const message = useMessage();
@@ -32,25 +44,27 @@ const submitting = ref(false);
 const activeTab = ref('comment');
 
 // 评论列表
-const comments = ref<Array<{
-  id: string;
-  content: string;
-  createUser: { 
-    id: number; 
-    name: string; 
-    photo?: string 
-  };
-  createTime: string;
-  likeCount: number;
-  isLiked: boolean;
-  replyCount?: number;
-  replies?: Array<{
+const comments = ref<
+  Array<{
     id: string;
     content: string;
-    createUser: { id: number; name: string; photo?: string };
+    createUser: {
+      id: number;
+      name: string;
+      photo?: string;
+    };
     createTime: string;
-  }>;
-}>>([]);
+    likeCount: number;
+    isLiked: boolean;
+    replyCount?: number;
+    replies?: Array<{
+      id: string;
+      content: string;
+      createUser: { id: number; name: string; photo?: string };
+      createTime: string;
+    }>;
+  }>
+>([]);
 
 // 文章列表
 const articles = ref<any[]>([]);
@@ -83,16 +97,16 @@ function formatTime(dateStr: string): string {
   const date = new Date(dateStr);
   const now = new Date();
   const diff = now.getTime() - date.getTime();
-  
+
   const minutes = Math.floor(diff / 60000);
   const hours = Math.floor(diff / 3600000);
   const days = Math.floor(diff / 86400000);
-  
+
   if (minutes < 1) return '刚刚';
   if (minutes < 60) return `${minutes}分钟前`;
   if (hours < 24) return `${hours}小时前`;
   if (days < 7) return `${days}天前`;
-  
+
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
@@ -104,7 +118,7 @@ function formatTime(dateStr: string): string {
  */
 async function loadComments() {
   loading.value = true;
-  
+
   try {
     const res = await fetchCommentList('');
     if (res?.data) {
@@ -126,7 +140,7 @@ async function loadComments() {
  */
 async function loadArticles() {
   loading.value = true;
-  
+
   try {
     const res = await fetchNewsList({ pageSize: 10 });
     if (res?.data) {
@@ -145,7 +159,7 @@ async function loadArticles() {
 /**
  * 点赞评论
  */
-async function handleLike(comment: typeof comments.value[0]) {
+async function handleLike(comment: (typeof comments.value)[0]) {
   try {
     await apiLikeComment(comment.id);
     comment.isLiked = !comment.isLiked;
@@ -178,14 +192,14 @@ function cancelReply() {
 /**
  * 提交回复
  */
-async function submitReply(comment: typeof comments.value[0]) {
+async function submitReply(comment: (typeof comments.value)[0]) {
   if (!replyContent.value.trim()) {
     message.warning('请输入回复内容');
     return;
   }
-  
+
   submitting.value = true;
-  
+
   try {
     const newReply = {
       id: `reply_${Date.now()}`,
@@ -193,13 +207,13 @@ async function submitReply(comment: typeof comments.value[0]) {
       createUser: { id: 1, name: '当前用户', photo: '' },
       createTime: new Date().toISOString()
     };
-    
+
     if (!comment.replies) {
       comment.replies = [];
     }
     comment.replies.push(newReply);
     comment.replyCount = (comment.replyCount || 0) + 1;
-    
+
     replyContent.value = '';
     replyingTo.value = null;
     message.success('回复成功');
@@ -219,12 +233,12 @@ async function submitComment() {
     message.warning('请输入评论内容');
     return;
   }
-  
+
   submitting.value = true;
-  
+
   try {
     await apiAddComment('', newCommentContent.value);
-    
+
     const newComment = {
       id: `comment_${Date.now()}`,
       content: newCommentContent.value,
@@ -235,7 +249,7 @@ async function submitComment() {
       replyCount: 0,
       replies: []
     };
-    
+
     comments.value.unshift(newComment);
     newCommentContent.value = '';
     showCommentInput.value = false;
@@ -252,7 +266,7 @@ async function submitComment() {
       replyCount: 0,
       replies: []
     };
-    
+
     comments.value.unshift(newComment);
     newCommentContent.value = '';
     showCommentInput.value = false;
@@ -463,29 +477,15 @@ onMounted(() => {
 
 <template>
   <div class="comment-panel">
-    <NCard
-      :bordered="false"
-      :body-style="{ padding: '0' }"
-      style="border-radius: 12px; position: relative;"
-    >
+    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 12px; position: relative">
       <template #header>
         <div class="panel-header">
-          <NTabs 
-            :value="activeTab" 
-            type="line" 
-            size="medium"
-            @update:value="handleTabChange"
-          >
+          <NTabs :value="activeTab" type="line" size="medium" @update:value="handleTabChange">
             <NTabPane name="comment" tab="最新评论" />
             <NTabPane name="article" tab="热门文章" />
           </NTabs>
-          
-          <NButton 
-            v-if="activeTab === 'comment'" 
-            text 
-            type="primary"
-            @click="showCommentInput = !showCommentInput"
-          >
+
+          <NButton v-if="activeTab === 'comment'" text type="primary" @click="showCommentInput = !showCommentInput">
             <template #icon>
               <NIcon :component="CreateOutline" aria-hidden="true" />
             </template>
@@ -506,14 +506,7 @@ onMounted(() => {
         />
         <div class="comment-input-actions">
           <NButton size="small" @click="showCommentInput = false">取消</NButton>
-          <NButton 
-            type="primary" 
-            size="small" 
-            :loading="submitting"
-            @click="submitComment"
-          >
-            发布
-          </NButton>
+          <NButton type="primary" size="small" :loading="submitting" @click="submitComment">发布</NButton>
         </div>
       </div>
 
@@ -521,29 +514,21 @@ onMounted(() => {
         <!-- 评论列表 -->
         <div v-if="activeTab === 'comment'" class="content-list">
           <NEmpty v-if="!loading && comments.length === 0" description="暂无评论" />
-          
-          <div 
-            v-for="comment in comments" 
-            :key="comment.id"
-            class="comment-item"
-          >
+
+          <div v-for="comment in comments" :key="comment.id" class="comment-item">
             <div class="comment-main">
-              <NAvatar 
-                :size="40" 
-                :src="getAvatarUrl(comment.createUser.photo)" 
+              <NAvatar
+                :size="40"
+                :src="getAvatarUrl(comment.createUser.photo)"
                 round
                 fallback-src="/image/touxiang.svg"
               />
-              
+
               <div class="comment-content">
                 <div class="comment-header">
                   <span class="comment-author">{{ comment.createUser.name }}</span>
                   <span class="comment-time">{{ formatTime(comment.createTime) }}</span>
-                  <NDropdown 
-                    :options="moreOptions" 
-                    @select="handleMoreAction"
-                    trigger="click"
-                  >
+                  <NDropdown :options="moreOptions" trigger="click" @select="handleMoreAction">
                     <NButton text size="small">
                       <template #icon>
                         <NIcon :component="MoreHorizontalOutline" aria-hidden="true" />
@@ -551,34 +536,25 @@ onMounted(() => {
                     </NButton>
                   </NDropdown>
                 </div>
-                
+
                 <div class="comment-text">{{ comment.content }}</div>
-                
+
                 <div class="comment-actions">
-                  <NButton 
-                    text 
-                    size="small"
-                    :type="comment.isLiked ? 'error' : 'default'"
-                    @click="handleLike(comment)"
-                  >
+                  <NButton text size="small" :type="comment.isLiked ? 'error' : 'default'" @click="handleLike(comment)">
                     <template #icon>
                       <NIcon :component="comment.isLiked ? HeartSharp : HeartOutline" aria-hidden="true" />
                     </template>
                     {{ comment.likeCount }}
                   </NButton>
-                  
-                  <NButton 
-                    text 
-                    size="small"
-                    @click="showReplyInput(comment.id)"
-                  >
+
+                  <NButton text size="small" @click="showReplyInput(comment.id)">
                     <template #icon>
                       <NIcon :component="ChatbubbleOutline" aria-hidden="true" />
                     </template>
                     回复
                     <span v-if="comment.replyCount" class="reply-count">({{ comment.replyCount }})</span>
                   </NButton>
-                  
+
                   <NButton text size="small">
                     <template #icon>
                       <NIcon :component="ShareOutline" aria-hidden="true" />
@@ -586,17 +562,13 @@ onMounted(() => {
                     分享
                   </NButton>
                 </div>
-                
+
                 <!-- 回复列表 -->
                 <div v-if="comment.replies && comment.replies.length > 0" class="reply-list">
-                  <div 
-                    v-for="reply in comment.replies" 
-                    :key="reply.id"
-                    class="reply-item"
-                  >
-                    <NAvatar 
-                      :size="28" 
-                      :src="getAvatarUrl(reply.createUser.photo)" 
+                  <div v-for="reply in comment.replies" :key="reply.id" class="reply-item">
+                    <NAvatar
+                      :size="28"
+                      :src="getAvatarUrl(reply.createUser.photo)"
                       round
                       fallback-src="/image/touxiang.svg"
                     />
@@ -609,7 +581,7 @@ onMounted(() => {
                     </div>
                   </div>
                 </div>
-                
+
                 <!-- 回复输入框 -->
                 <div v-if="replyingTo === comment.id" class="reply-input-wrapper">
                   <NInput
@@ -622,12 +594,7 @@ onMounted(() => {
                   />
                   <div class="reply-input-actions">
                     <NButton size="tiny" @click="cancelReply">取消</NButton>
-                    <NButton 
-                      type="primary" 
-                      size="tiny"
-                      :loading="submitting"
-                      @click="submitReply(comment)"
-                    >
+                    <NButton type="primary" size="tiny" :loading="submitting" @click="submitReply(comment)">
                       回复
                     </NButton>
                   </div>
@@ -640,14 +607,18 @@ onMounted(() => {
         <!-- 文章列表 -->
         <div v-else class="content-list">
           <NEmpty v-if="!loading && articles.length === 0" description="暂无文章" />
-          
-          <div 
-            v-for="article in articles" 
+
+          <div
+            v-for="article in articles"
             :key="article.id"
             class="article-item"
+            role="button"
+            tabindex="0"
             @click="openArticle(article)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <div class="article-cover" v-if="article.coverImage">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <div v-if="article.coverImage" class="article-cover">
               <NImage
                 :src="article.coverImage"
                 object-fit="cover"
@@ -656,7 +627,7 @@ onMounted(() => {
                 :preview-disabled="true"
               />
             </div>
-            
+
             <div class="article-content">
               <div class="article-header">
                 <NTag v-if="article.category" size="small" type="info">
@@ -664,11 +635,11 @@ onMounted(() => {
                 </NTag>
                 <span class="article-title">{{ article.title }}</span>
               </div>
-              
+
               <div v-if="article.summary" class="article-summary">
                 {{ article.summary }}
               </div>
-              
+
               <div class="article-meta">
                 <span class="meta-item">
                   <NIcon :component="PersonOutline" :size="12" aria-hidden="true" />
@@ -691,7 +662,7 @@ onMounted(() => {
           </div>
         </div>
       </NSpin>
-      
+
       <!-- 刷新按钮 -->
       <div class="refresh-btn">
         <NButton quaternary circle size="small" @click="handleRefresh">

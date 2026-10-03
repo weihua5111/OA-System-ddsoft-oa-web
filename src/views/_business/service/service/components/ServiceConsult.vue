@@ -3,17 +3,18 @@
  * 服务咨询组件 - ServiceConsult.vue
  * @author chenweihua
  */
-import { ref, onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
 import { NAvatar, NButton, NCard, NEmpty, NIcon, NInput, NPagination, NSpace, NSpin, NText } from 'naive-ui';
 import type { PaginationProps } from 'naive-ui';
-
-
-import {
-  fetchServiceConsults,
-  submitServiceConsult
-} from '@/service/api/modules/service';
+import { fetchServiceConsults, submitServiceConsult } from '@/service/api/modules/service';
 import { getLocale } from '@/utils/format';
 import type { ServiceConsultDTO } from '../types';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  consultSubmit: [];
+}>();
 
 defineOptions({
   name: 'ServiceConsult'
@@ -22,12 +23,6 @@ defineOptions({
 interface Props {
   serviceId?: string | number;
 }
-
-const props = defineProps<Props>();
-
-const emit = defineEmits<{
-  consultSubmit: [];
-}>();
 
 const loading = ref(false);
 const submitting = ref(false);
@@ -129,9 +124,7 @@ onMounted(() => {
           show-count
         />
         <div class="form-footer">
-          <NText depth="3" style="font-size: 12px;">
-            温馨提示：提交后，工作人员将在1-3个工作日内回复
-          </NText>
+          <NText depth="3" style="font-size: 12px">温馨提示：提交后，工作人员将在1-3个工作日内回复</NText>
           <NButton
             type="primary"
             :loading="submitting"
@@ -147,7 +140,7 @@ onMounted(() => {
     <!-- 咨询列表 -->
     <div class="consult-list">
       <div class="list-header">
-        <NText strong style="font-size: 16px;">常见咨询 ({{ total }})</NText>
+        <NText strong style="font-size: 16px">常见咨询 ({{ total }})</NText>
       </div>
 
       <NSpin :show="loading">
@@ -156,11 +149,7 @@ onMounted(() => {
             <div class="consult-main">
               <div class="consult-q">
                 <div class="q-header">
-                  <NAvatar
-                    :size="32"
-                    :src="consult.userAvatar"
-                    round
-                  />
+                  <NAvatar :size="32" :src="consult.userAvatar" round />
                   <span class="q-user">{{ consult.userName || '游客' }}</span>
                   <span class="q-time">{{ formatDate(consult.createTime) }}</span>
                 </div>
@@ -171,11 +160,7 @@ onMounted(() => {
 
               <div v-if="consult.answer" class="consult-a">
                 <div class="a-header">
-                  <NAvatar
-                    :size="32"
-                    src="/static/images/logo.png"
-                    round
-                  />
+                  <NAvatar :size="32" src="/static/images/logo.png" round />
                   <span class="a-label">官方回复</span>
                   <span class="a-time">{{ formatDate(consult.answerTime) }}</span>
                 </div>
@@ -202,8 +187,18 @@ onMounted(() => {
         :item-count="total"
         show-size-picker
         show-quick-jumper
-        @update:page="(page: number) => { pagination.page = page; loadConsults(); }"
-        @update:page-size="(pageSize: number) => { pagination.pageSize = pageSize; loadConsults(); }"
+        @update:page="
+          (page: number) => {
+            pagination.page = page;
+            loadConsults();
+          }
+        "
+        @update:page-size="
+          (pageSize: number) => {
+            pagination.pageSize = pageSize;
+            loadConsults();
+          }
+        "
       />
     </div>
   </div>

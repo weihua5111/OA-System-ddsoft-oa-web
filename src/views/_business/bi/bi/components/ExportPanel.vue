@@ -4,18 +4,28 @@
  * 提供多种导出格式和选项配置
  * 支持 Excel、PDF、CSV 导出
  */
-import { ref, computed, watch } from 'vue';
-import { NCard, NButton, NGrid, NGi, NSelect, NSwitch, NCheckbox, NCheckboxGroup, NDatePicker, NInput, NModal, NSpin, NIcon, NSpace, NPopconfirm, useMessage } from 'naive-ui';
-
-import type { 
-  ExportFormat, 
-  ExportDataType, 
-  ExportColumn,
-  FilterOptions,
-  StatisticsQuery
-} from '@/types/api/bi';
+import { computed, ref, watch } from 'vue';
+import {
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NDatePicker,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  useMessage
+} from 'naive-ui';
 import { saveAs } from 'file-saver';
 import { getLocale } from '@/utils/format';
+import type { ExportColumn, ExportDataType, ExportFormat, FilterOptions, StatisticsQuery } from '@/types/api/bi';
 // 20260822-性能优化：移除顶层静态引入的 xlsx（约 1MB）与 jspdf（约 350KB），
 // 改为在用户点击“导出”时才动态加载（见 exportToExcel / exportToPDF / exportToCSV 内部）。
 // BI 报表弹窗打开频率不高，但本组件所在 chunk 此前会无条件携带这两个大库。
@@ -92,17 +102,21 @@ const dataTypeOptions = [
 ];
 
 // 选中的列
-const selectedColumns = computed(() => 
-  availableColumns.value.filter(col => col.checked).map(col => col.key)
-);
+const selectedColumns = computed(() => availableColumns.value.filter(col => col.checked).map(col => col.key));
 
 // 生成文件名
 const generatedFileName = computed(() => {
   if (customFileName.value) return customFileName.value;
-  const prefix = exportDataType.value === 'all' ? 'BI报表' : 
-    exportDataType.value === 'overview' ? '数据概览' :
-    exportDataType.value === 'project' ? '项目统计' :
-    exportDataType.value === 'task' ? '任务统计' : '团队统计';
+  const prefix =
+    exportDataType.value === 'all'
+      ? 'BI报表'
+      : exportDataType.value === 'overview'
+        ? '数据概览'
+        : exportDataType.value === 'project'
+          ? '项目统计'
+          : exportDataType.value === 'task'
+            ? '任务统计'
+            : '团队统计';
   const date = new Date().toISOString().slice(0, 10).replace(/-/g, '');
   return `${prefix}_${date}`;
 });
@@ -121,7 +135,7 @@ async function exportToExcel() {
 
     const data = prepareExportData();
     const worksheet = XLSX.utils.json_to_sheet(data);
-    
+
     // 设置列宽
     worksheet['!cols'] = availableColumns.value
       .filter(col => selectedColumns.value.includes(col.key))
@@ -129,10 +143,10 @@ async function exportToExcel() {
 
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, 'BI报表');
-    
+
     const excelBuffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
     const blob = new Blob([excelBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-    
+
     saveAs(blob, `${generatedFileName.value}.xlsx`);
     message.success('Excel 导出成功');
     handleClose();
@@ -153,35 +167,33 @@ async function exportToPDF() {
 
     const doc = new jsPDF();
     const data = prepareExportData();
-    
+
     // 标题
     doc.setFontSize(20);
     doc.setTextColor(33, 33, 33);
     doc.text(generatedFileName.value, 105, 20, { align: 'center' });
-    
+
     // 副标题
     doc.setFontSize(10);
     doc.setTextColor(102, 102, 102);
     doc.text(`生成时间: ${new Date().toLocaleString(getLocale())}`, 105, 28, { align: 'center' });
-    
+
     // 数据表格
     doc.setFontSize(10);
     doc.setTextColor(33, 33, 33);
-    
-    const headers = availableColumns.value
-      .filter(col => selectedColumns.value.includes(col.key))
-      .map(col => col.label);
-    
+
+    const headers = availableColumns.value.filter(col => selectedColumns.value.includes(col.key)).map(col => col.label);
+
     let yPos = 40;
     const colWidth = 180 / headers.length;
-    
+
     // 表头
     doc.setFillColor(245, 247, 250);
     doc.rect(15, yPos - 5, 180, 8, 'F');
     headers.forEach((header, index) => {
       doc.text(header, 17 + index * colWidth, yPos);
     });
-    
+
     // 数据行
     yPos += 12;
     data.slice(0, 30).forEach((row, rowIndex) => {
@@ -191,12 +203,12 @@ async function exportToPDF() {
       }
       Object.values(row).forEach((value, colIndex) => {
         const text = String(value || '-');
-        const truncated = text.length > 15 ? text.slice(0, 12) + '...' : text;
+        const truncated = text.length > 15 ? `${text.slice(0, 12)}...` : text;
         doc.text(truncated, 17 + colIndex * colWidth, yPos);
       });
       yPos += 6;
     });
-    
+
     doc.save(`${generatedFileName.value}.pdf`);
     message.success('PDF 导出成功');
     handleClose();
@@ -218,10 +230,10 @@ async function exportToCSV() {
     const data = prepareExportData();
     const worksheet = XLSX.utils.json_to_sheet(data);
     const csvOutput = XLSX.utils.sheet_to_csv(worksheet);
-    
-    const blob = new Blob(['\ufeff' + csvOutput], { type: 'text/csv;charset=utf-8' });
+
+    const blob = new Blob([`\uFEFF${csvOutput}`], { type: 'text/csv;charset=utf-8' });
     saveAs(blob, `${generatedFileName.value}.csv`);
-    
+
     message.success('CSV 导出成功');
     handleClose();
   } catch (error) {
@@ -235,14 +247,12 @@ async function exportToCSV() {
 // 准备导出数据
 function prepareExportData(): Record<string, unknown>[] {
   const checkedCols = availableColumns.value.filter(col => col.checked);
-  
+
   if (exportDataType.value === 'overview' || exportDataType.value === 'all') {
     const overview = props.overviewData as Record<string, unknown>;
-    return [Object.fromEntries(
-      checkedCols.map(col => [col.label, overview[col.key] ?? '-'])
-    )];
+    return [Object.fromEntries(checkedCols.map(col => [col.label, overview[col.key] ?? '-']))];
   }
-  
+
   return checkedCols.map(col => ({ label: col.label, value: '-' }));
 }
 
@@ -259,7 +269,7 @@ async function handleExport() {
       await exportToCSV();
       break;
   }
-  
+
   emit('export', {
     format: exportFormat.value,
     dataType: exportDataType.value,
@@ -274,26 +284,42 @@ watch(exportDataType, val => {
   availableColumns.value.forEach(col => {
     col.checked = true;
   });
-  
+
   if (val === 'overview') {
     availableColumns.value.forEach(col => {
-      if (!['totalProjects', 'activeProjects', 'completedProjects', 'overdueProjects',
-            'totalTasks', 'completedTasks', 'pendingTasks', 'overdueTasks',
-            'completionRate', 'teamEfficiency', 'onTimeRate'].includes(col.key)) {
+      if (
+        ![
+          'totalProjects',
+          'activeProjects',
+          'completedProjects',
+          'overdueProjects',
+          'totalTasks',
+          'completedTasks',
+          'pendingTasks',
+          'overdueTasks',
+          'completionRate',
+          'teamEfficiency',
+          'onTimeRate'
+        ].includes(col.key)
+      ) {
         col.checked = false;
       }
     });
   } else if (val === 'project') {
     availableColumns.value.forEach(col => {
-      if (!['totalProjects', 'activeProjects', 'completedProjects', 'overdueProjects', 
-            'completionRate'].includes(col.key)) {
+      if (
+        !['totalProjects', 'activeProjects', 'completedProjects', 'overdueProjects', 'completionRate'].includes(col.key)
+      ) {
         col.checked = false;
       }
     });
   } else if (val === 'task') {
     availableColumns.value.forEach(col => {
-      if (!['totalTasks', 'completedTasks', 'pendingTasks', 'overdueTasks',
-            'completionRate', 'avgTaskDuration'].includes(col.key)) {
+      if (
+        !['totalTasks', 'completedTasks', 'pendingTasks', 'overdueTasks', 'completionRate', 'avgTaskDuration'].includes(
+          col.key
+        )
+      ) {
         col.checked = false;
       }
     });
@@ -306,30 +332,22 @@ watch(exportDataType, val => {
     :show="visible"
     preset="card"
     title="导出报表"
-    style="width: 600px;"
+    style="width: 600px"
     :bordered="false"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="val => emit('update:visible', val)"
   >
     <NSpin :show="exporting">
       <div class="export-form">
         <!-- 导出格式 -->
         <div class="form-item">
           <div class="form-label">导出格式</div>
-          <NSelect
-            v-model:value="exportFormat"
-            :options="formatOptions"
-            placeholder="选择导出格式"
-          />
+          <NSelect v-model:value="exportFormat" :options="formatOptions" placeholder="选择导出格式" />
         </div>
 
         <!-- 数据类型 -->
         <div class="form-item">
           <div class="form-label">数据类型</div>
-          <NSelect
-            v-model:value="exportDataType"
-            :options="dataTypeOptions"
-            placeholder="选择数据类型"
-          />
+          <NSelect v-model:value="exportDataType" :options="dataTypeOptions" placeholder="选择数据类型" />
         </div>
 
         <!-- 选择列 -->
@@ -337,12 +355,12 @@ watch(exportDataType, val => {
           <div class="form-label">选择导出列</div>
           <NCheckboxGroup v-model:value="selectedColumns" class="columns-group">
             <NSpace>
-              <NCheckbox 
-                v-for="col in availableColumns" 
-                :key="col.key" 
+              <NCheckbox
+                v-for="col in availableColumns"
+                :key="col.key"
                 :value="col.key"
                 :label="col.label"
-                style="margin-bottom: 8px;"
+                style="margin-bottom: 8px"
               />
             </NSpace>
           </NCheckboxGroup>
@@ -351,10 +369,7 @@ watch(exportDataType, val => {
         <!-- 文件名 -->
         <div class="form-item">
           <div class="form-label">文件名</div>
-          <NInput
-            v-model:value="customFileName"
-            :placeholder="generatedFileName"
-          >
+          <NInput v-model:value="customFileName" :placeholder="generatedFileName">
             <template #suffix>
               <span class="file-ext">.{{ exportFormat }}</span>
             </template>
@@ -375,7 +390,7 @@ watch(exportDataType, val => {
     <template #footer>
       <NSpace justify="end">
         <NButton @click="handleClose">取消</NButton>
-        <NButton type="primary" @click="handleExport" :loading="exporting">
+        <NButton type="primary" :loading="exporting" @click="handleExport">
           <template #icon>
             <NIcon :component="DownloadOutline" aria-hidden="true" />
           </template>

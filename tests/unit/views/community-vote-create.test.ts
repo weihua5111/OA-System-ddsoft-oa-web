@@ -2,19 +2,18 @@
  * Community Vote Create 创建投票页面测试
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/community', () => ({
-  fetchVoteCreate: vi.fn(),
+  fetchVoteCreate: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
   { path: '/community/vote/create', name: 'create', component: { template: '<div>Create</div>' } },
-  { path: '/community/vote/detail/:id', name: 'detail', component: { template: '<div>Detail</div>' } },
+  { path: '/community/vote/detail/:id', name: 'detail', component: { template: '<div>Detail</div>' } }
 ];
 
 describe('Community Vote Create - 表单验证测试', () => {
@@ -61,7 +60,7 @@ describe('Community Vote Create - 投票选项测试', () => {
     const items = [
       { itemName: '选项1', itemContent: '' },
       { itemName: '选项2', itemContent: '' },
-      { itemName: '选项3', itemContent: '' },
+      { itemName: '选项3', itemContent: '' }
     ];
     items.splice(1, 1);
     expect(items).toHaveLength(2);
@@ -71,7 +70,7 @@ describe('Community Vote Create - 投票选项测试', () => {
   it('应确保至少保留2个选项', () => {
     const items = [
       { itemName: '选项1', itemContent: '' },
-      { itemName: '选项2', itemContent: '' },
+      { itemName: '选项2', itemContent: '' }
     ];
     const canRemove = items.length > 2;
     expect(canRemove).toBe(false);
@@ -91,7 +90,7 @@ describe('Community Vote Create - 表单数据测试', () => {
       authAllUser: '1',
       everydayMaxNum: 1,
       backgroundPhoto: '',
-      items: [] as { itemName: string; itemContent: string }[],
+      items: [] as { itemName: string; itemContent: string }[]
     });
     expect(formData.title).toBe('');
     expect(formData.authAllUser).toBe('1');
@@ -149,8 +148,8 @@ describe('Community Vote Create - 提交测试', () => {
       backgroundPhoto: '',
       items: [
         { itemName: '选项1', itemContent: '', sort: 1 },
-        { itemName: '选项2', itemContent: '', sort: 2 },
-      ],
+        { itemName: '选项2', itemContent: '', sort: 2 }
+      ]
     };
 
     const result = await fetchVoteCreate(formData);
@@ -166,7 +165,7 @@ describe('Community Vote Create - 提交测试', () => {
       authAllUser: '1',
       everydayMaxNum: 1,
       backgroundPhoto: '',
-      items: [],
+      items: []
     });
     expect(result).toBe('456');
   });
@@ -174,14 +173,16 @@ describe('Community Vote Create - 提交测试', () => {
   it('应正确处理提交失败', async () => {
     const { fetchVoteCreate } = await import('@/service/api/community');
     (fetchVoteCreate as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('Create failed'));
-    await expect(fetchVoteCreate({
-      title: '投票',
-      explainText: '',
-      authAllUser: '1',
-      everydayMaxNum: 1,
-      backgroundPhoto: '',
-      items: [],
-    })).rejects.toThrow('Create failed');
+    await expect(
+      fetchVoteCreate({
+        title: '投票',
+        explainText: '',
+        authAllUser: '1',
+        everydayMaxNum: 1,
+        backgroundPhoto: '',
+        items: []
+      })
+    ).rejects.toThrow('Create failed');
   });
 
   it('应正确管理提交状态', () => {

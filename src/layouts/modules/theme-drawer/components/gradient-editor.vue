@@ -138,7 +138,11 @@ watch(
         class="h-24px w-24px cursor-pointer border border-primary/10 rounded-4px transition-transform hover:scale-110"
         :style="{ background: preset }"
         :class="{ 'ring-2 ring-primary': value === preset }"
-        @click="applyPreset(preset)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"
+        role="button"
+        tabindex="0"
+        @click="applyPreset(preset)"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
       />
     </div>
 

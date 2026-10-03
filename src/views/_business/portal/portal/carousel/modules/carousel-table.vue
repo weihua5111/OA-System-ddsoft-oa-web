@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { h } from 'vue';
-import { NDataTable, NTag, NSpace, NButton, NImage } from 'naive-ui';
+import { NButton, NDataTable, NImage, NSpace, NTag } from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
-
-
 import type { HomeCarousel } from '@/types/api/carousel';
 
 const props = defineProps<{
@@ -31,13 +29,13 @@ const columns: DataTableColumns<HomeCarousel> = [
     key: 'title',
     width: 200,
     ellipsis: { tooltip: true },
-    render: (row) => row.title || '无标题'
+    render: row => row.title || '无标题'
   },
   {
     title: '图片预览',
     key: 'imageUrl',
     width: 200,
-    render: (row) => {
+    render: row => {
       if (row.imageUrl) {
         return h(NImage, {
           src: row.imageUrl,
@@ -54,31 +52,31 @@ const columns: DataTableColumns<HomeCarousel> = [
     key: 'linkUrl',
     width: 200,
     ellipsis: { tooltip: true },
-    render: (row) => row.linkUrl || '-'
+    render: row => row.linkUrl || '-'
   },
   {
     title: '跳转方式',
     key: 'target',
     width: 100,
-    render: (row) => row.target === '_blank' ? '新窗口' : '当前窗口'
+    render: row => (row.target === '_blank' ? '新窗口' : '当前窗口')
   },
   {
     title: '排序',
     key: 'sortOrder',
     width: 80,
-    render: (row) => row.sortOrder ?? 0
+    render: row => row.sortOrder ?? 0
   },
   {
     title: '状态',
     key: 'status',
     width: 100,
-    render: (row) => {
+    render: row => {
       return h(
         NTag,
         {
           type: row.status === 1 ? 'success' : 'default'
         },
-        { default: () => row.status === 1 ? '显示' : '隐藏' }
+        { default: () => (row.status === 1 ? '显示' : '隐藏') }
       );
     }
   },
@@ -86,14 +84,14 @@ const columns: DataTableColumns<HomeCarousel> = [
     title: '创建时间',
     key: 'createTime',
     width: 180,
-    render: (row) => row.createTime || '-'
+    render: row => row.createTime || '-'
   },
   {
     title: '操作',
     key: 'actions',
     width: 200,
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       return h(
         NSpace,
         {},
@@ -115,7 +113,7 @@ const columns: DataTableColumns<HomeCarousel> = [
                 type: 'warning',
                 onClick: () => emit('toggle-status', row)
               },
-              { default: () => row.status === 1 ? '禁用' : '启用' }
+              { default: () => (row.status === 1 ? '禁用' : '启用') }
             ),
             h(
               NButton,

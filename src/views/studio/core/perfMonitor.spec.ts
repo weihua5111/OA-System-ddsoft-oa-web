@@ -2,12 +2,7 @@
  * 性能采样纯函数单测（P1-T26-18）。20260922-chenweihua
  */
 import { describe, expect, it } from 'vitest';
-import {
-  countCanvasDom,
-  createFrameRing,
-  emptyPerfSnapshot,
-  roundPerf
-} from './perfMonitor';
+import { countCanvasDom, createFrameRing, emptyPerfSnapshot, roundPerf } from './perfMonitor';
 
 describe('createFrameRing', () => {
   it('样本不足时 fps 为 0；满窗后接近 60', () => {

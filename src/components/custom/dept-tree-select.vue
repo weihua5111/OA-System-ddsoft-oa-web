@@ -1,17 +1,16 @@
-﻿<script setup lang="tsx">
+<script setup lang="tsx">
 import { useAttrs } from 'vue';
 import type { TreeSelectProps } from 'naive-ui';
-
 import { useLoading } from '@sa/hooks';
 import { fetchGetDeptTree } from '@/service/api/system';
+
+defineProps<Props>();
 
 defineOptions({ name: 'DeptTreeSelect' });
 
 interface Props {
   [key: string]: any;
 }
-
-defineProps<Props>();
 
 const value = defineModel<CommonType.IdType | null>('value', { required: false });
 const options = defineModel<Api.Common.CommonTreeRecord>('options', { required: false, default: [] });

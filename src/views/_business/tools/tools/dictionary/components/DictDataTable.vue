@@ -1,10 +1,13 @@
 <script setup lang="tsx">
 import { NButton, NDivider, NImage, NSpace, NTag } from 'naive-ui';
-
 import { useAuth } from '@/hooks/business/auth';
 import { $t } from '@/locales';
 import ButtonIcon from '@/components/custom/button-icon.vue';
 import type { DictionaryItem } from '../api';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'DictDataTable'
@@ -22,8 +25,6 @@ interface Props {
   };
 }
 
-const props = defineProps<Props>();
-
 interface Emits {
   (e: 'edit', row: DictionaryItem): void;
   (e: 'delete', row: DictionaryItem): void;
@@ -31,8 +32,6 @@ interface Emits {
   (e: 'pageUpdate', page: number): void;
   (e: 'pageSizeUpdate', pageSize: number): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const { hasAuth } = useAuth();
 

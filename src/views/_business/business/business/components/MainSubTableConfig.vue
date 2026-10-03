@@ -4,11 +4,32 @@
  * @author chenweihua
  * 功能：配置主表副表字段映射、联动字段设置
  */
-import { ref, watch, h } from 'vue';
-import { NModal, NCard, NDataTable, NButton, NIcon, NSpace, NText, NTag, NSwitch, NInput, NGrid, NGi, NDivider, NAlert, NEmpty, NPopconfirm, NInputNumber, NSelect, NTabs, NTabPane, NCheckbox, useMessage } from 'naive-ui';
+import { h, ref, watch } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NCheckbox,
+  NDataTable,
+  NDivider,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 
 interface Props {
   visible: boolean;
@@ -67,10 +88,13 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void;
-  (e: 'confirm', data: {
-    mainTableFields: FieldInfo[];
-    subTables: SubTableInfo[];
-  }): void;
+  (
+    e: 'confirm',
+    data: {
+      mainTableFields: FieldInfo[];
+      subTables: SubTableInfo[];
+    }
+  ): void;
   (e: 'cancel'): void;
   (e: 'selectForm', type: 'main' | 'sub', subTableId?: string): void;
 }>();
@@ -117,7 +141,7 @@ const mainFieldColumns: DataTableColumns<FieldInfo> = [
     title: '类型',
     key: 'fieldType',
     width: 100,
-    render: (row) => {
+    render: row => {
       const type = fieldTypeMap[row.fieldType] || { label: row.fieldType, color: 'default' };
       return h(NTag, { type: type.color as any, size: 'small' }, { default: () => type.label });
     }
@@ -126,25 +150,27 @@ const mainFieldColumns: DataTableColumns<FieldInfo> = [
     title: '重点字段',
     key: 'isKey',
     width: 100,
-    render: (row) => h(NSwitch, {
-      value: row.isKey || false,
-      'onUpdate:value': (val: boolean) => {
-        const field = mainFields.value.find(f => f.id === row.id);
-        if (field) field.isKey = val;
-      }
-    })
+    render: row =>
+      h(NSwitch, {
+        value: row.isKey || false,
+        'onUpdate:value': (val: boolean) => {
+          const field = mainFields.value.find(f => f.id === row.id);
+          if (field) field.isKey = val;
+        }
+      })
   },
   {
     title: '摘要显示',
     key: 'inSummary',
     width: 100,
-    render: (row) => h(NSwitch, {
-      value: row.inSummary || false,
-      'onUpdate:value': (val: boolean) => {
-        const field = mainFields.value.find(f => f.id === row.id);
-        if (field) field.inSummary = val;
-      }
-    })
+    render: row =>
+      h(NSwitch, {
+        value: row.inSummary || false,
+        'onUpdate:value': (val: boolean) => {
+          const field = mainFields.value.find(f => f.id === row.id);
+          if (field) field.inSummary = val;
+        }
+      })
   }
 ];
 
@@ -164,7 +190,7 @@ const subFieldColumns: DataTableColumns<FieldInfo> = [
     title: '类型',
     key: 'fieldType',
     width: 100,
-    render: (row) => {
+    render: row => {
       const type = fieldTypeMap[row.fieldType] || { label: row.fieldType, color: 'default' };
       return h(NTag, { type: type.color as any, size: 'small' }, { default: () => type.label });
     }
@@ -173,16 +199,17 @@ const subFieldColumns: DataTableColumns<FieldInfo> = [
     title: '列字段',
     key: 'isColumnField',
     width: 100,
-    render: (row) => h(NSwitch, {
-      value: row.isColumnField || false,
-      'onUpdate:value': (val: boolean) => {
-        const subTable = subTableList.value.find(s => s.id === activeSubTable.value);
-        if (subTable) {
-          const field = subTable.fields.find(f => f.id === row.id);
-          if (field) field.isColumnField = val;
+    render: row =>
+      h(NSwitch, {
+        value: row.isColumnField || false,
+        'onUpdate:value': (val: boolean) => {
+          const subTable = subTableList.value.find(s => s.id === activeSubTable.value);
+          if (subTable) {
+            const field = subTable.fields.find(f => f.id === row.id);
+            if (field) field.isColumnField = val;
+          }
         }
-      }
-    })
+      })
   }
 ];
 
@@ -192,7 +219,7 @@ const linkFieldColumns: DataTableColumns<LinkField> = [
     title: '主表字段',
     key: 'mainField',
     width: 180,
-    render: (row) => {
+    render: row => {
       const field = mainFields.value.find(f => f.fieldName === row.mainField);
       return h(NText, {}, { default: () => field?.label || row.mainField });
     }
@@ -201,16 +228,21 @@ const linkFieldColumns: DataTableColumns<LinkField> = [
     title: '联动方式',
     key: 'linkType',
     width: 120,
-    render: (row) => h(NTag, {
-      type: row.linkType === 'cascade' ? 'success' : 'info',
-      size: 'small'
-    }, { default: () => row.linkType === 'cascade' ? '级联' : '过滤' })
+    render: row =>
+      h(
+        NTag,
+        {
+          type: row.linkType === 'cascade' ? 'success' : 'info',
+          size: 'small'
+        },
+        { default: () => (row.linkType === 'cascade' ? '级联' : '过滤') }
+      )
   },
   {
     title: '副表字段',
     key: 'subField',
     width: 180,
-    render: (row) => {
+    render: row => {
       const subTable = subTableList.value.find(s => s.id === activeSubTable.value);
       const field = subTable?.fields.find(f => f.fieldName === row.subField);
       return h(NText, {}, { default: () => field?.label || row.subField });
@@ -220,12 +252,17 @@ const linkFieldColumns: DataTableColumns<LinkField> = [
     title: '操作',
     key: 'actions',
     width: 80,
-    render: (row) => h(NButton, {
-      size: 'tiny',
-      type: 'error',
-      text: true,
-      onClick: () => removeLinkField(row)
-    }, { default: () => '删除' })
+    render: row =>
+      h(
+        NButton,
+        {
+          size: 'tiny',
+          type: 'error',
+          text: true,
+          onClick: () => removeLinkField(row)
+        },
+        { default: () => '删除' }
+      )
   }
 ];
 
@@ -310,40 +347,45 @@ function handleClose() {
 }
 
 // 监听visible变化，重置/加载数据
-watch(() => props.visible, (val) => {
-  if (val) {
-    // 加载主表字段
-    mainFields.value = props.mainTableFields.length > 0
-      ? props.mainTableFields
-      : [
-          { id: 'm1', label: '客户名称', fieldName: 'customerName', fieldType: 'text' },
-          { id: 'm2', label: '联系电话', fieldName: 'phone', fieldType: 'text' },
-          { id: 'm3', label: '客户类型', fieldName: 'customerType', fieldType: 'select' },
-          { id: 'm4', label: '负责人员', fieldName: 'manager', fieldType: 'user' },
-          { id: 'm5', label: '创建时间', fieldName: 'createTime', fieldType: 'datetime' }
-        ];
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      // 加载主表字段
+      mainFields.value =
+        props.mainTableFields.length > 0
+          ? props.mainTableFields
+          : [
+              { id: 'm1', label: '客户名称', fieldName: 'customerName', fieldType: 'text' },
+              { id: 'm2', label: '联系电话', fieldName: 'phone', fieldType: 'text' },
+              { id: 'm3', label: '客户类型', fieldName: 'customerType', fieldType: 'select' },
+              { id: 'm4', label: '负责人员', fieldName: 'manager', fieldType: 'user' },
+              { id: 'm5', label: '创建时间', fieldName: 'createTime', fieldType: 'datetime' }
+            ];
 
-    // 加载副表
-    subTableList.value = props.subTables.length > 0
-      ? JSON.parse(JSON.stringify(props.subTables))
-      : [
-          {
-            id: 'sub_1',
-            name: '副表1',
-            tableName: 'sub_table_1',
-            enabled: true,
-            fields: [
-              { id: 's1', label: '订单编号', fieldName: 'orderNo', fieldType: 'text' },
-              { id: 's2', label: '订单金额', fieldName: 'orderAmount', fieldType: 'number' },
-              { id: 's3', label: '下单日期', fieldName: 'orderDate', fieldType: 'date' }
-            ],
-            linkFields: []
-          }
-        ];
+      // 加载副表
+      subTableList.value =
+        props.subTables.length > 0
+          ? JSON.parse(JSON.stringify(props.subTables))
+          : [
+              {
+                id: 'sub_1',
+                name: '副表1',
+                tableName: 'sub_table_1',
+                enabled: true,
+                fields: [
+                  { id: 's1', label: '订单编号', fieldName: 'orderNo', fieldType: 'text' },
+                  { id: 's2', label: '订单金额', fieldName: 'orderAmount', fieldType: 'number' },
+                  { id: 's3', label: '下单日期', fieldName: 'orderDate', fieldType: 'date' }
+                ],
+                linkFields: []
+              }
+            ];
 
-    activeSubTable.value = subTableList.value[0]?.id || '';
+      activeSubTable.value = subTableList.value[0]?.id || '';
+    }
   }
-});
+);
 </script>
 
 <template>
@@ -354,7 +396,7 @@ watch(() => props.visible, (val) => {
     :style="{ width: '1000px' }"
     :bordered="false"
     :segmented="{ content: true, footer: true }"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="val => emit('update:visible', val)"
   >
     <template #header-extra>
       <NTag type="info">配置表间关系和字段联动</NTag>
@@ -364,9 +406,11 @@ watch(() => props.visible, (val) => {
       <!-- 说明 -->
       <NAlert type="info" :show-icon="false">
         <template #header>主表副表配置说明</template>
-        <div style="font-size: 12px;">
-          <NText depth="3">1. 主表是业务数据的主体，副表存储关联的明细数据</NText><br/>
-          <NText depth="3">2. 可以配置主表与副表之间的联动字段，实现数据级联或过滤</NText><br/>
+        <div style="font-size: 12px">
+          <NText depth="3">1. 主表是业务数据的主体，副表存储关联的明细数据</NText>
+          <br />
+          <NText depth="3">2. 可以配置主表与副表之间的联动字段，实现数据级联或过滤</NText>
+          <br />
           <NText depth="3">3. 副表数据在主表详情页以Tab形式展示</NText>
         </div>
       </NAlert>
@@ -376,9 +420,7 @@ watch(() => props.visible, (val) => {
         <NGi>
           <NCard title="主表配置" size="small">
             <template #header-extra>
-              <NButton size="tiny" type="primary" @click="handleSelectMainForm">
-                选择表单
-              </NButton>
+              <NButton size="tiny" type="primary" @click="handleSelectMainForm">选择表单</NButton>
             </template>
 
             <NSpace vertical :size="8">
@@ -406,7 +448,9 @@ watch(() => props.visible, (val) => {
           <NCard title="副表列表" size="small">
             <template #header-extra>
               <NButton size="tiny" type="primary" @click="addSubTable">
-                <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
+                <template #icon>
+                  <NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon>
+                </template>
                 添加副表
               </NButton>
             </template>
@@ -415,22 +459,18 @@ watch(() => props.visible, (val) => {
               <div
                 v-for="sub in subTableList"
                 :key="sub.id"
-                :class="['sub-table-item', { active: activeSubTable === sub.id }]"
+                class="sub-table-item"
+                :class="[{ active: activeSubTable === sub.id }]"
+                role="button"
+                tabindex="0"
                 @click="activeSubTable = sub.id"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <NSwitch
-                  v-model:value="sub.enabled"
-                  size="small"
-                  @click.stop
-                />
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <NSwitch v-model:value="sub.enabled" size="small" @click.stop />
                 <NText class="sub-table-name">{{ sub.name }}</NText>
                 <NTag size="tiny" type="info">{{ sub.fields.length }} 字段</NTag>
-                <NButton
-                  size="tiny"
-                  text
-                  type="error"
-                  @click.stop="deleteSubTable(sub.id)"
-                >
+                <NButton size="tiny" text type="error" @click.stop="deleteSubTable(sub.id)">
                   <NIcon size="14" aria-hidden="true"><i class="i-ant-design-delete-outlined" /></NIcon>
                 </NButton>
               </div>
@@ -448,9 +488,7 @@ watch(() => props.visible, (val) => {
             <NSpace vertical :size="8">
               <NText depth="3">副表名称：{{ currentSubTable()?.name }}</NText>
               <NText depth="3">副表标识：{{ currentSubTable()?.tableName || '（未设置）' }}</NText>
-              <NButton size="small" @click="handleSelectSubForm(currentSubTable()!.id)">
-                选择表单
-              </NButton>
+              <NButton size="small" @click="handleSelectSubForm(currentSubTable()!.id)">选择表单</NButton>
             </NSpace>
 
             <NDivider />
@@ -471,13 +509,9 @@ watch(() => props.visible, (val) => {
             <NSpace vertical :size="8">
               <NSpace align="center">
                 <NText strong>联动字段配置</NText>
-                <NButton size="tiny" type="primary" @click="addLinkField">
-                  添加联动
-                </NButton>
+                <NButton size="tiny" type="primary" @click="addLinkField">添加联动</NButton>
               </NSpace>
-              <NText depth="3" style="font-size: 12px;">
-                配置主表与副表之间的字段联动关系
-              </NText>
+              <NText depth="3" style="font-size: 12px">配置主表与副表之间的字段联动关系</NText>
             </NSpace>
 
             <NDataTable
@@ -499,9 +533,7 @@ watch(() => props.visible, (val) => {
     <template #footer>
       <NSpace justify="end">
         <NButton @click="handleClose">取消</NButton>
-        <NButton type="primary" :loading="loading" @click="handleConfirm">
-          保存配置
-        </NButton>
+        <NButton type="primary" :loading="loading" @click="handleConfirm">保存配置</NButton>
       </NSpace>
     </template>
   </NModal>
@@ -515,7 +547,13 @@ watch(() => props.visible, (val) => {
   padding: 8px 12px;
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   background: var(--hover-bg-color);
 }
 

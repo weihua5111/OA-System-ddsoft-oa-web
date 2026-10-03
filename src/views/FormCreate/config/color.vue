@@ -1,21 +1,3 @@
-<template>
-  <div>
-    <el-form-item label="占位内容">
-      <el-input v-model="data.placeholder"
-                placeholder="占位内容"></el-input>
-    </el-form-item>
-    <el-form-item label="是否禁用">
-      <el-switch v-model="data.disabled"></el-switch>
-    </el-form-item>
-    <el-form-item label="是否可见">
-      <el-switch v-model="data.display"></el-switch>
-    </el-form-item>
-    <el-form-item label="是否必填">
-      <el-switch v-model="data.required"></el-switch>
-    </el-form-item>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { reactive, watch } from 'vue';
 
@@ -36,9 +18,29 @@ const generateRule = () => {
   props.data.rules = rules;
 };
 
-watch(() => props.data.required, (val) => {
-  if (val) validator.required = { required: true, message: `${props.data.label}必须填写` };
-  else validator.required = null;
-  generateRule();
-});
+watch(
+  () => props.data.required,
+  val => {
+    if (val) validator.required = { required: true, message: `${props.data.label}必须填写` };
+    else validator.required = null;
+    generateRule();
+  }
+);
 </script>
+
+<template>
+  <div>
+    <ElFormItem label="占位内容">
+      <ElInput v-model="data.placeholder" placeholder="占位内容"></ElInput>
+    </ElFormItem>
+    <ElFormItem label="是否禁用">
+      <ElSwitch v-model="data.disabled"></ElSwitch>
+    </ElFormItem>
+    <ElFormItem label="是否可见">
+      <ElSwitch v-model="data.display"></ElSwitch>
+    </ElFormItem>
+    <ElFormItem label="是否必填">
+      <ElSwitch v-model="data.required"></ElSwitch>
+    </ElFormItem>
+  </div>
+</template>

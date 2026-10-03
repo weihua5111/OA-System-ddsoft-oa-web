@@ -1,6 +1,12 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed } from 'vue';
 import { $t } from '@/locales';
+
+const props = withDefaults(defineProps<Props>(), {
+  showTooltip: true
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'LangSwitch'
@@ -15,15 +21,9 @@ interface Props {
   showTooltip?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  showTooltip: true
-});
-
 type Emits = {
   (e: 'changeLang', lang: App.I18n.LangType): void;
 };
-
-const emit = defineEmits<Emits>();
 
 const tooltipContent = computed(() => {
   if (!props.showTooltip) return '';

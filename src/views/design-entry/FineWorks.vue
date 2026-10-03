@@ -1,11 +1,7 @@
-﻿/**
- * 精品应用页面
- * 展示精品应用和推荐应用
- */
+/** * 精品应用页面 * 展示精品应用和推荐应用 */
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { NAvatar, NButton, NCard, NEmpty, NGrid, NGridItem, NImage, NSpin, NTag, useMessage } from 'naive-ui';
-
 import { fetchGetBazaarList, fetchInstallApp } from '@/service/api/bazaar';
 
 defineOptions({ name: 'FineWorks' });
@@ -104,7 +100,7 @@ onMounted(() => {
     <NCard :bordered="false" class="mb-4">
       <template #header>
         <div class="section-header">
-          <n-icon aria-hidden="true"><i class="i-material-symbols:star" /></n-icon>
+          <NIcon aria-hidden="true"><i class="i-material-symbols:star" /></NIcon>
           <span class="section-title">精品应用</span>
         </div>
       </template>
@@ -127,17 +123,8 @@ onMounted(() => {
                 <div class="app-desc">{{ app.appNoun }}</div>
               </div>
               <div class="app-actions" @click.stop>
-                <NButton
-                  v-if="app.twoLevelApp"
-                  type="success"
-                  size="small"
-                  disabled
-                >
-                  已安装
-                </NButton>
-                <NButton v-else type="primary" size="small" @click="handleInstall(app)">
-                  安装
-                </NButton>
+                <NButton v-if="app.twoLevelApp" type="success" size="small" disabled>已安装</NButton>
+                <NButton v-else type="primary" size="small" @click="handleInstall(app)">安装</NButton>
               </div>
             </NCard>
           </NGridItem>
@@ -150,7 +137,7 @@ onMounted(() => {
     <NCard :bordered="false">
       <template #header>
         <div class="section-header">
-          <n-icon aria-hidden="true"><i class="i-material-symbols:recommend" /></n-icon>
+          <NIcon aria-hidden="true"><i class="i-material-symbols:recommend" /></NIcon>
           <span class="section-title">小编推荐</span>
         </div>
       </template>
@@ -173,17 +160,8 @@ onMounted(() => {
                 <div class="app-desc">{{ app.appNoun }}</div>
               </div>
               <div class="app-actions" @click.stop>
-                <NButton
-                  v-if="app.twoLevelApp"
-                  type="success"
-                  size="small"
-                  disabled
-                >
-                  已安装
-                </NButton>
-                <NButton v-else type="primary" size="small" @click="handleInstall(app)">
-                  安装
-                </NButton>
+                <NButton v-if="app.twoLevelApp" type="success" size="small" disabled>已安装</NButton>
+                <NButton v-else type="primary" size="small" @click="handleInstall(app)">安装</NButton>
               </div>
             </NCard>
           </NGridItem>

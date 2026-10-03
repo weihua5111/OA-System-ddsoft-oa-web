@@ -15,13 +15,13 @@ import {
   fetchHhyMarketAppDetail,
   fetchHhyMarketAppList,
   fetchLibraryBookDetail,
+  fetchLibraryBookFavorite,
   fetchLibraryBookList,
   fetchLibraryBookRanking,
   fetchLibraryBookRecommend,
+  fetchLibraryBookUnfavorite,
   fetchLibraryCategoryList,
   fetchLibraryChapterList,
-  fetchLibraryBookFavorite,
-  fetchLibraryBookUnfavorite,
   fetchLineTableConfig,
   fetchLineTableList,
   fetchMarketAppMy,
@@ -326,7 +326,7 @@ const generateMockInfoList = (params: InfoListParams): PageResult<InfoItem> => {
 
 /** 获取招标列表 */
 export const fetchTenderList = (params: TenderListParams) => {
-  return new Promise<PageResult<TenderItem>>((resolve) => {
+  return new Promise<PageResult<TenderItem>>(resolve => {
     setTimeout(() => {
       resolve(generateMockTenderList(params));
     }, 300);
@@ -335,7 +335,7 @@ export const fetchTenderList = (params: TenderListParams) => {
 
 /** 获取招标详情 */
 export const fetchTenderDetail = (id: string | number) => {
-  return new Promise<TenderItem>((resolve) => {
+  return new Promise<TenderItem>(resolve => {
     setTimeout(() => {
       resolve({
         id,
@@ -387,7 +387,7 @@ export const fetchTenderDetail = (id: string | number) => {
 
 /** 获取招标统计 */
 export const fetchTenderStats = () => {
-  return new Promise<TenderStats>((resolve) => {
+  return new Promise<TenderStats>(resolve => {
     setTimeout(() => {
       resolve({
         total: 156,
@@ -401,7 +401,7 @@ export const fetchTenderStats = () => {
 
 /** 收藏招标 */
 export const fetchTenderFavorite = (id: string | number) => {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve({ code: 0, msg: '收藏成功' });
     }, 200);
@@ -410,7 +410,7 @@ export const fetchTenderFavorite = (id: string | number) => {
 
 /** 取消收藏招标 */
 export const fetchTenderUnfavorite = (id: string | number) => {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve({ code: 0, msg: '取消收藏成功' });
     }, 200);
@@ -419,7 +419,7 @@ export const fetchTenderUnfavorite = (id: string | number) => {
 
 /** 获取我的收藏列表 */
 export const fetchTenderMyFavorites = (params: MyFavoritesParams) => {
-  return new Promise<PageResult<TenderItem>>((resolve) => {
+  return new Promise<PageResult<TenderItem>>(resolve => {
     setTimeout(() => {
       const mockParams: TenderListParams = { ...params };
       const result = generateMockTenderList(mockParams);
@@ -431,7 +431,7 @@ export const fetchTenderMyFavorites = (params: MyFavoritesParams) => {
 
 /** 获取公告列表 */
 export const fetchNoticeList = (params: NoticeListParams) => {
-  return new Promise<PageResult<NoticeItem>>((resolve) => {
+  return new Promise<PageResult<NoticeItem>>(resolve => {
     setTimeout(() => {
       resolve(generateMockNoticeList(params));
     }, 300);
@@ -440,14 +440,15 @@ export const fetchNoticeList = (params: NoticeListParams) => {
 
 /** 获取公告详情 */
 export const fetchNoticeDetail = (id: string | number) => {
-  return new Promise<NoticeItem>((resolve) => {
+  return new Promise<NoticeItem>(resolve => {
     setTimeout(() => {
       resolve({
         id,
         title: '关于2026年度供应商资质审核的通知',
         type: 'system',
         typeName: '系统通知',
-        content: '<p>各供应商注意：</p><p>为规范政府采购行为，确保采购质量，现组织开展2026年度供应商资质审核工作，请各供应商按时提交审核材料...</p>',
+        content:
+          '<p>各供应商注意：</p><p>为规范政府采购行为，确保采购质量，现组织开展2026年度供应商资质审核工作，请各供应商按时提交审核材料...</p>',
         summary: '为规范政府采购行为，确保采购质量，现组织开展2026年度供应商资质审核工作...',
         publishTime: '2026-03-20 10:00:00',
         createTime: '2026-03-20 10:00:00',
@@ -460,7 +461,7 @@ export const fetchNoticeDetail = (id: string | number) => {
 
 /** 获取资讯列表 */
 export const fetchInfoList = (params: InfoListParams) => {
-  return new Promise<PageResult<InfoItem>>((resolve) => {
+  return new Promise<PageResult<InfoItem>>(resolve => {
     setTimeout(() => {
       resolve(generateMockInfoList(params));
     }, 300);
@@ -469,7 +470,7 @@ export const fetchInfoList = (params: InfoListParams) => {
 
 /** 获取资讯详情 */
 export const fetchInfoDetail = (id: string | number) => {
-  return new Promise<InfoItem>((resolve) => {
+  return new Promise<InfoItem>(resolve => {
     setTimeout(() => {
       resolve({
         id,
@@ -490,7 +491,7 @@ export const fetchInfoDetail = (id: string | number) => {
 
 /** 获取Banner列表 */
 export const fetchBannerList = () => {
-  return new Promise<BannerItem[]>((resolve) => {
+  return new Promise<BannerItem[]>(resolve => {
     setTimeout(() => {
       resolve([
         {
@@ -521,7 +522,7 @@ export const fetchBannerList = () => {
 
 /** 获取分类列表 */
 export const fetchCategoryList = () => {
-  return new Promise<CategoryItem[]>((resolve) => {
+  return new Promise<CategoryItem[]>(resolve => {
     setTimeout(() => {
       resolve([
         { id: 'all', name: '全部分类', count: 156 },
@@ -631,21 +632,21 @@ const generateMockCollegeCourses = (): CollegeCourseItem[] => {
 
 /** 获取学院分类列表 */
 export const fetchCollegeCategoryList = () => {
-  return new Promise<CategoryItem[]>((resolve) => {
+  return new Promise<CategoryItem[]>(resolve => {
     setTimeout(() => resolve(generateMockCollegeCategories()), 200);
   });
 };
 
 /** 获取学院栏目列表 */
 export const fetchCollegeColumnList = () => {
-  return new Promise<CategoryItem[]>((resolve) => {
+  return new Promise<CategoryItem[]>(resolve => {
     setTimeout(() => resolve(generateMockCollegeColumns()), 200);
   });
 };
 
 /** 获取学院课程列表 */
 export const fetchCollegeCourseList = (params: CollegeCourseListParams = {}) => {
-  return new Promise<PageResult<CollegeCourseItem>>((resolve) => {
+  return new Promise<PageResult<CollegeCourseItem>>(resolve => {
     setTimeout(() => {
       let list = generateMockCollegeCourses();
 
@@ -654,7 +655,12 @@ export const fetchCollegeCourseList = (params: CollegeCourseListParams = {}) => 
         list = list.filter(item => item.courseName.toLowerCase().includes(keyword));
       }
 
-      if (params.categoryId !== undefined && params.categoryId !== null && params.categoryId !== '' && params.categoryId !== 'all') {
+      if (
+        params.categoryId !== undefined &&
+        params.categoryId !== null &&
+        params.categoryId !== '' &&
+        params.categoryId !== 'all'
+      ) {
         list = list.filter(item => String(item.categoryId) === String(params.categoryId));
       }
 
@@ -681,7 +687,7 @@ export const fetchCollegeCourseList = (params: CollegeCourseListParams = {}) => 
 
 /** 获取学院课程详情 */
 export const fetchCollegeCourseDetail = (id: string | number) => {
-  return new Promise<CollegeCourseItem | null>((resolve) => {
+  return new Promise<CollegeCourseItem | null>(resolve => {
     setTimeout(() => {
       const item = generateMockCollegeCourses().find(course => String(course.id) === String(id)) || null;
       resolve(item);
@@ -806,8 +812,7 @@ const generateMockWikiEntries = (): WikiEntryItem[] => {
       entryTitle: title,
       categoryId: category.id,
       categoryName: category.categoryName,
-      entryContent:
-        `<h1>${title}</h1><h2 id="heading-0">概述</h2><p>这是 ${title} 的示例正文内容，用于页面联调。</p><h2 id="heading-1">实践建议</h2><p>这里提供若干实践建议与说明。</p>`,
+      entryContent: `<h1>${title}</h1><h2 id="heading-0">概述</h2><p>这是 ${title} 的示例正文内容，用于页面联调。</p><h2 id="heading-1">实践建议</h2><p>这里提供若干实践建议与说明。</p>`,
       summary: `${title} 相关的基础介绍、核心概念与实践建议。`,
       tags: ['知识库', '示例', category.categoryName],
       viewCount: 200 + index * 17,
@@ -827,14 +832,14 @@ const generateMockWikiEntries = (): WikiEntryItem[] => {
 
 /** 获取百科分类列表 */
 export const fetchWikiCategoryList = () => {
-  return new Promise<WikiCategoryItem[]>((resolve) => {
+  return new Promise<WikiCategoryItem[]>(resolve => {
     setTimeout(() => resolve(generateMockWikiCategories()), 200);
   });
 };
 
 /** 获取百科词条列表 */
 export const fetchWikiEntryList = (params: WikiEntryListParams = {}) => {
-  return new Promise<PageResult<WikiEntryItem>>((resolve) => {
+  return new Promise<PageResult<WikiEntryItem>>(resolve => {
     setTimeout(() => {
       let list = generateMockWikiEntries();
 
@@ -843,7 +848,12 @@ export const fetchWikiEntryList = (params: WikiEntryListParams = {}) => {
         list = list.filter(item => item.entryTitle.toLowerCase().includes(keyword));
       }
 
-      if (params.categoryId !== undefined && params.categoryId !== null && params.categoryId !== '' && params.categoryId !== 'all') {
+      if (
+        params.categoryId !== undefined &&
+        params.categoryId !== null &&
+        params.categoryId !== '' &&
+        params.categoryId !== 'all'
+      ) {
         list = list.filter(item => String(item.categoryId) === String(params.categoryId));
       }
 
@@ -866,7 +876,7 @@ export const fetchWikiEntryList = (params: WikiEntryListParams = {}) => {
 
 /** 获取百科词条详情 */
 export const fetchWikiEntryDetail = (id: string | number) => {
-  return new Promise<WikiEntryItem | null>((resolve) => {
+  return new Promise<WikiEntryItem | null>(resolve => {
     setTimeout(() => {
       const item = generateMockWikiEntries().find(entry => String(entry.id) === String(id)) || null;
       resolve(item);
@@ -876,7 +886,7 @@ export const fetchWikiEntryDetail = (id: string | number) => {
 
 /** 创建百科词条 */
 export const fetchWikiEntryCreate = (data: WikiEntrySaveParams) => {
-  return new Promise<{ code: number; msg: string; data: WikiEntryItem }>((resolve) => {
+  return new Promise<{ code: number; msg: string; data: WikiEntryItem }>(resolve => {
     setTimeout(() => {
       resolve({
         code: 0,
@@ -896,7 +906,7 @@ export const fetchWikiEntryCreate = (data: WikiEntrySaveParams) => {
 
 /** 更新百科词条 */
 export const fetchWikiEntryUpdate = (id: string | number, data: WikiEntrySaveParams) => {
-  return new Promise<{ code: number; msg: string; data: { id: string | number } }>((resolve) => {
+  return new Promise<{ code: number; msg: string; data: { id: string | number } }>(resolve => {
     setTimeout(() => {
       resolve({
         code: 0,
@@ -909,12 +919,30 @@ export const fetchWikiEntryUpdate = (id: string | number, data: WikiEntrySavePar
 
 /** 获取百科版本列表 */
 export const fetchWikiVersionList = (id: string | number) => {
-  return new Promise<WikiVersionItem[]>((resolve) => {
+  return new Promise<WikiVersionItem[]>(resolve => {
     setTimeout(() => {
       resolve([
-        { id: `${id}-v3`, version: 3, changeContent: '补充实践建议', updateTime: '2026-05-20 14:00:00', contributorName: '张三' },
-        { id: `${id}-v2`, version: 2, changeContent: '修正术语说明', updateTime: '2026-05-10 11:20:00', contributorName: '李四' },
-        { id: `${id}-v1`, version: 1, changeContent: '首次创建', updateTime: '2026-04-28 09:00:00', contributorName: '王五' }
+        {
+          id: `${id}-v3`,
+          version: 3,
+          changeContent: '补充实践建议',
+          updateTime: '2026-05-20 14:00:00',
+          contributorName: '张三'
+        },
+        {
+          id: `${id}-v2`,
+          version: 2,
+          changeContent: '修正术语说明',
+          updateTime: '2026-05-10 11:20:00',
+          contributorName: '李四'
+        },
+        {
+          id: `${id}-v1`,
+          version: 1,
+          changeContent: '首次创建',
+          updateTime: '2026-04-28 09:00:00',
+          contributorName: '王五'
+        }
       ]);
     }, 200);
   });
@@ -922,21 +950,21 @@ export const fetchWikiVersionList = (id: string | number) => {
 
 /** 百科点赞 */
 export const fetchWikiEntryLike = (id: string | number) => {
-  return new Promise<{ code: number; msg: string; data: { id: string | number } }>((resolve) => {
+  return new Promise<{ code: number; msg: string; data: { id: string | number } }>(resolve => {
     setTimeout(() => resolve({ code: 0, msg: '点赞成功', data: { id } }), 120);
   });
 };
 
 /** 百科收藏 */
 export const fetchWikiEntryFavorite = (id: string | number) => {
-  return new Promise<{ code: number; msg: string; data: { id: string | number } }>((resolve) => {
+  return new Promise<{ code: number; msg: string; data: { id: string | number } }>(resolve => {
     setTimeout(() => resolve({ code: 0, msg: '收藏成功', data: { id } }), 120);
   });
 };
 
 /** 获取地区列表 */
 export const fetchRegionList = () => {
-  return new Promise<CategoryItem[]>((resolve) => {
+  return new Promise<CategoryItem[]>(resolve => {
     setTimeout(() => {
       resolve([
         { id: 'all', name: '全国', count: 156 },
@@ -962,13 +990,13 @@ export interface LibraryFileListParams {
   pageSize?: number;
   moduleId?: number;
   id?: string;
-  lanmu?: string;   // 栏目ID
-  mold?: string;    // 模型ID
+  lanmu?: string; // 栏目ID
+  mold?: string; // 模型ID
   title?: string;
   keyword?: string;
   managerAuth?: number; // 1=管理员 2=普通用户
-  volumeSort?: boolean;   // 按卷宗排序
-  orderBy?: string;     // 排序:"volume desc"
+  volumeSort?: boolean; // 按卷宗排序
+  orderBy?: string; // 排序:"volume desc"
 }
 
 /** 知识库文件项 */
@@ -1099,11 +1127,13 @@ const generateMockLibraryClasses = (columnId: string): LibraryClassItem[] => {
       { id: 'cls-4-2', columnId: 'col-4', columnName: '模板素材库', name: '报告模板' }
     ]
   };
-  return map[columnId] || [
-    { id: `${columnId}-1`, columnId, columnName: '分类', name: '分类A' },
-    { id: `${columnId}-2`, columnId, columnName: '分类', name: '分类B' },
-    { id: `${columnId}-3`, columnId, columnName: '分类', name: '分类C' }
-  ];
+  return (
+    map[columnId] || [
+      { id: `${columnId}-1`, columnId, columnName: '分类', name: '分类A' },
+      { id: `${columnId}-2`, columnId, columnName: '分类', name: '分类B' },
+      { id: `${columnId}-3`, columnId, columnName: '分类', name: '分类C' }
+    ]
+  );
 };
 
 /** Mock文件数据 */
@@ -1193,7 +1223,7 @@ const generateMockFolderTree = (): any => {
 
 /** 获取知识库栏目列表 */
 export const fetchLibraryColumns = (moduleId: number = 7, managerAuth?: number) => {
-  return new Promise<LibraryColumn[]>((resolve) => {
+  return new Promise<LibraryColumn[]>(resolve => {
     setTimeout(() => {
       let cols = generateMockLibraryColumns();
       if (managerAuth) cols = cols.filter(c => c.managerAuth === managerAuth);
@@ -1204,14 +1234,14 @@ export const fetchLibraryColumns = (moduleId: number = 7, managerAuth?: number) 
 
 /** 获取知识库分类列表 */
 export const fetchLibraryClasses = (moduleId: number = 7, columnId: string) => {
-  return new Promise<LibraryClassItem[]>((resolve) => {
+  return new Promise<LibraryClassItem[]>(resolve => {
     setTimeout(() => resolve(generateMockLibraryClasses(columnId)), 200);
   });
 };
 
 /** 获取知识库文件列表 */
 export const fetchLibraryFileList = (params: LibraryFileListParams = {}) => {
-  return new Promise<LibraryFileListResponse>((resolve) => {
+  return new Promise<LibraryFileListResponse>(resolve => {
     setTimeout(() => {
       const files = generateMockLibraryFiles(params);
       const user = params.managerAuth === 1 ? generateMockLibraryUser() : undefined;
@@ -1222,14 +1252,14 @@ export const fetchLibraryFileList = (params: LibraryFileListParams = {}) => {
 
 /** 获取知识库用户信息 */
 export const fetchLibraryUserInfo = () => {
-  return new Promise<LibraryUserInfo>((resolve) => {
+  return new Promise<LibraryUserInfo>(resolve => {
     setTimeout(() => resolve(generateMockLibraryUser()), 200);
   });
 };
 
 /** 获取热门搜索词 */
 export const fetchLibrarySearchHot = (params: LibrarySearchHotParams = {}) => {
-  return new Promise<string[]>((resolve) => {
+  return new Promise<string[]>(resolve => {
     setTimeout(() => {
       resolve(['Java', 'Spring', 'Vue', '数据库优化', 'Python', 'Docker', 'K8s']);
     }, 200);
@@ -1238,14 +1268,14 @@ export const fetchLibrarySearchHot = (params: LibrarySearchHotParams = {}) => {
 
 /** 获取文件夹目录树 */
 export const fetchLibraryFolderTree = () => {
-  return new Promise<LibraryFolderNode[]>((resolve) => {
+  return new Promise<LibraryFolderNode[]>(resolve => {
     setTimeout(() => resolve(generateMockFolderTree()), 200);
   });
 };
 
 /** 获取文件夹子节点 */
 export const fetchLibraryFolderChildren = (fileId: string) => {
-  return new Promise<LibraryFolderNode[]>((resolve) => {
+  return new Promise<LibraryFolderNode[]>(resolve => {
     setTimeout(() => {
       resolve([
         { id: `child-${fileId}-1`, fileShowName: '子文件夹A', fileType: 'folder', children: [] },
@@ -1257,28 +1287,28 @@ export const fetchLibraryFolderChildren = (fileId: string) => {
 
 /** 创建知识库文档 */
 export const createLibraryDoc = (params: CreateLibraryDocParams) => {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => resolve({ code: 0, msg: '创建成功', data: { id: `new-doc-${Date.now()}` } }), 500);
   });
 };
 
 /** 增加阅读数 */
 export const incrementLibraryReadCount = (fileId: string | number) => {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => resolve({ code: 0, msg: '更新成功' }), 100);
   });
 };
 
 /** 增加下载数 */
 export const incrementLibraryDownloadCount = (fileId: string | number) => {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => resolve({ code: 0, msg: '更新成功' }), 100);
   });
 };
 
 /** 获取知识库排行榜 */
 export const fetchLibraryRanking = (type: 'hot' | 'week' | 'month' = 'hot') => {
-  return new Promise<LibraryFileItem[]>((resolve) => {
+  return new Promise<LibraryFileItem[]>(resolve => {
     setTimeout(() => {
       const files = generateMockLibraryFiles({ pageSize: 10 });
       files.forEach((f, i) => {
@@ -1449,7 +1479,22 @@ const generateMockQuestionList = (params: AnswerQuestionListParams): { list: Ans
     { id: 'data', name: '数据管理' }
   ];
 
-  const allTags = ['JavaScript', 'Vue', 'React', 'TypeScript', 'Node.js', 'Java', 'Spring Boot', 'Python', 'Docker', 'K8s', '数字化转型', '最佳实践', 'Redis', 'MySQL'];
+  const allTags = [
+    'JavaScript',
+    'Vue',
+    'React',
+    'TypeScript',
+    'Node.js',
+    'Java',
+    'Spring Boot',
+    'Python',
+    'Docker',
+    'K8s',
+    '数字化转型',
+    '最佳实践',
+    'Redis',
+    'MySQL'
+  ];
 
   for (let i = 0; i < pageSize; i++) {
     const index = (pageNo - 1) * pageSize + i;
@@ -1465,7 +1510,7 @@ const generateMockQuestionList = (params: AnswerQuestionListParams): { list: Ans
       categoryName: category.name,
       categoryId: category.id,
       tags: questionTags,
-      rewardPoints: index % 3 === 0 ? (index % 5 + 1) * 10 : 0,
+      rewardPoints: index % 3 === 0 ? ((index % 5) + 1) * 10 : 0,
       userName: ['张三', '李四', '王五', '赵六'][index % 4],
       userPhoto: '',
       readCount: Math.floor(Math.random() * 5000) + 100,
@@ -1517,16 +1562,96 @@ const generateMockAnswerList = (params: AnswerListParams): { list: AnswerItem[];
 /** Mock用户排行数据 */
 const generateMockUserRanking = (): AnswerRankingItem[] => {
   const users: AnswerRankingItem[] = [
-    { id: 'u1', type: 'user', userName: '用户A', userPhoto: '', answerCount: 256, acceptedCount: 198, acceptedRate: 77 },
-    { id: 'u2', type: 'user', userName: '资深开发C', userPhoto: '', answerCount: 189, acceptedCount: 145, acceptedRate: 77 },
-    { id: 'u3', type: 'user', userName: '架构师D', userPhoto: '', answerCount: 145, acceptedCount: 102, acceptedRate: 70 },
-    { id: 'u4', type: 'user', userName: '技术专家B', userPhoto: '', answerCount: 120, acceptedCount: 85, acceptedRate: 71 },
-    { id: 'u5', type: 'user', userName: '运维工程师', userPhoto: '', answerCount: 98, acceptedCount: 78, acceptedRate: 80 },
-    { id: 'u6', type: 'user', userName: '前端开发者', userPhoto: '', answerCount: 89, acceptedCount: 65, acceptedRate: 73 },
-    { id: 'u7', type: 'user', userName: '后端工程师', userPhoto: '', answerCount: 76, acceptedCount: 52, acceptedRate: 68 },
-    { id: 'u8', type: 'user', userName: '数据库管理员', userPhoto: '', answerCount: 65, acceptedCount: 45, acceptedRate: 69 },
-    { id: 'u9', type: 'user', userName: 'DevOps工程师', userPhoto: '', answerCount: 54, acceptedCount: 38, acceptedRate: 70 },
-    { id: 'u10', type: 'user', userName: '产品经理', userPhoto: '', answerCount: 45, acceptedCount: 32, acceptedRate: 71 }
+    {
+      id: 'u1',
+      type: 'user',
+      userName: '用户A',
+      userPhoto: '',
+      answerCount: 256,
+      acceptedCount: 198,
+      acceptedRate: 77
+    },
+    {
+      id: 'u2',
+      type: 'user',
+      userName: '资深开发C',
+      userPhoto: '',
+      answerCount: 189,
+      acceptedCount: 145,
+      acceptedRate: 77
+    },
+    {
+      id: 'u3',
+      type: 'user',
+      userName: '架构师D',
+      userPhoto: '',
+      answerCount: 145,
+      acceptedCount: 102,
+      acceptedRate: 70
+    },
+    {
+      id: 'u4',
+      type: 'user',
+      userName: '技术专家B',
+      userPhoto: '',
+      answerCount: 120,
+      acceptedCount: 85,
+      acceptedRate: 71
+    },
+    {
+      id: 'u5',
+      type: 'user',
+      userName: '运维工程师',
+      userPhoto: '',
+      answerCount: 98,
+      acceptedCount: 78,
+      acceptedRate: 80
+    },
+    {
+      id: 'u6',
+      type: 'user',
+      userName: '前端开发者',
+      userPhoto: '',
+      answerCount: 89,
+      acceptedCount: 65,
+      acceptedRate: 73
+    },
+    {
+      id: 'u7',
+      type: 'user',
+      userName: '后端工程师',
+      userPhoto: '',
+      answerCount: 76,
+      acceptedCount: 52,
+      acceptedRate: 68
+    },
+    {
+      id: 'u8',
+      type: 'user',
+      userName: '数据库管理员',
+      userPhoto: '',
+      answerCount: 65,
+      acceptedCount: 45,
+      acceptedRate: 69
+    },
+    {
+      id: 'u9',
+      type: 'user',
+      userName: 'DevOps工程师',
+      userPhoto: '',
+      answerCount: 54,
+      acceptedCount: 38,
+      acceptedRate: 70
+    },
+    {
+      id: 'u10',
+      type: 'user',
+      userName: '产品经理',
+      userPhoto: '',
+      answerCount: 45,
+      acceptedCount: 32,
+      acceptedRate: 71
+    }
   ];
   return users;
 };
@@ -1534,16 +1659,86 @@ const generateMockUserRanking = (): AnswerRankingItem[] => {
 /** Mock问题排行数据 */
 const generateMockQuestionRanking = (): AnswerRankingItem[] => {
   const questions: AnswerRankingItem[] = [
-    { id: 'q1', type: 'question', questionTitle: 'Flowable流程引擎如何实现动态表单处理', answerCount: 15, readCount: 2560, accepted: true },
-    { id: 'q2', type: 'question', questionTitle: 'PostgreSQL 数据库索引优化与实践', answerCount: 12, readCount: 1890, accepted: true },
-    { id: 'q3', type: 'question', questionTitle: 'Vue3 组件库开发实战经验分享', answerCount: 10, readCount: 1560, accepted: false },
-    { id: 'q4', type: 'question', questionTitle: 'Spring Boot 微服务架构设计问题', answerCount: 8, readCount: 1230, accepted: true },
-    { id: 'q5', type: 'question', questionTitle: 'Docker 容器网络配置详解', answerCount: 7, readCount: 980, accepted: false },
-    { id: 'q6', type: 'question', questionTitle: 'Kubernetes Pod 调度策略分析', answerCount: 6, readCount: 860, accepted: true },
-    { id: 'q7', type: 'question', questionTitle: 'React Hooks 使用最佳实践', answerCount: 5, readCount: 720, accepted: false },
-    { id: 'q8', type: 'question', questionTitle: 'TypeScript 类型体操技巧分享', answerCount: 4, readCount: 650, accepted: true },
-    { id: 'q9', type: 'question', questionTitle: '企业数字化转型解决方案', answerCount: 4, readCount: 580, accepted: false },
-    { id: 'q10', type: 'question', questionTitle: 'Redis 缓存穿透与雪崩处理', answerCount: 3, readCount: 490, accepted: true }
+    {
+      id: 'q1',
+      type: 'question',
+      questionTitle: 'Flowable流程引擎如何实现动态表单处理',
+      answerCount: 15,
+      readCount: 2560,
+      accepted: true
+    },
+    {
+      id: 'q2',
+      type: 'question',
+      questionTitle: 'PostgreSQL 数据库索引优化与实践',
+      answerCount: 12,
+      readCount: 1890,
+      accepted: true
+    },
+    {
+      id: 'q3',
+      type: 'question',
+      questionTitle: 'Vue3 组件库开发实战经验分享',
+      answerCount: 10,
+      readCount: 1560,
+      accepted: false
+    },
+    {
+      id: 'q4',
+      type: 'question',
+      questionTitle: 'Spring Boot 微服务架构设计问题',
+      answerCount: 8,
+      readCount: 1230,
+      accepted: true
+    },
+    {
+      id: 'q5',
+      type: 'question',
+      questionTitle: 'Docker 容器网络配置详解',
+      answerCount: 7,
+      readCount: 980,
+      accepted: false
+    },
+    {
+      id: 'q6',
+      type: 'question',
+      questionTitle: 'Kubernetes Pod 调度策略分析',
+      answerCount: 6,
+      readCount: 860,
+      accepted: true
+    },
+    {
+      id: 'q7',
+      type: 'question',
+      questionTitle: 'React Hooks 使用最佳实践',
+      answerCount: 5,
+      readCount: 720,
+      accepted: false
+    },
+    {
+      id: 'q8',
+      type: 'question',
+      questionTitle: 'TypeScript 类型体操技巧分享',
+      answerCount: 4,
+      readCount: 650,
+      accepted: true
+    },
+    {
+      id: 'q9',
+      type: 'question',
+      questionTitle: '企业数字化转型解决方案',
+      answerCount: 4,
+      readCount: 580,
+      accepted: false
+    },
+    {
+      id: 'q10',
+      type: 'question',
+      questionTitle: 'Redis 缓存穿透与雪崩处理',
+      answerCount: 3,
+      readCount: 490,
+      accepted: true
+    }
   ];
   return questions;
 };
@@ -1552,7 +1747,7 @@ const generateMockQuestionRanking = (): AnswerRankingItem[] => {
 
 /** 获取问答统计 */
 export const fetchAnswerStats = () => {
-  return new Promise<AnswerStats>((resolve) => {
+  return new Promise<AnswerStats>(resolve => {
     setTimeout(() => {
       resolve({
         questionCount: 1568,
@@ -1567,7 +1762,7 @@ export const fetchAnswerStats = () => {
 
 /** 获取问答问题列表 */
 export const fetchAnswerQuestionList = (params: AnswerQuestionListParams = {}) => {
-  return new Promise<PageResult<AnswerQuestion>>((resolve) => {
+  return new Promise<PageResult<AnswerQuestion>>(resolve => {
     setTimeout(() => {
       const result = generateMockQuestionList(params);
       const pageNo = params.pageNo || 1;
@@ -1586,12 +1781,13 @@ export const fetchAnswerQuestionList = (params: AnswerQuestionListParams = {}) =
 
 /** 获取问答问题详情 */
 export const fetchAnswerQuestionDetail = (id: string | number) => {
-  return new Promise<AnswerQuestion>((resolve) => {
+  return new Promise<AnswerQuestion>(resolve => {
     setTimeout(() => {
       resolve({
         id,
         questionTitle: 'Flowable流程引擎如何实现动态表单处理',
-        questionContent: '<p>请教一下关于Flowable流程引擎中动态表单处理的实现方式。具体需求是：根据不同的流程节点，动态渲染不同的表单字段。</p>',
+        questionContent:
+          '<p>请教一下关于Flowable流程引擎中动态表单处理的实现方式。具体需求是：根据不同的流程节点，动态渲染不同的表单字段。</p>',
         categoryName: 'IT技术',
         categoryId: 'it',
         tags: ['Flowable', 'BPMN', 'Java'],
@@ -1610,7 +1806,7 @@ export const fetchAnswerQuestionDetail = (id: string | number) => {
 
 /** 创建问答问题 */
 export const createAnswerQuestion = (data: CreateQuestionParams) => {
-  return new Promise<{ id: string | number }>((resolve) => {
+  return new Promise<{ id: string | number }>(resolve => {
     setTimeout(() => {
       resolve({ id: `q_${Date.now()}` });
     }, 500);
@@ -1619,7 +1815,7 @@ export const createAnswerQuestion = (data: CreateQuestionParams) => {
 
 /** 更新问答问题 */
 export const updateAnswerQuestion = (id: string | number, data: Partial<CreateQuestionParams>) => {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve({ code: 0, msg: '更新成功' });
     }, 300);
@@ -1628,7 +1824,7 @@ export const updateAnswerQuestion = (id: string | number, data: Partial<CreateQu
 
 /** 删除问答问题 */
 export const deleteAnswerQuestion = (id: string | number) => {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve({ code: 0, msg: '删除成功' });
     }, 300);
@@ -1637,7 +1833,7 @@ export const deleteAnswerQuestion = (id: string | number) => {
 
 /** 获取问答回答列表 */
 export const fetchAnswerList = (params: AnswerListParams) => {
-  return new Promise<{ list: AnswerItem[]; total: number }>((resolve) => {
+  return new Promise<{ list: AnswerItem[]; total: number }>(resolve => {
     setTimeout(() => {
       resolve(generateMockAnswerList(params));
     }, 300);
@@ -1646,7 +1842,7 @@ export const fetchAnswerList = (params: AnswerListParams) => {
 
 /** 创建问答回答 */
 export const createAnswer = (data: CreateAnswerParams) => {
-  return new Promise<{ id: string | number }>((resolve) => {
+  return new Promise<{ id: string | number }>(resolve => {
     setTimeout(() => {
       resolve({ id: `a_${Date.now()}` });
     }, 500);
@@ -1655,7 +1851,7 @@ export const createAnswer = (data: CreateAnswerParams) => {
 
 /** 更新问答回答 */
 export const updateAnswer = (id: string | number, data: { content: string }) => {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve({ code: 0, msg: '更新成功' });
     }, 300);
@@ -1664,7 +1860,7 @@ export const updateAnswer = (id: string | number, data: { content: string }) => 
 
 /** 删除问答回答 */
 export const deleteAnswer = (id: string | number) => {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve({ code: 0, msg: '删除成功' });
     }, 300);
@@ -1673,7 +1869,7 @@ export const deleteAnswer = (id: string | number) => {
 
 /** 采纳问答回答 */
 export const acceptAnswer = (answerId: string | number) => {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve({ code: 0, msg: '已采纳回答' });
     }, 300);
@@ -1682,7 +1878,7 @@ export const acceptAnswer = (answerId: string | number) => {
 
 /** 点赞问答回答 */
 export const likeAnswer = (answerId: string | number) => {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve({ code: 0, msg: '点赞成功' });
     }, 200);
@@ -1691,7 +1887,7 @@ export const likeAnswer = (answerId: string | number) => {
 
 /** 点踩问答回答 */
 export const dislikeAnswer = (answerId: string | number) => {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve({ code: 0, msg: '已点踩' });
     }, 200);
@@ -1700,7 +1896,7 @@ export const dislikeAnswer = (answerId: string | number) => {
 
 /** 收藏问答回答 */
 export const favoriteAnswer = (answerId: string | number) => {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve({ code: 0, msg: '已收藏' });
     }, 200);
@@ -1709,7 +1905,7 @@ export const favoriteAnswer = (answerId: string | number) => {
 
 /** 收藏问答问题 */
 export const favoriteQuestion = (questionId: string | number) => {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve({ code: 0, msg: '已收藏' });
     }, 200);
@@ -1718,7 +1914,7 @@ export const favoriteQuestion = (questionId: string | number) => {
 
 /** 关注问答问题 */
 export const followQuestion = (questionId: string | number) => {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve({ code: 0, msg: '已关注' });
     }, 200);
@@ -1727,7 +1923,7 @@ export const followQuestion = (questionId: string | number) => {
 
 /** 关注问答用户 */
 export const followUser = (userId: string | number) => {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve({ code: 0, msg: '已关注' });
     }, 200);
@@ -1736,7 +1932,7 @@ export const followUser = (userId: string | number) => {
 
 /** 获取问题排行榜 */
 export const fetchQuestionRanking = (type: 'hot' | 'new' = 'hot', limit: number = 10) => {
-  return new Promise<AnswerRankingItem[]>((resolve) => {
+  return new Promise<AnswerRankingItem[]>(resolve => {
     setTimeout(() => {
       const list = generateMockQuestionRanking();
       resolve(list.slice(0, limit));
@@ -1746,7 +1942,7 @@ export const fetchQuestionRanking = (type: 'hot' | 'new' = 'hot', limit: number 
 
 /** 获取用户排行榜 */
 export const fetchUserRanking = (type: 'accepted' | 'answers' | 'likes' = 'accepted', limit: number = 10) => {
-  return new Promise<AnswerRankingItem[]>((resolve) => {
+  return new Promise<AnswerRankingItem[]>(resolve => {
     setTimeout(() => {
       const list = generateMockUserRanking();
       if (type === 'answers') {
@@ -1761,7 +1957,7 @@ export const fetchUserRanking = (type: 'accepted' | 'answers' | 'likes' = 'accep
 
 /** 获取热门标签 */
 export const fetchAnswerHotTags = (limit: number = 20) => {
-  return new Promise<AnswerTag[]>((resolve) => {
+  return new Promise<AnswerTag[]>(resolve => {
     setTimeout(() => {
       const tags: AnswerTag[] = [
         { id: 1, name: 'JavaScript', count: 256 },
@@ -1787,24 +1983,26 @@ export const fetchAnswerHotTags = (limit: number = 20) => {
 
 /** 获取问答达人 */
 export const fetchAnswerExperts = (limit: number = 10) => {
-  return new Promise<AnswerUser[]>((resolve) => {
+  return new Promise<AnswerUser[]>(resolve => {
     setTimeout(() => {
       const users = generateMockUserRanking();
-      resolve(users.slice(0, limit).map(u => ({
-        id: u.id,
-        userName: u.userName || '匿名用户',
-        userPhoto: u.userPhoto,
-        answerCount: u.answerCount,
-        acceptedCount: u.acceptedCount,
-        acceptedRate: u.acceptedRate
-      })));
+      resolve(
+        users.slice(0, limit).map(u => ({
+          id: u.id,
+          userName: u.userName || '匿名用户',
+          userPhoto: u.userPhoto,
+          answerCount: u.answerCount,
+          acceptedCount: u.acceptedCount,
+          acceptedRate: u.acceptedRate
+        }))
+      );
     }, 200);
   });
 };
 
 /** 获取问答分类列表 */
 export const fetchAnswerCategoryList = () => {
-  return new Promise<AnswerTag[]>((resolve) => {
+  return new Promise<AnswerTag[]>(resolve => {
     setTimeout(() => {
       resolve([
         { id: 1, name: '前端开发', count: 120 },
@@ -1837,7 +2035,7 @@ export const fetchAnswerQuestionLike = (questionId: string | number) => {
 
 /** 获取我的问答问题列表 */
 export const fetchMyAnswerQuestions = (params: AnswerQuestionListParams) => {
-  return new Promise<{ list: AnswerQuestion[]; total: number }>((resolve) => {
+  return new Promise<{ list: AnswerQuestion[]; total: number }>(resolve => {
     setTimeout(() => {
       const result = generateMockQuestionList(params);
       resolve(result);
@@ -1847,7 +2045,7 @@ export const fetchMyAnswerQuestions = (params: AnswerQuestionListParams) => {
 
 /** 获取我的问答回答列表 */
 export const fetchMyAnswers = (params: AnswerListParams) => {
-  return new Promise<{ list: AnswerItem[]; total: number }>((resolve) => {
+  return new Promise<{ list: AnswerItem[]; total: number }>(resolve => {
     setTimeout(() => {
       const result = generateMockAnswerList(params);
       resolve(result);

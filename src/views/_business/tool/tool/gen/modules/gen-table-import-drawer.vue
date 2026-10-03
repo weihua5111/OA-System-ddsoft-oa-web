@@ -6,6 +6,8 @@ import { defaultTransform, useNaivePaginatedTable, useTableOperate } from '@/hoo
 import { $t } from '@/locales';
 import GenTableDbSearch from './gen-table-db-search.vue';
 
+const emit = defineEmits<Emits>();
+
 defineOptions({
   name: 'GenTableImportDrawer'
 });
@@ -17,8 +19,6 @@ const visible = defineModel<boolean>('visible', {
 interface Emits {
   (e: 'submitted'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const appStore = useAppStore();
 

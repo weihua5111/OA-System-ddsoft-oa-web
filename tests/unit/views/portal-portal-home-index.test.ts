@@ -2,8 +2,8 @@
  * 门户首页 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PortalHomeIndex from '@/views/portal/portal-home/index.vue';
 
 vi.mock('@/service/api/portal', () => ({
@@ -48,7 +48,7 @@ describe('PortalHomeIndex - 数据加载', () => {
     };
     const { fetchPortalData } = await import('@/service/api/portal');
     fetchPortalData.mockResolvedValue({ data: mockData });
-    
+
     const wrapper = mount(PortalHomeIndex, {
       global: { stubs: { 'n-layout': true, 'n-layout-content': true, 'n-grid': true, 'n-gi': true } }
     });
@@ -59,7 +59,7 @@ describe('PortalHomeIndex - 数据加载', () => {
   it('应该处理加载错误', async () => {
     const { fetchPortalData } = await import('@/service/api/portal');
     fetchPortalData.mockRejectedValue(new Error('加载失败'));
-    
+
     const wrapper = mount(PortalHomeIndex, {
       global: { stubs: { 'n-layout': true, 'n-layout-content': true, 'n-grid': true, 'n-gi': true } }
     });
@@ -71,11 +71,14 @@ describe('PortalHomeIndex - 数据加载', () => {
 describe('PortalHomeIndex - 面板渲染', () => {
   it('应该正确渲染面板列表', async () => {
     const mockData = {
-      panels: [{ id: 1, type: 'card' }, { id: 2, type: 'chart' }]
+      panels: [
+        { id: 1, type: 'card' },
+        { id: 2, type: 'chart' }
+      ]
     };
     const { fetchPortalData } = await import('@/service/api/portal');
     fetchPortalData.mockResolvedValue({ data: mockData });
-    
+
     const wrapper = mount(PortalHomeIndex, {
       global: { stubs: { 'n-layout': true, 'n-layout-content': true, 'n-grid': true, 'n-gi': true } }
     });
@@ -109,7 +112,7 @@ describe('PortalHomeIndex - 错误处理', () => {
   it('应该处理刷新失败', async () => {
     const { fetchPortalData } = await import('@/service/api/portal');
     fetchPortalData.mockRejectedValue(new Error('刷新失败'));
-    
+
     const wrapper = mount(PortalHomeIndex, {
       global: { stubs: { 'n-layout': true, 'n-layout-content': true, 'n-grid': true, 'n-gi': true } }
     });

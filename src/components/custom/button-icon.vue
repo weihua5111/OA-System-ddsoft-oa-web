@@ -1,8 +1,21 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { type VNode, computed, useAttrs } from 'vue';
 import type { ButtonProps, PopoverPlacement } from 'naive-ui';
-
 import { twMerge } from 'tailwind-merge';
+
+const props = withDefaults(defineProps<Props>(), {
+  class: '',
+  showPopconfirmIcon: true,
+  icon: '',
+  localIcon: '',
+  tooltipContent: '',
+  tooltipPlacement: 'bottom',
+  popconfirmContent: '',
+  zIndex: 98,
+  quaternary: true
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'ButtonIcon',
@@ -22,23 +35,9 @@ interface Props {
   [key: string]: any;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  class: '',
-  showPopconfirmIcon: true,
-  icon: '',
-  localIcon: '',
-  tooltipContent: '',
-  tooltipPlacement: 'bottom',
-  popconfirmContent: '',
-  zIndex: 98,
-  quaternary: true
-});
-
 interface Emits {
   (e: 'positiveClick'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const DEFAULT_CLASS = 'h-[36px] text-icon';
 
@@ -60,12 +59,7 @@ const hasPopconfirm = computed(() => Boolean(props.popconfirmContent));
   <!-- 按钮 + Tooltip（无 Popconfirm） -->
   <NTooltip v-if="hasTooltip && !hasPopconfirm" :placement="tooltipPlacement" :z-index="zIndex">
     <template #trigger>
-      <NButton
-        :quaternary="quaternary"
-        :class="twMerge(DEFAULT_CLASS, props.class)"
-        :focusable="false"
-        v-bind="attrs"
-      >
+      <NButton :quaternary="quaternary" :class="twMerge(DEFAULT_CLASS, props.class)" :focusable="false" v-bind="attrs">
         <div class="flex-center gap-8px">
           <slot>
             <SvgIcon v-if="icon" :icon="icon" />
@@ -84,12 +78,7 @@ const hasPopconfirm = computed(() => Boolean(props.popconfirmContent));
     @positive-click="handlePositiveClick"
   >
     <template #trigger>
-      <NButton
-        :quaternary="quaternary"
-        :class="twMerge(DEFAULT_CLASS, props.class)"
-        :focusable="false"
-        v-bind="attrs"
-      >
+      <NButton :quaternary="quaternary" :class="twMerge(DEFAULT_CLASS, props.class)" :focusable="false" v-bind="attrs">
         <div class="flex-center gap-8px">
           <slot>
             <SvgIcon v-if="icon" :icon="icon" />
@@ -109,12 +98,7 @@ const hasPopconfirm = computed(() => Boolean(props.popconfirmContent));
     @positive-click="handlePositiveClick"
   >
     <template #trigger>
-      <NButton
-        :quaternary="quaternary"
-        :class="twMerge(DEFAULT_CLASS, props.class)"
-        :focusable="false"
-        v-bind="attrs"
-      >
+      <NButton :quaternary="quaternary" :class="twMerge(DEFAULT_CLASS, props.class)" :focusable="false" v-bind="attrs">
         <div class="flex-center gap-8px">
           <slot>
             <SvgIcon v-if="icon" :icon="icon" />

@@ -4,18 +4,18 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('vue-router', () => ({
   useRouter: vi.fn(() => ({
-    back: vi.fn(),
-  })),
+    back: vi.fn()
+  }))
 }));
 
 const routes = [
   { path: '/401', name: '401', component: { template: '<div>401</div>' } },
-  { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
+  { path: '/', name: 'home', component: { template: '<div>Home</div>' } }
 ];
 
 describe('Design Error 401 - 页面加载测试', () => {
@@ -34,8 +34,7 @@ describe('Design Error 401 - 页面加载测试', () => {
   });
 
   it('应正确设置错误图片URL', async () => {
-    const ewizardClap =
-      'https://wpimg.wallstcn.com/007ef517-bafd-4066-aae4-6883632d9646';
+    const ewizardClap = 'https://wpimg.wallstcn.com/007ef517-bafd-4066-aae4-6883632d9646';
 
     expect(ewizardClap).toContain('wallstcn.com');
     expect(ewizardClap.startsWith('https://')).toBe(true);

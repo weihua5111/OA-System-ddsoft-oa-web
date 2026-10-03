@@ -4,25 +4,11 @@
  * FlowEngine - 合同管理模块
  * 功能：电子签章、签名确认
  */
-import { ref, computed } from 'vue';
-
-function formatNumber(value: number | undefined | null): string {
-  if (value === undefined || value === null) return '-';
-  return value.toLocaleString(getLocale());
-}
-
-const currentDateTime = computed(() => new Date().toLocaleString(getLocale()));
-import { NModal, NCard, NButton, NIcon, NSpace, NAlert, NSpin, useMessage, useDialog } from 'naive-ui';
-
-import {
-  CheckmarkOutline,
-  DocumentTextOutline,
-  TimeOutline
-} from '@vicons/ionicons5';;;
+import { computed, ref } from 'vue';
+import { NAlert, NButton, NCard, NIcon, NModal, NSpace, NSpin, useDialog, useMessage } from 'naive-ui';
+import { CheckmarkOutline, DocumentTextOutline, TimeOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 import SignatureUpload from './SignatureUpload.vue';
-
-defineOptions({ name: 'ContractSignModal' });
 
 const props = defineProps<{
   visible: boolean;
@@ -37,6 +23,15 @@ const emit = defineEmits<{
   (e: 'cancel'): void;
 }>();
 
+function formatNumber(value: number | undefined | null): string {
+  if (value === undefined || value === null) return '-';
+  return value.toLocaleString(getLocale());
+}
+
+const currentDateTime = computed(() => new Date().toLocaleString(getLocale()));
+
+defineOptions({ name: 'ContractSignModal' });
+
 const message = useMessage();
 const dialog = useDialog();
 
@@ -45,7 +40,7 @@ const signing = ref(false);
 const signature = ref('');
 
 // 是否已签名
-const hasSigned = computed(() => !!signature.value);
+const hasSigned = computed(() => Boolean(signature.value));
 
 // 签署确认
 async function handleSign() {
@@ -106,7 +101,7 @@ function handleCancel() {
     style="width: 500px"
     :mask-closable="false"
     :bordered="false"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="val => emit('update:visible', val)"
   >
     <NCard :bordered="false" class="sign-card">
       <!-- 合同信息 -->
@@ -147,12 +142,7 @@ function handleCancel() {
     <template #footer>
       <NSpace justify="end">
         <NButton @click="handleCancel">取消</NButton>
-        <NButton
-          type="primary"
-          :loading="signing"
-          :disabled="!signature"
-          @click="handleSign"
-        >
+        <NButton type="primary" :loading="signing" :disabled="!signature" @click="handleSign">
           <template #icon>
             <NIcon aria-hidden="true"><CheckmarkOutline /></NIcon>
           </template>

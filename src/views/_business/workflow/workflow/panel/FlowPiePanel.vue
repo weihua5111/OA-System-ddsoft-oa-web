@@ -13,13 +13,12 @@
  * ```
  */
 import { defineOptions } from 'vue';
-import { ref, onMounted, reactive } from 'vue';
-import { NSpin, NGrid, NGi, NCard } from 'naive-ui';
-
-import Icon from '@/components/common/Icon.vue';
+import { onMounted, reactive, ref } from 'vue';
+import { NCard, NGi, NGrid, NSpin } from 'naive-ui';
+import { fetchHistogramNum, fetchPieChartNum } from '@/service/api/workflow';
+import type { PanelBarItem, PanelPieItem } from '@/service/api/workflow/types';
 import { useEcharts } from '@/hooks/common/echarts';
-import { fetchPieChartNum, fetchHistogramNum } from '@/service/api/workflow';
-import type { PanelPieItem, PanelBarItem } from '@/service/api/workflow/types';
+import Icon from '@/components/common/Icon.vue';
 
 defineOptions({ name: 'FlowPiePanel' });
 

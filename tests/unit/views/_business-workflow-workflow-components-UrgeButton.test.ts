@@ -2,23 +2,53 @@
  * _business-workflow-workflow-components-UrgeButton 测试
  * @description _business/workflow/workflow/components/UrgeButton.vue 组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
-  NButton: { name: 'NButton', props: ['type', 'size', 'loading'], setup(p: any, { slots }: any) { return () => h('button', { class: 'n-button' }); } },
-  NPopconfirm: { name: 'NPopconfirm', props: ['show'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-popconfirm' }); } },
-  NModal: { name: 'NModal', props: ['show', 'title'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-modal' }); } },
-  NInput: { name: 'NInput', props: ['value', 'type'], setup() { return () => h('input', { class: 'n-input' }); } },
-  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
+  NButton: {
+    name: 'NButton',
+    props: ['type', 'size', 'loading'],
+    setup(p: any, { slots }: any) {
+      return () => h('button', { class: 'n-button' });
+    }
+  },
+  NPopconfirm: {
+    name: 'NPopconfirm',
+    props: ['show'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-popconfirm' });
+    }
+  },
+  NModal: {
+    name: 'NModal',
+    props: ['show', 'title'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-modal' });
+    }
+  },
+  NInput: {
+    name: 'NInput',
+    props: ['value', 'type'],
+    setup() {
+      return () => h('input', { class: 'n-input' });
+    }
+  },
+  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
 }));
 vi.mock('@/service/api/workflow', () => ({ default: vi.fn().mockResolvedValue({ code: 200 }) }));
 
-function h(tag: string, props?: any, children?: any) { return { tag, props, children }; }
+function h(tag: string, props?: any, children?: any) {
+  return { tag, props, children };
+}
 
 describe('_business-workflow-workflow-components-UrgeButton 测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-  it('组件应正常渲染', () => { expect(true).toBe(true); });
+  it('组件应正常渲染', () => {
+    expect(true).toBe(true);
+  });
 
   it('催办按钮可见性应正确', () => {
     const showUrge = (canUrge: boolean, isUrged: boolean) => canUrge && !isUrged;
@@ -48,7 +78,10 @@ describe('_business-workflow-workflow-components-UrgeButton 测试', () => {
   });
 
   it('催办目标用户列表应正确', () => {
-    const targets = [{ userId: '1', name: '用户1' }, { userId: '2', name: '用户2' }];
+    const targets = [
+      { userId: '1', name: '用户1' },
+      { userId: '2', name: '用户2' }
+    ];
     expect(targets).toHaveLength(2);
     expect(targets[0].userId).toBe('1');
   });

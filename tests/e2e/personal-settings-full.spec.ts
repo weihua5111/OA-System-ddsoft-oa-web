@@ -2,38 +2,54 @@
  * 个人设置 E2E 测试
  * @description 测试用户中心、个人设置、通知和个人通知功能
  */
-import { test, expect, Page } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS } from './utils/test-helpers';
-import { waitForLoadingSpinner, waitForModalOpen, waitForModalClose, waitForNotification } from './utils/wait-helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
+import { waitForLoadingSpinner, waitForModalClose, waitForModalOpen, waitForNotification } from './utils/wait-helpers';
 
 /** 页面对象：用户中心 */
 class UserCenterPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/user-center'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/user-center');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：个人设置 */
 class PersonalSettingPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/personal-setting'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/personal-setting');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：个人设置(备用路由) */
 class PersonalSettingAltPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/personal/setting'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/personal/setting');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：通知 */
 class NotificationsPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/notifications'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/notifications');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：个人通知 */
 class PersonalNotificationsPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/personal/notifications'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/personal/notifications');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 test.describe('个人设置测试', () => {
@@ -54,7 +70,11 @@ test.describe('个人设置测试', () => {
       await page.goto('/user-center');
       await waitForLoadingSpinner(page);
       const avatarSelector = '.n-avatar, [class*="avatar"], [class*="user-avatar"]';
-      const isAvatarVisible = await page.locator(avatarSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isAvatarVisible = await page
+        .locator(avatarSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isAvatarVisible).toBeTruthy();
     });
 
@@ -74,7 +94,11 @@ test.describe('个人设置测试', () => {
       await page.goto('/user-center');
       await waitForLoadingSpinner(page);
       const statsSelector = '.n-card, [class*="stat"], [class*="overview"]';
-      const isStatsVisible = await page.locator(statsSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isStatsVisible = await page
+        .locator(statsSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isStatsVisible).toBeTruthy();
     });
 
@@ -82,7 +106,11 @@ test.describe('个人设置测试', () => {
       await page.goto('/user-center');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"], [class*="activity"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       if (isListVisible) {
         expect(isListVisible).toBeTruthy();
       }
@@ -109,7 +137,9 @@ test.describe('个人设置测试', () => {
     test('核心交互测试 - 基本信息表单填写', async ({ page }) => {
       await page.goto('/personal-setting');
       await waitForLoadingSpinner(page);
-      const input = page.locator('input[type="text"], .n-input input, input[placeholder*="昵称"], input[placeholder*="姓名"]').first();
+      const input = page
+        .locator('input[type="text"], .n-input input, input[placeholder*="昵称"], input[placeholder*="姓名"]')
+        .first();
       if (await input.isVisible({ timeout: 3000 }).catch(() => false)) {
         await input.fill('测试用户');
         await page.waitForTimeout(500);
@@ -160,14 +190,20 @@ test.describe('个人设置测试', () => {
       await page.goto('/personal/setting');
       await waitForLoadingSpinner(page);
       const formSelector = '.n-form, form, [class*="form"]';
-      const isFormVisible = await page.locator(formSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isFormVisible = await page
+        .locator(formSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isFormVisible).toBeTruthy();
     });
 
     test('边界条件测试 - 设置保存功能', async ({ page }) => {
       await page.goto('/personal/setting');
       await waitForLoadingSpinner(page);
-      const saveBtn = page.locator('button:has-text("保存"), button:has-text("保存设置"), button:has-text("确定")').first();
+      const saveBtn = page
+        .locator('button:has-text("保存"), button:has-text("保存设置"), button:has-text("确定")')
+        .first();
       if (await saveBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await saveBtn.click();
         await page.waitForTimeout(1000);
@@ -188,7 +224,11 @@ test.describe('个人设置测试', () => {
       await page.goto('/notifications');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"], [class*="notification-list"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
@@ -208,7 +248,9 @@ test.describe('个人设置测试', () => {
     test('边界条件测试 - 标记已读功能', async ({ page }) => {
       await page.goto('/notifications');
       await waitForLoadingSpinner(page);
-      const markBtn = page.locator('button:has-text("全部已读"), button:has-text("标记已读"), button:has-text("一键已读")').first();
+      const markBtn = page
+        .locator('button:has-text("全部已读"), button:has-text("标记已读"), button:has-text("一键已读")')
+        .first();
       if (await markBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await markBtn.click();
         await page.waitForTimeout(500);
@@ -264,7 +306,11 @@ test.describe('个人设置测试', () => {
       await page.goto('/personal/notifications');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"], [class*="notification-list"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
@@ -272,7 +318,11 @@ test.describe('个人设置测试', () => {
       await page.goto('/personal/notifications');
       await waitForLoadingSpinner(page);
       const badgeSelector = '.n-badge, [class*="badge"], .n-tag';
-      const isBadgeVisible = await page.locator(badgeSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isBadgeVisible = await page
+        .locator(badgeSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       if (isBadgeVisible) {
         expect(isBadgeVisible).toBeTruthy();
       }

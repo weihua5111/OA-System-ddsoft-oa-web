@@ -1,17 +1,42 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 专业应用管理组件
  * 功能需求：
  * 1. 专业应用列表管理
  * 2. 专业应用编辑（标题、颜色、字重、简介、应用分类、选择应用、样式、图片等）
  */
-import { shallowRef, shallowReactive, ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref, shallowReactive, shallowRef } from 'vue';
 // NTreeselect 为拼写错误（正确为 NTreeSelect），naive-ui 无此导出，已删除；模板同步改为 <NTreeSelect>
-import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NInputNumber, NSwitch, NButton, NSpin, NSelect, NSpace, NColorPicker, NModal, NDataTable, NImage, NImageGroup, NUpload, NPopconfirm, NEmpty, NDivider, NTabs, NTabPane, useMessage, NScrollbar, NTreeSelect } from 'naive-ui';
-import type { DataTableColumns, UploadFileInfo, TreeSelectOption } from 'naive-ui';
-
-
 import { h } from 'vue';
+import {
+  NButton,
+  NCard,
+  NColorPicker,
+  NDataTable,
+  NDivider,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NImage,
+  NImageGroup,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTreeSelect,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, TreeSelectOption, UploadFileInfo } from 'naive-ui';
 import { $t } from '@/locales';
 
 // 定义选项接口
@@ -52,7 +77,7 @@ const appClassifyTree = shallowRef<TreeSelectOption[]>([]);
 // ========== 模态框状态 ==========
 const modalVisible = ref(false);
 const editingItem = shallowReactive<MajorAppItem>(createEmptyItem());
-const isEdit = computed(() => !!editingItem.id);
+const isEdit = computed(() => Boolean(editingItem.id));
 
 // ========== 图片预览 ==========
 const previewVisible = ref(false);
@@ -96,22 +121,36 @@ const columns: DataTableColumns<MajorAppItem> = [
     title: '标题颜色',
     key: 'titleColor',
     width: 100,
-    render: (row) => row.titleColor
-      ? h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
-          h('div', { style: { width: '20px', height: '20px', backgroundColor: row.titleColor, borderRadius: '4px', border: '1px solid #ddd' } }),
-          h('span', {}, row.titleColor)
-        ])
-      : '-'
+    render: row =>
+      row.titleColor
+        ? h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
+            h('div', {
+              style: {
+                width: '20px',
+                height: '20px',
+                backgroundColor: row.titleColor,
+                borderRadius: '4px',
+                border: '1px solid #ddd'
+              }
+            }),
+            h('span', {}, row.titleColor)
+          ])
+        : '-'
   },
   {
     title: '图片',
     key: 'images',
     width: 100,
-    render: (row) => row.images?.length
-      ? h(NImageGroup, {}, {
-          default: () => h(NImage, { src: row.images[0].url, width: 40, height: 40, previewDisabled: true })
-        })
-      : '-'
+    render: row =>
+      row.images?.length
+        ? h(
+            NImageGroup,
+            {},
+            {
+              default: () => h(NImage, { src: row.images[0].url, width: 40, height: 40, previewDisabled: true })
+            }
+          )
+        : '-'
   },
   { title: '排序', key: 'sort', width: 60 },
   { title: '创建时间', key: 'createTime', width: 160 },
@@ -120,17 +159,22 @@ const columns: DataTableColumns<MajorAppItem> = [
     key: 'actions',
     width: 180,
     fixed: 'right',
-    render: (row) => h(NSpace, { size: 'small' }, () => [
-      h(NButton, { size: 'small', type: 'primary', onClick: () => handleEdit(row) }, { default: () => '编辑' }),
-      h(NButton, { size: 'small', type: 'warning', onClick: () => handleCopyUrl(row) }, { default: () => '复制URL' }),
-      h(NPopconfirm, {
-        onPositiveClick: () => handleDelete(row)
-      }, {
-        trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => '删除' }),
-        positiveText: '确认',
-        negativeText: '取消'
-      })
-    ])
+    render: row =>
+      h(NSpace, { size: 'small' }, () => [
+        h(NButton, { size: 'small', type: 'primary', onClick: () => handleEdit(row) }, { default: () => '编辑' }),
+        h(NButton, { size: 'small', type: 'warning', onClick: () => handleCopyUrl(row) }, { default: () => '复制URL' }),
+        h(
+          NPopconfirm,
+          {
+            onPositiveClick: () => handleDelete(row)
+          },
+          {
+            trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => '删除' }),
+            positiveText: '确认',
+            negativeText: '取消'
+          }
+        )
+      ])
   }
 ];
 
@@ -242,11 +286,14 @@ async function handleDelete(row: MajorAppItem) {
 
 function handleCopyUrl(row: MajorAppItem) {
   const url = `${window.location.origin}/project/MajorApp?id=${row.id}`;
-  navigator.clipboard.writeText(url).then(() => {
-    message.success('URL已复制到剪贴板');
-  }).catch(() => {
-    message.error('复制失败，请手动复制');
-  });
+  navigator.clipboard
+    .writeText(url)
+    .then(() => {
+      message.success('URL已复制到剪贴板');
+    })
+    .catch(() => {
+      message.error('复制失败，请手动复制');
+    });
 }
 
 // ========== 图片操作 ==========
@@ -286,7 +333,7 @@ function handleUploadFinish(options: { file: UploadFileInfo; event?: Event }, in
 // ========== 应用分类选择 ==========
 function handleCategoryChange(value: number | null, option: TreeSelectOption | null) {
   editingItem.categoryId = value ?? undefined;
-  editingItem.categoryName = option?.label as string || '';
+  editingItem.categoryName = (option?.label as string) || '';
 }
 
 // ========== 组件挂载 ==========
@@ -338,12 +385,18 @@ onMounted(() => {
             </NGi>
             <NGi>
               <NFormItem :label="$t('page.personalSetting.majorApp.name')" required>
-                <NInput v-model:value="editingItem.name" :placeholder="$t('page.personalSetting.majorApp.namePlaceholder')" />
+                <NInput
+                  v-model:value="editingItem.name"
+                  :placeholder="$t('page.personalSetting.majorApp.namePlaceholder')"
+                />
               </NFormItem>
             </NGi>
             <NGi>
               <NFormItem :label="$t('page.personalSetting.majorApp.title')">
-                <NInput v-model:value="editingItem.title" :placeholder="$t('page.personalSetting.majorApp.titlePlaceholder')" />
+                <NInput
+                  v-model:value="editingItem.title"
+                  :placeholder="$t('page.personalSetting.majorApp.titlePlaceholder')"
+                />
               </NFormItem>
             </NGi>
             <NGi>
@@ -423,25 +476,29 @@ onMounted(() => {
             </NGi>
             <NGi :span="2">
               <div class="mb-16px">
-                <NButton size="small" type="primary" @click="handleAddImage" class="mb-8px">
+                <NButton size="small" type="primary" class="mb-8px" @click="handleAddImage">
                   <template #icon><span class="i-ant-design-plus-outlined" /></template>
                   {{ $t('common.add') }}
                 </NButton>
               </div>
-              <div v-for="(img, index) in editingItem.images" :key="index" class="flex items-center gap-16px mb-12px p-12px border border-radius-8px">
+              <div
+                v-for="(img, index) in editingItem.images"
+                :key="index"
+                class="border-radius-8px mb-12px flex items-center gap-16px border p-12px"
+              >
                 <NInput v-model:value="img.name" placeholder="图片名称" style="width: 150px" />
                 <NInput v-model:value="img.url" placeholder="图片URL" style="flex: 1" readonly />
                 <NUpload
                   action="/api/file/upload"
                   :show-file-list="false"
                   accept="image/*"
-                  @finish="(options) => handleUploadFinish(options, index)"
+                  @finish="options => handleUploadFinish(options, index)"
                 >
                   <NButton size="small">上传</NButton>
                 </NUpload>
                 <NInputNumber v-model:value="img.sort" :min="1" placeholder="排序" style="width: 80px" />
                 <NSpace>
-                  <NButton size="small" type="info" @click="handlePreviewImage(img.url)" v-if="img.url">预览</NButton>
+                  <NButton v-if="img.url" size="small" type="info" @click="handlePreviewImage(img.url)">预览</NButton>
                   <NButton size="small" type="error" @click="handleDeleteImage(index)">删除</NButton>
                 </NSpace>
               </div>

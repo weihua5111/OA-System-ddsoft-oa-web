@@ -2,8 +2,8 @@
  * CMS内容管理首页测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock naive-ui 组件
 vi.mock('naive-ui', () => ({
@@ -65,7 +65,7 @@ describe('CMS内容管理 - 页面加载测试', () => {
 
   it('应正确处理路由参数', () => {
     const parseRouteQuery = (query: any) => {
-      return query.tab as string || 'article';
+      return (query.tab as string) || 'article';
     };
 
     expect(parseRouteQuery({ tab: 'category' })).toBe('category');

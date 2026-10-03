@@ -2,61 +2,61 @@
  * 人员管理类型定义测试
  * @vitest-environment jsdom
  */
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type {
-  EmployeePO,
-  EmployeeWorkPO,
-  EmployeeFamilyPO,
-  WagePO,
-  WageItemPO,
-  SalaryRecordPO,
-  EmployeeQuery,
-  WageQuery,
-  WageStatsVO,
-  EmployeeStatsVO,
-  PersonnelStatsVO,
-  WageImportTemplate,
-  GENDER_OPTIONS,
-  MARITAL_OPTIONS,
-  JOB_STATUS_OPTIONS,
-  USER_TYPE_OPTIONS,
-  CONTRACT_TYPE_OPTIONS,
-  EmployeeImportTemplate,
-  ImportResult,
-  ExportParams,
-  OpenEditConfig,
-  DeptTreeNode,
-  ArchivesQuery,
   ArchivesForm,
-  WAGE_STATUS_OPTIONS,
+  ArchivesQuery,
   CONTRACT_STATUS_OPTIONS,
-  REMIND_FREQUENCY_OPTIONS,
-  ContractPO,
-  ContractMemberPO,
-  ContractFilePO,
-  ContractQuery,
-  ContractListVO,
-  ContractStatsVO,
-  ContractFormData,
-  WageExcelParseResult,
-  WageImportResult,
-  WageExportParams,
-  UploadFileResponse,
-  WageItemEditState,
-  ImportWizardStep,
-  FieldMappingConfig,
-  UserArchiveVO,
-  UserDegree,
-  UserJobInfo,
-  UserContactPerson,
-  UserOtherInfo,
-  FileInfo,
-  UserInfoForm,
-  SelectOption,
-  ContractFilePreviewParams,
+  CONTRACT_TYPE_OPTIONS,
   ContractCountdownVO,
+  ContractFilePO,
+  ContractFilePreviewParams,
+  ContractFormData,
+  ContractListVO,
+  ContractMemberPO,
+  ContractPO,
+  ContractQuery,
   ContractSignRequest,
   ContractSignResult,
+  ContractStatsVO,
+  DeptTreeNode,
+  EmployeeFamilyPO,
+  EmployeeImportTemplate,
+  EmployeePO,
+  EmployeeQuery,
+  EmployeeStatsVO,
+  EmployeeWorkPO,
+  ExportParams,
+  FieldMappingConfig,
+  FileInfo,
+  GENDER_OPTIONS,
+  ImportResult,
+  ImportWizardStep,
+  JOB_STATUS_OPTIONS,
+  MARITAL_OPTIONS,
+  OpenEditConfig,
+  PersonnelStatsVO,
+  REMIND_FREQUENCY_OPTIONS,
+  SalaryRecordPO,
+  SelectOption,
+  USER_TYPE_OPTIONS,
+  UploadFileResponse,
+  UserArchiveVO,
+  UserContactPerson,
+  UserDegree,
+  UserInfoForm,
+  UserJobInfo,
+  UserOtherInfo,
+  WAGE_STATUS_OPTIONS,
+  WageExcelParseResult,
+  WageExportParams,
+  WageImportResult,
+  WageImportTemplate,
+  WageItemEditState,
+  WageItemPO,
+  WagePO,
+  WageQuery,
+  WageStatsVO
 } from '@/types/api/personnel';
 
 describe('personnel.ts 类型定义测试', () => {
@@ -101,7 +101,7 @@ describe('personnel.ts 类型定义测试', () => {
         updateBy: 'admin',
         updateTime: '2020-01-01 00:00:00',
         delFlag: '0',
-        tenantCode: 'TENANT001',
+        tenantCode: 'TENANT001'
       };
 
       expect(employee.personnelName).toBe('张三');
@@ -121,7 +121,7 @@ describe('personnel.ts 类型定义测试', () => {
     it('应该正确验证性别枚举值', () => {
       const validGenders: Array<'0' | '1' | '2'> = ['0', '1', '2'];
 
-      validGenders.forEach((gender) => {
+      validGenders.forEach(gender => {
         const employee: EmployeePO = { gender };
         expect(employee.gender).toBe(gender);
       });
@@ -130,7 +130,7 @@ describe('personnel.ts 类型定义测试', () => {
     it('应该正确验证在职状态枚举值', () => {
       const validStatuses: Array<'0' | '1' | '2' | '3' | '4'> = ['0', '1', '2', '3', '4'];
 
-      validStatuses.forEach((status) => {
+      validStatuses.forEach(status => {
         const employee: EmployeePO = { onJobStatus: status };
         expect(employee.onJobStatus).toBe(status);
       });
@@ -163,8 +163,8 @@ describe('personnel.ts 类型定义测试', () => {
             endDate: '2014-07-01',
             school: '北京大学',
             profession: '计算机科学',
-            educationalLevel: '本科',
-          },
+            educationalLevel: '本科'
+          }
         ],
         userJobInfoList: [
           {
@@ -173,8 +173,8 @@ describe('personnel.ts 类型定义测试', () => {
             stratDate: '2014-07-01',
             endDate: '2020-01-01',
             unitName: '某科技公司',
-            postName: '工程师',
-          },
+            postName: '工程师'
+          }
         ],
         userContactPersonList: [
           {
@@ -182,9 +182,9 @@ describe('personnel.ts 类型定义测试', () => {
             userId: 100,
             name: '李四',
             relation: '父亲',
-            phone: '13900139000',
-          },
-        ],
+            phone: '13900139000'
+          }
+        ]
       };
 
       expect(employee.company?.name).toBe('FlowEngine');
@@ -210,7 +210,7 @@ describe('personnel.ts 类型定义测试', () => {
         updateBy: 'admin',
         updateTime: '2020-01-01 00:00:00',
         delFlag: '0',
-        tenantCode: 'TENANT001',
+        tenantCode: 'TENANT001'
       };
 
       expect(work.companyName).toBe('某科技公司');
@@ -241,7 +241,7 @@ describe('personnel.ts 类型定义测试', () => {
         updateBy: 'admin',
         updateTime: '2020-01-01 00:00:00',
         delFlag: '0',
-        tenantCode: 'TENANT001',
+        tenantCode: 'TENANT001'
       };
 
       expect(family.name).toBe('李四');
@@ -269,7 +269,7 @@ describe('personnel.ts 类型定义测试', () => {
         updateBy: 'admin',
         updateTime: '2026-04-01 00:00:00',
         delFlag: '0',
-        tenantCode: 'TENANT001',
+        tenantCode: 'TENANT001'
       };
 
       expect(wage.wageNo).toBe('WAGE202604');
@@ -325,7 +325,7 @@ describe('personnel.ts 类型定义测试', () => {
         updateBy: 'admin',
         updateTime: '2026-04-01 00:00:00',
         delFlag: '0',
-        tenantCode: 'TENANT001',
+        tenantCode: 'TENANT001'
       };
 
       expect(item.basePay).toBe(20000);
@@ -353,7 +353,7 @@ describe('personnel.ts 类型定义测试', () => {
         absenceDeduction: 0,
         punishment: 0,
         otherDeduction: 0,
-        realPay: 14200,
+        realPay: 14200
       };
 
       expect(item.netPay).toBe(17500);
@@ -382,7 +382,7 @@ describe('personnel.ts 类型定义测试', () => {
         createBy: 'admin',
         createTime: '2026-04-01 00:00:00',
         updateBy: 'admin',
-        updateTime: '2026-04-01 00:00:00',
+        updateTime: '2026-04-01 00:00:00'
       };
 
       expect(record.employeeName).toBe('张三');
@@ -411,21 +411,26 @@ describe('personnel.ts 类型定义测试', () => {
         partyA: '公司名称',
         expireDay: 30,
         expireNumber: '1',
-        expireContractMember: [
-          { id: '1', memberId: '1', memberName: '张三', memberPhone: '13800138000' },
-        ],
+        expireContractMember: [{ id: '1', memberId: '1', memberName: '张三', memberPhone: '13800138000' }],
         overdue: '0',
         overdueNumber: '0',
         overdueContractMember: [],
         dataFileList: [
-          { id: '1', fileId: 'file1', fileName: '合同.pdf', filePath: '/uploads/contract.pdf', fileSize: 1024, fileType: 'pdf' },
+          {
+            id: '1',
+            fileId: 'file1',
+            fileName: '合同.pdf',
+            filePath: '/uploads/contract.pdf',
+            fileSize: 1024,
+            fileType: 'pdf'
+          }
         ],
         createBy: 'admin',
         createTime: '2020-01-01 00:00:00',
         updateBy: 'admin',
         updateTime: '2020-01-01 00:00:00',
         delFlag: '0',
-        tenantCode: 'TENANT001',
+        tenantCode: 'TENANT001'
       };
 
       expect(contract.title).toBe('劳动合同');
@@ -452,7 +457,7 @@ describe('personnel.ts 类型定义测试', () => {
         hoursRemaining: 720,
         isExpired: false,
         isWarning: true,
-        warningDays: 30,
+        warningDays: 30
       };
 
       expect(countdown.isExpired).toBe(false);
@@ -466,7 +471,7 @@ describe('personnel.ts 类型定义测试', () => {
         hoursRemaining: -120,
         isExpired: true,
         isWarning: false,
-        warningDays: 30,
+        warningDays: 30
       };
 
       expect(countdown.isExpired).toBe(true);
@@ -518,7 +523,7 @@ describe('personnel.ts 类型定义测试', () => {
         onJobStatus: '1',
         contractType: 'formal',
         pageNum: 1,
-        pageSize: 20,
+        pageSize: 20
       };
 
       expect(query.keyword).toBe('张三');
@@ -533,7 +538,7 @@ describe('personnel.ts 类型定义测试', () => {
         endMonth: '2026-04',
         keyword: '张三',
         pageNum: 1,
-        pageSize: 10,
+        pageSize: 10
       };
 
       expect(query.status).toBe('1');
@@ -550,7 +555,7 @@ describe('personnel.ts 类型定义测试', () => {
         endDate: '2025-12-31',
         YM: '2026-04',
         pageNum: 1,
-        pageSize: 20,
+        pageSize: 20
       };
 
       expect(query.YM).toBe('2026-04');
@@ -564,7 +569,7 @@ describe('personnel.ts 类型定义测试', () => {
         publishedCount: 80,
         draftCount: 20,
         totalAmount: 3000000,
-        totalEmployeeCount: 100,
+        totalEmployeeCount: 100
       };
 
       expect(stats.totalCount).toBe(100);
@@ -577,7 +582,7 @@ describe('personnel.ts 类型定义测试', () => {
         onJob: 80,
         leave: 10,
         intern: 5,
-        probation: 5,
+        probation: 5
       };
 
       expect(stats.total).toBe(100);
@@ -593,7 +598,7 @@ describe('personnel.ts 类型定义测试', () => {
         hrCostMonth: 500000,
         hrCostTotal: 6000000,
         onJobCount: 80,
-        recruitingCount: 5,
+        recruitingCount: 5
       };
 
       expect(stats.trialCount).toBe(10);
@@ -607,7 +612,7 @@ describe('personnel.ts 类型定义测试', () => {
         internCount: 15,
         laborCount: 10,
         expiringCount: 5,
-        expiredCount: 2,
+        expiredCount: 2
       };
 
       expect(stats.formalCount).toBe(50);
@@ -623,8 +628,8 @@ describe('personnel.ts 类型定义测试', () => {
         totalCount: 100,
         failList: [
           { row: 10, reason: '数据格式错误' },
-          { row: 25, reason: '必填字段为空' },
-        ],
+          { row: 25, reason: '必填字段为空' }
+        ]
       };
 
       expect(result.successCount).toBe(95);
@@ -637,11 +642,11 @@ describe('personnel.ts 类型定义测试', () => {
         headers: ['姓名', '部门', '基本工资', '绩效工资'],
         rows: [
           { 姓名: '张三', 部门: '技术部', 基本工资: 20000, 绩效工资: 5000 },
-          { 姓名: '李四', 部门: '市场部', 基本工资: 18000, 绩效工资: 4000 },
+          { 姓名: '李四', 部门: '市场部', 基本工资: 18000, 绩效工资: 4000 }
         ],
         totalCount: 2,
         errorCount: 0,
-        errors: [],
+        errors: []
       };
 
       expect(result.headers).toHaveLength(4);
@@ -657,7 +662,7 @@ describe('personnel.ts 类型定义测试', () => {
         contractType: 'formal',
         startDate: '2020-01-01',
         endDate: '2026-12-31',
-        exportFields: ['personnelName', 'departmentName', 'salary'],
+        exportFields: ['personnelName', 'departmentName', 'salary']
       };
 
       expect(params.exportFields).toHaveLength(3);
@@ -677,11 +682,11 @@ describe('personnel.ts 类型定义测试', () => {
             name: '技术部',
             children: [
               { id: 3, parentId: 2, name: '研发组' },
-              { id: 4, parentId: 2, name: '测试组' },
-            ],
+              { id: 4, parentId: 2, name: '测试组' }
+            ]
           },
-          { id: 5, parentId: 1, name: '市场部' },
-        ],
+          { id: 5, parentId: 1, name: '市场部' }
+        ]
       };
 
       expect(node.name).toBe('总公司');
@@ -695,7 +700,7 @@ describe('personnel.ts 类型定义测试', () => {
         parentId: 0,
         name: '技术部',
         extraField: 'extraValue',
-        anotherField: 123,
+        anotherField: 123
       };
 
       expect((node as any).extraField).toBe('extraValue');

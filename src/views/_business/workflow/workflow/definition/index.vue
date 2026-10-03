@@ -17,49 +17,47 @@ import { useRouter } from 'vue-router';
 import { reactive, ref, computed, onMounted } from 'vue';
 import { NCard, NButton, NInput, NSpace, NSpin, NTree, NTag, NPopconfirm, NSwitch, NModal, NTooltip, NCheckbox, NDropdown, NIcon, NDrawer, useMessage, useDialog, NDataTable } from 'naive-ui';
 import type { TreeOption, DataTableColumns } from 'naive-ui';
-
-
-;;;
 import { h } from 'vue';
+import { useAuth } from '@/hooks/business/auth';
 import Icon from '@/components/common/Icon.vue';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
 import { $t } from '@/locales';
-import { useAuth } from '@/hooks/business/auth';
 import {
   fetchCategoryAllFlowTree,
   fetchDeleteModel,
-  fetchRestoreModel,
-  fetchPurgeModel,
-  fetchUpdateExternalUse,
-  fetchUpdateModelStatus,
+  fetchDeployModel,
+  fetchDraftDefinitionList,
   fetchExternalApply,
-  fetchUndeployModel,
-  fetchDeployModel
-} from '@/service/api/workflow';
-import { fetchModelDetail } from '@/service/api/workflow/model';
-import {
   fetchLatestDeployedVersion,
   fetchPublishedDefinitionList,
-  fetchDraftDefinitionList
+  fetchPurgeModel,
+  fetchRestoreModel,
+  fetchUndeployModel,
+  fetchUpdateExternalUse,
+  fetchUpdateModelStatus
 } from '@/service/api/workflow';
-import type { FlowDefinition, FlowCategory } from '@/service/api/workflow/types';
+import { fetchModelDetail } from '@/service/api/workflow/model';
+import type { FlowCategory, FlowDefinition } from '@/service/api/workflow/types';
 import type { DeployResult } from '@/service/api/workflow/model';
-import ProcessDefAddModal from '../settings/ProcessDefAddModal.vue';
-import SetNumberModal from './components/SetNumberModal.vue';
-import WorkNameExpressionModal from './components/WorkNameExpressionModal.vue';
-import GuideConfigView from '../guide-config/index.vue';
-import AuthoritySettingsDrawer from '../settings/permission/index.vue';
-import ModelOpLogPanel from './components/ModelOpLogPanel.vue';
 import {
-  UserSelector,
   DepartmentSelector,
-  PositionSelector,
-  RoleSelector,
-  type UserItem,
   type DeptItem,
   type PositionItem,
-  type RoleItem
+  PositionSelector,
+  type RoleItem,
+  RoleSelector,
+  type UserItem,
+  UserSelector
 } from '@/views/design/components/selectors';
+import ProcessDefAddModal from '../settings/ProcessDefAddModal.vue';
+import GuideConfigView from '../guide-config/index.vue';
+import AuthoritySettingsDrawer from '../settings/permission/index.vue';
+
+
+;;;
+import SetNumberModal from './components/SetNumberModal.vue';
+import WorkNameExpressionModal from './components/WorkNameExpressionModal.vue';
+import ModelOpLogPanel from './components/ModelOpLogPanel.vue';
 // FlowEngine 流程模块样式 - 与j前端 100% 对齐
 import '../styles/flow-module.scss';
 
@@ -256,7 +254,7 @@ function initColumns() {
       key: 'name',
       minWidth: 180,
       ellipsis: { tooltip: true },
-      render: (row) =>
+      render: row =>
         h(
           'span',
           {
@@ -273,13 +271,13 @@ function initColumns() {
       title: '版本号',
       key: 'version',
       width: 80,
-      render: (row) => h('span', { style: { color: row.isDeleted ? 'red' : 'inherit' } }, `v${row.version}`)
+      render: row => h('span', { style: { color: row.isDeleted ? 'red' : 'inherit' } }, `v${row.version}`)
     },
     {
       title: '业务状态',
       key: 'status',
       width: 100,
-      render: (row) => {
+      render: row => {
         if (row.isDeleted) return h(NTag, { type: 'default', size: 'small' }, () => '已删除');
         // 兼容 Integer (0/1) 和 String ('draft'/'published') 两种后端状态值
         const rawStatus = row.status;
@@ -289,11 +287,12 @@ function initColumns() {
           suspended: { type: 'error', label: '已挂起' }
         };
         // 兼容旧 Integer 值：0 -> draft, 1 -> published
-        const normalizedStatus = (rawStatus === 'published' || rawStatus === 1)
-          ? 'published'
-          : (rawStatus === 'draft' || rawStatus === 0)
-            ? 'draft'
-            : rawStatus;
+        const normalizedStatus =
+          rawStatus === 'published' || rawStatus === 1
+            ? 'published'
+            : rawStatus === 'draft' || rawStatus === 0
+              ? 'draft'
+              : rawStatus;
         const statusConfig = statusMap[normalizedStatus as string] || { type: 'warning', label: '草稿' };
         return h(NTag, { type: statusConfig.type, size: 'small' }, () => statusConfig.label);
       }
@@ -303,7 +302,7 @@ function initColumns() {
       key: 'catename',
       width: 120,
       ellipsis: { tooltip: true },
-      render: (row) => row.catename || row.categoryName || '-'
+      render: row => row.catename || row.categoryName || '-'
     },
     {
       title: '创建人',
@@ -328,7 +327,7 @@ function initColumns() {
       key: 'externalUse',
       width: 120,
       align: 'center',
-      render: (row) => {
+      render: row => {
         if (row.isDeleted) return h('span', { style: { color: 'red' } }, '-');
         // 与j前端完全一致：使用 checkbox 形式
         return h('div', { class: 'flex items-center justify-center' }, [
@@ -337,14 +336,20 @@ function initColumns() {
             disabled: row.version === 0,
             'onUpdate:modelValue': () => handleToggleExternalUse(row)
           }),
-          row.externalUse === 1 ? h('span', {
-            class: 'text-primary cursor-pointer ml-2',
-            style: { color: '#1890ff' },
-            onClick: (e: Event) => {
-              e.stopPropagation();
-              handleGetExternalUseAddress(row);
-            }
-          }, '获取地址') : null
+          row.externalUse === 1
+            ? h(
+                'span',
+                {
+                  class: 'text-primary cursor-pointer ml-2',
+                  style: { color: '#1890ff' },
+                  onClick: (e: Event) => {
+                    e.stopPropagation();
+                    handleGetExternalUseAddress(row);
+                  }
+                },
+                '获取地址'
+              )
+            : null
         ]);
       }
     },
@@ -354,7 +359,7 @@ function initColumns() {
       width: 360,
       fixed: 'right',
       align: 'center',
-      render: (row) => {
+      render: row => {
         // 判断是否为草稿状态（兼容 Integer 0 / String 'draft' / version === 0）
         const isDraft = row.status === 'draft' || row.status === 0 || row.version === 0;
 
@@ -367,12 +372,7 @@ function initColumns() {
                 onPositiveClick: () => handleRestore(row)
               },
               {
-                trigger: () =>
-                  h(
-                    NButton,
-                    { size: 'small', type: 'success' },
-                    () => '恢复'
-                  ),
+                trigger: () => h(NButton, { size: 'small', type: 'success' }, () => '恢复'),
                 default: () => `确认恢复「${row.name}」？`
               }
             ),
@@ -383,14 +383,9 @@ function initColumns() {
                     onPositiveClick: () => handlePurge(row)
                   },
                   {
-                    trigger: () =>
-                      h(
-                        NButton,
-                        { size: 'small', type: 'error' },
-                        () => '彻底删除'
-                      ),
+                    trigger: () => h(NButton, { size: 'small', type: 'error' }, () => '彻底删除'),
                     default: () =>
-                      '⚠️ 彻底删除后，流程定义、所有实例、审批记录、附件等所有关联数据将 100% 从数据库中永久清除且不可恢复！\n\n确认彻底删除「' + row.name + '」吗？'
+                      `⚠️ 彻底删除后，流程定义、所有实例、审批记录、附件等所有关联数据将 100% 从数据库中永久清除且不可恢复！\n\n确认彻底删除「${row.name}」吗？`
                   }
                 )
               : null
@@ -406,12 +401,7 @@ function initColumns() {
                   onPositiveClick: () => handlePublish(row)
                 },
                 {
-                  trigger: () =>
-                    h(
-                      NButton,
-                      { size: 'small', type: 'success', disabled: row.isDeleted },
-                      () => '发布'
-                    ),
+                  trigger: () => h(NButton, { size: 'small', type: 'success', disabled: row.isDeleted }, () => '发布'),
                   default: () => `确认将「${row.name}」发布为流程？`
                 }
               )
@@ -422,28 +412,33 @@ function initColumns() {
                 },
                 {
                   trigger: () =>
-                    h(
-                      NButton,
-                      { size: 'small', type: 'warning', disabled: row.isDeleted },
-                      () => '取消发布'
-                    ),
+                    h(NButton, { size: 'small', type: 'warning', disabled: row.isDeleted }, () => '取消发布'),
                   default: () => `确认将「${row.name}」取消发布并回退为草稿？`
                 }
               ),
           h(NButton, { size: 'small', type: 'primary', onClick: () => handleEdit(row) }, () => '编辑'),
-          h(NButton, { size: 'small', type: 'info', disabled: isDraft, onClick: () => handleStepSetting(row) }, () => '步骤'),
+          h(
+            NButton,
+            { size: 'small', type: 'info', disabled: isDraft, onClick: () => handleStepSetting(row) },
+            () => '步骤'
+          ),
           h(NButton, { size: 'small', type: 'warning', onClick: () => handleGuideConfig(row) }, () => '引导'),
           // 更多下拉菜单（根据状态显示不同选项）
-          h(NDropdown, {
-            trigger: 'click',
-            options: getMenuOptions(row),
-            onSelect: (key: string) => handleMoreSelect(key, row)
-          }, {
-            default: () => h(NButton, { size: 'small', type: 'default' }, () => [
-              '更多',
-              h(Icon, { icon: 'material-symbols:keyboard-arrow-down', class: 'ml-1' })
-            ])
-          })
+          h(
+            NDropdown,
+            {
+              trigger: 'click',
+              options: getMenuOptions(row),
+              onSelect: (key: string) => handleMoreSelect(key, row)
+            },
+            {
+              default: () =>
+                h(NButton, { size: 'small', type: 'default' }, () => [
+                  '更多',
+                  h(Icon, { icon: 'material-symbols:keyboard-arrow-down', class: 'ml-1' })
+                ])
+            }
+          )
         ]);
       }
     }
@@ -524,16 +519,12 @@ async function loadData() {
     ]);
 
     // 解析已部署（来自 Flowable 单源）
-    const deployed: any[] =
-      publishedRes.status === 'fulfilled' ? (publishedRes.value.data?.list || []) : [];
-    const deployedTotal: number =
-      publishedRes.status === 'fulfilled' ? (publishedRes.value.data?.total || 0) : 0;
+    const deployed: any[] = publishedRes.status === 'fulfilled' ? publishedRes.value.data?.list || [] : [];
+    const deployedTotal: number = publishedRes.status === 'fulfilled' ? publishedRes.value.data?.total || 0 : 0;
 
     // 解析草稿（来自 fe_wf_model 单源）
-    const drafts: any[] =
-      draftRes.status === 'fulfilled' ? (draftRes.value.data?.list || []) : [];
-    const draftTotal: number =
-      draftRes.status === 'fulfilled' ? (draftRes.value.data?.total || 0) : 0;
+    const drafts: any[] = draftRes.status === 'fulfilled' ? draftRes.value.data?.list || [] : [];
+    const draftTotal: number = draftRes.status === 'fulfilled' ? draftRes.value.data?.total || 0 : 0;
 
     // 已部署行的 modelKey 集合，用于过滤草稿（避免重复）
     const deployedKeys = new Set<string>();
@@ -551,7 +542,7 @@ async function loadData() {
       status: item.status || (item.version > 0 ? 'published' : 'draft'),
       creatorName: item.creatorName || '',
       deptName: item.deptName || '',
-      isDeleted: !!item.isDeleted
+      isDeleted: Boolean(item.isDeleted)
     }));
     const mappedDrafts = drafts
       .filter((item: any) => !deployedKeys.has(item.key || item.modelKey))
@@ -563,7 +554,7 @@ async function loadData() {
         status: item.status || 'draft',
         creatorName: item.creatorName || '',
         deptName: item.deptName || '',
-        isDeleted: !!item.isDeleted
+        isDeleted: Boolean(item.isDeleted)
       }));
 
     // 合并：已部署优先（同 modelKey 只出现一次）
@@ -638,26 +629,26 @@ async function handleEdit(row: FlowDefinition) {
 
   try {
     // 获取模型详情用于编辑表单回显
-    //console.log('[DEBUG 编辑] 开始获取模型详情, row.id=', row.id);
+    // console.log('[DEBUG 编辑] 开始获取模型详情, row.id=', row.id);
     const res = await fetchModelDetail(row.id);
-    //console.log('[DEBUG 编辑] fetchModelDetail 返回原始值:', JSON.stringify(res));
+    // console.log('[DEBUG 编辑] fetchModelDetail 返回原始值:', JSON.stringify(res));
     // request 基于 @sa/axios createFlatRequest，返回 { data, error, response }
     // transform 已解包 R 响应，res.data 应该是 FlowModelDTO 对象
     const detail = (res as any)?.data;
-    //console.log('[DEBUG 编辑] detail (res.data):', JSON.stringify(detail));
+    // console.log('[DEBUG 编辑] detail (res.data):', JSON.stringify(detail));
     if (detail && typeof detail === 'object') {
       defAddModalData.value = { ...detail };
     } else if (res && typeof res === 'object' && 'id' in res) {
       // 兜底：如果 res 本身就是数据对象（transform 直接返回 T）
-      //console.log('[DEBUG 编辑] 使用 res 作为数据对象');
+      // console.log('[DEBUG 编辑] 使用 res 作为数据对象');
       defAddModalData.value = { ...(res as any) };
     } else {
-      //console.log('[DEBUG 编辑] 兜底：只有 row.id 和 row.name');
+      // console.log('[DEBUG 编辑] 兜底：只有 row.id 和 row.name');
       defAddModalData.value = { id: row.id, name: row.name };
     }
-    //console.log('[DEBUG 编辑] 最终设置 defAddModalData:', JSON.stringify(defAddModalData.value));
+    // console.log('[DEBUG 编辑] 最终设置 defAddModalData:', JSON.stringify(defAddModalData.value));
   } catch (e: any) {
-    //console.error('[DEBUG 编辑] 异常:', e);
+    // console.error('[DEBUG 编辑] 异常:', e);
     defAddModalData.value = { id: row.id, name: row.name };
   }
 
@@ -676,13 +667,13 @@ async function handleStepSetting(row: FlowDefinition) {
     const res: any = await fetchModelDetail(row.id);
     const model = res?.data ?? res;
     const modelKey = model?.key ?? model?.modelKey ?? '';
-    
+
     router.push({
       path: '/workflow/workflow/step-settings',
       query: {
         definitionId: row.id,
         procVersion: row.procVersion ?? row.version ?? '',
-        modelKey: modelKey
+        modelKey
       }
     });
   } catch (e) {
@@ -704,16 +695,16 @@ async function handlePropertySettings(row: FlowDefinition) {
     const res: any = await fetchModelDetail(row.id);
     const model = res?.data ?? res;
     const modelKey = model?.key ?? model?.modelKey ?? '';
-    
-    router.push({ 
-      path: '/workflow/property-settings', 
-      query: { definitionId: row.id, name: row.name, modelKey: modelKey } 
+
+    router.push({
+      path: '/workflow/property-settings',
+      query: { definitionId: row.id, name: row.name, modelKey }
     });
   } catch (e) {
     console.error('[handlePropertySettings] 获取模型详情失败', e);
-    router.push({ 
-      path: '/workflow/property-settings', 
-      query: { definitionId: row.id, name: row.name } 
+    router.push({
+      path: '/workflow/property-settings',
+      query: { definitionId: row.id, name: row.name }
     });
   }
 }
@@ -829,10 +820,8 @@ async function handlePublish(row: FlowDefinition) {
     content: () =>
       h('div', {}, [
         h('p', { style: { marginBottom: '8px' } }, `即将为流程「${row.name}」创建新版本：`),
-        h('p', { style: { marginLeft: '16px', color: '#999' } },
-          `v${currentVersion} → v${newVersion}`),
-        h('p', { style: { marginTop: '12px', color: '#e6a23c' } },
-          '发布后，旧版本流程实例不受影响。')
+        h('p', { style: { marginLeft: '16px', color: '#999' } }, `v${currentVersion} → v${newVersion}`),
+        h('p', { style: { marginTop: '12px', color: '#e6a23c' } }, '发布后，旧版本流程实例不受影响。')
       ]),
     positiveText: '确认发布',
     negativeText: '取消',
@@ -915,11 +904,14 @@ async function handleGetExternalUseAddress(row: FlowDefinition) {
 }
 
 function copyToClipboard(text: string) {
-  navigator.clipboard.writeText(text).then(() => {
-    message.success('已复制到剪贴板');
-  }).catch(() => {
-    message.error('复制失败');
-  });
+  navigator.clipboard
+    .writeText(text)
+    .then(() => {
+      message.success('已复制到剪贴板');
+    })
+    .catch(() => {
+      message.error('复制失败');
+    });
 }
 
 /**
@@ -962,7 +954,11 @@ async function handleMoreSelect(key: string, row: FlowDefinition) {
           message.error('只有管理员才能执行彻底删除');
           return;
         }
-        if (window.confirm(`⚠️ 彻底删除后，流程定义、所有实例、审批记录、附件等所有关联数据将 100% 从数据库中永久清除且不可恢复！\n\n确认彻底删除「${row.name}」吗？`)) {
+        if (
+          window.confirm(
+            `⚠️ 彻底删除后，流程定义、所有实例、审批记录、附件等所有关联数据将 100% 从数据库中永久清除且不可恢复！\n\n确认彻底删除「${row.name}」吗？`
+          )
+        ) {
           await handlePurge(row);
         }
         break;
@@ -1022,15 +1018,11 @@ onMounted(() => {
           selectable
           @update:selected-keys="handleTreeSelect"
         />
-        <NEmpty
-          v-else-if="!treeLoading"
-          :description="$t('workflow.noCategoryData')"
-          class="py-8"
-        />
+        <NEmpty v-else-if="!treeLoading" :description="$t('workflow.noCategoryData')" class="py-8" />
       </NSpin>
     </template>
     <template #header-extra>
-      <NButton size="tiny" quaternary @click="loadCategoryTree" :aria-label="$t('common.ariaLabel.refresh')">
+      <NButton size="tiny" quaternary :aria-label="$t('common.ariaLabel.refresh')" @click="loadCategoryTree">
         <template #icon>
           <Icon icon="material-symbols:refresh" aria-hidden="true" />
         </template>
@@ -1040,8 +1032,8 @@ onMounted(() => {
     <!-- 右侧主内容 -->
     <NCard :bordered="false" class="h-full">
       <template #header>
-        <div class="flex flex-wrap items-center gap-3 flex-1 min-w-0">
-          <span class="text-base font-medium shrink-0">{{ $t('workflow.definition') }}</span>
+        <div class="min-w-0 flex flex-1 flex-wrap items-center gap-3">
+          <span class="shrink-0 text-base font-medium">{{ $t('workflow.definition') }}</span>
           <NInput
             v-model:value="searchKeyword"
             :placeholder="$t('workflow.searchPlaceholder')"
@@ -1098,13 +1090,22 @@ onMounted(() => {
       title="外部使用地址"
       style="width: 500px"
       positive-text="复制申请地址"
-      @positive-click="copyToClipboard('申请地址：' + externalUseAddress + '/flow/external/task?procId=' + currentExternalUseRecord?.id)"
+      @positive-click="
+        copyToClipboard(
+          '申请地址：' + externalUseAddress + '/flow/external/task?procId=' + currentExternalUseRecord?.id
+        )
+      "
     >
       <div class="external-use-info">
-        <p class="mb-3"><strong>流程名称：</strong>{{ currentExternalUseRecord?.name }}</p>
+        <p class="mb-3">
+          <strong>流程名称：</strong>
+          {{ currentExternalUseRecord?.name }}
+        </p>
         <p class="mb-3">
           <strong>申请地址：</strong>
-          <span class="text-primary">{{ externalUseAddress }}/flow/external/task?procId={{ currentExternalUseRecord?.id }}</span>
+          <span class="text-primary">
+            {{ externalUseAddress }}/flow/external/task?procId={{ currentExternalUseRecord?.id }}
+          </span>
         </p>
         <p class="mb-3">
           <strong>查询地址：</strong>
@@ -1147,8 +1148,8 @@ onMounted(() => {
         ref="authorityDrawerRef"
         :definition-id="authorityDefinitionId"
         @close="authorityDrawerVisible = false"
-        @open-user-selector="(users) => openUserSelector(users)"
-        @open-dept-selector="(dept) => openDeptSelector(dept)"
+        @open-user-selector="users => openUserSelector(users)"
+        @open-dept-selector="dept => openDeptSelector(dept)"
         @open-post-selector="openPostSelector"
         @open-role-selector="openRoleSelector"
       />

@@ -2,9 +2,10 @@
  * FormDesignerList 视图单元测试
  * @description 表单设计器列表页面测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { nextTick, h, ref, reactive } from 'vue';
+import { h, nextTick, reactive, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('./api/formDesign', () => ({
   getFormList: vi.fn(() => Promise.resolve({ rows: [], total: 0 })),
@@ -40,89 +41,93 @@ describe('FormDesignerList 组件测试', () => {
   ];
 
   const createWrapper = (props = {}) => {
-    return mount({
-      props: {
-        ...props
+    return mount(
+      {
+        props: {
+          ...props
+        },
+        setup() {
+          const searchName = ref('');
+          const loading = ref(false);
+          const tableData = ref<any[]>([]);
+          const pagination = reactive({
+            page: 1,
+            pageSize: 10,
+            total: 0,
+            showSizePicker: true,
+            pageSizes: [10, 20, 50, 100]
+          });
+
+          const loadData = vi.fn(async () => {
+            loading.value = true;
+            try {
+              tableData.value = [...mockFormList];
+              pagination.total = mockFormList.length;
+            } finally {
+              loading.value = false;
+            }
+          });
+
+          const handleSearch = vi.fn(() => {
+            pagination.page = 1;
+            loadData();
+          });
+
+          const handleReset = vi.fn(() => {
+            searchName.value = '';
+            pagination.page = 1;
+            loadData();
+          });
+
+          const handleCreate = vi.fn(() => {
+            console.log('创建表单');
+          });
+
+          const handleEdit = vi.fn((row: any) => {
+            console.log('编辑表单', row);
+          });
+
+          const handleDelete = vi.fn((row: any) => {
+            const index = tableData.value.findIndex((item: any) => item.id === row.id);
+            if (index !== -1) {
+              tableData.value.splice(index, 1);
+              pagination.total--;
+            }
+          });
+
+          const handleDeploy = vi.fn((row: any) => {
+            const index = tableData.value.findIndex((item: any) => item.id === row.id);
+            if (index !== -1) {
+              tableData.value[index].status = 1;
+            }
+          });
+
+          const handleVersionManage = vi.fn((row: any) => {
+            console.log('版本管理', row);
+          });
+
+          return {
+            searchName,
+            loading,
+            tableData,
+            pagination,
+            loadData,
+            handleSearch,
+            handleReset,
+            handleCreate,
+            handleEdit,
+            handleDelete,
+            handleDeploy,
+            handleVersionManage
+          };
+        },
+        template:
+          '<div class="form-designer-list"><button @click="handleCreate">新建</button><button @click="handleSearch">搜索</button></div>'
       },
-      setup() {
-        const searchName = ref('');
-        const loading = ref(false);
-        const tableData = ref<any[]>([]);
-        const pagination = reactive({
-          page: 1,
-          pageSize: 10,
-          total: 0,
-          showSizePicker: true,
-          pageSizes: [10, 20, 50, 100]
-        });
-
-        const loadData = vi.fn(async () => {
-          loading.value = true;
-          try {
-            tableData.value = [...mockFormList];
-            pagination.total = mockFormList.length;
-          } finally {
-            loading.value = false;
-          }
-        });
-
-        const handleSearch = vi.fn(() => {
-          pagination.page = 1;
-          loadData();
-        });
-
-        const handleReset = vi.fn(() => {
-          searchName.value = '';
-          pagination.page = 1;
-          loadData();
-        });
-
-        const handleCreate = vi.fn(() => {
-          console.log('创建表单');
-        });
-
-        const handleEdit = vi.fn((row: any) => {
-          console.log('编辑表单', row);
-        });
-
-        const handleDelete = vi.fn((row: any) => {
-          const index = tableData.value.findIndex((item: any) => item.id === row.id);
-          if (index !== -1) {
-            tableData.value.splice(index, 1);
-            pagination.total--;
-          }
-        });
-
-        const handleDeploy = vi.fn((row: any) => {
-          const index = tableData.value.findIndex((item: any) => item.id === row.id);
-          if (index !== -1) {
-            tableData.value[index].status = 1;
-          }
-        });
-
-        const handleVersionManage = vi.fn((row: any) => {
-          console.log('版本管理', row);
-        });
-
-        return {
-          searchName,
-          loading,
-          tableData,
-          pagination,
-          loadData,
-          handleSearch,
-          handleReset,
-          handleCreate,
-          handleEdit,
-          handleDelete,
-          handleDeploy,
-          handleVersionManage
-        };
-      },
-      template: '<div class="form-designer-list"><button @click="handleCreate">新建</button><button @click="handleSearch">搜索</button></div>'
-    }, {
-      props
-    });
+      {
+        props
+      }
+    );
   };
 
   beforeEach(() => {
@@ -290,24 +295,27 @@ describe('FormDesignerList 数据加载测试', () => {
   ];
 
   const createWrapper = (props = {}) => {
-    return mount({
-      props,
-      setup() {
-        const loading = ref(false);
-        const tableData = ref<any[]>([]);
-        const pagination = reactive({ page: 1, pageSize: 10, total: 0 });
+    return mount(
+      {
+        props,
+        setup() {
+          const loading = ref(false);
+          const tableData = ref<any[]>([]);
+          const pagination = reactive({ page: 1, pageSize: 10, total: 0 });
 
-        const loadData = vi.fn(async () => {
-          loading.value = true;
-          tableData.value = [...mockFormList];
-          pagination.total = mockFormList.length;
-          loading.value = false;
-        });
+          const loadData = vi.fn(async () => {
+            loading.value = true;
+            tableData.value = [...mockFormList];
+            pagination.total = mockFormList.length;
+            loading.value = false;
+          });
 
-        return { loading, tableData, pagination, loadData };
+          return { loading, tableData, pagination, loadData };
+        },
+        template: '<div class="form-designer-list"></div>'
       },
-      template: '<div class="form-designer-list"></div>'
-    }, { props });
+      { props }
+    );
   };
 
   afterEach(() => {

@@ -2,8 +2,10 @@
  * MenuBadge 菜单徽章组件 单元测试
  * @description 显示菜单通知数量徽章，支持数字、红点、自定义文本模式
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import MenuBadge from '@/components/common/MenuBadge.vue';
 
 vi.mock('@/service/api/system/menu-badge', () => ({
   fetchRefreshBadge: vi.fn().mockResolvedValue({
@@ -14,8 +16,6 @@ vi.mock('@/service/api/system/menu-badge', () => ({
     }
   })
 }));
-
-import MenuBadge from '@/components/common/MenuBadge.vue';
 
 describe('MenuBadge 组件测试', () => {
   let wrapper: VueWrapper<any>;

@@ -10,7 +10,15 @@
  */
 
 export interface ConfigChangeMessage {
-  type: 'CONNECTED' | 'PONG' | 'ETAG_CHANGED' | 'PATCH_APPLIED' | 'STEP_ADDED' | 'STEP_REMOVED' | 'PROC_PUBLISHED' | 'VERSIONS_CHANGED';
+  type:
+    | 'CONNECTED'
+    | 'PONG'
+    | 'ETAG_CHANGED'
+    | 'PATCH_APPLIED'
+    | 'STEP_ADDED'
+    | 'STEP_REMOVED'
+    | 'PROC_PUBLISHED'
+    | 'VERSIONS_CHANGED';
   modelId?: number;
   procVersion?: number;
   stepId?: string;
@@ -58,7 +66,7 @@ export function createConfigSocket(opts: UseConfigSocketOptions) {
       }, 30000);
     };
 
-    ws.onmessage = (event) => {
+    ws.onmessage = event => {
       try {
         const msg: ConfigChangeMessage = JSON.parse(event.data);
         opts.onMessage(msg);

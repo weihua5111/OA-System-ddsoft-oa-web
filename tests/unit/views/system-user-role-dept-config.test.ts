@@ -2,8 +2,9 @@
  * 系统管理视图测试 - 用户/角色/部门/配置管理
  * @description 测试 system/user, system/role, system/dept, system/config 视图
  */
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/system', () => ({
   fetchGetUserList: vi.fn(() => Promise.resolve({ rows: [], total: 0 })),
@@ -17,22 +18,29 @@ vi.mock('@/service/api/system', () => ({
   fetchBatchDeleteDept: vi.fn(() => Promise.resolve()),
   fetchGetConfigList: vi.fn(() => Promise.resolve({ rows: [], total: 0 })),
   fetchBatchDeleteConfig: vi.fn(() => Promise.resolve()),
-  fetchRefreshCache: vi.fn(() => Promise.resolve()),
+  fetchRefreshCache: vi.fn(() => Promise.resolve())
 }));
 
 vi.mock('@/hooks/common', () => ({
-  useDict: vi.fn(() => ({ dictData: { sys_normal_disable: [{ dictLabel: '正常', dictValue: '0' }, { dictLabel: '停用', dictValue: '1' }] } })),
+  useDict: vi.fn(() => ({
+    dictData: {
+      sys_normal_disable: [
+        { dictLabel: '正常', dictValue: '0' },
+        { dictLabel: '停用', dictValue: '1' }
+      ]
+    }
+  })),
   useNaivePaginatedTable: vi.fn(() => ({ loading: false, columns: [], data: [] })),
-  useNaiveTreeTable: vi.fn(() => ({ loading: false })),
+  useNaiveTreeTable: vi.fn(() => ({ loading: false }))
 }));
 
 vi.mock('@/hooks/business', () => ({
-  useAuth: vi.fn(() => ({ hasAuth: vi.fn(() => true) })),
+  useAuth: vi.fn(() => ({ hasAuth: vi.fn(() => true) }))
 }));
 
 vi.mock('@/hooks', () => ({
   useDownload: vi.fn(() => ({ download: vi.fn() })),
-  useLoading: vi.fn(() => ({ loading: false })),
+  useLoading: vi.fn(() => ({ loading: false }))
 }));
 
 describe('UserList 用户管理视图', () => {
@@ -53,9 +61,21 @@ describe('UserList 用户管理视图', () => {
       const getTreeData = vi.fn();
       const handleClickTree = vi.fn();
       const handleResetTreeData = vi.fn();
-      return { loadData, handleBatchDelete, handleDelete, handleResetPwd, handleStatusChange, handleExport, handleImport, getTreeData, handleClickTree, handleResetTreeData };
+      return {
+        loadData,
+        handleBatchDelete,
+        handleDelete,
+        handleResetPwd,
+        handleStatusChange,
+        handleExport,
+        handleImport,
+        getTreeData,
+        handleClickTree,
+        handleResetTreeData
+      };
     },
-    template: '<div class="user-list"><button @click="handleBatchDelete">批量删除</button><button @click="handleExport">导出</button></div>'
+    template:
+      '<div class="user-list"><button @click="handleBatchDelete">批量删除</button><button @click="handleExport">导出</button></div>'
   };
 
   afterEach(() => wrapper?.unmount());
@@ -96,9 +116,18 @@ describe('RoleList 角色管理视图', () => {
       const handleExport = vi.fn();
       const handleDataScope = vi.fn();
       const handleAuthUser = vi.fn();
-      return { loadData, handleBatchDelete, handleDelete, handleStatusChange, handleExport, handleDataScope, handleAuthUser };
+      return {
+        loadData,
+        handleBatchDelete,
+        handleDelete,
+        handleStatusChange,
+        handleExport,
+        handleDataScope,
+        handleAuthUser
+      };
     },
-    template: '<div class="role-list"><button @click="handleDataScope">数据权限</button><button @click="handleAuthUser">分配用户</button></div>'
+    template:
+      '<div class="role-list"><button @click="handleDataScope">数据权限</button><button @click="handleAuthUser">分配用户</button></div>'
   };
 
   afterEach(() => wrapper?.unmount());
@@ -137,7 +166,8 @@ describe('DeptList 部门管理视图', () => {
       const handleImportSuccess = vi.fn();
       return { loadData, handleDelete, edit, addInRow, openImportModal, handleImportSuccess };
     },
-    template: '<div class="dept-list"><button @click="addInRow">新增</button><button @click="openImportModal">导入</button></div>'
+    template:
+      '<div class="dept-list"><button @click="addInRow">新增</button><button @click="openImportModal">导入</button></div>'
   };
 
   afterEach(() => wrapper?.unmount());

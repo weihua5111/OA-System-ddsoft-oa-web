@@ -1,30 +1,60 @@
-﻿/**
- * StampManager - 流程签章管理组件
- *
- * 功能:
- * 1. 签章列表展示与管理
- * 2. 支持签章上传、预览、下载、删除操作
- * 3. 支持签章使用记录查看
- * 4. 支持设置默认签章
- */
+/** * StampManager - 流程签章管理组件 * * 功能: * 1. 签章列表展示与管理 * 2. 支持签章上传、预览、下载、删除操作 * 3.
+支持签章使用记录查看 * 4. 支持设置默认签章 */
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import { NButton, NCard, NGrid, NGi, NImage, NImageGroup, NSpace, NTag, NEmpty, NModal, NForm, NFormItem, NInput, NSelect, NUpload, NUploadDragger, NPopconfirm, NSpin, NTooltip, useMessage } from 'naive-ui';
-
+import { computed, onMounted, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NImage,
+  NImageGroup,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  NTooltip,
+  NUpload,
+  NUploadDragger,
+  useMessage
+} from 'naive-ui';
 import type { FlowStamp, FlowStampUsage, StampType } from '@/service/api/workflow/types';
 import {
-  fetchStampList,
-  fetchStampDetail,
-  fetchUploadStamp,
-  fetchUpdateStamp,
   fetchDeleteStamp,
-  fetchSetDefaultStamp,
-  fetchUseStamp,
+  fetchDeleteStampUsage,
   fetchInstStampList,
+  fetchSetDefaultStamp,
+  fetchStampDetail,
+  fetchStampList,
   fetchStepStampList,
-  fetchDeleteStampUsage
+  fetchUpdateStamp,
+  fetchUploadStamp,
+  fetchUseStamp
 } from '@/service/api/workflow';
 import { getLocale } from '@/utils/format';
+
+const props = withDefaults(defineProps<Props>(), {
+  instId: '',
+  stepId: '',
+  readonly: false,
+  showUpload: true,
+  showUsageHistory: true,
+  modelValue: '',
+  stampTypes: () => []
+});
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: string): void;
+  (e: 'select', stamp: FlowStamp): void;
+  (e: 'use', usage: FlowStampUsage): void;
+  (e: 'change', stamp: FlowStamp | null): void;
+}>();
 
 defineOptions({ name: 'StampManager' });
 
@@ -44,23 +74,6 @@ interface Props {
   /** 签章类型筛选列表 */
   stampTypes?: StampType[];
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  instId: '',
-  stepId: '',
-  readonly: false,
-  showUpload: true,
-  showUsageHistory: true,
-  modelValue: '',
-  stampTypes: () => []
-});
-
-const emit = defineEmits<{
-  (e: 'update:modelValue', value: string): void;
-  (e: 'select', stamp: FlowStamp): void;
-  (e: 'use', usage: FlowStampUsage): void;
-  (e: 'change', stamp: FlowStamp | null): void;
-}>();
 
 const message = useMessage();
 
@@ -123,7 +136,7 @@ const filteredStamps = computed(() => {
 // 选中的签章ID
 const selectedStampId = computed({
   get: () => props.modelValue || selectedStamp.value?.id || '',
-  set: (val) => {
+  set: val => {
     const stamp = stamps.value.find(s => s.id === val);
     selectedStamp.value = stamp || null;
     emit('update:modelValue', val);
@@ -316,8 +329,9 @@ defineExpose({
           type="primary"
           size="small"
           quaternary
+          :aria-label="$t('common.ariaLabel.add')"
           @click="uploadVisible = true"
-         :aria-label="$t('common.ariaLabel.add')">
+        >
           <template #icon>
             <Icon icon="material-symbols:add" aria-hidden="true" />
           </template>
@@ -326,7 +340,7 @@ defineExpose({
       </div>
 
       <NSpin :show="loading">
-        <NGrid :cols="3" :x-gap="12" :y-gap="12" v-if="filteredStamps.length > 0">
+        <NGrid v-if="filteredStamps.length > 0" :cols="3" :x-gap="12" :y-gap="12">
           <NGi v-for="stamp in filteredStamps" :key="stamp.id">
             <div
               class="stamp-card"
@@ -334,23 +348,15 @@ defineExpose({
                 selected: selectedStampId === stamp.id,
                 disabled: readonly || stamp.status !== 'active'
               }"
+              role="button"
+              tabindex="0"
               @click="selectStamp(stamp)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="stamp-image-wrapper">
-                <NImage
-                  :src="stamp.url"
-                  :alt="stamp.name"
-                  object-fit="contain"
-                  class="stamp-image"
-                />
-                <NTag
-                  v-if="stamp.isDefault"
-                  size="tiny"
-                  type="warning"
-                  class="default-tag"
-                >
-                  默认
-                </NTag>
+                <NImage :src="stamp.url" :alt="stamp.name" object-fit="contain" class="stamp-image" />
+                <NTag v-if="stamp.isDefault" size="tiny" type="warning" class="default-tag">默认</NTag>
               </div>
               <div class="stamp-info">
                 <div class="stamp-name" :title="stamp.name">{{ stamp.name }}</div>
@@ -371,8 +377,9 @@ defineExpose({
                     <NButton
                       size="tiny"
                       quaternary
+                      :aria-label="$t('common.ariaLabel.star')"
                       @click.stop="handleSetDefault(stamp)"
-                     :aria-label="$t('common.ariaLabel.star')">
+                    >
                       <template #icon>
                         <Icon icon="material-symbols:star-outline" aria-hidden="true" />
                       </template>
@@ -396,7 +403,7 @@ defineExpose({
           </NGi>
         </NGrid>
 
-        <NEmpty v-else description="暂无签章" size="small" style="margin-top: 20px;">
+        <NEmpty v-else description="暂无签章" size="small" style="margin-top: 20px">
           <template #extra>
             <NButton v-if="showUpload && !readonly" size="small" type="primary" @click="uploadVisible = true">
               上传签章
@@ -409,19 +416,13 @@ defineExpose({
     <!-- 签章操作按钮区域 -->
     <div v-if="instId && !readonly" class="stamp-action-bar">
       <NSpace align="center">
-        <NButton
-          type="primary"
-          :disabled="!selectedStamp"
-          @click="useStamp"
-        >
+        <NButton type="primary" :disabled="!selectedStamp" @click="useStamp">
           <template #icon>
             <Icon icon="material-symbols:approval" aria-hidden="true" />
           </template>
           使用签章
         </NButton>
-        <span v-if="selectedStamp" class="selected-stamp-name">
-          已选签章: {{ selectedStamp.name }}
-        </span>
+        <span v-if="selectedStamp" class="selected-stamp-name">已选签章: {{ selectedStamp.name }}</span>
       </NSpace>
     </div>
 
@@ -431,11 +432,7 @@ defineExpose({
         <span class="stamp-history-title">使用记录</span>
       </div>
       <div class="stamp-history-list">
-        <div
-          v-for="usage in usageHistory"
-          :key="usage.id"
-          class="stamp-history-item"
-        >
+        <div v-for="usage in usageHistory" :key="usage.id" class="stamp-history-item">
           <div class="usage-info">
             <NImage
               :src="usage.stampId ? stamps.find(s => s.id === usage.stampId)?.url : ''"
@@ -456,8 +453,9 @@ defineExpose({
             size="tiny"
             quaternary
             type="error"
+            :aria-label="$t('common.ariaLabel.close')"
             @click="deleteUsage(usage)"
-           :aria-label="$t('common.ariaLabel.close')">
+          >
             <template #icon>
               <Icon icon="material-symbols:close" aria-hidden="true" />
             </template>
@@ -467,49 +465,30 @@ defineExpose({
     </div>
 
     <!-- 上传表单弹窗 -->
-    <NModal
-      v-model:show="uploadVisible"
-      preset="card"
-      title="上传签章"
-      style="width: 500px;"
-    >
+    <NModal v-model:show="uploadVisible" preset="card" title="上传签章" style="width: 500px">
       <NForm label-placement="left" label-width="80">
         <NFormItem label="签章名称" required>
           <NInput v-model:value="uploadForm.name" placeholder="请输入签章名称" />
         </NFormItem>
 
         <NFormItem label="签章类型">
-          <NSelect
-            v-model:value="uploadForm.type"
-            :options="stampTypeOptions"
-            placeholder="请选择签章类型"
-          />
+          <NSelect v-model:value="uploadForm.type" :options="stampTypeOptions" placeholder="请选择签章类型" />
         </NFormItem>
 
         <NFormItem label="签章图片" required>
-          <NUpload
-            accept="image/*"
-            :max="1"
-            @change="(options: any) => handleUploadChange(options)"
-          >
+          <NUpload accept="image/*" :max="1" @change="(options: any) => handleUploadChange(options)">
             <NUploadDragger>
               <div style="padding: 20px 0">
-                <Icon icon="material-symbols:upload" style="font-size: 48px;" aria-hidden="true" />
-                <p style="margin-top: 8px;">点击或拖拽上传签章图片</p>
-                <p style="font-size: 12px; color: var(--n-text-color-3);">
-                  支持 JPG、PNG 格式，建议尺寸 200x200
-                </p>
+                <Icon icon="material-symbols:upload" style="font-size: 48px" aria-hidden="true" />
+                <p style="margin-top: 8px">点击或拖拽上传签章图片</p>
+                <p style="font-size: 12px; color: var(--n-text-color-3)">支持 JPG、PNG 格式，建议尺寸 200x200</p>
               </div>
             </NUploadDragger>
           </NUpload>
         </NFormItem>
 
         <NFormItem label="设为默认">
-          <NInput
-            v-model:value="uploadForm.isDefault"
-            type="checkbox"
-            style="width: auto;"
-          />
+          <NInput v-model:value="uploadForm.isDefault" type="checkbox" style="width: auto" />
         </NFormItem>
       </NForm>
 
@@ -561,7 +540,13 @@ defineExpose({
   border-radius: 8px;
   padding: 12px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   position: relative;
 }
 

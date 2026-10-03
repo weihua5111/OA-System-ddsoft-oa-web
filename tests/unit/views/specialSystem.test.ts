@@ -2,8 +2,8 @@
  * 专题系统页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/specialSystem', () => ({
   getServiceSpecialList: vi.fn(),
@@ -16,9 +16,36 @@ const routes = [
 ];
 
 const mockSpecialList = [
-  { id: '1', name: 'Vue3最佳实践', type: 'recommend', cover: '/images/cover1.jpg', studyCount: 100, labelOne: '前端', labelTwo: 'Vue', labelTree: null },
-  { id: '2', name: 'TypeScript入门', type: 'latest', cover: '/images/cover2.jpg', studyCount: 80, labelOne: '前端', labelTwo: 'TS', labelTree: null },
-  { id: '3', name: 'React进阶', type: 'hot', cover: '/images/cover3.jpg', studyCount: 200, labelOne: '前端', labelTwo: 'React', labelTree: null }
+  {
+    id: '1',
+    name: 'Vue3最佳实践',
+    type: 'recommend',
+    cover: '/images/cover1.jpg',
+    studyCount: 100,
+    labelOne: '前端',
+    labelTwo: 'Vue',
+    labelTree: null
+  },
+  {
+    id: '2',
+    name: 'TypeScript入门',
+    type: 'latest',
+    cover: '/images/cover2.jpg',
+    studyCount: 80,
+    labelOne: '前端',
+    labelTwo: 'TS',
+    labelTree: null
+  },
+  {
+    id: '3',
+    name: 'React进阶',
+    type: 'hot',
+    cover: '/images/cover3.jpg',
+    studyCount: 200,
+    labelOne: '前端',
+    labelTwo: 'React',
+    labelTree: null
+  }
 ];
 
 describe('专题系统 - 页面加载测试', () => {
@@ -204,24 +231,20 @@ describe('专题系统 - 封面图片测试', () => {
 
   it('应正确处理无封面情况', () => {
     const special = { id: '1', name: '无封面专题', cover: '' };
-    const hasCover = !!special.cover;
+    const hasCover = Boolean(special.cover);
     expect(hasCover).toBe(false);
   });
 });
 
 describe('专题系统 - 相关专题推荐测试', () => {
   it('应正确获取推荐专题', () => {
-    const recommended = mockSpecialList
-      .filter(s => s.type === 'recommend')
-      .slice(0, 4);
+    const recommended = mockSpecialList.filter(s => s.type === 'recommend').slice(0, 4);
 
     expect(recommended).toHaveLength(1);
   });
 
   it('应正确限制推荐数量', () => {
-    const recommended = mockSpecialList
-      .filter(s => s.type === 'recommend')
-      .slice(0, 4);
+    const recommended = mockSpecialList.filter(s => s.type === 'recommend').slice(0, 4);
 
     expect(recommended.length).toBeLessThanOrEqual(4);
   });

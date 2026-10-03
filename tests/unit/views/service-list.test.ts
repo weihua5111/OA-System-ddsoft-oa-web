@@ -4,8 +4,8 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock API
 vi.mock('@/service/api/service', () => ({
@@ -13,7 +13,7 @@ vi.mock('@/service/api/service', () => ({
   fetchServiceDetail: vi.fn(),
   createService: vi.fn(),
   updateService: vi.fn(),
-  deleteService: vi.fn(),
+  deleteService: vi.fn()
 }));
 
 // ==================== 测试数据 ====================
@@ -27,7 +27,7 @@ const mockServiceList = {
         category: 'IT服务',
         status: 'active',
         orderCount: 100,
-        rating: 4.5,
+        rating: 4.5
       },
       {
         id: 2,
@@ -35,11 +35,11 @@ const mockServiceList = {
         category: '行政服务',
         status: 'active',
         orderCount: 50,
-        rating: 4.8,
-      },
+        rating: 4.8
+      }
     ],
-    total: 2,
-  },
+    total: 2
+  }
 };
 
 // ==================== 路由配置 ====================
@@ -48,8 +48,8 @@ const routes = [
   {
     path: '/service/list',
     name: 'servicelist',
-    component: { template: '<div>Service List</div>' },
-  },
+    component: { template: '<div>Service List</div>' }
+  }
 ];
 
 // ==================== 测试用例 ====================
@@ -59,7 +59,7 @@ describe('服务列表 - 页面加载测试', () => {
   beforeEach(() => {
     router = createRouter({
       history: createWebHistory(),
-      routes,
+      routes
     });
     vi.clearAllMocks();
   });
@@ -77,7 +77,7 @@ describe('服务列表 - 页面加载测试', () => {
     const { fetchServiceList } = await import('@/service/api/service');
     (fetchServiceList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [], total: 0 },
+      data: { list: [], total: 0 }
     });
 
     const result = await fetchServiceList({});
@@ -172,7 +172,7 @@ describe('服务列表 - 数据格式化测试', () => {
       const map: Record<string, string> = {
         active: '运行中',
         stopped: '已停止',
-        developing: '开发中',
+        developing: '开发中'
       };
       return map[status] || '未知';
     };
@@ -193,48 +193,30 @@ describe('服务列表 - 数据格式化测试', () => {
 
 describe('服务列表 - 筛选功能测试', () => {
   it('应正确按分类筛选', () => {
-    const list = [
-      { category: 'IT服务' },
-      { category: '行政服务' },
-      { category: 'IT服务' },
-    ];
+    const list = [{ category: 'IT服务' }, { category: '行政服务' }, { category: 'IT服务' }];
 
-    const filtered = list.filter((item) => item.category === 'IT服务');
+    const filtered = list.filter(item => item.category === 'IT服务');
     expect(filtered).toHaveLength(2);
   });
 
   it('应正确按关键字搜索', () => {
-    const list = [
-      { name: 'IT支持服务' },
-      { name: '会议室预约' },
-      { name: 'IT咨询' },
-    ];
+    const list = [{ name: 'IT支持服务' }, { name: '会议室预约' }, { name: 'IT咨询' }];
 
-    const searchResult = list.filter((item) =>
-      item.name.includes('IT')
-    );
+    const searchResult = list.filter(item => item.name.includes('IT'));
     expect(searchResult).toHaveLength(2);
   });
 });
 
 describe('服务列表 - 排序功能测试', () => {
   it('应正确按订单数排序', () => {
-    const list = [
-      { orderCount: 50 },
-      { orderCount: 100 },
-      { orderCount: 30 },
-    ];
+    const list = [{ orderCount: 50 }, { orderCount: 100 }, { orderCount: 30 }];
 
     const sorted = [...list].sort((a, b) => b.orderCount - a.orderCount);
     expect(sorted[0].orderCount).toBe(100);
   });
 
   it('应正确按评分排序', () => {
-    const list = [
-      { rating: 4.5 },
-      { rating: 4.8 },
-      { rating: 4.2 },
-    ];
+    const list = [{ rating: 4.5 }, { rating: 4.8 }, { rating: 4.2 }];
 
     const sorted = [...list].sort((a, b) => b.rating - a.rating);
     expect(sorted[0].rating).toBe(4.8);

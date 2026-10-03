@@ -2,8 +2,8 @@
  * 笔记编辑器 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
 import NoteEditor from '@/views/portal/notes/modules/note-editor.vue';
 
 describe('NoteEditor - 页面加载', () => {

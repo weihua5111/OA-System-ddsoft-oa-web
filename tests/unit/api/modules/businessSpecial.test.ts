@@ -2,29 +2,28 @@
  * 业务专题 API 测试
  * @description 测试 modules/businessSpecial.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchServiceSpecialList,
-  fetchServiceSpecial,
-  saveServiceSpecial,
-  deleteServiceSpecial,
-  fetchWorkSpecialList,
-  fetchWorkSpecial,
-  saveWorkSpecial,
-  deleteWorkSpecial,
-  fetchAppSpecialList,
-  fetchAppSpecial,
-  saveAppSpecial,
-  deleteAppSpecial,
-  fetchLoginConfigList,
-  saveLoginConfig,
-  deleteLoginConfig,
-  chooseLoginConfig,
+  LOGIN_STYLE_OPTIONS,
   LOGIN_WAY_OPTIONS,
-  LOGIN_STYLE_OPTIONS
+  chooseLoginConfig,
+  deleteAppSpecial,
+  deleteLoginConfig,
+  deleteServiceSpecial,
+  deleteWorkSpecial,
+  fetchAppSpecial,
+  fetchAppSpecialList,
+  fetchLoginConfigList,
+  fetchServiceSpecial,
+  fetchServiceSpecialList,
+  fetchWorkSpecial,
+  fetchWorkSpecialList,
+  saveAppSpecial,
+  saveLoginConfig,
+  saveServiceSpecial,
+  saveWorkSpecial
 } from '@/service/api/modules/businessSpecial';
 
 const BASE_URL = '/api';
@@ -108,9 +107,7 @@ describe('deleteServiceSpecial - 删除服务专题', () => {
 
 describe('fetchWorkSpecialList - 获取办事专题列表', () => {
   it('应返回办事专题列表', async () => {
-    const mockData = [
-      { id: 'work-1', name: '办事专题1', status: '1' }
-    ];
+    const mockData = [{ id: 'work-1', name: '办事专题1', status: '1' }];
     mock.onGet(`${BASE_URL}/market/special/work/list`).reply(200, mockData);
 
     const result = await fetchWorkSpecialList();
@@ -160,9 +157,7 @@ describe('deleteWorkSpecial - 删除办事专题', () => {
 
 describe('fetchAppSpecialList - 获取系统专题列表', () => {
   it('应返回系统专题列表', async () => {
-    const mockData = [
-      { id: 'app-1', name: '系统专题1', status: '1' }
-    ];
+    const mockData = [{ id: 'app-1', name: '系统专题1', status: '1' }];
     mock.onGet(`${BASE_URL}/market/special/app/list`).reply(200, mockData);
 
     const result = await fetchAppSpecialList();
@@ -241,11 +236,13 @@ describe('saveLoginConfig - 保存登录配置', () => {
   it('应成功保存登录配置', async () => {
     mock.onPost(`${BASE_URL}/market/special/login-config`).reply(200);
 
-    await expect(saveLoginConfig({
-      systemId: 'system-1',
-      configKey: 'theme',
-      configValue: 'dark'
-    })).resolves.toBeDefined();
+    await expect(
+      saveLoginConfig({
+        systemId: 'system-1',
+        configKey: 'theme',
+        configValue: 'dark'
+      })
+    ).resolves.toBeDefined();
   });
 
   it('应发送正确的配置数据', async () => {

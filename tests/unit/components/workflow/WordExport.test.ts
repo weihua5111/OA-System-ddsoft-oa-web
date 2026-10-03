@@ -2,8 +2,10 @@
  * WordExport 组件单元测试
  * @description Word导出组件
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import WordExport from '@/components/workflow/WordExport.vue';
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
@@ -12,8 +14,6 @@ vi.mock('@/locales', () => ({
 vi.mock('@/service/api/workflow', () => ({
   fetchExportWord: vi.fn().mockResolvedValue({ code: 200, data: 'blob' })
 }));
-
-import WordExport from '@/components/workflow/WordExport.vue';
 
 describe('WordExport 组件测试', () => {
   let wrapper: VueWrapper<any>;

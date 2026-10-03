@@ -1,21 +1,21 @@
-/**
- * 企业微信 - 统一 SVG 图标组件
- * 现代线性风格，统一 1.5px stroke, 24x24 viewBox
- */
+/** * 企业微信 - 统一 SVG 图标组件 * 现代线性风格，统一 1.5px stroke, 24x24 viewBox */
 <script setup lang="ts">
 import { computed } from 'vue';
 import { icons } from '../icons';
 
-const props = withDefaults(defineProps<{
-  name: string;
-  size?: number | string;
-  color?: string;
-  strokeWidth?: number;
-}>(), {
-  size: 20,
-  color: '',
-  strokeWidth: 1.5,
-});
+const props = withDefaults(
+  defineProps<{
+    name: string;
+    size?: number | string;
+    color?: string;
+    strokeWidth?: number;
+  }>(),
+  {
+    size: 20,
+    color: '',
+    strokeWidth: 1.5
+  }
+);
 
 const svgContent = computed(() => {
   const icon = icons[props.name];

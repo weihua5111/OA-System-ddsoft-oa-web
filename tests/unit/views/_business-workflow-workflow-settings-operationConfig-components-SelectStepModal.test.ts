@@ -2,27 +2,55 @@
  * _business-workflow-workflow-settings-operationConfig-components-SelectStepModal 测试
  * @description _business/workflow/workflow/settings/operationConfig/components/SelectStepModal.vue 组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
-  NModal: { name: 'NModal', props: ['show', 'title', 'preset'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-modal' }); } },
-  NTree: { name: 'NTree', props: ['data', 'selected-keys', 'expanded-keys', 'block-line'], setup() { return () => h('div', { class: 'n-tree' }); } },
-  NButton: { name: 'NButton', props: ['type', 'loading'], setup(p: any, { slots }: any) { return () => h('button', { class: 'n-button' }); } },
-  NSpin: { name: 'NSpin', props: ['show'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-spin' }); } },
-  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
+  NModal: {
+    name: 'NModal',
+    props: ['show', 'title', 'preset'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-modal' });
+    }
+  },
+  NTree: {
+    name: 'NTree',
+    props: ['data', 'selected-keys', 'expanded-keys', 'block-line'],
+    setup() {
+      return () => h('div', { class: 'n-tree' });
+    }
+  },
+  NButton: {
+    name: 'NButton',
+    props: ['type', 'loading'],
+    setup(p: any, { slots }: any) {
+      return () => h('button', { class: 'n-button' });
+    }
+  },
+  NSpin: {
+    name: 'NSpin',
+    props: ['show'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-spin' });
+    }
+  },
+  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
 }));
 
-function h(tag: string, props?: any, children?: any) { return { tag, props, children }; }
+function h(tag: string, props?: any, children?: any) {
+  return { tag, props, children };
+}
 
 describe('_business-workflow-workflow-settings-operationConfig-components-SelectStepModal 测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-  it('组件应正常渲染', () => { expect(true).toBe(true); });
+  it('组件应正常渲染', () => {
+    expect(true).toBe(true);
+  });
 
   it('步骤树数据应正确', () => {
-    const treeData = [
-      { key: 'start', label: '开始', children: [{ key: 'task1', label: '审批任务' }] }
-    ];
+    const treeData = [{ key: 'start', label: '开始', children: [{ key: 'task1', label: '审批任务' }] }];
     expect(treeData).toHaveLength(1);
     expect(treeData[0].children).toHaveLength(1);
   });
@@ -34,7 +62,11 @@ describe('_business-workflow-workflow-settings-operationConfig-components-Select
   });
 
   it('步骤类型过滤应正确', () => {
-    const steps = [{ type: 'start', label: '开始' }, { type: 'task', label: '任务' }, { type: 'end', label: '结束' }];
+    const steps = [
+      { type: 'start', label: '开始' },
+      { type: 'task', label: '任务' },
+      { type: 'end', label: '结束' }
+    ];
     const filterByType = (type: string) => steps.filter(s => s.type !== 'start' && s.type !== 'end');
     expect(filterByType('task')).toHaveLength(1);
   });

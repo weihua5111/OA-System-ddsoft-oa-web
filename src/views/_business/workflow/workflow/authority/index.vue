@@ -14,23 +14,37 @@
  * - 防抖更新
  */
 import { defineOptions } from 'vue';
+import { computed, h, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { reactive, ref, computed, onMounted, h } from 'vue';
-import { NCard, NTabs, NTabPane, NButton, NSpace, NDataTable, NTag, NPopconfirm, NModal, NForm, NFormItem, NInput, NSelect, NTreeSelect, NTransfer, NAlert, NSpin, NEmpty, NPopover, useMessage } from 'naive-ui';
-import type { DataTableColumns, TreeOption } from 'naive-ui';
-
-
-;;;
-import { $t } from '@/locales';
 import {
-  fetchAuthorityList,
-  fetchSaveAuthority,
-  fetchDeleteAuthority
-} from '@/service/api/workflow';
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NPopover,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTransfer,
+  NTreeSelect,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, TreeOption } from 'naive-ui';
+import { fetchAuthorityList, fetchDeleteAuthority, fetchSaveAuthority } from '@/service/api/workflow';
 import { fetchGetUserSelect } from '@/service/api/system/user';
 import { fetchGetDeptSelect } from '@/service/api/system/dept';
 import { fetchGetRoleSelect } from '@/service/api/system/role';
-import type { FlowAuthority, AuthorityType } from '@/service/api/workflow/types';
+import type { AuthorityType, FlowAuthority } from '@/service/api/workflow/types';
+import { $t } from '@/locales';
 
 defineOptions({ name: 'AuthoritySettings' });
 
@@ -41,7 +55,7 @@ const message = useMessage();
 // ==================== 状态 ====================
 
 /** 流程定义ID */
-const definitionId = ref(route.query.definitionId as string || '');
+const definitionId = ref((route.query.definitionId as string) || '');
 
 /** 加载状态 */
 const loading = ref(false);
@@ -94,7 +108,7 @@ async function loadUserTree() {
         {
           key: 'user',
           label: '用户',
-          children: data.map((user) => ({
+          children: data.map(user => ({
             key: `user_${user.userId || user.id}`,
             label: user.nickName || user.userName || user.name || '未知用户'
           }))
@@ -127,7 +141,7 @@ async function loadDeptTree() {
 
 /** 递归构建部门树 */
 function buildDeptTree(depts: any[]): TreeOption[] {
-  return depts.map((dept) => ({
+  return depts.map(dept => ({
     key: `dept_${dept.deptId || dept.id}`,
     label: dept.deptName || dept.name || '未知部门',
     children: dept.children && dept.children.length > 0 ? buildDeptTree(dept.children) : undefined
@@ -144,7 +158,7 @@ async function loadRoleTree() {
         {
           key: 'role',
           label: '角色',
-          children: data.map((role) => ({
+          children: data.map(role => ({
             key: `role_${role.roleId || role.id}`,
             label: role.roleName || role.name || '未知角色'
           }))
@@ -160,11 +174,7 @@ async function loadRoleTree() {
 async function loadAllTreeData() {
   treeLoading.value = true;
   try {
-    await Promise.all([
-      loadUserTree(),
-      loadDeptTree(),
-      loadRoleTree()
-    ]);
+    await Promise.all([loadUserTree(), loadDeptTree(), loadRoleTree()]);
   } finally {
     treeLoading.value = false;
   }
@@ -221,7 +231,7 @@ const columns = computed<DataTableColumns<FlowAuthority>>(() => [
     key: 'authName',
     minWidth: 150,
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       const typeMap: Record<string, { icon: string; color: string }> = {
         user: { icon: 'material-symbols:person', color: '#1890ff' },
         dept: { icon: 'material-symbols:account-tree', color: '#52c41a' },
@@ -239,7 +249,7 @@ const columns = computed<DataTableColumns<FlowAuthority>>(() => [
     title: '授权类型',
     key: 'authType',
     width: 120,
-    render: (row) => {
+    render: row => {
       const typeMap: Record<string, { type: string; label: string }> = {
         user: { type: 'info', label: '用户' },
         dept: { type: 'success', label: '部门' },
@@ -260,7 +270,7 @@ const columns = computed<DataTableColumns<FlowAuthority>>(() => [
     key: 'actions',
     width: 150,
     fixed: 'right',
-    render: (row) =>
+    render: row =>
       h(NSpace, { size: 'small' }, () => [
         h(
           NPopconfirm,
@@ -385,13 +395,16 @@ async function handleSaveAll() {
   loading.value = true;
   try {
     // 按类型分组
-    const grouped = authorityList.value.reduce((acc, item) => {
-      if (!acc[item.type]) {
-        acc[item.type] = [];
-      }
-      acc[item.type].push(item);
-      return acc;
-    }, {} as Record<string, FlowAuthority[]>);
+    const grouped = authorityList.value.reduce(
+      (acc, item) => {
+        if (!acc[item.type]) {
+          acc[item.type] = [];
+        }
+        acc[item.type].push(item);
+        return acc;
+      },
+      {} as Record<string, FlowAuthority[]>
+    );
 
     // 保存每个类型的权限
     for (const [type, authorities] of Object.entries(grouped)) {
@@ -437,7 +450,7 @@ onMounted(() => {
       <template #header>
         <div class="header-bar">
           <div class="header-left">
-            <NButton quaternary @click="handleBack" :aria-label="$t('common.ariaLabel.back')">
+            <NButton quaternary :aria-label="$t('common.ariaLabel.back')" @click="handleBack">
               <template #icon>
                 <Icon icon="material-symbols:arrow-back" aria-hidden="true" />
               </template>
@@ -457,29 +470,32 @@ onMounted(() => {
       </template>
 
       <!-- 提示信息 -->
-      <NAlert
-        type="info"
-        :show-icon="true"
-        class="mb-4"
-      >
+      <NAlert type="info" :show-icon="true" class="mb-4">
         <template #header>
           <span>权限设置说明</span>
         </template>
         <ul class="alert-list">
-          <li><strong>发起权限：</strong>控制哪些用户可以发起此流程</li>
-          <li><strong>查看权限：</strong>控制哪些用户可以查看此流程的实例</li>
-          <li><strong>删除权限：</strong>控制哪些用户可以删除此流程的实例</li>
-          <li><strong>管理员权限：</strong>控制哪些用户具有此流程的管理权限</li>
+          <li>
+            <strong>发起权限：</strong>
+            控制哪些用户可以发起此流程
+          </li>
+          <li>
+            <strong>查看权限：</strong>
+            控制哪些用户可以查看此流程的实例
+          </li>
+          <li>
+            <strong>删除权限：</strong>
+            控制哪些用户可以删除此流程的实例
+          </li>
+          <li>
+            <strong>管理员权限：</strong>
+            控制哪些用户具有此流程的管理权限
+          </li>
         </ul>
       </NAlert>
 
       <!-- 权限Tab -->
-      <NTabs
-        v-model:value="activeTab"
-        type="line"
-        animated
-        @update:value="handleTabChange"
-      >
+      <NTabs v-model:value="activeTab" type="line" animated @update:value="handleTabChange">
         <NTabPane name="start" tab="发起权限">
           <template #tab>
             <span class="tab-label">
@@ -538,18 +554,12 @@ onMounted(() => {
             :row-key="(row: FlowAuthority) => row.id"
           />
 
-          <NEmpty
-            v-else
-            :description="'暂无权限配置'"
-            class="empty-wrapper"
-          >
+          <NEmpty v-else description="暂无权限配置" class="empty-wrapper">
             <template #icon>
               <Icon icon="material-symbols:security" aria-hidden="true" />
             </template>
             <template #extra>
-              <NButton type="primary" @click="handleAdd">
-                立即添加
-              </NButton>
+              <NButton type="primary" @click="handleAdd">立即添加</NButton>
             </template>
           </NEmpty>
         </NSpin>
@@ -567,17 +577,9 @@ onMounted(() => {
       @positive-click="handleSave"
       @negative-click="modalVisible = false"
     >
-      <NForm
-        ref="formRef"
-        :model="formData"
-        label-placement="top"
-      >
+      <NForm ref="formRef" :model="formData" label-placement="top">
         <NFormItem label="授权类型" path="authType">
-          <NSelect
-            v-model:value="formData.authType"
-            :options="authTypeOptions"
-            placeholder="请选择授权类型"
-          />
+          <NSelect v-model:value="formData.authType" :options="authTypeOptions" placeholder="请选择授权类型" />
         </NFormItem>
 
         <NFormItem label="选择对象" path="authId">
@@ -590,7 +592,12 @@ onMounted(() => {
             children-field="children"
             placeholder="请选择"
             clearable
-            @update:value="(val, option) => { formData.authName = (option as any)?.label || ''; formData.authId = val || ''; }"
+            @update:value="
+              (val, option) => {
+                formData.authName = (option as any)?.label || '';
+                formData.authId = val || '';
+              }
+            "
           />
         </NFormItem>
 

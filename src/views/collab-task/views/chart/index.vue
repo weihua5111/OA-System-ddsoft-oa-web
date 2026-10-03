@@ -2,10 +2,10 @@
 /**
  * 上下级结构图页（§6.3.3 树状层级）
  */
-import { NCard, NSpace, NTag } from 'naive-ui';
 
 import { onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
+import { NCard, NSpace, NTag } from 'naive-ui';
 import { fetchViewTree } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
 import { usePerms } from '@/views/collab-task/composables/usePerms';
@@ -38,7 +38,9 @@ function onSelect(id: string) {
     <NCard size="small" :bordered="true">
       <NSpace align="center">
         <span>任务上下级结构图</span>
-        <NTag size="small" :bordered="false" :color="{ color: '#18a0581a', textColor: '#18a058' }">节点显示 名称/负责人/状态/进度，按状态着色</NTag>
+        <NTag size="small" :bordered="false" :color="{ color: '#18a0581a', textColor: '#18a058' }">
+          节点显示 名称/负责人/状态/进度，按状态着色
+        </NTag>
       </NSpace>
     </NCard>
     <TreeChartView :nodes="nodes" :initial-expanded-level="2" @select="onSelect" />

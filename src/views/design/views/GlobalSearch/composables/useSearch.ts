@@ -1,14 +1,14 @@
-﻿import { ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ref } from 'vue';
+import { ElMessage } from 'element-plus';
 import {
-  globalSearch,
-  multiIndexSearch,
-  saveSearchHistory,
+  type SearchParams,
+  type SearchResult,
   getSearchHistory,
   getTrendingSearches,
-  type SearchParams,
-  type SearchResult
-} from '@/views/design/api/globalSearch'
+  globalSearch,
+  multiIndexSearch,
+  saveSearchHistory
+} from '@/views/design/api/globalSearch';
 
 /**
  * 搜索组合函数
@@ -16,47 +16,47 @@ import {
  * @date 2026-01-27
  */
 export const useSearch = () => {
-  const loading = ref(false)
-  const results = ref<any[]>([])
-  const total = ref(0)
-  const aggregations = ref<any>({})
+  const loading = ref(false);
+  const results = ref<any[]>([]);
+  const total = ref(0);
+  const aggregations = ref<any>({});
 
   /**
    * 执行搜索
    */
   const performSearch = async (params: SearchParams): Promise<SearchResult> => {
-    loading.value = true
+    loading.value = true;
     try {
-      const result = await globalSearch(params)
-      results.value = result.hits
-      total.value = result.total
-      aggregations.value = result.aggregations || {}
-      return result
+      const result = await globalSearch(params);
+      results.value = result.hits;
+      total.value = result.total;
+      aggregations.value = result.aggregations || {};
+      return result;
     } catch (error) {
-      console.error('搜索失败:', error)
-      ElMessage.error('搜索失败，请稍后重试')
-      throw error
+      console.error('搜索失败:', error);
+      ElMessage.error('搜索失败，请稍后重试');
+      throw error;
     } finally {
-      loading.value = false
+      loading.value = false;
     }
-  }
+  };
 
   /**
    * 多索引搜索
    */
   const performMultiSearch = async (params: SearchParams): Promise<Record<string, SearchResult>> => {
-    loading.value = true
+    loading.value = true;
     try {
-      const result = await multiIndexSearch(params)
-      return result
+      const result = await multiIndexSearch(params);
+      return result;
     } catch (error) {
-      console.error('多索引搜索失败:', error)
-      ElMessage.error('搜索失败，请稍后重试')
-      throw error
+      console.error('多索引搜索失败:', error);
+      ElMessage.error('搜索失败，请稍后重试');
+      throw error;
     } finally {
-      loading.value = false
+      loading.value = false;
     }
-  }
+  };
 
   /**
    * 保存搜索历史
@@ -67,35 +67,35 @@ export const useSearch = () => {
         keyword: data.keyword,
         resultCount: data.resultCount || 0,
         searchTime: new Date().toISOString()
-      })
+      });
     } catch (error) {
-      console.error('保存搜索历史失败:', error)
+      console.error('保存搜索历史失败:', error);
     }
-  }
+  };
 
   /**
    * 获取搜索历史
    */
   const loadHistory = async (size = 20) => {
     try {
-      return await getSearchHistory(size)
+      return await getSearchHistory(size);
     } catch (error) {
-      console.error('获取搜索历史失败:', error)
-      return []
+      console.error('获取搜索历史失败:', error);
+      return [];
     }
-  }
+  };
 
   /**
    * 获取热门搜索
    */
   const loadTrending = async (size = 10) => {
     try {
-      return await getTrendingSearches(size)
+      return await getTrendingSearches(size);
     } catch (error) {
-      console.error('获取热门搜索失败:', error)
-      return []
+      console.error('获取热门搜索失败:', error);
+      return [];
     }
-  }
+  };
 
   return {
     loading,
@@ -107,5 +107,5 @@ export const useSearch = () => {
     saveHistory,
     loadHistory,
     loadTrending
-  }
-}
+  };
+};

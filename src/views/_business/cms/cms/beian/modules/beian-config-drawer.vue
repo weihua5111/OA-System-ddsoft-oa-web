@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
-import { NForm, NFormItem, NGrid, NInput, NSwitch, NScrollbar, NSpace, NSelect, NAlert } from 'naive-ui';
+import { NAlert, NForm, NFormItem, NGrid, NInput, NScrollbar, NSelect, NSpace, NSwitch } from 'naive-ui';
 import type { FormRule } from 'naive-ui';
-
-
 import { useBoolean } from '@sa/hooks';
 import { fetchCreateBeianConfig, fetchUpdateBeianConfig } from '@/service/api/cms';
 import { $t } from '@/locales';
@@ -175,7 +173,7 @@ async function handleSubmit() {
               </NFormItem>
 
               <NFormItem label="是否在底部显示">
-                <NSwitch v-model:value="formModel.isVisible" :checked-value="'1'" :unchecked-value="'0'" />
+                <NSwitch v-model:value="formModel.isVisible" checked-value="1" unchecked-value="0" />
               </NFormItem>
             </NGrid>
           </NForm>

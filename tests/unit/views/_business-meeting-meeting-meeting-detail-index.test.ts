@@ -2,26 +2,117 @@
  * 会议管理测试
  * @description 会议管理首页测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { defineComponent, h } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => {
-  const NCard = defineComponent({ name: 'NCard', props: ['title', 'bordered'], setup(p, { slots }) { return () => h('div', { class: 'n-card' }); } });
-  const NTabs = defineComponent({ name: 'NTabs', props: ['value', 'type'], setup(p, { slots }) { return () => h('div', { class: 'n-tabs' }); } });
-  const NTabPane = defineComponent({ name: 'NTabPane', props: ['name', 'tab'], setup(p, { slots }) { return () => h('div', { class: 'n-tab-pane' }); } });
-  const NDataTable = defineComponent({ name: 'NDataTable', props: ['columns', 'data', 'pagination', 'row-key'], setup() { return () => h('table', { class: 'n-data-table' }); } });
-  const NButton = defineComponent({ name: 'NButton', props: ['type', 'size'], setup(p, { slots }) { return () => h('button', { class: 'n-button' }, slots.default?.()); } });
-  const NInput = defineComponent({ name: 'NInput', props: ['value', 'placeholder'], setup() { return () => h('input', { class: 'n-input' }); } });
-  const NSpace = defineComponent({ name: 'NSpace', setup(p, { slots }) { return () => h('div', { class: 'n-space' }); } });
-  const NTag = defineComponent({ name: 'NTag', props: ['type'], setup(p) { return () => h('span', { class: 'n-tag' }); } });
-  const NPopconfirm = defineComponent({ name: 'NPopconfirm', setup(p, { slots }) { return () => h('div', { class: 'n-popconfirm' }); } });
-  const NModal = defineComponent({ name: 'NModal', props: ['show', 'title'], setup(p, { slots }) { return () => h('div', { class: 'n-modal' }); } });
-  const NSelect = defineComponent({ name: 'NSelect', props: ['options', 'value'], setup() { return () => h('select', { class: 'n-select' }); } });
-  const NDatePicker = defineComponent({ name: 'NDatePicker', props: ['type', 'value', 'clearable'], setup() { return () => h('div', { class: 'n-date-picker' }); } });
-  const NTimePicker = defineComponent({ name: 'NTimePicker', props: ['value', 'is-range'], setup() { return () => h('div', { class: 'n-time-picker' }); } });
+  const NCard = defineComponent({
+    name: 'NCard',
+    props: ['title', 'bordered'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-card' });
+    }
+  });
+  const NTabs = defineComponent({
+    name: 'NTabs',
+    props: ['value', 'type'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-tabs' });
+    }
+  });
+  const NTabPane = defineComponent({
+    name: 'NTabPane',
+    props: ['name', 'tab'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-tab-pane' });
+    }
+  });
+  const NDataTable = defineComponent({
+    name: 'NDataTable',
+    props: ['columns', 'data', 'pagination', 'row-key'],
+    setup() {
+      return () => h('table', { class: 'n-data-table' });
+    }
+  });
+  const NButton = defineComponent({
+    name: 'NButton',
+    props: ['type', 'size'],
+    setup(p, { slots }) {
+      return () => h('button', { class: 'n-button' }, slots.default?.());
+    }
+  });
+  const NInput = defineComponent({
+    name: 'NInput',
+    props: ['value', 'placeholder'],
+    setup() {
+      return () => h('input', { class: 'n-input' });
+    }
+  });
+  const NSpace = defineComponent({
+    name: 'NSpace',
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-space' });
+    }
+  });
+  const NTag = defineComponent({
+    name: 'NTag',
+    props: ['type'],
+    setup(p) {
+      return () => h('span', { class: 'n-tag' });
+    }
+  });
+  const NPopconfirm = defineComponent({
+    name: 'NPopconfirm',
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-popconfirm' });
+    }
+  });
+  const NModal = defineComponent({
+    name: 'NModal',
+    props: ['show', 'title'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-modal' });
+    }
+  });
+  const NSelect = defineComponent({
+    name: 'NSelect',
+    props: ['options', 'value'],
+    setup() {
+      return () => h('select', { class: 'n-select' });
+    }
+  });
+  const NDatePicker = defineComponent({
+    name: 'NDatePicker',
+    props: ['type', 'value', 'clearable'],
+    setup() {
+      return () => h('div', { class: 'n-date-picker' });
+    }
+  });
+  const NTimePicker = defineComponent({
+    name: 'NTimePicker',
+    props: ['value', 'is-range'],
+    setup() {
+      return () => h('div', { class: 'n-time-picker' });
+    }
+  });
   const useMessage = () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() });
-  return { NCard, NTabs, NTabPane, NDataTable, NButton, NInput, NSpace, NTag, NPopconfirm, NModal, NSelect, NDatePicker, NTimePicker, useMessage };
+  return {
+    NCard,
+    NTabs,
+    NTabPane,
+    NDataTable,
+    NButton,
+    NInput,
+    NSpace,
+    NTag,
+    NPopconfirm,
+    NModal,
+    NSelect,
+    NDatePicker,
+    NTimePicker,
+    useMessage
+  };
 });
 
 vi.mock('@vicons/ionicons5', () => ({
@@ -29,7 +120,7 @@ vi.mock('@vicons/ionicons5', () => ({
   VideocamOutline: defineComponent({ name: 'VideocamOutline', setup: () => () => h('span') }),
   TrashOutline: defineComponent({ name: 'TrashOutline', setup: () => () => h('span') }),
   CreateOutline: defineComponent({ name: 'CreateOutline', setup: () => () => h('span') }),
-  CalendarOutline: defineComponent({ name: 'CalendarOutline', setup: () => () => h('span') }),
+  CalendarOutline: defineComponent({ name: 'CalendarOutline', setup: () => () => h('span') })
 }));
 
 vi.mock('@/service/api/meeting', () => ({
@@ -39,7 +130,7 @@ vi.mock('@/service/api/meeting', () => ({
   updateMeeting: vi.fn().mockResolvedValue({ code: 200 }),
   deleteMeeting: vi.fn().mockResolvedValue({ code: 200 }),
   cancelMeeting: vi.fn().mockResolvedValue({ code: 200 }),
-  getMeetingDetail: vi.fn().mockResolvedValue({ data: {} }),
+  getMeetingDetail: vi.fn().mockResolvedValue({ data: {} })
 }));
 
 vi.mock('@/hooks/business/auth', () => ({ useAuth: () => ({ hasAuth: () => true }) }));
@@ -73,7 +164,7 @@ describe('会议管理测试', () => {
       roomId: 1,
       startTime: '2024-01-15 10:00',
       endTime: '2024-01-15 12:00',
-      participants: [1, 2, 3],
+      participants: [1, 2, 3]
     });
     expect(res.code).toBe(200);
   });
@@ -108,7 +199,7 @@ describe('会议管理测试', () => {
         0: { type: 'default', label: '待开始' },
         1: { type: 'processing', label: '进行中' },
         2: { type: 'success', label: '已结束' },
-        3: { type: 'error', label: '已取消' },
+        3: { type: 'error', label: '已取消' }
       };
       return map[status] || map[0];
     };
@@ -134,7 +225,7 @@ describe('会议管理测试', () => {
     const allMeetings = [
       { id: 1, title: '项目评审会', status: 0 },
       { id: 2, title: '周例会', status: 1 },
-      { id: 3, title: '技术分享', status: 2 },
+      { id: 3, title: '技术分享', status: 2 }
     ];
     const keyword = '项目';
     const filtered = allMeetings.filter(m => m.title.includes(keyword));
@@ -159,9 +250,7 @@ describe('会议管理测试', () => {
       });
     };
 
-    const existingMeetings = [
-      { roomId: 1, startTime: '2024-01-15 10:00', endTime: '2024-01-15 12:00' },
-    ];
+    const existingMeetings = [{ roomId: 1, startTime: '2024-01-15 10:00', endTime: '2024-01-15 12:00' }];
     expect(checkConflict(1, '2024-01-15 11:00', '2024-01-15 13:00', existingMeetings)).toBe(true);
     expect(checkConflict(1, '2024-01-15 14:00', '2024-01-15 16:00', existingMeetings)).toBe(false);
     expect(checkConflict(2, '2024-01-15 11:00', '2024-01-15 13:00', existingMeetings)).toBe(false);

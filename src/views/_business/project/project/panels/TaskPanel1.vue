@@ -2,21 +2,19 @@
 /**
  * 任务面板变体1 - 表格风格
  * j前端参考: taskPanel.vue
- * 
+ *
  * 功能说明：
  * 1. 任务表格展示（任务名称、负责人、状态、截止时间）
  * 2. Tab筛选（全部任务、进行中、已超时）
  * 3. 状态角标显示
  * 4. 点击查看详情
  */
-import { ref, onMounted, h } from 'vue';
-import { NCard, NDataTable, NTag, NAvatar, NButton, NIcon, NBadge, NEmpty, NSpin, useMessage } from 'naive-ui';
+import { h, onMounted, ref } from 'vue';
+import { NAvatar, NBadge, NButton, NCard, NDataTable, NEmpty, NIcon, NSpin, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-import PanelContainer from '../components/PanelContainer.vue';
-import { fetchTaskList, fetchTaskCount } from '@/service/api/project';
+import { fetchTaskCount, fetchTaskList } from '@/service/api/project';
 import type { Task, TaskQuery } from '@/types/api/project';
+import PanelContainer from '../components/PanelContainer.vue';
 
 const message = useMessage();
 
@@ -111,11 +109,15 @@ const columns: DataTableColumns<Task> = [
     width: 280,
     ellipsis: { tooltip: true },
     render(row) {
-      return h('div', {
-        class: 'task-title-cell',
-        style: { color: row.color || '#333' },
-        onClick: () => goToTaskDetail(row)
-      }, row.title);
+      return h(
+        'div',
+        {
+          class: 'task-title-cell',
+          style: { color: row.color || '#333' },
+          onClick: () => goToTaskDetail(row)
+        },
+        row.title
+      );
     }
   },
   {
@@ -145,11 +147,15 @@ const columns: DataTableColumns<Task> = [
     width: 100,
     render(row) {
       const statusText = statusMap[row.status] || '未知';
-      return h(NTag, {
-        type: getStatusType(row.status),
-        size: 'small',
-        round: true
-      }, () => statusText);
+      return h(
+        NTag,
+        {
+          type: getStatusType(row.status),
+          size: 'small',
+          round: true
+        },
+        () => statusText
+      );
     }
   },
   {
@@ -159,9 +165,13 @@ const columns: DataTableColumns<Task> = [
     render(row) {
       if (!row.deadline) return '-';
       const isTimeout = row.status === 4;
-      return h('span', {
-        class: isTimeout ? 'deadline-timeout' : 'deadline-normal'
-      }, row.deadline);
+      return h(
+        'span',
+        {
+          class: isTimeout ? 'deadline-timeout' : 'deadline-normal'
+        },
+        row.deadline
+      );
     }
   }
 ];
@@ -171,16 +181,16 @@ const columns: DataTableColumns<Task> = [
  */
 async function loadTasks(status?: number) {
   loading.value = true;
-  
+
   try {
     const params: TaskQuery = {
       pageSize: 8
     };
-    
+
     if (status !== undefined) {
       params.status = status.toString();
     }
-    
+
     const res = await fetchTaskList(params);
     if (res?.data) {
       tasks.value = res.data;
@@ -198,7 +208,7 @@ async function loadTasks(status?: number) {
  */
 async function loadTaskCount() {
   countLoading.value = true;
-  
+
   try {
     const res = await fetchTaskCount();
     if (res?.data) {
@@ -244,48 +254,42 @@ onMounted(() => {
 
 <template>
   <div class="task-panel1">
-    <NCard 
-      :bordered="false" 
-      :body-style="{ padding: '0' }" 
-      style="border-radius: 8px;"
-    >
+    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 8px">
       <template #header>
         <div class="panel-header">
           <div class="tab-container">
-            <NTabs 
-              type="line" 
-              size="small"
-              @update:value="handleTabChange"
-            >
-              <NTabPane 
+            <NTabs type="line" size="small" @update:value="handleTabChange">
+              <NTabPane
                 name="2"
-                :tab="h('span', { class: 'tab-label' }, [
-                  h('span', { class: 'tab-text' }, '全部任务'),
-                  h(NBadge, { value: countList.countAll, max: 999, class: 'tab-badge' })
-                ])"
+                :tab="
+                  h('span', { class: 'tab-label' }, [
+                    h('span', { class: 'tab-text' }, '全部任务'),
+                    h(NBadge, { value: countList.countAll, max: 999, class: 'tab-badge' })
+                  ])
+                "
               />
-              <NTabPane 
+              <NTabPane
                 name="3"
-                :tab="h('span', { class: 'tab-label' }, [
-                  h('span', { class: 'tab-text' }, '进行中'),
-                  h(NBadge, { value: countList.countOngoing, max: 999, class: 'tab-badge' })
-                ])"
+                :tab="
+                  h('span', { class: 'tab-label' }, [
+                    h('span', { class: 'tab-text' }, '进行中'),
+                    h(NBadge, { value: countList.countOngoing, max: 999, class: 'tab-badge' })
+                  ])
+                "
               />
-              <NTabPane 
+              <NTabPane
                 name="4"
-                :tab="h('span', { class: 'tab-label' }, [
-                  h('span', { class: 'tab-text' }, '已超时'),
-                  h(NBadge, { value: countList.countTimeOut, max: 999, class: 'tab-badge tab-badge-error' })
-                ])"
+                :tab="
+                  h('span', { class: 'tab-label' }, [
+                    h('span', { class: 'tab-text' }, '已超时'),
+                    h(NBadge, { value: countList.countTimeOut, max: 999, class: 'tab-badge tab-badge-error' })
+                  ])
+                "
               />
             </NTabs>
           </div>
-          
-          <NButton 
-            text 
-            type="primary" 
-            @click="goToTaskList"
-          >
+
+          <NButton text type="primary" @click="goToTaskList">
             <template #icon>
               <NIcon :component="ChevronForwardOutline" aria-hidden="true" />
             </template>
@@ -297,7 +301,7 @@ onMounted(() => {
       <NSpin :show="loading">
         <div class="table-container">
           <NEmpty v-if="!loading && tasks.length === 0" description="暂无任务" />
-          
+
           <NDataTable
             v-else
             :columns="columns"

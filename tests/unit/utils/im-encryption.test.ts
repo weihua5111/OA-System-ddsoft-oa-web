@@ -2,7 +2,7 @@
  * IM 端到端加密服务测试
  * 测试 src/utils/im-encryption.ts 中的 E2EE 加密服务
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const E2EE_CONFIG = {
   KEY_ALGORITHM: 'ECDH',
@@ -10,7 +10,7 @@ const E2EE_CONFIG = {
   SYMMETRIC_ALGORITHM: 'AES-GCM',
   KEY_LENGTH: 256,
   IV_LENGTH: 12,
-  TAG_LENGTH: 128,
+  TAG_LENGTH: 128
 } as const;
 
 interface EncryptionKeyInfo {
@@ -127,7 +127,7 @@ class MockImEncryptionService {
         encryptedData: arrayBufferToBase64(encryptedBuffer),
         iv: arrayBufferToBase64(iv),
         senderPublicKey: publicKeyBase64,
-        type: 'E2EE',
+        type: 'E2EE'
       };
     } catch {
       return null;
@@ -521,7 +521,7 @@ describe('工具: im-encryption IM 端到端加密', () => {
         encryptedData: 'SGVsbG8=',
         iv: 'YWJjZA==',
         senderPublicKey: 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A',
-        type: 'E2EE',
+        type: 'E2EE'
       };
 
       expect(msg.msgId).toBe('msg-xyz');
@@ -537,7 +537,7 @@ describe('工具: im-encryption IM 端到端加密', () => {
         encryptedData: 'SGVsbG8=',
         iv: 'YWJjZA==',
         senderPublicKey: '',
-        type: 'NORMAL',
+        type: 'NORMAL'
       };
 
       expect(msg.type).toBe('NORMAL');
@@ -550,7 +550,7 @@ describe('工具: im-encryption IM 端到端加密', () => {
         userId: 'user-001',
         publicKey: 'public-key-data',
         privateKey: 'private-key-data',
-        createdAt: Date.now(),
+        createdAt: Date.now()
       };
 
       expect(keyInfo.userId).toBe('user-001');

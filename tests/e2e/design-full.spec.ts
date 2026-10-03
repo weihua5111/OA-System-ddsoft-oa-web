@@ -2,51 +2,86 @@
  * 设计器 E2E 测试
  * @description 测试设计器首页、编辑器、预览、搜索、收藏和模板功能
  */
-import { test, expect, Page } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS } from './utils/test-helpers';
-import { waitForLoadingSpinner, waitForModalOpen, waitForModalClose, waitForNotification } from './utils/wait-helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
+import { waitForLoadingSpinner, waitForModalClose, waitForModalOpen, waitForNotification } from './utils/wait-helpers';
 
 /** 页面对象：设计首页 */
 class DesignHomePage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/design/home'); await waitForLoadingSpinner(this.page); }
-  getSearchInput() { return this.page.locator('input[placeholder*="搜索"], input[placeholder*="查询"]').first(); }
-  async search(keyword: string) { await this.getSearchInput().fill(keyword); await this.page.waitForTimeout(800); }
+  async goto() {
+    await this.page.goto('/design/home');
+    await waitForLoadingSpinner(this.page);
+  }
+  getSearchInput() {
+    return this.page.locator('input[placeholder*="搜索"], input[placeholder*="查询"]').first();
+  }
+  async search(keyword: string) {
+    await this.getSearchInput().fill(keyword);
+    await this.page.waitForTimeout(800);
+  }
 }
 
 /** 页面对象：设计编辑器 */
 class DesignEditorPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/design/editor'); await waitForLoadingSpinner(this.page); }
-  getToolbar() { return this.page.locator('[class*="toolbar"], [class*="editor-toolbar"]').first(); }
-  getCanvas() { return this.page.locator('[class*="canvas"], [class*="design-area"]').first(); }
+  async goto() {
+    await this.page.goto('/design/editor');
+    await waitForLoadingSpinner(this.page);
+  }
+  getToolbar() {
+    return this.page.locator('[class*="toolbar"], [class*="editor-toolbar"]').first();
+  }
+  getCanvas() {
+    return this.page.locator('[class*="canvas"], [class*="design-area"]').first();
+  }
 }
 
 /** 页面对象：设计预览 */
 class DesignPreviewPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/design/preview'); await waitForLoadingSpinner(this.page); }
-  getPreviewArea() { return this.page.locator('[class*="preview"], [class*="preview-area"]').first(); }
+  async goto() {
+    await this.page.goto('/design/preview');
+    await waitForLoadingSpinner(this.page);
+  }
+  getPreviewArea() {
+    return this.page.locator('[class*="preview"], [class*="preview-area"]').first();
+  }
 }
 
 /** 页面对象：设计搜索 */
 class DesignSearchPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/design/search'); await waitForLoadingSpinner(this.page); }
-  getSearchInput() { return this.page.locator('input[placeholder*="搜索"], input[placeholder*="查询"], .n-input input').first(); }
+  async goto() {
+    await this.page.goto('/design/search');
+    await waitForLoadingSpinner(this.page);
+  }
+  getSearchInput() {
+    return this.page.locator('input[placeholder*="搜索"], input[placeholder*="查询"], .n-input input').first();
+  }
 }
 
 /** 页面对象：我的收藏 */
 class DesignFavoritesPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/design/favorites'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/design/favorites');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：模板页 */
 class DesignTemplatePage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/design/template'); await waitForLoadingSpinner(this.page); }
-  async gotoTemplate(id: string) { await this.page.goto(`/design/template/${id}`); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/design/template');
+    await waitForLoadingSpinner(this.page);
+  }
+  async gotoTemplate(id: string) {
+    await this.page.goto(`/design/template/${id}`);
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 test.describe('设计器测试', () => {
@@ -79,7 +114,11 @@ test.describe('设计器测试', () => {
       await page.goto('/design/home');
       await waitForLoadingSpinner(page);
       const tableSelector = '.n-data-table, [class*="data-table"], [class*="table"]';
-      const isTableVisible = await page.locator(tableSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isTableVisible = await page
+        .locator(tableSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       if (!isTableVisible) {
         const emptyText = page.locator('.n-empty, [class*="empty"]').first();
         const isEmpty = await emptyText.isVisible({ timeout: 3000 }).catch(() => false);
@@ -130,7 +169,9 @@ test.describe('设计器测试', () => {
     test('核心交互测试 - 预览功能可用', async ({ page }) => {
       await page.goto('/design/preview');
       await waitForLoadingSpinner(page);
-      const previewBtn = page.locator('button:has-text("预览"), button:has-text("刷新"), [class*="preview-btn"]').first();
+      const previewBtn = page
+        .locator('button:has-text("预览"), button:has-text("刷新"), [class*="preview-btn"]')
+        .first();
       const isBtnVisible = await previewBtn.isVisible({ timeout: 3000 }).catch(() => false);
       if (isBtnVisible) {
         await previewBtn.click();
@@ -142,9 +183,17 @@ test.describe('设计器测试', () => {
       await page.goto('/design/preview');
       await waitForLoadingSpinner(page);
       const emptySelector = '.n-empty, [class*="empty"], [class*="no-data"]';
-      const hasContent = await page.locator('.n-data-table, [class*="content"], .n-card').first().isVisible({ timeout: 5000 }).catch(() => false);
+      const hasContent = await page
+        .locator('.n-data-table, [class*="content"], .n-card')
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       if (!hasContent) {
-        const emptyVisible = await page.locator(emptySelector).first().isVisible({ timeout: 3000 }).catch(() => false);
+        const emptyVisible = await page
+          .locator(emptySelector)
+          .first()
+          .isVisible({ timeout: 3000 })
+          .catch(() => false);
         expect(emptyVisible).toBeTruthy();
       }
     });
@@ -162,13 +211,19 @@ test.describe('设计器测试', () => {
     test('核心交互测试 - 搜索输入和结果展示', async ({ page }) => {
       await page.goto('/design/search');
       await waitForLoadingSpinner(page);
-      const searchInput = page.locator('input[placeholder*="搜索"], input[placeholder*="查询"], .n-input input').first();
+      const searchInput = page
+        .locator('input[placeholder*="搜索"], input[placeholder*="查询"], .n-input input')
+        .first();
       const isSearchVisible = await searchInput.isVisible({ timeout: 5000 }).catch(() => false);
       if (isSearchVisible) {
         await searchInput.fill('表单设计');
         await page.waitForTimeout(1000);
         const resultSelector = '.n-data-table, [class*="result"], .n-card';
-        const hasResult = await page.locator(resultSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+        const hasResult = await page
+          .locator(resultSelector)
+          .first()
+          .isVisible({ timeout: 5000 })
+          .catch(() => false);
         await searchInput.fill('');
       }
     });
@@ -176,7 +231,9 @@ test.describe('设计器测试', () => {
     test('边界条件测试 - 搜索无结果时展示空状态', async ({ page }) => {
       await page.goto('/design/search');
       await waitForLoadingSpinner(page);
-      const searchInput = page.locator('input[placeholder*="搜索"], input[placeholder*="查询"], .n-input input').first();
+      const searchInput = page
+        .locator('input[placeholder*="搜索"], input[placeholder*="查询"], .n-input input')
+        .first();
       if (await searchInput.isVisible({ timeout: 3000 }).catch(() => false)) {
         await searchInput.fill('不存在的设计项名称xyzabc123');
         await page.waitForTimeout(1500);
@@ -200,14 +257,22 @@ test.describe('设计器测试', () => {
       await page.goto('/design/favorites');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="list"], [class*="card"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
     test('边界条件测试 - 无收藏时展示空状态', async ({ page }) => {
       await page.goto('/design/favorites');
       await waitForLoadingSpinner(page);
-      const hasData = await page.locator('.n-data-table tr, [class*="card-item"]').first().isVisible({ timeout: 5000 }).catch(() => false);
+      const hasData = await page
+        .locator('.n-data-table tr, [class*="card-item"]')
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       if (!hasData) {
         const emptyText = page.locator('.n-empty, [class*="empty"]').first();
         const isEmpty = await emptyText.isVisible({ timeout: 3000 }).catch(() => false);

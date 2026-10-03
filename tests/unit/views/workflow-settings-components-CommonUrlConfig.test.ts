@@ -4,9 +4,8 @@
  *
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ==================== Mock API ====================
 vi.mock('@/service/api/workflow', () => ({
@@ -263,7 +262,7 @@ describe('Workflow Settings CommonUrlConfig - 状态管理测试', () => {
   });
 
   it('应正确管理编辑状态', () => {
-    const editingConfig = ref<null | typeof mockUrlConfigList.data[0]>(null);
+    const editingConfig = ref<null | (typeof mockUrlConfigList.data)[0]>(null);
     expect(editingConfig.value).toBeNull();
 
     editingConfig.value = mockUrlConfigList.data[0];

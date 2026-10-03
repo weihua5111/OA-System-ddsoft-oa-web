@@ -2,8 +2,10 @@
  * SvgIcon SVG图标组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import SvgIcon from '@/components/custom/svg-icon.vue';
 
 vi.mock('@iconify/vue', () => ({
   Icon: {
@@ -12,8 +14,6 @@ vi.mock('@iconify/vue', () => ({
     template: '<span class="iconify-mock">{{ icon }}</span>'
   }
 }));
-
-import SvgIcon from '@/components/custom/svg-icon.vue';
 
 describe('SvgIcon', () => {
   let wrapper: VueWrapper<any>;
@@ -25,7 +25,9 @@ describe('SvgIcon', () => {
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   describe('组件挂载', () => {
     it('应该正确挂载', () => {

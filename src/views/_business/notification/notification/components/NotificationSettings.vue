@@ -1,7 +1,15 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { useLoading } from '@sa/hooks';
-import { fetchNoticeOptionsList, batchSaveNoticeOptions, type SysNoticeOptions } from '@/service/api/system/notice-options';
+import {
+  type SysNoticeOptions,
+  batchSaveNoticeOptions,
+  fetchNoticeOptionsList
+} from '@/service/api/system/notice-options';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'NotificationSettings'
@@ -16,9 +24,6 @@ interface Emits {
   (e: 'saved'): void;
 }
 
-const props = defineProps<Props>();
-const emit = defineEmits<Emits>();
-
 /** 设置列表 */
 const settingsList = ref<SysNoticeOptions[]>([]);
 
@@ -30,7 +35,7 @@ const showModal = ref(false);
 
 watch(
   () => props.visible,
-  (val) => {
+  val => {
     showModal.value = val;
     if (val) {
       loadSettings();
@@ -38,7 +43,7 @@ watch(
   }
 );
 
-watch(showModal, (val) => {
+watch(showModal, val => {
   emit('update:visible', val);
 });
 
@@ -50,9 +55,8 @@ async function loadSettings() {
     const optionsRes = await fetchNoticeOptionsList({ optionType: '1' });
     const optionsData = Array.isArray(optionsRes?.data) ? optionsRes.data : [];
 
-    settingsList.value = optionsData.length > 0
-      ? optionsData.sort((a, b) => Number(a.orderNum || 0) - Number(b.orderNum || 0))
-      : [];
+    settingsList.value =
+      optionsData.length > 0 ? optionsData.sort((a, b) => Number(a.orderNum || 0) - Number(b.orderNum || 0)) : [];
   } catch {
     settingsList.value = [];
   }
@@ -133,17 +137,10 @@ function handleClose() {
           <div v-if="settingsList.length === 0" class="empty-settings">
             <NEmpty description="暂无设置项" />
           </div>
-          
-          <div
-            v-for="(item, index) in settingsList"
-            :key="item.optionKey"
-            class="settings-item"
-          >
+
+          <div v-for="(item, index) in settingsList" :key="item.optionKey" class="settings-item">
             <div class="item-left">
-              <NSwitch
-                :value="Number(item.status) === 1"
-                @update:value="toggleStatus(index)"
-              />
+              <NSwitch :value="Number(item.status) === 1" @update:value="toggleStatus(index)" />
               <span class="item-name" :class="{ disabled: Number(item.status) !== 1 }">
                 {{ item.optionLabel }}
               </span>
@@ -154,8 +151,9 @@ function handleClose() {
                 circle
                 size="tiny"
                 :disabled="index === 0"
+                :aria-label="$t('common.ariaLabel.collapse')"
                 @click="moveUp(index)"
-               :aria-label="$t('common.ariaLabel.collapse')">
+              >
                 <template #icon>
                   <SvgIcon local-icon="arrow-up" />
                 </template>
@@ -165,8 +163,9 @@ function handleClose() {
                 circle
                 size="tiny"
                 :disabled="index === settingsList.length - 1"
+                :aria-label="$t('common.ariaLabel.expand')"
                 @click="moveDown(index)"
-               :aria-label="$t('common.ariaLabel.expand')">
+              >
                 <template #icon>
                   <SvgIcon local-icon="arrow-down" />
                 </template>

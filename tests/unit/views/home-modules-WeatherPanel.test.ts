@@ -3,7 +3,7 @@
  * 首页天气展示组件
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const mockWeatherData = {
   city: '广州',
@@ -13,17 +13,17 @@ const mockWeatherData = {
   windSpeed: '3级',
   humidity: 65,
   date: '2026-04-07',
-  week: '二',
+  week: '二'
 };
 
 const weatherIcons: Record<string, string> = {
-  '晴': 'ant-design:sun-filled',
-  '多云': 'ant-design:cloud-outlined',
-  '阴': 'ant-design:cloud-filled',
-  '小雨': 'ant-design:rain-outlined',
-  '雷阵雨': 'ant-design:thunderbolt-outlined',
-  '雪': 'ant-design:smile-outlined',
-  '雾': 'ant-design:foggy-outlined',
+  晴: 'ant-design:sun-filled',
+  多云: 'ant-design:cloud-outlined',
+  阴: 'ant-design:cloud-filled',
+  小雨: 'ant-design:rain-outlined',
+  雷阵雨: 'ant-design:thunderbolt-outlined',
+  雪: 'ant-design:smile-outlined',
+  雾: 'ant-design:foggy-outlined'
 };
 
 describe('天气面板 - 数据展示', () => {
@@ -93,19 +93,20 @@ describe('天气面板 - 天气图标', () => {
 describe('天气面板 - 天气颜色', () => {
   it('晴天应返回橙色', () => {
     const weather = '晴';
-    const getWeatherColor = (w: string) => w.includes('晴') ? '#ffa940' : '#666';
+    const getWeatherColor = (w: string) => (w.includes('晴') ? '#ffa940' : '#666');
     expect(getWeatherColor(weather)).toBe('#ffa940');
   });
 
   it('阴天应返回灰色', () => {
     const weather = '阴';
-    const getWeatherColor = (w: string) => w.includes('晴') ? '#ffa940' : w.includes('多云') || w.includes('阴') ? '#8c8c8c' : '#666';
+    const getWeatherColor = (w: string) =>
+      w.includes('晴') ? '#ffa940' : w.includes('多云') || w.includes('阴') ? '#8c8c8c' : '#666';
     expect(getWeatherColor(weather)).toBe('#8c8c8c');
   });
 
   it('雨天应返回蓝色', () => {
     const weather = '小雨';
-    const getWeatherColor = (w: string) => w.includes('雨') ? '#1890ff' : '#666';
+    const getWeatherColor = (w: string) => (w.includes('雨') ? '#1890ff' : '#666');
     expect(getWeatherColor(weather)).toBe('#1890ff');
   });
 });

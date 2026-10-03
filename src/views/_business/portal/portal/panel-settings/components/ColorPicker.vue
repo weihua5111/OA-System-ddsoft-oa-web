@@ -3,9 +3,8 @@
  * 颜色选择器组件
  * 支持预设颜色和自定义颜色
  */
-import { ref, computed } from 'vue';
-import { NModal, NColorPicker, NButton, NSpace, NInputNumber, useMessage } from 'naive-ui';
-
+import { computed, ref } from 'vue';
+import { NButton, NColorPicker, NInputNumber, NModal, NSpace, useMessage } from 'naive-ui';
 
 interface Props {
   show: boolean;
@@ -29,13 +28,31 @@ const currentColor = ref(props.defaultColor);
 
 // 预设颜色
 const presetColors = [
-  '#ff4500', '#ff8c00', '#ffd700', '#90ee90', '#1e90ff', '#c71585',
-  'rgba(255,69,0,0.68)', 'rgb(255,120,0)',
+  '#ff4500',
+  '#ff8c00',
+  '#ffd700',
+  '#90ee90',
+  '#1e90ff',
+  '#c71585',
+  'rgba(255,69,0,0.68)',
+  'rgb(255,120,0)',
   // hsv/hsl formats not supported by naive-ui
-  '#e5c100', 'rgba(120,180,100,0.5)',
-  '#008b8b', 'rgba(80,130,220,0.73)',
-  '#1890ff', '#52c41a', '#faad14', '#f5222d', '#722ed1', '#13c2c2',
-  '#eb2f96', '#fa8c16', '#a0d911', '#2f54eb', '#fadb14', '#fang40'
+  '#e5c100',
+  'rgba(120,180,100,0.5)',
+  '#008b8b',
+  'rgba(80,130,220,0.73)',
+  '#1890ff',
+  '#52c41a',
+  '#faad14',
+  '#f5222d',
+  '#722ed1',
+  '#13c2c2',
+  '#eb2f96',
+  '#fa8c16',
+  '#a0d911',
+  '#2f54eb',
+  '#fadb14',
+  '#fang40'
 ];
 
 // 方法
@@ -81,7 +98,11 @@ function handleCancel() {
             class="preset-color"
             :style="{ background: color }"
             :class="{ active: currentColor === color }"
-            @click="handlePresetClick(color)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"
+            role="button"
+            tabindex="0"
+            @click="handlePresetClick(color)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
           />
         </div>
       </div>
@@ -142,7 +163,13 @@ function handleCancel() {
   border-radius: 4px;
   cursor: pointer;
   border: 2px solid transparent;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .preset-color:hover {
@@ -152,7 +179,9 @@ function handleCancel() {
 
 .preset-color.active {
   border-color: #333;
-  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #0088fe;
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px #0088fe;
 }
 
 .preview-section {

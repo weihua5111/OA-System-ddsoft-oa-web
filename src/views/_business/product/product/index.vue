@@ -4,10 +4,9 @@
  * @author chenweihua
  * @description 产品管理主入口页面，包含产品列表、产品项管理、分类管理等模块
  */
-import { ref, computed } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { NCard, NTabs, NTabPane, NIcon, NTag, NGrid, NGi, NStatistic, useMessage } from 'naive-ui';
-
+import { computed, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { NCard, NGi, NGrid, NIcon, NStatistic, NTabPane, NTabs, NTag, useMessage } from 'naive-ui';
 import { $t } from '@/locales';
 import List from './List.vue';
 import Item from './Item.vue';
@@ -21,7 +20,7 @@ const route = useRoute();
 const message = useMessage();
 
 // 当前激活的标签
-const activeTab = ref(route.query.tab as string || 'product');
+const activeTab = ref((route.query.tab as string) || 'product');
 
 // Tab 配置
 const tabs = [
@@ -42,63 +41,58 @@ function handleTabChange(tabName: string) {
     <!-- 页面标题 -->
     <div class="page-header">
       <h2 class="page-title">
-        <n-icon size="28" color="#18a058" aria-hidden="true">
+        <NIcon size="28" color="#18a058" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="currentColor">
             <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
           </svg>
-        </n-icon>
+        </NIcon>
         {{ $t('page.product.title') }}
       </h2>
-      <n-tag type="success" round>
+      <NTag type="success" round>
         <template #icon>
-          <n-icon aria-hidden="true"><cube-icon /></n-icon>
+          <NIcon aria-hidden="true"><CubeIcon /></NIcon>
         </template>
         {{ $t('page.product.subtitle') }}
-      </n-tag>
+      </NTag>
     </div>
 
     <!-- 功能标签页 -->
-    <n-card class="main-card">
-      <n-tabs
-        v-model:value="activeTab"
-        type="line"
-        animated
-        @update:value="handleTabChange"
-      >
+    <NCard class="main-card">
+      <NTabs v-model:value="activeTab" type="line" animated @update:value="handleTabChange">
         <!-- 产品管理 Tab -->
-        <n-tab-pane name="product">
+        <NTabPane name="product">
           <template #tab>
-            <n-space align="center" :size="8">
-              <n-icon aria-hidden="true"><product-icon /></n-icon>
+            <NSpace align="center" :size="8">
+              <NIcon aria-hidden="true"><ProductIcon /></NIcon>
               <span>{{ $t('page.product.productManagement') }}</span>
-            </n-space>
+            </NSpace>
           </template>
-          <list />
-        </n-tab-pane>
+          <List />
+        </NTabPane>
 
         <!-- 产品项管理 Tab -->
-        <n-tab-pane name="item">
+        <NTabPane name="item">
           <template #tab>
-            <n-space align="center" :size="8">
-              <n-icon aria-hidden="true"><item-icon /></n-icon>
+            <NSpace align="center" :size="8">
+              <NIcon aria-hidden="true"><ItemIcon /></NIcon>
               <span>{{ $t('page.product.itemManagement') }}</span>
-            </n-space>
+            </NSpace>
           </template>
-          <item />
-        </n-tab-pane>
+          <Item />
+        </NTabPane>
 
         <!-- 产品分类 Tab -->
-        <n-tab-pane name="category">
+        <NTabPane name="category">
           <template #tab>
-            <n-space align="center" :size="8">
-              <n-icon aria-hidden="true"><category-icon /></n-icon>
+            <NSpace align="center" :size="8">
+              <NIcon aria-hidden="true"><CategoryIcon /></NIcon>
               <span>{{ $t('page.product.categoryManagement') }}</span>
-            </n-space>
+            </NSpace>
           </template>
-          <list />
-        </n-tab-pane>
-      </n-tabs>
-    </n-card>
+          <List />
+        </NTabPane>
+      </NTabs>
+    </NCard>
   </div>
 </template>
 

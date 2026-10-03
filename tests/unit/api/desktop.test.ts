@@ -2,16 +2,15 @@
  * 桌面配置 API 测试
  * @description 测试 desktop/index.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchDesktopConfigList,
+  deleteDesktopConfig,
   fetchDefaultConfig,
+  fetchDesktopConfigList,
   fetchPublicConfigs,
   saveDesktopConfig,
-  deleteDesktopConfig,
   setDefaultConfig
 } from '@/service/api/desktop';
 
@@ -84,9 +83,7 @@ describe('fetchDefaultConfig - 获取默认配置', () => {
 
 describe('fetchPublicConfigs - 获取公共配置', () => {
   it('应返回公共配置列表', async () => {
-    const mockData = [
-      { id: 1, configType: 1, configContent: '{}', isPublic: true }
-    ];
+    const mockData = [{ id: 1, configType: 1, configContent: '{}', isPublic: true }];
     mock.onGet(`${BASE_URL}/portal/desktop/public`).reply(200, mockData);
 
     const result = await fetchPublicConfigs(1);
@@ -132,10 +129,12 @@ describe('saveDesktopConfig - 保存配置', () => {
   it('应处理保存失败', async () => {
     mock.onPost(`${BASE_URL}/portal/desktop`).reply(400, 'Validation failed');
 
-    await expect(saveDesktopConfig({
-      configType: 1,
-      configContent: '{}'
-    })).rejects.toThrow();
+    await expect(
+      saveDesktopConfig({
+        configType: 1,
+        configContent: '{}'
+      })
+    ).rejects.toThrow();
   });
 });
 

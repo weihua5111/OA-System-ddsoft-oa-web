@@ -20,16 +20,44 @@
  *   @success="handleSuccess"
  * />
  */
-import { ref, reactive, computed, watch, onMounted, h } from 'vue';
-import { NCard, NButton, NSpace, NInput, NInputNumber, NSwitch, NRadio, NSelect, NModal, NGrid, NGi, NIcon, useMessage, NPopconfirm, NCollapse, NCollapseItem, NCheckbox, NCheckboxGroup, NDataTable, NText, NTabs, NTabPane, NPopover, NTag, NIconWrapper } from 'naive-ui';
-
-import { $t } from '@/locales';
+import { computed, h, onMounted, reactive, ref, watch } from 'vue';
 import {
-  fetchLedgerConfig,
-  fetchSaveLedgerConfig,
-  fetchRefreshLedgerUrl
-} from '@/service/api/workflow';
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NCollapse,
+  NCollapseItem,
+  NDataTable,
+  NGi,
+  NGrid,
+  NIcon,
+  NIconWrapper,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NPopover,
+  NRadio,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
+import { fetchLedgerConfig, fetchRefreshLedgerUrl, fetchSaveLedgerConfig } from '@/service/api/workflow';
+import { $t } from '@/locales';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  (e: 'update:visible', visible: boolean): void;
+  (e: 'success'): void;
+}>();
 
 defineOptions({ name: 'LedgerConfig' });
 
@@ -49,13 +77,6 @@ interface Props {
   /** 所有步骤的节点数据（包含表单和字段信息） */
   allFlowNodeData: Record<string, any>;
 }
-
-const props = defineProps<Props>();
-
-const emit = defineEmits<{
-  (e: 'update:visible', visible: boolean): void;
-  (e: 'success'): void;
-}>();
 
 // ==================== 类型定义 ====================
 
@@ -289,9 +310,8 @@ async function loadConfig() {
           const column: ColumnConfig = {
             ...col,
             searchable: searchableValue === 1 || searchableValue === true || searchableValue === '1',
-            sourceFormKey: col.sourceFormId && col.sourceFormVersion
-              ? col.sourceFormId + '.' + col.sourceFormVersion
-              : '',
+            sourceFormKey:
+              col.sourceFormId && col.sourceFormVersion ? `${col.sourceFormId}.${col.sourceFormVersion}` : '',
             formList: [],
             formFieldList: []
           };
@@ -388,11 +408,11 @@ function loadFormListForColumn(column: ColumnConfig) {
       if (shareStepData && shareStepData.form && shareStepData.form.formList) {
         for (const shareForm of shareStepData.form.formList) {
           if (shareForm.formId === formItem.formId) {
-            const key = formItem.formId + '.' + formItem.formVersion;
+            const key = `${formItem.formId}.${formItem.formVersion}`;
             formList.push({
-              label: formItem.formName + ' (共享)',
-              key: key,
-              shareStepId: shareStepId
+              label: `${formItem.formName} (共享)`,
+              key,
+              shareStepId
             });
             break;
           }
@@ -400,8 +420,8 @@ function loadFormListForColumn(column: ColumnConfig) {
       }
     } else if (formItem.defaultForm) {
       // 非共享表单：只添加默认表单
-      const key = formItem.formId + '.' + formItem.formVersion;
-      formList.push({ label: formItem.formName, key: key });
+      const key = `${formItem.formId}.${formItem.formVersion}`;
+      formList.push({ label: formItem.formName, key });
     }
   }
   column.formList = formList;
@@ -424,7 +444,7 @@ function loadFieldListForColumn(column: ColumnConfig) {
 
   const formArr = flowNodeData.form.formList;
   for (const formItem of formArr) {
-    const key = formItem.formId + '.' + formItem.formVersion;
+    const key = `${formItem.formId}.${formItem.formVersion}`;
     if (key === formKey) {
       if (formItem.shareStepId) {
         // 共享表单：从被共享的步骤获取字段
@@ -507,19 +527,19 @@ function onStepChange(index: number) {
       if (shareStepData && shareStepData.form && shareStepData.form.formList) {
         for (const shareForm of shareStepData.form.formList) {
           if (shareForm.formId === formItem.formId) {
-            const key = formItem.formId + '.' + formItem.formVersion;
+            const key = `${formItem.formId}.${formItem.formVersion}`;
             formList.push({
-              label: formItem.formName + ' (共享)',
-              key: key,
-              shareStepId: shareStepId
+              label: `${formItem.formName} (共享)`,
+              key,
+              shareStepId
             });
             break;
           }
         }
       }
     } else if (formItem.defaultForm) {
-      const key = formItem.formId + '.' + formItem.formVersion;
-      formList.push({ label: formItem.formName, key: key });
+      const key = `${formItem.formId}.${formItem.formVersion}`;
+      formList.push({ label: formItem.formName, key });
     }
   }
   column.formList = formList;
@@ -542,7 +562,7 @@ function onFormChange(index: number) {
   // 解析formId和formVersion
   const parts = formKey.split('.');
   column.sourceFormId = parts[0];
-  column.sourceFormVersion = parts.length > 1 ? parseInt(parts[1]) : 1;
+  column.sourceFormVersion = parts.length > 1 ? Number.parseInt(parts[1]) : 1;
 
   const stepId = column.sourceStepId;
   const flowNodeData = props.allFlowNodeData[stepId];
@@ -554,7 +574,7 @@ function onFormChange(index: number) {
 
   const formArr = flowNodeData.form.formList;
   for (const formItem of formArr) {
-    const key = formItem.formId + '.' + formItem.formVersion;
+    const key = `${formItem.formId}.${formItem.formVersion}`;
     if (key === formKey) {
       if (formItem.shareStepId) {
         const shareStepId = formItem.shareStepId;
@@ -674,7 +694,7 @@ function openUrl() {
     message.warning('请先保存配置生成URL');
     return;
   }
-  const fullUrl = window.location.origin + '/flow/ledger/' + ledgerUrl.value;
+  const fullUrl = `${window.location.origin}/flow/ledger/${ledgerUrl.value}`;
   window.open(fullUrl, '_blank');
 }
 
@@ -684,7 +704,7 @@ function copyUrl() {
     message.warning('请先保存配置生成URL');
     return;
   }
-  const fullUrl = window.location.origin + '/flow/ledger/' + ledgerUrl.value;
+  const fullUrl = `${window.location.origin}/flow/ledger/${ledgerUrl.value}`;
 
   const textarea = document.createElement('textarea');
   textarea.value = fullUrl;
@@ -715,7 +735,7 @@ async function refreshUrl() {
     return;
   }
 
-  const confirmed = await new Promise<boolean>((resolve) => {
+  const confirmed = await new Promise<boolean>(resolve => {
     NModal.confirm({
       type: 'warning',
       title: '确认刷新URL',
@@ -803,21 +823,21 @@ function handleClose() {
 // ==================== 监听 ====================
 
 /** 监听可见性变化 */
-watch(() => props.visible, (val) => {
-  if (val && props.procDefId && props.stepId) {
-    loadConfig();
-  }
-});
-
-/** 监听流程定义ID和步骤ID变化 */
 watch(
-  [() => props.procDefId, () => props.stepId],
-  ([procDefId, stepId]) => {
-    if (props.visible && procDefId && stepId) {
+  () => props.visible,
+  val => {
+    if (val && props.procDefId && props.stepId) {
       loadConfig();
     }
   }
 );
+
+/** 监听流程定义ID和步骤ID变化 */
+watch([() => props.procDefId, () => props.stepId], ([procDefId, stepId]) => {
+  if (props.visible && procDefId && stepId) {
+    loadConfig();
+  }
+});
 </script>
 
 <template>
@@ -825,10 +845,10 @@ watch(
     :show="visible"
     preset="dialog"
     class="ledger-config-modal"
-    style="width: 900px; max-width: 90vw;"
-    :title="'台账配置'"
-    :positive-text="'保存'"
-    :negative-text="'取消'"
+    style="width: 900px; max-width: 90vw"
+    title="台账配置"
+    positive-text="保存"
+    negative-text="取消"
     :loading="saving"
     @positive-click="saveConfig"
     @negative-click="handleClose"
@@ -839,29 +859,24 @@ watch(
       <div class="config-item">
         <div class="item-label">台账URL</div>
         <div class="item-content">
-          <NInput
-            v-model:value="ledgerUrlDisplay"
-            readonly
-            placeholder="保存后自动生成"
-            style="width: 400px;"
-          >
+          <NInput v-model:value="ledgerUrlDisplay" readonly placeholder="保存后自动生成" style="width: 400px">
             <template #prefix>
               <NIcon aria-hidden="true"><Icon icon="material-symbols:link" aria-hidden="true" /></NIcon>
             </template>
           </NInput>
-          <NButton type="primary" text @click="openUrl" :disabled="!ledgerUrl">
+          <NButton type="primary" text :disabled="!ledgerUrl" @click="openUrl">
             <template #icon>
               <NIcon aria-hidden="true"><Icon icon="material-symbols:open-in-new" aria-hidden="true" /></NIcon>
             </template>
             打开
           </NButton>
-          <NButton type="primary" text @click="copyUrl" :disabled="!ledgerUrl">
+          <NButton type="primary" text :disabled="!ledgerUrl" @click="copyUrl">
             <template #icon>
               <NIcon aria-hidden="true"><Icon icon="material-symbols:content-copy" aria-hidden="true" /></NIcon>
             </template>
             复制
           </NButton>
-          <NButton type="primary" text @click="refreshUrl" :disabled="!configId">
+          <NButton type="primary" text :disabled="!configId" @click="refreshUrl">
             <template #icon>
               <NIcon aria-hidden="true"><Icon icon="material-symbols:refresh" aria-hidden="true" /></NIcon>
             </template>
@@ -874,12 +889,7 @@ watch(
       <div class="config-item">
         <div class="item-label">默认每页条数</div>
         <div class="item-content">
-          <NInputNumber
-            v-model:value="pageSize"
-            :min="5"
-            :max="100"
-            style="width: 100px;"
-          />
+          <NInputNumber v-model:value="pageSize" :min="5" :max="100" style="width: 100px" />
           <span class="item-tip">（台账数据列表默认15条/页，最大100）</span>
         </div>
       </div>
@@ -892,17 +902,14 @@ watch(
             :value="viewAllUsersText"
             readonly
             placeholder="请选择"
-            style="width: 400px; cursor: pointer;"
+            style="width: 400px; cursor: pointer"
             @click="openUserSelector('viewAll')"
           >
             <template #prefix>
               <NIcon aria-hidden="true"><Icon icon="material-symbols:person" aria-hidden="true" /></NIcon>
             </template>
             <template #suffix>
-              <NIcon
-                class="cursor-pointer"
-                @click.stop="openUserSelector('viewAll')"
-               aria-hidden="true">
+              <NIcon class="cursor-pointer" aria-hidden="true" @click.stop="openUserSelector('viewAll')">
                 <Icon icon="material-symbols:add-circle" aria-hidden="true" />
               </NIcon>
             </template>
@@ -919,17 +926,14 @@ watch(
             :value="exportAllUsersText"
             readonly
             placeholder="请选择"
-            style="width: 400px; cursor: pointer;"
+            style="width: 400px; cursor: pointer"
             @click="openUserSelector('exportAll')"
           >
             <template #prefix>
               <NIcon aria-hidden="true"><Icon icon="material-symbols:person" aria-hidden="true" /></NIcon>
             </template>
             <template #suffix>
-              <NIcon
-                class="cursor-pointer"
-                @click.stop="openUserSelector('exportAll')"
-               aria-hidden="true">
+              <NIcon class="cursor-pointer" aria-hidden="true" @click.stop="openUserSelector('exportAll')">
                 <Icon icon="material-symbols:add-circle" aria-hidden="true" />
               </NIcon>
             </template>
@@ -948,29 +952,22 @@ watch(
 
       <!-- 列配置区域 -->
       <div class="column-list">
-        <div
-          v-for="(column, index) in columns"
-          :key="index"
-          class="column-item"
-        >
+        <div v-for="(column, index) in columns" :key="index" class="column-item">
           <!-- 可搜索开关 -->
-          <NSwitch
-            v-model:value="column.searchable"
-            size="small"
-          >
+          <NSwitch v-model:value="column.searchable" size="small">
             <template #checked>可搜索</template>
             <template #unchecked>可搜索</template>
           </NSwitch>
 
           <!-- 设置列值来源 -->
-          <span style="margin: 0 8px;">设置列值来源</span>
+          <span style="margin: 0 8px">设置列值来源</span>
           <NSelect
             v-model:value="column.dataSource"
             :options="[
               { label: '流程属性', value: 'flow_property' },
               { label: '流程表单', value: 'form_field' }
             ]"
-            style="width: 120px;"
+            style="width: 120px"
             @update:value="() => onDataSourceChange(index)"
           />
 
@@ -982,7 +979,7 @@ watch(
               placeholder="选择流程字段"
               filterable
               clearable
-              style="width: 140px;"
+              style="width: 140px"
               @update:value="() => onPropertyChange(index)"
             />
           </template>
@@ -996,7 +993,7 @@ watch(
               placeholder="选择步骤"
               filterable
               clearable
-              style="width: 120px; margin-left: 8px;"
+              style="width: 120px; margin-left: 8px"
               @update:value="() => onStepChange(index)"
             />
 
@@ -1008,7 +1005,7 @@ watch(
               filterable
               clearable
               :disabled="!column.sourceStepId"
-              style="width: 120px; margin-left: 8px;"
+              style="width: 120px; margin-left: 8px"
               @update:value="() => onFormChange(index)"
             />
 
@@ -1020,28 +1017,18 @@ watch(
               filterable
               clearable
               :disabled="!column.sourceFormKey"
-              style="width: 120px; margin-left: 8px;"
+              style="width: 120px; margin-left: 8px"
               @update:value="() => onFieldChange(index)"
             />
           </template>
 
           <!-- 操作按钮 -->
-          <NButton
-            type="primary"
-            text
-            @click="addColumn(index)"
-            style="margin-left: 15px;"
-          >
+          <NButton type="primary" text style="margin-left: 15px" @click="addColumn(index)">
             <template #icon>
               <NIcon aria-hidden="true"><Icon icon="material-symbols:add-circle" aria-hidden="true" /></NIcon>
             </template>
           </NButton>
-          <NButton
-            v-if="columns.length > 1"
-            type="error"
-            text
-            @click="removeColumn(index)"
-          >
+          <NButton v-if="columns.length > 1" type="error" text @click="removeColumn(index)">
             <template #icon>
               <NIcon aria-hidden="true"><Icon icon="material-symbols:close-circle" aria-hidden="true" /></NIcon>
             </template>
@@ -1075,7 +1062,7 @@ watch(
           </div>
 
           <!-- 存档表配置 -->
-          <NCollapse :default-expanded-names="['archiveTable']" style="margin-left: 172px; margin-top: 12px;">
+          <NCollapse :default-expanded-names="['archiveTable']" style="margin-left: 172px; margin-top: 12px">
             <NCollapseItem title="数据表配置" name="archiveTable">
               <NSpace vertical :size="12">
                 <NGrid :cols="2" :x-gap="16">
@@ -1084,18 +1071,14 @@ watch(
                       <NInput
                         v-model:value="archiveConfig.tableName"
                         placeholder="flow_ledger_archive"
-                        style="width: 100%;"
+                        style="width: 100%"
                       />
                     </NFormItem>
                   </NGi>
 
                   <NGi>
                     <NFormItem label="表说明" label-placement="left">
-                      <NInput
-                        v-model:value="archiveConfig.tableComment"
-                        placeholder="流程存档表"
-                        style="width: 100%;"
-                      />
+                      <NInput v-model:value="archiveConfig.tableComment" placeholder="流程存档表" style="width: 100%" />
                     </NFormItem>
                   </NGi>
                 </NGrid>
@@ -1124,7 +1107,7 @@ watch(
           </NCollapse>
 
           <!-- 归档条件 -->
-          <NCollapse :default-expanded-names="['archiveCondition']" style="margin-left: 172px; margin-top: 12px;">
+          <NCollapse :default-expanded-names="['archiveCondition']" style="margin-left: 172px; margin-top: 12px">
             <NCollapseItem title="归档条件" name="archiveCondition">
               <NSpace vertical :size="12">
                 <NGrid :cols="2" :x-gap="16">
@@ -1137,32 +1120,29 @@ watch(
                           { label: '仅完成', value: 'completed' },
                           { label: '仅取消', value: 'cancelled' }
                         ]"
-                        style="width: 100%;"
+                        style="width: 100%"
                       />
                     </NFormItem>
                   </NGi>
 
                   <NGi>
                     <NFormItem label="保留天数" label-placement="left">
-                      <NInputNumber
-                        v-model:value="archiveConfig.retentionDays"
-                        :min="0"
-                        style="width: 100%;"
-                      />
+                      <NInputNumber v-model:value="archiveConfig.retentionDays" :min="0" style="width: 100%" />
                       <NText depth="3" style="margin-left: 8px">天</NText>
                     </NFormItem>
                   </NGi>
                 </NGrid>
 
-                <NText depth="3" style="padding-left: 8px;">
-                  0表示永久保留
-                </NText>
+                <NText depth="3" style="padding-left: 8px">0表示永久保留</NText>
               </NSpace>
             </NCollapseItem>
           </NCollapse>
 
           <!-- 数据清理配置 -->
-          <NCollapse :default-expanded-names="archiveConfig.autoCleanup ? ['cleanup'] : []" style="margin-left: 172px; margin-top: 12px;">
+          <NCollapse
+            :default-expanded-names="archiveConfig.autoCleanup ? ['cleanup'] : []"
+            style="margin-left: 172px; margin-top: 12px"
+          >
             <NCollapseItem title="数据清理" name="cleanup">
               <NSpace vertical :size="12">
                 <NFormItem label="启用自动清理">
@@ -1180,7 +1160,7 @@ watch(
                             { label: '每周', value: 'weekly' },
                             { label: '每月', value: 'monthly' }
                           ]"
-                          style="width: 100%;"
+                          style="width: 100%"
                         />
                       </NFormItem>
                     </NGi>
@@ -1190,7 +1170,7 @@ watch(
                         <NInput
                           v-model:value="archiveConfig.cleanupCondition"
                           placeholder="保留最近N条"
-                          style="width: 100%;"
+                          style="width: 100%"
                         />
                       </NFormItem>
                     </NGi>
@@ -1204,11 +1184,7 @@ watch(
     </div>
 
     <!-- 用户选择器 -->
-    <UserSelector
-      ref="userSelectorRef"
-      :limit="0"
-      @confirm="handleUserSelected"
-    />
+    <UserSelector ref="userSelectorRef" :limit="0" @confirm="handleUserSelected" />
   </NModal>
 </template>
 

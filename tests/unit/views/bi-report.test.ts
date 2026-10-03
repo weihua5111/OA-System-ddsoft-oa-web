@@ -4,15 +4,15 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock API
 vi.mock('@/service/api/bi', () => ({
   fetchReportList: vi.fn(),
   fetchReportDetail: vi.fn(),
   createReport: vi.fn(),
-  deleteReport: vi.fn(),
+  deleteReport: vi.fn()
 }));
 
 // ==================== 测试数据 ====================
@@ -26,7 +26,7 @@ const mockReportList = {
         category: '销售',
         type: 'chart',
         createTime: '2024-01-15',
-        views: 100,
+        views: 100
       },
       {
         id: 2,
@@ -34,11 +34,11 @@ const mockReportList = {
         category: '财务',
         type: 'table',
         createTime: '2024-01-10',
-        views: 80,
-      },
+        views: 80
+      }
     ],
-    total: 2,
-  },
+    total: 2
+  }
 };
 
 // ==================== 路由配置 ====================
@@ -47,8 +47,8 @@ const routes = [
   {
     path: '/bi/report',
     name: 'bireport',
-    component: { template: '<div>BI Report</div>' },
-  },
+    component: { template: '<div>BI Report</div>' }
+  }
 ];
 
 // ==================== 测试用例 ====================
@@ -58,7 +58,7 @@ describe('BI报表中心 - 页面加载测试', () => {
   beforeEach(() => {
     router = createRouter({
       history: createWebHistory(),
-      routes,
+      routes
     });
     vi.clearAllMocks();
   });
@@ -76,7 +76,7 @@ describe('BI报表中心 - 页面加载测试', () => {
     const { fetchReportList } = await import('@/service/api/bi');
     (fetchReportList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [], total: 0 },
+      data: { list: [], total: 0 }
     });
 
     const result = await fetchReportList({});
@@ -163,7 +163,7 @@ describe('BI报表中心 - 数据格式化测试', () => {
       const map: Record<string, string> = {
         chart: '图表',
         table: '表格',
-        dashboard: '仪表盘',
+        dashboard: '仪表盘'
       };
       return map[type] || '未知';
     };
@@ -175,37 +175,23 @@ describe('BI报表中心 - 数据格式化测试', () => {
 
 describe('BI报表中心 - 筛选功能测试', () => {
   it('应正确按分类筛选', () => {
-    const list = [
-      { category: '销售' },
-      { category: '财务' },
-      { category: '销售' },
-    ];
+    const list = [{ category: '销售' }, { category: '财务' }, { category: '销售' }];
 
-    const filtered = list.filter((item) => item.category === '销售');
+    const filtered = list.filter(item => item.category === '销售');
     expect(filtered).toHaveLength(2);
   });
 
   it('应正确按类型筛选', () => {
-    const list = [
-      { type: 'chart' },
-      { type: 'table' },
-      { type: 'chart' },
-    ];
+    const list = [{ type: 'chart' }, { type: 'table' }, { type: 'chart' }];
 
-    const filtered = list.filter((item) => item.type === 'chart');
+    const filtered = list.filter(item => item.type === 'chart');
     expect(filtered).toHaveLength(2);
   });
 
   it('应正确按关键字搜索', () => {
-    const list = [
-      { name: '销售月报' },
-      { name: '财务年报' },
-      { name: '销售季报' },
-    ];
+    const list = [{ name: '销售月报' }, { name: '财务年报' }, { name: '销售季报' }];
 
-    const searchResult = list.filter((item) =>
-      item.name.includes('销售')
-    );
+    const searchResult = list.filter(item => item.name.includes('销售'));
     expect(searchResult).toHaveLength(2);
   });
 });

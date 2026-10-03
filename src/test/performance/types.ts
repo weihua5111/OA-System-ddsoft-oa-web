@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 性能监控类型定义
  *
  * @module performance/types
@@ -88,7 +88,7 @@ export interface PerformanceReport {
   errors: string[];
 }
 
-/** 性能阈值配置*/
+/** 性能阈值配置 */
 export interface PerformanceThreshold {
   pageLoadTime: number;
   apiResponseTime: number;

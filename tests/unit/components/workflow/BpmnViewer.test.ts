@@ -2,9 +2,11 @@
  * BpmnViewer 组件完整单元测试
  * @description BPMN流程图查看器组件完整测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { nextTick, h, defineComponent, ref, onMounted, onBeforeUnmount } from 'vue';
+import { defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import BpmnViewer from '@/views/_business/workflow/workflow/components/BpmnViewer.vue';
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
@@ -17,7 +19,7 @@ vi.mock('bpmn-js/lib/Modeler', () => ({
     saveSVG: vi.fn(() => Promise.resolve({ svg: '<svg></svg>' })),
     get: vi.fn((name: string) => {
       if (name === 'canvas') {
-        return { zoom: vi.fn((val) => val), fitViewport: vi.fn() };
+        return { zoom: vi.fn(val => val), fitViewport: vi.fn() };
       }
       if (name === 'eventBus') {
         return { on: vi.fn(), off: vi.fn() };
@@ -48,8 +50,6 @@ vi.mock('@iconify/vue', () => ({
     }
   }
 }));
-
-import BpmnViewer from '@/views/_business/workflow/workflow/components/BpmnViewer.vue';
 
 describe('BpmnViewer 组件完整测试', () => {
   let wrapper: VueWrapper<any>;

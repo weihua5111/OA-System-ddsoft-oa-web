@@ -6,15 +6,10 @@
  * - 同时在线设备数量限制
  * - 会话安全策略配置
  */
-import { ref, reactive, onMounted } from 'vue';
-import { NCard, NForm, NFormItem, NInputNumber, NSwitch, NButton, NSpin, NSpace, NAlert, useMessage } from 'naive-ui';
-
+import { onMounted, reactive, ref } from 'vue';
+import { NAlert, NButton, NCard, NForm, NFormItem, NInputNumber, NSpace, NSpin, NSwitch, useMessage } from 'naive-ui';
 import { useI18n } from 'vue-i18n';
-import {
-  
-  
-  type SessionConfig
-} from '@/service/api/session';
+import { type SessionConfig } from '@/service/api/session';
 
 defineOptions({ name: 'SessionConfig' });
 
@@ -107,13 +102,7 @@ onMounted(() => {
           <NForm label-placement="left" label-width="140">
             <NFormItem :label="t('page.session.timeout') || '会话超时时间'">
               <NSpace vertical>
-                <NInputNumber
-                  v-model:value="formData.timeout"
-                  :min="0"
-                  :max="1440"
-                  :step="15"
-                  style="width: 200px"
-                />
+                <NInputNumber v-model:value="formData.timeout" :min="0" :max="1440" :step="15" style="width: 200px" />
                 <span class="form-tip">
                   {{ formData.timeout === 0 ? '永不过期' : `${formData.timeout}分钟后无操作将自动退出` }}
                 </span>
@@ -122,14 +111,13 @@ onMounted(() => {
 
             <NFormItem :label="t('page.session.maxDevices') || '同时在线设备数'">
               <NSpace vertical>
-                <NInputNumber
-                  v-model:value="formData.maxDevices"
-                  :min="0"
-                  :max="20"
-                  style="width: 200px"
-                />
+                <NInputNumber v-model:value="formData.maxDevices" :min="0" :max="20" style="width: 200px" />
                 <span class="form-tip">
-                  {{ formData.maxDevices === 0 ? '不限制同时在线设备数' : `最多允许 ${formData.maxDevices} 台设备同时登录` }}
+                  {{
+                    formData.maxDevices === 0
+                      ? '不限制同时在线设备数'
+                      : `最多允许 ${formData.maxDevices} 台设备同时登录`
+                  }}
                 </span>
               </NSpace>
             </NFormItem>
@@ -140,22 +128,15 @@ onMounted(() => {
           <NForm label-placement="left" label-width="140">
             <NFormItem :label="t('page.session.enableKickout') || '启用强制下线'">
               <NSwitch v-model:value="formData.enableKickout" />
-              <span class="form-tip ml-3">
-                开启后，您可以主动将其他设备强制下线
-              </span>
+              <span class="form-tip ml-3">开启后，您可以主动将其他设备强制下线</span>
             </NFormItem>
 
             <NFormItem :label="t('page.session.enableExpireTip') || '会话过期提示'">
               <NSwitch v-model:value="formData.enableExpireTip" />
-              <span class="form-tip ml-3">
-                开启后，快要过期时会收到提示
-              </span>
+              <span class="form-tip ml-3">开启后，快要过期时会收到提示</span>
             </NFormItem>
 
-            <NFormItem
-              v-if="formData.enableExpireTip"
-              :label="t('page.session.expireTipTime') || '提前提示时间'"
-            >
+            <NFormItem v-if="formData.enableExpireTip" :label="t('page.session.expireTipTime') || '提前提示时间'">
               <NInputNumber
                 v-model:value="formData.expireTipTime"
                 :min="30"
@@ -163,9 +144,7 @@ onMounted(() => {
                 :step="30"
                 style="width: 200px"
               />
-              <span class="form-tip ml-3">
-                提前 {{ formData.expireTipTime }} 秒提示
-              </span>
+              <span class="form-tip ml-3">提前 {{ formData.expireTipTime }} 秒提示</span>
             </NFormItem>
           </NForm>
         </NCard>

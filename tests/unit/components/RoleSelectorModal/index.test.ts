@@ -2,18 +2,44 @@
  * RoleSelectorModal 角色选择器弹窗组件单元测试
  * @description 角色多选弹窗组件测试 (index.vue)
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
 import { ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
   NModal: {
     template: '<div class="n-modal" v-if="show"><slot /></div>',
-    props: ['show', 'preset', 'title', 'style', 'mask-closable', 'close-on-esc', 'transform-origin', 'trap-focus', 'blur-trigger', 'auto-focus', 'keep-alive-on-hover', 'positive-text', 'negative-text', 'onPositiveClick', 'onNegativeClick', 'onUpdate:show', 'width'],
+    props: [
+      'show',
+      'preset',
+      'title',
+      'style',
+      'mask-closable',
+      'close-on-esc',
+      'transform-origin',
+      'trap-focus',
+      'blur-trigger',
+      'auto-focus',
+      'keep-alive-on-hover',
+      'positive-text',
+      'negative-text',
+      'onPositiveClick',
+      'onNegativeClick',
+      'onUpdate:show',
+      'width'
+    ],
     emits: ['update:show', 'positive-click', 'negative-click', 'after-leave']
   },
-  NCard: { template: '<div class="n-card"><slot /><template #header><slot name="header" /></template></div>', props: ['title', 'bordered', 'content-style', 'header-style'] },
-  NCheckbox: { template: '<div class="n-checkbox"><slot /></div>', props: ['checked', 'label', 'value', 'disabled', 'indeterminate', 'onUpdate:checked'], emits: ['update:checked', 'change'] },
+  NCard: {
+    template: '<div class="n-card"><slot /><template #header><slot name="header" /></template></div>',
+    props: ['title', 'bordered', 'content-style', 'header-style']
+  },
+  NCheckbox: {
+    template: '<div class="n-checkbox"><slot /></div>',
+    props: ['checked', 'label', 'value', 'disabled', 'indeterminate', 'onUpdate:checked'],
+    emits: ['update:checked', 'change']
+  },
   NCheckboxGroup: {
     template: '<div class="n-checkbox-group"><slot /></div>',
     props: ['value', 'max', 'min'],
@@ -28,9 +54,16 @@ vi.mock('naive-ui', () => ({
   NSpace: { template: '<div class="n-space"><slot /></div>', props: ['size', 'align', 'wrap', 'vertical'] },
   NSpin: { template: '<div class="n-spin"><slot /></div>', props: ['show', 'description'] },
   NEmpty: { template: '<div class="n-empty"></div>', props: ['description'] },
-  NGrid: { template: '<div class="n-grid"><slot /></div>', props: ['cols', 'x-gap', 'y-gap', 'collapsed', 'collapsed-rows'] },
+  NGrid: {
+    template: '<div class="n-grid"><slot /></div>',
+    props: ['cols', 'x-gap', 'y-gap', 'collapsed', 'collapsed-rows']
+  },
   NGridItem: { template: '<div class="n-grid-item"><slot /></div>', props: ['span', 'offset'] },
-  NTag: { template: '<span class="n-tag"><slot /></span>', props: ['type', 'size', 'closable', 'disabled', 'round', 'bordered'], emits: ['close'] },
+  NTag: {
+    template: '<span class="n-tag"><slot /></span>',
+    props: ['type', 'size', 'closable', 'disabled', 'round', 'bordered'],
+    emits: ['close']
+  },
   useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
 }));
 
@@ -56,17 +89,34 @@ describe('RoleSelectorModal 组件测试 (index)', () => {
         const indeterminate = false;
 
         function handleUpdateShow(val: boolean) {
-          if (!val) { selectedRoleIds.value = []; }
+          if (!val) {
+            selectedRoleIds.value = [];
+          }
         }
 
-        function handleConfirm() { }
-        function handleCancel() { }
-        function handleClear() { }
-        function handleCheckAll(val: boolean) { }
-        function handleRoleCheck(roleId: any) { }
-        function loadRoles() { }
+        function handleConfirm() {}
+        function handleCancel() {}
+        function handleClear() {}
+        function handleCheckAll(val: boolean) {}
+        function handleRoleCheck(roleId: any) {}
+        function loadRoles() {}
 
-        return { loading, roleList, selectedRoleIds, keyword, confirmLoading, allChecked, indeterminate, handleUpdateShow, handleConfirm, handleCancel, handleClear, handleCheckAll, handleRoleCheck, loadRoles };
+        return {
+          loading,
+          roleList,
+          selectedRoleIds,
+          keyword,
+          confirmLoading,
+          allChecked,
+          indeterminate,
+          handleUpdateShow,
+          handleConfirm,
+          handleCancel,
+          handleClear,
+          handleCheckAll,
+          handleRoleCheck,
+          loadRoles
+        };
       },
       template: `<div class="role-selector-modal-index">
         <NModal :show="show" :title="title" preset="card" style="width: 600px" @update:show="handleUpdateShow">
@@ -96,8 +146,12 @@ describe('RoleSelectorModal 组件测试 (index)', () => {
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
-  afterEach(() => { wrapper?.unmount(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+  afterEach(() => {
+    wrapper?.unmount();
+  });
 
   describe('渲染测试', () => {
     it('组件正常挂载', () => {

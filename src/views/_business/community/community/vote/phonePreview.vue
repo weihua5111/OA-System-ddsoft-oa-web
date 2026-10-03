@@ -3,11 +3,13 @@
  * 手机端投票预览组件
  * @author chenweihua
  */
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
+import { watch } from 'vue';
 import { fetchVoteDetail } from '@/service/api/community';
 import type { CommunityVote, CommunityVoteItem } from '@/service/api/community/types';
 
-defineOptions({ name: 'CommunityVotePhonePreview' });
+// 监听 visible 变化
+import { getLocale } from '@/utils/format';
 
 const props = defineProps<{
   /** 投票ID */
@@ -20,6 +22,8 @@ const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void;
   (e: 'close'): void;
 }>();
+
+defineOptions({ name: 'CommunityVotePhonePreview' });
 
 const loading = ref(false);
 const vote = ref<CommunityVote | null>(null);
@@ -72,19 +76,19 @@ function getStatusTag(state: string | number) {
   };
   return stateMap[String(state)] || { type: 'default', text: '未知' };
 }
-
-// 监听 visible 变化
-import { watch } from 'vue';
-import { getLocale } from '@/utils/format';
-watch(() => props.visible, (val) => {
-  if (val) {
-    loadData();
-  }
-}, { immediate: true });
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      loadData();
+    }
+  },
+  { immediate: true }
+);
 </script>
 
 <template>
-  <n-modal
+  <NModal
     :show="visible"
     preset="card"
     class="phone-preview-modal"
@@ -96,13 +100,13 @@ watch(() => props.visible, (val) => {
     <template #header>
       <div class="modal-header">
         <span>手机预览</span>
-        <n-tag :type="getStatusTag(vote?.state || 0).type as any" size="small">
+        <NTag :type="getStatusTag(vote?.state || 0).type as any" size="small">
           {{ getStatusTag(vote?.state || 0).text }}
-        </n-tag>
+        </NTag>
       </div>
     </template>
 
-    <n-spin :show="loading">
+    <NSpin :show="loading">
       <!-- 手机端容器 -->
       <div class="phone-container">
         <!-- 背景图 -->
@@ -128,36 +132,32 @@ watch(() => props.visible, (val) => {
             </span>
           </div>
 
-          <div class="phone-desc" v-if="vote?.explainText">
+          <div v-if="vote?.explainText" class="phone-desc">
             <p>{{ vote.explainText }}</p>
           </div>
 
-          <n-divider />
+          <NDivider />
 
           <!-- 投票选项 -->
           <div class="phone-options">
-            <div
-              v-for="(item, index) in vote?.items"
-              :key="item.id"
-              class="phone-option"
-            >
+            <div v-for="(item, index) in vote?.items" :key="item.id" class="phone-option">
               <div class="option-header">
                 <span class="option-index">{{ index + 1 }}</span>
                 <span class="option-name">{{ item.itemName }}</span>
               </div>
-              <n-progress
+              <NProgress
                 type="line"
                 :percentage="getPercent(item)"
                 :height="12"
                 :show-indicator="false"
-                :rail-color="'rgba(255,255,255,0.3)'"
-                :fill-color="'#ffffff'"
+                rail-color="rgba(255,255,255,0.3)"
+                fill-color="#ffffff"
               />
               <div class="option-footer">
                 <span class="option-count">{{ item.voteCount || 0 }} 票</span>
                 <span class="option-percent">{{ getPercent(item) }}%</span>
               </div>
-              <p class="option-content" v-if="item.itemContent">
+              <p v-if="item.itemContent" class="option-content">
                 {{ item.itemContent }}
               </p>
             </div>
@@ -167,14 +167,12 @@ watch(() => props.visible, (val) => {
           <div class="phone-footer">
             <span v-if="isExpired">投票已结束</span>
             <span v-else-if="isNotStarted">投票未开始</span>
-            <span v-else>
-              {{ formatTime(vote?.startTime) }} - {{ formatTime(vote?.endTime) || '无限制' }}
-            </span>
+            <span v-else>{{ formatTime(vote?.startTime) }} - {{ formatTime(vote?.endTime) || '无限制' }}</span>
           </div>
         </div>
       </div>
-    </n-spin>
-  </n-modal>
+    </NSpin>
+  </NModal>
 </template>
 
 <style scoped>

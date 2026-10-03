@@ -2,14 +2,14 @@
  * DictTag 字典标签组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import DictTag from '@/components/custom/dict-tag.vue';
 
 vi.mock('@/hooks/business/dict', () => ({
   useDict: vi.fn(() => ({
-    transformDictData: vi.fn(() => [
-      { dictLabel: '测试', dictValue: '1', listClass: 'success', cssClass: '' }
-    ])
+    transformDictData: vi.fn(() => [{ dictLabel: '测试', dictValue: '1', listClass: 'success', cssClass: '' }])
   }))
 }));
 
@@ -18,7 +18,7 @@ vi.mock('@/utils/common', () => ({
 }));
 
 vi.mock('@sa/utils', () => ({
-  jsonClone: vi.fn((obj) => obj)
+  jsonClone: vi.fn(obj => obj)
 }));
 
 vi.mock('@/locales', () => ({
@@ -32,8 +32,6 @@ vi.mock('naive-ui', () => ({
     props: ['type', 'class']
   }
 }));
-
-import DictTag from '@/components/custom/dict-tag.vue';
 
 describe('DictTag', () => {
   let wrapper: VueWrapper<any>;
@@ -51,7 +49,9 @@ describe('DictTag', () => {
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   describe('组件挂载', () => {
     it('应该正确挂载', () => {

@@ -2,7 +2,7 @@
 /**
  * 会议管理面板组件
  * j前端参考: 旧tr\src\components\Resources\Panel\Meeting.vue -> meetingList.vue
- * 
+ *
  * 功能说明（100%对齐j前端）：
  * 1. Tab状态筛选（全部/未开始/即将开始/进行中/已完成）
  * 2. 会议统计数量显示
@@ -13,12 +13,26 @@
  * 7. 操作按钮（报名/签到/查看详情）
  * 8. 点击查看会议详情
  */
-import { ref, computed, onMounted, h } from 'vue';
+import { computed, h, onMounted, ref } from 'vue';
 // NDropdownMenu / NDropdownItem 在 naive-ui 2.45 不存在；下拉项改用 NDropdown 的 options prop 渲染（见模板）
-import { NCard, NTabs, NTabPane, NTag, NButton, NIcon, NAvatar, NEmpty, NSpin, useMessage, NTooltip, NBadge, NPopover, NDropdown } from 'naive-ui';
-
-import { mockMeetingList, mockMeetingCount, mockMeetingTypeList } from './mock-data';
+import {
+  NAvatar,
+  NBadge,
+  NButton,
+  NCard,
+  NDropdown,
+  NEmpty,
+  NIcon,
+  NPopover,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
 import type { Meeting } from '@/types/api/project';
+import { mockMeetingCount, mockMeetingList, mockMeetingTypeList } from './mock-data';
 
 const message = useMessage();
 
@@ -45,7 +59,7 @@ const tabOptions = [
 /**
  * 获取Tab角标数量
  */
-function getBadgeCount(tab: typeof tabOptions[0]): number {
+function getBadgeCount(tab: (typeof tabOptions)[0]): number {
   return countData.value[tab.countField as keyof typeof countData.value] || 0;
 }
 
@@ -70,14 +84,14 @@ function getTabBadgeType(value: string): 'default' | 'info' | 'warning' | 'error
  */
 function getStatusType(status: string | undefined): 'default' | 'info' | 'success' | 'warning' | 'error' {
   const map: Record<string, 'default' | 'info' | 'success' | 'warning' | 'error'> = {
-    'not_started': 'default',
-    'starting': 'warning',
-    'ongoing': 'info',
-    'completed': 'success',
-    '未开始': 'default',
-    '即将开始': 'warning',
-    '进行中': 'info',
-    '已完成': 'success'
+    not_started: 'default',
+    starting: 'warning',
+    ongoing: 'info',
+    completed: 'success',
+    未开始: 'default',
+    即将开始: 'warning',
+    进行中: 'info',
+    已完成: 'success'
   };
   return map[status || ''] || 'default';
 }
@@ -98,14 +112,14 @@ function getStatusText(status: string | undefined): string {
  */
 function getStatusColor(status: string | undefined): string {
   const map: Record<string, string> = {
-    'not_started': '#8c8c8c',
-    'starting': '#ff685e',
-    'ongoing': '#1890ff',
-    'completed': '#52c41a',
-    '未开始': '#8c8c8c',
-    '即将开始': '#ff685e',
-    '进行中': '#1890ff',
-    '已完成': '#52c41a'
+    not_started: '#8c8c8c',
+    starting: '#ff685e',
+    ongoing: '#1890ff',
+    completed: '#52c41a',
+    未开始: '#8c8c8c',
+    即将开始: '#ff685e',
+    进行中: '#1890ff',
+    已完成: '#52c41a'
   };
   return map[status || ''] || '#8c8c8c';
 }
@@ -119,14 +133,14 @@ function getStatusColor(status: string | undefined): string {
  */
 function getStatusClass(status: string | undefined): string {
   const map: Record<string, string> = {
-    'not_started': 'statusA',
-    'starting': 'statusB',
-    'ongoing': 'statusC',
-    'completed': 'statusD',
-    '未开始': 'statusA',
-    '即将开始': 'statusB',
-    '进行中': 'statusC',
-    '已完成': 'statusD'
+    not_started: 'statusA',
+    starting: 'statusB',
+    ongoing: 'statusC',
+    completed: 'statusD',
+    未开始: 'statusA',
+    即将开始: 'statusB',
+    进行中: 'statusC',
+    已完成: 'statusD'
   };
   return map[status || ''] || 'statusA';
 }
@@ -197,10 +211,10 @@ async function loadMeetingList() {
     // 根据Tab筛选状态 - 使用中文状态值
     if (activeTab.value !== 'all') {
       const statusMap: Record<string, string> = {
-        'not_started': '未开始',
-        'starting': '即将开始',
-        'ongoing': '进行中',
-        'completed': '已完成'
+        not_started: '未开始',
+        starting: '即将开始',
+        ongoing: '进行中',
+        completed: '已完成'
       };
       const targetStatus = statusMap[activeTab.value];
       if (targetStatus) {
@@ -347,48 +361,41 @@ onMounted(() => {
 
 <template>
   <div class="conference-panel">
-    <NCard
-      :bordered="false"
-      :body-style="{ padding: '0' }"
-      style="border-radius: 12px; min-height: 400px;"
-    >
+    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 12px; min-height: 400px">
       <!-- 头部 - 对齐j前端 a-tabs -->
       <template #header>
         <div class="panel-header">
-          <NTabs
-            :value="activeTab"
-            type="line"
-            size="small"
-            @update:value="handleTabChange"
-          >
+          <NTabs :value="activeTab" type="line" size="small" @update:value="handleTabChange">
             <NTabPane
               v-for="tab in tabOptions"
               :key="tab.value"
               :name="tab.value"
-              :tab="h('span', { class: 'tab-label' }, [
-                h('span', { class: 'tab-text' }, tab.label),
-                h(NBadge, {
-                  value: getBadgeCount(tab),
-                  max: 999,
-                  type: getTabBadgeType(tab.value),
-                  offset: [0, 0]
-                })
-              ])"
+              :tab="
+                h('span', { class: 'tab-label' }, [
+                  h('span', { class: 'tab-text' }, tab.label),
+                  h(NBadge, {
+                    value: getBadgeCount(tab),
+                    max: 999,
+                    type: getTabBadgeType(tab.value),
+                    offset: [0, 0]
+                  })
+                ])
+              "
             />
           </NTabs>
 
           <div class="header-actions">
-            <NButton quaternary circle size="small" @click="handleRefresh" title="刷新">
+            <NButton quaternary circle size="small" title="刷新" @click="handleRefresh">
               <template #icon>
                 <NIcon :component="RefreshOutline" aria-hidden="true" />
               </template>
             </NButton>
-            <NButton quaternary circle size="small" @click="createMeeting" title="新建会议">
+            <NButton quaternary circle size="small" title="新建会议" @click="createMeeting">
               <template #icon>
                 <NIcon :component="AddOutline" aria-hidden="true" />
               </template>
             </NButton>
-            <NButton quaternary circle size="small" @click="goToMeeting" title="更多">
+            <NButton quaternary circle size="small" title="更多" @click="goToMeeting">
               <template #icon>
                 <NIcon :component="ChevronForwardOutline" aria-hidden="true" />
               </template>
@@ -402,18 +409,23 @@ onMounted(() => {
         <div class="meeting-list">
           <NEmpty v-if="!loading && meetingList.length === 0" description="暂无会议" />
 
-          <div
-            v-for="meeting in meetingList"
-            :key="meeting.id"
-            class="meeting-card"
-          >
+          <div v-for="meeting in meetingList" :key="meeting.id" class="meeting-card">
             <!-- 卡片顶部状态条 - 对齐j前端卡片样式 -->
             <div class="card-status-bar" :style="{ background: getStatusColor(meeting.status) }"></div>
 
             <div class="card-content">
               <!-- 标题行 - 对齐j前端 view-item-title -->
               <div class="card-header">
-                <div class="meeting-title" @click="goToDetail(meeting)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ meeting.title }}</div>
+                <div
+                  class="meeting-title"
+                  role="button"
+                  tabindex="0"
+                  @click="goToDetail(meeting)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  {{ meeting.title }}
+                </div>
                 <NTag :type="getStatusType(meeting.status)" size="small" :bordered="false">
                   {{ getStatusText(meeting.status) }}
                 </NTag>
@@ -567,7 +579,13 @@ onMounted(() => {
   border-radius: 12px;
   position: relative;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   overflow: hidden;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }

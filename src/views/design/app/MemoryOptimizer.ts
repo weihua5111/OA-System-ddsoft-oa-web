@@ -1,4 +1,4 @@
-﻿/**
+/**
  * MemoryOptimizer - 内存优化器
  *
  * 20260321-陈伟华-借鉴 PixiJS Resource Pool 机制，优化内存管理
@@ -21,24 +21,25 @@
  *
  * 参考来源：https://github.com/pixijs/pixijs
  */
-import { Canvas, FabricObject, Image as FabricImage } from 'fabric'
+import type { Canvas, FabricObject } from 'fabric';
+import { Image as FabricImage } from 'fabric';
 
 /**
  * 20260321-陈伟华-内存统计接口
  */
 export interface MemoryStats {
   /** 对象总数 */
-  objectCount: number
+  objectCount: number;
   /** 图像对象数 */
-  imageCount: number
+  imageCount: number;
   /** 缓存图像数 */
-  cachedImageCount: number
+  cachedImageCount: number;
   /** 缓存大小（MB） */
-  cachedSize: number
+  cachedSize: number;
   /** 引用计数条目数 */
-  referenceCount: number
+  referenceCount: number;
   /** 预计总内存（MB） */
-  estimatedMemory: number
+  estimatedMemory: number;
 }
 
 /**
@@ -46,15 +47,15 @@ export interface MemoryStats {
  */
 interface CacheEntry {
   /** 键 */
-  key: string
+  key: string;
   /** 缓存对象 */
-  data: any
+  data: any;
   /** 大小（字节） */
-  size: number
+  size: number;
   /** 最后使用时间 */
-  lastUsed: number
+  lastUsed: number;
   /** 引用计数 */
-  referenceCount: number
+  referenceCount: number;
 }
 
 /**
@@ -79,34 +80,34 @@ interface CacheEntry {
  */
 export class MemoryOptimizer {
   /** 20260321-陈伟华-对象引用计数 */
-  private referenceCount: Map<string, number> = new Map()
+  private referenceCount: Map<string, number> = new Map();
 
   /** 20260321-陈伟华-图像缓存 */
-  private imageCache: Map<string, CacheEntry> = new Map()
+  private imageCache: Map<string, CacheEntry> = new Map();
 
   /** 20260321-陈伟华-对象缓存 */
-  private objectCache: Map<string, CacheEntry> = new Map()
+  private objectCache: Map<string, CacheEntry> = new Map();
 
   /** 20260321-陈伟华-缓存大小限制（MB） */
-  private maxCacheSize: number = 100
+  private maxCacheSize: number = 100;
 
   /** 20260321-陈伟华-当前缓存大小（MB） */
-  private currentCacheSize: number = 0
+  private currentCacheSize: number = 0;
 
   /** 20260321-陈伟华-清理定时器 ID */
-  private cleanupInterval: number | null = null
+  private cleanupInterval: number | null = null;
 
   /** 20260321-陈伟华-清理间隔（毫秒） */
-  private cleanupIntervalMs: number = 30000
+  private cleanupIntervalMs: number = 30000;
 
   /** 20260321-陈伟华-Canvas 引用 */
-  private canvas: Canvas
+  private canvas: Canvas;
 
   /** 20260321-陈伟华-是否启用 */
-  private enabled: boolean = true
+  private enabled: boolean = true;
 
   /** 20260321-陈伟华-调试模式 */
-  private debug: boolean = false
+  private debug: boolean = false;
 
   /** 20260321-陈伟华-性能统计 */
   private stats = {
@@ -116,18 +117,18 @@ export class MemoryOptimizer {
     cacheMisses: 0,
     cleanupCount: 0,
     memoryFreed: 0
-  }
+  };
 
   /**
    * 20260321-陈伟华-构造函数
    */
   constructor(canvas: Canvas) {
-    this.canvas = canvas
+    this.canvas = canvas;
 
     // 20260321-陈伟华-设置对象添加/移除监听
-    this.setupEventListeners()
+    this.setupEventListeners();
 
-    console.log('[MemoryOptimizer] 内存优化器初始化完成')
+    console.log('[MemoryOptimizer] 内存优化器初始化完成');
   }
 
   /**
@@ -135,35 +136,35 @@ export class MemoryOptimizer {
    */
   private setupEventListeners(): void {
     // 20260321-陈伟华-监听对象添加
-    this.canvas.on('object:added', (e) => {
-      const obj = e.target as FabricObject
+    this.canvas.on('object:added', e => {
+      const obj = e.target as FabricObject;
       if (obj) {
-        this.onObjectAdded(obj)
+        this.onObjectAdded(obj);
       }
-    })
+    });
 
     // 20260321-陈伟华-监听对象移除
-    this.canvas.on('object:removed', (e) => {
-      const obj = e.target as FabricObject
+    this.canvas.on('object:removed', e => {
+      const obj = e.target as FabricObject;
       if (obj) {
-        this.onObjectRemoved(obj)
+        this.onObjectRemoved(obj);
       }
-    })
+    });
   }
 
   /**
    * 20260321-陈伟华-对象添加处理
    */
   private onObjectAdded(obj: FabricObject): void {
-    const id = this.getObjectId(obj)
-    this.addReference(id)
-    this.stats.objectsCreated++
+    const id = this.getObjectId(obj);
+    this.addReference(id);
+    this.stats.objectsCreated++;
 
     // 20260321-陈伟华-如果是图像，注册缓存
     if (obj instanceof FabricImage) {
-      const src = this.getImageSrc(obj)
+      const src = this.getImageSrc(obj);
       if (src) {
-        this.cacheImage(src, obj.getElement())
+        this.cacheImage(src, obj.getElement());
       }
     }
   }
@@ -172,15 +173,15 @@ export class MemoryOptimizer {
    * 20260321-陈伟华-对象移除处理
    */
   private onObjectRemoved(obj: FabricObject): void {
-    const id = this.getObjectId(obj)
-    this.releaseReference(id)
-    this.stats.objectsDestroyed++
+    const id = this.getObjectId(obj);
+    this.releaseReference(id);
+    this.stats.objectsDestroyed++;
 
     // 20260321-陈伟华-如果图像有缓存，标记为未引用
     if (obj instanceof FabricImage) {
-      const src = this.getImageSrc(obj)
+      const src = this.getImageSrc(obj);
       if (src) {
-        this.markCacheUnused(src)
+        this.markCacheUnused(src);
       }
     }
   }
@@ -189,29 +190,29 @@ export class MemoryOptimizer {
    * 20260321-陈伟华-获取对象 ID
    */
   private getObjectId(obj: FabricObject): string {
-    return (obj as any).id || `obj_${obj.toString().charCodeAt(0)}_${Date.now()}`
+    return (obj as any).id || `obj_${obj.toString().charCodeAt(0)}_${Date.now()}`;
   }
 
   /**
    * 20260321-陈伟华-获取图像源
    */
   private getImageSrc(obj: FabricImage): string | null {
-    const element = obj.getElement()
+    const element = obj.getElement();
     if (element instanceof HTMLImageElement || element instanceof HTMLCanvasElement) {
-      return element.src || null
+      return element.src || null;
     }
-    return null
+    return null;
   }
 
   /**
    * 20260321-陈伟华-添加引用
    */
   public addReference(id: string): void {
-    const count = this.referenceCount.get(id) || 0
-    this.referenceCount.set(id, count + 1)
+    const count = this.referenceCount.get(id) || 0;
+    this.referenceCount.set(id, count + 1);
 
     if (this.debug) {
-      console.log(`[MemoryOptimizer] 添加引用: ${id}, 当前: ${count + 1}`)
+      console.log(`[MemoryOptimizer] 添加引用: ${id}, 当前: ${count + 1}`);
     }
   }
 
@@ -219,13 +220,13 @@ export class MemoryOptimizer {
    * 20260321-陈伟华-释放引用
    */
   public releaseReference(id: string): void {
-    const count = this.referenceCount.get(id) || 0
+    const count = this.referenceCount.get(id) || 0;
     if (count > 0) {
-      this.referenceCount.set(id, count - 1)
+      this.referenceCount.set(id, count - 1);
     }
 
     if (this.debug) {
-      console.log(`[MemoryOptimizer] 释放引用: ${id}, 当前: ${count - 1}`)
+      console.log(`[MemoryOptimizer] 释放引用: ${id}, 当前: ${count - 1}`);
     }
   }
 
@@ -233,7 +234,7 @@ export class MemoryOptimizer {
    * 20260321-陈伟华-获取引用计数
    */
   public getReferenceCount(id: string): number {
-    return this.referenceCount.get(id) || 0
+    return this.referenceCount.get(id) || 0;
   }
 
   /**
@@ -241,17 +242,17 @@ export class MemoryOptimizer {
    */
   public cacheImage(key: string, image: HTMLImageElement | HTMLCanvasElement): void {
     // 20260321-陈伟华-计算图像大小
-    let size: number
+    let size: number;
     if (image instanceof HTMLImageElement) {
-      size = (image.naturalWidth * image.naturalHeight * 4) / (1024 * 1024)
+      size = (image.naturalWidth * image.naturalHeight * 4) / (1024 * 1024);
     } else {
-      size = (image.width * image.height * 4) / (1024 * 1024)
+      size = (image.width * image.height * 4) / (1024 * 1024);
     }
-    const sizeMB = size
+    const sizeMB = size;
 
     // 20260321-陈伟华-检查缓存大小限制
     if (this.currentCacheSize + sizeMB > this.maxCacheSize) {
-      this.evictCache(sizeMB)
+      this.evictCache(sizeMB);
     }
 
     // 20260321-陈伟华-存储缓存
@@ -261,12 +262,12 @@ export class MemoryOptimizer {
       size: sizeMB,
       lastUsed: Date.now(),
       referenceCount: 0
-    })
+    });
 
-    this.currentCacheSize += sizeMB
+    this.currentCacheSize += sizeMB;
 
     if (this.debug) {
-      console.log(`[MemoryOptimizer] 缓存图像: ${key}, 大小: ${sizeMB.toFixed(2)}MB`)
+      console.log(`[MemoryOptimizer] 缓存图像: ${key}, 大小: ${sizeMB.toFixed(2)}MB`);
     }
   }
 
@@ -274,25 +275,25 @@ export class MemoryOptimizer {
    * 20260321-陈伟华-获取缓存图像
    */
   public getCachedImage(key: string): HTMLImageElement | HTMLCanvasElement | null {
-    const entry = this.imageCache.get(key)
+    const entry = this.imageCache.get(key);
 
     if (entry) {
-      entry.lastUsed = Date.now()
-      this.stats.cacheHits++
-      return entry.data
+      entry.lastUsed = Date.now();
+      this.stats.cacheHits++;
+      return entry.data;
     }
 
-    this.stats.cacheMisses++
-    return null
+    this.stats.cacheMisses++;
+    return null;
   }
 
   /**
    * 20260321-陈伟华-标记缓存为未使用
    */
   private markCacheUnused(key: string): void {
-    const entry = this.imageCache.get(key)
+    const entry = this.imageCache.get(key);
     if (entry) {
-      entry.referenceCount = 0
+      entry.referenceCount = 0;
     }
   }
 
@@ -301,40 +302,40 @@ export class MemoryOptimizer {
    */
   private evictCache(neededSpace: number): void {
     if (this.debug) {
-      console.log(`[MemoryOptimizer] 开始清理缓存，需要释放 ${neededSpace.toFixed(2)}MB`)
+      console.log(`[MemoryOptimizer] 开始清理缓存，需要释放 ${neededSpace.toFixed(2)}MB`);
     }
 
     // 20260321-陈伟华-转换为数组并按引用和使用时间排序
-    const entries = Array.from(this.imageCache.entries())
+    const entries = Array.from(this.imageCache.entries());
 
     entries.sort((a, b) => {
       // 20260321-陈伟华-优先删除未使用的
-      if (a[1].referenceCount === 0 && b[1].referenceCount > 0) return -1
-      if (b[1].referenceCount === 0 && a[1].referenceCount > 0) return 1
+      if (a[1].referenceCount === 0 && b[1].referenceCount > 0) return -1;
+      if (b[1].referenceCount === 0 && a[1].referenceCount > 0) return 1;
 
       // 20260321-陈伟华-其次按最后使用时间排序
-      return a[1].lastUsed - b[1].lastUsed
-    })
+      return a[1].lastUsed - b[1].lastUsed;
+    });
 
-    let freedSpace = 0
-    const toDelete: string[] = []
+    let freedSpace = 0;
+    const toDelete: string[] = [];
 
     for (const [key, entry] of entries) {
       if (entry.referenceCount === 0 && freedSpace < neededSpace) {
-        toDelete.push(key)
-        freedSpace += entry.size
+        toDelete.push(key);
+        freedSpace += entry.size;
       }
     }
 
     for (const key of toDelete) {
-      this.imageCache.delete(key)
+      this.imageCache.delete(key);
     }
 
-    this.currentCacheSize -= freedSpace
-    this.stats.memoryFreed += freedSpace
+    this.currentCacheSize -= freedSpace;
+    this.stats.memoryFreed += freedSpace;
 
     if (this.debug) {
-      console.log(`[MemoryOptimizer] 清理完成，释放 ${freedSpace.toFixed(2)}MB`)
+      console.log(`[MemoryOptimizer] 清理完成，释放 ${freedSpace.toFixed(2)}MB`);
     }
   }
 
@@ -344,17 +345,17 @@ export class MemoryOptimizer {
    * 20260321-陈伟华-建议在应用启动时调用
    */
   public startCleanupTimer(): void {
-    if (this.cleanupInterval !== null) return
+    if (this.cleanupInterval !== null) return;
 
     if (typeof window !== 'undefined') {
       this.cleanupInterval = window.setInterval(() => {
         if (this.enabled) {
-          this.cleanup()
+          this.cleanup();
         }
-      }, this.cleanupIntervalMs)
+      }, this.cleanupIntervalMs);
 
       if (this.debug) {
-        console.log(`[MemoryOptimizer] 定时清理已启动，间隔: ${this.cleanupIntervalMs}ms`)
+        console.log(`[MemoryOptimizer] 定时清理已启动，间隔: ${this.cleanupIntervalMs}ms`);
       }
     }
   }
@@ -364,11 +365,11 @@ export class MemoryOptimizer {
    */
   public stopCleanupTimer(): void {
     if (this.cleanupInterval !== null) {
-      window.clearInterval(this.cleanupInterval)
-      this.cleanupInterval = null
+      window.clearInterval(this.cleanupInterval);
+      this.cleanupInterval = null;
 
       if (this.debug) {
-        console.log('[MemoryOptimizer] 定时清理已停止')
+        console.log('[MemoryOptimizer] 定时清理已停止');
       }
     }
   }
@@ -379,37 +380,37 @@ export class MemoryOptimizer {
    * 20260321-陈伟华-清理未引用的缓存和引用计数
    */
   public cleanup(): void {
-    const startTime = performance.now()
+    const startTime = performance.now();
 
     // 20260321-陈伟华-清理未引用的图像缓存
-    let imageCacheCleaned = 0
+    let imageCacheCleaned = 0;
     for (const [key, entry] of this.imageCache) {
       if (entry.referenceCount === 0) {
-        this.imageCache.delete(key)
-        imageCacheCleaned++
-        this.currentCacheSize -= entry.size
+        this.imageCache.delete(key);
+        imageCacheCleaned++;
+        this.currentCacheSize -= entry.size;
       }
     }
 
     // 20260321-陈伟华-清理过期的引用计数（值为 0 且无对应对象）
-    const objects = new Set(this.canvas.getObjects().map(o => this.getObjectId(o)))
-    let refCountCleaned = 0
+    const objects = new Set(this.canvas.getObjects().map(o => this.getObjectId(o)));
+    let refCountCleaned = 0;
 
     for (const [id] of this.referenceCount) {
       if (!objects.has(id) && this.referenceCount.get(id)! <= 0) {
-        this.referenceCount.delete(id)
-        refCountCleaned++
+        this.referenceCount.delete(id);
+        refCountCleaned++;
       }
     }
 
-    this.stats.cleanupCount++
+    this.stats.cleanupCount++;
 
     if (this.debug) {
-      const elapsed = performance.now() - startTime
+      const elapsed = performance.now() - startTime;
       console.log(
         `[MemoryOptimizer] 清理完成，耗时: ${elapsed.toFixed(2)}ms，` +
-        `清理图像缓存: ${imageCacheCleaned}，清理引用计数: ${refCountCleaned}`
-      )
+          `清理图像缓存: ${imageCacheCleaned}，清理引用计数: ${refCountCleaned}`
+      );
     }
   }
 
@@ -420,39 +421,39 @@ export class MemoryOptimizer {
    * 不影响原有销毁逻辑，只是增加清理步骤
    */
   public destroyObject(obj: FabricObject): void {
-    const id = this.getObjectId(obj)
+    const id = this.getObjectId(obj);
 
     // 20260321-陈伟华-释放引用
-    this.releaseReference(id)
+    this.releaseReference(id);
 
     // 20260321-陈伟华-清理图像缓存
     if (obj instanceof FabricImage) {
-      const src = this.getImageSrc(obj)
+      const src = this.getImageSrc(obj);
       if (src && this.imageCache.has(src)) {
-        this.imageCache.delete(src)
+        this.imageCache.delete(src);
       }
     }
 
     // 20260321-陈伟华-清理对象缓存
     if ((obj as any)._cacheCanvas) {
-      ;(obj as any)._cacheCanvas = null
+      (obj as any)._cacheCanvas = null;
     }
 
     // 20260321-陈伟华-清理对象上的优化数据
-    delete (obj as any)._lodLevel
-    delete (obj as any)._simplifyRatio
-    delete (obj as any).cacheKey
+    delete (obj as any)._lodLevel;
+    delete (obj as any)._simplifyRatio;
+    delete (obj as any).cacheKey;
 
     // 20260321-陈伟华-移除所有事件监听
-    obj.off()
+    obj.off();
 
     // 20260321-陈伟华-移除画布
-    this.canvas.remove(obj)
+    this.canvas.remove(obj);
 
-    this.stats.objectsDestroyed++
+    this.stats.objectsDestroyed++;
 
     if (this.debug) {
-      console.log(`[MemoryOptimizer] 对象已销毁 ${id}`)
+      console.log(`[MemoryOptimizer] 对象已销毁 ${id}`);
     }
   }
 
@@ -461,21 +462,21 @@ export class MemoryOptimizer {
    */
   public batchDestroyObjects(objects: FabricObject[]): void {
     for (const obj of objects) {
-      this.destroyObject(obj)
+      this.destroyObject(obj);
     }
 
     // 20260321-陈伟华-统一请求重绘
-    this.canvas.requestRenderAll()
+    this.canvas.requestRenderAll();
   }
 
   /**
    * 20260321-陈伟华-清理对象缓存
    */
   public clearObjectCache(): void {
-    this.objectCache.clear()
+    this.objectCache.clear();
 
     if (this.debug) {
-      console.log('[MemoryOptimizer] 对象缓存已清空')
+      console.log('[MemoryOptimizer] 对象缓存已清空');
     }
   }
 
@@ -483,12 +484,12 @@ export class MemoryOptimizer {
    * 20260321-陈伟华-清空所有缓存
    */
   public clearAllCache(): void {
-    this.imageCache.clear()
-    this.objectCache.clear()
-    this.currentCacheSize = 0
+    this.imageCache.clear();
+    this.objectCache.clear();
+    this.currentCacheSize = 0;
 
     if (this.debug) {
-      console.log('[MemoryOptimizer] 所有缓存已清空')
+      console.log('[MemoryOptimizer] 所有缓存已清空');
     }
   }
 
@@ -496,11 +497,11 @@ export class MemoryOptimizer {
    * 20260321-陈伟华-获取内存统计
    */
   public getStats(): MemoryStats {
-    const objects = this.canvas.getObjects()
-    const images = objects.filter(o => o instanceof FabricImage)
+    const objects = this.canvas.getObjects();
+    const images = objects.filter(o => o instanceof FabricImage);
 
     // 20260321-陈伟华-计算对象内存（假设平均每个对象 1KB）
-    const estimatedObjectMemory = objects.length * 0.001
+    const estimatedObjectMemory = objects.length * 0.001;
 
     return {
       objectCount: objects.length,
@@ -509,26 +510,26 @@ export class MemoryOptimizer {
       cachedSize: this.currentCacheSize,
       referenceCount: this.referenceCount.size,
       estimatedMemory: this.currentCacheSize + estimatedObjectMemory
-    }
+    };
   }
 
   /**
    * 20260321-陈伟华-设置缓存大小限制
    */
   public setMaxCacheSize(sizeMB: number): void {
-    this.maxCacheSize = sizeMB
+    this.maxCacheSize = sizeMB;
   }
 
   /**
    * 20260321-陈伟华-设置清理间隔
    */
   public setCleanupInterval(intervalMs: number): void {
-    this.cleanupIntervalMs = intervalMs
+    this.cleanupIntervalMs = intervalMs;
 
     // 20260321-陈伟华-重启定时器
     if (this.cleanupInterval !== null) {
-      this.stopCleanupTimer()
-      this.startCleanupTimer()
+      this.stopCleanupTimer();
+      this.startCleanupTimer();
     }
   }
 
@@ -536,35 +537,35 @@ export class MemoryOptimizer {
    * 20260321-陈伟华-获取性能统计
    */
   public getPerformanceStats(): {
-    objectsCreated: number
-    objectsDestroyed: number
-    cacheHits: number
-    cacheMisses: number
-    cacheHitRate: number
-    cleanupCount: number
-    memoryFreed: number
+    objectsCreated: number;
+    objectsDestroyed: number;
+    cacheHits: number;
+    cacheMisses: number;
+    cacheHitRate: number;
+    cleanupCount: number;
+    memoryFreed: number;
   } {
-    const total = this.stats.cacheHits + this.stats.cacheMisses
-    const hitRate = total > 0 ? this.stats.cacheHits / total : 0
+    const total = this.stats.cacheHits + this.stats.cacheMisses;
+    const hitRate = total > 0 ? this.stats.cacheHits / total : 0;
 
     return {
       ...this.stats,
       cacheHitRate: hitRate
-    }
+    };
   }
 
   /**
    * 20260321-陈伟华-启用/禁用
    */
   public setEnabled(enabled: boolean): void {
-    this.enabled = enabled
+    this.enabled = enabled;
   }
 
   /**
    * 20260321-陈伟华-启用/禁用调试模式
    */
   public setDebug(debug: boolean): void {
-    this.debug = debug
+    this.debug = debug;
   }
 
   /**
@@ -575,7 +576,7 @@ export class MemoryOptimizer {
    */
   public hintGC(): void {
     if (typeof window !== 'undefined' && 'gc' in window) {
-      ;(window as any).gc()
+      (window as any).gc();
     }
   }
 
@@ -590,7 +591,7 @@ export class MemoryOptimizer {
       cacheMisses: 0,
       cleanupCount: 0,
       memoryFreed: 0
-    }
+    };
   }
 
   /**
@@ -600,35 +601,35 @@ export class MemoryOptimizer {
    */
   public dispose(): void {
     // 20260321-陈伟华-停止定时器
-    this.stopCleanupTimer()
+    this.stopCleanupTimer();
 
     // 20260321-陈伟华-清空所有缓存
-    this.clearAllCache()
+    this.clearAllCache();
 
     // 20260321-陈伟华-清空引用计数
-    this.referenceCount.clear()
+    this.referenceCount.clear();
 
-    console.log('[MemoryOptimizer] 资源已清理')
+    console.log('[MemoryOptimizer] 资源已清理');
   }
 }
 
 /**
  * 20260321-陈伟华-创建默认 MemoryOptimizer 实例（单例）
  */
-let defaultInstance: MemoryOptimizer | null = null
+let defaultInstance: MemoryOptimizer | null = null;
 
 /**
  * 20260321-陈伟华-获取默认实例
  */
 export function getDefaultMemoryOptimizer(): MemoryOptimizer | null {
-  return defaultInstance
+  return defaultInstance;
 }
 
 /**
  * 20260321-陈伟华-设置默认实例
  */
 export function setDefaultMemoryOptimizer(optimizer: MemoryOptimizer): void {
-  defaultInstance = optimizer
+  defaultInstance = optimizer;
 }
 
 /**
@@ -636,7 +637,7 @@ export function setDefaultMemoryOptimizer(optimizer: MemoryOptimizer): void {
  */
 export function disposeDefaultMemoryOptimizer(): void {
   if (defaultInstance) {
-    defaultInstance.dispose()
-    defaultInstance = null
+    defaultInstance.dispose();
+    defaultInstance = null;
   }
 }

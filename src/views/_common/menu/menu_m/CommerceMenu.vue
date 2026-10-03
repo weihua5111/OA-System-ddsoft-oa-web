@@ -1,4 +1,124 @@
-﻿<template>
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import { useRoute } from 'vue-router';
+import { NDivider, NGi, NGrid, NImage, NLayout, NLayoutContent, NLayoutSider, NSpin, useMessage } from 'naive-ui';
+import type { MenuItem } from '@/service/api/system/menu-admin';
+import { fetchGetMenuByMenuType, fetchGetMenuTypeList } from '@/service/api/system/menu-admin';
+
+defineOptions({ name: 'CommerceMenu' });
+
+const route = useRoute();
+const message = useMessage();
+
+// 状态
+const loading = ref(false);
+const collapsed = ref(false);
+const menuConfig = ref<any>({});
+const bannerImages = ref<string[]>([]);
+const menuData = ref<MenuItem[]>([]);
+const currentMenuId = ref<string | number | null>(null);
+const childrenData = ref<MenuItem[]>([]);
+
+// 标题样式
+const bannerTitleStyle = computed(() => ({
+  fontSize: `${menuConfig.value.fontSize || 24}px`,
+  color: menuConfig.value.color || '#333'
+}));
+
+// 加载数据
+async function loadData() {
+  loading.value = true;
+  try {
+    const menuTypeId = route.query.menuId as string;
+
+    // 并行加载配置和菜单数据
+    const [configRes, menuRes] = await Promise.all([
+      fetchGetMenuTypeList({ id: menuTypeId }),
+      fetchGetMenuByMenuType(menuTypeId, { parentId: 0, isShow: 1 })
+    ]);
+
+    // 处理配置
+    if (configRes.code === 0 && configRes.data && configRes.data[0]) {
+      menuConfig.value = configRes.data[0];
+      if (menuConfig.value.imgList) {
+        bannerImages.value = menuConfig.value.imgList.split(',').filter(Boolean);
+      }
+    }
+
+    // 处理菜单
+    if (menuRes.code === 0 && menuRes.data) {
+      menuData.value = refactorMenuList(menuRes.data);
+
+      // 自动选中第一个
+      if (menuData.value.length > 0) {
+        handleMenuClick(menuData.value[0]);
+      }
+    }
+  } catch (error) {
+    message.error('加载菜单数据失败');
+  } finally {
+    loading.value = false;
+  }
+}
+
+// 重构菜单列表
+function refactorMenuList(data: any[]): MenuItem[] {
+  if (!Array.isArray(data)) return [];
+
+  return data
+    .filter(item => ['1', null, undefined].includes(item.isShow))
+    .map(item => ({
+      id: item.id,
+      parentId: item.parentId,
+      name: item.name || item.title,
+      title: item.title || item.name,
+      subNameOne: item.subNameOne,
+      structureValue: item.structureValue,
+      icon: item.icon,
+      children: item.children ? refactorMenuList(item.children) : []
+    }));
+}
+
+// 获取图标URL
+function getIconUrl(iconPath?: string): string {
+  if (!iconPath) return '/image/default.png';
+  if (iconPath.startsWith('http')) return iconPath;
+
+  const normalizedPath = iconPath.startsWith('/') ? iconPath : `/${iconPath}`;
+
+  if (normalizedPath.startsWith('/api/upload/')) {
+    return normalizedPath.replace('/api', '');
+  }
+  if (normalizedPath.startsWith('/api/userfiles/')) {
+    return normalizedPath.replace('/api', '');
+  }
+
+  return normalizedPath;
+}
+
+// 菜单点击
+function handleMenuClick(item: MenuItem) {
+  currentMenuId.value = item.id;
+  childrenData.value = item.children || [];
+}
+
+// 子菜单点击
+function handleChildClick(item: MenuItem) {
+  message.info(`打开菜单: ${item.title || item.name}`);
+}
+
+// 三级菜单点击
+function handleThirdClick(item: MenuItem) {
+  message.info(`打开菜单: ${item.title || item.name}`);
+}
+
+// 生命周期
+onMounted(() => {
+  loadData();
+});
+</script>
+
+<template>
   <div class="commerce-menu-container">
     <NSpin :show="loading">
       <!-- 顶部轮播图 -->
@@ -34,15 +154,16 @@
             <div
               v-for="item in menuData"
               :key="item.id"
-              :class="['menu-item', { active: currentMenuId === item.id }]"
+              class="menu-item"
+              :class="[{ active: currentMenuId === item.id }]"
+              role="button"
+              tabindex="0"
               @click="handleMenuClick(item)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <img
-                v-if="item.structureValue"
-                :src="getIconUrl(item.structureValue)"
-                alt=""
-                class="menu-icon"
-              />
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              >
+              <img v-if="item.structureValue" :src="getIconUrl(item.structureValue)" alt="" class="menu-icon" />
               <div class="menu-content">
                 <span class="menu-title">{{ item.title || item.name }}</span>
                 <span v-if="item.subNameOne" class="menu-subtitle">{{ item.subNameOne }}</span>
@@ -56,13 +177,15 @@
           <NGrid :cols="2" :x-gap="12" :y-gap="12">
             <!-- 子菜单卡片 -->
             <NGi v-for="item in childrenData" :key="item.id">
-              <div class="child-menu-card" @click="handleChildClick(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <img
-                  v-if="item.structureValue"
-                  :src="getIconUrl(item.structureValue)"
-                  alt=""
-                  class="card-icon"
-                />
+              <div
+                class="child-menu-card"
+                role="button"
+                tabindex="0"
+                @click="handleChildClick(item)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <img v-if="item.structureValue" :src="getIconUrl(item.structureValue)" alt="" class="card-icon" />
                 <span class="card-title">{{ item.title || item.name }}</span>
               </div>
             </NGi>
@@ -73,12 +196,7 @@
             <template v-for="item in childrenData" :key="item.id">
               <div v-if="item.children && item.children.length > 0" class="third-menu-section">
                 <div class="section-header">
-                  <img
-                    v-if="item.structureValue"
-                    :src="getIconUrl(item.structureValue)"
-                    alt=""
-                    class="section-icon"
-                  />
+                  <img v-if="item.structureValue" :src="getIconUrl(item.structureValue)" alt="" class="section-icon" />
                   <span class="section-title">{{ item.title || item.name }}</span>
                 </div>
                 <div class="section-items">
@@ -86,8 +204,12 @@
                     v-for="(child, idx) in item.children"
                     :key="child.id"
                     class="third-menu-item"
+                    role="button"
+                    tabindex="0"
                     @click="handleThirdClick(child)"
-                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
                     {{ child.title || child.name }}
                     <NDivider v-if="idx < item.children.length - 1" vertical />
                   </span>
@@ -100,131 +222,6 @@
     </NSpin>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import { useRoute } from 'vue-router';
-import { NSpin, NLayout, NLayoutSider, NLayoutContent, NGrid, NGi, NImage, NDivider, useMessage } from 'naive-ui';
-
-
-import {
-  fetchGetMenuTypeList,
-  fetchGetMenuByMenuType,
-  MenuItem
-} from '@/service/api/system/menu-admin';
-
-defineOptions({ name: 'CommerceMenu' });
-
-const route = useRoute();
-const message = useMessage();
-
-// 状态
-const loading = ref(false);
-const collapsed = ref(false);
-const menuConfig = ref<any>({});
-const bannerImages = ref<string[]>([]);
-const menuData = ref<MenuItem[]>([]);
-const currentMenuId = ref<string | number | null>(null);
-const childrenData = ref<MenuItem[]>([]);
-
-// 标题样式
-const bannerTitleStyle = computed(() => ({
-  fontSize: (menuConfig.value.fontSize || 24) + 'px',
-  color: menuConfig.value.color || '#333'
-}));
-
-// 加载数据
-async function loadData() {
-  loading.value = true;
-  try {
-    const menuTypeId = route.query.menuId as string;
-    
-    // 并行加载配置和菜单数据
-    const [configRes, menuRes] = await Promise.all([
-      fetchGetMenuTypeList({ id: menuTypeId }),
-      fetchGetMenuByMenuType(menuTypeId, { parentId: 0, isShow: 1 })
-    ]);
-
-    // 处理配置
-    if (configRes.code === 0 && configRes.data && configRes.data[0]) {
-      menuConfig.value = configRes.data[0];
-      if (menuConfig.value.imgList) {
-        bannerImages.value = menuConfig.value.imgList.split(',').filter(Boolean);
-      }
-    }
-
-    // 处理菜单
-    if (menuRes.code === 0 && menuRes.data) {
-      menuData.value = refactorMenuList(menuRes.data);
-      
-      // 自动选中第一个
-      if (menuData.value.length > 0) {
-        handleMenuClick(menuData.value[0]);
-      }
-    }
-  } catch (error) {
-    message.error('加载菜单数据失败');
-  } finally {
-    loading.value = false;
-  }
-}
-
-// 重构菜单列表
-function refactorMenuList(data: any[]): MenuItem[] {
-  if (!Array.isArray(data)) return [];
-  
-  return data
-    .filter(item => ['1', null, undefined].includes(item.isShow))
-    .map(item => ({
-      id: item.id,
-      parentId: item.parentId,
-      name: item.name || item.title,
-      title: item.title || item.name,
-      subNameOne: item.subNameOne,
-      structureValue: item.structureValue,
-      icon: item.icon,
-      children: item.children ? refactorMenuList(item.children) : []
-    }));
-}
-
-// 获取图标URL
-function getIconUrl(iconPath?: string): string {
-  if (!iconPath) return '/image/default.png';
-  if (iconPath.startsWith('http')) return iconPath;
-  
-  let normalizedPath = iconPath.startsWith('/') ? iconPath : `/${iconPath}`;
-  
-  if (normalizedPath.startsWith('/api/upload/')) {
-    return normalizedPath.replace('/api', '');
-  }
-  if (normalizedPath.startsWith('/api/userfiles/')) {
-    return normalizedPath.replace('/api', '');
-  }
-  
-  return normalizedPath;
-}
-
-// 菜单点击
-function handleMenuClick(item: MenuItem) {
-  currentMenuId.value = item.id;
-  childrenData.value = item.children || [];
-}
-
-// 子菜单点击
-function handleChildClick(item: MenuItem) {
-  message.info(`打开菜单: ${item.title || item.name}`);
-}
-
-// 三级菜单点击
-function handleThirdClick(item: MenuItem) {
-  message.info(`打开菜单: ${item.title || item.name}`);
-}
-
-// 生命周期
-onMounted(() => {
-  loadData();
-});
-</script>
 
 <style scoped lang="scss">
 .commerce-menu-container {
@@ -243,7 +240,7 @@ onMounted(() => {
 
   .banner-item {
     height: 160px;
-    
+
     img {
       width: 100%;
       height: 100%;
@@ -290,7 +287,13 @@ onMounted(() => {
     margin-bottom: 20px;
     cursor: pointer;
     border-radius: 12px;
-    transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+    transition:
+      transform 0.3s,
+      opacity 0.3s,
+      background-color 0.3s,
+      border-color 0.3s,
+      color 0.3s,
+      box-shadow 0.3s;
 
     &:hover {
       background: rgba(0, 0, 0, 0.05);
@@ -343,7 +346,13 @@ onMounted(() => {
   padding: 8px 16px;
   cursor: pointer;
   border-radius: 8px;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 
   &:hover {
     background: var(--hover-bg-color);

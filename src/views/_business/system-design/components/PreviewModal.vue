@@ -5,7 +5,6 @@
 import { computed, ref, watch } from 'vue';
 import { NButton, NCard, NModal, NSpace, NSpin } from 'naive-ui';
 
-
 /** 预览数据接口 */
 interface PreviewData {
   id?: number;
@@ -150,32 +149,18 @@ function printPreview() {
           class="mb-16px"
         >
           <div class="menu-preview">
-            <div
-              v-for="item in previewContent.config.menuItems"
-              :key="item.id"
-              class="preview-menu-item"
-            >
+            <div v-for="item in previewContent.config.menuItems" :key="item.id" class="preview-menu-item">
               <i :class="item.icon || 'material-symbols:menu'" />
               <span>{{ item.name }}</span>
             </div>
-            <div v-if="!previewContent.config.menuItems?.length" class="no-data">
-              暂无菜单项
-            </div>
+            <div v-if="!previewContent.config.menuItems?.length" class="no-data">暂无菜单项</div>
           </div>
         </NCard>
 
         <!-- 页面设计预览 -->
-        <NCard
-          v-if="previewType === 'pageDesign'"
-          title="页面布局预览"
-          :bordered="false"
-          size="small"
-          class="mb-16px"
-        >
+        <NCard v-if="previewType === 'pageDesign'" title="页面布局预览" :bordered="false" size="small" class="mb-16px">
           <div class="layout-preview">
-            <div class="layout-type">
-              布局类型：{{ previewContent.config.layout || '单栏布局' }}
-            </div>
+            <div class="layout-type">布局类型：{{ previewContent.config.layout || '单栏布局' }}</div>
             <div class="layout-structure">
               <div class="structure-header">头部区域</div>
               <div class="structure-main">
@@ -205,27 +190,16 @@ function printPreview() {
           size="small"
         >
           <div class="component-preview">
-            <div
-              v-for="component in previewContent.config.components"
-              :key="component.id"
-              class="preview-component"
-            >
+            <div v-for="component in previewContent.config.components" :key="component.id" class="preview-component">
               <i :class="component.icon || 'material-symbols:widget'" />
               <span>{{ component.name }}</span>
             </div>
-            <div v-if="!previewContent.config.components?.length" class="no-data">
-              暂无组件
-            </div>
+            <div v-if="!previewContent.config.components?.length" class="no-data">暂无组件</div>
           </div>
         </NCard>
 
         <!-- 样式预览 -->
-        <NCard
-          v-if="previewContent.config.styles"
-          title="样式预览"
-          :bordered="false"
-          size="small"
-        >
+        <NCard v-if="previewContent.config.styles" title="样式预览" :bordered="false" size="small">
           <div class="style-preview" :style="previewContent.config.styles">
             <p>这是样式预览区域</p>
             <p>背景色: {{ previewContent.config.styles.backgroundColor }}</p>
@@ -303,7 +277,13 @@ function printPreview() {
       border: 1px solid #e8e8e8;
       border-radius: 4px;
       cursor: pointer;
-      transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+      transition:
+        transform 0.3s,
+        opacity 0.3s,
+        background-color 0.3s,
+        border-color 0.3s,
+        color 0.3s,
+        box-shadow 0.3s;
 
       &:hover {
         border-color: var(--primary-color);

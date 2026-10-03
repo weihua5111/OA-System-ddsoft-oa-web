@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
-import { NForm, NFormItem, NGrid, NInput, NSwitch, NScrollbar, NSpace, NSelect, NDatePicker, NAlert } from 'naive-ui';
+import { NAlert, NDatePicker, NForm, NFormItem, NGrid, NInput, NScrollbar, NSelect, NSpace, NSwitch } from 'naive-ui';
 import type { FormRule } from 'naive-ui';
-
-
 import { useBoolean } from '@sa/hooks';
 import { fetchCreateDomainConfig, fetchUpdateDomainConfig } from '@/service/api/cms';
 import { $t } from '@/locales';
@@ -164,7 +162,7 @@ async function handleSubmit() {
               </NFormItem>
 
               <NFormItem label="是否默认域名">
-                <NSwitch v-model:value="formModel.isDefault" :checked-value="'1'" :unchecked-value="'0'" />
+                <NSwitch v-model:value="formModel.isDefault" checked-value="1" unchecked-value="0" />
               </NFormItem>
 
               <NFormItem label="备案号">

@@ -3,7 +3,7 @@
  * @description 测试 src/router/elegant/imports.ts 的 views 映射完整性
  * 由于 imports.ts 使用动态 import，无法直接导入，使用 mock 测试结构
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockLayouts: Record<string, any> = {
   base: vi.fn(),
@@ -38,8 +38,8 @@ const mockViews: Record<string, any> = {
   workflow_freeflow: vi.fn(),
   workflow_form_designer: vi.fn(),
   onlineform: vi.fn(),
-  'onlineform_onlineform': vi.fn(),
-  'onlineform_onlineform_edit': vi.fn(),
+  onlineform_onlineform: vi.fn(),
+  onlineform_onlineform_edit: vi.fn(),
   'onlineform_onlineform_form-demo': vi.fn(),
   'onlineform_onlineform_page-config': vi.fn(),
   'commerce-menu_commerce-menu': vi.fn(),
@@ -63,7 +63,7 @@ const mockViews: Record<string, any> = {
   workrecord_index: vi.fn(),
   service: vi.fn(),
   service_service_detail: vi.fn(),
-  'service_platform_platform_detail': vi.fn(),
+  service_platform_platform_detail: vi.fn(),
   community: vi.fn(),
   system_user: vi.fn(),
   system_role: vi.fn(),
@@ -79,11 +79,11 @@ const mockViews: Record<string, any> = {
   'address-book': vi.fn(),
   'personal-setting': vi.fn(),
   personal_setting: vi.fn(),
-  'project_bi': vi.fn(),
+  project_bi: vi.fn(),
   'workflow_bpmn-editor': vi.fn(),
   workflow_approval: vi.fn(),
   workflow_category: vi.fn(),
-  'workflow_freeflow_appPage': vi.fn(),
+  workflow_freeflow_appPage: vi.fn(),
   recruit: vi.fn()
 };
 
@@ -284,7 +284,7 @@ describe('elegant/imports 高级验证 (Mock)', () => {
 
     it('views 应该包含 workflow_freeflow_appPage', async () => {
       const { views } = await import('@/router/elegant/imports');
-      expect(views['workflow_freeflow_appPage']).toBeDefined();
+      expect(views.workflow_freeflow_appPage).toBeDefined();
     });
   });
 
@@ -296,12 +296,12 @@ describe('elegant/imports 高级验证 (Mock)', () => {
 
     it('views 应该包含 onlineform_onlineform', async () => {
       const { views } = await import('@/router/elegant/imports');
-      expect(views['onlineform_onlineform']).toBeDefined();
+      expect(views.onlineform_onlineform).toBeDefined();
     });
 
     it('views 应该包含 onlineform_onlineform_edit', async () => {
       const { views } = await import('@/router/elegant/imports');
-      expect(views['onlineform_onlineform_edit']).toBeDefined();
+      expect(views.onlineform_onlineform_edit).toBeDefined();
     });
 
     it('views 应该包含 onlineform_onlineform_form-demo', async () => {
@@ -318,19 +318,19 @@ describe('elegant/imports 高级验证 (Mock)', () => {
   describe('views 双版本路由映射验证', () => {
     it('views 应该包含 system_role_auth_user 和 system_role_auth-user', async () => {
       const { views } = await import('@/router/elegant/imports');
-      expect(views['system_role_auth_user']).toBeDefined();
+      expect(views.system_role_auth_user).toBeDefined();
       expect(views['system_role_auth-user']).toBeDefined();
     });
 
     it('views 应该包含 system_user_auth_role 和 system_user_auth-role', async () => {
       const { views } = await import('@/router/elegant/imports');
-      expect(views['system_user_auth_role']).toBeDefined();
+      expect(views.system_user_auth_role).toBeDefined();
       expect(views['system_user_auth-role']).toBeDefined();
     });
 
     it('views 应该包含 system_oss_config 和 system_oss-config', async () => {
       const { views } = await import('@/router/elegant/imports');
-      expect(views['system_oss_config'] || views['system_oss-config']).toBeDefined();
+      expect(views.system_oss_config || views['system_oss-config']).toBeDefined();
     });
   });
 
@@ -421,7 +421,7 @@ describe('elegant/imports 高级验证 (Mock)', () => {
 
     it('views 应该包含 project_bi', async () => {
       const { views } = await import('@/router/elegant/imports');
-      expect(views['project_bi']).toBeDefined();
+      expect(views.project_bi).toBeDefined();
     });
   });
 
@@ -502,12 +502,12 @@ describe('elegant/imports 高级验证 (Mock)', () => {
 
     it('layouts.base 应该在 views 中不存在', async () => {
       const { layouts, views } = await import('@/router/elegant/imports');
-      expect(views['base']).toBeUndefined();
+      expect(views.base).toBeUndefined();
     });
 
     it('layouts.blank 应该在 views 中不存在', async () => {
       const { layouts, views } = await import('@/router/elegant/imports');
-      expect(views['blank']).toBeUndefined();
+      expect(views.blank).toBeUndefined();
     });
   });
 

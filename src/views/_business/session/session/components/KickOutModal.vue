@@ -3,8 +3,7 @@
  * 强制下线确认弹窗
  */
 import { computed } from 'vue';
-import { NModal, NCard, NButton, NSpace, NResult, NAlert } from 'naive-ui';
-
+import { NAlert, NButton, NCard, NModal, NResult, NSpace } from 'naive-ui';
 import type { Session } from '@/service/api/session';
 
 interface Props {
@@ -22,7 +21,7 @@ const emit = defineEmits<{
 
 const show = computed({
   get: () => props.visible,
-  set: (val) => emit('update:visible', val)
+  set: val => emit('update:visible', val)
 });
 
 const deviceName = computed(() => {

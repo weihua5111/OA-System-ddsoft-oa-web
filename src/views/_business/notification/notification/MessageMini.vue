@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useLoading } from '@sa/hooks';
-import { $t } from '@/locales';
 import { fetchNoticeOptionsList } from '@/service/api/system/notice-options';
 import {
-  markMessageAsRead as fetchReadNotice,
+  type SysNotice as MessageModule,
+  type SysMessage as MessageNotice,
   fetchMessageList as fetchFindNoticeList,
   fetchMessageStatistics as fetchFindUnreadCountList,
-  type SysMessage as MessageNotice,
-  type SysNotice as MessageModule
+  markMessageAsRead as fetchReadNotice
 } from '@/service/api/notification';
+import { $t } from '@/locales';
 
 defineOptions({
   name: 'MessageMini'
@@ -83,7 +83,7 @@ const mergedModuleList = computed(() => {
     });
   }
 
-  deepList.sort((a: any, b: any) => parseInt(a.sort || '0') - parseInt(b.sort || '0'));
+  deepList.sort((a: any, b: any) => Number.parseInt(a.sort || '0') - Number.parseInt(b.sort || '0'));
 
   const countNotZero: MessageModule[] = [];
   const countZero: MessageModule[] = [];
@@ -308,13 +308,7 @@ onMounted(() => {
           @click="handleModuleNameClick('', -1, $t('page.notification.allUnread'))"
         >
           {{ $t('page.notification.allUnread') }}
-          <NBadge
-            v-if="totalUnreadCount > 0"
-            :value="totalUnreadCount"
-            :max="99"
-            type="warning"
-            class="module-badge"
-          />
+          <NBadge v-if="totalUnreadCount > 0" :value="totalUnreadCount" :max="99" type="warning" class="module-badge" />
         </NTag>
 
         <NTag
@@ -328,31 +322,17 @@ onMounted(() => {
           @click="handleModuleNameClick(item.code, index, item.name)"
         >
           {{ item.name }}
-          <NBadge
-            v-if="item.count > 0"
-            :value="item.count"
-            :max="99"
-            type="warning"
-            class="module-badge"
-          />
+          <NBadge v-if="item.count > 0" :value="item.count" :max="99" type="warning" class="module-badge" />
         </NTag>
       </div>
 
-      <NButton
-        v-if="twoLine"
-        text
-        type="primary"
-        class="show-more-btn"
-        @click="handleShowMoreClick"
-      >
+      <NButton v-if="twoLine" text type="primary" class="show-more-btn" @click="handleShowMoreClick">
         {{ $t('common.expand') }}
       </NButton>
     </div>
 
     <!-- 标题提示 -->
-    <div class="title-tips">
-      {{ $t('page.notification.messageManagement') }} - {{ currentModuleName }}
-    </div>
+    <div class="title-tips">{{ $t('page.notification.messageManagement') }} - {{ currentModuleName }}</div>
 
     <!-- 消息列表 -->
     <div class="message-list-area">
@@ -363,15 +343,14 @@ onMounted(() => {
             v-for="item in messageList"
             :key="item.id"
             class="message-item"
+            role="button"
+            tabindex="0"
             @click="handleViewDetails(item)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="message-avatar">
-              <NAvatar
-                v-if="getAvatarUrl(item)"
-                :src="getAvatarUrl(item)"
-                :size="40"
-                round
-              />
+              <NAvatar v-if="getAvatarUrl(item)" :src="getAvatarUrl(item)" :size="40" round />
               <div v-else class="avatar-placeholder">
                 <SvgIcon local-icon="robot" class="robot-icon" />
               </div>
@@ -403,11 +382,25 @@ onMounted(() => {
 
     <!-- 展开遮罩 -->
     <Transition name="fade">
-      <div v-if="maskShow" class="module-mask" @click="handleMaskClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+      <div
+        v-if="maskShow"
+        class="module-mask"
+        role="button"
+        tabindex="0"
+        @click="handleMaskClick"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         <div class="mask-content" @click.stop>
           <div class="mask-header">
             <span>{{ $t('page.notification.selectModule') }}</span>
-            <NButton quaternary circle size="small" @click="maskShow = false" :aria-label="$t('common.ariaLabel.close')">
+            <NButton
+              quaternary
+              circle
+              size="small"
+              :aria-label="$t('common.ariaLabel.close')"
+              @click="maskShow = false"
+            >
               <template #icon>
                 <SvgIcon local-icon="close" />
               </template>
@@ -450,11 +443,7 @@ onMounted(() => {
       :bordered="false"
       :segmented="false"
     >
-      <iframe
-        :src="messageDetailUrl"
-        class="detail-iframe"
-        frameborder="0"
-      />
+      <iframe :src="messageDetailUrl" class="detail-iframe" frameborder="0" />
     </NModal>
   </div>
 </template>

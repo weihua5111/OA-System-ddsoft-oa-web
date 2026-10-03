@@ -5,8 +5,9 @@
  */
 import { defineOptions } from 'vue';
 import { ref } from 'vue';
-import { NInput, NButton, NIcon, useMessage } from 'naive-ui';
+import { NButton, NIcon, NInput, useMessage } from 'naive-ui';
 
+const props = defineProps<Props>();
 
 defineOptions({ name: 'ShareLink' });
 
@@ -14,7 +15,6 @@ interface Props {
   link: string;
 }
 
-const props = defineProps<Props>();
 const message = useMessage();
 const localLink = ref(props.link);
 
@@ -37,11 +37,7 @@ async function copyLink() {
 
 <template>
   <div class="share-link-box">
-    <NInput
-      v-model:value="localLink"
-      readonly
-      placeholder="分享链接"
-    >
+    <NInput v-model:value="localLink" readonly placeholder="分享链接">
       <template #prefix>
         <NIcon aria-hidden="true">
           <i class="i-ant-design-link-outlined" />

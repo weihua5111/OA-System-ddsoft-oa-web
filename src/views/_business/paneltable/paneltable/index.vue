@@ -3,18 +3,29 @@
  * 首页模板列表页面
  * @description 管理系统首页模板，支持查看、编辑、删除、权限设置
  */
-import { ref, onMounted, h } from 'vue';
-import { useI18n } from 'vue-i18n';
-import { NCard, NButton, NIcon, NDataTable, NSpace, NTag, NModal, NForm, NFormItem, NInput, NPopconfirm, NRadio, NRadioGroup, useMessage, useDialog } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-import {
-  RefreshOutline,
-  AddOutline
-} from '@vicons/ionicons5';;;
+import { h, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { getHomePanelList, delHomePanel, saveHomePanel } from '@/service/api/homePanel';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NRadio,
+  NRadioGroup,
+  NSpace,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import { useI18n } from 'vue-i18n';
+import { AddOutline, RefreshOutline } from '@vicons/ionicons5';
+import { delHomePanel, getHomePanelList, saveHomePanel } from '@/service/api/homePanel';
 import type { HomePanel, SavePanelRequest } from '@/service/api/homePanel';
 
 const { t } = useI18n();
@@ -48,8 +59,11 @@ const columns: DataTableColumns<HomePanel> = [
     key: 'isDefault',
     width: 100,
     render(row) {
-      return h(NTag, { type: row.isDefault === '1' ? 'success' : 'default', size: 'small' },
-        { default: () => row.isDefault === '1' ? t('page.paneltable.yes') : t('page.paneltable.no') });
+      return h(
+        NTag,
+        { type: row.isDefault === '1' ? 'success' : 'default', size: 'small' },
+        { default: () => (row.isDefault === '1' ? t('page.paneltable.yes') : t('page.paneltable.no')) }
+      );
     }
   },
   {
@@ -64,27 +78,40 @@ const columns: DataTableColumns<HomePanel> = [
     fixed: 'right',
     render(row) {
       const buttons: ReturnType<typeof h>[] = [
-        h(NButton, {
-          size: 'small',
-          quaternary: true,
-          type: 'info',
-          onClick: () => handleView(row)
-        }, { default: () => t('page.paneltable.view') })
+        h(
+          NButton,
+          {
+            size: 'small',
+            quaternary: true,
+            type: 'info',
+            onClick: () => handleView(row)
+          },
+          { default: () => t('page.paneltable.view') }
+        )
       ];
       if (row.id !== 1) {
         buttons.push(
-          h(NPopconfirm, {
-            onPositiveClick: () => handleDelete(row)
-          }, {
-            trigger: () => h(NButton, {
-              size: 'small',
-              quaternary: true,
-              type: 'error'
-            }, { default: () => t('page.paneltable.delete') }),
-            positiveText: t('common.confirm'),
-            negativeText: t('common.cancel'),
-            message: () => `${t('page.paneltable.confirmDelete')} "${row.panelName}"`
-          })
+          h(
+            NPopconfirm,
+            {
+              onPositiveClick: () => handleDelete(row)
+            },
+            {
+              trigger: () =>
+                h(
+                  NButton,
+                  {
+                    size: 'small',
+                    quaternary: true,
+                    type: 'error'
+                  },
+                  { default: () => t('page.paneltable.delete') }
+                ),
+              positiveText: t('common.confirm'),
+              negativeText: t('common.cancel'),
+              message: () => `${t('page.paneltable.confirmDelete')} "${row.panelName}"`
+            }
+          )
         );
       }
       return h(NSpace, { size: 'small' }, { default: () => buttons });
@@ -182,7 +209,7 @@ function getDefaultPanelConfig(): string {
 
 async function handleSubmit() {
   if (!formData.value.panelCode.trim()) {
-    message.warning(t('page.paneltable.panelCode') + ' ' + t('common.pleaseCheckValue'));
+    message.warning(`${t('page.paneltable.panelCode')} ${t('common.pleaseCheckValue')}`);
     return;
   }
   if (!formData.value.panelName.trim()) {
@@ -242,13 +269,7 @@ onMounted(() => {
     </NCard>
 
     <!-- 新建模板弹窗 -->
-    <NModal
-      v-model:show="modalVisible"
-      preset="card"
-      :title="modalTitle"
-      style="width: 500px"
-      :bordered="false"
-    >
+    <NModal v-model:show="modalVisible" preset="card" :title="modalTitle" style="width: 500px" :bordered="false">
       <NForm label-placement="left" label-width="120">
         <NFormItem :label="t('page.paneltable.panelCode')" required>
           <NInput v-model:value="formData.panelCode" :placeholder="t('page.paneltable.panelCode')" />
@@ -276,7 +297,9 @@ onMounted(() => {
       <template #footer>
         <NSpace justify="end">
           <NButton @click="modalVisible = false">{{ t('page.paneltable.cancel') }}</NButton>
-          <NButton type="primary" :loading="modalLoading" @click="handleSubmit">{{ t('page.paneltable.save') }}</NButton>
+          <NButton type="primary" :loading="modalLoading" @click="handleSubmit">
+            {{ t('page.paneltable.save') }}
+          </NButton>
         </NSpace>
       </template>
     </NModal>

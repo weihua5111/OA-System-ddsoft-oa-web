@@ -3,12 +3,11 @@
  * 甘特图组件 - 完整实现
  * 从 旧tr gantt.vue 迁移，兼容 Vue 3 + Naive UI + TypeScript
  */
-import { ref, onMounted, watch, computed, nextTick } from 'vue';
-import { NCard, NButton, NIcon, NSelect, NTag, NSpin, useMessage, NEmpty, NProgress, NPopconfirm } from 'naive-ui';
-
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { NButton, NCard, NEmpty, NIcon, NPopconfirm, NProgress, NSelect, NSpin, NTag, useMessage } from 'naive-ui';
+import moment from 'dayjs';
 import { fetchGanttTaskTree } from './api';
 import type { GanttTaskNode } from './types';
-import moment from 'dayjs';
 
 const props = defineProps<{
   id?: string;
@@ -59,7 +58,7 @@ const todayStr = computed(() => moment().format('YYYY-MM-DD'));
 const dateRange = computed(() => {
   const start = moment(currentDate.value).startOf('week');
   const end = moment(currentDate.value).endOf('week');
-  
+
   if (options.value.viewMode === 'day') {
     return {
       start: moment(currentDate.value).startOf('day'),
@@ -68,24 +67,23 @@ const dateRange = computed(() => {
     };
   } else if (options.value.viewMode === 'week') {
     return {
-      start: start,
-      end: end,
+      start,
+      end,
       days: 7
     };
-  } else {
-    return {
-      start: moment(currentDate.value).startOf('month'),
-      end: moment(currentDate.value).endOf('month'),
-      days: moment(currentDate.value).daysInMonth()
-    };
   }
+  return {
+    start: moment(currentDate.value).startOf('month'),
+    end: moment(currentDate.value).endOf('month'),
+    days: moment(currentDate.value).daysInMonth()
+  };
 });
 
 // 生成日期头部
 const dateHeaders = computed(() => {
   const headers: { date: string; day: string; weekday: string }[] = [];
   const { start, days } = dateRange.value;
-  
+
   for (let i = 0; i < days; i++) {
     const current = moment(start).add(i, 'days');
     headers.push({
@@ -100,36 +98,36 @@ const dateHeaders = computed(() => {
 // 计算任务条位置
 function getTaskBarStyle(task: GanttTaskNode) {
   if (!task.startDate || !task.endDate) return null;
-  
+
   const taskStart = moment(task.startDate);
   const taskEnd = moment(task.endDate);
   const rangeStart = dateRange.value.start;
   const rangeEnd = dateRange.value.end;
-  
+
   // 计算任务在视图范围内的显示
   const totalDays = dateRange.value.days;
   const dayWidth = options.value.dayWidth;
-  
+
   // 任务开始日期相对于视图开始日期的偏移
   let startOffset = taskStart.diff(rangeStart, 'days');
   let duration = taskEnd.diff(taskStart, 'days') + 1;
-  
+
   // 如果任务不在视图范围内，返回null
   if (taskEnd.isBefore(rangeStart) || taskStart.isAfter(rangeEnd)) {
     return null;
   }
-  
+
   // 截断超出范围的部分
   if (startOffset < 0) {
-    duration = duration + startOffset;
+    duration += startOffset;
     startOffset = 0;
   }
-  
+
   const left = startOffset * dayWidth;
   const width = Math.max(duration * dayWidth - 4, dayWidth - 4);
-  
+
   const statusStyle = statusStyles[task.status as keyof typeof statusStyles] || statusStyles['0'];
-  
+
   return {
     left: `${left}px`,
     width: `${width}px`,
@@ -183,20 +181,20 @@ function getStatusIcon(status?: string): string {
 // 加载甘特图数据
 async function loadGanttData() {
   if (!props.id) return;
-  
+
   loading.value = true;
   try {
     const res = await fetchGanttTaskTree({ modelId: props.id });
     if (res.data) {
       taskList.value = res.data;
-      
+
       // 初始化展开所有任务
       if (res.data.length > 0) {
         res.data.forEach(task => {
           expandedIds.value.add(task.id);
         });
       }
-      
+
       // 计算日期范围
       calculateDateRange(res.data);
     }
@@ -212,7 +210,7 @@ async function loadGanttData() {
 function calculateDateRange(tasks: GanttTaskNode[]) {
   let minDate = moment();
   let maxDate = moment();
-  
+
   const findDates = (list: GanttTaskNode[]) => {
     list.forEach(task => {
       if (task.startDate) {
@@ -228,29 +226,27 @@ function calculateDateRange(tasks: GanttTaskNode[]) {
       }
     });
   };
-  
+
   findDates(tasks);
-  
+
   // 如果没有日期，使用当前日期
   if (minDate.isSame(moment(), 'day')) {
     minDate = moment().subtract(7, 'days');
   }
-  
+
   options.value.minDate = minDate.format('YYYY-MM-DD');
   options.value.maxDate = maxDate.format('YYYY-MM-DD');
 }
 
 // 上一周期
 function prevPeriod() {
-  const offset = options.value.viewMode === 'day' ? -1 : 
-                 options.value.viewMode === 'week' ? -7 : -30;
+  const offset = options.value.viewMode === 'day' ? -1 : options.value.viewMode === 'week' ? -7 : -30;
   currentDate.value = moment(currentDate.value).add(offset, 'days').toDate();
 }
 
 // 下一周期
 function nextPeriod() {
-  const offset = options.value.viewMode === 'day' ? 1 : 
-                 options.value.viewMode === 'week' ? 7 : 30;
+  const offset = options.value.viewMode === 'day' ? 1 : options.value.viewMode === 'week' ? 7 : 30;
   currentDate.value = moment(currentDate.value).add(offset, 'days').toDate();
 }
 
@@ -277,7 +273,7 @@ async function handleStartTask(task: GanttTaskNode) {
 // 监听ID变化
 watch(
   () => props.id,
-  (newVal) => {
+  newVal => {
     if (newVal) {
       loadGanttData();
     }
@@ -333,17 +329,24 @@ onMounted(() => {
               <template v-for="task in taskList" :key="task.id">
                 <div class="task-row">
                   <div class="task-name-cell">
-                    <NPopconfirm
-                      v-if="task.status === '0'"
-                      @positive-click="handleStartTask(task)"
-                    >
+                    <NPopconfirm v-if="task.status === '0'" @positive-click="handleStartTask(task)">
                       <template #trigger>
-                        <span 
+                        <span
                           class="expand-icon"
                           :class="{ expanded: isExpanded(task.id) }"
+                          role="button"
+                          tabindex="0"
                           @click="hasChildren(task) && toggleExpand(task.id)"
-                         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                          <NIcon v-if="hasChildren(task)" :component="hasChildren(task) && isExpanded(task.id) ? ChevronDownOutline : ChevronForwardOutline" aria-hidden="true" />
+                          @keydown.enter.prevent="$event.currentTarget?.click()"
+                          @keydown.space.prevent="$event.currentTarget?.click()"
+                        >
+                          <NIcon
+                            v-if="hasChildren(task)"
+                            :component="
+                              hasChildren(task) && isExpanded(task.id) ? ChevronDownOutline : ChevronForwardOutline
+                            "
+                            aria-hidden="true"
+                          />
                         </span>
                       </template>
                       <span>确认开始此任务？</span>
@@ -352,11 +355,7 @@ onMounted(() => {
                     <span class="task-name" :title="task.name">{{ task.name }}</span>
                   </div>
                   <div class="task-status-cell">
-                    <NTag
-                      :color="getStatusIcon(task.status)"
-                      size="small"
-                      round
-                    >
+                    <NTag :color="getStatusIcon(task.status)" size="small" round>
                       {{ statusStyles[task.status as keyof typeof statusStyles]?.label || '未知' }}
                     </NTag>
                   </div>
@@ -372,21 +371,13 @@ onMounted(() => {
                 </div>
                 <!-- 子任务 -->
                 <template v-if="hasChildren(task) && isExpanded(task.id)">
-                  <div
-                    v-for="child in task.children"
-                    :key="child.id"
-                    class="task-row child-task"
-                  >
+                  <div v-for="child in task.children" :key="child.id" class="task-row child-task">
                     <div class="task-name-cell">
                       <span class="expand-placeholder"></span>
                       <span class="task-name" :title="child.name">{{ child.name }}</span>
                     </div>
                     <div class="task-status-cell">
-                      <NTag
-                        :color="getStatusIcon(child.status)"
-                        size="small"
-                        round
-                      >
+                      <NTag :color="getStatusIcon(child.status)" size="small" round>
                         {{ statusStyles[child.status as keyof typeof statusStyles]?.label || '未知' }}
                       </NTag>
                     </div>
@@ -406,14 +397,10 @@ onMounted(() => {
           </div>
 
           <!-- 右侧时间轴 -->
-          <div class="time-axis" ref="timeAxisRef">
+          <div ref="timeAxisRef" class="time-axis">
             <!-- 日期头部 -->
             <div class="time-header">
-              <div
-                v-for="header in dateHeaders"
-                :key="header.date"
-                class="th-cell"
-              >
+              <div v-for="header in dateHeaders" :key="header.date" class="th-cell">
                 <div class="th-day">{{ header.day }}</div>
                 <div class="th-weekday">{{ header.weekday }}</div>
               </div>
@@ -440,12 +427,14 @@ onMounted(() => {
                     v-if="getTaskBarStyle(task)"
                     class="task-bar"
                     :style="getTaskBarStyle(task)"
+                    role="button"
+                    tabindex="0"
                     @click="handleStartTask(task)"
-                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                    <div
-                      class="task-progress"
-                      :style="{ width: getTaskProgress(task) + '%' }"
-                    ></div>
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
+                    >
+                    <div class="task-progress" :style="{ width: getTaskProgress(task) + '%' }"></div>
                     <span class="task-bar-label">{{ task.name }}</span>
                   </div>
                 </div>
@@ -457,15 +446,8 @@ onMounted(() => {
                     class="task-bar-row child-bar"
                     :style="{ height: options.rowHeight + 'px' }"
                   >
-                    <div
-                      v-if="getTaskBarStyle(child)"
-                      class="task-bar"
-                      :style="getTaskBarStyle(child)"
-                    >
-                      <div
-                        class="task-progress"
-                        :style="{ width: getTaskProgress(child) + '%' }"
-                      ></div>
+                    <div v-if="getTaskBarStyle(child)" class="task-bar" :style="getTaskBarStyle(child)">
+                      <div class="task-progress" :style="{ width: getTaskProgress(child) + '%' }"></div>
                       <span class="task-bar-label">{{ child.name }}</span>
                     </div>
                   </div>
@@ -685,7 +667,7 @@ onMounted(() => {
   bottom: 0;
   left: 50%;
   width: 2px;
-  background: #409EFF;
+  background: #409eff;
   transform: translateX(-50%);
 }
 
@@ -708,7 +690,13 @@ onMounted(() => {
   align-items: center;
   overflow: hidden;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   border: 1px solid;
 }
 

@@ -1,4 +1,4 @@
-﻿// @unocss-include
+// @unocss-include
 import { getRgb } from '@sa/color';
 import { DARK_CLASS } from '@/constants/app';
 import { localStg } from '@/utils/storage';

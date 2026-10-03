@@ -2,7 +2,7 @@
  * useTask 单元测试
  * 测试任务操作功能
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useTask } from '@/composables/useTask';
 
 // Mock workflow API
@@ -13,7 +13,7 @@ vi.mock('@/service/api/workflow', () => ({
   fetchCompleteTask: vi.fn().mockResolvedValue({}),
   fetchDelegateTask: vi.fn().mockResolvedValue({}),
   fetchRejectTask: vi.fn().mockResolvedValue({}),
-  fetchWithdrawTask: vi.fn().mockResolvedValue({}),
+  fetchWithdrawTask: vi.fn().mockResolvedValue({})
 }));
 
 describe('useTask', () => {
@@ -23,12 +23,7 @@ describe('useTask', () => {
 
   describe('初始化状态', () => {
     it('应该有初始状态', () => {
-      const {
-        tasks,
-        currentTask,
-        loading,
-        error
-      } = useTask();
+      const { tasks, currentTask, loading, error } = useTask();
 
       expect(Array.isArray(tasks.value)).toBe(true);
       expect(tasks.value).toEqual([]);
@@ -243,13 +238,7 @@ describe('useTask', () => {
 
   describe('reset - 重置状态', () => {
     it('应该正确重置所有状态', () => {
-      const {
-        tasks,
-        currentTask,
-        loading,
-        error,
-        reset
-      } = useTask();
+      const { tasks, currentTask, loading, error, reset } = useTask();
 
       tasks.value = [{ id: '1', name: '测试' }] as any;
       currentTask.value = { id: '1' } as any;

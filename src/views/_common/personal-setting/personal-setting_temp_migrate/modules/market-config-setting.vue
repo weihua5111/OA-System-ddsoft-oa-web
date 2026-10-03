@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 市场管理配置组件
  * 功能需求：
@@ -9,12 +9,37 @@
  * 5. 应用设置、表单设置、业务设置
  * 6. 列表管理（新建、编辑、删除、查看、复制URL）
  */
-import { shallowRef, shallowReactive, ref, computed, reactive, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NInputNumber, NSwitch, NButton, NSpin, NSelect, NSpace, NColorPicker, NModal, NDataTable, NImage, NImageGroup, NUpload, NPopconfirm, NEmpty, NDivider, NDescriptions, NDescriptionsItem, useMessage, NScrollbar, NAlert } from 'naive-ui';
-import type { DataTableColumns, UploadFileInfo } from 'naive-ui';
-
-
+import { computed, onMounted, reactive, ref, shallowReactive, shallowRef } from 'vue';
 import { h } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NColorPicker,
+  NDataTable,
+  NDescriptions,
+  NDescriptionsItem,
+  NDivider,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NImage,
+  NImageGroup,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, UploadFileInfo } from 'naive-ui';
 import { $t } from '@/locales';
 
 // 定义接口
@@ -79,7 +104,7 @@ const marketList = shallowRef<MarketItem[]>([]);
 // ========== 模板框状态 ==========
 const modalVisible = ref(false);
 const editingItem = shallowReactive<MarketItem>(createEmptyItem());
-const isEdit = computed(() => !!editingItem.id);
+const isEdit = computed(() => Boolean(editingItem.id));
 
 // ========== 查看模板框 ==========
 const viewModalVisible = ref(false);
@@ -157,22 +182,20 @@ const columns: DataTableColumns<MarketItem> = [
     title: '免登录',
     key: 'freeLogin',
     width: 80,
-    render: (row) => row.freeLogin ? '是' : '否'
+    render: row => (row.freeLogin ? '是' : '否')
   },
   {
     title: 'Logo',
     key: 'logoUrl',
     width: 80,
-    render: (row) => row.logoUrl
-      ? h(NImage, { src: row.logoUrl, width: 40, height: 40, previewDisabled: true })
-      : '-'
+    render: row => (row.logoUrl ? h(NImage, { src: row.logoUrl, width: 40, height: 40, previewDisabled: true }) : '-')
   },
   { title: '排序', key: 'sort', width: 60 },
   {
     title: '状态',
     key: 'enabled',
     width: 60,
-    render: (row) => row.enabled ? '启用' : '禁用'
+    render: row => (row.enabled ? '启用' : '禁用')
   },
   { title: '创建时间', key: 'createTime', width: 160 },
   {
@@ -180,18 +203,23 @@ const columns: DataTableColumns<MarketItem> = [
     key: 'actions',
     width: 220,
     fixed: 'right',
-    render: (row) => h(NSpace, { size: 'small' }, () => [
-      h(NButton, { size: 'small', type: 'primary', onClick: () => handleEdit(row) }, { default: () => '编辑' }),
-      h(NButton, { size: 'small', type: 'info', onClick: () => handleView(row) }, { default: () => '查看' }),
-      h(NButton, { size: 'small', type: 'warning', onClick: () => handleCopyUrl(row) }, { default: () => '复制URL' }),
-      h(NPopconfirm, {
-        onPositiveClick: () => handleDelete(row)
-      }, {
-        trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => '删除' }),
-        positiveText: '确认',
-        negativeText: '取消'
-      })
-    ])
+    render: row =>
+      h(NSpace, { size: 'small' }, () => [
+        h(NButton, { size: 'small', type: 'primary', onClick: () => handleEdit(row) }, { default: () => '编辑' }),
+        h(NButton, { size: 'small', type: 'info', onClick: () => handleView(row) }, { default: () => '查看' }),
+        h(NButton, { size: 'small', type: 'warning', onClick: () => handleCopyUrl(row) }, { default: () => '复制URL' }),
+        h(
+          NPopconfirm,
+          {
+            onPositiveClick: () => handleDelete(row)
+          },
+          {
+            trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => '删除' }),
+            positiveText: '确认',
+            negativeText: '取消'
+          }
+        )
+      ])
   }
 ];
 
@@ -301,11 +329,14 @@ async function handleDelete(row: MarketItem) {
 
 function handleCopyUrl(row: MarketItem) {
   const url = `${window.location.origin}/project/MarketConfig?id=${row.id}`;
-  navigator.clipboard.writeText(url).then(() => {
-    message.success('URL已复制到剪贴板');
-  }).catch(() => {
-    message.error('复制失败，请手动复制');
-  });
+  navigator.clipboard
+    .writeText(url)
+    .then(() => {
+      message.success('URL已复制到剪贴板');
+    })
+    .catch(() => {
+      message.error('复制失败，请手动复制');
+    });
 }
 
 // ========== 侧边自定义操作 ==========
@@ -348,29 +379,61 @@ onMounted(() => {
 });
 
 // ========== v-model getter/setter（避免可选链赋值） ==========
-function getSystemColumnName() { return editingItem.systemColumn?.name ?? ''; }
-function setSystemColumnName(v: string) { if (editingItem.systemColumn) editingItem.systemColumn.name = v; }
+function getSystemColumnName() {
+  return editingItem.systemColumn?.name ?? '';
+}
+function setSystemColumnName(v: string) {
+  if (editingItem.systemColumn) editingItem.systemColumn.name = v;
+}
 
-function getMarketMenuName() { return editingItem.marketMenu?.name ?? ''; }
-function setMarketMenuName(v: string) { if (editingItem.marketMenu) editingItem.marketMenu.name = v; }
+function getMarketMenuName() {
+  return editingItem.marketMenu?.name ?? '';
+}
+function setMarketMenuName(v: string) {
+  if (editingItem.marketMenu) editingItem.marketMenu.name = v;
+}
 
-function getMarketCarousel1Name() { return editingItem.marketCarousel1?.name ?? ''; }
-function setMarketCarousel1Name(v: string) { if (editingItem.marketCarousel1) editingItem.marketCarousel1.name = v; }
+function getMarketCarousel1Name() {
+  return editingItem.marketCarousel1?.name ?? '';
+}
+function setMarketCarousel1Name(v: string) {
+  if (editingItem.marketCarousel1) editingItem.marketCarousel1.name = v;
+}
 
-function getMarketCarousel2Name() { return editingItem.marketCarousel2?.name ?? ''; }
-function setMarketCarousel2Name(v: string) { if (editingItem.marketCarousel2) editingItem.marketCarousel2.name = v; }
+function getMarketCarousel2Name() {
+  return editingItem.marketCarousel2?.name ?? '';
+}
+function setMarketCarousel2Name(v: string) {
+  if (editingItem.marketCarousel2) editingItem.marketCarousel2.name = v;
+}
 
-function getAppCarousel1Name() { return editingItem.appConfig.carousel1?.name ?? ''; }
-function setAppCarousel1Name(v: string) { if (editingItem.appConfig.carousel1) editingItem.appConfig.carousel1.name = v; }
+function getAppCarousel1Name() {
+  return editingItem.appConfig.carousel1?.name ?? '';
+}
+function setAppCarousel1Name(v: string) {
+  if (editingItem.appConfig.carousel1) editingItem.appConfig.carousel1.name = v;
+}
 
-function getAppCarousel2Name() { return editingItem.appConfig.carousel2?.name ?? ''; }
-function setAppCarousel2Name(v: string) { if (editingItem.appConfig.carousel2) editingItem.appConfig.carousel2.name = v; }
+function getAppCarousel2Name() {
+  return editingItem.appConfig.carousel2?.name ?? '';
+}
+function setAppCarousel2Name(v: string) {
+  if (editingItem.appConfig.carousel2) editingItem.appConfig.carousel2.name = v;
+}
 
-function getFormCarouselName() { return editingItem.formConfig.carousel?.name ?? ''; }
-function setFormCarouselName(v: string) { if (editingItem.formConfig.carousel) editingItem.formConfig.carousel.name = v; }
+function getFormCarouselName() {
+  return editingItem.formConfig.carousel?.name ?? '';
+}
+function setFormCarouselName(v: string) {
+  if (editingItem.formConfig.carousel) editingItem.formConfig.carousel.name = v;
+}
 
-function getBusinessCarouselName() { return editingItem.businessConfig.carousel?.name ?? ''; }
-function setBusinessCarouselName(v: string) { if (editingItem.businessConfig.carousel) editingItem.businessConfig.carousel.name = v; }
+function getBusinessCarouselName() {
+  return editingItem.businessConfig.carousel?.name ?? '';
+}
+function setBusinessCarouselName(v: string) {
+  if (editingItem.businessConfig.carousel) editingItem.businessConfig.carousel.name = v;
+}
 </script>
 
 <template>
@@ -417,7 +480,10 @@ function setBusinessCarouselName(v: string) { if (editingItem.businessConfig.car
             <NGrid :cols="2" :x-gap="24" :y-gap="16">
               <NGi>
                 <NFormItem :label="$t('page.personalSetting.marketConfig.name')" required>
-                  <NInput v-model:value="editingItem.name" :placeholder="$t('page.personalSetting.marketConfig.namePlaceholder')" />
+                  <NInput
+                    v-model:value="editingItem.name"
+                    :placeholder="$t('page.personalSetting.marketConfig.namePlaceholder')"
+                  />
                 </NFormItem>
               </NGi>
               <NGi>
@@ -437,7 +503,15 @@ function setBusinessCarouselName(v: string) { if (editingItem.businessConfig.car
                     >
                       <NButton size="small" type="primary">{{ $t('common.upload') }}</NButton>
                     </NUpload>
-                    <NButton size="small" type="info" @click="handlePreviewImage(editingItem.logoUrl)" v-if="editingItem.logoUrl" class="ml-8px">预览</NButton>
+                    <NButton
+                      v-if="editingItem.logoUrl"
+                      size="small"
+                      type="info"
+                      class="ml-8px"
+                      @click="handlePreviewImage(editingItem.logoUrl)"
+                    >
+                      预览
+                    </NButton>
                   </div>
                   <NImageGroup v-if="editingItem.logoUrl" class="mt-8px">
                     <NImage :src="editingItem.logoUrl" width="80" height="80" object-fit="contain" />
@@ -462,9 +536,9 @@ function setBusinessCarouselName(v: string) { if (editingItem.businessConfig.car
                 <NFormItem :label="$t('page.personalSetting.marketConfig.systemColumn')">
                   <NInput
                     :value="getSystemColumnName()"
-                    @update:value="setSystemColumnName"
                     :placeholder="$t('page.personalSetting.marketConfig.selectColumn')"
                     readonly
+                    @update:value="setSystemColumnName"
                   />
                 </NFormItem>
               </NGi>
@@ -472,9 +546,9 @@ function setBusinessCarouselName(v: string) { if (editingItem.businessConfig.car
                 <NFormItem :label="$t('page.personalSetting.marketConfig.marketMenu')">
                   <NInput
                     :value="getMarketMenuName()"
-                    @update:value="setMarketMenuName"
                     :placeholder="$t('page.personalSetting.marketConfig.selectMenu')"
                     readonly
+                    @update:value="setMarketMenuName"
                   />
                 </NFormItem>
               </NGi>
@@ -482,9 +556,9 @@ function setBusinessCarouselName(v: string) { if (editingItem.businessConfig.car
                 <NFormItem :label="$t('page.personalSetting.marketConfig.marketCarousel1')">
                   <NInput
                     :value="getMarketCarousel1Name()"
-                    @update:value="setMarketCarousel1Name"
                     :placeholder="$t('page.personalSetting.marketConfig.selectCarousel')"
                     readonly
+                    @update:value="setMarketCarousel1Name"
                   />
                 </NFormItem>
               </NGi>
@@ -492,9 +566,9 @@ function setBusinessCarouselName(v: string) { if (editingItem.businessConfig.car
                 <NFormItem :label="$t('page.personalSetting.marketConfig.marketCarousel2')">
                   <NInput
                     :value="getMarketCarousel2Name()"
-                    @update:value="setMarketCarousel2Name"
                     :placeholder="$t('page.personalSetting.marketConfig.selectCarousel')"
                     readonly
+                    @update:value="setMarketCarousel2Name"
                   />
                 </NFormItem>
               </NGi>
@@ -512,11 +586,17 @@ function setBusinessCarouselName(v: string) { if (editingItem.businessConfig.car
                 </NButton>
               </div>
             </template>
-            <div v-for="(item, index) in editingItem.rightCustoms" :key="index" class="flex items-center gap-16px mb-12px p-12px border border-radius-8px">
+            <div
+              v-for="(item, index) in editingItem.rightCustoms"
+              :key="index"
+              class="border-radius-8px mb-12px flex items-center gap-16px border p-12px"
+            >
               <NInput v-model:value="item.icon" placeholder="图标" style="width: 100px" />
               <NInput v-model:value="item.name" placeholder="名称" style="flex: 1" />
               <NInput v-model:value="item.url" placeholder="URL" style="flex: 2" />
-              <NButton size="small" type="error" @click="handleDeleteRightCustom(index)">{{ $t('common.delete') }}</NButton>
+              <NButton size="small" type="error" @click="handleDeleteRightCustom(index)">
+                {{ $t('common.delete') }}
+              </NButton>
             </div>
             <NEmpty v-if="editingItem.rightCustoms.length === 0" :description="$t('common.noData')" />
           </NCard>
@@ -554,9 +634,9 @@ function setBusinessCarouselName(v: string) { if (editingItem.businessConfig.car
                 <NFormItem :label="$t('page.personalSetting.marketConfig.appCarousel1')">
                   <NInput
                     :value="getAppCarousel1Name()"
-                    @update:value="setAppCarousel1Name"
                     :placeholder="$t('page.personalSetting.marketConfig.selectCarousel')"
                     readonly
+                    @update:value="setAppCarousel1Name"
                   />
                 </NFormItem>
               </NGi>
@@ -564,9 +644,9 @@ function setBusinessCarouselName(v: string) { if (editingItem.businessConfig.car
                 <NFormItem :label="$t('page.personalSetting.marketConfig.appCarousel2')">
                   <NInput
                     :value="getAppCarousel2Name()"
-                    @update:value="setAppCarousel2Name"
                     :placeholder="$t('page.personalSetting.marketConfig.selectCarousel')"
                     readonly
+                    @update:value="setAppCarousel2Name"
                   />
                 </NFormItem>
               </NGi>
@@ -606,9 +686,9 @@ function setBusinessCarouselName(v: string) { if (editingItem.businessConfig.car
                 <NFormItem :label="$t('page.personalSetting.marketConfig.formCarousel')">
                   <NInput
                     :value="getFormCarouselName()"
-                    @update:value="setFormCarouselName"
                     :placeholder="$t('page.personalSetting.marketConfig.selectCarousel')"
                     readonly
+                    @update:value="setFormCarouselName"
                   />
                 </NFormItem>
               </NGi>
@@ -648,9 +728,9 @@ function setBusinessCarouselName(v: string) { if (editingItem.businessConfig.car
                 <NFormItem :label="$t('page.personalSetting.marketConfig.businessCarousel')">
                   <NInput
                     :value="getBusinessCarouselName()"
-                    @update:value="setBusinessCarouselName"
                     :placeholder="$t('page.personalSetting.marketConfig.selectCarousel')"
                     readonly
+                    @update:value="setBusinessCarouselName"
                   />
                 </NFormItem>
               </NGi>
@@ -678,12 +758,7 @@ function setBusinessCarouselName(v: string) { if (editingItem.businessConfig.car
     </NModal>
 
     <!-- 查看模板框 -->
-    <NModal
-      v-model:show="viewModalVisible"
-      preset="card"
-      :title="$t('common.view')"
-      :style="{ width: '800px' }"
-    >
+    <NModal v-model:show="viewModalVisible" preset="card" :title="$t('common.view')" :style="{ width: '800px' }">
       <NDescriptions :column="2" bordered label-placement="left">
         <NDescriptionsItem :label="$t('page.personalSetting.marketConfig.name')">
           {{ viewingItem.name }}

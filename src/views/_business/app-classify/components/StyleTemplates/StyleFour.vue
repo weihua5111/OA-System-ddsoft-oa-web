@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NAvatar, NBadge, NEmpty, NSpin, useMessage } from 'naive-ui';
+import { computed, onMounted, ref } from 'vue';
+import { NAvatar, NBadge, NCard, NEmpty, NGi, NGrid, NSpin, useMessage } from 'naive-ui';
 
+const props = withDefaults(defineProps<Props>(), {
+  data: null
+});
 
 defineOptions({
   name: 'StyleFour'
@@ -18,10 +21,6 @@ interface AppItem {
 interface Props {
   data?: any;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  data: null
-});
 
 const message = useMessage();
 
@@ -97,8 +96,12 @@ onMounted(() => {
             :key="category.key"
             class="category-item"
             :class="{ active: activeCategory === category.key }"
+            role="button"
+            tabindex="0"
             @click="handleCategoryChange(category.key)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             {{ category.title }}
           </div>
         </div>
@@ -115,17 +118,16 @@ onMounted(() => {
               v-for="app in appList"
               :key="app.id"
               class="app-item"
+              role="button"
+              tabindex="0"
               @click="openApp(app)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <NCard hoverable class="app-card">
                 <div class="app-content">
                   <NBadge :value="app.num || 0" :max="99">
-                    <NAvatar
-                      :size="72"
-                      :src="app.webIcon"
-                      shape="square"
-                      fallback-src="https://placeholder.com/72"
-                    />
+                    <NAvatar :size="72" :src="app.webIcon" shape="square" fallback-src="https://placeholder.com/72" />
                   </NBadge>
                   <div class="app-info">
                     <div class="app-name">{{ app.appName }}</div>
@@ -182,7 +184,13 @@ onMounted(() => {
   border-radius: 8px;
   color: rgba(255, 255, 255, 0.7);
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .category-item:hover {
@@ -213,7 +221,13 @@ onMounted(() => {
 
 .app-card {
   border-radius: 12px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .app-card:hover {

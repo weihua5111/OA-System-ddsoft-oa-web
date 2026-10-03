@@ -3,7 +3,13 @@
  * 测试 src/views/design/extension/filters/mask.ts 中的 Mask 滤镜类
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+/**
+ * ==================== 导入被测模块 ====================
+ */
+
+import { Mask, isWebGLPipelineState } from '@/views/design/extension/filters/mask';
 
 /**
  * ==================== Mock Fabric 模块 ====================
@@ -15,7 +21,7 @@ vi.mock('fabric', () => ({
     BaseFilter: class BaseFilter {
       type = 'BaseFilter';
       constructor(_options: Record<string, any> = {}) {}
-    },
+    }
   },
   TWebGLPipelineState: {},
   T2DPipelineState: {},
@@ -28,22 +34,16 @@ vi.mock('fabric', () => ({
           drawImage: vi.fn(),
           getImageData: vi.fn(() => ({ data: new Uint8ClampedArray(4) })),
           putImageData: vi.fn(),
-          clearRect: vi.fn(),
-        }),
+          clearRect: vi.fn()
+        })
       };
       return canvas;
-    },
+    }
   },
   classRegistry: {
-    setClass: vi.fn(),
-  },
+    setClass: vi.fn()
+  }
 }));
-
-/**
- * ==================== 导入被测模块 ====================
- */
-
-import { isWebGLPipelineState, Mask } from '@/views/design/extension/filters/mask';
 
 /**
  * ==================== 测试数据 ====================
@@ -88,7 +88,7 @@ function createMockCanvasElement(
     drawImage: vi.fn(),
     getImageData: vi.fn(() => ({ data: imageData })),
     putImageData: vi.fn(),
-    clearRect: vi.fn(),
+    clearRect: vi.fn()
   };
 
   const canvas = document.createElement('canvas');
@@ -107,11 +107,7 @@ function createMockCanvasElement(
 /**
  * 创建模拟的 Mask 元素
  */
-function createMockMaskElement(
-  width: number = 100,
-  height: number = 100,
-  channelData?: number[]
-): HTMLImageElement {
+function createMockMaskElement(width: number = 100, height: number = 100, channelData?: number[]): HTMLImageElement {
   const img = document.createElement('img');
   img.width = width;
   img.height = height;
@@ -154,7 +150,7 @@ describe('isWebGLPipelineState', () => {
       webgl: { context: {} },
       sourceWidth: 800,
       sourceHeight: 600,
-      passes: 1,
+      passes: 1
     } as any;
     expect(isWebGLPipelineState(webglState)).toBe(true);
   });
@@ -162,7 +158,7 @@ describe('isWebGLPipelineState', () => {
   it('应该正确处理只有 canvasEl 属性的对象', () => {
     const canvasState = {
       canvasEl: document.createElement('canvas'),
-      ctx: {},
+      ctx: {}
     } as any;
     expect(isWebGLPipelineState(canvasState)).toBe(false);
   });
@@ -175,7 +171,7 @@ describe('Mask 构造函数', () => {
   it('应该正确创建 Mask 实例', () => {
     const options: MockMaskOptions = {
       mask: createMockMaskElement(100, 100),
-      channel: 0,
+      channel: 0
     };
     const mask = new Mask(options);
     expect(mask).toBeInstanceOf(Mask);
@@ -193,7 +189,7 @@ describe('Mask 构造函数', () => {
 
   it('应该正确设置 channel 属性 - 有效值', () => {
     const validChannels = [0, 1, 2, 4];
-    validChannels.forEach((channel) => {
+    validChannels.forEach(channel => {
       const mask = new Mask({ channel });
       expect(mask.channel).toBe(channel);
     });
@@ -201,7 +197,7 @@ describe('Mask 构造函数', () => {
 
   it('应该正确设置 channel 属性 - 无效值时默认为 0', () => {
     const invalidChannels = [-1, 3, 5, 10, 100];
-    invalidChannels.forEach((channel) => {
+    invalidChannels.forEach(channel => {
       const mask = new Mask({ channel });
       expect(mask.channel).toBe(0);
     });
@@ -263,7 +259,7 @@ describe('Mask.applyTo 2D 渲染', () => {
 
   it('应该正确应用不同通道的 mask', () => {
     // 创建带有特定通道数据的 mask
-    const channelData = new Array(100 * 100 * 4).fill(0);
+    const channelData = Array.from({ length: 100 * 100 * 4 }).fill(0);
     // 设置红色通道为 128
     for (let i = 0; i < channelData.length; i += 4) {
       channelData[i] = 128; // R 通道
@@ -285,7 +281,7 @@ describe('Mask.applyTo 2D 渲染', () => {
   });
 
   it('应该正确处理通道 1 (G 通道)', () => {
-    const channelData = new Array(100 * 100 * 4).fill(0);
+    const channelData = Array.from({ length: 100 * 100 * 4 }).fill(0);
     for (let i = 0; i < channelData.length; i += 4) {
       channelData[i] = 50;
       channelData[i + 1] = 200;
@@ -304,7 +300,7 @@ describe('Mask.applyTo 2D 渲染', () => {
   });
 
   it('应该正确处理通道 2 (B 通道)', () => {
-    const channelData = new Array(100 * 100 * 4).fill(0);
+    const channelData = Array.from({ length: 100 * 100 * 4 }).fill(0);
     for (let i = 0; i < channelData.length; i += 4) {
       channelData[i] = 50;
       channelData[i + 1] = 100;
@@ -323,7 +319,7 @@ describe('Mask.applyTo 2D 渲染', () => {
   });
 
   it('应该正确处理通道 4 (A 通道)', () => {
-    const channelData = new Array(100 * 100 * 4).fill(0);
+    const channelData = Array.from({ length: 100 * 100 * 4 }).fill(0);
     for (let i = 0; i < channelData.length; i += 4) {
       channelData[i] = 50;
       channelData[i + 1] = 100;
@@ -366,7 +362,7 @@ describe('Mask.applyTo WebGL 渲染', () => {
       webgl: { context: {} },
       sourceWidth: 800,
       sourceHeight: 600,
-      passes: 0,
+      passes: 0
     };
 
     expect(() => mask.applyTo(state as any)).not.toThrow();

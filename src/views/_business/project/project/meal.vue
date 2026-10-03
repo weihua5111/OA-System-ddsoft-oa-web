@@ -2,14 +2,13 @@
 /**
  * 餐饮食堂视图
  * j前端参考: meal.vue
- * 
+ *
  * 功能说明：
  * 1. 餐饮食堂首页
  * 2. 今日菜单展示
  */
-import { ref, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NTag, NButton, NIcon, useMessage } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NButton, NCard, NGi, NGrid, NIcon, NTag, useMessage } from 'naive-ui';
 
 const message = useMessage();
 const loading = ref(false);
@@ -49,10 +48,10 @@ onMounted(() => {
       </div>
     </div>
 
-    <NCard title="今日菜单" :bordered="false" style="border-radius: 8px; margin-top: 16px;">
+    <NCard title="今日菜单" :bordered="false" style="border-radius: 8px; margin-top: 16px">
       <div class="category-tabs">
-        <NTag 
-          v-for="cat in categories" 
+        <NTag
+          v-for="cat in categories"
           :key="cat"
           :type="selectedCategory === cat ? 'primary' : 'default'"
           @click="filterByCategory(cat)"
@@ -74,9 +73,7 @@ onMounted(() => {
             </div>
             <div class="menu-remain">剩余: {{ item.remain }}</div>
           </div>
-          <NButton type="primary" size="small" @click="handleOrder(item)">
-            预约
-          </NButton>
+          <NButton type="primary" size="small" @click="handleOrder(item)">预约</NButton>
         </div>
       </div>
     </NCard>
@@ -138,7 +135,13 @@ onMounted(() => {
   padding: 16px;
   background: var(--hover-bg-color);
   border-radius: 12px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .menu-item:hover {

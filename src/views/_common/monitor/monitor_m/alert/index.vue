@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 告警监控中心 - Alert Monitor Center
  *
@@ -11,26 +11,28 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI
  */
-import { defineOptions, ref, computed, onMounted, onUnmounted } from 'vue';
-import { NCard, NGrid, NGi, NStatistic, NTag, NButton, NSpace, NSwitch, NAlert, NSpin, NTabs, NTabPane, useMessage, useNotification } from 'naive-ui';
-
+import { computed, defineOptions, onMounted, onUnmounted, ref } from 'vue';
 import {
-  RefreshOutline,
-  ServerOutline,
-  AlertCircleOutline,
-  CheckmarkCircleOutline
-} from '@vicons/ionicons5';;;
+  NAlert,
+  NButton,
+  NCard,
+  NGi,
+  NGrid,
+  NSpace,
+  NSpin,
+  NStatistic,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage,
+  useNotification
+} from 'naive-ui';
+import { AlertCircleOutline, CheckmarkCircleOutline, RefreshOutline, ServerOutline } from '@vicons/ionicons5';
 import type { ProjectType } from '@/service/api/monitor';
-import {
-  
-  
-  
-  
-  type AlertConfig,
-  type AlertStatistics
-} from '@/service/api/monitor/alert';
-import ConnectionPoolMonitor from './components/ConnectionPoolMonitor.vue';
+import { type AlertConfig, type AlertStatistics } from '@/service/api/monitor/alert';
 import WebSocketMonitor from '../components/WebSocketMonitor.vue';
+import ConnectionPoolMonitor from './components/ConnectionPoolMonitor.vue';
 
 defineOptions({ name: 'AlertIndex' });
 
@@ -284,15 +286,9 @@ onUnmounted(() => {
               <span>系统健康状态: {{ healthStatusText }}</span>
             </div>
           </template>
-          <span v-if="healthStatus === 'critical'">
-            检测到 {{ statistics.criticalCount }} 个严重告警，请立即处理！
-          </span>
-          <span v-else-if="healthStatus === 'warning'">
-            检测到 {{ statistics.warningCount }} 个警告，建议关注。
-          </span>
-          <span v-else>
-            当前系统运行正常，所有指标均在正常范围内。
-          </span>
+          <span v-if="healthStatus === 'critical'">检测到 {{ statistics.criticalCount }} 个严重告警，请立即处理！</span>
+          <span v-else-if="healthStatus === 'warning'">检测到 {{ statistics.warningCount }} 个警告，建议关注。</span>
+          <span v-else>当前系统运行正常，所有指标均在正常范围内。</span>
         </NAlert>
 
         <!-- 统计卡片 -->
@@ -378,11 +374,7 @@ onUnmounted(() => {
             </NTabPane>
             <NTabPane name="configs" tab="告警配置">
               <div class="config-list">
-                <div
-                  v-for="config in alertConfigs"
-                  :key="config.id"
-                  class="config-item"
-                >
+                <div v-for="config in alertConfigs" :key="config.id" class="config-item">
                   <div class="config-info">
                     <div class="config-name">
                       <NTag :type="config.enabled ? 'success' : 'default'" size="small">
@@ -398,10 +390,7 @@ onUnmounted(() => {
                     </div>
                   </div>
                   <div class="config-actions">
-                    <NSwitch
-                      :value="config.enabled"
-                      @update:value="handleToggleAlert(config)"
-                    />
+                    <NSwitch :value="config.enabled" @update:value="handleToggleAlert(config)" />
                   </div>
                 </div>
               </div>

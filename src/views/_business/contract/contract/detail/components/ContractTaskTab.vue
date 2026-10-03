@@ -1,21 +1,35 @@
-/**
- * 合同任务管理Tab组件
- *
- * 展示合同关联的任务列表，支持新建、编辑、评论和甘特图视图
- */
+/** * 合同任务管理Tab组件 * * 展示合同关联的任务列表，支持新建、编辑、评论和甘特图视图 */
 <script setup lang="ts">
-import { ref, computed, h } from 'vue';
-import { NCard, NButton, NIcon, NSpace, NTag, NDataTable, NProgress, NAvatar, NPopover, NEmpty, NSelect, NDatePicker, NInput, NInputNumber, NForm, NFormItem, NDrawer, NDrawerContent, NGrid, NGi, NButtonGroup, NText, NDivider, NPagination } from 'naive-ui';
+import { computed, h, ref } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NButtonGroup,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDivider,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NPagination,
+  NPopover,
+  NProgress,
+  NSelect,
+  NSpace,
+  NTag,
+  NText
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import { getLocale } from '@/utils/format';
-import type {
-  TaskItem,
-  TaskComment,
-  TaskStatus,
-  TaskPriority
-} from '../../types';
+import type { TaskComment, TaskItem, TaskPriority, TaskStatus } from '../../types';
 
 /**
  * 任务表单数据
@@ -33,10 +47,26 @@ export interface TaskFormData {
   progress: number;
 }
 
+const props = withDefaults(defineProps<Props>(), {
+  taskList: () => [],
+  editable: false
+});
+
+const emit = defineEmits<{
+  (e: 'refresh'): void;
+  (e: 'create', data: Partial<TaskFormData>): void;
+  (e: 'update', data: TaskItem): void;
+  (e: 'delete', id: string): void;
+  (e: 'addComment', taskId: string, content: string): void;
+}>();
+
 /** ========== 常量定义 ========== */
 
 /** 任务状态映射 */
-const TASK_STATUS_MAP: Record<TaskStatus, { label: string; type: 'default' | 'success' | 'warning' | 'error' | 'info'; color: string }> = {
+const TASK_STATUS_MAP: Record<
+  TaskStatus,
+  { label: string; type: 'default' | 'success' | 'warning' | 'error' | 'info'; color: string }
+> = {
   pending: { label: '待处理', type: 'default', color: '#909399' },
   processing: { label: '进行中', type: 'primary', color: '#0088fe' },
   completed: { label: '已完成', type: 'success', color: '#67c23a' },
@@ -44,7 +74,10 @@ const TASK_STATUS_MAP: Record<TaskStatus, { label: string; type: 'default' | 'su
 };
 
 /** 优先级映射 */
-const TASK_PRIORITY_MAP: Record<TaskPriority, { label: string; type: 'default' | 'info' | 'warning' | 'error'; color: string }> = {
+const TASK_PRIORITY_MAP: Record<
+  TaskPriority,
+  { label: string; type: 'default' | 'info' | 'warning' | 'error'; color: string }
+> = {
   low: { label: '低', type: 'default', color: '#909399' },
   medium: { label: '中', type: 'info', color: '#0088fe' },
   high: { label: '高', type: 'warning', color: '#e6a23c' },
@@ -61,19 +94,6 @@ interface Props {
   /** 是否可编辑 */
   editable?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  taskList: () => [],
-  editable: false
-});
-
-const emit = defineEmits<{
-  (e: 'refresh'): void;
-  (e: 'create', data: Partial<TaskFormData>): void;
-  (e: 'update', data: TaskItem): void;
-  (e: 'delete', id: string): void;
-  (e: 'addComment', taskId: string, content: string): void;
-}>();
 
 /** ========== 状态 ========== */
 
@@ -122,8 +142,22 @@ const mockUserList = ref([
 
 /** 模拟评论数据 */
 const mockComments = [
-  { id: 'c1', taskId: 't1', content: '任务已开始，准备材料中', userId: 1, userName: '张三', createTime: '2026-04-20 10:30' },
-  { id: 'c2', taskId: 't1', content: '进度正常，预计本周完成', userId: 2, userName: '李四', createTime: '2026-04-21 14:20' }
+  {
+    id: 'c1',
+    taskId: 't1',
+    content: '任务已开始，准备材料中',
+    userId: 1,
+    userName: '张三',
+    createTime: '2026-04-20 10:30'
+  },
+  {
+    id: 'c2',
+    taskId: 't1',
+    content: '进度正常，预计本周完成',
+    userId: 2,
+    userName: '李四',
+    createTime: '2026-04-21 14:20'
+  }
 ] satisfies TaskComment[];
 
 /** ========== 计算属性 ========== */
@@ -156,7 +190,8 @@ const taskStats = computed(() => {
     total: list.length,
     processing: list.filter(t => t.status === 'processing').length,
     completed: list.filter(t => t.status === 'completed').length,
-    overdue: list.filter(t => t.dueDate && t.dueDate < now && t.status !== 'completed' && t.status !== 'cancelled').length
+    overdue: list.filter(t => t.dueDate && t.dueDate < now && t.status !== 'completed' && t.status !== 'cancelled')
+      .length
   };
 });
 
@@ -276,8 +311,12 @@ function handleSaveTask() {
       assigneeId: formData.value.assigneeId,
       assigneeName: selectedUser?.name,
       assigneeAvatar: selectedUser?.photo,
-      startDate: formData.value.startDate ? new Date(formData.value.startDate).toISOString().split('T')[0] as unknown as number : undefined,
-      dueDate: formData.value.dueDate ? new Date(formData.value.dueDate).toISOString().split('T')[0] as unknown as number : undefined
+      startDate: formData.value.startDate
+        ? (new Date(formData.value.startDate).toISOString().split('T')[0] as unknown as number)
+        : undefined,
+      dueDate: formData.value.dueDate
+        ? (new Date(formData.value.dueDate).toISOString().split('T')[0] as unknown as number)
+        : undefined
     };
     emit('create', newTask);
   }
@@ -323,10 +362,14 @@ const columns: DataTableColumns<TaskItem> = [
     minWidth: 200,
     ellipsis: { tooltip: true },
     render(row) {
-      return h('span', {
-        class: 'task-title-link',
-        onClick: () => openDetailDrawer(row)
-      }, row.title);
+      return h(
+        'span',
+        {
+          class: 'task-title-link',
+          onClick: () => openDetailDrawer(row)
+        },
+        row.title
+      );
     }
   },
   {
@@ -336,11 +379,15 @@ const columns: DataTableColumns<TaskItem> = [
     align: 'center',
     render(row) {
       const config = getStatusConfig(row.status);
-      return h(NTag, {
-        type: config.type,
-        size: 'small',
-        round: true
-      }, { default: () => config.label });
+      return h(
+        NTag,
+        {
+          type: config.type,
+          size: 'small',
+          round: true
+        },
+        { default: () => config.label }
+      );
     }
   },
   {
@@ -350,11 +397,15 @@ const columns: DataTableColumns<TaskItem> = [
     align: 'center',
     render(row) {
       const config = getPriorityConfig(row.priority);
-      return h(NTag, {
-        type: config.type,
-        size: 'small',
-        round: true
-      }, { default: () => config.label });
+      return h(
+        NTag,
+        {
+          type: config.type,
+          size: 'small',
+          round: true
+        },
+        { default: () => config.label }
+      );
     }
   },
   {
@@ -365,21 +416,28 @@ const columns: DataTableColumns<TaskItem> = [
       if (!row.assigneeName) {
         return h(NText, { depth: 3 }, { default: () => '-' });
       }
-      return h(NPopover, { trigger: 'hover' }, {
-        trigger: () => h(NSpace, { size: 'small' }, {
-          default: () => [
-            h(NAvatar, {
-              size: 24,
-              round: true,
-              src: getAvatarUrl(row.assigneeAvatar)
-            }),
-            h(NText, { size: 'small' }, { default: () => row.assigneeName })
-          ]
-        }),
-        default: () => h('div', { class: 'user-popover' }, [
-          h('div', { class: 'popover-name' }, row.assigneeName)
-        ])
-      });
+      return h(
+        NPopover,
+        { trigger: 'hover' },
+        {
+          trigger: () =>
+            h(
+              NSpace,
+              { size: 'small' },
+              {
+                default: () => [
+                  h(NAvatar, {
+                    size: 24,
+                    round: true,
+                    src: getAvatarUrl(row.assigneeAvatar)
+                  }),
+                  h(NText, { size: 'small' }, { default: () => row.assigneeName })
+                ]
+              }
+            ),
+          default: () => h('div', { class: 'user-popover' }, [h('div', { class: 'popover-name' }, row.assigneeName)])
+        }
+      );
     }
   },
   {
@@ -392,10 +450,14 @@ const columns: DataTableColumns<TaskItem> = [
         return h(NText, { depth: 3 }, { default: () => '-' });
       }
       const overdue = isOverdue(row);
-      return h(NText, {
-        class: overdue ? 'overdue-text' : '',
-        style: overdue ? { color: '#f56c6c' } : {}
-      }, { default: () => row.dueDate });
+      return h(
+        NText,
+        {
+          class: overdue ? 'overdue-text' : '',
+          style: overdue ? { color: '#f56c6c' } : {}
+        },
+        { default: () => row.dueDate }
+      );
     }
   },
   {
@@ -422,12 +484,16 @@ const columns: DataTableColumns<TaskItem> = [
     align: 'center',
     render(row) {
       const count = row.commentCount || 0;
-      return h(NSpace, { size: 'small', align: 'center' }, {
-        default: () => [
-          h(NIcon, { component: ChatbubbleOutline, size: 14 }),
-          h(NText, { size: 'small' }, { default: () => count })
-        ]
-      });
+      return h(
+        NSpace,
+        { size: 'small', align: 'center' },
+        {
+          default: () => [
+            h(NIcon, { component: ChatbubbleOutline, size: 14 }),
+            h(NText, { size: 'small' }, { default: () => count })
+          ]
+        }
+      );
     }
   },
   {
@@ -439,22 +505,34 @@ const columns: DataTableColumns<TaskItem> = [
       if (!props.editable) {
         return null;
       }
-      return h(NSpace, { size: 'small' }, {
-        default: () => [
-          h(NButton, {
-            size: 'small',
-            type: 'primary',
-            text: true,
-            onClick: () => openEditDrawer(row)
-          }, { default: () => '编辑' }),
-          h(NButton, {
-            size: 'small',
-            type: 'error',
-            text: true,
-            onClick: () => handleDeleteTask(row)
-          }, { default: () => '删除' })
-        ]
-      });
+      return h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => [
+            h(
+              NButton,
+              {
+                size: 'small',
+                type: 'primary',
+                text: true,
+                onClick: () => openEditDrawer(row)
+              },
+              { default: () => '编辑' }
+            ),
+            h(
+              NButton,
+              {
+                size: 'small',
+                type: 'error',
+                text: true,
+                onClick: () => handleDeleteTask(row)
+              },
+              { default: () => '删除' }
+            )
+          ]
+        }
+      );
     }
   }
 ];
@@ -529,7 +607,7 @@ function getGanttBarStyle(task: TaskItem) {
         </NCard>
       </NGi>
       <NGi>
-        <NCard size="small" class="stat-card" :class="{ 'overdue': taskStats.overdue > 0 }">
+        <NCard size="small" class="stat-card" :class="{ overdue: taskStats.overdue > 0 }">
           <div class="stat-content">
             <NIcon :component="AlertCircleOutline" size="24" :color="taskStats.overdue > 0 ? '#f56c6c' : '#909399'" />
             <div class="stat-info">
@@ -546,19 +624,13 @@ function getGanttBarStyle(task: TaskItem) {
       <NSpace align="center">
         <!-- 视图切换 -->
         <NButtonGroup size="small">
-          <NButton
-            :type="viewMode === 'list' ? 'primary' : 'default'"
-            @click="viewMode = 'list'"
-          >
+          <NButton :type="viewMode === 'list' ? 'primary' : 'default'" @click="viewMode = 'list'">
             <template #icon>
               <NIcon :component="ListOutline" aria-hidden="true" />
             </template>
             列表
           </NButton>
-          <NButton
-            :type="viewMode === 'gantt' ? 'primary' : 'default'"
-            @click="viewMode = 'gantt'"
-          >
+          <NButton :type="viewMode === 'gantt' ? 'primary' : 'default'" @click="viewMode = 'gantt'">
             <template #icon>
               <NIcon :component="BarChartOutline" aria-hidden="true" />
             </template>
@@ -620,9 +692,7 @@ function getGanttBarStyle(task: TaskItem) {
             <NIcon :component="CreateOutline" size="48" aria-hidden="true" />
           </template>
           <template #extra>
-            <NButton v-if="editable" type="primary" size="small" @click="openCreateDrawer">
-              创建第一个任务
-            </NButton>
+            <NButton v-if="editable" type="primary" size="small" @click="openCreateDrawer">创建第一个任务</NButton>
           </template>
         </NEmpty>
       </div>
@@ -655,19 +725,26 @@ function getGanttBarStyle(task: TaskItem) {
         <div class="gantt-timeline">
           <div class="gantt-label-header">任务名称</div>
           <div class="gantt-time-header">
-            <span>{{ new Date(ganttDateRange.start).toLocaleDateString(getLocale(), { month: 'short', day: 'numeric' }) }}</span>
-            <span>{{ new Date(ganttDateRange.end).toLocaleDateString(getLocale(), { month: 'short', day: 'numeric' }) }}</span>
+            <span>
+              {{ new Date(ganttDateRange.start).toLocaleDateString(getLocale(), { month: 'short', day: 'numeric' }) }}
+            </span>
+            <span>
+              {{ new Date(ganttDateRange.end).toLocaleDateString(getLocale(), { month: 'short', day: 'numeric' }) }}
+            </span>
           </div>
         </div>
 
         <!-- 甘特图主体 -->
         <div class="gantt-body">
-          <div
-            v-for="task in filteredTaskList"
-            :key="task.id"
-            class="gantt-row"
-          >
-            <div class="gantt-label" @click="openDetailDrawer(task)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <div v-for="task in filteredTaskList" :key="task.id" class="gantt-row">
+            <div
+              class="gantt-label"
+              role="button"
+              tabindex="0"
+              @click="openDetailDrawer(task)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <NTag :type="getStatusConfig(task.status).type" size="tiny" round>
                 {{ getStatusConfig(task.status).label }}
               </NTag>
@@ -678,8 +755,12 @@ function getGanttBarStyle(task: TaskItem) {
                 class="gantt-bar"
                 :style="getGanttBarStyle(task)"
                 :title="`${task.title} (${task.progress || 0}%)`"
+                role="button"
+                tabindex="0"
                 @click="openDetailDrawer(task)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <span class="gantt-bar-text">{{ task.progress || 0 }}%</span>
               </div>
             </div>
@@ -689,7 +770,7 @@ function getGanttBarStyle(task: TaskItem) {
     </NCard>
 
     <!-- 新建/编辑抽屉 -->
-    <NDrawer v-model:show="drawerVisible" :width="480" :placement="'right'">
+    <NDrawer v-model:show="drawerVisible" :width="480" placement="right">
       <NDrawerContent :title="drawerTitle" closable>
         <template #header>
           <span>{{ drawerTitle }}</span>
@@ -697,12 +778,7 @@ function getGanttBarStyle(task: TaskItem) {
 
         <NForm :model="formData" label-placement="top" class="task-form">
           <NFormItem label="任务标题" path="title" required>
-            <NInput
-              v-model:value="formData.title"
-              placeholder="请输入任务标题"
-              maxlength="100"
-              show-count
-            />
+            <NInput v-model:value="formData.title" placeholder="请输入任务标题" maxlength="100" show-count />
           </NFormItem>
 
           <NFormItem label="任务描述" path="description">
@@ -728,22 +804,12 @@ function getGanttBarStyle(task: TaskItem) {
           <NGrid :cols="2" :x-gap="12">
             <NGi>
               <NFormItem label="开始日期" path="startDate">
-                <NDatePicker
-                  v-model:value="formData.startDate"
-                  type="date"
-                  style="width: 100%"
-                  clearable
-                />
+                <NDatePicker v-model:value="formData.startDate" type="date" style="width: 100%" clearable />
               </NFormItem>
             </NGi>
             <NGi>
               <NFormItem label="截止日期" path="dueDate">
-                <NDatePicker
-                  v-model:value="formData.dueDate"
-                  type="date"
-                  style="width: 100%"
-                  clearable
-                />
+                <NDatePicker v-model:value="formData.dueDate" type="date" style="width: 100%" clearable />
               </NFormItem>
             </NGi>
           </NGrid>
@@ -762,12 +828,7 @@ function getGanttBarStyle(task: TaskItem) {
           </NFormItem>
 
           <NFormItem label="进度" path="progress">
-            <NInputNumber
-              v-model:value="formData.progress"
-              :min="0"
-              :max="100"
-              style="width: 100%"
-            >
+            <NInputNumber v-model:value="formData.progress" :min="0" :max="100" style="width: 100%">
               <template #suffix>%</template>
             </NInputNumber>
           </NFormItem>
@@ -783,7 +844,7 @@ function getGanttBarStyle(task: TaskItem) {
     </NDrawer>
 
     <!-- 任务详情抽屉 -->
-    <NDrawer v-model:show="detailDrawerVisible" :width="560" :placement="'right'">
+    <NDrawer v-model:show="detailDrawerVisible" :width="560" placement="right">
       <NDrawerContent v-if="detailTask" closable>
         <template #header>
           <span>任务详情</span>
@@ -800,9 +861,7 @@ function getGanttBarStyle(task: TaskItem) {
               <NTag :type="getPriorityConfig(detailTask.priority).type" round>
                 {{ getPriorityConfig(detailTask.priority).label }}优先级
               </NTag>
-              <NTag v-if="isOverdue(detailTask)" type="error" round>
-                已逾期
-              </NTag>
+              <NTag v-if="isOverdue(detailTask)" type="error" round>已逾期</NTag>
             </NSpace>
           </div>
 
@@ -812,7 +871,7 @@ function getGanttBarStyle(task: TaskItem) {
           <div class="detail-info">
             <div class="info-row">
               <span class="info-label">负责人：</span>
-              <NSpace align="center" v-if="detailTask.assigneeName">
+              <NSpace v-if="detailTask.assigneeName" align="center">
                 <NAvatar :size="20" round :src="getAvatarUrl(detailTask.assigneeAvatar)" />
                 <span>{{ detailTask.assigneeName }}</span>
               </NSpace>
@@ -869,13 +928,8 @@ function getGanttBarStyle(task: TaskItem) {
 
             <!-- 添加评论 -->
             <div class="add-comment">
-              <NInput
-                v-model:value="newComment"
-                type="textarea"
-                placeholder="添加评论..."
-                :rows="2"
-              />
-              <NButton type="primary" size="small" @click="handleAddComment" :disabled="!newComment.trim()">
+              <NInput v-model:value="newComment" type="textarea" placeholder="添加评论..." :rows="2" />
+              <NButton type="primary" size="small" :disabled="!newComment.trim()" @click="handleAddComment">
                 发布评论
               </NButton>
             </div>
@@ -1059,7 +1113,13 @@ function getGanttBarStyle(task: TaskItem) {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   min-width: 30px;
 }
 

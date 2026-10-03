@@ -1,4 +1,4 @@
-﻿/*
+/*
  * @Author: June 1601745371@qq.com
  * @Date: 2024-03-08 10:20:49
  * @LastEditors: June 1601745371@qq.com
@@ -7,7 +7,7 @@
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1/FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
 import type { App } from 'vue';
-import { LANG } from '@/views/design/configs/key'
+import { LANG } from '@/views/design/configs/key';
 import { getLocal, setLocal } from '@/views/design/utils/local';
 import { $t, setLocale } from '@/locales';
 
@@ -31,6 +31,6 @@ export const changeLocale = async (locale: string) => {
   setLocal(LANG, locale);
   // 主应用用完整格式（'en-US'/'zh-CN'），以便 mainApp localStg 读取。
   await setLocale(locale === 'en' ? 'en-US' : 'zh-CN');
-}
+};
 
 export const i18nObj = async () => null;

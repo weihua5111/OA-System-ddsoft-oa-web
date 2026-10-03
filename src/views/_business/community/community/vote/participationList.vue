@@ -3,9 +3,9 @@
  * 投票参与名单页面
  * @author chenweihua
  */
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { fetchVoteDetail} from '@/service/api/community';
+import { fetchVoteDetail } from '@/service/api/community';
 import type { CommunityVote, CommunityVoteParticipant } from '@/service/api/community/types';
 import { getLocale } from '@/utils/format';
 
@@ -79,25 +79,38 @@ onMounted(() => {
 });
 </script>
 
+<script lang="ts">
+const columns = [
+  { title: '序号', width: 70, render: (_: unknown, index: number) => index + 1 },
+  { title: '用户名称', key: 'userName' },
+  {
+    title: '参与时间',
+    key: 'answerDate',
+    render: (row: { answerDate?: string }) =>
+      row.answerDate ? new Date(row.answerDate).toLocaleString(getLocale()) : ''
+  }
+];
+</script>
+
 <template>
   <div class="vote-participation">
-    <n-spin :show="loading && !vote">
+    <NSpin :show="loading && !vote">
       <!-- 页面头部 -->
       <div class="page-header">
-        <n-button text @click="goBack">
+        <NButton text @click="goBack">
           <template #icon>
             <icon-park-outline-left />
           </template>
           返回
-        </n-button>
+        </NButton>
         <h1 class="page-title">投票参与名单</h1>
       </div>
 
       <!-- 投票基本信息 -->
-      <n-card class="info-card" v-if="vote">
+      <NCard v-if="vote" class="info-card">
         <div class="vote-info">
           <h3 class="vote-title">{{ vote.title }}</h3>
-          <n-space>
+          <NSpace>
             <span class="info-item">
               <icon-park-outline-people />
               总参与人数：{{ total }}
@@ -106,45 +119,33 @@ onMounted(() => {
               <icon-park-outline-time />
               {{ formatTime(vote.startTime) }} 至 {{ formatTime(vote.endTime) || '无截止' }}
             </span>
-          </n-space>
+          </NSpace>
         </div>
-      </n-card>
+      </NCard>
 
       <!-- 参与人员列表 -->
-      <n-card title="参与人员">
-        <n-spin :show="loading">
+      <NCard title="参与人员">
+        <NSpin :show="loading">
           <div v-if="participants.length === 0 && !loading" class="empty">
             <icon-park-outline-people class="empty-icon" />
             <p>暂无参与人员</p>
           </div>
-          <n-table v-else :columns="columns" :data="participants" :bordered="false">
+          <NTable v-else :columns="columns" :data="participants" :bordered="false">
             <template #empty>
               <div class="empty">
                 <icon-park-outline-people class="empty-icon" />
                 <p>暂无参与人员</p>
               </div>
             </template>
-          </n-table>
+          </NTable>
           <div v-if="participants.length < total" class="load-more">
-            <n-button :loading="loading" @click="handleLoadMore">加载更多</n-button>
+            <NButton :loading="loading" @click="handleLoadMore">加载更多</NButton>
           </div>
-        </n-spin>
-      </n-card>
-    </n-spin>
+        </NSpin>
+      </NCard>
+    </NSpin>
   </div>
 </template>
-
-<script lang="ts">
-const columns = [
-  { title: '序号', width: 70, render: (_: unknown, index: number) => index + 1 },
-  { title: '用户名称', key: 'userName' },
-  {
-    title: '参与时间',
-    key: 'answerDate',
-    render: (row: { answerDate?: string }) => row.answerDate ? new Date(row.answerDate).toLocaleString(getLocale()) : ''
-  }
-];
-</script>
 
 <style scoped>
 .vote-participation {

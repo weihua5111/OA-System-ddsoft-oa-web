@@ -2,9 +2,11 @@
  * RoleSelect 组件单元测试
  * @description 角色选择组件测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { ref, nextTick } from 'vue';
+import { nextTick, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import RoleSelect from '@/components/custom/role-select.vue';
 
 vi.mock('@/service/api/system', () => ({
   fetchGetRoleSelect: vi.fn(() => Promise.resolve({ error: null, data: [] }))
@@ -18,8 +20,6 @@ vi.mock('@sa/hooks', () => ({
   })
 }));
 
-import RoleSelect from '@/components/custom/role-select.vue';
-
 describe('RoleSelect 组件测试', () => {
   let wrapper: VueWrapper<any>;
 
@@ -31,7 +31,10 @@ describe('RoleSelect 组件测试', () => {
       },
       global: {
         stubs: {
-          'n-select': { template: '<select class="n-select"></select>', props: ['options', 'value', 'loading', 'placeholder'] }
+          'n-select': {
+            template: '<select class="n-select"></select>',
+            props: ['options', 'value', 'loading', 'placeholder']
+          }
         }
       }
     });

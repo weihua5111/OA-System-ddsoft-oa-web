@@ -3,10 +3,20 @@
  * 迷你文件组件
  * 用于文件选择器等场景的紧凑型文件展示
  */
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
 import { NIcon, NText, NTooltip, useMessage } from 'naive-ui';
-
 import type { FileItem } from '@/types/api/file';
+
+const props = withDefaults(defineProps<Props>(), {
+  checked: false,
+  disabled: false
+});
+
+const emit = defineEmits<{
+  (e: 'click', file: FileItem): void;
+  (e: 'dblclick', file: FileItem): void;
+  (e: 'enter', file: FileItem): void;
+}>();
 
 defineOptions({
   name: 'FileMini'
@@ -21,40 +31,29 @@ interface Props {
   disabled?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  checked: false,
-  disabled: false
-});
-
-const emit = defineEmits<{
-  (e: 'click', file: FileItem): void;
-  (e: 'dblclick', file: FileItem): void;
-  (e: 'enter', file: FileItem): void;
-}>();
-
 const message = useMessage();
 
 // 获取文件图标
 function getFileIcon(fileType: string, fileName: string): any {
   if (fileType === 'dir') return Folder;
-  
+
   const ext = fileName.split('.').pop()?.toLowerCase() || '';
-  
+
   if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg'].includes(ext)) return Image;
   if (['mp4', 'avi', 'mov', 'wmv', 'flv', 'mkv'].includes(ext)) return Film;
   if (['mp3', 'wav', 'flac', 'aac', 'ogg'].includes(ext)) return MusicalNote;
   if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) return Archive;
   if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'pdf', 'txt'].includes(ext)) return Document;
-  
+
   return FileTray;
 }
 
 // 获取文件图标颜色
 function getFileIconColor(fileType: string, fileName: string): string {
   if (fileType === 'dir') return '#f0a020';
-  
+
   const ext = fileName.split('.').pop()?.toLowerCase() || '';
-  
+
   if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg'].includes(ext)) return '#18a058';
   if (['mp4', 'avi', 'mov', 'wmv', 'flv', 'mkv'].includes(ext)) return '#d03050';
   if (['mp3', 'wav', 'flac', 'aac', 'ogg'].includes(ext)) return '#2080f0';
@@ -62,7 +61,7 @@ function getFileIconColor(fileType: string, fileName: string): string {
   if (['doc', 'docx'].includes(ext)) return '#2080f0';
   if (['xls', 'xlsx'].includes(ext)) return '#18a058';
   if (['ppt', 'pptx', 'pdf'].includes(ext)) return '#d03050';
-  
+
   return '#666';
 }
 
@@ -95,9 +94,13 @@ function handleEnter() {
       'is-disabled': props.disabled,
       'is-folder': props.file.fileType === 'dir'
     }"
+    role="button"
+    tabindex="0"
     @click="handleClick"
     @dblclick="handleDblClick"
-   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+    @keydown.enter.prevent="$event.currentTarget?.click()"
+    @keydown.space.prevent="$event.currentTarget?.click()"
+  >
     <!-- 文件图标 -->
     <div class="file-icon">
       <NIcon :size="24" :color="getFileIconColor(props.file.fileType, props.file.fileShowName)" aria-hidden="true">
@@ -123,7 +126,13 @@ function handleEnter() {
   padding: 8px;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   border: 2px solid transparent;
   min-width: 80px;
 

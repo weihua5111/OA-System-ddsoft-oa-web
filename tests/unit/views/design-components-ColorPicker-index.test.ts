@@ -2,8 +2,8 @@
  * 颜色选择器组件测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ref, computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock element-plus
 vi.mock('element-plus', () => ({
@@ -123,9 +123,16 @@ describe('颜色选择器 - 状态管理测试', () => {
 describe('颜色选择器 - 预设颜色测试', () => {
   it('应包含正确的主题色', () => {
     const themeColors = [
-      '#000000', '#ffffff', '#eeece1', '#1e497b',
-      '#4e81bb', '#e2534d', '#9aba60', '#8165a0',
-      '#47acc5', '#f9974c'
+      '#000000',
+      '#ffffff',
+      '#eeece1',
+      '#1e497b',
+      '#4e81bb',
+      '#e2534d',
+      '#9aba60',
+      '#8165a0',
+      '#47acc5',
+      '#f9974c'
     ];
 
     expect(themeColors).toContain('#000000');
@@ -135,9 +142,16 @@ describe('颜色选择器 - 预设颜色测试', () => {
 
   it('应包含正确的标准色', () => {
     const standardColors = [
-      '#c21401', '#ff1e02', '#ffc12a', '#ffff3a',
-      '#90cf5b', '#00af57', '#00afee', '#0071be',
-      '#00215f', '#72349d'
+      '#c21401',
+      '#ff1e02',
+      '#ffc12a',
+      '#ffff3a',
+      '#90cf5b',
+      '#00af57',
+      '#00afee',
+      '#0071be',
+      '#00215f',
+      '#72349d'
     ];
 
     expect(standardColors).toContain('#ff1e02');
@@ -235,7 +249,7 @@ describe('颜色选择器 - 事件监听测试', () => {
     const updateRecentColors = vi.fn();
     const recentColors = ref<string[]>([]);
 
-    watch(recentColors, (newColors) => {
+    watch(recentColors, newColors => {
       updateRecentColors(newColors);
     });
 

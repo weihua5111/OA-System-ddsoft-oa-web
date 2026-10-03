@@ -42,11 +42,7 @@ export const EVENT_BENCH_SCALE = {
 } as const;
 
 export type EventBenchMetricKey =
-  | 'indexBuild10kMs'
-  | 'indexPatchMs'
-  | 'hitLookupP99Ms'
-  | 'actionChain20P95Ms'
-  | 'expression1000Ms';
+  'indexBuild10kMs' | 'indexPatchMs' | 'hitLookupP99Ms' | 'actionChain20P95Ms' | 'expression1000Ms';
 
 /** 基线文件形状（相对回归） */
 export interface EventBenchBaseline {

@@ -4,17 +4,7 @@
  * 用于选择/管理自定义标签
  * @author chenweihua
  */
-import { ref, computed, onMounted } from 'vue';
-
-defineOptions({ name: 'TagSelector' });
-
-interface TagItem {
-  id: string | number;
-  title: string;
-  color: string;
-  unreadSum?: number;
-  allSum?: number;
-}
+import { computed, onMounted, ref } from 'vue';
 
 const props = defineProps<{
   /** 已选中的标签ID列表 */
@@ -26,14 +16,31 @@ const emit = defineEmits<{
   (e: 'change', tags: TagItem[]): void;
 }>();
 
+defineOptions({ name: 'TagSelector' });
+
+interface TagItem {
+  id: string | number;
+  title: string;
+  color: string;
+  unreadSum?: number;
+  allSum?: number;
+}
+
 const loading = ref(false);
 const tags = ref<TagItem[]>([]);
 const selectedIds = ref<string[]>(props.modelValue || []);
 
 // 预设颜色列表
 const presetColors = [
-  '#3186FB', '#3BCFAD', '#FF782B', '#777AFC',
-  '#FCB91A', '#009EB9', '#F7618E', '#00A8E2', '#2A53A7'
+  '#3186FB',
+  '#3BCFAD',
+  '#FF782B',
+  '#777AFC',
+  '#FCB91A',
+  '#009EB9',
+  '#F7618E',
+  '#00A8E2',
+  '#2A53A7'
 ];
 
 // 标签编辑相关
@@ -192,7 +199,7 @@ async function handleDeleteTag(tagId: string) {
 
 function getTagStyle(tag: TagItem) {
   return {
-    backgroundColor: tag.color + '20',
+    backgroundColor: `${tag.color}20`,
     color: tag.color,
     borderColor: tag.color
   };
@@ -213,13 +220,13 @@ defineExpose({ loadTags, getSelectedTags: () => selectedTags.value });
   <div class="tag-selector">
     <div class="tag-header">
       <span class="title">自定义标签</span>
-      <n-button text size="small" @click="openAddDialog">
+      <NButton text size="small" @click="openAddDialog">
         <icon-park-outline-plus />
         添加
-      </n-button>
+      </NButton>
     </div>
 
-    <n-spin :show="loading">
+    <NSpin :show="loading">
       <div v-if="tags.length === 0" class="empty-tags">
         <p>暂无标签</p>
       </div>
@@ -230,28 +237,30 @@ defineExpose({ loadTags, getSelectedTags: () => selectedTags.value });
           :key="tag.id"
           class="tag-item"
           :class="{ selected: isSelected(tag.id) }"
+          role="button"
+          tabindex="0"
           @click="handleTagClick(tag)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="tag-color" :style="{ backgroundColor: tag.color }"></div>
           <div class="tag-content">
             <span class="tag-title">{{ tag.title }}</span>
-            <span v-if="tag.unreadSum !== undefined" class="tag-count">
-              ({{ tag.unreadSum }}/{{ tag.allSum }})
-            </span>
+            <span v-if="tag.unreadSum !== undefined" class="tag-count">({{ tag.unreadSum }}/{{ tag.allSum }})</span>
           </div>
           <div v-if="isSelected(tag.id)" class="tag-check">
             <icon-park-outline-check />
           </div>
         </div>
       </div>
-    </n-spin>
+    </NSpin>
 
     <!-- 已选标签展示 -->
     <div v-if="selectedTags.length > 0" class="selected-tags">
-      <n-divider />
+      <NDivider />
       <div class="selected-title">已选标签</div>
-      <n-space>
-        <n-tag
+      <NSpace>
+        <NTag
           v-for="tag in selectedTags"
           :key="tag.id"
           closable
@@ -259,66 +268,74 @@ defineExpose({ loadTags, getSelectedTags: () => selectedTags.value });
           @close="handleTagRemove(String(tag.id))"
         >
           #{{ tag.title }}#
-        </n-tag>
-      </n-space>
+        </NTag>
+      </NSpace>
     </div>
 
     <!-- 添加标签弹窗 -->
-    <n-modal v-model:show="addVisible" preset="card" title="添加标签" style="width: 400px">
-      <n-form>
-        <n-form-item label="标签名称">
-          <n-input v-model:value="addForm.title" placeholder="请输入标签名称" />
-        </n-form-item>
-        <n-form-item label="选择颜色">
-          <n-space>
+    <NModal v-model:show="addVisible" preset="card" title="添加标签" style="width: 400px">
+      <NForm>
+        <NFormItem label="标签名称">
+          <NInput v-model:value="addForm.title" placeholder="请输入标签名称" />
+        </NFormItem>
+        <NFormItem label="选择颜色">
+          <NSpace>
             <div
               v-for="color in presetColors"
               :key="color"
               class="color-pick"
               :class="{ active: addForm.color === color }"
               :style="{ backgroundColor: color }"
+              role="button"
+              tabindex="0"
               @click="selectColor(color, 'add')"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></div>
-          </n-space>
-        </n-form-item>
-      </n-form>
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            ></div>
+          </NSpace>
+        </NFormItem>
+      </NForm>
       <template #footer>
-        <n-space justify="end">
-          <n-button @click="addVisible = false">取消</n-button>
-          <n-button type="primary" :loading="addLoading" @click="handleAddTag">添加</n-button>
-        </n-space>
+        <NSpace justify="end">
+          <NButton @click="addVisible = false">取消</NButton>
+          <NButton type="primary" :loading="addLoading" @click="handleAddTag">添加</NButton>
+        </NSpace>
       </template>
-    </n-modal>
+    </NModal>
 
     <!-- 编辑标签弹窗 -->
-    <n-modal v-model:show="editVisible" preset="card" title="编辑标签" style="width: 400px">
-      <n-form>
-        <n-form-item label="标签名称">
-          <n-input v-model:value="editForm.title" placeholder="请输入标签名称" />
-        </n-form-item>
-        <n-form-item label="选择颜色">
-          <n-space>
+    <NModal v-model:show="editVisible" preset="card" title="编辑标签" style="width: 400px">
+      <NForm>
+        <NFormItem label="标签名称">
+          <NInput v-model:value="editForm.title" placeholder="请输入标签名称" />
+        </NFormItem>
+        <NFormItem label="选择颜色">
+          <NSpace>
             <div
               v-for="color in presetColors"
               :key="color"
               class="color-pick"
               :class="{ active: editForm.color === color }"
               :style="{ backgroundColor: color }"
+              role="button"
+              tabindex="0"
               @click="selectColor(color, 'edit')"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></div>
-          </n-space>
-        </n-form-item>
-      </n-form>
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            ></div>
+          </NSpace>
+        </NFormItem>
+      </NForm>
       <template #footer>
-        <n-space justify="space-between">
-          <n-button type="error" ghost @click="handleDeleteTag(String(editForm.id))">删除</n-button>
-          <n-space>
-            <n-button @click="editVisible = false">取消</n-button>
-            <n-button type="primary" :loading="editLoading" @click="handleEditTag">保存</n-button>
-          </n-space>
-        </n-space>
+        <NSpace justify="space-between">
+          <NButton type="error" ghost @click="handleDeleteTag(String(editForm.id))">删除</NButton>
+          <NSpace>
+            <NButton @click="editVisible = false">取消</NButton>
+            <NButton type="primary" :loading="editLoading" @click="handleEditTag">保存</NButton>
+          </NSpace>
+        </NSpace>
       </template>
-    </n-modal>
+    </NModal>
   </div>
 </template>
 

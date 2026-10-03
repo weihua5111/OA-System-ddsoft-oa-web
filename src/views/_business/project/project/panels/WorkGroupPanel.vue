@@ -2,20 +2,18 @@
 /**
  * 工作小组面板组件
  * j前端参考: members.vue
- * 
+ *
  * 功能说明：
  * 1. 成员任务进度展示
  * 2. 显示项目数、任务总数、已完成、待完成、超期数
  * 3. 延期率进度条展示
  * 4. 点击可跳转查看该成员的任务列表
  */
-import { ref, onMounted } from 'vue';
-import { NCard, NDataTable, NProgress, NTag, NAvatar, NEmpty, NSpin, useMessage } from 'naive-ui';
+import { onMounted, ref } from 'vue';
+import { NAvatar, NCard, NDataTable, NEmpty, NProgress, NSpin, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-import PanelContainer from '../components/PanelContainer.vue';
 import { fetchMemberProgress } from '@/service/api/project';
+import PanelContainer from '../components/PanelContainer.vue';
 
 const message = useMessage();
 
@@ -70,10 +68,14 @@ const columns: DataTableColumns<MemberProgress> = [
     width: 100,
     align: 'center',
     render(row) {
-      return h('a', {
-        class: 'clickable-link',
-        onClick: () => goToMemberTasks(row)
-      }, row.taskCount.toString());
+      return h(
+        'a',
+        {
+          class: 'clickable-link',
+          onClick: () => goToMemberTasks(row)
+        },
+        row.taskCount.toString()
+      );
     }
   },
   {
@@ -82,10 +84,14 @@ const columns: DataTableColumns<MemberProgress> = [
     width: 100,
     align: 'center',
     render(row) {
-      return h('a', {
-        class: 'clickable-link status-completed',
-        onClick: () => goToMemberTasks(row, 5)
-      }, row.finishCount.toString());
+      return h(
+        'a',
+        {
+          class: 'clickable-link status-completed',
+          onClick: () => goToMemberTasks(row, 5)
+        },
+        row.finishCount.toString()
+      );
     }
   },
   {
@@ -94,10 +100,14 @@ const columns: DataTableColumns<MemberProgress> = [
     width: 100,
     align: 'center',
     render(row) {
-      return h('a', {
-        class: 'clickable-link status-ongoing',
-        onClick: () => goToMemberTasks(row, 3)
-      }, row.unfinishCount.toString());
+      return h(
+        'a',
+        {
+          class: 'clickable-link status-ongoing',
+          onClick: () => goToMemberTasks(row, 3)
+        },
+        row.unfinishCount.toString()
+      );
     }
   },
   {
@@ -106,10 +116,14 @@ const columns: DataTableColumns<MemberProgress> = [
     width: 100,
     align: 'center',
     render(row) {
-      return h('a', {
-        class: 'clickable-link status-timeout',
-        onClick: () => goToMemberTasks(row, 4)
-      }, row.deadlineCount.toString());
+      return h(
+        'a',
+        {
+          class: 'clickable-link status-timeout',
+          onClick: () => goToMemberTasks(row, 4)
+        },
+        row.deadlineCount.toString()
+      );
     }
   },
   {
@@ -122,7 +136,7 @@ const columns: DataTableColumns<MemberProgress> = [
       return h(NProgress, {
         type: 'line',
         percentage: rate,
-        color: color,
+        color,
         railColor: '#f0f0f0',
         showPercentage: true,
         height: 8,
@@ -149,7 +163,7 @@ function goToMemberTasks(member: MemberProgress, status?: number) {
  */
 async function loadMemberProgress() {
   loading.value = true;
-  
+
   try {
     const res = await fetchMemberProgress();
     if (res?.data) {
@@ -227,11 +241,7 @@ onMounted(() => {
 
 <template>
   <div class="work-group-panel">
-    <NCard 
-      :bordered="false" 
-      :body-style="{ padding: '0' }" 
-      style="border-radius: 8px;"
-    >
+    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 8px">
       <template #header>
         <div class="panel-header">
           <span class="panel-title">工作小组</span>
@@ -241,7 +251,7 @@ onMounted(() => {
       <NSpin :show="loading">
         <div class="table-container">
           <NEmpty v-if="!loading && members.length === 0" description="暂无成员数据" />
-          
+
           <NDataTable
             v-else
             :columns="columns"

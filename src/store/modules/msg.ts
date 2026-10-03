@@ -21,7 +21,7 @@ const msgApi = {
     const hostname = window.location.hostname;
     const port = window.location.port || '443';
     return `${protocol}//${hostname}:${port}/msgWebsocket`;
-  })(),
+  })()
 };
 
 export const useMsgStore = defineStore('msg', {
@@ -32,13 +32,13 @@ export const useMsgStore = defineStore('msg', {
     newMessageCountLoadFlag: false,
     msgcUpdateFlag: false,
     msgcNewMessage: {},
-    msgcErrorCount: 0,
+    msgcErrorCount: 0
   }),
 
   getters: {
     newMessageCountVal(state): number {
       return state.newMessageCount;
-    },
+    }
   },
 
   actions: {
@@ -50,13 +50,19 @@ export const useMsgStore = defineStore('msg', {
       const path = `${msgApi.webSocketIp}/?user_id=${payload.id}&option_type=PC`;
       this.msgcSocket = new WebSocket(path);
 
-      this.msgcSocket.onopen = () => { this.msgcSocketLoginFlag = true; };
+      this.msgcSocket.onopen = () => {
+        this.msgcSocketLoginFlag = true;
+      };
       this.msgcSocket.onclose = () => {
         this.msgcSocketLoginFlag = false;
         this.msgcSocket = null;
       };
-      this.msgcSocket.onerror = () => { this.msgcErrorCount++; };
-      this.msgcSocket.onmessage = (data: any) => { this.msgcGetMessage(data); };
+      this.msgcSocket.onerror = () => {
+        this.msgcErrorCount++;
+      };
+      this.msgcSocket.onmessage = (data: any) => {
+        this.msgcGetMessage(data);
+      };
     },
 
     msgcGetMessage(data: any) {
@@ -76,14 +82,18 @@ export const useMsgStore = defineStore('msg', {
           this.msgcNewMessage = newMessage.message;
           this.msgcUpdateFlag = true;
           if (this.newMessageCountLoadFlag) this.newMessageCount++;
-          setTimeout(() => { this.msgcUpdateFlag = false; }, 0);
+          setTimeout(() => {
+            this.msgcUpdateFlag = false;
+          }, 0);
         }
-      } catch { /* ignore */ }
+      } catch {
+        /* ignore */
+      }
     },
 
     setNewMessageCount(count: number) {
       this.newMessageCount = count;
       this.newMessageCountLoadFlag = true;
-    },
-  },
+    }
+  }
 });

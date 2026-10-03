@@ -4,18 +4,16 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/design', () => ({
   fetchTourSteps: vi.fn(),
   fetchTourProgress: vi.fn(),
-  completeTourStep: vi.fn(),
+  completeTourStep: vi.fn()
 }));
 
-const routes = [
-  { path: '/design/tour', name: 'design-tour', component: { template: '<div>Tour</div>' } },
-];
+const routes = [{ path: '/design/tour', name: 'design-tour', component: { template: '<div>Tour</div>' } }];
 
 describe('Design CanvasTour - 引导步骤加载测试', () => {
   let router: ReturnType<typeof createRouter>;
@@ -33,9 +31,9 @@ describe('Design CanvasTour - 引导步骤加载测试', () => {
         steps: [
           { id: '1', title: '创建画布', status: 'completed' },
           { id: '2', title: '添加元素', status: 'current' },
-          { id: '3', title: '保存作品', status: 'pending' },
-        ],
-      },
+          { id: '3', title: '保存作品', status: 'pending' }
+        ]
+      }
     });
 
     const result = await fetchTourSteps();
@@ -47,7 +45,7 @@ describe('Design CanvasTour - 引导步骤加载测试', () => {
     const { fetchTourProgress } = await import('@/service/api/design');
     (fetchTourProgress as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { currentStep: 2, totalSteps: 5, progress: 40 },
+      data: { currentStep: 2, totalSteps: 5, progress: 40 }
     });
 
     const result = await fetchTourProgress();
@@ -59,7 +57,7 @@ describe('Design CanvasTour - 引导步骤加载测试', () => {
     const { completeTourStep } = await import('@/service/api/design');
     (completeTourStep as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { success: true },
+      data: { success: true }
     });
 
     const result = await completeTourStep('step-1');
@@ -73,7 +71,7 @@ describe('Design CanvasTour - 步骤状态测试', () => {
     const steps = [
       { id: '1', status: 'completed' },
       { id: '2', status: 'current' },
-      { id: '3', status: 'pending' },
+      { id: '3', status: 'pending' }
     ];
 
     const completedSteps = steps.filter(s => s.status === 'completed');
@@ -84,7 +82,7 @@ describe('Design CanvasTour - 步骤状态测试', () => {
     const steps = [
       { id: '1', status: 'completed' },
       { id: '2', status: 'current' },
-      { id: '3', status: 'pending' },
+      { id: '3', status: 'pending' }
     ];
 
     const currentStep = steps.find(s => s.status === 'current');
@@ -96,7 +94,7 @@ describe('Design CanvasTour - 步骤状态测试', () => {
       { id: '1', status: 'completed' },
       { id: '2', status: 'current' },
       { id: '3', status: 'pending' },
-      { id: '4', status: 'pending' },
+      { id: '4', status: 'pending' }
     ];
 
     const pendingSteps = steps.filter(s => s.status === 'pending');
@@ -106,8 +104,7 @@ describe('Design CanvasTour - 步骤状态测试', () => {
 
 describe('Design CanvasTour - 进度计算测试', () => {
   it('应正确计算进度百分比', () => {
-    const calculateProgress = (completed: number, total: number) =>
-      Math.round((completed / total) * 100);
+    const calculateProgress = (completed: number, total: number) => Math.round((completed / total) * 100);
 
     expect(calculateProgress(0, 5)).toBe(0);
     expect(calculateProgress(2, 5)).toBe(40);
@@ -190,23 +187,19 @@ describe('Design CanvasTour - 步骤内容测试', () => {
   it('应正确获取步骤标题', () => {
     const steps = [
       { id: '1', title: '创建画布', description: '设置画布尺寸和背景' },
-      { id: '2', title: '添加元素', description: '从左侧菜单拖拽元素到画布' },
+      { id: '2', title: '添加元素', description: '从左侧菜单拖拽元素到画布' }
     ];
 
-    const getStepTitle = (stepId: string) =>
-      steps.find(s => s.id === stepId)?.title;
+    const getStepTitle = (stepId: string) => steps.find(s => s.id === stepId)?.title;
 
     expect(getStepTitle('1')).toBe('创建画布');
     expect(getStepTitle('2')).toBe('添加元素');
   });
 
   it('应正确获取步骤描述', () => {
-    const steps = [
-      { id: '1', title: '创建画布', description: '设置画布尺寸和背景' },
-    ];
+    const steps = [{ id: '1', title: '创建画布', description: '设置画布尺寸和背景' }];
 
-    const getStepDescription = (stepId: string) =>
-      steps.find(s => s.id === stepId)?.description;
+    const getStepDescription = (stepId: string) => steps.find(s => s.id === stepId)?.description;
 
     expect(getStepDescription('1')).toBe('设置画布尺寸和背景');
   });
@@ -227,7 +220,7 @@ describe('Design CanvasTour - 跳过功能测试', () => {
   it('跳过后应重置引导状态', () => {
     const tourState = {
       currentStep: 3,
-      isSkipped: false,
+      isSkipped: false
     };
 
     const resetTour = () => {

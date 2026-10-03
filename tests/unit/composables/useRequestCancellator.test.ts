@@ -2,7 +2,7 @@
  * useRequestCancellator 单元测试
  * 测试请求取消管理器功能
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useRequestCancellator } from '@/composables/useRequestCancellator';
 
 describe('useRequestCancellator', () => {

@@ -1,69 +1,19 @@
-<template>
-  <el-dialog
-    v-model="dialogVisible"
-    title="岗位选择器"
-    width="500px"
-    :z-index="5000"
-    :close-on-click-modal="false"
-    append-to-body
-    @close="handleClose"
-  >
-    <div class="position-selector">
-      <!-- 搜索区域 -->
-      <div class="search-area">
-        <el-input
-          v-model="searchKeyword"
-          placeholder="搜索岗位名称"
-          clearable
-          style="width: 100%"
-          @clear="handleSearchClear"
-          @keyup.enter="handleSearch"
-        >
-          <template #append>
-            <el-button @click="handleSearch">
-              <el-icon><Search /></el-icon>
-            </el-button>
-          </template>
-        </el-input>
-      </div>
-
-      <!-- 列表区域 -->
-      <div class="list-area">
-        <el-scrollbar>
-          <div
-            v-for="item in filteredList"
-            :key="item.value"
-            class="position-item"
-            :class="{ active: selectedValue === item.value }"
-            @click="handleItemClick(item)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <el-radio
-              v-model="selectedValue"
-              :value="item.value"
-              @click.stop
-            >
-              {{ item.label }}
-            </el-radio>
-          </div>
-          <el-empty v-if="filteredList.length === 0" description="暂无数据" />
-        </el-scrollbar>
-      </div>
-    </div>
-
-    <template #footer>
-      <el-button @click="handleCancel">取消</el-button>
-      <el-button type="primary" @click="handleConfirm">确定</el-button>
-    </template>
-  </el-dialog>
-</template>
-
 <script setup lang="ts">
-import { ref, computed } from "vue";
-import { Search } from "@element-plus/icons-vue";
-import { ElMessage } from "element-plus";
-import { fetchPostOptions } from "@/service/api/modules/personal-files";
+import { computed, ref } from 'vue';
+import { ElMessage } from 'element-plus';
+import { Search } from '@element-plus/icons-vue';
+import { fetchPostOptions } from '@/service/api/modules/personal-files';
 
-defineOptions({ name: "PositionSelector" });
+const props = defineProps<{
+  limit?: number;
+}>();
+
+const emit = defineEmits<{
+  (e: 'confirm', position: PositionItem): void;
+  (e: 'cancel'): void;
+}>();
+
+defineOptions({ name: 'PositionSelector' });
 
 // ==================== Props & Emits ====================
 
@@ -72,31 +22,20 @@ interface PositionItem {
   value: string;
 }
 
-const props = defineProps<{
-  limit?: number;
-}>();
-
-const emit = defineEmits<{
-  (e: "confirm", position: PositionItem): void;
-  (e: "cancel"): void;
-}>();
-
 // ==================== 状态 ====================
 
 const dialogVisible = ref(false);
 const loading = ref(false);
 const positionList = ref<PositionItem[]>([]);
-const searchKeyword = ref("");
-const selectedValue = ref<string>("");
+const searchKeyword = ref('');
+const selectedValue = ref<string>('');
 const selectedPosition = ref<PositionItem | null>(null);
 
 // ==================== 计算属性 ====================
 
 const filteredList = computed(() => {
   if (!searchKeyword.value) return positionList.value;
-  return positionList.value.filter((item) =>
-    item.label.toLowerCase().includes(searchKeyword.value.toLowerCase())
-  );
+  return positionList.value.filter(item => item.label.toLowerCase().includes(searchKeyword.value.toLowerCase()));
 });
 
 // ==================== 方法 ====================
@@ -112,8 +51,8 @@ async function loadData() {
       }));
     }
   } catch (err) {
-    console.error("加载岗位列表失败:", err);
-    ElMessage.error("加载岗位列表失败");
+    console.error('加载岗位列表失败:', err);
+    ElMessage.error('加载岗位列表失败');
   } finally {
     loading.value = false;
   }
@@ -124,7 +63,7 @@ function handleSearch() {
 }
 
 function handleSearchClear() {
-  searchKeyword.value = "";
+  searchKeyword.value = '';
 }
 
 function handleItemClick(item: PositionItem) {
@@ -134,23 +73,23 @@ function handleItemClick(item: PositionItem) {
 
 function handleConfirm() {
   if (!selectedPosition.value) {
-    ElMessage.warning("请选择岗位");
+    ElMessage.warning('请选择岗位');
     return;
   }
-  emit("confirm", selectedPosition.value);
+  emit('confirm', selectedPosition.value);
   handleClose();
 }
 
 function handleCancel() {
   handleClose();
-  emit("cancel");
+  emit('cancel');
 }
 
 function handleClose() {
   dialogVisible.value = false;
-  selectedValue.value = "";
+  selectedValue.value = '';
   selectedPosition.value = null;
-  searchKeyword.value = "";
+  searchKeyword.value = '';
 }
 
 // ==================== 暴露方法 ====================
@@ -168,6 +107,66 @@ function show(preSelectedPosition?: PositionItem) {
 
 defineExpose({ show });
 </script>
+
+<template>
+  <ElDialog
+    v-model="dialogVisible"
+    title="岗位选择器"
+    width="500px"
+    :z-index="5000"
+    :close-on-click-modal="false"
+    append-to-body
+    @close="handleClose"
+  >
+    <div class="position-selector">
+      <!-- 搜索区域 -->
+      <div class="search-area">
+        <ElInput
+          v-model="searchKeyword"
+          placeholder="搜索岗位名称"
+          clearable
+          style="width: 100%"
+          @clear="handleSearchClear"
+          @keyup.enter="handleSearch"
+        >
+          <template #append>
+            <ElButton @click="handleSearch">
+              <ElIcon><Search /></ElIcon>
+            </ElButton>
+          </template>
+        </ElInput>
+      </div>
+
+      <!-- 列表区域 -->
+      <div class="list-area">
+        <ElScrollbar>
+          <div
+            v-for="item in filteredList"
+            :key="item.value"
+            class="position-item"
+            :class="{ active: selectedValue === item.value }"
+            role="button"
+            tabindex="0"
+            @click="handleItemClick(item)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            >
+            <ElRadio v-model="selectedValue" :value="item.value" @click.stop>
+              {{ item.label }}
+            </ElRadio>
+          </div>
+          <ElEmpty v-if="filteredList.length === 0" description="暂无数据" />
+        </ElScrollbar>
+      </div>
+    </div>
+
+    <template #footer>
+      <ElButton @click="handleCancel">取消</ElButton>
+      <ElButton type="primary" @click="handleConfirm">确定</ElButton>
+    </template>
+  </ElDialog>
+</template>
 
 <style scoped lang="scss">
 .position-selector {

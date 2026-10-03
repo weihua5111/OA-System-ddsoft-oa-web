@@ -10,20 +10,17 @@
  * 5. 支持新建业务分类
  */
 import { defineOptions } from 'vue';
-import { ref, reactive, computed, onMounted, h } from 'vue';
-import { NCard, NDataTable, NButton, NInput, NSpace, NTree, NSpin, NPopconfirm, NEmpty, useMessage } from 'naive-ui';
+import { computed, h, onMounted, reactive, ref } from 'vue';
+import { NButton, NCard, NDataTable, NEmpty, NInput, NPopconfirm, NSpace, NSpin, NTree, useMessage } from 'naive-ui';
 import type { DataTableColumns, TreeOption } from 'naive-ui';
-
-
-;;;
-import { $t } from '@/locales';
 import {
-  fetchProcates,
-  fetchProcateList,
-  fetchDeleteProcate,
   type FlowProcate,
-  type FlowProcateQuery
+  type FlowProcateQuery,
+  fetchDeleteProcate,
+  fetchProcateList,
+  fetchProcates
 } from '@/service/api/workflow';
+import { $t } from '@/locales';
 import CreateFlowGroupModal from './components/CreateFlowGroupModal.vue';
 
 defineOptions({ name: 'FlowGroupList' });
@@ -121,7 +118,7 @@ const columns = computed<DataTableColumns<TableRow>>(() => [
     key: 'parentName',
     width: 150,
     ellipsis: { tooltip: true },
-    render: (row) => {
+    render: row => {
       return row.pid ? getParentName(row.pid) : '-';
     }
   },
@@ -131,28 +128,28 @@ const columns = computed<DataTableColumns<TableRow>>(() => [
     width: 280,
     fixed: 'right',
     align: 'center',
-    render: (row) => {
+    render: row => {
       const buttons = [];
 
       // 编辑
-      buttons.push(
-        h(NButton, { size: 'small', onClick: () => handleEdit(row) }, () => '编辑')
-      );
+      buttons.push(h(NButton, { size: 'small', onClick: () => handleEdit(row) }, () => '编辑'));
 
       // 删除
       buttons.push(
-        h(NPopconfirm, {
-          onPositiveClick: () => handleDelete(row)
-        }, {
-          trigger: () => h(NButton, { size: 'small', type: 'error' }, () => '删除'),
-          default: () => `确认删除分类[${row.name}]吗？删除分类的同时也会删除子分类`
-        })
+        h(
+          NPopconfirm,
+          {
+            onPositiveClick: () => handleDelete(row)
+          },
+          {
+            trigger: () => h(NButton, { size: 'small', type: 'error' }, () => '删除'),
+            default: () => `确认删除分类[${row.name}]吗？删除分类的同时也会删除子分类`
+          }
+        )
       );
 
       // 新增子分类
-      buttons.push(
-        h(NButton, { size: 'small', type: 'info', onClick: () => handleAddChild(row) }, () => '新增子分类')
-      );
+      buttons.push(h(NButton, { size: 'small', type: 'info', onClick: () => handleAddChild(row) }, () => '新增子分类'));
 
       return h(NSpace, { size: 'small' }, () => buttons);
     }
@@ -324,14 +321,9 @@ onMounted(() => {
   <div class="h-full flex">
     <!-- 左侧分类树 -->
     <aside class="w-64 flex-shrink-0 overflow-auto" style="margin-left: 0px">
-      <NCard
-        :title="'流程分组'"
-        :bordered="false"
-        class="h-full"
-        :content-style="{ padding: '12px' }"
-      >
+      <NCard title="流程分组" :bordered="false" class="h-full" :content-style="{ padding: '12px' }">
         <template #header-extra>
-          <NButton size="tiny" quaternary @click="loadCategoryTree" :aria-label="$t('common.ariaLabel.refresh')">
+          <NButton size="tiny" quaternary :aria-label="$t('common.ariaLabel.refresh')" @click="loadCategoryTree">
             <template #icon>
               <Icon icon="material-symbols:refresh" aria-hidden="true" />
             </template>
@@ -348,11 +340,7 @@ onMounted(() => {
             selectable
             @update:selected-keys="handleTreeSelect"
           />
-          <NEmpty
-            v-else-if="!treeLoading"
-            description="暂无分类数据"
-            class="py-8"
-          />
+          <NEmpty v-else-if="!treeLoading" description="暂无分类数据" class="py-8" />
         </NSpin>
       </NCard>
     </aside>
@@ -395,12 +383,8 @@ onMounted(() => {
           </NInput>
 
           <NSpace>
-            <NButton type="primary" @click="handleSearch">
-              查询
-            </NButton>
-            <NButton @click="handleReset">
-              重置
-            </NButton>
+            <NButton type="primary" @click="handleSearch">查询</NButton>
+            <NButton @click="handleReset">重置</NButton>
           </NSpace>
         </div>
 

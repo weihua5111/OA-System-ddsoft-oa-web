@@ -3,22 +3,17 @@
  * 招聘管理 - 招聘信息列表页
  * @author chenweihua
  */
-import { ref, reactive, onMounted, computed } from 'vue';
-import type { RecruitPost, RecruitQuery } from '@/service/api/recruit';
-import {
-  fetchRecruitList,
-  fetchPublicRecruitList,
-  fetchHotRecruitList
-} from '@/service/api/recruit';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { useLoading } from '@/hooks';
-import { NCard, NSpace, NButton, NInput, NSelect, NGrid, NGi, NEmpty, NTag, NPagination, NSpin } from 'naive-ui';
-
+import { NButton, NCard, NEmpty, NGi, NGrid, NInput, NPagination, NSelect, NSpace, NSpin, NTag } from 'naive-ui';
 import { useI18n } from 'vue-i18n';
+import { fetchHotRecruitList, fetchPublicRecruitList, fetchRecruitList } from '@/service/api/recruit';
+import type { RecruitPost, RecruitQuery } from '@/service/api/recruit';
 import { useAppStore } from '@/store/modules/app';
+import { useLoading } from '@/hooks';
 // 20260825-修复：SvgIcon 在模板中多处使用，恢复被误删的导入（@/components/common barrel 正常导出该组件）
-import { SvgIcon } from '@/components/common';
 import { getLocale } from '@/utils/format';
+import { SvgIcon } from '@/components/common';
 
 defineOptions({ name: 'RecruitList' });
 
@@ -258,25 +253,18 @@ onMounted(() => {
     </NCard>
 
     <!-- 视图切换和统计 -->
-    <div class="flex justify-between items-center mb-4">
+    <div class="mb-4 flex items-center justify-between">
       <div class="text-gray-500">
-        {{ t('recruit.totalPositions') }}: <span class="text-primary font-bold">{{ total }}</span>
+        {{ t('recruit.totalPositions') }}:
+        <span class="text-primary font-bold">{{ total }}</span>
       </div>
       <NSpace>
-        <NButton
-          :type="viewMode === 'card' ? 'primary' : 'default'"
-          quaternary
-          @click="toggleViewMode('card')"
-        >
+        <NButton :type="viewMode === 'card' ? 'primary' : 'default'" quaternary @click="toggleViewMode('card')">
           <template #icon>
             <SvgIcon icon="carbon:app" />
           </template>
         </NButton>
-        <NButton
-          :type="viewMode === 'list' ? 'primary' : 'default'"
-          quaternary
-          @click="toggleViewMode('list')"
-        >
+        <NButton :type="viewMode === 'list' ? 'primary' : 'default'" quaternary @click="toggleViewMode('list')">
           <template #icon>
             <SvgIcon icon="carbon:list" />
           </template>
@@ -288,21 +276,17 @@ onMounted(() => {
     <NSpin :show="loading">
       <!-- 卡片视图 -->
       <NGrid v-if="viewMode === 'card'" :cols="4" :x-gap="16" :y-gap="16" item-responsive>
-        <NGi
-          v-for="post in dataList"
-          :key="post.id"
-          span="4 m:2 l:3"
-        >
+        <NGi v-for="post in dataList" :key="post.id" span="4 m:2 l:3">
           <NCard
-            class="recruit-card cursor-pointer hover:shadow-lg transition-shadow"
+            class="recruit-card cursor-pointer transition-shadow hover:shadow-lg"
             :bordered="true"
             hoverable
             @click="handleViewDetail(post)"
           >
-            <div class="flex flex-col h-full">
+            <div class="h-full flex flex-col">
               <!-- 头部：岗位名称和类型 -->
-              <div class="flex justify-between items-start mb-3">
-                <h3 class="text-lg font-bold text-gray-800 truncate flex-1 mr-2">
+              <div class="mb-3 flex items-start justify-between">
+                <h3 class="mr-2 flex-1 truncate text-lg text-gray-800 font-bold">
                   {{ post.postName }}
                 </h3>
                 <NTag :type="getPostTypeTagType(post.postType || '')" size="small">
@@ -311,12 +295,12 @@ onMounted(() => {
               </div>
 
               <!-- 薪资 -->
-              <div class="salary text-xl font-bold text-red-500 mb-3">
+              <div class="salary mb-3 text-xl text-red-500 font-bold">
                 {{ getSalaryText(post) }}
               </div>
 
               <!-- 要求信息 -->
-              <div class="flex flex-wrap gap-2 mb-3 text-sm text-gray-500">
+              <div class="mb-3 flex flex-wrap gap-2 text-sm text-gray-500">
                 <span v-if="post.workAddress" class="flex items-center">
                   <SvgIcon icon="carbon:location" class="mr-1" />
                   {{ post.workAddress }}
@@ -328,13 +312,13 @@ onMounted(() => {
               </div>
 
               <!-- 招聘人数和投递人数 -->
-              <div class="flex justify-between text-sm text-gray-500 mb-4">
+              <div class="mb-4 flex justify-between text-sm text-gray-500">
                 <span>{{ t('recruit.recruitNum') }}: {{ post.recruitNum || 0 }}</span>
                 <span>{{ t('recruit.applyNum') }}: {{ post.applyNum || 0 }}</span>
               </div>
 
               <!-- 发布时间 -->
-              <div class="text-xs text-gray-400 mt-auto">
+              <div class="mt-auto text-xs text-gray-400">
                 {{ t('recruit.publishTime') }}: {{ formatDate(post.createTime) }}
               </div>
             </div>
@@ -351,13 +335,17 @@ onMounted(() => {
           <div
             v-for="post in dataList"
             :key="post.id"
-            class="recruit-list-item flex items-center p-4 border-b border-gray-100 cursor-pointer hover:bg-gray-50 transition-colors"
+            class="recruit-list-item flex cursor-pointer items-center border-b border-gray-100 p-4 transition-colors hover:bg-gray-50"
+            role="button"
+            tabindex="0"
             @click="handleViewDetail(post)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <!-- 岗位名称 -->
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center gap-3 mb-2">
-                <h3 class="text-lg font-bold text-gray-800 truncate">
+            <div class="min-w-0 flex-1">
+              <div class="mb-2 flex items-center gap-3">
+                <h3 class="truncate text-lg text-gray-800 font-bold">
                   {{ post.postName }}
                 </h3>
                 <NTag :type="getPostTypeTagType(post.postType || '')" size="small">
@@ -381,7 +369,7 @@ onMounted(() => {
             </div>
 
             <!-- 薪资 -->
-            <div class="salary text-xl font-bold text-red-500 mx-8 whitespace-nowrap">
+            <div class="salary mx-8 whitespace-nowrap text-xl text-red-500 font-bold">
               {{ getSalaryText(post) }}
             </div>
 
@@ -400,7 +388,7 @@ onMounted(() => {
     </NSpin>
 
     <!-- 分页 -->
-    <div v-if="dataList.length > 0" class="flex justify-center mt-6">
+    <div v-if="dataList.length > 0" class="mt-6 flex justify-center">
       <NPagination
         v-model:page="page"
         v-model:page-size="pageSize"

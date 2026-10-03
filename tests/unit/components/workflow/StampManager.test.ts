@@ -2,8 +2,10 @@
  * StampManager 组件单元测试
  * @description 印章管理组件
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import StampManager from '@/components/workflow/StampManager.vue';
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
@@ -14,8 +16,6 @@ vi.mock('@/service/api/workflow', () => ({
   fetchUploadStamp: vi.fn().mockResolvedValue({ code: 200, data: { id: 'stamp-1' } }),
   fetchDeleteStamp: vi.fn().mockResolvedValue({ code: 200 })
 }));
-
-import StampManager from '@/components/workflow/StampManager.vue';
 
 describe('StampManager 组件测试', () => {
   let wrapper: VueWrapper<any>;

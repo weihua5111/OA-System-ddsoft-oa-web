@@ -1,8 +1,10 @@
 /**
  * useDownload Hook 单元测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useDownload } from '@/hooks/business/download';
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
@@ -42,8 +44,6 @@ vi.mock('streamsaver', () => ({
     })
   }
 }));
-
-import { useDownload } from '@/hooks/business/download';
 
 describe('useDownload Hook 测试', () => {
   let wrapper: VueWrapper<any>;

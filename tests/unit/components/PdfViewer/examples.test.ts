@@ -2,8 +2,9 @@
  * PdfViewer Examples 组件单元测试
  * @description PdfViewer 组件使用示例测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/components/PdfViewer', () => ({
   PdfViewer: { name: 'PdfViewer', template: '<div class="pdf-viewer-stub"></div>' }
@@ -19,17 +20,42 @@ describe('PdfViewerExamples 组件测试', () => {
         const pdfBlob = null;
         const pdfData = null;
 
-        function onLoad(pageCount: number) { console.log('load', pageCount); }
-        function onError(error: Error) { console.error('error', error); }
-        function onPageChange(pageNum: number) { console.log('page', pageNum); }
-        function onScaleChange(scale: number) { console.log('scale', scale); }
-        function onDownload() { console.log('download'); }
-        function onPrint() { console.log('print'); }
-        function goToPage5() { }
-        function zoomIn() { }
-        function fitWidth() { }
+        function onLoad(pageCount: number) {
+          console.log('load', pageCount);
+        }
+        function onError(error: Error) {
+          console.error('error', error);
+        }
+        function onPageChange(pageNum: number) {
+          console.log('page', pageNum);
+        }
+        function onScaleChange(scale: number) {
+          console.log('scale', scale);
+        }
+        function onDownload() {
+          console.log('download');
+        }
+        function onPrint() {
+          console.log('print');
+        }
+        function goToPage5() {}
+        function zoomIn() {}
+        function fitWidth() {}
 
-        return { pdfUrl, pdfBlob, pdfData, onLoad, onError, onPageChange, onScaleChange, onDownload, onPrint, goToPage5, zoomIn, fitWidth };
+        return {
+          pdfUrl,
+          pdfBlob,
+          pdfData,
+          onLoad,
+          onError,
+          onPageChange,
+          onScaleChange,
+          onDownload,
+          onPrint,
+          goToPage5,
+          zoomIn,
+          fitWidth
+        };
       },
       template: `<div class="pdf-viewer-examples">
         <h2>PdfViewer 使用示例</h2>
@@ -77,8 +103,12 @@ describe('PdfViewerExamples 组件测试', () => {
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
-  afterEach(() => { wrapper?.unmount(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+  afterEach(() => {
+    wrapper?.unmount();
+  });
 
   describe('渲染测试', () => {
     it('组件正常挂载', () => {

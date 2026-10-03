@@ -5,8 +5,8 @@
 
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createPage, useDocumentStore, useGuidesStore } from './index';
 import type { StudioDocument, StudioPage } from '../types';
+import { createPage, useDocumentStore, useGuidesStore } from './index';
 
 function makeDocument(pages: StudioPage[], currentPageId: string): StudioDocument {
   return {

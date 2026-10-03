@@ -4,22 +4,11 @@
  * 用于选择自由流程的流程定义
  */
 import { defineOptions } from 'vue';
-import { ref, computed, onMounted, watch } from 'vue';
-import { NModal, NCard, NInput, NSpin, NEmpty, NGrid, NGi, NTag, useMessage } from 'naive-ui';
-
-import { $t } from '@/locales';
+import { computed, onMounted, ref, watch } from 'vue';
+import { NCard, NEmpty, NGi, NGrid, NInput, NModal, NSpin, NTag, useMessage } from 'naive-ui';
 import { fetchFreeFlowList } from '@/service/api/workflow';
 import type { FlowDefinition } from '@/service/api/workflow/types';
-
-defineOptions({ name: 'AppSelector' });
-
-interface Props {
-  visible: boolean;
-  /** 是否多选 */
-  multiple?: boolean;
-  /** 已选中的流程ID */
-  selectedIds?: string[];
-}
+import { $t } from '@/locales';
 
 const props = withDefaults(defineProps<Props>(), {
   multiple: false,
@@ -31,6 +20,16 @@ const emit = defineEmits<{
   (e: 'confirm', selected: FlowDefinition | FlowDefinition[]): void;
   (e: 'cancel'): void;
 }>();
+
+defineOptions({ name: 'AppSelector' });
+
+interface Props {
+  visible: boolean;
+  /** 是否多选 */
+  multiple?: boolean;
+  /** 已选中的流程ID */
+  selectedIds?: string[];
+}
 
 const message = useMessage();
 
@@ -46,9 +45,8 @@ const isSingleMode = computed(() => !props.multiple);
 const filteredData = computed(() => {
   if (!searchKeyword.value) return tableData.value;
   const keyword = searchKeyword.value.toLowerCase();
-  return tableData.value.filter(item =>
-    item.name?.toLowerCase().includes(keyword) ||
-    item.description?.toLowerCase().includes(keyword)
+  return tableData.value.filter(
+    item => item.name?.toLowerCase().includes(keyword) || item.description?.toLowerCase().includes(keyword)
   );
 });
 
@@ -85,9 +83,7 @@ function handleConfirm() {
       return;
     }
   } else {
-    const selected = tableData.value.filter(item =>
-      props.selectedIds.includes(item.id)
-    );
+    const selected = tableData.value.filter(item => props.selectedIds.includes(item.id));
     emit('confirm', selected);
   }
   handleClose();
@@ -105,12 +101,15 @@ function handleRefresh() {
 }
 
 // ==================== 生命周期 ====================
-watch(() => props.visible, (val) => {
-  if (val) {
-    selectedId.value = props.selectedIds[0] || null;
-    loadData();
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      selectedId.value = props.selectedIds[0] || null;
+      loadData();
+    }
   }
-});
+);
 </script>
 
 <template>
@@ -119,15 +118,11 @@ watch(() => props.visible, (val) => {
     :mask-closable="false"
     preset="card"
     :title="$t('workflow.freeflow.selectProcess')"
-    style="width: 800px; max-width: 90vw;"
-    @update:show="(val) => emit('update:visible', val)"
+    style="width: 800px; max-width: 90vw"
+    @update:show="val => emit('update:visible', val)"
   >
     <div class="mb-4">
-      <NInput
-        v-model:value="searchKeyword"
-        :placeholder="'搜索流程名称...'"
-        clearable
-      >
+      <NInput v-model:value="searchKeyword" placeholder="搜索流程名称..." clearable>
         <template #prefix>
           <Icon icon="material-symbols:search" aria-hidden="true" />
         </template>
@@ -135,61 +130,36 @@ watch(() => props.visible, (val) => {
     </div>
 
     <NSpin :show="loading">
-      <NEmpty v-if="!loading && filteredData.length === 0" :description="'暂无数据'" />
+      <NEmpty v-if="!loading && filteredData.length === 0" description="暂无数据" />
 
       <NGrid v-else :cols="2" :x-gap="12" :y-gap="12">
         <NGi
           v-for="item in filteredData"
           :key="item.id"
-          :class="[
-            'app-selector-item',
-            'p-3',
-            'rounded-lg',
-            'cursor-pointer',
-            'border',
-            'transition-all',
-            'hover:shadow-md',
-            selectedId === item.id
-              ? 'border-primary bg-primary/5'
-              : 'border-gray-200 dark:border-gray-700'
-          ]"
+          class="app-selector-item cursor-pointer border rounded-lg p-3 transition-all hover:shadow-md"
+          :class="[selectedId === item.id ? 'border-primary bg-primary/5' : 'border-gray-200 dark:border-gray-700']"
           @click="selectItem(item)"
         >
           <div class="flex items-start gap-3">
             <div
-              :class="[
-                'w-10',
-                'h-10',
-                'rounded-lg',
-                'flex',
-                'items-center',
-                'justify-center',
-                'text-white',
-                'text-lg',
-                'font-bold'
-              ]"
+              class="h-10 w-10 flex items-center justify-center rounded-lg text-lg text-white font-bold"
               :style="{ backgroundColor: item.color || '#5470C6' }"
             >
               {{ item.name?.charAt(0) || '?' }}
             </div>
-            <div class="flex-1 min-w-0">
-              <div class="font-medium text-sm truncate">{{ item.name }}</div>
-              <div class="text-xs text-gray-500 mt-1 truncate">
+            <div class="min-w-0 flex-1">
+              <div class="truncate text-sm font-medium">{{ item.name }}</div>
+              <div class="mt-1 truncate text-xs text-gray-500">
                 {{ item.description || '暂无描述' }}
               </div>
-              <div class="flex items-center gap-2 mt-2">
-                <NTag v-if="item.version" type="info" size="small">
-                  v{{ item.version }}
-                </NTag>
+              <div class="mt-2 flex items-center gap-2">
+                <NTag v-if="item.version" type="info" size="small">v{{ item.version }}</NTag>
                 <NTag v-if="item.categoryName" type="default" size="small">
                   {{ item.categoryName }}
                 </NTag>
               </div>
             </div>
-            <div
-              v-if="selectedId === item.id"
-              class="i-material-symbols:check-circle text-primary text-xl"
-            />
+            <div v-if="selectedId === item.id" class="i-material-symbols:check-circle text-xl text-primary" />
           </div>
         </NGi>
       </NGrid>

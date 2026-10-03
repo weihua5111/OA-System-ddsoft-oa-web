@@ -4,28 +4,42 @@
  * @author chenweihua
  * @description 多选任务选择器，支持搜索和分类
  */
-import { ref, reactive, computed, onMounted, watch } from 'vue';
-import { NModal, NCard, NInput, NButton, NIcon, NSpace, NCheckbox, NCheckboxGroup, NEmpty, NSpin, NScrollbar, NTag, NTabs, NTabPane, NTree, NRadioGroup, NRadio, useMessage } from 'naive-ui';
-
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import {
-  SearchOutline,
-  CheckmarkCircleOutline
-} from '@vicons/ionicons5';;;
-import {
-  fetchTaskList,
-  type Task,
-  type TaskStatus
-} from '../api';
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NEmpty,
+  NIcon,
+  NInput,
+  NModal,
+  NRadio,
+  NRadioGroup,
+  NScrollbar,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTree,
+  useMessage
+} from 'naive-ui';
+import { CheckmarkCircleOutline, SearchOutline } from '@vicons/ionicons5';
+import { type Task, type TaskStatus, fetchTaskList } from '../api';
 
-const props = withDefaults(defineProps<{
-  show: boolean;
-  multiple?: boolean;
-  projectId?: string;
-  excludeIds?: string[];
-}>(), {
-  multiple: true,
-  excludeIds: () => []
-});
+const props = withDefaults(
+  defineProps<{
+    show: boolean;
+    multiple?: boolean;
+    projectId?: string;
+    excludeIds?: string[];
+  }>(),
+  {
+    multiple: true,
+    excludeIds: () => []
+  }
+);
 
 const emit = defineEmits<{
   (e: 'update:show', value: boolean): void;
@@ -50,9 +64,9 @@ async function loadTasks() {
     const res = await fetchTaskList({
       projectId: props.projectId,
       keyword: keyword.value || undefined,
-      status: activeTab.value === 'all' ? undefined : activeTab.value as unknown as TaskStatus
+      status: activeTab.value === 'all' ? undefined : (activeTab.value as unknown as TaskStatus)
     });
-    
+
     // 过滤排除的任务
     taskList.value = res.filter(task => !props.excludeIds.includes(task.id!));
   } catch (error) {
@@ -88,7 +102,7 @@ function handleSelect(task: Task) {
 // 确认选择
 function handleConfirm() {
   selectedTasks.value = taskList.value.filter(t => selectedIds.value.includes(t.id!));
-  
+
   if (selectedTasks.value.length === 0) {
     message.warning('请选择任务');
     return;
@@ -129,11 +143,14 @@ function isSelected(task: Task): boolean {
 }
 
 // 监听弹窗显示
-watch(() => props.show, (val) => {
-  if (val) {
-    loadTasks();
+watch(
+  () => props.show,
+  val => {
+    if (val) {
+      loadTasks();
+    }
   }
-});
+);
 </script>
 
 <template>
@@ -147,12 +164,7 @@ watch(() => props.show, (val) => {
     <div class="task-selector">
       <!-- 搜索栏 -->
       <div class="selector-search">
-        <NInput
-          v-model:value="keyword"
-          placeholder="搜索任务..."
-          clearable
-          @update:value="handleSearch"
-        >
+        <NInput v-model:value="keyword" placeholder="搜索任务..." clearable @update:value="handleSearch">
           <template #prefix>
             <NIcon aria-hidden="true"><SearchOutline /></NIcon>
           </template>
@@ -170,7 +182,7 @@ watch(() => props.show, (val) => {
       </NTabs>
 
       <!-- 任务列表 -->
-      <NScrollbar style="max-height: 400px;">
+      <NScrollbar style="max-height: 400px">
         <NSpin :show="loading">
           <NEmpty v-if="taskList.length === 0" description="暂无任务" />
 
@@ -191,8 +203,12 @@ watch(() => props.show, (val) => {
               :key="task.id"
               class="task-item"
               :class="{ selected: isSelected(task) }"
+              role="button"
+              tabindex="0"
               @click="handleSelect(task)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="item-checkbox">
                 <NCheckbox :checked="isSelected(task)" />
               </div>
@@ -202,7 +218,11 @@ watch(() => props.show, (val) => {
                   {{ task.title }}
                 </div>
                 <div class="item-meta">
-                  <NTag v-if="task.priority" :type="task.priority >= 3 ? 'error' : task.priority >= 2 ? 'warning' : 'default'" size="small">
+                  <NTag
+                    v-if="task.priority"
+                    :type="task.priority >= 3 ? 'error' : task.priority >= 2 ? 'warning' : 'default'"
+                    size="small"
+                  >
                     {{ task.priority >= 3 ? '紧急' : task.priority >= 2 ? '重要' : '普通' }}
                   </NTag>
                   <span class="item-status">{{ task.statusName }}</span>
@@ -220,9 +240,7 @@ watch(() => props.show, (val) => {
     <template #footer>
       <NSpace justify="end">
         <NButton @click="handleClose">取消</NButton>
-        <NButton type="primary" @click="handleConfirm">
-          确定 ({{ selectedIds.length }})
-        </NButton>
+        <NButton type="primary" @click="handleConfirm">确定 ({{ selectedIds.length }})</NButton>
       </NSpace>
     </template>
   </NModal>

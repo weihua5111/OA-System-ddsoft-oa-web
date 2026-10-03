@@ -4,20 +4,11 @@
  * 从 旧tr 的 Vue 2 + Ant Design Vue 迁移到 soybean-master 的 Vue 3 + Naive UI + TypeScript
  * 支持单选/多选模式，用于选择文件或文件夹
  */
-import { ref, computed, watch } from 'vue';
-import { NModal, NButton, NSpace, NSpin, NEmpty, NIcon, useMessage } from 'naive-ui';
-
-import {
-  fetchGetRoot,
-  fetchGetFileInfoById
-} from './file-selector-api';
+import { computed, ref, watch } from 'vue';
+import { NButton, NEmpty, NIcon, NModal, NSpace, NSpin, useMessage } from 'naive-ui';
 import type { FileItem } from '@/types/api/file';
-import type {
-  FileSelectorProps,
-  FileSelectorEmits,
-  RootFileData,
-  FolderFileData
-} from './file-selector-types';
+import { fetchGetFileInfoById, fetchGetRoot } from './file-selector-api';
+import type { FileSelectorEmits, FileSelectorProps, FolderFileData, RootFileData } from './file-selector-types';
 import { DEFAULT_FILE_FILTERS } from './file-selector-types';
 
 const props = withDefaults(defineProps<FileSelectorProps>(), {
@@ -69,10 +60,8 @@ const showList = computed(() => {
         if (item.fileType === 'ueditorTemplate' && realFilterList.value.includes(extension)) {
           fileList.push({ ...item });
         }
-      } else {
-        if (realFilterList.value.includes(extension)) {
-          fileList.push({ ...item });
-        }
+      } else if (realFilterList.value.includes(extension)) {
+        fileList.push({ ...item });
       }
     }
   });
@@ -204,7 +193,7 @@ watch(
 </script>
 
 <template>
-  <n-modal
+  <NModal
     :show="props.visible"
     preset="card"
     :title="props.title"
@@ -213,61 +202,56 @@ watch(
     :bordered="false"
     @update:show="(val: boolean) => emit('update:visible', val)"
   >
-    <div class="file-selector-wrapper" @click="handleWrapperClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-      <n-spin :show="listLoadingFlag">
-        <n-empty v-if="!showList.length && !listLoadingFlag" description="暂无文件" />
+    <div
+      class="file-selector-wrapper"
+      role="button"
+      tabindex="0"
+      @click="handleWrapperClick"
+      @keydown.enter.prevent="$event.currentTarget?.click()"
+      @keydown.space.prevent="$event.currentTarget?.click()"
+    >
+      <NSpin :show="listLoadingFlag">
+        <NEmpty v-if="!showList.length && !listLoadingFlag" description="暂无文件" />
         <div v-else class="file-container">
           <div
             v-for="item in showList"
             :key="item.id"
             class="file-box"
             :class="{ 'target-box': target?.id === item.id }"
+            role="button"
+            tabindex="0"
             @click.stop="handleFileBoxClick(item)"
             @dblclick.stop="getFolderFiles(item)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <!-- 文件夹图标 -->
             <icon-ant-design-folder-filled
               v-if="item.fileType === 'dir' || item.fileType === '1'"
               class="file-icon folder-icon"
             />
             <!-- 文件图标 -->
-            <img
-              v-else
-              :src="getFileIcon(item)"
-              class="file-icon"
-              alt=""
-            />
+            <img v-else :src="getFileIcon(item)" class="file-icon" alt="" />
             <span class="file-name" :title="item.fileShowName">
               {{ item.fileShowName }}
             </span>
           </div>
         </div>
-      </n-spin>
+      </NSpin>
     </div>
 
     <template #footer>
       <div class="footer">
-        <n-button
-          quaternary
-          type="primary"
-          :disabled="!allParents.length"
-          @click="handleGoBackClick"
-        >
+        <NButton quaternary type="primary" :disabled="!allParents.length" @click="handleGoBackClick">
           返回上一层
-        </n-button>
-        <n-space>
-          <n-button @click="handleCancel">取消</n-button>
-          <n-button
-            type="primary"
-            :disabled="!target"
-            @click="handleConfirm"
-          >
-            确定
-          </n-button>
-        </n-space>
+        </NButton>
+        <NSpace>
+          <NButton @click="handleCancel">取消</NButton>
+          <NButton type="primary" :disabled="!target" @click="handleConfirm">确定</NButton>
+        </NSpace>
       </div>
     </template>
-  </n-modal>
+  </NModal>
 </template>
 
 <style scoped lang="scss">
@@ -295,7 +279,13 @@ watch(
   border-radius: 4px;
   cursor: pointer;
   user-select: none;
-  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
 
   &:hover {
     background-color: var(--hover-bg-color);

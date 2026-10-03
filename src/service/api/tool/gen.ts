@@ -1,4 +1,4 @@
-﻿import { request } from '@/service/request';
+import { request } from '@/service/request';
 
 /** 查询代码生成列表 */
 export function fetchGetGenTableList(params?: Api.Tool.GenTableSearchParams) {
@@ -47,7 +47,7 @@ export function fetchBatchDeleteGenTable(tableIds: CommonType.IdType[]) {
   });
 }
 
-/** 查询数据源名称列表*/
+/** 查询数据源名称列表 */
 export function fetchGetGenDataNames() {
   return request<string[]>({
     url: '/tool/gen/getDataNames',
@@ -55,7 +55,7 @@ export function fetchGetGenDataNames() {
   });
 }
 
-/** 查询数据库列表*/
+/** 查询数据库列表 */
 export function fetchGetGenDbList(params?: Api.Tool.GenTableDbSearchParams) {
   return request<Api.Tool.GenTableDbList>({
     url: '/tool/gen/db/list',
@@ -64,7 +64,7 @@ export function fetchGetGenDbList(params?: Api.Tool.GenTableDbSearchParams) {
   });
 }
 
-/** 同步数据库*/
+/** 同步数据库 */
 export function fetchSynchGenDbList(tableId: CommonType.IdType) {
   return request<Api.Tool.GenTableDbList>({
     url: `/tool/gen/synchDb/${tableId}`,
@@ -80,7 +80,7 @@ export function fetchGetGenPreview(tableId: CommonType.IdType) {
   });
 }
 
-/** 生成代码（自定义路径）*/
+/** 生成代码（自定义路径） */
 export function fetchGenCode(tableId: CommonType.IdType) {
   return request<Api.Tool.GenTableDbList>({
     url: `/tool/gen/genCode/${tableId}`,

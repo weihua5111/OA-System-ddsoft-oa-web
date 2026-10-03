@@ -4,12 +4,32 @@
  *
  * 包含纪要内容编辑、议题结论、交办事项、抄送人、任务关联等功能
  */
-import { ref, computed, watch, shallowRef } from 'vue';
-import { NModal, NCard, NForm, NFormItem, NInput, NButton, NSpace, NSpin, NGrid, NGi, NIcon, NAvatar, NTag, NTabs, NTabPane, NCollapse, NCollapseItem, NDatePicker, useMessage, NScrollbar } from 'naive-ui';
-
-import type { MeetingMinutes, AgendaDetails, AgendaMatter, SysData } from '../types';
-import { saveMeetingMinutes, fetchMeetingMinutes } from '../api';
+import { computed, ref, shallowRef, watch } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NCollapse,
+  NCollapseItem,
+  NDatePicker,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NScrollbar,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
+import type { AgendaDetails, AgendaMatter, MeetingMinutes, SysData } from '../types';
+import { fetchMeetingMinutes, saveMeetingMinutes } from '../api';
 import TaskSelector from '../meeting-detail/components/TaskSelector.vue';
 
 const props = defineProps<{
@@ -129,7 +149,9 @@ async function loadMinutes() {
 /** 打开抄送人员选择器 */
 function handleAddPerson() {
   userSelectorMode.value = 'cc';
-  userSelectorRef.value?.show(formData.value.personList.map(p => ({ id: p.id, name: p.name || p.nickName || p.userName || '', photo: p.photo })));
+  userSelectorRef.value?.show(
+    formData.value.personList.map(p => ({ id: p.id, name: p.name || p.nickName || p.userName || '', photo: p.photo }))
+  );
 }
 
 /** 抄送人员选择确认 */
@@ -150,7 +172,11 @@ function handleAddMatterPerson(agendaIndex: number, matterIndex: number) {
   userSelectorMode.value = 'matter';
   currentMatterIndex.value = { agendaIndex, matterIndex };
   const matter = formData.value.agendaList[agendaIndex]?.matterList?.[matterIndex];
-  const preselected = (matter?.personList || []).map((p: any) => ({ id: p.id || p.userId, name: p.name || p.nickName || p.userName || '', photo: p.photo }));
+  const preselected = (matter?.personList || []).map((p: any) => ({
+    id: p.id || p.userId,
+    name: p.name || p.nickName || p.userName || '',
+    photo: p.photo
+  }));
   userSelectorRef.value?.show(preselected);
 }
 
@@ -223,32 +249,36 @@ async function handleSubmit() {
         title: formData.value.title,
         content: formData.value.content,
         memo: formData.value.memo,
-        noticeText: formData.value.noticeText || `${formData.value.title || '会议'}的会议纪要已通过会议系统发送给您，请认真阅读贯彻执行！`,
+        noticeText:
+          formData.value.noticeText ||
+          `${formData.value.title || '会议'}的会议纪要已通过会议系统发送给您，请认真阅读贯彻执行！`,
         noticeType: formData.value.noticeType,
         personList: formData.value.personList.map(p => ({ userId: p.id, type: '2' })),
         dataFileList: formData.value.dataFileList.map(f => ({ fileName: f.fileName, filePath: f.filePath }))
       },
-      agendaList: formData.value.agendaList.map((a) => ({
+      agendaList: formData.value.agendaList.map(a => ({
         id: a.id,
         title: a.title,
         content: a.content,
         reportDept: String(a.reportDept?.id || ''),
         reportUser: String(a.reportUser?.id || ''),
         conclusion: a.conclusion || '',
-        matterList: a.matterList?.map(m => ({
-          id: m.id,
-          name: m.name,
-          content: m.content,
-          deadline: m.deadline,
-          personList: m.personList?.map(p => ({ userId: p.id || p.userId })) || [],
-          sysDataList: m.sysDataList?.map(d => ({
-            dataName: d.dataName,
-            dataUrl: d.dataUrl,
-            appDataUrl: d.appDataUrl,
-            type: d.type,
-            dataSources: d.dataSources
+        matterList:
+          a.matterList?.map(m => ({
+            id: m.id,
+            name: m.name,
+            content: m.content,
+            deadline: m.deadline,
+            personList: m.personList?.map(p => ({ userId: p.id || p.userId })) || [],
+            sysDataList:
+              m.sysDataList?.map(d => ({
+                dataName: d.dataName,
+                dataUrl: d.dataUrl,
+                appDataUrl: d.appDataUrl,
+                type: d.type,
+                dataSources: d.dataSources
+              })) || []
           })) || []
-        })) || []
       }))
     };
 
@@ -265,11 +295,15 @@ async function handleSubmit() {
 }
 
 /** 监听显示状态 */
-watch(() => props.visible, (val) => {
-  if (val) {
-    loadMinutes();
-  }
-}, { immediate: true });
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      loadMinutes();
+    }
+  },
+  { immediate: true }
+);
 </script>
 
 <template>
@@ -278,7 +312,7 @@ watch(() => props.visible, (val) => {
     :mask-closable="false"
     preset="card"
     title="会议纪要"
-    style="width: 95%; max-width: 1100px;"
+    style="width: 95%; max-width: 1100px"
     @close="handleClose"
   >
     <NSpin :show="loading">
@@ -318,7 +352,12 @@ watch(() => props.visible, (val) => {
                 <div v-for="(person, index) in formData.personList" :key="person.id" class="person-item">
                   <NAvatar :size="32">{{ person.name?.charAt(0) || person.nickName?.charAt(0) || 'U' }}</NAvatar>
                   <span>{{ person.name || person.nickName || person.userName }}</span>
-                  <NIcon :component="CloseOutline" class="remove-icon" @click="handleRemovePerson(index)" aria-hidden="true" />
+                  <NIcon
+                    :component="CloseOutline"
+                    class="remove-icon"
+                    aria-hidden="true"
+                    @click="handleRemovePerson(index)"
+                  />
                 </div>
                 <NButton quaternary @click="handleAddPerson">
                   <template #icon><NIcon :component="PlusOutline" aria-hidden="true" /></template>
@@ -329,11 +368,7 @@ watch(() => props.visible, (val) => {
 
             <NFormItem label="通知设置">
               <NSpace align="center">
-                <NInput
-                  v-model:value="formData.noticeText"
-                  placeholder="通知文本"
-                  style="width: 400px;"
-                />
+                <NInput v-model:value="formData.noticeText" placeholder="通知文本" style="width: 400px" />
                 <NButton
                   v-for="opt in noticeTypeOptions"
                   :key="opt.value"
@@ -349,7 +384,7 @@ watch(() => props.visible, (val) => {
 
         <!-- 议题详情 -->
         <NTabPane name="agenda" tab="议题详情">
-          <div class="agenda-list" v-if="formData.agendaList.length > 0">
+          <div v-if="formData.agendaList.length > 0" class="agenda-list">
             <NCollapse>
               <NCollapseItem
                 v-for="(agenda, agendaIndex) in formData.agendaList"
@@ -386,19 +421,10 @@ watch(() => props.visible, (val) => {
                   <!-- 交办事项 -->
                   <NFormItem label="交办事项">
                     <div class="matter-list">
-                      <div
-                        v-for="(matter, matterIndex) in agenda.matterList"
-                        :key="matterIndex"
-                        class="matter-item"
-                      >
+                      <div v-for="(matter, matterIndex) in agenda.matterList" :key="matterIndex" class="matter-item">
                         <div class="matter-header">
                           <span class="matter-title">事项 {{ matterIndex + 1 }}</span>
-                          <NButton
-                            size="small"
-                            text
-                            type="error"
-                            @click="removeMatter(agenda, matterIndex)"
-                          >
+                          <NButton size="small" text type="error" @click="removeMatter(agenda, matterIndex)">
                             删除
                           </NButton>
                         </div>
@@ -414,7 +440,7 @@ watch(() => props.visible, (val) => {
                                 v-model:value="matter.deadline"
                                 type="date"
                                 placeholder="选择截止时间"
-                                style="width: 100%;"
+                                style="width: 100%"
                               />
                             </NFormItem>
                           </NGi>
@@ -429,16 +455,13 @@ watch(() => props.visible, (val) => {
                         </NFormItem>
                         <NFormItem label="负责人">
                           <div class="person-list">
-                            <div
-                              v-for="(person, pIndex) in matter.personList"
-                              :key="pIndex"
-                              class="person-item small"
-                            >
+                            <div v-for="(person, pIndex) in matter.personList" :key="pIndex" class="person-item small">
                               <span>{{ person.name || person.nickName || person.userName || person.user?.name }}</span>
                               <NIcon
                                 :component="CloseOutline"
                                 class="remove-icon"
-                                @click="handleRemoveMatterPerson(agendaIndex, matterIndex, pIndex)" aria-hidden="true"
+                                aria-hidden="true"
+                                @click="handleRemoveMatterPerson(agendaIndex, matterIndex, pIndex)"
                               />
                             </div>
                             <NButton size="small" quaternary @click="handleAddMatterPerson(agendaIndex, matterIndex)">
@@ -449,18 +472,15 @@ watch(() => props.visible, (val) => {
                         </NFormItem>
                         <NFormItem label="关联任务">
                           <div class="task-list">
-                            <div
-                              v-for="(task, tIndex) in matter.sysDataList"
-                              :key="tIndex"
-                              class="task-item"
-                            >
+                            <div v-for="(task, tIndex) in matter.sysDataList" :key="tIndex" class="task-item">
                               <NIcon :component="LinkOutline" class="task-icon" aria-hidden="true" />
                               <span class="task-name">{{ task.dataName }}</span>
                               <NTag size="small" type="info">{{ task.dataSources }}</NTag>
                               <NIcon
                                 :component="TrashOutline"
                                 class="remove-icon"
-                                @click="handleRemoveTask(agendaIndex, matterIndex, tIndex)" aria-hidden="true"
+                                aria-hidden="true"
+                                @click="handleRemoveTask(agendaIndex, matterIndex, tIndex)"
                               />
                             </div>
                             <NButton size="small" quaternary @click="handleAddTask(agendaIndex, matterIndex)">
@@ -496,17 +516,10 @@ watch(() => props.visible, (val) => {
   </NModal>
 
   <!-- 用户选择器 -->
-  <UserSelector
-    ref="userSelectorRef"
-    :limit="0"
-    @confirm="handleUserSelectorConfirm"
-  />
+  <UserSelector ref="userSelectorRef" :limit="0" @confirm="handleUserSelectorConfirm" />
 
   <!-- 任务选择器 -->
-  <TaskSelector
-    v-model:visible="taskSelectorVisible"
-    @ok="handleTaskSelectorConfirm"
-  />
+  <TaskSelector v-model:visible="taskSelectorVisible" @ok="handleTaskSelectorConfirm" />
 </template>
 
 <style scoped lang="scss">

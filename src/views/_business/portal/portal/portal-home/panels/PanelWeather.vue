@@ -3,32 +3,26 @@
  * 天气面板组件
  * 实时天气展示
  * j前端参考: weather.vue
- * 
+ *
  * 功能说明：
  * 1. 显示当前城市天气信息
  * 2. 温度、体感温度、湿度、风力等详细信息
  * 3. 空气质量指数（AQI）展示
  * 4. 支持城市切换
  * 5. 实时更新时间显示
- * 
+ *
  * 性能优化：
  * - 使用 shallowRef 优化天气数据响应式
  * - 天气图标映射缓存
  * - 防抖刷新（避免频繁请求）
  * - 本地缓存城市选择
  */
-import { ref, computed, onMounted, onBeforeUnmount, shallowRef } from 'vue';
-import { NIcon, NSpin, NEmpty, NButton, NModal, NInput, NInputGroup } from 'naive-ui';
-
-import {
-  RefreshOutline,
-  EyeOutline,
-  SpeedometerOutline,
-  WaterOutline
-} from '@vicons/ionicons5';;;
-import PanelContainer from '../../components/PanelContainer.vue';
-import type { WeatherInfo } from '@/types/api/portal-panel-enhanced';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
+import { NButton, NEmpty, NIcon, NInput, NInputGroup, NModal, NSpin } from 'naive-ui';
+import { EyeOutline, RefreshOutline, SpeedometerOutline, WaterOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
+import type { WeatherInfo } from '@/types/api/portal-panel-enhanced';
+import PanelContainer from '../../components/PanelContainer.vue';
 
 // ========== Props & Emits ==========
 
@@ -70,41 +64,41 @@ function getWeatherIcon(weather: string) {
   // 天气图标映射（按关键词匹配）
   const iconMap: Record<string, any> = {
     // 晴
-    '晴': SunnyOutline,
-    'sunny': SunnyOutline,
+    晴: SunnyOutline,
+    sunny: SunnyOutline,
     // 多云/阴
-    '多云': CloudOutline,
-    '阴': CloudOutline,
-    'cloudy': CloudOutline,
-    'partly_cloudy': CloudOutline,
+    多云: CloudOutline,
+    阴: CloudOutline,
+    cloudy: CloudOutline,
+    partly_cloudy: CloudOutline,
     // 雨
-    '雨': RainyOutline,
-    'rainy': RainyOutline,
-    '小雨': RainyOutline,
-    '中雨': RainyOutline,
-    '大雨': RainyOutline,
-    '暴雨': RainyOutline,
-    '雷雨': ThunderstormOutline,
+    雨: RainyOutline,
+    rainy: RainyOutline,
+    小雨: RainyOutline,
+    中雨: RainyOutline,
+    大雨: RainyOutline,
+    暴雨: RainyOutline,
+    雷雨: ThunderstormOutline,
     // 雪
-    '雪': SnowOutline,
-    'snow': SnowOutline,
-    '小雪': SnowOutline,
-    '中雪': SnowOutline,
-    '大雪': SnowOutline,
+    雪: SnowOutline,
+    snow: SnowOutline,
+    小雪: SnowOutline,
+    中雪: SnowOutline,
+    大雪: SnowOutline,
     // 雾霾
-    '雾': CloudOutline,
-    '霾': CloudOutline,
-    'fog': CloudOutline,
-    'haze': CloudOutline
+    雾: CloudOutline,
+    霾: CloudOutline,
+    fog: CloudOutline,
+    haze: CloudOutline
   };
-  
+
   // 遍历映射表查找匹配
   for (const [key, icon] of Object.entries(iconMap)) {
     if (weather.includes(key)) {
       return icon;
     }
   }
-  
+
   // 默认返回多云图标
   return CloudOutline;
 }
@@ -140,7 +134,7 @@ function getWeatherBg(weather: string): string {
  */
 function getAqiColor(aqi: number | undefined): string {
   if (!aqi) return '#909399';
-  if (aqi <= 50) return '#18a058';  // 优 - 绿色
+  if (aqi <= 50) return '#18a058'; // 优 - 绿色
   if (aqi <= 100) return '#f0a020'; // 良 - 黄色
   if (aqi <= 150) return '#f0a020'; // 轻度污染 - 黄色
   if (aqi <= 200) return '#f0a020'; // 中度污染 - 橙色
@@ -178,14 +172,14 @@ function getWeekText(): string {
 async function loadWeather(city?: string) {
   loading.value = true;
   error.value = null;
-  
+
   try {
     // 获取要查询的城市（优先使用传入的城市名）
     const queryCity = city || currentCity.value;
-    
+
     // 调用天气API
     const res = await fetchWeatherByCity(queryCity);
-    
+
     if (res.code === 0 || res.code === '0') {
       weatherData.value = {
         ...res.data,
@@ -200,7 +194,7 @@ async function loadWeather(city?: string) {
         airLevel: res.data.airLevel || '未知',
         updateTime: res.data.updateTime || new Date().toLocaleTimeString(getLocale())
       };
-      
+
       // 更新当前城市
       if (city) {
         currentCity.value = city;
@@ -257,19 +251,14 @@ onMounted(() => {
   if (savedCity) {
     currentCity.value = savedCity;
   }
-  
+
   // 加载天气
   loadWeather();
 });
 </script>
 
 <template>
-  <PanelContainer 
-    title="天气" 
-    icon="i-carbon-cloud" 
-    :loading="loading" 
-    @refresh="handleRefresh"
-  >
+  <PanelContainer title="天气" icon="i-carbon-cloud" :loading="loading" @refresh="handleRefresh">
     <!-- 加载状态 -->
     <div v-if="loading && !weatherData" class="weather-loading">
       <NSpin size="large" />
@@ -279,41 +268,35 @@ onMounted(() => {
     <!-- 错误状态 -->
     <NEmpty v-else-if="error && !weatherData" :description="error">
       <template #extra>
-        <NButton size="small" type="primary" @click="handleRefresh">
-          重试
-        </NButton>
+        <NButton size="small" type="primary" @click="handleRefresh">重试</NButton>
       </template>
     </NEmpty>
 
     <!-- 天气内容 -->
-    <div 
-      v-else-if="weatherData" 
-      class="weather-panel" 
-      :style="{ background: getWeatherBg(weatherData.wea) }"
-    >
+    <div v-else-if="weatherData" class="weather-panel" :style="{ background: getWeatherBg(weatherData.wea) }">
       <!-- 主天气信息 -->
       <div class="weather-main">
         <!-- 城市切换按钮 -->
         <button class="city-selector" @click="openCityModal">
           <span>{{ weatherData.city }}</span>
         </button>
-        
+
         <!-- 天气图标 -->
         <div class="weather-icon">
           <NIcon :size="56" color="#fff" aria-hidden="true">
             <component :is="getWeatherIcon(weatherData.wea)" />
           </NIcon>
         </div>
-        
+
         <!-- 温度 -->
         <div class="weather-temp">
           <span class="temperature">{{ weatherData.tem }}</span>
           <span class="unit">°C</span>
         </div>
-        
+
         <!-- 天气描述 -->
         <div class="weather-desc">{{ weatherData.wea }}</div>
-        
+
         <!-- 日期星期 -->
         <div class="weather-datetime">
           <span>{{ weatherData.date }}</span>
@@ -331,7 +314,7 @@ onMounted(() => {
             <span class="detail-value">{{ weatherData.tem }}°</span>
           </div>
         </div>
-        
+
         <!-- 湿度 -->
         <div class="detail-item">
           <NIcon aria-hidden="true"><WaterOutline /></NIcon>
@@ -340,7 +323,7 @@ onMounted(() => {
             <span class="detail-value">{{ weatherData.humidity || 0 }}%</span>
           </div>
         </div>
-        
+
         <!-- 风力 -->
         <div class="detail-item">
           <NIcon aria-hidden="true"><SpeedometerOutline /></NIcon>
@@ -349,7 +332,7 @@ onMounted(() => {
             <span class="detail-value">{{ weatherData.win }} {{ weatherData.winSpeed }}</span>
           </div>
         </div>
-        
+
         <!-- 空气质量 -->
         <div class="detail-item">
           <NIcon aria-hidden="true"><EyeOutline /></NIcon>
@@ -370,17 +353,11 @@ onMounted(() => {
     </div>
 
     <!-- 城市选择弹窗 -->
-    <NModal
-      v-model:show="cityModalVisible"
-      preset="card"
-      title="选择城市"
-      style="width: 320px;"
-      :mask-closable="false"
-    >
+    <NModal v-model:show="cityModalVisible" preset="card" title="选择城市" style="width: 320px" :mask-closable="false">
       <div class="city-modal-content">
         <NInputGroup>
-          <NInput 
-            v-model:value="cityInput" 
+          <NInput
+            v-model:value="cityInput"
             placeholder="请输入城市名称，如：北京、上海、广州"
             @keyup.enter="confirmCity"
           />
@@ -429,7 +406,13 @@ onMounted(() => {
   border-radius: 12px;
   font-size: 12px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   backdrop-filter: blur(4px);
 }
 
@@ -543,11 +526,11 @@ onMounted(() => {
   .weather-panel {
     padding: 12px;
   }
-  
+
   .temperature {
     font-size: 44px;
   }
-  
+
   .weather-details {
     grid-template-columns: 1fr 1fr;
     gap: 8px;

@@ -2,21 +2,8 @@
 /**
  * SQL编辑器组件
  */
-import { ref, computed, watch } from 'vue';
-import { NInput, NButton, NSpace, NTooltip, NPopover, NIcon, useMessage } from 'naive-ui';
-
-
-defineOptions({
-  name: 'SqlEditor' });
-
-interface Props {
-  modelValue: string;
-  readonly?: boolean;
-  placeholder?: string;
-  minHeight?: string;
-  maxHeight?: string;
-  toolbarVisible?: boolean;
-}
+import { computed, ref, watch } from 'vue';
+import { NButton, NIcon, NInput, NPopover, NSpace, NTooltip, useMessage } from 'naive-ui';
 
 const props = withDefaults(defineProps<Props>(), {
   modelValue: '',
@@ -33,6 +20,20 @@ const emit = defineEmits<{
   (e: 'format'): void;
   (e: 'insert', text: string): void;
 }>();
+
+defineOptions({
+  name: 'SqlEditor'
+});
+
+interface Props {
+  modelValue: string;
+  readonly?: boolean;
+  placeholder?: string;
+  minHeight?: string;
+  maxHeight?: string;
+  toolbarVisible?: boolean;
+}
+
 const message = useMessage();
 const textareaRef = ref<HTMLTextAreaElement | null>(null);
 const templatePopoverRef = ref<InstanceType<typeof NPopover> | null>(null);
@@ -40,36 +41,135 @@ const localValue = ref(props.modelValue);
 
 /** SQL关键字 */
 const SQL_KEYWORDS = [
-  'SELECT', 'FROM', 'WHERE', 'AND', 'OR', 'NOT', 'IN', 'LIKE', 'BETWEEN',
-  'JOIN', 'LEFT', 'RIGHT', 'INNER', 'OUTER', 'FULL', 'CROSS', 'ON',
-  'GROUP', 'BY', 'HAVING', 'ORDER', 'ASC', 'DESC', 'LIMIT', 'OFFSET',
-  'INSERT', 'INTO', 'VALUES', 'UPDATE', 'SET', 'DELETE',
-  'CREATE', 'ALTER', 'DROP', 'TABLE', 'INDEX', 'VIEW', 'DATABASE', 'SCHEMA',
-  'PRIMARY', 'KEY', 'FOREIGN', 'REFERENCES', 'UNIQUE', 'CHECK', 'DEFAULT',
-  'NULL', 'NOT', 'AUTO_INCREMENT', 'SEQUENCE', 'CASCADE', 'RESTRICT',
-  'UNION', 'ALL', 'EXCEPT', 'INTERSECT',
-  'AS', 'DISTINCT', 'CASE', 'WHEN', 'THEN', 'ELSE', 'END',
-  'EXISTS', 'ANY', 'SOME', 'IS', 'TRUE', 'FALSE',
-  'COUNT', 'SUM', 'AVG', 'MIN', 'MAX', 'COALESCE', 'NULLIF',
-  'CAST', 'CONVERT', 'CONCAT', 'SUBSTRING', 'TRIM', 'UPPER', 'LOWER',
-  'DATE', 'TIME', 'DATETIME', 'TIMESTAMP', 'YEAR', 'MONTH', 'DAY', 'HOUR', 'MINUTE', 'SECOND',
-  'NOW', 'CURDATE', 'CURTIME', 'DATE_ADD', 'DATE_SUB', 'DATEDIFF', 'IFNULL', 'IF',
-  'BEGIN', 'COMMIT', 'ROLLBACK', 'TRANSACTION', 'SAVEPOINT',
-  'GRANT', 'REVOKE', 'TRUNCATE', 'SHOW', 'DESCRIBE', 'EXPLAIN'
+  'SELECT',
+  'FROM',
+  'WHERE',
+  'AND',
+  'OR',
+  'NOT',
+  'IN',
+  'LIKE',
+  'BETWEEN',
+  'JOIN',
+  'LEFT',
+  'RIGHT',
+  'INNER',
+  'OUTER',
+  'FULL',
+  'CROSS',
+  'ON',
+  'GROUP',
+  'BY',
+  'HAVING',
+  'ORDER',
+  'ASC',
+  'DESC',
+  'LIMIT',
+  'OFFSET',
+  'INSERT',
+  'INTO',
+  'VALUES',
+  'UPDATE',
+  'SET',
+  'DELETE',
+  'CREATE',
+  'ALTER',
+  'DROP',
+  'TABLE',
+  'INDEX',
+  'VIEW',
+  'DATABASE',
+  'SCHEMA',
+  'PRIMARY',
+  'KEY',
+  'FOREIGN',
+  'REFERENCES',
+  'UNIQUE',
+  'CHECK',
+  'DEFAULT',
+  'NULL',
+  'NOT',
+  'AUTO_INCREMENT',
+  'SEQUENCE',
+  'CASCADE',
+  'RESTRICT',
+  'UNION',
+  'ALL',
+  'EXCEPT',
+  'INTERSECT',
+  'AS',
+  'DISTINCT',
+  'CASE',
+  'WHEN',
+  'THEN',
+  'ELSE',
+  'END',
+  'EXISTS',
+  'ANY',
+  'SOME',
+  'IS',
+  'TRUE',
+  'FALSE',
+  'COUNT',
+  'SUM',
+  'AVG',
+  'MIN',
+  'MAX',
+  'COALESCE',
+  'NULLIF',
+  'CAST',
+  'CONVERT',
+  'CONCAT',
+  'SUBSTRING',
+  'TRIM',
+  'UPPER',
+  'LOWER',
+  'DATE',
+  'TIME',
+  'DATETIME',
+  'TIMESTAMP',
+  'YEAR',
+  'MONTH',
+  'DAY',
+  'HOUR',
+  'MINUTE',
+  'SECOND',
+  'NOW',
+  'CURDATE',
+  'CURTIME',
+  'DATE_ADD',
+  'DATE_SUB',
+  'DATEDIFF',
+  'IFNULL',
+  'IF',
+  'BEGIN',
+  'COMMIT',
+  'ROLLBACK',
+  'TRANSACTION',
+  'SAVEPOINT',
+  'GRANT',
+  'REVOKE',
+  'TRUNCATE',
+  'SHOW',
+  'DESCRIBE',
+  'EXPLAIN'
 ];
 
 /** 常用SQL模板 */
 const SQL_TEMPLATES = [
   { label: '查询所有', sql: 'SELECT * FROM table_name;' },
   { label: '分页查询', sql: 'SELECT * FROM table_name\nORDER BY id DESC\nLIMIT 20 OFFSET 0;' },
-  { label: '条件查询', sql: 'SELECT * FROM table_name\nWHERE column = \'value\';' },
-  { label: '模糊查询', sql: 'SELECT * FROM table_name\nWHERE column LIKE \'%keyword%\';' },
+  { label: '条件查询', sql: "SELECT * FROM table_name\nWHERE column = 'value';" },
+  { label: '模糊查询', sql: "SELECT * FROM table_name\nWHERE column LIKE '%keyword%';" },
   { label: '统计查询', sql: 'SELECT COUNT(*) AS total\nFROM table_name;' },
   { label: '关联查询', sql: 'SELECT a.*, b.*\nFROM table_a a\nLEFT JOIN table_b b ON a.id = b.a_id;' },
-  { label: '新增数据', sql: 'INSERT INTO table_name (column1, column2)\nVALUES (\'value1\', \'value2\');' },
-  { label: '更新数据', sql: 'UPDATE table_name\nSET column = \'new_value\'\nWHERE id = 1;' },
+  { label: '新增数据', sql: "INSERT INTO table_name (column1, column2)\nVALUES ('value1', 'value2');" },
+  { label: '更新数据', sql: "UPDATE table_name\nSET column = 'new_value'\nWHERE id = 1;" },
   { label: '删除数据', sql: 'DELETE FROM table_name\nWHERE id = 1;' },
-  { label: '创建表', sql: 'CREATE TABLE table_name (\n  id INT PRIMARY KEY AUTO_INCREMENT,\n  name VARCHAR(50) NOT NULL,\n  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP\n);' }
+  {
+    label: '创建表',
+    sql: 'CREATE TABLE table_name (\n  id INT PRIMARY KEY AUTO_INCREMENT,\n  name VARCHAR(50) NOT NULL,\n  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP\n);'
+  }
 ];
 
 /** 插入文本到光标位置 */
@@ -167,14 +267,17 @@ function handleClear() {
 }
 
 /** 监听外部值变化 */
-watch(() => props.modelValue, (newVal) => {
-  if (newVal !== localValue.value) {
-    localValue.value = newVal;
+watch(
+  () => props.modelValue,
+  newVal => {
+    if (newVal !== localValue.value) {
+      localValue.value = newVal;
+    }
   }
-});
+);
 
 /** 监听本地值变化 */
-watch(localValue, (newVal) => {
+watch(localValue, newVal => {
   emit('update:modelValue', newVal);
 });
 
@@ -269,8 +372,12 @@ defineExpose({
               v-for="template in SQL_TEMPLATES"
               :key="template.label"
               class="template-item"
+              role="button"
+              tabindex="0"
               @click="insertText(template.sql)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               {{ template.label }}
             </div>
           </div>
@@ -306,15 +413,9 @@ defineExpose({
 
     <!-- 状态栏 -->
     <div class="editor-status">
-      <span class="status-info">
-        {{ localValue.length }} 字符
-      </span>
-      <span class="status-info">
-        {{ localValue.split('\n').length }} 行
-      </span>
-      <span v-if="!readonly" class="status-tip">
-        Ctrl+Enter 执行 | Ctrl+L 格式化
-      </span>
+      <span class="status-info">{{ localValue.length }} 字符</span>
+      <span class="status-info">{{ localValue.split('\n').length }} 行</span>
+      <span v-if="!readonly" class="status-tip">Ctrl+Enter 执行 | Ctrl+L 格式化</span>
     </div>
   </div>
 </template>

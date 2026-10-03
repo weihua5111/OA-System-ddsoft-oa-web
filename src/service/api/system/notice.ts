@@ -1,4 +1,4 @@
-﻿import { request } from '@/service/request';
+import { request } from '@/service/request';
 
 /** 获取通知公告列表 */
 export function fetchGetNoticeList(params?: Api.System.NoticeSearchParams) {

@@ -5,7 +5,7 @@
  * 20260922-chenweihua
  */
 
-import { uploadFile, type FileInfo } from '@/service/api/system/personal-setting';
+import { type FileInfo, uploadFile } from '@/service/api/system/personal-setting';
 import { resolveImStaticUrl } from '@/views/_business/im/im/utils/media-url';
 import { readImageSrc } from './read';
 

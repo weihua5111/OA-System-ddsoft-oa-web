@@ -2,10 +2,9 @@
  * Database Sql Index SQL执行器页面测试
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/database', () => ({
   fetchEnabledConnections: vi.fn(),
@@ -17,34 +16,50 @@ vi.mock('@/service/api/database', () => ({
   fetchExportExcel: vi.fn(),
   fetchExportCsv: vi.fn(),
   fetchSqlLogHistory: vi.fn(),
-  fetchClearSqlHistory: vi.fn(),
+  fetchClearSqlHistory: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/database/sql', name: 'databasesql', component: { template: '<div>Sql</div>' } },
+  { path: '/database/sql', name: 'databasesql', component: { template: '<div>Sql</div>' } }
 ];
 
 const mockConnections = [
-  { id: '1', name: 'MySQL测试库', type: 'mysql', host: 'localhost', port: 3306, database: 'test_db', status: 'connected' },
-  { id: '2', name: 'PostgreSQL生产库', type: 'postgresql', host: '192.168.1.100', port: 5432, database: 'prod_db', status: 'disconnected' },
+  {
+    id: '1',
+    name: 'MySQL测试库',
+    type: 'mysql',
+    host: 'localhost',
+    port: 3306,
+    database: 'test_db',
+    status: 'connected'
+  },
+  {
+    id: '2',
+    name: 'PostgreSQL生产库',
+    type: 'postgresql',
+    host: '192.168.1.100',
+    port: 5432,
+    database: 'prod_db',
+    status: 'disconnected'
+  }
 ];
 
 const mockTableList = [
   { name: 'users', rows: 1000, comment: '用户表' },
-  { name: 'orders', rows: 5000, comment: '订单表' },
+  { name: 'orders', rows: 5000, comment: '订单表' }
 ];
 
 const mockHistoryList = [
   { sql: 'SELECT * FROM users', status: 'success', executionTime: 50 },
-  { sql: 'SELECT * FROM orders', status: 'error', executionTime: 100 },
+  { sql: 'SELECT * FROM orders', status: 'error', executionTime: 100 }
 ];
 
 const mockQueryResult = {
   columns: ['id', 'name', 'email'],
   rows: [
     { id: 1, name: '用户1', email: 'user1@example.com' },
-    { id: 2, name: '用户2', email: 'user2@example.com' },
+    { id: 2, name: '用户2', email: 'user2@example.com' }
   ],
   total: 2
 };
@@ -111,7 +126,10 @@ describe('Database Sql - 表操作测试', () => {
 
   it('应正确加载表结构', async () => {
     const { fetchTableStructure } = await import('@/service/api/database');
-    const mockStructure = { tableName: 'users', columns: [{ columnName: 'id', columnType: 'int', isPrimaryKey: true }] };
+    const mockStructure = {
+      tableName: 'users',
+      columns: [{ columnName: 'id', columnType: 'int', isPrimaryKey: true }]
+    };
     (fetchTableStructure as ReturnType<typeof vi.fn>).mockResolvedValue(mockStructure);
     const result = await fetchTableStructure({ connectionId: '1', tableName: 'users' });
     expect(result.tableName).toBe('users');
@@ -181,7 +199,7 @@ describe('Database Sql - 数据显示测试', () => {
   });
 
   it('应正确显示查询结果状态', () => {
-    const getStatusType = (status: string) => status === 'success' ? 'success' : 'error';
+    const getStatusType = (status: string) => (status === 'success' ? 'success' : 'error');
     expect(getStatusType('success')).toBe('success');
     expect(getStatusType('error')).toBe('error');
   });

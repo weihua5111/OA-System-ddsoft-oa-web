@@ -2,8 +2,8 @@
  * 定时任务调度测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/monitor', () => ({
@@ -13,19 +13,46 @@ vi.mock('@/service/api/monitor', () => ({
   fetchSchedulerUpdate: vi.fn(),
   fetchSchedulerDelete: vi.fn(),
   fetchSchedulerTrigger: vi.fn(),
-  fetchSchedulerLogs: vi.fn(),
+  fetchSchedulerLogs: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/monitor/scheduler', name: 'schedulers', component: { template: '<div>Scheduler</div>' } },
+  { path: '/monitor/scheduler', name: 'schedulers', component: { template: '<div>Scheduler</div>' } }
 ];
 
-const mockSchedulerList = createPaginatedResponse([
-  { id: 1, jobName: '数据备份', jobGroup: 'system', cron: '0 0 2 * * ?', status: 1, triggerType: 'CRON', nextTime: '2024-01-16 02:00:00' },
-  { id: 2, jobName: '报表生成', jobGroup: 'report', cron: '0 0 8 * * ?', status: 1, triggerType: 'CRON', nextTime: '2024-01-16 08:00:00' },
-  { id: 3, jobName: '缓存清理', jobGroup: 'system', cron: '0 0/30 * * * ?', status: 0, triggerType: 'CRON', nextTime: null },
-], 3);
+const mockSchedulerList = createPaginatedResponse(
+  [
+    {
+      id: 1,
+      jobName: '数据备份',
+      jobGroup: 'system',
+      cron: '0 0 2 * * ?',
+      status: 1,
+      triggerType: 'CRON',
+      nextTime: '2024-01-16 02:00:00'
+    },
+    {
+      id: 2,
+      jobName: '报表生成',
+      jobGroup: 'report',
+      cron: '0 0 8 * * ?',
+      status: 1,
+      triggerType: 'CRON',
+      nextTime: '2024-01-16 08:00:00'
+    },
+    {
+      id: 3,
+      jobName: '缓存清理',
+      jobGroup: 'system',
+      cron: '0 0/30 * * * ?',
+      status: 0,
+      triggerType: 'CRON',
+      nextTime: null
+    }
+  ],
+  3
+);
 
 const mockSchedulerDetail = {
   code: 200,
@@ -39,8 +66,8 @@ const mockSchedulerDetail = {
     triggerType: 'CRON',
     description: '每天凌晨2点执行数据备份',
     misfireStrategy: 'FIRE_ONCE_NOW',
-    concurrent: true,
-  },
+    concurrent: true
+  }
 };
 
 describe('定时任务调度 - 页面加载', () => {
@@ -74,7 +101,9 @@ describe('定时任务调度 - 页面加载', () => {
 });
 
 describe('定时任务调度 - 数据请求', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('应正确创建任务', async () => {
     const { fetchSchedulerCreate } = await import('@/service/api/monitor');

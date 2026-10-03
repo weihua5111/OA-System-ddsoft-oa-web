@@ -2,7 +2,7 @@
 /**
  * 网格设计器主体组件
  * 支持拖拽和调整大小的网格布局
- * 
+ *
  * 功能说明：
  * 1. 网格布局展示
  * 2. 拖拽移动
@@ -10,9 +10,8 @@
  * 4. 组件渲染
  * 5. 拖拽放置
  */
-import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue';
-import { NIcon, NButton, NSpin } from 'naive-ui';
-
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { NButton, NIcon, NSpin } from 'naive-ui';
 import type { GridItemConfig } from '../types';
 
 interface Props {
@@ -74,7 +73,7 @@ const componentMap: Record<string, unknown> = {
   TaskPanel: () => import('../../panels/TaskPanel.vue').then(m => m.default),
   ProjectPanel: () => import('../../panels/ProjectPanel.vue').then(m => m.default),
   CalendarPanel: () => import('../../panels/CalendarPanel.vue').then(m => m.default),
-  
+
   // 原有组件
   BusinessPanel: () => import('../../panels/BusinessPanel.vue').then(m => m.default),
   CommentPanel: () => import('../../panels/CommentPanel.vue').then(m => m.default),
@@ -88,13 +87,13 @@ const componentMap: Record<string, unknown> = {
   TablePanel: () => import('../../panels/TablePanel.vue').then(m => m.default),
   CarouselPanel: () => import('../../panels/CarouselPanel.vue').then(m => m.default),
   FliePanel: () => import('../../panels/FliePanel.vue').then(m => m.default),
-  
+
   // 高级组件
   DataCenterPanel: () => import('../../panels/DataCenterPanel.vue').then(m => m.default),
   WorkGroupPanel: () => import('../../panels/WorkGroupPanel.vue').then(m => m.default),
   LearningPanel: () => import('../../panels/LearningPanel.vue').then(m => m.default),
   TaskDataPanel: () => import('../../panels/TaskDataPanel.vue').then(m => m.default),
-  KeyTaskPanel: () => import('../../panels/KeyTaskPanel.vue').then(m => m.default),
+  KeyTaskPanel: () => import('../../panels/KeyTaskPanel.vue').then(m => m.default)
 };
 
 /** 已加载的组件缓存 */
@@ -106,7 +105,7 @@ function getItemStyle(item: GridItemConfig) {
   const y = item.y * props.rowHeight;
   const w = item.w * colWidth.value;
   const h = item.h * props.rowHeight;
-  
+
   return {
     position: 'absolute' as const,
     left: `${x}px`,
@@ -138,16 +137,16 @@ function handleItemClick(item: GridItemConfig, index: number) {
 /** 拖拽开始 */
 function handleDragStart(index: number, event: MouseEvent) {
   if (!props.draggable) return;
-  
+
   const item = props.layout[index];
   if (item.static || item.locked) return;
-  
+
   isDragging.value = true;
   draggingIndex.value = index;
   selectedIndex.value = index;
   dragStartPos.value = { x: event.clientX, y: event.clientY };
   dragStartItemPos.value = { x: item.x, y: item.y };
-  
+
   document.addEventListener('mousemove', handleDragMove);
   document.addEventListener('mouseup', handleDragEnd);
 }
@@ -155,18 +154,18 @@ function handleDragStart(index: number, event: MouseEvent) {
 /** 拖拽移动 */
 function handleDragMove(event: MouseEvent) {
   if (!isDragging.value || draggingIndex.value === null) return;
-  
+
   const deltaX = event.clientX - dragStartPos.value.x;
   const deltaY = event.clientY - dragStartPos.value.y;
-  
+
   const item = props.layout[draggingIndex.value];
   const newX = Math.max(0, Math.round((item.x * colWidth.value + deltaX) / colWidth.value));
   const newY = Math.max(0, Math.round((item.y * props.rowHeight + deltaY) / props.rowHeight));
-  
+
   // 边界检查
   const maxX = props.colNum - item.w;
   const clampedX = Math.min(newX, maxX);
-  
+
   const newLayout = [...props.layout];
   newLayout[draggingIndex.value] = { ...item, x: clampedX, y: newY };
   emit('update:layout', newLayout);
@@ -184,16 +183,16 @@ function handleDragEnd() {
 /** 调整大小开始 */
 function handleResizeStart(index: number, event: MouseEvent) {
   if (!props.resizable) return;
-  
+
   const item = props.layout[index];
   if (item.static || item.locked) return;
-  
+
   isResizing.value = true;
   resizingIndex.value = index;
   selectedIndex.value = index;
   dragStartPos.value = { x: event.clientX, y: event.clientY };
   dragStartItemPos.value = { x: item.w, y: item.h };
-  
+
   document.addEventListener('mousemove', handleResizeMove);
   document.addEventListener('mouseup', handleResizeEnd);
 }
@@ -201,27 +200,27 @@ function handleResizeStart(index: number, event: MouseEvent) {
 /** 调整大小移动 */
 function handleResizeMove(event: MouseEvent) {
   if (!isResizing.value || resizingIndex.value === null) return;
-  
+
   const deltaX = event.clientX - dragStartPos.value.x;
   const deltaY = event.clientY - dragStartPos.value.y;
-  
+
   const item = props.layout[resizingIndex.value];
   const newW = Math.max(1, item.w + Math.round(deltaX / colWidth.value));
   const newH = Math.max(1, item.h + Math.round(deltaY / props.rowHeight));
-  
+
   // 边界检查
   const maxW = props.colNum - item.x;
   const clampedW = Math.min(newW, maxW);
-  
+
   // 应用约束
   const minW = item.minW || 1;
   const maxWItem = item.maxW || props.colNum;
   const minH = item.minH || 1;
   const maxHItem = item.maxH || 50;
-  
+
   const finalW = Math.max(minW, Math.min(clampedW, maxWItem));
   const finalH = Math.max(minH, Math.min(newH, maxHItem));
-  
+
   const newLayout = [...props.layout];
   newLayout[resizingIndex.value] = { ...item, w: finalW, h: finalH };
   emit('update:layout', newLayout);
@@ -246,9 +245,9 @@ function updateContainerWidth() {
 /** 处理外部拖放 */
 function handleDrop(event: DragEvent) {
   event.preventDefault();
-  
+
   if (!event.dataTransfer) return;
-  
+
   try {
     const data = event.dataTransfer.getData('application/json');
     if (data) {
@@ -283,9 +282,13 @@ onUnmounted(() => {
 });
 
 /** 监听布局变化 */
-watch(() => props.layout, () => {
-  nextTick(updateContainerWidth);
-}, { deep: true });
+watch(
+  () => props.layout,
+  () => {
+    nextTick(updateContainerWidth);
+  },
+  { deep: true }
+);
 
 /** 暴露方法 */
 defineExpose({
@@ -294,7 +297,7 @@ defineExpose({
 </script>
 
 <template>
-  <div 
+  <div
     ref="containerRef"
     class="grid-design-body"
     :class="{ 'is-dragging': isDragging, 'is-resizing': isResizing }"
@@ -302,26 +305,18 @@ defineExpose({
     @dragover="handleDragOver"
   >
     <NSpin :show="loading" description="加载中...">
-      <div 
-        class="grid-container" 
-        :style="{ height: `${containerHeight}px` }"
-      >
+      <div class="grid-container" :style="{ height: `${containerHeight}px` }">
         <!-- 网格辅助线（可选） -->
         <div class="grid-lines">
-          <div 
-            v-for="i in colNum" 
-            :key="'line-' + i" 
-            class="grid-line-v"
-            :style="{ left: `${i * colWidth}px` }"
-          />
+          <div v-for="i in colNum" :key="'line-' + i" class="grid-line-v" :style="{ left: `${i * colWidth}px` }" />
         </div>
-        
+
         <!-- 网格项 -->
         <div
           v-for="(item, index) in layout"
           :key="item.i"
           class="grid-item"
-          :class="{ 
+          :class="{
             'is-dragging': draggingIndex === index,
             'is-resizing': resizingIndex === index,
             'is-static': item.static,
@@ -329,9 +324,13 @@ defineExpose({
             'is-selected': selectedIndex === index
           }"
           :style="getItemStyle(item)"
+          role="button"
+          tabindex="0"
           @mousedown="handleDragStart(index, $event)"
           @click="handleItemClick(item, index)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <!-- 删除按钮 -->
           <NButton
             v-if="!item.static && !item.locked"
@@ -345,20 +344,14 @@ defineExpose({
               <NIcon :component="CloseOutline" aria-hidden="true" />
             </template>
           </NButton>
-          
+
           <!-- 锁定按钮 -->
-          <NButton
-            v-if="item.locked"
-            text
-            circle
-            size="small"
-            class="lock-btn"
-          >
+          <NButton v-if="item.locked" text circle size="small" class="lock-btn">
             <template #icon>
               <NIcon :component="LockClosedOutline" aria-hidden="true" />
             </template>
           </NButton>
-          
+
           <!-- 组件内容 -->
           <div class="grid-item-content">
             <div class="placeholder-component">
@@ -366,21 +359,18 @@ defineExpose({
               <span class="component-name">{{ item.component }}</span>
             </div>
           </div>
-          
+
           <!-- 拖拽手柄 -->
-          <div 
-            v-if="draggable && !item.static && !item.locked" 
-            class="drag-handle"
-          ></div>
-          
+          <div v-if="draggable && !item.static && !item.locked" class="drag-handle"></div>
+
           <!-- 调整大小手柄 -->
-          <div 
-            v-if="resizable && !item.static && !item.locked" 
+          <div
+            v-if="resizable && !item.static && !item.locked"
             class="resize-handle"
             @mousedown.stop="handleResizeStart(index, $event)"
           ></div>
         </div>
-        
+
         <!-- 空状态 -->
         <div v-if="layout.length === 0 && !loading" class="empty-state">
           <p>暂无组件</p>

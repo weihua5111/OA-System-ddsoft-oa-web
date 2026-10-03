@@ -2,8 +2,8 @@
  * useTabStore 单元测试
  * 测试标签页状态管理
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { setActivePinia, createPinia } from 'pinia';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useTabStore } from '@/store/modules/tab';
 
 // Mock vue-router
@@ -17,38 +17,38 @@ vi.mock('vue-router', () => ({
         path: '/',
         meta: {},
         params: {},
-        query: {},
-      },
-    },
-  }),
+        query: {}
+      }
+    }
+  })
 }));
 
 // Mock @vueuse/core
 vi.mock('@vueuse/core', () => ({
-  useEventListener: vi.fn(() => vi.fn()),
+  useEventListener: vi.fn(() => vi.fn())
 }));
 
 // Mock @/store/modules/route
 vi.mock('@/store/modules/route', () => ({
   useRouteStore: vi.fn(() => ({
     routeHome: 'home',
-    resetRouteCache: vi.fn(),
-  })),
+    resetRouteCache: vi.fn()
+  }))
 }));
 
 // Mock @/store/modules/theme
 vi.mock('@/store/modules/theme', () => ({
   useThemeStore: vi.fn(() => ({
-    tab: { cache: true },
-  })),
+    tab: { cache: true }
+  }))
 }));
 
 // Mock @/hooks/common/router
 vi.mock('@/hooks/common/router', () => ({
   useRouterPush: vi.fn(() => ({
     routerPush: vi.fn().mockResolvedValue(false),
-    routerPushByKey: vi.fn().mockResolvedValue(false),
-  })),
+    routerPushByKey: vi.fn().mockResolvedValue(false)
+  }))
 }));
 
 // Mock @/utils/storage
@@ -56,8 +56,8 @@ vi.mock('@/utils/storage', () => ({
   localStg: {
     get: vi.fn(() => null),
     set: vi.fn(),
-    remove: vi.fn(),
-  },
+    remove: vi.fn()
+  }
 }));
 
 // Mock tab shared utilities
@@ -67,24 +67,24 @@ vi.mock('@/store/modules/tab/shared', () => ({
     label: 'Home',
     routeKey: 'home',
     routePath: '/',
-    fullPath: '/',
+    fullPath: '/'
   })),
-  getAllTabs: vi.fn((tabs, homeTab) => homeTab ? [homeTab, ...tabs] : []),
+  getAllTabs: vi.fn((tabs, homeTab) => (homeTab ? [homeTab, ...tabs] : [])),
   getTabByRoute: vi.fn(() => ({
     id: '/test',
     label: 'Test',
     routeKey: 'test',
     routePath: '/test',
-    fullPath: '/test',
+    fullPath: '/test'
   })),
   getTabIdByRoute: vi.fn(() => '/test'),
   getFixedTabIds: vi.fn(() => []),
   isTabInTabs: vi.fn(() => false),
   filterTabsByIds: vi.fn((ids, tabs) => tabs.filter(t => !ids.includes(t.id))),
   findTabByRouteName: vi.fn(() => null),
-  updateTabsByI18nKey: vi.fn((tabs) => tabs),
-  updateTabByI18nKey: vi.fn((tab) => tab),
-  reorderFixedTabs: vi.fn(),
+  updateTabsByI18nKey: vi.fn(tabs => tabs),
+  updateTabByI18nKey: vi.fn(tab => tab),
+  reorderFixedTabs: vi.fn()
 }));
 
 describe('useTabStore', () => {
@@ -130,7 +130,7 @@ describe('useTabStore', () => {
         name: 'test',
         path: '/test',
         fullPath: '/test',
-        meta: { title: 'Test' },
+        meta: { title: 'Test' }
       };
 
       store.addTab(route);
@@ -146,7 +146,7 @@ describe('useTabStore', () => {
         name: 'test',
         path: '/test',
         fullPath: '/test',
-        meta: { title: 'Test' },
+        meta: { title: 'Test' }
       };
 
       store.addTab(route);

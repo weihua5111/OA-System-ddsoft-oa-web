@@ -1,15 +1,5 @@
-﻿<template>
-  <n-select
-    v-model:value="valueModel"
-    :options="categoryOptions"
-    :placeholder="placeholder"
-    :clearable="clearable"
-    :disabled="disabled"
-  />
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { getCategories } from '../api/designTemplate';
 import type { DesignTemplateCategory } from '../api/designTemplate';
 
@@ -23,7 +13,7 @@ const props = withDefaults(
   {
     placeholder: '请选择分类',
     clearable: true,
-    disabled: false,
+    disabled: false
   }
 );
 
@@ -34,9 +24,9 @@ const emit = defineEmits<{
 const categories = ref<DesignTemplateCategory[]>([]);
 
 const categoryOptions = computed(() => {
-  return categories.value.map((cat) => ({
+  return categories.value.map(cat => ({
     label: cat.categoryName,
-    value: cat.categoryCode,
+    value: cat.categoryCode
   }));
 });
 
@@ -44,7 +34,6 @@ const valueModel = computed({
   get: () => props.modelValue ?? '',
   set: (val: string) => emit('update:modelValue', val)
 });
-
 
 const loadCategories = async () => {
   try {
@@ -61,3 +50,13 @@ onMounted(() => {
   loadCategories();
 });
 </script>
+
+<template>
+  <NSelect
+    v-model:value="valueModel"
+    :options="categoryOptions"
+    :placeholder="placeholder"
+    :clearable="clearable"
+    :disabled="disabled"
+  />
+</template>

@@ -1,5 +1,5 @@
-﻿import { BaseFabricObject } from './EventTypeDefs'
-import type { Gradient, Pattern, Point, ImageFormat } from 'fabric'
+import type { Gradient, ImageFormat, Pattern, Point } from 'fabric';
+import type { BaseFabricObject } from './EventTypeDefs';
 
 interface NominalTag<T> {
   nominalTag?: T;
@@ -40,11 +40,10 @@ export type TBBox = {
 
 export type Percent = `${number}%`;
 
-
 export const enum SVGElementName {
   linearGradient = 'linearGradient',
   radialGradient = 'radialGradient',
-  stop = 'stop',
+  stop = 'stop'
 }
 
 export const enum SupportedSVGUnit {
@@ -53,7 +52,7 @@ export const enum SupportedSVGUnit {
   in = 'in',
   pt = 'pt',
   pc = 'pc',
-  em = 'em',
+  em = 'em'
 }
 
 export type TMat2D = [number, number, number, number, number, number];

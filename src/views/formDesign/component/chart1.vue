@@ -1,16 +1,58 @@
-﻿<template>
+<script setup lang="ts">
+import { NDivider, NIcon, NTooltip } from 'naive-ui';
+import { InformationCircleOutline } from '@vicons/ionicons5';
+
+const props = withDefaults(defineProps<Props>(), {
+  oneFieldData: () => ({}),
+  chartObj: () => ({}),
+  showValueType: () => [],
+  tags: () => []
+});
+
+defineOptions({ name: 'ChartIndicator' });
+
+interface Props {
+  oneFieldData: {
+    currentValue?: number | string;
+    accumulateValue?: number | string;
+    averageValue?: number | string;
+    yoyCurrentValue?: number | string;
+    qoqCurrentValue?: number | string;
+    yoyAccumulateValue?: number | string;
+    qoqAccumulateValue?: number | string;
+    yoyAverageValue?: number | string;
+    qoqAverageValue?: number | string;
+  };
+  chartObj: {
+    oneFieldName?: string;
+    oneUnit?: string;
+    firstPrompt?: string;
+    straight?: number | string;
+  };
+  showValueType: string[];
+  tags: string[];
+}
+
+const colorList = ['#ffe6e6', '#e8f9d9', '#ecf6ff', '#feeff8'];
+
+function hasValueType(type: string) {
+  return props.showValueType.includes(type);
+}
+</script>
+
+<template>
   <div>
     <div class="chart-header">
       <span class="header-title">{{ chartObj.oneFieldName }}</span>
-      <n-tooltip placement="right">
+      <NTooltip placement="right">
         <template #trigger>
-          <n-icon v-if="chartObj.firstPrompt" class="cursor-pointer" aria-hidden="true">
+          <NIcon v-if="chartObj.firstPrompt" class="cursor-pointer" aria-hidden="true">
             <NIcon aria-hidden="true"><InformationCircleOutline /></NIcon>
-          </n-icon>
+          </NIcon>
         </template>
         {{ chartObj.firstPrompt }}
-      </n-tooltip>
-      <span class="header-right" v-if="chartObj.oneUnit">单位：{{ chartObj.oneUnit }}</span>
+      </NTooltip>
+      <span v-if="chartObj.oneUnit" class="header-right">单位：{{ chartObj.oneUnit }}</span>
     </div>
     <div class="chart-content">
       <div class="chart-data">
@@ -27,18 +69,40 @@
           <div>平均值</div>
         </div>
 
-        <n-divider />
+        <NDivider />
 
         <div v-if="hasValueType('1')">
           <div v-if="oneFieldData.yoyCurrentValue && oneFieldData.yoyCurrentValue != 0">
             同比：
-            <span :style="{ color: oneFieldData.yoyCurrentValue > 0 ? (chartObj.straight == 2 ? '#ff4d4f' : '#52c41a') : (chartObj.straight == 2 ? '#52c41a' : '#ff4d4f') }">
+            <span
+              :style="{
+                color:
+                  oneFieldData.yoyCurrentValue > 0
+                    ? chartObj.straight == 2
+                      ? '#ff4d4f'
+                      : '#52c41a'
+                    : chartObj.straight == 2
+                      ? '#52c41a'
+                      : '#ff4d4f'
+              }"
+            >
               {{ oneFieldData.yoyCurrentValue }} %
             </span>
           </div>
           <div v-if="oneFieldData.qoqCurrentValue && oneFieldData.qoqCurrentValue != 0">
             环比：
-            <span :style="{ color: oneFieldData.qoqCurrentValue > 0 ? (chartObj.straight == 2 ? '#ff4d4f' : '#52c41a') : (chartObj.straight == 2 ? '#52c41a' : '#ff4d4f') }">
+            <span
+              :style="{
+                color:
+                  oneFieldData.qoqCurrentValue > 0
+                    ? chartObj.straight == 2
+                      ? '#ff4d4f'
+                      : '#52c41a'
+                    : chartObj.straight == 2
+                      ? '#52c41a'
+                      : '#ff4d4f'
+              }"
+            >
               {{ oneFieldData.qoqCurrentValue }} %
             </span>
           </div>
@@ -46,13 +110,35 @@
         <div v-if="hasValueType('2')">
           <div v-if="oneFieldData.yoyAccumulateValue && oneFieldData.yoyAccumulateValue != 0">
             同比：
-            <span :style="{ color: oneFieldData.yoyAccumulateValue > 0 ? (chartObj.straight == 2 ? '#ff4d4f' : '#52c41a') : (chartObj.straight == 2 ? '#52c41a' : '#ff4d4f') }">
+            <span
+              :style="{
+                color:
+                  oneFieldData.yoyAccumulateValue > 0
+                    ? chartObj.straight == 2
+                      ? '#ff4d4f'
+                      : '#52c41a'
+                    : chartObj.straight == 2
+                      ? '#52c41a'
+                      : '#ff4d4f'
+              }"
+            >
               {{ oneFieldData.yoyAccumulateValue }} %
             </span>
           </div>
           <div v-if="oneFieldData.qoqAccumulateValue && oneFieldData.qoqAccumulateValue != 0">
             环比：
-            <span :style="{ color: oneFieldData.qoqAccumulateValue > 0 ? (chartObj.straight == 2 ? '#ff4d4f' : '#52c41a') : (chartObj.straight == 2 ? '#52c41a' : '#ff4d4f') }">
+            <span
+              :style="{
+                color:
+                  oneFieldData.qoqAccumulateValue > 0
+                    ? chartObj.straight == 2
+                      ? '#ff4d4f'
+                      : '#52c41a'
+                    : chartObj.straight == 2
+                      ? '#52c41a'
+                      : '#ff4d4f'
+              }"
+            >
               {{ oneFieldData.qoqAccumulateValue }} %
             </span>
           </div>
@@ -60,70 +146,48 @@
         <div v-if="hasValueType('3')">
           <div v-if="oneFieldData.yoyAverageValue && oneFieldData.yoyAverageValue != 0">
             同比：
-            <span :style="{ color: oneFieldData.yoyAverageValue > 0 ? (chartObj.straight == 2 ? '#ff4d4f' : '#52c41a') : (chartObj.straight == 2 ? '#52c41a' : '#ff4d4f') }">
+            <span
+              :style="{
+                color:
+                  oneFieldData.yoyAverageValue > 0
+                    ? chartObj.straight == 2
+                      ? '#ff4d4f'
+                      : '#52c41a'
+                    : chartObj.straight == 2
+                      ? '#52c41a'
+                      : '#ff4d4f'
+              }"
+            >
               {{ oneFieldData.yoyAverageValue }} %
             </span>
           </div>
           <div v-if="oneFieldData.qoqAverageValue && oneFieldData.qoqAverageValue != 0">
             环比：
-            <span :style="{ color: oneFieldData.qoqAverageValue > 0 ? (chartObj.straight == 2 ? '#ff4d4f' : '#52c41a') : (chartObj.straight == 2 ? '#52c41a' : '#ff4d4f') }">
+            <span
+              :style="{
+                color:
+                  oneFieldData.qoqAverageValue > 0
+                    ? chartObj.straight == 2
+                      ? '#ff4d4f'
+                      : '#52c41a'
+                    : chartObj.straight == 2
+                      ? '#52c41a'
+                      : '#ff4d4f'
+              }"
+            >
               {{ oneFieldData.qoqAverageValue }} %
             </span>
           </div>
         </div>
       </div>
       <div style="margin-top: 16px; margin-left: 35px">
-        <span class="chart-label" v-for="(item, idx) in tags" :key="idx" :style="{ background: colorList[idx] }">{{ item }}</span>
+        <span v-for="(item, idx) in tags" :key="idx" class="chart-label" :style="{ background: colorList[idx] }">
+          {{ item }}
+        </span>
       </div>
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { NIcon, NTooltip, NDivider } from 'naive-ui';
-
-
-import {
-  InformationCircleOutline
-} from '@vicons/ionicons5';;
-
-defineOptions({ name: 'ChartIndicator' });
-
-interface Props {
-  oneFieldData: {
-    currentValue?: number | string
-    accumulateValue?: number | string
-    averageValue?: number | string
-    yoyCurrentValue?: number | string
-    qoqCurrentValue?: number | string
-    yoyAccumulateValue?: number | string
-    qoqAccumulateValue?: number | string
-    yoyAverageValue?: number | string
-    qoqAverageValue?: number | string
-  }
-  chartObj: {
-    oneFieldName?: string
-    oneUnit?: string
-    firstPrompt?: string
-    straight?: number | string
-  }
-  showValueType: string[]
-  tags: string[]
-}
-
-const props = withDefaults(defineProps<Props>(), {
-  oneFieldData: () => ({}),
-  chartObj: () => ({}),
-  showValueType: () => [],
-  tags: () => []
-})
-
-const colorList = ['#ffe6e6', '#e8f9d9', '#ecf6ff', '#feeff8']
-
-function hasValueType(type: string) {
-  return props.showValueType.includes(type)
-}
-</script>
 
 <style lang="scss" scoped>
 .chart-header {

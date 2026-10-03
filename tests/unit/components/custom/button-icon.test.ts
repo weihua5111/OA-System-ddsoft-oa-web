@@ -2,8 +2,10 @@
  * ButtonIcon 图标按钮组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import ButtonIcon from '@/components/custom/button-icon.vue';
 
 vi.mock('tailwind-merge', () => ({
   twMerge: vi.fn((...args: string[]) => args.filter(Boolean).join(' '))
@@ -29,8 +31,6 @@ vi.mock('naive-ui', () => ({
   }
 }));
 
-import ButtonIcon from '@/components/custom/button-icon.vue';
-
 describe('ButtonIcon', () => {
   let wrapper: VueWrapper<any>;
 
@@ -52,7 +52,9 @@ describe('ButtonIcon', () => {
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   describe('组件挂载', () => {
     it('应该正确挂载', () => {

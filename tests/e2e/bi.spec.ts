@@ -1,5 +1,5 @@
-import { test, expect } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS } from './utils/test-helpers';
+import { expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
 import { waitForLoadingSpinner } from './utils/wait-helpers';
 
 test.describe('BI 统计测试', () => {
@@ -43,13 +43,7 @@ test.describe('BI 统计测试', () => {
     await page.goto('/bi');
     await waitForLoadingSpinner(page);
 
-    const chartSelectors = [
-      '.n-chart',
-      '[class*="echarts"]',
-      'canvas',
-      '[class*="chart"]',
-      '.n-base-loading'
-    ];
+    const chartSelectors = ['.n-chart', '[class*="echarts"]', 'canvas', '[class*="chart"]', '.n-base-loading'];
 
     let chartFound = false;
     for (const selector of chartSelectors) {
@@ -78,7 +72,12 @@ test.describe('BI 统计测试', () => {
       await page.waitForTimeout(500);
 
       const presetOptions = page.locator('[class*="preset"], [class*="shortcut"]');
-      if (await presetOptions.first().isVisible({ timeout: 2000 }).catch(() => false)) {
+      if (
+        await presetOptions
+          .first()
+          .isVisible({ timeout: 2000 })
+          .catch(() => false)
+      ) {
         await presetOptions.first().click();
         await page.waitForTimeout(1000);
       }

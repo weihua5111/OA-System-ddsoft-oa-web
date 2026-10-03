@@ -2,24 +2,51 @@
 /**
  * 添加/编辑用户弹窗组件
  */
-import { ref, computed, watch, onMounted } from 'vue';
-import { NModal, NCard, NForm, NFormItem, NInput, NSelect, NInputNumber, NGrid, NGridItem, NButton, NSpace, NUpload, NAvatar, NDatePicker, NRadioGroup, NRadioButton, NCheckbox, NSwitch, NSpin, useMessage } from 'naive-ui';
+import { computed, onMounted, ref, watch } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NCheckbox,
+  NDatePicker,
+  NForm,
+  NFormItem,
+  NGrid,
+  NGridItem,
+  NInput,
+  NInputNumber,
+  NModal,
+  NRadioButton,
+  NRadioGroup,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NUpload,
+  useMessage
+} from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
-
-
-import { $t } from '@/locales';
 import {
   fetchCreateAddressBookUser,
-  fetchUpdateAddressBookUser,
   fetchGetDeptTree,
+  fetchGetPoliticalList,
+  fetchGetPostLevels,
   fetchGetUserPositions,
   fetchGetUserRoles,
-  fetchGetPostLevels,
   fetchGetUserTypes,
-  fetchGetPoliticalList
+  fetchUpdateAddressBookUser
 } from '@/service/api/address-book';
 import type { AddressBookUser } from '@/service/api/address-book';
+import { $t } from '@/locales';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'submitted'): void;
+  (e: 'cancel'): void;
+}>();
 
 defineOptions({ name: 'AddUserModal' });
 
@@ -29,14 +56,6 @@ interface Props {
   /** 用户数据（编辑时传入） */
   userData?: AddressBookUser | null;
 }
-
-const props = defineProps<Props>();
-
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  (e: 'submitted'): void;
-  (e: 'cancel'): void;
-}>();
 
 const message = useMessage();
 
@@ -50,7 +69,7 @@ const submitLoading = ref(false);
 const avatarLoading = ref(false);
 
 /** 是否为编辑模式 */
-const isEdit = computed(() => !!props.userData?.id || !!props.userData?.userId);
+const isEdit = computed(() => Boolean(props.userData?.id) || Boolean(props.userData?.userId));
 
 /** 部门选择器 */
 const deptSelectorVisible = ref(false);
@@ -109,14 +128,14 @@ const rules = {
     { required: true, message: '请输入手机号', trigger: 'blur' },
     { pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号', trigger: 'blur' }
   ],
-  email: [
-    { type: 'email', message: '请输入正确的邮箱', trigger: 'blur' }
-  ],
+  email: [{ type: 'email', message: '请输入正确的邮箱', trigger: 'blur' }],
   deptId: [{ required: true, message: '请选择部门', trigger: 'change' }]
 };
 
 /** 部门选项 */
-const deptOptions = ref<Array<{ value: number; label: string; children?: Array<{ value: number; label: string }> }>>([]);
+const deptOptions = ref<Array<{ value: number; label: string; children?: Array<{ value: number; label: string }> }>>(
+  []
+);
 
 /** 岗位选项 */
 const positionOptions = ref<Array<{ value: string; label: string }>>([]);
@@ -134,9 +153,7 @@ const politicalOptions = ref<Array<{ value: string; label: string }>>([]);
 const roleOptions = ref<Array<{ id: number; name: string }>>([]);
 
 /** 角色选项（用于NSelect） */
-const roleSelectOptions = computed(() =>
-  roleOptions.value.map(r => ({ value: r.id, label: r.name }))
-);
+const roleSelectOptions = computed(() => roleOptions.value.map(r => ({ value: r.id, label: r.name })));
 
 /** 加载选项数据 */
 async function loadOptions() {
@@ -360,19 +377,26 @@ function handleDeptSelect(depts: Array<{ id: number; name: string }>) {
 }
 
 /** 监听visible变化 */
-watch(() => props.visible, (newVal) => {
-  if (newVal) {
-    initFormData();
-    loadOptions();
+watch(
+  () => props.visible,
+  newVal => {
+    if (newVal) {
+      initFormData();
+      loadOptions();
+    }
   }
-});
+);
 
 /** 监听userData变化 */
-watch(() => props.userData, () => {
-  if (props.visible) {
-    initFormData();
-  }
-}, { deep: true });
+watch(
+  () => props.userData,
+  () => {
+    if (props.visible) {
+      initFormData();
+    }
+  },
+  { deep: true }
+);
 </script>
 
 <template>
@@ -388,13 +412,7 @@ watch(() => props.userData, () => {
     :content-style="{ overflow: 'auto' }"
     @update:show="(val: boolean) => emit('update:visible', val)"
   >
-    <NForm
-      ref="formRef"
-      :model="formData"
-      :rules="rules"
-      label-placement="top"
-      class="user-form"
-    >
+    <NForm ref="formRef" :model="formData" :rules="rules" label-placement="top" class="user-form">
       <NGrid :cols="3" :x-gap="16" :y-gap="16">
         <!-- 基本信息 -->
         <NGridItem :span="3">
@@ -498,12 +516,7 @@ watch(() => props.userData, () => {
 
         <NGridItem>
           <NFormItem label="岗位" path="post">
-            <NSelect
-              v-model:value="formData.post"
-              placeholder="请选择岗位"
-              :options="positionOptions"
-              clearable
-            />
+            <NSelect v-model:value="formData.post" placeholder="请选择岗位" :options="positionOptions" clearable />
           </NFormItem>
         </NGridItem>
 
@@ -654,7 +667,7 @@ watch(() => props.userData, () => {
         <NGridItem :span="3">
           <div class="avatar-upload-wrapper">
             <NUpload
-              :action="'/api/common/upload?direName=userAvatar'"
+              action="/api/common/upload?direName=userAvatar"
               :headers="{ Authorization: `Bearer ${window.localStorage?.getItem('token') || ''}` }"
               :show-file-list="false"
               :before-upload="beforeAvatarUpload"

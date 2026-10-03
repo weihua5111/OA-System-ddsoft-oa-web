@@ -1,9 +1,24 @@
-﻿<script setup lang="ts">
-import { reactive, ref, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NSwitch, NButton, NSpace, NSpin, NTabs, NTabPane, NAlert, NAvatar, NTag } from 'naive-ui';
-
-import { $t } from '@/locales';
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue';
+import {
+  NAlert,
+  NAvatar,
+  NButton,
+  NCard,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag
+} from 'naive-ui';
 import { fetchGetSystemConfig, fetchUpdateSystemConfig } from '@/service/api/system/personal-setting';
+import { $t } from '@/locales';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 
 defineOptions({
@@ -172,19 +187,23 @@ onMounted(() => {
               />
             </NFormItem>
             <NFormItem :label="$t('page.personalSetting.device.effectiveUsers')">
-              <div class="flex flex-wrap gap-8px mb-8px">
+              <div class="mb-8px flex flex-wrap gap-8px">
                 <div
                   v-for="(item, idx) in pcData.userList"
                   :key="idx"
-                  class="flex flex-col items-center gap-4px p-8px border border-radius-8px"
+                  class="border-radius-8px flex flex-col items-center gap-4px border p-8px"
                 >
                   <NAvatar :size="38" :src="'/api' + item.photo" round />
                   <span class="text-12px">{{ item.name || item.userName }}</span>
                 </div>
                 <div
-                  class="flex flex-col items-center justify-center gap-4px p-8px border border-dashed border-radius-8px cursor-pointer hover:border-primary w-60px"
+                  class="border-radius-8px w-60px flex flex-col cursor-pointer items-center justify-center gap-4px border border-dashed p-8px hover:border-primary"
+                  role="button"
+                  tabindex="0"
                   @click="openUserSelector('pc')"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <span class="i-ant-design-plus-circle-outlined text-20px text-gray" />
                   <span class="text-12px text-gray">{{ $t('common.add') }}</span>
                 </div>
@@ -203,7 +222,7 @@ onMounted(() => {
               </div>
             </NFormItem>
             <NFormItem>
-              <NButton type="primary" @click="handleSavePc" :loading="saving">
+              <NButton type="primary" :loading="saving" @click="handleSavePc">
                 {{ $t('common.save') }}
               </NButton>
             </NFormItem>
@@ -227,19 +246,23 @@ onMounted(() => {
               />
             </NFormItem>
             <NFormItem :label="$t('page.personalSetting.device.effectiveUsers')">
-              <div class="flex flex-wrap gap-8px mb-8px">
+              <div class="mb-8px flex flex-wrap gap-8px">
                 <div
                   v-for="(item, idx) in desktopData.userList"
                   :key="idx"
-                  class="flex flex-col items-center gap-4px p-8px border border-radius-8px"
+                  class="border-radius-8px flex flex-col items-center gap-4px border p-8px"
                 >
                   <NAvatar :size="38" :src="'/api' + item.photo" round />
                   <span class="text-12px">{{ item.name || item.userName }}</span>
                 </div>
                 <div
-                  class="flex flex-col items-center justify-center gap-4px p-8px border border-dashed border-radius-8px cursor-pointer hover:border-primary w-60px"
+                  class="border-radius-8px w-60px flex flex-col cursor-pointer items-center justify-center gap-4px border border-dashed p-8px hover:border-primary"
+                  role="button"
+                  tabindex="0"
                   @click="openUserSelector('desktop')"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <span class="i-ant-design-plus-circle-outlined text-20px text-gray" />
                   <span class="text-12px text-gray">{{ $t('common.add') }}</span>
                 </div>
@@ -258,7 +281,7 @@ onMounted(() => {
               </div>
             </NFormItem>
             <NFormItem>
-              <NButton type="primary" @click="handleSaveDesktop" :loading="saving">
+              <NButton type="primary" :loading="saving" @click="handleSaveDesktop">
                 {{ $t('common.save') }}
               </NButton>
             </NFormItem>
@@ -282,19 +305,23 @@ onMounted(() => {
               />
             </NFormItem>
             <NFormItem :label="$t('page.personalSetting.device.effectiveUsers')">
-              <div class="flex flex-wrap gap-8px mb-8px">
+              <div class="mb-8px flex flex-wrap gap-8px">
                 <div
                   v-for="(item, idx) in mobileData.userList"
                   :key="idx"
-                  class="flex flex-col items-center gap-4px p-8px border border-radius-8px"
+                  class="border-radius-8px flex flex-col items-center gap-4px border p-8px"
                 >
                   <NAvatar :size="38" :src="'/api' + item.photo" round />
                   <span class="text-12px">{{ item.name || item.userName }}</span>
                 </div>
                 <div
-                  class="flex flex-col items-center justify-center gap-4px p-8px border border-dashed border-radius-8px cursor-pointer hover:border-primary w-60px"
+                  class="border-radius-8px w-60px flex flex-col cursor-pointer items-center justify-center gap-4px border border-dashed p-8px hover:border-primary"
+                  role="button"
+                  tabindex="0"
                   @click="openUserSelector('mobile')"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <span class="i-ant-design-plus-circle-outlined text-20px text-gray" />
                   <span class="text-12px text-gray">{{ $t('common.add') }}</span>
                 </div>
@@ -313,7 +340,7 @@ onMounted(() => {
               </div>
             </NFormItem>
             <NFormItem>
-              <NButton type="primary" @click="handleSaveMobile" :loading="saving">
+              <NButton type="primary" :loading="saving" @click="handleSaveMobile">
                 {{ $t('common.save') }}
               </NButton>
             </NFormItem>
@@ -323,9 +350,5 @@ onMounted(() => {
     </NTabs>
   </NSpin>
 
-  <UserSelector
-    ref="userSelectorRef"
-    :limit="0"
-    @ok="userSelectorCallback"
-  />
+  <UserSelector ref="userSelectorRef" :limit="0" @ok="userSelectorCallback" />
 </template>

@@ -1,4 +1,4 @@
-﻿import { computed, effectScope, onScopeDispose, ref, toRefs, watch } from 'vue';
+import { computed, effectScope, onScopeDispose, ref, toRefs, watch } from 'vue';
 import type { Ref } from 'vue';
 import { useDateFormat, useEventListener, useNow, usePreferredColorScheme } from '@vueuse/core';
 import { defineStore } from 'pinia';
@@ -500,7 +500,7 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
     );
   });
 
-    /** On scope dispose */
+  /** On scope dispose */
   onScopeDispose(() => {
     scope.stop();
   });

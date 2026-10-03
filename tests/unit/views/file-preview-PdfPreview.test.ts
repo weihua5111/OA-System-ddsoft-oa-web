@@ -4,11 +4,11 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/file', () => ({
   fetchPdfContent: vi.fn(),
-  fetchPdfPageCount: vi.fn(),
+  fetchPdfPageCount: vi.fn()
 }));
 
 describe('PdfPreview - PDF加载测试', () => {
@@ -20,7 +20,7 @@ describe('PdfPreview - PDF加载测试', () => {
     const { fetchPdfContent } = await import('@/service/api/file');
     (fetchPdfContent as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { url: 'https://example.com/test.pdf', totalPages: 10 },
+      data: { url: 'https://example.com/test.pdf', totalPages: 10 }
     });
 
     const result = await fetchPdfContent('pdf-1');
@@ -32,7 +32,7 @@ describe('PdfPreview - PDF加载测试', () => {
     const { fetchPdfPageCount } = await import('@/service/api/file');
     (fetchPdfPageCount as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { count: 25 },
+      data: { count: 25 }
     });
 
     const result = await fetchPdfPageCount('pdf-1');

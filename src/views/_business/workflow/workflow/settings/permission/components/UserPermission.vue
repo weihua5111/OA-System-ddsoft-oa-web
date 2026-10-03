@@ -1,14 +1,20 @@
-/**
- * UserPermission - 用户权限配置组件
- * @description 用于选择指定用户作为办理权限
- */
+/** * UserPermission - 用户权限配置组件 * @description 用于选择指定用户作为办理权限 */
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
-import { NSpace, NSelect, NDataTable, NButton, NTag, NAvatar, NEmpty } from 'naive-ui';
-
-import Icon from '@/components/Icon';
+import { computed, h, ref, watch } from 'vue';
+import { NAvatar, NButton, NDataTable, NEmpty, NSelect, NSpace, NTag } from 'naive-ui';
 import { fetchGetUserList } from '@/service/api/system/user';
+import Icon from '@/components/Icon';
 import type { UserOption } from '../types';
+
+// 导入 h 函数用于渲染
+
+const props = withDefaults(defineProps<Props>(), {
+  modelValue: () => []
+});
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: number[]): void;
+}>();
 
 defineOptions({ name: 'UserPermission' });
 
@@ -16,14 +22,6 @@ interface Props {
   /** 选中的用户ID列表 */
   modelValue?: number[];
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  modelValue: () => [],
-});
-
-const emit = defineEmits<{
-  (e: 'update:modelValue', value: number[]): void;
-}>();
 
 /** 选中的用户ID列表 */
 const selectedUsers = ref<number[]>([]);
@@ -37,8 +35,8 @@ const userOptions = ref<Array<{ label: string; value: number; entry?: UserOption
 /** 已选项列表 */
 const selectedUserList = computed(() => {
   return userOptions.value
-    .filter((u) => selectedUsers.value.includes(u.value))
-    .map((u) => u.entry || { userId: u.value, userName: '', nickName: u.label });
+    .filter(u => selectedUsers.value.includes(u.value))
+    .map(u => u.entry || { userId: u.value, userName: '', nickName: u.label });
 });
 
 /** 表格列定义 */
@@ -47,17 +45,17 @@ const columns = [
     title: '序号',
     key: 'index',
     width: 60,
-    render: (_row: any, index: number) => index + 1,
+    render: (_row: any, index: number) => index + 1
   },
   {
     title: '用户名称',
     key: 'nickName',
-    ellipsis: { tooltip: true },
+    ellipsis: { tooltip: true }
   },
   {
     title: '用户名',
     key: 'userName',
-    ellipsis: { tooltip: true },
+    ellipsis: { tooltip: true }
   },
   {
     title: '操作',
@@ -70,12 +68,12 @@ const columns = [
           text: true,
           type: 'error',
           size: 'small',
-          onClick: () => removeUser(row.userId),
+          onClick: () => removeUser(row.userId)
         },
         { default: () => '移除' }
       );
-    },
-  },
+    }
+  }
 ];
 
 /** 加载用户列表 */
@@ -92,8 +90,8 @@ async function loadUsers() {
         userName: u.userName || '',
         nickName: u.nickName || u.userName || '',
         deptId: u.deptId,
-        deptName: u.dept?.deptName || '',
-      },
+        deptName: u.dept?.deptName || ''
+      }
     }));
   } finally {
     loading.value = false;
@@ -112,7 +110,7 @@ function removeUser(userId: number) {
 /** 监听选中用户变化 */
 watch(
   () => props.modelValue,
-  (val) => {
+  val => {
     if (val) {
       selectedUsers.value = [...val];
     }
@@ -121,12 +119,9 @@ watch(
 );
 
 /** 监听选择器变化 */
-watch(selectedUsers, (val) => {
+watch(selectedUsers, val => {
   emit('update:modelValue', [...val]);
 });
-
-// 导入 h 函数用于渲染
-import { h } from 'vue';
 </script>
 
 <template>
@@ -149,7 +144,15 @@ import { h } from 'vue';
       <div v-if="selectedUserList.length > 0" class="selected-list">
         <div class="list-header">
           <span class="count">已选择 {{ selectedUserList.length }} 个用户</span>
-          <NButton text type="error" size="small" @click="selectedUsers = []; emit('update:modelValue', [])">
+          <NButton
+            text
+            type="error"
+            size="small"
+            @click="
+              selectedUsers = [];
+              emit('update:modelValue', []);
+            "
+          >
             清空全部
           </NButton>
         </div>

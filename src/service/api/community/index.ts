@@ -1,42 +1,42 @@
-﻿/**
+/**
  * 社区模块 API
  * FlowEngine 社区 OA 模块
  */
 import { request } from '@/service/request';
 import {
-  fetchContractList as fetchOaContractList,
+  type ContractCreateDTO,
   fetchContractCreate as fetchOaContractCreate,
-  fetchContractUpdate as fetchOaContractUpdate,
-  fetchContractDetail as fetchOaContractDetail,
   fetchContractDelete as fetchOaContractDelete,
-  type ContractCreateDTO
+  fetchContractDetail as fetchOaContractDetail,
+  fetchContractList as fetchOaContractList,
+  fetchContractUpdate as fetchOaContractUpdate
 } from '@/service/api/oa';
 import {
-  fetchNoteList as fetchNotesBaseList,
-  saveNote,
   deleteNote,
+  deleteTag,
+  fetchNoteList as fetchNotesBaseList,
   fetchTagList,
-  saveTag,
-  deleteTag
+  saveNote,
+  saveTag
 } from '@/service/api/notes';
 import type {
-  CommunityPost,
-  CommunityPostQuery,
-  CommunityPostCreateDTO,
-  CommunityComment,
-  CommunityCommentQuery,
-  CommunityCommentCreateDTO,
   CommunityCategory,
   CommunityCategoryQuery,
+  CommunityCollectedWork,
+  CommunityCollectedWorkFavoriteResp,
+  CommunityCollectedWorkListResp,
+  CommunityCollectedWorkQuery,
+  CommunityComment,
+  CommunityCommentCreateDTO,
+  CommunityCommentQuery,
   CommunityNotice,
   CommunityNoticeQuery,
-  CommunityCollectedWork,
-  CommunityCollectedWorkQuery,
-  CommunityCollectedWorkListResp,
-  CommunityCollectedWorkFavoriteResp,
+  CommunityPost,
+  CommunityPostCreateDTO,
+  CommunityPostQuery,
   CommunityVote,
-  CommunityVoteQuery,
-  CommunityVoteListResp
+  CommunityVoteListResp,
+  CommunityVoteQuery
 } from '@/service/api/community/types';
 
 /** 社区帖子 API */

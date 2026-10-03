@@ -4,25 +4,18 @@
  *
  * 提供合同的收付款计划、到期提醒和履约跟踪功能
  */
-import { ref, onMounted, computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { NButton, NCard, NEmpty, NGi, NGrid, NIcon, NSpin, NTabPane, NTabs, useMessage } from 'naive-ui';
+import { getLocale } from '@/utils/format';
+import type { ContractDetail, PaymentPlanItem, PaymentRecord } from '../types';
+import { fetchContractDashboard, fetchContractList, fetchPaymentPlanList, fetchPaymentRecordList } from '../api';
+import { FollowupRecord, PlanList, ReminderSettings } from './components';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import { NCard, NGrid, NGi, NTabs, NTabPane, NButton, NIcon, NSpin, NEmpty, useMessage } from 'naive-ui';
-
-
-import { getLocale } from '@/utils/format';
-import { PlanList, ReminderSettings, FollowupRecord } from './components';
-import type { ContractDetail, PaymentPlanItem, PaymentRecord } from '../types';
-import {
-  fetchContractList,
-  fetchPaymentPlanList,
-  fetchPaymentRecordList,
-  fetchContractDashboard
-} from '../api';
 
 const router = useRouter();
 const message = useMessage();
@@ -123,15 +116,9 @@ async function loadPaymentRecords(contractId: string) {
 
 /** 刷新数据 */
 async function handleRefresh() {
-  await Promise.all([
-    loadContractList(),
-    loadStats()
-  ]);
+  await Promise.all([loadContractList(), loadStats()]);
   if (selectedContract.value?.id) {
-    await Promise.all([
-      loadPaymentPlans(selectedContract.value.id),
-      loadPaymentRecords(selectedContract.value.id)
-    ]);
+    await Promise.all([loadPaymentPlans(selectedContract.value.id), loadPaymentRecords(selectedContract.value.id)]);
   }
   message.success('刷新成功');
 }
@@ -159,10 +146,7 @@ async function handleRefreshRecords() {
 
 onMounted(async () => {
   loading.value = true;
-  await Promise.all([
-    loadContractList(),
-    loadStats()
-  ]);
+  await Promise.all([loadContractList(), loadStats()]);
   loading.value = false;
 });
 </script>
@@ -252,9 +236,7 @@ onMounted(async () => {
         <NGi :span="1">
           <NCard :bordered="false" title="合同列表" class="contract-list-card">
             <template #header-extra>
-              <NButton size="tiny" text type="primary" @click="router.push({ name: 'addcontract' })">
-                新建
-              </NButton>
+              <NButton size="tiny" text type="primary" @click="router.push({ name: 'addcontract' })">新建</NButton>
             </template>
 
             <div class="contract-list">
@@ -263,8 +245,12 @@ onMounted(async () => {
                 :key="contract.id"
                 class="contract-item"
                 :class="{ active: selectedContract?.id === contract.id }"
+                role="button"
+                tabindex="0"
                 @click="handleSelectContract(contract)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <div class="contract-name">{{ contract.name || '未命名合同' }}</div>
                 <div class="contract-meta">
                   <span class="contract-no">{{ contract.no || '-' }}</span>
@@ -308,11 +294,7 @@ onMounted(async () => {
 
               <NTabs v-model:value="currentTab" type="line" animated>
                 <NTabPane name="payment-plan" tab="付款计划">
-                  <PlanList
-                    :contract-id="selectedContract.id"
-                    :list="paymentPlanList"
-                    @refresh="handleRefreshPlans"
-                  />
+                  <PlanList :contract-id="selectedContract.id" :list="paymentPlanList" @refresh="handleRefreshPlans" />
                 </NTabPane>
 
                 <NTabPane name="payment-record" tab="付款记录">
@@ -324,9 +306,7 @@ onMounted(async () => {
                 </NTabPane>
 
                 <NTabPane name="reminder" tab="提醒设置">
-                  <ReminderSettings
-                    :contract="selectedContract"
-                  />
+                  <ReminderSettings :contract="selectedContract" />
                 </NTabPane>
               </NTabs>
             </template>
@@ -370,7 +350,13 @@ onMounted(async () => {
 
 .stat-card {
   border-radius: 8px;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .stat-card:hover {
@@ -446,7 +432,13 @@ onMounted(async () => {
   background: #f9f9f9;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   border: 2px solid transparent;
 }
 

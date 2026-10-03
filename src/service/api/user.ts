@@ -8,7 +8,7 @@
  *   - 社交账号 / 在线设备 暂无对应后端接口，返回 Mock 空数据（演示友好）。
  */
 import { fetchGetUserInfo } from './auth';
-import { fetchUpdateUserProfile, fetchUpdateUserPassword } from './system/user';
+import { fetchUpdateUserPassword, fetchUpdateUserProfile } from './system/user';
 
 /** 社交账号（结构与 user-center 模板绑定一致） */
 export interface SocialAccount {

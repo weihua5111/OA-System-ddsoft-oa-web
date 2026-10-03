@@ -4,13 +4,13 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock API
 vi.mock('@/service/api/contract', () => ({
   fetchContractHomeStats: vi.fn(),
-  fetchContractStatusStats: vi.fn(),
+  fetchContractStatusStats: vi.fn()
 }));
 
 // ==================== 测试数据 ====================
@@ -21,8 +21,8 @@ const mockHomeStats = {
     draft: 2,
     inProgress: 5,
     completed: 3,
-    totalAmount: 1000000,
-  },
+    totalAmount: 1000000
+  }
 };
 
 const mockStatusStats = {
@@ -30,8 +30,8 @@ const mockStatusStats = {
   data: [
     { status: 0, label: '草稿', count: 2 },
     { status: 1, label: '履行中', count: 5 },
-    { status: 4, label: '已完成', count: 3 },
-  ],
+    { status: 4, label: '已完成', count: 3 }
+  ]
 };
 
 // ==================== 路由配置 ====================
@@ -40,28 +40,28 @@ const routes = [
   {
     path: '/contract',
     name: 'contract',
-    component: { template: '<div>Contract</div>' },
+    component: { template: '<div>Contract</div>' }
   },
   {
     path: '/contract/dashboard',
     name: 'contractdashboard',
-    component: { template: '<div>Contract Dashboard</div>' },
+    component: { template: '<div>Contract Dashboard</div>' }
   },
   {
     path: '/contract/list',
     name: 'contractlist',
-    component: { template: '<div>Contract List</div>' },
+    component: { template: '<div>Contract List</div>' }
   },
   {
     path: '/contract/add',
     name: 'addcontract',
-    component: { template: '<div>Add Contract</div>' },
+    component: { template: '<div>Add Contract</div>' }
   },
   {
     path: '/contract/plan',
     name: 'contractplan',
-    component: { template: '<div>Contract Plan</div>' },
-  },
+    component: { template: '<div>Contract Plan</div>' }
+  }
 ];
 
 // ==================== 测试用例 ====================
@@ -71,7 +71,7 @@ describe('合同管理首页 - 页面加载测试', () => {
   beforeEach(() => {
     router = createRouter({
       history: createWebHistory(),
-      routes,
+      routes
     });
     vi.clearAllMocks();
   });
@@ -102,23 +102,23 @@ describe('合同管理首页 - 快捷入口测试', () => {
       {
         key: 'dashboard',
         title: '合同首页',
-        routeName: 'contractdashboard',
+        routeName: 'contractdashboard'
       },
       {
         key: 'list',
         title: '合同列表',
-        routeName: 'contractlist',
+        routeName: 'contractlist'
       },
       {
         key: 'add',
         title: '新建合同',
-        routeName: 'addcontract',
+        routeName: 'addcontract'
       },
       {
         key: 'plan',
         title: '合同计划',
-        routeName: 'contractplan',
-      },
+        routeName: 'contractplan'
+      }
     ];
 
     expect(quickEntries).toHaveLength(4);
@@ -128,7 +128,7 @@ describe('合同管理首页 - 快捷入口测试', () => {
   it('应正确导航到合同首页', async () => {
     const router = createRouter({
       history: createWebHistory(),
-      routes,
+      routes
     });
 
     await router.push({ name: 'contractdashboard' });
@@ -140,7 +140,7 @@ describe('合同管理首页 - 快捷入口测试', () => {
   it('应正确导航到合同列表', async () => {
     const router = createRouter({
       history: createWebHistory(),
-      routes,
+      routes
     });
 
     await router.push({ name: 'contractlist' });
@@ -152,7 +152,7 @@ describe('合同管理首页 - 快捷入口测试', () => {
   it('应正确导航到新建合同', async () => {
     const router = createRouter({
       history: createWebHistory(),
-      routes,
+      routes
     });
 
     await router.push({ name: 'addcontract' });
@@ -170,7 +170,7 @@ describe('合同管理首页 - 状态说明测试', () => {
       { status: 2, label: '已违约', description: '合同条款未按约定履行' },
       { status: 3, label: '已到期', description: '合同已超过约定期限' },
       { status: 4, label: '已完成', description: '合同约定的义务已全部履行' },
-      { status: 5, label: '已归档', description: '历史合同已归档保存' },
+      { status: 5, label: '已归档', description: '历史合同已归档保存' }
     ];
 
     expect(statusGuide).toHaveLength(6);
@@ -185,7 +185,7 @@ describe('合同管理首页 - 状态说明测试', () => {
         2: 'error',
         3: 'warning',
         4: 'success',
-        5: 'default',
+        5: 'default'
       };
       return map[status] || 'default';
     };
@@ -198,11 +198,7 @@ describe('合同管理首页 - 状态说明测试', () => {
 
 describe('合同管理首页 - 数据计算测试', () => {
   it('应正确计算合同总额', () => {
-    const contracts = [
-      { amount: 100000 },
-      { amount: 200000 },
-      { amount: 300000 },
-    ];
+    const contracts = [{ amount: 100000 }, { amount: 200000 }, { amount: 300000 }];
 
     const totalAmount = contracts.reduce((sum, c) => sum + c.amount, 0);
     expect(totalAmount).toBe(600000);
@@ -213,7 +209,7 @@ describe('合同管理首页 - 数据计算测试', () => {
       total: 10,
       draft: 2,
       inProgress: 5,
-      completed: 3,
+      completed: 3
     };
 
     const draftRatio = (stats.draft / stats.total) * 100;
@@ -224,7 +220,7 @@ describe('合同管理首页 - 数据计算测试', () => {
     const formatAmount = (amount: number) => {
       return new Intl.NumberFormat('zh-CN', {
         style: 'currency',
-        currency: 'CNY',
+        currency: 'CNY'
       }).format(amount);
     };
 
@@ -245,7 +241,7 @@ describe('合同管理首页 - 状态管理测试', () => {
       total: 0,
       draft: 0,
       inProgress: 0,
-      completed: 0,
+      completed: 0
     };
 
     stats.total = 10;

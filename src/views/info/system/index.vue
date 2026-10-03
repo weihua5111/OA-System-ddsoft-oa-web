@@ -5,10 +5,9 @@
  *       + 中央文章流(InfoArticleCard, PullRefresh 下拉刷新 + 触底加载) + 右侧热门(InfoHotSidebar)
  * 数据：fetchInfoHomeIndex 一次拉齐轮播/热门/栏目/未读数，fetchInfoPortalArticles 拉文章列表
  */
-import { ref, reactive } from 'vue';
+import { reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NIcon } from 'naive-ui';
-
 import { fetchInfoHomeIndex, fetchInfoPortalArticles } from '@/service/api/info/home';
 import type { InfoArticle, InfoColumn } from '@/service/api/info/types';
 import PullRefresh from '@/components/common/PullRefresh.vue';
@@ -158,7 +157,7 @@ loadHome();
     <!-- 顶部操作条：搜索 + 导航入口 + 公告铃铛 -->
     <div class="top-bar">
       <div class="top-left">
-        <n-input
+        <NInput
           v-model:value="query.keyword"
           placeholder="搜索文章标题..."
           clearable
@@ -168,30 +167,30 @@ loadHome();
           <template #prefix>
             <NIcon aria-hidden="true"><i class="i-ant-design-search-outlined" /></NIcon>
           </template>
-        </n-input>
-        <n-button type="primary" @click="handleSearch">搜索</n-button>
+        </NInput>
+        <NButton type="primary" @click="handleSearch">搜索</NButton>
       </div>
       <div class="top-right">
-        <n-button quaternary @click="goVideo">
+        <NButton quaternary @click="goVideo">
           <template #icon>
             <NIcon aria-hidden="true"><i class="i-ant-design-play-circle-outlined" /></NIcon>
           </template>
           视频
-        </n-button>
-        <n-button quaternary @click="goSpecial">
+        </NButton>
+        <NButton quaternary @click="goSpecial">
           <template #icon>
             <NIcon aria-hidden="true"><i class="i-ant-design-appstore-outlined" /></NIcon>
           </template>
           专题
-        </n-button>
+        </NButton>
         <InfoNoticeBar :unread="unreadNotice" />
-        <n-button @click="goMy">我的</n-button>
-        <n-button type="primary" @click="goPublish">
+        <NButton @click="goMy">我的</NButton>
+        <NButton type="primary" @click="goPublish">
           <template #icon>
             <NIcon aria-hidden="true"><i class="i-ant-design-edit-outlined" /></NIcon>
           </template>
           发布文章
-        </n-button>
+        </NButton>
       </div>
     </div>
 
@@ -201,7 +200,7 @@ loadHome();
     <!-- 主体三栏：左栏目树 / 中文章流 / 右热门 -->
     <div class="main-layout">
       <div class="left-panel">
-        <n-card :bordered="false" class="panel-card">
+        <NCard :bordered="false" class="panel-card">
           <InfoColumnTree
             :columns="columnList"
             :column-id="query.columnId"
@@ -209,12 +208,12 @@ loadHome();
             @update:column-id="handleColumnChange"
             @update:class-id="handleClassChange"
           />
-        </n-card>
+        </NCard>
       </div>
 
       <div class="center-panel">
         <PullRefresh v-model:refreshing="refreshing" @refresh="handleRefresh">
-          <n-spin :show="loading && articleList.length === 0">
+          <NSpin :show="loading && articleList.length === 0">
             <div v-if="articleList.length === 0 && !loading" class="empty">
               <NIcon class="empty-icon" aria-hidden="true"><i class="i-ant-design-file-text-outlined" /></NIcon>
               <p>暂无文章</p>
@@ -223,18 +222,16 @@ loadHome();
               <InfoArticleCard v-for="item in articleList" :key="item.id" :article="item" />
             </div>
             <div v-if="articleList.length < total" class="load-more">
-              <n-button :loading="loading" :disabled="loading" @click="handleLoadMore">
-                加载更多
-              </n-button>
+              <NButton :loading="loading" :disabled="loading" @click="handleLoadMore">加载更多</NButton>
             </div>
-          </n-spin>
+          </NSpin>
         </PullRefresh>
       </div>
 
       <div class="right-panel">
-        <n-card :bordered="false" class="panel-card">
+        <NCard :bordered="false" class="panel-card">
           <InfoHotSidebar :list="hotList" />
-        </n-card>
+        </NCard>
       </div>
     </div>
   </div>

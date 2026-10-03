@@ -2,20 +2,19 @@
  * OA任务管理 API 测试
  * @description 测试 oa/task.ts 中的任务管理 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchTaskList,
-  fetchTaskDetail,
   fetchTaskCreate,
-  fetchTaskUpdate,
   fetchTaskDelete,
+  fetchTaskDetail,
   fetchTaskFinish,
+  fetchTaskList,
   fetchTaskPause,
   fetchTaskResume,
   fetchTaskStart,
+  fetchTaskUpdate
 } from '@/service/api/oa/task';
 
 const BASE_URL = '/api';
@@ -31,9 +30,9 @@ describe('fetchTaskList - 获取任务列表', () => {
     const mockData = {
       rows: [
         { id: 'task-1', title: '任务1', status: '1' },
-        { id: 'task-2', title: '任务2', status: '2' },
+        { id: 'task-2', title: '任务2', status: '2' }
       ],
-      total: 10,
+      total: 10
     };
     mock.onGet(`${BASE_URL}/oa/task/list`).reply(200, mockData);
 
@@ -65,7 +64,7 @@ describe('fetchTaskDetail - 获取任务详情', () => {
       id: 'task-1',
       title: '任务详情',
       content: '这是任务内容',
-      priority: 'high',
+      priority: 'high'
     };
     mock.onGet(`${BASE_URL}/oa/task/detail/task-1`).reply(200, mockData);
 
@@ -98,7 +97,7 @@ describe('fetchTaskCreate - 创建任务', () => {
     const data = {
       title: '测试任务',
       priority: 'high',
-      executorId: 'user-1',
+      executorId: 'user-1'
     };
     await fetchTaskCreate(data);
     expect(mock.history.post[0].data).toBeDefined();

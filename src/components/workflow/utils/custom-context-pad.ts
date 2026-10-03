@@ -29,7 +29,7 @@ function patchContextPad(contextPad, injector, autoPlace, translate) {
   const baseGetEntries = contextPad.getEntries.bind(contextPad);
   const elementFactory = injector.get('elementFactory');
 
-  contextPad.getEntries = function(element) {
+  contextPad.getEntries = function (element) {
     const entries = baseGetEntries(element);
 
     // 替换 append.append-task：用 UserTask 替换默认的 Task
@@ -39,7 +39,7 @@ function patchContextPad(contextPad, injector, autoPlace, translate) {
         className: 'bpmn-icon-user-task',
         title: translate('Append user task'),
         action: {
-          click: function(event, target) {
+          click(event, target) {
             // 创建 UserTask 节点
             const shape = elementFactory.createShape({
               type: 'bpmn:UserTask'
@@ -47,7 +47,7 @@ function patchContextPad(contextPad, injector, autoPlace, translate) {
             // 用 autoPlace 定位并连线（内核自动创建 SequenceFlow）
             autoPlace.append(target, shape);
           },
-          dragstart: function(event, target) {
+          dragstart(event, target) {
             const shape = elementFactory.createShape({
               type: 'bpmn:UserTask'
             });
@@ -67,7 +67,7 @@ export default {
   __init__: ['patchContextPadOnReady'],
   patchContextPadOnReady: [
     'type',
-    function(contextPad, injector, autoPlace, translate) {
+    function (contextPad, injector, autoPlace, translate) {
       // bpmn-js 初始化在 nextTick 后完成，延迟确保 providers 已注册
       setTimeout(() => {
         patchContextPad(contextPad, injector, autoPlace, translate);

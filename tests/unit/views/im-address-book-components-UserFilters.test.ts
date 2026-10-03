@@ -3,13 +3,13 @@
  * 通讯录搜索和筛选组件
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const mockPositionList = [
   { value: 'p1', name: '技术总监' },
   { value: 'p2', name: '产品经理' },
   { value: 'p3', name: '前端开发' },
-  { value: 'p4', name: '后端开发' },
+  { value: 'p4', name: '后端开发' }
 ];
 
 describe('用户筛选 - 搜索功能', () => {
@@ -95,9 +95,7 @@ describe('用户筛选 - 重置功能', () => {
 
 describe('用户筛选 - 自动完成', () => {
   it('应支持自动完成建议', () => {
-    const suggestions = mockPositionList
-      .filter(p => p.name.includes('开发'))
-      .map(p => p.name);
+    const suggestions = mockPositionList.filter(p => p.name.includes('开发')).map(p => p.name);
     expect(suggestions).toContain('前端开发');
     expect(suggestions).toContain('后端开发');
   });
@@ -155,9 +153,7 @@ describe('用户筛选 - 组合查询', () => {
   it('应支持搜索名称和岗位组合', () => {
     const searchName = '张';
     const position = 'p1';
-    const filtered = mockPositionList.filter(p =>
-      p.name.includes(searchName) || p.value === position
-    );
+    const filtered = mockPositionList.filter(p => p.name.includes(searchName) || p.value === position);
     expect(filtered.length).toBeGreaterThanOrEqual(0);
   });
 });

@@ -5,8 +5,19 @@
  * 提供合同基础信息的编辑表单
  */
 import { ref, watch } from 'vue';
-import { NForm, NFormItem, NInput, NSelect, NInputNumber, NDatePicker, NGrid, NGi, NButton, NSpace, NDivider } from 'naive-ui';
-
+import {
+  NButton,
+  NDatePicker,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NSelect,
+  NSpace
+} from 'naive-ui';
 import type { ContractFormData } from '../../types';
 
 interface Props {
@@ -58,20 +69,21 @@ const signDate = ref<number | null>(null);
 const qualityStartDate = ref<number | null>(null);
 
 /** 监听数据变化 */
-watch(() => props.modelValue, (val) => {
-  if (val.startTime && val.endTime) {
-    contractDateRange.value = [
-      new Date(val.startTime).getTime(),
-      new Date(val.endTime).getTime()
-    ];
-  }
-  if (val.signTime) {
-    signDate.value = new Date(val.signTime).getTime();
-  }
-  if (val.qualityStartDate) {
-    qualityStartDate.value = new Date(val.qualityStartDate).getTime();
-  }
-}, { immediate: true });
+watch(
+  () => props.modelValue,
+  val => {
+    if (val.startTime && val.endTime) {
+      contractDateRange.value = [new Date(val.startTime).getTime(), new Date(val.endTime).getTime()];
+    }
+    if (val.signTime) {
+      signDate.value = new Date(val.signTime).getTime();
+    }
+    if (val.qualityStartDate) {
+      qualityStartDate.value = new Date(val.qualityStartDate).getTime();
+    }
+  },
+  { immediate: true }
+);
 
 /** 更新表单数据 */
 function updateForm(key: string, value: any) {
@@ -125,21 +137,13 @@ function calculateDuration() {
     <NGrid :cols="3" :x-gap="16" :y-gap="12">
       <NGi>
         <NFormItem label="合同标题" required>
-          <NInput
-            :value="modelValue.name"
-            placeholder="请输入合同标题"
-            @update:value="(v) => updateForm('name', v)"
-          />
+          <NInput :value="modelValue.name" placeholder="请输入合同标题" @update:value="v => updateForm('name', v)" />
         </NFormItem>
       </NGi>
 
       <NGi>
         <NFormItem label="合同编号">
-          <NInput
-            :value="modelValue.no"
-            placeholder="自动生成"
-            disabled
-          />
+          <NInput :value="modelValue.no" placeholder="自动生成" disabled />
         </NFormItem>
       </NGi>
 
@@ -149,7 +153,7 @@ function calculateDuration() {
             :value="modelValue.paymentType"
             :options="paymentTypeOptions"
             placeholder="请选择"
-            @update:value="(v) => updateForm('paymentType', v)"
+            @update:value="v => updateForm('paymentType', v)"
           />
         </NFormItem>
       </NGi>
@@ -160,7 +164,7 @@ function calculateDuration() {
             v-model:value="contractDateRange"
             type="daterange"
             clearable
-            style="width: 100%;"
+            style="width: 100%"
             @update:value="handleDateRangeChange"
           />
         </NFormItem>
@@ -168,11 +172,7 @@ function calculateDuration() {
 
       <NGi>
         <NFormItem label="合同期限">
-          <NInput
-            :value="modelValue.autoTime"
-            placeholder="自动计算"
-            readonly
-          />
+          <NInput :value="modelValue.autoTime" placeholder="自动计算" readonly />
         </NFormItem>
       </NGi>
 
@@ -182,7 +182,7 @@ function calculateDuration() {
             v-model:value="signDate"
             type="date"
             clearable
-            style="width: 100%;"
+            style="width: 100%"
             @update:value="handleSignDateChange"
           />
         </NFormItem>
@@ -195,7 +195,7 @@ function calculateDuration() {
             :options="purchaseOptions"
             placeholder="请选择"
             clearable
-            @update:value="(v) => updateForm('purchase', v)"
+            @update:value="v => updateForm('purchase', v)"
           />
         </NFormItem>
       </NGi>
@@ -206,7 +206,7 @@ function calculateDuration() {
             :value="modelValue.type"
             :options="contractTypeOptions"
             placeholder="请选择"
-            @update:value="(v) => updateForm('type', v)"
+            @update:value="v => updateForm('type', v)"
           />
         </NFormItem>
       </NGi>
@@ -218,8 +218,8 @@ function calculateDuration() {
             placeholder="请输入"
             :min="0"
             :precision="2"
-            style="width: 100%;"
-            @update:value="(v) => updateForm('contractMoney', v)"
+            style="width: 100%"
+            @update:value="v => updateForm('contractMoney', v)"
           >
             <template #suffix>元</template>
           </NInputNumber>
@@ -232,21 +232,13 @@ function calculateDuration() {
     <NGrid :cols="4" :x-gap="16" :y-gap="12">
       <NGi>
         <NFormItem label="合同甲方">
-          <NInput
-            :value="modelValue.partyA"
-            placeholder="请输入甲方"
-            @update:value="(v) => updateForm('partyA', v)"
-          />
+          <NInput :value="modelValue.partyA" placeholder="请输入甲方" @update:value="v => updateForm('partyA', v)" />
         </NFormItem>
       </NGi>
 
       <NGi>
         <NFormItem label="合同乙方">
-          <NInput
-            :value="modelValue.partyB"
-            placeholder="请输入乙方"
-            @update:value="(v) => updateForm('partyB', v)"
-          />
+          <NInput :value="modelValue.partyB" placeholder="请输入乙方" @update:value="v => updateForm('partyB', v)" />
         </NFormItem>
       </NGi>
 
@@ -256,7 +248,7 @@ function calculateDuration() {
             :value="modelValue.partyC"
             placeholder="请输入丙方"
             clearable
-            @update:value="(v) => updateForm('partyC', v)"
+            @update:value="v => updateForm('partyC', v)"
           />
         </NFormItem>
       </NGi>
@@ -267,7 +259,7 @@ function calculateDuration() {
             :value="modelValue.partyD"
             placeholder="请输入丁方"
             clearable
-            @update:value="(v) => updateForm('partyD', v)"
+            @update:value="v => updateForm('partyD', v)"
           />
         </NFormItem>
       </NGi>
@@ -283,7 +275,7 @@ function calculateDuration() {
             :value="modelValue.content"
             placeholder="请输入主要内容"
             :rows="3"
-            @update:value="(v) => updateForm('content', v)"
+            @update:value="v => updateForm('content', v)"
           />
         </NFormItem>
       </NGi>
@@ -295,7 +287,7 @@ function calculateDuration() {
             :value="modelValue.important"
             placeholder="请输入重要条款"
             :rows="3"
-            @update:value="(v) => updateForm('important', v)"
+            @update:value="v => updateForm('important', v)"
           />
         </NFormItem>
       </NGi>
@@ -307,7 +299,7 @@ function calculateDuration() {
             :value="modelValue.remarks"
             placeholder="请输入说明备注"
             :rows="3"
-            @update:value="(v) => updateForm('remarks', v)"
+            @update:value="v => updateForm('remarks', v)"
           />
         </NFormItem>
       </NGi>

@@ -278,6 +278,6 @@ export const useUiStore = defineStore('studio-ui', () => {
     setLowcodeEnabled,
     setCommandPaletteOpen,
     setShortcutSheetOpen,
-    setHelpMenuOpen,
+    setHelpMenuOpen
   };
 });

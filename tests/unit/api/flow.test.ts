@@ -2,16 +2,10 @@
  * 流程 API 测试
  * @description 测试 flow.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import axios from 'axios';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
-import {
-  fetchGetModelList,
-  fetchGetProcessDetails,
-  fetchInstallProcess,
-  fetchLoadProcates,
-} from '@/service/api/flow';
+import { fetchGetModelList, fetchGetProcessDetails, fetchInstallProcess, fetchLoadProcates } from '@/service/api/flow';
 
 const BASE_URL = '/api';
 
@@ -31,8 +25,8 @@ describe('fetchGetModelList - 获取流程模型列表', () => {
       code: '0000',
       data: [
         { id: 1, name: '请假流程', key: 'leave', version: 1 },
-        { id: 2, name: '报销流程', key: 'expense', version: 1 },
-      ],
+        { id: 2, name: '报销流程', key: 'expense', version: 1 }
+      ]
     };
     mock.onGet(`${BASE_URL}/flow/model/list`).reply(200, mockData);
 
@@ -93,7 +87,7 @@ describe('fetchGetModelList - 获取流程模型列表', () => {
       marketGroup: 'group1',
       type: 'auto',
       industry: 'finance',
-      pricing: 'paid',
+      pricing: 'paid'
     });
     const params = mock.history.get[0].params;
     expect(params.name).toBe('测试流程');
@@ -148,9 +142,9 @@ describe('fetchGetModelList - 获取流程模型列表', () => {
           type: 'bpmn',
           industry: '互联网',
           pricing: 'free',
-          createTime: '2024-01-01',
-        },
-      ],
+          createTime: '2024-01-01'
+        }
+      ]
     };
     mock.onGet(`${BASE_URL}/flow/model/list`).reply(200, mockData);
 
@@ -164,7 +158,7 @@ describe('fetchGetProcessDetails - 获取流程详情', () => {
   it('应正确返回流程详情', async () => {
     const mockData = {
       code: '0000',
-      data: { id: 1, name: '请假流程详情', steps: ['提交', '审批', '完成'] },
+      data: { id: 1, name: '请假流程详情', steps: ['提交', '审批', '完成'] }
     };
     mock.onGet(`${BASE_URL}/flow/model/details`).reply(200, mockData);
 
@@ -264,8 +258,8 @@ describe('fetchLoadProcates - 加载流程分类', () => {
       code: '0000',
       data: [
         { id: 1, name: '行政类', children: [{ id: 2, name: '请假' }] },
-        { id: 3, name: '财务类', children: [{ id: 4, name: '报销' }] },
-      ],
+        { id: 3, name: '财务类', children: [{ id: 4, name: '报销' }] }
+      ]
     };
     mock.onGet(`${BASE_URL}/flow/category/tree`).reply(200, mockData);
 
@@ -280,11 +274,9 @@ describe('fetchLoadProcates - 加载流程分类', () => {
         {
           id: 1,
           name: '根分类',
-          children: [
-            { id: 2, name: '二级分类', children: [{ id: 3, name: '三级分类' }] },
-          ],
-        },
-      ],
+          children: [{ id: 2, name: '二级分类', children: [{ id: 3, name: '三级分类' }] }]
+        }
+      ]
     };
     mock.onGet(`${BASE_URL}/flow/category/tree`).reply(200, mockData);
 
@@ -330,8 +322,8 @@ describe('fetchLoadProcates - 加载流程分类', () => {
       data: [
         { id: 10, name: '审批流程', parentId: null },
         { id: 11, name: '数据流程', parentId: null },
-        { id: 12, name: '通知流程', parentId: null },
-      ],
+        { id: 12, name: '通知流程', parentId: null }
+      ]
     };
     mock.onGet(`${BASE_URL}/flow/category/tree`).reply(200, mockData);
 

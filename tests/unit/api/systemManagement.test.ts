@@ -2,15 +2,10 @@
  * 系统管理 API 测试
  * @description 测试 systemManagement.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import axios from 'axios';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
-import {
-  fetchGetModuleTree,
-  fetchGetSystemConfigList,
-  fetchUpdateSystemConfig,
-} from '@/service/api/systemManagement';
+import { fetchGetModuleTree, fetchGetSystemConfigList, fetchUpdateSystemConfig } from '@/service/api/systemManagement';
 
 const BASE_URL = '/api';
 
@@ -30,8 +25,8 @@ describe('fetchGetModuleTree - 获取模块树', () => {
       code: '0000',
       data: [
         { id: 1, name: '模块A', children: [{ id: 2, name: '子模块A1' }] },
-        { id: 3, name: '模块B', children: [] },
-      ],
+        { id: 3, name: '模块B', children: [] }
+      ]
     };
     mock.onGet(`${BASE_URL}/system/module/tree`).reply(200, mockData);
 
@@ -46,11 +41,9 @@ describe('fetchGetModuleTree - 获取模块树', () => {
         {
           id: 1,
           name: '根模块',
-          children: [
-            { id: 2, name: '二级模块', children: [{ id: 3, name: '三级模块' }] },
-          ],
-        },
-      ],
+          children: [{ id: 2, name: '二级模块', children: [{ id: 3, name: '三级模块' }] }]
+        }
+      ]
     };
     mock.onGet(`${BASE_URL}/system/module/tree`).reply(200, mockData);
 
@@ -97,8 +90,8 @@ describe('fetchGetSystemConfigList - 获取系统配置列表', () => {
       code: '0000',
       data: [
         { id: 1, configKey: 'site_name', configValue: '管理系统' },
-        { id: 2, configKey: 'max_upload_size', configValue: '10MB' },
-      ],
+        { id: 2, configKey: 'max_upload_size', configValue: '10MB' }
+      ]
     };
     mock.onGet(`${BASE_URL}/system/config/list`).reply(200, mockData);
 
@@ -115,9 +108,9 @@ describe('fetchGetSystemConfigList - 获取系统配置列表', () => {
           configKey: 'theme',
           configValue: '{"primary":"#1890ff","secondary":"#52c41a"}',
           configType: 'json',
-          remark: '主题配置',
-        },
-      ],
+          remark: '主题配置'
+        }
+      ]
     };
     mock.onGet(`${BASE_URL}/system/config/list`).reply(200, mockData);
 
@@ -183,7 +176,7 @@ describe('fetchUpdateSystemConfig - 更新系统配置', () => {
       id: 10,
       configKey: 'theme',
       configValue: '{"primary":"#f00","secondary":"#0f0"}',
-      configType: 'json',
+      configType: 'json'
     };
     await fetchUpdateSystemConfig(data);
     const sent = JSON.parse(mock.history.put[0].data);

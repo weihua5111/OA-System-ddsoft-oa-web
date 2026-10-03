@@ -2,8 +2,8 @@
  * 应用专题页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/modules/businessSpecial', () => ({
   fetchAppSpecialList: vi.fn(),
@@ -17,16 +17,35 @@ vi.mock('@/service/api/module', () => ({
   fetchGetClassList: vi.fn()
 }));
 
-const routes = [
-  { path: '/app-special', name: 'app-special', component: { template: '<div>App Special</div>' } }
-];
+const routes = [{ path: '/app-special', name: 'app-special', component: { template: '<div>App Special</div>' } }];
 
 const mockSpecialList = {
   code: 200,
   data: [
-    { id: '1', name: '企业办公专题', title: '企业办公解决方案', coverImage: '/images/cover1.jpg', columnId: '7', columnName: '知识库' },
-    { id: '2', name: '项目管理专题', title: '项目管理最佳实践', coverImage: '/images/cover2.jpg', columnId: '7', columnName: '知识库' },
-    { id: '3', name: '人力资源专题', title: 'HR管理指南', coverImage: '/images/cover3.jpg', columnId: '6', columnName: '电子书' }
+    {
+      id: '1',
+      name: '企业办公专题',
+      title: '企业办公解决方案',
+      coverImage: '/images/cover1.jpg',
+      columnId: '7',
+      columnName: '知识库'
+    },
+    {
+      id: '2',
+      name: '项目管理专题',
+      title: '项目管理最佳实践',
+      coverImage: '/images/cover2.jpg',
+      columnId: '7',
+      columnName: '知识库'
+    },
+    {
+      id: '3',
+      name: '人力资源专题',
+      title: 'HR管理指南',
+      coverImage: '/images/cover3.jpg',
+      columnId: '6',
+      columnName: '电子书'
+    }
   ]
 };
 
@@ -211,7 +230,7 @@ describe('应用专题 - 保存专题测试', () => {
 
   it('应正确区分新增和编辑', () => {
     const isNew = (id: string | null | undefined) => !id;
-    const isEdit = (id: string | null | undefined) => !!id;
+    const isEdit = (id: string | null | undefined) => Boolean(id);
 
     expect(isNew(null)).toBe(true);
     expect(isEdit('1')).toBe(true);

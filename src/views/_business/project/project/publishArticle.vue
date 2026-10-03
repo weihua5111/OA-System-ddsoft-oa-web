@@ -2,14 +2,13 @@
 /**
  * 发布文章视图
  * j前端参考: publishArticle.vue
- * 
+ *
  * 功能说明：
  * 1. 文章发布表单
  * 2. 富文本编辑
  */
 import { ref } from 'vue';
-import { NCard, NForm, NFormItem, NInput, NButton, NIcon, NSelect, useMessage } from 'naive-ui';
-
+import { NButton, NCard, NForm, NFormItem, NIcon, NInput, NSelect, useMessage } from 'naive-ui';
 
 const message = useMessage();
 
@@ -38,28 +37,19 @@ function handlePublish() {
 
 <template>
   <div class="publish-article-view">
-    <NCard title="发布文章" :bordered="false" style="border-radius: 8px;">
+    <NCard title="发布文章" :bordered="false" style="border-radius: 8px">
       <NForm :model="form" label-placement="top">
         <NFormItem label="标题" path="title">
           <NInput v-model:value="form.title" placeholder="请输入文章标题" />
         </NFormItem>
         <NFormItem label="分类" path="category">
-          <NSelect
-            v-model:value="form.category"
-            :options="categoryOptions"
-            placeholder="请选择分类"
-          />
+          <NSelect v-model:value="form.category" :options="categoryOptions" placeholder="请选择分类" />
         </NFormItem>
         <NFormItem label="内容" path="content">
-          <NInput
-            v-model:value="form.content"
-            type="textarea"
-            placeholder="请输入文章内容"
-            :rows="15"
-          />
+          <NInput v-model:value="form.content" type="textarea" placeholder="请输入文章内容" :rows="15" />
         </NFormItem>
       </NForm>
-      
+
       <div class="form-actions">
         <NButton @click="handleSave">
           <template #icon>

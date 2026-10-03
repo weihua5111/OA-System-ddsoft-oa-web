@@ -4,17 +4,15 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/file', () => ({
   fetchFileInfo: vi.fn(),
-  fetchDownloadUrl: vi.fn(),
+  fetchDownloadUrl: vi.fn()
 }));
 
-const routes = [
-  { path: '/file/preview', name: 'file-preview', component: { template: '<div>Preview</div>' } },
-];
+const routes = [{ path: '/file/preview', name: 'file-preview', component: { template: '<div>Preview</div>' } }];
 
 describe('File Preview - 页面加载测试', () => {
   let router: ReturnType<typeof createRouter>;
@@ -36,7 +34,7 @@ describe('File Preview - 页面加载测试', () => {
     const { fetchFileInfo } = await import('@/service/api/file');
     (fetchFileInfo as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { id: '1', name: 'test.pdf', type: 'pdf', size: 1024 },
+      data: { id: '1', name: 'test.pdf', type: 'pdf', size: 1024 }
     });
 
     const result = await fetchFileInfo('file-1');
@@ -68,10 +66,10 @@ describe('File Preview - 文件类型检测测试', () => {
 describe('File Preview - 文件大小格式化测试', () => {
   it('应正确格式化字节大小', () => {
     const formatSize = (bytes: number) => {
-      if (bytes < 1024) return bytes + ' B';
-      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + ' KB';
-      if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
-      return (bytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} KB`;
+      if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+      return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
     };
 
     expect(formatSize(500)).toBe('500 B');
@@ -85,7 +83,7 @@ describe('File Preview - 下载功能测试', () => {
     const { fetchDownloadUrl } = await import('@/service/api/file');
     (fetchDownloadUrl as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { url: 'https://example.com/download/file-1' },
+      data: { url: 'https://example.com/download/file-1' }
     });
 
     const result = await fetchDownloadUrl('file-1');
@@ -99,7 +97,7 @@ describe('File Preview - 错误处理测试', () => {
     const { fetchFileInfo } = await import('@/service/api/file');
     (fetchFileInfo as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 404,
-      msg: '文件不存在',
+      msg: '文件不存在'
     });
 
     const result = await fetchFileInfo('non-existent');

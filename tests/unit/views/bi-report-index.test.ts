@@ -4,18 +4,18 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/bi', () => ({
   fetchReportList: vi.fn(),
   fetchReportDetail: vi.fn(),
-  deleteReport: vi.fn(),
+  deleteReport: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/bi/report', name: 'bireport', component: { template: '<div>Report</div>' } },
+  { path: '/bi/report', name: 'bireport', component: { template: '<div>Report</div>' } }
 ];
 
 const mockReportList = {
@@ -29,7 +29,7 @@ const mockReportList = {
         createBy: '张三',
         createTime: '2024-01-15 10:00:00',
         viewCount: 100,
-        favorite: true,
+        favorite: true
       },
       {
         id: '2',
@@ -38,11 +38,11 @@ const mockReportList = {
         createBy: '李四',
         createTime: '2024-01-10 10:00:00',
         viewCount: 80,
-        favorite: false,
-      },
+        favorite: false
+      }
     ],
-    total: 2,
-  },
+    total: 2
+  }
 };
 
 describe('BI Report - 页面加载测试', () => {
@@ -66,7 +66,7 @@ describe('BI Report - 页面加载测试', () => {
     const { fetchReportList } = await import('@/service/api/bi');
     (fetchReportList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [], total: 0 },
+      data: { list: [], total: 0 }
     });
 
     const result = await fetchReportList({});
@@ -102,11 +102,7 @@ describe('BI Report - 状态管理测试', () => {
 
 describe('BI Report - 状态筛选测试', () => {
   it('应正确按报表类型筛选', () => {
-    const reports = [
-      { type: 'sales' },
-      { type: 'finance' },
-      { type: 'sales' },
-    ];
+    const reports = [{ type: 'sales' }, { type: 'finance' }, { type: 'sales' }];
     const filtered = reports.filter(r => r.type === 'sales');
     expect(filtered).toHaveLength(2);
   });
@@ -114,11 +110,7 @@ describe('BI Report - 状态筛选测试', () => {
 
 describe('BI Report - 搜索功能测试', () => {
   it('应正确按报表名称搜索', () => {
-    const reports = [
-      { name: '销售月报' },
-      { name: '财务报表' },
-      { name: '销售年报' },
-    ];
+    const reports = [{ name: '销售月报' }, { name: '财务报表' }, { name: '销售年报' }];
     const filtered = reports.filter(r => r.name.includes('销售'));
     expect(filtered).toHaveLength(2);
   });
@@ -135,7 +127,7 @@ describe('BI Report - 数据格式化测试', () => {
       const map: Record<string, string> = {
         sales: '销售报表',
         finance: '财务报表',
-        operation: '运营报表',
+        operation: '运营报表'
       };
       return map[type] || '未知';
     };

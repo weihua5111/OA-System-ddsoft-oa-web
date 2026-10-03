@@ -1,13 +1,26 @@
-﻿/**
+/**
  * 服务管理页面集成测试
  * 测试服务管理模块的页面加载、数据请求、用户交互等功能
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { computed, defineComponent, reactive, ref } from 'vue';
+import type { Component } from 'vue';
+import { flushPromises, mount } from '@vue/test-utils';
 import { createRouter, createWebHistory } from 'vue-router';
-import { defineComponent, ref, reactive, computed } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+// Import after mocks
+import {
+  fetchBannerList,
+  fetchCreateService,
+  fetchPlatformList,
+  fetchServiceDetail,
+  fetchServiceList,
+  fetchServiceReviews,
+  fetchServiceWorkOrders
+} from '@/service/api/service';
+import { getLocale } from '@/utils/format';
 
 // Mock API
 vi.mock('@/service/api/service', () => ({
@@ -133,20 +146,6 @@ vi.mock('@/store', () => ({
     getDictData: vi.fn().mockResolvedValue([])
   })
 }));
-
-// Import after mocks
-import {
-  fetchServiceList,
-  fetchServiceDetail,
-  fetchServiceReviews,
-  fetchServiceWorkOrders,
-  fetchCreateService,
-  fetchPlatformList,
-  fetchBannerList
-} from '@/service/api/service';
-
-import type { Component } from 'vue';
-import { getLocale } from '@/utils/format';
 
 // ==================== 类型定义 ====================
 interface ServiceItem {
@@ -661,7 +660,7 @@ describe('服务管理模块 - 数据格式化测试', () => {
   it('应该正确格式化浏览量', () => {
     const formatViewCount = (count: number): string => {
       if (count >= 10000) {
-        return (count / 10000).toFixed(1) + '万';
+        return `${(count / 10000).toFixed(1)}万`;
       }
       return count.toString();
     };

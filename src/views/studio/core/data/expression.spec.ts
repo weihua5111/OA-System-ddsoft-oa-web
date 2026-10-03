@@ -4,12 +4,12 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import type { ComponentSchema } from '../../types/schema';
+import type { DataSource } from '../../types/datasource';
 import { buildDataRoots } from './buildContext';
 import { evalDataBool, evalDataExpression, toDisplayScalar, unwrapMustache } from './expression';
 import { resolveConditionEffect, resolveConditionHidden, resolveNodeBindings } from './resolveBinding';
 import { validateField, validateFormTree } from './validateField';
-import type { ComponentSchema } from '../../types/schema';
-import type { DataSource } from '../../types/datasource';
 
 function node(partial: Partial<ComponentSchema> & { id: string }): ComponentSchema {
   return {

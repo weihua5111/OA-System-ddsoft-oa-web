@@ -2,8 +2,8 @@
  * useNoticeStore 单元测试
  * 测试通知状态管理
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { setActivePinia, createPinia } from 'pinia';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useNoticeStore } from '@/store/modules/notice';
 
 describe('useNoticeStore', () => {
@@ -26,7 +26,7 @@ describe('useNoticeStore', () => {
         title: 'Test Notice',
         read: false,
         message: 'This is a test message',
-        time: '2024-01-01 12:00:00',
+        time: '2024-01-01 12:00:00'
       };
 
       store.addNotice(notice);
@@ -64,7 +64,7 @@ describe('useNoticeStore', () => {
         title: 'Complete Notice',
         read: false,
         message: { id: 1, content: 'Detailed message' },
-        time: '2024-01-01 12:00:00',
+        time: '2024-01-01 12:00:00'
       };
 
       store.addNotice(notice);
@@ -257,7 +257,7 @@ describe('useNoticeStore', () => {
       const complexMessage = {
         type: 'alert',
         data: { id: 123, items: [{ name: 'item1' }, { name: 'item2' }] },
-        timestamp: Date.now(),
+        timestamp: Date.now()
       };
       const notice = { title: 'Complex', read: false, message: complexMessage, time: '2024-01-01' };
 

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 业务专题 API
  * 覆盖：服务专题 / 事项专题 / 系统专题 / 登录配置
  * @author chenweihua
@@ -114,7 +114,11 @@ export function deleteAppSpecial(id: string) {
 // ==================== 登录配置 API ====================
 
 export function fetchLoginConfigList(systemId: string, configType?: string) {
-  return request<LoginConfigDTO[]>({ url: '/market/special/login-config/list', method: 'get', params: { systemId, configType } });
+  return request<LoginConfigDTO[]>({
+    url: '/market/special/login-config/list',
+    method: 'get',
+    params: { systemId, configType }
+  });
 }
 
 export function saveLoginConfig(data: LoginConfigDTO) {
@@ -126,7 +130,12 @@ export function deleteLoginConfig(id: string) {
 }
 
 export function chooseLoginConfig(systemId: string, configIds: string[]) {
-  return request<void>({ url: '/market/special/login-config/choose', method: 'post', params: { systemId }, data: configIds });
+  return request<void>({
+    url: '/market/special/login-config/choose',
+    method: 'post',
+    params: { systemId },
+    data: configIds
+  });
 }
 
 /** 登录方式选项 */

@@ -2,20 +2,19 @@
  * 工作流适配器 API 测试
  * @description 测试 workflow/adaptor.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchAdaptorList,
-  fetchAdaptorDetail,
   createAdaptor,
-  updateAdaptor,
   deleteAdaptor,
   fetchAdaptorConfig,
-  updateAdaptorConfig,
-  testAdaptorConnection,
+  fetchAdaptorDetail,
+  fetchAdaptorList,
   fetchAdaptorLogs,
+  testAdaptorConnection,
+  updateAdaptor,
+  updateAdaptorConfig
 } from '@/service/api/workflow/adaptor';
 
 const BASE_URL = '/api';
@@ -30,7 +29,7 @@ describe('fetchAdaptorList - 获取适配器列表', () => {
   it('should return adaptor list', async () => {
     const mockData = [
       { id: 'adaptor-1', name: 'HTTP适配器', type: 'http' },
-      { id: 'adaptor-2', name: '数据库适配器', type: 'database' },
+      { id: 'adaptor-2', name: '数据库适配器', type: 'database' }
     ];
     mock.onGet(`${BASE_URL}/flow/adaptor/list`).reply(200, mockData);
 
@@ -65,7 +64,7 @@ describe('fetchAdaptorDetail - 获取适配器详情', () => {
       id: 'adaptor-1',
       name: 'HTTP适配器',
       type: 'http',
-      config: { url: 'http://api.example.com' },
+      config: { url: 'http://api.example.com' }
     };
     mock.onGet(`${BASE_URL}/flow/adaptor/adaptor-1`).reply(200, mockData);
 
@@ -84,10 +83,12 @@ describe('createAdaptor - 创建适配器', () => {
   it('should create adaptor successfully', async () => {
     mock.onPost(`${BASE_URL}/flow/adaptor`).reply(200);
 
-    await expect(createAdaptor({
-      name: '新适配器',
-      type: 'http',
-    })).resolves.toBeDefined();
+    await expect(
+      createAdaptor({
+        name: '新适配器',
+        type: 'http'
+      })
+    ).resolves.toBeDefined();
   });
 
   it('should send complete data', async () => {
@@ -96,7 +97,7 @@ describe('createAdaptor - 创建适配器', () => {
     await createAdaptor({
       name: '完整适配器',
       type: 'database',
-      config: { host: 'localhost', port: 3306 },
+      config: { host: 'localhost', port: 3306 }
     });
     expect(mock.history.post[0].data).toBeDefined();
   });
@@ -124,7 +125,7 @@ describe('fetchAdaptorConfig - 获取适配器配置', () => {
       url: 'http://api.example.com',
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      timeout: 30000,
+      timeout: 30000
     };
     mock.onGet(`${BASE_URL}/flow/adaptor/adaptor-1/config`).reply(200, mockData);
 
@@ -137,10 +138,12 @@ describe('updateAdaptorConfig - 更新适配器配置', () => {
   it('should update config successfully', async () => {
     mock.onPut(`${BASE_URL}/flow/adaptor/adaptor-1/config`).reply(200);
 
-    await expect(updateAdaptorConfig('adaptor-1', {
-      url: 'http://new-api.example.com',
-      method: 'GET',
-    })).resolves.toBeDefined();
+    await expect(
+      updateAdaptorConfig('adaptor-1', {
+        url: 'http://new-api.example.com',
+        method: 'GET'
+      })
+    ).resolves.toBeDefined();
   });
 });
 
@@ -166,7 +169,7 @@ describe('fetchAdaptorLogs - 获取适配器日志', () => {
   it('should return adaptor logs', async () => {
     const mockData = [
       { id: 'log-1', level: 'info', message: '请求成功' },
-      { id: 'log-2', level: 'error', message: '请求失败' },
+      { id: 'log-2', level: 'error', message: '请求失败' }
     ];
     mock.onGet(`${BASE_URL}/flow/adaptor/adaptor-1/logs`).reply(200, mockData);
 

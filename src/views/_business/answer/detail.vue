@@ -1,248 +1,36 @@
-<template>
-  <div class="question-detail-container">
-    <n-grid :cols="4" :x-gap="24" :y-gap="24">
-      <!-- 左侧主内容 -->
-      <n-gi :span="3">
-        <!-- 问题信息 -->
-        <n-card class="question-card" :bordered="false">
-          <div class="question-header">
-            <h1 class="question-title">{{ question.title }}</h1>
-            <div class="question-meta">
-              <span>发布于 {{ formatDate(question.createTime) }}</span>
-              <span>浏览 {{ question.viewCount || 0 }} 次</span>
-              <n-tag
-                v-if="(question.rewardPoints || 0) > 0"
-                type="warning"
-                size="small"
-              >
-                悬赏 {{ question.rewardPoints }} 积分
-              </n-tag>
-              <n-tag v-if="question.hasAccepted === '1'" type="success" size="small">已采纳</n-tag>
-              <n-tag v-if="question.status === 'closed'" size="small">已关闭</n-tag>
-            </div>
-          </div>
-
-          <div class="question-body">
-            <div class="question-content">{{ question.content }}</div>
-            <div class="question-tags">
-              <n-tag v-if="question.category" size="small" type="info">{{ question.category }}</n-tag>
-              <n-tag
-                v-for="tag in normalizeTags(question.tagList)"
-                :key="tag"
-                size="small"
-                :bordered="false"
-              >
-                {{ tag }}
-              </n-tag>
-            </div>
-          </div>
-
-          <div class="question-actions">
-            <n-button
-              quaternary
-              :type="question.isLiked ? 'primary' : 'default'"
-              @click="handleLike"
-            >
-              <template #icon>
-                <n-icon aria-hidden="true"><HeartOutline /></n-icon>
-              </template>
-              点赞 {{ question.likeCount || 0 }}
-            </n-button>
-            <n-button
-              quaternary
-              :type="question.isCollected ? 'primary' : 'default'"
-              @click="handleCollect"
-            >
-              <template #icon>
-                <n-icon aria-hidden="true"><StarOutline /></n-icon>
-              </template>
-              {{ question.isCollected ? '已收藏' : '收藏' }} {{ question.collectCount || 0 }}
-            </n-button>
-            <n-button quaternary @click="handleShare">
-              <template #icon>
-                <n-icon aria-hidden="true"><ShareOutline /></n-icon>
-              </template>
-              分享
-            </n-button>
-            <n-button
-              v-if="isOwner"
-              quaternary
-              type="error"
-              @click="handleDelete"
-            >
-              删除问题
-            </n-button>
-          </div>
-        </n-card>
-
-        <!-- 回答列表 -->
-        <n-card class="answer-list-card" :bordered="false">
-          <template #header>
-            <div class="answer-header">
-              <span class="answer-count">{{ answerList.length }} 个回答</span>
-              <n-select
-                v-model:value="answerSort"
-                :options="sortOptions"
-                size="small"
-                style="width: 140px;"
-              />
-            </div>
-          </template>
-
-          <div class="answer-list" v-loading="answerLoading">
-            <n-empty
-              v-if="!answerLoading && answerList.length === 0"
-              description="暂无回答，快来抢沙发吧"
-            />
-
-            <div v-else class="answer-container">
-              <!-- 采纳答案置顶 -->
-              <div v-if="acceptedAnswer" class="answer-item accepted-answer">
-                <div class="answer-badge">
-                  <n-tag type="success" size="small">
-                    <template #icon>
-                      <n-icon aria-hidden="true"><CheckmarkCircleOutline /></n-icon>
-                    </template>
-                    采纳答案
-                  </n-tag>
-                </div>
-                <div class="answer-content">
-                  <div class="answer-user">
-                    <n-avatar :src="acceptedAnswer.userAvatar" size="medium" />
-                    <div class="user-info">
-                      <span class="username">{{ acceptedAnswer.userName }}</span>
-                      <span class="time">{{ formatDate(acceptedAnswer.createTime) }}</span>
-                    </div>
-                  </div>
-                  <div class="answer-text">{{ acceptedAnswer.content }}</div>
-                </div>
-              </div>
-
-              <!-- 其他回答 -->
-              <div
-                v-for="answer in otherAnswers"
-                :key="answer.id"
-                class="answer-item"
-              >
-                <div class="answer-content">
-                  <div class="answer-user">
-                    <n-avatar :src="answer.userAvatar" size="medium" />
-                    <div class="user-info">
-                      <span class="username">{{ answer.userName }}</span>
-                      <span class="time">{{ formatDate(answer.createTime) }}</span>
-                    </div>
-                  </div>
-                  <div class="answer-text">{{ answer.content }}</div>
-                  <div class="answer-actions">
-                    <n-button
-                      v-if="isOwner && question.hasAccepted !== '1'"
-                      type="primary"
-                      size="small"
-                      ghost
-                      @click="handleAccept(answer)"
-                    >
-                      采纳此答案
-                    </n-button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </n-card>
-
-        <!-- 回答输入框：已关闭或已采纳的问题不允许回答 -->
-        <n-card
-          v-if="question.hasAccepted !== '1' && question.status !== 'closed'"
-          class="reply-card"
-          :bordered="false"
-          title="撰写回答"
-        >
-          <n-form>
-            <n-form-item label="回答内容">
-              <n-input
-                v-model:value="replyContent"
-                type="textarea"
-                placeholder="请输入您的回答..."
-                :rows="6"
-                maxlength="5000"
-                show-count
-              />
-            </n-form-item>
-          </n-form>
-          <template #action>
-            <div class="reply-actions">
-              <n-button @click="handleClearReply">清空</n-button>
-              <n-button
-                type="primary"
-                :loading="submitting"
-                @click="handleSubmitReply"
-              >
-                提交回答
-              </n-button>
-            </div>
-          </template>
-        </n-card>
-      </n-gi>
-
-      <!-- 右侧边栏 -->
-      <n-gi :span="1">
-        <n-card class="sidebar-card" :bordered="false">
-          <div class="author-card">
-            <n-avatar :src="question.userAvatar" size="large" />
-            <div class="author-info">
-              <span class="author-name">{{ question.userName }}</span>
-              <span class="author-time">发布于 {{ formatDate(question.createTime) }}</span>
-            </div>
-          </div>
-        </n-card>
-
-        <n-card class="sidebar-card" :bordered="false" title="相关问题" style="margin-top: 16px;">
-          <div class="related-list">
-            <div
-              v-for="item in relatedQuestions"
-              :key="item.id"
-              class="related-item"
-              @click="goToDetail(item.id)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <div class="related-title">{{ item.title }}</div>
-              <div class="related-meta">
-                <span>{{ item.answerCount || 0 }} 回答</span>
-                <span>{{ item.viewCount || 0 }} 浏览</span>
-              </div>
-            </div>
-            <n-empty
-              v-if="relatedQuestions.length === 0"
-              description="暂无相关问题"
-              size="small"
-            />
-          </div>
-        </n-card>
-      </n-gi>
-    </n-grid>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NGrid, NGi, NCard, NTag, NButton, NIcon, NAvatar, NInput, NForm, NFormItem, NSelect, NEmpty, useMessage, useDialog } from 'naive-ui';
-
 import {
-  StarOutline, HeartOutline, ShareOutline, CheckmarkCircleOutline
-} from '@vicons/ionicons5';
+  NAvatar,
+  NButton,
+  NCard,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NSelect,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import { CheckmarkCircleOutline, HeartOutline, ShareOutline, StarOutline } from '@vicons/ionicons5';
 import {
-  fetchQuestionDetail,
-  fetchAnswerList,
-  fetchSubmitAnswer,
-  fetchAcceptAnswer,
-  fetchLikeQuestion,
-  fetchUnlikeQuestion,
-  fetchCollectQuestion,
-  fetchUncollectQuestion,
-  fetchDeleteQuestion,
-  fetchQuestionList,
+  type AnswerVO,
   type QuestionVO,
-  type AnswerVO
+  fetchAcceptAnswer,
+  fetchAnswerList,
+  fetchCollectQuestion,
+  fetchDeleteQuestion,
+  fetchLikeQuestion,
+  fetchQuestionDetail,
+  fetchQuestionList,
+  fetchSubmitAnswer,
+  fetchUncollectQuestion,
+  fetchUnlikeQuestion
 } from '@/service/api/community/answer';
 
 const route = useRoute();
@@ -268,9 +56,7 @@ const isOwner = computed(() => {
   return true;
 });
 
-const acceptedAnswer = computed(() =>
-  answerList.value.find(a => a.isAccepted === '1')
-);
+const acceptedAnswer = computed(() => answerList.value.find(a => a.isAccepted === '1'));
 
 const otherAnswers = computed(() => {
   const base = answerList.value.filter(a => a.isAccepted !== '1');
@@ -278,9 +64,7 @@ const otherAnswers = computed(() => {
     return [...base].sort((a, b) => (b.likeCount || 0) - (a.likeCount || 0));
   }
   if (answerSort.value === 'time') {
-    return [...base].sort((a, b) =>
-      (b.createTime || '').localeCompare(a.createTime || '')
-    );
+    return [...base].sort((a, b) => (b.createTime || '').localeCompare(a.createTime || ''));
   }
   return base;
 });
@@ -293,7 +77,11 @@ const sortOptions = [
 
 function normalizeTags(tags: unknown): string[] {
   if (Array.isArray(tags)) return tags.map(t => String(t).trim()).filter(Boolean);
-  if (typeof tags === 'string') return tags.split(',').map(t => t.trim()).filter(Boolean);
+  if (typeof tags === 'string')
+    return tags
+      .split(',')
+      .map(t => t.trim())
+      .filter(Boolean);
   return [];
 }
 
@@ -324,9 +112,7 @@ async function loadQuestionDetail() {
 async function loadRelatedQuestions() {
   try {
     const res = await fetchQuestionList({ pageNo: 1, pageSize: 6 });
-    relatedQuestions.value = (res?.records || []).filter(
-      q => String(q.id) !== questionId.value
-    );
+    relatedQuestions.value = (res?.records || []).filter(q => String(q.id) !== questionId.value);
   } catch (error) {
     relatedQuestions.value = [];
   }
@@ -438,6 +224,188 @@ function formatDate(date?: string) {
   return date.split('T')[0];
 }
 </script>
+
+<template>
+  <div class="question-detail-container">
+    <NGrid :cols="4" :x-gap="24" :y-gap="24">
+      <!-- 左侧主内容 -->
+      <NGi :span="3">
+        <!-- 问题信息 -->
+        <NCard class="question-card" :bordered="false">
+          <div class="question-header">
+            <h1 class="question-title">{{ question.title }}</h1>
+            <div class="question-meta">
+              <span>发布于 {{ formatDate(question.createTime) }}</span>
+              <span>浏览 {{ question.viewCount || 0 }} 次</span>
+              <NTag v-if="(question.rewardPoints || 0) > 0" type="warning" size="small">
+                悬赏 {{ question.rewardPoints }} 积分
+              </NTag>
+              <NTag v-if="question.hasAccepted === '1'" type="success" size="small">已采纳</NTag>
+              <NTag v-if="question.status === 'closed'" size="small">已关闭</NTag>
+            </div>
+          </div>
+
+          <div class="question-body">
+            <div class="question-content">{{ question.content }}</div>
+            <div class="question-tags">
+              <NTag v-if="question.category" size="small" type="info">{{ question.category }}</NTag>
+              <NTag v-for="tag in normalizeTags(question.tagList)" :key="tag" size="small" :bordered="false">
+                {{ tag }}
+              </NTag>
+            </div>
+          </div>
+
+          <div class="question-actions">
+            <NButton quaternary :type="question.isLiked ? 'primary' : 'default'" @click="handleLike">
+              <template #icon>
+                <NIcon aria-hidden="true"><HeartOutline /></NIcon>
+              </template>
+              点赞 {{ question.likeCount || 0 }}
+            </NButton>
+            <NButton quaternary :type="question.isCollected ? 'primary' : 'default'" @click="handleCollect">
+              <template #icon>
+                <NIcon aria-hidden="true"><StarOutline /></NIcon>
+              </template>
+              {{ question.isCollected ? '已收藏' : '收藏' }} {{ question.collectCount || 0 }}
+            </NButton>
+            <NButton quaternary @click="handleShare">
+              <template #icon>
+                <NIcon aria-hidden="true"><ShareOutline /></NIcon>
+              </template>
+              分享
+            </NButton>
+            <NButton v-if="isOwner" quaternary type="error" @click="handleDelete">删除问题</NButton>
+          </div>
+        </NCard>
+
+        <!-- 回答列表 -->
+        <NCard class="answer-list-card" :bordered="false">
+          <template #header>
+            <div class="answer-header">
+              <span class="answer-count">{{ answerList.length }} 个回答</span>
+              <NSelect v-model:value="answerSort" :options="sortOptions" size="small" style="width: 140px" />
+            </div>
+          </template>
+
+          <div v-loading="answerLoading" class="answer-list">
+            <NEmpty v-if="!answerLoading && answerList.length === 0" description="暂无回答，快来抢沙发吧" />
+
+            <div v-else class="answer-container">
+              <!-- 采纳答案置顶 -->
+              <div v-if="acceptedAnswer" class="answer-item accepted-answer">
+                <div class="answer-badge">
+                  <NTag type="success" size="small">
+                    <template #icon>
+                      <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
+                    </template>
+                    采纳答案
+                  </NTag>
+                </div>
+                <div class="answer-content">
+                  <div class="answer-user">
+                    <NAvatar :src="acceptedAnswer.userAvatar" size="medium" />
+                    <div class="user-info">
+                      <span class="username">{{ acceptedAnswer.userName }}</span>
+                      <span class="time">{{ formatDate(acceptedAnswer.createTime) }}</span>
+                    </div>
+                  </div>
+                  <div class="answer-text">{{ acceptedAnswer.content }}</div>
+                </div>
+              </div>
+
+              <!-- 其他回答 -->
+              <div v-for="answer in otherAnswers" :key="answer.id" class="answer-item">
+                <div class="answer-content">
+                  <div class="answer-user">
+                    <NAvatar :src="answer.userAvatar" size="medium" />
+                    <div class="user-info">
+                      <span class="username">{{ answer.userName }}</span>
+                      <span class="time">{{ formatDate(answer.createTime) }}</span>
+                    </div>
+                  </div>
+                  <div class="answer-text">{{ answer.content }}</div>
+                  <div class="answer-actions">
+                    <NButton
+                      v-if="isOwner && question.hasAccepted !== '1'"
+                      type="primary"
+                      size="small"
+                      ghost
+                      @click="handleAccept(answer)"
+                    >
+                      采纳此答案
+                    </NButton>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </NCard>
+
+        <!-- 回答输入框：已关闭或已采纳的问题不允许回答 -->
+        <NCard
+          v-if="question.hasAccepted !== '1' && question.status !== 'closed'"
+          class="reply-card"
+          :bordered="false"
+          title="撰写回答"
+        >
+          <NForm>
+            <NFormItem label="回答内容">
+              <NInput
+                v-model:value="replyContent"
+                type="textarea"
+                placeholder="请输入您的回答..."
+                :rows="6"
+                maxlength="5000"
+                show-count
+              />
+            </NFormItem>
+          </NForm>
+          <template #action>
+            <div class="reply-actions">
+              <NButton @click="handleClearReply">清空</NButton>
+              <NButton type="primary" :loading="submitting" @click="handleSubmitReply">提交回答</NButton>
+            </div>
+          </template>
+        </NCard>
+      </NGi>
+
+      <!-- 右侧边栏 -->
+      <NGi :span="1">
+        <NCard class="sidebar-card" :bordered="false">
+          <div class="author-card">
+            <NAvatar :src="question.userAvatar" size="large" />
+            <div class="author-info">
+              <span class="author-name">{{ question.userName }}</span>
+              <span class="author-time">发布于 {{ formatDate(question.createTime) }}</span>
+            </div>
+          </div>
+        </NCard>
+
+        <NCard class="sidebar-card" :bordered="false" title="相关问题" style="margin-top: 16px">
+          <div class="related-list">
+            <div
+              v-for="item in relatedQuestions"
+              :key="item.id"
+              class="related-item"
+              role="button"
+              tabindex="0"
+              @click="goToDetail(item.id)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <div class="related-title">{{ item.title }}</div>
+              <div class="related-meta">
+                <span>{{ item.answerCount || 0 }} 回答</span>
+                <span>{{ item.viewCount || 0 }} 浏览</span>
+              </div>
+            </div>
+            <NEmpty v-if="relatedQuestions.length === 0" description="暂无相关问题" size="small" />
+          </div>
+        </NCard>
+      </NGi>
+    </NGrid>
+  </div>
+</template>
 
 <style scoped>
 .question-detail-container {

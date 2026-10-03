@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 会议详情组件 - 100%对齐j前端
- * 
+ *
  * 功能清单（与j前端完全一致）：
  * 1. 会议基础信息展示（标题、时间、类型、主持人、记录人、会议室）
  * 2. 会议内容展示（富文本，支持展开/收起）
@@ -10,38 +10,59 @@
  * 4. 操作按钮：日志、分享、收藏、催办未读、催办报名、纪要、签到、报名
  * 5. 用户信息卡片悬浮显示
  * 6. 图片点击放大
- * 
+ *
  * @author chenweihua (对齐j前端 meetingDetails.vue)
  */
-import { ref, reactive, computed, onMounted, nextTick, watch } from 'vue';
-import { NCard, NButton, NSpace, NTag, NDescriptions, NDescriptionsItem, NTabs, NTabPane, NTable, NList, NListItem, NEmpty, NImage, NImageGroup, NGrid, NGi, NPopover, NSpin, NIcon, NTab, NDivider, useMessage } from 'naive-ui';
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDescriptions,
+  NDescriptionsItem,
+  NDivider,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NImageGroup,
+  NList,
+  NListItem,
+  NPopover,
+  NSpace,
+  NSpin,
+  NTab,
+  NTabPane,
+  NTable,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import dayjs from 'dayjs';
 
 // 引入API和类型
 import {
-  fetchMeetingDetail, fetchMeetingAgendaList, fetchMeetingPersonList,
-  fetchMeetingDeptList, fetchMeetingDeptPersonList, fetchMeetingMinutes,
-  fetchMeetingSignin, fetchMeetingTypeDict,
-  fetchMeetingCallDept, fetchMeetingCallUser,
-  type Meeting, type MeetingAgenda, type MeetingPerson,
-  type MeetingDept, type MeetingDeptPerson, type MeetingMinutes,
-  type FileInfo, type SysData, type TaskMember
+  type FileInfo,
+  type Meeting,
+  type MeetingAgenda,
+  type MeetingDept,
+  type MeetingDeptPerson,
+  type MeetingMinutes,
+  type MeetingPerson,
+  type SysData,
+  type TaskMember,
+  fetchMeetingAgendaList,
+  fetchMeetingCallDept,
+  fetchMeetingCallUser,
+  fetchMeetingDeptList,
+  fetchMeetingDeptPersonList,
+  fetchMeetingDetail,
+  fetchMeetingMinutes,
+  fetchMeetingPersonList,
+  fetchMeetingSignin,
+  fetchMeetingTypeDict
 } from '@/service/api/oa';
-
-// 消息实例
-const message = useMessage();
-
-// ==================== Props & Emits ====================
-
-interface Props {
-  /** 是否显示弹窗 */
-  show: boolean;
-  /** 会议ID */
-  meetingId?: string | null;
-}
 
 const props = withDefaults(defineProps<Props>(), {
   show: false,
@@ -57,6 +78,18 @@ const emit = defineEmits<{
   (e: 'cancel', meeting: any): void;
   (e: 'delete', meeting: any): void;
 }>();
+
+// 消息实例
+const message = useMessage();
+
+// ==================== Props & Emits ====================
+
+interface Props {
+  /** 是否显示弹窗 */
+  show: boolean;
+  /** 会议ID */
+  meetingId?: string | null;
+}
 
 // ==================== 状态定义 ====================
 
@@ -113,24 +146,22 @@ const previewImageUrl = ref('');
 const agendaColumns: DataTableColumns<MeetingAgenda> = [
   { title: '序号', key: 'sort', width: 60, align: 'center' },
   { title: '议题名称', key: 'title', ellipsis: { tooltip: true } },
-  { title: '汇报单位/部门', key: 'reportDept', 
-    render: (row) => row.reportDept?.name || row.reportDept?.title || '-' 
-  },
-  { 
-    title: '汇报人', 
+  { title: '汇报单位/部门', key: 'reportDept', render: row => row.reportDept?.name || row.reportDept?.title || '-' },
+  {
+    title: '汇报人',
     key: 'reportUser',
-    render: (row) => row.reportUser?.name || '-'
+    render: row => row.reportUser?.name || '-'
   }
 ];
 
 /** 单位报名列 */
 const deptSignupColumns: DataTableColumns<MeetingDept> = [
-  { title: '单位/部门', key: 'dept', render: (row) => row.dept?.name || '-' },
+  { title: '单位/部门', key: 'dept', render: row => row.dept?.name || '-' },
   { title: '报名人数', key: 'joinCount', width: 80 },
-  { 
-    title: '报名人员', 
+  {
+    title: '报名人员',
     key: 'joinUser',
-    render: (row) => {
+    render: row => {
       const joinUsers = deptPersonList.value
         .filter(u => u.deptId === row.deptId && u.type === '1')
         .map(u => u.user?.name)
@@ -139,10 +170,10 @@ const deptSignupColumns: DataTableColumns<MeetingDept> = [
     }
   },
   { title: '请假人数', key: 'leaveCount', width: 80 },
-  { 
-    title: '请假人员', 
+  {
+    title: '请假人员',
     key: 'leaveUser',
-    render: (row) => {
+    render: row => {
       const leaveUsers = deptPersonList.value
         .filter(u => u.deptId === row.deptId && u.type === '2')
         .map(u => u.user?.name)
@@ -155,41 +186,41 @@ const deptSignupColumns: DataTableColumns<MeetingDept> = [
 
 /** 个人报名列 */
 const singleSignupColumns: DataTableColumns<MeetingPerson> = [
-  { title: '所在单位/部门', key: 'office', render: (row) => row.user?.officeName || '-' },
-  { 
-    title: '参会人姓名', 
+  { title: '所在单位/部门', key: 'office', render: row => row.user?.officeName || '-' },
+  {
+    title: '参会人姓名',
     key: 'user',
-    render: (row) => row.user?.name || '-'
+    render: row => row.user?.name || '-'
   },
-  { title: '职位', key: 'position', render: (row) => row.user?.positionName || '-' },
-  { title: '联系方式', key: 'mobile', render: (row) => row.user?.mobile || '-' },
+  { title: '职位', key: 'position', render: row => row.user?.positionName || '-' },
+  { title: '联系方式', key: 'mobile', render: row => row.user?.mobile || '-' },
   { title: '备注', key: 'memo', ellipsis: { tooltip: true } }
 ];
 
 /** 单位签到列 */
 const signinColumns: DataTableColumns<MeetingPerson> = [
-  { title: '单位/部门', key: 'office', render: (row) => row.user?.officeName || '-' },
-  { title: '姓名', key: 'user', render: (row) => row.user?.name || '-' },
-  { title: '职位', key: 'position', render: (row) => row.user?.positionName || '-' },
-  { title: '联系方式', key: 'mobile', render: (row) => row.user?.mobile || '-' },
+  { title: '单位/部门', key: 'office', render: row => row.user?.officeName || '-' },
+  { title: '姓名', key: 'user', render: row => row.user?.name || '-' },
+  { title: '职位', key: 'position', render: row => row.user?.positionName || '-' },
+  { title: '联系方式', key: 'mobile', render: row => row.user?.mobile || '-' },
   { title: '签到时间', key: 'signDate' }
 ];
 
 /** 会议纪要列 */
 const minutesColumns: DataTableColumns<MeetingMinutes> = [
-  { 
-    title: '纪要名称', 
+  {
+    title: '纪要名称',
     key: 'title',
-    render: (row) => row.title || `${meetingData.value.title || '会议'}会议纪要`
+    render: row => row.title || `${meetingData.value.title || '会议'}会议纪要`
   },
-  { 
-    title: '记录人', 
+  {
+    title: '记录人',
     key: 'createBy',
-    render: (row) => row.createBy || '-'
+    render: row => row.createBy || '-'
   },
   { title: '时间', key: 'createDate' },
-  { 
-    title: '操作', 
+  {
+    title: '操作',
     key: 'actions',
     width: 80,
     render: () => h(NButton, { text: true, type: 'primary', size: 'small', onClick: handleViewMinutes }, () => '查看')
@@ -207,49 +238,57 @@ const meetingTypeName = computed(() => {
 
 /** 参与人列表（名称） */
 const participantNames = computed(() => {
-  return personList.value
-    .filter(p => p.user)
-    .map(p => p.user?.name)
-    .join('，') || '-';
+  return (
+    personList.value
+      .filter(p => p.user)
+      .map(p => p.user?.name)
+      .join('，') || '-'
+  );
 });
 
 /** 参与部门列表（名称） */
 const deptNames = computed(() => {
-  return deptList.value
-    .map(d => d.dept?.name)
-    .join('，') || '-';
+  return deptList.value.map(d => d.dept?.name).join('，') || '-';
 });
 
 /** 未读部门列表 */
 const unreadDepts = computed(() => {
-  return deptList.value
-    .filter(d => d.readFlag === 0)
-    .map(d => d.dept?.name)
-    .join('，') || '-';
+  return (
+    deptList.value
+      .filter(d => d.readFlag === 0)
+      .map(d => d.dept?.name)
+      .join('，') || '-'
+  );
 });
 
 /** 已读部门列表 */
 const readDepts = computed(() => {
-  return deptList.value
-    .filter(d => d.readFlag === 1)
-    .map(d => d.dept?.name)
-    .join('，') || '-';
+  return (
+    deptList.value
+      .filter(d => d.readFlag === 1)
+      .map(d => d.dept?.name)
+      .join('，') || '-'
+  );
 });
 
 /** 未读人员列表 */
 const unreadPersons = computed(() => {
-  return personList.value
-    .filter(p => p.readFlag === 0)
-    .map(p => p.user?.name)
-    .join('，') || '-';
+  return (
+    personList.value
+      .filter(p => p.readFlag === 0)
+      .map(p => p.user?.name)
+      .join('，') || '-'
+  );
 });
 
 /** 已读人员列表 */
 const readPersons = computed(() => {
-  return personList.value
-    .filter(p => p.readFlag === 1)
-    .map(p => p.user?.name)
-    .join('，') || '-';
+  return (
+    personList.value
+      .filter(p => p.readFlag === 1)
+      .map(p => p.user?.name)
+      .join('，') || '-'
+  );
 });
 
 /** 附件列表 */
@@ -280,7 +319,7 @@ const signinData = computed(() => {
  */
 async function initializeData() {
   if (!props.meetingId) return;
-  
+
   loading.value = true;
   try {
     // 并行加载所有数据
@@ -293,7 +332,7 @@ async function initializeData() {
       loadMeetingDeptList(),
       loadMeetingDeptPersonList()
     ]);
-    
+
     // 初始化内容展开收起
     nextTick(() => {
       checkContentOverflow();
@@ -513,7 +552,7 @@ function handleMinutes() {
  */
 async function handleCall(type: '未读' | '报名') {
   if (!props.meetingId) return;
-  
+
   try {
     // 催办部门
     const filterDepts = deptList.value.filter(d => {
@@ -521,7 +560,7 @@ async function handleCall(type: '未读' | '报名') {
       if (type === '报名') return d.joinCount === 0;
       return false;
     });
-    
+
     if (filterDepts.length > 0) {
       await fetchMeetingCallDept({
         meetingId: props.meetingId,
@@ -531,14 +570,14 @@ async function handleCall(type: '未读' | '报名') {
       });
       message.success('部门催办成功！');
     }
-    
+
     // 催办人员
     const filterPersons = personList.value.filter(p => {
       if (type === '未读') return p.readFlag === 0;
       if (type === '报名') return p.joinFlag !== '1';
       return false;
     });
-    
+
     if (filterPersons.length > 0) {
       await fetchMeetingCallUser({
         meetingId: props.meetingId,
@@ -548,7 +587,7 @@ async function handleCall(type: '未读' | '报名') {
       });
       message.success('人员催办成功！');
     }
-    
+
     if (filterDepts.length === 0 && filterPersons.length === 0) {
       message.warning(`没有需要催办的${type === '未读' ? '未读' : '未报名'}对象`);
     }
@@ -613,253 +652,239 @@ function handleShowUserInfo(userId: string) {
 // ==================== 监听器 ====================
 
 /** 监听显示状态和会议ID变化 */
-watch(() => [props.show, props.meetingId], ([show, id]) => {
-  if (show && id) {
-    initializeData();
-  }
-}, { immediate: true });
+watch(
+  () => [props.show, props.meetingId],
+  ([show, id]) => {
+    if (show && id) {
+      initializeData();
+    }
+  },
+  { immediate: true }
+);
 </script>
 
 <template>
-  <n-spin :show="loading" description="加载中...">
+  <NSpin :show="loading" description="加载中...">
     <div class="meeting-details">
       <!-- 基础信息卡片 -->
-      <n-card class="info-card" :bordered="false">
-        <n-space justify="space-between" align="center">
-          <n-space>
-            <n-text depth="3">新建人：</n-text>
-            <n-popover trigger="hover" placement="right">
+      <NCard class="info-card" :bordered="false">
+        <NSpace justify="space-between" align="center">
+          <NSpace>
+            <NText depth="3">新建人：</NText>
+            <NPopover trigger="hover" placement="right">
               <template #trigger>
-                <n-text class="link-text">{{ meetingData.createBy?.name || '-' }}</n-text>
+                <NText class="link-text">{{ meetingData.createBy?.name || '-' }}</NText>
               </template>
               <!-- TODO: 用户信息卡片组件 -->
               <div>用户ID: {{ meetingData.createBy?.id }}</div>
-            </n-popover>
-          </n-space>
-          <n-space>
-            <n-text depth="3">创建时间：</n-text>
-            <n-text>{{ meetingData.createDate || '-' }}</n-text>
-          </n-space>
-          <n-space>
-            <n-button size="small" @click="handleRefresh">刷新</n-button>
-            <n-button size="small" type="primary" @click="emit('log')">日志</n-button>
-            <n-button size="small" type="primary" @click="emit('share')">分享</n-button>
-            <n-button size="small" type="primary">收藏</n-button>
-            <n-button size="small" type="primary" @click="handleCall('未读')">催办未读</n-button>
-            <n-button size="small" type="primary" @click="handleCall('报名')">催办报名</n-button>
-            <n-button v-if="shouldShowMinutes()" size="small" type="primary" @click="emit('minutes')">纪要</n-button>
-            <n-button v-if="shouldShowSignin()" size="small" type="primary" @click="handleSignin">
+            </NPopover>
+          </NSpace>
+          <NSpace>
+            <NText depth="3">创建时间：</NText>
+            <NText>{{ meetingData.createDate || '-' }}</NText>
+          </NSpace>
+          <NSpace>
+            <NButton size="small" @click="handleRefresh">刷新</NButton>
+            <NButton size="small" type="primary" @click="emit('log')">日志</NButton>
+            <NButton size="small" type="primary" @click="emit('share')">分享</NButton>
+            <NButton size="small" type="primary">收藏</NButton>
+            <NButton size="small" type="primary" @click="handleCall('未读')">催办未读</NButton>
+            <NButton size="small" type="primary" @click="handleCall('报名')">催办报名</NButton>
+            <NButton v-if="shouldShowMinutes()" size="small" type="primary" @click="emit('minutes')">纪要</NButton>
+            <NButton v-if="shouldShowSignin()" size="small" type="primary" @click="handleSignin">
               {{ meetingData.signFlag === '1' ? '已签到' : '签到' }}
-            </n-button>
-            <n-button v-if="shouldShowSignup()" size="small" type="primary" @click="emit('signup')">
+            </NButton>
+            <NButton v-if="shouldShowSignup()" size="small" type="primary" @click="emit('signup')">
               {{ meetingData.joinFlag === '1' ? '已报名' : '报名' }}
-            </n-button>
-          </n-space>
-        </n-space>
-      </n-card>
-      
+            </NButton>
+          </NSpace>
+        </NSpace>
+      </NCard>
+
       <!-- 会议详情卡片 -->
-      <n-card class="info-card" :bordered="false">
+      <NCard class="info-card" :bordered="false">
         <!-- 标题 -->
         <div class="meeting-title">{{ meetingData.title || '-' }}</div>
-        
+
         <!-- 基础信息 -->
         <div class="meeting-main-info">
-          <n-text depth="3">开始时间：</n-text>
-          <n-text>{{ meetingData.startTime || meetingData.beginDate || '-' }}</n-text>
-          
-          <n-divider vertical />
-          
-          <n-text depth="3">结束时间：</n-text>
-          <n-text>{{ meetingData.endTime || meetingData.endDate || '-' }}</n-text>
-          
-          <n-divider vertical />
-          
-          <n-text depth="3">报名截止时间：</n-text>
-          <n-text>{{ meetingData.deadline || '-' }}</n-text>
-          
-          <n-divider vertical />
-          
-          <n-text depth="3">会议类型：</n-text>
-          <n-tag size="small">{{ meetingTypeName }}</n-tag>
-          
-          <n-divider vertical />
-          
-          <n-popover trigger="hover" placement="right">
+          <NText depth="3">开始时间：</NText>
+          <NText>{{ meetingData.startTime || meetingData.beginDate || '-' }}</NText>
+
+          <NDivider vertical />
+
+          <NText depth="3">结束时间：</NText>
+          <NText>{{ meetingData.endTime || meetingData.endDate || '-' }}</NText>
+
+          <NDivider vertical />
+
+          <NText depth="3">报名截止时间：</NText>
+          <NText>{{ meetingData.deadline || '-' }}</NText>
+
+          <NDivider vertical />
+
+          <NText depth="3">会议类型：</NText>
+          <NTag size="small">{{ meetingTypeName }}</NTag>
+
+          <NDivider vertical />
+
+          <NPopover trigger="hover" placement="right">
             <template #trigger>
-              <n-text class="link-text">
-                主持人：{{ meetingData.hostUser?.name || '-' }}
-              </n-text>
+              <NText class="link-text">主持人：{{ meetingData.hostUser?.name || '-' }}</NText>
             </template>
             <div>用户ID: {{ meetingData.hostUser?.id }}</div>
-          </n-popover>
-          
-          <n-divider vertical />
-          
-          <n-popover trigger="hover" placement="right">
+          </NPopover>
+
+          <NDivider vertical />
+
+          <NPopover trigger="hover" placement="right">
             <template #trigger>
-              <n-text class="link-text">
-                记录人：{{ meetingData.logUser?.name || '-' }}
-              </n-text>
+              <NText class="link-text">记录人：{{ meetingData.logUser?.name || '-' }}</NText>
             </template>
             <div>用户ID: {{ meetingData.logUser?.id }}</div>
-          </n-popover>
-          
-          <n-divider vertical />
-          
-          <n-text depth="3">会议室：</n-text>
-          <n-button text type="primary" @click="handleViewRoomInfo">
+          </NPopover>
+
+          <NDivider vertical />
+
+          <NText depth="3">会议室：</NText>
+          <NButton text type="primary" @click="handleViewRoomInfo">
             {{ meetingData.room?.name || meetingData.roomName || '-' }}
-          </n-button>
+          </NButton>
         </div>
-        
+
         <!-- 会议内容 -->
-        <div 
+        <div
           id="meetingContentBox"
           class="meeting-content"
           :style="contentStyle"
-          v-html="meetingData.content"
+          role="button"
+          tabindex="0"
           @click="handleImageClick"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></div>
-        
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+          v-html="meetingData.content"
+        ></div>
+
         <!-- 展开/收起 -->
         <div v-if="showContentEllipsis" class="content-toggle">
-          <n-button text type="primary" size="small" @click="toggleContent">
+          <NButton text type="primary" size="small" @click="toggleContent">
             {{ isContentExpanded ? '收起全文' : '阅读全文' }}
             <template #icon>
-              <n-icon :component="isContentExpanded ? 'chevron-up' : 'chevron-down'" aria-hidden="true" />
+              <NIcon :component="isContentExpanded ? 'chevron-up' : 'chevron-down'" aria-hidden="true" />
             </template>
-          </n-button>
+          </NButton>
         </div>
-      </n-card>
-      
+      </NCard>
+
       <!-- Tab切换卡片 -->
-      <n-card class="info-card tabs-card" :bordered="false">
-        <n-tabs v-model:value="activeTab" type="line" @update:value="handleTabChange">
+      <NCard class="info-card tabs-card" :bordered="false">
+        <NTabs v-model:value="activeTab" type="line" @update:value="handleTabChange">
           <!-- 会议议题 -->
-          <n-tab-pane name="agendaData" tab="会议议题">
-            <n-table
-              :columns="agendaColumns"
-              :data="agendaData"
-              :pagination="false"
-              :bordered="false"
-              size="small"
-            />
-            <n-empty v-if="agendaData.length === 0" description="暂无议题数据" />
-          </n-tab-pane>
-          
+          <NTabPane name="agendaData" tab="会议议题">
+            <NTable :columns="agendaColumns" :data="agendaData" :pagination="false" :bordered="false" size="small" />
+            <NEmpty v-if="agendaData.length === 0" description="暂无议题数据" />
+          </NTabPane>
+
           <!-- 单位报名 -->
-          <n-tab-pane name="deptSignup" tab="单位报名">
-            <n-table
+          <NTabPane name="deptSignup" tab="单位报名">
+            <NTable
               :columns="deptSignupColumns"
               :data="deptSignupData"
               :pagination="false"
               :bordered="false"
               size="small"
             />
-            <n-empty v-if="deptSignupData.length === 0" description="暂无单位报名数据" />
-          </n-tab-pane>
-          
+            <NEmpty v-if="deptSignupData.length === 0" description="暂无单位报名数据" />
+          </NTabPane>
+
           <!-- 个人报名 -->
-          <n-tab-pane name="singleSignup" tab="个人报名">
-            <n-table
+          <NTabPane name="singleSignup" tab="个人报名">
+            <NTable
               :columns="singleSignupColumns"
               :data="singleSignupData"
               :pagination="false"
               :bordered="false"
               size="small"
             />
-            <n-empty v-if="singleSignupData.length === 0" description="暂无个人报名数据" />
-          </n-tab-pane>
-          
+            <NEmpty v-if="singleSignupData.length === 0" description="暂无个人报名数据" />
+          </NTabPane>
+
           <!-- 单位签到 -->
-          <n-tab-pane name="signin" tab="单位签到">
-            <n-table
-              :columns="signinColumns"
-              :data="signinData"
-              :pagination="false"
-              :bordered="false"
-              size="small"
-            />
-            <n-empty v-if="signinData.length === 0" description="暂无签到数据" />
-          </n-tab-pane>
-          
+          <NTabPane name="signin" tab="单位签到">
+            <NTable :columns="signinColumns" :data="signinData" :pagination="false" :bordered="false" size="small" />
+            <NEmpty v-if="signinData.length === 0" description="暂无签到数据" />
+          </NTabPane>
+
           <!-- 会议纪要 -->
-          <n-tab-pane name="minutes" tab="会议纪要">
-            <n-table
-              :columns="minutesColumns"
-              :data="minutesData"
-              :pagination="false"
-              :bordered="false"
-              size="small"
-            />
-            <n-empty v-if="minutesData.length === 0" description="暂无会议纪要" />
-          </n-tab-pane>
-          
+          <NTabPane name="minutes" tab="会议纪要">
+            <NTable :columns="minutesColumns" :data="minutesData" :pagination="false" :bordered="false" size="small" />
+            <NEmpty v-if="minutesData.length === 0" description="暂无会议纪要" />
+          </NTabPane>
+
           <!-- 参与人 -->
-          <n-tab-pane name="joinPerson" tab="参与人">
-            <n-text>{{ participantNames }}</n-text>
-          </n-tab-pane>
-          
+          <NTabPane name="joinPerson" tab="参与人">
+            <NText>{{ participantNames }}</NText>
+          </NTabPane>
+
           <!-- 参与单位 -->
-          <n-tab-pane name="joinDept" tab="参与单位">
-            <n-text>{{ deptNames }}</n-text>
-          </n-tab-pane>
-          
+          <NTabPane name="joinDept" tab="参与单位">
+            <NText>{{ deptNames }}</NText>
+          </NTabPane>
+
           <!-- 未读部门 -->
-          <n-tab-pane name="unreadDept" tab="未读部门">
-            <n-text>{{ unreadDepts }}</n-text>
-          </n-tab-pane>
-          
+          <NTabPane name="unreadDept" tab="未读部门">
+            <NText>{{ unreadDepts }}</NText>
+          </NTabPane>
+
           <!-- 已读部门 -->
-          <n-tab-pane name="readDept" tab="已读部门">
-            <n-text>{{ readDepts }}</n-text>
-          </n-tab-pane>
-          
+          <NTabPane name="readDept" tab="已读部门">
+            <NText>{{ readDepts }}</NText>
+          </NTabPane>
+
           <!-- 未读人员 -->
-          <n-tab-pane name="unreadPerson" tab="未读人员">
-            <n-text>{{ unreadPersons }}</n-text>
-          </n-tab-pane>
-          
+          <NTabPane name="unreadPerson" tab="未读人员">
+            <NText>{{ unreadPersons }}</NText>
+          </NTabPane>
+
           <!-- 已读人员 -->
-          <n-tab-pane name="readPerson" tab="已读人员">
-            <n-text>{{ readPersons }}</n-text>
-          </n-tab-pane>
-          
+          <NTabPane name="readPerson" tab="已读人员">
+            <NText>{{ readPersons }}</NText>
+          </NTabPane>
+
           <!-- 附件文件 -->
-          <n-tab-pane name="file" tab="附件文件">
-            <n-list v-if="fileList.length > 0">
-              <n-list-item v-for="file in fileList" :key="file.id">
-                <n-icon :component="AttachOutline" aria-hidden="true" />
+          <NTabPane name="file" tab="附件文件">
+            <NList v-if="fileList.length > 0">
+              <NListItem v-for="file in fileList" :key="file.id">
+                <NIcon :component="AttachOutline" aria-hidden="true" />
                 <a :href="file.filePath" target="_blank" style="margin-left: 8px">
                   {{ file.fileName }}
                 </a>
-              </n-list-item>
-            </n-list>
-            <n-empty v-else description="暂无附件" />
-          </n-tab-pane>
-          
+              </NListItem>
+            </NList>
+            <NEmpty v-else description="暂无附件" />
+          </NTabPane>
+
           <!-- 相关数据 -->
-          <n-tab-pane name="data" tab="相关数据">
-            <n-list v-if="dataList.length > 0">
-              <n-list-item v-for="(item, index) in dataList" :key="index">
-                <n-text depth="3">【{{ item.dataSources }}】</n-text>
+          <NTabPane name="data" tab="相关数据">
+            <NList v-if="dataList.length > 0">
+              <NListItem v-for="(item, index) in dataList" :key="index">
+                <NText depth="3">【{{ item.dataSources }}】</NText>
                 <a :href="item.dataUrl" target="_blank" style="margin-left: 4px">
                   {{ item.dataName }}
                 </a>
-              </n-list-item>
-            </n-list>
-            <n-empty v-else description="暂无相关数据" />
-          </n-tab-pane>
-        </n-tabs>
-      </n-card>
+              </NListItem>
+            </NList>
+            <NEmpty v-else description="暂无相关数据" />
+          </NTabPane>
+        </NTabs>
+      </NCard>
     </div>
-    
+
     <!-- 图片预览 -->
-    <n-modal v-model:show="imagePreviewVisible" preset="card" title="图片预览" style="width: 80%">
+    <NModal v-model:show="imagePreviewVisible" preset="card" title="图片预览" style="width: 80%">
       <img :src="previewImageUrl" style="width: 100%" alt="" />
-    </n-modal>
-  </n-spin>
+    </NModal>
+  </NSpin>
 </template>
 
 <style scoped>

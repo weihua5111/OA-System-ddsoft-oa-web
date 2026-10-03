@@ -2,8 +2,8 @@
  * 文件管理页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/file', () => ({
   fetchGetRoot: vi.fn(),
@@ -110,15 +110,15 @@ describe('文件管理 - 文件大小格式化测试', () => {
   it('应正确格式化GB大小', () => {
     const formatFileSize = (size: number): string => {
       if (size >= 1024 * 1024 * 1024) {
-        return (size / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+        return `${(size / (1024 * 1024 * 1024)).toFixed(2)} GB`;
       }
       if (size >= 1024 * 1024) {
-        return (size / (1024 * 1024)).toFixed(1) + ' MB';
+        return `${(size / (1024 * 1024)).toFixed(1)} MB`;
       }
       if (size >= 1024) {
-        return (size / 1024).toFixed(0) + ' KB';
+        return `${(size / 1024).toFixed(0)} KB`;
       }
-      return size + ' B';
+      return `${size} B`;
     };
 
     expect(formatFileSize(1024 * 1024 * 1024)).toBe('1.00 GB');
@@ -130,7 +130,7 @@ describe('文件管理 - 文件大小格式化测试', () => {
   it('应正确处理文件夹大小显示', () => {
     const formatDirSize = (fileType: string, size: number): string => {
       if (fileType === 'dir') return '-';
-      return (size / 1024).toFixed(0) + ' KB';
+      return `${(size / 1024).toFixed(0)} KB`;
     };
 
     expect(formatDirSize('dir', 0)).toBe('-');
@@ -140,29 +140,17 @@ describe('文件管理 - 文件大小格式化测试', () => {
 
 describe('文件管理 - 文件排序测试', () => {
   it('应正确按修改时间排序', () => {
-    const files = [
-      { updateDate: '2024-01-03' },
-      { updateDate: '2024-01-01' },
-      { updateDate: '2024-01-02' }
-    ];
+    const files = [{ updateDate: '2024-01-03' }, { updateDate: '2024-01-01' }, { updateDate: '2024-01-02' }];
 
-    const sorted = [...files].sort((a, b) =>
-      new Date(b.updateDate).getTime() - new Date(a.updateDate).getTime()
-    );
+    const sorted = [...files].sort((a, b) => new Date(b.updateDate).getTime() - new Date(a.updateDate).getTime());
 
     expect(sorted[0].updateDate).toBe('2024-01-03');
   });
 
   it('应正确按名称排序', () => {
-    const files = [
-      { fileShowName: 'c.txt' },
-      { fileShowName: 'a.txt' },
-      { fileShowName: 'b.txt' }
-    ];
+    const files = [{ fileShowName: 'c.txt' }, { fileShowName: 'a.txt' }, { fileShowName: 'b.txt' }];
 
-    const sorted = [...files].sort((a, b) =>
-      a.fileShowName.localeCompare(b.fileShowName)
-    );
+    const sorted = [...files].sort((a, b) => a.fileShowName.localeCompare(b.fileShowName));
 
     expect(sorted[0].fileShowName).toBe('a.txt');
   });

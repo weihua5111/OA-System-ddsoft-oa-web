@@ -1,119 +1,9 @@
-<template>
-  <div class="ebook-list">
-    <div class="list-header">
-      <div class="header-left">
-        <span class="total-count">共 {{ totalCount }} 本电子书</span>
-      </div>
-      <div class="header-right">
-        <n-button type="primary" size="small" @click="handleAdd">
-          <template #icon>
-            <n-icon aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
-          </template>
-          新建电子书
-        </n-button>
-      </div>
-    </div>
-
-    <div class="ebook-grid" v-loading="loading">
-      <n-empty v-if="!loading && ebookList.length === 0" description="暂无电子书" />
-      <template v-else>
-        <n-card
-          v-for="item in ebookList"
-          :key="item.id"
-          class="ebook-card"
-          hoverable
-          :content-style="{ padding: '12px' }"
-        >
-          <div class="card-content" @click="handlePreview(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <div class="cover-wrapper">
-              <img
-                v-if="item.coverPath"
-                :src="'/api' + item.coverPath"
-                :alt="item.title"
-                class="cover-image"
-              />
-              <div v-else class="cover-placeholder">
-                <n-icon size="48" color="#ccc" aria-hidden="true">
-                  <NIcon aria-hidden="true"><BookOutline /></NIcon>
-                </n-icon>
-              </div>
-              <div class="cover-overlay">
-                <n-icon size="32" color="#fff" aria-hidden="true">
-                  <NIcon aria-hidden="true"><EyeOutline /></NIcon>
-                </n-icon>
-              </div>
-            </div>
-            <div class="book-info">
-              <h4 class="book-title" :title="item.title">{{ item.title }}</h4>
-              <p class="book-subtitle" :title="item.subTitle">{{ item.subTitle || '暂无副标题' }}</p>
-              <div class="book-meta">
-                <span class="column-tag" v-if="item.columnName">{{ item.columnName }}</span>
-                <span class="class-tag" v-if="item.className">{{ item.className }}</span>
-              </div>
-              <div class="book-stats">
-                <span><n-icon size="14" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon> {{ item.readCount || 0 }}</span>
-              </div>
-            </div>
-          </div>
-          <template #action>
-            <div class="card-actions">
-              <n-button text size="small" @click.stop="handlePreview(item)">
-                <template #icon>
-                  <n-icon aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
-                </template>
-                查看
-              </n-button>
-              <n-button text size="small" type="primary" @click.stop="handleEdit(item)">
-                <template #icon>
-                  <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CreateOutline /></NIcon></n-icon>
-                </template>
-                编辑
-              </n-button>
-              <n-popconfirm @positive-click="handleDelete(item)">
-                <template #trigger>
-                  <n-button text size="small" type="error">
-                    <template #icon>
-                      <n-icon aria-hidden="true"><NIcon aria-hidden="true"><TrashOutline /></NIcon></n-icon>
-                    </template>
-                    删除
-                  </n-button>
-                </template>
-                确定要删除这本电子书吗？
-              </n-popconfirm>
-            </div>
-          </template>
-        </n-card>
-      </template>
-    </div>
-
-    <!-- 分页 -->
-    <div class="pagination-wrapper" v-if="totalCount > pageSize">
-      <n-pagination
-        v-model:page="pageNo"
-        :page-count="totalPages"
-        :page-slot="7"
-        :page-size="pageSize"
-        show-quick-jumper
-        size="small"
-        @update:page="handlePageChange"
-      />
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import { NCard, NButton, NIcon, NEmpty, NPagination, NPopconfirm, useMessage } from 'naive-ui';
-
-import {
-  TrashOutline,
-  CreateOutline,
-  AddOutline,
-  EyeOutline,
-  BookOutline
-} from '@vicons/ionicons5';;;
+import { computed, onMounted, ref } from 'vue';
+import { NButton, NCard, NEmpty, NIcon, NPagination, NPopconfirm, useMessage } from 'naive-ui';
+import { AddOutline, BookOutline, CreateOutline, EyeOutline, TrashOutline } from '@vicons/ionicons5';
 import type { EBook, EBookQuery } from './api';
-import { fetchEBookList, fetchEBookDelete } from './api';
+import { fetchEBookDelete, fetchEBookList } from './api';
 
 interface Props {
   columnId?: string | number;
@@ -150,7 +40,7 @@ const loadEBookList = async () => {
       ...(props.columnId && { columnId: props.columnId }),
       ...(props.classId && { classId: props.classId })
     };
-    
+
     const res = await fetchEBookList(params);
     if (res && res.records) {
       ebookList.value = res.records;
@@ -288,6 +178,124 @@ defineExpose({
 });
 </script>
 
+<template>
+  <div class="ebook-list">
+    <div class="list-header">
+      <div class="header-left">
+        <span class="total-count">共 {{ totalCount }} 本电子书</span>
+      </div>
+      <div class="header-right">
+        <NButton type="primary" size="small" @click="handleAdd">
+          <template #icon>
+            <NIcon aria-hidden="true">
+              <NIcon aria-hidden="true"><AddOutline /></NIcon>
+            </NIcon>
+          </template>
+          新建电子书
+        </NButton>
+      </div>
+    </div>
+
+    <div v-loading="loading" class="ebook-grid">
+      <NEmpty v-if="!loading && ebookList.length === 0" description="暂无电子书" />
+      <template v-else>
+        <NCard
+          v-for="item in ebookList"
+          :key="item.id"
+          class="ebook-card"
+          hoverable
+          :content-style="{ padding: '12px' }"
+        >
+          <div
+            class="card-content"
+            role="button"
+            tabindex="0"
+            @click="handlePreview(item)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <div class="cover-wrapper">
+              <img v-if="item.coverPath" :src="'/api' + item.coverPath" :alt="item.title" class="cover-image" />
+              <div v-else class="cover-placeholder">
+                <NIcon size="48" color="#ccc" aria-hidden="true">
+                  <NIcon aria-hidden="true"><BookOutline /></NIcon>
+                </NIcon>
+              </div>
+              <div class="cover-overlay">
+                <NIcon size="32" color="#fff" aria-hidden="true">
+                  <NIcon aria-hidden="true"><EyeOutline /></NIcon>
+                </NIcon>
+              </div>
+            </div>
+            <div class="book-info">
+              <h4 class="book-title" :title="item.title">{{ item.title }}</h4>
+              <p class="book-subtitle" :title="item.subTitle">{{ item.subTitle || '暂无副标题' }}</p>
+              <div class="book-meta">
+                <span v-if="item.columnName" class="column-tag">{{ item.columnName }}</span>
+                <span v-if="item.className" class="class-tag">{{ item.className }}</span>
+              </div>
+              <div class="book-stats">
+                <span>
+                  <NIcon size="14" aria-hidden="true">
+                    <NIcon aria-hidden="true"><EyeOutline /></NIcon>
+                  </NIcon>
+                  {{ item.readCount || 0 }}
+                </span>
+              </div>
+            </div>
+          </div>
+          <template #action>
+            <div class="card-actions">
+              <NButton text size="small" @click.stop="handlePreview(item)">
+                <template #icon>
+                  <NIcon aria-hidden="true">
+                    <NIcon aria-hidden="true"><EyeOutline /></NIcon>
+                  </NIcon>
+                </template>
+                查看
+              </NButton>
+              <NButton text size="small" type="primary" @click.stop="handleEdit(item)">
+                <template #icon>
+                  <NIcon aria-hidden="true">
+                    <NIcon aria-hidden="true"><CreateOutline /></NIcon>
+                  </NIcon>
+                </template>
+                编辑
+              </NButton>
+              <NPopconfirm @positive-click="handleDelete(item)">
+                <template #trigger>
+                  <NButton text size="small" type="error">
+                    <template #icon>
+                      <NIcon aria-hidden="true">
+                        <NIcon aria-hidden="true"><TrashOutline /></NIcon>
+                      </NIcon>
+                    </template>
+                    删除
+                  </NButton>
+                </template>
+                确定要删除这本电子书吗？
+              </NPopconfirm>
+            </div>
+          </template>
+        </NCard>
+      </template>
+    </div>
+
+    <!-- 分页 -->
+    <div v-if="totalCount > pageSize" class="pagination-wrapper">
+      <NPagination
+        v-model:page="pageNo"
+        :page-count="totalPages"
+        :page-slot="7"
+        :page-size="pageSize"
+        show-quick-jumper
+        size="small"
+        @update:page="handlePageChange"
+      />
+    </div>
+  </div>
+</template>
+
 <style scoped>
 .ebook-list {
   padding: 16px 0;
@@ -314,7 +322,13 @@ defineExpose({
 
 .ebook-card {
   border-radius: 10px;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   overflow: hidden;
 }
 

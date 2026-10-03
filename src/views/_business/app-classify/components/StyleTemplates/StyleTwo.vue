@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, h } from 'vue';
-import { NCard, NGrid, NGi, NAvatar, NBadge, NEmpty, NSpin, NTabs, NTabPane, useMessage } from 'naive-ui';
-
-import { SubMenuComponent } from '../index';
+import { computed, h, onMounted, ref } from 'vue';
+import { NAvatar, NBadge, NCard, NEmpty, NGi, NGrid, NSpin, NTabPane, NTabs, useMessage } from 'naive-ui';
 import { AppCarousel } from '@/views/_business/app-admin/components';
-import { NewsPanel } from '../index';
+import { NewsPanel, SubMenuComponent } from '../index';
+
+const props = withDefaults(defineProps<Props>(), {
+  data: null
+});
 
 defineOptions({
   name: 'StyleTwo'
@@ -21,10 +23,6 @@ interface AppItem {
 interface Props {
   data?: any;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  data: null
-});
 
 const message = useMessage();
 
@@ -88,29 +86,15 @@ onMounted(() => {
   <div class="style-two">
     <NCard :bordered="false" class="main-card">
       <!-- Tab切换 -->
-      <NTabs
-        v-if="tabData.length > 0"
-        type="line"
-        :value="activeTab"
-        @update:value="handleTabChange"
-      >
-        <NTabPane
-          v-for="tab in tabData"
-          :key="tab.key"
-          :name="tab.key"
-          :tab="tab.title"
-        >
+      <NTabs v-if="tabData.length > 0" type="line" :value="activeTab" @update:value="handleTabChange">
+        <NTabPane v-for="tab in tabData" :key="tab.key" :name="tab.key" :tab="tab.title">
           <NSpin :show="loading">
             <div v-if="appList.length === 0" class="py-48px">
               <NEmpty description="该分类下暂无应用" />
             </div>
             <div v-else>
               <!-- 使用轮播组件展示 -->
-              <AppCarousel
-                :list="appList"
-                :arrows="true"
-                @app-click="openApp"
-              />
+              <AppCarousel :list="appList" :arrows="true" @app-click="openApp" />
             </div>
           </NSpin>
         </NTabPane>

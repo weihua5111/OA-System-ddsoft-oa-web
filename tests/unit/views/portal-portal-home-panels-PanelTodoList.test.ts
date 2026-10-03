@@ -2,17 +2,17 @@
  * 待办事项面板测试
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createMockResponse } from './mocks';
 
 vi.mock('@/service/api/portal', () => ({
   fetchTodoList: vi.fn(),
-  fetchTodoComplete: vi.fn(),
+  fetchTodoComplete: vi.fn()
 }));
 
 const mockTodoList = [
   { id: '1', title: '待办A', status: 'pending', deadline: '2024-01-15' },
-  { id: '2', title: '待办B', status: 'completed', deadline: '2024-01-10' },
+  { id: '2', title: '待办B', status: 'completed', deadline: '2024-01-10' }
 ];
 
 describe('待办事项面板 - 数据加载', () => {

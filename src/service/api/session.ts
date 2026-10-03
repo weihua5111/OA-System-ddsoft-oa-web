@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 会话管理 API
  * @author chenweihua
  */
@@ -175,10 +175,7 @@ export function fetchRefreshToken(refreshToken: string) {
 /**
  * 修改密码
  */
-export function fetchUpdatePassword(data: {
-  oldPassword: string;
-  newPassword: string;
-}) {
+export function fetchUpdatePassword(data: { oldPassword: string; newPassword: string }) {
   return request<void>({
     url: '/user/updatePassword',
     method: 'put',
@@ -235,11 +232,7 @@ export function fetchSocialLoginUrl(provider: string) {
 /**
  * 绑定第三方账号
  */
-export function fetchBindSocialAccount(data: {
-  provider: string;
-  code: string;
-  state: string;
-}) {
+export function fetchBindSocialAccount(data: { provider: string; code: string; state: string }) {
   return request<void>({
     url: '/social/bind',
     method: 'post',

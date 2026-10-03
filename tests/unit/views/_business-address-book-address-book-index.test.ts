@@ -2,20 +2,72 @@
  * 地址簿管理测试
  * @description 通讯录地址簿管理页面测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { defineComponent, h } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => {
-  const NButton = defineComponent({ name: 'NButton', props: ['type', 'size'], setup(p, { slots }) { return () => h('button', { class: 'n-button' }, slots.default?.()); } });
-  const NInput = defineComponent({ name: 'NInput', props: ['value', 'placeholder'], setup() { return () => h('input', { class: 'n-input' }); } });
-  const NDataTable = defineComponent({ name: 'NDataTable', props: ['columns', 'data', 'pagination'], setup() { return () => h('table', { class: 'n-data-table' }); } });
-  const NCard = defineComponent({ name: 'NCard', props: ['title'], setup(p, { slots }) { return () => h('div', { class: 'n-card' }); } });
-  const NSpace = defineComponent({ name: 'NSpace', setup(p, { slots }) { return () => h('div', { class: 'n-space' }); } });
-  const NTag = defineComponent({ name: 'NTag', props: ['type', 'size'], setup(p) { return () => h('span', { class: 'n-tag' }); } });
-  const NAvatar = defineComponent({ name: 'NAvatar', props: ['src', 'size', 'round'], setup() { return () => h('div', { class: 'n-avatar' }); } });
-  const NModal = defineComponent({ name: 'NModal', props: ['show', 'title'], setup(p, { slots }) { return () => h('div', { class: 'n-modal' }); } });
-  const NPopconfirm = defineComponent({ name: 'NPopconfirm', setup(p, { slots }) { return () => h('div', { class: 'n-popconfirm' }); } });
+  const NButton = defineComponent({
+    name: 'NButton',
+    props: ['type', 'size'],
+    setup(p, { slots }) {
+      return () => h('button', { class: 'n-button' }, slots.default?.());
+    }
+  });
+  const NInput = defineComponent({
+    name: 'NInput',
+    props: ['value', 'placeholder'],
+    setup() {
+      return () => h('input', { class: 'n-input' });
+    }
+  });
+  const NDataTable = defineComponent({
+    name: 'NDataTable',
+    props: ['columns', 'data', 'pagination'],
+    setup() {
+      return () => h('table', { class: 'n-data-table' });
+    }
+  });
+  const NCard = defineComponent({
+    name: 'NCard',
+    props: ['title'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-card' });
+    }
+  });
+  const NSpace = defineComponent({
+    name: 'NSpace',
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-space' });
+    }
+  });
+  const NTag = defineComponent({
+    name: 'NTag',
+    props: ['type', 'size'],
+    setup(p) {
+      return () => h('span', { class: 'n-tag' });
+    }
+  });
+  const NAvatar = defineComponent({
+    name: 'NAvatar',
+    props: ['src', 'size', 'round'],
+    setup() {
+      return () => h('div', { class: 'n-avatar' });
+    }
+  });
+  const NModal = defineComponent({
+    name: 'NModal',
+    props: ['show', 'title'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-modal' });
+    }
+  });
+  const NPopconfirm = defineComponent({
+    name: 'NPopconfirm',
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-popconfirm' });
+    }
+  });
   const useMessage = () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() });
   return { NButton, NInput, NDataTable, NCard, NSpace, NTag, NAvatar, NModal, NPopconfirm, useMessage };
 });
@@ -25,7 +77,7 @@ vi.mock('@vicons/ionicons5', () => ({
   SearchOutline: defineComponent({ name: 'SearchOutline', setup: () => () => h('span') }),
   PersonOutline: defineComponent({ name: 'PersonOutline', setup: () => () => h('span') }),
   TrashOutline: defineComponent({ name: 'TrashOutline', setup: () => () => h('span') }),
-  CreateOutline: defineComponent({ name: 'CreateOutline', setup: () => () => h('span') }),
+  CreateOutline: defineComponent({ name: 'CreateOutline', setup: () => () => h('span') })
 }));
 
 vi.mock('@/service/api/address-book', () => ({
@@ -33,7 +85,7 @@ vi.mock('@/service/api/address-book', () => ({
   fetchDepartmentTree: vi.fn().mockResolvedValue([]),
   createAddressBook: vi.fn().mockResolvedValue({ code: 200 }),
   updateAddressBook: vi.fn().mockResolvedValue({ code: 200 }),
-  deleteAddressBook: vi.fn().mockResolvedValue({ code: 200 }),
+  deleteAddressBook: vi.fn().mockResolvedValue({ code: 200 })
 }));
 
 vi.mock('@/hooks/business/auth', () => ({ useAuth: () => ({ hasAuth: () => true }) }));
@@ -103,7 +155,7 @@ describe('地址簿管理测试', () => {
     const allContacts = [
       { id: 1, name: '张三', department: '技术部' },
       { id: 2, name: '李四', department: '市场部' },
-      { id: 3, name: '王五', department: '技术部' },
+      { id: 3, name: '王五', department: '技术部' }
     ];
     const keyword = '三';
     const filtered = allContacts.filter(c => c.name.includes(keyword));
@@ -115,7 +167,7 @@ describe('地址簿管理测试', () => {
     const allContacts = [
       { id: 1, name: '张三', department: '技术部' },
       { id: 2, name: '李四', department: '市场部' },
-      { id: 3, name: '王五', department: '技术部' },
+      { id: 3, name: '王五', department: '技术部' }
     ];
     const deptFilter = '技术部';
     const filtered = allContacts.filter(c => c.department === deptFilter);

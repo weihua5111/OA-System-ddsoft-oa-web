@@ -3,22 +3,29 @@
  * 项目看板视图组件
  * FlowEngine Reborn 前端项目
  */
-import { ref, reactive, onMounted, computed, watch } from 'vue';
-import { NCard, NSpin, NEmpty, NButton, NIcon, NTag, NAvatar, NProgress, NDropdown, NPopconfirm, useMessage, useDialog } from 'naive-ui';
-
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import {
-  AddOutline,
-  PersonOutline,
-  CheckmarkCircleOutline,
-  TimeOutline
-} from '@vicons/ionicons5';;;
+  NAvatar,
+  NButton,
+  NCard,
+  NDropdown,
+  NEmpty,
+  NIcon,
+  NPopconfirm,
+  NProgress,
+  NSpin,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import { AddOutline, CheckmarkCircleOutline, PersonOutline, TimeOutline } from '@vicons/ionicons5';
 import { useI18n } from 'vue-i18n';
 import type { KanbanColumn, KanbanTask, Project, ProjectStatus } from '../types';
 import { PROJECT_STATUS_MAP } from '../types';
 import {
-  fetchProjectKanbanData,
   fetchKanbanColumnCreate,
   fetchKanbanMoveTask,
+  fetchProjectKanbanData,
   fetchProjectTaskList,
   fetchTaskUpdateStatus
 } from '../api';
@@ -60,13 +67,13 @@ async function loadKanbanData() {
     if (res.data?.data) {
       const data = res.data.data;
       columns.value = data.columns?.length ? data.columns : defaultColumns;
-      
+
       // 按列分组任务
       const taskMap: Record<string, KanbanTask[]> = {};
       columns.value.forEach(col => {
         taskMap[col.id] = [];
       });
-      
+
       if (data.tasks) {
         data.tasks.forEach((task: KanbanTask) => {
           const columnId = task.columnId || task.status;
@@ -75,9 +82,9 @@ async function loadKanbanData() {
           }
         });
       }
-      
+
       tasksMap.value = taskMap;
-      
+
       // 更新列任务数
       columns.value.forEach(col => {
         col.taskCount = taskMap[col.id]?.length || 0;
@@ -108,7 +115,7 @@ async function loadKanbanData() {
 /** 加载列任务 */
 async function loadColumnTasks(columnId: string) {
   if (!props.projectId) return;
-  
+
   try {
     const res = await fetchProjectTaskList(props.projectId, { pageSize: 100 });
     if (res.data?.data) {
@@ -152,33 +159,33 @@ function handleDragLeave() {
 async function handleDrop(e: DragEvent, columnId: string) {
   e.preventDefault();
   dragOverColumn.value = null;
-  
+
   if (!draggedTask.value || !props.projectId) return;
-  
+
   const task = draggedTask.value;
   const targetColumn = columns.value.find(c => c.id === columnId);
-  
+
   if (!targetColumn) return;
-  
+
   // 更新任务状态
   try {
     await fetchTaskUpdateStatus(task.id, targetColumn.status);
-    
+
     // 更新本地数据
     const sourceColumnId = task.columnId || task.status;
     if (sourceColumnId !== columnId) {
       // 从原列移除
       const sourceTasks = tasksMap.value[sourceColumnId] || [];
       tasksMap.value[sourceColumnId] = sourceTasks.filter(t => t.id !== task.id);
-      
+
       // 添加到新列
       const targetTasks = tasksMap.value[columnId] || [];
       tasksMap.value[columnId] = [...targetTasks, { ...task, status: targetColumn.status, columnId }];
-      
+
       // 更新列任务数
       updateColumnTaskCounts();
     }
-    
+
     message.success(`任务已移动到"${targetColumn.name}"`);
   } catch (error) {
     message.error('移动任务失败');
@@ -273,9 +280,13 @@ function handleAddColumn() {
 }
 
 /** 监听项目ID变化 */
-watch(() => props.projectId, () => {
-  loadKanbanData();
-}, { immediate: true });
+watch(
+  () => props.projectId,
+  () => {
+    loadKanbanData();
+  },
+  { immediate: true }
+);
 
 /** 生命周期 */
 onMounted(() => {
@@ -311,7 +322,7 @@ onMounted(() => {
                 { label: '编辑列', key: 'edit' },
                 { label: '删除列', key: 'delete' }
               ]"
-              @select="(key) => key === 'add' && message.info('添加任务')"
+              @select="key => key === 'add' && message.info('添加任务')"
             >
               <NButton quaternary size="small" :aria-label="$t('common.ariaLabel.more')">
                 <template #icon>
@@ -320,7 +331,7 @@ onMounted(() => {
               </NButton>
             </NDropdown>
           </div>
-          
+
           <!-- 任务列表 -->
           <div class="column-tasks">
             <div
@@ -333,53 +344,52 @@ onMounted(() => {
             >
               <!-- 任务颜色标签 -->
               <div v-if="task.color" class="task-color-bar" :style="{ backgroundColor: task.color }"></div>
-              
+
               <!-- 任务内容 -->
               <div class="task-content">
                 <div class="task-title">{{ task.title }}</div>
-                
+
                 <!-- 任务标签 -->
                 <div v-if="task.tags?.length" class="task-tags">
                   <NTag v-for="tag in task.tags.slice(0, 2)" :key="tag" size="small">
                     {{ tag }}
                   </NTag>
                 </div>
-                
+
                 <!-- 任务信息 -->
                 <div class="task-meta">
                   <!-- 优先级 -->
-                  <NTag v-if="task.priority" size="small" :type="task.priority <= 2 ? 'error' : task.priority <= 3 ? 'warning' : 'default'">
+                  <NTag
+                    v-if="task.priority"
+                    size="small"
+                    :type="task.priority <= 2 ? 'error' : task.priority <= 3 ? 'warning' : 'default'"
+                  >
                     P{{ task.priority }}
                   </NTag>
-                  
+
                   <!-- 截止日期 -->
                   <span v-if="task.deadline" class="task-deadline">
                     <NIcon aria-hidden="true"><TimeOutline /></NIcon>
                     {{ task.deadline }}
                   </span>
-                  
+
                   <!-- 子任务进度 -->
                   <span v-if="task.subtasks" class="task-subtasks">
                     <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
                     {{ task.subtasks.completed }}/{{ task.subtasks.total }}
                   </span>
                 </div>
-                
+
                 <!-- 任务底部 -->
                 <div class="task-footer">
                   <!-- 负责人 -->
-                  <NAvatar
-                    v-if="task.assignee"
-                    :size="24"
-                    :src="task.assignee.photo"
-                    round
-                  >
+                  <NAvatar v-if="task.assignee" :size="24" :src="task.assignee.photo" round>
                     {{ task.assignee.name?.charAt(0) }}
                   </NAvatar>
                   <div v-else class="task-unassigned">
                     <NIcon aria-hidden="true"><PersonOutline /></NIcon>
                   </div>
-                  
+
                   <!-- 任务统计 -->
                   <div class="task-stats">
                     <span v-if="task.comments" class="task-stat">
@@ -393,24 +403,26 @@ onMounted(() => {
                   </div>
                 </div>
               </div>
-              
+
               <!-- 操作菜单 -->
-              <NDropdown
-                trigger="click"
-                :options="getTaskActions(task)"
-                @select="(key) => handleTaskAction(key, task)"
-              >
-                <NButton quaternary size="tiny" class="task-action" @click.stop :aria-label="$t('common.ariaLabel.more')">
+              <NDropdown trigger="click" :options="getTaskActions(task)" @select="key => handleTaskAction(key, task)">
+                <NButton
+                  quaternary
+                  size="tiny"
+                  class="task-action"
+                  :aria-label="$t('common.ariaLabel.more')"
+                  @click.stop
+                >
                   <template #icon>
                     <Icon icon="ion:-ellipsis-horizontal-outline" aria-hidden="true" />
                   </template>
                 </NButton>
               </NDropdown>
             </div>
-            
+
             <!-- 空状态 -->
             <NEmpty v-if="getColumnTasks(column.id).length === 0" description="暂无任务" size="small" />
-            
+
             <!-- 添加任务 -->
             <NButton quaternary block class="add-task-btn" @click="message.info('添加任务功能')">
               <template #icon>
@@ -420,22 +432,27 @@ onMounted(() => {
             </NButton>
           </div>
         </div>
-        
+
         <!-- 添加列 -->
-        <div class="kanban-column add-column" @click="handleAddColumn" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="kanban-column add-column"
+          role="button"
+          tabindex="0"
+          @click="handleAddColumn"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <NIcon size="24" color="#8c8c8c" aria-hidden="true" />
           <span>添加列</span>
         </div>
       </div>
     </NSpin>
-    
+
     <!-- 无数据提示 -->
     <div v-if="!loading && columns.length === 0" class="kanban-empty">
       <NEmpty description="暂无看板数据">
         <template #extra>
-          <NButton type="primary" @click="message.info('请先选择一个项目')">
-            创建看板
-          </NButton>
+          <NButton type="primary" @click="message.info('请先选择一个项目')">创建看板</NButton>
         </template>
       </NEmpty>
     </div>
@@ -463,7 +480,13 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   max-height: calc(100vh - 280px);
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .kanban-column.drag-over {
@@ -511,7 +534,13 @@ onMounted(() => {
   padding: 12px;
   cursor: grab;
   position: relative;
-  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
@@ -631,7 +660,13 @@ onMounted(() => {
   justify-content: center;
   gap: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .add-column:hover {

@@ -4,20 +4,19 @@
  *
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/project', () => ({
   fetchProjectStats: vi.fn(),
   fetchProjectMembers: vi.fn(),
-  fetchProjectProgress: vi.fn(),
+  fetchProjectProgress: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/oa/project', name: 'oaproject', component: { template: '<div>Project</div>' } },
+  { path: '/oa/project', name: 'oaproject', component: { template: '<div>Project</div>' } }
 ];
 
 const mockProjectStats = {
@@ -189,21 +188,13 @@ describe('OA Project Panels - 状态管理测试', () => {
 
 describe('OA Project Panels - 搜索筛选测试', () => {
   it('应正确按名称搜索项目', () => {
-    const projects = [
-      { name: 'FlowEngine项目' },
-      { name: 'OA系统项目' },
-      { name: 'CRM项目' }
-    ];
+    const projects = [{ name: 'FlowEngine项目' }, { name: 'OA系统项目' }, { name: 'CRM项目' }];
     const filtered = projects.filter(p => p.name.includes('项目'));
     expect(filtered).toHaveLength(3);
   });
 
   it('应正确按状态筛选项目', () => {
-    const projects = [
-      { status: 'ongoing' },
-      { status: 'completed' },
-      { status: 'ongoing' }
-    ];
+    const projects = [{ status: 'ongoing' }, { status: 'completed' }, { status: 'ongoing' }];
     const ongoing = projects.filter(p => p.status === 'ongoing');
     expect(ongoing).toHaveLength(2);
   });

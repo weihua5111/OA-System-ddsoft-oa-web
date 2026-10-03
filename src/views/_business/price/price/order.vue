@@ -1,349 +1,47 @@
-<template>
-  <div class="order-list-container">
-    <!-- 搜索区域 -->
-    <div class="search-area">
-      <n-input-group>
-        <n-input
-          v-model:value="searchOrderId"
-          placeholder="订单号..."
-          clearable
-          style="width: 200px"
-        />
-        <n-input
-          v-model:value="searchPriceName"
-          placeholder="商品名称..."
-          clearable
-          style="width: 160px"
-        />
-        <n-input
-          v-model:value="searchCreateBy"
-          placeholder="下单人..."
-          clearable
-          style="width: 140px"
-        />
-        <n-date-picker
-          v-model:value="dateRange"
-          type="daterange"
-          clearable
-          style="width: 260px"
-        />
-        <n-button type="primary" @click="handleSearch">
-          <template #icon>
-            <n-icon aria-hidden="true"><search-icon /></n-icon>
-          </template>
-          搜索
-        </n-button>
-      </n-input-group>
-    </div>
-
-    <!-- 统计卡片 -->
-    <n-grid :cols="4" :x-gap="16" :y-gap="16" class="stat-cards">
-      <n-gi>
-        <n-card class="stat-card" hoverable>
-          <div class="stat-content">
-            <n-icon size="32" color="#18a058" aria-hidden="true"><document-text-icon /></n-icon>
-            <div class="stat-info">
-              <div class="stat-value">{{ stats.total }}</div>
-              <div class="stat-label">全部订单</div>
-            </div>
-          </div>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card class="stat-card" hoverable>
-          <div class="stat-content">
-            <n-icon size="32" color="#f0a020" aria-hidden="true"><time-icon /></n-icon>
-            <div class="stat-info">
-              <div class="stat-value">{{ stats.pending }}</div>
-              <div class="stat-label">待支付</div>
-            </div>
-          </div>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card class="stat-card" hoverable>
-          <div class="stat-content">
-            <n-icon size="32" color="#00d300" aria-hidden="true"><checkmark-circle-icon /></n-icon>
-            <div class="stat-info">
-              <div class="stat-value">{{ stats.paid }}</div>
-              <div class="stat-label">已支付</div>
-            </div>
-          </div>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card class="stat-card" hoverable>
-          <div class="stat-content">
-            <n-icon size="32" color="#d03050" aria-hidden="true"><card-icon /></n-icon>
-            <div class="stat-info">
-              <div class="stat-value">{{ stats.refunded }}</div>
-              <div class="stat-label">已退款</div>
-            </div>
-          </div>
-        </n-card>
-      </n-gi>
-    </n-grid>
-
-    <!-- 订单表格 -->
-    <n-card class="table-card">
-      <template #header-extra>
-        <n-space>
-          <n-button size="small" @click="printTable">打印</n-button>
-          <n-button size="small" @click="exportTable">导出</n-button>
-        </n-space>
-      </template>
-
-      <!-- Tab切换 -->
-      <n-tabs v-model:value="activeTab" type="line" @update:value="handleTabChange" style="margin-bottom: 12px">
-        <n-tab-pane name="0">
-          <template #tab>待支付 <n-badge :value="stats.pending" :show="stats.pending > 0" type="warning" /></template>
-        </n-tab-pane>
-        <n-tab-pane name="1" tab="已支付" />
-        <n-tab-pane name="null" tab="全部" />
-      </n-tabs>
-
-      <!-- 合并结算工具栏（待支付Tab下显示） -->
-      <div v-if="activeTab === '0'" class="settlement-bar">
-        <n-space>
-          <span class="settlement-tip">
-            已选 <span style="color: #f0a020; font-weight: 600">{{ selectedRows.length }}</span> 条
-          </span>
-          <span class="settlement-amount">
-            应付金额：<span style="color: #d03050; font-weight: 700; font-size: 16px">{{ settlementAmount }}元</span>
-          </span>
-          <n-button type="primary" size="small" @click="openSettlementModal" :disabled="selectedRows.length === 0">合并结算</n-button>
-        </n-space>
-      </div>
-
-      <!-- 数据表格 -->
-      <vxe-table
-        ref="xGridRef"
-        border
-        resizable
-        show-overflow
-        :data="tableData"
-        :column-config="{ resizable: true }"
-        :scroll-y="{ enabled: false }"
-        :height="tableHeight"
-        :loading="loading"
-        :checkbox="activeTab === '0'"
-        :span-method="mergeRowMethod"
-        @checkbox-change="handleCheckboxChange"
-        @checkbox-all="handleCheckboxChange"
-      >
-        <vxe-column type="seq" width="50" />
-        <vxe-column field="orderId" title="订单号" width="220" />
-        <vxe-column field="priceName" title="商品信息" width="400" show-overflow>
-          <template #default="{ row }">
-            <n-a @click="goToGoods(row)">
-              <span>{{ row.priceName || '-' }}、</span>
-              <span>{{ row.productName || '-' }}、</span>
-              <span>{{ row.versionName || '-' }}、</span>
-              <span>{{ row.specificationsContent || '-' }}</span>
-            </n-a>
-          </template>
-        </vxe-column>
-        <vxe-column field="number" title="数量" width="80">
-          <template #default="{ row }">
-            <n-input-number
-              v-if="canEditRow(row)"
-              v-model:value="row.number"
-              :min="1"
-              size="small"
-              style="width: 60px"
-              @blur="handleEditNumber(row)"
-            />
-            <span v-else>{{ row.number }}</span>
-          </template>
-        </vxe-column>
-        <vxe-column field="createBy" title="下单人" width="100" />
-        <vxe-column field="createDate" title="下单时间" width="170">
-          <template #default="{ row }">
-            {{ formatDate(row.createDate) }}
-          </template>
-        </vxe-column>
-        <vxe-column field="amountMoney" title="金额" width="120">
-          <template #default="{ row }">
-            <span
-              v-if="row.state !== 3 && row.delSign === 0"
-              :style="{ color: row.state === 1 ? '#00d300' : '#d03050', fontWeight: 700 }"
-              @dblclick="openPriceModal(row)"
-            >{{ row.amountMoney }}</span>
-            <span v-else>{{ row.amountMoney }}</span>
-          </template>
-        </vxe-column>
-        <vxe-column field="remark" title="备注" width="160">
-          <template #default="{ row }">
-            <n-input
-              v-if="canEditRow(row)"
-              v-model:value="row.remark"
-              size="small"
-              placeholder="点击编辑"
-              @blur="handleEditRemark(row)"
-            />
-            <span v-else>{{ row.remark || '-' }}</span>
-          </template>
-        </vxe-column>
-        <vxe-column field="state" title="状态" width="100">
-          <template #default="{ row }">
-            <n-tag v-if="row.state === 0" type="warning" size="small">待支付</n-tag>
-            <n-tag v-else-if="row.state === 1" type="success" size="small">已支付</n-tag>
-            <n-tag v-else-if="row.state === 3" type="error" size="small">已退款</n-tag>
-          </template>
-        </vxe-column>
-        <vxe-column field="payType" title="支付方式" width="120">
-          <template #default="{ row }">
-            <span v-if="row.payType === 0">微信</span>
-            <span v-else-if="row.payType === 1">支付宝</span>
-            <span v-else-if="row.payType === 2">线下支付</span>
-            <span v-else>-</span>
-          </template>
-        </vxe-column>
-        <vxe-column field="actions" title="操作" width="280" show-overflow>
-          <template #default="{ row }">
-            <n-space>
-              <!-- 待支付订单操作 -->
-              <template v-if="row.delSign === 0">
-                <n-button v-if="row.payButton" size="tiny" type="primary" @click="openPayModal(row)">支付</n-button>
-                <n-button v-if="row.writeoffButton" size="tiny" @click="openWriteOffModal(row, 1)">核销</n-button>
-                <n-button v-if="row.isrequestRefundButton" size="tiny" type="warning" @click="openRefundModal(row)">申请退款</n-button>
-                <n-button v-if="canEditRow(row)" size="tiny" type="error" @click="deleteOrder(row)">删除</n-button>
-                <n-button v-if="row.state === 1" size="tiny" @click="viewProducts(row)">查看产品</n-button>
-                <!-- 已支付订单操作 -->
-                <n-button v-if="row.fanWriteoffButton" size="tiny" @click="openWriteOffModal(row, 2)">反核销</n-button>
-                <n-button v-if="row.okRefundButton" size="tiny" type="success" @click="openApproveRefundModal(row)">同意退款</n-button>
-              </template>
-              <span v-else style="color: #999">已删除</span>
-            </n-space>
-          </template>
-        </vxe-column>
-      </vxe-table>
-
-      <!-- 分页 -->
-      <div class="pagination-wrapper">
-        <n-pagination
-          v-model:page="pageNo"
-          :page-size="pageSize"
-          :page-sizes="[10, 20, 50]"
-          :item-count="totalCount"
-          show-size-changer
-          show-quick-jumper
-          @update:page="handlePageChange"
-          @update:page-size="handlePageSizeChange"
-        />
-      </div>
-    </n-card>
-
-    <!-- 支付弹窗 -->
-    <n-modal v-model:show="payModalVisible" preset="card" title="订单支付" style="width: 520px" :mask-closable="false">
-      <n-space vertical>
-        <n-text>需要支付总计：<span style="color: #d03050; font-size: 18px; font-weight: 700">{{ paymentAmount }}元</span></n-text>
-        <n-divider />
-        <n-text strong>选择支付方式：</n-text>
-        <n-space>
-          <n-button
-            :type="payType === 0 ? 'primary' : 'default'"
-            :style="payType === 0 ? { background: '#00c740', borderColor: '#00c740' } : {}"
-            @click="payType = 0"
-          >微信支付</n-button>
-          <n-button
-            :type="payType === 1 ? 'primary' : 'default'"
-            :style="payType === 1 ? { background: '#1684fc', borderColor: '#1684fc' } : {}"
-            @click="payType = 1"
-          >支付宝支付</n-button>
-          <n-button
-            :type="payType === 2 ? 'primary' : 'default'"
-            :style="payType === 2 ? { background: '#333', borderColor: '#333' } : {}"
-            @click="payType = 2"
-          >在线转账</n-button>
-        </n-space>
-        <!-- 微信/支付宝二维码 -->
-        <div v-if="payType !== 2" style="text-align: center; padding: 20px">
-          <div id="qrcode" ref="qrcodeRef"></div>
-        </div>
-        <!-- 转账信息 -->
-        <div v-else style="padding: 12px; background: #f9f9f9; border-radius: 8px">
-          <n-text>对公账户信息</n-text>
-          <n-descriptions :column="1" style="margin-top: 8px">
-            <n-descriptions-item label="开户行">{{ paymentData.bank || '-' }}</n-descriptions-item>
-            <n-descriptions-item label="户名">{{ paymentData.accountName || '-' }}</n-descriptions-item>
-            <n-descriptions-item label="账号">{{ paymentData.accountNumber || '-' }}</n-descriptions-item>
-          </n-descriptions>
-          <n-text type="error" style="margin-top: 8px; display: block">
-            转账成功后请将回单发送至：{{ paymentData.mailbox || '-' }}
-          </n-text>
-        </div>
-      </n-space>
-      <template #footer>
-        <n-button @click="payModalVisible = false">关闭</n-button>
-      </template>
-    </n-modal>
-
-    <!-- 核销/退款弹窗 -->
-    <n-modal v-model:show="writeOffModalVisible" preset="card" :title="writeOffTitle" style="width: 520px" :mask-closable="false">
-      <n-form :model="writeOffForm" label-placement="top">
-        <n-form-item label="说明">
-          <n-input v-model:value="writeOffForm.illustrate" type="textarea" :rows="4" placeholder="请输入说明" />
-        </n-form-item>
-        <n-form-item label="上传凭据">
-          <n-upload
-            action="/api/fe/FileUploadServer/uploadFile"
-            :headers="uploadHeaders"
-            :data="{ direName: 'order' }"
-            :max="5"
-            v-model:file-list="fileList"
-          />
-        </n-form-item>
-      </n-form>
-      <template #footer>
-        <n-button @click="writeOffModalVisible = false">取消</n-button>
-        <n-button type="primary" :loading="submitting" @click="submitWriteOff">确定</n-button>
-      </template>
-    </n-modal>
-
-    <!-- 修改价格弹窗 -->
-    <n-modal v-model:show="priceModalVisible" preset="card" title="修改价格" style="width: 480px" :mask-closable="false">
-      <n-form :model="priceForm" label-placement="top">
-        <n-form-item label="价格">
-          <n-input-number v-model:value="priceForm.amountMoney" :min="0" :precision="2" style="width: 100%" />
-        </n-form-item>
-        <n-form-item label="事由">
-          <n-input v-model:value="priceForm.illustrate" type="textarea" :rows="3" placeholder="请输入修改价格事由" />
-        </n-form-item>
-        <n-form-item label="上传附件">
-          <n-upload
-            action="/api/fe/FileUploadServer/uploadFile"
-            :headers="uploadHeaders"
-            :data="{ direName: 'order' }"
-            :max="3"
-            v-model:file-list="fileList"
-          />
-        </n-form-item>
-      </n-form>
-      <template #footer>
-        <n-button @click="priceModalVisible = false">取消</n-button>
-        <n-button type="primary" :loading="submitting" @click="submitPriceChange">确定修改</n-button>
-      </template>
-    </n-modal>
-
-    <!-- 价格日志 -->
-    <price-log-modal ref="priceLogRef" />
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NInput, NInputGroup, NButton, NIcon, NCard, NGrid, NGi, NSpace, NDatePicker, NPagination, NTabs, NTabPane, NTag, NBadge, NText, NDivider, NDescriptions, NDescriptionsItem, NForm, NFormItem, NInputNumber, NUpload, NModal, useMessage, useDialog } from 'naive-ui';
-
-
-import { ACCESS_TOKEN } from '@/store/mutation-types';
 import {
-  fetchOrderList, deleteOrder, settlementPay, payOrder as apiPayOrder,
-  writeOffOrder, refundOrder, approveRefund, updateOrderPrice, fetchPriceLog
+  NBadge,
+  NButton,
+  NCard,
+  NDatePicker,
+  NDescriptions,
+  NDescriptionsItem,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NInputNumber,
+  NModal,
+  NPagination,
+  NSpace,
+  NTabPane,
+  NTabs,
+  NTag,
+  NText,
+  NUpload,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import {
+  payOrder as apiPayOrder,
+  approveRefund,
+  deleteOrder,
+  fetchOrderList,
+  fetchPriceLog,
+  refundOrder,
+  settlementPay,
+  updateOrderPrice,
+  writeOffOrder
 } from '@/service/api/modules/product';
-import type { OrderItem } from '@/types/api/product';
+import { ACCESS_TOKEN } from '@/store/mutation-types';
 import { getLocale } from '@/utils/format';
+import type { OrderItem } from '@/types/api/product';
 import PriceLogModal from './PriceLogModal.vue';
 
 const router = useRouter();
@@ -565,7 +263,7 @@ const submitWriteOff = async () => {
         filePath: JSON.stringify(filePaths)
       });
     }
-    message.success(writeOffTitle.value + '成功');
+    message.success(`${writeOffTitle.value}成功`);
     writeOffModalVisible.value = false;
     loadData();
   } catch {
@@ -682,7 +380,7 @@ const exportTable = () => {
     row.payType === 0 ? '微信' : row.payType === 1 ? '支付宝' : '线下支付'
   ]);
   const csv = [headers, ...rows].map(r => r.map(c => `"${c}"`).join(',')).join('\n');
-  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv' });
+  const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -693,6 +391,348 @@ const exportTable = () => {
 
 const submitting = ref(false);
 </script>
+
+<template>
+  <div class="order-list-container">
+    <!-- 搜索区域 -->
+    <div class="search-area">
+      <NInputGroup>
+        <NInput v-model:value="searchOrderId" placeholder="订单号..." clearable style="width: 200px" />
+        <NInput v-model:value="searchPriceName" placeholder="商品名称..." clearable style="width: 160px" />
+        <NInput v-model:value="searchCreateBy" placeholder="下单人..." clearable style="width: 140px" />
+        <NDatePicker v-model:value="dateRange" type="daterange" clearable style="width: 260px" />
+        <NButton type="primary" @click="handleSearch">
+          <template #icon>
+            <NIcon aria-hidden="true"><SearchIcon /></NIcon>
+          </template>
+          搜索
+        </NButton>
+      </NInputGroup>
+    </div>
+
+    <!-- 统计卡片 -->
+    <NGrid :cols="4" :x-gap="16" :y-gap="16" class="stat-cards">
+      <NGi>
+        <NCard class="stat-card" hoverable>
+          <div class="stat-content">
+            <NIcon size="32" color="#18a058" aria-hidden="true"><DocumentTextIcon /></NIcon>
+            <div class="stat-info">
+              <div class="stat-value">{{ stats.total }}</div>
+              <div class="stat-label">全部订单</div>
+            </div>
+          </div>
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard class="stat-card" hoverable>
+          <div class="stat-content">
+            <NIcon size="32" color="#f0a020" aria-hidden="true"><TimeIcon /></NIcon>
+            <div class="stat-info">
+              <div class="stat-value">{{ stats.pending }}</div>
+              <div class="stat-label">待支付</div>
+            </div>
+          </div>
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard class="stat-card" hoverable>
+          <div class="stat-content">
+            <NIcon size="32" color="#00d300" aria-hidden="true"><CheckmarkCircleIcon /></NIcon>
+            <div class="stat-info">
+              <div class="stat-value">{{ stats.paid }}</div>
+              <div class="stat-label">已支付</div>
+            </div>
+          </div>
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard class="stat-card" hoverable>
+          <div class="stat-content">
+            <NIcon size="32" color="#d03050" aria-hidden="true"><CardIcon /></NIcon>
+            <div class="stat-info">
+              <div class="stat-value">{{ stats.refunded }}</div>
+              <div class="stat-label">已退款</div>
+            </div>
+          </div>
+        </NCard>
+      </NGi>
+    </NGrid>
+
+    <!-- 订单表格 -->
+    <NCard class="table-card">
+      <template #header-extra>
+        <NSpace>
+          <NButton size="small" @click="printTable">打印</NButton>
+          <NButton size="small" @click="exportTable">导出</NButton>
+        </NSpace>
+      </template>
+
+      <!-- Tab切换 -->
+      <NTabs v-model:value="activeTab" type="line" style="margin-bottom: 12px" @update:value="handleTabChange">
+        <NTabPane name="0">
+          <template #tab>
+            待支付
+            <NBadge :value="stats.pending" :show="stats.pending > 0" type="warning" />
+          </template>
+        </NTabPane>
+        <NTabPane name="1" tab="已支付" />
+        <NTabPane name="null" tab="全部" />
+      </NTabs>
+
+      <!-- 合并结算工具栏（待支付Tab下显示） -->
+      <div v-if="activeTab === '0'" class="settlement-bar">
+        <NSpace>
+          <span class="settlement-tip">
+            已选
+            <span style="color: #f0a020; font-weight: 600">{{ selectedRows.length }}</span>
+            条
+          </span>
+          <span class="settlement-amount">
+            应付金额：
+            <span style="color: #d03050; font-weight: 700; font-size: 16px">{{ settlementAmount }}元</span>
+          </span>
+          <NButton type="primary" size="small" :disabled="selectedRows.length === 0" @click="openSettlementModal">
+            合并结算
+          </NButton>
+        </NSpace>
+      </div>
+
+      <!-- 数据表格 -->
+      <VxeTable
+        ref="xGridRef"
+        border
+        resizable
+        show-overflow
+        :data="tableData"
+        :column-config="{ resizable: true }"
+        :scroll-y="{ enabled: false }"
+        :height="tableHeight"
+        :loading="loading"
+        :checkbox="activeTab === '0'"
+        :span-method="mergeRowMethod"
+        @checkbox-change="handleCheckboxChange"
+        @checkbox-all="handleCheckboxChange"
+      >
+        <VxeColumn type="seq" width="50" />
+        <VxeColumn field="orderId" title="订单号" width="220" />
+        <VxeColumn field="priceName" title="商品信息" width="400" show-overflow>
+          <template #default="{ row }">
+            <NA @click="goToGoods(row)">
+              <span>{{ row.priceName || '-' }}、</span>
+              <span>{{ row.productName || '-' }}、</span>
+              <span>{{ row.versionName || '-' }}、</span>
+              <span>{{ row.specificationsContent || '-' }}</span>
+            </NA>
+          </template>
+        </VxeColumn>
+        <VxeColumn field="number" title="数量" width="80">
+          <template #default="{ row }">
+            <NInputNumber
+              v-if="canEditRow(row)"
+              v-model:value="row.number"
+              :min="1"
+              size="small"
+              style="width: 60px"
+              @blur="handleEditNumber(row)"
+            />
+            <span v-else>{{ row.number }}</span>
+          </template>
+        </VxeColumn>
+        <VxeColumn field="createBy" title="下单人" width="100" />
+        <VxeColumn field="createDate" title="下单时间" width="170">
+          <template #default="{ row }">
+            {{ formatDate(row.createDate) }}
+          </template>
+        </VxeColumn>
+        <VxeColumn field="amountMoney" title="金额" width="120">
+          <template #default="{ row }">
+            <span
+              v-if="row.state !== 3 && row.delSign === 0"
+              :style="{ color: row.state === 1 ? '#00d300' : '#d03050', fontWeight: 700 }"
+              @dblclick="openPriceModal(row)"
+            >
+              {{ row.amountMoney }}
+            </span>
+            <span v-else>{{ row.amountMoney }}</span>
+          </template>
+        </VxeColumn>
+        <VxeColumn field="remark" title="备注" width="160">
+          <template #default="{ row }">
+            <NInput
+              v-if="canEditRow(row)"
+              v-model:value="row.remark"
+              size="small"
+              placeholder="点击编辑"
+              @blur="handleEditRemark(row)"
+            />
+            <span v-else>{{ row.remark || '-' }}</span>
+          </template>
+        </VxeColumn>
+        <VxeColumn field="state" title="状态" width="100">
+          <template #default="{ row }">
+            <NTag v-if="row.state === 0" type="warning" size="small">待支付</NTag>
+            <NTag v-else-if="row.state === 1" type="success" size="small">已支付</NTag>
+            <NTag v-else-if="row.state === 3" type="error" size="small">已退款</NTag>
+          </template>
+        </VxeColumn>
+        <VxeColumn field="payType" title="支付方式" width="120">
+          <template #default="{ row }">
+            <span v-if="row.payType === 0">微信</span>
+            <span v-else-if="row.payType === 1">支付宝</span>
+            <span v-else-if="row.payType === 2">线下支付</span>
+            <span v-else>-</span>
+          </template>
+        </VxeColumn>
+        <VxeColumn field="actions" title="操作" width="280" show-overflow>
+          <template #default="{ row }">
+            <NSpace>
+              <!-- 待支付订单操作 -->
+              <template v-if="row.delSign === 0">
+                <NButton v-if="row.payButton" size="tiny" type="primary" @click="openPayModal(row)">支付</NButton>
+                <NButton v-if="row.writeoffButton" size="tiny" @click="openWriteOffModal(row, 1)">核销</NButton>
+                <NButton v-if="row.isrequestRefundButton" size="tiny" type="warning" @click="openRefundModal(row)">
+                  申请退款
+                </NButton>
+                <NButton v-if="canEditRow(row)" size="tiny" type="error" @click="deleteOrder(row)">删除</NButton>
+                <NButton v-if="row.state === 1" size="tiny" @click="viewProducts(row)">查看产品</NButton>
+                <!-- 已支付订单操作 -->
+                <NButton v-if="row.fanWriteoffButton" size="tiny" @click="openWriteOffModal(row, 2)">反核销</NButton>
+                <NButton v-if="row.okRefundButton" size="tiny" type="success" @click="openApproveRefundModal(row)">
+                  同意退款
+                </NButton>
+              </template>
+              <span v-else style="color: #999">已删除</span>
+            </NSpace>
+          </template>
+        </VxeColumn>
+      </VxeTable>
+
+      <!-- 分页 -->
+      <div class="pagination-wrapper">
+        <NPagination
+          v-model:page="pageNo"
+          :page-size="pageSize"
+          :page-sizes="[10, 20, 50]"
+          :item-count="totalCount"
+          show-size-changer
+          show-quick-jumper
+          @update:page="handlePageChange"
+          @update:page-size="handlePageSizeChange"
+        />
+      </div>
+    </NCard>
+
+    <!-- 支付弹窗 -->
+    <NModal v-model:show="payModalVisible" preset="card" title="订单支付" style="width: 520px" :mask-closable="false">
+      <NSpace vertical>
+        <NText>
+          需要支付总计：
+          <span style="color: #d03050; font-size: 18px; font-weight: 700">{{ paymentAmount }}元</span>
+        </NText>
+        <NDivider />
+        <NText strong>选择支付方式：</NText>
+        <NSpace>
+          <NButton
+            :type="payType === 0 ? 'primary' : 'default'"
+            :style="payType === 0 ? { background: '#00c740', borderColor: '#00c740' } : {}"
+            @click="payType = 0"
+          >
+            微信支付
+          </NButton>
+          <NButton
+            :type="payType === 1 ? 'primary' : 'default'"
+            :style="payType === 1 ? { background: '#1684fc', borderColor: '#1684fc' } : {}"
+            @click="payType = 1"
+          >
+            支付宝支付
+          </NButton>
+          <NButton
+            :type="payType === 2 ? 'primary' : 'default'"
+            :style="payType === 2 ? { background: '#333', borderColor: '#333' } : {}"
+            @click="payType = 2"
+          >
+            在线转账
+          </NButton>
+        </NSpace>
+        <!-- 微信/支付宝二维码 -->
+        <div v-if="payType !== 2" style="text-align: center; padding: 20px">
+          <div id="qrcode" ref="qrcodeRef"></div>
+        </div>
+        <!-- 转账信息 -->
+        <div v-else style="padding: 12px; background: #f9f9f9; border-radius: 8px">
+          <NText>对公账户信息</NText>
+          <NDescriptions :column="1" style="margin-top: 8px">
+            <NDescriptionsItem label="开户行">{{ paymentData.bank || '-' }}</NDescriptionsItem>
+            <NDescriptionsItem label="户名">{{ paymentData.accountName || '-' }}</NDescriptionsItem>
+            <NDescriptionsItem label="账号">{{ paymentData.accountNumber || '-' }}</NDescriptionsItem>
+          </NDescriptions>
+          <NText type="error" style="margin-top: 8px; display: block">
+            转账成功后请将回单发送至：{{ paymentData.mailbox || '-' }}
+          </NText>
+        </div>
+      </NSpace>
+      <template #footer>
+        <NButton @click="payModalVisible = false">关闭</NButton>
+      </template>
+    </NModal>
+
+    <!-- 核销/退款弹窗 -->
+    <NModal
+      v-model:show="writeOffModalVisible"
+      preset="card"
+      :title="writeOffTitle"
+      style="width: 520px"
+      :mask-closable="false"
+    >
+      <NForm :model="writeOffForm" label-placement="top">
+        <NFormItem label="说明">
+          <NInput v-model:value="writeOffForm.illustrate" type="textarea" :rows="4" placeholder="请输入说明" />
+        </NFormItem>
+        <NFormItem label="上传凭据">
+          <NUpload
+            v-model:file-list="fileList"
+            action="/api/fe/FileUploadServer/uploadFile"
+            :headers="uploadHeaders"
+            :data="{ direName: 'order' }"
+            :max="5"
+          />
+        </NFormItem>
+      </NForm>
+      <template #footer>
+        <NButton @click="writeOffModalVisible = false">取消</NButton>
+        <NButton type="primary" :loading="submitting" @click="submitWriteOff">确定</NButton>
+      </template>
+    </NModal>
+
+    <!-- 修改价格弹窗 -->
+    <NModal v-model:show="priceModalVisible" preset="card" title="修改价格" style="width: 480px" :mask-closable="false">
+      <NForm :model="priceForm" label-placement="top">
+        <NFormItem label="价格">
+          <NInputNumber v-model:value="priceForm.amountMoney" :min="0" :precision="2" style="width: 100%" />
+        </NFormItem>
+        <NFormItem label="事由">
+          <NInput v-model:value="priceForm.illustrate" type="textarea" :rows="3" placeholder="请输入修改价格事由" />
+        </NFormItem>
+        <NFormItem label="上传附件">
+          <NUpload
+            v-model:file-list="fileList"
+            action="/api/fe/FileUploadServer/uploadFile"
+            :headers="uploadHeaders"
+            :data="{ direName: 'order' }"
+            :max="3"
+          />
+        </NFormItem>
+      </NForm>
+      <template #footer>
+        <NButton @click="priceModalVisible = false">取消</NButton>
+        <NButton type="primary" :loading="submitting" @click="submitPriceChange">确定修改</NButton>
+      </template>
+    </NModal>
+
+    <!-- 价格日志 -->
+    <PriceLogModal ref="priceLogRef" />
+  </div>
+</template>
 
 <style scoped>
 .order-list-container {

@@ -1,65 +1,25 @@
-﻿<template>
-  <div class="layout-pool">
-    <el-row class="layout-search">
-      <el-col :span="5">
-        <FileInput @change="(files: File[]) => drawMaterial(files)">
-          <el-tooltip
-            placement="top"
-            :hide-after="0"
-            :content="$t('message.searchMat')"
-          >
-            <el-button type="primary">
-              <IconUpload />
-            </el-button>
-          </el-tooltip>
-        </FileInput>
-      </el-col>
-      <el-col :span="19">
-        <el-input
-          :prefix-icon="Search"
-          :placeholder="$t('message.searchMat')"
-        ></el-input>
-      </el-col>
-    </el-row>
-    <div>
-      <el-tabs v-model="activeMaterial" class="layout-tabs material-tab">
-        <el-tab-pane :label="$t('message.recommendMat')" name="data">
-          <LinePool @select="(line) => drawLine(line)" />
-          <PathPool @select="(path) => drawPath(path)" />
-        </el-tab-pane>
-        <el-tab-pane :label="$t('message.myBookmarksMat')" name="self">{{
-          $t("message.myBookmarksMat")
-        }}</el-tab-pane>
-        <el-tab-pane :label="$t('message.myPurchasesMat')" name="team">{{
-          $t("message.myPurchasesMat")
-        }}</el-tab-pane>
-      </el-tabs>
-    </div>
-  </div>
-</template>
-
 <script lang="ts" setup>
-import { ref } from "vue";
-import { Search } from "@element-plus/icons-vue";
-import { nanoid } from "nanoid";
-
-import { PathPoolItem, LinePoolItem, ElementNames } from "@/views/design/types/elements";
-import { Object as FabricObject, loadSVGFromString} from "fabric";
-import { getImageDataURL, getImageText } from "@/views/design/utils/image";
-import { useTemplatesStore } from "@/views/design/store";
-import useCanvas from "@/views/design/views/Canvas/useCanvas";
-import PathPool from "./MaterialComponents/PathPool.vue";
-import LinePool from "./MaterialComponents/LinePool.vue";
-import useHandleCreate from "@/views/design/hooks/useHandleCreate";
-import useI18n from "@/views/design/hooks/useI18n";
+import { ref } from 'vue';
+import { Search } from '@element-plus/icons-vue';
+import { nanoid } from 'nanoid';
+import type { Object as FabricObject } from 'fabric';
+import { loadSVGFromString } from 'fabric';
+import type { LinePoolItem, PathPoolItem } from '@/views/design/types/elements';
+import { ElementNames } from '@/views/design/types/elements';
+import { getImageDataURL, getImageText } from '@/views/design/utils/image';
+import { useTemplatesStore } from '@/views/design/store';
+import useCanvas from '@/views/design/views/Canvas/useCanvas';
+import useHandleCreate from '@/views/design/hooks/useHandleCreate';
+import useI18n from '@/views/design/hooks/useI18n';
+import PathPool from './MaterialComponents/PathPool.vue';
+import LinePool from './MaterialComponents/LinePool.vue';
 
 const { t } = useI18n();
 const { createLineElement, createPathElement } = useHandleCreate();
-const activeMaterial = ref("data");
+const activeMaterial = ref('data');
 
 const drawLine = (line: LinePoolItem) => {
-  const strokeDashArray: [number, number] | undefined =
-    line.style === "dashed" ? [6, 6] : undefined;
+  const strokeDashArray: [number, number] | undefined = line.style === 'dashed' ? [6, 6] : undefined;
   createLineElement(line.data, line.points[0], line.points[1], strokeDashArray);
 };
 
@@ -81,6 +41,35 @@ const drawMaterial = async (files: File[]) => {
   canvas.renderAll();
 };
 </script>
+
+<template>
+  <div class="layout-pool">
+    <ElRow class="layout-search">
+      <ElCol :span="5">
+        <FileInput @change="(files: File[]) => drawMaterial(files)">
+          <ElTooltip placement="top" :hide-after="0" :content="$t('message.searchMat')">
+            <ElButton type="primary">
+              <IconUpload />
+            </ElButton>
+          </ElTooltip>
+        </FileInput>
+      </ElCol>
+      <ElCol :span="19">
+        <ElInput :prefix-icon="Search" :placeholder="$t('message.searchMat')"></ElInput>
+      </ElCol>
+    </ElRow>
+    <div>
+      <ElTabs v-model="activeMaterial" class="layout-tabs material-tab">
+        <ElTabPane :label="$t('message.recommendMat')" name="data">
+          <LinePool @select="line => drawLine(line)" />
+          <PathPool @select="path => drawPath(path)" />
+        </ElTabPane>
+        <ElTabPane :label="$t('message.myBookmarksMat')" name="self">{{ $t('message.myBookmarksMat') }}</ElTabPane>
+        <ElTabPane :label="$t('message.myPurchasesMat')" name="team">{{ $t('message.myPurchasesMat') }}</ElTabPane>
+      </ElTabs>
+    </div>
+  </div>
+</template>
 
 <style lang="scss" scoped>
 :deep(.el-tabs__item) {
@@ -117,6 +106,7 @@ const drawMaterial = async (files: File[]) => {
   }
 }
 </style>
+
 <style>
 .el-tabs .el-tabs__nav {
   display: flex;

@@ -1,12 +1,71 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+
+interface Props {
+  title?: string;
+  message: string;
+  confirmText?: string;
+  cancelText?: string;
+  type?: 'warning' | 'info' | 'error' | 'success';
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  title: '提示',
+  confirmText: '确定',
+  cancelText: '取消',
+  type: 'warning'
+});
+
+const emit = defineEmits<{
+  confirm: [];
+  cancel: [];
+}>();
+
+const visible = ref(false);
+
+const handleConfirm = () => {
+  visible.value = false;
+  emit('confirm');
+};
+
+const handleCancel = () => {
+  visible.value = false;
+  emit('cancel');
+};
+
+const show = () => {
+  visible.value = true;
+};
+
+defineExpose({ show });
+</script>
+
 <template>
   <!-- 蒙版直接 Teleport 到 body，确保脱离父组件层叠上下文 -->
   <Teleport to="body">
     <Transition name="design-confirm-fade">
-      <div v-if="visible" class="design-confirm-overlay" @click.self="handleCancel" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+      <div
+        v-if="visible"
+        class="design-confirm-overlay"
+        role="button"
+        tabindex="0"
+        @click.self="handleCancel"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         <div class="design-confirm-box">
           <div class="design-confirm-header">
             <span class="design-confirm-title">{{ title }}</span>
-            <span class="design-confirm-close" @click="handleCancel" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">&times;</span>
+            <span
+              class="design-confirm-close"
+              role="button"
+              tabindex="0"
+              @click="handleCancel"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              &times;
+            </span>
           </div>
           <div class="design-confirm-content">{{ message }}</div>
           <div class="design-confirm-btns">
@@ -22,48 +81,6 @@
     </Transition>
   </Teleport>
 </template>
-
-<script setup lang="ts">
-import { ref } from 'vue'
-
-interface Props {
-  title?: string
-  message: string
-  confirmText?: string
-  cancelText?: string
-  type?: 'warning' | 'info' | 'error' | 'success'
-}
-
-const props = withDefaults(defineProps<Props>(), {
-  title: '提示',
-  confirmText: '确定',
-  cancelText: '取消',
-  type: 'warning'
-})
-
-const emit = defineEmits<{
-  confirm: []
-  cancel: []
-}>()
-
-const visible = ref(false)
-
-const handleConfirm = () => {
-  visible.value = false
-  emit('confirm')
-}
-
-const handleCancel = () => {
-  visible.value = false
-  emit('cancel')
-}
-
-const show = () => {
-  visible.value = true
-}
-
-defineExpose({ show })
-</script>
 
 <style scoped>
 .design-confirm-overlay {

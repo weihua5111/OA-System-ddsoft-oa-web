@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 在线表格实时协作类型定义
  * @description 用于 WebSocket 实时协作功能的类型定义
  * @author chenweihua
@@ -32,13 +32,7 @@ export type CollaborationMessageType =
 /**
  * 更改类型
  */
-export type ChangeType =
-  | 'cellUpdate'
-  | 'insertRow'
-  | 'deleteRow'
-  | 'insertColumn'
-  | 'deleteColumn'
-  | 'conflict';
+export type ChangeType = 'cellUpdate' | 'insertRow' | 'deleteRow' | 'insertColumn' | 'deleteColumn' | 'conflict';
 
 /**
  * 在线用户信息

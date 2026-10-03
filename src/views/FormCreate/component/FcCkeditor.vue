@@ -1,32 +1,5 @@
-<template>
-  <!-- 20260105-陈伟华-ck编辑器组件，使用CKEditor 5 Document构建包，Word风格 -->
-  <!-- 20260112-陈伟华-重构：使用直接创建方式，确保工具栏正确显示 -->
-  <div class="fc-ckeditor" :style="{ height: editorHeight }">
-    <!-- 20260112-陈伟华-工具栏容器 -->
-    <div ref="toolbarRef" class="ckeditor-toolbar"></div>
-
-    <!-- 20260112-陈伟华-编辑器容器 -->
-    <div class="ckeditor-editor-wrapper">
-      <div class="ckeditor-content-container">
-        <div ref="editorRef" class="ckeditor-editable"></div>
-      </div>
-    </div>
-
-    <!-- 20260105-陈伟华-版本管理组件 -->
-    <version-manager
-      v-if="computedEnableVersion"
-      ref="versionManagerRef"
-      :form-id="computedFormId"
-      :field-prop="computedFieldProp"
-      :content="text"
-      @restore-version="handleRestoreVersion"
-      @version-saved="handleVersionSaved"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { ElMessage } from 'element-plus';
 import DecoupledEditor from '@ckeditor/ckeditor5-build-decoupled-document';
 import '@ckeditor/ckeditor5-build-decoupled-document/build/translations/zh-cn.js';
@@ -118,58 +91,78 @@ function initEditor() {
     language: 'zh-cn',
     placeholder: props.placeholder,
     menuBar: {
-      isVisible: true,
+      isVisible: true
     },
     toolbar: {
       items: [
-        'undo', 'redo', '|',
-        'bold', 'italic', 'underline', 'strikethrough', '|',
-        'alignment', '|',
-        'numberedList', 'bulletedList', '|',
-        'outdent', 'indent', '|',
-        'fontFamily', 'fontSize', '|',
-        'fontColor', 'fontBackgroundColor', '|',
-        'link', 'insertImage', 'insertTable', '|',
-        'blockQuote',
+        'undo',
+        'redo',
+        '|',
+        'bold',
+        'italic',
+        'underline',
+        'strikethrough',
+        '|',
+        'alignment',
+        '|',
+        'numberedList',
+        'bulletedList',
+        '|',
+        'outdent',
+        'indent',
+        '|',
+        'fontFamily',
+        'fontSize',
+        '|',
+        'fontColor',
+        'fontBackgroundColor',
+        '|',
+        'link',
+        'insertImage',
+        'insertTable',
+        '|',
+        'blockQuote'
       ],
-      shouldNotGroupWhenFull: true,
+      shouldNotGroupWhenFull: true
     },
     table: {
-      contentToolbar: ['tableColumn', 'tableRow', 'mergeTableCells'],
-    },
-  }).then((editor: any) => {
-    console.log('20260112-陈伟华-CKEditor创建成功');
-    editorInstance.value = editor;
-
-    const toolbarContainer = toolbarRef.value;
-    if (toolbarContainer) {
-      if (editor.ui.view.menuBarView && editor.ui.view.menuBarView.element) {
-        console.log('20260112-陈伟华-挂载菜单栏');
-        toolbarContainer.appendChild(editor.ui.view.menuBarView.element);
-      }
-      if (editor.ui.view.toolbar && editor.ui.view.toolbar.element) {
-        console.log('20260112-陈伟华-挂载工具栏');
-        toolbarContainer.appendChild(editor.ui.view.toolbar.element);
-      }
+      contentToolbar: ['tableColumn', 'tableRow', 'mergeTableCells']
     }
+  })
+    .then((editor: any) => {
+      console.log('20260112-陈伟华-CKEditor创建成功');
+      editorInstance.value = editor;
 
-    if (text.value) {
-      editor.setData(text.value);
-    }
+      const toolbarContainer = toolbarRef.value;
+      if (toolbarContainer) {
+        if (editor.ui.view.menuBarView && editor.ui.view.menuBarView.element) {
+          console.log('20260112-陈伟华-挂载菜单栏');
+          toolbarContainer.appendChild(editor.ui.view.menuBarView.element);
+        }
+        if (editor.ui.view.toolbar && editor.ui.view.toolbar.element) {
+          console.log('20260112-陈伟华-挂载工具栏');
+          toolbarContainer.appendChild(editor.ui.view.toolbar.element);
+        }
+      }
 
-    editor.model.document.on('change:data', () => {
-      const data = editor.getData();
-      text.value = data;
-      emit('input', data);
-      emit('change', data);
+      if (text.value) {
+        editor.setData(text.value);
+      }
+
+      editor.model.document.on('change:data', () => {
+        const data = editor.getData();
+        text.value = data;
+        emit('input', data);
+        emit('change', data);
+      });
+
+      if (computedEnableVersion.value) {
+        addVersionButtons(toolbarContainer);
+      }
+    })
+    .catch((error: any) => {
+      console.error('20260112-陈伟华-CKEditor创建失败', error);
     });
-
-    if (computedEnableVersion.value) {
-      addVersionButtons(toolbarContainer);
-    }
-  }).catch((error: any) => {
-    console.error('20260112-陈伟华-CKEditor创建失败', error);
-  });
 }
 
 function addVersionButtons(toolbarContainer: HTMLElement) {
@@ -182,12 +175,14 @@ function addVersionButtons(toolbarContainer: HTMLElement) {
 
   const saveBtn = document.createElement('button');
   saveBtn.innerHTML = '保存版本';
-  saveBtn.style.cssText = 'padding:2px 8px;font-size:12px;border-radius:3px;cursor:pointer;border:1px solid #1890ff;background:#1890ff;color:#fff;white-space:nowrap;line-height:18px;';
+  saveBtn.style.cssText =
+    'padding:2px 8px;font-size:12px;border-radius:3px;cursor:pointer;border:1px solid #1890ff;background:#1890ff;color:#fff;white-space:nowrap;line-height:18px;';
   saveBtn.onclick = () => handleSaveVersion();
 
   const historyBtn = document.createElement('button');
   historyBtn.innerHTML = '版本历史';
-  historyBtn.style.cssText = 'padding:2px 8px;font-size:12px;border-radius:3px;cursor:pointer;border:1px solid #d9d9d9;background:#fff;color:#333;white-space:nowrap;line-height:18px;';
+  historyBtn.style.cssText =
+    'padding:2px 8px;font-size:12px;border-radius:3px;cursor:pointer;border:1px solid #d9d9d9;background:#fff;color:#333;white-space:nowrap;line-height:18px;';
   historyBtn.onclick = () => handleShowHistory();
 
   versionButtons.appendChild(saveBtn);
@@ -204,10 +199,10 @@ function updateEditorHeight() {
     if (el) {
       const rect = el.getBoundingClientRect();
       const windowHeight = window.innerHeight;
-      editorHeight.value = Math.max(300, windowHeight - rect.top - 20) + 'px';
+      editorHeight.value = `${Math.max(300, windowHeight - rect.top - 20)}px`;
     }
   } else {
-    editorHeight.value = computedHeight.value + 'px';
+    editorHeight.value = `${computedHeight.value}px`;
   }
 }
 
@@ -255,7 +250,7 @@ function handleVersionSaved(version: any) {
 
 watch(
   () => props.value,
-  (val) => {
+  val => {
     if (editorInstance.value && val !== text.value) {
       text.value = val || '';
       editorInstance.value.setData(text.value);
@@ -281,6 +276,33 @@ onBeforeUnmount(() => {
   }
 });
 </script>
+
+<template>
+  <!-- 20260105-陈伟华-ck编辑器组件，使用CKEditor 5 Document构建包，Word风格 -->
+  <!-- 20260112-陈伟华-重构：使用直接创建方式，确保工具栏正确显示 -->
+  <div class="fc-ckeditor" :style="{ height: editorHeight }">
+    <!-- 20260112-陈伟华-工具栏容器 -->
+    <div ref="toolbarRef" class="ckeditor-toolbar"></div>
+
+    <!-- 20260112-陈伟华-编辑器容器 -->
+    <div class="ckeditor-editor-wrapper">
+      <div class="ckeditor-content-container">
+        <div ref="editorRef" class="ckeditor-editable"></div>
+      </div>
+    </div>
+
+    <!-- 20260105-陈伟华-版本管理组件 -->
+    <VersionManager
+      v-if="computedEnableVersion"
+      ref="versionManagerRef"
+      :form-id="computedFormId"
+      :field-prop="computedFieldProp"
+      :content="text"
+      @restore-version="handleRestoreVersion"
+      @version-saved="handleVersionSaved"
+    />
+  </div>
+</template>
 
 <style scoped>
 /* 20260112-陈伟华-ck编辑器样式 */

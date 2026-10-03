@@ -4,15 +4,14 @@
  * 复用项目已安装 @fullcalendar/vue3（避免新增依赖，§13.1）；
  * 任务块展示在计划时间上；点击跳转详情；拖拽调整日期。
  */
+import { computed, onMounted, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import { NCard, useMessage } from 'naive-ui';
-
 import FullCalendar from '@fullcalendar/vue3';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin, { type EventDropArg } from '@fullcalendar/interaction';
 import type { CalendarOptions } from '@fullcalendar/core';
-import { computed, onMounted, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
 import { fetchViewList, updateTask } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
 import type { Task } from '@/types/api/collab-task';
@@ -64,7 +63,9 @@ async function onEventDrop(info: EventDropArg) {
   const id = info.event.id;
   const start = info.event.startStr.slice(0, 10);
   // FC end 为半开区间，回退一天得到实际截止日
-  const end = info.event.endStr ? new Date(new Date(info.event.endStr).getTime() - 86400000).toISOString().slice(0, 10) : start;
+  const end = info.event.endStr
+    ? new Date(new Date(info.event.endStr).getTime() - 86400000).toISOString().slice(0, 10)
+    : start;
   await updateTask(id, { planStart: start, planEnd: end }, '日历拖拽调整日期');
   message.success('已调整任务日期');
   store.bump();
@@ -89,10 +90,6 @@ const calendarOptions = computed<CalendarOptions>(() => ({
 
 <template>
   <NCard size="small" :bordered="true">
-    <FullCalendar
-      :options="calendarOptions"
-      @eventClick="onEventClick"
-      @eventDrop="onEventDrop"
-    />
+    <FullCalendar :options="calendarOptions" @eventClick="onEventClick" @eventDrop="onEventDrop" />
   </NCard>
 </template>

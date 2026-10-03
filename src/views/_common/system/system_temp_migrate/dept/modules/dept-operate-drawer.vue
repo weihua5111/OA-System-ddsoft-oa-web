@@ -1,14 +1,34 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
-import { NForm, NFormItem, NFormItemGi, NGrid, NGi, NInput, NInputNumber, NModal, NSelect, NSpace, NTag, NTreeSelect, NButton } from 'naive-ui';
-
+import {
+  NButton,
+  NForm,
+  NFormItem,
+  NFormItemGi,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSelect,
+  NSpace,
+  NTag,
+  NTreeSelect
+} from 'naive-ui';
 import { useLoading } from '@sa/hooks';
 import { jsonClone } from '@sa/utils';
-import { fetchCreateDept, fetchGetDept, fetchGetDeptList, fetchGetDeptListAll, fetchGetExcludeDeptList, fetchUpdateDept } from '@/service/api/system/dept';
+import { REG_EMAIL } from '@/constants/reg';
+import {
+  fetchCreateDept,
+  fetchGetDept,
+  fetchGetDeptList,
+  fetchGetDeptListAll,
+  fetchGetExcludeDeptList,
+  fetchUpdateDept
+} from '@/service/api/system/dept';
 import { fetchGetDeptUserList, fetchGetUserListByIds } from '@/service/api/system/user';
 import { useFormRules, useNaiveForm } from '@/hooks/common/form';
 import { useDict } from '@/hooks/business/dict';
-import { REG_EMAIL } from '@/constants/reg';
 import { handleTree } from '@/utils/common';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import { $t } from '@/locales';
@@ -25,6 +45,10 @@ interface UserSelectorItem {
   enabledMark?: number;
 }
 
+const props = defineProps<Props>();
+
+const emit = defineEmits<Emits>();
+
 defineOptions({
   name: 'DeptOperateDrawer'
 });
@@ -34,13 +58,9 @@ interface Props {
   rowData?: Api.System.Dept | null;
 }
 
-const props = defineProps<Props>();
-
 interface Emits {
   (e: 'submitted'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const visible = defineModel<boolean>('visible', {
   default: false
@@ -149,9 +169,13 @@ function createDefaultModel(): Model {
 
 /** 审批人员数组（用于 NSelect multiple），与 model.approvers（逗号分隔字符串）双向同步 */
 const approverList = ref<string[]>([]);
-watch(approverList, val => {
-  model.value.approvers = val.join(',');
-}, { deep: true });
+watch(
+  approverList,
+  val => {
+    model.value.approvers = val.join(',');
+  },
+  { deep: true }
+);
 
 /** 工具：userId 数组 -> JSON 字符串（保留字符串原始值，避免 snowflake id 精度丢失） */
 function toJsonArray(ids: Array<string | number>): string {
@@ -159,11 +183,7 @@ function toJsonArray(ids: Array<string | number>): string {
   //   snowflake id 是 19 位 long，超出 JS Number 安全范围（2^53-1 ≈ 9×10^15），
   //   Number("2086345396385181698") 会变成 "2086345396385181700"，丢失精度。
   //   一律保留字符串，后端 SysUserBo 的 userId 字段是 Long，Spring 接收字符串自动解析。
-  return JSON.stringify(
-    ids
-      .filter(id => id !== null && id !== undefined && id !== '')
-      .map(id => String(id))
-  );
+  return JSON.stringify(ids.filter(id => id !== null && id !== undefined && id !== '').map(id => String(id)));
 }
 
 /** 工具：JSON 字符串 -> userId 数组 */
@@ -256,10 +276,7 @@ const parentTreeOptions = computed<CommonType.Option<CommonType.IdType>[]>(() =>
   };
   const deptTree = normalize(cloned);
   // 顶级部门作为第一个根节点（叶子节点 isLeaf=true）
-  return [
-    { label: '顶级部门', value: 0 as CommonType.IdType, isLeaf: true },
-    ...deptTree
-  ];
+  return [{ label: '顶级部门', value: 0 as CommonType.IdType, isLeaf: true }, ...deptTree];
 });
 
 /** 默认展开的根节点 key（让"顶级部门"和第一个根部门默认展开） */
@@ -498,12 +515,15 @@ function removeClerk(id: string | number) {
  * 切换"是否审批"时清空审批人员。
  * 仅在从 Y（启用）→ N（不启用）时清空；N→Y 时不主动清空，让用户编辑。
  */
-watch(() => model.value.isApprove, (newVal, oldVal) => {
-  if (newVal !== oldVal && newVal === 'N') {
-    model.value.approvers = '';
-    approverList.value = [];
+watch(
+  () => model.value.isApprove,
+  (newVal, oldVal) => {
+    if (newVal !== oldVal && newVal === 'N') {
+      model.value.approvers = '';
+      approverList.value = [];
+    }
   }
-});
+);
 
 async function handleSubmit() {
   await validate();
@@ -581,16 +601,19 @@ async function handleSubmit() {
   };
 
   // 【2026-08-09 调试日志】打印提交到后端的完整数据，方便诊断 parentId 类型/值问题
-  console.log('[DEPT-DEBUG][frontend submit]', JSON.stringify({
-    operateType: props.operateType,
-    parentId: submitData.parentId,
-    parentIdType: typeof submitData.parentId,
-    deptName: submitData.deptName,
-    deptId: submitData.deptId,
-    leader: submitData.leader,
-    deputyLeader: submitData.deputyLeader,
-    clerk: submitData.clerk
-  }));
+  console.log(
+    '[DEPT-DEBUG][frontend submit]',
+    JSON.stringify({
+      operateType: props.operateType,
+      parentId: submitData.parentId,
+      parentIdType: typeof submitData.parentId,
+      deptName: submitData.deptName,
+      deptId: submitData.deptId,
+      leader: submitData.leader,
+      deputyLeader: submitData.deputyLeader,
+      clerk: submitData.clerk
+    })
+  );
 
   if (props.operateType === 'add') {
     const { data, error } = await fetchCreateDept(submitData);
@@ -617,10 +640,7 @@ async function getDeptData() {
   //     1. 看不到其他顶级部门（无法成为新建立顶级部门的父节点）
   //     2. 列表里看到的部门与下拉里看到的部门不一致
   //     3. 选了"下拉里有但列表里没有"的部门保存后 → 后端按 deptId 找不到 → 报"上级部门不存在"
-  const { data, error } =
-    props.operateType === 'add'
-      ? await fetchGetDeptListAll()
-      : await fetchGetDeptListAll(); // edit 模式也先拿全量，下面前端再过滤
+  const { data, error } = props.operateType === 'add' ? await fetchGetDeptListAll() : await fetchGetDeptListAll(); // edit 模式也先拿全量，下面前端再过滤
 
   if (error) {
     window.$message?.error(error.message || $t('page.system.dept.error.getDeptDataFail'));
@@ -654,9 +674,20 @@ async function getDeptData() {
       expandedKeys.value = [deptData.value[0].deptId];
     }
     // 【2026-08-09 调试日志】打印后端返回的部门数据，方便诊断
-    console.log('[DEPT-DEBUG][getDeptData] operateType=' + props.operateType + ' api=' + (props.operateType === 'add' ? 'fetchGetDeptList' : 'fetchGetExcludeDeptList') + ' deptCount=' + data.length);
-    console.log('[DEPT-DEBUG][getDeptData] tree roots=', deptData.value.map((n: any) => `${n.deptId}:${n.deptName}`));
-    data.forEach((d: any) => console.log(`[DEPT-DEBUG][getDeptData]   flat: id=${d.deptId} name=${d.deptName} parent=${d.parentId} delFlag=${d.delFlag} status=${d.status}`));
+    console.log(
+      `[DEPT-DEBUG][getDeptData] operateType=${props.operateType} api=${
+        props.operateType === 'add' ? 'fetchGetDeptList' : 'fetchGetExcludeDeptList'
+      } deptCount=${data.length}`
+    );
+    console.log(
+      '[DEPT-DEBUG][getDeptData] tree roots=',
+      deptData.value.map((n: any) => `${n.deptId}:${n.deptName}`)
+    );
+    data.forEach((d: any) =>
+      console.log(
+        `[DEPT-DEBUG][getDeptData]   flat: id=${d.deptId} name=${d.deptName} parent=${d.parentId} delFlag=${d.delFlag} status=${d.status}`
+      )
+    );
   }
   endDeptLoading();
 }
@@ -738,11 +769,7 @@ function handleAfterLeave() {
     >
       <NGrid :cols="24" :x-gap="16" :y-gap="0" responsive="screen" item-responsive>
         <!-- 第 1 列：上级部门（始终显示，可选"顶级部门"作为占位） -->
-        <NFormItemGi
-          :span="24"
-          :label="$t('page.system.dept.parentId')"
-          path="parentId"
-        >
+        <NFormItemGi :span="24" :label="$t('page.system.dept.parentId')" path="parentId">
           <!--
             【2026-08-09 改造】改用 NTreeSelect 树形下拉，专业支持：
             - 树形层级缩进显示（顶级 > 一级 > 二级...）
@@ -777,12 +804,7 @@ function handleAfterLeave() {
 
         <!-- 第 2 列：机构编码 -->
         <NFormItemGi :span="8" label="机构编码" path="deptCode">
-          <NInput
-            v-model:value="model.deptCode"
-            placeholder="留空自动生成"
-            clearable
-            :maxlength="8"
-          />
+          <NInput v-model:value="model.deptCode" placeholder="留空自动生成" clearable :maxlength="8" />
         </NFormItemGi>
 
         <!-- 第 2 列：部门级别 -->
@@ -835,21 +857,21 @@ function handleAfterLeave() {
         <NFormItemGi :span="8" :label="$t('page.system.dept.leader')" path="leader">
           <NInput
             readonly
-            :value="selectedLeader ? `${selectedLeader.name}${selectedLeader.organize ? `（${selectedLeader.organize}）` : ''}` : ''"
+            :value="
+              selectedLeader
+                ? `${selectedLeader.name}${selectedLeader.organize ? `（${selectedLeader.organize}）` : ''}`
+                : ''
+            "
             :placeholder="placeholder"
             :disabled="false"
             class="cursor-pointer"
             @click="openUserSelector()"
           >
             <template #suffix>
-              <NButton
-                v-if="selectedLeader"
-                text
-                type="error"
-                size="tiny"
-                @click.stop="clearLeader"
-              >清空</NButton>
-              <NButton v-else text type="primary" size="tiny" :disabled="false" @click.stop="openUserSelector">选择</NButton>
+              <NButton v-if="selectedLeader" text type="error" size="tiny" @click.stop="clearLeader">清空</NButton>
+              <NButton v-else text type="primary" size="tiny" :disabled="false" @click.stop="openUserSelector">
+                选择
+              </NButton>
             </template>
           </NInput>
         </NFormItemGi>
@@ -858,9 +880,11 @@ function handleAfterLeave() {
         <NFormItemGi :span="8" label="副负责人">
           <NInput
             readonly
-            :value="selectedDeputyLeaders.length
-              ? selectedDeputyLeaders.map(u => `${u.name}${u.organize ? `（${u.organize}）` : ''}`).join('、')
-              : ''"
+            :value="
+              selectedDeputyLeaders.length
+                ? selectedDeputyLeaders.map(u => `${u.name}${u.organize ? `（${u.organize}）` : ''}`).join('、')
+                : ''
+            "
             placeholder="点击选择"
             :disabled="false"
             class="cursor-pointer"
@@ -873,8 +897,12 @@ function handleAfterLeave() {
                 type="error"
                 size="tiny"
                 @click.stop="clearDeputyLeaders"
-              >清空</NButton>
-              <NButton v-else text type="primary" size="tiny" :disabled="false" @click.stop="openDeputyLeaderSelector">选择</NButton>
+              >
+                清空
+              </NButton>
+              <NButton v-else text type="primary" size="tiny" :disabled="false" @click.stop="openDeputyLeaderSelector">
+                选择
+              </NButton>
             </template>
           </NInput>
         </NFormItemGi>
@@ -883,23 +911,23 @@ function handleAfterLeave() {
         <NFormItemGi :span="8" label="部门文员">
           <NInput
             readonly
-            :value="selectedClerks.length
-              ? selectedClerks.map(u => `${u.name}${u.organize ? `（${u.organize}）` : ''}`).join('、')
-              : ''"
+            :value="
+              selectedClerks.length
+                ? selectedClerks.map(u => `${u.name}${u.organize ? `（${u.organize}）` : ''}`).join('、')
+                : ''
+            "
             placeholder="点击选择"
             :disabled="false"
             class="cursor-pointer"
             @click="openClerkSelector()"
           >
             <template #suffix>
-              <NButton
-                v-if="selectedClerks.length"
-                text
-                type="error"
-                size="tiny"
-                @click.stop="clearClerks"
-              >清空</NButton>
-              <NButton v-else text type="primary" size="tiny" :disabled="false" @click.stop="openClerkSelector">选择</NButton>
+              <NButton v-if="selectedClerks.length" text type="error" size="tiny" @click.stop="clearClerks">
+                清空
+              </NButton>
+              <NButton v-else text type="primary" size="tiny" :disabled="false" @click.stop="openClerkSelector">
+                选择
+              </NButton>
             </template>
           </NInput>
         </NFormItemGi>

@@ -2,8 +2,10 @@
  * WaveBg 波浪背景装饰组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import WaveBg from '@/components/custom/wave-bg.vue';
 
 vi.mock('@/store/modules/theme', () => ({
   useThemeStore: vi.fn().mockReturnValue({
@@ -12,8 +14,6 @@ vi.mock('@/store/modules/theme', () => ({
   })
 }));
 
-import WaveBg from '@/components/custom/wave-bg.vue';
-
 describe('WaveBg', () => {
   let wrapper: VueWrapper<any>;
 
@@ -21,7 +21,9 @@ describe('WaveBg', () => {
     return mount(WaveBg, { props });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   describe('组件挂载', () => {
     it('应该正确挂载', () => {

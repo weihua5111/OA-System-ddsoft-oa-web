@@ -2,16 +2,12 @@
 /**
  * 评论面板（§6.4.1 树形/回复/@ 提及；§6.4.6① 楼中楼线程回复）
  */
-import { NButton, NInput, NSpace, NText, NEmpty, NTag } from 'naive-ui';
-
 import { computed, ref } from 'vue';
+import { NButton, NEmpty, NInput, NSpace, NTag, NText } from 'naive-ui';
 import type { TaskComment } from '@/types/api/collab-task';
 import { usePerms } from '@/views/collab-task/composables/usePerms';
 
-const props = withDefaults(
-  defineProps<{ comments: TaskComment[]; currentUser?: string }>(),
-  { currentUser: '张伟' }
-);
+const props = withDefaults(defineProps<{ comments: TaskComment[]; currentUser?: string }>(), { currentUser: '张伟' });
 
 const emit = defineEmits<{
   (e: 'add', payload: { content: string; parentId?: string; scope: TaskComment['scope'] }): void;
@@ -63,9 +59,19 @@ function mention(name: string) {
   <div>
     <!-- 输入区 -->
     <div class="comment-input">
-      <NInput v-model:value="content" type="textarea" :rows="3" placeholder="写评论…可用 @ 提及成员（楼中楼回复请点击「回复」）" />
+      <NInput
+        v-model:value="content"
+        type="textarea"
+        :rows="3"
+        placeholder="写评论…可用 @ 提及成员（楼中楼回复请点击「回复」）"
+      />
       <NSpace align="center" style="margin-top: 8px">
-        <NTag :bordered="false" :color="scope === 'INTERNAL' ? '#e8f3ff' : '#f5efe0'" style="cursor: pointer" @click="toggleScope">
+        <NTag
+          :bordered="false"
+          :color="scope === 'INTERNAL' ? '#e8f3ff' : '#f5efe0'"
+          style="cursor: pointer"
+          @click="toggleScope"
+        >
           {{ scope === 'INTERNAL' ? '内部评论' : '外部评论' }}
         </NTag>
         <NButton size="small" type="primary" @click="submit()">发表</NButton>
@@ -103,7 +109,16 @@ function mention(name: string) {
     <!-- 常用 @ 提及快捷操作 -->
     <NSpace size="4" style="margin-top: 12px">
       <NText depth="3" style="font-size: 12px">快捷 @：</NText>
-      <NButton v-for="name in ['李娜', '王强', '刘洋', '陈杰']" :key="name" size="tiny" text type="info" @click="mention(name)">@{{ name }}</NButton>
+      <NButton
+        v-for="name in ['李娜', '王强', '刘洋', '陈杰']"
+        :key="name"
+        size="tiny"
+        text
+        type="info"
+        @click="mention(name)"
+      >
+        @{{ name }}
+      </NButton>
     </NSpace>
   </div>
 </template>

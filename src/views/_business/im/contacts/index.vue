@@ -4,9 +4,8 @@
  * 完整实现：左侧组织架构 + 右侧用户信息面板
  * @author chenweihua
  */
-import { ref, computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { NLayout, NLayoutSider, NScrollbar } from 'naive-ui';
-
 import OrgCollapse from '../im/components/OrgCollapse.vue';
 import UserInfoPanel from '../im/components/UserInfoPanel.vue';
 
@@ -16,7 +15,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  fullscreen: false,
+  fullscreen: false
 });
 
 // ========== 响应式数据 ==========
@@ -43,24 +42,15 @@ function handleClosePanel() {
 <template>
   <NLayout has-sider class="contacts-page" :class="{ 'is-fullscreen': isFullscreen }">
     <!-- 左侧：组织架构 -->
-    <NLayoutSider
-      bordered
-      :width="300"
-      :native-scrollbar="false"
-      style="background: rgb(var(--container-bg-color));"
-    >
+    <NLayoutSider bordered :width="300" :native-scrollbar="false" style="background: rgb(var(--container-bg-color))">
       <NScrollbar style="height: 100%">
         <OrgCollapse @select="handleSelectUser" />
       </NScrollbar>
     </NLayoutSider>
 
     <!-- 右侧：用户信息 -->
-    <NLayoutContent style="background: var(--surface-bg-color);">
-      <UserInfoPanel
-        v-if="selectedUser"
-        :user-info="selectedUser"
-        @close="handleClosePanel"
-      />
+    <NLayoutContent style="background: var(--surface-bg-color)">
+      <UserInfoPanel v-if="selectedUser" :user-info="selectedUser" @close="handleClosePanel" />
       <div v-else class="empty-panel">
         <div class="empty-tip">
           <i class="i-carbon-user-avatar" />

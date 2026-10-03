@@ -2,7 +2,7 @@
 /**
  * 消息面板组件 - 变体1
  * j前端参考: MessageTabs.vue (首页下拉消息列表)
- * 
+ *
  * 功能说明：
  * 1. 消息列表展示（头像、标题、内容、时间、未读标记）
  * 2. Tab切换（消息/抄送）
@@ -10,9 +10,8 @@
  * 4. 点击查看详情
  * 5. 跳转完整消息页面
  */
-import { ref, onMounted } from 'vue';
-import { NCard, NTabs, NTabPane, NButton, NIcon, NEmpty, NSpin, NBadge, useMessage } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NBadge, NButton, NCard, NEmpty, NIcon, NSpin, NTabPane, NTabs, useMessage } from 'naive-ui';
 
 // 消息类型
 interface MessageItem {
@@ -160,11 +159,11 @@ function handleTabChange(index: number) {
  */
 async function loadMessageList() {
   loading.value = true;
-  
+
   try {
     // 模拟API延迟
     await new Promise(resolve => setTimeout(resolve, 300));
-    
+
     if (currentTabIndex.value === 0) {
       messageList.value = mockMessages;
       totalUnreadCount.value = mockMessages.filter(m => m.readFlag === '0').length;
@@ -197,7 +196,7 @@ function handleViewDetails(item: MessageItem) {
     message.warning('无法查看已删除的消息');
     return;
   }
-  
+
   if (item.contentUrl) {
     window.open(item.contentUrl, '_blank');
   }
@@ -217,33 +216,15 @@ onMounted(() => {
 
 <template>
   <div class="message-panel-1">
-    <NCard 
-      :bordered="false" 
-      :body-style="{ padding: '0' }" 
-      style="border-radius: 8px;"
-    >
+    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 8px">
       <template #header>
         <div class="panel-header">
-          <NTabs 
-            :value="currentTabIndex" 
-            type="line"
-            @update:value="handleTabChange"
-          >
-            <NTabPane 
-              v-for="(tab, index) in tabList" 
-              :key="tab.code"
-              :name="index"
-            >
+          <NTabs :value="currentTabIndex" type="line" @update:value="handleTabChange">
+            <NTabPane v-for="(tab, index) in tabList" :key="tab.code" :name="index">
               <template #tab>
                 <span class="tab-label">
                   {{ tab.name }}
-                  <NBadge 
-                    v-if="tab.count" 
-                    :value="tab.count" 
-                    :max="99"
-                    :show="Number(tab.count) > 0"
-                    type="error"
-                  />
+                  <NBadge v-if="tab.count" :value="tab.count" :max="99" :show="Number(tab.count) > 0" type="error" />
                 </span>
               </template>
             </NTabPane>
@@ -262,20 +243,24 @@ onMounted(() => {
       <NSpin :show="loading">
         <div class="message-list-container">
           <NEmpty v-if="!loading && messageList.length === 0" description="暂无消息" />
-          
+
           <div v-else class="message-list">
-            <div 
-              v-for="item in messageList" 
+            <div
+              v-for="item in messageList"
               :key="item.id"
               class="message-item"
+              role="button"
+              tabindex="0"
               @click="handleViewDetails(item)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <!-- 头像 -->
               <div class="user-avatar">
-                <img 
-                  v-if="item.userName === '小助理'" 
-                  src="/image/xiaozhulitouxiang_nan.svg" 
-                  alt="头像" 
+                <img
+                  v-if="item.userName === '小助理'"
+                  src="/image/xiaozhulitouxiang_nan.svg"
+                  alt="头像"
                   class="avatar-img"
                 />
                 <div v-else class="avatar-placeholder">
@@ -291,11 +276,7 @@ onMounted(() => {
                   <div class="top-left">
                     <span class="username">{{ item.userName }}</span>
                     <span class="module-name">{{ item.moduleName }}</span>
-                    <span 
-                      v-if="item.functionName" 
-                      class="function-tag"
-                      :class="{ urge: item.functionName === '催办' }"
-                    >
+                    <span v-if="item.functionName" class="function-tag" :class="{ urge: item.functionName === '催办' }">
                       {{ item.functionName }}
                     </span>
                   </div>
@@ -312,7 +293,14 @@ onMounted(() => {
         </div>
 
         <!-- 底部查看全部 -->
-        <div class="view-all" @click="goToMessagePage" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="view-all"
+          role="button"
+          tabindex="0"
+          @click="goToMessagePage"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           查看全部
         </div>
       </NSpin>

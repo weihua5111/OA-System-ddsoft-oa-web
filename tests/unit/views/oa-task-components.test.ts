@@ -4,20 +4,19 @@
  *
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/oa/task', () => ({
   fetchTaskCheckList: vi.fn(),
   fetchTaskComment: vi.fn(),
-  fetchTaskHistory: vi.fn(),
+  fetchTaskHistory: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/oa/task', name: 'oatask', component: { template: '<div>Task</div>' } },
+  { path: '/oa/task', name: 'oatask', component: { template: '<div>Task</div>' } }
 ];
 
 const mockCheckList = {
@@ -103,11 +102,7 @@ describe('OA Task Components - TaskCheckList 组件测试', () => {
   });
 
   it('应正确计算完成进度', () => {
-    const checkList = [
-      { checked: true },
-      { checked: false },
-      { checked: true }
-    ];
+    const checkList = [{ checked: true }, { checked: false }, { checked: true }];
     const completedCount = checkList.filter(item => item.checked).length;
     const progress = (completedCount / checkList.length) * 100;
     expect(progress).toBeCloseTo(66.67, 1);
@@ -176,9 +171,7 @@ describe('OA Task Components - TaskHistory 组件测试', () => {
       { id: '1', createTime: '2024-01-14 10:00:00' },
       { id: '2', createTime: '2024-01-15 10:00:00' }
     ];
-    const sorted = [...history].sort((a, b) =>
-      new Date(b.createTime).getTime() - new Date(a.createTime).getTime()
-    );
+    const sorted = [...history].sort((a, b) => new Date(b.createTime).getTime() - new Date(a.createTime).getTime());
     expect(sorted[0].id).toBe('2');
   });
 });
@@ -240,11 +233,7 @@ describe('OA Task Components - TaskSelector 组件测试', () => {
   });
 
   it('应正确搜索任务', () => {
-    const tasks = [
-      { title: '任务A' },
-      { title: '任务B' },
-      { title: '任务C' }
-    ];
+    const tasks = [{ title: '任务A' }, { title: '任务B' }, { title: '任务C' }];
     const filtered = tasks.filter(t => t.title.includes('任务'));
     expect(filtered).toHaveLength(3);
   });

@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import type { UploadFileInfo } from 'naive-ui';
+import { uploadFile } from '@/service/api/system/personal-setting';
 import { useThemeStore } from '@/store/modules/theme';
 import { $t } from '@/locales';
-import { uploadFile } from '@/service/api/system/personal-setting';
-import type { UploadFileInfo } from 'naive-ui';
-
 import SettingItem from '../../../components/setting-item.vue';
 import GradientEditor from '../../../components/gradient-editor.vue';
 
@@ -79,11 +78,7 @@ async function handleBgUpload({ file }: { file: UploadFileInfo }) {
 
     <template v-if="themeStore.background.type === 'color'">
       <SettingItem :label="$t('theme.general.background.color')">
-        <NColorPicker
-          v-model:value="themeStore.background.color"
-          size="small"
-          style="width: 120px"
-        />
+        <NColorPicker v-model:value="themeStore.background.color" size="small" style="width: 120px" />
       </SettingItem>
     </template>
 
@@ -94,39 +89,19 @@ async function handleBgUpload({ file }: { file: UploadFileInfo }) {
 
     <template v-if="themeStore.background.type === 'image'">
       <SettingItem :label="$t('theme.general.background.imageUrl')">
-        <NInput
-          v-model:value="themeStore.background.image"
-          size="small"
-          class="w-180px"
-          placeholder="https://..."
-        />
+        <NInput v-model:value="themeStore.background.image" size="small" class="w-180px" placeholder="https://..." />
       </SettingItem>
       <!-- 20260831-陈伟华-背景图本地上传 -->
       <SettingItem :label="$t('theme.general.background.upload')">
-        <NUpload
-          v-model:file-list="bgFileList"
-          :max="1"
-          :custom-request="handleBgUpload"
-          accept="image/*"
-        >
+        <NUpload v-model:file-list="bgFileList" :max="1" :custom-request="handleBgUpload" accept="image/*">
           <NButton size="small" type="primary">{{ $t('theme.general.background.uploadBtn') }}</NButton>
         </NUpload>
       </SettingItem>
       <SettingItem :label="$t('theme.general.background.repeat')">
-        <NSelect
-          v-model:value="themeStore.background.repeat"
-          :options="repeatOptions"
-          size="small"
-          class="w-140px"
-        />
+        <NSelect v-model:value="themeStore.background.repeat" :options="repeatOptions" size="small" class="w-140px" />
       </SettingItem>
       <SettingItem :label="$t('theme.general.background.size')">
-        <NSelect
-          v-model:value="themeStore.background.size"
-          :options="sizeOptions"
-          size="small"
-          class="w-140px"
-        />
+        <NSelect v-model:value="themeStore.background.size" :options="sizeOptions" size="small" class="w-140px" />
       </SettingItem>
     </template>
   </div>

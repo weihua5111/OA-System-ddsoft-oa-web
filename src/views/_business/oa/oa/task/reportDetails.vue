@@ -4,20 +4,11 @@
  * @author chenweihua
  * @description 任务汇报详情展示
  */
-import { ref, computed, onMounted } from 'vue';
-import { NCard, NButton, NIcon, NSpace, NTag, NAvatar, NEmpty, NSpin, NBackTop, NScrollbar, NDivider } from 'naive-ui';
-
-import {
-  CloudDownloadOutline,
-  TimeOutline,
-  ArrowBackOutline
-} from '@vicons/ionicons5';;;
+import { computed, onMounted, ref } from 'vue';
+import { NAvatar, NBackTop, NButton, NCard, NDivider, NEmpty, NIcon, NScrollbar, NSpace, NSpin, NTag } from 'naive-ui';
+import { ArrowBackOutline, CloudDownloadOutline, TimeOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
-import {
-  fetchTaskReportList,
-  type TaskReport,
-  type TaskFile
-} from './api';
+import { type TaskFile, type TaskReport, fetchTaskReportList } from './api';
 
 const props = defineProps<{
   taskId: string;
@@ -108,8 +99,10 @@ onMounted(() => {
   <div class="report-details">
     <!-- 头部导航 -->
     <div class="details-header">
-      <NButton quaternary @click="emit('back')" :aria-label="$t('common.ariaLabel.print')">
-        <template #icon><NIcon aria-hidden="true"><ArrowBackOutline /></NIcon></template>
+      <NButton quaternary :aria-label="$t('common.ariaLabel.print')" @click="emit('back')">
+        <template #icon>
+          <NIcon aria-hidden="true"><ArrowBackOutline /></NIcon>
+        </template>
         返回
       </NButton>
       <NSpace>
@@ -131,8 +124,12 @@ onMounted(() => {
               :key="report.id"
               class="report-item"
               :class="{ active: currentReport?.id === report.id }"
+              role="button"
+              tabindex="0"
               @click="selectReport(report)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="report-item-header">
                 <span class="report-type">{{ report.reportType || '工作汇报' }}</span>
                 <span class="report-date">{{ formatDate(report.reportDate) }}</span>
@@ -156,9 +153,7 @@ onMounted(() => {
                 <NTag type="info" size="large">
                   {{ currentReport.reportType || '工作汇报' }}
                 </NTag>
-                <span v-if="currentReport.workHour" class="work-hour">
-                  {{ currentReport.workHour }}小时
-                </span>
+                <span v-if="currentReport.workHour" class="work-hour">{{ currentReport.workHour }}小时</span>
               </div>
               <div class="report-meta">
                 <NSpace>
@@ -205,16 +200,10 @@ onMounted(() => {
                 附件 ({{ currentReport.dataFileList.length }})
               </div>
               <div class="file-list">
-                <div
-                  v-for="file in currentReport.dataFileList"
-                  :key="file.id || file.fileName"
-                  class="file-item"
-                >
+                <div v-for="file in currentReport.dataFileList" :key="file.id || file.fileName" class="file-item">
                   <NIcon aria-hidden="true"><CloudDownloadOutline /></NIcon>
                   <span class="file-name">{{ file.fileName }}</span>
-                  <NButton text size="small" @click="downloadFile(file)">
-                    下载
-                  </NButton>
+                  <NButton text size="small" @click="downloadFile(file)">下载</NButton>
                 </div>
               </div>
             </div>
@@ -273,7 +262,13 @@ onMounted(() => {
   border-radius: 6px;
   cursor: pointer;
   margin-bottom: 8px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   border: 1px solid transparent;
 }
 
@@ -426,11 +421,11 @@ onMounted(() => {
   .report-sidebar {
     display: none !important;
   }
-  
+
   .report-details {
     display: block;
   }
-  
+
   .report-main {
     width: 100%;
   }

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 轮播图类型定义
  * FlowEngine 工具与配置模块
  * 同步自后端 HomeCarouselDTO

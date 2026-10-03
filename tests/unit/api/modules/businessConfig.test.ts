@@ -2,23 +2,22 @@
  * 业务配置 API 测试
  * @description 测试 modules/businessConfig.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchBusinessConfigList,
-  fetchBusinessConfig,
-  saveBusinessConfig,
   deleteBusinessConfig,
-  fetchBusinessInterfaceList,
-  saveBusinessInterface,
   deleteBusinessInterface,
-  testBusinessInterface,
-  saveBusinessConfigExtend,
+  fetchBusinessConfig,
   fetchBusinessConfigExtend,
+  fetchBusinessConfigList,
   fetchBusinessFormList,
-  fetchFormFields
+  fetchBusinessInterfaceList,
+  fetchFormFields,
+  saveBusinessConfig,
+  saveBusinessConfigExtend,
+  saveBusinessInterface,
+  testBusinessInterface
 } from '@/service/api/modules/businessConfig';
 
 const BASE_URL = '/api';
@@ -162,10 +161,12 @@ describe('saveBusinessInterface - 保存业务接口', () => {
   it('应成功保存业务接口', async () => {
     mock.onPost(`${BASE_URL}/business/config/interface`).reply(200);
 
-    await expect(saveBusinessInterface({
-      interfaceName: '测试接口',
-      interfaceUrl: '/api/test'
-    })).resolves.toBeDefined();
+    await expect(
+      saveBusinessInterface({
+        interfaceName: '测试接口',
+        interfaceUrl: '/api/test'
+      })
+    ).resolves.toBeDefined();
   });
 
   it('应发送正确的接口数据', async () => {
@@ -221,10 +222,12 @@ describe('saveBusinessConfigExtend - 保存业务配置扩展', () => {
   it('应成功保存扩展配置', async () => {
     mock.onPost(`${BASE_URL}/business/config/extend`).reply(200);
 
-    await expect(saveBusinessConfigExtend({
-      id: '1',
-      authUsers: [{ id: 'user-1', name: '张三' }]
-    })).resolves.toBeDefined();
+    await expect(
+      saveBusinessConfigExtend({
+        id: '1',
+        authUsers: [{ id: 'user-1', name: '张三' }]
+      })
+    ).resolves.toBeDefined();
   });
 
   it('应发送完整的扩展配置', async () => {

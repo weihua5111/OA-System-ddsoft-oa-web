@@ -1,12 +1,21 @@
-﻿/**
- * 应用详情页面
- * 展示应用详细信息，支持安装和试用
- */
+/** * 应用详情页面 * 展示应用详细信息，支持安装和试用 */
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { NButton, NCard, NCarousel, NDescriptions, NDescriptionsItem, NEmpty, NImage, NImageGroup, NSpace, NSpin, NTag, useMessage } from 'naive-ui';
-
+import {
+  NButton,
+  NCard,
+  NCarousel,
+  NDescriptions,
+  NDescriptionsItem,
+  NEmpty,
+  NImage,
+  NImageGroup,
+  NSpace,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import { fetchGetAppDetails, fetchInstallApp } from '@/service/api/bazaar';
 
 defineOptions({ name: 'BazaarDetail' });
@@ -123,15 +132,13 @@ onMounted(() => {
             <div class="app-icon">
               <img v-if="appData.webIcon" :src="imgUrl + appData.webIcon" alt="应用图标" class="icon-img" />
               <div v-else class="icon-placeholder">
-                <n-icon aria-hidden="true"><i class="i-material-symbols:apps" /></n-icon>
+                <NIcon aria-hidden="true"><i class="i-material-symbols:apps" /></NIcon>
               </div>
             </div>
             <div class="app-info">
               <div class="app-name-row">
                 <span class="app-name">{{ appData.appName }}</span>
-                <NTag v-if="appData.trialVersion" type="success" size="small">
-                  V{{ appData.trialVersion }}
-                </NTag>
+                <NTag v-if="appData.trialVersion" type="success" size="small">V{{ appData.trialVersion }}</NTag>
                 <span class="app-price">{{ formatPrice() }}</span>
               </div>
               <div class="app-desc">{{ appData.appNoun }}</div>
@@ -142,7 +149,7 @@ onMounted(() => {
             <div class="app-actions">
               <NButton type="primary" size="large" :loading="installLoading" @click="handleInstall">
                 <template #icon>
-                  <n-icon aria-hidden="true"><i class="i-material-symbols:download" /></n-icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols:download" /></NIcon>
                 </template>
                 安装
               </NButton>
@@ -151,7 +158,7 @@ onMounted(() => {
               </NButton>
               <NButton size="large" @click="openCustomerService">
                 <template #icon>
-                  <n-icon aria-hidden="true"><i class="i-material-symbols:chat-outline" /></n-icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols:chat-outline" /></NIcon>
                 </template>
                 在线客服
               </NButton>

@@ -1,13 +1,43 @@
-﻿/**
+/**
  * BI统计页面集成测试
  * 测试BI报表模块的页面加载、数据请求、用户交互等功能
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { computed, defineComponent, reactive, ref } from 'vue';
+import { flushPromises, mount } from '@vue/test-utils';
 import { createRouter, createWebHistory } from 'vue-router';
-import { defineComponent, ref, reactive, computed } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+// Import after mocks
+import {
+  exportReportData,
+  fetchBIDashboardData,
+  fetchExportConfig,
+  fetchOverviewData,
+  fetchProjectCategoryStats,
+  fetchProjectProgressStats,
+  fetchProjectStatusStats,
+  fetchProjectTrendData,
+  fetchTaskMemberStats,
+  fetchTaskPriorityStats,
+  fetchTaskStatusStats,
+  fetchTaskTrendData
+} from '@/service/api/bi';
+import type {
+  BIDashboardData,
+  DateRangePreset,
+  OverviewData,
+  ProjectCategoryStats,
+  ProjectProgressStats,
+  ProjectStatusStats,
+  ProjectTrendData,
+  StatisticsQuery,
+  TaskMemberStats,
+  TaskPriorityStats,
+  TaskStatusStats,
+  TaskTrendData
+} from '@/types/api/bi';
 
 // Mock API
 vi.mock('@/service/api/bi', () => ({
@@ -95,37 +125,6 @@ vi.mock('dayjs', () => ({
     })
   })
 }));
-
-// Import after mocks
-import {
-  fetchOverviewData,
-  fetchBIDashboardData,
-  fetchProjectStatusStats,
-  fetchProjectTrendData,
-  fetchProjectCategoryStats,
-  fetchProjectProgressStats,
-  fetchTaskStatusStats,
-  fetchTaskPriorityStats,
-  fetchTaskTrendData,
-  fetchTaskMemberStats,
-  exportReportData,
-  fetchExportConfig
-} from '@/service/api/bi';
-
-import type {
-  OverviewData,
-  ProjectStatusStats,
-  ProjectTrendData,
-  ProjectCategoryStats,
-  ProjectProgressStats,
-  TaskStatusStats,
-  TaskPriorityStats,
-  TaskTrendData,
-  TaskMemberStats,
-  BIDashboardData,
-  StatisticsQuery,
-  DateRangePreset
-} from '@/types/api/bi';
 
 // ==================== 测试数据 ====================
 const mockOverviewData: OverviewData = {
@@ -583,10 +582,13 @@ describe('BI统计模块 - 数据计算测试', () => {
   it('应该正确计算任务分布', () => {
     const calculateDistribution = (stats: TaskStatusStats[]): Record<string, number> => {
       const total = stats.reduce((sum, s) => sum + s.count, 0);
-      return stats.reduce((acc, s) => {
-        acc[s.statusName] = Math.round((s.count / total) * 100);
-        return acc;
-      }, {} as Record<string, number>);
+      return stats.reduce(
+        (acc, s) => {
+          acc[s.statusName] = Math.round((s.count / total) * 100);
+          return acc;
+        },
+        {} as Record<string, number>
+      );
     };
 
     const distribution = calculateDistribution(mockTaskStatusStats);

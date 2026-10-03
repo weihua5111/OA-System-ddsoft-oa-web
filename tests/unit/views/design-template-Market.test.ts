@@ -4,18 +4,16 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/template', () => ({
   fetchTemplateList: vi.fn(),
   fetchCategories: vi.fn(),
-  collectTemplate: vi.fn(),
+  collectTemplate: vi.fn()
 }));
 
-const routes = [
-  { path: '/design/market', name: 'design-market', component: { template: '<div>Market</div>' } },
-];
+const routes = [{ path: '/design/market', name: 'design-market', component: { template: '<div>Market</div>' } }];
 
 describe('Design Template Market - 页面加载测试', () => {
   let router: ReturnType<typeof createRouter>;
@@ -41,10 +39,10 @@ describe('Design Template Market - 页面加载测试', () => {
       data: {
         list: [
           { id: 1, name: '模板1', categoryCode: 'poster' },
-          { id: 2, name: '模板2', categoryCode: 'card' },
+          { id: 2, name: '模板2', categoryCode: 'card' }
         ],
-        total: 100,
-      },
+        total: 100
+      }
     });
 
     const result = await fetchTemplateList({ pageNo: 1, pageSize: 20 });
@@ -57,7 +55,7 @@ describe('Design Template Market - 页面加载测试', () => {
     const { fetchTemplateList } = await import('@/service/api/template');
     (fetchTemplateList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [], total: 0 },
+      data: { list: [], total: 0 }
     });
 
     const result = await fetchTemplateList({ keyword: '不存在的模板' });
@@ -100,8 +98,8 @@ describe('Design Template Market - 分类筛选测试', () => {
       data: [
         { categoryCode: 'all', categoryName: '全部' },
         { categoryCode: 'poster', categoryName: '海报' },
-        { categoryCode: 'card', categoryName: '卡片' },
-      ],
+        { categoryCode: 'card', categoryName: '卡片' }
+      ]
     });
 
     const result = await fetchCategories();
@@ -120,7 +118,7 @@ describe('Design Template Market - 分类筛选测试', () => {
     const templates = [
       { id: 1, categoryCode: 'poster' },
       { id: 2, categoryCode: 'card' },
-      { id: 3, categoryCode: 'poster' },
+      { id: 3, categoryCode: 'poster' }
     ];
 
     const filtered = templates.filter(t => t.categoryCode === 'poster');
@@ -131,12 +129,10 @@ describe('Design Template Market - 分类筛选测试', () => {
     const selectedCategory = '';
     const templates = [
       { id: 1, categoryCode: 'poster' },
-      { id: 2, categoryCode: 'card' },
+      { id: 2, categoryCode: 'card' }
     ];
 
-    const filtered = selectedCategory === ''
-      ? templates
-      : templates.filter(t => t.categoryCode === selectedCategory);
+    const filtered = selectedCategory === '' ? templates : templates.filter(t => t.categoryCode === selectedCategory);
 
     expect(filtered).toHaveLength(2);
   });
@@ -157,7 +153,7 @@ describe('Design Template Market - 模板卡片操作测试', () => {
     const { collectTemplate } = await import('@/service/api/template');
     (collectTemplate as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { success: true },
+      data: { success: true }
     });
 
     const result = await collectTemplate({ templateId: 1, action: 'collect' });

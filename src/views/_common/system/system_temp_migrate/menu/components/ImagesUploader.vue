@@ -1,9 +1,17 @@
-﻿<script setup lang="ts">
-import { ref, computed, watch } from 'vue';
-import { NImage, NImageGroup, NButton, NProgress, NEmpty, useMessage } from 'naive-ui';
-
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue';
+import { NButton, NEmpty, NImage, NImageGroup, NProgress, useMessage } from 'naive-ui';
 import { useLoading } from '@sa/hooks';
 import { fetchOssUpload } from '@/service/api/system/oss';
+
+const props = withDefaults(defineProps<Props>(), {
+  modelValue: () => [],
+  maxCount: 9,
+  maxSize: 2,
+  accept: 'image/jpeg,image/png,image/jpg'
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'ImagesUploader'
@@ -23,19 +31,10 @@ interface Props {
   accept?: string;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  modelValue: () => [],
-  maxCount: 9,
-  maxSize: 2,
-  accept: 'image/jpeg,image/png,image/jpg'
-});
-
 interface Emits {
   (e: 'update:modelValue', value: string[]): void;
   (e: 'change', value: string[]): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const message = useMessage();
 
@@ -205,22 +204,20 @@ watch(
 
 <template>
   <div class="images-uploader">
-    <input
-      ref="fileInputRef"
-      type="file"
-      :accept="accept"
-      multiple
-      style="display: none"
-      @change="handleFileChange"
-    />
+    <input ref="fileInputRef" type="file" :accept="accept" multiple style="display: none" @change="handleFileChange" />
 
     <div class="file-list">
       <div
         v-for="(file, index) in fileList"
         :key="file.id"
-        :class="['file-item', { uploading: file.status === 'uploading', error: file.status === 'error' }]"
+        class="file-item"
+        :class="[{ uploading: file.status === 'uploading', error: file.status === 'error' }]"
+        role="button"
+        tabindex="0"
         @click="handleFileClick(index)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         <div v-if="file.status === 'uploading'" class="uploading-overlay">
           <NProgress type="circle" :percentage="file.progress || 0" />
         </div>
@@ -230,27 +227,35 @@ watch(
           :src="getFullUrl(file.url)"
           object-fit="cover"
           class="file-image"
-          :imgProps="{ style: { width: '100%', height: '100%' } }"
+          :img-props="{ style: { width: '100%', height: '100%' } }"
         />
 
-        <div class="file-error" v-if="file.status === 'error'">
-          <n-icon aria-hidden="true"><i class="i-material-symbols:error-outline" /></n-icon>
+        <div v-if="file.status === 'error'" class="file-error">
+          <NIcon aria-hidden="true"><i class="i-material-symbols:error-outline" /></NIcon>
           <span>上传失败</span>
         </div>
 
         <div class="file-actions">
           <NButton size="tiny" quaternary @click.stop="handlePreview(index)">
-            <n-icon aria-hidden="true"><i class="i-material-symbols:visibility-outline" /></n-icon>
+            <NIcon aria-hidden="true"><i class="i-material-symbols:visibility-outline" /></NIcon>
           </NButton>
           <NButton size="tiny" quaternary type="error" @click.stop="handleRemove(file.id)">
-            <n-icon aria-hidden="true"><i class="i-material-symbols:close" /></n-icon>
+            <NIcon aria-hidden="true"><i class="i-material-symbols:close" /></NIcon>
           </NButton>
         </div>
       </div>
 
-      <div v-if="canAddMore" class="upload-trigger" @click="handleClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+      <div
+        v-if="canAddMore"
+        class="upload-trigger"
+        role="button"
+        tabindex="0"
+        @click="handleClick"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         <div class="empty-state">
-          <n-icon aria-hidden="true"><i class="i-material-symbols:add-photo-alternate-outline" /></n-icon>
+          <NIcon aria-hidden="true"><i class="i-material-symbols:add-photo-alternate-outline" /></NIcon>
           <span class="upload-text">添加图片</span>
           <span class="upload-hint">最多{{ maxCount }}张</span>
         </div>
@@ -289,7 +294,13 @@ watch(
   border-radius: 8px;
   overflow: hidden;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 
   &:hover {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
@@ -357,7 +368,13 @@ watch(
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 
   &:hover {
     border-color: var(--n-primary-color);

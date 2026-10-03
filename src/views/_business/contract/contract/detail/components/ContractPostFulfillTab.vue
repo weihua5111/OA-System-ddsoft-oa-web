@@ -11,17 +11,63 @@
  * 6. Experience Summary - Best practices, lessons learned
  * 7. Renewal Reminder - Pre-expiry renewal reminder
  */
-import { h, ref, computed, reactive } from 'vue';
+import { computed, h, reactive, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NDescriptions,
+  NDescriptionsItem,
+  NDivider,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NModal,
+  NProgress,
+  NRate,
+  NSpace,
+  NStatistic,
+  NTabPane,
+  NTabs,
+  NTag,
+  NText,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, SelectOption } from 'naive-ui';
+import { getLocale } from '@/utils/format';
+
+const props = withDefaults(defineProps<Props>(), {
+  contractId: '',
+  acceptanceReport: null,
+  settlement: null,
+  evaluations: () => [],
+  performanceAnalysis: null,
+  experienceRecords: () => [],
+  renewalReminder: null,
+  editable: false
+});
+
+const emit = defineEmits<{
+  (e: 'generateReport'): void;
+  (e: 'submitSettlement', data: FinalSettlement): void;
+  (e: 'audit', settlementId: string, status: AuditStatus, comment: string): void;
+  (e: 'evaluate', data: Omit<SatisfactionEvaluation, 'id' | 'contractId' | 'createTime'>): void;
+  (e: 'exportLedger', format: 'excel' | 'pdf' | 'csv'): void;
+  (e: 'addExperience', data: Omit<ExperienceRecord, 'id' | 'contractId' | 'createTime'>): void;
+  (e: 'deleteExperience', id: string): void;
+  (e: 'toggleReminder', enabled: boolean): void;
+  (e: 'renew', contractId: string): void;
+}>();
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import { NCard, NGrid, NGi, NButton, NIcon, NSpace, NTag, NDataTable, NEmpty, NDrawer, NDrawerContent, NTabPane, NTabs, NDescriptions, NDescriptionsItem, NProgress, NRate, NStatistic, NAlert, NModal, NUpload, useMessage, NText, NDivider } from 'naive-ui';
-import type { DataTableColumns, SelectOption } from 'naive-ui';
-
-
-import { getLocale } from '@/utils/format';
 
 // ==================== Type Definitions ====================
 
@@ -114,7 +160,10 @@ interface RenewalReminder {
 // ==================== Constants ====================
 
 /** Acceptance Result Map */
-const ACCEPTANCE_RESULT_MAP: Record<AcceptanceResult, { label: string; type: 'success' | 'error' | 'warning'; color: string }> = {
+const ACCEPTANCE_RESULT_MAP: Record<
+  AcceptanceResult,
+  { label: string; type: 'success' | 'error' | 'warning'; color: string }
+> = {
   qualified: { label: 'Qualified', type: 'success', color: '#67c23a' },
   unqualified: { label: 'Unqualified', type: 'error', color: '#f56c6c' },
   pending: { label: 'Pending', type: 'warning', color: '#e6a23c' }
@@ -134,7 +183,10 @@ const EXPERIENCE_TYPE_MAP = {
 };
 
 /** Renewal Status Map */
-const RENEWAL_STATUS_MAP: Record<RenewanceReminder['status'], { label: string; type: 'default' | 'success' | 'error' | 'warning' }> = {
+const RENEWAL_STATUS_MAP: Record<
+  RenewanceReminder['status'],
+  { label: string; type: 'default' | 'success' | 'error' | 'warning' }
+> = {
   pending: { label: 'Awaiting Renewal', type: 'warning' },
   renewed: { label: 'Renewed', type: 'success' },
   expired: { label: 'Expired', type: 'error' }
@@ -160,29 +212,6 @@ interface Props {
   /** Is Editable */
   editable?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  contractId: '',
-  acceptanceReport: null,
-  settlement: null,
-  evaluations: () => [],
-  performanceAnalysis: null,
-  experienceRecords: () => [],
-  renewalReminder: null,
-  editable: false
-});
-
-const emit = defineEmits<{
-  (e: 'generateReport'): void;
-  (e: 'submitSettlement', data: FinalSettlement): void;
-  (e: 'audit', settlementId: string, status: AuditStatus, comment: string): void;
-  (e: 'evaluate', data: Omit<SatisfactionEvaluation, 'id' | 'contractId' | 'createTime'>): void;
-  (e: 'exportLedger', format: 'excel' | 'pdf' | 'csv'): void;
-  (e: 'addExperience', data: Omit<ExperienceRecord, 'id' | 'contractId' | 'createTime'>): void;
-  (e: 'deleteExperience', id: string): void;
-  (e: 'toggleReminder', enabled: boolean): void;
-  (e: 'renew', contractId: string): void;
-}>();
 
 // ==================== Reactive Data ====================
 
@@ -218,7 +247,9 @@ const experienceForm = reactive({
 
 /** Evaluation Rules */
 const evaluationRules = {
-  overallScore: [{ required: true, type: 'number', min: 1, message: 'Please rate overall satisfaction', trigger: 'blur' }]
+  overallScore: [
+    { required: true, type: 'number', min: 1, message: 'Please rate overall satisfaction', trigger: 'blur' }
+  ]
 };
 
 // ==================== Computed Properties ====================
@@ -227,9 +258,10 @@ const evaluationRules = {
 const summaryStats = computed(() => {
   const acceptanceResult = props.acceptanceReport?.acceptanceResult || 'pending';
   const auditStatus = props.settlement?.auditStatus || 'pending';
-  const avgScore = props.evaluations.length > 0
-    ? props.evaluations.reduce((sum, e) => sum + e.overallScore, 0) / props.evaluations.length
-    : 0;
+  const avgScore =
+    props.evaluations.length > 0
+      ? props.evaluations.reduce((sum, e) => sum + e.overallScore, 0) / props.evaluations.length
+      : 0;
   const renewalStatus = props.renewalReminder?.status || 'pending';
 
   return {
@@ -245,9 +277,10 @@ const settlementSummary = computed(() => {
   if (!props.settlement) {
     return { totalAmount: 0, paidAmount: 0, pendingAmount: 0, paymentRate: 0 };
   }
-  const paymentRate = props.settlement.totalAmount > 0
-    ? Math.round((props.settlement.paidAmount / props.settlement.totalAmount) * 100)
-    : 0;
+  const paymentRate =
+    props.settlement.totalAmount > 0
+      ? Math.round((props.settlement.paidAmount / props.settlement.totalAmount) * 100)
+      : 0;
   return {
     totalAmount: props.settlement.totalAmount,
     paidAmount: props.settlement.paidAmount,
@@ -261,12 +294,22 @@ const performanceSummary = computed(() => {
   if (!props.performanceAnalysis) {
     return { durationDeviation: 0, costDeviation: 0, overallHealth: 0 };
   }
-  const durationDeviation = props.performanceAnalysis.plannedDuration > 0
-    ? Math.round(((props.performanceAnalysis.actualDuration - props.performanceAnalysis.plannedDuration) / props.performanceAnalysis.plannedDuration) * 100)
-    : 0;
-  const costDeviation = props.performanceAnalysis.plannedCost > 0
-    ? Math.round(((props.performanceAnalysis.actualCost - props.performanceAnalysis.plannedCost) / props.performanceAnalysis.plannedCost) * 100)
-    : 0;
+  const durationDeviation =
+    props.performanceAnalysis.plannedDuration > 0
+      ? Math.round(
+          ((props.performanceAnalysis.actualDuration - props.performanceAnalysis.plannedDuration) /
+            props.performanceAnalysis.plannedDuration) *
+            100
+        )
+      : 0;
+  const costDeviation =
+    props.performanceAnalysis.plannedCost > 0
+      ? Math.round(
+          ((props.performanceAnalysis.actualCost - props.performanceAnalysis.plannedCost) /
+            props.performanceAnalysis.plannedCost) *
+            100
+        )
+      : 0;
   const overallHealth = 100 - Math.abs(durationDeviation) - Math.abs(costDeviation);
 
   return {
@@ -403,11 +446,15 @@ const experienceColumns = computed<DataTableColumns<ExperienceRecord>>(() => [
     width: 130,
     render(row) {
       const info = EXPERIENCE_TYPE_MAP[row.type];
-      return h(NTag, {
-        size: 'small',
-        bordered: false,
-        color: { color: info.color + '20', textColor: info.color }
-      }, { default: () => info.label });
+      return h(
+        NTag,
+        {
+          size: 'small',
+          bordered: false,
+          color: { color: `${info.color}20`, textColor: info.color }
+        },
+        { default: () => info.label }
+      );
     }
   },
   {
@@ -441,19 +488,27 @@ const experienceColumns = computed<DataTableColumns<ExperienceRecord>>(() => [
     width: 100,
     fixed: 'right',
     render(row) {
-      return h(NSpace, { size: 'small' }, {
-        default: () => [
-          h(NButton, {
-            size: 'small',
-            text: true,
-            type: 'error',
-            onClick: () => handleDeleteExperience(row.id)
-          }, {
-            default: () => 'Delete',
-            icon: () => h(NIcon, { component: TrashOutline, size: 14 })
-          })
-        ]
-      });
+      return h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => [
+            h(
+              NButton,
+              {
+                size: 'small',
+                text: true,
+                type: 'error',
+                onClick: () => handleDeleteExperience(row.id)
+              },
+              {
+                default: () => 'Delete',
+                icon: () => h(NIcon, { component: TrashOutline, size: 14 })
+              }
+            )
+          ]
+        }
+      );
     }
   }
 ]);
@@ -569,9 +624,16 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
             <template #default>
               <NSpace align="center" :size="8">
                 <NIcon
-                  :component="summaryStats.acceptanceResult === 'qualified' ? CheckmarkCircleOutline : summaryStats.acceptanceResult === 'unqualified' ? CloseCircleOutline : TimeOutline"
+                  :component="
+                    summaryStats.acceptanceResult === 'qualified'
+                      ? CheckmarkCircleOutline
+                      : summaryStats.acceptanceResult === 'unqualified'
+                        ? CloseCircleOutline
+                        : TimeOutline
+                  "
                   :size="20"
-                  :style="{ color: ACCEPTANCE_RESULT_MAP[summaryStats.acceptanceResult].color }" aria-hidden="true"
+                  :style="{ color: ACCEPTANCE_RESULT_MAP[summaryStats.acceptanceResult].color }"
+                  aria-hidden="true"
                 />
                 <NText :style="{ color: ACCEPTANCE_RESULT_MAP[summaryStats.acceptanceResult].color }">
                   {{ ACCEPTANCE_RESULT_MAP[summaryStats.acceptanceResult].label }}
@@ -630,9 +692,9 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
       v-if="renewalReminder && daysUntilExpiry !== null && daysUntilExpiry <= 60"
       :type="getExpiryAlertType()"
       :bordered="false"
-      style="margin-top: 16px;"
+      style="margin-top: 16px"
     >
-      <template #icon v-if="daysUntilExpiry <= 30">
+      <template v-if="daysUntilExpiry <= 30" #icon>
         <NIcon :component="TimeOutline" :size="20" aria-hidden="true" />
       </template>
       <template #header>Renewal Reminder</template>
@@ -642,25 +704,17 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
           v-if="!renewalReminder.isEnabled"
           type="primary"
           size="small"
-          style="margin-left: 16px;"
+          style="margin-left: 16px"
           @click="handleToggleReminder(true)"
         >
           Enable Reminder
         </NButton>
-        <NButton
-          v-else
-          type="warning"
-          size="small"
-          style="margin-left: 16px;"
-          @click="handleRenew"
-        >
-          Renew Now
-        </NButton>
+        <NButton v-else type="warning" size="small" style="margin-left: 16px" @click="handleRenew">Renew Now</NButton>
       </template>
     </NAlert>
 
     <!-- Tabs Content -->
-    <NCard :bordered="false" style="margin-top: 16px;">
+    <NCard :bordered="false" style="margin-top: 16px">
       <NTabs v-model:value="activeTab" type="line" animated>
         <!-- Acceptance Report Tab -->
         <NTabPane name="acceptance" tab="Acceptance Report">
@@ -677,9 +731,7 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
 
             <NEmpty v-if="!acceptanceReport" description="No acceptance report generated yet">
               <template #extra>
-                <NButton type="primary" @click="handleGenerateReport">
-                  Generate First Report
-                </NButton>
+                <NButton type="primary" @click="handleGenerateReport">Generate First Report</NButton>
               </template>
             </NEmpty>
 
@@ -705,7 +757,7 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
               </NDescriptions>
 
               <NDivider />
-              <NText depth="3" style="margin-bottom: 12px; display: block;">Attachments</NText>
+              <NText depth="3" style="margin-bottom: 12px; display: block">Attachments</NText>
               <NSpace v-if="acceptanceReport.attachments?.length">
                 <NTag v-for="att in acceptanceReport.attachments" :key="att.url" closable>
                   {{ att.name }}
@@ -739,7 +791,7 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
             </NEmpty>
 
             <div v-else class="settlement-container">
-              <NGrid :cols="3" :x-gap="16" :y-gap="16" style="margin-bottom: 16px;">
+              <NGrid :cols="3" :x-gap="16" :y-gap="16" style="margin-bottom: 16px">
                 <NGi>
                   <NCard size="small" class="settlement-card">
                     <NStatistic label="Total Amount">
@@ -781,7 +833,7 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
               <NDivider />
 
               <div class="audit-section">
-                <NText depth="3" style="margin-bottom: 12px; display: block;">Audit Records</NText>
+                <NText depth="3" style="margin-bottom: 12px; display: block">Audit Records</NText>
                 <NDataTable
                   :columns="auditRecordColumns"
                   :data="settlement.auditRecords || []"
@@ -792,7 +844,7 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
                 <NEmpty v-if="!settlement.auditRecords?.length" description="No audit records" size="small" />
               </div>
 
-              <NAlert v-if="settlement.auditComment" type="info" :bordered="false" style="margin-top: 16px;">
+              <NAlert v-if="settlement.auditComment" type="info" :bordered="false" style="margin-top: 16px">
                 Latest Audit Comment: {{ settlement.auditComment }}
               </NAlert>
             </div>
@@ -814,9 +866,7 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
 
             <NEmpty v-if="!evaluations.length" description="No evaluations yet">
               <template #extra>
-                <NButton type="primary" @click="openEvaluationDrawer">
-                  Add First Evaluation
-                </NButton>
+                <NButton type="primary" @click="openEvaluationDrawer">Add First Evaluation</NButton>
               </template>
             </NEmpty>
 
@@ -865,13 +915,16 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
                     </NGrid>
                     <NProgress
                       type="line"
-                      :percentage="Math.min(100, (performanceAnalysis.actualDuration / performanceAnalysis.plannedDuration) * 100)"
+                      :percentage="
+                        Math.min(100, (performanceAnalysis.actualDuration / performanceAnalysis.plannedDuration) * 100)
+                      "
                       :height="16"
                       status="success"
-                      style="margin-top: 16px;"
+                      style="margin-top: 16px"
                     />
-                    <NText depth="3" style="margin-top: 8px; display: block;">
-                      Deviation: {{ performanceSummary.durationDeviation >= 0 ? '+' : '' }}{{ performanceSummary.durationDeviation }}%
+                    <NText depth="3" style="margin-top: 8px; display: block">
+                      Deviation: {{ performanceSummary.durationDeviation >= 0 ? '+' : ''
+                      }}{{ performanceSummary.durationDeviation }}%
                     </NText>
                   </NCard>
                 </NGi>
@@ -894,13 +947,16 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
                     </NGrid>
                     <NProgress
                       type="line"
-                      :percentage="Math.min(100, (performanceAnalysis.actualCost / performanceAnalysis.plannedCost) * 100)"
+                      :percentage="
+                        Math.min(100, (performanceAnalysis.actualCost / performanceAnalysis.plannedCost) * 100)
+                      "
                       :height="16"
                       :status="performanceSummary.costDeviation <= 0 ? 'success' : 'warning'"
-                      style="margin-top: 16px;"
+                      style="margin-top: 16px"
                     />
-                    <NText depth="3" style="margin-top: 8px; display: block;">
-                      Deviation: {{ performanceSummary.costDeviation >= 0 ? '+' : '' }}{{ performanceSummary.costDeviation }}%
+                    <NText depth="3" style="margin-top: 8px; display: block">
+                      Deviation: {{ performanceSummary.costDeviation >= 0 ? '+' : ''
+                      }}{{ performanceSummary.costDeviation }}%
                     </NText>
                   </NCard>
                 </NGi>
@@ -915,7 +971,7 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
                       :percentage="Math.min(100, performanceAnalysis.profitMargin)"
                       :height="16"
                       status="success"
-                      style="margin-top: 16px;"
+                      style="margin-top: 16px"
                     />
                   </NCard>
                 </NGi>
@@ -929,14 +985,20 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
                       type="line"
                       :percentage="performanceSummary.overallHealth"
                       :height="16"
-                      :status="performanceSummary.overallHealth >= 80 ? 'success' : performanceSummary.overallHealth >= 60 ? 'warning' : 'error'"
-                      style="margin-top: 16px;"
+                      :status="
+                        performanceSummary.overallHealth >= 80
+                          ? 'success'
+                          : performanceSummary.overallHealth >= 60
+                            ? 'warning'
+                            : 'error'
+                      "
+                      style="margin-top: 16px"
                     />
                   </NCard>
                 </NGi>
               </NGrid>
 
-              <NCard title="Quality Rating" :bordered="false" style="margin-top: 16px;">
+              <NCard title="Quality Rating" :bordered="false" style="margin-top: 16px">
                 <NSpace align="center" :size="16">
                   <NRate :value="parseInt(performanceAnalysis.qualityRating)" readonly />
                   <NText>{{ performanceAnalysis.qualityRating }}/5 Quality Rating</NText>
@@ -973,7 +1035,7 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
               </NSpace>
             </div>
 
-            <NCard title="Data Summary" :bordered="false" style="margin-top: 16px;">
+            <NCard title="Data Summary" :bordered="false" style="margin-top: 16px">
               <NDescriptions :column="3" label-placement="left" bordered size="small">
                 <NDescriptionsItem label="Contract ID">{{ contractId }}</NDescriptionsItem>
                 <NDescriptionsItem label="Acceptance Status">
@@ -990,8 +1052,9 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
               </NDescriptions>
             </NCard>
 
-            <NAlert type="info" :bordered="false" style="margin-top: 16px;">
-              The ledger export includes all contract data: basic info, change records, settlement details, evaluations, and performance analysis.
+            <NAlert type="info" :bordered="false" style="margin-top: 16px">
+              The ledger export includes all contract data: basic info, change records, settlement details, evaluations,
+              and performance analysis.
             </NAlert>
           </div>
         </NTabPane>
@@ -1024,12 +1087,8 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
             <NEmpty v-if="!experienceRecords.length" description="No experience records yet">
               <template #extra>
                 <NSpace>
-                  <NButton type="success" @click="openExperienceDrawer('best_practice')">
-                    Add Best Practice
-                  </NButton>
-                  <NButton type="warning" @click="openExperienceDrawer('lesson_learned')">
-                    Add Lesson Learned
-                  </NButton>
+                  <NButton type="success" @click="openExperienceDrawer('best_practice')">Add Best Practice</NButton>
+                  <NButton type="warning" @click="openExperienceDrawer('lesson_learned')">Add Lesson Learned</NButton>
                 </NSpace>
               </template>
             </NEmpty>
@@ -1051,12 +1110,7 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
     <!-- Evaluation Drawer -->
     <NDrawer v-model:show="evaluationDrawerVisible" :width="480">
       <NDrawerContent title="Add Evaluation" closable>
-        <NForm
-          ref="evaluationFormRef"
-          :model="evaluationForm"
-          :rules="evaluationRules"
-          label-placement="top"
-        >
+        <NForm ref="evaluationFormRef" :model="evaluationForm" :rules="evaluationRules" label-placement="top">
           <NFormItem label="Overall Satisfaction" path="overallScore">
             <NRate v-model:value="evaluationForm.overallScore" />
           </NFormItem>
@@ -1105,12 +1159,7 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
           label-placement="top"
         >
           <NFormItem label="Title" path="title">
-            <NInput
-              v-model:value="experienceForm.title"
-              placeholder="Please enter title"
-              maxlength="100"
-              show-count
-            />
+            <NInput v-model:value="experienceForm.title" placeholder="Please enter title" maxlength="100" show-count />
           </NFormItem>
 
           <NFormItem label="Content" path="content">
@@ -1155,7 +1204,9 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
 }
 
 .stat-card {
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .stat-card:hover {

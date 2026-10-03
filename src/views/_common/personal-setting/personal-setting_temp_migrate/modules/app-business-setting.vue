@@ -1,11 +1,29 @@
-﻿<script setup lang="ts">
-import { reactive, ref, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NSelect, NSwitch, NButton, NSpace, NSpin, NTabs, NTabPane, NAlert, NDataTable, NTag, NPopconfirm, NInputNumber, NColorPicker } from 'naive-ui';
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NColorPicker,
+  NDataTable,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-import { $t } from '@/locales';
 import { request } from '@/service/request';
+import { $t } from '@/locales';
 
 defineOptions({
   name: 'AppBusinessSetting'
@@ -33,14 +51,18 @@ const classifyColumns: DataTableColumns<AppClassifyItem> = [
     key: 'actions',
     align: 'center',
     width: 120,
-    render: (row) =>
+    render: row =>
       h(NSpace, { size: 'small' }, () => [
-        h(NPopconfirm, {
-          onPositiveClick: () => deleteClassify(row)
-        }, {
-          trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
-          default: () => $t('common.confirmDelete')
-        })
+        h(
+          NPopconfirm,
+          {
+            onPositiveClick: () => deleteClassify(row)
+          },
+          {
+            trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
+            default: () => $t('common.confirmDelete')
+          }
+        )
       ])
   }
 ];
@@ -64,14 +86,18 @@ const majorAppColumns: DataTableColumns<MajorAppItem> = [
     key: 'actions',
     align: 'center',
     width: 120,
-    render: (row) =>
+    render: row =>
       h(NSpace, { size: 'small' }, () => [
-        h(NPopconfirm, {
-          onPositiveClick: () => deleteMajorApp(row)
-        }, {
-          trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
-          default: () => $t('common.confirmDelete')
-        })
+        h(
+          NPopconfirm,
+          {
+            onPositiveClick: () => deleteMajorApp(row)
+          },
+          {
+            trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
+            default: () => $t('common.confirmDelete')
+          }
+        )
       ])
   }
 ];
@@ -95,14 +121,18 @@ const quicklyAppColumns: DataTableColumns<QuicklyAppItem> = [
     key: 'actions',
     align: 'center',
     width: 120,
-    render: (row) =>
+    render: row =>
       h(NSpace, { size: 'small' }, () => [
-        h(NPopconfirm, {
-          onPositiveClick: () => deleteQuicklyApp(row)
-        }, {
-          trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
-          default: () => $t('common.confirmDelete')
-        })
+        h(
+          NPopconfirm,
+          {
+            onPositiveClick: () => deleteQuicklyApp(row)
+          },
+          {
+            trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
+            default: () => $t('common.confirmDelete')
+          }
+        )
       ])
   }
 ];
@@ -127,14 +157,18 @@ const menuTabColumns: DataTableColumns<MenuTabItem> = [
     key: 'actions',
     align: 'center',
     width: 120,
-    render: (row) =>
+    render: row =>
       h(NSpace, { size: 'small' }, () => [
-        h(NPopconfirm, {
-          onPositiveClick: () => deleteMenuTab(row)
-        }, {
-          trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
-          default: () => $t('common.confirmDelete')
-        })
+        h(
+          NPopconfirm,
+          {
+            onPositiveClick: () => deleteMenuTab(row)
+          },
+          {
+            trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
+            default: () => $t('common.confirmDelete')
+          }
+        )
       ])
   }
 ];
@@ -157,14 +191,18 @@ const addBusinessColumns: DataTableColumns<AddBusinessItem> = [
     key: 'actions',
     align: 'center',
     width: 120,
-    render: (row) =>
+    render: row =>
       h(NSpace, { size: 'small' }, () => [
-        h(NPopconfirm, {
-          onPositiveClick: () => deleteAddBusiness(row)
-        }, {
-          trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
-          default: () => $t('common.confirmDelete')
-        })
+        h(
+          NPopconfirm,
+          {
+            onPositiveClick: () => deleteAddBusiness(row)
+          },
+          {
+            trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
+            default: () => $t('common.confirmDelete')
+          }
+        )
       ])
   }
 ];
@@ -184,14 +222,18 @@ const carouselColumns: DataTableColumns<any> = [
     key: 'actions',
     align: 'center',
     width: 120,
-    render: (row) =>
+    render: row =>
       h(NSpace, { size: 'small' }, () => [
-        h(NPopconfirm, {
-          onPositiveClick: () => deleteCarousel(row)
-        }, {
-          trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
-          default: () => $t('common.confirmDelete')
-        })
+        h(
+          NPopconfirm,
+          {
+            onPositiveClick: () => deleteCarousel(row)
+          },
+          {
+            trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
+            default: () => $t('common.confirmDelete')
+          }
+        )
       ])
   }
 ];
@@ -237,8 +279,8 @@ async function loadAllData() {
     if (tabRes.data) menuTabList.value = tabRes.data;
     if (businessRes.data) addBusinessList.value = businessRes.data;
     if (carouselRes.data) carouselData.topCarousel = carouselRes.data;
-  } catch {}
-  finally {
+  } catch {
+  } finally {
     loading.value = false;
   }
 }
@@ -250,7 +292,7 @@ async function deleteClassify(row: AppClassifyItem) {
     return;
   }
   await request({ url: `/system/appClassify/delete/${row.id}`, method: 'delete' });
-  classifyList.value = classifyList.value.filter((item) => item.id !== row.id);
+  classifyList.value = classifyList.value.filter(item => item.id !== row.id);
   window.$message?.success($t('common.deleteSuccess'));
 }
 
@@ -261,7 +303,7 @@ async function deleteMajorApp(row: MajorAppItem) {
     return;
   }
   await request({ url: `/system/majorApp/delete/${row.id}`, method: 'delete' });
-  majorAppList.value = majorAppList.value.filter((item) => item.id !== row.id);
+  majorAppList.value = majorAppList.value.filter(item => item.id !== row.id);
   window.$message?.success($t('common.deleteSuccess'));
 }
 
@@ -272,7 +314,7 @@ async function deleteQuicklyApp(row: QuicklyAppItem) {
     return;
   }
   await request({ url: `/system/quicklyApp/delete/${row.id}`, method: 'delete' });
-  quicklyAppList.value = quicklyAppList.value.filter((item) => item.id !== row.id);
+  quicklyAppList.value = quicklyAppList.value.filter(item => item.id !== row.id);
   window.$message?.success($t('common.deleteSuccess'));
 }
 
@@ -283,7 +325,7 @@ async function deleteMenuTab(row: MenuTabItem) {
     return;
   }
   await request({ url: `/system/menuTab/delete/${row.id}`, method: 'delete' });
-  menuTabList.value = menuTabList.value.filter((item) => item.id !== row.id);
+  menuTabList.value = menuTabList.value.filter(item => item.id !== row.id);
   window.$message?.success($t('common.deleteSuccess'));
 }
 
@@ -294,14 +336,14 @@ async function deleteAddBusiness(row: AddBusinessItem) {
     return;
   }
   await request({ url: `/system/addBusiness/delete/${row.id}`, method: 'delete' });
-  addBusinessList.value = addBusinessList.value.filter((item) => item.id !== row.id);
+  addBusinessList.value = addBusinessList.value.filter(item => item.id !== row.id);
   window.$message?.success($t('common.deleteSuccess'));
 }
 
 async function deleteCarousel(row: any) {
   if (!row.id) return;
   await request({ url: `/system/carousel/delete/${row.id}`, method: 'delete' });
-  carouselData.topCarousel = carouselData.topCarousel.filter((item) => item.id !== row.id);
+  carouselData.topCarousel = carouselData.topCarousel.filter(item => item.id !== row.id);
   window.$message?.success($t('common.deleteSuccess'));
 }
 
@@ -456,13 +498,13 @@ onMounted(() => {
               <NInput v-model:value="serviceConfigData.serviceWechat" class="w-300px" />
             </NFormItem>
             <NFormItem :label="$t('page.personalSetting.appBusiness.serviceWorkTime')">
-              <NInput v-model:value="serviceConfigData.serviceWorkTime" :placeholder="'9:00-18:00'" class="w-300px" />
+              <NInput v-model:value="serviceConfigData.serviceWorkTime" placeholder="9:00-18:00" class="w-300px" />
             </NFormItem>
             <NFormItem :label="$t('page.personalSetting.appBusiness.serviceDesc')">
               <NInput v-model:value="serviceConfigData.serviceDesc" type="textarea" :rows="3" class="w-400px" />
             </NFormItem>
             <NFormItem>
-              <NButton type="primary" @click="saveServiceConfig" :loading="saving">
+              <NButton type="primary" :loading="saving" @click="saveServiceConfig">
                 {{ $t('common.save') }}
               </NButton>
             </NFormItem>
@@ -487,7 +529,7 @@ onMounted(() => {
               <NInput v-model:value="systemBackendData.backendUrl" class="w-400px" />
             </NFormItem>
             <NFormItem>
-              <NButton type="primary" @click="saveSystemBackend" :loading="saving">
+              <NButton type="primary" :loading="saving" @click="saveSystemBackend">
                 {{ $t('common.save') }}
               </NButton>
             </NFormItem>
@@ -512,7 +554,7 @@ onMounted(() => {
               <NInput v-model:value="marketConfigData.marketUrl" class="w-400px" />
             </NFormItem>
             <NFormItem>
-              <NButton type="primary" @click="saveMarketConfig" :loading="saving">
+              <NButton type="primary" :loading="saving" @click="saveMarketConfig">
                 {{ $t('common.save') }}
               </NButton>
             </NFormItem>

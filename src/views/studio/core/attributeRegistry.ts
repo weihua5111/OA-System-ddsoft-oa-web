@@ -78,7 +78,14 @@ export const ATTR_SECTIONS: readonly AttrSectionMeta[] = [
   { id: 'sticky', title: '便签', capabilities: ['stickyOwned'], order: 45, tier: 'specific' },
   { id: 'table', title: '表格', capabilities: ['tabular'], order: 50, tier: 'specific' },
   { id: 'autoLayout', title: '自动布局', capabilities: [], order: 60, tier: 'common' },
-  { id: 'layoutGrid', title: '布局网格', capabilities: ['container'], order: 65, tier: 'common', collapsedByDefault: true },
+  {
+    id: 'layoutGrid',
+    title: '布局网格',
+    capabilities: ['container'],
+    order: 65,
+    tier: 'common',
+    collapsedByDefault: true
+  },
   { id: 'constraint', title: '约束', capabilities: [], order: 70, tier: 'common' },
   { id: 'style', title: '外观', capabilities: [], order: 80, tier: 'common' }
 ];

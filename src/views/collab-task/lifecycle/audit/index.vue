@@ -4,12 +4,35 @@
  * - 提交审计：执行人提交完成申请（交付说明+交付物），系统自动校验（前置完成+必填交付物齐全）；
  * - 验收：单人/会签/逐级，通过/驳回(原因)，驳回退回进行中；验收历史与多维评分留痕。
  */
-import { NCard, NDataTable, NButton, NSpace, NModal, NForm, NFormItem, NInput, NSelect, NTag, NInputNumber, useMessage, NText, NEmpty, NDivider, NGrid, NGi } from 'naive-ui';
-
 import { computed, h, onMounted, ref, watch } from 'vue';
-import { fetchTaskPage, fetchDependencies, submitAcceptance, fetchAcceptances, updateTaskStatus } from '@/service/api/collab-task';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDivider,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSelect,
+  NSpace,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
+import {
+  fetchAcceptances,
+  fetchDependencies,
+  fetchTaskPage,
+  submitAcceptance,
+  updateTaskStatus
+} from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
-import type { Task, Dependency, Acceptance, AcceptMethod } from '@/types/api/collab-task';
+import type { AcceptMethod, Acceptance, Dependency, Task } from '@/types/api/collab-task';
 import { ACCEPT_METHOD_LABEL } from '@/types/api/collab-task';
 import TaskStatusTag from '@/views/collab-task/components/TaskStatusTag.vue';
 
@@ -29,7 +52,13 @@ const deliverNote = ref('');
 const deliverables = ref<string[]>([]);
 const newDeliverable = ref('');
 /** 验收表单 */
-const acceptForm = ref({ method: 'SINGLE' as AcceptMethod, result: 'PASS' as 'PASS' | 'REJECT', rejectReason: '', scores: { quality: 90, timeliness: 90, cost: 90 }, comment: '' });
+const acceptForm = ref({
+  method: 'SINGLE' as AcceptMethod,
+  result: 'PASS' as 'PASS' | 'REJECT',
+  rejectReason: '',
+  scores: { quality: 90, timeliness: 90, cost: 90 },
+  comment: ''
+});
 
 async function load() {
   tasks.value = (await fetchTaskPage({ pageSize: 100 })).data.list;
@@ -77,13 +106,20 @@ async function submitAudit() {
 
 function openAccept(row: Task) {
   current.value = row;
-  acceptForm.value = { method: 'SINGLE', result: 'PASS', rejectReason: '', scores: { quality: 90, timeliness: 90, cost: 90 }, comment: '' };
+  acceptForm.value = {
+    method: 'SINGLE',
+    result: 'PASS',
+    rejectReason: '',
+    scores: { quality: 90, timeliness: 90, cost: 90 },
+    comment: ''
+  };
   showAudit.value = true;
 }
 
 async function confirmAccept() {
   if (!current.value) return;
-  if (acceptForm.value.result === 'REJECT' && !acceptForm.value.rejectReason.trim()) return message.warning('驳回必须填写原因');
+  if (acceptForm.value.result === 'REJECT' && !acceptForm.value.rejectReason.trim())
+    return message.warning('驳回必须填写原因');
   const s = acceptForm.value.scores;
   s.total = Math.round((s.quality + s.timeliness + s.cost) / 3);
   await submitAcceptance(current.value.id, {
@@ -107,7 +143,12 @@ async function selectTask(row: Task) {
 
 const columns = computed(() => [
   { title: '编号', key: 'code', width: 100 },
-  { title: '任务', key: 'title', ellipsis: { tooltip: true }, render: (r: Task) => h('a', { style: 'cursor:pointer;color:#2080f0', onClick: () => selectTask(r) }, r.title) },
+  {
+    title: '任务',
+    key: 'title',
+    ellipsis: { tooltip: true },
+    render: (r: Task) => h('a', { style: 'cursor:pointer;color:#2080f0', onClick: () => selectTask(r) }, r.title)
+  },
   { title: '状态', key: 'status', width: 100, render: (r: Task) => h(TaskStatusTag, { status: r.status }) },
   { title: '负责人', key: 'assigneeName', width: 90 },
   {
@@ -116,14 +157,28 @@ const columns = computed(() => [
     width: 170,
     fixed: 'right',
     render: (r: Task) =>
-      h(NSpace, { size: 4, wrap: false }, {
-        default: () => [
-          r.status === 'SUBMITTED' || r.status === 'AUDITING' || r.status === 'DOING'
-            ? h(NButton, { size: 'tiny', type: 'primary', secondary: true, onClick: () => openAudit(r) }, { default: () => '提交审计' })
-            : null,
-          r.status === 'AUDITING' ? h(NButton, { size: 'tiny', type: 'success', secondary: true, onClick: () => openAccept(r) }, { default: () => '验收' }) : null
-        ]
-      })
+      h(
+        NSpace,
+        { size: 4, wrap: false },
+        {
+          default: () => [
+            r.status === 'SUBMITTED' || r.status === 'AUDITING' || r.status === 'DOING'
+              ? h(
+                  NButton,
+                  { size: 'tiny', type: 'primary', secondary: true, onClick: () => openAudit(r) },
+                  { default: () => '提交审计' }
+                )
+              : null,
+            r.status === 'AUDITING'
+              ? h(
+                  NButton,
+                  { size: 'tiny', type: 'success', secondary: true, onClick: () => openAccept(r) },
+                  { default: () => '验收' }
+                )
+              : null
+          ]
+        }
+      )
   }
 ]);
 </script>
@@ -132,7 +187,14 @@ const columns = computed(() => [
   <NGrid :cols="2" :x-gap="12">
     <NGi>
       <NCard size="small" :bordered="true" title="提交与验收列表">
-        <NDataTable :columns="columns" :data="tasks" :row-key="(r) => r.id" :pagination="{ pageSize: 12 }" size="small" @update:row-key="selectTask" />
+        <NDataTable
+          :columns="columns"
+          :data="tasks"
+          :row-key="r => r.id"
+          :pagination="{ pageSize: 12 }"
+          size="small"
+          @update:row-key="selectTask"
+        />
       </NCard>
     </NGi>
     <NGi>
@@ -140,20 +202,40 @@ const columns = computed(() => [
         <NEmpty v-if="!selected && !histories.length" description="点击左侧任务查看验收历史" />
         <template v-if="selected">
           <NText strong>{{ selected.title }}</NText>
-          <NEmpty v-if="!histories.length" description="暂无验收记录" :size="'small'" style="margin-top: 12px" />
-          <div v-for="a in histories" :key="a.id" style="border: 1px solid #f0f0f0; border-radius: 8px; padding: 10px; margin-top: 8px">
+          <NEmpty v-if="!histories.length" description="暂无验收记录" size="small" style="margin-top: 12px" />
+          <div
+            v-for="a in histories"
+            :key="a.id"
+            style="border: 1px solid #f0f0f0; border-radius: 8px; padding: 10px; margin-top: 8px"
+          >
             <NSpace align="center" size="8">
-              <NTag :type="a.result === 'PASS' ? 'success' : 'error'" size="small" :bordered="false">{{ a.result === 'PASS' ? '通过' : '驳回' }}</NTag>
-              <NTag size="small" :bordered="false" :color="{ color: '#f0f0f0' }">{{ ACCEPT_METHOD_LABEL[a.method] }}</NTag>
+              <NTag :type="a.result === 'PASS' ? 'success' : 'error'" size="small" :bordered="false">
+                {{ a.result === 'PASS' ? '通过' : '驳回' }}
+              </NTag>
+              <NTag size="small" :bordered="false" :color="{ color: '#f0f0f0' }">
+                {{ ACCEPT_METHOD_LABEL[a.method] }}
+              </NTag>
               <NText depth="3" style="font-size: 12px">{{ a.acceptorName }} {{ a.acceptTime }}</NText>
             </NSpace>
-            <div v-if="a.rejectReason" style="color: #d03050; font-size: 13px; margin-top: 6px">驳回原因：{{ a.rejectReason }}</div>
+            <div v-if="a.rejectReason" style="color: #d03050; font-size: 13px; margin-top: 6px">
+              驳回原因：{{ a.rejectReason }}
+            </div>
             <div v-if="a.comment" style="color: #666; font-size: 13px; margin-top: 4px">评语：{{ a.comment }}</div>
             <div style="margin-top: 6px; font-size: 12px; color: #999">
-              质量 {{ a.scores.quality }} ｜ 时效 {{ a.scores.timeliness }} ｜ 成本 {{ a.scores.cost }} ｜ 综合 {{ a.scores.total }}
+              质量 {{ a.scores.quality }} ｜ 时效 {{ a.scores.timeliness }} ｜ 成本 {{ a.scores.cost }} ｜ 综合
+              {{ a.scores.total }}
             </div>
             <div v-if="a.items?.length" style="margin-top: 6px; font-size: 12px">
-              <NTag v-for="it in a.items" :key="it.name" size="tiny" :bordered="false" :type="it.passed ? 'success' : 'error'" style="margin-right: 6px">{{ it.name }} {{ it.passed ? '✓' : '✗' }}</NTag>
+              <NTag
+                v-for="it in a.items"
+                :key="it.name"
+                size="tiny"
+                :bordered="false"
+                :type="it.passed ? 'success' : 'error'"
+                style="margin-right: 6px"
+              >
+                {{ it.name }} {{ it.passed ? '✓' : '✗' }}
+              </NTag>
             </div>
           </div>
         </template>
@@ -166,18 +248,40 @@ const columns = computed(() => [
     <template v-if="current?.status === 'AUDITING'">
       <NForm label-placement="left" label-width="90">
         <NFormItem label="验收方式">
-          <NSelect v-model:value="acceptForm.method" :options="(Object.entries(ACCEPT_METHOD_LABEL)).map(([v, l]) => ({ label: l, value: v }))" />
+          <NSelect
+            v-model:value="acceptForm.method"
+            :options="Object.entries(ACCEPT_METHOD_LABEL).map(([v, l]) => ({ label: l, value: v }))"
+          />
         </NFormItem>
         <NFormItem label="结果">
-          <NSelect v-model:value="acceptForm.result" :options="[{ label: '通过', value: 'PASS' }, { label: '驳回', value: 'REJECT' }]" />
+          <NSelect
+            v-model:value="acceptForm.result"
+            :options="[
+              { label: '通过', value: 'PASS' },
+              { label: '驳回', value: 'REJECT' }
+            ]"
+          />
         </NFormItem>
         <NFormItem v-if="acceptForm.result === 'REJECT'" label="驳回原因" required>
-          <NInput v-model:value="acceptForm.rejectReason" type="textarea" :rows="2" placeholder="驳回后任务退回进行中" />
+          <NInput
+            v-model:value="acceptForm.rejectReason"
+            type="textarea"
+            :rows="2"
+            placeholder="驳回后任务退回进行中"
+          />
         </NFormItem>
-        <NFormItem label="质量评分"><NInputNumber v-model:value="acceptForm.scores.quality" :min="0" :max="100" /></NFormItem>
-        <NFormItem label="时效评分"><NInputNumber v-model:value="acceptForm.scores.timeliness" :min="0" :max="100" /></NFormItem>
-        <NFormItem label="成本评分"><NInputNumber v-model:value="acceptForm.scores.cost" :min="0" :max="100" /></NFormItem>
-        <NFormItem label="评语"><NInput v-model:value="acceptForm.comment" type="textarea" :rows="2" placeholder="验收评价" /></NFormItem>
+        <NFormItem label="质量评分">
+          <NInputNumber v-model:value="acceptForm.scores.quality" :min="0" :max="100" />
+        </NFormItem>
+        <NFormItem label="时效评分">
+          <NInputNumber v-model:value="acceptForm.scores.timeliness" :min="0" :max="100" />
+        </NFormItem>
+        <NFormItem label="成本评分">
+          <NInputNumber v-model:value="acceptForm.scores.cost" :min="0" :max="100" />
+        </NFormItem>
+        <NFormItem label="评语">
+          <NInput v-model:value="acceptForm.comment" type="textarea" :rows="2" placeholder="验收评价" />
+        </NFormItem>
       </NForm>
     </template>
     <template v-else>
@@ -187,13 +291,27 @@ const columns = computed(() => [
         </NFormItem>
         <NFormItem label="交付物">
           <NSpace>
-            <NInput v-model:value="newDeliverable" placeholder="交付物名称" style="width: 260px" @keyup.enter="addDeliverable" />
+            <NInput
+              v-model:value="newDeliverable"
+              placeholder="交付物名称"
+              style="width: 260px"
+              @keyup.enter="addDeliverable"
+            />
             <NButton size="small" @click="addDeliverable">添加</NButton>
           </NSpace>
         </NFormItem>
         <NFormItem label="已添加">
           <div>
-            <NTag v-for="d in deliverables" :key="d" size="small" :bordered="false" type="success" style="margin-right: 6px">{{ d }}</NTag>
+            <NTag
+              v-for="d in deliverables"
+              :key="d"
+              size="small"
+              :bordered="false"
+              type="success"
+              style="margin-right: 6px"
+            >
+              {{ d }}
+            </NTag>
             <NText v-if="!deliverables.length" depth="3" style="font-size: 12px">（必填，否则自动校验不通过）</NText>
           </div>
         </NFormItem>

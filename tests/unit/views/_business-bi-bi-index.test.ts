@@ -2,18 +2,60 @@
  * BI数据可视化测试
  * @description BI数据可视化首页测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { defineComponent, h } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => {
-  const NCard = defineComponent({ name: 'NCard', props: ['title', 'bordered'], setup(p, { slots }) { return () => h('div', { class: 'n-card' }); } });
-  const NGrid = defineComponent({ name: 'NGrid', props: ['cols', 'xGap', 'yGap'], setup(p, { slots }) { return () => h('div', { class: 'n-grid' }); } });
-  const NGi = defineComponent({ name: 'NGi', props: ['span'], setup(p, { slots }) { return () => h('div', { class: 'n-gi' }); } });
-  const NButton = defineComponent({ name: 'NButton', props: ['type', 'size'], setup(p, { slots }) { return () => h('button', { class: 'n-button' }, slots.default?.()); } });
-  const NSelect = defineComponent({ name: 'NSelect', props: ['options', 'value'], setup() { return () => h('select', { class: 'n-select' }); } });
-  const NDatePicker = defineComponent({ name: 'NDatePicker', props: ['type', 'value', 'clearable'], setup() { return () => h('div', { class: 'n-date-picker' }); } });
-  const NSpin = defineComponent({ name: 'NSpin', props: ['show'], setup(p, { slots }) { return () => h('div', { class: 'n-spin' }); } });
+  const NCard = defineComponent({
+    name: 'NCard',
+    props: ['title', 'bordered'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-card' });
+    }
+  });
+  const NGrid = defineComponent({
+    name: 'NGrid',
+    props: ['cols', 'xGap', 'yGap'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-grid' });
+    }
+  });
+  const NGi = defineComponent({
+    name: 'NGi',
+    props: ['span'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-gi' });
+    }
+  });
+  const NButton = defineComponent({
+    name: 'NButton',
+    props: ['type', 'size'],
+    setup(p, { slots }) {
+      return () => h('button', { class: 'n-button' }, slots.default?.());
+    }
+  });
+  const NSelect = defineComponent({
+    name: 'NSelect',
+    props: ['options', 'value'],
+    setup() {
+      return () => h('select', { class: 'n-select' });
+    }
+  });
+  const NDatePicker = defineComponent({
+    name: 'NDatePicker',
+    props: ['type', 'value', 'clearable'],
+    setup() {
+      return () => h('div', { class: 'n-date-picker' });
+    }
+  });
+  const NSpin = defineComponent({
+    name: 'NSpin',
+    props: ['show'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-spin' });
+    }
+  });
   const useMessage = () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() });
   return { NCard, NGrid, NGi, NButton, NSelect, NDatePicker, NSpin, useMessage };
 });
@@ -22,14 +64,14 @@ vi.mock('@vicons/ionicons5', () => ({
   BarChartOutline: defineComponent({ name: 'BarChartOutline', setup: () => () => h('span') }),
   PieChartOutline: defineComponent({ name: 'PieChartOutline', setup: () => () => h('span') }),
   LineChartOutline: defineComponent({ name: 'LineChartOutline', setup: () => () => h('span') }),
-  RefreshOutline: defineComponent({ name: 'RefreshOutline', setup: () => () => h('span') }),
+  RefreshOutline: defineComponent({ name: 'RefreshOutline', setup: () => () => h('span') })
 }));
 
 vi.mock('@/service/api/bi', () => ({
   getBIDashboardData: vi.fn().mockResolvedValue({ data: {} }),
   getProjectStats: vi.fn().mockResolvedValue({ data: [] }),
   getTaskStats: vi.fn().mockResolvedValue({ data: [] }),
-  exportReport: vi.fn().mockResolvedValue({ code: 200 }),
+  exportReport: vi.fn().mockResolvedValue({ code: 200 })
 }));
 
 vi.mock('@/hooks/business/auth', () => ({ useAuth: () => ({ hasAuth: () => true }) }));
@@ -74,7 +116,7 @@ describe('BI数据可视化测试', () => {
       { label: '本周', value: 'week' },
       { label: '本月', value: 'month' },
       { label: '本季度', value: 'quarter' },
-      { label: '本年', value: 'year' },
+      { label: '本年', value: 'year' }
     ];
     expect(datePresets).toHaveLength(5);
     expect(datePresets[0].value).toBe('today');
@@ -98,7 +140,7 @@ describe('BI数据可视化测试', () => {
     const dashboardConfig = {
       title: '数据概览',
       refreshInterval: 30000,
-      layout: { cols: 4, rowHeight: 100 },
+      layout: { cols: 4, rowHeight: 100 }
     };
     expect(dashboardConfig.refreshInterval).toBe(30000);
     expect(dashboardConfig.layout.cols).toBe(4);

@@ -4,27 +4,43 @@
  * @author chenweihua
  * @description 任务详情页面，包含基本信息、评论、汇报、操作按钮等
  */
-import { ref, reactive, computed, watch, onMounted } from 'vue';
-import { NModal, NCard, NTabs, NTabPane, NButton, NIcon, NSpace, NTag, NAvatar, NDivider, NScrollbar, NEmpty, NSpin, NTooltip, useMessage, useDialog } from 'naive-ui';
-
-import { Icon } from '@iconify/vue';;
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NDivider,
+  NEmpty,
+  NIcon,
+  NModal,
+  NScrollbar,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTooltip,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import { Icon } from '@iconify/vue';
 import TaskComment from './components/TaskComment.vue';
 import TaskReport from './components/TaskReport.vue';
 import TaskCheckList from './components/TaskCheckList.vue';
 import TaskHistory from './components/TaskHistory.vue';
 import {
-  fetchTaskDetail,
-  fetchTaskFinish,
-  fetchTaskPause,
-  fetchTaskResume,
-  fetchTaskFinishApply,
-  fetchTaskAssign,
-  fetchTaskUrge,
+  TASK_STATUS_MAP,
   type Task,
+  type TaskMember,
   type TaskStatus,
   type TaskWorker,
-  type TaskMember,
-  TASK_STATUS_MAP
+  fetchTaskAssign,
+  fetchTaskDetail,
+  fetchTaskFinish,
+  fetchTaskFinishApply,
+  fetchTaskPause,
+  fetchTaskResume,
+  fetchTaskUrge
 } from './api';
 
 const props = defineProps<{
@@ -70,13 +86,9 @@ const finishApplyForm = reactive({
 });
 
 // 计算属性
-const handleUserList = computed(() => 
-  taskDetail.value?.oaTaskTeamWorkerList.filter(w => w.type === 1) || []
-);
+const handleUserList = computed(() => taskDetail.value?.oaTaskTeamWorkerList.filter(w => w.type === 1) || []);
 
-const copyUserList = computed(() =>
-  taskDetail.value?.oaTaskTeamWorkerList.filter(w => w.type === 2) || []
-);
+const copyUserList = computed(() => taskDetail.value?.oaTaskTeamWorkerList.filter(w => w.type === 2) || []);
 
 const statusInfo = computed(() => {
   if (!taskDetail.value) return null;
@@ -107,7 +119,7 @@ const canResume = computed(() => {
 // 加载详情
 async function loadDetail() {
   if (!props.taskId) return;
-  
+
   loading.value = true;
   try {
     taskDetail.value = await fetchTaskDetail(props.taskId);
@@ -122,7 +134,7 @@ async function loadDetail() {
 // 完成任务
 async function handleFinish() {
   if (!taskDetail.value) return;
-  
+
   dialog.warning({
     title: '确认完成',
     content: '确定要完成该任务吗？',
@@ -144,7 +156,7 @@ async function handleFinish() {
 // 暂停任务
 async function handlePause() {
   if (!taskDetail.value) return;
-  
+
   dialog.warning({
     title: '确认暂停',
     content: '确定要暂停该任务吗？',
@@ -166,7 +178,7 @@ async function handlePause() {
 // 启用任务
 async function handleResume() {
   if (!taskDetail.value) return;
-  
+
   try {
     await fetchTaskResume(taskDetail.value.id);
     message.success('任务已启用');
@@ -180,12 +192,12 @@ async function handleResume() {
 // 完工申请
 async function handleFinishApply() {
   if (!taskDetail.value) return;
-  
+
   if (!finishApplyForm.content.trim()) {
     message.error('请填写完工申请内容');
     return;
   }
-  
+
   try {
     await fetchTaskFinishApply({
       orderId: taskDetail.value.id,
@@ -207,12 +219,12 @@ async function handleFinishApply() {
 // 催办
 async function handleUrge() {
   if (!taskDetail.value) return;
-  
+
   if (urgeForm.selectedUsers.length === 0) {
     message.error('请选择催办人员');
     return;
   }
-  
+
   try {
     await fetchTaskUrge({
       orderId: taskDetail.value.id,
@@ -232,18 +244,18 @@ async function handleUrge() {
 // 指派
 async function handleAssign() {
   if (!taskDetail.value) return;
-  
+
   try {
     const oaTaskTeamWorkerList: any[] = [];
-    
+
     assignForm.participantList.forEach(p => {
       oaTaskTeamWorkerList.push({ type: 1, teamWorker: { id: p.id } });
     });
-    
+
     assignForm.copyUserList.forEach(c => {
       oaTaskTeamWorkerList.push({ type: 2, teamWorker: { id: c.id } });
     });
-    
+
     await fetchTaskAssign({
       orderId: taskDetail.value.id,
       memo: assignForm.memo,
@@ -274,15 +286,22 @@ function getTaskStatusTag(status: string) {
 }
 
 // 监听 show 和 taskId 变化
-watch(() => props.show, (val) => {
-  if (val) {
+watch(
+  () => props.show,
+  val => {
+    if (val) {
+      loadDetail();
+    }
+  },
+  { immediate: true }
+);
+
+watch(
+  () => props.taskId,
+  () => {
     loadDetail();
   }
-}, { immediate: true });
-
-watch(() => props.taskId, () => {
-  loadDetail();
-});
+);
 </script>
 
 <template>
@@ -307,20 +326,13 @@ watch(() => props.taskId, () => {
               <NTag v-if="statusInfo" :type="statusInfo.type" size="small">
                 {{ statusInfo.label }}
               </NTag>
-              <NTag v-if="taskDetail?.taskNo" size="small">
-                流水号: {{ taskDetail.taskNo }}
-              </NTag>
-              <NTag
-                v-for="label in (taskDetail?.labelList || [])"
-                :key="label.id"
-                size="small"
-                closable
-              >
+              <NTag v-if="taskDetail?.taskNo" size="small">流水号: {{ taskDetail.taskNo }}</NTag>
+              <NTag v-for="label in taskDetail?.labelList || []" :key="label.id" size="small" closable>
                 {{ label.name }}
               </NTag>
             </div>
           </div>
-          
+
           <!-- 操作按钮 -->
           <div v-if="canOperate" class="task-actions">
             <NButton v-if="canFinish" type="primary" @click="handleFinish">
@@ -328,36 +340,26 @@ watch(() => props.taskId, () => {
               完成
             </NButton>
             <NButton v-if="canPause" type="warning" @click="handlePause">
-              <template #icon><NIcon aria-hidden="true"><PauseOutline /></NIcon></template>
+              <template #icon>
+                <NIcon aria-hidden="true"><PauseOutline /></NIcon>
+              </template>
               暂停
             </NButton>
-            <NButton v-if="canResume" type="info" @click="handleResume">
-              启用
-            </NButton>
-            <NButton @click="showFinishApplyModal = true">
-              完工申请
-            </NButton>
-            <NButton @click="showAssignModal = true">
-              指派
-            </NButton>
-            <NButton @click="showUrgeModal = true">
-              催办
-            </NButton>
+            <NButton v-if="canResume" type="info" @click="handleResume">启用</NButton>
+            <NButton @click="showFinishApplyModal = true">完工申请</NButton>
+            <NButton @click="showAssignModal = true">指派</NButton>
+            <NButton @click="showUrgeModal = true">催办</NButton>
           </div>
         </div>
-        
+
         <NDivider />
-        
+
         <!-- 左侧内容区 -->
         <div class="task-content">
           <div class="content-main">
             <!-- 富文本内容 -->
-            <div
-              v-if="taskDetail?.comment"
-              class="task-comment"
-              v-html="taskDetail.comment"
-            />
-            
+            <div v-if="taskDetail?.comment" class="task-comment" v-html="taskDetail.comment" />
+
             <!-- 任务目标/检查列表 -->
             <TaskCheckList
               v-if="taskDetail?.oaTaskTargetList?.length"
@@ -365,17 +367,13 @@ watch(() => props.taskId, () => {
               :target-list="taskDetail!.oaTaskTargetList"
               @refresh="loadDetail"
             />
-            
+
             <!-- 标签页 -->
             <NTabs type="line" style="margin-top: 24px">
               <!-- 办理人员 -->
               <NTabPane name="handlers" tab="办理人员">
                 <div class="user-list">
-                  <div
-                    v-for="worker in handleUserList"
-                    :key="worker.id"
-                    class="user-item"
-                  >
+                  <div v-for="worker in handleUserList" :key="worker.id" class="user-item">
                     <NAvatar
                       :src="worker.teamWorker.photo"
                       :size="40"
@@ -388,27 +386,19 @@ watch(() => props.taskId, () => {
                         <NTag :type="getTaskStatusTag(worker.taskStatus || '0').type" size="tiny">
                           {{ getTaskStatusTag(worker.taskStatus || '0').text }}
                         </NTag>
-                        <span v-if="worker.beginDate" class="user-time">
-                          开始: {{ worker.beginDate }}
-                        </span>
-                        <span v-if="worker.wcDate" class="user-time">
-                          完成: {{ worker.wcDate }}
-                        </span>
+                        <span v-if="worker.beginDate" class="user-time">开始: {{ worker.beginDate }}</span>
+                        <span v-if="worker.wcDate" class="user-time">完成: {{ worker.wcDate }}</span>
                       </div>
                     </div>
                   </div>
                   <NEmpty v-if="handleUserList.length === 0" description="暂无办理人员" />
                 </div>
               </NTabPane>
-              
+
               <!-- 抄送人员 -->
               <NTabPane name="copyUsers" tab="抄送人员">
                 <div class="user-list">
-                  <div
-                    v-for="worker in copyUserList"
-                    :key="worker.id"
-                    class="user-item"
-                  >
+                  <div v-for="worker in copyUserList" :key="worker.id" class="user-item">
                     <NAvatar
                       :src="worker.teamWorker.photo"
                       :size="40"
@@ -426,7 +416,7 @@ watch(() => props.taskId, () => {
                   <NEmpty v-if="copyUserList.length === 0" description="暂无抄送人员" />
                 </div>
               </NTabPane>
-              
+
               <!-- 附件 -->
               <NTabPane name="attachments" tab="附件">
                 <div class="attachment-list">
@@ -443,24 +433,24 @@ watch(() => props.taskId, () => {
                   <NEmpty v-if="!taskDetail?.dataFileList?.length" description="暂无附件" />
                 </div>
               </NTabPane>
-              
+
               <!-- 评论 -->
               <NTabPane name="comments" tab="评论">
                 <TaskComment :task-id="taskId!" @refresh="loadDetail" />
               </NTabPane>
-              
+
               <!-- 汇报 -->
               <NTabPane name="reports" tab="汇报">
                 <TaskReport :task-id="taskId!" @refresh="loadDetail" />
               </NTabPane>
-              
+
               <!-- 历史 -->
               <NTabPane name="history" tab="日志">
                 <TaskHistory :log-list="taskDetail?.oaLogList || []" />
               </NTabPane>
             </NTabs>
           </div>
-          
+
           <!-- 右侧信息区 -->
           <div class="content-side">
             <NCard title="概况" size="small">
@@ -470,7 +460,9 @@ watch(() => props.taskId, () => {
               </div>
               <div class="info-item">
                 <span class="info-label">所属阶段:</span>
-                <span class="info-value">{{ taskDetail?.projectStage?.stageName || taskDetail?.oaProjectStage?.stageName || '-' }}</span>
+                <span class="info-value">
+                  {{ taskDetail?.projectStage?.stageName || taskDetail?.oaProjectStage?.stageName || '-' }}
+                </span>
               </div>
               <div class="info-item">
                 <span class="info-label">负责人:</span>
@@ -514,7 +506,9 @@ watch(() => props.taskId, () => {
                 <span class="info-label">紧急程度:</span>
                 <span class="info-value">
                   <NTag
-                    :color="{ normal: '#1890ff', urgent: '#ff7a45', critical: '#f5212d' }[taskDetail?.emergenry || 'normal']"
+                    :color="
+                      { normal: '#1890ff', urgent: '#ff7a45', critical: '#f5212d' }[taskDetail?.emergenry || 'normal']
+                    "
                     size="small"
                   >
                     {{ { normal: '普通', urgent: '紧急', critical: '非常紧急' }[taskDetail?.emergenry || 'normal'] }}
@@ -543,14 +537,14 @@ watch(() => props.taskId, () => {
         </div>
       </NScrollbar>
     </NSpin>
-    
+
     <template #footer>
       <NSpace justify="end">
         <NButton @click="emit('update:show', false)">关闭</NButton>
       </NSpace>
     </template>
   </NModal>
-  
+
   <!-- 指派弹窗 -->
   <NModal
     v-model:show="showAssignModal"
@@ -589,16 +583,11 @@ watch(() => props.taskId, () => {
       </div>
       <div class="form-item">
         <label>说明:</label>
-        <NInput
-          v-model:value="assignForm.memo"
-          type="textarea"
-          :rows="3"
-          placeholder="请输入说明"
-        />
+        <NInput v-model:value="assignForm.memo" type="textarea" :rows="3" placeholder="请输入说明" />
       </div>
     </div>
   </NModal>
-  
+
   <!-- 催办弹窗 -->
   <NModal
     v-model:show="showUrgeModal"
@@ -619,7 +608,7 @@ watch(() => props.taskId, () => {
             :class="{ selected: urgeForm.selectedUsers.includes(worker.teamWorker.id) }"
             @click="
               urgeForm.selectedUsers.includes(worker.teamWorker.id)
-                ? urgeForm.selectedUsers = urgeForm.selectedUsers.filter(id => id !== worker.teamWorker.id)
+                ? (urgeForm.selectedUsers = urgeForm.selectedUsers.filter(id => id !== worker.teamWorker.id))
                 : urgeForm.selectedUsers.push(worker.teamWorker.id)
             "
           >
@@ -630,16 +619,11 @@ watch(() => props.taskId, () => {
       </div>
       <div class="form-item">
         <label>催办内容:</label>
-        <NInput
-          v-model:value="urgeForm.content"
-          type="textarea"
-          :rows="3"
-          placeholder="请输入催办内容"
-        />
+        <NInput v-model:value="urgeForm.content" type="textarea" :rows="3" placeholder="请输入催办内容" />
       </div>
     </div>
   </NModal>
-  
+
   <!-- 完工申请弹窗 -->
   <NModal
     v-model:show="showFinishApplyModal"
@@ -659,12 +643,7 @@ watch(() => props.taskId, () => {
       </div>
       <div class="form-item">
         <label>完工说明:</label>
-        <NInput
-          v-model:value="finishApplyForm.content"
-          type="textarea"
-          :rows="4"
-          placeholder="请输入完工说明"
-        />
+        <NInput v-model:value="finishApplyForm.content" type="textarea" :rows="4" placeholder="请输入完工说明" />
       </div>
     </div>
   </NModal>

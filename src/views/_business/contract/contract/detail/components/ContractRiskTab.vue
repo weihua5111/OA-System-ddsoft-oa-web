@@ -9,11 +9,35 @@
  * 4. 风险趋势 - 折线图展示风险变化
  * 5. 历史案例 - 历史风险案例列表
  */
-import { ref, computed, h } from 'vue';
-import { NCard, NGrid, NGi, NButton, NIcon, NSpace, NTabs, NTabPane, NDataTable, NTag, NEmpty, NDrawer, NDrawerContent, NDescriptions, NDescriptionsItem, NForm, NFormItem, NInput, NSelect, NInputNumber, NDatePicker, NPopconfirm, NText, useMessage, NSpin } from 'naive-ui';
-import type { SelectBaseOption, DataTableColumns, SelectOption } from 'naive-ui';
-
-
+import { computed, h, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDescriptions,
+  NDescriptionsItem,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, SelectBaseOption, SelectOption } from 'naive-ui';
 
 // ==================== 类型定义 ====================
 
@@ -89,6 +113,30 @@ interface RiskTrendItem {
   totalRisks: number;
 }
 
+const props = withDefaults(defineProps<Props>(), {
+  list: () => [],
+  stats: () => ({
+    totalRisks: 0,
+    highRisks: 0,
+    mediumRisks: 0,
+    lowRisks: 0,
+    extremeRisks: 0,
+    resolvedRisks: 0,
+    handlingRisks: 0
+  }),
+  distribution: () => [],
+  trend: () => [],
+  loading: false,
+  canAdd: true
+});
+
+const emit = defineEmits<{
+  (e: 'add', data: RiskFormData): void;
+  (e: 'resolve', item: RiskItem): void;
+  (e: 'detail', item: RiskItem): void;
+  (e: 'refresh'): void;
+}>();
+
 // ==================== 常量定义 ====================
 
 /** 风险等级颜色映射 */
@@ -117,7 +165,10 @@ const RISK_CATEGORY_MAP: Record<RiskCategory, { label: string; color: string }> 
 };
 
 /** 风险状态映射 */
-const RISK_STATUS_MAP: Record<RiskStatus, { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }> = {
+const RISK_STATUS_MAP: Record<
+  RiskStatus,
+  { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }
+> = {
   identified: { label: '已识别', type: 'info' },
   assessed: { label: '已评估', type: 'warning' },
   handling: { label: '处理中', type: 'processing' as unknown as 'default' },
@@ -161,35 +212,11 @@ interface Props {
   canAdd?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  list: () => [],
-  stats: () => ({
-    totalRisks: 0,
-    highRisks: 0,
-    mediumRisks: 0,
-    lowRisks: 0,
-    extremeRisks: 0,
-    resolvedRisks: 0,
-    handlingRisks: 0
-  }),
-  distribution: () => [],
-  trend: () => [],
-  loading: false,
-  canAdd: true
-});
-
-const emit = defineEmits<{
-  (e: 'add', data: RiskFormData): void;
-  (e: 'resolve', item: RiskItem): void;
-  (e: 'detail', item: RiskItem): void;
-  (e: 'refresh'): void;
-}>();
-
 const message = useMessage();
 
 // 计算属性 - 替换模板中的toFixed方法调用
-const resolveRateDisplay = computed(() => resolveRate.value.toFixed(1) + '%');
-const formatPercentage = (item: { percentage: number }) => item.percentage.toFixed(1) + '%';
+const resolveRateDisplay = computed(() => `${resolveRate.value.toFixed(1)}%`);
+const formatPercentage = (item: { percentage: number }) => `${item.percentage.toFixed(1)}%`;
 
 // ==================== 计算属性 ====================
 
@@ -233,11 +260,15 @@ const columns: DataTableColumns<RiskItem> = [
     align: 'center',
     render(row) {
       const info = RISK_CATEGORY_MAP[row.category] || { label: row.category, color: '#666' };
-      return h(NTag, {
-        size: 'small',
-        bordered: false,
-        style: { backgroundColor: info.color + '20', color: info.color }
-      }, { default: () => info.label });
+      return h(
+        NTag,
+        {
+          size: 'small',
+          bordered: false,
+          style: { backgroundColor: `${info.color}20`, color: info.color }
+        },
+        { default: () => info.label }
+      );
     }
   },
   {
@@ -247,11 +278,15 @@ const columns: DataTableColumns<RiskItem> = [
     align: 'center',
     render(row) {
       const info = RISK_LEVEL_MAP[row.level] || { label: row.level, color: '#666' };
-      return h(NTag, {
-        size: 'small',
-        bordered: false,
-        style: { backgroundColor: info.color + '20', color: info.color }
-      }, { default: () => info.label });
+      return h(
+        NTag,
+        {
+          size: 'small',
+          bordered: false,
+          style: { backgroundColor: `${info.color}20`, color: info.color }
+        },
+        { default: () => info.label }
+      );
     }
   },
   {
@@ -289,10 +324,14 @@ const columns: DataTableColumns<RiskItem> = [
     align: 'center',
     render(row) {
       const info = RISK_STATUS_MAP[row.status] || { label: row.status, type: 'default' as const };
-      return h(NTag, {
-        size: 'small',
-        type: info.type === 'processing' ? 'warning' : info.type
-      }, { default: () => info.label });
+      return h(
+        NTag,
+        {
+          size: 'small',
+          type: info.type === 'processing' ? 'warning' : info.type
+        },
+        { default: () => info.label }
+      );
     }
   },
   {
@@ -322,23 +361,31 @@ const columns: DataTableColumns<RiskItem> = [
 
       // 查看详情
       actions.push(
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          text: true,
-          onClick: () => handleDetail(row)
-        }, { default: () => '详情' })
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            text: true,
+            onClick: () => handleDetail(row)
+          },
+          { default: () => '详情' }
+        )
       );
 
       // 解决（仅处理中或已评估状态）
       if (row.status === 'handling' || row.status === 'assessed') {
         actions.push(
-          h(NPopconfirm, {
-            onPositiveClick: () => handleResolve(row)
-          }, {
-            trigger: () => h(NButton, { size: 'small', type: 'success', text: true }, { default: () => '解决' }),
-            default: () => '确定标记为已解决？'
-          })
+          h(
+            NPopconfirm,
+            {
+              onPositiveClick: () => handleResolve(row)
+            },
+            {
+              trigger: () => h(NButton, { size: 'small', type: 'success', text: true }, { default: () => '解决' }),
+              default: () => '确定标记为已解决？'
+            }
+          )
         );
       }
 
@@ -492,8 +539,8 @@ function formatDate(dateStr: string | undefined): string {
 function getRiskTagStyle(level: RiskLevel): Record<string, string> {
   const color = RISK_LEVEL_COLORS[level] || '#666';
   return {
-    backgroundColor: color + '20',
-    color: color,
+    backgroundColor: `${color}20`,
+    color,
     borderRadius: '4px'
   };
 }
@@ -621,11 +668,7 @@ function getRiskTagStyle(level: RiskLevel): Record<string, string> {
           <div class="chart-container">
             <NEmpty v-if="distribution.length === 0" description="暂无分布数据" />
             <div v-else class="distribution-list">
-              <div
-                v-for="item in distribution"
-                :key="item.category"
-                class="distribution-item"
-              >
+              <div v-for="item in distribution" :key="item.category" class="distribution-item">
                 <div class="distribution-info">
                   <NTag
                     size="small"
@@ -664,11 +707,7 @@ function getRiskTagStyle(level: RiskLevel): Record<string, string> {
                 <span class="trend-col">已解决</span>
                 <span class="trend-col">累计风险</span>
               </div>
-              <div
-                v-for="item in trend"
-                :key="item.month"
-                class="trend-row"
-              >
+              <div v-for="item in trend" :key="item.month" class="trend-row">
                 <span class="trend-col">{{ item.month }}</span>
                 <span class="trend-col trend-new">+{{ item.newRisks }}</span>
                 <span class="trend-col trend-resolved">-{{ item.resolvedRisks }}</span>
@@ -708,7 +747,11 @@ function getRiskTagStyle(level: RiskLevel): Record<string, string> {
               </NTag>
               <NTag
                 size="medium"
-                :type="RISK_STATUS_MAP[currentRisk.status]?.type === 'processing' ? 'warning' : RISK_STATUS_MAP[currentRisk.status]?.type"
+                :type="
+                  RISK_STATUS_MAP[currentRisk.status]?.type === 'processing'
+                    ? 'warning'
+                    : RISK_STATUS_MAP[currentRisk.status]?.type
+                "
               >
                 {{ currentRisk.statusName }}
               </NTag>
@@ -749,7 +792,12 @@ function getRiskTagStyle(level: RiskLevel): Record<string, string> {
             <NButton @click="closeDetailDrawer">关闭</NButton>
             <NPopconfirm
               v-if="currentRisk?.status === 'handling' || currentRisk?.status === 'assessed'"
-              @positive-click="() => { handleResolve(currentRisk!); closeDetailDrawer(); }"
+              @positive-click="
+                () => {
+                  handleResolve(currentRisk!);
+                  closeDetailDrawer();
+                }
+              "
             >
               <NButton type="success">标记已解决</NButton>
               确定标记为已解决？
@@ -776,20 +824,11 @@ function getRiskTagStyle(level: RiskLevel): Record<string, string> {
           require-mark-placement="right-hanging"
         >
           <NFormItem label="风险标题" path="title">
-            <NInput
-              v-model:value="addFormData.title"
-              placeholder="请输入风险标题"
-              maxlength="100"
-              show-count
-            />
+            <NInput v-model:value="addFormData.title" placeholder="请输入风险标题" maxlength="100" show-count />
           </NFormItem>
 
           <NFormItem label="风险类别" path="category">
-            <NSelect
-              v-model:value="addFormData.category"
-              :options="CATEGORY_OPTIONS"
-              placeholder="选择风险类别"
-            />
+            <NSelect v-model:value="addFormData.category" :options="CATEGORY_OPTIONS" placeholder="选择风险类别" />
           </NFormItem>
 
           <NFormItem label="可能性评估">
@@ -820,18 +859,13 @@ function getRiskTagStyle(level: RiskLevel): Record<string, string> {
 
           <NFormItem label="风险评估值">
             <div class="risk-value-display">
-              <span
-                class="risk-value-number"
-                :style="{ color: RISK_LEVEL_COLORS[computedRiskLevel] }"
-              >
+              <span class="risk-value-number" :style="{ color: RISK_LEVEL_COLORS[computedRiskLevel] }">
                 {{ computedRiskValue }}
               </span>
               <NTag :style="getRiskTagStyle(computedRiskLevel)" size="small">
                 {{ RISK_LEVEL_MAP[computedRiskLevel].label }}
               </NTag>
-              <span class="risk-formula">
-                ({{ addFormData.probability }} x {{ addFormData.impact }})
-              </span>
+              <span class="risk-formula">({{ addFormData.probability }} x {{ addFormData.impact }})</span>
             </div>
           </NFormItem>
 
@@ -845,21 +879,11 @@ function getRiskTagStyle(level: RiskLevel): Record<string, string> {
           </NFormItem>
 
           <NFormItem label="应对方案">
-            <NInput
-              v-model:value="addFormData.response"
-              type="textarea"
-              placeholder="请输入应对方案"
-              :rows="3"
-            />
+            <NInput v-model:value="addFormData.response" type="textarea" placeholder="请输入应对方案" :rows="3" />
           </NFormItem>
 
           <NFormItem label="责任人">
-            <NSelect
-              v-model:value="addFormData.handlerId"
-              placeholder="选择责任人"
-              clearable
-              filterable
-            />
+            <NSelect v-model:value="addFormData.handlerId" placeholder="选择责任人" clearable filterable />
           </NFormItem>
 
           <NFormItem label="截止日期">
@@ -873,25 +897,14 @@ function getRiskTagStyle(level: RiskLevel): Record<string, string> {
           </NFormItem>
 
           <NFormItem label="备注">
-            <NInput
-              v-model:value="addFormData.remark"
-              type="textarea"
-              placeholder="请输入备注信息"
-              :rows="2"
-            />
+            <NInput v-model:value="addFormData.remark" type="textarea" placeholder="请输入备注信息" :rows="2" />
           </NFormItem>
         </NForm>
 
         <template #footer>
           <NSpace justify="end">
             <NButton @click="closeAddDrawer">取消</NButton>
-            <NButton
-              type="primary"
-              :loading="addFormLoading"
-              @click="handleSubmitAdd"
-            >
-              提交
-            </NButton>
+            <NButton type="primary" :loading="addFormLoading" @click="handleSubmitAdd">提交</NButton>
           </NSpace>
         </template>
       </NDrawerContent>

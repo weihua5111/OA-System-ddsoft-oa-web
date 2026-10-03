@@ -5,22 +5,22 @@
  * 基于现有项目 API 进行扩展
  */
 import { request } from '@/service/request';
+import type { ApiResult } from '@/types/api/project';
 import type {
-  MeetingDetail,
-  MeetingListQuery,
-  MeetingStatistics,
-  MeetingSaveRequest,
-  MeetingRoom,
-  MeetingRoomQuery,
-  MeetingPerson,
+  MeetingAgenda,
   MeetingDept,
   MeetingDeptPerson,
-  MeetingAgenda,
+  MeetingDetail,
+  MeetingListQuery,
+  MeetingLog,
   MeetingMinutes,
-  MinutesSaveRequest,
-  MeetingLog
+  MeetingPerson,
+  MeetingRoom,
+  MeetingRoomQuery,
+  MeetingSaveRequest,
+  MeetingStatistics,
+  MinutesSaveRequest
 } from './types';
-import type { ApiResult } from '@/types/api/project';
 
 /** ========== 会议管理接口 ========== */
 
@@ -272,9 +272,13 @@ export function deleteMeetingRoom(id: string): Promise<ApiResult<void>> {
 /**
  * 获取会议室使用情况列表
  */
-export function fetchMeetingRoomUsageList(params: { roomId: string }): Promise<ApiResult<Array<{
-  meeting: MeetingDetail;
-}>>> {
+export function fetchMeetingRoomUsageList(params: { roomId: string }): Promise<
+  ApiResult<
+    Array<{
+      meeting: MeetingDetail;
+    }>
+  >
+> {
   return request({
     url: '/admin/oameeting/getMeetingRoomUsageList',
     method: 'post',
@@ -304,11 +308,13 @@ export function fetchMeetingLog(params: {
 /**
  * 上传会议文件
  */
-export function uploadMeetingFile(file: File): Promise<ApiResult<{
-  name: string;
-  url: string;
-  relativeUrl: string;
-}>> {
+export function uploadMeetingFile(file: File): Promise<
+  ApiResult<{
+    name: string;
+    url: string;
+    relativeUrl: string;
+  }>
+> {
   const formData = new FormData();
   formData.append('file', file);
   formData.append('direName', 'meeting');
@@ -374,12 +380,16 @@ export function fetchDictData(type: string): Promise<ApiResult<Array<{ label: st
 /**
  * 获取公司部门树
  */
-export function fetchCompanyTree(): Promise<ApiResult<Array<{
-  key: string;
-  value: string;
-  title: string;
-  children?: any[];
-}>>> {
+export function fetchCompanyTree(): Promise<
+  ApiResult<
+    Array<{
+      key: string;
+      value: string;
+      title: string;
+      children?: any[];
+    }>
+  >
+> {
   return request({
     url: '/admin/user/getOfficeTreeData',
     method: 'post',
@@ -429,11 +439,7 @@ export function deptSignup(params: {
 /**
  * 个人报名
  */
-export function singleSignup(params: {
-  meetingId: string;
-  memo: string;
-  joinFlag: string;
-}): Promise<ApiResult<void>> {
+export function singleSignup(params: { meetingId: string; memo: string; joinFlag: string }): Promise<ApiResult<void>> {
   return request({
     url: '/admin/oameeting/singleSignup',
     method: 'post',

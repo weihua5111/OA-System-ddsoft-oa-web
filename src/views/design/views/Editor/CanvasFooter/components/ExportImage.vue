@@ -1,43 +1,72 @@
-﻿<template>
+<script lang="ts" setup>
+import { ref } from 'vue';
+import { storeToRefs } from 'pinia';
+import type { ImageFormat } from 'fabric';
+import { useTemplatesStore } from '@/views/design/store';
+import useI18n from '@/views/design/hooks/useI18n';
+import useCanvasExport from '@/views/design/hooks/useCanvasExport';
+
+const emit = defineEmits<{
+  (event: 'close'): void;
+}>();
+
+const { templates } = storeToRefs(useTemplatesStore());
+const { t } = useI18n();
+const { Exporting, exportImage } = useCanvasExport();
+
+const rangeType = ref<'all' | 'current' | 'custom'>('current');
+const dpiType = ref<number>(300);
+const range = ref<[number, number]>([1, templates.value.length]);
+const format = ref<ImageFormat>('jpeg');
+const quality = ref(1);
+const ignoreWebfont = ref(false);
+const ignoreClip = ref(true);
+
+const downloaImage = () => {
+  exportImage(format.value, quality.value, dpiType.value, ignoreClip.value);
+};
+</script>
+
+<template>
   <div class="export-img-dialog">
     <div class="configs">
       <div class="row">
         <div class="title">{{ t('message.exportFormat') }}：</div>
-        <el-radio-group class="config-item" v-model="format">
-          <el-radio-button style="width: 50%;" value="jpeg">JPEG</el-radio-button>
-          <el-radio-button style="width: 50%;" value="png">PNG</el-radio-button>
-        </el-radio-group>
+        <ElRadioGroup v-model="format" class="config-item">
+          <ElRadioButton style="width: 50%" value="jpeg">JPEG</ElRadioButton>
+          <ElRadioButton style="width: 50%" value="png">PNG</ElRadioButton>
+        </ElRadioGroup>
       </div>
       <div class="row">
         <div class="title">{{ t('exportRange') }}：</div>
-        <el-radio-group class="config-item" v-model="rangeType">
-          <el-radio-button style="width: 50%;" value="all">{{ t('message.allPages') }}</el-radio-button>
-          <el-radio-button style="width: 50%;" value="current">{{ t('message.currentPage') }}</el-radio-button>
+        <ElRadioGroup v-model="rangeType" class="config-item">
+          <ElRadioButton style="width: 50%" value="all">{{ t('message.allPages') }}</ElRadioButton>
+          <ElRadioButton style="width: 50%" value="current">{{ t('message.currentPage') }}</ElRadioButton>
           <!-- <el-radio-button style="width: 33.33%;" value="custom" label="custom">自定义</el-radio-button> -->
-        </el-radio-group>
+        </ElRadioGroup>
       </div>
-      <div class="row" v-if="rangeType === 'custom'">
+      <div v-if="rangeType === 'custom'" class="row">
         <div class="title" :data-range="`${range[0]} ~ ${range[1]}页`">{{ t('message.selfRange') }}：</div>
-        <el-slider class="config-item" range :min="1" :max="templates.length" :step="1" v-model="range"/>
+        <ElSlider v-model="range" class="config-item" range :min="1" :max="templates.length" :step="1" />
       </div>
 
       <div class="row">
         <div class="title">{{ t('message.imageQuality') }}：</div>
-        <el-slider class="config-item" :min="0" :max="1" :step="0.1" v-model="quality"/>
+        <ElSlider v-model="quality" class="config-item" :min="0" :max="1" :step="0.1" />
       </div>
 
       <div class="row">
         <div class="title">{{ t('message.imageResolution') }}：</div>
-        <el-radio-group class="config-item" v-model="dpiType">
-          <el-radio-button style="width: 33.33%;" :value="72">72DPI</el-radio-button>
-          <el-radio-button style="width: 33.33%;" :value="150">150DPI</el-radio-button>
-          <el-radio-button style="width: 33.33%;" :value="300">300DPI</el-radio-button>
-        </el-radio-group>
+        <ElRadioGroup v-model="dpiType" class="config-item">
+          <ElRadioButton style="width: 33.33%" :value="72">72DPI</ElRadioButton>
+          <ElRadioButton style="width: 33.33%" :value="150">150DPI</ElRadioButton>
+          <ElRadioButton style="width: 33.33%" :value="300">300DPI</ElRadioButton>
+        </ElRadioGroup>
       </div>
 
-
       <div class="row">
-        <!-- <div class="title">忽略字体：</div>
+        <!--
+ <div class="title">忽略字体：</div>
         <div class="config-item">
           <el-tooltip :hide-after="0" trigger="hover" placement="top">
             <template #content>
@@ -47,51 +76,23 @@
             </template>
             <el-switch v-model="ignoreWebfont" />
           </el-tooltip>
-        </div> -->
+        </div> 
+-->
         <div class="title">{{ t('message.ignoreBloods') }}：</div>
         <div class="config-item">
-          <el-switch v-model="ignoreClip" />
+          <ElSwitch v-model="ignoreClip" />
         </div>
       </div>
     </div>
 
     <div class="btns">
-      <el-button class="btn export" type="primary" @click="downloaImage()" v-loading.fullscreen.lock="Exporting">{{ t('message.exportImages') }}</el-button>
-      <el-button class="btn close" @click="emit('close')">{{ t('message.close') }}</el-button>
+      <ElButton v-loading.fullscreen.lock="Exporting" class="btn export" type="primary" @click="downloaImage()">
+        {{ t('message.exportImages') }}
+      </ElButton>
+      <ElButton class="btn close" @click="emit('close')">{{ t('message.close') }}</ElButton>
     </div>
-
   </div>
 </template>
-
-<script lang="ts" setup>
-import { ref } from 'vue'
-import { storeToRefs } from 'pinia'
-import { useTemplatesStore } from '@/views/design/store'
-import { ImageFormat } from 'fabric'
-import useI18n from '@/views/design/hooks/useI18n'
-import useCanvasExport from '@/views/design/hooks/useCanvasExport'
-
-const emit = defineEmits<{
-  (event: 'close'): void
-}>()
-
-const { templates } = storeToRefs(useTemplatesStore())
-const { t } = useI18n()
-const { Exporting, exportImage } = useCanvasExport()
-
-
-const rangeType = ref<'all' | 'current' | 'custom'>('current')
-const dpiType = ref<number>(300)
-const range = ref<[number, number]>([1, templates.value.length])
-const format = ref<ImageFormat>("jpeg")
-const quality = ref(1)
-const ignoreWebfont = ref(false)
-const ignoreClip = ref(true)
-
-const downloaImage = () => {
-  exportImage(format.value, quality.value, dpiType.value, ignoreClip.value)
-}
-</script>
 
 <style lang="scss" scoped>
 .export-img-dialog {
@@ -158,6 +159,7 @@ const downloaImage = () => {
   }
 }
 </style>
+
 <style>
 .config-item .el-radio-button__inner {
   width: 100%;

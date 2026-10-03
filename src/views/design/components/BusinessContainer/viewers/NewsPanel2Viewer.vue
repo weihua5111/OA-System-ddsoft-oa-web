@@ -1,86 +1,44 @@
-<template>
-  <div class="news-panel2-viewer">
-    <!-- 20260429-显示内置标题：根据配置控制标题栏显示 -->
-    <div v-if="showBuiltinTitle !== false" class="panel-header">
-      <span class="title">{{ builtinTitle || '热点新闻排行' }}</span>
-      <el-select v-model="timeRange" size="small" style="width: 100px;">
-        <el-option label="今日", value="today" />
-        <el-option label="本周", value="week" />
-        <el-option label="本月", value="month" />
-      </el-select>
-    </div>
-    <div class="panel-content">
-      <div class="hot-list">
-        <div v-for="(news, index) in hotNews" :key="news.id" class="hot-item" @click="handleClick(news)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <div class="rank" :class="getRankClass(index)">
-            {{ index + 1 }}
-          </div>
-          <div class="hot-content">
-            <div class="hot-title">{{ news.title }}</div>
-            <div class="hot-meta">
-              <span class="hot-source">{{ news.source }}</span>
-              <span class="hot-views">
-                <el-icon><View /></el-icon>
-                {{ formatViews(news.views) }}
-              </span>
-              <span class="hot-comments">
-                <el-icon><ChatDotRound /></el-icon>
-                {{ news.comments }}
-              </span>
-            </div>
-          </div>
-          <el-tag v-if="index < 3" :type="getTagType(index)" size="small" effect="dark">{{ getTagText(index) }}</el-tag>
-        </div>
-      </div>
-      <div class="hot-tags">
-        <span class="tags-title">热门标签:</span>
-        <el-tag v-for="tag in hotTags" :key="tag.name" :hit="false" size="small" class="hot-tag" @click="handleTagClick(tag)">
-          {{ tag.name }}
-          <span class="tag-count">{{ tag.count }}</span>
-        </el-tag>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref } from 'vue'
-import { View, ChatDotRound } from '@element-plus/icons-vue'
+import { ref } from 'vue';
+import { ChatDotRound, View } from '@element-plus/icons-vue';
 
 // 20260429-支持动态标题配置
-withDefaults(defineProps<{
-  showBuiltinTitle?: boolean
-  builtinTitle?: string
-  builtinMore?: {
-    enabled?: boolean
-    text?: string
-    url?: string
-    openMode?: 'modal' | 'newWindow'
-    modalSize?: {
-      sizeMode?: 'default' | 'custom'
-      width?: number
-      height?: number
-    }
+withDefaults(
+  defineProps<{
+    showBuiltinTitle?: boolean;
+    builtinTitle?: string;
+    builtinMore?: {
+      enabled?: boolean;
+      text?: string;
+      url?: string;
+      openMode?: 'modal' | 'newWindow';
+      modalSize?: {
+        sizeMode?: 'default' | 'custom';
+        width?: number;
+        height?: number;
+      };
+    };
+  }>(),
+  {
+    showBuiltinTitle: true,
+    builtinMore: () => ({ enabled: true })
   }
-}>(), {
-  showBuiltinTitle: true,
-  builtinMore: () => ({ enabled: true })
-})
+);
 
 interface HotNews {
-  id: number
-  title: string
-  source: string
-  views: number
-  comments: number
+  id: number;
+  title: string;
+  source: string;
+  views: number;
+  comments: number;
 }
 
 interface HotTag {
-  name: string
-  count: number
+  name: string;
+  count: number;
 }
 
-const timeRange = ref('week')
+const timeRange = ref('week');
 
 const hotNews = ref<HotNews[]>([
   { id: 1, title: '公司发布2024年度战略规划，明确未来发展方向', source: '董事会', views: 125680, comments: 856 },
@@ -91,7 +49,7 @@ const hotNews = ref<HotNews[]>([
   { id: 6, title: '公司获得年度最具创新力企业奖', source: '综合管理部', views: 54321, comments: 234 },
   { id: 7, title: '技术团队开源项目获得GitHub万星关注', source: '技术研发部', views: 43210, comments: 198 },
   { id: 8, title: '企业文化建设取得显著成效，员工满意度提升', source: '企业文化部', views: 32109, comments: 156 }
-])
+]);
 
 const hotTags = ref<HotTag[]>([
   { name: '战略规划', count: 1256 },
@@ -99,47 +57,108 @@ const hotTags = ref<HotTag[]>([
   { name: '业绩公告', count: 875 },
   { name: '员工福利', count: 654 },
   { name: '企业文化', count: 543 }
-])
+]);
 
 const getRankClass = (index: number) => {
-  if (index === 0) return 'rank-gold'
-  if (index === 1) return 'rank-silver'
-  if (index === 2) return 'rank-bronze'
-  return ''
-}
+  if (index === 0) return 'rank-gold';
+  if (index === 1) return 'rank-silver';
+  if (index === 2) return 'rank-bronze';
+  return '';
+};
 
 const getTagType = (index: number) => {
-  const types = ['danger', 'warning', 'success']
-  return types[index] || 'info'
-}
+  const types = ['danger', 'warning', 'success'];
+  return types[index] || 'info';
+};
 
 const getTagText = (index: number) => {
-  const texts = ['置顶', '热门', '推荐']
-  return texts[index] || ''
-}
+  const texts = ['置顶', '热门', '推荐'];
+  return texts[index] || '';
+};
 
 const formatViews = (views: number) => {
   if (views >= 10000) {
-    return (views / 10000).toFixed(1) + '万'
+    return `${(views / 10000).toFixed(1)}万`;
   }
-  return views.toString()
-}
+  return views.toString();
+};
 
 const handleClick = (news: HotNews) => {
-  console.log('查看新闻:', news.title)
-}
+  console.log('查看新闻:', news.title);
+};
 
 const handleTagClick = (tag: HotTag) => {
-  console.log('点击标签:', tag.name)
-}
+  console.log('点击标签:', tag.name);
+};
 </script>
+
+<template>
+  <div class="news-panel2-viewer">
+    <!-- 20260429-显示内置标题：根据配置控制标题栏显示 -->
+    <div v-if="showBuiltinTitle !== false" class="panel-header">
+      <span class="title">{{ builtinTitle || '热点新闻排行' }}</span>
+      <ElSelect v-model="timeRange" size="small" style="width: 100px">
+        <ElOption label="今日" , value="today" />
+        <ElOption label="本周" , value="week" />
+        <ElOption label="本月" , value="month" />
+      </ElSelect>
+    </div>
+    <div class="panel-content">
+      <div class="hot-list">
+        <div
+          v-for="(news, index) in hotNews"
+          :key="news.id"
+          class="hot-item"
+          role="button"
+          tabindex="0"
+          @click="handleClick(news)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <div class="rank" :class="getRankClass(index)">
+            {{ index + 1 }}
+          </div>
+          <div class="hot-content">
+            <div class="hot-title">{{ news.title }}</div>
+            <div class="hot-meta">
+              <span class="hot-source">{{ news.source }}</span>
+              <span class="hot-views">
+                <ElIcon><View /></ElIcon>
+                {{ formatViews(news.views) }}
+              </span>
+              <span class="hot-comments">
+                <ElIcon><ChatDotRound /></ElIcon>
+                {{ news.comments }}
+              </span>
+            </div>
+          </div>
+          <ElTag v-if="index < 3" :type="getTagType(index)" size="small" effect="dark">{{ getTagText(index) }}</ElTag>
+        </div>
+      </div>
+      <div class="hot-tags">
+        <span class="tags-title">热门标签:</span>
+        <ElTag
+          v-for="tag in hotTags"
+          :key="tag.name"
+          :hit="false"
+          size="small"
+          class="hot-tag"
+          @click="handleTagClick(tag)"
+        >
+          {{ tag.name }}
+          <span class="tag-count">{{ tag.count }}</span>
+        </ElTag>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 .news-panel2-viewer {
   width: 100%;
@@ -223,7 +242,8 @@ const handleTagClick = (tag: HotTag) => {
   font-size: 12px;
   color: #999;
 }
-.hot-views, .hot-comments {
+.hot-views,
+.hot-comments {
   display: flex;
   align-items: center;
   gap: 4px;

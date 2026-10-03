@@ -9,10 +9,9 @@
  * 3. 点击打开应用
  * 4. 跳转到应用中心页面
  */
-import { ref, onMounted, computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NGrid, NGi, NIcon, NEmpty, NSpin, NBadge, useMessage, NSpace } from 'naive-ui';
-
+import { NBadge, NCard, NEmpty, NGi, NGrid, NIcon, NSpace, NSpin, useMessage } from 'naive-ui';
 import { getUserApp } from '@/service/api/application';
 
 const router = useRouter();
@@ -114,7 +113,8 @@ onMounted(() => {
           :component="EllipsisHorizontalOutline"
           :size="26"
           class="more-icon"
-          @click="gotoApplication" aria-hidden="true"
+          aria-hidden="true"
+          @click="gotoApplication"
         />
       </template>
 
@@ -127,14 +127,15 @@ onMounted(() => {
               v-for="item in appList"
               :key="item.id"
               class="app-item"
+              role="button"
+              tabindex="0"
               @click="openApp(item)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <NBadge :value="item.num" :max="99" :show="!!item.num && item.num > 0">
                 <div class="app-icon-wrapper">
-                  <img v-if="getAppIcon(item)"
-                    :src="getAppIcon(item)"
-                    class="app-icon"
-                    @error="onAvatarError" alt="" />
+                  <img v-if="getAppIcon(item)" :src="getAppIcon(item)" class="app-icon" alt="" @error="onAvatarError" />
                   <div v-else class="app-icon default-icon">
                     <NIcon :component="AppsOutline" :size="24" aria-hidden="true" />
                   </div>

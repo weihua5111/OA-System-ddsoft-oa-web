@@ -1,23 +1,3 @@
-<template>
-  <div>
-    <el-form-item label="标题类型"  v-if="data.name != 'div'">
-      <el-select v-model="data.name">
-        <el-option v-for="(tn,i) in titleName" :key="i" :label="tn" :value="tn"></el-option>
-      </el-select>
-    </el-form-item>
-    <el-form-item label="显示内容">
-      <el-input type="textarea" :autosize="{ minRows: 2, maxRows: 6}" v-model="data.value" placeholder="显示内容"></el-input>
-    </el-form-item>
-    <el-form-item label="文字样式" class="flex-center-item">
-      <a-tag :color="data.style.color">颜色</a-tag>
-      <el-color-picker v-model="data.style.color" show-alpha :predefine="predefineColors" size="mini"></el-color-picker>
-      <a-icon :class="{ 'basis-icon': true ,'black-icon': data.style.textAlign == 'left'}" type="align-left" @click="setStyleValue('textAlign','left')" />
-      <a-icon :class="{ 'basis-icon': true ,'black-icon': data.style.textAlign == 'center'}" type="align-center" @click="setStyleValue('textAlign','center')" />
-      <a-icon :class="{ 'basis-icon': true ,'black-icon': data.style.textAlign == 'right'}" type="align-right" @click="setStyleValue('textAlign','right')" />
-    </el-form-item>
-  </div>
-</template>
-
 <script setup lang="ts">
 import config from '@/config/defaultSettings';
 
@@ -30,6 +10,46 @@ const setStyleValue = (key: string, val: string) => {
   props.data.style[key] = val;
 };
 </script>
+
+<template>
+  <div>
+    <ElFormItem v-if="data.name != 'div'" label="标题类型">
+      <ElSelect v-model="data.name">
+        <ElOption v-for="(tn, i) in titleName" :key="i" :label="tn" :value="tn"></ElOption>
+      </ElSelect>
+    </ElFormItem>
+    <ElFormItem label="显示内容">
+      <ElInput
+        v-model="data.value"
+        type="textarea"
+        :autosize="{ minRows: 2, maxRows: 6 }"
+        placeholder="显示内容"
+      ></ElInput>
+    </ElFormItem>
+    <ElFormItem label="文字样式" class="flex-center-item">
+      <ATag :color="data.style.color">颜色</ATag>
+      <ElColorPicker v-model="data.style.color" show-alpha :predefine="predefineColors" size="mini"></ElColorPicker>
+      <AIcon
+        class="basis-icon"
+        :class="{ 'black-icon': data.style.textAlign == 'left' }"
+        type="align-left"
+        @click="setStyleValue('textAlign', 'left')"
+      />
+      <AIcon
+        class="basis-icon"
+        :class="{ 'black-icon': data.style.textAlign == 'center' }"
+        type="align-center"
+        @click="setStyleValue('textAlign', 'center')"
+      />
+      <AIcon
+        class="basis-icon"
+        :class="{ 'black-icon': data.style.textAlign == 'right' }"
+        type="align-right"
+        @click="setStyleValue('textAlign', 'right')"
+      />
+    </ElFormItem>
+  </div>
+</template>
 
 <style lang="scss" scoped>
 .flex-center-item :deep(.el-form-item__content) {

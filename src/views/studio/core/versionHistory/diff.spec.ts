@@ -81,12 +81,8 @@ describe('versionHistory/diff', () => {
     expect(summary.counts.nodesAdded).toBe(1);
     expect(summary.counts.nodesRemoved).toBe(1);
     expect(summary.counts.nodesChanged).toBe(1);
-    expect(summary.items.some(item => item.kind === 'node-changed' && item.changes?.includes('位置'))).toBe(
-      true
-    );
-    expect(summary.items.some(item => item.kind === 'node-changed' && item.changes?.includes('名称'))).toBe(
-      true
-    );
+    expect(summary.items.some(item => item.kind === 'node-changed' && item.changes?.includes('位置'))).toBe(true);
+    expect(summary.items.some(item => item.kind === 'node-changed' && item.changes?.includes('名称'))).toBe(true);
   });
 
   it('画板背景变更', () => {
@@ -103,9 +99,7 @@ describe('versionHistory/diff', () => {
   });
 
   it('列表封顶并标记 truncated', () => {
-    const components = Array.from({ length: VERSION_DIFF_LIST_CAP + 20 }, (_, i) =>
-      node({ id: `n${i}` })
-    );
+    const components = Array.from({ length: VERSION_DIFF_LIST_CAP + 20 }, (_, i) => node({ id: `n${i}` }));
     const summary = diffVersionSlices([page('p1', components)], [slice('p1', [])]);
     expect(summary.counts.nodesAdded).toBe(VERSION_DIFF_LIST_CAP + 20);
     expect(summary.items).toHaveLength(VERSION_DIFF_LIST_CAP);
@@ -115,10 +109,7 @@ describe('versionHistory/diff', () => {
 
   it('diffHighlightNodeIds 只取当前页增改节点', () => {
     const summary = diffVersionSlices(
-      [
-        page('p1', [node({ id: 'a', left: 1 }), node({ id: 'b' })], '首页'),
-        page('p2', [node({ id: 'c' })], '二')
-      ],
+      [page('p1', [node({ id: 'a', left: 1 }), node({ id: 'b' })], '首页'), page('p2', [node({ id: 'c' })], '二')],
       [slice('p1', [node({ id: 'a', left: 0 })])]
     );
     expect(diffHighlightNodeIds(summary, 'p1').sort()).toEqual(['a', 'b']);

@@ -1,29 +1,41 @@
 <script setup lang="ts">
 /**
  * 表格面板组件 (TablePanel)
- * 
+ *
  * j前端参考:
  * - 旧tr\src\views\project\tablePlanel.vue (主实现)
  * - 旧tr\src\views\project\panelTable.vue
  * - 旧tr\src\views\avuetable\crud\tableFlowDataTabs.vue
- * 
+ *
  * 功能说明:
  * 1. 支持两种模式: normal(普通) / flowForm(流程表单)
  * 2. Tab筛选 + 角标数量显示
  * 3. 表格数据展示
  * 4. 行点击跳转详情
  * 5. 更多按钮
- * 
+ *
  * Tab配置对齐j前端:
  * - normal模式: 待我审批、我的申请、抄送我的、我已办理的、全部
  * - flowForm模式: 待我办理、我已办理的、我抄送的、抄送我的、被退回、被催办、即将超时、已超时
  */
-import { ref, computed, onMounted, h } from 'vue';
-import { NCard, NDataTable, NButton, NIcon, NTag, NEmpty, NSpin, NTabs, NTabPane, NBadge, NTooltip, useMessage, NPopselect } from 'naive-ui';
+import { computed, h, onMounted, ref } from 'vue';
+import {
+  NBadge,
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NIcon,
+  NPopselect,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-import { mockTableRowData, mockTableCountData, type TableRowData } from './mock-data';
+import { type TableRowData, mockTableCountData, mockTableRowData } from './mock-data';
 
 // ==================== 类型定义 ====================
 
@@ -96,22 +108,22 @@ const activeTab = ref<TabKey>('3');
 
 /** 角标数量统计 - 对齐j前端数据结构 */
 const countList = ref({
-  totalNum: 0,           // 全部
-  myApplyNum: 0,         // 我的申请
-  myApprovalNum: 0,      // 待我审批的
-  myApprovalEdNum: 0,     // 我已办理的
-  copyToNum: 0,          // 抄送我的
-  copyToNoReadNum: 0,    // 抄送我的未读
-  copyToReadEdNum: 0,    // 抄送我的已读
+  totalNum: 0, // 全部
+  myApplyNum: 0, // 我的申请
+  myApprovalNum: 0, // 待我审批的
+  myApprovalEdNum: 0, // 我已办理的
+  copyToNum: 0, // 抄送我的
+  copyToNoReadNum: 0, // 抄送我的未读
+  copyToReadEdNum: 0, // 抄送我的已读
   // flowForm类型专用
-  doNum: 0,              // 待我办理
-  dealNum: 0,            // 已办理
-  myCcNum: 0,           // 我抄送
-  ccMyNum: 0,           // 抄送我
-  backNum: 0,            // 被退回
-  urgeNum: 0,           // 被催办
-  timingOutNum: 0,       // 即将超时
-  timedOutNum: 0        // 已超时
+  doNum: 0, // 待我办理
+  dealNum: 0, // 已办理
+  myCcNum: 0, // 我抄送
+  ccMyNum: 0, // 抄送我
+  backNum: 0, // 被退回
+  urgeNum: 0, // 被催办
+  timingOutNum: 0, // 即将超时
+  timedOutNum: 0 // 已超时
 });
 
 // ==================== Tab配置 - 对齐j前端 ====================
@@ -214,17 +226,17 @@ const columns = computed<DataTableColumns<TableRowData>>(() => [
     title: '状态',
     key: 'status',
     width: 100,
-    render: (row) => {
+    render: row => {
       const status = row.status as string;
       const statusMap: Record<string, { text: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }> = {
-        'pending': { text: '待处理', type: 'warning' },
-        'processing': { text: '处理中', type: 'info' },
-        'completed': { text: '已完成', type: 'success' },
-        'rejected': { text: '已拒绝', type: 'error' },
-        'cancelled': { text: '已取消', type: 'default' },
-        'timeout': { text: '已超时', type: 'error' },
-        'back': { text: '已退回', type: 'warning' },
-        'urge': { text: '被催办', type: 'warning' }
+        pending: { text: '待处理', type: 'warning' },
+        processing: { text: '处理中', type: 'info' },
+        completed: { text: '已完成', type: 'success' },
+        rejected: { text: '已拒绝', type: 'error' },
+        cancelled: { text: '已取消', type: 'default' },
+        timeout: { text: '已超时', type: 'error' },
+        back: { text: '已退回', type: 'warning' },
+        urge: { text: '被催办', type: 'warning' }
       };
       const config = statusMap[status] || { text: status || '未知', type: 'default' as const };
       return h(NTag, { type: config.type, size: 'small', bordered: false }, () => config.text);
@@ -236,26 +248,34 @@ const columns = computed<DataTableColumns<TableRowData>>(() => [
     width: 150,
     fixed: 'right',
     align: 'center',
-    render: (row) => {
+    render: row => {
       return h('div', { class: 'action-buttons' }, [
-        h(NButton, {
-          text: true,
-          type: 'primary',
-          size: 'small',
-          onClick: (e: Event) => {
-            e.stopPropagation();
-            handleView(row);
-          }
-        }, () => '查看'),
-        h(NButton, {
-          text: true,
-          type: 'info',
-          size: 'small',
-          onClick: (e: Event) => {
-            e.stopPropagation();
-            handleEdit(row);
-          }
-        }, () => '编辑')
+        h(
+          NButton,
+          {
+            text: true,
+            type: 'primary',
+            size: 'small',
+            onClick: (e: Event) => {
+              e.stopPropagation();
+              handleView(row);
+            }
+          },
+          () => '查看'
+        ),
+        h(
+          NButton,
+          {
+            text: true,
+            type: 'info',
+            size: 'small',
+            onClick: (e: Event) => {
+              e.stopPropagation();
+              handleEdit(row);
+            }
+          },
+          () => '编辑'
+        )
       ]);
     }
   }
@@ -303,7 +323,7 @@ async function loadTableData() {
     // 使用Mock数据，后续替换为真实API
     // 根据当前tab类型筛选数据
     let filteredData = [...mockTableRowData];
-    
+
     // 根据tab类型进行数据筛选模拟
     switch (activeTab.value) {
       case '3': // 待我审批
@@ -334,7 +354,7 @@ async function loadTableData() {
         filteredData = filteredData.filter(d => d.status === 'timeout').slice(0, 6);
         break;
     }
-    
+
     tableData.value = filteredData;
   } catch (error) {
     console.error('加载表格数据失败:', error);
@@ -435,72 +455,46 @@ defineExpose({
 
 <template>
   <div class="table-panel">
-    <NCard
-      :bordered="false"
-      :body-style="{ padding: '0px' }"
-      style="border-radius: 8px; overflow: hidden;"
-    >
+    <NCard :bordered="false" :body-style="{ padding: '0px' }" style="border-radius: 8px; overflow: hidden">
       <!-- Tab区域 -->
       <div class="panel-tabs-wrapper">
-        <NTabs
-          :value="activeTab"
-          type="line"
-          size="small"
-          @update:value="handleTabChange"
-        >
+        <NTabs :value="activeTab" type="line" size="small" @update:value="handleTabChange">
           <NTabPane
             v-for="tab in tabOptions"
             :key="tab.value"
             :name="tab.value"
-            :tab="h('span', { class: 'tab-label' }, [
-              h('span', { class: 'tab-text' }, tab.label),
-              h(NBadge, {
-                value: getBadgeCount(tab),
-                max: 999,
-                type: getBadgeType(tab),
-                class: 'tab-badge',
-                offset: [6, -2]
-              })
-            ])"
+            :tab="
+              h('span', { class: 'tab-label' }, [
+                h('span', { class: 'tab-text' }, tab.label),
+                h(NBadge, {
+                  value: getBadgeCount(tab),
+                  max: 999,
+                  type: getBadgeType(tab),
+                  class: 'tab-badge',
+                  offset: [6, -2]
+                })
+              ])
+            "
           />
         </NTabs>
 
         <!-- 右上角操作按钮区域 -->
         <div class="header-actions">
-          <NButton
-            v-if="showAddButton"
-            type="primary"
-            size="small"
-            quaternary
-            @click="handleAdd"
-          >
+          <NButton v-if="showAddButton" type="primary" size="small" quaternary @click="handleAdd">
             <template #icon>
               <NIcon :component="AddOutline" aria-hidden="true" />
             </template>
             新建
           </NButton>
 
-          <NButton
-            v-if="showRefreshButton"
-            text
-            type="primary"
-            size="small"
-            @click="handleRefresh"
-          >
+          <NButton v-if="showRefreshButton" text type="primary" size="small" @click="handleRefresh">
             <template #icon>
               <NIcon :component="RefreshOutline" aria-hidden="true" />
             </template>
             刷新
           </NButton>
 
-          <NButton
-            v-if="showMoreButton"
-            text
-            type="default"
-            size="small"
-            class="more-btn"
-            @click="handleMore"
-          >
+          <NButton v-if="showMoreButton" text type="default" size="small" class="more-btn" @click="handleMore">
             <NIcon :component="EllipsisHorizontalOutline" :size="18" aria-hidden="true" />
           </NButton>
         </div>
@@ -522,11 +516,7 @@ defineExpose({
             @click-row="(row: TableRowData) => handleRowClick(row)"
           />
 
-          <NEmpty
-            v-if="!loading && tableData.length === 0"
-            description="暂无数据"
-            class="empty-state"
-          />
+          <NEmpty v-if="!loading && tableData.length === 0" description="暂无数据" class="empty-state" />
         </div>
       </NSpin>
     </NCard>

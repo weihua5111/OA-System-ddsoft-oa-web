@@ -17,7 +17,7 @@ import type {
 // 基础文件管理 API (/admin/* 兼容路径)
 // ============================================================================
 
-/** 获取根目录文件信息*/
+/** 获取根目录文件信息 */
 export function fetchGetRoot() {
   return request<RootFileData>({
     url: '/admin/file_manager/',
@@ -35,7 +35,7 @@ export function fetchGetFileInfoById(params: { fileId: string | number }) {
   });
 }
 
-/** 文件重命名*/
+/** 文件重命名 */
 export function fetchRename(params: { fileId: string | number; newName: string }) {
   return request({
     url: '/admin/file_manager/rename',
@@ -54,7 +54,7 @@ export function fetchCreateFile(params: { name: string; parentId?: string | numb
   });
 }
 
-/** 文件/文件夹粘贴（复制/移动）*/
+/** 文件/文件夹粘贴（复制/移动） */
 export function fetchPaste(params: {
   copyOrMoveSourcePath: string[];
   copyOrMoveDescPath: string;
@@ -90,7 +90,7 @@ export function fetchDownload(params: { path: string }) {
 // 回收站 API
 // ============================================================================
 
-/** 获取回收站文件列表*/
+/** 获取回收站文件列表 */
 export function fetchGetRecycleList() {
   return request<RecycleFileItem[]>({
     url: '/admin/file_manager_del/getRecycleList',
@@ -98,7 +98,7 @@ export function fetchGetRecycleList() {
   });
 }
 
-/** 恢复回收站文件*/
+/** 恢复回收站文件 */
 export function fetchRestoreRecycle(params: { fileId: (string | number)[] }) {
   return request({
     url: '/admin/file_manager_del/restoreRecycle',
@@ -128,7 +128,7 @@ export function fetchGetMeShareFile() {
   });
 }
 
-/** 获取分享给我的文件*/
+/** 获取分享给我的文件 */
 export function fetchGetToMeShare() {
   return request<ShareResponseData>({
     url: '/admin/file_manager/private/getToMeShare',
@@ -136,7 +136,7 @@ export function fetchGetToMeShare() {
   });
 }
 
-/** 清除分享给我的文件未读标记*/
+/** 清除分享给我的文件未读标记 */
 export function fetchReadShareDir(params: { shareId: string | number }) {
   return request({
     url: '/admin/file_manager/private/readShareDir',
@@ -204,7 +204,7 @@ export function fetchFindLog(params: { fileId: string | number; pageSize?: numbe
   });
 }
 
-/** 获取文件及层级日志*/
+/** 获取文件及层级日志 */
 export function fetchGetFolderLog(params: { fileId: string | number }) {
   return request({
     url: '/admin/file_manager_log/getFolderLog',
@@ -213,7 +213,7 @@ export function fetchGetFolderLog(params: { fileId: string | number }) {
   });
 }
 
-/** 获取文件树形文件及目录*/
+/** 获取文件树形文件及目录 */
 export function fetchGetTreeCatalog(params: Record<string, any>) {
   return request({
     url: '/admin/file_manager/getTreeCatalog',
@@ -235,7 +235,7 @@ export function fetchAddLogByFileId(params: { fileId: string | number }) {
 // 最近访问、收藏、常用文件 API
 // ============================================================================
 
-/** 获取最近文件*/
+/** 获取最近文件 */
 export function fetchGetFileUserRecently() {
   return request<FileItem[]>({
     url: '/admin/file_manager/getFileUserRecently',
@@ -252,7 +252,7 @@ export function fetchAddFileUserRecently(params: { fileId: string | number }) {
   });
 }
 
-/** 获取常用的文件*/
+/** 获取常用的文件 */
 export function fetchGetFileInCommonUse() {
   return request<FileItem[]>({
     url: '/admin/file_manager/getFileInCommonUse',
@@ -260,7 +260,7 @@ export function fetchGetFileInCommonUse() {
   });
 }
 
-/** 添加常用的文件*/
+/** 添加常用的文件 */
 export function fetchAddFileInCommonUse(params: { fileId: string | number; type: number }) {
   return request({
     url: '/admin/file_manager/addFileInCommonUse',
@@ -269,7 +269,7 @@ export function fetchAddFileInCommonUse(params: { fileId: string | number; type:
   });
 }
 
-/** 获取收藏的文件*/
+/** 获取收藏的文件 */
 export function fetchGetFileInCollect() {
   return request<FileItem[]>({
     url: '/admin/file_manager/getFileInCollect',
@@ -277,7 +277,7 @@ export function fetchGetFileInCollect() {
   });
 }
 
-/** 添加收藏的文件*/
+/** 添加收藏的文件 */
 export function fetchAddFileInCollect(params: { fileId: string | number; type: number }) {
   return request({
     url: '/admin/file_manager/addFileInCollect',
@@ -290,7 +290,7 @@ export function fetchAddFileInCollect(params: { fileId: string | number; type: n
 // 文档模板 API
 // ============================================================================
 
-/** 创建新文件文档类型文件*/
+/** 创建新文件文档类型文件 */
 export function fetchCreateFileDoc(params: {
   fileName: string;
   parentPath?: string;
@@ -322,7 +322,7 @@ export function fetchUpdateFileTemplate(params: {
 // 文件库管理 API
 // ============================================================================
 
-/** 根据文件ID获取文件及属性*/
+/** 根据文件ID获取文件及属性 */
 export function fetchGetByhaoFileManagerId(params: { haoFileManagerId: string | number }) {
   return request({
     url: '/admin/file_manager/haoFileManagerSetting/queryByhaoFileManagerId',
@@ -331,7 +331,7 @@ export function fetchGetByhaoFileManagerId(params: { haoFileManagerId: string | 
   });
 }
 
-/** 根据文件ID新增/修改配置属性*/
+/** 根据文件ID新增/修改配置属性 */
 export function fetchAddFileManagerSetting(params: Record<string, any>) {
   return request({
     url: '/admin/file_manager/haoFileManagerSetting/add',

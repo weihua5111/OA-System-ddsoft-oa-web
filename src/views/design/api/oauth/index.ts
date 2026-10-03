@@ -1,24 +1,23 @@
-﻿import request from '@/views/design/utils/request'
-import { AxiosPromise } from 'axios'
-import {
-  OauthWechatResult,
-  ImageCaptchaResult,
-  EmailCaptchaResult,
-  OauthVerifyData,
-  OauthCheckData,
-  OauthGithubResult,
+import type { AxiosPromise } from 'axios';
+import request from '@/views/design/utils/request';
+import type {
   CodeParams,
+  EmailCaptchaResult,
   EmailData,
+  ImageCaptchaResult,
+  OauthGithubResult,
+  OauthRegisterResult,
   OauthUserResult,
-  OauthRegisterResult
-} from './types'
-
+  OauthVerifyData,
+  OauthWechatResult
+} from './types';
+import { OauthCheckData } from './types';
 
 export function imageCaptcha(): AxiosPromise<ImageCaptchaResult> {
   return request({
     url: '/api/oauth/captcha/image',
-    method: 'get',
-  })
+    method: 'get'
+  });
 }
 
 export function emailCaptcha(data: EmailData): AxiosPromise<EmailCaptchaResult> {
@@ -26,7 +25,7 @@ export function emailCaptcha(data: EmailData): AxiosPromise<EmailCaptchaResult> 
     url: '/api/oauth/captcha/email',
     method: 'post',
     data
-  })
+  });
 }
 
 export function oauthRegister(data: OauthVerifyData): AxiosPromise<OauthRegisterResult> {
@@ -34,7 +33,7 @@ export function oauthRegister(data: OauthVerifyData): AxiosPromise<OauthRegister
     url: '/api/oauth/register',
     method: 'post',
     data
-  })
+  });
 }
 
 export function oauthLogin(data: OauthVerifyData): AxiosPromise<OauthUserResult> {
@@ -42,27 +41,27 @@ export function oauthLogin(data: OauthVerifyData): AxiosPromise<OauthUserResult>
     url: '/api/login', // 20260310-陈伟华-与trunk项目保持一致
     method: 'post',
     data
-  })
+  });
 }
 
 export function oauthWechat(): AxiosPromise<OauthWechatResult> {
   return request({
     url: '/api/oauth/token/wechat',
-    method: 'post',
-  })
+    method: 'post'
+  });
 }
 
 export function oauthTokenGithub(): AxiosPromise<OauthGithubResult> {
   return request({
     url: '/api/oauth/github/token',
-    method: 'get',
-  })
+    method: 'get'
+  });
 }
 
 export function oauthCallbackGithub(params: CodeParams): AxiosPromise<OauthUserResult> {
   return request({
     url: '/api/oauth/github/callback',
     method: 'get',
-    params,
-  })
+    params
+  });
 }

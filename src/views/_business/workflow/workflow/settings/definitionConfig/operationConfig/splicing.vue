@@ -1,329 +1,3 @@
-<template>
-  <div class="splicing-wrapper">
-    <!-- 20260105-陈伟华-性能优化:添加虚拟滚动容器 -->
-    <div style="max-height: 70vh; overflow-y: auto;">
-      <div
-        v-for="(item, index) in localSplicingSet"
-        :key="index"
-        class="splicing-item"
-      >
-        <!-- 第一行：触发条件 -->
-        <div class="splicing-row">
-          <span class="label">当：</span>
-          <n-select
-            placeholder="选择步骤"
-            style="width: 140px"
-            v-model:value="item.stepId"
-            :options="stepOptions"
-            @update:value="(val) => changeStep(val, index)"
-            clearable
-            filterable
-            :filter="filterOption"
-            :dropdown-style="{ minWidth: '180px', overflow: 'auto' }"
-            class="mgr10"
-          />
-          <n-select
-            placeholder="请选择表单"
-            style="width: 140px"
-            v-model:value="item.formId"
-            :options="item.formList"
-            @update:value="(val) => changeForm(val, index)"
-            clearable
-            filterable
-            :filter="filterOption"
-            :dropdown-style="{ minWidth: '180px', overflow: 'auto' }"
-            class="mgr10"
-          />
-          <!-- 字段层 NSelect：选字段后 v-model 自动写 formFieldId，此处仅占位（无需额外数据加载） -->
-          <n-select
-            placeholder="请选择字段"
-            style="width: 140px"
-            v-model:value="item.formFieldId"
-            :options="item.formFieldList"
-            @update:value="onFieldChange"
-            clearable
-            filterable
-            :filter="filterOption"
-            :dropdown-style="{ minWidth: '180px', overflow: 'auto' }"
-            class="mgr10"
-          />
-          <n-select
-            placeholder="选择运算符"
-            style="width: 100px"
-            v-model:value="item.operator"
-            :options="operatorsRef"
-            clearable
-            filterable
-            :filter="filterOption"
-            class="mgr10"
-          />
-        </div>
-
-        <!-- 第二行：目标条件 -->
-        <div class="splicing-row">
-          <span class="label">时：</span>
-          <n-select
-            placeholder="请选择"
-            style="width: 140px"
-            v-model:value="item.type"
-            :options="typeOptions"
-            clearable
-            class="mgr10"
-          />
-          <n-input
-            placeholder="请选择业务"
-            @click="changeFlowModel(index)"
-            v-model:value="item.processName"
-            style="width: 200px"
-            class="mgr10"
-            readonly
-          />
-          <n-select
-            placeholder="选择步骤"
-            style="width: 140px"
-            v-model:value="item.stepIdOne"
-            :options="item.stepOneList"
-            @update:value="(val) => processStepChange(val, index)"
-            clearable
-            filterable
-            :filter="filterOption"
-            class="mgr10"
-            :dropdown-style="{ minWidth: '180px', overflow: 'auto' }"
-          />
-          <n-select
-            placeholder="请选择表单"
-            style="width: 140px"
-            v-model:value="item.formIdOne"
-            @update:value="(val) => processFormChange(val, index)"
-            clearable
-            filterable
-            :filter="filterOption"
-            class="mgr10"
-            :dropdown-style="{ minWidth: '180px', overflow: 'auto' }"
-            :options="item.formOneList"
-          />
-          <n-select
-            placeholder="请选择字段"
-            style="width: 140px"
-            v-model:value="item.formFieldIdOne"
-            clearable
-            filterable
-            @update:value="(val) => processFormFieldChange(val, index)"
-            :filter="filterOption"
-            class="mgr10"
-            :dropdown-style="{ minWidth: '180px', overflow: 'auto' }"
-            :options="item.formFieldOneList"
-          />
-        </div>
-
-        <!-- 第三行：条件值 -->
-        <div class="splicing-row">
-          <span class="label">条件值：</span>
-          <n-select
-            placeholder="请选择"
-            style="width: 100px"
-            v-model:value="item.valType"
-            :options="booleanOptions"
-            clearable
-            class="mgr10"
-          />
-          <span class="label" style="margin-left: 10px;">设置列表：</span>
-          <span
-            @click="changeStepModal(item.stepOneList, item.stepSet, index)"
-            class="link-btn"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            配置列表
-          </span>
-        </div>
-
-        <!-- 第四行：表格配置 -->
-        <div class="splicing-row">
-          <span class="label">表格名称：</span>
-          <n-input
-            placeholder="输入自定义表格名（默认业务名）"
-            v-model:value="item.tableName"
-            style="width: 220px"
-            class="mgr10"
-          />
-          <span class="label">拼接方向：</span>
-          <n-select
-            placeholder="请选择拼接方向"
-            style="width: 140px"
-            v-model:value="item.direction"
-            class="mgr10"
-            :options="directionOptions"
-          />
-        </div>
-
-        <!-- 第五行：生效对象 -->
-        <div class="splicing-row">
-          <span class="label">生效对象：</span>
-          <n-select
-            placeholder="生效对象"
-            style="width: 140px"
-            v-model:value="item.effective"
-            clearable
-            class="mgr10"
-            @update:value="(val) => handleObj(val, index)"
-            :options="objectList"
-          />
-          <n-input
-            v-if="item.effective == 2"
-            placeholder="请选择指定人"
-            @click="setUser(index, 'effective')"
-            v-model:value="item.dataName"
-            style="width: 140px"
-            readonly
-            class="mgr10"
-          />
-          <n-input
-            v-if="item.effective == 3"
-            placeholder="请选择指定部门"
-            @click="setDept(index, 'effective')"
-            v-model:value="item.dataName"
-            style="width: 140px"
-            readonly
-            class="mgr10"
-          />
-          <n-input
-            v-if="item.effective == 4"
-            placeholder="请选择指定角色"
-            @click="setRole(index, 'effective')"
-            v-model:value="item.dataName"
-            style="width: 140px"
-            readonly
-            class="mgr10"
-          />
-          <n-select
-            style="width: 140px"
-            placeholder="请选择职位"
-            v-if="item.effective == '5'"
-            :options="positionList"
-            clearable
-            filterable
-            :filter="filterOption"
-            v-model:value="item.dataName"
-            @update:value="handleRole"
-            class="mgr10"
-          />
-        </div>
-
-        <!-- 第六行：时间范围 -->
-        <div class="splicing-row">
-          <span class="label">时间范围：</span>
-          <n-text>近</n-text>
-          <n-input-number
-            :min="1"
-            placeholder="为空是全部"
-            v-model:value="item.timeRange"
-            style="width: 100px; margin-left: 10px;"
-            class="mgr10"
-          />
-          <n-text>天</n-text>
-        </div>
-
-        <!-- 第七行：数据范围 -->
-        <div class="splicing-row">
-          <span class="label">数据范围：</span>
-          <n-select
-            placeholder="请选择数据范围"
-            style="width: 140px"
-            v-model:value="item.scope"
-            clearable
-            class="mgr10"
-            @update:value="(val) => handleScope(val, index)"
-            :options="dataScopeList"
-          />
-          <n-input
-            v-if="item.scope == 5"
-            placeholder="请选择指定用户"
-            @click="setUser(index, 'scope')"
-            v-model:value="item.scopeName"
-            style="width: 140px"
-            readonly
-            class="mgr10"
-          />
-          <n-input
-            v-if="item.scope == 6"
-            placeholder="请选择指定部门"
-            @click="setDept(index, 'scope')"
-            v-model:value="item.scopeName"
-            style="width: 140px"
-            readonly
-            class="mgr10"
-          />
-          <n-input
-            v-if="item.scope == 7"
-            placeholder="请选择指定角色"
-            @click="setRole(index, 'scope')"
-            v-model:value="item.scopeName"
-            style="width: 140px"
-            readonly
-            class="mgr10"
-          />
-          <n-select
-            style="width: 140px"
-            placeholder="请选择职位"
-            v-if="item.scope == '8'"
-            :options="positionList"
-            clearable
-            filterable
-            :filter="filterOption"
-            v-model:value="item.scopeName"
-            @update:value="handleRole"
-            class="mgr10"
-          />
-        </div>
-
-        <!-- 操作按钮 -->
-        <div class="splicing-actions">
-          <n-icon
-            :size="18"
-            class="action-icon add"
-            @click="copySplicing(index)"
-            title="复制"
-           aria-hidden="true">
-            <AddOutline />
-          </n-icon>
-          <n-icon
-            :size="18"
-            class="action-icon delete"
-            v-if="localSplicingSet.length > 1" aria-hidden="true"
-            @click="deleteSplicing(index)"
-            title="删除"
-          >
-            <RemoveOutline />
-          </n-icon>
-        </div>
-      </div>
-
-      <!-- 添加按钮 -->
-      <n-button
-        type="primary"
-        ghost
-        style="margin-top: 10px;"
-        @click="addNewSplicing"
-      >
-        <template #icon>
-          <n-icon aria-hidden="true"><AddOutline /></n-icon>
-        </template>
-        添加拼接规则
-      </n-button>
-    </div>
-
-    <!-- flowModal - 业务选择器 -->
-    <flowModal ref="flowModalRef" @confirm="setFlowModal"></flowModal>
-    <!-- selectStep - 步骤列表设置弹窗 -->
-    <selectStep ref="stepModalRef" @confirm="setStepModal"></selectStep>
-    <!-- userSelector - 用户选择器 -->
-    <UserSelector ref="userSelectorRef" :limit="1" @confirm="userSelectorFun" v-bind="$attrs" />
-    <!-- deptSelector - 部门选择器 -->
-    <DepartmentSelector ref="deptSelectorRef" @confirm="setSelectDept" v-bind="$attrs" />
-    <!-- roleSelector - 角色选择器 -->
-    <RoleSelector ref="roleSelectorRef" @confirm="selectRole" v-bind="$attrs"></RoleSelector>
-  </div>
-</template>
-
 <script setup lang="ts">
 /**
  * 拼接设置组件
@@ -338,24 +12,32 @@
  * 6. 时间范围和数据范围配置
  * 7. 业务选择器集成
  */
-import { ref, onMounted, watch, computed } from 'vue';
-import { NIcon, NInputNumber, NText, NButton, NInput, NSelect, NSpace, useMessage } from 'naive-ui';
-
-import {
-  AddOutline,
-  RemoveOutline
-} from '@vicons/ionicons5';;;
-import flowModal from '../components/flowModal.vue';
-import selectStep from './selectStep.vue';
+import { computed, onMounted, ref, watch } from 'vue';
+import { NButton, NIcon, NInput, NInputNumber, NSelect, NSpace, NText, useMessage } from 'naive-ui';
+import { AddOutline, RemoveOutline } from '@vicons/ionicons5';
+import { getFormFields, getFormTypeList } from '@/service/api/formDesign/formDesign';
 import RoleSelector from '@/views/_business/workflow/workflow/settings/legacyConfig/roleSelector.vue';
+import flowModal from '../components/flowModal.vue';
+import { operators } from '../common/dict';
+import selectStep from './selectStep.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DepartmentSelector from '@/views/design/components/DepartmentSelector/index.vue';
-import { operators } from '../common/dict';
 import { getModelStepsTo } from '@/api-legacy/flow';
-import { getFormFields, getFormTypeList } from '@/service/api/formDesign/formDesign';
+
+const props = withDefaults(defineProps<Props>(), {
+  stepList: () => [],
+  allFlowNodeData: () => ({}),
+  splicingSet: () => [],
+  publicAttStepList: () => []
+});
+
+// 定义emit - 【新增：通知父组件splicingSet变更】
+const emit = defineEmits<{
+  (e: 'update:splicingSet', val: any[]): void;
+}>();
 
 defineOptions({
-  name: 'Splicing',
+  name: 'Splicing'
 });
 
 interface Props {
@@ -364,13 +46,6 @@ interface Props {
   splicingSet: Array<any>;
   publicAttStepList?: Array<any>;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  stepList: () => [],
-  allFlowNodeData: () => ({}),
-  splicingSet: () => [],
-  publicAttStepList: () => []
-});
 
 // ==================== 计算属性 ====================
 
@@ -387,11 +62,6 @@ const stepOptions = computed(() => {
     return { label, value };
   });
 });
-
-// 定义emit - 【新增：通知父组件splicingSet变更】
-const emit = defineEmits<{
-  (e: 'update:splicingSet', val: any[]): void;
-}>();
 
 // ==================== 本地响应式数据 ====================
 
@@ -441,9 +111,9 @@ const getEmptySplicingItem = () => ({
       formId: undefined,
       formFieldId: undefined,
       formList: [],
-      formFieldList: [],
-    },
-  ],
+      formFieldList: []
+    }
+  ]
 });
 
 // 监听 props.splicingSet 变化，初始化本地数据
@@ -475,7 +145,7 @@ const operatorsRef = computed(() => operators);
 /** 拼接方向选项 - 【对齐旧tr: 正向/反向选项】 */
 const directionOptions = [
   { value: '1', label: '正向' },
-  { value: '2', label: '反向' },
+  { value: '2', label: '反向' }
 ];
 
 /** 生效对象选项 - 【对齐旧tr: objectList】 */
@@ -484,7 +154,7 @@ const objectList = ref([
   { value: '2', label: '指定人员' },
   { value: '3', label: '指定部门' },
   { value: '4', label: '指定角色' },
-  { value: '5', label: '指定职位' },
+  { value: '5', label: '指定职位' }
 ]);
 
 /** 类型选项 - 业务/任务/项目/会议 */
@@ -492,13 +162,13 @@ const typeOptions = [
   { value: '1', label: '选择业务' },
   { value: '2', label: '选择任务' },
   { value: '3', label: '选择项目' },
-  { value: '4', label: '选择会议' },
+  { value: '4', label: '选择会议' }
 ];
 
 /** 真假选项 */
 const booleanOptions = [
   { value: '1', label: '真' },
-  { value: '2', label: '假' },
+  { value: '2', label: '假' }
 ];
 
 /** 数据范围选项 - 【对齐旧tr: dataScopeList】 */
@@ -510,7 +180,7 @@ const dataScopeList = ref([
   { value: '5', label: '指定用户' },
   { value: '6', label: '指定部门' },
   { value: '7', label: '指定角色' },
-  { value: '8', label: '指定职位' },
+  { value: '8', label: '指定职位' }
 ]);
 
 /** 职位列表 - 【对齐旧tr: positionList】 */
@@ -550,7 +220,7 @@ onMounted(() => {
 let _splicingEmitTimer: ReturnType<typeof setTimeout> | null = null;
 watch(
   localSplicingSet,
-  (newVal) => {
+  newVal => {
     if (_splicingEmitTimer) clearTimeout(_splicingEmitTimer);
     _splicingEmitTimer = setTimeout(() => {
       emit('update:splicingSet', structuredClone(newVal));
@@ -589,7 +259,7 @@ const changeStep = async (stepId: any, index: number) => {
   if (!stepId) return;
   const flowNodeData = props.allFlowNodeData[stepId];
   if (flowNodeData == undefined) return;
-  const formArr: any[] = flowNodeData['form']?.['formList'];
+  const formArr: any[] = flowNodeData.form?.formList;
   if (!Array.isArray(formArr) || formArr.length === 0) return;
 
   // 列出所有表单（不再仅 defaultForm）
@@ -613,8 +283,14 @@ const changeStep = async (stepId: any, index: number) => {
     try {
       const { getFormFields: apiGetFormFields } = await import('@/service/api/formDesign/formDesign');
       const res: any = await apiGetFormFields({ formId: firstForm.formId });
-      const arr: any[] = (res?.data?.rows || res?.data?.records || res?.data?.list
-        || res?.data?.items || res?.data?.fields || res?.data) || [];
+      const arr: any[] =
+        res?.data?.rows ||
+        res?.data?.records ||
+        res?.data?.list ||
+        res?.data?.items ||
+        res?.data?.fields ||
+        res?.data ||
+        [];
       if (Array.isArray(arr)) fields = arr;
     } catch (e) {
       console.warn('[splicing] changeStep getFormFields fallback failed:', e);
@@ -640,8 +316,14 @@ const changeForm = async (formId: any, index: number) => {
   try {
     const { getFormFields: apiGetFormFields } = await import('@/service/api/formDesign/formDesign');
     const res: any = await apiGetFormFields({ formId: formIdOnly });
-    const arr: any[] = (res?.data?.rows || res?.data?.records || res?.data?.list
-      || res?.data?.items || res?.data?.fields || res?.data) || [];
+    const arr: any[] =
+      res?.data?.rows ||
+      res?.data?.records ||
+      res?.data?.list ||
+      res?.data?.items ||
+      res?.data?.fields ||
+      res?.data ||
+      [];
     if (Array.isArray(arr)) fields = arr;
   } catch (e) {
     console.warn('[splicing] changeForm getFormFields failed:', e);
@@ -816,7 +498,7 @@ const getStepList = async (modelid: string, index: number) => {
         const stepOptions = steps.map((step: any) => ({
           label: step.name || step.stepName || step.label || step.id,
           value: step.id || step.stepId || step.value,
-          ...step  // 保留原始数据
+          ...step // 保留原始数据
         }));
 
         console.log('转换后的步骤选项:', stepOptions);
@@ -908,7 +590,7 @@ const getProcessFormFieldList = async (formId: string, index: number) => {
   const arr = formId.split('.');
   const param = {
     formId: arr[0],
-    version: arr[1],
+    version: arr[1]
   };
 
   try {
@@ -983,9 +665,7 @@ const setUser = (index: number, type: string) => {
   selectIndex.value = index;
   selectType.value = type;
   const currentData = localSplicingSet.value[index];
-  const selectedUsers = currentData.dataId
-    ? [{ id: currentData.dataId, name: currentData.dataName }]
-    : [];
+  const selectedUsers = currentData.dataId ? [{ id: currentData.dataId, name: currentData.dataName }] : [];
   userSelectorRef.value?.show(selectedUsers);
 };
 
@@ -1015,9 +695,7 @@ const setDept = (index: number, type: string) => {
   selectType.value = type;
   const currentData = localSplicingSet.value[index];
   // 部门选择器使用 key 作为 id，title 作为 name
-  const selectedDept = currentData.dataId
-    ? [{ key: currentData.dataId, title: currentData.dataName }]
-    : [];
+  const selectedDept = currentData.dataId ? [{ key: currentData.dataId, title: currentData.dataName }] : [];
   deptSelectorRef.value?.show(selectedDept);
 };
 
@@ -1073,6 +751,322 @@ const handleRole = (e: any) => {
   console.log(e);
 };
 </script>
+
+<template>
+  <div class="splicing-wrapper">
+    <!-- 20260105-陈伟华-性能优化:添加虚拟滚动容器 -->
+    <div style="max-height: 70vh; overflow-y: auto">
+      <div v-for="(item, index) in localSplicingSet" :key="index" class="splicing-item">
+        <!-- 第一行：触发条件 -->
+        <div class="splicing-row">
+          <span class="label">当：</span>
+          <NSelect
+            v-model:value="item.stepId"
+            placeholder="选择步骤"
+            style="width: 140px"
+            :options="stepOptions"
+            clearable
+            filterable
+            @update:value="(val) => changeStep(val, index)"
+            :filter="filterOption"
+            :dropdown-style="{ minWidth: '180px', overflow: 'auto' }"
+            class="mgr10"
+          />
+          <NSelect
+            v-model:value="item.formId"
+            placeholder="请选择表单"
+            style="width: 140px"
+            :options="item.formList"
+            clearable
+            filterable
+            @update:value="(val) => changeForm(val, index)"
+            :filter="filterOption"
+            :dropdown-style="{ minWidth: '180px', overflow: 'auto' }"
+            class="mgr10"
+          />
+          <!-- 字段层 NSelect：选字段后 v-model 自动写 formFieldId，此处仅占位（无需额外数据加载） -->
+          <NSelect
+            v-model:value="item.formFieldId"
+            placeholder="请选择字段"
+            style="width: 140px"
+            :options="item.formFieldList"
+            clearable
+            filterable
+            @update:value="onFieldChange"
+            :filter="filterOption"
+            :dropdown-style="{ minWidth: '180px', overflow: 'auto' }"
+            class="mgr10"
+          />
+          <NSelect
+            v-model:value="item.operator"
+            placeholder="选择运算符"
+            style="width: 100px"
+            :options="operatorsRef"
+            clearable
+            filterable
+            :filter="filterOption"
+            class="mgr10"
+          />
+        </div>
+
+        <!-- 第二行：目标条件 -->
+        <div class="splicing-row">
+          <span class="label">时：</span>
+          <NSelect
+            v-model:value="item.type"
+            placeholder="请选择"
+            style="width: 140px"
+            :options="typeOptions"
+            clearable
+            class="mgr10"
+          />
+          <NInput
+            v-model:value="item.processName"
+            placeholder="请选择业务"
+            style="width: 200px"
+            @click="changeFlowModel(index)"
+            class="mgr10"
+            readonly
+          />
+          <NSelect
+            v-model:value="item.stepIdOne"
+            placeholder="选择步骤"
+            style="width: 140px"
+            :options="item.stepOneList"
+            clearable
+            filterable
+            @update:value="(val) => processStepChange(val, index)"
+            :filter="filterOption"
+            class="mgr10"
+            :dropdown-style="{ minWidth: '180px', overflow: 'auto' }"
+          />
+          <NSelect
+            v-model:value="item.formIdOne"
+            placeholder="请选择表单"
+            style="width: 140px"
+            clearable
+            filterable
+            @update:value="(val) => processFormChange(val, index)"
+            :filter="filterOption"
+            class="mgr10"
+            :dropdown-style="{ minWidth: '180px', overflow: 'auto' }"
+            :options="item.formOneList"
+          />
+          <NSelect
+            v-model:value="item.formFieldIdOne"
+            placeholder="请选择字段"
+            style="width: 140px"
+            clearable
+            filterable
+            :filter="filterOption"
+            class="mgr10"
+            @update:value="(val) => processFormFieldChange(val, index)"
+            :dropdown-style="{ minWidth: '180px', overflow: 'auto' }"
+            :options="item.formFieldOneList"
+          />
+        </div>
+
+        <!-- 第三行：条件值 -->
+        <div class="splicing-row">
+          <span class="label">条件值：</span>
+          <NSelect
+            v-model:value="item.valType"
+            placeholder="请选择"
+            style="width: 100px"
+            :options="booleanOptions"
+            clearable
+            class="mgr10"
+          />
+          <span class="label" style="margin-left: 10px">设置列表：</span>
+          <span
+            class="link-btn"
+            role="button"
+            @click="changeStepModal(item.stepOneList, item.stepSet, index)"
+            tabindex="0"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            配置列表
+          </span>
+        </div>
+
+        <!-- 第四行：表格配置 -->
+        <div class="splicing-row">
+          <span class="label">表格名称：</span>
+          <NInput
+            v-model:value="item.tableName"
+            placeholder="输入自定义表格名（默认业务名）"
+            style="width: 220px"
+            class="mgr10"
+          />
+          <span class="label">拼接方向：</span>
+          <NSelect
+            v-model:value="item.direction"
+            placeholder="请选择拼接方向"
+            style="width: 140px"
+            class="mgr10"
+            :options="directionOptions"
+          />
+        </div>
+
+        <!-- 第五行：生效对象 -->
+        <div class="splicing-row">
+          <span class="label">生效对象：</span>
+          <NSelect
+            v-model:value="item.effective"
+            placeholder="生效对象"
+            style="width: 140px"
+            clearable
+            class="mgr10"
+            :options="objectList"
+            @update:value="val => handleObj(val, index)"
+          />
+          <NInput
+            v-if="item.effective == 2"
+            v-model:value="item.dataName"
+            placeholder="请选择指定人"
+            style="width: 140px"
+            @click="setUser(index, 'effective')"
+            readonly
+            class="mgr10"
+          />
+          <NInput
+            v-if="item.effective == 3"
+            v-model:value="item.dataName"
+            placeholder="请选择指定部门"
+            style="width: 140px"
+            @click="setDept(index, 'effective')"
+            readonly
+            class="mgr10"
+          />
+          <NInput
+            v-if="item.effective == 4"
+            v-model:value="item.dataName"
+            placeholder="请选择指定角色"
+            style="width: 140px"
+            @click="setRole(index, 'effective')"
+            readonly
+            class="mgr10"
+          />
+          <NSelect
+            v-if="item.effective == '5'"
+            style="width: 140px"
+            placeholder="请选择职位"
+            :options="positionList"
+            clearable
+            v-model:value="item.dataName"
+            filterable
+            :filter="filterOption"
+            class="mgr10"
+            @update:value="handleRole"
+          />
+        </div>
+
+        <!-- 第六行：时间范围 -->
+        <div class="splicing-row">
+          <span class="label">时间范围：</span>
+          <NText>近</NText>
+          <NInputNumber
+            v-model:value="item.timeRange"
+            :min="1"
+            placeholder="为空是全部"
+            style="width: 100px; margin-left: 10px"
+            class="mgr10"
+          />
+          <NText>天</NText>
+        </div>
+
+        <!-- 第七行：数据范围 -->
+        <div class="splicing-row">
+          <span class="label">数据范围：</span>
+          <NSelect
+            v-model:value="item.scope"
+            placeholder="请选择数据范围"
+            style="width: 140px"
+            clearable
+            class="mgr10"
+            :options="dataScopeList"
+            @update:value="val => handleScope(val, index)"
+          />
+          <NInput
+            v-if="item.scope == 5"
+            v-model:value="item.scopeName"
+            placeholder="请选择指定用户"
+            style="width: 140px"
+            @click="setUser(index, 'scope')"
+            readonly
+            class="mgr10"
+          />
+          <NInput
+            v-if="item.scope == 6"
+            v-model:value="item.scopeName"
+            placeholder="请选择指定部门"
+            style="width: 140px"
+            @click="setDept(index, 'scope')"
+            readonly
+            class="mgr10"
+          />
+          <NInput
+            v-if="item.scope == 7"
+            v-model:value="item.scopeName"
+            placeholder="请选择指定角色"
+            style="width: 140px"
+            @click="setRole(index, 'scope')"
+            readonly
+            class="mgr10"
+          />
+          <NSelect
+            v-if="item.scope == '8'"
+            style="width: 140px"
+            placeholder="请选择职位"
+            :options="positionList"
+            clearable
+            v-model:value="item.scopeName"
+            filterable
+            :filter="filterOption"
+            class="mgr10"
+            @update:value="handleRole"
+          />
+        </div>
+
+        <!-- 操作按钮 -->
+        <div class="splicing-actions">
+          <NIcon :size="18" class="action-icon add" @click="copySplicing(index)" title="复制" aria-hidden="true">
+            <AddOutline />
+          </NIcon>
+          <NIcon
+            :size="18"
+            v-if="localSplicingSet.length > 1"
+            class="action-icon delete" aria-hidden="true"
+            title="删除"
+            @click="deleteSplicing(index)"
+          >
+            <RemoveOutline />
+          </NIcon>
+        </div>
+      </div>
+
+      <!-- 添加按钮 -->
+      <NButton type="primary" ghost style="margin-top: 10px" @click="addNewSplicing">
+        <template #icon>
+          <NIcon aria-hidden="true"><AddOutline /></NIcon>
+        </template>
+        添加拼接规则
+      </NButton>
+    </div>
+
+    <!-- flowModal - 业务选择器 -->
+    <FlowModal ref="flowModalRef" @confirm="setFlowModal"></FlowModal>
+    <!-- selectStep - 步骤列表设置弹窗 -->
+    <SelectStep ref="stepModalRef" @confirm="setStepModal"></SelectStep>
+    <!-- userSelector - 用户选择器 -->
+    <UserSelector ref="userSelectorRef" :limit="1" v-bind="$attrs" @confirm="userSelectorFun" />
+    <!-- deptSelector - 部门选择器 -->
+    <DepartmentSelector ref="deptSelectorRef" v-bind="$attrs" @confirm="setSelectDept" />
+    <!-- roleSelector - 角色选择器 -->
+    <RoleSelector ref="roleSelectorRef" v-bind="$attrs" @confirm="selectRole"></RoleSelector>
+  </div>
+</template>
 
 <style scoped lang="less">
 .splicing-wrapper {
@@ -1132,7 +1126,13 @@ const handleRole = (e: any) => {
   cursor: pointer;
   padding: 4px;
   border-radius: 4px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .action-icon.add {

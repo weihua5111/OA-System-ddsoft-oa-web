@@ -2,8 +2,8 @@
  * BetterScroll 滚动条组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
 import BetterScroll from '@/components/custom/better-scroll.vue';
 
 vi.mock('@vueuse/core', () => ({
@@ -79,11 +79,7 @@ describe('BetterScroll - 插槽内容', () => {
     const wrapper = mount(BetterScroll, {
       props: { options: { scrollY: true } },
       slots: {
-        default: [
-          '<div class="item">Item 1</div>',
-          '<div class="item">Item 2</div>',
-          '<div class="item">Item 3</div>'
-        ]
+        default: ['<div class="item">Item 1</div>', '<div class="item">Item 2</div>', '<div class="item">Item 3</div>']
       }
     });
     const items = wrapper.findAll('.item');

@@ -1,209 +1,12 @@
-<template>
-  <div class="library-home">
-    <!-- 搜索区域 -->
-    <div class="home-header">
-      <div class="header-content">
-        <h1 class="title">知识图书馆</h1>
-        <div class="search-wrapper">
-          <n-input
-            v-model:value="searchKeyword"
-            placeholder="搜索书名、作者、ISBN..."
-            size="large"
-            clearable
-            @keyup.enter="handleSearch"
-          >
-            <template #prefix>
-              <n-icon aria-hidden="true"><search-icon /></n-icon>
-            </template>
-          </n-input>
-          <n-button type="primary" size="large" @click="handleSearch">搜索</n-button>
-        </div>
-        <div class="hot-words">
-          <span class="hot-label">热门搜索：</span>
-          <n-tag
-            v-for="word in hotSearchWords"
-            :key="word"
-            :bordered="false"
-            class="hot-tag"
-            round
-            @click="handleHotSearch(word)"
-          >
-            {{ word }}
-          </n-tag>
-        </div>
-      </div>
-    </div>
-
-    <div class="home-container">
-      <!-- 分类切换区域 -->
-      <n-card class="category-card" :bordered="false">
-        <div class="category-tabs">
-          <div
-            v-for="(cat, index) in categoryList"
-            :key="cat.id"
-            :class="['category-item', { active: activeCategory === cat.id }]"
-            @click="handleCategoryChange(cat.id)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <span class="category-icon">{{ cat.icon }}</span>
-            <span class="category-name">{{ cat.name }}</span>
-          </div>
-        </div>
-      </n-card>
-
-      <!-- 新书推荐轮播 -->
-      <n-card class="carousel-card" :bordered="false">
-        <div class="carousel-header">
-          <div class="section-title">
-            <span class="icon-star"></span>
-            <span>新书推荐</span>
-          </div>
-          <div class="carousel-controls">
-            <n-button quaternary circle size="small" @click="prevSlide">
-              <template #icon>
-                <n-icon aria-hidden="true"><chevron-back-icon /></n-icon>
-              </template>
-            </n-button>
-            <n-button quaternary circle size="small" @click="nextSlide">
-              <template #icon>
-                <n-icon aria-hidden="true"><chevron-forward-icon /></n-icon>
-              </template>
-            </n-button>
-          </div>
-        </div>
-        <div class="carousel-wrapper">
-          <n-carousel
-            ref="carouselRef"
-            :slides-per-view="4"
-            :space-between="20"
-            :loop="true"
-            :show-arrow="false"
-            :show-dots="false"
-          >
-            <div
-              v-for="book in newBooks"
-              :key="book.id"
-              class="carousel-slide"
-              @click="goToDetail(book.id)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <div class="book-cover">
-                <img :src="book.coverUrl || '/placeholder-book.png'" :alt="book.bookName" />
-                <div class="book-tag">新书上架</div>
-              </div>
-              <div class="book-info">
-                <h4 class="book-title">{{ book.bookName }}</h4>
-                <p class="book-author">{{ book.author }}</p>
-                <div class="book-rating">
-                  <n-rate :value="book.rating || 0" readonly size="small" />
-                  <span>{{ formatRating(book.rating) }}</span>
-                </div>
-              </div>
-            </div>
-          </n-carousel>
-        </div>
-      </n-card>
-
-      <!-- 排行榜 -->
-      <n-card class="ranking-card" :bordered="false">
-        <div class="ranking-header">
-          <div class="section-title">
-            <span class="icon-trophy"></span>
-            <span>图书排行榜</span>
-          </div>
-          <div class="ranking-tabs">
-            <span
-              v-for="tab in rankingTabs"
-              :key="tab.value"
-              :class="['ranking-tab', { active: activeRankingTab === tab.value }]"
-              @click="handleRankingTabChange(tab.value)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              {{ tab.label }}
-            </span>
-          </div>
-        </div>
-        <div class="ranking-content">
-          <div
-            v-for="(book, index) in rankingList"
-            :key="book.id"
-            :class="['ranking-item', { top: index < 3 }]"
-            @click="goToDetail(book.id)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <div :class="['rank-num', `rank-${index + 1}`]">{{ index + 1 }}</div>
-            <div class="rank-cover">
-              <img :src="book.coverUrl || '/placeholder-book.png'" :alt="book.bookName" />
-            </div>
-            <div class="rank-info">
-              <h5 class="rank-title">{{ book.bookName }}</h5>
-              <p class="rank-author">{{ book.author }}</p>
-              <div class="rank-stats">
-                <span><n-icon aria-hidden="true"><eye-icon /></n-icon> {{ book.readCount || 0 }}</span>
-                <span><n-icon aria-hidden="true"><heart-icon /></n-icon> {{ book.favoriteCount || 0 }}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </n-card>
-
-      <!-- 今日推荐 -->
-      <n-card class="recommend-card" :bordered="false">
-        <div class="recommend-header">
-          <div class="section-title">
-            <span class="icon-recommend"></span>
-            <span>今日推荐</span>
-          </div>
-          <n-button text type="primary" @click="loadMoreRecommend">
-            查看更多
-            <template #icon>
-              <n-icon aria-hidden="true"><arrow-forward-icon /></n-icon>
-            </template>
-          </n-button>
-        </div>
-        <div class="recommend-grid">
-          <div
-            v-for="book in todayRecommend"
-            :key="book.id"
-            class="recommend-item"
-            @click="goToDetail(book.id)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <div class="recommend-cover">
-              <img :src="book.coverUrl || '/placeholder-book.png'" :alt="book.bookName" />
-            </div>
-            <div class="recommend-info">
-              <h5 class="recommend-title">{{ book.bookName }}</h5>
-              <p class="recommend-author">{{ book.author }}</p>
-              <p class="recommend-desc">{{ book.description }}</p>
-              <div class="recommend-meta">
-                <n-tag v-if="book.categoryName" size="small" type="info">{{ book.categoryName }}</n-tag>
-                <span class="recommend-date">{{ book.publishDate }}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </n-card>
-
-      <!-- 底部加载更多 -->
-      <div class="load-more">
-        <n-button v-if="hasMore" size="large" @click="loadMore">
-          加载更多
-          <template #icon>
-            <n-icon aria-hidden="true"><refresh-icon /></n-icon>
-          </template>
-        </n-button>
-        <n-empty v-else description="没有更多图书了" />
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NInput, NButton, NIcon, NCard, NTag, NCarousel, NRate, NEmpty, useMessage } from 'naive-ui';
-
+import { NButton, NCard, NCarousel, NEmpty, NIcon, NInput, NRate, NTag, useMessage } from 'naive-ui';
 import {
   fetchLibraryBookList,
   fetchLibraryBookRanking,
-  fetchLibrarySearchHot,
-  fetchLibraryBookRecommend
+  fetchLibraryBookRecommend,
+  fetchLibrarySearchHot
 } from '@/service/api/market';
 
 interface Book {
@@ -329,15 +132,42 @@ const loadTodayRecommend = async () => {
 // 生成模拟数据
 const generateMockBooks = (count: number): Book[] => {
   const bookNames = [
-    '深入理解Java虚拟机', 'Spring实战第5版', 'Vue.js设计与实现', 'Python编程：从入门到实践',
-    '算法导论', '重构改善既有代码', '代码整洁之道', '设计模式', 'Redis设计与实现',
-    'MySQL必知必会', 'Docker容器实战', 'Kubernetes权威指南', '微服务架构设计',
-    '大型网站技术架构', '高性能MySQL', 'Effective Java', '深入浅出Node.js'
+    '深入理解Java虚拟机',
+    'Spring实战第5版',
+    'Vue.js设计与实现',
+    'Python编程：从入门到实践',
+    '算法导论',
+    '重构改善既有代码',
+    '代码整洁之道',
+    '设计模式',
+    'Redis设计与实现',
+    'MySQL必知必会',
+    'Docker容器实战',
+    'Kubernetes权威指南',
+    '微服务架构设计',
+    '大型网站技术架构',
+    '高性能MySQL',
+    'Effective Java',
+    '深入浅出Node.js'
   ];
   const authors = [
-    '周志明', 'Craig Walls', '霍春阳', 'Eric Matthes', 'Thomas H. Cormen',
-    'Martin Fowler', 'Robert C. Martin', 'Gang of Four', '黄健宏', 'Baron Schwartz',
-    'Solomon Hykes', '龚正', 'Sam Newman', '李智慧', 'Baron Schwartz', 'Joshua Bloch', '朴灵'
+    '周志明',
+    'Craig Walls',
+    '霍春阳',
+    'Eric Matthes',
+    'Thomas H. Cormen',
+    'Martin Fowler',
+    'Robert C. Martin',
+    'Gang of Four',
+    '黄健宏',
+    'Baron Schwartz',
+    'Solomon Hykes',
+    '龚正',
+    'Sam Newman',
+    '李智慧',
+    'Baron Schwartz',
+    'Joshua Bloch',
+    '朴灵'
   ];
 
   return Array.from({ length: count }, (_, i) => ({
@@ -422,6 +252,231 @@ const goToDetail = (id: string | number) => {
 };
 </script>
 
+<template>
+  <div class="library-home">
+    <!-- 搜索区域 -->
+    <div class="home-header">
+      <div class="header-content">
+        <h1 class="title">知识图书馆</h1>
+        <div class="search-wrapper">
+          <NInput
+            v-model:value="searchKeyword"
+            placeholder="搜索书名、作者、ISBN..."
+            size="large"
+            clearable
+            @keyup.enter="handleSearch"
+          >
+            <template #prefix>
+              <NIcon aria-hidden="true"><SearchIcon /></NIcon>
+            </template>
+          </NInput>
+          <NButton type="primary" size="large" @click="handleSearch">搜索</NButton>
+        </div>
+        <div class="hot-words">
+          <span class="hot-label">热门搜索：</span>
+          <NTag
+            v-for="word in hotSearchWords"
+            :key="word"
+            :bordered="false"
+            class="hot-tag"
+            round
+            @click="handleHotSearch(word)"
+          >
+            {{ word }}
+          </NTag>
+        </div>
+      </div>
+    </div>
+
+    <div class="home-container">
+      <!-- 分类切换区域 -->
+      <NCard class="category-card" :bordered="false">
+        <div class="category-tabs">
+          <div
+            v-for="(cat, index) in categoryList"
+            :key="cat.id"
+            class="category-item"
+            :class="[{ active: activeCategory === cat.id }]"
+            role="button"
+            tabindex="0"
+            @click="handleCategoryChange(cat.id)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <span class="category-icon">{{ cat.icon }}</span>
+            <span class="category-name">{{ cat.name }}</span>
+          </div>
+        </div>
+      </NCard>
+
+      <!-- 新书推荐轮播 -->
+      <NCard class="carousel-card" :bordered="false">
+        <div class="carousel-header">
+          <div class="section-title">
+            <span class="icon-star"></span>
+            <span>新书推荐</span>
+          </div>
+          <div class="carousel-controls">
+            <NButton quaternary circle size="small" @click="prevSlide">
+              <template #icon>
+                <NIcon aria-hidden="true"><ChevronBackIcon /></NIcon>
+              </template>
+            </NButton>
+            <NButton quaternary circle size="small" @click="nextSlide">
+              <template #icon>
+                <NIcon aria-hidden="true"><ChevronForwardIcon /></NIcon>
+              </template>
+            </NButton>
+          </div>
+        </div>
+        <div class="carousel-wrapper">
+          <NCarousel
+            ref="carouselRef"
+            :slides-per-view="4"
+            :space-between="20"
+            :loop="true"
+            :show-arrow="false"
+            :show-dots="false"
+          >
+            <div
+              v-for="book in newBooks"
+              :key="book.id"
+              class="carousel-slide"
+              role="button"
+              tabindex="0"
+              @click="goToDetail(book.id)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <div class="book-cover">
+                <img :src="book.coverUrl || '/placeholder-book.png'" :alt="book.bookName" />
+                <div class="book-tag">新书上架</div>
+              </div>
+              <div class="book-info">
+                <h4 class="book-title">{{ book.bookName }}</h4>
+                <p class="book-author">{{ book.author }}</p>
+                <div class="book-rating">
+                  <NRate :value="book.rating || 0" readonly size="small" />
+                  <span>{{ formatRating(book.rating) }}</span>
+                </div>
+              </div>
+            </div>
+          </NCarousel>
+        </div>
+      </NCard>
+
+      <!-- 排行榜 -->
+      <NCard class="ranking-card" :bordered="false">
+        <div class="ranking-header">
+          <div class="section-title">
+            <span class="icon-trophy"></span>
+            <span>图书排行榜</span>
+          </div>
+          <div class="ranking-tabs">
+            <span
+              v-for="tab in rankingTabs"
+              :key="tab.value"
+              class="ranking-tab"
+              :class="[{ active: activeRankingTab === tab.value }]"
+              role="button"
+              tabindex="0"
+              @click="handleRankingTabChange(tab.value)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              {{ tab.label }}
+            </span>
+          </div>
+        </div>
+        <div class="ranking-content">
+          <div
+            v-for="(book, index) in rankingList"
+            :key="book.id"
+            class="ranking-item"
+            :class="[{ top: index < 3 }]"
+            role="button"
+            tabindex="0"
+            @click="goToDetail(book.id)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <div class="rank-num" :class="[`rank-${index + 1}`]">{{ index + 1 }}</div>
+            <div class="rank-cover">
+              <img :src="book.coverUrl || '/placeholder-book.png'" :alt="book.bookName" />
+            </div>
+            <div class="rank-info">
+              <h5 class="rank-title">{{ book.bookName }}</h5>
+              <p class="rank-author">{{ book.author }}</p>
+              <div class="rank-stats">
+                <span>
+                  <NIcon aria-hidden="true"><EyeIcon /></NIcon>
+                  {{ book.readCount || 0 }}
+                </span>
+                <span>
+                  <NIcon aria-hidden="true"><HeartIcon /></NIcon>
+                  {{ book.favoriteCount || 0 }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </NCard>
+
+      <!-- 今日推荐 -->
+      <NCard class="recommend-card" :bordered="false">
+        <div class="recommend-header">
+          <div class="section-title">
+            <span class="icon-recommend"></span>
+            <span>今日推荐</span>
+          </div>
+          <NButton text type="primary" @click="loadMoreRecommend">
+            查看更多
+            <template #icon>
+              <NIcon aria-hidden="true"><ArrowForwardIcon /></NIcon>
+            </template>
+          </NButton>
+        </div>
+        <div class="recommend-grid">
+          <div
+            v-for="book in todayRecommend"
+            :key="book.id"
+            class="recommend-item"
+            role="button"
+            tabindex="0"
+            @click="goToDetail(book.id)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <div class="recommend-cover">
+              <img :src="book.coverUrl || '/placeholder-book.png'" :alt="book.bookName" />
+            </div>
+            <div class="recommend-info">
+              <h5 class="recommend-title">{{ book.bookName }}</h5>
+              <p class="recommend-author">{{ book.author }}</p>
+              <p class="recommend-desc">{{ book.description }}</p>
+              <div class="recommend-meta">
+                <NTag v-if="book.categoryName" size="small" type="info">{{ book.categoryName }}</NTag>
+                <span class="recommend-date">{{ book.publishDate }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </NCard>
+
+      <!-- 底部加载更多 -->
+      <div class="load-more">
+        <NButton v-if="hasMore" size="large" @click="loadMore">
+          加载更多
+          <template #icon>
+            <NIcon aria-hidden="true"><RefreshIcon /></NIcon>
+          </template>
+        </NButton>
+        <NEmpty v-else description="没有更多图书了" />
+      </div>
+    </div>
+  </div>
+</template>
+
 <style scoped>
 .library-home {
   min-height: 100vh;
@@ -475,7 +530,13 @@ const goToDetail = (id: string | number) => {
   cursor: pointer;
   background: rgba(255, 255, 255, 0.2);
   color: #ffffff;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .hot-tag:hover {
@@ -506,7 +567,13 @@ const goToDetail = (id: string | number) => {
   padding: 16px 24px;
   border-radius: 12px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   color: #666;
 }
 
@@ -659,7 +726,13 @@ const goToDetail = (id: string | number) => {
   font-size: 14px;
   color: #666;
   background: var(--hover-bg-color);
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .ranking-tab:hover {
@@ -684,7 +757,13 @@ const goToDetail = (id: string | number) => {
   background: var(--hover-bg-color);
   border-radius: 10px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .ranking-item:hover {
@@ -791,7 +870,13 @@ const goToDetail = (id: string | number) => {
   background: var(--hover-bg-color);
   border-radius: 12px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .recommend-item:hover {

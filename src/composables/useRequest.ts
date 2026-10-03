@@ -1,53 +1,53 @@
-﻿/**
+/**
  * useRequest - 请求封装
  *
  * 提供统一的请求状态管理，支持防重复提交、重试验证、数据转换等功能
  */
-import { ref, computed, readonly, type Ref, type ComputedRef } from 'vue'
+import { type ComputedRef, type Ref, computed, readonly, ref } from 'vue';
 
 /** 请求状态类型 */
-export type RequestStatus = 'idle' | 'loading' | 'success' | 'error'
+export type RequestStatus = 'idle' | 'loading' | 'success' | 'error';
 
 /** 请求选项配置 */
 export interface UseRequestOptions<TData, TResponse = unknown> {
   /** 是否立即执行请求 */
-  immediate?: boolean
+  immediate?: boolean;
   /** 重试次数，默认为0（不重试） */
-  retryCount?: number
+  retryCount?: number;
   /** 重试延迟时间（毫秒），默认1000ms */
-  retryDelay?: number
+  retryDelay?: number;
   /** 数据转换函数 */
-  transform?: (data: TResponse) => TData
+  transform?: (data: TResponse) => TData;
   /** 成功回调 */
-  onSuccess?: (data: TData) => void
+  onSuccess?: (data: TData) => void;
   /** 错误回调 */
-  onError?: (error: Error) => void
+  onError?: (error: Error) => void;
   /** 请求防重失败回调（可选） */
-  onPrevented?: () => void
+  onPrevented?: () => void;
 }
 
 /** 请求返回结果 */
 export interface UseRequestReturn<TData, TResponse = unknown> {
   /** 响应数据 */
-  data: Ref<TData | null>
+  data: Ref<TData | null>;
   /** 加载状态 */
-  loading: ComputedRef<boolean>
+  loading: ComputedRef<boolean>;
   /** 错误信息 */
-  error: ComputedRef<Error | null>
+  error: ComputedRef<Error | null>;
   /** 请求状态 */
-  status: ComputedRef<RequestStatus>
+  status: ComputedRef<RequestStatus>;
   /** 是否成功 */
-  isSuccess: ComputedRef<boolean>
+  isSuccess: ComputedRef<boolean>;
   /** 是否错误 */
-  isError: ComputedRef<boolean>
+  isError: ComputedRef<boolean>;
   /** 是否空闲 */
-  isIdle: ComputedRef<boolean>
+  isIdle: ComputedRef<boolean>;
   /** 执行请求函数 */
-  execute: () => Promise<void>
+  execute: () => Promise<void>;
   /** 重置状态 */
-  reset: () => void
+  reset: () => void;
   /** 手动设置数据（不发起请求） */
-  setData: (data: TData | null) => void
+  setData: (data: TData | null) => void;
 }
 
 /**
@@ -76,45 +76,37 @@ export function useRequest<TData = unknown, TResponse = unknown>(
   request: () => Promise<TResponse>,
   options: UseRequestOptions<TData, TResponse> = {}
 ): UseRequestReturn<TData, TResponse> {
-  const {
-    immediate = false,
-    retryCount = 0,
-    retryDelay = 1000,
-    transform,
-    onSuccess,
-    onError,
-    onPrevented,
-  } = options
+  const { immediate = false, retryCount = 0, retryDelay = 1000, transform, onSuccess, onError, onPrevented } = options;
 
   /** 响应数据 */
-  const data = ref<TData | null>(null) as Ref<TData | null>
+  const data = ref<TData | null>(null) as Ref<TData | null>;
 
   /** 加载状态（内部可变） */
-  const loadingInternal = ref(false)
+  const loadingInternal = ref(false);
 
   /** 错误信息（内部可变） */
-  const errorInternal = ref<Error | null>(null)
+  const errorInternal = ref<Error | null>(null);
 
   /** 请求状态（内部可变） */
-  const statusInternal = ref<RequestStatus>('idle')
+  const statusInternal = ref<RequestStatus>('idle');
 
   /** 只读加载状态 */
-  const loading = computed(() => loadingInternal.value)
+  const loading = computed(() => loadingInternal.value);
 
   /** 只读错误信息 */
-  const error = computed(() => errorInternal.value)
+  const error = computed(() => errorInternal.value);
 
   /** 只读请求状态 */
-  const status = computed(() => statusInternal.value)
+  const status = computed(() => statusInternal.value);
 
   /** 是否成功 */
-  const isSuccess = computed(() => statusInternal.value === 'success')
+  const isSuccess = computed(() => statusInternal.value === 'success');
 
   /** 是否错误 */
-  const isError = computed(() => statusInternal.value === 'error')
+  const isError = computed(() => statusInternal.value === 'error');
 
   /** 是否空闲 */
-  const isIdle = computed(() => statusInternal.value === 'idle')
+  const isIdle = computed(() => statusInternal.value === 'idle');
 
   /**
    * 执行请求
@@ -123,41 +115,41 @@ export function useRequest<TData = unknown, TResponse = unknown>(
   async function execute(): Promise<void> {
     // 防重复提交：检查 loading 状态
     if (loadingInternal.value) {
-      onPrevented?.()
-      return
+      onPrevented?.();
+      return;
     }
 
-    loadingInternal.value = true
-    errorInternal.value = null
-    statusInternal.value = 'loading'
+    loadingInternal.value = true;
+    errorInternal.value = null;
+    statusInternal.value = 'loading';
 
-    let attempts = 0
-    const maxAttempts = retryCount + 1
+    let attempts = 0;
+    const maxAttempts = retryCount + 1;
 
     while (attempts < maxAttempts) {
       try {
-        const response = await request()
+        const response = await request();
 
         // 数据转换
-        const transformedData = transform ? transform(response) : (response as unknown as TData)
-        data.value = transformedData
+        const transformedData = transform ? transform(response) : (response as unknown as TData);
+        data.value = transformedData;
 
-        statusInternal.value = 'success'
-        onSuccess?.(transformedData)
+        statusInternal.value = 'success';
+        onSuccess?.(transformedData);
 
-        return
+        return;
       } catch (err) {
-        attempts++
+        attempts++;
 
         if (attempts >= maxAttempts) {
           // 所有重试次数用完，设置错误状态
-          const errorObj = err instanceof Error ? err : new Error(String(err))
-          errorInternal.value = errorObj
-          statusInternal.value = 'error'
-          onError?.(errorObj)
+          const errorObj = err instanceof Error ? err : new Error(String(err));
+          errorInternal.value = errorObj;
+          statusInternal.value = 'error';
+          onError?.(errorObj);
         } else {
           // 还有重试机会，等待后重试
-          await sleep(retryDelay * attempts)
+          await sleep(retryDelay * attempts);
         }
       }
     }
@@ -167,22 +159,22 @@ export function useRequest<TData = unknown, TResponse = unknown>(
    * 重置所有状态
    */
   function reset(): void {
-    data.value = null
-    loadingInternal.value = false
-    errorInternal.value = null
-    statusInternal.value = 'idle'
+    data.value = null;
+    loadingInternal.value = false;
+    errorInternal.value = null;
+    statusInternal.value = 'idle';
   }
 
   /**
    * 手动设置数据（不发起请求）
    */
   function setData(newData: TData | null): void {
-    data.value = newData
+    data.value = newData;
   }
 
   // 立即执行
   if (immediate) {
-    execute()
+    execute();
   }
 
   return {
@@ -195,13 +187,13 @@ export function useRequest<TData = unknown, TResponse = unknown>(
     isIdle,
     execute,
     reset,
-    setData,
-  }
+    setData
+  };
 }
 
 /**
  * 延迟函数
  */
 function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
+  return new Promise(resolve => setTimeout(resolve, ms));
 }

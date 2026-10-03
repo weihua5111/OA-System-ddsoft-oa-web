@@ -1,12 +1,12 @@
-﻿/**
+/**
  * Business 业务 API 测试
  * 测试业务相关的 API 调用
  *
  * @description 包含 recruit、service、personnel 等模块的 API 测试
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import axios from 'axios';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
 
 /**
@@ -362,9 +362,7 @@ describe('Recruit 招聘管理 API 测试', () => {
           let filtered = [...mockRecruitList.data.rows];
 
           if (keyword) {
-            filtered = filtered.filter(item =>
-              item.postName.includes(keyword) || item.postCode.includes(keyword)
-            );
+            filtered = filtered.filter(item => item.postName.includes(keyword) || item.postCode.includes(keyword));
           }
           if (postType) {
             filtered = filtered.filter(item => item.postType === postType);
@@ -763,9 +761,7 @@ describe('Personnel 人员管理 API 测试', () => {
 
         const employeeData = {
           employee: { name: '新员工' },
-          workList: [
-            { companyName: '公司A', position: '工程师', startDate: '2020-01-01', endDate: '2022-12-31' }
-          ]
+          workList: [{ companyName: '公司A', position: '工程师', startDate: '2020-01-01', endDate: '2022-12-31' }]
         };
 
         const response = await axios.post('/api/system/user', employeeData);
@@ -852,9 +848,7 @@ describe('Personnel 人员管理 API 测试', () => {
         const contractList = {
           code: 200,
           data: {
-            rows: [
-              { id: 'contract-001', contractNo: 'HT-EMP-001', employeeName: '王五', status: 'executing' }
-            ],
+            rows: [{ id: 'contract-001', contractNo: 'HT-EMP-001', employeeName: '王五', status: 'executing' }],
             total: 1
           }
         };

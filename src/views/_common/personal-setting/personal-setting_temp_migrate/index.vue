@@ -1,12 +1,26 @@
-﻿<script setup lang="ts">
-import { computed, ref } from 'vue';
+<script setup lang="ts">
+import { computed, h, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { NCard, NIcon, NMenu, NScrollbar, NSpin } from 'naive-ui';
 import type { MenuOption } from 'naive-ui';
-
-
-import { useRoute, useRouter } from 'vue-router';
 import { $t } from '@/locales';
-import { h } from 'vue';
+import SystemSetting from './modules/system-setting.vue';
+import BasicsSetting from './modules/basics-setting.vue';
+import UrlSetting from './modules/url-setting.vue';
+import ProcessSetting from './modules/process-setting.vue';
+import TaskSetting from './modules/task-setting.vue';
+import ClockSetting from './modules/clock-setting.vue';
+import DemoModeSetting from './modules/demo-mode-setting.vue';
+import StyleSetting from './modules/style-setting.vue';
+import MajorAppSetting from './modules/major-app-setting.vue';
+import QuicklyAppSetting from './modules/quickly-app-setting.vue';
+import MenuTabSetting from './modules/menu-tab-setting.vue';
+import AddBusinessSetting from './modules/add-business-setting.vue';
+import CarouselSetting from './modules/carousel-setting.vue';
+import SystemBackendSetting from './modules/system-backend-setting.vue';
+import MarketConfigSetting from './modules/market-config-setting.vue';
+import ProjectSetting from './modules/project-setting.vue';
+import FlowSetting from './modules/flow-setting.vue';
 
 defineOptions({
   name: 'PersonalSetting'
@@ -127,24 +141,6 @@ const menuOptions: MenuOption[] = [
   }
 ];
 
-import SystemSetting from './modules/system-setting.vue';
-import BasicsSetting from './modules/basics-setting.vue';
-import UrlSetting from './modules/url-setting.vue';
-import ProcessSetting from './modules/process-setting.vue';
-import TaskSetting from './modules/task-setting.vue';
-import ClockSetting from './modules/clock-setting.vue';
-import DemoModeSetting from './modules/demo-mode-setting.vue';
-import StyleSetting from './modules/style-setting.vue';
-import MajorAppSetting from './modules/major-app-setting.vue';
-import QuicklyAppSetting from './modules/quickly-app-setting.vue';
-import MenuTabSetting from './modules/menu-tab-setting.vue';
-import AddBusinessSetting from './modules/add-business-setting.vue';
-import CarouselSetting from './modules/carousel-setting.vue';
-import SystemBackendSetting from './modules/system-backend-setting.vue';
-import MarketConfigSetting from './modules/market-config-setting.vue';
-import ProjectSetting from './modules/project-setting.vue';
-import FlowSetting from './modules/flow-setting.vue';
-
 const componentMap: Record<string, any> = {
   system: SystemSetting,
   basics: BasicsSetting,
@@ -177,16 +173,11 @@ const currentComponent = computed(() => componentMap[activeKey.value] || SystemS
           <span class="text-18px font-600">{{ $t('page.personalSetting.title') }}</span>
         </div>
       </template>
-      <div class="flex h-full">
+      <div class="h-full flex">
         <!-- 左侧菜单 -->
-        <div class="w-240px flex-shrink-0 border-r border-br px-8px">
+        <div class="border-br w-240px flex-shrink-0 border-r px-8px">
           <NScrollbar class="h-full pr-8px">
-            <NMenu
-              v-model:value="activeKey"
-              :options="menuOptions"
-              :indent="24"
-              root-indent="0"
-            />
+            <NMenu v-model:value="activeKey" :options="menuOptions" :indent="24" root-indent="0" />
           </NScrollbar>
         </div>
 

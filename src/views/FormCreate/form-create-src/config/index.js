@@ -51,32 +51,69 @@ import image from './rule/image';
 import signaturePad from './rule/signaturePad';
 import title from './rule/title';
 
-
 const ruleList = [
-    input, textarea, password, number, radio, checkbox, select, _switch, rate, time, timeRange, slider, date, dateRange, color, cascader, upload, transfer, tree, treeSelect, editor, signaturePad,
-    group, subForm, tableForm, tableFormColumn,
-    alert, button, text, title, html, divider, tag, image,
-    row, table, tabs, space, card, collapse,
-    col, tabPane, collapseItem,
-    // 20260629-陈伟华-新增：专业编辑器（Umo Editor）注册到左侧组件栏。
-    // 其它 3 套（tyeditor/ckeditor/tiptap）对应依赖未装，暂不注册。
-    umoEditor,
+  input,
+  textarea,
+  password,
+  number,
+  radio,
+  checkbox,
+  select,
+  _switch,
+  rate,
+  time,
+  timeRange,
+  slider,
+  date,
+  dateRange,
+  color,
+  cascader,
+  upload,
+  transfer,
+  tree,
+  treeSelect,
+  editor,
+  signaturePad,
+  group,
+  subForm,
+  tableForm,
+  tableFormColumn,
+  alert,
+  button,
+  text,
+  title,
+  html,
+  divider,
+  tag,
+  image,
+  row,
+  table,
+  tabs,
+  space,
+  card,
+  collapse,
+  col,
+  tabPane,
+  collapseItem,
+  // 20260629-陈伟华-新增：专业编辑器（Umo Editor）注册到左侧组件栏。
+  // 其它 3 套（tyeditor/ckeditor/tiptap）对应依赖未装，暂不注册。
+  umoEditor
 ];
 
 export default ruleList;
 
 export function defaultDrag(rule) {
-    return {
-        icon: rule.field ? 'icon-input' : 'icon-cell',
-        label: rule.field || rule.type,
-        name: '_',
-        mask: true,
-        handleBtn: ['delete'],
-        rule() {
-            return rule;
-        },
-        props() {
-            return [];
-        }
+  return {
+    icon: rule.field ? 'icon-input' : 'icon-cell',
+    label: rule.field || rule.type,
+    name: '_',
+    mask: true,
+    handleBtn: ['delete'],
+    rule() {
+      return rule;
+    },
+    props() {
+      return [];
     }
+  };
 }

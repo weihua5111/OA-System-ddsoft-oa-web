@@ -1,14 +1,20 @@
-/**
- * RolePermission - 角色权限配置组件
- * @description 用于选择指定角色作为办理权限
- */
+/** * RolePermission - 角色权限配置组件 * @description 用于选择指定角色作为办理权限 */
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
-import { NSpace, NSelect, NDataTable, NButton, NTag, NEmpty } from 'naive-ui';
-
-import Icon from '@/components/Icon';
+import { computed, h, ref, watch } from 'vue';
+import { NButton, NDataTable, NEmpty, NSelect, NSpace, NTag } from 'naive-ui';
 import { fetchGetRoleList } from '@/service/api/system/role';
+import Icon from '@/components/Icon';
 import type { RoleOption } from '../types';
+
+// 导入 h 函数用于渲染
+
+const props = withDefaults(defineProps<Props>(), {
+  modelValue: () => []
+});
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: number[]): void;
+}>();
 
 defineOptions({ name: 'RolePermission' });
 
@@ -16,14 +22,6 @@ interface Props {
   /** 选中的角色ID列表 */
   modelValue?: number[];
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  modelValue: () => [],
-});
-
-const emit = defineEmits<{
-  (e: 'update:modelValue', value: number[]): void;
-}>();
 
 /** 选中的角色ID列表 */
 const selectedRoles = ref<number[]>([]);
@@ -37,8 +35,8 @@ const roleOptions = ref<Array<{ label: string; value: number; entry?: RoleOption
 /** 已选项列表 */
 const selectedRoleList = computed(() => {
   return roleOptions.value
-    .filter((r) => selectedRoles.value.includes(r.value))
-    .map((r) => r.entry || { roleId: r.value, roleName: '', roleKey: '' });
+    .filter(r => selectedRoles.value.includes(r.value))
+    .map(r => r.entry || { roleId: r.value, roleName: '', roleKey: '' });
 });
 
 /** 表格列定义 */
@@ -47,17 +45,17 @@ const columns = [
     title: '序号',
     key: 'index',
     width: 60,
-    render: (_row: any, index: number) => index + 1,
+    render: (_row: any, index: number) => index + 1
   },
   {
     title: '角色名称',
     key: 'roleName',
-    ellipsis: { tooltip: true },
+    ellipsis: { tooltip: true }
   },
   {
     title: '角色标识',
     key: 'roleKey',
-    ellipsis: { tooltip: true },
+    ellipsis: { tooltip: true }
   },
   {
     title: '操作',
@@ -70,12 +68,12 @@ const columns = [
           text: true,
           type: 'error',
           size: 'small',
-          onClick: () => removeRole(row.roleId),
+          onClick: () => removeRole(row.roleId)
         },
         { default: () => '移除' }
       );
-    },
-  },
+    }
+  }
 ];
 
 /** 加载角色列表 */
@@ -90,8 +88,8 @@ async function loadRoles() {
       entry: {
         roleId: r.roleId,
         roleName: r.roleName || '',
-        roleKey: r.roleKey || '',
-      },
+        roleKey: r.roleKey || ''
+      }
     }));
   } finally {
     loading.value = false;
@@ -110,7 +108,7 @@ function removeRole(roleId: number) {
 /** 监听选中角色变化 */
 watch(
   () => props.modelValue,
-  (val) => {
+  val => {
     if (val) {
       selectedRoles.value = [...val];
     }
@@ -119,12 +117,9 @@ watch(
 );
 
 /** 监听选择器变化 */
-watch(selectedRoles, (val) => {
+watch(selectedRoles, val => {
   emit('update:modelValue', [...val]);
 });
-
-// 导入 h 函数用于渲染
-import { h } from 'vue';
 </script>
 
 <template>
@@ -145,7 +140,15 @@ import { h } from 'vue';
       <div v-if="selectedRoleList.length > 0" class="selected-list">
         <div class="list-header">
           <span class="count">已选择 {{ selectedRoleList.length }} 个角色</span>
-          <NButton text type="error" size="small" @click="selectedRoles = []; emit('update:modelValue', [])">
+          <NButton
+            text
+            type="error"
+            size="small"
+            @click="
+              selectedRoles = [];
+              emit('update:modelValue', []);
+            "
+          >
             清空全部
           </NButton>
         </div>

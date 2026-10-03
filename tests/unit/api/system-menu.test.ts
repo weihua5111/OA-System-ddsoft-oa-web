@@ -2,20 +2,19 @@
  * 菜单管理 API 测试
  * @description 测试 system/menu.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchGetMenuList,
+  fetchCascadeDeleteMenu,
+  fetchCopyMenu,
   fetchCreateMenu,
-  fetchUpdateMenu,
   fetchDeleteMenu,
+  fetchGetMenuList,
   fetchGetMenuTreeSelect,
   fetchGetRoleMenuTreeSelect,
   fetchGetTenantPackageMenuTreeSelect,
-  fetchCascadeDeleteMenu,
-  fetchCopyMenu,
+  fetchUpdateMenu
 } from '@/service/api/system/menu';
 
 const BASE_URL = '/api';
@@ -30,7 +29,7 @@ describe('fetchGetMenuList - 获取菜单列表', () => {
   it('should return menu list', async () => {
     const mockData = [
       { menuId: 1, menuName: '系统管理', parentId: 0 },
-      { menuId: 2, menuName: '用户管理', parentId: 1 },
+      { menuId: 2, menuName: '用户管理', parentId: 1 }
     ];
     mock.onGet(`${BASE_URL}/system/menu/list`).reply(200, mockData);
 
@@ -63,12 +62,14 @@ describe('fetchCreateMenu - 新增菜单', () => {
   it('should create menu successfully', async () => {
     mock.onPost(`${BASE_URL}/system/menu`).reply(200, true);
 
-    await expect(fetchCreateMenu({
-      menuName: '新菜单',
-      parentId: 1,
-      orderNum: 1,
-      path: '/new',
-    })).resolves.toBeDefined();
+    await expect(
+      fetchCreateMenu({
+        menuName: '新菜单',
+        parentId: 1,
+        orderNum: 1,
+        path: '/new'
+      })
+    ).resolves.toBeDefined();
   });
 
   it('should send complete menu data', async () => {
@@ -82,7 +83,7 @@ describe('fetchCreateMenu - 新增菜单', () => {
       component: 'system/complete/index',
       menuType: 'C',
       visible: '0',
-      status: '0',
+      status: '0'
     });
     expect(mock.history.post[0].data).toBeDefined();
   });
@@ -114,7 +115,7 @@ describe('fetchGetMenuTreeSelect - 获取菜单树', () => {
   it('should return menu tree', async () => {
     const mockData = [
       { menuId: 1, menuName: '系统管理', children: [] },
-      { menuId: 2, menuName: '用户管理', children: [{ menuId: 3, menuName: '用户列表' }] },
+      { menuId: 2, menuName: '用户管理', children: [{ menuId: 3, menuName: '用户列表' }] }
     ];
     mock.onGet(`${BASE_URL}/system/menu/treeselect`).reply(200, mockData);
 
@@ -127,9 +128,7 @@ describe('fetchGetRoleMenuTreeSelect - 获取角色菜单权限', () => {
   it('should return role menu tree select', async () => {
     const mockData = {
       checkedKeys: [1, 2, 3],
-      menus: [
-        { menuId: 1, menuName: '系统管理', children: [{ menuId: 2, menuName: '用户管理' }] },
-      ],
+      menus: [{ menuId: 1, menuName: '系统管理', children: [{ menuId: 2, menuName: '用户管理' }] }]
     };
     mock.onGet(`${BASE_URL}/system/menu/roleMenuTreeselect/1`).reply(200, mockData);
 
@@ -148,9 +147,7 @@ describe('fetchGetRoleMenuTreeSelect - 获取角色菜单权限', () => {
 describe('fetchGetTenantPackageMenuTreeSelect - 获取租户套餐关联菜单', () => {
   it('should return tenant package menu tree', async () => {
     const mockData = {
-      menus: [
-        { menuId: 1, menuName: '全部菜单', children: [] },
-      ],
+      menus: [{ menuId: 1, menuName: '全部菜单', children: [] }]
     };
     mock.onGet(`${BASE_URL}/system/menu/tenantPackageMenuTreeselect/pkg-1`).reply(200, mockData);
 

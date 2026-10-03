@@ -1,158 +1,19 @@
-﻿<template>
-  <div class="canvas-design-panel">
-    <div>
-      <el-button @click="handleReturn">
-        <b><IconLeft/>返回</b>
-      </el-button>
-    </div>
-    <el-row>
-
-    </el-row>
-    <el-row class="row-info">
-      <el-col :span="12"><b>填充+描边</b></el-col>
-      <el-col :span="12">
-        <el-row class="info-handler">
-          <el-col :span="6" class="handler-item" @click="addStroke">
-            <IconPlus/>
-          </el-col>
-        </el-row>
-      </el-col>
-    </el-row>
-    <el-row class="row-effect" v-for="(item, index) in handleElement.effects?.filter(ele => ele.type === 0)" :key="index">
-      <el-row>
-        <el-col :span="12" class="effect-layer">
-          <IconHamburgerButton class="layer-icon"/>
-          图层 {{ index }}
-        </el-col>
-        <el-col :span="12">
-          <el-row class="effect-handler">
-            <el-col :span="6" class="handler-item">
-              <IconCopy />
-            </el-col>
-            <el-col :span="6" class="handler-item">
-              <IconPreviewOpen v-if="item.visible"/>
-              <IconPreviewClose v-else/>
-            </el-col>
-            <el-col :span="6" class="handler-item" @click.stop="subEffect(item.id)">
-              <IconMinus />
-            </el-col>
-          </el-row>
-        </el-col>
-      </el-row>
-      <el-row class="effect-style">
-        <el-col :span="6">
-          <el-checkbox v-model="item.isFill">填充</el-checkbox>
-        </el-col>
-        <el-col :span="6">
-          <el-popover trigger="click" placement="bottom" :width="265">
-            <template #reference>
-              <ColorButton :color="handleElement.fill || '#fff'" />
-            </template>
-            <ColorPicker :modelValue="handleElement.fill" @update:modelValue="(color: string) => updateFill(color)" />
-          </el-popover>
-        </el-col>
-      </el-row>
-      <el-row class="effect-style">
-        <el-col :span="6">
-          <el-checkbox v-model="item.isStroke">描边</el-checkbox>
-        </el-col>
-        <el-col :span="18">
-          <el-row class="style-row">
-            <el-col :span="8">
-              <el-input-number v-model="item.strokeWidth" @change="updateStrokeWidth" controls-position="right" />
-            </el-col>
-            <el-col :span="8">
-              <el-select v-model="item.strokeLineJoin" @change="updateElement">
-                <el-option value="bevel" :label="$t('style.bevel')"></el-option>
-                <el-option value="round" :label="$t('style.round')"></el-option>
-                <el-option value="miter" :label="$t('style.miter')"></el-option>
-              </el-select>
-            </el-col>
-            <el-col :span="8">
-              <el-popover trigger="click" placement="bottom" :width="265">
-                <template #reference>
-                  <ColorButton :color="item.stroke || '#fff'" />
-                </template>
-                <ColorPicker :modelValue="item.stroke" @update:modelValue="(color: string) => updateStroke(color, item.id)" />
-              </el-popover>
-            </el-col>
-          </el-row>
-        </el-col>
-      </el-row>
-      <el-row class="effect-style">
-        <el-col :span="6">
-          <el-checkbox v-model="item.isSkew">斜切</el-checkbox>
-        </el-col>
-        <el-col :span="18">
-          <el-row class="style-row">
-            <el-col :span="8">
-              <el-input></el-input>
-            </el-col>
-            <el-col :span="8">
-              <el-input></el-input>
-            </el-col>
-          </el-row>
-        </el-col>
-      </el-row>
-    </el-row>
-    <el-row class="row-info">
-      <el-col :span="12"><b>投影</b></el-col>
-      <el-col :span="12">
-        <el-row class="info-handler">
-          <el-col :span="6" class="handler-item" @click="addShadow">
-            <IconPlus/>
-          </el-col>
-        </el-row>
-      </el-col>
-    </el-row>
-    <el-row class="row-effect" :key="index" v-for="(item, index) in handleElement.effects?.filter(ele => ele.type === 1)">
-      <el-row>
-        <el-col :span="12" class="effect-layer">
-          <el-row>
-            <el-col :span="4">
-              <IconHamburgerButton class="layer-icon" />
-            </el-col>
-            <el-col :span="4">
-              <IconContrastViewCircle class="layer-icon icon-size" />
-            </el-col>
-            <el-col :span="16">基础投影</el-col>
-          </el-row>
-        </el-col>
-        <el-col :span="12">
-          <el-row class="effect-handler">
-            <el-col :span="6" class="handler-item">
-              <IconCopy />
-            </el-col>
-            <el-col :span="6" class="handler-item">
-              <IconPreviewOpen v-if="item.visible"/>
-              <IconPreviewClose v-else/>
-            </el-col>
-            <el-col :span="6" class="handler-item" @click.stop="subEffect(item.id)">
-              <IconMinus />
-            </el-col>
-          </el-row>
-        </el-col>
-      </el-row>
-    </el-row>
-  </div>
-</template>
-
 <script lang="ts" setup>
-import { Image, Rect, Textbox, IText, Object as FabricObject, Group } from "fabric";
-import { storeToRefs } from "pinia";
-import { ElMessage } from "element-plus";
-import { ref, watch, onMounted, computed } from "vue";
-import { mm2px, px2mm } from "@/views/design/utils/image";
-import { ElementNames, RightStates, SupportEffects } from '@/views/design/types/elements'
-
-import { useFabricStore, useMainStore, useTemplatesStore } from "@/views/design/store";
-import useI18n from "@/views/design/hooks/useI18n";
-import useCanvas from "@/views/design/views/Canvas/useCanvas";
-import Backgrounds from "../Backgrounds/index.vue";
-import useHistorySnapshot from "@/views/design/hooks/useHistorySnapshot";
-import useCanvasScale from '@/views/design/hooks/useCanvasScale'
-import { EffectItem } from "@/views/design/types/common";
-import { nanoid } from "nanoid";
+import { computed, onMounted, ref, watch } from 'vue';
+import { storeToRefs } from 'pinia';
+import { ElMessage } from 'element-plus';
+import { Object as FabricObject, Rect, Textbox } from 'fabric';
+import type { Group, IText, Image } from 'fabric';
+import { nanoid } from 'nanoid';
+import { mm2px, px2mm } from '@/views/design/utils/image';
+import { ElementNames, RightStates, SupportEffects } from '@/views/design/types/elements';
+import { useFabricStore, useMainStore, useTemplatesStore } from '@/views/design/store';
+import useI18n from '@/views/design/hooks/useI18n';
+import useCanvas from '@/views/design/views/Canvas/useCanvas';
+import useHistorySnapshot from '@/views/design/hooks/useHistorySnapshot';
+import useCanvasScale from '@/views/design/hooks/useCanvasScale';
+import { EffectItem } from '@/views/design/types/common';
+import Backgrounds from '../Backgrounds/index.vue';
 
 const { t } = useI18n();
 
@@ -167,8 +28,8 @@ const { setCanvasSize, resetCanvas } = useCanvasScale();
 const handleElement = computed(() => canvasObject.value as Image | IText | Group);
 
 const handleReturn = () => {
-  rightState.value = RightStates.ELEMENT_STYLE
-}
+  rightState.value = RightStates.ELEMENT_STYLE;
+};
 
 const addStroke = () => {
   const strokeItem = {
@@ -180,19 +41,18 @@ const addStroke = () => {
     stroke: '#fff',
     strokeWidth: 1,
     strokeLineJoin: 'round' as CanvasLineJoin
-  }
+  };
   if (!handleElement.value.effects) {
-    handleElement.value.effects = [strokeItem]
+    handleElement.value.effects = [strokeItem];
+  } else {
+    handleElement.value.effects?.push(strokeItem);
   }
-  else {
-    handleElement.value.effects?.push(strokeItem)
-  }
-}
+};
 
 const subEffect = (key: string) => {
-  handleElement.value.effects = handleElement.value.effects?.filter(item => item.id !== key)
-  updateElement()
-}
+  handleElement.value.effects = handleElement.value.effects?.filter(item => item.id !== key);
+  updateElement();
+};
 
 const addShadow = () => {
   const strokeItem = {
@@ -204,49 +64,197 @@ const addShadow = () => {
     stroke: '#fff',
     strokeWidth: 1,
     strokeLineJoin: 'round' as CanvasLineJoin
-  }
+  };
   if (!handleElement.value.effects) {
-    handleElement.value.effects = [strokeItem]
+    handleElement.value.effects = [strokeItem];
+  } else {
+    handleElement.value.effects?.push(strokeItem);
   }
-  else {
-    handleElement.value.effects?.push(strokeItem)
-  }
-}
+};
 
 const updateFill = (color: string) => {
-  handleElement.value.fill = color
-}
+  handleElement.value.fill = color;
+};
 
 const updateStroke = (color: string, key: string) => {
-  handleElement.value.effects?.filter(item => item.id === key).map(ele => ele.stroke = color)
-  updateElement()
-}
+  handleElement.value.effects?.filter(item => item.id === key).map(ele => (ele.stroke = color));
+  updateElement();
+};
 
 const updateStrokeWidth = () => {
-  //console.log('handleElement.value.effects:', handleElement.value.effects)
-  updateElement()
-}
+  // console.log('handleElement.value.effects:', handleElement.value.effects)
+  updateElement();
+};
 
 const updateElement = () => {
-  if (!handleElement.value.effects) return
-  const elementType = handleElement.value.type.toLowerCase()
-  if (!SupportEffects.includes(elementType)) return
+  if (!handleElement.value.effects) return;
+  const elementType = handleElement.value.type.toLowerCase();
+  if (!SupportEffects.includes(elementType)) return;
   if (elementType === ElementNames.GROUP || elementType === ElementNames.ACTIVE) {
-    const groupObject = handleElement.value as Group
+    const groupObject = handleElement.value as Group;
     groupObject._objects.forEach(item => {
       if (SupportEffects.includes(item.type.toLowerCase())) {
-        const element = item as IText
-        element.set({effects: handleElement.value.effects})
-        element.renderEffects()
+        const element = item as IText;
+        element.set({ effects: handleElement.value.effects });
+        element.renderEffects();
       }
-    })
-  } 
-  else {
-    (handleElement.value as IText | Image).renderEffects()
+    });
+  } else {
+    (handleElement.value as IText | Image).renderEffects();
   }
-}
-
+};
 </script>
+
+<template>
+  <div class="canvas-design-panel">
+    <div>
+      <ElButton @click="handleReturn">
+        <b>
+          <IconLeft />
+          返回
+        </b>
+      </ElButton>
+    </div>
+    <ElRow></ElRow>
+    <ElRow class="row-info">
+      <ElCol :span="12"><b>填充+描边</b></ElCol>
+      <ElCol :span="12">
+        <ElRow class="info-handler">
+          <ElCol :span="6" class="handler-item" @click="addStroke">
+            <IconPlus />
+          </ElCol>
+        </ElRow>
+      </ElCol>
+    </ElRow>
+    <ElRow
+      v-for="(item, index) in handleElement.effects?.filter(ele => ele.type === 0)"
+      :key="index"
+      class="row-effect"
+    >
+      <ElRow>
+        <ElCol :span="12" class="effect-layer">
+          <IconHamburgerButton class="layer-icon" />
+          图层 {{ index }}
+        </ElCol>
+        <ElCol :span="12">
+          <ElRow class="effect-handler">
+            <ElCol :span="6" class="handler-item">
+              <IconCopy />
+            </ElCol>
+            <ElCol :span="6" class="handler-item">
+              <IconPreviewOpen v-if="item.visible" />
+              <IconPreviewClose v-else />
+            </ElCol>
+            <ElCol :span="6" class="handler-item" @click.stop="subEffect(item.id)">
+              <IconMinus />
+            </ElCol>
+          </ElRow>
+        </ElCol>
+      </ElRow>
+      <ElRow class="effect-style">
+        <ElCol :span="6">
+          <ElCheckbox v-model="item.isFill">填充</ElCheckbox>
+        </ElCol>
+        <ElCol :span="6">
+          <ElPopover trigger="click" placement="bottom" :width="265">
+            <template #reference>
+              <ColorButton :color="handleElement.fill || '#fff'" />
+            </template>
+            <ColorPicker :model-value="handleElement.fill" @update:modelValue="(color: string) => updateFill(color)" />
+          </ElPopover>
+        </ElCol>
+      </ElRow>
+      <ElRow class="effect-style">
+        <ElCol :span="6">
+          <ElCheckbox v-model="item.isStroke">描边</ElCheckbox>
+        </ElCol>
+        <ElCol :span="18">
+          <ElRow class="style-row">
+            <ElCol :span="8">
+              <ElInputNumber v-model="item.strokeWidth" controls-position="right" @change="updateStrokeWidth" />
+            </ElCol>
+            <ElCol :span="8">
+              <ElSelect v-model="item.strokeLineJoin" @change="updateElement">
+                <ElOption value="bevel" :label="$t('style.bevel')"></ElOption>
+                <ElOption value="round" :label="$t('style.round')"></ElOption>
+                <ElOption value="miter" :label="$t('style.miter')"></ElOption>
+              </ElSelect>
+            </ElCol>
+            <ElCol :span="8">
+              <ElPopover trigger="click" placement="bottom" :width="265">
+                <template #reference>
+                  <ColorButton :color="item.stroke || '#fff'" />
+                </template>
+                <ColorPicker
+                  :model-value="item.stroke"
+                  @update:modelValue="(color: string) => updateStroke(color, item.id)"
+                />
+              </ElPopover>
+            </ElCol>
+          </ElRow>
+        </ElCol>
+      </ElRow>
+      <ElRow class="effect-style">
+        <ElCol :span="6">
+          <ElCheckbox v-model="item.isSkew">斜切</ElCheckbox>
+        </ElCol>
+        <ElCol :span="18">
+          <ElRow class="style-row">
+            <ElCol :span="8">
+              <ElInput></ElInput>
+            </ElCol>
+            <ElCol :span="8">
+              <ElInput></ElInput>
+            </ElCol>
+          </ElRow>
+        </ElCol>
+      </ElRow>
+    </ElRow>
+    <ElRow class="row-info">
+      <ElCol :span="12"><b>投影</b></ElCol>
+      <ElCol :span="12">
+        <ElRow class="info-handler">
+          <ElCol :span="6" class="handler-item" @click="addShadow">
+            <IconPlus />
+          </ElCol>
+        </ElRow>
+      </ElCol>
+    </ElRow>
+    <ElRow
+      v-for="(item, index) in handleElement.effects?.filter(ele => ele.type === 1)"
+      :key="index"
+      class="row-effect"
+    >
+      <ElRow>
+        <ElCol :span="12" class="effect-layer">
+          <ElRow>
+            <ElCol :span="4">
+              <IconHamburgerButton class="layer-icon" />
+            </ElCol>
+            <ElCol :span="4">
+              <IconContrastViewCircle class="layer-icon icon-size" />
+            </ElCol>
+            <ElCol :span="16">基础投影</ElCol>
+          </ElRow>
+        </ElCol>
+        <ElCol :span="12">
+          <ElRow class="effect-handler">
+            <ElCol :span="6" class="handler-item">
+              <IconCopy />
+            </ElCol>
+            <ElCol :span="6" class="handler-item">
+              <IconPreviewOpen v-if="item.visible" />
+              <IconPreviewClose v-else />
+            </ElCol>
+            <ElCol :span="6" class="handler-item" @click.stop="subEffect(item.id)">
+              <IconMinus />
+            </ElCol>
+          </ElRow>
+        </ElCol>
+      </ElRow>
+    </ElRow>
+  </div>
+</template>
 
 <style lang="scss" scoped>
 .row-info {

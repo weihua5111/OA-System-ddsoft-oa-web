@@ -9,13 +9,9 @@
  */
 import { ref } from 'vue';
 import { NButton, NDrawer, NDrawerContent, NEmpty, NSpace, NTag, useMessage } from 'naive-ui';
-
 import FloatWidgetTable from './float-widget-table.vue';
 import FloatWidgetForm from './float-widget-form.vue';
-import {
-  saveConfig,
-  useFloatWidgetConfigList
-} from './float-widget-storage';
+import { saveConfig, useFloatWidgetConfigList } from './float-widget-storage';
 import type { FloatWidgetConfig } from './float-widget-types';
 
 interface Props {
@@ -71,18 +67,12 @@ function handleClose() {
     :on-mask-click="() => emit('update:visible', false)"
     @update:show="(val: boolean) => emit('update:visible', val)"
   >
-    <NDrawerContent
-      title="悬浮组件管理"
-      :native-scrollbar="false"
-      closable
-    >
+    <NDrawerContent title="悬浮组件管理" :native-scrollbar="false" closable>
       <template #header>
         <div class="drawer-header">
           <span class="drawer-title">悬浮组件管理</span>
           <NSpace size="small" align="center" style="margin-left: 12px">
-            <NTag size="small" :bordered="false" type="info">
-              共 {{ configList.length }} 条配置
-            </NTag>
+            <NTag size="small" :bordered="false" type="info">共 {{ configList.length }} 条配置</NTag>
             <NTag size="small" :bordered="false" type="success">
               启用中 {{ configList.filter(c => c.enabled).length }}
             </NTag>
@@ -113,11 +103,7 @@ function handleClose() {
       </template>
     </NDrawerContent>
 
-    <FloatWidgetForm
-      v-model:visible="formVisible"
-      :config="editingConfig"
-      @submit="onFormSubmit"
-    />
+    <FloatWidgetForm v-model:visible="formVisible" :config="editingConfig" @submit="onFormSubmit" />
   </NDrawer>
 </template>
 

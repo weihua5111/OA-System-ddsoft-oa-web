@@ -4,13 +4,13 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock API
 vi.mock('@/service/api/recruit', () => ({
   fetchRecruitOverview: vi.fn(),
-  fetchRecruitStats: vi.fn(),
+  fetchRecruitStats: vi.fn()
 }));
 
 // ==================== 测试数据 ====================
@@ -20,8 +20,8 @@ const mockRecruitOverview = {
     totalPositions: 10,
     activePositions: 5,
     totalApplicants: 100,
-    newThisWeek: 15,
-  },
+    newThisWeek: 15
+  }
 };
 
 const mockRecruitStats = {
@@ -29,8 +29,8 @@ const mockRecruitStats = {
   data: [
     { status: 'open', label: '招聘中', count: 5 },
     { status: 'closed', label: '已结束', count: 3 },
-    { status: 'paused', label: '暂停中', count: 2 },
-  ],
+    { status: 'paused', label: '暂停中', count: 2 }
+  ]
 };
 
 // ==================== 路由配置 ====================
@@ -39,8 +39,8 @@ const routes = [
   {
     path: '/recruit',
     name: 'recruit',
-    component: { template: '<div>Recruit</div>' },
-  },
+    component: { template: '<div>Recruit</div>' }
+  }
 ];
 
 // ==================== 测试用例 ====================
@@ -50,7 +50,7 @@ describe('招聘管理 - 页面加载测试', () => {
   beforeEach(() => {
     router = createRouter({
       history: createWebHistory(),
-      routes,
+      routes
     });
     vi.clearAllMocks();
   });
@@ -99,7 +99,7 @@ describe('招聘管理 - 状态管理测试', () => {
     const stats = {
       totalPositions: 0,
       activePositions: 0,
-      totalApplicants: 0,
+      totalApplicants: 0
     };
 
     stats.totalPositions = 10;
@@ -111,7 +111,7 @@ describe('招聘管理 - 导航测试', () => {
   it('应正确导航到招聘页面', async () => {
     const router = createRouter({
       history: createWebHistory(),
-      routes,
+      routes
     });
 
     await router.push({ name: 'recruit' });
@@ -125,7 +125,7 @@ describe('招聘管理 - 数据计算测试', () => {
   it('应正确计算招聘完成率', () => {
     const stats = {
       totalPositions: 10,
-      closedPositions: 3,
+      closedPositions: 3
     };
 
     const completionRate = (stats.closedPositions / stats.totalPositions) * 100;
@@ -135,7 +135,7 @@ describe('招聘管理 - 数据计算测试', () => {
   it('应正确计算本周新增占比', () => {
     const stats = {
       totalApplicants: 100,
-      newThisWeek: 15,
+      newThisWeek: 15
     };
 
     const newRatio = (stats.newThisWeek / stats.totalApplicants) * 100;
@@ -147,7 +147,7 @@ describe('招聘管理 - 快捷入口测试', () => {
   it('应正确定义快捷入口', () => {
     const quickEntries = [
       { key: 'posts', title: '岗位管理' },
-      { key: 'resumes', title: '简历管理' },
+      { key: 'resumes', title: '简历管理' }
     ];
 
     expect(quickEntries).toHaveLength(2);
@@ -161,7 +161,7 @@ describe('招聘管理 - 状态映射测试', () => {
         open: '招聘中',
         closed: '已结束',
         paused: '暂停中',
-        draft: '草稿',
+        draft: '草稿'
       };
       return map[status] || '未知';
     };

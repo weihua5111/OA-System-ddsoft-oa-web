@@ -1,34 +1,36 @@
-/**
- * 问卷预览弹窗组件
- * 功能：展示问卷详情和预览效果，支持填写和提交问卷
- * @author chenweihua
- * @description 参考j前端 previewModal.vue + preview.vue 实现
- */
+/** * 问卷预览弹窗组件 * 功能：展示问卷详情和预览效果，支持填写和提交问卷 * @author chenweihua * @description 参考j前端
+previewModal.vue + preview.vue 实现 */
 <script setup lang="ts">
 /**
  * 问卷预览弹窗
  * @description 用于预览问卷内容，支持查看问卷统计结果和提交答案
  */
-import { ref, reactive, computed, watch } from 'vue';
-import { NModal, NCard, NButton, NRadioGroup, NRadio, NCheckboxGroup, NCheckbox, NProgress, NSpace, NAvatar, NSpin, NResult } from 'naive-ui';
-
-import { fetchQuestionnaireDetail, fetchQuestionnaireSubmit, fetchQuestionnaireStatistics } from '@/service/api/community';
-import type { CommunityQuestionnaire, CommunityQuestionnaireSubmitDTO, CommunityQuestionnaireAnswerDTO } from '@/service/api/community/types';
+import { computed, reactive, ref, watch } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NModal,
+  NProgress,
+  NRadio,
+  NRadioGroup,
+  NResult,
+  NSpace,
+  NSpin
+} from 'naive-ui';
+import {
+  fetchQuestionnaireDetail,
+  fetchQuestionnaireStatistics,
+  fetchQuestionnaireSubmit
+} from '@/service/api/community';
+import type {
+  CommunityQuestionnaire,
+  CommunityQuestionnaireAnswerDTO,
+  CommunityQuestionnaireSubmitDTO
+} from '@/service/api/community/types';
 import { getLocale } from '@/utils/format';
-
-defineOptions({ name: 'CommunityQuestionnairePreviewModal' });
-
-/**
- * Props 定义
- */
-interface Props {
-  /** 问卷ID */
-  questionnaireId?: string | number;
-  /** 是否显示弹窗 */
-  show: boolean;
-  /** 是否为预览模式（不显示提交按钮） */
-  previewMode?: boolean;
-}
 
 const props = withDefaults(defineProps<Props>(), {
   show: false,
@@ -43,6 +45,20 @@ const emit = defineEmits<{
   (e: 'success'): void;
   (e: 'close'): void;
 }>();
+
+defineOptions({ name: 'CommunityQuestionnairePreviewModal' });
+
+/**
+ * Props 定义
+ */
+interface Props {
+  /** 问卷ID */
+  questionnaireId?: string | number;
+  /** 是否显示弹窗 */
+  show: boolean;
+  /** 是否为预览模式（不显示提交按钮） */
+  previewMode?: boolean;
+}
 
 /**
  * 响应式数据
@@ -83,21 +99,23 @@ interface RenderedQuestion {
  */
 const renderedQuestions = computed<RenderedQuestion[]>(() => {
   if (!questionnaireData.value?.questions) return [];
-  
+
   return questionnaireData.value.questions.map(q => {
     const options: QuestionOption[] = [];
-    
+
     // 处理选项内容
     if (q.options && q.options.length > 0) {
       q.options.forEach(opt => {
         options.push({
           id: opt.id,
           content: opt.optionContent || '',
-          percent: opt.selectCount ? Math.round((opt.selectCount / (questionnaireData.value?.submittedCount || 1)) * 100) : 0
+          percent: opt.selectCount
+            ? Math.round((opt.selectCount / (questionnaireData.value?.submittedCount || 1)) * 100)
+            : 0
         });
       });
     }
-    
+
     return {
       id: q.id,
       questionContent: q.questionContent,
@@ -135,7 +153,7 @@ function setCheckboxAnswer(questionId: string | number, values: (string | number
  */
 const canSubmit = computed(() => {
   if (!questionnaireData.value?.questions) return false;
-  
+
   return questionnaireData.value.questions.every(q => {
     if (!q.required) return true;
     const answer = userAnswers.value.get(q.id);
@@ -151,12 +169,12 @@ const canSubmit = computed(() => {
  */
 async function loadQuestionnaireDetail() {
   if (!props.questionnaireId) return;
-  
+
   loading.value = true;
   try {
     const data = await fetchQuestionnaireDetail(props.questionnaireId);
     questionnaireData.value = data;
-    
+
     // 初始化答案
     if (data.questions) {
       data.questions.forEach(q => {
@@ -180,7 +198,7 @@ async function loadQuestionnaireDetail() {
  */
 async function loadStatistics() {
   if (!props.questionnaireId) return;
-  
+
   try {
     const stats = await fetchQuestionnaireStatistics(props.questionnaireId);
     if (stats && questionnaireData.value?.questions) {
@@ -206,16 +224,16 @@ async function loadStatistics() {
  */
 async function submitAnswer() {
   if (!questionnaireData.value) return;
-  
+
   if (!canSubmit.value) {
     window.$message.warning('请完成所有必填题目');
     return;
   }
-  
+
   submitting.value = true;
   try {
     const answers: CommunityQuestionnaireAnswerDTO[] = [];
-    
+
     questionnaireData.value.questions?.forEach(q => {
       const answer = userAnswers.value.get(q.id);
       answers.push({
@@ -223,18 +241,18 @@ async function submitAnswer() {
         answerContent: Array.isArray(answer) ? answer.join(',') : String(answer ?? '')
       });
     });
-    
+
     const submitData: CommunityQuestionnaireSubmitDTO = {
       questionnaireId: questionnaireData.value.id,
       answers
     };
-    
+
     await fetchQuestionnaireSubmit(submitData);
-    
+
     showSuccess.value = true;
     emit('success');
     window.$message.success('提交成功');
-    
+
     // 延迟关闭弹窗
     setTimeout(() => {
       handleClose();
@@ -283,7 +301,7 @@ function getCheckboxLabelStyle(questionId: string | number, optionId: string | n
 function getOptionPercent(questionId: string | number, optionId: string | number | undefined): number {
   const question = renderedQuestions.value.find(q => q.id === questionId);
   if (!question) return 0;
-  
+
   const option = question.options.find(o => o.id === optionId);
   return option?.percent || 0;
 }
@@ -291,17 +309,20 @@ function getOptionPercent(questionId: string | number, optionId: string | number
 /**
  * 初始化数据
  */
-watch(() => props.show, (newVal) => {
-  if (newVal) {
-    showSuccess.value = false;
-    userAnswers.value.clear();
-    loadQuestionnaireDetail().then(() => {
-      if (!props.previewMode) {
-        loadStatistics();
-      }
-    });
+watch(
+  () => props.show,
+  newVal => {
+    if (newVal) {
+      showSuccess.value = false;
+      userAnswers.value.clear();
+      loadQuestionnaireDetail().then(() => {
+        if (!props.previewMode) {
+          loadStatistics();
+        }
+      });
+    }
   }
-});
+);
 
 /**
  * 格式化时间
@@ -313,31 +334,25 @@ function formatTime(time?: string) {
 </script>
 
 <template>
-  <n-modal
+  <NModal
     :show="show"
     :mask-closable="false"
     preset="card"
     :title="previewMode ? '问卷预览' : '问卷详情'"
-    style="width: 900px; max-width: 100%;"
+    style="width: 900px; max-width: 100%"
     :bordered="false"
     size="huge"
     :segmented="{ content: true, footer: 'soft' }"
-    @update:show="(val) => emit('update:show', val)"
+    @update:show="val => emit('update:show', val)"
   >
     <!-- 加载状态 -->
-    <n-spin :show="loading">
+    <NSpin :show="loading">
       <!-- 提交成功 -->
-      <n-result
-        v-if="showSuccess"
-        status="success"
-        title="提交成功"
-        description="感谢您的参与"
-        class="success-result"
-      >
+      <NResult v-if="showSuccess" status="success" title="提交成功" description="感谢您的参与" class="success-result">
         <template #footer>
-          <n-button @click="handleClose">关闭</n-button>
+          <NButton @click="handleClose">关闭</NButton>
         </template>
-      </n-result>
+      </NResult>
 
       <!-- 问卷内容 -->
       <div v-else-if="questionnaireData" class="preview-content">
@@ -352,15 +367,13 @@ function formatTime(time?: string) {
           <h1 class="questionnaire-title">{{ questionnaireData.title }}</h1>
           <div class="questionnaire-meta">
             <span class="meta-item">
-              <n-avatar :size="24" round />
+              <NAvatar :size="24" round />
               <span>{{ questionnaireData.createUser || '匿名用户' }}</span>
             </span>
             <span class="meta-item">
               {{ formatTime(questionnaireData.startTime) }} - {{ formatTime(questionnaireData.endTime) }}
             </span>
-            <span class="meta-item highlight">
-              已有 {{ questionnaireData.submittedCount || 0 }} 人参与
-            </span>
+            <span class="meta-item highlight">已有 {{ questionnaireData.submittedCount || 0 }} 人参与</span>
           </div>
         </div>
 
@@ -371,11 +384,7 @@ function formatTime(time?: string) {
 
         <!-- 题目列表 -->
         <div class="questions-list">
-          <div
-            v-for="(question, index) in renderedQuestions"
-            :key="question.id"
-            class="question-item"
-          >
+          <div v-for="(question, index) in renderedQuestions" :key="question.id" class="question-item">
             <div class="question-header">
               <span class="question-number">{{ index + 1 }}</span>
               <span class="question-content">{{ question.questionContent }}</span>
@@ -390,22 +399,22 @@ function formatTime(time?: string) {
                 class="option-item radio-option"
                 :style="getRadioLabelStyle(question.id, option.id)"
               >
-                <n-radio
+                <NRadio
                   :value="option.id"
                   :disabled="previewMode && questionnaireData.state !== 'published'"
-                  @update:checked="(val) => setRadioAnswer(question.id, val)"
+                  @update:checked="val => setRadioAnswer(question.id, val)"
                 >
                   <span class="option-content" v-html="option.content"></span>
-                </n-radio>
+                </NRadio>
                 <!-- 统计进度条 -->
-                <n-progress
+                <NProgress
                   v-if="option.percent !== undefined && option.percent > 0"
                   type="line"
                   :percentage="option.percent"
                   :show-indicator="false"
                   :height="4"
-                  :color="'#1890ff'"
-                  :rail-color="'#f0f0f0'"
+                  color="#1890ff"
+                  rail-color="#f0f0f0"
                   class="option-progress"
                 />
               </div>
@@ -419,22 +428,30 @@ function formatTime(time?: string) {
                 class="option-item checkbox-option"
                 :style="getCheckboxLabelStyle(question.id, option.id)"
               >
-                <n-checkbox
+                <NCheckbox
                   :value="option.id"
                   :disabled="previewMode && questionnaireData.state !== 'published'"
-                  @update:checked="(val) => setCheckboxAnswer(question.id, val ? [...(getUserAnswer(question.id) || []), option.id] : (getUserAnswer(question.id) || []).filter((v: any) => v !== option.id))"
+                  @update:checked="
+                    val =>
+                      setCheckboxAnswer(
+                        question.id,
+                        val
+                          ? [...(getUserAnswer(question.id) || []), option.id]
+                          : (getUserAnswer(question.id) || []).filter((v: any) => v !== option.id)
+                      )
+                  "
                 >
                   <span class="option-content" v-html="option.content"></span>
-                </n-checkbox>
+                </NCheckbox>
                 <!-- 统计进度条 -->
-                <n-progress
+                <NProgress
                   v-if="option.percent !== undefined && option.percent > 0"
                   type="line"
                   :percentage="option.percent"
                   :show-indicator="false"
                   :height="4"
-                  :color="'#52c41a'"
-                  :rail-color="'#f0f0f0'"
+                  color="#52c41a"
+                  rail-color="#f0f0f0"
                   class="option-progress"
                 />
               </div>
@@ -442,21 +459,21 @@ function formatTime(time?: string) {
 
             <!-- 文本题 -->
             <div v-else-if="question.questionType === 'textarea'" class="options-list">
-              <n-input
+              <NInput
                 type="textarea"
                 :rows="4"
-                :placeholder="'请输入您的回答'"
+                placeholder="请输入您的回答"
                 :disabled="previewMode && questionnaireData.state !== 'published'"
-                @update:value="(val) => userAnswers.set(question.id, val)"
+                @update:value="val => userAnswers.set(question.id, val)"
               />
             </div>
 
             <!-- 填空题 -->
             <div v-else-if="question.questionType === 'input'" class="options-list">
-              <n-input
-                :placeholder="'请输入您的回答'"
+              <NInput
+                placeholder="请输入您的回答"
                 :disabled="previewMode && questionnaireData.state !== 'published'"
-                @update:value="(val) => userAnswers.set(question.id, val)"
+                @update:value="val => userAnswers.set(question.id, val)"
               />
             </div>
           </div>
@@ -464,21 +481,16 @@ function formatTime(time?: string) {
 
         <!-- 底部操作 -->
         <div v-if="!previewMode && questionnaireData.state === 'published'" class="footer-actions">
-          <n-space justify="end">
-            <n-button @click="handleClose">取消</n-button>
-            <n-button
-              type="primary"
-              :loading="submitting"
-              :disabled="!canSubmit"
-              @click="submitAnswer"
-            >
+          <NSpace justify="end">
+            <NButton @click="handleClose">取消</NButton>
+            <NButton type="primary" :loading="submitting" :disabled="!canSubmit" @click="submitAnswer">
               提交问卷
-            </n-button>
-          </n-space>
+            </NButton>
+          </NSpace>
         </div>
       </div>
-    </n-spin>
-  </n-modal>
+    </NSpin>
+  </NModal>
 </template>
 
 <style scoped>
@@ -619,7 +631,13 @@ function formatTime(time?: string) {
   padding: 12px 16px;
   border: 1px solid var(--n-border-color);
   border-radius: 8px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .option-item:hover {

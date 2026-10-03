@@ -3,17 +3,24 @@
  * 首页待办事项展示组件
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/project', () => ({
-  fetchFlowStatistics: vi.fn(),
+  fetchFlowStatistics: vi.fn()
 }));
 
 const mockStatData = [
   { key: 1, title: '待办', value: 5, color: '#f47c02', icon: 'ant-design:bars-outlined', path: '/workflow/task?key=1' },
-  { key: 2, title: '已办', value: 10, color: '#00bf2a', icon: 'ant-design:check-circle-outlined', path: '/workflow/task?key=2' },
-  { key: 4, title: '待阅', value: 3, color: '#ff685e', icon: 'ant-design:copy-outlined', path: '/workflow/task?key=4' },
+  {
+    key: 2,
+    title: '已办',
+    value: 10,
+    color: '#00bf2a',
+    icon: 'ant-design:check-circle-outlined',
+    path: '/workflow/task?key=2'
+  },
+  { key: 4, title: '待阅', value: 3, color: '#ff685e', icon: 'ant-design:copy-outlined', path: '/workflow/task?key=4' }
 ];
 
 describe('待办面板 - 数据展示', () => {
@@ -111,7 +118,7 @@ describe('待办面板 - 加载状态', () => {
     const initialData = [
       { key: 1, title: '待办', value: 0 },
       { key: 2, title: '已办', value: 0 },
-      { key: 4, title: '待阅', value: 0 },
+      { key: 4, title: '待阅', value: 0 }
     ];
     const total = initialData.reduce((sum, item) => sum + item.value, 0);
     expect(total).toBe(0);

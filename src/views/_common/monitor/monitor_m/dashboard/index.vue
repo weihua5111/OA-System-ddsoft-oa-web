@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 系统监控面板主页 - Monitor Dashboard
  *
@@ -16,50 +16,72 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + ECharts
  */
-import { defineOptions, computed } from 'vue';
-import { ref, reactive, onMounted, onUnmounted, h } from 'vue';
-import { NCard, NGrid, NGi, NStatistic, NProgress, NTag, NButton, NSpace, NSpin, NAlert, NDataTable, NModal, NRadioGroup, NRadioButton, NSwitch, NDropdown, NDescriptions, NDescriptionsItem, useMessage, useDialog } from 'naive-ui';
-import type { DataTableColumns, DropdownOption } from 'naive-ui';
-
-
-;;;
-import type { EChartsOption, TooltipComponentFormatterCallbackParameters, AxisPointerComponentFormatterCallbackParameters } from 'echarts';
+import { computed, defineOptions } from 'vue';
+import { h, onMounted, onUnmounted, reactive, ref } from 'vue';
 import {
-  RefreshOutline,
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NDescriptions,
+  NDescriptionsItem,
+  NDropdown,
+  NGi,
+  NGrid,
+  NModal,
+  NProgress,
+  NRadioButton,
+  NRadioGroup,
+  NSpace,
+  NSpin,
+  NStatistic,
+  NSwitch,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, DropdownOption } from 'naive-ui';
+import type {
+  AxisPointerComponentFormatterCallbackParameters,
+  EChartsOption,
+  TooltipComponentFormatterCallbackParameters
+} from 'echarts';
+import {
+  AlertCircleOutline,
+  CellularOutline,
   ChevronDownOutline,
   CloudDownloadOutline,
-  ServerOutline,
-  AlertCircleOutline,
-  TimerOutline,
   HardwareChipOutline,
-  CellularOutline
-} from '@vicons/ionicons5';;;
-import {
-  fetchMonitorDashboard,
-  fetchSystemStatus,
-  fetchJvmMemory,
-  fetchConnectionPool,
-  fetchApiResponseTimes,
-  fetchHealthStatus,
-  fetchScheduledTasks,
-  fetchRedisInfo,
-  fetchCleanupThreads,
-  type ProjectType,
-  type SystemStatus,
-  type JvmMemory,
-  type ConnectionPool,
-  type ApiResponseTime,
-  type HealthStatus,
-  type ScheduledTask
-} from '@/service/api/monitor';
+  RefreshOutline,
+  ServerOutline,
+  TimerOutline
+} from '@vicons/ionicons5';
 import * as echarts from 'echarts';
+import {
+  type ApiResponseTime,
+  type ConnectionPool,
+  type HealthStatus,
+  type JvmMemory,
+  type ProjectType,
+  type ScheduledTask,
+  type SystemStatus,
+  fetchApiResponseTimes,
+  fetchCleanupThreads,
+  fetchConnectionPool,
+  fetchHealthStatus,
+  fetchJvmMemory,
+  fetchMonitorDashboard,
+  fetchRedisInfo,
+  fetchScheduledTasks,
+  fetchSystemStatus
+} from '@/service/api/monitor';
 
 // 新增：导入组件
+import type { AlertConfig } from '@/service/api/monitor/alert';
 import WebSocketMonitor from '../components/WebSocketMonitor.vue';
 import LogViewer from '../components/LogViewer.vue';
 import AlertPanel from '../components/AlertPanel.vue';
 import MemoryDetailModal from '../components/MemoryDetailModal.vue';
-import type { AlertConfig } from '@/service/api/monitor/alert';
 
 defineOptions({ name: 'MonitorDashboard' });
 
@@ -119,7 +141,7 @@ const taskColumns: DataTableColumns<ScheduledTask> = [
     title: '状态',
     key: 'status',
     width: 100,
-    render: (row) => {
+    render: row => {
       const statusMap: Record<string, { type: 'success' | 'warning' | 'error'; text: string }> = {
         RUNNING: { type: 'success', text: '运行中' },
         PAUSED: { type: 'warning', text: '暂停' },
@@ -242,7 +264,7 @@ async function loadDashboardData() {
   }
 }
 
-/** 使用模拟数据（API不可用时）*/
+/** 使用模拟数据（API不可用时） */
 function useMockData() {
   systemStatus.value = {
     threadCount: 142,
@@ -602,13 +624,13 @@ async function handleCleanupThreads() {
   });
 }
 
-/** 格式化字节为可读字符串*/
+/** 格式化字节为可读字符串 */
 function formatBytes(bytes: number | string): string {
   if (typeof bytes === 'string') return bytes;
-  if (bytes < 1024) return bytes + ' B';
-  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + ' KB';
-  if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
-  return (bytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
 
 /** 查看内存详情 */
@@ -655,11 +677,7 @@ onUnmounted(() => {
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-4">
             <span class="text-lg font-medium">系统监控面板</span>
-            <NRadioGroup
-              :value="currentProject"
-              size="small"
-              @update:value="handleProjectChange"
-            >
+            <NRadioGroup :value="currentProject" size="small" @update:value="handleProjectChange">
               <NRadioButton value="srjeeping">OA主系统</NRadioButton>
               <NRadioButton value="flowsvc">流程服务</NRadioButton>
             </NRadioGroup>
@@ -675,10 +693,7 @@ onUnmounted(() => {
               </template>
               {{ autoRefresh ? '自动刷新中' : '已暂停' }}
             </NButton>
-            <NDropdown
-              :options="alertMenuOptions"
-              @select="handleAlertMenuSelect"
-            >
+            <NDropdown :options="alertMenuOptions" @select="handleAlertMenuSelect">
               <NButton size="small">
                 <template #icon>
                   <NIcon aria-hidden="true"><AlertCircleOutline /></NIcon>
@@ -727,7 +742,11 @@ onUnmounted(() => {
                 <CloseCircleOutline v-else />
               </NIcon>
               <span>系统{{ healthStatusText }}</span>
-              <NTag v-if="healthStatus.score" :type="healthStatus.score >= 80 ? 'success' : healthStatus.score >= 60 ? 'warning' : 'error'" size="small">
+              <NTag
+                v-if="healthStatus.score"
+                :type="healthStatus.score >= 80 ? 'success' : healthStatus.score >= 60 ? 'warning' : 'error'"
+                size="small"
+              >
                 健康得分: {{ healthStatus.score }}
               </NTag>
             </div>
@@ -765,7 +784,7 @@ onUnmounted(() => {
             <NCard size="small" hoverable class="clickable-card" @click="handleViewMemoryDetail">
               <div class="flex items-center justify-between">
                 <div>
-                  <div class="text-gray-500 text-sm">JVM内存</div>
+                  <div class="text-sm text-gray-500">JVM内存</div>
                   <div class="text-lg font-medium">
                     {{ systemStatus.memoryUsed || 0 }} MB
                     <span class="text-xs text-gray-500">/ {{ systemStatus.memoryMax || 0 }} MB</span>
@@ -781,9 +800,7 @@ onUnmounted(() => {
                 :height="6"
                 class="mt-2"
               />
-              <div class="text-xs text-center mt-1" style="color: #1890ff; cursor: pointer;">
-                点击查看详情
-              </div>
+              <div class="mt-1 text-center text-xs" style="color: #1890ff; cursor: pointer">点击查看详情</div>
             </NCard>
           </NGi>
 
@@ -806,7 +823,7 @@ onUnmounted(() => {
             <NCard size="small" hoverable>
               <div class="flex items-center justify-between">
                 <div>
-                  <div class="text-gray-500 text-sm">磁盘使用</div>
+                  <div class="text-sm text-gray-500">磁盘使用</div>
                   <div class="text-lg font-medium">
                     {{ systemStatus.diskUsed || 0 }} GB
                     <span class="text-xs text-gray-500">/ {{ systemStatus.diskTotal || 0 }} GB</span>
@@ -843,7 +860,7 @@ onUnmounted(() => {
                   </NTag>
                 </NSpace>
               </template>
-              <div ref="memoryChartRef" style="width: 100%; height: 280px;"></div>
+              <div ref="memoryChartRef" style="width: 100%; height: 280px"></div>
             </NCard>
           </NGi>
 
@@ -852,18 +869,14 @@ onUnmounted(() => {
             <NCard title="数据库连接池" size="small">
               <template #header-extra>
                 <NSpace :size="12">
-                  <NTag type="primary" size="small">
-                    活跃: {{ connectionPool.activeCount || 0 }}
-                  </NTag>
-                  <NTag type="success" size="small">
-                    空闲: {{ connectionPool.idleCount || 0 }}
-                  </NTag>
+                  <NTag type="primary" size="small">活跃: {{ connectionPool.activeCount || 0 }}</NTag>
+                  <NTag type="success" size="small">空闲: {{ connectionPool.idleCount || 0 }}</NTag>
                   <NTag type="info" size="small">
                     {{ connectionPool.type || 'Druid' }}
                   </NTag>
                 </NSpace>
               </template>
-              <div ref="connectionPoolChartRef" style="width: 100%; height: 280px;"></div>
+              <div ref="connectionPoolChartRef" style="width: 100%; height: 280px"></div>
             </NCard>
           </NGi>
         </NGrid>
@@ -876,7 +889,7 @@ onUnmounted(() => {
               <template #header-extra>
                 <NTag type="info" size="small">单位: ms</NTag>
               </template>
-              <div ref="apiResponseChartRef" style="width: 100%; height: 280px;"></div>
+              <div ref="apiResponseChartRef" style="width: 100%; height: 280px"></div>
             </NCard>
           </NGi>
 
@@ -884,9 +897,7 @@ onUnmounted(() => {
           <NGi>
             <NCard title="定时任务" size="small">
               <template #header-extra>
-                <NTag type="success" size="small">
-                  运行中: {{ runningTaskCount }}
-                </NTag>
+                <NTag type="success" size="small">运行中: {{ runningTaskCount }}</NTag>
               </template>
               <NDataTable
                 :columns="taskColumns"
@@ -922,7 +933,7 @@ onUnmounted(() => {
 
               <NDivider />
 
-              <div class="text-sm font-medium mb-2">Redis缓存</div>
+              <div class="mb-2 text-sm font-medium">Redis缓存</div>
               <NDescriptions :column="1" size="small" label-placement="left">
                 <NDescriptionsItem label="版本">
                   {{ redisInfo.redis_version || '-' }}
@@ -962,26 +973,16 @@ onUnmounted(() => {
     />
 
     <!-- 日志查看窗口 -->
-    <NModal
-      v-model:show="logViewerVisible"
-      preset="dialog"
-      title="日志文件查看"
-      style="width: 900px"
-    >
+    <NModal v-model:show="logViewerVisible" preset="dialog" title="日志文件查看" style="width: 900px">
       <LogViewer :current-project="currentProject" />
     </NModal>
 
     <!-- 告警管理面板窗口 -->
-    <NModal
-      v-model:show="alertPanelVisible"
-      preset="dialog"
-      title="告警管理"
-      style="width: 800px"
-    >
+    <NModal v-model:show="alertPanelVisible" preset="dialog" title="告警管理" style="width: 800px">
       <AlertPanel
         :current-project="currentProject"
         @refresh="handleRefresh"
-        @config-change="(config) => alertConfig = config"
+        @config-change="config => (alertConfig = config)"
       />
     </NModal>
   </div>
@@ -1056,7 +1057,13 @@ onUnmounted(() => {
 
 .clickable-card {
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .clickable-card:hover {

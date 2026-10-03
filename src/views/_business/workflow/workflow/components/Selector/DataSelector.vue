@@ -31,20 +31,14 @@
  * @see 旧前端 tr/src/views/flow/DataSelector.vue
  * @see detail.vue onDataSelectorOk() 回调处理
  */
-import { ref, computed, watch } from 'vue';
-import { NModal, NSpin, NInput, NButton, NSpace, NEmpty, NAlert, NDataTable, useMessage } from 'naive-ui';
+import { computed, ref, watch } from 'vue';
+import { NAlert, NButton, NDataTable, NEmpty, NInput, NModal, NSpace, NSpin, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
 import { Icon } from '@iconify/vue';
 import { fetchMeetingList } from '@/service/api/project';
 import { fetchNoticeList } from '@/service/api/notification';
-import { fetchProjectList, fetchTaskList } from '@/service/api/oa';
-import { fetchContractList } from '@/service/api/oa';
+import { fetchContractList, fetchProjectList, fetchTaskList } from '@/service/api/oa';
 import { fetchEmployeePage } from '@/service/api/modules/personnel';
-
-defineOptions({ name: 'DataSelector' });
 
 const props = defineProps<{
   visible: boolean;
@@ -65,6 +59,8 @@ const emit = defineEmits<{
   ok: [data: SelectedData];
   cancel: [];
 }>();
+
+defineOptions({ name: 'DataSelector' });
 
 // ============================================================
 // 类型定义
@@ -102,21 +98,24 @@ interface SelectedData {
  * 每个模块定义其搜索 API 和显示逻辑。
  * 可按需扩展新的业务模块。
  */
-const MODULE_REGISTRY: Record<string, {
-  moduleName: string;
-  icon: string;
-  placeholder: string;
-  /** 搜索函数 */
-  search: (params: { keyword?: string; page?: number; pageSize?: number }) => Promise<{
-    list: SearchResultItem[];
-    total?: number;
-    totalCount?: number;
-  }>;
-  /** 从搜索结果中提取记录 ID */
-  getId: (item: SearchResultItem) => string;
-  /** 从搜索结果中提取显示名称 */
-  getLabel: (item: SearchResultItem) => string;
-}> = {
+const MODULE_REGISTRY: Record<
+  string,
+  {
+    moduleName: string;
+    icon: string;
+    placeholder: string;
+    /** 搜索函数 */
+    search: (params: { keyword?: string; page?: number; pageSize?: number }) => Promise<{
+      list: SearchResultItem[];
+      total?: number;
+      totalCount?: number;
+    }>;
+    /** 从搜索结果中提取记录 ID */
+    getId: (item: SearchResultItem) => string;
+    /** 从搜索结果中提取显示名称 */
+    getLabel: (item: SearchResultItem) => string;
+  }
+> = {
   /**
    * 会议管理
    * 后端：OaMeetingController - GET /oa/meeting/page
@@ -125,7 +124,7 @@ const MODULE_REGISTRY: Record<string, {
     moduleName: '会议',
     icon: 'mdi:calendar-clock',
     placeholder: '搜索会议主题...',
-    search: async (params) => {
+    search: async params => {
       const res = await fetchMeetingList({
         title: params.keyword,
         pageNum: params.page || 1,
@@ -136,8 +135,8 @@ const MODULE_REGISTRY: Record<string, {
         totalCount: res?.data?.total || res?.data?.totalCount
       };
     },
-    getId: (item) => String(item.id ?? ''),
-    getLabel: (item) => item.title || item.name || `会议 #${item.id}`
+    getId: item => String(item.id ?? ''),
+    getLabel: item => item.title || item.name || `会议 #${item.id}`
   },
 
   /**
@@ -148,7 +147,7 @@ const MODULE_REGISTRY: Record<string, {
     moduleName: '公告',
     icon: 'mdi:bullhorn',
     placeholder: '搜索公告标题...',
-    search: async (params) => {
+    search: async params => {
       const res = await fetchNoticeList({
         noticeTitle: params.keyword,
         pageNum: params.page || 1,
@@ -159,8 +158,8 @@ const MODULE_REGISTRY: Record<string, {
         totalCount: res?.data?.total || res?.data?.totalCount
       };
     },
-    getId: (item) => String(item.noticeId ?? item.id ?? ''),
-    getLabel: (item) => item.noticeTitle || item.title || `公告 #${item.id}`
+    getId: item => String(item.noticeId ?? item.id ?? ''),
+    getLabel: item => item.noticeTitle || item.title || `公告 #${item.id}`
   },
 
   /**
@@ -171,7 +170,7 @@ const MODULE_REGISTRY: Record<string, {
     moduleName: '项目',
     icon: 'mdi:folder-project',
     placeholder: '搜索项目名称...',
-    search: async (params) => {
+    search: async params => {
       const res = await fetchProjectList({
         projectName: params.keyword,
         pageNum: params.page || 1,
@@ -182,8 +181,8 @@ const MODULE_REGISTRY: Record<string, {
         totalCount: res?.data?.total || res?.data?.totalCount
       };
     },
-    getId: (item) => String(item.projectId ?? item.id ?? ''),
-    getLabel: (item) => item.projectName || item.name || `项目 #${item.id}`
+    getId: item => String(item.projectId ?? item.id ?? ''),
+    getLabel: item => item.projectName || item.name || `项目 #${item.id}`
   },
 
   /**
@@ -194,7 +193,7 @@ const MODULE_REGISTRY: Record<string, {
     moduleName: '任务',
     icon: 'mdi:checkbox-marked-auto-outline',
     placeholder: '搜索任务名称...',
-    search: async (params) => {
+    search: async params => {
       const res = await fetchTaskList({
         taskName: params.keyword,
         pageNum: params.page || 1,
@@ -205,8 +204,8 @@ const MODULE_REGISTRY: Record<string, {
         totalCount: res?.data?.total || res?.data?.totalCount
       };
     },
-    getId: (item) => String(item.taskId ?? item.id ?? ''),
-    getLabel: (item) => item.taskName || item.name || `任务 #${item.id}`
+    getId: item => String(item.taskId ?? item.id ?? ''),
+    getLabel: item => item.taskName || item.name || `任务 #${item.id}`
   },
 
   /**
@@ -217,7 +216,7 @@ const MODULE_REGISTRY: Record<string, {
     moduleName: '合同',
     icon: 'mdi:file-document',
     placeholder: '搜索合同名称...',
-    search: async (params) => {
+    search: async params => {
       const res = await fetchContractList({
         contractName: params.keyword,
         pageNum: params.page || 1,
@@ -228,8 +227,8 @@ const MODULE_REGISTRY: Record<string, {
         totalCount: res?.data?.total || res?.data?.totalCount
       };
     },
-    getId: (item) => String(item.contractId ?? item.id ?? ''),
-    getLabel: (item) => item.contractName || item.name || `合同 #${item.id}`
+    getId: item => String(item.contractId ?? item.id ?? ''),
+    getLabel: item => item.contractName || item.name || `合同 #${item.id}`
   },
 
   /**
@@ -240,7 +239,7 @@ const MODULE_REGISTRY: Record<string, {
     moduleName: '人员',
     icon: 'mdi:account-supervisor',
     placeholder: '搜索人员姓名...',
-    search: async (params) => {
+    search: async params => {
       const res = await fetchEmployeePage({
         name: params.keyword,
         pageNum: params.page || 1,
@@ -251,8 +250,8 @@ const MODULE_REGISTRY: Record<string, {
         totalCount: res?.data?.total || res?.data?.totalCount
       };
     },
-    getId: (item) => String(item.id ?? ''),
-    getLabel: (item) => item.name || item.employeeName || `人员 #${item.id}`
+    getId: item => String(item.id ?? ''),
+    getLabel: item => item.name || item.employeeName || `人员 #${item.id}`
   }
 };
 
@@ -347,7 +346,7 @@ async function loadData() {
     totalCount.value = result.totalCount || result.total || dataList.value.length;
   } catch (e: any) {
     console.error('[DataSelector] 加载数据失败:', e);
-    message.error('加载数据失败：' + (e?.message || '未知错误'));
+    message.error(`加载数据失败：${e?.message || '未知错误'}`);
     dataList.value = [];
   } finally {
     loading.value = false;
@@ -408,9 +407,7 @@ async function handleConfirm() {
   confirmLoading.value = true;
   try {
     const cfg = currentModuleConfig.value!;
-    const selectedItem = dataList.value.find(
-      (item) => String(cfg.getId(item)) === String(selectedRowKeys.value[0])
-    );
+    const selectedItem = dataList.value.find(item => String(cfg.getId(item)) === String(selectedRowKeys.value[0]));
     if (!selectedItem) {
       message.error('未找到选中的记录');
       return;
@@ -472,17 +469,20 @@ watch(selectedModule, () => {
 });
 
 /** 弹窗打开时回显已选数据 */
-watch(() => props.visible, (v) => {
-  if (v) {
-    selectedModule.value = props.defaultModule || '';
-    selectedRowKeys.value = props.defaultId ? [props.defaultId] : [];
-    searchKeyword.value = '';
-    currentPage.value = 1;
-    if (selectedModule.value) {
-      loadData();
+watch(
+  () => props.visible,
+  v => {
+    if (v) {
+      selectedModule.value = props.defaultModule || '';
+      selectedRowKeys.value = props.defaultId ? [props.defaultId] : [];
+      searchKeyword.value = '';
+      currentPage.value = 1;
+      if (selectedModule.value) {
+        loadData();
+      }
     }
   }
-});
+);
 </script>
 
 <template>
@@ -490,7 +490,7 @@ watch(() => props.visible, (v) => {
     :show="props.visible"
     preset="card"
     title="选择关联数据"
-    style="width: 800px; max-width: 90vw;"
+    style="width: 800px; max-width: 90vw"
     @update:show="(v: boolean) => emit('update:visible', v)"
   >
     <div class="data-selector-wrap">
@@ -503,11 +503,16 @@ watch(() => props.visible, (v) => {
             :key="mod.moduleCode"
             class="module-item"
             :class="{ active: selectedModule === mod.moduleCode }"
+            role="button"
+            tabindex="0"
             @click="selectedModule = mod.moduleCode"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <Icon
               :icon="MODULE_REGISTRY[mod.moduleCode]?.icon || 'mdi:database'"
-              class="module-icon" aria-hidden="true"
+              class="module-icon"
+              aria-hidden="true"
             />
             <span class="module-name">{{ mod.moduleName }}</span>
           </div>
@@ -517,11 +522,7 @@ watch(() => props.visible, (v) => {
       <!-- 右侧：数据列表 -->
       <div class="data-list">
         <!-- 未选模块时的提示 -->
-        <NEmpty
-          v-if="!selectedModule"
-          description="请从左侧选择业务模块"
-          style="margin-top: 80px"
-        />
+        <NEmpty v-if="!selectedModule" description="请从左侧选择业务模块" style="margin-top: 80px" />
 
         <template v-else>
           <!-- 搜索栏 -->
@@ -540,21 +541,24 @@ watch(() => props.visible, (v) => {
             <NDataTable
               :columns="columns"
               :data="dataList"
-              :row-key="(row: SearchResultItem) => currentModuleConfig ? currentModuleConfig.getId(row) : String(row.id)"
-              :row-props="(row: SearchResultItem) => ({
-                style: 'cursor: pointer',
-                onClick: () => {
-                  const id = currentModuleConfig ? currentModuleConfig.getId(row) : String(row.id);
-                  const exists = selectedRowKeys.includes(id);
-                  if (exists) {
-                    selectedRowKeys = selectedRowKeys.filter(k => k !== id);
-                  } else {
-                    selectedRowKeys = [id];
+              :row-key="
+                (row: SearchResultItem) => (currentModuleConfig ? currentModuleConfig.getId(row) : String(row.id))
+              "
+              :row-props="
+                (row: SearchResultItem) => ({
+                  style: 'cursor: pointer',
+                  onClick: () => {
+                    const id = currentModuleConfig ? currentModuleConfig.getId(row) : String(row.id);
+                    const exists = selectedRowKeys.includes(id);
+                    if (exists) {
+                      selectedRowKeys = selectedRowKeys.filter(k => k !== id);
+                    } else {
+                      selectedRowKeys = [id];
+                    }
                   }
-                }
-              })"
+                })
+              "
               :selected-row-keys="selectedRowKeys"
-              @update:selected-row-keys="handleRowKeysChange"
               :pagination="{
                 page: currentPage,
                 pageSize: pageSize,
@@ -565,25 +569,24 @@ watch(() => props.visible, (v) => {
                   if (ps !== pageSize) handlePageSizeChange(ps);
                 }
               }"
-              :row-class-name="(_row: SearchResultItem, index: number) => {
-                const id = currentModuleConfig ? currentModuleConfig.getId(_row) : String(_row.id);
-                return selectedRowKeys.includes(id) ? 'selected-row' : '';
-              }"
+              :row-class-name="
+                (_row: SearchResultItem, index: number) => {
+                  const id = currentModuleConfig ? currentModuleConfig.getId(_row) : String(_row.id);
+                  return selectedRowKeys.includes(id) ? 'selected-row' : '';
+                }
+              "
+              @update:selected-row-keys="handleRowKeysChange"
             >
               <!-- 自定义 name 列渲染 -->
               <template #name="{ row }">
                 <span class="record-name">
-                  {{ currentModuleConfig ? currentModuleConfig.getLabel(row) : (row.name || row.title || `#${row.id}`) }}
+                  {{ currentModuleConfig ? currentModuleConfig.getLabel(row) : row.name || row.title || `#${row.id}` }}
                 </span>
               </template>
             </NDataTable>
 
             <!-- 无数据提示 -->
-            <NEmpty
-              v-if="!loading && dataList.length === 0"
-              description="暂无数据"
-              style="margin: 40px 0"
-            />
+            <NEmpty v-if="!loading && dataList.length === 0" description="暂无数据" style="margin: 40px 0" />
 
             <!-- API 错误提示 -->
             <NAlert
@@ -592,8 +595,7 @@ watch(() => props.visible, (v) => {
               style="margin-top: 12px"
               show-icon
             >
-              该模块暂无可用数据，或后端接口尚未对接。
-              如需接入新模块，请联系管理员配置。
+              该模块暂无可用数据，或后端接口尚未对接。 如需接入新模块，请联系管理员配置。
             </NAlert>
           </NSpin>
         </template>

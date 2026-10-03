@@ -1,9 +1,3 @@
-<template>
-  <span class="file-type-icon" :class="`file-${fileType || 'x'}`">
-    <span class="file-text">{{ typeLabel }}</span>
-  </span>
-</template>
-
 <script setup lang="ts">
 import { computed } from 'vue';
 
@@ -20,6 +14,12 @@ const typeLabel = computed(() => {
 });
 </script>
 
+<template>
+  <span class="file-type-icon" :class="`file-${fileType || 'x'}`">
+    <span class="file-text">{{ typeLabel }}</span>
+  </span>
+</template>
+
 <style scoped>
 .file-type-icon {
   display: inline-flex;
@@ -33,8 +33,16 @@ const typeLabel = computed(() => {
   color: #fff;
 }
 
-.file-w { background: #4e80fd; }
-.file-p { background: #4caf50; }
-.file-x { background: #ff9800; }
-.file-f { background: #999; }
+.file-w {
+  background: #4e80fd;
+}
+.file-p {
+  background: #4caf50;
+}
+.file-x {
+  background: #ff9800;
+}
+.file-f {
+  background: #999;
+}
 </style>

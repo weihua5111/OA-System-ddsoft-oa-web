@@ -5,32 +5,51 @@
  * @date 2026-04-22
  */
 import { defineOptions } from 'vue';
-import { ref, onMounted, computed, h } from 'vue';
-import { NCard, NButton, NDataTable, NIcon, NSpace, NTag, NInput, NSelect, NDatePicker, NDrawer, NDrawerContent, NEmpty, NProgress, NStatistic, NGrid, NGridItem, NDivider, NScrollbar, NTooltip, NModal, NAlert, NForm, NFormItem, NInputNumber, useMessage, useDialog } from 'naive-ui';
+import { computed, h, onMounted, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDivider,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGrid,
+  NGridItem,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NProgress,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NStatistic,
+  NTag,
+  NTooltip,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
-
-
 import { getLocale } from '@/utils/format';
+import { deleteContract, fetchContractDetail, fetchContractList, fetchContractStatistics, saveContract } from './api';
 import {
-  fetchContractList,
-  fetchContractDetail,
-  fetchContractStatistics,
-  saveContract,
-  deleteContract
-} from './api';
-import {
-  CrmContractStatusLabels,
-  CrmContractStatusColors,
-  CrmPaymentCycleLabels,
-  CrmContractStatusOptions,
-  CrmPaymentCycleOptions,
-  CrmPaymentPlanStatusLabels,
-  CrmPaymentPlanStatusColors,
   type CrmContract,
   type CrmContractQuery,
-  type CrmContractStatistics,
   type CrmContractSaveParams,
-  type CrmPaymentPlan
+  type CrmContractStatistics,
+  CrmContractStatusColors,
+  CrmContractStatusLabels,
+  CrmContractStatusOptions,
+  CrmPaymentCycleLabels,
+  CrmPaymentCycleOptions,
+  type CrmPaymentPlan,
+  CrmPaymentPlanStatusColors,
+  CrmPaymentPlanStatusLabels
 } from './types';
 
 defineOptions({ name: 'CrmContract' });
@@ -104,10 +123,14 @@ const columns: DataTableColumns<CrmContract> = [
     fixed: 'left',
     ellipsis: { tooltip: true },
     render(row) {
-      return h('a', {
-        class: 'text-blue-500 cursor-pointer hover:underline',
-        onClick: () => openDetail(row.id)
-      }, row.contractNo);
+      return h(
+        'a',
+        {
+          class: 'text-blue-500 cursor-pointer hover:underline',
+          onClick: () => openDetail(row.id)
+        },
+        row.contractNo
+      );
     }
   },
   {
@@ -147,9 +170,13 @@ const columns: DataTableColumns<CrmContract> = [
     sorter: (a, b) => new Date(a.expireDate).getTime() - new Date(b.expireDate).getTime(),
     render(row) {
       const isExpired = new Date(row.expireDate) < new Date();
-      return h('span', {
-        class: isExpired ? 'text-red-500' : ''
-      }, row.expireDate?.substring(0, 10) || '-');
+      return h(
+        'span',
+        {
+          class: isExpired ? 'text-red-500' : ''
+        },
+        row.expireDate?.substring(0, 10) || '-'
+      );
     }
   },
   {
@@ -158,12 +185,16 @@ const columns: DataTableColumns<CrmContract> = [
     width: 100,
     render(row) {
       const color = CrmContractStatusColors[row.contractStatus];
-      return h(NTag, {
-        type: 'info',
-        bordered: false,
-        size: 'small',
-        style: { backgroundColor: color + '15', color: color }
-      }, { default: () => CrmContractStatusLabels[row.contractStatus] });
+      return h(
+        NTag,
+        {
+          type: 'info',
+          bordered: false,
+          size: 'small',
+          style: { backgroundColor: `${color}15`, color }
+        },
+        { default: () => CrmContractStatusLabels[row.contractStatus] }
+      );
     }
   },
   {
@@ -181,7 +212,11 @@ const columns: DataTableColumns<CrmContract> = [
     width: 120,
     sorter: (a, b) => a.unreceivedAmount - b.unreceivedAmount,
     render(row) {
-      return h('span', { class: row.unreceivedAmount > 0 ? 'text-orange-500' : 'text-gray-400' }, formatCurrency(row.unreceivedAmount));
+      return h(
+        'span',
+        { class: row.unreceivedAmount > 0 ? 'text-orange-500' : 'text-gray-400' },
+        formatCurrency(row.unreceivedAmount)
+      );
     }
   },
   {
@@ -215,8 +250,16 @@ const columns: DataTableColumns<CrmContract> = [
     fixed: 'right',
     render(row) {
       return h(NSpace, { size: 'small' }, () => [
-        h(NButton, { size: 'small', type: 'primary', ghost: true, onClick: () => openDetail(row.id) }, { default: () => '查看' }),
-        h(NButton, { size: 'small', type: 'warning', ghost: true, onClick: () => handleEdit(row) }, { default: () => '编辑' })
+        h(
+          NButton,
+          { size: 'small', type: 'primary', ghost: true, onClick: () => openDetail(row.id) },
+          { default: () => '查看' }
+        ),
+        h(
+          NButton,
+          { size: 'small', type: 'warning', ghost: true, onClick: () => handleEdit(row) },
+          { default: () => '编辑' }
+        )
       ]);
     }
   }
@@ -246,7 +289,9 @@ async function loadData() {
       pageSize: pagination.value.pageSize as number,
       keyword: searchKeyword.value || undefined,
       contractStatus: filterStatus.value as any,
-      signedDateStart: filterDateRange.value ? new Date(filterDateRange.value[0]).toISOString().split('T')[0] : undefined,
+      signedDateStart: filterDateRange.value
+        ? new Date(filterDateRange.value[0]).toISOString().split('T')[0]
+        : undefined,
       signedDateEnd: filterDateRange.value ? new Date(filterDateRange.value[1]).toISOString().split('T')[0] : undefined
     };
     const res = await fetchContractList(params);
@@ -413,7 +458,7 @@ function handleBatchDelete() {
 
 function formatCurrency(value: number): string {
   if (value >= 10000) {
-    return (value / 10000).toFixed(2) + '万';
+    return `${(value / 10000).toFixed(2)}万`;
   }
   return value.toLocaleString(getLocale(), { style: 'currency', currency: 'CNY', minimumFractionDigits: 0 });
 }
@@ -439,36 +484,54 @@ const formatPaymentRate = (received: number, total: number) => {
     <div class="!p-0">
       <!-- 页面标题 -->
       <div class="mb-4">
-        <h1 class="text-xl font-bold text-gray-800">合同管理 <span class="text-sm font-normal text-gray-500 ml-2">管理销售合同，跟踪回款进度</span></h1>
+        <h1 class="text-xl text-gray-800 font-bold">
+          合同管理
+          <span class="ml-2 text-sm text-gray-500 font-normal">管理销售合同，跟踪回款进度</span>
+        </h1>
       </div>
 
       <!-- 统计卡片 -->
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+      <div class="grid grid-cols-2 mb-4 gap-4 md:grid-cols-4">
         <NCard size="small" class="!border-l-4 !border-l-blue-500">
           <NStatistic label="合同总数" :value="statistics.totalCount" :loading="statsLoading">
             <template #suffix>
-              <span class="text-xs text-gray-400 ml-1">份</span>
+              <span class="ml-1 text-xs text-gray-400">份</span>
             </template>
           </NStatistic>
         </NCard>
         <NCard size="small" class="!border-l-4 !border-l-purple-500">
-          <NStatistic label="合同总金额" :value="formatCurrency(statistics.totalAmount)" :loading="statsLoading" :precision="2">
+          <NStatistic
+            label="合同总金额"
+            :value="formatCurrency(statistics.totalAmount)"
+            :loading="statsLoading"
+            :precision="2"
+          >
             <template #suffix>
-              <span class="text-xs text-gray-400 ml-1">元</span>
+              <span class="ml-1 text-xs text-gray-400">元</span>
             </template>
           </NStatistic>
         </NCard>
         <NCard size="small" class="!border-l-4 !border-l-green-500">
-          <NStatistic label="已回款" :value="formatCurrency(statistics.receivedAmount)" :loading="statsLoading" :precision="2">
+          <NStatistic
+            label="已回款"
+            :value="formatCurrency(statistics.receivedAmount)"
+            :loading="statsLoading"
+            :precision="2"
+          >
             <template #suffix>
-              <span class="text-xs text-gray-400 ml-1">元</span>
+              <span class="ml-1 text-xs text-gray-400">元</span>
             </template>
           </NStatistic>
         </NCard>
         <NCard size="small" class="!border-l-4 !border-l-orange-500">
-          <NStatistic label="待回款" :value="formatCurrency(statistics.unreceivedAmount)" :loading="statsLoading" :precision="2">
+          <NStatistic
+            label="待回款"
+            :value="formatCurrency(statistics.unreceivedAmount)"
+            :loading="statsLoading"
+            :precision="2"
+          >
             <template #suffix>
-              <span class="text-xs text-gray-400 ml-1">元</span>
+              <span class="ml-1 text-xs text-gray-400">元</span>
             </template>
           </NStatistic>
         </NCard>
@@ -477,16 +540,27 @@ const formatPaymentRate = (received: number, total: number) => {
       <!-- 合同列表 -->
       <NCard>
         <!-- 工具栏 -->
-        <div class="flex flex-wrap items-center gap-3 mb-4">
+        <div class="mb-4 flex flex-wrap items-center gap-3">
           <NInput
             v-model:value="searchKeyword"
             placeholder="搜索合同编号、客户名称..."
             clearable
-            style="width: 220px;"
+            style="width: 220px"
             @keyup.enter="handleSearch"
           >
             <template #prefix>
-              <NIcon aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></NIcon>
+              <NIcon aria-hidden="true">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.35-4.35" />
+                </svg>
+              </NIcon>
             </template>
           </NInput>
           <NSelect
@@ -494,19 +568,21 @@ const formatPaymentRate = (received: number, total: number) => {
             :options="CrmContractStatusOptions"
             placeholder="合同状态"
             clearable
-            style="width: 120px;"
+            style="width: 120px"
           />
           <NDatePicker
             v-model:value="filterDateRange"
             type="daterange"
             clearable
-            style="width: 260px;"
+            style="width: 260px"
             placeholder="签订日期范围"
           />
           <NButton type="primary" @click="handleSearch">搜索</NButton>
           <NButton @click="handleReset">重置</NButton>
           <div class="flex-1"></div>
-          <NButton @click="handleBatchDelete" :disabled="selectedRows.length === 0" type="error" ghost>批量删除</NButton>
+          <NButton :disabled="selectedRows.length === 0" type="error" ghost @click="handleBatchDelete">
+            批量删除
+          </NButton>
           <NButton type="primary" @click="handleAdd">新建合同</NButton>
         </div>
 
@@ -521,8 +597,18 @@ const formatPaymentRate = (received: number, total: number) => {
           striped
           scroll-x="1500"
           @update:checked-row-keys="handleSelectionChange"
-          @update:page="(page: number) => { pagination.page = page; loadData(); }"
-          @update:page-size="(size: number) => { pagination.pageSize = size; loadData(); }"
+          @update:page="
+            (page: number) => {
+              pagination.page = page;
+              loadData();
+            }
+          "
+          @update:page-size="
+            (size: number) => {
+              pagination.pageSize = size;
+              loadData();
+            }
+          "
         />
       </NCard>
     </div>
@@ -539,43 +625,43 @@ const formatPaymentRate = (received: number, total: number) => {
           </div>
         </template>
 
-        <NScrollbar v-if="currentContract" style="max-height: calc(100vh - 120px);">
+        <NScrollbar v-if="currentContract" style="max-height: calc(100vh - 120px)">
           <div class="px-2">
             <!-- 基本信息 -->
             <NCard title="基本信息" size="small" class="mb-4">
               <NGrid :cols="2" :x-gap="16" :y-gap="12">
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">合同编号</div>
+                  <div class="text-xs text-gray-500">合同编号</div>
                   <div class="font-medium">{{ currentContract.contractNo }}</div>
                 </NGridItem>
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">客户名称</div>
+                  <div class="text-xs text-gray-500">客户名称</div>
                   <div class="font-medium">{{ currentContract.customerName }}</div>
                 </NGridItem>
                 <NGridItem class="col-span-2">
-                  <div class="text-gray-500 text-xs">合同名称</div>
+                  <div class="text-xs text-gray-500">合同名称</div>
                   <div class="font-medium">{{ currentContract.contractName }}</div>
                 </NGridItem>
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">签订日期</div>
+                  <div class="text-xs text-gray-500">签订日期</div>
                   <div>{{ currentContract.signedDate?.substring(0, 10) }}</div>
                 </NGridItem>
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">到期日期</div>
+                  <div class="text-xs text-gray-500">到期日期</div>
                   <div :class="new Date(currentContract.expireDate) < new Date() ? 'text-red-500' : ''">
                     {{ currentContract.expireDate?.substring(0, 10) }}
                   </div>
                 </NGridItem>
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">回款周期</div>
+                  <div class="text-xs text-gray-500">回款周期</div>
                   <div>{{ CrmPaymentCycleLabels[currentContract.paymentCycle] }}</div>
                 </NGridItem>
                 <NGridItem>
-                  <div class="text-gray-500 text-xs">付款方式</div>
+                  <div class="text-xs text-gray-500">付款方式</div>
                   <div>{{ currentContract.paymentMethods?.join('、') || '-' }}</div>
                 </NGridItem>
                 <NGridItem class="col-span-2">
-                  <div class="text-gray-500 text-xs">备注</div>
+                  <div class="text-xs text-gray-500">备注</div>
                   <div>{{ currentContract.remark || '-' }}</div>
                 </NGridItem>
               </NGrid>
@@ -583,26 +669,32 @@ const formatPaymentRate = (received: number, total: number) => {
 
             <!-- 金额信息 -->
             <NCard title="金额信息" size="small" class="mb-4">
-              <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+              <div class="grid grid-cols-2 mb-4 gap-4 md:grid-cols-4">
                 <div>
-                  <div class="text-gray-500 text-xs">合同金额</div>
-                  <div class="text-lg font-bold text-gray-800">{{ formatCurrency(currentContract.contractAmount) }}</div>
+                  <div class="text-xs text-gray-500">合同金额</div>
+                  <div class="text-lg text-gray-800 font-bold">
+                    {{ formatCurrency(currentContract.contractAmount) }}
+                  </div>
                 </div>
                 <div>
-                  <div class="text-gray-500 text-xs">已回款</div>
-                  <div class="text-lg font-bold text-green-600">{{ formatCurrency(currentContract.receivedAmount) }}</div>
+                  <div class="text-xs text-gray-500">已回款</div>
+                  <div class="text-lg text-green-600 font-bold">
+                    {{ formatCurrency(currentContract.receivedAmount) }}
+                  </div>
                 </div>
                 <div>
-                  <div class="text-gray-500 text-xs">待回款</div>
-                  <div class="text-lg font-bold text-orange-500">{{ formatCurrency(currentContract.unreceivedAmount) }}</div>
+                  <div class="text-xs text-gray-500">待回款</div>
+                  <div class="text-lg text-orange-500 font-bold">
+                    {{ formatCurrency(currentContract.unreceivedAmount) }}
+                  </div>
                 </div>
                 <div>
-                  <div class="text-gray-500 text-xs">逾期金额</div>
-                  <div class="text-lg font-bold text-red-500">{{ formatCurrency(currentContract.overdueAmount) }}</div>
+                  <div class="text-xs text-gray-500">逾期金额</div>
+                  <div class="text-lg text-red-500 font-bold">{{ formatCurrency(currentContract.overdueAmount) }}</div>
                 </div>
               </div>
               <div class="mb-2">
-                <div class="flex justify-between text-sm mb-1">
+                <div class="mb-1 flex justify-between text-sm">
                   <span>回款进度</span>
                   <span class="font-medium">
                     {{ formatPaymentRate(currentContract.receivedAmount, currentContract.contractAmount) }}%
@@ -610,7 +702,11 @@ const formatPaymentRate = (received: number, total: number) => {
                 </div>
                 <NProgress
                   type="line"
-                  :percentage="currentContract.contractAmount > 0 ? Math.round((currentContract.receivedAmount / currentContract.contractAmount) * 100) : 0"
+                  :percentage="
+                    currentContract.contractAmount > 0
+                      ? Math.round((currentContract.receivedAmount / currentContract.contractAmount) * 100)
+                      : 0
+                  "
                   :color="currentContract.receivedAmount >= currentContract.contractAmount ? '#22c55e' : '#3b82f6'"
                   rail-color="#e5e7eb"
                   :height="12"
@@ -623,32 +719,49 @@ const formatPaymentRate = (received: number, total: number) => {
             <NCard title="回款计划" size="small" class="mb-4">
               <NEmpty v-if="!currentContract.paymentPlans?.length" description="暂无回款计划" size="small" />
               <div v-else>
-                <div v-for="(plan, index) in currentContract.paymentPlans" :key="plan.id" class="flex items-center gap-4 py-2 border-b border-gray-100 last:border-0">
-                  <div class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium"
-                    :class="plan.status === 'completed' ? 'bg-green-100 text-green-600' : plan.status === 'overdue' ? 'bg-red-100 text-red-600' : 'bg-blue-100 text-blue-600'">
+                <div
+                  v-for="(plan, index) in currentContract.paymentPlans"
+                  :key="plan.id"
+                  class="flex items-center gap-4 border-b border-gray-100 py-2 last:border-0"
+                >
+                  <div
+                    class="h-6 w-6 flex items-center justify-center rounded-full text-xs font-medium"
+                    :class="
+                      plan.status === 'completed'
+                        ? 'bg-green-100 text-green-600'
+                        : plan.status === 'overdue'
+                          ? 'bg-red-100 text-red-600'
+                          : 'bg-blue-100 text-blue-600'
+                    "
+                  >
                     {{ index + 1 }}
                   </div>
                   <div class="flex-1">
-                    <div class="flex justify-between items-center">
+                    <div class="flex items-center justify-between">
                       <span class="font-medium">{{ formatCurrency(plan.planAmount) }}</span>
                       <NTooltip>
                         <template #trigger>
                           <NTag
                             size="small"
                             :bordered="false"
-                            :style="{ backgroundColor: CrmPaymentPlanStatusColors[plan.status] + '15', color: CrmPaymentPlanStatusColors[plan.status] }"
+                            :style="{
+                              backgroundColor: CrmPaymentPlanStatusColors[plan.status] + '15',
+                              color: CrmPaymentPlanStatusColors[plan.status]
+                            }"
                           >
                             {{ CrmPaymentPlanStatusLabels[plan.status] }}
                           </NTag>
                         </template>
                         计划日期: {{ plan.planDate }}
                         <br v-if="plan.actualDate" />
-                        <span v-if="plan.actualDate">实际回款: {{ plan.actualDate?.substring(0, 10) }} {{ formatCurrency(plan.actualAmount) }}</span>
+                        <span v-if="plan.actualDate">
+                          实际回款: {{ plan.actualDate?.substring(0, 10) }} {{ formatCurrency(plan.actualAmount) }}
+                        </span>
                       </NTooltip>
                     </div>
                     <div class="text-xs text-gray-400">
                       计划: {{ plan.planDate }}
-                      <span v-if="plan.actualDate"> | 实收: {{ plan.actualDate?.substring(0, 10) }}</span>
+                      <span v-if="plan.actualDate">| 实收: {{ plan.actualDate?.substring(0, 10) }}</span>
                     </div>
                   </div>
                 </div>
@@ -662,10 +775,30 @@ const formatPaymentRate = (received: number, total: number) => {
                 v-else
                 :columns="[
                   { title: '发票号码', key: 'invoiceNo', width: 160 },
-                  { title: '发票金额', key: 'invoiceAmount', width: 120, render: (row: any) => formatCurrency(row.invoiceAmount) },
-                  { title: '开票日期', key: 'invoiceDate', width: 120, render: (row: any) => row.invoiceDate?.substring(0, 10) },
-                  { title: '发票类型', key: 'invoiceType', width: 120, render: (row: any) => row.invoiceType === 'special' ? '专用发票' : '普通发票' },
-                  { title: '状态', key: 'status', width: 100, render: (row: any) => row.status === 'issued' ? '已开' : '待开' }
+                  {
+                    title: '发票金额',
+                    key: 'invoiceAmount',
+                    width: 120,
+                    render: (row: any) => formatCurrency(row.invoiceAmount)
+                  },
+                  {
+                    title: '开票日期',
+                    key: 'invoiceDate',
+                    width: 120,
+                    render: (row: any) => row.invoiceDate?.substring(0, 10)
+                  },
+                  {
+                    title: '发票类型',
+                    key: 'invoiceType',
+                    width: 120,
+                    render: (row: any) => (row.invoiceType === 'special' ? '专用发票' : '普通发票')
+                  },
+                  {
+                    title: '状态',
+                    key: 'status',
+                    width: 100,
+                    render: (row: any) => (row.status === 'issued' ? '已开' : '待开')
+                  }
                 ]"
                 :data="currentContract.invoiceRecords"
                 :pagination="false"
@@ -680,11 +813,28 @@ const formatPaymentRate = (received: number, total: number) => {
               <NDataTable
                 v-else
                 :columns="[
-                  { title: '催收时间', key: 'collectionTime', width: 140, render: (row: any) => row.collectionTime?.substring(0, 16) },
-                  { title: '催收方式', key: 'collectionMethod', width: 100, render: (row: any) => ({ phone: '电话', email: '邮件', visit: '上门', legal: '法律函件' }[row.collectionMethod] || row.collectionMethod) },
+                  {
+                    title: '催收时间',
+                    key: 'collectionTime',
+                    width: 140,
+                    render: (row: any) => row.collectionTime?.substring(0, 16)
+                  },
+                  {
+                    title: '催收方式',
+                    key: 'collectionMethod',
+                    width: 100,
+                    render: (row: any) =>
+                      ({ phone: '电话', email: '邮件', visit: '上门', legal: '法律函件' })[row.collectionMethod] ||
+                      row.collectionMethod
+                  },
                   { title: '催收结果', key: 'collectionResult', ellipsis: { tooltip: true } },
                   { title: '催收人', key: 'collectorName', width: 80 },
-                  { title: '下次跟进', key: 'nextFollowTime', width: 120, render: (row: any) => row.nextFollowTime?.substring(0, 10) || '-' }
+                  {
+                    title: '下次跟进',
+                    key: 'nextFollowTime',
+                    width: 120,
+                    render: (row: any) => row.nextFollowTime?.substring(0, 10) || '-'
+                  }
                 ]"
                 :data="currentContract.collectionRecords"
                 :pagination="false"
@@ -719,15 +869,10 @@ const formatPaymentRate = (received: number, total: number) => {
       v-model:show="formVisible"
       preset="card"
       :title="isEdit ? '编辑合同' : '新建合同'"
-      style="width: 90%; max-width: 900px;"
+      style="width: 90%; max-width: 900px"
       :mask-closable="false"
     >
-      <NForm
-        ref="formRef"
-        :model="formData"
-        label-placement="left"
-        label-width="120"
-      >
+      <NForm ref="formRef" :model="formData" label-placement="left" label-width="120">
         <NGrid :cols="2" :x-gap="16" :y-gap="12">
           <NGridItem class="col-span-2">
             <NFormItem label="客户名称" path="customerId" required>
@@ -745,18 +890,14 @@ const formatPaymentRate = (received: number, total: number) => {
                 v-model:value="formData.contractAmount"
                 :min="0"
                 :precision="2"
-                style="width: 100%;"
+                style="width: 100%"
                 placeholder="单位：元"
               />
             </NFormItem>
           </NGridItem>
           <NGridItem>
             <NFormItem label="回款周期" path="paymentCycle" required>
-              <NSelect
-                v-model:value="formData.paymentCycle"
-                :options="CrmPaymentCycleOptions"
-                placeholder="请选择"
-              />
+              <NSelect v-model:value="formData.paymentCycle" :options="CrmPaymentCycleOptions" placeholder="请选择" />
             </NFormItem>
           </NGridItem>
           <NGridItem>
@@ -764,7 +905,7 @@ const formatPaymentRate = (received: number, total: number) => {
               <NDatePicker
                 v-model:value="formData.signedDate"
                 type="date"
-                style="width: 100%;"
+                style="width: 100%"
                 placeholder="选择日期"
                 :is-date-disabled="(ts: number) => ts > Date.now()"
               />
@@ -775,7 +916,7 @@ const formatPaymentRate = (received: number, total: number) => {
               <NDatePicker
                 v-model:value="formData.expireDate"
                 type="date"
-                style="width: 100%;"
+                style="width: 100%"
                 placeholder="选择日期"
                 :is-date-disabled="(ts: number) => ts < (formData.signedDate || Date.now())"
               />
@@ -798,12 +939,7 @@ const formatPaymentRate = (received: number, total: number) => {
           </NGridItem>
           <NGridItem class="col-span-2">
             <NFormItem label="备注" path="remark">
-              <NInput
-                v-model:value="formData.remark"
-                type="textarea"
-                :rows="3"
-                placeholder="请输入备注信息"
-              />
+              <NInput v-model:value="formData.remark" type="textarea" :rows="3" placeholder="请输入备注信息" />
             </NFormItem>
           </NGridItem>
         </NGrid>
@@ -815,17 +951,46 @@ const formatPaymentRate = (received: number, total: number) => {
             暂无回款计划，系统将在保存后自动生成
           </NAlert>
           <div v-else>
-            <div v-for="(plan, index) in formData.paymentPlans" :key="index" class="flex items-center gap-3 mb-2">
-              <NInputNumber v-model:value="plan.planAmount" :min="0" :precision="2" placeholder="计划金额" style="width: 150px;" />
-              <NDatePicker v-model:value="plan.planDate" type="date" placeholder="计划日期" style="width: 160px;" />
-              <NInputNumber v-model:value="plan.actualAmount" :min="0" :precision="2" placeholder="实收金额" style="width: 150px;" />
-              <NButton text type="error" @click="formData.paymentPlans && formData.paymentPlans.splice(index, 1)">删除</NButton>
+            <div v-for="(plan, index) in formData.paymentPlans" :key="index" class="mb-2 flex items-center gap-3">
+              <NInputNumber
+                v-model:value="plan.planAmount"
+                :min="0"
+                :precision="2"
+                placeholder="计划金额"
+                style="width: 150px"
+              />
+              <NDatePicker v-model:value="plan.planDate" type="date" placeholder="计划日期" style="width: 160px" />
+              <NInputNumber
+                v-model:value="plan.actualAmount"
+                :min="0"
+                :precision="2"
+                placeholder="实收金额"
+                style="width: 150px"
+              />
+              <NButton text type="error" @click="formData.paymentPlans && formData.paymentPlans.splice(index, 1)">
+                删除
+              </NButton>
             </div>
           </div>
-          <NButton type="primary" ghost size="small" class="mt-2" @click="() => {
-            if (!formData.paymentPlans) formData.paymentPlans = [];
-            formData.paymentPlans.push({ planAmount: 0, planDate: '', actualAmount: 0, actualDate: '', status: 'pending', remark: '' });
-          }">
+          <NButton
+            type="primary"
+            ghost
+            size="small"
+            class="mt-2"
+            @click="
+              () => {
+                if (!formData.paymentPlans) formData.paymentPlans = [];
+                formData.paymentPlans.push({
+                  planAmount: 0,
+                  planDate: '',
+                  actualAmount: 0,
+                  actualDate: '',
+                  status: 'pending',
+                  remark: ''
+                });
+              }
+            "
+          >
             添加回款计划
           </NButton>
         </div>

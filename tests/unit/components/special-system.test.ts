@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { mount, flushPromises } from '@vue/test-utils'
-import { ref, reactive, nextTick } from 'vue'
-import SpecialSystemVue from '@/views/specialSystem/index.vue'
+import { nextTick, reactive, ref } from 'vue';
+import { flushPromises, mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import SpecialSystemVue from '@/views/specialSystem/index.vue';
 
 // Mock naive-ui
 vi.mock('naive-ui', () => ({
@@ -73,13 +73,13 @@ vi.mock('naive-ui', () => ({
     error: vi.fn(),
     info: vi.fn()
   })
-}))
+}));
 
 // Mock API
 vi.mock('@/service/api/specialSystem', () => ({
   getServiceSpecialList: vi.fn().mockResolvedValue([]),
-  filterSpecialsByPermission: vi.fn().mockImplementation((data) => data)
-}))
+  filterSpecialsByPermission: vi.fn().mockImplementation(data => data)
+}));
 
 describe('SpecialSystem 组件测试', () => {
   const createWrapper = () => {
@@ -99,166 +99,166 @@ describe('SpecialSystem 组件测试', () => {
           'n-icon': { template: '<span class="n-icon"><slot /></span>' },
           'n-button': { template: '<button class="n-button"><slot /></button>' },
           'n-tag': { template: '<span class="n-tag"><slot /></span>' },
-          'icon': { template: '<span class="icon"></span>' }
+          icon: { template: '<span class="icon"></span>' }
         }
       }
-    })
-  }
+    });
+  };
 
   beforeEach(() => {
-    vi.clearAllMocks()
-  })
+    vi.clearAllMocks();
+  });
 
   afterEach(() => {
-    vi.restoreAllMocks()
-  })
+    vi.restoreAllMocks();
+  });
 
   describe('组件挂载测试', () => {
     it('应该正确挂载组件', () => {
-      const wrapper = createWrapper()
-      expect(wrapper.exists()).toBe(true)
-      expect(wrapper.find('.special-system-container').exists()).toBe(true)
-    })
+      const wrapper = createWrapper();
+      expect(wrapper.exists()).toBe(true);
+      expect(wrapper.find('.special-system-container').exists()).toBe(true);
+    });
 
     it('应该渲染轮播图卡片', () => {
-      const wrapper = createWrapper()
-      expect(wrapper.find('.banner-card').exists()).toBe(true)
-    })
+      const wrapper = createWrapper();
+      expect(wrapper.find('.banner-card').exists()).toBe(true);
+    });
 
     it('应该渲染内容卡片', () => {
-      const wrapper = createWrapper()
-      expect(wrapper.find('.content-card').exists()).toBe(true)
-    })
-  })
+      const wrapper = createWrapper();
+      expect(wrapper.find('.content-card').exists()).toBe(true);
+    });
+  });
 
   describe('组件名称测试', () => {
     it('组件应该有正确的名称', () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.$options.name).toBe('SpecialSystemIndex')
-    })
-  })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.$options.name).toBe('SpecialSystemIndex');
+    });
+  });
 
   describe('状态初始化测试', () => {
     it('loading 初始为 false', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.loading).toBe(false)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.loading).toBe(false);
+    });
 
     it('specialLoading 初始为 false', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.specialLoading).toBe(false)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.specialLoading).toBe(false);
+    });
 
     it('activeTab 初始为 all', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.activeTab).toBe('all')
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.activeTab).toBe('all');
+    });
 
     it('specialData 初始为空数组', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(Array.isArray(instance.specialData)).toBe(true)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(Array.isArray(instance.specialData)).toBe(true);
+    });
 
     it('relatedSpecials 初始为空数组', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(Array.isArray(instance.relatedSpecials)).toBe(true)
-    })
-  })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(Array.isArray(instance.relatedSpecials)).toBe(true);
+    });
+  });
 
   describe('分类标签测试', () => {
     it('tabList 应该有 3 个标签', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.tabList.length).toBe(3)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.tabList.length).toBe(3);
+    });
 
     it('tabList 包含推荐、最新、热门', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.tabList[0].value).toBe('recommend')
-      expect(instance.tabList[1].value).toBe('latest')
-      expect(instance.tabList[2].value).toBe('hot')
-    })
-  })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.tabList[0].value).toBe('recommend');
+      expect(instance.tabList[1].value).toBe('latest');
+      expect(instance.tabList[2].value).toBe('hot');
+    });
+  });
 
   describe('轮播图测试', () => {
     it('bannerList 应该有 3 个轮播项', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.bannerList.length).toBe(3)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.bannerList.length).toBe(3);
+    });
 
     it('每个轮播项应该有 id 和 cover', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
       instance.bannerList.forEach((banner: any) => {
-        expect(banner).toHaveProperty('id')
-        expect(banner).toHaveProperty('cover')
-      })
-    })
-  })
+        expect(banner).toHaveProperty('id');
+        expect(banner).toHaveProperty('cover');
+      });
+    });
+  });
 
   describe('辅助方法测试', () => {
     it('getTypeTag 应该返回正确的标签配置', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.getTypeTag('recommend')).toEqual({ label: '推荐', type: 'success' })
-      expect(instance.getTypeTag('latest')).toEqual({ label: '最新', type: 'info' })
-      expect(instance.getTypeTag('hot')).toEqual({ label: '热门', type: 'warning' })
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.getTypeTag('recommend')).toEqual({ label: '推荐', type: 'success' });
+      expect(instance.getTypeTag('latest')).toEqual({ label: '最新', type: 'info' });
+      expect(instance.getTypeTag('hot')).toEqual({ label: '热门', type: 'warning' });
+    });
 
     it('getTypeTag 无效类型返回 null', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.getTypeTag('invalid')).toBeNull()
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.getTypeTag('invalid')).toBeNull();
+    });
 
     it('getLabels 应该返回标签数组', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      const item = { labelOne: '前端', labelTwo: 'Vue', labelTree: '实战' }
-      const labels = instance.getLabels(item)
-      expect(labels).toContain('前端')
-      expect(labels).toContain('Vue')
-      expect(labels).toContain('实战')
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      const item = { labelOne: '前端', labelTwo: 'Vue', labelTree: '实战' };
+      const labels = instance.getLabels(item);
+      expect(labels).toContain('前端');
+      expect(labels).toContain('Vue');
+      expect(labels).toContain('实战');
+    });
 
     it('getLabels 空项返回空数组', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      const labels = instance.getLabels({})
-      expect(labels).toEqual([])
-    })
-  })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      const labels = instance.getLabels({});
+      expect(labels).toEqual([]);
+    });
+  });
 
   describe('计算属性测试', () => {
     it('allSpecials 应该返回权限过滤后的专题', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      const result = instance.allSpecials
-      expect(Array.isArray(result)).toBe(true)
-    })
-  })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      const result = instance.allSpecials;
+      expect(Array.isArray(result)).toBe(true);
+    });
+  });
 
   describe('方法测试', () => {
     it('filterByType 应该按类型筛选', async () => {
-      const wrapper = createWrapper()
-      await flushPromises()
-      const instance = wrapper.vm as any
+      const wrapper = createWrapper();
+      await flushPromises();
+      const instance = wrapper.vm as any;
       instance.specialData = [
         { id: '1', type: 'recommend' },
         { id: '2', type: 'latest' },
         { id: '3', type: 'hot' }
-      ]
-      const result = instance.filterByType('recommend')
-      expect(result.length).toBe(1)
-      expect(result[0].type).toBe('recommend')
-    })
-  })
-})
+      ];
+      const result = instance.filterByType('recommend');
+      expect(result.length).toBe(1);
+      expect(result[0].type).toBe('recommend');
+    });
+  });
+});

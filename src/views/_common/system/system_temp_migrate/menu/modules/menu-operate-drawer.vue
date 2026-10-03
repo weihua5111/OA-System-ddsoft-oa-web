@@ -1,7 +1,6 @@
 <script setup lang="tsx">
-import { computed, shallowRef, ref, watch } from 'vue';
+import { computed, ref, shallowRef, watch } from 'vue';
 import type { SelectOption } from 'naive-ui';
-
 import { jsonClone } from '@sa/utils';
 import { menuIconTypeOptions, menuIsFrameOptions, menuLayoutOptions, menuTypeOptions } from '@/constants/business';
 import { fetchCreateMenu, fetchUpdateMenu } from '@/service/api/system';
@@ -13,6 +12,10 @@ import SvgIcon from '@/components/custom/svg-icon.vue';
 import MenuVerificationPanel from './MenuVerificationPanel.vue';
 import MenuStyleConfig from './MenuStyleConfig.vue';
 import MenuExtendConfig from './MenuExtendConfig.vue';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'MenuOperateDrawer'
@@ -31,13 +34,9 @@ interface Props {
   menuType?: Api.System.MenuType;
 }
 
-const props = defineProps<Props>();
-
 interface Emits {
   (e: 'submitted', menuType: Api.System.MenuType): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const visible = defineModel<boolean>('visible', {
   default: false
@@ -56,10 +55,10 @@ const { createRequiredRule, createNumberRequiredRule } = useFormRules();
 const queryList = ref<{ key: string; value: string }[]>([]);
 
 const tabLabels = {
-  basic: '\u57fa\u672c\u914d\u7f6e',
-  verify: '\u9a8c\u8bc1\u914d\u7f6e',
-  style: '\u6837\u5f0f\u914d\u7f6e',
-  extend: '\u6269\u5c55\u914d\u7f6e'
+  basic: '\u57FA\u672C\u914D\u7F6E',
+  verify: '\u9A8C\u8BC1\u914D\u7F6E',
+  style: '\u6837\u5F0F\u914D\u7F6E',
+  extend: '\u6269\u5C55\u914D\u7F6E'
 } as const;
 
 const drawerTitle = computed(() => {
@@ -355,7 +354,12 @@ function onCreate() {
               </NFormItemGi>
               <NFormItemGi v-if="!isBtn" span="12" :label="$t('page.system.menu.iconType')">
                 <NRadioGroup v-model:value="iconType">
-                  <NRadio v-for="item in menuIconTypeOptions" :key="item.value" :value="item.value" :label="item.label" />
+                  <NRadio
+                    v-for="item in menuIconTypeOptions"
+                    :key="item.value"
+                    :value="item.value"
+                    :label="item.label"
+                  />
                 </NRadioGroup>
               </NFormItemGi>
               <NFormItemGi v-if="!isBtn" span="12" path="icon">
@@ -519,7 +523,10 @@ function onCreate() {
                 <DictRadio v-model:value="model.status" dict-code="sys_normal_disable" />
               </NFormItemGi>
               <NFormItemGi :span="12" :label="$t('page.system.menu.orderNum')" path="orderNum">
-                <NInputNumber v-model:value="model.orderNum" :placeholder="$t('page.system.menu.form.orderNum.required')" />
+                <NInputNumber
+                  v-model:value="model.orderNum"
+                  :placeholder="$t('page.system.menu.form.orderNum.required')"
+                />
               </NFormItemGi>
             </NGrid>
           </NForm>
@@ -528,10 +535,7 @@ function onCreate() {
         <!-- 验证配置 -->
         <NTabPane name="verify" tab="验证配置">
           <div class="p-16px">
-            <MenuVerificationPanel
-              v-if="props.rowData?.menuId"
-              :menu-id="props.rowData.menuId as number"
-            />
+            <MenuVerificationPanel v-if="props.rowData?.menuId" :menu-id="props.rowData.menuId as number" />
             <NEmpty v-else :description="$t('page.system.menu.verify.editOnlyTip')" />
           </div>
         </NTabPane>

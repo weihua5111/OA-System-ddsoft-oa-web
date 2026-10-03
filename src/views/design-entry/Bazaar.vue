@@ -1,11 +1,24 @@
-﻿/**
- * 应用市场页面
- * 提供应用浏览、安装、排序推荐等功能
- */
+/** * 应用市场页面 * 提供应用浏览、安装、排序推荐等功能 */
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef } from 'vue';
-import { NAvatar, NButton, NCard, NCol, NEmpty, NGrid, NGridItem, NImage, NInput, NPagination, NSpin, NTag, NTabPane, NTabs, NSpace, useMessage } from 'naive-ui';
-
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NCol,
+  NEmpty,
+  NGrid,
+  NGridItem,
+  NImage,
+  NInput,
+  NPagination,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import { fetchGetBazaarList, fetchGetBazaarTabList, fetchInstallApp } from '@/service/api/bazaar';
 
 defineOptions({ name: 'Bazaar' });
@@ -73,9 +86,7 @@ const filteredAppList = computed(() => {
   if (!searchValue.value) return appList.value;
   const keyword = searchValue.value.toLowerCase();
   return appList.value.filter(
-    app =>
-      app.appName.toLowerCase().includes(keyword) ||
-      app.appGroupName.toLowerCase().includes(keyword)
+    app => app.appName.toLowerCase().includes(keyword) || app.appGroupName.toLowerCase().includes(keyword)
   );
 });
 
@@ -221,7 +232,16 @@ onMounted(() => {
           <div class="carousel-wrapper">
             <NSpin :show="carouselLoading">
               <div v-if="carouselList.length > 0" class="carousel">
-                <div v-for="(img, index) in carouselList" :key="index" class="carousel-item" @click="handleImageClick(img.imgUrl)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                <div
+                  v-for="(img, index) in carouselList"
+                  :key="index"
+                  class="carousel-item"
+                  role="button"
+                  tabindex="0"
+                  @click="handleImageClick(img.imgUrl)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <NImage :src="imgUrl + img.img" object-fit="cover" class="carousel-image" preview-disabled />
                 </div>
               </div>
@@ -233,18 +253,8 @@ onMounted(() => {
           <!-- 排行榜 -->
           <NCard :bordered="false" class="rank-card">
             <template #header>
-              <NTabs
-                :value="activeRankTab"
-                type="line"
-                size="small"
-                @update:value="handleRankTabChange"
-              >
-                <NTabPane
-                  v-for="tab in rankTabs"
-                  :key="tab.key"
-                  :name="tab.key"
-                  :tab="tab.tab"
-                />
+              <NTabs :value="activeRankTab" type="line" size="small" @update:value="handleRankTabChange">
+                <NTabPane v-for="tab in rankTabs" :key="tab.key" :name="tab.key" :tab="tab.tab" />
               </NTabs>
             </template>
             <NSpin :show="tabLoading">
@@ -253,22 +263,19 @@ onMounted(() => {
                   v-for="(app, index) in rankList"
                   :key="app.id"
                   class="rank-item"
+                  role="button"
+                  tabindex="0"
                   @click="handleInstall(app)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <div class="rank-index" :class="{ top: index < 3 }">{{ index + 1 }}</div>
-                  <NAvatar
-                    :src="imgUrl + app.webIcon"
-                    :size="40"
-                    round
-                    class="rank-avatar"
-                  />
+                  <NAvatar :src="imgUrl + app.webIcon" :size="40" round class="rank-avatar" />
                   <div class="rank-info">
                     <div class="rank-name">{{ app.appName }}</div>
                     <div class="rank-group">{{ app.appGroupName }}</div>
                   </div>
-                  <NButton size="small" type="primary" @click.stop="handleInstall(app)">
-                    安装
-                  </NButton>
+                  <NButton size="small" type="primary" @click.stop="handleInstall(app)">安装</NButton>
                 </div>
               </div>
             </NSpin>
@@ -279,17 +286,8 @@ onMounted(() => {
 
     <!-- 应用分类Tab -->
     <NCard :bordered="false" class="mb-4">
-      <NTabs
-        :value="activeTab"
-        type="line"
-        @update:value="handleTabChange"
-      >
-        <NTabPane
-          v-for="tab in tabsList"
-          :key="tab.id"
-          :name="tab.id"
-          :tab="tab.tab"
-        />
+      <NTabs :value="activeTab" type="line" @update:value="handleTabChange">
+        <NTabPane v-for="tab in tabsList" :key="tab.id" :name="tab.id" :tab="tab.tab" />
       </NTabs>
     </NCard>
 
@@ -304,7 +302,7 @@ onMounted(() => {
           @keyup.enter="handleSearch"
         >
           <template #prefix>
-            <n-icon aria-hidden="true"><i class="i-material-symbols:search" /></n-icon>
+            <NIcon aria-hidden="true"><i class="i-material-symbols:search" /></NIcon>
           </template>
         </NInput>
       </NSpace>
@@ -317,20 +315,20 @@ onMounted(() => {
           <NGridItem v-for="app in filteredAppList" :key="app.id" span="4 600:2 900:1">
             <NCard class="app-card" hoverable @click="showAppDetails(app.id)">
               <div class="app-content">
-                <NAvatar
-                  :src="imgUrl + app.webIcon"
-                  :size="50"
-                  round
-                  class="app-icon"
-                />
+                <NAvatar :src="imgUrl + app.webIcon" :size="50" round class="app-icon" />
                 <div class="app-actions" @click.stop>
                   <NTag v-if="app.twoLevelApp" size="small" type="success">已安装</NTag>
-                  <NButton v-else size="small" type="primary" @click="handleInstall(app)">
-                    安装
-                  </NButton>
+                  <NButton v-else size="small" type="primary" @click="handleInstall(app)">安装</NButton>
                 </div>
               </div>
-              <div class="app-info" @click="showAppDetails(app.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              <div
+                class="app-info"
+                role="button"
+                tabindex="0"
+                @click="showAppDetails(app.id)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <div class="app-name" :title="app.appName">{{ app.appName }}</div>
                 <div class="app-meta">
                   <NTag size="small" type="warning">{{ app.appGroupName }}</NTag>
@@ -346,12 +344,7 @@ onMounted(() => {
 
       <!-- 分页 -->
       <div v-if="total > pageSize" class="pagination-wrapper">
-        <NPagination
-          v-model:page="pageNo"
-          :page-size="pageSize"
-          :total="total"
-          @update:page="handlePageChange"
-        />
+        <NPagination v-model:page="pageNo" :page-size="pageSize" :total="total" @update:page="handlePageChange" />
       </div>
     </NCard>
   </div>

@@ -1,4 +1,4 @@
-﻿import { request } from '@/service/request';
+import { request } from '@/service/request';
 
 /** 获取字典数据列表 */
 export function fetchGetDictDataList(params?: Api.System.DictDataSearchParams) {

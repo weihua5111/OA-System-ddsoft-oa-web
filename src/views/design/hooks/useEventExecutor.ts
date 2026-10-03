@@ -1,80 +1,80 @@
-﻿/**
+/**
  * 事件执行器 Hook
  * 用于在预览模式下执行元素和页面的事件行为
  */
 
-import { ref } from 'vue'
-import {
+import { ref } from 'vue';
+import type {
   ActionConfig,
-  EventConfig,
-  PageEventConfig,
-  OpenUrlAction,
-  ExecuteApiAction,
-  ShowElementAction,
-  HideElementAction,
-  ToggleElementAction,
   ChangeColorAction,
-} from '@/views/design/types/events'
+  EventConfig,
+  ExecuteApiAction,
+  HideElementAction,
+  OpenUrlAction,
+  PageEventConfig,
+  ShowElementAction,
+  ToggleElementAction
+} from '@/views/design/types/events';
 
 // 全局变量存储
-const globalVariables = ref<Record<string, any>>({})
+const globalVariables = ref<Record<string, any>>({});
 
 // 设置全局变量
 export const setGlobalVariable = (key: string, value: any) => {
-  globalVariables.value[key] = value
-}
+  globalVariables.value[key] = value;
+};
 
 // 获取全局变量
 export const getGlobalVariable = (key: string) => {
-  return globalVariables.value[key]
-}
+  return globalVariables.value[key];
+};
 
 // 变量替换
 const replaceVariables = (str: string | undefined | null, context: Record<string, any> = {}): string => {
-  if (!str) return ''
+  if (!str) return '';
   return str.replace(/\{\{([^}]+)\}\}/g, (match, key) => {
-    const [type, name] = key.split(':')
-    
+    const [type, name] = key.split(':');
+
     switch (type) {
       case 'global':
-        return globalVariables.value[name] ?? match
+        return globalVariables.value[name] ?? match;
       case 'elementValue':
         // 获取元素值（需要从 DOM 或 canvas 获取）
-        const element = document.querySelector(`[data-element-id="${name}"]`) as HTMLInputElement
-        return element?.value ?? match
+        const element = document.querySelector(`[data-element-id="${name}"]`) as HTMLInputElement;
+        return element?.value ?? match;
       case 'pageParam':
-        const urlParams = new URLSearchParams(window.location.search)
-        return urlParams.get(name) ?? match
+        const urlParams = new URLSearchParams(window.location.search);
+        return urlParams.get(name) ?? match;
       case 'timestamp':
-        return Date.now().toString()
+        return Date.now().toString();
       case 'currentElementId':
-        return context.currentElementId ?? match
+        return context.currentElementId ?? match;
       default:
-        return context[key] ?? match
+        return context[key] ?? match;
     }
-  })
-}
+  });
+};
 
 // 执行打开URL行为 - 同步执行，极速响应
 // 20260321-修复：性能优化，移除生成环境 console.log 日志输出，消除 I/O 阀值和序列化开销
 const executeOpenUrl = (action: OpenUrlAction) => {
-  const url = replaceVariables(action.url)
+  const url = replaceVariables(action.url);
 
   if (!url) {
-    return
+    return;
   }
-  
+
   switch (action.openMode) {
     case 'newWindow':
-      window.open(url, '_blank', 'noopener,noreferrer')
-      break
+      window.open(url, '_blank', 'noopener,noreferrer');
+      break;
     case 'currentWindow':
-      window.location.href = url
-      break
+      window.location.href = url;
+      break;
     case 'modal':
       // 创建弹窗容器
-      const modal = document.createElement('div')
-      modal.className = 'event-modal-overlay'
+      const modal = document.createElement('div');
+      modal.className = 'event-modal-overlay';
       modal.innerHTML = `
         <div class="event-modal-content" style="
           width: ${action.modalConfig?.sizeType === 'fullscreen' ? '100%' : `${action.modalConfig?.width || 800}${action.modalConfig?.widthUnit || 'px'}`};
@@ -83,13 +83,13 @@ const executeOpenUrl = (action: OpenUrlAction) => {
           <div class="event-modal-close" onclick="this.closest('.event-modal-overlay').remove()">脑</div>
           <iframe src="${url}" style="width: 100%; height: 100%; border: none;"></iframe>
         </div>
-      `
-      document.body.appendChild(modal)
-      
+      `;
+      document.body.appendChild(modal);
+
       // 添加样式
       if (!document.getElementById('event-modal-styles')) {
-        const style = document.createElement('style')
-        style.id = 'event-modal-styles'
+        const style = document.createElement('style');
+        style.id = 'event-modal-styles';
         style.textContent = `
           .event-modal-overlay {
             position: fixed;
@@ -130,173 +130,173 @@ const executeOpenUrl = (action: OpenUrlAction) => {
           .event-modal-close:hover {
             background: rgba(0, 0, 0, 0.7);
           }
-        `
-        document.head.appendChild(style)
+        `;
+        document.head.appendChild(style);
       }
-      break
+      break;
     default:
       // 默认在新窗口打开
-      window.open(url, '_blank', 'noopener,noreferrer')
-      break
+      window.open(url, '_blank', 'noopener,noreferrer');
+      break;
   }
-}
+};
 
 // 20260321-修复：性能优化，移除生成环境 console.log
 const executeApi = async (action: ExecuteApiAction): Promise<{ success: boolean; data?: any; error?: any }> => {
   if (!action.url) {
-    return { success: false, error: 'URL为空' }
+    return { success: false, error: 'URL为空' };
   }
-  
+
   try {
-    const urlStr = replaceVariables(action.url)
+    const urlStr = replaceVariables(action.url);
     // 如果不是完整URL，尝试添加当前域名
-    const url = urlStr.startsWith('http') ? new URL(urlStr) : new URL(urlStr, window.location.origin)
-    
+    const url = urlStr.startsWith('http') ? new URL(urlStr) : new URL(urlStr, window.location.origin);
+
     // 添加 Query 参数
     if (action.params) {
       action.params.forEach(param => {
         if (param.enabled && param.key) {
-          url.searchParams.append(param.key, replaceVariables(param.value))
+          url.searchParams.append(param.key, replaceVariables(param.value));
         }
-      })
+      });
     }
-    
+
     // 构建请求头
-    const headers: Record<string, string> = {}
+    const headers: Record<string, string> = {};
     if (action.headers) {
       action.headers.forEach(header => {
         if (header.enabled && header.key) {
-          headers[header.key] = replaceVariables(header.value)
+          headers[header.key] = replaceVariables(header.value);
         }
-      })
+      });
     }
-    
+
     // 构建请求体
-    let body: any = undefined
+    let body: any;
     if (action.method !== 'GET' && action.bodyType !== 'none') {
       switch (action.bodyType) {
         case 'json':
-          headers['Content-Type'] = 'application/json'
-          body = replaceVariables(action.body?.json || '{}')
-          break
+          headers['Content-Type'] = 'application/json';
+          body = replaceVariables(action.body?.json || '{}');
+          break;
         case 'form-data':
-          const formData = new FormData()
+          const formData = new FormData();
           action.body?.formData?.forEach(item => {
             if (item.enabled && item.key) {
-              formData.append(item.key, replaceVariables(item.value))
+              formData.append(item.key, replaceVariables(item.value));
             }
-          })
-          body = formData
-          break
+          });
+          body = formData;
+          break;
         case 'x-www-form-urlencoded':
-          headers['Content-Type'] = 'application/x-www-form-urlencoded'
-          const params = new URLSearchParams()
+          headers['Content-Type'] = 'application/x-www-form-urlencoded';
+          const params = new URLSearchParams();
           action.body?.urlencoded?.forEach(item => {
             if (item.enabled && item.key) {
-              params.append(item.key, replaceVariables(item.value))
+              params.append(item.key, replaceVariables(item.value));
             }
-          })
-          body = params.toString()
-          break
+          });
+          body = params.toString();
+          break;
         case 'raw':
-          body = replaceVariables(action.body?.raw || '')
-          break
+          body = replaceVariables(action.body?.raw || '');
+          break;
       }
     }
-    
+
     const response = await fetch(url.toString(), {
       method: action.method,
       headers,
-      body,
-    })
-    
-    const data = await response.json().catch(() => response.text())
-    
+      body
+    });
+
+    const data = await response.json().catch(() => response.text());
+
     // 存储响应
     if (action.responseHandler?.storeResponse) {
-      const { variableName, dataPath } = action.responseHandler.storeResponse
-      let valueToStore = data
+      const { variableName, dataPath } = action.responseHandler.storeResponse;
+      let valueToStore = data;
       if (dataPath) {
-        valueToStore = dataPath.split('.').reduce((obj, key) => obj?.[key], data)
+        valueToStore = dataPath.split('.').reduce((obj, key) => obj?.[key], data);
       }
-      setGlobalVariable(variableName, valueToStore)
+      setGlobalVariable(variableName, valueToStore);
     }
-    
+
     // 判断成功条件
-    let isSuccess = response.ok
+    let isSuccess = response.ok;
     if (action.responseHandler?.successCondition) {
       try {
         // eslint-disable-next-line no-new-func
-        const checkSuccess = new Function('response', `return ${action.responseHandler.successCondition}`)
-        isSuccess = checkSuccess(data)
+        const checkSuccess = new Function('response', `return ${action.responseHandler.successCondition}`);
+        isSuccess = checkSuccess(data);
       } catch (e) {
-        console.error('Success condition evaluation failed:', e)
+        console.error('Success condition evaluation failed:', e);
       }
     }
-    
-    return { success: isSuccess, data }
+
+    return { success: isSuccess, data };
   } catch (error) {
-    console.error('API call failed:', error)
-    return { success: false, error }
+    console.error('API call failed:', error);
+    return { success: false, error };
   }
-}
+};
 
 // 执行返回上一页行为
 // 20260321-修复：性能优化，移除生成环境 console.log
 const executeGoBack = () => {
-  window.history.back()
-}
+  window.history.back();
+};
 
 // 执行刷新页面行为
 // 20260321-修复：性能优化，移除生成环境 console.log
 const executeRefresh = () => {
-  window.location.reload()
-}
+  window.location.reload();
+};
 
 // 执行显示元素行为
 // 20260321-修复：性能优化，移除所有 console.log 和 JSON.stringify 日志，消除序列化开销和 I/O 阀值
 const executeShowElement = (action: ShowElementAction, canvas: any) => {
-  if (!canvas) return
-  if (!action.targetElementId) return
+  if (!canvas) return;
+  if (!action.targetElementId) return;
 
   // 20260321-修复：性能优化，缓存 getObjects 结果，单次获取多次复用，避免重复遍历
-  const objects = canvas.getObjects()
-  const target = objects.find((obj: any) => obj.id === action.targetElementId)
+  const objects = canvas.getObjects();
+  const target = objects.find((obj: any) => obj.id === action.targetElementId);
   if (target) {
-    target.set('visible', true)
-    target.setCoords()
-    canvas.requestRenderAll()
+    target.set('visible', true);
+    target.setCoords();
+    canvas.requestRenderAll();
   }
-}
+};
 
 // 执行隐藏元素行为
 // 20260321-修复：性能优化，移除所有 console.log 和 JSON.stringify 日志，缓存 getObjects 结果
 const executeHideElement = (action: HideElementAction, canvas: any) => {
-  if (!canvas) return
-  if (!action.targetElementId) return
+  if (!canvas) return;
+  if (!action.targetElementId) return;
 
   // 20260321-修复：性能优化，缓存 getObjects 结果，单次获取多次复用
-  const objects = canvas.getObjects()
-  const target = objects.find((obj: any) => obj.id === action.targetElementId)
+  const objects = canvas.getObjects();
+  const target = objects.find((obj: any) => obj.id === action.targetElementId);
   if (target) {
-    target.set('visible', false)
-    target.setCoords()
-    canvas.requestRenderAll()
+    target.set('visible', false);
+    target.setCoords();
+    canvas.requestRenderAll();
   }
-}
+};
 
 // 执行切换元素行为
 // 逻辑：将目标元素 B 移动到源元素 A 的位置，然后将 A 隐藏、B 显示
 // 20260321-修复：性能优化，移除所有 console.log，缓存 getObjects 结果单次获取
 const executeToggleElement = (action: ToggleElementAction, canvas: any) => {
-  if (!canvas) return
+  if (!canvas) return;
 
   // 20260321-修复：性能优化，一次性获取所有对象，避免重复调用 getObjects()
-  const objects = canvas.getObjects()
-  const source = objects.find((obj: any) => obj.id === action.sourceElementId)
-  const target = objects.find((obj: any) => obj.id === action.targetElementId)
+  const objects = canvas.getObjects();
+  const source = objects.find((obj: any) => obj.id === action.sourceElementId);
+  const target = objects.find((obj: any) => obj.id === action.targetElementId);
 
-  if (!source || !target) return
+  if (!source || !target) return;
 
   // 将目标元素移动到源元素的确切位置
   target.set({
@@ -305,34 +305,34 @@ const executeToggleElement = (action: ToggleElementAction, canvas: any) => {
     originX: source.originX,
     originY: source.originY,
     visible: true
-  })
-  target.setCoords()
-  target.dirty = true
+  });
+  target.setCoords();
+  target.dirty = true;
 
   // 隐藏源元素
-  source.set('visible', false)
-  source.dirty = true
+  source.set('visible', false);
+  source.dirty = true;
 
-  canvas.requestRenderAll()
-}
+  canvas.requestRenderAll();
+};
 
 // 执行改变颜色行为
 // 20260321-修复：性能优化，移除所有 console.log，缓存 getObjects 结果
 const executeChangeColor = (action: ChangeColorAction, canvas: any) => {
-  if (!canvas) return
+  if (!canvas) return;
 
   // 20260321-修复：性能优化，缓存 getObjects 结果
-  const objects = canvas.getObjects()
-  const target = objects.find((obj: any) => obj.id === action.targetElementId)
+  const objects = canvas.getObjects();
+  const target = objects.find((obj: any) => obj.id === action.targetElementId);
 
-  if (!target) return
+  if (!target) return;
 
   // 设置元素的填充颜色（背景颜色）
-  target.set('fill', action.color)
-  target.dirty = true
+  target.set('fill', action.color);
+  target.dirty = true;
 
-  canvas.requestRenderAll()
-}
+  canvas.requestRenderAll();
+};
 
 // 20260321-修复：性能优化，移除 executeAction 中的 console.log
 export const executeAction = async (
@@ -343,230 +343,219 @@ export const executeAction = async (
   try {
     switch (action.type) {
       case 'openUrl':
-        executeOpenUrl(action)
-        return { success: true }
+        executeOpenUrl(action);
+        return { success: true };
       case 'executeApi':
-        return await executeApi(action)
+        return await executeApi(action);
       case 'goBack':
-        executeGoBack()
-        return { success: true }
+        executeGoBack();
+        return { success: true };
       case 'refresh':
-        executeRefresh()
-        return { success: true }
+        executeRefresh();
+        return { success: true };
       case 'showElement':
-        executeShowElement(action, canvas)
-        return { success: true }
+        executeShowElement(action, canvas);
+        return { success: true };
       case 'hideElement':
-        executeHideElement(action, canvas)
-        return { success: true }
+        executeHideElement(action, canvas);
+        return { success: true };
       case 'toggleElement':
-        executeToggleElement(action, canvas)
-        return { success: true }
+        executeToggleElement(action, canvas);
+        return { success: true };
       case 'changeColor':
-        executeChangeColor(action, canvas)
-        return { success: true }
+        executeChangeColor(action, canvas);
+        return { success: true };
       default:
-        return { success: false }
+        return { success: false };
     }
   } catch {
-    return { success: false }
+    return { success: false };
   }
-}
+};
 
 // 执行事件的所有行
-export const executeEventActions = async (
-  actions: ActionConfig[],
-  canvas?: any,
-  context: Record<string, any> = {}
-) => {
+export const executeEventActions = async (actions: ActionConfig[], canvas?: any, context: Record<string, any> = {}) => {
   for (const action of actions) {
-    await executeAction(action, canvas, context)
+    await executeAction(action, canvas, context);
   }
-}
+};
 
 // 绑定元素事件
 // 20260321-修复：性能优化，移除所有 console.log 日志输出
-export const bindElementEvents = (
-  element: any,
-  events: EventConfig[],
-  canvas: any
-) => {
+export const bindElementEvents = (element: any, events: EventConfig[], canvas: any) => {
   if (!events || events.length === 0) {
-    return
+    return;
   }
 
   events.forEach(event => {
     const handler = async (e?: any) => {
-      await executeEventActions(event.actions, canvas, { currentElementId: element.id })
-    }
-    
+      await executeEventActions(event.actions, canvas, { currentElementId: element.id });
+    };
+
     // Fabric.js 对象事件需要通过 canvas 监听
     // 使用 id 比较而不是引用比较，因为反序列化后对象引用可能不同
-    const elementId = element.id
-    
+    const elementId = element.id;
+
     switch (event.eventType) {
       case 'click':
         // 使用 canvas 的 mouse:up 事件，判断目标是否是当前元素
         const clickHandler = (opt: any) => {
           if (opt.target && opt.target.id === elementId) {
-            handler(opt)
+            handler(opt);
           }
-        }
-        canvas.on('mouse:up', clickHandler)
-        if (!element._eventCleanups) element._eventCleanups = []
-        element._eventCleanups.push(() => canvas.off('mouse:up', clickHandler))
-        break
+        };
+        canvas.on('mouse:up', clickHandler);
+        if (!element._eventCleanups) element._eventCleanups = [];
+        element._eventCleanups.push(() => canvas.off('mouse:up', clickHandler));
+        break;
       case 'dblclick':
         const dblclickHandler = (opt: any) => {
           if (opt.target && opt.target.id === elementId) {
-            handler(opt)
+            handler(opt);
           }
-        }
-        canvas.on('mouse:dblclick', dblclickHandler)
-        if (!element._eventCleanups) element._eventCleanups = []
-        element._eventCleanups.push(() => canvas.off('mouse:dblclick', dblclickHandler))
-        break
+        };
+        canvas.on('mouse:dblclick', dblclickHandler);
+        if (!element._eventCleanups) element._eventCleanups = [];
+        element._eventCleanups.push(() => canvas.off('mouse:dblclick', dblclickHandler));
+        break;
       case 'mouseenter':
         const mouseenterHandler = (opt: any) => {
           if (opt.target && opt.target.id === elementId) {
-            handler(opt)
+            handler(opt);
           }
-        }
-        canvas.on('mouse:over', mouseenterHandler)
-        if (!element._eventCleanups) element._eventCleanups = []
-        element._eventCleanups.push(() => canvas.off('mouse:over', mouseenterHandler))
-        break
+        };
+        canvas.on('mouse:over', mouseenterHandler);
+        if (!element._eventCleanups) element._eventCleanups = [];
+        element._eventCleanups.push(() => canvas.off('mouse:over', mouseenterHandler));
+        break;
       case 'mouseleave':
         const mouseleaveHandler = (opt: any) => {
           if (opt.target && opt.target.id === elementId) {
-            handler(opt)
+            handler(opt);
           }
-        }
-        canvas.on('mouse:out', mouseleaveHandler)
-        if (!element._eventCleanups) element._eventCleanups = []
-        element._eventCleanups.push(() => canvas.off('mouse:out', mouseleaveHandler))
-        break
+        };
+        canvas.on('mouse:out', mouseleaveHandler);
+        if (!element._eventCleanups) element._eventCleanups = [];
+        element._eventCleanups.push(() => canvas.off('mouse:out', mouseleaveHandler));
+        break;
       case 'mousedown':
         const mousedownHandler = (opt: any) => {
           if (opt.target && opt.target.id === elementId) {
-            handler(opt)
+            handler(opt);
           }
-        }
-        canvas.on('mouse:down', mousedownHandler)
-        if (!element._eventCleanups) element._eventCleanups = []
-        element._eventCleanups.push(() => canvas.off('mouse:down', mousedownHandler))
-        break
+        };
+        canvas.on('mouse:down', mousedownHandler);
+        if (!element._eventCleanups) element._eventCleanups = [];
+        element._eventCleanups.push(() => canvas.off('mouse:down', mousedownHandler));
+        break;
       case 'mouseup':
         const mouseupHandler = (opt: any) => {
           if (opt.target && opt.target.id === elementId) {
-            handler(opt)
+            handler(opt);
           }
-        }
-        canvas.on('mouse:up', mouseupHandler)
-        if (!element._eventCleanups) element._eventCleanups = []
-        element._eventCleanups.push(() => canvas.off('mouse:up', mouseupHandler))
-        break
+        };
+        canvas.on('mouse:up', mouseupHandler);
+        if (!element._eventCleanups) element._eventCleanups = [];
+        element._eventCleanups.push(() => canvas.off('mouse:up', mouseupHandler));
+        break;
       case 'contextmenu':
         // 右键菜单需要特殊处理
         const contextmenuHandler = (opt: any) => {
           if (opt.e && opt.e.button === 2 && opt.target && opt.target.id === elementId) {
-            opt.e.preventDefault()
-            handler(opt)
+            opt.e.preventDefault();
+            handler(opt);
           }
-        }
-        canvas.on('mouse:down', contextmenuHandler)
-        if (!element._eventCleanups) element._eventCleanups = []
-        element._eventCleanups.push(() => canvas.off('mouse:down', contextmenuHandler))
-        break
+        };
+        canvas.on('mouse:down', contextmenuHandler);
+        if (!element._eventCleanups) element._eventCleanups = [];
+        element._eventCleanups.push(() => canvas.off('mouse:down', contextmenuHandler));
+        break;
       case 'keydown':
         // 键盘事件需要在全局监听
         if (event.keyboardKey) {
           const keyHandler = (e: KeyboardEvent) => {
-            const keys: string[] = []
-            if (e.ctrlKey) keys.push('Ctrl')
-            if (e.altKey) keys.push('Alt')
-            if (e.shiftKey) keys.push('Shift')
-            if (e.metaKey) keys.push('Meta')
-            
-            let keyName = e.key
-            if (keyName === ' ') keyName = 'Space'
+            const keys: string[] = [];
+            if (e.ctrlKey) keys.push('Ctrl');
+            if (e.altKey) keys.push('Alt');
+            if (e.shiftKey) keys.push('Shift');
+            if (e.metaKey) keys.push('Meta');
+
+            let keyName = e.key;
+            if (keyName === ' ') keyName = 'Space';
             else if (!['Control', 'Alt', 'Shift', 'Meta'].includes(keyName)) {
-              keys.push(keyName.length === 1 ? keyName.toUpperCase() : keyName)
+              keys.push(keyName.length === 1 ? keyName.toUpperCase() : keyName);
             }
-            
+
             if (keys.join('+') === event.keyboardKey) {
-              e.preventDefault()
-              handler()
+              e.preventDefault();
+              handler();
             }
-          }
-          document.addEventListener('keydown', keyHandler)
-          if (!element._eventCleanups) element._eventCleanups = []
-          element._eventCleanups.push(() => document.removeEventListener('keydown', keyHandler))
+          };
+          document.addEventListener('keydown', keyHandler);
+          if (!element._eventCleanups) element._eventCleanups = [];
+          element._eventCleanups.push(() => document.removeEventListener('keydown', keyHandler));
         }
-        break
+        break;
       case 'mounted':
         // 载入时立即执行
-        handler()
-        break
+        handler();
+        break;
       case 'unmounted':
         // 元素卸载时执行（页面卸载时）
         const unmountedHandler = () => {
-          handler()
-        }
-        window.addEventListener('beforeunload', unmountedHandler)
-        if (!element._eventCleanups) element._eventCleanups = []
-        element._eventCleanups.push(() => window.removeEventListener('beforeunload', unmountedHandler))
-        break
+          handler();
+        };
+        window.addEventListener('beforeunload', unmountedHandler);
+        if (!element._eventCleanups) element._eventCleanups = [];
+        element._eventCleanups.push(() => window.removeEventListener('beforeunload', unmountedHandler));
+        break;
       default:
-        break
+        break;
     }
-  })
-}
+  });
+};
 
 // 绑定页面事件
 // 20260321-修复：性能优化，移除所有 console.log
-export const bindPageEvents = (
-  events: PageEventConfig[],
-  canvas: any
-) => {
+export const bindPageEvents = (events: PageEventConfig[], canvas: any) => {
   if (!events || events.length === 0) {
-    return
+    return;
   }
 
-  const cleanups: (() => void)[] = []
+  const cleanups: (() => void)[] = [];
 
   events.forEach(event => {
     const handler = async () => {
-      await executeEventActions(event.actions, canvas)
-    }
-    
+      await executeEventActions(event.actions, canvas);
+    };
+
     switch (event.eventType) {
       case 'mounted':
         // 载入时立即执行
-        handler()
-        break
+        handler();
+        break;
       case 'unmounted':
         // 卸载时执行（需要在页面卸载时调用）
-        const beforeUnloadHandler = () => handler()
-        window.addEventListener('beforeunload', beforeUnloadHandler)
-        cleanups.push(() => window.removeEventListener('beforeunload', beforeUnloadHandler))
-        break
+        const beforeUnloadHandler = () => handler();
+        window.addEventListener('beforeunload', beforeUnloadHandler);
+        cleanups.push(() => window.removeEventListener('beforeunload', beforeUnloadHandler));
+        break;
       case 'timer':
         // 定时执行
         if (event.timerDelay && event.timerDelay > 0) {
-          const timerId = setTimeout(handler, event.timerDelay * 1000)
-          cleanups.push(() => clearTimeout(timerId))
+          const timerId = setTimeout(handler, event.timerDelay * 1000);
+          cleanups.push(() => clearTimeout(timerId));
         }
-        break
+        break;
       default:
-        break
+        break;
     }
-  })
-  
+  });
+
   return () => {
-    cleanups.forEach(cleanup => cleanup())
-  }
-}
+    cleanups.forEach(cleanup => cleanup());
+  };
+};
 
 export const useEventExecutor = () => {
   return {
@@ -575,8 +564,8 @@ export const useEventExecutor = () => {
     bindElementEvents,
     bindPageEvents,
     setGlobalVariable,
-    getGlobalVariable,
-  }
-}
+    getGlobalVariable
+  };
+};
 
-export default useEventExecutor
+export default useEventExecutor;

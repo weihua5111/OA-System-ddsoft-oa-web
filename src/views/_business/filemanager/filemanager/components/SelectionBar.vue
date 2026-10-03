@@ -21,10 +21,6 @@ interface Props {
 
 defineProps<Props>();
 
-defineOptions({
-  name: 'FileSelectionBar'
-});
-
 const emit = defineEmits<{
   (e: 'download'): void;
   (e: 'move'): void;
@@ -33,6 +29,10 @@ const emit = defineEmits<{
   (e: 'delete'): void;
   (e: 'clear'): void;
 }>();
+
+defineOptions({
+  name: 'FileSelectionBar'
+});
 </script>
 
 <template>

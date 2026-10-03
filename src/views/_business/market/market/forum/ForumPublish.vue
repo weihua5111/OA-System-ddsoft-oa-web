@@ -1,243 +1,36 @@
-<template>
-  <div class="forum-publish-container">
-    <!-- 返回按钮 -->
-    <div class="back-bar">
-      <n-button text @click="goBack">
-        <template #icon>
-          <n-icon aria-hidden="true"><NIcon aria-hidden="true"><ArrowBackOutline /></NIcon></n-icon>
-        </template>
-        返回论坛
-      </n-button>
-    </div>
-
-    <!-- 发布表单 -->
-    <n-card class="publish-card" :bordered="false">
-      <template #header>
-        <div class="publish-header">
-          <n-icon size="24" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><CreateOutline /></NIcon></n-icon>
-          <span>{{ isEdit ? '编辑帖子' : '发布新帖' }}</span>
-        </div>
-      </template>
-
-      <n-form
-        ref="formRef"
-        :model="formData"
-        :rules="rules"
-        label-placement="top"
-        require-mark-placement="right-hanging"
-      >
-        <!-- 帖子标题 -->
-        <n-form-item label="帖子标题" path="title">
-          <n-input
-            v-model:value="formData.title"
-            placeholder="请输入帖子标题，标题要简洁明了"
-            maxlength="100"
-            show-count
-          />
-        </n-form-item>
-
-        <!-- 分类选择 -->
-        <n-form-item label="选择分类" path="category">
-          <n-select
-            v-model:value="formData.category"
-            :options="categoryOptions"
-            placeholder="请选择帖子分类"
-          />
-        </n-form-item>
-
-        <!-- 帖子内容 -->
-        <n-form-item label="帖子内容" path="content">
-          <n-input
-            v-model:value="formData.content"
-            type="textarea"
-            placeholder="请输入帖子内容，支持 Markdown 格式..."
-            :autosize="{ minRows: 12, maxRows: 24 }"
-            maxlength="20000"
-            show-count
-          />
-          <div class="content-tips">
-            <n-space>
-              <n-text depth="3" style="font-size: 12px">
-                支持 Markdown 格式，支持代码块（``` 语言名称）
-              </n-text>
-              <n-button text size="tiny" @click="showMarkdownHelp">
-                <n-icon size="14" aria-hidden="true"><Icon icon="ion:-help-circle-outline" aria-hidden="true" /></n-icon>
-                Markdown 语法帮助
-              </n-button>
-            </n-space>
-          </div>
-        </n-form-item>
-
-        <!-- 标签选择 -->
-        <n-form-item label="添加标签" path="tags">
-          <div class="tags-section">
-            <n-space vertical>
-              <n-space>
-                <n-tag
-                  v-for="tag in formData.tags"
-                  :key="tag"
-                  :closable="true"
-                  @close="removeTag(tag)"
-                >
-                  {{ tag }}
-                </n-tag>
-              </n-space>
-              <n-input
-                v-model:value="newTag"
-                placeholder="输入标签后按回车添加"
-                style="width: 200px"
-                @keydown.enter.prevent="addTag"
-              />
-            </n-space>
-            <div class="popular-tags">
-              <span class="popular-label">热门标签：</span>
-              <n-tag
-                v-for="tag in popularTags"
-                :key="tag"
-                size="small"
-                :bordered="false"
-                @click="selectPopularTag(tag)"
-              >
-                {{ tag }}
-              </n-tag>
-            </div>
-          </div>
-        </n-form-item>
-
-        <!-- 附件上传 -->
-        <n-form-item label="上传附件">
-          <n-upload
-            action="/api/admin/FileUploadServer/uploadFile"
-            :headers="headers"
-            :data="{ direName: 'forum' }"
-            :max="5"
-            :file-list="fileList"
-            @change="handleFileChange"
-            @remove="handleFileRemove"
-          >
-            <n-button>
-              <template #icon>
-                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CloudUploadOutline /></NIcon></n-icon>
-              </template>
-              上传附件
-            </n-button>
-          </n-upload>
-          <n-text depth="3" style="font-size: 12px; display: block; margin-top: 8px">
-            支持上传图片、PDF、Word、Excel 等文件，单个文件不超过 20MB
-          </n-text>
-        </n-form-item>
-
-        <!-- 其他设置 -->
-        <n-divider />
-        <div class="extra-settings">
-          <n-form-item label="可见范围">
-            <n-radio-group v-model:value="formData.visibility">
-              <n-space>
-                <n-radio value="public">
-                  <n-space>
-                    <n-icon size="16" aria-hidden="true"><Icon icon="ion:-earth-outline" aria-hidden="true" /></n-icon>
-                    公开
-                  </n-space>
-                </n-radio>
-                <n-radio value="followers">
-                  <n-space>
-                    <n-icon size="16" aria-hidden="true"><NIcon aria-hidden="true"><PeopleOutline /></NIcon></n-icon>
-                    仅粉丝
-                  </n-space>
-                </n-radio>
-                <n-radio value="private">
-                  <n-space>
-                    <n-icon size="16" aria-hidden="true"><NIcon aria-hidden="true"><LockClosedOutline /></NIcon></n-icon>
-                    私密
-                  </n-space>
-                </n-radio>
-              </n-space>
-            </n-radio-group>
-          </n-form-item>
-
-          <n-form-item label="评论设置">
-            <n-switch v-model:value="formData.allowComment" />
-            <n-text style="margin-left: 12px">
-              {{ formData.allowComment ? '允许评论' : '禁止评论' }}
-            </n-text>
-          </n-form-item>
-        </div>
-      </n-form>
-
-      <template #footer>
-        <div class="form-footer">
-          <n-space>
-            <n-button @click="handleSaveDraft" :loading="draftLoading">
-              <template #icon>
-                <n-icon aria-hidden="true"><Icon icon="ion:-save-outline" aria-hidden="true" /></n-icon>
-              </template>
-              保存草稿
-            </n-button>
-            <n-button @click="goBack">
-              取消
-            </n-button>
-          </n-space>
-          <n-button type="primary" @click="handlePublish" :loading="publishLoading">
-            <template #icon>
-              <n-icon aria-hidden="true"><Icon icon="ion:-send-outline" aria-hidden="true" /></n-icon>
-            </template>
-            {{ isEdit ? '保存修改' : '立即发布' }}
-          </n-button>
-        </div>
-      </template>
-    </n-card>
-
-    <!-- Markdown 帮助弹窗 -->
-    <n-modal v-model:show="markdownHelpVisible" preset="card" title="Markdown 语法帮助" style="width: 600px">
-      <n-space vertical>
-        <div class="markdown-help-item">
-          <n-text strong>标题</n-text>
-          <n-code># 一级标题</n-code>
-          <n-code>## 二级标题</n-code>
-        </div>
-        <div class="markdown-help-item">
-          <n-text strong>加粗 / 斜体</n-text>
-          <n-code>**加粗**</n-code>
-          <n-code>*斜体*</n-code>
-        </div>
-        <div class="markdown-help-item">
-          <n-text strong>链接 / 图片</n-text>
-          <n-code>[链接文字](url)</n-code>
-          <n-code>![图片描述](image-url)</n-code>
-        </div>
-        <div class="markdown-help-item">
-          <n-text strong>代码块</n-text>
-          <n-code>```javascript</n-code>
-          <n-code>const name = 'Vue';</n-code>
-          <n-code>```</n-code>
-        </div>
-        <div class="markdown-help-item">
-          <n-text strong>列表</n-text>
-          <n-code>- 项目一</n-code>
-          <n-code>- 项目二</n-code>
-        </div>
-      </n-space>
-    </n-modal>
-
-    <!-- 预览弹窗 -->
-    <n-modal v-model:show="previewVisible" preset="card" title="帖子预览" style="width: 900px; max-width: 95vw">
-      <div class="preview-content" v-html="previewContent"></div>
-    </n-modal>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { useMessage, NButton, NIcon, NCard, NForm, NFormItem, NInput, NSelect, NSpace, NTag, NUpload, NText, NDivider, NFormItemGi, NRadio, NRadioGroup, NSwitch, NGrid, NGi, NModal, NCode } from 'naive-ui';
-
+import { computed, onMounted, reactive, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import {
-  CreateOutline,
-  PeopleOutline,
+  NButton,
+  NCard,
+  NCode,
+  NDivider,
+  NForm,
+  NFormItem,
+  NFormItemGi,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NRadio,
+  NRadioGroup,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTag,
+  NText,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import {
+  ArrowBackOutline,
   CloudUploadOutline,
+  CreateOutline,
   LockClosedOutline,
-  ArrowBackOutline
-} from '@vicons/ionicons5';;;
+  PeopleOutline
+} from '@vicons/ionicons5';
 import { ACCESS_TOKEN } from '@/store/mutation-types';
 
 const router = useRouter();
@@ -253,7 +46,7 @@ const newTag = ref('');
 const fileList = ref<any[]>([]);
 
 const postId = computed(() => route.params.id as string | undefined);
-const isEdit = computed(() => !!postId.value);
+const isEdit = computed(() => Boolean(postId.value));
 
 const formData = reactive({
   title: '',
@@ -277,7 +70,18 @@ const categoryOptions = [
   { label: '资源下载', value: 'resource' }
 ];
 
-const popularTags = ['Vue', 'React', 'TypeScript', 'JavaScript', 'Node.js', 'Python', 'Docker', '微服务', '数据库', '前端工程化'];
+const popularTags = [
+  'Vue',
+  'React',
+  'TypeScript',
+  'JavaScript',
+  'Node.js',
+  'Python',
+  'Docker',
+  '微服务',
+  '数据库',
+  '前端工程化'
+];
 
 const headers = {
   userAccessToken: localStorage.getItem(ACCESS_TOKEN) as string
@@ -386,7 +190,7 @@ const goBack = () => {
 };
 
 const simpleMarkdownToHtml = (content: string): string => {
-  let html = content
+  const html = content
     // 标题
     .replace(/^### (.*$)/gm, '<h3>$1</h3>')
     .replace(/^## (.*$)/gm, '<h2>$1</h2>')
@@ -408,6 +212,221 @@ const simpleMarkdownToHtml = (content: string): string => {
   return `<p>${html}</p>`;
 };
 </script>
+
+<template>
+  <div class="forum-publish-container">
+    <!-- 返回按钮 -->
+    <div class="back-bar">
+      <NButton text @click="goBack">
+        <template #icon>
+          <NIcon aria-hidden="true">
+            <NIcon aria-hidden="true"><ArrowBackOutline /></NIcon>
+          </NIcon>
+        </template>
+        返回论坛
+      </NButton>
+    </div>
+
+    <!-- 发布表单 -->
+    <NCard class="publish-card" :bordered="false">
+      <template #header>
+        <div class="publish-header">
+          <NIcon size="24" color="#667eea" aria-hidden="true">
+            <NIcon aria-hidden="true"><CreateOutline /></NIcon>
+          </NIcon>
+          <span>{{ isEdit ? '编辑帖子' : '发布新帖' }}</span>
+        </div>
+      </template>
+
+      <NForm
+        ref="formRef"
+        :model="formData"
+        :rules="rules"
+        label-placement="top"
+        require-mark-placement="right-hanging"
+      >
+        <!-- 帖子标题 -->
+        <NFormItem label="帖子标题" path="title">
+          <NInput
+            v-model:value="formData.title"
+            placeholder="请输入帖子标题，标题要简洁明了"
+            maxlength="100"
+            show-count
+          />
+        </NFormItem>
+
+        <!-- 分类选择 -->
+        <NFormItem label="选择分类" path="category">
+          <NSelect v-model:value="formData.category" :options="categoryOptions" placeholder="请选择帖子分类" />
+        </NFormItem>
+
+        <!-- 帖子内容 -->
+        <NFormItem label="帖子内容" path="content">
+          <NInput
+            v-model:value="formData.content"
+            type="textarea"
+            placeholder="请输入帖子内容，支持 Markdown 格式..."
+            :autosize="{ minRows: 12, maxRows: 24 }"
+            maxlength="20000"
+            show-count
+          />
+          <div class="content-tips">
+            <NSpace>
+              <NText depth="3" style="font-size: 12px">支持 Markdown 格式，支持代码块（``` 语言名称）</NText>
+              <NButton text size="tiny" @click="showMarkdownHelp">
+                <NIcon size="14" aria-hidden="true"><Icon icon="ion:-help-circle-outline" aria-hidden="true" /></NIcon>
+                Markdown 语法帮助
+              </NButton>
+            </NSpace>
+          </div>
+        </NFormItem>
+
+        <!-- 标签选择 -->
+        <NFormItem label="添加标签" path="tags">
+          <div class="tags-section">
+            <NSpace vertical>
+              <NSpace>
+                <NTag v-for="tag in formData.tags" :key="tag" :closable="true" @close="removeTag(tag)">
+                  {{ tag }}
+                </NTag>
+              </NSpace>
+              <NInput
+                v-model:value="newTag"
+                placeholder="输入标签后按回车添加"
+                style="width: 200px"
+                @keydown.enter.prevent="addTag"
+              />
+            </NSpace>
+            <div class="popular-tags">
+              <span class="popular-label">热门标签：</span>
+              <NTag v-for="tag in popularTags" :key="tag" size="small" :bordered="false" @click="selectPopularTag(tag)">
+                {{ tag }}
+              </NTag>
+            </div>
+          </div>
+        </NFormItem>
+
+        <!-- 附件上传 -->
+        <NFormItem label="上传附件">
+          <NUpload
+            action="/api/admin/FileUploadServer/uploadFile"
+            :headers="headers"
+            :data="{ direName: 'forum' }"
+            :max="5"
+            :file-list="fileList"
+            @change="handleFileChange"
+            @remove="handleFileRemove"
+          >
+            <NButton>
+              <template #icon>
+                <NIcon aria-hidden="true">
+                  <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
+                </NIcon>
+              </template>
+              上传附件
+            </NButton>
+          </NUpload>
+          <NText depth="3" style="font-size: 12px; display: block; margin-top: 8px">
+            支持上传图片、PDF、Word、Excel 等文件，单个文件不超过 20MB
+          </NText>
+        </NFormItem>
+
+        <!-- 其他设置 -->
+        <NDivider />
+        <div class="extra-settings">
+          <NFormItem label="可见范围">
+            <NRadioGroup v-model:value="formData.visibility">
+              <NSpace>
+                <NRadio value="public">
+                  <NSpace>
+                    <NIcon size="16" aria-hidden="true"><Icon icon="ion:-earth-outline" aria-hidden="true" /></NIcon>
+                    公开
+                  </NSpace>
+                </NRadio>
+                <NRadio value="followers">
+                  <NSpace>
+                    <NIcon size="16" aria-hidden="true"><NIcon aria-hidden="true"><PeopleOutline /></NIcon></NIcon>
+                    仅粉丝
+                  </NSpace>
+                </NRadio>
+                <NRadio value="private">
+                  <NSpace>
+                    <NIcon size="16" aria-hidden="true"><NIcon aria-hidden="true"><LockClosedOutline /></NIcon></NIcon>
+                    私密
+                  </NSpace>
+                </NRadio>
+              </NSpace>
+            </NRadioGroup>
+          </NFormItem>
+
+          <NFormItem label="评论设置">
+            <NSwitch v-model:value="formData.allowComment" />
+            <NText style="margin-left: 12px">
+              {{ formData.allowComment ? '允许评论' : '禁止评论' }}
+            </NText>
+          </NFormItem>
+        </div>
+      </NForm>
+
+      <template #footer>
+        <div class="form-footer">
+          <NSpace>
+            <NButton :loading="draftLoading" @click="handleSaveDraft">
+              <template #icon>
+                <NIcon aria-hidden="true"><Icon icon="ion:-save-outline" aria-hidden="true" /></NIcon>
+              </template>
+              保存草稿
+            </NButton>
+            <NButton @click="goBack">取消</NButton>
+          </NSpace>
+          <NButton type="primary" :loading="publishLoading" @click="handlePublish">
+            <template #icon>
+              <NIcon aria-hidden="true"><Icon icon="ion:-send-outline" aria-hidden="true" /></NIcon>
+            </template>
+            {{ isEdit ? '保存修改' : '立即发布' }}
+          </NButton>
+        </div>
+      </template>
+    </NCard>
+
+    <!-- Markdown 帮助弹窗 -->
+    <NModal v-model:show="markdownHelpVisible" preset="card" title="Markdown 语法帮助" style="width: 600px">
+      <NSpace vertical>
+        <div class="markdown-help-item">
+          <NText strong>标题</NText>
+          <NCode># 一级标题</NCode>
+          <NCode>## 二级标题</NCode>
+        </div>
+        <div class="markdown-help-item">
+          <NText strong>加粗 / 斜体</NText>
+          <NCode>**加粗**</NCode>
+          <NCode>*斜体*</NCode>
+        </div>
+        <div class="markdown-help-item">
+          <NText strong>链接 / 图片</NText>
+          <NCode>[链接文字](url)</NCode>
+          <NCode>![图片描述](image-url)</NCode>
+        </div>
+        <div class="markdown-help-item">
+          <NText strong>代码块</NText>
+          <NCode>```javascript</NCode>
+          <NCode>const name = 'Vue';</NCode>
+          <NCode>```</NCode>
+        </div>
+        <div class="markdown-help-item">
+          <NText strong>列表</NText>
+          <NCode>- 项目一</NCode>
+          <NCode>- 项目二</NCode>
+        </div>
+      </NSpace>
+    </NModal>
+
+    <!-- 预览弹窗 -->
+    <NModal v-model:show="previewVisible" preset="card" title="帖子预览" style="width: 900px; max-width: 95vw">
+      <div class="preview-content" v-html="previewContent"></div>
+    </NModal>
+  </div>
+</template>
 
 <style scoped>
 .forum-publish-container {

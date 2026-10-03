@@ -46,13 +46,13 @@ const props = withDefaults(defineProps<Props>(), {
   totalSize: 0
 });
 
-defineOptions({
-  name: 'FileSideNav'
-});
-
 const emit = defineEmits<{
   (e: 'select', key: string): void;
 }>();
+
+defineOptions({
+  name: 'FileSideNav'
+});
 
 const groups: NavGroup[] = [
   {
@@ -170,7 +170,9 @@ const summary = computed(() => `${props.itemCount} 项 · ${formatSize(props.tot
   font-size: 13px;
   text-align: left;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 
   &:hover {
     background: var(--n-color-hover, rgb(243 243 245));

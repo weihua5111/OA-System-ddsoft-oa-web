@@ -4,9 +4,9 @@
  * @author chenweihua
  * @description 汇报详情独立页面路由
  */
-import ReportDetails from '../reportDetails.vue';
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import ReportDetails from '../reportDetails.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -25,12 +25,7 @@ function handleRefresh() {
 
 <template>
   <div class="report-detail-page">
-    <ReportDetails
-      :task-id="taskId"
-      :report-id="reportId"
-      @back="handleBack"
-      @refresh="handleRefresh"
-    />
+    <ReportDetails :task-id="taskId" :report-id="reportId" @back="handleBack" @refresh="handleRefresh" />
   </div>
 </template>
 

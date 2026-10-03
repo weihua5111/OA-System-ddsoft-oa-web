@@ -11,12 +11,30 @@
  * 5. 点击打开应用
  * 6. 动态计算每页显示数量
  */
-import { ref, computed, onMounted, watch, nextTick } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NTabs, NTabPane, NInput, NCarousel, NRow, NCol, NEmpty, NSpin, NBadge, NIcon, useMessage } from 'naive-ui';
-
+import {
+  NBadge,
+  NCard,
+  NCarousel,
+  NCol,
+  NEmpty,
+  NIcon,
+  NInput,
+  NRow,
+  NSpin,
+  NTabPane,
+  NTabs,
+  useMessage
+} from 'naive-ui';
 import { getQuicklyDetail } from '@/service/api/application';
 
+/** 外部传入的参数 */
+const props = defineProps<{
+  quicklyId?: string | number;
+  gridWidth?: number;
+  panelObj?: QuickConfig;
+}>();
 const router = useRouter();
 const message = useMessage();
 
@@ -56,18 +74,11 @@ interface AppItem {
   quicklyId?: string | number;
 }
 
-/** 外部传入的参数 */
-const props = defineProps<{
-  quicklyId?: string | number;
-  gridWidth?: number;
-  panelObj?: QuickConfig;
-}>();
-
 /**
  * 计算每页显示数量，动态调整
  */
 const pages = computed(() => {
-  const appDiv = document.getElementsByClassName('quickAppList' + panelkey.value);
+  const appDiv = document.getElementsByClassName(`quickAppList${panelkey.value}`);
   let num = 16;
 
   if (appDiv && appDiv.length > 0) {
@@ -129,7 +140,7 @@ function search() {
   if (!searchValue.value) {
     filterList.value = [...appList.value];
   } else {
-    filterList.value = appList.value.filter((item) => {
+    filterList.value = appList.value.filter(item => {
       const name = item.name || item.appName || '';
       return name.toUpperCase().includes(searchValue.value.toUpperCase());
     });
@@ -188,20 +199,23 @@ watch(searchValue, () => {
   search();
 });
 
-watch(() => props.gridWidth, () => {
-  nextTick(() => {
-    if (appPanelBoxRef.value) {
-      const width = appPanelBoxRef.value.offsetWidth;
-      if (width < 706) {
-        appSpan.value = 6;
-      } else if (width < 1200) {
-        appSpan.value = 4;
-      } else if (width > 1400) {
-        appSpan.value = 3;
+watch(
+  () => props.gridWidth,
+  () => {
+    nextTick(() => {
+      if (appPanelBoxRef.value) {
+        const width = appPanelBoxRef.value.offsetWidth;
+        if (width < 706) {
+          appSpan.value = 6;
+        } else if (width < 1200) {
+          appSpan.value = 4;
+        } else if (width > 1400) {
+          appSpan.value = 3;
+        }
       }
-    }
-  });
-});
+    });
+  }
+);
 
 onMounted(() => {
   loadQuicklyDetail();
@@ -210,11 +224,7 @@ onMounted(() => {
 
 <template>
   <div class="quick-application2-panel">
-    <NCard
-      :bordered="false"
-      :body-style="{ padding: 0, minHeight: '381px' }"
-      style="border-radius: 8px"
-    >
+    <NCard :bordered="false" :body-style="{ padding: 0, minHeight: '381px' }" style="border-radius: 8px">
       <template #header>
         <NTabs type="line" animated>
           <NTabPane :name="1">
@@ -246,54 +256,44 @@ onMounted(() => {
           :gutter="[32, 0]"
           style="margin: 16px 0 0 0; padding: 0 16px"
         >
-          <NCol
-            v-for="(item, index) in imageList.slice(0, 2)"
-            :key="index"
-            :span="imageList.length > 1 ? 12 : 24"
-          >
+          <NCol v-for="(item, index) in imageList.slice(0, 2)" :key="index" :span="imageList.length > 1 ? 12 : 24">
             <img :src="item" alt="" class="banner-img" />
           </NCol>
         </NRow>
 
         <!-- 轮播展示 -->
-        <NCarousel
-          v-else-if="quickObj.type === 1"
-          autoplay
-          :show-arrow="true"
-          class="banner-carousel"
-        >
+        <NCarousel v-else-if="quickObj.type === 1" autoplay :show-arrow="true" class="banner-carousel">
           <div v-for="(item, index) in imageList" :key="index" class="banner-slide">
             <img :src="item" alt="" class="banner-img" />
           </div>
         </NCarousel>
 
         <!-- 应用列表 -->
-        <div :class="'quickAppList' + panelkey" ref="appPanelBoxRef" class="app-list-container">
-          <NCarousel
-            :show-arrow="true"
-            :dots-mode="'dot'"
-            class="app-carousel"
-          >
-            <div
-              v-for="(page, pageIndex) in pages"
-              :key="pageIndex"
-              class="carousel-page"
-            >
+        <div ref="appPanelBoxRef" :class="'quickAppList' + panelkey" class="app-list-container">
+          <NCarousel :show-arrow="true" dots-mode="dot" class="app-carousel">
+            <div v-for="(page, pageIndex) in pages" :key="pageIndex" class="carousel-page">
               <div class="app-grid">
                 <div
                   v-for="item in page"
                   :key="item.id"
                   class="app-item"
+                  role="button"
+                  tabindex="0"
                   @click="openApp(item)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <div class="app-col">
                     <NBadge :value="item.num" :max="99" :show="!!item.num && item.num > 0">
                       <div class="app-icon-wrapper">
-                        <img v-if="getAppIcon(item)"
+                        <img
+                          v-if="getAppIcon(item)"
                           :src="getAppIcon(item)"
                           class="app-icon"
                           :style="{ width: getAppSize(), height: getAppSize() }"
-                          @error="onAvatarError" alt="" />
+                          alt=""
+                          @error="onAvatarError"
+                        />
                         <div
                           v-else
                           class="app-icon default-icon"

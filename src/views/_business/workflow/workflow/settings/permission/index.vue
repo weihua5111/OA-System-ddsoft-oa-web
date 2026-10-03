@@ -9,20 +9,12 @@
  * 4. 使用统一选择器组件：UserSelector, DepartmentSelector, PositionSelector, RoleSelector
  */
 import { defineOptions } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ref, computed, onMounted, watch } from 'vue';
-import { NCard, NTabs, NTabPane, NButton, NTag, NSpin, NEmpty, useMessage } from 'naive-ui';
-
-import Icon from '@/components/common/Icon.vue';
+import { NButton, NCard, NEmpty, NSpin, NTabPane, NTabs, NTag, useMessage } from 'naive-ui';
 import { request } from '@/service/request';
-import {
-  type UserItem,
-  type DeptItem,
-  type PositionItem,
-  type RoleItem
-} from '@/views/design/components/selectors';
-
-defineOptions({ name: 'AuthoritySettingsPage' });
+import Icon from '@/components/common/Icon.vue';
+import { type DeptItem, type PositionItem, type RoleItem, type UserItem } from '@/views/design/components/selectors';
 
 const props = defineProps<{
   definitionId?: string;
@@ -36,6 +28,8 @@ const emit = defineEmits<{
   (e: 'open-role-selector'): void;
 }>();
 
+defineOptions({ name: 'AuthoritySettingsPage' });
+
 const route = useRoute();
 const router = useRouter();
 const message = useMessage();
@@ -43,10 +37,10 @@ const message = useMessage();
 // ==================== 状态 ====================
 
 /** 是否为抽屉模式（通过 props 传入 definitionId） */
-const isDrawerMode = computed(() => !!props.definitionId);
+const isDrawerMode = computed(() => Boolean(props.definitionId));
 
 /** 流程定义ID（统一用 flowId 与后端对接） */
-const flowId = ref(props.definitionId || route.query.definitionId as string || '');
+const flowId = ref(props.definitionId || (route.query.definitionId as string) || '');
 
 /** 加载状态 */
 const loading = ref(false);
@@ -76,7 +70,7 @@ defineExpose({
   handleUserSelectorResult,
   handleDeptSelectorResult,
   handlePostSelectorResult,
-  handleRoleSelectorResult,
+  handleRoleSelectorResult
 });
 
 // ==================== 加载数据 ====================
@@ -84,15 +78,17 @@ async function loadData() {
   if (!flowId.value) return;
   loading.value = true;
 
-  const currentAuthType = authTypes[parseInt(activeKey.value) - 1] || 'start';
+  const currentAuthType = authTypes[Number.parseInt(activeKey.value) - 1] || 'start';
 
   try {
-    const res = await request<{ data?: {
-      userList?: any[];
-      deptList?: any[];
-      postList?: any[];
-      roleList?: any[];
-    } }>({
+    const res = await request<{
+      data?: {
+        userList?: any[];
+        deptList?: any[];
+        postList?: any[];
+        roleList?: any[];
+      };
+    }>({
       url: '/workflow/authority/matrix',
       method: 'get',
       params: { flowId: flowId.value, authorityType: currentAuthType }
@@ -127,7 +123,7 @@ async function loadData() {
 // ==================== Tab切换 ====================
 function handleTabChange(key: string) {
   activeKey.value = key;
-  currentIndex.value = parseInt(key) - 1;
+  currentIndex.value = Number.parseInt(key) - 1;
   loadData();
 }
 
@@ -161,7 +157,7 @@ async function handleUserConfirm(users: UserItem[]) {
           userName: u.name,
           userLoginName: u.loginName
         })),
-        authorityType: authTypes[parseInt(activeKey.value) - 1] || 'start'
+        authorityType: authTypes[Number.parseInt(activeKey.value) - 1] || 'start'
       }
     });
     await loadData();
@@ -187,7 +183,7 @@ async function handleUserClearClick() {
       method: 'post',
       data: {
         flowId: flowId.value,
-        authorityType: authTypes[parseInt(activeKey.value) - 1] || 'start'
+        authorityType: authTypes[Number.parseInt(activeKey.value) - 1] || 'start'
       }
     });
     userList.value = [];
@@ -212,7 +208,7 @@ async function closeUserTag(item: { id: string | number; name: string }) {
           userName: u.name,
           userLoginName: u.loginName
         })),
-        authorityType: authTypes[parseInt(activeKey.value) - 1] || 'start'
+        authorityType: authTypes[Number.parseInt(activeKey.value) - 1] || 'start'
       }
     });
     await loadData();
@@ -275,7 +271,7 @@ async function saveDeptList() {
           deptId: d.id,
           deptName: d.name
         })),
-        authorityType: authTypes[parseInt(activeKey.value) - 1] || 'start'
+        authorityType: authTypes[Number.parseInt(activeKey.value) - 1] || 'start'
       }
     });
     await loadData();
@@ -296,7 +292,7 @@ async function handleDeptClearClick() {
       method: 'post',
       data: {
         flowId: flowId.value,
-        authorityType: authTypes[parseInt(activeKey.value) - 1] || 'start'
+        authorityType: authTypes[Number.parseInt(activeKey.value) - 1] || 'start'
       }
     });
     deptList.value = [];
@@ -315,7 +311,7 @@ async function closeDeptTag(item: { id: string | number; name: string }) {
       method: 'post',
       data: {
         flowId: flowId.value,
-        authorityType: authTypes[parseInt(activeKey.value) - 1] || 'start',
+        authorityType: authTypes[Number.parseInt(activeKey.value) - 1] || 'start',
         deptId: item.id
       }
     });
@@ -352,7 +348,7 @@ async function handlePostConfirm(position: PositionItem) {
           postId: p.id,
           postName: p.name
         })),
-        authorityType: authTypes[parseInt(activeKey.value) - 1] || 'start'
+        authorityType: authTypes[Number.parseInt(activeKey.value) - 1] || 'start'
       }
     });
     await loadData();
@@ -373,7 +369,7 @@ async function savePostList() {
           postId: p.id,
           postName: p.name
         })),
-        authorityType: authTypes[parseInt(activeKey.value) - 1] || 'start'
+        authorityType: authTypes[Number.parseInt(activeKey.value) - 1] || 'start'
       }
     });
     await loadData();
@@ -387,9 +383,7 @@ async function savePostList() {
 function handlePostSelectorResult(positions: PositionItem[]) {
   if (!positions || positions.length === 0) return;
 
-  const newPositions = positions.filter(pos =>
-    !postList.value.some(p => String(p.id) === String(pos.value))
-  );
+  const newPositions = positions.filter(pos => !postList.value.some(p => String(p.id) === String(pos.value)));
 
   if (newPositions.length === 0) {
     message.warning('所选岗位已存在');
@@ -414,7 +408,7 @@ async function handlePostClearClick() {
       method: 'post',
       data: {
         flowId: flowId.value,
-        authorityType: authTypes[parseInt(activeKey.value) - 1] || 'start'
+        authorityType: authTypes[Number.parseInt(activeKey.value) - 1] || 'start'
       }
     });
     postList.value = [];
@@ -433,7 +427,7 @@ async function closePostTag(item: { id: string | number; name: string }) {
       method: 'post',
       data: {
         flowId: flowId.value,
-        authorityType: authTypes[parseInt(activeKey.value) - 1] || 'start',
+        authorityType: authTypes[Number.parseInt(activeKey.value) - 1] || 'start',
         postId: item.id
       }
     });
@@ -466,9 +460,7 @@ async function handleRoleConfirm(role: RoleItem) {
 function handleRoleSelectorResult(roles: RoleItem[]) {
   if (!roles || roles.length === 0) return;
 
-  const newRoles = roles.filter(role =>
-    !roleList.value.some(r => String(r.id) === String(role.id))
-  );
+  const newRoles = roles.filter(role => !roleList.value.some(r => String(r.id) === String(role.id)));
 
   if (newRoles.length === 0) {
     message.warning('所选角色已存在');
@@ -493,7 +485,7 @@ async function saveRoleList() {
           roleId: r.id,
           roleName: r.name
         })),
-        authorityType: authTypes[parseInt(activeKey.value) - 1] || 'start'
+        authorityType: authTypes[Number.parseInt(activeKey.value) - 1] || 'start'
       }
     });
     await loadData();
@@ -514,7 +506,7 @@ async function handleRoleClearClick() {
       method: 'post',
       data: {
         flowId: flowId.value,
-        authorityType: authTypes[parseInt(activeKey.value) - 1] || 'start'
+        authorityType: authTypes[Number.parseInt(activeKey.value) - 1] || 'start'
       }
     });
     roleList.value = [];
@@ -533,7 +525,7 @@ async function closeRoleTag(item: { id: string | number; name: string }) {
       method: 'post',
       data: {
         flowId: flowId.value,
-        authorityType: authTypes[parseInt(activeKey.value) - 1] || 'start',
+        authorityType: authTypes[Number.parseInt(activeKey.value) - 1] || 'start',
         roleId: item.id
       }
     });
@@ -563,24 +555,35 @@ onMounted(() => {
   }
 });
 
-watch(() => props.definitionId, (newId) => {
-  if (newId) {
-    flowId.value = newId;
-    activeKey.value = '1';
-    currentIndex.value = 0;
-    loadData();
+watch(
+  () => props.definitionId,
+  newId => {
+    if (newId) {
+      flowId.value = newId;
+      activeKey.value = '1';
+      currentIndex.value = 0;
+      loadData();
+    }
   }
-});
+);
 
-watch(activeKey, (newKey) => {
-  currentIndex.value = parseInt(newKey) - 1;
+watch(activeKey, newKey => {
+  currentIndex.value = Number.parseInt(newKey) - 1;
 });
 </script>
 
 <template>
   <div class="authority-settings-page">
     <!-- 右上角关闭按钮（弹框模式） -->
-    <div v-if="isDrawerMode" class="modal-close-btn" @click="emit('close')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+    <div
+      v-if="isDrawerMode"
+      class="modal-close-btn"
+      role="button"
+      tabindex="0"
+      @click="emit('close')"
+      @keydown.enter.prevent="$event.currentTarget?.click()"
+      @keydown.space.prevent="$event.currentTarget?.click()"
+    >
       <Icon icon="material-symbols:close" aria-hidden="true" />
     </div>
 
@@ -588,7 +591,7 @@ watch(activeKey, (newKey) => {
     <NCard v-if="!isDrawerMode" :bordered="false" class="header-card">
       <div class="header-bar">
         <div class="header-left">
-          <NButton quaternary @click="handleBack" :aria-label="$t('common.ariaLabel.back')">
+          <NButton quaternary :aria-label="$t('common.ariaLabel.back')" @click="handleBack">
             <template #icon>
               <Icon icon="material-symbols:arrow-back" aria-hidden="true" />
             </template>
@@ -608,12 +611,7 @@ watch(activeKey, (newKey) => {
 
       <!-- Tab切换 -->
       <NTabs v-model:value="activeKey" type="card" size="small" @update:value="handleTabChange">
-        <NTabPane
-          v-for="(item, index) in tabList"
-          :key="String(index + 1)"
-          :name="String(index + 1)"
-          :tab="item"
-        >
+        <NTabPane v-for="(item, index) in tabList" :key="String(index + 1)" :name="String(index + 1)" :tab="item">
           <div v-if="currentIndex === index" class="authority-content">
             <NSpin :show="loading">
               <!-- 四列布局：人员、部门、岗位、角色 -->
@@ -774,16 +772,26 @@ watch(activeKey, (newKey) => {
 }
 
 /* Tab样式 */
-:deep(.n-tabs-nav) { border-radius: 6px; }
-:deep(.n-tabs-tab) { border-radius: 0 !important; }
-:deep(.n-tabs-tab:first-child) { border-radius: 6px 0 0 6px !important; }
-:deep(.n-tabs-tab:last-child) { border-radius: 0 6px 6px 0 !important; }
+:deep(.n-tabs-nav) {
+  border-radius: 6px;
+}
+:deep(.n-tabs-tab) {
+  border-radius: 0 !important;
+}
+:deep(.n-tabs-tab:first-child) {
+  border-radius: 6px 0 0 6px !important;
+}
+:deep(.n-tabs-tab:last-child) {
+  border-radius: 0 6px 6px 0 !important;
+}
 :deep(.n-tabs-tab--active) {
   border-color: #1890ff !important;
   color: #1890ff !important;
 }
 
-.authority-content { padding: 10px 0; }
+.authority-content {
+  padding: 10px 0;
+}
 
 /* 四列布局 */
 .authority-row {
@@ -802,7 +810,9 @@ watch(activeKey, (newKey) => {
   min-width: 0;
 }
 
-.authority-box:first-child { border-left: none; }
+.authority-box:first-child {
+  border-left: none;
+}
 
 /* 标题 */
 .authority-title {
@@ -817,7 +827,9 @@ watch(activeKey, (newKey) => {
   background: #f6f6f6;
 }
 
-.title-text { padding: 0 10px; }
+.title-text {
+  padding: 0 10px;
+}
 
 /* 标签容器 */
 .authority-tags {
@@ -833,8 +845,13 @@ watch(activeKey, (newKey) => {
   align-content: flex-start;
 }
 
-.authority-tags::-webkit-scrollbar { width: 4px; }
-.authority-tags::-webkit-scrollbar-thumb { border-radius: 10px; background: rgba(0, 0, 0, 0.2); }
+.authority-tags::-webkit-scrollbar {
+  width: 4px;
+}
+.authority-tags::-webkit-scrollbar-thumb {
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.2);
+}
 
 /* 按钮容器 - 固定在底部 */
 .authority-buttons {

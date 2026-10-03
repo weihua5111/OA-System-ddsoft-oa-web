@@ -1,3 +1,6 @@
+import draggable from 'vuedraggable/src/vuedraggable';
+import FcEditor from '../component/FcUmoEditor.vue';
+import FcUmoEditor from '../component/FcUmoEditor.vue';
 import FcDesigner from './components/FcDesigner.vue';
 import DragTool from './components/DragTool.vue';
 import Struct from './components/Struct.vue';
@@ -28,26 +31,23 @@ import ColorInput from './components/style/ColorInput.vue';
 import StyleConfig from './components/style/StyleConfig.vue';
 import LanguageInput from './components/language/LanguageInput.vue';
 import ValueInput from './components/ValueInput.vue';
-import formCreate, {designerForm} from './utils/form';
-import FcEditor from '../component/FcUmoEditor.vue';
-import FcUmoEditor from '../component/FcUmoEditor.vue';
+import formCreate, { designerForm } from './utils/form';
 // 20260629-陈伟华-注册"运行时壳子"组件到 form-create 和 designerForm。
 // UmoEditor 已完整集成（@umoteam/editor 包已装、FcUmoEditor.vue 接好）。
 // tyeditor/ckeditor/tiptap 对应依赖未装，暂不挂载。
-import draggable from 'vuedraggable/src/vuedraggable';
 import {
-    compareVersion,
-    copyTextToClipboard,
-    getInjectArg,
-    localeOptions,
-    localeProps,
-    makeOptionsRule,
-    makeRequiredRule,
-    makeTreeOptions,
-    makeTreeOptionsRule,
-    toJSON
+  compareVersion,
+  copyTextToClipboard,
+  getInjectArg,
+  localeOptions,
+  localeProps,
+  makeOptionsRule,
+  makeRequiredRule,
+  makeTreeOptions,
+  makeTreeOptionsRule,
+  toJSON
 } from './utils/index';
-import globalUseLocale, {t} from './utils/locale';
+import globalUseLocale, { t } from './utils/locale';
 import './style/index.css';
 import './style/icon.css';
 import './utils/highlight/style.css';
@@ -55,9 +55,9 @@ import menus from './config/menu';
 import dragRuleList from './config/index';
 
 const addComponent = (id, component, previewComponent) => {
-    designerForm.component(id, previewComponent || component);
-    formCreate.component(id, component);
-}
+  designerForm.component(id, previewComponent || component);
+  formCreate.component(id, component);
+};
 
 designerForm.component('draggable', draggable);
 designerForm.component('DragTool', DragTool);
@@ -93,30 +93,30 @@ addComponent('FcTable', Table, TableView);
 addComponent('FcUmoEditor', FcUmoEditor);
 
 const install = function (Vue) {
-    Vue.component('FcDesigner', FcDesigner);
+  Vue.component('FcDesigner', FcDesigner);
 };
 
 const addMenu = function (menu, before) {
-    if (!Array.isArray(menu)) {
-        menu = [menu];
-    }
-    if (before) {
-        menus.unshift(...menu);
-    } else {
-        menus.push(...menu);
-    }
-}
+  if (!Array.isArray(menu)) {
+    menu = [menu];
+  }
+  if (before) {
+    menus.unshift(...menu);
+  } else {
+    menus.push(...menu);
+  }
+};
 
 const addDragRule = function (dragRule, before) {
-    if (!Array.isArray(dragRule)) {
-        dragRule = [dragRule];
-    }
-    if (before) {
-        dragRuleList.unshift(...dragRule);
-    } else {
-        dragRuleList.push(...dragRule);
-    }
-}
+  if (!Array.isArray(dragRule)) {
+    dragRule = [dragRule];
+  }
+  if (before) {
+    dragRuleList.unshift(...dragRule);
+  } else {
+    dragRuleList.push(...dragRule);
+  }
+};
 
 FcDesigner.install = install;
 FcDesigner.makeOptionsRule = makeOptionsRule;
@@ -137,44 +137,44 @@ FcDesigner.addDragRule = addDragRule;
 FcDesigner.t = t;
 
 FcDesigner.utils = {
-    copyTextToClipboard,
-    getInjectArg,
-    localeOptions,
-    localeProps,
-    makeOptionsRule,
-    makeRequiredRule,
-    makeTreeOptions,
-    makeTreeOptionsRule,
-    toJSON
-}
+  copyTextToClipboard,
+  getInjectArg,
+  localeOptions,
+  localeProps,
+  makeOptionsRule,
+  makeRequiredRule,
+  makeTreeOptions,
+  makeTreeOptionsRule,
+  toJSON
+};
 
 const minVersion = '3.2.24';
 
 if (compareVersion(minVersion, formCreate.version) === 1) {
-    console.warn('Please use FormCreate version ' + minVersion + ' or greater, see https://github.com/xaboy/form-create.');
+  console.warn(`Please use FormCreate version ${minVersion} or greater, see https://github.com/xaboy/form-create.`);
 }
 
 FcDesigner.version = '3.5.0';
 
 if (typeof window !== 'undefined') {
-    window.FcDesigner = FcDesigner;
+  window.FcDesigner = FcDesigner;
 }
 
 export default FcDesigner;
 
 export {
-    formCreate,
-    designerForm,
-    install,
-    copyTextToClipboard,
-    getInjectArg,
-    localeOptions,
-    localeProps,
-    makeOptionsRule,
-    makeRequiredRule,
-    makeTreeOptions,
-    makeTreeOptionsRule,
-    addDragRule,
-    addMenu,
-    toJSON
+  formCreate,
+  designerForm,
+  install,
+  copyTextToClipboard,
+  getInjectArg,
+  localeOptions,
+  localeProps,
+  makeOptionsRule,
+  makeRequiredRule,
+  makeTreeOptions,
+  makeTreeOptionsRule,
+  addDragRule,
+  addMenu,
+  toJSON
 };

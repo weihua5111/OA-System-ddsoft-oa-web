@@ -2,21 +2,20 @@
  * 轮播图 API 测试
  * @description 测试 carousel.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchCarouselList,
+  batchUpdateSort,
+  createCarousel,
+  deleteCarousel,
+  exportCarousels,
   fetchAllCarousels,
   fetchCarouselById,
-  createCarousel,
-  updateCarousel,
-  deleteCarousel,
+  fetchCarouselList,
   toggleCarouselStatus,
-  uploadCarouselImage,
-  batchUpdateSort,
-  exportCarousels,
+  updateCarousel,
+  uploadCarouselImage
 } from '@/service/api/carousel';
 
 const BASE_URL = '/api';

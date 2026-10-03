@@ -2,9 +2,11 @@
  * TextViewer 组件单元测试
  * @description 文本和Markdown预览组件测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
 import { nextTick } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import TextViewer from '@/components/DocViewer/TextViewer.vue';
 
 vi.mock('highlight.js', () => ({
   default: {
@@ -15,8 +17,6 @@ vi.mock('highlight.js', () => ({
 vi.mock('@iconify/vue', () => ({
   Icon: { name: 'Icon', props: ['icon'], template: '<span class="icon">{{ icon }}</span>' }
 }));
-
-import TextViewer from '@/components/DocViewer/TextViewer.vue';
 
 describe('TextViewer 组件测试', () => {
   let wrapper: VueWrapper<any>;

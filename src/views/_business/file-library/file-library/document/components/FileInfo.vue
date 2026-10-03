@@ -3,11 +3,18 @@
  * 文件属性组件
  * 显示文件的详细信息
  */
-import { ref, computed, onMounted } from 'vue';
-import { NCard, NDescriptions, NDescriptionsItem, NImage, NButton, NSpace, NIcon, NTag, useMessage } from 'naive-ui';
-
-import { Icon } from '@iconify/vue';;
+import { computed, onMounted, ref } from 'vue';
+import { NButton, NCard, NDescriptions, NDescriptionsItem, NIcon, NImage, NSpace, NTag, useMessage } from 'naive-ui';
+import { Icon } from '@iconify/vue';
 import type { FileItem } from '@/types/api/file';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'download', file: FileItem): void;
+  (e: 'share', file: FileItem): void;
+}>();
 
 defineOptions({
   name: 'FileInfo'
@@ -20,32 +27,33 @@ interface Props {
   visible: boolean;
 }
 
-const props = defineProps<Props>();
-
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  (e: 'download', file: FileItem): void;
-  (e: 'share', file: FileItem): void;
-}>();
-
 const message = useMessage();
 
 // 文件类型标签
 const fileTypeLabel = computed(() => {
   if (!props.file) return '';
   if (props.file.fileType === 'dir') return '文件夹';
-  
+
   const ext = props.file.fileShowName.split('.').pop()?.toLowerCase() || '';
   const typeMap: Record<string, string> = {
-    'doc': 'Word', 'docx': 'Word',
-    'xls': 'Excel', 'xlsx': 'Excel', 'et': 'Excel',
-    'ppt': 'PPT', 'pptx': 'PPT',
-    'pdf': 'PDF',
-    'jpg': 'JPG图片', 'jpeg': 'JPEG图片', 'png': 'PNG图片', 'gif': 'GIF图片',
-    'txt': '文本', 'md': 'Markdown',
-    'zip': 'ZIP压缩包', 'rar': 'RAR压缩包'
+    doc: 'Word',
+    docx: 'Word',
+    xls: 'Excel',
+    xlsx: 'Excel',
+    et: 'Excel',
+    ppt: 'PPT',
+    pptx: 'PPT',
+    pdf: 'PDF',
+    jpg: 'JPG图片',
+    jpeg: 'JPEG图片',
+    png: 'PNG图片',
+    gif: 'GIF图片',
+    txt: '文本',
+    md: 'Markdown',
+    zip: 'ZIP压缩包',
+    rar: 'RAR压缩包'
   };
-  return typeMap[ext] || ext.toUpperCase() + '文件';
+  return typeMap[ext] || `${ext.toUpperCase()}文件`;
 });
 
 // 是否为图片
@@ -58,12 +66,12 @@ const isImage = computed(() => {
 // 格式化文件大小
 function formatFileSize(size?: number | string): string {
   if (!size) return '-';
-  const num = typeof size === 'string' ? parseInt(size) : size;
+  const num = typeof size === 'string' ? Number.parseInt(size) : size;
   if (num === 0) return '0 B';
   const k = 1024;
   const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
   const i = Math.floor(Math.log(num) / Math.log(k));
-  return `${(num / Math.pow(k, i)).toFixed(2)} ${sizes[i]}`;
+  return `${(num / k ** i).toFixed(2)} ${sizes[i]}`;
 }
 
 // 格式化时间
@@ -99,7 +107,7 @@ function handleClose() {
 </script>
 
 <template>
-  <n-modal
+  <NModal
     :show="props.visible"
     preset="card"
     title="文件属性"
@@ -107,7 +115,7 @@ function handleClose() {
     :mask-closable="false"
     @update:show="(val: boolean) => emit('update:visible', val)"
   >
-    <n-card v-if="props.file" :bordered="false" size="small">
+    <NCard v-if="props.file" :bordered="false" size="small">
       <!-- 文件预览（如果是图片） -->
       <div v-if="isImage" class="file-preview">
         <NImage
@@ -120,32 +128,32 @@ function handleClose() {
       </div>
 
       <!-- 文件基本信息 -->
-      <n-descriptions label-placement="top" :column="1">
-        <n-descriptions-item label="文件名称">
+      <NDescriptions label-placement="top" :column="1">
+        <NDescriptionsItem label="文件名称">
           <NTag>{{ props.file.fileShowName }}</NTag>
-        </n-descriptions-item>
-        <n-descriptions-item label="文件类型">
+        </NDescriptionsItem>
+        <NDescriptionsItem label="文件类型">
           {{ fileTypeLabel }}
-        </n-descriptions-item>
-        <n-descriptions-item v-if="props.file.fileType !== 'dir'" label="文件大小">
+        </NDescriptionsItem>
+        <NDescriptionsItem v-if="props.file.fileType !== 'dir'" label="文件大小">
           {{ formatFileSize(props.file.fileSize) }}
-        </n-descriptions-item>
-        <n-descriptions-item label="创建者">
+        </NDescriptionsItem>
+        <NDescriptionsItem label="创建者">
           {{ props.file.createUsername || '-' }}
-        </n-descriptions-item>
-        <n-descriptions-item label="创建时间">
+        </NDescriptionsItem>
+        <NDescriptionsItem label="创建时间">
           {{ formatDateTime(props.file.createDate) }}
-        </n-descriptions-item>
-        <n-descriptions-item label="修改时间">
+        </NDescriptionsItem>
+        <NDescriptionsItem label="修改时间">
           {{ formatDateTime(props.file.updateDate) }}
-        </n-descriptions-item>
-        <n-descriptions-item label="文件路径">
+        </NDescriptionsItem>
+        <NDescriptionsItem label="文件路径">
           <NTag size="small" type="info">
             {{ props.file.fileHref || props.file.fileUrl || '-' }}
           </NTag>
-        </n-descriptions-item>
-      </n-descriptions>
-    </n-card>
+        </NDescriptionsItem>
+      </NDescriptions>
+    </NCard>
 
     <template #footer>
       <NSpace justify="end">
@@ -164,7 +172,7 @@ function handleClose() {
         </NButton>
       </NSpace>
     </template>
-  </n-modal>
+  </NModal>
 </template>
 
 <style scoped lang="scss">

@@ -2,29 +2,29 @@
  * 我的应用测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse } from './mocks';
 
 vi.mock('@/service/api/onlineform/application', () => ({
   fetchMyAppList: vi.fn(),
   fetchUsedApplication: vi.fn(),
   saveMyApp: vi.fn(),
-  deleteMyApp: vi.fn(),
+  deleteMyApp: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/onlineform/application/my', name: 'my-apps', component: { template: '<div>MyApps</div>' } },
+  { path: '/onlineform/application/my', name: 'my-apps', component: { template: '<div>MyApps</div>' } }
 ];
 
 const mockMyApps = [
   { id: '1', appName: '收藏应用A', icon: '/icon.png', description: '描述A', badgeCount: 5 },
-  { id: '2', appName: '收藏应用B', icon: '', description: '描述B', badgeCount: 0 },
+  { id: '2', appName: '收藏应用B', icon: '', description: '描述B', badgeCount: 0 }
 ];
 
 const mockRecentApps = [
-  { id: '3', appName: '最近应用C', icon: '/icon.png', description: '最近使用的应用', createTime: '2024-01-15' },
+  { id: '3', appName: '最近应用C', icon: '/icon.png', description: '最近使用的应用', createTime: '2024-01-15' }
 ];
 
 describe('我的应用 - 页面加载', () => {

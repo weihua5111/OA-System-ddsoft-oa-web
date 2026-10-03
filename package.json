@@ -2,6 +2,7 @@
   "name": "ddsoft-web",
   "type": "module",
   "version": "2.0.0",
+  "packageManager": "pnpm@10.32.1+sha512.a706938f0e89ac1456b6563eab4edf1d1faf3368d1191fc5c59790e96dc918e4456ab2e67d613de1043d2e8c81f87303e6b40d4ffeca9df15ef1ad567348f2be",
   "description": "DDSoft OA 前端管理后台 (Vue3 + Vite + Naive UI)",
   "author": "陈伟华",
   "license": "SEE LICENSE IN LICENSE",
@@ -12,14 +13,7 @@
   "bugs": {
     "url": "https://github.com/llm52283/oa-pc/issues"
   },
-  "keywords": [
-    "vue-admin-template",
-    "Vite7",
-    "TypeScript",
-    "naive-ui",
-    "ant-design-vue v4",
-    "UnoCSS"
-  ],
+  "keywords": ["vue-admin-template", "Vite7", "TypeScript", "naive-ui", "ant-design-vue v4", "UnoCSS"],
   "contributors": [
     {
       "name": "Elio",
@@ -27,14 +21,21 @@
       "url": "https://github.com/llm52283/oa-pc"
     }
   ],
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
   "engines": {
     "node": ">=20.19.0",
     "pnpm": ">=10.5.0"
   },
   "scripts": {
+    "bench:studio": "vitest run src/views/studio/core/perf/studioBudget.spec.ts",
+    "bench:studio-event": "vitest run src/views/studio/core/event/eventBudget.spec.ts",
     "build": "vite build --mode prod",
     "build:dev": "vite build --mode dev",
     "build:test": "vite build --mode test",
+    "check:studio-docs": "vitest run src/views/studio/core/docCodeSync.spec.ts",
     "cleanup": "sa cleanup",
     "commit": "sa git-commit",
     "commit:zh": "sa git-commit -l=zh-cn",
@@ -44,25 +45,22 @@
     "gen-route": "sa gen-route && node scripts/fix-elegant-router.mjs",
     "gen:icons": "node scripts/gen-local-icons.mjs",
     "lint": "eslint . --fix",
+    "perf:studio": "vitest run src/views/studio/core/perf/studioBudget.spec.ts --reporter=verbose",
+    "perf:studio-event": "vitest run src/views/studio/core/event/eventBudget.spec.ts --reporter=verbose",
     "prepare": "simple-git-hooks",
     "preview": "vite preview",
     "release": "sa release",
     "test": "vitest run",
-    "test:run": "vitest run",
-    "test:watch": "vitest",
-    "test:ui": "vitest --ui",
+    "test:all": "vitest run && playwright test",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui",
     "test:e2e:debug": "playwright test --debug",
     "test:e2e:studio": "playwright test --project=chromium tests/e2e/studio-statusbar.spec.ts tests/e2e/studio-sweep.spec.ts tests/e2e/studio-context-menu.spec.ts",
     "test:e2e:studio-visual": "playwright test --project=chromium tests/e2e/studio-visual.spec.ts",
-    "test:all": "vitest run && playwright test",
-    "bench:studio-event": "vitest run src/views/studio/core/event/eventBudget.spec.ts",
-    "perf:studio-event": "vitest run src/views/studio/core/event/eventBudget.spec.ts --reporter=verbose",
-    "bench:studio": "vitest run src/views/studio/core/perf/studioBudget.spec.ts",
-    "perf:studio": "vitest run src/views/studio/core/perf/studioBudget.spec.ts --reporter=verbose",
-    "check:studio-docs": "vitest run src/views/studio/core/docCodeSync.spec.ts",
+    "test:e2e:ui": "playwright test --ui",
+    "test:run": "vitest run",
+    "test:ui": "vitest --ui",
+    "test:watch": "vitest",
     "typecheck": "node --max-old-space-size=24576 ./node_modules/vue-tsc/bin/vue-tsc.js --noEmit --skipLibCheck",
     "update-pkg": "sa update-pkg"
   },
@@ -273,10 +271,5 @@
     "commit-msg": "pnpm sa git-commit-verify",
     "pre-commit": "bash scripts/lint-staged.sh"
   },
-  "website": "https://github.com/llm52283/oa-pc",
-  "directories": {
-    "doc": "docs",
-    "test": "tests"
-  },
-  "packageManager": "pnpm@10.32.1+sha512.a706938f0e89ac1456b6563eab4edf1d1faf3368d1191fc5c59790e96dc918e4456ab2e67d613de1043d2e8c81f87303e6b40d4ffeca9df15ef1ad567348f2be"
+  "website": "https://github.com/llm52283/oa-pc"
 }

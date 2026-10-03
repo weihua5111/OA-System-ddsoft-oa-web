@@ -2,9 +2,11 @@
  * StepSelector 组件单元测试
  * @description 工作流步骤选择器组件
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
 import { nextTick, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import StepSelector from '@/views/workflow/components/Selector/StepSelector.vue';
 
 vi.mock('@/service/api/workflow', () => ({
   fetchNextSteps: vi.fn(() => Promise.resolve({ data: [] }))
@@ -18,8 +20,6 @@ vi.mock('@/components/common/Icon.vue', () => ({
     template: '<span class="icon">{{ icon }}</span>'
   }
 }));
-
-import StepSelector from '@/views/workflow/components/Selector/StepSelector.vue';
 
 describe('StepSelector 组件测试', () => {
   let wrapper: VueWrapper<any>;
@@ -42,8 +42,14 @@ describe('StepSelector 组件测试', () => {
           'n-space': { template: '<div class="n-space"><slot /></div>', props: ['justify', 'align'] },
           'n-radio-group': { template: '<div class="n-radio-group"><slot /></div>', props: ['value'] },
           'n-radio': { template: '<input type="radio" class="n-radio" />', props: ['value', 'label'] },
-          'n-input': { template: '<textarea class="n-input"></textarea>', props: ['value', 'type', 'rows', 'placeholder'] },
-          'n-upload': { template: '<div class="n-upload"><slot /></div>', props: ['action', 'multiple', 'max', 'accept'] },
+          'n-input': {
+            template: '<textarea class="n-input"></textarea>',
+            props: ['value', 'type', 'rows', 'placeholder']
+          },
+          'n-upload': {
+            template: '<div class="n-upload"><slot /></div>',
+            props: ['action', 'multiple', 'max', 'accept']
+          },
           'n-avatar': { template: '<span class="n-avatar"></span>', props: ['size', 'round', 'src'] },
           'n-tooltip': { template: '<div class="n-tooltip"><slot /></div>', props: ['trigger'] },
           'n-text': { template: '<span class="n-text">{{ $slots.default?.() }}</span>', props: ['depth'] },

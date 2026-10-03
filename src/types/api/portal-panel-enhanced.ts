@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 门户面板类型定义
  * FlowEngine 门户模块
  * 生成时间：2026-04-20
@@ -47,7 +47,7 @@ export interface PortalUserLayout {
   delFlag: string;
 }
 
-/** 面板项配置（用于布局中的单个面板实例）*/
+/** 面板项配置（用于布局中的单个面板实例） */
 export interface PanelItem {
   instanceId: string;
   panelId: string;
@@ -114,7 +114,7 @@ export interface FlowStatistics {
   withdrawnCount: number;
 }
 
-/** 饼图数据项*/
+/** 饼图数据项 */
 export interface PieChartItem {
   name: string;
   num: number;
@@ -137,7 +137,7 @@ export interface ProjectOverview {
   percentages: ProjectPercent[];
 }
 
-/** 项目项*/
+/** 项目项 */
 export interface ProjectItem {
   id: string;
   name: string;
@@ -148,7 +148,7 @@ export interface ProjectItem {
   updateTime: string;
 }
 
-/** 项目统计百分比*/
+/** 项目统计百分比 */
 export interface ProjectPercent {
   name: string;
   count: number;
@@ -235,7 +235,7 @@ export interface UserInfoConfig {
   fontColor?: string;
 }
 
-/** 预定见面面板编码*/
+/** 预定见面面板编码 */
 export const PANEL_CODES = {
   FLOW_TODO: 'flow_todo',
   FLOW_PIE: 'flow_pie',

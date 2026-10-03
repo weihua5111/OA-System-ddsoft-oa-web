@@ -321,8 +321,8 @@ html.dark {
 .im-context-menu {
   :deep(.n-dropdown-menu) {
     --n-border-radius: 4px;
-    --n-box-shadow: 0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12),
-      0 9px 28px 8px rgba(0, 0, 0, 0.05);
+    --n-box-shadow:
+      0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 9px 28px 8px rgba(0, 0, 0, 0.05);
     --n-padding: 4px 0;
     --n-item-height: 36px;
     --n-item-font-size: 14px;
@@ -675,7 +675,13 @@ html.dark {
     border-radius: 4px;
     cursor: pointer;
     color: var(--im-msg-massge-color);
-    transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+    transition:
+      transform 0.2s ease,
+      opacity 0.2s ease,
+      background-color 0.2s ease,
+      border-color 0.2s ease,
+      color 0.2s ease,
+      box-shadow 0.2s ease;
 
     &:hover {
       background: var(--fill-2);
@@ -769,8 +775,8 @@ html.dark {
 .smart-tip {
   :deep(.n-dropdown-menu) {
     --n-border-radius: 4px;
-    --n-box-shadow: 0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12),
-      0 9px 28px 8px rgba(0, 0, 0, 0.05);
+    --n-box-shadow:
+      0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 9px 28px 8px rgba(0, 0, 0, 0.05);
     max-width: 400px;
     max-height: 300px;
     overflow-y: auto;
@@ -816,8 +822,8 @@ html.dark {
 
   :deep(.n-card) {
     --n-border-radius: 8px;
-    --n-box-shadow: 0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12),
-      0 9px 28px 8px rgba(0, 0, 0, 0.05);
+    --n-box-shadow:
+      0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 9px 28px 8px rgba(0, 0, 0, 0.05);
 
     .n-card-header {
       padding: 16px 24px;
@@ -891,7 +897,13 @@ html.dark {
         border-radius: 4px;
         font-size: 12px;
         cursor: pointer;
-        transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+        transition:
+          transform 0.2s ease,
+          opacity 0.2s ease,
+          background-color 0.2s ease,
+          border-color 0.2s ease,
+          color 0.2s ease,
+          box-shadow 0.2s ease;
 
         &:hover {
           background: var(--fill-3);
@@ -928,7 +940,13 @@ html.dark {
         border-radius: 4px;
         font-size: 12px;
         cursor: pointer;
-        transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+        transition:
+          transform 0.2s ease,
+          opacity 0.2s ease,
+          background-color 0.2s ease,
+          border-color 0.2s ease,
+          color 0.2s ease,
+          box-shadow 0.2s ease;
 
         &:hover {
           border-color: #0188fb;

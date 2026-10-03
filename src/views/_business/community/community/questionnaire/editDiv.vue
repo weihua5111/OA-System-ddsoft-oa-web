@@ -1,31 +1,11 @@
-/**
- * 自定义编辑区组件
- * 功能：提供可编辑的富文本区域，支持文本、图片、视频等内容的编辑
- * @author chenweihua
- * @description 参考j前端 editDiv.vue 实现，用于问卷选项的编辑
- */
+/** * 自定义编辑区组件 * 功能：提供可编辑的富文本区域，支持文本、图片、视频等内容的编辑 * @author chenweihua *
+@description 参考j前端 editDiv.vue 实现，用于问卷选项的编辑 */
 <script setup lang="ts">
 /**
  * 自定义编辑区
  * @description 可编辑的 div 元素，支持富文本内容的编辑
  */
 import { ref, watch } from 'vue';
-
-defineOptions({ name: 'EditDiv' });
-
-/**
- * Props 定义
- */
-interface Props {
-  /** 绑定的值（HTML 内容） */
-  modelValue: string;
-  /** 是否可编辑 */
-  editable?: boolean;
-  /** 占位文本 */
-  placeholder?: string;
-  /** 最大长度 */
-  maxLength?: number;
-}
 
 const props = withDefaults(defineProps<Props>(), {
   editable: true,
@@ -42,6 +22,22 @@ const emit = defineEmits<{
   (e: 'blur'): void;
   (e: 'change', value: string): void;
 }>();
+
+defineOptions({ name: 'EditDiv' });
+
+/**
+ * Props 定义
+ */
+interface Props {
+  /** 绑定的值（HTML 内容） */
+  modelValue: string;
+  /** 是否可编辑 */
+  editable?: boolean;
+  /** 占位文本 */
+  placeholder?: string;
+  /** 最大长度 */
+  maxLength?: number;
+}
 
 /**
  * 内部 HTML 内容
@@ -69,7 +65,7 @@ const isFocused = ref(false);
 function handleInput(event: Event) {
   const target = event.target as HTMLDivElement;
   const value = target.innerHTML;
-  
+
   // 检查最大长度
   if (props.maxLength > 0) {
     const plainText = value.replace(/<[^>]*>/g, '');
@@ -78,7 +74,7 @@ function handleInput(event: Event) {
       return;
     }
   }
-  
+
   innerHtml.value = value;
   isEmpty.value = !value.replace(/<[^>]*>/g, '').trim();
   emit('update:modelValue', value);
@@ -108,18 +104,18 @@ function handleBlur() {
  */
 function handlePaste(event: ClipboardEvent) {
   event.preventDefault();
-  
+
   const clipboardData = event.clipboardData;
   if (!clipboardData) return;
-  
+
   // 获取粘贴的纯文本
   const plainText = clipboardData.getData('text/plain');
   // 获取粘贴的 HTML（如果有）
   const htmlText = clipboardData.getData('text/html');
-  
+
   // 如果有 HTML 内容，使用 HTML；否则使用纯文本
   const content = htmlText || plainText;
-  
+
   // 在光标位置插入内容
   document.execCommand('insertHTML', false, content);
 }
@@ -132,7 +128,7 @@ function handleKeydown(event: KeyboardEvent) {
   if (event.key === 'Enter' && !event.shiftKey) {
     // 在某些情况下允许默认行为
   }
-  
+
   // ESC 键取消编辑
   if (event.key === 'Escape') {
     (event.target as HTMLDivElement)?.blur();
@@ -142,13 +138,16 @@ function handleKeydown(event: KeyboardEvent) {
 /**
  * 监听外部值变化
  */
-watch(() => props.modelValue, (newVal) => {
-  // 只有在非编辑状态下才更新内容
-  if (!isLocked.value || !innerHtml.value) {
-    innerHtml.value = newVal;
-    isEmpty.value = !newVal?.replace(/<[^>]*>/g, '').trim();
+watch(
+  () => props.modelValue,
+  newVal => {
+    // 只有在非编辑状态下才更新内容
+    if (!isLocked.value || !innerHtml.value) {
+      innerHtml.value = newVal;
+      isEmpty.value = !newVal?.replace(/<[^>]*>/g, '').trim();
+    }
   }
-});
+);
 
 /**
  * 获取纯文本内容
@@ -235,7 +234,7 @@ defineExpose({
       @keydown="handleKeydown"
       v-html="innerHtml"
     ></div>
-    
+
     <!-- 字符计数 -->
     <div v-if="maxLength > 0" class="char-counter">
       <span :class="{ 'is-over': getPlainText().length > maxLength }">
@@ -265,7 +264,13 @@ defineExpose({
   line-height: 1.5;
   font-size: 14px;
   color: #333;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   word-break: break-all;
   overflow-wrap: break-word;
 }

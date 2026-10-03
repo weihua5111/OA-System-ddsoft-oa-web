@@ -1,8 +1,9 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed } from 'vue';
 import { NCard, NDivider, NEmpty, NSpace, NTag } from 'naive-ui';
-
 import type { ContextMenu, ContextMenuActionType } from '@/service/api/system/context-menu';
+
+const props = defineProps<Props>();
 
 defineOptions({
   name: 'ContextMenuPreviewModal'
@@ -12,8 +13,6 @@ interface Props {
   /** 预览数据 */
   rowData?: ContextMenu | null;
 }
-
-const props = defineProps<Props>();
 
 const visible = defineModel<boolean>('visible', {
   default: false
@@ -65,11 +64,7 @@ const isEmpty = computed(() => {
             <NEmpty description="暂无菜单项" />
           </div>
           <template v-else>
-            <div
-              v-for="item in rowData.items"
-              :key="item.id"
-              class="preview-item"
-            >
+            <div v-for="item in rowData.items" :key="item.id" class="preview-item">
               <NSpace align="center" :size="12">
                 <span v-if="item.icon" class="item-icon">{{ item.icon }}</span>
                 <span class="item-name">{{ item.name }}</span>

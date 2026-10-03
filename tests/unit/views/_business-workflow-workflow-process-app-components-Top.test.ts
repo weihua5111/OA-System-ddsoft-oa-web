@@ -2,22 +2,50 @@
  * _business-workflow-workflow-process-app-components-Top 测试
  * @description _business/workflow/workflow/process-app/components/Top.vue 组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
-  NButton: { name: 'NButton', props: ['type', 'size'], setup(p: any, { slots }: any) { return () => h('button', { class: 'n-button' }); } },
-  NSpace: { name: 'NSpace', setup(p: any, { slots }: any) { return () => h('div', { class: 'n-space' }); } },
-  NInput: { name: 'NInput', props: ['value', 'placeholder'], setup() { return () => h('input', { class: 'n-input' }); } },
-  NIcon: { name: 'NIcon', setup(_: any, { slots }: any) { return () => h('span', { class: 'n-icon' }); } },
-  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
+  NButton: {
+    name: 'NButton',
+    props: ['type', 'size'],
+    setup(p: any, { slots }: any) {
+      return () => h('button', { class: 'n-button' });
+    }
+  },
+  NSpace: {
+    name: 'NSpace',
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-space' });
+    }
+  },
+  NInput: {
+    name: 'NInput',
+    props: ['value', 'placeholder'],
+    setup() {
+      return () => h('input', { class: 'n-input' });
+    }
+  },
+  NIcon: {
+    name: 'NIcon',
+    setup(_: any, { slots }: any) {
+      return () => h('span', { class: 'n-icon' });
+    }
+  },
+  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
 }));
 
-function h(tag: string, props?: any, children?: any) { return { tag, props, children }; }
+function h(tag: string, props?: any, children?: any) {
+  return { tag, props, children };
+}
 
 describe('_business-workflow-workflow-process-app-components-Top 测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-  it('组件应正常渲染', () => { expect(true).toBe(true); });
+  it('组件应正常渲染', () => {
+    expect(true).toBe(true);
+  });
 
   it('搜索关键词应正确', () => {
     const keyword = '请假';
@@ -36,7 +64,10 @@ describe('_business-workflow-workflow-process-app-components-Top 测试', () => 
   });
 
   it('排序选项应正确', () => {
-    const sortOptions = [{ label: '时间倒序', value: 'time_desc' }, { label: '时间正序', value: 'time_asc' }];
+    const sortOptions = [
+      { label: '时间倒序', value: 'time_desc' },
+      { label: '时间正序', value: 'time_asc' }
+    ];
     expect(sortOptions).toHaveLength(2);
   });
 

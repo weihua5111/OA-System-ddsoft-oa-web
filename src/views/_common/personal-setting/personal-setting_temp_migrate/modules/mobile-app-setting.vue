@@ -1,9 +1,23 @@
-﻿<script setup lang="ts">
-import { reactive, ref, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NSwitch, NButton, NSpace, NSpin, NAlert, NImage, NImageGroup, NPopconfirm } from 'naive-ui';
-
-import { $t } from '@/locales';
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NImage,
+  NImageGroup,
+  NInput,
+  NPopconfirm,
+  NSpace,
+  NSpin,
+  NSwitch
+} from 'naive-ui';
 import { fetchGetSystemConfig, fetchUpdateSystemConfig } from '@/service/api/system/personal-setting';
+import { $t } from '@/locales';
 
 defineOptions({
   name: 'MobileAppSetting'
@@ -126,11 +140,7 @@ onMounted(() => {
         {{ $t('page.personalSetting.mobile.tabBarTip') }}
       </NAlert>
 
-      <div
-        v-for="(item, index) in tabBarData.list"
-        :key="index"
-        class="mb-16px p-16px border border-radius-8px"
-      >
+      <div v-for="(item, index) in tabBarData.list" :key="index" class="border-radius-8px mb-16px border p-16px">
         <NGrid :cols="6" :x-gap="12" :y-gap="12" class="items-center">
           <NGi class="flex items-center gap-8px">
             <NSwitch v-model:value="item.isCheck" />
@@ -148,16 +158,16 @@ onMounted(() => {
             />
           </NGi>
           <NGi>
-            <NSelect
-              v-model:value="item.type"
-              :options="typeOptions"
-              class="w-100px"
-            />
+            <NSelect v-model:value="item.type" :options="typeOptions" class="w-100px" />
           </NGi>
           <NGi class="col-span-2">
             <NInput
               v-model:value="item.url"
-              :placeholder="item.type === 'router' ? $t('page.personalSetting.mobile.routerPlaceholder') : $t('page.personalSetting.mobile.urlPlaceholder')"
+              :placeholder="
+                item.type === 'router'
+                  ? $t('page.personalSetting.mobile.routerPlaceholder')
+                  : $t('page.personalSetting.mobile.urlPlaceholder')
+              "
               class="w-240px"
             />
           </NGi>
@@ -188,7 +198,7 @@ onMounted(() => {
                 :src="item.iconPreview"
                 width="24"
                 height="24"
-                class="border border-radius-4px"
+                class="border-radius-4px border"
               />
             </div>
           </NGi>
@@ -204,14 +214,14 @@ onMounted(() => {
                 :src="item.selectIconPreview"
                 width="24"
                 height="24"
-                class="border border-radius-4px"
+                class="border-radius-4px border"
               />
             </div>
           </NGi>
         </NGrid>
       </div>
 
-      <NButton type="primary" @click="handleSave" :loading="saving">
+      <NButton type="primary" :loading="saving" @click="handleSave">
         {{ $t('common.save') }}
       </NButton>
     </NCard>

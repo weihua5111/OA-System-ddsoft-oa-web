@@ -2,9 +2,9 @@
  * IconTooltip 组件单元测试
  * @description 图标提示气泡组件
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import IconTooltip from '@/components/common/icon-tooltip.vue';
 
 describe('IconTooltip 组件测试', () => {

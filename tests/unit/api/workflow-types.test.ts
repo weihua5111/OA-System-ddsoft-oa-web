@@ -2,92 +2,92 @@
  * 工作流类型测试
  * @description 测试 workflow/types.ts 中的类型定义
  */
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type {
-  FlowDefinition,
-  FlowDefinitionQuery,
-  FlowDefinitionListResp,
-  FlowCategory,
-  FlowCategoryQuery,
-  FlowInstance,
-  FlowInstanceQuery,
-  FlowTask,
-  FlowTaskQuery,
-  FlowTaskListResp,
-  FlowTaskCount,
-  FlowStep,
-  StepSetting,
-  FlowOpinion,
-  FlowOpinionQuery,
-  FlowAttachment,
-  FlowProfile,
-  HeadField,
-  FlowFormConfig,
-  FormField,
-  SelectOption,
-  FormTab,
-  TaskActionDTO,
-  StartProcessDTO,
-  WithdrawDTO,
-  RejectDTO,
-  DelegateDTO,
-  TransferDTO,
+  AddBookmarkDTO,
   AddSignDTO,
-  RemoveSignDTO,
-  UrgeDTO,
+  BarChartItem,
+  BookmarkRecord,
   CCCopyDTO,
-  SuspendDTO,
+  CategoryStatistics,
+  CcTaskQuery,
+  CcTaskRecord,
+  DefinitionLaunchCount,
+  DelegateDTO,
+  DeleteReq,
+  DoingWorkCard,
+  ExternalApplyResp,
+  ExternalQueryResp,
+  ExternalStartDTO,
+  ExternalStepInfo,
+  ExternalSubmitResp,
+  FlowAttachment,
   FlowAuthority,
   FlowAuthorityQuery,
+  FlowCategory,
+  FlowCategoryQuery,
+  FlowDefinition,
+  FlowDefinitionDetail,
+  FlowDefinitionListResp,
+  FlowDefinitionQuery,
+  FlowEdge,
+  FlowFormConfig,
+  FlowInstLog,
+  FlowInstLogQuery,
+  FlowInstance,
+  FlowInstanceQuery,
+  FlowNode,
+  FlowOpinion,
+  FlowOpinionQuery,
+  FlowProfile,
+  FlowRelatedData,
+  FlowStamp,
+  FlowStampUploadReq,
+  FlowStampUsage,
+  FlowStampUseReq,
+  FlowStatistics,
+  FlowStatisticsQuery,
+  FlowStep,
+  FlowTask,
+  FlowTaskCount,
+  FlowTaskListResp,
+  FlowTaskQuery,
+  FormField,
+  FormTab,
+  HeadField,
+  HistogramData,
+  IdReq,
   LedgerColumn,
   LedgerConfig,
   LedgerDataQuery,
   LedgerDataResp,
-  FlowStatistics,
-  CategoryStatistics,
-  HistogramData,
-  PieChartData,
-  FlowNode,
-  FlowEdge,
-  TimelineItem,
-  TimelineData,
-  FlowStamp,
-  FlowStampUsage,
-  FlowStampUseReq,
-  FlowStampUploadReq,
-  ExternalApplyResp,
-  ExternalStartDTO,
-  ExternalQueryResp,
-  ExternalStepInfo,
-  ExternalSubmitResp,
+  OperateLogItem,
   PageResp,
-  IdReq,
-  DeleteReq,
-  FlowRelatedData,
+  PanelBarItem,
+  PanelPieItem,
+  PanelStatistics,
+  PieChartData,
+  QuickOpinion,
+  ReadWorkCard,
+  RejectDTO,
+  RemoveSignDTO,
+  SelectOption,
+  StartProcessDTO,
+  StartProcessResp,
   StepDefinition,
   StepDefinitionQuery,
-  QuickOpinion,
-  WorkNameVariable,
-  WorkNameTemplate,
-  WorkNameExpressionConfig,
-  FlowInstLog,
-  FlowInstLogQuery,
-  FlowStatisticsQuery,
-  DefinitionLaunchCount,
-  BookmarkRecord,
-  AddBookmarkDTO,
-  CcTaskQuery,
-  CcTaskRecord,
-  OperateLogItem,
+  StepSetting,
+  SuspendDTO,
+  TaskActionDTO,
+  TimelineData,
+  TimelineItem,
   TodoWorkCard,
-  DoingWorkCard,
-  ReadWorkCard,
-  BarChartItem,
-  PanelPieItem,
-  PanelBarItem,
-  PanelStatistics,
-  StartProcessResp,
-  FlowDefinitionDetail,
+  TransferDTO,
+  UrgeDTO,
+  WithdrawDTO,
+  WorkNameExpressionConfig,
+  WorkNameTemplate,
+  WorkNameVariable
 } from '@/service/api/workflow/types';
 
 describe('FlowDefinition 类型定义', () => {
@@ -99,7 +99,7 @@ describe('FlowDefinition 类型定义', () => {
       version: 1,
       status: 'published',
       categoryId: 'cat-1',
-      categoryName: '行政办公',
+      categoryName: '行政办公'
     };
     expect(def.key).toBe('leave-flow');
     expect(def.status).toBe('published');
@@ -128,7 +128,7 @@ describe('FlowDefinition 类型定义', () => {
       defaultUrgency: 'general',
       collection: false,
       formId: 'form-1',
-      frmVer: 'v1.0',
+      frmVer: 'v1.0'
     };
     expect(def.version).toBe(2);
     expect(def.externalUse).toBe(true);
@@ -144,7 +144,7 @@ describe('FlowInstance 类型定义', () => {
       title: '张三的请假申请',
       status: 'running',
       urgency: 'general',
-      starterId: 'user-1',
+      starterId: 'user-1'
     };
     expect(inst.id).toBe('inst-1');
     expect(inst.status).toBe('running');
@@ -175,7 +175,7 @@ describe('FlowInstance 类型定义', () => {
       withdrawable: false,
       withdrawn: false,
       suspended: false,
-      deleted: false,
+      deleted: false
     };
     expect(inst.businessKey).toBe('LEAVE-2024-001');
     expect(inst.urgency).toBe('urgent');
@@ -195,7 +195,7 @@ describe('FlowTask 类型定义', () => {
       status: 'pending',
       urgency: 'general',
       assigneeId: 'user-2',
-      assigneeName: '经理',
+      assigneeName: '经理'
     };
     expect(task.id).toBe('task-1');
     expect(task.status).toBe('pending');
@@ -232,7 +232,7 @@ describe('FlowTask 类型定义', () => {
       urgeable: true,
       delegatable: true,
       rejectable: true,
-      signable: true,
+      signable: true
     };
     expect(task.urgency).toBe('urgent');
     expect(task.overdue).toBe(false);
@@ -252,7 +252,7 @@ describe('FlowAttachment 类型定义', () => {
       fileType: 'pdf',
       uploadUserId: 'user-1',
       uploadUserName: '张三',
-      createTime: '2024-01-01 09:00:00',
+      createTime: '2024-01-01 09:00:00'
     };
     expect(att.fileName).toBe('请假证明.pdf');
     expect(att.fileSize).toBe(1024000);
@@ -268,7 +268,7 @@ describe('TaskActionDTO 类型定义', () => {
       nextStepId: 'step-2',
       targetUserId: 'user-3',
       variables: { amount: 1000 },
-      formData: { approved: true },
+      formData: { approved: true }
     };
     expect(dto.taskId).toBe('task-1');
     expect(dto.approvalResult).toBe('pass');
@@ -283,7 +283,7 @@ describe('StartProcessDTO 类型定义', () => {
       urgency: 'general',
       formData: { leaveType: '年假', days: 3 },
       variables: { urgency: 'normal' },
-      firstAssigneeId: 'user-2',
+      firstAssigneeId: 'user-2'
     };
     expect(dto.definitionId).toBe('def-1');
     expect(dto.title).toBe('新的请假申请');
@@ -304,7 +304,7 @@ describe('FlowOpinion 类型定义', () => {
       type: 'agree',
       result: 'pass',
       score: 5,
-      createTime: '2024-01-01 10:00:00',
+      createTime: '2024-01-01 10:00:00'
     };
     expect(op.type).toBe('agree');
     expect(op.result).toBe('pass');
@@ -334,10 +334,10 @@ describe('FlowProfile 类型定义', () => {
       formConfig: {
         formId: 'form-1',
         formName: '请假单',
-        formType: 'custom',
+        formType: 'custom'
       },
       pcStepShowStyle: 1,
-      pcStepShowPosition: 'right',
+      pcStepShowPosition: 'right'
     };
     expect(profile.status).toBe('running');
     expect(profile.withdrawable).toBe(true);
@@ -354,7 +354,7 @@ describe('FlowAuthority 类型定义', () => {
       authId: 'user-1',
       authName: '张三',
       authValue: 'user-1',
-      createTime: '2024-01-01',
+      createTime: '2024-01-01'
     };
     expect(auth.type).toBe('start');
     expect(auth.authType).toBe('user');
@@ -371,9 +371,9 @@ describe('LedgerConfig 类型定义', () => {
       url: '/ledger/leave',
       columns: [
         { id: 'col-1', name: '申请人', field: 'starterName', type: 'user' },
-        { id: 'col-2', name: '请假天数', field: 'days', type: 'number' },
+        { id: 'col-2', name: '请假天数', field: 'days', type: 'number' }
       ],
-      createTime: '2024-01-01',
+      createTime: '2024-01-01'
     };
     expect(config.columns).toHaveLength(2);
     expect(config.columns[0].type).toBe('user');
@@ -387,7 +387,7 @@ describe('FlowStatistics 类型定义', () => {
       doneCount: 50,
       startCount: 100,
       completedCount: 80,
-      onTimeRate: 0.95,
+      onTimeRate: 0.95
     };
     expect(stats.todoCount).toBe(10);
     expect(stats.onTimeRate).toBe(0.95);
@@ -403,7 +403,7 @@ describe('FlowNode 和 FlowEdge 类型定义', () => {
       left: 100,
       top: 50,
       width: 40,
-      height: 40,
+      height: 40
     };
     expect(node.type).toBe('start');
     expect(node.left).toBe(100);
@@ -415,7 +415,7 @@ describe('FlowNode 和 FlowEdge 类型定义', () => {
       source: 'node-1',
       target: 'node-2',
       label: '通过',
-      type: 'normal',
+      type: 'normal'
     };
     expect(edge.source).toBe('node-1');
     expect(edge.target).toBe('node-2');
@@ -439,7 +439,7 @@ describe('TimelineItem 类型定义', () => {
       operateTime: '2024-01-01 10:00:00',
       opinion: '同意',
       result: 'pass',
-      overdue: false,
+      overdue: false
     };
     expect(item.type).toBe('approve');
     expect(item.status).toBe('completed');
@@ -461,7 +461,7 @@ describe('FlowStamp 类型定义', () => {
       validFrom: '2024-01-01',
       validTo: '2024-12-31',
       isDefault: true,
-      createTime: '2024-01-01',
+      createTime: '2024-01-01'
     };
     expect(stamp.type).toBe('official');
     expect(stamp.status).toBe('active');
@@ -489,7 +489,7 @@ describe('ExternalQueryResp 类型定义', () => {
       totalSteps: 3,
       formId: 'form-1',
       formVersion: 'v1.0',
-      token: 'temp-token-123',
+      token: 'temp-token-123'
     };
     expect(resp.status).toBe('running');
     expect(resp.completedSteps).toBe(1);
@@ -511,7 +511,7 @@ describe('CcTaskRecord 类型定义', () => {
       ccTime: '2024-01-01 09:00:00',
       curhandler: '王经理',
       curstep: '部门审批',
-      isru: false,
+      isru: false
     };
     expect(record.name).toBe('请假申请');
     expect(record.isru).toBe(false);
@@ -529,26 +529,26 @@ describe('PanelStatistics 类型定义', () => {
         timeout: 1,
         progress: 5,
         done: 50,
-        barData: [],
+        barData: []
       },
       doingWork: {
         doing: 5,
         completed: 50,
         completionRate: 0.9,
         progress: 3,
-        done: 50,
+        done: 50
       },
       readWork: {
         current: 3,
         monthAdd: 1,
         progress: 1,
         done: 20,
-        barData: [],
+        barData: []
       },
       doneWork: {
         current: 50,
-        monthDone: 10,
-      },
+        monthDone: 10
+      }
     };
     expect(stats.todoWork.current).toBe(10);
     expect(stats.doingWork.completionRate).toBe(0.9);
@@ -573,7 +573,7 @@ describe('StartProcessResp 类型定义', () => {
       businessKey: 'LEAVE-2024-001',
       businessType: 'leave',
       startTime: '2024-01-01 09:00:00',
-      createTime: '2024-01-01 09:00:00',
+      createTime: '2024-01-01 09:00:00'
     };
     expect(resp.instId).toBe('inst-new-1');
     expect(resp.status).toBe(0);

@@ -2,9 +2,10 @@
  * 招聘管理 E2E 测试
  * @description 测试招聘职位列表、创建职位、编辑职位、简历管理全链路 E2E 测试
  */
-import { test, expect, Page } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS } from './utils/test-helpers';
-import { waitForLoadingSpinner, waitForModalOpen, waitForModalClose } from './utils/wait-helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
+import { waitForLoadingSpinner, waitForModalClose, waitForModalOpen } from './utils/wait-helpers';
 
 /** 招聘管理页面对象 */
 class RecruitPage {
@@ -17,7 +18,9 @@ class RecruitPage {
   }
 
   async waitForReady() {
-    await this.page.waitForSelector('.n-card, [class*="recruit"], [class*="toolbar"]', { timeout: 10000 }).catch(() => {});
+    await this.page
+      .waitForSelector('.n-card, [class*="recruit"], [class*="toolbar"]', { timeout: 10000 })
+      .catch(() => {});
   }
 
   async switchViewMode(mode: 'card' | 'list') {
@@ -29,7 +32,11 @@ class RecruitPage {
   }
 
   async clickNewRecruit() {
-    const addBtn = this.page.locator('button:has-text("发布职位"), button:has-text("新建职位"), button:has-text("新增职位"), button:has-text("添加职位")').first();
+    const addBtn = this.page
+      .locator(
+        'button:has-text("发布职位"), button:has-text("新建职位"), button:has-text("新增职位"), button:has-text("添加职位")'
+      )
+      .first();
     if (await addBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
       await addBtn.click();
       await waitForModalOpen(this.page);
@@ -37,7 +44,9 @@ class RecruitPage {
   }
 
   async searchRecruit(keyword: string) {
-    const searchInput = this.page.locator('input[placeholder*="搜索"], input[placeholder*="职位名称"], input[placeholder*="岗位"], .n-input input').first();
+    const searchInput = this.page
+      .locator('input[placeholder*="搜索"], input[placeholder*="职位名称"], input[placeholder*="岗位"], .n-input input')
+      .first();
     if (await searchInput.isVisible({ timeout: 3000 }).catch(() => false)) {
       await searchInput.fill(keyword);
       await searchInput.press('Enter');
@@ -46,7 +55,9 @@ class RecruitPage {
   }
 
   async clickFirstCard() {
-    const firstCard = this.page.locator('[class*="recruit-card"], [class*="card-view"] [class*="card"], tbody tr').first();
+    const firstCard = this.page
+      .locator('[class*="recruit-card"], [class*="card-view"] [class*="card"], tbody tr')
+      .first();
     if (await firstCard.isVisible({ timeout: 5000 }).catch(() => false)) {
       await firstCard.click();
       await waitForLoadingSpinner(this.page);
@@ -191,7 +202,9 @@ test.describe('招聘职位创建', () => {
     const count = await inputs.count();
     expect(count).toBeGreaterThan(0);
 
-    const nameInput = page.locator('input[placeholder*="职位"], input[placeholder*="岗位"], input[placeholder*="名称"]').first();
+    const nameInput = page
+      .locator('input[placeholder*="职位"], input[placeholder*="岗位"], input[placeholder*="名称"]')
+      .first();
     if (await nameInput.isVisible({ timeout: 3000 }).catch(() => false)) {
       await nameInput.fill(`自动化测试职位_${Date.now()}`);
     }

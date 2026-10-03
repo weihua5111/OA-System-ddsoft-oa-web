@@ -2,13 +2,11 @@
  * 路由模块索引测试
  * @description 测试 src/router/index.ts 的 router 创建、setupRouter、getVueRouter
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createRouter as createVueRouter, createWebHashHistory } from 'vue-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/router/routes/builtin', () => ({
-  createBuiltinVueRoutes: vi.fn(() => [
-    { name: 'home', path: '/home', component: () => Promise.resolve({}) }
-  ])
+  createBuiltinVueRoutes: vi.fn(() => [{ name: 'home', path: '/home', component: () => Promise.resolve({}) }])
 }));
 
 vi.mock('@/router/guard', () => ({

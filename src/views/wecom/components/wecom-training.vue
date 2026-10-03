@@ -40,7 +40,7 @@ function readPrimaryColor(): string {
     const raw = getComputedStyle(document.documentElement)
       .getPropertyValue('--primary-color')
       .trim()
-      .replace(/,/g, ' ');   // 兼容逗号分隔
+      .replace(/,/g, ' '); // 兼容逗号分隔
     if (!raw) return '#165DFF';
     return `rgb(${raw})`;
   } catch {
@@ -57,34 +57,30 @@ onBeforeUnmount(() => _mo?.disconnect());
 
 // 全部视频库
 const _rawVideos: VideoItem[] = [
-  { id: 1,  title: '店铺真实体验分——商品负反馈率', color: '#ff6b6b', tag: '小二请回答', viewCount: 55 },
-  { id: 2,  title: '店铺真实体验分——商品好评率',   color: '#4ade80', tag: '小二请回答', viewCount: 19 },
-  { id: 3,  title: '2026店铺优惠叠加规则升级公告',  color: '#fbbf24', tag: '小二请回答', viewCount: 154 },
-  { id: 4,  title: '如何正确使用定金尾款工具？',     color: '#fb923c', tag: '营销推广', viewCount: 134 },
-  { id: 5,  title: '如何正确设置定制商品？',         color: '#fb923c', tag: '营销推广', viewCount: 143 },
-  { id: 6,  title: 'SKU批量能力操作手册',            color: '#4ade80', tag: '特色栏目', viewCount: 1335 },
-  { id: 7,  title: '新版SKU商家使用手册',            color: '#4ade80', tag: '特色栏目', viewCount: 715 },
-  { id: 8,  title: '资损正在悄悄吃掉利润',           color: '#fff9e6', tag: '经营工具', viewCount: 304 },
-  { id: 9,  title: '商家版自助服务大厅配置指南',     color: THEME_BLUE_HEX, tag: '经营工具', viewCount: 594 },
-  { id: 10, title: '如何发起专利权-外观专利投诉',    color: '#f472b6', tag: '违规处罚', viewCount: 241 },
-  { id: 11, title: '店铺体验分提升指南',             color: '#f472b6', tag: '热门视频', viewCount: 1280 },
-  { id: 12, title: '直播间违规案例解析',             color: '#f87171', tag: '违规处罚', viewCount: 422 },
-  { id: 13, title: '预售订单设置最佳实践',           color: '#fb923c', tag: '订单处理', viewCount: 287 },
-  { id: 14, title: '退款/售后话术模板使用',          color: '#fb923c', tag: '订单处理', viewCount: 198 },
-  { id: 15, title: '店铺开通第一步：主体认证',       color: THEME_BLUE_HEX, tag: '开店准备', viewCount: 712 },
-  { id: 16, title: '保证金缴纳全流程',               color: THEME_BLUE_HEX, tag: '开店准备', viewCount: 654 },
-  { id: 17, title: '商品上架规范详解',               color: '#22c55e', tag: '特色栏目', viewCount: 988 },
-  { id: 18, title: '优惠券叠加规则',                 color: '#fbbf24', tag: '营销推广', viewCount: 366 },
-  { id: 19, title: '客户群体分析与人群运营',         color: '#fb923c', tag: '营销推广', viewCount: 502 },
-  { id: 20, title: '店铺违规申诉流程',               color: '#f87171', tag: '违规处罚', viewCount: 318 }
+  { id: 1, title: '店铺真实体验分——商品负反馈率', color: '#ff6b6b', tag: '小二请回答', viewCount: 55 },
+  { id: 2, title: '店铺真实体验分——商品好评率', color: '#4ade80', tag: '小二请回答', viewCount: 19 },
+  { id: 3, title: '2026店铺优惠叠加规则升级公告', color: '#fbbf24', tag: '小二请回答', viewCount: 154 },
+  { id: 4, title: '如何正确使用定金尾款工具？', color: '#fb923c', tag: '营销推广', viewCount: 134 },
+  { id: 5, title: '如何正确设置定制商品？', color: '#fb923c', tag: '营销推广', viewCount: 143 },
+  { id: 6, title: 'SKU批量能力操作手册', color: '#4ade80', tag: '特色栏目', viewCount: 1335 },
+  { id: 7, title: '新版SKU商家使用手册', color: '#4ade80', tag: '特色栏目', viewCount: 715 },
+  { id: 8, title: '资损正在悄悄吃掉利润', color: '#fff9e6', tag: '经营工具', viewCount: 304 },
+  { id: 9, title: '商家版自助服务大厅配置指南', color: THEME_BLUE_HEX, tag: '经营工具', viewCount: 594 },
+  { id: 10, title: '如何发起专利权-外观专利投诉', color: '#f472b6', tag: '违规处罚', viewCount: 241 },
+  { id: 11, title: '店铺体验分提升指南', color: '#f472b6', tag: '热门视频', viewCount: 1280 },
+  { id: 12, title: '直播间违规案例解析', color: '#f87171', tag: '违规处罚', viewCount: 422 },
+  { id: 13, title: '预售订单设置最佳实践', color: '#fb923c', tag: '订单处理', viewCount: 287 },
+  { id: 14, title: '退款/售后话术模板使用', color: '#fb923c', tag: '订单处理', viewCount: 198 },
+  { id: 15, title: '店铺开通第一步：主体认证', color: THEME_BLUE_HEX, tag: '开店准备', viewCount: 712 },
+  { id: 16, title: '保证金缴纳全流程', color: THEME_BLUE_HEX, tag: '开店准备', viewCount: 654 },
+  { id: 17, title: '商品上架规范详解', color: '#22c55e', tag: '特色栏目', viewCount: 988 },
+  { id: 18, title: '优惠券叠加规则', color: '#fbbf24', tag: '营销推广', viewCount: 366 },
+  { id: 19, title: '客户群体分析与人群运营', color: '#fb923c', tag: '营销推广', viewCount: 502 },
+  { id: 20, title: '店铺违规申诉流程', color: '#f87171', tag: '违规处罚', viewCount: 318 }
 ];
 // 主题色派生：把原来写死蓝的卡，替换为当前主题色（品牌色一改，封面同步）
 const allVideos = computed<VideoItem[]>(() =>
-  _rawVideos.map(v =>
-    v.color.toLowerCase() === THEME_BLUE_HEX
-      ? { ...v, color: resolvedPrimary.value }
-      : v
-  )
+  _rawVideos.map(v => (v.color.toLowerCase() === THEME_BLUE_HEX ? { ...v, color: resolvedPrimary.value } : v))
 );
 
 // 根据当前 Tab 过滤视频（注意 allVideos 是 computed ref，需取 .value）
@@ -126,8 +122,16 @@ const displayedTotal = computed(() => displayedList.value.length);
         :key="item.key"
         class="tab-item"
         :class="{ active: activeTab === item.key }"
-        @click="activeTab = item.key; current = 1; searchKw = ''"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        role="button"
+        tabindex="0"
+        @click="
+          activeTab = item.key;
+          current = 1;
+          searchKw = '';
+        "
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         {{ item.label }}
       </div>
     </div>
@@ -145,12 +149,7 @@ const displayedTotal = computed(() => displayedList.value.length);
             <path d="M20 20l-3.5-3.5" stroke-linecap="round" />
           </svg>
         </span>
-        <input
-          v-model="searchKw"
-          type="text"
-          class="sb-input"
-          placeholder="搜索视频标题…"
-        />
+        <input v-model="searchKw" type="text" class="sb-input" placeholder="搜索视频标题…" />
       </div>
     </div>
 
@@ -195,8 +194,14 @@ const displayedTotal = computed(() => displayedList.value.length);
         :key="p"
         class="page-number"
         :class="{ active: current === p }"
+        role="button"
+        tabindex="0"
         @click="changePage(p)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ p }}</span>
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        {{ p }}
+      </span>
       <button class="page-btn" :disabled="current === totalPages" @click="changePage(current + 1)">下一页</button>
     </div>
   </div>
@@ -215,17 +220,17 @@ const displayedTotal = computed(() => displayedList.value.length);
 
   /* 渐变主色（tab.active / 分页.active 用，蓝-深蓝渐变） */
   --tr-gradient-start: rgb(var(--primary-color, 22 93 255));
-  --tr-gradient-end:   color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 80%, #000000);
+  --tr-gradient-end: color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 80%, #000000);
 
   /* 软底（10% alpha 透明 + color-mix fb，双层保证不消失）*/
-  --tr-soft-10-fb:  color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 10%, var(--mix-base));
-  --tr-soft-10:     rgb(var(--primary-color, 22 93 255) / 10%);
-  --tr-soft-18-fb:  color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 18%, var(--mix-base));
-  --tr-soft-18:     rgb(var(--primary-color, 22 93 255) / 18%);
-  --tr-soft-20-fb:  color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 20%, var(--mix-base));
-  --tr-soft-20:     rgb(var(--primary-color, 22 93 255) / 20%);
+  --tr-soft-10-fb: color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 10%, var(--mix-base));
+  --tr-soft-10: rgb(var(--primary-color, 22 93 255) / 10%);
+  --tr-soft-18-fb: color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 18%, var(--mix-base));
+  --tr-soft-18: rgb(var(--primary-color, 22 93 255) / 18%);
+  --tr-soft-20-fb: color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 20%, var(--mix-base));
+  --tr-soft-20: rgb(var(--primary-color, 22 93 255) / 20%);
   /* 30% alpha 阴影（box-shadow: rgba(primary, 0.3)）*/
-  --tr-shadow-30:   rgb(var(--primary-color, 22 93 255) / 30%);
+  --tr-shadow-30: rgb(var(--primary-color, 22 93 255) / 30%);
 
   width: 100%;
   padding: 24px 28px;
@@ -247,7 +252,13 @@ const displayedTotal = computed(() => displayedList.value.length);
   font-size: 14px;
   color: var(--text-2);
   cursor: pointer;
-  transition: transform 0.18s ease, opacity 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+  transition:
+    transform 0.18s ease,
+    opacity 0.18s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease;
   user-select: none;
 }
 .tab-item:hover {
@@ -286,14 +297,20 @@ const displayedTotal = computed(() => displayedList.value.length);
   border-radius: 8px;
   padding: 6px 12px;
   width: 240px;
-  transition: transform 0.18s ease, opacity 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+  transition:
+    transform 0.18s ease,
+    opacity 0.18s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease;
   color: var(--text-2);
 }
 .search-bar:focus-within {
   background: rgb(var(--container-bg-color));
   /* 20260812-主题色联动：搜索聚焦 2px 浅蓝 outline + 文字 蓝 → 主题派生 18% 软底 + 主题色 */
-  box-shadow: var(--tr-soft-18-fb);                         /* fb 兜底 */
-  box-shadow: 0 0 0 2px var(--tr-soft-18);                 /* 覆盖层：透明主题色 */
+  box-shadow: var(--tr-soft-18-fb); /* fb 兜底 */
+  box-shadow: 0 0 0 2px var(--tr-soft-18); /* 覆盖层：透明主题色 */
   color: var(--tr-primary);
 }
 .sb-icon {
@@ -325,16 +342,22 @@ const displayedTotal = computed(() => displayedList.value.length);
   overflow: hidden;
   background: rgb(var(--container-bg-color));
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
-  transition: transform 0.22s ease, opacity 0.22s ease, background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease, box-shadow 0.22s ease;
+  transition:
+    transform 0.22s ease,
+    opacity 0.22s ease,
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease,
+    box-shadow 0.22s ease;
   cursor: pointer;
   border: 1px solid transparent;
 }
 .card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.10);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.1);
   /* 20260812-主题色联动：卡片悬停 20% 浅蓝 border → 主题派生 */
-  border-color: var(--tr-soft-20-fb);  /* fb 兜底 */
-  border-color: var(--tr-soft-20);    /* 覆盖层 */
+  border-color: var(--tr-soft-20-fb); /* fb 兜底 */
+  border-color: var(--tr-soft-20); /* 覆盖层 */
 }
 
 /* 封面 */
@@ -346,15 +369,15 @@ const displayedTotal = computed(() => displayedList.value.length);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  background-image: linear-gradient(135deg, rgba(0,0,0,0.04), rgba(255,255,255,0.08));
+  background-image: linear-gradient(135deg, rgba(0, 0, 0, 0.04), rgba(255, 255, 255, 0.08));
   overflow: hidden;
 }
 .cover-overlay {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle at 80% 20%, rgba(255,255,255,0.25), transparent 50%),
-    radial-gradient(circle at 20% 80%, rgba(0,0,0,0.10), transparent 50%);
+    radial-gradient(circle at 80% 20%, rgba(255, 255, 255, 0.25), transparent 50%),
+    radial-gradient(circle at 20% 80%, rgba(0, 0, 0, 0.1), transparent 50%);
   pointer-events: none;
 }
 .cover-title {
@@ -452,7 +475,13 @@ const displayedTotal = computed(() => displayedList.value.length);
   cursor: pointer;
   font-size: 13px;
   color: var(--text-2);
-  transition: transform 0.18s ease, opacity 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+  transition:
+    transform 0.18s ease,
+    opacity 0.18s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease;
   user-select: none;
 }
 .page-btn:hover:not(:disabled),

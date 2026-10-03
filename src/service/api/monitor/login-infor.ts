@@ -1,4 +1,4 @@
-﻿import { request } from '@/service/request';
+import { request } from '@/service/request';
 
 /** 获取系统访问记录列表 */
 export function fetchGetLoginInforList(params?: Api.Monitor.LoginInforSearchParams) {

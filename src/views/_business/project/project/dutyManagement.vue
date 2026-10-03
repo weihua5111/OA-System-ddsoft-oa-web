@@ -2,19 +2,32 @@
 /**
  * 值班管理视图
  * j前端参考: dutyManagement.vue
- * 
+ *
  * 功能说明：
  * 1. 值班表展示
  * 2. 值班人员管理
  * 3. 班次筛选
  * 4. 月份切换
  */
-import { ref, onMounted, computed } from 'vue';
-import { NCard, NDataTable, NTag, NButton, NIcon, NEmpty, NSpin, useMessage, NGrid, NGi, NCalendar, NAvatar, NBadge, NSelect } from 'naive-ui';
+import { computed, onMounted, ref } from 'vue';
+import {
+  NAvatar,
+  NBadge,
+  NButton,
+  NCalendar,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NSelect,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-import { fetchOndutyList, fetchDutyList } from '@/service/api/project';
+import { fetchDutyList, fetchOndutyList } from '@/service/api/project';
 import type { DutyRecord, DutyUser } from '@/types/api/project';
 
 const message = useMessage();
@@ -32,77 +45,89 @@ const statsData = computed(() => ({
 }));
 
 const columns: DataTableColumns<DutyRecord> = [
-  { 
-    title: '日期', 
-    key: 'date', 
+  {
+    title: '日期',
+    key: 'date',
     width: 120,
     render(row) {
       return row.date?.substring(0, 10) || '-';
     }
   },
-  { 
-    title: '班次', 
-    key: 'typeText', 
+  {
+    title: '班次',
+    key: 'typeText',
     width: 100,
     render(row) {
-      return h(NTag, { 
-        type: row.type === 'day' ? 'success' : 'warning', 
-        size: 'small',
-        round: true
-      }, { default: () => row.typeText || (row.type === 'day' ? '白班' : '夜班') });
+      return h(
+        NTag,
+        {
+          type: row.type === 'day' ? 'success' : 'warning',
+          size: 'small',
+          round: true
+        },
+        { default: () => row.typeText || (row.type === 'day' ? '白班' : '夜班') }
+      );
     }
   },
-  { 
-    title: '带班领导', 
-    key: 'leaderList', 
+  {
+    title: '带班领导',
+    key: 'leaderList',
     width: 200,
     render(row: DutyRecord) {
       const leaders = row.leaderList || [];
-      return h('div', { class: 'user-list' }, 
-        leaders.map((u: DutyUser) => 
-          h('span', { class: 'user-tag' }, u.name)
-        )
+      return h(
+        'div',
+        { class: 'user-list' },
+        leaders.map((u: DutyUser) => h('span', { class: 'user-tag' }, u.name))
       );
     }
   },
-  { 
-    title: '值班人员', 
-    key: 'ontudyList', 
+  {
+    title: '值班人员',
+    key: 'ontudyList',
     width: 250,
     render(row: DutyRecord) {
       const users = row.ontudyList || [];
-      return h('div', { class: 'user-list' }, 
-        users.map((u: DutyUser) => 
-          h('span', { class: 'user-tag' }, u.name)
-        )
+      return h(
+        'div',
+        { class: 'user-list' },
+        users.map((u: DutyUser) => h('span', { class: 'user-tag' }, u.name))
       );
     }
   },
-  { 
-    title: '状态', 
-    key: 'status', 
+  {
+    title: '状态',
+    key: 'status',
     width: 100,
     render(row) {
-      return h(NTag, { 
-        type: row.status === 'normal' ? 'success' : 'warning', 
-        size: 'small',
-        round: true
-      }, {
-        default: () => row.status === 'normal' ? '正常' : '异常'
-      });
+      return h(
+        NTag,
+        {
+          type: row.status === 'normal' ? 'success' : 'warning',
+          size: 'small',
+          round: true
+        },
+        {
+          default: () => (row.status === 'normal' ? '正常' : '异常')
+        }
+      );
     }
   },
-  { 
-    title: '操作', 
-    key: 'actions', 
+  {
+    title: '操作',
+    key: 'actions',
     width: 100,
     render(row) {
-      return h(NButton, { 
-        size: 'small', 
-        type: row.isEdit === 1 ? 'primary' : 'default',
-        text: true,
-        disabled: row.isEdit !== 1
-      }, { default: () => '编辑' });
+      return h(
+        NButton,
+        {
+          size: 'small',
+          type: row.isEdit === 1 ? 'primary' : 'default',
+          text: true,
+          disabled: row.isEdit !== 1
+        },
+        { default: () => '编辑' }
+      );
     }
   }
 ];
@@ -110,7 +135,7 @@ const columns: DataTableColumns<DutyRecord> = [
 // 加载值班列表
 async function loadDutyList() {
   loading.value = true;
-  
+
   try {
     const res = await fetchOndutyList(currentYear.value, currentMonth.value);
     if (res?.data) {
@@ -178,9 +203,9 @@ onMounted(() => {
     </div>
 
     <!-- 统计概览 -->
-    <NGrid :cols="4" :x-gap="16" :y-gap="16" style="margin-bottom: 16px;">
+    <NGrid :cols="4" :x-gap="16" :y-gap="16" style="margin-bottom: 16px">
       <NGi>
-        <NCard :bordered="false" style="border-radius: 8px;">
+        <NCard :bordered="false" style="border-radius: 8px">
           <div class="stat-item">
             <div class="stat-value">{{ statsData.total }}</div>
             <div class="stat-label">值班天数</div>
@@ -188,7 +213,7 @@ onMounted(() => {
         </NCard>
       </NGi>
       <NGi>
-        <NCard :bordered="false" style="border-radius: 8px;">
+        <NCard :bordered="false" style="border-radius: 8px">
           <div class="stat-item">
             <div class="stat-value success">{{ statsData.dayShift }}</div>
             <div class="stat-label">白班</div>
@@ -196,7 +221,7 @@ onMounted(() => {
         </NCard>
       </NGi>
       <NGi>
-        <NCard :bordered="false" style="border-radius: 8px;">
+        <NCard :bordered="false" style="border-radius: 8px">
           <div class="stat-item">
             <div class="stat-value warning">{{ statsData.nightShift }}</div>
             <div class="stat-label">夜班</div>
@@ -204,7 +229,7 @@ onMounted(() => {
         </NCard>
       </NGi>
       <NGi>
-        <NCard :bordered="false" style="border-radius: 8px;">
+        <NCard :bordered="false" style="border-radius: 8px">
           <div class="stat-item">
             <div class="stat-value error">{{ statsData.abnormal }}</div>
             <div class="stat-label">异常</div>
@@ -214,7 +239,7 @@ onMounted(() => {
     </NGrid>
 
     <!-- 操作栏 -->
-    <NCard :bordered="false" style="border-radius: 8px; margin-bottom: 16px;">
+    <NCard :bordered="false" style="border-radius: 8px; margin-bottom: 16px">
       <div class="toolbar">
         <div class="toolbar-left">
           <NButton quaternary circle @click="prevMonth">
@@ -247,13 +272,13 @@ onMounted(() => {
     </NCard>
 
     <!-- 值班列表 -->
-    <NCard :bordered="false" style="border-radius: 8px;">
+    <NCard :bordered="false" style="border-radius: 8px">
       <NSpin :show="loading">
         <NEmpty v-if="!loading && dutyRecords.length === 0" description="暂无值班记录" />
-        <NDataTable 
-          v-else 
-          :columns="columns" 
-          :data="dutyRecords" 
+        <NDataTable
+          v-else
+          :columns="columns"
+          :data="dutyRecords"
           :row-key="(row: DutyRecord) => row.id"
           :pagination="true"
           :page-sizes="[10, 20, 50]"
@@ -301,9 +326,15 @@ onMounted(() => {
   color: #333;
 }
 
-.stat-value.success { color: #52c41a; }
-.stat-value.warning { color: #fa8c16; }
-.stat-value.error { color: #d03050; }
+.stat-value.success {
+  color: #52c41a;
+}
+.stat-value.warning {
+  color: #fa8c16;
+}
+.stat-value.error {
+  color: #d03050;
+}
 
 .stat-label {
   font-size: 13px;

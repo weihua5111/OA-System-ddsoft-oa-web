@@ -7,14 +7,6 @@ import { defineOptions } from 'vue';
 import { ref } from 'vue';
 import { NIcon } from 'naive-ui';
 
-
-defineOptions({ name: 'FavoriteButton' });
-
-interface Props {
-  collected: boolean;
-  loading?: boolean;
-}
-
 const props = withDefaults(defineProps<Props>(), {
   loading: false
 });
@@ -22,6 +14,13 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   toggle: [];
 }>();
+
+defineOptions({ name: 'FavoriteButton' });
+
+interface Props {
+  collected: boolean;
+  loading?: boolean;
+}
 
 function handleClick() {
   if (!props.loading) {
@@ -34,22 +33,16 @@ function handleClick() {
   <div
     class="favorite-btn"
     :class="{ 'is-active': collected, 'is-loading': loading }"
-    @click="handleClick"
     :title="collected ? '取消收藏' : '收藏'"
-   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+    role="button"
+    tabindex="0"
+    @click="handleClick"
+    @keydown.enter.prevent="$event.currentTarget?.click()"
+    @keydown.space.prevent="$event.currentTarget?.click()"
+  >
     <div class="favorite-icon">
-      <img
-        v-if="collected"
-        :src="'/images/specialSystem/star.svg'"
-        alt="已收藏"
-        class="star-icon filled"
-      />
-      <img
-        v-else
-        :src="'/images/specialSystem/star-outline.svg'"
-        alt="未收藏"
-        class="star-icon outline"
-      />
+      <img v-if="collected" src="/images/specialSystem/star.svg" alt="已收藏" class="star-icon filled" />
+      <img v-else src="/images/specialSystem/star-outline.svg" alt="未收藏" class="star-icon outline" />
     </div>
     <span class="favorite-label">{{ collected ? '已收藏' : '收藏' }}</span>
     <div v-if="loading" class="loading-spinner"></div>
@@ -65,7 +58,13 @@ function handleClick() {
   cursor: pointer;
   padding: 8px;
   border-radius: 8px;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   color: #666;
   position: relative;
 }
@@ -116,7 +115,11 @@ function handleClick() {
 }
 
 @keyframes spin {
-  0% { transform: translateX(-50%) rotate(0deg); }
-  100% { transform: translateX(-50%) rotate(360deg); }
+  0% {
+    transform: translateX(-50%) rotate(0deg);
+  }
+  100% {
+    transform: translateX(-50%) rotate(360deg);
+  }
 }
 </style>

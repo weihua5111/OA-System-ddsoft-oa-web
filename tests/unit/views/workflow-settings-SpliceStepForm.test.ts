@@ -4,7 +4,7 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ==================== Mock API ====================
 vi.mock('@/service/api/workflow', () => ({
@@ -151,7 +151,7 @@ describe('Workflow Settings SpliceStepForm - 步骤类型测试', () => {
 describe('Workflow Settings SpliceStepForm - 字段配置测试', () => {
   it('应正确添加字段', () => {
     const fields: Array<{ fieldName: string; fieldLabel: string; required: boolean }> = [];
-    
+
     const addField = (field: { fieldName: string; fieldLabel: string; required: boolean }) => {
       fields.push(field);
     };
@@ -180,11 +180,9 @@ describe('Workflow Settings SpliceStepForm - 字段配置测试', () => {
   });
 
   it('应正确更新字段配置', () => {
-    const fields = [
-      { fieldName: 'reason', fieldLabel: '申请原因', required: true }
-    ];
+    const fields = [{ fieldName: 'reason', fieldLabel: '申请原因', required: true }];
 
-    const updateField = (fieldName: string, updates: Partial<typeof fields[0]>) => {
+    const updateField = (fieldName: string, updates: Partial<(typeof fields)[0]>) => {
       const field = fields.find(f => f.fieldName === fieldName);
       if (field) Object.assign(field, updates);
     };
@@ -198,7 +196,7 @@ describe('Workflow Settings SpliceStepForm - 字段配置测试', () => {
 describe('Workflow Settings SpliceStepForm - 审批人配置测试', () => {
   it('应正确添加审批人', () => {
     const assignees: Array<{ userId: string; userName: string }> = [];
-    
+
     const addAssignee = (user: { userId: string; userName: string }) => {
       assignees.push(user);
     };

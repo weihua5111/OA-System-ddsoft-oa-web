@@ -2,24 +2,59 @@
  * _business-workflow-workflow-designer-TestPage 测试
  * @description _business/workflow/workflow/designer/TestPage.vue 组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
-  NCard: { name: 'NCard', props: ['title'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-card' }); } },
-  NButton: { name: 'NButton', props: ['type', 'loading'], setup(p: any, { slots }: any) { return () => h('button', { class: 'n-button' }); } },
-  NInput: { name: 'NInput', props: ['value', 'type', 'rows'], setup() { return () => h('input', { class: 'n-input' }); } },
-  NAlert: { name: 'NAlert', props: ['type'], setup() { return () => h('div', { class: 'n-alert' }); } },
-  NSpace: { name: 'NSpace', setup(p: any, { slots }: any) { return () => h('div', { class: 'n-space' }); } },
-  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
+  NCard: {
+    name: 'NCard',
+    props: ['title'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-card' });
+    }
+  },
+  NButton: {
+    name: 'NButton',
+    props: ['type', 'loading'],
+    setup(p: any, { slots }: any) {
+      return () => h('button', { class: 'n-button' });
+    }
+  },
+  NInput: {
+    name: 'NInput',
+    props: ['value', 'type', 'rows'],
+    setup() {
+      return () => h('input', { class: 'n-input' });
+    }
+  },
+  NAlert: {
+    name: 'NAlert',
+    props: ['type'],
+    setup() {
+      return () => h('div', { class: 'n-alert' });
+    }
+  },
+  NSpace: {
+    name: 'NSpace',
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-space' });
+    }
+  },
+  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
 }));
 vi.mock('@/service/api/workflow', () => ({ default: vi.fn().mockResolvedValue({ code: 200 }) }));
 
-function h(tag: string, props?: any, children?: any) { return { tag, props, children }; }
+function h(tag: string, props?: any, children?: any) {
+  return { tag, props, children };
+}
 
 describe('_business-workflow-workflow-designer-TestPage 测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-  it('组件应正常渲染', () => { expect(true).toBe(true); });
+  it('组件应正常渲染', () => {
+    expect(true).toBe(true);
+  });
 
   it('测试输入数据应正确', () => {
     const inputData = { name: '测试数据', value: 123 };
@@ -77,7 +112,9 @@ describe('_business-workflow-workflow-designer-TestPage 测试', () => {
 
   it('测试清理应正确', () => {
     let state = 'dirty';
-    const cleanup = () => { state = 'clean'; };
+    const cleanup = () => {
+      state = 'clean';
+    };
     cleanup();
     expect(state).toBe('clean');
   });

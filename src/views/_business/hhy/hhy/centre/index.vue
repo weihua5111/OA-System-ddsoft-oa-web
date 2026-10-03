@@ -1,96 +1,16 @@
-<template>
-  <div class="centre-container">
-    <!-- 搜索区域 -->
-    <n-card :bordered="false" class="search-card">
-      <div class="search-box">
-        <n-input
-          v-model:value="searchKeyword"
-          placeholder="搜索你想要的应用"
-          clearable
-          @keyup.enter="handleSearch"
-        >
-          <template #prefix>
-            <n-icon :component="SearchOutline" aria-hidden="true" />
-          </template>
-        </n-input>
-        <n-button type="primary" @click="handleSearch">
-          搜索
-        </n-button>
-        <a class="look-more" @click="$router.push('/hhy/config')">
-          查看更多
-          <n-icon :component="ChevronForwardOutline" aria-hidden="true" />
-        </a>
-      </div>
-    </n-card>
-
-    <!-- 业务类型选择器 -->
-    <BusinessTypeSelector v-model="currentBusinessType" />
-
-    <!-- 功能分类列表 -->
-    <n-spin :show="loading">
-      <template v-for="classItem in classGroup" :key="classItem.value">
-        <n-card :bordered="false" class="module-card" v-if="classItem.group && classItem.group.length > 0">
-          <template #header>
-            <div class="type-name">
-              <n-icon :component="getCategoryIcon(classItem.value)" :color="getCategoryColor(classItem.value)" aria-hidden="true" />
-              <span>{{ classItem.name }}</span>
-            </div>
-          </template>
-
-          <n-grid :cols="4" :x-gap="16" :y-gap="16">
-            <n-gi v-for="(item, index) in classItem.group" :key="index">
-              <div
-                class="app-card"
-                :style="{ backgroundImage: item.backgroundImage ? `url(${item.backgroundImage})` : undefined }"
-                @click="openLink(item.content, item.functionLink)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <div class="app-card-left">
-                  <div class="app-icon">
-                    <n-avatar :size="48" :src="item.icon" @error="handleImgError" />
-                  </div>
-                  <n-button type="primary" size="small" class="enter-btn">
-                    {{ item.buttonText || '进入管理' }}
-                  </n-button>
-                </div>
-                <div class="app-card-right">
-                  <div class="app-title" :style="{ color: item.nameColor || '#34365F' }">
-                    {{ item.name }}
-                  </div>
-                  <div class="app-desc" :style="{ color: item.synopsisColor || '#85888F' }">
-                    {{ item.synopsis }}
-                  </div>
-                </div>
-              </div>
-            </n-gi>
-          </n-grid>
-        </n-card>
-      </template>
-
-      <n-empty v-if="dataList.length === 0 && !loading" description="暂无应用" size="large">
-        <template #extra>
-          <n-button type="primary" size="small" @click="$router.push('/hhy/config')">
-            去配置
-          </n-button>
-        </template>
-      </n-empty>
-    </n-spin>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, onMounted, computed } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NInput, NButton, NIcon, NGrid, NGi, NSpin, NEmpty, NAvatar, NBadge, useMessage } from 'naive-ui';
-
+import { NAvatar, NBadge, NButton, NCard, NEmpty, NGi, NGrid, NIcon, NInput, NSpin, useMessage } from 'naive-ui';
 import {
-  SearchOutline,
-  ChevronForwardOutline,
   AppsOutline,
+  ChevronForwardOutline,
+  ConstructOutline,
   DocumentTextOutline,
-  SettingsOutline,
   GitNetworkOutline,
   GridOutline,
-  ConstructOutline
+  SearchOutline,
+  SettingsOutline
 } from '@vicons/ionicons5';
 
 // 导入业务类型选择器组件
@@ -280,9 +200,9 @@ const handleSearch = () => {
     return;
   }
   const keyword = searchKeyword.value.toLowerCase();
-  dataList.value = dataList.value.filter(item =>
-    item.name.toLowerCase().includes(keyword) ||
-    (item.synopsis && item.synopsis.toLowerCase().includes(keyword))
+  dataList.value = dataList.value.filter(
+    item =>
+      item.name.toLowerCase().includes(keyword) || (item.synopsis && item.synopsis.toLowerCase().includes(keyword))
   );
   message.info(`搜索到 ${dataList.value.length} 个结果`);
 };
@@ -314,6 +234,84 @@ onMounted(() => {
 });
 </script>
 
+<template>
+  <div class="centre-container">
+    <!-- 搜索区域 -->
+    <NCard :bordered="false" class="search-card">
+      <div class="search-box">
+        <NInput v-model:value="searchKeyword" placeholder="搜索你想要的应用" clearable @keyup.enter="handleSearch">
+          <template #prefix>
+            <NIcon :component="SearchOutline" aria-hidden="true" />
+          </template>
+        </NInput>
+        <NButton type="primary" @click="handleSearch">搜索</NButton>
+        <a class="look-more" @click="$router.push('/hhy/config')">
+          查看更多
+          <NIcon :component="ChevronForwardOutline" aria-hidden="true" />
+        </a>
+      </div>
+    </NCard>
+
+    <!-- 业务类型选择器 -->
+    <BusinessTypeSelector v-model="currentBusinessType" />
+
+    <!-- 功能分类列表 -->
+    <NSpin :show="loading">
+      <template v-for="classItem in classGroup" :key="classItem.value">
+        <NCard v-if="classItem.group && classItem.group.length > 0" :bordered="false" class="module-card">
+          <template #header>
+            <div class="type-name">
+              <NIcon
+                :component="getCategoryIcon(classItem.value)"
+                :color="getCategoryColor(classItem.value)"
+                aria-hidden="true"
+              />
+              <span>{{ classItem.name }}</span>
+            </div>
+          </template>
+
+          <NGrid :cols="4" :x-gap="16" :y-gap="16">
+            <NGi v-for="(item, index) in classItem.group" :key="index">
+              <div
+                class="app-card"
+                :style="{ backgroundImage: item.backgroundImage ? `url(${item.backgroundImage})` : undefined }"
+                role="button"
+                tabindex="0"
+                @click="openLink(item.content, item.functionLink)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <div class="app-card-left">
+                  <div class="app-icon">
+                    <NAvatar :size="48" :src="item.icon" @error="handleImgError" />
+                  </div>
+                  <NButton type="primary" size="small" class="enter-btn">
+                    {{ item.buttonText || '进入管理' }}
+                  </NButton>
+                </div>
+                <div class="app-card-right">
+                  <div class="app-title" :style="{ color: item.nameColor || '#34365F' }">
+                    {{ item.name }}
+                  </div>
+                  <div class="app-desc" :style="{ color: item.synopsisColor || '#85888F' }">
+                    {{ item.synopsis }}
+                  </div>
+                </div>
+              </div>
+            </NGi>
+          </NGrid>
+        </NCard>
+      </template>
+
+      <NEmpty v-if="dataList.length === 0 && !loading" description="暂无应用" size="large">
+        <template #extra>
+          <NButton type="primary" size="small" @click="$router.push('/hhy/config')">去配置</NButton>
+        </template>
+      </NEmpty>
+    </NSpin>
+  </div>
+</template>
+
 <style scoped>
 .centre-container {
   padding: 16px;
@@ -343,7 +341,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 4px;
-  color: #1890FF;
+  color: #1890ff;
   cursor: pointer;
   font-size: 14px;
   transition: color 0.3s;
@@ -376,7 +374,13 @@ onMounted(() => {
   border: 1px solid #f0f0f0;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   min-height: 120px;
 }
 
@@ -423,7 +427,7 @@ onMounted(() => {
 .app-desc {
   font-size: 13px;
   line-height: 1.5;
-  color: #85888F;
+  color: #85888f;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;

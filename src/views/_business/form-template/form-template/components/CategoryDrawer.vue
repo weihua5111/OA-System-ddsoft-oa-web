@@ -1,121 +1,29 @@
-<template>
-  <n-drawer
-    v-model:show="visible"
-    :width="720"
-    :mask-closable="false"
-    preset="card"
-    title="表单分类管理"
-    :segmented="{ content: true, footer: true }"
-  >
-    <div class="category-manager">
-      <!-- 左侧分类树 -->
-      <div class="tree-panel">
-        <div class="panel-header">
-          <span class="panel-title">分类树</span>
-          <n-button text type="primary" @click="handleAddRootCategory">
-            <template #icon><n-icon aria-hidden="true"><add-icon /></n-icon></template>
-            新增
-          </n-button>
-        </div>
-        <n-tree
-          block-line
-          selectable
-          :data="categoryTree"
-          :selected-keys="selectedKeys"
-          @update:selected-keys="handleTreeSelect"
-          default-expand-all
-        />
-      </div>
-
-      <!-- 右侧分类列表 -->
-      <div class="list-panel">
-        <div class="panel-header">
-          <span class="panel-title">分类列表</span>
-          <n-space>
-            <n-input v-model:value="searchName" placeholder="分类名称..." clearable style="width: 140px" @keyup.enter="loadCategoryPage" />
-            <n-button size="small" type="primary" @click="loadCategoryPage">查询</n-button>
-            <n-button size="small" @click="searchName = ''">重置</n-button>
-            <n-button size="small" type="primary" @click="openCreateModal(undefined)">新建</n-button>
-          </n-space>
-        </div>
-
-        <n-spin :show="loading">
-          <n-table :columns="columns" :data="tableData" :bordered="false" size="small">
-            <template #action="{ row }">
-              <n-space>
-                <n-button size="tiny" quaternary type="primary" @click="openCreateModal(row)">编辑</n-button>
-                <n-button size="tiny" quaternary type="primary" @click="openCreateModal(undefined, row.id)">新增子分类</n-button>
-                <n-popconfirm @positive-click="handleDelete(row)">
-                  <template #trigger>
-                    <n-button size="tiny" quaternary type="error">删除</n-button>
-                  </template>
-                  确定要删除分类 [{{ row.name }}] 吗？删除分类的同时也会删除子分类。
-                </n-popconfirm>
-              </n-space>
-            </template>
-          </n-table>
-          <div class="pagination-wrapper">
-            <n-pagination
-              v-model:page="pageNo"
-              :page-size="pageSize"
-              :item-count="totalCount"
-              simple
-              @update:page="handlePageChange"
-            />
-          </div>
-        </n-spin>
-      </div>
-    </div>
-
-    <!-- 新建/编辑分类弹窗 -->
-    <n-modal
-      v-model:show="modalVisible"
-      preset="card"
-      :title="isEdit ? '编辑分类' : '新建分类'"
-      style="width: 480px"
-      :mask-closable="false"
-    >
-      <n-form :model="formData" label-placement="top" ref="formRef">
-        <n-form-item label="上级分类" path="parentId">
-          <n-tree-select
-            v-model:value="formData.parentId"
-            :options="categoryTree"
-            placeholder="选择上级分类（留空为顶级）"
-            clearable
-            :render-label="renderTreeLabel"
-          />
-        </n-form-item>
-        <n-form-item label="分类名称" path="name">
-          <n-input v-model:value="formData.name" placeholder="请输入分类名称" maxlength="50" show-count />
-        </n-form-item>
-        <n-form-item label="排序号" path="sortNo">
-          <n-input-number
-            v-model:value="formData.sortNo"
-            :min="1"
-            :max="99999"
-            placeholder="请输入排序号（整数）"
-            style="width: 100%"
-          />
-          <n-text depth="3" style="font-size: 12px">数值越小排序越靠前</n-text>
-        </n-form-item>
-      </n-form>
-      <template #footer>
-        <div style="display: flex; justify-content: flex-end; gap: 12px">
-          <n-button @click="modalVisible = false">取消</n-button>
-          <n-button type="primary" :loading="submitting" @click="handleSubmit">确定</n-button>
-        </div>
-      </template>
-    </n-modal>
-  </n-drawer>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, watch } from 'vue';
-import { NDrawer, NTree, NButton, NIcon, NSpace, NInput, NTable, NSpin, NPagination, NModal, NForm, NFormItem, NTreeSelect, NInputNumber, NText, NPopconfirm, useMessage } from 'naive-ui';
-
+import { reactive, ref, watch } from 'vue';
 import {
-  fetchFormCategoryTree, fetchFormCategoryPage,
-  saveFormCategory, deleteFormCategory
+  NButton,
+  NDrawer,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPagination,
+  NPopconfirm,
+  NSpace,
+  NSpin,
+  NTable,
+  NText,
+  NTree,
+  NTreeSelect,
+  useMessage
+} from 'naive-ui';
+import {
+  deleteFormCategory,
+  fetchFormCategoryPage,
+  fetchFormCategoryTree,
+  saveFormCategory
 } from '@/service/api/modules/formTemplate';
 import type { FormCategoryItem, FormCategoryTreeNode } from '@/types/api/formTemplate';
 
@@ -133,14 +41,17 @@ const emit = defineEmits<Emits>();
 const message = useMessage();
 
 const visible = ref(props.visible);
-watch(() => props.visible, (val) => {
-  visible.value = val;
-  if (val) {
-    loadCategoryTree();
-    loadCategoryPage();
+watch(
+  () => props.visible,
+  val => {
+    visible.value = val;
+    if (val) {
+      loadCategoryTree();
+      loadCategoryPage();
+    }
   }
-});
-watch(visible, (val) => {
+);
+watch(visible, val => {
   emit('update:visible', val);
 });
 
@@ -172,9 +83,11 @@ const loadCategoryTree = async () => {
   try {
     const res = await fetchFormCategoryTree();
     if (res) {
-      categoryTree.value = res as any[] || [];
+      categoryTree.value = (res as any[]) || [];
     }
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
 };
 
 // 加载分类列表
@@ -279,6 +192,127 @@ const handleDelete = async (row: FormCategoryItem) => {
 // 渲染树节点
 const renderTreeLabel = ({ label }: { label: string }) => label;
 </script>
+
+<template>
+  <NDrawer
+    v-model:show="visible"
+    :width="720"
+    :mask-closable="false"
+    preset="card"
+    title="表单分类管理"
+    :segmented="{ content: true, footer: true }"
+  >
+    <div class="category-manager">
+      <!-- 左侧分类树 -->
+      <div class="tree-panel">
+        <div class="panel-header">
+          <span class="panel-title">分类树</span>
+          <NButton text type="primary" @click="handleAddRootCategory">
+            <template #icon>
+              <NIcon aria-hidden="true"><AddIcon /></NIcon>
+            </template>
+            新增
+          </NButton>
+        </div>
+        <NTree
+          block-line
+          selectable
+          :data="categoryTree"
+          :selected-keys="selectedKeys"
+          default-expand-all
+          @update:selected-keys="handleTreeSelect"
+        />
+      </div>
+
+      <!-- 右侧分类列表 -->
+      <div class="list-panel">
+        <div class="panel-header">
+          <span class="panel-title">分类列表</span>
+          <NSpace>
+            <NInput
+              v-model:value="searchName"
+              placeholder="分类名称..."
+              clearable
+              style="width: 140px"
+              @keyup.enter="loadCategoryPage"
+            />
+            <NButton size="small" type="primary" @click="loadCategoryPage">查询</NButton>
+            <NButton size="small" @click="searchName = ''">重置</NButton>
+            <NButton size="small" type="primary" @click="openCreateModal(undefined)">新建</NButton>
+          </NSpace>
+        </div>
+
+        <NSpin :show="loading">
+          <NTable :columns="columns" :data="tableData" :bordered="false" size="small">
+            <template #action="{ row }">
+              <NSpace>
+                <NButton size="tiny" quaternary type="primary" @click="openCreateModal(row)">编辑</NButton>
+                <NButton size="tiny" quaternary type="primary" @click="openCreateModal(undefined, row.id)">
+                  新增子分类
+                </NButton>
+                <NPopconfirm @positive-click="handleDelete(row)">
+                  <template #trigger>
+                    <NButton size="tiny" quaternary type="error">删除</NButton>
+                  </template>
+                  确定要删除分类 [{{ row.name }}] 吗？删除分类的同时也会删除子分类。
+                </NPopconfirm>
+              </NSpace>
+            </template>
+          </NTable>
+          <div class="pagination-wrapper">
+            <NPagination
+              v-model:page="pageNo"
+              :page-size="pageSize"
+              :item-count="totalCount"
+              simple
+              @update:page="handlePageChange"
+            />
+          </div>
+        </NSpin>
+      </div>
+    </div>
+
+    <!-- 新建/编辑分类弹窗 -->
+    <NModal
+      v-model:show="modalVisible"
+      preset="card"
+      :title="isEdit ? '编辑分类' : '新建分类'"
+      style="width: 480px"
+      :mask-closable="false"
+    >
+      <NForm ref="formRef" :model="formData" label-placement="top">
+        <NFormItem label="上级分类" path="parentId">
+          <NTreeSelect
+            v-model:value="formData.parentId"
+            :options="categoryTree"
+            placeholder="选择上级分类（留空为顶级）"
+            clearable
+            :render-label="renderTreeLabel"
+          />
+        </NFormItem>
+        <NFormItem label="分类名称" path="name">
+          <NInput v-model:value="formData.name" placeholder="请输入分类名称" maxlength="50" show-count />
+        </NFormItem>
+        <NFormItem label="排序号" path="sortNo">
+          <NInputNumber
+            v-model:value="formData.sortNo"
+            :min="1"
+            :max="99999"
+            placeholder="请输入排序号（整数）"
+            style="width: 100%"
+          />
+          <NText depth="3" style="font-size: 12px">数值越小排序越靠前</NText>
+        </NFormItem>
+      </NForm>
+      <template #footer>
+        <div style="display: flex; justify-content: flex-end; gap: 12px">
+          <NButton @click="modalVisible = false">取消</NButton>
+          <NButton type="primary" :loading="submitting" @click="handleSubmit">确定</NButton>
+        </div>
+      </template>
+    </NModal>
+  </NDrawer>
+</template>
 
 <style scoped>
 .category-manager {

@@ -2,13 +2,12 @@
 /**
  * 面板设置主页
  */
-import { ref, onMounted } from 'vue';
-import { NCard, NButton, NSpace, NIcon, NDataTable, useMessage } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NButton, NCard, NDataTable, NIcon, NSpace, useMessage } from 'naive-ui';
+import PanelContainer from '../components/PanelContainer.vue';
 import SettingList from './components/SettingList.vue';
 import AppPanelConfig from './components/AppPanelConfig.vue';
 import AddSettingModal from './components/AddSettingModal.vue';
-import PanelContainer from '../components/PanelContainer.vue';
 
 const message = useMessage();
 
@@ -60,10 +59,7 @@ onMounted(() => {
       <div class="settings-content">
         <!-- 设置列表 -->
         <div class="settings-list">
-          <SettingList
-            @edit="handleEdit"
-            @delete="handleDelete"
-          />
+          <SettingList @edit="handleEdit" @delete="handleDelete" />
         </div>
 
         <!-- 快捷操作 -->

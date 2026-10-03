@@ -1,118 +1,113 @@
-﻿<template>
-  <div class="search-history">
-    <div class="section-header">
-      <div class="header-left">
-        <el-icon :size="20"><Clock /></el-icon>
-        <h3>搜索历史</h3>
-      </div>
-      <el-button text size="small" @click="handleClear">
-        清空
-      </el-button>
-    </div>
-    
-    <div v-loading="loading" class="history-list">
-      <div
-        v-for="item in historyList"
-        :key="item.id"
-        class="history-item"
-        @click="handleSelect(item.keyword)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <el-icon><Search /></el-icon>
-        <span class="history-keyword">{{ item.keyword }}</span>
-        <span class="history-time">{{ formatTime(item.searchTime) }}</span>
-        <el-button
-          text
-          circle
-          size="small"
-          :icon="Close"
-          @click.stop="handleDelete(item.id)"
-        />
-      </div>
-      
-      <el-empty v-if="!loading && historyList.length === 0" description="暂无搜索历史" />
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import { Clock, Search, Close } from '@element-plus/icons-vue'
-import { ElMessageBox, ElMessage } from 'element-plus'
-import { getSearchHistory, deleteSearchHistory, clearSearchHistory } from '@/views/design/api/globalSearch'
-import { isBizSuccess, bizErrorMessage } from '@/views/design/utils/apiResponse'
-import dayjs from 'dayjs'
-import relativeTime from 'dayjs/plugin/relativeTime'
-import 'dayjs/locale/zh-cn'
+import { onMounted, ref } from 'vue';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import dayjs from 'dayjs';
+import { Clock, Close, Search } from '@element-plus/icons-vue';
+import relativeTime from 'dayjs/plugin/relativeTime';
+import { clearSearchHistory, deleteSearchHistory, getSearchHistory } from '@/views/design/api/globalSearch';
+import { bizErrorMessage, isBizSuccess } from '@/views/design/utils/apiResponse';
+import 'dayjs/locale/zh-cn';
 
-dayjs.extend(relativeTime)
-dayjs.locale('zh-cn')
+const emit = defineEmits<Emits>();
+dayjs.extend(relativeTime);
+dayjs.locale('zh-cn');
 
 interface Emits {
-  (e: 'select', keyword: string): void
+  (e: 'select', keyword: string): void;
 }
 
-const emit = defineEmits<Emits>()
-
-const loading = ref(false)
-const historyList = ref<any[]>([])
+const loading = ref(false);
+const historyList = ref<any[]>([]);
 
 const formatTime = (time: string) => {
   try {
-    return dayjs(time).fromNow()
+    return dayjs(time).fromNow();
   } catch {
-    return time
+    return time;
   }
-}
+};
 
 const handleSelect = (keyword: string) => {
-  emit('select', keyword)
-}
+  emit('select', keyword);
+};
 
 // 20260811-陈伟华-修复：成功消息必须来自后端，不允许前端"假装成功"。
 const handleDelete = async (id: number) => {
   try {
-    const response: any = await deleteSearchHistory(id)
+    const response: any = await deleteSearchHistory(id);
     if (!isBizSuccess(response)) {
-      ElMessage.error('删除失败: ' + bizErrorMessage(response))
-      return
+      ElMessage.error(`删除失败: ${bizErrorMessage(response)}`);
+      return;
     }
-    historyList.value = historyList.value.filter(item => item.id !== id)
-    ElMessage.success('删除成功')
+    historyList.value = historyList.value.filter(item => item.id !== id);
+    ElMessage.success('删除成功');
   } catch (error) {
-    ElMessage.error('删除失败')
+    ElMessage.error('删除失败');
   }
-}
+};
 
 const handleClear = async () => {
   try {
     await ElMessageBox.confirm('确定要清空所有搜索历史吗？', '提示', {
       type: 'warning'
-    })
-    const response: any = await clearSearchHistory()
+    });
+    const response: any = await clearSearchHistory();
     if (!isBizSuccess(response)) {
-      ElMessage.error('清空失败: ' + bizErrorMessage(response))
-      return
+      ElMessage.error(`清空失败: ${bizErrorMessage(response)}`);
+      return;
     }
-    historyList.value = []
-    ElMessage.success('清空成功')
+    historyList.value = [];
+    ElMessage.success('清空成功');
   } catch (error) {
     // 用户取消
   }
-}
+};
 
 const loadHistory = async () => {
-  loading.value = true
+  loading.value = true;
   try {
-    historyList.value = await getSearchHistory(20)
+    historyList.value = await getSearchHistory(20);
   } finally {
-    loading.value = false
+    loading.value = false;
   }
-}
+};
 
 onMounted(() => {
-  loadHistory()
-})
+  loadHistory();
+});
 </script>
+
+<template>
+  <div class="search-history">
+    <div class="section-header">
+      <div class="header-left">
+        <ElIcon :size="20"><Clock /></ElIcon>
+        <h3>搜索历史</h3>
+      </div>
+      <ElButton text size="small" @click="handleClear">清空</ElButton>
+    </div>
+
+    <div v-loading="loading" class="history-list">
+      <div
+        v-for="item in historyList"
+        :key="item.id"
+        class="history-item"
+        role="button"
+        tabindex="0"
+        @click="handleSelect(item.keyword)"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        <ElIcon><Search /></ElIcon>
+        <span class="history-keyword">{{ item.keyword }}</span>
+        <span class="history-time">{{ formatTime(item.searchTime) }}</span>
+        <ElButton text circle size="small" :icon="Close" @click.stop="handleDelete(item.id)" />
+      </div>
+
+      <ElEmpty v-if="!loading && historyList.length === 0" description="暂无搜索历史" />
+    </div>
+  </div>
+</template>
 
 <style scoped lang="scss">
 .search-history {

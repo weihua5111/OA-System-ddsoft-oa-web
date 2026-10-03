@@ -1,15 +1,41 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { ElSegmented } from 'element-plus';
+import WecomIcon from '@/views/wecom/components/WecomIcon.vue';
+import { workbenchCategories } from '@/views/wecom/data';
+import type { WorkbenchComponentConfig } from '@/views/design/types/businessContainer';
+
+// 纯展示组件：分类与应用静态渲染，仅按配置过滤分类
+const props = defineProps<{ config?: WorkbenchComponentConfig }>();
+
+const configuredIds = (props.config?.appCategoryIds || []).map(Number);
+const displayCategories = computed(() =>
+  configuredIds.length ? workbenchCategories.filter(c => configuredIds.includes(c.id)) : workbenchCategories
+);
+
+// el-segmented 选项：value=分类 id，slot 渲染图标/徽标
+const catSegOptions = computed(() =>
+  displayCategories.value.map(c => ({ value: c.id, label: c.name, icon: c.iconName, badge: c.badge }))
+);
+
+const activeCategoryId = ref(displayCategories.value[0]?.id ?? null);
+const activeCategory = computed(
+  () => displayCategories.value.find(c => c.id === activeCategoryId.value) || displayCategories.value[0]
+);
+</script>
+
 <template>
   <!-- 系统应用：复现 /wecom/workbench 系统应用区外观（纯展示） -->
   <div class="system-apps-viewer">
     <div class="app-section">
       <!-- 分类 tabs：Element Plus el-segmented，按配置选定的分类渲染，缺省展示全部分类 -->
-      <el-segmented v-model="activeCategoryId" :options="catSegOptions">
+      <ElSegmented v-model="activeCategoryId" :options="catSegOptions">
         <template #default="{ item }">
           <WecomIcon :name="item.icon" :size="14" :color="activeCategoryId === item.value ? '#fff' : '#888'" />
           <span>{{ item.label }}</span>
           <span v-if="item.badge != null" class="cat-seg-badge">{{ item.badge }}</span>
         </template>
-      </el-segmented>
+      </ElSegmented>
       <div v-if="activeCategory" class="app-grid">
         <div v-for="app in activeCategory.apps" :key="app.id" class="app-tile">
           <div class="app-tile-icon" :style="{ backgroundColor: app.color }">
@@ -22,7 +48,16 @@
             <span v-if="app.desc" class="app-tile-desc">{{ app.desc }}</span>
           </div>
           <div class="app-tile-arrow">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
               <polyline points="9 18 15 12 9 6"></polyline>
             </svg>
           </div>
@@ -32,34 +67,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, computed } from 'vue'
-import { ElSegmented } from 'element-plus'
-import WecomIcon from '@/views/wecom/components/WecomIcon.vue'
-import { workbenchCategories } from '@/views/wecom/data'
-import type { WorkbenchComponentConfig } from '@/views/design/types/businessContainer'
-
-// 纯展示组件：分类与应用静态渲染，仅按配置过滤分类
-const props = defineProps<{ config?: WorkbenchComponentConfig }>()
-
-const configuredIds = (props.config?.appCategoryIds || []).map(Number)
-const displayCategories = computed(() =>
-  configuredIds.length
-    ? workbenchCategories.filter(c => configuredIds.includes(c.id))
-    : workbenchCategories
-)
-
-// el-segmented 选项：value=分类 id，slot 渲染图标/徽标
-const catSegOptions = computed(() =>
-  displayCategories.value.map(c => ({ value: c.id, label: c.name, icon: c.iconName, badge: c.badge }))
-)
-
-const activeCategoryId = ref(displayCategories.value[0]?.id ?? null)
-const activeCategory = computed(() =>
-  displayCategories.value.find(c => c.id === activeCategoryId.value) || displayCategories.value[0]
-)
-</script>
 
 <style scoped>
 .system-apps-viewer {
@@ -78,7 +85,9 @@ const activeCategory = computed(() =>
   gap: 10px;
 }
 /* el-segmented 选中段内徽标 */
-:deep(.el-segmented__item) { position: relative; }
+:deep(.el-segmented__item) {
+  position: relative;
+}
 .cat-seg-badge {
   position: absolute;
   top: -4px;

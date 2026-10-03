@@ -2,14 +2,14 @@
  * LangSwitch 组件单元测试
  * @description 语言切换组件
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import LangSwitch from '@/components/common/lang-switch.vue';
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
 }));
-
-import LangSwitch from '@/components/common/lang-switch.vue';
 
 describe('LangSwitch 组件测试', () => {
   let wrapper: VueWrapper<any>;

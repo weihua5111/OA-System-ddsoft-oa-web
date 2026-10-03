@@ -13,7 +13,7 @@
  *
  * 20260831-陈伟华-初始版本
  */
-import { computed, type CSSProperties } from 'vue';
+import { type CSSProperties, computed } from 'vue';
 
 /** 玻璃模糊度，默认 12px */
 const GLASS_BLUR = 12;

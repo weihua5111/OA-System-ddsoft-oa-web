@@ -4,15 +4,15 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock API
 vi.mock('@/service/api/contract', () => ({
   fetchContractDetail: vi.fn(),
   fetchContractSave: vi.fn(),
   fetchContractUpdate: vi.fn(),
-  fetchContractNo: vi.fn(),
+  fetchContractNo: vi.fn()
 }));
 
 // ==================== 测试数据 ====================
@@ -28,13 +28,13 @@ const mockContractDetail = {
     status: 1,
     signDate: '2024-01-15',
     startDate: '2024-01-20',
-    endDate: '2024-12-31',
-  },
+    endDate: '2024-12-31'
+  }
 };
 
 const mockContractNo = {
   code: 200,
-  data: 'HT20240115001',
+  data: 'HT20240115001'
 };
 
 // ==================== 路由配置 ====================
@@ -43,13 +43,13 @@ const routes = [
   {
     path: '/contract/form',
     name: 'contractform',
-    component: { template: '<div>Contract Form</div>' },
+    component: { template: '<div>Contract Form</div>' }
   },
   {
     path: '/contract/add',
     name: 'addcontract',
-    component: { template: '<div>Add Contract</div>' },
-  },
+    component: { template: '<div>Add Contract</div>' }
+  }
 ];
 
 // ==================== 测试用例 ====================
@@ -59,7 +59,7 @@ describe('合同表单 - 页面加载测试', () => {
   beforeEach(() => {
     router = createRouter({
       history: createWebHistory(),
-      routes,
+      routes
     });
     vi.clearAllMocks();
   });
@@ -85,7 +85,7 @@ describe('合同表单 - 页面加载测试', () => {
   it('应正确处理新建合同', async () => {
     const router = createRouter({
       history: createWebHistory(),
-      routes,
+      routes
     });
 
     await router.push({ name: 'addcontract' });
@@ -104,12 +104,12 @@ describe('合同表单 - 数据保存测试', () => {
     const { fetchContractSave } = await import('@/service/api/contract');
     (fetchContractSave as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: 1,
+      data: 1
     });
 
     const contractData = {
       contractName: '新合同',
-      amount: 50000,
+      amount: 50000
     };
 
     const result = await fetchContractSave(contractData);
@@ -123,7 +123,7 @@ describe('合同表单 - 数据保存测试', () => {
 
     const contractData = {
       id: 1,
-      contractName: '更新后的合同',
+      contractName: '更新后的合同'
     };
 
     const result = await fetchContractUpdate(contractData);
@@ -189,7 +189,7 @@ describe('合同表单 - 状态管理测试', () => {
       contractNo: '',
       amount: 0,
       partyA: '',
-      partyB: '',
+      partyB: ''
     };
 
     formData.contractName = '测试合同';
@@ -258,10 +258,10 @@ describe('合同表单 - 附件管理测试', () => {
   it('应正确删除附件', () => {
     const attachments = [
       { name: '合同.pdf', url: '/uploads/contract.pdf' },
-      { name: '附件.doc', url: '/uploads/attachment.doc' },
+      { name: '附件.doc', url: '/uploads/attachment.doc' }
     ];
 
-    const index = attachments.findIndex((a) => a.name === '合同.pdf');
+    const index = attachments.findIndex(a => a.name === '合同.pdf');
     if (index !== -1) attachments.splice(index, 1);
 
     expect(attachments).toHaveLength(1);
@@ -279,11 +279,7 @@ describe('合同表单 - 付款计划测试', () => {
   });
 
   it('应正确验证付款计划总额', () => {
-    const paymentPlans = [
-      { amount: 30000 },
-      { amount: 30000 },
-      { amount: 40000 },
-    ];
+    const paymentPlans = [{ amount: 30000 }, { amount: 30000 }, { amount: 40000 }];
 
     const totalAmount = 100000;
     const planTotal = paymentPlans.reduce((sum, p) => sum + p.amount, 0);
@@ -299,7 +295,7 @@ describe('合同表单 - 提交流程测试', () => {
 
     const formData = {
       contractName: '测试合同',
-      amount: 100000,
+      amount: 100000
     };
 
     const result = await fetchContractSave(formData);
@@ -312,7 +308,7 @@ describe('合同表单 - 提交流程测试', () => {
 
     const formData = {
       contractName: '草稿合同',
-      status: 0,
+      status: 0
     };
 
     const result = await fetchContractSave(formData);

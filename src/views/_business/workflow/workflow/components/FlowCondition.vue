@@ -1,14 +1,45 @@
-/**
- * FlowCondition - 条件组件
- * @description 工作流条件配置组件，用于配置步骤路由条件
- */
+/** * FlowCondition - 条件组件 * @description 工作流条件配置组件，用于配置步骤路由条件 */
 <script setup lang="ts">
-import { ref, reactive, computed, watch } from 'vue';
-import { NCard, NForm, NFormItem, NInput, NSelect, NButton, NSpace, NGrid, NGridItem, NIcon, NPopover, NCollapse, NCollapseItem, useMessage } from 'naive-ui';
-
-import { Icon } from '@iconify/vue';;
+import { computed, reactive, ref, watch } from 'vue';
+import {
+  NButton,
+  NCard,
+  NCollapse,
+  NCollapseItem,
+  NForm,
+  NFormItem,
+  NGrid,
+  NGridItem,
+  NIcon,
+  NInput,
+  NPopover,
+  NSelect,
+  NSpace,
+  useMessage
+} from 'naive-ui';
+import { Icon } from '@iconify/vue';
 import UserSelector from '@/components/UserSelector.vue';
 import DeptSelector from '@/components/DeptSelector.vue';
+
+const props = defineProps<{
+  /** 步骤列表 */
+  stepList?: StepItem[];
+  /** 表单列表 */
+  formList?: FormItem[];
+  /** 表单字段列表 */
+  formFieldList?: FormItem[];
+  /** 初始配置 */
+  config?: ConditionConfig;
+  /** 流程ID */
+  flowId?: string;
+  /** 步骤ID */
+  stepId?: string;
+}>();
+
+const emit = defineEmits<{
+  (e: 'save', config: ConditionConfig): void;
+  (e: 'update:config', config: ConditionConfig): void;
+}>();
 
 defineOptions({ name: 'FlowCondition' });
 
@@ -72,26 +103,6 @@ export interface ConditionConfig {
   fileName?: string;
 }
 
-const props = defineProps<{
-  /** 步骤列表 */
-  stepList?: StepItem[];
-  /** 表单列表 */
-  formList?: FormItem[];
-  /** 表单字段列表 */
-  formFieldList?: FormItem[];
-  /** 初始配置 */
-  config?: ConditionConfig;
-  /** 流程ID */
-  flowId?: string;
-  /** 步骤ID */
-  stepId?: string;
-}>();
-
-const emit = defineEmits<{
-  (e: 'save', config: ConditionConfig): void;
-  (e: 'update:config', config: ConditionConfig): void;
-}>();
-
 const message = useMessage();
 
 // 加载状态
@@ -102,9 +113,7 @@ const userSelectorRef = ref();
 const deptSelectorRef = ref();
 
 // 条件组列表
-const conditionGroups = ref<ConditionGroup[]>([
-  { conditionList: [createDefaultCondition()] }
-]);
+const conditionGroups = ref<ConditionGroup[]>([{ conditionList: [createDefaultCondition()] }]);
 
 // 选择索引
 const selectedIndex = ref({ group: -1, item: -1, type: '' });
@@ -176,11 +185,15 @@ function createDefaultCondition(): ConditionItem {
 }
 
 // 监听props变化
-watch(() => props.config, (val) => {
-  if (val?.groups?.length) {
-    conditionGroups.value = val.groups;
-  }
-}, { immediate: true, deep: true });
+watch(
+  () => props.config,
+  val => {
+    if (val?.groups?.length) {
+      conditionGroups.value = val.groups;
+    }
+  },
+  { immediate: true, deep: true }
+);
 
 // 添加条件组
 function addConditionGroup() {
@@ -273,17 +286,9 @@ function showSecondValue(operator: string): boolean {
   <NCard title="条件配置" :bordered="false" class="flow-condition">
     <div class="condition-container">
       <!-- 条件组列表 -->
-      <div
-        v-for="(group, groupIndex) in conditionGroups"
-        :key="groupIndex"
-        class="condition-group"
-      >
+      <div v-for="(group, groupIndex) in conditionGroups" :key="groupIndex" class="condition-group">
         <!-- 条件列表 -->
-        <div
-          v-for="(condition, itemIndex) in group.conditionList"
-          :key="itemIndex"
-          class="condition-item"
-        >
+        <div v-for="(condition, itemIndex) in group.conditionList" :key="itemIndex" class="condition-item">
           <NGrid :cols="12" :x-gap="8" :y-gap="8" class="condition-grid">
             <!-- 条件类型 -->
             <NGridItem>
@@ -330,11 +335,7 @@ function showSecondValue(operator: string): boolean {
 
             <!-- 审批类型 -->
             <NGridItem v-if="condition.type === '2'">
-              <NSelect
-                v-model:value="condition.approvalType"
-                :options="approvalTypeOptions"
-                style="width: 100px"
-              />
+              <NSelect v-model:value="condition.approvalType" :options="approvalTypeOptions" style="width: 100px" />
             </NGridItem>
 
             <!-- 运算符 -->
@@ -359,11 +360,7 @@ function showSecondValue(operator: string): boolean {
 
             <!-- 固定值 -->
             <NGridItem v-if="condition.valType === 'fixedVal'">
-              <NInput
-                v-model:value="condition.fixedVal"
-                placeholder="固定值"
-                style="width: 120px"
-              />
+              <NInput v-model:value="condition.fixedVal" placeholder="固定值" style="width: 120px" />
             </NGridItem>
 
             <!-- 用户选择 -->
@@ -401,11 +398,7 @@ function showSecondValue(operator: string): boolean {
 
             <!-- 结果 -->
             <NGridItem>
-              <NSelect
-                v-model:value="condition.result"
-                :options="resultOptions"
-                style="width: 80px"
-              />
+              <NSelect v-model:value="condition.result" :options="resultOptions" style="width: 80px" />
             </NGridItem>
 
             <!-- 操作按钮 -->
@@ -445,9 +438,7 @@ function showSecondValue(operator: string): boolean {
         <!-- 组操作 -->
         <div class="group-actions">
           <NSpace>
-            <NButton size="small" type="primary" ghost @click="addConditionGroup">
-              添加条件组
-            </NButton>
+            <NButton size="small" type="primary" ghost @click="addConditionGroup">添加条件组</NButton>
             <NButton
               size="small"
               type="error"
@@ -463,9 +454,7 @@ function showSecondValue(operator: string): boolean {
 
       <!-- 保存按钮 -->
       <div class="form-actions">
-        <NButton type="primary" :loading="loading" @click="handleSave">
-          保存配置
-        </NButton>
+        <NButton type="primary" :loading="loading" @click="handleSave">保存配置</NButton>
       </div>
     </div>
 

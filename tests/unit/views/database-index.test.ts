@@ -2,26 +2,44 @@
  * Database Index 数据库管理主页测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/database', () => ({
   fetchConnectionList: vi.fn(),
   fetchSaveConnection: vi.fn(),
   fetchDeleteConnection: vi.fn(),
   fetchBatchDeleteConnection: vi.fn(),
-  fetchTestConnection: vi.fn(),
+  fetchTestConnection: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/database', name: 'databaseindex', component: { template: '<div>Database</div>' } },
+  { path: '/database', name: 'databaseindex', component: { template: '<div>Database</div>' } }
 ];
 
 const mockConnectionList = {
   list: [
-    { id: '1', name: 'MySQL测试库', type: 'mysql', host: 'localhost', port: 3306, database: 'test_db', status: 'connected', createTime: '2024-01-01' },
-    { id: '2', name: 'PostgreSQL生产库', type: 'postgresql', host: '192.168.1.100', port: 5432, database: 'prod_db', status: 'disconnected', createTime: '2024-01-02' },
+    {
+      id: '1',
+      name: 'MySQL测试库',
+      type: 'mysql',
+      host: 'localhost',
+      port: 3306,
+      database: 'test_db',
+      status: 'connected',
+      createTime: '2024-01-01'
+    },
+    {
+      id: '2',
+      name: 'PostgreSQL生产库',
+      type: 'postgresql',
+      host: '192.168.1.100',
+      port: 5432,
+      database: 'prod_db',
+      status: 'disconnected',
+      createTime: '2024-01-02'
+    }
   ],
   total: 2
 };
@@ -258,7 +276,9 @@ describe('Database Index - 数据验证测试', () => {
     const validateConnection = (conn: any) => {
       return conn.name && conn.type && conn.host && conn.port && conn.database;
     };
-    expect(validateConnection({ name: '测试', type: 'mysql', host: 'localhost', port: 3306, database: 'test' })).toBe(true);
+    expect(validateConnection({ name: '测试', type: 'mysql', host: 'localhost', port: 3306, database: 'test' })).toBe(
+      true
+    );
     expect(validateConnection({ name: '测试' })).toBe(false);
   });
 });

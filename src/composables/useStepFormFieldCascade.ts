@@ -44,10 +44,7 @@
  */
 
 import { computed, ref, watch } from 'vue';
-import {
-  fetchGetModelSteps,
-  fetchGetStepSetting
-} from '@/service/api/workflow';
+import { fetchGetModelSteps, fetchGetStepSetting } from '@/service/api/workflow';
 import { getFormFields } from '@/service/api/formDesign/formDesign';
 
 export interface StepOption {
@@ -58,7 +55,7 @@ export interface StepOption {
 
 export interface FormOption {
   label: string;
-  value: string;            // `${formId}#${formVersion}`
+  value: string; // `${formId}#${formVersion}`
   formId: string;
   formVersion: string;
   fields: { label: string; value: string }[];
@@ -132,7 +129,10 @@ function cacheKey(definitionId: string, stepId: string) {
  */
 export function parseStepSetJson(stepSetText: string | undefined): any {
   if (!stepSetText || stepSetText === '{}') return {};
-  const text = stepSetText.replace(/&quot;/g, '"').replace(/&#34;/g, '"').replace(/&amp;/g, '&');
+  const text = stepSetText
+    .replace(/&quot;/g, '"')
+    .replace(/&#34;/g, '"')
+    .replace(/&amp;/g, '&');
   try {
     return JSON.parse(text);
   } catch {
@@ -150,7 +150,7 @@ export function parseStepSetJson(stepSetText: string | undefined): any {
 export function normalizeFormList(formListData: any[]): FormOption[] {
   if (!Array.isArray(formListData)) return [];
   return formListData
-    .filter((f: any) => f && (f.formId !== undefined && f.formId !== null && f.formId !== ''))
+    .filter((f: any) => f && f.formId !== undefined && f.formId !== null && f.formId !== '')
     .map((f: any) => {
       const formId = String(f.formId);
       const formVersion = String(f.formVersion ?? f.version ?? '');
@@ -200,7 +200,7 @@ export function buildStepSettingIndex(stepSets: any[] | undefined | null): Recor
   const out: Record<string, any> = {};
   if (!Array.isArray(stepSets)) return out;
   for (const item of stepSets) {
-    const ids = [item?.stepId, item?.key, item?.id].filter((v) => v !== undefined && v !== null && v !== '').map(String);
+    const ids = [item?.stepId, item?.key, item?.id].filter(v => v !== undefined && v !== null && v !== '').map(String);
     for (const k of ids) {
       if (!out[k]) out[k] = item;
     }
@@ -211,7 +211,10 @@ export function buildStepSettingIndex(stepSets: any[] | undefined | null): Recor
 /**
  * 拉取某个 formId 的字段列表（带全局缓存）
  */
-export async function loadFormFieldsForForm(definitionId: string, formId: string): Promise<{ label: string; value: string }[]> {
+export async function loadFormFieldsForForm(
+  definitionId: string,
+  formId: string
+): Promise<{ label: string; value: string }[]> {
   const key = `${definitionId}::form::${formId}`;
   if (globalFormFieldsCache[key]) return globalFormFieldsCache[key];
 
@@ -258,13 +261,28 @@ export function useStepFormFieldCascade(opts: UseStepFormFieldCascadeOptions = {
 
   // ----- 受控值同步 -----
   if (opts.controlledStep) {
-    watch(() => opts.controlledStep?.(), (v) => { if (v !== undefined && v !== stepVal.value) stepVal.value = v; });
+    watch(
+      () => opts.controlledStep?.(),
+      v => {
+        if (v !== undefined && v !== stepVal.value) stepVal.value = v;
+      }
+    );
   }
   if (opts.controlledForm) {
-    watch(() => opts.controlledForm?.(), (v) => { if (v !== undefined && v !== formVal.value) formVal.value = v; });
+    watch(
+      () => opts.controlledForm?.(),
+      v => {
+        if (v !== undefined && v !== formVal.value) formVal.value = v;
+      }
+    );
   }
   if (opts.controlledField) {
-    watch(() => opts.controlledField?.(), (v) => { if (v !== undefined && v !== formFieldVal.value) formFieldVal.value = v; });
+    watch(
+      () => opts.controlledField?.(),
+      v => {
+        if (v !== undefined && v !== formFieldVal.value) formFieldVal.value = v;
+      }
+    );
   }
 
   // ----- 步骤选项初始化 -----

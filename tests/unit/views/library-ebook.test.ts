@@ -2,12 +2,12 @@
  * 电子书库页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse } from './mocks';
 
 vi.mock('./api', () => ({
   fetchEBookList: vi.fn(),
-  fetchEBookColumnList: vi.fn(),
+  fetchEBookColumnList: vi.fn()
 }));
 
 describe('电子书库 - 页面加载测试', () => {
@@ -26,10 +26,10 @@ describe('电子书库 - 页面加载测试', () => {
           columnName: '前端开发',
           className: '前端电子书',
           coverPath: '',
-          readCount: 1234,
-        },
+          readCount: 1234
+        }
       ],
-      total: 1,
+      total: 1
     };
     (fetchEBookList as ReturnType<typeof vi.fn>).mockResolvedValue(mockData);
 
@@ -42,7 +42,7 @@ describe('电子书库 - 页面加载测试', () => {
     const { fetchEBookColumnList } = await import('./api');
     const mockData = [
       { id: 1, name: '前端开发' },
-      { id: 2, name: '后端开发' },
+      { id: 2, name: '后端开发' }
     ];
     (fetchEBookColumnList as ReturnType<typeof vi.fn>).mockResolvedValue(mockData);
 
@@ -54,7 +54,7 @@ describe('电子书库 - 页面加载测试', () => {
     const { fetchEBookList } = await import('./api');
     (fetchEBookList as ReturnType<typeof vi.fn>).mockResolvedValue({
       records: [],
-      total: 0,
+      total: 0
     });
 
     const result = await fetchEBookList({});
@@ -122,7 +122,7 @@ describe('电子书库 - 分页测试', () => {
 describe('电子书库 - 阅读数统计测试', () => {
   it('应正确显示阅读数', () => {
     const ebook = {
-      readCount: 1234,
+      readCount: 1234
     };
 
     expect(ebook.readCount).toBeGreaterThanOrEqual(0);
@@ -130,7 +130,7 @@ describe('电子书库 - 阅读数统计测试', () => {
 
   it('应正确显示收藏数', () => {
     const ebook = {
-      favoriteCount: 123,
+      favoriteCount: 123
     };
 
     expect(ebook.favoriteCount).toBeGreaterThanOrEqual(0);
@@ -142,7 +142,7 @@ describe('电子书库 - 搜索测试', () => {
     const { fetchEBookList } = await import('./api');
     (fetchEBookList as ReturnType<typeof vi.fn>).mockResolvedValue({
       records: [],
-      total: 0,
+      total: 0
     });
 
     const result = await fetchEBookList({ classId: 1 });
@@ -157,7 +157,7 @@ describe('电子书库 - Mock数据生成测试', () => {
         { id: 6, name: '前端开发' },
         { id: 7, name: '后端开发' },
         { id: 8, name: '运维部署' },
-        { id: 9, name: '数据科学' },
+        { id: 9, name: '数据科学' }
       ];
     };
 
@@ -168,9 +168,7 @@ describe('电子书库 - Mock数据生成测试', () => {
 
   it('应正确生成模拟电子书列表', () => {
     const generateMockList = (): any[] => {
-      const books = [
-        { title: 'Vue.js 3 实战教程', subTitle: '从入门到精通', class: '前端电子书', count: 1234 },
-      ];
+      const books = [{ title: 'Vue.js 3 实战教程', subTitle: '从入门到精通', class: '前端电子书', count: 1234 }];
 
       return books.map((book, index) => ({
         id: index + 1,
@@ -181,7 +179,7 @@ describe('电子书库 - Mock数据生成测试', () => {
         coverPath: '',
         readCount: book.count,
         favoriteCount: Math.floor(book.count / 10),
-        createBy: { name: '作者' + (index + 1) },
+        createBy: { name: `作者${index + 1}` }
       }));
     };
 

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * FlowEngine IM 端到端加密服务
  * 基于 ECDH 密钥交换 + AES-GCM 对称加密
  * @author chenweihua
@@ -20,7 +20,7 @@ const E2EE_CONFIG = {
   /** IV 长度 */
   IV_LENGTH: 12,
   /** 标签长度 */
-  TAG_LENGTH: 128,
+  TAG_LENGTH: 128
 } as const;
 
 /** 加密密钥信息 */
@@ -43,7 +43,7 @@ export interface SessionKeyInfo {
   sessionType: 'friend' | 'group';
   /** 共享密钥 (Base64) */
   sharedKey: string;
-  /** 最后更新时间*/
+  /** 最后更新时间 */
   updatedAt: number;
 }
 
@@ -64,16 +64,16 @@ export interface EncryptedMessage {
 /**
  * IM 端到端加密服务 */
 class ImEncryptionService {
-  /** 当前用户密钥对*/
+  /** 当前用户密钥对 */
   private keyPair: CryptoKeyPair | null = null;
 
   /** 会话密钥缓存 */
   private sessionKeys: Map<string, CryptoKey> = new Map();
 
-  /** 私钥存储键*/
+  /** 私钥存储键 */
   private readonly PRIVATE_KEY_STORAGE = 'im_e2ee_private_key';
 
-  /** 公钥存储键*/
+  /** 公钥存储键 */
   private readonly PUBLIC_KEY_STORAGE = 'im_e2ee_public_key';
 
   /**
@@ -105,7 +105,7 @@ class ImEncryptionService {
     this.keyPair = await crypto.subtle.generateKey(
       {
         name: E2EE_CONFIG.KEY_ALGORITHM,
-        namedCurve: E2EE_CONFIG.NAMED_CURVE,
+        namedCurve: E2EE_CONFIG.NAMED_CURVE
       },
       true, // 可导出
       ['deriveBits', 'deriveKey']
@@ -123,7 +123,7 @@ class ImEncryptionService {
       userId,
       publicKey,
       privateKey,
-      createdAt: Date.now(),
+      createdAt: Date.now()
     };
 
     this.saveKeyPair(keyInfo);
@@ -142,7 +142,7 @@ class ImEncryptionService {
       publicKeyBuffer,
       {
         name: E2EE_CONFIG.KEY_ALGORITHM,
-        namedCurve: E2EE_CONFIG.NAMED_CURVE,
+        namedCurve: E2EE_CONFIG.NAMED_CURVE
       },
       true,
       []
@@ -155,7 +155,7 @@ class ImEncryptionService {
       privateKeyBuffer,
       {
         name: E2EE_CONFIG.KEY_ALGORITHM,
-        namedCurve: E2EE_CONFIG.NAMED_CURVE,
+        namedCurve: E2EE_CONFIG.NAMED_CURVE
       },
       true,
       ['deriveBits', 'deriveKey']
@@ -188,7 +188,7 @@ class ImEncryptionService {
       userId,
       publicKey,
       privateKey,
-      createdAt: Date.now(),
+      createdAt: Date.now()
     };
   }
 
@@ -226,7 +226,7 @@ class ImEncryptionService {
         peerPublicKeyBuffer,
         {
           name: E2EE_CONFIG.KEY_ALGORITHM,
-          namedCurve: E2EE_CONFIG.NAMED_CURVE,
+          namedCurve: E2EE_CONFIG.NAMED_CURVE
         },
         false,
         []
@@ -236,7 +236,7 @@ class ImEncryptionService {
       const sharedBits = await crypto.subtle.deriveBits(
         {
           name: E2EE_CONFIG.KEY_ALGORITHM,
-          public: peerPublicKey,
+          public: peerPublicKey
         },
         this.keyPair.privateKey,
         256
@@ -248,7 +248,7 @@ class ImEncryptionService {
         sharedBits,
         {
           name: E2EE_CONFIG.SYMMETRIC_ALGORITHM,
-          length: E2EE_CONFIG.KEY_LENGTH,
+          length: E2EE_CONFIG.KEY_LENGTH
         },
         true,
         ['encrypt', 'decrypt']
@@ -267,17 +267,13 @@ class ImEncryptionService {
   /**
    * 加密消息
    */
-  async encryptMessage(
-    plaintext: string,
-    sessionId: string,
-    msgId: string
-  ): Promise<EncryptedMessage | null> {
+  async encryptMessage(plaintext: string, sessionId: string, msgId: string): Promise<EncryptedMessage | null> {
     if (!this.keyPair) {
       console.error('[E2EE] No key pair available');
       return null;
     }
 
-    let sharedKey = this.sessionKeys.get(sessionId);
+    const sharedKey = this.sessionKeys.get(sessionId);
     if (!sharedKey) {
       console.error('[E2EE] No shared key for session:', sessionId);
       return null;
@@ -296,7 +292,7 @@ class ImEncryptionService {
         {
           name: E2EE_CONFIG.SYMMETRIC_ALGORITHM,
           iv,
-          tagLength: E2EE_CONFIG.TAG_LENGTH,
+          tagLength: E2EE_CONFIG.TAG_LENGTH
         },
         sharedKey,
         data
@@ -311,7 +307,7 @@ class ImEncryptionService {
         encryptedData: this.arrayBufferToBase64(encryptedBuffer),
         iv: this.arrayBufferToBase64(iv),
         senderPublicKey: publicKeyBase64,
-        type: 'E2EE',
+        type: 'E2EE'
       };
     } catch (error) {
       console.error('[E2EE] Encrypt message failed:', error);
@@ -353,7 +349,7 @@ class ImEncryptionService {
         {
           name: E2EE_CONFIG.SYMMETRIC_ALGORITHM,
           iv: ivBuffer,
-          tagLength: E2EE_CONFIG.TAG_LENGTH,
+          tagLength: E2EE_CONFIG.TAG_LENGTH
         },
         sharedKey,
         encryptedBuffer

@@ -2,9 +2,10 @@
  * WorkflowStartIndex 视图单元测试
  * @description 流程发起首页测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { nextTick, h, ref, reactive } from 'vue';
+import { h, nextTick, reactive, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
   fetchMyProcess: vi.fn(() => Promise.resolve({ rows: [], total: 0 })),
@@ -36,76 +37,80 @@ describe('WorkflowStartIndex 组件测试', () => {
   ];
 
   const createWrapper = (props = {}) => {
-    return mount({
-      props: {
-        ...props
+    return mount(
+      {
+        props: {
+          ...props
+        },
+        setup() {
+          const loading = ref(false);
+          const processList = ref<any[]>([]);
+          const selectedProcess = ref<any>(null);
+          const activeCategory = ref<string | null>(null);
+          const searchKeyword = ref('');
+
+          const categories = ref([
+            { label: '全部', value: null },
+            { label: '请假流程', value: 'hr' },
+            { label: '财务流程', value: 'finance' },
+            { label: '采购流程', value: 'procurement' }
+          ]);
+
+          const loadData = vi.fn(async () => {
+            loading.value = true;
+            let data = [...mockProcessList];
+            if (activeCategory.value) {
+              data = data.filter(p => p.category === activeCategory.value);
+            }
+            if (searchKeyword.value) {
+              data = data.filter(p => p.name.includes(searchKeyword.value));
+            }
+            processList.value = data;
+            loading.value = false;
+          });
+
+          const handleSelectProcess = vi.fn((process: any) => {
+            selectedProcess.value = process;
+          });
+
+          const handleCategoryChange = vi.fn((category: string | null) => {
+            activeCategory.value = category;
+            loadData();
+          });
+
+          const handleSearch = vi.fn((keyword: string) => {
+            searchKeyword.value = keyword;
+            loadData();
+          });
+
+          const handleStartProcess = vi.fn((process: any) => {
+            console.log('启动流程', process);
+          });
+
+          const handleRefresh = vi.fn(() => {
+            loadData();
+          });
+
+          return {
+            loading,
+            processList,
+            selectedProcess,
+            activeCategory,
+            searchKeyword,
+            categories,
+            loadData,
+            handleSelectProcess,
+            handleCategoryChange,
+            handleSearch,
+            handleStartProcess,
+            handleRefresh
+          };
+        },
+        template:
+          '<div class="workflow-start-index"><button @click="handleRefresh">刷新</button><button @click="handleStartProcess({id: \'1\'})">发起</button></div>'
       },
-      setup() {
-        const loading = ref(false);
-        const processList = ref<any[]>([]);
-        const selectedProcess = ref<any>(null);
-        const activeCategory = ref<string | null>(null);
-        const searchKeyword = ref('');
-
-        const categories = ref([
-          { label: '全部', value: null },
-          { label: '请假流程', value: 'hr' },
-          { label: '财务流程', value: 'finance' },
-          { label: '采购流程', value: 'procurement' }
-        ]);
-
-        const loadData = vi.fn(async () => {
-          loading.value = true;
-          let data = [...mockProcessList];
-          if (activeCategory.value) {
-            data = data.filter(p => p.category === activeCategory.value);
-          }
-          if (searchKeyword.value) {
-            data = data.filter(p => p.name.includes(searchKeyword.value));
-          }
-          processList.value = data;
-          loading.value = false;
-        });
-
-        const handleSelectProcess = vi.fn((process: any) => {
-          selectedProcess.value = process;
-        });
-
-        const handleCategoryChange = vi.fn((category: string | null) => {
-          activeCategory.value = category;
-          loadData();
-        });
-
-        const handleSearch = vi.fn((keyword: string) => {
-          searchKeyword.value = keyword;
-          loadData();
-        });
-
-        const handleStartProcess = vi.fn((process: any) => {
-          console.log('启动流程', process);
-        });
-
-        const handleRefresh = vi.fn(() => {
-          loadData();
-        });
-
-        return {
-          loading,
-          processList,
-          selectedProcess,
-          activeCategory,
-          searchKeyword,
-          categories,
-          loadData,
-          handleSelectProcess,
-          handleCategoryChange,
-          handleSearch,
-          handleStartProcess,
-          handleRefresh
-        };
-      },
-      template: '<div class="workflow-start-index"><button @click="handleRefresh">刷新</button><button @click="handleStartProcess({id: \'1\'})">发起</button></div>'
-    }, { props });
+      { props }
+    );
   };
 
   beforeEach(() => {
@@ -249,31 +254,34 @@ describe('WorkflowStartIndex 数据加载测试', () => {
   ];
 
   const createWrapper = (props = {}) => {
-    return mount({
-      props,
-      setup() {
-        const loading = ref(false);
-        const processList = ref<any[]>([]);
-        const activeCategory = ref<string | null>(null);
-        const searchKeyword = ref('');
+    return mount(
+      {
+        props,
+        setup() {
+          const loading = ref(false);
+          const processList = ref<any[]>([]);
+          const activeCategory = ref<string | null>(null);
+          const searchKeyword = ref('');
 
-        const loadData = vi.fn(async () => {
-          loading.value = true;
-          let data = [...mockProcessList];
-          if (activeCategory.value) {
-            data = data.filter(p => p.category === activeCategory.value);
-          }
-          if (searchKeyword.value) {
-            data = data.filter(p => p.name.includes(searchKeyword.value));
-          }
-          processList.value = data;
-          loading.value = false;
-        });
+          const loadData = vi.fn(async () => {
+            loading.value = true;
+            let data = [...mockProcessList];
+            if (activeCategory.value) {
+              data = data.filter(p => p.category === activeCategory.value);
+            }
+            if (searchKeyword.value) {
+              data = data.filter(p => p.name.includes(searchKeyword.value));
+            }
+            processList.value = data;
+            loading.value = false;
+          });
 
-        return { loading, processList, activeCategory, searchKeyword, loadData };
+          return { loading, processList, activeCategory, searchKeyword, loadData };
+        },
+        template: '<div class="workflow-start-index"></div>'
       },
-      template: '<div class="workflow-start-index"></div>'
-    }, { props });
+      { props }
+    );
   };
 
   afterEach(() => {

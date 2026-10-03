@@ -4,8 +4,8 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ref, reactive } from 'vue';
+import { reactive, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('MenuPanel - 组件测试', () => {
   beforeEach(() => {
@@ -105,8 +105,7 @@ describe('NodeTable - 节点表格测试', () => {
 describe('MenuUrlStyle - 菜单URL样式测试', () => {
   it('应正确生成样式URL', () => {
     const menuId = '123';
-    const generateUrl = (style: number) =>
-      `${window.location.host}/menuUrlStyle?menuId=${menuId}&style=${style}`;
+    const generateUrl = (style: number) => `${window.location.host}/menuUrlStyle?menuId=${menuId}&style=${style}`;
 
     expect(generateUrl(1)).toContain('style=1');
     expect(generateUrl(4)).toContain('style=4');

@@ -2,8 +2,8 @@
  * 路由权限 Store 测试
  * @description 测试 useRouteStore 路由权限管理功能
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { setupAllMocks, mockRouteStore, mockAuthStore } from './mocks';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mockAuthStore, mockRouteStore, setupAllMocks } from './mocks';
 
 // Setup all mocks before importing modules
 setupAllMocks();
@@ -179,9 +179,11 @@ describe('useRouteStore 路由权限 Store 测试', () => {
     it('应该根据权限路由生成菜单', () => {
       const authRoutes = [
         { name: 'home', meta: { hideInMenu: false, title: '首页' }, children: [] },
-        { name: 'system', meta: { hideInMenu: false, title: '系统管理' }, children: [
-          { name: 'user', meta: { hideInMenu: false, title: '用户管理' } }
-        ]},
+        {
+          name: 'system',
+          meta: { hideInMenu: false, title: '系统管理' },
+          children: [{ name: 'user', meta: { hideInMenu: false, title: '用户管理' } }]
+        },
         { name: 'hidden_route', meta: { hideInMenu: true, title: '隐藏路由' }, children: [] }
       ];
 
@@ -225,9 +227,7 @@ describe('useRouteStore 路由权限 Store 测试', () => {
         { name: 'default_route', component: 'View', meta: {} }
       ];
 
-      const cacheRoutes = routes
-        .filter(route => route.component && route.meta?.keepAlive)
-        .map(route => route.name);
+      const cacheRoutes = routes.filter(route => route.component && route.meta?.keepAlive).map(route => route.name);
 
       expect(cacheRoutes.length).toBe(1);
       expect(cacheRoutes[0]).toBe('keep_alive_route');
@@ -249,16 +249,12 @@ describe('useRouteStore 路由权限 Store 测试', () => {
         {
           key: 'home',
           label: '首页',
-          children: [
-            { key: 'home_dashboard', label: '仪表盘' }
-          ]
+          children: [{ key: 'home_dashboard', label: '仪表盘' }]
         },
         {
           key: 'system',
           label: '系统管理',
-          children: [
-            { key: 'system_user', label: '用户管理' }
-          ]
+          children: [{ key: 'system_user', label: '用户管理' }]
         }
       ];
 
@@ -289,9 +285,7 @@ describe('useRouteStore 路由权限 Store 测试', () => {
             {
               key: 'a_b',
               label: 'AB',
-              children: [
-                { key: 'a_b_c', label: 'ABC' }
-              ]
+              children: [{ key: 'a_b_c', label: 'ABC' }]
             }
           ]
         }

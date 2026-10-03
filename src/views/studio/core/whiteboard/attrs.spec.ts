@@ -30,7 +30,7 @@ describe('whiteboard attrs', () => {
     expect(snapStickyFontSize(11)).toBe(12);
     expect(snapStickyFontSize(15)).toBe(14);
     expect(snapStickyFontSize(20)).toBe(18);
-    expect(snapStickyFontSize(NaN)).toBe(14);
+    expect(snapStickyFontSize(Number.NaN)).toBe(14);
   });
 
   it('matchStickyShadow 识别预设', () => {
@@ -38,8 +38,6 @@ describe('whiteboard attrs', () => {
     expect(matchStickyShadow([])).toBe('none');
     expect(matchStickyShadow([STICKY_SHADOW_PRESETS.s])).toBe('s');
     expect(matchStickyShadow([{ x: 1, y: 1, blur: 1, spread: 0, color: '#000' }])).toBe(null);
-    expect(
-      matchStickyShadow([{ ...STICKY_SHADOW_PRESETS.s, color: 'rgba(0,0,0,0.99)' }])
-    ).toBe(null);
+    expect(matchStickyShadow([{ ...STICKY_SHADOW_PRESETS.s, color: 'rgba(0,0,0,0.99)' }])).toBe(null);
   });
 });

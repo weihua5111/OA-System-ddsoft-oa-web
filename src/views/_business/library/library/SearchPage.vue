@@ -1,81 +1,7 @@
-<template>
-  <div class="search-page">
-    <div class="search">
-      <div class="search-input">
-        <n-input
-          v-model:value="searchValue"
-          placeholder="搜索文档"
-          size="large"
-          @keyup.enter="getSearch"
-        />
-        <span class="search-btn" @click="getSearch" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">搜索文档</span>
-      </div>
-    </div>
-    <div class="containers">
-      <div class="synthesize">
-        <span class="synthesize-num">找到{{ total }}条结果</span>
-        <div class="synthesize-text">
-          <span :class="['title', { active: !dateSort }]">综合排序</span>
-          <div @click="clickTime" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <span :class="{ active: dateSort }">时间</span>
-            <n-icon class="time-swap" aria-hidden="true"><swap /></n-icon>
-          </div>
-        </div>
-      </div>
-      <div
-        v-for="(item, is) in fileDatasList"
-        :key="is"
-        class="content"
-        @click="goDetail(item.id)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <div class="title">
-          <span v-if="item.fileShowNames === 'w'" class="img-icon-w"></span>
-          <span v-if="item.fileShowNames === 'p'" class="img-icon-p"></span>
-          <span v-if="item.fileShowNames === 'x'" class="img-icon-x"></span>
-          <span style="margin-left: 8px">{{ item.title }}</span>
-        </div>
-        <div class="types">
-          <div class="types-box">
-            <span class="img-icon-xing" style="margin-right: 8px"></span>
-            <span>{{ item.score || 0 }}分</span>
-          </div>
-          <div class="types-solid"></div>
-          <div class="types-box">
-            <span>{{ item.volume || 0 }}阅读</span>
-          </div>
-          <div class="types-solid"></div>
-          <div class="types-box">
-            <span>{{ item.download || 0 }}次下载</span>
-          </div>
-          <div class="types-solid"></div>
-          <div class="types-box">
-            <span>{{ formatDate(item.createDate) }}</span>
-          </div>
-          <div class="types-solid"></div>
-          <div class="types-box">
-            <span>{{ item.fileSize || 0 }}KB</span>
-          </div>
-        </div>
-        <div class="solid"></div>
-        <div class="text">{{ item.briefing || item.description }}</div>
-      </div>
-      <div class="none" v-if="!fileDatasList.length">暂无内容</div>
-      <div class="page" v-if="fileDatasList.length">
-        <n-pagination
-          v-model:page="pageNo"
-          :page-count="totalPages"
-          @update:page="handlePageChange"
-        />
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NIcon, NInput, NPagination } from 'naive-ui';
-
 import { getLibraryList } from '@/service/api/library';
 
 const route = useRoute();
@@ -109,7 +35,7 @@ const getFileExt = (fileName: string) => {
 
 const numFix = (num: number) => {
   if (num >= 10000) {
-    return (num / 10000).toFixed(1) + '万';
+    return `${(num / 10000).toFixed(1)  }万`;
   }
   return num;
 };
@@ -146,8 +72,8 @@ const qetFileByconditionDetail = (name: string, time?: boolean) => {
   const params: any = {
     title: name,
     enable: time,
-    pageSize: pageSize,
-    pageNo: pageNo.value,
+    pageSize,
+    pageNo: pageNo.value
   };
 
   getLibraryList(params).then((res: any) => {
@@ -157,13 +83,100 @@ const qetFileByconditionDetail = (name: string, time?: boolean) => {
         fileShowNames: getFileExt(item.fileName),
         score: item.score || 0,
         download: numFix(item.download || 0),
-        volume: numFix(item.volume || 0),
+        volume: numFix(item.volume || 0)
       }));
       total.value = res.totalCount;
     }
   });
 };
 </script>
+
+<template>
+  <div class="search-page">
+    <div class="search">
+      <div class="search-input">
+        <NInput
+          v-model:value="searchValue"
+          placeholder="搜索文档"
+          size="large"
+          <span
+        class="search-btn"
+          role="button"
+          tabindex="0"
+          @keyup.enter="getSearch"
+          @click="getSearch"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          搜索文档
+        </span>
+      </div>
+    </div>
+    <div class="containers">
+      <div class="synthesize">
+        <span class="synthesize-num">找到{{ total }}条结果</span>
+        <div class="synthesize-text">
+          <span class="title" :class="[{ active: !dateSort }]">综合排序</span>
+          <div
+            role="button"
+            tabindex="0"
+            @click="clickTime"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <span :class="{ active: dateSort }">时间</span>
+            <NIcon class="time-swap" aria-hidden="true"><Swap /></NIcon>
+          </div>
+        </div>
+      </div>
+      <div
+        v-for="(item, is) in fileDatasList"
+        :key="is"
+        class="content"
+        role="button"
+       tabindex="0" @click="goDetail(item.id)" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div class="title">
+          <span v-if="item.fileShowNames === 'w'" class="img-icon-w"></span>
+          <span v-if="item.fileShowNames === 'p'" class="img-icon-p"></span>
+          <span v-if="item.fileShowNames === 'x'" class="img-icon-x"></span>
+          <span style="margin-left: 8px">{{ item.title }}</span>
+        </div>
+        <div class="types">
+          <div class="types-box">
+            <span class="img-icon-xing" style="margin-right: 8px"></span>
+            <span>{{ item.score || 0 }}分</span>
+          </div>
+          <div class="types-solid"></div>
+          <div class="types-box">
+            <span>{{ item.volume || 0 }}阅读</span>
+          </div>
+          <div class="types-solid"></div>
+          <div class="types-box">
+            <span>{{ item.download || 0 }}次下载</span>
+          </div>
+          <div class="types-solid"></div>
+          <div class="types-box">
+            <span>{{ formatDate(item.createDate) }}</span>
+          </div>
+          <div class="types-solid"></div>
+          <div class="types-box">
+            <span>{{ item.fileSize || 0 }}KB</span>
+          </div>
+        </div>
+        <div class="solid"></div>
+        <div class="text">{{ item.briefing || item.description }}</div>
+      </div>
+      <div v-if="!fileDatasList.length" class="none">暂无内容</div>
+      <div v-if="fileDatasList.length" class="page">
+        <NPagination
+          v-model:page="pageNo"
+          :page-count="totalPages"
+          @update:page="handlePageChange"
+        />
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .search-page {

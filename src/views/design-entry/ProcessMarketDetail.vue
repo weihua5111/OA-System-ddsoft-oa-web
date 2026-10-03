@@ -1,12 +1,8 @@
-﻿/**
- * 流程详情页面
- * 展示流程模板详细信息，支持安装和试用
- */
+/** * 流程详情页面 * 展示流程模板详细信息，支持安装和试用 */
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { NButton, NCard, NCarousel, NEmpty, NImage, NImageGroup, NSpin, NTag, useMessage } from 'naive-ui';
-
 import { fetchGetProcessDetails, fetchInstallProcess, fetchLoadProcates } from '@/service/api/flow';
 
 defineOptions({ name: 'ProcessMarketDetail' });
@@ -164,15 +160,13 @@ onMounted(async () => {
             <div class="process-icon">
               <img v-if="processData.cover" :src="imgUrl + processData.cover" alt="流程封面" class="icon-img" />
               <div v-else class="icon-placeholder">
-                <n-icon aria-hidden="true"><i class="i-material-symbols:account-tree-outline" /></n-icon>
+                <NIcon aria-hidden="true"><i class="i-material-symbols:account-tree-outline" /></NIcon>
               </div>
             </div>
             <div class="process-info">
               <div class="process-name-row">
                 <span class="process-name">{{ processData.name }}</span>
-                <NTag v-if="processData.version" type="success" size="small">
-                  V{{ processData.version }}
-                </NTag>
+                <NTag v-if="processData.version" type="success" size="small">V{{ processData.version }}</NTag>
                 <span class="process-price">{{ formatPrice() }}</span>
               </div>
               <div class="process-desc">{{ processData.introduce }}</div>
@@ -183,7 +177,7 @@ onMounted(async () => {
             <div class="process-actions">
               <NButton type="primary" size="large" :loading="installLoading" @click="handleInstall">
                 <template #icon>
-                  <n-icon aria-hidden="true"><i class="i-material-symbols:download" /></n-icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols:download" /></NIcon>
                 </template>
                 安装
               </NButton>
@@ -192,7 +186,7 @@ onMounted(async () => {
               </NButton>
               <NButton size="large" @click="openCustomerService">
                 <template #icon>
-                  <n-icon aria-hidden="true"><i class="i-material-symbols:chat-outline" /></n-icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols:chat-outline" /></NIcon>
                 </template>
                 在线客服
               </NButton>

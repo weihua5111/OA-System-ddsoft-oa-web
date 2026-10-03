@@ -2,14 +2,13 @@
 /**
  * 数据待办视图
  * j前端参考: dataBacklog.vue
- * 
+ *
  * 功能说明：
  * 1. 数据驱动的待办列表
  * 2. 任务状态统计
  */
-import { ref, computed, onMounted } from 'vue';
-import { NCard, NButton, NIcon, NTag, NGrid, NGi, NProgress, useMessage } from 'naive-ui';
-
+import { computed, onMounted, ref } from 'vue';
+import { NButton, NCard, NGi, NGrid, NIcon, NProgress, NTag, useMessage } from 'naive-ui';
 import { fetchTaskList } from '@/service/api/project';
 import type { Task } from '@/types/api/project';
 
@@ -50,8 +49,8 @@ onMounted(() => {
 
 <template>
   <div class="data-backlog-view">
-    <NCard title="数据待办" :bordered="false" style="border-radius: 8px;">
-      <NGrid :cols="3" :x-gap="16" :y-gap="16" style="margin-bottom: 16px;">
+    <NCard title="数据待办" :bordered="false" style="border-radius: 8px">
+      <NGrid :cols="3" :x-gap="16" :y-gap="16" style="margin-bottom: 16px">
         <NGi>
           <div class="stat-card">
             <div class="stat-value">{{ tasks.length }}</div>

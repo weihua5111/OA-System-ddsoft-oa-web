@@ -4,10 +4,10 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/file', () => ({
-  fetchImageInfo: vi.fn(),
+  fetchImageInfo: vi.fn()
 }));
 
 describe('ImagePreview - 图片加载测试', () => {
@@ -19,7 +19,7 @@ describe('ImagePreview - 图片加载测试', () => {
     const { fetchImageInfo } = await import('@/service/api/file');
     (fetchImageInfo as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { url: 'https://example.com/photo.jpg', width: 1920, height: 1080 },
+      data: { url: 'https://example.com/photo.jpg', width: 1920, height: 1080 }
     });
 
     const result = await fetchImageInfo('img-1');
@@ -140,7 +140,7 @@ describe('ImagePreview - 尺寸信息测试', () => {
     const { fetchImageInfo } = await import('@/service/api/file');
     (fetchImageInfo as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { width: 1920, height: 1080, size: 1024000 },
+      data: { width: 1920, height: 1080, size: 1024000 }
     });
 
     const result = await fetchImageInfo('img-1');

@@ -8,14 +8,11 @@
  * 2. 记录列表展示
  */
 import { defineOptions, onMounted } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
 import { ref } from 'vue';
-import { NCard, NButton, NDataTable, NTag, NEmpty, NSpin, NIcon, useMessage } from 'naive-ui';
+import { useRoute, useRouter } from 'vue-router';
+import { NButton, NCard, NDataTable, NEmpty, NIcon, NSpin, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
-import { fetchOpinionUpdateRecord, type OpinionRecord } from '@/service/api/workflow/tableFlowData';
+import { type OpinionRecord, fetchOpinionUpdateRecord } from '@/service/api/workflow/tableFlowData';
 
 defineOptions({ name: 'WorkflowApprovalRecord' });
 
@@ -124,11 +121,7 @@ onMounted(() => {
           striped
         />
 
-        <NEmpty
-          v-if="!loading && tableData.length === 0"
-          description="暂无修改记录"
-          class="mt-8"
-        />
+        <NEmpty v-if="!loading && tableData.length === 0" description="暂无修改记录" class="mt-8" />
       </NSpin>
     </NCard>
   </div>

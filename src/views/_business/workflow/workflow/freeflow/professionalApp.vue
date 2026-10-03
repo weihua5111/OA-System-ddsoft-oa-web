@@ -4,17 +4,16 @@
  * @description 展示专业应用的详情，支持多种样式展示
  */
 import { defineOptions } from 'vue';
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NCard, NSpin, NEmpty, NCarousel, NGrid, NGi, NAvatar, NBadge, useMessage } from 'naive-ui';
-
-import { $t } from '@/locales';
+import { NAvatar, NBadge, NCard, NCarousel, NEmpty, NGi, NGrid, NSpin, useMessage } from 'naive-ui';
 import {
-  fetchProfessionalAppDetail,
-  type ProfessionalApp,
+  type Application,
   type ApplicationGroup,
-  type Application
+  type ProfessionalApp,
+  fetchProfessionalAppDetail
 } from '@/service/api/freeflow';
+import { $t } from '@/locales';
 
 defineOptions({ name: 'FreeFlowProfessionalApp' });
 
@@ -50,7 +49,7 @@ const selectedGroup = ref<string>('');
 /** 当前选中的应用列表 */
 const currentAppList = computed(() => {
   if (!selectedGroup.value) return [];
-  const group = groupList.value.find((g) => g.id === selectedGroup.value);
+  const group = groupList.value.find(g => g.id === selectedGroup.value);
   return group?.formApplicationList || [];
 });
 
@@ -93,7 +92,7 @@ function extractAppsFromGroupList(): Application[] {
 function extractAppsFromGroupsAndChildren(): Application[] {
   const apps: Application[] = [];
   const visited = new Set<string>();
-  
+
   function traverse(group: ApplicationGroup) {
     if (group.formApplicationList) {
       for (const app of group.formApplicationList) {
@@ -104,11 +103,11 @@ function extractAppsFromGroupsAndChildren(): Application[] {
       }
     }
   }
-  
+
   for (const group of groupList.value) {
     traverse(group);
   }
-  
+
   return apps;
 }
 
@@ -127,16 +126,16 @@ async function loadData() {
   try {
     const res = await fetchProfessionalAppDetail(id);
     const data = res.data as ProfessionalAppResponse;
-    
+
     appInfo.value = data.ProfessionalApplications || {};
     groupList.value = data.FormApplicationGroup || [];
-    
+
     // 处理轮播图片
     const imgListStr = data.ProfessionalApplications?.imgList;
     if (imgListStr) {
       imageList.value = imgListStr.split(',').filter(Boolean);
     }
-    
+
     // 设置默认选中的分组
     if (groupList.value.length > 0) {
       selectedGroup.value = groupList.value[0].id!;
@@ -153,7 +152,7 @@ async function loadData() {
  */
 function openApp(app: Application) {
   if (!app.id) return;
-  
+
   switch (app.linkType) {
     case 'url':
       if (app.linkUrl) {
@@ -196,28 +195,24 @@ onMounted(() => {
   <div class="freeflow-professional-app h-full overflow-auto p-4">
     <NSpin :show="loading">
       <!-- 轮播图区域 -->
-      <div v-if="imageList.length > 0" class="mb-4 relative">
+      <div v-if="imageList.length > 0" class="relative mb-4">
         <NCarousel autoplay>
           <div v-for="(img, index) in imageList" :key="index" class="carousel-item">
             <img :src="getAppIconUrl(img)" alt="" class="carousel-image" />
           </div>
         </NCarousel>
-        
+
         <!-- 标题覆盖层 -->
         <div
           v-if="appInfo.title"
-          class="absolute top-8 left-8 text-white"
+          class="absolute left-8 top-8 text-white"
           :style="{
             fontSize: `${appInfo.fontSize || 24}px`,
             color: appInfo.color || '#fff'
           }"
         >
           <div class="font-bold">{{ appInfo.title }}</div>
-          <div
-            v-if="appInfo.blurb"
-            class="mt-2 text-sm opacity-80"
-            :style="{ color: appInfo.blurbColor || '#fff' }"
-          >
+          <div v-if="appInfo.blurb" class="mt-2 text-sm opacity-80" :style="{ color: appInfo.blurbColor || '#fff' }">
             {{ appInfo.blurb }}
           </div>
         </div>
@@ -228,14 +223,16 @@ onMounted(() => {
         <template v-if="appInfo.style === 1">
           <NGrid :cols="4" :x-gap="16" :y-gap="16">
             <NGi v-for="app in style1Apps" :key="app.id">
-              <div class="style1-card" @click="openApp(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              <div
+                class="style1-card"
+                role="button"
+                tabindex="0"
+                @click="openApp(app)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <NBadge :value="app.num || 0" :max="99" :show="!!app.num">
-                  <NAvatar
-                    :src="getAppIconUrl(app.webIcon)"
-                    :size="50"
-                    round
-                    fallback-src="/placeholder.png"
-                  />
+                  <NAvatar :src="getAppIconUrl(app.webIcon)" :size="50" round fallback-src="/placeholder.png" />
                 </NBadge>
                 <div class="style1-info">
                   <div class="style1-name">{{ app.appName }}</div>
@@ -253,11 +250,13 @@ onMounted(() => {
               v-for="app in style2Apps"
               :key="app.id"
               class="style2-item"
+              role="button"
+              tabindex="0"
               @click="openApp(app)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <img v-if="app.webIcon"
-                :src="getAppIconUrl(app.webIcon)"
-                class="style2-icon" alt="" />
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <img v-if="app.webIcon" :src="getAppIconUrl(app.webIcon)" class="style2-icon" alt="" />
               <span class="style2-name">{{ app.appName }}</span>
               <span v-if="app.num" class="style2-badge">({{ app.num }})</span>
             </div>
@@ -268,14 +267,16 @@ onMounted(() => {
         <template v-else-if="appInfo.style === 3">
           <NGrid :cols="6" :x-gap="12" :y-gap="12">
             <NGi v-for="app in style3Apps" :key="app.id">
-              <div class="style3-card" @click="openApp(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              <div
+                class="style3-card"
+                role="button"
+                tabindex="0"
+                @click="openApp(app)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <NBadge :value="app.num || 0" :max="99" :show="!!app.num">
-                  <NAvatar
-                    :src="getAppIconUrl(app.webIcon)"
-                    :size="50"
-                    round
-                    fallback-src="/placeholder.png"
-                  />
+                  <NAvatar :src="getAppIconUrl(app.webIcon)" :size="50" round fallback-src="/placeholder.png" />
                 </NBadge>
                 <div class="style3-name">{{ app.appName }}</div>
               </div>
@@ -292,17 +293,19 @@ onMounted(() => {
                 {{ group.briefIntroduction }}
               </span>
             </div>
-            
+
             <NGrid :cols="4" :x-gap="16" :y-gap="16" class="mt-4">
               <NGi v-for="app in group.formApplicationList" :key="app.id">
-                <div class="style1-card" @click="openApp(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                <div
+                  class="style1-card"
+                  role="button"
+                  tabindex="0"
+                  @click="openApp(app)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <NBadge :value="app.num || 0" :max="99" :show="!!app.num">
-                    <NAvatar
-                      :src="getAppIconUrl(app.webIcon)"
-                      :size="50"
-                      round
-                      fallback-src="/placeholder.png"
-                    />
+                    <NAvatar :src="getAppIconUrl(app.webIcon)" :size="50" round fallback-src="/placeholder.png" />
                   </NBadge>
                   <div class="style1-info">
                     <div class="style1-name">{{ app.appName }}</div>
@@ -314,7 +317,10 @@ onMounted(() => {
           </div>
         </template>
 
-        <NEmpty v-if="style1Apps.length === 0 && style2Apps.length === 0 && style3Apps.length === 0 && groupList.length === 0" :description="'暂无应用数据'" />
+        <NEmpty
+          v-if="style1Apps.length === 0 && style2Apps.length === 0 && style3Apps.length === 0 && groupList.length === 0"
+          description="暂无应用数据"
+        />
       </NCard>
     </NSpin>
   </div>
@@ -341,7 +347,13 @@ onMounted(() => {
   border-radius: 12px;
   box-shadow: 0 2px 9px rgba(0, 122, 255, 0.1);
   cursor: pointer;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .style1-card:hover {
@@ -385,7 +397,13 @@ onMounted(() => {
   background: #f7f7f7;
   border-radius: 4px;
   cursor: pointer;
-  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .style2-item:hover {
@@ -416,7 +434,13 @@ onMounted(() => {
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .style3-card:hover {

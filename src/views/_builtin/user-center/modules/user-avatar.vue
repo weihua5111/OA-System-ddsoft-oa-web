@@ -1,9 +1,7 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { reactive, ref } from 'vue';
 import { NButton, NModal, NUpload } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
-
-
 import { Cropper } from 'vue-advanced-cropper';
 import { useBoolean, useLoading } from '@sa/hooks';
 import { fetchUpdateUserAvatar } from '@/service/api/system';
@@ -106,7 +104,14 @@ function handleClose() {
 </script>
 
 <template>
-  <div class="cursor-pointer" @click="handleEdit" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+  <div
+    class="cursor-pointer"
+    role="button"
+    tabindex="0"
+    @click="handleEdit"
+    @keydown.enter.prevent="$event.currentTarget?.click()"
+    @keydown.space.prevent="$event.currentTarget?.click()"
+  >
     <div class="relative h-120px w-120px overflow-hidden rounded-full">
       <img :src="imageUrl" alt="user-avatar" class="h-full w-full object-cover" />
       <div

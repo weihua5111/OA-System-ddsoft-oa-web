@@ -4,8 +4,8 @@
  * 提供文件选择功能供其他模块调用
  */
 import { ref } from 'vue';
-import FileSelector from './FileSelector.vue';
 import type { FileItem } from '@/types/api/file';
+import FileSelector from './FileSelector.vue';
 
 defineOptions({
   name: 'FileSelectorIndex'
@@ -69,8 +69,8 @@ defineExpose({
   <FileSelector
     :visible="visible"
     :title="config.title"
-    :fileOnly="config.fileOnly"
-    :fileTypes="config.fileTypes"
+    :file-only="config.fileOnly"
+    :file-types="config.fileTypes"
     :multiple="config.multiple"
     @update:visible="visible = $event"
     @confirm="handleConfirm"

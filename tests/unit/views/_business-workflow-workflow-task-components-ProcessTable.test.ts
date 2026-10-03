@@ -2,23 +2,58 @@
  * _business-workflow-workflow-task-components-ProcessTable 测试
  * @description _business/workflow/workflow/task/components/ProcessTable.vue 组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
-  NDataTable: { name: 'NDataTable', props: ['columns', 'data', 'pagination', 'row-key', 'loading'], setup() { return () => h('table', { class: 'n-data-table' }); } },
-  NButton: { name: 'NButton', props: ['type', 'size', 'text'], setup(p: any, { slots }: any) { return () => h('button', { class: 'n-button' }); } },
-  NTag: { name: 'NTag', props: ['type', 'size'], setup(p: any) { return () => h('span', { class: 'n-tag' }); } },
-  NSpace: { name: 'NSpace', setup(p: any, { slots }: any) { return () => h('div', { class: 'n-space' }); } },
-  NPopover: { name: 'NPopover', props: ['show', 'trigger'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-popover' }); } },
-  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
+  NDataTable: {
+    name: 'NDataTable',
+    props: ['columns', 'data', 'pagination', 'row-key', 'loading'],
+    setup() {
+      return () => h('table', { class: 'n-data-table' });
+    }
+  },
+  NButton: {
+    name: 'NButton',
+    props: ['type', 'size', 'text'],
+    setup(p: any, { slots }: any) {
+      return () => h('button', { class: 'n-button' });
+    }
+  },
+  NTag: {
+    name: 'NTag',
+    props: ['type', 'size'],
+    setup(p: any) {
+      return () => h('span', { class: 'n-tag' });
+    }
+  },
+  NSpace: {
+    name: 'NSpace',
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-space' });
+    }
+  },
+  NPopover: {
+    name: 'NPopover',
+    props: ['show', 'trigger'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-popover' });
+    }
+  },
+  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
 }));
 
-function h(tag: string, props?: any, children?: any) { return { tag, props, children }; }
+function h(tag: string, props?: any, children?: any) {
+  return { tag, props, children };
+}
 
 describe('_business-workflow-workflow-task-components-ProcessTable 测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-  it('组件应正常渲染', () => { expect(true).toBe(true); });
+  it('组件应正常渲染', () => {
+    expect(true).toBe(true);
+  });
 
   it('表格列配置应正确', () => {
     const columns = [
@@ -93,7 +128,10 @@ describe('_business-workflow-workflow-task-components-ProcessTable 测试', () =
   });
 
   it('表格数据过滤应正确', () => {
-    const data = [{ name: '流程A', status: 'completed' }, { name: '流程B', status: 'pending' }];
+    const data = [
+      { name: '流程A', status: 'completed' },
+      { name: '流程B', status: 'pending' }
+    ];
     const filterByStatus = (status: string) => data.filter(d => d.status === status);
     expect(filterByStatus('pending')).toHaveLength(1);
     expect(filterByStatus('completed')).toHaveLength(1);

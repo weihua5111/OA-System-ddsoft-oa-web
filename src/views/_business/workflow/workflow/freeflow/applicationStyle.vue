@@ -4,15 +4,33 @@
  * @description 用于配置应用的按钮样式和权限
  */
 import { defineOptions } from 'vue';
-import { ref, reactive, computed, watch, onMounted } from 'vue';
-import { NModal, NCard, NForm, NFormItem, NSelect, NButton, NSpace, NCheckboxGroup, NCheckbox, NSpin, NEmpty, NGrid, NGi, NText, useMessage } from 'naive-ui';
-
-import { $t } from '@/locales';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import {
-  fetchUserBtnConfig,
-  fetchSaveUserBtnConfig,
-  type BtnConfig
-} from '@/service/api/freeflow';
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NModal,
+  NSelect,
+  NSpace,
+  NSpin,
+  NText,
+  useMessage
+} from 'naive-ui';
+import { type BtnConfig, fetchSaveUserBtnConfig, fetchUserBtnConfig } from '@/service/api/freeflow';
+import { $t } from '@/locales';
+
+const props = withDefaults(defineProps<Props>(), {
+  visible: false,
+  userId: ''
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'FreeFlowApplicationStyle' });
 
@@ -26,13 +44,6 @@ interface Emits {
   (e: 'update:visible', value: boolean): void;
   (e: 'success'): void;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  visible: false,
-  userId: ''
-});
-
-const emit = defineEmits<Emits>();
 
 // ==================== 状态 ====================
 const message = useMessage();
@@ -79,7 +90,7 @@ async function loadUserBtnConfig() {
   try {
     const res = await fetchUserBtnConfig(props.userId);
     const configList = res.data || [];
-    
+
     // 解析按钮配置
     const selectedBtnsList: string[] = [];
     for (const config of configList) {
@@ -92,7 +103,7 @@ async function loadUserBtnConfig() {
         }
       }
     }
-    
+
     selectedBtns.value = [...new Set(selectedBtnsList)];
   } catch {
     message.error('加载按钮配置失败');
@@ -159,7 +170,7 @@ function setCurrentUser(id: string, name: string) {
 /** 监听弹窗打开 */
 watch(
   () => props.visible,
-  (val) => {
+  val => {
     if (val) {
       if (props.userId) {
         loadUserBtnConfig();
@@ -171,7 +182,7 @@ watch(
 /** 监听用户ID变化 */
 watch(
   () => props.userId,
-  (val) => {
+  val => {
     if (val) {
       loadUserBtnConfig();
     }
@@ -214,15 +225,17 @@ defineExpose({
             <NGi v-for="btn in btnConfigList" :key="btn.value">
               <NCheckbox
                 :checked="selectedBtns.includes(btn.value)"
-                @update:checked="(checked) => {
-                  if (checked) {
-                    if (!selectedBtns.includes(btn.value)) {
-                      selectedBtns.push(btn.value);
+                @update:checked="
+                  checked => {
+                    if (checked) {
+                      if (!selectedBtns.includes(btn.value)) {
+                        selectedBtns.push(btn.value);
+                      }
+                    } else {
+                      selectedBtns = selectedBtns.filter(v => v !== btn.value);
                     }
-                  } else {
-                    selectedBtns = selectedBtns.filter(v => v !== btn.value);
                   }
-                }"
+                "
               >
                 {{ btn.label }}
               </NCheckbox>
@@ -234,7 +247,7 @@ defineExpose({
           <div class="flex flex-wrap gap-2">
             <NText v-if="selectedBtns.length === 0" depth="3">暂无选择</NText>
             <template v-else>
-              <NText v-for="btnValue in selectedBtns" :key="btnValue" class="px-2 py-1 bg-gray-100 rounded text-sm">
+              <NText v-for="btnValue in selectedBtns" :key="btnValue" class="rounded bg-gray-100 px-2 py-1 text-sm">
                 {{ btnConfigList.find(b => b.value === btnValue)?.label || btnValue }}
               </NText>
             </template>
@@ -246,9 +259,7 @@ defineExpose({
     <template #footer>
       <NSpace justify="end">
         <NButton @click="handleClose">取消</NButton>
-        <NButton type="primary" :loading="submitting" @click="handleSave">
-          保存
-        </NButton>
+        <NButton type="primary" :loading="submitting" @click="handleSave">保存</NButton>
       </NSpace>
     </template>
   </NModal>

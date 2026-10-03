@@ -5,8 +5,7 @@
  * 显示合同相关统计数据
  */
 import { computed } from 'vue';
-import { NCard, NGrid, NGi, NProgress, NIcon, useMessage } from 'naive-ui';
-
+import { NCard, NGi, NGrid, NIcon, NProgress, useMessage } from 'naive-ui';
 
 interface Props {
   /** 我新建的合同数 */
@@ -96,12 +95,7 @@ function handleCardClick(type: string) {
   <div class="stats-cards">
     <NGrid :cols="6" :x-gap="12" :y-gap="12">
       <NGi v-for="item in statsData" :key="item.id">
-        <NCard
-          :bordered="false"
-          hoverable
-          class="stat-card"
-          @click="handleCardClick(item.id)"
-        >
+        <NCard :bordered="false" hoverable class="stat-card" @click="handleCardClick(item.id)">
           <div class="stat-content">
             <div class="stat-icon" :style="{ background: item.bgColor }">
               <NIcon :component="item.icon" :size="24" :color="item.color" aria-hidden="true" />
@@ -127,7 +121,13 @@ function handleCardClick(type: string) {
 .stat-card {
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .stat-card:hover {

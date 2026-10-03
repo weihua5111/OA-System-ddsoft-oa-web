@@ -1,217 +1,41 @@
-<template>
-  <div class="bazaar-container">
-    <n-row :gutter="16" class="top-section">
-      <!-- 左侧：轮播图 + 快速入口 -->
-      <n-col :span="17">
-        <n-card class="carousel-card" :bordered="false">
-          <template #header-extra>
-            <n-button text type="primary" @click="handleSearch">
-              <template #icon><n-icon :component="SearchOutline" aria-hidden="true" /></template>
-              搜索应用
-            </n-button>
-          </template>
-          <n-carousel
-            :interval="4000"
-            autoplay
-            effect="card"
-            :show-arrow="bannerList.length > 1"
-            :show-dots="bannerList.length > 1"
-          >
-            <div
-              v-for="banner in bannerList"
-              :key="banner.id"
-              class="carousel-item"
-              @click="handleBannerClick(banner)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <img :src="banner.imageUrl" :alt="banner.title" class="carousel-image" />
-              <div class="carousel-overlay">
-                <div class="banner-title">{{ banner.title }}</div>
-                <div class="banner-desc">{{ banner.description }}</div>
-              </div>
-            </div>
-          </n-carousel>
-        </n-card>
-
-        <!-- 快捷入口图标 -->
-        <n-grid :cols="5" :x-gap="12" :y-gap="12" class="quick-entry">
-          <n-gi v-for="item in quickEntries" :key="item.key">
-            <div class="quick-entry-item" @click="handleQuickEntry(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <n-badge :value="item.badge" :max="99" :show="!!item.badge">
-                <n-icon size="32" :component="item.icon" :color="item.color" aria-hidden="true" />
-              </n-badge>
-              <span class="quick-entry-label">{{ item.label }}</span>
-            </div>
-          </n-gi>
-        </n-grid>
-      </n-col>
-
-      <!-- 右侧：排行榜 + 最新应用 -->
-      <n-col :span="7">
-        <!-- 排行榜 -->
-        <n-card :bordered="false" class="ranking-card">
-          <template #header>
-            <n-tabs v-model:value="rankingType" size="small" @update:value="loadRanking">
-              <n-tab name="download">下载榜</n-tab>
-              <n-tab name="rating">评分榜</n-tab>
-              <n-tab name="new">新品榜</n-tab>
-            </n-tabs>
-          </template>
-          <n-spin :show="rankingLoading">
-            <div class="ranking-list">
-              <div
-                v-for="(app, index) in rankingList"
-                :key="app.id"
-                :class="['ranking-item', { top: index < 3 }]"
-                @click="goDetail(app.id)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <div class="ranking-badge">
-                  <n-tag v-if="index === 0" type="warning" size="small">🥇</n-tag>
-                  <n-tag v-else-if="index === 1" type="info" size="small">🥈</n-tag>
-                  <n-tag v-else-if="index === 2" type="default" size="small">🥉</n-tag>
-                  <span v-else class="rank-num">{{ index + 1 }}</span>
-                </div>
-                <n-avatar :size="36" :src="app.appIcon" @error="handleImgError" />
-                <div class="ranking-info">
-                  <div class="ranking-name">{{ app.appName }}</div>
-                  <div class="ranking-meta">
-                    <span v-if="rankingType === 'download'">
-                      <n-icon :component="DownloadOutline" aria-hidden="true" /> {{ formatCount(app.downloadCount) }}
-                    </span>
-                    <span v-else-if="rankingType === 'rating'">
-                      <n-icon :component="StarOutline" aria-hidden="true" /> {{ formatRating(app.rating) }}
-                    </span>
-                    <span v-else>
-                      <n-icon :component="TimeOutline" aria-hidden="true" /> {{ app.createTime?.slice(0, 10) }}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </n-spin>
-        </n-card>
-
-        <!-- 我的应用 -->
-        <n-card :bordered="false" class="my-apps-card">
-          <template #header>
-            <span class="section-title">我的应用</span>
-            <n-button text type="primary" size="small" @click="$router.push('/hhy/app/management')">
-              管理
-            </n-button>
-          </template>
-          <n-spin :show="myAppsLoading">
-            <div v-if="myApps.length > 0" class="my-apps-list">
-              <div v-for="app in myApps" :key="app.id" class="my-app-item" @click="goDetail(app.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <n-avatar :size="32" :src="app.appIcon" @error="handleImgError" />
-                <span class="my-app-name">{{ app.appName }}</span>
-                <n-tag size="tiny" :type="app.status === 'installed' ? 'success' : 'default'">
-                  {{ app.status === 'installed' ? '已装' : '试用' }}
-                </n-tag>
-              </div>
-            </div>
-            <n-empty v-else description="暂无已安装应用" size="small" />
-          </n-spin>
-        </n-card>
-
-    <!-- 应用分类 Tab -->
-    <n-card :bordered="false" class="app-tabs-card">
-      <template #header>
-        <n-tabs v-model:value="activeTab" @update:value="handleTabChange">
-          <n-tab name="all">全部应用</n-tab>
-          <n-tab v-for="cat in categoryList" :key="cat.id" :name="cat.id">
-            {{ cat.categoryName }}
-          </n-tab>
-        </n-tabs>
-      </template>
-      <template #header-extra>
-        <n-space>
-          <n-select
-            v-model:value="sortBy"
-            :options="sortOptions"
-            size="small"
-            style="width: 120px"
-            @update:value="loadAppList"
-          />
-          <n-button size="small" @click="$router.push('/hhy/app/management')">
-            <template #icon><n-icon :component="AddOutline" aria-hidden="true" /></template>
-            发布应用
-          </n-button>
-        </n-space>
-      </template>
-
-      <n-grid :cols="4" :x-gap="16" :y-gap="16">
-        <n-gi v-for="app in appList" :key="app.id">
-          <div class="app-card" @click="goDetail(app.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <div class="app-card-header">
-              <n-avatar :size="48" :src="app.appIcon" @error="handleImgError" />
-              <div class="app-card-info">
-                <div class="app-card-name">{{ app.appName }}</div>
-                <div class="app-card-version">v{{ app.version || '1.0.0' }}</div>
-              </div>
-              <n-badge
-                v-if="app.price && app.price > 0"
-                :value="`¥${app.price}`"
-                type="warning"
-                :offset="[10, -10]"
-              />
-            </div>
-            <div class="app-card-desc">{{ app.appDesc || '暂无描述' }}</div>
-            <div class="app-card-footer">
-              <span class="app-card-meta">
-                <n-icon :component="DownloadOutline" aria-hidden="true" />
-                {{ formatCount(app.downloadCount) }}
-              </span>
-              <span class="app-card-meta">
-                <n-icon :component="StarOutline" aria-hidden="true" />
-                {{ formatRating(app.rating) }}
-              </span>
-              <n-button
-                size="tiny"
-                :type="app.installed ? 'default' : 'primary'"
-                @click.stop="handleInstall(app)"
-              >
-                {{ app.installed ? '已装' : '安装' }}
-              </n-button>
-            </div>
-          </div>
-        </n-gi>
-      </n-grid>
-
-      <div class="pagination-wrapper">
-        <n-pagination
-          v-model:page="pageNo"
-          :page-count="totalPages"
-          @update:page="loadAppList"
-        />
-      </div>
-    </n-card>
-      </n-col>
-    </n-row>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
+import { onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NCarousel, NGrid, NGi, NRow, NCol, NIcon, NAvatar, NBadge, NTag, NButton, NEmpty, NSpin, NPagination, NSpace, NSelect, NTabs, NTab, useDialog, useMessage } from 'naive-ui';
-
 import {
-  fetchAppList,
-  fetchAppDetail,
-  fetchAppCategoryList,
-  fetchAppRanking
-} from '@/service/api/market/hhy';
+  NAvatar,
+  NBadge,
+  NButton,
+  NCard,
+  NCarousel,
+  NCol,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NPagination,
+  NRow,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTab,
+  NTabs,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import {
+  AddOutline,
   AppsOutline,
-  DocumentTextOutline,
-  GitNetworkOutline,
   ColorPaletteOutline,
-  PricetagsOutline,
+  DocumentTextOutline,
   DownloadOutline,
-  StarOutline,
-  TimeOutline,
+  GitNetworkOutline,
+  PricetagsOutline,
   SearchOutline,
-  AddOutline
+  StarOutline,
+  TimeOutline
 } from '@vicons/ionicons5';
+import { fetchAppCategoryList, fetchAppDetail, fetchAppList, fetchAppRanking } from '@/service/api/market/hhy';
 
 const router = useRouter();
 const message = useMessage();
@@ -378,6 +202,222 @@ onMounted(() => {
 });
 </script>
 
+<template>
+  <div class="bazaar-container">
+    <NRow :gutter="16" class="top-section">
+      <!-- 左侧：轮播图 + 快速入口 -->
+      <NCol :span="17">
+        <NCard class="carousel-card" :bordered="false">
+          <template #header-extra>
+            <NButton text type="primary" @click="handleSearch">
+              <template #icon><NIcon :component="SearchOutline" aria-hidden="true" /></template>
+              搜索应用
+            </NButton>
+          </template>
+          <NCarousel
+            :interval="4000"
+            autoplay
+            effect="card"
+            :show-arrow="bannerList.length > 1"
+            :show-dots="bannerList.length > 1"
+          >
+            <div
+              v-for="banner in bannerList"
+              :key="banner.id"
+              class="carousel-item"
+              role="button"
+              tabindex="0"
+              @click="handleBannerClick(banner)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <img :src="banner.imageUrl" :alt="banner.title" class="carousel-image" />
+              <div class="carousel-overlay">
+                <div class="banner-title">{{ banner.title }}</div>
+                <div class="banner-desc">{{ banner.description }}</div>
+              </div>
+            </div>
+          </NCarousel>
+        </NCard>
+
+        <!-- 快捷入口图标 -->
+        <NGrid :cols="5" :x-gap="12" :y-gap="12" class="quick-entry">
+          <NGi v-for="item in quickEntries" :key="item.key">
+            <div
+              class="quick-entry-item"
+              role="button"
+              tabindex="0"
+              @click="handleQuickEntry(item)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <NBadge :value="item.badge" :max="99" :show="!!item.badge">
+                <NIcon size="32" :component="item.icon" :color="item.color" aria-hidden="true" />
+              </NBadge>
+              <span class="quick-entry-label">{{ item.label }}</span>
+            </div>
+          </NGi>
+        </NGrid>
+      </NCol>
+
+      <!-- 右侧：排行榜 + 最新应用 -->
+      <NCol :span="7">
+        <!-- 排行榜 -->
+        <NCard :bordered="false" class="ranking-card">
+          <template #header>
+            <NTabs v-model:value="rankingType" size="small" @update:value="loadRanking">
+              <NTab name="download">下载榜</NTab>
+              <NTab name="rating">评分榜</NTab>
+              <NTab name="new">新品榜</NTab>
+            </NTabs>
+          </template>
+          <NSpin :show="rankingLoading">
+            <div class="ranking-list">
+              <div
+                v-for="(app, index) in rankingList"
+                :key="app.id"
+                class="ranking-item"
+                :class="[{ top: index < 3 }]"
+                role="button"
+                tabindex="0"
+                @click="goDetail(app.id)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <div class="ranking-badge">
+                  <NTag v-if="index === 0" type="warning" size="small">🥇</NTag>
+                  <NTag v-else-if="index === 1" type="info" size="small">🥈</NTag>
+                  <NTag v-else-if="index === 2" type="default" size="small">🥉</NTag>
+                  <span v-else class="rank-num">{{ index + 1 }}</span>
+                </div>
+                <NAvatar :size="36" :src="app.appIcon" @error="handleImgError" />
+                <div class="ranking-info">
+                  <div class="ranking-name">{{ app.appName }}</div>
+                  <div class="ranking-meta">
+                    <span v-if="rankingType === 'download'">
+                      <NIcon :component="DownloadOutline" aria-hidden="true" />
+                      {{ formatCount(app.downloadCount) }}
+                    </span>
+                    <span v-else-if="rankingType === 'rating'">
+                      <NIcon :component="StarOutline" aria-hidden="true" />
+                      {{ formatRating(app.rating) }}
+                    </span>
+                    <span v-else>
+                      <NIcon :component="TimeOutline" aria-hidden="true" />
+                      {{ app.createTime?.slice(0, 10) }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </NSpin>
+        </NCard>
+
+        <!-- 我的应用 -->
+        <NCard :bordered="false" class="my-apps-card">
+          <template #header>
+            <span class="section-title">我的应用</span>
+            <NButton text type="primary" size="small" @click="$router.push('/hhy/app/management')">管理</NButton>
+          </template>
+          <NSpin :show="myAppsLoading">
+            <div v-if="myApps.length > 0" class="my-apps-list">
+              <div
+                v-for="app in myApps"
+                :key="app.id"
+                class="my-app-item"
+                role="button"
+                tabindex="0"
+                @click="goDetail(app.id)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <NAvatar :size="32" :src="app.appIcon" @error="handleImgError" />
+                <span class="my-app-name">{{ app.appName }}</span>
+                <NTag size="tiny" :type="app.status === 'installed' ? 'success' : 'default'">
+                  {{ app.status === 'installed' ? '已装' : '试用' }}
+                </NTag>
+              </div>
+            </div>
+            <NEmpty v-else description="暂无已安装应用" size="small" />
+          </NSpin>
+        </NCard>
+
+        <!-- 应用分类 Tab -->
+        <NCard :bordered="false" class="app-tabs-card">
+          <template #header>
+            <NTabs v-model:value="activeTab" @update:value="handleTabChange">
+              <NTab name="all">全部应用</NTab>
+              <NTab v-for="cat in categoryList" :key="cat.id" :name="cat.id">
+                {{ cat.categoryName }}
+              </NTab>
+            </NTabs>
+          </template>
+          <template #header-extra>
+            <NSpace>
+              <NSelect
+                v-model:value="sortBy"
+                :options="sortOptions"
+                size="small"
+                style="width: 120px"
+                @update:value="loadAppList"
+              />
+              <NButton size="small" @click="$router.push('/hhy/app/management')">
+                <template #icon><NIcon :component="AddOutline" aria-hidden="true" /></template>
+                发布应用
+              </NButton>
+            </NSpace>
+          </template>
+
+          <NGrid :cols="4" :x-gap="16" :y-gap="16">
+            <NGi v-for="app in appList" :key="app.id">
+              <div
+                class="app-card"
+                role="button"
+                tabindex="0"
+                @click="goDetail(app.id)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <div class="app-card-header">
+                  <NAvatar :size="48" :src="app.appIcon" @error="handleImgError" />
+                  <div class="app-card-info">
+                    <div class="app-card-name">{{ app.appName }}</div>
+                    <div class="app-card-version">v{{ app.version || '1.0.0' }}</div>
+                  </div>
+                  <NBadge
+                    v-if="app.price && app.price > 0"
+                    :value="`¥${app.price}`"
+                    type="warning"
+                    :offset="[10, -10]"
+                  />
+                </div>
+                <div class="app-card-desc">{{ app.appDesc || '暂无描述' }}</div>
+                <div class="app-card-footer">
+                  <span class="app-card-meta">
+                    <NIcon :component="DownloadOutline" aria-hidden="true" />
+                    {{ formatCount(app.downloadCount) }}
+                  </span>
+                  <span class="app-card-meta">
+                    <NIcon :component="StarOutline" aria-hidden="true" />
+                    {{ formatRating(app.rating) }}
+                  </span>
+                  <NButton size="tiny" :type="app.installed ? 'default' : 'primary'" @click.stop="handleInstall(app)">
+                    {{ app.installed ? '已装' : '安装' }}
+                  </NButton>
+                </div>
+              </div>
+            </NGi>
+          </NGrid>
+
+          <div class="pagination-wrapper">
+            <NPagination v-model:page="pageNo" :page-count="totalPages" @update:page="loadAppList" />
+          </div>
+        </NCard>
+      </NCol>
+    </NRow>
+  </div>
+</template>
+
 <style scoped>
 .bazaar-container {
   padding: 16px;
@@ -444,7 +484,13 @@ onMounted(() => {
   padding: 12px;
   border-radius: 12px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .quick-entry-item:hover {
@@ -562,7 +608,13 @@ onMounted(() => {
   border-radius: 12px;
   padding: 16px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   height: 100%;
   display: flex;
   flex-direction: column;

@@ -1,65 +1,3 @@
-<template>
-  <n-modal
-    v-model:show="visible"
-    preset="card"
-    :title="isEdit ? '编辑表单分类' : '新建表单分类'"
-    style="width: 600px"
-    :bordered="false"
-  >
-    <n-form
-      ref="formRef"
-      :model="form"
-      :rules="rules"
-      label-placement="top"
-      require-mark-placement="right-hanging"
-    >
-      <!-- 上级分类 -->
-      <n-form-item label="上级分类" path="parentId">
-        <n-tree-select
-          v-model:value="form.parentId"
-          :options="treeData"
-          placeholder="选择上级分类"
-          clearable
-          show-path
-          :render-label="renderTreeLabel"
-          virtual-scroll
-        />
-      </n-form-item>
-
-      <!-- 分类名称 -->
-      <n-form-item label="分类名称" path="name">
-        <n-input
-          v-model:value="form.name"
-          placeholder="请输入分类名称"
-          @keyup.enter="handleSubmit"
-        />
-      </n-form-item>
-
-      <!-- 排序号 -->
-      <n-form-item label="排序号" path="sortNo">
-        <n-input-number
-          v-model:value="form.sortNo"
-          placeholder="请输入排序号"
-          :min="1"
-          :max="99999"
-          :precision="0"
-          style="width: 100%"
-        />
-        <template #feedback>
-          <span style="color: #999; font-size: 12px;">排序号只能输入整数，用于分类排序</span>
-        </template>
-      </n-form-item>
-    </n-form>
-
-    <template #footer>
-      <n-space justify="end">
-        <n-button @click="handleClose">取消</n-button>
-        <n-button type="primary" @click="handleSubmit" :loading="submitLoading">保存</n-button>
-      </n-space>
-    </template>
-  </n-modal>
-</template>
-
 <script setup lang="ts">
 /**
  * 新建/编辑表单分类弹窗 - Vue3版本
@@ -70,26 +8,23 @@
  * @迁移日期 2026-05-28
  * @适配说明 已从Ant Design Vue + Options API迁移到Naive UI + Composition API
  */
-import { ref, reactive, computed, watch } from 'vue';
-import { NModal, NForm, NFormItem, NInput, NInputNumber, NTreeSelect, NButton, NSpace, NIcon, useMessage } from 'naive-ui';
-import type { FormItemRule, TreeOption } from 'naive-ui';
-
-
-;;;
+import { computed, reactive, ref, watch } from 'vue';
 import { h } from 'vue';
-import { saveFormGroup, getTreeData } from '@/service/api/formDesign/formGroup';
-import type { FormGroupVo, FormGroupTreeNode } from '@/service/api/formDesign/formGroup';
-
-defineOptions({ name: 'CreateGroupModal' });
-
-// 消息
-const message = useMessage();
-
-// Props
-interface Props {
-  visible: boolean;
-  groupData?: FormGroupVo | null;
-}
+import {
+  NButton,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSpace,
+  NTreeSelect,
+  useMessage
+} from 'naive-ui';
+import type { FormItemRule, TreeOption } from 'naive-ui';
+import { getTreeData, saveFormGroup } from '@/service/api/formDesign/formGroup';
+import type { FormGroupTreeNode, FormGroupVo } from '@/service/api/formDesign/formGroup';
 
 const props = withDefaults(defineProps<Props>(), {
   visible: false,
@@ -102,14 +37,25 @@ const emit = defineEmits<{
   (e: 'success'): void;
 }>();
 
+defineOptions({ name: 'CreateGroupModal' });
+
+// 消息
+const message = useMessage();
+
+// Props
+interface Props {
+  visible: boolean;
+  groupData?: FormGroupVo | null;
+}
+
 // 弹窗显示状态
 const visible = computed({
   get: () => props.visible,
-  set: (val) => emit('update:visible', val)
+  set: val => emit('update:visible', val)
 });
 
 // 是否编辑模式
-const isEdit = computed(() => !!props.groupData?.id);
+const isEdit = computed(() => Boolean(props.groupData?.id));
 
 // 表单引用
 const formRef = ref<any>(null);
@@ -130,9 +76,7 @@ const form = reactive<FormGroupVo>({
 
 // 表单验证规则
 const rules: Record<string, FormItemRule[]> = {
-  name: [
-    { required: true, message: '请输入分类名称', trigger: ['blur', 'input'] }
-  ],
+  name: [{ required: true, message: '请输入分类名称', trigger: ['blur', 'input'] }],
   sortNo: [
     { required: true, type: 'number', message: '请输入排序号', trigger: ['blur', 'change'] },
     { type: 'number', min: 1, max: 99999, message: '排序号只能是1-99999之间的整数', trigger: ['blur', 'change'] }
@@ -164,9 +108,7 @@ function convertToTreeOptions(data: FormGroupTreeNode[]): TreeOption[] {
   return data.map(item => ({
     key: String(item.id),
     label: item.groupName || item.name || '',
-    children: item.children && item.children.length > 0
-      ? convertToTreeOptions(item.children)
-      : undefined
+    children: item.children && item.children.length > 0 ? convertToTreeOptions(item.children) : undefined
   }));
 }
 
@@ -217,7 +159,7 @@ function resetForm() {
 // 监听编辑数据
 watch(
   () => props.groupData,
-  (newVal) => {
+  newVal => {
     if (newVal) {
       form.id = newVal.id;
       form.name = newVal.name || '';
@@ -237,13 +179,65 @@ watch(
 // 监听弹窗打开
 watch(
   () => props.visible,
-  (newVal) => {
+  newVal => {
     if (newVal) {
       loadTreeData();
     }
   }
 );
 </script>
+
+<template>
+  <NModal
+    v-model:show="visible"
+    preset="card"
+    :title="isEdit ? '编辑表单分类' : '新建表单分类'"
+    style="width: 600px"
+    :bordered="false"
+  >
+    <NForm ref="formRef" :model="form" :rules="rules" label-placement="top" require-mark-placement="right-hanging">
+      <!-- 上级分类 -->
+      <NFormItem label="上级分类" path="parentId">
+        <NTreeSelect
+          v-model:value="form.parentId"
+          :options="treeData"
+          placeholder="选择上级分类"
+          clearable
+          show-path
+          :render-label="renderTreeLabel"
+          virtual-scroll
+        />
+      </NFormItem>
+
+      <!-- 分类名称 -->
+      <NFormItem label="分类名称" path="name">
+        <NInput v-model:value="form.name" placeholder="请输入分类名称" @keyup.enter="handleSubmit" />
+      </NFormItem>
+
+      <!-- 排序号 -->
+      <NFormItem label="排序号" path="sortNo">
+        <NInputNumber
+          v-model:value="form.sortNo"
+          placeholder="请输入排序号"
+          :min="1"
+          :max="99999"
+          :precision="0"
+          style="width: 100%"
+        />
+        <template #feedback>
+          <span style="color: #999; font-size: 12px">排序号只能输入整数，用于分类排序</span>
+        </template>
+      </NFormItem>
+    </NForm>
+
+    <template #footer>
+      <NSpace justify="end">
+        <NButton @click="handleClose">取消</NButton>
+        <NButton type="primary" :loading="submitLoading" @click="handleSubmit">保存</NButton>
+      </NSpace>
+    </template>
+  </NModal>
+</template>
 
 <style scoped>
 /* 暂无特定样式 */

@@ -44,9 +44,7 @@ export function actionTypeList(actions: readonly EventAction[]): string[] {
 /**
  * 追加一条日志。返回序号。满则丢最早。
  */
-export function pushEventLog(
-  partial: Omit<EventLogEntry, 'seq'>
-): number {
+export function pushEventLog(partial: Omit<EventLogEntry, 'seq'>): number {
   seqCursor += 1;
   const entry: EventLogEntry = { seq: seqCursor, ...partial };
   buffer.push(entry);

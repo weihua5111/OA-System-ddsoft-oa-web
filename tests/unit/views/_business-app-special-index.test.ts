@@ -2,20 +2,72 @@
  * 专题管理测试
  * @description 专题管理首页测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { defineComponent, h } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => {
-  const NCard = defineComponent({ name: 'NCard', props: ['title', 'bordered'], setup(p, { slots }) { return () => h('div', { class: 'n-card' }); } });
-  const NDataTable = defineComponent({ name: 'NDataTable', props: ['columns', 'data', 'pagination', 'row-key'], setup() { return () => h('table', { class: 'n-data-table' }); } });
-  const NButton = defineComponent({ name: 'NButton', props: ['type', 'size'], setup(p, { slots }) { return () => h('button', { class: 'n-button' }, slots.default?.()); } });
-  const NInput = defineComponent({ name: 'NInput', props: ['value', 'placeholder'], setup() { return () => h('input', { class: 'n-input' }); } });
-  const NSpace = defineComponent({ name: 'NSpace', setup(p, { slots }) { return () => h('div', { class: 'n-space' }); } });
-  const NTag = defineComponent({ name: 'NTag', props: ['type'], setup(p) { return () => h('span', { class: 'n-tag' }); } });
-  const NPopconfirm = defineComponent({ name: 'NPopconfirm', setup(p, { slots }) { return () => h('div', { class: 'n-popconfirm' }); } });
-  const NModal = defineComponent({ name: 'NModal', props: ['show', 'title'], setup(p, { slots }) { return () => h('div', { class: 'n-modal' }); } });
-  const NSelect = defineComponent({ name: 'NSelect', props: ['options', 'value'], setup() { return () => h('select', { class: 'n-select' }); } });
+  const NCard = defineComponent({
+    name: 'NCard',
+    props: ['title', 'bordered'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-card' });
+    }
+  });
+  const NDataTable = defineComponent({
+    name: 'NDataTable',
+    props: ['columns', 'data', 'pagination', 'row-key'],
+    setup() {
+      return () => h('table', { class: 'n-data-table' });
+    }
+  });
+  const NButton = defineComponent({
+    name: 'NButton',
+    props: ['type', 'size'],
+    setup(p, { slots }) {
+      return () => h('button', { class: 'n-button' }, slots.default?.());
+    }
+  });
+  const NInput = defineComponent({
+    name: 'NInput',
+    props: ['value', 'placeholder'],
+    setup() {
+      return () => h('input', { class: 'n-input' });
+    }
+  });
+  const NSpace = defineComponent({
+    name: 'NSpace',
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-space' });
+    }
+  });
+  const NTag = defineComponent({
+    name: 'NTag',
+    props: ['type'],
+    setup(p) {
+      return () => h('span', { class: 'n-tag' });
+    }
+  });
+  const NPopconfirm = defineComponent({
+    name: 'NPopconfirm',
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-popconfirm' });
+    }
+  });
+  const NModal = defineComponent({
+    name: 'NModal',
+    props: ['show', 'title'],
+    setup(p, { slots }) {
+      return () => h('div', { class: 'n-modal' });
+    }
+  });
+  const NSelect = defineComponent({
+    name: 'NSelect',
+    props: ['options', 'value'],
+    setup() {
+      return () => h('select', { class: 'n-select' });
+    }
+  });
   const useMessage = () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() });
   return { NCard, NDataTable, NButton, NInput, NSpace, NTag, NPopconfirm, NModal, NSelect, useMessage };
 });
@@ -24,7 +76,7 @@ vi.mock('@vicons/ionicons5', () => ({
   AddOutline: defineComponent({ name: 'AddOutline', setup: () => () => h('span') }),
   CreateOutline: defineComponent({ name: 'CreateOutline', setup: () => () => h('span') }),
   TrashOutline: defineComponent({ name: 'TrashOutline', setup: () => () => h('span') }),
-  EyeOutline: defineComponent({ name: 'EyeOutline', setup: () => () => h('span') }),
+  EyeOutline: defineComponent({ name: 'EyeOutline', setup: () => () => h('span') })
 }));
 
 vi.mock('@/service/api/app-special', () => ({
@@ -32,7 +84,7 @@ vi.mock('@/service/api/app-special', () => ({
   createSpecial: vi.fn().mockResolvedValue({ code: 200 }),
   updateSpecial: vi.fn().mockResolvedValue({ code: 200 }),
   deleteSpecial: vi.fn().mockResolvedValue({ code: 200 }),
-  getSpecialDetail: vi.fn().mockResolvedValue({ data: {} }),
+  getSpecialDetail: vi.fn().mockResolvedValue({ data: {} })
 }));
 
 vi.mock('@/hooks/business/auth', () => ({ useAuth: () => ({ hasAuth: () => true }) }));
@@ -99,7 +151,7 @@ describe('专题管理测试', () => {
     const specials = [
       { id: 1, name: '专题A', sort: 3 },
       { id: 2, name: '专题B', sort: 1 },
-      { id: 3, name: '专题C', sort: 2 },
+      { id: 3, name: '专题C', sort: 2 }
     ];
     const sorted = [...specials].sort((a, b) => a.sort - b.sort);
     expect(sorted[0].name).toBe('专题B');

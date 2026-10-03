@@ -1,12 +1,8 @@
-/**
- * 后台页面
- * 用于展示第三方后台页面
- */
+/** * 后台页面 * 用于展示第三方后台页面 */
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { NSpin, useMessage } from 'naive-ui';
-
 import { fetchGetBackendPage } from '@/service/api/resourcesPanel';
 
 defineOptions({ name: 'BackendPage' });

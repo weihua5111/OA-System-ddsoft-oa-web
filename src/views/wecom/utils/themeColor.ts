@@ -31,17 +31,13 @@ export const themeColorVar = 'rgb(var(--primary-color))';
  */
 export const themeColorMix = {
   /** 92% 主题色 + 8% 白色 → 浅化底(hover 高亮条/标签背景) */
-  tint: (whitePct = 92) =>
-    `color-mix(in srgb, rgb(var(--primary-color)) ${whitePct}%, var(--mix-base))`,
+  tint: (whitePct = 92) => `color-mix(in srgb, rgb(var(--primary-color)) ${whitePct}%, var(--mix-base))`,
   /** 60% 主题色 + 40% 黑色 → 加深(暗文字/暗边框) */
-  shade: (blackPct = 60) =>
-    `color-mix(in srgb, rgb(var(--primary-color)) ${100 - blackPct}%, black)`,
+  shade: (blackPct = 60) => `color-mix(in srgb, rgb(var(--primary-color)) ${100 - blackPct}%, black)`,
   /** 主题色 + 透明 → 任意 alpha */
-  alpha: (a: number) =>
-    `color-mix(in srgb, rgb(var(--primary-color)) ${Math.round(a * 100)}%, transparent)`,
+  alpha: (a: number) => `color-mix(in srgb, rgb(var(--primary-color)) ${Math.round(a * 100)}%, transparent)`,
   /** 主题色 + 白色 → 任意混合(更精细的浅化) */
-  blend: (whitePct: number) =>
-    `color-mix(in srgb, rgb(var(--primary-color)) ${100 - whitePct}%, var(--mix-base))`,
+  blend: (whitePct: number) => `color-mix(in srgb, rgb(var(--primary-color)) ${100 - whitePct}%, var(--mix-base))`
 };
 
 /**

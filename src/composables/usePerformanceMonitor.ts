@@ -1,4 +1,4 @@
-﻿/**
+/**
  * usePerformanceMonitor - RUM 真实用户性能监控
  *
  * 基于前端性能优化规范 v2.0.0 (1.3 节)
@@ -34,7 +34,7 @@ const DEFAULT_THRESHOLDS: PerformanceThresholds = {
   cls: { good: 0.1, needsImprovement: 0.25 },
   fcp: { good: 1800, needsImprovement: 3000 },
   ttfb: { good: 800, needsImprovement: 1500 },
-  longTask: { threshold: 50 },
+  longTask: { threshold: 50 }
 };
 
 /** 性能上报载荷 */
@@ -84,7 +84,7 @@ export interface UsePerformanceMonitorOptions {
   debug?: boolean;
   /** 指标收集完成回调 */
   onReport?: (payload: ReportPayload) => void;
-};
+}
 
 /** 设备信息 */
 interface DeviceInfo {
@@ -134,12 +134,12 @@ function generateId(): string {
 
 /** 获取 PerformanceEntry 数据 */
 function getEntryData(entries: PerformanceEntry[]): PerformanceEntryData[] {
-  return entries.map((entry) => ({
+  return entries.map(entry => ({
     name: entry.name,
     entryType: entry.entryType,
     startTime: entry.startTime,
     duration: entry.duration,
-    ...(entry as PerformanceEntry & Record<string, unknown>),
+    ...(entry as PerformanceEntry & Record<string, unknown>)
   }));
 }
 
@@ -159,13 +159,7 @@ function getEntryData(entries: PerformanceEntry[]): PerformanceEntryData[] {
  * ```
  */
 export function usePerformanceMonitor(options: UsePerformanceMonitorOptions = {}) {
-  const {
-    thresholds = DEFAULT_THRESHOLDS,
-    endpoint,
-    enableLongTask = true,
-    debug = false,
-    onReport,
-  } = options;
+  const { thresholds = DEFAULT_THRESHOLDS, endpoint, enableLongTask = true, debug = false, onReport } = options;
 
   /** 已收集的指标 */
   const metrics = ref<ReportPayload[]>([]);
@@ -188,7 +182,7 @@ export function usePerformanceMonitor(options: UsePerformanceMonitorOptions = {}
       url: payload.url ?? window.location.href,
       deviceType: payload.deviceType ?? getDeviceType(),
       networkType: payload.networkType ?? getNetworkType(),
-      timestamp: payload.timestamp ?? Date.now(),
+      timestamp: payload.timestamp ?? Date.now()
     };
 
     metrics.value.push(enrichedPayload);
@@ -218,7 +212,7 @@ export function usePerformanceMonitor(options: UsePerformanceMonitorOptions = {}
       return;
     }
 
-    const observer = new PerformanceObserver((list) => {
+    const observer = new PerformanceObserver(list => {
       callback(list.getEntries());
     });
 
@@ -234,8 +228,8 @@ export function usePerformanceMonitor(options: UsePerformanceMonitorOptions = {}
    * 监控 FCP (First Contentful Paint)
    */
   function monitorFCP(): void {
-    observePerformanceEntry('paint', (entries) => {
-      const fcpEntry = entries.find((e) => e.name === 'first-contentful-paint');
+    observePerformanceEntry('paint', entries => {
+      const fcpEntry = entries.find(e => e.name === 'first-contentful-paint');
       if (fcpEntry) {
         const rating = getRating('fcp', fcpEntry.startTime, thresholds);
         sendToAnalytics({
@@ -244,7 +238,7 @@ export function usePerformanceMonitor(options: UsePerformanceMonitorOptions = {}
           rating,
           delta: fcpEntry.startTime,
           id: generateId(),
-          entries: [fcpEntry],
+          entries: [fcpEntry]
         });
       }
     });
@@ -254,7 +248,7 @@ export function usePerformanceMonitor(options: UsePerformanceMonitorOptions = {}
    * 监控 TTFB (Time to First Byte)
    */
   function monitorTTFB(): void {
-    observePerformanceEntry('navigation', (entries) => {
+    observePerformanceEntry('navigation', entries => {
       const navEntry = entries[0] as PerformanceNavigationTiming;
       if (navEntry) {
         const ttfb = navEntry.responseStart - navEntry.requestStart;
@@ -265,7 +259,7 @@ export function usePerformanceMonitor(options: UsePerformanceMonitorOptions = {}
           rating,
           delta: ttfb,
           id: generateId(),
-          entries: [navEntry],
+          entries: [navEntry]
         });
       }
     });
@@ -275,7 +269,7 @@ export function usePerformanceMonitor(options: UsePerformanceMonitorOptions = {}
    * 监控 LCP (Largest Contentful Paint)
    */
   function monitorLCP(): void {
-    observePerformanceEntry('largest-contentful-paint', (entries) => {
+    observePerformanceEntry('largest-contentful-paint', entries => {
       const lastEntry = entries[entries.length - 1] as PerformanceLargestContentfulPaint;
       if (lastEntry) {
         const rating = getRating('lcp', lastEntry.startTime, thresholds);
@@ -285,7 +279,7 @@ export function usePerformanceMonitor(options: UsePerformanceMonitorOptions = {}
           rating,
           delta: lastEntry.startTime,
           id: generateId(),
-          entries: [lastEntry],
+          entries: [lastEntry]
         });
       }
     });
@@ -298,8 +292,8 @@ export function usePerformanceMonitor(options: UsePerformanceMonitorOptions = {}
     let cumulativeLayoutShift = 0;
     let lastEntry: PerformanceEntry | null = null;
 
-    observePerformanceEntry('layout-shift', (entries) => {
-      entries.forEach((entry) => {
+    observePerformanceEntry('layout-shift', entries => {
+      entries.forEach(entry => {
         const layoutShift = entry as PerformanceLayoutShift;
         if (!layoutShift.hadRecentInput) {
           cumulativeLayoutShift += layoutShift.value;
@@ -315,7 +309,7 @@ export function usePerformanceMonitor(options: UsePerformanceMonitorOptions = {}
           rating,
           delta: Math.round(cumulativeLayoutShift * 1000) / 1000,
           id: generateId(),
-          entries: entries,
+          entries
         });
       }
     });
@@ -325,7 +319,7 @@ export function usePerformanceMonitor(options: UsePerformanceMonitorOptions = {}
    * 监控 FID (First Input Delay)
    */
   function monitorFID(): void {
-    observePerformanceEntry('first-input', (entries) => {
+    observePerformanceEntry('first-input', entries => {
       const firstInputEntry = entries[0] as PerformanceEventTiming;
       if (firstInputEntry) {
         const fid = firstInputEntry.processingStart - firstInputEntry.startTime;
@@ -336,7 +330,7 @@ export function usePerformanceMonitor(options: UsePerformanceMonitorOptions = {}
           rating,
           delta: fid,
           id: generateId(),
-          entries: [firstInputEntry],
+          entries: [firstInputEntry]
         });
       }
     });
@@ -350,8 +344,8 @@ export function usePerformanceMonitor(options: UsePerformanceMonitorOptions = {}
 
     let maxINP = 0;
 
-    observePerformanceEntry('event', (entries) => {
-      entries.forEach((entry) => {
+    observePerformanceEntry('event', entries => {
+      entries.forEach(entry => {
         const eventEntry = entry as PerformanceEventTiming;
         if (eventEntry.entryType === 'event') {
           const inp = eventEntry.processingStart + eventEntry.duration - eventEntry.startTime;
@@ -373,7 +367,7 @@ export function usePerformanceMonitor(options: UsePerformanceMonitorOptions = {}
             rating,
             delta: maxINP,
             id: generateId(),
-            entries: [],
+            entries: []
           });
         }
       });
@@ -386,8 +380,8 @@ export function usePerformanceMonitor(options: UsePerformanceMonitorOptions = {}
   function monitorLongTask(): void {
     if (typeof PerformanceObserver === 'undefined') return;
 
-    const longTaskObserver = new PerformanceObserver((list) => {
-      list.getEntries().forEach((entry) => {
+    const longTaskObserver = new PerformanceObserver(list => {
+      list.getEntries().forEach(entry => {
         if (entry.duration > thresholds.longTask.threshold) {
           if (debug) {
             console.warn(`[RUM] Long Task detected: ${entry.duration.toFixed(2)}ms`, entry);
@@ -398,7 +392,7 @@ export function usePerformanceMonitor(options: UsePerformanceMonitorOptions = {}
             rating: entry.duration > thresholds.longTask.threshold * 2 ? 'poor' : 'needs-improvement',
             delta: entry.duration,
             id: generateId(),
-            entries: [entry],
+            entries: [entry]
           });
         }
       });
@@ -416,8 +410,8 @@ export function usePerformanceMonitor(options: UsePerformanceMonitorOptions = {}
    * 监控资源加载性能
    */
   function monitorResourceTiming(): void {
-    observePerformanceEntry('resource', (entries) => {
-      entries.forEach((entry) => {
+    observePerformanceEntry('resource', entries => {
+      entries.forEach(entry => {
         const resourceEntry = entry as PerformanceResourceTiming;
         const duration = resourceEntry.responseEnd - resourceEntry.startTime;
         const size = resourceEntry.transferSize ?? 0;
@@ -428,7 +422,7 @@ export function usePerformanceMonitor(options: UsePerformanceMonitorOptions = {}
           rating: duration > 3000 ? 'poor' : duration > 1500 ? 'needs-improvement' : 'good',
           delta: duration,
           id: generateId(),
-          entries: [resourceEntry],
+          entries: [resourceEntry]
         });
 
         // 大资源文件单独上报
@@ -439,7 +433,7 @@ export function usePerformanceMonitor(options: UsePerformanceMonitorOptions = {}
             rating: 'needs-improvement',
             delta: size,
             id: generateId(),
-            entries: [resourceEntry],
+            entries: [resourceEntry]
           });
         }
       });
@@ -466,7 +460,7 @@ export function usePerformanceMonitor(options: UsePerformanceMonitorOptions = {}
    * 停止所有监控并清理资源
    */
   function stop(): void {
-    observers.forEach((observer) => {
+    observers.forEach(observer => {
       observer.disconnect();
     });
     observers.length = 0;
@@ -478,7 +472,7 @@ export function usePerformanceMonitor(options: UsePerformanceMonitorOptions = {}
    */
   function getSummary(): Record<string, ReportPayload> {
     const summary: Record<string, ReportPayload> = {};
-    metrics.value.forEach((metric) => {
+    metrics.value.forEach(metric => {
       if (!summary[metric.name] || metric.value > summary[metric.name].value) {
         summary[metric.name] = metric;
       }
@@ -510,6 +504,6 @@ export function usePerformanceMonitor(options: UsePerformanceMonitorOptions = {}
     /** 获取指标汇总 */
     getSummary,
     /** 手动上报指标 */
-    sendToAnalytics,
+    sendToAnalytics
   };
 }

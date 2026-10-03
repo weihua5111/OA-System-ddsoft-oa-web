@@ -1,10 +1,10 @@
-﻿/**
+/**
  * 指标管理 API
  * @author chenweihua
  * @description 指标管理图表相关接口
  */
-import type { FormDesign } from './onlineform/types';
 import { request } from '@/service/request';
+import type { FormDesign } from './onlineform/types';
 
 /** 指标项 */
 export interface IndicatorItem {
@@ -255,11 +255,7 @@ export function toggleIndicatorFollow(id: number) {
 /**
  * 获取指标汇总数据
  */
-export function fetchIndicatorOverview(params?: {
-  formGroupId?: string;
-  warningStatus?: number;
-  type?: number;
-}) {
+export function fetchIndicatorOverview(params?: { formGroupId?: string; warningStatus?: number; type?: number }) {
   return request<{ data: IndicatorOverview }>({
     url: '/formDataReport/indicator/overview',
     method: 'get',
@@ -287,11 +283,7 @@ export function fetchIndicatorReport(params: {
 /**
  * 获取预警历史
  */
-export function fetchWarningHistory(params: {
-  formId: number;
-  pageNo?: number;
-  pageSize?: number;
-}) {
+export function fetchWarningHistory(params: { formId: number; pageNo?: number; pageSize?: number }) {
   return request<{ data: { list: WarningHistory[]; totalCount: number } }>({
     url: '/formDataReport/indicator/warningHistory',
     method: 'get',

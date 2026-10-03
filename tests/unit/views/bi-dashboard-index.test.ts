@@ -4,17 +4,17 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/bi', () => ({
   fetchDashboardData: vi.fn(),
-  fetchChartData: vi.fn(),
+  fetchChartData: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/bi/dashboard', name: 'bidashboard', component: { template: '<div>Dashboard</div>' } },
+  { path: '/bi/dashboard', name: 'bidashboard', component: { template: '<div>Dashboard</div>' } }
 ];
 
 const mockDashboardData = {
@@ -23,14 +23,14 @@ const mockDashboardData = {
     salesData: [
       { month: '1月', value: 10000 },
       { month: '2月', value: 15000 },
-      { month: '3月', value: 12000 },
+      { month: '3月', value: 12000 }
     ],
     pieData: [
       { name: '产品A', value: 30 },
       { name: '产品B', value: 40 },
-      { name: '产品C', value: 30 },
-    ],
-  },
+      { name: '产品C', value: 30 }
+    ]
+  }
 };
 
 describe('BI Dashboard - 页面加载测试', () => {
@@ -54,7 +54,7 @@ describe('BI Dashboard - 页面加载测试', () => {
     const { fetchDashboardData } = await import('@/service/api/bi');
     (fetchDashboardData as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: null,
+      data: null
     });
 
     const result = await fetchDashboardData({});
@@ -67,7 +67,7 @@ describe('BI Dashboard - 图表数据测试', () => {
     const { fetchChartData } = await import('@/service/api/bi');
     (fetchChartData as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { labels: ['1月', '2月'], values: [100, 200] },
+      data: { labels: ['1月', '2月'], values: [100, 200] }
     });
 
     const result = await fetchChartData('sales');
@@ -91,11 +91,7 @@ describe('BI Dashboard - 状态管理测试', () => {
 
 describe('BI Dashboard - 数据计算测试', () => {
   it('应正确计算销售总额', () => {
-    const salesData = [
-      { value: 10000 },
-      { value: 15000 },
-      { value: 12000 },
-    ];
+    const salesData = [{ value: 10000 }, { value: 15000 }, { value: 12000 }];
     const total = salesData.reduce((sum, d) => sum + d.value, 0);
     expect(total).toBe(37000);
   });

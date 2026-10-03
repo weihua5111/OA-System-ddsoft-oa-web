@@ -1,132 +1,7 @@
-<template>
-  <div class="level-container">
-    <NCard :bordered="false">
-      <NSpace vertical :size="16">
-        <div v-for="(item, index) in levelList" :key="index" class="level-row">
-          <NGrid :cols="2" :x-gap="24">
-            <NGi>
-              <NFormItem label="选择用户">
-                <div class="user-list">
-                  <div
-                    v-for="user in item.userList"
-                    :key="user.id"
-                    class="user-item"
-                  >
-                    <NAvatar
-                      :src="getAvatarUrl(user.photo)"
-                      :fallback-src="defaultAvatar"
-                      round
-                      :size="48"
-                    />
-                    <span class="user-name">{{ user.name }}</span>
-                    <NButton
-                      quaternary
-                      circle
-                      size="small"
-                      @click="handleRemoveUser(index, user)"
-                     :aria-label="$t('common.ariaLabel.close')">
-                      <template #icon>
-                        <Icon icon="ion:-close" aria-hidden="true" />
-                      </template>
-                    </NButton>
-                  </div>
-                  <NButton
-                    quaternary
-                    dashed
-                    @click="handleAddUser('user', index)"
-                   :aria-label="$t('common.ariaLabel.add')">
-                    <template #icon>
-                      <Icon icon="ion:-add" aria-hidden="true" />
-                    </template>
-                    添加用户
-                  </NButton>
-                </div>
-              </NFormItem>
-              <NFormItem label="选择下级用户">
-                <div class="user-list">
-                  <div
-                    v-for="user in item.children"
-                    :key="user.id"
-                    class="user-item"
-                  >
-                    <NAvatar
-                      :src="getAvatarUrl(user.photo)"
-                      :fallback-src="defaultAvatar"
-                      round
-                      :size="48"
-                    />
-                    <span class="user-name">{{ user.name }}</span>
-                    <NButton
-                      quaternary
-                      circle
-                      size="small"
-                      @click="handleRemoveChild(index, user)"
-                     :aria-label="$t('common.ariaLabel.close')">
-                      <template #icon>
-                        <Icon icon="ion:-close" aria-hidden="true" />
-                      </template>
-                    </NButton>
-                  </div>
-                  <NButton
-                    quaternary
-                    dashed
-                    @click="handleAddUser('child', index)"
-                   :aria-label="$t('common.ariaLabel.add')">
-                    <template #icon>
-                      <Icon icon="ion:-add" aria-hidden="true" />
-                    </template>
-                    添加下级
-                  </NButton>
-                </div>
-              </NFormItem>
-            </NGi>
-            <NGi>
-              <NSpace vertical align="end" style="height: 100%">
-                <NButton @click="handleCopyRow(index)" quaternary>
-                  <template #icon>
-                    <NIcon aria-hidden="true"><CopyOutline /></NIcon>
-                  </template>
-                  复制
-                </NButton>
-                <NButton
-                  v-if="levelList.length > 1"
-                  type="error"
-                  @click="handleDeleteRow(index)"
-                  quaternary
-                >
-                  <template #icon>
-                    <NIcon aria-hidden="true"><TrashOutline /></NIcon>
-                  </template>
-                  删除
-                </NButton>
-                <NButton type="primary" @click="handleSubmit(index)">
-                  提交
-                </NButton>
-              </NSpace>
-            </NGi>
-          </NGrid>
-        </div>
-      </NSpace>
-    </NCard>
-
-    <!-- 用户选择器 -->
-    <UserSelectorModal
-      v-model:show="userSelectorVisible"
-      :limit="currentLimit"
-      @confirm="handleUserSelected"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import { NCard, NFormItem, NForm, NGrid, NGi, NButton, NSpace, NAvatar, NIcon, useMessage } from 'naive-ui';
-
-import {
-  CopyOutline,
-  TrashOutline
-} from '@vicons/ionicons5';;;
-
+import { onMounted, ref } from 'vue';
+import { NAvatar, NButton, NCard, NForm, NFormItem, NGi, NGrid, NIcon, NSpace, useMessage } from 'naive-ui';
+import { CopyOutline, TrashOutline } from '@vicons/ionicons5';
 import UserSelectorModal from './UserSelectorModal.vue';
 defineOptions({ name: 'LowerLevel' });
 
@@ -254,6 +129,101 @@ onMounted(() => {
   loadLevelData();
 });
 </script>
+
+<template>
+  <div class="level-container">
+    <NCard :bordered="false">
+      <NSpace vertical :size="16">
+        <div v-for="(item, index) in levelList" :key="index" class="level-row">
+          <NGrid :cols="2" :x-gap="24">
+            <NGi>
+              <NFormItem label="选择用户">
+                <div class="user-list">
+                  <div v-for="user in item.userList" :key="user.id" class="user-item">
+                    <NAvatar :src="getAvatarUrl(user.photo)" :fallback-src="defaultAvatar" round :size="48" />
+                    <span class="user-name">{{ user.name }}</span>
+                    <NButton
+                      quaternary
+                      circle
+                      size="small"
+                      :aria-label="$t('common.ariaLabel.close')"
+                      @click="handleRemoveUser(index, user)"
+                    >
+                      <template #icon>
+                        <Icon icon="ion:-close" aria-hidden="true" />
+                      </template>
+                    </NButton>
+                  </div>
+                  <NButton
+                    quaternary
+                    dashed
+                    :aria-label="$t('common.ariaLabel.add')"
+                    @click="handleAddUser('user', index)"
+                  >
+                    <template #icon>
+                      <Icon icon="ion:-add" aria-hidden="true" />
+                    </template>
+                    添加用户
+                  </NButton>
+                </div>
+              </NFormItem>
+              <NFormItem label="选择下级用户">
+                <div class="user-list">
+                  <div v-for="user in item.children" :key="user.id" class="user-item">
+                    <NAvatar :src="getAvatarUrl(user.photo)" :fallback-src="defaultAvatar" round :size="48" />
+                    <span class="user-name">{{ user.name }}</span>
+                    <NButton
+                      quaternary
+                      circle
+                      size="small"
+                      :aria-label="$t('common.ariaLabel.close')"
+                      @click="handleRemoveChild(index, user)"
+                    >
+                      <template #icon>
+                        <Icon icon="ion:-close" aria-hidden="true" />
+                      </template>
+                    </NButton>
+                  </div>
+                  <NButton
+                    quaternary
+                    dashed
+                    :aria-label="$t('common.ariaLabel.add')"
+                    @click="handleAddUser('child', index)"
+                  >
+                    <template #icon>
+                      <Icon icon="ion:-add" aria-hidden="true" />
+                    </template>
+                    添加下级
+                  </NButton>
+                </div>
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NSpace vertical align="end" style="height: 100%">
+                <NButton quaternary @click="handleCopyRow(index)">
+                  <template #icon>
+                    <NIcon aria-hidden="true"><CopyOutline /></NIcon>
+                  </template>
+                  复制
+                </NButton>
+                <NButton v-if="levelList.length > 1" type="error" quaternary @click="handleDeleteRow(index)">
+                  <template #icon>
+                    <NIcon aria-hidden="true"><TrashOutline /></NIcon>
+                  </template>
+                  删除
+                </NButton>
+                <NButton type="primary" @click="handleSubmit(index)">提交</NButton>
+              </NSpace>
+            </NGi>
+          </NGrid>
+        </div>
+      </NSpace>
+    </NCard>
+
+    <!-- 用户选择器 -->
+    <UserSelectorModal v-model:show="userSelectorVisible" :limit="currentLimit" @confirm="handleUserSelected" />
+  </div>
+</template>
 
 <style scoped lang="scss">
 .level-container {

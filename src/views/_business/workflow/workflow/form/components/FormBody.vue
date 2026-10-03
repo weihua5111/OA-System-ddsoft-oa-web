@@ -9,29 +9,46 @@
  * - 原 DynamicForm.vue 已彻底移除（简化版 naive-ui 组件，与设计器渲染差异大）
  */
 import { computed, defineOptions, markRaw, ref, toRaw, watch } from 'vue';
-import { NCard, NButton, NSpace, NTag, NEmpty, NDivider, NInput, NSelect, NCheckbox, NCheckboxGroup, NRadioGroup, NRadio, NRate, NUpload, NAvatar, NIcon, NTooltip, NPopover, NTabs, NTabPane, NConfigProvider, useMessage } from 'naive-ui';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NConfigProvider,
+  NDivider,
+  NEmpty,
+  NIcon,
+  NInput,
+  NPopover,
+  NRadio,
+  NRadioGroup,
+  NRate,
+  NSelect,
+  NSpace,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTooltip,
+  NUpload,
+  useMessage
+} from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
-
-
 import { Icon } from '@iconify/vue';
 import type {
-  FlowProfile,
-  FlowStep,
-  FlowOpinionItem,
   FlowAttachmentItem,
-  FlowRelatedDataItem
+  FlowOpinionItem,
+  FlowProfile,
+  FlowRelatedDataItem,
+  FlowStep
 } from '@/service/api/workflow/types';
-import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 import { fetchLoadFormData } from '@/service/api/workflow';
 // FormCreateRenderer 用 form-create 运行时渲染，与设计器预览页 100% 一致
-import FormCreateRenderer from './FormCreateRenderer.vue';
 import { getAuthorization } from '@/service/request/shared';
 import { useAuthStore } from '@/store/modules/auth';
 import { getLoginUser } from '@/utils/sso';
-
-defineOptions({ name: 'WorkflowFormBody' });
-
-const message = useMessage();
+import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
+import FormCreateRenderer from './FormCreateRenderer.vue';
 
 const props = defineProps<{
   profile: FlowProfile | null;
@@ -124,6 +141,10 @@ const emit = defineEmits<{
   'diag-load': [payload: { req: Record<string, any>; res: Record<string, any> }];
 }>();
 
+defineOptions({ name: 'WorkflowFormBody' });
+
+const message = useMessage();
+
 const FALLBACK_AVATAR = '/image/touxiang.svg';
 const formhost = '/api';
 
@@ -136,7 +157,7 @@ function onAvatarError(e: Event) {
 function avatarSrc(path?: string): string {
   if (!path) return FALLBACK_AVATAR;
   if (path.startsWith('http') || path.startsWith('/image/')) return path;
-  return `${formhost}${path.startsWith('/') ? path : '/' + path}`;
+  return `${formhost}${path.startsWith('/') ? path : `/${path}`}`;
 }
 
 // 20260721-修复：所有 props.list 类型字段在访问 .length 前用 ?? [] 兜底，
@@ -181,7 +202,7 @@ const showOpinionEditSection = computed(() => {
   // 20260802-修复：后端实际返回 'finish' 而不是 'completed'，用 finish 判定已办更准确。
   const stepStatus = props.currentStep?.status as string | undefined;
   if (stepStatus === 'finish' || stepStatus === 'completed') {
-    return !!props.allowBackupOpinion;
+    return Boolean(props.allowBackupOpinion);
   }
   if (stepStatus && stepStatus !== 'process' && stepStatus !== 'current') {
     return false;
@@ -337,7 +358,7 @@ async function handleUpload(options: UploadCustomRequestOptions) {
     // 静默忽略，不影响上传
   }
 
-  xhr.upload.onprogress = (e) => {
+  xhr.upload.onprogress = e => {
     if (e.lengthComputable) {
       onProgress?.({ percent: Math.round((e.loaded / e.total) * 100) });
     }
@@ -457,7 +478,7 @@ const activeFormKey = ref<string>('');
 // 20260721-修复：watch 源用可选链 ?? []，避免 formList 计算抛错时 watcher 自身崩。
 watch(
   () => formList.value ?? [],
-  (list) => {
+  list => {
     if (!list || list.length === 0) {
       activeFormKey.value = '';
       return;
@@ -524,9 +545,7 @@ async function loadBizFormData(): Promise<void> {
     const lastUnderscore = cfg.formId.lastIndexOf('_');
     if (lastUnderscore > 0 && lastUnderscore < cfg.formId.length - 1) {
       realFormId = cfg.formId.substring(lastUnderscore + 1);
-      console.info(
-        `[FormBody] 共享快照 formId 反推: ${cfg.formId} → ${realFormId}`
-      );
+      console.info(`[FormBody] 共享快照 formId 反推: ${cfg.formId} → ${realFormId}`);
     }
   }
 
@@ -542,7 +561,7 @@ async function loadBizFormData(): Promise<void> {
   const fv = cfg.formVersion;
   let version: number | undefined;
   if (fv !== undefined && fv !== null && fv !== '') {
-    const n = parseInt(String(fv), 10);
+    const n = Number.parseInt(String(fv), 10);
     if (!Number.isNaN(n)) version = n;
   }
 
@@ -569,7 +588,7 @@ async function loadBizFormData(): Promise<void> {
 
       const res = await Promise.race([
         fetchLoadFormData({
-          formKey: 'fd_' + realFormId,
+          formKey: `fd_${realFormId}`,
           formVersion: version,
           instId,
           stepId
@@ -589,7 +608,7 @@ async function loadBizFormData(): Promise<void> {
         emit('diag-load', {
           req: {
             url: '/workflow/formdata/load',
-            formKey: 'fd_' + realFormId,
+            formKey: `fd_${realFormId}`,
             formVersion: version,
             instId,
             stepId: stepId ?? null,
@@ -665,25 +684,25 @@ const mergedFormData = ref<Record<string, any>>(markRaw({}) as Record<string, an
 let lastDraftSig = '';
 let lastBizSig = '';
 watch(
-    [draftFormData, bizFormData],
-    ([draft, biz]) => {
-        // draftFormData 变化且 bizFormData 已加载 → 跳过（biz 优先）
-        if (bizFormLoaded.value) {
-            // 真正变化才更新（biz 数据加载完成后）
-            const bizSig = String(biz && Object.keys(biz).sort().join(','));
-            if (bizSig === lastBizSig) return;  // 没变化，不更新 ref
-            lastBizSig = bizSig;
-        } else {
-            // biz 没加载时，draft 变化也要更新（如路由切换到新 draft）
-            const draftSig = String(draft && Object.keys(draft).sort().join(','));
-            if (draftSig === lastDraftSig) return;
-            lastDraftSig = draftSig;
-        }
-        // 合并 → markRaw + Object.freeze 双重防响应化
-        const merged = markRaw(Object.freeze({ ...draft, ...biz })) as Record<string, any>;
-        mergedFormData.value = merged;
-    },
-    { immediate: true, deep: false }  // shallow 比较即可，避免 deep 性能损耗
+  [draftFormData, bizFormData],
+  ([draft, biz]) => {
+    // draftFormData 变化且 bizFormData 已加载 → 跳过（biz 优先）
+    if (bizFormLoaded.value) {
+      // 真正变化才更新（biz 数据加载完成后）
+      const bizSig = String(biz && Object.keys(biz).sort().join(','));
+      if (bizSig === lastBizSig) return; // 没变化，不更新 ref
+      lastBizSig = bizSig;
+    } else {
+      // biz 没加载时，draft 变化也要更新（如路由切换到新 draft）
+      const draftSig = String(draft && Object.keys(draft).sort().join(','));
+      if (draftSig === lastDraftSig) return;
+      lastDraftSig = draftSig;
+    }
+    // 合并 → markRaw + Object.freeze 双重防响应化
+    const merged = markRaw(Object.freeze({ ...draft, ...biz })) as Record<string, any>;
+    mergedFormData.value = merged;
+  },
+  { immediate: true, deep: false } // shallow 比较即可，避免 deep 性能损耗
 );
 
 /**
@@ -715,9 +734,22 @@ function unwrapAny(v: any, depth = 0): any {
 
 /** Vue 内部特征字段，绝不会出现在用户表单数据里 —— 兜底过滤用 */
 const VUE_INTERNAL_KEYS_FOR_FORM = new Set([
-  'fn', 'setter', '_value', 'dep', 'deps', 'depsTail',
-  'flags', 'globalVersion', 'next', 'effect', 'sub', 'subs',
-  'prev', 'ssrDirty', 'allowRecurse', 'isSSR'
+  'fn',
+  'setter',
+  '_value',
+  'dep',
+  'deps',
+  'depsTail',
+  'flags',
+  'globalVersion',
+  'next',
+  'effect',
+  'sub',
+  'subs',
+  'prev',
+  'ssrDirty',
+  'allowRecurse',
+  'isSSR'
 ]);
 
 /**
@@ -803,25 +835,30 @@ defineExpose({
           </div>
           <NTabs v-model:value="activeFormKey" type="line" animated>
             <NTabPane
-              v-for="form in (formList ?? [])"
+              v-for="form in formList ?? []"
               :key="form.tabKey"
               :name="form.tabKey"
               :tab="form.formName || form.formId"
             >
-          <FormCreateRenderer
-            v-if="form.tabKey === activeFormKey && form.formId"
-            ref="formCreateRendererRef"
-            :form-id="String(form.formId).replace(/^fd_/, '').replace(/^share_.*?_/, '')"
-            :form-version="form.formVersion"
-            :rules="form.rules || (form.formConfig && (form.formConfig as any).rules)"
-            :options="form.options || (form.formConfig && (form.formConfig as any).options)"
-            :initial-values="bizFormData"
-            :read-only="readOnly || holdUpStatus === 1"
-          />
-          </NTabPane>
+              <FormCreateRenderer
+                v-if="form.tabKey === activeFormKey && form.formId"
+                ref="formCreateRendererRef"
+                :form-id="
+                  String(form.formId)
+                    .replace(/^fd_/, '')
+                    .replace(/^share_.*?_/, '')
+                "
+                :form-version="form.formVersion"
+                :rules="form.rules || (form.formConfig && (form.formConfig as any).rules)"
+                :options="form.options || (form.formConfig && (form.formConfig as any).options)"
+                :initial-values="bizFormData"
+                :read-only="readOnly || holdUpStatus === 1"
+              />
+            </NTabPane>
           </NTabs>
         </div>
-        <!-- 20260801-重构：单表单渲染
+        <!--
+ 20260801-重构：单表单渲染
              - formType=system → iframe（沙箱防 XSS）
              - 其他（custom）→ FormCreateRenderer（form-create 运行时，100% 对齐设计器预览）
         -->
@@ -839,7 +876,10 @@ defineExpose({
             @error="onSystemFormError"
           />
           <FormCreateRenderer
-            v-else-if="profile?.formConfig?.formId && (profile?.formConfig?.formType !== 'system' || !safeFormUrl(profile.formConfig.formUrl))"
+            v-else-if="
+              profile?.formConfig?.formId &&
+              (profile?.formConfig?.formType !== 'system' || !safeFormUrl(profile.formConfig.formUrl))
+            "
             ref="formCreateRendererRef"
             :form-id="String(profile.formConfig.formId).replace(/^fd_/, '')"
             :form-version="profile.formConfig.formVersion"
@@ -859,11 +899,7 @@ defineExpose({
         class="wf-blockss"
         :style="{ width: formWith > 0 ? `${formWith}px` : '100%', margin: formWith > 0 ? '0 auto' : '' }"
       >
-        <div
-          v-for="(sp, spIdx) in safeSplicingList"
-          :key="spIdx"
-          class="wf-splicing"
-        >
+        <div v-for="(sp, spIdx) in safeSplicingList" :key="spIdx" class="wf-splicing">
           <div class="wf-capt">
             <span style="padding-left: 6px">{{ sp.label || sp.tableName || '拼接数据' }}</span>
           </div>
@@ -872,7 +908,7 @@ defineExpose({
               <thead>
                 <tr>
                   <th
-                    v-for="col in (sp.columns || [])"
+                    v-for="col in sp.columns || []"
                     :key="col.field"
                     :style="{ width: (col.width || 120) + 'px', textAlign: col.align || 'left' }"
                   >
@@ -881,19 +917,13 @@ defineExpose({
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="(row, rIdx) in (sp.rows || [])" :key="rIdx">
-                  <td
-                    v-for="col in (sp.columns || [])"
-                    :key="col.field"
-                    :style="{ textAlign: col.align || 'left' }"
-                  >
+                <tr v-for="(row, rIdx) in sp.rows || []" :key="rIdx">
+                  <td v-for="col in sp.columns || []" :key="col.field" :style="{ textAlign: col.align || 'left' }">
                     {{ row[col.field] ?? '' }}
                   </td>
                 </tr>
                 <tr v-if="!sp.rows || sp.rows.length === 0">
-                  <td :colspan="(sp.columns || []).length || 1" class="wf-splicing-empty">
-                    暂无数据
-                  </td>
+                  <td :colspan="(sp.columns || []).length || 1" class="wf-splicing-empty">暂无数据</td>
                 </tr>
               </tbody>
             </table>
@@ -904,18 +934,29 @@ defineExpose({
 
     <!-- ============== 公共附件区 ============== -->
     <div
-      v-if="(showPublicAttFlag || safeAttachmentList.length > 0) && !(isReadOnlyState && safeAttachmentList.length === 0)"
+      v-if="
+        (showPublicAttFlag || safeAttachmentList.length > 0) && !(isReadOnlyState && safeAttachmentList.length === 0)
+      "
       class="wf-blockss"
-      :style="{ width: publicFileWith > 0 ? `${publicFileWith}px` : '100%', margin: publicFileWith > 0 ? '0 auto' : '' }"
+      :style="{
+        width: publicFileWith > 0 ? `${publicFileWith}px` : '100%',
+        margin: publicFileWith > 0 ? '0 auto' : ''
+      }"
     >
       <div class="wf-capt">
-        <!-- 20260803-美化 v4：标题"公共附件"加 white-space: nowrap 强制不换行；同时改为 inline-flex + line-height: 1
-             与 .wf-upload-link 保持一致的盒模型，确保 vertical-align 完全对齐（不再因 baseline 错位产生 4px top 偏差）。 -->
-        <span style="padding-left: 6px; white-space: nowrap; display: inline-flex; align-items: center; line-height: 1;">公共附件</span>
-        <!-- 20260803-美化 v2：按用户要求，"添加附件"改为紧挨标题居左（不再靠右），按钮与标题同行。
+        <!--
+ 20260803-美化 v4：标题"公共附件"加 white-space: nowrap 强制不换行；同时改为 inline-flex + line-height: 1
+             与 .wf-upload-link 保持一致的盒模型，确保 vertical-align 完全对齐（不再因 baseline 错位产生 4px top 偏差）。 
+-->
+        <span style="padding-left: 6px; white-space: nowrap; display: inline-flex; align-items: center; line-height: 1">
+          公共附件
+        </span>
+        <!--
+ 20260803-美化 v2：按用户要求，"添加附件"改为紧挨标题居左（不再靠右），按钮与标题同行。
              上传组件：仅在非只读 + 当前步骤显示 + 未挂起 时显示。
              20260729-修复：取消 :file-list="fileList" 共享，避免上传公共附件污染意见附件列表 (opiattaches)。
-             上传成功后通过 @change 走 onUploadChange，然后由 detail.vue 调 addattach 入库 + loadAttachments 重新拉取。 -->
+             上传成功后通过 @change 走 onUploadChange，然后由 detail.vue 调 addattach 入库 + loadAttachments 重新拉取。 
+-->
         <NUpload
           v-if="canEditStepData"
           multiple
@@ -931,45 +972,43 @@ defineExpose({
             添加附件
           </a>
         </NUpload>
-        <span class="wf-Afold" @click="emit('toggle-public-att')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <span
+          class="wf-Afold"
+          role="button"
+          tabindex="0"
+          @click="emit('toggle-public-att')"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <Icon :icon="publicAttUnfold ? foldUp : foldDown" aria-hidden="true" />
         </span>
       </div>
       <div v-if="publicAttUnfold" class="wf-padten">
         <!-- 附件列表 -->
         <div class="wf-accessory">
-          <div
-            v-for="att in safeAttachmentList"
-            :key="att.id"
-            class="wf-att-item"
-          >
+          <div v-for="att in safeAttachmentList" :key="att.id" class="wf-att-item">
             <a :href="att.fileurl ? `${formhost}${att.fileurl}` : 'javascript:;'" target="_blank">
               <Icon icon="material-symbols:paper-clip" aria-hidden="true" />
               {{ att.filename + '(' + (att.username || '-') + ' ' + (att.uploadtime || '-') + ')' }}
             </a>
 
             <!-- 下载按钮 -->
-            <a class="wf-att-action" @click="downloadAtt(att)" title="下载">
+            <a class="wf-att-action" title="下载" @click="downloadAtt(att)">
               <Icon icon="material-symbols:download" aria-hidden="true" />
             </a>
 
             <!-- 删除按钮：仅非只读 + 当前步骤 + 未挂起 时显示 -->
-            <a
-              v-if="canEditStepData"
-              class="wf-att-action wf-att-danger"
-              @click="removeAtt(att)"
-              title="删除"
-            >
+            <a v-if="canEditStepData" class="wf-att-action wf-att-danger" title="删除" @click="removeAtt(att)">
               <Icon icon="material-symbols:close" aria-hidden="true" />
             </a>
 
             <!-- 已读 -->
-            <a v-if="att.read" class="wf-att-action" @click="readAtt(att)" title="已阅">
+            <a v-if="att.read" class="wf-att-action" title="已阅" @click="readAtt(att)">
               <Icon icon="material-symbols:drafts" aria-hidden="true" />
             </a>
 
             <!-- 编辑 -->
-            <a v-if="att.edit" class="wf-att-action" @click="editAtt(att)" title="编辑">
+            <a v-if="att.edit" class="wf-att-action" title="编辑" @click="editAtt(att)">
               <Icon icon="material-symbols:edit" aria-hidden="true" />
             </a>
           </div>
@@ -980,32 +1019,44 @@ defineExpose({
 
     <!-- ============== 相关数据区 ============== -->
     <div
-      v-if="(showRelatedDataFlag || safeRelatedDataList.length > 0) && !(isReadOnlyState && safeRelatedDataList.length === 0)"
+      v-if="
+        (showRelatedDataFlag || safeRelatedDataList.length > 0) &&
+        !(isReadOnlyState && safeRelatedDataList.length === 0)
+      "
       class="wf-blockss"
     >
       <div class="wf-capt">
-        <!-- 20260803-美化 v4：标题"相关数据"加 white-space: nowrap 强制不换行；同时改为 inline-flex + line-height: 1
-             与 .wf-upload-link 保持盒模型一致，确保完全水平对齐。 -->
-        <span style="padding-left: 6px; white-space: nowrap; display: inline-flex; align-items: center; line-height: 1;">相关数据</span>
-        <!-- 20260803-美化 v2：按用户要求，"添加相关数据"改为紧挨标题居左（不再靠右），按钮与标题同行。
+        <!--
+ 20260803-美化 v4：标题"相关数据"加 white-space: nowrap 强制不换行；同时改为 inline-flex + line-height: 1
+             与 .wf-upload-link 保持盒模型一致，确保完全水平对齐。 
+-->
+        <span style="padding-left: 6px; white-space: nowrap; display: inline-flex; align-items: center; line-height: 1">
+          相关数据
+        </span>
+        <!--
+ 20260803-美化 v2：按用户要求，"添加相关数据"改为紧挨标题居左（不再靠右），按钮与标题同行。
              原位置在 wf-padten 内会占用正文落点（影响空格等视觉），升级到 header 行更平衡。
-             折叠按钮放在最右侧依然可点。 -->
-        <a
-          v-if="canEditStepData"
-          class="wf-upload-link"
-          @click="emit('add-relevant-data')"
-        >
+             折叠按钮放在最右侧依然可点。 
+-->
+        <a v-if="canEditStepData" class="wf-upload-link" @click="emit('add-relevant-data')">
           <Icon icon="material-symbols:add" aria-hidden="true" />
           添加相关数据
         </a>
-        <span class="wf-Afold" @click="emit('toggle-relevant-data')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <span
+          class="wf-Afold"
+          role="button"
+          tabindex="0"
+          @click="emit('toggle-relevant-data')"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <Icon :icon="relevantDataUnfold ? foldUp : foldDown" aria-hidden="true" />
         </span>
       </div>
       <div v-if="relevantDataUnfold" class="wf-padten">
         <div v-for="(item, idx) in safeRelatedDataList" :key="idx" class="wf-related-item">
           <NTag type="info" size="small">{{ item.moduleName }}</NTag>
-          <div v-if="item.dataContent" v-html="item.dataContent" class="wf-related-content"></div>
+          <div v-if="item.dataContent" class="wf-related-content" v-html="item.dataContent"></div>
           <!-- 删除按钮：仅待办时显示 -->
           <a
             v-if="canEditStepData"
@@ -1029,7 +1080,14 @@ defineExpose({
     >
       <div class="wf-capt">
         <span style="padding-left: 6px">意见反馈</span>
-        <span class="wf-Afold" @click="emit('toggle-opinion-list')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <span
+          class="wf-Afold"
+          role="button"
+          tabindex="0"
+          @click="emit('toggle-opinion-list')"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <Icon :icon="opinionListUnfold ? foldUp : foldDown" aria-hidden="true" />
         </span>
       </div>
@@ -1037,9 +1095,7 @@ defineExpose({
         <div v-if="safeOpinionList.length === 0" class="wf-no-opinion">暂无意见</div>
         <div v-for="opi in safeOpinionList" :key="opi.id" class="wf-opi-item">
           <div class="wf-opi-header">
-            <img :src="avatarSrc(opi.photo)"
-              class="wf-opi-avatar"
-              @error="onAvatarError" alt="" />
+            <img :src="avatarSrc(opi.photo)" class="wf-opi-avatar" alt="" @error="onAvatarError" />
             <div class="wf-opi-userinfo">
               <span class="wf-opi-name">{{ opi.username }}</span>
               <span class="wf-opi-dept">({{ opi.department }})</span>
@@ -1064,10 +1120,12 @@ defineExpose({
           </div>
 
           <div class="wf-opi-content">
-            <!-- 20260729-改造：意见内容可能是富文本 HTML（Tiptap 编辑的），也可能是旧数据纯文本。
+            <!--
+ 20260729-改造：意见内容可能是富文本 HTML（Tiptap 编辑的），也可能是旧数据纯文本。
                  - 含 HTML 标签（'<'）→ v-html 渲染富文本格式
-                 - 否则 → v-text 纯文本（防御 XSS） -->
-            <span v-if="opi.content && opi.content.indexOf('<') !== -1" v-html="opi.content" />
+                 - 否则 → v-text 纯文本（防御 XSS） 
+-->
+            <span v-if="opi.content && opi.content.includes('<')" v-html="opi.content" />
             <span v-else>{{ opi.content }}</span>
           </div>
 
@@ -1075,13 +1133,15 @@ defineExpose({
           <div v-if="opi.attachments && opi.attachments.length > 0" class="wf-opi-attachments">
             <span style="font-weight: bold">附件:</span>
             <div v-for="att in opi.attachments" :key="att.id" class="wf-opi-att-item">
-              <a :href="att.fileurl ? `${formhost}${att.fileurl}` : 'javascript:;'" target="_blank">{{ att.filename }}</a>
+              <a :href="att.fileurl ? `${formhost}${att.fileurl}` : 'javascript:;'" target="_blank">
+                {{ att.filename }}
+              </a>
             </div>
           </div>
 
           <!-- 意见签名图 -->
           <div v-if="opi.autographPhoto" class="wf-opi-autograph">
-            <img :src="avatarSrc(opi.autographPhoto)" @error="onAvatarError" alt="签名" />
+            <img :src="avatarSrc(opi.autographPhoto)" alt="签名" @error="onAvatarError" />
           </div>
         </div>
       </div>
@@ -1095,14 +1155,23 @@ defineExpose({
     >
       <div class="wf-capt">
         <span style="padding-left: 10px">意见反馈</span>
-        <span class="wf-Afold" @click="emit('toggle-opinion-edit')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <span
+          class="wf-Afold"
+          role="button"
+          tabindex="0"
+          @click="emit('toggle-opinion-edit')"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <Icon :icon="opinionEditUnfold ? foldUp : foldDown" aria-hidden="true" />
         </span>
       </div>
       <div v-if="opinionEditUnfold" class="wf-padten">
-        <!-- 20260729-改造：意见输入框改用 RichTextEditor（基于 Tiptap 的富文本编辑器），
+        <!--
+ 20260729-改造：意见输入框改用 RichTextEditor（基于 Tiptap 的富文本编辑器），
              支持粗体/斜体/标题/列表/链接/图片/表格/高亮/对齐等格式。
-             v-model 双向绑定 opinionTxt，emit 出去的是 HTML 字符串。 -->
+             v-model 双向绑定 opinionTxt，emit 出去的是 HTML 字符串。 
+-->
         <RichTextEditor
           :model-value="opinionTxt"
           :readonly="readOnly"
@@ -1114,12 +1183,7 @@ defineExpose({
 
         <!-- 已上传文件标签 -->
         <div v-if="safeFileList.length > 0" style="margin-bottom: 8px">
-          <NTag
-            v-for="f in safeFileList"
-            :key="f.id"
-            closable
-            style="margin-right: 4px"
-          >
+          <NTag v-for="f in safeFileList" :key="f.id" closable style="margin-right: 4px">
             {{ f.name }}
           </NTag>
         </div>
@@ -1147,13 +1211,15 @@ defineExpose({
           </div>
 
           <div class="wf-opi-edit-right">
-            <!-- 20260721-修复：同意/不同意用 NRadioGroup 互斥，避免多选导致后端取首项错误。
-                showAgree=true 时单选，否则按字符串写入（1=同意 / 2=不同意）。 -->
+            <!--
+ 20260721-修复：同意/不同意用 NRadioGroup 互斥，避免多选导致后端取首项错误。
+                showAgree=true 时单选，否则按字符串写入（1=同意 / 2=不同意）。 
+-->
             <template v-if="showAgree">
               <NRadioGroup
                 :value="safeApprovalResult.length > 0 ? String(safeApprovalResult[0]) : null"
-                @update:value="(v: string) => emit('update:approvalResult', v ? [Number(v)] : [])"
                 style="margin-right: 8px"
+                @update:value="(v: string) => emit('update:approvalResult', v ? [Number(v)] : [])"
               >
                 <NRadio value="1">同意</NRadio>
                 <NRadio value="2">不同意</NRadio>
@@ -1170,12 +1236,7 @@ defineExpose({
               @update:value="emit('quick-opinion-select', $event)"
             />
 
-            <NButton
-              type="primary"
-              size="small"
-              @click="emit('submit-opinion')"
-              style="margin-left: 8px"
-            >
+            <NButton type="primary" size="small" style="margin-left: 8px" @click="emit('submit-opinion')">
               提交意见
             </NButton>
           </div>

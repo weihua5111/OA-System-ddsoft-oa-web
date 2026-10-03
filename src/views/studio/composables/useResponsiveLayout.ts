@@ -7,15 +7,15 @@
  * 约束：仅在档位切换时改建议宽度；折叠态由用户操作 + prefs 记忆，不因档位自动折栏。
  */
 
-import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue';
+import { type Ref, onBeforeUnmount, onMounted, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { PANEL_WIDTH_DEFAULT } from '../core/constants';
 import {
+  STUDIO_UNSUPPORTED_MESSAGE,
+  type StudioLayoutTier,
   isTierManagedWidth,
   resolveLayoutTier,
-  tierSuggestedWidth,
-  STUDIO_UNSUPPORTED_MESSAGE,
-  type StudioLayoutTier
+  tierSuggestedWidth
 } from '../core/responsiveLayout';
 import { usePrefsStore } from '../stores/prefs';
 import { useUiStore } from '../stores/ui';

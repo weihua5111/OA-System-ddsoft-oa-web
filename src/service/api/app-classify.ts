@@ -1,4 +1,4 @@
-﻿import { request } from '@/service/request';
+import { request } from '@/service/request';
 
 /** 应用分类列表查询参数 */
 export interface AppClassifyListParams {
@@ -79,7 +79,7 @@ export interface AppClassifyListResponse {
   pageSize: number;
 }
 
-/** 分类树节点（用于前端树形组件）*/
+/** 分类树节点（用于前端树形组件） */
 export interface ClassifyTreeNode {
   id: number;
   parentId: number;
@@ -104,7 +104,7 @@ export function fetchGetAppClassifyList(params?: AppClassifyListParams) {
   });
 }
 
-/** 获取所有应用分类（树形结构）*/
+/** 获取所有应用分类（树形结构） */
 export function fetchGetAllAppClassifies() {
   return request<ClassifyTreeNode[]>({
     url: '/sys/appClassify/getTree',
@@ -112,7 +112,7 @@ export function fetchGetAllAppClassifies() {
   });
 }
 
-/** 根据业务类型获取应用分类树（如：表单分类）*/
+/** 根据业务类型获取应用分类树（如：表单分类） */
 export function fetchGetAppClassifyTreeByBusinessType(businessType: string) {
   return request<ClassifyTreeNode[]>({
     url: '/sys/appClassify/tree',
@@ -184,7 +184,7 @@ export function fetchUpdateAppClassifySort(data: { id: number; sort: number }[])
   });
 }
 
-/** 修改应用分类状态*/
+/** 修改应用分类状态 */
 export function fetchUpdateAppClassifyStatus(id: number, status: number) {
   return request<boolean>({
     url: '/sys/appClassify/save',
@@ -326,4 +326,3 @@ export function fetchDeleteBusinessType(id: number) {
     method: 'delete'
   });
 }
-

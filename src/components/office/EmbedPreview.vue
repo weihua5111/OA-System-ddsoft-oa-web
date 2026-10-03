@@ -15,11 +15,27 @@
  * />
  * ```
  */
-import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick, shallowRef } from 'vue';
-import { NButton, NSpin, NEmpty, NTooltip, NModal, useMessage } from 'naive-ui';
-
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { NButton, NEmpty, NModal, NSpin, NTooltip, useMessage } from 'naive-ui';
 import { Icon } from '@iconify/vue';
 import { getOfficePreviewConfig } from '@/service/api/office/preview';
+
+const props = withDefaults(defineProps<Props>(), {
+  fileId: '',
+  url: '',
+  fileName: '',
+  embedConfig: undefined,
+  onlyOfficeApiUrl: '',
+  editorVersion: '7.4',
+  showToolbar: true,
+  showDownload: true
+});
+
+const emit = defineEmits<{
+  (e: 'load', info: { fileId: string | number; fileName: string }): void;
+  (e: 'error', error: Error): void;
+  (e: 'download'): void;
+}>();
 
 defineOptions({ name: 'EmbedPreview' });
 
@@ -41,23 +57,6 @@ interface Props {
   /** 是否显示下载按钮 */
   showDownload?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  fileId: '',
-  url: '',
-  fileName: '',
-  embedConfig: undefined,
-  onlyOfficeApiUrl: '',
-  editorVersion: '7.4',
-  showToolbar: true,
-  showDownload: true
-});
-
-const emit = defineEmits<{
-  (e: 'load', info: { fileId: string | number; fileName: string }): void;
-  (e: 'error', error: Error): void;
-  (e: 'download'): void;
-}>();
 
 const message = useMessage();
 
@@ -288,15 +287,21 @@ function refreshEditor() {
 }
 
 // 监听属性变化
-watch(() => props.fileId, () => {
-  destroyEditor();
-  initEditor();
-});
+watch(
+  () => props.fileId,
+  () => {
+    destroyEditor();
+    initEditor();
+  }
+);
 
-watch(() => props.embedConfig, () => {
-  destroyEditor();
-  initEditor();
-});
+watch(
+  () => props.embedConfig,
+  () => {
+    destroyEditor();
+    initEditor();
+  }
+);
 
 // 组件挂载
 onMounted(() => {
@@ -330,7 +335,7 @@ defineExpose({
       <div class="toolbar-right">
         <NTooltip v-if="showDownload" :delay="300">
           <template #trigger>
-            <NButton size="small" quaternary @click="downloadFile" :aria-label="$t('common.ariaLabel.download')">
+            <NButton size="small" quaternary :aria-label="$t('common.ariaLabel.download')" @click="downloadFile">
               <template #icon>
                 <Icon icon="material-symbols:download" aria-hidden="true" />
               </template>
@@ -341,7 +346,7 @@ defineExpose({
 
         <NTooltip :delay="300">
           <template #trigger>
-            <NButton size="small" quaternary @click="refreshEditor" :aria-label="$t('common.ariaLabel.refresh')">
+            <NButton size="small" quaternary :aria-label="$t('common.ariaLabel.refresh')" @click="refreshEditor">
               <template #icon>
                 <Icon icon="material-symbols:refresh" aria-hidden="true" />
               </template>
@@ -352,7 +357,7 @@ defineExpose({
 
         <NTooltip :delay="300">
           <template #trigger>
-            <NButton size="small" quaternary @click="openFullscreen" :aria-label="$t('common.ariaLabel.fullscreen')">
+            <NButton size="small" quaternary :aria-label="$t('common.ariaLabel.fullscreen')" @click="openFullscreen">
               <template #icon>
                 <Icon icon="material-symbols:fullscreen" aria-hidden="true" />
               </template>
@@ -370,13 +375,9 @@ defineExpose({
         <div ref="editorContainerRef" class="editor-wrapper" />
 
         <!-- 错误提示 -->
-        <NEmpty
-          v-if="errorMessage && !loading"
-          description="编辑器加载失败"
-          style="margin-top: 60px"
-        >
+        <NEmpty v-if="errorMessage && !loading" description="编辑器加载失败" style="margin-top: 60px">
           <template #extra>
-            <p style="color: #999; font-size: 12px; margin-bottom: 8px;">{{ errorMessage }}</p>
+            <p style="color: #999; font-size: 12px; margin-bottom: 8px">{{ errorMessage }}</p>
             <NButton size="small" @click="refreshEditor">重新加载</NButton>
           </template>
         </NEmpty>
@@ -393,7 +394,7 @@ defineExpose({
       @after-leave="closeFullscreen"
     >
       <template #header-extra>
-        <NButton size="small" quaternary @click="closeFullscreen" :aria-label="$t('common.ariaLabel.close')">
+        <NButton size="small" quaternary :aria-label="$t('common.ariaLabel.close')" @click="closeFullscreen">
           <template #icon>
             <Icon icon="material-symbols:close" aria-hidden="true" />
           </template>

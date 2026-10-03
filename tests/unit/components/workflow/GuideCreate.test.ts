@@ -2,8 +2,11 @@
  * GuideCreate 组件完整单元测试
  * @description 流程创建向导组件完整测试，多步骤流程创建
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import GuideCreate from '@/components/workflow/GuideCreate.vue';
+import type { GuideStep } from '@/components/workflow/GuideCreate.vue';
 
 vi.mock('@/service/api/workflow', () => ({
   fetchOneProcess: vi.fn(() => Promise.resolve(null)),
@@ -18,9 +21,6 @@ vi.mock('@/components/common/Icon.vue', () => ({
     template: '<span class="icon"></span>'
   }
 }));
-
-import GuideCreate from '@/components/workflow/GuideCreate.vue';
-import type { GuideStep } from '@/components/workflow/GuideCreate.vue';
 
 describe('GuideCreate 组件完整测试', () => {
   let wrapper: VueWrapper<any>;
@@ -62,7 +62,8 @@ describe('GuideCreate 组件完整测试', () => {
           'n-card': {
             name: 'NCard',
             props: ['title', 'size'],
-            template: '<div class="n-card"><template #header-extra><slot name="header-extra" /></template><slot /></div>'
+            template:
+              '<div class="n-card"><template #header-extra><slot name="header-extra" /></template><slot /></div>'
           },
           'n-form': {
             name: 'NForm',
@@ -96,7 +97,8 @@ describe('GuideCreate 组件完整测试', () => {
           'n-button': {
             name: 'NButton',
             props: ['type', 'loading', 'quaternary', 'tag', 'href', 'target'],
-            template: '<button class="n-button" :class="type" :disabled="loading"><slot name="icon" /><slot /></button>',
+            template:
+              '<button class="n-button" :class="type" :disabled="loading"><slot name="icon" /><slot /></button>',
             emits: ['click']
           },
           'n-space': {

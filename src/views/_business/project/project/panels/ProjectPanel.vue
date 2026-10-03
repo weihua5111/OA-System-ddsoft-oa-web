@@ -11,13 +11,31 @@
  * 5. 列表视图/宫格视图切换
  * 6. 点击查看详情
  */
-import { ref, onMounted, h, computed } from 'vue';
+import { computed, h, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NButton, NIcon, NTag, NProgress, NAvatar, NEmpty, NSpin, NGrid, NGi, useMessage, NTooltip, NDataTable, NPopover, NSelect, NInput, NSpace, NAlert } from 'naive-ui';
-
+import {
+  NAlert,
+  NAvatar,
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NPopover,
+  NProgress,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
 import PanelContainer from '../components/PanelContainer.vue';
 import type { Project, ProjectMember } from './mock-data';
-import { mockProjectList, mockProjectCount } from './mock-data';
+import { mockProjectCount, mockProjectList } from './mock-data';
 
 const router = useRouter();
 const message = useMessage();
@@ -139,9 +157,8 @@ async function loadProjects() {
 
     // 搜索过滤
     if (queryForm.value.name) {
-      filteredProjects = filteredProjects.filter(p =>
-        p.title?.includes(queryForm.value.name) ||
-        p.name?.includes(queryForm.value.name)
+      filteredProjects = filteredProjects.filter(
+        p => p.title?.includes(queryForm.value.name) || p.name?.includes(queryForm.value.name)
       );
     }
 
@@ -225,11 +242,15 @@ const listColumns = [
     width: '30%',
     ellipsis: { tooltip: true },
     render(row: Project) {
-      return h('div', {
-        class: 'list-title-cell',
-        style: { color: row.color || '#1890ff', cursor: 'pointer' },
-        onClick: () => goToDetail(row)
-      }, row.title || row.name);
+      return h(
+        'div',
+        {
+          class: 'list-title-cell',
+          style: { color: row.color || '#1890ff', cursor: 'pointer' },
+          onClick: () => goToDetail(row)
+        },
+        row.title || row.name
+      );
     }
   },
   {
@@ -246,11 +267,15 @@ const listColumns = [
     align: 'center' as const,
     render(row: Project) {
       const statusInfo = getStatusTag(row.status);
-      return h(NTag, {
-        type: statusInfo.type,
-        size: 'small',
-        bordered: false
-      }, () => statusInfo.text);
+      return h(
+        NTag,
+        {
+          type: statusInfo.type,
+          size: 'small',
+          bordered: false
+        },
+        () => statusInfo.text
+      );
     }
   },
   {
@@ -266,19 +291,27 @@ const listColumns = [
     align: 'center' as const,
     render(row: Project) {
       return h('div', { class: 'action-cell' }, [
-        h(NButton, {
-          text: true,
-          type: 'primary',
-          size: 'small',
-          onClick: () => goToDetail(row)
-        }, () => '预览'),
+        h(
+          NButton,
+          {
+            text: true,
+            type: 'primary',
+            size: 'small',
+            onClick: () => goToDetail(row)
+          },
+          () => '预览'
+        ),
         h('span', { style: { margin: '0 8px', color: '#e8e8e8' } }, '|'),
-        h(NButton, {
-          text: true,
-          type: 'primary',
-          size: 'small',
-          onClick: () => goToDetail(row)
-        }, () => '编辑')
+        h(
+          NButton,
+          {
+            text: true,
+            type: 'primary',
+            size: 'small',
+            onClick: () => goToDetail(row)
+          },
+          () => '编辑'
+        )
       ]);
     }
   }
@@ -292,7 +325,7 @@ onMounted(() => {
 
 <template>
   <div class="project-panel">
-    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 12px; overflow: hidden;">
+    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 12px; overflow: hidden">
       <!-- 状态统计头部 -->
       <div class="status-container">
         <NGrid :cols="5" :x-gap="16" :y-gap="0">
@@ -300,10 +333,10 @@ onMounted(() => {
             <div class="status-item">
               <div class="status-main">
                 <div class="status-icon">
-                  <img :src="'/image/projectIcon/info.png'" alt="info" />
+                  <img src="/image/projectIcon/info.png" alt="info" />
                 </div>
                 <div class="status-info">
-                  <div class="status-num" style="color: #85888f;">{{ projectCount.notStarted }}</div>
+                  <div class="status-num" style="color: #85888f">{{ projectCount.notStarted }}</div>
                   <div class="status-text">未开始</div>
                 </div>
               </div>
@@ -315,8 +348,8 @@ onMounted(() => {
                   :height="8"
                   :border-radius="4"
                   :fill-border-radius="4"
-                  :color="'#85888f'"
-                  :rail-color="'#f0f0f0'"
+                  color="#85888f"
+                  rail-color="#f0f0f0"
                 />
               </div>
             </div>
@@ -326,10 +359,10 @@ onMounted(() => {
             <div class="status-item">
               <div class="status-main">
                 <div class="status-icon">
-                  <img :src="'/image/projectIcon/primary.png'" alt="primary" />
+                  <img src="/image/projectIcon/primary.png" alt="primary" />
                 </div>
                 <div class="status-info">
-                  <div class="status-num" style="color: #1890ff;">{{ projectCount.ongoing }}</div>
+                  <div class="status-num" style="color: #1890ff">{{ projectCount.ongoing }}</div>
                   <div class="status-text">进行中</div>
                 </div>
               </div>
@@ -341,8 +374,8 @@ onMounted(() => {
                   :height="8"
                   :border-radius="4"
                   :fill-border-radius="4"
-                  :color="'#1890ff'"
-                  :rail-color="'#f0f0f0'"
+                  color="#1890ff"
+                  rail-color="#f0f0f0"
                 />
               </div>
             </div>
@@ -352,10 +385,10 @@ onMounted(() => {
             <div class="status-item">
               <div class="status-main">
                 <div class="status-icon">
-                  <img :src="'/image/projectIcon/timeout.png'" alt="timeout" />
+                  <img src="/image/projectIcon/timeout.png" alt="timeout" />
                 </div>
                 <div class="status-info">
-                  <div class="status-num" style="color: #ff0e00;">{{ projectCount.timedOut }}</div>
+                  <div class="status-num" style="color: #ff0e00">{{ projectCount.timedOut }}</div>
                   <div class="status-text">已超时</div>
                 </div>
               </div>
@@ -367,8 +400,8 @@ onMounted(() => {
                   :height="8"
                   :border-radius="4"
                   :fill-border-radius="4"
-                  :color="'#ff0e00'"
-                  :rail-color="'#f0f0f0'"
+                  color="#ff0e00"
+                  rail-color="#f0f0f0"
                 />
               </div>
             </div>
@@ -378,10 +411,10 @@ onMounted(() => {
             <div class="status-item">
               <div class="status-main">
                 <div class="status-icon">
-                  <img :src="'/image/projectIcon/strop.png'" alt="strop" />
+                  <img src="/image/projectIcon/strop.png" alt="strop" />
                 </div>
                 <div class="status-info">
-                  <div class="status-num" style="color: #d99a39;">{{ projectCount.paused }}</div>
+                  <div class="status-num" style="color: #d99a39">{{ projectCount.paused }}</div>
                   <div class="status-text">已暂停</div>
                 </div>
               </div>
@@ -393,8 +426,8 @@ onMounted(() => {
                   :height="8"
                   :border-radius="4"
                   :fill-border-radius="4"
-                  :color="'#d99a39'"
-                  :rail-color="'#f0f0f0'"
+                  color="#d99a39"
+                  rail-color="#f0f0f0"
                 />
               </div>
             </div>
@@ -404,10 +437,10 @@ onMounted(() => {
             <div class="status-item">
               <div class="status-main">
                 <div class="status-icon">
-                  <img :src="'/image/projectIcon/success.png'" alt="success" />
+                  <img src="/image/projectIcon/success.png" alt="success" />
                 </div>
                 <div class="status-info">
-                  <div class="status-num" style="color: #6cb834;">{{ projectCount.completed }}</div>
+                  <div class="status-num" style="color: #6cb834">{{ projectCount.completed }}</div>
                   <div class="status-text">已完成</div>
                 </div>
               </div>
@@ -419,8 +452,8 @@ onMounted(() => {
                   :height="8"
                   :border-radius="4"
                   :fill-border-radius="4"
-                  :color="'#6cb834'"
-                  :rail-color="'#f0f0f0'"
+                  color="#6cb834"
+                  rail-color="#f0f0f0"
                 />
               </div>
             </div>
@@ -437,7 +470,7 @@ onMounted(() => {
             </template>
             新建项目
           </NButton>
-          <NButton size="small" @click="handleCreate" style="margin-left: 8px;">
+          <NButton size="small" style="margin-left: 8px" @click="handleCreate">
             <template #icon>
               <NIcon :component="PersonAddOutline" aria-hidden="true" />
             </template>
@@ -449,7 +482,7 @@ onMounted(() => {
             :options="joinTypeOptions"
             placeholder="项目类型"
             size="small"
-            style="width: 120px; margin-left: 12px;"
+            style="width: 120px; margin-left: 12px"
             @update:value="handleTypeChange"
           />
 
@@ -457,7 +490,7 @@ onMounted(() => {
             v-model:value="queryForm.name"
             placeholder="请输入项目名称"
             size="small"
-            style="width: 160px; margin-left: 12px;"
+            style="width: 160px; margin-left: 12px"
             clearable
             @keyup.enter="handleSearch"
           >
@@ -466,20 +499,12 @@ onMounted(() => {
             </template>
           </NInput>
 
-          <NButton type="primary" size="small" style="margin-left: 8px;" @click="handleSearch">
-            搜索
-          </NButton>
+          <NButton type="primary" size="small" style="margin-left: 8px" @click="handleSearch">搜索</NButton>
         </div>
 
         <div class="header-right">
           <NSpace :size="8">
-            <NButton
-              quaternary
-              circle
-              size="small"
-              @click="handleRefresh"
-              title="刷新"
-            >
+            <NButton quaternary circle size="small" title="刷新" @click="handleRefresh">
               <template #icon>
                 <NIcon :component="RefreshOutline" aria-hidden="true" />
               </template>
@@ -490,8 +515,8 @@ onMounted(() => {
               quaternary
               circle
               size="small"
-              @click="handleViewChange('block')"
               title="宫格视图"
+              @click="handleViewChange('block')"
             >
               <template #icon>
                 <NIcon :component="GridOutline" aria-hidden="true" />
@@ -503,15 +528,25 @@ onMounted(() => {
               quaternary
               circle
               size="small"
-              @click="handleViewChange('list')"
               title="列表视图"
+              @click="handleViewChange('list')"
             >
               <template #icon>
                 <NIcon :component="ListOutline" aria-hidden="true" />
               </template>
             </NButton>
 
-            <NButton quaternary circle size="small" @click="() => { window.open('/project/list', '_blank') }" title="更多">
+            <NButton
+              quaternary
+              circle
+              size="small"
+              title="更多"
+              @click="
+                () => {
+                  window.open('/project/list', '_blank');
+                }
+              "
+            >
               <template #icon>
                 <NIcon :component="ChevronForwardOutline" aria-hidden="true" />
               </template>
@@ -544,15 +579,17 @@ onMounted(() => {
 
           <NGrid v-else :cols="4" :x-gap="16" :y-gap="16" class="project-grid">
             <NGi v-for="project in projects" :key="project.id">
-              <div class="project-card" @click="goToDetail(project)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              <div
+                class="project-card"
+                role="button"
+                tabindex="0"
+                @click="goToDetail(project)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <!-- 项目封面 -->
                 <div class="card-cover">
-                  <img
-                    v-if="project.cover"
-                    :src="project.cover"
-                    :alt="project.title"
-                    class="cover-image"
-                  />
+                  <img v-if="project.cover" :src="project.cover" :alt="project.title" class="cover-image" />
                   <div v-else class="cover-placeholder">
                     <NIcon :component="CreateOutline" :size="40" aria-hidden="true" />
                   </div>
@@ -571,7 +608,7 @@ onMounted(() => {
                   </div>
 
                   <!-- 描述 -->
-                  <div class="project-desc" v-if="project.description">
+                  <div v-if="project.description" class="project-desc">
                     {{ project.description }}
                   </div>
 
@@ -589,7 +626,7 @@ onMounted(() => {
                       :border-radius="3"
                       :fill-border-radius="3"
                       :color="getStatusColor(project.status)"
-                      :rail-color="'#f0f0f0'"
+                      rail-color="#f0f0f0"
                     />
                   </div>
 
@@ -602,7 +639,10 @@ onMounted(() => {
                   </div>
 
                   <!-- 成员列表 -->
-                  <div class="project-members" v-if="project.oaProjectMemberList && project.oaProjectMemberList.length > 0">
+                  <div
+                    v-if="project.oaProjectMemberList && project.oaProjectMemberList.length > 0"
+                    class="project-members"
+                  >
                     <div class="avatar-stack">
                       <NAvatar
                         v-for="(member, index) in getMemberList(project.oaProjectMemberList)"
@@ -651,7 +691,13 @@ onMounted(() => {
   border-radius: 8px;
   padding: 16px 12px 12px;
   border: 1px solid #f0f0f0;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .status-item:hover {
@@ -767,7 +813,13 @@ onMounted(() => {
   border-radius: 12px;
   overflow: hidden;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   border: 1px solid #f0f0f0;
   height: 100%;
 }

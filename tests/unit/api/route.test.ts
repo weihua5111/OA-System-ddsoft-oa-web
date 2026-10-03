@@ -2,10 +2,9 @@
  * 路由 API 测试
  * @description 测试 modules/route.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import { fetchGetRoutes } from '@/service/api/route';
 
 const BASE_URL = '/api';

@@ -2,19 +2,18 @@
  * 参数配置 API 测试
  * @description 测试 modules/system/config.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchGetConfigList,
-  fetchGetConfigDetail,
-  fetchCreateConfig,
-  fetchUpdateConfig,
-  fetchUpdateConfigByKey,
   fetchBatchDeleteConfig,
+  fetchCreateConfig,
   fetchGetConfigByKey,
+  fetchGetConfigDetail,
+  fetchGetConfigList,
   fetchRefreshCache,
+  fetchUpdateConfig,
+  fetchUpdateConfigByKey
 } from '@/service/api/system/config';
 
 const BASE_URL = '/api';
@@ -29,7 +28,7 @@ describe('fetchGetConfigList - 获取参数配置列表', () => {
   it('should return config list', async () => {
     const mockData = {
       rows: [{ id: 1, configName: '系统名称', configKey: 'sys_name' }],
-      total: 10,
+      total: 10
     };
     mock.onGet(`${BASE_URL}/system/config/list`).reply(200, mockData);
 

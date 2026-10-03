@@ -1,10 +1,25 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { NDrawer, NDrawerContent, NForm, NFormItem, NInput, NButton, NSpace, NSpin, NSelect, NInputNumber, NColorPicker } from 'naive-ui';
-
+import {
+  NButton,
+  NColorPicker,
+  NDrawer,
+  NDrawerContent,
+  NForm,
+  NFormItem,
+  NInput,
+  NInputNumber,
+  NSelect,
+  NSpace,
+  NSpin
+} from 'naive-ui';
 import { fetchAddMenuType, fetchGetMenuTypeList } from '@/service/api/system/menu-admin';
 import { useNaiveForm } from '@/hooks/common/form';
 import { $t } from '@/locales';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'MenuTypeOperateModal'
@@ -16,15 +31,11 @@ interface Props {
   editingId: string | number | null;
 }
 
-const props = defineProps<Props>();
-
 interface Emits {
   (e: 'update:visible', value: boolean): void;
   (e: 'submitted'): void;
   (e: 'close'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const { formRef, validate, restoreValidation } = useNaiveForm();
 
@@ -32,12 +43,15 @@ const { formRef, validate, restoreValidation } = useNaiveForm();
 const show = ref(props.visible);
 
 // 监听外部 visible 变化
-watch(() => props.visible, (val) => {
-  show.value = val;
-});
+watch(
+  () => props.visible,
+  val => {
+    show.value = val;
+  }
+);
 
 // 双向绑定更新
-watch(show, (val) => {
+watch(show, val => {
   emit('update:visible', val);
 });
 
@@ -69,10 +83,7 @@ function createDefaultModel() {
 }
 
 // 预定义颜色
-const predefineColors = [
-  '#ff4500', '#ff8c00', '#ffd700', '#90ee90',
-  '#1e90ff', '#c71585', '#e6c200', '#008b8b'
-];
+const predefineColors = ['#ff4500', '#ff8c00', '#ffd700', '#90ee90', '#1e90ff', '#c71585', '#e6c200', '#008b8b'];
 
 // 加载详情
 async function loadData() {
@@ -80,7 +91,7 @@ async function loadData() {
     loading.value = true;
     try {
       const res = await fetchGetMenuTypeList({ id: props.editingId });
-      const list = Array.isArray(res) ? res : (res?.data || []);
+      const list = Array.isArray(res) ? res : res?.data || [];
       const item = list.find((row: any) => row.id === props.editingId || row.menuTypeId === props.editingId);
       if (item) {
         model.value = {
@@ -166,27 +177,13 @@ watch(
   <NDrawer v-model:show="show" :title="title" display-directive="show" :width="drawerWidth" class="max-w-90%">
     <NDrawerContent :title="title" :native-scrollbar="false" closable>
       <NSpin :show="loading">
-        <NForm
-          ref="formRef"
-          label-placement="left"
-          label-width="120"
-          :model="model"
-        >
+        <NForm ref="formRef" label-placement="left" label-width="120" :model="model">
           <NFormItem label="菜单名称" path="name">
-            <NInput
-              v-model:value="model.name"
-              placeholder="请输入菜单名称"
-              style="width: 300px"
-            />
+            <NInput v-model:value="model.name" placeholder="请输入菜单名称" style="width: 300px" />
           </NFormItem>
 
           <NFormItem label="排序">
-            <NInputNumber
-              v-model:value="model.sort"
-              :min="0"
-              :max="9999"
-              style="width: 200px"
-            />
+            <NInputNumber v-model:value="model.sort" :min="0" :max="9999" style="width: 200px" />
           </NFormItem>
 
           <NFormItem label="是否默认">
@@ -201,27 +198,15 @@ watch(
           </NFormItem>
 
           <NFormItem label="副名称1">
-            <NInput
-              v-model:value="model.subNameOne"
-              placeholder="请输入副名称1"
-              style="width: 300px"
-            />
+            <NInput v-model:value="model.subNameOne" placeholder="请输入副名称1" style="width: 300px" />
           </NFormItem>
 
           <NFormItem label="副名称2">
-            <NInput
-              v-model:value="model.subNameTwo"
-              placeholder="请输入副名称2"
-              style="width: 300px"
-            />
+            <NInput v-model:value="model.subNameTwo" placeholder="请输入副名称2" style="width: 300px" />
           </NFormItem>
 
           <NFormItem label="副名称3">
-            <NInput
-              v-model:value="model.subNameThree"
-              placeholder="请输入副名称3"
-              style="width: 300px"
-            />
+            <NInput v-model:value="model.subNameThree" placeholder="请输入副名称3" style="width: 300px" />
           </NFormItem>
 
           <NFormItem label="颜色">
@@ -250,9 +235,7 @@ watch(
       <template #footer>
         <NSpace justify="end">
           <NButton @click="closeModal">取消</NButton>
-          <NButton type="primary" :loading="loading" @click="handleSubmit">
-            确定
-          </NButton>
+          <NButton type="primary" :loading="loading" @click="handleSubmit">确定</NButton>
         </NSpace>
       </template>
     </NDrawerContent>

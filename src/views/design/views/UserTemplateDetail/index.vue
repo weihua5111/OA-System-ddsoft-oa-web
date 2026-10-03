@@ -1,10 +1,140 @@
-﻿<template>
+<script lang="ts" setup>
+import { computed, onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { ElMessage } from 'element-plus';
+import { Document, Edit } from '@element-plus/icons-vue';
+import { duplicateUserTemplate, getUserTemplateDetail } from '@/views/design/api/userTemplate';
+import { bizErrorMessage, isBizSuccess } from '@/views/design/utils/apiResponse';
+import { normalizeTemplateCategory } from '@/views/design/configs/templateCategories';
+import {
+  type UserTemplateAttachment,
+  downloadUserAttachment,
+  parseUserTemplateExtra
+} from '@/views/design/utils/userTemplateExtra';
+import { useUserStore } from '@/views/design/store';
+import ImageViewer from './components/ImageViewer.vue';
+
+const route = useRoute();
+const router = useRouter();
+const userStore = useUserStore();
+const isSkeletion = ref(true);
+const detail = ref<any>(null);
+const carouselRef = ref<HTMLElement | null>(null);
+const imgViewerRef = ref<InstanceType<typeof ImageViewer> | null>(null);
+// 复制按钮：增加 duplicateLoading 状态，请求期间禁用按钮，防止用户连点重复触发复制动作，产生多条重复记录
+const duplicateLoading = ref(false);
+
+const extra = computed(() => parseUserTemplateExtra(detail.value?.extraJson ?? detail.value?.extra_json ?? null));
+const introImages = computed(() => extra.value.introImages.filter(Boolean));
+const brief = computed(() => (extra.value.brief || '').trim());
+const attachments = computed(() => extra.value.attachments as UserTemplateAttachment[]);
+
+// 底部介绍正文：优先extra.brief，否则description；用于与附件同区展示，不在轮播图下方单独占据
+const introBodyText = computed(() => {
+  const b = brief.value;
+  const d = (detail.value?.description || '').trim();
+  return b || d || '';
+});
+
+// 底部占位图显示条件：有介绍文字或有附件时渲染，避免空色块
+const showDetailBottomBlock = computed(() => introBodyText.value.length > 0 || attachments.value.length > 0);
+
+// 仅创建人或可见人可编辑按钮；ownerUserId 为空或0时保持可编辑（兼容旧数据）
+const canEditThisTemplate = computed(() => {
+  const oid = detail.value?.ownerUserId;
+  if (oid == null || oid === 0) return true;
+  return userStore.id === oid;
+});
+
+const categoryLabel = computed(() => normalizeTemplateCategory(detail.value?.category));
+
+// 打开图片查看器：点击轮播卡片时触发
+const openImgViewer = (index: number) => {
+  imgViewerRef.value?.open(index);
+};
+
+const scrollCarousel = (dir: number) => {
+  const el = carouselRef.value;
+  if (!el) return;
+  el.scrollBy({ left: dir * Math.min(320, el.clientWidth * 0.85), behavior: 'smooth' });
+};
+
+const goHome = () => {
+  router.push('/design/home');
+};
+
+const goPreview = () => {
+  const id = route.params.id as string;
+  const { href } = router.resolve({
+    path: '/design/preview',
+    query: { templateId: id }
+  });
+  window.open(href, '_blank');
+};
+
+// 编辑：以当前模板ID 打开编辑器，保存仍写回该条记录（内容更新为新版本）；仅创建人可见
+const doEdit = () => {
+  const id = route.params.id as string;
+  const { href } = router.resolve({
+    path: '/design/editor',
+    query: { templateId: id }
+  });
+  window.open(href, '_blank');
+};
+
+const doDuplicate = async () => {
+  if (duplicateLoading.value) return;
+  const id = route.params.id as string;
+  duplicateLoading.value = true;
+  try {
+    const res: any = await duplicateUserTemplate(id);
+    if (isBizSuccess(res)) {
+      ElMessage.success(res.message || '已复制为新模板');
+      const nid =
+        typeof res.data === 'string'
+          ? res.data
+          : res.data && typeof res.data === 'object' && 'id' in res.data
+            ? String((res.data as { id: string }).id)
+            : '';
+      if (nid) {
+        router.replace({ name: 'userTemplateDetail', params: { id: nid } });
+      }
+    } else {
+      ElMessage.error(bizErrorMessage(res, '复制失败'));
+    }
+  } catch (e: any) {
+    ElMessage.error(e?.message || '复制失败');
+  } finally {
+    duplicateLoading.value = false;
+  }
+};
+
+onMounted(async () => {
+  const id = route.params.id as string;
+  if (!id) {
+    isSkeletion.value = false;
+    return;
+  }
+  try {
+    const res: any = await getUserTemplateDetail(id);
+    if (isBizSuccess(res) && res.data) {
+      detail.value = res.data;
+    }
+  } catch (e) {
+    console.error(e);
+  } finally {
+    isSkeletion.value = false;
+  }
+});
+</script>
+
+<template>
   <div class="utd-page">
-    <el-header class="utd-header-bar">
+    <ElHeader class="utd-header-bar">
       <div class="utd-header-inner">
         <img src="@/assets/logo.svg" alt="" class="utd-site-logo" @click="goHome" />
       </div>
-    </el-header>
+    </ElHeader>
     <div class="utd-body">
       <!-- 骨架屏占位：数据加载中时占位，与真实内容布局一致 -->
       <template v-if="isSkeletion">
@@ -15,7 +145,7 @@
             <div class="utd-titles">
               <div class="skeleton-pill utd-category-skel"></div>
               <div class="skeleton-line utd-name-skel"></div>
-              <div class="skeleton-line utd-name-skel w-1/2 mt-2"></div>
+              <div class="skeleton-line utd-name-skel mt-2 w-1/2"></div>
             </div>
           </div>
           <div class="utd-actions">
@@ -43,7 +173,7 @@
             <div class="utd-cover-wrap">
               <img v-if="detail.preview" :src="detail.preview" alt="" class="utd-cover" />
               <div v-else class="utd-cover utd-cover-ph">
-                <el-icon :size="36"><Document /></el-icon>
+                <ElIcon :size="36"><Document /></ElIcon>
               </div>
             </div>
             <!-- 左侧信息区域：分类标签+名称+简介 -->
@@ -56,11 +186,12 @@
           </div>
           <!-- 右侧操作按钮 -->
           <div class="utd-actions">
-            <el-button round @click="goPreview">预览</el-button>
-            <el-button v-if="canEditThisTemplate" round type="primary" @click="doEdit">
-              <el-icon class="el-icon--left"><Edit /></el-icon>编辑
-            </el-button>
-            <el-button round :loading="duplicateLoading" @click="doDuplicate">复制</el-button>
+            <ElButton round @click="goPreview">预览</ElButton>
+            <ElButton v-if="canEditThisTemplate" round type="primary" @click="doEdit">
+              <ElIcon class="el-icon--left"><Edit /></ElIcon>
+              编辑
+            </ElButton>
+            <ElButton round :loading="duplicateLoading" @click="doDuplicate">复制</ElButton>
           </div>
         </div>
 
@@ -68,16 +199,23 @@
         <div v-if="introImages.length" class="utd-carousel-section">
           <button type="button" class="utd-car-nav" aria-label="上一张" @click="scrollCarousel(-1)">‹</button>
           <!-- 注意：图片少时utd-carousel-fill 类占比分配，3张固定横向滚动；注释必须用HTML格式，拿在template 里写 // 否则会当作文本截取导致图片区显示异常 -->
-          <div
-            ref="carouselRef"
-            class="utd-carousel"
-            :class="{ 'utd-carousel-fill': introImages.length <= 3 }"
-          >
-            <div v-for="(src, i) in introImages" :key="i" class="utd-car-card" @click="openImgViewer(i)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <div ref="carouselRef" class="utd-carousel" :class="{ 'utd-carousel-fill': introImages.length <= 3 }">
+            <div
+              v-for="(src, i) in introImages"
+              :key="i"
+              class="utd-car-card"
+              role="button"
+              tabindex="0"
+              @click="openImgViewer(i)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <img :src="src" alt="" />
             </div>
           </div>
-          <button type="button" class="utd-car-nav utd-car-nav-next" aria-label="下一张" @click="scrollCarousel(1)">›</button>
+          <button type="button" class="utd-car-nav utd-car-nav-next" aria-label="下一张" @click="scrollCarousel(1)">
+            ›
+          </button>
         </div>
 
         <!-- 底部区：模板介绍文字+附件下载（简介不在轮播图下方单独成块，与附件同属一块白色卡片） -->
@@ -97,154 +235,13 @@
           </template>
         </div>
       </template>
-      <el-empty v-else description="模板不存在或无权查看" />
+      <ElEmpty v-else description="模板不存在或无权查看" />
 
       <!-- 介绍图懒加载查看器：基于原<dialog> 实现，无需第三方库 -->
-      <ImageViewer
-        ref="imgViewerRef"
-        :images="introImages"
-      />
+      <ImageViewer ref="imgViewerRef" :images="introImages" />
     </div>
   </div>
 </template>
-
-<script lang="ts" setup>
-import { ref, computed, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { Document, Edit } from '@element-plus/icons-vue'
-import { ElMessage } from 'element-plus'
-import { getUserTemplateDetail, duplicateUserTemplate } from '@/views/design/api/userTemplate'
-import { isBizSuccess, bizErrorMessage } from '@/views/design/utils/apiResponse'
-import { normalizeTemplateCategory } from '@/views/design/configs/templateCategories'
-import {
-  parseUserTemplateExtra,
-  downloadUserAttachment,
-  type UserTemplateAttachment,
-} from '@/views/design/utils/userTemplateExtra'
-import ImageViewer from './components/ImageViewer.vue'
-import { useUserStore } from '@/views/design/store'
-
-const route = useRoute()
-const router = useRouter()
-const userStore = useUserStore()
-const isSkeletion = ref(true)
-const detail = ref<any>(null)
-const carouselRef = ref<HTMLElement | null>(null)
-const imgViewerRef = ref<InstanceType<typeof ImageViewer> | null>(null)
-// 复制按钮：增加 duplicateLoading 状态，请求期间禁用按钮，防止用户连点重复触发复制动作，产生多条重复记录
-const duplicateLoading = ref(false)
-
-const extra = computed(() =>
-  parseUserTemplateExtra(
-    detail.value?.extraJson ?? detail.value?.extra_json ?? null
-  )
-)
-const introImages = computed(() => extra.value.introImages.filter(Boolean))
-const brief = computed(() => (extra.value.brief || '').trim())
-const attachments = computed(() => extra.value.attachments as UserTemplateAttachment[])
-
-// 底部介绍正文：优先extra.brief，否则description；用于与附件同区展示，不在轮播图下方单独占据
-const introBodyText = computed(() => {
-  const b = brief.value
-  const d = (detail.value?.description || '').trim()
-  return b || d || ''
-})
-
-// 底部占位图显示条件：有介绍文字或有附件时渲染，避免空色块
-const showDetailBottomBlock = computed(
-  () => introBodyText.value.length > 0 || attachments.value.length > 0
-)
-
-// 仅创建人或可见人可编辑按钮；ownerUserId 为空或0时保持可编辑（兼容旧数据）
-const canEditThisTemplate = computed(() => {
-  const oid = detail.value?.ownerUserId
-  if (oid == null || oid === 0) return true
-  return userStore.id === oid
-})
-
-const categoryLabel = computed(() =>
-  normalizeTemplateCategory(detail.value?.category)
-)
-
-// 打开图片查看器：点击轮播卡片时触发
-const openImgViewer = (index: number) => {
-  imgViewerRef.value?.open(index)
-}
-
-const scrollCarousel = (dir: number) => {
-  const el = carouselRef.value
-  if (!el) return
-  el.scrollBy({ left: dir * Math.min(320, el.clientWidth * 0.85), behavior: 'smooth' })
-}
-
-const goHome = () => {
-  router.push('/design/home')
-}
-
-const goPreview = () => {
-  const id = route.params.id as string
-  const { href } = router.resolve({
-    path: '/design/preview',
-    query: { templateId: id },
-  })
-  window.open(href, '_blank')
-}
-
-// 编辑：以当前模板ID 打开编辑器，保存仍写回该条记录（内容更新为新版本）；仅创建人可见
-const doEdit = () => {
-  const id = route.params.id as string
-  const { href } = router.resolve({
-    path: '/design/editor',
-    query: { templateId: id },
-  })
-  window.open(href, '_blank')
-}
-
-const doDuplicate = async () => {
-  if (duplicateLoading.value) return
-  const id = route.params.id as string
-  duplicateLoading.value = true
-  try {
-    const res: any = await duplicateUserTemplate(id)
-    if (isBizSuccess(res)) {
-      ElMessage.success(res.message || '已复制为新模板')
-      const nid =
-        typeof res.data === 'string'
-          ? res.data
-          : res.data && typeof res.data === 'object' && 'id' in res.data
-            ? String((res.data as { id: string }).id)
-            : ''
-      if (nid) {
-        router.replace({ name: 'userTemplateDetail', params: { id: nid } })
-      }
-    } else {
-      ElMessage.error(bizErrorMessage(res, '复制失败'))
-    }
-  } catch (e: any) {
-    ElMessage.error(e?.message || '复制失败')
-  } finally {
-    duplicateLoading.value = false
-  }
-}
-
-onMounted(async () => {
-  const id = route.params.id as string
-  if (!id) {
-    isSkeletion.value = false
-    return
-  }
-  try {
-    const res: any = await getUserTemplateDetail(id)
-    if (isBizSuccess(res) && res.data) {
-      detail.value = res.data
-    }
-  } catch (e) {
-    console.error(e)
-  } finally {
-    isSkeletion.value = false
-  }
-})
-</script>
 
 <style lang="scss" scoped>
 .utd-page {
@@ -555,7 +552,11 @@ onMounted(async () => {
 }
 
 @keyframes utd-skeleton-shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
 }
 </style>

@@ -2,12 +2,19 @@
  * DictRadio 字典单选按钮组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import DictRadio from '@/components/custom/dict-radio.vue';
 
 vi.mock('@/hooks/business/dict', () => ({
   useDict: vi.fn(() => ({
-    options: { value: [{ label: '选项A', value: 'A' }, { label: '选项B', value: 'B' }] }
+    options: {
+      value: [
+        { label: '选项A', value: 'A' },
+        { label: '选项B', value: 'B' }
+      ]
+    }
   }))
 }));
 
@@ -29,8 +36,6 @@ vi.mock('naive-ui', () => ({
   }
 }));
 
-import DictRadio from '@/components/custom/dict-radio.vue';
-
 describe('DictRadio', () => {
   let wrapper: VueWrapper<any>;
 
@@ -45,7 +50,9 @@ describe('DictRadio', () => {
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   describe('组件挂载', () => {
     it('应该正确挂载', () => {

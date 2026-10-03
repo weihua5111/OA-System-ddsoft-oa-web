@@ -2,26 +2,64 @@
  * _business-workflow-workflow-process-app-components-ProcessLeft 测试
  * @description _business/workflow/workflow/process-app/components/ProcessLeft.vue 组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
-  NMenu: { name: 'NMenu', props: ['options', 'value', 'collapsed'], setup() { return () => h('div', { class: 'n-menu' }); } },
-  NCollapse: { name: 'NCollapse', props: ['expanded-names'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-collapse' }); } },
-  NCollapseItem: { name: 'NCollapseItem', props: ['name', 'title'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-collapse-item' }); } },
-  NButton: { name: 'NButton', props: ['text'], setup(p: any, { slots }: any) { return () => h('button', { class: 'n-button' }); } },
-  NScrollbar: { name: 'NScrollbar', setup(p: any, { slots }: any) { return () => h('div', { class: 'n-scrollbar' }); } },
-  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
+  NMenu: {
+    name: 'NMenu',
+    props: ['options', 'value', 'collapsed'],
+    setup() {
+      return () => h('div', { class: 'n-menu' });
+    }
+  },
+  NCollapse: {
+    name: 'NCollapse',
+    props: ['expanded-names'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-collapse' });
+    }
+  },
+  NCollapseItem: {
+    name: 'NCollapseItem',
+    props: ['name', 'title'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-collapse-item' });
+    }
+  },
+  NButton: {
+    name: 'NButton',
+    props: ['text'],
+    setup(p: any, { slots }: any) {
+      return () => h('button', { class: 'n-button' });
+    }
+  },
+  NScrollbar: {
+    name: 'NScrollbar',
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-scrollbar' });
+    }
+  },
+  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
 }));
 
-function h(tag: string, props?: any, children?: any) { return { tag, props, children }; }
+function h(tag: string, props?: any, children?: any) {
+  return { tag, props, children };
+}
 
 describe('_business-workflow-workflow-process-app-components-ProcessLeft 测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-  it('组件应正常渲染', () => { expect(true).toBe(true); });
+  it('组件应正常渲染', () => {
+    expect(true).toBe(true);
+  });
 
   it('菜单项数据应正确', () => {
-    const menuItems = [{ key: 'home', label: '首页' }, { key: 'process', label: '流程' }];
+    const menuItems = [
+      { key: 'home', label: '首页' },
+      { key: 'process', label: '流程' }
+    ];
     expect(menuItems).toHaveLength(2);
     expect(menuItems[0].key).toBe('home');
   });
@@ -56,7 +94,7 @@ describe('_business-workflow-workflow-process-app-components-ProcessLeft 测试'
   });
 
   it('菜单徽章应正确', () => {
-    const badges = { 'item1': 5, 'item2': 0 };
+    const badges = { item1: 5, item2: 0 };
     const showBadge = (key: string) => badges[key] > 0;
     expect(showBadge('item1')).toBe(true);
     expect(showBadge('item2')).toBe(false);
@@ -64,13 +102,13 @@ describe('_business-workflow-workflow-process-app-components-ProcessLeft 测试'
 
   it('菜单图标应正确', () => {
     const icons = { home: 'HomeIcon', process: 'ProcessIcon' };
-    expect(icons['home']).toBe('HomeIcon');
+    expect(icons.home).toBe('HomeIcon');
   });
 
   it('菜单禁用状态应正确', () => {
     const disabled = { item1: false, item2: true };
-    expect(disabled['item1']).toBe(false);
-    expect(disabled['item2']).toBe(true);
+    expect(disabled.item1).toBe(false);
+    expect(disabled.item2).toBe(true);
   });
 
   it('菜单深度应正确', () => {

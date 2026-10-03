@@ -2,24 +2,24 @@
  * 流程定义 API 测试
  * @description 测试 workflow/definition.ts 中的所有 API 方法
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
 
 // 导入被测试的 API 函数
 import {
-  fetchDefinitionList,
-  fetchDefinitionDetail,
-  fetchDefinitionXml,
-  fetchDefinitionImage,
-  fetchSuspendDefinition,
   fetchActivateDefinition,
-  fetchDeleteDefinition,
-  fetchConvertDefinition,
   fetchAllDefinitions,
+  fetchConvertDefinition,
   fetchDefinitionCount,
+  fetchDefinitionDetail,
   fetchDefinitionExtDetail,
+  fetchDefinitionImage,
+  fetchDefinitionList,
+  fetchDefinitionXml,
+  fetchDeleteDefinition,
   fetchSaveDefinitionExt,
+  fetchSuspendDefinition
 } from '@/service/api/workflow/definition';
 
 const BASE_URL = '/api';
@@ -36,11 +36,11 @@ describe('fetchDefinitionList - 获取流程定义列表', () => {
     const mockData = {
       list: [
         { id: '1', name: '请假流程', key: 'leave', version: 1 },
-        { id: '2', name: '报销流程', key: 'expense', version: 1 },
+        { id: '2', name: '报销流程', key: 'expense', version: 1 }
       ],
       total: 2,
       pageNum: 1,
-      pageSize: 20,
+      pageSize: 20
     };
 
     mock.onGet(`${BASE_URL}/workflow/definition/list`).reply(200, mockData);
@@ -81,7 +81,7 @@ describe('fetchDefinitionDetail - 获取流程定义详情', () => {
       name: '请假流程',
       key: 'leave',
       version: 1,
-      deploymentId: 'deploy-1',
+      deploymentId: 'deploy-1'
     };
 
     mock.onGet(`${BASE_URL}/workflow/definition/1`).reply(200, mockData);
@@ -182,7 +182,7 @@ describe('fetchAllDefinitions - 获取所有流程定义', () => {
   it('should return all definitions', async () => {
     const mockData = [
       { id: '1', name: '流程1' },
-      { id: '2', name: '流程2' },
+      { id: '2', name: '流程2' }
     ];
     mock.onGet(`${BASE_URL}/workflow/definition/all`).reply(200, mockData);
 

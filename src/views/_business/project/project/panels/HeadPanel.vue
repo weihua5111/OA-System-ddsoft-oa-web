@@ -2,32 +2,29 @@
 /**
  * 头部面板组件
  * j前端参考: headPanel.vue
- * 
+ *
  * 功能说明：
  * 1. 项目头部信息展示
  * 2. 统计数据快速入口
  * 3. 项目状态显示
  */
-import { ref, onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NButton, NIcon, NTag, NAvatar, NProgress, useMessage } from 'naive-ui';
-
-import PanelContainer from '../components/PanelContainer.vue';
+import { NAvatar, NButton, NCard, NIcon, NProgress, NTag, useMessage } from 'naive-ui';
 import type { Project } from '@/types/api/project';
+import PanelContainer from '../components/PanelContainer.vue';
 
+const props = defineProps<Props>();
+const emit = defineEmits<{
+  (e: 'edit'): void;
+  (e: 'refresh'): void;
+}>();
 const router = useRouter();
 const message = useMessage();
 
 interface Props {
   project?: Project;
 }
-
-const props = defineProps<Props>();
-
-const emit = defineEmits<{
-  (e: 'edit'): void;
-  (e: 'refresh'): void;
-}>();
 
 /**
  * 获取状态类型
@@ -72,7 +69,7 @@ function handleRefresh() {
 
 <template>
   <div class="head-panel">
-    <NCard :bordered="false" :body-style="{ padding: '16px' }" style="border-radius: 8px;">
+    <NCard :bordered="false" :body-style="{ padding: '16px' }" style="border-radius: 8px">
       <div class="project-header">
         <!-- 项目信息 -->
         <div class="project-info">
@@ -113,9 +110,7 @@ function handleRefresh() {
 
         <!-- 操作按钮 -->
         <div class="project-actions">
-          <NButton type="primary" @click="handleEdit">
-            编辑项目
-          </NButton>
+          <NButton type="primary" @click="handleEdit">编辑项目</NButton>
         </div>
       </div>
     </NCard>

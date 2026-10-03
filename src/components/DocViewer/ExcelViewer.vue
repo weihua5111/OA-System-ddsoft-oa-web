@@ -1,19 +1,7 @@
-﻿/**
- * ExcelViewer - Excel文档预览组件
- */
+/** * ExcelViewer - Excel文档预览组件 */
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue';
-import { NButton, NSpin, NEmpty, NScrollbar, NTooltip, NSelect, useMessage } from 'naive-ui';
-
-
-defineOptions({ name: 'ExcelViewer' });
-
-interface Props {
-  url?: string;
-  data?: ArrayBuffer;
-  fileName?: string;
-  showDownload?: boolean;
-}
+import { onMounted, ref, watch } from 'vue';
+import { NButton, NEmpty, NScrollbar, NSelect, NSpin, NTooltip, useMessage } from 'naive-ui';
 
 const props = withDefaults(defineProps<Props>(), {
   url: '',
@@ -25,6 +13,15 @@ const emit = defineEmits<{
   (e: 'load', sheetNames: string[]): void;
   (e: 'error', error: Error): void;
 }>();
+
+defineOptions({ name: 'ExcelViewer' });
+
+interface Props {
+  url?: string;
+  data?: ArrayBuffer;
+  fileName?: string;
+  showDownload?: boolean;
+}
 
 const message = useMessage();
 
@@ -153,7 +150,7 @@ onMounted(() => {
       <div class="toolbar-right">
         <NTooltip v-if="showDownload" :delay="300">
           <template #trigger>
-            <NButton size="small" quaternary @click="downloadExcel" :aria-label="$t('common.ariaLabel.download')">
+            <NButton size="small" quaternary :aria-label="$t('common.ariaLabel.download')" @click="downloadExcel">
               <template #icon>
                 <Icon icon="material-symbols:download" aria-hidden="true" />
               </template>
@@ -195,11 +192,7 @@ onMounted(() => {
           style="margin-top: 100px"
         />
 
-        <NEmpty
-          v-if="!loading && errorMessage"
-          description="Excel 文档加载失败"
-          style="margin-top: 100px"
-        >
+        <NEmpty v-if="!loading && errorMessage" description="Excel 文档加载失败" style="margin-top: 100px">
           <template #extra>
             <NButton size="small" @click="loadExcel">重新加载</NButton>
           </template>
@@ -265,7 +258,11 @@ onMounted(() => {
   width: 100%;
   border-collapse: collapse;
   font-size: 13px;
-  font-family: 'Microsoft YaHei', 'PingFang SC', -apple-system, sans-serif;
+  font-family:
+    'Microsoft YaHei',
+    'PingFang SC',
+    -apple-system,
+    sans-serif;
 }
 
 .excel-table th,

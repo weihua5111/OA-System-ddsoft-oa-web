@@ -1,14 +1,29 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 菜单样式配置面板组件
  * 支持：选中颜色、背景颜色、字体颜色、字体大小、字体粗细、自定义样式JSON
  */
 import { computed, ref, watch } from 'vue';
-import { NFormItem, NColorPicker, NInputNumber, NSelect, NSwitch, NInput, NGrid, NFormItemGi } from 'naive-ui';
+import { NColorPicker, NFormItem, NFormItemGi, NGrid, NInput, NInputNumber, NSelect, NSwitch } from 'naive-ui';
 import type { SelectOption } from 'naive-ui';
-
-
 import { $t } from '@/locales';
+
+const props = withDefaults(defineProps<Props>(), {
+  modelValue: () => ({
+    selectedColor: undefined,
+    backgroundColor: undefined,
+    fontColor: undefined,
+    fontSize: 14,
+    fontWeight: 'normal',
+    customStyle: ''
+  }),
+  menuId: undefined
+});
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: MenuStyleConfig): void;
+  (e: 'change', value: MenuStyleConfig): void;
+}>();
 
 defineOptions({
   name: 'MenuStyleConfig'
@@ -33,23 +48,6 @@ interface Props {
   modelValue?: MenuStyleConfig;
   menuId?: number;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  modelValue: () => ({
-    selectedColor: undefined,
-    backgroundColor: undefined,
-    fontColor: undefined,
-    fontSize: 14,
-    fontWeight: 'normal',
-    customStyle: ''
-  }),
-  menuId: undefined
-});
-
-const emit = defineEmits<{
-  (e: 'update:modelValue', value: MenuStyleConfig): void;
-  (e: 'change', value: MenuStyleConfig): void;
-}>();
 
 const localConfig = ref<MenuStyleConfig>({
   selectedColor: undefined,

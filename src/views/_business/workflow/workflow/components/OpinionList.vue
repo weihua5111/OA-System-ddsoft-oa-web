@@ -2,10 +2,22 @@
 /**
  * 意见编辑/删除组件
  */
-import { ref, computed } from 'vue';
-import { NCard, NButton, NInput, NModal, NTag, NAvatar, NSpace, NText, NEmpty, useMessage, NPopconfirm, NRate } from 'naive-ui';
-
-import { Icon } from '@iconify/vue';;
+import { computed, ref } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NRate,
+  NSpace,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
+import { Icon } from '@iconify/vue';
 import { getLocale } from '@/utils/format';
 
 interface OpinionRecord {
@@ -23,17 +35,20 @@ interface OpinionRecord {
   scoreColor?: string;
 }
 
-const props = withDefaults(defineProps<{
-  opinions?: OpinionRecord[];
-  editable?: boolean;
-  deletable?: boolean;
-  currentUserId?: string;
-}>(), {
-  opinions: () => [],
-  editable: true,
-  deletable: true,
-  currentUserId: ''
-});
+const props = withDefaults(
+  defineProps<{
+    opinions?: OpinionRecord[];
+    editable?: boolean;
+    deletable?: boolean;
+    currentUserId?: string;
+  }>(),
+  {
+    opinions: () => [],
+    editable: true,
+    deletable: true,
+    currentUserId: ''
+  }
+);
 
 const emit = defineEmits<{
   update: [];
@@ -48,22 +63,22 @@ const currentEditOpinion = ref<OpinionRecord | null>(null);
 
 function getResultType(result?: string) {
   const map: Record<string, any> = {
-    'agree': 'success',
-    'pass': 'success',
-    'disagree': 'error',
-    'reject': 'error',
-    'default': 'default'
+    agree: 'success',
+    pass: 'success',
+    disagree: 'error',
+    reject: 'error',
+    default: 'default'
   };
   return map[result || 'default'] || 'default';
 }
 
 function getResultText(result?: string) {
   const map: Record<string, string> = {
-    'agree': '同意',
-    'pass': '通过',
-    'disagree': '不同意',
-    'reject': '驳回',
-    'default': '待审'
+    agree: '同意',
+    pass: '通过',
+    disagree: '不同意',
+    reject: '驳回',
+    default: '待审'
   };
   return map[result || 'default'] || '待审';
 }
@@ -132,18 +147,10 @@ function handleDelete(opinion: OpinionRecord) {
           </NSpace>
           <NSpace>
             <NText depth="3" style="font-size: 12px">{{ formatTime(opinion.createTime) }}</NText>
-            <NButton
-              v-if="canEdit(opinion)"
-              text
-              size="tiny"
-              @click="handleEdit(opinion)"
-            >
+            <NButton v-if="canEdit(opinion)" text size="tiny" @click="handleEdit(opinion)">
               <Icon icon="ion:-edit-outline" aria-hidden="true" />
             </NButton>
-            <NPopconfirm
-              v-if="canDelete(opinion)"
-              @positive-click="handleDelete(opinion)"
-            >
+            <NPopconfirm v-if="canDelete(opinion)" @positive-click="handleDelete(opinion)">
               <template #trigger>
                 <NButton text size="tiny" type="error">
                   <Icon icon="ion:-delete-outline" aria-hidden="true" />
@@ -177,12 +184,7 @@ function handleDelete(opinion: OpinionRecord) {
       :loading="editLoading"
       @positive-click="confirmEdit"
     >
-      <NInput
-        v-model:value="editContent"
-        type="textarea"
-        :rows="4"
-        placeholder="请输入意见内容"
-      />
+      <NInput v-model:value="editContent" type="textarea" :rows="4" placeholder="请输入意见内容" />
     </NModal>
   </div>
 </template>

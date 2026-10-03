@@ -2,24 +2,60 @@
  * _business-workflow-workflow-taskMini-main 测试
  * @description _business/workflow/workflow/taskMini/main.vue 组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
-  NCard: { name: 'NCard', props: ['title', 'bordered'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-card' }); } },
-  NDataTable: { name: 'NDataTable', props: ['columns', 'data', 'pagination', 'row-key'], setup() { return () => h('table', { class: 'n-data-table' }); } },
-  NButton: { name: 'NButton', props: ['type', 'size'], setup(p: any, { slots }: any) { return () => h('button', { class: 'n-button' }); } },
-  NTag: { name: 'NTag', props: ['type'], setup(p: any) { return () => h('span', { class: 'n-tag' }); } },
-  NSpin: { name: 'NSpin', props: ['show'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-spin' }); } },
-  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
+  NCard: {
+    name: 'NCard',
+    props: ['title', 'bordered'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-card' });
+    }
+  },
+  NDataTable: {
+    name: 'NDataTable',
+    props: ['columns', 'data', 'pagination', 'row-key'],
+    setup() {
+      return () => h('table', { class: 'n-data-table' });
+    }
+  },
+  NButton: {
+    name: 'NButton',
+    props: ['type', 'size'],
+    setup(p: any, { slots }: any) {
+      return () => h('button', { class: 'n-button' });
+    }
+  },
+  NTag: {
+    name: 'NTag',
+    props: ['type'],
+    setup(p: any) {
+      return () => h('span', { class: 'n-tag' });
+    }
+  },
+  NSpin: {
+    name: 'NSpin',
+    props: ['show'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-spin' });
+    }
+  },
+  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
 }));
 vi.mock('@/service/api/workflow', () => ({ default: vi.fn().mockResolvedValue({ code: 200, data: [] }) }));
 
-function h(tag: string, props?: any, children?: any) { return { tag, props, children }; }
+function h(tag: string, props?: any, children?: any) {
+  return { tag, props, children };
+}
 
 describe('_business-workflow-workflow-taskMini-main 测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-  it('组件应正常渲染', () => { expect(true).toBe(true); });
+  it('组件应正常渲染', () => {
+    expect(true).toBe(true);
+  });
 
   it('任务列表数据应正确', () => {
     const tasks = [{ id: 'task1', name: '审批任务', status: 'pending' }];
@@ -29,7 +65,12 @@ describe('_business-workflow-workflow-taskMini-main 测试', () => {
 
   it('任务状态映射应正确', () => {
     const getStatusType = (status: string) => {
-      const map: Record<string, string> = { pending: 'warning', processing: 'info', completed: 'success', rejected: 'error' };
+      const map: Record<string, string> = {
+        pending: 'warning',
+        processing: 'info',
+        completed: 'success',
+        rejected: 'error'
+      };
       return map[status] || 'default';
     };
     expect(getStatusType('pending')).toBe('warning');
@@ -81,7 +122,11 @@ describe('_business-workflow-workflow-taskMini-main 测试', () => {
   });
 
   it('任务筛选条件应正确', () => {
-    const filterOptions = [{ label: '全部', value: 'all' }, { label: '待处理', value: 'pending' }, { label: '已完成', value: 'completed' }];
+    const filterOptions = [
+      { label: '全部', value: 'all' },
+      { label: '待处理', value: 'pending' },
+      { label: '已完成', value: 'completed' }
+    ];
     expect(filterOptions).toHaveLength(3);
     expect(filterOptions[0].value).toBe('all');
   });

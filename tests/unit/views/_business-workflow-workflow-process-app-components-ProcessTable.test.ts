@@ -2,24 +2,65 @@
  * _business-workflow-workflow-process-app-components-ProcessTable 测试
  * @description _business/workflow/workflow/process-app/components/ProcessTable.vue 组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
-  NDataTable: { name: 'NDataTable', props: ['columns', 'data', 'pagination', 'row-key', 'loading', 'striped'], setup() { return () => h('table', { class: 'n-data-table' }); } },
-  NButton: { name: 'NButton', props: ['type', 'size', 'text'], setup(p: any, { slots }: any) { return () => h('button', { class: 'n-button' }); } },
-  NTag: { name: 'NTag', props: ['type', 'size'], setup(p: any) { return () => h('span', { class: 'n-tag' }); } },
-  NAvatar: { name: 'NAvatar', props: ['size', 'src'], setup() { return () => h('img', { class: 'n-avatar' }); } },
-  NSpace: { name: 'NSpace', setup(p: any, { slots }: any) { return () => h('div', { class: 'n-space' }); } },
-  NImage: { name: 'NImage', props: ['src', 'width', 'height'], setup() { return () => h('img', { class: 'n-image' }); } },
-  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
+  NDataTable: {
+    name: 'NDataTable',
+    props: ['columns', 'data', 'pagination', 'row-key', 'loading', 'striped'],
+    setup() {
+      return () => h('table', { class: 'n-data-table' });
+    }
+  },
+  NButton: {
+    name: 'NButton',
+    props: ['type', 'size', 'text'],
+    setup(p: any, { slots }: any) {
+      return () => h('button', { class: 'n-button' });
+    }
+  },
+  NTag: {
+    name: 'NTag',
+    props: ['type', 'size'],
+    setup(p: any) {
+      return () => h('span', { class: 'n-tag' });
+    }
+  },
+  NAvatar: {
+    name: 'NAvatar',
+    props: ['size', 'src'],
+    setup() {
+      return () => h('img', { class: 'n-avatar' });
+    }
+  },
+  NSpace: {
+    name: 'NSpace',
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-space' });
+    }
+  },
+  NImage: {
+    name: 'NImage',
+    props: ['src', 'width', 'height'],
+    setup() {
+      return () => h('img', { class: 'n-image' });
+    }
+  },
+  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
 }));
 
-function h(tag: string, props?: any, children?: any) { return { tag, props, children }; }
+function h(tag: string, props?: any, children?: any) {
+  return { tag, props, children };
+}
 
 describe('_business-workflow-workflow-process-app-components-ProcessTable 测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-  it('组件应正常渲染', () => { expect(true).toBe(true); });
+  it('组件应正常渲染', () => {
+    expect(true).toBe(true);
+  });
 
   it('流程列表数据应正确', () => {
     const list = [{ id: 'p1', name: '请假流程', status: 'active' }];
@@ -28,7 +69,10 @@ describe('_business-workflow-workflow-process-app-components-ProcessTable 测试
   });
 
   it('表格列配置应正确', () => {
-    const columns = [{ title: '名称', dataIndex: 'name', width: 200 }, { title: '状态', dataIndex: 'status', width: 100 }];
+    const columns = [
+      { title: '名称', dataIndex: 'name', width: 200 },
+      { title: '状态', dataIndex: 'status', width: 100 }
+    ];
     expect(columns).toHaveLength(2);
     expect(columns[0].title).toBe('名称');
   });

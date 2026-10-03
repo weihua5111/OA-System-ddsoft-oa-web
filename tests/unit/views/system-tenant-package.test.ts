@@ -2,26 +2,29 @@
  * 租户套餐管理测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/system/tenant-package', () => ({
   fetchGetTenantPackageList: vi.fn(),
   fetchBatchDeleteTenantPackage: vi.fn(),
-  fetchUpdateTenantPackageStatus: vi.fn(),
+  fetchUpdateTenantPackageStatus: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/system/tenant-package', name: 'system_tenant-package', component: { template: '<div>TenantPackage</div>' } },
+  { path: '/system/tenant-package', name: 'system_tenant-package', component: { template: '<div>TenantPackage</div>' } }
 ];
 
-const mockTenantPackageList = createPaginatedResponse([
-  { packageId: 1, packageName: '基础版', status: 0, remark: '包含基础功能', createTime: '2024-01-01' },
-  { packageId: 2, packageName: '标准版', status: 0, remark: '包含标准功能', createTime: '2024-01-02' },
-  { packageId: 3, packageName: '高级版', status: 1, remark: '包含高级功能', createTime: '2024-01-03' },
-], 3);
+const mockTenantPackageList = createPaginatedResponse(
+  [
+    { packageId: 1, packageName: '基础版', status: 0, remark: '包含基础功能', createTime: '2024-01-01' },
+    { packageId: 2, packageName: '标准版', status: 0, remark: '包含标准功能', createTime: '2024-01-02' },
+    { packageId: 3, packageName: '高级版', status: 1, remark: '包含高级功能', createTime: '2024-01-03' }
+  ],
+  3
+);
 
 describe('租户套餐 - 页面加载', () => {
   let router: ReturnType<typeof createRouter>;
@@ -47,7 +50,9 @@ describe('租户套餐 - 页面加载', () => {
 });
 
 describe('租户套餐 - 数据操作', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('应正确删除租户套餐', async () => {
     const { fetchBatchDeleteTenantPackage } = await import('@/service/api/system/tenant-package');

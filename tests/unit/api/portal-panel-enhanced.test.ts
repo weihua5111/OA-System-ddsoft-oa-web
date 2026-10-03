@@ -2,44 +2,43 @@
  * 门户面板增强版 API 测试
  * @description 测试 modules/portal-panel-enhanced.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchCheckInLocation,
-  fetchTodayCheckInRecord,
   fetchCheckInHistory,
-  submitCheckIn,
-  submitCheckOut,
-  fetchScheduleList,
-  fetchScheduleByDate,
-  fetchMySchedules,
-  fetchWeatherInfo,
-  fetchWeatherByCity,
-  fetchRankingList,
-  fetchTaskRanking,
-  fetchWorkflowRanking,
+  fetchCheckInLocation,
   fetchCheckInRanking,
   fetchDataCenterStatistics,
-  fetchPendingItems,
-  fetchTaskStatistics,
-  fetchProjectStatistics,
-  fetchWorkflowStatistics,
-  fetchMeetingStatistics,
-  fetchMealConfig,
-  saveMealConfig,
-  fetchTodayMealOrder,
-  submitMealOrder,
-  fetchMealStatistics,
-  fetchDutyList,
   fetchDutyByMonth,
+  fetchDutyList,
   fetchDutyUsers,
-  updateDutyPerson,
-  fetchQuickEntryList,
-  fetchUserQuickEntries,
-  saveQuickEntryConfig,
+  fetchMealConfig,
+  fetchMealStatistics,
+  fetchMeetingStatistics,
+  fetchMySchedules,
+  fetchPendingItems,
   fetchPortalHomeData,
+  fetchProjectStatistics,
+  fetchQuickEntryList,
+  fetchRankingList,
+  fetchScheduleByDate,
+  fetchScheduleList,
+  fetchTaskRanking,
+  fetchTaskStatistics,
+  fetchTodayCheckInRecord,
+  fetchTodayMealOrder,
+  fetchUserQuickEntries,
+  fetchWeatherByCity,
+  fetchWeatherInfo,
+  fetchWorkflowRanking,
+  fetchWorkflowStatistics,
+  saveMealConfig,
+  saveQuickEntryConfig,
+  submitCheckIn,
+  submitCheckOut,
+  submitMealOrder,
+  updateDutyPerson
 } from '@/service/api/portal-panel-enhanced';
 
 const BASE_URL = '/api';
@@ -174,9 +173,7 @@ describe('submitCheckOut - 下班打卡', () => {
 describe('fetchScheduleList - 获取日程列表', () => {
   it('should return schedule list', async () => {
     const mockData = {
-      events: [
-        { id: 1, title: '周会', startTime: '2026-04-07 10:00', endTime: '2026-04-07 11:00' }
-      ],
+      events: [{ id: 1, title: '周会', startTime: '2026-04-07 10:00', endTime: '2026-04-07 11:00' }],
       total: 5
     };
     mock.onGet(`${BASE_URL}/oa/schedule/list`).reply(200, mockData);
@@ -306,9 +303,7 @@ describe('fetchRankingList - 获取排行榜数据', () => {
 describe('fetchTaskRanking - 获取任务完成排行榜', () => {
   it('should return task ranking', async () => {
     const mockData = {
-      rankings: [
-        { userId: 1, userName: '王五', completedTasks: 25 }
-      ],
+      rankings: [{ userId: 1, userName: '王五', completedTasks: 25 }],
       total: 10
     };
     mock.onGet(`${BASE_URL}/system/ranking/task`).reply(200, mockData);
@@ -328,9 +323,7 @@ describe('fetchTaskRanking - 获取任务完成排行榜', () => {
 describe('fetchWorkflowRanking - 获取流程审批排行榜', () => {
   it('should return workflow ranking', async () => {
     const mockData = {
-      rankings: [
-        { userId: 1, userName: '赵六', approvedCount: 50 }
-      ],
+      rankings: [{ userId: 1, userName: '赵六', approvedCount: 50 }],
       total: 8
     };
     mock.onGet(`${BASE_URL}/system/ranking/workflow`).reply(200, mockData);
@@ -343,9 +336,7 @@ describe('fetchWorkflowRanking - 获取流程审批排行榜', () => {
 describe('fetchCheckInRanking - 获取打卡排行榜', () => {
   it('should return check-in ranking', async () => {
     const mockData = {
-      rankings: [
-        { userId: 1, userName: '孙七', checkInDays: 30 }
-      ],
+      rankings: [{ userId: 1, userName: '孙七', checkInDays: 30 }],
       total: 15
     };
     mock.onGet(`${BASE_URL}/system/ranking/checkin`).reply(200, mockData);
@@ -390,9 +381,7 @@ describe('fetchDataCenterStatistics - 获取数据中心统计数据', () => {
 describe('fetchPendingItems - 获取待办事项列表', () => {
   it('should return pending items', async () => {
     const mockData = {
-      rows: [
-        { id: 1, title: '审批流程A', type: 'workflow', priority: 'high', deadline: '2026-04-10' }
-      ],
+      rows: [{ id: 1, title: '审批流程A', type: 'workflow', priority: 'high', deadline: '2026-04-10' }],
       total: 10
     };
     mock.onGet(`${BASE_URL}/system/datacenter/pending`).reply(200, mockData);
@@ -587,9 +576,7 @@ describe('fetchMealStatistics - 获取订餐统计', () => {
 describe('fetchDutyList - 获取值班列表', () => {
   it('should return duty list', async () => {
     const mockData = {
-      duties: [
-        { id: 1, dutyDate: '2026-04-07', leaderName: '张三', ontudyName: '李四' }
-      ],
+      duties: [{ id: 1, dutyDate: '2026-04-07', leaderName: '张三', ontudyName: '李四' }],
       total: 15
     };
     mock.onGet(`${BASE_URL}/oa/duty/list`).reply(200, mockData);
@@ -623,12 +610,8 @@ describe('fetchDutyByMonth - 获取指定月份的值班安排', () => {
 describe('fetchDutyUsers - 获取值班人员选择列表', () => {
   it('should return duty users with leaders and ontudy', async () => {
     const mockData = {
-      leaderList: [
-        { id: 1, userName: '张三', deptName: '技术部' }
-      ],
-      ontudyList: [
-        { id: 2, userName: '李四', deptName: '运维部' }
-      ]
+      leaderList: [{ id: 1, userName: '张三', deptName: '技术部' }],
+      ontudyList: [{ id: 2, userName: '李四', deptName: '运维部' }]
     };
     mock.onGet(`${BASE_URL}/oa/duty/users`).reply(200, mockData);
 
@@ -692,9 +675,7 @@ describe('saveQuickEntryConfig - 保存快捷入口配置', () => {
     mock.onPost(`${BASE_URL}/system/quickentry/config`).reply(200);
 
     const data = {
-      entries: [
-        { id: 1, name: '新入口', icon: 'new', url: '/new' }
-      ]
+      entries: [{ id: 1, name: '新入口', icon: 'new', url: '/new' }]
     };
     await expect(saveQuickEntryConfig(data)).resolves.toBeDefined();
   });
@@ -718,18 +699,14 @@ describe('fetchPortalHomeData - 获取门户首页综合数据', () => {
         tasks: { total: 100, completed: 80 },
         workflows: { total: 200, pending: 20 }
       },
-      pendingItems: [
-        { id: 1, title: '待审批', type: 'workflow', priority: 'high', deadline: '2026-04-10' }
-      ],
+      pendingItems: [{ id: 1, title: '待审批', type: 'workflow', priority: 'high', deadline: '2026-04-10' }],
       weather: { city: '深圳', temperature: 25, weather: '晴' },
       meal: {
         config: { enabled: true },
         today: { lunchOrdered: true },
         statistics: { lunch: { ordered: 80 }, dinner: { ordered: 60 } }
       },
-      duty: [
-        { id: 1, dutyDate: '2026-04-07', leaderName: '张三' }
-      ],
+      duty: [{ id: 1, dutyDate: '2026-04-07', leaderName: '张三' }],
       rankings: {
         rankings: [{ rank: 1, userName: '王五', score: 100 }],
         total: 10

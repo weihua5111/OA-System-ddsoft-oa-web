@@ -2,7 +2,7 @@
  * SSO API 认证接口测试
  * 测试 src/utils/ssoApi.ts 中的 SSO 认证 API
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 interface SSOUser {
   userId: string;
@@ -37,9 +37,9 @@ async function ssoLogin(username: string, password: string): Promise<SSOResult> 
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-App-Id': getAppId(),
+        'X-App-Id': getAppId()
       },
-      body: JSON.stringify({ username, password }),
+      body: JSON.stringify({ username, password })
     });
 
     if (!response.ok) {
@@ -60,12 +60,12 @@ async function ssoLogin(username: string, password: string): Promise<SSOResult> 
 
     return {
       success: false,
-      error: result.error || result.msg || result.message || '登录失败',
+      error: result.error || result.msg || result.message || '登录失败'
     };
   } catch (error: any) {
     return {
       success: false,
-      error: error.message || '网络错误，请检查网络连接',
+      error: error.message || '网络错误，请检查网络连接'
     };
   }
 }
@@ -76,9 +76,9 @@ async function verifyToken(token: string): Promise<SSOResult> {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-App-Id': getAppId(),
+        'X-App-Id': getAppId()
       },
-      body: JSON.stringify({ token }),
+      body: JSON.stringify({ token })
     });
 
     if (!response.ok) {
@@ -97,7 +97,7 @@ async function verifyToken(token: string): Promise<SSOResult> {
   } catch (error: any) {
     return {
       success: false,
-      error: error.message || '验证请求失败',
+      error: error.message || '验证请求失败'
     };
   }
 }
@@ -108,9 +108,9 @@ async function ssoLogout(token: string): Promise<void> {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-App-Id': getAppId(),
+        'X-App-Id': getAppId()
       },
-      body: JSON.stringify({ token }),
+      body: JSON.stringify({ token })
     });
   } catch (error) {
     console.warn('[SSO] 通知 SSO 中心登出失败:', error);
@@ -123,7 +123,7 @@ describe('工具: ssoApi SSO 认证接口', () => {
     username: 'apptest',
     name: 'API测试用户',
     roles: ['user'],
-    perms: ['read'],
+    perms: ['read']
   };
 
   beforeEach(() => {
@@ -163,13 +163,13 @@ describe('工具: ssoApi SSO 认证接口', () => {
       const mockResponse = {
         success: true,
         token: 'jwt-token-from-sso',
-        user: mockUser,
+        user: mockUser
       };
 
       global.fetch = vi.fn().mockResolvedValue({
         ok: true,
         status: 200,
-        json: () => Promise.resolve(mockResponse),
+        json: () => Promise.resolve(mockResponse)
       });
 
       const result = await ssoLogin('testuser', 'password123');
@@ -185,14 +185,14 @@ describe('工具: ssoApi SSO 认证接口', () => {
         code: 200,
         data: {
           token: 'ruoyi-format-token',
-          user: mockUser,
-        },
+          user: mockUser
+        }
       };
 
       global.fetch = vi.fn().mockResolvedValue({
         ok: true,
         status: 200,
-        json: () => Promise.resolve(mockResponse),
+        json: () => Promise.resolve(mockResponse)
       });
 
       const result = await ssoLogin('testuser', 'password');
@@ -206,7 +206,7 @@ describe('工具: ssoApi SSO 认证接口', () => {
       global.fetch = vi.fn().mockResolvedValue({
         ok: false,
         status: 401,
-        statusText: 'Unauthorized',
+        statusText: 'Unauthorized'
       });
 
       const result = await ssoLogin('baduser', 'badpass');
@@ -219,13 +219,13 @@ describe('工具: ssoApi SSO 认证接口', () => {
     it('缺少 token 字段应该返回错误', async () => {
       const mockResponse = {
         success: true,
-        user: mockUser,
+        user: mockUser
       };
 
       global.fetch = vi.fn().mockResolvedValue({
         ok: true,
         status: 200,
-        json: () => Promise.resolve(mockResponse),
+        json: () => Promise.resolve(mockResponse)
       });
 
       const result = await ssoLogin('testuser', 'password');
@@ -237,13 +237,13 @@ describe('工具: ssoApi SSO 认证接口', () => {
     it('缺少 user 字段应该返回错误', async () => {
       const mockResponse = {
         success: true,
-        token: 'some-token',
+        token: 'some-token'
       };
 
       global.fetch = vi.fn().mockResolvedValue({
         ok: true,
         status: 200,
-        json: () => Promise.resolve(mockResponse),
+        json: () => Promise.resolve(mockResponse)
       });
 
       const result = await ssoLogin('testuser', 'password');
@@ -255,13 +255,13 @@ describe('工具: ssoApi SSO 认证接口', () => {
     it('登录失败应该返回 error 信息', async () => {
       const mockResponse = {
         success: false,
-        error: '用户名或密码错误',
+        error: '用户名或密码错误'
       };
 
       global.fetch = vi.fn().mockResolvedValue({
         ok: true,
         status: 200,
-        json: () => Promise.resolve(mockResponse),
+        json: () => Promise.resolve(mockResponse)
       });
 
       const result = await ssoLogin('wronguser', 'wrongpass');
@@ -273,13 +273,13 @@ describe('工具: ssoApi SSO 认证接口', () => {
     it('RuoYi 格式失败响应应该被正确解析', async () => {
       const mockResponse = {
         code: 500,
-        msg: '服务器内部错误',
+        msg: '服务器内部错误'
       };
 
       global.fetch = vi.fn().mockResolvedValue({
         ok: true,
         status: 200,
-        json: () => Promise.resolve(mockResponse),
+        json: () => Promise.resolve(mockResponse)
       });
 
       const result = await ssoLogin('testuser', 'password');
@@ -301,7 +301,7 @@ describe('工具: ssoApi SSO 认证接口', () => {
       const mockFetch = vi.fn().mockResolvedValue({
         ok: true,
         status: 200,
-        json: () => Promise.resolve({ success: true, token: 't', user: mockUser }),
+        json: () => Promise.resolve({ success: true, token: 't', user: mockUser })
       });
       global.fetch = mockFetch;
 
@@ -313,9 +313,9 @@ describe('工具: ssoApi SSO 认证接口', () => {
           method: 'POST',
           headers: expect.objectContaining({
             'Content-Type': 'application/json',
-            'X-App-Id': 'ruoyi-plus-soybean',
+            'X-App-Id': 'ruoyi-plus-soybean'
           }),
-          body: JSON.stringify({ username: 'user', password: 'pass' }),
+          body: JSON.stringify({ username: 'user', password: 'pass' })
         })
       );
     });
@@ -325,13 +325,13 @@ describe('工具: ssoApi SSO 认证接口', () => {
     it('成功验证应该返回用户信息', async () => {
       const mockResponse = {
         success: true,
-        user: mockUser,
+        user: mockUser
       };
 
       global.fetch = vi.fn().mockResolvedValue({
         ok: true,
         status: 200,
-        json: () => Promise.resolve(mockResponse),
+        json: () => Promise.resolve(mockResponse)
       });
 
       const result = await verifyToken('valid-token');
@@ -343,7 +343,7 @@ describe('工具: ssoApi SSO 认证接口', () => {
     it('HTTP 错误应该返回失败', async () => {
       global.fetch = vi.fn().mockResolvedValue({
         ok: false,
-        status: 403,
+        status: 403
       });
 
       const result = await verifyToken('invalid-token');
@@ -355,13 +355,13 @@ describe('工具: ssoApi SSO 认证接口', () => {
     it('RuoYi 格式响应应该被正确解析', async () => {
       const mockResponse = {
         code: 200,
-        data: { user: mockUser },
+        data: { user: mockUser }
       };
 
       global.fetch = vi.fn().mockResolvedValue({
         ok: true,
         status: 200,
-        json: () => Promise.resolve(mockResponse),
+        json: () => Promise.resolve(mockResponse)
       });
 
       const result = await verifyToken('ruoyi-token');
@@ -374,7 +374,7 @@ describe('工具: ssoApi SSO 认证接口', () => {
       const mockFetch = vi.fn().mockResolvedValue({
         ok: true,
         status: 200,
-        json: () => Promise.resolve({ success: true, user: mockUser }),
+        json: () => Promise.resolve({ success: true, user: mockUser })
       });
       global.fetch = mockFetch;
 
@@ -384,7 +384,7 @@ describe('工具: ssoApi SSO 认证接口', () => {
         '/sso/api/verify',
         expect.objectContaining({
           method: 'POST',
-          body: JSON.stringify({ token: 'my-test-token' }),
+          body: JSON.stringify({ token: 'my-test-token' })
         })
       );
     });
@@ -403,7 +403,7 @@ describe('工具: ssoApi SSO 认证接口', () => {
     it('应该发送登出请求', async () => {
       const mockFetch = vi.fn().mockResolvedValue({
         ok: true,
-        status: 200,
+        status: 200
       });
       global.fetch = mockFetch;
 
@@ -413,7 +413,7 @@ describe('工具: ssoApi SSO 认证接口', () => {
         '/sso/api/logout',
         expect.objectContaining({
           method: 'POST',
-          body: JSON.stringify({ token: 'logout-token' }),
+          body: JSON.stringify({ token: 'logout-token' })
         })
       );
     });
@@ -427,7 +427,7 @@ describe('工具: ssoApi SSO 认证接口', () => {
     it('应该发送正确的请求头', async () => {
       const mockFetch = vi.fn().mockResolvedValue({
         ok: true,
-        status: 200,
+        status: 200
       });
       global.fetch = mockFetch;
 
@@ -438,8 +438,8 @@ describe('工具: ssoApi SSO 认证接口', () => {
         expect.objectContaining({
           headers: expect.objectContaining({
             'Content-Type': 'application/json',
-            'X-App-Id': 'ruoyi-plus-soybean',
-          }),
+            'X-App-Id': 'ruoyi-plus-soybean'
+          })
         })
       );
     });
@@ -451,20 +451,21 @@ describe('工具: ssoApi SSO 认证接口', () => {
       let verifyCalled = false;
       let logoutCalled = false;
 
-      global.fetch = vi.fn()
+      global.fetch = vi
+        .fn()
         .mockResolvedValueOnce({
           ok: true,
           status: 200,
-          json: () => Promise.resolve({ success: true, token: 'session-token', user: mockUser }),
+          json: () => Promise.resolve({ success: true, token: 'session-token', user: mockUser })
         })
         .mockResolvedValueOnce({
           ok: true,
           status: 200,
-          json: () => Promise.resolve({ success: true, user: mockUser }),
+          json: () => Promise.resolve({ success: true, user: mockUser })
         })
         .mockResolvedValueOnce({
           ok: true,
-          status: 200,
+          status: 200
         })
         .mockImplementation(() => {
           if (!loginCalled) {
@@ -472,7 +473,7 @@ describe('工具: ssoApi SSO 认证接口', () => {
             return Promise.resolve({
               ok: true,
               status: 200,
-              json: () => Promise.resolve({ success: true, token: 'session-token', user: mockUser }),
+              json: () => Promise.resolve({ success: true, token: 'session-token', user: mockUser })
             });
           }
           if (!verifyCalled) {
@@ -480,7 +481,7 @@ describe('工具: ssoApi SSO 认证接口', () => {
             return Promise.resolve({
               ok: true,
               status: 200,
-              json: () => Promise.resolve({ success: true, user: mockUser }),
+              json: () => Promise.resolve({ success: true, user: mockUser })
             });
           }
           logoutCalled = true;

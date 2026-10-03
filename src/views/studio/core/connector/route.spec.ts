@@ -97,14 +97,7 @@ describe('elbow 路由', () => {
     const obstacle = { left: 90, top: 10, width: 40, height: 80 };
     const clear = routePoints({ x: 0, y: 40 }, 'right', { x: 200, y: 40 }, 'left', 'elbow');
     const midClear = clear[2]!.x;
-    const avoided = routePoints(
-      { x: 0, y: 40 },
-      'right',
-      { x: 200, y: 40 },
-      'left',
-      'elbow',
-      [obstacle]
-    );
+    const avoided = routePoints({ x: 0, y: 40 }, 'right', { x: 200, y: 40 }, 'left', 'elbow', [obstacle]);
     const midAvoid = avoided[2]!.x;
     // 无障碍时 mid≈100 会穿障碍；有障碍时应偏开
     expect(midAvoid).not.toBe(midClear);

@@ -1,21 +1,3 @@
-<template>
-  <div class="category-bar">
-    <div class="category-scroll">
-      <div class="category-list">
-        <div
-          v-for="category in categories"
-          :key="category.id"
-          :class="['category-item', { active: activeId === category.id }]"
-          @click="handleClick(category)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <span class="category-icon">{{ category.icon || '📚' }}</span>
-          <span class="category-name">{{ category.name }}</span>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 interface Category {
   id: string;
@@ -39,6 +21,29 @@ const handleClick = (category: Category) => {
   emit('change', category.id);
 };
 </script>
+
+<template>
+  <div class="category-bar">
+    <div class="category-scroll">
+      <div class="category-list">
+        <div
+          v-for="category in categories"
+          :key="category.id"
+          class="category-item"
+          :class="[{ active: activeId === category.id }]"
+          role="button"
+          tabindex="0"
+          @click="handleClick(category)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <span class="category-icon">{{ category.icon || '📚' }}</span>
+          <span class="category-name">{{ category.name }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .category-bar {
@@ -80,7 +85,13 @@ const handleClick = (category: Category) => {
   padding: 12px 20px;
   border-radius: 24px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   white-space: nowrap;
   background: var(--hover-bg-color);
 }

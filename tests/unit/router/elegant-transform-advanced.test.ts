@@ -2,7 +2,7 @@
  * Elegant Router 转换高级测试
  * @description 测试 src/router/elegant/transform.ts 的转换逻辑高级场景
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockLayouts: Record<string, any> = {
   base: vi.fn(),
@@ -52,8 +52,8 @@ describe('elegant/transform 高级场景', () => {
         home: vi.fn(),
         about: vi.fn()
       };
-      expect(views['home']).toBeDefined();
-      expect(views['about']).toBeDefined();
+      expect(views.home).toBeDefined();
+      expect(views.about).toBeDefined();
     });
 
     it('连字符格式的视图名应该能找到下划线版本', async () => {
@@ -113,9 +113,7 @@ describe('elegant/transform 高级场景', () => {
           path: '/parent',
           component: 'layout.base$view.about',
           meta: {},
-          children: [
-            { name: 'parent_child', path: '/parent/child', component: 'view.home', meta: {} }
-          ]
+          children: [{ name: 'parent_child', path: '/parent/child', component: 'view.home', meta: {} }]
         }
       ];
       const result = transformElegantRoutesToVueRoutes(routes as any, layouts, views);
@@ -180,9 +178,7 @@ describe('elegant/transform 高级场景', () => {
           path: '/parent',
           component: 'layout.base',
           meta: {},
-          children: [
-            { name: 'parent_child', path: '/parent/child', component: 'view.home', meta: {} }
-          ]
+          children: [{ name: 'parent_child', path: '/parent/child', component: 'view.home', meta: {} }]
         }
       ];
       const result = transformElegantRoutesToVueRoutes(routes as any, layouts, views);
@@ -203,9 +199,7 @@ describe('elegant/transform 高级场景', () => {
           path: '/parent',
           component: 'layout.base',
           meta: {},
-          children: [
-            { name: 'parent_child', path: '/parent/child', component: 'view.home', meta: {} }
-          ]
+          children: [{ name: 'parent_child', path: '/parent/child', component: 'view.home', meta: {} }]
         }
       ];
       const result = transformElegantRoutesToVueRoutes(routes as any, layouts, views);
@@ -226,9 +220,7 @@ describe('elegant/transform 高级场景', () => {
           component: 'layout.base',
           redirect: '/custom-target',
           meta: {},
-          children: [
-            { name: 'parent_child', path: '/parent/child', component: 'view.home', meta: {} }
-          ]
+          children: [{ name: 'parent_child', path: '/parent/child', component: 'view.home', meta: {} }]
         }
       ];
       const result = transformElegantRoutesToVueRoutes(routes as any, layouts, views);
@@ -408,40 +400,33 @@ describe('elegant/transform 高级场景', () => {
 
   describe('组件格式识别', () => {
     it('layout.base 应该是 layout 组件', () => {
-      const isLayout = (component: string) =>
-        component.startsWith('layout.') && !component.includes('$');
+      const isLayout = (component: string) => component.startsWith('layout.') && !component.includes('$');
       expect(isLayout('layout.base')).toBe(true);
       expect(isLayout('layout.blank')).toBe(true);
     });
 
     it('view.home 应该是 view 组件', () => {
-      const isView = (component: string) =>
-        component.startsWith('view.') && !component.includes('$');
+      const isView = (component: string) => component.startsWith('view.') && !component.includes('$');
       expect(isView('view.home')).toBe(true);
       expect(isView('view.about')).toBe(true);
     });
 
     it('layout.base$view.about 应该是单层路由', () => {
-      const isSingleLevel = (component: string, hasChildren: boolean) =>
-        component.includes('$') && !hasChildren;
+      const isSingleLevel = (component: string, hasChildren: boolean) => component.includes('$') && !hasChildren;
       expect(isSingleLevel('layout.base$view.about', false)).toBe(true);
       expect(isSingleLevel('layout.base$view.about', true)).toBe(false);
     });
 
     it('layout.base 应该是 layout 组件而不是 view 组件', () => {
-      const isLayout = (component: string) =>
-        component.startsWith('layout.') && !component.includes('$');
-      const isView = (component: string) =>
-        component.startsWith('view.') && !component.includes('$');
+      const isLayout = (component: string) => component.startsWith('layout.') && !component.includes('$');
+      const isView = (component: string) => component.startsWith('view.') && !component.includes('$');
       expect(isLayout('layout.base')).toBe(true);
       expect(isView('layout.base')).toBe(false);
     });
 
     it('view.home 应该是 view 组件而不是 layout 组件', () => {
-      const isLayout = (component: string) =>
-        component.startsWith('layout.') && !component.includes('$');
-      const isView = (component: string) =>
-        component.startsWith('view.') && !component.includes('$');
+      const isLayout = (component: string) => component.startsWith('layout.') && !component.includes('$');
+      const isView = (component: string) => component.startsWith('view.') && !component.includes('$');
       expect(isView('view.home')).toBe(true);
       expect(isLayout('view.home')).toBe(false);
     });
@@ -470,9 +455,7 @@ describe('elegant/transform 高级场景', () => {
         return layout;
       };
       const layouts: Record<string, any> = {};
-      expect(() => getLayoutName('layout.nonexistent', layouts)).toThrow(
-        'Layout component "nonexistent" not found'
-      );
+      expect(() => getLayoutName('layout.nonexistent', layouts)).toThrow('Layout component "nonexistent" not found');
     });
 
     it('getViewName 应该提取视图名称', () => {
@@ -497,9 +480,7 @@ describe('elegant/transform 高级场景', () => {
         return view;
       };
       const views: Record<string, any> = {};
-      expect(() => getViewName('view.nonexistent', views)).toThrow(
-        'View component "nonexistent" not found'
-      );
+      expect(() => getViewName('view.nonexistent', views)).toThrow('View component "nonexistent" not found');
     });
   });
 

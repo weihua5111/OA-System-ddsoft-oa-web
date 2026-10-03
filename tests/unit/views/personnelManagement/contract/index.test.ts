@@ -2,14 +2,29 @@
  * 合同列表页测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { ref, nextTick, computed } from 'vue';
+import { computed, nextTick, ref } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/modules/personnel', () => ({
   fetchContractList: vi.fn().mockResolvedValue([
-    { id: '1', employeeName: '张三', contractType: '劳动合同', status: 'active', startDate: '2024-01-01', endDate: '2026-12-31' },
-    { id: '2', employeeName: '李四', contractType: '劳务合同', status: 'expired', startDate: '2022-01-01', endDate: '2023-12-31' }
+    {
+      id: '1',
+      employeeName: '张三',
+      contractType: '劳动合同',
+      status: 'active',
+      startDate: '2024-01-01',
+      endDate: '2026-12-31'
+    },
+    {
+      id: '2',
+      employeeName: '李四',
+      contractType: '劳务合同',
+      status: 'expired',
+      startDate: '2022-01-01',
+      endDate: '2023-12-31'
+    }
   ]),
   deleteContract: vi.fn().mockResolvedValue({ success: true }),
   batchDeleteContract: vi.fn().mockResolvedValue({ success: true }),
@@ -106,7 +121,14 @@ describe('合同列表页 - 页面加载', () => {
           loading.value = true;
           await new Promise(resolve => setTimeout(resolve, 100));
           data.value = [
-            { id: '1', employeeName: '张三', contractType: '劳动合同', status: 'active', startDate: '2024-01-01', endDate: '2026-12-31' }
+            {
+              id: '1',
+              employeeName: '张三',
+              contractType: '劳动合同',
+              status: 'active',
+              startDate: '2024-01-01',
+              endDate: '2026-12-31'
+            }
           ];
           pagination.value.total = 1;
           loading.value = false;
@@ -124,8 +146,19 @@ describe('合同列表页 - 页面加载', () => {
         loadData();
 
         return {
-          loading, data, selectedKeys, searchForm, contractTypes, statusOptions, pagination, columns,
-          handleAdd, handleExport, handleBatchDelete, handleSearch, handleReset
+          loading,
+          data,
+          selectedKeys,
+          searchForm,
+          contractTypes,
+          statusOptions,
+          pagination,
+          columns,
+          handleAdd,
+          handleExport,
+          handleBatchDelete,
+          handleSearch,
+          handleReset
         };
       }
     });
@@ -195,9 +228,7 @@ describe('合同列表页 - 数据加载', () => {
   });
 
   it('合同列表数据格式正确', () => {
-    const contracts = ref([
-      { id: '1', employeeName: '张三', status: 'active' }
-    ]);
+    const contracts = ref([{ id: '1', employeeName: '张三', status: 'active' }]);
     expect(contracts.value[0].id).toBeDefined();
     expect(contracts.value[0].employeeName).toBe('张三');
   });
@@ -259,8 +290,8 @@ describe('合同列表页 - 数据加载', () => {
       expired: '已过期',
       terminated: '已终止'
     };
-    expect(statusMap['active']).toBe('生效中');
-    expect(statusMap['expired']).toBe('已过期');
+    expect(statusMap.active).toBe('生效中');
+    expect(statusMap.expired).toBe('已过期');
   });
 
   it('日期范围查询正确', () => {
@@ -411,7 +442,9 @@ describe('合同列表页 - 组件交互', () => {
         return {
           selectedAll,
           data,
-          selectAll: () => { selectedAll.value = !selectedAll.value; }
+          selectAll: () => {
+            selectedAll.value = !selectedAll.value;
+          }
         };
       }
     });
@@ -704,7 +737,10 @@ describe('合同列表页 - 错误处理', () => {
       setup() {
         return {
           hasError,
-          refresh: () => { refreshCount.value++; hasError.value = false; }
+          refresh: () => {
+            refreshCount.value++;
+            hasError.value = false;
+          }
         };
       }
     });
@@ -724,7 +760,9 @@ describe('合同列表页 - 错误处理', () => {
       setup() {
         return {
           showError,
-          close: () => { showError.value = false; }
+          close: () => {
+            showError.value = false;
+          }
         };
       }
     });

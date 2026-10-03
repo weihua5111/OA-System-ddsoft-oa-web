@@ -1,50 +1,10 @@
-<template>
-  <div class="home-tender-list">
-    <!-- 分类标签 -->
-    <div class="category-tabs">
-      <n-tabs v-model:value="activeCategory" type="line" @update:value="handleCategoryChange">
-        <n-tab-pane
-          v-for="item in categoryList"
-          :key="item.id"
-          :name="item.id"
-          :tab="item.name"
-        />
-      </n-tabs>
-    </div>
-
-    <!-- 列表内容 -->
-    <div class="list-content" v-loading="loading">
-      <div class="tender-grid" v-if="tenderList.length > 0">
-        <TenderCard
-          v-for="item in tenderList"
-          :key="item.id"
-          :tender="item"
-          @click="handleCardClick"
-          @favorite="handleFavorite"
-        />
-      </div>
-
-      <!-- 空状态 -->
-      <n-empty v-else-if="!loading" description="暂无招标信息" />
-
-      <!-- 加载更多 -->
-      <div class="load-more" v-if="hasMore && tenderList.length > 0">
-        <n-button @click="loadMore" :loading="loadingMore">
-          加载更多
-        </n-button>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NTabs, NTabPane, NEmpty, NButton } from 'naive-ui';
-
+import { NButton, NEmpty, NTabPane, NTabs } from 'naive-ui';
+import { fetchCategoryList, fetchTenderList } from '@/service/api/market';
+import type { CategoryItem, TenderItem } from '@/service/api/market';
 import TenderCard from './components/TenderCard.vue';
-import { fetchTenderList, fetchCategoryList } from '@/service/api/market';
-import type { TenderItem, CategoryItem } from '@/service/api/market';
 
 const router = useRouter();
 
@@ -154,6 +114,38 @@ onMounted(() => {
   loadList();
 });
 </script>
+
+<template>
+  <div class="home-tender-list">
+    <!-- 分类标签 -->
+    <div class="category-tabs">
+      <NTabs v-model:value="activeCategory" type="line" @update:value="handleCategoryChange">
+        <NTabPane v-for="item in categoryList" :key="item.id" :name="item.id" :tab="item.name" />
+      </NTabs>
+    </div>
+
+    <!-- 列表内容 -->
+    <div v-loading="loading" class="list-content">
+      <div v-if="tenderList.length > 0" class="tender-grid">
+        <TenderCard
+          v-for="item in tenderList"
+          :key="item.id"
+          :tender="item"
+          @click="handleCardClick"
+          @favorite="handleFavorite"
+        />
+      </div>
+
+      <!-- 空状态 -->
+      <NEmpty v-else-if="!loading" description="暂无招标信息" />
+
+      <!-- 加载更多 -->
+      <div v-if="hasMore && tenderList.length > 0" class="load-more">
+        <NButton :loading="loadingMore" @click="loadMore">加载更多</NButton>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .home-tender-list {

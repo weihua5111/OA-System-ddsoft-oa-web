@@ -4,11 +4,11 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/tool', () => ({
   fetchGetGenDataNames: vi.fn(),
-  fetchImportGenTable: vi.fn(),
+  fetchImportGenTable: vi.fn()
 }));
 
 describe('gen-table-import-drawer - 组件初始化测试', () => {
@@ -20,7 +20,7 @@ describe('gen-table-import-drawer - 组件初始化测试', () => {
     const importData = {
       dataName: 'master',
       tables: [] as string[],
-      overwrite: false,
+      overwrite: false
     };
     expect(importData.overwrite).toBe(false);
   });

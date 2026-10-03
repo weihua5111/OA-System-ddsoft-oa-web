@@ -1,255 +1,31 @@
-<template>
-  <n-modal
-    v-model:show="visibleModel"
-    preset="card"
-    :title="isEdit ? '编辑管理中心应用' : '新建管理中心应用'"
-    style="width: 800px"
-    :mask-closable="false"
-  >
-    <n-form
-      ref="formRef"
-      :model="formData"
-      :rules="rules"
-      label-placement="left"
-      label-width="110"
-    >
-      <n-grid :cols="2" :x-gap="24">
-        <n-gi>
-          <n-form-item label="应用名称" path="name">
-            <n-input v-model:value="formData.name" placeholder="请输入应用名称" />
-          </n-form-item>
-        </n-gi>
-        <n-gi>
-          <n-form-item label="按钮文案" path="buttonText">
-            <n-input v-model:value="formData.buttonText" placeholder="请输入按钮文案" />
-          </n-form-item>
-        </n-gi>
-      </n-grid>
-
-      <n-grid :cols="2" :x-gap="24">
-        <n-gi>
-          <n-form-item label="功能分类" path="functionClassify">
-            <n-select
-              v-model:value="formData.functionClassify"
-              :options="functionClassOptions"
-              placeholder="请选择功能分类"
-            />
-          </n-form-item>
-        </n-gi>
-        <n-gi>
-          <n-form-item label="业务类型" path="businessType">
-            <n-select
-              v-model:value="formData.businessType"
-              :options="businessTypeOptions"
-              placeholder="请选择业务类型"
-              clearable
-              @update:value="handleBusinessTypeChange"
-            />
-          </n-form-item>
-        </n-gi>
-      </n-grid>
-
-      <n-grid :cols="2" :x-gap="24">
-        <n-gi>
-          <n-form-item label="名称颜色">
-            <n-color-picker v-model:value="formData.nameColor" :show-alpha="false" />
-          </n-form-item>
-        </n-gi>
-        <n-gi></n-gi>
-      </n-grid>
-
-      <n-form-item label="功能链接" path="functionLink">
-        <n-space vertical>
-          <n-select
-            v-model:value="formData.functionLink"
-            :options="linkTypeOptions"
-            placeholder="请选择链接类型"
-            style="width: 200px"
-          />
-          <n-input
-            v-if="formData.functionLink === '1' || formData.functionLink === '5'"
-            v-model:value="formData.content"
-            placeholder="请输入链接地址"
-          />
-          <n-select
-            v-else-if="formData.functionLink === '4'"
-            v-model:value="formData.content"
-            :options="pageOptions"
-            placeholder="请选择页面"
-          />
-          <n-tree-select
-            v-else-if="formData.functionLink === '2'"
-            v-model:value="formData.content"
-            :options="menuTreeOptions"
-            placeholder="请选择栏目"
-            clearable
-          />
-          <n-input
-            v-else
-            v-model:value="formData.content"
-            placeholder="请输入内容"
-          />
-        </n-space>
-      </n-form-item>
-
-      <n-grid :cols="2" :x-gap="24">
-        <n-gi>
-          <n-form-item label="应用图标">
-            <n-space vertical>
-              <n-upload
-                ref="iconUploadRef"
-                :action="uploadAction"
-                :headers="uploadHeaders"
-                :data="{ type: 'icon' }"
-                accept="image/*"
-                :max="1"
-                @finish="handleIconUpload"
-                @remove="handleIconRemove"
-              >
-                <n-button>上传图标</n-button>
-              </n-upload>
-              <n-avatar
-                v-if="formData.icon"
-                :size="48"
-                :src="formData.icon"
-                @error="handleImgError"
-              />
-            </n-space>
-          </n-form-item>
-        </n-gi>
-        <n-gi>
-          <n-form-item label="背景图片">
-            <n-space vertical>
-              <n-upload
-                ref="bgUploadRef"
-                :action="uploadAction"
-                :headers="uploadHeaders"
-                :data="{ type: 'background' }"
-                accept="image/*"
-                :max="1"
-                @finish="handleBgUpload"
-                @remove="handleBgRemove"
-              >
-                <n-button>上传背景</n-button>
-              </n-upload>
-              <n-image
-                v-if="formData.backgroundImage"
-                :src="formData.backgroundImage"
-                width="100"
-                height="60"
-                object-fit="cover"
-                style="border-radius: 4px"
-              />
-            </n-space>
-          </n-form-item>
-        </n-gi>
-      </n-grid>
-
-      <n-grid :cols="2" :x-gap="24">
-        <n-gi>
-          <n-form-item label="简介颜色">
-            <n-color-picker v-model:value="formData.synopsisColor" :show-alpha="false" />
-          </n-form-item>
-        </n-gi>
-        <n-gi></n-gi>
-      </n-grid>
-
-      <n-form-item label="简介">
-        <n-input
-          v-model:value="formData.synopsis"
-          type="textarea"
-          placeholder="请输入简介"
-          :autosize="{ minRows: 3, maxRows: 5 }"
-        />
-      </n-form-item>
-
-      <n-divider>可见权限设置</n-divider>
-
-      <n-form-item label="可见人员">
-        <n-input
-          :value="formData.userNames"
-          placeholder="点击选择可见人员"
-          readonly
-          @click="showUserSelector = true"
-        >
-          <template #suffix>
-            <n-icon :component="PersonOutline" style="cursor: pointer" @click="showUserSelector = true" aria-hidden="true" />
-          </template>
-        </n-input>
-      </n-form-item>
-
-      <n-form-item label="可见部门">
-        <n-input
-          :value="formData.deptNames"
-          placeholder="点击选择可见部门"
-          readonly
-          @click="showDeptSelector = true"
-        >
-          <template #suffix>
-            <n-icon :component="BusinessOutline" style="cursor: pointer" @click="showDeptSelector = true" aria-hidden="true" />
-          </template>
-        </n-input>
-      </n-form-item>
-
-      <n-form-item label="可见角色">
-        <n-select
-          v-model:value="formData.roleIds"
-          :options="roleOptions"
-          placeholder="请选择可见角色"
-          multiple
-          clearable
-        />
-      </n-form-item>
-    </n-form>
-
-    <template #footer>
-      <n-space justify="end">
-        <n-button @click="handleClose">取消</n-button>
-        <n-button type="primary" @click="handleSubmit" :loading="submitting">
-          保存
-        </n-button>
-      </n-space>
-    </template>
-
-    <!-- 人员选择器弹窗 -->
-    <n-modal v-model:show="showUserSelector" preset="card" title="选择人员" style="width: 600px">
-      <n-transfer
-        v-model:value="formData.userIds"
-        :options="userOptions"
-        source-title="可选人员"
-        target-title="已选人员"
-      />
-      <template #footer>
-        <n-button @click="showUserSelector = false">确定</n-button>
-      </template>
-    </n-modal>
-
-    <!-- 部门选择器弹窗 -->
-    <n-modal v-model:show="showDeptSelector" preset="card" title="选择部门" style="width: 400px">
-      <n-tree
-        v-model:checked-keys="formData.deptIds"
-        :data="deptOptions"
-        checkable
-        expand-on-click
-        cascade
-        virtual-scroll
-        block-line
-      />
-      <template #footer>
-        <n-button @click="showDeptSelector = false">确定</n-button>
-      </template>
-    </n-modal>
-  </n-modal>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, computed, watch, onMounted } from 'vue';
-import { NModal, NForm, NFormItem, NInput, NSelect, NTreeSelect, NColorPicker, NInputNumber, NCheckbox, NButton, NUpload, NAvatar, NImage, NSpace, NGrid, NGi, NIcon, NTree, NTransfer, NDivider, useMessage } from 'naive-ui';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NCheckbox,
+  NColorPicker,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSelect,
+  NSpace,
+  NTransfer,
+  NTree,
+  NTreeSelect,
+  NUpload,
+  useMessage
+} from 'naive-ui';
 import type { FormInst, FormRules } from 'naive-ui';
-
-
-import { getToken } from '@/store/modules/auth/shared';
 import { fetchGetBusinessTypeList } from '@/service/api/app-classify';
+import { getToken } from '@/store/modules/auth/shared';
 
 const props = defineProps<{
   visible: boolean;
@@ -263,7 +39,7 @@ const emit = defineEmits<{
 
 const visibleModel = computed({
   get: () => props.visible,
-  set: (val) => emit('update:visible', val)
+  set: val => emit('update:visible', val)
 });
 
 const message = useMessage();
@@ -396,12 +172,8 @@ const deptOptions = [
 ];
 
 const rules: FormRules = {
-  name: [
-    { required: true, message: '请输入应用名称', trigger: 'blur' }
-  ],
-  functionClassify: [
-    { required: true, message: '请选择功能分类', trigger: 'change' }
-  ]
+  name: [{ required: true, message: '请输入应用名称', trigger: 'blur' }],
+  functionClassify: [{ required: true, message: '请选择功能分类', trigger: 'change' }]
 };
 
 const formData = reactive({
@@ -425,48 +197,60 @@ const formData = reactive({
   roleNames: ''
 });
 
-const isEdit = computed(() => !!props.editData);
+const isEdit = computed(() => Boolean(props.editData));
 
 // 加载业务类型
 onMounted(() => {
   loadBusinessTypes();
 });
 
-watch(() => props.visible, (val) => {
-  if (val) {
-    if (props.editData) {
-      Object.assign(formData, props.editData);
-    } else {
-      resetForm();
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      if (props.editData) {
+        Object.assign(formData, props.editData);
+      } else {
+        resetForm();
+      }
     }
   }
-});
+);
 
-watch(() => formData.userIds, (val) => {
-  const selected = userOptions.filter(opt => val.includes(opt.value as string));
-  formData.userNames = selected.map(opt => opt.label).join(', ');
-});
+watch(
+  () => formData.userIds,
+  val => {
+    const selected = userOptions.filter(opt => val.includes(opt.value as string));
+    formData.userNames = selected.map(opt => opt.label).join(', ');
+  }
+);
 
-watch(() => formData.deptIds, (val) => {
-  const selected: string[] = [];
-  const findLabels = (nodes: any[], keys: string[]) => {
-    nodes.forEach(node => {
-      if (keys.includes(node.key)) {
-        selected.push(node.label);
-      }
-      if (node.children) {
-        findLabels(node.children, keys);
-      }
-    });
-  };
-  findLabels(deptOptions, val);
-  formData.deptNames = selected.join(', ');
-});
+watch(
+  () => formData.deptIds,
+  val => {
+    const selected: string[] = [];
+    const findLabels = (nodes: any[], keys: string[]) => {
+      nodes.forEach(node => {
+        if (keys.includes(node.key)) {
+          selected.push(node.label);
+        }
+        if (node.children) {
+          findLabels(node.children, keys);
+        }
+      });
+    };
+    findLabels(deptOptions, val);
+    formData.deptNames = selected.join(', ');
+  }
+);
 
-watch(() => formData.roleIds, (val) => {
-  const selected = roleOptions.filter(opt => val.includes(opt.value as string));
-  formData.roleNames = selected.map(opt => opt.label).join(', ');
-});
+watch(
+  () => formData.roleIds,
+  val => {
+    const selected = roleOptions.filter(opt => val.includes(opt.value as string));
+    formData.roleNames = selected.map(opt => opt.label).join(', ');
+  }
+);
 
 const resetForm = () => {
   formData.id = '';
@@ -545,5 +329,231 @@ const handleSubmit = async () => {
 };
 </script>
 
-<style scoped>
-</style>
+<template>
+  <NModal
+    v-model:show="visibleModel"
+    preset="card"
+    :title="isEdit ? '编辑管理中心应用' : '新建管理中心应用'"
+    style="width: 800px"
+    :mask-closable="false"
+  >
+    <NForm ref="formRef" :model="formData" :rules="rules" label-placement="left" label-width="110">
+      <NGrid :cols="2" :x-gap="24">
+        <NGi>
+          <NFormItem label="应用名称" path="name">
+            <NInput v-model:value="formData.name" placeholder="请输入应用名称" />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="按钮文案" path="buttonText">
+            <NInput v-model:value="formData.buttonText" placeholder="请输入按钮文案" />
+          </NFormItem>
+        </NGi>
+      </NGrid>
+
+      <NGrid :cols="2" :x-gap="24">
+        <NGi>
+          <NFormItem label="功能分类" path="functionClassify">
+            <NSelect
+              v-model:value="formData.functionClassify"
+              :options="functionClassOptions"
+              placeholder="请选择功能分类"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="业务类型" path="businessType">
+            <NSelect
+              v-model:value="formData.businessType"
+              :options="businessTypeOptions"
+              placeholder="请选择业务类型"
+              clearable
+              @update:value="handleBusinessTypeChange"
+            />
+          </NFormItem>
+        </NGi>
+      </NGrid>
+
+      <NGrid :cols="2" :x-gap="24">
+        <NGi>
+          <NFormItem label="名称颜色">
+            <NColorPicker v-model:value="formData.nameColor" :show-alpha="false" />
+          </NFormItem>
+        </NGi>
+        <NGi></NGi>
+      </NGrid>
+
+      <NFormItem label="功能链接" path="functionLink">
+        <NSpace vertical>
+          <NSelect
+            v-model:value="formData.functionLink"
+            :options="linkTypeOptions"
+            placeholder="请选择链接类型"
+            style="width: 200px"
+          />
+          <NInput
+            v-if="formData.functionLink === '1' || formData.functionLink === '5'"
+            v-model:value="formData.content"
+            placeholder="请输入链接地址"
+          />
+          <NSelect
+            v-else-if="formData.functionLink === '4'"
+            v-model:value="formData.content"
+            :options="pageOptions"
+            placeholder="请选择页面"
+          />
+          <NTreeSelect
+            v-else-if="formData.functionLink === '2'"
+            v-model:value="formData.content"
+            :options="menuTreeOptions"
+            placeholder="请选择栏目"
+            clearable
+          />
+          <NInput v-else v-model:value="formData.content" placeholder="请输入内容" />
+        </NSpace>
+      </NFormItem>
+
+      <NGrid :cols="2" :x-gap="24">
+        <NGi>
+          <NFormItem label="应用图标">
+            <NSpace vertical>
+              <NUpload
+                ref="iconUploadRef"
+                :action="uploadAction"
+                :headers="uploadHeaders"
+                :data="{ type: 'icon' }"
+                accept="image/*"
+                :max="1"
+                @finish="handleIconUpload"
+                @remove="handleIconRemove"
+              >
+                <NButton>上传图标</NButton>
+              </NUpload>
+              <NAvatar v-if="formData.icon" :size="48" :src="formData.icon" @error="handleImgError" />
+            </NSpace>
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="背景图片">
+            <NSpace vertical>
+              <NUpload
+                ref="bgUploadRef"
+                :action="uploadAction"
+                :headers="uploadHeaders"
+                :data="{ type: 'background' }"
+                accept="image/*"
+                :max="1"
+                @finish="handleBgUpload"
+                @remove="handleBgRemove"
+              >
+                <NButton>上传背景</NButton>
+              </NUpload>
+              <NImage
+                v-if="formData.backgroundImage"
+                :src="formData.backgroundImage"
+                width="100"
+                height="60"
+                object-fit="cover"
+                style="border-radius: 4px"
+              />
+            </NSpace>
+          </NFormItem>
+        </NGi>
+      </NGrid>
+
+      <NGrid :cols="2" :x-gap="24">
+        <NGi>
+          <NFormItem label="简介颜色">
+            <NColorPicker v-model:value="formData.synopsisColor" :show-alpha="false" />
+          </NFormItem>
+        </NGi>
+        <NGi></NGi>
+      </NGrid>
+
+      <NFormItem label="简介">
+        <NInput
+          v-model:value="formData.synopsis"
+          type="textarea"
+          placeholder="请输入简介"
+          :autosize="{ minRows: 3, maxRows: 5 }"
+        />
+      </NFormItem>
+
+      <NDivider>可见权限设置</NDivider>
+
+      <NFormItem label="可见人员">
+        <NInput :value="formData.userNames" placeholder="点击选择可见人员" readonly @click="showUserSelector = true">
+          <template #suffix>
+            <NIcon
+              :component="PersonOutline"
+              style="cursor: pointer"
+              aria-hidden="true"
+              @click="showUserSelector = true"
+            />
+          </template>
+        </NInput>
+      </NFormItem>
+
+      <NFormItem label="可见部门">
+        <NInput :value="formData.deptNames" placeholder="点击选择可见部门" readonly @click="showDeptSelector = true">
+          <template #suffix>
+            <NIcon
+              :component="BusinessOutline"
+              style="cursor: pointer"
+              aria-hidden="true"
+              @click="showDeptSelector = true"
+            />
+          </template>
+        </NInput>
+      </NFormItem>
+
+      <NFormItem label="可见角色">
+        <NSelect
+          v-model:value="formData.roleIds"
+          :options="roleOptions"
+          placeholder="请选择可见角色"
+          multiple
+          clearable
+        />
+      </NFormItem>
+    </NForm>
+
+    <template #footer>
+      <NSpace justify="end">
+        <NButton @click="handleClose">取消</NButton>
+        <NButton type="primary" :loading="submitting" @click="handleSubmit">保存</NButton>
+      </NSpace>
+    </template>
+
+    <!-- 人员选择器弹窗 -->
+    <NModal v-model:show="showUserSelector" preset="card" title="选择人员" style="width: 600px">
+      <NTransfer
+        v-model:value="formData.userIds"
+        :options="userOptions"
+        source-title="可选人员"
+        target-title="已选人员"
+      />
+      <template #footer>
+        <NButton @click="showUserSelector = false">确定</NButton>
+      </template>
+    </NModal>
+
+    <!-- 部门选择器弹窗 -->
+    <NModal v-model:show="showDeptSelector" preset="card" title="选择部门" style="width: 400px">
+      <NTree
+        v-model:checked-keys="formData.deptIds"
+        :data="deptOptions"
+        checkable
+        expand-on-click
+        cascade
+        virtual-scroll
+        block-line
+      />
+      <template #footer>
+        <NButton @click="showDeptSelector = false">确定</NButton>
+      </template>
+    </NModal>
+  </NModal>
+</template>
+
+<style scoped></style>

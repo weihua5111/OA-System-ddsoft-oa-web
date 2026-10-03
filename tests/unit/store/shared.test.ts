@@ -3,55 +3,55 @@
  * 测试 tab/shared.ts 和 route/shared.ts 中的工具函数
  * 包含: tab/shared 全部函数 + route/shared 全部函数
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
-  getTabIdByRoute,
-  getTabByRoute,
-  getRouteIcons,
-  getDefaultHomeTab,
-  getAllTabs,
-  isTabInTabs,
+  extractTabsByAllRoutes,
   filterTabsById,
   filterTabsByIds,
-  getFixedTabs,
+  findTabByRouteName,
+  getAllTabs,
+  getDefaultHomeTab,
   getFixedTabIds,
+  getFixedTabs,
+  getRouteIcons,
+  getTabByRoute,
+  getTabIdByRoute,
+  isTabInTabs,
   reorderFixedTabs,
   updateTabByI18nKey,
-  updateTabsByI18nKey,
-  findTabByRouteName,
-  extractTabsByAllRoutes,
+  updateTabsByI18nKey
 } from '@/store/modules/tab/shared';
 import {
   filterAuthRoutesByRoles,
+  getBreadcrumbsByRoute,
+  getCacheRouteNames,
+  getGlobalMenusByAuthRoutes,
+  getSelectedMenuKeyPathByKey,
+  isRouteExistByRouteName,
   sortRoutesByOrder,
   transformMenuToSearchMenus,
-  getCacheRouteNames,
-  isRouteExistByRouteName,
-  getSelectedMenuKeyPathByKey,
-  getBreadcrumbsByRoute,
-  getGlobalMenusByAuthRoutes,
-  updateLocaleOfGlobalMenus,
+  updateLocaleOfGlobalMenus
 } from '@/store/modules/route/shared';
 
 // Mock dependencies
 vi.mock('@/locales', () => ({
-  $t: vi.fn((key: string) => key),
+  $t: vi.fn((key: string) => key)
 }));
 
 vi.mock('@/hooks/common/icon', () => ({
   useSvgIcon: vi.fn(() => ({
-    SvgIconVNode: vi.fn(() => null),
-  })),
+    SvgIconVNode: vi.fn(() => null)
+  }))
 }));
 
 vi.mock('@/router/elegant/transform', () => ({
-  getRoutePath: vi.fn((key: string) => `/${key}`),
+  getRoutePath: vi.fn((key: string) => `/${key}`)
 }));
 
 vi.mock('vue-router', () => ({
   useRouter: vi.fn(() => ({
-    getRoutes: vi.fn(() => []),
-  })),
+    getRoutes: vi.fn(() => [])
+  }))
 }));
 
 describe('Tab Shared Utilities', () => {
@@ -111,7 +111,7 @@ describe('Tab Shared Utilities', () => {
   describe('getDefaultHomeTab', () => {
     it('应返回默认首页标签', () => {
       const mockRouter = {
-        getRoutes: vi.fn(() => []),
+        getRoutes: vi.fn(() => [])
       } as any;
       const result = getDefaultHomeTab(mockRouter, 'home');
       expect(result).toHaveProperty('id');
@@ -121,7 +121,7 @@ describe('Tab Shared Utilities', () => {
 
     it('应包含完整字段', () => {
       const mockRouter = {
-        getRoutes: vi.fn(() => []),
+        getRoutes: vi.fn(() => [])
       } as any;
       const result = getDefaultHomeTab(mockRouter, 'home');
       expect(result).toHaveProperty('fullPath');
@@ -144,7 +144,7 @@ describe('Tab Shared Utilities', () => {
       const homeTab = { id: '/home', label: 'Home', routeKey: 'home' };
       const tabs = [
         { id: '/about', fixedIndex: 0 },
-        { id: '/contact', fixedIndex: 1 },
+        { id: '/contact', fixedIndex: 1 }
       ] as any[];
       const result = getAllTabs(tabs, homeTab as any);
       expect(result[1].id).toBe('/about');
@@ -152,10 +152,7 @@ describe('Tab Shared Utilities', () => {
 
     it('应将非固定标签排在最后', () => {
       const homeTab = { id: '/home', label: 'Home', routeKey: 'home' };
-      const tabs = [
-        { id: '/fixed', fixedIndex: 0 },
-        { id: '/normal' },
-      ] as any[];
+      const tabs = [{ id: '/fixed', fixedIndex: 0 }, { id: '/normal' }] as any[];
       const result = getAllTabs(tabs, homeTab as any);
       const nonFixedTab = result.find((t: any) => t.id === '/normal');
       expect(nonFixedTab).toBeDefined();
@@ -219,11 +216,7 @@ describe('Tab Shared Utilities', () => {
 
   describe('getFixedTabs', () => {
     it('应只返回固定标签', () => {
-      const tabs = [
-        { id: '/home', fixedIndex: 0 },
-        { id: '/about' },
-        { id: '/contact', fixedIndex: 1 },
-      ] as any;
+      const tabs = [{ id: '/home', fixedIndex: 0 }, { id: '/about' }, { id: '/contact', fixedIndex: 1 }] as any;
       const fixed = getFixedTabs(tabs);
       expect(fixed.length).toBe(2);
     });
@@ -231,7 +224,7 @@ describe('Tab Shared Utilities', () => {
     it('应正确排序固定标签', () => {
       const tabs = [
         { id: '/contact', fixedIndex: 5 },
-        { id: '/home', fixedIndex: 0 },
+        { id: '/home', fixedIndex: 0 }
       ] as any;
       const fixed = getFixedTabs(tabs);
       expect(fixed[0].id).toBe('/home');
@@ -241,11 +234,7 @@ describe('Tab Shared Utilities', () => {
 
   describe('getFixedTabIds', () => {
     it('应返回固定标签的id数组', () => {
-      const tabs = [
-        { id: '/home', fixedIndex: 0 },
-        { id: '/about' },
-        { id: '/contact', fixedIndex: 1 },
-      ] as any;
+      const tabs = [{ id: '/home', fixedIndex: 0 }, { id: '/about' }, { id: '/contact', fixedIndex: 1 }] as any;
       const ids = getFixedTabIds(tabs);
       expect(ids).toContain('/home');
       expect(ids).toContain('/contact');
@@ -263,7 +252,7 @@ describe('Tab Shared Utilities', () => {
     it('应为固定标签分配连续索引', () => {
       const tabs = [
         { id: '/contact', fixedIndex: 5 },
-        { id: '/home', fixedIndex: 0 },
+        { id: '/home', fixedIndex: 0 }
       ] as any;
       reorderFixedTabs(tabs);
       expect(tabs[0].fixedIndex).toBe(0);
@@ -302,7 +291,7 @@ describe('Tab Shared Utilities', () => {
     it('应更新多个标签', () => {
       const tabs = [
         { id: '/home', label: 'Home', i18nKey: 'route.home' },
-        { id: '/about', label: 'About' },
+        { id: '/about', label: 'About' }
       ] as any;
       const updated = updateTabsByI18nKey(tabs);
       expect(updated.length).toBe(2);
@@ -334,16 +323,9 @@ describe('Tab Shared Utilities', () => {
   describe('extractTabsByAllRoutes', () => {
     it('应按已有路由过滤标签', () => {
       const mockRouter = {
-        getRoutes: vi.fn(() => [
-          { name: 'home' },
-          { name: 'about' },
-        ]),
+        getRoutes: vi.fn(() => [{ name: 'home' }, { name: 'about' }])
       };
-      const tabs = [
-        { routeKey: 'home' },
-        { routeKey: 'about' },
-        { routeKey: 'nonexistent' },
-      ] as any;
+      const tabs = [{ routeKey: 'home' }, { routeKey: 'about' }, { routeKey: 'nonexistent' }] as any;
 
       const extracted = extractTabsByAllRoutes(mockRouter as any, tabs);
       expect(extracted.length).toBe(2);
@@ -351,7 +333,7 @@ describe('Tab Shared Utilities', () => {
 
     it('应处理空路由数组', () => {
       const mockRouter = {
-        getRoutes: vi.fn(() => []),
+        getRoutes: vi.fn(() => [])
       };
       const tabs = [{ routeKey: 'home' }] as any;
       const extracted = extractTabsByAllRoutes(mockRouter as any, tabs);
@@ -371,7 +353,7 @@ describe('Route Shared Utilities', () => {
       const routes = [
         { name: 'route1', meta: { roles: ['admin'] } },
         { name: 'route2', meta: { roles: ['user'] } },
-        { name: 'route3', meta: {} },
+        { name: 'route3', meta: {} }
       ] as any[];
       const filtered = filterAuthRoutesByRoles(routes, ['admin']);
       expect(filtered.some((r: any) => r.name === 'route1')).toBe(true);
@@ -390,9 +372,9 @@ describe('Route Shared Utilities', () => {
           meta: { roles: ['admin'] },
           children: [
             { name: 'child1', meta: { roles: ['user'] } },
-            { name: 'child2', meta: {} },
-          ],
-        },
+            { name: 'child2', meta: {} }
+          ]
+        }
       ] as any[];
       const filtered = filterAuthRoutesByRoles(routes, ['admin']);
       expect(filtered.length).toBeGreaterThan(0);
@@ -403,8 +385,8 @@ describe('Route Shared Utilities', () => {
         {
           name: 'parent',
           meta: { roles: ['admin'] },
-          children: [{ name: 'child', meta: { roles: ['other'] } }],
-        },
+          children: [{ name: 'child', meta: { roles: ['other'] } }]
+        }
       ] as any[];
       const filtered = filterAuthRoutesByRoles(routes, ['admin']);
       expect(filtered).toEqual([]);
@@ -415,7 +397,7 @@ describe('Route Shared Utilities', () => {
     it('应按 order 排序路由', () => {
       const routes = [
         { name: 'b', meta: { order: 2 } },
-        { name: 'a', meta: { order: 1 } },
+        { name: 'a', meta: { order: 1 } }
       ] as any[];
       const sorted = sortRoutesByOrder(routes);
       expect(sorted[0].name).toBe('a');
@@ -425,7 +407,7 @@ describe('Route Shared Utilities', () => {
     it('应处理无 order 的路由', () => {
       const routes = [
         { name: 'a', meta: { order: 1 } },
-        { name: 'b', meta: {} },
+        { name: 'b', meta: {} }
       ] as any[];
       const sorted = sortRoutesByOrder(routes);
       expect(sorted.length).toBe(2);
@@ -438,9 +420,9 @@ describe('Route Shared Utilities', () => {
           meta: { order: 1 },
           children: [
             { name: 'child2', meta: { order: 2 } },
-            { name: 'child1', meta: { order: 1 } },
-          ],
-        },
+            { name: 'child1', meta: { order: 1 } }
+          ]
+        }
       ] as any[];
       sortRoutesByOrder(routes);
       expect(routes[0].children![0].name).toBe('child1');
@@ -462,11 +444,8 @@ describe('Route Shared Utilities', () => {
       const menus = [
         {
           key: 'parent',
-          children: [
-            { key: 'child1' },
-            { key: 'child2' },
-          ],
-        },
+          children: [{ key: 'child1' }, { key: 'child2' }]
+        }
       ];
       const result = transformMenuToSearchMenus(menus as any);
       expect(result.length).toBe(2);
@@ -476,8 +455,8 @@ describe('Route Shared Utilities', () => {
       const menus = [
         {
           key: 'parent',
-          children: [{ key: 'child' }],
-        },
+          children: [{ key: 'child' }]
+        }
       ];
       const result = transformMenuToSearchMenus(menus as any);
       const parent = result.find((m: any) => m.key === 'parent');
@@ -491,10 +470,10 @@ describe('Route Shared Utilities', () => {
           children: [
             {
               key: 'level2',
-              children: [{ key: 'leaf' }],
-            },
-          ],
-        },
+              children: [{ key: 'leaf' }]
+            }
+          ]
+        }
       ];
       const result = transformMenuToSearchMenus(menus as any);
       expect(result.some((m: any) => m.key === 'leaf')).toBe(true);
@@ -507,9 +486,9 @@ describe('Route Shared Utilities', () => {
         {
           children: [
             { name: 'keepAliveRoute', component: {}, meta: { keepAlive: true } },
-            { name: 'noCacheRoute', component: {}, meta: { keepAlive: false } },
-          ],
-        },
+            { name: 'noCacheRoute', component: {}, meta: { keepAlive: false } }
+          ]
+        }
       ] as any[];
       const cacheNames = getCacheRouteNames(routes);
       expect(cacheNames).toContain('keepAliveRoute');
@@ -521,9 +500,9 @@ describe('Route Shared Utilities', () => {
         {
           children: [
             { name: 'noComponent', meta: { keepAlive: true } },
-            { name: 'withComponent', component: {}, meta: { keepAlive: true } },
-          ],
-        },
+            { name: 'withComponent', component: {}, meta: { keepAlive: true } }
+          ]
+        }
       ] as any[];
       const cacheNames = getCacheRouteNames(routes);
       expect(cacheNames).not.toContain('noComponent');
@@ -551,8 +530,8 @@ describe('Route Shared Utilities', () => {
       const routes = [
         {
           name: 'parent',
-          children: [{ name: 'child' }],
-        },
+          children: [{ name: 'child' }]
+        }
       ] as any[];
       expect(isRouteExistByRouteName('child', routes)).toBe(true);
     });
@@ -563,8 +542,8 @@ describe('Route Shared Utilities', () => {
       const menus = [
         {
           key: 'parent',
-          children: [{ key: 'child' }],
-        },
+          children: [{ key: 'child' }]
+        }
       ] as any[];
       const path = getSelectedMenuKeyPathByKey('child', menus);
       expect(path).toContain('parent');
@@ -581,8 +560,8 @@ describe('Route Shared Utilities', () => {
       const menus = [
         {
           key: 'a',
-          children: [{ key: 'b', children: [{ key: 'c' }] }],
-        },
+          children: [{ key: 'b', children: [{ key: 'c' }] }]
+        }
       ] as any[];
       const path = getSelectedMenuKeyPathByKey('c', menus);
       expect(path).toContain('a');
@@ -597,8 +576,8 @@ describe('Route Shared Utilities', () => {
       const menus = [
         {
           key: 'parent',
-          children: [{ key: 'child' }],
-        },
+          children: [{ key: 'child' }]
+        }
       ] as any[];
       const breadcrumbs = getBreadcrumbsByRoute(route, menus);
       expect(breadcrumbs.length).toBeGreaterThan(0);
@@ -616,8 +595,8 @@ describe('Route Shared Utilities', () => {
       const menus = [
         {
           key: 'parent',
-          children: [{ key: 'child', children: [{ key: 'deep_child' }] }],
-        },
+          children: [{ key: 'child', children: [{ key: 'deep_child' }] }]
+        }
       ] as any[];
       const breadcrumbs = getBreadcrumbsByRoute(route, menus);
       expect(breadcrumbs.length).toBeGreaterThan(0);
@@ -635,7 +614,7 @@ describe('Route Shared Utilities', () => {
     it('应排除隐藏菜单', () => {
       const routes = [
         { name: 'visible', meta: { hideInMenu: false } },
-        { name: 'hidden', meta: { hideInMenu: true } },
+        { name: 'hidden', meta: { hideInMenu: true } }
       ] as any[];
       const menus = getGlobalMenusByAuthRoutes(routes);
       expect(menus.some((m: any) => m.key === 'visible')).toBe(true);
@@ -646,10 +625,8 @@ describe('Route Shared Utilities', () => {
         {
           name: 'parent',
           meta: { hideInMenu: false },
-          children: [
-            { name: 'visible_child', meta: { hideInMenu: false } },
-          ],
-        },
+          children: [{ name: 'visible_child', meta: { hideInMenu: false } }]
+        }
       ] as any[];
       const menus = getGlobalMenusByAuthRoutes(routes);
       expect(menus.length).toBeGreaterThan(0);
@@ -673,8 +650,8 @@ describe('Route Shared Utilities', () => {
       const menus = [
         {
           key: 'parent',
-          children: [{ key: 'child', label: 'Child', i18nKey: 'route.child' }],
-        },
+          children: [{ key: 'child', label: 'Child', i18nKey: 'route.child' }]
+        }
       ] as any[];
       const updated = updateLocaleOfGlobalMenus(menus);
       expect(updated[0].children![0].label).toBe('route.child');

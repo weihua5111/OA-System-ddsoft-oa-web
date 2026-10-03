@@ -4,10 +4,10 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow/freeflow', () => ({
-  fetchDataList: vi.fn(),
+  fetchDataList: vi.fn()
 }));
 
 describe('DataSelector - 数据选择测试', () => {
@@ -19,7 +19,7 @@ describe('DataSelector - 数据选择测试', () => {
     const { fetchDataList } = await import('@/service/api/workflow/freeflow');
     (fetchDataList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: [{ id: '1', name: '数据1' }],
+      data: [{ id: '1', name: '数据1' }]
     });
 
     const result = await fetchDataList();

@@ -64,7 +64,11 @@ function genSessionId(): string {
 export function makeSessionTitle(text: string): string {
   const clean = text.replace(/\s+/g, ' ').trim();
   if (!clean) return '新对话';
-  const firstSentence = clean.split(/[，。！？；,.!?;]/).map(s => s.trim()).find(Boolean) || clean;
+  const firstSentence =
+    clean
+      .split(/[，。！？；,.!?;]/)
+      .map(s => s.trim())
+      .find(Boolean) || clean;
   return firstSentence.length > 14 ? `${firstSentence.slice(0, 14)}…` : firstSentence;
 }
 
@@ -103,8 +107,8 @@ export function provideSessionStore(): SessionStore {
   }
 
   /** 当前激活会话的消息（无激活会话时返回空数组） */
-  const activeMessages = computed<ChatMessage[]>(
-    () => (activeId.value ? sessionMessages.value[activeId.value] ?? [] : [])
+  const activeMessages = computed<ChatMessage[]>(() =>
+    activeId.value ? (sessionMessages.value[activeId.value] ?? []) : []
   );
 
   function addSession(title: string) {
@@ -119,7 +123,7 @@ export function provideSessionStore(): SessionStore {
     if (!target) return;
     target.pinned = !target.pinned;
     // 置顶后按 pinned 降序重排：置顶项排前
-    sessions.value = [...sessions.value].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
+    sessions.value = [...sessions.value].sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
   }
 
   /** 重命名会话：标题为空时忽略，避免生成空标题 */

@@ -4,13 +4,13 @@
  * @author chenweihua
  * @description 任务汇报独立页面路由
  */
-import TaskReport from '../components/TaskReport.vue';
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
+import TaskReport from '../components/TaskReport.vue';
 
 const route = useRoute();
 
-const taskId = computed(() => route.query.taskId as string || '');
+const taskId = computed(() => (route.query.taskId as string) || '');
 const showCreateModal = ref(false);
 
 function handleCreate() {
@@ -24,10 +24,7 @@ function handleRefresh() {
 
 <template>
   <div class="task-report-page">
-    <TaskReport
-      :task-id="taskId"
-      @refresh="handleRefresh"
-    />
+    <TaskReport :task-id="taskId" @refresh="handleRefresh" />
   </div>
 </template>
 

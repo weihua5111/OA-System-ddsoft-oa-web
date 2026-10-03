@@ -1,88 +1,8 @@
-<template>
-  <div class="wiki-card" @click="handleClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-    <!-- 卡片头部 -->
-    <div class="card-header">
-      <n-tag :bordered="false" type="info" size="small">
-        {{ entry.categoryName || '未分类' }}
-      </n-tag>
-      <div class="card-actions">
-        <n-button text size="small" @click.stop="handleLike">
-          <n-icon size="18" :color="liked ? '#d03050' : '#999'" aria-hidden="true">
-            <HeartOutline v-if="!liked" />
-            <Heart v-else />
-          </n-icon>
-        </n-button>
-        <n-button text size="small" @click.stop="handleFavorite">
-          <n-icon size="18" :color="favorited ? '#667eea' : '#999'" aria-hidden="true">
-            <BookmarkOutline v-if="!favorited" />
-            <Bookmark v-else />
-          </n-icon>
-        </n-button>
-      </div>
-    </div>
-
-    <!-- 卡片标题 -->
-    <h3 class="card-title">{{ entry.entryTitle }}</h3>
-
-    <!-- 卡片摘要 -->
-    <p class="card-summary">{{ summary }}</p>
-
-    <!-- 标签 -->
-    <div class="card-tags" v-if="entry.tags?.length">
-      <n-tag v-for="tag in entry.tags.slice(0, 3)" :key="tag" size="small" :bordered="false" type="warning">
-        {{ tag }}
-      </n-tag>
-    </div>
-
-    <!-- 卡片统计 -->
-    <div class="card-stats">
-      <div class="stat-item">
-        <n-icon size="14" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
-        <span>{{ formatCount(entry.viewCount) }}</span>
-      </div>
-      <div class="stat-item">
-        <n-icon size="14" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><CreateOutline /></NIcon></n-icon>
-        <span>{{ entry.editCount }}次</span>
-      </div>
-      <div class="stat-item">
-        <n-icon size="14" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><PersonOutline /></NIcon></n-icon>
-        <span>{{ entry.contributorCount }}人</span>
-      </div>
-    </div>
-
-    <!-- 卡片底部 -->
-    <div class="card-footer">
-      <div class="creator">
-        <n-avatar size="small" :src="entry.creatorAvatar" round>
-          {{ getAvatarText(entry.creatorName) }}
-        </n-avatar>
-        <span>{{ entry.creatorName || '匿名' }}</span>
-      </div>
-      <span class="update-time">{{ formatDate(entry.updateTime) }}</span>
-    </div>
-
-    <!-- 操作按钮 -->
-    <div class="action-buttons">
-      <n-button size="small" type="primary" @click.stop="goToView">
-        查看全文
-      </n-button>
-      <n-button size="small" @click.stop="goToEdit">
-        编辑词条
-      </n-button>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { useMessage, NTag, NButton, NIcon, NAvatar } from 'naive-ui';
-
-import {
-  CreateOutline,
-  PersonOutline,
-  EyeOutline
-} from '@vicons/ionicons5';;;
+import { NAvatar, NButton, NIcon, NTag, useMessage } from 'naive-ui';
+import { CreateOutline, EyeOutline, PersonOutline } from '@vicons/ionicons5';
 
 interface WikiEntry {
   id: string | number;
@@ -118,7 +38,7 @@ const favorited = ref(false);
 
 const summary = computed(() => {
   const content = props.entry.entryContent || '';
-  return content.length > 80 ? content.substring(0, 80) + '...' : content;
+  return content.length > 80 ? `${content.substring(0, 80)}...` : content;
 });
 
 const formatCount = (count: number) => {
@@ -172,13 +92,103 @@ const handleFavorite = () => {
 };
 </script>
 
+<template>
+  <div
+    class="wiki-card"
+    role="button"
+    tabindex="0"
+    @click="handleClick"
+    @keydown.enter.prevent="$event.currentTarget?.click()"
+    @keydown.space.prevent="$event.currentTarget?.click()"
+  >
+    <!-- 卡片头部 -->
+    <div class="card-header">
+      <NTag :bordered="false" type="info" size="small">
+        {{ entry.categoryName || '未分类' }}
+      </NTag>
+      <div class="card-actions">
+        <NButton text size="small" @click.stop="handleLike">
+          <NIcon size="18" :color="liked ? '#d03050' : '#999'" aria-hidden="true">
+            <HeartOutline v-if="!liked" />
+            <Heart v-else />
+          </NIcon>
+        </NButton>
+        <NButton text size="small" @click.stop="handleFavorite">
+          <NIcon size="18" :color="favorited ? '#667eea' : '#999'" aria-hidden="true">
+            <BookmarkOutline v-if="!favorited" />
+            <Bookmark v-else />
+          </NIcon>
+        </NButton>
+      </div>
+    </div>
+
+    <!-- 卡片标题 -->
+    <h3 class="card-title">{{ entry.entryTitle }}</h3>
+
+    <!-- 卡片摘要 -->
+    <p class="card-summary">{{ summary }}</p>
+
+    <!-- 标签 -->
+    <div v-if="entry.tags?.length" class="card-tags">
+      <NTag v-for="tag in entry.tags.slice(0, 3)" :key="tag" size="small" :bordered="false" type="warning">
+        {{ tag }}
+      </NTag>
+    </div>
+
+    <!-- 卡片统计 -->
+    <div class="card-stats">
+      <div class="stat-item">
+        <NIcon size="14" color="#999" aria-hidden="true">
+          <NIcon aria-hidden="true"><EyeOutline /></NIcon>
+        </NIcon>
+        <span>{{ formatCount(entry.viewCount) }}</span>
+      </div>
+      <div class="stat-item">
+        <NIcon size="14" color="#999" aria-hidden="true">
+          <NIcon aria-hidden="true"><CreateOutline /></NIcon>
+        </NIcon>
+        <span>{{ entry.editCount }}次</span>
+      </div>
+      <div class="stat-item">
+        <NIcon size="14" color="#999" aria-hidden="true">
+          <NIcon aria-hidden="true"><PersonOutline /></NIcon>
+        </NIcon>
+        <span>{{ entry.contributorCount }}人</span>
+      </div>
+    </div>
+
+    <!-- 卡片底部 -->
+    <div class="card-footer">
+      <div class="creator">
+        <NAvatar size="small" :src="entry.creatorAvatar" round>
+          {{ getAvatarText(entry.creatorName) }}
+        </NAvatar>
+        <span>{{ entry.creatorName || '匿名' }}</span>
+      </div>
+      <span class="update-time">{{ formatDate(entry.updateTime) }}</span>
+    </div>
+
+    <!-- 操作按钮 -->
+    <div class="action-buttons">
+      <NButton size="small" type="primary" @click.stop="goToView">查看全文</NButton>
+      <NButton size="small" @click.stop="goToEdit">编辑词条</NButton>
+    </div>
+  </div>
+</template>
+
 <style scoped>
 .wiki-card {
   background: var(--hover-bg-color);
   border-radius: 12px;
   padding: 16px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   border: 1px solid transparent;
   position: relative;
 }

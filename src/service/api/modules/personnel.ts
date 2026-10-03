@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 人员管理 API（新增版）
  * 对接后端: D:\20250122\oa\flowengine-reborn\RuoYi-Vue-Plus-5.X
  * FlowEngine - 员工档案 / 工资管理 / 合同管理 / 个人档案
@@ -7,24 +7,24 @@
 
 import { request } from '@/service/request';
 import type {
-  EmployeePO,
-  EmployeeWorkPO,
-  EmployeeFamilyPO,
-  EmployeeEducationPO,
-  WagePO,
-  WageItemPO,
-  EmployeeQuery,
-  WageQuery,
-  EmployeeStatsVO,
+  ContractFilePO,
+  ContractFormData,
+  ContractListVO,
   ContractPO,
   ContractQuery,
-  ContractListVO,
   ContractStatsVO,
-  ContractFormData,
-  ContractFilePO,
+  EmployeeEducationPO,
+  EmployeeFamilyPO,
+  EmployeePO,
+  EmployeeQuery,
+  EmployeeStatsVO,
+  EmployeeWorkPO,
+  ImportResult,
   PersonnelStatsVO,
   UserArchiveVO,
-  ImportResult,
+  WageItemPO,
+  WagePO,
+  WageQuery
 } from '@/types/api/personnel';
 
 /**
@@ -134,7 +134,7 @@ export function fetchEmployeeStats() {
   });
 }
 
-/** 人事统计（首頁仪表盘）*/
+/** 人事统计（首頁仪表盘） */
 export function fetchPersonnelStats() {
   return request<PersonnelStatsVO>({
     url: '/fe/personnel/stats',
@@ -288,7 +288,7 @@ export function fetchContractDetail(id: string) {
   });
 }
 
-/** 合同详情（基础）*/
+/** 合同详情（基础） */
 export function fetchContract(id: string) {
   return request<ContractPO>({
     url: `/fe/personnel/emp-contract/${id}`,
@@ -345,7 +345,7 @@ export function terminateContract(data: {
   });
 }
 
-/** 合同到期倒计时*/
+/** 合同到期倒计时 */
 export function calculateContractCountdown(endDate: string) {
   return request<{
     daysRemaining: number;
@@ -400,7 +400,7 @@ export function deleteContractFile(fileId: string) {
   });
 }
 
-/** 合同列表（RESTful）*/
+/** 合同列表（RESTful） */
 export function fetchContractListRestful(params?: ContractQuery) {
   return request<ContractListVO>({
     url: '/system/contract/list',
@@ -409,7 +409,7 @@ export function fetchContractListRestful(params?: ContractQuery) {
   });
 }
 
-/** 合同详情（RESTful）*/
+/** 合同详情（RESTful） */
 export function fetchContractDetailRestful(id: string) {
   return request<any>({
     url: `/system/contract/${id}`,
@@ -417,7 +417,7 @@ export function fetchContractDetailRestful(id: string) {
   });
 }
 
-/** 创建合同（RESTful）*/
+/** 创建合同（RESTful） */
 export function createContractRestful(data: ContractFormData) {
   return request<string>({
     url: '/system/contract',
@@ -426,7 +426,7 @@ export function createContractRestful(data: ContractFormData) {
   });
 }
 
-/** 更新合同（RESTful）*/
+/** 更新合同（RESTful） */
 export function updateContractRestful(id: string, data: ContractFormData) {
   return request<void>({
     url: `/system/contract/${id}`,
@@ -435,7 +435,7 @@ export function updateContractRestful(id: string, data: ContractFormData) {
   });
 }
 
-/** 删除合同（RESTful）*/
+/** 删除合同（RESTful） */
 export function deleteContractRestful(id: string) {
   return request<void>({
     url: `/system/contract/${id}`,
@@ -443,7 +443,7 @@ export function deleteContractRestful(id: string) {
   });
 }
 
-/** 签订合同（RESTful）*/
+/** 签订合同（RESTful） */
 export function signContractRestful(id: string, data?: { signature?: string }) {
   return request<void>({
     url: `/system/contract/${id}/sign`,
@@ -467,7 +467,7 @@ export function exportContractExcel(params?: ContractQuery) {
  * 后端: /fe/personnel/wage/*
  */
 
-/** 工资单列表*/
+/** 工资单列表 */
 export function fetchWageList(params?: WageQuery) {
   return request<WagePO[]>({
     url: '/fe/personnel/wage/list',
@@ -476,7 +476,7 @@ export function fetchWageList(params?: WageQuery) {
   });
 }
 
-/** 工资单详情*/
+/** 工资单详情 */
 export function fetchWage(id: string) {
   return request<WagePO>({
     url: `/fe/personnel/wage/${id}`,
@@ -484,7 +484,7 @@ export function fetchWage(id: string) {
   });
 }
 
-/** 保存工资单*/
+/** 保存工资单 */
 export function saveWage(data: { wage: Partial<WagePO>; items?: WageItemPO[] }) {
   return request<void>({
     url: '/fe/personnel/wage',
@@ -493,7 +493,7 @@ export function saveWage(data: { wage: Partial<WagePO>; items?: WageItemPO[] }) 
   });
 }
 
-/** 发布工资单*/
+/** 发布工资单 */
 export function publishWage(id: string) {
   return request<void>({
     url: `/fe/personnel/wage/${id}/publish`,
@@ -501,7 +501,7 @@ export function publishWage(id: string) {
   });
 }
 
-/** 删除工资单*/
+/** 删除工资单 */
 export function deleteWage(id: string) {
   return request<void>({
     url: `/fe/personnel/wage/${id}`,
@@ -509,7 +509,7 @@ export function deleteWage(id: string) {
   });
 }
 
-/** 工资单统计*/
+/** 工资单统计 */
 export function fetchWageStats() {
   return request<{
     totalCount: number;
@@ -535,7 +535,7 @@ export function fetchWageItems(wageId: string) {
   });
 }
 
-/** 工资明细列表（按员工）*/
+/** 工资明细列表（按员工） */
 export function fetchEmployeeWages(employeeId: string) {
   return request<WageItemPO[]>({
     url: `/fe/personnel/employee/${employeeId}/wage/list`,
@@ -543,7 +543,7 @@ export function fetchEmployeeWages(employeeId: string) {
   });
 }
 
-/** 保存工资明细（批量）*/
+/** 保存工资明细（批量） */
 export function saveWageItems(items: Partial<WageItemPO>[]) {
   return request<void>({
     url: '/fe/personnel/wage/item/batch',
@@ -650,14 +650,16 @@ export function getWageImportTemplate() {
  * ========== 部门树 API ==========
  */
 
-/** 获取部门树（联动选择器用）*/
+/** 获取部门树（联动选择器用） */
 export function fetchDeptTree(companyId?: number) {
-  return request<Array<{
-    id: number;
-    name: string;
-    parentId: number;
-    children?: any[];
-  }>>({
+  return request<
+    Array<{
+      id: number;
+      name: string;
+      parentId: number;
+      children?: any[];
+    }>
+  >({
     url: '/system/dept/treeselect',
     method: 'get',
     params: { companyId }

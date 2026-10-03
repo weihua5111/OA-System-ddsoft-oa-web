@@ -3,8 +3,8 @@
  * 从j前端Vuex store迁移而来
  * @迁移日期 2026-05-28
  */
-import { defineStore } from 'pinia';
 import { ref } from 'vue';
+import { defineStore } from 'pinia';
 
 export const useFormDesignStore = defineStore('formDesign', () => {
   // State
@@ -21,6 +21,6 @@ export const useFormDesignStore = defineStore('formDesign', () => {
 
   return {
     formConfig,
-    setFormConfig,
+    setFormConfig
   };
 });

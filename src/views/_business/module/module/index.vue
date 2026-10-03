@@ -1,102 +1,7 @@
-<template>
-  <div class="module-container">
-    <!-- 左侧导航 -->
-    <div class="module-sidebar">
-      <n-card class="sidebar-card">
-        <!-- 用户信息 -->
-        <div class="user-info">
-          <n-avatar :src="userInfo.avatar" size="large" />
-          <div class="user-text">
-            <div class="user-name">{{ userInfo.name }}</div>
-            <div class="user-role">{{ userInfo.role }}</div>
-          </div>
-        </div>
-
-        <!-- 导航菜单 -->
-        <div class="nav-menu">
-          <div
-            v-for="item in navMenu"
-            :key="item.key"
-            :class="['nav-item', { active: activeNav === item.key }]"
-            @click="handleNavChange(item.key)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <n-icon size="20" aria-hidden="true"><component :is="item.icon" /></n-icon>
-            <span>{{ item.label }}</span>
-            <n-badge :value="item.count" :max="99" v-if="item.count > 0" />
-          </div>
-        </div>
-
-        <!-- 设置入口 -->
-        <div class="settings-link">
-          <n-icon aria-hidden="true"><settings-icon /></n-icon>
-          <span>系统设置</span>
-        </div>
-      </n-card>
-    </div>
-
-    <!-- 右侧内容 -->
-    <div class="module-content">
-      <!-- 统计概览 -->
-      <n-grid :cols="4" :x-gap="16" :y-gap="16" class="stat-overview">
-        <n-gi>
-          <n-card class="stat-card" hoverable>
-            <div class="stat-content">
-              <n-icon size="32" color="#18a058" aria-hidden="true"><school-icon /></n-icon>
-              <div class="stat-info">
-                <div class="stat-value">{{ stats.collegeCount }}</div>
-                <div class="stat-label">学院总数</div>
-              </div>
-            </div>
-          </n-card>
-        </n-gi>
-        <n-gi>
-          <n-card class="stat-card" hoverable>
-            <div class="stat-content">
-              <n-icon size="32" color="#2080f0" aria-hidden="true"><chatbox-icon /></n-icon>
-              <div class="stat-info">
-                <div class="stat-value">{{ stats.answerCount }}</div>
-                <div class="stat-label">问答总数</div>
-              </div>
-            </div>
-          </n-card>
-        </n-gi>
-        <n-gi>
-          <n-card class="stat-card" hoverable>
-            <div class="stat-content">
-              <n-icon size="32" color="#f0a020" aria-hidden="true"><book-icon /></n-icon>
-              <div class="stat-info">
-                <div class="stat-value">{{ stats.wikiCount }}</div>
-                <div class="stat-label">百科词条</div>
-              </div>
-            </div>
-          </n-card>
-        </n-gi>
-        <n-gi>
-          <n-card class="stat-card" hoverable>
-            <div class="stat-content">
-              <n-icon size="32" color="#d03050" aria-hidden="true"><people-icon /></n-icon>
-              <div class="stat-info">
-                <div class="stat-value">{{ stats.forumCount }}</div>
-                <div class="stat-label">论坛帖子</div>
-              </div>
-            </div>
-          </n-card>
-        </n-gi>
-      </n-grid>
-
-      <!-- 子模块内容 -->
-      <div class="sub-module-content">
-        <router-view />
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, markRaw } from 'vue';
+import { markRaw, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NIcon, NAvatar, NBadge, NGrid, NGi, NButton } from 'naive-ui';
-
+import { NAvatar, NBadge, NButton, NCard, NGi, NGrid, NIcon } from 'naive-ui';
 
 const router = useRouter();
 
@@ -126,6 +31,105 @@ const handleNavChange = (key: string) => {
   router.push(`/module/${key}`);
 };
 </script>
+
+<template>
+  <div class="module-container">
+    <!-- 左侧导航 -->
+    <div class="module-sidebar">
+      <NCard class="sidebar-card">
+        <!-- 用户信息 -->
+        <div class="user-info">
+          <NAvatar :src="userInfo.avatar" size="large" />
+          <div class="user-text">
+            <div class="user-name">{{ userInfo.name }}</div>
+            <div class="user-role">{{ userInfo.role }}</div>
+          </div>
+        </div>
+
+        <!-- 导航菜单 -->
+        <div class="nav-menu">
+          <div
+            v-for="item in navMenu"
+            :key="item.key"
+            class="nav-item"
+            :class="[{ active: activeNav === item.key }]"
+            role="button"
+            tabindex="0"
+            @click="handleNavChange(item.key)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <NIcon size="20" aria-hidden="true"><component :is="item.icon" /></NIcon>
+            <span>{{ item.label }}</span>
+            <NBadge v-if="item.count > 0" :value="item.count" :max="99" />
+          </div>
+        </div>
+
+        <!-- 设置入口 -->
+        <div class="settings-link">
+          <NIcon aria-hidden="true"><SettingsIcon /></NIcon>
+          <span>系统设置</span>
+        </div>
+      </NCard>
+    </div>
+
+    <!-- 右侧内容 -->
+    <div class="module-content">
+      <!-- 统计概览 -->
+      <NGrid :cols="4" :x-gap="16" :y-gap="16" class="stat-overview">
+        <NGi>
+          <NCard class="stat-card" hoverable>
+            <div class="stat-content">
+              <NIcon size="32" color="#18a058" aria-hidden="true"><SchoolIcon /></NIcon>
+              <div class="stat-info">
+                <div class="stat-value">{{ stats.collegeCount }}</div>
+                <div class="stat-label">学院总数</div>
+              </div>
+            </div>
+          </NCard>
+        </NGi>
+        <NGi>
+          <NCard class="stat-card" hoverable>
+            <div class="stat-content">
+              <NIcon size="32" color="#2080f0" aria-hidden="true"><ChatboxIcon /></NIcon>
+              <div class="stat-info">
+                <div class="stat-value">{{ stats.answerCount }}</div>
+                <div class="stat-label">问答总数</div>
+              </div>
+            </div>
+          </NCard>
+        </NGi>
+        <NGi>
+          <NCard class="stat-card" hoverable>
+            <div class="stat-content">
+              <NIcon size="32" color="#f0a020" aria-hidden="true"><BookIcon /></NIcon>
+              <div class="stat-info">
+                <div class="stat-value">{{ stats.wikiCount }}</div>
+                <div class="stat-label">百科词条</div>
+              </div>
+            </div>
+          </NCard>
+        </NGi>
+        <NGi>
+          <NCard class="stat-card" hoverable>
+            <div class="stat-content">
+              <NIcon size="32" color="#d03050" aria-hidden="true"><PeopleIcon /></NIcon>
+              <div class="stat-info">
+                <div class="stat-value">{{ stats.forumCount }}</div>
+                <div class="stat-label">论坛帖子</div>
+              </div>
+            </div>
+          </NCard>
+        </NGi>
+      </NGrid>
+
+      <!-- 子模块内容 -->
+      <div class="sub-module-content">
+        <RouterView />
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .module-container {
@@ -180,7 +184,13 @@ const handleNavChange = (key: string) => {
   padding: 12px 16px;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   color: #666;
   position: relative;
 }

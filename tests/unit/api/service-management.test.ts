@@ -2,48 +2,47 @@
  * 服务管理 API 测试
  * @description 测试 modules/service.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchColumnList,
-  fetchClassifyList,
-  fetchServiceList,
-  fetchServiceDetail,
-  fetchServiceSpecialById,
-  saveService,
-  updateService,
+  applyForService,
+  checkFavoriteStatus,
+  createServiceWorkOrder,
   deleteService,
-  fetchServiceStat,
-  fetchServiceSpecialDetail,
-  fetchWorkList,
-  fetchWorkDetail,
-  fetchWorkSpecialById,
-  saveWorkSpecial,
-  updateWorkSpecial,
   deleteWorkSpecial,
-  fetchWorkSpecialStat,
   fetchAppDetail,
-  fetchAppsByIds,
-  fetchRecentApps,
   fetchAppGroupList,
   fetchAppsByGroup,
-  fetchMenuTypeList,
+  fetchAppsByIds,
+  fetchClassifyList,
+  fetchColumnList,
   fetchMenuByType,
+  fetchMenuTypeList,
+  fetchRecentApps,
   fetchServiceBaseInfo,
-  fetchServiceReviews,
-  submitServiceReview,
-  fetchServiceWorkOrders,
-  createServiceWorkOrder,
   fetchServiceConsults,
-  submitServiceConsult,
-  replyServiceConsult,
-  toggleFavorite,
-  checkFavoriteStatus,
-  applyForService,
+  fetchServiceDetail,
+  fetchServiceList,
+  fetchServiceReviews,
+  fetchServiceSpecialById,
+  fetchServiceSpecialDetail,
+  fetchServiceStat,
+  fetchServiceWorkOrders,
+  fetchWorkDetail,
+  fetchWorkList,
+  fetchWorkSpecialById,
+  fetchWorkSpecialStat,
   getServiceShareUrl,
+  replyServiceConsult,
+  saveService,
+  saveWorkSpecial,
   shareService,
+  submitServiceConsult,
+  submitServiceReview,
+  toggleFavorite,
+  updateService,
+  updateWorkSpecial
 } from '@/service/api/modules/service';
 
 const BASE_URL = '/api';
@@ -58,7 +57,7 @@ describe('栏目 API - fetchColumnList', () => {
   it('should return column list', async () => {
     const mockData = [
       { id: 1, name: '服务栏目', moduleId: 'module-1' },
-      { id: 2, name: '办事栏目', moduleId: 'module-1' },
+      { id: 2, name: '办事栏目', moduleId: 'module-1' }
     ];
     mock.onGet(`${BASE_URL}/market/special/column/list`).reply(200, mockData);
 
@@ -77,7 +76,7 @@ describe('fetchClassifyList - 获取分类列表', () => {
   it('should return classify list', async () => {
     const mockData = [
       { id: 1, name: '教育服务', columnId: 1 },
-      { id: 2, name: '医疗健康', columnId: 1 },
+      { id: 2, name: '医疗健康', columnId: 1 }
     ];
     mock.onGet(`${BASE_URL}/market/special/column/classify/list`).reply(200, mockData);
 
@@ -90,7 +89,7 @@ describe('fetchServiceList - 获取服务专题列表', () => {
   it('should return service list', async () => {
     const mockData = {
       rows: [{ id: 1, name: '服务1' }],
-      total: 10,
+      total: 10
     };
     mock.onGet(`${BASE_URL}/market/special/service/list`).reply(200, mockData);
 
@@ -161,7 +160,7 @@ describe('fetchWorkList - 获取办事专题列表', () => {
   it('should return work list', async () => {
     const mockData = {
       rows: [{ id: 1, name: '办事1' }],
-      total: 5,
+      total: 5
     };
     mock.onGet(`${BASE_URL}/market/special/work/list`).reply(200, mockData);
 
@@ -312,7 +311,7 @@ describe('fetchServiceReviews - 获取服务评价列表', () => {
   it('should return service reviews', async () => {
     const mockData = {
       rows: [{ id: 1, rating: 5, content: '很好' }],
-      total: 10,
+      total: 10
     };
     mock.onGet(`${BASE_URL}/market/service/review/list`).reply(200, mockData);
 
@@ -335,7 +334,7 @@ describe('fetchServiceWorkOrders - 获取服务工单列表', () => {
   it('should return work orders', async () => {
     const mockData = {
       rows: [{ id: 1, title: '工单1' }],
-      total: 5,
+      total: 5
     };
     mock.onGet(`${BASE_URL}/market/service/workOrder/list`).reply(200, mockData);
 
@@ -358,7 +357,7 @@ describe('fetchServiceConsults - 获取服务咨询列表', () => {
   it('should return consults', async () => {
     const mockData = {
       rows: [{ id: 1, question: '问题1' }],
-      total: 3,
+      total: 3
     };
     mock.onGet(`${BASE_URL}/market/service/consult/list`).reply(200, mockData);
 

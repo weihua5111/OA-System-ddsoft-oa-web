@@ -2,16 +2,15 @@
  * Community Vote VoteList 投票列表管理页面测试
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  fetchVoteList,
   fetchVoteDelete,
-  fetchVotePublish,
-  fetchVoteEnd,
   fetchVoteDetail,
+  fetchVoteEnd,
+  fetchVoteList,
+  fetchVotePublish
 } from '@/service/api/community';
 
 vi.mock('@/service/api/community', () => ({
@@ -19,12 +18,12 @@ vi.mock('@/service/api/community', () => ({
   fetchVoteDelete: vi.fn(),
   fetchVotePublish: vi.fn(),
   fetchVoteEnd: vi.fn(),
-  fetchVoteDetail: vi.fn(),
+  fetchVoteDetail: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/community/vote/VoteList', name: 'votelist', component: { template: '<div>VoteList</div>' } },
+  { path: '/community/vote/VoteList', name: 'votelist', component: { template: '<div>VoteList</div>' } }
 ];
 
 const mockVoteList = {
@@ -36,7 +35,7 @@ const mockVoteList = {
       createUserName: '用户1',
       voteCount: 100,
       startTime: '2024-01-01',
-      endTime: '2024-12-31',
+      endTime: '2024-12-31'
     },
     {
       id: '2',
@@ -45,11 +44,11 @@ const mockVoteList = {
       createUserName: '用户2',
       voteCount: 50,
       startTime: '2024-01-01',
-      endTime: '2024-06-30',
-    },
+      endTime: '2024-06-30'
+    }
   ],
   pageNo: 1,
-  pageSize: 20,
+  pageSize: 20
 };
 
 describe('Community Vote VoteList - 页面加载测试', () => {
@@ -125,14 +124,22 @@ describe('Community Vote VoteList - 搜索筛选测试', () => {
   });
 
   it('应正确按状态筛选-未发布', async () => {
-    (fetchVoteList as ReturnType<typeof vi.fn>).mockResolvedValue({ list: [mockVoteList.list[0]], pageNo: 1, pageSize: 20 });
+    (fetchVoteList as ReturnType<typeof vi.fn>).mockResolvedValue({
+      list: [mockVoteList.list[0]],
+      pageNo: 1,
+      pageSize: 20
+    });
     const result = await fetchVoteList({ state: 1, pageNo: 1, pageSize: 20 });
     expect(result.list).toHaveLength(1);
     expect(result.list[0].state).toBe(1);
   });
 
   it('应正确按状态筛选-已结束', async () => {
-    (fetchVoteList as ReturnType<typeof vi.fn>).mockResolvedValue({ list: [mockVoteList.list[1]], pageNo: 1, pageSize: 20 });
+    (fetchVoteList as ReturnType<typeof vi.fn>).mockResolvedValue({
+      list: [mockVoteList.list[1]],
+      pageNo: 1,
+      pageSize: 20
+    });
     const result = await fetchVoteList({ state: 4, pageNo: 1, pageSize: 20 });
     expect(result.list).toHaveLength(1);
     expect(result.list[0].state).toBe(4);
@@ -171,7 +178,7 @@ describe('Community Vote VoteList - 数据显示测试', () => {
       1: { type: 'error', text: '未发布' },
       2: { type: 'info', text: '已发布' },
       3: { type: 'success', text: '已开始' },
-      4: { type: 'warning', text: '已结束' },
+      4: { type: 'warning', text: '已结束' }
     };
     expect(stateMap[1].text).toBe('未发布');
     expect(stateMap[1].type).toBe('error');
@@ -182,7 +189,7 @@ describe('Community Vote VoteList - 数据显示测试', () => {
       1: { type: 'error', text: '未发布' },
       2: { type: 'info', text: '已发布' },
       3: { type: 'success', text: '已开始' },
-      4: { type: 'warning', text: '已结束' },
+      4: { type: 'warning', text: '已结束' }
     };
     expect(stateMap[2].text).toBe('已发布');
     expect(stateMap[2].type).toBe('info');
@@ -193,7 +200,7 @@ describe('Community Vote VoteList - 数据显示测试', () => {
       1: { type: 'error', text: '未发布' },
       2: { type: 'info', text: '已发布' },
       3: { type: 'success', text: '已开始' },
-      4: { type: 'warning', text: '已结束' },
+      4: { type: 'warning', text: '已结束' }
     };
     expect(stateMap[3].text).toBe('已开始');
     expect(stateMap[3].type).toBe('success');
@@ -204,7 +211,7 @@ describe('Community Vote VoteList - 数据显示测试', () => {
       1: { type: 'error', text: '未发布' },
       2: { type: 'info', text: '已发布' },
       3: { type: 'success', text: '已开始' },
-      4: { type: 'warning', text: '已结束' },
+      4: { type: 'warning', text: '已结束' }
     };
     expect(stateMap[4].text).toBe('已结束');
     expect(stateMap[4].type).toBe('warning');

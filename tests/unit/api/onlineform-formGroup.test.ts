@@ -2,18 +2,17 @@
  * 表单分组 API 测试
  * @description 测试 modules/onlineform/formGroup.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
+  ApiCode,
+  createFormGroup,
+  deleteFormGroup,
+  fetchFormGroupDetail,
   fetchFormGroupList,
   fetchFormGroupTree,
-  fetchFormGroupDetail,
-  createFormGroup,
-  updateFormGroup,
-  deleteFormGroup,
-  ApiCode,
+  updateFormGroup
 } from '@/service/api/onlineform/formGroup';
 
 const BASE_URL = '/api';
@@ -44,10 +43,10 @@ describe('fetchFormGroupList - 获取分组列表', () => {
       data: {
         records: [
           { id: '1', groupName: '分组1', sortNo: 1 },
-          { id: '2', groupName: '分组2', sortNo: 2 },
+          { id: '2', groupName: '分组2', sortNo: 2 }
         ],
-        total: 10,
-      },
+        total: 10
+      }
     };
     mock.onGet(`${BASE_URL}/onlineform/formGroup/list`).reply(200, mockData);
 
@@ -97,10 +96,10 @@ describe('fetchFormGroupTree - 获取分组树形结构', () => {
           groupName: '父分组',
           children: [
             { id: '2', groupName: '子分组1', children: [] },
-            { id: '3', groupName: '子分组2', children: [] },
-          ],
-        },
-      ],
+            { id: '3', groupName: '子分组2', children: [] }
+          ]
+        }
+      ]
     };
     mock.onGet(`${BASE_URL}/onlineform/formGroup/treeData`).reply(200, mockData);
 
@@ -147,8 +146,8 @@ describe('fetchFormGroupDetail - 获取分组详情', () => {
         groupName: '分组详情',
         parentId: '0',
         sortNo: 1,
-        source: 'pc',
-      },
+        source: 'pc'
+      }
     };
     mock.onGet(`${BASE_URL}/onlineform/formGroup/1`).reply(200, mockData);
 
@@ -158,7 +157,7 @@ describe('fetchFormGroupDetail - 获取分组详情', () => {
 
   it('should handle string id', async () => {
     const mockData = {
-      data: { id: 'group-123', groupName: '字符串ID分组' },
+      data: { id: 'group-123', groupName: '字符串ID分组' }
     };
     mock.onGet(`${BASE_URL}/onlineform/formGroup/group-123`).reply(200, mockData);
 
@@ -182,7 +181,7 @@ describe('fetchFormGroupDetail - 获取分组详情', () => {
 describe('createFormGroup - 创建分组', () => {
   it('should create group successfully', async () => {
     const mockData = {
-      data: { id: 'new-group-id', groupName: '新分组', sortNo: 1 },
+      data: { id: 'new-group-id', groupName: '新分组', sortNo: 1 }
     };
     mock.onPost(`${BASE_URL}/onlineform/formGroup`).reply(200, mockData);
 
@@ -216,7 +215,7 @@ describe('createFormGroup - 创建分组', () => {
       sortNo: 10,
       source: 'mobile',
       typeStatus: '1',
-      description: '分组描述',
+      description: '分组描述'
     };
     await createFormGroup(data);
     expect(mock.history.post[0].data).toBeDefined();
@@ -230,7 +229,7 @@ describe('createFormGroup - 创建分组', () => {
 describe('updateFormGroup - 更新分组', () => {
   it('should update group successfully', async () => {
     const mockData = {
-      data: { id: '1', groupName: '已更新分组' },
+      data: { id: '1', groupName: '已更新分组' }
     };
     mock.onPut(`${BASE_URL}/onlineform/formGroup/1`).reply(200, mockData);
 
@@ -312,7 +311,7 @@ describe('表单分组 CRUD 完整流程', () => {
 
     // 创建分组
     mock.onPost(`${BASE_URL}/onlineform/formGroup`).reply(200, {
-      data: { id: groupId, groupName: '工作流分组', sortNo: 1 },
+      data: { id: groupId, groupName: '工作流分组', sortNo: 1 }
     });
 
     const createResult = await createFormGroup({ groupName: '工作流分组', sortNo: 1 });
@@ -320,7 +319,7 @@ describe('表单分组 CRUD 完整流程', () => {
 
     // 获取详情
     mock.onGet(`${BASE_URL}/onlineform/formGroup/${groupId}`).reply(200, {
-      data: { id: groupId, groupName: '工作流分组' },
+      data: { id: groupId, groupName: '工作流分组' }
     });
 
     const detailResult = await fetchFormGroupDetail(groupId);
@@ -328,7 +327,7 @@ describe('表单分组 CRUD 完整流程', () => {
 
     // 更新分组
     mock.onPut(`${BASE_URL}/onlineform/formGroup/${groupId}`).reply(200, {
-      data: { id: groupId, groupName: '已更新工作流分组' },
+      data: { id: groupId, groupName: '已更新工作流分组' }
     });
 
     const updateResult = await updateFormGroup(groupId, { groupName: '已更新工作流分组' });
@@ -350,14 +349,12 @@ describe('表单分组 CRUD 完整流程', () => {
             {
               id: '2',
               groupName: '二级分组A',
-              children: [
-                { id: '3', groupName: '三级分组', children: [] },
-              ],
+              children: [{ id: '3', groupName: '三级分组', children: [] }]
             },
-            { id: '4', groupName: '二级分组B', children: [] },
-          ],
-        },
-      ],
+            { id: '4', groupName: '二级分组B', children: [] }
+          ]
+        }
+      ]
     };
     mock.onGet(`${BASE_URL}/onlineform/formGroup/treeData`).reply(200, mockData);
 

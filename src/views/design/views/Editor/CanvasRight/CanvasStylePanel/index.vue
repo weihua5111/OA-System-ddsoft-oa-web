@@ -1,220 +1,18 @@
-﻿<template>
-  <div class="canvas-design-panel">
-    <div class="mb-10">
-      <b>{{ t("style.canvasSize") }}</b>
-    </div>
-    <div class="mb-10">
-      <el-row class="size-row">
-        <el-col :span="11">
-          <el-input
-            v-model="canvasWidth"
-            :value="Math.round(canvasWidth * 100) / 100"
-            @change="changeTemplateWidth"
-            oninput="value=value.replace(/[^\d.]/g,'')"
-          >
-            <template #prepend>{{ t("style.w") }}</template>
-          </el-input>
-        </el-col>
-        <el-col :span="2" class="fixed-ratio">
-          <el-tooltip
-            effect="dark"
-            placement="top"
-            :content="t('style.unlockAspectRatio')"
-            v-if="isFixed"
-          >
-            <IconLock class="icon-btn" @click="changeFixedRatio(false)" />
-          </el-tooltip>
-          <el-tooltip
-            effect="dark"
-            placement="top"
-            :content="t('style.lockAspectRatio')"
-            v-else
-          >
-            <IconUnlock class="icon-btn" @click="changeFixedRatio(true)" />
-          </el-tooltip>
-        </el-col>
-        <el-col :span="11">
-          <el-input
-            v-model="canvasHeight"
-            :value="Math.round(canvasHeight * 100) / 100"
-            @change="changeTemplateHeight"
-            oninput="value=value.replace(/[^\d.]/g,'')"
-          >
-            <template #prepend>{{ t("style.h") }}</template>
-          </el-input>
-        </el-col>
-      </el-row>
-    </div>
-    <div class="mb-10">
-      <el-row>
-        <el-col :span="11">
-          <el-input
-            v-model="clip"
-            @change="changeTemplateClip"
-            oninput="value=value.replace(/[^\d]/g,'')"
-            :disabled="unitMode !== 0"
-          >
-            <template #prepend>
-              <el-tooltip
-                placement="top"
-                :hide-after="0"
-                :content="t('style.bleedingLine')"
-              >
-                <IconCuttingOne />
-              </el-tooltip>
-            </template>
-          </el-input>
-        </el-col>
-        <el-col :span="2" class="fixed-ratio">
-          <el-tooltip
-            effect="dark"
-            placement="top"
-            :content="t('style.fillet')"
-            v-if="isRound"
-          >
-            <IconRound class="icon-btn" @click="changeWorkRound(false)" />
-          </el-tooltip>
-          <el-tooltip
-            effect="dark"
-            placement="top"
-            :content="t('style.rightAngle')"
-            v-else
-          >
-            <IconRightAngle class="icon-btn" @click="changeWorkRound(true)" />
-          </el-tooltip>
-        </el-col>
-        <el-col :span="11">
-          <el-input
-            v-model="safe"
-            @change="changeTemplateSafe"
-            oninput="value=value.replace(/[^\d]/g,'')"
-            :disabled="unitMode !== 0"
-          >
-            <template #prepend>
-              <el-tooltip
-                placement="top"
-                :hide-after="0"
-                :content="t('style.safetyLine')"
-              >
-                <IconShield />
-              </el-tooltip>
-            </template>
-          </el-input>
-        </el-col>
-      </el-row>
-    </div>
-    <div class="mt-10">
-      <el-row>
-        <el-col :span="11">
-          <el-select v-model="unitMode" @change="changeUnitMode">
-            <template #prefix>
-              <el-tooltip
-                placement="top"
-                :hide-after="0"
-                :content="t('style.unit')"
-              >
-                <IconRuler />
-              </el-tooltip>
-            </template>
-            <el-option
-              v-for="item in DesignUnitMode"
-              :key="item.id"
-              :label="item.name"
-              :value="item.id"
-            ></el-option>
-          </el-select>
-        </el-col>
-        <el-col :span="2"></el-col>
-        <el-col :span="11">
-          <el-select v-model="sizeMode">
-            <template #prefix>
-              <el-tooltip
-                placement="top"
-                :hide-after="0"
-                :content="t('style.template')"
-              >
-                <IconIdCard />
-              </el-tooltip>
-            </template>
-            <el-option
-              v-for="item in DesignSizeMode"
-              :key="item.id"
-              :label="item.name"
-              :value="item.id"
-              :disabled="item.disabled"
-            ></el-option>
-          </el-select>
-        </el-col>
-      </el-row>
-    </div>
-
-    <el-divider style="margin: 12px 0" />
-
-    <div class="title">
-      <b>{{ t("style.canvasFill") }}</b>
-    </div>
-    <div class="row">
-      <el-button class="full-row" @click="changeAllBackgroud">{{ t("style.applyCanvasToAll") }}</el-button>
-    </div>
-    <Backgrounds />
-
-    <el-divider style="margin: 12px 0" />
-
-    <Watermark />
-
-    <el-divider style="margin: 12px 0" />
-
-    <div class="title">
-      <b>{{ t("style.canvasMask") }}</b>
-    </div>
-    <el-row>
-      <el-col :span="7" class="slider-name">{{ t("style.opacity") }}：</el-col>
-      <el-col :span="13">
-        <el-slider :min="0.1" :max="1" :step="0.01" v-model="opacity" @change="changeMaskOpacity"></el-slider>
-      </el-col>
-      <el-col :span="4" class="slider-num">{{ opacity }}</el-col>
-    </el-row>
-
-    <!-- 20260318-陈伟华-预览显示方式：原版大小显示、自动比例显示，默认原版大小，该值存后台 -->
-    <el-divider style="margin: 12px 0" />
-    <div class="title">
-      <b>{{ t("style.previewDisplay") }}</b>
-    </div>
-    <!-- 20260319-Claude-升级 Element Plus 3.0 兼容，el-radio 的 label 属性将废弃作为值使用，改为 value -->
-    <!-- 旧写法（Element Plus 2.x）：<el-radio label="original">，Element Plus 3.0 报错，label act as value is about to be deprecated -->
-    <!-- 新写法（Element Plus 3.0）：<el-radio value="original">，label 仅用于显示文案，不再充当值 -->
-    <!-- 参考：https://element-plus.org/en-US/component/radio.html -->
-    <el-radio-group v-model="previewDisplayMode" @change="changePreviewDisplayMode" class="preview-display-radio">
-      <el-radio value="original">{{ t("style.originalSizeDisplay") }}</el-radio>
-      <el-radio value="autoScale">{{ t("style.autoScaleDisplay") }}</el-radio>
-    </el-radio-group>
-  </div>
-</template>
-
 <script lang="ts" setup>
-import { Rect } from "fabric";
-import { storeToRefs } from "pinia";
-import { ElMessage } from "element-plus";
-import { ref, watch, onMounted, computed } from "vue";
-import { mm2px, px2mm } from "@/views/design/utils/image";
-import useI18n from "@/views/design/hooks/useI18n";
-import { useFabricStore, useMainStore, useTemplatesStore } from "@/views/design/store";
-import {
-  WorkSpaceClipType,
-  WorkSpaceDrawType,
-  WorkSpaceMaskType,
-} from "@/views/design/configs/canvas";
-import {
-  DesignUnitMode,
-  DesignSizeMode,
-  MinSize,
-  MaxSize,
-} from "@/views/design/configs/background";
-import useCanvas from "@/views/design/views/Canvas/useCanvas";
-import Backgrounds from "../Backgrounds/index.vue";
-import Watermark from "./Watermark/index.vue";
-import useHistorySnapshot from "@/views/design/hooks/useHistorySnapshot";
-import useCanvasScale from '@/views/design/hooks/useCanvasScale'
+import { computed, onMounted, ref, watch } from 'vue';
+import { storeToRefs } from 'pinia';
+import { ElMessage } from 'element-plus';
+import type { Rect } from 'fabric';
+import { mm2px, px2mm } from '@/views/design/utils/image';
+import useI18n from '@/views/design/hooks/useI18n';
+import { useFabricStore, useMainStore, useTemplatesStore } from '@/views/design/store';
+import { WorkSpaceClipType, WorkSpaceDrawType, WorkSpaceMaskType } from '@/views/design/configs/canvas';
+import { DesignSizeMode, DesignUnitMode, MaxSize, MinSize } from '@/views/design/configs/background';
+import useCanvas from '@/views/design/views/Canvas/useCanvas';
+import useHistorySnapshot from '@/views/design/hooks/useHistorySnapshot';
+import useCanvasScale from '@/views/design/hooks/useCanvasScale';
+import Backgrounds from '../Backgrounds/index.vue';
+import Watermark from './Watermark/index.vue';
 
 const { t } = useI18n();
 
@@ -225,19 +23,19 @@ const { addHistorySnapshot } = useHistorySnapshot();
 const { sizeMode, unitMode } = storeToRefs(mainStore);
 const { currentTemplate } = storeToRefs(templatesStore);
 const { clip, safe, zoom, opacity } = storeToRefs(fabricStore);
-const { setCanvasSize, resetCanvas } = useCanvasScale()
+const { setCanvasSize, resetCanvas } = useCanvasScale();
 
 // 20260318-陈伟华-预览显示方式（原版大小、自动比例），绑定当前设置并同步后台
 const previewDisplayMode = computed({
   get: () => (currentTemplate.value?.previewDisplayMode === 'autoScale' ? 'autoScale' : 'original'),
   set: (v: 'original' | 'autoScale') => {
-    templatesStore.updateTemplate({ previewDisplayMode: v })
+    templatesStore.updateTemplate({ previewDisplayMode: v });
   }
-})
+});
 const changePreviewDisplayMode = () => {
   // 单选框已通过 v-model 写回，updateTemplate 在 set 中触发；此处只需确保历史快照
-  addHistorySnapshot()
-}
+  addHistorySnapshot();
+};
 
 const templateWidth = computed(() => {
   // const [ canvas ] = useCanvas()
@@ -271,8 +69,12 @@ const canvasHeight = ref<number>(templateHeight.value);
 
 // 基准尺寸（用于百分比计算）
 // 20260129-陈伟华-修复，模板数据未加载时，使用默认值
-const baseWidth = ref<number>(currentTemplate.value?.width ? currentTemplate.value.width / currentTemplate.value.zoom : 1920);
-const baseHeight = ref<number>(currentTemplate.value?.height ? currentTemplate.value.height / currentTemplate.value.zoom : 1080);
+const baseWidth = ref<number>(
+  currentTemplate.value?.width ? currentTemplate.value.width / currentTemplate.value.zoom : 1920
+);
+const baseHeight = ref<number>(
+  currentTemplate.value?.height ? currentTemplate.value.height / currentTemplate.value.zoom : 1080
+);
 
 // 固定宽高
 const isFixed = ref(false);
@@ -287,7 +89,7 @@ const gridColorRecent = ref<string[][]>([]);
 const getCanvasSize = () => {
   let width: number;
   let height: number;
-  
+
   if (unitMode.value === 0) {
     // mm 模式
     width = mm2px(canvasWidth.value);
@@ -301,35 +103,34 @@ const getCanvasSize = () => {
     width = canvasWidth.value;
     height = canvasHeight.value;
   }
-  
-  width = width * zoom.value;
-  height = height * zoom.value;
+
+  width *= zoom.value;
+  height *= zoom.value;
   return { width, height };
 };
 
 // 修改画布宽度
 const changeTemplateWidth = () => {
   const [canvas] = useCanvas();
-  const workSpaceDraw = canvas
-    .getObjects()
-    .filter((item) => item.id === WorkSpaceDrawType)[0];
+  const workSpaceDraw = canvas.getObjects().filter(item => item.id === WorkSpaceDrawType)[0];
   if (!workSpaceDraw) return;
   // 20260129-陈伟华-修复，模板数据未加载时，使用默认比例
-  const ratio = (currentTemplate.value?.height && currentTemplate.value?.width) 
-    ? currentTemplate.value.height / currentTemplate.value.width 
-    : 1080 / 1920;
+  const ratio =
+    currentTemplate.value?.height && currentTemplate.value?.width
+      ? currentTemplate.value.height / currentTemplate.value.width
+      : 1080 / 1920;
   let { width, height } = getCanvasSize();
   if (width / zoom.value < mm2px(MinSize)) {
     ElMessage({
-      message: t("style.minimumSizeLimit") + MinSize,
-      type: "warning",
+      message: t('style.minimumSizeLimit') + MinSize,
+      type: 'warning'
     });
     width = mm2px(MinSize) * zoom.value;
   }
   if (width / zoom.value > mm2px(MaxSize)) {
     ElMessage({
-      message: t("style.maximumSizeLimit") + MaxSize,
-      type: "warning",
+      message: t('style.maximumSizeLimit') + MaxSize,
+      type: 'warning'
     });
     width = mm2px(MaxSize) * zoom.value;
   }
@@ -345,26 +146,25 @@ const changeTemplateWidth = () => {
 // 修改画布高度
 const changeTemplateHeight = () => {
   const [canvas] = useCanvas();
-  const workSpaceDraw = canvas
-    .getObjects()
-    .filter((item) => item.id === WorkSpaceDrawType)[0];
+  const workSpaceDraw = canvas.getObjects().filter(item => item.id === WorkSpaceDrawType)[0];
   if (!workSpaceDraw) return;
   // 20260129-陈伟华-修复，模板数据未加载时，使用默认比例
-  const ratio = (currentTemplate.value?.height && currentTemplate.value?.width) 
-    ? currentTemplate.value.height / currentTemplate.value.width 
-    : 1080 / 1920;
+  const ratio =
+    currentTemplate.value?.height && currentTemplate.value?.width
+      ? currentTemplate.value.height / currentTemplate.value.width
+      : 1080 / 1920;
   let { width, height } = getCanvasSize();
   if (height / zoom.value < mm2px(MinSize)) {
     ElMessage({
-      message: t("style.minimumSizeLimit") + MinSize,
-      type: "warning",
+      message: t('style.minimumSizeLimit') + MinSize,
+      type: 'warning'
     });
     height = mm2px(MinSize) * zoom.value;
   }
   if (height / zoom.value > mm2px(MaxSize)) {
     ElMessage({
-      message: t("style.maximumSizeLimit") + MaxSize,
-      type: "warning",
+      message: t('style.maximumSizeLimit') + MaxSize,
+      type: 'warning'
     });
     height = mm2px(MaxSize) * zoom.value;
   }
@@ -399,11 +199,9 @@ const changeWorkRound = (roundStatus: boolean) => {
   const [canvas] = useCanvas();
   const workSpaceclip = canvas
     .getObjects()
-    .filter(
-      (item) => WorkSpaceClipType === item.id && item.isType("Rect")
-    )[0] as Rect;
-  let rx = 0,
-    ry = 0;
+    .filter(item => WorkSpaceClipType === item.id && item.isType('Rect'))[0] as Rect;
+  let rx = 0;
+  let ry = 0;
   isRound.value = roundStatus;
   if (isRound.value) rx = ry = 10;
   workSpaceclip.set({ rx, ry });
@@ -413,17 +211,13 @@ const changeWorkRound = (roundStatus: boolean) => {
 // 修改尺寸单位
 const changeUnitMode = async () => {
   // 20260129-陈伟华-修复，模板数据未加载时，使用默认值
-  const width = currentTemplate.value?.width 
-    ? currentTemplate.value.width / currentTemplate.value.zoom 
-    : 1920;
-  const heigth = currentTemplate.value?.height 
-    ? currentTemplate.value.height / currentTemplate.value.zoom 
-    : 1080;
-  
+  const width = currentTemplate.value?.width ? currentTemplate.value.width / currentTemplate.value.zoom : 1920;
+  const heigth = currentTemplate.value?.height ? currentTemplate.value.height / currentTemplate.value.zoom : 1080;
+
   // 更新基准尺寸
   baseWidth.value = width;
   baseHeight.value = heigth;
-  
+
   if (unitMode.value === 0) {
     // mm 模式
     canvasWidth.value = px2mm(width);
@@ -443,21 +237,17 @@ const changeUnitMode = async () => {
   }
   await changeTemplateClip();
   await changeTemplateSafe();
-  
+
   // 20260109-陈伟华-保存单位模式到后台
   templatesStore.saveToServer();
 };
 
 // 应用背景到所有页面
 const changeAllBackgroud = () => {
-  templatesStore.templates.forEach((item) => {
+  templatesStore.templates.forEach(item => {
     item.workSpace = currentTemplate.value.workSpace;
-    const currentWorkSpace = currentTemplate.value.objects.filter(
-      (ele) => ele.id === WorkSpaceDrawType
-    )[0];
-    item.objects = item.objects.map((ele) =>
-      ele.id === WorkSpaceDrawType ? currentWorkSpace : ele
-    ) as any;
+    const currentWorkSpace = currentTemplate.value.objects.filter(ele => ele.id === WorkSpaceDrawType)[0];
+    item.objects = item.objects.map(ele => (ele.id === WorkSpaceDrawType ? currentWorkSpace : ele)) as any;
   });
 };
 
@@ -482,14 +272,164 @@ watch(
 
 const changeMaskOpacity = () => {
   const [canvas] = useCanvas();
-  const workMask = canvas
-    .getObjects()
-    .filter((ele) => ele.id === WorkSpaceMaskType)[0];
+  const workMask = canvas.getObjects().filter(ele => ele.id === WorkSpaceMaskType)[0];
   if (!workMask) return;
-  workMask.set("opacity", opacity.value);
+  workMask.set('opacity', opacity.value);
   canvas.renderAll();
 };
 </script>
+
+<template>
+  <div class="canvas-design-panel">
+    <div class="mb-10">
+      <b>{{ t('style.canvasSize') }}</b>
+    </div>
+    <div class="mb-10">
+      <ElRow class="size-row">
+        <ElCol :span="11">
+          <ElInput
+            v-model="canvasWidth"
+            :value="Math.round(canvasWidth * 100) / 100"
+            oninput="value = value.replace(/[^\d.]/g, '')"
+            @change="changeTemplateWidth"
+          >
+            <template #prepend>{{ t('style.w') }}</template>
+          </ElInput>
+        </ElCol>
+        <ElCol :span="2" class="fixed-ratio">
+          <ElTooltip v-if="isFixed" effect="dark" placement="top" :content="t('style.unlockAspectRatio')">
+            <IconLock class="icon-btn" @click="changeFixedRatio(false)" />
+          </ElTooltip>
+          <ElTooltip v-else effect="dark" placement="top" :content="t('style.lockAspectRatio')">
+            <IconUnlock class="icon-btn" @click="changeFixedRatio(true)" />
+          </ElTooltip>
+        </ElCol>
+        <ElCol :span="11">
+          <ElInput
+            v-model="canvasHeight"
+            :value="Math.round(canvasHeight * 100) / 100"
+            oninput="value = value.replace(/[^\d.]/g, '')"
+            @change="changeTemplateHeight"
+          >
+            <template #prepend>{{ t('style.h') }}</template>
+          </ElInput>
+        </ElCol>
+      </ElRow>
+    </div>
+    <div class="mb-10">
+      <ElRow>
+        <ElCol :span="11">
+          <ElInput
+            v-model="clip"
+            oninput="value = value.replace(/[^\d]/g, '')"
+            :disabled="unitMode !== 0"
+            @change="changeTemplateClip"
+          >
+            <template #prepend>
+              <ElTooltip placement="top" :hide-after="0" :content="t('style.bleedingLine')">
+                <IconCuttingOne />
+              </ElTooltip>
+            </template>
+          </ElInput>
+        </ElCol>
+        <ElCol :span="2" class="fixed-ratio">
+          <ElTooltip v-if="isRound" effect="dark" placement="top" :content="t('style.fillet')">
+            <IconRound class="icon-btn" @click="changeWorkRound(false)" />
+          </ElTooltip>
+          <ElTooltip v-else effect="dark" placement="top" :content="t('style.rightAngle')">
+            <IconRightAngle class="icon-btn" @click="changeWorkRound(true)" />
+          </ElTooltip>
+        </ElCol>
+        <ElCol :span="11">
+          <ElInput
+            v-model="safe"
+            oninput="value = value.replace(/[^\d]/g, '')"
+            :disabled="unitMode !== 0"
+            @change="changeTemplateSafe"
+          >
+            <template #prepend>
+              <ElTooltip placement="top" :hide-after="0" :content="t('style.safetyLine')">
+                <IconShield />
+              </ElTooltip>
+            </template>
+          </ElInput>
+        </ElCol>
+      </ElRow>
+    </div>
+    <div class="mt-10">
+      <ElRow>
+        <ElCol :span="11">
+          <ElSelect v-model="unitMode" @change="changeUnitMode">
+            <template #prefix>
+              <ElTooltip placement="top" :hide-after="0" :content="t('style.unit')">
+                <IconRuler />
+              </ElTooltip>
+            </template>
+            <ElOption v-for="item in DesignUnitMode" :key="item.id" :label="item.name" :value="item.id"></ElOption>
+          </ElSelect>
+        </ElCol>
+        <ElCol :span="2"></ElCol>
+        <ElCol :span="11">
+          <ElSelect v-model="sizeMode">
+            <template #prefix>
+              <ElTooltip placement="top" :hide-after="0" :content="t('style.template')">
+                <IconIdCard />
+              </ElTooltip>
+            </template>
+            <ElOption
+              v-for="item in DesignSizeMode"
+              :key="item.id"
+              :label="item.name"
+              :value="item.id"
+              :disabled="item.disabled"
+            ></ElOption>
+          </ElSelect>
+        </ElCol>
+      </ElRow>
+    </div>
+
+    <ElDivider style="margin: 12px 0" />
+
+    <div class="title">
+      <b>{{ t('style.canvasFill') }}</b>
+    </div>
+    <div class="row">
+      <ElButton class="full-row" @click="changeAllBackgroud">{{ t('style.applyCanvasToAll') }}</ElButton>
+    </div>
+    <Backgrounds />
+
+    <ElDivider style="margin: 12px 0" />
+
+    <Watermark />
+
+    <ElDivider style="margin: 12px 0" />
+
+    <div class="title">
+      <b>{{ t('style.canvasMask') }}</b>
+    </div>
+    <ElRow>
+      <ElCol :span="7" class="slider-name">{{ t('style.opacity') }}：</ElCol>
+      <ElCol :span="13">
+        <ElSlider v-model="opacity" :min="0.1" :max="1" :step="0.01" @change="changeMaskOpacity"></ElSlider>
+      </ElCol>
+      <ElCol :span="4" class="slider-num">{{ opacity }}</ElCol>
+    </ElRow>
+
+    <!-- 20260318-陈伟华-预览显示方式：原版大小显示、自动比例显示，默认原版大小，该值存后台 -->
+    <ElDivider style="margin: 12px 0" />
+    <div class="title">
+      <b>{{ t('style.previewDisplay') }}</b>
+    </div>
+    <!-- 20260319-Claude-升级 Element Plus 3.0 兼容，el-radio 的 label 属性将废弃作为值使用，改为 value -->
+    <!-- 旧写法（Element Plus 2.x）：<el-radio label="original">，Element Plus 3.0 报错，label act as value is about to be deprecated -->
+    <!-- 新写法（Element Plus 3.0）：<el-radio value="original">，label 仅用于显示文案，不再充当值 -->
+    <!-- 参考：https://element-plus.org/en-US/component/radio.html -->
+    <ElRadioGroup v-model="previewDisplayMode" class="preview-display-radio" @change="changePreviewDisplayMode">
+      <ElRadio value="original">{{ t('style.originalSizeDisplay') }}</ElRadio>
+      <ElRadio value="autoScale">{{ t('style.autoScaleDisplay') }}</ElRadio>
+    </ElRadioGroup>
+  </div>
+</template>
 
 <style lang="scss" scoped>
 .icon-btn {

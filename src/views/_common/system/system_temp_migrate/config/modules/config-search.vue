@@ -1,8 +1,10 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { ref, toRaw } from 'vue';
 import { jsonClone } from '@sa/utils';
 import { useNaiveForm } from '@/hooks/common/form';
 import { $t } from '@/locales';
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'ConfigSearch'
@@ -11,8 +13,6 @@ defineOptions({
 interface Emits {
   (e: 'search'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const { formRef, validate, restoreValidation } = useNaiveForm();
 
@@ -100,13 +100,13 @@ async function search() {
               <NSpace class="w-full" justify="end">
                 <NButton @click="reset">
                   <template #icon>
-                    <n-icon aria-hidden="true"><i class="i-ic-round-refresh" /></n-icon>
+                    <NIcon aria-hidden="true"><i class="i-ic-round-refresh" /></NIcon>
                   </template>
                   {{ $t('common.reset') }}
                 </NButton>
                 <NButton type="primary" ghost @click="search">
                   <template #icon>
-                    <n-icon aria-hidden="true"><i class="i-ic-round-search" /></n-icon>
+                    <NIcon aria-hidden="true"><i class="i-ic-round-search" /></NIcon>
                   </template>
                   {{ $t('common.search') }}
                 </NButton>

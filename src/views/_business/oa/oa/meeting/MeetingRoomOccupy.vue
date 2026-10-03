@@ -1,33 +1,50 @@
 <script setup lang="ts">
 /**
  * 会议室占用情况组件 - 100%对齐j前端
- * 
+ *
  * 功能清单（与j前端完全一致）：
  * 1. 日历视图展示（月视图、周视图）
  * 2. 会议室侧边菜单
  * 3. 占用情况标识：不可用（灰色）、空闲（白色）、占用（红色）
  * 4. 切换会议室查看占用情况
- * 
+ *
  * @author chenweihua (对齐j前端 meetingRoomOccupy.vue)
  */
-import { ref, reactive, computed, onMounted, nextTick } from 'vue';
-import { NLayout, NLayoutSider, NLayoutContent, NCard, NButton, NSpace, NIcon, NMenu, NRadioGroup, NRadioButton, NText, NEmpty, useMessage } from 'naive-ui';
-import type { MenuOption } from 'naive-ui';
-
-
-
-import dayjs from 'dayjs';
+import { computed, nextTick, onMounted, reactive, ref } from 'vue';
 import {
-  fetchMeetingRoomList, fetchMeetingRoomUsage,
-  type MeetingRoom, type MeetingRoomUsage
-} from '@/service/api/oa';
+  NButton,
+  NCard,
+  NEmpty,
+  NIcon,
+  NLayout,
+  NLayoutContent,
+  NLayoutSider,
+  NMenu,
+  NRadioButton,
+  NRadioGroup,
+  NSpace,
+  NText,
+  useMessage
+} from 'naive-ui';
+import type { MenuOption } from 'naive-ui';
+import dayjs from 'dayjs';
 
 // 引入FullCalendar
 import FullCalendar from '@fullcalendar/vue3';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
-import type { CalendarOptions, EventClickArg, DatesSetArg } from '@fullcalendar/core';
+import type { CalendarOptions, DatesSetArg, EventClickArg } from '@fullcalendar/core';
+import { type MeetingRoom, type MeetingRoomUsage, fetchMeetingRoomList, fetchMeetingRoomUsage } from '@/service/api/oa';
+
+const props = withDefaults(defineProps<Props>(), {
+  roomId: null,
+  showSider: true
+});
+
+const emit = defineEmits<{
+  (e: 'select', roomId: string): void;
+}>();
 
 // 消息实例
 const message = useMessage();
@@ -40,15 +57,6 @@ interface Props {
   /** 是否显示侧边菜单 */
   showSider?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  roomId: null,
-  showSider: true
-});
-
-const emit = defineEmits<{
-  (e: 'select', roomId: string): void;
-}>();
 
 // ==================== 状态定义 ====================
 
@@ -96,17 +104,17 @@ const calendarConfig = {
 const calendarOptions = computed<CalendarOptions>(() => {
   // 计算 businessHours
   const room = currentRoom.value;
-  let businessHours = undefined;
+  let businessHours;
   if (room && room.openDays && room.beginOpenTime && room.endOpenTime) {
     // openDays: 1,2,3,4,5,6 (周一到周六)，FullCalendar dow: 0=周日,1=周一...
     const openDays = room.openDays.replace('7', '0').split(',');
     businessHours = {
-      dow: openDays.map(d => parseInt(d)),
+      dow: openDays.map(d => Number.parseInt(d)),
       start: room.beginOpenTime,
       end: room.endOpenTime
     };
   }
-  
+
   return {
     plugins: [dayGridPlugin, timeGridPlugin, interactionPlugin],
     initialView: calendarView.value === 'month' ? 'dayGridMonth' : 'timeGridWeek',
@@ -147,13 +155,13 @@ async function loadMeetingRoomList() {
   try {
     const res = await fetchMeetingRoomList();
     roomList.value = res;
-    
+
     // 构建菜单
     const companyMap = new Map();
     res.forEach(room => {
       const companyId = room.companyId || room.company?.id;
       const companyName = room.company?.name || '未分组';
-      
+
       if (!companyMap.has(companyId)) {
         companyMap.set(companyId, {
           label: companyName,
@@ -166,12 +174,9 @@ async function loadMeetingRoomList() {
         key: room.id
       });
     });
-    
-    roomMenus.value = [
-      { label: '全部会议日程', key: 'all' },
-      ...Array.from(companyMap.values())
-    ];
-    
+
+    roomMenus.value = [{ label: '全部会议日程', key: 'all' }, ...Array.from(companyMap.values())];
+
     // 如果有传入roomId，设置为当前会议室
     if (props.roomId) {
       currentRoomId.value = props.roomId;
@@ -268,60 +273,44 @@ onMounted(async () => {
 </script>
 
 <template>
-  <n-layout class="room-occupy-layout" has-sider>
+  <NLayout class="room-occupy-layout" has-sider>
     <!-- 侧边菜单（对应j前端 fa-menu） -->
-    <n-layout-sider 
-      v-if="showSider"
-      bordered
-      content-style="padding: 12px;"
-      :width="200"
-      style="border-radius: 12px"
-    >
-      <n-menu
-        :options="roomMenus"
-        :indent="18"
-        @update:value="handleMenuSelect"
-      />
-    </n-layout-sider>
-    
+    <NLayoutSider v-if="showSider" bordered content-style="padding: 12px;" :width="200" style="border-radius: 12px">
+      <NMenu :options="roomMenus" :indent="18" @update:value="handleMenuSelect" />
+    </NLayoutSider>
+
     <!-- 日历内容 -->
-    <n-layout-content 
-      style="background: rgb(var(--container-bg-color)); padding: 16px; border-radius: 12px"
-    >
+    <NLayoutContent style="background: rgb(var(--container-bg-color)); padding: 16px; border-radius: 12px">
       <!-- 图例和视图切换 -->
       <div class="legend-bar">
-        <n-space align="center">
-          <n-space align="center">
+        <NSpace align="center">
+          <NSpace align="center">
             <div class="legend-dot unavailable"></div>
-            <n-text depth="3">不可用</n-text>
-          </n-space>
-          <n-space align="center">
+            <NText depth="3">不可用</NText>
+          </NSpace>
+          <NSpace align="center">
             <div class="legend-dot free"></div>
-            <n-text depth="3">空闲</n-text>
-          </n-space>
-          <n-space align="center">
+            <NText depth="3">空闲</NText>
+          </NSpace>
+          <NSpace align="center">
             <div class="legend-dot occupied"></div>
-            <n-text depth="3">占用</n-text>
-          </n-space>
-        </n-space>
-        
-        <n-radio-group 
-          :value="calendarView" 
-          button-style="solid"
-          @update:value="handleViewChange"
-        >
-          <n-radio-button value="month">月视图</n-radio-button>
-          <n-radio-button value="agendaWeek">周视图</n-radio-button>
-        </n-radio-group>
+            <NText depth="3">占用</NText>
+          </NSpace>
+        </NSpace>
+
+        <NRadioGroup :value="calendarView" button-style="solid" @update:value="handleViewChange">
+          <NRadioButton value="month">月视图</NRadioButton>
+          <NRadioButton value="agendaWeek">周视图</NRadioButton>
+        </NRadioGroup>
       </div>
-      
+
       <!-- 日历组件 -->
       <div class="calendar-wrapper">
         <!-- FullCalendar日历组件 -->
         <FullCalendar ref="calendarRef" :options="calendarOptions" class="full-calendar" />
       </div>
-    </n-layout-content>
-  </n-layout>
+    </NLayoutContent>
+  </NLayout>
 </template>
 
 <style scoped>
@@ -353,7 +342,7 @@ onMounted(async () => {
 }
 
 .legend-dot.occupied {
-  background: #FF685E;
+  background: #ff685e;
 }
 
 .calendar-wrapper {

@@ -8,11 +8,11 @@
  *       不依赖 overlayPainter，避免 core ↔ engine 环依赖。
  */
 
+import type { GuideCandidate, Rect } from '../types/geometry';
+import type { ViewState } from '../types/schema';
 import { worldToLocal } from './coords';
 import type { ContainerSize } from './coords';
 import type { SpatialDebugCell } from './spatial';
-import type { GuideCandidate, Rect } from '../types/geometry';
-import type { ViewState } from '../types/schema';
 
 /** 与 overlayPainter.PaintTarget 同形的最小子集 */
 export interface DebugPaintTarget {

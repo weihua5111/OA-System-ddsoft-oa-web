@@ -2,20 +2,19 @@
  * 表单市场 API 测试
  * @description 测试 onlineform/formMarket.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchFormMarketList,
-  fetchFormMarketDetail,
-  publishFormToMarket,
-  unpublishFormFromMarket,
-  toggleFormMarketFavorite,
-  fetchFormMarketFavorites,
   checkFormMarketFavorite,
+  fetchFormMarketDetail,
+  fetchFormMarketFavorites,
+  fetchFormMarketList,
+  publishFormToMarket,
   searchFormMarket,
-  useFormFromMarket,
+  toggleFormMarketFavorite,
+  unpublishFormFromMarket,
+  useFormFromMarket
 } from '@/service/api/onlineform/formMarket';
 
 const BASE_URL = '/api';
@@ -31,11 +30,11 @@ describe('fetchFormMarketList - 获取市场表单列表', () => {
     const mockData = {
       records: [
         { id: 'market-1', formName: '请假申请', price: 0, isFree: true },
-        { id: 'market-2', formName: '报销申请', price: 99, isFree: false },
+        { id: 'market-2', formName: '报销申请', price: 99, isFree: false }
       ],
       total: 2,
       pageNum: 1,
-      pageSize: 10,
+      pageSize: 10
     };
     mock.onGet(`${BASE_URL}/formMarket/list`).reply(200, mockData);
 
@@ -53,7 +52,9 @@ describe('fetchFormMarketList - 获取市场表单列表', () => {
 
   it('should pass filter parameters', async () => {
     const params = { keyword: '请假', category: 'recommend', pageNo: 1, pageSize: 20 };
-    mock.onGet(`${BASE_URL}/formMarket/list`, { params }).reply(200, { records: [], total: 0, pageNum: 1, pageSize: 20 });
+    mock
+      .onGet(`${BASE_URL}/formMarket/list`, { params })
+      .reply(200, { records: [], total: 0, pageNum: 1, pageSize: 20 });
 
     await fetchFormMarketList(params);
     expect(mock.history.get[0].params.keyword).toBe('请假');
@@ -67,7 +68,9 @@ describe('fetchFormMarketList - 获取市场表单列表', () => {
 
   it('should filter by price type', async () => {
     const params = { priceType: 'free', pageNo: 1, pageSize: 10 };
-    mock.onGet(`${BASE_URL}/formMarket/list`, { params }).reply(200, { records: [], total: 0, pageNum: 1, pageSize: 10 });
+    mock
+      .onGet(`${BASE_URL}/formMarket/list`, { params })
+      .reply(200, { records: [], total: 0, pageNum: 1, pageSize: 10 });
 
     await fetchFormMarketList(params);
     expect(mock.history.get[0].params.priceType).toBe('free');
@@ -75,7 +78,9 @@ describe('fetchFormMarketList - 获取市场表单列表', () => {
 
   it('should sort by hot', async () => {
     const params = { sortBy: 'hot', pageNo: 1, pageSize: 10 };
-    mock.onGet(`${BASE_URL}/formMarket/list`, { params }).reply(200, { records: [], total: 0, pageNum: 1, pageSize: 10 });
+    mock
+      .onGet(`${BASE_URL}/formMarket/list`, { params })
+      .reply(200, { records: [], total: 0, pageNum: 1, pageSize: 10 });
 
     await fetchFormMarketList(params);
     expect(mock.history.get[0].params.sortBy).toBe('hot');
@@ -92,7 +97,7 @@ describe('fetchFormMarketDetail - 获取表单详情', () => {
       price: 0,
       isFree: true,
       viewCount: 100,
-      useCount: 50,
+      useCount: 50
     };
     mock.onGet(`${BASE_URL}/formMarket/market-1`).reply(200, mockData);
 
@@ -110,7 +115,7 @@ describe('fetchFormMarketDetail - 获取表单详情', () => {
     const mockData = {
       id: 'market-1',
       formName: '测试表单',
-      isFavorited: true,
+      isFavorited: true
     };
     mock.onGet(`${BASE_URL}/formMarket/market-1`).reply(200, mockData);
 
@@ -127,7 +132,7 @@ describe('publishFormToMarket - 发布表单到市场', () => {
     const result = await publishFormToMarket({
       formId: 'form-new',
       price: 0,
-      description: '新表单',
+      description: '新表单'
     });
     expect(result.data).toBeDefined();
   });
@@ -139,7 +144,7 @@ describe('publishFormToMarket - 发布表单到市场', () => {
     const result = await publishFormToMarket({
       formId: 'form-new',
       price: 99,
-      recommend: '1',
+      recommend: '1'
     });
     expect(result.data.price).toBe(99);
   });
@@ -184,7 +189,7 @@ describe('fetchFormMarketFavorites - 获取收藏列表', () => {
   it('should return favorites list', async () => {
     const mockData = [
       { id: 'fav-1', formName: '请假申请', isFavorited: true },
-      { id: 'fav-2', formName: '报销申请', isFavorited: true },
+      { id: 'fav-2', formName: '报销申请', isFavorited: true }
     ];
     mock.onGet(`${BASE_URL}/formMarket/favorites`).reply(200, mockData);
 
@@ -228,11 +233,11 @@ describe('searchFormMarket - 搜索表单', () => {
     const mockData = {
       records: [
         { id: 's1', formName: '请假申请' },
-        { id: 's2', formName: '请假记录' },
+        { id: 's2', formName: '请假记录' }
       ],
       total: 2,
       pageNum: 1,
-      pageSize: 10,
+      pageSize: 10
     };
     mock.onGet(`${BASE_URL}/formMarket/search`).reply(200, mockData);
 

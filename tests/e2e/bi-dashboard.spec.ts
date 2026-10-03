@@ -2,8 +2,9 @@
  * BI看板 E2E 测试
  * @description 测试BI看板列表、查看图表、图表交互全链路 E2E 测试
  */
-import { test, expect, Page } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS } from './utils/test-helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
 import { waitForLoadingSpinner, waitForModalOpen } from './utils/wait-helpers';
 
 /** BI看板页面对象 */
@@ -33,7 +34,9 @@ class BIDashboardPage {
   }
 
   async clickExport() {
-    const exportBtn = this.page.locator('button:has-text("导出"), button:has-text("下载"), button:has-text("导出数据")').first();
+    const exportBtn = this.page
+      .locator('button:has-text("导出"), button:has-text("下载"), button:has-text("导出数据")')
+      .first();
     if (await exportBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
       await exportBtn.click();
       await waitForLoadingSpinner(this.page);
@@ -49,7 +52,9 @@ class BIDashboardPage {
   }
 
   async clickChart(chartIndex = 0) {
-    const charts = this.page.locator('[class*="chart"], [class*="echarts"], [class*="bar"], [class*="line"], [class*="pie"]');
+    const charts = this.page.locator(
+      '[class*="chart"], [class*="echarts"], [class*="bar"], [class*="line"], [class*="pie"]'
+    );
     const count = await charts.count();
     if (count > chartIndex) {
       await charts.nth(chartIndex).click();
@@ -198,7 +203,9 @@ test.describe('BI数据导出', () => {
     const biPage = new BIDashboardPage(page);
     await biPage.goto();
     await biPage.clickExport();
-    const formatOption = page.locator('button:has-text("Excel"), button:has-text("PDF"), button:has-text("CSV")').first();
+    const formatOption = page
+      .locator('button:has-text("Excel"), button:has-text("PDF"), button:has-text("CSV")')
+      .first();
     if (await formatOption.isVisible({ timeout: 3000 }).catch(() => false)) {
       await formatOption.click();
       await waitForLoadingSpinner(page);

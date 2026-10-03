@@ -6,16 +6,8 @@
  */
 import { ref, watch } from 'vue';
 import { NButton, NIcon, NInput, NSelect, NSpace, NTable, useMessage } from 'naive-ui';
-
-import {
-  CreateOutline,
-  AddOutline,
-  CloseOutline,
-  CheckmarkOutline
-} from '@vicons/ionicons5';;;
+import { AddOutline, CheckmarkOutline, CloseOutline, CreateOutline } from '@vicons/ionicons5';
 import type { UserContactPerson } from '@/types/api/personnel';
-
-defineOptions({ name: 'FamilyContactManager' });
 
 const props = defineProps<{
   userId: string;
@@ -27,6 +19,8 @@ const emit = defineEmits<{
   (e: 'update:data', value: UserContactPerson[]): void;
   (e: 'save'): void;
 }>();
+
+defineOptions({ name: 'FamilyContactManager' });
 
 const message = useMessage();
 
@@ -41,9 +35,13 @@ const sexOptions = [
 const localData = ref<UserContactPerson[]>([]);
 
 // 复制外部数据到本地
-watch(() => props.data, (val) => {
-  localData.value = val ? [...val] : [];
-}, { immediate: true, deep: true });
+watch(
+  () => props.data,
+  val => {
+    localData.value = val ? [...val] : [];
+  },
+  { immediate: true, deep: true }
+);
 
 // 编辑状态
 const editIndex = ref<number | null>(null);
@@ -102,35 +100,19 @@ function handleCancel() {
     <div class="section-header">
       <span class="section-title">家庭联系人</span>
       <div class="section-actions">
-        <NButton
-          v-if="editable && editIndex === null"
-          size="small"
-          type="primary"
-          @click="handleAdd"
-        >
+        <NButton v-if="editable && editIndex === null" size="small" type="primary" @click="handleAdd">
           <template #icon>
             <NIcon aria-hidden="true"><AddOutline /></NIcon>
           </template>
           新建
         </NButton>
-        <NButton
-          v-if="editable && editIndex !== null"
-          size="small"
-          type="success"
-          @click="handleSave"
-        >
+        <NButton v-if="editable && editIndex !== null" size="small" type="success" @click="handleSave">
           <template #icon>
             <NIcon aria-hidden="true"><CheckmarkOutline /></NIcon>
           </template>
           保存
         </NButton>
-        <NButton
-          v-if="editable && editIndex !== null"
-          size="small"
-          @click="handleCancel"
-        >
-          取消
-        </NButton>
+        <NButton v-if="editable && editIndex !== null" size="small" @click="handleCancel">取消</NButton>
       </div>
     </div>
 
@@ -149,12 +131,7 @@ function handleCancel() {
       <tbody>
         <tr v-for="(item, index) in localData" :key="index">
           <td>
-            <NInput
-              v-if="editIndex === index"
-              v-model:value="item.name"
-              placeholder="姓名"
-              size="small"
-            />
+            <NInput v-if="editIndex === index" v-model:value="item.name" placeholder="姓名" size="small" />
             <span v-else>{{ item.name || '-' }}</span>
           </td>
           <td>
@@ -179,30 +156,15 @@ function handleCancel() {
             <span v-else>{{ item.age || '-' }}</span>
           </td>
           <td>
-            <NInput
-              v-if="editIndex === index"
-              v-model:value="item.relation"
-              placeholder="关系"
-              size="small"
-            />
+            <NInput v-if="editIndex === index" v-model:value="item.relation" placeholder="关系" size="small" />
             <span v-else>{{ item.relation || '-' }}</span>
           </td>
           <td>
-            <NInput
-              v-if="editIndex === index"
-              v-model:value="item.phone"
-              placeholder="手机号"
-              size="small"
-            />
+            <NInput v-if="editIndex === index" v-model:value="item.phone" placeholder="手机号" size="small" />
             <span v-else>{{ item.phone || '-' }}</span>
           </td>
           <td>
-            <NInput
-              v-if="editIndex === index"
-              v-model:value="item.address"
-              placeholder="通讯地址"
-              size="small"
-            />
+            <NInput v-if="editIndex === index" v-model:value="item.address" placeholder="通讯地址" size="small" />
             <span v-else>{{ item.address || '-' }}</span>
           </td>
           <td v-if="editable">
@@ -222,9 +184,7 @@ function handleCancel() {
           </td>
         </tr>
         <tr v-if="localData.length === 0">
-          <td :colspan="editable ? 7 : 6" class="empty-cell">
-            暂无家庭联系人
-          </td>
+          <td :colspan="editable ? 7 : 6" class="empty-cell">暂无家庭联系人</td>
         </tr>
       </tbody>
     </NTable>

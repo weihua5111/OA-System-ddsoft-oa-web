@@ -9,7 +9,7 @@
 
 import type { ComponentSchema } from '../types';
 import type { DesignBreakpoint, FrameResponsiveMeta } from '../types/breakpoints';
-import { remapClipboardNodes, serializeSelection, offsetNodes } from './clipboard';
+import { offsetNodes, remapClipboardNodes, serializeSelection } from './clipboard';
 import { collectSubtree } from './component/model';
 import { clampFrameSide } from './framePresets';
 import { nextId } from './id';
@@ -42,8 +42,7 @@ export function normalizeBreakpoint(raw: unknown): DesignBreakpoint | null {
   const o = raw as Record<string, unknown>;
   const id = typeof o.id === 'string' ? o.id.trim() : '';
   if (!id) return null;
-  const name =
-    typeof o.name === 'string' && o.name.trim() ? o.name.trim().slice(0, NAME_MAX) : id;
+  const name = typeof o.name === 'string' && o.name.trim() ? o.name.trim().slice(0, NAME_MAX) : id;
   const minWidth = clampBpSide(o.minWidth, 0, true);
   const width = clampBpSide(o.width, Math.max(minWidth, MIN_BP_WIDTH));
   return { id, name, minWidth, width };
@@ -74,10 +73,7 @@ export function normalizeBreakpoints(raw: unknown): DesignBreakpoint[] {
 }
 
 /** 按画板宽命中：最大 minWidth ≤ width 的断点（内部会 normalize） */
-export function matchBreakpoint(
-  breakpoints: readonly DesignBreakpoint[],
-  frameWidth: number
-): DesignBreakpoint {
+export function matchBreakpoint(breakpoints: readonly DesignBreakpoint[], frameWidth: number): DesignBreakpoint {
   return matchBreakpointNormalized(normalizeBreakpoints(breakpoints), frameWidth);
 }
 
@@ -85,10 +81,7 @@ export function matchBreakpoint(
  * 假定 list 已 normalize（升序且首档 minWidth=0）。
  * StatusBreakpoint 等热路径复用，避免重复排序拷贝。20260923-chenweihua
  */
-export function matchBreakpointNormalized(
-  list: readonly DesignBreakpoint[],
-  frameWidth: number
-): DesignBreakpoint {
+export function matchBreakpointNormalized(list: readonly DesignBreakpoint[], frameWidth: number): DesignBreakpoint {
   if (list.length === 0) return { ...DEFAULT_DESIGN_BREAKPOINTS[0] };
   const w = Math.round(frameWidth);
   let hit = list[0];
@@ -130,10 +123,7 @@ export function readFrameResponsive(node: ComponentSchema): FrameResponsiveMeta 
  * 收集同组画板根（仅 top-level frame / frameBoard）。
  * 20260923-chenweihua
  */
-export function listResponsiveGroupRoots(
-  components: readonly ComponentSchema[],
-  groupId: string
-): ComponentSchema[] {
+export function listResponsiveGroupRoots(components: readonly ComponentSchema[], groupId: string): ComponentSchema[] {
   return components.filter(node => {
     if (node.parentId) return false;
     if (node.type !== 'frame' && node.type !== 'frameBoard') return false;
@@ -186,10 +176,9 @@ export function buildResponsiveArtboards(
     if (meta) occupied.add(meta.breakpointId);
   }
 
-  const wanted = (input.targetBreakpointIds?.length
-    ? input.targetBreakpointIds
-    : breakpoints.map(bp => bp.id)
-  ).filter(id => !occupied.has(id) && findBreakpointNormalized(breakpoints, id));
+  const wanted = (input.targetBreakpointIds?.length ? input.targetBreakpointIds : breakpoints.map(bp => bp.id)).filter(
+    id => !occupied.has(id) && findBreakpointNormalized(breakpoints, id)
+  );
 
   if (wanted.length === 0) {
     return { nodes: [], masterPatch, createdRootIds: [] };
@@ -215,9 +204,7 @@ export function buildResponsiveArtboards(
     const oldBox = { left: root.left, top: root.top, width: root.width, height: root.height };
     const newWidth = clampFrameSide(bp.width);
     root.width = newWidth;
-    root.name = shouldFollowBpName(root.name, master.name)
-      ? `${master.name || '画板'} · ${bp.name}`
-      : root.name;
+    root.name = shouldFollowBpName(root.name, master.name) ? `${master.name || '画板'} · ${bp.name}` : root.name;
     root.responsive = { groupId, breakpointId: bp.id };
 
     // 子树级联约束：根改宽后按层下推。20260923-chenweihua
@@ -246,12 +233,7 @@ type Box = { left: number; top: number; width: number; height: number };
  * 从 resized 根向下 BFS：父盒变化则约束直接子级，子级尺寸变再继续。
  * 20260923-chenweihua
  */
-function cascadeParentResize(
-  nodes: ComponentSchema[],
-  rootId: string,
-  oldRoot: Box,
-  newRoot: Box
-): void {
+function cascadeParentResize(nodes: ComponentSchema[], rootId: string, oldRoot: Box, newRoot: Box): void {
   const byParent = new Map<string, ComponentSchema[]>();
   for (const n of nodes) {
     if (!n.parentId) continue;
@@ -260,9 +242,7 @@ function cascadeParentResize(
     else byParent.set(n.parentId, [n]);
   }
   const byId = new Map(nodes.map(n => [n.id, n]));
-  const queue: { id: string; oldBox: Box; newBox: Box }[] = [
-    { id: rootId, oldBox: oldRoot, newBox: newRoot }
-  ];
+  const queue: { id: string; oldBox: Box; newBox: Box }[] = [{ id: rootId, oldBox: oldRoot, newBox: newRoot }];
   while (queue.length > 0) {
     const { id, oldBox, newBox } = queue.shift() as {
       id: string;
@@ -302,10 +282,7 @@ function shouldFollowBpName(current: string | undefined, masterName: string): bo
  * 画板改宽后同步 responsive.breakpointId。
  * 无组标记 / 非顶层画板 → false。20260923-chenweihua
  */
-export function syncFrameBreakpointId(
-  node: ComponentSchema,
-  breakpoints: readonly DesignBreakpoint[]
-): boolean {
+export function syncFrameBreakpointId(node: ComponentSchema, breakpoints: readonly DesignBreakpoint[]): boolean {
   if (node.parentId) return false;
   if (node.type !== 'frame' && node.type !== 'frameBoard') return false;
   const meta = readFrameResponsive(node);
@@ -362,8 +339,7 @@ export function upsertBreakpoint(
   }
   if (next.length >= BP_MAX) return next;
   const last = next[next.length - 1];
-  const minWidth =
-    patch.minWidth !== undefined ? patch.minWidth : Math.min(MAX_BP_WIDTH, (last?.width ?? 0) + 160);
+  const minWidth = patch.minWidth !== undefined ? patch.minWidth : Math.min(MAX_BP_WIDTH, (last?.width ?? 0) + 160);
   const width = patch.width !== undefined ? patch.width : Math.max(minWidth, minWidth || 1024);
   const draft = normalizeBreakpoint({
     id: nextId('bp'),
@@ -380,10 +356,7 @@ export function upsertBreakpoint(
  * 删除断点。至少保留 1 条；删空则回默认三档。
  * 20260923-chenweihua
  */
-export function removeBreakpoint(
-  list: readonly DesignBreakpoint[],
-  id: string
-): DesignBreakpoint[] {
+export function removeBreakpoint(list: readonly DesignBreakpoint[], id: string): DesignBreakpoint[] {
   const next = normalizeBreakpoints(list).filter(bp => bp.id !== id);
   if (next.length === 0) return DEFAULT_DESIGN_BREAKPOINTS.map(bp => ({ ...bp }));
   return normalizeBreakpoints(next);

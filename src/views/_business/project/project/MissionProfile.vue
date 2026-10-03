@@ -2,14 +2,13 @@
 /**
  * 任务档案视图
  * j前端参考: MissionProfile.vue
- * 
+ *
  * 功能说明：
  * 1. 任务档案详情
  * 2. 任务信息展示
  */
-import { ref, onMounted } from 'vue';
-import { NCard, NTag, NButton, NIcon, NAvatar, NEmpty, useMessage } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NAvatar, NButton, NCard, NEmpty, NIcon, NTag, useMessage } from 'naive-ui';
 
 const message = useMessage();
 const loading = ref(false);
@@ -63,13 +62,13 @@ onMounted(() => {
 
 <template>
   <div class="mission-profile-view">
-    <NCard v-if="mission" title="任务档案" :bordered="false" style="border-radius: 8px;">
+    <NCard v-if="mission" title="任务档案" :bordered="false" style="border-radius: 8px">
       <div class="mission-header">
         <div class="mission-title">{{ mission.title }}</div>
         <NTag type="primary">{{ mission.status }}</NTag>
         <NTag type="error">{{ mission.priority }}优先级</NTag>
       </div>
-      
+
       <div class="mission-section">
         <div class="section-title">基本信息</div>
         <div class="info-grid">
@@ -97,12 +96,12 @@ onMounted(() => {
           </div>
         </div>
       </div>
-      
+
       <div class="mission-section">
         <div class="section-title">任务描述</div>
         <p class="mission-desc">{{ mission.description }}</p>
       </div>
-      
+
       <div class="mission-section">
         <div class="section-title">附件 ({{ mission.attachments }})</div>
         <div class="attachments">
@@ -112,7 +111,7 @@ onMounted(() => {
           </div>
         </div>
       </div>
-      
+
       <div class="mission-section">
         <div class="section-title">评论 ({{ mission.comments }})</div>
         <NEmpty v-if="mission.comments === 0" description="暂无评论" />

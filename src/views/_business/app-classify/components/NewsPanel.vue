@@ -1,7 +1,25 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue';
-import { NCard, NTabs, NTabPane, NEmpty, NSpin, NScrollbar, useMessage } from 'naive-ui';
+import { computed, onMounted, ref, watch } from 'vue';
+import { NCard, NEmpty, NScrollbar, NSpin, NTabPane, NTabs, useMessage } from 'naive-ui';
 
+const props = withDefaults(
+  defineProps<{
+    tabList: TabItem[];
+    col?: number;
+    maxHeight?: string;
+    columnType?: string;
+  }>(),
+  {
+    tabList: () => [],
+    col: 24,
+    maxHeight: '400px',
+    columnType: ''
+  }
+);
+
+const emit = defineEmits<{
+  (e: 'newsClick', item: NewsItem): void;
+}>();
 
 defineOptions({
   name: 'NewsPanel'
@@ -21,22 +39,6 @@ interface TabItem {
   name: string;
   newsList?: NewsItem[];
 }
-
-const props = withDefaults(defineProps<{
-  tabList: TabItem[];
-  col?: number;
-  maxHeight?: string;
-  columnType?: string;
-}>(), {
-  tabList: () => [],
-  col: 24,
-  maxHeight: '400px',
-  columnType: ''
-});
-
-const emit = defineEmits<{
-  (e: 'newsClick', item: NewsItem): void;
-}>();
 
 const message = useMessage();
 const loading = ref(false);
@@ -103,14 +105,18 @@ function handleTabChange(tabId: string | number) {
   }
 }
 
-watch(() => props.tabList, (newList) => {
-  if (newList.length > 0) {
-    const firstTab = newList[0];
-    activeTab.value = firstTab.id;
-    // 尝试加载第一个tab的新闻
-    fetchNewsList(firstTab.id);
-  }
-}, { immediate: true });
+watch(
+  () => props.tabList,
+  newList => {
+    if (newList.length > 0) {
+      const firstTab = newList[0];
+      activeTab.value = firstTab.id;
+      // 尝试加载第一个tab的新闻
+      fetchNewsList(firstTab.id);
+    }
+  },
+  { immediate: true }
+);
 
 onMounted(() => {
   if (props.tabList.length > 0) {
@@ -128,18 +134,8 @@ onMounted(() => {
     :content-style="{ padding: '0' }"
   >
     <div class="news-panel">
-      <NTabs
-        v-if="tabList.length > 1"
-        :value="activeTab"
-        type="line"
-        @update:value="activeTab = $event"
-      >
-        <NTabPane
-          v-for="tab in tabList"
-          :key="tab.id"
-          :name="tab.id"
-          :tab="tab.name"
-        />
+      <NTabs v-if="tabList.length > 1" :value="activeTab" type="line" @update:value="activeTab = $event">
+        <NTabPane v-for="tab in tabList" :key="tab.id" :name="tab.id" :tab="tab.name" />
       </NTabs>
       <NDivider v-if="tabList.length > 1" style="margin: 0" />
 
@@ -154,9 +150,13 @@ onMounted(() => {
                 v-for="item in displayNewsList"
                 :key="item.id"
                 class="news-item"
+                role="button"
+                tabindex="0"
                 @click="handleNewsClick(item)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <div class="news-badge" v-if="item.important">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <div v-if="item.important" class="news-badge">
                   <span class="important-tag">重要</span>
                 </div>
                 <div class="news-main">
@@ -199,7 +199,13 @@ onMounted(() => {
   background: #f9fafb;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .news-item:hover {

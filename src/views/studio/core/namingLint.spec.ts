@@ -4,12 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import {
-  isAutoNamed,
-  resetNamingLintCacheForTest,
-  scanNaming,
-  defaultNameSet
-} from './namingLint';
+import { defaultNameSet, isAutoNamed, resetNamingLintCacheForTest, scanNaming } from './namingLint';
 
 describe('namingLint', () => {
   resetNamingLintCacheForTest();

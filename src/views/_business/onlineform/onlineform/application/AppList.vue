@@ -1,133 +1,15 @@
-<template>
-  <div class="app-list-container">
-    <n-card :bordered="false" class="search-card">
-      <n-form ref="searchFormRef" :model="searchParams" label-placement="left" :show-feedback="false">
-        <n-grid :cols="4" :x-gap="16" :y-gap="12" responsive="screen" item-responsive>
-          <n-form-item-gi span="1" label="应用名称">
-            <n-input v-model:value="searchParams.appName" placeholder="请输入应用名称" clearable />
-          </n-form-item-gi>
-          <n-form-item-gi span="1" label="应用分组">
-            <n-tree-select
-              v-model:value="searchParams.appGroup"
-              :options="groupOptions"
-              placeholder="请选择应用分组"
-              clearable
-              filterable
-            />
-          </n-form-item-gi>
-          <n-form-item-gi span="1" label="应用类型">
-            <n-select v-model:value="searchParams.appType" :options="appTypeOptions" placeholder="请选择应用类型" clearable />
-          </n-form-item-gi>
-          <n-form-item-gi span="1" label="显示状态">
-            <n-select v-model:value="searchParams.appShowStatus" :options="showStatusOptions" placeholder="请选择显示状态" clearable />
-          </n-form-item-gi>
-          <n-form-item-gi span="4">
-            <n-space>
-              <n-button type="primary" @click="handleSearch">
-                <template #icon>
-                  <n-icon aria-hidden="true"><search /></n-icon>
-                </template>
-                查询
-              </n-button>
-              <n-button @click="handleReset">
-                <template #icon>
-                  <n-icon aria-hidden="true"><refresh /></n-icon>
-                </template>
-                重置
-              </n-button>
-            </n-space>
-          </n-form-item-gi>
-        </n-grid>
-      </n-form>
-    </n-card>
-
-    <n-card :bordered="false" class="table-card">
-      <template #header>
-        <n-space justify="space-between">
-          <n-text strong>应用列表</n-text>
-          <n-space>
-            <n-button type="primary" size="small" @click="handleAdd">
-              <template #icon>
-                <n-icon aria-hidden="true"><add /></n-icon>
-              </template>
-              新建应用
-            </n-button>
-          </n-space>
-        </n-space>
-      </template>
-      <n-data-table
-        v-model:checked-row-keys="checkedRows"
-        :columns="columns"
-        :data="tableData"
-        :loading="loading"
-        :pagination="pagination"
-        :row-key="(row: FormApplication) => row.id"
-        @update:page="handlePageChange"
-        @update:page-size="handlePageSizeChange"
-      />
-    </n-card>
-
-    <!-- 新建/编辑弹窗 -->
-    <n-modal v-model:show="showModal" preset="card" :title="modalTitle" style="width: 600px; max-width: 90vw" :bordered="false">
-      <n-form ref="formRef" :model="formData" label-placement="left" label-width="100">
-        <n-form-item label="应用名称" path="appName" required>
-          <n-input v-model:value="formData.appName" placeholder="请输入应用名称" />
-        </n-form-item>
-        <n-form-item label="应用分组" path="appGroup">
-          <n-tree-select
-            v-model:value="formData.appGroup"
-            :options="groupOptions"
-            placeholder="请选择应用分组"
-            clearable
-            filterable
-          />
-        </n-form-item>
-        <n-form-item label="应用类型" path="appType">
-          <n-select v-model:value="formData.appType" :options="appTypeOptions" placeholder="请选择应用类型" />
-        </n-form-item>
-        <n-form-item label="应用图标" path="icon">
-          <n-input v-model:value="formData.icon" placeholder="请输入图标名称或URL" />
-        </n-form-item>
-        <n-form-item label="应用链接" path="appUrl">
-          <n-input v-model:value="formData.appUrl" placeholder="请输入应用链接" />
-        </n-form-item>
-        <n-form-item label="应用描述" path="description">
-          <n-input v-model:value="formData.description" type="textarea" placeholder="请输入应用描述" :rows="3" />
-        </n-form-item>
-        <n-form-item label="显示状态" path="appShowStatus">
-          <n-radio-group v-model:value="formData.appShowStatus">
-            <n-radio value="1">显示</n-radio>
-            <n-radio value="0">隐藏</n-radio>
-          </n-radio-group>
-        </n-form-item>
-        <n-form-item label="排序号" path="sortNo">
-          <n-input-number v-model:value="formData.sortNo" :min="0" :max="9999" placeholder="请输入排序号" />
-        </n-form-item>
-      </n-form>
-      <template #footer>
-        <n-space justify="end">
-          <n-button @click="showModal = false">取消</n-button>
-          <n-button type="primary" :loading="submitLoading" @click="handleSubmit">确定</n-button>
-        </n-space>
-      </template>
-    </n-modal>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, onMounted, h } from 'vue';
-import { useMessage, useDialog, NIcon } from 'naive-ui';
-import type { FormInstance, DataTableColumns } from 'naive-ui';
-
-
+import { h, onMounted, reactive, ref } from 'vue';
+import { NIcon, useDialog, useMessage } from 'naive-ui';
+import type { DataTableColumns, FormInstance } from 'naive-ui';
 import {
-  fetchApplicationList,
-  fetchApplicationPage,
   createApplication,
-  updateApplication,
   deleteApplication,
   deleteApplicationBatch,
-  fetchApplicationGroupTree
+  fetchApplicationGroupTree,
+  fetchApplicationList,
+  fetchApplicationPage,
+  updateApplication
 } from '@/service/api/onlineform/application';
 import type { FormApplication, FormApplicationGroupTreeNode } from '@/service/api/onlineform/application-types';
 
@@ -169,8 +51,13 @@ const pagination = reactive({
   pageSize: 10,
   showSizePicker: true,
   pageSizes: [10, 20, 50, 100],
-  onChange: (page: number) => { pagination.page = page; },
-  onUpdatePageSize: (pageSize: number) => { pagination.pageSize = pageSize; pagination.page = 1; }
+  onChange: (page: number) => {
+    pagination.page = page;
+  },
+  onUpdatePageSize: (pageSize: number) => {
+    pagination.pageSize = pageSize;
+    pagination.page = 1;
+  }
 });
 
 const groupOptions = ref<{ label: string; key: string }[]>([]);
@@ -186,7 +73,7 @@ const showStatusOptions = [
   { label: '隐藏', value: '0' }
 ];
 
-const modalTitle = computed(() => isEdit.value ? '编辑应用' : '新建应用');
+const modalTitle = computed(() => (isEdit.value ? '编辑应用' : '新建应用'));
 
 const columns: DataTableColumns<FormApplication> = [
   { type: 'selection' },
@@ -200,7 +87,7 @@ const columns: DataTableColumns<FormApplication> = [
     title: '图标',
     key: 'icon',
     width: 80,
-    render: (row) => {
+    render: row => {
       if (row.icon) {
         return h('img', { src: row.icon, style: 'width: 24px; height: 24px; object-fit: contain;' });
       }
@@ -217,7 +104,7 @@ const columns: DataTableColumns<FormApplication> = [
     title: '类型',
     key: 'appType',
     width: 80,
-    render: (row) => {
+    render: row => {
       const typeMap: Record<string, string> = { '1': '表单', '2': '流程', '3': '其他' };
       return typeMap[row.appType || ''] || '-';
     }
@@ -226,11 +113,11 @@ const columns: DataTableColumns<FormApplication> = [
     title: '显示状态',
     key: 'appShowStatus',
     width: 100,
-    render: (row) => {
+    render: row => {
       return h(
         'n-tag',
         { type: row.appShowStatus === '1' ? 'success' : 'default', size: 'small' },
-        { default: () => row.appShowStatus === '1' ? '显示' : '隐藏' }
+        { default: () => (row.appShowStatus === '1' ? '显示' : '隐藏') }
       );
     }
   },
@@ -254,21 +141,25 @@ const columns: DataTableColumns<FormApplication> = [
     key: 'actions',
     width: 180,
     fixed: 'right',
-    render: (row) => {
-      return h('n-space', { size: 'small' }, {
-        default: () => [
-          h(
-            'n-button',
-            { size: 'small', type: 'primary', quaternary: true, onClick: () => handleEdit(row) },
-            { default: () => '编辑' }
-          ),
-          h(
-            'n-button',
-            { size: 'small', type: 'error', quaternary: true, onClick: () => handleDelete(row) },
-            { default: () => '删除' }
-          )
-        ]
-      });
+    render: row => {
+      return h(
+        'n-space',
+        { size: 'small' },
+        {
+          default: () => [
+            h(
+              'n-button',
+              { size: 'small', type: 'primary', quaternary: true, onClick: () => handleEdit(row) },
+              { default: () => '编辑' }
+            ),
+            h(
+              'n-button',
+              { size: 'small', type: 'error', quaternary: true, onClick: () => handleDelete(row) },
+              { default: () => '删除' }
+            )
+          ]
+        }
+      );
     }
   }
 ];
@@ -287,7 +178,7 @@ function buildSelectOptions(tree: FormApplicationGroupTreeNode[], prefix = ''): 
   for (const node of tree) {
     result.push({ label: prefix + node.groupName, key: node.id });
     if (node.children && node.children.length > 0) {
-      result.push(...buildSelectOptions(node.children, prefix + '　'));
+      result.push(...buildSelectOptions(node.children, `${prefix}　`));
     }
   }
   return result;
@@ -395,6 +286,138 @@ onMounted(() => {
   loadData();
 });
 </script>
+
+<template>
+  <div class="app-list-container">
+    <NCard :bordered="false" class="search-card">
+      <NForm ref="searchFormRef" :model="searchParams" label-placement="left" :show-feedback="false">
+        <NGrid :cols="4" :x-gap="16" :y-gap="12" responsive="screen" item-responsive>
+          <NFormItemGi span="1" label="应用名称">
+            <NInput v-model:value="searchParams.appName" placeholder="请输入应用名称" clearable />
+          </NFormItemGi>
+          <NFormItemGi span="1" label="应用分组">
+            <NTreeSelect
+              v-model:value="searchParams.appGroup"
+              :options="groupOptions"
+              placeholder="请选择应用分组"
+              clearable
+              filterable
+            />
+          </NFormItemGi>
+          <NFormItemGi span="1" label="应用类型">
+            <NSelect
+              v-model:value="searchParams.appType"
+              :options="appTypeOptions"
+              placeholder="请选择应用类型"
+              clearable
+            />
+          </NFormItemGi>
+          <NFormItemGi span="1" label="显示状态">
+            <NSelect
+              v-model:value="searchParams.appShowStatus"
+              :options="showStatusOptions"
+              placeholder="请选择显示状态"
+              clearable
+            />
+          </NFormItemGi>
+          <NFormItemGi span="4">
+            <NSpace>
+              <NButton type="primary" @click="handleSearch">
+                <template #icon>
+                  <NIcon aria-hidden="true"><Search /></NIcon>
+                </template>
+                查询
+              </NButton>
+              <NButton @click="handleReset">
+                <template #icon>
+                  <NIcon aria-hidden="true"><Refresh /></NIcon>
+                </template>
+                重置
+              </NButton>
+            </NSpace>
+          </NFormItemGi>
+        </NGrid>
+      </NForm>
+    </NCard>
+
+    <NCard :bordered="false" class="table-card">
+      <template #header>
+        <NSpace justify="space-between">
+          <NText strong>应用列表</NText>
+          <NSpace>
+            <NButton type="primary" size="small" @click="handleAdd">
+              <template #icon>
+                <NIcon aria-hidden="true"><Add /></NIcon>
+              </template>
+              新建应用
+            </NButton>
+          </NSpace>
+        </NSpace>
+      </template>
+      <NDataTable
+        v-model:checked-row-keys="checkedRows"
+        :columns="columns"
+        :data="tableData"
+        :loading="loading"
+        :pagination="pagination"
+        :row-key="(row: FormApplication) => row.id"
+        @update:page="handlePageChange"
+        @update:page-size="handlePageSizeChange"
+      />
+    </NCard>
+
+    <!-- 新建/编辑弹窗 -->
+    <NModal
+      v-model:show="showModal"
+      preset="card"
+      :title="modalTitle"
+      style="width: 600px; max-width: 90vw"
+      :bordered="false"
+    >
+      <NForm ref="formRef" :model="formData" label-placement="left" label-width="100">
+        <NFormItem label="应用名称" path="appName" required>
+          <NInput v-model:value="formData.appName" placeholder="请输入应用名称" />
+        </NFormItem>
+        <NFormItem label="应用分组" path="appGroup">
+          <NTreeSelect
+            v-model:value="formData.appGroup"
+            :options="groupOptions"
+            placeholder="请选择应用分组"
+            clearable
+            filterable
+          />
+        </NFormItem>
+        <NFormItem label="应用类型" path="appType">
+          <NSelect v-model:value="formData.appType" :options="appTypeOptions" placeholder="请选择应用类型" />
+        </NFormItem>
+        <NFormItem label="应用图标" path="icon">
+          <NInput v-model:value="formData.icon" placeholder="请输入图标名称或URL" />
+        </NFormItem>
+        <NFormItem label="应用链接" path="appUrl">
+          <NInput v-model:value="formData.appUrl" placeholder="请输入应用链接" />
+        </NFormItem>
+        <NFormItem label="应用描述" path="description">
+          <NInput v-model:value="formData.description" type="textarea" placeholder="请输入应用描述" :rows="3" />
+        </NFormItem>
+        <NFormItem label="显示状态" path="appShowStatus">
+          <NRadioGroup v-model:value="formData.appShowStatus">
+            <NRadio value="1">显示</NRadio>
+            <NRadio value="0">隐藏</NRadio>
+          </NRadioGroup>
+        </NFormItem>
+        <NFormItem label="排序号" path="sortNo">
+          <NInputNumber v-model:value="formData.sortNo" :min="0" :max="9999" placeholder="请输入排序号" />
+        </NFormItem>
+      </NForm>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="showModal = false">取消</NButton>
+          <NButton type="primary" :loading="submitLoading" @click="handleSubmit">确定</NButton>
+        </NSpace>
+      </template>
+    </NModal>
+  </div>
+</template>
 
 <style scoped>
 .app-list-container {

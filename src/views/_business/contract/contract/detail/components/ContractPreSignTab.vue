@@ -11,17 +11,74 @@
  * 6. 法务审核 - 法务意见记录
  * 7. 成本测算 - 成本估算、利润分析
  */
-import { h, ref, computed, reactive } from 'vue';
+import { computed, h, reactive, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NCollapse,
+  NCollapseItem,
+  NDataTable,
+  NDatePicker,
+  NDescriptions,
+  NDescriptionsItem,
+  NDivider,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NCard as NModalCard,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NStatistic,
+  NStep,
+  NSteps,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTimeline,
+  NTimelineItem,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, FormItemRule, SelectOption } from 'naive-ui';
+import { getLocale } from '@/utils/format';
+
+const props = withDefaults(defineProps<Props>(), {
+  intentLetters: () => [],
+  negotiationRecords: () => [],
+  preApprovals: () => [],
+  clauseReviews: () => [],
+  legalReviews: () => [],
+  costEstimation: () => ({ items: [], totalCost: 0, expectedProfit: 0, profitRate: 0 }),
+  templateReferences: () => [],
+  editable: false,
+  currentStage: 1
+});
+
+const emit = defineEmits<{
+  (e: 'createIntent', data: IntentFormData): void;
+  (e: 'submitIntent', item: IntentLetter): void;
+  (e: 'viewIntent', item: IntentLetter): void;
+  (e: 'createNegotiation', data: NegotiationFormData): void;
+  (e: 'viewNegotiation', item: NegotiationRecord): void;
+  (e: 'addCostItem', data: CostFormData): void;
+  (e: 'removeCostItem', id: string): void;
+  (e: 'saveCostEstimation', data: CostEstimation): void;
+}>();
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import { NCard, NGrid, NGi, NButton, NIcon, NSpace, NTag, NSteps, NStep, NTabs, NTabPane, NDataTable, NEmpty, NDrawer, NDrawerContent, NForm, NFormItem, NInput, NInputNumber, NSelect, NDatePicker, NUpload, NPopconfirm, NAlert, NDivider, NDescriptions, NDescriptionsItem, NTimeline, NTimelineItem, NCollapse, NCollapseItem, NStatistic, useMessage, NModal, NCard as NModalCard } from 'naive-ui';
-import type { DataTableColumns, SelectOption, FormItemRule } from 'naive-ui';
-
-
-import { getLocale } from '@/utils/format';
 
 // ==================== 类型定义 ====================
 
@@ -151,7 +208,10 @@ interface CostFormData {
 // ==================== 常量定义 ====================
 
 /** 意向书状态映射 */
-const INTENT_STATUS_MAP: Record<IntentStatus, { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }> = {
+const INTENT_STATUS_MAP: Record<
+  IntentStatus,
+  { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }
+> = {
   draft: { label: 'Draft', type: 'default' },
   pending: { label: 'Pending Approval', type: 'warning' },
   approved: { label: 'Approved', type: 'success' },
@@ -160,7 +220,10 @@ const INTENT_STATUS_MAP: Record<IntentStatus, { label: string; type: 'default' |
 };
 
 /** 审批状态映射 */
-const APPROVAL_STATUS_MAP: Record<string, { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }> = {
+const APPROVAL_STATUS_MAP: Record<
+  string,
+  { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }
+> = {
   pending: { label: 'Pending', type: 'warning' },
   approved: { label: 'Approved', type: 'success' },
   rejected: { label: 'Rejected', type: 'error' }
@@ -205,29 +268,6 @@ interface Props {
   /** 当前阶段 */
   currentStage?: number;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  intentLetters: () => [],
-  negotiationRecords: () => [],
-  preApprovals: () => [],
-  clauseReviews: () => [],
-  legalReviews: () => [],
-  costEstimation: () => ({ items: [], totalCost: 0, expectedProfit: 0, profitRate: 0 }),
-  templateReferences: () => [],
-  editable: false,
-  currentStage: 1
-});
-
-const emit = defineEmits<{
-  (e: 'createIntent', data: IntentFormData): void;
-  (e: 'submitIntent', item: IntentLetter): void;
-  (e: 'viewIntent', item: IntentLetter): void;
-  (e: 'createNegotiation', data: NegotiationFormData): void;
-  (e: 'viewNegotiation', item: NegotiationRecord): void;
-  (e: 'addCostItem', data: CostFormData): void;
-  (e: 'removeCostItem', id: string): void;
-  (e: 'saveCostEstimation', data: CostEstimation): void;
-}>();
 
 // ==================== 响应式数据 ====================
 
@@ -354,28 +394,36 @@ const intentColumns = computed<DataTableColumns<IntentLetter>>(() => [
     fixed: 'right',
     render(row) {
       const actions: unknown[] = [
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          text: true,
-          onClick: () => handleViewIntent(row)
-        }, {
-          default: () => 'View',
-          icon: () => h(NIcon, { component: EyeOutline, size: 14 })
-        })
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            text: true,
+            onClick: () => handleViewIntent(row)
+          },
+          {
+            default: () => 'View',
+            icon: () => h(NIcon, { component: EyeOutline, size: 14 })
+          }
+        )
       ];
 
       if (row.status === 'draft' && props.editable) {
         actions.push(
-          h(NButton, {
-            size: 'small',
-            type: 'success',
-            text: true,
-            onClick: () => handleSubmitIntent(row)
-          }, {
-            default: () => 'Submit',
-            icon: () => h(NIcon, { component: CheckmarkCircleOutline, size: 14 })
-          })
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'success',
+              text: true,
+              onClick: () => handleSubmitIntent(row)
+            },
+            {
+              default: () => 'Submit',
+              icon: () => h(NIcon, { component: CheckmarkCircleOutline, size: 14 })
+            }
+          )
         );
       }
 
@@ -433,15 +481,19 @@ const negotiationColumns = computed<DataTableColumns<NegotiationRecord>>(() => [
     width: 120,
     fixed: 'right',
     render(row) {
-      return h(NButton, {
-        size: 'small',
-        type: 'primary',
-        text: true,
-        onClick: () => handleViewNegotiation(row)
-      }, {
-        default: () => 'View',
-        icon: () => h(NIcon, { component: EyeOutline, size: 14 })
-      });
+      return h(
+        NButton,
+        {
+          size: 'small',
+          type: 'primary',
+          text: true,
+          onClick: () => handleViewNegotiation(row)
+        },
+        {
+          default: () => 'View',
+          icon: () => h(NIcon, { component: EyeOutline, size: 14 })
+        }
+      );
     }
   }
 ]);
@@ -751,11 +803,7 @@ function handleCloseNegotiationDrawer() {
     <!-- Stage Progress -->
     <NCard :bordered="false" class="stage-card">
       <NSteps :current="currentStepIndex" size="small">
-        <NStep
-          v-for="stage in STAGE_PROGRESS"
-          :key="stage.key"
-          :title="stage.label"
-        />
+        <NStep v-for="stage in STAGE_PROGRESS" :key="stage.key" :title="stage.label" />
       </NSteps>
     </NCard>
 
@@ -859,14 +907,23 @@ function handleCloseNegotiationDrawer() {
                 <NTimelineItem
                   v-for="approval in sortedApprovals"
                   :key="approval.id"
-                  :type="approval.status === 'approved' ? 'success' : approval.status === 'rejected' ? 'error' : 'warning'"
+                  :type="
+                    approval.status === 'approved' ? 'success' : approval.status === 'rejected' ? 'error' : 'warning'
+                  "
                   :title="approval.stage"
                   :content="`Approver: ${approval.approver}`"
                 >
                   <template #icon>
                     <NIcon
-                      :component="approval.status === 'approved' ? CheckmarkCircleOutline : approval.status === 'rejected' ? CloseCircleOutline : TimeOutline"
-                      :size="20" aria-hidden="true"
+                      :component="
+                        approval.status === 'approved'
+                          ? CheckmarkCircleOutline
+                          : approval.status === 'rejected'
+                            ? CloseCircleOutline
+                            : TimeOutline
+                      "
+                      :size="20"
+                      aria-hidden="true"
                     />
                   </template>
                   <div class="approval-detail">
@@ -933,7 +990,13 @@ function handleCloseNegotiationDrawer() {
               <NDataTable
                 :columns="[
                   { title: 'Item Name', key: 'itemName', width: 200 },
-                  { title: 'Amount', key: 'amount', width: 150, align: 'right', render: (row) => `¥${row.amount.toLocaleString(getLocale())}` },
+                  {
+                    title: 'Amount',
+                    key: 'amount',
+                    width: 150,
+                    align: 'right',
+                    render: row => `¥${row.amount.toLocaleString(getLocale())}`
+                  },
                   { title: 'Remark', key: 'remark', ellipsis: { tooltip: true } },
                   {
                     title: 'Actions',
@@ -941,12 +1004,17 @@ function handleCloseNegotiationDrawer() {
                     width: 100,
                     render(row: CostItem) {
                       if (!editable) return '-';
-                      return h(NPopconfirm, {
-                        onPositiveClick: () => handleRemoveCostItem(row.id)
-                      }, {
-                        trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => 'Delete' }),
-                        default: () => 'Confirm delete?'
-                      });
+                      return h(
+                        NPopconfirm,
+                        {
+                          onPositiveClick: () => handleRemoveCostItem(row.id)
+                        },
+                        {
+                          trigger: () =>
+                            h(NButton, { size: 'small', type: 'error', text: true }, { default: () => 'Delete' }),
+                          default: () => 'Confirm delete?'
+                        }
+                      );
                     }
                   }
                 ]"
@@ -1035,12 +1103,7 @@ function handleCloseNegotiationDrawer() {
           require-mark-placement="right-hanging"
         >
           <NFormItem label="Title" path="title">
-            <NInput
-              v-model:value="intentFormData.title"
-              placeholder="Please enter title"
-              maxlength="100"
-              show-count
-            />
+            <NInput v-model:value="intentFormData.title" placeholder="Please enter title" maxlength="100" show-count />
           </NFormItem>
 
           <NGrid :cols="2" :x-gap="16">
@@ -1082,29 +1145,19 @@ function handleCloseNegotiationDrawer() {
           <NGrid :cols="2" :x-gap="16">
             <NGi>
               <NFormItem label="Sign Date">
-                <NDatePicker
-                  v-model:value="intentFormData.signDate"
-                  type="date"
-                  style="width: 100%"
-                  clearable
-                />
+                <NDatePicker v-model:value="intentFormData.signDate" type="date" style="width: 100%" clearable />
               </NFormItem>
             </NGi>
             <NGi>
               <NFormItem label="Expire Date">
-                <NDatePicker
-                  v-model:value="intentFormData.expireDate"
-                  type="date"
-                  style="width: 100%"
-                  clearable
-                />
+                <NDatePicker v-model:value="intentFormData.expireDate" type="date" style="width: 100%" clearable />
               </NFormItem>
             </NGi>
           </NGrid>
 
           <NFormItem label="Attachments">
             <NUpload
-              :action="'/api/upload'"
+              action="/api/upload"
               :headers="{ Authorization: `Bearer ${localStorage.getItem('token') || ''}` }"
               @change="handleIntentUploadChange"
             >
@@ -1211,10 +1264,7 @@ function handleCloseNegotiationDrawer() {
       <NDrawerContent title="Add Cost Item" closable>
         <NForm :model="costFormData" label-placement="top">
           <NFormItem label="Item Name">
-            <NInput
-              v-model:value="costFormData.itemName"
-              placeholder="Please enter item name"
-            />
+            <NInput v-model:value="costFormData.itemName" placeholder="Please enter item name" />
           </NFormItem>
 
           <NFormItem label="Amount">
@@ -1230,12 +1280,7 @@ function handleCloseNegotiationDrawer() {
           </NFormItem>
 
           <NFormItem label="Remark">
-            <NInput
-              v-model:value="costFormData.remark"
-              type="textarea"
-              placeholder="Please enter remark"
-              :rows="2"
-            />
+            <NInput v-model:value="costFormData.remark" type="textarea" placeholder="Please enter remark" :rows="2" />
           </NFormItem>
         </NForm>
 
@@ -1258,7 +1303,9 @@ function handleCloseNegotiationDrawer() {
             <NDescriptionsItem label="Title">{{ (detailData as IntentLetter).title }}</NDescriptionsItem>
             <NDescriptionsItem label="Party A">{{ (detailData as IntentLetter).partyA }}</NDescriptionsItem>
             <NDescriptionsItem label="Party B">{{ (detailData as IntentLetter).partyB }}</NDescriptionsItem>
-            <NDescriptionsItem label="Amount">{{ (detailData as IntentLetter).amount ? `¥${formatNumber((detailData as IntentLetter).amount!)}` : '-' }}</NDescriptionsItem>
+            <NDescriptionsItem label="Amount">
+              {{ (detailData as IntentLetter).amount ? `¥${formatNumber((detailData as IntentLetter).amount!)}` : '-' }}
+            </NDescriptionsItem>
             <NDescriptionsItem label="Status">
               <NTag :type="INTENT_STATUS_MAP[(detailData as IntentLetter).status].type" round>
                 {{ INTENT_STATUS_MAP[(detailData as IntentLetter).status].label }}
@@ -1266,8 +1313,12 @@ function handleCloseNegotiationDrawer() {
             </NDescriptionsItem>
             <NDescriptionsItem label="Content">{{ (detailData as IntentLetter).content }}</NDescriptionsItem>
             <NDescriptionsItem label="Sign Date">{{ (detailData as IntentLetter).signDate || '-' }}</NDescriptionsItem>
-            <NDescriptionsItem label="Expire Date">{{ (detailData as IntentLetter).expireDate || '-' }}</NDescriptionsItem>
-            <NDescriptionsItem label="Create Time">{{ (detailData as IntentLetter).createTime || '-' }}</NDescriptionsItem>
+            <NDescriptionsItem label="Expire Date">
+              {{ (detailData as IntentLetter).expireDate || '-' }}
+            </NDescriptionsItem>
+            <NDescriptionsItem label="Create Time">
+              {{ (detailData as IntentLetter).createTime || '-' }}
+            </NDescriptionsItem>
           </NDescriptions>
         </template>
 
@@ -1276,14 +1327,20 @@ function handleCloseNegotiationDrawer() {
           <NDescriptions :column="1" label-placement="left" bordered>
             <NDescriptionsItem label="Title">{{ (detailData as NegotiationRecord).title }}</NDescriptionsItem>
             <NDescriptionsItem label="Date">{{ (detailData as NegotiationRecord).negotiationDate }}</NDescriptionsItem>
-            <NDescriptionsItem label="Participants">{{ (detailData as NegotiationRecord).participants.join(', ') }}</NDescriptionsItem>
+            <NDescriptionsItem label="Participants">
+              {{ (detailData as NegotiationRecord).participants.join(', ') }}
+            </NDescriptionsItem>
             <NDescriptionsItem label="Key Points">
-              <ul style="margin: 0; padding-left: 20px;">
+              <ul style="margin: 0; padding-left: 20px">
                 <li v-for="(point, index) in (detailData as NegotiationRecord).keyPoints" :key="index">{{ point }}</li>
               </ul>
             </NDescriptionsItem>
-            <NDescriptionsItem label="Conclusion">{{ (detailData as NegotiationRecord).conclusion || '-' }}</NDescriptionsItem>
-            <NDescriptionsItem label="Next Step">{{ (detailData as NegotiationRecord).nextStep || '-' }}</NDescriptionsItem>
+            <NDescriptionsItem label="Conclusion">
+              {{ (detailData as NegotiationRecord).conclusion || '-' }}
+            </NDescriptionsItem>
+            <NDescriptionsItem label="Next Step">
+              {{ (detailData as NegotiationRecord).nextStep || '-' }}
+            </NDescriptionsItem>
           </NDescriptions>
         </template>
 
@@ -1296,10 +1353,16 @@ function handleCloseNegotiationDrawer() {
                 {{ RISK_LEVEL_MAP[(detailData as ClauseReview).riskLevel].label }}
               </NTag>
             </NDescriptionsItem>
-            <NDescriptionsItem label="Clause Content">{{ (detailData as ClauseReview).clauseContent }}</NDescriptionsItem>
-            <NDescriptionsItem label="Review Comment">{{ (detailData as ClauseReview).reviewComment }}</NDescriptionsItem>
+            <NDescriptionsItem label="Clause Content">
+              {{ (detailData as ClauseReview).clauseContent }}
+            </NDescriptionsItem>
+            <NDescriptionsItem label="Review Comment">
+              {{ (detailData as ClauseReview).reviewComment }}
+            </NDescriptionsItem>
             <NDescriptionsItem label="Reviewer">{{ (detailData as ClauseReview).reviewer }}</NDescriptionsItem>
-            <NDescriptionsItem label="Review Time">{{ (detailData as ClauseReview).reviewTime || '-' }}</NDescriptionsItem>
+            <NDescriptionsItem label="Review Time">
+              {{ (detailData as ClauseReview).reviewTime || '-' }}
+            </NDescriptionsItem>
           </NDescriptions>
         </template>
 
@@ -1314,28 +1377,40 @@ function handleCloseNegotiationDrawer() {
               </NTag>
             </NDescriptionsItem>
             <NDescriptionsItem label="Risk Points">
-              <ul style="margin: 0; padding-left: 20px;">
+              <ul style="margin: 0; padding-left: 20px">
                 <li v-for="(point, index) in (detailData as LegalReview).riskPoints" :key="index">{{ point }}</li>
               </ul>
             </NDescriptionsItem>
             <NDescriptionsItem label="Suggestions">
-              <ul style="margin: 0; padding-left: 20px;">
-                <li v-for="(suggestion, index) in (detailData as LegalReview).suggestions" :key="index">{{ suggestion }}</li>
+              <ul style="margin: 0; padding-left: 20px">
+                <li v-for="(suggestion, index) in (detailData as LegalReview).suggestions" :key="index">
+                  {{ suggestion }}
+                </li>
               </ul>
             </NDescriptionsItem>
             <NDescriptionsItem label="Reviewer">{{ (detailData as LegalReview).reviewer }}</NDescriptionsItem>
-            <NDescriptionsItem label="Review Time">{{ (detailData as LegalReview).reviewTime || '-' }}</NDescriptionsItem>
+            <NDescriptionsItem label="Review Time">
+              {{ (detailData as LegalReview).reviewTime || '-' }}
+            </NDescriptionsItem>
           </NDescriptions>
         </template>
 
         <!-- Template Reference Detail -->
         <template v-if="detailType === 'template'">
           <NDescriptions :column="1" label-placement="left" bordered>
-            <NDescriptionsItem label="Template Name">{{ (detailData as TemplateReference).templateName }}</NDescriptionsItem>
-            <NDescriptionsItem label="Template No.">{{ (detailData as TemplateReference).templateNo }}</NDescriptionsItem>
+            <NDescriptionsItem label="Template Name">
+              {{ (detailData as TemplateReference).templateName }}
+            </NDescriptionsItem>
+            <NDescriptionsItem label="Template No.">
+              {{ (detailData as TemplateReference).templateNo }}
+            </NDescriptionsItem>
             <NDescriptionsItem label="Source">{{ (detailData as TemplateReference).source }}</NDescriptionsItem>
-            <NDescriptionsItem label="Clause Content">{{ (detailData as TemplateReference).clauseContent }}</NDescriptionsItem>
-            <NDescriptionsItem label="Create Time">{{ (detailData as TemplateReference).createTime || '-' }}</NDescriptionsItem>
+            <NDescriptionsItem label="Clause Content">
+              {{ (detailData as TemplateReference).clauseContent }}
+            </NDescriptionsItem>
+            <NDescriptionsItem label="Create Time">
+              {{ (detailData as TemplateReference).createTime || '-' }}
+            </NDescriptionsItem>
           </NDescriptions>
         </template>
 

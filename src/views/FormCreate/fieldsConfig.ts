@@ -19,7 +19,11 @@ export interface FieldItem {
   readonly?: boolean;
   valueDefault?: string;
   dataType?: string;
-  dicData?: Array<{ label: string; value: string | number; children?: Array<{ label: string; value: string | number }> }>;
+  dicData?: Array<{
+    label: string;
+    value: string | number;
+    children?: Array<{ label: string; value: string | number }>;
+  }>;
   showAllLevels?: boolean;
   separator?: string;
   parent?: boolean;
@@ -249,7 +253,14 @@ const fieldsConfig: FieldGroup[] = [
         display: true,
         dataType: 'string',
         dicData: [
-          { label: '选项一', value: '0', children: [{ label: '选项1-1', value: '11' }, { label: '选项1-2', value: '12' }] },
+          {
+            label: '选项一',
+            value: '0',
+            children: [
+              { label: '选项1-1', value: '11' },
+              { label: '选项1-2', value: '12' }
+            ]
+          },
           { label: '选项二', value: '1' },
           { label: '选项三', value: '2' }
         ],
@@ -266,7 +277,14 @@ const fieldsConfig: FieldGroup[] = [
         display: true,
         dataType: 'string',
         dicData: [
-          { label: '选项一', value: '0', children: [{ label: '选项1-1', value: '11' }, { label: '选项1-2', value: '12' }] },
+          {
+            label: '选项一',
+            value: '0',
+            children: [
+              { label: '选项1-1', value: '11' },
+              { label: '选项1-2', value: '12' }
+            ]
+          },
           { label: '选项二', value: '1' },
           { label: '选项三', value: '2' }
         ],
@@ -491,22 +509,47 @@ const fieldsConfig: FieldGroup[] = [
         disabled: false,
         maxLength: 0,
         toolbar: [
-          'copy', 'cut', 'paste',
-          'bold', 'italic', 'underline', 'strike', 'superscript', 'subscript',
-          'fontFamily', 'fontSize',
-          'textColor', 'backgroundColor',
-          'shading', 'border',
+          'copy',
+          'cut',
+          'paste',
+          'bold',
+          'italic',
+          'underline',
+          'strike',
+          'superscript',
+          'subscript',
+          'fontFamily',
+          'fontSize',
+          'textColor',
+          'backgroundColor',
+          'shading',
+          'border',
           'heading',
-          'alignment', 'lineHeight',
-          'bulletList', 'orderedList', 'increaseIndent', 'decreaseIndent',
-          'blockquote', 'codeBlock',
-          'link', 'image', 'table', 'horizontalRule', 'specialSymbol', 'dateTime',
-          'clearFormat', 'formatPainter',
-          'undo', 'redo',
+          'alignment',
+          'lineHeight',
+          'bulletList',
+          'orderedList',
+          'increaseIndent',
+          'decreaseIndent',
+          'blockquote',
+          'codeBlock',
+          'link',
+          'image',
+          'table',
+          'horizontalRule',
+          'specialSymbol',
+          'dateTime',
+          'clearFormat',
+          'formatPainter',
+          'undo',
+          'redo',
           'findReplace',
           'comment',
-          'importWord', 'exportWord', 'exportPdf',
-          'pageBackground', 'pageSize',
+          'importWord',
+          'exportWord',
+          'exportPdf',
+          'pageBackground',
+          'pageSize',
           'fullscreen'
         ],
         uploadUrl: '/api/upload/image',
@@ -531,16 +574,16 @@ const fieldsConfig: FieldGroup[] = [
         readonly: false,
         disabled: false,
         // 20260629-陈伟华-Umo 扩展配置
-        disableExtensions: [],         // 禁止的扩展名列表，空=全部启用
-        cdnUrl: '',                    // 私有化 CDN URL，留空用内置
-        enableFileUpload: false,       // 默认用 Umo 内置简单上传，不走后端 OSS
-        fileUploadUrl: '',             // 文件上传后端接口
+        disableExtensions: [], // 禁止的扩展名列表，空=全部启用
+        cdnUrl: '', // 私有化 CDN URL，留空用内置
+        enableFileUpload: false, // 默认用 Umo 内置简单上传，不走后端 OSS
+        fileUploadUrl: '', // 文件上传后端接口
         allowedMimeTypes: ['image/*', 'video/*', 'audio/*', '.pdf', '.doc', '.docx', '.xls', '.xlsx'],
-        maxFileSize: 10485760,         // 10MB
+        maxFileSize: 10485760, // 10MB
         enableExportPdfProgress: true, // 导出时显示进度条
         isShowCondition: false,
         condition: [{ conditionValue: '', controlFields: [] }]
-      },
+      }
     ]
   }
 ];

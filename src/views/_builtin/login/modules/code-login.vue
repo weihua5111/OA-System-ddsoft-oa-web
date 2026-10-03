@@ -57,7 +57,11 @@ async function handleSubmit() {
     </NFormItem>
     <NFormItem path="code">
       <div class="w-full flex-y-center gap-16px">
-        <NInput v-model:value="model.code" :placeholder="$t('page.login.common.codePlaceholder')" autocomplete="one-time-code" />
+        <NInput
+          v-model:value="model.code"
+          :placeholder="$t('page.login.common.codePlaceholder')"
+          autocomplete="one-time-code"
+        />
         <NButton size="large" :disabled="isCounting" :loading="loading" @click="getCaptcha(model.phone)">
           {{ label }}
         </NButton>

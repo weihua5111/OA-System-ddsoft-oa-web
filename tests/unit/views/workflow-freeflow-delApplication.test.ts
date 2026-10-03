@@ -4,10 +4,10 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow/freeflow', () => ({
-  fetchDeleteApplication: vi.fn(),
+  fetchDeleteApplication: vi.fn()
 }));
 
 describe('DelApplication - 删除申请测试', () => {

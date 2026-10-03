@@ -549,13 +549,16 @@ export type SettlementStatus = 'draft' | 'pending' | 'approved' | 'rejected' | '
 /**
  * 结算状态映射
  */
-export const SETTLEMENT_STATUS_MAP: Record<SettlementStatus, { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }> = {
-  'draft': { label: '草稿', type: 'default' },
-  'pending': { label: '待审核', type: 'warning' },
-  'approved': { label: '已通过', type: 'success' },
-  'rejected': { label: '已驳回', type: 'error' },
-  'completed': { label: '已完成', type: 'success' },
-  'cancelled': { label: '已撤回', type: 'default' }
+export const SETTLEMENT_STATUS_MAP: Record<
+  SettlementStatus,
+  { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }
+> = {
+  draft: { label: '草稿', type: 'default' },
+  pending: { label: '待审核', type: 'warning' },
+  approved: { label: '已通过', type: 'success' },
+  rejected: { label: '已驳回', type: 'error' },
+  completed: { label: '已完成', type: 'success' },
+  cancelled: { label: '已撤回', type: 'default' }
 };
 
 /**
@@ -567,8 +570,8 @@ export type SettlementType = 'final' | 'partial';
  * 结算类型映射
  */
 export const SETTLEMENT_TYPE_MAP: Record<SettlementType, { label: string; color: string }> = {
-  'final': { label: '最终结算', color: '#0088fe' },
-  'partial': { label: '部分结算', color: '#e6a23c' }
+  final: { label: '最终结算', color: '#0088fe' },
+  partial: { label: '部分结算', color: '#e6a23c' }
 };
 
 /**
@@ -833,13 +836,16 @@ export type WorkOrderStatus = 'created' | 'assigned' | 'processing' | 'completed
 /**
  * 工单状态映射
  */
-export const WORK_ORDER_STATUS_MAP: Record<WorkOrderStatus, { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' | 'processing' }> = {
-  'created': { label: '待分配', type: 'warning' },
-  'assigned': { label: '已分配', type: 'info' },
-  'processing': { label: '处理中', type: 'processing' },
-  'completed': { label: '已完成', type: 'success' },
-  'closed': { label: '已关闭', type: 'default' },
-  'cancelled': { label: '已取消', type: 'error' }
+export const WORK_ORDER_STATUS_MAP: Record<
+  WorkOrderStatus,
+  { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' | 'processing' }
+> = {
+  created: { label: '待分配', type: 'warning' },
+  assigned: { label: '已分配', type: 'info' },
+  processing: { label: '处理中', type: 'processing' },
+  completed: { label: '已完成', type: 'success' },
+  closed: { label: '已关闭', type: 'default' },
+  cancelled: { label: '已取消', type: 'error' }
 };
 
 /**
@@ -850,11 +856,14 @@ export type WorkOrderPriority = 'low' | 'medium' | 'high' | 'urgent';
 /**
  * 工单优先级映射
  */
-export const WORK_ORDER_PRIORITY_MAP: Record<WorkOrderPriority, { label: string; type: 'default' | 'info' | 'warning' | 'error' }> = {
-  'low': { label: '低', type: 'default' },
-  'medium': { label: '中', type: 'info' },
-  'high': { label: '高', type: 'warning' },
-  'urgent': { label: '紧急', type: 'error' }
+export const WORK_ORDER_PRIORITY_MAP: Record<
+  WorkOrderPriority,
+  { label: string; type: 'default' | 'info' | 'warning' | 'error' }
+> = {
+  low: { label: '低', type: 'default' },
+  medium: { label: '中', type: 'info' },
+  high: { label: '高', type: 'warning' },
+  urgent: { label: '紧急', type: 'error' }
 };
 
 /**
@@ -960,7 +969,6 @@ export interface WorkOrderFormData {
 // 注：WORK_ORDER_STATUS_MAP / WORK_ORDER_PRIORITY_MAP / WORK_ORDER_TYPE_OPTIONS
 //     已在文件上半部分（约 836-1000 行）定义一次，此处不再重复导出，避免编译错误。
 //     若需调整这些常量的内容，请修改原始定义处。
-
 
 /** ========== 合同变更类型 ========== */
 
@@ -1184,7 +1192,10 @@ export type RiskStatus = 'identified' | 'assessed' | 'handling' | 'resolved' | '
 /**
  * 风险状态映射
  */
-export const RISK_STATUS_MAP: Record<RiskStatus, { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }> = {
+export const RISK_STATUS_MAP: Record<
+  RiskStatus,
+  { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }
+> = {
   identified: { label: '已识别', type: 'info' },
   assessed: { label: '已评估', type: 'warning' },
   handling: { label: '处理中', type: 'warning' },
@@ -1368,7 +1379,7 @@ export function mapBackendToContractDetail(raw: Record<string, unknown>): Contra
     createDate: raw.createTime as string | undefined,
     createTime: raw.createTime as string | undefined,
     updateBy: raw.updateBy as string | undefined,
-    updateTime: raw.updateTime as string | undefined,
+    updateTime: raw.updateTime as string | undefined
   };
 }
 
@@ -1391,16 +1402,17 @@ export function mapFormToBackend(data: Partial<ContractFormData>): Record<string
     partyB: data.partyB,
     partyC: data.partyC,
     partyD: data.partyD,
-    principalId: typeof data.principalList?.[0]?.id === 'number'
-      ? data.principalList[0].id
-      : (data.principalId ?? (typeof data.principal === 'number' ? data.principal : undefined)),
+    principalId:
+      typeof data.principalList?.[0]?.id === 'number'
+        ? data.principalList[0].id
+        : (data.principalId ?? (typeof data.principal === 'number' ? data.principal : undefined)),
     principalName: data.principalName || data.principalList?.[0]?.name,
     deptId: data.deptId,
     deptName: data.deptName,
     content: data.content,
     remark: data.remark || data.remarks,
     status: data.status,
-    paymentType: data.paymentType,
+    paymentType: data.paymentType
   };
 }
 
@@ -1515,7 +1527,10 @@ export const CATEGORY_MAP: Record<TemplateCategory, { label: string; color: stri
 /**
  * 状态映射
  */
-export const TEMPLATE_STATUS_MAP: Record<TemplateStatus, { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }> = {
+export const TEMPLATE_STATUS_MAP: Record<
+  TemplateStatus,
+  { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }
+> = {
   draft: { label: '草稿', type: 'default' },
   published: { label: '已发布', type: 'success' },
   archived: { label: '已归档', type: 'warning' }

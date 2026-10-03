@@ -8,15 +8,35 @@
  * 3. 业务链接 - 配置启动业务、传值组件、接收值组件
  */
 import { defineOptions } from 'vue';
-import { ref, reactive, watch } from 'vue';
-import { NModal, NSpin, NForm, NFormItem, NInput, NSelect, NRadioGroup, NRadioButton, NButton, NIcon, NPopover, useMessage } from 'naive-ui';
-
-
-import LinkExpression from './LinkExpression.vue';
-import FlowModal from './flowModal.vue';
-import { getFormFields, getModelSteps } from '@/api-legacy/flow';
+import { reactive, ref, watch } from 'vue';
+import {
+  NButton,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NModal,
+  NPopover,
+  NRadioButton,
+  NRadioGroup,
+  NSelect,
+  NSpin,
+  useMessage
+} from 'naive-ui';
 import { request } from '@/service/request';
 import { getExcelNameAndSheetList } from '@/service/api/common';
+import { getFormFields, getModelSteps } from '@/api-legacy/flow';
+import LinkExpression from './LinkExpression.vue';
+import FlowModal from './flowModal.vue';
+
+const props = withDefaults(defineProps<Props>(), {
+  visible: false
+});
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'ok', value: { fieldId: string; link: any }): void;
+}>();
 
 defineOptions({ name: 'FormFieldAttriLink' });
 
@@ -28,15 +48,6 @@ const message = useMessage();
 interface Props {
   visible?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  visible: false
-});
-
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  (e: 'ok', value: { fieldId: string; link: any }): void;
-}>();
 
 // ==================== 状态定义 ====================
 
@@ -127,36 +138,32 @@ const flowModalRef = ref<any>(null);
  * 打开弹窗
 
  */
-function add(
-  _flowId: string,
-  _fieldId: string,
-  _link: any,
-  _fields: any[],
-  procVersion?: number
-) {
+function add(_flowId: string, _fieldId: string, _link: any, _fields: any[], procVersion?: number) {
   visible.value = true;
   flowId.value = _flowId;
   fieldId.value = _fieldId;
   procVersionVal.value = procVersion && procVersion >= 1 ? procVersion : 1;
   formFields.value = _fields;
   clearConfig();
-  
+
   if (_link) {
     const linkTypeVal = _link.linkType;
     if (linkTypeVal) {
       linkType.value = linkTypeVal;
     }
-    
+
     if (linkType.value === 'common') {
       commonLinkUrl.value = _link.linkUrl || '';
     } else if (linkType.value === 'process') {
       processId.value = _link.processId || '';
       processName.value = _link.processName || '';
-      processValFilters.value = _link.columnRelation || [{
-        valType: 'value',
-        sourceFieldId: undefined,
-        targetFieldId: undefined
-      }];
+      processValFilters.value = _link.columnRelation || [
+        {
+          valType: 'value',
+          sourceFieldId: undefined,
+          targetFieldId: undefined
+        }
+      ];
       processFormId.value = _link.processFormId;
       processFormVersion.value = _link.processFormVersion;
       if (processFormId.value && processFormVersion.value) {
@@ -172,7 +179,7 @@ function add(
         startColumn.value = fileObj.startColumn || '';
         endColumn.value = fileObj.endColumn || '';
         openFileType.value = fileObj.openFileType || 'xlsx';
-        
+
         const filterArr = _link.filter;
         if (filterArr && filterArr.length > 0) {
           filters.value = filterArr;
@@ -197,31 +204,35 @@ function clearConfig() {
   startColumn.value = '';
   endColumn.value = '';
   openFileType.value = 'xlsx';
-  
+
   processId.value = '';
   processName.value = '';
   processFormId.value = undefined;
   processFormVersion.value = undefined;
   processFormFields.value = [];
   formFields.value = [];
-  processValFilters.value = [{
-    valType: 'value',
-    sourceFieldId: undefined,
-    targetFieldId: undefined
-  }];
-  
-  filters.value = [{
-    valType: 'fixedVal',
-    fileId: '',
-    fileName: '',
-    sheetName: undefined,
-    sheetList: undefined,
-    cell: '',
-    expression: '',
-    fixedVal: '',
-    filterMode: 'column',
-    modeVal: ''
-  }];
+  processValFilters.value = [
+    {
+      valType: 'value',
+      sourceFieldId: undefined,
+      targetFieldId: undefined
+    }
+  ];
+
+  filters.value = [
+    {
+      valType: 'fixedVal',
+      fileId: '',
+      fileName: '',
+      sheetName: undefined,
+      sheetList: undefined,
+      cell: '',
+      expression: '',
+      fixedVal: '',
+      filterMode: 'column',
+      modeVal: ''
+    }
+  ];
 }
 
 /**
@@ -344,7 +355,7 @@ async function getTargetExcelName() {
     if (rst && (rst.success || rst.code === '0' || rst.code === 0)) {
       const data = rst.data || {};
       fileId.value = fileId;
-      fileName.value = (data.name || '') + '.' + fileId;
+      fileName.value = `${data.name || ''}.${fileId}`;
       const sheetListArr = data.sheetList;
       if (Array.isArray(sheetListArr) && sheetListArr.length > 0) {
         sheetList.value = sheetListArr.map((name: string) => ({ key: name, label: name }));
@@ -380,7 +391,7 @@ async function getFilterExcelName(index: number) {
     if (rst && (rst.success || rst.code === '0' || rst.code === 0)) {
       const data = rst.data || {};
       filter.fileId = fileId;
-      filter.fileName = (data.name || '') + '.' + fileId;
+      filter.fileName = `${data.name || ''}.${fileId}`;
       const sheetListArr = data.sheetList;
       if (Array.isArray(sheetListArr) && sheetListArr.length > 0) {
         filter.sheetList = sheetListArr.map((name: string) => ({ key: name, label: name }));
@@ -496,7 +507,7 @@ function removeProcessValFilter(index: number) {
  */
 function getFilterConfig(): any[] | null {
   const result: any[] = [];
-  
+
   for (const filter of filters.value) {
     if (filter.valType === 'cellVal') {
       if (!filter.fileId) {
@@ -522,15 +533,15 @@ function getFilterConfig(): any[] | null {
         return null;
       }
     }
-    
+
     if (!filter.modeVal) {
       message.error('筛选模式值不能为空');
       return null;
     }
-    
+
     result.push({ ...filter });
   }
-  
+
   return result;
 }
 
@@ -543,12 +554,12 @@ function getFileConfig(): any | null {
     message.error('数据文件不能为空');
     return null;
   }
-  
+
   if (!sheetName.value) {
     message.error('sheet表不能为空');
     return null;
   }
-  
+
   return {
     fileId: fileId.value,
     fileName: fileName.value,
@@ -566,7 +577,7 @@ function getFileConfig(): any | null {
 function handleSubmit() {
   const obj: Record<string, any> = {};
   obj.linkType = linkType.value;
-  
+
   if (linkType.value === 'common') {
     if (!commonLinkUrl.value) {
       message.error('目标URL不能为空');
@@ -585,17 +596,17 @@ function handleSubmit() {
     const dataFile = getFileConfig();
     if (!dataFile) return;
     obj.file = dataFile;
-    
+
     const dataFilter = getFilterConfig();
     if (!dataFilter) return;
     obj.filter = dataFilter;
   }
-  
+
   const values = {
     fieldId: fieldId.value,
     link: obj
   };
-  
+
   visible.value = false;
   emit('ok', values);
 }
@@ -609,11 +620,14 @@ function handleCancel() {
 }
 
 // 监听visible变化
-watch(() => props.visible, (val) => {
-  visible.value = val;
-});
+watch(
+  () => props.visible,
+  val => {
+    visible.value = val;
+  }
+);
 
-watch(visible, (val) => {
+watch(visible, val => {
   emit('update:visible', val);
 });
 
@@ -630,14 +644,14 @@ defineExpose({
     :width="1140"
     preset="card"
     :confirm-loading="confirmLoading"
-    @positive-click="handleSubmit"
-    @negative-click="handleCancel"
     positive-text="确定"
     negative-text="取消"
+    @positive-click="handleSubmit"
+    @negative-click="handleCancel"
   >
     <NSpin :show="confirmLoading">
       <!-- 链接类型选择 -->
-      <NRadioGroup v-model:value="linkType" style="margin-bottom: 20px;">
+      <NRadioGroup v-model:value="linkType" style="margin-bottom: 20px">
         <NRadioButton value="common">普通URL</NRadioButton>
         <NRadioButton value="file">筛选表格</NRadioButton>
         <NRadioButton value="process">业务链接</NRadioButton>
@@ -646,14 +660,14 @@ defineExpose({
       <!-- 普通URL配置 -->
       <NForm v-if="linkType === 'common'" label-placement="left" label-width="100">
         <NFormItem label="">
-          <div style="margin-left: 20px; width: 100%;">
-            <div style="margin-left: 10px; margin-top: 10px;">
-              <span style="color: red;">*&nbsp;</span>
+          <div style="margin-left: 20px; width: 100%">
+            <div style="margin-left: 10px; margin-top: 10px">
+              <span style="color: red">*&nbsp;</span>
               目标URL：
               <NInput
                 v-model:value="commonLinkUrl"
                 placeholder="请输入链接地址。如:http://www.baidu.com"
-                style="width: 650px;"
+                style="width: 650px"
               />
             </div>
           </div>
@@ -663,18 +677,19 @@ defineExpose({
       <!-- 筛选表格配置 -->
       <NForm v-if="linkType === 'file'" label-placement="left" label-width="100">
         <NFormItem label="选择筛选数据表">
-          <div style="margin-left: 20px; width: 100%;">
+          <div style="margin-left: 20px; width: 100%">
             <NPopover trigger="hover" placement="top-start">
               <template #trigger>
                 <NIcon
                   :component="HelpCircleOutline"
-                  style="font-size: 15px; color: #08c; cursor: pointer; margin-left: 5px;" aria-hidden="true"
+                  style="font-size: 15px; color: #08c; cursor: pointer; margin-left: 5px"
+                  aria-hidden="true"
                 />
               </template>
               <template #content>
-                <div style="max-width: 400px;">
+                <div style="max-width: 400px">
                   <p>数据文件：指从哪个Excel文件获取数据，填写文件ID。</p>
-                  <p style="margin-left: 20px;">如果需要显示文件名称，输入文件ID后，还需要输入"!"号，如：F000030!；</p>
+                  <p style="margin-left: 20px">如果需要显示文件名称，输入文件ID后，还需要输入"!"号，如：F000030!；</p>
                   <p>sheet表：指从数据文件获取的sheet列表；</p>
                   <p>指定数据区域：指从数据文件中获取指定区域的数据，如：A2:C8；</p>
                   <p>文件格式：打开文件的格式。</p>
@@ -683,8 +698,8 @@ defineExpose({
             </NPopover>
 
             <!-- 数据文件 -->
-            <div style="margin-left: 10px; margin-top: 10px;">
-              <span style="color: red;">*&nbsp;</span>
+            <div style="margin-left: 10px; margin-top: 10px">
+              <span style="color: red">*&nbsp;</span>
               数据文件：
               <NInput
                 v-model:value="fileName"
@@ -692,7 +707,7 @@ defineExpose({
                 style="width: 235px; margin-top: 5px"
                 @blur="getTargetExcelName"
               />
-              <span style="margin-left: 30px; color: red;">*&nbsp;</span>
+              <span style="margin-left: 30px; color: red">*&nbsp;</span>
               sheet表：
               <NSelect
                 v-model:value="sheetName"
@@ -705,20 +720,12 @@ defineExpose({
             </div>
 
             <!-- 指定数据区域和文件格式 -->
-            <div style="margin-left: 10px; margin-top: 10px;">
+            <div style="margin-left: 10px; margin-top: 10px">
               指定数据区域：
-              <NInput
-                v-model:value="startColumn"
-                placeholder="开始列,如:A2"
-                style="width: 110px;"
-              />
-              <span style="margin: 0 5px;">:</span>
-              <NInput
-                v-model:value="endColumn"
-                placeholder="结束列,如:B13"
-                style="width: 110px;"
-              />
-              <span style="margin-left: 32px;">&nbsp;</span>
+              <NInput v-model:value="startColumn" placeholder="开始列,如:A2" style="width: 110px" />
+              <span style="margin: 0 5px">:</span>
+              <NInput v-model:value="endColumn" placeholder="结束列,如:B13" style="width: 110px" />
+              <span style="margin-left: 32px">&nbsp;</span>
               文件格式：
               <NRadioGroup v-model:value="openFileType">
                 <NRadio value="xlsx">xlsx</NRadio>
@@ -731,23 +738,26 @@ defineExpose({
 
         <!-- 设置筛选条件 -->
         <NFormItem label="设置筛选条件">
-          <div style="margin-left: 20px; width: 100%;">
+          <div style="margin-left: 20px; width: 100%">
             <NPopover trigger="hover" placement="top-start">
               <template #trigger>
                 <NIcon
                   :component="HelpCircleOutline"
-                  style="font-size: 15px; color: #08c; cursor: pointer; margin-left: 5px;" aria-hidden="true"
+                  style="font-size: 15px; color: #08c; cursor: pointer; margin-left: 5px"
+                  aria-hidden="true"
                 />
               </template>
               <template #content>
-                <div style="max-width: 500px;">
+                <div style="max-width: 500px">
                   <p>筛选值来源：</p>
-                  <p style="margin-left: 20px;">A、单元格数据：指获取EXCEL文件单元格的值，填写文件ID，选择sheet表，输入单元格，如：C4；</p>
-                  <p style="margin-left: 20px;">B、固定值：填写一个固定值；</p>
-                  <p style="margin-left: 20px;">C、自动表达式：系统会在实际运行中将表达式的值替换掉。</p>
+                  <p style="margin-left: 20px">
+                    A、单元格数据：指获取EXCEL文件单元格的值，填写文件ID，选择sheet表，输入单元格，如：C4；
+                  </p>
+                  <p style="margin-left: 20px">B、固定值：填写一个固定值；</p>
+                  <p style="margin-left: 20px">C、自动表达式：系统会在实际运行中将表达式的值替换掉。</p>
                   <p>筛选模式：</p>
-                  <p style="margin-left: 20px;">A、列：指对sheet表的某列进行数据筛选，如：B（列）；</p>
-                  <p style="margin-left: 20px;">B、单元格：指对sheet表的某个单元格进行数据设值，如：D5（单元格）。</p>
+                  <p style="margin-left: 20px">A、列：指对sheet表的某列进行数据筛选，如：B（列）；</p>
+                  <p style="margin-left: 20px">B、单元格：指对sheet表的某个单元格进行数据设值，如：D5（单元格）。</p>
                 </div>
               </template>
             </NPopover>
@@ -756,9 +766,16 @@ defineExpose({
             <div
               v-for="(item, index) in filters"
               :key="index"
-              style="margin-left: 20px; margin-top: 10px; width: 1050px; padding: 12px; background: var(--hover-bg-color); border-radius: 4px;"
+              style="
+                margin-left: 20px;
+                margin-top: 10px;
+                width: 1050px;
+                padding: 12px;
+                background: var(--hover-bg-color);
+                border-radius: 4px;
+              "
             >
-              <span style="color: red;">*&nbsp;</span>
+              <span style="color: red">*&nbsp;</span>
               筛选值来源：
               <NSelect
                 v-model:value="item.valType"
@@ -786,20 +803,12 @@ defineExpose({
                   filterable
                   clearable
                 />
-                <NInput
-                  v-model:value="item.cell"
-                  placeholder="输入单元格"
-                  style="width: 100px; margin-top: 5px"
-                />
+                <NInput v-model:value="item.cell" placeholder="输入单元格" style="width: 100px; margin-top: 5px" />
               </template>
 
               <!-- 固定值 -->
               <template v-if="item.valType === 'fixedVal'">
-                <NInput
-                  v-model:value="item.fixedVal"
-                  placeholder="输入固定值"
-                  style="width: 380px; margin-top: 5px"
-                />
+                <NInput v-model:value="item.fixedVal" placeholder="输入固定值" style="width: 380px; margin-top: 5px" />
               </template>
 
               <!-- 自动表达式 -->
@@ -813,7 +822,7 @@ defineExpose({
                 />
               </template>
 
-              <span style="margin-left: 20px; color: red;">*&nbsp;</span>
+              <span style="margin-left: 20px; color: red">*&nbsp;</span>
               筛选模式：
               <NSelect
                 v-model:value="item.filterMode"
@@ -823,22 +832,26 @@ defineExpose({
                 filterable
                 clearable
               />
-              <NInput
-                v-model:value="item.modeVal"
-                placeholder="输入值"
-                style="width: 120px; margin-top: 5px"
-              />
+              <NInput v-model:value="item.modeVal" placeholder="输入值" style="width: 120px; margin-top: 5px" />
 
               <!-- 添加/删除按钮 -->
               <span
-                style="margin-left: 5px; cursor: pointer; color: #18a058; font-size: 16px;"
+                style="margin-left: 5px; cursor: pointer; color: #18a058; font-size: 16px"
+                role="button"
+                tabindex="0"
                 @click="copyFilter(index)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">+</span>
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                +
+              </span>
               <span
                 v-if="filters.length > 1"
-                style="margin-left: 5px; cursor: pointer; color: red; font-size: 16px;"
+                style="margin-left: 5px; cursor: pointer; color: red; font-size: 16px"
                 @click="removeFilter(index)"
-              >-</span>
+              >
+                -
+              </span>
             </div>
           </div>
         </NFormItem>
@@ -847,9 +860,9 @@ defineExpose({
       <!-- 业务链接配置 -->
       <NForm v-if="linkType === 'process'" label-placement="left" label-width="100">
         <NFormItem label="选择需要启动的业务">
-          <div style="margin-left: 20px; width: 100%;">
-            <div style="margin-left: 10px; margin-top: 10px;">
-              <span style="color: red;">*&nbsp;</span>
+          <div style="margin-left: 20px; width: 100%">
+            <div style="margin-left: 10px; margin-top: 10px">
+              <span style="color: red">*&nbsp;</span>
               启用业务：
               <NInput
                 v-model:value="processName"
@@ -863,8 +876,9 @@ defineExpose({
                 <template #suffix>
                   <NIcon
                     :component="AddCircleOutline"
-                    style="cursor: pointer;"
-                    @click="changeFlowModel" aria-hidden="true"
+                    style="cursor: pointer"
+                    aria-hidden="true"
+                    @click="changeFlowModel"
                   />
                 </template>
               </NInput>
@@ -873,20 +887,21 @@ defineExpose({
         </NFormItem>
 
         <NFormItem label="设置当前步骤与启动业务组件的关系">
-          <div style="margin-left: 20px; width: 100%;">
+          <div style="margin-left: 20px; width: 100%">
             <NPopover trigger="hover" placement="top-start">
               <template #trigger>
                 <NIcon
                   :component="HelpCircleOutline"
-                  style="font-size: 15px; color: #08c; cursor: pointer; margin-left: 5px;" aria-hidden="true"
+                  style="font-size: 15px; color: #08c; cursor: pointer; margin-left: 5px"
+                  aria-hidden="true"
                 />
               </template>
               <template #content>
-                <div style="max-width: 400px;">
+                <div style="max-width: 400px">
                   <p>传值组件：</p>
-                  <p style="margin-left: 20px;">指当前步骤的表单字段（组件），传递的值两种类型：组件值和组件名称</p>
+                  <p style="margin-left: 20px">指当前步骤的表单字段（组件），传递的值两种类型：组件值和组件名称</p>
                   <p>接收值组件：</p>
-                  <p style="margin-left: 20px;">指启动业务第一个步骤的表单字段（组件），用于接收传值组件传递过来的值</p>
+                  <p style="margin-left: 20px">指启动业务第一个步骤的表单字段（组件），用于接收传值组件传递过来的值</p>
                 </div>
               </template>
             </NPopover>
@@ -895,9 +910,16 @@ defineExpose({
             <div
               v-for="(item, index) in processValFilters"
               :key="index"
-              style="margin-left: 10px; margin-top: 10px; width: 1050px; padding: 12px; background: var(--hover-bg-color); border-radius: 4px;"
+              style="
+                margin-left: 10px;
+                margin-top: 10px;
+                width: 1050px;
+                padding: 12px;
+                background: var(--hover-bg-color);
+                border-radius: 4px;
+              "
             >
-              <span style="color: red;">*&nbsp;</span>
+              <span style="color: red">*&nbsp;</span>
               传值组件：
               <NSelect
                 v-model:value="item.sourceFieldId"
@@ -916,7 +938,7 @@ defineExpose({
                 clearable
               />
 
-              <span style="margin-left: 20px; color: red;">*&nbsp;</span>
+              <span style="margin-left: 20px; color: red">*&nbsp;</span>
               接收值组件：
               <NSelect
                 v-model:value="item.targetFieldId"
@@ -929,14 +951,22 @@ defineExpose({
 
               <!-- 添加/删除按钮 -->
               <span
-                style="margin-left: 5px; cursor: pointer; color: #18a058; font-size: 16px;"
+                style="margin-left: 5px; cursor: pointer; color: #18a058; font-size: 16px"
+                role="button"
+                tabindex="0"
                 @click="copyProcessValFilter"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">+</span>
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                +
+              </span>
               <span
                 v-if="processValFilters.length > 1"
-                style="margin-left: 5px; cursor: pointer; color: red; font-size: 16px;"
+                style="margin-left: 5px; cursor: pointer; color: red; font-size: 16px"
                 @click="removeProcessValFilter(index)"
-              >-</span>
+              >
+                -
+              </span>
             </div>
           </div>
         </NFormItem>
@@ -951,5 +981,4 @@ defineExpose({
   </NModal>
 </template>
 
-<style scoped>
-</style>
+<style scoped></style>

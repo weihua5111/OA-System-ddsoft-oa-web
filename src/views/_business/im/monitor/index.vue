@@ -4,9 +4,8 @@
  * 完整实现：IM 实时通信监控、连接状态、消息统计
  * @author chenweihua
  */
-import { ref, onMounted, onUnmounted } from 'vue';
-import { NCard, NStatistic, NTag, NButton, NTable } from 'naive-ui';
-
+import { onMounted, onUnmounted, ref } from 'vue';
+import { NButton, NCard, NStatistic, NTable, NTag } from 'naive-ui';
 import { getLocale } from '@/utils/format';
 import { getConnectionStats } from '../im/composables/useImWebSocket';
 
@@ -23,7 +22,7 @@ const connectionState = ref({
   connected: false,
   reconnectAttempts: 0,
   lastHeartbeat: null as string | null,
-  messageQueue: 0,
+  messageQueue: 0
 });
 
 /** 消息统计 */
@@ -31,7 +30,7 @@ const messageStats = ref({
   sent: 0,
   received: 0,
   failed: 0,
-  pending: 0,
+  pending: 0
 });
 
 /** 最近消息日志 */
@@ -103,7 +102,7 @@ function addLog(type: 'info' | 'error' | 'success', content: string) {
   messageLogs.value.unshift({
     time: new Date().toLocaleTimeString(getLocale()),
     type,
-    content,
+    content
   });
   // 限制日志数量
   if (messageLogs.value.length > 100) {
@@ -175,12 +174,7 @@ function addLog(type: 'info' | 'error' | 'success', content: string) {
           <i class="i-carbon-document-blank" />
           <span>暂无日志</span>
         </div>
-        <div
-          v-for="(log, index) in messageLogs"
-          :key="index"
-          class="log-item"
-          :class="`log-${log.type}`"
-        >
+        <div v-for="(log, index) in messageLogs" :key="index" class="log-item" :class="`log-${log.type}`">
           <span class="log-time">{{ log.time }}</span>
           <NTag :type="log.type === 'error' ? 'error' : log.type === 'success' ? 'success' : 'default'" size="small">
             {{ log.type === 'error' ? '错误' : log.type === 'success' ? '成功' : '信息' }}

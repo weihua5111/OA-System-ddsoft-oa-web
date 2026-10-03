@@ -1,4 +1,4 @@
-﻿/**
+/**
  * FreeFlow 自由流程模块 API
  * @module freeflow
  * @description 对接后端接口
@@ -338,12 +338,7 @@ export function fetchApplicationsByIds(ids: string[]) {
  * 获取已订阅的应用列表
  * @param params - 查询参数
  */
-export function fetchSubscriptAppList(params?: {
-  id?: string;
-  appName?: string;
-  appGroup?: string;
-  source?: string;
-}) {
+export function fetchSubscriptAppList(params?: { id?: string; appName?: string; appGroup?: string; source?: string }) {
   return request<{
     data: Application[];
     badgeCount?: Record<string, number>;

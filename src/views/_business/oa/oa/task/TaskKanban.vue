@@ -4,21 +4,30 @@
  * @author chenweihua
  * @description 任务看板视图，支持拖拽排序和状态切换
  */
-import { ref, computed } from 'vue';
-import { NCard, NScrollbar, NEmpty, NTag, NAvatar, NIcon, NButton, NTooltip, NSpin, NPopconfirm, useMessage } from 'naive-ui';
-
-import {
-  PlayOutline
-} from '@vicons/ionicons5';;;
+import { computed, ref } from 'vue';
 import { h } from 'vue';
 import {
-  fetchTaskFinish,
-  fetchTaskResume,
+  NAvatar,
+  NButton,
+  NCard,
+  NEmpty,
+  NIcon,
+  NPopconfirm,
+  NScrollbar,
+  NSpin,
+  NTag,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
+import { PlayOutline } from '@vicons/ionicons5';
+import {
+  type KanbanColumn,
+  TASK_PRIORITY_MAP,
+  TASK_STATUS_MAP,
   type Task,
   type TaskStatus,
-  type KanbanColumn,
-  TASK_STATUS_MAP,
-  TASK_PRIORITY_MAP
+  fetchTaskFinish,
+  fetchTaskResume
 } from '@/service/api/oa/task';
 
 const props = defineProps<{
@@ -193,10 +202,14 @@ function handleCreate() {
               class="kanban-card"
               draggable="true"
               :class="{ 'is-dragging': draggingTask?.id === task.id }"
+              role="button"
+              tabindex="0"
               @dragstart="handleDragStart(task)"
               @dragend="handleDragEnd"
               @click="handleTaskClick(task)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <!-- 任务标题 -->
               <div class="card-title" :style="{ color: task.color || undefined }">
                 {{ task.title }}
@@ -204,9 +217,7 @@ function handleCreate() {
 
               <!-- 标签 -->
               <div class="card-tags">
-                <NTag size="tiny" :type="getPriorityType(task.priority)">
-                  P{{ task.priority || 3 }}
-                </NTag>
+                <NTag size="tiny" :type="getPriorityType(task.priority)">P{{ task.priority || 3 }}</NTag>
                 <NTag
                   v-if="task.emergenry && task.emergenry !== 'normal'"
                   size="tiny"
@@ -221,18 +232,10 @@ function handleCreate() {
               </div>
 
               <!-- 截止时间 -->
-              <div
-                v-if="task.deadline"
-                class="card-deadline"
-                :class="{ 'is-overdue': isOverdue(task) }"
-              >
+              <div v-if="task.deadline" class="card-deadline" :class="{ 'is-overdue': isOverdue(task) }">
                 <NIcon :component="TimeOutline" aria-hidden="true" />
                 <span>{{ task.deadline }}</span>
-                <NIcon
-                  v-if="isOverdue(task)"
-                  :component="AlertCircleOutline"
-                  class="overdue-icon" aria-hidden="true"
-                />
+                <NIcon v-if="isOverdue(task)" :component="AlertCircleOutline" class="overdue-icon" aria-hidden="true" />
               </div>
 
               <!-- 进度 -->
@@ -260,12 +263,9 @@ function handleCreate() {
 
                 <!-- 操作按钮 -->
                 <NSpace :size="4">
-                  <NPopconfirm
-                    v-if="task.status === 3"
-                    @positive-click="handleFinish(task, $event)"
-                  >
+                  <NPopconfirm v-if="task.status === 3" @positive-click="handleFinish(task, $event)">
                     <template #trigger>
-                      <NButton size="tiny" quaternary circle @click.stop :aria-label="$t('common.ariaLabel.confirm')">
+                      <NButton size="tiny" quaternary circle :aria-label="$t('common.ariaLabel.confirm')" @click.stop>
                         <template #icon>
                           <Icon icon="ion:-checkmark-done-outline" aria-hidden="true" />
                         </template>
@@ -274,10 +274,7 @@ function handleCreate() {
                     确定完成该任务?
                   </NPopconfirm>
 
-                  <NPopconfirm
-                    v-if="task.status === 9"
-                    @positive-click="handleResume(task, $event)"
-                  >
+                  <NPopconfirm v-if="task.status === 9" @positive-click="handleResume(task, $event)">
                     <template #trigger>
                       <NButton size="tiny" quaternary circle @click.stop>
                         <template #icon>
@@ -292,7 +289,14 @@ function handleCreate() {
             </div>
 
             <!-- 添加任务按钮 -->
-            <div class="add-task-btn" @click="handleCreate" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div
+              class="add-task-btn"
+              role="button"
+              tabindex="0"
+              @click="handleCreate"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <NIcon :component="AddOutline" aria-hidden="true" />
               <span>添加任务</span>
             </div>
@@ -323,7 +327,13 @@ function handleCreate() {
   border-radius: 8px;
   display: flex;
   flex-direction: column;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .kanban-column.drag-over {
@@ -369,7 +379,13 @@ function handleCreate() {
   padding: 12px;
   cursor: grab;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .kanban-card:hover {
@@ -458,7 +474,13 @@ function handleCreate() {
   border-radius: 8px;
   color: #999;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .add-task-btn:hover {
@@ -468,10 +490,22 @@ function handleCreate() {
 }
 
 /* 列边框颜色 */
-.kanban-column:nth-child(1) { border-color: #838383; } /* 待分配 */
-.kanban-column:nth-child(2) { border-color: #000; } /* 未开始 */
-.kanban-column:nth-child(3) { border-color: #6400ff; } /* 进行中 */
-.kanban-column:nth-child(4) { border-color: #f5212d; } /* 已超时 */
-.kanban-column:nth-child(5) { border-color: #45c500; } /* 已完成 */
-.kanban-column:nth-child(6) { border-color: #ffa500; } /* 已暂停 */
+.kanban-column:nth-child(1) {
+  border-color: #838383;
+} /* 待分配 */
+.kanban-column:nth-child(2) {
+  border-color: #000;
+} /* 未开始 */
+.kanban-column:nth-child(3) {
+  border-color: #6400ff;
+} /* 进行中 */
+.kanban-column:nth-child(4) {
+  border-color: #f5212d;
+} /* 已超时 */
+.kanban-column:nth-child(5) {
+  border-color: #45c500;
+} /* 已完成 */
+.kanban-column:nth-child(6) {
+  border-color: #ffa500;
+} /* 已暂停 */
 </style>

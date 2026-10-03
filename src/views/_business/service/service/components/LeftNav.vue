@@ -4,17 +4,8 @@
  * @author chenweihua
  */
 import { computed, ref } from 'vue';
-import { NAvatar, NBadge, NCard, NTabs, NTabPane, NScrollbar, useMessage } from 'naive-ui';
-
-import type { TabSettingItem, TabContentItem, AppListItem } from '../types';
-
-defineOptions({
-  name: 'LeftNav'
-});
-
-interface Props {
-  tabSetting?: TabSettingItem[];
-}
+import { NAvatar, NBadge, NCard, NScrollbar, NTabPane, NTabs, useMessage } from 'naive-ui';
+import type { AppListItem, TabContentItem, TabSettingItem } from '../types';
 
 const props = withDefaults(defineProps<Props>(), {
   tabSetting: () => []
@@ -23,6 +14,14 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   appClick: [appId: string];
 }>();
+
+defineOptions({
+  name: 'LeftNav'
+});
+
+interface Props {
+  tabSetting?: TabSettingItem[];
+}
 
 const message = useMessage();
 const activeTab = ref(0);
@@ -39,22 +38,13 @@ function handleAppClick(item: AppListItem) {
 </script>
 
 <template>
-  <div class="left-nav" v-if="hasContent">
+  <div v-if="hasContent" class="left-nav">
     <NCard :bordered="false" class="nav-card">
       <NTabs v-model:value="activeTab" type="line" animated>
-        <NTabPane
-          v-for="(tab, tabIndex) in tabSetting"
-          :key="tabIndex"
-          :tab="tab.tabName"
-          :name="tabIndex"
-        >
+        <NTabPane v-for="(tab, tabIndex) in tabSetting" :key="tabIndex" :tab="tab.tabName" :name="tabIndex">
           <NScrollbar style="max-height: 600px">
             <div class="tab-content">
-              <div
-                v-for="(content, contentIndex) in tab.tabList"
-                :key="contentIndex"
-                class="content-block"
-              >
+              <div v-for="(content, contentIndex) in tab.tabList" :key="contentIndex" class="content-block">
                 <!-- 标题 -->
                 <div
                   v-if="content.title"
@@ -78,15 +68,14 @@ function handleAppClick(item: AppListItem) {
                     :key="appIndex"
                     class="app-item"
                     :class="{ disabled: !app.appId && !app.id }"
+                    role="button"
+                    tabindex="0"
                     @click="handleAppClick(app)"
-                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
                     <template v-if="app.type === '1'">
-                      <NAvatar
-                        v-if="app.icon"
-                        :size="42"
-                        :src="app.icon"
-                        :style="{ borderRadius: '8px' }"
-                      />
+                      <NAvatar v-if="app.icon" :size="42" :src="app.icon" :style="{ borderRadius: '8px' }" />
                       <div
                         class="app-label"
                         :style="{

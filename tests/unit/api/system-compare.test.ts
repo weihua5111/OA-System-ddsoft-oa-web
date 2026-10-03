@@ -2,26 +2,25 @@
  * 系统对比 API 测试
  * @description 测试 system-compare.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchSystemList,
-  fetchSelectedSystems,
   fetchAddSystem,
+  fetchAlertThresholds,
   fetchBatchAddSystems,
-  fetchRemoveSystem,
-  fetchClearSelected,
-  fetchSystemMetrics,
   fetchBatchSystemMetrics,
+  fetchClearSelected,
+  fetchCompareConfig,
   fetchCompareData,
   fetchCompareHistory,
-  fetchAlertThresholds,
-  fetchSaveAlertThresholds,
   fetchExportReport,
-  fetchCompareConfig,
+  fetchRemoveSystem,
+  fetchSaveAlertThresholds,
   fetchSaveCompareConfig,
+  fetchSelectedSystems,
+  fetchSystemList,
+  fetchSystemMetrics
 } from '@/service/api/system-compare';
 
 const BASE_URL = '/api';
@@ -36,7 +35,7 @@ describe('fetchSystemList - 获取可选系统列表', () => {
   it('应正确返回系统列表', async () => {
     const mockData = [
       { id: 'sys-1', name: 'SRJEEPING系统', type: 'srjeeping', url: 'http://localhost:8080', status: 'online' },
-      { id: 'sys-2', name: 'FLOWSVC系统', type: 'flowsvc', url: 'http://localhost:8081', status: 'online' },
+      { id: 'sys-2', name: 'FLOWSVC系统', type: 'flowsvc', url: 'http://localhost:8081', status: 'online' }
     ];
     mock.onGet(`${BASE_URL}/system-compare/systems`).reply(200, mockData);
     const result = await fetchSystemList();
@@ -130,7 +129,7 @@ describe('fetchSystemMetrics - 获取系统性能数据', () => {
       jvmHeapMax: 1024,
       dbConnections: 30,
       activeThreads: 10,
-      updateTime: '2026-04-01 10:00:00',
+      updateTime: '2026-04-01 10:00:00'
     };
     mock.onGet(`${BASE_URL}/system-compare/metrics/sys-1`).reply(200, mockData);
     const result = await fetchSystemMetrics('sys-1');
@@ -167,7 +166,7 @@ describe('fetchCompareData - 获取对比数据', () => {
       systems: [{ systemId: 'sys-1', cpuUsage: 45 }],
       compareData: [{ metricName: 'cpu', label: 'CPU使用率', value: 45, unit: '%' }],
       radarData: [],
-      generateTime: '2026-04-01 10:00:00',
+      generateTime: '2026-04-01 10:00:00'
     };
     mock.onPost(`${BASE_URL}/system-compare/compare`).reply(200, mockData);
     const result = await fetchCompareData({ systemIds: ['sys-1'], timeRange: '1h' });
@@ -196,7 +195,7 @@ describe('fetchAlertThresholds - 获取告警阈值配置', () => {
   it('应正确返回阈值配置', async () => {
     const mockData = [
       { metricName: 'cpu', label: 'CPU使用率', warning: 70, danger: 90, unit: '%' },
-      { metricName: 'memory', label: '内存使用率', warning: 75, danger: 95, unit: '%' },
+      { metricName: 'memory', label: '内存使用率', warning: 75, danger: 95, unit: '%' }
     ];
     mock.onGet(`${BASE_URL}/system-compare/thresholds`).reply(200, mockData);
     const result = await fetchAlertThresholds();
@@ -223,7 +222,12 @@ describe('fetchExportReport - 导出对比报告', () => {
   it('应正确导出PDF报告', async () => {
     const blobData = new Blob(['PDF content'], { type: 'application/pdf' });
     mock.onPost(`${BASE_URL}/system-compare/export`).reply(200, blobData);
-    const result = await fetchExportReport({ systemIds: ['sys-1'], timeRange: '24h', format: 'pdf', includeCharts: true });
+    const result = await fetchExportReport({
+      systemIds: ['sys-1'],
+      timeRange: '24h',
+      format: 'pdf',
+      includeCharts: true
+    });
     expect(result).toBeDefined();
   });
 

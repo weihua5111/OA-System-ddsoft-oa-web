@@ -1,142 +1,22 @@
-<template>
-  <n-modal
-    v-model:show="dialogVisible"
-    :mask-closable="false"
-    :z-index="10001"
-  >
-    <n-card
-      :bordered="false"
-      size="small"
-      :style="{ width: '700px', maxHeight: '85vh' }"
-      :segmented="{ content: true, footer: true }"
-    >
-      <template #header>
-        <div class="modal-header">
-          <span>部门选择器</span>
-          <n-button text @click="handleClose">
-            <Icon icon="material-symbols:close" aria-hidden="true" />
-          </n-button>
-        </div>
-      </template>
-      <div class="dept-selector">
-        <div class="selector-header">
-          <n-input
-            ref="searchInputRef"
-            v-model:value="searchKeyword"
-            placeholder="输入关键词搜索部门"
-            clearable
-            @clear="handleSearchClear"
-            @input="debounceSearch"
-          >
-            <template #prefix>
-              <Icon icon="material-symbols:search" aria-hidden="true" />
-            </template>
-          </n-input>
-        </div>
-
-        <div class="selector-body">
-          <div class="tree-panel">
-            <el-tree
-              ref="treeRef"
-              :data="displayData"
-              node-key="id"
-              :props="treeProps"
-              :default-expand-all="defaultExpandAll"
-              :highlight-current="true"
-              :expand-on-click-node="false"
-              :show-checkbox="multiple"
-              :check-strictly="true"
-              :current-node-key="currentNodeKey"
-              @node-click="handleNodeClick"
-              @check="handleCheck"
-            >
-              <template #default="scope">
-                <span class="dept-node">
-                  <el-icon v-if="scope.data.children?.length" class="dept-icon">
-                    <Folder />
-                  </el-icon>
-                  <el-icon v-else class="dept-icon">
-                    <FolderOpened />
-                  </el-icon>
-                  <span class="dept-name">{{ scope.data.name }}</span>
-                  <span v-if="scope.data.count !== undefined" class="dept-count">
-                    ({{ scope.data.count }})
-                  </span>
-                  <el-icon
-                    v-if="isSelected(scope.data)"
-                    class="check-icon"
-                  >
-                    <Check />
-                  </el-icon>
-                </span>
-              </template>
-            </el-tree>
-
-            <el-empty
-              v-if="displayData.length === 0 && !loading"
-              description="暂无数据"
-            />
-          </div>
-
-          <div class="selected-panel">
-            <div class="panel-header">
-              <span>已选部门</span>
-              <span v-if="selectedDepts.length > 0" class="count-badge">
-                {{ selectedDepts.length }}
-              </span>
-            </div>
-            <div class="selected-list">
-              <div
-                v-for="dept in selectedDepts"
-                :key="dept.id"
-                class="selected-item"
-              >
-                <span class="selected-name">{{ dept.name }}</span>
-                <el-icon
-                  class="remove-icon"
-                  @click="removeSelected(dept)"
-                >
-                  <CircleCloseFilled />
-                </el-icon>
-              </div>
-              <el-empty
-                v-if="selectedDepts.length === 0"
-                description="未选择部门"
-                :image-size="60"
-              />
-            </div>
-            <div class="panel-footer">
-              <span
-                v-if="selectedDepts.length > 0"
-                class="clear-btn"
-                @click="clearAll"
-              >
-                清空
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-      <template #footer>
-        <div class="modal-footer">
-          <n-button @click="handleCancel">取消</n-button>
-          <n-button type="primary" @click="handleConfirm">确定</n-button>
-        </div>
-      </template>
-    </n-card>
-  </n-modal>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, nextTick, watch } from "vue";
-import { Folder, FolderOpened, Check, CircleCloseFilled } from "@element-plus/icons-vue";
-import { ElMessage } from "element-plus";
-import { NInput, NModal, NButton, NSpace, NCard, useMessage } from 'naive-ui';
+import { computed, nextTick, ref, watch } from 'vue';
+import { NButton, NCard, NInput, NModal, NSpace, useMessage } from 'naive-ui';
+import { ElMessage } from 'element-plus';
+import { Check, CircleCloseFilled, Folder, FolderOpened } from '@element-plus/icons-vue';
+import { Icon } from '@iconify/vue';
+import setSystemApi from '@/service/api/system/setSystem';
 
-import { Icon } from "@iconify/vue";
-import setSystemApi from "@/service/api/system/setSystem";
+const props = withDefaults(defineProps<Props>(), {
+  defaultExpandAll: false,
+  multiple: true
+});
 
-defineOptions({ name: "DepartmentSelector", inheritAttrs: false });
+const emit = defineEmits<{
+  (e: 'confirm', depts: DeptItem[]): void;
+  (e: 'cancel'): void;
+}>();
+
+defineOptions({ name: 'DepartmentSelector', inheritAttrs: false });
 
 // ==================== 类型定义 ====================
 
@@ -153,16 +33,6 @@ interface Props {
   multiple?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  defaultExpandAll: false,
-  multiple: true
-});
-
-const emit = defineEmits<{
-  (e: "confirm", depts: DeptItem[]): void;
-  (e: "cancel"): void;
-}>();
-
 // ==================== 状态 ====================
 
 const dialogVisible = ref(false);
@@ -170,7 +40,7 @@ const treeData = ref<DeptItem[]>([]);
 const selectedDepts = ref<DeptItem[]>([]);
 const treeRef = ref();
 const searchInputRef = ref();
-const searchKeyword = ref("");
+const searchKeyword = ref('');
 const loading = ref(false);
 const currentNodeKey = ref<string | number | null>(null);
 const allTreeData = ref<DeptItem[]>([]);
@@ -178,8 +48,8 @@ const allTreeData = ref<DeptItem[]>([]);
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
 
 const treeProps = {
-  label: "name",
-  children: "children"
+  label: 'name',
+  children: 'children'
 };
 
 // ==================== 计算属性 ====================
@@ -227,15 +97,15 @@ async function loadTreeData() {
       });
     }
   } catch (err) {
-    console.error("加载部门数据失败:", err);
-    ElMessage.error("加载部门数据失败");
+    console.error('加载部门数据失败:', err);
+    ElMessage.error('加载部门数据失败');
   } finally {
     loading.value = false;
   }
 }
 
 function transformTreeData(data: any[]): DeptItem[] {
-  return data.map((item) => ({
+  return data.map(item => ({
     id: item.deptId,
     name: item.deptName,
     parentId: item.parentId,
@@ -268,14 +138,14 @@ function findNodeById(list: DeptItem[], id: string | number): DeptItem | null {
 }
 
 function isSelected(dept: DeptItem): boolean {
-  return selectedDepts.value.some((d) => String(d.id) === String(dept.id));
+  return selectedDepts.value.some(d => String(d.id) === String(dept.id));
 }
 
 function handleNodeClick(data: DeptItem) {
   currentNodeKey.value = data.id;
 
   if (props.multiple) {
-    const index = selectedDepts.value.findIndex((d) => String(d.id) === String(data.id));
+    const index = selectedDepts.value.findIndex(d => String(d.id) === String(data.id));
     if (index === -1) {
       selectedDepts.value.push({ ...data });
       treeRef.value?.setChecked(data.id, true, false);
@@ -289,7 +159,7 @@ function handleNodeClick(data: DeptItem) {
 }
 
 function removeSelected(dept: DeptItem) {
-  selectedDepts.value = selectedDepts.value.filter((d) => String(d.id) !== String(dept.id));
+  selectedDepts.value = selectedDepts.value.filter(d => String(d.id) !== String(dept.id));
   treeRef.value?.setChecked(dept.id, false, false);
 }
 
@@ -315,7 +185,7 @@ function debounceSearch() {
       const expandedKeys = getExpandedKeys(displayData.value);
       nextTick(() => {
         if (treeRef.value) {
-          expandedKeys.forEach((key) => {
+          expandedKeys.forEach(key => {
             treeRef.value?.store.nodesMap.get(key)?.expand();
           });
         }
@@ -336,19 +206,19 @@ function getExpandedKeys(data: DeptItem[]): (string | number)[] {
 }
 
 function handleSearchClear() {
-  searchKeyword.value = "";
+  searchKeyword.value = '';
   if (treeRef.value) {
     treeRef.value.collapseAll();
   }
 }
 
 function handleConfirm() {
-  emit("confirm", [...selectedDepts.value]);
+  emit('confirm', [...selectedDepts.value]);
   dialogVisible.value = false;
 }
 
 function handleCancel() {
-  emit("cancel");
+  emit('cancel');
   dialogVisible.value = false;
 }
 
@@ -368,16 +238,19 @@ function show(initialSelected?: DeptItem[]) {
   });
 }
 
-watch(() => props.multiple, (newVal) => {
-  if (!newVal && selectedDepts.value.length > 1) {
-    selectedDepts.value = [selectedDepts.value[0]];
-    treeRef.value?.setCheckedKeys([selectedDepts.value[0].id]);
+watch(
+  () => props.multiple,
+  newVal => {
+    if (!newVal && selectedDepts.value.length > 1) {
+      selectedDepts.value = [selectedDepts.value[0]];
+      treeRef.value?.setCheckedKeys([selectedDepts.value[0].id]);
+    }
   }
-});
+);
 
-watch(dialogVisible, (visible) => {
+watch(dialogVisible, visible => {
   if (!visible) {
-    searchKeyword.value = "";
+    searchKeyword.value = '';
     currentNodeKey.value = null;
   }
 });
@@ -388,6 +261,106 @@ nextTick(() => {
 
 defineExpose({ show });
 </script>
+
+<template>
+  <NModal v-model:show="dialogVisible" :mask-closable="false" :z-index="10001">
+    <NCard
+      :bordered="false"
+      size="small"
+      :style="{ width: '700px', maxHeight: '85vh' }"
+      :segmented="{ content: true, footer: true }"
+    >
+      <template #header>
+        <div class="modal-header">
+          <span>部门选择器</span>
+          <NButton text @click="handleClose">
+            <Icon icon="material-symbols:close" aria-hidden="true" />
+          </NButton>
+        </div>
+      </template>
+      <div class="dept-selector">
+        <div class="selector-header">
+          <NInput
+            ref="searchInputRef"
+            v-model:value="searchKeyword"
+            placeholder="输入关键词搜索部门"
+            clearable
+            @clear="handleSearchClear"
+            @input="debounceSearch"
+          >
+            <template #prefix>
+              <Icon icon="material-symbols:search" aria-hidden="true" />
+            </template>
+          </NInput>
+        </div>
+
+        <div class="selector-body">
+          <div class="tree-panel">
+            <ElTree
+              ref="treeRef"
+              :data="displayData"
+              node-key="id"
+              :props="treeProps"
+              :default-expand-all="defaultExpandAll"
+              :highlight-current="true"
+              :expand-on-click-node="false"
+              :show-checkbox="multiple"
+              :check-strictly="true"
+              :current-node-key="currentNodeKey"
+              @node-click="handleNodeClick"
+              @check="handleCheck"
+            >
+              <template #default="scope">
+                <span class="dept-node">
+                  <ElIcon v-if="scope.data.children?.length" class="dept-icon">
+                    <Folder />
+                  </ElIcon>
+                  <ElIcon v-else class="dept-icon">
+                    <FolderOpened />
+                  </ElIcon>
+                  <span class="dept-name">{{ scope.data.name }}</span>
+                  <span v-if="scope.data.count !== undefined" class="dept-count">({{ scope.data.count }})</span>
+                  <ElIcon v-if="isSelected(scope.data)" class="check-icon">
+                    <Check />
+                  </ElIcon>
+                </span>
+              </template>
+            </ElTree>
+
+            <ElEmpty v-if="displayData.length === 0 && !loading" description="暂无数据" />
+          </div>
+
+          <div class="selected-panel">
+            <div class="panel-header">
+              <span>已选部门</span>
+              <span v-if="selectedDepts.length > 0" class="count-badge">
+                {{ selectedDepts.length }}
+              </span>
+            </div>
+            <div class="selected-list">
+              <div v-for="dept in selectedDepts" :key="dept.id" class="selected-item">
+                <span class="selected-name">{{ dept.name }}</span>
+                <ElIcon class="remove-icon" @click="removeSelected(dept)">
+                  <CircleCloseFilled />
+                </ElIcon>
+              </div>
+              <ElEmpty v-if="selectedDepts.length === 0" description="未选择部门" :image-size="60" />
+            </div>
+            <div class="panel-footer">
+              <span v-if="selectedDepts.length > 0" class="clear-btn" @click="clearAll">清空</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <template #footer>
+        <div class="modal-footer">
+          <NButton @click="handleCancel">取消</NButton>
+          <NButton type="primary" @click="handleConfirm">确定</NButton>
+        </div>
+      </template>
+    </NCard>
+  </NModal>
+</template>
 
 <style scoped lang="scss">
 .dept-selector {

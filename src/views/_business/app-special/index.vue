@@ -1,19 +1,31 @@
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NCard, NGrid, NGi, NButton, NEmpty, NSpin, NInput, NModal, NForm, NFormItem, NSelect, NUpload, useMessage } from 'naive-ui';
+import {
+  NButton,
+  NCard,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NModal,
+  NSelect,
+  NSpin,
+  NUpload,
+  useMessage
+} from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
-
-
+import {
+  type SpecialDTO,
+  deleteAppSpecial,
+  fetchAppSpecialList,
+  saveAppSpecial
+} from '@/service/api/modules/businessSpecial';
+import { fetchGetClassList, fetchGetColumnList } from '@/service/api/module';
 import { getToken } from '@/store/modules/auth/shared';
 import { getServiceBaseURL } from '@/utils/service';
-import {
-  fetchAppSpecialList,
-  saveAppSpecial,
-  deleteAppSpecial,
-  type SpecialDTO
-} from '@/service/api/modules/businessSpecial';
-import { fetchGetColumnList, fetchGetClassList } from '@/service/api/module';
 
 defineOptions({
   name: 'SpecialList'
@@ -223,7 +235,9 @@ function handleEdit(row: any) {
   Object.assign(formData, {
     ...row,
     serviceId: row.serviceId ? JSON.parse(row.serviceId) : { name: '', id: '' },
-    classificationName: row.classificationName ? JSON.parse(row.classificationName) : [{ className: '', appName: '', id: '', idList: [] }],
+    classificationName: row.classificationName
+      ? JSON.parse(row.classificationName)
+      : [{ className: '', appName: '', id: '', idList: [] }],
     applicationId: row.applicationId ? JSON.parse(row.applicationId) : []
   });
   modalVisible.value = true;
@@ -291,7 +305,7 @@ onMounted(async () => {
   <div class="special-list">
     <NCard :bordered="false">
       <template #header>
-        <div class="flex justify-between items-center">
+        <div class="flex items-center justify-between">
           <span class="text-18px font-semibold">应用专题管理</span>
           <NButton type="primary" @click="handleAdd">
             <template #icon>
@@ -310,21 +324,15 @@ onMounted(async () => {
           <NGi v-for="item in specialList" :key="item.id">
             <NCard hoverable @click="handleView(item)">
               <template #header>
-                <div class="text-16px font-medium truncate">{{ item.title }}</div>
+                <div class="truncate text-16px font-medium">{{ item.title }}</div>
               </template>
               <div class="flex flex-col gap-8px">
-                <img v-if="item.coverImage"
-                  :src="item.coverImage"
-                  class="w-full h-120px object-cover rounded" alt="" />
-                <div v-else class="w-full h-120px bg-gray-100 rounded flex items-center justify-center">
+                <img v-if="item.coverImage" :src="item.coverImage" class="h-120px w-full rounded object-cover" alt="" />
+                <div v-else class="h-120px w-full flex items-center justify-center rounded bg-gray-100">
                   <span class="text-gray-400">暂无封面</span>
                 </div>
-                <div class="text-14px text-gray-500 truncate">
-                  名称：{{ item.name }}
-                </div>
-                <div class="text-14px text-gray-500 truncate">
-                  栏目：{{ item.columnName }}
-                </div>
+                <div class="truncate text-14px text-gray-500">名称：{{ item.name }}</div>
+                <div class="truncate text-14px text-gray-500">栏目：{{ item.columnName }}</div>
               </div>
               <template #footer>
                 <div class="flex justify-end gap-8px">
@@ -382,12 +390,7 @@ onMounted(async () => {
         </NFormItem>
 
         <NFormItem label="内容">
-          <NInput
-            v-model:value="formData.content"
-            type="textarea"
-            placeholder="请输入内容"
-            :rows="3"
-          />
+          <NInput v-model:value="formData.content" type="textarea" placeholder="请输入内容" :rows="3" />
         </NFormItem>
 
         <NFormItem label="推荐应用">
@@ -409,26 +412,17 @@ onMounted(async () => {
             <div
               v-for="(item, index) in formData.classificationName"
               :key="index"
-              class="mb-8px flex gap-8px items-center"
+              class="mb-8px flex items-center gap-8px"
             >
-              <NInput
-                v-model:value="item.className"
-                placeholder="分类名称"
-                style="width: 120px"
-              />
+              <NInput v-model:value="item.className" placeholder="分类名称" style="width: 120px" />
               <NInput
                 v-model:value="item.appName"
                 placeholder="选择应用"
                 readonly
-                @click="handleSelectClassifyApp(index)"
                 style="flex: 1"
+                @click="handleSelectClassifyApp(index)"
               />
-              <NButton
-                v-if="index === 0"
-                size="small"
-                type="primary"
-                @click="addClassification"
-              >
+              <NButton v-if="index === 0" size="small" type="primary" @click="addClassification">
                 <span class="i-ant-design-plus-outlined" />
               </NButton>
               <NButton

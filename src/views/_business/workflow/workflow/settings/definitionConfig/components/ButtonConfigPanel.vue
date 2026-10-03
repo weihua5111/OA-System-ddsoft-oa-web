@@ -16,17 +16,33 @@
  */
 import { defineOptions } from 'vue';
 import { ref } from 'vue';
-import { NCard, NGrid, NGi, NCheckbox, NInput, NSelect, NButton, NSpace, NInputGroup, NRadioGroup, NRadio, useMessage } from 'naive-ui';
-
+import {
+  NButton,
+  NCard,
+  NCheckbox,
+  NGi,
+  NGrid,
+  NInput,
+  NInputGroup,
+  NRadio,
+  NRadioGroup,
+  NSelect,
+  NSpace,
+  useMessage
+} from 'naive-ui';
 import Icon from '@/components/common/Icon.vue';
-import type {
-  FullButtonFunctionConfig,
-  ButtonConfigItem,
-  CustomButtonConfig
-} from '../types';
 // 选择器组件 - 【对接选择器组件 - 使用完整版】
 import AppSelector from '@/views/_business/workflow/workflow/components/Selector/AppSelector.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
+import type { ButtonConfigItem, CustomButtonConfig, FullButtonFunctionConfig } from '../types';
+
+const props = withDefaults(defineProps<Props>(), {
+  stepList: () => []
+});
+
+const emit = defineEmits<{
+  (e: 'update:buttonFunctionConfig', value: FullButtonFunctionConfig): void;
+}>();
 
 defineOptions({ name: 'ButtonConfigPanel' });
 
@@ -38,14 +54,6 @@ interface Props {
   /** 步骤列表（保留接口兼容） */
   stepList?: Array<{ key: string; label: string }>;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  stepList: () => []
-});
-
-const emit = defineEmits<{
-  (e: 'update:buttonFunctionConfig', value: FullButtonFunctionConfig): void;
-}>();
 
 const message = useMessage();
 
@@ -208,13 +216,7 @@ function emitChange() {
  *   if (key == 'value') { value=false => foldFlag=false }
  *   updateStepFunConfig(obj, userType, instType);
  */
-function setFunConfig(
-  roleKey: string,
-  instType: 'do' | 'done',
-  index: number,
-  key: string,
-  value: boolean
-) {
+function setFunConfig(roleKey: string, instType: 'do' | 'done', index: number, key: string, value: boolean) {
   const config = props.buttonFunctionConfig;
   const arr = config[roleKey as keyof FullButtonFunctionConfig] as any;
   // 对应: this.funConfig[userType][instType][index][key] = !value（UI框架不同，值由@update:checked传入）
@@ -224,13 +226,13 @@ function setFunConfig(
   if (key === 'foldFlag') {
     const foldFlag = arr[instType][index][key];
     if (foldFlag) {
-      arr[instType][index]['value'] = true;
+      arr[instType][index].value = true;
     }
   }
   if (key === 'value') {
     const val = arr[instType][index][key];
     if (!val) {
-      arr[instType][index]['foldFlag'] = false;
+      arr[instType][index].foldFlag = false;
     }
   }
 
@@ -243,15 +245,10 @@ function setFunConfig(
  *   this.funConfig[userType][instType][index][key] = this.funConfig[userType][instType][index][key];
  *   updateStepFunConfig(obj, userType, instType);
  */
-function setPositionConfig(
-  roleKey: string,
-  instType: 'do' | 'done',
-  index: number,
-  value: string
-) {
+function setPositionConfig(roleKey: string, instType: 'do' | 'done', index: number, value: string) {
   const config = props.buttonFunctionConfig;
   const arr = config[roleKey as keyof FullButtonFunctionConfig] as any;
-  arr[instType][index]['position'] = value;
+  arr[instType][index].position = value;
   emitChange();
 }
 
@@ -261,15 +258,10 @@ function setPositionConfig(
  * 必须监听 @update:value 才能在用户输入时更新内部 local state，
  * 否则字符会被 :value 回滚为旧值，导致"输入不了文字"。
  */
-function setFunConfigLabel(
-  roleKey: string,
-  instType: 'do' | 'done',
-  index: number,
-  value: string
-) {
+function setFunConfigLabel(roleKey: string, instType: 'do' | 'done', index: number, value: string) {
   const config = props.buttonFunctionConfig;
   const arr = config[roleKey as keyof FullButtonFunctionConfig] as any;
-  arr[instType][index]['label'] = value;
+  arr[instType][index].label = value;
   // 注意：不调 emitChange()，否则每次按键都会触发父组件 update，影响输入体验
   // label 会在 @blur / @keyup.enter 时统一通过 handleEditAndHide / hideEdittable 保存
 }
@@ -345,7 +337,7 @@ function editButton(roleKey: string, instType: 'do' | 'done', index: number) {
   const config = props.buttonFunctionConfig;
   const arr = config[roleKey as keyof FullButtonFunctionConfig] as any;
   // 先关闭同列表其他项的编辑状态
-  for (let i in arr[instType]) {
+  for (const i in arr[instType]) {
     if (Number(i) !== index) {
       arr[instType][i].editable = false;
       // 清掉旧的本地 ref
@@ -373,12 +365,7 @@ function hideEdittable(roleKey: string, instType: 'do' | 'done', index: number) 
  *   this.funConfig[userType][instType][index].label = value;
  *   this.updateButton(this.curFlowNodeData['basic']['funConfig'][userType][instType], key, value);
  */
-function handleEditAndHide(
-  roleKey: string,
-  instType: 'do' | 'done',
-  index: number,
-  event: Event
-) {
+function handleEditAndHide(roleKey: string, instType: 'do' | 'done', index: number, event: Event) {
   const target = event.target as HTMLInputElement;
   const value = target.value;
   const config = props.buttonFunctionConfig;
@@ -491,12 +478,7 @@ function handleUserConfirm(users: Array<{ id: string | number; name: string }>) 
  *   if (key == 'value') { value=false => foldFlag=false }
  *   this.updateStepFunConfig(obj, userType, index);
  */
-function setCustomFunConfig(
-  role: RoleConfig,
-  index: number,
-  key: string,
-  value: any
-) {
+function setCustomFunConfig(role: RoleConfig, index: number, key: string, value: any) {
   const config = props.buttonFunctionConfig;
   const list = config[role.btnListKey] as CustomButtonConfig[];
   list[index][key] = value;
@@ -504,12 +486,12 @@ function setCustomFunConfig(
   // 【对齐旧tr foldFlag/value 联动逻辑】
   if (key === 'foldFlag') {
     if (value) {
-      list[index]['value'] = true;
+      list[index].value = true;
     }
   }
   if (key === 'value') {
     if (!value) {
-      list[index]['foldFlag'] = false;
+      list[index].foldFlag = false;
     }
   }
 
@@ -525,7 +507,7 @@ function setCustomFunConfig(
 function setCustomPositionConfig(role: RoleConfig, index: number, value: string) {
   const config = props.buttonFunctionConfig;
   const list = config[role.btnListKey] as CustomButtonConfig[];
-  list[index]['position'] = value;
+  list[index].position = value;
   emitChange();
 }
 
@@ -581,8 +563,10 @@ function initDefaultButtons() {
   const sponsor_do_removeFun = ',urge,withdraw,';
   const sponsor_done_removeFun = ',submit,addTempSignUser,saveDraft,entrust,holdUp,instEnd,';
   const tempSignUser_do_removeFun = ',sendBack,freeSubmit,instEnd,holdUp,urge,deleteFlow,withdraw,';
-  const tempSignUser_done_removeFun = ',submit,sendBack,addTempSignUser,saveDraft,entrust,freeSubmit,holdUp,instEnd,urge,deleteFlow,withdraw,';
-  const ccSignUser_removeFun = ',submit,sendBack,addTempSignUser,saveDraft,entrust,freeSubmit,holdUp,instEnd,deleteFlow,withdraw,urge,';
+  const tempSignUser_done_removeFun =
+    ',submit,sendBack,addTempSignUser,saveDraft,entrust,freeSubmit,holdUp,instEnd,urge,deleteFlow,withdraw,';
+  const ccSignUser_removeFun =
+    ',submit,sendBack,addTempSignUser,saveDraft,entrust,freeSubmit,holdUp,instEnd,deleteFlow,withdraw,urge,';
 
   // 获取当前配置的引用（注意：props.buttonFunctionConfig 是响应式对象，直接修改会触发更新）
   const config = props.buttonFunctionConfig;
@@ -663,16 +647,16 @@ function initDefaultButtons() {
   if (sponsor.do.length === 0 || signUser.do.length === 0) {
     for (const funJson of instFunDefineList) {
       const funJsonCopy = JSON.parse(JSON.stringify(funJson));
-      const key = ',' + funJson.key + ',';
+      const key = `,${funJson.key},`;
 
       // 主办人/经办人 待办时
-      if (!sponsor_do_removeFun || sponsor_do_removeFun.indexOf(key) < 0) {
+      if (!sponsor_do_removeFun || !sponsor_do_removeFun.includes(key)) {
         sponsor.do.push(JSON.parse(JSON.stringify(funJsonCopy)));
         signUser.do.push(JSON.parse(JSON.stringify(funJsonCopy)));
       }
 
       // 主办人/经办人 已办时
-      if (!sponsor_done_removeFun || sponsor_done_removeFun.indexOf(key) < 0) {
+      if (!sponsor_done_removeFun || !sponsor_done_removeFun.includes(key)) {
         sponsor.done.push(JSON.parse(JSON.stringify(funJsonCopy)));
         signUser.done.push(JSON.parse(JSON.stringify(funJsonCopy)));
       }
@@ -683,8 +667,8 @@ function initDefaultButtons() {
   if (tempSignUser.do.length === 0) {
     for (const funJson of instFunDefineList) {
       const funJsonCopy = JSON.parse(JSON.stringify(funJson));
-      const key = ',' + funJson.key + ',';
-      if (!tempSignUser_do_removeFun || tempSignUser_do_removeFun.indexOf(key) < 0) {
+      const key = `,${funJson.key},`;
+      if (!tempSignUser_do_removeFun || !tempSignUser_do_removeFun.includes(key)) {
         tempSignUser.do.push(JSON.parse(JSON.stringify(funJsonCopy)));
       }
     }
@@ -692,20 +676,24 @@ function initDefaultButtons() {
   if (tempSignUser.done.length === 0) {
     for (const funJson of instFunDefineList) {
       const funJsonCopy = JSON.parse(JSON.stringify(funJson));
-      const key = ',' + funJson.key + ',';
-      if (!tempSignUser_done_removeFun || tempSignUser_done_removeFun.indexOf(key) < 0) {
+      const key = `,${funJson.key},`;
+      if (!tempSignUser_done_removeFun || !tempSignUser_done_removeFun.includes(key)) {
         tempSignUser.done.push(JSON.parse(JSON.stringify(funJsonCopy)));
       }
     }
   }
 
   // 被抄送人/指定人员
-  if (ccSignUser.do.length === 0 || ccSignUser.done.length === 0 ||
-      assignUser.do.length === 0 || assignUser.done.length === 0) {
+  if (
+    ccSignUser.do.length === 0 ||
+    ccSignUser.done.length === 0 ||
+    assignUser.do.length === 0 ||
+    assignUser.done.length === 0
+  ) {
     for (const funJson of instFunDefineList) {
       const funJsonCopy = JSON.parse(JSON.stringify(funJson));
-      const key = ',' + funJson.key + ',';
-      if (!ccSignUser_removeFun || ccSignUser_removeFun.indexOf(key) < 0) {
+      const key = `,${funJson.key},`;
+      if (!ccSignUser_removeFun || !ccSignUser_removeFun.includes(key)) {
         ccSignUser.do.push(JSON.parse(JSON.stringify(funJsonCopy)));
         ccSignUser.done.push(JSON.parse(JSON.stringify(funJsonCopy)));
         assignUser.do.push(JSON.parse(JSON.stringify(funJsonCopy)));
@@ -732,9 +720,9 @@ function initDefaultButtons() {
   ];
 
   for (const role of doRoles) {
-    for (let i in role.doList) {
-      const keyStr = ',' + role.doList[i].key + ',';
-      if (role.defaultKeys && role.defaultKeys.indexOf(keyStr) >= 0) {
+    for (const i in role.doList) {
+      const keyStr = `,${role.doList[i].key},`;
+      if (role.defaultKeys && role.defaultKeys.includes(keyStr)) {
         role.doList[i].value = true;
       }
     }
@@ -750,9 +738,9 @@ function initDefaultButtons() {
   ];
 
   for (const role of doneRoles) {
-    for (let i in role.doneList) {
-      const keyStr = ',' + role.doneList[i].key + ',';
-      if (role.defaultKeys && role.defaultKeys.indexOf(keyStr) >= 0) {
+    for (const i in role.doneList) {
+      const keyStr = `,${role.doneList[i].key},`;
+      if (role.defaultKeys && role.defaultKeys.includes(keyStr)) {
         role.doneList[i].value = true;
       }
     }
@@ -770,21 +758,16 @@ initDefaultButtons();
 <template>
   <div class="button-config-panel">
     <NSpin :show="false">
-
       <!-- ============================================================ -->
       <!-- 主办人按钮配置                                              -->
       <!-- ============================================================ -->
       <NCard title="主办人按钮配置" class="config-group-card">
         <!-- 待办时 -->
-        <div class="config-item" style="display: flex; align-items: center;">
-          <div class="config-item-label" style="width: 120px; flex-shrink: 0;">待办时：</div>
+        <div class="config-item" style="display: flex; align-items: center">
+          <div class="config-item-label" style="width: 120px; flex-shrink: 0">待办时：</div>
           <div class="config-item-content">
             <div class="btn-row">
-              <div
-                class="btn-item"
-                v-for="(item, index) in getDoList('sponsor')"
-                :key="index + 'spdo'"
-              >
+              <div v-for="(item, index) in getDoList('sponsor')" :key="index + 'spdo'" class="btn-item">
                 <NCheckbox
                   :checked="item.value"
                   @update:checked="val => setFunConfig('sponsor', 'do', index, 'value', val)"
@@ -797,7 +780,17 @@ initDefaultButtons();
                   @blur="commitEditLabel('sponsor', 'do', index)"
                   @keyup.enter="cancelEditLabel('sponsor', 'do', index)"
                 />
-                <span v-else @click="editButton('sponsor', 'do', index)" class="btn-label" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ item.label }}</span>
+                <span
+                  v-else
+                  class="btn-label"
+                  role="button"
+                  tabindex="0"
+                  @click="editButton('sponsor', 'do', index)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  {{ item.label }}
+                </span>
                 <NCheckbox
                   :checked="item.foldFlag"
                   @update:checked="val => setFunConfig('sponsor', 'do', index, 'foldFlag', val)"
@@ -806,7 +799,7 @@ initDefaultButtons();
                 </NCheckbox>
                 <NRadioGroup
                   :value="item.position"
-                  style="display: flex; align-items: center; gap: 4px;"
+                  style="display: flex; align-items: center; gap: 4px"
                   @update:value="val => setPositionConfig('sponsor', 'do', index, val)"
                 >
                   <NRadio value="1">上</NRadio>
@@ -819,14 +812,10 @@ initDefaultButtons();
 
         <!-- 已办时 -->
         <div class="config-item">
-          <div class="config-item-label" style="width: 120px; flex-shrink: 0;">已办时：</div>
+          <div class="config-item-label" style="width: 120px; flex-shrink: 0">已办时：</div>
           <div class="config-item-content">
             <div class="btn-row">
-              <div
-                class="btn-item"
-                v-for="(item, index) in getDoneList('sponsor')"
-                :key="index + 'spdone'"
-              >
+              <div v-for="(item, index) in getDoneList('sponsor')" :key="index + 'spdone'" class="btn-item">
                 <NCheckbox
                   :checked="item.value"
                   @update:checked="val => setFunConfig('sponsor', 'done', index, 'value', val)"
@@ -839,7 +828,17 @@ initDefaultButtons();
                   @blur="commitEditLabel('sponsor', 'done', index)"
                   @keyup.enter="cancelEditLabel('sponsor', 'done', index)"
                 />
-                <span v-else @click="editButton('sponsor', 'done', index)" class="btn-label" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ item.label }}</span>
+                <span
+                  v-else
+                  class="btn-label"
+                  role="button"
+                  tabindex="0"
+                  @click="editButton('sponsor', 'done', index)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  {{ item.label }}
+                </span>
                 <NCheckbox
                   :checked="item.foldFlag"
                   @update:checked="val => setFunConfig('sponsor', 'done', index, 'foldFlag', val)"
@@ -848,7 +847,7 @@ initDefaultButtons();
                 </NCheckbox>
                 <NRadioGroup
                   :value="item.position"
-                  style="display: flex; align-items: center; gap: 4px;"
+                  style="display: flex; align-items: center; gap: 4px"
                   @update:value="val => setPositionConfig('sponsor', 'done', index, val)"
                 >
                   <NRadio value="1">上</NRadio>
@@ -861,10 +860,10 @@ initDefaultButtons();
 
         <!-- 操作按钮 -->
         <div class="config-item">
-          <div class="config-item-label" style="width: 120px; flex-shrink: 0;">操作按钮：</div>
+          <div class="config-item-label" style="width: 120px; flex-shrink: 0">操作按钮：</div>
           <div class="config-item-content">
             <div class="btn-row btn-row-single">
-              <div class="btn-item" v-for="(item, index) in getActionList(roleConfigs[0])" :key="item.key">
+              <div v-for="(item, index) in getActionList(roleConfigs[0])" :key="item.key" class="btn-item">
                 <NInput
                   :value="item.label"
                   style="width: 120px"
@@ -878,14 +877,10 @@ initDefaultButtons();
 
         <!-- 自定义按钮 -->
         <div class="config-item">
-          <div class="config-item-label" style="width: 120px; flex-shrink: 0;">自定义按钮：</div>
+          <div class="config-item-label" style="width: 120px; flex-shrink: 0">自定义按钮：</div>
           <div class="config-item-content">
             <div class="custom-btn-list">
-              <div
-                class="custom-btn-row"
-                v-for="(item, index) in getBtnList(roleConfigs[0])"
-                :key="index + 'spbtn'"
-              >
+              <div v-for="(item, index) in getBtnList(roleConfigs[0])" :key="index + 'spbtn'" class="custom-btn-row">
                 <NCheckbox
                   :checked="item.value"
                   @update:checked="val => setCustomFunConfig(roleConfigs[0], index, 'value', val)"
@@ -933,22 +928,19 @@ initDefaultButtons();
                 </NCheckbox>
                 <NRadioGroup
                   :value="item.position"
-                  style="display: flex; align-items: center; gap: 4px;"
+                  style="display: flex; align-items: center; gap: 4px"
                   @update:value="val => setCustomPositionConfig(roleConfigs[0], index, val)"
                 >
                   <NRadio value="1">上</NRadio>
                   <NRadio value="2">下</NRadio>
                 </NRadioGroup>
-                <NButton
-                  v-if="index === 0"
-                  text type="primary"
-                  @click="copybtnList(roleConfigs[0])"
-                >
+                <NButton v-if="index === 0" text type="primary" @click="copybtnList(roleConfigs[0])">
                   <template #icon><Icon icon="ant-design:plus-outlined" aria-hidden="true" /></template>
                 </NButton>
                 <NButton
                   v-if="getBtnList(roleConfigs[0]).length > 1"
-                  text type="error"
+                  text
+                  type="error"
                   @click="removebtnList(roleConfigs[0], index)"
                 >
                   <template #icon><Icon icon="ant-design:minus-outlined" aria-hidden="true" /></template>
@@ -963,18 +955,43 @@ initDefaultButtons();
       <!-- 经办人按钮配置                                              -->
       <!-- ============================================================ -->
       <NCard title="经办人按钮配置" class="config-group-card">
-        <div class="config-item" style="display: flex; align-items: center;">
-          <div class="config-item-label" style="width: 120px; flex-shrink: 0;">待办时：</div>
+        <div class="config-item" style="display: flex; align-items: center">
+          <div class="config-item-label" style="width: 120px; flex-shrink: 0">待办时：</div>
           <div class="config-item-content">
             <div class="btn-row">
-              <div class="btn-item" v-for="(item, index) in getDoList('signUser')" :key="index + 'sudo'">
-                <NCheckbox :checked="item.value" @update:checked="val => setFunConfig('signUser', 'do', index, 'value', val)" />
-                <NInput v-if="item.editable" :value="getEditingValue('signUser', 'do', index, item.label)" style="width: 80px" @update:value="val => onEditInput('signUser', 'do', index, val)" @blur="commitEditLabel('signUser', 'do', index)" @keyup.enter="cancelEditLabel('signUser', 'do', index)" />
-                <span v-else @click="editButton('signUser', 'do', index)" class="btn-label" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ item.label }}</span>
-                <NCheckbox :checked="item.foldFlag" @update:checked="val => setFunConfig('signUser', 'do', index, 'foldFlag', val)">折叠</NCheckbox>
+              <div v-for="(item, index) in getDoList('signUser')" :key="index + 'sudo'" class="btn-item">
+                <NCheckbox
+                  :checked="item.value"
+                  @update:checked="val => setFunConfig('signUser', 'do', index, 'value', val)"
+                />
+                <NInput
+                  v-if="item.editable"
+                  :value="getEditingValue('signUser', 'do', index, item.label)"
+                  style="width: 80px"
+                  @update:value="val => onEditInput('signUser', 'do', index, val)"
+                  @blur="commitEditLabel('signUser', 'do', index)"
+                  @keyup.enter="cancelEditLabel('signUser', 'do', index)"
+                />
+                <span
+                  v-else
+                  class="btn-label"
+                  role="button"
+                  tabindex="0"
+                  @click="editButton('signUser', 'do', index)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  {{ item.label }}
+                </span>
+                <NCheckbox
+                  :checked="item.foldFlag"
+                  @update:checked="val => setFunConfig('signUser', 'do', index, 'foldFlag', val)"
+                >
+                  折叠
+                </NCheckbox>
                 <NRadioGroup
                   :value="item.position"
-                  style="display: flex; align-items: center; gap: 4px;"
+                  style="display: flex; align-items: center; gap: 4px"
                   @update:value="val => setPositionConfig('signUser', 'do', index, val)"
                 >
                   <NRadio value="1">上</NRadio>
@@ -987,17 +1004,42 @@ initDefaultButtons();
 
         <!-- 已办时 -->
         <div class="config-item">
-          <div class="config-item-label" style="width: 120px; flex-shrink: 0;">已办时：</div>
+          <div class="config-item-label" style="width: 120px; flex-shrink: 0">已办时：</div>
           <div class="config-item-content">
             <div class="btn-row">
-              <div class="btn-item" v-for="(item, index) in getDoneList('signUser')" :key="index + 'sudone'">
-                <NCheckbox :checked="item.value" @update:checked="val => setFunConfig('signUser', 'done', index, 'value', val)" />
-                <NInput v-if="item.editable" :value="getEditingValue('signUser', 'done', index, item.label)" style="width: 80px" @update:value="val => onEditInput('signUser', 'done', index, val)" @blur="commitEditLabel('signUser', 'done', index)" @keyup.enter="cancelEditLabel('signUser', 'done', index)" />
-                <span v-else @click="editButton('signUser', 'done', index)" class="btn-label" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ item.label }}</span>
-                <NCheckbox :checked="item.foldFlag" @update:checked="val => setFunConfig('signUser', 'done', index, 'foldFlag', val)">折叠</NCheckbox>
+              <div v-for="(item, index) in getDoneList('signUser')" :key="index + 'sudone'" class="btn-item">
+                <NCheckbox
+                  :checked="item.value"
+                  @update:checked="val => setFunConfig('signUser', 'done', index, 'value', val)"
+                />
+                <NInput
+                  v-if="item.editable"
+                  :value="getEditingValue('signUser', 'done', index, item.label)"
+                  style="width: 80px"
+                  @update:value="val => onEditInput('signUser', 'done', index, val)"
+                  @blur="commitEditLabel('signUser', 'done', index)"
+                  @keyup.enter="cancelEditLabel('signUser', 'done', index)"
+                />
+                <span
+                  v-else
+                  class="btn-label"
+                  role="button"
+                  tabindex="0"
+                  @click="editButton('signUser', 'done', index)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  {{ item.label }}
+                </span>
+                <NCheckbox
+                  :checked="item.foldFlag"
+                  @update:checked="val => setFunConfig('signUser', 'done', index, 'foldFlag', val)"
+                >
+                  折叠
+                </NCheckbox>
                 <NRadioGroup
                   :value="item.position"
-                  style="display: flex; align-items: center; gap: 4px;"
+                  style="display: flex; align-items: center; gap: 4px"
                   @update:value="val => setPositionConfig('signUser', 'done', index, val)"
                 >
                   <NRadio value="1">上</NRadio>
@@ -1010,11 +1052,16 @@ initDefaultButtons();
 
         <!-- 操作按钮 -->
         <div class="config-item">
-          <div class="config-item-label" style="width: 120px; flex-shrink: 0;">操作按钮：</div>
+          <div class="config-item-label" style="width: 120px; flex-shrink: 0">操作按钮：</div>
           <div class="config-item-content">
             <div class="btn-row btn-row-single">
-              <div class="btn-item" v-for="(item, index) in getActionList(roleConfigs[1])" :key="item.key">
-                <NInput :value="item.label" style="width: 120px" :placeholder="item.placeholder" @update:value="val => handleActionLabelEdit(roleConfigs[1], index, val)" />
+              <div v-for="(item, index) in getActionList(roleConfigs[1])" :key="item.key" class="btn-item">
+                <NInput
+                  :value="item.label"
+                  style="width: 120px"
+                  :placeholder="item.placeholder"
+                  @update:value="val => handleActionLabelEdit(roleConfigs[1], index, val)"
+                />
               </div>
             </div>
           </div>
@@ -1022,20 +1069,58 @@ initDefaultButtons();
 
         <!-- 自定义按钮 -->
         <div class="config-item">
-          <div class="config-item-label" style="width: 120px; flex-shrink: 0;">自定义按钮：</div>
+          <div class="config-item-label" style="width: 120px; flex-shrink: 0">自定义按钮：</div>
           <div class="config-item-content">
             <div class="custom-btn-list">
-              <div class="custom-btn-row" v-for="(item, index) in getBtnList(roleConfigs[1])" :key="index + 'subtn'">
-                <NCheckbox :checked="item.value" @update:checked="val => setCustomFunConfig(roleConfigs[1], index, 'value', val)" />
-                <NInput :value="item.label" style="width: 100px" placeholder="按钮名称" @update:value="val => setCustomFunConfig(roleConfigs[1], index, 'label', val)" />
-                <NSelect :value="item.scene" :options="sceneOptions" style="width: 80px" placeholder="场景" @update:value="val => setCustomFunConfig(roleConfigs[1], index, 'scene', val)" />
-                <NSelect :value="item.type" :options="typeOptions" style="width: 135px" placeholder="类型" @update:value="val => setCustomFunConfig(roleConfigs[1], index, 'type', val)" />
-                <NInput v-if="item.type === 0" :value="item.appName" placeholder="选择应用" style="width: 180px" :readonly="true" @click="getUserApp(roleConfigs[1], index)" />
-                <NInput v-else-if="item.type === 1" :value="item.url" placeholder="输入URL" style="width: 180px" @update:value="val => setCustomFunConfig(roleConfigs[1], index, 'url', val)" />
-                <NCheckbox :checked="item.foldFlag" @update:checked="val => setCustomFunConfig(roleConfigs[1], index, 'foldFlag', val)">折叠</NCheckbox>
+              <div v-for="(item, index) in getBtnList(roleConfigs[1])" :key="index + 'subtn'" class="custom-btn-row">
+                <NCheckbox
+                  :checked="item.value"
+                  @update:checked="val => setCustomFunConfig(roleConfigs[1], index, 'value', val)"
+                />
+                <NInput
+                  :value="item.label"
+                  style="width: 100px"
+                  placeholder="按钮名称"
+                  @update:value="val => setCustomFunConfig(roleConfigs[1], index, 'label', val)"
+                />
+                <NSelect
+                  :value="item.scene"
+                  :options="sceneOptions"
+                  style="width: 80px"
+                  placeholder="场景"
+                  @update:value="val => setCustomFunConfig(roleConfigs[1], index, 'scene', val)"
+                />
+                <NSelect
+                  :value="item.type"
+                  :options="typeOptions"
+                  style="width: 135px"
+                  placeholder="类型"
+                  @update:value="val => setCustomFunConfig(roleConfigs[1], index, 'type', val)"
+                />
+                <NInput
+                  v-if="item.type === 0"
+                  :value="item.appName"
+                  placeholder="选择应用"
+                  style="width: 180px"
+                  :readonly="true"
+                  @click="getUserApp(roleConfigs[1], index)"
+                />
+                <NInput
+                  v-else-if="item.type === 1"
+                  :value="item.url"
+                  placeholder="输入URL"
+                  style="width: 180px"
+                  @update:value="val => setCustomFunConfig(roleConfigs[1], index, 'url', val)"
+                />
+                <NCheckbox
+                  :checked="item.foldFlag"
+                  @update:checked="val => setCustomFunConfig(roleConfigs[1], index, 'foldFlag', val)"
+                >
+                  折叠
+                </NCheckbox>
                 <NRadioGroup
                   :value="item.position"
-                  style="display: flex; align-items: center; gap: 4px;"
+                  style="display: flex; align-items: center; gap: 4px"
                   @update:value="val => setCustomPositionConfig(roleConfigs[1], index, val)"
                 >
                   <NRadio value="1">上</NRadio>
@@ -1044,7 +1129,12 @@ initDefaultButtons();
                 <NButton v-if="index === 0" text type="primary" @click="copybtnList(roleConfigs[1])">
                   <template #icon><Icon icon="ant-design:plus-outlined" aria-hidden="true" /></template>
                 </NButton>
-                <NButton v-if="getBtnList(roleConfigs[1]).length > 1" text type="error" @click="removebtnList(roleConfigs[1], index)">
+                <NButton
+                  v-if="getBtnList(roleConfigs[1]).length > 1"
+                  text
+                  type="error"
+                  @click="removebtnList(roleConfigs[1], index)"
+                >
                   <template #icon><Icon icon="ant-design:minus-outlined" aria-hidden="true" /></template>
                 </NButton>
               </div>
@@ -1058,18 +1148,43 @@ initDefaultButtons();
       <!-- ============================================================ -->
       <NCard title="临时经办人按钮配置" class="config-group-card">
         <!-- 待办时 -->
-        <div class="config-item" style="display: flex; align-items: center;">
-          <div class="config-item-label" style="width: 120px; flex-shrink: 0;">待办时：</div>
+        <div class="config-item" style="display: flex; align-items: center">
+          <div class="config-item-label" style="width: 120px; flex-shrink: 0">待办时：</div>
           <div class="config-item-content">
             <div class="btn-row">
-              <div class="btn-item" v-for="(item, index) in getDoList('tempSignUser')" :key="index + 'tpdo'">
-                <NCheckbox :checked="item.value" @update:checked="val => setFunConfig('tempSignUser', 'do', index, 'value', val)" />
-                <NInput v-if="item.editable" :value="getEditingValue('tempSignUser', 'do', index, item.label)" style="width: 80px" @update:value="val => onEditInput('tempSignUser', 'do', index, val)" @blur="commitEditLabel('tempSignUser', 'do', index)" @keyup.enter="cancelEditLabel('tempSignUser', 'do', index)" />
-                <span v-else @click="editButton('tempSignUser', 'do', index)" class="btn-label" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ item.label }}</span>
-                <NCheckbox :checked="item.foldFlag" @update:checked="val => setFunConfig('tempSignUser', 'do', index, 'foldFlag', val)">折叠</NCheckbox>
+              <div v-for="(item, index) in getDoList('tempSignUser')" :key="index + 'tpdo'" class="btn-item">
+                <NCheckbox
+                  :checked="item.value"
+                  @update:checked="val => setFunConfig('tempSignUser', 'do', index, 'value', val)"
+                />
+                <NInput
+                  v-if="item.editable"
+                  :value="getEditingValue('tempSignUser', 'do', index, item.label)"
+                  style="width: 80px"
+                  @update:value="val => onEditInput('tempSignUser', 'do', index, val)"
+                  @blur="commitEditLabel('tempSignUser', 'do', index)"
+                  @keyup.enter="cancelEditLabel('tempSignUser', 'do', index)"
+                />
+                <span
+                  v-else
+                  class="btn-label"
+                  role="button"
+                  tabindex="0"
+                  @click="editButton('tempSignUser', 'do', index)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  {{ item.label }}
+                </span>
+                <NCheckbox
+                  :checked="item.foldFlag"
+                  @update:checked="val => setFunConfig('tempSignUser', 'do', index, 'foldFlag', val)"
+                >
+                  折叠
+                </NCheckbox>
                 <NRadioGroup
                   :value="item.position"
-                  style="display: flex; align-items: center; gap: 4px;"
+                  style="display: flex; align-items: center; gap: 4px"
                   @update:value="val => setPositionConfig('tempSignUser', 'do', index, val)"
                 >
                   <NRadio value="1">上</NRadio>
@@ -1082,17 +1197,42 @@ initDefaultButtons();
 
         <!-- 已办时 -->
         <div class="config-item">
-          <div class="config-item-label" style="width: 120px; flex-shrink: 0;">已办时：</div>
+          <div class="config-item-label" style="width: 120px; flex-shrink: 0">已办时：</div>
           <div class="config-item-content">
             <div class="btn-row">
-              <div class="btn-item" v-for="(item, index) in getDoneList('tempSignUser')" :key="index + 'tpdone'">
-                <NCheckbox :checked="item.value" @update:checked="val => setFunConfig('tempSignUser', 'done', index, 'value', val)" />
-                <NInput v-if="item.editable" :value="getEditingValue('tempSignUser', 'done', index, item.label)" style="width: 80px" @update:value="val => onEditInput('tempSignUser', 'done', index, val)" @blur="commitEditLabel('tempSignUser', 'done', index)" @keyup.enter="cancelEditLabel('tempSignUser', 'done', index)" />
-                <span v-else @click="editButton('tempSignUser', 'done', index)" class="btn-label" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ item.label }}</span>
-                <NCheckbox :checked="item.foldFlag" @update:checked="val => setFunConfig('tempSignUser', 'done', index, 'foldFlag', val)">折叠</NCheckbox>
+              <div v-for="(item, index) in getDoneList('tempSignUser')" :key="index + 'tpdone'" class="btn-item">
+                <NCheckbox
+                  :checked="item.value"
+                  @update:checked="val => setFunConfig('tempSignUser', 'done', index, 'value', val)"
+                />
+                <NInput
+                  v-if="item.editable"
+                  :value="getEditingValue('tempSignUser', 'done', index, item.label)"
+                  style="width: 80px"
+                  @update:value="val => onEditInput('tempSignUser', 'done', index, val)"
+                  @blur="commitEditLabel('tempSignUser', 'done', index)"
+                  @keyup.enter="cancelEditLabel('tempSignUser', 'done', index)"
+                />
+                <span
+                  v-else
+                  class="btn-label"
+                  role="button"
+                  tabindex="0"
+                  @click="editButton('tempSignUser', 'done', index)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  {{ item.label }}
+                </span>
+                <NCheckbox
+                  :checked="item.foldFlag"
+                  @update:checked="val => setFunConfig('tempSignUser', 'done', index, 'foldFlag', val)"
+                >
+                  折叠
+                </NCheckbox>
                 <NRadioGroup
                   :value="item.position"
-                  style="display: flex; align-items: center; gap: 4px;"
+                  style="display: flex; align-items: center; gap: 4px"
                   @update:value="val => setPositionConfig('tempSignUser', 'done', index, val)"
                 >
                   <NRadio value="1">上</NRadio>
@@ -1105,11 +1245,16 @@ initDefaultButtons();
 
         <!-- 操作按钮 -->
         <div class="config-item">
-          <div class="config-item-label" style="width: 120px; flex-shrink: 0;">操作按钮：</div>
+          <div class="config-item-label" style="width: 120px; flex-shrink: 0">操作按钮：</div>
           <div class="config-item-content">
             <div class="btn-row btn-row-single">
-              <div class="btn-item" v-for="(item, index) in getActionList(roleConfigs[2])" :key="item.key">
-                <NInput :value="item.label" style="width: 120px" :placeholder="item.placeholder" @update:value="val => handleActionLabelEdit(roleConfigs[2], index, val)" />
+              <div v-for="(item, index) in getActionList(roleConfigs[2])" :key="item.key" class="btn-item">
+                <NInput
+                  :value="item.label"
+                  style="width: 120px"
+                  :placeholder="item.placeholder"
+                  @update:value="val => handleActionLabelEdit(roleConfigs[2], index, val)"
+                />
               </div>
             </div>
           </div>
@@ -1117,20 +1262,58 @@ initDefaultButtons();
 
         <!-- 自定义按钮 -->
         <div class="config-item">
-          <div class="config-item-label" style="width: 120px; flex-shrink: 0;">自定义按钮：</div>
+          <div class="config-item-label" style="width: 120px; flex-shrink: 0">自定义按钮：</div>
           <div class="config-item-content">
             <div class="custom-btn-list">
-              <div class="custom-btn-row" v-for="(item, index) in getBtnList(roleConfigs[2])" :key="index + 'tpbtn'">
-                <NCheckbox :checked="item.value" @update:checked="val => setCustomFunConfig(roleConfigs[2], index, 'value', val)" />
-                <NInput :value="item.label" style="width: 100px" placeholder="按钮名称" @update:value="val => setCustomFunConfig(roleConfigs[2], index, 'label', val)" />
-                <NSelect :value="item.scene" :options="sceneOptions" style="width: 80px" placeholder="场景" @update:value="val => setCustomFunConfig(roleConfigs[2], index, 'scene', val)" />
-                <NSelect :value="item.type" :options="typeOptions" style="width: 135px" placeholder="类型" @update:value="val => setCustomFunConfig(roleConfigs[2], index, 'type', val)" />
-                <NInput v-if="item.type === 0" :value="item.appName" placeholder="选择应用" style="width: 180px" :readonly="true" @click="getUserApp(roleConfigs[2], index)" />
-                <NInput v-else-if="item.type === 1" :value="item.url" placeholder="输入URL" style="width: 180px" @update:value="val => setCustomFunConfig(roleConfigs[2], index, 'url', val)" />
-                <NCheckbox :checked="item.foldFlag" @update:checked="val => setCustomFunConfig(roleConfigs[2], index, 'foldFlag', val)">折叠</NCheckbox>
+              <div v-for="(item, index) in getBtnList(roleConfigs[2])" :key="index + 'tpbtn'" class="custom-btn-row">
+                <NCheckbox
+                  :checked="item.value"
+                  @update:checked="val => setCustomFunConfig(roleConfigs[2], index, 'value', val)"
+                />
+                <NInput
+                  :value="item.label"
+                  style="width: 100px"
+                  placeholder="按钮名称"
+                  @update:value="val => setCustomFunConfig(roleConfigs[2], index, 'label', val)"
+                />
+                <NSelect
+                  :value="item.scene"
+                  :options="sceneOptions"
+                  style="width: 80px"
+                  placeholder="场景"
+                  @update:value="val => setCustomFunConfig(roleConfigs[2], index, 'scene', val)"
+                />
+                <NSelect
+                  :value="item.type"
+                  :options="typeOptions"
+                  style="width: 135px"
+                  placeholder="类型"
+                  @update:value="val => setCustomFunConfig(roleConfigs[2], index, 'type', val)"
+                />
+                <NInput
+                  v-if="item.type === 0"
+                  :value="item.appName"
+                  placeholder="选择应用"
+                  style="width: 180px"
+                  :readonly="true"
+                  @click="getUserApp(roleConfigs[2], index)"
+                />
+                <NInput
+                  v-else-if="item.type === 1"
+                  :value="item.url"
+                  placeholder="输入URL"
+                  style="width: 180px"
+                  @update:value="val => setCustomFunConfig(roleConfigs[2], index, 'url', val)"
+                />
+                <NCheckbox
+                  :checked="item.foldFlag"
+                  @update:checked="val => setCustomFunConfig(roleConfigs[2], index, 'foldFlag', val)"
+                >
+                  折叠
+                </NCheckbox>
                 <NRadioGroup
                   :value="item.position"
-                  style="display: flex; align-items: center; gap: 4px;"
+                  style="display: flex; align-items: center; gap: 4px"
                   @update:value="val => setCustomPositionConfig(roleConfigs[2], index, val)"
                 >
                   <NRadio value="1">上</NRadio>
@@ -1139,7 +1322,12 @@ initDefaultButtons();
                 <NButton v-if="index === 0" text type="primary" @click="copybtnList(roleConfigs[2])">
                   <template #icon><Icon icon="ant-design:plus-outlined" aria-hidden="true" /></template>
                 </NButton>
-                <NButton v-if="getBtnList(roleConfigs[2]).length > 1" text type="error" @click="removebtnList(roleConfigs[2], index)">
+                <NButton
+                  v-if="getBtnList(roleConfigs[2]).length > 1"
+                  text
+                  type="error"
+                  @click="removebtnList(roleConfigs[2], index)"
+                >
                   <template #icon><Icon icon="ant-design:minus-outlined" aria-hidden="true" /></template>
                 </NButton>
               </div>
@@ -1153,18 +1341,43 @@ initDefaultButtons();
       <!-- ============================================================ -->
       <NCard title="被抄送人按钮配置" class="config-group-card">
         <!-- 待办时 -->
-        <div class="config-item" style="display: flex; align-items: center;">
-          <div class="config-item-label" style="width: 120px; flex-shrink: 0;">待办时：</div>
+        <div class="config-item" style="display: flex; align-items: center">
+          <div class="config-item-label" style="width: 120px; flex-shrink: 0">待办时：</div>
           <div class="config-item-content">
             <div class="btn-row">
-              <div class="btn-item" v-for="(item, index) in getDoList('ccSignUser')" :key="index + 'ccdo'">
-                <NCheckbox :checked="item.value" @update:checked="val => setFunConfig('ccSignUser', 'do', index, 'value', val)" />
-                <NInput v-if="item.editable" :value="getEditingValue('ccSignUser', 'do', index, item.label)" style="width: 80px" @update:value="val => onEditInput('ccSignUser', 'do', index, val)" @blur="commitEditLabel('ccSignUser', 'do', index)" @keyup.enter="cancelEditLabel('ccSignUser', 'do', index)" />
-                <span v-else @click="editButton('ccSignUser', 'do', index)" class="btn-label" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ item.label }}</span>
-                <NCheckbox :checked="item.foldFlag" @update:checked="val => setFunConfig('ccSignUser', 'do', index, 'foldFlag', val)">折叠</NCheckbox>
+              <div v-for="(item, index) in getDoList('ccSignUser')" :key="index + 'ccdo'" class="btn-item">
+                <NCheckbox
+                  :checked="item.value"
+                  @update:checked="val => setFunConfig('ccSignUser', 'do', index, 'value', val)"
+                />
+                <NInput
+                  v-if="item.editable"
+                  :value="getEditingValue('ccSignUser', 'do', index, item.label)"
+                  style="width: 80px"
+                  @update:value="val => onEditInput('ccSignUser', 'do', index, val)"
+                  @blur="commitEditLabel('ccSignUser', 'do', index)"
+                  @keyup.enter="cancelEditLabel('ccSignUser', 'do', index)"
+                />
+                <span
+                  v-else
+                  class="btn-label"
+                  role="button"
+                  tabindex="0"
+                  @click="editButton('ccSignUser', 'do', index)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  {{ item.label }}
+                </span>
+                <NCheckbox
+                  :checked="item.foldFlag"
+                  @update:checked="val => setFunConfig('ccSignUser', 'do', index, 'foldFlag', val)"
+                >
+                  折叠
+                </NCheckbox>
                 <NRadioGroup
                   :value="item.position"
-                  style="display: flex; align-items: center; gap: 4px;"
+                  style="display: flex; align-items: center; gap: 4px"
                   @update:value="val => setPositionConfig('ccSignUser', 'do', index, val)"
                 >
                   <NRadio value="1">上</NRadio>
@@ -1177,17 +1390,42 @@ initDefaultButtons();
 
         <!-- 已办时 -->
         <div class="config-item">
-          <div class="config-item-label" style="width: 120px; flex-shrink: 0;">已办时：</div>
+          <div class="config-item-label" style="width: 120px; flex-shrink: 0">已办时：</div>
           <div class="config-item-content">
             <div class="btn-row">
-              <div class="btn-item" v-for="(item, index) in getDoneList('ccSignUser')" :key="index + 'ccdone'">
-                <NCheckbox :checked="item.value" @update:checked="val => setFunConfig('ccSignUser', 'done', index, 'value', val)" />
-                <NInput v-if="item.editable" :value="getEditingValue('ccSignUser', 'done', index, item.label)" style="width: 80px" @update:value="val => onEditInput('ccSignUser', 'done', index, val)" @blur="commitEditLabel('ccSignUser', 'done', index)" @keyup.enter="cancelEditLabel('ccSignUser', 'done', index)" />
-                <span v-else @click="editButton('ccSignUser', 'done', index)" class="btn-label" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ item.label }}</span>
-                <NCheckbox :checked="item.foldFlag" @update:checked="val => setFunConfig('ccSignUser', 'done', index, 'foldFlag', val)">折叠</NCheckbox>
+              <div v-for="(item, index) in getDoneList('ccSignUser')" :key="index + 'ccdone'" class="btn-item">
+                <NCheckbox
+                  :checked="item.value"
+                  @update:checked="val => setFunConfig('ccSignUser', 'done', index, 'value', val)"
+                />
+                <NInput
+                  v-if="item.editable"
+                  :value="getEditingValue('ccSignUser', 'done', index, item.label)"
+                  style="width: 80px"
+                  @update:value="val => onEditInput('ccSignUser', 'done', index, val)"
+                  @blur="commitEditLabel('ccSignUser', 'done', index)"
+                  @keyup.enter="cancelEditLabel('ccSignUser', 'done', index)"
+                />
+                <span
+                  v-else
+                  class="btn-label"
+                  role="button"
+                  tabindex="0"
+                  @click="editButton('ccSignUser', 'done', index)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  {{ item.label }}
+                </span>
+                <NCheckbox
+                  :checked="item.foldFlag"
+                  @update:checked="val => setFunConfig('ccSignUser', 'done', index, 'foldFlag', val)"
+                >
+                  折叠
+                </NCheckbox>
                 <NRadioGroup
                   :value="item.position"
-                  style="display: flex; align-items: center; gap: 4px;"
+                  style="display: flex; align-items: center; gap: 4px"
                   @update:value="val => setPositionConfig('ccSignUser', 'done', index, val)"
                 >
                   <NRadio value="1">上</NRadio>
@@ -1200,11 +1438,16 @@ initDefaultButtons();
 
         <!-- 操作按钮 -->
         <div class="config-item">
-          <div class="config-item-label" style="width: 120px; flex-shrink: 0;">操作按钮：</div>
+          <div class="config-item-label" style="width: 120px; flex-shrink: 0">操作按钮：</div>
           <div class="config-item-content">
             <div class="btn-row btn-row-single">
-              <div class="btn-item" v-for="(item, index) in getActionList(roleConfigs[3])" :key="item.key">
-                <NInput :value="item.label" style="width: 120px" :placeholder="item.placeholder" @update:value="val => handleActionLabelEdit(roleConfigs[3], index, val)" />
+              <div v-for="(item, index) in getActionList(roleConfigs[3])" :key="item.key" class="btn-item">
+                <NInput
+                  :value="item.label"
+                  style="width: 120px"
+                  :placeholder="item.placeholder"
+                  @update:value="val => handleActionLabelEdit(roleConfigs[3], index, val)"
+                />
               </div>
             </div>
           </div>
@@ -1212,20 +1455,58 @@ initDefaultButtons();
 
         <!-- 自定义按钮 -->
         <div class="config-item">
-          <div class="config-item-label" style="width: 120px; flex-shrink: 0;">自定义按钮：</div>
+          <div class="config-item-label" style="width: 120px; flex-shrink: 0">自定义按钮：</div>
           <div class="config-item-content">
             <div class="custom-btn-list">
-              <div class="custom-btn-row" v-for="(item, index) in getBtnList(roleConfigs[3])" :key="index + 'ccbtn'">
-                <NCheckbox :checked="item.value" @update:checked="val => setCustomFunConfig(roleConfigs[3], index, 'value', val)" />
-                <NInput :value="item.label" style="width: 100px" placeholder="按钮名称" @update:value="val => setCustomFunConfig(roleConfigs[3], index, 'label', val)" />
-                <NSelect :value="item.scene" :options="sceneOptions" style="width: 80px" placeholder="场景" @update:value="val => setCustomFunConfig(roleConfigs[3], index, 'scene', val)" />
-                <NSelect :value="item.type" :options="typeOptions" style="width: 135px" placeholder="类型" @update:value="val => setCustomFunConfig(roleConfigs[3], index, 'type', val)" />
-                <NInput v-if="item.type === 0" :value="item.appName" placeholder="选择应用" style="width: 180px" :readonly="true" @click="getUserApp(roleConfigs[3], index)" />
-                <NInput v-else-if="item.type === 1" :value="item.url" placeholder="输入URL" style="width: 180px" @update:value="val => setCustomFunConfig(roleConfigs[3], index, 'url', val)" />
-                <NCheckbox :checked="item.foldFlag" @update:checked="val => setCustomFunConfig(roleConfigs[3], index, 'foldFlag', val)">折叠</NCheckbox>
+              <div v-for="(item, index) in getBtnList(roleConfigs[3])" :key="index + 'ccbtn'" class="custom-btn-row">
+                <NCheckbox
+                  :checked="item.value"
+                  @update:checked="val => setCustomFunConfig(roleConfigs[3], index, 'value', val)"
+                />
+                <NInput
+                  :value="item.label"
+                  style="width: 100px"
+                  placeholder="按钮名称"
+                  @update:value="val => setCustomFunConfig(roleConfigs[3], index, 'label', val)"
+                />
+                <NSelect
+                  :value="item.scene"
+                  :options="sceneOptions"
+                  style="width: 80px"
+                  placeholder="场景"
+                  @update:value="val => setCustomFunConfig(roleConfigs[3], index, 'scene', val)"
+                />
+                <NSelect
+                  :value="item.type"
+                  :options="typeOptions"
+                  style="width: 135px"
+                  placeholder="类型"
+                  @update:value="val => setCustomFunConfig(roleConfigs[3], index, 'type', val)"
+                />
+                <NInput
+                  v-if="item.type === 0"
+                  :value="item.appName"
+                  placeholder="选择应用"
+                  style="width: 180px"
+                  :readonly="true"
+                  @click="getUserApp(roleConfigs[3], index)"
+                />
+                <NInput
+                  v-else-if="item.type === 1"
+                  :value="item.url"
+                  placeholder="输入URL"
+                  style="width: 180px"
+                  @update:value="val => setCustomFunConfig(roleConfigs[3], index, 'url', val)"
+                />
+                <NCheckbox
+                  :checked="item.foldFlag"
+                  @update:checked="val => setCustomFunConfig(roleConfigs[3], index, 'foldFlag', val)"
+                >
+                  折叠
+                </NCheckbox>
                 <NRadioGroup
                   :value="item.position"
-                  style="display: flex; align-items: center; gap: 4px;"
+                  style="display: flex; align-items: center; gap: 4px"
                   @update:value="val => setCustomPositionConfig(roleConfigs[3], index, val)"
                 >
                   <NRadio value="1">上</NRadio>
@@ -1234,7 +1515,12 @@ initDefaultButtons();
                 <NButton v-if="index === 0" text type="primary" @click="copybtnList(roleConfigs[3])">
                   <template #icon><Icon icon="ant-design:plus-outlined" aria-hidden="true" /></template>
                 </NButton>
-                <NButton v-if="getBtnList(roleConfigs[3]).length > 1" text type="error" @click="removebtnList(roleConfigs[3], index)">
+                <NButton
+                  v-if="getBtnList(roleConfigs[3]).length > 1"
+                  text
+                  type="error"
+                  @click="removebtnList(roleConfigs[3], index)"
+                >
                   <template #icon><Icon icon="ant-design:minus-outlined" aria-hidden="true" /></template>
                 </NButton>
               </div>
@@ -1248,18 +1534,43 @@ initDefaultButtons();
       <!-- ============================================================ -->
       <NCard title="指定人员按钮配置" class="config-group-card">
         <!-- 待办时 -->
-        <div class="config-item" style="display: flex; align-items: center;">
-          <div class="config-item-label" style="width: 120px; flex-shrink: 0;">待办时：</div>
+        <div class="config-item" style="display: flex; align-items: center">
+          <div class="config-item-label" style="width: 120px; flex-shrink: 0">待办时：</div>
           <div class="config-item-content">
             <div class="btn-row">
-              <div class="btn-item" v-for="(item, index) in getDoList('assignUser')" :key="index + 'asdo'">
-                <NCheckbox :checked="item.value" @update:checked="val => setFunConfig('assignUser', 'do', index, 'value', val)" />
-                <NInput v-if="item.editable" :value="getEditingValue('assignUser', 'do', index, item.label)" style="width: 80px" @update:value="val => onEditInput('assignUser', 'do', index, val)" @blur="commitEditLabel('assignUser', 'do', index)" @keyup.enter="cancelEditLabel('assignUser', 'do', index)" />
-                <span v-else @click="editButton('assignUser', 'do', index)" class="btn-label" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ item.label }}</span>
-                <NCheckbox :checked="item.foldFlag" @update:checked="val => setFunConfig('assignUser', 'do', index, 'foldFlag', val)">折叠</NCheckbox>
+              <div v-for="(item, index) in getDoList('assignUser')" :key="index + 'asdo'" class="btn-item">
+                <NCheckbox
+                  :checked="item.value"
+                  @update:checked="val => setFunConfig('assignUser', 'do', index, 'value', val)"
+                />
+                <NInput
+                  v-if="item.editable"
+                  :value="getEditingValue('assignUser', 'do', index, item.label)"
+                  style="width: 80px"
+                  @update:value="val => onEditInput('assignUser', 'do', index, val)"
+                  @blur="commitEditLabel('assignUser', 'do', index)"
+                  @keyup.enter="cancelEditLabel('assignUser', 'do', index)"
+                />
+                <span
+                  v-else
+                  class="btn-label"
+                  role="button"
+                  tabindex="0"
+                  @click="editButton('assignUser', 'do', index)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  {{ item.label }}
+                </span>
+                <NCheckbox
+                  :checked="item.foldFlag"
+                  @update:checked="val => setFunConfig('assignUser', 'do', index, 'foldFlag', val)"
+                >
+                  折叠
+                </NCheckbox>
                 <NRadioGroup
                   :value="item.position"
-                  style="display: flex; align-items: center; gap: 4px;"
+                  style="display: flex; align-items: center; gap: 4px"
                   @update:value="val => setPositionConfig('assignUser', 'do', index, val)"
                 >
                   <NRadio value="1">上</NRadio>
@@ -1272,17 +1583,42 @@ initDefaultButtons();
 
         <!-- 已办时 -->
         <div class="config-item">
-          <div class="config-item-label" style="width: 120px; flex-shrink: 0;">已办时：</div>
+          <div class="config-item-label" style="width: 120px; flex-shrink: 0">已办时：</div>
           <div class="config-item-content">
             <div class="btn-row">
-              <div class="btn-item" v-for="(item, index) in getDoneList('assignUser')" :key="index + 'asdone'">
-                <NCheckbox :checked="item.value" @update:checked="val => setFunConfig('assignUser', 'done', index, 'value', val)" />
-                <NInput v-if="item.editable" :value="getEditingValue('assignUser', 'done', index, item.label)" style="width: 80px" @update:value="val => onEditInput('assignUser', 'done', index, val)" @blur="commitEditLabel('assignUser', 'done', index)" @keyup.enter="cancelEditLabel('assignUser', 'done', index)" />
-                <span v-else @click="editButton('assignUser', 'done', index)" class="btn-label" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ item.label }}</span>
-                <NCheckbox :checked="item.foldFlag" @update:checked="val => setFunConfig('assignUser', 'done', index, 'foldFlag', val)">折叠</NCheckbox>
+              <div v-for="(item, index) in getDoneList('assignUser')" :key="index + 'asdone'" class="btn-item">
+                <NCheckbox
+                  :checked="item.value"
+                  @update:checked="val => setFunConfig('assignUser', 'done', index, 'value', val)"
+                />
+                <NInput
+                  v-if="item.editable"
+                  :value="getEditingValue('assignUser', 'done', index, item.label)"
+                  style="width: 80px"
+                  @update:value="val => onEditInput('assignUser', 'done', index, val)"
+                  @blur="commitEditLabel('assignUser', 'done', index)"
+                  @keyup.enter="cancelEditLabel('assignUser', 'done', index)"
+                />
+                <span
+                  v-else
+                  class="btn-label"
+                  role="button"
+                  tabindex="0"
+                  @click="editButton('assignUser', 'done', index)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  {{ item.label }}
+                </span>
+                <NCheckbox
+                  :checked="item.foldFlag"
+                  @update:checked="val => setFunConfig('assignUser', 'done', index, 'foldFlag', val)"
+                >
+                  折叠
+                </NCheckbox>
                 <NRadioGroup
                   :value="item.position"
-                  style="display: flex; align-items: center; gap: 4px;"
+                  style="display: flex; align-items: center; gap: 4px"
                   @update:value="val => setPositionConfig('assignUser', 'done', index, val)"
                 >
                   <NRadio value="1">上</NRadio>
@@ -1295,11 +1631,16 @@ initDefaultButtons();
 
         <!-- 操作按钮 -->
         <div class="config-item">
-          <div class="config-item-label" style="width: 120px; flex-shrink: 0;">操作按钮：</div>
+          <div class="config-item-label" style="width: 120px; flex-shrink: 0">操作按钮：</div>
           <div class="config-item-content">
             <div class="btn-row btn-row-single">
-              <div class="btn-item" v-for="(item, index) in getActionList(roleConfigs[4])" :key="item.key">
-                <NInput :value="item.label" style="width: 120px" :placeholder="item.placeholder" @update:value="val => handleActionLabelEdit(roleConfigs[4], index, val)" />
+              <div v-for="(item, index) in getActionList(roleConfigs[4])" :key="item.key" class="btn-item">
+                <NInput
+                  :value="item.label"
+                  style="width: 120px"
+                  :placeholder="item.placeholder"
+                  @update:value="val => handleActionLabelEdit(roleConfigs[4], index, val)"
+                />
               </div>
             </div>
           </div>
@@ -1307,20 +1648,58 @@ initDefaultButtons();
 
         <!-- 自定义按钮 -->
         <div class="config-item">
-          <div class="config-item-label" style="width: 120px; flex-shrink: 0;">自定义按钮：</div>
+          <div class="config-item-label" style="width: 120px; flex-shrink: 0">自定义按钮：</div>
           <div class="config-item-content">
             <div class="custom-btn-list">
-              <div class="custom-btn-row" v-for="(item, index) in getBtnList(roleConfigs[4])" :key="index + 'asbtn'">
-                <NCheckbox :checked="item.value" @update:checked="val => setCustomFunConfig(roleConfigs[4], index, 'value', val)" />
-                <NInput :value="item.label" style="width: 100px" placeholder="按钮名称" @update:value="val => setCustomFunConfig(roleConfigs[4], index, 'label', val)" />
-                <NSelect :value="item.scene" :options="sceneOptions" style="width: 80px" placeholder="场景" @update:value="val => setCustomFunConfig(roleConfigs[4], index, 'scene', val)" />
-                <NSelect :value="item.type" :options="typeOptions" style="width: 135px" placeholder="类型" @update:value="val => setCustomFunConfig(roleConfigs[4], index, 'type', val)" />
-                <NInput v-if="item.type === 0" :value="item.appName" placeholder="选择应用" style="width: 180px" :readonly="true" @click="getUserApp(roleConfigs[4], index)" />
-                <NInput v-else-if="item.type === 1" :value="item.url" placeholder="输入URL" style="width: 180px" @update:value="val => setCustomFunConfig(roleConfigs[4], index, 'url', val)" />
-                <NCheckbox :checked="item.foldFlag" @update:checked="val => setCustomFunConfig(roleConfigs[4], index, 'foldFlag', val)">折叠</NCheckbox>
+              <div v-for="(item, index) in getBtnList(roleConfigs[4])" :key="index + 'asbtn'" class="custom-btn-row">
+                <NCheckbox
+                  :checked="item.value"
+                  @update:checked="val => setCustomFunConfig(roleConfigs[4], index, 'value', val)"
+                />
+                <NInput
+                  :value="item.label"
+                  style="width: 100px"
+                  placeholder="按钮名称"
+                  @update:value="val => setCustomFunConfig(roleConfigs[4], index, 'label', val)"
+                />
+                <NSelect
+                  :value="item.scene"
+                  :options="sceneOptions"
+                  style="width: 80px"
+                  placeholder="场景"
+                  @update:value="val => setCustomFunConfig(roleConfigs[4], index, 'scene', val)"
+                />
+                <NSelect
+                  :value="item.type"
+                  :options="typeOptions"
+                  style="width: 135px"
+                  placeholder="类型"
+                  @update:value="val => setCustomFunConfig(roleConfigs[4], index, 'type', val)"
+                />
+                <NInput
+                  v-if="item.type === 0"
+                  :value="item.appName"
+                  placeholder="选择应用"
+                  style="width: 180px"
+                  :readonly="true"
+                  @click="getUserApp(roleConfigs[4], index)"
+                />
+                <NInput
+                  v-else-if="item.type === 1"
+                  :value="item.url"
+                  placeholder="输入URL"
+                  style="width: 180px"
+                  @update:value="val => setCustomFunConfig(roleConfigs[4], index, 'url', val)"
+                />
+                <NCheckbox
+                  :checked="item.foldFlag"
+                  @update:checked="val => setCustomFunConfig(roleConfigs[4], index, 'foldFlag', val)"
+                >
+                  折叠
+                </NCheckbox>
                 <NRadioGroup
                   :value="item.position"
-                  style="display: flex; align-items: center; gap: 4px;"
+                  style="display: flex; align-items: center; gap: 4px"
                   @update:value="val => setCustomPositionConfig(roleConfigs[4], index, val)"
                 >
                   <NRadio value="1">上</NRadio>
@@ -1329,7 +1708,12 @@ initDefaultButtons();
                 <NButton v-if="index === 0" text type="primary" @click="copybtnList(roleConfigs[4])">
                   <template #icon><Icon icon="ant-design:plus-outlined" aria-hidden="true" /></template>
                 </NButton>
-                <NButton v-if="getBtnList(roleConfigs[4]).length > 1" text type="error" @click="removebtnList(roleConfigs[4], index)">
+                <NButton
+                  v-if="getBtnList(roleConfigs[4]).length > 1"
+                  text
+                  type="error"
+                  @click="removebtnList(roleConfigs[4], index)"
+                >
                   <template #icon><Icon icon="ant-design:minus-outlined" aria-hidden="true" /></template>
                 </NButton>
               </div>
@@ -1339,7 +1723,7 @@ initDefaultButtons();
 
         <!-- 指定人员 -->
         <div class="config-item">
-          <div class="config-item-label" style="width: 120px; flex-shrink: 0;">指定人员：</div>
+          <div class="config-item-label" style="width: 120px; flex-shrink: 0">指定人员：</div>
           <div class="config-item-content">
             <div class="input-group">
               <NInput
@@ -1351,29 +1735,25 @@ initDefaultButtons();
               >
                 <template #prefix><Icon icon="ant-design:user-outlined" aria-hidden="true" /></template>
                 <template #suffix>
-                  <Icon icon="ant-design:plus-circle-outlined" @click="setFunConfigAssignUser" aria-hidden="true" />
+                  <Icon icon="ant-design:plus-circle-outlined" aria-hidden="true" @click="setFunConfigAssignUser" />
                 </template>
               </NInput>
             </div>
           </div>
         </div>
       </NCard>
-
     </NSpin>
 
     <!-- 应用选择器 - 用于自定义按钮选择应用 -->
     <AppSelector
       ref="appSelectorRef"
       :visible="appSelectorVisible"
-      @update:visible="(val: boolean) => appSelectorVisible = val"
+      @update:visible="(val: boolean) => (appSelectorVisible = val)"
       @confirm="handleAppConfirm"
     />
 
     <!-- 人员选择器 - 用于指定人员 -->
-    <UserSelector
-      ref="userSelectorRef"
-      @confirm="handleUserConfirm"
-    />
+    <UserSelector ref="userSelectorRef" @confirm="handleUserConfirm" />
   </div>
 </template>
 

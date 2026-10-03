@@ -1,19 +1,7 @@
-﻿/**
- * PptViewer - PPT幻灯片预览组件
- */
+/** * PptViewer - PPT幻灯片预览组件 */
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue';
-import { NButton, NSpin, NEmpty, NScrollbar, NTooltip, useMessage } from 'naive-ui';
-
-
-defineOptions({ name: 'PptViewer' });
-
-interface Props {
-  url?: string;
-  data?: ArrayBuffer;
-  fileName?: string;
-  showDownload?: boolean;
-}
+import { onMounted, ref, watch } from 'vue';
+import { NButton, NEmpty, NScrollbar, NSpin, NTooltip, useMessage } from 'naive-ui';
 
 const props = withDefaults(defineProps<Props>(), {
   url: '',
@@ -25,6 +13,15 @@ const emit = defineEmits<{
   (e: 'load', slideCount: number): void;
   (e: 'error', error: Error): void;
 }>();
+
+defineOptions({ name: 'PptViewer' });
+
+interface Props {
+  url?: string;
+  data?: ArrayBuffer;
+  fileName?: string;
+  showDownload?: boolean;
+}
 
 const message = useMessage();
 
@@ -134,14 +131,26 @@ onMounted(() => {
     <div class="viewer-toolbar">
       <div class="toolbar-left">
         <span class="toolbar-title">PowerPoint 幻灯片</span>
-        <div class="slide-nav" v-if="slideCount > 0">
-          <NButton size="small" quaternary :disabled="currentSlide <= 1" @click="prevSlide" :aria-label="$t('common.ariaLabel.back')">
+        <div v-if="slideCount > 0" class="slide-nav">
+          <NButton
+            size="small"
+            quaternary
+            :disabled="currentSlide <= 1"
+            :aria-label="$t('common.ariaLabel.back')"
+            @click="prevSlide"
+          >
             <template #icon>
               <Icon icon="material-symbols:chevron-left" aria-hidden="true" />
             </template>
           </NButton>
           <span class="slide-info">{{ currentSlide }} / {{ slideCount }}</span>
-          <NButton size="small" quaternary :disabled="currentSlide >= slideCount" :aria-label="$t('common.ariaLabel.next')" @click="nextSlide">
+          <NButton
+            size="small"
+            quaternary
+            :disabled="currentSlide >= slideCount"
+            :aria-label="$t('common.ariaLabel.next')"
+            @click="nextSlide"
+          >
             <template #icon>
               <Icon icon="material-symbols:chevron-right" aria-hidden="true" />
             </template>
@@ -151,7 +160,7 @@ onMounted(() => {
       <div class="toolbar-right">
         <NTooltip :delay="300">
           <template #trigger>
-            <NButton size="small" quaternary @click="printDocument" :aria-label="$t('common.ariaLabel.print')">
+            <NButton size="small" quaternary :aria-label="$t('common.ariaLabel.print')" @click="printDocument">
               <template #icon>
                 <Icon icon="material-symbols:print" aria-hidden="true" />
               </template>
@@ -161,7 +170,7 @@ onMounted(() => {
         </NTooltip>
         <NTooltip v-if="showDownload" :delay="300">
           <template #trigger>
-            <NButton size="small" quaternary @click="downloadPpt" :aria-label="$t('common.ariaLabel.download')">
+            <NButton size="small" quaternary :aria-label="$t('common.ariaLabel.download')" @click="downloadPpt">
               <template #icon>
                 <Icon icon="material-symbols:download" aria-hidden="true" />
               </template>
@@ -192,11 +201,7 @@ onMounted(() => {
           style="margin-top: 100px"
         />
 
-        <NEmpty
-          v-if="!loading && errorMessage"
-          description="PPT 文件加载失败"
-          style="margin-top: 100px"
-        >
+        <NEmpty v-if="!loading && errorMessage" description="PPT 文件加载失败" style="margin-top: 100px">
           <template #extra>
             <NButton size="small" @click="loadPpt">重新加载</NButton>
           </template>

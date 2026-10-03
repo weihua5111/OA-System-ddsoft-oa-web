@@ -3,14 +3,14 @@
  * 首页快捷应用入口
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const mockAppList = [
   { id: 1, name: '审批流程', icon: 'ant-design:audit-outlined', color: '#1890ff', path: '/workflow/task' },
   { id: 2, name: '任务管理', icon: 'ant-design:task-outlined', color: '#52c41a', path: '/task/taskList' },
   { id: 3, name: '会议预约', icon: 'ant-design:schedule-outlined', color: '#faad14', path: '/meeting/meetingList' },
   { id: 4, name: '考勤打卡', icon: 'ant-design:clock-circle-outlined', color: '#f5222d', path: '/attendance/checkIn' },
-  { id: 5, name: '文件管理', icon: 'ant-design:folder-outlined', color: '#722ed1', path: '/file/fileList' },
+  { id: 5, name: '文件管理', icon: 'ant-design:folder-outlined', color: '#722ed1', path: '/file/fileList' }
 ];
 
 describe('快捷应用 - 数据展示', () => {

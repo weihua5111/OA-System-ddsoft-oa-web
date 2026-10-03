@@ -2,8 +2,8 @@
  * 门户首页面板测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock naive-ui 组件
 vi.mock('naive-ui', () => ({
@@ -187,13 +187,9 @@ describe('门户首页 - 用户交互测试', () => {
   });
 
   it('应正确添加面板', () => {
-    const panels = ref<any[]>([
-      { instanceId: '1', panelCode: 'checking_in' }
-    ]);
+    const panels = ref<any[]>([{ instanceId: '1', panelCode: 'checking_in' }]);
 
-    const newPanels = [
-      { panelCode: 'weather', panelName: '天气', id: 2 }
-    ];
+    const newPanels = [{ panelCode: 'weather', panelName: '天气', id: 2 }];
 
     const handleAddPanels = (selectedPanels: any[]) => {
       const addedPanels = selectedPanels.map((panel, index) => ({
@@ -267,8 +263,8 @@ describe('门户首页 - 面板配置测试', () => {
       quick_entry: 'PanelQuickEntry'
     };
 
-    expect(panelComponents['checking_in']).toBe('PanelCheckingIn');
-    expect(panelComponents['weather']).toBe('PanelWeather');
+    expect(panelComponents.checking_in).toBe('PanelCheckingIn');
+    expect(panelComponents.weather).toBe('PanelWeather');
     expect(Object.keys(panelComponents)).toHaveLength(7);
   });
 

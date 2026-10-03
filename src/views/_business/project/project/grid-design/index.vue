@@ -2,30 +2,45 @@
 /**
  * 网格设计器主页面
  * GridDesign 模块入口
- * 
+ *
  * 功能说明：
  * 1. 网格布局设计
  * 2. 组件拖拽和调整大小
  * 3. 布局保存和加载
  * 4. 预览模式
  */
-import { ref, reactive, computed, onMounted, watch } from 'vue';
+import { computed, h, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NCard, NButton, NSpace, NIcon, NInput, NSelect, NModal, NSpin, useMessage, useDialog, NTag, NDropdown, useLoadingBar } from 'naive-ui';
-
+import {
+  NButton,
+  NCard,
+  NDropdown,
+  NIcon,
+  NInput,
+  NModal,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  useDialog,
+  useLoadingBar,
+  useMessage
+} from 'naive-ui';
 import { AddGridModal, GridDesignBody } from './components';
 import {
-  fetchGridPanelData,
-  saveGridLayout,
-  fetchPanelList,
-  deserializeLayout,
-  serializeLayout,
   copyGridLayout,
   deleteGridPanel,
-  renameGridPanel
+  deserializeLayout,
+  fetchGridPanelData,
+  fetchPanelList,
+  renameGridPanel,
+  saveGridLayout,
+  serializeLayout
 } from './api';
-import type { GridItemConfig, GridComponentOption, PanelSaveRequest } from './types';
+import type { GridComponentOption, GridItemConfig, PanelSaveRequest } from './types';
+</script>
 
+<script lang="tsx">
 const route = useRoute();
 const router = useRouter();
 const message = useMessage();
@@ -63,7 +78,7 @@ const components: GridComponentOption[] = [
   // 原有组件
   { label: '首页面板', value: 'HomePanel', group: '原有组件', description: '数据概览面板', defaultW: 6, defaultH: 4 },
   { label: '任务面板', value: 'TaskPanel', group: '原有组件', description: '任务列表展示', defaultW: 4, defaultH: 5 },
-  { label: '项目面板', value: 'ProjectPanel', group: '原有组件', description: '项目卡片列表', defaultW: 4, defaultH: 5 },
+  { label: '项目面板', value: 'ProjectPanel', group: '原有组件', description: '项目卡片列表', defaultW: 4, defaultH: 5 }
   // 可以继续添加更多组件映射
 ];
 
@@ -113,10 +128,10 @@ function handleRedo() {
 /** 添加网格组件 */
 function handleAddGrid(componentName: string) {
   saveToUndoStack();
-  
+
   const component = components.find(c => c.value === componentName);
   const lastItem = layout.value[layout.value.length - 1];
-  
+
   const newItem: GridItemConfig = {
     i: String(Date.now()),
     x: lastItem ? (lastItem.x + lastItem.w) % 12 : 0,
@@ -127,7 +142,7 @@ function handleAddGrid(componentName: string) {
     static: false,
     locked: false
   };
-  
+
   layout.value.push(newItem);
   message.success(`已添加 ${component?.label || componentName}`);
 }
@@ -147,10 +162,10 @@ function handleLayoutUpdate(newLayout: GridItemConfig[]) {
 /** 保存布局 */
 async function handleSave() {
   if (saving.value) return;
-  
+
   saving.value = true;
   loadingBar.start();
-  
+
   try {
     const data: PanelSaveRequest = {
       panelId: panelId.value || undefined,
@@ -158,13 +173,13 @@ async function handleSave() {
       panelData: serializeLayout(layout.value),
       layoutType: 'home'
     };
-    
+
     const res = await saveGridLayout(data);
-    
+
     if (res.code === '0' || res.code === 0) {
       isDirty.value = false;
       message.success('保存成功');
-      
+
       // 如果是新面板，刷新面板列表
       if (!panelId.value && res.data) {
         await loadPanelList();
@@ -197,18 +212,18 @@ async function loadPanelList() {
 async function loadLayout(panelIdToLoad?: string) {
   loading.value = true;
   loadingBar.start();
-  
+
   try {
-    const id = panelIdToLoad || route.query.panelId as string;
+    const id = panelIdToLoad || (route.query.panelId as string);
     let res;
-    
+
     if (id) {
       res = await fetchGridPanelData(id);
       panelId.value = id;
     } else {
       res = await fetchGridPanelData();
     }
-    
+
     if (res.data?.panelData) {
       layout.value = res.data.panelData;
     } else if (res.data?.panelId) {
@@ -216,7 +231,7 @@ async function loadLayout(panelIdToLoad?: string) {
       panelName.value = res.data.panelName || '我的工作台';
       layout.value = deserializeLayout(res.data.panelData as unknown as string);
     }
-    
+
     // 保存初始状态
     saveToUndoStack();
     undoStack.value = [];
@@ -248,11 +263,7 @@ function createNewPanel() {
     title: '新建面板',
     content: () => (
       <div style={{ padding: '16px' }}>
-        <NInput
-          v-model:value={panelName.value}
-          placeholder="请输入面板名称"
-          style={{ marginBottom: '8px' }}
-        />
+        <NInput v-model:value={panelName.value} placeholder="请输入面板名称" style={{ marginBottom: '8px' }} />
       </div>
     ),
     positiveText: '创建',
@@ -274,7 +285,7 @@ function confirmDeletePanel() {
     message.warning('请先选择要删除的面板');
     return;
   }
-  
+
   dialog.warning({
     title: '删除面板',
     content: '确定要删除当前面板吗？此操作不可恢复。',
@@ -300,7 +311,7 @@ async function handleCopyPanel() {
     message.warning('请先保存当前面板');
     return;
   }
-  
+
   dialog.info({
     title: '复制面板',
     content: '将创建一个与当前面板配置相同的副本',
@@ -348,25 +359,29 @@ function selectPanel(panelItem: { panelId: string; panelName: string }) {
 
 /** 初始化 */
 onMounted(async () => {
-  await Promise.all([
-    loadPanelList(),
-    loadLayout()
-  ]);
+  await Promise.all([loadPanelList(), loadLayout()]);
 });
 
 /** 监听布局变化 */
-watch(layout, () => {
-  if (undoStack.value.length > 0) {
-    isDirty.value = true;
-  }
-}, { deep: true });
+watch(
+  layout,
+  () => {
+    if (undoStack.value.length > 0) {
+      isDirty.value = true;
+    }
+  },
+  { deep: true }
+);
 
 /** 路由变化 */
-watch(() => route.query, (query) => {
-  if (query.panelId) {
-    loadLayout(query.panelId as string);
+watch(
+  () => route.query,
+  query => {
+    if (query.panelId) {
+      loadLayout(query.panelId as string);
+    }
   }
-});
+);
 </script>
 
 <template>
@@ -383,15 +398,16 @@ watch(() => route.query, (query) => {
             placeholder="选择面板"
             size="small"
             clearable
-            style="width: 160px;"
-            @update:value="(val) => selectPanel({ panelId: val, panelName: val ? panelList.find(p => p.panelId === val)?.panelName || '' : '' })"
+            style="width: 160px"
+            @update:value="
+              val =>
+                selectPanel({
+                  panelId: val,
+                  panelName: val ? panelList.find(p => p.panelId === val)?.panelName || '' : ''
+                })
+            "
           />
-          <NInput
-            v-model:value="panelName"
-            placeholder="面板名称"
-            size="small"
-            style="width: 140px;"
-          />
+          <NInput v-model:value="panelName" placeholder="面板名称" size="small" style="width: 140px" />
           <NTag v-if="isDirty" type="warning" size="small">未保存</NTag>
         </div>
 
@@ -410,11 +426,7 @@ watch(() => route.query, (query) => {
               </template>
               添加组件
             </NButton>
-            <NButton 
-              size="small" 
-              :loading="saving"
-              @click="handleSave"
-            >
+            <NButton size="small" :loading="saving" @click="handleSave">
               <template #icon>
                 <NIcon :component="SaveOutline" aria-hidden="true" />
               </template>
@@ -432,29 +444,20 @@ watch(() => route.query, (query) => {
         <!-- 右侧：其他操作 -->
         <div class="toolbar-right">
           <NSpace>
-            <NButton 
-              size="small" 
-              quaternary
-              :disabled="!canUndo"
-              @click="handleUndo"
-            >
-              撤销
-            </NButton>
-            <NButton 
-              size="small" 
-              quaternary
-              :disabled="!canRedo"
-              @click="handleRedo"
-            >
-              重做
-            </NButton>
+            <NButton size="small" quaternary :disabled="!canUndo" @click="handleUndo">撤销</NButton>
+            <NButton size="small" quaternary :disabled="!canRedo" @click="handleRedo">重做</NButton>
             <NDropdown
               :options="[
                 { label: '复制面板', key: 'copy', icon: () => h(NIcon, null, { component: CopyOutline }) },
                 { type: 'divider', key: 'd1' },
                 { label: '删除面板', key: 'delete', icon: () => h(NIcon, null, { component: TrashOutline }) }
               ]"
-              @select="(key) => { if (key === 'copy') handleCopyPanel(); if (key === 'delete') confirmDeletePanel(); }"
+              @select="
+                key => {
+                  if (key === 'copy') handleCopyPanel();
+                  if (key === 'delete') confirmDeletePanel();
+                }
+              "
             >
               <NButton size="small" quaternary>
                 更多
@@ -494,17 +497,9 @@ watch(() => route.query, (query) => {
     </div>
 
     <!-- 添加组件弹窗 -->
-    <AddGridModal
-      v-model:visible="addGridModalVisible"
-      :components="components"
-      @add-grid="handleAddGrid"
-    />
+    <AddGridModal v-model:visible="addGridModalVisible" :components="components" @add-grid="handleAddGrid" />
   </div>
 </template>
-
-<script lang="tsx">
-import { h } from 'vue';
-</script>
 
 <style scoped>
 .grid-design-page {

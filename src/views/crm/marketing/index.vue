@@ -5,17 +5,38 @@
  * @date 2026-04-22
  */
 import { defineOptions } from 'vue';
-import { ref, computed, h } from 'vue';
+import { computed, h, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGrid,
+  NGridItem,
+  NInput,
+  NModal,
+  NProgress,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NTabPane,
+  NTabs,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import { NCard, NButton, NDataTable, NTag, NSpace, NInput, NSelect, NDrawer, NDrawerContent, NProgress, NGrid, NGridItem, NDatePicker, NEmpty, NScrollbar, useMessage, useDialog, NModal, NForm, NFormItem, NTabs, NTabPane } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CrmMarketing' });
 
@@ -28,9 +49,9 @@ const drawerWidth = computed(() => {
 });
 
 // 计算属性/函数 - 替换模板中的toFixed方法调用
-const formatPercent = (value: number) => value.toFixed(1) + '%';
-const calcBudgetPercent = (spent: number, budget: number) => ((spent / budget) * 100).toFixed(1) + '%';
-const calcReachRate = (sent: number, target: number) => target > 0 ? ((sent / target) * 100).toFixed(1) : '0';
+const formatPercent = (value: number) => `${value.toFixed(1)}%`;
+const calcBudgetPercent = (spent: number, budget: number) => `${((spent / budget) * 100).toFixed(1)}%`;
+const calcReachRate = (sent: number, target: number) => (target > 0 ? ((sent / target) * 100).toFixed(1) : '0');
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -478,7 +499,7 @@ const columns: DataTableColumns<Campaign> = [
     key: 'targetCustomers',
     width: 100,
     render(row) {
-      return row.targetCustomers.toLocaleString(getLocale()) + ' 人';
+      return `${row.targetCustomers.toLocaleString(getLocale())} 人`;
     }
   },
   {
@@ -486,7 +507,7 @@ const columns: DataTableColumns<Campaign> = [
     key: 'sentCount',
     width: 100,
     render(row) {
-      return row.sentCount > 0 ? row.sentCount.toLocaleString(getLocale()) + ' 人' : '-';
+      return row.sentCount > 0 ? `${row.sentCount.toLocaleString(getLocale())} 人` : '-';
     }
   },
   {
@@ -556,26 +577,38 @@ const columns: DataTableColumns<Campaign> = [
     fixed: 'right',
     render(row) {
       return h(NSpace, { size: 'small' }, () => [
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          ghost: true,
-          onClick: () => handleView(row)
-        }, { default: () => '详情' }),
-        h(NButton, {
-          size: 'small',
-          type: 'warning',
-          ghost: true,
-          disabled: row.status === 'ended' || row.status === 'cancelled',
-          onClick: () => handleEdit(row)
-        }, { default: () => '编辑' }),
-        h(NButton, {
-          size: 'small',
-          type: 'error',
-          ghost: true,
-          disabled: row.status !== 'ongoing' && row.status !== 'published',
-          onClick: () => handleEnd(row)
-        }, { default: () => '结束' })
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            ghost: true,
+            onClick: () => handleView(row)
+          },
+          { default: () => '详情' }
+        ),
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'warning',
+            ghost: true,
+            disabled: row.status === 'ended' || row.status === 'cancelled',
+            onClick: () => handleEdit(row)
+          },
+          { default: () => '编辑' }
+        ),
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'error',
+            ghost: true,
+            disabled: row.status !== 'ongoing' && row.status !== 'published',
+            onClick: () => handleEnd(row)
+          },
+          { default: () => '结束' }
+        )
       ]);
     }
   }
@@ -664,7 +697,7 @@ async function handleSave(data: Partial<Campaign>) {
       message.success('修改成功');
     } else {
       const newId = Math.max(...mockCampaigns.map(c => c.id)) + 1;
-      mockCampaigns.unshift({ ...data as Campaign, id: newId });
+      mockCampaigns.unshift({ ...(data as Campaign), id: newId });
       message.success('创建成功');
     }
     formVisible.value = false;
@@ -675,7 +708,7 @@ async function handleSave(data: Partial<Campaign>) {
 }
 
 function formatCurrency(value: number): string {
-  if (value >= 10000) return (value / 10000).toFixed(1) + ' 万';
+  if (value >= 10000) return `${(value / 10000).toFixed(1)} 万`;
   return value.toLocaleString(getLocale());
 }
 
@@ -689,43 +722,46 @@ loadData();
     <div class="!p-0">
       <!-- Header -->
       <div class="mb-4">
-        <h1 class="text-xl font-bold text-gray-800">客户营销 <span class="text-sm font-normal text-gray-500 ml-2">管理和追踪营销活动效果，提升客户转化率</span></h1>
+        <h1 class="text-xl text-gray-800 font-bold">
+          客户营销
+          <span class="ml-2 text-sm text-gray-500 font-normal">管理和追踪营销活动效果，提升客户转化率</span>
+        </h1>
       </div>
 
       <!-- Stats Cards -->
       <NGrid :cols="4" :x-gap="16" :y-gap="16" class="mb-4">
         <NGridItem>
-          <div class="bg-white rounded-xl shadow-sm p-5">
+          <div class="rounded-xl bg-white p-5 shadow-sm">
             <p class="text-sm text-blue-600 font-medium">营销活动数</p>
-            <p class="text-2xl font-bold text-gray-800 mt-2">{{ stats.total }}</p>
-            <p class="text-xs text-gray-400 mt-1">个活动</p>
+            <p class="mt-2 text-2xl text-gray-800 font-bold">{{ stats.total }}</p>
+            <p class="mt-1 text-xs text-gray-400">个活动</p>
           </div>
         </NGridItem>
         <NGridItem>
-          <div class="bg-white rounded-xl shadow-sm p-5">
+          <div class="rounded-xl bg-white p-5 shadow-sm">
             <p class="text-sm text-green-600 font-medium">进行中</p>
-            <p class="text-2xl font-bold text-gray-800 mt-2">{{ stats.ongoing }}</p>
-            <p class="text-xs text-gray-400 mt-1">个活动</p>
+            <p class="mt-2 text-2xl text-gray-800 font-bold">{{ stats.ongoing }}</p>
+            <p class="mt-1 text-xs text-gray-400">个活动</p>
           </div>
         </NGridItem>
         <NGridItem>
-          <div class="bg-white rounded-xl shadow-sm p-5">
+          <div class="rounded-xl bg-white p-5 shadow-sm">
             <p class="text-sm text-orange-600 font-medium">已结束</p>
-            <p class="text-2xl font-bold text-gray-800 mt-2">{{ stats.ended }}</p>
-            <p class="text-xs text-gray-400 mt-1">个活动</p>
+            <p class="mt-2 text-2xl text-gray-800 font-bold">{{ stats.ended }}</p>
+            <p class="mt-1 text-xs text-gray-400">个活动</p>
           </div>
         </NGridItem>
         <NGridItem>
-          <div class="bg-white rounded-xl shadow-sm p-5">
+          <div class="rounded-xl bg-white p-5 shadow-sm">
             <p class="text-sm text-purple-600 font-medium">总触达客户</p>
-            <p class="text-2xl font-bold text-gray-800 mt-2">{{ formatNumber(stats.reached) }}</p>
-            <p class="text-xs text-gray-400 mt-1">人次</p>
+            <p class="mt-2 text-2xl text-gray-800 font-bold">{{ formatNumber(stats.reached) }}</p>
+            <p class="mt-1 text-xs text-gray-400">人次</p>
           </div>
         </NGridItem>
       </NGrid>
 
       <!-- Tabs -->
-      <div class="bg-white rounded-xl shadow-sm p-4 mb-4">
+      <div class="mb-4 rounded-xl bg-white p-4 shadow-sm">
         <NTabs v-model:value="activeTab" type="line" animated @update:value="handleTabChange">
           <NTabPane name="all" tab="全部" />
           <NTabPane name="sms" tab="短信" />
@@ -737,14 +773,14 @@ loadData();
       </div>
 
       <!-- Table Card -->
-      <div class="bg-white rounded-xl shadow-sm p-4">
+      <div class="rounded-xl bg-white p-4 shadow-sm">
         <!-- Filters -->
-        <div class="flex flex-wrap items-center gap-3 mb-4">
+        <div class="mb-4 flex flex-wrap items-center gap-3">
           <NInput
             v-model:value="searchKeyword"
             placeholder="搜索活动名称..."
             clearable
-            style="width: 200px;"
+            style="width: 200px"
             @keyup.enter="handleSearch"
           />
           <NSelect
@@ -752,14 +788,9 @@ loadData();
             :options="campaignStatusOptions"
             placeholder="活动状态"
             clearable
-            style="width: 130px;"
+            style="width: 130px"
           />
-          <NDatePicker
-            v-model:value="dateRange"
-            type="daterange"
-            clearable
-            style="width: 260px;"
-          />
+          <NDatePicker v-model:value="dateRange" type="daterange" clearable style="width: 260px" />
           <NButton @click="handleSearch">搜索</NButton>
           <NButton @click="handleReset">重置</NButton>
           <div class="flex-1"></div>
@@ -774,8 +805,18 @@ loadData();
           :pagination="pagination"
           :row-key="(row: Campaign) => row.id"
           striped
-          @update:page="(page: number) => { pagination.page = page; loadData(); }"
-          @update:page-size="(size: number) => { pagination.pageSize = size; loadData(); }"
+          @update:page="
+            (page: number) => {
+              pagination.page = page;
+              loadData();
+            }
+          "
+          @update:page-size="
+            (size: number) => {
+              pagination.pageSize = size;
+              loadData();
+            }
+          "
         />
       </div>
     </div>
@@ -795,7 +836,11 @@ loadData();
                 <div class="text-xs text-gray-500">活动类型</div>
                 <div class="mt-1">
                   <NTag type="info" size="small">
-                    {{ { sms: '短信', email: '邮件', wechat: '微信', activity: '活动', discount: '优惠' }[selectedCampaign.campaignType] }}
+                    {{
+                      { sms: '短信', email: '邮件', wechat: '微信', activity: '活动', discount: '优惠' }[
+                        selectedCampaign.campaignType
+                      ]
+                    }}
                   </NTag>
                 </div>
               </NGridItem>
@@ -807,10 +852,18 @@ loadData();
                 <div class="text-xs text-gray-500">状态</div>
                 <div class="mt-1">
                   <NTag
-                    :type="{ draft: 'default', published: 'info', ongoing: 'success', ended: 'warning', cancelled: 'error' }[selectedCampaign.status] as any"
+                    :type="
+                      { draft: 'default', published: 'info', ongoing: 'success', ended: 'warning', cancelled: 'error' }[
+                        selectedCampaign.status
+                      ] as any
+                    "
                     size="small"
                   >
-                    {{ { draft: '草稿', published: '已发布', ongoing: '进行中', ended: '已结束', cancelled: '已取消' }[selectedCampaign.status] }}
+                    {{
+                      { draft: '草稿', published: '已发布', ongoing: '进行中', ended: '已结束', cancelled: '已取消' }[
+                        selectedCampaign.status
+                      ]
+                    }}
                   </NTag>
                 </div>
               </NGridItem>
@@ -830,15 +883,17 @@ loadData();
             <NGrid :cols="2" :x-gap="12">
               <NGridItem>
                 <div class="text-xs text-gray-500">预算金额</div>
-                <div class="mt-1 font-medium text-lg">{{ formatCurrency(selectedCampaign.budget) }} 元</div>
+                <div class="mt-1 text-lg font-medium">{{ formatCurrency(selectedCampaign.budget) }} 元</div>
               </NGridItem>
               <NGridItem>
                 <div class="text-xs text-gray-500">已花费</div>
-                <div class="mt-1 font-medium text-lg text-orange-600">{{ formatCurrency(selectedCampaign.spentAmount) }} 元</div>
+                <div class="mt-1 text-lg text-orange-600 font-medium">
+                  {{ formatCurrency(selectedCampaign.spentAmount) }} 元
+                </div>
               </NGridItem>
             </NGrid>
             <div class="mt-3">
-              <div class="flex justify-between text-xs text-gray-500 mb-1">
+              <div class="mb-1 flex justify-between text-xs text-gray-500">
                 <span>预算使用进度</span>
                 <span>{{ calcBudgetPercent(selectedCampaign.spentAmount, selectedCampaign.budget) }}</span>
               </div>
@@ -856,15 +911,15 @@ loadData();
             <NGrid :cols="3" :x-gap="12">
               <NGridItem>
                 <div class="text-xs text-gray-500">目标客户</div>
-                <div class="mt-1 font-medium text-lg">{{ formatNumber(selectedCampaign.targetCustomers) }}</div>
+                <div class="mt-1 text-lg font-medium">{{ formatNumber(selectedCampaign.targetCustomers) }}</div>
               </NGridItem>
               <NGridItem>
                 <div class="text-xs text-gray-500">已发送</div>
-                <div class="mt-1 font-medium text-lg">{{ formatNumber(selectedCampaign.sentCount) }}</div>
+                <div class="mt-1 text-lg font-medium">{{ formatNumber(selectedCampaign.sentCount) }}</div>
               </NGridItem>
               <NGridItem>
                 <div class="text-xs text-gray-500">触达率</div>
-                <div class="mt-1 font-medium text-lg">
+                <div class="mt-1 text-lg font-medium">
                   {{ calcReachRate(selectedCampaign.sentCount, selectedCampaign.targetCustomers) }}%
                 </div>
               </NGridItem>
@@ -876,7 +931,7 @@ loadData();
             <NGrid :cols="2" :x-gap="12">
               <NGridItem>
                 <div class="text-xs text-gray-500">打开率</div>
-                <div class="mt-1 font-medium text-lg text-blue-600">{{ selectedCampaign.openRate }}%</div>
+                <div class="mt-1 text-lg text-blue-600 font-medium">{{ selectedCampaign.openRate }}%</div>
                 <NProgress
                   type="line"
                   :percentage="selectedCampaign.openRate"
@@ -887,7 +942,7 @@ loadData();
               </NGridItem>
               <NGridItem>
                 <div class="text-xs text-gray-500">转化率</div>
-                <div class="mt-1 font-medium text-lg text-green-600">{{ selectedCampaign.conversionRate }}%</div>
+                <div class="mt-1 text-lg text-green-600 font-medium">{{ selectedCampaign.conversionRate }}%</div>
                 <NProgress
                   type="line"
                   :percentage="selectedCampaign.conversionRate"
@@ -898,11 +953,11 @@ loadData();
               </NGridItem>
               <NGridItem>
                 <div class="text-xs text-gray-500">点击率</div>
-                <div class="mt-1 font-medium text-lg text-purple-600">{{ selectedCampaign.clickRate }}%</div>
+                <div class="mt-1 text-lg text-purple-600 font-medium">{{ selectedCampaign.clickRate }}%</div>
               </NGridItem>
               <NGridItem>
                 <div class="text-xs text-gray-500">转化人数</div>
-                <div class="mt-1 font-medium text-lg text-orange-600">{{ selectedCampaign.conversionCount }}</div>
+                <div class="mt-1 text-lg text-orange-600 font-medium">{{ selectedCampaign.conversionCount }}</div>
               </NGridItem>
             </NGrid>
           </NCard>
@@ -918,14 +973,19 @@ loadData();
 
           <!-- Description -->
           <NCard title="活动描述" size="small">
-            <p class="text-gray-600 text-sm">{{ selectedCampaign.description }}</p>
+            <p class="text-sm text-gray-600">{{ selectedCampaign.description }}</p>
           </NCard>
         </div>
       </NDrawerContent>
     </NDrawer>
 
     <!-- Create/Edit Modal -->
-    <n-modal v-model:show="formVisible" preset="card" :title="isEdit ? '编辑活动' : '新建活动'" style="width: 90%; max-width: 700px;">
+    <NModal
+      v-model:show="formVisible"
+      preset="card"
+      :title="isEdit ? '编辑活动' : '新建活动'"
+      style="width: 90%; max-width: 700px"
+    >
       <NForm label-placement="left" label-width="110">
         <NGrid :cols="2" :x-gap="16">
           <NGridItem class="col-span-2">
@@ -935,34 +995,42 @@ loadData();
           </NGridItem>
           <NGridItem>
             <NFormItem label="活动类型" required>
-              <NSelect v-model:value="formData.campaignType" :options="[
-                { label: '短信营销', value: 'sms' },
-                { label: '邮件营销', value: 'email' },
-                { label: '微信营销', value: 'wechat' },
-                { label: '线下活动', value: 'activity' },
-                { label: '优惠促销', value: 'discount' }
-              ]" placeholder="请选择" />
+              <NSelect
+                v-model:value="formData.campaignType"
+                :options="[
+                  { label: '短信营销', value: 'sms' },
+                  { label: '邮件营销', value: 'email' },
+                  { label: '微信营销', value: 'wechat' },
+                  { label: '线下活动', value: 'activity' },
+                  { label: '优惠促销', value: 'discount' }
+                ]"
+                placeholder="请选择"
+              />
             </NFormItem>
           </NGridItem>
           <NGridItem>
             <NFormItem label="状态">
-              <NSelect v-model:value="formData.status" :options="[
-                { label: '草稿', value: 'draft' },
-                { label: '已发布', value: 'published' },
-                { label: '进行中', value: 'ongoing' },
-                { label: '已结束', value: 'ended' },
-                { label: '已取消', value: 'cancelled' }
-              ]" placeholder="请选择" />
+              <NSelect
+                v-model:value="formData.status"
+                :options="[
+                  { label: '草稿', value: 'draft' },
+                  { label: '已发布', value: 'published' },
+                  { label: '进行中', value: 'ongoing' },
+                  { label: '已结束', value: 'ended' },
+                  { label: '已取消', value: 'cancelled' }
+                ]"
+                placeholder="请选择"
+              />
             </NFormItem>
           </NGridItem>
           <NGridItem>
             <NFormItem label="开始日期" required>
-              <NDatePicker v-model:value="formData.startDate" type="date" style="width: 100%;" placeholder="请选择" />
+              <NDatePicker v-model:value="formData.startDate" type="date" style="width: 100%" placeholder="请选择" />
             </NFormItem>
           </NGridItem>
           <NGridItem>
             <NFormItem label="结束日期" required>
-              <NDatePicker v-model:value="formData.endDate" type="date" style="width: 100%;" placeholder="请选择" />
+              <NDatePicker v-model:value="formData.endDate" type="date" style="width: 100%" placeholder="请选择" />
             </NFormItem>
           </NGridItem>
           <NGridItem>
@@ -987,21 +1055,16 @@ loadData();
           </NGridItem>
           <NGridItem class="col-span-2">
             <NFormItem label="活动描述">
-              <NInput
-                v-model:value="formData.description"
-                type="textarea"
-                :rows="3"
-                placeholder="请输入活动描述"
-              />
+              <NInput v-model:value="formData.description" type="textarea" :rows="3" placeholder="请输入活动描述" />
             </NFormItem>
           </NGridItem>
         </NGrid>
-        <div class="flex justify-end gap-3 mt-4">
+        <div class="mt-4 flex justify-end gap-3">
           <NButton @click="formVisible = false">取消</NButton>
           <NButton type="primary" @click="handleSave(formData)">保存</NButton>
         </div>
       </NForm>
-    </n-modal>
+    </NModal>
   </div>
 </template>
 

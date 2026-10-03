@@ -1,89 +1,7 @@
-<template>
-  <div class="ebook-body">
-    <!-- 分类标签 -->
-    <div v-if="classifyList.length > 0" class="classify-tabs">
-      <n-tabs
-        :default-active-key="defaultKey"
-        type="line"
-        @update:active-key="handleTabChange"
-      >
-        <n-tab-pane
-          v-for="classify in classifyList"
-          :key="classify.id"
-          :tab="classify.name"
-        />
-      </n-tabs>
-    </div>
-
-    <!-- 电子书列表 -->
-    <div class="ebook-list-container" v-if="ebookList.length > 0">
-      <div class="ebook-grid">
-        <n-card
-          v-for="item in ebookList"
-          :key="item.id"
-          class="ebook-card"
-          hoverable
-          :content-style="{ padding: '12px' }"
-        >
-          <div class="card-content" @click="handlePreview(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <div class="cover-wrapper">
-              <img
-                v-if="item.coverPath"
-                :src="'/api' + item.coverPath"
-                :alt="item.title"
-                class="cover-image"
-              />
-              <div v-else class="cover-placeholder">
-                <n-icon size="48" color="#ccc" aria-hidden="true">
-                  <NIcon aria-hidden="true"><BookOutline /></NIcon>
-                </n-icon>
-              </div>
-              <div class="cover-overlay">
-                <n-icon size="32" color="#fff" aria-hidden="true">
-                  <NIcon aria-hidden="true"><EyeOutline /></NIcon>
-                </n-icon>
-              </div>
-            </div>
-            <div class="book-info">
-              <h4 class="book-title" :title="item.title">{{ item.title }}</h4>
-              <p class="book-subtitle" :title="item.subTitle">{{ item.subTitle || '暂无副标题' }}</p>
-              <p class="book-content" :title="item.content">{{ item.content || '暂无简介' }}</p>
-            </div>
-          </div>
-        </n-card>
-      </div>
-
-      <!-- 分页 -->
-      <div class="pagination-wrapper" v-if="totalCount > pageSize">
-        <n-pagination
-          v-model:page="currentPage"
-          :page-count="totalPages"
-          :page-size="pageSize"
-          show-quick-jumper
-          size="small"
-          @update:page="handlePageChange"
-        />
-      </div>
-    </div>
-
-    <!-- 空状态 -->
-    <div class="empty-box" v-else>
-      <n-empty description="暂无电子书" />
-    </div>
-
-    <!-- 电子书详情弹窗 -->
-    <EBookModal ref="ebookModalRef" />
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed } from 'vue';
-import { NTabs, NTabPane, NCard, NIcon, NEmpty, NPagination } from 'naive-ui';
-
-import {
-  EyeOutline,
-  BookOutline
-} from '@vicons/ionicons5';;;
+import { computed, ref } from 'vue';
+import { NCard, NEmpty, NIcon, NPagination, NTabPane, NTabs } from 'naive-ui';
+import { BookOutline, EyeOutline } from '@vicons/ionicons5';
 import EBookModal from './EBookModal.vue';
 import type { EBook } from './api';
 
@@ -136,6 +54,78 @@ defineExpose({
 });
 </script>
 
+<template>
+  <div class="ebook-body">
+    <!-- 分类标签 -->
+    <div v-if="classifyList.length > 0" class="classify-tabs">
+      <NTabs :default-active-key="defaultKey" type="line" @update:active-key="handleTabChange">
+        <NTabPane v-for="classify in classifyList" :key="classify.id" :tab="classify.name" />
+      </NTabs>
+    </div>
+
+    <!-- 电子书列表 -->
+    <div v-if="ebookList.length > 0" class="ebook-list-container">
+      <div class="ebook-grid">
+        <NCard
+          v-for="item in ebookList"
+          :key="item.id"
+          class="ebook-card"
+          hoverable
+          :content-style="{ padding: '12px' }"
+        >
+          <div
+            class="card-content"
+            role="button"
+            tabindex="0"
+            @click="handlePreview(item)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <div class="cover-wrapper">
+              <img v-if="item.coverPath" :src="'/api' + item.coverPath" :alt="item.title" class="cover-image" />
+              <div v-else class="cover-placeholder">
+                <NIcon size="48" color="#ccc" aria-hidden="true">
+                  <NIcon aria-hidden="true"><BookOutline /></NIcon>
+                </NIcon>
+              </div>
+              <div class="cover-overlay">
+                <NIcon size="32" color="#fff" aria-hidden="true">
+                  <NIcon aria-hidden="true"><EyeOutline /></NIcon>
+                </NIcon>
+              </div>
+            </div>
+            <div class="book-info">
+              <h4 class="book-title" :title="item.title">{{ item.title }}</h4>
+              <p class="book-subtitle" :title="item.subTitle">{{ item.subTitle || '暂无副标题' }}</p>
+              <p class="book-content" :title="item.content">{{ item.content || '暂无简介' }}</p>
+            </div>
+          </div>
+        </NCard>
+      </div>
+
+      <!-- 分页 -->
+      <div v-if="totalCount > pageSize" class="pagination-wrapper">
+        <NPagination
+          v-model:page="currentPage"
+          :page-count="totalPages"
+          :page-size="pageSize"
+          show-quick-jumper
+          size="small"
+          @update:page="handlePageChange"
+        />
+      </div>
+    </div>
+
+    <!-- 空状态 -->
+    <div v-else class="empty-box">
+      <NEmpty description="暂无电子书" />
+    </div>
+
+    <!-- 电子书详情弹窗 -->
+    <EBookModal ref="ebookModalRef" />
+  </div>
+</template>
+
 <style scoped>
 .ebook-body {
   height: 100%;
@@ -164,7 +154,13 @@ defineExpose({
 
 .ebook-card {
   border-radius: 10px;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   overflow: hidden;
 }
 

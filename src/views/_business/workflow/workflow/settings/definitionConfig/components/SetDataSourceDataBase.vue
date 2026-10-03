@@ -10,10 +10,30 @@
  * 5. 设置筛选条件
  */
 import { defineOptions } from 'vue';
-import { ref, reactive, watch } from 'vue';
+import { reactive, ref, watch } from 'vue';
+import {
+  NButton,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NModal,
+  NRadio,
+  NRadioGroup,
+  NSelect,
+  NSpin,
+  useMessage
+} from 'naive-ui';
 import { AddCircleOutline, PlayCircleOutline } from '@vicons/ionicons5';
-import { NModal, NSpin, NForm, NFormItem, NInput, NSelect, NRadioGroup, NRadio, NButton, NIcon, useMessage } from 'naive-ui';
 
+const props = withDefaults(defineProps<Props>(), {
+  visible: false
+});
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'ok', value: any, index: number, dataGroup: string, processName: string): void;
+}>();
 
 defineOptions({ name: 'SetDataSourceDataBase' });
 
@@ -49,15 +69,6 @@ interface ConditionItem {
 interface Props {
   visible?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  visible: false
-});
-
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  (e: 'ok', value: any, index: number, dataGroup: string, processName: string): void;
-}>();
 
 // ==================== 状态定义 ====================
 
@@ -139,22 +150,22 @@ async function add(
   visible.value = true;
   confirmLoading.value = false;
   clearConfig();
-  
+
   if (fieldTypeParam === 'dynamic') {
     multipleMode.value = 'multiple';
   }
-  
+
   dynamicColumns.value = dynamicColumnsParam || [];
   fieldType.value = fieldTypeParam;
   dataGroup.value = dataGroupParam;
   currentIndex.value = index;
-  
+
   // 构建步骤列表
   for (const curStep of curFlowStepInfoList) {
     curFlowStepList.value.push({ key: curStep.stepId, label: curStep.stepName });
     curFlowStepFormList.value[curStep.stepId] = curStep.formList;
   }
-  
+
   if (dataBaseJsonObj) {
     processId.value = dataBaseJsonObj.procId || '';
     processName.value = dataBaseJsonObj.procName || '';
@@ -250,7 +261,7 @@ function getProcessFormValueFields() {
     processFormValueFields.value = JSON.parse(JSON.stringify(processFormFields.value));
   } else {
     for (const f of processFormFields.value) {
-      const keyArr = f.key.split(".");
+      const keyArr = f.key.split('.');
       if (keyArr.length < 3) {
         processFormValueFields.value.push({ key: f.key, label: f.label });
       }
@@ -281,7 +292,7 @@ function changeValueFormList() {
   if (valueFormList.value.length === 0) {
     getProcessFormValueFields();
   }
-  
+
   if (Array.isArray(valueFormList.value)) {
     const valueFormRelationObj: Record<string, string> = {};
     valueFormRelationList.value.forEach(f => {
@@ -339,7 +350,7 @@ function handleSubmit() {
   dataBaseJson.stepId = processStepId.value;
   dataBaseJson.stepFormId = formId.value;
   dataBaseJson.stepFormVersion = formVersion.value;
-  
+
   if (!Array.isArray(valueFormList.value)) {
     const valueForms: any[] = [];
     valueForms.push(valueFormList.value);
@@ -347,12 +358,12 @@ function handleSubmit() {
   } else {
     dataBaseJson.valueFormList = valueFormList.value;
   }
-  
+
   dataBaseJson.conditionList = conditionList.value;
   dataBaseJson.resultType = resultType.value;
   dataBaseJson.dataType = dataGroup.value;
   dataBaseJson.valueFormRelationList = valueFormRelationList.value;
-  
+
   visible.value = false;
   emit('ok', dataBaseJson, currentIndex.value, dataGroup.value, processName.value);
 }
@@ -366,11 +377,14 @@ function handleCancel() {
 }
 
 // 监听visible变化
-watch(() => props.visible, (val) => {
-  visible.value = val;
-});
+watch(
+  () => props.visible,
+  val => {
+    visible.value = val;
+  }
+);
 
-watch(visible, (val) => {
+watch(visible, val => {
   emit('update:visible', val);
 });
 
@@ -387,18 +401,18 @@ defineExpose({
     :width="1140"
     preset="card"
     :confirm-loading="confirmLoading"
-    @positive-click="handleSubmit"
-    @negative-click="handleCancel"
     positive-text="确定"
     negative-text="取消"
+    @positive-click="handleSubmit"
+    @negative-click="handleCancel"
   >
     <NSpin :show="confirmLoading">
       <NForm label-placement="left" label-width="120">
         <!-- 选择业务及步骤 -->
         <NFormItem label="选择业务及步骤">
           <div style="flex: 1">
-            <div style="margin-bottom: 12px; margin-left: 20px;">
-              <span style="color: red; margin-right: 4px;">*</span>
+            <div style="margin-bottom: 12px; margin-left: 20px">
+              <span style="color: red; margin-right: 4px">*</span>
               选择业务：
               <NInput
                 v-model:value="processName"
@@ -413,13 +427,14 @@ defineExpose({
                   <NIcon
                     :component="AddCircleOutline"
                     style="cursor: pointer"
-                    @click="changeFlowModel" aria-hidden="true"
+                    aria-hidden="true"
+                    @click="changeFlowModel"
                   />
                 </template>
               </NInput>
             </div>
-            <div style="margin-left: 20px;">
-              <span style="color: red; margin-right: 4px;">*</span>
+            <div style="margin-left: 20px">
+              <span style="color: red; margin-right: 4px">*</span>
               选择步骤：
               <NSelect
                 v-model:value="processStepId"
@@ -436,8 +451,8 @@ defineExpose({
 
         <!-- 选择取值组件 -->
         <NFormItem label="选择取值组件">
-          <div style="margin-left: 20px; width: 100%;">
-            <span style="color: red; margin-right: 4px;">*</span>
+          <div style="margin-left: 20px; width: 100%">
+            <span style="color: red; margin-right: 4px">*</span>
             取值组件：
             <NSelect
               v-model:value="valueFormList"
@@ -454,15 +469,10 @@ defineExpose({
 
         <!-- 选择结果类型 -->
         <NFormItem label="选择结果类型">
-          <div style="margin-left: 20px; width: 100%;">
-            <span style="color: red; margin-right: 4px;">*</span>
+          <div style="margin-left: 20px; width: 100%">
+            <span style="color: red; margin-right: 4px">*</span>
             结果类型：
-            <NSelect
-              v-model:value="resultType"
-              placeholder="选择结果类型"
-              style="width: 650px"
-              filterable
-            >
+            <NSelect v-model:value="resultType" placeholder="选择结果类型" style="width: 650px" filterable>
               <NSelect.Option value="all" label="全部" />
               <NSelect.Option value="new" label="最新" />
               <NSelect.Option value="max" label="最大" />
@@ -473,17 +483,10 @@ defineExpose({
         </NFormItem>
 
         <!-- 取值组件与子表单列对应关系 -->
-        <NFormItem
-          label="取值组件与子表单列对应关系"
-          v-if="multipleMode === 'multiple'"
-        >
-          <div style="margin-left: 20px; width: 100%;">
-            <div
-              v-for="item in valueFormRelationList"
-              :key="item.key"
-              style="margin-bottom: 8px;"
-            >
-              <span style="color: red; margin-right: 4px;">*</span>
+        <NFormItem v-if="multipleMode === 'multiple'" label="取值组件与子表单列对应关系">
+          <div style="margin-left: 20px; width: 100%">
+            <div v-for="item in valueFormRelationList" :key="item.key" style="margin-bottom: 8px">
+              <span style="color: red; margin-right: 4px">*</span>
               {{ item.label }} => 对应子表单列
               <NSelect
                 v-model:value="item.valKey"
@@ -499,28 +502,22 @@ defineExpose({
 
         <!-- 设置筛选条件 -->
         <NFormItem label="设置筛选条件">
-          <div style="margin-left: 20px; width: 100%;">
-            <NButton
-              type="primary"
-              size="small"
-              ghost
-              @click="addCondition"
-              style="margin-bottom: 8px;"
-            >
+          <div style="margin-left: 20px; width: 100%">
+            <NButton type="primary" size="small" ghost style="margin-bottom: 8px" @click="addCondition">
               <template #icon>
                 <NIcon :component="AddCircleOutline" aria-hidden="true" />
               </template>
               添加条件
             </NButton>
-            
+
             <div
               v-for="(item, index) in conditionList"
               :key="index"
-              style="margin-bottom: 12px; padding: 12px; background: var(--hover-bg-color); border-radius: 4px;"
+              style="margin-bottom: 12px; padding: 12px; background: var(--hover-bg-color); border-radius: 4px"
             >
-              <span style="color: red; margin-right: 4px;">*</span>
+              <span style="color: red; margin-right: 4px">*</span>
               条件{{ index + 1 }}：
-              
+
               <NSelect
                 v-model:value="item.fieldId"
                 placeholder="选择组件"
@@ -529,7 +526,7 @@ defineExpose({
                 filterable
                 clearable
               />
-              
+
               <NSelect
                 v-model:value="item.operator"
                 placeholder="选择运算符"
@@ -538,7 +535,7 @@ defineExpose({
                 filterable
                 clearable
               />
-              
+
               <NSelect
                 v-model:value="item.valType"
                 placeholder="选择值类型"
@@ -547,7 +544,7 @@ defineExpose({
                 filterable
                 clearable
               />
-              
+
               <!-- 固定值输入 -->
               <NInput
                 v-if="item.valType === 'fixedVal'"
@@ -555,17 +552,17 @@ defineExpose({
                 placeholder="输入值"
                 style="width: 200px; margin-left: 8px"
               />
-              
+
               <!-- 介于条件 -->
               <template v-if="item.operator === 'BETWEEN' && item.showBetweenFlag">
-                <span style="margin-left: 8px;">值1：</span>
+                <span style="margin-left: 8px">值1：</span>
                 <NInput
                   v-if="item.valType === 'fixedVal'"
                   v-model:value="item.val1"
                   placeholder="输入值1"
                   style="width: 150px"
                 />
-                <span style="margin-left: 8px;">与 值2：</span>
+                <span style="margin-left: 8px">与 值2：</span>
                 <NInput
                   v-if="item.valType === 'fixedVal'"
                   v-model:value="item.val2"
@@ -574,15 +571,9 @@ defineExpose({
                 />
                 <span>之间</span>
               </template>
-              
+
               <!-- 删除按钮 -->
-              <NButton
-                type="error"
-                size="small"
-                quaternary
-                style="margin-left: 8px;"
-                @click="deleteCondition(index)"
-              >
+              <NButton type="error" size="small" quaternary style="margin-left: 8px" @click="deleteCondition(index)">
                 <template #icon>
                   <NIcon :component="RemoveCircleOutline" aria-hidden="true" />
                 </template>
@@ -595,5 +586,4 @@ defineExpose({
   </NModal>
 </template>
 
-<style scoped>
-</style>
+<style scoped></style>

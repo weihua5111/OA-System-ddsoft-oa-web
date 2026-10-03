@@ -5,20 +5,38 @@
  * 功能：专题详情展示、学习、关注作者、分享、收藏、附件下载、权限过滤
  */
 import { defineOptions } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ref, onMounted, computed } from 'vue';
-import { NCard, NGrid, NGi, NButton, NAvatar, NTabs, NTabPane, NCollapse, NCollapseItem, NEmpty, NImage, NIcon, NTag, NSpin, NDivider, NDrawer, NDrawerContent, useMessage } from 'naive-ui';
-
 import {
-  getSpecialDetail,
-  getSpecialList,
+  NAvatar,
+  NButton,
+  NCard,
+  NCollapse,
+  NCollapseItem,
+  NDivider,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import {
+  type DataFile,
+  type Special,
+  checkSpecialPermission,
   collectOrCancel,
   downloadFile,
-  checkSpecialPermission,
-  shareSpecial,
   generateShareImage,
-  type Special,
-  type DataFile
+  getSpecialDetail,
+  getSpecialList,
+  shareSpecial
 } from '@/service/api/specialSystem';
 import ShareModal from './components/ShareModal.vue';
 import FavoriteButton from './components/FavoriteButton.vue';
@@ -48,20 +66,15 @@ const fileLoading = ref(false);
 
 // 目录数据
 const catalogList = ref([
-  { title: '第一章 基础知识', children: [
-    { title: '1.1 概念介绍' },
-    { title: '1.2 核心原理' },
-    { title: '1.3 应用场景' }
-  ]},
-  { title: '第二章 进阶内容', children: [
-    { title: '2.1 高级特性' },
-    { title: '2.2 最佳实践' }
-  ]},
-  { title: '第三章 实战项目', children: [
-    { title: '3.1 项目需求' },
-    { title: '3.2 实现步骤' },
-    { title: '3.3 总结复盘' }
-  ]}
+  {
+    title: '第一章 基础知识',
+    children: [{ title: '1.1 概念介绍' }, { title: '1.2 核心原理' }, { title: '1.3 应用场景' }]
+  },
+  { title: '第二章 进阶内容', children: [{ title: '2.1 高级特性' }, { title: '2.2 最佳实践' }] },
+  {
+    title: '第三章 实战项目',
+    children: [{ title: '3.1 项目需求' }, { title: '3.2 实现步骤' }, { title: '3.3 总结复盘' }]
+  }
 ]);
 
 // 分类标签列表
@@ -265,13 +278,7 @@ onMounted(() => {
         <div class="header-content">
           <!-- 封面区域 -->
           <div class="cover-section">
-            <NImage
-              v-if="detail?.cover"
-              :src="detail.cover"
-              alt="cover"
-              class="cover-image"
-              preview-disabled
-            />
+            <NImage v-if="detail?.cover" :src="detail.cover" alt="cover" class="cover-image" preview-disabled />
             <div v-else class="cover-placeholder">
               <NIcon size="64" aria-hidden="true">
                 <i class="i-ant-design-picture-outlined" />
@@ -317,7 +324,7 @@ onMounted(() => {
                 </NIcon>
                 <span>{{ catalogList.length }} 个章节</span>
               </div>
-              <div class="meta-item" v-if="fileList.length > 0">
+              <div v-if="fileList.length > 0" class="meta-item">
                 <NIcon size="16" aria-hidden="true">
                   <i class="i-ant-design-paper-clip-outlined" />
                 </NIcon>
@@ -343,12 +350,16 @@ onMounted(() => {
 
           <!-- 操作工具栏：收藏和分享 -->
           <div class="tools-bar">
-            <FavoriteButton
-              :collected="isCollected"
-              :loading="collectLoading"
-              @toggle="toggleCollect"
-            />
-            <div class="tool-item" @click="openShareModal" title="分享" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <FavoriteButton :collected="isCollected" :loading="collectLoading" @toggle="toggleCollect" />
+            <div
+              class="tool-item"
+              title="分享"
+              role="button"
+              tabindex="0"
+              @click="openShareModal"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <NIcon size="24" aria-hidden="true">
                 <i class="i-ant-design-share-alt-outlined" />
               </NIcon>
@@ -424,15 +435,11 @@ onMounted(() => {
         <NGi>
           <NCard :bordered="false" class="sidebar-card">
             <div class="author-section">
-              <NAvatar
-                :size="80"
-                :src="detail?.authorAvatar"
-                round
-              >
+              <NAvatar :size="80" :src="detail?.authorAvatar" round>
                 {{ detail?.author?.charAt(0) || '作' }}
               </NAvatar>
               <div class="author-name">{{ detail?.author || '作者' }}</div>
-              <div class="author-signature" v-if="detail?.authorSignature">
+              <div v-if="detail?.authorSignature" class="author-signature">
                 {{ detail.authorSignature }}
               </div>
               <NButton type="primary" block @click="handleFollow">
@@ -464,16 +471,14 @@ onMounted(() => {
                 v-for="item in relatedSpecials"
                 :key="item.id"
                 class="related-item"
+                role="button"
+                tabindex="0"
                 @click="goToRelatedSpecial(item)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <div class="related-cover">
-                  <NImage
-                    v-if="item.cover"
-                    :src="item.cover"
-                    :alt="item.name"
-                    object-fit="cover"
-                    preview-disabled
-                  />
+                  <NImage v-if="item.cover" :src="item.cover" :alt="item.name" object-fit="cover" preview-disabled />
                   <div v-else class="related-placeholder">
                     <NIcon size="24" aria-hidden="true">
                       <i class="i-ant-design-picture-outlined" />
@@ -495,12 +500,7 @@ onMounted(() => {
     </NSpin>
 
     <!-- 分享弹窗 -->
-    <ShareModal
-      v-model:show="showShareModal"
-      :link="shareLink"
-      :title="detail?.name"
-      @share="handleShare"
-    />
+    <ShareModal v-model:show="showShareModal" :link="shareLink" :title="detail?.name" @share="handleShare" />
   </div>
 </template>
 
@@ -617,7 +617,13 @@ onMounted(() => {
   cursor: pointer;
   padding: 8px;
   border-radius: 8px;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   color: #666;
 }
 
@@ -701,7 +707,13 @@ onMounted(() => {
   cursor: pointer;
   border-radius: 6px;
   overflow: hidden;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .related-item:hover {

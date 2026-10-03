@@ -1,6 +1,11 @@
-﻿<script lang="ts" setup>
+<script lang="ts" setup>
 import { computed } from 'vue';
 import { $t } from '@/locales';
+
+const props = withDefaults(defineProps<Props>(), {
+  arrowIcon: false,
+  zIndex: 98
+});
 
 defineOptions({ name: 'MenuToggler' });
 
@@ -11,11 +16,6 @@ interface Props {
   arrowIcon?: boolean;
   zIndex?: number;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  arrowIcon: false,
-  zIndex: 98
-});
 
 type NumberBool = 0 | 1;
 

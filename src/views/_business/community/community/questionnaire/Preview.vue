@@ -5,10 +5,9 @@
  * 功能：预览问卷效果，包括手机端和PC端预览
  */
 import { defineOptions } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ref, computed, onMounted } from 'vue';
-import { NCard, NButton, NSpace, NTabs, NTabPane, NTag, NIcon, useMessage } from 'naive-ui';
-
+import { NButton, NCard, NIcon, NSpace, NTabPane, NTabs, NTag, useMessage } from 'naive-ui';
 import { fetchQuestionnaireDetail } from '@/service/api/community';
 import type { CommunityQuestionnaire } from '@/service/api/community/types';
 import { getLocale } from '@/utils/format';
@@ -134,11 +133,7 @@ onMounted(() => {
 
         <!-- 问卷题目 -->
         <div class="questionnaire-questions">
-          <div
-            v-for="(question, index) in questionnaire.questions"
-            :key="question.id"
-            class="question-item"
-          >
+          <div v-for="(question, index) in questionnaire.questions" :key="question.id" class="question-item">
             <div class="question-title">
               <span class="question-number">{{ index + 1 }}.</span>
               <span v-html="question.questionContent"></span>
@@ -148,11 +143,7 @@ onMounted(() => {
             <div class="question-content">
               <!-- 单选题 -->
               <template v-if="question.questionType === 'radio'">
-                <div
-                  v-for="option in question.options"
-                  :key="option.id"
-                  class="option-item radio"
-                >
+                <div v-for="option in question.options" :key="option.id" class="option-item radio">
                   <span class="option-radio">○</span>
                   <span class="option-text">{{ option.optionContent }}</span>
                 </div>
@@ -160,11 +151,7 @@ onMounted(() => {
 
               <!-- 多选题 -->
               <template v-else-if="question.questionType === 'checkbox'">
-                <div
-                  v-for="option in question.options"
-                  :key="option.id"
-                  class="option-item checkbox"
-                >
+                <div v-for="option in question.options" :key="option.id" class="option-item checkbox">
                   <span class="option-checkbox">□</span>
                   <span class="option-text">{{ option.optionContent }}</span>
                 </div>
@@ -172,16 +159,12 @@ onMounted(() => {
 
               <!-- 问答题 -->
               <template v-else-if="question.questionType === 'textarea'">
-                <div class="textarea-placeholder">
-                  请输入您的回答...
-                </div>
+                <div class="textarea-placeholder">请输入您的回答...</div>
               </template>
 
               <!-- 填空题 -->
               <template v-else-if="question.questionType === 'input'">
-                <div class="input-placeholder">
-                  请输入您的回答
-                </div>
+                <div class="input-placeholder">请输入您的回答</div>
               </template>
             </div>
           </div>

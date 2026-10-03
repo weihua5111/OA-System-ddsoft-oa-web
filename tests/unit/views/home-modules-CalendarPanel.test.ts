@@ -3,13 +3,13 @@
  * 首页日历和日程展示组件
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const mockScheduleList = [
   { id: 1, title: '销售分享会', time: '10:00-12:00', color: '#ffa940', bgColor: '#fff9e6' },
   { id: 2, title: '产品研发研讨会议', time: '14:00-16:00', color: '#1890ff', bgColor: '#e6f7ff' },
   { id: 3, title: '周例会', time: '09:00-10:00', color: '#52c41a', bgColor: '#f6ffed' },
-  { id: 4, title: '项目评审', time: '15:00-17:00', color: '#722ed1', bgColor: '#f9f0ff' },
+  { id: 4, title: '项目评审', time: '15:00-17:00', color: '#722ed1', bgColor: '#f9f0ff' }
 ];
 
 describe('日历面板 - 日期计算', () => {

@@ -4,12 +4,21 @@
  * @description 用于快速创建应用的快捷面板，支持配置背景色和显示最近使用的应用
  */
 import { defineOptions } from 'vue';
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NGrid, NGi, NAvatar, NBadge, NSpin, useMessage } from 'naive-ui';
-
+import { NAvatar, NBadge, NCard, NGi, NGrid, NSpin, useMessage } from 'naive-ui';
+import { type Application, fetchRecentApps } from '@/service/api/freeflow';
 import { $t } from '@/locales';
-import { fetchRecentApps, type Application } from '@/service/api/freeflow';
+
+const props = withDefaults(defineProps<Props>(), {
+  backgroundColor: '#f5f7fa',
+  backgroundImage: '',
+  titleColor: '#333',
+  showCount: 8,
+  visible: true
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'FreeFlowANewFast' });
 
@@ -30,16 +39,6 @@ interface Props {
 interface Emits {
   (e: 'item-click', app: Application): void;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  backgroundColor: '#f5f7fa',
-  backgroundImage: '',
-  titleColor: '#333',
-  showCount: 8,
-  visible: true
-});
-
-const emit = defineEmits<Emits>();
 
 // ==================== 状态 ====================
 const loading = ref(false);
@@ -126,14 +125,16 @@ defineExpose({
     <NSpin :show="loading">
       <NGrid v-if="displayAppList.length > 0" :cols="4" :x-gap="12" :y-gap="12">
         <NGi v-for="app in displayAppList" :key="app.id">
-          <div class="app-item" @click="openApp(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <div
+            class="app-item"
+            role="button"
+            tabindex="0"
+            @click="openApp(app)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <NBadge :value="app.num || 0" :max="99" :show="!!app.num">
-              <NAvatar
-                :src="getAppIconUrl(app.webIcon)"
-                :size="48"
-                round
-                fallback-src="/placeholder.png"
-              />
+              <NAvatar :src="getAppIconUrl(app.webIcon)" :size="48" round fallback-src="/placeholder.png" />
             </NBadge>
             <div class="app-name" :style="{ color: titleColor }">
               {{ app.appName }}
@@ -142,9 +143,7 @@ defineExpose({
         </NGi>
       </NGrid>
 
-      <div v-else class="empty-tip">
-        暂无最近使用的应用
-      </div>
+      <div v-else class="empty-tip">暂无最近使用的应用</div>
     </NSpin>
   </NCard>
 </template>
@@ -168,7 +167,13 @@ defineExpose({
   background: rgba(255, 255, 255, 0.9);
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .app-item:hover {

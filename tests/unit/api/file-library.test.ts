@@ -2,25 +2,24 @@
  * 文件库管理 API 测试
  * @description 测试 file-library.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchGetFileLibraryList,
+  fetchBatchDeleteMissingFiles,
+  fetchBatchGenerateCovers,
+  fetchCheckFileIntegrity,
+  fetchDeleteFileLibrary,
+  fetchForceRebuildHistoricalData,
+  fetchGetFileChildLevelFileInfo,
+  fetchGetFileChildLevelInfo,
   fetchGetFileLibraryDetail,
   fetchGetFileLibraryFullInfo,
-  fetchSaveFileLibrary,
-  fetchDeleteFileLibrary,
-  fetchGetFileChildLevelInfo,
-  fetchGetFileChildLevelFileInfo,
-  fetchSearchFileLibrary,
-  fetchCheckFileIntegrity,
-  fetchBatchDeleteMissingFiles,
-  fetchRegenerateFile,
+  fetchGetFileLibraryList,
   fetchRebuildHistoricalData,
-  fetchForceRebuildHistoricalData,
-  fetchBatchGenerateCovers,
+  fetchRegenerateFile,
+  fetchSaveFileLibrary,
+  fetchSearchFileLibrary
 } from '@/service/api/file-library';
 
 const BASE_URL = '/api';
@@ -151,7 +150,9 @@ describe('fetchGetFileChildLevelFileInfo - 获取子文件夹内文件列表', (
   });
 
   it('应支持分页参数', async () => {
-    mock.onGet(`${BASE_URL}/admin/file_manager/getFileChildLevelFileInfoById`).reply(200, { data: [], pageNo: 2, totalCount: 0 });
+    mock
+      .onGet(`${BASE_URL}/admin/file_manager/getFileChildLevelFileInfoById`)
+      .reply(200, { data: [], pageNo: 2, totalCount: 0 });
     await fetchGetFileChildLevelFileInfo({ fileId: 1, pageNo: 2, pageSize: 50 });
     expect(mock.history.get[0].params.pageNo).toBe(2);
     expect(mock.history.get[0].params.pageSize).toBe(50);

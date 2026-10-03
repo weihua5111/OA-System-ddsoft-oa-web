@@ -1,15 +1,15 @@
-﻿/**
+/**
  * CMS 内容管理模块类型定义
  */
 declare namespace Api {
   namespace Cms {
-    /** 文章状态*/
+    /** 文章状态 */
     type PublishStatus = '0' | '1' | '2';
 
-    /** 是否状态*/
+    /** 是否状态 */
     type YesOrNo = '0' | '1';
 
-    /** 审核状态*/
+    /** 审核状态 */
     type AuditStatus = '0' | '1' | '2';
 
     /** 文章 */
@@ -32,7 +32,7 @@ declare namespace Api {
       color: string;
       /** 文章图片 */
       articleImage: string;
-      /** 文章关键词*/
+      /** 文章关键词 */
       articleKeyword: string;
       /** 文章摘要/导读 */
       articleDescription: string;
@@ -44,7 +44,7 @@ declare namespace Api {
       allowComment: YesOrNo;
       /** 文章类型 */
       articleType: string;
-      /** 推荐位*/
+      /** 推荐位 */
       posid: string;
       /** 是否置顶 */
       isTop: YesOrNo;
@@ -56,23 +56,23 @@ declare namespace Api {
       weight: number;
       /** 权重过期时间 */
       weightDate: string;
-      /** 阅读数*/
+      /** 阅读数 */
       viewCount: number;
-      /** 点赞数*/
+      /** 点赞数 */
       likeCount: number;
-      /** 评论数*/
+      /** 评论数 */
       commentCount: number;
       /** 发布时间 */
       publishTime: string;
-      /** 发布状态*/
+      /** 发布状态 */
       publishStatus: PublishStatus;
-      /** 创建人*/
+      /** 创建人 */
       createBy: string;
-      /** 创建人名称*/
+      /** 创建人名称 */
       createByName: string;
       /** 创建时间 */
       createTime: string;
-      /** 更新人*/
+      /** 更新人 */
       updateBy: string;
       /** 更新时间 */
       updateTime: string;
@@ -391,7 +391,7 @@ declare namespace Api {
     type PartyMember = {
       /** 用户ID */
       id: CommonType.IdType;
-      /** 登录名*/
+      /** 登录名 */
       loginName: string;
       /** 姓名 */
       name: string;
@@ -435,7 +435,7 @@ declare namespace Api {
       pageSize: number;
     };
 
-    /** 部门树节点*/
+    /** 部门树节点 */
     type OfficeTreeNode = {
       id: CommonType.IdType;
       name: string;
@@ -479,17 +479,17 @@ declare namespace Api {
       partyJoinDate: string;
       /** 转正时间 */
       partyRegularDate: string;
-      /** 所在支部*/
+      /** 所在支部 */
       partyBranch: string;
-      /** 个人简介*/
+      /** 个人简介 */
       introduction: string;
       /** 头像 */
       photo: string;
-      /** 收藏数*/
+      /** 收藏数 */
       favoriteCount: number;
-      /** 点赞数*/
+      /** 点赞数 */
       likeCount: number;
-      /** 分享数*/
+      /** 分享数 */
       shareCount: number;
       /** 创建时间 */
       createTime: string;
@@ -499,7 +499,7 @@ declare namespace Api {
     type PersonResume = {
       id: CommonType.IdType;
       archiveId: CommonType.IdType;
-      /** 时间段*/
+      /** 时间段 */
       period: string;
       /** 内容 */
       content: string;
@@ -516,7 +516,7 @@ declare namespace Api {
     };
 
     // ==================== 轮播图管理 ====================
-    /** 轮播图*/
+    /** 轮播图 */
     type Carousel = {
       /** 轮播图ID */
       id: CommonType.IdType;
@@ -534,7 +534,7 @@ declare namespace Api {
       linkType: string;
       /** 摘要 */
       description: string;
-      /** 开始时间*/
+      /** 开始时间 */
       startTime: string;
       /** 结束时间 */
       endTime: string;
@@ -548,7 +548,7 @@ declare namespace Api {
       createTime: string;
     };
 
-    /** 轮播图搜索参数*/
+    /** 轮播图搜索参数 */
     type CarouselSearchParams = {
       siteId: CommonType.IdType;
       keyword?: string;
@@ -557,7 +557,7 @@ declare namespace Api {
       pageSize: number;
     };
 
-    /** 轮播图创建参数*/
+    /** 轮播图创建参数 */
     type CarouselCreateParams = {
       siteId: CommonType.IdType;
       title: string;
@@ -571,12 +571,12 @@ declare namespace Api {
       isEnabled?: YesOrNo;
     };
 
-    /** 轮播图更新参数*/
+    /** 轮播图更新参数 */
     type CarouselUpdateParams = CarouselCreateParams & {
       id: CommonType.IdType;
     };
 
-    /** 轮播图列表响应*/
+    /** 轮播图列表响应 */
     type CarouselListResponse = {
       list: Carousel[];
       total: number;
@@ -601,7 +601,7 @@ declare namespace Api {
       linkLogo: string;
       /** 友链摘要 */
       description: string;
-      /** 联系人*/
+      /** 联系人 */
       contact: string;
       /** 联系人邮箱 */
       email: string;
@@ -611,7 +611,7 @@ declare namespace Api {
       sortOrder: number;
       /** 是否发布 */
       isPublished: YesOrNo;
-      /** 审核状态*/
+      /** 审核状态 */
       auditStatus: AuditStatus;
       /** 创建时间 */
       createTime: string;
@@ -672,11 +672,11 @@ declare namespace Api {
       website: string;
       /** 合作伙伴简介 */
       description: string;
-      /** 联系人*/
+      /** 联系人 */
       contact: string;
       /** 联系人电话 */
       phone: string;
-      /** 合作开始日期*/
+      /** 合作开始日期 */
       startDate: string;
       /** 合作结束日期 */
       endDate: string;
@@ -740,7 +740,7 @@ declare namespace Api {
       messageType: string;
       /** 留言标题 */
       title: string;
-      /** 留言人*/
+      /** 留言人 */
       name: string;
       /** 留言人邮箱 */
       email: string;
@@ -752,11 +752,11 @@ declare namespace Api {
       ip: string;
       /** 是否公开 */
       isPublic: YesOrNo;
-      /** 审核状态*/
+      /** 审核状态 */
       auditStatus: AuditStatus;
       /** 回复内容 */
       replyContent: string;
-      /** 回复人*/
+      /** 回复人 */
       replyBy: string;
       /** 回复时间 */
       replyTime: string;
@@ -815,7 +815,7 @@ declare namespace Api {
       pageTitle: string;
       /** SEO标题 */
       seoTitle: string;
-      /** SEO关键词*/
+      /** SEO关键词 */
       seoKeywords: string;
       /** SEO描述 */
       seoDescription: string;
@@ -862,13 +862,13 @@ declare namespace Api {
       siteId: CommonType.IdType;
       /** 站点名称 */
       siteName: string;
-      /** 主域名*/
+      /** 主域名 */
       primaryDomain: string;
       /** 域名类型 */
       domainType: string;
-      /** 域名状态*/
+      /** 域名状态 */
       status: string;
-      /** 备案号*/
+      /** 备案号 */
       beianNo: string;
       /** SSL证书 */
       sslCert: string;
@@ -908,7 +908,7 @@ declare namespace Api {
     };
 
     // ==================== 备案号管理 ====================
-    /** 备案号配置*/
+    /** 备案号配置 */
     type BeianConfig = {
       /** 配置ID */
       id: CommonType.IdType;
@@ -916,7 +916,7 @@ declare namespace Api {
       siteId: CommonType.IdType;
       /** 站点名称 */
       siteName: string;
-      /** 备案号*/
+      /** 备案号 */
       beianNo: string;
       /** 备案链接 */
       beianUrl: string;
@@ -928,19 +928,19 @@ declare namespace Api {
       websiteName: string;
       /** 是否显示 */
       isVisible: YesOrNo;
-      /** 审核状态*/
+      /** 审核状态 */
       auditStatus: AuditStatus;
       /** 创建时间 */
       createTime: string;
     };
 
-    /** 备案号搜索参数*/
+    /** 备案号搜索参数 */
     type BeianConfigSearchParams = {
       siteId: CommonType.IdType;
       keyword?: string;
     };
 
-    /** 备案号创建参数*/
+    /** 备案号创建参数 */
     type BeianConfigCreateParams = {
       siteId: CommonType.IdType;
       beianNo: string;
@@ -951,7 +951,7 @@ declare namespace Api {
       isVisible?: YesOrNo;
     };
 
-    /** 备案号更新参数*/
+    /** 备案号更新参数 */
     type BeianConfigUpdateParams = BeianConfigCreateParams & {
       id: CommonType.IdType;
     };

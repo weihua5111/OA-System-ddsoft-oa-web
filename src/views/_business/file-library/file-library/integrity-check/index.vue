@@ -1,21 +1,42 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, onMounted, h } from 'vue';
-import { NAlert, NButton, NCard, NCol, NDataTable, NEmpty, NGrid, NGi, NIcon, NInput, NInputGroup, NModal, NPagination, NProgress, NSpace, NSpin, NStatistic, NTag, NText, NScrollbar, useMessage, useDialog } from 'naive-ui';
+import { computed, h, onMounted, ref, shallowRef } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NCol,
+  NDataTable,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NModal,
+  NPagination,
+  NProgress,
+  NScrollbar,
+  NSpace,
+  NSpin,
+  NStatistic,
+  NTag,
+  NText,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import { useLoading } from '@sa/hooks';
 import { request } from '@/service/request';
 import {
-  fetchCheckFileIntegrity,
   fetchBatchDeleteMissingFiles,
-  fetchRegenerateFile,
-  fetchRebuildHistoricalData,
+  fetchCheckFileIntegrity,
   fetchForceRebuildHistoricalData,
+  fetchRebuildHistoricalData,
   fetchRebuildHistoricalDataByFileId,
+  fetchRegenerateFile,
   fetchResetFlowRebuiltSet
 } from '@/service/api/file-library';
-import type { FileIntegrityResult, FileIntegrityFile } from '@/service/api/file-library';
+import type { FileIntegrityFile, FileIntegrityResult } from '@/service/api/file-library';
 import { $t } from '@/locales';
 
 defineOptions({
@@ -85,27 +106,35 @@ function renderCanRegenerate(row: FileIntegrityFile) {
       size: 'small',
       type: row.canRegenerate ? 'success' : 'default'
     },
-    () => row.canRegenerate ? '是' : '否'
+    () => (row.canRegenerate ? '是' : '否')
   );
 }
 
 // 渲染缺失文件操作单元格
 function renderMissingActions(row: FileIntegrityFile) {
   const buttons = [
-    h(NButton, {
-      size: 'small',
-      type: 'error',
-      onClick: () => handleDeleteFile(row.id)
-    }, () => '删除')
+    h(
+      NButton,
+      {
+        size: 'small',
+        type: 'error',
+        onClick: () => handleDeleteFile(row.id)
+      },
+      () => '删除'
+    )
   ];
 
   if (row.canRegenerate) {
     buttons.push(
-      h(NButton, {
-        size: 'small',
-        type: 'primary',
-        onClick: () => handleRegenerateFile(row.id)
-      }, () => '重新生成')
+      h(
+        NButton,
+        {
+          size: 'small',
+          type: 'primary',
+          onClick: () => handleRegenerateFile(row.id)
+        },
+        () => '重新生成'
+      )
     );
   }
 
@@ -118,19 +147,27 @@ function renderExistingActions(row: FileIntegrityFile) {
 
   if (isExcelFile(row.fileName)) {
     buttons.push(
-      h(NButton, {
-        size: 'small',
-        type: 'primary',
-        onClick: () => handleViewExcelFile(row)
-      }, () => '查看')
+      h(
+        NButton,
+        {
+          size: 'small',
+          type: 'primary',
+          onClick: () => handleViewExcelFile(row)
+        },
+        () => '查看'
+      )
     );
   }
 
   buttons.push(
-    h(NButton, {
-      size: 'small',
-      onClick: () => handleDownloadFile(row)
-    }, () => '下载')
+    h(
+      NButton,
+      {
+        size: 'small',
+        onClick: () => handleDownloadFile(row)
+      },
+      () => '下载'
+    )
   );
 
   return h(NSpace, { justify: 'center', size: 'small' }, () => buttons);
@@ -209,7 +246,7 @@ function formatFileSize(bytes: number): string {
   const k = 1024;
   const sizes = ['B', 'KB', 'MB', 'GB'];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  return `${Number.parseFloat((bytes / k ** i).toFixed(2))} ${sizes[i]}`;
 }
 
 function formatDateTime(dateStr: string): string {
@@ -338,9 +375,7 @@ async function handleBatchDelete() {
 
 async function doBatchDelete() {
   resetProgress();
-  const selectedFiles = checkResults.value?.missingFiles.filter(f =>
-    selectedMissingKeys.value.includes(f.id)
-  ) || [];
+  const selectedFiles = checkResults.value?.missingFiles.filter(f => selectedMissingKeys.value.includes(f.id)) || [];
   progressTotal.value = selectedFiles.length;
 
   if (progressTotal.value === 0) return;
@@ -397,9 +432,7 @@ async function handleBatchRegenerate() {
 
 async function doBatchRegenerate() {
   resetProgress();
-  const selectedFiles = checkResults.value?.missingFiles.filter(f =>
-    selectedMissingKeys.value.includes(f.id)
-  ) || [];
+  const selectedFiles = checkResults.value?.missingFiles.filter(f => selectedMissingKeys.value.includes(f.id)) || [];
   progressTotal.value = selectedFiles.length;
 
   if (progressTotal.value === 0) return;
@@ -456,9 +489,7 @@ async function handleBatchRebuildHistorical() {
 
 async function doBatchRebuildHistorical() {
   resetProgress();
-  const selectedFiles = checkResults.value?.missingFiles.filter(f =>
-    selectedMissingKeys.value.includes(f.id)
-  ) || [];
+  const selectedFiles = checkResults.value?.missingFiles.filter(f => selectedMissingKeys.value.includes(f.id)) || [];
   progressTotal.value = selectedFiles.length;
 
   if (progressTotal.value === 0) return;
@@ -515,9 +546,7 @@ async function handleBatchForceRebuildHistorical() {
 
 async function doBatchForceRebuildHistorical() {
   resetProgress();
-  const selectedFiles = checkResults.value?.missingFiles.filter(f =>
-    selectedMissingKeys.value.includes(f.id)
-  ) || [];
+  const selectedFiles = checkResults.value?.missingFiles.filter(f => selectedMissingKeys.value.includes(f.id)) || [];
   progressTotal.value = selectedFiles.length;
 
   if (progressTotal.value === 0) return;
@@ -663,9 +692,7 @@ async function handleBatchForceRebuildExisting() {
     return;
   }
 
-  const selectedFiles = checkResults.value?.existingFiles?.filter(f =>
-    selectedExistingKeys.value.includes(f.id)
-  ) || [];
+  const selectedFiles = checkResults.value?.existingFiles?.filter(f => selectedExistingKeys.value.includes(f.id)) || [];
 
   dialog.warning({
     title: '强制批量重建历史数据（存在文件）',
@@ -762,7 +789,7 @@ function extractProcessNameFromFileName(fileName: string): string | null {
   if (name.startsWith('第') && name.includes('版')) {
     const versionEnd = name.indexOf('版');
     if (versionEnd > 0 && versionEnd < name.length - 1) {
-      let afterVersion = name.substring(versionEnd + 1);
+      const afterVersion = name.substring(versionEnd + 1);
 
       if (afterVersion.endsWith('总表')) {
         return afterVersion.substring(0, afterVersion.length - 2);
@@ -928,11 +955,7 @@ function openFolderSelector() {
               选择文件夹
             </NButton>
           </NInputGroup>
-          <NButton
-            type="primary"
-            :loading="isChecking"
-            @click="handleCheckIntegrity"
-          >
+          <NButton type="primary" :loading="isChecking" @click="handleCheckIntegrity">
             <template #icon>
               <icon-material-symbols:search />
             </template>
@@ -1010,11 +1033,7 @@ function openFolderSelector() {
             >
               批量重新生成
             </NButton>
-            <NButton
-              size="small"
-              :disabled="selectedMissingKeys.length === 0"
-              @click="handleBatchRebuildHistorical"
-            >
+            <NButton size="small" :disabled="selectedMissingKeys.length === 0" @click="handleBatchRebuildHistorical">
               批量重建历史数据
             </NButton>
             <NButton
@@ -1078,7 +1097,9 @@ function openFolderSelector() {
           :scroll-x="800"
           :row-selection="{
             selectedRowKeys: selectedExistingKeys,
-            onUpdateSelectedRowKeys: (keys: (string | number)[]) => { selectedExistingKeys = keys; }
+            onUpdateSelectedRowKeys: (keys: (string | number)[]) => {
+              selectedExistingKeys = keys;
+            }
           }"
           size="small"
         />
@@ -1097,13 +1118,7 @@ function openFolderSelector() {
     </NCard>
 
     <!-- 文件夹选择弹窗 -->
-    <NModal
-      v-model:show="folderSelectorVisible"
-      preset="card"
-      title="选择文件夹"
-      :width="600"
-      :mask-closable="false"
-    >
+    <NModal v-model:show="folderSelectorVisible" preset="card" title="选择文件夹" :width="600" :mask-closable="false">
       <NSpin :show="folderLoading">
         <div class="folder-selector-wrapper">
           <div class="breadcrumb-bar">
@@ -1116,10 +1131,15 @@ function openFolderSelector() {
               <div
                 v-for="item in folderList"
                 :key="item.id"
-                :class="['folder-box', { 'folder-selected': selectedFolderId === item.id }]"
+                class="folder-box"
+                :class="[{ 'folder-selected': selectedFolderId === item.id }]"
+                role="button"
+                tabindex="0"
                 @click="handleFolderClick(item)"
                 @dblclick="enterFolder(item)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <NIcon size="32" class="folder-icon" aria-hidden="true">
                   <icon-material-symbols:folder />
                 </NIcon>
@@ -1132,12 +1152,7 @@ function openFolderSelector() {
 
       <template #footer>
         <NSpace justify="space-between">
-          <NButton
-            type="primary"
-            ghost
-            @click="goBackFolder"
-            :disabled="folderParents.length === 0"
-          >
+          <NButton type="primary" ghost :disabled="folderParents.length === 0" @click="goBackFolder">
             <template #icon>
               <icon-material-symbols:arrow-back />
             </template>
@@ -1161,12 +1176,7 @@ function openFolderSelector() {
       :closable="!isProcessing"
     >
       <div class="progress-container">
-        <NProgress
-          type="line"
-          :percentage="progressPercent"
-          :status="progressStatus"
-          :processing="isProcessing"
-        />
+        <NProgress type="line" :percentage="progressPercent" :status="progressStatus" :processing="isProcessing" />
 
         <NGrid :cols="3" :x-gap="16" class="progress-stats">
           <NGi>
@@ -1197,41 +1207,13 @@ function openFolderSelector() {
             <NText depth="3">共 {{ progressTotal }} 个文件</NText>
           </div>
           <div class="list-content">
-            <div
-              v-for="(item, index) in fileStatusItems"
-              :key="index"
-              :class="['status-item', item.status]"
-            >
+            <div v-for="(item, index) in fileStatusItems" :key="index" class="status-item" :class="[item.status]">
               <NText depth="3" style="width: 40px">{{ index + 1 }}.</NText>
               <NText style="flex: 1" ellipsis>{{ item.fileName }}</NText>
-              <NTag
-                v-if="item.status === 'pending'"
-                size="small"
-                type="default"
-              >
-                等待中
-              </NTag>
-              <NTag
-                v-else-if="item.status === 'processing'"
-                size="small"
-                type="info"
-              >
-                处理中
-              </NTag>
-              <NTag
-                v-else-if="item.status === 'success'"
-                size="small"
-                type="success"
-              >
-                成功
-              </NTag>
-              <NTag
-                v-else-if="item.status === 'error'"
-                size="small"
-                type="error"
-              >
-                失败
-              </NTag>
+              <NTag v-if="item.status === 'pending'" size="small" type="default">等待中</NTag>
+              <NTag v-else-if="item.status === 'processing'" size="small" type="info">处理中</NTag>
+              <NTag v-else-if="item.status === 'success'" size="small" type="success">成功</NTag>
+              <NTag v-else-if="item.status === 'error'" size="small" type="error">失败</NTag>
               <NText v-if="item.message" depth="3" style="margin-left: 8px; max-width: 150px" ellipsis>
                 {{ item.message }}
               </NText>
@@ -1242,9 +1224,7 @@ function openFolderSelector() {
 
       <template #footer>
         <NSpace justify="center">
-          <NButton v-if="!isProcessing" type="primary" @click="closeProgressModal">
-            完成并刷新
-          </NButton>
+          <NButton v-if="!isProcessing" type="primary" @click="closeProgressModal">完成并刷新</NButton>
           <NButton v-else disabled>
             <template #icon>
               <icon-material-symbols:progress-activity />
@@ -1376,7 +1356,13 @@ function openFolderSelector() {
       border: 1px solid transparent;
       border-radius: 8px;
       cursor: pointer;
-      transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+      transition:
+        transform 0.2s,
+        opacity 0.2s,
+        background-color 0.2s,
+        border-color 0.2s,
+        color 0.2s,
+        box-shadow 0.2s;
       user-select: none;
 
       &:hover {

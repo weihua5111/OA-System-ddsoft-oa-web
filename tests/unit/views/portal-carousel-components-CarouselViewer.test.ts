@@ -2,8 +2,8 @@
  * 轮播图查看器 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
 import CarouselViewer from '@/views/portal/carousel/components/CarouselViewer.vue';
 
 describe('CarouselViewer - 页面加载', () => {

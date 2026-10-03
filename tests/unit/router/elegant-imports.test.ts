@@ -2,7 +2,7 @@
  * Elegant Router 导入模块测试
  * @description 测试 src/router/elegant/imports.ts 的布局和视图导出
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockLayouts: Record<string, any> = {
   base: vi.fn(),
@@ -38,10 +38,10 @@ const mockViews: Record<string, any> = {
   workflow_approval: vi.fn(),
   workflow_category: vi.fn(),
   'workflow_bpmn-editor': vi.fn(),
-  'workflow_freeflow_appPage': vi.fn(),
+  workflow_freeflow_appPage: vi.fn(),
   onlineform: vi.fn(),
-  'onlineform_onlineform': vi.fn(),
-  'onlineform_onlineform_edit': vi.fn(),
+  onlineform_onlineform: vi.fn(),
+  onlineform_onlineform_edit: vi.fn(),
   'onlineform_onlineform_form-demo': vi.fn(),
   'onlineform_onlineform_page-config': vi.fn(),
   'commerce-menu_commerce-menu': vi.fn(),
@@ -66,7 +66,7 @@ const mockViews: Record<string, any> = {
   workrecord_index: vi.fn(),
   service: vi.fn(),
   service_service_detail: vi.fn(),
-  'service_platform_platform_detail': vi.fn(),
+  service_platform_platform_detail: vi.fn(),
   community: vi.fn(),
   system_user: vi.fn(),
   system_role: vi.fn(),
@@ -74,9 +74,9 @@ const mockViews: Record<string, any> = {
   system_menu: vi.fn(),
   system_oss: vi.fn(),
   'system_oss-config': vi.fn(),
-  'system_role_auth_user': vi.fn(),
+  system_role_auth_user: vi.fn(),
   'system_role_auth-user': vi.fn(),
-  'system_user_auth_role': vi.fn(),
+  system_user_auth_role: vi.fn(),
   'system_user_auth-role': vi.fn(),
   'address-book': vi.fn(),
   'personal-setting': vi.fn(),
@@ -184,9 +184,9 @@ describe('elegant/imports', () => {
 
     it('views 应该包含双版本路由名（连字符和下划线）', async () => {
       const { views } = await import('@/router/elegant/imports');
-      expect(views['system_role_auth_user']).toBeDefined();
+      expect(views.system_role_auth_user).toBeDefined();
       expect(views['system_role_auth-user']).toBeDefined();
-      expect(views['system_user_auth_role']).toBeDefined();
+      expect(views.system_user_auth_role).toBeDefined();
       expect(views['system_user_auth-role']).toBeDefined();
     });
 
@@ -245,8 +245,8 @@ describe('elegant/imports', () => {
     it('views 应该包含 onlineform 相关视图', async () => {
       const { views } = await import('@/router/elegant/imports');
       expect(views.onlineform).toBeDefined();
-      expect(views['onlineform_onlineform']).toBeDefined();
-      expect(views['onlineform_onlineform_edit']).toBeDefined();
+      expect(views.onlineform_onlineform).toBeDefined();
+      expect(views.onlineform_onlineform_edit).toBeDefined();
     });
 
     it('views 应该包含 commerce-menu 相关视图', async () => {

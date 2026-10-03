@@ -3,30 +3,51 @@
  * 合同详情页面
  * @author chenweihua
  */
-import { ref, reactive, onMounted, computed } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDescriptions,
+  NDescriptionsItem,
+  NDivider,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NImageGroup,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTimeline,
+  NTimelineItem,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import {
+  ArrowBackOutline,
+  BusinessOutline,
+  CalendarOutline,
+  CreateOutline,
+  DownloadOutline,
+  TrashOutline
+} from '@vicons/ionicons5';
+import {
+  type CommunityContract,
+  fetchContractDelete,
+  fetchContractDetail,
+  fetchContractSubmit
+} from '@/service/api/community';
+import { getLocale } from '@/utils/format';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import { NCard, NGrid, NGi, NDescriptions, NDescriptionsItem, NTag, NButton, NSpace, NIcon, NSpin, NTabs, NTabPane, NTimeline, NTimelineItem, NAlert, NEmpty, NDivider, NImage, NImageGroup, useMessage, useDialog } from 'naive-ui';
-
-import {
-  TrashOutline,
-  CreateOutline,
-  DownloadOutline,
-  CalendarOutline,
-  BusinessOutline,
-  ArrowBackOutline
-} from '@vicons/ionicons5';;;
-import {
-  fetchContractDetail,
-  fetchContractDelete,
-  fetchContractSubmit,
-  type CommunityContract
-} from '@/service/api/community';
-import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CommunityContractDetail' });
 
@@ -176,10 +197,12 @@ const formatAbs = (value: number) => {
   <div class="community-contract-detail p-16px">
     <!-- 操作栏 -->
     <NCard class="mb-16px">
-      <div class="flex justify-between items-center">
+      <div class="flex items-center justify-between">
         <NSpace>
           <NButton @click="goBack">
-            <template #icon><NIcon aria-hidden="true"><ArrowBackOutline /></NIcon></template>
+            <template #icon>
+              <NIcon aria-hidden="true"><ArrowBackOutline /></NIcon>
+            </template>
             返回
           </NButton>
           <NDivider vertical />
@@ -187,18 +210,24 @@ const formatAbs = (value: number) => {
         </NSpace>
         <NSpace>
           <NButton @click="handleExport">
-            <template #icon><NIcon aria-hidden="true"><DownloadOutline /></NIcon></template>
+            <template #icon>
+              <NIcon aria-hidden="true"><DownloadOutline /></NIcon>
+            </template>
             导出
           </NButton>
           <NButton v-if="contractData?.status === 'draft'" type="primary" :loading="submitting" @click="handleSubmit">
             提交审批
           </NButton>
           <NButton type="warning" @click="goEdit">
-            <template #icon><NIcon aria-hidden="true"><CreateOutline /></NIcon></template>
+            <template #icon>
+              <NIcon aria-hidden="true"><CreateOutline /></NIcon>
+            </template>
             编辑
           </NButton>
           <NButton type="error" @click="handleDelete">
-            <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
+            <template #icon>
+              <NIcon aria-hidden="true"><TrashOutline /></NIcon>
+            </template>
             删除
           </NButton>
         </NSpace>
@@ -211,38 +240,36 @@ const formatAbs = (value: number) => {
         <NCard title="基本信息" class="mb-16px">
           <NGrid :cols="2" :x-gap="24">
             <NGi>
-              <NDescriptions-item label="合同名称">
-                <span class="font-bold text-16px">{{ contractData.name }}</span>
-              </NDescriptions-item>
+              <NDescriptionsItem label="合同名称">
+                <span class="text-16px font-bold">{{ contractData.name }}</span>
+              </NDescriptionsItem>
             </NGi>
             <NGi>
-              <NDescriptions-item label="合同编号">
+              <NDescriptionsItem label="合同编号">
                 {{ contractData.contractNo || '-' }}
-              </NDescriptions-item>
+              </NDescriptionsItem>
             </NGi>
             <NGi>
-              <NDescriptions-item label="合同状态">
+              <NDescriptionsItem label="合同状态">
                 <NTag :type="statusType as any">{{ statusLabel }}</NTag>
-              </NDescriptions-item>
+              </NDescriptionsItem>
             </NGi>
             <NGi>
-              <NDescriptions-item label="合同金额">
-                <span class="font-bold text-18px text-primary">
-                  ¥{{ formatNumber(contractData.amount || 0) }}
-                </span>
-              </NDescriptions-item>
+              <NDescriptionsItem label="合同金额">
+                <span class="text-18px text-primary font-bold">¥{{ formatNumber(contractData.amount || 0) }}</span>
+              </NDescriptionsItem>
             </NGi>
             <NGi>
-              <NDescriptions-item label="付款类型">
+              <NDescriptionsItem label="付款类型">
                 <NTag :type="contractData.paymentType === '1' ? 'success' : 'warning'" size="small">
                   {{ paymentTypeLabel }}
                 </NTag>
-              </NDescriptions-item>
+              </NDescriptionsItem>
             </NGi>
             <NGi>
-              <NDescriptions-item label="合同类型">
+              <NDescriptionsItem label="合同类型">
                 {{ contractTypeLabel }}
-              </NDescriptions-item>
+              </NDescriptionsItem>
             </NGi>
           </NGrid>
         </NCard>
@@ -251,8 +278,8 @@ const formatAbs = (value: number) => {
         <NCard title="甲乙方信息" class="mb-16px">
           <NGrid :cols="2" :x-gap="24">
             <NGi>
-              <div class="p-16px bg-gray-50 rounded-8px">
-                <div class="flex items-center mb-8px">
+              <div class="rounded-8px bg-gray-50 p-16px">
+                <div class="mb-8px flex items-center">
                   <NIcon aria-hidden="true"><BusinessOutline /></NIcon>
                   <span class="text-14px text-gray-500">甲方</span>
                 </div>
@@ -260,8 +287,8 @@ const formatAbs = (value: number) => {
               </div>
             </NGi>
             <NGi>
-              <div class="p-16px bg-gray-50 rounded-8px">
-                <div class="flex items-center mb-8px">
+              <div class="rounded-8px bg-gray-50 p-16px">
+                <div class="mb-8px flex items-center">
                   <NIcon aria-hidden="true"><BusinessOutline /></NIcon>
                   <span class="text-14px text-gray-500">乙方</span>
                 </div>
@@ -275,23 +302,23 @@ const formatAbs = (value: number) => {
         <NCard title="日期信息" class="mb-16px">
           <NGrid :cols="3" :x-gap="24">
             <NGi>
-              <NDescriptions-item label="签订日期">
+              <NDescriptionsItem label="签订日期">
                 <div class="flex items-center">
                   <NIcon aria-hidden="true"><CalendarOutline /></NIcon>
                   {{ contractData.signDate?.substring(0, 10) || '-' }}
                 </div>
-              </NDescriptions-item>
+              </NDescriptionsItem>
             </NGi>
             <NGi>
-              <NDescriptions-item label="开始日期">
+              <NDescriptionsItem label="开始日期">
                 <div class="flex items-center">
                   <NIcon aria-hidden="true"><CalendarOutline /></NIcon>
                   {{ contractData.startDate?.substring(0, 10) || '-' }}
                 </div>
-              </NDescriptions-item>
+              </NDescriptionsItem>
             </NGi>
             <NGi>
-              <NDescriptions-item label="到期日期">
+              <NDescriptionsItem label="到期日期">
                 <div class="flex items-center">
                   <NIcon aria-hidden="true"><CalendarOutline /></NIcon>
                   {{ contractData.endDate?.substring(0, 10) || '-' }}
@@ -304,7 +331,7 @@ const formatAbs = (value: number) => {
                     {{ daysLeft < 0 ? `已逾期${formatAbs(daysLeft)}天` : `剩余${daysLeft}天` }}
                   </NTag>
                 </div>
-              </NDescriptions-item>
+              </NDescriptionsItem>
             </NGi>
           </NGrid>
         </NCard>
@@ -313,55 +340,41 @@ const formatAbs = (value: number) => {
         <NCard title="人员信息" class="mb-16px">
           <NGrid :cols="3" :x-gap="24">
             <NGi>
-              <NDescriptions-item label="负责人">
+              <NDescriptionsItem label="负责人">
                 <NSpace>
-                  <NTag
-                    v-for="person in (contractData.responsiblePersons || [])"
-                    :key="person"
-                    size="small"
-                  >
+                  <NTag v-for="person in contractData.responsiblePersons || []" :key="person" size="small">
                     {{ person }}
                   </NTag>
                   <span v-if="!contractData.responsiblePersons?.length" class="text-gray-400">-</span>
                 </NSpace>
-              </NDescriptions-item>
+              </NDescriptionsItem>
             </NGi>
             <NGi>
-              <NDescriptions-item label="参与人">
+              <NDescriptionsItem label="参与人">
                 <NSpace>
-                  <NTag
-                    v-for="person in (contractData.members || [])"
-                    :key="person"
-                    size="small"
-                    type="info"
-                  >
+                  <NTag v-for="person in contractData.members || []" :key="person" size="small" type="info">
                     {{ person }}
                   </NTag>
                   <span v-if="!contractData.members?.length" class="text-gray-400">-</span>
                 </NSpace>
-              </NDescriptions-item>
+              </NDescriptionsItem>
             </NGi>
             <NGi>
-              <NDescriptions-item label="抄送人">
+              <NDescriptionsItem label="抄送人">
                 <NSpace>
-                  <NTag
-                    v-for="person in (contractData.copyPersons || [])"
-                    :key="person"
-                    size="small"
-                    type="default"
-                  >
+                  <NTag v-for="person in contractData.copyPersons || []" :key="person" size="small" type="default">
                     {{ person }}
                   </NTag>
                   <span v-if="!contractData.copyPersons?.length" class="text-gray-400">-</span>
                 </NSpace>
-              </NDescriptions-item>
+              </NDescriptionsItem>
             </NGi>
           </NGrid>
         </NCard>
 
         <!-- 备注信息 -->
         <NCard title="备注信息" class="mb-16px">
-          <div class="text-14px whitespace-pre-wrap">{{ contractData.remark || '暂无备注' }}</div>
+          <div class="whitespace-pre-wrap text-14px">{{ contractData.remark || '暂无备注' }}</div>
         </NCard>
 
         <!-- 附件信息 -->

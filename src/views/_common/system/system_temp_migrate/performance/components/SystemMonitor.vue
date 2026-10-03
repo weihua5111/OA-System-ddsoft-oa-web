@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * Druid监控组件 - System Monitor (Druid)
  *
@@ -8,25 +8,32 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + ECharts
  */
-import { defineOptions, ref, computed, onMounted, onUnmounted } from 'vue';
-import { NCard, NGrid, NGi, NStatistic, NProgress, NTag, NButton, NSpace, NTabs, NTabPane, NDescriptions, NDescriptionsItem, NDataTable, NSpin, useMessage } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
+import { computed, defineOptions, onMounted, onUnmounted, ref } from 'vue';
 import {
-  RefreshOutline,
-  TrashOutline,
-  TimerOutline
-} from '@vicons/ionicons5';;;
+  NButton,
+  NCard,
+  NDataTable,
+  NDescriptions,
+  NDescriptionsItem,
+  NGi,
+  NGrid,
+  NProgress,
+  NSpace,
+  NSpin,
+  NStatistic,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import { RefreshOutline, TimerOutline, TrashOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
+import type { DruidPoolData } from '../api';
 import ConnectionPoolChart from './ConnectionPoolChart.vue';
 import MemoryChart from './MemoryChart.vue';
 import ThreadChart from './ThreadChart.vue';
 import GcChart from './GcChart.vue';
-import type { DruidPoolData } from '../api';
-
-defineOptions({ name: 'SystemMonitor' });
 
 const props = defineProps<{
   apiBaseUrl?: string;
@@ -35,6 +42,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   refresh: [];
 }>();
+
+defineOptions({ name: 'SystemMonitor' });
 
 const message = useMessage();
 
@@ -76,11 +85,13 @@ const gcData = ref({
 });
 
 // 慢SQL数据
-const slowSqlList = ref<Array<{
-  executeTime: number;
-  sql: string;
-  executeCount: number;
-}>>([]);
+const slowSqlList = ref<
+  Array<{
+    executeTime: number;
+    sql: string;
+    executeCount: number;
+  }>
+>([]);
 
 // 慢SQL表格
 const slowSqlColumns: DataTableColumns<{
@@ -88,8 +99,11 @@ const slowSqlColumns: DataTableColumns<{
   sql: string;
   executeCount: number;
 }> = [
-  { title: '执行时间', key: 'executeTime', width: 100,
-    render: (row) => {
+  {
+    title: '执行时间',
+    key: 'executeTime',
+    width: 100,
+    render: row => {
       const color = row.executeTime > 5000 ? '#f5222d' : row.executeTime > 1000 ? '#faad14' : '#52c41a';
       return h(NTag, { color, size: 'small' }, { default: () => `${row.executeTime}ms` });
     }
@@ -131,12 +145,7 @@ const heapUsagePercent = computed(() => {
 async function loadData() {
   loading.value = true;
   try {
-    await Promise.all([
-      loadPoolData(),
-      loadThreadData(),
-      loadMemoryData(),
-      loadGCData()
-    ]);
+    await Promise.all([loadPoolData(), loadThreadData(), loadMemoryData(), loadGCData()]);
 
     // 更新图表数据
     updatePoolChartData();
@@ -335,7 +344,7 @@ onUnmounted(() => {
       <!-- 快捷操作按钮 -->
       <NCard size="small" class="mb-4">
         <NSpace>
-          <NButton type="primary" @click="handleRefresh" :loading="loading">
+          <NButton type="primary" :loading="loading" @click="handleRefresh">
             <template #icon>
               <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
             </template>
@@ -353,7 +362,7 @@ onUnmounted(() => {
             </template>
             健康检查
           </NButton>
-          <NButton @click="handleGC" :loading="gcLoading">
+          <NButton :loading="gcLoading" @click="handleGC">
             <template #icon>
               <NIcon aria-hidden="true"><TimerOutline /></NIcon>
             </template>
@@ -436,7 +445,7 @@ onUnmounted(() => {
             </NDescriptions>
 
             <NCard title="连接池使用趋势" size="small" class="mt-4">
-              <ConnectionPoolChart :data="poolChartData" :height="'280px'" />
+              <ConnectionPoolChart :data="poolChartData" height="280px" />
             </NCard>
           </NTabPane>
 
@@ -450,7 +459,7 @@ onUnmounted(() => {
             </NDescriptions>
 
             <NCard title="线程状态分布" size="small" class="mt-4">
-              <ThreadChart :data="threadData" :height="'280px'" />
+              <ThreadChart :data="threadData" height="280px" />
             </NCard>
           </NTabPane>
 
@@ -480,7 +489,7 @@ onUnmounted(() => {
                 :heap-max="memoryData.heapMax"
                 :non-heap-used="memoryData.nonHeapUsed"
                 :metaspace-used="memoryData.metaspaceUsed"
-                :height="'280px'"
+                height="280px"
               />
             </NCard>
           </NTabPane>
@@ -504,7 +513,7 @@ onUnmounted(() => {
             </NDescriptions>
 
             <NCard title="GC趋势" size="small" class="mt-4">
-              <GcChart :data="gcData" :height="'280px'" />
+              <GcChart :data="gcData" height="280px" />
             </NCard>
           </NTabPane>
 

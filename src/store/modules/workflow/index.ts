@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 工作流统一 Store
  * @description 合并 workflow + task 为统一的工作流状态管理
  * @date 2026-04-09
@@ -8,35 +8,35 @@
  * - 来自 task.ts：待办、已办、我的申请、任务操作（审批、委托、退回）
  * - 两个模块共用 @/service/api/workflow，故合并为一个 store
  */
+import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
-import { ref, computed } from 'vue';
 import {
-  fetchDefinitionList,
-  fetchDefinitionDetail,
-  fetchStartProcess,
-  fetchProcessInstance,
   fetchCancelProcess,
-  fetchUrgeProcess,
-  fetchWithdrawProcess,
-  fetchTodoTasks,
+  fetchCompleteTask,
+  fetchDefinitionDetail,
+  fetchDefinitionList,
+  fetchDelegateTask,
   fetchDoneTasks,
   fetchMyProcess,
+  fetchProcessInstance,
+  fetchRejectTask,
+  fetchStartProcess,
   fetchTaskCounts,
   fetchTaskDetail,
-  fetchCompleteTask,
-  fetchDelegateTask,
-  fetchRejectTask
+  fetchTodoTasks,
+  fetchUrgeProcess,
+  fetchWithdrawProcess
 } from '@/service/api/workflow';
 import type {
+  DelegateDTO,
+  FlowCategory,
   FlowDefinition,
   FlowInstance,
-  StartProcessDTO,
-  FlowCategory,
   FlowTask,
-  TaskActionDTO,
-  DelegateDTO,
+  FlowTaskCount,
   RejectDTO,
-  FlowTaskCount
+  StartProcessDTO,
+  TaskActionDTO
 } from './types';
 
 export const useWorkflowStore = defineStore('workflow', () => {
@@ -309,14 +309,39 @@ export const useWorkflowStore = defineStore('workflow', () => {
   }
 
   return {
-    definitions, currentDefinition, currentInstance, categories,
-    todoTasks, doneTasks, myProcess, currentTask, taskCounts,
-    loading, error,
-    isLoading, hasError, todoCount, doneCount, ccCount,
-    loadDefinitions, loadDefinition, startProcess, loadProcessInstance,
-    cancelProcess, urgeProcess, withdrawProcess, setCategories,
-    loadTodoTasks, loadDoneTasks, loadMyProcess, loadTaskCounts,
-    loadTask, completeTask, delegateTask, rejectTask,
-    clearError, reset
+    definitions,
+    currentDefinition,
+    currentInstance,
+    categories,
+    todoTasks,
+    doneTasks,
+    myProcess,
+    currentTask,
+    taskCounts,
+    loading,
+    error,
+    isLoading,
+    hasError,
+    todoCount,
+    doneCount,
+    ccCount,
+    loadDefinitions,
+    loadDefinition,
+    startProcess,
+    loadProcessInstance,
+    cancelProcess,
+    urgeProcess,
+    withdrawProcess,
+    setCategories,
+    loadTodoTasks,
+    loadDoneTasks,
+    loadMyProcess,
+    loadTaskCounts,
+    loadTask,
+    completeTask,
+    delegateTask,
+    rejectTask,
+    clearError,
+    reset
   };
 });

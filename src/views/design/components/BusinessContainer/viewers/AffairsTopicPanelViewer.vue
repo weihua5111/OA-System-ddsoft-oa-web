@@ -1,93 +1,28 @@
-<template>
-  <div class="affairs-topic-panel">
-    <!-- 20260429-显示内置标题：根据配置控制标题栏显示 -->
-    <div v-if="showBuiltinTitle !== false" class="panel-header">
-      <div class="header-left">
-        <svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
-          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-        </svg>
-        <span class="header-title">{{ builtinTitle || '办事专题' }}</span>
-      </div>
-      <el-button
-        v-if="builtinMore?.enabled !== false"
-        size="small"
-        text
-        @click="handleBuiltinMore"
-      >
-        {{ builtinMore?.text || '更多' }}
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <polyline points="9 18 15 12 9 6"/>
-        </svg>
-      </el-button>
-    </div>
-
-    <!-- 专题列表 -->
-    <div class="topic-grid">
-      <div
-        v-for="topic in topics"
-        :key="topic.id"
-        class="topic-card"
-        :style="{ '--topic-color': topic.color }"
-        @click="handleTopicClick(topic)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <div class="card-bg"></div>
-        <div class="card-content">
-          <div class="topic-icon" :style="{ backgroundColor: topic.color }">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" v-html="topic.icon"></svg>
-          </div>
-          <div class="topic-info">
-            <div class="topic-name">{{ topic.name }}</div>
-            <div class="topic-desc">{{ topic.desc }}</div>
-          </div>
-          <div class="topic-arrow">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="9 18 15 12 9 6"/>
-            </svg>
-          </div>
-        </div>
-        <div class="card-footer">
-          <span class="hot-tag" v-if="topic.hot">
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 2C8.13 2 5 5.13 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h1v3h4v-3h1c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.87-3.13-7-7-7z"/>
-            </svg>
-            热门
-          </span>
-          <span class="new-tag" v-if="topic.isNew">
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
-            </svg>
-            新增
-          </span>
-          <span class="count">{{ topic.count }}项服务</span>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref } from 'vue';
 
 // 20260429-支持动态标题配置
-withDefaults(defineProps<{
-  showBuiltinTitle?: boolean
-  builtinTitle?: string
-  builtinMore?: {
-    enabled?: boolean
-    text?: string
-    url?: string
-    openMode?: 'modal' | 'newWindow'
-    modalSize?: {
-      sizeMode?: 'default' | 'custom'
-      width?: number
-      height?: number
-    }
+withDefaults(
+  defineProps<{
+    showBuiltinTitle?: boolean;
+    builtinTitle?: string;
+    builtinMore?: {
+      enabled?: boolean;
+      text?: string;
+      url?: string;
+      openMode?: 'modal' | 'newWindow';
+      modalSize?: {
+        sizeMode?: 'default' | 'custom';
+        width?: number;
+        height?: number;
+      };
+    };
+  }>(),
+  {
+    showBuiltinTitle: true,
+    builtinMore: () => ({ enabled: true })
   }
-}>(), {
-  showBuiltinTitle: true,
-  builtinMore: () => ({ enabled: true })
-})
+);
 
 const topics = ref([
   {
@@ -150,25 +85,104 @@ const topics = ref([
     isNew: true,
     count: 4
   }
-])
+]);
 
 const handleTopicClick = (topic: any) => {
-  console.log('点击专题:', topic.name)
-}
+  console.log('点击专题:', topic.name);
+};
 
 // 20260429-更多按钮点击处理
 const handleBuiltinMore = () => {
   if (builtinMore?.url) {
     if (builtinMore?.openMode === 'newWindow') {
-      window.open(builtinMore.url, '_blank')
+      window.open(builtinMore.url, '_blank');
     } else {
-      console.log('跳转至:', builtinMore.url)
+      console.log('跳转至:', builtinMore.url);
     }
   } else {
-    console.log('更多按钮点击')
+    console.log('更多按钮点击');
   }
-}
+};
 </script>
+
+<template>
+  <div class="affairs-topic-panel">
+    <!-- 20260429-显示内置标题：根据配置控制标题栏显示 -->
+    <div v-if="showBuiltinTitle !== false" class="panel-header">
+      <div class="header-left">
+        <svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+        </svg>
+        <span class="header-title">{{ builtinTitle || '办事专题' }}</span>
+      </div>
+      <ElButton v-if="builtinMore?.enabled !== false" size="small" text @click="handleBuiltinMore">
+        {{ builtinMore?.text || '更多' }}
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="9 18 15 12 9 6" />
+        </svg>
+      </ElButton>
+    </div>
+
+    <!-- 专题列表 -->
+    <div class="topic-grid">
+      <div
+        v-for="topic in topics"
+        :key="topic.id"
+        class="topic-card"
+        :style="{ '--topic-color': topic.color }"
+        role="button"
+        tabindex="0"
+        @click="handleTopicClick(topic)"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        <div class="card-bg"></div>
+        <div class="card-content">
+          <div class="topic-icon" :style="{ backgroundColor: topic.color }">
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              v-html="topic.icon"
+            ></svg>
+          </div>
+          <div class="topic-info">
+            <div class="topic-name">{{ topic.name }}</div>
+            <div class="topic-desc">{{ topic.desc }}</div>
+          </div>
+          <div class="topic-arrow">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </div>
+        </div>
+        <div class="card-footer">
+          <span v-if="topic.hot" class="hot-tag">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor">
+              <path
+                d="M12 2C8.13 2 5 5.13 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h1v3h4v-3h1c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.87-3.13-7-7-7z"
+              />
+            </svg>
+            热门
+          </span>
+          <span v-if="topic.isNew" class="new-tag">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon
+                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+              />
+            </svg>
+            新增
+          </span>
+          <span class="count">{{ topic.count }}项服务</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .affairs-topic-panel {

@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useFullscreen } from '@vueuse/core';
 import { GLOBAL_HEADER_MENU_ID } from '@/constants/app';
@@ -12,6 +12,8 @@ import ThemeButton from './components/theme-button.vue';
 import UserAvatar from './components/user-avatar.vue';
 import MessageButton from './components/message-button.vue';
 
+defineProps<Props>();
+
 defineOptions({
   name: 'GlobalHeader'
 });
@@ -24,8 +26,6 @@ interface Props {
   /** Whether to show the menu */
   showMenu?: App.Global.HeaderProps['showMenu'];
 }
-
-defineProps<Props>();
 
 const appStore = useAppStore();
 const authStore = useAuthStore();

@@ -55,7 +55,7 @@ describe('float position', () => {
   });
 
   it('readFloatPoint 非法回退', () => {
-    expect(readFloatPoint(NaN, 'y', { x: 1, y: 2 })).toEqual({ x: 1, y: 2 });
+    expect(readFloatPoint(Number.NaN, 'y', { x: 1, y: 2 })).toEqual({ x: 1, y: 2 });
     expect(readFloatPoint(10.2, 20.8, { x: 0, y: 0 })).toEqual({ x: 10, y: 21 });
   });
 });

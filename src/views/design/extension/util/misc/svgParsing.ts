@@ -1,12 +1,6 @@
-﻿
+import type { SVGElementName, SupportedSVGUnit, TBBox, TMat2D } from 'fabric';
+import { Color, config } from 'fabric';
 import { DEFAULT_SVG_FONT_SIZE, NONE } from '../../constants';
-import type {
-  TBBox,
-  TMat2D,
-  SVGElementName,
-  SupportedSVGUnit,
-} from 'fabric';
-import { config, Color } from 'fabric';
 import { toFixed } from './toFixed';
 
 /**
@@ -18,25 +12,9 @@ export const getSvgAttributes = (type: SVGElementName) => {
   const commonAttributes = ['instantiated_by_use', 'style', 'id', 'class'];
   switch (type) {
     case 'linearGradient':
-      return commonAttributes.concat([
-        'x1',
-        'y1',
-        'x2',
-        'y2',
-        'gradientUnits',
-        'gradientTransform',
-      ]);
+      return commonAttributes.concat(['x1', 'y1', 'x2', 'y2', 'gradientUnits', 'gradientTransform']);
     case 'radialGradient':
-      return commonAttributes.concat([
-        'gradientUnits',
-        'gradientTransform',
-        'cx',
-        'cy',
-        'r',
-        'fx',
-        'fy',
-        'fr',
-      ]);
+      return commonAttributes.concat(['gradientUnits', 'gradientTransform', 'cx', 'cy', 'r', 'fx', 'fy', 'fr']);
     case 'stop':
       return commonAttributes.concat(['offset', 'stop-color', 'stop-opacity']);
   }
@@ -51,8 +29,8 @@ export const getSvgAttributes = (type: SVGElementName) => {
  * @return {number}
  */
 export const parseUnit = (value: string, fontSize = DEFAULT_SVG_FONT_SIZE) => {
-  const unit = /\D{0,2}$/.exec(value),
-    number = parseFloat(value);
+  const unit = /\D{0,2}$/.exec(value);
+  const number = Number.parseFloat(value);
   const dpi = config.DPI;
   switch (unit?.[0] as SupportedSVGUnit) {
     case 'mm':
@@ -90,7 +68,7 @@ export type TPreserveArParsed = {
 
 // align can be either none or undefined or a combination of mid/max
 const parseAlign = (align: string): MinMidMax[] => {
-  //divide align in alignX and alignY
+  // divide align in alignX and alignY
   if (align && align !== NONE) {
     return [align.slice(1, 4) as MinMidMax, align.slice(5, 8) as MinMidMax];
   } else if (align === NONE) {
@@ -105,18 +83,13 @@ const parseAlign = (align: string): MinMidMax[] => {
  * @param {string} attribute to be parsed
  * @return {Object} an object containing align and meetOrSlice attribute
  */
-export const parsePreserveAspectRatioAttribute = (
-  attribute: string
-): TPreserveArParsed => {
-  const [firstPart, secondPart] = attribute.trim().split(' ') as [
-    MinMidMax,
-    MeetOrSlice | undefined
-  ];
+export const parsePreserveAspectRatioAttribute = (attribute: string): TPreserveArParsed => {
+  const [firstPart, secondPart] = attribute.trim().split(' ') as [MinMidMax, MeetOrSlice | undefined];
   const [alignX, alignY] = parseAlign(firstPart);
   return {
     meetOrSlice: secondPart || 'meet',
     alignX,
-    alignY,
+    alignY
   };
 };
 
@@ -126,11 +99,7 @@ export const parsePreserveAspectRatioAttribute = (
  * @return {String} transform matrix for svg
  */
 export const matrixToSVG = (transform: TMat2D) =>
-  'matrix(' +
-  transform
-    .map((value) => toFixed(value, config.NUM_FRACTION_DIGITS))
-    .join(' ') +
-  ')';
+  `matrix(${transform.map(value => toFixed(value, config.NUM_FRACTION_DIGITS)).join(' ')})`;
 
 /**
  * Adobe Illustrator (at least CS5) is unable to render rgba()-based fill values
@@ -144,18 +113,17 @@ export const colorPropToSVG = (prop: string, value?: any) => {
     return `${prop}: none; `;
   } else if (value.toLive) {
     return `${prop}: url(#SVGID_${value.id}); `;
-  } else {
-    const color = new Color(value),
-      opacity = color.getAlpha();
-
-    let str = `${prop}: ${color.toRgb()}; `;
-
-    if (opacity !== 1) {
-      //change the color in rgb + opacity
-      str += `${prop}-opacity: ${opacity.toString()}; `;
-    }
-    return str;
   }
+  const color = new Color(value);
+  const opacity = color.getAlpha();
+
+  let str = `${prop}: ${color.toRgb()}; `;
+
+  if (opacity !== 1) {
+    // change the color in rgb + opacity
+    str += `${prop}-opacity: ${opacity.toString()}; `;
+  }
+  return str;
 };
 
 export const createSVGRect = (
@@ -164,8 +132,6 @@ export const createSVGRect = (
   precision = config.NUM_FRACTION_DIGITS
 ) => {
   const svgColor = colorPropToSVG('fill', color);
-  const [x, y, w, h] = [left, top, width, height].map((value) =>
-    toFixed(value, precision)
-  );
+  const [x, y, w, h] = [left, top, width, height].map(value => toFixed(value, precision));
   return `<rect ${svgColor} x="${x}" y="${y}" width="${w}" height="${h}"></rect>`;
 };

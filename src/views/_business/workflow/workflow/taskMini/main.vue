@@ -9,17 +9,33 @@
  * 3. 任务详情弹窗
  */
 import { defineOptions } from 'vue';
-import { ref, watch, onMounted } from 'vue';
-import { NCard, NInput, NButton, NSpace, NDatePicker, NSelect, NPopover, NTag, NRate, NDivider, NSpin, NAvatar, NTooltip, NCheckbox, NUpload, useMessage } from 'naive-ui';
-
-import { $t } from '@/locales';
-import { useTaskMiniStore } from '@/store/modules/taskMini';
+import { onMounted, ref, watch } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NCheckbox,
+  NDatePicker,
+  NDivider,
+  NInput,
+  NPopover,
+  NRate,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  NTooltip,
+  NUpload,
+  useMessage
+} from 'naive-ui';
 import { fetchTaskMiniSave } from '@/service/api/oa';
-import TaskMiniList from './taskList.vue';
-import TaskMiniDetails from './taskDetails.vue';
+import { useTaskMiniStore } from '@/store/modules/taskMini';
+import { $t } from '@/locales';
 import UserSelector from '@/components/UserSelector.vue';
 import ListSelector from '@/components/ListSelector.vue';
 import DataSelector from '@/components/DataSelector.vue';
+import TaskMiniList from './taskList.vue';
+import TaskMiniDetails from './taskDetails.vue';
 
 defineOptions({ name: 'TaskMiniMain' });
 
@@ -175,7 +191,10 @@ function handleKeyup(e: KeyboardEvent) {
 
 /** 快速提交 */
 async function handleQuickSubmit() {
-  const title = form.value.commentLable.replace(/<[^<>]+>/g, '').replace(/&nbsp;/gi, '').trim();
+  const title = form.value.commentLable
+    .replace(/<[^<>]+>/g, '')
+    .replace(/&nbsp;/gi, '')
+    .trim();
 
   if (!title) {
     message.error('内容不能为空');
@@ -258,7 +277,10 @@ async function handleSubmit() {
     }
     const uniqueUserId = [...new Set(userIdList)];
 
-    const title = form.value.titleLable.replace(/<[^<>]+>/g, '').replace(/&nbsp;/gi, '').trim();
+    const title = form.value.titleLable
+      .replace(/<[^<>]+>/g, '')
+      .replace(/&nbsp;/gi, '')
+      .trim();
 
     await fetchTaskMiniSave({
       id: form.value.id,
@@ -301,8 +323,8 @@ async function handleSubmit() {
 function handleDateChange(value: number | null, index: number) {
   if (value) {
     const date = new Date(value);
-    form.value.startDate = date.toISOString().slice(0, 10) + ' 00:00:00';
-    form.value.deadline = date.toISOString().slice(0, 10) + ' 23:59:59';
+    form.value.startDate = `${date.toISOString().slice(0, 10)} 00:00:00`;
+    form.value.deadline = `${date.toISOString().slice(0, 10)} 23:59:59`;
   } else {
     form.value.startDate = '';
     form.value.deadline = '';
@@ -484,13 +506,23 @@ function handleRefresh() {
       </div>
 
       <!-- 数据显示区 -->
-      <div v-show="!rapidFlag && (
-        form.startDate || form.deadline || form.label.length > 0 ||
-        form.type || form.emergenry || form.priority ||
-        form.nodeName || form.dataList || form.dataFileList.length > 0 ||
-        form.handleUserList.length > 0 || form.ccUserList.length > 0 ||
-        form.memo
-      )" class="data-preview">
+      <div
+        v-show="!rapidFlag && (
+          (form.startDate ||
+            form.deadline ||
+            form.label.length > 0 ||
+            form.type ||
+            form.emergenry ||
+            form.priority ||
+            form.nodeName ||
+            form.dataList ||
+            form.dataFileList.length > 0 ||
+            form.handleUserList.length > 0 ||
+            form.ccUserList.length > 0 ||
+            form.memo)
+        "
+        class="data-preview"
+      >
         <div v-if="form.startDate || form.deadline" class="preview-item">
           <span class="label">起止时间：</span>
           {{ form.startDate }} 至 {{ form.deadline }}
@@ -577,21 +609,13 @@ function handleRefresh() {
           </NPopover>
 
           <!-- 办理人 -->
-          <NButton
-            v-if="taskMiniStore.config?.newShowMember === '1'"
-            text
-            @click="handleSelectUser('handle', 0)"
-          >
+          <NButton v-if="taskMiniStore.config?.newShowMember === '1'" text @click="handleSelectUser('handle', 0)">
             <i class="anticon anticon-user-add" />
             办理人员
           </NButton>
 
           <!-- 抄送人 -->
-          <NButton
-            v-if="taskMiniStore.config?.newShowCopyto === '1'"
-            text
-            @click="handleSelectUser('cc', 0)"
-          >
+          <NButton v-if="taskMiniStore.config?.newShowCopyto === '1'" text @click="handleSelectUser('cc', 0)">
             <i class="anticon anticon-share-alt" />
             抄送人员
           </NButton>
@@ -604,12 +628,7 @@ function handleRefresh() {
                 分类
               </NButton>
             </template>
-            <NSelect
-              v-model:value="form.type"
-              :options="taskTypeOptions"
-              placeholder="请选择"
-              style="width: 150px"
-            />
+            <NSelect v-model:value="form.type" :options="taskTypeOptions" placeholder="请选择" style="width: 150px" />
           </NPopover>
 
           <!-- 紧急程度 -->
@@ -658,13 +677,7 @@ function handleRefresh() {
                 备注
               </NButton>
             </template>
-            <NInput
-              v-model:value="form.memo"
-              type="textarea"
-              :rows="4"
-              placeholder="请输入备注"
-              style="width: 300px"
-            />
+            <NInput v-model:value="form.memo" type="textarea" :rows="4" placeholder="请输入备注" style="width: 300px" />
             <div style="text-align: center; padding-top: 8px">
               <NButton size="small" type="primary" @click="handleAddMemo">添加</NButton>
             </div>
@@ -691,18 +704,11 @@ function handleRefresh() {
       </div>
 
       <!-- 快速提交提示 -->
-      <div v-if="rapidFlag" class="quick-tip">
-        按 Ctrl + Enter 快速提交
-      </div>
+      <div v-if="rapidFlag" class="quick-tip">按 Ctrl + Enter 快速提交</div>
     </NCard>
 
     <!-- 任务列表 -->
-    <TaskMiniList
-      :refresh="refresh"
-      :show-flag="rapidFlag"
-      @task-detail="handleTaskDetail"
-      @refresh="handleRefresh"
-    />
+    <TaskMiniList :refresh="refresh" :show-flag="rapidFlag" @task-detail="handleTaskDetail" @refresh="handleRefresh" />
 
     <!-- 任务详情弹窗 -->
     <TaskMiniDetails @refresh="handleRefresh" />

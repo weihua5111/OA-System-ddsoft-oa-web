@@ -3,10 +3,10 @@
  * 投票待办页面 - 首页面板
  * @author chenweihua
  */
-import { ref, onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { fetchVoteHomeTotalNum, fetchVoteHomeMyParticipate, fetchVoteHomeMyCreate } from '@/service/api/community';
-import type { CommunityVoteHomeTotalNum, CommunityVote } from '@/service/api/community/types';
+import { fetchVoteHomeMyCreate, fetchVoteHomeMyParticipate, fetchVoteHomeTotalNum } from '@/service/api/community';
+import type { CommunityVote, CommunityVoteHomeTotalNum } from '@/service/api/community/types';
 import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CommunityVoteBackLog' });
@@ -96,13 +96,13 @@ onMounted(() => {
 
 <template>
   <div class="vote-backlog">
-    <n-spin :show="loading">
+    <NSpin :show="loading">
       <!-- 统计卡片 -->
-      <n-grid :cols="3" x-gap="16" class="stats-grid">
-        <n-gi>
-          <n-card class="stat-card" hoverable @click="goToVoteList">
+      <NGrid :cols="3" x-gap="16" class="stats-grid">
+        <NGi>
+          <NCard class="stat-card" hoverable @click="goToVoteList">
             <div class="stat-content">
-              <div class="stat-icon" style="background: #18a058;">
+              <div class="stat-icon" style="background: #18a058">
                 <icon-park-outline-clock />
               </div>
               <div class="stat-info">
@@ -110,12 +110,12 @@ onMounted(() => {
                 <span class="stat-label">待参与</span>
               </div>
             </div>
-          </n-card>
-        </n-gi>
-        <n-gi>
-          <n-card class="stat-card" hoverable @click="goToVoteList">
+          </NCard>
+        </NGi>
+        <NGi>
+          <NCard class="stat-card" hoverable @click="goToVoteList">
             <div class="stat-content">
-              <div class="stat-icon" style="background: #2080f0;">
+              <div class="stat-icon" style="background: #2080f0">
                 <icon-park-outline-check-circle />
               </div>
               <div class="stat-info">
@@ -123,12 +123,12 @@ onMounted(() => {
                 <span class="stat-label">已参与</span>
               </div>
             </div>
-          </n-card>
-        </n-gi>
-        <n-gi>
-          <n-card class="stat-card" hoverable @click="goToVoteList">
+          </NCard>
+        </NGi>
+        <NGi>
+          <NCard class="stat-card" hoverable @click="goToVoteList">
             <div class="stat-content">
-              <div class="stat-icon" style="background: #d03050;">
+              <div class="stat-icon" style="background: #d03050">
                 <icon-park-outline-ballot />
               </div>
               <div class="stat-info">
@@ -136,17 +136,17 @@ onMounted(() => {
                 <span class="stat-label">我发起的</span>
               </div>
             </div>
-          </n-card>
-        </n-gi>
-      </n-grid>
+          </NCard>
+        </NGi>
+      </NGrid>
 
       <!-- 列表区域 -->
-      <n-grid :cols="2" x-gap="16" class="list-grid">
+      <NGrid :cols="2" x-gap="16" class="list-grid">
         <!-- 我参与的 -->
-        <n-gi>
-          <n-card title="待参与投票" class="list-card">
+        <NGi>
+          <NCard title="待参与投票" class="list-card">
             <template #header-extra>
-              <n-button text type="primary" size="small" @click="goToVoteList">查看全部</n-button>
+              <NButton text type="primary" size="small" @click="goToVoteList">查看全部</NButton>
             </template>
             <div v-if="myParticipate.length === 0" class="empty">
               <icon-park-outline-ballot class="empty-icon" />
@@ -157,29 +157,31 @@ onMounted(() => {
                 v-for="item in myParticipate"
                 :key="item.id"
                 class="vote-item"
+                role="button"
+                tabindex="0"
                 @click="goToDetail(item.id)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <div class="vote-item-cover">
-                  <n-tag :type="getStatusTag(item.state).type as any" size="small">
+                  <NTag :type="getStatusTag(item.state).type as any" size="small">
                     {{ getStatusTag(item.state).text }}
-                  </n-tag>
+                  </NTag>
                 </div>
                 <div class="vote-item-info">
                   <h4 class="vote-item-title">{{ item.title }}</h4>
-                  <p class="vote-item-meta">
-                    {{ formatTime(item.startTime) }} 截止
-                  </p>
+                  <p class="vote-item-meta">{{ formatTime(item.startTime) }} 截止</p>
                 </div>
               </div>
             </div>
-          </n-card>
-        </n-gi>
+          </NCard>
+        </NGi>
 
         <!-- 我发起的 -->
-        <n-gi>
-          <n-card title="我发起的投票" class="list-card">
+        <NGi>
+          <NCard title="我发起的投票" class="list-card">
             <template #header-extra>
-              <n-button text type="primary" size="small" @click="goToVoteList">查看全部</n-button>
+              <NButton text type="primary" size="small" @click="goToVoteList">查看全部</NButton>
             </template>
             <div v-if="myCreate.length === 0" class="empty">
               <icon-park-outline-ballot class="empty-icon" />
@@ -190,25 +192,27 @@ onMounted(() => {
                 v-for="item in myCreate"
                 :key="item.id"
                 class="vote-item"
+                role="button"
+                tabindex="0"
                 @click="goToDetail(item.id)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <div class="vote-item-cover">
-                  <n-tag :type="getStatusTag(item.state).type as any" size="small">
+                  <NTag :type="getStatusTag(item.state).type as any" size="small">
                     {{ getStatusTag(item.state).text }}
-                  </n-tag>
+                  </NTag>
                 </div>
                 <div class="vote-item-info">
                   <h4 class="vote-item-title">{{ item.title }}</h4>
-                  <p class="vote-item-meta">
-                    {{ item.voteCount || 0 }} 人参与 | {{ formatTime(item.startTime) }}
-                  </p>
+                  <p class="vote-item-meta">{{ item.voteCount || 0 }} 人参与 | {{ formatTime(item.startTime) }}</p>
                 </div>
               </div>
             </div>
-          </n-card>
-        </n-gi>
-      </n-grid>
-    </n-spin>
+          </NCard>
+        </NGi>
+      </NGrid>
+    </NSpin>
   </div>
 </template>
 

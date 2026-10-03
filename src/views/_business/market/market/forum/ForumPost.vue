@@ -1,267 +1,21 @@
-<template>
-  <div class="forum-post-container">
-    <!-- 返回按钮 -->
-    <div class="back-bar">
-      <n-button text @click="goBack">
-        <template #icon>
-          <n-icon aria-hidden="true"><NIcon aria-hidden="true"><ArrowBackOutline /></NIcon></n-icon>
-        </template>
-        返回论坛
-      </n-button>
-    </div>
-
-    <!-- 帖子主体 -->
-    <n-grid :cols="3" :x-gap="24" class="main-grid">
-      <!-- 帖子内容 -->
-      <n-gi :span="2">
-        <n-card class="post-card" :bordered="false">
-          <!-- 帖子头部 -->
-          <div class="post-header">
-            <div class="post-badges">
-              <n-tag :type="getCategoryType(post.category)" size="medium">
-                {{ post.categoryName }}
-              </n-tag>
-              <n-tag v-if="post.isTop" :bordered="false" type="warning" size="medium">置顶</n-tag>
-              <n-tag v-if="post.isEssence" :bordered="false" type="success" size="medium">精华</n-tag>
-            </div>
-            <h1 class="post-title">{{ post.title }}</h1>
-            <div class="post-meta">
-              <div class="author-info">
-                <n-avatar size="medium" :src="post.authorAvatar" round>
-                  {{ getAvatarText(post.authorName) }}
-                </n-avatar>
-                <div class="author-detail">
-                  <span class="author-name">{{ post.authorName }}</span>
-                  <span class="author-time">{{ formatDate(post.createTime) }}</span>
-                </div>
-              </div>
-              <div class="post-stats">
-                <span class="stat-item">
-                  <n-icon size="16" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
-                  {{ post.viewCount }} 浏览
-                </span>
-                <span class="stat-item">
-                  <n-icon size="16" aria-hidden="true"><Icon icon="ion:-chatbubble-outline" aria-hidden="true" /></n-icon>
-                  {{ post.replyCount }} 回复
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <!-- 帖子标签 -->
-          <div class="post-tags" v-if="post.tags?.length">
-            <n-tag v-for="tag in post.tags" :key="tag" :bordered="false" type="info">
-              {{ tag }}
-            </n-tag>
-          </div>
-
-          <!-- 帖子正文 -->
-          <div class="post-content" v-html="post.content"></div>
-
-          <!-- 帖子操作 -->
-          <div class="post-actions">
-            <n-button-group>
-              <n-button @click="handleLike" :type="liked ? 'primary' : 'default'">
-                <template #icon>
-                  <n-icon aria-hidden="true"><Heart v-if="liked" /><HeartOutline v-else /></n-icon>
-                </template>
-                {{ liked ? '已赞' : '点赞' }} ({{ post.likeCount + (liked ? 1 : 0) }})
-              </n-button>
-              <n-button @click="handleFavorite" :type="favorited ? 'primary' : 'default'">
-                <template #icon>
-                  <n-icon aria-hidden="true"><Bookmark v-if="favorited" /><BookmarkOutline v-else /></n-icon>
-                </template>
-                {{ favorited ? '已收藏' : '收藏' }}
-              </n-button>
-              <n-button @click="handleShare">
-                <template #icon>
-                  <n-icon aria-hidden="true"><Icon icon="ion:-share-social-outline" aria-hidden="true" /></n-icon>
-                </template>
-                分享
-              </n-button>
-            </n-button-group>
-          </div>
-        </n-card>
-
-        <!-- 回复列表 -->
-        <n-card class="reply-card" :bordered="false" style="margin-top: 20px">
-          <template #header>
-            <div class="reply-header">
-              <span class="reply-count">{{ replies.length }} 条回复</span>
-              <n-select
-                v-model:value="replySortType"
-                :options="sortOptions"
-                size="small"
-                style="width: 120px"
-              />
-            </div>
-          </template>
-
-          <div class="reply-list">
-            <div
-              v-for="reply in replies"
-              :key="reply.id"
-              class="reply-item"
-              :class="{ 'best-reply': reply.isBest }"
-            >
-              <div class="reply-avatar">
-                <n-avatar size="large" :src="reply.authorAvatar" round>
-                  {{ getAvatarText(reply.authorName) }}
-                </n-avatar>
-                <n-tag
-                  v-if="reply.isBest"
-                  :bordered="false"
-                  type="success"
-                  size="small"
-                  style="position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%)"
-                >
-                  最佳
-                </n-tag>
-              </div>
-
-              <div class="reply-content">
-                <div class="reply-header">
-                  <div class="reply-author">
-                    <span class="author-name">{{ reply.authorName }}</span>
-                    <n-tag v-if="reply.isAuthor" :bordered="false" type="info" size="small">楼主</n-tag>
-                    <n-tag v-if="reply.level > 0" :bordered="false" type="warning" size="small">
-                      Lv.{{ reply.level }}
-                    </n-tag>
-                  </div>
-                  <span class="reply-time">{{ formatDate(reply.createTime) }}</span>
-                </div>
-
-                <div class="reply-text">{{ reply.content }}</div>
-
-                <div class="reply-actions">
-                  <n-button text size="small" @click="handleReplyLike(reply)">
-                    <n-icon size="14" aria-hidden="true"><HeartOutline v-if="!reply.liked" /><Heart v-else /></n-icon>
-                    {{ reply.likeCount + (reply.liked ? 1 : 0) }}
-                  </n-button>
-                  <n-button text size="small" @click="handleReplyReply(reply)">
-                    <n-icon size="14" aria-hidden="true"><Icon icon="ion:-chatbubble-outline" aria-hidden="true" /></n-icon>
-                    回复
-                  </n-button>
-                  <n-button text size="small" type="error" v-if="reply.canDelete" @click="handleDeleteReply(reply)">
-                    <n-icon size="14" aria-hidden="true"><NIcon aria-hidden="true"><TrashOutline /></NIcon></n-icon>
-                    删除
-                  </n-button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </n-card>
-
-        <!-- 回复输入 -->
-        <n-card class="reply-input-card" :bordered="false" style="margin-top: 20px">
-          <template #header>
-            <div class="input-header">
-              <span>发表回复</span>
-              <span class="input-tip">文明发言，共建和谐社区</span>
-            </div>
-          </template>
-          <n-input
-            v-model:value="replyContent"
-            type="textarea"
-            placeholder="请输入回复内容..."
-            :autosize="{ minRows: 4, maxRows: 8 }"
-            maxlength="2000"
-            show-count
-          />
-          <div class="input-footer">
-            <div class="input-tools">
-              <n-button text @click="handleInsertEmoji">
-                <n-icon size="20" aria-hidden="true"><NIcon aria-hidden="true"><HappyOutline /></NIcon></n-icon>
-              </n-button>
-            </div>
-            <n-button type="primary" @click="submitReply" :loading="submitting">
-              提交回复
-            </n-button>
-          </div>
-        </n-card>
-      </n-gi>
-
-      <!-- 右侧边栏 -->
-      <n-gi :span="1">
-        <!-- 作者信息 -->
-        <n-card class="author-card" :bordered="false">
-          <template #header>
-            <div class="card-header">发帖人信息</div>
-          </template>
-          <div class="author-profile">
-            <n-avatar size="80" :src="post.authorAvatar" round />
-            <div class="author-name">{{ post.authorName }}</div>
-            <div class="author-bio">{{ post.authorBio || '这家伙很懒，什么都没写~' }}</div>
-            <div class="author-stats">
-              <div class="stat-item">
-                <span class="stat-value">{{ post.authorPostCount || 25 }}</span>
-                <span class="stat-label">帖子</span>
-              </div>
-              <div class="stat-item">
-                <span class="stat-value">{{ post.authorReplyCount || 156 }}</span>
-                <span class="stat-label">回复</span>
-              </div>
-              <div class="stat-item">
-                <span class="stat-value">{{ post.authorLikeCount || 892 }}</span>
-                <span class="stat-label">获赞</span>
-              </div>
-            </div>
-          </div>
-        </n-card>
-
-        <!-- 相关帖子 -->
-        <n-card class="related-card" :bordered="false" style="margin-top: 16px">
-          <template #header>
-            <div class="card-header">相关帖子</div>
-          </template>
-          <div class="related-list">
-            <div
-              v-for="item in relatedPosts"
-              :key="item.id"
-              class="related-item"
-              @click="goToPost(item.id)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <n-tag :type="getCategoryType(item.category)" size="small">
-                {{ item.categoryName }}
-              </n-tag>
-              <span class="related-title">{{ item.title }}</span>
-            </div>
-          </div>
-        </n-card>
-
-        <!-- 热门话题 -->
-        <n-card class="hot-card" :bordered="false" style="margin-top: 16px">
-          <template #header>
-            <div class="card-header">热门话题</div>
-          </template>
-          <div class="hot-list">
-            <div
-              v-for="(topic, index) in hotTopics"
-              :key="topic"
-              class="hot-item"
-              @click="searchTopic(topic)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <span class="hot-rank" :class="{ top: index < 3 }">{{ index + 1 }}</span>
-              <span class="hot-title">{{ topic }}</span>
-            </div>
-          </div>
-        </n-card>
-      </n-gi>
-    </n-grid>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { useMessage, NButton, NIcon, NCard, NGrid, NGi, NTag, NAvatar, NInput, NButtonGroup, NSelect, NEmpty } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import {
-  TrashOutline,
-  EyeOutline,
-  ArrowBackOutline,
-  HappyOutline
-} from '@vicons/ionicons5';;;
+  NAvatar,
+  NButton,
+  NButtonGroup,
+  NCard,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NSelect,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import { ArrowBackOutline, EyeOutline, HappyOutline, TrashOutline } from '@vicons/ionicons5';
 
 interface ForumPost {
   id: string | number;
@@ -555,6 +309,274 @@ const searchTopic = (topic: string) => {
   message.info(`搜索话题: ${topic}`);
 };
 </script>
+
+<template>
+  <div class="forum-post-container">
+    <!-- 返回按钮 -->
+    <div class="back-bar">
+      <NButton text @click="goBack">
+        <template #icon>
+          <NIcon aria-hidden="true">
+            <NIcon aria-hidden="true"><ArrowBackOutline /></NIcon>
+          </NIcon>
+        </template>
+        返回论坛
+      </NButton>
+    </div>
+
+    <!-- 帖子主体 -->
+    <NGrid :cols="3" :x-gap="24" class="main-grid">
+      <!-- 帖子内容 -->
+      <NGi :span="2">
+        <NCard class="post-card" :bordered="false">
+          <!-- 帖子头部 -->
+          <div class="post-header">
+            <div class="post-badges">
+              <NTag :type="getCategoryType(post.category)" size="medium">
+                {{ post.categoryName }}
+              </NTag>
+              <NTag v-if="post.isTop" :bordered="false" type="warning" size="medium">置顶</NTag>
+              <NTag v-if="post.isEssence" :bordered="false" type="success" size="medium">精华</NTag>
+            </div>
+            <h1 class="post-title">{{ post.title }}</h1>
+            <div class="post-meta">
+              <div class="author-info">
+                <NAvatar size="medium" :src="post.authorAvatar" round>
+                  {{ getAvatarText(post.authorName) }}
+                </NAvatar>
+                <div class="author-detail">
+                  <span class="author-name">{{ post.authorName }}</span>
+                  <span class="author-time">{{ formatDate(post.createTime) }}</span>
+                </div>
+              </div>
+              <div class="post-stats">
+                <span class="stat-item">
+                  <NIcon size="16" aria-hidden="true">
+                    <NIcon aria-hidden="true"><EyeOutline /></NIcon>
+                  </NIcon>
+                  {{ post.viewCount }} 浏览
+                </span>
+                <span class="stat-item">
+                  <NIcon size="16" aria-hidden="true"><Icon icon="ion:-chatbubble-outline" aria-hidden="true" /></NIcon>
+                  {{ post.replyCount }} 回复
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 帖子标签 -->
+          <div v-if="post.tags?.length" class="post-tags">
+            <NTag v-for="tag in post.tags" :key="tag" :bordered="false" type="info">
+              {{ tag }}
+            </NTag>
+          </div>
+
+          <!-- 帖子正文 -->
+          <div class="post-content" v-html="post.content"></div>
+
+          <!-- 帖子操作 -->
+          <div class="post-actions">
+            <NButtonGroup>
+              <NButton :type="liked ? 'primary' : 'default'" @click="handleLike">
+                <template #icon>
+                  <NIcon aria-hidden="true">
+                    <Heart v-if="liked" />
+                    <HeartOutline v-else />
+                  </NIcon>
+                </template>
+                {{ liked ? '已赞' : '点赞' }} ({{ post.likeCount + (liked ? 1 : 0) }})
+              </NButton>
+              <NButton :type="favorited ? 'primary' : 'default'" @click="handleFavorite">
+                <template #icon>
+                  <NIcon aria-hidden="true">
+                    <Bookmark v-if="favorited" />
+                    <BookmarkOutline v-else />
+                  </NIcon>
+                </template>
+                {{ favorited ? '已收藏' : '收藏' }}
+              </NButton>
+              <NButton @click="handleShare">
+                <template #icon>
+                  <NIcon aria-hidden="true"><Icon icon="ion:-share-social-outline" aria-hidden="true" /></NIcon>
+                </template>
+                分享
+              </NButton>
+            </NButtonGroup>
+          </div>
+        </NCard>
+
+        <!-- 回复列表 -->
+        <NCard class="reply-card" :bordered="false" style="margin-top: 20px">
+          <template #header>
+            <div class="reply-header">
+              <span class="reply-count">{{ replies.length }} 条回复</span>
+              <NSelect v-model:value="replySortType" :options="sortOptions" size="small" style="width: 120px" />
+            </div>
+          </template>
+
+          <div class="reply-list">
+            <div v-for="reply in replies" :key="reply.id" class="reply-item" :class="{ 'best-reply': reply.isBest }">
+              <div class="reply-avatar">
+                <NAvatar size="large" :src="reply.authorAvatar" round>
+                  {{ getAvatarText(reply.authorName) }}
+                </NAvatar>
+                <NTag
+                  v-if="reply.isBest"
+                  :bordered="false"
+                  type="success"
+                  size="small"
+                  style="position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%)"
+                >
+                  最佳
+                </NTag>
+              </div>
+
+              <div class="reply-content">
+                <div class="reply-header">
+                  <div class="reply-author">
+                    <span class="author-name">{{ reply.authorName }}</span>
+                    <NTag v-if="reply.isAuthor" :bordered="false" type="info" size="small">楼主</NTag>
+                    <NTag v-if="reply.level > 0" :bordered="false" type="warning" size="small">
+                      Lv.{{ reply.level }}
+                    </NTag>
+                  </div>
+                  <span class="reply-time">{{ formatDate(reply.createTime) }}</span>
+                </div>
+
+                <div class="reply-text">{{ reply.content }}</div>
+
+                <div class="reply-actions">
+                  <NButton text size="small" @click="handleReplyLike(reply)">
+                    <NIcon size="14" aria-hidden="true">
+                      <HeartOutline v-if="!reply.liked" />
+                      <Heart v-else />
+                    </NIcon>
+                    {{ reply.likeCount + (reply.liked ? 1 : 0) }}
+                  </NButton>
+                  <NButton text size="small" @click="handleReplyReply(reply)">
+                    <NIcon size="14" aria-hidden="true">
+                      <Icon icon="ion:-chatbubble-outline" aria-hidden="true" />
+                    </NIcon>
+                    回复
+                  </NButton>
+                  <NButton v-if="reply.canDelete" text size="small" type="error" @click="handleDeleteReply(reply)">
+                    <NIcon size="14" aria-hidden="true">
+                      <NIcon aria-hidden="true"><TrashOutline /></NIcon>
+                    </NIcon>
+                    删除
+                  </NButton>
+                </div>
+              </div>
+            </div>
+          </div>
+        </NCard>
+
+        <!-- 回复输入 -->
+        <NCard class="reply-input-card" :bordered="false" style="margin-top: 20px">
+          <template #header>
+            <div class="input-header">
+              <span>发表回复</span>
+              <span class="input-tip">文明发言，共建和谐社区</span>
+            </div>
+          </template>
+          <NInput
+            v-model:value="replyContent"
+            type="textarea"
+            placeholder="请输入回复内容..."
+            :autosize="{ minRows: 4, maxRows: 8 }"
+            maxlength="2000"
+            show-count
+          />
+          <div class="input-footer">
+            <div class="input-tools">
+              <NButton text @click="handleInsertEmoji">
+                <NIcon size="20" aria-hidden="true">
+                  <NIcon aria-hidden="true"><HappyOutline /></NIcon>
+                </NIcon>
+              </NButton>
+            </div>
+            <NButton type="primary" :loading="submitting" @click="submitReply">提交回复</NButton>
+          </div>
+        </NCard>
+      </NGi>
+
+      <!-- 右侧边栏 -->
+      <NGi :span="1">
+        <!-- 作者信息 -->
+        <NCard class="author-card" :bordered="false">
+          <template #header>
+            <div class="card-header">发帖人信息</div>
+          </template>
+          <div class="author-profile">
+            <NAvatar size="80" :src="post.authorAvatar" round />
+            <div class="author-name">{{ post.authorName }}</div>
+            <div class="author-bio">{{ post.authorBio || '这家伙很懒，什么都没写~' }}</div>
+            <div class="author-stats">
+              <div class="stat-item">
+                <span class="stat-value">{{ post.authorPostCount || 25 }}</span>
+                <span class="stat-label">帖子</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-value">{{ post.authorReplyCount || 156 }}</span>
+                <span class="stat-label">回复</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-value">{{ post.authorLikeCount || 892 }}</span>
+                <span class="stat-label">获赞</span>
+              </div>
+            </div>
+          </div>
+        </NCard>
+
+        <!-- 相关帖子 -->
+        <NCard class="related-card" :bordered="false" style="margin-top: 16px">
+          <template #header>
+            <div class="card-header">相关帖子</div>
+          </template>
+          <div class="related-list">
+            <div
+              v-for="item in relatedPosts"
+              :key="item.id"
+              class="related-item"
+              role="button"
+              tabindex="0"
+              @click="goToPost(item.id)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <NTag :type="getCategoryType(item.category)" size="small">
+                {{ item.categoryName }}
+              </NTag>
+              <span class="related-title">{{ item.title }}</span>
+            </div>
+          </div>
+        </NCard>
+
+        <!-- 热门话题 -->
+        <NCard class="hot-card" :bordered="false" style="margin-top: 16px">
+          <template #header>
+            <div class="card-header">热门话题</div>
+          </template>
+          <div class="hot-list">
+            <div
+              v-for="(topic, index) in hotTopics"
+              :key="topic"
+              class="hot-item"
+              role="button"
+              tabindex="0"
+              @click="searchTopic(topic)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <span class="hot-rank" :class="{ top: index < 3 }">{{ index + 1 }}</span>
+              <span class="hot-title">{{ topic }}</span>
+            </div>
+          </div>
+        </NCard>
+      </NGi>
+    </NGrid>
+  </div>
+</template>
 
 <style scoped>
 .forum-post-container {
@@ -855,7 +877,13 @@ const searchTopic = (topic: string) => {
   padding: 8px;
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .related-item:hover {
@@ -883,7 +911,13 @@ const searchTopic = (topic: string) => {
   padding: 8px;
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .hot-item:hover {

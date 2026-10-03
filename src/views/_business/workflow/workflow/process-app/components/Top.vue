@@ -1,3 +1,65 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { NDatePicker } from 'naive-ui';
+import type { FlowableInfo, HeadSetting } from '../types';
+
+interface Props {
+  headSetting: HeadSetting[];
+  formData: {
+    title: string;
+    content: string;
+    backgroundPicture?: string;
+  };
+  flowInfo?: FlowableInfo;
+  modelid?: string;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  modelid: ''
+});
+
+const emit = defineEmits<{
+  (e: 'month-change', value: string): void;
+}>();
+
+const dateTimestamp = ref<number>(Date.now());
+const flowInfo = computed<FlowableInfo>(() => {
+  // 优先使用父组件实时统计；缺省时回退为0，避免依赖非真实数据源造成口径偏差。
+  return (
+    props.flowInfo ?? {
+      nowMoth: 0,
+      nowMothJB: 0,
+      nowMothYD: 0,
+      nowMothTH: 0
+    }
+  );
+});
+
+const backgroundStyle = computed(() => {
+  if (props.formData.backgroundPicture) {
+    return `url('${props.formData.backgroundPicture}')`;
+  }
+  return 'linear-gradient(135deg, #3186fb 0%, #1a5fc9 100%)';
+});
+
+const disableFutureDate = (date: number) => {
+  return date > Date.now();
+};
+
+const handleDateChange = (timestamp: number | null) => {
+  if (!timestamp) {
+    emit('month-change', '');
+    return;
+  }
+
+  const date = new Date(timestamp);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  // 仅负责上抛月份，实际统计重载在父组件执行，确保 UI 交互与真实数据链路保持一致。
+  emit('month-change', `${year}-${month}`);
+};
+</script>
+
 <template>
   <div class="process-top" :style="{ background: backgroundStyle }">
     <div class="process-top-content">
@@ -15,13 +77,13 @@
       </div>
       <div class="top-right">
         <div class="date-picker">
-          <n-date-picker
+          <NDatePicker
             v-model:value="dateTimestamp"
             type="month"
             :is-date-disabled="disableFutureDate"
-            @update:value="handleDateChange"
             placeholder="选择月份"
             clearable
+            @update:value="handleDateChange"
           />
         </div>
         <div class="top-right-box">
@@ -66,66 +128,7 @@
     </div>
   </div>
 </template>
-<script setup lang="ts">
-import { ref, computed } from 'vue';
-import { NDatePicker } from 'naive-ui';
 
-import type { HeadSetting, FlowableInfo } from '../types';
-
-interface Props {
-  headSetting: HeadSetting[];
-  formData: {
-    title: string;
-    content: string;
-    backgroundPicture?: string;
-  };
-  flowInfo?: FlowableInfo;
-  modelid?: string;
-}
-
-const props = withDefaults(defineProps<Props>(), {
-  modelid: ''
-});
-
-const emit = defineEmits<{
-  (e: 'month-change', value: string): void;
-}>();
-
-const dateTimestamp = ref<number>(Date.now());
-const flowInfo = computed<FlowableInfo>(() => {
-  // 优先使用父组件实时统计；缺省时回退为0，避免依赖非真实数据源造成口径偏差。
-  return props.flowInfo ?? {
-    nowMoth: 0,
-    nowMothJB: 0,
-    nowMothYD: 0,
-    nowMothTH: 0
-  };
-});
-
-const backgroundStyle = computed(() => {
-  if (props.formData.backgroundPicture) {
-    return `url('${props.formData.backgroundPicture}')`;
-  }
-  return 'linear-gradient(135deg, #3186fb 0%, #1a5fc9 100%)';
-});
-
-const disableFutureDate = (date: number) => {
-  return date > Date.now();
-};
-
-const handleDateChange = (timestamp: number | null) => {
-  if (!timestamp) {
-    emit('month-change', '');
-    return;
-  }
-
-  const date = new Date(timestamp);
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  // 仅负责上抛月份，实际统计重载在父组件执行，确保 UI 交互与真实数据链路保持一致。
-  emit('month-change', `${year}-${month}`);
-};
-</script>
 <style scoped lang="scss">
 .process-top {
   height: 290px;
@@ -211,7 +214,13 @@ const handleDateChange = (timestamp: number | null) => {
   align-items: center;
   cursor: pointer;
   padding: 0 16px;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
   &:hover {
     background: rgb(var(--container-bg-color));
     transform: translateY(-2px);

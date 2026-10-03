@@ -1,5 +1,5 @@
-﻿import { CENTER } from '../constants';
-import type { Image, Object as FabricObject, TMat2D } from 'fabric';
+import type { Object as FabricObject, Image, TMat2D } from 'fabric';
+import { CENTER } from '../constants';
 import { qrDecompose } from './misc/matrix';
 
 type FabricObjectWithTransformMatrix = FabricObject & {
@@ -12,13 +12,9 @@ type FabricObjectWithTransformMatrix = FabricObject & {
  * untransformed coordinates
  * @private
  */
-const _assignTransformMatrixProps = (
-  object: FabricObjectWithTransformMatrix
-) => {
+const _assignTransformMatrixProps = (object: FabricObjectWithTransformMatrix) => {
   if (object.transformMatrix) {
-    const { scaleX, scaleY, angle, skewX } = qrDecompose(
-      object.transformMatrix
-    );
+    const { scaleX, scaleY, angle, skewX } = qrDecompose(object.transformMatrix);
     object.flipX = false;
     object.flipY = false;
     object.set('scaleX', scaleX);

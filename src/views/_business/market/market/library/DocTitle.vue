@@ -1,49 +1,11 @@
-<template>
-  <div class="doc-title">
-    <!-- 文档分类导航（浮动卡片，对应旧 docTitle.vue） -->
-    <div class="doc-category-card">
-      <div class="category-list">
-        <div
-          class="category-group"
-          v-for="(col, idx) in columns"
-          :key="col.id"
-        >
-          <div class="category-header" @click="goToColumn(col.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <span class="category-icon">📄</span>
-            <span class="category-name">{{ col.name }}</span>
-          </div>
-          <div class="category-tags">
-            <span
-              class="tag-item"
-              v-for="(cls, ci) in col.children.slice(0, visibleCount)"
-              :key="cls.id"
-              @click.stop="goToClass(col.id, cls.id)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              {{ cls.name }}
-            </span>
-            <span
-              v-if="col.children.length > visibleCount"
-              class="tag-item tag-more"
-              @click.stop="visibleCount = 999"
-            >
-              +{{ col.children.length - visibleCount }}
-            </span>
-          </div>
-          <div class="category-divider" v-if="idx < columns.length - 1"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  fetchLibraryColumns,
-  fetchLibraryClasses,
+  type LibraryClassItem,
   type LibraryColumn,
-  type LibraryClassItem
+  fetchLibraryClasses,
+  fetchLibraryColumns
 } from '@/service/api/market';
 
 interface ColumnWithChildren extends LibraryColumn {
@@ -80,6 +42,47 @@ onMounted(() => {
   loadColumns();
 });
 </script>
+
+<template>
+  <div class="doc-title">
+    <!-- 文档分类导航（浮动卡片，对应旧 docTitle.vue） -->
+    <div class="doc-category-card">
+      <div class="category-list">
+        <div v-for="(col, idx) in columns" :key="col.id" class="category-group">
+          <div
+            class="category-header"
+            role="button"
+            tabindex="0"
+            @click="goToColumn(col.id)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <span class="category-icon">📄</span>
+            <span class="category-name">{{ col.name }}</span>
+          </div>
+          <div class="category-tags">
+            <span
+              v-for="(cls, ci) in col.children.slice(0, visibleCount)"
+              :key="cls.id"
+              class="tag-item"
+              role="button"
+              tabindex="0"
+              @click.stop="goToClass(col.id, cls.id)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              {{ cls.name }}
+            </span>
+            <span v-if="col.children.length > visibleCount" class="tag-item tag-more" @click.stop="visibleCount = 999">
+              +{{ col.children.length - visibleCount }}
+            </span>
+          </div>
+          <div v-if="idx < columns.length - 1" class="category-divider"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .doc-title {
@@ -144,7 +147,13 @@ onMounted(() => {
   padding: 3px 10px;
   border-radius: 12px;
   background: var(--hover-bg-color);
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .tag-item:hover {

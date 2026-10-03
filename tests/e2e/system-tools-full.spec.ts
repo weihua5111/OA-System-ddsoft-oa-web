@@ -2,52 +2,78 @@
  * 系统工具 E2E 测试
  * @description 测试代码生成、字典管理、水印工具、图集管理、OSS配置、右键菜单和性能监控
  */
-import { test, expect, Page } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS } from './utils/test-helpers';
-import { waitForLoadingSpinner, waitForModalOpen, waitForModalClose, waitForNotification } from './utils/wait-helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
+import { waitForLoadingSpinner, waitForModalClose, waitForModalOpen, waitForNotification } from './utils/wait-helpers';
 
 /** 页面对象：代码生成工具 */
 class GenToolPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/tool/gen'); await waitForLoadingSpinner(this.page); }
-  getSearchInput() { return this.page.locator('input[placeholder*="搜索"], input[placeholder*="表名"], .n-input input').first(); }
-  getAddButton() { return this.page.locator('button:has-text("新增"), button:has-text("生成"), button:has-text("导入")').first(); }
+  async goto() {
+    await this.page.goto('/tool/gen');
+    await waitForLoadingSpinner(this.page);
+  }
+  getSearchInput() {
+    return this.page.locator('input[placeholder*="搜索"], input[placeholder*="表名"], .n-input input').first();
+  }
+  getAddButton() {
+    return this.page.locator('button:has-text("新增"), button:has-text("生成"), button:has-text("导入")').first();
+  }
 }
 
 /** 页面对象：字典工具 */
 class DictionaryToolPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/tools/dictionary'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/tools/dictionary');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：水印工具 */
 class WatermarkToolPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/tools/watermark'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/tools/watermark');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：图集管理 */
 class AtlasPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/system/atlas'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/system/atlas');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：OSS配置 */
 class OssConfigPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/system/oss-config'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/system/oss-config');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：右键菜单 */
 class ContextMenuPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/system/context-menu'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/system/context-menu');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：性能监控 */
 class PerformancePage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/system/performance'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/system/performance');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 test.describe('系统工具测试', () => {
@@ -163,7 +189,11 @@ test.describe('系统工具测试', () => {
       await page.goto('/tools/dictionary');
       await waitForLoadingSpinner(page);
       const tableSelector = '.n-data-table, [class*="table"]';
-      const isTableVisible = await page.locator(tableSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isTableVisible = await page
+        .locator(tableSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isTableVisible).toBeTruthy();
     });
   });
@@ -211,7 +241,11 @@ test.describe('系统工具测试', () => {
       await page.goto('/system/atlas');
       await waitForLoadingSpinner(page);
       const cardSelector = '[class*="card"], [class*="atlas-item"]';
-      const isCardVisible = await page.locator(cardSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isCardVisible = await page
+        .locator(cardSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isCardVisible).toBeTruthy();
     });
 
@@ -240,7 +274,11 @@ test.describe('系统工具测试', () => {
       await page.goto('/system/oss-config');
       await waitForLoadingSpinner(page);
       const formSelector = '.n-form, form, [class*="form"]';
-      const isFormVisible = await page.locator(formSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isFormVisible = await page
+        .locator(formSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isFormVisible).toBeTruthy();
     });
 
@@ -275,7 +313,11 @@ test.describe('系统工具测试', () => {
         await targetArea.click({ button: 'right' });
         await page.waitForTimeout(500);
         const menuSelector = '.n-dropdown, .n-context-menu, [class*="dropdown"], [class*="menu"]';
-        const isMenuVisible = await page.locator(menuSelector).first().isVisible({ timeout: 2000 }).catch(() => false);
+        const isMenuVisible = await page
+          .locator(menuSelector)
+          .first()
+          .isVisible({ timeout: 2000 })
+          .catch(() => false);
         if (isMenuVisible) {
           await page.keyboard.press('Escape');
         }
@@ -311,7 +353,11 @@ test.describe('系统工具测试', () => {
       await page.goto('/system/performance');
       await waitForLoadingSpinner(page);
       const chartSelector = '[class*="chart"], [class*="graph"], .n-chart';
-      const isChartVisible = await page.locator(chartSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isChartVisible = await page
+        .locator(chartSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       if (isChartVisible) {
         expect(isChartVisible).toBeTruthy();
       } else {
@@ -323,7 +369,9 @@ test.describe('系统工具测试', () => {
     test('边界条件测试 - 性能数据刷新', async ({ page }) => {
       await page.goto('/system/performance');
       await waitForLoadingSpinner(page);
-      const refreshBtn = page.locator('button:has-text("刷新"), button:has-text("刷新数据"), [class*="refresh"]').first();
+      const refreshBtn = page
+        .locator('button:has-text("刷新"), button:has-text("刷新数据"), [class*="refresh"]')
+        .first();
       const isBtnVisible = await refreshBtn.isVisible({ timeout: 3000 }).catch(() => false);
       if (isBtnVisible) {
         await refreshBtn.click();

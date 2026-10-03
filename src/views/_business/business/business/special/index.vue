@@ -1,20 +1,40 @@
 <script setup lang="ts">
 import { computed, h, onMounted, ref } from 'vue';
-import { NCard, NButton, NDataTable, NInput, NIcon, NModal, NForm, NFormItem, NSpace, NPopconfirm, NTag, NEmpty, NSpin, NGrid, NGi, NTabPane, NTabs, NSwitch, NImage, useMessage, NAlert } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
 import { useRouter } from 'vue-router';
 import {
-  fetchServiceSpecialList,
-  fetchWorkSpecialList,
-  fetchAppSpecialList,
-  saveServiceSpecial,
-  saveWorkSpecial,
-  saveAppSpecial,
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import {
+  deleteAppSpecial,
   deleteServiceSpecial,
   deleteWorkSpecial,
-  deleteAppSpecial,
+  fetchAppSpecialList,
+  fetchServiceSpecialList,
+  fetchWorkSpecialList,
+  saveAppSpecial,
+  saveServiceSpecial,
+  saveWorkSpecial
 } from '@/service/api/modules/businessSpecial';
 import type { SpecialDTO } from '@/service/api/modules/businessSpecial';
 
@@ -46,9 +66,10 @@ function getColumns(type: string): DataTableColumns<SpecialDTO> {
       title: '图标',
       key: 'iconUrl',
       width: 70,
-      render: (row) => row.iconUrl
-        ? h(NImage, { src: row.iconUrl, width: 40, height: 40, objectFit: 'cover', style: 'border-radius: 8px' })
-        : h('div', { class: 'icon-placeholder' }, '📁')
+      render: row =>
+        row.iconUrl
+          ? h(NImage, { src: row.iconUrl, width: 40, height: 40, objectFit: 'cover', style: 'border-radius: 8px' })
+          : h('div', { class: 'icon-placeholder' }, '📁')
     },
     { title: '名称', key: 'name', width: 160 },
     { title: '标题', key: 'title', width: 160 },
@@ -57,9 +78,14 @@ function getColumns(type: string): DataTableColumns<SpecialDTO> {
       title: '状态',
       key: 'status',
       width: 80,
-      render: (row) => h(NTag, { type: row.status === '1' ? 'success' : 'default', size: 'small' }, {
-        default: () => row.status === '1' ? '启用' : '禁用'
-      })
+      render: row =>
+        h(
+          NTag,
+          { type: row.status === '1' ? 'success' : 'default', size: 'small' },
+          {
+            default: () => (row.status === '1' ? '启用' : '禁用')
+          }
+        )
     },
     { title: '浏览', key: 'viewCount', width: 80 },
     { title: '点赞', key: 'likeCount', width: 80 },
@@ -69,19 +95,35 @@ function getColumns(type: string): DataTableColumns<SpecialDTO> {
       key: 'actions',
       width: 200,
       fixed: 'right',
-      render: (row) =>
-        h(NSpace, { size: 12 }, {
-          default: () => [
-            h(NButton, { size: 'small', type: 'primary', text: true, onClick: () => handleEdit(row, type) }, { default: () => '编辑' }),
-            h(NButton, { size: 'small', type: 'info', text: true, onClick: () => handleView(row) }, { default: () => '预览' }),
-            h(NPopconfirm, {
-              onPositiveClick: () => handleDelete(row.id!, type)
-            }, {
-              trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
-              default: () => `确认删除「${row.name}」？`
-            })
-          ]
-        })
+      render: row =>
+        h(
+          NSpace,
+          { size: 12 },
+          {
+            default: () => [
+              h(
+                NButton,
+                { size: 'small', type: 'primary', text: true, onClick: () => handleEdit(row, type) },
+                { default: () => '编辑' }
+              ),
+              h(
+                NButton,
+                { size: 'small', type: 'info', text: true, onClick: () => handleView(row) },
+                { default: () => '预览' }
+              ),
+              h(
+                NPopconfirm,
+                {
+                  onPositiveClick: () => handleDelete(row.id!, type)
+                },
+                {
+                  trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
+                  default: () => `确认删除「${row.name}」？`
+                }
+              )
+            ]
+          }
+        )
     }
   ];
 }
@@ -163,62 +205,83 @@ onMounted(() => {
     <!-- 页面标题 -->
     <div class="page-header">
       <h1 class="page-title">
-        <n-icon size="24" color="#667eea" aria-hidden="true"><i class="i-ant-design-appstore-outlined" /></n-icon>
+        <NIcon size="24" color="#667eea" aria-hidden="true"><i class="i-ant-design-appstore-outlined" /></NIcon>
         业务专题管理
       </h1>
-      <n-button type="primary" @click="handleEdit()">
-        <template #icon><n-icon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></n-icon></template>
+      <NButton type="primary" @click="handleEdit()">
+        <template #icon>
+          <NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon>
+        </template>
         新建专题
-      </n-button>
+      </NButton>
     </div>
 
     <!-- 统计 -->
-    <n-grid :cols="3" :x-gap="16" :y-gap="16" class="stat-row">
-      <n-gi>
-        <n-card size="small" class="stat-card" hoverable @click="activeTab = 'service'; loadData()">
+    <NGrid :cols="3" :x-gap="16" :y-gap="16" class="stat-row">
+      <NGi>
+        <NCard
+          size="small"
+          class="stat-card"
+          hoverable
+          @click="
+            activeTab = 'service';
+            loadData();
+          "
+        >
           <div class="stat-content">
-            <n-icon size="32" color="#667eea" aria-hidden="true"><i class="i-ant-design-cloud-server-outlined" /></n-icon>
+            <NIcon size="32" color="#667eea" aria-hidden="true"><i class="i-ant-design-cloud-server-outlined" /></NIcon>
             <div class="stat-info">
               <div class="stat-value">{{ serviceData.length }}</div>
               <div class="stat-label">服务专题</div>
             </div>
           </div>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card size="small" class="stat-card" hoverable @click="activeTab = 'work'; loadData()">
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard
+          size="small"
+          class="stat-card"
+          hoverable
+          @click="
+            activeTab = 'work';
+            loadData();
+          "
+        >
           <div class="stat-content">
-            <n-icon size="32" color="#18a058" aria-hidden="true"><i class="i-ant-design-branches-outlined" /></n-icon>
+            <NIcon size="32" color="#18a058" aria-hidden="true"><i class="i-ant-design-branches-outlined" /></NIcon>
             <div class="stat-info">
               <div class="stat-value">{{ workData.length }}</div>
               <div class="stat-label">办事专题</div>
             </div>
           </div>
-        </n-card>
-      </n-gi>
-      <n-gi>
-        <n-card size="small" class="stat-card" hoverable @click="activeTab = 'app'; loadData()">
+        </NCard>
+      </NGi>
+      <NGi>
+        <NCard
+          size="small"
+          class="stat-card"
+          hoverable
+          @click="
+            activeTab = 'app';
+            loadData();
+          "
+        >
           <div class="stat-content">
-            <n-icon size="32" color="#d46b08" aria-hidden="true"><i class="i-ant-design-desktop-outlined" /></n-icon>
+            <NIcon size="32" color="#d46b08" aria-hidden="true"><i class="i-ant-design-desktop-outlined" /></NIcon>
             <div class="stat-info">
               <div class="stat-value">{{ appData.length }}</div>
               <div class="stat-label">系统专题</div>
             </div>
           </div>
-        </n-card>
-      </n-gi>
-    </n-grid>
+        </NCard>
+      </NGi>
+    </NGrid>
 
     <!-- 专题Tab切换 -->
-    <n-card class="main-card">
-      <n-tabs
-        v-model:value="activeTab"
-        type="line"
-        animated
-        @update:value="handleTabChange"
-      >
-        <n-tab-pane name="service" tab="服务专题">
-          <n-data-table
+    <NCard class="main-card">
+      <NTabs v-model:value="activeTab" type="line" animated @update:value="handleTabChange">
+        <NTabPane name="service" tab="服务专题">
+          <NDataTable
             :columns="getColumns('service')"
             :data="serviceData"
             :loading="loading"
@@ -226,9 +289,9 @@ onMounted(() => {
             :scroll-x="1200"
             :row-key="(row: SpecialDTO) => row.id"
           />
-        </n-tab-pane>
-        <n-tab-pane name="work" tab="办事专题">
-          <n-data-table
+        </NTabPane>
+        <NTabPane name="work" tab="办事专题">
+          <NDataTable
             :columns="getColumns('work')"
             :data="workData"
             :loading="loading"
@@ -236,9 +299,9 @@ onMounted(() => {
             :scroll-x="1200"
             :row-key="(row: SpecialDTO) => row.id"
           />
-        </n-tab-pane>
-        <n-tab-pane name="app" tab="系统专题">
-          <n-data-table
+        </NTabPane>
+        <NTabPane name="app" tab="系统专题">
+          <NDataTable
             :columns="getColumns('app')"
             :data="appData"
             :loading="loading"
@@ -246,90 +309,86 @@ onMounted(() => {
             :scroll-x="1200"
             :row-key="(row: SpecialDTO) => row.id"
           />
-        </n-tab-pane>
-      </n-tabs>
-    </n-card>
+        </NTabPane>
+      </NTabs>
+    </NCard>
 
     <!-- 编辑弹窗 -->
-    <n-modal
+    <NModal
       v-model:show="modalVisible"
       :title="isEdit ? '编辑专题' : '新建专题'"
       preset="card"
       style="width: 680px; max-width: 90vw"
     >
-      <n-spin :show="modalLoading">
-        <n-form label-placement="left" label-width="100">
-          <n-grid :cols="2" :x-gap="16">
-            <n-gi>
-              <n-form-item label="专题名称" required>
-                <n-input v-model:value="currentItem.name" placeholder="输入专题名称" />
-              </n-form-item>
-            </n-gi>
-            <n-gi>
-              <n-form-item label="标题">
-                <n-input v-model:value="currentItem.title" placeholder="输入显示标题" />
-              </n-form-item>
-            </n-gi>
-            <n-gi>
-              <n-form-item label="副标题">
-                <n-input v-model:value="currentItem.subTitle" placeholder="副标题" />
-              </n-form-item>
-            </n-gi>
-            <n-gi>
-              <n-form-item label="路由URL">
-                <n-input v-model:value="currentItem.routeUrl" placeholder="如 /service/xxx" />
-              </n-form-item>
-            </n-gi>
-            <n-gi>
-              <n-form-item label="排序号">
-                <n-input-number v-model:value="currentItem.sortOrder" :min="0" :max="9999" style="width: 100%" />
-              </n-form-item>
-            </n-gi>
-            <n-gi>
-              <n-form-item label="状态">
-                <n-switch
+      <NSpin :show="modalLoading">
+        <NForm label-placement="left" label-width="100">
+          <NGrid :cols="2" :x-gap="16">
+            <NGi>
+              <NFormItem label="专题名称" required>
+                <NInput v-model:value="currentItem.name" placeholder="输入专题名称" />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem label="标题">
+                <NInput v-model:value="currentItem.title" placeholder="输入显示标题" />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem label="副标题">
+                <NInput v-model:value="currentItem.subTitle" placeholder="副标题" />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem label="路由URL">
+                <NInput v-model:value="currentItem.routeUrl" placeholder="如 /service/xxx" />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem label="排序号">
+                <NInputNumber v-model:value="currentItem.sortOrder" :min="0" :max="9999" style="width: 100%" />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem label="状态">
+                <NSwitch
                   v-model:value="currentItem.status"
                   checked-value="1"
                   unchecked-value="0"
-                  :unchecked-text="'禁用'"
-                  :checked-text="'启用'"
+                  unchecked-text="禁用"
+                  checked-text="启用"
                 />
-              </n-form-item>
-            </n-gi>
-            <n-gi span="2">
-              <n-form-item label="图标URL">
-                <n-input v-model:value="currentItem.iconUrl" placeholder="输入图标URL" />
-              </n-form-item>
-            </n-gi>
-            <n-gi span="2">
-              <n-form-item label="封面图">
-                <n-input v-model:value="currentItem.coverImage" placeholder="输入封面图URL" />
-              </n-form-item>
-            </n-gi>
-            <n-gi span="2">
-              <n-form-item label="描述">
-                <n-input v-model:value="currentItem.description" type="textarea" :rows="2" placeholder="专题描述" />
-              </n-form-item>
-            </n-gi>
-            <n-gi span="2">
-              <n-form-item label="启用权限控制">
-                <n-switch
-                  v-model:value="currentItem.enableAuth"
-                  checked-value="1"
-                  unchecked-value="0"
-                />
-              </n-form-item>
-            </n-gi>
-          </n-grid>
-        </n-form>
-      </n-spin>
+              </NFormItem>
+            </NGi>
+            <NGi span="2">
+              <NFormItem label="图标URL">
+                <NInput v-model:value="currentItem.iconUrl" placeholder="输入图标URL" />
+              </NFormItem>
+            </NGi>
+            <NGi span="2">
+              <NFormItem label="封面图">
+                <NInput v-model:value="currentItem.coverImage" placeholder="输入封面图URL" />
+              </NFormItem>
+            </NGi>
+            <NGi span="2">
+              <NFormItem label="描述">
+                <NInput v-model:value="currentItem.description" type="textarea" :rows="2" placeholder="专题描述" />
+              </NFormItem>
+            </NGi>
+            <NGi span="2">
+              <NFormItem label="启用权限控制">
+                <NSwitch v-model:value="currentItem.enableAuth" checked-value="1" unchecked-value="0" />
+              </NFormItem>
+            </NGi>
+          </NGrid>
+        </NForm>
+      </NSpin>
       <template #footer>
-        <n-space justify="end">
-          <n-button @click="modalVisible = false">取消</n-button>
-          <n-button type="primary" :loading="modalLoading" @click="handleSave">保存</n-button>
-        </n-space>
+        <NSpace justify="end">
+          <NButton @click="modalVisible = false">取消</NButton>
+          <NButton type="primary" :loading="modalLoading" @click="handleSave">保存</NButton>
+        </NSpace>
       </template>
-    </n-modal>
+    </NModal>
   </div>
 </template>
 

@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NAvatar, NBadge, NEmpty, NSpin, useMessage } from 'naive-ui';
-
+import { computed, onMounted, ref } from 'vue';
+import { NAvatar, NBadge, NCard, NEmpty, NGi, NGrid, NSpin, useMessage } from 'naive-ui';
 import { SubMenuComponent } from '../index';
+
+const props = withDefaults(defineProps<Props>(), {
+  data: null
+});
 
 defineOptions({
   name: 'StyleThree'
@@ -19,10 +22,6 @@ interface AppItem {
 interface Props {
   data?: any;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  data: null
-});
 
 const message = useMessage();
 
@@ -116,14 +115,18 @@ onMounted(() => {
       </div>
 
       <!-- Tab菜单 -->
-      <div class="tab-menu" v-if="tabData.length > 0">
+      <div v-if="tabData.length > 0" class="tab-menu">
         <div
           v-for="tab in tabData"
           :key="tab.key"
           class="tab-item"
           :class="{ active: selectedKeys.includes(tab.key) }"
+          role="button"
+          tabindex="0"
           @click="handleTabClick(tab.key)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           {{ tab.title }}
         </div>
       </div>
@@ -140,17 +143,16 @@ onMounted(() => {
             v-for="app in appList"
             :key="app.id"
             class="app-card"
+            role="button"
+            tabindex="0"
             @click="openApp(app)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <NCard hoverable class="inner-card">
               <div class="app-content">
                 <NBadge :value="app.num || 0" :max="99">
-                  <NAvatar
-                    :size="64"
-                    :src="app.webIcon"
-                    shape="square"
-                    fallback-src="https://placeholder.com/64"
-                  />
+                  <NAvatar :size="64" :src="app.webIcon" shape="square" fallback-src="https://placeholder.com/64" />
                 </NBadge>
                 <div class="app-info">
                   <div class="app-name">{{ app.appName }}</div>
@@ -203,7 +205,13 @@ onMounted(() => {
   background: rgba(255, 255, 255, 0.2);
   color: #fff;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   font-size: 16px;
 }
 
@@ -232,7 +240,13 @@ onMounted(() => {
 
 .inner-card {
   border-radius: 16px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .inner-card:hover {

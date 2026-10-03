@@ -4,18 +4,41 @@
  * 支持上班打卡、下班打卡、外勤打卡、查看打卡记录
  * @author chenweihua
  */
-import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { NCard, NButton, NGrid, NGi, NSpace, NTag, NStatistic, NDatePicker, NDescriptions, NDescriptionsItem, NDivider, NAlert, NModal, NForm, NFormItem, NInput, NSelect, NInputNumber, NResult, NIcon, NSpin, useMessage, useDialog } from 'naive-ui';
-
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDatePicker,
+  NDescriptions,
+  NDescriptionsItem,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NResult,
+  NSelect,
+  NSpace,
+  NSpin,
+  NStatistic,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import {
   AddOutline,
   AlertCircleOutline,
   CheckmarkCircleOutline,
-  TimeOutline,
   HomeOutline,
-  LocationOutline
-} from '@vicons/ionicons5';;;
+  LocationOutline,
+  TimeOutline
+} from '@vicons/ionicons5';
 import {
   fetchCheckIn,
   fetchCheckOut,
@@ -219,15 +242,15 @@ onBeforeUnmount(() => {
       <NGi>
         <NCard title="考勤打卡" size="small">
           <!-- 当前时间 -->
-          <div class="text-center mb-16px">
+          <div class="mb-16px text-center">
             <div class="text-28px font-bold">{{ currentTime }}</div>
-            <div class="text-14px text-gray-500 mt-4px">{{ currentDate }}</div>
+            <div class="mt-4px text-14px text-gray-500">{{ currentDate }}</div>
           </div>
 
           <NDivider />
 
           <!-- 打卡按钮区域 -->
-          <div class="flex justify-center gap-24px mb-16px">
+          <div class="mb-16px flex justify-center gap-24px">
             <!-- 上班打卡 -->
             <div class="checkin-btn-wrapper">
               <NButton
@@ -236,8 +259,8 @@ onBeforeUnmount(() => {
                 circle
                 :loading="checkingIn"
                 :disabled="checkInStatus.morning.checked"
-                @click="handleMorningCheckIn"
                 class="checkin-btn"
+                @click="handleMorningCheckIn"
               >
                 <template #icon>
                   <NIcon aria-hidden="true"><HomeOutline /></NIcon>
@@ -246,7 +269,12 @@ onBeforeUnmount(() => {
               <div class="checkin-btn-label">
                 {{ checkInStatus.morning.checked ? checkInStatus.morning.time : '上班打卡' }}
               </div>
-              <NTag v-if="checkInStatus.morning.status" :type="getStatusColor(checkInStatus.morning.status)" size="small" class="mt-8px">
+              <NTag
+                v-if="checkInStatus.morning.status"
+                :type="getStatusColor(checkInStatus.morning.status)"
+                size="small"
+                class="mt-8px"
+              >
                 {{ checkInStatus.morning.status }}
               </NTag>
             </div>
@@ -259,8 +287,8 @@ onBeforeUnmount(() => {
                 circle
                 :loading="checkingIn"
                 :disabled="checkInStatus.evening.checked"
-                @click="handleEveningCheckIn"
                 class="checkin-btn"
+                @click="handleEveningCheckIn"
               >
                 <template #icon>
                   <NIcon aria-hidden="true"><TimeOutline /></NIcon>
@@ -269,14 +297,19 @@ onBeforeUnmount(() => {
               <div class="checkin-btn-label">
                 {{ checkInStatus.evening.checked ? checkInStatus.evening.time : '下班打卡' }}
               </div>
-              <NTag v-if="checkInStatus.evening.status" :type="getStatusColor(checkInStatus.evening.status)" size="small" class="mt-8px">
+              <NTag
+                v-if="checkInStatus.evening.status"
+                :type="getStatusColor(checkInStatus.evening.status)"
+                size="small"
+                class="mt-8px"
+              >
                 {{ checkInStatus.evening.status }}
               </NTag>
             </div>
           </div>
 
           <!-- 外勤打卡按钮 -->
-          <div class="text-center mt-16px">
+          <div class="mt-16px text-center">
             <NButton type="info" ghost @click="openOutsideModal">
               <template #icon>
                 <NIcon aria-hidden="true"><LocationOutline /></NIcon>
@@ -300,9 +333,7 @@ onBeforeUnmount(() => {
               </NTag>
             </NDescriptionsItem>
           </NDescriptions>
-          <NAlert v-else type="warning" title="未配置考勤地点">
-            请联系管理员配置您的考勤地点
-          </NAlert>
+          <NAlert v-else type="warning" title="未配置考勤地点">请联系管理员配置您的考勤地点</NAlert>
         </NCard>
       </NGi>
 
@@ -335,11 +366,7 @@ onBeforeUnmount(() => {
         <NCard title="今日打卡记录" size="small">
           <NEmpty v-if="todayRecords.length === 0" description="暂无打卡记录" />
           <div v-else class="space-y-12px">
-            <div
-              v-for="record in todayRecords"
-              :key="record.id"
-              class="record-item"
-            >
+            <div v-for="record in todayRecords" :key="record.id" class="record-item">
               <NGrid :cols="4" :x-gap="12">
                 <NGi>
                   <NTag :type="record.checkInType === '1' ? 'primary' : 'warning'" size="small">
@@ -354,7 +381,8 @@ onBeforeUnmount(() => {
                 </NGi>
                 <NGi>
                   <div class="text-12px text-gray-500">
-                    {{ record.device === '1' ? 'PC端' : '移动端' }} | {{ record.ipAddress || record.actualAddress || '-' }}
+                    {{ record.device === '1' ? 'PC端' : '移动端' }} |
+                    {{ record.ipAddress || record.actualAddress || '-' }}
                   </div>
                 </NGi>
               </NGrid>

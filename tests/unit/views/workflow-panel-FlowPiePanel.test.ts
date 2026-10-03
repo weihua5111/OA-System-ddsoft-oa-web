@@ -4,14 +4,14 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 describe('FlowPiePanel - 饼图数据测试', () => {
   it('应正确初始化饼图数据', () => {
     const pieData = [
       { name: '待审批', value: 10 },
       { name: '已通过', value: 50 },
-      { name: '已拒绝', value: 5 },
+      { name: '已拒绝', value: 5 }
     ];
     expect(pieData).toHaveLength(3);
   });
@@ -19,7 +19,7 @@ describe('FlowPiePanel - 饼图数据测试', () => {
   it('应正确计算百分比', () => {
     const data = [
       { name: 'A', value: 30 },
-      { name: 'B', value: 70 },
+      { name: 'B', value: 70 }
     ];
     const total = data.reduce((sum, item) => sum + item.value, 0);
     const percentage = (data[0].value / total) * 100;
@@ -36,7 +36,7 @@ describe('FlowPiePanel - 图表配置测试', () => {
   it('应正确配置图例', () => {
     const legend = {
       show: true,
-      position: 'right',
+      position: 'right'
     };
     expect(legend.show).toBe(true);
   });

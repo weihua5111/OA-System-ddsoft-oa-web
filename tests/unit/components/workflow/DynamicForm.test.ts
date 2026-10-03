@@ -2,9 +2,12 @@
  * DynamicForm 组件单元测试
  * @description 动态表单渲染组件测试（真实组件测试）
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
 import { h } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { FlowFormConfig, FormField } from '@/service/api/workflow/types';
+import DynamicForm from '@/components/workflow/DynamicForm.vue';
 
 vi.mock('naive-ui', () => ({
   NForm: {
@@ -117,9 +120,6 @@ vi.mock('@/components/common/Icon.vue', () => ({
   }
 }));
 
-import DynamicForm from '@/components/workflow/DynamicForm.vue';
-import type { FormField, FlowFormConfig } from '@/service/api/workflow/types';
-
 describe('DynamicForm 组件测试', () => {
   let wrapper: VueWrapper<any>;
 
@@ -164,7 +164,7 @@ describe('DynamicForm 组件测试', () => {
           'n-tab-pane': true,
           'n-radio': true,
           'n-checkbox': true,
-          'icon': true
+          icon: true
         }
       }
     });
@@ -222,9 +222,7 @@ describe('DynamicForm 组件测试', () => {
 
   describe('计算属性 - fieldList', () => {
     it('从 fields prop 获取字段', () => {
-      const fields: FormField[] = [
-        { id: '1', name: 'username', label: '用户名', type: 'text', required: true }
-      ];
+      const fields: FormField[] = [{ id: '1', name: 'username', label: '用户名', type: 'text', required: true }];
       wrapper = createWrapper({ fields });
       const vm = wrapper.vm as any;
       expect(vm.fieldList).toHaveLength(1);
@@ -235,9 +233,7 @@ describe('DynamicForm 组件测试', () => {
       const config: FlowFormConfig = {
         id: 'cfg1',
         name: '测试表单',
-        fields: [
-          { id: '2', name: 'email', label: '邮箱', type: 'text' }
-        ]
+        fields: [{ id: '2', name: 'email', label: '邮箱', type: 'text' }]
       };
       wrapper = createWrapper({ config });
       const vm = wrapper.vm as any;
@@ -246,15 +242,11 @@ describe('DynamicForm 组件测试', () => {
     });
 
     it('fields 优先于 config', () => {
-      const fields: FormField[] = [
-        { id: '1', name: 'field1', label: '字段1', type: 'text' }
-      ];
+      const fields: FormField[] = [{ id: '1', name: 'field1', label: '字段1', type: 'text' }];
       const config: FlowFormConfig = {
         id: 'cfg1',
         name: '测试表单',
-        fields: [
-          { id: '2', name: 'field2', label: '字段2', type: 'text' }
-        ]
+        fields: [{ id: '2', name: 'field2', label: '字段2', type: 'text' }]
       };
       wrapper = createWrapper({ fields, config });
       const vm = wrapper.vm as any;
@@ -285,9 +277,7 @@ describe('DynamicForm 组件测试', () => {
         id: 'cfg1',
         name: '测试表单',
         fields: [],
-        tabs: [
-          { id: 'tab1', name: 'Tab1', fields: [] }
-        ]
+        tabs: [{ id: 'tab1', name: 'Tab1', fields: [] }]
       };
       wrapper = createWrapper({ config });
       const vm = wrapper.vm as any;
@@ -312,9 +302,7 @@ describe('DynamicForm 组件测试', () => {
 
   describe('方法测试 - getFieldRules', () => {
     it('必填字段返回必填规则', () => {
-      const fields: FormField[] = [
-        { id: '1', name: 'name', label: '姓名', type: 'text', required: true }
-      ];
+      const fields: FormField[] = [{ id: '1', name: 'name', label: '姓名', type: 'text', required: true }];
       wrapper = createWrapper({ fields, showRequired: true });
       const vm = wrapper.vm as any;
       const rules = vm.getFieldRules(fields[0]);
@@ -322,9 +310,7 @@ describe('DynamicForm 组件测试', () => {
     });
 
     it('非必填字段无必填规则', () => {
-      const fields: FormField[] = [
-        { id: '1', name: 'name', label: '姓名', type: 'text', required: false }
-      ];
+      const fields: FormField[] = [{ id: '1', name: 'name', label: '姓名', type: 'text', required: false }];
       wrapper = createWrapper({ fields, showRequired: true });
       const vm = wrapper.vm as any;
       const rules = vm.getFieldRules(fields[0]);
@@ -332,9 +318,7 @@ describe('DynamicForm 组件测试', () => {
     });
 
     it('showRequired 为 false 时无必填规则', () => {
-      const fields: FormField[] = [
-        { id: '1', name: 'name', label: '姓名', type: 'text', required: true }
-      ];
+      const fields: FormField[] = [{ id: '1', name: 'name', label: '姓名', type: 'text', required: true }];
       wrapper = createWrapper({ fields, showRequired: false });
       const vm = wrapper.vm as any;
       const rules = vm.getFieldRules(fields[0]);
@@ -342,9 +326,7 @@ describe('DynamicForm 组件测试', () => {
     });
 
     it('合并外部 rules', () => {
-      const fields: FormField[] = [
-        { id: '1', name: 'email', label: '邮箱', type: 'text', required: false }
-      ];
+      const fields: FormField[] = [{ id: '1', name: 'email', label: '邮箱', type: 'text', required: false }];
       const rules = { email: [{ type: 'email', message: '邮箱格式错误' }] };
       wrapper = createWrapper({ fields, rules });
       const vm = wrapper.vm as any;
@@ -355,9 +337,7 @@ describe('DynamicForm 组件测试', () => {
 
   describe('方法测试 - setFieldValue / getFieldValue', () => {
     it('设置字段值触发 update:modelValue', () => {
-      const fields: FormField[] = [
-        { id: '1', name: 'username', label: '用户名', type: 'text' }
-      ];
+      const fields: FormField[] = [{ id: '1', name: 'username', label: '用户名', type: 'text' }];
       wrapper = createWrapper({ fields });
       const vm = wrapper.vm as any;
       vm.setFieldValue(fields[0], '张三');
@@ -365,9 +345,7 @@ describe('DynamicForm 组件测试', () => {
     });
 
     it('触发 fieldChange 事件', () => {
-      const fields: FormField[] = [
-        { id: '1', name: 'username', label: '用户名', type: 'text' }
-      ];
+      const fields: FormField[] = [{ id: '1', name: 'username', label: '用户名', type: 'text' }];
       wrapper = createWrapper({ fields });
       const vm = wrapper.vm as any;
       vm.setFieldValue(fields[0], '李四');
@@ -375,9 +353,7 @@ describe('DynamicForm 组件测试', () => {
     });
 
     it('获取字段值', () => {
-      const fields: FormField[] = [
-        { id: '1', name: 'username', label: '用户名', type: 'text' }
-      ];
+      const fields: FormField[] = [{ id: '1', name: 'username', label: '用户名', type: 'text' }];
       wrapper = createWrapper({ fields, modelValue: { username: '王五' } });
       const vm = wrapper.vm as any;
       expect(vm.getFieldValue(fields[0])).toBe('王五');
@@ -464,9 +440,7 @@ describe('DynamicForm 组件测试', () => {
 
   describe('监听器测试', () => {
     it('modelValue 变化时同步 formData', async () => {
-      const fields: FormField[] = [
-        { id: '1', name: 'name', label: '姓名', type: 'text' }
-      ];
+      const fields: FormField[] = [{ id: '1', name: 'name', label: '姓名', type: 'text' }];
       wrapper = createWrapper({ fields });
       await wrapper.setProps({ modelValue: { name: '更新值' } });
       const vm = wrapper.vm as any;

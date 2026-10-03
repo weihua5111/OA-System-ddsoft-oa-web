@@ -1,24 +1,23 @@
-﻿import request from '@/views/design/utils/request'
-import { AxiosPromise } from 'axios'
-import { UploadResult } from './types'
-
+import type { AxiosPromise } from 'axios';
+import request from '@/views/design/utils/request';
+import type { UploadResult } from './types';
 
 /**
  * 上传文件
  *
  * @param image
  */
- export function uploadImage(image: File, type?: string): AxiosPromise<UploadResult> {
-  const formData = new FormData()
-  formData.append('image', image)
+export function uploadImage(image: File, type?: string): AxiosPromise<UploadResult> {
+  const formData = new FormData();
+  formData.append('image', image);
   return request({
     url: '/api/design/matting/file',
     method: 'post',
     data: formData,
     headers: {
-      'Content-Type': 'multipart/form-data',
-    },
-  })
+      'Content-Type': 'multipart/form-data'
+    }
+  });
 }
 
 /**
@@ -35,6 +34,6 @@ export function uploadURL(image: string): AxiosPromise<UploadResult> {
   return request({
     url: '/api/design/matting/url',
     method: 'post',
-    data: { image },
-  })
+    data: { image }
+  });
 }

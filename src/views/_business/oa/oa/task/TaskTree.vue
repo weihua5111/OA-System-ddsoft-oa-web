@@ -4,28 +4,34 @@
  * @author chenweihua
  * @description 任务树形视图，支持展开收起、搜索、操作
  */
-import { ref, computed, onMounted, watch } from 'vue';
-import { NTree, NButton, NIcon, NSpace, NTag, NAvatar, NInput, NEmpty, NSpin, NScrollbar, NDropdown, NPopconfirm, useMessage } from 'naive-ui';
-import type { TreeOption, DropdownOption } from 'naive-ui';
-
-
-import {
-  RefreshOutline,
-  CreateOutline,
-  AddOutline,
-  SearchOutline,
-  EyeOutline
-} from '@vicons/ionicons5';;;
+import { computed, onMounted, ref, watch } from 'vue';
 import { h } from 'vue';
 import {
-  fetchTaskTree,
+  NAvatar,
+  NButton,
+  NDropdown,
+  NEmpty,
+  NIcon,
+  NInput,
+  NPopconfirm,
+  NScrollbar,
+  NSpace,
+  NSpin,
+  NTag,
+  NTree,
+  useMessage
+} from 'naive-ui';
+import type { DropdownOption, TreeOption } from 'naive-ui';
+import { AddOutline, CreateOutline, EyeOutline, RefreshOutline, SearchOutline } from '@vicons/ionicons5';
+import {
+  TASK_PRIORITY_MAP,
+  TASK_STATUS_MAP,
+  type Task,
+  type TaskStatus,
+  type TaskTreeNode,
   fetchTaskDelete,
   fetchTaskStart,
-  type Task,
-  type TaskTreeNode,
-  type TaskStatus,
-  TASK_STATUS_MAP,
-  TASK_PRIORITY_MAP
+  fetchTaskTree
 } from '@/service/api/oa/task';
 
 const props = defineProps<{
@@ -49,9 +55,12 @@ const selectedKey = ref<string | null>(null);
 const searchKeyword = ref('');
 
 // 监听 props 变化
-watch(() => props.projectId, () => {
-  loadData();
-});
+watch(
+  () => props.projectId,
+  () => {
+    loadData();
+  }
+);
 
 // 获取状态信息
 function getStatusInfo(status?: TaskStatus) {
@@ -73,18 +82,26 @@ function convertToTreeOptions(nodes: TaskTreeNode[]): TreeOption[] {
     prefix: () => {
       const statusInfo = getStatusInfo(node.status);
       if (!statusInfo) return null;
-      return h(NTag, {
-        type: statusInfo.type,
-        size: 'tiny'
-      }, { default: () => statusInfo.label });
+      return h(
+        NTag,
+        {
+          type: statusInfo.type,
+          size: 'tiny'
+        },
+        { default: () => statusInfo.label }
+      );
     },
     suffix: () => {
       const priorityInfo = getPriorityInfo(node.priority);
       if (!priorityInfo) return null;
-      return h(NTag, {
-        type: priorityInfo.type,
-        size: 'tiny'
-      }, { default: () => priorityInfo.label });
+      return h(
+        NTag,
+        {
+          type: priorityInfo.type,
+          size: 'tiny'
+        },
+        { default: () => priorityInfo.label }
+      );
     },
     children: node.children?.length ? convertToTreeOptions(node.children) : undefined,
     rawNode: node
@@ -302,11 +319,15 @@ defineExpose({
     <div class="tree-toolbar">
       <NSpace>
         <NButton type="primary" @click="handleCreate()">
-          <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
+          <template #icon>
+            <NIcon aria-hidden="true"><AddOutline /></NIcon>
+          </template>
           新建任务
         </NButton>
         <NButton @click="handleRefresh">
-          <template #icon><NIcon aria-hidden="true"><RefreshOutline /></NIcon></template>
+          <template #icon>
+            <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
+          </template>
           刷新
         </NButton>
       </NSpace>
@@ -325,7 +346,7 @@ defineExpose({
     </div>
 
     <!-- 树形列表 -->
-    <NScrollbar style="max-height: calc(100vh - 200px);">
+    <NScrollbar style="max-height: calc(100vh - 200px)">
       <NSpin :show="loading">
         <NEmpty v-if="filteredTreeData.length === 0 && !loading" description="暂无任务" />
 
@@ -340,7 +361,14 @@ defineExpose({
           virtual-scroll
           :default-expand-all="false"
           @update:expanded-keys="handleExpand"
-          @update:selected-keys="(keys: string[]) => keys[0] && handleSelect(keys[0], filteredTreeData.find(n => n.key === keys[0])!)"
+          @update:selected-keys="
+            (keys: string[]) =>
+              keys[0] &&
+              handleSelect(
+                keys[0],
+                filteredTreeData.find(n => n.key === keys[0])!
+              )
+          "
         >
           <template #default="{ node }">
             <div class="tree-node-content" @click.stop>
@@ -349,10 +377,20 @@ defineExpose({
                 <NButton size="tiny" quaternary @click="handleDetail((node.rawNode as TaskTreeNode).raw as Task)">
                   <NIcon aria-hidden="true"><EyeOutline /></NIcon>
                 </NButton>
-                <NButton size="tiny" quaternary @click="handleEdit((node.rawNode as TaskTreeNode).raw as Task)" :aria-label="$t('common.ariaLabel.more')">
+                <NButton
+                  size="tiny"
+                  quaternary
+                  :aria-label="$t('common.ariaLabel.more')"
+                  @click="handleEdit((node.rawNode as TaskTreeNode).raw as Task)"
+                >
                   <NIcon aria-hidden="true"><CreateOutline /></NIcon>
                 </NButton>
-                <NButton size="tiny" quaternary @click="handleCreate((node.rawNode as TaskTreeNode).id)" :aria-label="$t('common.ariaLabel.more')">
+                <NButton
+                  size="tiny"
+                  quaternary
+                  :aria-label="$t('common.ariaLabel.more')"
+                  @click="handleCreate((node.rawNode as TaskTreeNode).id)"
+                >
                   <NIcon aria-hidden="true"><AddOutline /></NIcon>
                 </NButton>
                 <NDropdown

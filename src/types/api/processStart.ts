@@ -49,24 +49,24 @@ export interface ProcessDefinition {
   frmVer?: string;
   stepid?: string;
   stepId?: string;
-  
+
   // 创建状态
   traditionCreateStatus?: number;
   traditionCreateValue?: string;
   bootCreateStatus?: number;
   bootCreateValue?: string;
-  
+
   // 收藏状态
   collection?: boolean;
-  
+
   // 自定义按钮
   customButton?: string;
   startFlowAppButton?: number;
-  
+
   // 状态
   procStatus?: string;
   isDeleted?: number;
-  
+
   // 其他
   externalUse?: number;
   creatorName?: string;

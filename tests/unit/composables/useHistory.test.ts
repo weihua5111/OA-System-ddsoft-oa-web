@@ -2,7 +2,7 @@
  * useHistory 单元测试
  * 测试表单设计器历史记录管理功能
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useHistory } from '@/composables/useHistory';
 
 describe('useHistory', () => {

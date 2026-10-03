@@ -15,35 +15,37 @@
  *   - 子显式 emit 时用 structuredClone() 一次深拷贝（性能比 JSON 解析写高约 4 倍）；
  *   - props 变化（如父组件重新加载）才同步本地 ref（一次性，不深 watch）。
  */
-import { ref, watch, computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { NIcon } from 'naive-ui';
-
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import { operators, stepAppendEvents } from '../common/dict';
 import StartProcessSet from '../components/StartProcessSet.vue';
-import UserSelector from '@/views/design/components/UserSelector/index.vue';
 
-defineOptions({ name: 'OperationConfig' });
-
-const props = withDefaults(defineProps<{
-  stepList?: any[];
-  allFlowNodeData?: Record<string, any>;
-  modelid?: string;
-  operationSet?: {
-    assignButton?: any[];
-    [key: string]: any;
-  };
-  stepAppendFunDefineList?: any[];
-  formColumnData?: any[];
-  publicAttStepList?: any[];
-  procVersion?: number;
-}>(), {
-  operationSet: () => ({ assignButton: [] })
-});
+const props = withDefaults(
+  defineProps<{
+    stepList?: any[];
+    allFlowNodeData?: Record<string, any>;
+    modelid?: string;
+    operationSet?: {
+      assignButton?: any[];
+      [key: string]: any;
+    };
+    stepAppendFunDefineList?: any[];
+    formColumnData?: any[];
+    publicAttStepList?: any[];
+    procVersion?: number;
+  }>(),
+  {
+    operationSet: () => ({ assignButton: [] })
+  }
+);
 
 const emit = defineEmits<{
   (e: 'update:operationSet', val: Record<string, any>): void;
   (e: 'update:stepAppendFunDefineList', val: any[]): void;
 }>();
+
+defineOptions({ name: 'OperationConfig' });
 
 // 组件引用
 const startProcessSetRef = ref<InstanceType<typeof StartProcessSet> | null>(null);
@@ -72,9 +74,7 @@ const propsStepAppendSnapshot = computed(() => JSON.stringify(props.stepAppendFu
 watch(
   propsSnapshot,
   () => {
-    localConfig.value = props.operationSet
-      ? structuredClone(props.operationSet)
-      : { assignButton: [] };
+    localConfig.value = props.operationSet ? structuredClone(props.operationSet) : { assignButton: [] };
   },
   { immediate: true }
 );
@@ -132,19 +132,19 @@ watch(
 const exampleOptions = ref([
   { label: '仅新建一份', value: '1' },
   { label: '按当前业务指定步骤经办人数副本份数', value: '2' },
-  { label: '按被新建业务第一步骤经办人数副本，挨个自动新建', value: '3' },
+  { label: '按被新建业务第一步骤经办人数副本，挨个自动新建', value: '3' }
 ]);
 
 // 下拉过滤函数 - 【对齐旧tr: filterOption】
 function filterOption(input: string, option: any) {
-  return (option.label as string).toLowerCase().indexOf(input.toLowerCase()) >= 0;
+  return (option.label as string).toLowerCase().includes(input.toLowerCase());
 }
 
 // 设置待办详情显示 - 【对齐旧tr: setShowDetail】
 function setShowDetail(index: number) {
   const assignButton = localConfig.value?.assignButton || [];
   if (assignButton[index]) {
-    assignButton[index]['detailShow'] = !assignButton[index]['detailShow'];
+    assignButton[index].detailShow = !assignButton[index].detailShow;
   }
   // syncToParent 由 deep watcher + 30ms debounce 兜底
 }
@@ -152,10 +152,10 @@ function setShowDetail(index: number) {
 // 启动业务 - 【对齐旧tr: changeStepAppendFunFlowModel】
 function changeStepAppendFunFlowModel(type: string, index: number) {
   const fieldArr = getStartProcessFields();
-  const processId = localConfig.value[type][index]['value'];
-  const processName = localConfig.value[type][index]['flowName'];
-  const startProParams = localConfig.value[type][index]['flowParams'];
-  startProcessSetRef.value?.add(processId, processName, startProParams, fieldArr, type + '#' + index, 'stepAppendFun');
+  const processId = localConfig.value[type][index].value;
+  const processName = localConfig.value[type][index].flowName;
+  const startProParams = localConfig.value[type][index].flowParams;
+  startProcessSetRef.value?.add(processId, processName, startProParams, fieldArr, `${type}#${index}`, 'stepAppendFun');
 }
 
 // 表单设置 - 【对齐旧tr: getStartProcessFields】
@@ -192,20 +192,20 @@ function getStartProcessFields() {
 // 设置流程弹窗回调 - 【对齐旧tr: setFlowModal】
 function setFlowModal(value: any) {
   if (value != undefined && value != null) {
-    const funCode = value['funCode'];
-    const resultType = value['resultType'];
-    const processId = value['processId'];
-    const processName = value['processName'];
-    const processParams = value['processParams'];
+    const funCode = value.funCode;
+    const resultType = value.resultType;
+    const processId = value.processId;
+    const processName = value.processName;
+    const processParams = value.processParams;
     if (resultType != undefined) {
-      if ('stepAppendFun' == funCode) {
+      if (funCode == 'stepAppendFun') {
         const resultTypes = resultType.split('#');
         if (resultTypes.length > 0) {
           const stepAppendFunType = resultTypes[0];
           const stepAppendFunIndex = resultTypes[1];
-          localConfig.value[stepAppendFunType][stepAppendFunIndex]['value'] = processId;
-          localConfig.value[stepAppendFunType][stepAppendFunIndex]['flowName'] = processName;
-          localConfig.value[stepAppendFunType][stepAppendFunIndex]['flowParams'] = processParams;
+          localConfig.value[stepAppendFunType][stepAppendFunIndex].value = processId;
+          localConfig.value[stepAppendFunType][stepAppendFunIndex].flowName = processName;
+          localConfig.value[stepAppendFunType][stepAppendFunIndex].flowParams = processParams;
         }
       }
     }
@@ -225,7 +225,7 @@ function copyAssignButton() {
     userList: [],
     value: '',
     flowName: '',
-    flowParams: [],
+    flowParams: []
   };
   if (!localConfig.value.assignButton) localConfig.value.assignButton = [];
   localConfig.value.assignButton.push(JSON.parse(JSON.stringify(obj)));
@@ -238,7 +238,7 @@ function deleteAssignButton(idx: number) {
 
 // 设置步骤附加操作功能指定用户 - 【对齐旧tr: setStepAppendFunUser】
 function setStepAppendFunUser(userType: string, index: number) {
-  searchUserType.value = userType + '#' + index;
+  searchUserType.value = `${userType}#${index}`;
   userLimitNum.value = 0;
   userSelectorRef.value?.show([]);
 }
@@ -256,17 +256,17 @@ function userSelectorFun(data: any[]) {
       id: item.id,
       name: item.name,
       loginame: item.loginame,
-      photo: item.photo,
+      photo: item.photo
     });
   }
-  if (searchUserType.value.indexOf('assignButton-assignUser') >= 0) {
+  if (searchUserType.value.includes('assignButton-assignUser')) {
     const searchUserTypeArr = searchUserType.value.split('#');
     if (searchUserTypeArr.length == 2) {
       const idx = searchUserTypeArr[1];
       const assignButton = localConfig.value?.assignButton;
       if (assignButton && assignButton[idx]) {
-        assignButton[idx]['value'] = userName;
-        assignButton[idx]['userList'] = userArr;
+        assignButton[idx].value = userName;
+        assignButton[idx].userList = userArr;
       }
     }
   }
@@ -275,38 +275,25 @@ function userSelectorFun(data: any[]) {
 </script>
 
 <template>
-  <n-form>
-    <n-card style="margin-top: 10px" :bordered="false">
+  <NForm>
+    <NCard style="margin-top: 10px" :bordered="false">
       <!-- 指定按钮 - 【对齐旧tr: a-form-item label="指定按钮:"】 -->
-      <n-form-item label="指定按钮:">
+      <NFormItem label="指定按钮:">
         <template v-for="(item, index) in safeLocalConfig.assignButton" :key="index">
           <div style="margin-left: 20px; margin-top: 10px">
             <!-- 待办详情显示 - 【对齐旧tr: a-checkbox :checked="item.detailShow" @change="setShowDetail(index)"】 -->
-            <n-checkbox
-              style="margin-top: 5px"
-              :checked="item.detailShow"
-              @update:checked="setShowDetail(index)"
-            >
+            <NCheckbox style="margin-top: 5px" :checked="item.detailShow" @update:checked="setShowDetail(index)">
               待办详情显示
-            </n-checkbox>
+            </NCheckbox>
 
             <!-- 按钮名称 - 【对齐旧tr: a-input placeholder="按钮名称" v-model="item.button"】 -->
-            <n-input
-              v-model:value="item.button"
-              placeholder="按钮名称"
-              style="width: 200px"
-            />
+            <NInput v-model:value="item.button" placeholder="按钮名称" style="width: 200px" />
 
             <!-- 选择启动业务 - 【对齐旧tr: a-input placeholder="选择启动业务" v-model="item.value" style="display: none"】 -->
-            <n-input
-              v-model:value="item.value"
-              placeholder="选择启动业务"
-              style="display: none"
-              readonly
-            />
+            <NInput v-model:value="item.value" placeholder="选择启动业务" style="display: none" readonly />
 
             <!-- 选择启动业务（可点击）- 【对齐旧tr: a-input @click="changeStepAppendFunFlowModel" v-model="item.flowName"】 -->
-            <n-input
+            <NInput
               v-model:value="item.flowName"
               placeholder="选择启动业务"
               style="width: 500px; margin-left: 5px"
@@ -314,18 +301,19 @@ function userSelectorFun(data: any[]) {
               @click="changeStepAppendFunFlowModel('assignButton', index)"
             >
               <template #prefix>
-                <n-icon :component="PlayCircleOutline" aria-hidden="true" />
+                <NIcon :component="PlayCircleOutline" aria-hidden="true" />
               </template>
               <template #suffix>
-                <n-icon
+                <NIcon
                   :component="AddOutline"
-                  @click.stop="changeStepAppendFunFlowModel('assignButton', index)" aria-hidden="true"
+                  aria-hidden="true"
+                  @click.stop="changeStepAppendFunFlowModel('assignButton', index)"
                 />
               </template>
-            </n-input>
+            </NInput>
 
             <!-- 新建业务实例份数 - 【对齐旧tr: a-select v-model="item.example" placeholder="新建业务实例份数"】 -->
-            <n-select
+            <NSelect
               v-model:value="item.example"
               placeholder="新建业务实例份数"
               clearable
@@ -336,7 +324,7 @@ function userSelectorFun(data: any[]) {
 
             <!-- 按当前业务指定步骤经办人数副本份数时的步骤选择 - 【对齐旧tr: a-select v-if="item.example == '2'"】 -->
             <template v-if="item.example == '2'">
-              <n-select
+              <NSelect
                 v-model:value="item.addStepId"
                 style="width: 200px; margin-left: 5px"
                 placeholder="请选择步骤"
@@ -347,22 +335,20 @@ function userSelectorFun(data: any[]) {
             </template>
 
             <!-- 提示文案 - 【对齐旧tr: a-input placeholder="提示文案" v-model="item.tips"】 -->
-            <n-input
-              v-model:value="item.tips"
-              placeholder="提示文案"
-              style="width: 300px; margin-left: 5px"
-            />
+            <NInput v-model:value="item.tips" placeholder="提示文案" style="width: 300px; margin-left: 5px" />
 
             <!-- 添加按钮 - 【对齐旧tr: a-icon type="plus-circle" @click="copyAssignButton"】 -->
-            <n-icon
+            <NIcon
               :component="AddOutline"
               style="margin-left: 5px; cursor: pointer"
-              @click="copyAssignButton" aria-hidden="true"
+              aria-hidden="true"
+              @click="copyAssignButton"
             />
 
             <!-- 删除按钮 - 【对齐旧tr: a-icon type="minus-circle" v-if="operationSet.assignButton.length > 1" @click="deleteAssignButton"】 -->
-            <n-icon
-              v-if="safeLocalConfig.assignButton.length > 1" aria-hidden="true"
+            <NIcon
+              v-if="safeLocalConfig.assignButton.length > 1"
+              aria-hidden="true"
               :component="RemoveOutline"
               style="margin-left: 5px; color: red; cursor: pointer"
               @click="deleteAssignButton(index)"
@@ -371,15 +357,15 @@ function userSelectorFun(data: any[]) {
             <br />
           </div>
         </template>
-      </n-form-item>
+      </NFormItem>
 
       <!-- 启动流程设置组件 - 【对齐旧tr: start-process-set ref="startProcessSet" @ok="setFlowModal"】 -->
       <StartProcessSet ref="startProcessSetRef" @ok="setFlowModal" />
 
       <!-- 用户选择器组件 - 【对齐旧tr: user-selector ref="userSelectorModel" :limit="userLimitNum" @ok="userSelectorFun"】 -->
       <UserSelector ref="userSelectorRef" :limit="userLimitNum" @confirm="userSelectorFun" />
-    </n-card>
-  </n-form>
+    </NCard>
+  </NForm>
 </template>
 
 <style lang="less" scoped>

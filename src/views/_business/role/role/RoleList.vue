@@ -1,161 +1,39 @@
-<template>
-  <div class="role-list-container">
-    <NCard :bordered="false" class="mb-4">
-      <NSpace justify="space-between" align="center">
-        <NButton type="primary" @click="handleEdit(null)">
-          <template #icon>
-            <NIcon aria-hidden="true"><AddOutline /></NIcon>
-          </template>
-          新建角色
-        </NButton>
-        <NSpace>
-          <NButton @click="loadRoleList">
-            <template #icon>
-              <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
-            </template>
-            刷新
-          </NButton>
-        </NSpace>
-      </NSpace>
-    </NCard>
-
-    <NCard :bordered="false">
-      <NDataTable
-        :columns="columns"
-        :data="roleList"
-        :loading="loading"
-        :row-key="(row: RoleInfo) => row.id"
-        :bordered="true"
-        :pagination="false"
-      />
-    </NCard>
-
-    <!-- 分配用户弹窗 -->
-    <NModal
-      v-model:show="allotVisible"
-      preset="dialog"
-      title="分配用户"
-      :style="{ width: '100%', maxWidth: '1200px' }"
-      :mask-closable="false"
-    >
-      <NCard :bordered="false" class="role-info-card">
-        <NGrid :cols="4" :x-gap="16">
-          <NGi>
-            <span class="info-label">角色名称：</span>
-            <span class="info-value">{{ currentRole.name }}</span>
-          </NGi>
-          <NGi>
-            <span class="info-label">英文名称：</span>
-            <span class="info-value">{{ currentRole.enname }}</span>
-          </NGi>
-          <NGi>
-            <span class="info-label">角色类型：</span>
-            <span class="info-value">{{ getRoleTypeName(currentRole.roleType) }}</span>
-          </NGi>
-          <NGi>
-            <span class="info-label">数据范围：</span>
-            <span class="info-value">{{ getDataScopeName(currentRole.dataScope) }}</span>
-            <NButton type="primary" size="small" style="float: right" @click="handleAddUser">
-              添加用户
-            </NButton>
-          </NGi>
-        </NGrid>
-      </NCard>
-
-      <NDataTable
-        :columns="allotColumns"
-        :data="tableData"
-        :pagination="paginationConfig"
-        :row-key="(row: RoleUserInfo) => row.id"
-        class="mt-4"
-      />
-
-      <template #action>
-        <NButton @click="allotVisible = false">关闭</NButton>
-      </template>
-    </NModal>
-
-    <!-- 权限设置弹窗 -->
-    <NModal
-      v-model:show="permissionsVisible"
-      preset="dialog"
-      title="权限设置"
-      :style="{ width: '100%', maxWidth: '800px' }"
-      :mask-closable="false"
-      positive-text="保存"
-      negative-text="取消"
-      @positive-click="handleSavePermissions"
-      @negative-click="permissionsVisible = false"
-    >
-      <NSelect
-        v-model:value="selectMenuTypeIds"
-        multiple
-        filterable
-        placeholder="请选择菜单类型"
-        :options="menuTypeOptions"
-        @update:value="handleMenuTypeChange"
-        class="mb-4"
-      />
-
-      <div class="permission-tree-container">
-        <div v-for="item in roleMenuList" :key="item.menuTypeId" class="menu-type-section">
-          <div class="menu-type-title">{{ item.menuTypeName }}</div>
-          <NTree
-            :data="item.menuList"
-            checkable
-            expand-on-click
-            :default-expand-all="true"
-            :node-props="treeNodeProps"
-            @update:checked-keys="(keys, opts) => handleTreeCheck(keys, opts, item)"
-          />
-        </div>
-      </div>
-    </NModal>
-
-    <!-- 新增/编辑角色弹窗 -->
-    <AddRoleModal
-      v-model:show="addRoleVisible"
-      :edit-data="currentEditRole"
-      @success="loadRoleList"
-    />
-
-    <!-- 用户选择器 -->
-    <UserSelectorModal
-      v-model:show="userSelectorVisible"
-      :limit="0"
-      @confirm="handleUserSelected"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, computed, h, onMounted } from 'vue';
-import { NCard, NButton, NIcon, NSpace, NDataTable, NTag, NText, NModal, NGrid, NGi, NTree, NSelect, NPopconfirm, NEmpty, useMessage, useDialog } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
+import { computed, h, onMounted, reactive, ref } from 'vue';
 import {
-  RefreshOutline,
-  AddOutline
-} from '@vicons/ionicons5';;;
-
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NTag,
+  NText,
+  NTree,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import { AddOutline, RefreshOutline } from '@vicons/ionicons5';
+import type { RoleInfo, RoleMenuAuth, RoleType, RoleUserInfo } from '@/service/api/system/role';
+import {
+  DataScope,
+  fetchDeleteRole,
+  fetchGetAllMenus,
+  fetchGetAssignUserList,
+  fetchGetMenuTypeList,
+  fetchGetRoleList,
+  fetchRemoveRoleUser,
+  fetchSaveModifyMenus,
+  fetchSaveRoleUser
+} from '@/service/api/system/role';
 import AddRoleModal from './components/AddRoleModal.vue';
 import UserSelectorModal from './components/UserSelectorModal.vue';
-import {
-  fetchGetRoleList,
-  fetchDeleteRole,
-  fetchGetAssignUserList,
-  fetchRemoveRoleUser,
-  fetchSaveRoleUser,
-  fetchGetMenuTypeList,
-  fetchGetAllMenus,
-  fetchSaveModifyMenus,
-  RoleInfo,
-  RoleUserInfo,
-  RoleMenuAuth,
-  DataScope,
-  RoleType
-} from '@/service/api/system/role';
 
 defineOptions({ name: 'RoleList' });
 
@@ -178,8 +56,15 @@ const paginationConfig = reactive({
   pageSize: 20,
   showSizePicker: true,
   pageSizes: [10, 20, 50, 100],
-  onChange: (page: number) => { paginationConfig.page = page; loadAssignUserList(); },
-  onPageSizeChange: (pageSize: number) => { paginationConfig.pageSize = pageSize; paginationConfig.page = 1; loadAssignUserList(); }
+  onChange: (page: number) => {
+    paginationConfig.page = page;
+    loadAssignUserList();
+  },
+  onPageSizeChange: (pageSize: number) => {
+    paginationConfig.pageSize = pageSize;
+    paginationConfig.page = 1;
+    loadAssignUserList();
+  }
 });
 
 // 权限设置相关
@@ -197,9 +82,7 @@ const roleTypeOptions = computed(() => [
 ]);
 
 // 菜单类型选项
-const menuTypeOptions = computed(() =>
-  menuTypeList.value.map(item => ({ label: item.name, value: item.id }))
-);
+const menuTypeOptions = computed(() => menuTypeList.value.map(item => ({ label: item.name, value: item.id })));
 
 // 数据范围名称
 function getDataScopeName(scope: DataScope | number | undefined): string {
@@ -218,9 +101,9 @@ function getDataScopeName(scope: DataScope | number | undefined): string {
 // 角色类型名称
 function getRoleTypeName(type: RoleType | undefined): string {
   const typeMap: Record<string, string> = {
-    'assignment': '任务分配角色',
+    assignment: '任务分配角色',
     'security-role': '管理角色',
-    'user': '普通角色'
+    user: '普通角色'
   };
   return typeMap[type || ''] || '-';
 }
@@ -234,22 +117,42 @@ const columns: DataTableColumns<RoleInfo> = [
     title: '数据范围',
     key: 'dataScope',
     width: 150,
-    render: (row) => getDataScopeName(row.dataScope)
+    render: row => getDataScopeName(row.dataScope)
   },
   {
     title: '操作',
     key: 'actions',
     width: 300,
     align: 'center',
-    render: (row) => {
-      return h(NSpace, { justify: 'center', size: 'small' }, {
-        default: () => [
-          h(NButton, { size: 'small', text: true, type: 'primary', onClick: () => handleEdit(row) }, { default: () => '编辑' }),
-          h(NButton, { size: 'small', text: true, type: 'error', onClick: () => handleDelete(row) }, { default: () => '删除' }),
-          h(NButton, { size: 'small', text: true, type: 'info', onClick: () => handlePermissions(row) }, { default: () => '权限' }),
-          h(NButton, { size: 'small', text: true, type: 'success', onClick: () => handleAllotUser(row) }, { default: () => '分配用户' })
-        ]
-      });
+    render: row => {
+      return h(
+        NSpace,
+        { justify: 'center', size: 'small' },
+        {
+          default: () => [
+            h(
+              NButton,
+              { size: 'small', text: true, type: 'primary', onClick: () => handleEdit(row) },
+              { default: () => '编辑' }
+            ),
+            h(
+              NButton,
+              { size: 'small', text: true, type: 'error', onClick: () => handleDelete(row) },
+              { default: () => '删除' }
+            ),
+            h(
+              NButton,
+              { size: 'small', text: true, type: 'info', onClick: () => handlePermissions(row) },
+              { default: () => '权限' }
+            ),
+            h(
+              NButton,
+              { size: 'small', text: true, type: 'success', onClick: () => handleAllotUser(row) },
+              { default: () => '分配用户' }
+            )
+          ]
+        }
+      );
     }
   }
 ];
@@ -267,13 +170,17 @@ const allotColumns: DataTableColumns<RoleUserInfo> = [
     key: 'actions',
     width: 80,
     align: 'center',
-    render: (row) => {
-      return h(NPopconfirm, {
-        onPositiveClick: () => handleRemoveUser(row)
-      }, {
-        trigger: () => h(NButton, { size: 'small', text: true, type: 'error' }, { default: () => '移除' }),
-        default: () => '确认移除该用户?'
-      });
+    render: row => {
+      return h(
+        NPopconfirm,
+        {
+          onPositiveClick: () => handleRemoveUser(row)
+        },
+        {
+          trigger: () => h(NButton, { size: 'small', text: true, type: 'error' }, { default: () => '移除' }),
+          default: () => '确认移除该用户?'
+        }
+      );
     }
   }
 ];
@@ -359,7 +266,7 @@ function handleAddUser() {
 // 用户选择确认
 async function handleUserSelected(users: any[]) {
   if (users.length === 0) return;
-  
+
   try {
     const userIds = users.map(u => u.id).join(',');
     const res = await fetchSaveRoleUser({
@@ -401,7 +308,7 @@ async function handlePermissions(row: RoleInfo) {
   permissionsVisible.value = true;
   selectMenuTypeIds.value = [];
   roleMenuList.value = [];
-  
+
   // 获取菜单类型列表
   try {
     const res = await fetchGetMenuTypeList();
@@ -429,7 +336,7 @@ async function loadMenuPermissions() {
     roleMenuList.value = [];
     return;
   }
-  
+
   try {
     const res = await fetchGetAllMenus({
       ids: selectMenuTypeIds.value.join(','),
@@ -458,7 +365,7 @@ async function handleSavePermissions() {
       chooseIds: item.chooseMenu || item.chooseIds,
       roleId: currentRoleId.value
     }));
-    
+
     const res = await fetchSaveModifyMenus({ menuModifyDTO });
     if (res.code === 0) {
       message.success('保存成功');
@@ -476,6 +383,126 @@ onMounted(() => {
   loadRoleList();
 });
 </script>
+
+<template>
+  <div class="role-list-container">
+    <NCard :bordered="false" class="mb-4">
+      <NSpace justify="space-between" align="center">
+        <NButton type="primary" @click="handleEdit(null)">
+          <template #icon>
+            <NIcon aria-hidden="true"><AddOutline /></NIcon>
+          </template>
+          新建角色
+        </NButton>
+        <NSpace>
+          <NButton @click="loadRoleList">
+            <template #icon>
+              <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
+            </template>
+            刷新
+          </NButton>
+        </NSpace>
+      </NSpace>
+    </NCard>
+
+    <NCard :bordered="false">
+      <NDataTable
+        :columns="columns"
+        :data="roleList"
+        :loading="loading"
+        :row-key="(row: RoleInfo) => row.id"
+        :bordered="true"
+        :pagination="false"
+      />
+    </NCard>
+
+    <!-- 分配用户弹窗 -->
+    <NModal
+      v-model:show="allotVisible"
+      preset="dialog"
+      title="分配用户"
+      :style="{ width: '100%', maxWidth: '1200px' }"
+      :mask-closable="false"
+    >
+      <NCard :bordered="false" class="role-info-card">
+        <NGrid :cols="4" :x-gap="16">
+          <NGi>
+            <span class="info-label">角色名称：</span>
+            <span class="info-value">{{ currentRole.name }}</span>
+          </NGi>
+          <NGi>
+            <span class="info-label">英文名称：</span>
+            <span class="info-value">{{ currentRole.enname }}</span>
+          </NGi>
+          <NGi>
+            <span class="info-label">角色类型：</span>
+            <span class="info-value">{{ getRoleTypeName(currentRole.roleType) }}</span>
+          </NGi>
+          <NGi>
+            <span class="info-label">数据范围：</span>
+            <span class="info-value">{{ getDataScopeName(currentRole.dataScope) }}</span>
+            <NButton type="primary" size="small" style="float: right" @click="handleAddUser">添加用户</NButton>
+          </NGi>
+        </NGrid>
+      </NCard>
+
+      <NDataTable
+        :columns="allotColumns"
+        :data="tableData"
+        :pagination="paginationConfig"
+        :row-key="(row: RoleUserInfo) => row.id"
+        class="mt-4"
+      />
+
+      <template #action>
+        <NButton @click="allotVisible = false">关闭</NButton>
+      </template>
+    </NModal>
+
+    <!-- 权限设置弹窗 -->
+    <NModal
+      v-model:show="permissionsVisible"
+      preset="dialog"
+      title="权限设置"
+      :style="{ width: '100%', maxWidth: '800px' }"
+      :mask-closable="false"
+      positive-text="保存"
+      negative-text="取消"
+      @positive-click="handleSavePermissions"
+      @negative-click="permissionsVisible = false"
+    >
+      <NSelect
+        v-model:value="selectMenuTypeIds"
+        multiple
+        filterable
+        placeholder="请选择菜单类型"
+        :options="menuTypeOptions"
+        class="mb-4"
+        @update:value="handleMenuTypeChange"
+      />
+
+      <div class="permission-tree-container">
+        <div v-for="item in roleMenuList" :key="item.menuTypeId" class="menu-type-section">
+          <div class="menu-type-title">{{ item.menuTypeName }}</div>
+          <NTree
+            :data="item.menuList"
+            checkable
+            expand-on-click
+            :default-expand-all="true"
+            :node-props="treeNodeProps"
+            @update:checked-keys="(keys, opts) => handleTreeCheck(keys, opts, item)"
+          />
+        </div>
+      </div>
+    </NModal>
+
+    <!-- 新增/编辑角色弹窗 -->
+    <AddRoleModal v-model:show="addRoleVisible" :edit-data="currentEditRole" @success="loadRoleList" />
+
+    <!-- 用户选择器 -->
+    <UserSelectorModal v-model:show="userSelectorVisible" :limit="0" @confirm="handleUserSelected" />
+  </div>
+</template>
 
 <style scoped lang="scss">
 .role-list-container {
@@ -514,7 +541,7 @@ onMounted(() => {
 
 .menu-type-section {
   margin-bottom: 16px;
-  
+
   .menu-type-title {
     font-weight: 600;
     color: #333;

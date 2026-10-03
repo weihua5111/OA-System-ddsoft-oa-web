@@ -3,14 +3,8 @@
  * 待办合同列表组件
  * @author chenweihua
  */
-import { ref, onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
 import type { ContractListItem } from '@/service/api/contract-types';
-
-defineOptions({ name: 'ContractTodoList' });
-
-interface Props {
-  type: 'todo' | 'performing' | 'expiring' | 'risk';
-}
 
 const props = withDefaults(defineProps<Props>(), {
   type: 'todo'
@@ -19,6 +13,12 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   (e: 'item-click', item: ContractListItem): void;
 }>();
+
+defineOptions({ name: 'ContractTodoList' });
+
+interface Props {
+  type: 'todo' | 'performing' | 'expiring' | 'risk';
+}
 
 const loading = ref(false);
 const dataList = ref<ContractListItem[]>([]);
@@ -53,23 +53,19 @@ onMounted(() => {
 <template>
   <div class="todo-list">
     <div class="list-header">
-      <n-tabs :value="type" @update:value="handleTabChange">
-        <n-tab
-          v-for="tab in tabOptions"
-          :key="tab.key"
-          :name="tab.key"
-        >
+      <NTabs :value="type" @update:value="handleTabChange">
+        <NTab v-for="tab in tabOptions" :key="tab.key" :name="tab.key">
           {{ tab.label }}
-          <n-badge :value="3" :max="99" />
-        </n-tab>
-      </n-tabs>
+          <NBadge :value="3" :max="99" />
+        </NTab>
+      </NTabs>
     </div>
-    
-    <n-table :columns="columns" :data="dataList" :loading="loading" :bordered="false" size="small">
+
+    <NTable :columns="columns" :data="dataList" :loading="loading" :bordered="false" size="small">
       <template #empty>
         <div class="empty-text">暂无数据</div>
       </template>
-    </n-table>
+    </NTable>
   </div>
 </template>
 

@@ -2,8 +2,8 @@
  * useTaskStore 任务状态管理测试
  * 测试任务相关的状态管理和API调用
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { setActivePinia, createPinia } from 'pinia';
+import { createPinia, setActivePinia } from 'pinia';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useTaskStore } from '@/store/modules/task';
 
 // Mock 依赖

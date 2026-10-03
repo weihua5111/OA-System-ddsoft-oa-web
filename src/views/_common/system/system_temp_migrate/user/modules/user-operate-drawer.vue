@@ -2,17 +2,19 @@
 import { computed, ref, watch } from 'vue';
 import { NGi, NGrid } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
-
-
 import { jsonClone } from '@sa/utils';
 import { useLoading } from '@sa/hooks';
 import { fetchCreateUser, fetchGetUserInfo, fetchUpdateUser } from '@/service/api/system';
 import { fetchUploadFile } from '@/service/api/system/oss';
 import { useFormRules, useNaiveForm } from '@/hooks/common/form';
-import { $t } from '@/locales';
 import defaultMaleAvatar from '@/assets/imgs/im-avatar-male.svg';
 import defaultFemaleAvatar from '@/assets/imgs/im-avatar-female.svg';
 import soybeanAvatar from '@/assets/imgs/soybean.jpg';
+import { $t } from '@/locales';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'UserOperateDrawer'
@@ -29,13 +31,9 @@ interface Props {
   deptId?: CommonType.IdType | null;
 }
 
-const props = defineProps<Props>();
-
 interface Emits {
   (e: 'submitted'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const visible = defineModel<boolean>('visible', {
   default: false
@@ -208,9 +206,33 @@ async function handleSubmit() {
   await validate();
 
   const {
-    userId, deptId, userName, nickName, email, phonenumber, sex, avatar, password, status, roleIds, postIds, remark,
-    employeeNo, userLevel, education, address, idCard, userSignature, wechat, entryDate, formalDate,
-    idCardFront, idCardBack, extUserType, mainPostDeptId, otherPostDeptIds
+    userId,
+    deptId,
+    userName,
+    nickName,
+    email,
+    phonenumber,
+    sex,
+    avatar,
+    password,
+    status,
+    roleIds,
+    postIds,
+    remark,
+    employeeNo,
+    userLevel,
+    education,
+    address,
+    idCard,
+    userSignature,
+    wechat,
+    entryDate,
+    formalDate,
+    idCardFront,
+    idCardBack,
+    extUserType,
+    mainPostDeptId,
+    otherPostDeptIds
   } = model.value;
 
   if (props.operateType === 'add') {
@@ -387,7 +409,7 @@ watch(visible, () => {
   <NDrawer v-model:show="visible" display-directive="show" :width="1200" class="max-w-90%">
     <NDrawerContent :title="title" :native-scrollbar="false" closable>
       <NSpin :show="loading">
-        <NForm ref="formRef" :model="model" :rules="rules" labelPlacement="left" labelWidth="100px">
+        <NForm ref="formRef" :model="model" :rules="rules" label-placement="left" label-width="100px">
           <NGrid :cols="3" :x-gap="16" :y-gap="4">
             <!-- 账号（永远排在第一列：新增时可编辑，编辑时只读显示） -->
             <NGi>
@@ -460,7 +482,10 @@ watch(visible, () => {
             <!-- 手机号码 -->
             <NGi>
               <NFormItem :label="$t('page.system.user.phonenumber')" path="phonenumber">
-                <NInput v-model:value="model.phonenumber" :placeholder="$t('page.system.user.form.phonenumber.required')" />
+                <NInput
+                  v-model:value="model.phonenumber"
+                  :placeholder="$t('page.system.user.form.phonenumber.required')"
+                />
               </NFormItem>
             </NGi>
 
@@ -626,7 +651,12 @@ watch(visible, () => {
               <NFormItem label="身份证正面" path="idCardFront">
                 <NSpace vertical>
                   <NSpace align="center">
-                    <img v-if="model.idCardFront" :src="model.idCardFront" style="width: 120px; height: 80px; object-fit: cover; border: 1px solid #ddd; border-radius: 4px;" alt="" />
+                    <img
+                      v-if="model.idCardFront"
+                      :src="model.idCardFront"
+                      style="width: 120px; height: 80px; object-fit: cover; border: 1px solid #ddd; border-radius: 4px"
+                      alt=""
+                    />
                     <NUpload
                       accept=".jpg,.jpeg,.png"
                       :max="1"
@@ -645,7 +675,12 @@ watch(visible, () => {
               <NFormItem label="身份证反面" path="idCardBack">
                 <NSpace vertical>
                   <NSpace align="center">
-                    <img v-if="model.idCardBack" :src="model.idCardBack" style="width: 120px; height: 80px; object-fit: cover; border: 1px solid #ddd; border-radius: 4px;" alt="" />
+                    <img
+                      v-if="model.idCardBack"
+                      :src="model.idCardBack"
+                      style="width: 120px; height: 80px; object-fit: cover; border: 1px solid #ddd; border-radius: 4px"
+                      alt=""
+                    />
                     <NUpload
                       accept=".jpg,.jpeg,.png"
                       :max="1"
@@ -666,7 +701,15 @@ watch(visible, () => {
                   <img
                     v-if="model.userSignature"
                     :src="model.userSignature"
-                    style="max-height: 100px; max-width: 300px; object-fit: contain; border: 1px solid #ddd; border-radius: 4px; padding: 4px; background: rgb(var(--container-bg-color));"
+                    style="
+                      max-height: 100px;
+                      max-width: 300px;
+                      object-fit: contain;
+                      border: 1px solid #ddd;
+                      border-radius: 4px;
+                      padding: 4px;
+                      background: rgb(var(--container-bg-color));
+                    "
                     alt="用户签名"
                   />
                   <NUpload
@@ -677,7 +720,9 @@ watch(visible, () => {
                   >
                     <NButton :loading="avatarUploadLoading">上传签名图片</NButton>
                   </NUpload>
-                  <NButton v-if="model.userSignature" quaternary type="warning" @click="model.userSignature = ''">移除</NButton>
+                  <NButton v-if="model.userSignature" quaternary type="warning" @click="model.userSignature = ''">
+                    移除
+                  </NButton>
                 </NSpace>
               </NFormItem>
             </NGi>

@@ -4,31 +4,31 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/app-admin', () => ({
   fetchSaveAppSystem: vi.fn(),
-  fetchUpdateAppSystem: vi.fn(),
+  fetchUpdateAppSystem: vi.fn()
 }));
 
 vi.mock('@/service/api/module', () => ({
   fetchGetColumnList: vi.fn(),
-  fetchGetClassList: vi.fn(),
+  fetchGetClassList: vi.fn()
 }));
 
 vi.mock('@/service/api/menu', () => ({
-  fetchGetMenuTypeList: vi.fn(),
+  fetchGetMenuTypeList: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/app-admin/add', name: 'appAdminAdd', component: { template: '<div>Add</div>' } },
+  { path: '/app-admin/add', name: 'appAdminAdd', component: { template: '<div>Add</div>' } }
 ];
 
 describe('AppAdminAdd - 表单验证测试', () => {
   it('应正确验证系统名称必填', () => {
-    const validateSystemName = (name: string) => !!name.trim();
+    const validateSystemName = (name: string) => Boolean(name.trim());
     expect(validateSystemName('')).toBe(false);
     expect(validateSystemName('系统名称')).toBe(true);
   });
@@ -79,7 +79,10 @@ describe('AppAdminAdd - 选项加载测试', () => {
   it('应正确加载栏目列表', async () => {
     const { fetchGetColumnList } = await import('@/service/api/module');
     (fetchGetColumnList as ReturnType<typeof vi.fn>).mockResolvedValue({
-      data: [{ id: '1', name: '栏目1' }, { id: '2', name: '栏目2' }],
+      data: [
+        { id: '1', name: '栏目1' },
+        { id: '2', name: '栏目2' }
+      ]
     });
 
     const result = await fetchGetColumnList({ moduleId: 14 });
@@ -89,7 +92,10 @@ describe('AppAdminAdd - 选项加载测试', () => {
   it('应正确加载菜单类型列表', async () => {
     const { fetchGetMenuTypeList } = await import('@/service/api/menu');
     (fetchGetMenuTypeList as ReturnType<typeof vi.fn>).mockResolvedValue({
-      data: [{ id: '1', name: '菜单1' }, { id: '2', name: '菜单2' }],
+      data: [
+        { id: '1', name: '菜单1' },
+        { id: '2', name: '菜单2' }
+      ]
     });
 
     const result = await fetchGetMenuTypeList({});
@@ -101,7 +107,10 @@ describe('AppAdminAdd - 栏目联动测试', () => {
   it('栏目变化时应加载对应分类', async () => {
     const { fetchGetClassList } = await import('@/service/api/module');
     (fetchGetClassList as ReturnType<typeof vi.fn>).mockResolvedValue({
-      data: [{ id: '1', name: '分类A' }, { id: '2', name: '分类B' }],
+      data: [
+        { id: '1', name: '分类A' },
+        { id: '2', name: '分类B' }
+      ]
     });
 
     const result = await fetchGetClassList({ columnId: '1' });
@@ -141,7 +150,7 @@ describe('AppAdminAdd - 文件上传测试', () => {
     const fileList = [
       { status: 'done', response: { data: { relativeUrl: '/uploads/1.png' } } },
       { status: 'done', response: { data: { relativeUrl: '/uploads/2.png' } } },
-      { status: 'uploading' },
+      { status: 'uploading' }
     ];
 
     expect(extractMultipleUrls(fileList)).toBe('/uploads/1.png,/uploads/2.png');
@@ -169,7 +178,7 @@ describe('AppAdminAdd - 表单数据初始化测试', () => {
       systemUrl: '',
       userList: [],
       deptList: [],
-      roleList: [],
+      roleList: []
     });
 
     const form = initAddForm();
@@ -184,12 +193,12 @@ describe('AppAdminAdd - 表单数据初始化测试', () => {
       systemName: '系统名称',
       column: '1',
       type: '1',
-      tag: '["标签1","标签2"]',
+      tag: '["标签1","标签2"]'
     };
 
     const initEditForm = (data: any) => ({
       ...data,
-      tag: data.tag ? JSON.parse(data.tag) : [],
+      tag: data.tag ? JSON.parse(data.tag) : []
     });
 
     const form = initEditForm(rowData);
@@ -202,12 +211,12 @@ describe('AppAdminAdd - 提交数据格式化测试', () => {
   it('应正确序列化提交数据', () => {
     const formData = {
       systemName: '系统名称',
-      tag: ['标签1', '标签2'],
+      tag: ['标签1', '标签2']
     };
 
     const submitData = {
       ...formData,
-      tag: JSON.stringify(formData.tag),
+      tag: JSON.stringify(formData.tag)
     };
 
     expect(submitData.tag).toBe('["标签1","标签2"]');
@@ -221,7 +230,7 @@ describe('AppAdminAdd - 布局选项测试', () => {
       { label: '布局2', value: 2 },
       { label: '布局3', value: 3 },
       { label: '布局4', value: 4 },
-      { label: '布局5', value: 5 },
+      { label: '布局5', value: 5 }
     ];
 
     expect(layoutOptions).toHaveLength(5);

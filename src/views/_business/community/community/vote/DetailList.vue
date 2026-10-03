@@ -1,60 +1,11 @@
-<template>
-  <div class="detail-list-container">
-    <n-card :bordered="false" class="detail-list-card">
-      <template #header>
-        <n-space align="center">
-          <n-h3 style="margin: 0">投票参与详情</n-h3>
-        </n-space>
-      </template>
-
-      <n-space vertical :size="16">
-        <!-- 投票信息 -->
-        <n-descriptions :column="2" label-placement="left" bordered>
-          <n-descriptions-item label="投票标题">
-            {{ voteInfo?.title || '-' }}
-          </n-descriptions-item>
-          <n-descriptions-item label="状态">
-            <n-tag :type="getStatusType(voteInfo?.state)" size="small">
-              {{ getStatusText(voteInfo?.state) }}
-            </n-tag>
-          </n-descriptions-item>
-          <n-descriptions-item label="总参与人数">
-            {{ voteInfo?.voteCount || 0 }}
-          </n-descriptions-item>
-          <n-descriptions-item label="创建时间">
-            {{ voteInfo?.createTime || '-' }}
-          </n-descriptions-item>
-        </n-descriptions>
-
-        <!-- 参与人员列表 -->
-        <n-tabs type="line" @update:value="handleTabChange">
-          <n-tab-pane name="participants" tab="参与人员">
-            <n-data-table
-              :columns="participantColumns"
-              :data="participantList"
-              :loading="loading"
-              :pagination="pagination"
-              :row-key="(row: CommunityVoteParticipant) => row.userId"
-              @update:page="handlePageChange"
-              @update:page-size="handlePageSizeChange"
-            />
-          </n-tab-pane>
-        </n-tabs>
-      </n-space>
-    </n-card>
-  </div>
-</template>
-
 <script setup lang="ts">
 /**
  * 投票详情列表 - 展示投票参与人员
  * @author chenweihua
  */
-import { ref, reactive, onMounted, h } from 'vue';
-import { NCard, NSpace, NH3, NTag, NTabs, NTabPane, NDataTable, NAvatar, useMessage } from 'naive-ui';
+import { h, onMounted, reactive, ref } from 'vue';
+import { NAvatar, NCard, NDataTable, NH3, NSpace, NTabPane, NTabs, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import type { CommunityVote, CommunityVoteParticipant } from '@/service/api/community/types';
 import { fetchVoteDetail, fetchVoteParticipants } from '@/service/api/community';
 
@@ -85,12 +36,16 @@ const participantColumns: DataTableColumns<CommunityVoteParticipant> = [
     key: 'userName',
     width: 200,
     render(row) {
-      return h(NSpace, { align: 'center' }, {
-        default: () => [
-          h(NAvatar, { size: 'small', src: row.userPhoto, round: true }),
-          h('span', {}, row.userName || '-')
-        ]
-      });
+      return h(
+        NSpace,
+        { align: 'center' },
+        {
+          default: () => [
+            h(NAvatar, { size: 'small', src: row.userPhoto, round: true }),
+            h('span', {}, row.userName || '-')
+          ]
+        }
+      );
     }
   },
   {
@@ -182,6 +137,53 @@ onMounted(() => {
   loadParticipants();
 });
 </script>
+
+<template>
+  <div class="detail-list-container">
+    <NCard :bordered="false" class="detail-list-card">
+      <template #header>
+        <NSpace align="center">
+          <NH3 style="margin: 0">投票参与详情</NH3>
+        </NSpace>
+      </template>
+
+      <NSpace vertical :size="16">
+        <!-- 投票信息 -->
+        <NDescriptions :column="2" label-placement="left" bordered>
+          <NDescriptionsItem label="投票标题">
+            {{ voteInfo?.title || '-' }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="状态">
+            <NTag :type="getStatusType(voteInfo?.state)" size="small">
+              {{ getStatusText(voteInfo?.state) }}
+            </NTag>
+          </NDescriptionsItem>
+          <NDescriptionsItem label="总参与人数">
+            {{ voteInfo?.voteCount || 0 }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="创建时间">
+            {{ voteInfo?.createTime || '-' }}
+          </NDescriptionsItem>
+        </NDescriptions>
+
+        <!-- 参与人员列表 -->
+        <NTabs type="line" @update:value="handleTabChange">
+          <NTabPane name="participants" tab="参与人员">
+            <NDataTable
+              :columns="participantColumns"
+              :data="participantList"
+              :loading="loading"
+              :pagination="pagination"
+              :row-key="(row: CommunityVoteParticipant) => row.userId"
+              @update:page="handlePageChange"
+              @update:page-size="handlePageSizeChange"
+            />
+          </NTabPane>
+        </NTabs>
+      </NSpace>
+    </NCard>
+  </div>
+</template>
 
 <style scoped>
 .detail-list-container {

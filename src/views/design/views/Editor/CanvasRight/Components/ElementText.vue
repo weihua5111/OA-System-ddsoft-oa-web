@@ -1,134 +1,135 @@
-﻿<template>
-  <div class="element-text" v-if="handlePathText">
-    <el-row class="mt-10">
-      <el-col :span="12">
-        <el-select>
-          <el-option value="0"></el-option>
-        </el-select>
-      </el-col>
-      <el-col :span="12">
-        <el-select>
-          <el-option value="0"></el-option>
-        </el-select>
-      </el-col>
-    </el-row> 
+<script lang="ts" setup>
+import { computed, ref, watch } from 'vue';
+const fontColor = ref('#000');
+const handlePathText = ref(true);
+</script>
 
-    <el-row class="mt-10">
-      <el-col :span="6">
-        <el-tooltip placement="top" :content="$t('style.color')">
-          <div @click.stop class="tooltip-popover">
-            <el-popover trigger="click" placement="bottom" :width="265" @click.stop>
+<template>
+  <div v-if="handlePathText" class="element-text">
+    <ElRow class="mt-10">
+      <ElCol :span="12">
+        <ElSelect>
+          <ElOption value="0"></ElOption>
+        </ElSelect>
+      </ElCol>
+      <ElCol :span="12">
+        <ElSelect>
+          <ElOption value="0"></ElOption>
+        </ElSelect>
+      </ElCol>
+    </ElRow>
+
+    <ElRow class="mt-10">
+      <ElCol :span="6">
+        <ElTooltip placement="top" :content="$t('style.color')">
+          <div class="tooltip-popover" @click.stop>
+            <ElPopover trigger="click" placement="bottom" :width="265" @click.stop>
               <template #reference>
-                <el-button class="font-color">
+                <ElButton class="font-color">
                   <IconText />
-                </el-button>
+                </ElButton>
               </template>
-              <ColorPicker :modelValue="fontColor"/>
-            </el-popover>
+              <ColorPicker :model-value="fontColor" />
+            </ElPopover>
           </div>
-        </el-tooltip>
-      </el-col>
-      <el-col :span="6">
-        <el-tooltip placement="top" :content="$t('style.highlight')">
-          <div @click.stop class="tooltip-popover">
-            <el-popover trigger="click" placement="bottom" :width="265">
+        </ElTooltip>
+      </ElCol>
+      <ElCol :span="6">
+        <ElTooltip placement="top" :content="$t('style.highlight')">
+          <div class="tooltip-popover" @click.stop>
+            <ElPopover trigger="click" placement="bottom" :width="265">
               <template #reference>
-                <el-button class="high-light">
+                <ElButton class="high-light">
                   <IconHighLight />
-                </el-button>
+                </ElButton>
               </template>
-              <ColorPicker :modelValue="fontColor"/>
-            </el-popover>
+              <ColorPicker :model-value="fontColor" />
+            </ElPopover>
           </div>
-        </el-tooltip>
-      </el-col>
-      <el-col :span="12">
-        <el-button-group class="full-group">
-          <el-tooltip placement="top" :content="$t('style.increaseFontSize')">
-            <el-button class="font-size">
-              <IconFontSize />+
-            </el-button>
-          </el-tooltip>
+        </ElTooltip>
+      </ElCol>
+      <ElCol :span="12">
+        <ElButtonGroup class="full-group">
+          <ElTooltip placement="top" :content="$t('style.increaseFontSize')">
+            <ElButton class="font-size">
+              <IconFontSize />
+              +
+            </ElButton>
+          </ElTooltip>
 
-          <el-tooltip placement="top" :content="$t('style.decreaseFontSize')">
-            <el-button>
-              <IconFontSize />-
-            </el-button>
-          </el-tooltip>
-        </el-button-group>
-      </el-col>
-    </el-row>
+          <ElTooltip placement="top" :content="$t('style.decreaseFontSize')">
+            <ElButton>
+              <IconFontSize />
+              -
+            </ElButton>
+          </ElTooltip>
+        </ElButtonGroup>
+      </ElCol>
+    </ElRow>
 
-    <el-row class="mt-10">
-      <el-button-group class="full-group">
-        <el-tooltip placement="top" :content="$t('style.bold')">
-          <el-button><IconTextBold /></el-button>
-        </el-tooltip>
-        <el-tooltip placement="top" :content="$t('style.italic')">
-          <el-button><IconTextItalic /></el-button>
-        </el-tooltip>
-        <el-tooltip placement="top" :content="$t('style.underline')">
-          <el-button><IconTextUnderline /></el-button>
-        </el-tooltip>
-        <el-tooltip placement="top" :content="$t('style.strikethrough')">
-          <el-button><IconStrikethrough /></el-button>
-        </el-tooltip>
-      </el-button-group>
-    </el-row>
+    <ElRow class="mt-10">
+      <ElButtonGroup class="full-group">
+        <ElTooltip placement="top" :content="$t('style.bold')">
+          <ElButton><IconTextBold /></ElButton>
+        </ElTooltip>
+        <ElTooltip placement="top" :content="$t('style.italic')">
+          <ElButton><IconTextItalic /></ElButton>
+        </ElTooltip>
+        <ElTooltip placement="top" :content="$t('style.underline')">
+          <ElButton><IconTextUnderline /></ElButton>
+        </ElTooltip>
+        <ElTooltip placement="top" :content="$t('style.strikethrough')">
+          <ElButton><IconStrikethrough /></ElButton>
+        </ElTooltip>
+      </ElButtonGroup>
+    </ElRow>
 
-    <el-row class="mt-10">
-      <el-button-group class="full-group">
-        <el-tooltip placement="top" :content="$t('style.clearFormat')">
-          <el-button><IconFormat /></el-button>
-        </el-tooltip>
-        <el-tooltip placement="top" :content="$t('style.formatPainter')">
-          <el-button><IconFormatBrush /></el-button>
-        </el-tooltip>
-        <el-tooltip placement="top" :content="$t('style.decreaseIndent')">
-          <el-button><IconIndentLeft /></el-button>
-        </el-tooltip>
-        <el-tooltip placement="top" :content="$t('style.increaseIndent')">
-          <el-button><IconIndentRight /></el-button>
-        </el-tooltip>
-      </el-button-group>
-    </el-row>
+    <ElRow class="mt-10">
+      <ElButtonGroup class="full-group">
+        <ElTooltip placement="top" :content="$t('style.clearFormat')">
+          <ElButton><IconFormat /></ElButton>
+        </ElTooltip>
+        <ElTooltip placement="top" :content="$t('style.formatPainter')">
+          <ElButton><IconFormatBrush /></ElButton>
+        </ElTooltip>
+        <ElTooltip placement="top" :content="$t('style.decreaseIndent')">
+          <ElButton><IconIndentLeft /></ElButton>
+        </ElTooltip>
+        <ElTooltip placement="top" :content="$t('style.increaseIndent')">
+          <ElButton><IconIndentRight /></ElButton>
+        </ElTooltip>
+      </ElButtonGroup>
+    </ElRow>
 
-    <el-row class="mt-10">
-      <el-button-group class="full-group">
-        <el-tooltip placement="top" :content="$t('style.leftAlign')">
-          <el-button><IconAlignTextLeft /></el-button>
-        </el-tooltip>
-        <el-tooltip placement="top" :content="$t('style.center')">
-          <el-button><IconAlignTextCenter /></el-button>
-        </el-tooltip>
-        <el-tooltip placement="top" :content="$t('style.rightAlign')">
-          <el-button><IconAlignTextRight /></el-button>
-        </el-tooltip>
-      </el-button-group>
-    </el-row>
+    <ElRow class="mt-10">
+      <ElButtonGroup class="full-group">
+        <ElTooltip placement="top" :content="$t('style.leftAlign')">
+          <ElButton><IconAlignTextLeft /></ElButton>
+        </ElTooltip>
+        <ElTooltip placement="top" :content="$t('style.center')">
+          <ElButton><IconAlignTextCenter /></ElButton>
+        </ElTooltip>
+        <ElTooltip placement="top" :content="$t('style.rightAlign')">
+          <ElButton><IconAlignTextRight /></ElButton>
+        </ElTooltip>
+      </ElButtonGroup>
+    </ElRow>
 
-    <el-row class="mt-10">
-      <el-button-group class="full-group">
-        <el-tooltip placement="top" :content="$t('style.topAlign')">
-          <el-button><IconAlignTextTopOne /></el-button>
-        </el-tooltip>
-        <el-tooltip placement="top" :content="$t('style.center')">
-          <el-button><IconAlignTextMiddleOne /></el-button>
-        </el-tooltip>
-        <el-tooltip placement="top" :content="$t('style.bottomAlign')">
-          <el-button><IconAlignTextBottomOne /></el-button>
-        </el-tooltip>
-      </el-button-group>
-    </el-row>
+    <ElRow class="mt-10">
+      <ElButtonGroup class="full-group">
+        <ElTooltip placement="top" :content="$t('style.topAlign')">
+          <ElButton><IconAlignTextTopOne /></ElButton>
+        </ElTooltip>
+        <ElTooltip placement="top" :content="$t('style.center')">
+          <ElButton><IconAlignTextMiddleOne /></ElButton>
+        </ElTooltip>
+        <ElTooltip placement="top" :content="$t('style.bottomAlign')">
+          <ElButton><IconAlignTextBottomOne /></ElButton>
+        </ElTooltip>
+      </ElButtonGroup>
+    </ElRow>
   </div>
 </template>
-
-<script lang="ts" setup>
-import { computed, ref, watch } from 'vue'
-const fontColor = ref('#000')
-const handlePathText = ref(true)
-
-</script>
 
 <style lang="scss" scoped>
 .row {

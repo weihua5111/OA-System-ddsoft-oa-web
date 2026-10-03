@@ -3,11 +3,10 @@
  * 文章详情页面
  * @author chenweihua
  */
-import { ref, computed, onMounted } from 'vue';
-import { NIcon } from 'naive-ui';
-
+import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { fetchArticleDetail, fetchArticleLike, fetchArticleComment } from '@/service/api/community';
+import { NIcon } from 'naive-ui';
+import { fetchArticleComment, fetchArticleDetail, fetchArticleLike } from '@/service/api/community';
 import type { CommunityArticle, CommunityComment } from '@/service/api/community/types';
 import { getLocale } from '@/utils/format';
 
@@ -93,30 +92,34 @@ onMounted(() => {
 
 <template>
   <div class="article-detail">
-    <n-spin :show="loading">
+    <NSpin :show="loading">
       <div class="back-bar">
-        <n-button text @click="goBack">
-          <template #icon><NIcon aria-hidden="true"><i class="i-icon-park-outline-left" /></NIcon></template>
+        <NButton text @click="goBack">
+          <template #icon>
+            <NIcon aria-hidden="true"><i class="i-icon-park-outline-left" /></NIcon>
+          </template>
           返回列表
-        </n-button>
+        </NButton>
       </div>
 
-      <n-card class="article-card">
+      <NCard class="article-card">
         <template #header>
           <div class="article-header">
             <h1 class="article-title">
-              <n-tag v-if="article.topFlag === '1'" type="warning">置顶</n-tag>
-              <n-tag v-if="article.eliteFlag === '1'" type="success">精华</n-tag>
+              <NTag v-if="article.topFlag === '1'" type="warning">置顶</NTag>
+              <NTag v-if="article.eliteFlag === '1'" type="success">精华</NTag>
               {{ article.articleTitle }}
             </h1>
             <div class="article-meta">
-              <n-avatar v-if="article.userPhoto" :src="article.userPhoto" :size="32" round />
-              <n-avatar v-else :size="32" round><NIcon aria-hidden="true"><i class="i-icon-park-outline-user" /></NIcon></n-avatar>
+              <NAvatar v-if="article.userPhoto" :src="article.userPhoto" :size="32" round />
+              <NAvatar v-else :size="32" round>
+                <NIcon aria-hidden="true"><i class="i-icon-park-outline-user" /></NIcon>
+              </NAvatar>
               <span class="author">{{ article.userName }}</span>
               <span class="time">{{ formatTime(article.createTime) }}</span>
-              <n-tag :type="getAuditStatusTag(article.auditStatus).type as any" size="small">
+              <NTag :type="getAuditStatusTag(article.auditStatus).type as any" size="small">
                 {{ getAuditStatusTag(article.auditStatus).text }}
-              </n-tag>
+              </NTag>
             </div>
           </div>
         </template>
@@ -124,20 +127,24 @@ onMounted(() => {
         <div class="article-body" v-html="article.articleContent"></div>
 
         <div class="article-actions">
-          <n-space>
-            <n-button size="small" @click="handleLike">
-              <template #icon><NIcon aria-hidden="true"><i class="i-icon-park-outline-like" /></NIcon></template>
+          <NSpace>
+            <NButton size="small" @click="handleLike">
+              <template #icon>
+                <NIcon aria-hidden="true"><i class="i-icon-park-outline-like" /></NIcon>
+              </template>
               点赞 {{ article.likeCount || 0 }}
-            </n-button>
-            <n-button size="small">
-              <template #icon><NIcon aria-hidden="true"><i class="i-icon-park-outline-share" /></NIcon></template>
+            </NButton>
+            <NButton size="small">
+              <template #icon>
+                <NIcon aria-hidden="true"><i class="i-icon-park-outline-share" /></NIcon>
+              </template>
               分享 {{ article.shareCount || 0 }}
-            </n-button>
-          </n-space>
+            </NButton>
+          </NSpace>
         </div>
-      </n-card>
+      </NCard>
 
-      <n-card class="comments-card">
+      <NCard class="comments-card">
         <template #header>
           <span>评论 {{ article.comments?.length || 0 }}</span>
         </template>
@@ -148,8 +155,10 @@ onMounted(() => {
 
         <div v-else class="comments-list">
           <div v-for="comment in article.comments" :key="comment.id" class="comment-item">
-            <n-avatar v-if="comment.userPhoto" :src="comment.userPhoto" :size="32" round />
-            <n-avatar v-else :size="32" round><NIcon aria-hidden="true"><i class="i-icon-park-outline-user" /></NIcon></n-avatar>
+            <NAvatar v-if="comment.userPhoto" :src="comment.userPhoto" :size="32" round />
+            <NAvatar v-else :size="32" round>
+              <NIcon aria-hidden="true"><i class="i-icon-park-outline-user" /></NIcon>
+            </NAvatar>
             <div class="comment-content">
               <div class="comment-header">
                 <span class="comment-author">{{ comment.userName }}</span>
@@ -159,25 +168,25 @@ onMounted(() => {
             </div>
           </div>
         </div>
-      </n-card>
+      </NCard>
 
-      <n-card class="comment-form-card">
+      <NCard class="comment-form-card">
         <template #header><span>发表评论</span></template>
-        <n-input
-          v-model:value="commentContent"
-          type="textarea"
-          placeholder="请输入评论内容..."
-          :rows="3"
-        />
+        <NInput v-model:value="commentContent" type="textarea" placeholder="请输入评论内容..." :rows="3" />
         <template #footer>
           <div class="form-footer">
-            <n-button type="primary" :loading="submitting" :disabled="!commentContent.trim()" @click="handleSubmitComment">
+            <NButton
+              type="primary"
+              :loading="submitting"
+              :disabled="!commentContent.trim()"
+              @click="handleSubmitComment"
+            >
               发表评论
-            </n-button>
+            </NButton>
           </div>
         </template>
-      </n-card>
-    </n-spin>
+      </NCard>
+    </NSpin>
   </div>
 </template>
 

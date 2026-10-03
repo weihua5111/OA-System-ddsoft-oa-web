@@ -8,17 +8,73 @@
  * 3. 供货记录 - 实际供货数量、日期、签收状态
  * 4. 质量问题 - 供货质量问题登记和处理
  */
-import { h, ref, computed, reactive } from 'vue';
+import { computed, h, reactive, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDescriptions,
+  NDescriptionsItem,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NProgress,
+  NSelect,
+  NSpace,
+  NStatistic,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, SelectOption } from 'naive-ui';
+import { getLocale } from '@/utils/format';
+
+const props = withDefaults(defineProps<Props>(), {
+  planList: () => [],
+  recordList: () => [],
+  issueList: () => [],
+  stats: () => ({
+    totalPlanCount: 0,
+    totalPlanQuantity: 0,
+    deliveredQuantity: 0,
+    pendingQuantity: 0,
+    qualifiedRate: 100,
+    deliveryCount: 0,
+    signedCount: 0,
+    rejectedCount: 0
+  }),
+  editable: false,
+  loading: false
+});
+
+const emit = defineEmits<{
+  (e: 'addPlan', data: SupplyPlanFormData): void;
+  (e: 'addRecord', data: SupplyRecordFormData): void;
+  (e: 'sign', record: SupplyRecord): void;
+  (e: 'reject', record: SupplyRecord): void;
+  (e: 'reportIssue', data: QualityIssueFormData): void;
+  (e: 'resolveIssue', issue: QualityIssue): void;
+  (e: 'viewPlan', plan: SupplyPlan): void;
+  (e: 'viewRecord', record: SupplyRecord): void;
+  (e: 'refresh'): void;
+}>();
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import { NCard, NGrid, NGi, NButton, NIcon, NDataTable, NTag, NSpace, NEmpty, NDrawer, NDrawerContent, NForm, NFormItem, NInput, NInputNumber, NSelect, NDatePicker, NPopconfirm, NTabs, NTabPane, NProgress, NAlert, NModal, NDescriptions, NDescriptionsItem, useMessage, NStatistic } from 'naive-ui';
-import type { DataTableColumns, SelectOption } from 'naive-ui';
-
-
-import { getLocale } from '@/utils/format';
 
 // ==================== 类型定义 ====================
 
@@ -120,7 +176,10 @@ interface SupplyStats {
 // ==================== 常量定义 ====================
 
 /** 供货状态映射 */
-const SUPPLY_STATUS_MAP: Record<SupplyStatus, { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }> = {
+const SUPPLY_STATUS_MAP: Record<
+  SupplyStatus,
+  { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }
+> = {
   pending: { label: 'Pending', type: 'default' },
   delivering: { label: 'Delivering', type: 'info' },
   delivered: { label: 'Delivered', type: 'success' },
@@ -136,11 +195,12 @@ const SIGN_STATUS_MAP: Record<SignStatus, { label: string; type: 'default' | 'su
 };
 
 /** 质量状态映射 */
-const QUALITY_STATUS_MAP: Record<QualityStatus, { label: string; type: 'default' | 'success' | 'warning' | 'error' }> = {
-  pending: { label: 'Pending', type: 'default' },
-  qualified: { label: 'Qualified', type: 'success' },
-  unqualified: { label: 'Unqualified', type: 'error' }
-};
+const QUALITY_STATUS_MAP: Record<QualityStatus, { label: string; type: 'default' | 'success' | 'warning' | 'error' }> =
+  {
+    pending: { label: 'Pending', type: 'default' },
+    qualified: { label: 'Qualified', type: 'success' },
+    unqualified: { label: 'Unqualified', type: 'error' }
+  };
 
 /** 质量问题类型选项 */
 const ISSUE_TYPE_OPTIONS: SelectOption[] = [
@@ -153,12 +213,13 @@ const ISSUE_TYPE_OPTIONS: SelectOption[] = [
 ];
 
 /** 质量问题状态映射 */
-const ISSUE_STATUS_MAP: Record<string, { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }> = {
-  reported: { label: 'Reported', type: 'warning' },
-  processing: { label: 'Processing', type: 'info' },
-  resolved: { label: 'Resolved', type: 'success' },
-  rejected: { label: 'Rejected', type: 'error' }
-};
+const ISSUE_STATUS_MAP: Record<string, { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }> =
+  {
+    reported: { label: 'Reported', type: 'warning' },
+    processing: { label: 'Processing', type: 'info' },
+    resolved: { label: 'Resolved', type: 'success' },
+    rejected: { label: 'Rejected', type: 'error' }
+  };
 
 // ==================== Props & Emits ====================
 
@@ -179,42 +240,12 @@ interface Props {
   loading?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  planList: () => [],
-  recordList: () => [],
-  issueList: () => [],
-  stats: () => ({
-    totalPlanCount: 0,
-    totalPlanQuantity: 0,
-    deliveredQuantity: 0,
-    pendingQuantity: 0,
-    qualifiedRate: 100,
-    deliveryCount: 0,
-    signedCount: 0,
-    rejectedCount: 0
-  }),
-  editable: false,
-  loading: false
-});
-
-const emit = defineEmits<{
-  (e: 'addPlan', data: SupplyPlanFormData): void;
-  (e: 'addRecord', data: SupplyRecordFormData): void;
-  (e: 'sign', record: SupplyRecord): void;
-  (e: 'reject', record: SupplyRecord): void;
-  (e: 'reportIssue', data: QualityIssueFormData): void;
-  (e: 'resolveIssue', issue: QualityIssue): void;
-  (e: 'viewPlan', plan: SupplyPlan): void;
-  (e: 'viewRecord', record: SupplyRecord): void;
-  (e: 'refresh'): void;
-}>();
-
 // ==================== 响应式数据 ====================
 
 const message = useMessage();
 
 // 计算属性 - 替换模板中的toFixed方法调用
-const qualifiedRateDisplay = computed(() => stats.value.qualifiedRate.toFixed(1) + '%');
+const qualifiedRateDisplay = computed(() => `${stats.value.qualifiedRate.toFixed(1)}%`);
 const activeTab = ref('plan');
 
 /** 新建计划抽屉 */
@@ -347,11 +378,15 @@ const planColumns = computed<DataTableColumns<SupplyPlan>>(() => [
     align: 'center',
     render(row) {
       const statusInfo = SUPPLY_STATUS_MAP[row.status];
-      return h(NTag, {
-        type: statusInfo.type,
-        size: 'small',
-        round: true
-      }, { default: () => statusInfo.label });
+      return h(
+        NTag,
+        {
+          type: statusInfo.type,
+          size: 'small',
+          round: true
+        },
+        { default: () => statusInfo.label }
+      );
     }
   },
   {
@@ -361,26 +396,34 @@ const planColumns = computed<DataTableColumns<SupplyPlan>>(() => [
     fixed: 'right',
     render(row) {
       const actions = [
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          text: true,
-          onClick: () => handleViewPlan(row)
-        }, {
-          default: () => 'View'
-        })
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            text: true,
+            onClick: () => handleViewPlan(row)
+          },
+          {
+            default: () => 'View'
+          }
+        )
       ];
 
       if (props.editable && row.status !== 'signed') {
         actions.push(
-          h(NButton, {
-            size: 'small',
-            type: 'info',
-            text: true,
-            onClick: () => handleAddRecord(row)
-          }, {
-            default: () => 'Deliver'
-          })
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'info',
+              text: true,
+              onClick: () => handleAddRecord(row)
+            },
+            {
+              default: () => 'Deliver'
+            }
+          )
         );
       }
 
@@ -427,11 +470,15 @@ const recordColumns = computed<DataTableColumns<SupplyRecord>>(() => [
     align: 'center',
     render(row) {
       const statusInfo = QUALITY_STATUS_MAP[row.qualityStatus];
-      return h(NTag, {
-        type: statusInfo.type,
-        size: 'small',
-        bordered: false
-      }, { default: () => statusInfo.label });
+      return h(
+        NTag,
+        {
+          type: statusInfo.type,
+          size: 'small',
+          bordered: false
+        },
+        { default: () => statusInfo.label }
+      );
     }
   },
   {
@@ -441,11 +488,15 @@ const recordColumns = computed<DataTableColumns<SupplyRecord>>(() => [
     align: 'center',
     render(row) {
       const statusInfo = SIGN_STATUS_MAP[row.signStatus];
-      return h(NTag, {
-        type: statusInfo.type,
-        size: 'small',
-        round: true
-      }, { default: () => statusInfo.label });
+      return h(
+        NTag,
+        {
+          type: statusInfo.type,
+          size: 'small',
+          round: true
+        },
+        { default: () => statusInfo.label }
+      );
     }
   },
   {
@@ -463,53 +514,74 @@ const recordColumns = computed<DataTableColumns<SupplyRecord>>(() => [
     fixed: 'right',
     render(row) {
       const actions = [
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          text: true,
-          onClick: () => handleViewRecord(row)
-        }, {
-          default: () => 'View'
-        })
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            text: true,
+            onClick: () => handleViewRecord(row)
+          },
+          {
+            default: () => 'View'
+          }
+        )
       ];
 
       if (props.editable && row.signStatus === 'pending') {
         actions.push(
-          h(NButton, {
-            size: 'small',
-            type: 'success',
-            text: true,
-            onClick: () => handleSign(row)
-          }, {
-            default: () => 'Sign'
-          })
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'success',
+              text: true,
+              onClick: () => handleSign(row)
+            },
+            {
+              default: () => 'Sign'
+            }
+          )
         );
         actions.push(
-          h(NPopconfirm, {
-            onPositiveClick: () => handleReject(row)
-          }, {
-            trigger: () => h(NButton, {
-              size: 'small',
-              type: 'error',
-              text: true
-            }, {
-              default: () => 'Reject'
-            }),
-            default: () => 'Confirm rejection?'
-          })
+          h(
+            NPopconfirm,
+            {
+              onPositiveClick: () => handleReject(row)
+            },
+            {
+              trigger: () =>
+                h(
+                  NButton,
+                  {
+                    size: 'small',
+                    type: 'error',
+                    text: true
+                  },
+                  {
+                    default: () => 'Reject'
+                  }
+                ),
+              default: () => 'Confirm rejection?'
+            }
+          )
         );
       }
 
       if (row.signStatus === 'signed' && row.qualityStatus !== 'unqualified') {
         actions.push(
-          h(NButton, {
-            size: 'small',
-            type: 'warning',
-            text: true,
-            onClick: () => handleReportIssue(row)
-          }, {
-            default: () => 'Report Issue'
-          })
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'warning',
+              text: true,
+              onClick: () => handleReportIssue(row)
+            },
+            {
+              default: () => 'Report Issue'
+            }
+          )
         );
       }
 
@@ -560,11 +632,15 @@ const issueColumns = computed<DataTableColumns<QualityIssue>>(() => [
     align: 'center',
     render(row) {
       const statusInfo = ISSUE_STATUS_MAP[row.status];
-      return h(NTag, {
-        type: statusInfo.type,
-        size: 'small',
-        round: true
-      }, { default: () => statusInfo.label });
+      return h(
+        NTag,
+        {
+          type: statusInfo.type,
+          size: 'small',
+          round: true
+        },
+        { default: () => statusInfo.label }
+      );
     }
   },
   {
@@ -590,26 +666,34 @@ const issueColumns = computed<DataTableColumns<QualityIssue>>(() => [
     fixed: 'right',
     render(row) {
       const actions = [
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          text: true,
-          onClick: () => handleViewIssue(row)
-        }, {
-          default: () => 'View'
-        })
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            text: true,
+            onClick: () => handleViewIssue(row)
+          },
+          {
+            default: () => 'View'
+          }
+        )
       ];
 
       if (props.editable && row.status === 'reported') {
         actions.push(
-          h(NButton, {
-            size: 'small',
-            type: 'info',
-            text: true,
-            onClick: () => handleProcessIssue(row)
-          }, {
-            default: () => 'Process'
-          })
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'info',
+              text: true,
+              onClick: () => handleProcessIssue(row)
+            },
+            {
+              default: () => 'Process'
+            }
+          )
         );
       }
 
@@ -832,10 +916,10 @@ function handleRefresh() {
             { label: 'Signed', value: 'signed' },
             { label: 'Rejected', value: 'rejected' }
           ]"
-          style="width: 140px;"
+          style="width: 140px"
           placeholder="Filter by status"
         />
-        <NAlert type="info" :show-icon="false" :bordered="false" style="margin-left: 12px;">
+        <NAlert type="info" :show-icon="false" :bordered="false" style="margin-left: 12px">
           {{ filteredPlanList.length }} plans / {{ recordList.length }} records
         </NAlert>
       </div>
@@ -846,7 +930,7 @@ function handleRefresh() {
           </template>
           Refresh
         </NButton>
-        <NButton v-if="editable" type="primary" @click="openPlanDrawer" style="margin-left: 8px;">
+        <NButton v-if="editable" type="primary" style="margin-left: 8px" @click="openPlanDrawer">
           <template #icon>
             <NIcon :component="AddOutline" aria-hidden="true" />
           </template>
@@ -874,9 +958,7 @@ function handleRefresh() {
               <NIcon :component="TruckOutline" :size="48" aria-hidden="true" />
             </template>
             <template #extra>
-              <NButton v-if="editable" type="primary" size="small" @click="openPlanDrawer">
-                Create First Plan
-              </NButton>
+              <NButton v-if="editable" type="primary" size="small" @click="openPlanDrawer">Create First Plan</NButton>
             </template>
           </NEmpty>
         </NTabPane>
@@ -926,26 +1008,13 @@ function handleRefresh() {
           <span>New Supply Plan</span>
         </template>
 
-        <NForm
-          ref="planFormRef"
-          :model="planFormData"
-          label-placement="top"
-          require-mark-placement="right-hanging"
-        >
+        <NForm ref="planFormRef" :model="planFormData" label-placement="top" require-mark-placement="right-hanging">
           <NFormItem label="Product Name" path="productName" required>
-            <NInput
-              v-model:value="planFormData.productName"
-              placeholder="Enter product name"
-              maxlength="100"
-            />
+            <NInput v-model:value="planFormData.productName" placeholder="Enter product name" maxlength="100" />
           </NFormItem>
 
           <NFormItem label="Product Code" path="productCode">
-            <NInput
-              v-model:value="planFormData.productCode"
-              placeholder="Enter product code"
-              maxlength="50"
-            />
+            <NInput v-model:value="planFormData.productCode" placeholder="Enter product code" maxlength="50" />
           </NFormItem>
 
           <NGrid :cols="2" :x-gap="16">
@@ -956,17 +1025,13 @@ function handleRefresh() {
                   :min="1"
                   :precision="0"
                   placeholder="Enter quantity"
-                  style="width: 100%;"
+                  style="width: 100%"
                 />
               </NFormItem>
             </NGi>
             <NGi>
               <NFormItem label="Unit" path="unit">
-                <NSelect
-                  v-model:value="planFormData.unit"
-                  :options="unitOptions"
-                  placeholder="Select unit"
-                />
+                <NSelect v-model:value="planFormData.unit" :options="unitOptions" placeholder="Select unit" />
               </NFormItem>
             </NGi>
           </NGrid>
@@ -976,7 +1041,7 @@ function handleRefresh() {
               v-model:value="planFormData.planDate"
               type="date"
               placeholder="Select plan date"
-              style="width: 100%;"
+              style="width: 100%"
             />
           </NFormItem>
 
@@ -1008,18 +1073,9 @@ function handleRefresh() {
           <span>New Supply Record</span>
         </template>
 
-        <NForm
-          ref="recordFormRef"
-          :model="recordFormData"
-          label-placement="top"
-          require-mark-placement="right-hanging"
-        >
+        <NForm ref="recordFormRef" :model="recordFormData" label-placement="top" require-mark-placement="right-hanging">
           <NFormItem label="Delivery No." path="deliveryNo" required>
-            <NInput
-              v-model:value="recordFormData.deliveryNo"
-              placeholder="Enter delivery note number"
-              maxlength="50"
-            />
+            <NInput v-model:value="recordFormData.deliveryNo" placeholder="Enter delivery note number" maxlength="50" />
           </NFormItem>
 
           <NFormItem label="Quantity" path="quantity" required>
@@ -1028,7 +1084,7 @@ function handleRefresh() {
               :min="1"
               :precision="0"
               placeholder="Enter delivery quantity"
-              style="width: 100%;"
+              style="width: 100%"
             />
           </NFormItem>
 
@@ -1037,7 +1093,7 @@ function handleRefresh() {
               v-model:value="recordFormData.deliveryDate"
               type="date"
               placeholder="Select delivery date"
-              style="width: 100%;"
+              style="width: 100%"
             />
           </NFormItem>
 
@@ -1069,12 +1125,7 @@ function handleRefresh() {
           <span>Report Quality Issue</span>
         </template>
 
-        <NForm
-          ref="issueFormRef"
-          :model="issueFormData"
-          label-placement="top"
-          require-mark-placement="right-hanging"
-        >
+        <NForm ref="issueFormRef" :model="issueFormData" label-placement="top" require-mark-placement="right-hanging">
           <NFormItem label="Delivery No.">
             <NInput :value="issueFormData.deliveryNo" disabled />
           </NFormItem>
@@ -1097,7 +1148,7 @@ function handleRefresh() {
               :min="1"
               :precision="0"
               placeholder="Enter affected quantity"
-              style="width: 100%;"
+              style="width: 100%"
             />
           </NFormItem>
 
@@ -1134,21 +1185,36 @@ function handleRefresh() {
     >
       <NAlert type="info" :bordered="false">
         <template v-if="signRecord">
-          Confirm signing for delivery <strong>{{ signRecord.deliveryNo }}</strong>?
+          Confirm signing for delivery
+          <strong>{{ signRecord.deliveryNo }}</strong>
+          ?
         </template>
       </NAlert>
     </NModal>
 
     <!-- Detail Drawer -->
     <NDrawer v-model:show="detailDrawerVisible" :width="560" placement="right">
-      <NDrawerContent :title="detailType === 'plan' ? 'Plan Detail' : detailType === 'record' ? 'Record Detail' : 'Issue Detail'" closable>
+      <NDrawerContent
+        :title="detailType === 'plan' ? 'Plan Detail' : detailType === 'record' ? 'Record Detail' : 'Issue Detail'"
+        closable
+      >
         <NDescriptions v-if="detailType === 'plan' && detailData" :column="1" label-placement="left" bordered>
           <NDescriptionsItem label="Product Name">{{ (detailData as SupplyPlan).productName }}</NDescriptionsItem>
-          <NDescriptionsItem label="Product Code">{{ (detailData as SupplyPlan).productCode || '-' }}</NDescriptionsItem>
-          <NDescriptionsItem label="Planned Quantity">{{ (detailData as SupplyPlan).quantity }} {{ (detailData as SupplyPlan).unit }}</NDescriptionsItem>
-          <NDescriptionsItem label="Delivered Quantity">{{ (detailData as SupplyPlan).deliveredQuantity }} {{ (detailData as SupplyPlan).unit }}</NDescriptionsItem>
-          <NDescriptionsItem label="Plan Date">{{ (detailData as SupplyPlan).planDate?.substring(0, 10) || '-' }}</NDescriptionsItem>
-          <NDescriptionsItem label="Actual Date">{{ (detailData as SupplyPlan).actualDate?.substring(0, 10) || '-' }}</NDescriptionsItem>
+          <NDescriptionsItem label="Product Code">
+            {{ (detailData as SupplyPlan).productCode || '-' }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="Planned Quantity">
+            {{ (detailData as SupplyPlan).quantity }} {{ (detailData as SupplyPlan).unit }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="Delivered Quantity">
+            {{ (detailData as SupplyPlan).deliveredQuantity }} {{ (detailData as SupplyPlan).unit }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="Plan Date">
+            {{ (detailData as SupplyPlan).planDate?.substring(0, 10) || '-' }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="Actual Date">
+            {{ (detailData as SupplyPlan).actualDate?.substring(0, 10) || '-' }}
+          </NDescriptionsItem>
           <NDescriptionsItem label="Status">
             <NTag :type="SUPPLY_STATUS_MAP[(detailData as SupplyPlan).status].type" size="small" round>
               {{ SUPPLY_STATUS_MAP[(detailData as SupplyPlan).status].label }}
@@ -1160,8 +1226,12 @@ function handleRefresh() {
         <NDescriptions v-else-if="detailType === 'record' && detailData" :column="1" label-placement="left" bordered>
           <NDescriptionsItem label="Delivery No.">{{ (detailData as SupplyRecord).deliveryNo }}</NDescriptionsItem>
           <NDescriptionsItem label="Product">{{ (detailData as SupplyRecord).productName }}</NDescriptionsItem>
-          <NDescriptionsItem label="Quantity">{{ formatNumber((detailData as SupplyRecord).quantity) }}</NDescriptionsItem>
-          <NDescriptionsItem label="Delivery Date">{{ (detailData as SupplyRecord).deliveryDate?.substring(0, 10) || '-' }}</NDescriptionsItem>
+          <NDescriptionsItem label="Quantity">
+            {{ formatNumber((detailData as SupplyRecord).quantity) }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="Delivery Date">
+            {{ (detailData as SupplyRecord).deliveryDate?.substring(0, 10) || '-' }}
+          </NDescriptionsItem>
           <NDescriptionsItem label="Quality Status">
             <NTag :type="QUALITY_STATUS_MAP[(detailData as SupplyRecord).qualityStatus].type" size="small">
               {{ QUALITY_STATUS_MAP[(detailData as SupplyRecord).qualityStatus].label }}
@@ -1172,7 +1242,9 @@ function handleRefresh() {
               {{ SIGN_STATUS_MAP[(detailData as SupplyRecord).signStatus].label }}
             </NTag>
           </NDescriptionsItem>
-          <NDescriptionsItem label="Sign Date">{{ (detailData as SupplyRecord).signDate?.substring(0, 10) || '-' }}</NDescriptionsItem>
+          <NDescriptionsItem label="Sign Date">
+            {{ (detailData as SupplyRecord).signDate?.substring(0, 10) || '-' }}
+          </NDescriptionsItem>
           <NDescriptionsItem label="Sign By">{{ (detailData as SupplyRecord).signBy || '-' }}</NDescriptionsItem>
           <NDescriptionsItem label="Remarks">{{ (detailData as SupplyRecord).remark || '-' }}</NDescriptionsItem>
         </NDescriptions>
@@ -1180,7 +1252,9 @@ function handleRefresh() {
         <NDescriptions v-else-if="detailType === 'issue' && detailData" :column="1" label-placement="left" bordered>
           <NDescriptionsItem label="Delivery No.">{{ (detailData as QualityIssue).deliveryNo }}</NDescriptionsItem>
           <NDescriptionsItem label="Product">{{ (detailData as QualityIssue).productName }}</NDescriptionsItem>
-          <NDescriptionsItem label="Issue Type">{{ ISSUE_TYPE_OPTIONS.find(o => o.value === (detailData as QualityIssue).issueType)?.label }}</NDescriptionsItem>
+          <NDescriptionsItem label="Issue Type">
+            {{ ISSUE_TYPE_OPTIONS.find(o => o.value === (detailData as QualityIssue).issueType)?.label }}
+          </NDescriptionsItem>
           <NDescriptionsItem label="Quantity">{{ (detailData as QualityIssue).quantity }}</NDescriptionsItem>
           <NDescriptionsItem label="Description">{{ (detailData as QualityIssue).description }}</NDescriptionsItem>
           <NDescriptionsItem label="Status">
@@ -1189,9 +1263,15 @@ function handleRefresh() {
             </NTag>
           </NDescriptionsItem>
           <NDescriptionsItem label="Reporter">{{ (detailData as QualityIssue).reporterName || '-' }}</NDescriptionsItem>
-          <NDescriptionsItem label="Report Time">{{ (detailData as QualityIssue).reportTime?.substring(0, 16) || '-' }}</NDescriptionsItem>
-          <NDescriptionsItem label="Resolve Time">{{ (detailData as QualityIssue).resolveTime?.substring(0, 16) || '-' }}</NDescriptionsItem>
-          <NDescriptionsItem label="Resolve Remarks">{{ (detailData as QualityIssue).resolveRemark || '-' }}</NDescriptionsItem>
+          <NDescriptionsItem label="Report Time">
+            {{ (detailData as QualityIssue).reportTime?.substring(0, 16) || '-' }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="Resolve Time">
+            {{ (detailData as QualityIssue).resolveTime?.substring(0, 16) || '-' }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="Resolve Remarks">
+            {{ (detailData as QualityIssue).resolveRemark || '-' }}
+          </NDescriptionsItem>
         </NDescriptions>
 
         <template #footer>
@@ -1216,7 +1296,9 @@ function handleRefresh() {
 
 .stat-card {
   text-align: center;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .stat-card:hover {

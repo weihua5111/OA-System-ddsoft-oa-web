@@ -1,10 +1,33 @@
 <script setup lang="ts">
-import { h } from 'vue';
-import { computed, reactive, ref } from 'vue';
-import { NButton, NCard, NCol, NDataTable, NDatePicker, NDescriptions, NDescriptionsItem, NDropdown, NForm, NFormItem, NGrid, NImage, NInput, NModal, NPageHeader, NPagination, NPopconfirm, NRow, NSelect, NSpace, NSpin, NSwitch, NTag, NText, NTooltip } from 'naive-ui';
+import { computed, h, reactive, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NCol,
+  NDataTable,
+  NDatePicker,
+  NDescriptions,
+  NDescriptionsItem,
+  NDropdown,
+  NForm,
+  NFormItem,
+  NGrid,
+  NImage,
+  NInput,
+  NModal,
+  NPageHeader,
+  NPagination,
+  NPopconfirm,
+  NRow,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTag,
+  NText,
+  NTooltip
+} from 'naive-ui';
 import type { DataTableColumns, FormRule, SelectOption } from 'naive-ui';
-
-
 import { useBoolean, useLoading } from '@sa/hooks';
 import { fetchDeleteArticle, fetchGetArticlePage } from '@/service/api/cms';
 import { useAuth } from '@/hooks/business/auth';
@@ -102,7 +125,15 @@ const columns: DataTableColumns<Api.Cms.Article> = [
       children.push(
         h('div', color, [
           h('div', {}, row.articleTitle),
-          ...(tags.length > 0 ? [h('div', { class: 'flex gap-4px mt-4px' }, tags.map(tag => h(NTag, { size: 'tiny', type: 'info' }, () => tag)))] : [])
+          ...(tags.length > 0
+            ? [
+                h(
+                  'div',
+                  { class: 'flex gap-4px mt-4px' },
+                  tags.map(tag => h(NTag, { size: 'tiny', type: 'info' }, () => tag))
+                )
+              ]
+            : [])
         ])
       );
       return h('div', { class: 'flex items-center gap-8px' }, children);
@@ -168,41 +199,60 @@ const columns: DataTableColumns<Api.Cms.Article> = [
       const items: ReturnType<typeof h>[] = [];
       if (hasAuth('cms:article:edit')) {
         items.push(
-          h(NTooltip, null, {
-            default: () => $t('common.edit')
-          }, h(ButtonIcon, {
-            text: true,
-            type: 'primary',
-            icon: 'material-symbols:drive-file-rename-outline-outline',
-            onClick: () => handleEdit(row)
-          }))
+          h(
+            NTooltip,
+            null,
+            {
+              default: () => $t('common.edit')
+            },
+            h(ButtonIcon, {
+              text: true,
+              type: 'primary',
+              icon: 'material-symbols:drive-file-rename-outline-outline',
+              onClick: () => handleEdit(row)
+            })
+          )
         );
       }
       if (hasAuth('cms:article:query')) {
         items.push(
-          h(NTooltip, null, {
-            default: () => '查看'
-          }, h(ButtonIcon, {
-            text: true,
-            type: 'info',
-            icon: 'material-symbols:visibility-outline',
-            onClick: () => handleView(row)
-          }))
+          h(
+            NTooltip,
+            null,
+            {
+              default: () => '查看'
+            },
+            h(ButtonIcon, {
+              text: true,
+              type: 'info',
+              icon: 'material-symbols:visibility-outline',
+              onClick: () => handleView(row)
+            })
+          )
         );
       }
       if (hasAuth('cms:article:remove')) {
         items.push(
-          h(NPopconfirm, { onPositiveClick: () => handleDelete(row.id) }, {
-            trigger: () =>
-              h(NTooltip, null, {
-                default: () => $t('common.delete')
-              }, h(ButtonIcon, {
-                text: true,
-                type: 'error',
-                icon: 'material-symbols:delete-outline'
-              })),
-            default: () => $t('common.confirmDelete')
-          })
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => handleDelete(row.id) },
+            {
+              trigger: () =>
+                h(
+                  NTooltip,
+                  null,
+                  {
+                    default: () => $t('common.delete')
+                  },
+                  h(ButtonIcon, {
+                    text: true,
+                    type: 'error',
+                    icon: 'material-symbols:delete-outline'
+                  })
+                ),
+              default: () => $t('common.confirmDelete')
+            }
+          )
         );
       }
       return h('div', { class: 'flex-center gap-8px' }, items);
@@ -361,13 +411,13 @@ fetchData();
             <NSpace>
               <NButton type="primary" @click="handleSearch">
                 <template #icon>
-                  <n-icon aria-hidden="true"><i class="i-material-symbols:search" /></n-icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols:search" /></NIcon>
                 </template>
                 {{ $t('common.search') }}
               </NButton>
               <NButton @click="handleReset">
                 <template #icon>
-                  <n-icon aria-hidden="true"><i class="i-material-symbols:refresh" /></n-icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols:refresh" /></NIcon>
                 </template>
                 {{ $t('common.reset') }}
               </NButton>
@@ -377,7 +427,7 @@ fetchData();
       </NForm>
     </NCard>
 
-    <NCard :bordered="false" size="small" class="card-wrapper flex-1 overflow-auto">
+    <NCard :bordered="false" size="small" class="flex-1 overflow-auto card-wrapper">
       <template #header>
         <NSpace align="center">
           <span>{{ $t('page.cms.article.title') || '文章列表' }}</span>
@@ -386,31 +436,24 @@ fetchData();
       </template>
       <template #header-extra>
         <NSpace>
-          <NButton
-            v-if="hasAuth('cms:article:add')"
-            type="primary"
-            size="small"
-            @click="handleAdd"
-          >
+          <NButton v-if="hasAuth('cms:article:add')" type="primary" size="small" @click="handleAdd">
             <template #icon>
-              <n-icon aria-hidden="true"><i class="i-material-symbols:add-rounded" /></n-icon>
+              <NIcon aria-hidden="true"><i class="i-material-symbols:add-rounded" /></NIcon>
             </template>
             {{ $t('common.add') }}
           </NButton>
           <NPopconfirm v-if="hasAuth('cms:article:remove')" @positive-click="handleBatchDelete">
             <template #trigger>
-              <NButton
-                type="error"
-                size="small"
-                :disabled="selectedRowKeys.length === 0"
-              >
+              <NButton type="error" size="small" :disabled="selectedRowKeys.length === 0">
                 <template #icon>
-                  <n-icon aria-hidden="true"><i class="i-material-symbols:delete-outline" /></n-icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols:delete-outline" /></NIcon>
                 </template>
                 {{ $t('common.batchDelete') }}
               </NButton>
             </template>
-            <template #default><span>{{ $t('common.confirmDelete') }}</span></template>
+            <template #default>
+              <span>{{ $t('common.confirmDelete') }}</span>
+            </template>
           </NPopconfirm>
         </NSpace>
       </template>

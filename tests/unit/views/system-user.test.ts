@@ -2,32 +2,74 @@
  * 用户管理测试
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/system', () => ({
   fetchGetUserList: vi.fn(),
   fetchBatchDeleteUser: vi.fn(),
   fetchUpdateUserStatus: vi.fn(),
-  fetchGetDeptTree: vi.fn(),
+  fetchGetDeptTree: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/system/user', name: 'system_user', component: { template: '<div>User</div>' } },
+  { path: '/system/user', name: 'system_user', component: { template: '<div>User</div>' } }
 ];
 
-const mockUserList = createPaginatedResponse([
-  { userId: 1, userName: 'admin', nickName: '管理员', avatar: '/avatar.png', sex: '0', deptName: '技术部', email: 'admin@example.com', phonenumber: '13800138000', status: '0', createTime: '2024-01-01' },
-  { userId: 2, userName: 'zhangsan', nickName: '张三', avatar: '', sex: '1', deptName: '运营部', email: 'zhangsan@example.com', phonenumber: '13800138001', status: '0', createTime: '2024-01-02' },
-  { userId: 3, userName: 'lisi', nickName: '李四', avatar: '', sex: '0', deptName: '销售部', email: 'lisi@example.com', phonenumber: '13800138002', status: '1', createTime: '2024-01-03' },
-], 3);
+const mockUserList = createPaginatedResponse(
+  [
+    {
+      userId: 1,
+      userName: 'admin',
+      nickName: '管理员',
+      avatar: '/avatar.png',
+      sex: '0',
+      deptName: '技术部',
+      email: 'admin@example.com',
+      phonenumber: '13800138000',
+      status: '0',
+      createTime: '2024-01-01'
+    },
+    {
+      userId: 2,
+      userName: 'zhangsan',
+      nickName: '张三',
+      avatar: '',
+      sex: '1',
+      deptName: '运营部',
+      email: 'zhangsan@example.com',
+      phonenumber: '13800138001',
+      status: '0',
+      createTime: '2024-01-02'
+    },
+    {
+      userId: 3,
+      userName: 'lisi',
+      nickName: '李四',
+      avatar: '',
+      sex: '0',
+      deptName: '销售部',
+      email: 'lisi@example.com',
+      phonenumber: '13800138002',
+      status: '1',
+      createTime: '2024-01-03'
+    }
+  ],
+  3
+);
 
 const mockDeptTree = [
-  { id: '1', label: '总公司', children: [{ id: '100', label: '技术部' }, { id: '101', label: '运营部' }] },
+  {
+    id: '1',
+    label: '总公司',
+    children: [
+      { id: '100', label: '技术部' },
+      { id: '101', label: '运营部' }
+    ]
+  },
   { id: '2', label: '分公司', children: [{ id: '200', label: '销售部' }] }
 ];
 
@@ -63,7 +105,9 @@ describe('用户管理 - 页面加载', () => {
 });
 
 describe('用户管理 - 数据操作', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('应正确删除用户', async () => {
     const { fetchBatchDeleteUser } = await import('@/service/api/system');
@@ -121,7 +165,13 @@ describe('用户管理 - 状态管理', () => {
   });
 
   it('应正确管理搜索参数', () => {
-    const searchParams = { userName: 'admin', nickName: '管理员', phonenumber: '13800138000', status: '0', deptId: '100' };
+    const searchParams = {
+      userName: 'admin',
+      nickName: '管理员',
+      phonenumber: '13800138000',
+      status: '0',
+      deptId: '100'
+    };
     expect(searchParams.userName).toBe('admin');
   });
 

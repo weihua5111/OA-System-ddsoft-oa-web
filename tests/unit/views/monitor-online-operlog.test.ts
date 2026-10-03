@@ -2,20 +2,26 @@
  * 监控管理视图测试 - 在线用户/操作日志
  * @description 测试 monitor/online, monitor/operlog 视图
  */
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/monitor', () => ({
   fetchGetOnlineUserList: vi.fn(() => Promise.resolve({ rows: [], total: 0 })),
   fetchForceLogout: vi.fn(() => Promise.resolve()),
   fetchGetOperLogList: vi.fn(() => Promise.resolve({ rows: [], total: 0 })),
   fetchBatchDeleteOperLog: vi.fn(() => Promise.resolve()),
-  fetchCleanOperLog: vi.fn(() => Promise.resolve()),
+  fetchCleanOperLog: vi.fn(() => Promise.resolve())
 }));
 
 vi.mock('@/hooks/common', () => ({
   useNaivePaginatedTable: vi.fn(() => ({ loading: false })),
-  useDict: vi.fn(() => ({ dictData: { sys_oper_type: [{ dictLabel: '新增', dictValue: '1' }], sys_common_status: [{ dictLabel: '正常', dictValue: '0' }] } })),
+  useDict: vi.fn(() => ({
+    dictData: {
+      sys_oper_type: [{ dictLabel: '新增', dictValue: '1' }],
+      sys_common_status: [{ dictLabel: '正常', dictValue: '0' }]
+    }
+  }))
 }));
 
 describe('OnlineList 在线用户视图', () => {
@@ -72,7 +78,8 @@ describe('OperLogList 操作日志视图', () => {
       const handleCleanOperLog = vi.fn();
       return { loadData, handleBatchDelete, view, handleExport, handleCleanOperLog };
     },
-    template: '<div class="oper-log-list"><button @click="view">查看</button><button @click="handleCleanOperLog">清空日志</button></div>'
+    template:
+      '<div class="oper-log-list"><button @click="view">查看</button><button @click="handleCleanOperLog">清空日志</button></div>'
   };
 
   afterEach(() => wrapper?.unmount());

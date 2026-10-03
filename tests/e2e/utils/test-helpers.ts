@@ -1,4 +1,4 @@
-import type { Page, Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 export interface LoginCredentials {
   username: string;
@@ -32,7 +32,9 @@ export const TEST_USERS: Record<string, TestUser> = {
 export async function login(page: Page, credentials: LoginCredentials): Promise<void> {
   await page.goto('/login');
 
-  const usernameInput = page.locator('input[type="text"], input[placeholder*="账号"], input[placeholder*="用户名"]').first();
+  const usernameInput = page
+    .locator('input[type="text"], input[placeholder*="账号"], input[placeholder*="用户名"]')
+    .first();
   const passwordInput = page.locator('input[type="password"]').first();
   const submitButton = page.locator('button[type="submit"], button:has-text("登录"), button:has-text("登录")').first();
 
@@ -49,7 +51,9 @@ export async function logout(page: Page): Promise<void> {
   const userAvatar = page.locator('[class*="user-avatar"], [class*="user-info"], [class*="avatar"]').first();
   if (await userAvatar.isVisible({ timeout: 3000 }).catch(() => false)) {
     await userAvatar.click();
-    const logoutBtn = page.locator('button:has-text("退出"), button:has-text("注销"), button:has-text("Logout")').first();
+    const logoutBtn = page
+      .locator('button:has-text("退出"), button:has-text("注销"), button:has-text("Logout")')
+      .first();
     if (await logoutBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
       await logoutBtn.click();
     }

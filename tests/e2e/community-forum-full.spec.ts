@@ -2,80 +2,117 @@
  * 社区论坛 E2E 测试
  * @description 测试社区文章、作品、下载、电子书、微博、问答、问卷和投票功能
  */
-import { test, expect, Page } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS } from './utils/test-helpers';
-import { waitForLoadingSpinner, waitForModalOpen, waitForModalClose, waitForNotification } from './utils/wait-helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
+import { waitForLoadingSpinner, waitForModalClose, waitForModalOpen, waitForNotification } from './utils/wait-helpers';
 
 /** 页面对象：社区文章 */
 class CommunityArticlePage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/community/article'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/community/article');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：社区作品 */
 class CommunityCollectedworksPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/community/collectedworks'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/community/collectedworks');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：社区下载 */
 class CommunityDownloadPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/community/download'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/community/download');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：社区电子书 */
 class CommunityEbookPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/community/ebook'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/community/ebook');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：社区微博 */
 class CommunityMicroblogPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/community/microblog'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/community/microblog');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：社区问答 */
 class CommunityQuestionPage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/community/question'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/community/question');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：社区问卷 */
 class CommunityQuestionnairePage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/community/questionnaire'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/community/questionnaire');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：社区投票 */
 class CommunityVotePage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/community/vote'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/community/vote');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：创建投票 */
 class CommunityVoteCreatePage {
   constructor(private page: Page) {}
-  async goto() { await this.page.goto('/community/vote/create'); await waitForLoadingSpinner(this.page); }
+  async goto() {
+    await this.page.goto('/community/vote/create');
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：投票详情 */
 class CommunityVoteDetailPage {
   constructor(private page: Page) {}
-  async goto(id = '1') { await this.page.goto(`/community/vote/detail/${id}`); await waitForLoadingSpinner(this.page); }
+  async goto(id = '1') {
+    await this.page.goto(`/community/vote/detail/${id}`);
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：投票预览 */
 class CommunityVotePreviewPage {
   constructor(private page: Page) {}
-  async goto(id = '1') { await this.page.goto(`/community/vote/preview/${id}`); await waitForLoadingSpinner(this.page); }
+  async goto(id = '1') {
+    await this.page.goto(`/community/vote/preview/${id}`);
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 /** 页面对象：投票数据 */
 class CommunityVoteDataPage {
   constructor(private page: Page) {}
-  async goto(id = '1') { await this.page.goto(`/community/vote/data/${id}`); await waitForLoadingSpinner(this.page); }
+  async goto(id = '1') {
+    await this.page.goto(`/community/vote/data/${id}`);
+    await waitForLoadingSpinner(this.page);
+  }
 }
 
 test.describe('社区论坛测试', () => {
@@ -96,14 +133,20 @@ test.describe('社区论坛测试', () => {
       await page.goto('/community/article');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"], [class*="article-list"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
     test('边界条件测试 - 文章搜索功能', async ({ page }) => {
       await page.goto('/community/article');
       await waitForLoadingSpinner(page);
-      const searchInput = page.locator('input[placeholder*="搜索"], input[placeholder*="标题"], .n-input input').first();
+      const searchInput = page
+        .locator('input[placeholder*="搜索"], input[placeholder*="标题"], .n-input input')
+        .first();
       const isSearchVisible = await searchInput.isVisible({ timeout: 3000 }).catch(() => false);
       if (isSearchVisible) {
         await searchInput.fill('测试');
@@ -126,7 +169,11 @@ test.describe('社区论坛测试', () => {
       await page.goto('/community/collectedworks');
       await waitForLoadingSpinner(page);
       const cardSelector = '[class*="card"], [class*="work-card"]';
-      const isCardVisible = await page.locator(cardSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isCardVisible = await page
+        .locator(cardSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isCardVisible).toBeTruthy();
     });
 
@@ -160,7 +207,11 @@ test.describe('社区论坛测试', () => {
       await page.goto('/community/download');
       await waitForLoadingSpinner(page);
       const tableSelector = '.n-data-table, [class*="data-table"]';
-      const isTableVisible = await page.locator(tableSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isTableVisible = await page
+        .locator(tableSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isTableVisible).toBeTruthy();
     });
 
@@ -189,7 +240,11 @@ test.describe('社区论坛测试', () => {
       await page.goto('/community/ebook');
       await waitForLoadingSpinner(page);
       const listSelector = '[class*="book"], [class*="ebook"], .n-card';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
@@ -218,14 +273,20 @@ test.describe('社区论坛测试', () => {
       await page.goto('/community/microblog');
       await waitForLoadingSpinner(page);
       const listSelector = '[class*="post"], [class*="weibo-item"], .n-card';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
     test('边界条件测试 - 发布微博功能', async ({ page }) => {
       await page.goto('/community/microblog');
       await waitForLoadingSpinner(page);
-      const postBtn = page.locator('button:has-text("发布"), button:has-text("发微博"), button:has-text("发表")').first();
+      const postBtn = page
+        .locator('button:has-text("发布"), button:has-text("发微博"), button:has-text("发表")')
+        .first();
       const isBtnVisible = await postBtn.isVisible({ timeout: 3000 }).catch(() => false);
       if (isBtnVisible) {
         await postBtn.click();
@@ -248,14 +309,20 @@ test.describe('社区论坛测试', () => {
       await page.goto('/community/question');
       await waitForLoadingSpinner(page);
       const tableSelector = '.n-data-table, [class*="data-table"], [class*="question-list"]';
-      const isTableVisible = await page.locator(tableSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isTableVisible = await page
+        .locator(tableSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isTableVisible).toBeTruthy();
     });
 
     test('边界条件测试 - 提问功能', async ({ page }) => {
       await page.goto('/community/question');
       await waitForLoadingSpinner(page);
-      const askBtn = page.locator('button:has-text("提问"), button:has-text("发布问题"), button:has-text("提问")').first();
+      const askBtn = page
+        .locator('button:has-text("提问"), button:has-text("发布问题"), button:has-text("提问")')
+        .first();
       const isBtnVisible = await askBtn.isVisible({ timeout: 3000 }).catch(() => false);
       if (isBtnVisible) {
         await askBtn.click();
@@ -278,14 +345,20 @@ test.describe('社区论坛测试', () => {
       await page.goto('/community/questionnaire');
       await waitForLoadingSpinner(page);
       const tableSelector = '.n-data-table, [class*="data-table"]';
-      const isTableVisible = await page.locator(tableSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isTableVisible = await page
+        .locator(tableSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isTableVisible).toBeTruthy();
     });
 
     test('边界条件测试 - 创建问卷功能', async ({ page }) => {
       await page.goto('/community/questionnaire');
       await waitForLoadingSpinner(page);
-      const createBtn = page.locator('button:has-text("创建"), button:has-text("新建问卷"), button:has-text("新增")').first();
+      const createBtn = page
+        .locator('button:has-text("创建"), button:has-text("新建问卷"), button:has-text("新增")')
+        .first();
       const isBtnVisible = await createBtn.isVisible({ timeout: 3000 }).catch(() => false);
       if (isBtnVisible) {
         await createBtn.click();
@@ -308,7 +381,11 @@ test.describe('社区论坛测试', () => {
       await page.goto('/community/vote');
       await waitForLoadingSpinner(page);
       const listSelector = '.n-data-table, [class*="data-table"], [class*="vote-list"]';
-      const isListVisible = await page.locator(listSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isListVisible = await page
+        .locator(listSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isListVisible).toBeTruthy();
     });
 
@@ -349,7 +426,9 @@ test.describe('社区论坛测试', () => {
     test('边界条件测试 - 投票选项添加', async ({ page }) => {
       await page.goto('/community/vote/create');
       await waitForLoadingSpinner(page);
-      const addOptionBtn = page.locator('button:has-text("添加选项"), button:has-text("新增选项"), button:has-text("+")').first();
+      const addOptionBtn = page
+        .locator('button:has-text("添加选项"), button:has-text("新增选项"), button:has-text("+")')
+        .first();
       const isBtnVisible = await addOptionBtn.isVisible({ timeout: 3000 }).catch(() => false);
       if (isBtnVisible) {
         await addOptionBtn.click();
@@ -371,7 +450,11 @@ test.describe('社区论坛测试', () => {
       await page.goto('/community/vote/detail/1');
       await waitForLoadingSpinner(page);
       const optionSelector = '[class*="option"], [class*="vote-item"], .n-radio, .n-checkbox';
-      const isOptionVisible = await page.locator(optionSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isOptionVisible = await page
+        .locator(optionSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isOptionVisible).toBeTruthy();
     });
 
@@ -404,7 +487,11 @@ test.describe('社区论坛测试', () => {
       await page.goto('/community/vote/preview/1');
       await waitForLoadingSpinner(page);
       const contentSelector = '.n-card, [class*="vote"], [class*="content"]';
-      const isContentVisible = await page.locator(contentSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isContentVisible = await page
+        .locator(contentSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isContentVisible).toBeTruthy();
     });
 
@@ -412,7 +499,11 @@ test.describe('社区论坛测试', () => {
       await page.goto('/community/vote/preview/1');
       await waitForLoadingSpinner(page);
       const optionSelector = '[class*="option"], .n-radio, .n-checkbox';
-      const isOptionVisible = await page.locator(optionSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isOptionVisible = await page
+        .locator(optionSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isOptionVisible).toBeTruthy();
     });
   });
@@ -430,14 +521,20 @@ test.describe('社区论坛测试', () => {
       await page.goto('/community/vote/data/1');
       await waitForLoadingSpinner(page);
       const chartSelector = '[class*="chart"], [class*="graph"], .n-card';
-      const isChartVisible = await page.locator(chartSelector).first().isVisible({ timeout: 5000 }).catch(() => false);
+      const isChartVisible = await page
+        .locator(chartSelector)
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       expect(isChartVisible).toBeTruthy();
     });
 
     test('边界条件测试 - 导出投票数据', async ({ page }) => {
       await page.goto('/community/vote/data/1');
       await waitForLoadingSpinner(page);
-      const exportBtn = page.locator('button:has-text("导出"), button:has-text("导出数据"), button:has-text("下载")').first();
+      const exportBtn = page
+        .locator('button:has-text("导出"), button:has-text("导出数据"), button:has-text("下载")')
+        .first();
       const isBtnVisible = await exportBtn.isVisible({ timeout: 3000 }).catch(() => false);
       if (isBtnVisible) {
         await exportBtn.click();

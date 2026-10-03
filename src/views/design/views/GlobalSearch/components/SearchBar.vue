@@ -1,7 +1,133 @@
-﻿<template>
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue';
+import { useDebounceFn } from '@vueuse/core';
+import { Close, Search } from '@element-plus/icons-vue';
+import { getSearchSuggestions } from '@/views/design/api/globalSearch';
+
+interface Props {
+  modelValue: string;
+  loading?: boolean;
+}
+
+interface Emits {
+  (e: 'update:modelValue', value: string): void;
+  (e: 'search'): void;
+  (e: 'input', value: string): void;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  loading: false
+});
+
+const emit = defineEmits<Emits>();
+
+// 状态
+const inputRef = ref<HTMLInputElement>();
+const localKeyword = ref(props.modelValue);
+const isFocused = ref(false);
+const showSuggestions = ref(false);
+const suggestions = ref<string[]>([]);
+const selectedIndex = ref(-1);
+
+// 监听外部值变化
+watch(
+  () => props.modelValue,
+  val => {
+    localKeyword.value = val;
+  }
+);
+
+// 监听本地值变化
+watch(localKeyword, val => {
+  emit('update:modelValue', val);
+  emit('input', val);
+});
+
+// 聚焦处理
+const handleFocus = () => {
+  isFocused.value = true;
+  if (localKeyword.value) {
+    loadSuggestions();
+  }
+};
+
+// 失焦处理
+const handleBlur = () => {
+  isFocused.value = false;
+  // 延迟隐藏，以允许点击建议项
+  setTimeout(() => {
+    showSuggestions.value = false;
+  }, 200);
+};
+
+// 输入处理（防抖）
+const handleInput = useDebounceFn(() => {
+  if (localKeyword.value.trim()) {
+    loadSuggestions();
+  } else {
+    suggestions.value = [];
+    showSuggestions.value = false;
+  }
+}, 300);
+
+// 加载搜索建议
+const loadSuggestions = async () => {
+  try {
+    const result = await getSearchSuggestions(localKeyword.value);
+    suggestions.value = result || [];
+    showSuggestions.value = suggestions.value.length > 0;
+    selectedIndex.value = -1;
+  } catch (error) {
+    console.error('获取搜索建议失败:', error);
+  }
+};
+
+// 搜索处理
+const handleSearch = () => {
+  if (!localKeyword.value.trim()) return;
+  showSuggestions.value = false;
+  emit('search');
+};
+
+// 清空输入
+const handleClear = () => {
+  localKeyword.value = '';
+  suggestions.value = [];
+  showSuggestions.value = false;
+  inputRef.value?.focus();
+};
+
+// 选择建议
+const handleSelectSuggestion = (item: string) => {
+  localKeyword.value = item;
+  showSuggestions.value = false;
+  emit('search');
+};
+
+// 键盘导航 - 向下
+const handleArrowDown = () => {
+  if (!showSuggestions.value) return;
+  selectedIndex.value = Math.min(selectedIndex.value + 1, suggestions.value.length - 1);
+};
+
+// 键盘导航 - 向上
+const handleArrowUp = () => {
+  if (!showSuggestions.value) return;
+  selectedIndex.value = Math.max(selectedIndex.value - 1, -1);
+};
+
+// 高亮关键词
+const highlightKeyword = (text: string) => {
+  if (!localKeyword.value) return text;
+  const regex = new RegExp(`(${localKeyword.value})`, 'gi');
+  return text.replace(regex, '<mark>$1</mark>');
+};
+</script>
+
+<template>
   <div class="search-bar-wrapper">
     <div class="search-bar" :class="{ focused: isFocused, loading: loading }">
-      <el-icon class="search-icon"><Search /></el-icon>
+      <ElIcon class="search-icon"><Search /></ElIcon>
 
       <input
         ref="inputRef"
@@ -17,168 +143,38 @@
         @keydown.up="handleArrowUp"
       />
 
-      <el-button
-        v-if="localKeyword"
-        text
-        circle
-        class="clear-btn"
-        @click="handleClear"
-      >
-        <el-icon><Close /></el-icon>
-      </el-button>
+      <ElButton v-if="localKeyword" text circle class="clear-btn" @click="handleClear">
+        <ElIcon><Close /></ElIcon>
+      </ElButton>
 
-      <el-button
-        type="primary"
-        class="search-btn"
-        :loading="loading"
-        @click="handleSearch"
-      >
-        <el-icon v-if="!loading"><Search /></el-icon>
+      <ElButton type="primary" class="search-btn" :loading="loading" @click="handleSearch">
+        <ElIcon v-if="!loading"><Search /></ElIcon>
         <span>搜索</span>
-      </el-button>
+      </ElButton>
     </div>
 
     <!-- 搜索建议下拉 -->
-    <transition name="slide-fade">
+    <Transition name="slide-fade">
       <div v-if="showSuggestions && suggestions.length > 0" class="suggestions-dropdown">
         <div
           v-for="(item, index) in suggestions"
           :key="index"
           class="suggestion-item"
           :class="{ active: selectedIndex === index }"
+          role="button"
+          tabindex="0"
           @click="handleSelectSuggestion(item)"
           @mouseenter="selectedIndex = index"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <el-icon><Search /></el-icon>
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <ElIcon><Search /></ElIcon>
           <span v-html="highlightKeyword(item)"></span>
         </div>
       </div>
-    </transition>
+    </Transition>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, watch, computed } from 'vue'
-import { Search, Close } from '@element-plus/icons-vue'
-import { useDebounceFn } from '@vueuse/core'
-import { getSearchSuggestions } from '@/views/design/api/globalSearch'
-
-interface Props {
-  modelValue: string
-  loading?: boolean
-}
-
-interface Emits {
-  (e: 'update:modelValue', value: string): void
-  (e: 'search'): void
-  (e: 'input', value: string): void
-}
-
-const props = withDefaults(defineProps<Props>(), {
-  loading: false
-})
-
-const emit = defineEmits<Emits>()
-
-// 状态
-const inputRef = ref<HTMLInputElement>()
-const localKeyword = ref(props.modelValue)
-const isFocused = ref(false)
-const showSuggestions = ref(false)
-const suggestions = ref<string[]>([])
-const selectedIndex = ref(-1)
-
-// 监听外部值变化
-watch(() => props.modelValue, (val) => {
-  localKeyword.value = val
-})
-
-// 监听本地值变化
-watch(localKeyword, (val) => {
-  emit('update:modelValue', val)
-  emit('input', val)
-})
-
-// 聚焦处理
-const handleFocus = () => {
-  isFocused.value = true
-  if (localKeyword.value) {
-    loadSuggestions()
-  }
-}
-
-// 失焦处理
-const handleBlur = () => {
-  isFocused.value = false
-  // 延迟隐藏，以允许点击建议项
-  setTimeout(() => {
-    showSuggestions.value = false
-  }, 200)
-}
-
-// 输入处理（防抖）
-const handleInput = useDebounceFn(() => {
-  if (localKeyword.value.trim()) {
-    loadSuggestions()
-  } else {
-    suggestions.value = []
-    showSuggestions.value = false
-  }
-}, 300)
-
-// 加载搜索建议
-const loadSuggestions = async () => {
-  try {
-    const result = await getSearchSuggestions(localKeyword.value)
-    suggestions.value = result || []
-    showSuggestions.value = suggestions.value.length > 0
-    selectedIndex.value = -1
-  } catch (error) {
-    console.error('获取搜索建议失败:', error)
-  }
-}
-
-// 搜索处理
-const handleSearch = () => {
-  if (!localKeyword.value.trim()) return
-  showSuggestions.value = false
-  emit('search')
-}
-
-// 清空输入
-const handleClear = () => {
-  localKeyword.value = ''
-  suggestions.value = []
-  showSuggestions.value = false
-  inputRef.value?.focus()
-}
-
-// 选择建议
-const handleSelectSuggestion = (item: string) => {
-  localKeyword.value = item
-  showSuggestions.value = false
-  emit('search')
-}
-
-// 键盘导航 - 向下
-const handleArrowDown = () => {
-  if (!showSuggestions.value) return
-  selectedIndex.value = Math.min(selectedIndex.value + 1, suggestions.value.length - 1)
-}
-
-// 键盘导航 - 向上
-const handleArrowUp = () => {
-  if (!showSuggestions.value) return
-  selectedIndex.value = Math.max(selectedIndex.value - 1, -1)
-}
-
-// 高亮关键词
-const highlightKeyword = (text: string) => {
-  if (!localKeyword.value) return text
-  const regex = new RegExp(`(${localKeyword.value})`, 'gi')
-  return text.replace(regex, '<mark>$1</mark>')
-}
-</script>
 
 <style scoped lang="scss">
 .search-bar-wrapper {

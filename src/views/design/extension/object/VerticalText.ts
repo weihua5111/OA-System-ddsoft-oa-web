@@ -1,9 +1,10 @@
-﻿import { Point, classRegistry, TPointerEvent, util, IText } from 'fabric'
-import { VerticalTextMixin } from '@/views/design/extension/mixins/verticaltext.mixin'
+import type { TPointerEvent } from 'fabric';
+import { IText, Point, classRegistry, util } from 'fabric';
+import { VerticalTextMixin } from '@/views/design/extension/mixins/verticaltext.mixin';
 
 interface CursorOffsetCache {
-  left: number
-  top: number
+  left: number;
+  top: number;
 }
 
 const LATIN_CHARS_REGX = /[a-zA-Z\.\s]+/;
@@ -13,21 +14,21 @@ const BRACKETS = /[（）、【】《》「」『』〔〕〖〗〈〉]/;
 
 export class VerticalText extends IText {
   static type: string = 'VerticalText';
-  public minHeight: number
-  private __isMousedown: boolean = false
+  public minHeight: number;
+  private __isMousedown: boolean = false;
 
   constructor(text: string, options: any) {
-    super(text, options)
-    this.textAlign = 'right'
-    this.direction = 'rtl'
+    super(text, options);
+    this.textAlign = 'right';
+    this.direction = 'rtl';
     // this.textAlign = 'left'
     // this.direction = 'ltr'
-    this.minHeight = options.width
+    this.minHeight = options.width;
 
     this.offsets = {
       underline: 0.05,
       linethrough: 0.65,
-      overline: 1.10
+      overline: 1.1
     };
   }
 
@@ -40,36 +41,37 @@ export class VerticalText extends IText {
   }
 
   get type() {
-    return 'VerticalText'
+    return 'VerticalText';
   }
 
   _renderTextCommon(ctx: CanvasRenderingContext2D, method: 'fillText' | 'strokeText') {
     ctx.save();
-    let lineHeights = 0, left = this._getLeftOffset(), top = this._getTopOffset();
+    let lineHeights = 0;
+    const left = this._getLeftOffset();
+    const top = this._getTopOffset();
     for (let i = 0, len = this._textLines.length; i < len; i++) {
-
       !this.__charBounds[i] && this.measureLine(i);
 
-      this._renderTextLine(
-        method,
-        ctx,
-        this._textLines[i],
-        left - lineHeights,
-        top + this._getLineLeftOffset(i),
-        i
-      );
+      this._renderTextLine(method, ctx, this._textLines[i], left - lineHeights, top + this._getLineLeftOffset(i), i);
       lineHeights += this.getHeightOfLine(i);
     }
     ctx.restore();
   }
 
-  _renderCJKChar(method: 'fillText' | 'strokeText', ctx: CanvasRenderingContext2D, lineIndex: number, charIndex: number, left: number, top: number) {
-    let charbox = this.__charBounds[lineIndex][charIndex],
-      char = this._textLines[lineIndex][charIndex],
-      localLineHeight = this.getHeightOfLine(lineIndex),
-      charLeft = left - (localLineHeight / this.lineHeight - charbox.width) / 2,
-      charTop = top + charbox.top + charbox.height - this.lineHeight,
-      isLtr = this.direction === 'ltr';
+  _renderCJKChar(
+    method: 'fillText' | 'strokeText',
+    ctx: CanvasRenderingContext2D,
+    lineIndex: number,
+    charIndex: number,
+    left: number,
+    top: number
+  ) {
+    const charbox = this.__charBounds[lineIndex][charIndex];
+    const char = this._textLines[lineIndex][charIndex];
+    const localLineHeight = this.getHeightOfLine(lineIndex);
+    let charLeft = left - (localLineHeight / this.lineHeight - charbox.width) / 2;
+    let charTop = top + charbox.top + charbox.height - this.lineHeight;
+    const isLtr = this.direction === 'ltr';
     ctx.save();
     ctx.canvas.setAttribute('dir', isLtr ? 'ltr' : 'rtl');
     ctx.direction = isLtr ? 'ltr' : 'rtl';
@@ -78,7 +80,8 @@ export class VerticalText extends IText {
     if (BRACKETS.test(char)) {
       charTop += this.lineHeight * this._fontSizeMult;
       charLeft -= this.lineHeight * this._fontSizeMult;
-      const tx = charLeft - charbox.width / 2, ty = charTop - charbox.height / 2; 
+      const tx = charLeft - charbox.width / 2;
+      const ty = charTop - charbox.height / 2;
       ctx.translate(tx, ty);
       ctx.rotate(-Math.PI / 2);
       ctx.translate(-tx, -ty);
@@ -88,28 +91,37 @@ export class VerticalText extends IText {
     ctx.restore();
   }
 
-  _renderAlphanumeric(method: 'fillText' | 'strokeText', ctx: CanvasRenderingContext2D, lineIndex: number, startIndex: number, endIndex: number, left: number, top: number) {
-    let charBox = this.__charBounds[lineIndex][startIndex],
-      chars = '',
-      drawWidth = 0,
-      localLineHeight = this.getHeightOfLine(lineIndex),
-      drawLeft = left,
-      drawTop = top + charBox.top + charBox.height;
+  _renderAlphanumeric(
+    method: 'fillText' | 'strokeText',
+    ctx: CanvasRenderingContext2D,
+    lineIndex: number,
+    startIndex: number,
+    endIndex: number,
+    left: number,
+    top: number
+  ) {
+    const charBox = this.__charBounds[lineIndex][startIndex];
+    let chars = '';
+    let drawWidth = 0;
+    const localLineHeight = this.getHeightOfLine(lineIndex);
+    let drawLeft = left;
+    let drawTop = top + charBox.top + charBox.height;
 
     for (let i = startIndex; i <= endIndex; i++) {
       chars += this._textLines[lineIndex][i];
       drawWidth += this.__charBounds[lineIndex][i].width;
     }
-    const widthFactor = (drawWidth + localLineHeight / this.lineHeight);
+    const widthFactor = drawWidth + localLineHeight / this.lineHeight;
     // const widthFactor = (localLineHeight / this.lineHeight);
     const heightFactor = drawWidth / 2 - charBox.height;
-    drawLeft = drawLeft - widthFactor / 2;
-    drawTop = drawTop + heightFactor;
+    drawLeft -= widthFactor / 2;
+    drawTop += heightFactor;
     ctx.save();
-    ctx.direction = 'ltr'
-    ctx.textAlign = 'left'
+    ctx.direction = 'ltr';
+    ctx.textAlign = 'left';
     const _boxHeight = charBox.height;
-    const tx = drawLeft + drawWidth / 2 - _boxHeight / 8, ty = drawTop - _boxHeight / 8;
+    const tx = drawLeft + drawWidth / 2 - _boxHeight / 8;
+    const ty = drawTop - _boxHeight / 8;
     ctx.translate(tx, ty);
     ctx.rotate(Math.PI / 2);
     ctx.translate(-tx, -ty);
@@ -117,17 +129,28 @@ export class VerticalText extends IText {
     ctx.restore();
   }
 
-  _renderChars(method: 'fillText' | 'strokeText', ctx: CanvasRenderingContext2D, line: Array<any>, left: number, top: number, lineIndex: number) {
-    let timeToRender, startChar = null, actualStyle, nextStyle, endChar = null;
+  _renderChars(
+    method: 'fillText' | 'strokeText',
+    ctx: CanvasRenderingContext2D,
+    line: Array<any>,
+    left: number,
+    top: number,
+    lineIndex: number
+  ) {
+    let actualStyle;
+    let endChar = null;
+    let nextStyle;
+    let startChar = null;
+    let timeToRender;
     ctx.save();
     for (let i = 0, len = line.length - 1; i <= len; i++) {
       if (this._isLatin(line[i])) {
-        timeToRender = (i === len || !this._isLatin(line[i + 1]));
+        timeToRender = i === len || !this._isLatin(line[i + 1]);
         if (startChar === null && this._isLatin(line[i])) {
           startChar = i;
-        };
+        }
         if (!timeToRender) {
-          actualStyle = actualStyle || this.getCompleteStyleDeclaration(lineIndex, i);
+          actualStyle ||= this.getCompleteStyleDeclaration(lineIndex, i);
           nextStyle = this.getCompleteStyleDeclaration(lineIndex, i + 1);
           timeToRender = this._hasStyleChanged(actualStyle, nextStyle);
         }
@@ -140,8 +163,7 @@ export class VerticalText extends IText {
           endChar = null;
           actualStyle = nextStyle;
         }
-      } 
-      else {
+      } else {
         this._renderCJKChar(method, ctx, lineIndex, i, left, top);
       }
     }
@@ -149,11 +171,11 @@ export class VerticalText extends IText {
   }
 
   _hasStyleChanged(prevStyle: any, thisStyle: any) {
-    if(Object.keys(prevStyle).length !== Object.keys(thisStyle).length ){
-      return true
+    if (Object.keys(prevStyle).length !== Object.keys(thisStyle).length) {
+      return true;
     }
-    for(let prop in prevStyle){
-      if(prevStyle[prop] !== thisStyle[prop]){
+    for (const prop in prevStyle) {
+      if (prevStyle[prop] !== thisStyle[prop]) {
         return true;
       }
     }
@@ -165,15 +187,15 @@ export class VerticalText extends IText {
   }
 
   calcTextWidth() {
-    return super.calcTextHeight()
+    return super.calcTextHeight();
   }
 
   calcTextHeight() {
-    let longestLine = 0,
-      currentLineHeight = 0,
-      char,
-      charBox,
-      space = 0;
+    let char;
+    let charBox;
+    let currentLineHeight = 0;
+    let longestLine = 0;
+    let space = 0;
 
     if (this.charSpacing !== 0) {
       space = this._getWidthOfCharSpacing();
@@ -201,16 +223,16 @@ export class VerticalText extends IText {
   }
 
   getSelectionStartFromPointer(e: TPointerEvent) {
-    let mouseOffset = this.getLocalPointer(e),
-      prevHeight = 0,
-      width = 0,
-      height = 0,
-      charIndex = 0,
-      lineIndex = 0,
-      charBox,
-      lineHeight = 0,
-      space = 0,
-      line;
+    const mouseOffset = this.getLocalPointer(e);
+    let prevHeight = 0;
+    let width = 0;
+    let height = 0;
+    let charIndex = 0;
+    let lineIndex = 0;
+    let charBox;
+    let lineHeight = 0;
+    let space = 0;
+    let line;
 
     if (this.charSpacing !== 0) {
       space = this._getWidthOfCharSpacing();
@@ -224,13 +246,12 @@ export class VerticalText extends IText {
         if (i > 0) {
           charIndex += this._textLines[i - 1].length + this.missingNewlineOffset(i - 1);
         }
-      }
-      else {
+      } else {
         break;
       }
     }
     line = this._textLines[lineIndex];
-    const charLen = line.length
+    const charLen = line.length;
     for (let j = 0; j < charLen; j++) {
       prevHeight = height;
       charBox = this.__charBounds[lineIndex][j];
@@ -241,8 +262,7 @@ export class VerticalText extends IText {
       }
       if (height <= mouseOffset.y) {
         charIndex++;
-      }
-      else {
+      } else {
         break;
       }
     }
@@ -250,12 +270,18 @@ export class VerticalText extends IText {
     return this._getNewSelectionStartFromOffset(mouseOffset as Point, prevHeight, height, charIndex, charLen);
   }
 
-  _getNewSelectionStartFromOffset(mouseOffset: Point, prevHeight: number, height: number, index: number, charLen: number) {
-    let distanceBtwLastCharAndCursor = mouseOffset.y - prevHeight,
-      distanceBtwNextCharAndCursor = height - mouseOffset.y,
-      offset = distanceBtwNextCharAndCursor > distanceBtwLastCharAndCursor ||
-        distanceBtwNextCharAndCursor < 0 ? 0 : 1,
-      newSelectionStart = index + offset;
+  _getNewSelectionStartFromOffset(
+    mouseOffset: Point,
+    prevHeight: number,
+    height: number,
+    index: number,
+    charLen: number
+  ) {
+    const distanceBtwLastCharAndCursor = mouseOffset.y - prevHeight;
+    const distanceBtwNextCharAndCursor = height - mouseOffset.y;
+    const offset =
+      distanceBtwNextCharAndCursor > distanceBtwLastCharAndCursor || distanceBtwNextCharAndCursor < 0 ? 0 : 1;
+    let newSelectionStart = index + offset;
     if (this.flipX) {
       newSelectionStart = charLen - newSelectionStart;
     }
@@ -271,14 +297,14 @@ export class VerticalText extends IText {
     if (this.cursorOffsetCache && 'top' in this.cursorOffsetCache) {
       return this.cursorOffsetCache as CursorOffsetCache;
     }
-    let lineLeftOffset,
-      lineIndex,
-      charIndex,
-      topOffset = 0,
-      leftOffset = 0,
-      boundaries,
-      charBox,
-      cursorPosition = this.get2DCursorLocation(position);
+    let lineLeftOffset;
+    let lineIndex;
+    let charIndex;
+    let topOffset = 0;
+    let leftOffset = 0;
+    let boundaries;
+    let charBox;
+    const cursorPosition = this.get2DCursorLocation(position);
     charIndex = cursorPosition.charIndex;
     lineIndex = cursorPosition.lineIndex;
     for (let i = 0; i < lineIndex; i++) {
@@ -301,19 +327,19 @@ export class VerticalText extends IText {
     }
     boundaries = {
       top: lineLeftOffset + (topOffset > 0 ? topOffset : 0),
-      left: leftOffset,
+      left: leftOffset
     };
     if (this.direction === 'rtl') {
       boundaries.left *= -1;
     }
     this.cursorOffsetCache = boundaries;
-    return this.cursorOffsetCache as CursorOffsetCache
+    return this.cursorOffsetCache as CursorOffsetCache;
   }
 
   _getGraphemeBox(grapheme: string, lineIndex: number, charIndex: number, prevGrapheme: string, skipLeft?: boolean) {
-    let box = super._getGraphemeBox(grapheme, lineIndex, charIndex, prevGrapheme, skipLeft) as any;
+    const box = super._getGraphemeBox(grapheme, lineIndex, charIndex, prevGrapheme, skipLeft) as any;
     box.top = 0;
-    box.height = Number(box.height)
+    box.height = Number(box.height);
 
     if (charIndex > 0 && !skipLeft) {
       const previousBox = this.__charBounds[lineIndex][charIndex - 1];
@@ -324,30 +350,30 @@ export class VerticalText extends IText {
   }
 
   renderSelection(ctx: CanvasRenderingContext2D, boundaries: any) {
-    let selectionStart = this.inCompositionMode ? this.hiddenTextarea?.selectionStart : this.selectionStart,
-      selectionEnd = this.inCompositionMode ? this.hiddenTextarea?.selectionEnd : this.selectionEnd,
-      isJustify = this.textAlign.indexOf('justify') !== -1,
-      start = this.get2DCursorLocation(selectionStart),
-      end = this.get2DCursorLocation(selectionEnd),
-      startLine = start.lineIndex,
-      endLine = end.lineIndex,
-      startChar = start.charIndex < 0 ? 0 : start.charIndex,
-      endChar = end.charIndex < 0 ? 0 : end.charIndex;
+    const selectionStart = this.inCompositionMode ? this.hiddenTextarea?.selectionStart : this.selectionStart;
+    const selectionEnd = this.inCompositionMode ? this.hiddenTextarea?.selectionEnd : this.selectionEnd;
+    const isJustify = this.textAlign.includes('justify');
+    const start = this.get2DCursorLocation(selectionStart);
+    const end = this.get2DCursorLocation(selectionEnd);
+    const startLine = start.lineIndex;
+    const endLine = end.lineIndex;
+    const startChar = start.charIndex < 0 ? 0 : start.charIndex;
+    const endChar = end.charIndex < 0 ? 0 : end.charIndex;
     for (let i = startLine; i <= endLine; i++) {
-      let lineHeight = this.getHeightOfLine(i), boxStart = 0, boxEnd = 0;
+      const lineHeight = this.getHeightOfLine(i);
+      let boxStart = 0;
+      let boxEnd = 0;
 
       if (i === startLine) {
         boxStart = this.__charBounds[startLine][startChar].top;
       }
       if (i >= startLine && i < endLine) {
         boxEnd = isJustify && !this.isEndOfWrapping(i) ? this.height : this.getLineWidth(i) || 5;
-      }
-      else if (i === endLine) {
+      } else if (i === endLine) {
         if (endChar === 0) {
           boxEnd = this.__charBounds[endLine][endChar].top;
-        }
-        else {
-          let charSpacing = this._getWidthOfCharSpacing();
+        } else {
+          const charSpacing = this._getWidthOfCharSpacing();
           const prevCharBox = this.__charBounds[endLine][endChar - 1];
           boxEnd = prevCharBox.top - charSpacing;
           if (this._isLatin(this._textLines[endLine][endChar - 1])) {
@@ -358,43 +384,37 @@ export class VerticalText extends IText {
         }
       }
 
-      let drawStart = boundaries.left - boundaries.leftOffset,
-        drawWidth = lineHeight,
-        drawHeight = boxEnd - boxStart;
+      let drawStart = boundaries.left - boundaries.leftOffset;
+      let drawWidth = lineHeight;
+      const drawHeight = boxEnd - boxStart;
 
       if (this.lineHeight < 1 || (i === endLine && this.lineHeight > 1)) {
         drawWidth /= this.lineHeight;
       }
       if (this.inCompositionMode) {
         ctx.fillStyle = this.compositionColor || 'black';
-      }
-      else {
+      } else {
         ctx.fillStyle = this.selectionColor;
       }
       if (this.direction === 'rtl') {
         drawStart = this.width - drawStart - drawWidth;
       }
-      ctx.fillRect(
-        drawStart,
-        boundaries.top + boxStart,
-        drawWidth,
-        drawHeight,
-      );
+      ctx.fillRect(drawStart, boundaries.top + boxStart, drawWidth, drawHeight);
       boundaries.leftOffset -= lineHeight;
     }
   }
 
   renderCursor(ctx: CanvasRenderingContext2D, boundaries: any) {
-    let cursorLocation = this.get2DCursorLocation(),
-      lineIndex = cursorLocation.lineIndex,
-      charIndex = cursorLocation.charIndex > 0 ? cursorLocation.charIndex - 1 : 0,
-      charBox = this.__charBounds[lineIndex][charIndex],
-      charHeight = this.getValueOfPropertyAt(lineIndex, charIndex, 'fontSize'),
-      multiplier = this.scaleX * this.canvas!.getZoom(),
-      cursorWidth = this.cursorWidth / multiplier,
-      topOffset = boundaries.topOffset,
-      lineHeight = this.getHeightOfLine(lineIndex),
-      drawStart = boundaries.left - boundaries.leftOffset + (lineHeight / this.lineHeight + charBox.height) / 2;
+    const cursorLocation = this.get2DCursorLocation();
+    const lineIndex = cursorLocation.lineIndex;
+    const charIndex = cursorLocation.charIndex > 0 ? cursorLocation.charIndex - 1 : 0;
+    const charBox = this.__charBounds[lineIndex][charIndex];
+    const charHeight = this.getValueOfPropertyAt(lineIndex, charIndex, 'fontSize');
+    const multiplier = this.scaleX * this.canvas!.getZoom();
+    const cursorWidth = this.cursorWidth / multiplier;
+    const topOffset = boundaries.topOffset;
+    const lineHeight = this.getHeightOfLine(lineIndex);
+    let drawStart = boundaries.left - boundaries.leftOffset + (lineHeight / this.lineHeight + charBox.height) / 2;
 
     if (this.inCompositionMode) {
       this.renderSelection(ctx, boundaries);
@@ -407,21 +427,23 @@ export class VerticalText extends IText {
     ctx.fillRect(drawStart, topOffset + boundaries.top, charHeight, cursorWidth);
   }
 
-
   _renderTextLinesBackground(ctx: CanvasRenderingContext2D) {
     if (!this.textBackgroundColor && !this.styleHas('textBackgroundColor')) {
       return;
     }
-    let heightOfLine,
-      originalFill = ctx.fillStyle,
-      line, lastColor,
-      leftOffset = this.width - this._getLeftOffset(),
-      lineTopOffset = this._getTopOffset(),
-      charBox, currentColor, path = this.path,
-      boxHeight = 0,
-      left = 0,
-      top = null,
-      char;
+    let heightOfLine;
+    const originalFill = ctx.fillStyle;
+    let line;
+    let lastColor;
+    const leftOffset = this.width - this._getLeftOffset();
+    const lineTopOffset = this._getTopOffset();
+    let charBox;
+    let currentColor;
+    const path = this.path;
+    let boxHeight = 0;
+    let left = 0;
+    let top = null;
+    let char;
 
     for (let i = 0, len = this._textLines.length; i < len; i++) {
       heightOfLine = this.getHeightOfLine(i);
@@ -442,11 +464,11 @@ export class VerticalText extends IText {
           ctx.fillStyle = lastColor;
           if (lastColor) {
             ctx.fillRect(
-              leftOffset - left + heightOfLine - (heightOfLine / this.lineHeight),
+              leftOffset - left + heightOfLine - heightOfLine / this.lineHeight,
               lineTopOffset + top,
               heightOfLine / this.lineHeight,
               boxHeight
-            )
+            );
           }
 
           if (this._isLatin(char)) {
@@ -456,38 +478,34 @@ export class VerticalText extends IText {
           }
           lastColor = currentColor;
           top = charBox.top;
-        }
-        else {
-          if (this._isLatin(char)) {
-            boxHeight += charBox.kernedWidth;
-          } else {
-            boxHeight += charBox.height;
-          }
+        } else if (this._isLatin(char)) {
+          boxHeight += charBox.kernedWidth;
+        } else {
+          boxHeight += charBox.height;
         }
       }
       if (currentColor && !path) {
         ctx.fillStyle = currentColor;
         ctx.fillRect(
-          leftOffset - left + heightOfLine - (heightOfLine / this.lineHeight),
+          leftOffset - left + heightOfLine - heightOfLine / this.lineHeight,
           lineTopOffset + top,
           heightOfLine / this.lineHeight,
           boxHeight
         );
       }
-
     }
     ctx.fillStyle = originalFill;
     this._removeShadow(ctx);
   }
-  
+
   toSVG(reviver?: TSVGReviver): string {
-    const imageData = this.toDataURL()
-    return `<image xlink:href="${imageData}" width="${this.width * this.scaleX}" height="${this.height * this.scaleY}" x="${this.left}" y="${this.top}"/>`
+    const imageData = this.toDataURL();
+    return `<image xlink:href="${imageData}" width="${this.width * this.scaleX}" height="${this.height * this.scaleY}" x="${this.left}" y="${this.top}"/>`;
   }
-  
+
   getLocalPointer(e: TPointerEvent, pointer?: Point) {
-    pointer = pointer || this.canvas!.getPointer(e);
-    let pClicked = new Point(pointer.x, pointer.y)
+    pointer ||= this.canvas!.getPointer(e);
+    let pClicked = new Point(pointer.x, pointer.y);
     const objectLeftTop = this._getLeftTopCoords();
     if (this.angle) {
       pClicked = util.rotatePoint(pClicked, objectLeftTop, util.degreesToRadians(-this.angle));
@@ -499,25 +517,34 @@ export class VerticalText extends IText {
   }
 
   _renderTextDecoration(ctx: CanvasRenderingContext2D, type: any) {
-    if (!this.get(type) && !this.styleHas(type)) return
-    let heightOfLine, size, _size = 0,
-      dy, _dy,
-      left = 0,
-      top = 0,
-      boxHeight = 0,
-      char = '',
-      line, lastDecoration,
-      leftOffset = this.width - this._getLeftOffset(),
-      topOffset = this._getTopOffset(),
-      boxWidth, charBox, currentDecoration,
-      currentFill, lastFill,
-      //@ts-ignore
-      offsetY = this.offsets[type];
+    if (!this.get(type) && !this.styleHas(type)) return;
+    let heightOfLine;
+    let size;
+    let _size = 0;
+    let dy;
+    let _dy;
+    let left = 0;
+    let top = 0;
+    let boxHeight = 0;
+    let char = '';
+    let line;
+    let lastDecoration;
+    const leftOffset = this.width - this._getLeftOffset();
+    const topOffset = this._getTopOffset();
+    let boxWidth;
+    let charBox;
+    let currentDecoration;
+    let currentFill;
+    let lastFill;
+    // @ts-ignore
+    const offsetY = this.offsets[type];
 
     for (let i = 0, len = this._textLines.length; i < len; i++) {
       heightOfLine = this.getHeightOfLine(i);
       left += heightOfLine;
-      if (!this.get(type) && !this.styleHas(type, i)) { continue; }
+      if (!this.get(type) && !this.styleHas(type, i)) {
+        continue;
+      }
 
       boxHeight = 0;
       line = this._textLines[i];
@@ -536,11 +563,11 @@ export class VerticalText extends IText {
         _size = this.getHeightOfChar(i, j);
         _dy = this.getValueOfPropertyAt(i, j, 'deltaY');
 
-        (!lastDecoration) && (top = charBox.top);
+        !lastDecoration && (top = charBox.top);
 
         if (
-          (currentDecoration !== lastDecoration || currentFill !== lastFill || _size !== size || _dy !== dy)
-          && boxWidth > 0
+          (currentDecoration !== lastDecoration || currentFill !== lastFill || _size !== size || _dy !== dy) &&
+          boxWidth > 0
         ) {
           if (lastDecoration && lastFill) {
             ctx.fillStyle = lastFill;
@@ -548,7 +575,7 @@ export class VerticalText extends IText {
               leftOffset - left + heightOfLine - _size * offsetY,
               topOffset + top,
               this.fontSize / 15,
-              boxHeight,
+              boxHeight
             );
           }
           boxWidth = charBox.width;
@@ -562,8 +589,7 @@ export class VerticalText extends IText {
           size = _size;
           dy = _dy;
           top = charBox.top;
-        }
-        else {
+        } else {
           if (this._isLatin(char)) {
             boxHeight += charBox.kernedWidth;
           } else {
@@ -578,7 +604,7 @@ export class VerticalText extends IText {
           leftOffset - left + heightOfLine - _size * offsetY,
           topOffset + top,
           this.fontSize / 15,
-          boxHeight,
+          boxHeight
         );
       }
     }
@@ -588,6 +614,6 @@ export class VerticalText extends IText {
   }
 }
 
-Object.assign(VerticalText.prototype, { ...VerticalTextMixin })
+Object.assign(VerticalText.prototype, { ...VerticalTextMixin });
 
-classRegistry.setClass(VerticalText)
+classRegistry.setClass(VerticalText);

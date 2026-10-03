@@ -2,8 +2,9 @@
  * DynamicForm 动态表单组件测试
  * @description 测试 workflow/DynamicForm.vue 组件
  */
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
   fetchOpinionList: vi.fn()
@@ -63,7 +64,14 @@ describe('DynamicForm 组件测试', () => {
     });
 
     it('自定义 tabs', () => {
-      wrapper = mount(DynamicForm, { props: { tabs: [{ key: 'basic', label: '基本信息' }, { key: 'advanced', label: '高级' }] } });
+      wrapper = mount(DynamicForm, {
+        props: {
+          tabs: [
+            { key: 'basic', label: '基本信息' },
+            { key: 'advanced', label: '高级' }
+          ]
+        }
+      });
       expect(wrapper.props('tabs')).toHaveLength(2);
     });
 

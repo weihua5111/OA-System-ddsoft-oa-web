@@ -1,197 +1,19 @@
-<template>
-  <NModal
-    v-model:show="visible"
-    :title="modalTitle"
-    preset="card"
-    style="width: 98%; height: 80vh; top: 0"
-    :style="{ top: '0px' }"
-    @close="handleCancel"
-    @positive-click="handleOk"
-  >
-    <div>
-      <NDivider title-placement="left">设置</NDivider>
-      <div class="table-editor">
-        <span>表格宽度：</span>
-        <NInput v-model:value="tableAttributes.tableStyle.width" class="min-width-input" />
-        <div class="editor-divider" />
-
-        <NDropdown :options="tableAlignDropdownOptions" @select="(key: string) => onTableAlignSelect(key)">
-          <NButton>
-            表格对齐
-            <NIcon style="margin-left: 4px" aria-hidden="true">
-              <ChevronDown />
-            </NIcon>
-          </NButton>
-        </NDropdown>
-        <div class="editor-divider" />
-
-        <span>行数：</span>
-        <NInputNumber
-          class="min-width-input"
-          :precision="0"
-          :min="0"
-          :value="tableAttributes.rows"
-          @update:value="(v: number | null) => onRowsChange(v ?? 0)"
-        />
-        <div class="editor-divider" />
-
-        <span>列数：</span>
-        <NInputNumber
-          class="min-width-input"
-          :precision="0"
-          :min="0"
-          :value="tableAttributes.cols"
-          @update:value="(v: number | null) => onColsChange(v ?? 0)"
-        />
-        <div class="editor-divider" />
-
-        <NIcon :style="{ color: bgColor, fontSize: '25px' }" style="margin-right: 6px" aria-hidden="true">
-          <Brush />
-        </NIcon>
-        <el-color-picker
-          v-model="bgColor"
-          show-alpha
-          :predefine="predefineColors"
-          size="mini"
-          @change="editorTdStyleByKey(bgColor, 'backgroundColor')"
-        />
-        <div class="editor-divider" />
-
-        <NInputNumber
-          class="min-width-input"
-          :value="borderWidth"
-          :precision="0"
-          :min="0"
-          :show-button="false"
-          :format="(v: number | null) => `${v ?? 0}px`"
-          :parse="(v: string) => Number(v.replace('px', ''))"
-          @update:value="(v: number | null) => (borderWidth = v ?? 1)"
-        />
-        <el-color-picker
-          v-model="borderColor"
-          show-alpha
-          :predefine="predefineColors"
-          size="mini"
-        />
-        <NDropdown :options="borderDropdownOptions" @select="(key: string) => onBorderSelect(key)">
-          <NButton>
-            边框设置
-            <NIcon style="margin-left: 4px" aria-hidden="true">
-              <ChevronDown />
-            </NIcon>
-          </NButton>
-        </NDropdown>
-        <div class="editor-divider" />
-
-        <NDropdown :options="alignDropdownOptions" @select="(key: string) => onAlignSelect(key)">
-          <NButton>
-            内容对齐
-            <NIcon style="margin-left: 4px" aria-hidden="true">
-              <ChevronDown />
-            </NIcon>
-          </NButton>
-        </NDropdown>
-        <div class="editor-divider" />
-
-        <NDropdown :options="rowColDropdownOptions" @select="(key: string) => onRowColSelect(key)">
-          <NButton>
-            编辑行列
-            <NIcon style="margin-left: 4px" aria-hidden="true">
-              <ChevronDown />
-            </NIcon>
-          </NButton>
-        </NDropdown>
-        <div class="editor-divider" />
-
-        <NButton v-show="onShow('addMergeCells')" @click="addMergeCells">合并单元格</NButton>
-        <NButton v-show="onShow('delMergeCells')" @click="delMergeCells">取消单元格</NButton>
-      </div>
-      <NDivider title-placement="right">预览</NDivider>
-    </div>
-
-    <div class="table-preview">
-      <table
-        cellpadding="0"
-        cellspacing="0"
-        border="0"
-        :style="{ margin: tableAttributes.tableStyle.margin }"
-      >
-        <tr>
-          <td :style="{ width: '90px', height: '60px' }">
-            <b>设置宽高</b>
-          </td>
-          <td :rowspan="tableAttributes.rows + 1">
-            <table
-              cellpadding="0"
-              cellspacing="0"
-              border="0"
-              class="custom-table"
-              :style="tableAttributes.tableStyle"
-              @mouseleave="onSelectCell('end')"
-            >
-              <tr>
-                <th
-                  v-for="i in tableAttributes.cols"
-                  :key="i"
-                  :style="getTHStyle(i - 1, tableAttributes)"
-                >
-                  <NInput
-                    placeholder="auto"
-                    v-model:value="tableAttributes.thWidth[i - 1]"
-                    class="min-width-input"
-                  />
-                </th>
-              </tr>
-              <tr v-for="(TR, trIndex) in customTable" :key="trIndex">
-                <td
-                  v-for="(TD, tdIndex) in TR"
-                  v-show="!TD.hidden"
-                  :class="{ 'custom-table-td': true, checked: TD.checked }"
-                  :key="trIndex + '_' + tdIndex + '_' + num"
-                  :colspan="TD.colspan"
-                  :rowspan="TD.rowspan"
-                  :style="TD.style"
-                  @mousedown="onSelectCell('start', trIndex, tdIndex, TD.rowspan, TD.colspan)"
-                  @mouseup="onSelectCell('end', trIndex, tdIndex, TD.rowspan, TD.colspan)"
-                  @mousemove="onSelectCell('move', trIndex, tdIndex, TD.rowspan, TD.colspan)"
-                >
-                  <p class="none-select">内容</p>
-                </td>
-              </tr>
-            </table>
-          </td>
-        </tr>
-        <tr v-for="row in tableAttributes.rows" :key="row" :style="{ height: tableAttributes.trHeight[row - 1] }">
-          <td>
-            <NInput
-              placeholder="35px"
-              v-model:value="tableAttributes.trHeight[row - 1]"
-              class="min-width-input"
-            />
-          </td>
-        </tr>
-      </table>
-    </div>
-  </NModal>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, watch, computed } from 'vue';
-import { useDialog, NIcon } from 'naive-ui';
-
+import { computed, h, reactive, ref, watch } from 'vue';
+import { NIcon, useDialog } from 'naive-ui';
 import {
-  ChevronDown,
-  Brush,
-  ArrowUp,
-  ArrowDown,
-  CloseCircle,
-  TextOutline,
-  SquareOutline,
   ArrowBackOutline,
-  ArrowForwardOutline
+  ArrowDown,
+  ArrowForwardOutline,
+  ArrowUp,
+  Brush,
+  ChevronDown,
+  CloseCircle,
+  SquareOutline,
+  TextOutline
 } from '@vicons/ionicons5';
-import { getTHStyle } from '../common/common';
 import config from '@/config/defaultSettings';
+import { getTHStyle } from '../common/common';
 
 interface Props {
   data: Record<string, any>;
@@ -251,53 +73,51 @@ const dialog = useDialog();
 const renderIcon = (icon: any) => () => h(NIcon, null, { default: () => h(icon) });
 
 const tableAlignDropdownOptions = computed(() =>
-  tableAlignTypes.map((t) => ({
+  tableAlignTypes.map(t => ({
     label: t.title,
-    key: t.key + '_' + t.value,
+    key: `${t.key}_${t.value}`,
     icon: renderIcon(t.icon)
   }))
 );
 const borderDropdownOptions = computed(() =>
-  borderTypes.map((t) => ({
+  borderTypes.map(t => ({
     label: t.title,
     key: t.key,
     icon: renderIcon(t.icon)
   }))
 );
 const alignDropdownOptions = computed(() =>
-  alignTypes.map((t) => ({
+  alignTypes.map(t => ({
     label: t.title,
-    key: t.key + '_' + t.value,
+    key: `${t.key}_${t.value}`,
     icon: renderIcon(t.icon)
   }))
 );
 const rowColDropdownOptions = computed(() =>
-  editorRowCol.map((t) => ({
+  editorRowCol.map(t => ({
     label: t.title,
     key: t.key,
     icon: renderIcon(t.icon)
   }))
 );
 
-import { h } from 'vue';
-
 function onTableAlignSelect(key: string) {
-  const item = tableAlignTypes.find((t) => t.key + '_' + t.value === key);
+  const item = tableAlignTypes.find(t => `${t.key}_${t.value}` === key);
   if (item) editorTableStyleByKey(item.value, item.key);
 }
 
 function onBorderSelect(key: string) {
-  const item = borderTypes.find((t) => t.key === key);
+  const item = borderTypes.find(t => t.key === key);
   if (item) editorTdStyleBorder(item);
 }
 
 function onAlignSelect(key: string) {
-  const item = alignTypes.find((t) => t.key + '_' + t.value === key);
+  const item = alignTypes.find(t => `${t.key}_${t.value}` === key);
   if (item) editorTdStyleByKey(item.value, item.key);
 }
 
 function onRowColSelect(key: string) {
-  const item = editorRowCol.find((t) => t.key === key);
+  const item = editorRowCol.find(t => t.key === key);
   if (item) editorTableRowCol(item);
 }
 
@@ -336,7 +156,7 @@ function edit() {
 }
 
 function setData(oldData: any, newData: any) {
-  for (let key in oldData) {
+  for (const key in oldData) {
     if (typeof oldData[key] === 'object') {
       if (newData[key]) setData(oldData[key], newData[key]);
     } else {
@@ -346,15 +166,15 @@ function setData(oldData: any, newData: any) {
 }
 
 function setCustomTable(table?: any) {
-  let rows = tableAttributes.rows;
-  let cols = tableAttributes.cols;
+  const rows = tableAttributes.rows;
+  const cols = tableAttributes.cols;
 
   customTable.value.splice(rows);
   for (let r = 0; r < rows; r++) {
     if (!customTable.value[r]) customTable.value[r] = [];
     customTable.value[r].splice(cols);
     for (let c = customTable.value[r].length; c < cols; c++) {
-      let td = { colspan: 1, rowspan: 1, checked: false, hidden: false, style: {} };
+      const td = { colspan: 1, rowspan: 1, checked: false, hidden: false, style: {} };
 
       if (table && table[r] && table[r][c]) {
         td.colspan = table[r][c].colspan ? table[r][c].colspan : 1;
@@ -371,12 +191,12 @@ function setCustomTable(table?: any) {
 }
 
 function handleMergeCells() {
-  let rows = tableAttributes.rows;
-  let cols = tableAttributes.cols;
+  const rows = tableAttributes.rows;
+  const cols = tableAttributes.cols;
   if (rows < 1 || cols < 1) mergeCells.value = [];
 
   for (let i = 0; i < mergeCells.value.length; i++) {
-    let mc = mergeCells.value[i];
+    const mc = mergeCells.value[i];
     if (mc.row >= rows || mc.col >= cols) {
       mergeCells.value.splice(i, 1);
     } else {
@@ -411,10 +231,10 @@ function handleOk() {
 }
 
 function setTable() {
-  let rows = tableAttributes.rows;
-  let cols = tableAttributes.cols;
-  let oldRows = props.data.tableAttributes?.rows || 0;
-  let oldCols = props.data.tableAttributes?.cols || 0;
+  const rows = tableAttributes.rows;
+  const cols = tableAttributes.cols;
+  const oldRows = props.data.tableAttributes?.rows || 0;
+  const oldCols = props.data.tableAttributes?.cols || 0;
   let column: any[] = [];
   if (oldCols > cols) {
     column = column.concat(getTableColume(0, rows, cols, oldCols));
@@ -423,11 +243,11 @@ function setTable() {
     column = column.concat(getTableColume(rows, oldRows, 0, oldCols));
   }
 
-  let table: any[] = [];
+  const table: any[] = [];
   for (let r = 0; r < rows; r++) {
     if (!table[r]) table[r] = [];
     for (let c = 0; c < cols; c++) {
-      let td = deepClone(customTable.value[r][c]);
+      const td = deepClone(customTable.value[r][c]);
 
       if (td.hidden) {
         td.column = [];
@@ -484,7 +304,7 @@ function onShow(key: string) {
       flag = tableAttributes.rows && tableAttributes.cols && (tableAttributes.rows > 1 || tableAttributes.cols > 1);
       break;
     case 'delMergeCells':
-      mergeCells.value.forEach((mc) => {
+      mergeCells.value.forEach(mc => {
         if (mc.row == selectCell.value.row && mc.col == selectCell.value.col) {
           flag = true;
         }
@@ -499,9 +319,9 @@ function onSelectCell(key: string, row?: number, col?: number, rowspan?: number,
   if (key == 'start') {
     selectCell.value = {
       select: true,
-      row: row,
-      col: col,
-      rowspan: rowspan,
+      row,
+      col,
+      rowspan,
       colspan,
       colspan,
       oldRow: row,
@@ -511,8 +331,8 @@ function onSelectCell(key: string, row?: number, col?: number, rowspan?: number,
   }
   if (key == 'end') selectCell.value.select = false;
   if (selectCell.value.select && (selectCell.value.oldRow != row || selectCell.value.oldCol != col)) {
-    let minRow = selectCell.value.row < row! ? selectCell.value.row : row!;
-    let minCol = selectCell.value.col < col! ? selectCell.value.col : col!;
+    const minRow = selectCell.value.row < row! ? selectCell.value.row : row!;
+    const minCol = selectCell.value.col < col! ? selectCell.value.col : col!;
     let maxRow = row!;
     let maxCol = col!;
 
@@ -520,15 +340,15 @@ function onSelectCell(key: string, row?: number, col?: number, rowspan?: number,
       maxRow = selectCell.value.row + selectCell.value.rowspan - 1;
       maxCol = selectCell.value.col + selectCell.value.colspan - 1;
     }
-    let endData = getEndRowCol(minRow, maxRow, minCol, maxCol, 0, 0);
+    const endData = getEndRowCol(minRow, maxRow, minCol, maxCol, 0, 0);
 
     selectCell.value.row = minRow;
     selectCell.value.col = minCol;
     selectCell.value.rowspan = endData.endRow - minRow;
     selectCell.value.colspan = endData.endCol - minCol;
 
-    let eRow = selectCell.value.row + selectCell.value.rowspan - 1;
-    let eCol = selectCell.value.col + selectCell.value.colspan - 1;
+    const eRow = selectCell.value.row + selectCell.value.rowspan - 1;
+    const eCol = selectCell.value.col + selectCell.value.colspan - 1;
 
     setChecked(selectCell.value.row, selectCell.value.col, eRow, eCol);
     selectCell.value.oldRow = row;
@@ -537,13 +357,13 @@ function onSelectCell(key: string, row?: number, col?: number, rowspan?: number,
 }
 
 function getEndRowCol(minRow: number, maxRow: number, minCol: number, maxCol: number, endRow: number, endCol: number) {
-  let endData = { endRow, endRow, endCol, endCol };
+  const endData = { endRow, endRow, endCol, endCol };
   let flag = true;
   for (let r = minRow; r <= maxRow; r++) {
     for (let c = minCol; c <= maxCol; c++) {
       if (customTable.value[r] && customTable.value[r][c]) {
-        let eRow = r + customTable.value[r][c].rowspan;
-        let eCol = c + customTable.value[r][c].colspan;
+        const eRow = r + customTable.value[r][c].rowspan;
+        const eCol = c + customTable.value[r][c].colspan;
         if (eRow > endData.endRow) {
           endData.endRow = eRow;
           flag = false;
@@ -557,9 +377,8 @@ function getEndRowCol(minRow: number, maxRow: number, minCol: number, maxCol: nu
   }
   if (flag) {
     return endData;
-  } else {
-    return getEndRowCol(minRow, endData.endRow - 1, minCol, endData.endCol - 1, endData.endRow, endData.endCol);
   }
+  return getEndRowCol(minRow, endData.endRow - 1, minCol, endData.endCol - 1, endData.endRow, endData.endCol);
 }
 
 function setChecked(sRow?: number, sCol?: number, eRow?: number, eCol?: number) {
@@ -589,9 +408,9 @@ function setTableValueByKey(
     for (let col = 0; col < tableAttributes.cols; col++) {
       let isSet = row >= sRow && row <= eRow && col >= sCol && col <= eCol;
       if (attr && attr.span) {
-        let r = row + customTable.value[row][col].rowspan - 1;
-        let c = col + customTable.value[row][col].colspan - 1;
-        isSet = isSet || (r >= sRow && r <= eRow && c >= sCol && c <= eCol);
+        const r = row + customTable.value[row][col].rowspan - 1;
+        const c = col + customTable.value[row][col].colspan - 1;
+        isSet ||= r >= sRow && r <= eRow && c >= sCol && c <= eCol;
       }
 
       if (isSet) {
@@ -606,22 +425,22 @@ function setTableValueByKey(
 }
 
 function addMergeCells() {
-  let rowspan = selectCell.value.rowspan;
-  let colspan = selectCell.value.colspan;
-  let sRow = selectCell.value.row;
-  let sCol = selectCell.value.col;
-  let eRow = sRow + rowspan - 1;
-  let eCol = sCol + colspan - 1;
+  const rowspan = selectCell.value.rowspan;
+  const colspan = selectCell.value.colspan;
+  const sRow = selectCell.value.row;
+  const sCol = selectCell.value.col;
+  const eRow = sRow + rowspan - 1;
+  const eCol = sCol + colspan - 1;
   if (rowspan > 1 || colspan > 1) {
     let isAdd = true;
-    mergeCells.value.forEach((mc) => {
+    mergeCells.value.forEach(mc => {
       if (mc.row == sRow && mc.col == sCol) {
         isAdd = false;
         mc.rowspan = rowspan;
         mc.colspan = colspan;
       }
     });
-    if (isAdd) mergeCells.value.push({ row: sRow, col: sCol, rowspan: rowspan, colspan: colspan });
+    if (isAdd) mergeCells.value.push({ row: sRow, col: sCol, rowspan, colspan });
 
     mergeTableCell();
   } else {
@@ -635,8 +454,8 @@ function delMergeCells() {
   const eRow = sRow + selectCell.value.rowspan - 1;
   const eCol = sCol + selectCell.value.colspan - 1;
   for (let i = 0; i < mergeCells.value.length; i++) {
-    let row = mergeCells.value[i].row;
-    let col = mergeCells.value[i].col;
+    const row = mergeCells.value[i].row;
+    const col = mergeCells.value[i].col;
     if (row >= sRow && row <= eRow && col >= sCol && col <= eCol) {
       mergeCells.value.splice(i, 1);
     }
@@ -645,14 +464,14 @@ function delMergeCells() {
 }
 
 function mergeTableCell() {
-  let rows = tableAttributes.rows;
-  let cols = tableAttributes.cols;
+  const rows = tableAttributes.rows;
+  const cols = tableAttributes.cols;
 
   setTableValueByKey(0, 0, rows, cols, 1, 'rowspan');
   setTableValueByKey(0, 0, rows, cols, 1, 'colspan');
   setTableValueByKey(0, 0, rows, cols, false, 'hidden');
 
-  mergeCells.value.forEach((mc) => {
+  mergeCells.value.forEach(mc => {
     setTableValueByKey(mc.row, mc.col, mc.row + mc.rowspan - 1, mc.col + mc.colspan - 1, true, 'hidden');
     customTable.value[mc.row][mc.col].hidden = false;
     customTable.value[mc.row][mc.col].rowspan = mc.rowspan;
@@ -664,10 +483,10 @@ function mergeTableCell() {
 
 function editorTdStyleByKey(val: any, key: string) {
   if (JSON.stringify(selectCell.value) == '{}') return;
-  let sRow = selectCell.value.row;
-  let sCol = selectCell.value.col;
-  let eRow = sRow + selectCell.value.rowspan - 1;
-  let eCol = sCol + selectCell.value.colspan - 1;
+  const sRow = selectCell.value.row;
+  const sCol = selectCell.value.col;
+  const eRow = sRow + selectCell.value.rowspan - 1;
+  const eCol = sCol + selectCell.value.colspan - 1;
   setTableValueByKey(sRow, sCol, eRow, eCol, val, 'style', key, true);
   setChecked();
   selectCell.value = {};
@@ -675,13 +494,13 @@ function editorTdStyleByKey(val: any, key: string) {
 
 function editorTdStyleBorder(data: any) {
   if (JSON.stringify(selectCell.value) == '{}') return;
-  let val = borderWidth.value + 'px solid ' + borderColor.value;
+  const val = `${borderWidth.value}px solid ${borderColor.value}`;
 
-  let sRow = selectCell.value.row;
-  let sCol = selectCell.value.col;
-  let eRow = sRow + selectCell.value.rowspan - 1;
-  let eCol = sCol + selectCell.value.colspan - 1;
-  let attr = { span: true };
+  const sRow = selectCell.value.row;
+  const sCol = selectCell.value.col;
+  const eRow = sRow + selectCell.value.rowspan - 1;
+  const eCol = sCol + selectCell.value.colspan - 1;
+  const attr = { span: true };
 
   switch (data.key) {
     case 'border':
@@ -724,10 +543,10 @@ function editorTableStyleByKey(val: any, key: string) {
 
 function editorTableRowCol(data: any) {
   if (JSON.stringify(selectCell.value) == '{}') return;
-  let sRow = selectCell.value.row;
-  let sCol = selectCell.value.col;
-  let eRow = sRow + selectCell.value.rowspan;
-  let eCol = sCol + selectCell.value.colspan;
+  const sRow = selectCell.value.row;
+  const sCol = selectCell.value.col;
+  const eRow = sRow + selectCell.value.rowspan;
+  const eCol = sCol + selectCell.value.colspan;
 
   switch (data.key) {
     case 'row_above':
@@ -754,49 +573,49 @@ function editorTableRowCol(data: any) {
 }
 
 function insertRow(row: number) {
-  let td: any[] = [];
+  const td: any[] = [];
   for (let c = 0; c < tableAttributes.cols; c++) {
     td[c] = { colspan: 1, rowspan: 1, checked: false, hidden: false, style: {} };
   }
   customTable.value.splice(row, 0, td);
   tableAttributes.trHeight.splice(row, 0, 'auto');
   tableAttributes.rows++;
-  mergeCells.value.forEach((mc) => {
-    if (mc.row >= row) mc.row = mc.row + 1;
+  mergeCells.value.forEach(mc => {
+    if (mc.row >= row) mc.row += 1;
   });
 }
 
 function insertCol(col: number) {
-  customTable.value.forEach((tr) => {
+  customTable.value.forEach(tr => {
     tr.splice(col, 0, { colspan: 1, rowspan: 1, checked: false, hidden: false, style: {} });
   });
   tableAttributes.thWidth.splice(col, 0, 'auto');
   tableAttributes.cols++;
-  mergeCells.value.forEach((mc) => {
-    if (mc.col >= col) mc.col = mc.col + 1;
+  mergeCells.value.forEach(mc => {
+    if (mc.col >= col) mc.col += 1;
   });
 }
 
 function removeRow(sRow: number, eRow: number) {
-  let rowspan = eRow - sRow;
-  let rows = tableAttributes.rows - rowspan;
+  const rowspan = eRow - sRow;
+  const rows = tableAttributes.rows - rowspan;
   customTable.value.splice(sRow, rowspan);
   tableAttributes.trHeight.splice(sRow, rowspan);
   tableAttributes.rows = rows;
 
-  mergeCells.value.forEach((mc) => {
-    let r = mc.row + mc.rowspan;
+  mergeCells.value.forEach(mc => {
+    const r = mc.row + mc.rowspan;
     if (mc.row >= sRow && r <= eRow) {
-      mc.rowspan = mc.rowspan - rowspan;
+      mc.rowspan -= rowspan;
     } else if (mc.row <= sRow && r >= eRow) {
-      mc.rowspan = mc.rowspan - rowspan;
+      mc.rowspan -= rowspan;
     } else if (mc.row > sRow && mc.row < eRow) {
-      mc.rowspan = mc.rowspan - (eRow - mc.row);
+      mc.rowspan -= eRow - mc.row;
       if (mc.row + mc.rowspan > rows) mc.row = rows - mc.rowspan;
     } else if (r > sRow && r < eRow) {
-      mc.rowspan = mc.rowspan - (r - sRow);
+      mc.rowspan -= r - sRow;
     } else if (mc.row >= eRow) {
-      mc.row = mc.row - rowspan;
+      mc.row -= rowspan;
     }
   });
 
@@ -808,27 +627,27 @@ function removeRow(sRow: number, eRow: number) {
 }
 
 function removeCol(sCol: number, eCol: number) {
-  let colspan = eCol - sCol;
-  let cols = tableAttributes.cols - colspan;
-  customTable.value.forEach((tr) => {
+  const colspan = eCol - sCol;
+  const cols = tableAttributes.cols - colspan;
+  customTable.value.forEach(tr => {
     tr.splice(sCol, colspan);
   });
   tableAttributes.thWidth.splice(sCol, colspan);
   tableAttributes.cols = cols;
 
-  mergeCells.value.forEach((mc) => {
-    let c = mc.col + mc.colspan;
+  mergeCells.value.forEach(mc => {
+    const c = mc.col + mc.colspan;
     if (mc.col >= sCol && c <= eCol) {
-      mc.colspan = mc.colspan - colspan;
+      mc.colspan -= colspan;
     } else if (mc.col <= sCol && c >= eCol) {
-      mc.colspan = mc.colspan - colspan;
+      mc.colspan -= colspan;
     } else if (mc.col > sCol && mc.col < eCol) {
-      mc.colspan = mc.colspan - (eCol - mc.col);
+      mc.colspan -= eCol - mc.col;
       if (mc.col + mc.colspan > cols) mc.col = cols - mc.colspan;
     } else if (c > sCol && c < eCol) {
-      mc.colspan = mc.colspan - (c - sCol);
+      mc.colspan -= c - sCol;
     } else if (mc.col >= eCol) {
-      mc.col = mc.col - colspan;
+      mc.col -= colspan;
     }
   });
 
@@ -841,10 +660,10 @@ function removeCol(sCol: number, eCol: number) {
 
 watch(
   () => tableAttributes.trHeight,
-  (val) => {
+  val => {
     clearTimeout(thTimer.value);
     thTimer.value = setTimeout(() => {
-      for (let i in val) {
+      for (const i in val) {
         setTableValueByKey(Number(i), 0, Number(i), tableAttributes.cols - 1, val[i], 'style', 'height');
       }
       num.value++;
@@ -857,6 +676,162 @@ defineExpose({
   edit
 });
 </script>
+
+<template>
+  <NModal
+    v-model:show="visible"
+    :title="modalTitle"
+    preset="card"
+    style="width: 98%; height: 80vh; top: 0"
+    :style="{ top: '0px' }"
+    @close="handleCancel"
+    @positive-click="handleOk"
+  >
+    <div>
+      <NDivider title-placement="left">设置</NDivider>
+      <div class="table-editor">
+        <span>表格宽度：</span>
+        <NInput v-model:value="tableAttributes.tableStyle.width" class="min-width-input" />
+        <div class="editor-divider" />
+
+        <NDropdown :options="tableAlignDropdownOptions" @select="(key: string) => onTableAlignSelect(key)">
+          <NButton>
+            表格对齐
+            <NIcon style="margin-left: 4px" aria-hidden="true">
+              <ChevronDown />
+            </NIcon>
+          </NButton>
+        </NDropdown>
+        <div class="editor-divider" />
+
+        <span>行数：</span>
+        <NInputNumber
+          class="min-width-input"
+          :precision="0"
+          :min="0"
+          :value="tableAttributes.rows"
+          @update:value="(v: number | null) => onRowsChange(v ?? 0)"
+        />
+        <div class="editor-divider" />
+
+        <span>列数：</span>
+        <NInputNumber
+          class="min-width-input"
+          :precision="0"
+          :min="0"
+          :value="tableAttributes.cols"
+          @update:value="(v: number | null) => onColsChange(v ?? 0)"
+        />
+        <div class="editor-divider" />
+
+        <NIcon :style="{ color: bgColor, fontSize: '25px' }" style="margin-right: 6px" aria-hidden="true">
+          <Brush />
+        </NIcon>
+        <ElColorPicker
+          v-model="bgColor"
+          show-alpha
+          :predefine="predefineColors"
+          size="mini"
+          @change="editorTdStyleByKey(bgColor, 'backgroundColor')"
+        />
+        <div class="editor-divider" />
+
+        <NInputNumber
+          class="min-width-input"
+          :value="borderWidth"
+          :precision="0"
+          :min="0"
+          :show-button="false"
+          :format="(v: number | null) => `${v ?? 0}px`"
+          :parse="(v: string) => Number(v.replace('px', ''))"
+          @update:value="(v: number | null) => (borderWidth = v ?? 1)"
+        />
+        <ElColorPicker v-model="borderColor" show-alpha :predefine="predefineColors" size="mini" />
+        <NDropdown :options="borderDropdownOptions" @select="(key: string) => onBorderSelect(key)">
+          <NButton>
+            边框设置
+            <NIcon style="margin-left: 4px" aria-hidden="true">
+              <ChevronDown />
+            </NIcon>
+          </NButton>
+        </NDropdown>
+        <div class="editor-divider" />
+
+        <NDropdown :options="alignDropdownOptions" @select="(key: string) => onAlignSelect(key)">
+          <NButton>
+            内容对齐
+            <NIcon style="margin-left: 4px" aria-hidden="true">
+              <ChevronDown />
+            </NIcon>
+          </NButton>
+        </NDropdown>
+        <div class="editor-divider" />
+
+        <NDropdown :options="rowColDropdownOptions" @select="(key: string) => onRowColSelect(key)">
+          <NButton>
+            编辑行列
+            <NIcon style="margin-left: 4px" aria-hidden="true">
+              <ChevronDown />
+            </NIcon>
+          </NButton>
+        </NDropdown>
+        <div class="editor-divider" />
+
+        <NButton v-show="onShow('addMergeCells')" @click="addMergeCells">合并单元格</NButton>
+        <NButton v-show="onShow('delMergeCells')" @click="delMergeCells">取消单元格</NButton>
+      </div>
+      <NDivider title-placement="right">预览</NDivider>
+    </div>
+
+    <div class="table-preview">
+      <table cellpadding="0" cellspacing="0" border="0" :style="{ margin: tableAttributes.tableStyle.margin }">
+        <tr>
+          <td :style="{ width: '90px', height: '60px' }">
+            <b>设置宽高</b>
+          </td>
+          <td :rowspan="tableAttributes.rows + 1">
+            <table
+              cellpadding="0"
+              cellspacing="0"
+              border="0"
+              class="custom-table"
+              :style="tableAttributes.tableStyle"
+              @mouseleave="onSelectCell('end')"
+            >
+              <tr>
+                <th v-for="i in tableAttributes.cols" :key="i" :style="getTHStyle(i - 1, tableAttributes)">
+                  <NInput v-model:value="tableAttributes.thWidth[i - 1]" placeholder="auto" class="min-width-input" />
+                </th>
+              </tr>
+              <tr v-for="(TR, trIndex) in customTable" :key="trIndex">
+                <td
+                  v-for="(TD, tdIndex) in TR"
+                  v-show="!TD.hidden"
+                  :key="trIndex + '_' + tdIndex + '_' + num"
+                  class="custom-table-td"
+                  :class="{ checked: TD.checked }"
+                  :colspan="TD.colspan"
+                  :rowspan="TD.rowspan"
+                  :style="TD.style"
+                  @mousedown="onSelectCell('start', trIndex, tdIndex, TD.rowspan, TD.colspan)"
+                  @mouseup="onSelectCell('end', trIndex, tdIndex, TD.rowspan, TD.colspan)"
+                  @mousemove="onSelectCell('move', trIndex, tdIndex, TD.rowspan, TD.colspan)"
+                >
+                  <p class="none-select">内容</p>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr v-for="row in tableAttributes.rows" :key="row" :style="{ height: tableAttributes.trHeight[row - 1] }">
+          <td>
+            <NInput v-model:value="tableAttributes.trHeight[row - 1]" placeholder="35px" class="min-width-input" />
+          </td>
+        </tr>
+      </table>
+    </div>
+  </NModal>
+</template>
 
 <style lang="scss" scoped>
 @import url('../index.scss');

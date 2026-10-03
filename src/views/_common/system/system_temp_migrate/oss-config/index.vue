@@ -1,7 +1,6 @@
-﻿<script setup lang="tsx">
+<script setup lang="tsx">
 import { ref } from 'vue';
 import { NDivider, NTag } from 'naive-ui';
-
 import {
   fetchBatchDeleteOssConfig,
   fetchGetOssConfigList,
@@ -197,7 +196,7 @@ async function edit(ossConfigId: CommonType.IdType) {
   handleEdit(ossConfigId);
 }
 
-/** 处理状态切换*/
+/** 处理状态切换 */
 async function handleStatusChange(
   row: Api.System.OssConfig,
   value: Api.Common.EnableStatus,

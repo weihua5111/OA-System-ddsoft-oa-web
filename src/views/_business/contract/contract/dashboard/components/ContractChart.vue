@@ -4,7 +4,7 @@
  *
  * 使用 ECharts 显示年度合同量柱状图
  */
-import { ref, onMounted, onUnmounted, watch } from 'vue';
+import { onMounted, onUnmounted, ref, watch } from 'vue';
 import * as echarts from 'echarts';
 
 interface Props {
@@ -137,9 +137,13 @@ onUnmounted(() => {
   chartInstance = null;
 });
 
-watch(() => props.monthData, () => {
-  updateChart();
-}, { deep: true });
+watch(
+  () => props.monthData,
+  () => {
+    updateChart();
+  },
+  { deep: true }
+);
 </script>
 
 <template>

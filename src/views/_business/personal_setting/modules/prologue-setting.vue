@@ -13,12 +13,12 @@
  * 7. 响应次数设置
  * 8. 响应内容设置（应用/文章/菜单/文件/相关数据/流程/富文本）
  * 9. 保存/删除功能
- * 
+ *
  * 对齐说明：
  * - 判断类型: 0-所有人 1-用户/角色/部门 2-职位
  * - 其他条件: 0-新建账号不超过N天 1-第N次对话 2-每次
  * - 生效小助手使用label-in-value模式，selectedId为{key, label}数组
- * 
+ *
  * 2026-05-27 对齐j前端修改：
  * 1. getTableData: 调用settingApi.getWelcomeList()，解析selectedId JSON
  * 2. getHelperList: 调用userApi.getImSettingAll({})获取小助手列表
@@ -26,19 +26,31 @@
  * 4. onSaveData: 判断res.code==0显示成功，否则显示res.msg
  * 5. deletePrologue: 使用$dialog.confirm确认框，确认后调用settingApi.delWelcome
  */
-import { ref, reactive, onMounted } from 'vue';
-import { NCard, NButton, NSelect, NInput, NSpace, NGrid, NGi, NIcon, NAlert, NPopconfirm, useMessage, useDialog } from 'naive-ui';
-
-import ResContentModal from './res-content-modal.vue';
-import AuthorityModal from '@/components/AuthorityModal.vue';
+import { onMounted, reactive, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 // 引入j前端相同的API接口
 // 开场白相关API: getWelcomeList, setWelcome, delWelcome
-import { getWelcomeList, setWelcome, delWelcome } from '@/service/api/system/personal-setting';
+import { delWelcome, getWelcomeList, setWelcome } from '@/service/api/system/personal-setting';
 // 小助手列表API: /imAssistantSetting/getSettingAll
 import { getImSettingAll } from '@/service/api/system/user';
 // 职位列表API: 对齐j前端 formDesignApi.getFormTypeList
 // 对齐j前端实际调用 formDesignApi.getFormTypeList，实际接口 /system/dict/data
 import { fetchGetSubclassListValue } from '@/service/api/formDesign';
+import AuthorityModal from '@/components/AuthorityModal.vue';
+import ResContentModal from './res-content-modal.vue';
 
 defineOptions({ name: 'PrologueSetting' });
 
@@ -182,7 +194,7 @@ function createEmptyPrologueItem(): PrologueItem {
  * 添加一个空的开场白配置项到列表
  */
 function addPrologue() {
-  let obj = {
+  const obj = {
     sendMax: '',
     conditionType: '',
     conditionDayMax: '',
@@ -229,7 +241,7 @@ async function getTableData() {
     // 后端成功时 res 为数组；兜底至少保留一行空配置
     prologueList.value = res && Array.isArray(res) && res.length > 0 ? res : [createEmptyPrologueItem()];
     // 遍历列表解析 selectedId JSON 为数组，供多选框使用
-    for (let i in prologueList.value) {
+    for (const i in prologueList.value) {
       if (prologueList.value[i].selectedId && typeof prologueList.value[i].selectedId === 'string') {
         try {
           prologueList.value[i].selectedId = JSON.parse(prologueList.value[i].selectedId);
@@ -280,7 +292,7 @@ async function getPositionList() {
       // 响应拦截器已解包 R.data，res 即为职位数组
       const data = res && Array.isArray(res) ? res : [];
       // 对齐j前端: for (let i in data) { let obj = { key: data[i].value, label: data[i].name, name: data[i].name }; this.positionList.push(obj); }
-      for (let i in data) {
+      for (const i in data) {
         const obj = { key: data[i].value, label: data[i].name, name: data[i].name };
         positionList.value.push(obj);
       }
@@ -481,7 +493,7 @@ async function onSaveData(item: PrologueItem) {
       meeting: item.meeting, // 会议
       functions: item.functions, // 函数
       selectedId: JSON.stringify(item.selectedId), // 小助手ID列表序列化为JSON
-      selectedName: item.selectedName, // 小助手名称
+      selectedName: item.selectedName // 小助手名称
     };
 
     // 调用后端：/system/im/helper/welcome（保存类接口返回 R.code=200/0 视为成功）
@@ -562,7 +574,8 @@ onMounted(() => {
           />
         </NGi>
 
-        <!-- 生效小助手
+        <!--
+ 生效小助手
              对齐j前端: <a-select mode="multiple" label-in-value show-search :filter-option="filterOption" @change="changeHelper">
              使用 label-in-value 模式，返回 { value, label } 格式
         -->
@@ -585,9 +598,7 @@ onMounted(() => {
         <!-- 权限设置（仅判断类型为用户/角色/部门时显示） -->
         <NGi v-if="item.judgeType === 1">
           <span class="form-label">权限设置</span>
-          <NButton size="small" type="primary" @click="showPermissions(item, index)">
-            设置权限
-          </NButton>
+          <NButton size="small" type="primary" @click="showPermissions(item, index)">设置权限</NButton>
         </NGi>
 
         <!-- 职位选择（仅判断类型为职位时显示） -->
@@ -619,39 +630,24 @@ onMounted(() => {
         <!-- 条件值（根据条件类型显示不同输入框） -->
         <NGi v-if="item.conditionType === 0">
           <span class="form-label">天数阈值</span>
-          <NInput
-            v-model:value="item.conditionDayMax"
-            placeholder="输入N"
-            size="small"
-          />
+          <NInput v-model:value="item.conditionDayMax" placeholder="输入N" size="small" />
         </NGi>
 
         <NGi v-if="item.conditionType === 1">
           <span class="form-label">对话次数</span>
-          <NInput
-            v-model:value="item.conditionTalkMax"
-            placeholder="输入N"
-            size="small"
-          />
+          <NInput v-model:value="item.conditionTalkMax" placeholder="输入N" size="small" />
         </NGi>
 
         <!-- 响应次数 - 对齐j前端: 响应 <a-input placeholder="次数" ...> -->
         <NGi>
           <span class="form-label">响应</span>
-          <NInput
-            v-model:value="item.sendMax"
-            placeholder="次数"
-            size="small"
-            style="width: 80px"
-          />
+          <NInput v-model:value="item.sendMax" placeholder="次数" size="small" style="width: 80px" />
         </NGi>
 
         <!-- 设置响应内容按钮 - 对齐j前端 -->
         <NGi>
           <span class="form-label">响应内容</span>
-          <NButton size="small" @click="showContent(item, index)">
-            设置响应内容
-          </NButton>
+          <NButton size="small" @click="showContent(item, index)">设置响应内容</NButton>
         </NGi>
 
         <!-- 操作按钮组 - 对齐j前端顺序：+、删除、保存 -->
@@ -664,10 +660,7 @@ onMounted(() => {
               </template>
             </NButton>
             <!-- 删除按钮 - 仅列表长度>1时显示，对齐j前端 v-if="prologueList.length > 1" -->
-            <NPopconfirm
-              v-if="prologueList.length > 1"
-              @positive-click="deletePrologue(index, item.id)"
-            >
+            <NPopconfirm v-if="prologueList.length > 1" @positive-click="deletePrologue(index, item.id)">
               <template #trigger>
                 <NButton type="error" size="small" text>
                   <template #icon>
@@ -678,9 +671,7 @@ onMounted(() => {
               是否删除?
             </NPopconfirm>
             <!-- 保存按钮 - 对齐j前端: 保存按钮在最后 -->
-            <NButton type="primary" size="small" @click="onSaveData(item)">
-              保存
-            </NButton>
+            <NButton type="primary" size="small" @click="onSaveData(item)">保存</NButton>
           </NSpace>
         </NGi>
       </NGrid>
@@ -697,11 +688,7 @@ onMounted(() => {
     />
 
     <!-- 响应内容设置弹窗 - 对齐j前端 prologue.vue 使用 ref 调用子组件方法 -->
-    <ResContentModal
-      ref="resContentModalRef"
-      v-model:show="showResContentModal"
-      @ok="selectContent"
-    />
+    <ResContentModal ref="resContentModalRef" v-model:show="showResContentModal" @ok="selectContent" />
   </NCard>
 </template>
 

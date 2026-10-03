@@ -2,19 +2,18 @@
 /**
  * 甘特图视图
  * j前端参考: task.vue
- * 
+ *
  * 功能说明：
  * 1. 项目任务甘特图展示
  * 2. 时间轴缩放
  * 3. 任务依赖关系
  * 4. 进度展示
  */
-import { ref, computed, onMounted, shallowRef } from 'vue';
-import { NCard, NButton, NIcon, NTag, NProgress, NSpin, NEmpty, useMessage } from 'naive-ui';
-
-import PanelContainer from '../components/PanelContainer.vue';
+import { computed, onMounted, ref, shallowRef } from 'vue';
+import { NButton, NCard, NEmpty, NIcon, NProgress, NSpin, NTag, useMessage } from 'naive-ui';
 import { fetchGanttData } from '@/service/api/project';
-import type { GanttTask, GanttConfig } from '@/types/api/project';
+import type { GanttConfig, GanttTask } from '@/types/api/project';
+import PanelContainer from '../components/PanelContainer.vue';
 
 // ========== Props ==========
 
@@ -50,7 +49,7 @@ const viewModes = [
 const timeRange = computed(() => {
   const dates: string[] = [];
   const count = config.value.viewMode === 'day' ? 14 : config.value.viewMode === 'week' ? 12 : 6;
-  
+
   for (let i = 0; i < count; i++) {
     const date = new Date(startDate.value);
     if (config.value.viewMode === 'day') {
@@ -62,7 +61,7 @@ const timeRange = computed(() => {
     }
     dates.push(formatDate(date));
   }
-  
+
   return dates;
 });
 
@@ -91,15 +90,15 @@ function parseDate(dateStr: string): Date {
 function getTaskStyle(task: GanttTask): Record<string, string> {
   const taskStart = parseDate(task.startDate);
   const taskEnd = parseDate(task.endDate || task.deadline || task.startDate);
-  
+
   // 计算在时间轴上的位置
   const startIndex = timeRange.value.findIndex(d => d >= task.startDate);
   const endIndex = timeRange.value.findIndex(d => d > task.endDate);
-  
+
   // 简化的计算
   const left = `${Math.max(0, startIndex) * 50}px`;
   const width = `${Math.max(50, (endIndex - startIndex) * 50)}px`;
-  
+
   return {
     left,
     width,
@@ -112,7 +111,7 @@ function getTaskStyle(task: GanttTask): Record<string, string> {
  */
 async function loadGanttData() {
   loading.value = true;
-  
+
   try {
     const res = await fetchGanttData(props.projectId);
     if (res?.data) {
@@ -231,11 +230,7 @@ onMounted(() => {
           <div class="gantt-header">
             <div class="header-task">任务名称</div>
             <div class="header-timeline">
-              <div 
-                v-for="date in timeRange" 
-                :key="date" 
-                class="timeline-cell"
-              >
+              <div v-for="date in timeRange" :key="date" class="timeline-cell">
                 {{ date }}
               </div>
             </div>
@@ -246,14 +241,17 @@ onMounted(() => {
             <div v-if="tasks.length === 0" class="gantt-empty">
               <NEmpty description="暂无任务数据" />
             </div>
-            
-            <div 
-              v-for="task in tasks" 
-              :key="task.id"
-              class="gantt-row"
-            >
+
+            <div v-for="task in tasks" :key="task.id" class="gantt-row">
               <!-- 任务名称列 -->
-              <div class="task-name" @click="goToTaskDetail(task.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              <div
+                class="task-name"
+                role="button"
+                tabindex="0"
+                @click="goToTaskDetail(task.id)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <div class="task-info">
                   <span class="task-title">{{ task.title || task.name }}</span>
                   <NTag v-if="task.isMilestone" size="tiny" type="warning">里程碑</NTag>
@@ -271,11 +269,15 @@ onMounted(() => {
 
               <!-- 时间轴列 -->
               <div class="task-timeline">
-                <div 
+                <div
                   class="task-bar"
                   :style="getTaskStyle(task)"
+                  role="button"
+                  tabindex="0"
                   @click="goToTaskDetail(task.id)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <span class="bar-title">{{ task.title || task.name }}</span>
                 </div>
               </div>
@@ -422,7 +424,13 @@ onMounted(() => {
   align-items: center;
   padding: 0 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   color: #fff;
   font-size: 12px;
   overflow: hidden;

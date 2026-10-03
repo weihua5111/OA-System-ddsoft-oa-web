@@ -365,7 +365,7 @@ export function fetchSaveWeiboConfig(data: defs.flowengine.WeiboConfig) {
   });
 }
 
-/** 获取轮播图列表*/
+/** 获取轮播图列表 */
 export function fetchGetCarouselList(params: { pageNo: number; pageSize: number }) {
   return request<defs.flowengine.Carousel[]>({
     url: '/system/carousel/list',
@@ -416,7 +416,7 @@ export function fetchSaveStyleConfig(data: defs.flowengine.StyleConfig) {
   });
 }
 
-/** 保存的主题配置（用户统一的主题）*/
+/** 保存的主题配置（用户统一的主题） */
 export function fetchSaveSkinConfig(data: {
   id?: string | number;
   name: string;
@@ -457,7 +457,7 @@ export function fetchSaveBrowserTitle(data: { systemTitle: string; systemTitleIc
   });
 }
 
-/** 保存引导页配置*/
+/** 保存引导页配置 */
 export function fetchSaveBootPageSwitch(data: defs.flowengine.BootPageSwitch) {
   return request<boolean>({
     url: '/system/config/saveBootPageSwitch',
@@ -466,7 +466,7 @@ export function fetchSaveBootPageSwitch(data: defs.flowengine.BootPageSwitch) {
   });
 }
 
-/** 删除引导页配置*/
+/** 删除引导页配置 */
 export function fetchDeleteBootPageSwitch(id: string | number) {
   return request<boolean>({
     url: '/system/config/deleteBootPageSwitch',
@@ -500,7 +500,7 @@ export function fetchSaveSmsConfig(data: defs.flowengine.SmsConfig) {
   });
 }
 
-/** 获取轮播图详情*/
+/** 获取轮播图详情 */
 export function fetchGetCarouselDetail(id: string | number) {
   return request<defs.flowengine.Carousel>({
     url: '/system/carousel/detail',
@@ -509,7 +509,7 @@ export function fetchGetCarouselDetail(id: string | number) {
   });
 }
 
-/** 新增轮播图*/
+/** 新增轮播图 */
 export function fetchAddCarousel(data: defs.flowengine.Carousel) {
   return request<boolean>({
     url: '/system/carousel/add',
@@ -518,7 +518,7 @@ export function fetchAddCarousel(data: defs.flowengine.Carousel) {
   });
 }
 
-/** 更新轮播图*/
+/** 更新轮播图 */
 export function fetchUpdateCarousel(data: defs.flowengine.Carousel) {
   return request<boolean>({
     url: '/system/carousel/update',
@@ -527,7 +527,7 @@ export function fetchUpdateCarousel(data: defs.flowengine.Carousel) {
   });
 }
 
-/** 删除轮播图*/
+/** 删除轮播图 */
 export function fetchDeleteCarousel(id: string | number) {
   return request<boolean>({
     url: '/system/carousel/delete',
@@ -682,7 +682,7 @@ export function fetchGetAppClassifyList(params?: { pageNo?: number; pageSize?: n
   });
 }
 
-/** 获取应用分类树*/
+/** 获取应用分类树 */
 export function fetchGetAppClassifyTree() {
   return request<Record<string, unknown>[]>({
     url: '/sys/appClassify/getTree',
@@ -735,7 +735,7 @@ export function fetchGetAppClassifyByIds(groupIds: string) {
   });
 }
 
-/** 获取目录树*/
+/** 获取目录树 */
 export function fetchGetCategoryTree() {
   return request<Record<string, unknown>[]>({
     url: '/system/category/tree',
@@ -843,7 +843,7 @@ export interface QuicklyApp {
 
 // ========== 菜单选项卡设置 API ==========
 
-/** 获取菜单选项卡列表*/
+/** 获取菜单选项卡列表 */
 export function fetchGetMenuTabList() {
   return request<MenuTab[]>({
     url: '/system/menuTab/list',
@@ -851,7 +851,7 @@ export function fetchGetMenuTabList() {
   });
 }
 
-/** 获取菜单选项卡详情*/
+/** 获取菜单选项卡详情 */
 export function fetchGetMenuTab(id: string | number) {
   return request<MenuTab>({
     url: '/system/menuTab/detail',
@@ -860,7 +860,7 @@ export function fetchGetMenuTab(id: string | number) {
   });
 }
 
-/** 保存菜单选项卡*/
+/** 保存菜单选项卡 */
 export function fetchSaveMenuTab(data: MenuTab) {
   return request<boolean>({
     url: '/system/menuTab/save',
@@ -869,7 +869,7 @@ export function fetchSaveMenuTab(data: MenuTab) {
   });
 }
 
-/** 删除菜单选项卡*/
+/** 删除菜单选项卡 */
 export function fetchDeleteMenuTab(id: string | number) {
   return request<boolean>({
     url: '/system/menuTab/delete',
@@ -878,7 +878,7 @@ export function fetchDeleteMenuTab(id: string | number) {
   });
 }
 
-/** 菜单选项卡类型*/
+/** 菜单选项卡类型 */
 export interface MenuTab {
   id?: string | number;
   name?: string;
@@ -926,7 +926,7 @@ export function fetchGetBusinessEntranceList() {
 
 /** 保存业务入口 */
 export function fetchSaveBusinessEntrance(data: BusinessEntrance) {
-  const isUpdate = !!data.id;
+  const isUpdate = Boolean(data.id);
   return request<{ code: number }>({
     url: '/system/business/entrance',
     method: isUpdate ? 'put' : 'post',
@@ -1112,7 +1112,7 @@ export function fetchGetColumnList(params?: { pageNo?: number; pageSize?: number
   });
 }
 
-/** 获取目录树*/
+/** 获取目录树 */
 export function fetchGetColumnTree() {
   return request<Record<string, unknown>[]>({
     url: '/system/column/tree',
@@ -1128,7 +1128,7 @@ export function fetchGetMenuTypeList() {
   });
 }
 
-/** 根据菜单类型获取菜单树*/
+/** 根据菜单类型获取菜单树 */
 export function fetchGetMenuTreeByType(type: string) {
   return request<Record<string, unknown>[]>({
     url: '/system/menu/treeByType',
@@ -1678,11 +1678,7 @@ export function fetchGetSystemSetting() {
 }
 
 /** 保存系统宽度设置 */
-export function fetchSaveSystemWidth(data: {
-  systemWidth?: string;
-  systemWidthValue?: number;
-  id?: string | number;
-}) {
+export function fetchSaveSystemWidth(data: { systemWidth?: string; systemWidthValue?: number; id?: string | number }) {
   return request<boolean>({
     url: '/admin/setSystem/updateInfo',
     method: 'post',
@@ -1691,11 +1687,7 @@ export function fetchSaveSystemWidth(data: {
 }
 
 /** 保存系统样式设置 */
-export function fetchSaveSystemStyle(data: {
-  isBold?: string;
-  labelMode?: string;
-  id?: string | number;
-}) {
+export function fetchSaveSystemStyle(data: { isBold?: string; labelMode?: string; id?: string | number }) {
   return request<boolean>({
     url: '/admin/setSystem/updateInfo',
     method: 'post',
@@ -1741,11 +1733,7 @@ export function fetchSaveOnlinePreview(data: {
 }
 
 /** 保存Websocket地址设置 */
-export function fetchSaveWebsocketUrl(data: {
-  websocketUrl?: string;
-  autoSave?: number;
-  id?: string | number;
-}) {
+export function fetchSaveWebsocketUrl(data: { websocketUrl?: string; autoSave?: number; id?: string | number }) {
   return request<boolean>({
     url: '/admin/setSystem/updateInfo',
     method: 'post',
@@ -1887,11 +1875,7 @@ export function getPersion() {
 }
 
 /** 保存个人信息 */
-export function savePersion(data: {
-  topApp?: string;
-  belowApp?: string;
-  id?: string | number;
-}) {
+export function savePersion(data: { topApp?: string; belowApp?: string; id?: string | number }) {
   return request<boolean>({
     url: '/admin/application/savePersion',
     method: 'post',
@@ -2048,33 +2032,33 @@ export function fetchSaveMarketServer(data: { marketServer: string }) {
 }
 
 /** 获取聊天回复日志列表 */
-  export function fetchGetReplyLog(params: {
-    pageNo: number;
+export function fetchGetReplyLog(params: {
+  pageNo: number;
+  pageSize: number;
+  imAutoReplyExpandSettingId?: number | null;
+}) {
+  return request<{
+    list: Array<{
+      userName: string;
+      createTime: string;
+      inputContent: string;
+      content: string;
+      selectedUrl: string;
+    }>;
+    total: number;
+    pageNum: number;
     pageSize: number;
-    imAutoReplyExpandSettingId?: number | null;
-  }) {
-    return request<{
-      list: Array<{
-        userName: string;
-        createTime: string;
-        inputContent: string;
-        content: string;
-        selectedUrl: string;
-      }>;
-      total: number;
-      pageNum: number;
-      pageSize: number;
-    }>({
-      url: '/system/im/helper/reply/log/page',
-      method: 'get',
-      // 后端按 reply/log/page 接收 pageNo/pageSize/settingId，将旧的 imAutoReplyExpandSettingId 映射为 settingId
-      params: {
-        pageNo: params.pageNo,
-        pageSize: params.pageSize,
-        settingId: params.imAutoReplyExpandSettingId
-      }
-    });
-  }
+  }>({
+    url: '/system/im/helper/reply/log/page',
+    method: 'get',
+    // 后端按 reply/log/page 接收 pageNo/pageSize/settingId，将旧的 imAutoReplyExpandSettingId 映射为 settingId
+    params: {
+      pageNo: params.pageNo,
+      pageSize: params.pageSize,
+      settingId: params.imAutoReplyExpandSettingId
+    }
+  });
+}
 
 /** 获取聊天回复列表 */
 export function fetchGetChatReplyList(params?: { pageNo?: number; pageSize?: number }) {
@@ -2199,10 +2183,10 @@ export function getWelcomeList(params?: Record<string, unknown>) {
     }>;
   }>({
     url: '/system/im/helper/welcome/list',
-      method: 'get',
-      params
-    });
-  }
+    method: 'get',
+    params
+  });
+}
 
 /**
  * 配置开场白
@@ -2237,10 +2221,10 @@ export function setWelcome(data: {
     msg?: string;
   }>({
     url: '/system/im/helper/welcome',
-      method: 'post',
-      data
-    });
-  }
+    method: 'post',
+    data
+  });
+}
 
 /**
  * 删除开场白
@@ -2253,10 +2237,10 @@ export function delWelcome(params: string | number) {
     msg?: string;
     message?: string;
   }>({
-    url: '/system/im/helper/welcome/' + params,
-      method: 'delete'
-    });
-  }
+    url: `/system/im/helper/welcome/${params}`,
+    method: 'delete'
+  });
+}
 
 // ========== 聊天回复设置 API (chat-reply-setting.vue) ==========
 // 以下API完全对齐j前端 /admin/im/helper/v2/reply/* 接口
@@ -2296,8 +2280,8 @@ export function fetchGetReplyPage(params: { pageNo: number; pageSize: number }) 
     };
   }>({
     url: '/system/im/helper/reply/page',
-      method: 'get',
-      params
+    method: 'get',
+    params
   });
 }
 
@@ -2331,10 +2315,10 @@ export function fetchGetDefaultReply(params?: Record<string, unknown>) {
     };
   }>({
     url: '/system/im/helper/reply/default',
-      method: 'get',
-      params
-    });
-  }
+    method: 'get',
+    params
+  });
+}
 
 /**
  * 保存聊天回复配置
@@ -2362,10 +2346,10 @@ export function fetchSaveReply(data: {
     msg?: string;
   }>({
     url: '/system/im/helper/reply',
-      method: 'post',
-      data
-    });
-  }
+    method: 'post',
+    data
+  });
+}
 
 /**
  * 保存不匹配回复配置
@@ -2393,10 +2377,10 @@ export function fetchSaveDefaultReply(data: {
     msg?: string;
   }>({
     url: '/system/im/helper/reply/default',
-      method: 'post',
-      data
-    });
-  }
+    method: 'post',
+    data
+  });
+}
 
 /**
  * 删除聊天回复配置
@@ -2408,10 +2392,10 @@ export function fetchDeleteReply(id: string | number) {
     code: number;
     msg?: string;
   }>({
-    url: '/system/im/helper/reply/' + id,
-      method: 'delete'
-    });
-  }
+    url: `/system/im/helper/reply/${id}`,
+    method: 'delete'
+  });
+}
 
 // ============================================================
 // 补齐：通讯录 / 部门/角色/用户/菜单 范围 / 移动端 / IM 助手 / IM helper / 文章 / 文件 URL
@@ -2489,12 +2473,9 @@ function buildScopeApi<T>(base: string) {
   return {
     list: (scopeType: 'default' | 'permission' = 'default') =>
       request<T[]>({ url: `${base}/list`, method: 'get', params: { scopeType } }),
-    get: (id: string | number) =>
-      request<T>({ url: `${base}/${id}`, method: 'get' }),
-    save: (data: T) =>
-      request<{ code: number }>({ url: base, method: 'post', data }),
-    delete: (id: string | number) =>
-      request<{ code: number }>({ url: `${base}/${id}`, method: 'delete' })
+    get: (id: string | number) => request<T>({ url: `${base}/${id}`, method: 'get' }),
+    save: (data: T) => request<{ code: number }>({ url: base, method: 'post', data }),
+    delete: (id: string | number) => request<{ code: number }>({ url: `${base}/${id}`, method: 'delete' })
   };
 }
 
@@ -2646,7 +2627,12 @@ export interface FileInfo {
 export type UploadFileResponse = FileInfo | FileInfo[] | { data?: FileInfo | FileInfo[] };
 
 function isFileInfo(value: unknown): value is FileInfo {
-  return !!value && typeof value === 'object' && 'fileHref' in value && typeof (value as FileInfo).fileHref === 'string';
+  return (
+    Boolean(value) &&
+    typeof value === 'object' &&
+    'fileHref' in value &&
+    typeof (value as FileInfo).fileHref === 'string'
+  );
 }
 
 function normalizeUploadFileInfo(response: UploadFileResponse | null | undefined): FileInfo | null {
@@ -2657,7 +2643,9 @@ function normalizeUploadFileInfo(response: UploadFileResponse | null | undefined
   const payload = Array.isArray(response)
     ? response[0]
     : 'data' in response && response.data
-      ? (Array.isArray(response.data) ? response.data[0] : response.data)
+      ? Array.isArray(response.data)
+        ? response.data[0]
+        : response.data
       : response;
 
   return isFileInfo(payload) ? payload : null;

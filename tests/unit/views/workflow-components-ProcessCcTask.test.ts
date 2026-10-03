@@ -4,11 +4,11 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
   fetchCcList: vi.fn(),
-  fetchAddCc: vi.fn(),
+  fetchAddCc: vi.fn()
 }));
 
 describe('ProcessCcTask - 组件初始化测试', () => {
@@ -20,7 +20,7 @@ describe('ProcessCcTask - 组件初始化测试', () => {
     const ccData = {
       taskId: '',
       instanceId: '',
-      ccUsers: [] as string[],
+      ccUsers: [] as string[]
     };
     expect(ccData.ccUsers).toHaveLength(0);
   });
@@ -29,9 +29,7 @@ describe('ProcessCcTask - 组件初始化测试', () => {
     const { fetchCcList } = await import('@/service/api/workflow');
     (fetchCcList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: [
-        { id: '1', title: '请假申请', sendTime: '2024-01-15' },
-      ],
+      data: [{ id: '1', title: '请假申请', sendTime: '2024-01-15' }]
     });
 
     const result = await fetchCcList();
@@ -57,11 +55,7 @@ describe('ProcessCcTask - 已读状态测试', () => {
   });
 
   it('应正确统计未读数', () => {
-    const items = [
-      { isRead: false },
-      { isRead: true },
-      { isRead: false },
-    ];
+    const items = [{ isRead: false }, { isRead: true }, { isRead: false }];
     const unreadCount = items.filter(i => !i.isRead).length;
     expect(unreadCount).toBe(2);
   });

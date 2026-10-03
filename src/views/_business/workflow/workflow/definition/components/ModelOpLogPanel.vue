@@ -3,15 +3,12 @@
  * 流程模型操作日志面板
  * 可搜索、可导出
  */
-import { ref, reactive, onMounted } from 'vue';
-import { NDataTable, NCard, NButton, NInput, NSelect, NSpace, NDatePicker, NTag, useMessage } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
+import { onMounted, reactive, ref } from 'vue';
 import { h } from 'vue';
-import Icon from '@/components/common/Icon.vue';
+import { NButton, NCard, NDataTable, NDatePicker, NInput, NSelect, NSpace, NTag, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
 import { request } from '@/service/request';
+import Icon from '@/components/common/Icon.vue';
 
 interface ModelOpLogRecord {
   id: number;
@@ -101,7 +98,7 @@ const columns: DataTableColumns<ModelOpLogRecord> = [
     title: '操作类型',
     key: 'operationLabel',
     width: 100,
-    render: (row) => {
+    render: row => {
       const colorMap: Record<string, 'success' | 'warning' | 'error' | 'info' | 'default'> = {
         删除: 'warning',
         恢复: 'success',
@@ -188,7 +185,7 @@ async function handleExport() {
     if (searchParams.startTime) params.startTime = searchParams.startTime;
     if (searchParams.endTime) params.endTime = searchParams.endTime;
 
-    const res = await fetch('/flow/model/op-log/export?' + new URLSearchParams(params).toString(), {
+    const res = await fetch(`/flow/model/op-log/export?${new URLSearchParams(params).toString()}`, {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${localStorage.getItem('token') || ''}`
@@ -219,7 +216,7 @@ onMounted(() => {
   <div class="h-full flex flex-col gap-3">
     <!-- 搜索栏 -->
     <NCard :bordered="false" size="small">
-      <div class="flex flex-wrap gap-3 items-end">
+      <div class="flex flex-wrap items-end gap-3">
         <NInput
           v-model:value="searchParams.keyword"
           placeholder="模型名称/Key/操作人"
@@ -246,7 +243,7 @@ onMounted(() => {
           style="width: 180px"
           value-format="yyyy-MM-dd HH:mm:ss"
         />
-        <span style="color: #999; line-height: 34px;">至</span>
+        <span style="color: #999; line-height: 34px">至</span>
         <NDatePicker
           v-model:formatted-value="searchParams.endTime"
           type="datetime"

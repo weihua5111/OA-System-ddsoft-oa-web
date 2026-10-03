@@ -15,9 +15,34 @@
  */
 import { defineOptions } from 'vue';
 import { ref, watch } from 'vue';
-import { NModal, NCard, NInput, NInputNumber, NButton, NSpace, NSelect, NGrid, NGi, NFormItem, useMessage } from 'naive-ui';
-
+import {
+  NButton,
+  NCard,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSelect,
+  NSpace,
+  useMessage
+} from 'naive-ui';
 import Icon from '@/components/common/Icon.vue';
+
+const props = withDefaults(defineProps<Props>(), {
+  visible: false,
+  title: '表达式编辑器',
+  expression: '',
+  steps: () => [],
+  stepSets: () => []
+});
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'confirm', expression: string): void;
+  (e: 'cancel'): void;
+}>();
 
 defineOptions({ name: 'ExpressionEditorModal' });
 
@@ -33,20 +58,6 @@ interface Props {
   /** 步骤配置列表 */
   stepSets?: Array<any>;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  visible: false,
-  title: '表达式编辑器',
-  expression: '',
-  steps: () => [],
-  stepSets: () => []
-});
-
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  (e: 'confirm', expression: string): void;
-  (e: 'cancel'): void;
-}>();
 
 const message = useMessage();
 
@@ -98,9 +109,7 @@ const flowVariables = [
 ];
 
 /** 步骤变量 */
-const stepVariables = [
-  { label: '步骤名称', value: '{FTN}', example: '部门审批' }
-];
+const stepVariables = [{ label: '步骤名称', value: '{FTN}', example: '部门审批' }];
 
 // ==================== 方法 ====================
 
@@ -138,18 +147,24 @@ function handleCancel() {
 }
 
 /** 监听visible变化，同步expression到本地状态 */
-watch(() => props.visible, (val) => {
-  if (val) {
-    expressionText.value = props.expression || '';
-    autoBeginNumber.value = 1;
-    autoNumberLength.value = 0;
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      expressionText.value = props.expression || '';
+      autoBeginNumber.value = 1;
+      autoNumberLength.value = 0;
+    }
   }
-});
+);
 
 /** 监听expression变化，同步到本地状态 */
-watch(() => props.expression, (val) => {
-  expressionText.value = val || '';
-});
+watch(
+  () => props.expression,
+  val => {
+    expressionText.value = val || '';
+  }
+);
 </script>
 
 <template>
@@ -181,22 +196,12 @@ watch(() => props.expression, (val) => {
         <NGrid :cols="2" :x-gap="16">
           <NGi>
             <NFormItem label="编号计数器起始值">
-              <NInputNumber
-                v-model:value="autoBeginNumber"
-                :min="1"
-                :max="9999"
-                placeholder="起始值"
-              />
+              <NInputNumber v-model:value="autoBeginNumber" :min="1" :max="9999" placeholder="起始值" />
             </NFormItem>
           </NGi>
           <NGi>
             <NFormItem label="编号显示长度">
-              <NInputNumber
-                v-model:value="autoNumberLength"
-                :min="0"
-                :max="10"
-                placeholder="0表示按实际位数"
-              />
+              <NInputNumber v-model:value="autoNumberLength" :min="0" :max="10" placeholder="0表示按实际位数" />
             </NFormItem>
           </NGi>
         </NGrid>
@@ -209,12 +214,7 @@ watch(() => props.expression, (val) => {
       <!-- 时间变量 -->
       <NCard title="时间变量" size="small" class="mb-4">
         <NSpace>
-          <NButton
-            v-for="item in timeVariables"
-            :key="item.value"
-            size="small"
-            @click="insertVariable(item.value)"
-          >
+          <NButton v-for="item in timeVariables" :key="item.value" size="small" @click="insertVariable(item.value)">
             <template #icon>
               <Icon icon="material-symbols:schedule" aria-hidden="true" />
             </template>
@@ -232,12 +232,7 @@ watch(() => props.expression, (val) => {
       <!-- 用户变量 -->
       <NCard title="用户变量" size="small" class="mb-4">
         <NSpace>
-          <NButton
-            v-for="item in userVariables"
-            :key="item.value"
-            size="small"
-            @click="insertVariable(item.value)"
-          >
+          <NButton v-for="item in userVariables" :key="item.value" size="small" @click="insertVariable(item.value)">
             <template #icon>
               <Icon icon="material-symbols:person" aria-hidden="true" />
             </template>
@@ -255,12 +250,7 @@ watch(() => props.expression, (val) => {
       <!-- 部门变量 -->
       <NCard title="部门变量" size="small" class="mb-4">
         <NSpace>
-          <NButton
-            v-for="item in deptVariables"
-            :key="item.value"
-            size="small"
-            @click="insertVariable(item.value)"
-          >
+          <NButton v-for="item in deptVariables" :key="item.value" size="small" @click="insertVariable(item.value)">
             <template #icon>
               <Icon icon="material-symbols:account-tree" aria-hidden="true" />
             </template>
@@ -278,12 +268,7 @@ watch(() => props.expression, (val) => {
       <!-- 业务变量 -->
       <NCard title="业务变量" size="small" class="mb-4">
         <NSpace>
-          <NButton
-            v-for="item in businessVariables"
-            :key="item.value"
-            size="small"
-            @click="insertVariable(item.value)"
-          >
+          <NButton v-for="item in businessVariables" :key="item.value" size="small" @click="insertVariable(item.value)">
             <template #icon>
               <Icon icon="material-symbols:description" aria-hidden="true" />
             </template>
@@ -301,12 +286,7 @@ watch(() => props.expression, (val) => {
       <!-- 流水变量 -->
       <NCard title="流水变量" size="small" class="mb-4">
         <NSpace>
-          <NButton
-            v-for="item in flowVariables"
-            :key="item.value"
-            size="small"
-            @click="insertVariable(item.value)"
-          >
+          <NButton v-for="item in flowVariables" :key="item.value" size="small" @click="insertVariable(item.value)">
             <template #icon>
               <Icon icon="material-symbols:numbers" aria-hidden="true" />
             </template>
@@ -324,12 +304,7 @@ watch(() => props.expression, (val) => {
       <!-- 步骤变量 -->
       <NCard title="步骤变量" size="small" class="mb-4">
         <NSpace>
-          <NButton
-            v-for="item in stepVariables"
-            :key="item.value"
-            size="small"
-            @click="insertVariable(item.value)"
-          >
+          <NButton v-for="item in stepVariables" :key="item.value" size="small" @click="insertVariable(item.value)">
             <template #icon>
               <Icon icon="material-symbols:step" aria-hidden="true" />
             </template>

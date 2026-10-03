@@ -2,14 +2,13 @@
 /**
  * 快捷应用视图
  * j前端参考: quickApplications.vue
- * 
+ *
  * 功能说明：
  * 1. 快捷应用图标列表
  * 2. 常用功能快速入口
  */
 import { ref } from 'vue';
-import { NCard, NGrid, NGi, NButton, NIcon, useMessage } from 'naive-ui';
-
+import { NButton, NCard, NGi, NGrid, NIcon, useMessage } from 'naive-ui';
 
 const message = useMessage();
 
@@ -40,14 +39,18 @@ function handleClick(app: QuickApp) {
 
 <template>
   <div class="quick-applications-view">
-    <NCard title="快捷应用" :bordered="false" style="border-radius: 8px;">
+    <NCard title="快捷应用" :bordered="false" style="border-radius: 8px">
       <NGrid :cols="4" :x-gap="16" :y-gap="16">
         <NGi v-for="app in quickApps" :key="app.id">
-          <div 
-            class="quick-app-item" 
+          <div
+            class="quick-app-item"
             :style="{ '--app-color': app.color }"
+            role="button"
+            tabindex="0"
             @click="handleClick(app)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="app-icon">
               <NIcon :component="app.icon" :size="28" aria-hidden="true" />
             </div>
@@ -73,7 +76,13 @@ function handleClick(app: QuickApp) {
   background: var(--hover-bg-color);
   border-radius: 12px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .quick-app-item:hover {

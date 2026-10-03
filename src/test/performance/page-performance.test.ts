@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 页面性能测试 - Page Performance Tests
  *
  * 测试主要页面的加载性能：
@@ -10,15 +10,11 @@
  * @module performance/page-performance.test
  */
 
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
+import { defineComponent, h, nextTick } from 'vue';
 import { mount } from '@vue/test-utils';
 import { createRouter, createWebHistory } from 'vue-router';
-import { h, nextTick, defineComponent } from 'vue';
-import type {
-  PerformanceMonitor,
-  PagePerformanceResult,
-  PerformanceThreshold,
-} from './types';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { PagePerformanceResult, PerformanceMonitor, PerformanceThreshold } from './types';
 
 // ============= 测试配置 =============
 
@@ -28,7 +24,7 @@ const PAGE_THRESHOLDS: PerformanceThreshold = {
   apiResponseTime: 1000,
   renderTime: 16.67,
   fps: 30,
-  memoryUsage: 524288000,
+  memoryUsage: 524288000
 };
 
 /** 测试页面配置 */
@@ -48,10 +44,10 @@ const TEST_PAGES: PageTestConfig[] = [
       name: 'HomePage',
       setup() {
         return () => h('div', { class: 'home-page' }, 'Home Page');
-      },
+      }
     }),
     maxLoadTime: 2000,
-    criticalElements: ['.home-page'],
+    criticalElements: ['.home-page']
   },
   {
     name: '工作流页面',
@@ -60,10 +56,10 @@ const TEST_PAGES: PageTestConfig[] = [
       name: 'WorkflowPage',
       setup() {
         return () => h('div', { class: 'workflow-page' }, 'Workflow Page');
-      },
+      }
     }),
     maxLoadTime: 3000,
-    criticalElements: ['.workflow-page'],
+    criticalElements: ['.workflow-page']
   },
   {
     name: '合同页面',
@@ -72,10 +68,10 @@ const TEST_PAGES: PageTestConfig[] = [
       name: 'ContractPage',
       setup() {
         return () => h('div', { class: 'contract-page' }, 'Contract Page');
-      },
+      }
     }),
     maxLoadTime: 3000,
-    criticalElements: ['.contract-page'],
+    criticalElements: ['.contract-page']
   },
   {
     name: 'BI 页面',
@@ -84,11 +80,11 @@ const TEST_PAGES: PageTestConfig[] = [
       name: 'BiPage',
       setup() {
         return () => h('div', { class: 'bi-page' }, 'BI Page');
-      },
+      }
     }),
     maxLoadTime: 4000,
-    criticalElements: ['.bi-page'],
-  },
+    criticalElements: ['.bi-page']
+  }
 ];
 
 // ============= 模拟性能数据收集 =============
@@ -111,16 +107,16 @@ function simulatePageLoadPerformance(config: PageTestConfig): PagePerformanceRes
     url: config.path,
     loadTime: loadComplete,
     ttfb: 50 + Math.random() * 150,
-    domContentLoaded: domContentLoaded,
+    domContentLoaded,
     domComplete: loadComplete * 0.8,
-    loadComplete: loadComplete,
+    loadComplete,
     firstPaint: 200 + Math.random() * 300,
     firstContentfulPaint: 300 + Math.random() * 400,
     largestContentfulPaint: 500 + Math.random() * 1000,
     cumulativeLayoutShift: Math.random() * 0.1,
     firstInputDelay: Math.random() * 50,
     passed: true,
-    warnings,
+    warnings
   };
 
   // 检查阈值
@@ -173,7 +169,7 @@ function simulateComponentRenderPerformance(
   return {
     avgRenderTime: renderTimes.reduce((a, b) => a + b, 0) / renderTimes.length,
     minRenderTime: Math.min(...renderTimes),
-    maxRenderTime: Math.max(...renderTimes),
+    maxRenderTime: Math.max(...renderTimes)
   };
 }
 
@@ -194,7 +190,7 @@ describe('页面性能测试', () => {
     console.log('页面性能测试结果汇总');
     console.log('========================================\n');
 
-    allResults.forEach((result) => {
+    allResults.forEach(result => {
       console.log(`\n${result.pageName} (${result.url}):`);
       console.log(`  加载时间: ${result.loadTime.toFixed(2)}ms`);
       if (result.ttfb) console.log(`  TTFB: ${result.ttfb.toFixed(2)}ms`);
@@ -206,7 +202,7 @@ describe('页面性能测试', () => {
       }
       if (result.warnings.length > 0) {
         console.log(`  警告:`);
-        result.warnings.forEach((w) => console.log(`    - ${w}`));
+        result.warnings.forEach(w => console.log(`    - ${w}`));
       }
       console.log(`  状态: ${result.passed ? '\u2714 通过' : '\u2718 失败'}`);
     });
@@ -215,7 +211,7 @@ describe('页面性能测试', () => {
   // 首页性能测试
   describe('首页', () => {
     it('首页加载时间应在阈值内', () => {
-      const homeConfig = TEST_PAGES.find((p) => p.name === '首页')!;
+      const homeConfig = TEST_PAGES.find(p => p.name === '首页')!;
       const result = simulatePageLoadPerformance(homeConfig);
       allResults.push(result);
 
@@ -235,7 +231,7 @@ describe('页面性能测试', () => {
   // 工作流页面性能测试
   describe('工作流页面', () => {
     it('工作流页面加载时间应在阈值内', () => {
-      const workflowConfig = TEST_PAGES.find((p) => p.name === '工作流页面')!;
+      const workflowConfig = TEST_PAGES.find(p => p.name === '工作流页面')!;
       const result = simulatePageLoadPerformance(workflowConfig);
       allResults.push(result);
 
@@ -254,7 +250,7 @@ describe('页面性能测试', () => {
   // 合同页面性能测试
   describe('合同页面', () => {
     it('合同页面加载时间应在阈值内', () => {
-      const contractConfig = TEST_PAGES.find((p) => p.name === '合同页面')!;
+      const contractConfig = TEST_PAGES.find(p => p.name === '合同页面')!;
       const result = simulatePageLoadPerformance(contractConfig);
       allResults.push(result);
 
@@ -273,7 +269,7 @@ describe('页面性能测试', () => {
   // BI 页面性能测试
   describe('BI 页面', () => {
     it('BI 页面加载时间应在阈值内', () => {
-      const biConfig = TEST_PAGES.find((p) => p.name === 'BI 页面')!;
+      const biConfig = TEST_PAGES.find(p => p.name === 'BI 页面')!;
       const result = simulatePageLoadPerformance(biConfig);
       allResults.push(result);
 
@@ -294,10 +290,10 @@ describe('页面性能测试', () => {
   // 综合性能测试
   describe('综合性能测试', () => {
     it('所有页面加载时间应在总体阈值内', () => {
-      const results = TEST_PAGES.map((config) => simulatePageLoadPerformance(config));
+      const results = TEST_PAGES.map(config => simulatePageLoadPerformance(config));
 
       const avgLoadTime = results.reduce((sum, r) => sum + r.loadTime, 0) / results.length;
-      const maxLoadTime = Math.max(...results.map((r) => r.loadTime));
+      const maxLoadTime = Math.max(...results.map(r => r.loadTime));
 
       console.log(`\n综合性能统计:`);
       console.log(`  平均加载时间: ${avgLoadTime.toFixed(2)}ms`);
@@ -325,16 +321,16 @@ describe('页面性能测试', () => {
 
 describe('性能回归测试', () => {
   const baselineResults: Record<string, number> = {
-    '首页': 1200,
-    '工作流页面': 1800,
-    '合同页面': 1500,
-    'BI页面': 2500,
+    首页: 1200,
+    工作流页面: 1800,
+    合同页面: 1500,
+    BI页面: 2500
   };
 
   it('各页面性能不应显著下降 (与基准相比)', () => {
     const regressionThreshold = 1.2; // 允许 20% 的性能下降
 
-    TEST_PAGES.forEach((config) => {
+    TEST_PAGES.forEach(config => {
       const result = simulatePageLoadPerformance(config);
       const baseline = baselineResults[config.name] || 1500;
       const ratio = result.loadTime / baseline;

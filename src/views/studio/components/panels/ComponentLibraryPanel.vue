@@ -9,8 +9,6 @@ import { componentThumbnailDataUrl, findMainNode } from '../../core/component/th
 import { useDocumentStore, useSelectionStore, useViewportStore } from '../../stores';
 import type { ComponentDef } from '../../types/component';
 
-defineOptions({ name: 'StudioComponentLibraryPanel' });
-
 const props = withDefaults(
   defineProps<{
     /** 外部搜索词（资产面板传入时隐藏本地搜索框） */
@@ -22,6 +20,8 @@ const props = withDefaults(
   }>(),
   { keyword: undefined, hideSearch: false, searchOpen: true }
 );
+
+defineOptions({ name: 'StudioComponentLibraryPanel' });
 
 const document = useDocumentStore();
 const selection = useSelectionStore();
@@ -149,91 +149,87 @@ function cancelRename() {
 
 <template>
   <div class="studio-lib-panel">
-  <p v-if="document.componentNotice" class="studio-panel__hint" role="status">{{ document.componentNotice }}</p>
-  <label v-if="!hideSearch && searchOpen" class="studio-search">
-    <span class="studio-search__icon i-lucide-search" />
-    <input
-      v-model="localKeyword"
-      class="studio-search__input"
-      type="search"
-      placeholder="搜索组件"
-      data-component-lib-search
-    />
-  </label>
+    <p v-if="document.componentNotice" class="studio-panel__hint" role="status">{{ document.componentNotice }}</p>
+    <label v-if="!hideSearch && searchOpen" class="studio-search">
+      <span class="studio-search__icon i-lucide-search" />
+      <input
+        v-model="localKeyword"
+        class="studio-search__input"
+        type="search"
+        placeholder="搜索组件"
+        data-component-lib-search
+      />
+    </label>
 
-  <p v-if="groups.empty" class="studio-panel__empty">还没有组件。选中对象后用 Ctrl+Alt+K 创建。</p>
-  <p v-else-if="groups.noMatch" class="studio-panel__empty">没有匹配的组件</p>
-  <template v-else>
-    <section v-for="group in groups.grouped" :key="group.id" class="studio-lib">
-      <h4 class="studio-group__title">{{ group.name }}</h4>
-      <p v-if="group.axes.length" class="studio-panel__hint">{{ group.axes.join(' · ') }}</p>
-      <div class="studio-lib__grid">
-        <div v-for="def in group.members" :key="def.id" class="studio-lib__card">
-          <button type="button" class="studio-lib__thumb" :title="def.name" @click="focusMain(def)">
-            <img :src="thumbOf(def)" alt="" width="48" height="48" draggable="false" />
-          </button>
-          <input
-            v-if="editingDefId === def.id"
-            ref="renameInputRef"
-            v-model="editingName"
-            class="studio-input studio-lib__rename"
-            type="text"
-            aria-label="重命名组件"
-            @keydown.enter.prevent="commitRename"
-            @keydown.escape.prevent="cancelRename"
-            @blur="commitRename"
-          />
-          <button
-            v-else
-            type="button"
-            class="studio-lib__name"
-            :title="`${def.name}（双击重命名）`"
-            @click="focusMain(def)"
-            @dblclick="beginRename(def, $event)"
-          >
-            {{ def.name }}
-          </button>
-          <button type="button" class="studio-chip" title="在当前页创建实例" @click="onInstance(def)">
-            实例
-          </button>
+    <p v-if="groups.empty" class="studio-panel__empty">还没有组件。选中对象后用 Ctrl+Alt+K 创建。</p>
+    <p v-else-if="groups.noMatch" class="studio-panel__empty">没有匹配的组件</p>
+    <template v-else>
+      <section v-for="group in groups.grouped" :key="group.id" class="studio-lib">
+        <h4 class="studio-group__title">{{ group.name }}</h4>
+        <p v-if="group.axes.length" class="studio-panel__hint">{{ group.axes.join(' · ') }}</p>
+        <div class="studio-lib__grid">
+          <div v-for="def in group.members" :key="def.id" class="studio-lib__card">
+            <button type="button" class="studio-lib__thumb" :title="def.name" @click="focusMain(def)">
+              <img :src="thumbOf(def)" alt="" width="48" height="48" draggable="false" />
+            </button>
+            <input
+              v-if="editingDefId === def.id"
+              ref="renameInputRef"
+              v-model="editingName"
+              class="studio-input studio-lib__rename"
+              type="text"
+              aria-label="重命名组件"
+              @keydown.enter.prevent="commitRename"
+              @keydown.escape.prevent="cancelRename"
+              @blur="commitRename"
+            />
+            <button
+              v-else
+              type="button"
+              class="studio-lib__name"
+              :title="`${def.name}（双击重命名）`"
+              @click="focusMain(def)"
+              @dblclick="beginRename(def, $event)"
+            >
+              {{ def.name }}
+            </button>
+            <button type="button" class="studio-chip" title="在当前页创建实例" @click="onInstance(def)">实例</button>
+          </div>
         </div>
-      </div>
-    </section>
-    <section v-if="groups.loose.length" class="studio-lib">
-      <h4 class="studio-group__title">组件</h4>
-      <div class="studio-lib__grid">
-        <div v-for="def in groups.loose" :key="def.id" class="studio-lib__card">
-          <button type="button" class="studio-lib__thumb" :title="def.name" @click="focusMain(def)">
-            <img :src="thumbOf(def)" alt="" width="48" height="48" draggable="false" />
-          </button>
-          <input
-            v-if="editingDefId === def.id"
-            ref="renameInputRef"
-            v-model="editingName"
-            class="studio-input studio-lib__rename"
-            type="text"
-            aria-label="重命名组件"
-            @keydown.enter.prevent="commitRename"
-            @keydown.escape.prevent="cancelRename"
-            @blur="commitRename"
-          />
-          <button
-            v-else
-            type="button"
-            class="studio-lib__name"
-            :title="`${def.name}（双击重命名）`"
-            @click="focusMain(def)"
-            @dblclick="beginRename(def, $event)"
-          >
-            {{ def.name }}
-          </button>
-          <button type="button" class="studio-chip" title="在当前页创建实例" @click="onInstance(def)">
-            实例
-          </button>
+      </section>
+      <section v-if="groups.loose.length" class="studio-lib">
+        <h4 class="studio-group__title">组件</h4>
+        <div class="studio-lib__grid">
+          <div v-for="def in groups.loose" :key="def.id" class="studio-lib__card">
+            <button type="button" class="studio-lib__thumb" :title="def.name" @click="focusMain(def)">
+              <img :src="thumbOf(def)" alt="" width="48" height="48" draggable="false" />
+            </button>
+            <input
+              v-if="editingDefId === def.id"
+              ref="renameInputRef"
+              v-model="editingName"
+              class="studio-input studio-lib__rename"
+              type="text"
+              aria-label="重命名组件"
+              @keydown.enter.prevent="commitRename"
+              @keydown.escape.prevent="cancelRename"
+              @blur="commitRename"
+            />
+            <button
+              v-else
+              type="button"
+              class="studio-lib__name"
+              :title="`${def.name}（双击重命名）`"
+              @click="focusMain(def)"
+              @dblclick="beginRename(def, $event)"
+            >
+              {{ def.name }}
+            </button>
+            <button type="button" class="studio-chip" title="在当前页创建实例" @click="onInstance(def)">实例</button>
+          </div>
         </div>
-      </div>
-    </section>
-  </template>
+      </section>
+    </template>
   </div>
 </template>
 

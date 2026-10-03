@@ -2,8 +2,8 @@
  * TableRowCheckAlert - 表格行选择提示组件测试
  * @author chenweihua
  */
-import { describe, it, expect } from 'vitest';
 import { mount } from '@vue/test-utils';
+import { describe, expect, it } from 'vitest';
 import TableRowCheckAlert from '@/components/advanced/table-row-check-alert.vue';
 
 describe('TableRowCheckAlert - 组件挂载', () => {

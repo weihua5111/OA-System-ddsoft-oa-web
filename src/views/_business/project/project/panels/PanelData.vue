@@ -2,15 +2,24 @@
 /**
  * 面板数据组件
  * j前端参考: PanelData.vue
- * 
+ *
  * 功能说明：
  * 1. 面板数据展示组件
  * 2. 支持标题、数值、趋势展示
  */
-import { ref, onMounted } from 'vue';
-import { NCard, NButton, NIcon, NTag, NProgress, NEmpty, useMessage } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NButton, NCard, NEmpty, NIcon, NProgress, NTag, useMessage } from 'naive-ui';
 import PanelContainer from '../components/PanelContainer.vue';
+
+const props = withDefaults(defineProps<Props>(), {
+  dataItems: () => [],
+  title: '数据统计'
+});
+
+const emit = defineEmits<{
+  (e: 'itemClick', item: DataItem): void;
+  (e: 'refresh'): void;
+}>();
 
 const message = useMessage();
 
@@ -30,16 +39,6 @@ interface Props {
   dataItems?: DataItem[];
   title?: string;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  dataItems: () => [],
-  title: '数据统计'
-});
-
-const emit = defineEmits<{
-  (e: 'itemClick', item: DataItem): void;
-  (e: 'refresh'): void;
-}>();
 
 /**
  * 获取趋势图标
@@ -80,7 +79,7 @@ onMounted(() => {
 
 <template>
   <div class="panel-data">
-    <NCard :bordered="false" :body-style="{ padding: '16px' }" style="border-radius: 8px;">
+    <NCard :bordered="false" :body-style="{ padding: '16px' }" style="border-radius: 8px">
       <template #header>
         <div class="panel-header">
           <span class="panel-title">{{ title }}</span>
@@ -88,27 +87,33 @@ onMounted(() => {
       </template>
 
       <div class="data-grid">
-        <div 
-          v-for="(item, index) in dataItems" 
+        <div
+          v-for="(item, index) in dataItems"
           :key="index"
           class="data-item"
           :style="{ borderLeftColor: item.color || '#0088fe' }"
+          role="button"
+          tabindex="0"
           @click="handleItemClick(item)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="data-title">{{ item.title }}</div>
           <div class="data-value">
             <span class="value-number">{{ item.value }}</span>
             <span v-if="item.unit" class="value-unit">{{ item.unit }}</span>
           </div>
           <div v-if="item.trend && item.trendValue" class="data-trend">
-            <NIcon 
-              v-if="getTrendIcon(item.trend)" 
-              :component="getTrendIcon(item.trend)!" 
+            <NIcon
+              v-if="getTrendIcon(item.trend)"
+              :component="getTrendIcon(item.trend)!"
               :size="14"
-              :style="{ color: getTrendColor(item.trend) }" aria-hidden="true"
+              :style="{ color: getTrendColor(item.trend) }"
+              aria-hidden="true"
             />
             <span :style="{ color: getTrendColor(item.trend) }">
-              {{ item.trend === 'up' ? '+' : '' }}{{ item.trendValue }}{{ item.trend === 'up' || item.trend === 'down' ? '%' : '' }}
+              {{ item.trend === 'up' ? '+' : '' }}{{ item.trendValue
+              }}{{ item.trend === 'up' || item.trend === 'down' ? '%' : '' }}
             </span>
           </div>
         </div>
@@ -146,7 +151,13 @@ onMounted(() => {
   border-radius: 8px;
   border-left: 3px solid;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .data-item:hover {

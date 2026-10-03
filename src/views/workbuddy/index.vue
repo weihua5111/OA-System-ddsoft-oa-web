@@ -12,14 +12,14 @@
  */
 import './workbuddy.scss';
 
+import { ref } from 'vue';
+import { addCollection } from '@iconify/vue';
+import ionIcons from '@iconify-json/ion/icons.json';
 import MainArea from './components/MainArea.vue';
 import Sidebar from './components/Sidebar.vue';
 import { provideSessionStore } from './use-session-store';
-import { addCollection } from '@iconify/vue';
 // 直接加载本地 @iconify-json/ion 离线图标数据（解决开发环境 /iconify-api 代理未配置或断网时 SVG 为空）
 // 注：@iconify-json/* 包默认导出的 JSON 字段结构符合 Iconify addCollection() 参数（prefix/icons/width/height）
-import ionIcons from '@iconify-json/ion/icons.json';
-import { ref } from 'vue';
 
 // 注册 ion 集合到 @iconify/vue 运行时（一次注册，全页面组件可用）
 addCollection(ionIcons as never);

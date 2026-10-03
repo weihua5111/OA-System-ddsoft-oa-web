@@ -2,7 +2,7 @@
  * useRouter Hook 测试
  * 测试路由导航功能
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock 依赖
 const mockPush = vi.fn();
@@ -132,9 +132,7 @@ describe('useRouterPush', () => {
         {
           name: 'dashboard',
           meta: {
-            query: [
-              { key: 'tab', value: 'overview' }
-            ]
+            query: [{ key: 'tab', value: 'overview' }]
           }
         }
       ]);

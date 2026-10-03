@@ -1,16 +1,8 @@
-﻿/**
- * FA菜单组件
- * 用于FA（快捷应用）菜单展示
- * 参考前端 /menuAdmin/components/FaMenu.vue 实现
- */
+/** * FA菜单组件 * 用于FA（快捷应用）菜单展示 * 参考前端 /menuAdmin/components/FaMenu.vue 实现 */
 <script setup lang="ts">
 import { computed } from 'vue';
 // 20260830-陈伟华-智能图标组件，支持三种图标类型统一渲染
 import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
-
-defineOptions({
-  name: 'FaMenu'
-});
 
 const props = defineProps<{
   /** FA菜单数据 */
@@ -24,13 +16,17 @@ const emit = defineEmits<{
   (e: 'add'): void;
 }>();
 
+defineOptions({
+  name: 'FaMenu'
+});
+
 /**
  * 获取图标URL
  */
 function getIconUrl(iconPath: string): string {
   if (!iconPath) return '';
   if (iconPath.startsWith('http')) return iconPath;
-  let normalizedPath = iconPath.startsWith('/') ? iconPath : `/${iconPath}`;
+  const normalizedPath = iconPath.startsWith('/') ? iconPath : `/${iconPath}`;
   if (normalizedPath.startsWith('/api/upload/')) {
     return normalizedPath.replace('/api', '');
   }
@@ -55,23 +51,30 @@ function handleClick(item: any) {
         v-for="item in data"
         :key="item.id"
         class="fa-menu-item"
+        role="button"
+        tabindex="0"
         @click="handleClick(item)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         <div class="fa-menu-icon">
-          <SmartIcon
-            :icon="item.icon || item.structureValue"
-            :size="48"
-            :fallback="item.name?.charAt(0) || '?'"
-          />
+          <SmartIcon :icon="item.icon || item.structureValue" :size="48" :fallback="item.name?.charAt(0) || '?'" />
         </div>
         <div class="fa-menu-label">{{ item.name }}</div>
         <div v-if="showBadge && item.badge" class="fa-menu-badge">
           {{ item.badge }}
         </div>
       </div>
-      
+
       <!-- 添加按钮 -->
-      <div class="fa-menu-item fa-menu-add" @click="emit('add')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+      <div
+        class="fa-menu-item fa-menu-add"
+        role="button"
+        tabindex="0"
+        @click="emit('add')"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         <div class="fa-menu-icon">
           <span class="i-ant-design-plus-outlined" />
         </div>
@@ -101,7 +104,13 @@ function handleClick(item: any) {
   padding: 12px 8px;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .fa-menu-item:hover {

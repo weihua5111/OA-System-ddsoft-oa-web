@@ -2,24 +2,40 @@
  * Community Ebook Index 社区电子书列表页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/community', () => ({
   fetchEbookList: vi.fn(),
   fetchEbookMyShelf: vi.fn(),
-  fetchEbookDetail: vi.fn(),
+  fetchEbookDetail: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/community/ebook', name: 'communityebook', component: { template: '<div>Ebook</div>' } },
+  { path: '/community/ebook', name: 'communityebook', component: { template: '<div>Ebook</div>' } }
 ];
 
 const mockEbookList = {
   list: [
-    { id: '1', ebookName: 'Vue3实战', author: '作者1', coverImage: 'cover1.jpg', chapterCount: 20, readCount: 1000, createTime: '2024-01-01' },
-    { id: '2', ebookName: 'TypeScript入门', author: '作者2', coverImage: 'cover2.jpg', chapterCount: 15, readCount: 500, createTime: '2024-01-02' },
+    {
+      id: '1',
+      ebookName: 'Vue3实战',
+      author: '作者1',
+      coverImage: 'cover1.jpg',
+      chapterCount: 20,
+      readCount: 1000,
+      createTime: '2024-01-01'
+    },
+    {
+      id: '2',
+      ebookName: 'TypeScript入门',
+      author: '作者2',
+      coverImage: 'cover2.jpg',
+      chapterCount: 15,
+      readCount: 500,
+      createTime: '2024-01-02'
+    }
   ],
   total: 2
 };
@@ -149,7 +165,7 @@ describe('Community Ebook - 数据显示测试', () => {
 
   it('应正确处理无封面图片', () => {
     const ebook = { ebookName: '测试书', coverImage: '' };
-    const hasCover = !!ebook.coverImage;
+    const hasCover = Boolean(ebook.coverImage);
     expect(hasCover).toBe(false);
   });
 

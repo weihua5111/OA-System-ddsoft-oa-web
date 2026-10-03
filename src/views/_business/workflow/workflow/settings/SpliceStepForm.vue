@@ -1,123 +1,74 @@
-<template>
-  <n-modal
-    v-model:show="visible"
-    preset="card"
-    title="表单拼接"
-    :style="{ width: '740px' }"
-    :mask-closable="false"
-    @update:show="handleClose"
-  >
-    <n-spin :show="confirmLoading">
-      <n-form label-placement="left" label-width="100">
-        <n-form-item label="选择拼接表单">
-          <n-space align="center">
-            <n-select
-              v-model:value="selectedSteps"
-              placeholder="选择步骤"
-              style="width: 120px"
-              :options="stepOptions"
-              multiple
-              @update:value="handleStepChange"
-              clearable
-            />
-            <n-select
-              v-model:value="selectedForm"
-              placeholder="选择表单"
-              style="width: 160px; margin-left: 5px"
-              :options="formOptions"
-              clearable
-            />
-            <n-button type="primary" text @click="handleAddSpliceStep" style="margin-left: 5px">
-              添加
-            </n-button>
-          </n-space>
-        </n-form-item>
-      </n-form>
-
-      <!-- 拼接步骤表格 -->
-      <n-data-table
-        :columns="columns"
-        :data="spliceStepList"
-        :pagination="false"
-        :row-key="rowKey"
-        :expanded-row-keys="expandedRowKeys"
-        @update:expanded-row-keys="handleExpandChange"
-        :expandable="expandable"
-      >
-        <template #empty>
-          <n-text depth="3">暂无数据，请先选择步骤和表单进行添加</n-text>
-        </template>
-      </n-data-table>
-    </n-spin>
-
-    <template #footer>
-      <n-space justify="end">
-        <n-button @click="handleCancel">取消</n-button>
-        <n-button type="primary" @click="handleSubmit">确定</n-button>
-      </n-space>
-    </template>
-  </n-modal>
-  <splice-form-fields
-    ref="formFieldsRef"
-    @update="handleFormFieldsUpdate"
-  />
-</template>
-
 <script setup lang="ts">
-import { ref, computed, h } from 'vue'
-import { NModal, NCard, NSpin, NForm, NFormItem, NSelect, NButton, NSpace, NText, NDataTable, NCheckbox, useMessage } from 'naive-ui';
+import { computed, h, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NCheckbox,
+  NDataTable,
+  NForm,
+  NFormItem,
+  NModal,
+  NSelect,
+  NSpace,
+  NSpin,
+  NText,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-
-import SpliceFormFields from './components/SpliceFormFields.vue'
+import SpliceFormFields from './components/SpliceFormFields.vue';
 
 interface Step {
-  key: string
-  label: string
+  key: string;
+  label: string;
 }
 
 interface FormOption {
-  key: string
-  label: string
+  key: string;
+  label: string;
 }
 
 interface FormField {
-  idx: number
-  fieldId: string
-  fieldName: string
-  hide: boolean
+  idx: number;
+  fieldId: string;
+  fieldName: string;
+  hide: boolean;
 }
 
 interface SpliceStep {
-  stepId: string
-  stepName: string
-  content: string
+  stepId: string;
+  stepName: string;
+  content: string;
   spliceModel: {
-    attachment: boolean
-    relatedData: boolean
-    opinion: boolean
-  }
+    attachment: boolean;
+    relatedData: boolean;
+    opinion: boolean;
+  };
   form: {
-    formId: string
-    formName: string
-    formVersion: string
-    formFields: FormField[]
-  }
+    formId: string;
+    formName: string;
+    formVersion: string;
+    formFields: FormField[];
+  };
 }
 
 const emit = defineEmits<{
-  (e: 'ok', data: SpliceStep[]): void
-}>()
+  (e: 'ok', data: SpliceStep[]): void;
+}>();
 
-const message = useMessage()
+const message = useMessage();
 
 /** 步骤配置接口 */
 interface StepConfig {
   form?: {
     formStyle?: string;
     shareStep?: { key?: string };
-    formList?: Array<{ formId?: string; formVersion?: string; formName?: string; defaultForm?: boolean; fields?: FormField[] }>;
+    formList?: Array<{
+      formId?: string;
+      formVersion?: string;
+      formName?: string;
+      defaultForm?: boolean;
+      fields?: FormField[];
+    }>;
   };
 }
 
@@ -129,34 +80,34 @@ interface SpliceModule {
 }
 
 // 状态
-const visible = ref(false)
-const confirmLoading = ref(false)
-const stepList = ref<Step[]>([])
-const allStepData = ref<Record<string, StepConfig>>({})
-const currentStepId = ref('')
-const spliceStepList = ref<SpliceStep[]>([])
-const expandedRowKeys = ref<number[]>([])
-const selectedSteps = ref<string[]>([])
-const selectedForm = ref<string | null>(null)
-const formOptions = ref<FormOption[]>([])
-const allFormFields = ref<Record<string, FormField[]>>({})
+const visible = ref(false);
+const confirmLoading = ref(false);
+const stepList = ref<Step[]>([]);
+const allStepData = ref<Record<string, StepConfig>>({});
+const currentStepId = ref('');
+const spliceStepList = ref<SpliceStep[]>([]);
+const expandedRowKeys = ref<number[]>([]);
+const selectedSteps = ref<string[]>([]);
+const selectedForm = ref<string | null>(null);
+const formOptions = ref<FormOption[]>([]);
+const allFormFields = ref<Record<string, FormField[]>>({});
 
 // 表单字段子组件引用
-const formFieldsRef = ref()
+const formFieldsRef = ref();
 
 // 拼接模块选项
 const spliceModels = [
   { name: '公共附件', key: 'attachment' },
   { name: '相关数据', key: 'relatedData' },
   { name: '办理意见', key: 'opinion' }
-]
+];
 
 // Mock步骤数据
 const mockSteps: Step[] = [
   { key: 'step1', label: '步骤1-开始' },
   { key: 'step2', label: '步骤2-部门审批' },
   { key: 'step3', label: '步骤3-领导审批' }
-]
+];
 
 // 表格列配置
 const columns: DataTableColumns<SpliceStep> = [
@@ -174,16 +125,12 @@ const columns: DataTableColumns<SpliceStep> = [
     key: 'action',
     width: 80,
     render: (_, index) =>
-      h(
-        NButton,
-        { text: true, type: 'error', onClick: () => handleRemoveStep(index) },
-        { default: () => '移除' }
-      )
+      h(NButton, { text: true, type: 'error', onClick: () => handleRemoveStep(index) }, { default: () => '移除' })
   }
-]
+];
 
 // 行Key
-const rowKey = (row: SpliceStep, index: number) => index
+const rowKey = (row: SpliceStep, index: number) => index;
 
 // 可展开配置
 const expandable = {
@@ -217,7 +164,7 @@ const expandable = {
     }
     return h('div', { style: { padding: '8px 0' } }, children);
   }
-}
+};
 
 // 步骤选项
 const stepOptions = computed(() =>
@@ -225,7 +172,7 @@ const stepOptions = computed(() =>
     label: s.label,
     value: s.key
   }))
-)
+);
 
 // 打开弹窗
 function add(
@@ -234,46 +181,46 @@ function add(
   _currentStepId: string,
   _spliceStepList: SpliceStep[]
 ) {
-  confirmLoading.value = false
-  visible.value = true
-  allStepData.value = _allStepData
-  spliceStepList.value = _spliceStepList || []
-  expandedRowKeys.value = []
-  selectedSteps.value = []
-  selectedForm.value = null
-  formOptions.value = []
-  allFormFields.value = {}
+  confirmLoading.value = false;
+  visible.value = true;
+  allStepData.value = _allStepData;
+  spliceStepList.value = _spliceStepList || [];
+  expandedRowKeys.value = [];
+  selectedSteps.value = [];
+  selectedForm.value = null;
+  formOptions.value = [];
+  allFormFields.value = {};
 
   // Mock加载步骤
-  stepList.value = _stepList.length > 0 ? _stepList : mockSteps
-  currentStepId.value = _currentStepId
+  stepList.value = _stepList.length > 0 ? _stepList : mockSteps;
+  currentStepId.value = _currentStepId;
 }
 
 // 步骤变更
 function handleStepChange(values: string[]) {
-  selectedForm.value = null
-  formOptions.value = []
-  allFormFields.value = {}
+  selectedForm.value = null;
+  formOptions.value = [];
+  allFormFields.value = {};
 
   if (values.length === 0 || values.length > 1) {
-    return
+    return;
   }
 
-  const stepId = values[0]
-  const stepConfig = allStepData.value[stepId]
-  const resolvedStep = getShareStep(stepConfig)
+  const stepId = values[0];
+  const stepConfig = allStepData.value[stepId];
+  const resolvedStep = getShareStep(stepConfig);
 
   if (resolvedStep && resolvedStep.form) {
-    const formList = resolvedStep.form.formList || []
+    const formList = resolvedStep.form.formList || [];
     for (const form of formList) {
       if (form.defaultForm) {
-        const key = `${form.formId}#${form.formVersion}#${form.formName}`
+        const key = `${form.formId}#${form.formVersion}#${form.formName}`;
         formOptions.value.push({
           key,
           label: form.formName
-        })
+        });
         if (form.fields) {
-          allFormFields.value[key] = form.fields
+          allFormFields.value[key] = form.fields;
         }
       }
     }
@@ -283,37 +230,37 @@ function handleStepChange(values: string[]) {
 // 获取共享步骤
 function getShareStep(stepConfig: StepConfig) {
   if (stepConfig && stepConfig.form && stepConfig.form.formStyle === 'shareForm') {
-    const shareStep = stepConfig.form.shareStep
+    const shareStep = stepConfig.form.shareStep;
     if (shareStep && shareStep.key) {
-      return allStepData.value[shareStep.key]
+      return allStepData.value[shareStep.key];
     }
   }
-  return stepConfig
+  return stepConfig;
 }
 
 // 添加拼接步骤
 function handleAddSpliceStep() {
   if (!selectedSteps.value || selectedSteps.value.length === 0) {
-    message.error('请选择步骤')
-    return
+    message.error('请选择步骤');
+    return;
   }
 
   // 检查步骤是否已存在
-  let existIdx = -1
-  let existingSpliceModel = null
+  let existIdx = -1;
+  let existingSpliceModel = null;
   for (let i = 0; i < spliceStepList.value.length; i++) {
     if (spliceStepList.value[i].stepId === selectedSteps.value[0]) {
-      existIdx = i
-      existingSpliceModel = spliceStepList.value[i].spliceModel
-      break
+      existIdx = i;
+      existingSpliceModel = spliceStepList.value[i].spliceModel;
+      break;
     }
   }
 
   // 获取步骤信息
-  const step = stepList.value.find(s => s.key === selectedSteps.value[0])
-  if (!step) return
+  const step = stepList.value.find(s => s.key === selectedSteps.value[0]);
+  if (!step) return;
 
-  let content = getSpliceContent(existingSpliceModel)
+  let content = getSpliceContent(existingSpliceModel);
 
   // 构建表单对象
   const formObj = {
@@ -321,22 +268,22 @@ function handleAddSpliceStep() {
     formName: '',
     formVersion: '',
     formFields: [] as FormField[]
-  }
+  };
 
   if (selectedForm.value) {
-    content += '、表单'
-    const fields = allFormFields.value[selectedForm.value] || []
+    content += '、表单';
+    const fields = allFormFields.value[selectedForm.value] || [];
     formObj.formFields = fields.map((f: FormField, i: number) => ({
       idx: i + 1,
       fieldId: f.fieldId,
       fieldName: f.fieldName,
       hide: false
-    }))
+    }));
 
-    const formInfoArr = selectedForm.value.split('#')
-    formObj.formId = formInfoArr[0]
-    formObj.formName = formInfoArr[2] || ''
-    formObj.formVersion = formInfoArr[1] || ''
+    const formInfoArr = selectedForm.value.split('#');
+    formObj.formId = formInfoArr[0];
+    formObj.formName = formInfoArr[2] || '';
+    formObj.formVersion = formInfoArr[1] || '';
   }
 
   const stepObj: SpliceStep = {
@@ -349,90 +296,150 @@ function handleAddSpliceStep() {
       opinion: true
     },
     form: formObj
-  }
+  };
 
   if (existIdx >= 0) {
-    spliceStepList.value.splice(existIdx, 1, stepObj)
-    expandedRowKeys.value = [existIdx]
+    spliceStepList.value.splice(existIdx, 1, stepObj);
+    expandedRowKeys.value = [existIdx];
   } else {
-    spliceStepList.value.push(stepObj)
-    expandedRowKeys.value = [spliceStepList.value.length - 1]
+    spliceStepList.value.push(stepObj);
+    expandedRowKeys.value = [spliceStepList.value.length - 1];
   }
 }
 
 // 获取拼接内容
 function getSpliceContent(spliceModel: SpliceModule | null) {
   if (!spliceModel) {
-    return spliceModels.map(m => m.name).join('、')
+    return spliceModels.map(m => m.name).join('、');
   }
 
   return spliceModels
     .filter(m => spliceModel[m.key])
     .map(m => m.name)
-    .join('、')
+    .join('、');
 }
 
 // 拼接模块变更
 function handleSpliceModelChange(index: number, key: string, checked: boolean) {
-  const step = spliceStepList.value[index]
-  step.spliceModel[key as keyof typeof step.spliceModel] = checked
+  const step = spliceStepList.value[index];
+  step.spliceModel[key as keyof typeof step.spliceModel] = checked;
 
-  let content = getSpliceContent(step.spliceModel)
+  let content = getSpliceContent(step.spliceModel);
   if (step.form.formId) {
-    if (content) content += '、'
-    content += '表单'
+    if (content) content += '、';
+    content += '表单';
   }
-  step.content = content
+  step.content = content;
 }
 
 // 表单字段更新
 function handleFormFieldsUpdate(index: number, fields: FormField[]) {
-  spliceStepList.value[index].form.formFields = fields
+  spliceStepList.value[index].form.formFields = fields;
 }
 
 // 展开变更
 function handleExpandChange(keys: number[]) {
-  expandedRowKeys.value = keys
+  expandedRowKeys.value = keys;
 }
 
 // 移除步骤
 function handleRemoveStep(index: number) {
-  spliceStepList.value.splice(index, 1)
+  spliceStepList.value.splice(index, 1);
 }
 
 // 提交
 function handleSubmit() {
-  visible.value = false
-  emit('ok', spliceStepList.value)
+  visible.value = false;
+  emit('ok', spliceStepList.value);
 }
 
 // 取消
 function handleCancel() {
-  visible.value = false
+  visible.value = false;
 }
 
 // 关闭时重置
 function handleClose(show: boolean) {
   if (!show) {
-    resetData()
+    resetData();
   }
 }
 
 // 重置数据
 function resetData() {
-  spliceStepList.value = []
-  expandedRowKeys.value = []
-  selectedSteps.value = []
-  selectedForm.value = null
-  formOptions.value = []
-  allFormFields.value = {}
+  spliceStepList.value = [];
+  expandedRowKeys.value = [];
+  selectedSteps.value = [];
+  selectedForm.value = null;
+  formOptions.value = [];
+  allFormFields.value = {};
 }
 
 // 暴露方法
 defineExpose({
   add
-})
+});
 </script>
+
+<template>
+  <NModal
+    v-model:show="visible"
+    preset="card"
+    title="表单拼接"
+    :style="{ width: '740px' }"
+    :mask-closable="false"
+    @update:show="handleClose"
+  >
+    <NSpin :show="confirmLoading">
+      <NForm label-placement="left" label-width="100">
+        <NFormItem label="选择拼接表单">
+          <NSpace align="center">
+            <NSelect
+              v-model:value="selectedSteps"
+              placeholder="选择步骤"
+              style="width: 120px"
+              :options="stepOptions"
+              multiple
+              clearable
+              @update:value="handleStepChange"
+            />
+            <NSelect
+              v-model:value="selectedForm"
+              placeholder="选择表单"
+              style="width: 160px; margin-left: 5px"
+              :options="formOptions"
+              clearable
+            />
+            <NButton type="primary" text style="margin-left: 5px" @click="handleAddSpliceStep">添加</NButton>
+          </NSpace>
+        </NFormItem>
+      </NForm>
+
+      <!-- 拼接步骤表格 -->
+      <NDataTable
+        :columns="columns"
+        :data="spliceStepList"
+        :pagination="false"
+        :row-key="rowKey"
+        :expanded-row-keys="expandedRowKeys"
+        :expandable="expandable"
+        @update:expanded-row-keys="handleExpandChange"
+      >
+        <template #empty>
+          <NText depth="3">暂无数据，请先选择步骤和表单进行添加</NText>
+        </template>
+      </NDataTable>
+    </NSpin>
+
+    <template #footer>
+      <NSpace justify="end">
+        <NButton @click="handleCancel">取消</NButton>
+        <NButton type="primary" @click="handleSubmit">确定</NButton>
+      </NSpace>
+    </template>
+  </NModal>
+  <SpliceFormFields ref="formFieldsRef" @update="handleFormFieldsUpdate" />
+</template>
 
 <style scoped>
 .n-checkbox {

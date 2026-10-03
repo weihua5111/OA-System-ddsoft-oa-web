@@ -4,9 +4,8 @@
  *
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ==================== Mock API ====================
 vi.mock('@/service/api/workflow', () => ({
@@ -21,9 +20,7 @@ const mockKanbanData = {
   code: 200,
   data: {
     columns: [
-      { id: 'col-001', name: '待处理', tasks: [
-        { id: 'task-001', title: '任务1', assignee: '张三' }
-      ]},
+      { id: 'col-001', name: '待处理', tasks: [{ id: 'task-001', title: '任务1', assignee: '张三' }] },
       { id: 'col-002', name: '处理中', tasks: [] },
       { id: 'col-003', name: '已完成', tasks: [] }
     ]
@@ -70,7 +67,7 @@ describe('Workflow Task Components - FlowKanban 看板组件测试', () => {
   });
 
   it('应正确计算列中任务数量', () => {
-    const getColumnTaskCount = (column: typeof mockKanbanData.data.columns[0]) => {
+    const getColumnTaskCount = (column: (typeof mockKanbanData.data.columns)[0]) => {
       return column.tasks?.length || 0;
     };
 
@@ -79,21 +76,16 @@ describe('Workflow Task Components - FlowKanban 看板组件测试', () => {
   });
 
   it('应正确拖拽任务到新列', () => {
-    const moveTask = (
-      kanban: typeof mockKanbanData.data,
-      taskId: string,
-      fromColId: string,
-      toColId: string
-    ) => {
+    const moveTask = (kanban: typeof mockKanbanData.data, taskId: string, fromColId: string, toColId: string) => {
       const fromCol = kanban.columns.find(c => c.id === fromColId);
       const toCol = kanban.columns.find(c => c.id === toColId);
       const taskIndex = fromCol?.tasks.findIndex(t => t.id === taskId);
-      
+
       if (fromCol && toCol && taskIndex !== undefined && taskIndex > -1) {
         const [task] = fromCol.tasks.splice(taskIndex, 1);
         toCol.tasks.push(task);
       }
-      
+
       return kanban;
     };
 
@@ -122,10 +114,7 @@ describe('Workflow Task Components - FormDetail 表单详情组件测试', () =>
   });
 
   it('应正确获取字段值', () => {
-    const getFieldValue = (
-      fields: typeof mockFormDetail.data.fields,
-      fieldName: string
-    ) => {
+    const getFieldValue = (fields: typeof mockFormDetail.data.fields, fieldName: string) => {
       const field = fields.find(f => f.name === fieldName);
       return field?.value;
     };

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 轮播图管理 API - 社区版
  * @author chenweihua
  */
@@ -40,7 +40,11 @@ export interface CarouselQuery {
 
 /** 获取轮播图列表 */
 export function fetchCarouselList(params?: CarouselQuery) {
-  return request<{ rows: CarouselItem[]; total: number }>({ url: '/community/oa/carousel/list', method: 'get', params });
+  return request<{ rows: CarouselItem[]; total: number }>({
+    url: '/community/oa/carousel/list',
+    method: 'get',
+    params
+  });
 }
 
 /** 获取轮播图详情 */

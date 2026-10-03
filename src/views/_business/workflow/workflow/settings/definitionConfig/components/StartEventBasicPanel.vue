@@ -1,28 +1,71 @@
-/**
- * StartEventBasicPanel - 开始事件基本设置面板组件
- *
- * 针对开始事件的新 tab，包含：
- * - 定时提交
- * - 条件提交
- * - 事件提交
- * - 接口提交
- *
- * UI 框架：Naive UI
- */
+/** * StartEventBasicPanel - 开始事件基本设置面板组件 * * 针对开始事件的新 tab，包含： * - 定时提交 * - 条件提交 * -
+事件提交 * - 接口提交 * * UI 框架：Naive UI */
 <script setup lang="ts">
-import { defineOptions } from 'vue';
-import { ref, computed, watch } from 'vue';
-import { NCard, NGrid, NGi, NSwitch, NInput, NSelect, NButton, NIcon, NCollapse, NCollapseItem, NFormItem, NInputNumber, NCheckbox, NCheckboxGroup, NRadio, NRadioGroup, NSpace, useMessage } from 'naive-ui';
-
-import Icon from '@/components/common/Icon.vue';
+import { computed, defineOptions, ref, watch } from 'vue';
 import {
-  fetchTimingSubmitRule,
-  saveTimingSubmitRule,
-  deleteTimingSubmitRule,
-  type TimingRule,
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NCollapse,
+  NCollapseItem,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NRadio,
+  NRadioGroup,
+  NSelect,
+  NSpace,
+  NSwitch,
+  useMessage
+} from 'naive-ui';
+import {
   type StepDefault,
-  type TimingSubmitRuleRequest
+  type TimingRule,
+  type TimingSubmitRuleRequest,
+  deleteTimingSubmitRule,
+  fetchTimingSubmitRule,
+  saveTimingSubmitRule
 } from '@/service/api/workflow/timing-submit';
+import Icon from '@/components/common/Icon.vue';
+
+const props = withDefaults(defineProps<Props>(), {
+  startEventConfig: () => ({
+    timingSubmit: {
+      enabled: false,
+      rules: [],
+      stepDefaults: []
+    },
+    conditionSubmit: {
+      enabled: false,
+      conditions: [],
+      logicType: 'and'
+    },
+    eventSubmit: {
+      enabled: false,
+      eventType: '',
+      eventExpression: ''
+    },
+    apiSubmit: {
+      enabled: false,
+      apiUrl: '',
+      apiMethod: 'POST',
+      apiHeaders: {},
+      apiBody: ''
+    }
+  }),
+  definitionId: ''
+});
+
+// ==================== Emits 定义 ====================
+
+const emit = defineEmits<{
+  (e: 'update:startEventConfig', val: StartEventConfig): void;
+  (e: 'save:timingSubmit', val: TimingSubmitRuleRequest): void;
+}>();
 
 defineOptions({ name: 'StartEventBasicPanel' });
 
@@ -94,41 +137,6 @@ interface Props {
   definitionId?: string;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  startEventConfig: () => ({
-    timingSubmit: {
-      enabled: false,
-      rules: [],
-      stepDefaults: []
-    },
-    conditionSubmit: {
-      enabled: false,
-      conditions: [],
-      logicType: 'and'
-    },
-    eventSubmit: {
-      enabled: false,
-      eventType: '',
-      eventExpression: ''
-    },
-    apiSubmit: {
-      enabled: false,
-      apiUrl: '',
-      apiMethod: 'POST',
-      apiHeaders: {},
-      apiBody: ''
-    }
-  }),
-  definitionId: ''
-});
-
-// ==================== Emits 定义 ====================
-
-const emit = defineEmits<{
-  (e: 'update:startEventConfig', val: StartEventConfig): void;
-  (e: 'save:timingSubmit', val: TimingSubmitRuleRequest): void;
-}>();
-
 // ==================== 辅助函数 ====================
 
 function emitUpdate(config: Partial<StartEventConfig>) {
@@ -164,7 +172,7 @@ const localTimingEnabled = ref(false);
 // 初始化本地状态
 watch(
   () => props.startEventConfig.timingSubmit.enabled,
-  (val) => {
+  val => {
     localTimingEnabled.value = val;
   },
   { immediate: true }
@@ -364,7 +372,7 @@ async function loadTimingSubmitRule() {
 // 监听 definitionId 变化，自动加载数据
 watch(
   () => props.definitionId,
-  (newVal) => {
+  newVal => {
     if (newVal) {
       loadTimingSubmitRule();
     }
@@ -378,7 +386,7 @@ const localConditionEnabled = ref(false);
 
 watch(
   () => props.startEventConfig.conditionSubmit.enabled,
-  (val) => {
+  val => {
     localConditionEnabled.value = val;
   },
   { immediate: true }
@@ -402,7 +410,7 @@ const logicType = computed({
 
 const conditionList = computed({
   get: () => props.startEventConfig.conditionSubmit.conditions,
-  set: (val) => {
+  set: val => {
     emitUpdate({
       conditionSubmit: { ...props.startEventConfig.conditionSubmit, conditions: val }
     });
@@ -450,7 +458,7 @@ const localEventEnabled = ref(false);
 
 watch(
   () => props.startEventConfig.eventSubmit.enabled,
-  (val) => {
+  val => {
     localEventEnabled.value = val;
   },
   { immediate: true }
@@ -498,7 +506,7 @@ const localApiEnabled = ref(false);
 
 watch(
   () => props.startEventConfig.apiSubmit.enabled,
-  (val) => {
+  val => {
     localApiEnabled.value = val;
   },
   { immediate: true }
@@ -570,14 +578,19 @@ const methodOptions = [
             </NButton>
           </div>
 
-          <div v-if="timingRules.length === 0" class="empty-tips">
-            暂无定时规则，点击上方按钮添加
-          </div>
+          <div v-if="timingRules.length === 0" class="empty-tips">暂无定时规则，点击上方按钮添加</div>
 
           <div v-for="(rule, index) in timingRules" :key="rule.id" class="timing-rule-card">
             <div class="rule-header">
               <span class="rule-title">规则 {{ index + 1 }}</span>
-              <NButton quaternary circle type="error" size="small" @click="removeTimingRule(index)" :aria-label="$t('common.ariaLabel.delete')">
+              <NButton
+                quaternary
+                circle
+                type="error"
+                size="small"
+                :aria-label="$t('common.ariaLabel.delete')"
+                @click="removeTimingRule(index)"
+              >
                 <template #icon>
                   <Icon icon="ant-design:delete-outlined" aria-hidden="true" />
                 </template>
@@ -587,10 +600,7 @@ const methodOptions = [
             <div class="rule-content">
               <div class="config-item">
                 <div class="config-item-label">定时模式:</div>
-                <NRadioGroup
-                  :value="rule.timingType"
-                  @update:value="val => updateTimingRule(index, 'timingType', val)"
-                >
+                <NRadioGroup :value="rule.timingType" @update:value="val => updateTimingRule(index, 'timingType', val)">
                   <NRadio value="daily">每天</NRadio>
                   <NRadio value="weekly">每周</NRadio>
                   <NRadio value="monthly">每月</NRadio>
@@ -674,7 +684,12 @@ const methodOptions = [
                   @update:value="val => updateTimingRule(index, 'weekNumbers', val)"
                 >
                   <NSpace>
-                    <NCheckbox v-for="opt in weekNumberOptions" :key="opt.value" :value="opt.value" :label="opt.label" />
+                    <NCheckbox
+                      v-for="opt in weekNumberOptions"
+                      :key="opt.value"
+                      :value="opt.value"
+                      :label="opt.label"
+                    />
                   </NSpace>
                 </NCheckboxGroup>
               </div>
@@ -712,14 +727,19 @@ const methodOptions = [
             </NButton>
           </div>
 
-          <div v-if="stepDefaults.length === 0" class="empty-tips">
-            暂无步骤默认值设置
-          </div>
+          <div v-if="stepDefaults.length === 0" class="empty-tips">暂无步骤默认值设置</div>
 
           <div v-for="(step, index) in stepDefaults" :key="index" class="timing-rule-card">
             <div class="rule-header">
               <span class="rule-title">步骤 {{ index + 1 }}</span>
-              <NButton quaternary circle type="error" size="small" @click="removeStepDefault(index)" :aria-label="$t('common.ariaLabel.delete')">
+              <NButton
+                quaternary
+                circle
+                type="error"
+                size="small"
+                :aria-label="$t('common.ariaLabel.delete')"
+                @click="removeStepDefault(index)"
+              >
                 <template #icon>
                   <Icon icon="ant-design:delete-outlined" aria-hidden="true" />
                 </template>
@@ -769,11 +789,7 @@ const methodOptions = [
         </div>
 
         <div class="condition-list" style="margin-top: 16px">
-          <div
-            v-for="(condition, index) in conditionList"
-            :key="condition.id"
-            class="condition-item"
-          >
+          <div v-for="(condition, index) in conditionList" :key="condition.id" class="condition-item">
             <div class="condition-row">
               <NSelect
                 v-model:value="condition.field"
@@ -801,8 +817,9 @@ const methodOptions = [
                 circle
                 type="error"
                 size="small"
+                :aria-label="$t('common.ariaLabel.delete')"
                 @click="removeCondition(index)"
-               :aria-label="$t('common.ariaLabel.delete')">
+              >
                 <template #icon>
                   <Icon icon="ant-design:delete-outlined" aria-hidden="true" />
                 </template>
@@ -872,22 +889,14 @@ const methodOptions = [
         <div class="config-item" style="margin-top: 16px">
           <div class="config-item-label">请求方式:</div>
           <div class="config-item-content">
-            <NSelect
-              v-model:value="apiMethod"
-              :options="methodOptions"
-              style="width: 120px"
-            />
+            <NSelect v-model:value="apiMethod" :options="methodOptions" style="width: 120px" />
           </div>
         </div>
 
         <div class="config-item" style="margin-top: 12px">
           <div class="config-item-label">接口地址:</div>
           <div class="config-item-content">
-            <NInput
-              v-model:value="apiUrl"
-              placeholder="https://api.example.com/submit"
-              style="width: 500px"
-            />
+            <NInput v-model:value="apiUrl" placeholder="https://api.example.com/submit" style="width: 500px" />
           </div>
         </div>
 

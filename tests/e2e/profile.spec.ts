@@ -2,13 +2,13 @@
  * 个人中心 E2E 测试
  * @author chenweihua
  */
-import { test, expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { login, logout, waitForLoadingSpinner } from './utils/test-helpers';
 import { waitForNotification } from './utils/wait-helpers';
 
 const TEST_USER = {
   username: 'admin',
-  password: 'admin123',
+  password: 'admin123'
 };
 
 test.describe('个人中心功能测试', () => {
@@ -126,7 +126,9 @@ test.describe('个人中心功能测试', () => {
       if (await saveButton.isVisible({ timeout: 2000 }).catch(() => false)) {
         await saveButton.click();
         await page.waitForTimeout(500);
-        const errorMsg = page.locator('.n-form-item-feedback-wrapper, [class*="error"], .n-base-form-item .n-form-item-feedback').first();
+        const errorMsg = page
+          .locator('.n-form-item-feedback-wrapper, [class*="error"], .n-base-form-item .n-form-item-feedback')
+          .first();
         const isErrorVisible = await errorMsg.isVisible({ timeout: 3000 }).catch(() => false);
         expect(isErrorVisible).toBeTruthy();
       }
@@ -144,7 +146,9 @@ test.describe('个人中心功能测试', () => {
       if (await saveButton.isVisible({ timeout: 2000 }).catch(() => false)) {
         await saveButton.click();
         await page.waitForTimeout(500);
-        const errorMsg = page.locator('.n-form-item-feedback-wrapper, [class*="error"], .n-base-form-item .n-form-item-feedback').first();
+        const errorMsg = page
+          .locator('.n-form-item-feedback-wrapper, [class*="error"], .n-base-form-item .n-form-item-feedback')
+          .first();
         const isErrorVisible = await errorMsg.isVisible({ timeout: 3000 }).catch(() => false);
         expect(isErrorVisible).toBeTruthy();
       }

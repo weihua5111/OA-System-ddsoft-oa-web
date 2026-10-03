@@ -4,19 +4,19 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/service', () => ({
   fetchServiceOverview: vi.fn(),
-  fetchServiceStats: vi.fn(),
+  fetchServiceStats: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
   { path: '/service', name: 'service', component: { template: '<div>Service</div>' } },
   { path: '/service/list', name: 'servicelist', component: { template: '<div>Service List</div>' } },
-  { path: '/service/detail', name: 'servicedetail', component: { template: '<div>Service Detail</div>' } },
+  { path: '/service/detail', name: 'servicedetail', component: { template: '<div>Service Detail</div>' } }
 ];
 
 const mockServiceOverview = {
@@ -25,8 +25,8 @@ const mockServiceOverview = {
     totalServices: 50,
     activeServices: 30,
     totalOrders: 1000,
-    newOrders: 50,
-  },
+    newOrders: 50
+  }
 };
 
 const mockServiceStats = {
@@ -34,8 +34,8 @@ const mockServiceStats = {
   data: [
     { category: 'IT服务', count: 15 },
     { category: '行政服务', count: 10 },
-    { category: '人力资源', count: 5 },
-  ],
+    { category: '人力资源', count: 5 }
+  ]
 };
 
 describe('Service Index - 页面加载测试', () => {
@@ -68,7 +68,7 @@ describe('Service Index - 页面加载测试', () => {
     const { fetchServiceOverview } = await import('@/service/api/service');
     (fetchServiceOverview as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: null,
+      data: null
     });
 
     const result = await fetchServiceOverview();
@@ -101,7 +101,7 @@ describe('Service Index - 状态管理测试', () => {
     const stats = {
       totalServices: 0,
       activeServices: 0,
-      totalOrders: 0,
+      totalOrders: 0
     };
 
     stats.totalServices = 50;
@@ -131,7 +131,7 @@ describe('Service Index - 数据计算测试', () => {
   it('应正确计算服务激活率', () => {
     const stats = {
       totalServices: 50,
-      activeServices: 30,
+      activeServices: 30
     };
 
     const activationRate = (stats.activeServices / stats.totalServices) * 100;
@@ -141,7 +141,7 @@ describe('Service Index - 数据计算测试', () => {
   it('应正确计算本周订单占比', () => {
     const stats = {
       totalOrders: 1000,
-      newOrders: 50,
+      newOrders: 50
     };
 
     const newRatio = (stats.newOrders / stats.totalOrders) * 100;
@@ -153,7 +153,7 @@ describe('Service Index - 快捷入口测试', () => {
   it('应正确定义快捷入口', () => {
     const quickEntries = [
       { key: 'service', title: '服务专题' },
-      { key: 'platform', title: '办事专题' },
+      { key: 'platform', title: '办事专题' }
     ];
 
     expect(quickEntries).toHaveLength(2);
@@ -166,7 +166,7 @@ describe('Service Index - 状态映射测试', () => {
       const map: Record<string, string> = {
         active: '运行中',
         stopped: '已停止',
-        developing: '开发中',
+        developing: '开发中'
       };
       return map[status] || '未知';
     };
@@ -194,7 +194,7 @@ describe('Service Index - 统计图表测试', () => {
   it('应正确生成柱状图数据', () => {
     const chartData = mockServiceStats.data.map(item => ({
       name: item.category,
-      value: item.count,
+      value: item.count
     }));
 
     expect(chartData).toHaveLength(3);

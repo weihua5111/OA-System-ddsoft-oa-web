@@ -1,267 +1,44 @@
-<template>
-  <div class="publish-question-container">
-    <n-card :bordered="false" class="publish-card">
-      <template #header>
-        <div class="page-header">
-          <n-icon size="24" color="#667eea" aria-hidden="true"><Icon icon="ion:-help-circle-outline" aria-hidden="true" /></n-icon>
-          <h1 class="page-title">{{ isEditing ? '编辑问题' : '发布问题' }}</h1>
-        </div>
-      </template>
-
-      <n-form
-        ref="formRef"
-        :model="formData"
-        :rules="rules"
-        label-placement="top"
-        require-mark-placement="right-hanging"
-      >
-        <!-- 问题分类 -->
-        <n-form-item label="问题分类" path="category">
-          <n-select
-            v-model:value="formData.category"
-            :options="categoryOptions"
-            placeholder="请选择问题分类"
-            @update:value="handleCategoryChange"
-          />
-        </n-form-item>
-
-        <!-- 问题标题 -->
-        <n-form-item label="问题标题" path="title">
-          <n-input
-            v-model:value="formData.title"
-            placeholder="请输入问题标题，简洁明了地描述你的问题"
-            :maxlength="100"
-            show-count
-            clearable
-          />
-        </n-form-item>
-
-        <!-- 问题描述 -->
-        <n-form-item label="问题描述" path="content">
-          <div class="editor-container">
-            <div class="editor-toolbar">
-              <n-space>
-                <n-button size="small" quaternary @click="handleFormat('bold')" title="加粗">
-                  <template #icon>
-                    <n-icon aria-hidden="true"><NIcon aria-hidden="true"><TextOutline /></NIcon></n-icon>
-                  </template>
-                </n-button>
-                <n-button size="small" quaternary @click="handleFormat('italic')" title="斜体">
-                  <template #icon>
-                    <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CreateOutline /></NIcon></n-icon>
-                  </template>
-                </n-button>
-                <n-button size="small" quaternary @click="handleInsert('ul')" title="无序列表">
-                  <template #icon>
-                    <n-icon aria-hidden="true"><NIcon aria-hidden="true"><ListOutline /></NIcon></n-icon>
-                  </template>
-                </n-button>
-                <n-button size="small" quaternary @click="handleInsert('code')" title="代码">
-                  <template #icon>
-                    <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CodeSlashOutline /></NIcon></n-icon>
-                  </template>
-                </n-button>
-                <n-button size="small" quaternary @click="handleInsert('quote')" title="引用">
-                  <template #icon>
-                    <n-icon aria-hidden="true"><Icon icon="ion:-chatbox-ellipses-outline" aria-hidden="true" /></n-icon>
-                  </template>
-                </n-button>
-              </n-space>
-            </div>
-            <n-input
-              ref="editorRef"
-              v-model:value="formData.content"
-              type="textarea"
-              placeholder="请详细描述你的问题，包括背景、具体场景、遇到的具体困难等。越详细的描述越容易获得优质回答。"
-              :autosize="{ minRows: 8, maxRows: 16 }"
-              :maxlength="5000"
-              show-count
-            />
-          </div>
-          <div class="editor-tips">
-            <n-icon size="14" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><InformationCircleOutline /></NIcon></n-icon>
-            <span>详细描述问题可获得更精准的回答</span>
-          </div>
-        </n-form-item>
-
-        <!-- 标签选择 -->
-        <n-form-item label="添加标签" path="tags">
-          <div class="tags-section">
-            <div class="tags-input">
-              <n-space>
-                <n-tag
-                  v-for="tag in formData.tags"
-                  :key="tag"
-                  closable
-                  @close="handleTagClose(tag)"
-                >
-                  {{ tag }}
-                </n-tag>
-                <n-input
-                  v-if="formData.tags.length < 5"
-                  v-model:value="tagInput"
-                  placeholder="输入标签后回车添加"
-                  style="width: 150px"
-                  @keydown.enter.prevent="handleTagAdd"
-                  @blur="handleTagAdd"
-                />
-              </n-space>
-            </div>
-            <div class="recommended-tags">
-              <span class="recommended-title">推荐标签：</span>
-              <n-space>
-                <n-tag
-                  v-for="tag in recommendedTags"
-                  :key="tag"
-                  size="small"
-                  :bordered="false"
-                  type="info"
-                  @click="handleRecommendedTagClick(tag)"
-                >
-                  {{ tag }}
-                </n-tag>
-              </n-space>
-            </div>
-          </div>
-        </n-form-item>
-
-        <!-- 悬赏设置 -->
-        <n-form-item label="悬赏积分" path="rewardPoints">
-          <n-space align="center">
-            <n-slider
-              v-model:value="formData.rewardPoints"
-              :min="0"
-              :max="100"
-              :step="10"
-              style="width: 200px"
-            />
-            <n-input-number
-              v-model:value="formData.rewardPoints"
-              :min="0"
-              :max="100"
-              :show-button="false"
-              style="width: 80px"
-            />
-            <span class="reward-unit">积分</span>
-            <n-popconfirm @positive-click="handleRewardTip">
-              <template #trigger>
-                <n-button text type="primary" size="small">
-                  <template #icon>
-                    <n-icon aria-hidden="true"><Icon icon="ion:-help-circle-outline" aria-hidden="true" /></n-icon>
-                  </template>
-                  什么是悬赏？
-                </n-button>
-              </template>
-              悬赏积分可以吸引更多用户回答您的问题。被采纳的回答将获得悬赏积分。
-            </n-popconfirm>
-          </n-space>
-        </n-form-item>
-
-        <!-- 附件统一通过系统上传服务保存到 community 模块目录。 -->
-        <n-form-item label="添加附件">
-          <n-upload
-            :custom-request="handleAttachmentUpload"
-            :max="5"
-            accept=".jpg,.jpeg,.png,.gif,.pdf,.doc,.docx,.xls,.xlsx,.zip,.rar"
-            @remove="handleAttachmentRemove"
-          >
-            <n-button>
-              <template #icon>
-                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CloudUploadOutline /></NIcon></n-icon>
-              </template>
-              上传附件
-            </n-button>
-          </n-upload>
-          <div class="upload-tips">
-            支持 jpg、png、pdf、doc、xls 等格式，单个文件不超过 20MB
-          </div>
-          <div class="attachment-list" v-if="attachments.length > 0">
-            <div
-              v-for="(file, index) in attachments"
-              :key="index"
-              class="attachment-item"
-            >
-              <n-icon size="16" aria-hidden="true"><NIcon aria-hidden="true"><DocumentOutline /></NIcon></n-icon>
-              <span class="file-name">{{ file.name }}</span>
-              <span class="file-size">{{ formatFileSize(file.size) }}</span>
-              <n-button
-                size="tiny"
-                quaternary
-                circle
-                type="error"
-                @click="removeAttachment(index)"
-              >
-                <template #icon>
-                  <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CloseOutline /></NIcon></n-icon>
-                </template>
-              </n-button>
-            </div>
-          </div>
-        </n-form-item>
-
-        <!-- 隐私设置 -->
-        <n-form-item label="隐私设置">
-          <n-space align="center">
-            <n-switch v-model:checked="formData.public" />
-            <span class="privacy-text">
-              {{ formData.public ? '公开问题（所有人可见）' : '仅自己可见' }}
-            </span>
-          </n-space>
-        </n-form-item>
-
-        <!-- 表单校验由点击发布后统一提示，按钮始终可操作，避免用户无法得知缺少哪一项。 -->
-        <div class="submit-section">
-          <n-button type="primary" :loading="submitting" @click="handleSubmit">
-            {{ isEditing ? '保存修改' : '发布问题' }}
-          </n-button>
-        </div>
-      </n-form>
-    </n-card>
-
-    <!-- 登录提示弹窗 -->
-    <n-modal
-      v-model:show="showLoginModal"
-      preset="dialog"
-      title="提示"
-      content="登录后可发布问题，是否前往登录？"
-      positive-text="去登录"
-      negative-text="取消"
-      @positive-click="goToLogin"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { useAuthStore } from '@/store/modules/auth';
-import { uploadFile, type FileInfo } from '@/service/api/system/personal-setting';
-import { useMessage, NCard, NForm, NFormItem, NInput, NSelect, NButton, NIcon, NSlider, NInputNumber, NSwitch, NSpace, NTag, NUpload, NPopconfirm, NModal } from 'naive-ui';
-import type { FormInst, FormItemRule, UploadCustomRequestOptions } from 'naive-ui';
-
-
-;;;
+import { computed, onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import {
-  fetchAskQuestion,
-  fetchQuestionDetail,
-  fetchUpdateQuestion
-} from '@/service/api/community/answer';
+  NButton,
+  NCard,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSlider,
+  NSpace,
+  NSwitch,
+  NTag,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { FormInst, FormItemRule, UploadCustomRequestOptions } from 'naive-ui';
+import {
+  CloseOutline,
+  CloudUploadOutline,
+  CodeSlashOutline,
+  CreateOutline,
+  DocumentOutline,
+  InformationCircleOutline,
+  ListOutline,
+  TextOutline
+} from '@vicons/ionicons5';
+import { fetchAskQuestion, fetchQuestionDetail, fetchUpdateQuestion } from '@/service/api/community/answer';
+import { type FileInfo, uploadFile } from '@/service/api/system/personal-setting';
+import { useAuthStore } from '@/store/modules/auth';
 
 // 定义事件
 const emit = defineEmits<{
   (e: 'success'): void;
   (e: 'update:show', value: boolean): void;
 }>();
-import {
-  CreateOutline,
-  CloseOutline,
-  CloudUploadOutline,
-  DocumentOutline,
-  InformationCircleOutline,
-  CodeSlashOutline,
-  ListOutline,
-  TextOutline
-} from '@vicons/ionicons5';;;
 
 interface Attachment {
   name: string;
@@ -277,7 +54,7 @@ const formRef = ref<FormInst>();
 const editorRef = ref();
 
 // 判断是编辑还是新建
-const isEditing = computed(() => !!route.params.id);
+const isEditing = computed(() => Boolean(route.params.id));
 const questionId = computed(() => route.params.id as string | undefined);
 
 // 表单数据
@@ -313,8 +90,16 @@ const categoryOptions = [
 
 // 推荐标签
 const recommendedTags = ref([
-  'JavaScript', 'Vue', 'React', 'Node.js', 'TypeScript',
-  'Spring Boot', 'Python', 'Docker', 'Kubernetes', '微服务'
+  'JavaScript',
+  'Vue',
+  'React',
+  'Node.js',
+  'TypeScript',
+  'Spring Boot',
+  'Python',
+  'Docker',
+  'Kubernetes',
+  '微服务'
 ]);
 
 // 表单验证规则
@@ -384,7 +169,8 @@ const handleFormat = (type: string) => {
       break;
   }
 
-  formData.value.content = formData.value.content.substring(0, start) + formatText + formData.value.content.substring(end);
+  formData.value.content =
+    formData.value.content.substring(0, start) + formatText + formData.value.content.substring(end);
 };
 
 // 插入元素
@@ -434,9 +220,9 @@ const handleRewardTip = () => {};
 
 // 格式化文件大小
 const formatFileSize = (bytes: number): string => {
-  if (bytes < 1024) return bytes + ' B';
-  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 
 // 统一附件上传：复用系统上传服务，文件统一进入 community 模块目录。
@@ -535,6 +321,234 @@ const goToLogin = () => {
   router.push('/login');
 };
 </script>
+
+<template>
+  <div class="publish-question-container">
+    <NCard :bordered="false" class="publish-card">
+      <template #header>
+        <div class="page-header">
+          <NIcon size="24" color="#667eea" aria-hidden="true">
+            <Icon icon="ion:-help-circle-outline" aria-hidden="true" />
+          </NIcon>
+          <h1 class="page-title">{{ isEditing ? '编辑问题' : '发布问题' }}</h1>
+        </div>
+      </template>
+
+      <NForm
+        ref="formRef"
+        :model="formData"
+        :rules="rules"
+        label-placement="top"
+        require-mark-placement="right-hanging"
+      >
+        <!-- 问题分类 -->
+        <NFormItem label="问题分类" path="category">
+          <NSelect
+            v-model:value="formData.category"
+            :options="categoryOptions"
+            placeholder="请选择问题分类"
+            @update:value="handleCategoryChange"
+          />
+        </NFormItem>
+
+        <!-- 问题标题 -->
+        <NFormItem label="问题标题" path="title">
+          <NInput
+            v-model:value="formData.title"
+            placeholder="请输入问题标题，简洁明了地描述你的问题"
+            :maxlength="100"
+            show-count
+            clearable
+          />
+        </NFormItem>
+
+        <!-- 问题描述 -->
+        <NFormItem label="问题描述" path="content">
+          <div class="editor-container">
+            <div class="editor-toolbar">
+              <NSpace>
+                <NButton size="small" quaternary title="加粗" @click="handleFormat('bold')">
+                  <template #icon>
+                    <NIcon aria-hidden="true">
+                      <NIcon aria-hidden="true"><TextOutline /></NIcon>
+                    </NIcon>
+                  </template>
+                </NButton>
+                <NButton size="small" quaternary title="斜体" @click="handleFormat('italic')">
+                  <template #icon>
+                    <NIcon aria-hidden="true">
+                      <NIcon aria-hidden="true"><CreateOutline /></NIcon>
+                    </NIcon>
+                  </template>
+                </NButton>
+                <NButton size="small" quaternary title="无序列表" @click="handleInsert('ul')">
+                  <template #icon>
+                    <NIcon aria-hidden="true">
+                      <NIcon aria-hidden="true"><ListOutline /></NIcon>
+                    </NIcon>
+                  </template>
+                </NButton>
+                <NButton size="small" quaternary title="代码" @click="handleInsert('code')">
+                  <template #icon>
+                    <NIcon aria-hidden="true">
+                      <NIcon aria-hidden="true"><CodeSlashOutline /></NIcon>
+                    </NIcon>
+                  </template>
+                </NButton>
+                <NButton size="small" quaternary title="引用" @click="handleInsert('quote')">
+                  <template #icon>
+                    <NIcon aria-hidden="true"><Icon icon="ion:-chatbox-ellipses-outline" aria-hidden="true" /></NIcon>
+                  </template>
+                </NButton>
+              </NSpace>
+            </div>
+            <NInput
+              ref="editorRef"
+              v-model:value="formData.content"
+              type="textarea"
+              placeholder="请详细描述你的问题，包括背景、具体场景、遇到的具体困难等。越详细的描述越容易获得优质回答。"
+              :autosize="{ minRows: 8, maxRows: 16 }"
+              :maxlength="5000"
+              show-count
+            />
+          </div>
+          <div class="editor-tips">
+            <NIcon size="14" color="#999" aria-hidden="true">
+              <NIcon aria-hidden="true"><InformationCircleOutline /></NIcon>
+            </NIcon>
+            <span>详细描述问题可获得更精准的回答</span>
+          </div>
+        </NFormItem>
+
+        <!-- 标签选择 -->
+        <NFormItem label="添加标签" path="tags">
+          <div class="tags-section">
+            <div class="tags-input">
+              <NSpace>
+                <NTag v-for="tag in formData.tags" :key="tag" closable @close="handleTagClose(tag)">
+                  {{ tag }}
+                </NTag>
+                <NInput
+                  v-if="formData.tags.length < 5"
+                  v-model:value="tagInput"
+                  placeholder="输入标签后回车添加"
+                  style="width: 150px"
+                  @keydown.enter.prevent="handleTagAdd"
+                  @blur="handleTagAdd"
+                />
+              </NSpace>
+            </div>
+            <div class="recommended-tags">
+              <span class="recommended-title">推荐标签：</span>
+              <NSpace>
+                <NTag
+                  v-for="tag in recommendedTags"
+                  :key="tag"
+                  size="small"
+                  :bordered="false"
+                  type="info"
+                  @click="handleRecommendedTagClick(tag)"
+                >
+                  {{ tag }}
+                </NTag>
+              </NSpace>
+            </div>
+          </div>
+        </NFormItem>
+
+        <!-- 悬赏设置 -->
+        <NFormItem label="悬赏积分" path="rewardPoints">
+          <NSpace align="center">
+            <NSlider v-model:value="formData.rewardPoints" :min="0" :max="100" :step="10" style="width: 200px" />
+            <NInputNumber
+              v-model:value="formData.rewardPoints"
+              :min="0"
+              :max="100"
+              :show-button="false"
+              style="width: 80px"
+            />
+            <span class="reward-unit">积分</span>
+            <NPopconfirm @positive-click="handleRewardTip">
+              <template #trigger>
+                <NButton text type="primary" size="small">
+                  <template #icon>
+                    <NIcon aria-hidden="true"><Icon icon="ion:-help-circle-outline" aria-hidden="true" /></NIcon>
+                  </template>
+                  什么是悬赏？
+                </NButton>
+              </template>
+              悬赏积分可以吸引更多用户回答您的问题。被采纳的回答将获得悬赏积分。
+            </NPopconfirm>
+          </NSpace>
+        </NFormItem>
+
+        <!-- 附件统一通过系统上传服务保存到 community 模块目录。 -->
+        <NFormItem label="添加附件">
+          <NUpload
+            :custom-request="handleAttachmentUpload"
+            :max="5"
+            accept=".jpg,.jpeg,.png,.gif,.pdf,.doc,.docx,.xls,.xlsx,.zip,.rar"
+            @remove="handleAttachmentRemove"
+          >
+            <NButton>
+              <template #icon>
+                <NIcon aria-hidden="true">
+                  <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
+                </NIcon>
+              </template>
+              上传附件
+            </NButton>
+          </NUpload>
+          <div class="upload-tips">支持 jpg、png、pdf、doc、xls 等格式，单个文件不超过 20MB</div>
+          <div v-if="attachments.length > 0" class="attachment-list">
+            <div v-for="(file, index) in attachments" :key="index" class="attachment-item">
+              <NIcon size="16" aria-hidden="true">
+                <NIcon aria-hidden="true"><DocumentOutline /></NIcon>
+              </NIcon>
+              <span class="file-name">{{ file.name }}</span>
+              <span class="file-size">{{ formatFileSize(file.size) }}</span>
+              <NButton size="tiny" quaternary circle type="error" @click="removeAttachment(index)">
+                <template #icon>
+                  <NIcon aria-hidden="true">
+                    <NIcon aria-hidden="true"><CloseOutline /></NIcon>
+                  </NIcon>
+                </template>
+              </NButton>
+            </div>
+          </div>
+        </NFormItem>
+
+        <!-- 隐私设置 -->
+        <NFormItem label="隐私设置">
+          <NSpace align="center">
+            <NSwitch v-model:checked="formData.public" />
+            <span class="privacy-text">
+              {{ formData.public ? '公开问题（所有人可见）' : '仅自己可见' }}
+            </span>
+          </NSpace>
+        </NFormItem>
+
+        <!-- 表单校验由点击发布后统一提示，按钮始终可操作，避免用户无法得知缺少哪一项。 -->
+        <div class="submit-section">
+          <NButton type="primary" :loading="submitting" @click="handleSubmit">
+            {{ isEditing ? '保存修改' : '发布问题' }}
+          </NButton>
+        </div>
+      </NForm>
+    </NCard>
+
+    <!-- 登录提示弹窗 -->
+    <NModal
+      v-model:show="showLoginModal"
+      preset="dialog"
+      title="提示"
+      content="登录后可发布问题，是否前往登录？"
+      positive-text="去登录"
+      negative-text="取消"
+      @positive-click="goToLogin"
+    />
+  </div>
+</template>
 
 <style scoped>
 .publish-question-container {

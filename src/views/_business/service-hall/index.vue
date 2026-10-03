@@ -25,7 +25,7 @@
  *              （categories / services / steps / noticeList / contactChannels ...）
  *              并保留界面结构与交互即可。
  */
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Icon } from '@iconify/vue';
 
@@ -455,9 +455,7 @@ const contactChannels = [
  * ========================================================================== */
 
 /** 当前分类名称（用于事项列表标题展示） */
-const activeCategoryName = computed(
-  () => categories.find(c => c.key === activeCategory.value)?.name || '全部事项'
-);
+const activeCategoryName = computed(() => categories.find(c => c.key === activeCategory.value)?.name || '全部事项');
 
 /** 服务事项过滤：按分类 + 关键词（名称/描述任一命中） */
 const filteredServices = computed(() => {
@@ -587,7 +585,14 @@ onUnmounted(() => {
     <header class="sh-header" :class="{ scrolled: headerScrolled }">
       <div class="sh-header-inner">
         <!-- Logo + 平台名 -->
-        <div class="sh-logo" @click="scrollToSection('home')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="sh-logo"
+          role="button"
+          tabindex="0"
+          @click="scrollToSection('home')"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <span class="sh-logo-icon">
             <Icon icon="mdi:handshake" :width="22" aria-hidden="true" />
           </span>
@@ -603,7 +608,9 @@ onUnmounted(() => {
             class="sh-nav-item"
             :class="{ active: activeSection === item.key }"
             @click.prevent="scrollToSection(item.key)"
-          >{{ item.label }}</a>
+          >
+            {{ item.label }}
+          </a>
         </nav>
 
         <!-- 右侧：搜索 / 通知 / 用户 -->
@@ -642,7 +649,8 @@ onUnmounted(() => {
           </span>
           <h1 class="sh-hero-title">{{ greeting }}，欢迎登录客户网上办事大厅</h1>
           <p class="sh-hero-sub">
-            面向客户、供应商、合作伙伴、渠道商及上下游办事员，提供合同、对账、订单、售后、资质等事项<br />
+            面向客户、供应商、合作伙伴、渠道商及上下游办事员，提供合同、对账、订单、售后、资质等事项
+            <br />
             一站式在线办理 —— 让数据多跑路，让大家少跑腿。
           </p>
 
@@ -693,21 +701,27 @@ onUnmounted(() => {
 
         <!-- 右侧：轮播图 + 通知公告 整合为同一张卡片（占满 Hero 右侧整列高度） -->
         <div class="sh-hero-right">
-          <div id="notice" class="sh-hero-card sh-hero-combo-card" @mouseenter="stopCarousel" @mouseleave="startCarousel">
+          <div
+            id="notice"
+            class="sh-hero-card sh-hero-combo-card"
+            @mouseenter="stopCarousel"
+            @mouseleave="startCarousel"
+          >
             <!-- 轮播图（无标题，不与标题占空间） -->
             <div class="sh-carousel">
               <div class="sh-carousel-viewport">
-                <div
-                  class="sh-carousel-track"
-                  :style="{ transform: `translateX(-${carouselIndex * 100}%)` }"
-                >
+                <div class="sh-carousel-track" :style="{ transform: `translateX(-${carouselIndex * 100}%)` }">
                   <div
                     v-for="(slide, i) in carouselSlides"
                     :key="i"
                     class="sh-carousel-slide"
                     :style="{ background: slide.bg }"
+                    role="button"
+                    tabindex="0"
                     @click="window.$message?.info?.(`演示环境：「${slide.title}」详情待接入`)"
-                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
                     <div class="sh-carousel-slide-text">
                       <span class="sh-carousel-slide-tag">{{ slide.tag }}</span>
                       <h4 class="sh-carousel-slide-title">{{ slide.title }}</h4>
@@ -728,8 +742,12 @@ onUnmounted(() => {
                     :key="i"
                     class="sh-carousel-dot"
                     :class="{ active: i === carouselIndex }"
+                    role="button"
+                    tabindex="0"
                     @click="carouselGo(i)"
-                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></span>
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  ></span>
                 </div>
               </div>
             </div>
@@ -744,7 +762,9 @@ onUnmounted(() => {
                 @click="activeNoticeTab = t.key"
               >
                 <Icon :icon="t.icon" :width="15" aria-hidden="true" />
-                {{ t.label }}(<em class="sh-hero-tab-count">{{ t.count }}</em>)
+                {{ t.label }}(
+                <em class="sh-hero-tab-count">{{ t.count }}</em>
+                )
               </button>
             </div>
             <div class="sh-hero-notice-list">
@@ -752,8 +772,12 @@ onUnmounted(() => {
                 v-for="n in activeNoticeList"
                 :key="n.text"
                 class="sh-notice-item"
+                role="button"
+                tabindex="0"
                 @click="window.$message?.info?.('演示环境：消息详情待接入')"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <span class="sh-notice-type">{{ n.type }}</span>
                 <span class="sh-notice-title">{{ n.text }}</span>
                 <span class="sh-notice-date">{{ n.date }}</span>
@@ -788,7 +812,16 @@ onUnmounted(() => {
               :class="{ active: activeCategory === c.key }"
               @click="selectCategory(c.key)"
             >
-              <span class="sh-cat-icon" :style="activeCategory === c.key ? { color: '#fff', background: '#2563eb' } : c.color ? { color: c.color, background: c.bg } : { color: '#2563eb', background: '#eff6ff' }">
+              <span
+                class="sh-cat-icon"
+                :style="
+                  activeCategory === c.key
+                    ? { color: '#fff', background: '#2563eb' }
+                    : c.color
+                      ? { color: c.color, background: c.bg }
+                      : { color: '#2563eb', background: '#eff6ff' }
+                "
+              >
                 <Icon :icon="c.icon" :width="18" aria-hidden="true" />
               </span>
               <span class="sh-cat-info">
@@ -878,7 +911,16 @@ onUnmounted(() => {
         </div>
 
         <div class="sh-contact-grid">
-          <div v-for="ch in contactChannels" :key="ch.name" class="sh-contact-card" @click="handleLogin" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <div
+            v-for="ch in contactChannels"
+            :key="ch.name"
+            class="sh-contact-card"
+            role="button"
+            tabindex="0"
+            @click="handleLogin"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <span class="sh-contact-icon" :style="{ color: ch.color, background: ch.bg }">
               <Icon :icon="ch.icon" :width="24" aria-hidden="true" />
             </span>
@@ -929,11 +971,22 @@ onUnmounted(() => {
 .service-hall {
   height: 100%;
   overflow-y: auto;
-  font-family: 'PingFang SC', 'Microsoft YaHei', -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family:
+    'PingFang SC',
+    'Microsoft YaHei',
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
   color: #1f2937;
 }
-.service-hall::-webkit-scrollbar { width: 6px; }
-.service-hall::-webkit-scrollbar-thumb { background: #d7dbe4; border-radius: 4px; }
+.service-hall::-webkit-scrollbar {
+  width: 6px;
+}
+.service-hall::-webkit-scrollbar-thumb {
+  background: #d7dbe4;
+  border-radius: 4px;
+}
 
 /* 通用：内容最大宽度并居中 */
 .sh-main,
@@ -957,7 +1010,9 @@ onUnmounted(() => {
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid transparent;
-  transition: box-shadow 0.25s, border-color 0.25s;
+  transition:
+    box-shadow 0.25s,
+    border-color 0.25s;
 }
 .sh-header.scrolled {
   border-bottom-color: #eef0f4;
@@ -1020,11 +1075,24 @@ onUnmounted(() => {
   font-size: 14px;
   color: #4b5563;
   cursor: pointer;
-  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+  transition:
+    transform 0.15s,
+    opacity 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
   user-select: none;
 }
-.sh-nav-item:hover { color: #2563eb; background: #eff6ff; }
-.sh-nav-item.active { color: #2563eb; background: #eff6ff; font-weight: 600; }
+.sh-nav-item:hover {
+  color: #2563eb;
+  background: #eff6ff;
+}
+.sh-nav-item.active {
+  color: #2563eb;
+  background: #eff6ff;
+  font-weight: 600;
+}
 
 /* 右侧操作区 */
 .sh-header-actions {
@@ -1043,10 +1111,23 @@ onUnmounted(() => {
   border: 1px solid #e5e7eb;
   border-radius: 10px;
   background: #f9fafb;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
-.sh-search:focus-within { border-color: #2563eb; background: rgb(var(--container-bg-color)); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
-.sh-search-icon { color: #9ca3af; flex-shrink: 0; }
+.sh-search:focus-within {
+  border-color: #2563eb;
+  background: rgb(var(--container-bg-color));
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+.sh-search-icon {
+  color: #9ca3af;
+  flex-shrink: 0;
+}
 .sh-search-input {
   flex: 1;
   min-width: 0;
@@ -1067,9 +1148,18 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+  transition:
+    transform 0.15s,
+    opacity 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
 }
-.sh-header-icon-btn:hover { background: #eff6ff; color: #2563eb; }
+.sh-header-icon-btn:hover {
+  background: #eff6ff;
+  color: #2563eb;
+}
 .sh-login-btn {
   display: flex;
   align-items: center;
@@ -1083,11 +1173,25 @@ onUnmounted(() => {
   color: #fff;
   background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
 }
-.sh-login-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(37, 99, 235, 0.34); }
-.sh-user { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.sh-login-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.34);
+}
+.sh-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
 .sh-avatar {
   width: 34px;
   height: 34px;
@@ -1098,7 +1202,11 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
 }
-.sh-user-name { font-size: 13px; font-weight: 600; color: #1f2937; }
+.sh-user-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f2937;
+}
 
 /* ============================================================
  * 2. 办事大厅横幅（政务风，蓝色渐变）
@@ -1116,8 +1224,15 @@ onUnmounted(() => {
   align-items: stretch;
   gap: 48px;
 }
-.sh-hero-left { flex: 1.15; min-width: 0; }
-.sh-hero-right { flex: 1; min-width: 0; display: flex; }
+.sh-hero-left {
+  flex: 1.15;
+  min-width: 0;
+}
+.sh-hero-right {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
 
 .sh-hero-badge {
   display: inline-flex;
@@ -1158,10 +1273,22 @@ onUnmounted(() => {
   background: rgb(var(--container-bg-color));
   border: 1px solid #e5e7eb;
   box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
-.sh-hero-search:focus-within { border-color: #2563eb; box-shadow: 0 10px 30px rgba(37, 99, 235, 0.18); }
-.sh-hero-search-icon { color: #9ca3af; flex-shrink: 0; }
+.sh-hero-search:focus-within {
+  border-color: #2563eb;
+  box-shadow: 0 10px 30px rgba(37, 99, 235, 0.18);
+}
+.sh-hero-search-icon {
+  color: #9ca3af;
+  flex-shrink: 0;
+}
 .sh-hero-search-input {
   flex: 1;
   min-width: 0;
@@ -1185,13 +1312,27 @@ onUnmounted(() => {
   background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
   cursor: pointer;
   flex-shrink: 0;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   box-shadow: 0 6px 16px rgba(220, 38, 38, 0.3);
 }
-.sh-hero-search-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(220, 38, 38, 0.36); }
+.sh-hero-search-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(220, 38, 38, 0.36);
+}
 
 /* 快捷入口 */
-.sh-hero-quick { display: flex; gap: 12px; margin-top: 18px; flex-wrap: wrap; }
+.sh-hero-quick {
+  display: flex;
+  gap: 12px;
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
 .sh-quick-btn {
   display: inline-flex;
   align-items: center;
@@ -1204,9 +1345,19 @@ onUnmounted(() => {
   color: #4b5563;
   background: rgb(var(--container-bg-color));
   cursor: pointer;
-  transition: transform 0.18s, opacity 0.18s, background-color 0.18s, border-color 0.18s, color 0.18s, box-shadow 0.18s;
+  transition:
+    transform 0.18s,
+    opacity 0.18s,
+    background-color 0.18s,
+    border-color 0.18s,
+    color 0.18s,
+    box-shadow 0.18s;
 }
-.sh-quick-btn:hover { border-color: #2563eb; color: #2563eb; background: #eff6ff; }
+.sh-quick-btn:hover {
+  border-color: #2563eb;
+  color: #2563eb;
+  background: #eff6ff;
+}
 
 /* 大厅数据 */
 .sh-hero-stats {
@@ -1224,17 +1375,46 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
-.sh-hero-stat:hover { background: rgb(var(--container-bg-color)); box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08); transform: translateY(-2px); }
+.sh-hero-stat:hover {
+  background: rgb(var(--container-bg-color));
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+  transform: translateY(-2px);
+}
 /* 图标与数值同一行（横向排列） */
-.sh-hero-stat-top { display: flex; align-items: center; gap: 12px; }
-.sh-hero-stat-icon { color: #2563eb; flex-shrink: 0; }
-.sh-hero-stat-num { font-size: 22px; font-weight: 800; color: #111827; line-height: 1.2; }
-.sh-hero-stat-label { font-size: 12px; color: #9ca3af; }
+.sh-hero-stat-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sh-hero-stat-icon {
+  color: #2563eb;
+  flex-shrink: 0;
+}
+.sh-hero-stat-num {
+  font-size: 22px;
+  font-weight: 800;
+  color: #111827;
+  line-height: 1.2;
+}
+.sh-hero-stat-label {
+  font-size: 12px;
+  color: #9ca3af;
+}
 
 /* Hero 右侧卡片（轮播图 + 通知公告 整合为同一张卡片，占满整列高度） */
-.sh-hero-right { display: flex; flex-direction: column; gap: 16px; }
+.sh-hero-right {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
 .sh-hero-card {
   background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
@@ -1253,8 +1433,8 @@ onUnmounted(() => {
 .sh-hero-tabs {
   display: flex;
   gap: 2px;
-  margin-top: 6px;          /* 与上方轮播图分隔 */
-  margin-bottom: 12px;      /* 与下方消息列表分隔 */
+  margin-top: 6px; /* 与上方轮播图分隔 */
+  margin-bottom: 12px; /* 与下方消息列表分隔 */
   border-bottom: 1px solid #eef0f4;
 }
 .sh-hero-tab {
@@ -1269,11 +1449,22 @@ onUnmounted(() => {
   color: #6b7280;
   cursor: pointer;
   border-bottom: 2px solid transparent;
-  margin-bottom: -1px;      /* 与 .sh-hero-tabs 的底部边框重叠，形成激活下划线 */
-  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+  margin-bottom: -1px; /* 与 .sh-hero-tabs 的底部边框重叠，形成激活下划线 */
+  transition:
+    transform 0.15s,
+    opacity 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
 }
-.sh-hero-tab:hover { color: #2563eb; }
-.sh-hero-tab.active { color: #2563eb; border-bottom-color: #2563eb; }
+.sh-hero-tab:hover {
+  color: #2563eb;
+}
+.sh-hero-tab.active {
+  color: #2563eb;
+  border-bottom-color: #2563eb;
+}
 /* 括号内的数量数字：红色高亮 */
 .sh-hero-tab-count {
   font-style: normal;
@@ -1355,13 +1546,23 @@ onUnmounted(() => {
   justify-content: center;
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.2s, background 0.2s;
+  transition:
+    opacity 0.2s,
+    background 0.2s;
   z-index: 3;
 }
-.sh-carousel-viewport:hover .sh-carousel-arrow { opacity: 1; }
-.sh-carousel-arrow:hover { background: rgba(255, 255, 255, 0.5); }
-.sh-carousel-prev { left: 8px; }
-.sh-carousel-next { right: 8px; }
+.sh-carousel-viewport:hover .sh-carousel-arrow {
+  opacity: 1;
+}
+.sh-carousel-arrow:hover {
+  background: rgba(255, 255, 255, 0.5);
+}
+.sh-carousel-prev {
+  left: 8px;
+}
+.sh-carousel-next {
+  right: 8px;
+}
 /* 底部指示点：覆盖在轮播图 slide 底部中央（绝对定位，随 slide 一起显示） */
 .sh-carousel-dots {
   position: absolute;
@@ -1379,9 +1580,18 @@ onUnmounted(() => {
   border-radius: 999px;
   background: #d7dbe4;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
-.sh-carousel-dot.active { width: 18px; background: #2563eb; }
+.sh-carousel-dot.active {
+  width: 18px;
+  background: #2563eb;
+}
 
 /* 通知公告列表（位于轮播图下方）：固定高度，容纳最多 5 条，
    避免不同 tab（4/5 条）导致卡片整体高度上下跳动 */
@@ -1393,20 +1603,32 @@ onUnmounted(() => {
 }
 
 /* 办理方式通用色（在线/材料/查询/窗口） */
-.sh-type-online { color: #dc2626; }
-.sh-type-material { color: #d97706; }
-.sh-type-query { color: #059669; }
-.sh-type-window { color: #7c3aed; }
+.sh-type-online {
+  color: #dc2626;
+}
+.sh-type-material {
+  color: #d97706;
+}
+.sh-type-query {
+  color: #059669;
+}
+.sh-type-window {
+  color: #7c3aed;
+}
 
 /* ============================================================
  * 通用区块（上下间距统一为 24px）
  * 说明：只保留「下方间距」一个值，避免上一个卡片的下间距 + 下一个卡片的上间距叠加成双倍；
  *       相邻卡片之间只留每个卡片自己的下间距（24px），整体观感更紧凑。
  * ============================================================ */
-.sh-section { padding: 0 0 24px; }
+.sh-section {
+  padding: 0 0 24px;
+}
 /* 内容区块（办事服务/办事指南/咨询与投诉）背景内缩成卡片：
    区块本身左右留 24px 边距，内部 .sh-main 变为白色圆角卡片 */
-.sh-section-inset { padding: 0 24px 24px; }
+.sh-section-inset {
+  padding: 0 24px 24px;
+}
 .sh-main-card {
   background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
@@ -1427,7 +1649,11 @@ onUnmounted(() => {
   color: #111827;
   margin: 0 0 6px;
 }
-.sh-section-sub { font-size: 13px; color: #9ca3af; margin: 0; }
+.sh-section-sub {
+  font-size: 13px;
+  color: #9ca3af;
+  margin: 0;
+}
 .sh-section-tip {
   display: inline-flex;
   align-items: center;
@@ -1451,7 +1677,9 @@ onUnmounted(() => {
   font-weight: 600;
   flex-shrink: 0;
 }
-.sh-section-link:hover { text-decoration: underline; }
+.sh-section-link:hover {
+  text-decoration: underline;
+}
 
 /* ============================================================
  * 3. 办事服务（左侧分类 + 右侧事项清单）
@@ -1487,10 +1715,21 @@ onUnmounted(() => {
   background: transparent;
   cursor: pointer;
   text-align: left;
-  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+  transition:
+    transform 0.15s,
+    opacity 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
 }
-.sh-cat-item:hover { background: #f6f8fd; }
-.sh-cat-item.active { background: #eff6ff; box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.18); }
+.sh-cat-item:hover {
+  background: #f6f8fd;
+}
+.sh-cat-item.active {
+  background: #eff6ff;
+  box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.18);
+}
 .sh-cat-icon {
   width: 38px;
   height: 38px;
@@ -1500,10 +1739,28 @@ onUnmounted(() => {
   justify-content: center;
   flex-shrink: 0;
 }
-.sh-cat-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.sh-cat-name { font-size: 14px; font-weight: 700; color: #1f2937; }
-.sh-cat-item.active .sh-cat-name { color: #2563eb; }
-.sh-cat-desc { font-size: 11px; color: #9ca3af; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sh-cat-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sh-cat-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1f2937;
+}
+.sh-cat-item.active .sh-cat-name {
+  color: #2563eb;
+}
+.sh-cat-desc {
+  font-size: 11px;
+  color: #9ca3af;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 /* 右侧事项清单（政务表格式） */
 .sh-service-list {
@@ -1535,14 +1792,33 @@ onUnmounted(() => {
   border-bottom: 1px solid #f2f4f8;
   transition: background 0.15s;
 }
-.sh-list-row:last-child { border-bottom: none; }
-.sh-list-row:hover { background: #f6f8fd; }
+.sh-list-row:last-child {
+  border-bottom: none;
+}
+.sh-list-row:hover {
+  background: #f6f8fd;
+}
 
-.sh-list-col-no { font-size: 12px; color: #9ca3af; }
-.sh-row-no { font-family: monospace; }
-.sh-list-col-name { min-width: 0; }
-.sh-row-name { display: flex; flex-direction: column; gap: 4px; }
-.sh-row-name b { font-size: 14px; font-weight: 700; color: #1f2937; }
+.sh-list-col-no {
+  font-size: 12px;
+  color: #9ca3af;
+}
+.sh-row-no {
+  font-family: monospace;
+}
+.sh-list-col-name {
+  min-width: 0;
+}
+.sh-row-name {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sh-row-name b {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1f2937;
+}
 .sh-row-name i {
   font-style: normal;
   font-size: 12px;
@@ -1551,7 +1827,11 @@ onUnmounted(() => {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.sh-row-time, .sh-row-material { font-size: 13px; color: #4b5563; }
+.sh-row-time,
+.sh-row-material {
+  font-size: 13px;
+  color: #4b5563;
+}
 .sh-type-badge {
   display: inline-flex;
   font-size: 11px;
@@ -1560,10 +1840,18 @@ onUnmounted(() => {
   padding: 3px 9px;
   background: #f3f4f6;
 }
-.sh-type-online { background: #fef2f2; }
-.sh-type-material { background: #fffbeb; }
-.sh-type-query { background: #ecfdf5; }
-.sh-type-window { background: #f5f3ff; }
+.sh-type-online {
+  background: #fef2f2;
+}
+.sh-type-material {
+  background: #fffbeb;
+}
+.sh-type-query {
+  background: #ecfdf5;
+}
+.sh-type-window {
+  background: #f5f3ff;
+}
 .sh-go-btn {
   display: inline-flex;
   align-items: center;
@@ -1577,9 +1865,18 @@ onUnmounted(() => {
   color: #fff;
   background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
   cursor: pointer;
-  transition: transform 0.18s, opacity 0.18s, background-color 0.18s, border-color 0.18s, color 0.18s, box-shadow 0.18s;
+  transition:
+    transform 0.18s,
+    opacity 0.18s,
+    background-color 0.18s,
+    border-color 0.18s,
+    color 0.18s,
+    box-shadow 0.18s;
 }
-.sh-go-btn:hover { gap: 7px; box-shadow: 0 6px 14px rgba(220, 38, 38, 0.3); }
+.sh-go-btn:hover {
+  gap: 7px;
+  box-shadow: 0 6px 14px rgba(220, 38, 38, 0.3);
+}
 
 /* 空结果 */
 .sh-empty {
@@ -1588,8 +1885,13 @@ onUnmounted(() => {
   padding: 48px 0;
   font-size: 14px;
 }
-.sh-empty svg { color: #d1d5db; margin-bottom: 8px; }
-.sh-empty p { margin: 0; }
+.sh-empty svg {
+  color: #d1d5db;
+  margin-bottom: 8px;
+}
+.sh-empty p {
+  margin: 0;
+}
 
 /* ============================================================
  * 5. 办事指南
@@ -1608,9 +1910,19 @@ onUnmounted(() => {
   padding: 26px 20px;
   text-align: center;
   position: relative;
-  transition: transform 0.22s, opacity 0.22s, background-color 0.22s, border-color 0.22s, color 0.22s, box-shadow 0.22s;
+  transition:
+    transform 0.22s,
+    opacity 0.22s,
+    background-color 0.22s,
+    border-color 0.22s,
+    color 0.22s,
+    box-shadow 0.22s;
 }
-.sh-process-step:hover { border-color: #2563eb; box-shadow: 0 12px 26px -8px rgba(37, 99, 235, 0.16); transform: translateY(-3px); }
+.sh-process-step:hover {
+  border-color: #2563eb;
+  box-shadow: 0 12px 26px -8px rgba(37, 99, 235, 0.16);
+  transform: translateY(-3px);
+}
 .sh-process-icon {
   width: 56px;
   height: 56px;
@@ -1623,9 +1935,26 @@ onUnmounted(() => {
   box-shadow: 0 8px 18px rgba(37, 99, 235, 0.3);
   margin-bottom: 14px;
 }
-.sh-process-stepno { font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #2563eb; display: block; margin-bottom: 6px; }
-.sh-process-title { font-size: 16px; font-weight: 700; color: #1f2937; margin: 0 0 8px; }
-.sh-process-desc { font-size: 12px; line-height: 1.7; color: #9ca3af; margin: 0; }
+.sh-process-stepno {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #2563eb;
+  display: block;
+  margin-bottom: 6px;
+}
+.sh-process-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #1f2937;
+  margin: 0 0 8px;
+}
+.sh-process-desc {
+  font-size: 12px;
+  line-height: 1.7;
+  color: #9ca3af;
+  margin: 0;
+}
 .sh-process-arrow {
   display: flex;
   align-items: center;
@@ -1645,8 +1974,12 @@ onUnmounted(() => {
   cursor: pointer;
   transition: background 0.15s;
 }
-.sh-notice-item:last-child { border-bottom: none; }
-.sh-notice-item:hover { background: #f6f8fd; }
+.sh-notice-item:last-child {
+  border-bottom: none;
+}
+.sh-notice-item:hover {
+  background: #f6f8fd;
+}
 .sh-notice-type {
   font-size: 11px;
   font-weight: 600;
@@ -1656,8 +1989,19 @@ onUnmounted(() => {
   padding: 2px 9px;
   flex-shrink: 0;
 }
-.sh-notice-title { flex: 1; font-size: 14px; color: #1f2937; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sh-notice-date { font-size: 12px; color: #9ca3af; flex-shrink: 0; }
+.sh-notice-title {
+  flex: 1;
+  font-size: 14px;
+  color: #1f2937;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sh-notice-date {
+  font-size: 12px;
+  color: #9ca3af;
+  flex-shrink: 0;
+}
 
 /* ============================================================
  * 7. 咨询与投诉
@@ -1676,9 +2020,19 @@ onUnmounted(() => {
   border-radius: 16px;
   padding: 18px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
-.sh-contact-card:hover { border-color: #2563eb; box-shadow: 0 10px 24px -8px rgba(37, 99, 235, 0.16); transform: translateY(-3px); }
+.sh-contact-card:hover {
+  border-color: #2563eb;
+  box-shadow: 0 10px 24px -8px rgba(37, 99, 235, 0.16);
+  transform: translateY(-3px);
+}
 .sh-contact-icon {
   width: 48px;
   height: 48px;
@@ -1688,11 +2042,29 @@ onUnmounted(() => {
   justify-content: center;
   flex-shrink: 0;
 }
-.sh-contact-info { flex: 1; min-width: 0; }
-.sh-contact-name { font-size: 15px; font-weight: 700; color: #1f2937; margin: 0 0 3px; }
-.sh-contact-desc { font-size: 12px; color: #9ca3af; margin: 0 0 4px; }
-.sh-contact-value { font-size: 13px; font-weight: 700; }
-.sh-contact-arrow { color: #d1d5db; flex-shrink: 0; }
+.sh-contact-info {
+  flex: 1;
+  min-width: 0;
+}
+.sh-contact-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1f2937;
+  margin: 0 0 3px;
+}
+.sh-contact-desc {
+  font-size: 12px;
+  color: #9ca3af;
+  margin: 0 0 4px;
+}
+.sh-contact-value {
+  font-size: 13px;
+  font-weight: 700;
+}
+.sh-contact-arrow {
+  color: #d1d5db;
+  flex-shrink: 0;
+}
 
 /* ============================================================
  * 8. 页脚
@@ -1717,10 +2089,25 @@ onUnmounted(() => {
   font-weight: 700;
   color: #e5e7eb;
 }
-.sh-footer-links { display: flex; gap: 24px; flex-wrap: wrap; justify-content: center; }
-.sh-footer-links a { color: #9ca3af; font-size: 13px; text-decoration: none; transition: color 0.15s; }
-.sh-footer-links a:hover { color: #fff; }
-.sh-footer-copy { font-size: 12px; color: #6b7280; }
+.sh-footer-links {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.sh-footer-links a {
+  color: #9ca3af;
+  font-size: 13px;
+  text-decoration: none;
+  transition: color 0.15s;
+}
+.sh-footer-links a:hover {
+  color: #fff;
+}
+.sh-footer-copy {
+  font-size: 12px;
+  color: #6b7280;
+}
 
 /* ============================================================
  * 返回顶部
@@ -1741,45 +2128,111 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   z-index: 200;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
-.sh-backtop:hover { background: #2563eb; color: #fff; transform: translateY(-2px); }
-.sh-fade-enter-active, .sh-fade-leave-active { transition: opacity 0.25s, transform 0.25s; }
-.sh-fade-enter-from, .sh-fade-leave-to { opacity: 0; transform: translateY(10px); }
+.sh-backtop:hover {
+  background: #2563eb;
+  color: #fff;
+  transform: translateY(-2px);
+}
+.sh-fade-enter-active,
+.sh-fade-leave-active {
+  transition:
+    opacity 0.25s,
+    transform 0.25s;
+}
+.sh-fade-enter-from,
+.sh-fade-leave-to {
+  opacity: 0;
+  transform: translateY(10px);
+}
 
 /* ============================================================
  * 响应式适配（主流浏览器 + 常见分辨率）
  * ============================================================ */
 @media (max-width: 1080px) {
-  .sh-nav { display: none; }
-  .sh-service-wrap { flex-direction: column; }
+  .sh-nav {
+    display: none;
+  }
+  .sh-service-wrap {
+    flex-direction: column;
+  }
   .sh-service-side {
     width: 100%;
     position: static;
     flex-direction: row;
     flex-wrap: wrap;
   }
-  .sh-cat-item { width: calc(50% - 6px); }
-  .sh-list-head, .sh-list-row { grid-template-columns: 56px 1fr 120px 110px; }
-  .sh-list-col-time, .sh-list-col-material, .sh-row-time, .sh-row-material { display: none; }
-  .sh-contact-grid { grid-template-columns: repeat(2, 1fr); }
-  .sh-hero-stats { grid-template-columns: repeat(2, 1fr); }
-  .sh-hero-inner { flex-direction: column; }
-  .sh-process-flow { flex-direction: column; }
-  .sh-process-arrow { display: none; }
+  .sh-cat-item {
+    width: calc(50% - 6px);
+  }
+  .sh-list-head,
+  .sh-list-row {
+    grid-template-columns: 56px 1fr 120px 110px;
+  }
+  .sh-list-col-time,
+  .sh-list-col-material,
+  .sh-row-time,
+  .sh-row-material {
+    display: none;
+  }
+  .sh-contact-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .sh-hero-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .sh-hero-inner {
+    flex-direction: column;
+  }
+  .sh-process-flow {
+    flex-direction: column;
+  }
+  .sh-process-arrow {
+    display: none;
+  }
 }
 @media (max-width: 720px) {
-  .sh-search { display: none; }
-  .sh-cat-item { width: 100%; }
-  .sh-contact-grid { grid-template-columns: 1fr; }
-  .sh-hero-stats { grid-template-columns: 1fr; }
-  .sh-list-head { display: none; }
-  .sh-list-row { grid-template-columns: 48px 1fr 100px; }
-  .sh-list-col-name, .sh-row-name { display: block; }
-  .sh-hero { padding: 32px 0 40px; }
-  .sh-hero-title { font-size: 24px; }
+  .sh-search {
+    display: none;
+  }
+  .sh-cat-item {
+    width: 100%;
+  }
+  .sh-contact-grid {
+    grid-template-columns: 1fr;
+  }
+  .sh-hero-stats {
+    grid-template-columns: 1fr;
+  }
+  .sh-list-head {
+    display: none;
+  }
+  .sh-list-row {
+    grid-template-columns: 48px 1fr 100px;
+  }
+  .sh-list-col-name,
+  .sh-row-name {
+    display: block;
+  }
+  .sh-hero {
+    padding: 32px 0 40px;
+  }
+  .sh-hero-title {
+    font-size: 24px;
+  }
   /* 移动端与桌面端统一：区块只保留下间距 24px，内容区块左右 24px */
-  .sh-section { padding: 0 0 24px; }
-  .sh-section-inset { padding: 0 24px 24px; }
+  .sh-section {
+    padding: 0 0 24px;
+  }
+  .sh-section-inset {
+    padding: 0 24px 24px;
+  }
 }
 </style>

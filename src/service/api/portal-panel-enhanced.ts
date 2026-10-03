@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 门户面板增强版 API
  * @author chenweihua
  */
@@ -134,15 +134,18 @@ export function deleteEnhancedPanel(panelKey: string) {
 /**
  * 获取面板项列表
  */
-export function fetchEnhancedPanelItems(panelKey: string, params?: {
-  categoryId?: string;
-  tag?: string;
-  keyword?: string;
-  pageNum?: number;
-  pageSize?: number;
-  sortBy?: 'time' | 'views' | 'likes' | 'order';
-  sortOrder?: 'asc' | 'desc';
-}) {
+export function fetchEnhancedPanelItems(
+  panelKey: string,
+  params?: {
+    categoryId?: string;
+    tag?: string;
+    keyword?: string;
+    pageNum?: number;
+    pageSize?: number;
+    sortBy?: 'time' | 'views' | 'likes' | 'order';
+    sortOrder?: 'asc' | 'desc';
+  }
+) {
   return request<{ data: EnhancedPanelItem[]; totalCount: number }>({
     url: `/portal/enhanced/panel/${panelKey}/items`,
     method: 'get',
@@ -317,11 +320,14 @@ export function fetchRecommendedEnhancedItems(panelKey: string, limit: number = 
 /**
  * 搜索面板项
  */
-export function searchEnhancedItems(panelKey: string, params: {
-  keyword: string;
-  categoryId?: string;
-  tag?: string;
-}) {
+export function searchEnhancedItems(
+  panelKey: string,
+  params: {
+    keyword: string;
+    categoryId?: string;
+    tag?: string;
+  }
+) {
   return request<EnhancedPanelItem[]>({
     url: `/portal/enhanced/panel/${panelKey}/items/search`,
     method: 'get',

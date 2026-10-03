@@ -2,33 +2,32 @@
  * 流程审批数据管理 API 测试
  * @description 测试 workflow/tableFlowData.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import axios from 'axios';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchApprovalList,
-  fetchApprovalDetail,
-  fetchSaveApproval,
-  fetchUserOperationAuth,
-  fetchAppUserOperationAuth,
-  fetchUrgent,
-  fetchUrgentAll,
-  fetchTodoList,
-  fetchDoneList,
-  fetchMyApplyList,
-  fetchCCList,
-  fetchAllList,
-  fetchOpinionUpdateRecord,
-  fetchUrgeRecords,
-  fetchUrgeStatus,
-  FlowApprovalQuery,
   FlowApprovalData,
-  SaveApprovalParams,
-  UserOperationAuth,
+  FlowApprovalQuery,
   OpinionRecord,
+  SaveApprovalParams,
   UrgeRecord,
   UrgeStatus,
+  UserOperationAuth,
+  fetchAllList,
+  fetchAppUserOperationAuth,
+  fetchApprovalDetail,
+  fetchApprovalList,
+  fetchCCList,
+  fetchDoneList,
+  fetchMyApplyList,
+  fetchOpinionUpdateRecord,
+  fetchSaveApproval,
+  fetchTodoList,
+  fetchUrgeRecords,
+  fetchUrgeStatus,
+  fetchUrgent,
+  fetchUrgentAll,
+  fetchUserOperationAuth
 } from '@/service/api/workflow/tableFlowData';
 
 const BASE_URL = '/api';
@@ -48,11 +47,11 @@ describe('fetchApprovalList - 获取流程数据列表', () => {
     const mockData = {
       list: [
         { id: 'data-1', instanceId: 'inst-1', definitionId: 'def-1', stepName: '部门审批' },
-        { id: 'data-2', instanceId: 'inst-2', definitionId: 'def-2', stepName: '财务审批' },
+        { id: 'data-2', instanceId: 'inst-2', definitionId: 'def-2', stepName: '财务审批' }
       ],
       total: 2,
       pageNum: 1,
-      pageSize: 10,
+      pageSize: 10
     };
     mock.onGet(`${BASE_URL}/tableFlowData/findList`).reply(200, mockData);
 
@@ -133,7 +132,7 @@ describe('fetchApprovalDetail - 获取流程数据详情', () => {
       instanceId: 'inst-1',
       definitionId: 'def-1',
       stepName: '部门审批',
-      opinion: '同意',
+      opinion: '同意'
     };
     mock.onGet(`${BASE_URL}/tableFlowData/detail`).reply(200, mockData);
 
@@ -164,11 +163,13 @@ describe('fetchSaveApproval - 保存审批意见', () => {
   it('应正确保存审批意见', async () => {
     mock.onPost(`${BASE_URL}/tableFlowData/save`).reply(200, { code: 200 });
 
-    await expect(fetchSaveApproval({
-      dataId: 'data-1',
-      formId: 'form-1',
-      approvalResult: 'pass',
-    })).resolves.toBeDefined();
+    await expect(
+      fetchSaveApproval({
+        dataId: 'data-1',
+        formId: 'form-1',
+        approvalResult: 'pass'
+      })
+    ).resolves.toBeDefined();
   });
 
   it('应发送完整数据', async () => {
@@ -182,7 +183,7 @@ describe('fetchSaveApproval - 保存审批意见', () => {
       approvalEnd: 1,
       urgency: 'general',
       businessTitle: '请假申请',
-      businessKey: 'LEAVE-2024-001',
+      businessKey: 'LEAVE-2024-001'
     });
 
     expect(mock.history.post[0].data).toBeDefined();
@@ -191,11 +192,13 @@ describe('fetchSaveApproval - 保存审批意见', () => {
   it('应处理 500 错误', async () => {
     mock.onPost(`${BASE_URL}/tableFlowData/save`).reply(500);
 
-    await expect(fetchSaveApproval({
-      dataId: 'data-1',
-      formId: 'form-1',
-      approvalResult: 'pass',
-    })).rejects.toThrow();
+    await expect(
+      fetchSaveApproval({
+        dataId: 'data-1',
+        formId: 'form-1',
+        approvalResult: 'pass'
+      })
+    ).rejects.toThrow();
   });
 });
 
@@ -207,7 +210,7 @@ describe('fetchUserOperationAuth - 获取用户操作权限(Web)', () => {
       canApprove: true,
       canReject: true,
       canTransfer: false,
-      canDelegate: false,
+      canDelegate: false
     };
     mock.onGet(`${BASE_URL}/tableFlowData/getUserOperationAuth`).reply(200, mockData);
 
@@ -240,7 +243,7 @@ describe('fetchAppUserOperationAuth - 获取用户操作权限(APP)', () => {
       dataId: 'data-1',
       formId: 'form-1',
       canApprove: true,
-      canReject: false,
+      canReject: false
     };
     mock.onGet(`${BASE_URL}/tableFlowData/getAppUserOperationAuth`).reply(200, mockData);
 
@@ -299,7 +302,7 @@ describe('fetchTodoList - 获取待我审批列表', () => {
   it('应正确返回待我审批列表', async () => {
     const mockData = [
       { id: 'data-1', stepName: '部门审批', approvalStatus: 0 },
-      { id: 'data-2', stepName: '财务审批', approvalStatus: 0 },
+      { id: 'data-2', stepName: '财务审批', approvalStatus: 0 }
     ];
     mock.onGet(`${BASE_URL}/tableFlowData/todoList`).reply(200, mockData);
 
@@ -328,9 +331,7 @@ describe('fetchTodoList - 获取待我审批列表', () => {
 
 describe('fetchDoneList - 获取我已审批列表', () => {
   it('应正确返回我已审批列表', async () => {
-    const mockData = [
-      { id: 'data-1', stepName: '部门审批', approvalStatus: 1 },
-    ];
+    const mockData = [{ id: 'data-1', stepName: '部门审批', approvalStatus: 1 }];
     mock.onGet(`${BASE_URL}/tableFlowData/doneList`).reply(200, mockData);
 
     const result = await fetchDoneList();
@@ -350,9 +351,7 @@ describe('fetchDoneList - 获取我已审批列表', () => {
 
 describe('fetchMyApplyList - 获取我的申请列表', () => {
   it('应正确返回我的申请列表', async () => {
-    const mockData = [
-      { id: 'data-1', businessTitle: '请假申请', approvalStatus: 1 },
-    ];
+    const mockData = [{ id: 'data-1', businessTitle: '请假申请', approvalStatus: 1 }];
     mock.onGet(`${BASE_URL}/tableFlowData/myApplyList`).reply(200, mockData);
 
     const result = await fetchMyApplyList();
@@ -372,9 +371,7 @@ describe('fetchMyApplyList - 获取我的申请列表', () => {
 
 describe('fetchCCList - 获取抄送我的列表', () => {
   it('应正确返回抄送我的列表', async () => {
-    const mockData = [
-      { id: 'data-1', businessTitle: '会议通知' },
-    ];
+    const mockData = [{ id: 'data-1', businessTitle: '会议通知' }];
     mock.onGet(`${BASE_URL}/tableFlowData/ccList`).reply(200, mockData);
 
     const result = await fetchCCList();
@@ -396,7 +393,7 @@ describe('fetchAllList - 获取全部列表', () => {
   it('应正确返回全部列表', async () => {
     const mockData = [
       { id: 'data-1', stepName: '部门审批' },
-      { id: 'data-2', stepName: '财务审批' },
+      { id: 'data-2', stepName: '财务审批' }
     ];
     mock.onGet(`${BASE_URL}/tableFlowData/allList`).reply(200, mockData);
 
@@ -417,9 +414,7 @@ describe('fetchAllList - 获取全部列表', () => {
 
 describe('fetchOpinionUpdateRecord - 获取处理意见修改记录', () => {
   it('应正确返回意见修改记录', async () => {
-    const mockData = [
-      { id: 'record-1', oldOpinion: '同意', newOpinion: '同意（已修改）', modifyUserName: '张三' },
-    ];
+    const mockData = [{ id: 'record-1', oldOpinion: '同意', newOpinion: '同意（已修改）', modifyUserName: '张三' }];
     mock.onGet(`${BASE_URL}/tableFlowData/findOpinionUpdateRecord`).reply(200, mockData);
 
     const result = await fetchOpinionUpdateRecord('flowData-1');
@@ -448,9 +443,7 @@ describe('fetchOpinionUpdateRecord - 获取处理意见修改记录', () => {
 
 describe('fetchUrgeRecords - 获取催办记录', () => {
   it('应正确返回催办记录', async () => {
-    const mockData = [
-      { id: 'urge-1', operatorName: '张三', urgedUserName: '李四', urgeType: 'single' },
-    ];
+    const mockData = [{ id: 'urge-1', operatorName: '张三', urgedUserName: '李四', urgeType: 'single' }];
     mock.onGet(`${BASE_URL}/tableFlowData/urgeRecords`).reply(200, mockData);
 
     const result = await fetchUrgeRecords('data-1');
@@ -482,7 +475,7 @@ describe('fetchUrgeStatus - 获取催办状态', () => {
     const mockData = {
       canUrge: true,
       remainTime: 3600,
-      remainTimeText: '1小时',
+      remainTimeText: '1小时'
     };
     mock.onGet(`${BASE_URL}/tableFlowData/urgeStatus`).reply(200, mockData);
 
@@ -505,7 +498,7 @@ describe('fetchUrgeStatus - 获取催办状态', () => {
     const mockData = {
       canUrge: false,
       remainTime: 0,
-      remainTimeText: '不可催办',
+      remainTimeText: '不可催办'
     };
     mock.onGet(`${BASE_URL}/tableFlowData/urgeStatus`).reply(200, mockData);
 

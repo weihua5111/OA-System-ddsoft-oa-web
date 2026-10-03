@@ -2,14 +2,13 @@
 /**
  * 学习面板组件
  * j前端参考: learning.vue
- * 
+ *
  * 功能说明：
  * 1. 学习资源展示
  * 2. 课程列表
  */
-import { ref, onMounted } from 'vue';
-import { NCard, NTag, NButton, NIcon, NEmpty, NProgress, useMessage } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NButton, NCard, NEmpty, NIcon, NProgress, NTag, useMessage } from 'naive-ui';
 
 const message = useMessage();
 
@@ -62,11 +61,7 @@ onMounted(() => {
 
 <template>
   <div class="learning-panel">
-    <NCard 
-      :bordered="false" 
-      :body-style="{ padding: '0' }" 
-      style="border-radius: 8px;"
-    >
+    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 8px">
       <template #header>
         <div class="panel-header">
           <span class="panel-title">学习中心</span>
@@ -75,13 +70,17 @@ onMounted(() => {
 
       <div class="course-list">
         <NEmpty v-if="courses.length === 0" description="暂无学习课程" />
-        
-        <div 
-          v-for="course in courses" 
+
+        <div
+          v-for="course in courses"
           :key="course.id"
           class="course-item"
+          role="button"
+          tabindex="0"
           @click="startLearning(course)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="course-cover">
             <div class="cover-placeholder">
               <NIcon :component="BookOutline" :size="32" aria-hidden="true" />
@@ -90,7 +89,7 @@ onMounted(() => {
               <NIcon :component="PlayCircleOutline" :size="24" aria-hidden="true" />
             </div>
           </div>
-          
+
           <div class="course-content">
             <div class="course-title">{{ course.title }}</div>
             <div class="course-desc">{{ course.description }}</div>
@@ -145,7 +144,13 @@ onMounted(() => {
   border-radius: 8px;
   margin-bottom: 12px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .course-item:last-child {

@@ -1,53 +1,10 @@
-<template>
-  <div class="home-notice-list">
-    <!-- 公告类型标签 -->
-    <div class="notice-tabs">
-      <n-tabs v-model:value="activeType" type="line" @update:value="handleTypeChange">
-        <n-tab-pane
-          v-for="item in typeList"
-          :key="item.id"
-          :name="item.id"
-          :tab="item.name"
-        />
-      </n-tabs>
-    </div>
-
-    <!-- 公告列表 -->
-    <div class="notice-content" v-loading="loading">
-      <div class="notice-list" v-if="noticeList.length > 0">
-        <NoticeCard
-          v-for="item in noticeList"
-          :key="item.id"
-          :notice="item"
-          @click="handleCardClick"
-        />
-      </div>
-
-      <!-- 空状态 -->
-      <n-empty v-else-if="!loading" description="暂无公告" />
-
-      <!-- 分页 -->
-      <div class="pagination" v-if="totalCount > pageSize">
-        <n-pagination
-          v-model:page="pageNo"
-          :page-count="totalPages"
-          :page-slot="5"
-          show-quick-jumper
-          @update:page="handlePageChange"
-        />
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NTabs, NTabPane, NEmpty, NPagination } from 'naive-ui';
-
-import NoticeCard from './components/NoticeCard.vue';
+import { NEmpty, NPagination, NTabPane, NTabs } from 'naive-ui';
 import { fetchNoticeList } from '@/service/api/market';
 import type { NoticeItem } from '@/service/api/market';
+import NoticeCard from './components/NoticeCard.vue';
 
 const router = useRouter();
 
@@ -120,6 +77,38 @@ onMounted(() => {
   loadList();
 });
 </script>
+
+<template>
+  <div class="home-notice-list">
+    <!-- 公告类型标签 -->
+    <div class="notice-tabs">
+      <NTabs v-model:value="activeType" type="line" @update:value="handleTypeChange">
+        <NTabPane v-for="item in typeList" :key="item.id" :name="item.id" :tab="item.name" />
+      </NTabs>
+    </div>
+
+    <!-- 公告列表 -->
+    <div v-loading="loading" class="notice-content">
+      <div v-if="noticeList.length > 0" class="notice-list">
+        <NoticeCard v-for="item in noticeList" :key="item.id" :notice="item" @click="handleCardClick" />
+      </div>
+
+      <!-- 空状态 -->
+      <NEmpty v-else-if="!loading" description="暂无公告" />
+
+      <!-- 分页 -->
+      <div v-if="totalCount > pageSize" class="pagination">
+        <NPagination
+          v-model:page="pageNo"
+          :page-count="totalPages"
+          :page-slot="5"
+          show-quick-jumper
+          @update:page="handlePageChange"
+        />
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .home-notice-list {

@@ -4,13 +4,13 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 describe('StepSelector - 组件初始化测试', () => {
   it('应正确初始化步骤数据', () => {
     const stepData = {
       steps: [] as Array<{ id: string; name: string }>,
-      selectedStep: null as string | null,
+      selectedStep: null as string | null
     };
     expect(stepData.steps).toHaveLength(0);
   });

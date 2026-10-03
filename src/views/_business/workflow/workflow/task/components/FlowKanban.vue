@@ -1,11 +1,35 @@
-/**
- * FlowKanban - 流程看板视图组件
- * @description 流程任务看板视图，支持步骤Tab切换和统计卡片展示
- */
+/** * FlowKanban - 流程看板视图组件 * @description 流程任务看板视图，支持步骤Tab切换和统计卡片展示 */
 <script setup lang="ts">
-import { ref, computed } from 'vue';
-import { NCard, NGrid, NGridItem, NSteps, NStep, NIcon, NTag, useMessage } from 'naive-ui';
+import { computed, ref } from 'vue';
+import { NCard, NGrid, NGridItem, NIcon, NStep, NSteps, NTag, useMessage } from 'naive-ui';
 
+const props = withDefaults(
+  defineProps<{
+    /** Tab步骤ID列表 */
+    tabStepIdList?: KanbanStepItem[];
+    /** Tab步骤样式: 1=默认, 2=导航 */
+    tabStepStyle?: string;
+    /** 看板数据列表 */
+    kbDataList?: KanbanDataItem[];
+    /** 看板显示标志 */
+    tabFlag?: boolean;
+    /** 统计显示标志 */
+    statisticsFlag?: boolean;
+    /** 当前选中的步骤Key */
+    activeStep?: string;
+  }>(),
+  {
+    tabStepIdList: () => [],
+    kbDataList: () => [],
+    tabFlag: true,
+    statisticsFlag: false,
+    tabStepStyle: '1'
+  }
+);
+
+const emit = defineEmits<{
+  (e: 'changeStep', stepKey: string): void;
+}>();
 
 defineOptions({ name: 'FlowKanban' });
 
@@ -36,31 +60,6 @@ export interface KanbanDataItem {
   style?: number;
 }
 
-const props = withDefaults(defineProps<{
-  /** Tab步骤ID列表 */
-  tabStepIdList?: KanbanStepItem[];
-  /** Tab步骤样式: 1=默认, 2=导航 */
-  tabStepStyle?: string;
-  /** 看板数据列表 */
-  kbDataList?: KanbanDataItem[];
-  /** 看板显示标志 */
-  tabFlag?: boolean;
-  /** 统计显示标志 */
-  statisticsFlag?: boolean;
-  /** 当前选中的步骤Key */
-  activeStep?: string;
-}>(), {
-  tabStepIdList: () => [],
-  kbDataList: () => [],
-  tabFlag: true,
-  statisticsFlag: false,
-  tabStepStyle: '1'
-});
-
-const emit = defineEmits<{
-  (e: 'changeStep', stepKey: string): void;
-}>();
-
 const message = useMessage();
 
 // 当前步骤索引
@@ -68,10 +67,12 @@ const currentStep = ref(0);
 
 // 步骤列表（带数量）
 const stepListWithNum = computed(() => {
-  return props.tabStepIdList?.map((item, index) => ({
-    ...item,
-    num: item.num || 0
-  })) || [];
+  return (
+    props.tabStepIdList?.map((item, index) => ({
+      ...item,
+      num: item.num || 0
+    })) || []
+  );
 });
 
 // 处理步骤点击
@@ -86,14 +87,14 @@ function getCardStyle(item: KanbanDataItem): Record<string, string> {
     backgroundColor: item.backgroundColor || '#fff',
     minHeight: `${item.cardHeight || 120}px`
   };
-  
+
   if (item.backgroundImg) {
     style.backgroundImage = `url(${item.backgroundImg})`;
     style.backgroundSize = `${item.backgroundSize || 100}%`;
     style.backgroundRepeat = 'no-repeat';
     style.backgroundPosition = 'right bottom';
   }
-  
+
   return style;
 }
 
@@ -125,12 +126,7 @@ function getNameStyle(item: KanbanDataItem): Record<string, string> {
     <!-- 步骤Tab -->
     <NCard v-if="tabFlag && tabStepIdList?.length" class="step-card">
       <!-- 默认样式 -->
-      <NSteps
-        v-if="tabStepStyle === '1'"
-        v-model:current="currentStep"
-        progress-dot
-        class="kanban-steps"
-      >
+      <NSteps v-if="tabStepStyle === '1'" v-model:current="currentStep" progress-dot class="kanban-steps">
         <NStep
           v-for="item in stepListWithNum"
           :key="item.key"
@@ -166,25 +162,15 @@ function getNameStyle(item: KanbanDataItem): Record<string, string> {
       responsive="screen"
       class="kanban-grid"
     >
-      <NGridItem
-        v-for="(item, index) in kbDataList"
-        :key="index"
-        span="0:4 600:2 1200:1"
-      >
-        <NCard
-          :bordered="false"
-          class="stat-card"
-          :style="getCardStyle(item)"
-        >
+      <NGridItem v-for="(item, index) in kbDataList" :key="index" span="0:4 600:2 1200:1">
+        <NCard :bordered="false" class="stat-card" :style="getCardStyle(item)">
           <!-- 样式1: 数值在左，名称在右 -->
           <div v-if="item.style === 1" class="stat-layout-1">
             <div class="stat-value-wrapper">
               <div class="stat-value" :style="getValueStyle(item)">
                 {{ formatNumber(item.value) }}
               </div>
-              <div class="stat-name" :style="getNameStyle(item)">
-                {{ item.name }}{{ item.company || '' }}
-              </div>
+              <div class="stat-name" :style="getNameStyle(item)">{{ item.name }}{{ item.company || '' }}</div>
             </div>
             <div v-if="item.icon" class="stat-icon">
               <img
@@ -211,9 +197,7 @@ function getNameStyle(item: KanbanDataItem): Record<string, string> {
               />
             </div>
             <div class="stat-value-wrapper">
-              <div class="stat-name" :style="getNameStyle(item)">
-                {{ item.name }}{{ item.company || '' }}
-              </div>
+              <div class="stat-name" :style="getNameStyle(item)">{{ item.name }}{{ item.company || '' }}</div>
               <div class="stat-value" :style="getValueStyle(item)">
                 {{ formatNumber(item.value) }}
               </div>
@@ -225,9 +209,7 @@ function getNameStyle(item: KanbanDataItem): Record<string, string> {
             <div class="stat-value" :style="getValueStyle(item)">
               {{ formatNumber(item.value) }}
             </div>
-            <div class="stat-name" :style="getNameStyle(item)">
-              {{ item.name }}{{ item.company || '' }}
-            </div>
+            <div class="stat-name" :style="getNameStyle(item)">{{ item.name }}{{ item.company || '' }}</div>
           </div>
         </NCard>
       </NGridItem>
@@ -259,7 +241,13 @@ function getNameStyle(item: KanbanDataItem): Record<string, string> {
 
 .stat-card {
   border-radius: 12px;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .stat-card:hover {

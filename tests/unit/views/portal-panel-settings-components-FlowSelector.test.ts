@@ -2,8 +2,8 @@
  * 流程选择器 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
 import FlowSelector from '@/views/portal/panel-settings/components/FlowSelector.vue';
 
 describe('FlowSelector - 页面加载', () => {
@@ -29,9 +29,7 @@ describe('FlowSelector - 页面加载', () => {
 
 describe('FlowSelector - 流程选择', () => {
   it('应该正确渲染流程树', () => {
-    const testFlows = [
-      { id: 1, name: '流程1', children: [{ id: 2, name: '子流程' }] }
-    ];
+    const testFlows = [{ id: 1, name: '流程1', children: [{ id: 2, name: '子流程' }] }];
     const wrapper = mount(FlowSelector, {
       props: { visible: true, selectedFlows: [], flows: testFlows },
       global: { stubs: { 'n-modal': true, 'n-card': true, 'n-tree': true } }

@@ -4,8 +4,7 @@
  * 从 Vue 2 + Ant Design Vue 迁移到 Vue 3 + Naive UI + TypeScript
  */
 import { computed } from 'vue';
-import { NThing, NAvatar, NButton, NIcon } from 'naive-ui';
-
+import { NAvatar, NButton, NIcon, NThing } from 'naive-ui';
 import type { ProjectComment } from './types';
 
 const props = defineProps<{
@@ -41,22 +40,32 @@ function formatDate(dateStr?: string): string {
 <template>
   <div class="comment-children">
     <!-- NComment 在 naive-ui 2.45 不存在，改用 NThing 还原头像+作者+内容+点赞/回复的评论样式 -->
-    <NThing
-      :title="data.userName"
-      :description="formatDate(data.createDate)"
-    >
+    <NThing :title="data.userName" :description="formatDate(data.createDate)">
       <template #avatar>
         <NAvatar :src="baseImgUrl + data.userImage" :size="32" round />
       </template>
       <template #action>
-        <span class="action-btn" @click="handleLike" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <NIcon
-            :component="ThumbsUpOutline"
-            :style="{ color: data.like ? '#1890ff' : '#999' }" aria-hidden="true"
-          />
+        <span
+          class="action-btn"
+          role="button"
+          tabindex="0"
+          @click="handleLike"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <NIcon :component="ThumbsUpOutline" :style="{ color: data.like ? '#1890ff' : '#999' }" aria-hidden="true" />
           {{ data.likeCount || 0 }}
         </span>
-        <span class="action-btn" @click="handleReply" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">回复</span>
+        <span
+          class="action-btn"
+          role="button"
+          tabindex="0"
+          @click="handleReply"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          回复
+        </span>
       </template>
 
       <template #default>
@@ -76,8 +85,8 @@ function formatDate(dateStr?: string): string {
           :key="child.id"
           :data="child"
           :parent="data"
-          @reply="(c) => emit('reply', c)"
-          @like="(c) => emit('like', c)"
+          @reply="c => emit('reply', c)"
+          @like="c => emit('like', c)"
         />
       </div>
     </NThing>

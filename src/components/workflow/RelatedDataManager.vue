@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * RelatedDataManager - 关联数据管理组件
  *
@@ -15,28 +15,29 @@
  * - 防抖操作
  */
 import { defineOptions } from 'vue';
-import { ref, computed, watch } from 'vue';
-import { NCard, NButton, NSpace, NDataTable, NTag, NPopconfirm, NModal, NForm, NFormItem, NInput, NInputNumber, NSelect, NDatePicker, NEmpty, NScrollbar, useMessage } from 'naive-ui';
+import { computed, ref, watch } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
+import type { FlowRelatedData } from '@/service/api/workflow/types';
 import { getLocale } from '@/utils/format';
 import { $t } from '@/locales';
-import type { FlowRelatedData } from '@/service/api/workflow/types';
-
-defineOptions({ name: 'RelatedDataManager' });
-
-interface Props {
-  /** 实例ID */
-  instId: string;
-  /** 步骤ID */
-  stepId?: string;
-  /** 是否只读 */
-  readonly?: boolean;
-  /** 关联数据列表 */
-  dataList?: FlowRelatedData[];
-}
 
 const props = withDefaults(defineProps<Props>(), {
   instId: '',
@@ -52,6 +53,19 @@ const emit = defineEmits<{
   (e: 'delete', data: FlowRelatedData): void;
   (e: 'view', data: FlowRelatedData): void;
 }>();
+
+defineOptions({ name: 'RelatedDataManager' });
+
+interface Props {
+  /** 实例ID */
+  instId: string;
+  /** 步骤ID */
+  stepId?: string;
+  /** 是否只读 */
+  readonly?: boolean;
+  /** 关联数据列表 */
+  dataList?: FlowRelatedData[];
+}
 
 const message = useMessage();
 
@@ -112,7 +126,7 @@ const columns = computed<DataTableColumns<FlowRelatedData>>(() => [
     title: '类型',
     key: 'dataType',
     width: 100,
-    render: (row) => {
+    render: row => {
       const typeMap: Record<string, { type: string; label: string }> = {
         document: { type: 'info', label: '文档' },
         image: { type: 'success', label: '图片' },
@@ -134,26 +148,14 @@ const columns = computed<DataTableColumns<FlowRelatedData>>(() => [
     key: 'actions',
     width: 200,
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       if (props.readonly) {
-        return h(
-          NButton,
-          { size: 'small', onClick: () => handleView(row) },
-          () => '查看'
-        );
+        return h(NButton, { size: 'small', onClick: () => handleView(row) }, () => '查看');
       }
 
       return h(NSpace, { size: 'small' }, () => [
-        h(
-          NButton,
-          { size: 'small', onClick: () => handleView(row) },
-          () => '查看'
-        ),
-        h(
-          NButton,
-          { size: 'small', onClick: () => handleEdit(row) },
-          () => $t('common.edit')
-        ),
+        h(NButton, { size: 'small', onClick: () => handleView(row) }, () => '查看'),
+        h(NButton, { size: 'small', onClick: () => handleEdit(row) }, () => $t('common.edit')),
         h(
           NPopconfirm,
           {
@@ -262,9 +264,13 @@ function handleRefresh() {
 
 // ==================== 监听器 ====================
 
-watch(() => props.dataList, (val) => {
-  relatedDataList.value = [...val];
-}, { immediate: true, deep: true });
+watch(
+  () => props.dataList,
+  val => {
+    relatedDataList.value = [...val];
+  },
+  { immediate: true, deep: true }
+);
 
 // ==================== 暴露方法 ====================
 
@@ -288,28 +294,16 @@ defineExpose({
 
 <template>
   <div class="related-data-manager">
-    <NCard
-      :title="$t('workflow.form.relatedData')"
-      :bordered="true"
-      size="small"
-      class="manager-card"
-    >
+    <NCard :title="$t('workflow.form.relatedData')" :bordered="true" size="small" class="manager-card">
       <template #header-extra>
         <NSpace v-if="!readonly">
-          <NButton
-            type="primary"
-            size="small"
-            @click="handleAdd"
-          >
+          <NButton type="primary" size="small" @click="handleAdd">
             <template #icon>
               <Icon icon="material-symbols:add" aria-hidden="true" />
             </template>
             {{ $t('common.add') }}
           </NButton>
-          <NButton
-            size="small"
-            @click="handleRefresh"
-          >
+          <NButton size="small" @click="handleRefresh">
             <template #icon>
               <Icon icon="material-symbols:refresh" aria-hidden="true" />
             </template>
@@ -330,20 +324,12 @@ defineExpose({
       />
 
       <!-- 空状态 -->
-      <NEmpty
-        v-else
-        :description="$t('workflow.noData')"
-        class="data-empty"
-      >
+      <NEmpty v-else :description="$t('workflow.noData')" class="data-empty">
         <template #icon>
           <Icon icon="material-symbols:link" aria-hidden="true" />
         </template>
         <template #extra>
-          <NButton
-            v-if="!readonly"
-            type="primary"
-            @click="handleAdd"
-          >
+          <NButton v-if="!readonly" type="primary" @click="handleAdd">
             {{ $t('common.add') }}
           </NButton>
         </template>
@@ -361,63 +347,25 @@ defineExpose({
       @positive-click="handleSave"
       @negative-click="handleCancel"
     >
-      <NForm
-        ref="formRef"
-        :model="formData"
-        label-placement="top"
-      >
-        <NFormItem
-          label="标题"
-          path="title"
-          :rule="[{ required: true, message: '请输入标题', trigger: 'blur' }]"
-        >
-          <NInput
-            v-model:value="formData.title"
-            placeholder="请输入标题"
-          />
+      <NForm ref="formRef" :model="formData" label-placement="top">
+        <NFormItem label="标题" path="title" :rule="[{ required: true, message: '请输入标题', trigger: 'blur' }]">
+          <NInput v-model:value="formData.title" placeholder="请输入标题" />
         </NFormItem>
 
-        <NFormItem
-          label="编号"
-          path="no"
-        >
-          <NInput
-            v-model:value="formData.no"
-            placeholder="请输入编号"
-          />
+        <NFormItem label="编号" path="no">
+          <NInput v-model:value="formData.no" placeholder="请输入编号" />
         </NFormItem>
 
-        <NFormItem
-          label="类型"
-          path="dataType"
-        >
-          <NSelect
-            v-model:value="formData.dataType"
-            :options="dataTypeOptions"
-            placeholder="请选择类型"
-          />
+        <NFormItem label="类型" path="dataType">
+          <NSelect v-model:value="formData.dataType" :options="dataTypeOptions" placeholder="请选择类型" />
         </NFormItem>
 
-        <NFormItem
-          label="内容描述"
-          path="content"
-        >
-          <NInput
-            v-model:value="formData.content"
-            type="textarea"
-            :rows="3"
-            placeholder="请输入内容描述"
-          />
+        <NFormItem label="内容描述" path="content">
+          <NInput v-model:value="formData.content" type="textarea" :rows="3" placeholder="请输入内容描述" />
         </NFormItem>
 
-        <NFormItem
-          label="链接地址"
-          path="url"
-        >
-          <NInput
-            v-model:value="formData.url"
-            placeholder="请输入链接地址"
-          />
+        <NFormItem label="链接地址" path="url">
+          <NInput v-model:value="formData.url" placeholder="请输入链接地址" />
         </NFormItem>
       </NForm>
     </NModal>

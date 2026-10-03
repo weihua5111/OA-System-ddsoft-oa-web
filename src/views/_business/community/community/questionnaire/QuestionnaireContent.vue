@@ -5,12 +5,17 @@
  * 功能：问卷题目编辑组件，支持单选题、多选题、问答题、填空题
  */
 import { defineOptions } from 'vue';
-import { ref, reactive, computed } from 'vue';
-import { NCard, NInput, NButton, NSpace, NSelect, NCheckbox, NIcon, NDivider, NGrid, NGi } from 'naive-ui';
+import { computed, reactive, ref } from 'vue';
+import { NButton, NCard, NCheckbox, NDivider, NGi, NGrid, NIcon, NInput, NSelect, NSpace } from 'naive-ui';
 import type { QuestionnaireQuestionType } from 'naive-ui';
 
+const props = defineProps<{
+  modelValue: QuestionItem[];
+}>();
 
-;;;
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: QuestionItem[]): void;
+}>();
 
 defineOptions({ name: 'CommunityQuestionnaireContent' });
 
@@ -28,14 +33,6 @@ interface QuestionItem {
   sort: number;
 }
 
-const props = defineProps<{
-  modelValue: QuestionItem[];
-}>();
-
-const emit = defineEmits<{
-  (e: 'update:modelValue', value: QuestionItem[]): void;
-}>();
-
 const questionTypeOptions = [
   { label: '单选题', value: 'radio' },
   { label: '多选题', value: 'checkbox' },
@@ -45,7 +42,7 @@ const questionTypeOptions = [
 
 const questions = computed({
   get: () => props.modelValue,
-  set: (val) => emit('update:modelValue', val)
+  set: val => emit('update:modelValue', val)
 });
 
 function addQuestion() {
@@ -119,7 +116,7 @@ function getOptionPrefix(type: QuestionnaireQuestionType) {
 /** 复制题目 */
 function copyQuestion(question: QuestionItem) {
   const newQuestion: QuestionItem = {
-    questionContent: question.questionContent + ' (副本)',
+    questionContent: `${question.questionContent} (副本)`,
     questionType: question.questionType,
     options: question.options.map(o => ({ ...o })),
     required: question.required,
@@ -140,11 +137,7 @@ defineExpose({
 
 <template>
   <div class="questionnaire-content">
-    <div
-      v-for="(question, qIndex) in questions"
-      :key="qIndex"
-      class="question-item"
-    >
+    <div v-for="(question, qIndex) in questions" :key="qIndex" class="question-item">
       <div class="question-header">
         <div class="header-left">
           <span class="question-number">Q{{ qIndex + 1 }}</span>
@@ -156,9 +149,10 @@ defineExpose({
             quaternary
             circle
             size="tiny"
-            @click="moveQuestion(qIndex, 'up')"
             :disabled="qIndex === 0"
-           :aria-label="$t('common.ariaLabel.collapse')">
+            :aria-label="$t('common.ariaLabel.collapse')"
+            @click="moveQuestion(qIndex, 'up')"
+          >
             <template #icon>
               <Icon icon="material-symbols:keyboard-arrow-up" aria-hidden="true" />
             </template>
@@ -167,14 +161,21 @@ defineExpose({
             quaternary
             circle
             size="tiny"
-            @click="moveQuestion(qIndex, 'down')"
             :disabled="qIndex === questions.length - 1"
-           :aria-label="$t('common.ariaLabel.expand')">
+            :aria-label="$t('common.ariaLabel.expand')"
+            @click="moveQuestion(qIndex, 'down')"
+          >
             <template #icon>
               <Icon icon="material-symbols:keyboard-arrow-down" aria-hidden="true" />
             </template>
           </NButton>
-          <NButton quaternary circle size="tiny" @click="copyQuestion(question)" :aria-label="$t('common.ariaLabel.copy')">
+          <NButton
+            quaternary
+            circle
+            size="tiny"
+            :aria-label="$t('common.ariaLabel.copy')"
+            @click="copyQuestion(question)"
+          >
             <template #icon>
               <Icon icon="material-symbols:content-copy" aria-hidden="true" />
             </template>
@@ -184,9 +185,10 @@ defineExpose({
             circle
             type="error"
             size="tiny"
-            @click="removeQuestion(qIndex)"
             :disabled="questions.length <= 1"
-           :aria-label="$t('common.ariaLabel.delete')">
+            :aria-label="$t('common.ariaLabel.delete')"
+            @click="removeQuestion(qIndex)"
+          >
             <template #icon>
               <Icon icon="material-symbols:delete" aria-hidden="true" />
             </template>
@@ -194,43 +196,28 @@ defineExpose({
         </NSpace>
       </div>
 
-      <NInput
-        v-model:value="question.questionContent"
-        placeholder="请输入题目内容"
-        style="margin-bottom: 12px"
-      />
+      <NInput v-model:value="question.questionContent" placeholder="请输入题目内容" style="margin-bottom: 12px" />
 
       <!-- 题目类型选择 -->
       <div class="type-selector">
-        <NSelect
-          v-model:value="question.questionType"
-          :options="questionTypeOptions"
-          style="width: 140px"
-        />
+        <NSelect v-model:value="question.questionType" :options="questionTypeOptions" style="width: 140px" />
       </div>
 
       <!-- 选择题选项 -->
       <div v-if="isChoiceType(question.questionType)" class="options">
-        <div
-          v-for="(option, oIndex) in question.options"
-          :key="oIndex"
-          class="option-item"
-        >
-          <span class="option-prefix" :class="{ 'checkbox': question.questionType === 'checkbox' }">
+        <div v-for="(option, oIndex) in question.options" :key="oIndex" class="option-item">
+          <span class="option-prefix" :class="{ checkbox: question.questionType === 'checkbox' }">
             {{ getOptionPrefix(question.questionType) }}
           </span>
-          <NInput
-            v-model:value="option.optionContent"
-            :placeholder="`选项${oIndex + 1}`"
-            style="flex: 1"
-          />
+          <NInput v-model:value="option.optionContent" :placeholder="`选项${oIndex + 1}`" style="flex: 1" />
           <NButton
             quaternary
             circle
             size="small"
-            @click="removeOption(qIndex, oIndex)"
             :disabled="question.options.length <= 2"
-           :aria-label="$t('common.ariaLabel.close')">
+            :aria-label="$t('common.ariaLabel.close')"
+            @click="removeOption(qIndex, oIndex)"
+          >
             <template #icon>
               <Icon icon="material-symbols:close" aria-hidden="true" />
             </template>

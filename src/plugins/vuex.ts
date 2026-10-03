@@ -17,7 +17,7 @@ async function ensureStores() {
   const [systemModule, msgModule, formDesignModule] = await Promise.all([
     import('../store/modules/systemDesign'),
     import('../store/modules/msg'),
-    import('../store/modules/formDesign'),
+    import('../store/modules/formDesign')
   ]);
 
   systemDesignStore = systemModule.useSystemDesignStore();
@@ -68,7 +68,9 @@ const lazyProxy = {
   async _ensure() {
     if (this._ready) return;
     if (!this._initPromise) {
-      this._initPromise = ensureStores().then(() => { this._ready = true; });
+      this._initPromise = ensureStores().then(() => {
+        this._ready = true;
+      });
     }
     await this._initPromise;
   },
@@ -79,7 +81,7 @@ const lazyProxy = {
     return {
       systemDesign: systemDesignStore?.$state ?? {},
       msg: msgStore?.$state ?? {},
-      formDesign: formDesignStore?.$state ?? {},
+      formDesign: formDesignStore?.$state ?? {}
     };
   },
 
@@ -87,7 +89,10 @@ const lazyProxy = {
     await this._ensure();
     const [module, method] = mutation.split('/');
     const store = getStore(module);
-    if (!store) { console.warn(`[vuex-compat] Unknown module: ${module}`); return; }
+    if (!store) {
+      console.warn(`[vuex-compat] Unknown module: ${module}`);
+      return;
+    }
     if (typeof store[method] === 'function') {
       store[method](payload);
     } else {
@@ -99,7 +104,10 @@ const lazyProxy = {
     await this._ensure();
     const [module, method] = action.split('/');
     const store = getStore(module);
-    if (!store) { console.warn(`[vuex-compat] Unknown module: ${module}`); return Promise.resolve(); }
+    if (!store) {
+      console.warn(`[vuex-compat] Unknown module: ${module}`);
+      return Promise.resolve();
+    }
     if (typeof store[method] === 'function') {
       return store[method](payload);
     }
@@ -111,9 +119,9 @@ const lazyProxy = {
     return {
       systemDesign: systemDesignStore?.$state ?? {},
       msg: msgStore?.$state ?? {},
-      formDesign: formDesignStore?.$state ?? {},
+      formDesign: formDesignStore?.$state ?? {}
     };
-  },
+  }
 };
 
 export default lazyProxy;

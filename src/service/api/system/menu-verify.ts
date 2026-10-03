@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 菜单验证配置 API
  */
 import { request } from '@/service/request';

@@ -2,14 +2,13 @@
 /**
  * 步骤条视图
  * j前端参考: steps.vue
- * 
+ *
  * 功能说明：
  * 1. 分步骤引导
  * 2. 步骤状态展示
  */
 import { ref } from 'vue';
-import { NCard, NSteps, NStep, NButton, NIcon, useMessage } from 'naive-ui';
-
+import { NButton, NCard, NIcon, NStep, NSteps, useMessage } from 'naive-ui';
 
 const message = useMessage();
 
@@ -45,14 +44,9 @@ function handleSubmit() {
 
 <template>
   <div class="steps-view">
-    <NCard title="步骤条示例" :bordered="false" style="border-radius: 8px;">
+    <NCard title="步骤条示例" :bordered="false" style="border-radius: 8px">
       <NSteps :current="currentStep" size="small">
-        <NStep 
-          v-for="(step, index) in steps" 
-          :key="index"
-          :title="step.title"
-          :description="step.description"
-        />
+        <NStep v-for="(step, index) in steps" :key="index" :title="step.title" :description="step.description" />
       </NSteps>
 
       <div class="step-content">
@@ -63,32 +57,21 @@ function handleSubmit() {
       </div>
 
       <div class="step-footer">
-        <NButton 
-          v-if="currentStep > 0" 
-          @click="prev"
-        >
+        <NButton v-if="currentStep > 0" @click="prev">
           <template #icon>
             <NIcon :component="ChevronBackOutline" aria-hidden="true" />
           </template>
           上一步
         </NButton>
-        
-        <NButton 
-          v-if="currentStep < steps.length - 1"
-          type="primary" 
-          @click="next"
-        >
+
+        <NButton v-if="currentStep < steps.length - 1" type="primary" @click="next">
           下一步
           <template #icon>
             <NIcon :component="ChevronForwardOutline" aria-hidden="true" />
           </template>
         </NButton>
-        
-        <NButton 
-          v-if="currentStep === steps.length - 1"
-          type="success" 
-          @click="handleSubmit"
-        >
+
+        <NButton v-if="currentStep === steps.length - 1" type="success" @click="handleSubmit">
           <template #icon>
             <NIcon :component="CheckmarkOutline" aria-hidden="true" />
           </template>

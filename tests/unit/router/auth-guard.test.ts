@@ -2,8 +2,8 @@
  * 认证守卫测试
  * @description 测试 Token 验证、刷新和认证流程
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { setupAllMocks, mockAuthStore, mockRouter, mockPush, mockReplace } from './mocks';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mockAuthStore, mockPush, mockReplace, mockRouter, setupAllMocks } from './mocks';
 
 setupAllMocks();
 
@@ -85,11 +85,7 @@ describe('Auth Guard 认证守卫测试', () => {
       mockAuthStore.loginByTokenWithUserInfo = vi.fn().mockRejectedValue(new Error('Refresh failed'));
 
       try {
-        await mockAuthStore.loginByTokenWithUserInfo(
-          { access_token: '', refresh_token: '' },
-          undefined,
-          'ruoyi'
-        );
+        await mockAuthStore.loginByTokenWithUserInfo({ access_token: '', refresh_token: '' }, undefined, 'ruoyi');
       } catch {
         mockAuthStore.resetStore();
       }
@@ -101,13 +97,11 @@ describe('Auth Guard 认证守卫测试', () => {
       mockAuthStore.resetStore = vi.fn();
       mockAuthStore.loginByTokenWithUserInfo = vi.fn().mockRejectedValue(new Error('Refresh failed'));
 
-      await mockAuthStore.loginByTokenWithUserInfo(
-        { access_token: 'invalid', refresh_token: 'invalid' },
-        undefined,
-        'ruoyi'
-      ).catch(() => {
-        mockAuthStore.resetStore();
-      });
+      await mockAuthStore
+        .loginByTokenWithUserInfo({ access_token: 'invalid', refresh_token: 'invalid' }, undefined, 'ruoyi')
+        .catch(() => {
+          mockAuthStore.resetStore();
+        });
 
       expect(mockAuthStore.resetStore).toHaveBeenCalled();
     });

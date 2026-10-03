@@ -2,8 +2,10 @@
  * ThemeSchemaSwitch 组件单元测试
  * @description 主题模式切换组件测试，支持亮色/暗色/自动模式切换
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import ThemeSchemaSwitch from '@/components/common/theme-schema-switch.vue';
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
@@ -17,8 +19,6 @@ vi.mock('@/components/common/ButtonIcon/index.vue', () => ({
     emits: ['click']
   }
 }));
-
-import ThemeSchemaSwitch from '@/components/common/theme-schema-switch.vue';
 
 describe('ThemeSchemaSwitch 组件测试', () => {
   let wrapper: VueWrapper<any>;

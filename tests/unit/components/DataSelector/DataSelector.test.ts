@@ -3,8 +3,10 @@
  * @description src/components/DataSelector.vue 数据选择器弹窗组件
  * 用于任务迷你表单中选择关联数据
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import DataSelector from '@/components/DataSelector.vue';
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
@@ -50,8 +52,6 @@ vi.mock('naive-ui', () => ({
     props: ['size']
   }
 }));
-
-import DataSelector from '@/components/DataSelector.vue';
 
 interface DataItem {
   id: string;

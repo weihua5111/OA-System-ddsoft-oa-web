@@ -4,24 +4,21 @@
  * @author chenweihua
  * @description 图片预览弹窗，支持多图切换
  */
-import { ref, computed, watch } from 'vue';
-import { NModal, NIcon, NButton, NSpace, NSpin } from 'naive-ui';
+import { computed, ref, watch } from 'vue';
+import { NButton, NIcon, NModal, NSpace, NSpin } from 'naive-ui';
 import type { ImagePreviewGroup } from 'naive-ui';
+import { ChevronBackOutline, ChevronForwardOutline, CloseOutline } from '@vicons/ionicons5';
 
-
-import {
-  CloseOutline,
-  ChevronForwardOutline,
-  ChevronBackOutline
-} from '@vicons/ionicons5';;;
-
-const props = withDefaults(defineProps<{
-  show: boolean;
-  images: string[];
-  index?: number;
-}>(), {
-  index: 0
-});
+const props = withDefaults(
+  defineProps<{
+    show: boolean;
+    images: string[];
+    index?: number;
+  }>(),
+  {
+    index: 0
+  }
+);
 
 const emit = defineEmits<{
   (e: 'update:show', value: boolean): void;
@@ -32,16 +29,22 @@ const currentIndex = ref(props.index);
 const loading = ref(false);
 
 // 监听外部索引变化
-watch(() => props.index, (val) => {
-  currentIndex.value = val;
-});
+watch(
+  () => props.index,
+  val => {
+    currentIndex.value = val;
+  }
+);
 
 // 监听图片列表变化
-watch(() => props.images, () => {
-  if (currentIndex.value >= props.images.length) {
-    currentIndex.value = 0;
+watch(
+  () => props.images,
+  () => {
+    if (currentIndex.value >= props.images.length) {
+      currentIndex.value = 0;
+    }
   }
-});
+);
 
 // 上一张
 function prev() {
@@ -88,9 +91,7 @@ function handleError() {
     <div class="image-preview-container">
       <!-- 头部工具栏 -->
       <div class="preview-header">
-        <span class="preview-title">
-          {{ currentIndex + 1 }} / {{ images.length }}
-        </span>
+        <span class="preview-title">{{ currentIndex + 1 }} / {{ images.length }}</span>
         <NSpace>
           <NButton text @click="handleClose">
             <NIcon aria-hidden="true"><CloseOutline /></NIcon>
@@ -101,32 +102,19 @@ function handleError() {
       <!-- 图片区域 -->
       <div class="preview-body">
         <!-- 左侧导航 -->
-        <NButton
-          v-if="canPrev"
-          class="nav-btn nav-prev"
-          circle
-          @click="prev"
-        >
+        <NButton v-if="canPrev" class="nav-btn nav-prev" circle @click="prev">
           <NIcon aria-hidden="true"><ChevronBackOutline /></NIcon>
         </NButton>
 
         <!-- 图片 -->
         <div class="preview-image-wrapper">
           <NSpin :show="loading">
-            <img :src="currentImage"
-              class="preview-image"
-              @load="handleLoad"
-              @error="handleError" alt="" />
+            <img :src="currentImage" class="preview-image" alt="" @load="handleLoad" @error="handleError" />
           </NSpin>
         </div>
 
         <!-- 右侧导航 -->
-        <NButton
-          v-if="canNext"
-          class="nav-btn nav-next"
-          circle
-          @click="next"
-        >
+        <NButton v-if="canNext" class="nav-btn nav-next" circle @click="next">
           <NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon>
         </NButton>
       </div>
@@ -138,8 +126,12 @@ function handleError() {
           :key="idx"
           class="thumbnail-item"
           :class="{ active: idx === currentIndex }"
+          role="button"
+          tabindex="0"
           @click="currentIndex = idx"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <img :src="img" :alt="`图片 ${idx + 1}`" />
         </div>
       </div>

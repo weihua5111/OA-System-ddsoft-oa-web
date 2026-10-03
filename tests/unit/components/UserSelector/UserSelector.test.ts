@@ -2,8 +2,10 @@
  * UserSelector 用户选择器组件 单元测试
  * @description 支持单选/多选模式的用户选择弹窗组件
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import UserSelector from '@/views/_business/workflow/workflow/components/UserSelector.vue';
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key
@@ -50,8 +52,6 @@ const stubComponents = {
   }
 };
 
-import UserSelector from '@/views/_business/workflow/workflow/components/UserSelector.vue';
-
 const mockTreeData = [
   {
     key: 'dept-1',
@@ -64,9 +64,7 @@ const mockTreeData = [
   {
     key: 'dept-2',
     label: '产品部',
-    children: [
-      { key: 'user-3', label: '王五', loginName: 'wangwu', deptName: '产品部' }
-    ]
+    children: [{ key: 'user-3', label: '王五', loginName: 'wangwu', deptName: '产品部' }]
   }
 ];
 

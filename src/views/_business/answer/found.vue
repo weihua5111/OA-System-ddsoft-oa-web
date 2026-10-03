@@ -1,211 +1,20 @@
-<template>
-  <div class="found-container">
-    <n-card class="category-nav-card" :bordered="false">
-      <div class="category-nav">
-        <div
-          v-for="item in categoryList"
-          :key="item.id"
-          :class="['category-item', { active: activeCategory === item.id }]"
-          @click="handleCategoryChange(item.id)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <span>{{ item.name }}</span>
-        </div>
-      </div>
-    </n-card>
-
-    <n-grid :cols="4" :x-gap="24" :y-gap="24">
-      <n-gi :span="3">
-        <!-- 热门问题 -->
-        <n-card class="content-card" :bordered="false">
-          <template #header>
-            <div class="card-header">
-              <n-icon size="20" color="#ff6b6b" aria-hidden="true"><FireOutline /></n-icon>
-              <span class="card-title">热门问题</span>
-            </div>
-          </template>
-
-          <div class="question-list" v-loading="hotLoading">
-            <n-empty v-if="!hotLoading && hotQuestions.length === 0" description="暂无热门问题" />
-
-            <div v-else class="list-container">
-              <div
-                v-for="(item, index) in hotQuestions"
-                :key="item.id"
-                class="question-item"
-                @click="goToDetail(item.id)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <div class="question-rank" :class="getRankClass(index)">
-                  {{ index + 1 }}
-                </div>
-                <div class="question-info">
-                  <div class="question-title">{{ item.title }}</div>
-                  <div class="question-meta">
-                    <span class="author">{{ item.userName }}</span>
-                    <span class="separator">·</span>
-                    <span class="answers">{{ item.answerCount || 0 }} 回答</span>
-                    <span class="separator">·</span>
-                    <span class="likes">{{ item.likeCount || 0 }} 点赞</span>
-                  </div>
-                </div>
-                <n-tag v-if="(item.rewardPoints || 0) > 0" type="warning" size="small">
-                  {{ item.rewardPoints }} 积分
-                </n-tag>
-              </div>
-            </div>
-          </div>
-        </n-card>
-
-        <!-- 最新问题 -->
-        <n-card class="content-card" :bordered="false">
-          <template #header>
-            <div class="card-header">
-              <n-icon size="20" color="#1890ff" aria-hidden="true"><TimeOutline /></n-icon>
-              <span class="card-title">最新问题</span>
-            </div>
-          </template>
-
-          <div class="question-list" v-loading="newLoading">
-            <n-empty v-if="!newLoading && newQuestions.length === 0" description="暂无最新问题" />
-
-            <div v-else class="list-container">
-              <n-card
-                v-for="item in newQuestions"
-                :key="item.id"
-                class="question-card"
-                hoverable
-                @click="goToDetail(item.id)"
-              >
-                <div class="question-header">
-                  <n-avatar :src="item.userAvatar" size="small" />
-                  <span class="username">{{ item.userName }}</span>
-                  <span class="time">{{ formatDate(item.createTime) }}</span>
-                  <n-tag v-if="item.category" size="small" type="info">{{ item.category }}</n-tag>
-                </div>
-                <h3 class="question-title">{{ item.title }}</h3>
-                <div class="question-content">{{ item.content }}</div>
-                <div class="question-footer">
-                  <span class="stat">
-                    <n-icon aria-hidden="true"><ChatboxEllipsesOutline /></n-icon>
-                    {{ item.answerCount || 0 }}
-                  </span>
-                  <span class="stat">
-                    <n-icon aria-hidden="true"><EyeOutline /></n-icon>
-                    {{ item.viewCount || 0 }}
-                  </span>
-                  <span class="stat">
-                    <n-icon aria-hidden="true"><HeartOutline /></n-icon>
-                    {{ item.likeCount || 0 }}
-                  </span>
-                  <n-tag v-if="(item.rewardPoints || 0) > 0" type="warning" size="small">
-                    悬赏 {{ item.rewardPoints }}
-                  </n-tag>
-                </div>
-              </n-card>
-            </div>
-          </div>
-        </n-card>
-      </n-gi>
-
-      <n-gi :span="1">
-        <!-- 悬赏排行榜 -->
-        <n-card class="sidebar-card" :bordered="false">
-          <template #header>
-            <div class="card-header">
-              <n-icon size="20" color="#faad14" aria-hidden="true"><TrophyOutline /></n-icon>
-              <span class="card-title">悬赏排行榜</span>
-            </div>
-          </template>
-
-          <div class="leaderboard-list" v-loading="rankLoading">
-            <n-empty v-if="!rankLoading && leaderboard.length === 0" description="暂无数据" size="small" />
-
-            <div v-else class="list-container">
-              <div
-                v-for="(item, index) in leaderboard"
-                :key="item.id"
-                class="leaderboard-item"
-                @click="goToDetail(item.id)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <div class="rank" :class="getRankClass(index)">{{ index + 1 }}</div>
-                <div class="user-info">
-                  <n-avatar :src="item.userAvatar" size="small" />
-                  <span class="username">{{ item.userName }}</span>
-                </div>
-                <div class="reward">
-                  <n-icon color="#faad14" aria-hidden="true"><StarOutline /></n-icon>
-                  {{ item.rewardPoints || 0 }}
-                </div>
-              </div>
-            </div>
-          </div>
-        </n-card>
-
-        <n-card class="sidebar-card" :bordered="false" title="热门标签" style="margin-top: 16px;">
-          <div class="tag-list">
-            <n-tag
-              v-for="tag in hotTags"
-              :key="tag.name"
-              :bordered="false"
-              class="hot-tag"
-              @click="handleTagSearch(tag.name)"
-            >
-              {{ tag.name }}
-            </n-tag>
-          </div>
-        </n-card>
-
-        <n-card class="sidebar-card" :bordered="false" title="快捷入口" style="margin-top: 16px;">
-          <div class="quick-actions">
-            <n-button quaternary block @click="goToPublish">
-              <template #icon>
-                <n-icon aria-hidden="true"><AddCircleOutline /></n-icon>
-              </template>
-              发布问题
-            </n-button>
-            <n-button quaternary block @click="goToMyAnswers">
-              <template #icon>
-                <n-icon aria-hidden="true"><ChatboxOutline /></n-icon>
-              </template>
-              我的回答
-            </n-button>
-            <n-button quaternary block @click="goToSquare">
-              <template #icon>
-                <n-icon aria-hidden="true"><HelpCircleOutline /></n-icon>
-              </template>
-              问答广场
-            </n-button>
-          </div>
-        </n-card>
-      </n-gi>
-    </n-grid>
-
-    <!-- 发布问题弹窗 -->
-    <n-modal
-      v-model:show="showPublishModal"
-      preset="card"
-      title="发布问题"
-      style="width: 900px; max-width: 95vw;"
-      :mask-closable="false"
-    >
-      <PublishQuestion @success="handlePublishSuccess" />
-    </n-modal>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NGrid, NGi, NCard, NIcon, NTag, NButton, NAvatar, NEmpty, NModal, useMessage } from 'naive-ui';
-
+import { NAvatar, NButton, NCard, NEmpty, NGi, NGrid, NIcon, NModal, NTag, useMessage } from 'naive-ui';
 import {
-  FlameOutline, TimeOutline, ChatboxEllipsesOutline, EyeOutline,
-  HeartOutline, TrophyOutline, StarOutline, AddCircleOutline,
-  ChatboxOutline, HelpCircleOutline
+  AddCircleOutline,
+  ChatboxEllipsesOutline,
+  ChatboxOutline,
+  EyeOutline,
+  FlameOutline,
+  HeartOutline,
+  HelpCircleOutline,
+  StarOutline,
+  TimeOutline,
+  TrophyOutline
 } from '@vicons/ionicons5';
-import {
-  fetchQuestionList,
-  type QuestionVO
-} from '@/service/api/community/answer';
+import { type QuestionVO, fetchQuestionList } from '@/service/api/community/answer';
 import PublishQuestion from '../market/market/answer/PublishQuestion.vue';
 
 const router = useRouter();
@@ -223,9 +32,16 @@ const newQuestions = ref<QuestionVO[]>([]);
 const leaderboard = ref<QuestionVO[]>([]);
 
 const hotTags = ref([
-  { name: 'Java' }, { name: 'Vue' }, { name: 'Spring' },
-  { name: 'MySQL' }, { name: '分布式' }, { name: '微服务' },
-  { name: '前端' }, { name: '后端' }, { name: 'Redis' }, { name: 'Docker' }
+  { name: 'Java' },
+  { name: 'Vue' },
+  { name: 'Spring' },
+  { name: 'MySQL' },
+  { name: '分布式' },
+  { name: '微服务' },
+  { name: '前端' },
+  { name: '后端' },
+  { name: 'Redis' },
+  { name: 'Docker' }
 ]);
 
 const categoryList = ref([
@@ -249,9 +65,7 @@ async function loadHotQuestions() {
       pageSize: 10,
       category: activeCategory.value === 'all' ? undefined : activeCategory.value
     });
-    hotQuestions.value = (res?.records || [])
-      .slice()
-      .sort((a, b) => (b.likeCount || 0) - (a.likeCount || 0));
+    hotQuestions.value = (res?.records || []).slice().sort((a, b) => (b.likeCount || 0) - (a.likeCount || 0));
   } catch {
     message.error('加载热门问题失败');
   } finally {
@@ -338,6 +152,213 @@ function handlePublishSuccess() {
 }
 </script>
 
+<template>
+  <div class="found-container">
+    <NCard class="category-nav-card" :bordered="false">
+      <div class="category-nav">
+        <div
+          v-for="item in categoryList"
+          :key="item.id"
+          class="category-item"
+          :class="[{ active: activeCategory === item.id }]"
+          role="button"
+          tabindex="0"
+          @click="handleCategoryChange(item.id)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <span>{{ item.name }}</span>
+        </div>
+      </div>
+    </NCard>
+
+    <NGrid :cols="4" :x-gap="24" :y-gap="24">
+      <NGi :span="3">
+        <!-- 热门问题 -->
+        <NCard class="content-card" :bordered="false">
+          <template #header>
+            <div class="card-header">
+              <NIcon size="20" color="#ff6b6b" aria-hidden="true"><FireOutline /></NIcon>
+              <span class="card-title">热门问题</span>
+            </div>
+          </template>
+
+          <div v-loading="hotLoading" class="question-list">
+            <NEmpty v-if="!hotLoading && hotQuestions.length === 0" description="暂无热门问题" />
+
+            <div v-else class="list-container">
+              <div
+                v-for="(item, index) in hotQuestions"
+                :key="item.id"
+                class="question-item"
+                role="button"
+                tabindex="0"
+                @click="goToDetail(item.id)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <div class="question-rank" :class="getRankClass(index)">
+                  {{ index + 1 }}
+                </div>
+                <div class="question-info">
+                  <div class="question-title">{{ item.title }}</div>
+                  <div class="question-meta">
+                    <span class="author">{{ item.userName }}</span>
+                    <span class="separator">·</span>
+                    <span class="answers">{{ item.answerCount || 0 }} 回答</span>
+                    <span class="separator">·</span>
+                    <span class="likes">{{ item.likeCount || 0 }} 点赞</span>
+                  </div>
+                </div>
+                <NTag v-if="(item.rewardPoints || 0) > 0" type="warning" size="small">
+                  {{ item.rewardPoints }} 积分
+                </NTag>
+              </div>
+            </div>
+          </div>
+        </NCard>
+
+        <!-- 最新问题 -->
+        <NCard class="content-card" :bordered="false">
+          <template #header>
+            <div class="card-header">
+              <NIcon size="20" color="#1890ff" aria-hidden="true"><TimeOutline /></NIcon>
+              <span class="card-title">最新问题</span>
+            </div>
+          </template>
+
+          <div v-loading="newLoading" class="question-list">
+            <NEmpty v-if="!newLoading && newQuestions.length === 0" description="暂无最新问题" />
+
+            <div v-else class="list-container">
+              <NCard
+                v-for="item in newQuestions"
+                :key="item.id"
+                class="question-card"
+                hoverable
+                @click="goToDetail(item.id)"
+              >
+                <div class="question-header">
+                  <NAvatar :src="item.userAvatar" size="small" />
+                  <span class="username">{{ item.userName }}</span>
+                  <span class="time">{{ formatDate(item.createTime) }}</span>
+                  <NTag v-if="item.category" size="small" type="info">{{ item.category }}</NTag>
+                </div>
+                <h3 class="question-title">{{ item.title }}</h3>
+                <div class="question-content">{{ item.content }}</div>
+                <div class="question-footer">
+                  <span class="stat">
+                    <NIcon aria-hidden="true"><ChatboxEllipsesOutline /></NIcon>
+                    {{ item.answerCount || 0 }}
+                  </span>
+                  <span class="stat">
+                    <NIcon aria-hidden="true"><EyeOutline /></NIcon>
+                    {{ item.viewCount || 0 }}
+                  </span>
+                  <span class="stat">
+                    <NIcon aria-hidden="true"><HeartOutline /></NIcon>
+                    {{ item.likeCount || 0 }}
+                  </span>
+                  <NTag v-if="(item.rewardPoints || 0) > 0" type="warning" size="small">
+                    悬赏 {{ item.rewardPoints }}
+                  </NTag>
+                </div>
+              </NCard>
+            </div>
+          </div>
+        </NCard>
+      </NGi>
+
+      <NGi :span="1">
+        <!-- 悬赏排行榜 -->
+        <NCard class="sidebar-card" :bordered="false">
+          <template #header>
+            <div class="card-header">
+              <NIcon size="20" color="#faad14" aria-hidden="true"><TrophyOutline /></NIcon>
+              <span class="card-title">悬赏排行榜</span>
+            </div>
+          </template>
+
+          <div v-loading="rankLoading" class="leaderboard-list">
+            <NEmpty v-if="!rankLoading && leaderboard.length === 0" description="暂无数据" size="small" />
+
+            <div v-else class="list-container">
+              <div
+                v-for="(item, index) in leaderboard"
+                :key="item.id"
+                class="leaderboard-item"
+                role="button"
+                tabindex="0"
+                @click="goToDetail(item.id)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <div class="rank" :class="getRankClass(index)">{{ index + 1 }}</div>
+                <div class="user-info">
+                  <NAvatar :src="item.userAvatar" size="small" />
+                  <span class="username">{{ item.userName }}</span>
+                </div>
+                <div class="reward">
+                  <NIcon color="#faad14" aria-hidden="true"><StarOutline /></NIcon>
+                  {{ item.rewardPoints || 0 }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </NCard>
+
+        <NCard class="sidebar-card" :bordered="false" title="热门标签" style="margin-top: 16px">
+          <div class="tag-list">
+            <NTag
+              v-for="tag in hotTags"
+              :key="tag.name"
+              :bordered="false"
+              class="hot-tag"
+              @click="handleTagSearch(tag.name)"
+            >
+              {{ tag.name }}
+            </NTag>
+          </div>
+        </NCard>
+
+        <NCard class="sidebar-card" :bordered="false" title="快捷入口" style="margin-top: 16px">
+          <div class="quick-actions">
+            <NButton quaternary block @click="goToPublish">
+              <template #icon>
+                <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
+              </template>
+              发布问题
+            </NButton>
+            <NButton quaternary block @click="goToMyAnswers">
+              <template #icon>
+                <NIcon aria-hidden="true"><ChatboxOutline /></NIcon>
+              </template>
+              我的回答
+            </NButton>
+            <NButton quaternary block @click="goToSquare">
+              <template #icon>
+                <NIcon aria-hidden="true"><HelpCircleOutline /></NIcon>
+              </template>
+              问答广场
+            </NButton>
+          </div>
+        </NCard>
+      </NGi>
+    </NGrid>
+
+    <!-- 发布问题弹窗 -->
+    <NModal
+      v-model:show="showPublishModal"
+      preset="card"
+      title="发布问题"
+      style="width: 900px; max-width: 95vw"
+      :mask-closable="false"
+    >
+      <PublishQuestion @success="handlePublishSuccess" />
+    </NModal>
+  </div>
+</template>
+
 <style scoped>
 .found-container {
   padding: 20px;
@@ -364,7 +385,13 @@ function handlePublishSuccess() {
   padding: 8px 16px;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   color: #666;
   white-space: nowrap;
 }
@@ -435,9 +462,18 @@ function handlePublishSuccess() {
   color: #666;
 }
 
-.rank-gold { background: linear-gradient(135deg, #ffd700, #ffb347); color: #fff; }
-.rank-silver { background: linear-gradient(135deg, #c0c0c0, #a8a8a8); color: #fff; }
-.rank-bronze { background: linear-gradient(135deg, #cd7f32, #b87333); color: #fff; }
+.rank-gold {
+  background: linear-gradient(135deg, #ffd700, #ffb347);
+  color: #fff;
+}
+.rank-silver {
+  background: linear-gradient(135deg, #c0c0c0, #a8a8a8);
+  color: #fff;
+}
+.rank-bronze {
+  background: linear-gradient(135deg, #cd7f32, #b87333);
+  color: #fff;
+}
 
 .question-info {
   flex: 1;
@@ -466,7 +502,13 @@ function handlePublishSuccess() {
 .question-card {
   border-radius: 12px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .question-card:hover {
@@ -598,7 +640,13 @@ function handlePublishSuccess() {
 
 .hot-tag {
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .hot-tag:hover {

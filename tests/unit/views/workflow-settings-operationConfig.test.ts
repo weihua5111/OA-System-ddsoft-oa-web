@@ -4,9 +4,8 @@
  *
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ==================== Mock API ====================
 vi.mock('@/service/api/workflow', () => ({
@@ -171,10 +170,7 @@ describe('Workflow Settings OperationConfig - 看板配置测试', () => {
   });
 
   it('应正确删除看板列', () => {
-    const deleteColumn = (
-      columns: typeof mockKanbanConfig.data.columns,
-      columnId: string
-    ) => {
+    const deleteColumn = (columns: typeof mockKanbanConfig.data.columns, columnId: string) => {
       return columns.filter(c => c.id !== columnId);
     };
 
@@ -185,10 +181,7 @@ describe('Workflow Settings OperationConfig - 看板配置测试', () => {
 
 describe('Workflow Settings OperationConfig - 自动化启用禁用测试', () => {
   it('应正确启用自动化', () => {
-    const enableAutomation = (
-      automations: typeof mockAutomationList.data,
-      id: string
-    ) => {
+    const enableAutomation = (automations: typeof mockAutomationList.data, id: string) => {
       const auto = automations.find(a => a.id === id);
       if (auto) auto.enabled = true;
       return automations;
@@ -200,10 +193,7 @@ describe('Workflow Settings OperationConfig - 自动化启用禁用测试', () =
   });
 
   it('应正确禁用自动化', () => {
-    const disableAutomation = (
-      automations: typeof mockAutomationList.data,
-      id: string
-    ) => {
+    const disableAutomation = (automations: typeof mockAutomationList.data, id: string) => {
       const auto = automations.find(a => a.id === id);
       if (auto) auto.enabled = false;
       return automations;

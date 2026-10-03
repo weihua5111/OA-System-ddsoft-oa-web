@@ -1,11 +1,7 @@
-/**
- * LightUpItem - 单个亮灯预警条件组件
- * @description 单个预警条件配置项
- */
+/** * LightUpItem - 单个亮灯预警条件组件 * @description 单个预警条件配置项 */
 <script setup lang="ts">
 import { ref } from 'vue';
-import { NCard, NForm, NFormItem, NSelect, NInput, NInputNumber, NColorPicker, NSpace, NButton } from 'naive-ui';
-
+import { NButton, NCard, NColorPicker, NForm, NFormItem, NInput, NInputNumber, NSelect, NSpace } from 'naive-ui';
 import Icon from '@/components/Icon';
 
 interface LightUpItem {
@@ -88,9 +84,7 @@ const statisticsTypeList = [
   { label: '最新', value: 'newest' }
 ];
 
-const predefineColors = [
-  '#ff4500', '#ff8c00', '#ffd700', '#90ee90', '#1e90ff', '#c71585'
-];
+const predefineColors = ['#ff4500', '#ff8c00', '#ffd700', '#90ee90', '#1e90ff', '#c71585'];
 
 // 步骤变更 - 更新表单列表
 function handleStepChange() {
@@ -427,7 +421,7 @@ function handleAdd() {
       <!-- 操作按钮 -->
       <NFormItem label="操作：">
         <NSpace>
-          <NButton size="small" quaternary type="info" @click="handleAdd" :aria-label="$t('common.ariaLabel.add')">
+          <NButton size="small" quaternary type="info" :aria-label="$t('common.ariaLabel.add')" @click="handleAdd">
             <template #icon><Icon icon="material-symbols:add" aria-hidden="true" /></template>
           </NButton>
           <NButton v-if="total > 1" size="small" quaternary type="error" @click="handleDelete">

@@ -31,7 +31,7 @@ function resetHrefData(href: string | undefined): HrefData {
     baseURL: '/api'
   };
   const urlRegex = /^((https|http|ftp|rtsp|mms)?:\/\/)[^\s]+/;
-  if (!urlRegex.test(result.href) && result.href.indexOf('/api') === -1) {
+  if (!urlRegex.test(result.href) && !result.href.includes('/api')) {
     result.isRedirect = true;
   }
   return result;
@@ -56,14 +56,14 @@ export function openLinkage(data: LinkageData) {
 
   const maxWidth = data.openMode === 'popupBox' ? screen.width : window.innerWidth;
   const maxHeight = data.openMode === 'popupBox' ? screen.height : window.innerHeight;
-  let winWidth = parseInt(data.width || '') || maxWidth;
-  let winHeight = parseInt(data.height || '') || maxHeight;
+  let winWidth = Number.parseInt(data.width || '') || maxWidth;
+  let winHeight = Number.parseInt(data.height || '') || maxHeight;
 
   if (data.width && data.width.indexOf('%') > 0) {
-    winWidth = (parseInt(data.width) * maxWidth) / 100;
+    winWidth = (Number.parseInt(data.width) * maxWidth) / 100;
   }
   if (data.height && data.height.indexOf('%') > 0) {
-    winHeight = (parseInt(data.height) * maxHeight) / 100;
+    winHeight = (Number.parseInt(data.height) * maxHeight) / 100;
   }
 
   const left = (maxWidth - winWidth) * 0.5;
@@ -85,7 +85,7 @@ export function openLinkage(data: LinkageData) {
 
 export function refactorMenuList(data: any[]): any[] {
   const result: any[] = [];
-  data.forEach((d) => {
+  data.forEach(d => {
     if (['1', null, undefined].includes(d.isShow)) {
       d.key = d.id;
       d.value = d.id;

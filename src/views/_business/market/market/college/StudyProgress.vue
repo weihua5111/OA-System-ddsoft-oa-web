@@ -1,166 +1,6 @@
-<template>
-  <div class="study-progress">
-    <n-card class="progress-card">
-      <template #header>
-        <div class="card-header">
-          <span class="header-title">学习进度</span>
-          <n-button text size="small" @click="refreshData">
-            <template #icon>
-              <n-icon aria-hidden="true"><refresh-icon /></n-icon>
-            </template>
-            刷新
-          </n-button>
-        </div>
-      </template>
-
-      <div class="progress-content">
-        <!-- 总体进度 -->
-        <div class="main-progress">
-          <div class="progress-ring">
-            <n-progress type="circle" :percentage="progressData.percentage" :stroke-width="12" status="success">
-              <div class="ring-content">
-                <span class="percentage">{{ progressData.percentage }}%</span>
-                <span class="label">总进度</span>
-              </div>
-            </n-progress>
-          </div>
-          <div class="progress-detail">
-            <div class="detail-item">
-              <n-icon size="24" color="#667eea" aria-hidden="true"><book-icon /></n-icon>
-              <div class="detail-content">
-                <span class="detail-value">{{ progressData.courseCount }}</span>
-                <span class="detail-label">在读课程</span>
-              </div>
-            </div>
-            <div class="detail-item">
-              <n-icon size="24" color="#52c41a" aria-hidden="true"><checkmark-circle-icon /></n-icon>
-              <div class="detail-content">
-                <span class="detail-value">{{ progressData.completedCount }}</span>
-                <span class="detail-label">已完结</span>
-              </div>
-            </div>
-            <div class="detail-item">
-              <n-icon size="24" color="#fa8c16" aria-hidden="true"><time-icon /></n-icon>
-              <div class="detail-content">
-                <span class="detail-value">{{ progressData.totalHours }}</span>
-                <span class="detail-label">总学时(h)</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 本周学习情况 -->
-        <div class="week-progress">
-          <div class="section-title">
-            <span>本周学习</span>
-          </div>
-          <div class="week-stats">
-            <div class="week-item">
-              <div class="week-icon" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
-                <n-icon size="20" color="#fff" aria-hidden="true"><calendar-icon /></n-icon>
-              </div>
-              <div class="week-info">
-                <span class="week-value">{{ progressData.weekHours }}</span>
-                <span class="week-label">学习时长(h)</span>
-              </div>
-            </div>
-            <div class="week-item">
-              <div class="week-icon" style="background: linear-gradient(135deg, #52c41a 0%, #73d13d 100%);">
-                <n-icon size="20" color="#fff" aria-hidden="true"><play-circle-icon /></n-icon>
-              </div>
-              <div class="week-info">
-                <span class="week-value">{{ progressData.weekCourses }}</span>
-                <span class="week-label">学习课程(门)</span>
-              </div>
-            </div>
-            <div class="week-item">
-              <div class="week-icon" style="background: linear-gradient(135deg, #fa8c16 0%, #ffc53d 100%);">
-                <n-icon size="20" color="#fff" aria-hidden="true"><flame-icon /></n-icon>
-              </div>
-              <div class="week-info">
-                <span class="week-value">{{ progressData.continueDays }}</span>
-                <span class="week-label">连续学习(天)</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </n-card>
-
-    <!-- 学习日历 -->
-    <n-card class="calendar-card">
-      <template #header>
-        <span class="header-title">学习日历</span>
-      </template>
-      <div class="calendar-content">
-        <div class="calendar-header">
-          <n-button text @click="prevMonth">
-            <template #icon>
-              <n-icon aria-hidden="true"><chevron-back-icon /></n-icon>
-            </template>
-          </n-button>
-          <span class="calendar-title">{{ currentYear }}年 {{ currentMonth + 1 }}月</span>
-          <n-button text @click="nextMonth">
-            <template #icon>
-              <n-icon aria-hidden="true"><chevron-forward-icon /></n-icon>
-            </template>
-          </n-button>
-        </div>
-        <div class="calendar-grid">
-          <div class="weekday-row">
-            <span v-for="day in weekdays" :key="day" class="weekday">{{ day }}</span>
-          </div>
-          <div class="days-grid">
-            <div
-              v-for="(day, index) in calendarDays"
-              :key="index"
-              :class="['day-cell', { empty: !day, active: isActiveDay(day), today: isToday(day) }]"
-            >
-              <span v-if="day" class="day-number">{{ day }}</span>
-              <div v-if="isActiveDay(day)" class="active-dot"></div>
-            </div>
-          </div>
-        </div>
-        <div class="calendar-legend">
-          <div class="legend-item">
-            <span class="legend-dot active"></span>
-            <span>有学习</span>
-          </div>
-          <div class="legend-item">
-            <span class="legend-dot today"></span>
-            <span>今天</span>
-          </div>
-        </div>
-      </div>
-    </n-card>
-
-    <!-- 已完成课程 -->
-    <n-card class="completed-card">
-      <template #header>
-        <div class="card-header">
-          <span class="header-title">已完成课程</span>
-          <n-tag type="success" size="small">{{ progressData.completedCount }} 门</n-tag>
-        </div>
-      </template>
-      <div class="completed-list" v-if="completedCourses.length > 0">
-        <div v-for="item in completedCourses" :key="item.id" class="completed-item">
-          <img :src="item.coverImage || '/placeholder.png'" :alt="item.courseName" class="course-cover" />
-          <div class="course-info">
-            <span class="course-name">{{ item.courseName }}</span>
-            <span class="course-date">完成于 {{ item.completedDate }}</span>
-          </div>
-          <n-icon size="20" color="#52c41a" aria-hidden="true"><checkmark-circle-icon /></n-icon>
-        </div>
-      </div>
-      <n-empty v-else description="暂无已完成的课程" size="small" />
-    </n-card>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue';
-import { NCard, NIcon, NButton, NTag, NProgress, NEmpty, useMessage } from 'naive-ui';
-
+import { computed, onMounted, reactive, ref } from 'vue';
+import { NButton, NCard, NEmpty, NIcon, NProgress, NTag, useMessage } from 'naive-ui';
 
 const message = useMessage();
 
@@ -207,9 +47,7 @@ const isToday = (day: number | null) => {
   if (!day) return false;
   const today = new Date();
   return (
-    day === today.getDate() &&
-    currentMonth.value === today.getMonth() &&
-    currentYear.value === today.getFullYear()
+    day === today.getDate() && currentMonth.value === today.getMonth() && currentYear.value === today.getFullYear()
   );
 };
 
@@ -243,6 +81,166 @@ onMounted(() => {
   ];
 });
 </script>
+
+<template>
+  <div class="study-progress">
+    <NCard class="progress-card">
+      <template #header>
+        <div class="card-header">
+          <span class="header-title">学习进度</span>
+          <NButton text size="small" @click="refreshData">
+            <template #icon>
+              <NIcon aria-hidden="true"><RefreshIcon /></NIcon>
+            </template>
+            刷新
+          </NButton>
+        </div>
+      </template>
+
+      <div class="progress-content">
+        <!-- 总体进度 -->
+        <div class="main-progress">
+          <div class="progress-ring">
+            <NProgress type="circle" :percentage="progressData.percentage" :stroke-width="12" status="success">
+              <div class="ring-content">
+                <span class="percentage">{{ progressData.percentage }}%</span>
+                <span class="label">总进度</span>
+              </div>
+            </NProgress>
+          </div>
+          <div class="progress-detail">
+            <div class="detail-item">
+              <NIcon size="24" color="#667eea" aria-hidden="true"><BookIcon /></NIcon>
+              <div class="detail-content">
+                <span class="detail-value">{{ progressData.courseCount }}</span>
+                <span class="detail-label">在读课程</span>
+              </div>
+            </div>
+            <div class="detail-item">
+              <NIcon size="24" color="#52c41a" aria-hidden="true"><CheckmarkCircleIcon /></NIcon>
+              <div class="detail-content">
+                <span class="detail-value">{{ progressData.completedCount }}</span>
+                <span class="detail-label">已完结</span>
+              </div>
+            </div>
+            <div class="detail-item">
+              <NIcon size="24" color="#fa8c16" aria-hidden="true"><TimeIcon /></NIcon>
+              <div class="detail-content">
+                <span class="detail-value">{{ progressData.totalHours }}</span>
+                <span class="detail-label">总学时(h)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 本周学习情况 -->
+        <div class="week-progress">
+          <div class="section-title">
+            <span>本周学习</span>
+          </div>
+          <div class="week-stats">
+            <div class="week-item">
+              <div class="week-icon" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%)">
+                <NIcon size="20" color="#fff" aria-hidden="true"><CalendarIcon /></NIcon>
+              </div>
+              <div class="week-info">
+                <span class="week-value">{{ progressData.weekHours }}</span>
+                <span class="week-label">学习时长(h)</span>
+              </div>
+            </div>
+            <div class="week-item">
+              <div class="week-icon" style="background: linear-gradient(135deg, #52c41a 0%, #73d13d 100%)">
+                <NIcon size="20" color="#fff" aria-hidden="true"><PlayCircleIcon /></NIcon>
+              </div>
+              <div class="week-info">
+                <span class="week-value">{{ progressData.weekCourses }}</span>
+                <span class="week-label">学习课程(门)</span>
+              </div>
+            </div>
+            <div class="week-item">
+              <div class="week-icon" style="background: linear-gradient(135deg, #fa8c16 0%, #ffc53d 100%)">
+                <NIcon size="20" color="#fff" aria-hidden="true"><FlameIcon /></NIcon>
+              </div>
+              <div class="week-info">
+                <span class="week-value">{{ progressData.continueDays }}</span>
+                <span class="week-label">连续学习(天)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </NCard>
+
+    <!-- 学习日历 -->
+    <NCard class="calendar-card">
+      <template #header>
+        <span class="header-title">学习日历</span>
+      </template>
+      <div class="calendar-content">
+        <div class="calendar-header">
+          <NButton text @click="prevMonth">
+            <template #icon>
+              <NIcon aria-hidden="true"><ChevronBackIcon /></NIcon>
+            </template>
+          </NButton>
+          <span class="calendar-title">{{ currentYear }}年 {{ currentMonth + 1 }}月</span>
+          <NButton text @click="nextMonth">
+            <template #icon>
+              <NIcon aria-hidden="true"><ChevronForwardIcon /></NIcon>
+            </template>
+          </NButton>
+        </div>
+        <div class="calendar-grid">
+          <div class="weekday-row">
+            <span v-for="day in weekdays" :key="day" class="weekday">{{ day }}</span>
+          </div>
+          <div class="days-grid">
+            <div
+              v-for="(day, index) in calendarDays"
+              :key="index"
+              class="day-cell"
+              :class="[{ empty: !day, active: isActiveDay(day), today: isToday(day) }]"
+            >
+              <span v-if="day" class="day-number">{{ day }}</span>
+              <div v-if="isActiveDay(day)" class="active-dot"></div>
+            </div>
+          </div>
+        </div>
+        <div class="calendar-legend">
+          <div class="legend-item">
+            <span class="legend-dot active"></span>
+            <span>有学习</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-dot today"></span>
+            <span>今天</span>
+          </div>
+        </div>
+      </div>
+    </NCard>
+
+    <!-- 已完成课程 -->
+    <NCard class="completed-card">
+      <template #header>
+        <div class="card-header">
+          <span class="header-title">已完成课程</span>
+          <NTag type="success" size="small">{{ progressData.completedCount }} 门</NTag>
+        </div>
+      </template>
+      <div v-if="completedCourses.length > 0" class="completed-list">
+        <div v-for="item in completedCourses" :key="item.id" class="completed-item">
+          <img :src="item.coverImage || '/placeholder.png'" :alt="item.courseName" class="course-cover" />
+          <div class="course-info">
+            <span class="course-name">{{ item.courseName }}</span>
+            <span class="course-date">完成于 {{ item.completedDate }}</span>
+          </div>
+          <NIcon size="20" color="#52c41a" aria-hidden="true"><CheckmarkCircleIcon /></NIcon>
+        </div>
+      </div>
+      <NEmpty v-else description="暂无已完成的课程" size="small" />
+    </NCard>
+  </div>
+</template>
 
 <style scoped>
 .study-progress {
@@ -437,7 +435,13 @@ onMounted(() => {
   background: var(--hover-bg-color);
   position: relative;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .day-cell:hover {

@@ -1,9 +1,19 @@
-﻿<script setup lang="ts">
-import { computed, shallowRef, ref, onMounted, onUnmounted, h } from 'vue';
-import { NButton, NCard, NDataTable, NDatePicker, NEmpty, NIcon, NSpace, NSplit, NSwitch, NTag, NTooltip } from 'naive-ui';
+<script setup lang="ts">
+import { computed, h, onMounted, onUnmounted, ref, shallowRef } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NEmpty,
+  NIcon,
+  NSpace,
+  NSplit,
+  NSwitch,
+  NTag,
+  NTooltip
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import { useBoolean, useLoading } from '@sa/hooks';
 import {
   fetchBatchGetBadgeCount,
@@ -16,9 +26,9 @@ import {
 import { fetchGetMenuList } from '@/service/api/system';
 import type { BadgeConfig, BadgeCount } from '@/service/api/system/menu-badge';
 import type { Menu } from '@/service/api/system/menu';
-import MenuBadgeConfig from './MenuBadgeConfig.vue';
 import SvgIcon from '@/components/custom/svg-icon.vue';
 import { $t } from '@/locales';
+import MenuBadgeConfig from './MenuBadgeConfig.vue';
 
 interface BadgeRow {
   menu: Menu;
@@ -32,7 +42,7 @@ const { bool: drawerVisible, setTrue: openDrawer, setFalse: closeDrawer } = useB
 /** 红标数据 */
 const badgeDataList = shallowRef<BadgeRow[]>([]);
 
-/** 当前选中的菜单*/
+/** 当前选中的菜单 */
 const currentMenu = shallowRef<Menu | null>(null);
 
 /** 当前红标配置 */
@@ -41,20 +51,20 @@ const currentBadgeConfig = shallowRef<BadgeConfig>({
   isEnabled: false
 });
 
-/** 批量刷新加载状态*/
+/** 批量刷新加载状态 */
 const batchRefreshLoading = shallowRef(false);
 
-/** 定时器*/
+/** 定时器 */
 let autoRefreshTimer: ReturnType<typeof setInterval> | null = null;
 
-/** 红标状态映射*/
+/** 红标状态映射 */
 const badgeStatusMap = {
   enabled: { type: 'success' as const, text: '已启用' },
   disabled: { type: 'default' as const, text: '已禁用' },
   noConfig: { type: 'info' as const, text: '未配置' }
 };
 
-/** 表格列定义*/
+/** 表格列定义 */
 const columns: DataTableColumns<BadgeRow> = [
   {
     title: '序号',
@@ -87,10 +97,8 @@ const columns: DataTableColumns<BadgeRow> = [
       if (!config) {
         return h(NTag, { type: 'info', size: 'small' }, () => badgeStatusMap.noConfig.text);
       }
-      return h(
-        NTag,
-        { type: config.isEnabled ? 'success' : 'default', size: 'small' },
-        () => (config.isEnabled ? badgeStatusMap.enabled.text : badgeStatusMap.disabled.text)
+      return h(NTag, { type: config.isEnabled ? 'success' : 'default', size: 'small' }, () =>
+        config.isEnabled ? badgeStatusMap.enabled.text : badgeStatusMap.disabled.text
       );
     }
   },
@@ -240,9 +248,7 @@ async function handleRefreshBadge(row: BadgeRow) {
   const { data } = await fetchBatchRefreshBadge([row.menu.menuId]);
   if (data && data.length > 0) {
     badgeDataList.value = badgeDataList.value.map(item =>
-      item.menu.menuId === row.menu.menuId
-        ? { ...item, badge: data[0] }
-        : item
+      item.menu.menuId === row.menu.menuId ? { ...item, badge: data[0] } : item
     );
     window.$message?.success('刷新成功');
   }
@@ -254,9 +260,7 @@ async function handleRefreshBadge(row: BadgeRow) {
 async function handleClearCache(row: BadgeRow) {
   await fetchClearBadgeCache(row.menu.menuId);
   badgeDataList.value = badgeDataList.value.map(item =>
-    item.menu.menuId === row.menu.menuId
-      ? { ...item, badge: null }
-      : item
+    item.menu.menuId === row.menu.menuId ? { ...item, badge: null } : item
   );
   window.$message?.success('缓存已清除');
 }
@@ -397,11 +401,7 @@ onUnmounted(() => {
       </template>
       <template #header-extra>
         <NSpace>
-          <NButton
-            size="small"
-            :loading="batchRefreshLoading"
-            @click="handleBatchRefresh"
-          >
+          <NButton size="small" :loading="batchRefreshLoading" @click="handleBatchRefresh">
             <template #icon>
               <SvgIcon icon="material-symbols:refresh" />
             </template>
@@ -436,11 +436,7 @@ onUnmounted(() => {
 
     <NDrawer v-model:show="drawerVisible" :width="450" placement="right">
       <NDrawerContent :title="$t('page.system.menuBadge.configTitle')">
-        <MenuBadgeConfig
-          v-if="currentMenu"
-          v-model="currentBadgeConfig"
-          @save="handleSaveConfig"
-        />
+        <MenuBadgeConfig v-if="currentMenu" v-model="currentBadgeConfig" @save="handleSaveConfig" />
       </NDrawerContent>
     </NDrawer>
   </div>

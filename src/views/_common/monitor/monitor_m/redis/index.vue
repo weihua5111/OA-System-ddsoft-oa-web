@@ -13,49 +13,80 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + TSX + ECharts + xterm.js
  */
-import { ref, reactive, onMounted, onUnmounted } from 'vue';
-import { NCard, NButton, NDataTable, NInput, NIcon, NTag, NText, NSpace, NGrid, NGi, NStatistic, NAlert, NSpin, NModal, NInputGroup, NSelect, NEmpty, NScrollbar, NDescriptions, NDescriptionsItem, NTabs, NTabPane, NCode, NTooltip, NDivider, NForm, NFormItem, NInputNumber, NProgress, NThing, useMessage, useDialog } from 'naive-ui';
+import { onMounted, onUnmounted, reactive, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NCode,
+  NDataTable,
+  NDescriptions,
+  NDescriptionsItem,
+  NDivider,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NInputNumber,
+  NModal,
+  NProgress,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NSpin,
+  NStatistic,
+  NTabPane,
+  NTabs,
+  NTag,
+  NText,
+  NThing,
+  NTooltip,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import {
-  RefreshOutline,
-  CopyOutline,
-  TrashOutline,
-  CreateOutline,
   AddOutline,
-  SearchOutline,
-  CloudUploadOutline,
   CloudDownloadOutline,
-  PlayOutline,
-  InformationCircleOutline,
-  TimeOutline,
+  CloudUploadOutline,
   CodeSlashOutline,
-  TerminalOutline
-} from '@vicons/ionicons5';;;
-import { useEcharts } from '@/hooks/common/echarts';
+  CopyOutline,
+  CreateOutline,
+  InformationCircleOutline,
+  PlayOutline,
+  RefreshOutline,
+  SearchOutline,
+  TerminalOutline,
+  TimeOutline,
+  TrashOutline
+} from '@vicons/ionicons5';
 import {
-  fetchRedisInfo,
-  fetchRedisKeys,
-  fetchRedisValue,
-  fetchDeleteRedisKey,
-  fetchDeleteRedisKeys,
-  fetchSetRedisString,
-  fetchSetRedisExpire,
-  fetchRenameRedisKey,
-  fetchRedisExists,
-  fetchSetRedisHash,
-  fetchDeleteRedisHashField,
   fetchAddRedisList,
   fetchAddRedisSet,
   fetchAddRedisZSet,
+  fetchDeleteRedisHashField,
+  fetchDeleteRedisKey,
+  fetchDeleteRedisKeys,
   fetchDeleteRedisListElement,
   fetchDeleteRedisSetMember,
   fetchDeleteRedisZSetMember,
-  fetchRedisScript,
+  fetchRedisExists,
   fetchRedisExport,
-  fetchRedisImport
+  fetchRedisImport,
+  fetchRedisInfo,
+  fetchRedisKeys,
+  fetchRedisScript,
+  fetchRedisValue,
+  fetchRenameRedisKey,
+  fetchSetRedisExpire,
+  fetchSetRedisHash,
+  fetchSetRedisString
 } from '@/service/api/monitor/redis';
+import { useEcharts } from '@/hooks/common/echarts';
 import RedisTerminal from '@/components/common/RedisTerminal.vue';
 
 const message = useMessage();
@@ -84,7 +115,12 @@ let refreshTimer: number | null = null;
 let chartTimer: number | null = null;
 
 // ── 实时图表数据 ──
-interface ChartRecord { time: string; mem: number; clients: number; keys: number; }
+interface ChartRecord {
+  time: string;
+  mem: number;
+  clients: number;
+  keys: number;
+}
 const chartHistory = ref<ChartRecord[]>([]);
 const maxChartPoints = 30;
 
@@ -95,7 +131,16 @@ const memChartOptionsFactory = () => {
     grid: { left: '3%', right: '4%', bottom: '3%', top: '15%', containLabel: true },
     xAxis: { type: 'category', data: data.map(d => d.time), axisLabel: { fontSize: 10, rotate: 45 } },
     yAxis: { type: 'value', name: '内存(%)', min: 0, max: 100 },
-    series: [{ name: '内存使用率', type: 'line', smooth: true, data: data.map(d => d.mem), areaStyle: {}, itemStyle: { color: '#1890ff' } }]
+    series: [
+      {
+        name: '内存使用率',
+        type: 'line',
+        smooth: true,
+        data: data.map(d => d.mem),
+        areaStyle: {},
+        itemStyle: { color: '#1890ff' }
+      }
+    ]
   };
 };
 
@@ -106,7 +151,9 @@ const clientsChartOptionsFactory = () => {
     grid: { left: '3%', right: '4%', bottom: '3%', top: '15%', containLabel: true },
     xAxis: { type: 'category', data: data.map(d => d.time), axisLabel: { fontSize: 10, rotate: 45 } },
     yAxis: { type: 'value', name: '连接数', min: 0 },
-    series: [{ name: '客户端', type: 'line', smooth: true, data: data.map(d => d.clients), itemStyle: { color: '#52c41a' } }]
+    series: [
+      { name: '客户端', type: 'line', smooth: true, data: data.map(d => d.clients), itemStyle: { color: '#52c41a' } }
+    ]
   };
 };
 
@@ -159,7 +206,7 @@ const stringEditForm = reactive({ key: '', value: '' });
 
 // ── LUA 脚本 ──
 const showScriptModal = ref(false);
-const scriptForm = reactive({ script: 'return redis.call(\'PING\')' });
+const scriptForm = reactive({ script: "return redis.call('PING')" });
 const scriptResult = ref<{ success: boolean; result?: string; error?: string; type?: string } | null>(null);
 
 // ── 导入导出 ──
@@ -177,7 +224,11 @@ const showTerminal = ref(false);
 // ── 预设 LUA 脚本 ──
 const presetScripts = [
   { label: 'PING', script: "return redis.call('PING')" },
-  { label: '获取所有键', script: "local keys = redis.call('KEYS', '*'); local result = {}; for i, k in ipairs(keys) do result[i] = k; end; return table.concat(result, ',')" },
+  {
+    label: '获取所有键',
+    script:
+      "local keys = redis.call('KEYS', '*'); local result = {}; for i, k in ipairs(keys) do result[i] = k; end; return table.concat(result, ',')"
+  },
   { label: '获取DB大小', script: "return redis.call('DBSIZE')" },
   { label: '获取客户端列表', script: "return redis.call('CLIENT LIST')" },
   { label: '获取配置', script: "return redis.call('CONFIG', 'GET', 'maxmemory')" },
@@ -220,10 +271,10 @@ async function loadServerInfo() {
     if (res.data && res.data.redisVersion) {
       serverInfo.value = res.data;
       const now = new Date();
-      const timeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
       let memPct = 0;
       if (serverInfo.value.memUsage && serverInfo.value.memUsage !== 'N/A') {
-        memPct = parseFloat(serverInfo.value.memUsage.replace('%', ''));
+        memPct = Number.parseFloat(serverInfo.value.memUsage.replace('%', ''));
       }
       chartHistory.value.push({
         time: timeStr,
@@ -269,7 +320,10 @@ async function loadKeys() {
   }
 }
 
-function handleSearch() { currentPage.value = 1; loadKeys(); }
+function handleSearch() {
+  currentPage.value = 1;
+  loadKeys();
+}
 
 async function viewKey(key: string) {
   selectedKey.value = key;
@@ -291,25 +345,41 @@ async function viewKey(key: string) {
     }
   } catch (error) {
     console.error('[viewKey] exception:', error);
-    message.error('获取键值失败: ' + String(error));
+    message.error(`获取键值失败: ${String(error)}`);
     keyValueData.value = null;
   } finally {
     valueLoading.value = false;
   }
 }
 
-function closeKeyDetail() { showKeyDetailModal.value = false; selectedKey.value = null; keyValueData.value = null; }
+function closeKeyDetail() {
+  showKeyDetailModal.value = false;
+  selectedKey.value = null;
+  keyValueData.value = null;
+}
 
 // ── 自动刷新 ──
 function startAutoRefresh() {
   stopAutoRefresh();
-  refreshTimer = window.setInterval(() => { loadServerInfo(); if (!selectedKey.value) {} }, 10000);
-  chartTimer = window.setInterval(() => { if (autoRefresh.value) loadServerInfo(); }, 5000);
+  refreshTimer = window.setInterval(() => {
+    loadServerInfo();
+    if (!selectedKey.value) {
+    }
+  }, 10000);
+  chartTimer = window.setInterval(() => {
+    if (autoRefresh.value) loadServerInfo();
+  }, 5000);
 }
 
 function stopAutoRefresh() {
-  if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; }
-  if (chartTimer) { clearInterval(chartTimer); chartTimer = null; }
+  if (refreshTimer) {
+    clearInterval(refreshTimer);
+    refreshTimer = null;
+  }
+  if (chartTimer) {
+    clearInterval(chartTimer);
+    chartTimer = null;
+  }
 }
 
 function toggleAutoRefresh(checked: boolean) {
@@ -320,26 +390,46 @@ function toggleAutoRefresh(checked: boolean) {
 
 // ── CRUD ──
 function openNewKeyModal() {
-  editForm.key = ''; editForm.value = ''; editForm.expire = -1; editForm.isNew = true;
+  editForm.key = '';
+  editForm.value = '';
+  editForm.expire = -1;
+  editForm.isNew = true;
   showEditModal.value = true;
 }
 
 function openEditModal(key: string) {
-  editForm.key = key; editForm.value = ''; editForm.expire = -1; editForm.isNew = false;
-  showEditModal.value = true; viewKey(key);
+  editForm.key = key;
+  editForm.value = '';
+  editForm.expire = -1;
+  editForm.isNew = false;
+  showEditModal.value = true;
+  viewKey(key);
 }
 
 async function saveKeyValue() {
-  if (!editForm.key) { message.warning('请输入键名'); return; }
+  if (!editForm.key) {
+    message.warning('请输入键名');
+    return;
+  }
   try {
     if (editForm.isNew) {
       const exists = await fetchRedisExists(editForm.key);
-      if (exists.data) { message.warning('键已存在，请使用编辑功能'); return; }
+      if (exists.data) {
+        message.warning('键已存在，请使用编辑功能');
+        return;
+      }
     }
-    await fetchSetRedisString({ key: editForm.key, value: editForm.value, expire: editForm.expire > 0 ? editForm.expire : undefined });
+    await fetchSetRedisString({
+      key: editForm.key,
+      value: editForm.value,
+      expire: editForm.expire > 0 ? editForm.expire : undefined
+    });
     message.success(editForm.isNew ? '创建成功' : '保存成功');
-    showEditModal.value = false; loadKeys();
-  } catch (error) { message.error('保存失败'); }
+    showEditModal.value = false;
+    loadKeys();
+  } catch (error) {
+    message.error('保存失败');
+  }
 }
 
 async function deleteKey(key: string) {
@@ -362,112 +452,231 @@ async function deleteKey(key: string) {
 }
 
 async function batchDeleteKeys() {
-  if (!batchDeletePattern.value) { message.warning('请输入匹配模式'); return; }
+  if (!batchDeletePattern.value) {
+    message.warning('请输入匹配模式');
+    return;
+  }
   dialog.warning({
-    title: '警告', content: `确定要删除匹配 "${batchDeletePattern.value}" 的所有键吗？此操作不可恢复！`,
-    positiveText: '确定删除', negativeText: '取消',
+    title: '警告',
+    content: `确定要删除匹配 "${batchDeletePattern.value}" 的所有键吗？此操作不可恢复！`,
+    positiveText: '确定删除',
+    negativeText: '取消',
     onPositiveClick: async () => {
       try {
         await fetchDeleteRedisKeys({ pattern: batchDeletePattern.value });
         message.success('批量删除成功');
-        showBatchDeleteModal.value = false; loadKeys();
+        showBatchDeleteModal.value = false;
+        loadKeys();
         if (selectedKey.value?.includes(batchDeletePattern.value.replace('*', ''))) closeKeyDetail();
-      } catch (error) { message.error('批量删除失败'); }
+      } catch (error) {
+        message.error('批量删除失败');
+      }
     }
   });
 }
 
-function openTtlModal(key: string) { ttlForm.key = key; ttlForm.ttl = -1; showTtlModal.value = true; }
+function openTtlModal(key: string) {
+  ttlForm.key = key;
+  ttlForm.ttl = -1;
+  showTtlModal.value = true;
+}
 
 async function saveTtl() {
   try {
     await fetchSetRedisExpire(ttlForm.key, ttlForm.ttl);
-    message.success('TTL 设置成功'); showTtlModal.value = false; loadKeys();
+    message.success('TTL 设置成功');
+    showTtlModal.value = false;
+    loadKeys();
     if (selectedKey.value === ttlForm.key) viewKey(ttlForm.key);
-  } catch (error) { message.error('设置 TTL 失败'); }
+  } catch (error) {
+    message.error('设置 TTL 失败');
+  }
 }
 
-function openRenameModal(key: string) { renameForm.oldKey = key; renameForm.newKey = ''; showRenameModal.value = true; }
+function openRenameModal(key: string) {
+  renameForm.oldKey = key;
+  renameForm.newKey = '';
+  showRenameModal.value = true;
+}
 
 async function doRename() {
-  if (!renameForm.newKey) { message.warning('请输入新键名'); return; }
-  if (renameForm.oldKey === renameForm.newKey) { message.warning('新键名不能与原键名相同'); return; }
+  if (!renameForm.newKey) {
+    message.warning('请输入新键名');
+    return;
+  }
+  if (renameForm.oldKey === renameForm.newKey) {
+    message.warning('新键名不能与原键名相同');
+    return;
+  }
   try {
     await fetchRenameRedisKey({ oldKey: renameForm.oldKey, newKey: renameForm.newKey });
-    message.success('重命名成功'); showRenameModal.value = false;
-    if (selectedKey.value === renameForm.oldKey) { selectedKey.value = renameForm.newKey; viewKey(renameForm.newKey); }
+    message.success('重命名成功');
+    showRenameModal.value = false;
+    if (selectedKey.value === renameForm.oldKey) {
+      selectedKey.value = renameForm.newKey;
+      viewKey(renameForm.newKey);
+    }
     loadKeys();
-  } catch (error: any) { message.error(error?.message || '重命名失败'); }
+  } catch (error: any) {
+    message.error(error?.message || '重命名失败');
+  }
 }
 
-function copyKey(key: string) { navigator.clipboard.writeText(key); message.success('已复制到剪贴板'); }
+function copyKey(key: string) {
+  navigator.clipboard.writeText(key);
+  message.success('已复制到剪贴板');
+}
 
 // ── List ──
 async function addListElement() {
-  if (!listAddForm.value) { message.warning('请输入元素值'); return; }
-  try { await fetchAddRedisList({ key: listAddForm.key, value: listAddForm.value }); message.success('添加成功'); showListAddModal.value = false; viewKey(listAddForm.key); }
-  catch (error) { message.error('添加失败'); }
+  if (!listAddForm.value) {
+    message.warning('请输入元素值');
+    return;
+  }
+  try {
+    await fetchAddRedisList({ key: listAddForm.key, value: listAddForm.value });
+    message.success('添加成功');
+    showListAddModal.value = false;
+    viewKey(listAddForm.key);
+  } catch (error) {
+    message.error('添加失败');
+  }
 }
 async function deleteListElement(key: string, value: string) {
-  try { await fetchDeleteRedisListElement({ key, value }); message.success('删除成功'); viewKey(key); }
-  catch (error) { message.error('删除失败'); }
+  try {
+    await fetchDeleteRedisListElement({ key, value });
+    message.success('删除成功');
+    viewKey(key);
+  } catch (error) {
+    message.error('删除失败');
+  }
 }
 
 // ── Set ──
 async function addSetElement() {
-  if (!setAddForm.value) { message.warning('请输入元素值'); return; }
-  try { await fetchAddRedisSet({ key: setAddForm.key, value: setAddForm.value }); message.success('添加成功'); showSetAddModal.value = false; viewKey(setAddForm.key); }
-  catch (error) { message.error('添加失败'); }
+  if (!setAddForm.value) {
+    message.warning('请输入元素值');
+    return;
+  }
+  try {
+    await fetchAddRedisSet({ key: setAddForm.key, value: setAddForm.value });
+    message.success('添加成功');
+    showSetAddModal.value = false;
+    viewKey(setAddForm.key);
+  } catch (error) {
+    message.error('添加失败');
+  }
 }
 async function deleteSetMember(key: string, value: string) {
-  try { await fetchDeleteRedisSetMember({ key, value }); message.success('删除成功'); viewKey(key); }
-  catch (error) { message.error('删除失败'); }
+  try {
+    await fetchDeleteRedisSetMember({ key, value });
+    message.success('删除成功');
+    viewKey(key);
+  } catch (error) {
+    message.error('删除失败');
+  }
 }
 
 // ── ZSet ──
 async function addZSetElement() {
-  if (!zsetAddForm.value) { message.warning('请输入元素值'); return; }
-  try { await fetchAddRedisZSet({ key: zsetAddForm.key, value: zsetAddForm.value, score: zsetAddForm.score }); message.success('添加成功'); showZSetAddModal.value = false; viewKey(zsetAddForm.key); }
-  catch (error) { message.error('添加失败'); }
+  if (!zsetAddForm.value) {
+    message.warning('请输入元素值');
+    return;
+  }
+  try {
+    await fetchAddRedisZSet({ key: zsetAddForm.key, value: zsetAddForm.value, score: zsetAddForm.score });
+    message.success('添加成功');
+    showZSetAddModal.value = false;
+    viewKey(zsetAddForm.key);
+  } catch (error) {
+    message.error('添加失败');
+  }
 }
 async function deleteZSetMember(key: string, value: string) {
-  try { await fetchDeleteRedisZSetMember({ key, value }); message.success('删除成功'); viewKey(key); }
-  catch (error) { message.error('删除失败'); }
+  try {
+    await fetchDeleteRedisZSetMember({ key, value });
+    message.success('删除成功');
+    viewKey(key);
+  } catch (error) {
+    message.error('删除失败');
+  }
 }
 
 // ── Hash ──
 async function addHashField() {
-  if (!hashAddForm.field || !hashAddForm.value) { message.warning('请输入字段名和值'); return; }
-  try { await fetchSetRedisHash({ key: hashAddForm.key, field: hashAddForm.field, value: hashAddForm.value }); message.success('添加成功'); showHashAddModal.value = false; viewKey(hashAddForm.key); }
-  catch (error) { message.error('添加失败'); }
+  if (!hashAddForm.field || !hashAddForm.value) {
+    message.warning('请输入字段名和值');
+    return;
+  }
+  try {
+    await fetchSetRedisHash({ key: hashAddForm.key, field: hashAddForm.field, value: hashAddForm.value });
+    message.success('添加成功');
+    showHashAddModal.value = false;
+    viewKey(hashAddForm.key);
+  } catch (error) {
+    message.error('添加失败');
+  }
 }
 async function deleteHashField(key: string, field: string) {
-  try { await fetchDeleteRedisHashField({ key, field }); message.success('删除成功'); viewKey(key); }
-  catch (error) { message.error('删除失败'); }
+  try {
+    await fetchDeleteRedisHashField({ key, field });
+    message.success('删除成功');
+    viewKey(key);
+  } catch (error) {
+    message.error('删除失败');
+  }
 }
 
 // ── String 编辑 ──
 async function saveStringValue() {
-  if (!stringEditForm.key) { message.warning('键名不能为空'); return; }
+  if (!stringEditForm.key) {
+    message.warning('键名不能为空');
+    return;
+  }
   try {
     await fetchSetRedisString({ key: stringEditForm.key, value: stringEditForm.value });
-    message.success('保存成功'); showStringEditModal.value = false; viewKey(stringEditForm.key);
-  } catch (error) { message.error('保存失败'); }
+    message.success('保存成功');
+    showStringEditModal.value = false;
+    viewKey(stringEditForm.key);
+  } catch (error) {
+    message.error('保存失败');
+  }
 }
 
 // ── 打开添加弹窗 ──
 function openAddModal(key: string, type: string) {
-  if (type === 'list') { listAddForm.key = key; listAddForm.value = ''; showListAddModal.value = true; }
-  else if (type === 'set') { setAddForm.key = key; setAddForm.value = ''; showSetAddModal.value = true; }
-  else if (type === 'zset') { zsetAddForm.key = key; zsetAddForm.value = ''; zsetAddForm.score = 0; showZSetAddModal.value = true; }
-  else if (type === 'hash') { hashAddForm.key = key; hashAddForm.field = ''; hashAddForm.value = ''; showHashAddModal.value = true; }
+  if (type === 'list') {
+    listAddForm.key = key;
+    listAddForm.value = '';
+    showListAddModal.value = true;
+  } else if (type === 'set') {
+    setAddForm.key = key;
+    setAddForm.value = '';
+    showSetAddModal.value = true;
+  } else if (type === 'zset') {
+    zsetAddForm.key = key;
+    zsetAddForm.value = '';
+    zsetAddForm.score = 0;
+    showZSetAddModal.value = true;
+  } else if (type === 'hash') {
+    hashAddForm.key = key;
+    hashAddForm.field = '';
+    hashAddForm.value = '';
+    showHashAddModal.value = true;
+  }
 }
 
 // ── LUA 脚本 ──
-function usePresetScript(script: string) { scriptForm.script = script; scriptResult.value = null; }
+function usePresetScript(script: string) {
+  scriptForm.script = script;
+  scriptResult.value = null;
+}
 
 async function executeScript() {
-  if (!scriptForm.script.trim()) { message.warning('请输入 LUA 脚本'); return; }
+  if (!scriptForm.script.trim()) {
+    message.warning('请输入 LUA 脚本');
+    return;
+  }
   scriptLoading.value = true;
   scriptResult.value = null;
   try {
@@ -480,8 +689,11 @@ async function executeScript() {
         type: res.data.type
       };
     }
-  } catch (error: any) { scriptResult.value = { success: false, error: error?.message || '执行失败' }; }
-  finally { scriptLoading.value = false; }
+  } catch (error: any) {
+    scriptResult.value = { success: false, error: error?.message || '执行失败' };
+  } finally {
+    scriptLoading.value = false;
+  }
 }
 
 // ── 导出 ──
@@ -496,7 +708,7 @@ async function doExport() {
       const text = await blob.text();
       if (text.startsWith('{"error":')) {
         const err = JSON.parse(text);
-        message.error('导出失败: ' + err.error);
+        message.error(`导出失败: ${err.error}`);
         return;
       }
       const url = URL.createObjectURL(blob);
@@ -519,19 +731,29 @@ async function doExport() {
 
 // ── 导入 ──
 async function doImport() {
-  if (!importForm.data.trim()) { message.warning('请粘贴 JSON 数据'); return; }
+  if (!importForm.data.trim()) {
+    message.warning('请粘贴 JSON 数据');
+    return;
+  }
   importLoading.value = true;
   importResult.value = null;
   try {
     const res = await fetchRedisImport({ data: importForm.data, overwrite: importForm.overwrite });
     if (res.data && res.data.success !== false) {
-      importResult.value = { imported: res.data.imported || 0, skipped: res.data.skipped || 0, failed: res.data.failed || 0 };
+      importResult.value = {
+        imported: res.data.imported || 0,
+        skipped: res.data.skipped || 0,
+        failed: res.data.failed || 0
+      };
       loadKeys();
     } else {
       message.error(res.data?.error || res.data?.msg || '导入失败');
     }
-  } catch (error: any) { message.error(error?.message || '导入失败'); }
-  finally { importLoading.value = false; }
+  } catch (error: any) {
+    message.error(error?.message || '导入失败');
+  } finally {
+    importLoading.value = false;
+  }
 }
 
 // ── 格式化 ──
@@ -547,7 +769,7 @@ function formatValueForDisplay(value: any, type: string): string {
         const data = parsed[1];
         // 去掉包名前缀显示更简洁
         const shortClassName = className.split('.').pop() || className;
-        return `[Kryo ${shortClassName}]\n` + JSON.stringify(data, null, 2);
+        return `[Kryo ${shortClassName}]\n${JSON.stringify(data, null, 2)}`;
       }
     } catch {
       // 解析失败，输出原始字符串
@@ -563,56 +785,105 @@ function formatValueForDisplay(value: any, type: string): string {
 // ── 表格列 ──
 const keyColumns: DataTableColumns<Api.Redis.KeyInfo> = [
   {
-    title: '键名', key: 'key', width: 280,
+    title: '键名',
+    key: 'key',
+    width: 280,
     ellipsis: { tooltip: true },
-    render: (row) => (
-      <NSpace align='center' size='small'>
+    render: row => (
+      <NSpace align="center" size="small">
         <NText
           code
-          style={{ maxWidth: '180px', overflow: 'hidden', textOverflow: 'ellipsis', display: 'block', cursor: 'pointer', color: 'var(--n-color-primary)' }}
+          style={{
+            maxWidth: '180px',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            display: 'block',
+            cursor: 'pointer',
+            color: 'var(--n-color-primary)'
+          }}
           onClick={() => viewKey(row.key)}
         >
           {row.key}
         </NText>
         <NTooltip v-slots={{ default: () => '复制键名' }}>
-          <NButton quaternary size='tiny' onClick={(e) => { e.stopPropagation(); copyKey(row.key); }}>
-            <NIcon aria-hidden="true"><CopyOutline /></NIcon>
+          <NButton
+            quaternary
+            size="tiny"
+            onClick={e => {
+              e.stopPropagation();
+              copyKey(row.key);
+            }}
+          >
+            <NIcon aria-hidden="true">
+              <CopyOutline />
+            </NIcon>
           </NButton>
         </NTooltip>
       </NSpace>
     )
   },
   {
-    title: '值', key: 'preview', width: 200,
+    title: '值',
+    key: 'preview',
+    width: 200,
     ellipsis: { tooltip: { style: 'max-width: 300px; word-break: break-all;', delay: 300 } },
-    render: (row) => <NText depth={3} code style={{ fontSize: '11px' }}>{row.preview || '-'}</NText>
+    render: row => (
+      <NText depth={3} code style={{ fontSize: '11px' }}>
+        {row.preview || '-'}
+      </NText>
+    )
   },
-  { title: '类型', key: 'type', width: 70, render: (row) => <NTag type={getKeyTypeInfo(row.type).type as any} size='small'>{getKeyTypeInfo(row.type).label}</NTag> },
-  { title: 'TTL', key: 'ttlText', width: 90, render: (row) => <NText type={row.ttl < 0 ? 'success' : row.ttl < 300 ? 'warning' : 'default'}>{row.ttlText}</NText> },
-  { title: '大小', key: 'sizeText', width: 80, render: (row) => <NText depth={3}>{row.sizeText || '-'}</NText> },
-  { title: '元素', key: 'elements', width: 60, render: (row) => <NText depth={3}>{row.elements ?? '-'}</NText> },
   {
-    title: '操作', key: 'actions', width: 180, fixed: 'right',
-    render: (row) => (
-      <NSpace size='small'>
+    title: '类型',
+    key: 'type',
+    width: 70,
+    render: row => (
+      <NTag type={getKeyTypeInfo(row.type).type as any} size="small">
+        {getKeyTypeInfo(row.type).label}
+      </NTag>
+    )
+  },
+  {
+    title: 'TTL',
+    key: 'ttlText',
+    width: 90,
+    render: row => <NText type={row.ttl < 0 ? 'success' : row.ttl < 300 ? 'warning' : 'default'}>{row.ttlText}</NText>
+  },
+  { title: '大小', key: 'sizeText', width: 80, render: row => <NText depth={3}>{row.sizeText || '-'}</NText> },
+  { title: '元素', key: 'elements', width: 60, render: row => <NText depth={3}>{row.elements ?? '-'}</NText> },
+  {
+    title: '操作',
+    key: 'actions',
+    width: 180,
+    fixed: 'right',
+    render: row => (
+      <NSpace size="small">
         <NTooltip v-slots={{ default: () => '查看' }}>
-          <NButton size='tiny' onClick={() => viewKey(row.key)}>
-            <NIcon aria-hidden="true"><InformationCircleOutline /></NIcon>
+          <NButton size="tiny" onClick={() => viewKey(row.key)}>
+            <NIcon aria-hidden="true">
+              <InformationCircleOutline />
+            </NIcon>
           </NButton>
         </NTooltip>
         <NTooltip v-slots={{ default: () => 'TTL' }}>
-          <NButton size='tiny' onClick={() => openTtlModal(row.key)}>
-            <NIcon aria-hidden="true"><TimeOutline /></NIcon>
+          <NButton size="tiny" onClick={() => openTtlModal(row.key)}>
+            <NIcon aria-hidden="true">
+              <TimeOutline />
+            </NIcon>
           </NButton>
         </NTooltip>
         <NTooltip v-slots={{ default: () => '编辑' }}>
-          <NButton size='tiny' onClick={() => openEditModal(row.key)}>
-            <NIcon aria-hidden="true"><CreateOutline /></NIcon>
+          <NButton size="tiny" onClick={() => openEditModal(row.key)}>
+            <NIcon aria-hidden="true">
+              <CreateOutline />
+            </NIcon>
           </NButton>
         </NTooltip>
         <NTooltip v-slots={{ default: () => '删除' }}>
-          <NButton size='tiny' type='error' onClick={() => deleteKey(row.key)}>
-            <NIcon aria-hidden="true"><TrashOutline /></NIcon>
+          <NButton size="tiny" type="error" onClick={() => deleteKey(row.key)}>
+            <NIcon aria-hidden="true">
+              <TrashOutline />
+            </NIcon>
           </NButton>
         </NTooltip>
       </NSpace>
@@ -621,57 +892,129 @@ const keyColumns: DataTableColumns<Api.Redis.KeyInfo> = [
 ];
 
 // ── 各类型列定义 ──
-const listColumns = (key: string) => [
-  { title: '#', key: 'index', width: 60 },
-  { title: '值', key: 'value', render: (row: any) => <NText code>{row.value}</NText> },
-  { title: '操作', key: 'action', width: 100, render: (row: any) => (
-    <NTooltip v-slots={{ default: () => '删除' }}>
-      <NButton size='tiny' type='error' onClick={() => { dialog.warning({ title: '删除确认', content: `确定删除该列表元素吗？`, positiveText: '确认', negativeText: '取消', onPositiveClick: () => deleteListElement(key, row.value) }); }}>
-        删除
-      </NButton>
-    </NTooltip>
-  ) }
-] as DataTableColumns<any>[];
+const listColumns = (key: string) =>
+  [
+    { title: '#', key: 'index', width: 60 },
+    { title: '值', key: 'value', render: (row: any) => <NText code>{row.value}</NText> },
+    {
+      title: '操作',
+      key: 'action',
+      width: 100,
+      render: (row: any) => (
+        <NTooltip v-slots={{ default: () => '删除' }}>
+          <NButton
+            size="tiny"
+            type="error"
+            onClick={() => {
+              dialog.warning({
+                title: '删除确认',
+                content: `确定删除该列表元素吗？`,
+                positiveText: '确认',
+                negativeText: '取消',
+                onPositiveClick: () => deleteListElement(key, row.value)
+              });
+            }}
+          >
+            删除
+          </NButton>
+        </NTooltip>
+      )
+    }
+  ] as DataTableColumns<any>[];
 
-const setColumns = (key: string) => [
-  { title: '值', key: 'value', render: (row: any) => <NText code>{row.value}</NText> },
-  { title: '操作', key: 'action', width: 100, render: (row: any) => (
-    <NTooltip v-slots={{ default: () => '删除' }}>
-      <NButton size='tiny' type='error' onClick={() => { dialog.warning({ title: '删除确认', content: `确定删除该 Set 成员吗？`, positiveText: '确认', negativeText: '取消', onPositiveClick: () => deleteSetMember(key, row.value) }); }}>
-        删除
-      </NButton>
-    </NTooltip>
-  ) }
-] as DataTableColumns<any>[];
+const setColumns = (key: string) =>
+  [
+    { title: '值', key: 'value', render: (row: any) => <NText code>{row.value}</NText> },
+    {
+      title: '操作',
+      key: 'action',
+      width: 100,
+      render: (row: any) => (
+        <NTooltip v-slots={{ default: () => '删除' }}>
+          <NButton
+            size="tiny"
+            type="error"
+            onClick={() => {
+              dialog.warning({
+                title: '删除确认',
+                content: `确定删除该 Set 成员吗？`,
+                positiveText: '确认',
+                negativeText: '取消',
+                onPositiveClick: () => deleteSetMember(key, row.value)
+              });
+            }}
+          >
+            删除
+          </NButton>
+        </NTooltip>
+      )
+    }
+  ] as DataTableColumns<any>[];
 
-const zsetColumns = (key: string) => [
-  { title: '分值', key: 'score', width: 100 },
-  { title: '值', key: 'value', render: (row: any) => <NText code>{row.value}</NText> },
-  { title: '操作', key: 'action', width: 100, render: (row: any) => (
-    <NTooltip v-slots={{ default: () => '删除' }}>
-      <NButton size='tiny' type='error' onClick={() => { dialog.warning({ title: '删除确认', content: `确定删除该 ZSet 成员吗？`, positiveText: '确认', negativeText: '取消', onPositiveClick: () => deleteZSetMember(key, row.value) }); }}>
-        删除
-      </NButton>
-    </NTooltip>
-  ) }
-] as DataTableColumns<any>[];
+const zsetColumns = (key: string) =>
+  [
+    { title: '分值', key: 'score', width: 100 },
+    { title: '值', key: 'value', render: (row: any) => <NText code>{row.value}</NText> },
+    {
+      title: '操作',
+      key: 'action',
+      width: 100,
+      render: (row: any) => (
+        <NTooltip v-slots={{ default: () => '删除' }}>
+          <NButton
+            size="tiny"
+            type="error"
+            onClick={() => {
+              dialog.warning({
+                title: '删除确认',
+                content: `确定删除该 ZSet 成员吗？`,
+                positiveText: '确认',
+                negativeText: '取消',
+                onPositiveClick: () => deleteZSetMember(key, row.value)
+              });
+            }}
+          >
+            删除
+          </NButton>
+        </NTooltip>
+      )
+    }
+  ] as DataTableColumns<any>[];
 
-const hashColumns = (key: string) => [
-  { title: '字段', key: 'field', width: 200, render: (row: any) => <NText code>{row.field}</NText> },
-  { title: '值', key: 'value', render: (row: any) => <NText code>{row.value}</NText> },
-  { title: '操作', key: 'action', width: 100, render: (row: any) => (
-    <NTooltip v-slots={{ default: () => '删除' }}>
-      <NButton size='tiny' type='error' onClick={() => { dialog.warning({ title: '删除确认', content: `确定删除该 Hash 字段吗？`, positiveText: '确认', negativeText: '取消', onPositiveClick: () => deleteHashField(key, row.field) }); }}>
-        删除
-      </NButton>
-    </NTooltip>
-  ) }
-] as DataTableColumns<any>[];
+const hashColumns = (key: string) =>
+  [
+    { title: '字段', key: 'field', width: 200, render: (row: any) => <NText code>{row.field}</NText> },
+    { title: '值', key: 'value', render: (row: any) => <NText code>{row.value}</NText> },
+    {
+      title: '操作',
+      key: 'action',
+      width: 100,
+      render: (row: any) => (
+        <NTooltip v-slots={{ default: () => '删除' }}>
+          <NButton
+            size="tiny"
+            type="error"
+            onClick={() => {
+              dialog.warning({
+                title: '删除确认',
+                content: `确定删除该 Hash 字段吗？`,
+                positiveText: '确认',
+                negativeText: '取消',
+                onPositiveClick: () => deleteHashField(key, row.field)
+              });
+            }}
+          >
+            删除
+          </NButton>
+        </NTooltip>
+      )
+    }
+  ] as DataTableColumns<any>[];
 
 // ── 解析内存使用率 ──
 function getMemUsagePct(): number {
   if (!serverInfo.value?.memUsage || serverInfo.value.memUsage === 'N/A') return 0;
-  return parseFloat(serverInfo.value.memUsage.replace('%', '')) || 0;
+  return Number.parseFloat(serverInfo.value.memUsage.replace('%', '')) || 0;
 }
 
 onMounted(() => {
@@ -680,13 +1023,14 @@ onMounted(() => {
   startAutoRefresh();
 });
 
-onUnmounted(() => { stopAutoRefresh(); });
+onUnmounted(() => {
+  stopAutoRefresh();
+});
 </script>
 
 <template>
   <div class="redis-console">
     <NSpin :show="loading">
-
       <!-- 服务器概览 -->
       <NCard title="服务器概览" :bordered="false" size="small">
         <template #header-extra>
@@ -701,7 +1045,10 @@ onUnmounted(() => { stopAutoRefresh(); });
               {{ autoRefresh ? '5s刷新中' : '已停止' }}
             </NSwitch>
             <NButton size="small" @click="loadServerInfo">
-              <template #icon><NIcon aria-hidden="true"><RefreshOutline /></NIcon></template>刷新
+              <template #icon>
+                <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
+              </template>
+              刷新
             </NButton>
           </NSpace>
         </template>
@@ -760,31 +1107,60 @@ onUnmounted(() => { stopAutoRefresh(); });
         <template #header-extra>
           <NSpace align="center" :size="12">
             <NInputGroup>
-              <NInput v-model:value="searchPattern" placeholder="匹配模式，如: user:*" style="width: 250px" clearable @keyup.enter="handleSearch">
-                <template #prefix><NIcon aria-hidden="true"><SearchOutline /></NIcon></template>
+              <NInput
+                v-model:value="searchPattern"
+                placeholder="匹配模式，如: user:*"
+                style="width: 250px"
+                clearable
+                @keyup.enter="handleSearch"
+              >
+                <template #prefix>
+                  <NIcon aria-hidden="true"><SearchOutline /></NIcon>
+                </template>
               </NInput>
               <NButton type="primary" @click="handleSearch">搜索</NButton>
             </NInputGroup>
             <NButton type="primary" @click="openNewKeyModal">
-              <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>新建键
+              <template #icon>
+                <NIcon aria-hidden="true"><AddOutline /></NIcon>
+              </template>
+              新建键
             </NButton>
             <NButton @click="showBatchDeleteModal = true">
-              <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>批量删除
+              <template #icon>
+                <NIcon aria-hidden="true"><TrashOutline /></NIcon>
+              </template>
+              批量删除
             </NButton>
             <NButton @click="loadKeys">
-              <template #icon><NIcon aria-hidden="true"><RefreshOutline /></NIcon></template>刷新
+              <template #icon>
+                <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
+              </template>
+              刷新
             </NButton>
             <NButton type="info" @click="showScriptModal = true">
-              <template #icon><NIcon aria-hidden="true"><CodeSlashOutline /></NIcon></template>LUA脚本
+              <template #icon>
+                <NIcon aria-hidden="true"><CodeSlashOutline /></NIcon>
+              </template>
+              LUA脚本
             </NButton>
             <NButton @click="showExportModal = true">
-              <template #icon><NIcon aria-hidden="true"><CloudDownloadOutline /></NIcon></template>导出
+              <template #icon>
+                <NIcon aria-hidden="true"><CloudDownloadOutline /></NIcon>
+              </template>
+              导出
             </NButton>
             <NButton @click="showImportModal = true">
-              <template #icon><NIcon aria-hidden="true"><CloudUploadOutline /></NIcon></template>导入
+              <template #icon>
+                <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
+              </template>
+              导入
             </NButton>
             <NButton type="warning" @click="showTerminal = true">
-              <template #icon><NIcon aria-hidden="true"><TerminalOutline /></NIcon></template>CLI终端
+              <template #icon>
+                <NIcon aria-hidden="true"><TerminalOutline /></NIcon>
+              </template>
+              CLI终端
             </NButton>
           </NSpace>
         </template>
@@ -794,11 +1170,18 @@ onUnmounted(() => { stopAutoRefresh(); });
             :columns="keyColumns"
             :data="keyList"
             :pagination="{
-              page: currentPage, pageSize: pageSize,
+              page: currentPage,
+              pageSize: pageSize,
               pageSizes: [20, 50, 100, 200],
               pageCount: Math.ceil(totalKeys / pageSize) || 1,
-              onUpdatePage: (p) => { currentPage = p; loadKeys(); },
-              onUpdatePageSize: (s) => { pageSize = s; loadKeys(); }
+              onUpdatePage: p => {
+                currentPage = p;
+                loadKeys();
+              },
+              onUpdatePageSize: s => {
+                pageSize = s;
+                loadKeys();
+              }
             }"
             :row-key="(row: Api.Redis.KeyInfo) => row.key"
             :row-props="(row: Api.Redis.KeyInfo) => ({ style: 'cursor: pointer', onClick: () => viewKey(row.key) })"
@@ -809,7 +1192,13 @@ onUnmounted(() => { stopAutoRefresh(); });
       </NCard>
 
       <!-- 键值详情 -->
-      <NModal v-model:show="showKeyDetailModal" preset="card" :title="'键值详情: ' + selectedKey" style="width: 80vw; max-width: 900px" :mask-closable="true">
+      <NModal
+        v-model:show="showKeyDetailModal"
+        preset="card"
+        :title="'键值详情: ' + selectedKey"
+        style="width: 80vw; max-width: 900px"
+        :mask-closable="true"
+      >
         <template #header-extra>
           <NSpace>
             <NButton size="small" @click="openRenameModal(selectedKey!)">重命名</NButton>
@@ -822,41 +1211,105 @@ onUnmounted(() => { stopAutoRefresh(); });
         <NSpin :show="valueLoading">
           <template v-if="keyValueData">
             <NDescriptions :column="3" label-placement="left" size="small" class="mb-3">
-              <NDescriptionsItem label="类型"><NTag :type="getKeyTypeInfo(keyValueData.type).type as any" size="small">{{ keyValueData.type }}</NTag></NDescriptionsItem>
+              <NDescriptionsItem label="类型">
+                <NTag :type="getKeyTypeInfo(keyValueData.type).type as any" size="small">{{ keyValueData.type }}</NTag>
+              </NDescriptionsItem>
               <NDescriptionsItem label="大小">{{ keyValueData.size }}</NDescriptionsItem>
-              <NDescriptionsItem label="键名"><NText code>{{ selectedKey }}</NText></NDescriptionsItem>
+              <NDescriptionsItem label="键名">
+                <NText code>{{ selectedKey }}</NText>
+              </NDescriptionsItem>
             </NDescriptions>
 
             <!-- 非 String 类型有 Tab -->
-            <NTabs v-if="['list','set','zset','hash'].includes(keyValueData.type)" v-model:value="detailActiveTab" type="line" class="mb-3">
+            <NTabs
+              v-if="['list', 'set', 'zset', 'hash'].includes(keyValueData.type)"
+              v-model:value="detailActiveTab"
+              type="line"
+              class="mb-3"
+            >
               <NTabPane name="string" tab="原始值" display-directive="show">
                 <NScrollbar style="max-height: 400px">
-                  <NCode :code="formatValueForDisplay(keyValueData.value, keyValueData.type)" language="json" style="white-space: pre-wrap; word-break: break-all" />
+                  <NCode
+                    :code="formatValueForDisplay(keyValueData.value, keyValueData.type)"
+                    language="json"
+                    style="white-space: pre-wrap; word-break: break-all"
+                  />
                 </NScrollbar>
               </NTabPane>
-              <NTabPane name="list" tab="列表操作" display-directive="show" v-if="keyValueData.type === 'list'">
+              <NTabPane v-if="keyValueData.type === 'list'" name="list" tab="列表操作" display-directive="show">
                 <NSpace class="mb-3">
-                  <NButton size="small" type="primary" @click="openAddModal(selectedKey!, 'list')"><template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>添加元素</NButton>
+                  <NButton size="small" type="primary" @click="openAddModal(selectedKey!, 'list')">
+                    <template #icon>
+                      <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                    </template>
+                    添加元素
+                  </NButton>
                 </NSpace>
-                <NDataTable :columns="listColumns(selectedKey!)" :data="(Array.isArray(keyValueData.value) ? keyValueData.value : []).map((v, i) => ({ index: i, value: v }))" size="small" scroll-x="400" :pagination="{ pageSize: 20 }" />
+                <NDataTable
+                  :columns="listColumns(selectedKey!)"
+                  :data="
+                    (Array.isArray(keyValueData.value) ? keyValueData.value : []).map((v, i) => ({
+                      index: i,
+                      value: v
+                    }))
+                  "
+                  size="small"
+                  scroll-x="400"
+                  :pagination="{ pageSize: 20 }"
+                />
               </NTabPane>
-              <NTabPane name="set" tab="集合操作" display-directive="show" v-if="keyValueData.type === 'set'">
+              <NTabPane v-if="keyValueData.type === 'set'" name="set" tab="集合操作" display-directive="show">
                 <NSpace class="mb-3">
-                  <NButton size="small" type="primary" @click="openAddModal(selectedKey!, 'set')"><template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>添加元素</NButton>
+                  <NButton size="small" type="primary" @click="openAddModal(selectedKey!, 'set')">
+                    <template #icon>
+                      <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                    </template>
+                    添加元素
+                  </NButton>
                 </NSpace>
-                <NDataTable :columns="setColumns(selectedKey!)" :data="(Array.isArray(keyValueData.value) ? keyValueData.value : []).map(v => ({ value: v }))" size="small" scroll-x="400" :pagination="{ pageSize: 20 }" />
+                <NDataTable
+                  :columns="setColumns(selectedKey!)"
+                  :data="(Array.isArray(keyValueData.value) ? keyValueData.value : []).map(v => ({ value: v }))"
+                  size="small"
+                  scroll-x="400"
+                  :pagination="{ pageSize: 20 }"
+                />
               </NTabPane>
-              <NTabPane name="zset" tab="有序集合操作" display-directive="show" v-if="keyValueData.type === 'zset'">
+              <NTabPane v-if="keyValueData.type === 'zset'" name="zset" tab="有序集合操作" display-directive="show">
                 <NSpace class="mb-3">
-                  <NButton size="small" type="primary" @click="openAddModal(selectedKey!, 'zset')"><template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>添加元素</NButton>
+                  <NButton size="small" type="primary" @click="openAddModal(selectedKey!, 'zset')">
+                    <template #icon>
+                      <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                    </template>
+                    添加元素
+                  </NButton>
                 </NSpace>
-                <NDataTable :columns="zsetColumns(selectedKey!)" :data="(Array.isArray(keyValueData.value) ? keyValueData.value : []).map(v => ({ value: v, score: 0 }))" size="small" scroll-x="500" :pagination="{ pageSize: 20 }" />
+                <NDataTable
+                  :columns="zsetColumns(selectedKey!)"
+                  :data="
+                    (Array.isArray(keyValueData.value) ? keyValueData.value : []).map(v => ({ value: v, score: 0 }))
+                  "
+                  size="small"
+                  scroll-x="500"
+                  :pagination="{ pageSize: 20 }"
+                />
               </NTabPane>
-              <NTabPane name="hash" tab="Hash 操作" display-directive="show" v-if="keyValueData.type === 'hash'">
+              <NTabPane v-if="keyValueData.type === 'hash'" name="hash" tab="Hash 操作" display-directive="show">
                 <NSpace class="mb-3">
-                  <NButton size="small" type="primary" @click="openAddModal(selectedKey!, 'hash')"><template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>添加字段</NButton>
+                  <NButton size="small" type="primary" @click="openAddModal(selectedKey!, 'hash')">
+                    <template #icon>
+                      <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                    </template>
+                    添加字段
+                  </NButton>
                 </NSpace>
-                <NDataTable :columns="hashColumns(selectedKey!)" :data="Object.entries(keyValueData.value as Record<string, string> || {}).map(([field, value]) => ({ field, value }))" size="small" scroll-x="600" :pagination="{ pageSize: 20 }" />
+                <NDataTable
+                  :columns="hashColumns(selectedKey!)"
+                  :data="Object.entries(keyValueData.value as Record<string, string> || {}).map(([field, value]) => ({ field, value }))"
+                  size="small"
+                  scroll-x="600"
+                  :pagination="{ pageSize: 20 }"
+                />
               </NTabPane>
             </NTabs>
 
@@ -864,9 +1317,18 @@ onUnmounted(() => { stopAutoRefresh(); });
             <template v-else>
               <NDivider>值</NDivider>
               <NScrollbar style="max-height: 400px">
-                <NCode :code="formatValueForDisplay(keyValueData.value, keyValueData.type)" language="json" style="white-space: pre-wrap; word-break: break-all" />
+                <NCode
+                  :code="formatValueForDisplay(keyValueData.value, keyValueData.type)"
+                  language="json"
+                  style="white-space: pre-wrap; word-break: break-all"
+                />
                 <NSpace class="mt-3">
-                  <NButton size="small" @click="{ stringEditForm.key = selectedKey!; stringEditForm.value = String(keyValueData.value || ''); showStringEditModal = true; }">编辑值</NButton>
+                  <NButton
+                    size="small"
+                    @click="{ stringEditForm.key = selectedKey!; stringEditForm.value = String(keyValueData.value || ''); showStringEditModal = true; }"
+                  >
+                    编辑值
+                  </NButton>
                 </NSpace>
               </NScrollbar>
             </template>
@@ -877,71 +1339,182 @@ onUnmounted(() => { stopAutoRefresh(); });
     </NSpin>
 
     <!-- 新建/编辑键弹窗 -->
-    <NModal v-model:show="showEditModal" preset="card" :title="editForm.isNew ? '新建键（String）' : '编辑键'" style="width: 600px">
+    <NModal
+      v-model:show="showEditModal"
+      preset="card"
+      :title="editForm.isNew ? '新建键（String）' : '编辑键'"
+      style="width: 600px"
+    >
       <NForm label-placement="left" label-width="80">
-        <NFormItem label="键名"><NInput v-model:value="editForm.key" placeholder="输入键名" :disabled="!editForm.isNew" /></NFormItem>
-        <NFormItem label="值"><NInput v-model:value="editForm.value" type="textarea" placeholder="输入值" :autosize="{ minRows: 4, maxRows: 10 }" /></NFormItem>
-        <NFormItem label="过期时间"><NSelect v-model:value="editForm.expire" :options="ttlPresets" placeholder="选择过期时间" /></NFormItem>
+        <NFormItem label="键名">
+          <NInput v-model:value="editForm.key" placeholder="输入键名" :disabled="!editForm.isNew" />
+        </NFormItem>
+        <NFormItem label="值">
+          <NInput
+            v-model:value="editForm.value"
+            type="textarea"
+            placeholder="输入值"
+            :autosize="{ minRows: 4, maxRows: 10 }"
+          />
+        </NFormItem>
+        <NFormItem label="过期时间">
+          <NSelect v-model:value="editForm.expire" :options="ttlPresets" placeholder="选择过期时间" />
+        </NFormItem>
       </NForm>
-      <template #footer><NSpace justify="end"><NButton @click="showEditModal = false">取消</NButton><NButton type="primary" @click="saveKeyValue">保存</NButton></NSpace></template>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="showEditModal = false">取消</NButton>
+          <NButton type="primary" @click="saveKeyValue">保存</NButton>
+        </NSpace>
+      </template>
     </NModal>
 
     <!-- 批量删除 -->
     <NModal v-model:show="showBatchDeleteModal" preset="card" title="批量删除" style="width: 500px">
       <NAlert type="warning" :show-icon="true">批量删除将删除所有匹配模式的键，此操作不可恢复！</NAlert>
-      <NFormItem label="匹配模式" class="mt-4"><NInput v-model:value="batchDeletePattern" placeholder="输入匹配模式，如: user:*" /></NFormItem>
-      <template #footer><NSpace justify="end"><NButton @click="showBatchDeleteModal = false">取消</NButton><NButton type="error" @click="batchDeleteKeys">删除</NButton></NSpace></template>
+      <NFormItem label="匹配模式" class="mt-4">
+        <NInput v-model:value="batchDeletePattern" placeholder="输入匹配模式，如: user:*" />
+      </NFormItem>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="showBatchDeleteModal = false">取消</NButton>
+          <NButton type="error" @click="batchDeleteKeys">删除</NButton>
+        </NSpace>
+      </template>
     </NModal>
 
     <!-- TTL -->
     <NModal v-model:show="showTtlModal" preset="card" title="设置过期时间" style="width: 400px">
-      <NFormItem label="键名"><NText code>{{ ttlForm.key }}</NText></NFormItem>
-      <NFormItem label="过期时间"><NSelect v-model:value="ttlForm.ttl" :options="ttlPresets" placeholder="选择过期时间" /></NFormItem>
-      <template #footer><NSpace justify="end"><NButton @click="showTtlModal = false">取消</NButton><NButton type="primary" @click="saveTtl">保存</NButton></NSpace></template>
+      <NFormItem label="键名">
+        <NText code>{{ ttlForm.key }}</NText>
+      </NFormItem>
+      <NFormItem label="过期时间">
+        <NSelect v-model:value="ttlForm.ttl" :options="ttlPresets" placeholder="选择过期时间" />
+      </NFormItem>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="showTtlModal = false">取消</NButton>
+          <NButton type="primary" @click="saveTtl">保存</NButton>
+        </NSpace>
+      </template>
     </NModal>
 
     <!-- 重命名 -->
     <NModal v-model:show="showRenameModal" preset="card" title="重命名键" style="width: 500px">
-      <NFormItem label="原键名"><NText code>{{ renameForm.oldKey }}</NText></NFormItem>
+      <NFormItem label="原键名">
+        <NText code>{{ renameForm.oldKey }}</NText>
+      </NFormItem>
       <NFormItem label="新键名"><NInput v-model:value="renameForm.newKey" placeholder="输入新键名" /></NFormItem>
-      <template #footer><NSpace justify="end"><NButton @click="showRenameModal = false">取消</NButton><NButton type="primary" @click="doRename">确定</NButton></NSpace></template>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="showRenameModal = false">取消</NButton>
+          <NButton type="primary" @click="doRename">确定</NButton>
+        </NSpace>
+      </template>
     </NModal>
 
     <!-- String 编辑 -->
     <NModal v-model:show="showStringEditModal" preset="card" title="编辑 String 值" style="width: 600px">
-      <NFormItem label="键名"><NText code>{{ stringEditForm.key }}</NText></NFormItem>
-      <NFormItem label="值"><NInput v-model:value="stringEditForm.value" type="textarea" :autosize="{ minRows: 6, maxRows: 16 }" /></NFormItem>
-      <template #footer><NSpace justify="end"><NButton @click="showStringEditModal = false">取消</NButton><NButton type="primary" @click="saveStringValue">保存</NButton></NSpace></template>
+      <NFormItem label="键名">
+        <NText code>{{ stringEditForm.key }}</NText>
+      </NFormItem>
+      <NFormItem label="值">
+        <NInput v-model:value="stringEditForm.value" type="textarea" :autosize="{ minRows: 6, maxRows: 16 }" />
+      </NFormItem>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="showStringEditModal = false">取消</NButton>
+          <NButton type="primary" @click="saveStringValue">保存</NButton>
+        </NSpace>
+      </template>
     </NModal>
 
     <!-- List 添加 -->
     <NModal v-model:show="showListAddModal" preset="card" title="添加 List 元素" style="width: 500px">
-      <NFormItem label="键名"><NText code>{{ listAddForm.key }}</NText></NFormItem>
-      <NFormItem label="元素值"><NInput v-model:value="listAddForm.value" type="textarea" placeholder="输入元素值" :autosize="{ minRows: 3, maxRows: 8 }" /></NFormItem>
-      <template #footer><NSpace justify="end"><NButton @click="showListAddModal = false">取消</NButton><NButton type="primary" @click="addListElement">添加</NButton></NSpace></template>
+      <NFormItem label="键名">
+        <NText code>{{ listAddForm.key }}</NText>
+      </NFormItem>
+      <NFormItem label="元素值">
+        <NInput
+          v-model:value="listAddForm.value"
+          type="textarea"
+          placeholder="输入元素值"
+          :autosize="{ minRows: 3, maxRows: 8 }"
+        />
+      </NFormItem>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="showListAddModal = false">取消</NButton>
+          <NButton type="primary" @click="addListElement">添加</NButton>
+        </NSpace>
+      </template>
     </NModal>
 
     <!-- Set 添加 -->
     <NModal v-model:show="showSetAddModal" preset="card" title="添加 Set 元素" style="width: 500px">
-      <NFormItem label="键名"><NText code>{{ setAddForm.key }}</NText></NFormItem>
-      <NFormItem label="元素值"><NInput v-model:value="setAddForm.value" type="textarea" placeholder="输入元素值" :autosize="{ minRows: 3, maxRows: 8 }" /></NFormItem>
-      <template #footer><NSpace justify="end"><NButton @click="showSetAddModal = false">取消</NButton><NButton type="primary" @click="addSetElement">添加</NButton></NSpace></template>
+      <NFormItem label="键名">
+        <NText code>{{ setAddForm.key }}</NText>
+      </NFormItem>
+      <NFormItem label="元素值">
+        <NInput
+          v-model:value="setAddForm.value"
+          type="textarea"
+          placeholder="输入元素值"
+          :autosize="{ minRows: 3, maxRows: 8 }"
+        />
+      </NFormItem>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="showSetAddModal = false">取消</NButton>
+          <NButton type="primary" @click="addSetElement">添加</NButton>
+        </NSpace>
+      </template>
     </NModal>
 
     <!-- ZSet 添加 -->
     <NModal v-model:show="showZSetAddModal" preset="card" title="添加 ZSet 元素" style="width: 500px">
-      <NFormItem label="键名"><NText code>{{ zsetAddForm.key }}</NText></NFormItem>
-      <NFormItem label="分值（Score）"><NInputNumber v-model:value="zsetAddForm.score" :precision="0" style="width: 100%" /></NFormItem>
-      <NFormItem label="元素值"><NInput v-model:value="zsetAddForm.value" type="textarea" placeholder="输入元素值" :autosize="{ minRows: 3, maxRows: 8 }" /></NFormItem>
-      <template #footer><NSpace justify="end"><NButton @click="showZSetAddModal = false">取消</NButton><NButton type="primary" @click="addZSetElement">添加</NButton></NSpace></template>
+      <NFormItem label="键名">
+        <NText code>{{ zsetAddForm.key }}</NText>
+      </NFormItem>
+      <NFormItem label="分值（Score）">
+        <NInputNumber v-model:value="zsetAddForm.score" :precision="0" style="width: 100%" />
+      </NFormItem>
+      <NFormItem label="元素值">
+        <NInput
+          v-model:value="zsetAddForm.value"
+          type="textarea"
+          placeholder="输入元素值"
+          :autosize="{ minRows: 3, maxRows: 8 }"
+        />
+      </NFormItem>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="showZSetAddModal = false">取消</NButton>
+          <NButton type="primary" @click="addZSetElement">添加</NButton>
+        </NSpace>
+      </template>
     </NModal>
 
     <!-- Hash 添加 -->
     <NModal v-model:show="showHashAddModal" preset="card" title="添加 Hash 字段" style="width: 500px">
-      <NFormItem label="键名"><NText code>{{ hashAddForm.key }}</NText></NFormItem>
+      <NFormItem label="键名">
+        <NText code>{{ hashAddForm.key }}</NText>
+      </NFormItem>
       <NFormItem label="字段名"><NInput v-model:value="hashAddForm.field" placeholder="输入字段名" /></NFormItem>
-      <NFormItem label="字段值"><NInput v-model:value="hashAddForm.value" type="textarea" placeholder="输入字段值" :autosize="{ minRows: 3, maxRows: 8 }" /></NFormItem>
-      <template #footer><NSpace justify="end"><NButton @click="showHashAddModal = false">取消</NButton><NButton type="primary" @click="addHashField">添加</NButton></NSpace></template>
+      <NFormItem label="字段值">
+        <NInput
+          v-model:value="hashAddForm.value"
+          type="textarea"
+          placeholder="输入字段值"
+          :autosize="{ minRows: 3, maxRows: 8 }"
+        />
+      </NFormItem>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="showHashAddModal = false">取消</NButton>
+          <NButton type="primary" @click="addHashField">添加</NButton>
+        </NSpace>
+      </template>
     </NModal>
 
     <!-- LUA 脚本 -->
@@ -949,21 +1522,42 @@ onUnmounted(() => { stopAutoRefresh(); });
       <NSpace vertical :size="12">
         <NSpace>
           <NText depth="3">预设脚本:</NText>
-          <NTag v-for="ps in presetScripts" :key="ps.label" size="small" round clickable @click="usePresetScript(ps.script)">{{ ps.label }}</NTag>
+          <NTag
+            v-for="ps in presetScripts"
+            :key="ps.label"
+            size="small"
+            round
+            clickable
+            @click="usePresetScript(ps.script)"
+          >
+            {{ ps.label }}
+          </NTag>
         </NSpace>
         <NFormItem label="LUA 脚本" label-placement="top">
-          <NInput v-model:value="scriptForm.script" type="textarea" placeholder="输入 LUA 脚本，如: return redis.call('PING')" :autosize="{ minRows: 6, maxRows: 12 }" />
+          <NInput
+            v-model:value="scriptForm.script"
+            type="textarea"
+            placeholder="输入 LUA 脚本，如: return redis.call('PING')"
+            :autosize="{ minRows: 6, maxRows: 12 }"
+          />
         </NFormItem>
         <NSpace justify="end">
           <NButton @click="showScriptModal = false">关闭</NButton>
           <NButton type="primary" :loading="scriptLoading" @click="executeScript">
-            <template #icon><NIcon aria-hidden="true"><PlayOutline /></NIcon></template>执行
+            <template #icon>
+              <NIcon aria-hidden="true"><PlayOutline /></NIcon>
+            </template>
+            执行
           </NButton>
         </NSpace>
 
         <template v-if="scriptResult">
           <NAlert v-if="scriptResult.success" type="success" title="执行成功" :show-icon="true">
-            <NCode :code="scriptResult.result || '(nil)'" language="bash" style="white-space: pre-wrap; word-break: break-all" />
+            <NCode
+              :code="scriptResult.result || '(nil)'"
+              language="bash"
+              style="white-space: pre-wrap; word-break: break-all"
+            />
           </NAlert>
           <NAlert v-else type="error" title="执行失败" :show-icon="true">
             {{ scriptResult.error }}
@@ -987,7 +1581,10 @@ onUnmounted(() => { stopAutoRefresh(); });
         <NSpace justify="end">
           <NButton @click="showExportModal = false">取消</NButton>
           <NButton type="primary" :loading="exportLoading" @click="doExport">
-            <template #icon><NIcon aria-hidden="true"><CloudDownloadOutline /></NIcon></template>导出
+            <template #icon>
+              <NIcon aria-hidden="true"><CloudDownloadOutline /></NIcon>
+            </template>
+            导出
           </NButton>
         </NSpace>
       </template>
@@ -998,7 +1595,12 @@ onUnmounted(() => { stopAutoRefresh(); });
       <NSpace vertical :size="12">
         <NAlert type="warning" :show-icon="true">导入 JSON 格式的 Redis 数据，支持通过导出功能生成的文件</NAlert>
         <NFormItem label="JSON 数据">
-          <NInput v-model:value="importForm.data" type="textarea" placeholder="粘贴导出的 JSON 数据" :autosize="{ minRows: 6, maxRows: 12 }" />
+          <NInput
+            v-model:value="importForm.data"
+            type="textarea"
+            placeholder="粘贴导出的 JSON 数据"
+            :autosize="{ minRows: 6, maxRows: 12 }"
+          />
         </NFormItem>
         <NFormItem label="覆盖已存在">
           <NSwitch v-model:value="importForm.overwrite" />
@@ -1013,14 +1615,23 @@ onUnmounted(() => { stopAutoRefresh(); });
         <NSpace justify="end">
           <NButton @click="showImportModal = false">关闭</NButton>
           <NButton type="primary" :loading="importLoading" @click="doImport">
-            <template #icon><NIcon aria-hidden="true"><CloudUploadOutline /></NIcon></template>导入
+            <template #icon>
+              <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
+            </template>
+            导入
           </NButton>
         </NSpace>
       </template>
     </NModal>
 
     <!-- Web CLI 终端 -->
-    <NModal v-model:show="showTerminal" preset="card" title="" style="width: 90vw; max-width: 1000px; height: 80vh" body-style="padding: 0; overflow: hidden">
+    <NModal
+      v-model:show="showTerminal"
+      preset="card"
+      title=""
+      style="width: 90vw; max-width: 1000px; height: 80vh"
+      body-style="padding: 0; overflow: hidden"
+    >
       <template #header-extra>
         <NSpace align="center">
           <NText depth="3" style="font-size: 12px">Web CLI</NText>
@@ -1034,10 +1645,18 @@ onUnmounted(() => { stopAutoRefresh(); });
 </template>
 
 <style scoped>
-.redis-console { padding: 16px; }
-.mt-4 { margin-top: 16px; }
-.mb-3 { margin-bottom: 12px; }
-.mt-3 { margin-top: 12px; }
+.redis-console {
+  padding: 16px;
+}
+.mt-4 {
+  margin-top: 16px;
+}
+.mb-3 {
+  margin-bottom: 12px;
+}
+.mt-3 {
+  margin-top: 12px;
+}
 
 .chart-grid {
   display: grid;
@@ -1065,6 +1684,11 @@ onUnmounted(() => { stopAutoRefresh(); });
   height: 140px;
 }
 
-:deep(.n-card) { border-radius: 8px; }
-:deep(.n-statistic .n-statistic-value) { font-size: 18px; font-weight: 600; }
+:deep(.n-card) {
+  border-radius: 8px;
+}
+:deep(.n-statistic .n-statistic-value) {
+  font-size: 18px;
+  font-weight: 600;
+}
 </style>

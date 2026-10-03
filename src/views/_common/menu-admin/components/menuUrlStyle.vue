@@ -1,17 +1,24 @@
-﻿/**
- * URL样式配置组件
- * 用于配置菜单的URL样式预览和参数设置
- * 参考前端路由 menuAdmin/menuUrlStyle.vue 实现
- */
+/** * URL样式配置组件 * 用于配置菜单的URL样式预览和参数设置 * 参考前端路由 menuAdmin/menuUrlStyle.vue 实现 */
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NSelect, NInputNumber, NColorPicker, NSlider, NButton, NSpace, NCollapse, NCollapseItem, useMessage } from 'naive-ui';
-
+import { computed, onMounted, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NCollapse,
+  NCollapseItem,
+  NColorPicker,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NSelect,
+  NSlider,
+  NSpace,
+  useMessage
+} from 'naive-ui';
 import { $t } from '@/locales';
-
-defineOptions({
-  name: 'MenuUrlStyle'
-});
 
 const props = defineProps<{
   /** 菜单ID */
@@ -24,6 +31,10 @@ const emit = defineEmits<{
   (e: 'update', data: any): void;
   (e: 'preview'): void;
 }>();
+
+defineOptions({
+  name: 'MenuUrlStyle'
+});
 
 const message = useMessage();
 
@@ -106,14 +117,14 @@ function copyUrl() {
     message.warning('请输入完整的URL地址');
     return;
   }
-  
+
   const input = document.createElement('input');
   input.value = urlConfig.value.url;
   document.body.appendChild(input);
   input.select();
   document.execCommand('Copy');
   document.body.removeChild(input);
-  
+
   message.success('URL已复制到剪贴板');
 }
 
@@ -140,7 +151,7 @@ onMounted(() => {
         </NSpace>
       </div>
     </template>
-    
+
     <NGrid :cols="2" :x-gap="24">
       <!-- URL配置 -->
       <NGi>
@@ -148,51 +159,29 @@ onMounted(() => {
           <NCollapseItem title="URL配置" name="url">
             <NForm label-placement="left" label-width="80">
               <NFormItem label="URL地址">
-                <NInput
-                  v-model:value="urlConfig.url"
-                  placeholder="请输入完整的URL地址"
-                  @update:value="handleUpdate"
-                />
+                <NInput v-model:value="urlConfig.url" placeholder="请输入完整的URL地址" @update:value="handleUpdate" />
               </NFormItem>
-              
+
               <NFormItem label="标题">
-                <NInput
-                  v-model:value="urlConfig.title"
-                  placeholder="请输入菜单标题"
-                  @update:value="handleUpdate"
-                />
+                <NInput v-model:value="urlConfig.title" placeholder="请输入菜单标题" @update:value="handleUpdate" />
               </NFormItem>
-              
+
               <NFormItem label="目标窗口">
-                <NSelect
-                  v-model:value="urlConfig.target"
-                  :options="targetOptions"
-                  @update:value="handleUpdate"
-                />
+                <NSelect v-model:value="urlConfig.target" :options="targetOptions" @update:value="handleUpdate" />
               </NFormItem>
-              
+
               <NFormItem label="窗口宽度">
-                <NInputNumber
-                  v-model:value="urlConfig.width"
-                  :min="400"
-                  :max="1920"
-                  @update:value="handleUpdate"
-                />
+                <NInputNumber v-model:value="urlConfig.width" :min="400" :max="1920" @update:value="handleUpdate" />
               </NFormItem>
-              
+
               <NFormItem label="窗口高度">
-                <NInputNumber
-                  v-model:value="urlConfig.height"
-                  :min="300"
-                  :max="1080"
-                  @update:value="handleUpdate"
-                />
+                <NInputNumber v-model:value="urlConfig.height" :min="300" :max="1080" @update:value="handleUpdate" />
               </NFormItem>
             </NForm>
           </NCollapseItem>
         </NCollapse>
       </NGi>
-      
+
       <!-- 样式配置 -->
       <NGi>
         <NCollapse default-expanded-names="['style']">
@@ -205,7 +194,7 @@ onMounted(() => {
                   @update:value="handleUpdate"
                 />
               </NFormItem>
-              
+
               <NFormItem label="字体颜色">
                 <NColorPicker
                   v-model:value="styleConfig.fontColor"
@@ -213,7 +202,7 @@ onMounted(() => {
                   @update:value="handleUpdate"
                 />
               </NFormItem>
-              
+
               <NFormItem label="字体大小">
                 <NSlider
                   v-model:value="styleConfig.fontSize"
@@ -224,7 +213,7 @@ onMounted(() => {
                 />
                 <span style="margin-left: 12px">{{ styleConfig.fontSize }}px</span>
               </NFormItem>
-              
+
               <NFormItem label="圆角">
                 <NSlider
                   v-model:value="styleConfig.borderRadius"
@@ -235,25 +224,15 @@ onMounted(() => {
                 />
                 <span style="margin-left: 12px">{{ styleConfig.borderRadius }}px</span>
               </NFormItem>
-              
+
               <NFormItem label="内边距">
-                <NInputNumber
-                  v-model:value="styleConfig.padding"
-                  :min="0"
-                  :max="48"
-                  @update:value="handleUpdate"
-                />
+                <NInputNumber v-model:value="styleConfig.padding" :min="0" :max="48" @update:value="handleUpdate" />
               </NFormItem>
-              
+
               <NFormItem label="外边距">
-                <NInputNumber
-                  v-model:value="styleConfig.margin"
-                  :min="0"
-                  :max="48"
-                  @update:value="handleUpdate"
-                />
+                <NInputNumber v-model:value="styleConfig.margin" :min="0" :max="48" @update:value="handleUpdate" />
               </NFormItem>
-              
+
               <NFormItem label="阴影">
                 <NSelect
                   v-model:value="styleConfig.shadowColor"
@@ -265,7 +244,7 @@ onMounted(() => {
                   @update:value="handleUpdate"
                 />
               </NFormItem>
-              
+
               <NFormItem label="边框">
                 <NSelect
                   v-model:value="styleConfig.borderColor"
@@ -282,7 +261,7 @@ onMounted(() => {
         </NCollapse>
       </NGi>
     </NGrid>
-    
+
     <!-- 高级配置 -->
     <NCollapse style="margin-top: 16px">
       <NCollapseItem title="高级配置" name="advanced">
@@ -296,7 +275,7 @@ onMounted(() => {
               />
             </NFormItem>
           </NGi>
-          
+
           <NGi>
             <NFormItem label="动画时长">
               <NInputNumber
@@ -309,7 +288,7 @@ onMounted(() => {
               <span style="margin-left: 8px">ms</span>
             </NFormItem>
           </NGi>
-          
+
           <NGi>
             <NFormItem label="响应式布局">
               <NSelect
@@ -325,11 +304,11 @@ onMounted(() => {
         </NGrid>
       </NCollapseItem>
     </NCollapse>
-    
+
     <!-- 预览区域 -->
     <div class="preview-section">
       <div class="preview-title">预览效果</div>
-      <div 
+      <div
         class="preview-box"
         :style="{
           backgroundColor: styleConfig.backgroundColor,
@@ -351,7 +330,7 @@ onMounted(() => {
         </div>
       </div>
     </div>
-    
+
     <!-- 预览链接 -->
     <div class="preview-link-section">
       <div class="preview-link-title">分享预览链接</div>
@@ -387,7 +366,13 @@ onMounted(() => {
   align-items: center;
   min-height: 80px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .preview-box:hover {

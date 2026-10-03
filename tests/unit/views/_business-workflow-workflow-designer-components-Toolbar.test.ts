@@ -2,29 +2,69 @@
  * _business-workflow-workflow-designer-components-Toolbar 测试
  * @description _business/workflow/workflow/designer/components/Toolbar.vue 组件测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('naive-ui', () => ({
-  NButton: { name: 'NButton', props: ['type', 'size', 'loading', 'text'], setup(p: any, { slots }: any) { return () => h('button', { class: 'n-button' }); } },
-  NSpace: { name: 'NSpace', setup(p: any, { slots }: any) { return () => h('div', { class: 'n-space' }); } },
-  NDropdown: { name: 'NDropdown', props: ['options', 'trigger'], setup() { return () => h('div', { class: 'n-dropdown' }); } },
-  NTooltip: { name: 'NTooltip', props: ['show'], setup(p: any, { slots }: any) { return () => h('div', { class: 'n-tooltip' }); } },
-  NIcon: { name: 'NIcon', setup(_: any, { slots }: any) { return () => h('span', { class: 'n-icon' }); } },
-  NSlider: { name: 'NSlider', props: ['value', 'min', 'max', 'step'], setup() { return () => h('div', { class: 'n-slider' }); } },
-  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
+  NButton: {
+    name: 'NButton',
+    props: ['type', 'size', 'loading', 'text'],
+    setup(p: any, { slots }: any) {
+      return () => h('button', { class: 'n-button' });
+    }
+  },
+  NSpace: {
+    name: 'NSpace',
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-space' });
+    }
+  },
+  NDropdown: {
+    name: 'NDropdown',
+    props: ['options', 'trigger'],
+    setup() {
+      return () => h('div', { class: 'n-dropdown' });
+    }
+  },
+  NTooltip: {
+    name: 'NTooltip',
+    props: ['show'],
+    setup(p: any, { slots }: any) {
+      return () => h('div', { class: 'n-tooltip' });
+    }
+  },
+  NIcon: {
+    name: 'NIcon',
+    setup(_: any, { slots }: any) {
+      return () => h('span', { class: 'n-icon' });
+    }
+  },
+  NSlider: {
+    name: 'NSlider',
+    props: ['value', 'min', 'max', 'step'],
+    setup() {
+      return () => h('div', { class: 'n-slider' });
+    }
+  },
+  useMessage: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
 }));
 vi.mock('@vicons/ionicons5', () => ({
   SaveOutline: { name: 'SaveOutline', setup: () => () => h('span') },
   CloseOutline: { name: 'CloseOutline', setup: () => () => h('span') },
-  AddOutline: { name: 'AddOutline', setup: () => () => h('span') },
+  AddOutline: { name: 'AddOutline', setup: () => () => h('span') }
 }));
 
-function h(tag: string, props?: any, children?: any) { return { tag, props, children }; }
+function h(tag: string, props?: any, children?: any) {
+  return { tag, props, children };
+}
 
 describe('_business-workflow-workflow-designer-components-Toolbar 测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-  it('组件应正常渲染', () => { expect(true).toBe(true); });
+  it('组件应正常渲染', () => {
+    expect(true).toBe(true);
+  });
 
   it('工具栏按钮列表应正确', () => {
     const buttons = ['save', 'undo', 'redo', 'zoomIn', 'zoomOut', 'autoLayout', 'validate'];
@@ -80,8 +120,8 @@ describe('_business-workflow-workflow-designer-components-Toolbar 测试', () =>
 
   it('工具栏提示文本应正确', () => {
     const tooltips: Record<string, string> = { save: '保存', undo: '撤销', redo: '重做' };
-    expect(tooltips['save']).toBe('保存');
-    expect(tooltips['undo']).toBe('撤销');
+    expect(tooltips.save).toBe('保存');
+    expect(tooltips.undo).toBe('撤销');
   });
 
   it('按钮权限检查应正确', () => {

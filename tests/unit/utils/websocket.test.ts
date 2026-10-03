@@ -6,7 +6,7 @@
  *       避免 createStorage 在模块加载时读到未 mock 的 localStorage。
  *       mock @vueuse/core、@/store/modules/notice、window.$notification。
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ==================== Hoisted mock 函数 ====================
 // vi.hoisted 确保这些引用在 @/utils/websocket（含 @/utils/storage）加载时已绑定
@@ -23,23 +23,23 @@ const { mockAddNotice, mockUseWebSocket, mockNotificationCreate, mockLocalStgGet
 
 // ==================== Mock 依赖模块 ====================
 vi.mock('@vueuse/core', () => ({
-  useWebSocket: (...args: any[]) => mockUseWebSocket(...args),
+  useWebSocket: (...args: any[]) => mockUseWebSocket(...args)
 }));
 
 vi.mock('@/store/modules/notice', () => ({
-  default: () => ({ addNotice: mockAddNotice }),
+  default: () => ({ addNotice: mockAddNotice })
 }));
 
 vi.mock('@/utils/storage', () => ({
   localStg: {
-    get: (...args: any[]) => mockLocalStgGet(...args),
-  },
+    get: (...args: any[]) => mockLocalStgGet(...args)
+  }
 }));
 
 Object.defineProperty(window, '$notification', {
   value: { create: mockNotificationCreate },
   writable: true,
-  configurable: true,
+  configurable: true
 });
 
 // ==================== 导入真实模块（createStorage 初始化时 mock 已就绪） ====================
@@ -122,7 +122,7 @@ describe('utils/websocket', () => {
       expect(options.heartbeat).toMatchObject({
         message: JSON.stringify({ type: 'ping' }),
         interval: 10000,
-        pongTimeout: 2000,
+        pongTimeout: 2000
       });
     });
 
@@ -171,7 +171,7 @@ describe('utils/websocket', () => {
           expect.objectContaining({
             message: '业务消息',
             read: false,
-            time: expect.any(String),
+            time: expect.any(String)
           })
         );
       });
@@ -220,7 +220,7 @@ describe('utils/websocket', () => {
           title: '消息',
           content: '业务消息',
           type: 'success',
-          duration: 3000,
+          duration: 3000
         });
       });
 
@@ -228,27 +228,21 @@ describe('utils/websocket', () => {
         initWebSocket('ws://example.com/ws');
         const options = mockUseWebSocket.mock.calls[0][1];
         options.onMessage(null as any, { data: 'test' });
-        expect(mockNotificationCreate).toHaveBeenCalledWith(
-          expect.objectContaining({ title: '消息' })
-        );
+        expect(mockNotificationCreate).toHaveBeenCalledWith(expect.objectContaining({ title: '消息' }));
       });
 
       it('桌面通知 type 应为 success', () => {
         initWebSocket('ws://example.com/ws');
         const options = mockUseWebSocket.mock.calls[0][1];
         options.onMessage(null as any, { data: 'test' });
-        expect(mockNotificationCreate).toHaveBeenCalledWith(
-          expect.objectContaining({ type: 'success' })
-        );
+        expect(mockNotificationCreate).toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }));
       });
 
       it('桌面通知 duration 应为 3000ms', () => {
         initWebSocket('ws://example.com/ws');
         const options = mockUseWebSocket.mock.calls[0][1];
         options.onMessage(null as any, { data: 'test' });
-        expect(mockNotificationCreate).toHaveBeenCalledWith(
-          expect.objectContaining({ duration: 3000 })
-        );
+        expect(mockNotificationCreate).toHaveBeenCalledWith(expect.objectContaining({ duration: 3000 }));
       });
     });
 

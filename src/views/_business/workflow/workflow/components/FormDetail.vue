@@ -35,40 +35,21 @@
  *
  * @author 2026-07-16 通过 trunk 旧前端 100% 迁移
  */
-import { ref, watch, nextTick, defineAsyncComponent } from 'vue';
-import { NModal, NCard, NSpin, NDrawer, NDrawerContent, NButton, NSpace, NInput, NEmpty, useMessage } from 'naive-ui';
-
+import { defineAsyncComponent, nextTick, ref, watch } from 'vue';
+import { NButton, NCard, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSpace, NSpin, useMessage } from 'naive-ui';
 import {
-  fetchSaveMoreFormData,
-  fetchGetNewInstinfoUeditor,
-  fetchSaveInstinfoUeditor,
+  fetchAddInstOperateLog,
+  fetchFileInfoToById,
+  fetchGeneratePdf,
   fetchGetInstinfoUeditorAll,
   fetchGetInstinfoUeditorLogByinstid,
-  fetchGeneratePdf,
+  fetchGetNewInstinfoUeditor,
   fetchGetStepsettingUeditorByprocIdAndstepid,
-  fetchFileInfoToById,
-  fetchAddInstOperateLog
+  fetchSaveInstinfoUeditor,
+  fetchSaveMoreFormData
 } from '@/service/api/workflow';
-// 20260808-性能优化：savePreview 是 4500+ 行的巨型文件，里面有很多历史遗留的语法问题，
-// 不能在 dep-scan 阶段被静态解析。改为异步组件，只在实际渲染时才加载。
-const savePreview = defineAsyncComponent(() => import('@/views/FormCreate/savePreview.vue'));
 // 20260825-修复：formCommon.ts 无默认导出，改为命名空间导入（用法 (formCommon as any).getdataJson 不变）
 import * as formCommon from '@/views/FormCreate/common/formCommon';
-
-defineOptions({ name: 'FormDetail' });
-
-interface FormItem {
-  id?: string;
-  formName?: string;
-  name?: string;
-  formEditorId?: string;
-  mainKeyId?: string;
-  stepId?: string;
-  formId?: string;
-  formVersion?: string | number;
-  type?: number;
-}
-
 const props = withDefaults(
   defineProps<{
     visible?: boolean;
@@ -96,6 +77,24 @@ const emit = defineEmits<{
   'update:visible': [val: boolean];
   getTabs: [stepId: string | undefined];
 }>();
+
+// 20260808-性能优化：savePreview 是 4500+ 行的巨型文件，里面有很多历史遗留的语法问题，
+// 不能在 dep-scan 阶段被静态解析。改为异步组件，只在实际渲染时才加载。
+const savePreview = defineAsyncComponent(() => import('@/views/FormCreate/savePreview.vue'));
+
+defineOptions({ name: 'FormDetail' });
+
+interface FormItem {
+  id?: string;
+  formName?: string;
+  name?: string;
+  formEditorId?: string;
+  mainKeyId?: string;
+  stepId?: string;
+  formId?: string;
+  formVersion?: string | number;
+  type?: number;
+}
 
 const message = useMessage();
 
@@ -261,12 +260,10 @@ async function getUeditorConfig() {
           } else {
             isUeditorReadonly.value = true;
           }
+        } else if ((ueditorConfig.value.jsonString as string[]).includes('allEdit')) {
+          isUeditorReadonly.value = false;
         } else {
-          if ((ueditorConfig.value.jsonString as string[]).includes('allEdit')) {
-            isUeditorReadonly.value = false;
-          } else {
-            isUeditorReadonly.value = true;
-          }
+          isUeditorReadonly.value = true;
         }
         if (readOnlyProp.value) isUeditorReadonly.value = true;
       } else {
@@ -298,7 +295,7 @@ async function getNewInstinfoUeditor() {
       mainKeyId.value = res.data.mainKeyId || '';
       if (res.data.filePath) {
         showPdfFlag.value = true;
-        ueditorPdfUrl.value = '/api' + res.data.filePath;
+        ueditorPdfUrl.value = `/api${res.data.filePath}`;
       } else {
         showPdfFlag.value = false;
       }
@@ -327,7 +324,7 @@ function getContentJson(data: any) {
   mainKeyId.value = data.mainKeyId || '';
   if (data.filePath) {
     showPdfFlag.value = true;
-    ueditorPdfUrl.value = '/api' + data.filePath;
+    ueditorPdfUrl.value = `/api${data.filePath}`;
   } else {
     showPdfFlag.value = false;
     ueditorValue.value = data.contentJson || '';
@@ -467,7 +464,7 @@ function onUeditorInput(v: string) {
 // ============================================================
 watch(
   () => props.visible,
-  (v) => {
+  v => {
     if (v && props.item) {
       handleShow(
         (props.item as any).stepName || '',
@@ -499,14 +496,7 @@ watch(
       <div style="display: flex; align-items: center; width: 100%">
         <span style="font-size: 16px; font-weight: 500; flex: 1">{{ title }}</span>
         <NSpace v-if="(params.type || 0) !== 1" :size="12" style="margin-right: 24px">
-          <a
-            v-if="showPdfFlag"
-            href="javascript:void(0)"
-            style="color: #1890ff"
-            @click="editUeditor"
-          >
-            编辑
-          </a>
+          <a v-if="showPdfFlag" href="javascript:void(0)" style="color: #1890ff" @click="editUeditor">编辑</a>
           <a
             v-if="!showPdfFlag && ueditorConfig.jsonString.includes('export') && !isUeditorReadonly"
             href="javascript:void(0)"
@@ -545,7 +535,7 @@ watch(
 
     <NSpin :show="spinning">
       <!-- type=1 表格表单：使用 savePreview -->
-      <savePreview
+      <SavePreview
         v-if="params.type === 1 && visible"
         ref="previewRef"
         style="padding: 10px; padding-top: 20px"
@@ -582,20 +572,19 @@ watch(
     </template>
 
     <!-- 版本抽屉 -->
-    <NDrawer
-      v-model:show="versionVisible"
-      placement="right"
-      :width="400"
-      style="padding: 0"
-    >
+    <NDrawer v-model:show="versionVisible" placement="right" :width="400" style="padding: 0">
       <NDrawerContent closable>
         <div
           v-for="item in historyList"
           :key="item.id"
           :class="{ activeHistory: ueditorCurrent === item.id }"
           style="padding: 20px; cursor: pointer"
+          role="button"
+          tabindex="0"
           @click="changeHistory(item)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="fd-version-no">第{{ item.version }}版</div>
           <div class="fd-version-time">{{ item.startime }}</div>
           <div>
@@ -607,12 +596,7 @@ watch(
     </NDrawer>
 
     <!-- 日志抽屉 -->
-    <NDrawer
-      v-model:show="logVisible"
-      placement="right"
-      :width="1000"
-      :title="'日志'"
-    >
+    <NDrawer v-model:show="logVisible" placement="right" :width="1000" title="日志">
       <div v-if="logList.length === 0">暂无日志</div>
       <NEmpty v-else-if="logList.length === 0" description="暂无日志" />
       <div v-else>
@@ -621,9 +605,7 @@ watch(
           :key="item.id"
           style="border-left: 2px solid #1890ff; padding-left: 12px; margin-bottom: 16px"
         >
-          <div style="color: #999; font-size: 12px">
-            {{ item.startime }} · {{ item.username }}
-          </div>
+          <div style="color: #999; font-size: 12px">{{ item.startime }} · {{ item.username }}</div>
           <div v-html="item.updateString" />
         </div>
       </div>
@@ -637,7 +619,16 @@ watch(
       :footer="null"
       :on-close="() => onCancel(0)"
     >
-      <div style="height: 1200px; background: #f7f7f7; display: flex; align-items: center; justify-content: center; flex-direction: column">
+      <div
+        style="
+          height: 1200px;
+          background: #f7f7f7;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-direction: column;
+        "
+      >
         <iframe
           v-if="ueditorPdfUrl"
           :src="ueditorPdfUrl"

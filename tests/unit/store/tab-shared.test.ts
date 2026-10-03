@@ -4,37 +4,37 @@
  * 包括: getTabByRoute（含内部辅助函数 getRouteIcons/getGlobalMenuByBaseRoute）,
  *       getDefaultHomeTab, filterTabsById, filterTabsByIds
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  getAllTabs,
-  getTabIdByRoute,
-  getTabByRoute,
-  getRouteIcons,
-  getDefaultHomeTab,
-  getFixedTabs,
-  getFixedTabIds,
-  reorderFixedTabs,
-  updateTabByI18nKey,
-  updateTabsByI18nKey,
-  findTabByRouteName,
-  isTabInTabs,
+  extractTabsByAllRoutes,
   filterTabsById,
   filterTabsByIds,
-  extractTabsByAllRoutes,
+  findTabByRouteName,
+  getAllTabs,
+  getDefaultHomeTab,
+  getFixedTabIds,
+  getFixedTabs,
+  getRouteIcons,
+  getTabByRoute,
+  getTabIdByRoute,
+  isTabInTabs,
+  reorderFixedTabs,
+  updateTabByI18nKey,
+  updateTabsByI18nKey
 } from '@/store/modules/tab/shared';
 
 vi.mock('@/locales', () => ({
-  $t: vi.fn((key: string) => key),
+  $t: vi.fn((key: string) => key)
 }));
 
 vi.mock('@/hooks/common/icon', () => ({
   useSvgIcon: vi.fn(() => ({
-    SvgIconVNode: vi.fn(() => 'mock-icon-component'),
-  })),
+    SvgIconVNode: vi.fn(() => 'mock-icon-component')
+  }))
 }));
 
 vi.mock('@/router/elegant/transform', () => ({
-  getRoutePath: vi.fn((key: string) => `/${key}`),
+  getRoutePath: vi.fn((key: string) => `/${key}`)
 }));
 
 const ORIGINAL_ENV = { ...import.meta.env };
@@ -46,7 +46,6 @@ afterEach(() => {
 });
 
 describe('Tab Shared Utilities', () => {
-
   // ===== getTabByRoute =====
   describe('getTabByRoute', () => {
     it('should build complete tab object', () => {
@@ -58,8 +57,8 @@ describe('Tab Shared Utilities', () => {
           title: 'Test Page',
           icon: 'icon-test',
           localIcon: 'menu-test',
-          fixedIndexInTab: 0,
-        },
+          fixedIndexInTab: 0
+        }
       } as any;
 
       const tab = getTabByRoute(route);
@@ -76,7 +75,7 @@ describe('Tab Shared Utilities', () => {
       const route = {
         name: 'i18n-route',
         path: '/i18n',
-        meta: { title: 'route.i18n', i18nKey: 'route.i18n' },
+        meta: { title: 'route.i18n', i18nKey: 'route.i18n' }
       } as any;
 
       const tab = getTabByRoute(route);
@@ -96,10 +95,12 @@ describe('Tab Shared Utilities', () => {
         name: 'matched-route',
         path: '/matched',
         meta: { title: 'Original', icon: 'parent-icon' },
-        matched: [{
-          name: 'matched-route',
-          meta: { title: 'Matched', icon: 'matched-icon', localIcon: 'matched-local' },
-        }],
+        matched: [
+          {
+            name: 'matched-route',
+            meta: { title: 'Matched', icon: 'matched-icon', localIcon: 'matched-local' }
+          }
+        ]
       } as any;
 
       const tab = getTabByRoute(route);
@@ -118,8 +119,8 @@ describe('Tab Shared Utilities', () => {
           i18nKey: 'route.full',
           fixedIndexInTab: 2,
           icon: 'full-icon',
-          localIcon: 'full-local',
-        },
+          localIcon: 'full-local'
+        }
       } as any;
 
       const tab = getTabByRoute(route);
@@ -140,7 +141,7 @@ describe('Tab Shared Utilities', () => {
 
     it('should return icon and localIcon from meta', () => {
       const route = {
-        meta: { icon: 'custom-icon', localIcon: 'custom-local' },
+        meta: { icon: 'custom-icon', localIcon: 'custom-local' }
       } as any;
 
       const result = getRouteIcons(route);
@@ -153,7 +154,7 @@ describe('Tab Shared Utilities', () => {
       const route = {
         name: 'test',
         meta: { icon: 'default' },
-        matched: [{ name: 'test', meta: { icon: 'from-matched', localIcon: 'local-from-matched' } }],
+        matched: [{ name: 'test', meta: { icon: 'from-matched', localIcon: 'local-from-matched' } }]
       } as any;
 
       const result = getRouteIcons(route);
@@ -166,7 +167,7 @@ describe('Tab Shared Utilities', () => {
       const route = {
         name: 'test',
         meta: { icon: 'fallback-icon', localIcon: 'fallback-local' },
-        matched: [{ name: 'test' }],
+        matched: [{ name: 'test' }]
       } as any;
 
       const result = getRouteIcons(route);
@@ -194,7 +195,7 @@ describe('Tab Shared Utilities', () => {
         name: 'home',
         path: '/home',
         fullPath: '/home',
-        meta: { title: 'Home Page', fixedIndexInTab: 0 },
+        meta: { title: 'Home Page', fixedIndexInTab: 0 }
       };
       const mockRouter = { getRoutes: vi.fn(() => [mockRoute]) } as any;
 
@@ -230,7 +231,7 @@ describe('Tab Shared Utilities', () => {
       const homeTab = { id: '/home', label: 'Home', routeKey: 'home' } as any;
       const tabs = [
         { id: '/b', fixedIndex: 1 },
-        { id: '/a', fixedIndex: 0 },
+        { id: '/a', fixedIndex: 0 }
       ] as any[];
 
       const result = getAllTabs(tabs, homeTab);
@@ -241,11 +242,7 @@ describe('Tab Shared Utilities', () => {
 
     it('should place non-fixed tabs after fixed ones', () => {
       const homeTab = { id: '/home', label: 'Home', routeKey: 'home' } as any;
-      const tabs = [
-        { id: '/fixed', fixedIndex: 0 },
-        { id: '/normal1' },
-        { id: '/normal2' },
-      ] as any[];
+      const tabs = [{ id: '/fixed', fixedIndex: 0 }, { id: '/normal1' }, { id: '/normal2' }] as any[];
 
       const result = getAllTabs(tabs, homeTab);
 
@@ -270,7 +267,7 @@ describe('Tab Shared Utilities', () => {
         id: '/home',
         label: 'Home',
         routeKey: 'home',
-        newLabel: 'New Home',
+        newLabel: 'New Home'
       } as any;
 
       const result = getAllTabs([], homeTab);
@@ -284,7 +281,7 @@ describe('Tab Shared Utilities', () => {
         label: 'Home',
         routeKey: 'home',
         oldLabel: 'Old Home',
-        newLabel: 'New Home',
+        newLabel: 'New Home'
       } as any;
 
       const result = getAllTabs([], homeTab);
@@ -356,17 +353,9 @@ describe('Tab Shared Utilities', () => {
   describe('extractTabsByAllRoutes', () => {
     it('should filter tabs by existing routes', () => {
       const mockRouter = {
-        getRoutes: vi.fn(() => [
-          { name: 'home' },
-          { name: 'about' },
-          { name: 'contact' },
-        ]),
+        getRoutes: vi.fn(() => [{ name: 'home' }, { name: 'about' }, { name: 'contact' }])
       };
-      const tabs = [
-        { routeKey: 'home' },
-        { routeKey: 'about' },
-        { routeKey: 'nonexistent' },
-      ] as any[];
+      const tabs = [{ routeKey: 'home' }, { routeKey: 'about' }, { routeKey: 'nonexistent' }] as any[];
 
       const result = extractTabsByAllRoutes(mockRouter as any, tabs);
 
@@ -389,11 +378,7 @@ describe('Tab Shared Utilities', () => {
   // ===== getFixedTabs =====
   describe('getFixedTabs', () => {
     it('should return only tabs with fixedIndex', () => {
-      const tabs = [
-        { id: '/a', fixedIndex: 0 },
-        { id: '/b' },
-        { id: '/c', fixedIndex: 1 },
-      ] as any[];
+      const tabs = [{ id: '/a', fixedIndex: 0 }, { id: '/b' }, { id: '/c', fixedIndex: 1 }] as any[];
 
       const result = getFixedTabs(tabs);
 
@@ -406,7 +391,7 @@ describe('Tab Shared Utilities', () => {
       const tabs = [
         { id: '/z', fixedIndex: 5 },
         { id: '/a', fixedIndex: 0 },
-        { id: '/m', fixedIndex: 2 },
+        { id: '/m', fixedIndex: 2 }
       ] as any[];
 
       const result = getFixedTabs(tabs);
@@ -430,11 +415,7 @@ describe('Tab Shared Utilities', () => {
   // ===== getFixedTabIds =====
   describe('getFixedTabIds', () => {
     it('should return ids of fixed tabs', () => {
-      const tabs = [
-        { id: '/a', fixedIndex: 0 },
-        { id: '/b' },
-        { id: '/c', fixedIndex: 1 },
-      ] as any[];
+      const tabs = [{ id: '/a', fixedIndex: 0 }, { id: '/b' }, { id: '/c', fixedIndex: 1 }] as any[];
 
       const result = getFixedTabIds(tabs);
 
@@ -455,7 +436,7 @@ describe('Tab Shared Utilities', () => {
       const tabs = [
         { id: '/z', fixedIndex: 10 },
         { id: '/a', fixedIndex: 0 },
-        { id: '/m', fixedIndex: 5 },
+        { id: '/m', fixedIndex: 5 }
       ] as any[];
 
       reorderFixedTabs(tabs);
@@ -483,7 +464,7 @@ describe('Tab Shared Utilities', () => {
       const tab = {
         id: '/test',
         label: 'Original',
-        i18nKey: 'route.test',
+        i18nKey: 'route.test'
       } as any;
 
       const result = updateTabByI18nKey(tab);
@@ -509,7 +490,7 @@ describe('Tab Shared Utilities', () => {
         label: 'Test',
         i18nKey: 'route.test',
         routeKey: 'test',
-        icon: 'icon-test',
+        icon: 'icon-test'
       } as any;
 
       const result = updateTabByI18nKey(tab);
@@ -525,7 +506,7 @@ describe('Tab Shared Utilities', () => {
     it('should batch update tabs', () => {
       const tabs = [
         { id: '/a', label: 'A', i18nKey: 'route.a' },
-        { id: '/b', label: 'B' },
+        { id: '/b', label: 'B' }
       ] as any[];
 
       const result = updateTabsByI18nKey(tabs);
@@ -550,7 +531,7 @@ describe('Tab Shared Utilities', () => {
     it('should find tab by route name', () => {
       const tabs = [
         { id: '/home', routeKey: 'home' },
-        { id: '/about', routeKey: 'about' },
+        { id: '/about', routeKey: 'about' }
       ] as any[];
 
       const result = findTabByRouteName('about', tabs);
@@ -562,7 +543,7 @@ describe('Tab Shared Utilities', () => {
     it('should support multi-tab mode (with query)', () => {
       const tabs = [
         { id: '/list', routeKey: 'list' },
-        { id: '/list?a=1', routeKey: 'list' },
+        { id: '/list?a=1', routeKey: 'list' }
       ] as any[];
 
       const result = findTabByRouteName('list', tabs);
@@ -591,7 +572,7 @@ describe('Tab Shared Utilities', () => {
       const route = {
         path: '/list',
         query: { page: '1', size: '10' },
-        meta: { multiTab: true },
+        meta: { multiTab: true }
       } as any;
 
       const result = getTabIdByRoute(route);
@@ -603,7 +584,7 @@ describe('Tab Shared Utilities', () => {
       const route = {
         path: '/list',
         query: { z: '3', a: '1', m: '2' },
-        meta: { multiTab: true },
+        meta: { multiTab: true }
       } as any;
 
       const result = getTabIdByRoute(route);

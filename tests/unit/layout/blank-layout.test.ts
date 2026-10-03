@@ -2,8 +2,8 @@
  * BlankLayout 组件测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/store/modules/app', () => ({
   useAppStore: vi.fn(() => ({

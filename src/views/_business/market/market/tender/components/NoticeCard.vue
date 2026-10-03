@@ -1,54 +1,8 @@
-<template>
-  <div class="notice-card" @click="handleClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-    <!-- 卡片头部 -->
-    <div class="card-header">
-      <div class="header-left">
-        <n-tag :type="typeColor" size="small" :bordered="false">
-          {{ notice.typeName || noticeType }}
-        </n-tag>
-        <span class="publish-time">{{ publishDate }}</span>
-      </div>
-      <n-icon size="16" color="#ccc" class="arrow-icon" aria-hidden="true"><NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon></n-icon>
-    </div>
-
-    <!-- 标题 -->
-    <h3 class="card-title">{{ notice.title }}</h3>
-
-    <!-- 摘要 -->
-    <p class="card-summary" v-if="notice.summary">{{ notice.summary }}</p>
-
-    <!-- 底部信息 -->
-    <div class="card-footer">
-      <div class="author" v-if="notice.author">
-        <n-icon size="14" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><PersonOutline /></NIcon></n-icon>
-        <span>{{ notice.author }}</span>
-      </div>
-      <div class="read-count">
-        <n-icon size="14" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
-        <span>{{ notice.readCount || 0 }}</span>
-      </div>
-      <div class="detail-link" v-if="showDetail">
-        查看详情 <n-icon size="12" aria-hidden="true"><NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon></n-icon>
-      </div>
-    </div>
-
-    <!-- 新标签 -->
-    <div class="new-badge" v-if="notice.readStatus === 0">
-      <img src="@/assets/new.png" alt="new" width="26" />
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { NIcon, NTag } from 'naive-ui';
-
-import {
-  ChevronForwardOutline,
-  PersonOutline,
-  EyeOutline
-} from '@vicons/ionicons5';;;
+import { ChevronForwardOutline, EyeOutline, PersonOutline } from '@vicons/ionicons5';
 import type { NoticeItem } from '@/service/api/market';
 
 interface Props {
@@ -107,13 +61,76 @@ const handleClick = () => {
 };
 </script>
 
+<template>
+  <div
+    class="notice-card"
+    role="button"
+    tabindex="0"
+    @click="handleClick"
+    @keydown.enter.prevent="$event.currentTarget?.click()"
+    @keydown.space.prevent="$event.currentTarget?.click()"
+  >
+    <!-- 卡片头部 -->
+    <div class="card-header">
+      <div class="header-left">
+        <NTag :type="typeColor" size="small" :bordered="false">
+          {{ notice.typeName || noticeType }}
+        </NTag>
+        <span class="publish-time">{{ publishDate }}</span>
+      </div>
+      <NIcon size="16" color="#ccc" class="arrow-icon" aria-hidden="true">
+        <NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon>
+      </NIcon>
+    </div>
+
+    <!-- 标题 -->
+    <h3 class="card-title">{{ notice.title }}</h3>
+
+    <!-- 摘要 -->
+    <p v-if="notice.summary" class="card-summary">{{ notice.summary }}</p>
+
+    <!-- 底部信息 -->
+    <div class="card-footer">
+      <div v-if="notice.author" class="author">
+        <NIcon size="14" color="#999" aria-hidden="true">
+          <NIcon aria-hidden="true"><PersonOutline /></NIcon>
+        </NIcon>
+        <span>{{ notice.author }}</span>
+      </div>
+      <div class="read-count">
+        <NIcon size="14" color="#999" aria-hidden="true">
+          <NIcon aria-hidden="true"><EyeOutline /></NIcon>
+        </NIcon>
+        <span>{{ notice.readCount || 0 }}</span>
+      </div>
+      <div v-if="showDetail" class="detail-link">
+        查看详情
+        <NIcon size="12" aria-hidden="true">
+          <NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon>
+        </NIcon>
+      </div>
+    </div>
+
+    <!-- 新标签 -->
+    <div v-if="notice.readStatus === 0" class="new-badge">
+      <img src="@/assets/new.png" alt="new" width="26" />
+    </div>
+  </div>
+</template>
+
 <style scoped>
 .notice-card {
   background: rgb(var(--container-bg-color));
   border-radius: 12px;
   padding: 20px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   border: 1px solid transparent;
   position: relative;
 }

@@ -3,11 +3,7 @@
  * @author chenweihua
  * @date 2026-04-23
  */
-import type {
-  CrmQuote,
-  CrmQuoteQuery,
-  CrmQuoteStatistics
-} from './types';
+import type { CrmQuote, CrmQuoteQuery, CrmQuoteStatistics } from './types';
 
 // 模拟客户数据
 const mockCustomers = [
@@ -73,7 +69,7 @@ function generateQuote(index: number): CrmQuote {
     quoteItems.push({
       id: `qi_${index}_${i}`,
       itemNo: i + 1,
-      productId: `p${(index + i) % 8 + 1}`,
+      productId: `p${((index + i) % 8) + 1}`,
       productName: product.name,
       productSpec: product.spec,
       unit: product.unit,
@@ -96,14 +92,21 @@ function generateQuote(index: number): CrmQuote {
   const totalAmount = afterDiscount + taxAmount;
 
   const dates = [
-    '2026-04-20', '2026-04-18', '2026-04-15', '2026-04-12',
-    '2026-04-10', '2026-04-08', '2026-04-05', '2026-04-03',
-    '2026-03-28', '2026-03-25'
+    '2026-04-20',
+    '2026-04-18',
+    '2026-04-15',
+    '2026-04-12',
+    '2026-04-10',
+    '2026-04-08',
+    '2026-04-05',
+    '2026-04-03',
+    '2026-03-28',
+    '2026-03-25'
   ];
 
   const quoteDate = dates[index % dates.length];
   const validUntil = new Date(quoteDate);
-  validUntil.setDate(validUntil.getDate() + parseInt(period.replace('days_', '')));
+  validUntil.setDate(validUntil.getDate() + Number.parseInt(period.replace('days_', '')));
   const validUntilStr = validUntil.toISOString().split('T')[0];
 
   return {
@@ -112,7 +115,7 @@ function generateQuote(index: number): CrmQuote {
     quoteTitle: `${customer.name}-${type === 'product' ? '产品' : type === 'solution' ? '方案' : type === 'service' ? '服务' : type === 'project' ? '项目' : '综合'}报价方案`,
     customerId: customer.id,
     customerName: customer.name,
-    contactId: `ctc${index % 8 + 1}`,
+    contactId: `ctc${(index % 8) + 1}`,
     contactName: customer.contact,
     contactPhone: customer.phone,
     quoteType: type,
@@ -128,7 +131,8 @@ function generateQuote(index: number): CrmQuote {
     taxAmount,
     totalAmount,
     currency: 'CNY',
-    quoteContent: index % 2 === 0 ? `为${customer.name}提供的专业解决方案，涵盖系统设计、实施、培训等全方位服务。` : undefined,
+    quoteContent:
+      index % 2 === 0 ? `为${customer.name}提供的专业解决方案，涵盖系统设计、实施、培训等全方位服务。` : undefined,
     quoteItems,
     attachFiles: index % 3 === 0 ? ['/uploads/quote_attachment.pdf'] : undefined,
     remark: index % 4 === 0 ? '客户重点意向项目' : undefined,
@@ -136,7 +140,12 @@ function generateQuote(index: number): CrmQuote {
     opportunityName: index % 2 === 0 ? mockOpportunities[index % mockOpportunities.length].name : undefined,
     sentDate: status !== 'draft' ? quoteDate : undefined,
     responseDate: status === 'accepted' || status === 'rejected' ? dates[(index + 2) % dates.length] : undefined,
-    responseResult: status === 'accepted' ? '价格方案符合预期，同意采购' : status === 'rejected' ? '预算超出，考虑其他方案' : undefined,
+    responseResult:
+      status === 'accepted'
+        ? '价格方案符合预期，同意采购'
+        : status === 'rejected'
+          ? '预算超出，考虑其他方案'
+          : undefined,
     createTime: `${quoteDate} ${String(Math.floor(Math.random() * 10) + 8).padStart(2, '0')}:${String(Math.floor(Math.random() * 60)).padStart(2, '0')}:00`,
     createBy: '销售经理',
     updateTime: `${quoteDate} ${String(Math.floor(Math.random() * 10) + 8).padStart(2, '0')}:${String(Math.floor(Math.random() * 60)).padStart(2, '0')}:00`,
@@ -152,11 +161,12 @@ export function getMockQuoteList(params: CrmQuoteQuery): { rows: CrmQuote[]; tot
 
   if (params.keyword) {
     const kw = params.keyword.toLowerCase();
-    filtered = filtered.filter(item =>
-      item.quoteNo.toLowerCase().includes(kw) ||
-      item.quoteTitle.toLowerCase().includes(kw) ||
-      item.customerName.toLowerCase().includes(kw) ||
-      item.contactName?.toLowerCase().includes(kw)
+    filtered = filtered.filter(
+      item =>
+        item.quoteNo.toLowerCase().includes(kw) ||
+        item.quoteTitle.toLowerCase().includes(kw) ||
+        item.customerName.toLowerCase().includes(kw) ||
+        item.contactName?.toLowerCase().includes(kw)
     );
   }
 
@@ -190,7 +200,7 @@ export function getMockQuoteList(params: CrmQuoteQuery): { rows: CrmQuote[]; tot
 
 // 获取报价详情
 export function getMockQuoteDetail(id: string): CrmQuote | null {
-  const index = parseInt(id.replace('qt_', '')) - 1;
+  const index = Number.parseInt(id.replace('qt_', '')) - 1;
   if (isNaN(index) || index < 0) return null;
   return generateQuote(index);
 }

@@ -4,12 +4,12 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ref, reactive, computed } from 'vue';
+import { computed, reactive, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/system/menu-admin', () => ({
   fetchGetMenuExtendConfig: vi.fn(),
-  fetchSaveMenuExtendConfig: vi.fn(),
+  fetchSaveMenuExtendConfig: vi.fn()
 }));
 
 describe('Jurisdiction - 组件状态测试', () => {
@@ -175,9 +175,7 @@ describe('Jurisdiction - 样式配置测试', () => {
 
 describe('Jurisdiction - 预定义颜色测试', () => {
   it('应正确加载预定义颜色', () => {
-    const predefineColors = [
-      '#ff4500', '#ff8c00', '#ffd700', '#90ee90', '#1e90ff', '#c71585'
-    ];
+    const predefineColors = ['#ff4500', '#ff8c00', '#ffd700', '#90ee90', '#1e90ff', '#c71585'];
 
     expect(predefineColors).toHaveLength(6);
     expect(predefineColors).toContain('#ff4500');

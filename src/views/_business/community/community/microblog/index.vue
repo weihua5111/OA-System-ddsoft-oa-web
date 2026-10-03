@@ -3,15 +3,14 @@
  * 微博/微播列表页面
  * @author chenweihua
  */
-import { ref, reactive, computed, onMounted } from 'vue';
-import { NIcon } from 'naive-ui';
-
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { NIcon } from 'naive-ui';
 import type { CommunityWeibo, CommunityWeiboComment } from '@/service/api/community/types';
+import { getLocale } from '@/utils/format';
+import PullRefresh from '@/components/common/PullRefresh.vue';
 import CommentList from './components/CommentList.vue';
 import CommentInput from './components/CommentInput.vue';
-import PullRefresh from '@/components/common/PullRefresh.vue';
-import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CommunityMicroblogIndex' });
 
@@ -67,9 +66,10 @@ const previewIndex = ref(0);
 async function loadData() {
   loading.value = true;
   try {
-    const res = activeTab.value === 'public'
-      ? await fetchWeiboList({ keyword: searchKeyword.value, pageNo: pageNo.value, pageSize: pageSize.value })
-      : await fetchWeiboMyList({ keyword: searchKeyword.value, pageNo: pageNo.value, pageSize: pageSize.value });
+    const res =
+      activeTab.value === 'public'
+        ? await fetchWeiboList({ keyword: searchKeyword.value, pageNo: pageNo.value, pageSize: pageSize.value })
+        : await fetchWeiboMyList({ keyword: searchKeyword.value, pageNo: pageNo.value, pageSize: pageSize.value });
     if (pageNo.value === 1) {
       weiboList.value = res.list;
     } else {
@@ -276,18 +276,18 @@ onMounted(() => {
         <h1 class="title">微博/微播</h1>
         <span class="desc">记录生活，分享精彩瞬间</span>
       </div>
-      <n-button type="primary" @click="goToPublish">
+      <NButton type="primary" @click="goToPublish">
         <template #icon>
           <NIcon aria-hidden="true"><i class="i-icon-park-outline-edit-one" /></NIcon>
         </template>
         发布动态
-      </n-button>
+      </NButton>
     </div>
 
     <!-- 搜索栏 -->
-    <n-card class="search-card">
-      <n-space>
-        <n-input
+    <NCard class="search-card">
+      <NSpace>
+        <NInput
           v-model:value="searchKeyword"
           placeholder="搜索动态内容..."
           clearable
@@ -297,42 +297,44 @@ onMounted(() => {
           <template #prefix>
             <NIcon aria-hidden="true"><i class="i-icon-park-outline-search" /></NIcon>
           </template>
-        </n-input>
-        <n-button @click="handleSearch">搜索</n-button>
-        <n-button @click="handleReset">重置</n-button>
-      </n-space>
-    </n-card>
+        </NInput>
+        <NButton @click="handleSearch">搜索</NButton>
+        <NButton @click="handleReset">重置</NButton>
+      </NSpace>
+    </NCard>
 
     <!-- 标签页 -->
-    <n-tabs v-model:value="activeTab" class="weibo-tabs" @update:value="handleTabChange">
-      <n-tab name="public">推荐</n-tab>
-      <n-tab name="my">我的</n-tab>
-    </n-tabs>
+    <NTabs v-model:value="activeTab" class="weibo-tabs" @update:value="handleTabChange">
+      <NTab name="public">推荐</NTab>
+      <NTab name="my">我的</NTab>
+    </NTabs>
 
     <!-- 筛选按钮 -->
     <div class="filter-bar">
-      <n-button text @click="openFilter">
-        <template #icon><NIcon aria-hidden="true"><i class="i-icon-park-outline-filter" /></NIcon></template>
+      <NButton text @click="openFilter">
+        <template #icon>
+          <NIcon aria-hidden="true"><i class="i-icon-park-outline-filter" /></NIcon>
+        </template>
         筛选
-      </n-button>
-      <n-tag v-if="selectedTags.length > 0" closable size="small" @close="selectedTags = []">
+      </NButton>
+      <NTag v-if="selectedTags.length > 0" closable size="small" @close="selectedTags = []">
         {{ selectedTags.length }} 个标签
-      </n-tag>
-      <n-tag v-if="selectedCategory" closable size="small" @close="selectedCategory = ''">
+      </NTag>
+      <NTag v-if="selectedCategory" closable size="small" @close="selectedCategory = ''">
         {{ categoryList.find(c => c.id === selectedCategory)?.name }}
-      </n-tag>
+      </NTag>
     </div>
 
     <!-- 动态列表 -->
-    <n-card class="list-card">
+    <NCard class="list-card">
       <!-- naive-ui 2.43 不再提供 n-pull-refresh，已替换为自研 PullRefresh 组件 -->
       <PullRefresh v-model:refreshing="refreshing" @refresh="handleRefresh">
-        <n-spin :show="loading && weiboList.length === 0">
+        <NSpin :show="loading && weiboList.length === 0">
           <!-- 空状态 -->
           <div v-if="weiboList.length === 0 && !loading" class="empty">
             <NIcon class="empty-icon" aria-hidden="true"><i class="i-icon-park-outline-edit-one" /></NIcon>
             <p>暂无动态，快来发表第一条动态吧</p>
-            <n-button type="primary" @click="goToPublish">发布动态</n-button>
+            <NButton type="primary" @click="goToPublish">发布动态</NButton>
           </div>
 
           <!-- 动态列表 -->
@@ -341,37 +343,37 @@ onMounted(() => {
               v-for="weibo in weiboList"
               :key="weibo.id"
               class="weibo-item"
+              role="button"
+              tabindex="0"
               @click="goToDetail(weibo.id)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <!-- 用户信息 -->
               <div class="weibo-header">
-                <div class="user-info" @click.stop="goToUserPage(weibo.userId)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                  <n-avatar
-                    v-if="weibo.userPhoto"
-                    :src="weibo.userPhoto"
-                    :size="44"
-                    round
-                    class="avatar"
-                  />
-                  <n-avatar v-else :size="44" round class="avatar">
+                <div
+                  class="user-info"
+                  role="button"
+                  tabindex="0"
+                  @click.stop="goToUserPage(weibo.userId)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  <NAvatar v-if="weibo.userPhoto" :src="weibo.userPhoto" :size="44" round class="avatar" />
+                  <NAvatar v-else :size="44" round class="avatar">
                     <NIcon aria-hidden="true"><i class="i-icon-park-outline-user" /></NIcon>
-                  </n-avatar>
+                  </NAvatar>
                   <div class="user-detail">
                     <span class="user-name">{{ weibo.userName || '匿名用户' }}</span>
                     <span class="weibo-time">{{ formatTime(weibo.createTime) }}</span>
                   </div>
                 </div>
                 <div class="weibo-actions-top">
-                  <n-button
-                    v-if="weibo.forwardId"
-                    text
-                    size="small"
-                    class="repost-badge"
-                  >
+                  <NButton v-if="weibo.forwardId" text size="small" class="repost-badge">
                     <NIcon aria-hidden="true"><i class="i-icon-park-outline-share-one" /></NIcon>
                     转发
-                  </n-button>
-                  <n-button
+                  </NButton>
+                  <NButton
                     v-if="weibo.userId === 'currentUserId'"
                     text
                     size="small"
@@ -379,7 +381,7 @@ onMounted(() => {
                     @click="handleDelete(weibo, $event)"
                   >
                     <NIcon aria-hidden="true"><i class="i-icon-park-outline-delete" /></NIcon>
-                  </n-button>
+                  </NButton>
                 </div>
               </div>
 
@@ -413,9 +415,13 @@ onMounted(() => {
                     v-for="(img, imgIdx) in getImageList(weibo.imageUrls).slice(0, 9)"
                     :key="imgIdx"
                     class="image-wrapper"
+                    role="button"
+                    tabindex="0"
                     @click.stop="openImagePreview(weibo.imageUrls!, imgIdx)"
-                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                    <n-image
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
+                    <NImage
                       :src="img"
                       object-fit="cover"
                       class="weibo-image"
@@ -431,8 +437,12 @@ onMounted(() => {
                     v-for="topic in weibo.topicNames.split(',')"
                     :key="topic"
                     class="topic-tag"
+                    role="button"
+                    tabindex="0"
                     @click.stop="goToTopic(topic)"
-                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
                     #{{ topic }}#
                   </span>
                 </div>
@@ -450,16 +460,36 @@ onMounted(() => {
                   <span
                     class="action-btn"
                     :class="{ 'is-liked': weibo.liked }"
+                    role="button"
+                    tabindex="0"
                     @click.stop="handleLike(weibo, $event)"
-                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                    <NIcon :class="{ 'liked': weibo.liked }" aria-hidden="true"><i class="i-icon-park-outline-like" /></NIcon>
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
+                    <NIcon :class="{ liked: weibo.liked }" aria-hidden="true">
+                      <i class="i-icon-park-outline-like" />
+                    </NIcon>
                     {{ weibo.likeCount || 0 }}
                   </span>
-                  <span class="action-btn" @click.stop="openComments(weibo, $event)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  <span
+                    class="action-btn"
+                    role="button"
+                    tabindex="0"
+                    @click.stop="openComments(weibo, $event)"
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
                     <NIcon aria-hidden="true"><i class="i-icon-park-outline-comment" /></NIcon>
                     {{ weibo.commentCount || 0 }}
                   </span>
-                  <span class="action-btn" @click.stop="openForwardHistory(weibo, $event)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  <span
+                    class="action-btn"
+                    role="button"
+                    tabindex="0"
+                    @click.stop="openForwardHistory(weibo, $event)"
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
                     <NIcon aria-hidden="true"><i class="i-icon-park-outline-share-one" /></NIcon>
                     {{ weibo.forwardCount || 0 }}
                   </span>
@@ -470,23 +500,19 @@ onMounted(() => {
 
           <!-- 加载更多 -->
           <div v-if="weiboList.length < total" class="load-more">
-            <n-button :loading="loading" @click="handleLoadMore">加载更多</n-button>
+            <NButton :loading="loading" @click="handleLoadMore">加载更多</NButton>
           </div>
-        </n-spin>
+        </NSpin>
       </PullRefresh>
-    </n-card>
+    </NCard>
 
     <!-- 评论弹窗 -->
-    <n-drawer v-model:show="commentVisible" :width="500" placement="right">
-      <n-drawer-content title="评论">
+    <NDrawer v-model:show="commentVisible" :width="500" placement="right">
+      <NDrawerContent title="评论">
         <template #header>
           <span>评论</span>
         </template>
-        <CommentList
-          v-if="currentWeiboId"
-          :weibo-id="currentWeiboId"
-          @reply="handleReply"
-        />
+        <CommentList v-if="currentWeiboId" :weibo-id="currentWeiboId" @reply="handleReply" />
         <template #footer>
           <CommentInput
             v-if="currentWeiboId"
@@ -496,40 +522,51 @@ onMounted(() => {
             @cancel-reply="handleCancelReply"
           />
         </template>
-      </n-drawer-content>
-    </n-drawer>
+      </NDrawerContent>
+    </NDrawer>
 
     <!-- 筛选弹窗 -->
-    <n-drawer v-model:show="filterVisible" :width="350" placement="right">
-      <n-drawer-content title="筛选">
+    <NDrawer v-model:show="filterVisible" :width="350" placement="right">
+      <NDrawerContent title="筛选">
         <template #header>
           <span>筛选动态</span>
         </template>
         <div class="filter-content">
           <div class="filter-section">
             <div class="filter-title">栏目分类</div>
-            <n-space>
-              <n-tag
+            <NSpace>
+              <NTag
                 v-for="cat in categoryList"
                 :key="cat.id"
                 :type="selectedCategory === cat.id ? 'primary' : 'default'"
                 checkable
                 :checked="selectedCategory === cat.id"
-                @update:checked="(checked) => { selectedCategory = checked ? cat.id : ''; }"
+                @update:checked="
+                  checked => {
+                    selectedCategory = checked ? cat.id : '';
+                  }
+                "
               >
                 {{ cat.name }}
-              </n-tag>
-            </n-space>
+              </NTag>
+            </NSpace>
           </div>
         </div>
         <template #footer>
-          <n-space justify="end">
-            <n-button @click="selectedTags = []; selectedCategory = ''">重置</n-button>
-            <n-button type="primary" @click="applyFilter">应用筛选</n-button>
-          </n-space>
+          <NSpace justify="end">
+            <NButton
+              @click="
+                selectedTags = [];
+                selectedCategory = '';
+              "
+            >
+              重置
+            </NButton>
+            <NButton type="primary" @click="applyFilter">应用筛选</NButton>
+          </NSpace>
         </template>
-      </n-drawer-content>
-    </n-drawer>
+      </NDrawerContent>
+    </NDrawer>
   </div>
 </template>
 

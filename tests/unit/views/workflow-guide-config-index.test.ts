@@ -4,17 +4,15 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
   fetchGuideConfig: vi.fn(),
-  fetchSaveGuideConfig: vi.fn(),
+  fetchSaveGuideConfig: vi.fn()
 }));
 
-const routes = [
-  { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-];
+const routes = [{ path: '/', name: 'home', component: { template: '<div>Home</div>' } }];
 
 describe('Workflow Guide Config - 配置加载测试', () => {
   let router: ReturnType<typeof createRouter>;
@@ -31,10 +29,10 @@ describe('Workflow Guide Config - 配置加载测试', () => {
       data: {
         steps: [
           { id: '1', title: '选择流程', description: '选择要使用的流程模板' },
-          { id: '2', title: '填写表单', description: '填写申请表单' },
+          { id: '2', title: '填写表单', description: '填写申请表单' }
         ],
-        enabled: true,
-      },
+        enabled: true
+      }
     });
 
     const result = await fetchGuideConfig();

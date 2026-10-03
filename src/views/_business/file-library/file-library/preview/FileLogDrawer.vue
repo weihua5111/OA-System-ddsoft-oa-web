@@ -3,8 +3,13 @@
  * 文件操作日志抽屉组件
  */
 import { computed } from 'vue';
-import { NTimeline, NTimelineItem, NTag, NEmpty, NIcon } from 'naive-ui';
+import { NEmpty, NIcon, NTag, NTimeline, NTimelineItem } from 'naive-ui';
 
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  (e: 'close'): void;
+}>();
 
 defineOptions({
   name: 'FileLogDrawer'
@@ -23,12 +28,6 @@ interface Props {
   /** 日志列表 */
   files: LogFile[];
 }
-
-const props = defineProps<Props>();
-
-const emit = defineEmits<{
-  (e: 'close'): void;
-}>();
 
 /**
  * 操作类型映射
@@ -99,7 +98,7 @@ function getOperationIcon(type: string): string {
 }
 
 const logList = computed(() => {
-  return props.files.map((file) => ({
+  return props.files.map(file => ({
     ...file,
     timeStr: formatTime(file.operationTime),
     typeLabel: getOperationLabel(file.operationType),

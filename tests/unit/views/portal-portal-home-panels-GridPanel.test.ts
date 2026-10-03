@@ -2,25 +2,43 @@
  * GridPanel 网格面板测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock naive-ui
 vi.mock('naive-ui', () => ({
   NIcon: { name: 'NIcon', props: ['component', 'size'], template: '<span class="n-icon"></span>' },
-  NGrid: { name: 'NGrid', props: ['cols', 'xGap', 'yGap', 'responsive', 'itemResponsive'], template: '<div class="n-grid"><slot /></div>' },
+  NGrid: {
+    name: 'NGrid',
+    props: ['cols', 'xGap', 'yGap', 'responsive', 'itemResponsive'],
+    template: '<div class="n-grid"><slot /></div>'
+  },
   NGi: { name: 'NGi', props: ['span', 'md'], template: '<div class="n-gi"><slot /></div>' },
-  NButton: { name: 'NButton', props: ['type', 'size'], emits: ['click'], template: '<button @click="$emit(\'click\')"><slot /></button>' },
+  NButton: {
+    name: 'NButton',
+    props: ['type', 'size'],
+    emits: ['click'],
+    template: '<button @click="$emit(\'click\')"><slot /></button>'
+  },
   NEmpty: { name: 'NEmpty', props: ['description', 'size'], template: '<div class="n-empty"></div>' }
 }));
 
 vi.mock('../../components/PanelContainer.vue', () => ({
-  default: { name: 'PanelContainer', props: ['title', 'icon', 'loading'], emits: ['refresh'], template: '<div class="panel-container"><slot /></div>' }
+  default: {
+    name: 'PanelContainer',
+    props: ['title', 'icon', 'loading'],
+    emits: ['refresh'],
+    template: '<div class="panel-container"><slot /></div>'
+  }
 }));
 
 describe('GridPanel 网格面板测试', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
-  afterEach(() => { vi.restoreAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   describe('状态管理测试', () => {
     it('应正确管理加载状态', () => {

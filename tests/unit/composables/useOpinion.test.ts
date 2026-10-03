@@ -2,7 +2,7 @@
  * useOpinion 单元测试
  * 测试审批意见操作功能
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useOpinion } from '@/composables/useOpinion';
 
 // Mock workflow API
@@ -10,7 +10,7 @@ vi.mock('@/service/api/workflow', () => ({
   fetchOpinionList: vi.fn().mockResolvedValue({ data: { list: [] } }),
   fetchAddOpinion: vi.fn().mockResolvedValue({ data: { id: 'new-id' } }),
   fetchUpdateOpinion: vi.fn().mockResolvedValue({}),
-  fetchDeleteOpinion: vi.fn().mockResolvedValue({}),
+  fetchDeleteOpinion: vi.fn().mockResolvedValue({})
 }));
 
 describe('useOpinion', () => {
@@ -20,11 +20,7 @@ describe('useOpinion', () => {
 
   describe('初始化状态', () => {
     it('应该有初始状态', () => {
-      const {
-        opinions,
-        loading,
-        error
-      } = useOpinion();
+      const { opinions, loading, error } = useOpinion();
 
       expect(opinions.value).toEqual([]);
       expect(loading.value).toBe(false);
@@ -32,13 +28,7 @@ describe('useOpinion', () => {
     });
 
     it('应该有正确的方法', () => {
-      const {
-        loadOpinions,
-        addOpinion,
-        updateOpinion,
-        deleteOpinion,
-        reset
-      } = useOpinion();
+      const { loadOpinions, addOpinion, updateOpinion, deleteOpinion, reset } = useOpinion();
 
       expect(typeof loadOpinions).toBe('function');
       expect(typeof addOpinion).toBe('function');
@@ -167,12 +157,7 @@ describe('useOpinion', () => {
 
   describe('reset - 重置状态', () => {
     it('应该正确重置所有状态', () => {
-      const {
-        opinions,
-        loading,
-        error,
-        reset
-      } = useOpinion();
+      const { opinions, loading, error, reset } = useOpinion();
 
       opinions.value = [{ id: '1', content: '测试' }] as any;
       loading.value = true;

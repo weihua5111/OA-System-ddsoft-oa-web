@@ -2,8 +2,8 @@
  * JSEncrypt RSA 加解密工具测试
  * 测试 src/utils/jsencrypt.ts 中所有导出函数
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { encrypt, decrypt } from '@/utils/jsencrypt';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { decrypt, encrypt } from '@/utils/jsencrypt';
 
 describe('工具: jsencrypt RSA 加解密', () => {
   beforeEach(() => {

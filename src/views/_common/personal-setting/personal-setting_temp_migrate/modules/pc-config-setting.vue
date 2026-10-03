@@ -1,9 +1,24 @@
-﻿<script setup lang="ts">
-import { reactive, ref, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NSwitch, NButton, NSpace, NSpin, NTabs, NTabPane, NInputNumber, NColorPicker, NAlert } from 'naive-ui';
-
-import { $t } from '@/locales';
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NColorPicker,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTabPane,
+  NTabs
+} from 'naive-ui';
 import { fetchGetSystemConfig, fetchUpdateSystemConfig } from '@/service/api/system/personal-setting';
+import { $t } from '@/locales';
 
 defineOptions({
   name: 'PcConfigSetting'
@@ -256,37 +271,21 @@ onMounted(() => {
           <NAlert type="info" class="mb-16px">
             {{ $t('page.personalSetting.pcConfig.modeTip') }}
           </NAlert>
-          <div
-            v-for="(item, index) in modeData.modeList"
-            :key="index"
-            class="mb-16px p-16px border border-radius-8px"
-          >
+          <div v-for="(item, index) in modeData.modeList" :key="index" class="border-radius-8px mb-16px border p-16px">
             <NGrid :cols="4" :x-gap="16" :y-gap="12">
               <NGi>
                 <NFormItem :label="$t('page.personalSetting.pcConfig.mode') + (index + 1)">
-                  <NSelect
-                    v-model:value="item.mode"
-                    :options="modeOptions"
-                    class="w-150px"
-                  />
+                  <NSelect v-model:value="item.mode" :options="modeOptions" class="w-150px" />
                 </NFormItem>
               </NGi>
               <NGi>
                 <NFormItem :label="$t('page.personalSetting.pcConfig.menuType')">
-                  <NSelect
-                    v-model:value="item.desktopMenuType"
-                    :options="menuTypeOptions"
-                    class="w-100px"
-                  />
+                  <NSelect v-model:value="item.desktopMenuType" :options="menuTypeOptions" class="w-100px" />
                 </NFormItem>
               </NGi>
               <NGi>
                 <NFormItem :label="$t('page.personalSetting.pcConfig.structure')">
-                  <NSelect
-                    v-model:value="item.desktopMenuTypeStr"
-                    :options="structureOptions"
-                    class="w-100px"
-                  />
+                  <NSelect v-model:value="item.desktopMenuTypeStr" :options="structureOptions" class="w-100px" />
                 </NFormItem>
               </NGi>
               <NGi>
@@ -297,12 +296,7 @@ onMounted(() => {
                   <NButton size="small" @click="addMode">
                     <span class="i-ant-design-plus-outlined" />
                   </NButton>
-                  <NButton
-                    v-if="modeData.modeList.length > 1"
-                    size="small"
-                    type="error"
-                    @click="removeMode(index)"
-                  >
+                  <NButton v-if="modeData.modeList.length > 1" size="small" type="error" @click="removeMode(index)">
                     <span class="i-ant-design-minus-outlined" />
                   </NButton>
                 </NSpace>
@@ -379,7 +373,10 @@ onMounted(() => {
           <NGrid :cols="3" :x-gap="24" :y-gap="16">
             <NGi>
               <NFormItem :label="$t('page.personalSetting.pcConfig.sidebarBg')">
-                <NColorPicker v-model:value="sidebarData.bgColor" :swatches="['#001529', '#001628', '#000c17', '#ffffff']" />
+                <NColorPicker
+                  v-model:value="sidebarData.bgColor"
+                  :swatches="['#001529', '#001628', '#000c17', '#ffffff']"
+                />
               </NFormItem>
             </NGi>
             <NGi>
@@ -399,7 +396,10 @@ onMounted(() => {
             </NGi>
             <NGi>
               <NFormItem :label="$t('page.personalSetting.pcConfig.activeColor')">
-                <NColorPicker v-model:value="sidebarData.activeTextColor" :swatches="['#1890ff', '#52c41a', '#faad14', '#f5222d']" />
+                <NColorPicker
+                  v-model:value="sidebarData.activeTextColor"
+                  :swatches="['#1890ff', '#52c41a', '#faad14', '#f5222d']"
+                />
               </NFormItem>
             </NGi>
             <NGi>

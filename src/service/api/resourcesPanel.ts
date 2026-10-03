@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 资源面板 API
  * @author chenweihua
  */

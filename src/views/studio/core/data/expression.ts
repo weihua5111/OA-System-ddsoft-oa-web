@@ -147,14 +147,7 @@ function tokenize(src: string): Tok[] | null {
     }
     // 多字符算符优先
     const two = src.slice(i, i + 2);
-    if (
-      two === '==' ||
-      two === '!=' ||
-      two === '<=' ||
-      two === '>=' ||
-      two === '&&' ||
-      two === '||'
-    ) {
+    if (two === '==' || two === '!=' || two === '<=' || two === '>=' || two === '&&' || two === '||') {
       out.push({ t: 'op', v: two });
       i += 2;
       continue;

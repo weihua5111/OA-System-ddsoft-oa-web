@@ -2,9 +2,8 @@
 /**
  * 应用选择器组件
  */
-import { ref, computed } from 'vue';
-import { NModal, NInput, NButton, NSpace, NGrid, NGi, NAvatar, NCheckbox, NScrollbar, useMessage } from 'naive-ui';
-
+import { computed, ref } from 'vue';
+import { NAvatar, NButton, NCheckbox, NGi, NGrid, NInput, NModal, NScrollbar, NSpace, useMessage } from 'naive-ui';
 
 interface AppItem {
   id: string;
@@ -56,9 +55,8 @@ const filteredAppList = computed(() => {
     return appList.value;
   }
   const keyword = searchKeyword.value.toLowerCase();
-  return appList.value.filter(app => 
-    app.appName.toLowerCase().includes(keyword) || 
-    app.appNoun?.toLowerCase().includes(keyword)
+  return appList.value.filter(
+    app => app.appName.toLowerCase().includes(keyword) || app.appNoun?.toLowerCase().includes(keyword)
   );
 });
 
@@ -67,16 +65,14 @@ function handleAppClick(app: AppItem) {
   const index = selectedApps.value.findIndex(a => a.id === app.id);
   if (index > -1) {
     selectedApps.value.splice(index, 1);
-  } else {
-    if (props.multiple) {
-      if (props.limit > 0 && selectedApps.value.length >= props.limit) {
-        message.warning(`最多只能选择 ${props.limit} 个应用`);
-        return;
-      }
-      selectedApps.value.push(app);
-    } else {
-      selectedApps.value = [app];
+  } else if (props.multiple) {
+    if (props.limit > 0 && selectedApps.value.length >= props.limit) {
+      message.warning(`最多只能选择 ${props.limit} 个应用`);
+      return;
     }
+    selectedApps.value.push(app);
+  } else {
+    selectedApps.value = [app];
   }
 }
 
@@ -114,11 +110,7 @@ function handleClose() {
     <div class="app-selector">
       <!-- 搜索框 -->
       <div class="search-bar">
-        <NInput
-          v-model:value="searchKeyword"
-          placeholder="搜索应用名称..."
-          clearable
-        >
+        <NInput v-model:value="searchKeyword" placeholder="搜索应用名称..." clearable>
           <template #prefix>
             <NButton quaternary circle size="small" @click.stop>
               <template #icon>
@@ -137,8 +129,12 @@ function handleClose() {
             v-for="app in selectedApps"
             :key="app.id"
             class="selected-app-item"
+            role="button"
+            tabindex="0"
             @click="handleAppClick(app)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <NAvatar :size="24" :src="app.webIcon" />
             <span class="app-name">{{ app.appName }}</span>
             <NIcon :component="CloseOutline" size="14" class="close-icon" aria-hidden="true" />
@@ -154,8 +150,12 @@ function handleClose() {
             :key="app.id"
             class="app-item"
             :class="{ selected: isSelected(app) }"
+            role="button"
+            tabindex="0"
             @click="handleAppClick(app)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <NCheckbox :checked="isSelected(app)" />
             <NAvatar :size="40" :src="app.webIcon" />
             <span class="app-item-name">{{ app.appName }}</span>
@@ -211,7 +211,13 @@ function handleClose() {
   background: rgb(var(--container-bg-color));
   border-radius: 4px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .selected-app-item:hover {
@@ -249,7 +255,13 @@ function handleClose() {
   background: var(--hover-bg-color);
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   border: 2px solid transparent;
 }
 

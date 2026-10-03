@@ -1,17 +1,74 @@
-/**
- * ProcessTable - 流程表格组件
- * @description 流程列表展示组件，支持筛选、分页、排序
- */
+/** * ProcessTable - 流程表格组件 * @description 流程列表展示组件，支持筛选、分页、排序 */
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue';
-import { NCard, NDataTable, NInput, NSelect, NButton, NSpace, NTag, NDatePicker, NEmpty, NSpin, NIcon, NPagination, useMessage } from 'naive-ui';
-import type { DataTableColumns, PaginationProps } from 'naive-ui';
-
-
-;;;
+import { computed, h, onMounted, ref, watch } from 'vue';
+import type { VNode } from 'vue';
 import {
-  SearchOutline
-} from '@vicons/ionicons5';;;
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NEmpty,
+  NIcon,
+  NInput,
+  NPagination,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, PaginationProps } from 'naive-ui';
+import { SearchOutline } from '@vicons/ionicons5';
+
+// 导入h和VNode
+import { getLocale } from '@/utils/format';
+
+const props = withDefaults(
+  defineProps<{
+    /** 任务类型: 1=待办, 2=已办 */
+    taskType?: number;
+    /** 流程ID */
+    procId?: string;
+    /** 步骤ID */
+    stepId?: string;
+    /** 是否显示筛选栏 */
+    showScreen?: boolean;
+    /** 步骤标志 */
+    stepFlag?: boolean;
+    /** 列表标志 */
+    listFlag?: boolean;
+    /** Tab标志 */
+    tabFlag?: boolean;
+    /** 自定义列 */
+    customColumns?: string[];
+    /** 是否加载中 */
+    loading?: boolean;
+    /** 表格数据 */
+    data?: ProcessListItem[];
+    /** 总数 */
+    total?: number;
+  }>(),
+  {
+    taskType: 1,
+    showScreen: true,
+    loading: false,
+    data: () => [],
+    total: 0
+  }
+);
+
+const emit = defineEmits<{
+  (e: 'search', params: QueryParams): void;
+  (e: 'refresh'): void;
+  (e: 'handle', row: ProcessListItem): void;
+  (e: 'seemore', row: ProcessListItem): void;
+  (e: 'transfer', row: ProcessListItem): void;
+  (e: 'entrust', row: ProcessListItem): void;
+  (e: 'backPrevStep', row: ProcessListItem): void;
+  (e: 'linkBtn', value: string, row: ProcessListItem): void;
+  (e: 'pageChange', page: number): void;
+  (e: 'pageSizeChange', pageSize: number): void;
+}>();
 
 defineOptions({ name: 'ProcessTable' });
 
@@ -51,50 +108,6 @@ const urgencyOptions = [
   { label: '紧急', value: '紧急' }
 ];
 
-const props = withDefaults(defineProps<{
-  /** 任务类型: 1=待办, 2=已办 */
-  taskType?: number;
-  /** 流程ID */
-  procId?: string;
-  /** 步骤ID */
-  stepId?: string;
-  /** 是否显示筛选栏 */
-  showScreen?: boolean;
-  /** 步骤标志 */
-  stepFlag?: boolean;
-  /** 列表标志 */
-  listFlag?: boolean;
-  /** Tab标志 */
-  tabFlag?: boolean;
-  /** 自定义列 */
-  customColumns?: string[];
-  /** 是否加载中 */
-  loading?: boolean;
-  /** 表格数据 */
-  data?: ProcessListItem[];
-  /** 总数 */
-  total?: number;
-}>(), {
-  taskType: 1,
-  showScreen: true,
-  loading: false,
-  data: () => [],
-  total: 0
-});
-
-const emit = defineEmits<{
-  (e: 'search', params: QueryParams): void;
-  (e: 'refresh'): void;
-  (e: 'handle', row: ProcessListItem): void;
-  (e: 'seemore', row: ProcessListItem): void;
-  (e: 'transfer', row: ProcessListItem): void;
-  (e: 'entrust', row: ProcessListItem): void;
-  (e: 'backPrevStep', row: ProcessListItem): void;
-  (e: 'linkBtn', value: string, row: ProcessListItem): void;
-  (e: 'pageChange', page: number): void;
-  (e: 'pageSizeChange', pageSize: number): void;
-}>();
-
 const message = useMessage();
 
 // 查询参数
@@ -118,11 +131,11 @@ const pagination = computed<PaginationProps>(() => ({
   pageSizes: [10, 20, 30, 50],
   showSizePicker: true,
   showQuickJumper: true,
-  onUpdatePage: (page) => {
+  onUpdatePage: page => {
     queryParams.value.pageNo = page;
     emit('pageChange', page);
   },
-  onUpdatePageSize: (pageSize) => {
+  onUpdatePageSize: pageSize => {
     queryParams.value.pageSize = pageSize;
     queryParams.value.pageNo = 1;
     emit('pageSizeChange', pageSize);
@@ -162,7 +175,7 @@ const columns = computed<DataTableColumns<ProcessListItem>>(() => [
     title: '状态',
     key: 'status',
     width: 100,
-    render: (row) => {
+    render: row => {
       // 20260803-统一状态映射：与 approval/index.vue 对齐
       const statusMap: Record<string, { type: 'success' | 'warning' | 'info' | 'error' | 'default'; text: string }> = {
         '1': { type: 'info', text: '进行中' },
@@ -179,7 +192,7 @@ const columns = computed<DataTableColumns<ProcessListItem>>(() => [
     title: '紧急程度',
     key: 'urgency',
     width: 100,
-    render: (row) => {
+    render: row => {
       const color = row.urgency === '紧急' ? 'error' : 'info';
       return h(NTag, { type: color, size: 'small' }, () => row.urgency || '-');
     }
@@ -201,76 +214,100 @@ const columns = computed<DataTableColumns<ProcessListItem>>(() => [
     key: 'actions',
     width: 200,
     fixed: 'right',
-    render: (row) => {
+    render: row => {
       const buttons: VNode[] = [];
-      
+
       // 自定义按钮
       if (row.linkageButton?.length) {
         row.linkageButton.forEach((btn, index) => {
           buttons.push(
-            h(NButton, {
-              key: `link-${index}`,
-              size: 'small',
-              text: true,
-              type: 'primary',
-              onClick: () => emit('linkBtn', btn.value, row)
-            }, () => btn.button)
+            h(
+              NButton,
+              {
+                key: `link-${index}`,
+                size: 'small',
+                text: true,
+                type: 'primary',
+                onClick: () => emit('linkBtn', btn.value, row)
+              },
+              () => btn.button
+            )
           );
         });
       }
-      
+
       // 常规按钮
       if (row.isru) {
         buttons.push(
-          h(NButton, {
-            key: 'handle',
-            size: 'small',
-            type: 'primary',
-            onClick: () => emit('handle', row)
-          }, () => '办理')
+          h(
+            NButton,
+            {
+              key: 'handle',
+              size: 'small',
+              type: 'primary',
+              onClick: () => emit('handle', row)
+            },
+            () => '办理'
+          )
         );
-        
+
         // 加签
         buttons.push(
-          h(NButton, {
-            key: 'transfer',
-            size: 'small',
-            onClick: () => emit('transfer', row)
-          }, () => '加签')
+          h(
+            NButton,
+            {
+              key: 'transfer',
+              size: 'small',
+              onClick: () => emit('transfer', row)
+            },
+            () => '加签'
+          )
         );
-        
+
         // 委托
         buttons.push(
-          h(NButton, {
-            key: 'entrust',
-            size: 'small',
-            onClick: () => emit('entrust', row)
-          }, () => '委托')
+          h(
+            NButton,
+            {
+              key: 'entrust',
+              size: 'small',
+              onClick: () => emit('entrust', row)
+            },
+            () => '委托'
+          )
         );
       }
-      
+
       // 收回按钮
       if (props.taskType === 2 && row.deleteStatus !== 1) {
         buttons.push(
-          h(NButton, {
-            key: 'back',
-            size: 'small',
-            onClick: () => emit('backPrevStep', row)
-          }, () => '收回')
+          h(
+            NButton,
+            {
+              key: 'back',
+              size: 'small',
+              onClick: () => emit('backPrevStep', row)
+            },
+            () => '收回'
+          )
         );
       }
-      
+
       // 查看按钮
       if (!row.isru) {
         buttons.push(
-          h(NButton, {
-            key: 'seemore',
-            size: 'small',
-            onClick: () => emit('seemore', row)
-          }, () => '查看')
+          h(
+            NButton,
+            {
+              key: 'seemore',
+              size: 'small',
+              onClick: () => emit('seemore', row)
+            },
+            () => '查看'
+          )
         );
       }
-      
+
       return h(NSpace, { size: 8 }, () => buttons);
     }
   }
@@ -320,19 +357,18 @@ function formatTimestamp(ts: number): string {
 }
 
 // 监听props变化
-watch(() => props.data, () => {
-  // 数据更新
-}, { immediate: true });
+watch(
+  () => props.data,
+  () => {
+    // 数据更新
+  },
+  { immediate: true }
+);
 
 // 生命周期
 onMounted(() => {
   loadData();
 });
-
-// 导入h和VNode
-import { h } from 'vue';
-import type { VNode } from 'vue';
-import { getLocale } from '@/utils/format';
 
 /** 查询参数接口 */
 export interface QueryParams {
@@ -376,15 +412,17 @@ export interface QueryParams {
         type="daterange"
         clearable
         style="width: 240px"
-        @update:value="(val: number[] | null) => {
-          if (val) {
-            queryParams.fromDate = formatTimestamp(val[0]);
-            queryParams.toDate = formatTimestamp(val[1]);
-          } else {
-            queryParams.fromDate = undefined;
-            queryParams.toDate = undefined;
+        @update:value="
+          (val: number[] | null) => {
+            if (val) {
+              queryParams.fromDate = formatTimestamp(val[0]);
+              queryParams.toDate = formatTimestamp(val[1]);
+            } else {
+              queryParams.fromDate = undefined;
+              queryParams.toDate = undefined;
+            }
           }
-        }"
+        "
       />
       <NSpace>
         <NButton type="primary" @click="handleSearch">

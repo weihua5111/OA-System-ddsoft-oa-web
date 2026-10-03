@@ -2,27 +2,26 @@
  * 应用分类管理 API 测试
  * @description 测试 app-classify.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchGetAppClassifyList,
+  fetchAddClassifyApp,
+  fetchBatchAddClassifyApps,
+  fetchBatchDeleteAppClassifies,
+  fetchCreateAppClassify,
+  fetchDeleteAppClassify,
+  fetchDeleteClassifyApp,
+  fetchExportClassifyConfig,
   fetchGetAllAppClassifies,
   fetchGetAppClassify,
-  fetchCreateAppClassify,
+  fetchGetAppClassifyList,
+  fetchGetClassifyApps,
+  fetchImportClassifyConfig,
   fetchUpdateAppClassify,
-  fetchDeleteAppClassify,
-  fetchBatchDeleteAppClassifies,
   fetchUpdateAppClassifySort,
   fetchUpdateAppClassifyStatus,
-  fetchGetClassifyApps,
-  fetchAddClassifyApp,
-  fetchDeleteClassifyApp,
-  fetchUpdateClassifyAppSort,
-  fetchBatchAddClassifyApps,
-  fetchExportClassifyConfig,
-  fetchImportClassifyConfig,
+  fetchUpdateClassifyAppSort
 } from '@/service/api/app-classify';
 
 const BASE_URL = '/api';
@@ -37,7 +36,7 @@ describe('fetchGetAppClassifyList - 获取应用分类列表', () => {
   it('应成功返回应用分类列表', async () => {
     const mockData = [
       { id: 1, name: '分类1', code: 'code1', sort: 1, status: 1 },
-      { id: 2, name: '分类2', code: 'code2', sort: 2, status: 1 },
+      { id: 2, name: '分类2', code: 'code2', sort: 2, status: 1 }
     ];
     mock.onPost(`${BASE_URL}/sys/appClassify/list`).reply(200, mockData);
 
@@ -70,9 +69,7 @@ describe('fetchGetAppClassifyList - 获取应用分类列表', () => {
 
 describe('fetchGetAllAppClassifies - 获取所有应用分类树形结构', () => {
   it('应成功返回树形结构数据', async () => {
-    const mockData = [
-      { id: 1, name: '父分类', children: [{ id: 2, name: '子分类' }] },
-    ];
+    const mockData = [{ id: 1, name: '父分类', children: [{ id: 2, name: '子分类' }] }];
     mock.onPost(`${BASE_URL}/sys/appClassify/getTree`).reply(200, mockData);
 
     const result = await fetchGetAllAppClassifies();
@@ -131,7 +128,9 @@ describe('fetchUpdateAppClassify - 修改应用分类', () => {
   it('应成功更新分类', async () => {
     mock.onPost(`${BASE_URL}/sys/appClassify/save`).reply(200, {});
 
-    await expect(fetchUpdateAppClassify({ id: 1, name: '更新分类', code: 'updated', sort: 1, status: 1 })).resolves.toBeDefined();
+    await expect(
+      fetchUpdateAppClassify({ id: 1, name: '更新分类', code: 'updated', sort: 1, status: 1 })
+    ).resolves.toBeDefined();
   });
 });
 
@@ -189,7 +188,7 @@ describe('fetchGetClassifyApps - 获取分类下的应用列表', () => {
   it('应成功返回应用列表', async () => {
     const mockData = [
       { id: 1, classifyId: 1, appId: 100, appName: '应用1' },
-      { id: 2, classifyId: 1, appId: 101, appName: '应用2' },
+      { id: 2, classifyId: 1, appId: 101, appName: '应用2' }
     ];
     mock.onPost(`${BASE_URL}/sys/appClassify/getListByIds`).reply(200, mockData);
 

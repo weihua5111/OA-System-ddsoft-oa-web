@@ -2,27 +2,54 @@
  * 系统配置管理测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/system/config', () => ({
   fetchGetConfigList: vi.fn(),
   fetchBatchDeleteConfig: vi.fn(),
   fetchRefreshCache: vi.fn(),
-  fetchGetConfigDetail: vi.fn(),
+  fetchGetConfigDetail: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/system/config', name: 'system_config', component: { template: '<div>Config</div>' } },
+  { path: '/system/config', name: 'system_config', component: { template: '<div>Config</div>' } }
 ];
 
-const mockConfigList = createPaginatedResponse([
-  { configId: 1, configName: '系统名称', configKey: 'sys.system.name', configValue: 'FlowEngine', configType: '0', remark: '系统名称配置', createTime: '2024-01-01' },
-  { configId: 2, configName: '系统Logo', configKey: 'sys.system.logo', configValue: '/logo.png', configType: '0', remark: '系统Logo', createTime: '2024-01-02' },
-  { configId: 3, configName: '调试模式', configKey: 'sys.debug.mode', configValue: 'false', configType: '1', remark: '调试模式开关', createTime: '2024-01-03' },
-], 3);
+const mockConfigList = createPaginatedResponse(
+  [
+    {
+      configId: 1,
+      configName: '系统名称',
+      configKey: 'sys.system.name',
+      configValue: 'FlowEngine',
+      configType: '0',
+      remark: '系统名称配置',
+      createTime: '2024-01-01'
+    },
+    {
+      configId: 2,
+      configName: '系统Logo',
+      configKey: 'sys.system.logo',
+      configValue: '/logo.png',
+      configType: '0',
+      remark: '系统Logo',
+      createTime: '2024-01-02'
+    },
+    {
+      configId: 3,
+      configName: '调试模式',
+      configKey: 'sys.debug.mode',
+      configValue: 'false',
+      configType: '1',
+      remark: '调试模式开关',
+      createTime: '2024-01-03'
+    }
+  ],
+  3
+);
 
 describe('系统配置 - 页面加载', () => {
   let router: ReturnType<typeof createRouter>;
@@ -59,7 +86,9 @@ describe('系统配置 - 页面加载', () => {
 });
 
 describe('系统配置 - 数据请求', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('应正确删除配置', async () => {
     const { fetchBatchDeleteConfig } = await import('@/service/api/system/config');

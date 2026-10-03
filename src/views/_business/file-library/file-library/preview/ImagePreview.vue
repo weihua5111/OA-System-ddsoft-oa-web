@@ -4,9 +4,18 @@
  *
  * 支持多种图片格式的预览
  */
-import { ref, computed, onMounted, onUnmounted } from 'vue';
-import { NImage, NImagePreview, NButton, NIcon, NSpin } from 'naive-ui';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { NButton, NIcon, NImage, NImagePreview, NSpin } from 'naive-ui';
 
+const props = withDefaults(defineProps<Props>(), {
+  list: () => [],
+  height: 600
+});
+
+const emit = defineEmits<{
+  (e: 'load'): void;
+  (e: 'error', error: Error): void;
+}>();
 
 defineOptions({
   name: 'ImagePreview'
@@ -22,16 +31,6 @@ interface Props {
   /** 高度 */
   height?: string | number;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  list: () => [],
-  height: 600
-});
-
-const emit = defineEmits<{
-  (e: 'load'): void;
-  (e: 'error', error: Error): void;
-}>();
 
 // 状态
 const loading = ref(true);
@@ -110,8 +109,16 @@ onUnmounted(() => {
     </div>
 
     <!-- 图片容器 -->
-    <div v-show="!loading" class="image-wrapper" @click="openPreview" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-      <img :src="src" :alt="fileName" @load="handleLoad" @error="handleError" class="preview-image" />
+    <div
+      v-show="!loading"
+      class="image-wrapper"
+      role="button"
+      tabindex="0"
+      @click="openPreview"
+      @keydown.enter.prevent="$event.currentTarget?.click()"
+      @keydown.space.prevent="$event.currentTarget?.click()"
+    >
+      <img :src="src" :alt="fileName" class="preview-image" @load="handleLoad" @error="handleError" />
     </div>
 
     <!-- 操作栏 -->
@@ -131,12 +138,7 @@ onUnmounted(() => {
     </div>
 
     <!-- 图片预览组 -->
-    <NImagePreview
-      v-model:show="showPreview"
-      :src-list="previewList"
-      :current="previewIndex"
-      :show-toolbar="true"
-    >
+    <NImagePreview v-model:show="showPreview" :src-list="previewList" :current="previewIndex" :show-toolbar="true">
       <template #toolbar>
         <div class="preview-toolbar">
           <NButton size="small" quaternary @click="downloadImage">

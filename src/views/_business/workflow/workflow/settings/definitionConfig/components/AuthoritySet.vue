@@ -6,11 +6,24 @@
  * 水平布局，三个框并排显示
  */
 import { ref, watch } from 'vue';
-import { NDrawer, NButton, NTag, NSpin, NEmpty } from 'naive-ui';
-
+import { NButton, NDrawer, NEmpty, NSpin, NTag } from 'naive-ui';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelector from '@/views/design/components/DepartmentSelector/index.vue';
 import RoleSelector from '@/views/design/components/RoleSelector/index.vue';
+
+const props = withDefaults(defineProps<Props>(), {
+  visible: false,
+  authorityObj: () => ({
+    userList: [],
+    deptList: [],
+    roleList: []
+  })
+});
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'close', args: any[]): void;
+}>();
 
 defineOptions({ name: 'AuthoritySet' });
 
@@ -45,20 +58,6 @@ interface Props {
   };
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  visible: false,
-  authorityObj: () => ({
-    userList: [],
-    deptList: [],
-    roleList: []
-  })
-});
-
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  (e: 'close', args: any[]): void;
-}>();
-
 // 【对齐旧tr: data()】
 const userList = ref<UserItem[]>([]);
 const deptList = ref<DeptItem[]>([]);
@@ -73,7 +72,7 @@ const roleSelectorRef = ref<InstanceType<typeof RoleSelector> | null>(null);
 // 【对齐旧tr: watch authorityObj】
 watch(
   () => props.authorityObj,
-  (data) => {
+  data => {
     if (data) {
       // 【对齐旧tr: this.userList = this.authorityObj.userList】
       userList.value = data.userList || [];
@@ -87,7 +86,7 @@ watch(
 // 【对齐旧tr: watch authorityShowFlag】
 watch(
   () => props.visible,
-  (data) => {
+  data => {
     if (data) {
       // 打开时重新加载数据
       if (props.authorityObj) {
@@ -161,7 +160,7 @@ function closeDeptTag(e: DeptItem) {
 // 【对齐旧tr: setSelectDept - 确认部门】
 function setSelectDept(data: any[]) {
   if (!Array.isArray(data)) return;
-  
+
   // 【对齐旧tr: 避免重复添加】
   const deptIds: any[] = [];
   deptList.value.forEach((e: DeptItem) => {
@@ -180,7 +179,9 @@ function setSelectDept(data: any[]) {
 // ========== 角色操作 ==========
 // 【对齐旧tr: handleRoleAddClick - 添加角色】
 function handleRoleAddClick() {
-  roleSelectorRef.value?.showSelect(roleList.value.map(r => ({ id: r.id || r.cloumId, roleName: r.roleName || r.name })));
+  roleSelectorRef.value?.showSelect(
+    roleList.value.map(r => ({ id: r.id || r.cloumId, roleName: r.roleName || r.name }))
+  );
 }
 
 // 【对齐旧tr: handleRoleCLearClick - 清空角色】
@@ -199,7 +200,7 @@ function closeRoleTag(e: RoleItem) {
 // 【对齐旧tr: selectRole - 确认角色】
 function selectRole(data: any[]) {
   if (!Array.isArray(data)) return;
-  
+
   // 【对齐旧tr: 避免重复添加】
   const roleIds: any[] = [];
   roleList.value.forEach((e: RoleItem) => {
@@ -226,12 +227,12 @@ const mainBoxWidth = '235px';
   <!-- 【对齐旧tr: a-drawer class="authordrawer" title="修改权限"】 -->
   <NDrawer
     class="authordrawer"
-    :title="'修改权限'"
+    title="修改权限"
     placement="right"
     :show="visible"
-    @update:show="(val: boolean) => emit('update:visible', val)"
     :width="750"
     :mask-closable="false"
+    @update:show="(val: boolean) => emit('update:visible', val)"
   >
     <div class="authoritywrapper">
       <!-- 【对齐旧tr: header - 水平布局】 -->
@@ -239,18 +240,18 @@ const mainBoxWidth = '235px';
         <!-- 人员授权框 -->
         <div class="mainbox" :style="{ width: mainBoxWidth }">
           <div class="title title1">
-            <span class="textbox"> 授权范围（人员） </span>
+            <span class="textbox">授权范围（人员）</span>
           </div>
           <div class="spancontainer spancontainer1">
             <NSpin :show="loading" class="spin">
-              <div class="spanjar" v-if="!loading && userList.length > 0">
+              <div v-if="!loading && userList.length > 0" class="spanjar">
                 <NTag
                   v-for="item in userList"
                   :key="item.id"
                   type="info"
                   closable
-                  @close="closeUserTag(item)"
                   class="usertag"
+                  @close="closeUserTag(item)"
                 >
                   {{ item.name }}
                 </NTag>
@@ -267,18 +268,18 @@ const mainBoxWidth = '235px';
         <!-- 部门授权框 -->
         <div class="mainbox" :style="{ width: mainBoxWidth }">
           <div class="title">
-            <span class="textbox"> 授权范围（部门） </span>
+            <span class="textbox">授权范围（部门）</span>
           </div>
           <div class="spancontainer">
             <NSpin :show="loading" class="spin">
-              <div class="spanjar" v-if="!loading && deptList.length > 0">
+              <div v-if="!loading && deptList.length > 0" class="spanjar">
                 <NTag
                   v-for="item in deptList"
                   :key="item.id || item.key"
                   type="info"
                   closable
-                  @close="closeDeptTag(item)"
                   class="usertag"
+                  @close="closeDeptTag(item)"
                 >
                   {{ item.name || item.title }}
                 </NTag>
@@ -295,18 +296,18 @@ const mainBoxWidth = '235px';
         <!-- 角色授权框 -->
         <div class="mainbox" :style="{ width: mainBoxWidth }">
           <div class="title">
-            <span class="textbox"> 授权范围（角色） </span>
+            <span class="textbox">授权范围（角色）</span>
           </div>
           <div class="spancontainer">
             <NSpin :show="loading" class="spin">
-              <div class="spanjar" v-if="!loading && roleList.length > 0">
+              <div v-if="!loading && roleList.length > 0" class="spanjar">
                 <NTag
                   v-for="item in roleList"
                   :key="item.id || item.cloumId"
                   type="info"
                   closable
-                  @close="closeRoleTag(item)"
                   class="usertag"
+                  @close="closeRoleTag(item)"
                 >
                   {{ item.name || item.roleName }}
                 </NTag>
@@ -323,25 +324,13 @@ const mainBoxWidth = '235px';
 
       <!-- 选择器组件 -->
       <!-- 【对齐旧tr: user-selector ref="userSelectorModal" @ok="handleAuthorityUsers"】 -->
-      <UserSelector
-        ref="userSelectorRef"
-        :multiple="true"
-        @confirm="handleAuthorityUsers"
-      />
-      
+      <UserSelector ref="userSelectorRef" :multiple="true" @confirm="handleAuthorityUsers" />
+
       <!-- 【对齐旧tr: dept-selector ref="deptSelector" @ok="setSelectDept"】 -->
-      <DeptSelector
-        ref="deptSelectorRef"
-        :multiple="true"
-        @confirm="setSelectDept"
-      />
-      
+      <DeptSelector ref="deptSelectorRef" :multiple="true" @confirm="setSelectDept" />
+
       <!-- 【对齐旧tr: roleSelector ref="roleSelector" @ok="selectRole"】 -->
-      <RoleSelector
-        ref="roleSelectorRef"
-        :multiple="true"
-        @confirm="selectRole"
-      />
+      <RoleSelector ref="roleSelectorRef" :multiple="true" @confirm="selectRole" />
     </div>
   </NDrawer>
 </template>

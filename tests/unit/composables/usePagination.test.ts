@@ -2,7 +2,7 @@
  * usePagination 单元测试
  * 测试分页状态管理功能
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePagination } from '@/composables/usePagination';
 
 describe('usePagination', () => {

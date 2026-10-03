@@ -3,19 +3,18 @@
  * 搜索组件
  * 用于在文件库中搜索文件
  */
-import { ref, computed } from 'vue';
-import { NInput, NButton, NIcon, useMessage } from 'naive-ui';
-
-import { Icon } from '@iconify/vue';;
-
-defineOptions({
-  name: 'SearchCpn'
-});
+import { computed, ref } from 'vue';
+import { NButton, NIcon, NInput, useMessage } from 'naive-ui';
+import { Icon } from '@iconify/vue';
 
 const emit = defineEmits<{
   (e: 'search', result: any[], keyword: string): void;
   (e: 'clear'): void;
 }>();
+
+defineOptions({
+  name: 'SearchCpn'
+});
 
 const message = useMessage();
 
@@ -32,7 +31,7 @@ async function handleSearch() {
   }
 
   isSearching.value = true;
-  
+
   try {
     // TODO: 调用搜索API
     // const res = await fetchSearchFile({ keyWord: keyword.value });
@@ -40,7 +39,7 @@ async function handleSearch() {
     //   searchResults.value = res.data || [];
     //   emit('search', searchResults.value, keyword.value);
     // }
-    
+
     // 模拟搜索
     setTimeout(() => {
       searchResults.value = [];
@@ -78,25 +77,12 @@ const mockResults = [
 
 <template>
   <div class="search-cpn">
-    <n-input
-      v-model:value="keyword"
-      placeholder="搜索文件..."
-      clearable
-      @keydown="handleKeydown"
-      style="width: 200px"
-    >
+    <NInput v-model:value="keyword" placeholder="搜索文件..." clearable style="width: 200px" @keydown="handleKeydown">
       <template #prefix>
-        <n-icon aria-hidden="true"><Icon icon="ion:-search" aria-hidden="true" /></n-icon>
+        <NIcon aria-hidden="true"><Icon icon="ion:-search" aria-hidden="true" /></NIcon>
       </template>
-    </n-input>
-    <n-button
-      type="primary"
-      :loading="isSearching"
-      @click="handleSearch"
-      style="margin-left: 8px"
-    >
-      搜索
-    </n-button>
+    </NInput>
+    <NButton type="primary" :loading="isSearching" style="margin-left: 8px" @click="handleSearch">搜索</NButton>
   </div>
 </template>
 

@@ -4,23 +4,32 @@
  * @author chenweihua
  * @description 任务汇报列表和发布汇报
  */
-import { ref, reactive, onMounted, h } from 'vue';
-import { NButton, NIcon, NSpace, NInput, NModal, NDataTable, NTag, NEmpty, NSpin, NSelect, NDatePicker, NRadioGroup, NRadio, NSwitch, NUpload, NGrid, NGridItem, NForm, NFormItem, useMessage } from 'naive-ui';
+import { h, onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NDataTable,
+  NDatePicker,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGrid,
+  NGridItem,
+  NIcon,
+  NInput,
+  NModal,
+  NRadio,
+  NRadioGroup,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTag,
+  NUpload,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-;;;
-import {
-  AddOutline,
-  CloudUploadOutline
-} from '@vicons/ionicons5';;;
-import {
-  fetchTaskReportList,
-  fetchTaskAddReport,
-  type TaskReport,
-  type TaskFile,
-  type TaskReportDTO
-} from '../api';
+import { AddOutline, CloudUploadOutline } from '@vicons/ionicons5';
+import { type TaskFile, type TaskReport, type TaskReportDTO, fetchTaskAddReport, fetchTaskReportList } from '../api';
 
 const props = defineProps<{
   taskId: string;
@@ -77,7 +86,7 @@ const columns: DataTableColumns<TaskReport> = [
     title: '汇报类型',
     key: 'reportType',
     width: 100,
-    render: (row) => {
+    render: row => {
       const map: Record<string, string> = {
         daily: '日报',
         weekly: '周报',
@@ -95,7 +104,7 @@ const columns: DataTableColumns<TaskReport> = [
     title: '完成情况',
     key: 'workHour',
     width: 100,
-    render: (row) => {
+    render: row => {
       return `${row.workHour || 0}h`;
     }
   },
@@ -108,7 +117,7 @@ const columns: DataTableColumns<TaskReport> = [
     title: '汇报人',
     key: 'reportUser',
     width: 100,
-    render: (row) => row.reportUser?.name || '-'
+    render: row => row.reportUser?.name || '-'
   },
   {
     title: '汇报时间',
@@ -120,26 +129,38 @@ const columns: DataTableColumns<TaskReport> = [
     key: 'actions',
     width: 120,
     fixed: 'right',
-    render: (row) => {
-      return h(NSpace, { size: 6 }, {
-        default: () => [
-          h(NButton, {
-            size: 'tiny',
-            quaternary: true,
-            onClick: () => handleView(row)
-          }, {
-            default: () => h(NIcon, null, { default: () => h(EyeOutline) })
-          }),
-          h(NButton, {
-            size: 'tiny',
-            quaternary: true,
-            type: 'error',
-            onClick: () => handleDelete(row)
-          }, {
-            default: () => h(NIcon, null, { default: () => h(TrashOutline) })
-          })
-        ]
-      });
+    render: row => {
+      return h(
+        NSpace,
+        { size: 6 },
+        {
+          default: () => [
+            h(
+              NButton,
+              {
+                size: 'tiny',
+                quaternary: true,
+                onClick: () => handleView(row)
+              },
+              {
+                default: () => h(NIcon, null, { default: () => h(EyeOutline) })
+              }
+            ),
+            h(
+              NButton,
+              {
+                size: 'tiny',
+                quaternary: true,
+                type: 'error',
+                onClick: () => handleDelete(row)
+              },
+              {
+                default: () => h(NIcon, null, { default: () => h(TrashOutline) })
+              }
+            )
+          ]
+        }
+      );
     }
   }
 ];
@@ -238,7 +259,9 @@ onMounted(() => {
     <div class="report-header">
       <span class="report-title">汇报记录</span>
       <NButton type="primary" size="small" @click="handleCreate">
-        <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
+        <template #icon>
+          <NIcon aria-hidden="true"><AddOutline /></NIcon>
+        </template>
         新增汇报
       </NButton>
     </div>
@@ -258,12 +281,7 @@ onMounted(() => {
     </NSpin>
 
     <!-- 新建汇报弹窗 -->
-    <NModal
-      v-model:show="reportVisible"
-      preset="card"
-      title="汇报工作"
-      :style="{ width: '700px' }"
-    >
+    <NModal v-model:show="reportVisible" preset="card" title="汇报工作" :style="{ width: '700px' }">
       <NForm label-placement="top">
         <NGrid :cols="2" :x-gap="24">
           <NGridItem>
@@ -278,11 +296,7 @@ onMounted(() => {
 
           <NGridItem>
             <NFormItem label="工作日期">
-              <NDatePicker
-                v-model:value="reportForm.workDate"
-                type="date"
-                style="width: 100%"
-              />
+              <NDatePicker v-model:value="reportForm.workDate" type="date" style="width: 100%" />
             </NFormItem>
           </NGridItem>
         </NGrid>
@@ -290,23 +304,13 @@ onMounted(() => {
         <NGrid :cols="2" :x-gap="24">
           <NGridItem>
             <NFormItem label="工时（小时）">
-              <NInput
-                v-model:value="reportForm.workHour"
-                type="number"
-                :min="0"
-                placeholder="请输入工时"
-              />
+              <NInput v-model:value="reportForm.workHour" type="number" :min="0" placeholder="请输入工时" />
             </NFormItem>
           </NGridItem>
         </NGrid>
 
         <NFormItem label="工作内容" required>
-          <NInput
-            v-model:value="reportForm.workContent"
-            type="textarea"
-            :rows="4"
-            placeholder="请输入工作内容"
-          />
+          <NInput v-model:value="reportForm.workContent" type="textarea" :rows="4" placeholder="请输入工作内容" />
         </NFormItem>
 
         <NGrid :cols="2" :x-gap="24">
@@ -338,11 +342,7 @@ onMounted(() => {
         </NGrid>
 
         <NFormItem label="附件">
-          <NUpload
-            v-model:file-list="fileList"
-            multiple
-            :max="5"
-          >
+          <NUpload v-model:file-list="fileList" multiple :max="5">
             <NButton>
               <template #icon>
                 <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
@@ -356,20 +356,13 @@ onMounted(() => {
       <template #footer>
         <NSpace justify="end">
           <NButton @click="reportVisible = false">取消</NButton>
-          <NButton type="primary" :loading="submitting" @click="handleSubmit">
-            提交
-          </NButton>
+          <NButton type="primary" :loading="submitting" @click="handleSubmit">提交</NButton>
         </NSpace>
       </template>
     </NModal>
 
     <!-- 查看汇报弹窗 -->
-    <NModal
-      v-model:show="viewVisible"
-      preset="card"
-      title="汇报详情"
-      :style="{ width: '700px' }"
-    >
+    <NModal v-model:show="viewVisible" preset="card" title="汇报详情" :style="{ width: '700px' }">
       <div v-if="detailReport" class="report-detail">
         <div class="detail-item">
           <span class="detail-label">汇报类型：</span>

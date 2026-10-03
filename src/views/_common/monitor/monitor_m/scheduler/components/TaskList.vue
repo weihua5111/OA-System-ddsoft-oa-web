@@ -1,24 +1,22 @@
-﻿<script setup lang="ts">
-import { ref, h, type VNode, computed } from 'vue';
-import { NButton, NSpace, NTag, NPopconfirm, NDrawer, NDrawerContent, useMessage, useDialog } from 'naive-ui';
+<script setup lang="ts">
+import { type VNode, computed, h, ref } from 'vue';
+import { NButton, NDrawer, NDrawerContent, NPopconfirm, NSpace, NTag, useDialog, useMessage } from 'naive-ui';
 import type { DataTableColumns, NTagType } from 'naive-ui';
-
-
 import {
-  fetchSchedulerTaskList,
+  type SchedulerTask,
+  type SchedulerTaskQuery,
+  type TaskStatus,
+  type TaskType,
+  fetchBatchDeleteSchedulerTask,
+  fetchBatchPauseSchedulerTask,
+  fetchBatchResumeSchedulerTask,
   fetchDeleteSchedulerTask,
   fetchExecuteSchedulerTask,
   fetchPauseSchedulerTask,
   fetchResumeSchedulerTask,
-  fetchBatchDeleteSchedulerTask,
-  fetchBatchPauseSchedulerTask,
-  fetchBatchResumeSchedulerTask,
-  type SchedulerTask,
-  type SchedulerTaskQuery,
-  type TaskStatus,
-  type TaskType
+  fetchSchedulerTaskList
 } from '@/service/api/monitor/scheduler';
-import { TASK_STATUS_OPTIONS, TASK_TYPE_OPTIONS, STATUS_LIST, TASK_TYPE_LIST } from '@/service/api/monitor/types';
+import { STATUS_LIST, TASK_STATUS_OPTIONS, TASK_TYPE_LIST, TASK_TYPE_OPTIONS } from '@/service/api/monitor/types';
 import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
 import { useDownload } from '@/hooks/business/download';
@@ -28,11 +26,11 @@ import ButtonIcon from '@/components/custom/button-icon.vue';
 import TaskForm from './TaskForm.vue';
 import TaskTrigger from './TaskTrigger.vue';
 
-defineOptions({ name: 'SchedulerTaskList' });
-
 const emit = defineEmits<{
   refresh: [];
 }>();
+
+defineOptions({ name: 'SchedulerTaskList' });
 
 const appStore = useAppStore();
 const message = useMessage();
@@ -48,165 +46,153 @@ const searchParams = ref<SchedulerTaskQuery>({
   status: undefined
 });
 
-const {
-  columns,
-  columnChecks,
-  data,
-  getData,
-  getDataByPage,
-  loading,
-  mobilePagination,
-  scrollX,
-  checkedRowKeys
-} = useNaivePaginatedTable({
-  api: () => fetchSchedulerTaskList(searchParams.value),
-  transform: response => defaultTransform(response),
-  onPaginationParamsChange: params => {
-    searchParams.value.pageNum = params.page;
-    searchParams.value.pageSize = params.pageSize;
-  },
-  columns: () => [
-    {
-      type: 'selection',
-      align: 'center',
-      width: 48
+const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagination, scrollX, checkedRowKeys } =
+  useNaivePaginatedTable({
+    api: () => fetchSchedulerTaskList(searchParams.value),
+    transform: response => defaultTransform(response),
+    onPaginationParamsChange: params => {
+      searchParams.value.pageNum = params.page;
+      searchParams.value.pageSize = params.pageSize;
     },
-    {
-      type: 'index',
-      title: $t('common.index'),
-      align: 'center',
-      width: 64
-    },
-    {
-      title: '任务名称',
-      key: 'taskName',
-      align: 'center',
-      minWidth: 150,
-      ellipsis: { tooltip: true }
-    },
-    {
-      title: '任务类型',
-      key: 'taskType',
-      align: 'center',
-      width: 120,
-      render: (row: SchedulerTask) => {
-        const config = TASK_TYPE_OPTIONS[row.taskType as TaskType] || { label: row.taskType, icon: '' };
-        return h('span', { class: 'flex items-center gap-4px' }, [
-          h('i', { class: config.icon }),
-          config.label
-        ]);
+    columns: () => [
+      {
+        type: 'selection',
+        align: 'center',
+        width: 48
+      },
+      {
+        type: 'index',
+        title: $t('common.index'),
+        align: 'center',
+        width: 64
+      },
+      {
+        title: '任务名称',
+        key: 'taskName',
+        align: 'center',
+        minWidth: 150,
+        ellipsis: { tooltip: true }
+      },
+      {
+        title: '任务类型',
+        key: 'taskType',
+        align: 'center',
+        width: 120,
+        render: (row: SchedulerTask) => {
+          const config = TASK_TYPE_OPTIONS[row.taskType as TaskType] || { label: row.taskType, icon: '' };
+          return h('span', { class: 'flex items-center gap-4px' }, [h('i', { class: config.icon }), config.label]);
+        }
+      },
+      {
+        title: '执行目标',
+        key: 'execTarget',
+        align: 'center',
+        minWidth: 200,
+        ellipsis: { tooltip: true }
+      },
+      {
+        title: 'Cron表达式',
+        key: 'cronExpression',
+        align: 'center',
+        width: 150,
+        ellipsis: { tooltip: true }
+      },
+      {
+        title: '状态',
+        key: 'status',
+        align: 'center',
+        width: 100,
+        render: (row: SchedulerTask) => {
+          const config = TASK_STATUS_OPTIONS[row.status as TaskStatus] || { label: row.status, type: 'default' };
+          return h(NTag, { type: config.type as NTagType, size: 'small' }, () => config.label);
+        }
+      },
+      {
+        title: '下次执行',
+        key: 'nextExecTime',
+        align: 'center',
+        width: 170,
+        ellipsis: { tooltip: true }
+      },
+      {
+        title: '操作',
+        key: 'operate',
+        align: 'center',
+        width: 220,
+        fixed: 'right',
+        render: (row: SchedulerTask) => {
+          const btns: VNode[] = [];
+
+          if (hasAuth('monitor:scheduler:execute')) {
+            btns.push(
+              h(ButtonIcon, {
+                type: 'success',
+                text: true,
+                icon: 'material-symbols:play-arrow-rounded',
+                tooltipContent: '立即执行',
+                onClick: () => handleExecute(row.taskId!)
+              })
+            );
+          }
+
+          if (hasAuth('monitor:scheduler:edit')) {
+            btns.push(
+              h(ButtonIcon, {
+                type: 'primary',
+                text: true,
+                icon: 'material-symbols:edit-outline',
+                tooltipContent: $t('common.edit'),
+                onClick: () => openFormDrawer(row.taskId!)
+              })
+            );
+          }
+
+          if (row.status === 'NORMAL' && hasAuth('monitor:scheduler:pause')) {
+            btns.push(
+              h(ButtonIcon, {
+                type: 'warning',
+                text: true,
+                icon: 'material-symbols:pause-outline-rounded',
+                tooltipContent: '暂停',
+                onClick: () => handlePause(row.taskId!)
+              })
+            );
+          } else if (row.status === 'PAUSED' && hasAuth('monitor:scheduler:resume')) {
+            btns.push(
+              h(ButtonIcon, {
+                type: 'info',
+                text: true,
+                icon: 'material-symbols:play-outline-rounded',
+                tooltipContent: '恢复',
+                onClick: () => handleResume(row.taskId!)
+              })
+            );
+          }
+
+          if (hasAuth('monitor:scheduler:delete')) {
+            btns.push(
+              h(
+                NPopconfirm,
+                { onPositiveClick: () => handleDelete(row.taskId!) },
+                {
+                  trigger: () =>
+                    h(ButtonIcon, {
+                      type: 'error',
+                      text: true,
+                      icon: 'material-symbols:delete-outline-rounded',
+                      tooltipContent: $t('common.delete')
+                    }),
+                  default: () => '确定要删除该任务吗？'
+                }
+              )
+            );
+          }
+
+          return h(NSpace, { align: 'center', size: 'small' }, () => btns);
+        }
       }
-    },
-    {
-      title: '执行目标',
-      key: 'execTarget',
-      align: 'center',
-      minWidth: 200,
-      ellipsis: { tooltip: true }
-    },
-    {
-      title: 'Cron表达式',
-      key: 'cronExpression',
-      align: 'center',
-      width: 150,
-      ellipsis: { tooltip: true }
-    },
-    {
-      title: '状态',
-      key: 'status',
-      align: 'center',
-      width: 100,
-      render: (row: SchedulerTask) => {
-        const config = TASK_STATUS_OPTIONS[row.status as TaskStatus] || { label: row.status, type: 'default' };
-        return h(NTag, { type: config.type as NTagType, size: 'small' }, () => config.label);
-      }
-    },
-    {
-      title: '下次执行',
-      key: 'nextExecTime',
-      align: 'center',
-      width: 170,
-      ellipsis: { tooltip: true }
-    },
-    {
-      title: '操作',
-      key: 'operate',
-      align: 'center',
-      width: 220,
-      fixed: 'right',
-      render: (row: SchedulerTask) => {
-        const btns: VNode[] = [];
-
-        if (hasAuth('monitor:scheduler:execute')) {
-          btns.push(
-            h(ButtonIcon, {
-              type: 'success',
-              text: true,
-              icon: 'material-symbols:play-arrow-rounded',
-              tooltipContent: '立即执行',
-              onClick: () => handleExecute(row.taskId!)
-            })
-          );
-        }
-
-        if (hasAuth('monitor:scheduler:edit')) {
-          btns.push(
-            h(ButtonIcon, {
-              type: 'primary',
-              text: true,
-              icon: 'material-symbols:edit-outline',
-              tooltipContent: $t('common.edit'),
-              onClick: () => openFormDrawer(row.taskId!)
-            })
-          );
-        }
-
-        if (row.status === 'NORMAL' && hasAuth('monitor:scheduler:pause')) {
-          btns.push(
-            h(ButtonIcon, {
-              type: 'warning',
-              text: true,
-              icon: 'material-symbols:pause-outline-rounded',
-              tooltipContent: '暂停',
-              onClick: () => handlePause(row.taskId!)
-            })
-          );
-        } else if (row.status === 'PAUSED' && hasAuth('monitor:scheduler:resume')) {
-          btns.push(
-            h(ButtonIcon, {
-              type: 'info',
-              text: true,
-              icon: 'material-symbols:play-outline-rounded',
-              tooltipContent: '恢复',
-              onClick: () => handleResume(row.taskId!)
-            })
-          );
-        }
-
-        if (hasAuth('monitor:scheduler:delete')) {
-          btns.push(
-            h(
-              NPopconfirm,
-              { onPositiveClick: () => handleDelete(row.taskId!) },
-              {
-                trigger: () =>
-                  h(ButtonIcon, {
-                    type: 'error',
-                    text: true,
-                    icon: 'material-symbols:delete-outline-rounded',
-                    tooltipContent: $t('common.delete')
-                  }),
-                default: () => '确定要删除该任务吗？'
-              }
-            )
-          );
-        }
-
-        return h(NSpace, { align: 'center', size: 'small' }, () => btns);
-      }
-    }
-  ]
-});
+    ]
+  });
 
 const { drawerVisible, editingData, handleEdit, onBatchDeleted } = useTableOperate(data, 'taskId', getData);
 
@@ -379,11 +365,11 @@ function handleExport() {
         <NFormItem>
           <NSpace>
             <NButton type="primary" @click="handleSearch">
-              <icon class="mr-4px" icon="material-symbols:search" />
+              <Icon class="mr-4px" icon="material-symbols:search" />
               {{ $t('common.search') }}
             </NButton>
             <NButton @click="handleReset">
-              <icon class="mr-4px" icon="material-symbols:refresh" />
+              <Icon class="mr-4px" icon="material-symbols:refresh" />
               {{ $t('common.reset') }}
             </NButton>
           </NSpace>
@@ -415,7 +401,7 @@ function handleExport() {
               :disabled="checkedRowKeys.length === 0"
               @click="handleBatchPause"
             >
-              <icon class="mr-4px" icon="material-symbols:pause-outline-rounded" />
+              <Icon class="mr-4px" icon="material-symbols:pause-outline-rounded" />
               批量暂停
             </NButton>
             <NButton
@@ -426,7 +412,7 @@ function handleExport() {
               :disabled="checkedRowKeys.length === 0"
               @click="handleBatchResume"
             >
-              <icon class="mr-4px" icon="material-symbols:play-outline-rounded" />
+              <Icon class="mr-4px" icon="material-symbols:play-outline-rounded" />
               批量恢复
             </NButton>
           </template>

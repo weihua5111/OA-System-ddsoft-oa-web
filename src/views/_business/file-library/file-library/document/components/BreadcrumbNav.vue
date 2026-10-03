@@ -3,12 +3,20 @@
  * 文件夹导航组件
  * 显示文件夹路径面包屑
  */
-import { ref, computed, onMounted } from 'vue';
-import { NBreadcrumb, NBreadcrumbItem, NIcon, useMessage } from 'naive-ui';
-
-import { Icon } from '@iconify/vue';;
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { NBreadcrumb, NBreadcrumbItem, NIcon, useMessage } from 'naive-ui';
+import { Icon } from '@iconify/vue';
 import type { PathCrumbItem } from '@/types/api/file';
+
+const props = withDefaults(defineProps<Props>(), {
+  showIcon: true,
+  clickable: true
+});
+
+const emit = defineEmits<{
+  (e: 'navigate', item: PathCrumbItem): void;
+}>();
 
 defineOptions({
   name: 'BreadcrumbNav'
@@ -23,15 +31,6 @@ interface Props {
   clickable?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  showIcon: true,
-  clickable: true
-});
-
-const emit = defineEmits<{
-  (e: 'navigate', item: PathCrumbItem): void;
-}>();
-
 const router = useRouter();
 const message = useMessage();
 
@@ -44,22 +43,36 @@ function handleNavigate(item: PathCrumbItem) {
 
 <template>
   <div class="breadcrumb-nav">
-    <n-breadcrumb separator="<">
+    <NBreadcrumb separator="<">
       <!-- 首页 -->
-      <n-breadcrumb-item>
-        <div class="nav-item" @click="handleNavigate({ id: '', name: 'root' })" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <n-icon v-if="props.showIcon" aria-hidden="true"><Icon icon="ion:-home" aria-hidden="true" /></n-icon>
+      <NBreadcrumbItem>
+        <div
+          class="nav-item"
+          role="button"
+          tabindex="0"
+          @click="handleNavigate({ id: '', name: 'root' })"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <NIcon v-if="props.showIcon" aria-hidden="true"><Icon icon="ion:-home" aria-hidden="true" /></NIcon>
           <span>全部文件</span>
         </div>
-      </n-breadcrumb-item>
-      
+      </NBreadcrumbItem>
+
       <!-- 路径列表 -->
-      <n-breadcrumb-item v-for="item in pathList" :key="item.id">
-        <div class="nav-item" @click="handleNavigate(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+      <NBreadcrumbItem v-for="item in pathList" :key="item.id">
+        <div
+          class="nav-item"
+          role="button"
+          tabindex="0"
+          @click="handleNavigate(item)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <span>{{ item.name }}</span>
         </div>
-      </n-breadcrumb-item>
-    </n-breadcrumb>
+      </NBreadcrumbItem>
+    </NBreadcrumb>
   </div>
 </template>
 

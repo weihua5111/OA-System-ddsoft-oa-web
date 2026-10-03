@@ -1,7 +1,6 @@
-﻿<script setup lang="tsx">
+<script setup lang="tsx">
 import { computed, ref } from 'vue';
 import { NButton, NDivider } from 'naive-ui';
-
 import {
   fetchBatchDeleteTenant,
   fetchGetTenantList,
@@ -260,13 +259,13 @@ async function handleExport() {
           <template #prefix>
             <NButton v-if="isSuperAdmin" ghost size="small" @click="handleSyncTenantDict">
               <template #icon>
-                <n-icon aria-hidden="true"><i class="i-material-symbols-sync-outline" /></n-icon>
+                <NIcon aria-hidden="true"><i class="i-material-symbols-sync-outline" /></NIcon>
               </template>
               同步租户字典
             </NButton>
             <NButton v-if="isSuperAdmin" ghost size="small" @click="handleSyncTenantConfig">
               <template #icon>
-                <n-icon aria-hidden="true"><i class="i-material-symbols-sync-outline" /></n-icon>
+                <NIcon aria-hidden="true"><i class="i-material-symbols-sync-outline" /></NIcon>
               </template>
               同步租户参数配置
             </NButton>

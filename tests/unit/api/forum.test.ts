@@ -2,20 +2,19 @@
  * 论坛 API 测试
  * @description 测试 modules/forum.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchForumPostList,
-  fetchForumPostDetail,
-  fetchForumPostCreate,
-  fetchForumPostUpdate,
-  fetchForumPostDelete,
-  fetchForumPostLike,
-  fetchForumCategoryList,
-  fetchForumAnnouncementList,
   fetchForumAnnouncementDetail,
+  fetchForumAnnouncementList,
+  fetchForumCategoryList,
+  fetchForumPostCreate,
+  fetchForumPostDelete,
+  fetchForumPostDetail,
+  fetchForumPostLike,
+  fetchForumPostList,
+  fetchForumPostUpdate
 } from '@/service/api/modules/forum';
 
 const BASE_URL = '/api';
@@ -31,9 +30,9 @@ describe('fetchForumPostList - 获取帖子列表', () => {
     const mockData = {
       data: [
         { id: '1', title: '帖子1', authorName: '张三' },
-        { id: '2', title: '帖子2', authorName: '李四' },
+        { id: '2', title: '帖子2', authorName: '李四' }
       ],
-      totalCount: 10,
+      totalCount: 10
     };
     mock.onPost(`${BASE_URL}/community/forum/post/list`).reply(200, mockData);
 
@@ -75,7 +74,7 @@ describe('fetchForumPostDetail - 获取帖子详情', () => {
       content: '这是帖子内容',
       authorName: '张三',
       viewCount: 100,
-      likeCount: 10,
+      likeCount: 10
     };
     mock.onGet(`${BASE_URL}/community/forum/post/1`).reply(200, mockData);
 
@@ -175,7 +174,7 @@ describe('fetchForumCategoryList - 获取分类列表', () => {
   it('should return category list', async () => {
     const mockData = [
       { id: 'cat-1', name: '技术', postCount: 50 },
-      { id: 'cat-2', name: '生活', postCount: 30 },
+      { id: 'cat-2', name: '生活', postCount: 30 }
     ];
     mock.onGet(`${BASE_URL}/community/forum/category/list`).reply(200, mockData);
 
@@ -197,7 +196,7 @@ describe('fetchForumAnnouncementList - 获取公告列表', () => {
   it('should return announcement list', async () => {
     const mockData = [
       { id: '1', title: '公告1', publishTime: '2024-01-15' },
-      { id: '2', title: '公告2', publishTime: '2024-01-10' },
+      { id: '2', title: '公告2', publishTime: '2024-01-10' }
     ];
     mock.onGet(`${BASE_URL}/community/forum/announcement/list`).reply(200, mockData);
 
@@ -206,9 +205,7 @@ describe('fetchForumAnnouncementList - 获取公告列表', () => {
   });
 
   it('should return announcements with content', async () => {
-    const mockData = [
-      { id: '1', title: '重要公告', content: '这是公告内容', publishTime: '2024-01-20' },
-    ];
+    const mockData = [{ id: '1', title: '重要公告', content: '这是公告内容', publishTime: '2024-01-20' }];
     mock.onGet(`${BASE_URL}/community/forum/announcement/list`).reply(200, mockData);
 
     const result = await fetchForumAnnouncementList();
@@ -222,7 +219,7 @@ describe('fetchForumAnnouncementDetail - 获取公告详情', () => {
       id: '1',
       title: '公告详情',
       content: '这是公告的详细内容',
-      publishTime: '2024-01-15 10:00:00',
+      publishTime: '2024-01-15 10:00:00'
     };
     mock.onGet(`${BASE_URL}/community/forum/announcement/1`).reply(200, mockData);
 

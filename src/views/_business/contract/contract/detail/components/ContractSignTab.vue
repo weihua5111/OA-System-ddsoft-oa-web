@@ -8,11 +8,39 @@
  * 3. Signing Status - Real-time signing progress tracking
  * 4. Signing Records - Signatory, time, IP address records
  */
-import { h, ref, computed, reactive } from 'vue';
-import { NCard, NButton, NIcon, NSpace, NTag, NTabs, NTabPane, NDataTable, NAvatar, NEmpty, NDrawer, NDrawerContent, NForm, NFormItem, NInput, NSelect, NSwitch, NModal, NSteps, NStep, NProgress, NAlert, NDivider, useMessage, NTimeline, NTimelineItem, NPopconfirm, NBadge, NSpin } from 'naive-ui';
-import type { DataTableColumns, SelectOption, FormItemRule } from 'naive-ui';
-
-
+import { computed, h, reactive, ref } from 'vue';
+import {
+  NAlert,
+  NAvatar,
+  NBadge,
+  NButton,
+  NCard,
+  NDataTable,
+  NDivider,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NProgress,
+  NSelect,
+  NSpace,
+  NSpin,
+  NStep,
+  NSteps,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTimeline,
+  NTimelineItem,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, FormItemRule, SelectOption } from 'naive-ui';
 
 // ==================== Types ====================
 
@@ -85,60 +113,6 @@ interface SignatoryOption {
   organization?: string;
 }
 
-// ==================== Constants ====================
-
-/** Signatory Status Map */
-const STATUS_MAP: Record<SignatoryStatus, { label: string; type: 'default' | 'info' | 'success' | 'error' | 'warning'; icon: unknown }> = {
-  pending: { label: 'Pending', type: 'default', icon: TimeOutline },
-  current: { label: 'Current', type: 'info', icon: PenOutline },
-  signed: { label: 'Signed', type: 'success', icon: CheckmarkCircleOutline },
-  rejected: { label: 'Rejected', type: 'error', icon: StopCircleOutline },
-  expired: { label: 'Expired', type: 'warning', icon: AlertCircleOutline }
-};
-
-/** Signing Status Map */
-const SIGNING_STATUS_MAP: Record<SigningStatus, { label: string; type: 'default' | 'info' | 'success' | 'error' | 'warning' }> = {
-  not_started: { label: 'Not Started', type: 'default' },
-  in_progress: { label: 'In Progress', type: 'info' },
-  completed: { label: 'Completed', type: 'success' },
-  rejected: { label: 'Rejected', type: 'error' },
-  expired: { label: 'Expired', type: 'warning' },
-  cancelled: { label: 'Cancelled', type: 'default' }
-};
-
-/** Action Map */
-const ACTION_MAP: Record<SigningAction, { label: string; type: 'default' | 'info' | 'success' | 'error' | 'warning'; color: string }> = {
-  initiate: { label: 'Initiated', type: 'info', color: '#18a058' },
-  view: { label: 'Viewed', type: 'default', color: '#2080f0' },
-  sign: { label: 'Signed', type: 'success', color: '#18a058' },
-  reject: { label: 'Rejected', type: 'error', color: '#d03050' },
-  remind: { label: 'Reminded', type: 'warning', color: '#f0a020' },
-  resend: { label: 'Resent', type: 'info', color: '#2080f0' },
-  expire: { label: 'Expired', type: 'warning', color: '#f0a020' },
-  cancel: { label: 'Cancelled', type: 'error', color: '#d03050' }
-};
-
-// ==================== Props & Emits ====================
-
-interface Props {
-  /** Contract ID */
-  contractId: number;
-  /** Signing Status */
-  signingStatus?: SigningStatus;
-  /** Signatory List */
-  signatoryList?: Signatory[];
-  /** Signing Records */
-  signingRecords?: SigningRecord[];
-  /** Signing Config */
-  signingConfig?: SigningConfig;
-  /** Is Editable */
-  editable?: boolean;
-  /** User Options */
-  userOptions?: SignatoryOption[];
-  /** Loading State */
-  loading?: boolean;
-}
-
 const props = withDefaults(defineProps<Props>(), {
   signingStatus: 'not_started',
   signatoryList: () => [],
@@ -170,6 +144,69 @@ const emit = defineEmits<{
   (e: 'update-config', config: SigningConfig): void;
   (e: 'select-user'): void;
 }>();
+
+// ==================== Constants ====================
+
+/** Signatory Status Map */
+const STATUS_MAP: Record<
+  SignatoryStatus,
+  { label: string; type: 'default' | 'info' | 'success' | 'error' | 'warning'; icon: unknown }
+> = {
+  pending: { label: 'Pending', type: 'default', icon: TimeOutline },
+  current: { label: 'Current', type: 'info', icon: PenOutline },
+  signed: { label: 'Signed', type: 'success', icon: CheckmarkCircleOutline },
+  rejected: { label: 'Rejected', type: 'error', icon: StopCircleOutline },
+  expired: { label: 'Expired', type: 'warning', icon: AlertCircleOutline }
+};
+
+/** Signing Status Map */
+const SIGNING_STATUS_MAP: Record<
+  SigningStatus,
+  { label: string; type: 'default' | 'info' | 'success' | 'error' | 'warning' }
+> = {
+  not_started: { label: 'Not Started', type: 'default' },
+  in_progress: { label: 'In Progress', type: 'info' },
+  completed: { label: 'Completed', type: 'success' },
+  rejected: { label: 'Rejected', type: 'error' },
+  expired: { label: 'Expired', type: 'warning' },
+  cancelled: { label: 'Cancelled', type: 'default' }
+};
+
+/** Action Map */
+const ACTION_MAP: Record<
+  SigningAction,
+  { label: string; type: 'default' | 'info' | 'success' | 'error' | 'warning'; color: string }
+> = {
+  initiate: { label: 'Initiated', type: 'info', color: '#18a058' },
+  view: { label: 'Viewed', type: 'default', color: '#2080f0' },
+  sign: { label: 'Signed', type: 'success', color: '#18a058' },
+  reject: { label: 'Rejected', type: 'error', color: '#d03050' },
+  remind: { label: 'Reminded', type: 'warning', color: '#f0a020' },
+  resend: { label: 'Resent', type: 'info', color: '#2080f0' },
+  expire: { label: 'Expired', type: 'warning', color: '#f0a020' },
+  cancel: { label: 'Cancelled', type: 'error', color: '#d03050' }
+};
+
+// ==================== Props & Emits ====================
+
+interface Props {
+  /** Contract ID */
+  contractId: number;
+  /** Signing Status */
+  signingStatus?: SigningStatus;
+  /** Signatory List */
+  signatoryList?: Signatory[];
+  /** Signing Records */
+  signingRecords?: SigningRecord[];
+  /** Signing Config */
+  signingConfig?: SigningConfig;
+  /** Is Editable */
+  editable?: boolean;
+  /** User Options */
+  userOptions?: SignatoryOption[];
+  /** Loading State */
+  loading?: boolean;
+}
 
 // ==================== Reactive Data ====================
 
@@ -253,7 +290,9 @@ const signingProgress = computed(() => {
 const signedCount = computed(() => props.signatoryList.filter(s => s.status === 'signed').length);
 
 /** Pending Count */
-const pendingCount = computed(() => props.signatoryList.filter(s => s.status === 'pending' || s.status === 'current').length);
+const pendingCount = computed(
+  () => props.signatoryList.filter(s => s.status === 'pending' || s.status === 'current').length
+);
 
 /** Signatory Table Columns */
 const signatoryColumns = computed<DataTableColumns<Signatory>>(() => [
@@ -263,9 +302,7 @@ const signatoryColumns = computed<DataTableColumns<Signatory>>(() => [
     width: 80,
     align: 'center',
     render(row) {
-      return h('div', { class: 'order-badge' }, [
-        h(NBadge, { value: row.signingOrder, type: 'info', size: 'small' })
-      ]);
+      return h('div', { class: 'order-badge' }, [h(NBadge, { value: row.signingOrder, type: 'info', size: 'small' })]);
     }
   },
   {
@@ -276,9 +313,7 @@ const signatoryColumns = computed<DataTableColumns<Signatory>>(() => [
       return h('div', { class: 'signatory-cell' }, () => {
         const children: ReturnType<typeof h>[] = [
           h(NAvatar, { src: row.avatar, size: 'small', round: true }, { default: () => row.name.charAt(0) }),
-          h('div', { class: 'signatory-info' }, [
-            h('span', { class: 'signatory-name' }, row.name)
-          ])
+          h('div', { class: 'signatory-info' }, [h('span', { class: 'signatory-name' }, row.name)])
         ];
         if (row.organization) {
           children.push(h('span', { class: 'signatory-org' }, row.organization));
@@ -309,17 +344,21 @@ const signatoryColumns = computed<DataTableColumns<Signatory>>(() => [
     align: 'center',
     render(row) {
       const statusInfo = STATUS_MAP[row.status];
-      return h(NTag, {
-        type: statusInfo.type,
-        size: 'small',
-        round: true,
-        bordered: false
-      }, {
-        default: () => [
-          h(NIcon, { component: statusInfo.icon, size: 14, style: { marginRight: '4px' } }),
-          statusInfo.label
-        ]
-      });
+      return h(
+        NTag,
+        {
+          type: statusInfo.type,
+          size: 'small',
+          round: true,
+          bordered: false
+        },
+        {
+          default: () => [
+            h(NIcon, { component: statusInfo.icon, size: 14, style: { marginRight: '4px' } }),
+            statusInfo.label
+          ]
+        }
+      );
     }
   },
   {
@@ -341,30 +380,42 @@ const signatoryColumns = computed<DataTableColumns<Signatory>>(() => [
       if (props.editable && row.status !== 'signed') {
         if (props.signingConfig.enableReminders && row.status === 'pending') {
           actions.push(
-            h(NButton, {
-              size: 'small',
-              text: true,
-              onClick: () => handleSendReminder(row.id)
-            }, { default: () => 'Remind' })
+            h(
+              NButton,
+              {
+                size: 'small',
+                text: true,
+                onClick: () => handleSendReminder(row.id)
+              },
+              { default: () => 'Remind' }
+            )
           );
         }
 
         actions.push(
-          h(NButton, {
-            size: 'small',
-            text: true,
-            onClick: () => handleResendNotification(row.id)
-          }, { default: () => 'Resend' })
+          h(
+            NButton,
+            {
+              size: 'small',
+              text: true,
+              onClick: () => handleResendNotification(row.id)
+            },
+            { default: () => 'Resend' }
+          )
         );
 
         if (props.signingStatus === 'not_started') {
           actions.push(
-            h(NPopconfirm, {
-              onPositiveClick: () => handleRemoveSignatory(row.id)
-            }, {
-              trigger: () => h(NButton, { size: 'small', text: true, type: 'error' }, { default: () => 'Remove' }),
-              default: () => 'Are you sure to remove this signatory?'
-            })
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => handleRemoveSignatory(row.id)
+              },
+              {
+                trigger: () => h(NButton, { size: 'small', text: true, type: 'error' }, { default: () => 'Remove' }),
+                default: () => 'Are you sure to remove this signatory?'
+              }
+            )
           );
         }
       }
@@ -382,7 +433,11 @@ const recordColumns = computed<DataTableColumns<SigningRecord>>(() => [
     width: 150,
     render(row) {
       return h('div', { class: 'signatory-cell' }, [
-        h(NAvatar, { src: row.signatoryAvatar, size: 'small', round: true }, { default: () => row.signatoryName.charAt(0) }),
+        h(
+          NAvatar,
+          { src: row.signatoryAvatar, size: 'small', round: true },
+          { default: () => row.signatoryName.charAt(0) }
+        ),
         h('span', { class: 'signatory-name' }, row.signatoryName)
       ]);
     }
@@ -394,13 +449,17 @@ const recordColumns = computed<DataTableColumns<SigningRecord>>(() => [
     align: 'center',
     render(row) {
       const actionInfo = ACTION_MAP[row.action];
-      return h(NTag, {
-        type: actionInfo.type,
-        size: 'small',
-        round: true,
-        bordered: false,
-        color: { color: actionInfo.color + '20', textColor: actionInfo.color }
-      }, { default: () => actionInfo.label });
+      return h(
+        NTag,
+        {
+          type: actionInfo.type,
+          size: 'small',
+          round: true,
+          bordered: false,
+          color: { color: `${actionInfo.color}20`, textColor: actionInfo.color }
+        },
+        { default: () => actionInfo.label }
+      );
     }
   },
   {
@@ -538,7 +597,10 @@ function moveSignatoryUp(index: number) {
   if (index === 0) return;
   const newList = [...props.signatoryList];
   [newList[index - 1], newList[index]] = [newList[index], newList[index - 1]];
-  emit('reorder-signatories', newList.map(s => s.id));
+  emit(
+    'reorder-signatories',
+    newList.map(s => s.id)
+  );
 }
 
 /** Move Signatory Down */
@@ -546,7 +608,10 @@ function moveSignatoryDown(index: number) {
   if (index === props.signatoryList.length - 1) return;
   const newList = [...props.signatoryList];
   [newList[index], newList[index + 1]] = [newList[index + 1], newList[index]];
-  emit('reorder-signatories', newList.map(s => s.id));
+  emit(
+    'reorder-signatories',
+    newList.map(s => s.id)
+  );
 }
 </script>
 
@@ -597,14 +662,22 @@ function moveSignatoryDown(index: number) {
 
           <!-- Action Buttons -->
           <NSpace>
-            <NButton v-if="props.signingStatus === 'not_started' && signatoryList.length > 0 && editable" type="primary" @click="handleInitiateSigning">
+            <NButton
+              v-if="props.signingStatus === 'not_started' && signatoryList.length > 0 && editable"
+              type="primary"
+              @click="handleInitiateSigning"
+            >
               <template #icon>
                 <NIcon :component="CloudUploadOutline" aria-hidden="true" />
               </template>
               Initiate Signing
             </NButton>
 
-            <NButton v-if="props.signingStatus === 'in_progress' && editable" type="warning" @click="handleCancelSigning">
+            <NButton
+              v-if="props.signingStatus === 'in_progress' && editable"
+              type="warning"
+              @click="handleCancelSigning"
+            >
               <template #icon>
                 <NIcon :component="StopCircleOutline" aria-hidden="true" />
               </template>
@@ -664,12 +737,10 @@ function moveSignatoryDown(index: number) {
                   <template v-if="props.signingStatus === 'in_progress'">
                     {{ signedCount }} of {{ signatoryList.length }} signatories have signed
                   </template>
-                  <template v-else>
-                    {{ signatoryList.length }} signatories configured
-                  </template>
+                  <template v-else>{{ signatoryList.length }} signatories configured</template>
                 </NAlert>
               </div>
-              <div class="action-bar__right" v-if="editable && props.signingStatus === 'not_started'">
+              <div v-if="editable && props.signingStatus === 'not_started'" class="action-bar__right">
                 <NButton type="primary" @click="openAddSignatoryDrawer">
                   <template #icon>
                     <NIcon :component="AddOutline" aria-hidden="true" />
@@ -690,13 +761,12 @@ function moveSignatoryDown(index: number) {
                 <div class="signatory-order">
                   <NBadge :value="signatory.signingOrder" type="info" size="small" />
                   <NSpace v-if="editable && props.signingStatus === 'not_started'" vertical :size="4">
-                    <NButton
-                      size="tiny"
-                      quaternary
-                      :disabled="index === 0"
-                      @click="moveSignatoryUp(index)"
-                    >
-                      <NIcon :component="ArrowForwardOutline" :style="{ transform: 'rotate(-90deg)' }" aria-hidden="true" />
+                    <NButton size="tiny" quaternary :disabled="index === 0" @click="moveSignatoryUp(index)">
+                      <NIcon
+                        :component="ArrowForwardOutline"
+                        :style="{ transform: 'rotate(-90deg)' }"
+                        aria-hidden="true"
+                      />
                     </NButton>
                     <NButton
                       size="tiny"
@@ -704,7 +774,11 @@ function moveSignatoryDown(index: number) {
                       :disabled="index === signatoryList.length - 1"
                       @click="moveSignatoryDown(index)"
                     >
-                      <NIcon :component="ArrowForwardOutline" :style="{ transform: 'rotate(90deg)' }" aria-hidden="true" />
+                      <NIcon
+                        :component="ArrowForwardOutline"
+                        :style="{ transform: 'rotate(90deg)' }"
+                        aria-hidden="true"
+                      />
                     </NButton>
                   </NSpace>
                 </div>
@@ -734,12 +808,7 @@ function moveSignatoryDown(index: number) {
                   </div>
 
                   <div class="signatory-status">
-                    <NTag
-                      :type="STATUS_MAP[signatory.status].type"
-                      size="medium"
-                      round
-                      bordered
-                    >
+                    <NTag :type="STATUS_MAP[signatory.status].type" size="medium" round bordered>
                       <template #icon>
                         <NIcon :component="STATUS_MAP[signatory.status].icon" :size="14" aria-hidden="true" />
                       </template>
@@ -912,46 +981,27 @@ function moveSignatoryDown(index: number) {
           require-mark-placement="right-hanging"
         >
           <NFormItem label="Signatory Name" path="name">
-            <NInput
-              v-model:value="signatoryFormData.name"
-              placeholder="Enter signatory name"
-            />
+            <NInput v-model:value="signatoryFormData.name" placeholder="Enter signatory name" />
           </NFormItem>
 
           <NFormItem label="Email" path="email">
-            <NInput
-              v-model:value="signatoryFormData.email"
-              placeholder="Enter email address"
-            />
+            <NInput v-model:value="signatoryFormData.email" placeholder="Enter email address" />
           </NFormItem>
 
           <NFormItem label="Phone">
-            <NInput
-              v-model:value="signatoryFormData.phone"
-              placeholder="Enter phone number"
-            />
+            <NInput v-model:value="signatoryFormData.phone" placeholder="Enter phone number" />
           </NFormItem>
 
           <NFormItem label="Organization">
-            <NInput
-              v-model:value="signatoryFormData.organization"
-              placeholder="Enter organization name"
-            />
+            <NInput v-model:value="signatoryFormData.organization" placeholder="Enter organization name" />
           </NFormItem>
 
           <NFormItem label="Position">
-            <NInput
-              v-model:value="signatoryFormData.position"
-              placeholder="Enter position"
-            />
+            <NInput v-model:value="signatoryFormData.position" placeholder="Enter position" />
           </NFormItem>
 
           <NFormItem label="Signing Order" path="signingOrder">
-            <NInput
-              v-model:value="signatoryFormData.signingOrder"
-              type="number"
-              placeholder="Enter signing order"
-            />
+            <NInput v-model:value="signatoryFormData.signingOrder" type="number" placeholder="Enter signing order" />
           </NFormItem>
 
           <NDivider />
@@ -1133,7 +1183,13 @@ function moveSignatoryDown(index: number) {
   background: var(--hover-bg-color);
   border-radius: 12px;
   border: 1px solid #f0f0f0;
-  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .signatory-item:hover {

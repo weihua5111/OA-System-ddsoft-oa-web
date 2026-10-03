@@ -5,13 +5,9 @@
  *
  * @description 基于bpmn-js实现流程图展示和下载
  */
-import { ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
-import { NCard, NSpace, NButton, NIcon, useMessage, NSpin } from 'naive-ui';
-
-import {
-  DownloadOutline,
-  ImageOutline
-} from '@vicons/ionicons5';;;
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { NButton, NCard, NIcon, NSpace, NSpin, useMessage } from 'naive-ui';
+import { DownloadOutline, ImageOutline } from '@vicons/ionicons5';
 import { $t } from '@/locales';
 
 interface Props {
@@ -135,11 +131,14 @@ function destroyBpmnViewer() {
   }
 }
 
-watch(() => props.xml, (newXml) => {
-  if (newXml && bpmnModeler) {
-    bpmnViewerImportXML(newXml);
+watch(
+  () => props.xml,
+  newXml => {
+    if (newXml && bpmnModeler) {
+      bpmnViewerImportXML(newXml);
+    }
   }
-});
+);
 
 onMounted(async () => {
   await nextTick();

@@ -4,16 +4,14 @@
  * @description 从tr完整迁移100%功能
  * @author 2026-06-08
  */
-import { ref, reactive } from 'vue';
-import { NModal, NCard, NForm, NFormItem, NButton, NSpace, NInput, NText, useMessage, useDialog } from 'naive-ui';
-
+import { reactive, ref } from 'vue';
+import { NButton, NCard, NForm, NFormItem, NInput, NModal, NSpace, NText, useDialog, useMessage } from 'naive-ui';
+import { fetchAddTempSignUser } from '@/service/api/workflow';
 import { $t } from '@/locales';
 // 2026-06-08 从tr迁移：引入API
-import { fetchAddTempSignUser } from '@/service/api/workflow';
-
-defineOptions({ name: 'TransferSelector' });
 
 const props = defineProps<{ visible: boolean }>();
+
 const emit = defineEmits<{
   'update:visible': [val: boolean];
   'select-user': [];
@@ -21,6 +19,8 @@ const emit = defineEmits<{
   confirm: [data: typeof formData];
   cancel: [];
 }>();
+
+defineOptions({ name: 'TransferSelector' });
 
 const message = useMessage();
 const dialog = useDialog();
@@ -170,7 +170,7 @@ defineExpose({
     :title="$t('workflow.transferSelector.title') || '转交流程'"
     @update:show="handleClose"
   >
-    <NForm labelPlacement="vertical">
+    <NForm label-placement="vertical">
       <!-- 主办人选择 -->
       <NFormItem :label="$t('workflow.transferSelector.sponsor') || '主办人'">
         <div class="user-section">

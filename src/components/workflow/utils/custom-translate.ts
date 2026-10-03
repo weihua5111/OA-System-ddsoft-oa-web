@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 自定义翻译函数
  * bpmn-js/diagram-js 期望 translate 是一个函数，直接作为服务注入
  * 使用 ['value', 函数] 格式
@@ -15,7 +15,7 @@ function doTranslate(template: string, replacements?: Record<string, string>): s
     return translations[template] || template;
   }
   return template.replace(/{([^}]+)}/g, (_, key) => {
-    let str = translations[replacements[key]];
+    const str = translations[replacements[key]];
     if (str !== null && str !== undefined) {
       return str;
     }

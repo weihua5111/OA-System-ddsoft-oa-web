@@ -2,8 +2,8 @@
  * 菜单管理页面测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/system/menu-admin', () => ({
   fetchGetMenuTypeList: vi.fn(),
@@ -18,23 +18,35 @@ vi.mock('@/service/api/system/menu-admin', () => ({
   fetchSaveMenuExtendConfig: vi.fn()
 }));
 
-const routes = [
-  { path: '/menu-admin', name: 'menu-admin', component: { template: '<div>Menu Admin</div>' } }
-];
+const routes = [{ path: '/menu-admin', name: 'menu-admin', component: { template: '<div>Menu Admin</div>' } }];
 
 const mockMenuTypeList = {
   data: [
-    { id: '1', name: '主导航菜单', subNameOne: '主导航', level: 2, sortOrder: 1, choose: '1', createDate: '2024-01-01' },
+    {
+      id: '1',
+      name: '主导航菜单',
+      subNameOne: '主导航',
+      level: 2,
+      sortOrder: 1,
+      choose: '1',
+      createDate: '2024-01-01'
+    },
     { id: '2', name: '底部菜单', subNameOne: 'Footer', level: 1, sortOrder: 2, choose: '0', createDate: '2024-01-02' }
   ]
 };
 
 const mockMenuTree = {
   data: [
-    { id: '1', name: '首页', parentId: null, level: 1, children: [
-      { id: '11', name: '工作台', parentId: '1', level: 2 },
-      { id: '12', name: '仪表盘', parentId: '1', level: 2 }
-    ]},
+    {
+      id: '1',
+      name: '首页',
+      parentId: null,
+      level: 1,
+      children: [
+        { id: '11', name: '工作台', parentId: '1', level: 2 },
+        { id: '12', name: '仪表盘', parentId: '1', level: 2 }
+      ]
+    },
     { id: '2', name: '系统', parentId: null, level: 1, children: [] }
   ]
 };
@@ -262,7 +274,11 @@ describe('菜单管理 - 验证配置测试', () => {
 
 describe('菜单管理 - 排序测试', () => {
   it('应正确计算排序位置', () => {
-    const siblings = [{ id: '1', sortOrder: 1 }, { id: '2', sortOrder: 2 }, { id: '3', sortOrder: 3 }];
+    const siblings = [
+      { id: '1', sortOrder: 1 },
+      { id: '2', sortOrder: 2 },
+      { id: '3', sortOrder: 3 }
+    ];
     const insertAt = 1;
     const newSortOrder = insertAt === 0 ? 1 : siblings[insertAt - 1].sortOrder + 1;
 

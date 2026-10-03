@@ -57,12 +57,7 @@ export function ensureOffscreenBuf(
 }
 
 /** 把离屏缓冲贴到主场景（CSS 像素空间，调用前主 ctx 应已 setTransform(dpr…)） */
-export function blitOffscreen(
-  target: CanvasRenderingContext2D,
-  buf: OffscreenBuf,
-  cssW: number,
-  cssH: number
-): void {
+export function blitOffscreen(target: CanvasRenderingContext2D, buf: OffscreenBuf, cssW: number, cssH: number): void {
   target.setTransform(buf.dpr, 0, 0, buf.dpr, 0, 0);
   target.clearRect(0, 0, cssW, cssH);
   target.drawImage(buf.canvas, 0, 0, cssW, cssH);

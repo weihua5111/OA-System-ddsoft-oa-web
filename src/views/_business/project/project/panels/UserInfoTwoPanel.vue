@@ -2,24 +2,16 @@
 /**
  * 个人信息面板组件 Two
  * j前端参考: HomeTop.vue, HomeTop02.vue
- * 
+ *
  * 功能说明：
  * 1. 横向布局，展示用户信息
  * 2. 支持快捷操作入口图标
  * 3. 显示实时时间
  * 4. 渐变背景样式
  */
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
-import { NCard, NAvatar, NIcon, NButton, NTooltip, useMessage } from 'naive-ui';
-
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { NAvatar, NButton, NCard, NIcon, NTooltip, useMessage } from 'naive-ui';
 import PanelContainer from '../components/PanelContainer.vue';
-
-const message = useMessage();
-
-interface Props {
-  config?: Record<string, any>;
-  panelData?: Record<string, any>;
-}
 
 const props = withDefaults(defineProps<Props>(), {
   config: () => ({}),
@@ -29,6 +21,13 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   (e: 'refresh'): void;
 }>();
+
+const message = useMessage();
+
+interface Props {
+  config?: Record<string, any>;
+  panelData?: Record<string, any>;
+}
 
 // 用户信息类型
 interface UserInfo {
@@ -98,9 +97,9 @@ const quickApps = ref<QuickApp[]>([
 // 更新时间
 function updateTime() {
   const now = new Date();
-  const hh = now.getHours() < 10 ? '0' + now.getHours() : now.getHours();
-  const mm = now.getMinutes() < 10 ? '0' + now.getMinutes() : now.getMinutes();
-  const ss = now.getSeconds() < 10 ? '0' + now.getSeconds() : now.getSeconds();
+  const hh = now.getHours() < 10 ? `0${now.getHours()}` : now.getHours();
+  const mm = now.getMinutes() < 10 ? `0${now.getMinutes()}` : now.getMinutes();
+  const ss = now.getSeconds() < 10 ? `0${now.getSeconds()}` : now.getSeconds();
   currentTime.value = `${hh}:${mm}:${ss}`;
 
   const weeks = ['日', '一', '二', '三', '四', '五', '六'];
@@ -130,7 +129,7 @@ function viewQrCode() {
 
 // 编辑用户信息
 function editUser() {
-  window.open('/personnelManagement/personalFiles?id=' + userInfo.value.id, '_blank');
+  window.open(`/personnelManagement/personalFiles?id=${userInfo.value.id}`, '_blank');
 }
 
 // 跳转到应用
@@ -172,14 +171,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <PanelContainer 
-    :title="'个人信息'" 
-    icon="i-carbon:user" 
-    :loading="loading" 
-    @refresh="handleRefresh"
-  >
+  <PanelContainer title="个人信息" icon="i-carbon:user" :loading="loading" @refresh="handleRefresh">
     <div class="user-info-two-panel">
-      <div 
+      <div
         class="user-card-style2"
         :style="{ background: backgroundStyle }"
         @mouseover="handleMouseOver"
@@ -187,16 +181,13 @@ onBeforeUnmount(() => {
       >
         <!-- 顶部操作区域 -->
         <div class="card-header">
-          <NIcon 
-            :component="QrCodeOutline" 
-            class="header-icon" 
-            @click="viewQrCode" aria-hidden="true"
-          />
-          <NIcon 
-            v-if="showEditIcon" 
-            :component="EditOutline" 
-            class="header-icon edit-icon" 
-            @click="editUser" aria-hidden="true"
+          <NIcon :component="QrCodeOutline" class="header-icon" aria-hidden="true" @click="viewQrCode" />
+          <NIcon
+            v-if="showEditIcon"
+            :component="EditOutline"
+            class="header-icon edit-icon"
+            aria-hidden="true"
+            @click="editUser"
           />
         </div>
 
@@ -204,12 +195,7 @@ onBeforeUnmount(() => {
         <div class="user-content">
           <!-- 头像 -->
           <div class="user-avatar-wrapper">
-            <NAvatar
-              :src="userInfo.photo"
-              :size="81"
-              round
-              @error="handleAvatarError"
-            >
+            <NAvatar :src="userInfo.photo" :size="81" round @error="handleAvatarError">
               {{ userInfo.name?.charAt(0) || 'U' }}
             </NAvatar>
           </div>
@@ -226,7 +212,7 @@ onBeforeUnmount(() => {
             </div>
             <div class="user-info-row" :style="{ color: fontColor }">
               <span>{{ userInfo.officeName || '部门' }}</span>
-              <span v-if="userInfo.positionName"> - {{ userInfo.positionName }}</span>
+              <span v-if="userInfo.positionName">- {{ userInfo.positionName }}</span>
               <span class="user-day">{{ currentDay }}</span>
             </div>
             <div class="user-company" :style="{ color: fontColor }">
@@ -237,13 +223,17 @@ onBeforeUnmount(() => {
 
         <!-- 快捷应用入口 -->
         <div class="quick-apps">
-          <div 
-            v-for="app in quickApps" 
-            :key="app.id" 
+          <div
+            v-for="app in quickApps"
+            :key="app.id"
             class="app-icon"
             :title="app.name"
+            role="button"
+            tabindex="0"
             @click="goToApp(app)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div :class="app.icon" class="app-icon-inner"></div>
           </div>
         </div>
@@ -363,7 +353,13 @@ onBeforeUnmount(() => {
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.2);
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .app-icon:hover {

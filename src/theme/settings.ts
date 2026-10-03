@@ -1,4 +1,4 @@
-﻿/** Default theme settings */
+/** Default theme settings */
 export const themeSettings: App.Theme.ThemeSetting = {
   themeScheme: 'auto',
   grayscale: false,

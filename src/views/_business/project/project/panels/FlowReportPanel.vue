@@ -2,25 +2,41 @@
 /**
  * 流程报表面板组件
  * j前端参考: 旧tr/src/views/project/statistical.vue
- * 
+ *
  * 功能说明：
  * 1. 流程统计数据展示
  * 2. 雷达图/饼图/柱状图展示
  * 3. 时间范围筛选
  * 4. 趋势分析
  */
-import { ref, onMounted, computed } from 'vue';
-import { NCard, NSelect, NDatePicker, NStatistic, NGrid, NGi, NSpin, NEmpty, useMessage, NTag, NProgress, NButton, NIcon, NAvatar, NDivider } from 'naive-ui';
-
+import { computed, onMounted, ref } from 'vue';
+import { nextTick, onUnmounted } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NDatePicker,
+  NDivider,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NProgress,
+  NSelect,
+  NSpin,
+  NStatistic,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import * as echarts from 'echarts';
 import type { ECharts } from 'echarts';
-import { 
-  fetchFlowReportStatistics,
-  fetchFlowReportTrend,
+import {
   fetchFlowReportByCategory,
-  fetchFlowReportByDept
+  fetchFlowReportByDept,
+  fetchFlowReportStatistics,
+  fetchFlowReportTrend
 } from '@/service/api/processStart';
-import type { FlowReportStatistics, FlowReportTrend, FlowCategoryData, FlowDeptData } from '@/types/api/processStart';
+import type { FlowCategoryData, FlowDeptData, FlowReportStatistics, FlowReportTrend } from '@/types/api/processStart';
 
 const message = useMessage();
 
@@ -121,12 +137,12 @@ function buildParams(): Record<string, unknown> {
   const params: Record<string, unknown> = {
     timeRange: selectedTimeRange.value
   };
-  
+
   if (selectedTimeRange.value === 'custom' && customDateRange.value) {
     params.startDate = new Date(customDateRange.value[0]).toISOString().split('T')[0];
     params.endDate = new Date(customDateRange.value[1]).toISOString().split('T')[0];
   }
-  
+
   return params;
 }
 
@@ -135,9 +151,9 @@ function buildParams(): Record<string, unknown> {
  */
 function initRadarChart() {
   if (!radarChartRef.value) return;
-  
+
   radarChart = echarts.init(radarChartRef.value);
-  
+
   const option: echarts.EChartsOption = {
     tooltip: {
       trigger: 'item'
@@ -161,8 +177,13 @@ function initRadarChart() {
         type: 'radar',
         data: [
           {
-            value: [statistics.value.totalCount / 10, statistics.value.processingCount / 10, 
-                    statistics.value.completedCount / 10, 100 - statistics.value.averageDuration / 10, 85],
+            value: [
+              statistics.value.totalCount / 10,
+              statistics.value.processingCount / 10,
+              statistics.value.completedCount / 10,
+              100 - statistics.value.averageDuration / 10,
+              85
+            ],
             name: '我',
             itemStyle: { color: '#0088fe' }
           },
@@ -180,7 +201,7 @@ function initRadarChart() {
       }
     ]
   };
-  
+
   radarChart.setOption(option);
 }
 
@@ -189,13 +210,13 @@ function initRadarChart() {
  */
 function initTrendChart() {
   if (!trendChartRef.value) return;
-  
+
   trendChart = echarts.init(trendChartRef.value);
-  
+
   const dates = trendData.value.map(item => item.date);
   const startCounts = trendData.value.map(item => item.startCount);
   const completeCounts = trendData.value.map(item => item.completeCount);
-  
+
   const option: echarts.EChartsOption = {
     tooltip: {
       trigger: 'axis'
@@ -248,7 +269,7 @@ function initTrendChart() {
       }
     ]
   };
-  
+
   trendChart.setOption(option);
 }
 
@@ -257,9 +278,9 @@ function initTrendChart() {
  */
 function initCategoryChart() {
   if (!categoryChartRef.value) return;
-  
+
   categoryChart = echarts.init(categoryChartRef.value);
-  
+
   const option: echarts.EChartsOption = {
     tooltip: {
       trigger: 'item',
@@ -305,7 +326,7 @@ function initCategoryChart() {
       }
     ]
   };
-  
+
   categoryChart.setOption(option);
 }
 
@@ -314,9 +335,9 @@ function initCategoryChart() {
  */
 function initDeptChart() {
   if (!deptChartRef.value) return;
-  
+
   deptChart = echarts.init(deptChartRef.value);
-  
+
   const option: echarts.EChartsOption = {
     tooltip: {
       trigger: 'axis'
@@ -351,7 +372,7 @@ function initDeptChart() {
       }
     ]
   };
-  
+
   deptChart.setOption(option);
 }
 
@@ -390,9 +411,8 @@ function formatDuration(hours: number): string {
     return `${Math.round(hours * 60)}分钟`;
   } else if (hours < 24) {
     return `${Math.round(hours)}小时`;
-  } else {
-    return `${Math.round(hours / 24)}天`;
   }
+  return `${Math.round(hours / 24)}天`;
 }
 
 // 响应窗口变化
@@ -416,17 +436,11 @@ onUnmounted(() => {
   categoryChart?.dispose();
   deptChart?.dispose();
 });
-
-import { nextTick, onUnmounted } from 'vue';
 </script>
 
 <template>
   <div class="flow-report-panel">
-    <NCard 
-      :bordered="false" 
-      :body-style="{ padding: '0' }" 
-      style="border-radius: 8px;"
-    >
+    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 8px">
       <template #header>
         <div class="panel-header">
           <span class="panel-title">
@@ -560,11 +574,7 @@ import { nextTick, onUnmounted } from 'vue';
               <span>热门流程 TOP 5</span>
             </div>
             <div class="detail-list">
-              <div 
-                v-for="(item, index) in categoryData.slice(0, 5)" 
-                :key="item.categoryId"
-                class="detail-item"
-              >
+              <div v-for="(item, index) in categoryData.slice(0, 5)" :key="item.categoryId" class="detail-item">
                 <div class="detail-rank" :class="`rank-${index + 1}`">
                   {{ index + 1 }}
                 </div>
@@ -588,7 +598,7 @@ import { nextTick, onUnmounted } from 'vue';
                   <span class="progress-text">{{ item.completeRate || 0 }}%</span>
                 </div>
               </div>
-              
+
               <NEmpty v-if="categoryData.length === 0" description="暂无数据" />
             </div>
           </div>
@@ -644,7 +654,13 @@ import { nextTick, onUnmounted } from 'vue';
   border-radius: 8px;
   background: rgb(var(--container-bg-color));
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .stat-card:hover {
@@ -762,7 +778,13 @@ import { nextTick, onUnmounted } from 'vue';
   padding: 12px;
   background: var(--hover-bg-color);
   border-radius: 8px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .detail-item:hover {

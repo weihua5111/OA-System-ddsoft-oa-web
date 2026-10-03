@@ -4,20 +4,20 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/tool', () => ({
   fetchGetGenTableList: vi.fn(),
   fetchGetGenDataNames: vi.fn(),
   fetchBatchDeleteGenTable: vi.fn(),
   fetchGenCode: vi.fn(),
-  fetchSynchGenDbList: vi.fn(),
+  fetchSynchGenDbList: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/tool/gen', name: 'toolGen', component: { template: '<div>Gen</div>' } },
+  { path: '/tool/gen', name: 'toolGen', component: { template: '<div>Gen</div>' } }
 ];
 
 describe('Tool Gen - 页面加载测试', () => {
@@ -32,7 +32,7 @@ describe('Tool Gen - 页面加载测试', () => {
     const { fetchGetGenTableList } = await import('@/service/api/tool');
     (fetchGetGenTableList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [{ tableId: 1, tableName: 'sys_user' }], total: 1 },
+      data: { list: [{ tableId: 1, tableName: 'sys_user' }], total: 1 }
     });
 
     const result = await fetchGetGenTableList({ pageNum: 1, pageSize: 10 });
@@ -44,7 +44,7 @@ describe('Tool Gen - 页面加载测试', () => {
     const { fetchGetGenTableList } = await import('@/service/api/tool');
     (fetchGetGenTableList as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { list: [], total: 0 },
+      data: { list: [], total: 0 }
     });
 
     const result = await fetchGetGenTableList({});
@@ -130,7 +130,7 @@ describe('Tool Gen - 搜索功能测试', () => {
   it('应正确按表名搜索', () => {
     const tables = [
       { tableName: 'sys_user', tableComment: '用户表' },
-      { tableName: 'sys_role', tableComment: '角色表' },
+      { tableName: 'sys_role', tableComment: '角色表' }
     ];
     const filtered = tables.filter(t => t.tableName.includes('sys'));
     expect(filtered).toHaveLength(2);
@@ -139,7 +139,7 @@ describe('Tool Gen - 搜索功能测试', () => {
   it('应正确按表描述搜索', () => {
     const tables = [
       { tableName: 'sys_user', tableComment: '用户表' },
-      { tableName: 'sys_role', tableComment: '角色表' },
+      { tableName: 'sys_role', tableComment: '角色表' }
     ];
     const filtered = tables.filter(t => t.tableComment.includes('用户'));
     expect(filtered).toHaveLength(1);
@@ -166,8 +166,8 @@ describe('Tool Gen - 预览功能测试', () => {
       tableName: 'sys_user',
       columns: [
         { columnName: 'id', dataType: 'bigint' },
-        { columnName: 'username', dataType: 'varchar' },
-      ],
+        { columnName: 'username', dataType: 'varchar' }
+      ]
     };
     expect(previewData.columns).toHaveLength(2);
   });

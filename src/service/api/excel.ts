@@ -21,55 +21,55 @@ export const excelApi = {
   getByUserLogs,
   getByAdminLogs,
   getSeleteExcelTable,
-  getSeleteExcelData,
+  getSeleteExcelData
 };
 
 export default excelApi;
 
-//保存数据选择器
+// 保存数据选择器
 export function saveExcelDataSelector(parameter) {
   return axios({
     url: '/admin/file_manager/ExcelDataSelector/saveDataSelector',
     method: 'post',
-    data: parameter,
+    data: parameter
   });
 }
 
-//获取所有数据选择器
+// 获取所有数据选择器
 export function getExcelDataSelectorList(parameter) {
   return axios({
     url: '/admin/file_manager/ExcelDataSelector/getDataSelectorList',
     method: 'get',
-    params: parameter,
+    params: parameter
   });
 }
 
-//删除数据选择器
+// 删除数据选择器
 export function delExcelDataSelector(parameter) {
   return axios({
     url: '/admin/file_manager/ExcelDataSelector/delDataSelector',
     method: 'get',
-    params: parameter,
+    params: parameter
   });
 }
 
-//获取数据选择器对应的 excel 数据
+// 获取数据选择器对应的 excel 数据
 export function getExcelDataBySelector(parameter) {
   return axios({
     timeout: 500000,
     url: '/admin/file_manager/ExcelDataSelector/getExcelData',
     method: 'post',
-    data: parameter,
+    data: parameter
   });
 }
 
-//获取子表单表格相关数据
+// 获取子表单表格相关数据
 export function getSubTableExcelData(parameter) {
   return axios({
     timeout: 500000,
     url: '/admin/fileContentReading/getSubTableExcelData',
     method: 'post',
-    data: parameter,
+    data: parameter
   });
 }
 
@@ -79,7 +79,7 @@ export function exportData(data) {
     url: '/admin/file_manager/ExcelDataSelector/excelExport',
     method: 'post',
     responseType: 'blob',
-    data,
+    data
   });
 }
 
@@ -89,7 +89,7 @@ export function exportFlowData(data) {
     timeout: 500000,
     url: '/admin/workFlowInst/exportFlowData',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -99,7 +99,7 @@ export function exportFlowByData(data) {
     timeout: 500000,
     url: '/admin/workFlowInst/exportFlowDataBy',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -108,7 +108,7 @@ export function getFileByFileName(data) {
     url: '/admin/workFlowInst/getFileByFileName',
     method: 'post',
     responseType: 'blob',
-    params: data,
+    params: data
   });
 }
 
@@ -117,7 +117,7 @@ export function addFileDataSelector(parameter) {
   return axios({
     url: '/admin/file_manager/haoFileDataSelectorSettings/add',
     method: 'post',
-    data: parameter,
+    data: parameter
   });
 }
 
@@ -126,7 +126,7 @@ export function getFileDataByOrderId(parameter) {
   return axios({
     url: '/admin/file_manager/haoFileDataSelectorSettings/getByOrderId',
     method: 'get',
-    params: parameter,
+    params: parameter
   });
 }
 
@@ -135,7 +135,7 @@ export function addFileDataSelectorLogs(parameter) {
   return axios({
     url: '/admin/file_manager/haoFileDataSelectorLogs/add',
     method: 'post',
-    data: parameter,
+    data: parameter
   });
 }
 
@@ -144,7 +144,7 @@ export function getByUserLogs(parameter) {
   return axios({
     url: '/admin/file_manager/haoFileDataSelectorLogs/getByUser',
     method: 'get',
-    params: parameter,
+    params: parameter
   });
 }
 
@@ -153,7 +153,7 @@ export function getByAdminLogs(parameter) {
   return axios({
     url: '/admin/file_manager/haoFileDataSelectorLogs/getByAdmin',
     method: 'get',
-    params: parameter,
+    params: parameter
   });
 }
 
@@ -163,7 +163,7 @@ export function getSeleteExcelTable(parameter) {
     timeout: 500000,
     url: '/admin/file_manager/ExcelDataSelector/getSeleteExcelTable',
     method: 'post',
-    data: parameter,
+    data: parameter
   });
 }
 
@@ -173,6 +173,6 @@ export function getSeleteExcelData(parameter) {
     timeout: 500000,
     url: '/admin/file_manager/ExcelDataSelector/getSeleteExcelData',
     method: 'post',
-    data: parameter,
+    data: parameter
   });
 }

@@ -1,8 +1,21 @@
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, h } from 'vue';
+import { computed, h, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NCard, NTabs, NTabPane, NGrid, NGi, NButton, NAvatar, NBadge, NImage, NImageGroup, NEmpty, NSpin, useMessage } from 'naive-ui';
-
+import {
+  NAvatar,
+  NBadge,
+  NButton,
+  NCard,
+  NEmpty,
+  NGi,
+  NGrid,
+  NImage,
+  NImageGroup,
+  NSpin,
+  NTabPane,
+  NTabs,
+  useMessage
+} from 'naive-ui';
 
 defineOptions({
   name: 'SpecialDetail'
@@ -153,10 +166,12 @@ async function fetchAppDetails(appId: string) {
 
       // 获取待办数量
       if (themeApp.value.busFlowId) {
-        await fetchAppCount([{
-          procId: themeApp.value.busFlowId,
-          stepId: themeApp.value.busFlowStepId
-        }]);
+        await fetchAppCount([
+          {
+            procId: themeApp.value.busFlowId,
+            stepId: themeApp.value.busFlowStepId
+          }
+        ]);
       }
     }
   } catch (error) {
@@ -212,9 +227,7 @@ async function fetchRecommendSpecials() {
     if (data.code === 0) {
       const selectedIds = JSON.parse(specialData.value.applicationId || '[]');
 
-      recommendList.value = data.data.filter((item: any) =>
-        selectedIds.includes(item.id)
-      );
+      recommendList.value = data.data.filter((item: any) => selectedIds.includes(item.id));
     }
   } catch (error) {
     console.error('加载推荐专题失败:', error);
@@ -314,9 +327,7 @@ onMounted(() => {
                         fallback-src="https://placeholder.com/100"
                       />
                     </NBadge>
-                    <NButton type="primary" class="open-btn" @click="openApp(themeApp)">
-                      打开
-                    </NButton>
+                    <NButton type="primary" class="open-btn" @click="openApp(themeApp)">打开</NButton>
                   </div>
                   <div class="theme-info">
                     <h3 class="app-name">{{ themeApp.appName }}</h3>
@@ -371,15 +382,14 @@ onMounted(() => {
               v-for="app in item.appList"
               :key="app.id"
               class="app-card"
+              role="button"
+              tabindex="0"
               @click="openAppDetail(app.id)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <NBadge :value="app.num" :max="99">
-                <NAvatar
-                  :size="54"
-                  :src="app.webIcon"
-                  shape="square"
-                  fallback-src="https://placeholder.com/54"
-                />
+                <NAvatar :size="54" :src="app.webIcon" shape="square" fallback-src="https://placeholder.com/54" />
               </NBadge>
               <div class="app-info">
                 <div class="app-name omit">{{ app.appName }}</div>
@@ -426,18 +436,9 @@ onMounted(() => {
             <template v-else>
               <!-- 轮播展示 -->
               <div class="recommend-carousel">
-                <div
-                  v-for="(page, pageIndex) in recommendPages"
-                  :key="pageIndex"
-                  class="carousel-page"
-                >
+                <div v-for="(page, pageIndex) in recommendPages" :key="pageIndex" class="carousel-page">
                   <NGrid :cols="5" :x-gap="28" :y-gap="16">
-                    <NGi
-                      v-for="item in page"
-                      :key="item.id"
-                      class="recommend-item"
-                      @click="handleRecommendClick(item)"
-                    >
+                    <NGi v-for="item in page" :key="item.id" class="recommend-item" @click="handleRecommendClick(item)">
                       <img :src="item.coverImage" class="recommend-cover" alt="" />
                       <div class="recommend-content">{{ item.title }}</div>
                       <div class="recommend-meta">
@@ -617,7 +618,13 @@ onMounted(() => {
   padding: 14px;
   border: 1px solid #f6f6f6;
   border-radius: 8px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .recommend-item:hover {

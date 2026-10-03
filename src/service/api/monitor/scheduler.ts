@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 定时任务模块 - API 接口
  */
 import { request } from '@/service/request';
@@ -7,13 +7,13 @@ import { request } from '@/service/request';
 // 任务类型定义
 // ============================================================
 
-/** 任务状态*/
+/** 任务状态 */
 export type TaskStatus = 'NORMAL' | 'PAUSED' | 'RUNNING' | 'FAILED' | 'STOPPED';
 
 /** 任务类型 */
 export type TaskType = 'HTTP' | 'SCRIPT' | 'JAVA_CLASS';
 
-/** 任务执行状态*/
+/** 任务执行状态 */
 export type ExecStatus = 'SUCCESS' | 'FAIL' | 'RUNNING' | 'TIMEOUT';
 
 /** 任务基本信息 */
@@ -26,9 +26,9 @@ export interface SchedulerTask {
   description?: string;
   /** 任务类型 */
   taskType?: TaskType;
-  /** 任务状态*/
+  /** 任务状态 */
   status?: TaskStatus;
-  /** Cron表达式*/
+  /** Cron表达式 */
   cronExpression?: string;
   /** 任务参数（JSON字符串） */
   taskParams?: string;
@@ -36,11 +36,11 @@ export interface SchedulerTask {
   execTarget?: string;
   /** HTTP方法 */
   httpMethod?: 'GET' | 'POST' | 'PUT' | 'DELETE';
-  /** 超时时间（毫秒）*/
+  /** 超时时间（毫秒） */
   timeout?: number;
   /** 重试次数 */
   retryCount?: number;
-  /** 重试间隔（秒）*/
+  /** 重试间隔（秒） */
   retryInterval?: number;
   /** 是否异步执行 */
   asyncExec?: boolean;
@@ -50,17 +50,17 @@ export interface SchedulerTask {
   lastExecTime?: string;
   /** 下次执行时间 */
   nextExecTime?: string;
-  /** 总执行次数*/
+  /** 总执行次数 */
   totalExecCount?: number;
   /** 成功次数 */
   successCount?: number;
   /** 失败次数 */
   failCount?: number;
-  /** 创建人*/
+  /** 创建人 */
   createBy?: string;
   /** 创建时间 */
   createTime?: string;
-  /** 更新人*/
+  /** 更新人 */
   updateBy?: string;
   /** 更新时间 */
   updateTime?: string;
@@ -74,13 +74,13 @@ export interface SchedulerTaskQuery {
   pageNum?: number;
   /** 每页条数 */
   pageSize?: number;
-  /** 任务名称（模糊搜索）*/
+  /** 任务名称（模糊搜索） */
   taskName?: string;
   /** 任务类型 */
   taskType?: TaskType;
-  /** 任务状态*/
+  /** 任务状态 */
   status?: TaskStatus;
-  /** 开始日期*/
+  /** 开始日期 */
   startDate?: string;
   /** 结束日期 */
   endDate?: string;
@@ -102,11 +102,11 @@ export interface TaskExecLog {
   taskId?: string;
   /** 任务名称 */
   taskName?: string;
-  /** 执行状态*/
+  /** 执行状态 */
   execStatus?: ExecStatus;
   /** 执行时间 */
   execTime?: string;
-  /** 执行耗时（毫秒）*/
+  /** 执行耗时（毫秒） */
   execDuration?: number;
   /** 执行结果 */
   execResult?: string;
@@ -130,9 +130,9 @@ export interface TaskExecLogQuery {
   pageSize?: number;
   /** 任务ID */
   taskId?: string;
-  /** 执行状态*/
+  /** 执行状态 */
   execStatus?: ExecStatus;
-  /** 开始日期*/
+  /** 开始日期 */
   startDate?: string;
   /** 结束日期 */
   endDate?: string;
@@ -152,7 +152,7 @@ export interface TaskStatistics {
   totalTasks?: number;
   /** 运行中任务数 */
   runningTasks?: number;
-  /** 暂停任务数*/
+  /** 暂停任务数 */
   pausedTasks?: number;
   /** 今日执行次数 */
   todayExecCount?: number;
@@ -160,7 +160,7 @@ export interface TaskStatistics {
   todaySuccessCount?: number;
   /** 今日失败次数 */
   todayFailCount?: number;
-  /** 执行成功率*/
+  /** 执行成功率 */
   successRate?: number;
 }
 
@@ -418,7 +418,7 @@ export function getCronDescription(cronExpression: string): string {
 
   const [second, minute, hour, dayOfMonth, month, dayOfWeek] = parts;
 
-  let desc = '';
+  const desc = '';
 
   if (minute === '*' && hour === '*' && dayOfMonth === '*' && month === '*' && dayOfWeek === '*') {
     return '每分钟执行';
@@ -435,7 +435,7 @@ export function getCronDescription(cronExpression: string): string {
 
   const dayNames = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
   if (dayOfWeek !== '*' && dayOfMonth === '*') {
-    const dayName = dayNames[parseInt(dayOfWeek)] || `周${dayOfWeek}`;
+    const dayName = dayNames[Number.parseInt(dayOfWeek)] || `周${dayOfWeek}`;
     if (hour !== '*' && minute !== '*') {
       return `每周${dayName} ${hour.padStart(2, '0')}:${minute.padStart(2, '0')} 执行`;
     }

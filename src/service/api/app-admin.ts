@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 应用管理 API
  * @author chenweihua
  */

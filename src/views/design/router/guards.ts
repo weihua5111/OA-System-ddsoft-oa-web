@@ -1,9 +1,9 @@
-﻿/**
+/**
  * 20260106-阚宇桐-路由守卫
  * 20260321-Claude-重构：只负责判断和放行，登录弹框由 App.vue 在 onMounted 中统一处理
  */
 
-import { useAuthStore } from '@/views/design/store/modules/auth'
+import { useAuthStore } from '@/views/design/store/modules/auth';
 
 /**
  * 20260321-Claude-注册路由守卫
@@ -11,45 +11,45 @@ import { useAuthStore } from '@/views/design/store/modules/auth'
  */
 export function setupRouterGuards(router: any) {
   router.beforeEach(async (to: any, _from: any, next: any) => {
-    const authStore = useAuthStore()
+    const authStore = useAuthStore();
 
     // 第一优先：检查本地缓存（同步，1ms）
     // 缓存有效期1小时，视为有效登录状态，直接放行，不等待任何异步操作
-    const cached = authStore.getCachedAuth()
+    const cached = authStore.getCachedAuth();
     if (cached) {
-      authStore.isLoggedIn = true
-      authStore.ssoVerified = true
-      authStore.userInfo = cached.userInfo
-      authStore.loginMethod = cached.loginMethod || null
+      authStore.isLoggedIn = true;
+      authStore.ssoVerified = true;
+      authStore.userInfo = cached.userInfo;
+      authStore.loginMethod = cached.loginMethod || null;
 
-      const { useUserStore } = await import('@/views/design/store')
-      const userStore = useUserStore()
+      const { useUserStore } = await import('@/views/design/store');
+      const userStore = useUserStore();
       if (!userStore.loginStatus) {
-        userStore.loginStatus = true
-        userStore.token = cached.userInfo?.token || cached.userInfo?.userId || ''
+        userStore.loginStatus = true;
+        userStore.token = cached.userInfo?.token || cached.userInfo?.userId || '';
       }
 
       // 后端静默刷新验证，不阻塞路由
-      authStore.verifySso()
+      authStore.verifySso();
 
-      next()
-      return
+      next();
+      return;
     }
 
     // 第二优先：store 内存状态（页面内导航时）
     if (authStore.ssoVerified) {
       if (authStore.isLoggedIn) {
-        next()
-        return
+        next();
+        return;
       }
       // 未登录，App.vue 会处理弹框，守卫直接放行
-      next()
-      return
+      next();
+      return;
     }
 
     // 第三优先：无缓存首次进入 → 直接放行
     // App.vue onMounted 会并触发 SSO+自动登录，任意一个成功即为登录
     // 如果都失败，App.vue 显示登录弹框
-    next()
-  })
+    next();
+  });
 }

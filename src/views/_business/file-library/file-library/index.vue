@@ -1,22 +1,40 @@
 <script setup lang="tsx">
-import { computed, shallowRef, ref } from 'vue';
-import { NButton, NCard, NCol, NDataTable, NDescriptions, NDescriptionsItem, NEmpty, NGrid, NGi, NImage, NInput, NInputGroup, NModal, NSpace, NSpin, NTabs, NTabPane, NTag, NText, NImageGroup, NPopconfirm, NIcon, NTooltip } from 'naive-ui';
-import type { DataTableColumns, NUploadFile } from 'naive-ui';
-
-
-import { useBoolean, useLoading } from '@sa/hooks';
+import { computed, ref, shallowRef } from 'vue';
 import { useDebounceFn } from '@vueuse/core';
 import {
-  fetchGetFileLibraryList,
-  fetchDeleteFileLibrary,
-  fetchGetFileLibraryDetail
-} from '@/service/api/file-library';
+  NButton,
+  NCard,
+  NCol,
+  NDataTable,
+  NDescriptions,
+  NDescriptionsItem,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NImageGroup,
+  NInput,
+  NInputGroup,
+  NModal,
+  NPopconfirm,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  NText,
+  NTooltip
+} from 'naive-ui';
+import type { DataTableColumns, NUploadFile } from 'naive-ui';
+import { useBoolean, useLoading } from '@sa/hooks';
+import { fetchDeleteFileLibrary, fetchGetFileLibraryDetail, fetchGetFileLibraryList } from '@/service/api/file-library';
+import type { FileLibraryItem } from '@/service/api/file-library';
 import { useAuth } from '@/hooks/business/auth';
 import { useRouterPush } from '@/hooks/common/router';
 import { $t } from '@/locales';
 import ButtonIcon from '@/components/custom/button-icon.vue';
 import AddLibraryModal from './modules/add-library-modal.vue';
-import type { FileLibraryItem } from '@/service/api/file-library';
 
 defineOptions({
   name: 'FileLibrary'
@@ -256,7 +274,7 @@ fetchLibraryList();
                 @update:value="handleSearchChange"
               >
                 <template #prefix>
-                  <n-icon aria-hidden="true"><i class="i-material-symbols:search" /></n-icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols:search" /></NIcon>
                 </template>
               </NInput>
             </NInputGroup>
@@ -265,13 +283,13 @@ fetchLibraryList();
             <NSpace>
               <NButton type="primary" @click="fetchLibraryList">
                 <template #icon>
-                  <n-icon aria-hidden="true"><i class="i-material-symbols:search" /></n-icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols:search" /></NIcon>
                 </template>
                 查询
               </NButton>
               <NButton @click="handleReset">
                 <template #icon>
-                  <n-icon aria-hidden="true"><i class="i-material-symbols:refresh" /></n-icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols:refresh" /></NIcon>
                 </template>
                 重置
               </NButton>
@@ -285,25 +303,15 @@ fetchLibraryList();
     <NCard title="文件库列表" :bordered="false" size="small" class="flex-1-hidden">
       <template #header-extra>
         <NSpace>
-          <NButton
-            v-if="hasAuth('system:oss:upload')"
-            type="primary"
-            size="small"
-            @click="handleAdd"
-          >
+          <NButton v-if="hasAuth('system:oss:upload')" type="primary" size="small" @click="handleAdd">
             <template #icon>
-              <n-icon aria-hidden="true"><i class="i-material-symbols-add" /></n-icon>
+              <NIcon aria-hidden="true"><i class="i-material-symbols-add" /></NIcon>
             </template>
             新增文件库
           </NButton>
-          <NButton
-            v-if="hasAuth('system:oss:upload')"
-            type="warning"
-            size="small"
-            @click="handleIntegrityCheck"
-          >
+          <NButton v-if="hasAuth('system:oss:upload')" type="warning" size="small" @click="handleIntegrityCheck">
             <template #icon>
-              <n-icon aria-hidden="true"><i class="i-material-symbols:verified-outline" /></n-icon>
+              <NIcon aria-hidden="true"><i class="i-material-symbols:verified-outline" /></NIcon>
             </template>
             完整性校验
           </NButton>
@@ -314,7 +322,7 @@ fetchLibraryList();
             @click="handleBatchDelete"
           >
             <template #icon>
-              <n-icon aria-hidden="true"><i class="i-material-symbols:delete-outline" /></n-icon>
+              <NIcon aria-hidden="true"><i class="i-material-symbols:delete-outline" /></NIcon>
             </template>
             批量删除
           </NButton>
@@ -335,11 +343,7 @@ fetchLibraryList();
     </NCard>
 
     <!-- 添加/编辑文件库弹窗 -->
-    <AddLibraryModal
-      v-model:visible="drawerVisible"
-      :library-id="currentLibraryId"
-      @submitted="fetchLibraryList"
-    />
+    <AddLibraryModal v-model:visible="drawerVisible" :library-id="currentLibraryId" @submitted="fetchLibraryList" />
   </div>
 </template>
 
@@ -347,7 +351,13 @@ fetchLibraryList();
 .library-card {
   border-radius: 12px;
   overflow: hidden;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   cursor: pointer;
 
   &:hover {

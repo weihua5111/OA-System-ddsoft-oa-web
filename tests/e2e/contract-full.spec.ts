@@ -2,9 +2,10 @@
  * 合同管理 E2E 测试
  * @description 测试合同仪表盘、合同列表、合同计划全链路 E2E 测试
  */
-import { test, expect, Page } from '@playwright/test';
-import { ensureLoggedIn, TEST_USERS } from './utils/test-helpers';
-import { waitForLoadingSpinner, waitForModalOpen, waitForModalClose } from './utils/wait-helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
+import { waitForLoadingSpinner, waitForModalClose, waitForModalOpen } from './utils/wait-helpers';
 
 /** 合同管理页面对象 */
 class ContractPage {
@@ -21,7 +22,11 @@ class ContractPage {
   }
 
   async clickStatCard(cardName: string) {
-    const card = this.page.locator(`[class*="stat-card"]:has-text("${cardName}"), [class*="card"]:has-text("${cardName}"), [class*="indicator"]:has-text("${cardName}")`).first();
+    const card = this.page
+      .locator(
+        `[class*="stat-card"]:has-text("${cardName}"), [class*="card"]:has-text("${cardName}"), [class*="indicator"]:has-text("${cardName}")`
+      )
+      .first();
     if (await card.isVisible({ timeout: 3000 }).catch(() => false)) {
       await card.click();
       await waitForLoadingSpinner(this.page);
@@ -29,7 +34,9 @@ class ContractPage {
   }
 
   async clickAddContract() {
-    const addBtn = this.page.locator('button:has-text("新增合同"), button:has-text("新建合同"), button:has-text("添加合同"), .add-btn').first();
+    const addBtn = this.page
+      .locator('button:has-text("新增合同"), button:has-text("新建合同"), button:has-text("添加合同"), .add-btn')
+      .first();
     if (await addBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
       await addBtn.click();
       await waitForModalOpen(this.page);
@@ -37,7 +44,9 @@ class ContractPage {
   }
 
   async searchContract(keyword: string) {
-    const searchInput = this.page.locator('input[placeholder*="合同"], input[placeholder*="名称"], .n-input input').first();
+    const searchInput = this.page
+      .locator('input[placeholder*="合同"], input[placeholder*="名称"], .n-input input')
+      .first();
     if (await searchInput.isVisible({ timeout: 3000 }).catch(() => false)) {
       await searchInput.fill(keyword);
       const searchBtn = this.page.locator('button:has-text("搜索"), button:has-text("查询")').first();

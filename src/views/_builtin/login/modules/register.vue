@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
 import type { SelectOption } from 'naive-ui';
-
 import { useLoading } from '@sa/hooks';
 import { fetchCaptchaCode, fetchRegister, fetchTenantList } from '@/service/api';
 import { useRouterPush } from '@/hooks/common/router';
@@ -116,10 +115,19 @@ handleFetchCaptchaCode();
       @keyup.enter="() => !registerLoading && handleSubmit()"
     >
       <NFormItem v-if="tenantEnabled" path="tenantId">
-        <NSelect v-model:value="model.tenantId" :options="tenantOption" :enabled="tenantEnabled" autocomplete="organization" />
+        <NSelect
+          v-model:value="model.tenantId"
+          :options="tenantOption"
+          :enabled="tenantEnabled"
+          autocomplete="organization"
+        />
       </NFormItem>
       <NFormItem path="username">
-        <NInput v-model:value="model.username" :placeholder="$t('page.login.common.userNamePlaceholder')" autocomplete="username" />
+        <NInput
+          v-model:value="model.username"
+          :placeholder="$t('page.login.common.userNamePlaceholder')"
+          autocomplete="username"
+        />
       </NFormItem>
       <NFormItem path="password">
         <NInput
@@ -141,7 +149,11 @@ handleFetchCaptchaCode();
       </NFormItem>
       <NFormItem v-if="captchaEnabled" path="code">
         <div class="w-full flex-y-center gap-16px">
-          <NInput v-model:value="model.code" :placeholder="$t('page.login.common.codePlaceholder')" autocomplete="off" />
+          <NInput
+            v-model:value="model.code"
+            :placeholder="$t('page.login.common.codePlaceholder')"
+            autocomplete="off"
+          />
           <NSpin :show="codeLoading" :size="28" class="h-52px">
             <NButton :focusable="false" class="login-code h-52px w-136px" @click="handleFetchCaptchaCode">
               <img v-if="codeUrl" :src="codeUrl" alt="" />

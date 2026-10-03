@@ -1,7 +1,6 @@
-﻿<script setup lang="tsx">
+<script setup lang="tsx">
 import { ref } from 'vue';
 import { NDivider } from 'naive-ui';
-
 import { fetchBatchDeleteClient, fetchGetClientList, fetchUpdateClientStatus } from '@/service/api/system/client';
 import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
@@ -212,7 +211,7 @@ async function handleExport() {
   download('/system/client/export', searchParams.value, `客户端_${new Date().getTime()}.xlsx`);
 }
 
-/** 处理状态切换*/
+/** 处理状态切换 */
 async function handleStatusChange(
   row: Api.System.Client,
   value: Api.Common.EnableStatus,

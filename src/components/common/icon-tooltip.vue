@@ -1,6 +1,12 @@
 <script lang="ts" setup>
 import type { PopoverPlacement } from 'naive-ui';
 
+withDefaults(defineProps<Props>(), {
+  icon: 'mdi-help-circle',
+  localIcon: '',
+  desc: '',
+  placement: 'top'
+});
 
 defineOptions({ name: 'IconTooltip' });
 
@@ -10,13 +16,6 @@ interface Props {
   desc?: string;
   placement?: PopoverPlacement;
 }
-
-withDefaults(defineProps<Props>(), {
-  icon: 'mdi-help-circle',
-  localIcon: '',
-  desc: '',
-  placement: 'top'
-});
 </script>
 
 <template>

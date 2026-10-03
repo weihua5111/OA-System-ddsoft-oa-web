@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 线程分析主页 - Thread Analysis
  *
@@ -14,23 +14,32 @@
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + ECharts
  */
 import { defineOptions } from 'vue';
-import { ref, computed, onMounted, onUnmounted, h } from 'vue';
-import dayjs from 'dayjs';
-import { NCard, NGrid, NGi, NStatistic, NTag, NButton, NSpace, NSpin, NAlert, NTabs, NTabPane, useMessage } from 'naive-ui';
-
+import { computed, h, onMounted, onUnmounted, ref } from 'vue';
 import {
-  RefreshOutline,
-  DownloadOutline,
-  ServerOutline
-} from '@vicons/ionicons5';;;
+  NAlert,
+  NButton,
+  NCard,
+  NGi,
+  NGrid,
+  NSpace,
+  NSpin,
+  NStatistic,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import dayjs from 'dayjs';
+import { DownloadOutline, RefreshOutline, ServerOutline } from '@vicons/ionicons5';
 import type { ProjectType } from '@/service/api/monitor';
 import {
-  fetchThreadOverview,
+  type DeadLockResult,
+  type ThreadOverview,
   fetchDeadLockDetection,
   fetchThreadDump,
-  type ThreadOverview,
-  type DeadLockResult
+  fetchThreadOverview
 } from '@/service/api/monitor/thread';
+import { threadStateMap } from '@/service/api/monitor/thread';
 import ThreadList from './components/ThreadList.vue';
 import DeadLockDetector from './components/DeadLockDetector.vue';
 import ThreadDump from './components/ThreadDump.vue';
@@ -215,6 +224,27 @@ const formatPercent = (value?: number) => {
 };
 </script>
 
+<script lang="ts">
+function getStateLabel(state: string): string {
+  return threadStateMap[state as keyof typeof threadStateMap]?.label || state;
+}
+
+function getStateColor(state: string): string {
+  return threadStateMap[state as keyof typeof threadStateMap]?.color || '#909399';
+}
+
+function getStateTagType(state: string): 'success' | 'warning' | 'error' | 'info' | 'default' {
+  const typeMap: Record<string, 'success' | 'warning' | 'error' | 'info' | 'default'> = {
+    RUNNABLE: 'success',
+    WAITING: 'warning',
+    TIMED_WAITING: 'default',
+    BLOCKED: 'error',
+    NEW: 'info'
+  };
+  return typeMap[state] || 'default';
+}
+</script>
+
 <template>
   <div class="thread-analysis">
     <!-- 页面头部 -->
@@ -269,11 +299,7 @@ const formatPercent = (value?: number) => {
 
       <NSpin :show="loading">
         <!-- 死锁状态提示 -->
-        <NAlert
-          :type="deadLockResult.hasDeadLock ? 'error' : 'success'"
-          class="mb-4"
-          closable
-        >
+        <NAlert :type="deadLockResult.hasDeadLock ? 'error' : 'success'" class="mb-4" closable>
           <template #header>
             <div class="flex items-center gap-2">
               <NIcon size="18" aria-hidden="true">
@@ -281,11 +307,7 @@ const formatPercent = (value?: number) => {
                 <AlertCircleOutline v-else />
               </NIcon>
               <span>{{ healthStatusText }}</span>
-              <NTag
-                v-if="deadLockResult.hasDeadLock"
-                type="error"
-                size="small"
-              >
+              <NTag v-if="deadLockResult.hasDeadLock" type="error" size="small">
                 死锁线程数: {{ deadLockResult.deadLockThreads.length }}
               </NTag>
             </div>
@@ -293,9 +315,7 @@ const formatPercent = (value?: number) => {
           <span v-if="deadLockResult.hasDeadLock">
             检测到 {{ deadLockResult.deadLockThreads.length }} 个线程存在死锁，请及时处理！
           </span>
-          <span v-else>
-            当前JVM线程运行正常，未检测到死锁。
-          </span>
+          <span v-else>当前JVM线程运行正常，未检测到死锁。</span>
         </NAlert>
 
         <!-- 线程概览卡片 -->
@@ -352,21 +372,16 @@ const formatPercent = (value?: number) => {
             <NCard size="small" hoverable>
               <div class="flex items-center justify-between">
                 <div>
-                  <div class="text-gray-500 text-sm">死锁检测</div>
+                  <div class="text-sm text-gray-500">死锁检测</div>
                   <div
                     class="text-lg font-medium"
                     :style="{ color: deadLockResult.hasDeadLock ? '#f5222d' : '#52c41a' }"
                   >
                     {{ deadLockResult.hasDeadLock ? '存在' : '无' }}
-                    <span class="text-xs text-gray-500">
-                      ({{ deadLockResult.deadLockThreads.length }}个
-                    </span>
+                    <span class="text-xs text-gray-500">({{ deadLockResult.deadLockThreads.length }}个</span>
                   </div>
                 </div>
-                <NIcon
-                  :color="deadLockResult.hasDeadLock ? '#f5222d' : '#52c41a'"
-                  size="24"
-                 aria-hidden="true">
+                <NIcon :color="deadLockResult.hasDeadLock ? '#f5222d' : '#52c41a'" size="24" aria-hidden="true">
                   <AlertCircleOutline v-if="deadLockResult.hasDeadLock" />
                   <CheckmarkCircleOutline v-else />
                 </NIcon>
@@ -386,16 +401,12 @@ const formatPercent = (value?: number) => {
                 size="small"
               >
                 {{ getStateLabel(stat.state) }}: {{ stat.count }}
-                <span class="text-xs ml-1">({{ formatPercent(stat.percent) }}%)</span>
+                <span class="ml-1 text-xs">({{ formatPercent(stat.percent) }}%)</span>
               </NTag>
             </NSpace>
           </template>
           <div class="state-distribution">
-            <div
-              v-for="stat in threadOverview.stateStats"
-              :key="stat.state"
-              class="state-bar-item"
-            >
+            <div v-for="stat in threadOverview.stateStats" :key="stat.state" class="state-bar-item">
               <div class="state-label">
                 <NTag :type="getStateTagType(stat.state)" size="small">
                   {{ getStateLabel(stat.state) }}
@@ -433,29 +444,6 @@ const formatPercent = (value?: number) => {
     </NCard>
   </div>
 </template>
-
-<script lang="ts">
-import { threadStateMap } from '@/service/api/monitor/thread';
-
-function getStateLabel(state: string): string {
-  return threadStateMap[state as keyof typeof threadStateMap]?.label || state;
-}
-
-function getStateColor(state: string): string {
-  return threadStateMap[state as keyof typeof threadStateMap]?.color || '#909399';
-}
-
-function getStateTagType(state: string): 'success' | 'warning' | 'error' | 'info' | 'default' {
-  const typeMap: Record<string, 'success' | 'warning' | 'error' | 'info' | 'default'> = {
-    RUNNABLE: 'success',
-    WAITING: 'warning',
-    TIMED_WAITING: 'default',
-    BLOCKED: 'error',
-    NEW: 'info'
-  };
-  return typeMap[state] || 'default';
-}
-</script>
 
 <style scoped>
 .thread-analysis {

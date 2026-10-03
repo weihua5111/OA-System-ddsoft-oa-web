@@ -2,8 +2,8 @@
  * 租户管理测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockResponse, createPaginatedResponse } from './mocks';
 
 vi.mock('@/service/api/system/tenant', () => ({
@@ -11,19 +11,49 @@ vi.mock('@/service/api/system/tenant', () => ({
   fetchBatchDeleteTenant: vi.fn(),
   fetchSyncTenantDict: vi.fn(),
   fetchSyncTenantConfig: vi.fn(),
-  fetchSyncTenantPackage: vi.fn(),
+  fetchSyncTenantPackage: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/system/tenant', name: 'system_tenant', component: { template: '<div>Tenant</div>' } },
+  { path: '/system/tenant', name: 'system_tenant', component: { template: '<div>Tenant</div>' } }
 ];
 
-const mockTenantList = createPaginatedResponse([
-  { id: 1, tenantId: '000001', contactUserName: '张三', contactPhone: '13800138000', companyName: '示例公司A', expireTime: '2025-12-31', status: '0', packageId: 1 },
-  { id: 2, tenantId: '000002', contactUserName: '李四', contactPhone: '13800138001', companyName: '示例公司B', expireTime: '2025-06-30', status: '0', packageId: 2 },
-  { id: 3, tenantId: '000003', contactUserName: '王五', contactPhone: '13800138002', companyName: '示例公司C', expireTime: '2024-12-31', status: '1', packageId: 1 },
-], 3);
+const mockTenantList = createPaginatedResponse(
+  [
+    {
+      id: 1,
+      tenantId: '000001',
+      contactUserName: '张三',
+      contactPhone: '13800138000',
+      companyName: '示例公司A',
+      expireTime: '2025-12-31',
+      status: '0',
+      packageId: 1
+    },
+    {
+      id: 2,
+      tenantId: '000002',
+      contactUserName: '李四',
+      contactPhone: '13800138001',
+      companyName: '示例公司B',
+      expireTime: '2025-06-30',
+      status: '0',
+      packageId: 2
+    },
+    {
+      id: 3,
+      tenantId: '000003',
+      contactUserName: '王五',
+      contactPhone: '13800138002',
+      companyName: '示例公司C',
+      expireTime: '2024-12-31',
+      status: '1',
+      packageId: 1
+    }
+  ],
+  3
+);
 
 describe('租户管理 - 页面加载', () => {
   let router: ReturnType<typeof createRouter>;
@@ -55,7 +85,9 @@ describe('租户管理 - 页面加载', () => {
 });
 
 describe('租户管理 - 数据操作', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('应正确删除租户', async () => {
     const { fetchBatchDeleteTenant } = await import('@/service/api/system/tenant');
@@ -120,7 +152,12 @@ describe('租户管理 - 状态管理', () => {
   });
 
   it('应正确管理搜索参数', () => {
-    const searchParams = { tenantId: '000001', contactUserName: '张三', contactPhone: '13800138000', companyName: '示例公司' };
+    const searchParams = {
+      tenantId: '000001',
+      contactUserName: '张三',
+      contactPhone: '13800138000',
+      companyName: '示例公司'
+    };
     expect(searchParams.tenantId).toBe('000001');
   });
 

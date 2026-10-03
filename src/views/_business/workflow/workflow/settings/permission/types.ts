@@ -5,13 +5,7 @@
 // ==================== 权限类型 ====================
 
 /** 权限类型枚举 */
-export type PermissionType =
-  | 'user'
-  | 'role'
-  | 'dept'
-  | 'expression'
-  | 'initiator'
-  | 'prevStep';
+export type PermissionType = 'user' | 'role' | 'dept' | 'expression' | 'initiator' | 'prevStep';
 
 /** 会签模式 */
 export type CounterSignMode = 'normal' | 'or' | 'and';
@@ -63,7 +57,7 @@ export const PERMISSION_TYPE_OPTIONS: Array<{
   { label: '指定部门', value: 'dept', description: '选择特定部门' },
   { label: '表达式', value: 'expression', description: '使用表达式配置' },
   { label: '发起人', value: 'initiator', description: '流程发起人' },
-  { label: '上一步办理人', value: 'prevStep', description: '上一步的办理人' },
+  { label: '上一步办理人', value: 'prevStep', description: '上一步的办理人' }
 ];
 
 /** 会签模式选项 */
@@ -74,7 +68,7 @@ export const COUNTER_SIGN_OPTIONS: Array<{
 }> = [
   { label: '普通', value: 'normal', description: '单人办理' },
   { label: '或签', value: 'or', description: '任一人办理即可' },
-  { label: '与签', value: 'and', description: '所有人必须办理' },
+  { label: '与签', value: 'and', description: '所有人必须办理' }
 ];
 
 // ==================== 用户/角色/部门选项 ====================
@@ -139,7 +133,7 @@ export const EXPRESSION_TEMPLATES: ExpressionTemplate[] = [
   { label: '发起人上级', value: '${initiator.leaderId}' },
   { label: '指定部门负责人', value: '${dept.leader}' },
   { label: '指定角色用户', value: '${role.users}' },
-  { label: '上一步办理人', value: '${prev.assignee}' },
+  { label: '上一步办理人', value: '${prev.assignee}' }
 ];
 
 // ==================== 默认配置 ====================
@@ -151,6 +145,6 @@ export function getDefaultPermissionConfig(): PermissionConfig {
     userIds: [],
     multiple: false,
     required: true,
-    counterSign: 'normal',
+    counterSign: 'normal'
   };
 }

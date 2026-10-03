@@ -1,10 +1,31 @@
 <script setup lang="ts">
-import { ref, reactive, computed, watch } from 'vue';
-import { NModal, NCard, NDataTable, NButton, NSpace, NInput, NSelect, NTag, NAvatar, NEmpty, NSpin, NGrid, NGi, useMessage } from 'naive-ui';
-import type { DataTableRowKey, DataTableColumns } from 'naive-ui';
+import { computed, reactive, ref, watch } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NGi,
+  NGrid,
+  NInput,
+  NModal,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, DataTableRowKey } from 'naive-ui';
 
+const props = withDefaults(defineProps<Props>(), {
+  visible: false,
+  mode: 2,
+  max: 10,
+  selectedIds: () => []
+});
 
-;;;
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'AppSelector'
@@ -34,14 +55,6 @@ interface AppInfo {
   [key: string]: any;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  visible: false,
-  mode: 2,
-  max: 10,
-  selectedIds: () => []
-});
-
-const emit = defineEmits<Emits>();
 const message = useMessage();
 
 const loading = ref(false);
@@ -114,9 +127,7 @@ const columns: DataTableColumns<AppInfo> = [
 // 过滤后的数据
 const filteredData = computed(() => {
   if (!searchName.value) return tableData.value;
-  return tableData.value.filter(item =>
-    item.appName?.toLowerCase().includes(searchName.value.toLowerCase())
-  );
+  return tableData.value.filter(item => item.appName?.toLowerCase().includes(searchName.value.toLowerCase()));
 });
 
 // 加载应用列表
@@ -139,10 +150,7 @@ async function fetchAppList() {
           });
         }
       });
-      classifyOptions.value = [
-        { label: '全部分类', value: '' },
-        ...Array.from(classifyMap.values())
-      ];
+      classifyOptions.value = [{ label: '全部分类', value: '' }, ...Array.from(classifyMap.values())];
     } else {
       message.error(data.message || '加载应用列表失败');
     }
@@ -172,9 +180,7 @@ async function fetchSpecialList() {
 
 // 确认选择
 function handleConfirm() {
-  const selectedApps = tableData.value.filter(app =>
-    selectedRowKeys.value.includes(app.id)
-  );
+  const selectedApps = tableData.value.filter(app => selectedRowKeys.value.includes(app.id));
 
   if (selectedApps.length === 0) {
     message.warning('请至少选择一个应用');
@@ -219,17 +225,24 @@ function handleRowKeysChange(keys: DataTableRowKey[]) {
 }
 
 // 监听选中ID变化
-watch(() => props.selectedIds, (ids) => {
-  selectedRowKeys.value = ids as DataTableRowKey[];
-}, { immediate: true });
+watch(
+  () => props.selectedIds,
+  ids => {
+    selectedRowKeys.value = ids as DataTableRowKey[];
+  },
+  { immediate: true }
+);
 
 // 监听弹窗打开
-watch(() => props.visible, (visible) => {
-  if (visible) {
-    selectedRowKeys.value = [...props.selectedIds];
-    fetchAppList();
+watch(
+  () => props.visible,
+  visible => {
+    if (visible) {
+      selectedRowKeys.value = [...props.selectedIds];
+      fetchAppList();
+    }
   }
-});
+);
 </script>
 
 <template>
@@ -247,24 +260,14 @@ watch(() => props.visible, (visible) => {
       <div class="search-area mb-16px">
         <NGrid :cols="2" :x-gap="16">
           <NGi>
-            <NInput
-              v-model:value="searchName"
-              placeholder="搜索应用名称"
-              clearable
-              @keyup.enter="() => {}"
-            >
+            <NInput v-model:value="searchName" placeholder="搜索应用名称" clearable @keyup.enter="() => {}">
               <template #prefix>
                 <span class="i-ant-design-search-outlined text-14px" />
               </template>
             </NInput>
           </NGi>
           <NGi>
-            <NSelect
-              v-model:value="selectedClassify"
-              :options="classifyOptions"
-              placeholder="选择分类"
-              clearable
-            />
+            <NSelect v-model:value="selectedClassify" :options="classifyOptions" placeholder="选择分类" clearable />
           </NGi>
         </NGrid>
       </div>

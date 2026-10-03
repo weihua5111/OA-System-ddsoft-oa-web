@@ -20,8 +20,23 @@
  * />
  * ```
  */
-import { ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
-import { NButton, NTooltip, NText } from 'naive-ui';
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { NButton, NText, NTooltip } from 'naive-ui';
+import type { Element as BpmnElement, BpmnModeler as BpmnModelerType } from 'bpmn-js';
+import customTranslate from '../utils/custom-translate';
+
+const props = defineProps<{
+  /** BPMN XML 字符串 */
+  xml?: string;
+  /** 是否只读模式 */
+  readonly?: boolean;
+}>();
+
+const emit = defineEmits<{
+  (e: 'ready', modeler: BpmnModelerType): void;
+  (e: 'change'): void;
+  (e: 'error', error: Error): void;
+}>();
 
 // 20260822-性能优化：bpmn-js 内核与小地图模块改为“初始化画布时按需加载”。
 // 原实现顶层静态引入，使流程设计器页面所在依赖链无条件携带约 600KB 的 bpmn 内核；
@@ -38,22 +53,6 @@ async function loadBpmnModules() {
   ]);
   return { BpmnModeler, minimapModule };
 }
-
-import customTranslate from '../utils/custom-translate';
-import type { BpmnModeler as BpmnModelerType, Element as BpmnElement } from 'bpmn-js';
-
-const props = defineProps<{
-  /** BPMN XML 字符串 */
-  xml?: string;
-  /** 是否只读模式 */
-  readonly?: boolean;
-}>();
-
-const emit = defineEmits<{
-  (e: 'ready', modeler: BpmnModelerType): void;
-  (e: 'change'): void;
-  (e: 'error', error: Error): void;
-}>();
 
 // ==================== 状态 ====================
 
@@ -89,11 +88,14 @@ onBeforeUnmount(() => {
   destroyBpmn();
 });
 
-watch(() => props.xml, async (newXml) => {
-  if (newXml && bpmnModeler) {
-    await importXml(newXml);
+watch(
+  () => props.xml,
+  async newXml => {
+    if (newXml && bpmnModeler) {
+      await importXml(newXml);
+    }
   }
-});
+);
 
 // ==================== 核心方法 ====================
 
@@ -583,7 +585,13 @@ defineExpose({
   border: 2px solid #1890ff;
   background: rgba(24, 144, 255, 0.1);
   pointer-events: none;
-  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 /* 画布边界提示层 */

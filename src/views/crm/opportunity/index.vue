@@ -5,24 +5,36 @@
  * @date 2026-04-22
  */
 import { defineOptions } from 'vue';
-import { ref, onMounted, computed, h } from 'vue';
-import { NCard, NButton, NIcon, NSpace, NTag, NInput, NSelect, NProgress, NDrawer, NDrawerContent, NEmpty, NSpin, NGrid, NGridItem, NModal, useMessage, useDialog } from 'naive-ui';
+import { computed, h, onMounted, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NGrid,
+  NGridItem,
+  NIcon,
+  NInput,
+  NModal,
+  NProgress,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import { getLocale } from '@/utils/format';
+import { deleteOpportunity, fetchOpportunityList, saveOpportunity } from '../api';
 import {
-  fetchOpportunityList,
-  saveOpportunity,
-  deleteOpportunity
-} from '../api';
-import {
-  CrmOpportunityStageLabels,
-  CrmOpportunityStageColors,
-  CrmOpportunityStageOptions,
   type CrmOpportunity,
   type CrmOpportunityQuery,
-  type CrmOpportunityStage
+  type CrmOpportunityStage,
+  CrmOpportunityStageColors,
+  CrmOpportunityStageLabels,
+  CrmOpportunityStageOptions
 } from '../types';
 
 defineOptions({ name: 'CrmOpportunity' });
@@ -88,7 +100,9 @@ const totalAmount = computed(() => {
 });
 
 // 计算属性 - 替换模板中的filter方法调用
-const activeOpportunityCount = computed(() => opportunities.value.filter(o => !['won', 'lost'].includes(o.stage)).length);
+const activeOpportunityCount = computed(
+  () => opportunities.value.filter(o => !['won', 'lost'].includes(o.stage)).length
+);
 const wonOpportunityCount = computed(() => opportunities.value.filter(o => o.stage === 'won').length);
 const lostOpportunityCount = computed(() => opportunities.value.filter(o => o.stage === 'lost').length);
 
@@ -96,10 +110,10 @@ const lostOpportunityCount = computed(() => opportunities.value.filter(o => o.st
 
 function formatCurrency(value: number): string {
   if (value >= 100000000) {
-    return (value / 100000000).toFixed(2) + '亿';
+    return `${(value / 100000000).toFixed(2)}亿`;
   }
   if (value >= 10000) {
-    return (value / 10000).toFixed(2) + '万';
+    return `${(value / 10000).toFixed(2)}万`;
   }
   return value.toLocaleString(getLocale());
 }
@@ -113,7 +127,7 @@ async function loadData() {
       pageNo: 1,
       pageSize: 100,
       keyword: searchKeyword.value || undefined,
-      stage: filterStage.value as CrmOpportunityStage || undefined
+      stage: (filterStage.value as CrmOpportunityStage) || undefined
     };
     const res = await fetchOpportunityList(params);
     opportunities.value = res.data.rows || [];
@@ -229,34 +243,37 @@ onMounted(() => {
     <div class="!p-0">
       <!-- 页面标题 -->
       <div class="mb-4">
-        <h1 class="text-xl font-bold text-gray-800">商机看板 <span class="text-sm font-normal text-gray-500 ml-2">可视化商机跟进过程，拖拽调整商机阶段</span></h1>
+        <h1 class="text-xl text-gray-800 font-bold">
+          商机看板
+          <span class="ml-2 text-sm text-gray-500 font-normal">可视化商机跟进过程，拖拽调整商机阶段</span>
+        </h1>
       </div>
 
       <!-- 统计卡片 -->
-      <div class="grid grid-cols-5 gap-4 mb-4">
+      <div class="grid grid-cols-5 mb-4 gap-4">
         <NCard size="small" class="!border-l-4 !border-l-blue-500">
-          <div class="text-gray-500 text-xs">商机总数</div>
+          <div class="text-xs text-gray-500">商机总数</div>
           <div class="text-2xl font-bold">{{ total }}</div>
         </NCard>
         <NCard size="small" class="!border-l-4 !border-l-green-500">
-          <div class="text-gray-500 text-xs">商机总额</div>
-          <div class="text-2xl font-bold text-green-600">{{ formatCurrency(totalAmount) }}</div>
+          <div class="text-xs text-gray-500">商机总额</div>
+          <div class="text-2xl text-green-600 font-bold">{{ formatCurrency(totalAmount) }}</div>
         </NCard>
         <NCard size="small" class="!border-l-4 !border-l-orange-500">
-          <div class="text-gray-500 text-xs">进行中</div>
-          <div class="text-2xl font-bold text-orange-600">
+          <div class="text-xs text-gray-500">进行中</div>
+          <div class="text-2xl text-orange-600 font-bold">
             {{ activeOpportunityCount }}
           </div>
         </NCard>
         <NCard size="small" class="!border-l-4 !border-l-teal-500">
-          <div class="text-gray-500 text-xs">已成交</div>
-          <div class="text-2xl font-bold text-teal-600">
+          <div class="text-xs text-gray-500">已成交</div>
+          <div class="text-2xl text-teal-600 font-bold">
             {{ wonOpportunityCount }}
           </div>
         </NCard>
         <NCard size="small" class="!border-l-4 !border-l-red-500">
-          <div class="text-gray-500 text-xs">已流失</div>
-          <div class="text-2xl font-bold text-red-600">
+          <div class="text-xs text-gray-500">已流失</div>
+          <div class="text-2xl text-red-600 font-bold">
             {{ lostOpportunityCount }}
           </div>
         </NCard>
@@ -269,7 +286,7 @@ onMounted(() => {
             v-model:value="searchKeyword"
             placeholder="搜索商机名称、客户..."
             clearable
-            style="width: 200px;"
+            style="width: 200px"
             @keyup.enter="handleSearch"
           />
           <NSelect
@@ -277,7 +294,7 @@ onMounted(() => {
             :options="CrmOpportunityStageOptions"
             placeholder="商机阶段"
             clearable
-            style="width: 130px;"
+            style="width: 130px"
           />
           <NButton type="primary" @click="handleSearch">搜索</NButton>
           <NButton @click="handleReset">重置</NButton>
@@ -304,7 +321,7 @@ onMounted(() => {
                   {{ column.opportunities.length }}
                 </NTag>
               </div>
-              <div class="text-xs text-gray-400 mt-1">
+              <div class="mt-1 text-xs text-gray-400">
                 {{ formatCurrency(column.opportunities.reduce((sum, o) => sum + o.estimatedAmount, 0)) }}
               </div>
             </div>
@@ -316,9 +333,13 @@ onMounted(() => {
                 :key="opp.id"
                 class="kanban-card"
                 draggable="true"
+                role="button"
+                tabindex="0"
                 @dragstart="handleDragStart($event, opp)"
                 @click="openDetail(opp)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <div class="kanban-card-header">
                   <span class="kanban-card-title">{{ opp.opportunityName }}</span>
                 </div>
@@ -332,7 +353,7 @@ onMounted(() => {
                     type="line"
                     :percentage="opp.probability"
                     :color="column.color"
-                    :rail-color="'#e5e7eb'"
+                    rail-color="#e5e7eb"
                     :height="4"
                     :border-radius="2"
                     :show-indicator="false"
@@ -359,33 +380,38 @@ onMounted(() => {
           <NCard title="基本信息" size="small" class="mb-4">
             <NGrid :cols="2" :x-gap="16" :y-gap="12">
               <NGridItem class="col-span-2">
-                <div class="text-gray-500 text-xs">商机名称</div>
+                <div class="text-xs text-gray-500">商机名称</div>
                 <div class="font-medium">{{ currentOpportunity.opportunityName }}</div>
               </NGridItem>
               <NGridItem>
-                <div class="text-gray-500 text-xs">客户名称</div>
+                <div class="text-xs text-gray-500">客户名称</div>
                 <div>{{ currentOpportunity.customerName }}</div>
               </NGridItem>
               <NGridItem>
-                <div class="text-gray-500 text-xs">商机阶段</div>
-                <NTag :style="{ backgroundColor: CrmOpportunityStageColors[currentOpportunity.stage] + '20', color: CrmOpportunityStageColors[currentOpportunity.stage] }">
+                <div class="text-xs text-gray-500">商机阶段</div>
+                <NTag
+                  :style="{
+                    backgroundColor: CrmOpportunityStageColors[currentOpportunity.stage] + '20',
+                    color: CrmOpportunityStageColors[currentOpportunity.stage]
+                  }"
+                >
                   {{ CrmOpportunityStageLabels[currentOpportunity.stage] }}
                 </NTag>
               </NGridItem>
               <NGridItem>
-                <div class="text-gray-500 text-xs">预计金额</div>
-                <div class="font-medium text-orange-600">{{ formatCurrency(currentOpportunity.estimatedAmount) }}</div>
+                <div class="text-xs text-gray-500">预计金额</div>
+                <div class="text-orange-600 font-medium">{{ formatCurrency(currentOpportunity.estimatedAmount) }}</div>
               </NGridItem>
               <NGridItem>
-                <div class="text-gray-500 text-xs">赢单概率</div>
+                <div class="text-xs text-gray-500">赢单概率</div>
                 <div>{{ currentOpportunity.probability }}%</div>
               </NGridItem>
               <NGridItem>
-                <div class="text-gray-500 text-xs">预计成交日期</div>
+                <div class="text-xs text-gray-500">预计成交日期</div>
                 <div>{{ currentOpportunity.expectedCloseDate }}</div>
               </NGridItem>
               <NGridItem>
-                <div class="text-gray-500 text-xs">负责人</div>
+                <div class="text-xs text-gray-500">负责人</div>
                 <div>{{ currentOpportunity.ownerName }}</div>
               </NGridItem>
             </NGrid>
@@ -406,7 +432,7 @@ onMounted(() => {
       v-model:show="formVisible"
       preset="card"
       :title="isEdit ? '编辑商机' : '新建商机'"
-      style="width: 90%; max-width: 600px;"
+      style="width: 90%; max-width: 600px"
       :mask-closable="false"
     >
       <NGrid :cols="2" :x-gap="16" :y-gap="12">
@@ -422,11 +448,7 @@ onMounted(() => {
         </NGridItem>
         <NGridItem>
           <NFormItem label="商机阶段" path="stage" required>
-            <NSelect
-              v-model:value="formData.stage"
-              :options="CrmOpportunityStageOptions"
-              placeholder="请选择"
-            />
+            <NSelect v-model:value="formData.stage" :options="CrmOpportunityStageOptions" placeholder="请选择" />
           </NFormItem>
         </NGridItem>
         <NGridItem>
@@ -508,7 +530,13 @@ onMounted(() => {
   padding: 12px;
   cursor: pointer;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .kanban-card:hover {

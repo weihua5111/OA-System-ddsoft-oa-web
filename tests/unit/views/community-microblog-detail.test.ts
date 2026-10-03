@@ -2,21 +2,24 @@
  * Community Microblog Detail 微博/微播详情页面测试
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/community', () => ({
   fetchWeiboDetail: vi.fn(),
   fetchWeiboLike: vi.fn(),
   fetchWeiboComment: vi.fn(),
-  fetchWeiboCommentList: vi.fn(),
+  fetchWeiboCommentList: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/community/microblog/detail/:id', name: 'microblogdetail', component: { template: '<div>MicroblogDetail</div>' } },
+  {
+    path: '/community/microblog/detail/:id',
+    name: 'microblogdetail',
+    component: { template: '<div>MicroblogDetail</div>' }
+  }
 ];
 
 const mockWeibo = {
@@ -38,7 +41,7 @@ const mockWeibo = {
 const mockComments = {
   list: [
     { id: 'c1', userId: 'u1', userName: '评论者1', comment: '评论内容1', createTime: '2024-01-01' },
-    { id: 'c2', userId: 'u2', userName: '评论者2', comment: '评论内容2', createTime: '2024-01-02' },
+    { id: 'c2', userId: 'u2', userName: '评论者2', comment: '评论内容2', createTime: '2024-01-02' }
   ],
   total: 2
 };

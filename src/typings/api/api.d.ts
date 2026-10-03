@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Namespace Api
  *
  * All backend api type

@@ -68,10 +68,7 @@ const activeId = computed(() => {
   return breakpoints.value[breakpoints.value.length - 1]?.id ?? 'bp_desktop';
 });
 
-const {
-  panelStyle,
-  close: closeMenu
-} = useFloatingMenu({
+const { panelStyle, close: closeMenu } = useFloatingMenu({
   open,
   anchorRef: btnRef,
   panelRef,
@@ -244,9 +241,7 @@ function applyDraft() {
           </div>
         </div>
         <div class="studio-status-pop__bp-actions">
-          <button type="button" class="studio-text-btn" :disabled="draft.length >= 12" @click="addDraft">
-            添加
-          </button>
+          <button type="button" class="studio-text-btn" :disabled="draft.length >= 12" @click="addDraft">添加</button>
           <button type="button" class="studio-text-btn" @click="resetDraft">恢复默认</button>
           <span class="studio-status-pop__bp-spacer" />
           <button type="button" class="studio-text-btn" @click="close">取消</button>

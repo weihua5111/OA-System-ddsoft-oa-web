@@ -4,13 +4,13 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/notification', () => ({
   fetchFindNoticeList: vi.fn(),
   fetchFindPcTotalNoticeList: vi.fn(),
-  fetchReadNotice: vi.fn(),
+  fetchReadNotice: vi.fn()
 }));
 
 describe('MessageTabs - 组件状态测试', () => {

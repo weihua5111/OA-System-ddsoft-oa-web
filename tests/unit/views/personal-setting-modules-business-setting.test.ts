@@ -2,8 +2,8 @@
  * 业务设置 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import BusinessSetting from '@/views/personal-setting/modules/business-setting.vue';
 
 const mockApi = {
@@ -86,7 +86,16 @@ describe('BusinessSetting - 数据加载', () => {
   it('应该调用API获取业务配置', async () => {
     mockApi.getBusinessConfig.mockResolvedValue({ data: { businessType: 'type1' } });
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(mockApi.getBusinessConfig).toHaveBeenCalled();
@@ -95,7 +104,16 @@ describe('BusinessSetting - 数据加载', () => {
   it('应该正确解析业务类型', async () => {
     mockApi.getBusinessConfig.mockResolvedValue({ data: { businessType: 'enterprise' } });
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.businessType).toBe('enterprise');
@@ -104,7 +122,16 @@ describe('BusinessSetting - 数据加载', () => {
   it('应该正确解析启用状态', async () => {
     mockApi.getBusinessConfig.mockResolvedValue({ data: { enabled: true } });
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.enabled).toBe(true);
@@ -113,7 +140,16 @@ describe('BusinessSetting - 数据加载', () => {
   it('应该正确解析业务设置', async () => {
     mockApi.getBusinessConfig.mockResolvedValue({ data: { settings: { key: 'value' } } });
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.settings).toEqual({ key: 'value' });
@@ -122,7 +158,16 @@ describe('BusinessSetting - 数据加载', () => {
   it('应该处理空配置数据的默认值', async () => {
     mockApi.getBusinessConfig.mockResolvedValue({ data: null });
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData).toBeDefined();
@@ -132,7 +177,16 @@ describe('BusinessSetting - 数据加载', () => {
     mockApi.getBusinessList.mockResolvedValue({ data: [{ label: 'Type1', value: 'type1' }] });
     mockApi.getBusinessConfig.mockResolvedValue({ data: {} });
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(mockApi.getBusinessList).toHaveBeenCalled();
@@ -146,7 +200,16 @@ describe('BusinessSetting - 数据加载', () => {
     mockApi.getBusinessList.mockResolvedValue({ data: businessList });
     mockApi.getBusinessConfig.mockResolvedValue({ data: {} });
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.businessList).toEqual(businessList);
@@ -155,7 +218,16 @@ describe('BusinessSetting - 数据加载', () => {
   it('应该处理禁用状态的业务配置', async () => {
     mockApi.getBusinessConfig.mockResolvedValue({ data: { enabled: false } });
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.enabled).toBe(false);
@@ -172,7 +244,16 @@ describe('BusinessSetting - 数据加载', () => {
       }
     });
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.settings.feature1).toBe(true);
@@ -191,7 +272,16 @@ describe('BusinessSetting - 数据加载', () => {
       }
     });
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.settings.nested.level1.level2).toBe('deep value');
@@ -202,7 +292,16 @@ describe('BusinessSetting - 表单操作', () => {
   it('应该允许修改业务类型', async () => {
     mockApi.getBusinessConfig.mockResolvedValue({ data: { businessType: 'type1' } });
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.businessType = 'type2';
@@ -212,7 +311,16 @@ describe('BusinessSetting - 表单操作', () => {
   it('应该允许切换启用状态', async () => {
     mockApi.getBusinessConfig.mockResolvedValue({ data: { enabled: false } });
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.enabled = true;
@@ -222,7 +330,16 @@ describe('BusinessSetting - 表单操作', () => {
   it('应该允许修改业务设置', async () => {
     mockApi.getBusinessConfig.mockResolvedValue({ data: { settings: { key: 'old' } } });
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.settings.key = 'new';
@@ -232,7 +349,16 @@ describe('BusinessSetting - 表单操作', () => {
   it('修改配置后应该启用保存按钮', async () => {
     mockApi.getBusinessConfig.mockResolvedValue({ data: { businessType: 'type1' } });
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.businessType = 'type2';
@@ -243,7 +369,16 @@ describe('BusinessSetting - 表单操作', () => {
     mockApi.getBusinessConfig.mockResolvedValue({ data: {} });
     mockApi.saveBusinessConfig.mockResolvedValue({ data: true });
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleSave();
@@ -253,7 +388,16 @@ describe('BusinessSetting - 表单操作', () => {
   it('应该禁用保存按钮当没有修改时', async () => {
     mockApi.getBusinessConfig.mockResolvedValue({ data: { businessType: 'type1' } });
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.saveDisabled).toBe(true);
@@ -262,7 +406,16 @@ describe('BusinessSetting - 表单操作', () => {
   it('应该处理业务类型切换', async () => {
     mockApi.getBusinessConfig.mockResolvedValue({ data: { businessType: 'type1' } });
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleBusinessTypeChange('type2');
@@ -272,7 +425,16 @@ describe('BusinessSetting - 表单操作', () => {
   it('应该处理启用状态切换', async () => {
     mockApi.getBusinessConfig.mockResolvedValue({ data: { enabled: true } });
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleEnabledChange(false);
@@ -281,7 +443,16 @@ describe('BusinessSetting - 表单操作', () => {
 
   it('应该提供业务类型选项', () => {
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     expect(wrapper.vm.businessTypeOptions).toBeDefined();
   });
@@ -290,7 +461,16 @@ describe('BusinessSetting - 表单操作', () => {
 describe('BusinessSetting - 状态管理', () => {
   it('应该正确初始化状态', () => {
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     expect(wrapper.vm.loading).toBe(false);
     expect(wrapper.vm.saveDisabled).toBe(true);
@@ -300,7 +480,16 @@ describe('BusinessSetting - 状态管理', () => {
   it('应该正确追踪加载状态', async () => {
     mockApi.getBusinessConfig.mockImplementation(() => new Promise(() => {}));
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     expect(wrapper.vm.loading).toBe(true);
   });
@@ -309,7 +498,16 @@ describe('BusinessSetting - 状态管理', () => {
     mockApi.getBusinessConfig.mockResolvedValue({ data: {} });
     mockApi.saveBusinessConfig.mockResolvedValue({ data: true });
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleSave();
@@ -320,7 +518,16 @@ describe('BusinessSetting - 状态管理', () => {
     const originalData = { businessType: 'type1', enabled: true };
     mockApi.getBusinessConfig.mockResolvedValue({ data: originalData });
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.originalData).toEqual(originalData);
@@ -329,7 +536,16 @@ describe('BusinessSetting - 状态管理', () => {
   it('修改数据应该标记为脏数据', async () => {
     mockApi.getBusinessConfig.mockResolvedValue({ data: { businessType: 'type1' } });
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.businessType = 'type2';
@@ -339,7 +555,16 @@ describe('BusinessSetting - 状态管理', () => {
   it('应该正确比较配置变化', async () => {
     mockApi.getBusinessConfig.mockResolvedValue({ data: { businessType: 'type1' } });
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.businessType = 'type1';
@@ -350,7 +575,16 @@ describe('BusinessSetting - 状态管理', () => {
     mockApi.getBusinessConfig.mockResolvedValue({ data: {} });
     mockApi.saveBusinessConfig.mockImplementation(() => new Promise(() => {}));
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.handleSave();
@@ -362,7 +596,16 @@ describe('BusinessSetting - 错误处理', () => {
   it('应该处理API请求失败', async () => {
     mockApi.getBusinessConfig.mockRejectedValue(new Error('Network error'));
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.error).toBeDefined();
@@ -371,7 +614,16 @@ describe('BusinessSetting - 错误处理', () => {
   it('应该显示错误消息', async () => {
     mockApi.getBusinessConfig.mockRejectedValue(new Error('Failed to load'));
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.errorMessage).toBeDefined();
@@ -381,7 +633,16 @@ describe('BusinessSetting - 错误处理', () => {
     mockApi.getBusinessConfig.mockResolvedValue({ data: {} });
     mockApi.saveBusinessConfig.mockRejectedValue(new Error('Save failed'));
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleSave();
@@ -391,7 +652,16 @@ describe('BusinessSetting - 错误处理', () => {
   it('应该处理网络错误', async () => {
     mockApi.getBusinessConfig.mockRejectedValue(new Error('Network connection failed'));
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.errorMessage).toContain('网络');
@@ -400,7 +670,16 @@ describe('BusinessSetting - 错误处理', () => {
   it('应该处理超时时情况', async () => {
     mockApi.getBusinessConfig.mockRejectedValue(new Error('Timeout'));
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.error).toBeDefined();
@@ -409,7 +688,16 @@ describe('BusinessSetting - 错误处理', () => {
   it('应该处理无效的配置数据格式', async () => {
     mockApi.getBusinessConfig.mockResolvedValue({ data: { invalid: 'data' } });
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData).toBeDefined();
@@ -418,7 +706,16 @@ describe('BusinessSetting - 错误处理', () => {
   it('应该处理缺失的必要字段', async () => {
     mockApi.getBusinessConfig.mockResolvedValue({ data: { businessType: null } });
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.businessType).toBeNull();
@@ -428,7 +725,16 @@ describe('BusinessSetting - 错误处理', () => {
     mockApi.getBusinessList.mockRejectedValue(new Error('Failed to load list'));
     mockApi.getBusinessConfig.mockResolvedValue({ data: {} });
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.businessListError).toBeDefined();
@@ -438,7 +744,16 @@ describe('BusinessSetting - 错误处理', () => {
     mockApi.getBusinessConfig.mockResolvedValue({ data: {} });
     mockApi.saveBusinessConfig.mockRejectedValue(new Error('Conflict'));
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleSave();
@@ -448,7 +763,16 @@ describe('BusinessSetting - 错误处理', () => {
   it('错误状态应该允许重试', async () => {
     mockApi.getBusinessConfig.mockRejectedValueOnce(new Error('Error')).mockResolvedValueOnce({ data: {} });
     const wrapper = mount(BusinessSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.retry();

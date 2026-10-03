@@ -1,15 +1,7 @@
 export const SERVICE_PAGE_PAGE_KEY = 'service-page';
 export const SERVICE_PAGE_PAGE_NAME = '服务页';
 
-export type ServicePageIconKey =
-  | 'apply'
-  | 'search'
-  | 'progress'
-  | 'guide'
-  | 'notice'
-  | 'topic'
-  | 'service'
-  | 'star';
+export type ServicePageIconKey = 'apply' | 'search' | 'progress' | 'guide' | 'notice' | 'topic' | 'service' | 'star';
 
 export interface ServicePageNotice {
   id: string;
@@ -75,8 +67,7 @@ const iconTemplates: Record<ServicePageIconKey, string> = {
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>',
   service:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>',
-  star:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'
+  star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'
 };
 
 export const servicePageIconOptions: Array<{ label: string; value: ServicePageIconKey }> = [
@@ -189,7 +180,8 @@ export function normalizeServicePageConfig(raw?: Partial<ServicePageConfig> | nu
     bannerSubtitle: raw.bannerSubtitle?.trim() || defaults.bannerSubtitle,
     bannerButtonText: raw.bannerButtonText?.trim() || defaults.bannerButtonText,
     searchPlaceholder: raw.searchPlaceholder?.trim() || defaults.searchPlaceholder,
-    quickEntries: Array.isArray(raw.quickEntries) && raw.quickEntries.length > 0 ? raw.quickEntries : defaults.quickEntries,
+    quickEntries:
+      Array.isArray(raw.quickEntries) && raw.quickEntries.length > 0 ? raw.quickEntries : defaults.quickEntries,
     notices: Array.isArray(raw.notices) && raw.notices.length > 0 ? raw.notices : defaults.notices,
     topics: Array.isArray(raw.topics) && raw.topics.length > 0 ? raw.topics : defaults.topics,
     services: Array.isArray(raw.services) && raw.services.length > 0 ? raw.services : defaults.services,

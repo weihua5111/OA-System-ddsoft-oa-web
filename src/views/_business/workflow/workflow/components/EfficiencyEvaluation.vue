@@ -3,8 +3,7 @@
  * 效率评价展示组件
  */
 import { computed } from 'vue';
-import { NSpace, NText, NRate, NTag } from 'naive-ui';
-
+import { NRate, NSpace, NTag, NText } from 'naive-ui';
 import { getLocale } from '@/utils/format';
 
 interface EfficiencyData {
@@ -64,31 +63,19 @@ function formatTime(time?: string): string {
 
 <template>
   <!-- badge 模式 -->
-  <NTag
-    v-if="displayMode === 'badge'"
-    size="small"
-    :style="{ backgroundColor: scoreColor, color: '#fff' }"
-  >
+  <NTag v-if="displayMode === 'badge'" size="small" :style="{ backgroundColor: scoreColor, color: '#fff' }">
     {{ displayText }}
   </NTag>
 
   <!-- card 模式 -->
-  <div
-    v-else-if="displayMode === 'card'"
-    class="efficiency-card"
-    :style="{ borderLeftColor: scoreColor }"
-  >
+  <div v-else-if="displayMode === 'card'" class="efficiency-card" :style="{ borderLeftColor: scoreColor }">
     <NSpace vertical size="small">
       <NSpace align="center">
         <NRate :value="data?.score || 0" readonly :size="starSize" />
         <NText strong :style="{ color: scoreColor }">{{ displayText }}</NText>
       </NSpace>
-      <NText v-if="data?.time" depth="3" style="font-size: 12px">
-        评价时间：{{ formatTime(data.time) }}
-      </NText>
-      <NText v-if="data?.evaluator" depth="3" style="font-size: 12px">
-        评价人：{{ data.evaluator }}
-      </NText>
+      <NText v-if="data?.time" depth="3" style="font-size: 12px">评价时间：{{ formatTime(data.time) }}</NText>
+      <NText v-if="data?.evaluator" depth="3" style="font-size: 12px">评价人：{{ data.evaluator }}</NText>
     </NSpace>
   </div>
 

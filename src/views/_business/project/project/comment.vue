@@ -2,26 +2,27 @@
 /**
  * 评论视图
  * j前端参考: comment.vue
- * 
+ *
  * 功能说明：
  * 1. 评论列表
  * 2. 评论管理
  */
-import { ref, onMounted } from 'vue';
-import { NCard, NAvatar, NButton, NIcon, NEmpty, NSpin, NInput, useMessage } from 'naive-ui';
-
-import { fetchCommentList, addComment, likeComment } from '@/service/api/project';
+import { onMounted, ref } from 'vue';
+import { NAvatar, NButton, NCard, NEmpty, NIcon, NInput, NSpin, useMessage } from 'naive-ui';
+import { addComment, fetchCommentList, likeComment } from '@/service/api/project';
 
 const message = useMessage();
 const loading = ref(false);
-const comments = ref<Array<{
-  id: string;
-  content: string;
-  createUser: { name: string; photo?: string };
-  createTime: string;
-  likeCount: number;
-  isLiked: boolean;
-}>>([]);
+const comments = ref<
+  Array<{
+    id: string;
+    content: string;
+    createUser: { name: string; photo?: string };
+    createTime: string;
+    likeCount: number;
+    isLiked: boolean;
+  }>
+>([]);
 const newComment = ref('');
 
 async function loadComments() {
@@ -38,7 +39,7 @@ async function loadComments() {
   }
 }
 
-async function handleLike(comment: typeof comments.value[0]) {
+async function handleLike(comment: (typeof comments.value)[0]) {
   comment.isLiked = !comment.isLiked;
   comment.likeCount += comment.isLiked ? 1 : -1;
   try {
@@ -69,14 +70,9 @@ onMounted(() => {
 
 <template>
   <div class="comment-view">
-    <NCard title="评论" :bordered="false" style="border-radius: 8px;">
+    <NCard title="评论" :bordered="false" style="border-radius: 8px">
       <div class="comment-input">
-        <NInput
-          v-model:value="newComment"
-          type="textarea"
-          placeholder="写下你的评论..."
-          :rows="3"
-        />
+        <NInput v-model:value="newComment" type="textarea" placeholder="写下你的评论..." :rows="3" />
         <div class="input-actions">
           <NButton type="primary" @click="handleSubmit">
             <template #icon>
@@ -90,7 +86,7 @@ onMounted(() => {
       <NSpin :show="loading">
         <div class="comment-list">
           <NEmpty v-if="!loading && comments.length === 0" description="暂无评论" />
-          
+
           <div v-for="comment in comments" :key="comment.id" class="comment-item">
             <NAvatar :size="40" :src="comment.createUser.photo || '/image/touxiang.svg'" round />
             <div class="comment-body">

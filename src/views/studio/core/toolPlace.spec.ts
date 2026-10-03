@@ -3,7 +3,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { createPlacedNode, createNodeFromRect, materialKeyForTool } from './toolPlace';
+import { createNodeFromRect, createPlacedNode, materialKeyForTool } from './toolPlace';
 
 describe('toolPlace', () => {
   it('materialKeyForTool 映射创建类 / 非创建类', () => {

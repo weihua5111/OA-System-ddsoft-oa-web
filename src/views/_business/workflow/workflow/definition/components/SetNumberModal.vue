@@ -18,25 +18,28 @@
  * - 界面布局与UI设计与j前端一致
  */
 import { defineOptions } from 'vue';
-import { ref, reactive, watch } from 'vue';
-import { NModal, NForm, NFormItem, NInputNumber, NInput, NButton, NSpin, NSelect, useMessage } from 'naive-ui';
+import { reactive, ref, watch } from 'vue';
+import { NButton, NForm, NFormItem, NInput, NInputNumber, NModal, NSelect, NSpin, useMessage } from 'naive-ui';
 import type { SelectOption } from 'naive-ui';
-
-
-;;;
 import {
-  fetchGetNumberConfig,
-  fetchSaveNumberConfig,
+  type NumberConfigDTO,
   fetchGetModelSteps,
+  fetchGetNumberConfig,
   fetchGetStepSetting,
-  type NumberConfigDTO
+  fetchSaveNumberConfig
 } from '@/service/api/workflow';
 import {
+  buildStepSettingIndex,
   extractFormListFromStepSet,
-  normalizeFormList,
   loadFormFieldsForForm,
-  buildStepSettingIndex
+  normalizeFormList
 } from '@/composables/useStepFormFieldCascade';
+
+const props = withDefaults(defineProps<Props>(), {
+  procVersion: 1
+});
+
+const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'SetNumberModal' });
 
@@ -53,11 +56,6 @@ interface Emits {
   (e: 'success'): void;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  procVersion: 1
-});
-const emit = defineEmits<Emits>();
-
 // ==================== 状态 ====================
 const message = useMessage();
 const loading = ref(false);
@@ -66,8 +64,8 @@ const submitting = ref(false);
 // 表单数据 - 与j前端 setNumber.vue 完全一致
 const formData = reactive<NumberConfigDTO & { workNameExpression?: string }>({
   definitionId: '',
-  autoBeginNumber: 1,   // 自动编号计数器起始值
-  autoNumberLength: 0,  // 自动编号显示长度
+  autoBeginNumber: 1, // 自动编号计数器起始值
+  autoNumberLength: 0, // 自动编号显示长度
   workNameExpression: '' // 自动编号表达式
 });
 
@@ -132,7 +130,13 @@ async function loadConfig() {
       // 用统一工具构建双键索引（兼容 steps[].key 与 stepSets[].stepId 字段不一致的情况）
       const indexed = buildStepSettingIndex(stepSets);
       Object.assign(allStepSeting, indexed);
-      console.log('[SetNumber] loaded:', allSteps.value.length, 'steps /', Object.keys(allStepSeting).length, 'indexed');
+      console.log(
+        '[SetNumber] loaded:',
+        allSteps.value.length,
+        'steps /',
+        Object.keys(allStepSeting).length,
+        'indexed'
+      );
     }
   } catch {
     message.error('加载编号配置失败');
@@ -293,11 +297,11 @@ function setWorkNameExpressionFormFormField() {
     formData.workNameExpression = '';
   }
 
-  const fieldExpression = stepVal.value + '#' + formVal.value + '#' + formFieldVal.value;
-  const upperFieldExpression = '{' + fieldExpression.toUpperCase() + '}';
+  const fieldExpression = `${stepVal.value}#${formVal.value}#${formFieldVal.value}`;
+  const upperFieldExpression = `{${fieldExpression.toUpperCase()}}`;
 
   // 检查是否已存在 - 对应j前端判断逻辑
-  if (formData.workNameExpression.indexOf(upperFieldExpression) >= 0) {
+  if (formData.workNameExpression.includes(upperFieldExpression)) {
     message.error('表单字段已存在，请选择其它表单字段');
     return;
   }
@@ -306,18 +310,21 @@ function setWorkNameExpressionFormFormField() {
 }
 
 // ==================== 监听器 ====================
-watch(() => props.visible, (newVal) => {
-  if (newVal) {
-    // 重置状态 - 对应j前端 initData 方法
-    stepVal.value = '';
-    formList.value = [];
-    formVal.value = '';
-    Object.keys(stepAllFormFieldList).forEach(key => delete stepAllFormFieldList[key]);
-    formFieldList.value = [];
-    formFieldVal.value = '';
-    loadConfig();
+watch(
+  () => props.visible,
+  newVal => {
+    if (newVal) {
+      // 重置状态 - 对应j前端 initData 方法
+      stepVal.value = '';
+      formList.value = [];
+      formVal.value = '';
+      Object.keys(stepAllFormFieldList).forEach(key => delete stepAllFormFieldList[key]);
+      formFieldList.value = [];
+      formFieldVal.value = '';
+      loadConfig();
+    }
   }
-});
+);
 </script>
 
 <template>
@@ -334,29 +341,16 @@ watch(() => props.visible, (newVal) => {
     @close="handleClose"
   >
     <NSpin :show="loading">
-      <NForm
-        label-placement="left"
-        label-width="180"
-      >
+      <NForm label-placement="left" label-width="180">
         <!-- 自动编号计数器起始值 - 对应j前端 autoBeginNumber -->
         <NFormItem label="自动编号计数器起始值">
-          <NInputNumber
-            v-model:value="formData.autoBeginNumber"
-            :min="1"
-            :max="100"
-            style="width: 200px"
-          />
+          <NInputNumber v-model:value="formData.autoBeginNumber" :min="1" :max="100" style="width: 200px" />
           <span style="color: #ff4d4f; margin-left: 8px">表示从什么数值开始计数</span>
         </NFormItem>
 
         <!-- 自动编号显示长度 - 对应j前端 autoNumberLength -->
         <NFormItem label="自动编号显示长度">
-          <NInputNumber
-            v-model:value="formData.autoNumberLength"
-            :min="0"
-            :max="100"
-            style="width: 200px"
-          />
+          <NInputNumber v-model:value="formData.autoNumberLength" :min="0" :max="100" style="width: 200px" />
           <span style="color: #ff4d4f; margin-left: 8px">为0表示按实际编号位数显示</span>
         </NFormItem>
 
@@ -377,14 +371,28 @@ watch(() => props.visible, (newVal) => {
             <!-- 第一行：年、月 -->
             <div class="helper-row">
               <span class="helper-item">
-                <span class="helper-label">{Y}</span>：表示年
-                <NButton text type="primary" size="small" style="margin-left: 8px" @click="setWorkNameExpression('{Y}')">
+                <span class="helper-label">{Y}</span>
+                ：表示年
+                <NButton
+                  text
+                  type="primary"
+                  size="small"
+                  style="margin-left: 8px"
+                  @click="setWorkNameExpression('{Y}')"
+                >
                   插入年
                 </NButton>
               </span>
               <span class="helper-item">
-                <span class="helper-label">{M}</span>：表示月
-                <NButton text type="primary" size="small" style="margin-left: 8px" @click="setWorkNameExpression('{M}')">
+                <span class="helper-label">{M}</span>
+                ：表示月
+                <NButton
+                  text
+                  type="primary"
+                  size="small"
+                  style="margin-left: 8px"
+                  @click="setWorkNameExpression('{M}')"
+                >
                   插入月
                 </NButton>
               </span>
@@ -393,14 +401,28 @@ watch(() => props.visible, (newVal) => {
             <!-- 第二行：日、时 -->
             <div class="helper-row">
               <span class="helper-item">
-                <span class="helper-label">{D}</span>：表示日
-                <NButton text type="primary" size="small" style="margin-left: 8px" @click="setWorkNameExpression('{D}')">
+                <span class="helper-label">{D}</span>
+                ：表示日
+                <NButton
+                  text
+                  type="primary"
+                  size="small"
+                  style="margin-left: 8px"
+                  @click="setWorkNameExpression('{D}')"
+                >
                   插入日
                 </NButton>
               </span>
               <span class="helper-item">
-                <span class="helper-label">{H}</span>：表示时
-                <NButton text type="primary" size="small" style="margin-left: 8px" @click="setWorkNameExpression('{H}')">
+                <span class="helper-label">{H}</span>
+                ：表示时
+                <NButton
+                  text
+                  type="primary"
+                  size="small"
+                  style="margin-left: 8px"
+                  @click="setWorkNameExpression('{H}')"
+                >
                   插入时
                 </NButton>
               </span>
@@ -409,14 +431,28 @@ watch(() => props.visible, (newVal) => {
             <!-- 第三行：分、秒 -->
             <div class="helper-row">
               <span class="helper-item">
-                <span class="helper-label">{I}</span>：表示分
-                <NButton text type="primary" size="small" style="margin-left: 8px" @click="setWorkNameExpression('{I}')">
+                <span class="helper-label">{I}</span>
+                ：表示分
+                <NButton
+                  text
+                  type="primary"
+                  size="small"
+                  style="margin-left: 8px"
+                  @click="setWorkNameExpression('{I}')"
+                >
                   插入分
                 </NButton>
               </span>
               <span class="helper-item">
-                <span class="helper-label">{S}</span>：表示秒
-                <NButton text type="primary" size="small" style="margin-left: 8px" @click="setWorkNameExpression('{S}')">
+                <span class="helper-label">{S}</span>
+                ：表示秒
+                <NButton
+                  text
+                  type="primary"
+                  size="small"
+                  style="margin-left: 8px"
+                  @click="setWorkNameExpression('{S}')"
+                >
                   插入秒
                 </NButton>
               </span>
@@ -425,14 +461,28 @@ watch(() => props.visible, (newVal) => {
             <!-- 第四行：用户姓名、角色 -->
             <div class="helper-row">
               <span class="helper-item">
-                <span class="helper-label">{U}</span>：表示用户姓名
-                <NButton text type="primary" size="small" style="margin-left: 8px" @click="setWorkNameExpression('{U}')">
+                <span class="helper-label">{U}</span>
+                ：表示用户姓名
+                <NButton
+                  text
+                  type="primary"
+                  size="small"
+                  style="margin-left: 8px"
+                  @click="setWorkNameExpression('{U}')"
+                >
                   插入用户姓名
                 </NButton>
               </span>
               <span class="helper-item">
-                <span class="helper-label">{R}</span>：表示角色
-                <NButton text type="primary" size="small" style="margin-left: 8px" @click="setWorkNameExpression('{R}')">
+                <span class="helper-label">{R}</span>
+                ：表示角色
+                <NButton
+                  text
+                  type="primary"
+                  size="small"
+                  style="margin-left: 8px"
+                  @click="setWorkNameExpression('{R}')"
+                >
                   插入角色
                 </NButton>
               </span>
@@ -441,14 +491,28 @@ watch(() => props.visible, (newVal) => {
             <!-- 第五行：短部门、长部门 -->
             <div class="helper-row">
               <span class="helper-item">
-                <span class="helper-label">{SD}</span>：表示短部门
-                <NButton text type="primary" size="small" style="margin-left: 8px" @click="setWorkNameExpression('{SD}')">
+                <span class="helper-label">{SD}</span>
+                ：表示短部门
+                <NButton
+                  text
+                  type="primary"
+                  size="small"
+                  style="margin-left: 8px"
+                  @click="setWorkNameExpression('{SD}')"
+                >
                   插入短部门
                 </NButton>
               </span>
               <span class="helper-item">
-                <span class="helper-label">{LD}</span>：表示长部门
-                <NButton text type="primary" size="small" style="margin-left: 8px" @click="setWorkNameExpression('{LD}')">
+                <span class="helper-label">{LD}</span>
+                ：表示长部门
+                <NButton
+                  text
+                  type="primary"
+                  size="small"
+                  style="margin-left: 8px"
+                  @click="setWorkNameExpression('{LD}')"
+                >
                   插入长部门
                 </NButton>
               </span>
@@ -457,14 +521,28 @@ watch(() => props.visible, (newVal) => {
             <!-- 第六行：业务名、业务分类名称 -->
             <div class="helper-row">
               <span class="helper-item">
-                <span class="helper-label">{F}</span>：表示业务名
-                <NButton text type="primary" size="small" style="margin-left: 8px" @click="setWorkNameExpression('{F}')">
+                <span class="helper-label">{F}</span>
+                ：表示业务名
+                <NButton
+                  text
+                  type="primary"
+                  size="small"
+                  style="margin-left: 8px"
+                  @click="setWorkNameExpression('{F}')"
+                >
                   插入业务名
                 </NButton>
               </span>
               <span class="helper-item">
-                <span class="helper-label">{FS}</span>：表示业务分类名称
-                <NButton text type="primary" size="small" style="margin-left: 8px" @click="setWorkNameExpression('{FS}')">
+                <span class="helper-label">{FS}</span>
+                ：表示业务分类名称
+                <NButton
+                  text
+                  type="primary"
+                  size="small"
+                  style="margin-left: 8px"
+                  @click="setWorkNameExpression('{FS}')"
+                >
                   插入业务分类名称
                 </NButton>
               </span>
@@ -473,8 +551,15 @@ watch(() => props.visible, (newVal) => {
             <!-- 第七行：步骤名称 -->
             <div class="helper-row">
               <span class="helper-item">
-                <span class="helper-label">{FTN}</span>：表示步骤名称
-                <NButton text type="primary" size="small" style="margin-left: 8px" @click="setWorkNameExpression('{FTN}')">
+                <span class="helper-label">{FTN}</span>
+                ：表示步骤名称
+                <NButton
+                  text
+                  type="primary"
+                  size="small"
+                  style="margin-left: 8px"
+                  @click="setWorkNameExpression('{FTN}')"
+                >
                   插入步骤名称
                 </NButton>
               </span>
@@ -483,8 +568,15 @@ watch(() => props.visible, (newVal) => {
             <!-- 第八行：编号 -->
             <div class="helper-row">
               <span class="helper-item">
-                <span class="helper-label">{N}</span>：表示编号，通过编号计数器取值并自动增加计数值
-                <NButton text type="primary" size="small" style="margin-left: 8px" @click="setWorkNameExpression('{N}')">
+                <span class="helper-label">{N}</span>
+                ：表示编号，通过编号计数器取值并自动增加计数值
+                <NButton
+                  text
+                  type="primary"
+                  size="small"
+                  style="margin-left: 8px"
+                  @click="setWorkNameExpression('{N}')"
+                >
                   插入编号
                 </NButton>
               </span>
@@ -517,16 +609,15 @@ watch(() => props.visible, (newVal) => {
                 clearable
                 @update:value="onFieldChange"
               />
-              <NButton type="primary" size="small" @click="setWorkNameExpressionFormFormField">
-                插入表单字段
-              </NButton>
+              <NButton type="primary" size="small" @click="setWorkNameExpressionFormFormField">插入表单字段</NButton>
             </div>
 
             <!-- 示例 - 对应j前端示例 -->
             <div class="example-section">
               <span class="helper-label">例如</span>
               <div class="example-content">
-                表达式为：成建委发[{Y}]{N}号；同时设置自动编号显示长度为4<br />
+                表达式为：成建委发[{Y}]{N}号；同时设置自动编号显示长度为4
+                <br />
                 则自动生成的文号如下：成建委发[2006]0001号
               </div>
             </div>

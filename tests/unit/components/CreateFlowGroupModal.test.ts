@@ -2,9 +2,11 @@
  * CreateFlowGroupModal 组件单元测试
  * @description 新建/编辑流程分类弹窗组件
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
 import { nextTick } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import CreateFlowGroupModal from '@/views/workflow/settings/components/CreateFlowGroupModal.vue';
 
 vi.mock('@/service/api/workflow', () => ({
   fetchSaveProcate: vi.fn(() => Promise.resolve({}))
@@ -16,8 +18,6 @@ const mockNModal = {
   props: ['show', 'preset', 'title', 'style', 'loading', 'positiveText', 'negativeText'],
   emits: ['update:show', 'positive-click', 'negative-click', 'close']
 };
-
-import CreateFlowGroupModal from '@/views/workflow/settings/components/CreateFlowGroupModal.vue';
 
 describe('CreateFlowGroupModal 组件测试', () => {
   let wrapper: VueWrapper<any>;
@@ -35,14 +35,20 @@ describe('CreateFlowGroupModal 组件测试', () => {
         stubs: {
           'n-modal': mockNModal,
           'n-spin': { template: '<div class="n-spin"><slot /></div>', props: ['show'] },
-          'n-form': { template: '<form class="n-form"><slot /></form>', props: ['model', 'rules', 'labelPlacement', 'labelWidth'] },
+          'n-form': {
+            template: '<form class="n-form"><slot /></form>',
+            props: ['model', 'rules', 'labelPlacement', 'labelWidth']
+          },
           'n-form-item': { template: '<div class="n-form-item"><slot /></div>', props: ['label', 'path', 'required'] },
           'n-input': { template: '<input class="n-input" />', props: ['value', 'placeholder', 'maxlength'] },
           'n-input-number': { template: '<input class="n-input-number" />', props: ['value', 'min', 'max'] },
           'n-button': { template: '<button class="n-button"><slot /></button>', props: ['type', 'size', 'loading'] },
           'n-space': { template: '<div class="n-space"><slot /></div>', props: ['justify'] },
           'n-select': { template: '<select class="n-select"></select>', props: ['value', 'options', 'placeholder'] },
-          'n-upload': { template: '<div class="n-upload"><slot /></div>', props: ['action', 'headers', 'max', 'accept'] },
+          'n-upload': {
+            template: '<div class="n-upload"><slot /></div>',
+            props: ['action', 'headers', 'max', 'accept']
+          },
           'n-image': { template: '<img class="n-image" />', props: ['src', 'width', 'height', 'objectFit'] }
         },
         mocks: {

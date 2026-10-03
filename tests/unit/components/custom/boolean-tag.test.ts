@@ -2,8 +2,10 @@
  * BooleanTag 布尔值标签组件 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import BooleanTag from '@/components/custom/boolean-tag.vue';
 
 vi.mock('@/utils/common', () => ({
   isNotNull: (val: any) => val !== null && val !== undefined
@@ -16,8 +18,6 @@ vi.mock('naive-ui', () => ({
   }
 }));
 
-import BooleanTag from '@/components/custom/boolean-tag.vue';
-
 describe('BooleanTag', () => {
   let wrapper: VueWrapper<any>;
 
@@ -28,7 +28,9 @@ describe('BooleanTag', () => {
     });
   };
 
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   describe('组件挂载', () => {
     it('应该正确挂载', () => {

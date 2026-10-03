@@ -1,4 +1,4 @@
-﻿import { request } from '@/service/request';
+import { request } from '@/service/request';
 import type { ApiResult } from '#/global';
 
 /** 获取模块树 */

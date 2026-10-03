@@ -9,17 +9,56 @@
  * 4. 版本对比 - 变更前后字段级diff对比
  * 5. 变更统计 - 变更次数、变更金额汇总
  */
-import { h, ref, computed, reactive } from 'vue';
+import { computed, h, reactive, ref } from 'vue';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NStatistic,
+  NTag,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, FormItemRule, SelectOption } from 'naive-ui';
+import { getLocale } from '@/utils/format';
+
+const props = withDefaults(defineProps<Props>(), {
+  list: () => [],
+  originalAmount: 0,
+  originalPeriod: 0,
+  editable: false,
+  stats: () => ({
+    pendingCount: 0,
+    approvedCount: 0,
+    rejectedCount: 0,
+    totalAmountChange: 0
+  })
+});
+
+const emit = defineEmits<{
+  (e: 'apply', data: ChangeFormData): void;
+  (e: 'view', item: ChangeItem): void;
+  (e: 'compare', item: ChangeItem): void;
+  (e: 'withdraw', item: ChangeItem): void;
+}>();
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import { NCard, NGrid, NGi, NButton, NIcon, NSpace, NTag, NDataTable, NEmpty, NDrawer, NDrawerContent, NForm, NFormItem, NInput, NSelect, NUpload, NPopconfirm, useMessage, NStatistic, NAlert } from 'naive-ui';
-import type { DataTableColumns, SelectOption, FormItemRule } from 'naive-ui';
-
-
-import { getLocale } from '@/utils/format';
 
 // ==================== 类型定义 ====================
 
@@ -95,7 +134,10 @@ const CHANGE_TYPE_LABEL_MAP: Record<ChangeType, string> = {
 };
 
 /** 变更状态映射 */
-const CHANGE_STATUS_MAP: Record<ChangeStatus, { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }> = {
+const CHANGE_STATUS_MAP: Record<
+  ChangeStatus,
+  { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }
+> = {
   draft: { label: 'Draft', type: 'default' },
   pending: { label: 'Pending', type: 'warning' },
   approved: { label: 'Approved', type: 'success' },
@@ -122,26 +164,6 @@ interface Props {
     totalAmountChange: number;
   };
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  list: () => [],
-  originalAmount: 0,
-  originalPeriod: 0,
-  editable: false,
-  stats: () => ({
-    pendingCount: 0,
-    approvedCount: 0,
-    rejectedCount: 0,
-    totalAmountChange: 0
-  })
-});
-
-const emit = defineEmits<{
-  (e: 'apply', data: ChangeFormData): void;
-  (e: 'view', item: ChangeItem): void;
-  (e: 'compare', item: ChangeItem): void;
-  (e: 'withdraw', item: ChangeItem): void;
-}>();
 
 // ==================== 响应式数据 ====================
 
@@ -202,12 +224,16 @@ const columns = computed<DataTableColumns<ChangeItem>>(() => [
     width: 120,
     render(row) {
       const typeInfo = CHANGE_TYPE_MAP[row.changeType];
-      return h(NTag, {
-        type: 'info' as const,
-        size: 'small',
-        bordered: false,
-        color: { color: typeInfo.color + '20', textColor: typeInfo.color }
-      }, { default: () => typeInfo.label });
+      return h(
+        NTag,
+        {
+          type: 'info' as const,
+          size: 'small',
+          bordered: false,
+          color: { color: `${typeInfo.color}20`, textColor: typeInfo.color }
+        },
+        { default: () => typeInfo.label }
+      );
     }
   },
   {
@@ -223,11 +249,15 @@ const columns = computed<DataTableColumns<ChangeItem>>(() => [
     align: 'center',
     render(row) {
       const statusInfo = CHANGE_STATUS_MAP[row.status];
-      return h(NTag, {
-        type: statusInfo.type,
-        size: 'small',
-        round: true
-      }, { default: () => statusInfo.label });
+      return h(
+        NTag,
+        {
+          type: statusInfo.type,
+          size: 'small',
+          round: true
+        },
+        { default: () => statusInfo.label }
+      );
     }
   },
   {
@@ -255,7 +285,9 @@ const columns = computed<DataTableColumns<ChangeItem>>(() => [
     render(row) {
       if (row.amountChange !== undefined && row.amountChange !== null) {
         const prefix = row.amountChange >= 0 ? '+' : '';
-        return h('span', { style: { color: row.amountChange >= 0 ? '#67c23a' : '#f56c6c' } },
+        return h(
+          'span',
+          { style: { color: row.amountChange >= 0 ? '#67c23a' : '#f56c6c' } },
           `${prefix}¥${row.amountChange.toLocaleString(getLocale())}`
         );
       }
@@ -269,46 +301,63 @@ const columns = computed<DataTableColumns<ChangeItem>>(() => [
     fixed: 'right',
     render(row) {
       const actions: unknown[] = [
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          text: true,
-          onClick: () => handleView(row)
-        }, {
-          default: () => 'View',
-          icon: () => h(NIcon, { component: EyeOutline, size: 14 })
-        })
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            text: true,
+            onClick: () => handleView(row)
+          },
+          {
+            default: () => 'View',
+            icon: () => h(NIcon, { component: EyeOutline, size: 14 })
+          }
+        )
       ];
 
       if (row.status !== 'draft' && row.status !== 'rejected' && row.status !== 'withdrawn') {
         actions.push(
-          h(NButton, {
-            size: 'small',
-            type: 'info',
-            text: true,
-            onClick: () => handleCompare(row)
-          }, {
-            default: () => 'Compare',
-            icon: () => h(NIcon, { component: gitCompareOutline, size: 14 })
-          })
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'info',
+              text: true,
+              onClick: () => handleCompare(row)
+            },
+            {
+              default: () => 'Compare',
+              icon: () => h(NIcon, { component: gitCompareOutline, size: 14 })
+            }
+          )
         );
       }
 
       if (row.status === 'draft' || row.status === 'pending') {
         actions.push(
-          h(NPopconfirm, {
-            onPositiveClick: () => handleWithdraw(row)
-          }, {
-            trigger: () => h(NButton, {
-              size: 'small',
-              type: 'warning',
-              text: true
-            }, {
-              default: () => 'Withdraw',
-              icon: () => h(NIcon, { component: ArrowUndoOutline, size: 14 })
-            }),
-            default: () => 'Are you sure to withdraw this change?'
-          })
+          h(
+            NPopconfirm,
+            {
+              onPositiveClick: () => handleWithdraw(row)
+            },
+            {
+              trigger: () =>
+                h(
+                  NButton,
+                  {
+                    size: 'small',
+                    type: 'warning',
+                    text: true
+                  },
+                  {
+                    default: () => 'Withdraw',
+                    icon: () => h(NIcon, { component: ArrowUndoOutline, size: 14 })
+                  }
+                ),
+              default: () => 'Are you sure to withdraw this change?'
+            }
+          )
         );
       }
 
@@ -354,7 +403,7 @@ function handleCompare(item: ChangeItem) {
     diffs.push({
       field: 'amount',
       fieldName: 'Contract Amount',
-      oldValue: `¥${(props.originalAmount).toLocaleString(getLocale())}`,
+      oldValue: `¥${props.originalAmount.toLocaleString(getLocale())}`,
       newValue: `¥${(props.originalAmount + item.amountChange).toLocaleString(getLocale())}`
     });
   }
@@ -478,9 +527,7 @@ function handleUploadChange(options: { file: unknown; fileList: unknown[] }) {
     <!-- Action Bar -->
     <div class="action-bar">
       <div class="action-bar__left">
-        <NAlert type="info" :show-icon="false" :bordered="false">
-          Total {{ list.length }} change records
-        </NAlert>
+        <NAlert type="info" :show-icon="false" :bordered="false">Total {{ list.length }} change records</NAlert>
       </div>
       <div class="action-bar__right">
         <NButton v-if="editable" type="primary" @click="openApplyDrawer">
@@ -509,9 +556,7 @@ function handleUploadChange(options: { file: unknown; fileList: unknown[] }) {
           <NIcon :component="DocumentTextOutline" :size="48" aria-hidden="true" />
         </template>
         <template #extra>
-          <NButton v-if="editable" type="primary" size="small" @click="openApplyDrawer">
-            Create First Change
-          </NButton>
+          <NButton v-if="editable" type="primary" size="small" @click="openApplyDrawer">Create First Change</NButton>
         </template>
       </NEmpty>
     </NCard>
@@ -541,12 +586,7 @@ function handleUploadChange(options: { file: unknown; fileList: unknown[] }) {
           </NFormItem>
 
           <NFormItem label="Change Title" path="title">
-            <NInput
-              v-model:value="formData.title"
-              placeholder="Please enter change title"
-              maxlength="100"
-              show-count
-            />
+            <NInput v-model:value="formData.title" placeholder="Please enter change title" maxlength="100" show-count />
           </NFormItem>
 
           <NFormItem label="Change Content" path="content">
@@ -585,25 +625,19 @@ function handleUploadChange(options: { file: unknown; fileList: unknown[] }) {
           <NGrid :cols="2" :x-gap="16">
             <NGi>
               <NFormItem label="Original Value">
-                <NInput
-                  v-model:value="formData.originalValue"
-                  placeholder="Current value"
-                />
+                <NInput v-model:value="formData.originalValue" placeholder="Current value" />
               </NFormItem>
             </NGi>
             <NGi>
               <NFormItem label="New Value">
-                <NInput
-                  v-model:value="formData.newValue"
-                  placeholder="New value after change"
-                />
+                <NInput v-model:value="formData.newValue" placeholder="New value after change" />
               </NFormItem>
             </NGi>
           </NGrid>
 
           <NFormItem label="Attachments">
             <NUpload
-              :action="'/api/upload'"
+              action="/api/upload"
               :headers="{ Authorization: `Bearer ${localStorage.getItem('token') || ''}` }"
               @change="handleUploadChange"
             >
@@ -640,14 +674,14 @@ function handleUploadChange(options: { file: unknown; fileList: unknown[] }) {
         <template #header>
           <div class="drawer-header">
             <span>Version Comparison</span>
-            <NTag v-if="compareItem" type="info" size="small" style="margin-left: 12px;">
+            <NTag v-if="compareItem" type="info" size="small" style="margin-left: 12px">
               {{ compareItem.changeNo }}
             </NTag>
           </div>
         </template>
 
         <div v-if="compareItem" class="compare-container">
-          <NAlert v-if="compareItem.status === 'pending'" type="warning" :bordered="false" style="margin-bottom: 16px;">
+          <NAlert v-if="compareItem.status === 'pending'" type="warning" :bordered="false" style="margin-bottom: 16px">
             This change is pending approval. The comparison shows the expected changes.
           </NAlert>
 
@@ -682,7 +716,7 @@ function handleUploadChange(options: { file: unknown; fileList: unknown[] }) {
           </NGrid>
 
           <!-- Change Summary -->
-          <NCard title="Change Summary" :bordered="false" style="margin-top: 16px;">
+          <NCard title="Change Summary" :bordered="false" style="margin-top: 16px">
             <div class="summary-content">
               <div class="summary-item">
                 <span class="summary-label">Change Type:</span>
@@ -738,7 +772,9 @@ function handleUploadChange(options: { file: unknown; fileList: unknown[] }) {
 
 .stat-card {
   text-align: center;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .stat-card:hover {

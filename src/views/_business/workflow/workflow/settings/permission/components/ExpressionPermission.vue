@@ -1,13 +1,18 @@
-/**
- * ExpressionPermission - 表达式权限配置组件
- * @description 用于配置权限表达式，支持变量插入
- */
+/** * ExpressionPermission - 表达式权限配置组件 * @description 用于配置权限表达式，支持变量插入 */
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import { NSpace, NInput, NButton, NPopover, NCard, NGrid, NGi, NTag, NAlert, NInputGroup } from 'naive-ui';
-
+import { NAlert, NButton, NCard, NGi, NGrid, NInput, NInputGroup, NPopover, NSpace, NTag } from 'naive-ui';
 import Icon from '@/components/Icon';
-import { EXPRESSION_TEMPLATES, ExpressionTemplate } from '../types';
+import type { ExpressionTemplate } from '../types';
+import { EXPRESSION_TEMPLATES } from '../types';
+
+const props = withDefaults(defineProps<Props>(), {
+  modelValue: ''
+});
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: string): void;
+}>();
 
 defineOptions({ name: 'ExpressionPermission' });
 
@@ -15,14 +20,6 @@ interface Props {
   /** 表达式值 */
   modelValue?: string;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  modelValue: '',
-});
-
-const emit = defineEmits<{
-  (e: 'update:modelValue', value: string): void;
-}>();
 
 /** 表达式内容 */
 const expression = ref<string>('');
@@ -33,7 +30,7 @@ const templates = EXPRESSION_TEMPLATES;
 /** 监听外部数据变化 */
 watch(
   () => props.modelValue,
-  (val) => {
+  val => {
     if (val !== undefined) {
       expression.value = val;
     }
@@ -42,7 +39,7 @@ watch(
 );
 
 /** 监听表达式变化 */
-watch(expression, (val) => {
+watch(expression, val => {
   emit('update:modelValue', val);
 });
 
@@ -119,13 +116,16 @@ async function copyExpression() {
         <div class="template-grid">
           <NGrid :cols="3" :x-gap="12" :y-gap="8">
             <NGi v-for="template in templates" :key="template.value">
-              <NPopover
-                trigger="hover"
-                placement="top"
-                :delay="300"
-              >
+              <NPopover trigger="hover" placement="top" :delay="300">
                 <template #trigger>
-                  <div class="template-item" @click="insertTemplate(template)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  <div
+                    class="template-item"
+                    role="button"
+                    tabindex="0"
+                    @click="insertTemplate(template)"
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
                     <NTag size="small" type="info">{{ template.label }}</NTag>
                     <span class="template-value">{{ template.value }}</span>
                   </div>
@@ -146,14 +146,35 @@ async function copyExpression() {
           </div>
         </template>
         <div class="help-content">
-          <p>表达式格式：<code>${变量名}</code></p>
+          <p>
+            表达式格式：
+            <code>${变量名}</code>
+          </p>
           <ul>
-            <li><code>${initiator.deptId}</code> - 流程发起人所属部门ID</li>
-            <li><code>${initiator.roleIds}</code> - 流程发起人拥有的角色列表</li>
-            <li><code>${initiator.leaderId}</code> - 流程发起人的直接上级ID</li>
-            <li><code>${dept.leader}</code> - 指定部门的负责人</li>
-            <li><code>${role.users}</code> - 指定角色的所有用户</li>
-            <li><code>${prev.assignee}</code> - 上一步的办理人</li>
+            <li>
+              <code>${initiator.deptId}</code>
+              - 流程发起人所属部门ID
+            </li>
+            <li>
+              <code>${initiator.roleIds}</code>
+              - 流程发起人拥有的角色列表
+            </li>
+            <li>
+              <code>${initiator.leaderId}</code>
+              - 流程发起人的直接上级ID
+            </li>
+            <li>
+              <code>${dept.leader}</code>
+              - 指定部门的负责人
+            </li>
+            <li>
+              <code>${role.users}</code>
+              - 指定角色的所有用户
+            </li>
+            <li>
+              <code>${prev.assignee}</code>
+              - 上一步的办理人
+            </li>
           </ul>
         </div>
       </NAlert>

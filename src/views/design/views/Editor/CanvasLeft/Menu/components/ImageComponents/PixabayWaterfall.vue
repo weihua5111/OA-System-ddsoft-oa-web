@@ -1,16 +1,10 @@
-﻿<script lang="ts" setup>
+<script lang="ts" setup>
 // import { propTypes } from '@/views/design/utils/propTypes'
 // import { useDesign } from '@/views/design/hooks/web/useDesign'
-import { ImageHit } from '@/views/design/api/static/types'
-import { ref, nextTick, unref, onMounted, watch } from 'vue'
-import { useEventListener, useIntersectionObserver } from '@vueuse/core'
-import { debounce } from 'lodash-es'
-
-// const { getPrefixCls } = useDesign()
-
-// const prefixCls = getPrefixCls('waterfall')
-
-const emit = defineEmits(['loadMore'])
+import { nextTick, onMounted, ref, unref, watch } from 'vue';
+import { useEventListener, useIntersectionObserver } from '@vueuse/core';
+import { debounce } from 'lodash-es';
+import type { ImageHit } from '@/views/design/api/static/types';
 
 const props = defineProps({
   data: {
@@ -23,11 +17,11 @@ const props = defineProps({
   },
   width: {
     type: Number,
-    default: 200,
+    default: 200
   },
   gap: {
     type: Number,
-    default: 20,
+    default: 20
   },
   // props: propTypes.objectOf(propTypes.string).def({
   //   src: 'src',
@@ -56,66 +50,76 @@ const props = defineProps({
   autoCenter: {
     type: Boolean,
     default: true
-  },
+  }
   // layout: propTypes.oneOf(['javascript', 'flex']).def('flex')
-})
+});
 
-const wrapEl = ref<HTMLDivElement>()
+// const { getPrefixCls } = useDesign()
 
-const heights = ref<number[]>([])
+// const prefixCls = getPrefixCls('waterfall')
 
-const wrapHeight = ref(0)
+const emit = defineEmits(['loadMore']);
 
-const wrapWidth = ref(0)
+const wrapEl = ref<HTMLDivElement>();
 
-const loadMore = ref<HTMLDivElement>()
+const heights = ref<number[]>([]);
+
+const wrapHeight = ref(0);
+
+const wrapWidth = ref(0);
+
+const loadMore = ref<HTMLDivElement>();
 
 // 首先确定列数 = 页面宽度 / 图片宽度
-const innerCols = ref(0)
+const innerCols = ref(0);
 
-const filterData = ref<any[]>([])
+const filterData = ref<any[]>([]);
 
 const flexWaterfall = async () => {
-  const { width, gap } = props
-  const data = props.data as any[]
-  await nextTick()
+  const { width, gap } = props;
+  const data = props.data as any[];
+  await nextTick();
 
-  const container = unref(wrapEl) as HTMLElement
-  if (!container || !data ) return
-  innerCols.value = props.cols ?? Math.floor(container.clientWidth / (width + gap))
+  const container = unref(wrapEl) as HTMLElement;
+  if (!container || !data) return;
+  innerCols.value = props.cols ?? Math.floor(container.clientWidth / (width + gap));
 
-  const length = data.length
+  const length = data.length;
   // 根据列数，创建数组
-  const arr = new Array(unref(innerCols)).fill([])
+  const arr = new Array(unref(innerCols)).fill([]);
   // 循环data，依次插入到arr中
   for (let i = 0; i < length; i++) {
-    const index = i % unref(innerCols)
-    arr[index] = [...arr[index], data[i]]
+    const index = i % unref(innerCols);
+    arr[index] = [...arr[index], data[i]];
   }
-  filterData.value = arr
-  //console.log('filterData.value:', filterData.value)
-}
+  filterData.value = arr;
+  // console.log('filterData.value:', filterData.value)
+};
 
-watch([props.data], () => {
-  flexWaterfall()
-}, {immediate: true})
+watch(
+  [props.data],
+  () => {
+    flexWaterfall();
+  },
+  { immediate: true }
+);
 
 onMounted(() => {
   if (unref(props.reset)) {
-    useEventListener(window, 'resize', debounce(flexWaterfall, 300))
+    useEventListener(window, 'resize', debounce(flexWaterfall, 300));
   }
   useIntersectionObserver(
     unref(loadMore),
     ([{ isIntersecting }]) => {
       if (isIntersecting && !props.loading && !props.end) {
-        emit('loadMore')
+        emit('loadMore');
       }
     },
     {
       threshold: 0.1
     }
-  )
-})
+  );
+});
 </script>
 
 <template>
@@ -139,12 +143,12 @@ onMounted(() => {
               height: cols ? 'auto' : `${child[child.height as string]}px`
             }"
           >
-            <img :src="child[child.preview as string]" class="w-full h-full block" alt="" srcset="" />
+            <img :src="child[child.preview as string]" class="block h-full w-full" alt="" srcset="" />
           </div>
         </div>
         <div
           ref="loadMore"
-          class="h-40px flex justify-center absolute w-full items-center"
+          class="absolute h-40px w-full flex items-center justify-center"
           :style="{
             bottom: 0
           }"

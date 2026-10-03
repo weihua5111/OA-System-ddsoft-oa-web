@@ -2,14 +2,39 @@
  * 菜单扩展/API 测试
  * @description 测试 system/menu-extend.ts、menu-badge.ts、menu-verify.ts、menu-type.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import { fetchGetMenuExtendConfig, fetchSaveMenuExtendConfig } from '@/service/api/system/menu-extend';
-import { fetchBatchGetBadgeCount, fetchRefreshBadge, fetchBatchRefreshBadge, fetchClearBadgeCache, fetchClearAllBadgeCache, fetchUpdateBadgeConfig, fetchGetBadgeConfig } from '@/service/api/system/menu-badge';
-import { fetchGetVerifyStatus, fetchBatchVerifyStatus, fetchPasswordVerify, fetchClearVerifyCache, fetchClearAllVerifyCache, fetchGetMenuVerifyConfig, fetchSaveMenuVerifyConfig } from '@/service/api/system/menu-verify';
-import { fetchGetMenuTypeList, fetchGetAllMenuTypes, fetchGetDefaultMenuType, fetchCreateMenuType, fetchUpdateMenuType, fetchDeleteMenuType, fetchBatchDeleteMenuTypes, fetchSetDefaultMenuType, fetchCopyMenuType } from '@/service/api/system/menu-type';
+import {
+  fetchBatchGetBadgeCount,
+  fetchBatchRefreshBadge,
+  fetchClearAllBadgeCache,
+  fetchClearBadgeCache,
+  fetchGetBadgeConfig,
+  fetchRefreshBadge,
+  fetchUpdateBadgeConfig
+} from '@/service/api/system/menu-badge';
+import {
+  fetchBatchVerifyStatus,
+  fetchClearAllVerifyCache,
+  fetchClearVerifyCache,
+  fetchGetMenuVerifyConfig,
+  fetchGetVerifyStatus,
+  fetchPasswordVerify,
+  fetchSaveMenuVerifyConfig
+} from '@/service/api/system/menu-verify';
+import {
+  fetchBatchDeleteMenuTypes,
+  fetchCopyMenuType,
+  fetchCreateMenuType,
+  fetchDeleteMenuType,
+  fetchGetAllMenuTypes,
+  fetchGetDefaultMenuType,
+  fetchGetMenuTypeList,
+  fetchSetDefaultMenuType,
+  fetchUpdateMenuType
+} from '@/service/api/system/menu-type';
 
 const BASE_URL = '/api';
 let mock: MockAdapter;
@@ -35,7 +60,10 @@ describe('菜单扩展配置', () => {
 
 describe('菜单徽章', () => {
   it('fetchBatchGetBadgeCount - 批量获取徽章数量', async () => {
-    const mockData = [{ menuId: '1', count: 5 }, { menuId: '2', count: 3 }];
+    const mockData = [
+      { menuId: '1', count: 5 },
+      { menuId: '2', count: 3 }
+    ];
     mock.onPost(`${BASE_URL}/system/menu/badge/count`).reply(200, mockData);
     const result = await fetchBatchGetBadgeCount(['1', '2']);
     expect(result.data).toHaveLength(2);
@@ -129,7 +157,10 @@ describe('菜单校验', () => {
 
 describe('菜单类型', () => {
   it('fetchGetMenuTypeList - 获取菜单类型列表', async () => {
-    const mockData = [{ typeId: '1', typeName: '顶部菜单' }, { typeId: '2', typeName: '侧边菜单' }];
+    const mockData = [
+      { typeId: '1', typeName: '顶部菜单' },
+      { typeId: '2', typeName: '侧边菜单' }
+    ];
     mock.onGet(`${BASE_URL}/sys/menu/type/list`).reply(200, mockData);
     const result = await fetchGetMenuTypeList();
     expect(result.data).toHaveLength(2);

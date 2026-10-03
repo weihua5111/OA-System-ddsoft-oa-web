@@ -2,10 +2,10 @@
  * 应用配置设置 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
-import AppConfigSetting from '@/views/personal-setting/modules/app-config-setting.vue';
 import { ref } from 'vue';
+import { flushPromises, mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import AppConfigSetting from '@/views/personal-setting/modules/app-config-setting.vue';
 
 const mockApi = {
   getAppConfig: vi.fn(),
@@ -87,7 +87,16 @@ describe('AppConfigSetting - 数据加载', () => {
   it('应该调用API获取配置数据', async () => {
     mockApi.getAppConfig.mockResolvedValue({ data: { theme: 'dark' } });
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(mockApi.getAppConfig).toHaveBeenCalled();
@@ -102,7 +111,16 @@ describe('AppConfigSetting - 数据加载', () => {
     };
     mockApi.getAppConfig.mockResolvedValue({ data: configData });
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.theme).toBe('auto');
@@ -112,7 +130,16 @@ describe('AppConfigSetting - 数据加载', () => {
   it('应该处理空配置数据的默认值', async () => {
     mockApi.getAppConfig.mockResolvedValue({ data: null });
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData).toBeDefined();
@@ -121,7 +148,16 @@ describe('AppConfigSetting - 数据加载', () => {
   it('应该设置加载状态在请求期间', async () => {
     mockApi.getAppConfig.mockImplementation(() => new Promise(() => {}));
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     expect(wrapper.vm.loading).toBe(true);
   });
@@ -129,7 +165,16 @@ describe('AppConfigSetting - 数据加载', () => {
   it('应该处理深色主题配置', async () => {
     mockApi.getAppConfig.mockResolvedValue({ data: { theme: 'dark' } });
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.theme).toBe('dark');
@@ -138,7 +183,16 @@ describe('AppConfigSetting - 数据加载', () => {
   it('应该处理浅色主题配置', async () => {
     mockApi.getAppConfig.mockResolvedValue({ data: { theme: 'light' } });
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.theme).toBe('light');
@@ -147,7 +201,16 @@ describe('AppConfigSetting - 数据加载', () => {
   it('应该处理自动主题配置', async () => {
     mockApi.getAppConfig.mockResolvedValue({ data: { theme: 'auto' } });
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.theme).toBe('auto');
@@ -156,7 +219,16 @@ describe('AppConfigSetting - 数据加载', () => {
   it('应该处理语言配置选项', async () => {
     mockApi.getAppConfig.mockResolvedValue({ data: { language: 'zh-TW' } });
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.language).toBe('zh-TW');
@@ -165,7 +237,16 @@ describe('AppConfigSetting - 数据加载', () => {
   it('应该处理字体大小配置', async () => {
     mockApi.getAppConfig.mockResolvedValue({ data: { fontSize: 18 } });
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.fontSize).toBe(18);
@@ -174,7 +255,16 @@ describe('AppConfigSetting - 数据加载', () => {
   it('应该处理自动保存配置', async () => {
     mockApi.getAppConfig.mockResolvedValue({ data: { autoSave: true } });
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.autoSave).toBe(true);
@@ -185,7 +275,16 @@ describe('AppConfigSetting - 表单操作', () => {
   it('应该允许修改主题配置', async () => {
     mockApi.getAppConfig.mockResolvedValue({ data: { theme: 'light' } });
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.theme = 'dark';
@@ -195,7 +294,16 @@ describe('AppConfigSetting - 表单操作', () => {
   it('应该允许修改语言配置', async () => {
     mockApi.getAppConfig.mockResolvedValue({ data: { language: 'zh-CN' } });
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.language = 'en-US';
@@ -205,7 +313,16 @@ describe('AppConfigSetting - 表单操作', () => {
   it('应该允许修改字体大小', async () => {
     mockApi.getAppConfig.mockResolvedValue({ data: { fontSize: 14 } });
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.fontSize = 20;
@@ -215,7 +332,16 @@ describe('AppConfigSetting - 表单操作', () => {
   it('应该允许切换自动保存开关', async () => {
     mockApi.getAppConfig.mockResolvedValue({ data: { autoSave: false } });
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.autoSave = true;
@@ -225,7 +351,16 @@ describe('AppConfigSetting - 表单操作', () => {
   it('修改配置后应该启用保存按钮', async () => {
     mockApi.getAppConfig.mockResolvedValue({ data: { theme: 'light' } });
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.theme = 'dark';
@@ -236,7 +371,16 @@ describe('AppConfigSetting - 表单操作', () => {
     mockApi.getAppConfig.mockResolvedValue({ data: {} });
     mockApi.saveAppConfig.mockResolvedValue({ data: true });
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleSave();
@@ -246,7 +390,16 @@ describe('AppConfigSetting - 表单操作', () => {
   it('应该禁用保存按钮当没有修改时', async () => {
     mockApi.getAppConfig.mockResolvedValue({ data: { theme: 'light' } });
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.saveDisabled).toBe(true);
@@ -256,7 +409,16 @@ describe('AppConfigSetting - 表单操作', () => {
     mockApi.getAppConfig.mockResolvedValue({ data: {} });
     mockApi.resetAppConfig.mockResolvedValue({ data: true });
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleReset();
@@ -277,7 +439,16 @@ describe('AppConfigSetting - 表单操作', () => {
 describe('AppConfigSetting - 状态管理', () => {
   it('应该正确初始化状态', () => {
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     expect(wrapper.vm.loading).toBe(false);
     expect(wrapper.vm.saveDisabled).toBe(true);
@@ -287,7 +458,16 @@ describe('AppConfigSetting - 状态管理', () => {
   it('应该正确切换加载状态', async () => {
     mockApi.getAppConfig.mockImplementation(() => new Promise(() => {}));
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     expect(wrapper.vm.loading).toBe(true);
   });
@@ -296,7 +476,16 @@ describe('AppConfigSetting - 状态管理', () => {
     mockApi.getAppConfig.mockResolvedValue({ data: {} });
     mockApi.saveAppConfig.mockResolvedValue({ data: true });
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleSave();
@@ -307,7 +496,16 @@ describe('AppConfigSetting - 状态管理', () => {
     const originalData = { theme: 'dark', language: 'zh-CN' };
     mockApi.getAppConfig.mockResolvedValue({ data: originalData });
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.originalData).toEqual(originalData);
@@ -316,7 +514,16 @@ describe('AppConfigSetting - 状态管理', () => {
   it('修改数据应该标记为脏数据', async () => {
     mockApi.getAppConfig.mockResolvedValue({ data: { theme: 'light' } });
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.theme = 'dark';
@@ -327,7 +534,16 @@ describe('AppConfigSetting - 状态管理', () => {
     mockApi.getAppConfig.mockResolvedValue({ data: { theme: 'light' } });
     mockApi.resetAppConfig.mockResolvedValue({ data: true });
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.theme = 'dark';
@@ -338,7 +554,16 @@ describe('AppConfigSetting - 状态管理', () => {
   it('应该正确比较配置变化', async () => {
     mockApi.getAppConfig.mockResolvedValue({ data: { theme: 'light' } });
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     wrapper.vm.formData.theme = 'light';
@@ -349,7 +574,16 @@ describe('AppConfigSetting - 状态管理', () => {
     mockApi.getAppConfig.mockResolvedValue({ data: {} });
     mockApi.saveAppConfig.mockImplementation(() => new Promise(() => {}));
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     const savePromise = wrapper.vm.handleSave();
@@ -360,7 +594,16 @@ describe('AppConfigSetting - 状态管理', () => {
   it('组件卸载应该清理状态', async () => {
     mockApi.getAppConfig.mockResolvedValue({ data: {} });
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     wrapper.unmount();
@@ -372,7 +615,16 @@ describe('AppConfigSetting - 错误处理', () => {
   it('应该处理API请求失败', async () => {
     mockApi.getAppConfig.mockRejectedValue(new Error('Network error'));
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.loading).toBe(false);
@@ -382,7 +634,16 @@ describe('AppConfigSetting - 错误处理', () => {
   it('应该显示错误消息', async () => {
     mockApi.getAppConfig.mockRejectedValue(new Error('Failed to load config'));
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     const errorMessage = wrapper.find('.error-message, .n-alert, [data-testid="error"]');
@@ -393,7 +654,16 @@ describe('AppConfigSetting - 错误处理', () => {
     mockApi.getAppConfig.mockResolvedValue({ data: {} });
     mockApi.saveAppConfig.mockRejectedValue(new Error('Save failed'));
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleSave();
@@ -403,7 +673,16 @@ describe('AppConfigSetting - 错误处理', () => {
   it('网络错误应该显示友好提示', async () => {
     mockApi.getAppConfig.mockRejectedValue(new Error('Network connection failed'));
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.errorMessage).toContain('网络');
@@ -412,7 +691,16 @@ describe('AppConfigSetting - 错误处理', () => {
   it('应该处理超时请情况', async () => {
     mockApi.getAppConfig.mockRejectedValue(new Error('Timeout'));
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.error).toBeDefined();
@@ -421,7 +709,16 @@ describe('AppConfigSetting - 错误处理', () => {
   it('应该处理无效的配置数据格式', async () => {
     mockApi.getAppConfig.mockResolvedValue({ data: { invalid: 'data' } });
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData).toBeDefined();
@@ -430,7 +727,16 @@ describe('AppConfigSetting - 错误处理', () => {
   it('应该处理缺失的必要字段', async () => {
     mockApi.getAppConfig.mockResolvedValue({ data: { theme: null } });
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.formData.theme).toBeNull();
@@ -440,7 +746,16 @@ describe('AppConfigSetting - 错误处理', () => {
     mockApi.getAppConfig.mockResolvedValue({ data: {} });
     mockApi.resetAppConfig.mockRejectedValue(new Error('Reset failed'));
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleReset();
@@ -451,7 +766,16 @@ describe('AppConfigSetting - 错误处理', () => {
     mockApi.getAppConfig.mockResolvedValue({ data: {} });
     mockApi.saveAppConfig.mockRejectedValue(new Error('Conflict: Data has been modified'));
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     await wrapper.vm.handleSave();
@@ -461,7 +785,16 @@ describe('AppConfigSetting - 错误处理', () => {
   it('错误状态应该允许重试', async () => {
     mockApi.getAppConfig.mockRejectedValueOnce(new Error('Error')).mockResolvedValueOnce({ data: {} });
     const wrapper = mount(AppConfigSetting, {
-      global: { stubs: { 'n-card': true, 'n-form': true, 'n-form-item': true, 'n-input': true, 'n-switch': true, 'n-select': true } }
+      global: {
+        stubs: {
+          'n-card': true,
+          'n-form': true,
+          'n-form-item': true,
+          'n-input': true,
+          'n-switch': true,
+          'n-select': true
+        }
+      }
     });
     await flushPromises();
     expect(wrapper.vm.retry).toBeDefined();

@@ -1,9 +1,29 @@
 <script setup lang="ts">
-import { reactive, ref, h } from 'vue';
-import { NButton, NCard, NDataTable, NForm, NFormItem, NGrid, NImage, NInput, NModal, NPagination, NPopconfirm, NSelect, NSpace, NSwitch, NTag, NText, NTooltip, NDatePicker, NInputNumber, NPopover, NIcon } from 'naive-ui';
+import { h, reactive, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NForm,
+  NFormItem,
+  NGrid,
+  NIcon,
+  NImage,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPagination,
+  NPopconfirm,
+  NPopover,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTag,
+  NText,
+  NTooltip
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import { useBoolean, useLoading } from '@sa/hooks';
 import {
   fetchCreateCarousel,
@@ -78,21 +98,40 @@ function renderActions(row: Api.Cms.Carousel) {
 
   if (hasAuth('cms:carousel:edit')) {
     actions.push(
-      h(NTooltip, null, {
-        default: () => $t('common.edit')
-      }, h(ButtonIcon, { text: true, type: 'primary', icon: 'material-symbols:drive-file-rename-outline', onClick: () => handleEdit(row) }))
+      h(
+        NTooltip,
+        null,
+        {
+          default: () => $t('common.edit')
+        },
+        h(ButtonIcon, {
+          text: true,
+          type: 'primary',
+          icon: 'material-symbols:drive-file-rename-outline',
+          onClick: () => handleEdit(row)
+        })
+      )
     );
   }
 
   if (hasAuth('cms:carousel:remove')) {
     actions.push(
-      h(NPopconfirm, { onPositiveClick: () => handleDelete(row.id!) }, {
-        trigger: () =>
-          h(NTooltip, null, {
-            default: () => $t('common.delete')
-          }, h(ButtonIcon, { text: true, type: 'error', icon: 'material-symbols:delete-outline' })),
-        default: () => $t('common.confirmDelete')
-      })
+      h(
+        NPopconfirm,
+        { onPositiveClick: () => handleDelete(row.id!) },
+        {
+          trigger: () =>
+            h(
+              NTooltip,
+              null,
+              {
+                default: () => $t('common.delete')
+              },
+              h(ButtonIcon, { text: true, type: 'error', icon: 'material-symbols:delete-outline' })
+            ),
+          default: () => $t('common.confirmDelete')
+        }
+      )
     );
   }
 
@@ -211,11 +250,15 @@ fetchData();
           <NFormItem>
             <NSpace>
               <NButton type="primary" @click="handleSearch">
-                <template #icon><NIcon aria-hidden="true"><i class="i-material-symbols:search" /></NIcon></template>
+                <template #icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols:search" /></NIcon>
+                </template>
                 {{ $t('common.search') }}
               </NButton>
               <NButton @click="handleReset">
-                <template #icon><NIcon aria-hidden="true"><i class="i-material-symbols:refresh" /></NIcon></template>
+                <template #icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols:refresh" /></NIcon>
+                </template>
                 {{ $t('common.reset') }}
               </NButton>
             </NSpace>
@@ -224,7 +267,7 @@ fetchData();
       </NForm>
     </NCard>
 
-    <NCard :bordered="false" size="small" class="card-wrapper flex-1 overflow-auto">
+    <NCard :bordered="false" size="small" class="flex-1 overflow-auto card-wrapper">
       <template #header>
         <NSpace align="center">
           <span>{{ $t('page.cms.carousel.title') || '轮播图列表' }}</span>
@@ -233,7 +276,9 @@ fetchData();
       </template>
       <template #header-extra>
         <NButton v-if="hasAuth('cms:carousel:add')" type="primary" size="small" @click="handleAdd">
-          <template #icon><NIcon aria-hidden="true"><i class="i-material-symbols:add-rounded" /></NIcon></template>
+          <template #icon>
+            <NIcon aria-hidden="true"><i class="i-material-symbols:add-rounded" /></NIcon>
+          </template>
           {{ $t('common.add') }}
         </NButton>
       </template>

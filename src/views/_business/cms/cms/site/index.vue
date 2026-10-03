@@ -1,9 +1,22 @@
 <script setup lang="ts">
 import { h, reactive, ref } from 'vue';
-import { NButton, NCard, NDataTable, NForm, NFormItem, NGrid, NInput, NModal, NPagination, NPopconfirm, NSpace, NSpin, NTag, NTooltip } from 'naive-ui';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NForm,
+  NFormItem,
+  NGrid,
+  NInput,
+  NModal,
+  NPagination,
+  NPopconfirm,
+  NSpace,
+  NSpin,
+  NTag,
+  NTooltip
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
 import { useBoolean, useLoading } from '@sa/hooks';
 import { fetchDeleteSite, fetchGetSiteList } from '@/service/api/cms';
 import { useAuth } from '@/hooks/business/auth';
@@ -99,14 +112,19 @@ const columns: DataTableColumns<Api.Cms.Site> = [
       const actions = [];
       if (hasAuth('cms:site:edit')) {
         actions.push(
-          h(NTooltip, null, {
-            default: () => $t('common.edit')
-          }, h(ButtonIcon, {
-            text: true,
-            type: 'primary',
-            icon: 'material-symbols:drive-file-rename-outline-outline',
-            onClick: () => handleEdit(row)
-          }))
+          h(
+            NTooltip,
+            null,
+            {
+              default: () => $t('common.edit')
+            },
+            h(ButtonIcon, {
+              text: true,
+              type: 'primary',
+              icon: 'material-symbols:drive-file-rename-outline-outline',
+              onClick: () => handleEdit(row)
+            })
+          )
         );
       }
       if (hasAuth('cms:site:remove')) {
@@ -116,9 +134,14 @@ const columns: DataTableColumns<Api.Cms.Site> = [
             { onPositiveClick: () => handleDelete(row.id!) },
             {
               trigger: () =>
-                h(NTooltip, null, {
-                  default: () => $t('common.delete')
-                }, h(ButtonIcon, { text: true, type: 'error', icon: 'material-symbols:delete-outline' })),
+                h(
+                  NTooltip,
+                  null,
+                  {
+                    default: () => $t('common.delete')
+                  },
+                  h(ButtonIcon, { text: true, type: 'error', icon: 'material-symbols:delete-outline' })
+                ),
               default: () => $t('common.confirmDelete')
             }
           )
@@ -197,7 +220,12 @@ fetchData();
       <NForm inline label-placement="left" :show-feedback="false">
         <NGrid :cols="4" :x-gap="12" :collapsed="false">
           <NFormItem label="关键词" path="keyword">
-            <NInput v-model:value="searchParams.keyword" placeholder="请输入站点名称/域名" clearable @keyup.enter="handleSearch" />
+            <NInput
+              v-model:value="searchParams.keyword"
+              placeholder="请输入站点名称/域名"
+              clearable
+              @keyup.enter="handleSearch"
+            />
           </NFormItem>
           <NFormItem label="状态" path="status">
             <NSelect
@@ -227,7 +255,7 @@ fetchData();
       </NForm>
     </NCard>
 
-    <NCard :bordered="false" size="small" class="card-wrapper flex-1 overflow-auto">
+    <NCard :bordered="false" size="small" class="flex-1 overflow-auto card-wrapper">
       <template #header>
         <NSpace align="center">
           <span>{{ $t('page.cms.site.title') || '站点列表' }}</span>

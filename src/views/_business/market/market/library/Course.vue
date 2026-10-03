@@ -1,44 +1,8 @@
-<template>
-  <div class="course">
-    <!-- 超值爆款课程侧边栏（对应旧 course.vue） -->
-    <div class="course-card">
-      <div class="card-title">📚 超值爆款课程</div>
-      <div class="course-list" v-if="courseList.length">
-        <div
-          class="course-item"
-          v-for="item in courseList"
-          :key="item.id"
-          @click="goToDetail(item.id)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <div class="course-cover">
-            <img
-              v-if="item.cover || item.thumbnailPath"
-              :src="buildImgUrl(item.cover || item.thumbnailPath)"
-              :alt="item.title"
-            />
-            <div class="cover-placeholder" v-else>
-              <n-icon size="20" aria-hidden="true"><BookIcon /></n-icon>
-            </div>
-          </div>
-          <div class="course-text">{{ item.title || item.fileName }}</div>
-        </div>
-      </div>
-      <div class="empty-state" v-else>
-        <n-empty description="暂无课程" size="small" />
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NIcon, NEmpty } from 'naive-ui';
-
-import {
-  fetchLibraryFileList,
-  type LibraryFileItem
-} from '@/service/api/market';
+import { NEmpty, NIcon } from 'naive-ui';
+import { type LibraryFileItem, fetchLibraryFileList } from '@/service/api/market';
 
 const router = useRouter();
 const courseList = ref<LibraryFileItem[]>([]);
@@ -66,6 +30,42 @@ onMounted(() => {
   loadData();
 });
 </script>
+
+<template>
+  <div class="course">
+    <!-- 超值爆款课程侧边栏（对应旧 course.vue） -->
+    <div class="course-card">
+      <div class="card-title">📚 超值爆款课程</div>
+      <div v-if="courseList.length" class="course-list">
+        <div
+          v-for="item in courseList"
+          :key="item.id"
+          class="course-item"
+          role="button"
+          tabindex="0"
+          @click="goToDetail(item.id)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <div class="course-cover">
+            <img
+              v-if="item.cover || item.thumbnailPath"
+              :src="buildImgUrl(item.cover || item.thumbnailPath)"
+              :alt="item.title"
+            />
+            <div v-else class="cover-placeholder">
+              <NIcon size="20" aria-hidden="true"><BookIcon /></NIcon>
+            </div>
+          </div>
+          <div class="course-text">{{ item.title || item.fileName }}</div>
+        </div>
+      </div>
+      <div v-else class="empty-state">
+        <NEmpty description="暂无课程" size="small" />
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .course {

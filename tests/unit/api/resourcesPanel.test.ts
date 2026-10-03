@@ -2,15 +2,10 @@
  * 资源面板 API 测试
  * @description 测试 resourcesPanel.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import axios from 'axios';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
-import {
-  fetchGetBackendPage,
-  fetchGetResourceList,
-  fetchGetResourceDetail,
-} from '@/service/api/resourcesPanel';
+import { fetchGetBackendPage, fetchGetResourceDetail, fetchGetResourceList } from '@/service/api/resourcesPanel';
 
 const BASE_URL = '/api';
 
@@ -86,8 +81,8 @@ describe('fetchGetResourceList - 获取资源列表', () => {
       code: '0000',
       data: [
         { id: 1, name: '资源A', type: 'image' },
-        { id: 2, name: '资源B', type: 'video' },
-      ],
+        { id: 2, name: '资源B', type: 'video' }
+      ]
     };
     mock.onGet(`${BASE_URL}/resource/list`).reply(200, mockData);
 
@@ -165,7 +160,7 @@ describe('fetchGetResourceDetail - 获取资源详情', () => {
   it('应正确返回资源详情', async () => {
     const mockData = {
       code: '0000',
-      data: { id: 1, name: '资源详情', url: 'http://example.com/resource.jpg' },
+      data: { id: 1, name: '资源详情', url: 'http://example.com/resource.jpg' }
     };
     mock.onGet(`${BASE_URL}/resource/detail`).reply(200, mockData);
 

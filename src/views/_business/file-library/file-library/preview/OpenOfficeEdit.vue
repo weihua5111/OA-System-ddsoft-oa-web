@@ -7,10 +7,21 @@
  * - 编辑模式
  * - 用户插入功能
  */
-import { ref, computed, onMounted, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { NButton, NSpace, useMessage } from 'naive-ui';
-
 import { fetchVerificationToken, getOpenOfficeEditorUrl } from './file-preview-api';
+
+const props = withDefaults(defineProps<Props>(), {
+  temp: false,
+  height: 'calc(100vh - 32px)',
+  mode: 'view'
+});
+
+const emit = defineEmits<{
+  (e: 'loaded'): void;
+  (e: 'error', error: Error): void;
+  (e: 'tokenExpired'): void;
+}>();
 
 defineOptions({
   name: 'OpenOfficeEdit'
@@ -26,18 +37,6 @@ interface Props {
   /** 初始模式 */
   mode?: 'view' | 'edit';
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  temp: false,
-  height: 'calc(100vh - 32px)',
-  mode: 'view'
-});
-
-const emit = defineEmits<{
-  (e: 'loaded'): void;
-  (e: 'error', error: Error): void;
-  (e: 'tokenExpired'): void;
-}>();
 
 const message = useMessage();
 
@@ -80,11 +79,10 @@ async function verifyToken(): Promise<boolean> {
     const res = await fetchVerificationToken({ userAccessToken: tokenValue });
     if (res.code === '0') {
       return true;
-    } else {
-      message.warning('Token 已失效，请重新登录');
-      emit('tokenExpired');
-      return false;
     }
+    message.warning('Token 已失效，请重新登录');
+    emit('tokenExpired');
+    return false;
   } catch (error) {
     console.error('Token 验证失败:', error);
     message.warning('Token 验证失败，请重新登录');
@@ -134,18 +132,17 @@ async function copyToClipboard(text: string): Promise<boolean> {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       await navigator.clipboard.writeText(text);
       return true;
-    } else {
-      // 降级方案
-      const textarea = document.createElement('textarea');
-      textarea.value = text;
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
-      textarea.select();
-      const success = document.execCommand('copy');
-      document.body.removeChild(textarea);
-      return success;
     }
+    // 降级方案
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    const success = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return success;
   } catch (error) {
     console.error('复制失败:', error);
     return false;
@@ -203,7 +200,7 @@ onMounted(() => {
 // 监听 mode 变化
 watch(
   () => props.mode,
-  (newMode) => {
+  newMode => {
     isEditMode.value = newMode === 'edit';
     if (newMode === 'edit') {
       handleReload();

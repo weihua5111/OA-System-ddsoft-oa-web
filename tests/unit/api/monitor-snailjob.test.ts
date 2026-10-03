@@ -2,22 +2,21 @@
  * SnailJob分布式任务调度 API 测试
  * @description 测试 modules/monitor/snailjob.ts 中的所有 API 方法
  */
-import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
+import { beforeEach, describe, expect, it } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-
 import {
-  fetchSnailJobList,
-  fetchSnailJobDetail,
   fetchAddSnailJob,
-  fetchUpdateSnailJob,
+  fetchChangeSnailJobStatus,
   fetchDeleteSnailJob,
-  fetchRunSnailJob,
+  fetchExportSnailJob,
   fetchPauseSnailJob,
   fetchResumeSnailJob,
-  fetchChangeSnailJobStatus,
+  fetchRunSnailJob,
+  fetchSnailJobDetail,
+  fetchSnailJobList,
   fetchSnailJobLogList,
-  fetchExportSnailJob,
+  fetchUpdateSnailJob
 } from '@/service/api/monitor/snailjob';
 
 const BASE_URL = '/api';
@@ -32,8 +31,22 @@ describe('fetchSnailJobList - 获取SnailJob任务列表', () => {
   it('should return job list with pagination', async () => {
     const mockData = {
       rows: [
-        { jobId: 1, jobName: '数据同步', jobGroup: 'default', executorHandler: 'syncHandler', status: '1', taskType: '1' },
-        { jobId: 2, jobName: '消息推送', jobGroup: 'notification', executorHandler: 'pushHandler', status: '0', taskType: '2' }
+        {
+          jobId: 1,
+          jobName: '数据同步',
+          jobGroup: 'default',
+          executorHandler: 'syncHandler',
+          status: '1',
+          taskType: '1'
+        },
+        {
+          jobId: 2,
+          jobName: '消息推送',
+          jobGroup: 'notification',
+          executorHandler: 'pushHandler',
+          status: '0',
+          taskType: '2'
+        }
       ],
       total: 20,
       pageNum: 1,
@@ -299,8 +312,22 @@ describe('fetchSnailJobLogList - 获取任务执行日志列表', () => {
   it('should return log list with pagination', async () => {
     const mockData = {
       rows: [
-        { logId: 1, jobId: 1, jobName: '数据同步', executeStatus: '0', executeDuration: 5000, executeTime: '2024-01-01 10:00:00' },
-        { logId: 2, jobId: 1, jobName: '数据同步', executeStatus: '1', executeDuration: 3000, failReason: 'Network timeout' }
+        {
+          logId: 1,
+          jobId: 1,
+          jobName: '数据同步',
+          executeStatus: '0',
+          executeDuration: 5000,
+          executeTime: '2024-01-01 10:00:00'
+        },
+        {
+          logId: 2,
+          jobId: 1,
+          jobName: '数据同步',
+          executeStatus: '1',
+          executeDuration: 3000,
+          failReason: 'Network timeout'
+        }
       ],
       total: 100,
       pageNum: 1,

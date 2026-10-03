@@ -2,8 +2,8 @@
  * 应用选择器 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
 import AppSelector from '@/views/portal/panel-settings/components/AppSelector.vue';
 
 describe('AppSelector - 页面加载', () => {

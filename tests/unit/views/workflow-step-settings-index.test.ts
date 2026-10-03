@@ -4,9 +4,8 @@
  *
  * @author chenweihua
  */
-import { ref, computed, reactive } from 'vue';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { computed, reactive, ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ==================== Mock API ====================
 vi.mock('@/service/api/workflow', () => ({
@@ -134,10 +133,7 @@ describe('Workflow Step Settings Index - 表单字段配置测试', () => {
   });
 
   it('应正确删除字段', () => {
-    const deleteField = (
-      fields: typeof mockStepSettings.data.fields,
-      fieldName: string
-    ) => {
+    const deleteField = (fields: typeof mockStepSettings.data.fields, fieldName: string) => {
       return fields.filter(f => f.name !== fieldName);
     };
 

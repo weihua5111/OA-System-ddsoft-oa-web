@@ -2,8 +2,8 @@
  * 工资管理页面 测试
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Wages from '@/views/personnelManagement/wages.vue';
 
 vi.mock('@/service/api/modules/personnel', () => ({
@@ -42,7 +42,7 @@ describe('Wages - 数据加载', () => {
     ];
     const { fetchWageList } = await import('@/service/api/modules/personnel');
     fetchWageList.mockResolvedValue({ data: mockList });
-    
+
     const wrapper = mount(Wages, {
       global: { stubs: { 'n-card': true, 'n-spin': true, 'n-data-table': true } }
     });

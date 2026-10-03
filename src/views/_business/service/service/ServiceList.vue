@@ -3,16 +3,10 @@
  * 服务专题列表页面 - ServiceList.vue
  * @author chenweihua
  */
-import { ref, onMounted, h } from 'vue';
-import { NButton, NCard, NDataTable, NIcon, NModal, NPagination, NSpace, NTag, useMessage, useDialog } from 'naive-ui';
+import { h, onMounted, ref } from 'vue';
+import { NButton, NCard, NDataTable, NIcon, NModal, NPagination, NSpace, NTag, useDialog, useMessage } from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
-
-
-import {
-  fetchServiceList,
-  deleteService,
-  fetchServiceStat
-} from '@/service/api/modules/service';
+import { deleteService, fetchServiceList, fetchServiceStat } from '@/service/api/modules/service';
 import type { ServiceSpecialDTO } from './types';
 import ServiceDetail from './serviceDetail.vue';
 import AddService from './addService.vue';
@@ -85,10 +79,14 @@ const columns: DataTableColumns<ServiceSpecialDTO> = [
     ellipsis: { tooltip: true },
     render(row) {
       const url = `${window.location.host}/serviceDetail?id=${row.id}`;
-      return h('span', {
-        style: { color: '#1890ff', cursor: 'pointer' },
-        onClick: () => copyToClipboard(url)
-      }, url);
+      return h(
+        'span',
+        {
+          style: { color: '#1890ff', cursor: 'pointer' },
+          onClick: () => copyToClipboard(url)
+        },
+        url
+      );
     }
   },
   {
@@ -98,24 +96,36 @@ const columns: DataTableColumns<ServiceSpecialDTO> = [
     fixed: 'right',
     render(row) {
       return h(NSpace, { size: 'small' }, () => [
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          ghost: true,
-          onClick: () => viewDetail(row.id)
-        }, { default: () => '查看' }),
-        h(NButton, {
-          size: 'small',
-          type: 'warning',
-          ghost: true,
-          onClick: () => handleEdit(row.id)
-        }, { default: () => '编辑' }),
-        h(NButton, {
-          size: 'small',
-          type: 'error',
-          ghost: true,
-          onClick: () => handleDelete(row.id as number)
-        }, { default: () => '删除' })
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            ghost: true,
+            onClick: () => viewDetail(row.id)
+          },
+          { default: () => '查看' }
+        ),
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'warning',
+            ghost: true,
+            onClick: () => handleEdit(row.id)
+          },
+          { default: () => '编辑' }
+        ),
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'error',
+            ghost: true,
+            onClick: () => handleDelete(row.id as number)
+          },
+          { default: () => '删除' }
+        )
       ]);
     }
   }
@@ -149,11 +159,14 @@ async function loadStat() {
 }
 
 function copyToClipboard(text: string) {
-  navigator.clipboard.writeText(text).then(() => {
-    message.success('复制成功');
-  }).catch(() => {
-    message.error('复制失败');
-  });
+  navigator.clipboard
+    .writeText(text)
+    .then(() => {
+      message.success('复制成功');
+    })
+    .catch(() => {
+      message.error('复制失败');
+    });
 }
 
 function viewDetail(id: string | number | undefined) {
@@ -211,7 +224,7 @@ onMounted(() => {
           <NTag type="info">共 {{ statCount }} 个专题</NTag>
           <NButton type="primary" @click="handleAdd">
             <template #icon>
-              <n-icon aria-hidden="true"><i class="i-material-symbols-add" /></n-icon>
+              <NIcon aria-hidden="true"><i class="i-material-symbols-add" /></NIcon>
             </template>
             新建
           </NButton>
@@ -235,8 +248,18 @@ onMounted(() => {
           :item-count="total"
           show-size-picker
           show-quick-jumper
-          @update:page="(page: number) => { pagination.page = page; loadData(); }"
-          @update:page-size="(pageSize: number) => { pagination.pageSize = pageSize; loadData(); }"
+          @update:page="
+            (page: number) => {
+              pagination.page = page;
+              loadData();
+            }
+          "
+          @update:page-size="
+            (pageSize: number) => {
+              pagination.pageSize = pageSize;
+              loadData();
+            }
+          "
         />
       </div>
     </NCard>
@@ -245,29 +268,20 @@ onMounted(() => {
       v-model:show="detailVisible"
       preset="card"
       title="服务专题详情"
-      style="width: 90%; max-width: 1400px;"
+      style="width: 90%; max-width: 1400px"
       :mask-closable="false"
     >
-      <ServiceDetail
-        v-if="detailVisible"
-        :id="currentId"
-        @close="detailVisible = false"
-      />
+      <ServiceDetail v-if="detailVisible" :id="currentId" @close="detailVisible = false" />
     </NModal>
 
     <NModal
       v-model:show="addVisible"
       preset="card"
       :title="currentId ? '编辑服务专题' : '新建服务专题'"
-      style="width: 90%; max-width: 1400px;"
+      style="width: 90%; max-width: 1400px"
       :mask-closable="false"
     >
-      <AddService
-        v-if="addVisible"
-        :id="currentId"
-        @close="addVisible = false"
-        @success="handleRefresh"
-      />
+      <AddService v-if="addVisible" :id="currentId" @close="addVisible = false" @success="handleRefresh" />
     </NModal>
   </div>
 </template>

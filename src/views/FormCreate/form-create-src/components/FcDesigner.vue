@@ -20,6 +20,7 @@ import Mitt from '@form-create/utils/lib/mitt';
 import fcDraggable from 'vuedraggable/src/vuedraggable';
 import uniqueId from '@form-create/utils/lib/unique';
 import debounce from '@form-create/utils/lib/debounce';
+import mergeProps from '@form-create/utils/lib/mergeprops';
 import form from '../config/base/form';
 import field from '../config/base/field';
 import style from '../config/base/style';
@@ -55,7 +56,6 @@ import JsonPreview from './JsonPreview.vue';
 import Warning from './Warning.vue';
 import FormLabel from './FormLabel.vue';
 import StructTree from './StructTree.vue';
-import mergeProps from '@form-create/utils/lib/mergeprops';
 import ConfigItem from './style/ConfigItem.vue';
 
 hljs.registerLanguage('javascript', javascript);
@@ -1160,7 +1160,7 @@ export default defineComponent({
         if (!data.activeRule || data.validateForm.api[data.activeRule._fc_id] !== data.activeRule) return;
         methods.handleChange('', field, value, _, fapi);
         data.dragForm.api.refreshValidate();
-        data.dragForm.api.nextTick()()()()()()()()()(() => {
+        data.dragForm.api.nextTick()()()()()()()()()()()()()()()()()()()(() => {
           data.dragForm.api.clearValidateState(data.activeRule.__fc__.id);
         });
       },
@@ -1437,7 +1437,7 @@ export default defineComponent({
             $required: formData.formCreate$required
           };
           data.dragForm.api.refreshValidate();
-          data.dragForm.api.nextTick()()()()()()()()()(() => {
+          data.dragForm.api.nextTick()()()()()()()()()()()()()()()()()()()(() => {
             data.dragForm.api.clearValidateState(rule.__fc__.id);
           });
         }
@@ -2419,17 +2419,17 @@ export default defineComponent({
             </ElHeader>
             <ElMain v-show="activeMenuTab === 'menu'">
               <template v-for="(item, index) in menuList">
-                <div :key="index" v-if="!hiddenMenu.includes(item.name)" class="_fc-l-group">
+                <div v-if="!hiddenMenu.includes(item.name)" :key="index" class="_fc-l-group">
                   <h4 class="_fc-l-title" @click="item.hidden = !item.hidden">
                     {{ t('menu.' + item.name) || item.title }}
                     <i class="fc-icon icon-arrow" :class="{ down: !item.hidden }" />
                   </h4>
                   <FcDraggable
+                    v-show="!item.hidden"
                     :group="{ name: 'default', pull: 'clone', put: false }"
                     :sort="false"
                     item-key="name"
                     class="_fc-l-list"
-                    v-show="!item.hidden"
                     :list="item.list"
                   >
                     <template #item="{ element }">
@@ -2437,8 +2437,8 @@ export default defineComponent({
                         v-if="!hiddenItem.includes(element.name)"
                         class="_fc-l-item"
                         role="button"
-                        @click="clickMenu(element)"
                         tabindex="0"
+                        @click="clickMenu(element)"
                         @keydown.enter.prevent="$event.currentTarget?.click()"
                         @keydown.space.prevent="$event.currentTarget?.click()"
                       >
@@ -2473,23 +2473,23 @@ export default defineComponent({
                         <i class="fc-icon icon-more"></i>
                         <template #dropdown>
                           <ElDropdownMenu>
-                            <el-dropdown-item
+                            <ElDropdownItem
                               v-if="data.rule._fc_drag_tag !== '_'"
                               key="1"
                               @click="toolHandle(data.rule, 'copy')"
                             >
                               {{ t('props.copy') }}
-                            </el-dropdown-item>
-                            <el-dropdown-item
+                            </ElDropdownItem>
+                            <ElDropdownItem
                               v-if="data.rule._menu && data.rule._menu.children && data.rule._fc_drag_tag !== '_'"
                               key="2"
                               @click="toolHandle(data.rule, 'addChild')"
                             >
                               {{ t('form.appendChild') }}
-                            </el-dropdown-item>
-                            <el-dropdown-item key="3" @click="toolHandle(data.rule, 'delete')">
+                            </ElDropdownItem>
+                            <ElDropdownItem key="3" @click="toolHandle(data.rule, 'delete')">
                               {{ t('props.delete') }}
-                            </el-dropdown-item>
+                            </ElDropdownItem>
                           </ElDropdownMenu>
                         </template>
                       </ElDropdown>
@@ -2699,9 +2699,9 @@ export default defineComponent({
               class="_fc-r-tab-form"
             >
               <DragForm
+                v-model:api="form.api"
                 :rule="form.rule"
                 :option="form.option"
-                v-model:api="form.api"
                 :model-value="form.value"
                 @change="formOptChange"
                 @mounted="formMounted"
@@ -2814,8 +2814,8 @@ export default defineComponent({
                   </ElDivider>
                   <DragForm
                     v-if="customForm.isShow && customForm.propsShow"
-                    v-model:api="customForm.api"
                     :key="customForm.key"
+                    v-model:api="customForm.api"
                     :rule="customForm.rule"
                     :option="customForm.options"
                     @change="customFormChange"
@@ -2825,9 +2825,9 @@ export default defineComponent({
                   <ElDivider v-if="styleForm.isShow" id="_fd-config-style">{{ t('designer.style') }}</ElDivider>
                   <DragForm
                     v-show="styleForm.isShow"
+                    v-model:api="styleForm.api"
                     :rule="styleForm.rule"
                     :option="styleForm.options"
-                    v-model:api="styleForm.api"
                     :model-value="styleForm.value"
                     @change="styleChange"
                   ></DragForm>
@@ -2848,10 +2848,10 @@ export default defineComponent({
                   <ElDivider v-if="validateForm.isShow">{{ t('designer.validate') }}</ElDivider>
                   <DragForm
                     v-if="validateForm.isShow"
+                    :key="activeRule._fc_id"
                     v-model:api="validateForm.api"
                     :rule="validateForm.rule"
                     :option="validateForm.options"
-                    :key="activeRule._fc_id"
                     :model-value="validateForm.value"
                     @change="validateChange"
                   ></DragForm>
@@ -2893,10 +2893,10 @@ export default defineComponent({
           </div>
           <template v-if="previewStatus === 'form'">
             <ViewForm
+              v-if="preview.state"
               v-model:api="preview.api"
               :rule="preview.rule"
               :option="preview.option"
-              v-if="preview.state"
               :locale="locale?.name"
               @submit="previewSubmit"
               @reset="previewReset"

@@ -4,21 +4,21 @@
  * 对接 FlowEngine 后端 API
  */
 import { request } from '@/service/request';
+import type { ApiResult, PageResult } from '@/types/api/project';
 import type {
-  ProjectDetail,
-  ProjectManagementQuery,
-  ProjectManagementStatistics,
-  ProjectSaveRequest,
-  ProjectMember,
-  GanttNode,
-  GanttTableRow,
-  ProjectTreeNode,
-  ProjectLog,
   CommentItem,
   CommentSubmitParams,
+  GanttNode,
+  GanttTableRow,
+  ProjectDetail,
+  ProjectLog,
+  ProjectManagementQuery,
+  ProjectManagementStatistics,
+  ProjectMember,
+  ProjectSaveRequest,
+  ProjectTreeNode,
   UserSelectorResult
 } from './types';
-import type { ApiResult, PageResult } from '@/types/api/project';
 
 /** ========== 项目管理接口 ========== */
 
@@ -26,7 +26,9 @@ import type { ApiResult, PageResult } from '@/types/api/project';
  * 获取项目列表
  * 后端: GET /oa/project/list
  */
-export function fetchProjectManagementList(params: ProjectManagementQuery): Promise<ApiResult<PageResult<ProjectDetail>>> {
+export function fetchProjectManagementList(
+  params: ProjectManagementQuery
+): Promise<ApiResult<PageResult<ProjectDetail>>> {
   return request({
     url: '/oa/project/list',
     method: 'get',
@@ -106,7 +108,10 @@ export function fetchProjectManagementStatistics(): Promise<ApiResult<ProjectMan
 /**
  * 获取项目成员关系
  */
-export function fetchProjectRelation(type: 'children' | 'parent', id: string): Promise<ApiResult<Array<{ id: string; name: string }>>> {
+export function fetchProjectRelation(
+  type: 'children' | 'parent',
+  id: string
+): Promise<ApiResult<Array<{ id: string; name: string }>>> {
   if (type === 'children') {
     return request({
       url: `/oa/project/children/${id}`,
@@ -349,15 +354,17 @@ export function likeProjectComment(commentId: string): Promise<ApiResult<void>> 
  * 上传文件
  * 后端: POST /system/file/upload
  */
-export function uploadProjectFile(file: File): Promise<ApiResult<{
-  name: string;
-  url: string;
-  relativeUrl: string;
-}>> {
+export function uploadProjectFile(file: File): Promise<
+  ApiResult<{
+    name: string;
+    url: string;
+    relativeUrl: string;
+  }>
+> {
   const formData = new FormData();
   formData.append('file', file);
   formData.append('direName', 'project');
-  
+
   return request({
     url: '/system/file/upload',
     method: 'post',
@@ -484,10 +491,12 @@ export function fetchTreeNodeChildren(modelId: string): Promise<ApiResult<GanttT
  * 获取看板视图数据
  * 后端: GET /oa/task/view/kanban
  */
-export function fetchKanbanData(projectId?: string): Promise<ApiResult<{
-  columns: Array<{ id: string; name: string; taskIds: string[] }>;
-  tasks: Record<string, any>;
-}>> {
+export function fetchKanbanData(projectId?: string): Promise<
+  ApiResult<{
+    columns: Array<{ id: string; name: string; taskIds: string[] }>;
+    tasks: Record<string, any>;
+  }>
+> {
   return request({
     url: '/oa/task/view/kanban',
     method: 'get',
@@ -513,22 +522,21 @@ export function moveTaskToColumn(taskId: string, columnId: string, projectId?: s
  * 获取项目BI统计数据
  * 后端: GET /bi/project/statistics
  */
-export function fetchProjectBiStatistics(params?: {
-  projectId?: string;
-  period?: string;
-}): Promise<ApiResult<{
-  summary: {
-    total: number;
-    uncompleted: number;
-    completed: number;
-    delayed: number;
-    todayNew: number;
-    todayDeadline: number;
-    todayCompleted: number;
-  };
-  donut: Array<{ name: string; value: number; percent: number; color: string }>;
-  trend: Array<{ month: string; completed: number; delayed: number; total: number }>;
-}>> {
+export function fetchProjectBiStatistics(params?: { projectId?: string; period?: string }): Promise<
+  ApiResult<{
+    summary: {
+      total: number;
+      uncompleted: number;
+      completed: number;
+      delayed: number;
+      todayNew: number;
+      todayDeadline: number;
+      todayCompleted: number;
+    };
+    donut: Array<{ name: string; value: number; percent: number; color: string }>;
+    trend: Array<{ month: string; completed: number; delayed: number; total: number }>;
+  }>
+> {
   return request({
     url: '/bi/project/statistics',
     method: 'get',
@@ -540,15 +548,16 @@ export function fetchProjectBiStatistics(params?: {
  * 获取项目趋势数据
  * 后端: GET /bi/project/trend
  */
-export function fetchProjectTrend(params?: {
-  projectId?: string;
-  year?: number;
-}): Promise<ApiResult<Array<{
-  month: string;
-  data1: number;
-  data2: number;
-  data3: number;
-}>>> {
+export function fetchProjectTrend(params?: { projectId?: string; year?: number }): Promise<
+  ApiResult<
+    Array<{
+      month: string;
+      data1: number;
+      data2: number;
+      data3: number;
+    }>
+  >
+> {
   return request({
     url: '/bi/project/trend',
     method: 'get',

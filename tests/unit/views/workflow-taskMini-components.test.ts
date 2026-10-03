@@ -4,7 +4,7 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ==================== Mock API ====================
 vi.mock('@/service/api/workflow', () => ({
@@ -234,10 +234,7 @@ describe('Workflow TaskMini Components - Calendar 日历视图测试', () => {
   });
 
   it('应正确获取日期对应的事项', () => {
-    const getTasksByDate = (
-      tasks: typeof mockMiniTasks.data,
-      date: string
-    ) => {
+    const getTasksByDate = (tasks: typeof mockMiniTasks.data, date: string) => {
       return tasks.filter(t => t.deadline === date);
     };
 
@@ -302,7 +299,7 @@ describe('Workflow TaskMini Components - 状态管理测试', () => {
   });
 
   it('应正确管理选中任务状态', () => {
-    const selectedTask = ref<null | typeof mockMiniTasks.data[0]>(null);
+    const selectedTask = ref<null | (typeof mockMiniTasks.data)[0]>(null);
     expect(selectedTask.value).toBeNull();
 
     selectedTask.value = mockMiniTasks.data[0];
